@@ -46,9 +46,15 @@ export const W: World = { D: clone(DEFAULT_DATA), hero: null, ents: [], projs: [
 /** Attack boxes recorded for the hitbox overlay (only while it is on). */
 export const dbg: { boxes: DbgBox[] } = { boxes: [] };
 
-/** `equip` is the worn weapon and `bag` every piece owned (indices into `equipment`, duplicates allowed, no limit). */
-export interface Save { gold: number; lv: number; equip: number; bag: number[]; best: string; mute: boolean }
-export const save: Save = { gold: 0, lv: 0, equip: 0, bag: [0], best: '', mute: false };
+/** One owned piece: `id` indexes `equipment`; `lv` is its enhance level (only weapons are enhanced; the level stays with that piece). */
+export interface BagEntry { id: number; lv: number }
+/** Bag index worn in each slot; -1 is empty (the weapon slot never is). */
+export interface Worn { weapon: number; armor: number; trinket: number }
+/** `bag` is every piece owned (duplicates allowed, no limit, never removed, so indices are stable). */
+export interface Save { gold: number; bag: BagEntry[]; worn: Worn; best: string; mute: boolean }
+/** A fresh save: only 守灯人的旧剑, worn. */
+export const newSave = (): Save => ({ gold: 0, bag: [{ id: 0, lv: 0 }], worn: { weapon: 0, armor: -1, trinket: -1 }, best: '', mute: false });
+export const save: Save = newSave();
 
 export type SfxName = 'swing' | 'heavy' | 'hit' | 'crit' | 'hurt' | 'jump' | 'land' | 'skill' | 'boom' | 'slam' | 'coin' | 'pick' | 'equip' | 'clear' | 'fail' | 'roar';
 

@@ -1,9 +1,9 @@
-// Menus and panels: title, pause, result with weapon forge, game over, help, and the data editor.
+// Menus and panels: title, pause, result, game over, help, and the data editor.
 import { fmt, TXT } from '../logic/text';
 import { checkData, clone, DEFAULT_DATA, merge, type GameData, type SkillKey } from '../logic/data';
 import { game, W, save, writeSave } from '../logic/state';
 import { clamp, fmtTime } from '../logic/util';
-import { curEquip, fixSave, forgeInfo, forgeOnce } from '../logic/loot';
+import { curEquip, fixSave, weaponLv } from '../logic/gear';
 import { TIER_COL } from '../logic/consts';
 import { tierName } from '../logic/text';
 import { nextWave, resetRun } from '../logic/flow';
@@ -14,6 +14,7 @@ import { ui } from './uiState';
 import { DATA_KEY } from './persist';
 import { dataReplaced, toggleTune } from './tune';
 import { lastDungeon, sceneAct } from './scenes';
+import { forge } from './town';
 
 export const skillBtns = [...document.querySelectorAll<HTMLElement>('.b[data-k]')];
 
@@ -22,11 +23,12 @@ export function showOv(id: string): void { ui.curOv = id; document.querySelector
 export function hideOv(): void { ui.curOv = null; document.querySelectorAll('.ov').forEach((o) => o.classList.remove('show')); syncPlaying(); }
 export function togglePause(): void { if (game.mode === 'play') { game.mode = 'pause'; showOv('ovPause'); } else if (game.mode === 'pause' && ui.curOv === 'ovPause') resume(); }
 function resume(): void { if (game.mode === 'pause') { game.mode = 'play'; hideOv(); } }
-export function toTitle(): void { game.mode = 'title'; setupDemo(); $('tMeta').textContent = fmt(TXT.titleMeta, { gold: save.gold, lv: save.lv, weapon: curEquip().name, best: save.best || '—' }); showOv('ovTitle'); }
+export function toTitle(): void { game.mode = 'title'; setupDemo(); $('tMeta').textContent = fmt(TXT.titleMeta, { gold: save.gold, lv: weaponLv(), weapon: curEquip().name, best: save.best || '—' }); showOv('ovTitle'); }
 
 /** Page title, title screen and skill names from data/ (index.html only has placeholders). */
 export function applyStaticText(): void {
   document.title = TXT.pageTitle; $('tLogo').textContent = TXT.title; $('tSub').textContent = TXT.subtitle;
+  document.querySelectorAll<HTMLElement>('[data-t]').forEach((e) => { e.textContent = TXT.ui[e.dataset.t!] ?? ''; });
   syncSkillNames();
 }
 /** Touch skill buttons show the first two characters; the help page shows full names. */
@@ -54,7 +56,7 @@ export function showResultPanel(rank: string): void {
   const rows = [[TXT.resultTime, fmtTime(st.t)], [TXT.resultCombo, fmt(TXT.resultComboValue, { n: st.maxCombo })], [TXT.resultHurt, String(st.dmgTaken)], [TXT.resultGold, String(st.gold)]];
   const box = $('rStats'); box.textContent = '';
   for (const [a, b] of rows) { const d = document.createElement('div'), s1 = document.createElement('span'), s2 = document.createElement('b'); s1.textContent = a; s2.textContent = b; d.append(s1, s2); box.append(d); }
-  renderLoot(); renderForge(''); showOv('ovResult');
+  renderLoot(); showOv('ovResult');
 }
 export function showGameOverPanel(): void { $('oMeta').textContent = fmt(TXT.fallMeta, { time: fmtTime(game.stats.t), room: game.room + 1, gold: game.stats.gold }); showOv('ovOver'); }
 
@@ -68,14 +70,6 @@ function renderLoot(): void {
   }
   if (!box.childElementCount) { const li = document.createElement('li'); li.className = 'none'; li.textContent = TXT.resultLootNone; box.append(li); }
 }
-function renderForge(m?: string): void {
-  const f = forgeInfo(), eq = curEquip();
-  $('fInfo').textContent = f.max ? fmt(TXT.forgeMax, { lv: save.lv, weapon: eq.name }) : fmt(TXT.forgeNext, { lv: save.lv, weapon: eq.name, next: save.lv + 1, rate: Math.round((f.rate ?? 0) * 100), cost: f.cost ?? 0, gold: save.gold });
-  $<HTMLButtonElement>('bForge').disabled = !!f.max || save.gold < (f.cost || 0);
-  if (m !== undefined) $('fMsg').textContent = m;
-}
-function forge(): void { const m = forgeOnce(); if (m !== null) renderForge(m); }
-
 function openSub(id: string): void { ui.subReturn = ui.curOv || 'ovTitle'; showOv(id); }
 function openEditor(): void { openSub('ovEdit'); $<HTMLTextAreaElement>('edText').value = JSON.stringify(W.D, null, 2); $('edErr').textContent = ''; }
 function applyData(): void {

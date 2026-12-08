@@ -1,16 +1,16 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { clone, DEFAULT_DATA } from '../../src/logic/data';
-import { game, W, save } from '../../src/logic/state';
+import { game, W, save, newSave } from '../../src/logic/state';
 import { rating, resetRun } from '../../src/logic/flow';
 import { boxHit, hitTarget, makeMon } from '../../src/logic/combat';
-import { curEquip, forgeInfo, forgeOnce, heroAtk } from '../../src/logic/loot';
+import { forgeInfo, forgeOnce, heroAtk } from '../../src/logic/gear';
 import { overrideRandom } from '../../src/logic/rng';
 import type { MonKind } from '../../src/logic/consts';
 import type { Box } from '../../src/logic/data';
 
 function fresh(): void {
   W.D = clone(DEFAULT_DATA);
-  Object.assign(save, { gold: 0, lv: 0, equip: 0, bag: [0], best: '', mute: false });
+  Object.assign(save, newSave());
   Object.assign(game, { god: false, showBoxes: false });
   resetRun();
 }
@@ -25,24 +25,20 @@ beforeEach(() => {
 });
 afterEach(() => { overrideRandom(null); });
 
+/** Reads or sets the worn weapon's enhance level. */
+function lv(n?: number): number { const b = save.bag[save.worn.weapon]; if (n !== undefined) b.lv = n; return b.lv; }
+
 describe('attack power and forging', () => {
   it('heroAtk applies weapon and enhance bonuses', () => {
     expect(heroAtk()).toBeCloseTo(60 * 1.05, 9);
-    save.equip = 3; save.lv = 2;
+    save.bag.push({ id: 3, lv: 2 }); save.worn.weapon = 1;
     expect(heroAtk()).toBeCloseTo(60 * 1.35 * 1.14, 9);
-  });
-
-  it('curEquip clamps the slot and falls back to an unnamed placeholder', () => {
-    save.equip = 99;
-    expect(curEquip().name).toBe('流星雨');
-    W.D.equipment = [];
-    expect(curEquip()).toEqual({ name: '', tier: 0, atk: 0 });
   });
 
   it('forgeInfo follows the rate table and cost per level', () => {
     expect(forgeInfo()).toEqual({ rate: 1, cost: 150 });
-    save.lv = 5; expect(forgeInfo()).toEqual({ rate: 0.7, cost: 900 });
-    save.lv = 12; expect(forgeInfo()).toEqual({ max: true });
+    lv(5); expect(forgeInfo()).toEqual({ rate: 0.7, cost: 900 });
+    lv(12); expect(forgeInfo()).toEqual({ max: true });
   });
 
   it('forgeOnce spends gold and succeeds, fails, or drops a level', () => {
@@ -52,16 +48,16 @@ describe('attack power and forging', () => {
 
     save.gold = 1000;
     expect(forgeOnce()).toBe('强化成功！现在是 +1，攻击加成 7%');
-    expect([save.lv, save.gold]).toEqual([1, 850]);
+    expect([lv(), save.gold]).toEqual([1, 850]);
 
     overrideRandom(() => 0.95);
-    save.lv = 3; save.gold = 1000;
+    lv(3); save.gold = 1000;
     expect(forgeOnce()).toBe('强化失败，等级不变');
-    expect(save.lv).toBe(3);
+    expect(lv()).toBe(3);
 
-    save.lv = 5; save.gold = 1000;
+    lv(5); save.gold = 1000;
     expect(forgeOnce()).toBe('强化失败，等级掉到 +4');
-    expect([save.lv, save.gold]).toEqual([4, 100]);
+    expect([lv(), save.gold]).toEqual([4, 100]);
   });
 });
 

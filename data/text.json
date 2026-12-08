@@ -50,7 +50,22 @@
   ],
   "storyHint": "点一下继续",
   "townName": "落星镇",
-  "townMeta": "金币 {gold} · 武器 +{lv} {weapon}（攻击 +{atk}%）· 背包 {bag} 件",
+  "townMeta": "金币 {gold} · 攻击 {atk} · 生命 {hp} · 暴击 {crit}% · 背包 {bag} 件",
+  "equipTitle": "装备",
+  "forgeTitle": "强化",
+  "slots": {
+    "weapon": "武器",
+    "armor": "防具",
+    "trinket": "饰品"
+  },
+  "slotEmpty": "空",
+  "itemLv": "+{lv} {name}",
+  "bonusAtk": "攻击 +{v}%",
+  "bonusHp": "生命 +{v}",
+  "bonusCrit": "暴击 +{v}%",
+  "heroStats": "攻击 {atk} · 生命 {hp} · 暴击 {crit}%",
+  "bagTitle": "背包（点一下就穿上）",
+  "wornTag": "穿着",
   "selectTitle": "选地下城",
   "resultTitle": "结算",
   "resultLine": "{name}进入{dungeon}，{time}后归来。",
@@ -73,5 +88,23 @@
     ]
   ],
   "btnTown": "回落星镇",
-  "btnContinue": "继续"
+  "btnContinue": "继续",
+  "ui": {
+    "new": "新游戏",
+    "help": "操作说明",
+    "depart": "出发",
+    "equip": "装备",
+    "forge": "强化",
+    "title": "回标题",
+    "back": "返回",
+    "pause": "暂停",
+    "resume": "继续",
+    "restart": "重新开始",
+    "toTitle": "返回标题",
+    "fall": "陨落",
+    "again": "再来",
+    "town": "回落星镇",
+    "forgeDo": "强化武器",
+    "unwear": "卸下"
+  }
 }

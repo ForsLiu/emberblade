@@ -7,6 +7,7 @@ import { rooms, roomWaves } from './logic/rooms';
 import { bot, setBot } from './logic/bot';
 import { fixedSeed, fixSeed, getSeed } from './logic/rng';
 import { runStats } from './logic/stats';
+import { heroAtk, heroCrit, heroMaxHp, weaponLv } from './logic/gear';
 import { startGame, toTitle } from './ui/overlays';
 import { toTown } from './ui/scenes';
 import { ui } from './ui/uiState';
@@ -21,7 +22,8 @@ function state() {
     seed: getSeed(), fixedSeed: fixedSeed(), bot: bot.on,
     hero: h ? { x: h.x, y: h.y, z: h.z, hp: h.hp, maxHp: h.maxHp, mp: h.mp, maxMp: h.maxMp, state: h.state, move: h.mkey, dead: !!h.dead } : null,
     monsters: W.ents.filter((e) => !e.dead).map((e) => ({ kind: e.kind, hp: e.hp, state: e.state, x: e.x, y: e.y })),
-    gold: save.gold, lv: save.lv, equip: save.equip, bag: [...save.bag], loot: [...game.loot],
+    // bag: equipment ids owned (in bag order); lvs: their enhance levels; worn: bag index per slot (-1 empty); atk / maxHp / crit: stats with gear
+    gold: save.gold, bag: save.bag.map((b) => b.id), lvs: save.bag.map((b) => b.lv), worn: { ...save.worn }, lv: weaponLv(), atk: heroAtk(), maxHp: heroMaxHp(), crit: heroCrit(), loot: [...game.loot],
   };
 }
 

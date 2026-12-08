@@ -29,7 +29,9 @@ const MoveSpec = z.object(moveFields);
 const SkillSpec = z.object({ ...moveFields, mp: num, cd: num });
 const HeroData = z.object({ name: z.string(), hp: num, mp: num, atk: num, mpRegen: num, walk: num, depthWalk: num, run: num, jump: num, crit: prob, critDmg: num });
 const MonsterData = z.object({ name: z.string(), hp: num, atk: num, speed: num, gold: z.tuple([num, num]), bars: opt, stagger: opt });
-const Equip = z.object({ name: z.string(), tier: num, atk: num, desc: z.string().optional() });
+/** The three equipment slots (SPEC M1 装备): weapon adds attack %, armor adds HP, trinket adds crit chance. */
+export const SLOTS = ['weapon', 'armor', 'trinket'] as const;
+const Equip = z.object({ name: z.string(), slot: z.enum(SLOTS), tier: num, atk: opt, hp: opt, crit: opt, desc: z.string().optional() });
 const EnhanceData = z.object({ cost: num, bonus: num, rates: z.array(prob).min(1), dropFrom: num, max: num });
 
 const KNOWN = MON_KINDS.join('、');
@@ -48,7 +50,7 @@ export const GameDataSchema = z.object({
   skills: z.object({ A: SkillSpec, S: SkillSpec, D: SkillSpec, F: SkillSpec }),
   monsters: z.object({ slime: MonsterData, skeleton: MonsterData, imp: MonsterData, boss: MonsterData }),
   drops: z.object({ hpPotion: prob, mpPotion: prob, equip: prob }),
-  equipment: z.array(Equip).min(1),
+  equipment: z.array(Equip).min(1).refine((a) => !a.length || a.some((e) => e.slot === 'weapon'), '里至少要有一件武器（slot 为 "weapon"）'),
   enhance: EnhanceData,
   dungeons: z.array(Dungeon).min(1),
 });
@@ -61,6 +63,7 @@ export type SlamSpec = z.infer<typeof SlamSpec>;
 export type MoveSpec = z.infer<typeof MoveSpec>;
 export type SkillSpec = z.infer<typeof SkillSpec>;
 export type Equip = z.infer<typeof Equip>;
+export type Slot = (typeof SLOTS)[number];
 export type GameData = z.infer<typeof GameDataSchema>;
 export type MoveKey = keyof GameData['moves'];
 export type SkillKey = keyof GameData['skills'];

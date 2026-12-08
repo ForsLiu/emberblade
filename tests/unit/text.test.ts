@@ -36,7 +36,11 @@ describe('setting names in data/', () => {
     expect(DEFAULT_DATA.hero.name).toBe('诺瓦');
     expect(Object.values(DEFAULT_DATA.skills).map((s) => s.name)).toEqual(['挑天斩', '坠星斩', '旋刃', '弧光斩']);
     expect(Object.values(DEFAULT_DATA.monsters).map((m) => m.name)).toEqual(['夜泥怪', '骷髅兵', '炸弹小鬼', '老霍克']);
-    expect(DEFAULT_DATA.equipment.map((e) => [e.name, tierName(e.tier)])).toEqual([['守灯人的旧剑', '普通'], ['巡夜者长剑', '高级'], ['星铁大剑', '稀有'], ['流星雨', '史诗']]);
+    expect(DEFAULT_DATA.equipment.map((e) => [e.name, tierName(e.tier)])).toEqual([
+      ['守灯人的旧剑', '普通'], ['巡夜者长剑', '高级'], ['星铁大剑', '稀有'], ['流星雨', '史诗'],
+      ['补丁皮甲', '普通'], ['巡夜者斗篷', '高级'], ['晨曦卫士胸甲', '稀有'],
+      ['玛格的灯笼坠', '普通'], ['矿工的幸运币', '高级'], ['星屑戒指', '稀有'],
+    ]);
     for (const e of DEFAULT_DATA.equipment) expect(e.desc).toBeTruthy();
     expect([TXT.title, TXT.subtitle, TXT.pageTitle]).toEqual(['坠星', '长夜将至', '坠星']);
   });
@@ -55,13 +59,20 @@ describe('data/text.json', () => {
       forgeMax: ['lv', 'weapon'], forgeNext: ['lv', 'weapon', 'next', 'rate', 'cost', 'gold'], forgeOk: ['lv', 'bonus'], forgeFailDrop: ['lv'],
       bagGet: ['tier', 'name'], lootItem: ['tier', 'name'], hudGold: ['gold'], hudRoom: ['room', 'rooms', 'time'],
       bannerRoom: ['room'], bannerWave: ['wave'], bannerBoss: ['name'], bannerRage: ['name'], bannerBossDown: ['name'],
-      townMeta: ['gold', 'lv', 'weapon', 'atk', 'bag'], resultLine: ['name', 'dungeon', 'time'],
+      townMeta: ['gold', 'atk', 'hp', 'crit', 'bag'], itemLv: ['lv', 'name'], bonusAtk: ['v'], bonusHp: ['v'], bonusCrit: ['v'], heroStats: ['atk', 'hp', 'crit'], resultLine: ['name', 'dungeon', 'time'],
     };
     for (const [k, v] of Object.entries(TXT)) {
       if (typeof v !== 'string') continue;
       const used = [...v.matchAll(/\{(\w+)\}/g)].map((m) => m[1]);
       for (const u of used) expect(filled[k] ?? [], `${k} uses {${u}}`).toContain(u);
     }
+  });
+
+  it('every data-t label in index.html is in text.ui, and those elements carry no hardcoded text', () => {
+    const html = fs.readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
+    const tags = [...html.matchAll(/<(\w+)[^>]*\sdata-t="(\w+)"[^>]*>([^<]*)</g)];
+    expect(tags.length).toBeGreaterThan(15);
+    for (const [, , key, inner] of tags) { expect(TXT.ui[key], key).toBeTruthy(); expect(inner, key).toBe(''); }
   });
 
   it('fmt fills placeholders and leaves unknown ones', () => {
