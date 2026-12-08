@@ -42,8 +42,8 @@ export interface Mon extends ActorBase {
   atk: number;
   /** Attack cooldown. */
   cd: number;
-  /** Boss stagger meter and phase. */
-  stag: number; phase: number;
+  /** Boss phase (2 = rage); knockback speed from hits; time left before it can be interrupted again. */
+  phase: number; kb: number; brkCd: number;
   hitDone: boolean; jumped: boolean;
   /** Boss charge direction. */
   cdir: number;
@@ -67,7 +67,7 @@ export interface ArcFx extends PartBase { t: 'arc'; face: number; r: number; a0:
 export interface RingFx extends PartBase { t: 'ringfx'; r: number; vr: number }
 export type Part = Mote | ArcFx | RingFx;
 
-export type NumKind = 'dmg' | 'crit' | 'hurt' | 'heal' | 'mp' | 'gold' | 'note';
+export type NumKind = 'dmg' | 'crit' | 'hurt' | 'heal' | 'mp' | 'gold' | 'note' | 'brk';
 /** Floating number or note; `ref` is the entity it pops from. */
 export interface Num extends Pos { v: string; kind: NumKind; t: number; ref: object }
 

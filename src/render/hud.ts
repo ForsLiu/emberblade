@@ -38,8 +38,6 @@ export function drawHUD(): void {
       const cols = ['#4caf50', '#3a8dde', '#9b5de5', '#f0a030', '#d83a3a'], c = cols[(layer + cols.length - 1) % cols.length], under = layer > 1 ? cols[(layer + cols.length - 2) % cols.length] : '#2a2133';
       R(bx - 1, by - 1, bw + 2, 9, '#0b0810'); R(bx, by, bw, 7, under); R(bx, by, bw * k, 7, c); R(bx, by, bw * k, 2, 'rgba(255,255,255,.35)');
       T(monName('boss'), bx + 3, by + 3.5, 5.5, '#ffffff', 'left', 800); T('×' + layer, bx + bw - 3, by + 3.5, 6, '#ffd23f', 'right', 900);
-      const sk = f.state === 'groggy' ? 1 : clamp(f.stag / (M.stagger || 1), 0, 1); R(bx - 1, by + 9, bw + 2, 4, '#0b0810'); R(bx, by + 10, bw * sk, 2, f.state === 'groggy' ? '#fff3a8' : '#ffd23f');
-      T(f.state === 'groggy' ? TXT.hudStaggerFull : TXT.hudStagger, bx + bw + 4, by + 11, 5, '#ffd23f', 'left', 800);
     } else { bar(bx, by, bw, 6, f.hp / f.maxHp, '#d83a3a', '#ff8a7a'); T(M.name, bx + 3, by + 3, 5, '#ffffff', 'left', 800); }
   }
   if (game.combo > 1) { const p = 1 + game.comboPop * 0.4; T(String(game.combo), 452, 96, 16 * p, '#ffd23f', 'right', 900); T(TXT.hudCombo, 454, 110, 6.5, '#ffb347', 'right', 800); }
@@ -55,11 +53,11 @@ export function drawHUD(): void {
   }
 }
 
-const NUM_COL: Record<NumKind, string> = { dmg: '#ffd23f', crit: '#ff7a2a', hurt: '#ff4d4d', heal: '#6dff9a', mp: '#7ab8ff', gold: '#ffe066', note: '#efe6d8' };
+const NUM_COL: Record<NumKind, string> = { dmg: '#ffd23f', crit: '#ff7a2a', hurt: '#ff4d4d', heal: '#6dff9a', mp: '#7ab8ff', gold: '#ffe066', note: '#efe6d8', brk: '#fff6d8' };
 export function drawNums(): void {
   for (const n of W.nums) {
     const a = 1 - clamp((n.t - 0.55) / 0.4, 0, 1); if (a <= 0) continue; cx.globalAlpha = a;
-    const pop = n.t < 0.08 ? 1.35 : 1, base = n.kind === 'crit' ? 12 : n.kind === 'hurt' ? 10 : n.kind === 'note' ? 7 : 9, yy = n.y - n.z - 8 - n.t * 30;
+    const pop = n.t < 0.08 ? 1.35 : 1, base = n.kind === 'crit' ? 12 : n.kind === 'hurt' ? 10 : n.kind === 'note' ? 7 : n.kind === 'brk' ? 13 : 9, yy = n.y - n.z - 8 - n.t * 30;
     T(n.v, n.x - game.camX, yy, base * pop, NUM_COL[n.kind] || '#ffffff', 'center', 900);
     if (n.kind === 'crit' && n.t < 0.5) T(TXT.hudCrit, n.x - game.camX, yy - 12, 6, '#ffd9a0', 'center', 800);
   }

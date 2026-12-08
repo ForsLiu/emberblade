@@ -4,9 +4,9 @@ import fs from 'node:fs';
 import { DEFAULT_DATA } from '../../src/logic/data';
 import { fmt, textIssues, tierName, TXT } from '../../src/logic/text';
 
-/** Left column of the 专名 table in docs/WORLD.md. 破韧 is removed by BACKLOG 16, so it is not checked here yet. */
+/** Left column of the 专名 table in docs/WORLD.md (破韧 was removed by BACKLOG 16). */
 const OLD_NAMES = ['烬刃', '地牢试炼', '原创横版动作小样', '烬刃剑士', '上挑', '裂地斩', '旋风斩', '剑气', '腐泥史莱姆', '骨刃兵', '火药小鬼',
-  '铁颚看守', '腐泥矿道', '骨火营地', '烬心深渊', '锈铁大剑', '冷钢重刃', '幽光裂空剑', '烬火·断罪'];
+  '铁颚看守', '腐泥矿道', '骨火营地', '烬心深渊', '锈铁大剑', '冷钢重刃', '幽光裂空剑', '烬火·断罪', '破韧'];
 
 /** Every `name` field anywhere in a JSON value, with its path. */
 function names(v: unknown, path = ''): [string, string][] {

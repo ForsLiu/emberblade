@@ -19,7 +19,7 @@ export function doSlam(e: Actor, s: SlamSpec): void {
   shake(6); sfx('slam'); stop(0.08); dust(e.x, e.y, 14);
   W.parts.push({ t: 'ringfx', x: e.x, y: e.y, z: 0, r: 6, vr: 260, life: 0.35, max: 0.35, col: '#ffb347' });
   dbgPush(e.x - s.range, e.x + s.range, e.y, s.depth, 0, 30, 0, 0.25);
-  for (const m of W.ents) if (!m.dead && Math.abs(m.x - e.x) < s.range && Math.abs(m.y - e.y) < s.depth && m.z < 30) hitTarget(e, m, { mult: s.mult, knock: 80, lift: s.lift, stun: 0.6, stop: 0.1 }, e.x);
+  for (const m of W.ents) if (!m.dead && Math.abs(m.x - e.x) < s.range && Math.abs(m.y - e.y) < s.depth && m.z < 30) hitTarget(e, m, { mult: s.mult, knock: 80, lift: s.lift, stun: 0.6, stop: 0.1, heavy: s.heavy }, e.x);
   if (s.wave) for (const d of [-1, 1]) W.projs.push({ isProj: true, k: 'gwave', x: e.x + d * 20, y: e.y, z: 0, vx: d * s.wave.speed, face: d, life: s.wave.range / s.wave.speed, h: { mult: s.wave.mult, knock: 70, lift: 150, stun: 0.5 }, hit: new Set(), t: 0, src: srcKey(e) });
 }
 export function throwBomb(e: Mon): void {

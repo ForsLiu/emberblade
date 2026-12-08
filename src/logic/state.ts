@@ -57,7 +57,7 @@ export interface Save { gold: number; bag: BagEntry[]; worn: Worn; cleared: numb
 export const newSave = (): Save => ({ gold: 0, bag: [{ id: 0, lv: 0 }], worn: { weapon: 0, armor: -1, trinket: -1 }, cleared: 0, best: '', mute: false });
 export const save: Save = newSave();
 
-export type SfxName = 'swing' | 'heavy' | 'hit' | 'crit' | 'hurt' | 'jump' | 'land' | 'skill' | 'boom' | 'slam' | 'coin' | 'pick' | 'equip' | 'clear' | 'fail' | 'roar';
+export type SfxName = 'swing' | 'heavy' | 'hit' | 'crit' | 'hurt' | 'jump' | 'land' | 'skill' | 'boom' | 'slam' | 'coin' | 'pick' | 'equip' | 'clear' | 'fail' | 'roar' | 'brk';
 
 /** Side effects outside the simulation. No-ops by default so the logic runs in Node; main.ts wires the real ones. */
 export const hooks = {

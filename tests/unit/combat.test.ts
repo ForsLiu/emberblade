@@ -2,7 +2,9 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { clone, DEFAULT_DATA } from '../../src/logic/data';
 import { game, W, save, newSave } from '../../src/logic/state';
 import { rating, resetRun } from '../../src/logic/flow';
-import { boxHit, hitTarget, makeMon } from '../../src/logic/combat';
+import { boxHit, breakable, hitTarget, makeMon } from '../../src/logic/combat';
+import { updateMon } from '../../src/logic/monsters';
+import { runStats } from '../../src/logic/stats';
 import { forgeInfo, forgeOnce, heroAtk } from '../../src/logic/gear';
 import { overrideRandom } from '../../src/logic/rng';
 import type { MonKind } from '../../src/logic/consts';
@@ -110,16 +112,77 @@ describe('hitTarget', () => {
     expect(s.vz).toBeCloseTo(320 * 1.15, 9);
   });
 
-  it('boss: flinches when free, armor ignores, stagger leads to groggy with extra damage', () => {
-    const b = ready('boss', 120);
+  it('boss: every hit pushes it back (heavy hits farther, wind-ups too); free hits flinch, armor ignores; no damage bonus', () => {
+    const b = ready('boss', 120), M = DEFAULT_DATA.monsters.boss;
     hitTarget(W.hero!, b, { mult: 1 }, 90);
-    expect([b.state, b.vx, b.cd >= 0.5]).toEqual(['flinch', 20, true]);
-    b.state = 'swingW'; b.armor = true; hitTarget(W.hero!, b, { mult: 1 }, 90);
-    expect(b.state).toBe('swingW');
-    b.stag = 1390; hitTarget(W.hero!, b, { mult: 1 }, 90);
-    expect([b.state, b.armor, game.banner?.text]).toEqual(['groggy', false, '破韧！']);
+    expect([b.state, b.vx, b.cd >= 0.5, b.kb, b.flash > 0, game.freeze > 0]).toEqual(['flinch', 20, true, M.push, true, true]);
+    b.state = 'swingW'; b.armor = true; hitTarget(W.hero!, b, { mult: 1 }, 150);
+    expect([b.state, b.kb]).toEqual(['swingW', -M.push!]);
+    b.brkCd = 1; hitTarget(W.hero!, b, { mult: 1, heavy: true }, 90);
+    expect([b.state, b.kb]).toEqual(['swingW', M.pushHeavy]);
     const hp = b.hp; hitTarget(W.hero!, b, { mult: 1 }, 90);
-    expect(hp - b.hp).toBe(Math.round(63 * 1.3));
+    expect(hp - b.hp).toBe(63);
+    const x = b.x; b.kb = 60; updateMon(b, 1 / 60);
+    expect(b.x - x).toBeCloseTo(1, 9); expect(b.kb).toBeCloseTo(60 * 0.85, 9);
+  });
+
+  it('boss: knockback never pins it against a wall', () => {
+    const b = ready('boss', 52); b.kb = -110;
+    for (let i = 0; i < 30; i++) updateMon(b, 1 / 60);
+    expect(b.x).toBeGreaterThanOrEqual(50);
+    expect(b.kb).toBe(0);
+  });
+
+  it('boss: a heavy hit interrupts a wind-up into a short hit-stun, shows 打断！ and counts it', () => {
+    const b = ready('boss', 120), M = DEFAULT_DATA.monsters.boss;
+    for (const w of ['swingW', 'chargeW', 'stompW']) {
+      b.state = w; b.st = 0.1; b.jumped = false; b.armor = true; b.brkCd = 0;
+      expect(breakable(b), w).toBe(true);
+      hitTarget(W.hero!, b, { mult: 1, heavy: true }, 90);
+      expect([b.state, b.armor, b.brkCd], w).toEqual(['interrupted', false, M.brkCd]);
+    }
+    expect(runStats().bossInterrupts).toBe(3);
+    expect(W.nums.some((n) => n.kind === 'brk' && n.v === '打断！')).toBe(true);
+    // a light hit does not interrupt
+    b.state = 'swingW'; b.brkCd = 0; hitTarget(W.hero!, b, { mult: 1 }, 90);
+    expect(b.state).toBe('swingW');
+    // the stun lasts brkStun, then the boss acts again
+    b.state = 'interrupted'; b.st = 0;
+    for (let i = 0; i < Math.round(M.brkStun! * 60) - 2; i++) updateMon(b, 1 / 60);
+    expect(b.state).toBe('interrupted');
+    for (let i = 0; i < 4; i++) updateMon(b, 1 / 60);
+    expect(b.state).not.toBe('interrupted');
+  });
+
+  it('boss: cannot be interrupted again during the cooldown', () => {
+    const b = ready('boss', 120), M = DEFAULT_DATA.monsters.boss;
+    b.state = 'swingW'; hitTarget(W.hero!, b, { mult: 1, heavy: true }, 90);
+    expect(b.state).toBe('interrupted');
+    b.state = 'chargeW'; b.st = 0; b.armor = true;
+    expect(breakable(b)).toBe(false);
+    hitTarget(W.hero!, b, { mult: 1, heavy: true }, 90);
+    expect(b.state).toBe('chargeW');
+    b.brkCd = 1 / 120; updateMon(b, 1 / 60); // cooldown runs out
+    expect(b.brkCd <= 0 && breakable(b)).toBe(true);
+    hitTarget(W.hero!, b, { mult: 1, heavy: true }, 90);
+    expect([b.state, b.brkCd]).toEqual(['interrupted', M.brkCd]);
+  });
+
+  it('boss: attack frames (swing, charge, jump in the air) cannot be interrupted', () => {
+    const b = ready('boss', 120);
+    for (const [s, jumped] of [['swing', false], ['charge', false], ['stompW', true], ['recover', false], ['idle', false]] as const) {
+      b.state = s; b.jumped = jumped; b.brkCd = 0;
+      expect(breakable(b), s).toBe(false);
+      hitTarget(W.hero!, b, { mult: 1, heavy: true }, 90);
+      expect(b.state, s).not.toBe('interrupted');
+    }
+    expect(runStats().bossInterrupts).toBe(0);
+  });
+
+  it('heavy hits in the data: 重劈, 挑天斩, 坠星斩', () => {
+    const D = DEFAULT_DATA;
+    expect([D.moves.atk3.hits![0].heavy, D.skills.A.hits![0].heavy, D.skills.S.slam!.heavy]).toEqual([true, true, true]);
+    expect([D.moves.atk1.hits![0].heavy, D.skills.F.wave!.heavy, D.skills.D.multi!.heavy]).toEqual([undefined, undefined, undefined]);
   });
 
   it('monster hits count as damage taken; god mode keeps 1 HP; a lethal hit starts game over', () => {
