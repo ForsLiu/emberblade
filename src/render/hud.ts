@@ -5,7 +5,7 @@ import type { SkillKey } from '../logic/data';
 import { game, W, save } from '../logic/state';
 import { clamp, fmtTime } from '../logic/util';
 import { curEquip, weaponLv } from '../logic/gear';
-import { lastRoom, rooms } from '../logic/rooms';
+import { lastRoom, monName, rooms } from '../logic/rooms';
 import type { NumKind } from '../logic/types';
 import { ui } from '../ui/uiState';
 import { cx, S } from './screen';
@@ -37,7 +37,7 @@ export function drawHUD(): void {
       const bars = Math.max(1, ((M.bars ?? 0) | 0) || 1), per = f.maxHp / bars, rem = Math.max(0, f.hp), layer = Math.max(0, Math.ceil(rem / per)), k = layer ? (rem - (layer - 1) * per) / per : 0;
       const cols = ['#4caf50', '#3a8dde', '#9b5de5', '#f0a030', '#d83a3a'], c = cols[(layer + cols.length - 1) % cols.length], under = layer > 1 ? cols[(layer + cols.length - 2) % cols.length] : '#2a2133';
       R(bx - 1, by - 1, bw + 2, 9, '#0b0810'); R(bx, by, bw, 7, under); R(bx, by, bw * k, 7, c); R(bx, by, bw * k, 2, 'rgba(255,255,255,.35)');
-      T(M.name, bx + 3, by + 3.5, 5.5, '#ffffff', 'left', 800); T('×' + layer, bx + bw - 3, by + 3.5, 6, '#ffd23f', 'right', 900);
+      T(monName('boss'), bx + 3, by + 3.5, 5.5, '#ffffff', 'left', 800); T('×' + layer, bx + bw - 3, by + 3.5, 6, '#ffd23f', 'right', 900);
       const sk = f.state === 'groggy' ? 1 : clamp(f.stag / (M.stagger || 1), 0, 1); R(bx - 1, by + 9, bw + 2, 4, '#0b0810'); R(bx, by + 10, bw * sk, 2, f.state === 'groggy' ? '#fff3a8' : '#ffd23f');
       T(f.state === 'groggy' ? TXT.hudStaggerFull : TXT.hudStagger, bx + bw + 4, by + 11, 5, '#ffd23f', 'left', 800);
     } else { bar(bx, by, bw, 6, f.hp / f.maxHp, '#d83a3a', '#ff8a7a'); T(M.name, bx + 3, by + 3, 5, '#ffffff', 'left', 800); }

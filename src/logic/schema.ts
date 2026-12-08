@@ -41,7 +41,20 @@ const WaveEntry = z.tuple([z.string(), num.int().min(1)]).superRefine(([kind], c
 });
 /** A wave is a list of [monster kind, count]; a room is a list of waves; the last room of a dungeon has the boss. */
 const Wave = z.array(WaveEntry).min(1);
-const Dungeon = z.object({ name: z.string(), rooms: z.array(z.array(Wave).min(1)).min(1) });
+const Color = z.string().regex(/^#[0-9a-fA-F]{6}$/, '应该是 #rrggbb 格式的颜色');
+/**
+ * `boss`: the boss's name in this dungeon; `colors`: its palette (docs/ART.md 首领); `mult`: monster HP and attack
+ * multipliers; `drops`: equipment names that monsters (`mob`) and the boss drop. All optional for the data editor;
+ * a missing one falls back to monsters.boss, the default palette, ×1, and any piece.
+ */
+const Dungeon = z.object({
+  name: z.string(),
+  rooms: z.array(z.array(Wave).min(1)).min(1),
+  boss: z.string().optional(),
+  colors: z.object({ body: Color, light: Color, dark: Color, accent: Color }).optional(),
+  mult: z.object({ hp: num.min(0.1), atk: num.min(0.1) }).optional(),
+  drops: z.object({ mob: z.array(z.string()), boss: z.array(z.string()) }).optional(),
+});
 
 /** Unknown extra keys are allowed (and kept), like before. */
 export const GameDataSchema = z.object({
@@ -53,6 +66,15 @@ export const GameDataSchema = z.object({
   equipment: z.array(Equip).min(1).refine((a) => !a.length || a.some((e) => e.slot === 'weapon'), '里至少要有一件武器（slot 为 "weapon"）'),
   enhance: EnhanceData,
   dungeons: z.array(Dungeon).min(1),
+}).superRefine((d, ctx) => {
+  // Drop tables name equipment that must exist (an empty equipment list is already reported above)
+  if (!d.equipment.length) return;
+  const names = new Set(d.equipment.map((e) => e.name));
+  d.dungeons.forEach((g, i) => {
+    for (const k of ['mob', 'boss'] as const) g.drops?.[k].forEach((n, j) => {
+      if (!names.has(n)) ctx.addIssue({ code: 'custom', path: ['dungeons', i, 'drops', k, j], message: `里的装备 ${JSON.stringify(n)} 不存在（看 equipment 里的 name）` });
+    });
+  });
 });
 
 export type Box = z.infer<typeof Box>;
@@ -65,6 +87,8 @@ export type SkillSpec = z.infer<typeof SkillSpec>;
 export type Equip = z.infer<typeof Equip>;
 export type Slot = (typeof SLOTS)[number];
 export type GameData = z.infer<typeof GameDataSchema>;
+export type Dungeon = z.infer<typeof Dungeon>;
+export type BossColors = NonNullable<Dungeon['colors']>;
 export type MoveKey = keyof GameData['moves'];
 export type SkillKey = keyof GameData['skills'];
 

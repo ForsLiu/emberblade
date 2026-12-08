@@ -11,6 +11,15 @@ async function clearRoom(page: Page): Promise<void> {
   await expect(page.locator('#ovResult')).toHaveClass(/show/);
 }
 
+/** Which dungeon buttons can be pressed; locked ones are disabled and marked 未解锁 (CSS ::after). */
+async function expectOpen(page: Page, open: boolean[]): Promise<void> {
+  for (let i = 0; i < open.length; i++) {
+    const b = page.locator(`#dgList button[data-dg="${i}"]`);
+    if (open[i]) { await expect(b).toBeEnabled(); await expect(b).not.toHaveAttribute('data-lock'); }
+    else { await expect(b).toBeDisabled(); await expect(b).toHaveAttribute('data-lock', '未解锁'); }
+  }
+}
+
 for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPORTS.landscape, true], ['m_port', VIEWPORTS.portrait, true]] as const) {
   test(`${tag}: title → intro → 落星镇 → dungeon → result → ending → credits → title`, async ({ browser }) => {
     const { ctx, page } = tap ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
@@ -32,6 +41,8 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPO
     await page.screenshot({ path: `${SHOTS}/${tag}_town.png` });
     await press('#ovTown button[data-act="depart"]');
     await expect(page.locator('#dgList button')).toHaveText(['黑泥洼', '旧矿坑', '灰烬林']);
+    // BACKLOG 10: only the first one is open on a new save
+    await expectOpen(page, [true, false, false]);
     await page.screenshot({ path: `${SHOTS}/${tag}_select.png` });
     await press('#ovSelect button[data-act="town"]');
     await departTo(page, 0, tap);
@@ -46,7 +57,22 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPO
     await page.screenshot({ path: `${SHOTS}/${tag}_result.png` });
     await press('#rNext');
 
+    // clearing 黑泥洼 opened 旧矿坑 (and only it); its boss is “火桶”巴克
+    await press('#ovTown button[data-act="depart"]');
+    await expectOpen(page, [true, true, false]);
+    await expect(page.locator('#dgList button[data-dg="1"]')).toHaveClass(/pri/);
+    await page.screenshot({ path: `${SHOTS}/${tag}_select_2.png` });
+    await press('#ovSelect button[data-act="town"]');
+    await departTo(page, 1, tap);
+    await clearRoom(page);
+    await expect(page.locator('#rLine')).toContainText('旧矿坑');
+    await expect(page.locator('#rNext')).toHaveText('回落星镇');
+    await press('#rNext');
+
     // the last dungeon's result leads to the ending and the credits
+    await press('#ovTown button[data-act="depart"]');
+    await expectOpen(page, [true, true, true]);
+    await press('#ovSelect button[data-act="town"]');
     await departTo(page, 2, tap);
     await clearRoom(page);
     await expect(page.locator('#rLine')).toContainText('灰烬林');
@@ -83,6 +109,33 @@ test('keyboard: Enter / Space go through the menus', async ({ browser }) => {
   await expect(page.locator('#ovSelect')).toHaveClass(/show/);
   await page.keyboard.press('Enter');
   await expect.poll(() => page.evaluate(() => window.__game.state())).toMatchObject({ mode: 'play', dungeon: 0 });
+  expect(errors).toEqual([]);
+  await ctx.close();
+});
+
+test('a locked dungeon cannot be entered; clearing the one before opens it (BACKLOG 10)', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: VIEWPORTS.desktop });
+  const page = await ctx.newPage();
+  const errors = collectErrors(page);
+  await openGame(page);
+  await page.click('#ovTitle button[data-act="new"]');
+  for (let i = 0; i < 3; i++) await page.click('#ovStory');
+  await page.click('#ovTown button[data-act="depart"]');
+  // a forced click on the disabled button does nothing
+  await page.click('#dgList button[data-dg="2"]', { force: true });
+  expect(await page.evaluate(() => window.__game.state())).toMatchObject({ mode: 'title', scene: 'ovSelect' });
+  // clear 黑泥洼, then 旧矿坑 opens; its boss room has “火桶”巴克 (screenshot shows his palette)
+  await page.click('#dgList button[data-dg="0"]');
+  await expect.poll(() => page.evaluate(() => window.__game.game.mode)).toBe('play');
+  await clearRoom(page);
+  await page.click('#rNext');
+  await departTo(page, 1);
+  await page.evaluate(() => { window.__game.room(2); });
+  // wait for the boss to land, then check its name on the HP bar via the debug state and take a screenshot
+  await expect.poll(() => page.evaluate(() => { const b = window.__game.game.boss; return !!b && b.z <= 0 && b.state !== 'spawn'; }), { timeout: 10_000 }).toBe(true);
+  await page.screenshot({ path: `${SHOTS}/d_boss_buck.png` });
+  expect(await page.evaluate(() => window.__game.save.cleared)).toBe(1);
+  expect(await page.evaluate(() => [window.__game.game.dungeon, window.__game.D.dungeons[window.__game.game.dungeon].boss])).toEqual([1, '“火桶”巴克']);
   expect(errors).toEqual([]);
   await ctx.close();
 });

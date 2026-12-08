@@ -51,9 +51,10 @@ export interface BagEntry { id: number; lv: number }
 /** Bag index worn in each slot; -1 is empty (the weapon slot never is). */
 export interface Worn { weapon: number; armor: number; trinket: number }
 /** `bag` is every piece owned (duplicates allowed, no limit, never removed, so indices are stable). */
-export interface Save { gold: number; bag: BagEntry[]; worn: Worn; best: string; mute: boolean }
+/** `cleared`: how many dungeons have been cleared in order (dungeon i is open when i <= cleared). */
+export interface Save { gold: number; bag: BagEntry[]; worn: Worn; cleared: number; best: string; mute: boolean }
 /** A fresh save: only 守灯人的旧剑, worn. */
-export const newSave = (): Save => ({ gold: 0, bag: [{ id: 0, lv: 0 }], worn: { weapon: 0, armor: -1, trinket: -1 }, best: '', mute: false });
+export const newSave = (): Save => ({ gold: 0, bag: [{ id: 0, lv: 0 }], worn: { weapon: 0, armor: -1, trinket: -1 }, cleared: 0, best: '', mute: false });
 export const save: Save = newSave();
 
 export type SfxName = 'swing' | 'heavy' | 'hit' | 'crit' | 'hurt' | 'jump' | 'land' | 'skill' | 'boom' | 'slam' | 'coin' | 'pick' | 'equip' | 'clear' | 'fail' | 'roar';

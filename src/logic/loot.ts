@@ -6,6 +6,7 @@ import { game, W, save, sfx, writeSave } from './state';
 import { rnd, irnd, clamp } from './util';
 import { addNum, msg } from './fx';
 import { recordDrop } from './stats';
+import { dropPool } from './rooms';
 import type { Item, Mon, Pos } from './types';
 
 export function dropItem(k: Item['k'], v: number, e: Pos): void {
@@ -17,16 +18,14 @@ export function dropLoot(e: Mon): void {
   for (let i = 0; i < n; i++) dropItem('gold', Math.max(1, Math.ceil(gv / n)), e);
   if (random() < (D.drops.hpPotion || 0)) dropItem('hp', 0, e);
   if (random() < (D.drops.mpPotion || 0)) dropItem('mp', 0, e);
-  // Until each dungeon has its own drop table (BACKLOG 10): bosses drop a rare-or-better piece, others common or uncommon
-  if (e.kind === 'boss') dropEquip(e, (t) => t >= 2);
-  else if (random() < (D.drops.equip || 0)) dropEquip(e, (t) => t <= 1);
+  // The boss always drops one piece from the dungeon's boss table; other monsters sometimes drop from its mob table
+  if (e.kind === 'boss') dropEquip(e, 'boss');
+  else if (random() < (D.drops.equip || 0)) dropEquip(e, 'mob');
 }
 
-/** Drops a random piece whose tier passes `ok` (any piece when none does). */
-function dropEquip(e: Mon, ok: (tier: number) => boolean): void {
-  const E = W.D.equipment, ids = E.map((_, i) => i), pool = ids.filter((i) => ok(E[i].tier));
-  const from = pool.length ? pool : ids;
-  dropItem('eq', from[irnd(0, from.length - 1)], e);
+function dropEquip(e: Mon, who: 'mob' | 'boss'): void {
+  const pool = dropPool(who);
+  dropItem('eq', pool[irnd(0, pool.length - 1)], e);
 }
 
 export function pickup(it: Item): void {

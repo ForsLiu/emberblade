@@ -5,6 +5,7 @@ import { clamp } from '../logic/util';
 import { fxRandom } from '../logic/rng';
 import type { Mon } from '../logic/types';
 import { g, px, ell } from './gfx';
+import { bossColors } from '../logic/rooms';
 
 function drawSlime(e: Mon, sx: number, sy: number): void {
   let qx = 1, qy = 1;
@@ -53,8 +54,16 @@ function drawImp(e: Mon, sx: number, sy: number): void {
   else ell(5, -9, 3, 3, '#1b1b22');
   g.restore();
 }
+/** 老霍克's full palette from the prototype (docs/ART.md 首领: he keeps the original colors). */
+const HAWK = { body: '#4a4f5c', body2: '#3d4250', light: '#6c7280', dark: '#353946', dark2: '#2c303b', dark3: '#262a33', dark4: '#1e2129', accent: '#7a4b35' };
+/** The current dungeon's four boss colors (data/dungeons.json) spread over the drawing's shades; 老霍克's data gives the original. */
+function bossPalette(): typeof HAWK {
+  const c = bossColors();
+  if (!c || (['body', 'light', 'dark', 'accent'] as const).every((k) => c[k].toLowerCase() === HAWK[k])) return HAWK;
+  return { body: c.body, body2: c.body, light: c.light, dark: c.dark, dark2: c.dark, dark3: c.dark, dark4: c.dark, accent: c.accent };
+}
 function drawBoss(e: Mon, sx: number, sy: number): void {
-  const s = e.state, t = e.anim, rage = e.phase === 2; let ham = -0.9, lean = 0, crouch = 0, stride = 0;
+  const P = bossPalette(), s = e.state, t = e.anim, rage = e.phase === 2; let ham = -0.9, lean = 0, crouch = 0, stride = 0;
   if (s === 'walk') { stride = Math.sin(t * 5) * 5; crouch = Math.abs(Math.sin(t * 5)) > 0.8 ? 1 : 0; }
   if (s === 'swingW') { ham = -2.5; lean = -3; }
   if (s === 'swing') { ham = -2.5 + clamp(e.st / 0.06, 0, 1) * 3.9; lean = 5; crouch = 3; }
@@ -66,22 +75,22 @@ function drawBoss(e: Mon, sx: number, sy: number): void {
   if (s === 'groggy') { crouch = 12; ham = 1.5; lean = 6; }
   if (s === 'dead') { crouch = Math.min(24, 10 + e.st * 14); lean = -6; ham = 1.6; }
   g.save(); g.translate(sx, sy); g.scale(e.face, 1);
-  px(-12 + stride * 0.4, -22 + crouch * 0.5, 9, 22 - crouch * 0.5, '#2c303b'); px(-13 + stride * 0.4, -3, 11, 3, '#1e2129');
+  px(-12 + stride * 0.4, -22 + crouch * 0.5, 9, 22 - crouch * 0.5, P.dark2); px(-13 + stride * 0.4, -3, 11, 3, P.dark4);
   const bx = -18 + lean * 0.6, byy = -58 + crouch;
-  px(bx, byy, 34, 34, '#4a4f5c'); px(bx, byy, 34, 4, '#6c7280'); px(bx, byy + 30, 34, 4, '#353946');
-  px(bx + 4, byy + 8, 6, 6, '#7a4b35'); px(bx + 22, byy + 18, 8, 5, '#7a4b35');
+  px(bx, byy, 34, 34, P.body); px(bx, byy, 34, 4, P.light); px(bx, byy + 30, 34, 4, P.dark);
+  px(bx + 4, byy + 8, 6, 6, P.accent); px(bx + 22, byy + 18, 8, 5, P.accent);
   for (let i = 0; i < 4; i++) px(bx + 3 + i * 8, byy + 2, 2, 2, '#9aa0aa');
   const core = rage ? '#ff3b3b' : '#ff7a2a', pulse = 0.5 + 0.5 * Math.sin(game.atime * 6);
   px(bx + 13, byy + 12, 8, 8, '#1a1014'); px(bx + 14, byy + 13, 6, 6, core); if (pulse > 0.5) px(bx + 15, byy + 14, 4, 4, '#ffe2b0');
   px(bx - 1, byy + 32, 36, 5, '#5a3a2a');
-  px(2 - stride * 0.4, -22 + crouch * 0.5, 10, 22 - crouch * 0.5, '#3d4250'); px(1 - stride * 0.4, -3, 13, 3, '#262a33'); px(3 - stride * 0.4, -16 + crouch * 0.5, 8, 4, '#6c7280');
+  px(2 - stride * 0.4, -22 + crouch * 0.5, 10, 22 - crouch * 0.5, P.body2); px(1 - stride * 0.4, -3, 13, 3, P.dark3); px(3 - stride * 0.4, -16 + crouch * 0.5, 8, 4, P.light);
   const hx = bx + 20, hy = byy - 12;
-  px(hx, hy, 14, 12, '#3d4250'); px(hx, hy, 14, 2, '#6c7280'); px(hx + 8, hy + 4, 3, 2, rage ? '#ff3b3b' : '#ffb347');
-  px(hx + 2, hy + 10, 18, 6, '#9aa0aa'); px(hx + 2, hy + 15, 18, 2, '#6c7280'); for (let i = 0; i < 4; i++) px(hx + 6 + i * 4, hy + 8, 2, 3, '#e8e2cf');
+  px(hx, hy, 14, 12, P.body2); px(hx, hy, 14, 2, P.light); px(hx + 8, hy + 4, 3, 2, rage ? '#ff3b3b' : '#ffb347');
+  px(hx + 2, hy + 10, 18, 6, '#9aa0aa'); px(hx + 2, hy + 15, 18, 2, P.light); for (let i = 0; i < 4; i++) px(hx + 6 + i * 4, hy + 8, 2, 3, '#e8e2cf');
   px(hx - 2, hy - 4, 3, 6, '#d8cfae'); px(hx - 4, hy - 7, 3, 4, '#d8cfae'); px(hx + 11, hy - 5, 3, 6, '#d8cfae'); px(hx + 13, hy - 8, 3, 4, '#d8cfae');
   g.save(); g.translate(bx + 24, byy + 8); g.rotate(ham);
-  px(0, -3, 12, 6, '#4a4f5c'); px(10, -4, 6, 8, '#2c303b'); px(14, -2, 34, 4, '#5a3a2a');
-  px(44, -10, 16, 20, '#6c7280'); px(44, -10, 16, 3, '#9aa0aa'); px(44, 7, 16, 3, '#3d4250'); px(60, -6, 3, 3, '#c8c2b8'); px(60, 3, 3, 3, '#c8c2b8');
+  px(0, -3, 12, 6, P.body); px(10, -4, 6, 8, P.dark2); px(14, -2, 34, 4, '#5a3a2a');
+  px(44, -10, 16, 20, P.light); px(44, -10, 16, 3, '#9aa0aa'); px(44, 7, 16, 3, P.body2); px(60, -6, 3, 3, '#c8c2b8'); px(60, 3, 3, 3, '#c8c2b8');
   g.restore();
   if (s === 'groggy') for (let i = 0; i < 3; i++) { const a = game.atime * 4 + i * 2.1; px(hx + 6 + Math.cos(a) * 10, hy - 10 + Math.sin(a) * 3, 3, 3, '#ffd23f'); }
   if ((s === 'swingW' || s === 'chargeW' || s === 'stompW') && Math.floor(e.st * 14) % 2 === 0) px(hx + 7, hy + 3, 5, 4, '#ffffff');

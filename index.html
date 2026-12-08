@@ -123,6 +123,7 @@ body.touch #tune kbd{display:none}
 .row button{min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:#261d31;cursor:pointer;font-size:16px}
 .row button.pri{background:var(--ember);border-color:#ffb98a;color:#1c0c06;font-weight:800}
 .row button:disabled{opacity:.45;cursor:default}
+#dgList button[data-lock]::after{content:" · " attr(data-lock);font-size:.8em}
 #ovTitle{align-items:flex-start;background:linear-gradient(rgba(9,6,13,.88),rgba(9,6,13,.5) 46%,rgba(9,6,13,0) 64%)}
 body.portrait #ovTitle{align-items:center;padding-top:calc(var(--stageH,220px) + 28px);background:linear-gradient(rgba(9,6,13,0) 28%,rgba(9,6,13,.92) 50%)}
 body.portrait #btns{transform:scale(1.12);transform-origin:100% 100%}
