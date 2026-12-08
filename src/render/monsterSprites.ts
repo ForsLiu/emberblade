@@ -6,6 +6,7 @@ import { fxRandom } from '../logic/rng';
 import type { Mon } from '../logic/types';
 import { g, px, ell } from './gfx';
 import { bossColors } from '../logic/rooms';
+import { breakable } from '../logic/combat';
 
 function drawSlime(e: Mon, sx: number, sy: number): void {
   let qx = 1, qy = 1;
@@ -72,7 +73,7 @@ function drawBoss(e: Mon, sx: number, sy: number): void {
   if (s === 'charge') { ham = 0.2; lean = 8; stride = Math.sin(t * 18) * 6; }
   if (s === 'stompW') { ham = -1.8; crouch = e.z > 0 ? -2 : 4; }
   if (s === 'flinch') lean = -4;
-  if (s === 'groggy') { crouch = 12; ham = 1.5; lean = 6; }
+  if (s === 'interrupted') { crouch = 6; ham = 1.2; lean = -7; }
   if (s === 'dead') { crouch = Math.min(24, 10 + e.st * 14); lean = -6; ham = 1.6; }
   g.save(); g.translate(sx, sy); g.scale(e.face, 1);
   px(-12 + stride * 0.4, -22 + crouch * 0.5, 9, 22 - crouch * 0.5, P.dark2); px(-13 + stride * 0.4, -3, 11, 3, P.dark4);
@@ -80,8 +81,11 @@ function drawBoss(e: Mon, sx: number, sy: number): void {
   px(bx, byy, 34, 34, P.body); px(bx, byy, 34, 4, P.light); px(bx, byy + 30, 34, 4, P.dark);
   px(bx + 4, byy + 8, 6, 6, P.accent); px(bx + 22, byy + 18, 8, 5, P.accent);
   for (let i = 0; i < 4; i++) px(bx + 3 + i * 8, byy + 2, 2, 2, '#9aa0aa');
-  const core = rage ? '#ff3b3b' : '#ff7a2a', pulse = 0.5 + 0.5 * Math.sin(game.atime * 6);
-  px(bx + 13, byy + 12, 8, 8, '#1a1014'); px(bx + 14, byy + 13, 6, 6, core); if (pulse > 0.5) px(bx + 15, byy + 14, 4, 4, '#ffe2b0');
+  // Weak spot (docs/ART.md): dark gold, red in rage; starlight white and flashing while a wind-up can be interrupted
+  const lit = breakable(e), blink = lit && Math.floor(game.atime * 12) % 2 === 0;
+  if (lit) { g.globalAlpha *= 0.35; px(bx + 10, byy + 9, 14, 14, '#fff6d8'); g.globalAlpha /= 0.35; }
+  px(bx + 13, byy + 12, 8, 8, '#1a1014'); px(bx + 14, byy + 13, 6, 6, blink ? '#fff6d8' : lit ? '#e8dcb0' : rage ? '#c8323a' : '#b08d57');
+  if (!lit) px(bx + 15, byy + 14, 2, 2, rage ? '#ff6b6b' : '#d8b878');
   px(bx - 1, byy + 32, 36, 5, '#5a3a2a');
   px(2 - stride * 0.4, -22 + crouch * 0.5, 10, 22 - crouch * 0.5, P.body2); px(1 - stride * 0.4, -3, 13, 3, P.dark3); px(3 - stride * 0.4, -16 + crouch * 0.5, 8, 4, P.light);
   const hx = bx + 20, hy = byy - 12;
@@ -92,7 +96,6 @@ function drawBoss(e: Mon, sx: number, sy: number): void {
   px(0, -3, 12, 6, P.body); px(10, -4, 6, 8, P.dark2); px(14, -2, 34, 4, '#5a3a2a');
   px(44, -10, 16, 20, P.light); px(44, -10, 16, 3, '#9aa0aa'); px(44, 7, 16, 3, P.body2); px(60, -6, 3, 3, '#c8c2b8'); px(60, 3, 3, 3, '#c8c2b8');
   g.restore();
-  if (s === 'groggy') for (let i = 0; i < 3; i++) { const a = game.atime * 4 + i * 2.1; px(hx + 6 + Math.cos(a) * 10, hy - 10 + Math.sin(a) * 3, 3, 3, '#ffd23f'); }
   if ((s === 'swingW' || s === 'chargeW' || s === 'stompW') && Math.floor(e.st * 14) % 2 === 0) px(hx + 7, hy + 3, 5, 4, '#ffffff');
   g.restore();
 }

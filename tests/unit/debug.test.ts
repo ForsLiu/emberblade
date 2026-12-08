@@ -33,7 +33,7 @@ function playRoom(seed: number, maxSec = 600): Observed {
     for (const n of W.nums) if (!seenNums.has(n)) { seenNums.add(n); if (n.kind === 'hurt') o.hurt += Number(n.v); }
     o.combo = Math.max(o.combo, game.combo);
     for (const it of W.items) if (!seenItems.has(it)) { seenItems.add(it); if (it.k === 'eq') o.eqDrops++; }
-    const bs = game.boss?.state ?? ''; if (bs === 'groggy' && bossWas !== 'groggy') o.grog++; bossWas = bs;
+    const bs = game.boss?.state ?? ''; if (bs === 'interrupted' && bossWas !== 'interrupted') o.grog++; bossWas = bs;
   }
   setBot(false); hooks.moveStarted = () => {};
   return o;

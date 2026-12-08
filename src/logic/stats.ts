@@ -11,7 +11,7 @@ export function recordUse(key: string): void { tally.uses[key] = (tally.uses[key
 /** The hero's move `key` took `hp` off a monster. */
 export function recordDmg(key: string, hp: number): void { tally.dmg[key] = (tally.dmg[key] || 0) + hp; }
 export function recordDeath(): void { tally.deaths++; }
-/** The boss was interrupted (for now: its stagger meter broke; BACKLOG 16 redefines this). */
+/** A heavy hit interrupted a boss wind-up (BACKLOG 16). */
 export function recordInterrupt(): void { tally.bossInterrupts++; }
 /** An equipment item of `tier` dropped. */
 export function recordDrop(tier: number): void { const k = tierName(tier) || String(tier); tally.drops[k] = (tally.drops[k] || 0) + 1; }

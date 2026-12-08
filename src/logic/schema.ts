@@ -8,12 +8,13 @@ const prob = num.min(0).max(1);
 
 /** Attack box: [near edge in front, far edge in front, depth, bottom height, top height]. */
 const Box = z.tuple([num, num, num, num, num]);
-const hitFields = { mult: opt, knock: opt, lift: opt, stun: opt, stop: opt, shake: opt };
+/** `heavy`: a heavy hit (重击) pushes the boss farther and interrupts its wind-ups (BACKLOG 16). */
+const hitFields = { mult: opt, knock: opt, lift: opt, stun: opt, stop: opt, shake: opt, heavy: z.boolean().optional() };
 const HitSpec = z.object(hitFields);
 const MeleeHit = z.object({ t: num, box: Box, ...hitFields });
 const MultiSpec = z.object({ from: num, to: num, every: num, box: Box, ...hitFields });
 const WaveSpec = z.object({ t: num, speed: num, range: num, ...hitFields });
-const SlamSpec = z.object({ mult: num, range: num, depth: num, lift: num, wave: z.object({ mult: num, speed: num, range: num }).optional() });
+const SlamSpec = z.object({ mult: num, range: num, depth: num, lift: num, heavy: z.boolean().optional(), wave: z.object({ mult: num, speed: num, range: num }).optional() });
 /** A move or skill. Times are in seconds from the start of the move. */
 const moveFields = {
   name: z.string(), dur: num, cancel: num,
@@ -28,7 +29,9 @@ const moveFields = {
 const MoveSpec = z.object(moveFields);
 const SkillSpec = z.object({ ...moveFields, mp: num, cd: num });
 const HeroData = z.object({ name: z.string(), hp: num, mp: num, atk: num, mpRegen: num, walk: num, depthWalk: num, run: num, jump: num, crit: prob, critDmg: num });
-const MonsterData = z.object({ name: z.string(), hp: num, atk: num, speed: num, gold: z.tuple([num, num]), bars: opt, stagger: opt });
+const MonsterData = z.object({ name: z.string(), hp: num, atk: num, speed: num, gold: z.tuple([num, num]), bars: opt,
+  /** Boss only: knockback speed of a hit and of a heavy hit; interrupt stun time and cooldown in seconds (BACKLOG 16). */
+  push: opt, pushHeavy: opt, brkStun: opt, brkCd: opt });
 /** The three equipment slots (SPEC M1 装备): weapon adds attack %, armor adds HP, trinket adds crit chance. */
 export const SLOTS = ['weapon', 'armor', 'trinket'] as const;
 const Equip = z.object({ name: z.string(), slot: z.enum(SLOTS), tier: num, atk: opt, hp: opt, crit: opt, desc: z.string().optional() });

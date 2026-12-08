@@ -7,6 +7,7 @@ import { rnd } from './util';
 import { banner, dbgBox, dbgPush, dissolve, dust, shake } from './fx';
 import { boxHit, go, hitTarget, meleeHits } from './combat';
 import { bossRing, throwBomb } from './projectiles';
+import { monName } from './rooms';
 import type { Mon } from './types';
 
 function seek(e: Mon, tx: number, ty: number, sp: number): void { const dx = tx - e.x, dy = ty - e.y; e.vx = Math.abs(dx) > 3 ? Math.sign(dx) * sp : 0; e.vy = Math.abs(dy) > 2 ? Math.sign(dy) * sp * 0.6 : 0; }
@@ -54,10 +55,9 @@ const AI: Record<MonKind, (e: Mon, dt: number) => void> = {
     else if (e.state === 'throw') { e.vx = 0; e.vy = 0; if (!e.hitDone && e.st > 0.45) { e.hitDone = true; throwBomb(e); } if (e.st > 0.8) { go(e, 'idle'); e.cd = rnd(2.2, 3.2); } }
     else go(e, 'idle');
   },
-  boss(e, dt) {
+  boss(e) {
     const h = W.hero!, dx = h.x - e.x, dy = h.y - e.y, adx = Math.abs(dx), M = W.D.monsters.boss, rage = e.phase === 2, sp = M.speed * (rage ? 1.3 : 1);
-    if (e.phase === 1 && e.hp < e.maxHp * 0.5) { e.phase = 2; banner(fmt(TXT.bannerRage, { name: M.name })); sfx('roar'); shake(4); }
-    if (e.state !== 'groggy') e.stag = Math.max(0, e.stag - 40 * dt);
+    if (e.phase === 1 && e.hp < e.maxHp * 0.5) { e.phase = 2; banner(fmt(TXT.bannerRage, { name: monName('boss') })); sfx('roar'); shake(4); }
     switch (e.state) {
       case 'idle': case 'walk':
         e.armor = false; e.face = dx >= 0 ? 1 : -1;
@@ -78,7 +78,7 @@ const AI: Record<MonKind, (e: Mon, dt: number) => void> = {
       case 'stompW': e.vx = 0; e.vy = 0; e.armor = true; if (!e.jumped && e.st > 0.2) { e.jumped = true; e.vz = 330; } if (e.jumped && e.z <= 0 && e.st > 0.35) { bossRing(e); go(e, 'recover'); } break;
       case 'recover': e.armor = false; e.vx *= 0.8; e.vy = 0; if (e.st > (rage ? 0.75 : 1.05)) { go(e, 'idle'); e.cd = rnd(0.6, 1.3) * (rage ? 0.7 : 1); } break;
       case 'flinch': e.vx *= 0.8; if (e.st > 0.2) go(e, 'idle'); break;
-      case 'groggy': e.armor = false; e.vx *= 0.8; e.vy = 0; if (e.st > 3) { go(e, 'idle'); e.stag = 0; e.cd = 0.3; } break;
+      case 'interrupted': e.armor = false; e.vx = 0; e.vy = 0; if (e.st > (M.brkStun ?? 0)) { go(e, 'idle'); e.cd = 0.3; } break;
       default: go(e, 'idle');
     }
   },
@@ -87,6 +87,7 @@ const AI: Record<MonKind, (e: Mon, dt: number) => void> = {
 export function updateMon(e: Mon, dt: number): void {
   const hero = W.hero;
   e.anim += dt; e.st += dt; if (e.flash > 0) e.flash -= dt; if (e.inv > 0 && e.inv < 90) e.inv -= dt; if (e.cd > 0) e.cd -= dt;
+  if (e.kind === 'boss') { if (e.brkCd > 0) e.brkCd -= dt; e.x += e.kb * dt; e.kb *= 0.85; if (Math.abs(e.kb) < 1) e.kb = 0; }
   switch (e.state) {
     case 'spawn':
       e.vx = 0; e.vy = 0;

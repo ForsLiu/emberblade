@@ -29,6 +29,7 @@ export const Sfx = {
       switch (n) {
         case 'swing': this.noise(0.13, 2400, 700, 0.22); break;
         case 'heavy': this.noise(0.22, 1600, 300, 0.32); break;
+        case 'brk': this.noise(0.12, 3600, 900, 0.34); this.tone(880, 1320, 0.22, 0.2, 'triangle'); this.tone(1320, 1760, 0.18, 0.12, 'triangle', 0.06); break;
         case 'hit': this.noise(0.07, 1200, 400, 0.38, 'bandpass', 0.8); this.tone(160, 60, 0.09, 0.22); break;
         case 'crit': this.noise(0.1, 3000, 800, 0.38); this.tone(320, 90, 0.14, 0.22, 'sawtooth'); break;
         case 'hurt': this.tone(220, 90, 0.18, 0.25, 'sawtooth'); break;

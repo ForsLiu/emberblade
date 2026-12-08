@@ -1,4 +1,4 @@
-// Combat core: spawning actors, hit detection and hit reactions (damage, hitstun, launch and juggle, boss stagger).
+// Combat core: spawning actors, hit detection and hit reactions (damage, hitstun, launch and juggle, boss push and interrupt).
 import { fmt, TXT } from './text';
 import { random } from './rng';
 import { MON, type MonKind } from './consts';
@@ -20,7 +20,7 @@ export function makeHero(): Hero {
 }
 export function makeMon(type: MonKind, x: number, y: number): Mon {
   const M = W.D.monsters[type], P = MON[type], hero = W.hero, k = monMult(), hp = Math.round(M.hp * k.hp);
-  return { kind: type, team: 1, x, y, z: 0, vx: 0, vy: 0, vz: 0, face: hero && x > hero.x ? -1 : 1, hp, maxHp: hp, atk: Math.round(M.atk * k.atk), state: 'spawn', st: 0, stun: 0, flash: 0, inv: 0.6, armor: false, cd: rnd(0.8, 1.6), w: P.w, h: P.h, km: P.km, lm: P.lm, juggle: 0, anim: rnd(0, 9), stag: 0, phase: 1, hitDone: false, jumped: false, cdir: 1 };
+  return { kind: type, team: 1, x, y, z: 0, vx: 0, vy: 0, vz: 0, face: hero && x > hero.x ? -1 : 1, hp, maxHp: hp, atk: Math.round(M.atk * k.atk), state: 'spawn', st: 0, stun: 0, flash: 0, inv: 0.6, armor: false, cd: rnd(0.8, 1.6), w: P.w, h: P.h, km: P.km, lm: P.lm, juggle: 0, anim: rnd(0, 9), phase: 1, kb: 0, brkCd: 0, hitDone: false, jumped: false, cdir: 1 };
 }
 
 /** Switches a monster to state `s` and resets its per-state flags. */
@@ -40,7 +40,6 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   const D = W.D, hero = W.hero, fromHero = a.team === 0;
   let dmg = (fromHero ? heroAtk() : a.atk!) * (h.mult || 1) * rnd(0.92, 1.08), crit = false;
   if (fromHero && random() < heroCrit()) { crit = true; dmg *= D.hero.critDmg; }
-  if (t.kind === 'boss' && t.state === 'groggy') dmg *= 1.3;
   dmg = Math.max(1, Math.round(dmg)); if (fromHero) recordDmg(src ?? hero?.mkey ?? 'other', Math.min(dmg, Math.max(0, t.hp))); t.hp -= dmg; t.flash = 0.1; if (t === hero && game.god && t.hp < 1) t.hp = 1;
   const dir = t.x >= srcX ? 1 : -1;
   addNum(t, dmg, fromHero ? (crit ? 'crit' : 'dmg') : 'hurt');
@@ -51,8 +50,9 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   sfx(crit ? 'crit' : 'hit');
   if (t.hp <= 0) { t.hp = 0; kill(t, dir); return true; }
   if (t.kind === 'boss') {
-    t.stag += dmg;
-    if (t.stag >= (D.monsters.boss.stagger || 1e9) && t.state !== 'groggy') { go(t, 'groggy'); recordInterrupt(); t.armor = false; t.vx = 0; banner(TXT.bannerStagger); shake(5); stop(0.12); }
+    const M = D.monsters.boss;
+    t.kb = dir * ((h.heavy ? M.pushHeavy : M.push) ?? 0);
+    if (h.heavy && breakable(t)) interrupt(t);
     else if (!t.armor && ['idle', 'walk', 'recover'].includes(t.state)) { go(t, 'flinch'); t.vx = dir * 20; t.cd = Math.max(t.cd, 0.5); }
     return true;
   }
@@ -70,6 +70,20 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   }
   t.face = -dir;
   return true;
+}
+
+/** Boss wind-ups (swing, charge, jump before take-off) that a heavy hit can interrupt; attack frames cannot be interrupted. */
+const WINDUPS = ['swingW', 'chargeW', 'stompW'];
+export function breakable(e: Mon): boolean { return e.kind === 'boss' && !e.dead && e.brkCd <= 0 && WINDUPS.includes(e.state) && !e.jumped; }
+
+/** Interrupts a boss wind-up: short hit-stun, cooldown before the next interrupt, a white-gold burst and "打断！". */
+function interrupt(t: Mon): void {
+  const M = W.D.monsters.boss;
+  go(t, 'interrupted'); t.armor = false; t.vx = 0; t.vy = 0; t.brkCd = M.brkCd ?? 0; recordInterrupt();
+  const z = t.z + t.h * 0.6;
+  burst(t.x, t.y, z, 18, '#fff6d8', 160, 0.45, 3); burst(t.x, t.y, z, 10, '#e8c872', 110, 0.4, 2);
+  W.parts.push({ t: 'ringfx', x: t.x, y: t.y, z: 0, r: 6, vr: 300, life: 0.3, max: 0.3, col: '#fff6d8' });
+  addNum(t, TXT.interrupt, 'brk'); shake(4); stop(0.14); sfx('brk');
 }
 
 export function kill(e: Actor, dir: number): void {

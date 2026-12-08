@@ -16,7 +16,7 @@ const LBL: Record<string, Spec> = {
   dur: ['总时长', 0.05, 2, 0.01], cancel: ['可取消时刻', 0, 2, 0.01], mp: ['魔力消耗', 0, 200, 1], cd: ['冷却', 0, 30, 0.1], hop: ['起跳速度', 0, 500, 5], move: ['移动速度', 0, 200, 5],
   t: ['判定时刻', 0, 1.5, 0.01], mult: ['伤害倍率', 0, 10, 0.05], knock: ['击退', 0, 400, 5], lift: ['浮空', 0, 500, 5], stun: ['硬直', 0, 2, 0.01], stop: ['顿帧', 0, 0.3, 0.005], shake: ['震屏', 0, 10, 1],
   speed: ['速度', 0, 600, 5], range: ['范围', 0, 600, 1], depth: ['纵深', 0, 80, 1], every: ['多段间隔', 0.03, 0.5, 0.01], from: ['多段开始', 0, 2, 0.01], to: ['多段结束', 0, 3, 0.01],
-  atk: ['攻击', 1, 500, 1], walk: ['走速', 20, 250, 1], run: ['跑速', 60, 350, 1], jump: ['跳跃力', 100, 600, 5], crit: ['暴击率', 0, 1, 0.01], critDmg: ['暴击伤害', 1, 4, 0.05], mpRegen: ['魔力回复/秒', 0, 60, 1], depthWalk: ['纵向速度', 20, 200, 1], stagger: ['破韧值', 100, 10000, 50], bars: ['血条层数', 1, 10, 1],
+  atk: ['攻击', 1, 500, 1], walk: ['走速', 20, 250, 1], run: ['跑速', 60, 350, 1], jump: ['跳跃力', 100, 600, 5], crit: ['暴击率', 0, 1, 0.01], critDmg: ['暴击伤害', 1, 4, 0.05], mpRegen: ['魔力回复/秒', 0, 60, 1], depthWalk: ['纵向速度', 20, 200, 1], push: ['受击后退', 0, 300, 5], pushHeavy: ['重击后退', 0, 400, 5], brkStun: ['打断硬直', 0, 3, 0.05], brkCd: ['打断冷却', 0, 20, 0.5], bars: ['血条层数', 1, 10, 1],
 };
 /** Labels that differ by context. */
 const CTXL: Record<string, Record<string, Spec>> = { hero: { hp: ['生命上限', 300, 20000, 50], mp: ['魔力上限', 50, 2000, 10], atk: ['基础攻击', 5, 600, 1] }, monster: { hp: ['生命（新怪）', 50, 30000, 10], speed: ['移动速度', 10, 200, 1] } };
@@ -48,6 +48,7 @@ function tRows(c: HTMLElement, o: Dict, ctx: string): void {
     const v = o[k];
     if (typeof v === 'number') { const sp = (CTXL[ctx] && CTXL[ctx][k]) || LBL[k]; if (sp) c.append(tSlider(o, k, sp, ctx)); }
     else if (typeof v === 'boolean' && k === 'armor') c.append(tCheck(o, k, '霸体，挨打不会被打断'));
+    else if (typeof v === 'boolean' && k === 'heavy') c.append(tCheck(o, k, '重击：首领退得更远，能打断前摇'));
     else if (Array.isArray(v)) {
       const arr = v as unknown as Dict;
       if (k === 'box') v.forEach((_, i) => { if (BOXK[i]) c.append(tSlider(arr, i, BOXK[i], ctx)); });
