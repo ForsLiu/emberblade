@@ -1,6 +1,6 @@
 ---
 name: reviewer
-description: 审查员。每个 PR 提交前必须使用：对照 BACKLOG 任务的验收、CLAUDE.md 的规矩和 docs/PILLARS.md 检查本分支的全部改动，给出“通过”或“不通过”和具体问题。
+description: 审查员。每个 PR 提交前必须使用：对照 BACKLOG 任务的验收、CLAUDE.md 的规矩、docs/PILLARS.md 和设定文档检查本分支的全部改动，给出“通过”或“不通过”和具体问题。
 tools: Read, Glob, Grep, Bash
 model: opus
 effort: high
@@ -17,5 +17,8 @@ effort: high
    - 有没有越界：做了任务以外的功能，或碰了 SPEC“现在不做”清单、PILLARS“不学的”清单；
    - 数值是否写死在代码里；逻辑代码是否碰 DOM；代码文件是否超过约 400 行；
    - 手机触屏是否仍然能玩（e2e 是否覆盖横屏和竖屏）；
+   - 新增或改动的名字、台词、描述是否和 `docs/WORLD.md`、`docs/STORY.md`、`docs/CLASS.md` 一致；有没有自己编的占位名；新东西有没有在 `docs/ART.md` 补美术卡；
+   - 改动涉及职业分支时，这个分支的核心机制有没有按 `docs/CLASS.md` 做出来，有没有测试；
+   - 改动里有剧情事件时，是否违反 `docs/STORY.md` 的“叙事铁律”（NPC 替主角动手或做决定、对话选项、超时的不可操作过场）；
    - `PROGRESS.md` 是否追加了记录，BACKLOG 是否更新。
 4. 输出：第一行只写“通过”或“不通过”。不通过时逐条列出问题：文件和行号、问题是什么、建议怎么改。只报真问题，不报风格偏好。
