@@ -2,7 +2,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { STEP } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA } from '../../src/logic/data';
-import { game, hooks, W, save } from '../../src/logic/state';
+import { game, hooks, W, save, newSave } from '../../src/logic/state';
 import { inp } from '../../src/logic/input';
 import { nextWave, resetRun, skipToRoom, skipToWave, tick } from '../../src/logic/flow';
 import { rooms, roomWaves } from '../../src/logic/rooms';
@@ -13,7 +13,7 @@ import type { Mon } from '../../src/logic/types';
 
 function fresh(): void {
   W.D = clone(DEFAULT_DATA);
-  Object.assign(save, { gold: 0, lv: 0, equip: 0, bag: [0], best: '', mute: false });
+  Object.assign(save, newSave());
   Object.assign(game, { god: false, slowmo: false, frozen: false, stepN: 0, freeSkills: false, showBoxes: false });
   for (const k in inp.held) inp.held[k] = false;
   Object.assign(bot, { guard: true, skillRate: 0.05 });

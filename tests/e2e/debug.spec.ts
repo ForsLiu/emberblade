@@ -5,7 +5,7 @@ import { collectErrors, departTo, enterDungeon, VIEWPORTS } from './helpers';
 
 /** `enter` clicks real buttons into dungeon 1 (from the title, or from the last result via 落星镇). */
 async function playOnce(page: Page, enter: () => Promise<void>): Promise<{ stats: any; end: any }> {
-  await page.evaluate(() => Object.assign(window.__game.save, { gold: 0, lv: 0, equip: 0 }));
+  await page.evaluate(() => Object.assign(window.__game.save, { gold: 0, bag: [{ id: 0, lv: 0 }], worn: { weapon: 0, armor: -1, trinket: -1 } }));
   await enter();
   await expect.poll(() => page.evaluate(() => window.__game.state().mode)).toBe('play');
   await page.evaluate(() => window.__game.auto(true));
@@ -13,7 +13,7 @@ async function playOnce(page: Page, enter: () => Promise<void>): Promise<{ stats
   return page.evaluate(() => {
     const G = window.__game, s = G.state();
     G.auto(false);
-    return { stats: G.stats(), end: { hp: s.hero.hp, gold: s.gold, equip: s.equip, room: s.room, rooms: s.rooms } };
+    return { stats: G.stats(), end: { hp: s.hero.hp, gold: s.gold, worn: s.worn, room: s.room, rooms: s.rooms } };
   });
 }
 

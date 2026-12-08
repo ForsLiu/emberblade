@@ -5,7 +5,8 @@ import { MON, type MonKind } from './consts';
 import { game, W, sfx } from './state';
 import { rnd } from './util';
 import { addNum, banner, burst, dbgBox, shake, stop } from './fx';
-import { dropLoot, heroAtk } from './loot';
+import { dropLoot } from './loot';
+import { heroAtk, heroCrit, heroMaxHp } from './gear';
 import { recordDeath, recordDmg, recordInterrupt } from './stats';
 import type { Box, HitSpec } from './data';
 import type { Actor, Attacker, Facing, Hero, Mon } from './types';
@@ -13,8 +14,8 @@ import type { Actor, Attacker, Facing, Hero, Mon } from './types';
 /** Where the hero stands at the start of every room. */
 export const START_X = 90;
 export function makeHero(): Hero {
-  const H = W.D.hero;
-  return { kind: 'hero', team: 0, x: START_X, y: 224, z: 0, vx: 0, vy: 0, vz: 0, face: 1, hp: H.hp, maxHp: H.hp, mp: H.mp, maxMp: H.mp, state: 'idle', st: 0, move: null, mkey: null, mt: 0, hitDone: new Set(), stun: 0, flash: 0, inv: 0, armor: false, airAtk: false, cds: { A: 0, S: 0, D: 0, F: 0 }, backCd: 0, w: 16, h: 40, km: 1, lm: 1, juggle: 0, anim: 0, jvx: 0, jvy: 0, multiT: 0, slammed: false, waved: false };
+  const H = W.D.hero, hp = heroMaxHp();
+  return { kind: 'hero', team: 0, x: START_X, y: 224, z: 0, vx: 0, vy: 0, vz: 0, face: 1, hp, maxHp: hp, mp: H.mp, maxMp: H.mp, state: 'idle', st: 0, move: null, mkey: null, mt: 0, hitDone: new Set(), stun: 0, flash: 0, inv: 0, armor: false, airAtk: false, cds: { A: 0, S: 0, D: 0, F: 0 }, backCd: 0, w: 16, h: 40, km: 1, lm: 1, juggle: 0, anim: 0, jvx: 0, jvy: 0, multiT: 0, slammed: false, waved: false };
 }
 export function makeMon(type: MonKind, x: number, y: number): Mon {
   const M = W.D.monsters[type], P = MON[type], hero = W.hero;
@@ -37,7 +38,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   if (!t || t.dead || t.inv > 0 || t.state === 'spawn') return false;
   const D = W.D, hero = W.hero, fromHero = a.team === 0;
   let dmg = (fromHero ? heroAtk() : a.atk!) * (h.mult || 1) * rnd(0.92, 1.08), crit = false;
-  if (fromHero && random() < D.hero.crit) { crit = true; dmg *= D.hero.critDmg; }
+  if (fromHero && random() < heroCrit()) { crit = true; dmg *= D.hero.critDmg; }
   if (t.kind === 'boss' && t.state === 'groggy') dmg *= 1.3;
   dmg = Math.max(1, Math.round(dmg)); if (fromHero) recordDmg(src ?? hero?.mkey ?? 'other', Math.min(dmg, Math.max(0, t.hp))); t.hp -= dmg; t.flash = 0.1; if (t === hero && game.god && t.hp < 1) t.hp = 1;
   const dir = t.x >= srcX ? 1 : -1;

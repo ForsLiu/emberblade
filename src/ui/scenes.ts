@@ -1,11 +1,11 @@
 // Menu scenes around the fights: opening lines, 落星镇, dungeon select, the ending and the credits (BACKLOG 06).
 import { game, W, save } from '../logic/state';
 import { setupDemo } from '../logic/title';
-import { curEquip } from '../logic/loot';
 import { fmt, TXT } from '../logic/text';
 import { $ } from './dom';
 import { ui } from './uiState';
 import { showOv, startGame } from './overlays';
+import { showEquip, showForge, statVars } from './town';
 
 /** Lines being shown one per click, and where to go after the last one. */
 const story = { lines: [] as string[], i: 0, done: (): void => {} };
@@ -27,9 +27,8 @@ function storyNext(): void {
 export function newGame(): void { playStory(TXT.intro, toTown); }
 
 export function toTown(): void {
-  const eq = curEquip();
   $('townName').textContent = TXT.townName;
-  $('townMeta').textContent = fmt(TXT.townMeta, { gold: save.gold, lv: save.lv, weapon: eq.name, atk: Math.round((eq.atk || 0) * 100), bag: save.bag.length });
+  $('townMeta').textContent = fmt(TXT.townMeta, { gold: save.gold, ...statVars(), bag: save.bag.length });
   menu('ovTown');
 }
 
@@ -63,6 +62,8 @@ export function sceneAct(a: string): boolean {
     case 'storyNext': storyNext(); return true;
     case 'town': toTown(); return true;
     case 'depart': toSelect(); return true;
+    case 'equip': showEquip(); return true;
+    case 'forgePanel': showForge(); return true;
     case 'ending': toEnding(); return true;
     default: return false;
   }

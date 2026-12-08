@@ -147,6 +147,17 @@ body.portrait .pnote{display:block}
 .forge{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#130f19}
 .forge p{margin:0}
 #fMsg{min-height:1.5em;color:var(--amber);margin-top:6px}
+.slots{display:grid;gap:6px;margin:10px 0}
+.slots div{display:grid;grid-template-columns:3em minmax(0,1fr) auto auto;align-items:center;gap:8px;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:#130f19}
+.slots .sl{color:#a393b0;font-size:14px}
+.slots small{color:#c4b5d0;font-size:13px;white-space:nowrap}
+.slots button{min-height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:#261d31;cursor:pointer;font-size:14px}
+.bag{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:38vh;overflow:auto;touch-action:pan-y}
+.bag button{display:block;width:100%;min-height:44px;padding:6px 12px;text-align:left;border-radius:10px;border:1px solid var(--line);background:#261d31;cursor:pointer}
+.bag button:disabled{background:#1a1422;border-color:#5a4a2a;cursor:default}
+.bag .nm{display:block;font-weight:700}
+.bag .bn{display:block;font-size:13px;color:#c4b5d0}
+.bag .ds{display:block;font-size:12px;color:#8a7f96}
 .keys{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 22px}
 .keys h3{margin:0 0 4px;font-size:17px;color:var(--amber)}
 .keys ul{margin:0;padding-left:1.1em}
@@ -160,28 +171,39 @@ textarea{display:block;width:100%;height:46vh;min-height:200px;font:13px/1.45 ui
 <div class="ov show" id="ovTitle"><div class="panel">
  <h1 class="logo" id="tLogo"></h1>
  <p class="sub" id="tSub"></p>
- <div class="row"><button class="pri" data-act="new">新游戏</button><button data-act="help">操作说明</button><button data-act="edit">修改数据</button></div>
+ <div class="row"><button class="pri" data-act="new" data-t="new"></button><button data-act="help" data-t="help"></button><button data-act="edit">修改数据</button></div>
  <p class="meta" id="tMeta"></p>
  <p class="note">整个游戏都在浏览器里运行，不连接任何服务器。</p>
  <p class="note pnote">把手机横过来，画面会更大。</p>
 </div></div>
 <div class="ov" id="ovStory" data-act="storyNext"><div class="panel story"><p id="sLine"></p><p class="note" id="sHint"></p></div></div>
-<div class="ov" id="ovTown"><div class="panel" style="text-align:center"><h2 id="townName"></h2><p class="small" id="townMeta"></p><div class="row"><button class="pri" data-act="depart">出发</button><button data-act="help">操作说明</button><button data-act="title">回标题</button></div></div></div>
-<div class="ov" id="ovSelect"><div class="panel" style="text-align:center"><h2 id="selTitle"></h2><div class="row" id="dgList"></div><div class="row"><button data-act="town">返回</button></div></div></div>
-<div class="ov" id="ovCredits"><div class="panel credits" style="text-align:center"><h2 id="crTitle"></h2><div id="crList"></div><div class="row"><button class="pri" data-act="title">回标题</button></div></div></div>
-<div class="ov" id="ovPause"><div class="panel" style="text-align:center"><h2>暂停</h2><div class="row"><button class="pri" data-act="resume">继续</button><button data-act="restart">重新开始</button><button data-act="help">操作说明</button><button data-act="edit">修改数据</button><button data-act="title">返回标题</button></div></div></div>
+<div class="ov" id="ovTown"><div class="panel" style="text-align:center"><h2 id="townName"></h2><p class="small" id="townMeta"></p><div class="row"><button class="pri" data-act="depart" data-t="depart"></button><button data-act="equip" data-t="equip"></button><button data-act="forgePanel" data-t="forge"></button><button data-act="help" data-t="help"></button><button data-act="title" data-t="title"></button></div></div></div>
+<div class="ov" id="ovSelect"><div class="panel" style="text-align:center"><h2 id="selTitle"></h2><div class="row" id="dgList"></div><div class="row"><button data-act="town" data-t="back"></button></div></div></div>
+<div class="ov" id="ovCredits"><div class="panel credits" style="text-align:center"><h2 id="crTitle"></h2><div id="crList"></div><div class="row"><button class="pri" data-act="title" data-t="title"></button></div></div></div>
+<div class="ov" id="ovEquip"><div class="panel">
+ <h2 id="eqTitle" style="text-align:center"></h2>
+ <p class="small" id="eqStats" style="text-align:center"></p>
+ <div class="slots" id="eqSlots"></div>
+ <h3 id="eqBagTitle" class="lootT"></h3><ul class="bag" id="eqBag"></ul>
+ <div class="row"><button class="pri" data-act="town" data-t="back"></button></div>
+</div></div>
+<div class="ov" id="ovForge"><div class="panel">
+ <h2 id="fTitle" style="text-align:center"></h2>
+ <div class="forge"><p id="fInfo"></p><div class="row" style="justify-content:flex-start;margin-top:10px"><button id="bForge" data-act="forge" data-t="forgeDo"></button></div><p id="fMsg" role="status"></p></div>
+ <div class="row"><button class="pri" data-act="town" data-t="back"></button></div>
+</div></div>
+<div class="ov" id="ovPause"><div class="panel" style="text-align:center"><h2 data-t="pause"></h2><div class="row"><button class="pri" data-act="resume" data-t="resume"></button><button data-act="restart" data-t="restart"></button><button data-act="help" data-t="help"></button><button data-act="edit">修改数据</button><button data-act="title" data-t="toTitle"></button></div></div></div>
 <div class="ov" id="ovResult"><div class="panel">
  <h2 id="rTitle" style="text-align:center"></h2>
  <div class="rank" id="rRank">S</div>
  <p id="rLine" style="text-align:center;margin:2px 0 0;color:#d8c9b8"></p>
  <div class="stats" id="rStats"></div>
  <h3 id="rLootTitle" class="lootT"></h3><ul class="loot" id="rLoot"></ul>
- <div class="forge"><p id="fInfo"></p><div class="row" style="justify-content:flex-start;margin-top:10px"><button id="bForge" data-act="forge">强化武器</button></div><p id="fMsg" role="status"></p></div>
  <p class="small" id="rSign" style="text-align:right;margin:8px 0 0"></p>
  <div class="row"><button class="pri" id="rNext" data-act="town"></button></div>
 </div></div>
-<div class="ov" id="ovOver"><div class="panel" style="text-align:center"><h2>陨落</h2><p class="small" id="oMeta"></p><div class="row"><button class="pri" data-act="again">再来</button><button data-act="town">回落星镇</button></div></div></div>
-<div class="ov" id="ovHelp"><div class="panel" style="width:min(700px,100%)"><h2>操作说明</h2><div class="keys">
+<div class="ov" id="ovOver"><div class="panel" style="text-align:center"><h2 data-t="fall"></h2><p class="small" id="oMeta"></p><div class="row"><button class="pri" data-act="again" data-t="again"></button><button data-act="town" data-t="town"></button></div></div></div>
+<div class="ov" id="ovHelp"><div class="panel" style="width:min(700px,100%)"><h2 data-t="help"></h2><div class="keys">
  <div><h3>键盘</h3><ul>
   <li><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> 移动，连按两下 <kbd>←</kbd> 或 <kbd>→</kbd> 奔跑</li>
   <li><kbd>X</kbd> 普攻三连，按住不放会连续攻击；奔跑中按是冲刺斩</li>
@@ -199,7 +221,7 @@ textarea{display:block;width:100%;height:46vh;min-height:200px;font:13px/1.45 ui
   <li><span data-skill="A"></span>把敌人挑飞后可以继续追打，越打飞得越低</li>
   <li>炸弹落点会出现红圈；首领狂暴后的震地波可以跳过去</li>
   <li>打满首领的黄色破韧条，它会跪地 3 秒，受到的伤害提高</li></ul></div>
-</div><div class="row"><button class="pri" data-act="back">返回</button></div></div></div>
+</div><div class="row"><button class="pri" data-act="back" data-t="back"></button></div></div></div>
 <div class="ov" id="ovEdit"><div class="panel" style="width:min(760px,100%)"><h2>修改数据</h2>
  <p class="small">血量、攻击、技能伤害和冷却、怪物属性、波次、掉落率、装备和强化都在这里。时间单位是秒；box 是攻击范围：[前方近端, 前方远端, 纵深, 高度下限, 高度上限]。改完点应用，数据会保存在这个浏览器里。</p>
  <textarea id="edText" spellcheck="false" aria-label="游戏数据"></textarea>

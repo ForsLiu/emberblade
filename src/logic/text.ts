@@ -19,6 +19,11 @@ export const TextSchema = z.object({
   /** Opening lines after 新游戏 and the M1 ending, one per click (docs/STORY.md M1 用的文案). */
   intro: z.array(s).min(1), ending: z.array(s).min(1), storyHint: s,
   townName: s, townMeta: s, selectTitle: s,
+  /** 装备 and 强化 panels in 落星镇 (BACKLOG 09). */
+  equipTitle: s, forgeTitle: s, slots: z.object({ weapon: s, armor: s, trinket: s }), slotEmpty: s, itemLv: s,
+  bonusAtk: s, bonusHp: s, bonusCrit: s, heroStats: s, bagTitle: s, wornTag: s,
+  /** Fixed labels of index.html buttons and headings, filled into `data-t="key"` elements at startup. */
+  ui: z.record(z.string(), s),
   resultTitle: s, resultLine: s, resultSign: s, btnTown: s, btnContinue: s,
   /** Credits as [role, name] rows. */
   creditsTitle: s, credits: z.array(z.tuple([s, s])).min(1),

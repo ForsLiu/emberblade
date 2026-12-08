@@ -5,7 +5,7 @@ import { game, W } from './state';
 import { rnd } from './util';
 import { addNum, burst, slashFx, updateNums, updateParts } from './fx';
 import { makeHero, makeMon } from './combat';
-import { heroAtk } from './loot';
+import { heroAtk } from './gear';
 
 export function setupDemo(): void {
   W.ents = []; W.projs = []; W.parts = []; W.items = []; W.nums = [];

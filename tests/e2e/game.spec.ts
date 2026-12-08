@@ -59,24 +59,28 @@ test('desktop: manual controls, bot clears the room, forge, game over, data edit
   await expect(page.locator('#rRank')).toHaveText(/^(C|B|A|S|SS|SSS)$/);
   await expect(page.locator('#rStats')).toContainText('用时');
 
-  // forge 6 times with enough gold
-  await page.evaluate(() => {
-    window.__game.save.gold = 6000;
-    (document.getElementById('bForge') as HTMLButtonElement).disabled = false;
-    document.getElementById('fMsg')!.textContent = '';
-  });
-  const lv0 = await page.evaluate(() => window.__game.save.lv);
+  // forge 6 times with enough gold, in 落星镇 (BACKLOG 09 moved it out of the result screen)
+  await expect(page.locator('#ovResult #bForge')).toHaveCount(0);
+  await page.evaluate(() => { window.__game.save.gold = 6000; });
+  await page.click('#rNext');
+  await page.click('#ovTown button[data-act="forgePanel"]');
+  await expect(page.locator('#ovForge')).toHaveClass(/show/);
+  await expect(page.locator('#fTitle')).toHaveText('强化');
+  await expect(page.locator('#bForge')).toBeEnabled();
+  const lv0 = await page.evaluate(() => window.__game.state().lv);
   for (let i = 0; i < 6; i++) {
     await page.click('#bForge'); await page.waitForTimeout(120);
     await expect(page.locator('#fMsg')).toHaveText(/强化(成功|失败)/);
     await expect(page.locator('#fInfo')).toContainText('武器 +');
   }
-  const forged = await page.evaluate(() => ({ lv: window.__game.save.lv, gold: window.__game.save.gold }));
+  const forged = await page.evaluate(() => ({ lv: window.__game.state().lv, gold: window.__game.save.gold }));
   expect(forged.lv, 'first forges always succeed').toBeGreaterThanOrEqual(lv0 + 3);
   expect(forged.gold, 'forging costs gold').toBeLessThan(6000);
 
+  await page.screenshot({ path: `${SHOTS}/d_forge.png` });
+
   // game over path
-  await page.click('#rNext');
+  await page.click('#ovForge button[data-act="town"]');
   await departTo(page);
   await expect.poll(() => page.evaluate(() => window.__game.game.mode)).toBe('play');
   await page.waitForTimeout(600);

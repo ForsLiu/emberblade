@@ -1,4 +1,4 @@
-// Equipment, drops, pickups and weapon enhancing.
+// Drops and pickups (gold, potions, equipment into the bag).
 import { random } from './rng';
 import { G, ROOM, TIER_COL } from './consts';
 import { fmt, tierName, TXT } from './text';
@@ -6,19 +6,7 @@ import { game, W, save, sfx, writeSave } from './state';
 import { rnd, irnd, clamp } from './util';
 import { addNum, msg } from './fx';
 import { recordDrop } from './stats';
-import type { Equip } from './data';
 import type { Item, Mon, Pos } from './types';
-
-/** Repairs a loaded or old save: a valid worn weapon, and a bag of valid indices that contains it. */
-export function fixSave(): void {
-  const n = W.D.equipment.length, ok = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0 && (v as number) < n;
-  save.equip = clamp(save.equip | 0, 0, n - 1);
-  save.bag = Array.isArray(save.bag) ? save.bag.filter(ok) : [];
-  if (!save.bag.includes(save.equip)) save.bag.unshift(save.equip);
-}
-export const curEquip = (): Equip => W.D.equipment[clamp(save.equip | 0, 0, W.D.equipment.length - 1)] || { name: '', tier: 0, atk: 0 };
-/** Hero attack after weapon and enhance bonuses. */
-export const heroAtk = (): number => W.D.hero.atk * (1 + (curEquip().atk || 0)) * (1 + save.lv * (W.D.enhance.bonus || 0));
 
 export function dropItem(k: Item['k'], v: number, e: Pos): void {
   if (k === 'eq') recordDrop(W.D.equipment[v]?.tier ?? 0);
@@ -29,9 +17,16 @@ export function dropLoot(e: Mon): void {
   for (let i = 0; i < n; i++) dropItem('gold', Math.max(1, Math.ceil(gv / n)), e);
   if (random() < (D.drops.hpPotion || 0)) dropItem('hp', 0, e);
   if (random() < (D.drops.mpPotion || 0)) dropItem('mp', 0, e);
-  const top = D.equipment.length - 1;
-  if (e.kind === 'boss') dropItem('eq', irnd(Math.min(2, top), top), e);
-  else if (random() < (D.drops.equip || 0)) dropItem('eq', irnd(0, Math.min(1, top)), e);
+  // Until each dungeon has its own drop table (BACKLOG 10): bosses drop a rare-or-better piece, others common or uncommon
+  if (e.kind === 'boss') dropEquip(e, (t) => t >= 2);
+  else if (random() < (D.drops.equip || 0)) dropEquip(e, (t) => t <= 1);
+}
+
+/** Drops a random piece whose tier passes `ok` (any piece when none does). */
+function dropEquip(e: Mon, ok: (tier: number) => boolean): void {
+  const E = W.D.equipment, ids = E.map((_, i) => i), pool = ids.filter((i) => ok(E[i].tier));
+  const from = pool.length ? pool : ids;
+  dropItem('eq', from[irnd(0, from.length - 1)], e);
 }
 
 export function pickup(it: Item): void {
@@ -41,9 +36,9 @@ export function pickup(it: Item): void {
   else if (it.k === 'hp') { const v = Math.round(hero.maxHp * 0.3); hero.hp = Math.min(hero.maxHp, hero.hp + v); addNum(hero, '+' + v, 'heal'); sfx('pick'); }
   else if (it.k === 'mp') { const v = Math.round(hero.maxMp * 0.4); hero.mp = Math.min(hero.maxMp, hero.mp + v); addNum(hero, '+' + v, 'mp'); sfx('pick'); }
   else if (it.k === 'eq') {
-    // Into the bag; wearing it is done in 落星镇 (BACKLOG 09)
+    // Into the bag; wearing it is done in 落星镇
     const q = W.D.equipment[it.v]; if (!q) return;
-    save.bag.push(it.v); game.loot.push(it.v);
+    save.bag.push({ id: it.v, lv: 0 }); game.loot.push(it.v);
     msg(fmt(TXT.bagGet, { tier: tierName(q.tier), name: q.name }), TIER_COL[q.tier]); sfx('equip');
     writeSave();
   }
@@ -60,21 +55,4 @@ export function updateItems(dt: number): void {
     if (game.cleared || (it.k === 'gold' && dist < 46)) { const sp = game.cleared ? 260 : 160; it.x += Math.sign(dx) * Math.min(Math.abs(dx), sp * dt); it.y += Math.sign(dy) * Math.min(Math.abs(dy), sp * dt * 0.7); }
     if (Math.abs(dx) < 12 && Math.abs(dy) < 9 && it.z < 10) pickup(it);
   }
-}
-
-export type ForgeInfo = { max: true } | { max?: false; rate: number; cost: number };
-export function forgeInfo(): ForgeInfo {
-  const E = W.D.enhance, lv = save.lv;
-  if (lv >= E.max) return { max: true };
-  return { rate: E.rates[Math.min(lv, E.rates.length - 1)], cost: Math.round(E.cost * (lv + 1)) };
-}
-/** One enhance attempt. Returns the result message, or null when it is not allowed (at max or not enough gold). */
-export function forgeOnce(): string | null {
-  const f = forgeInfo(); if (f.max || save.gold < f.cost) return null;
-  save.gold -= f.cost;
-  let m: string;
-  if (random() < f.rate) { save.lv++; sfx('equip'); m = fmt(TXT.forgeOk, { lv: save.lv, bonus: Math.round(W.D.enhance.bonus * save.lv * 100) }); }
-  else { const drop = save.lv >= W.D.enhance.dropFrom; if (drop) save.lv--; sfx('fail'); m = drop ? fmt(TXT.forgeFailDrop, { lv: save.lv }) : TXT.forgeFailKeep; }
-  writeSave();
-  return m;
 }

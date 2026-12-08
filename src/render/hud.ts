@@ -4,7 +4,7 @@ import { TIER_COL, VW, VH } from '../logic/consts';
 import type { SkillKey } from '../logic/data';
 import { game, W, save } from '../logic/state';
 import { clamp, fmtTime } from '../logic/util';
-import { curEquip } from '../logic/loot';
+import { curEquip, weaponLv } from '../logic/gear';
 import { lastRoom, rooms } from '../logic/rooms';
 import type { NumKind } from '../logic/types';
 import { ui } from '../ui/uiState';
@@ -28,7 +28,7 @@ export function drawHUD(): void {
   bar(30, 22, 112, 3, hero.mp / hero.maxMp, '#3a6ad8', '#9cc2ff'); T(Math.floor(hero.mp) + ' / ' + hero.maxMp, 145, 23.5, 5, '#cfe0ff', 'left', 700);
   const eq = curEquip();
   T(fmt(TXT.hudGold, { gold: save.gold }), 7, 34, 5.5, '#ffd23f', 'left', 800);
-  T('+' + save.lv + ' ' + eq.name, 7, 42, 5.5, TIER_COL[eq.tier] || '#ffffff', 'left', 800);
+  T('+' + weaponLv() + ' ' + eq.name, 7, 42, 5.5, TIER_COL[eq.tier] || '#ffffff', 'left', 800);
   T(fmt(TXT.hudRoom, { room: game.room + 1, rooms: rooms().length, time: fmtTime(game.stats.t) }), 7, 50, 5, '#cbbfd6', 'left', 700);
   let f = game.boss && !game.boss.remove ? game.boss : game.focus; if (f && f.remove) f = null;
   if (f) {

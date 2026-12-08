@@ -1,7 +1,7 @@
 // localStorage: edited game data and the save (gold, weapon level, equipment and bag, best rank, mute).
 import { clone, dataIssues, DEFAULT_DATA, merge, type GameData } from '../logic/data';
 import { W, save } from '../logic/state';
-import { fixSave } from '../logic/loot';
+import { fixSave } from '../logic/gear';
 
 export const SAVE_KEY = 'ember-trial-save', DATA_KEY = 'ember-trial-data';
 
