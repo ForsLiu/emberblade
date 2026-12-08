@@ -83,8 +83,8 @@ function drawBoss(e: Mon, sx: number, sy: number): void {
   for (let i = 0; i < 4; i++) px(bx + 3 + i * 8, byy + 2, 2, 2, '#9aa0aa');
   // Weak spot (docs/ART.md): dark gold, red in rage; starlight white and flashing while a wind-up can be interrupted
   const lit = breakable(e), blink = lit && Math.floor(game.atime * 12) % 2 === 0;
-  if (lit) { g.globalAlpha *= 0.35; px(bx + 10, byy + 9, 14, 14, '#fff6d8'); g.globalAlpha /= 0.35; }
-  px(bx + 13, byy + 12, 8, 8, '#1a1014'); px(bx + 14, byy + 13, 6, 6, blink ? '#fff6d8' : lit ? '#e8dcb0' : rage ? '#c8323a' : '#b08d57');
+  if (blink) { g.globalAlpha *= 0.4; px(bx + 9, byy + 8, 16, 16, '#fff6d8'); g.globalAlpha /= 0.4; }
+  px(bx + 13, byy + 12, 8, 8, '#1a1014'); px(bx + 14, byy + 13, 6, 6, blink ? '#fff6d8' : lit ? '#7a6440' : rage ? '#c8323a' : '#b08d57');
   if (!lit) px(bx + 15, byy + 14, 2, 2, rage ? '#ff6b6b' : '#d8b878');
   px(bx - 1, byy + 32, 36, 5, '#5a3a2a');
   px(2 - stride * 0.4, -22 + crouch * 0.5, 10, 22 - crouch * 0.5, P.body2); px(1 - stride * 0.4, -3, 13, 3, P.dark3); px(3 - stride * 0.4, -16 + crouch * 0.5, 8, 4, P.light);

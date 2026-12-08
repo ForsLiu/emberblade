@@ -126,6 +126,13 @@ describe('hitTarget', () => {
     expect(b.x - x).toBeCloseTo(1, 9); expect(b.kb).toBeCloseTo(60 * 0.85, 9);
   });
 
+  it('boss: knockback never pins it against a wall', () => {
+    const b = ready('boss', 52); b.kb = -110;
+    for (let i = 0; i < 30; i++) updateMon(b, 1 / 60);
+    expect(b.x).toBeGreaterThanOrEqual(50);
+    expect(b.kb).toBe(0);
+  });
+
   it('boss: a heavy hit interrupts a wind-up into a short hit-stun, shows 打断！ and counts it', () => {
     const b = ready('boss', 120), M = DEFAULT_DATA.monsters.boss;
     for (const w of ['swingW', 'chargeW', 'stompW']) {

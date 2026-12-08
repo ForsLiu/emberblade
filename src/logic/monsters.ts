@@ -84,10 +84,18 @@ const AI: Record<MonKind, (e: Mon, dt: number) => void> = {
   },
 };
 
+/** Knockback from hits; it never pushes the boss closer than KB_WALL to a wall, so it is not pinned half off-screen. */
+const KB_WALL = 50;
+function pushBack(e: Mon, dt: number): void {
+  const nx = e.x + e.kb * dt;
+  if ((e.kb < 0 && nx < KB_WALL) || (e.kb > 0 && nx > ROOM.w - KB_WALL)) e.kb = 0; else e.x = nx;
+  e.kb *= 0.85; if (Math.abs(e.kb) < 1) e.kb = 0;
+}
+
 export function updateMon(e: Mon, dt: number): void {
   const hero = W.hero;
   e.anim += dt; e.st += dt; if (e.flash > 0) e.flash -= dt; if (e.inv > 0 && e.inv < 90) e.inv -= dt; if (e.cd > 0) e.cd -= dt;
-  if (e.kind === 'boss') { if (e.brkCd > 0) e.brkCd -= dt; e.x += e.kb * dt; e.kb *= 0.85; if (Math.abs(e.kb) < 1) e.kb = 0; }
+  if (e.kind === 'boss') { if (e.brkCd > 0) e.brkCd -= dt; pushBack(e, dt); }
   switch (e.state) {
     case 'spawn':
       e.vx = 0; e.vy = 0;
