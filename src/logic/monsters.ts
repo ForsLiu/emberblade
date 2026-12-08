@@ -1,4 +1,5 @@
 // Monster AI (slime, skeleton, imp, boss), shared monster states and crowd separation.
+import { fmt, TXT } from './text';
 import { random } from './rng';
 import { ROOM, type MonKind } from './consts';
 import { W, sfx } from './state';
@@ -55,7 +56,7 @@ const AI: Record<MonKind, (e: Mon, dt: number) => void> = {
   },
   boss(e, dt) {
     const h = W.hero!, dx = h.x - e.x, dy = h.y - e.y, adx = Math.abs(dx), M = W.D.monsters.boss, rage = e.phase === 2, sp = M.speed * (rage ? 1.3 : 1);
-    if (e.phase === 1 && e.hp < e.maxHp * 0.5) { e.phase = 2; banner(M.name + ' 狂暴了！'); sfx('roar'); shake(4); }
+    if (e.phase === 1 && e.hp < e.maxHp * 0.5) { e.phase = 2; banner(fmt(TXT.bannerRage, { name: M.name })); sfx('roar'); shake(4); }
     if (e.state !== 'groggy') e.stag = Math.max(0, e.stag - 40 * dt);
     switch (e.state) {
       case 'idle': case 'walk':

@@ -22,7 +22,7 @@ const LBL: Record<string, Spec> = {
 const CTXL: Record<string, Record<string, Spec>> = { hero: { hp: ['生命上限', 300, 20000, 50], mp: ['魔力上限', 50, 2000, 10], atk: ['基础攻击', 5, 600, 1] }, monster: { hp: ['生命（新怪）', 50, 30000, 10], speed: ['移动速度', 10, 200, 1] } };
 const BOXK: Spec[] = [['判定近端', -80, 80, 1], ['判定远端', 0, 160, 1], ['判定纵深', 2, 60, 1], ['高度下限', -60, 60, 1], ['高度上限', 0, 140, 1]];
 const LUNGEK: Spec[] = [['突进开始', 0, 1, 0.01], ['突进结束', 0, 1.5, 0.01], ['突进速度', -400, 400, 5]], INVK: Spec[] = [['无敌开始', 0, 1, 0.01], ['无敌结束', 0, 1, 0.01]];
-const SUBT: Record<string, string> = { multi: '多段判定', wave: '剑气 / 冲击波', slam: '落地冲击' };
+const SUBT: Record<string, string> = { multi: '多段判定', wave: '弧光 / 冲击波', slam: '落地冲击' };
 const fmtV = (v: number, st: number): string => st >= 1 ? String(Math.round(v)) : v.toFixed(st >= 0.1 ? 1 : st >= 0.01 ? 2 : 3);
 
 function moveList(): [string, MoveSpec][] {

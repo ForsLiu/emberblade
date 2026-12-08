@@ -1,0 +1,37 @@
+// Player-facing text (data/text.json): names live in the other data files, sentences and labels here.
+import { z } from 'zod';
+import text from '../../data/text.json';
+
+const s = z.string();
+/** Every key is required so a typo in data/text.json is caught at startup and by `npm run check`. */
+export const TextSchema = z.object({
+  pageTitle: s, title: s, subtitle: s,
+  /** Equipment tier names, indexed by `equipment[].tier`. */
+  tiers: z.array(s).min(1),
+  titleMeta: s,
+  resultTime: s, resultCombo: s, resultComboValue: s, resultHurt: s, resultGold: s,
+  fallMeta: s,
+  forgeMax: s, forgeNext: s, forgeOk: s, forgeFailDrop: s, forgeFailKeep: s,
+  equipGet: s, salvage: s,
+  hudGold: s, hudWave: s, hudCombo: s, hudCrit: s, hudKeys: s, hudDoor: s, hudStagger: s, hudStaggerFull: s,
+  bannerWave: s, bannerBoss: s, bannerRage: s, bannerStagger: s, bannerBossDown: s, bannerClear: s,
+  noteCooldown: s, noteNoMp: s,
+});
+export type Text = z.infer<typeof TextSchema>;
+
+/** The bundled text, unchecked: main.ts validates it with `textIssues` before starting. */
+export const TXT = text as unknown as Text;
+
+/** Problems with the text file as `text.key` paths; empty when it is usable. */
+export function textIssues(t: unknown): string[] {
+  const r = TextSchema.safeParse(t);
+  return r.success ? [] : r.error.issues.map((i) => 'text.' + i.path.join('.') + ' 应该是文字');
+}
+
+/** Fills `{name}` placeholders: fmt('第 {wave} 波', { wave: 2 }) → '第 2 波'. Unknown placeholders stay as they are. */
+export function fmt(tpl: string, vars: Record<string, string | number>): string {
+  return tpl.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));
+}
+
+/** Tier name for an equipment tier index ('' when out of range). */
+export const tierName = (tier: number): string => TXT.tiers[tier] ?? '';

@@ -14,6 +14,8 @@ import { installControls, updatePad } from './ui/controls';
 import { showDataError } from './ui/dataError';
 import { installDebugApi } from './debugApi';
 import { fixSeed } from './logic/rng';
+import { textIssues, TXT } from './logic/text';
+import { applyStaticText } from './ui/overlays';
 
 function boot(): void {
   const storedIssues = loadStoredData();
@@ -24,6 +26,7 @@ function boot(): void {
   hooks.moveStarted = followMove;
   hooks.showResult = showResultPanel;
   hooks.showGameOver = showGameOverPanel;
+  applyStaticText();
   installTune();
   installControls();
 
@@ -52,6 +55,6 @@ function boot(): void {
 }
 
 // Broken bundled data (data/*.json) must not crash the page: list the problems instead of starting the game
-const defaultIssues = dataIssues(DEFAULT_DATA);
+const defaultIssues = [...dataIssues(DEFAULT_DATA), ...textIssues(TXT)];
 if (defaultIssues.length) showDataError('游戏自带的数据（data/*.json）有错，没法开始：', defaultIssues, true);
 else boot();
