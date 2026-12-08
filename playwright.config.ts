@@ -26,7 +26,8 @@ export default defineConfig({
     // Test the production build so the relative base path is covered too
     command: 'npm run build && npx vite preview --port 4173 --strictPort',
     url: 'http://localhost:4173/',
-    reuseExistingServer: !process.env.CI,
+    // Never reuse a stale preview server: it would silently test an old build
+    reuseExistingServer: false,
     timeout: 120_000,
   },
 });
