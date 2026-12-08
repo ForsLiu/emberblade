@@ -1,5 +1,6 @@
 // Synthesized sound effects (WebAudio, no files loaded).
 import type { SfxName } from './logic/state';
+import { fxRandom } from './logic/rng';
 
 export const Sfx = {
   ctx: null as AudioContext | null, muted: false, nb: null as AudioBuffer | null, master: null as GainNode | null, last: {} as Record<string, number>,
@@ -8,14 +9,14 @@ export const Sfx = {
     if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); return; }
     try {
       const C = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext; if (!C) return;
-      const c = new C(); const n = c.createBuffer(1, c.sampleRate, c.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      const c = new C(); const n = c.createBuffer(1, c.sampleRate, c.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = fxRandom() * 2 - 1;
       this.nb = n; this.master = c.createGain(); this.master.gain.value = 0.45; this.master.connect(c.destination); this.ctx = c;
     } catch { this.ctx = null; }
   },
   noise(dur: number, f0: number, f1: number, vol: number, type?: BiquadFilterType, q?: number): void {
     const c = this.ctx!, t = c.currentTime, s = c.createBufferSource(), f = c.createBiquadFilter(), gn = c.createGain();
     s.buffer = this.nb; f.type = type || 'bandpass'; f.Q.value = q || 1.2; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t + dur);
-    gn.gain.setValueAtTime(vol, t); gn.gain.exponentialRampToValueAtTime(0.001, t + dur); s.connect(f); f.connect(gn); gn.connect(this.master!); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.02);
+    gn.gain.setValueAtTime(vol, t); gn.gain.exponentialRampToValueAtTime(0.001, t + dur); s.connect(f); f.connect(gn); gn.connect(this.master!); s.start(t, fxRandom() * 0.5); s.stop(t + dur + 0.02);
   },
   tone(f0: number, f1: number, dur: number, vol: number, type?: OscillatorType, delay?: number): void {
     const c = this.ctx!, t = c.currentTime + (delay || 0), o = c.createOscillator(), gn = c.createGain();

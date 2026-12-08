@@ -11,21 +11,21 @@ test('desktop: manual controls, bot clears the room, forge, game over, data edit
   await page.screenshot({ path: `${SHOTS}/d_title.png` });
 
   await page.click('text=开始战斗');
-  await expect.poll(() => page.evaluate(() => window.__ember.game.mode)).toBe('play');
+  await expect.poll(() => page.evaluate(() => window.__game.game.mode)).toBe('play');
   await page.waitForTimeout(400);
   await page.keyboard.down('ArrowRight'); await page.waitForTimeout(700); await page.keyboard.up('ArrowRight');
   for (const k of ['x', 'x', 'x']) { await page.keyboard.press(k); await page.waitForTimeout(180); }
   // double tap -> run (once the attack chain has finished)
-  await expect.poll(() => page.evaluate(() => window.__ember.hero.state)).toBe('idle');
+  await expect.poll(() => page.evaluate(() => window.__game.hero.state)).toBe('idle');
   await page.keyboard.press('ArrowRight'); await page.keyboard.down('ArrowRight'); await page.waitForTimeout(200);
-  expect(await page.evaluate(() => window.__ember.hero.state), 'double tap starts running').toBe('run');
+  expect(await page.evaluate(() => window.__game.hero.state), 'double tap starts running').toBe('run');
   await page.keyboard.up('ArrowRight');
   for (const k of ['a', 'f', 'd']) { await page.keyboard.press(k); await page.waitForTimeout(500); }
   await page.keyboard.press('c'); await page.waitForTimeout(120); await page.keyboard.press('x'); await page.waitForTimeout(500);
   await page.keyboard.press('s'); await page.waitForTimeout(300);
   await page.screenshot({ path: `${SHOTS}/d_fight.png` });
   const info = await page.evaluate(() => {
-    const E = window.__ember;
+    const E = window.__game;
     return { mode: E.game.mode, ents: E.ents.length, cds: E.hero.cds };
   });
   expect(info.mode, 'manual phase still playing').toBe('play');
@@ -33,12 +33,12 @@ test('desktop: manual controls, bot clears the room, forge, game over, data edit
   expect(Object.values(info.cds as Record<string, number>).some((v) => v > 0), 'skills on cooldown').toBe(true); // MP is not checked: monsters drop MP orbs that refill it
 
   // bot play-through
-  await page.evaluate(() => { window.__ember.D.hero.atk = 420; });
+  await page.evaluate(() => { window.__game.D.hero.atk = 420; });
   await startBot(page);
   let shotBoss = false;
   await expect.poll(async () => {
     const s = await page.evaluate(() => {
-      const g = window.__ember.game;
+      const g = window.__game.game;
       return { mode: g.mode, bhp: g.boss ? Math.round(g.boss.hp) : null };
     });
     if (s.bhp && s.bhp < 4500 && !shotBoss) { shotBoss = true; await page.screenshot({ path: `${SHOTS}/d_boss.png` }); }
@@ -56,29 +56,29 @@ test('desktop: manual controls, bot clears the room, forge, game over, data edit
 
   // forge 6 times with enough gold
   await page.evaluate(() => {
-    window.__ember.save.gold = 6000;
+    window.__game.save.gold = 6000;
     (document.getElementById('bForge') as HTMLButtonElement).disabled = false;
     document.getElementById('fMsg')!.textContent = '';
   });
-  const lv0 = await page.evaluate(() => window.__ember.save.lv);
+  const lv0 = await page.evaluate(() => window.__game.save.lv);
   for (let i = 0; i < 6; i++) {
     await page.click('#bForge'); await page.waitForTimeout(120);
     await expect(page.locator('#fMsg')).toHaveText(/强化(成功|失败)/);
     await expect(page.locator('#fInfo')).toContainText('武器 +');
   }
-  const forged = await page.evaluate(() => ({ lv: window.__ember.save.lv, gold: window.__ember.save.gold }));
+  const forged = await page.evaluate(() => ({ lv: window.__game.save.lv, gold: window.__game.save.gold }));
   expect(forged.lv, 'first forges always succeed').toBeGreaterThanOrEqual(lv0 + 3);
   expect(forged.gold, 'forging costs gold').toBeLessThan(6000);
 
   // game over path
   await page.click('text=再来一次');
-  await expect.poll(() => page.evaluate(() => window.__ember.game.mode)).toBe('play');
+  await expect.poll(() => page.evaluate(() => window.__game.game.mode)).toBe('play');
   await page.waitForTimeout(600);
   await page.evaluate(() => {
-    const E = window.__ember;
+    const E = window.__game;
     E.hitTarget({ team: 1, atk: 999999 }, E.hero, { mult: 1, knock: 100, lift: 200, stun: 1 }, E.hero.x - 10);
   });
-  await expect.poll(() => page.evaluate(() => window.__ember.game.mode), { timeout: 6_000 }).toBe('over');
+  await expect.poll(() => page.evaluate(() => window.__game.game.mode), { timeout: 6_000 }).toBe('over');
   await expect(page.locator('#oMeta')).toContainText('坚持了');
   await page.screenshot({ path: `${SHOTS}/d_over.png` });
 
@@ -90,8 +90,8 @@ test('desktop: manual controls, bot clears the room, forge, game over, data edit
   const d = JSON.parse(txt); d.hero.hp = 4321;
   await page.fill('#edText', JSON.stringify(d, null, 1));
   await page.click('text=应用并重新开始');
-  await expect.poll(() => page.evaluate(() => window.__ember.hero?.maxHp)).toBe(4321);
-  expect(await page.evaluate(() => window.__ember.game.mode)).toBe('play');
+  await expect.poll(() => page.evaluate(() => window.__game.hero?.maxHp)).toBe(4321);
+  expect(await page.evaluate(() => window.__game.game.mode)).toBe('play');
 
   // bad data shows a Chinese error and keeps the editor open
   await page.waitForTimeout(200);
@@ -120,7 +120,7 @@ for (const [tag, vp] of [['m_land', VIEWPORTS.landscape], ['m_port', VIEWPORTS.p
     await openGame(page);
     await page.screenshot({ path: `${SHOTS}/${tag}_title.png` });
     await page.tap('text=开始战斗');
-    await expect.poll(() => page.evaluate(() => window.__ember.game.mode)).toBe('play');
+    await expect.poll(() => page.evaluate(() => window.__game.game.mode)).toBe('play');
     await page.waitForTimeout(500);
     expect(await page.evaluate(() => document.body.className)).toContain('touch');
     if (vp.height > vp.width) expect(await page.evaluate(() => document.body.className)).toContain('portrait');
@@ -128,14 +128,14 @@ for (const [tag, vp] of [['m_land', VIEWPORTS.landscape], ['m_port', VIEWPORTS.p
 
     for (let i = 0; i < 4; i++) { await page.tap('.b[data-a="atk"]'); await page.waitForTimeout(150); }
     await page.tap('.b[data-a="F"]'); await page.waitForTimeout(400);
-    expect(await page.evaluate(() => window.__ember.hero.cds.F), 'F skill used from its button').toBeGreaterThan(0);
+    expect(await page.evaluate(() => window.__game.hero.cds.F), 'F skill used from its button').toBeGreaterThan(0);
 
     // joystick drag
     const [x0, y0] = await page.evaluate(() => {
       const r = document.getElementById('joy')!.getBoundingClientRect();
       return [r.left + r.width * 0.4, r.top + r.height * 0.6];
     });
-    const hx0 = await page.evaluate(() => window.__ember.hero.x);
+    const hx0 = await page.evaluate(() => window.__game.hero.x);
     const cdp = await ctx.newCDPSession(page);
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x0, y: y0 }] });
     for (let i = 1; i < 8; i++) {
@@ -143,14 +143,14 @@ for (const [tag, vp] of [['m_land', VIEWPORTS.landscape], ['m_port', VIEWPORTS.p
       await page.waitForTimeout(40);
     }
     await page.waitForTimeout(500);
-    const st = await page.evaluate(() => ({ state: window.__ember.hero.state, x: window.__ember.hero.x, joy: window.__ember.inp.joy.active }));
+    const st = await page.evaluate(() => ({ state: window.__game.hero.state, x: window.__game.hero.x, joy: window.__game.inp.joy.active }));
     await page.screenshot({ path: `${SHOTS}/${tag}_play.png` });
     expect(st.joy, 'joystick active while dragging').toBe(true);
     expect(['walk', 'run']).toContain(st.state);
     expect(st.x, 'hero moved right').toBeGreaterThan(hx0 + 5);
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await page.waitForTimeout(200);
-    expect(await page.evaluate(() => window.__ember.inp.joy.active), 'joystick released').toBe(false);
+    expect(await page.evaluate(() => window.__game.inp.joy.active), 'joystick released').toBe(false);
     const cd = await page.evaluate(() => (document.querySelector('.b[data-k=F]') as HTMLElement).style.getPropertyValue('--cd'));
     expect(cd, 'F button shows cooldown sweep').not.toBe('');
 

@@ -1,19 +1,19 @@
 // Entry point: loads saved data, wires the logic hooks to the browser, starts the fixed-step loop, exposes the debug hook.
 import { STEP } from './logic/consts';
 import { clone, dataIssues, DEFAULT_DATA } from './logic/data';
-import { game, W, dbg, save, hooks } from './logic/state';
-import { inp } from './logic/input';
-import { hitTarget } from './logic/combat';
+import { save, hooks } from './logic/state';
 import { tick } from './logic/flow';
 import { Sfx } from './audio';
 import { resize } from './render/screen';
 import { prerender } from './render/background';
 import { render } from './render/scene';
 import { loadSave, loadStoredData, writeSaveToStorage } from './ui/persist';
-import { setMute, showGameOverPanel, showResultPanel, startGame, toTitle } from './ui/overlays';
+import { setMute, showGameOverPanel, showResultPanel, toTitle } from './ui/overlays';
 import { followMove, installTune } from './ui/tune';
 import { installControls, updatePad } from './ui/controls';
 import { showDataError } from './ui/dataError';
+import { installDebugApi } from './debugApi';
+import { fixSeed } from './logic/rng';
 
 function boot(): void {
   const storedIssues = loadStoredData();
@@ -37,12 +37,14 @@ function boot(): void {
   }
   function init(): void { resize(); prerender(); setMute(!!save.mute); toTitle(); requestAnimationFrame((t) => { last = t; loop(t); }); }
 
-  // Debug hook used by the e2e tests (BACKLOG 04 renames it to window.__game)
+  // Debug hook for tests and playtesting; ?seed=123 in the URL fixes the seed of every run
   const win = window as unknown as {
-    __ember: unknown;
+    __game?: unknown;
     claude?: { hot?: { snapshot?: (fn: () => unknown) => void; ready?: (fn: (d: unknown) => void) => void; data?: unknown } };
   };
-  win.__ember = { get game() { return game; }, get hero() { return W.hero; }, get ents() { return W.ents; }, get items() { return W.items; }, get D() { return W.D; }, get dbg() { return dbg; }, save, inp, hitTarget, startGame };
+  const urlSeed = new URLSearchParams(location.search).get('seed');
+  if (urlSeed !== null && /^\d+$/.test(urlSeed)) fixSeed(Number(urlSeed));
+  installDebugApi(win);
   // claude.ai artifact hot reload keeps the save across reloads
   win.claude?.hot?.snapshot?.(() => ({ save: clone(save) }));
   const startFn = (d: unknown): void => { try { const s = (d as { save?: unknown } | null)?.save; if (d && s && typeof s === 'object') Object.assign(save, s); } catch { /* ignore */ } init(); };

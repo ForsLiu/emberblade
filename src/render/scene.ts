@@ -1,7 +1,7 @@
 // Draws one frame: backdrop, shadows, depth-sorted actors / items / projectiles, particles, then the HUD on top.
 import { TIER_COL, VW, VH } from '../logic/consts';
 import { game, W } from '../logic/state';
-import { clamp, rnd } from '../logic/util';
+import { clamp, fxRnd } from '../logic/util';
 import type { Actor, Item, Part, Proj } from '../logic/types';
 import { buf, g, px, ell, setTint } from './gfx';
 import { cv, cx } from './screen';
@@ -61,7 +61,7 @@ function drawPart(p: Part, cam: number): void {
 function shadow(o: { x: number; y: number; z: number; w?: number }, cam: number): void { const w = (o.w || 8) * 0.7 * (1 - Math.min(0.5, o.z / 240)); g.globalAlpha = 0.32; ell(o.x - cam, o.y, w, Math.max(1.5, w * 0.3), '#000'); g.globalAlpha = 1; }
 
 export function render(): void {
-  const hero = W.hero, sh = game.shake, cam = Math.round(game.camX + (sh ? rnd(-sh, sh) : 0)), oy = sh ? Math.round(rnd(-sh, sh) * 0.5) : 0;
+  const hero = W.hero, sh = game.shake, cam = Math.round(game.camX + (sh ? fxRnd(-sh, sh) : 0)), oy = sh ? Math.round(fxRnd(-sh, sh) * 0.5) : 0;
   g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#0b0810'; g.fillRect(0, 0, VW, VH);
   g.setTransform(1, 0, 0, 1, 0, oy);
   drawBG(cam); drawDoor(cam); drawFloorFx(cam);

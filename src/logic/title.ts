@@ -1,4 +1,5 @@
 // Title screen backdrop: the hero loops an attack string on a skeleton that never falls.
+import { random } from './rng';
 import { G } from './consts';
 import { game, W } from './state';
 import { rnd } from './util';
@@ -25,7 +26,7 @@ export function titleTick(dt: number): void {
   const h0 = mv.hits && mv.hits[0], sk = W.ents[0];
   if (h0 && !game.demo.hit && hero.mt >= h0.t) {
     game.demo.hit = true; slashFx(hero, k, h0); sk.flash = 0.1; burst(sk.x, sk.y, sk.z + 22, 7, '#ffd9a0', 90, 0.3, 2);
-    const c = Math.random() < 0.25; addNum(sk, Math.round(heroAtk() * (h0.mult || 1) * rnd(0.92, 1.08) * (c ? 1.6 : 1)), c ? 'crit' : 'dmg');
+    const c = random() < 0.25; addNum(sk, Math.round(heroAtk() * (h0.mult || 1) * rnd(0.92, 1.08) * (c ? 1.6 : 1)), c ? 'crit' : 'dmg');
     if (k === 'A') { sk.state = 'air'; sk.vz = 250; }
   }
   if (hero.mt >= mv.dur + 0.18) { game.demo.step++; hero.mkey = null; }

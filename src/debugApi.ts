@@ -1,0 +1,47 @@
+// window.__game: debug and test hook (read state, jump around, add gold, auto-fight, seeds, run stats).
+import { game, W, dbg, save, writeSave } from './logic/state';
+import { inp } from './logic/input';
+import { hitTarget } from './logic/combat';
+import { skipToWave } from './logic/flow';
+import { bot, setBot } from './logic/bot';
+import { fixedSeed, fixSeed, getSeed } from './logic/rng';
+import { runStats } from './logic/stats';
+import { startGame, toTitle } from './ui/overlays';
+
+export type Scene = 'title' | 'play';
+
+function state() {
+  const h = W.hero;
+  return {
+    mode: game.mode, wave: game.wave, waves: W.D.waves.length, cleared: game.cleared, doorOpen: game.doorOpen,
+    seed: getSeed(), fixedSeed: fixedSeed(), bot: bot.on,
+    hero: h ? { x: h.x, y: h.y, z: h.z, hp: h.hp, maxHp: h.maxHp, mp: h.mp, maxMp: h.maxMp, state: h.state, move: h.mkey, dead: !!h.dead } : null,
+    monsters: W.ents.filter((e) => !e.dead).map((e) => ({ kind: e.kind, hp: e.hp, state: e.state, x: e.x, y: e.y })),
+    gold: save.gold, lv: save.lv, equip: save.equip,
+  };
+}
+
+export function installDebugApi(win: { __game?: unknown }): void {
+  win.__game = {
+    // live references (the e2e tests poke at these)
+    get game() { return game; }, get hero() { return W.hero; }, get ents() { return W.ents; }, get items() { return W.items; }, get D() { return W.D; }, get dbg() { return dbg; },
+    save, inp, hitTarget, startGame,
+    /** Plain snapshot of the current state. */
+    state,
+    /** Jumps to a scene: 'title' or 'play' (a new run). Scenes like town arrive in BACKLOG 06. */
+    goto(scene: Scene): void { if (scene === 'title') toTitle(); else if (scene === 'play') startGame(); else throw new Error('unknown scene: ' + String(scene)); },
+    /** Starts wave `n` (0-based) of the current room; past the last wave opens the door. Rooms arrive in BACKLOG 07. */
+    wave(n: number): void { if (game.mode !== 'play') startGame(); skipToWave(n); },
+    addGold(n: number): number { save.gold = Math.max(0, save.gold + Math.round(n)); writeSave(); return save.gold; },
+    /** Auto-fight on or off. `guard` (default true) keeps HP at 50% or more. */
+    auto(on = true, opts: { guard?: boolean; skillRate?: number } = {}): void {
+      if (opts.guard !== undefined) bot.guard = opts.guard;
+      if (opts.skillRate !== undefined) bot.skillRate = opts.skillRate;
+      setBot(on);
+    },
+    /** Fixes the seed for following runs (null: a new seed each run). Returns the current run's seed. */
+    seed(n?: number | null): number { if (n !== undefined) fixSeed(n); return getSeed(); },
+    /** Statistics of the current run. */
+    stats: runStats,
+  };
+}

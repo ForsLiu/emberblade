@@ -22,7 +22,7 @@ function sliderOutput(page: Page, label: string): Promise<string | null | undefi
 /** Puts the hero right next to the nearest live monster, facing it. */
 function near(page: Page): Promise<boolean> {
   return page.evaluate(() => {
-    const E = window.__ember, h = E.hero;
+    const E = window.__game, h = E.hero;
     const alive = E.ents.filter((e: { dead: boolean }) => !e.dead);
     if (!alive.length) return false;
     let t = alive[0];
@@ -40,7 +40,7 @@ test('desktop: tuning panel, debug tools, save / reset, editor rebuild', async (
   const errors = collectErrors(page);
   await openGame(page);
   await page.click('text=开始战斗');
-  await expect.poll(() => ember(page, () => window.__ember.game.mode)).toBe('play');
+  await expect.poll(() => ember(page, () => window.__game.game.mode)).toBe('play');
   await page.waitForTimeout(1200);
 
   const stageW = () => page.evaluate(() => document.getElementById('stage')!.getBoundingClientRect().width);
@@ -63,9 +63,9 @@ test('desktop: tuning panel, debug tools, save / reset, editor rebuild', async (
 
   // slider -> data, live
   expect(await setSlider(page, '#tHero', '基础攻击', 200), 'hero atk slider output').toBe('200');
-  expect(await ember(page, () => window.__ember.D.hero.atk), 'hero atk slider writes data live').toBe(200);
+  expect(await ember(page, () => window.__game.D.hero.atk), 'hero atk slider writes data live').toBe(200);
   await setSlider(page, '#tHero', '生命上限', 3000);
-  expect(await ember(page, () => window.__ember.hero.maxHp), 'hero hp slider updates live max HP').toBe(3000);
+  expect(await ember(page, () => window.__game.hero.maxHp), 'hero hp slider updates live max HP').toBe(3000);
 
   // real mouse drag on a slider, then keyboard goes back to the game
   const box = await page.evaluate(() => {
@@ -74,19 +74,19 @@ test('desktop: tuning panel, debug tools, save / reset, editor rebuild', async (
   });
   await page.mouse.move(box[0] + box[2] * 0.5, box[1] + box[3] / 2); await page.mouse.down();
   await page.mouse.move(box[0] + box[2] * 0.8, box[1] + box[3] / 2, { steps: 5 }); await page.mouse.up();
-  expect(await ember(page, () => window.__ember.D.hero.walk), 'mouse drag changes walk speed').toBeGreaterThan(120);
+  expect(await ember(page, () => window.__game.D.hero.walk), 'mouse drag changes walk speed').toBeGreaterThan(120);
   expect(await page.evaluate(() => document.activeElement!.tagName), 'drag returns focus').toBe('BODY');
-  let x0 = await ember(page, () => window.__ember.hero.x);
+  let x0 = await ember(page, () => window.__game.hero.x);
   await page.keyboard.down('ArrowLeft'); await page.waitForTimeout(300); await page.keyboard.up('ArrowLeft');
-  expect(await ember(page, () => window.__ember.hero.x), 'arrow keys move hero after slider drag').toBeLessThan(x0 - 5);
+  expect(await ember(page, () => window.__game.hero.x), 'arrow keys move hero after slider drag').toBeLessThan(x0 - 5);
 
   // keyboard on a focused slider: adjusts slider, Esc gives keys back
   await page.evaluate(() => ([...document.querySelectorAll('#tHero .tr')]
     .find((x) => x.querySelector('span')!.textContent === '基础攻击')!.querySelector('input') as HTMLInputElement).focus());
-  x0 = await ember(page, () => window.__ember.hero.x);
+  x0 = await ember(page, () => window.__game.hero.x);
   await page.keyboard.press('ArrowRight'); await page.waitForTimeout(100);
-  expect(await ember(page, () => window.__ember.D.hero.atk), 'arrow on focused slider adjusts value').toBe(201);
-  expect(Math.abs((await ember(page, () => window.__ember.hero.x)) - x0), 'hero stays').toBeLessThan(1);
+  expect(await ember(page, () => window.__game.D.hero.atk), 'arrow on focused slider adjusts value').toBe(201);
+  expect(Math.abs((await ember(page, () => window.__game.hero.x)) - x0), 'hero stays').toBeLessThan(1);
   await page.keyboard.press('Escape'); await page.waitForTimeout(50);
   expect(await page.evaluate(() => document.activeElement!.tagName), 'Esc on slider only blurs').toBe('BODY');
   expect(await page.evaluate(() => document.querySelectorAll('.ov.show').length), 'Esc on slider does not pause').toBe(0);
@@ -96,7 +96,7 @@ test('desktop: tuning panel, debug tools, save / reset, editor rebuild', async (
   await page.selectOption('#tMove', 'D');
   expect(await subs(), 'D rows show multi-hit section').toContain('多段判定');
   await setSlider(page, '#tMoveRows', '多段间隔', 0.2);
-  expect(await ember(page, () => window.__ember.D.skills.D.multi.every), 'multi interval slider writes data').toBeCloseTo(0.2, 9);
+  expect(await ember(page, () => window.__game.D.skills.D.multi.every), 'multi interval slider writes data').toBeCloseTo(0.2, 9);
   await page.selectOption('#tMove', 'S');
   expect(await subs(), 'S rows show slam').toContain('落地冲击');
   expect(await subs(), 'S rows show nested wave').toContain('剑气 / 冲击波');
@@ -106,28 +106,28 @@ test('desktop: tuning panel, debug tools, save / reset, editor rebuild', async (
   await page.selectOption('#tMon', 'slime');
   await setSlider(page, '#tMonRows', '攻击', 10);
   const sl = await ember(page, () => {
-    const s = window.__ember.ents.filter((e: { kind: string }) => e.kind === 'slime');
+    const s = window.__game.ents.filter((e: { kind: string }) => e.kind === 'slime');
     return [s.length, s.every((e: { atk: number }) => e.atk === 10)] as const;
   });
   expect(sl[0] > 0 && sl[1], `monster atk applies to live slimes ${sl}`).toBe(true);
   await setSlider(page, '#tMonRows', '移动速度', 100);
-  expect(await ember(page, () => window.__ember.D.monsters.slime.speed), 'monster speed slider').toBe(100);
+  expect(await ember(page, () => window.__game.D.monsters.slime.speed), 'monster speed slider').toBe(100);
 
   // hitboxes, slow-mo, freeze, step
   await page.keyboard.press('h'); await page.waitForTimeout(50);
-  expect(await ember(page, () => window.__ember.game.showBoxes), 'H toggles boxes').toBe(true);
+  expect(await ember(page, () => window.__game.game.showBoxes), 'H toggles boxes').toBe(true);
   await expect(page.locator('#tBoxes'), 'H syncs checkbox').toBeChecked();
   await page.click('label:has(#tFree)'); await page.click('label:has(#tFollow)'); await page.click('label:has(#tSlow)');
-  expect(await ember(page, () => window.__ember.game.slowmo && window.__ember.game.freeSkills && window.__ember.game.followMove),
+  expect(await ember(page, () => window.__game.game.slowmo && window.__game.game.freeSkills && window.__game.game.followMove),
     'slow / free / follow checkboxes set flags').toBe(true);
   expect(await page.evaluate(() => document.activeElement!.tagName), 'checkbox click gives keys back').toBe('BODY');
   await near(page); await page.keyboard.press('x'); await page.waitForTimeout(420);
-  expect(await ember(page, () => window.__ember.dbg.boxes.length), 'attack recorded debug boxes').toBeGreaterThan(0);
+  expect(await ember(page, () => window.__game.dbg.boxes.length), 'attack recorded debug boxes').toBeGreaterThan(0);
   expect(await page.inputValue('#tMove'), 'follow switches selector to atk1').toBe('atk1');
   await page.waitForTimeout(700);
   await near(page); await page.keyboard.press('d'); await page.waitForTimeout(900);
   await page.click('label:has(#tFreeze)'); await page.waitForTimeout(100);
-  const clocks = () => ember(page, () => [window.__ember.game.atime, window.__ember.hero.mt] as number[]);
+  const clocks = () => ember(page, () => [window.__game.game.atime, window.__game.hero.mt] as number[]);
   const t0 = await clocks(); await page.waitForTimeout(300);
   const t1 = await clocks();
   expect(t1, 'freeze stops time').toEqual(t0);
@@ -137,26 +137,26 @@ test('desktop: tuning panel, debug tools, save / reset, editor rebuild', async (
   const t2 = await clocks();
   expect(t2[1] - t1[1], 'one step at slow-mo = 1/240 s').toBeCloseTo(0.25 / 60, 6);
   expect(t2[0] - t1[0], 'animation clock steps with the move clock').toBeCloseTo(t2[1] - t1[1], 6);
-  const m0 = await ember(page, () => window.__ember.hero.mt);
+  const m0 = await ember(page, () => window.__game.hero.mt);
   await page.keyboard.press('n'); await page.waitForTimeout(100);
-  const m1 = await ember(page, () => window.__ember.hero.mt);
-  expect(await ember(page, () => window.__ember.game.frozen), 'N keeps the game frozen').toBe(true);
+  const m1 = await ember(page, () => window.__game.hero.mt);
+  expect(await ember(page, () => window.__game.game.frozen), 'N keeps the game frozen').toBe(true);
   expect(m1 - m0, 'N key steps one frame').toBeCloseTo(0.25 / 60, 6);
   await page.click('label:has(#tFreeze)'); await page.click('label:has(#tSlow)'); await page.waitForTimeout(100);
 
   // god mode
   await page.click('label:has(#tGod)');
   await page.evaluate(() => {
-    const E = window.__ember;
+    const E = window.__game;
     E.hitTarget({ team: 1, atk: 999999 }, E.hero, { mult: 1, knock: 10, stun: 0.1 }, E.hero.x - 10);
   });
   await page.waitForTimeout(100);
-  expect(await ember(page, () => !window.__ember.hero.dead && window.__ember.hero.hp === window.__ember.hero.maxHp),
+  expect(await ember(page, () => !window.__game.hero.dead && window.__game.hero.hp === window.__game.hero.maxHp),
     'god mode survives a lethal hit').toBe(true);
   await page.click('label:has(#tGod)');
-  await page.evaluate(() => { window.__ember.hero.mp = 0; window.__ember.hero.cds.A = 5; });
+  await page.evaluate(() => { window.__game.hero.mp = 0; window.__game.hero.cds.A = 5; });
   await page.waitForTimeout(80);
-  expect(await ember(page, () => window.__ember.hero.mp === window.__ember.hero.maxMp && window.__ember.hero.cds.A === 0),
+  expect(await ember(page, () => window.__game.hero.mp === window.__game.hero.maxMp && window.__game.hero.cds.A === 0),
     'free skills refill MP and cooldowns').toBe(true);
 
   // save / copy / reset
@@ -166,7 +166,7 @@ test('desktop: tuning panel, debug tools, save / reset, editor rebuild', async (
   await page.click('#tCopy');
   await expect(page.locator('#tMsg'), 'copy reports a message').toContainText('复制');
   await page.click('#tReset');
-  expect(await ember(page, () => window.__ember.D.hero.atk), 'reset restores defaults').toBe(60);
+  expect(await ember(page, () => window.__game.D.hero.atk), 'reset restores defaults').toBe(60);
   expect(await page.evaluate(() => localStorage.getItem('ember-trial-data')), 'reset clears save').toBeNull();
   expect(await sliderOutput(page, '基础攻击'), 'reset rebuilds sliders').toBe('60');
 
@@ -199,7 +199,7 @@ for (const [tag, vp] of [['land', VIEWPORTS.landscape], ['port', VIEWPORTS.portr
     const errors = collectErrors(page, `${tag} `);
     await openGame(page);
     await page.tap('text=开始战斗');
-    await expect.poll(() => ember(page, () => window.__ember.game.mode)).toBe('play');
+    await expect.poll(() => ember(page, () => window.__game.game.mode)).toBe('play');
     await page.waitForTimeout(600);
     const sw = await page.evaluate(() => document.getElementById('stage')!.getBoundingClientRect().width);
     await page.tap('#bTune');
@@ -224,7 +224,7 @@ for (const [tag, vp] of [['land', VIEWPORTS.landscape], ['port', VIEWPORTS.portr
       expect(r.tools, `${tag}: tool buttons sit left of the drawer`).toBeLessThanOrEqual(r.x);
     }
     await page.tap('label:has(#tBoxes)'); await page.waitForTimeout(80);
-    expect(await ember(page, () => window.__ember.game.showBoxes), `${tag}: tap checkbox turns on boxes`).toBe(true);
+    expect(await ember(page, () => window.__game.game.showBoxes), `${tag}: tap checkbox turns on boxes`).toBe(true);
     await page.screenshot({ path: `${SHOTS}/t_${tag}.png` });
     await page.tap('#tune .xb'); await page.waitForTimeout(150);
     expect(await page.evaluate(() => getComputedStyle(document.getElementById('pad')!).display),

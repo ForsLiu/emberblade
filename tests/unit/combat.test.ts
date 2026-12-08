@@ -1,9 +1,10 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { clone, DEFAULT_DATA } from '../../src/logic/data';
 import { game, W, save } from '../../src/logic/state';
 import { rating, resetRun } from '../../src/logic/flow';
 import { boxHit, hitTarget, makeMon } from '../../src/logic/combat';
 import { curEquip, forgeInfo, forgeOnce, heroAtk } from '../../src/logic/loot';
+import { overrideRandom } from '../../src/logic/rng';
 import type { MonKind } from '../../src/logic/consts';
 import type { Box } from '../../src/logic/data';
 
@@ -20,9 +21,9 @@ function ready(kind: MonKind, x: number): ReturnType<typeof makeMon> {
 
 beforeEach(() => {
   fresh();
-  vi.spyOn(Math, 'random').mockReturnValue(0.5); // damage roll ×1.00, no crit, no drops beyond gold
+  overrideRandom(() => 0.5); // damage roll ×1.00, no crit, no drops beyond gold
 });
-afterEach(() => { vi.restoreAllMocks(); });
+afterEach(() => { overrideRandom(null); });
 
 describe('attack power and forging', () => {
   it('heroAtk applies weapon and enhance bonuses', () => {
@@ -53,7 +54,7 @@ describe('attack power and forging', () => {
     expect(forgeOnce()).toBe('强化成功！现在是 +1，攻击加成 7%');
     expect([save.lv, save.gold]).toEqual([1, 850]);
 
-    vi.spyOn(Math, 'random').mockReturnValue(0.95);
+    overrideRandom(() => 0.95);
     save.lv = 3; save.gold = 1000;
     expect(forgeOnce()).toBe('强化失败，等级不变');
     expect(save.lv).toBe(3);

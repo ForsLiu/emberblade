@@ -1,10 +1,12 @@
 // Hero state machine: movement, jumping, the attack chain, skills, input buffering and cancels.
+import { random } from './rng';
 import { game, W, sfx, hooks } from './state';
 import { clamp } from './util';
 import { inp } from './input';
 import { arcFx, dust, note, slashFx } from './fx';
 import { meleeHits } from './combat';
 import { doSlam, spawnWaveP } from './projectiles';
+import { recordUse } from './stats';
 import type { MoveSpec, SkillKey } from './data';
 import type { Hero } from './types';
 
@@ -12,7 +14,7 @@ export function startMove(e: Hero, d: MoveSpec | undefined, key: string): void {
   if (!d) return;
   if (e === W.hero && key !== 'back' && inp.ax) e.face = inp.ax > 0 ? 1 : -1;
   e.state = 'move'; e.move = d; e.mkey = key; e.mt = 0; e.hitDone = new Set(); e.armor = !!d.armor; e.multiT = 0; e.slammed = false; e.waved = false;
-  if (e === W.hero) hooks.moveStarted(key);
+  if (e === W.hero) { recordUse(key); hooks.moveStarted(key); }
   if (d.hop) e.vz = d.hop;
 }
 export function endMove(e: Hero): void { e.move = null; e.mkey = null; e.armor = false; e.st = 0; if (e.z > 0) { e.state = 'jump'; e.airAtk = true; e.jvx = e.vx; e.jvy = 0; } else e.state = 'idle'; }
@@ -52,7 +54,7 @@ function runMove(e: Hero, dt: number): void {
   if (d.move && isHero) { e.vx = inp.ax * d.move; e.vy = inp.ay * d.move * 0.7; if (inp.ax) e.face = inp.ax > 0 ? 1 : -1; } else e.vy *= 0.7;
   if (d.inv && t >= d.inv[0] && t <= d.inv[1]) e.inv = Math.max(e.inv, 0.03);
   if (d.hits) for (let i = 0; i < d.hits.length; i++) { const h = d.hits[i]; if (!e.hitDone.has(i) && t >= h.t) { e.hitDone.add(i); if (isHero) slashFx(e, e.mkey, h); meleeHits(e, h, false); } }
-  if (d.multi && t >= d.multi.from && t <= d.multi.to) { e.multiT -= dt; if (e.multiT <= 0) { e.multiT = d.multi.every || 0.1; arcFx(e.x, e.y, e.z + 20, e.face, 30, 0, Math.PI * 2 - 0.3, '#ffcf8a', 0.14, 3); meleeHits(e, d.multi, true); if (Math.random() < 0.5) sfx('swing'); } }
+  if (d.multi && t >= d.multi.from && t <= d.multi.to) { e.multiT -= dt; if (e.multiT <= 0) { e.multiT = d.multi.every || 0.1; arcFx(e.x, e.y, e.z + 20, e.face, 30, 0, Math.PI * 2 - 0.3, '#ffcf8a', 0.14, 3); meleeHits(e, d.multi, true); if (random() < 0.5) sfx('swing'); } }
   if (d.wave && !e.waved && t >= d.wave.t) { e.waved = true; spawnWaveP(e, d.wave); }
   if (d.slam && !e.slammed && t > 0.12 && e.z <= 0) { e.slammed = true; doSlam(e, d.slam); }
   if (isHero && t >= d.cancel) heroCancel(e);
@@ -73,7 +75,7 @@ export function updateHero(h: Hero, dt: number): void {
       h.vx = inp.ax * sp; h.vy = inp.ay * H.depthWalk;
       if (inp.ax) h.face = inp.ax > 0 ? 1 : -1;
       h.state = (inp.ax || inp.ay) ? (inp.run && inp.ax ? 'run' : 'walk') : 'idle';
-      if (h.state === 'run' && Math.random() < 0.15) dust(h.x - h.face * 6, h.y, 1);
+      if (h.state === 'run' && random() < 0.15) dust(h.x - h.face * 6, h.y, 1);
       if (!heroAct(h) && inp.held.atk && !inp.buf) startAtk(h);
       break;
     }

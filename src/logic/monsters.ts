@@ -1,4 +1,5 @@
 // Monster AI (slime, skeleton, imp, boss), shared monster states and crowd separation.
+import { random } from './rng';
 import { ROOM, type MonKind } from './consts';
 import { W, sfx } from './state';
 import { rnd } from './util';
@@ -61,7 +62,7 @@ const AI: Record<MonKind, (e: Mon, dt: number) => void> = {
         e.armor = false; e.face = dx >= 0 ? 1 : -1;
         if (e.cd <= 0) {
           if (adx < 80 && Math.abs(dy) < 18) { go(e, 'swingW'); break; }
-          if (rage && Math.random() < 0.45) { go(e, 'stompW'); break; }
+          if (rage && random() < 0.45) { go(e, 'stompW'); break; }
           if (adx > 140 && Math.abs(dy) < 28) { go(e, 'chargeW'); break; }
         }
         seek(e, h.x - Math.sign(dx || 1) * 62, h.y, sp); e.state = (e.vx || e.vy) ? 'walk' : 'idle'; break;
@@ -69,7 +70,7 @@ const AI: Record<MonKind, (e: Mon, dt: number) => void> = {
       case 'swing': e.armor = true; if (!e.hitDone && e.st > 0.05) { e.hitDone = true; meleeHits(e, { box: [-8, 86, 20, 0, 64], mult: 1, knock: 160, lift: 260, stun: 0.6 }, false); shake(5); sfx('slam'); dust(e.x + e.face * 60, e.y, 10); } if (e.st > 0.28) go(e, 'recover'); break;
       case 'chargeW': e.vx = 0; e.vy = 0; e.armor = true; e.face = dx >= 0 ? 1 : -1; e.cdir = e.face; if (e.st > 0.6) { go(e, 'charge'); sfx('roar'); } break;
       case 'charge': {
-        e.armor = true; e.vx = e.cdir * 270; e.vy = 0; if (Math.random() < 0.5) dust(e.x - e.cdir * 14, e.y, 1); dbgBox(e, [0, 34, 18, 0, 60], 0.04);
+        e.armor = true; e.vx = e.cdir * 270; e.vy = 0; if (random() < 0.5) dust(e.x - e.cdir * 14, e.y, 1); dbgBox(e, [0, 34, 18, 0, 60], 0.04);
         if (!e.hitDone && boxHit(e, [0, 34, 18, 0, 60], h)) { e.hitDone = true; hitTarget(e, h, { mult: 0.9, knock: 220, lift: 200, stun: 0.6 }, e.x); }
         const wall = e.x <= 40 || e.x >= ROOM.w - 40; if (e.st > 1.0 || wall) { if (wall) { shake(6); sfx('slam'); } e.vx = 0; go(e, 'recover'); } break;
       }
