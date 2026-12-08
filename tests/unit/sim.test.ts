@@ -4,7 +4,8 @@ import { ROOM, STEP } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA } from '../../src/logic/data';
 import { game, hooks, W, save } from '../../src/logic/state';
 import { inp, press } from '../../src/logic/input';
-import { nextWave, resetRun, tick } from '../../src/logic/flow';
+import { nextWave, resetRun, skipToRoom, skipToWave, tick } from '../../src/logic/flow';
+import { dropItem } from '../../src/logic/loot';
 import { setupDemo } from '../../src/logic/title';
 import { fixSeed } from '../../src/logic/rng';
 
@@ -21,7 +22,7 @@ afterEach(() => { fixSeed(null); });
 describe('waves', () => {
   it('first wave spawns 3 slimes and a skeleton', () => {
     nextWave();
-    expect(game.banner?.text).toBe('第 1 波');
+    expect(game.banner?.text).toBe('第 1 间');
     expect(W.ents.map((e) => e.kind).sort()).toEqual(['skeleton', 'slime', 'slime', 'slime']);
     expect(W.ents.every((e) => e.state === 'spawn')).toBe(true);
   });
@@ -84,12 +85,13 @@ describe('hero', () => {
 });
 
 describe('full run', () => {
-  it('a simple bot clears all waves and the boss, then walks into the door', () => {
+  it('a simple bot clears both rooms and the boss room, then walks into the last door', () => {
     const shown = vi.fn(); hooks.showResult = shown;
-    W.D.hero.atk = 5000; game.god = true;
+    W.D.hero.atk = 1500; game.god = true;
     nextWave();
-    let phase2 = false;
+    let phase2 = false; const roomsSeen: number[] = [];
     for (let i = 0; i < 60 * 240 && game.mode === 'play'; i++) {
+      if (roomsSeen[roomsSeen.length - 1] !== game.room) roomsSeen.push(game.room);
       const h = W.hero!, alive = W.ents.filter((e) => !e.dead && e.state !== 'spawn'), free = ['idle', 'walk', 'run'].includes(h.state);
       if (game.boss?.phase === 2) phase2 = true;
       if (!alive.length) { inp.held.atk = false; if (game.doorOpen && free) h.x = ROOM.w - 50; }
@@ -101,11 +103,59 @@ describe('full run', () => {
       tick(STEP);
     }
     expect(game.mode).toBe('result');
-    expect(game.wave).toBe(DEFAULT_DATA.waves.length);
+    expect(roomsSeen).toEqual([0, 1, 2]);
+    expect(game.room).toBe(2);
+    expect(game.wave).toBe(DEFAULT_DATA.dungeons[0].rooms[2].length);
     expect(phase2).toBe(true);
     expect(game.stats.maxCombo).toBeGreaterThan(1);
     expect(save.gold).toBeGreaterThan(0);
     expect(shown).toHaveBeenCalledWith(save.best);
     hooks.showResult = () => {};
+  });
+});
+
+describe('rooms', () => {
+  it('walking into the open door enters the next room: HP and MP carry over, the hero starts on the left, loot is kept', () => {
+    nextWave();
+    expect([game.room, game.wave]).toEqual([0, 0]);
+    expect(game.banner?.text).toBe('第 1 间');
+    skipToWave(99);
+    expect([game.cleared, game.doorOpen]).toEqual([true, true]);
+    const h = W.hero!; h.hp = 123; h.mp = 7; h.cds.A = 3;
+    dropItem('gold', 9, { x: 500, y: 230, z: 0 });
+    const gold = save.gold;
+    h.x = ROOM.w - 50; tick(STEP);
+    expect(game.room).toBe(1);
+    expect([game.wave, game.cleared, game.doorOpen, W.ents.length, W.items.length]).toEqual([-1, false, false, 0, 0]);
+    expect(save.gold).toBe(gold + 9);
+    expect(h.hp).toBe(123);
+    expect(h.mp).toBeGreaterThanOrEqual(7); expect(h.mp).toBeLessThan(8);
+    expect(h.cds.A).toBeGreaterThan(2.9);
+    expect(h.x).toBeLessThan(100);
+    // the first wave of the new room comes after the usual pause
+    for (let i = 0; i < 80; i++) tick(STEP);
+    expect(game.wave).toBe(0);
+    expect(W.ents.length).toBeGreaterThan(0);
+  });
+
+  it('the door stays shut until the room is clear, and only the last room leads to the result', () => {
+    const shown = vi.fn(); hooks.showResult = shown;
+    nextWave();
+    W.hero!.x = ROOM.w - 20; tick(STEP);
+    expect(game.room).toBe(0);
+    expect(W.hero!.x).toBeLessThanOrEqual(ROOM.w - 58);
+    skipToRoom(1); skipToWave(99); W.hero!.x = ROOM.w - 50; tick(STEP);
+    expect([game.room, game.mode]).toEqual([2, 'play']);
+    skipToWave(99); W.hero!.x = ROOM.w - 50; tick(STEP);
+    expect(game.mode).toBe('result');
+    expect(shown).toHaveBeenCalled();
+    hooks.showResult = () => {};
+  });
+
+  it('a new run starts again in room 1 with full HP', () => {
+    nextWave(); skipToRoom(2); W.hero!.hp = 1;
+    resetRun();
+    expect(game.room).toBe(0);
+    expect(W.hero!.hp).toBe(W.hero!.maxHp);
   });
 });

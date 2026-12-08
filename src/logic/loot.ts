@@ -27,7 +27,7 @@ export function dropLoot(e: Mon): void {
   else if (random() < (D.drops.equip || 0)) dropItem('eq', irnd(0, Math.min(1, top)), e);
 }
 
-function pickup(it: Item): void {
+export function pickup(it: Item): void {
   const hero = W.hero!;
   it.got = true;
   if (it.k === 'gold') { save.gold += it.v; game.stats.gold += it.v; sfx('coin'); addNum(hero, '+' + it.v, 'gold'); }

@@ -7,13 +7,13 @@ test('bad saved data shows a notice and the game still starts with defaults', as
   const page = await ctx.newPage();
   const errors = collectErrors(page);
   await openGame(page);
-  await page.evaluate(() => localStorage.setItem('ember-trial-data', '{"waves":[[["dragon",1]]]}'));
+  await page.evaluate(() => localStorage.setItem('ember-trial-data', '{"dungeons":[{"name":"黑泥洼","rooms":[[[["dragon",1]]]]}]}'));
   await page.reload();
   await expect(page.locator('#dataNotice')).toBeVisible();
   await expect(page.locator('#dataNotice')).toContainText('dragon');
   await page.locator('#dataNotice').getByRole('button', { name: '知道了' }).click();
   await expect(page.locator('#dataNotice')).toBeHidden();
-  expect(await page.evaluate(() => window.__game.D.waves[0][0][0]), 'defaults are used').not.toBe('dragon');
+  expect(await page.evaluate(() => window.__game.D.dungeons[0].rooms[0][0][0][0]), 'defaults are used').not.toBe('dragon');
   await enterDungeon(page);
   await expect.poll(() => page.evaluate(() => window.__game.game.mode)).toBe('play');
   expect(errors).toEqual([]);

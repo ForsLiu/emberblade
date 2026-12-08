@@ -13,7 +13,7 @@ async function playOnce(page: Page, enter: () => Promise<void>): Promise<{ stats
   return page.evaluate(() => {
     const G = window.__game, s = G.state();
     G.auto(false);
-    return { stats: G.stats(), end: { hp: s.hero.hp, gold: s.gold, equip: s.equip } };
+    return { stats: G.stats(), end: { hp: s.hero.hp, gold: s.gold, equip: s.equip, room: s.room, rooms: s.rooms } };
   });
 }
 
@@ -30,6 +30,7 @@ test('seeded auto-fight replays exactly and stats() adds up', async ({ browser }
   const b = await playOnce(page, async () => { await page.click('#rNext'); await departTo(page); });
   expect(a.stats.seed).toBe(4242);
   expect(b).toEqual(a);
+  expect([a.end.room, a.end.rooms], 'the bot went through every room and the result came from the boss room').toEqual([2, 3]);
 
   const s = a.stats;
   expect(s.deaths).toBe(0);
@@ -45,7 +46,7 @@ test('seeded auto-fight replays exactly and stats() adds up', async ({ browser }
   expect(await page.evaluate(() => window.__game.addGold(500))).toBe(500 + b.end.gold);
   await page.evaluate(() => window.__game.goto('title'));
   await expect(page.locator('#ovTitle')).toHaveClass(/show/);
-  await page.evaluate(() => { const G = window.__game; G.wave(G.state().waves - 1); });
+  await page.evaluate(() => window.__game.room(99));
   await expect.poll(() => page.evaluate(() => window.__game.game.boss?.kind)).toBe('boss');
   expect(errors).toEqual([]);
   await ctx.close();

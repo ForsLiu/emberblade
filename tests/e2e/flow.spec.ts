@@ -2,10 +2,10 @@ import { test, expect, type Page } from '@playwright/test';
 import { collectErrors, departTo, newMobilePage, openGame, SHOTS, VIEWPORTS } from './helpers';
 
 // BACKLOG 06: every scene is reached by clicking real buttons, title → … → credits → title.
-// The fights themselves are skipped with the debug hook (clear the waves, auto-walk through the door).
+// The fights themselves are skipped with the debug hook (jump to the boss room, clear it, auto-walk through the door).
 
 async function clearRoom(page: Page): Promise<void> {
-  await page.evaluate(() => { const G = window.__game; G.wave(99); G.auto(true); });
+  await page.evaluate(() => { const G = window.__game; G.room(99); G.wave(99); G.auto(true); });
   await expect.poll(() => page.evaluate(() => window.__game.state().mode), { timeout: 20_000 }).toBe('result');
   await page.evaluate(() => window.__game.auto(false));
   await expect(page.locator('#ovResult')).toHaveClass(/show/);

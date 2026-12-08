@@ -10,9 +10,11 @@ import { recordDeath, recordDmg, recordInterrupt } from './stats';
 import type { Box, HitSpec } from './data';
 import type { Actor, Attacker, Facing, Hero, Mon } from './types';
 
+/** Where the hero stands at the start of every room. */
+export const START_X = 90;
 export function makeHero(): Hero {
   const H = W.D.hero;
-  return { kind: 'hero', team: 0, x: 90, y: 224, z: 0, vx: 0, vy: 0, vz: 0, face: 1, hp: H.hp, maxHp: H.hp, mp: H.mp, maxMp: H.mp, state: 'idle', st: 0, move: null, mkey: null, mt: 0, hitDone: new Set(), stun: 0, flash: 0, inv: 0, armor: false, airAtk: false, cds: { A: 0, S: 0, D: 0, F: 0 }, backCd: 0, w: 16, h: 40, km: 1, lm: 1, juggle: 0, anim: 0, jvx: 0, jvy: 0, multiT: 0, slammed: false, waved: false };
+  return { kind: 'hero', team: 0, x: START_X, y: 224, z: 0, vx: 0, vy: 0, vz: 0, face: 1, hp: H.hp, maxHp: H.hp, mp: H.mp, maxMp: H.mp, state: 'idle', st: 0, move: null, mkey: null, mt: 0, hitDone: new Set(), stun: 0, flash: 0, inv: 0, armor: false, airAtk: false, cds: { A: 0, S: 0, D: 0, F: 0 }, backCd: 0, w: 16, h: 40, km: 1, lm: 1, juggle: 0, anim: 0, jvx: 0, jvy: 0, multiT: 0, slammed: false, waved: false };
 }
 export function makeMon(type: MonKind, x: number, y: number): Mon {
   const M = W.D.monsters[type], P = MON[type], hero = W.hero;

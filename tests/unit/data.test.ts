@@ -7,7 +7,7 @@ const edited = (patch: unknown) => merge(clone(DEFAULT_DATA), patch) as GameData
 
 describe('shipped data (data/*.json)', () => {
   it('passes validation', () => {
-    // Fails with the Chinese messages if someone breaks a file, e.g. a misspelt monster in data/waves.json
+    // Fails with the Chinese messages if someone breaks a file, e.g. a misspelt monster in data/dungeons.json
     expect(dataIssues(DEFAULT_DATA)).toEqual([]);
     expect(checkData(DEFAULT_DATA)).toBe('');
   });
@@ -23,13 +23,13 @@ describe('shipped data (data/*.json)', () => {
 describe('checkData / dataIssues', () => {
   it('rejects a misspelt monster in a wave of the shipped data and names it', () => {
     const d = clone(DEFAULT_DATA);
-    d.waves[1][2][0] = 'slimee';
-    expect(dataIssues(d)).toEqual(['waves[1][2] 里的怪物 "slimee" 不存在（可用：slime、skeleton、imp、boss）']);
+    d.dungeons[0].rooms[1][0][2][0] = 'slimee';
+    expect(dataIssues(d)).toEqual(['dungeons[0].rooms[1][0][2] 里的怪物 "slimee" 不存在（可用：slime、skeleton、imp、boss）']);
   });
 
   it('rejects an unknown monster from the editor and names it', () => {
-    const m = checkData(edited({ waves: [[['dragon', 2]]] }));
-    expect(m).toContain('waves[0][0] 里的怪物 "dragon" 不存在');
+    const m = checkData(edited({ dungeons: [{ name: '黑泥洼', rooms: [[[['dragon', 2]]]] }] }));
+    expect(m).toContain('dungeons[0].rooms[0][0][0] 里的怪物 "dragon" 不存在');
   });
 
   it('rejects non-object input without throwing (QUESTIONS Q1)', () => {
@@ -42,12 +42,24 @@ describe('checkData / dataIssues', () => {
     expect(checkData(merge(clone(DEFAULT_DATA), [1]))).toContain('应该是对象');
   });
 
-  it('rejects broken waves', () => {
-    expect(checkData(edited({ waves: [] }))).toBe('waves 至少要有 1 项');
-    expect(checkData(edited({ waves: [5] }))).toBe('waves[0] 应该是数组 [ ]，现在是 5');
-    expect(checkData(edited({ waves: [[['slime', 'two']]] }))).toBe('waves[0][0][1] 应该是数字，现在是 "two"');
-    expect(checkData(edited({ waves: [[['slime', 1.5]]] }))).toBe('waves[0][0][1] 应该是整数，现在是 1.5');
-    expect(checkData(edited({ waves: [[['slime']]] }))).toBe('waves[0][0] 至少要有 2 项');
+  it('rejects broken rooms and waves', () => {
+    const room = (rooms: unknown) => checkData(edited({ dungeons: [{ name: '黑泥洼', rooms }] }));
+    expect(checkData(edited({ dungeons: [{ name: '黑泥洼' }] }))).toBe('dungeons[0].rooms 没有填，应该是数组 [ ]');
+    expect(room([])).toBe('dungeons[0].rooms 至少要有 1 项');
+    expect(room([[]])).toBe('dungeons[0].rooms[0] 至少要有 1 项');
+    expect(room([[[]]])).toBe('dungeons[0].rooms[0][0] 至少要有 1 项');
+    expect(room([5])).toBe('dungeons[0].rooms[0] 应该是数组 [ ]，现在是 5');
+    expect(room([[[['slime', 'two']]]])).toBe('dungeons[0].rooms[0][0][0][1] 应该是数字，现在是 "two"');
+    expect(room([[[['slime', 1.5]]]])).toBe('dungeons[0].rooms[0][0][0][1] 应该是整数，现在是 1.5');
+    expect(room([[[['slime']]]])).toBe('dungeons[0].rooms[0][0][0] 至少要有 2 项');
+  });
+
+  it('every shipped dungeon has 3 rooms, and only the last one has the boss (SPEC M1)', () => {
+    for (const d of DEFAULT_DATA.dungeons) {
+      expect(d.rooms.length).toBe(3);
+      const boss = d.rooms.map((r) => r.some((w) => w.some(([k]) => k === 'boss')));
+      expect(boss).toEqual([false, false, true]);
+    }
   });
 
   it('rejects wrong types and missing fields with their path', () => {
@@ -65,9 +77,9 @@ describe('checkData / dataIssues', () => {
 
   it('reports several problems at once and keeps the editor message short', () => {
     const all = dataIssues({});
-    expect(all).toHaveLength(9);
+    expect(all).toHaveLength(8);
     expect(all[0]).toBe('hero 没有填，应该是对象 { }');
-    expect(checkData({})).toBe(all.slice(0, 3).join('；') + '；还有 6 处问题');
+    expect(checkData({})).toBe(all.slice(0, 3).join('；') + '；还有 5 处问题');
   });
 
   it('allows extra keys and keeps them in the data', () => {
