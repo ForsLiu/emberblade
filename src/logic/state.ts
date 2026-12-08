@@ -26,6 +26,8 @@ export interface Game {
   banner: { text: string; t: number } | null;
   msgs: { text: string; col: string; t: number }[];
   stats: { t: number; dmgTaken: number; maxCombo: number; gold: number };
+  /** Equipment picked up in this run (indices into `equipment`, in pickup order); the result screen lists them. */
+  loot: number[];
   lastNote: number;
   /** Title screen attack demo. */
   demo: { step: number; hit: boolean };
@@ -35,7 +37,7 @@ export interface Game {
   atime: number;
 }
 
-export const game: Game = { mode: 'title', time: 0, freeze: 0, slow: 0, shake: 0, flashT: 0, camX: 0, dungeon: 0, room: 0, wave: -1, waveDelay: 0, cleared: false, doorOpen: false, overT: 0, combo: 0, comboT: 0, comboPop: 0, focus: null, boss: null, banner: null, msgs: [], stats: { t: 0, dmgTaken: 0, maxCombo: 0, gold: 0 }, lastNote: 0, demo: { step: 0, hit: false }, showBoxes: false, slowmo: false, frozen: false, stepN: 0, god: false, freeSkills: false, followMove: false, lastMove: null, atime: 0 };
+export const game: Game = { mode: 'title', time: 0, freeze: 0, slow: 0, shake: 0, flashT: 0, camX: 0, dungeon: 0, room: 0, wave: -1, waveDelay: 0, cleared: false, doorOpen: false, overT: 0, combo: 0, comboT: 0, comboPop: 0, focus: null, boss: null, banner: null, msgs: [], stats: { t: 0, dmgTaken: 0, maxCombo: 0, gold: 0 }, loot: [], lastNote: 0, demo: { step: 0, hit: false }, showBoxes: false, slowmo: false, frozen: false, stepN: 0, god: false, freeSkills: false, followMove: false, lastMove: null, atime: 0 };
 
 /** The world: references that get replaced as a whole (new data, a new run, filtered lists). */
 export interface World { D: GameData; hero: Hero | null; ents: Mon[]; projs: Proj[]; parts: Part[]; items: Item[]; nums: Num[] }
@@ -44,8 +46,9 @@ export const W: World = { D: clone(DEFAULT_DATA), hero: null, ents: [], projs: [
 /** Attack boxes recorded for the hitbox overlay (only while it is on). */
 export const dbg: { boxes: DbgBox[] } = { boxes: [] };
 
-export interface Save { gold: number; lv: number; equip: number; best: string; mute: boolean }
-export const save: Save = { gold: 0, lv: 0, equip: 0, best: '', mute: false };
+/** `equip` is the worn weapon and `bag` every piece owned (indices into `equipment`, duplicates allowed, no limit). */
+export interface Save { gold: number; lv: number; equip: number; bag: number[]; best: string; mute: boolean }
+export const save: Save = { gold: 0, lv: 0, equip: 0, bag: [0], best: '', mute: false };
 
 export type SfxName = 'swing' | 'heavy' | 'hit' | 'crit' | 'hurt' | 'jump' | 'land' | 'skill' | 'boom' | 'slam' | 'coin' | 'pick' | 'equip' | 'clear' | 'fail' | 'roar';
 

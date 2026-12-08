@@ -12,7 +12,7 @@ import { fixSeed } from '../../src/logic/rng';
 beforeEach(() => {
   fixSeed(42);
   W.D = clone(DEFAULT_DATA);
-  Object.assign(save, { gold: 0, lv: 0, equip: 0, best: '', mute: false });
+  Object.assign(save, { gold: 0, lv: 0, equip: 0, bag: [0], best: '', mute: false });
   Object.assign(game, { god: false, slowmo: false, frozen: false, stepN: 0, freeSkills: false, showBoxes: false });
   for (const k in inp.held) inp.held[k] = false;
   resetRun();

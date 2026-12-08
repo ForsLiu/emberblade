@@ -9,10 +9,10 @@ export const TextSchema = z.object({
   /** Equipment tier names, indexed by `equipment[].tier`. */
   tiers: z.array(s).min(1),
   titleMeta: s,
-  resultTime: s, resultCombo: s, resultComboValue: s, resultHurt: s, resultGold: s,
+  resultTime: s, resultCombo: s, resultComboValue: s, resultHurt: s, resultGold: s, resultLoot: s, resultLootNone: s, lootItem: s,
   fallMeta: s,
   forgeMax: s, forgeNext: s, forgeOk: s, forgeFailDrop: s, forgeFailKeep: s,
-  equipGet: s, salvage: s,
+  bagGet: s,
   hudGold: s, hudRoom: s, hudCombo: s, hudCrit: s, hudKeys: s, hudDoor: s, hudDoorNext: s, hudStagger: s, hudStaggerFull: s,
   bannerRoom: s, bannerWave: s, bannerBoss: s, bannerRage: s, bannerStagger: s, bannerBossDown: s, bannerClear: s,
   noteCooldown: s, noteNoMp: s,

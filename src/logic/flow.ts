@@ -67,7 +67,7 @@ export function resetRun(): void {
   W.ents = []; W.projs = []; W.parts = []; W.items = []; W.nums = [];
   resetStats(seedRun());
   W.hero = makeHero();
-  Object.assign(game, { mode: 'play', freeze: 0, slow: 0, shake: 0, flashT: 0, camX: 0, room: 0, wave: -1, waveDelay: 0, cleared: false, doorOpen: false, overT: 0, combo: 0, comboT: 0, comboPop: 0, focus: null, boss: null, banner: null, msgs: [], stats: { t: 0, dmgTaken: 0, maxCombo: 0, gold: 0 } });
+  Object.assign(game, { mode: 'play', freeze: 0, slow: 0, shake: 0, flashT: 0, camX: 0, room: 0, wave: -1, waveDelay: 0, cleared: false, doorOpen: false, overT: 0, combo: 0, comboT: 0, comboPop: 0, focus: null, boss: null, banner: null, msgs: [], stats: { t: 0, dmgTaken: 0, maxCombo: 0, gold: 0 }, loot: [] });
   inp.buf = null; for (const k in inp.held) inp.held[k] = false;
 }
 function showResult(): void {
@@ -98,7 +98,7 @@ export function update(dt: number): void {
   if (game.focus && game.focus.remove) game.focus = null;
   const target = clamp(hero.x - VW * 0.45 + hero.face * 24, 0, ROOM.w - VW); game.camX += (target - game.camX) * Math.min(1, dt * 5);
   if (!game.cleared && !hero.dead && !W.ents.some((e) => !e.dead)) { game.waveDelay += dt; if (game.waveDelay > 1.1) { game.waveDelay = 0; nextWave(); } }
-  if (game.doorOpen && hero.x > ROOM.w - 62 && !hero.dead) { if (lastRoom()) showResult(); else enterRoom(game.room + 1); }
+  if (game.doorOpen && hero.x > ROOM.w - 62 && !hero.dead) { if (lastRoom()) { collectLeftovers(); showResult(); } else enterRoom(game.room + 1); }
   if (hero.dead) { game.overT -= dt; if (game.overT <= 0) gameOver(); }
   if (game.god && !hero.dead) hero.hp = hero.maxHp;
   for (const m of game.msgs) m.t += dt; game.msgs = game.msgs.filter((m) => m.t < 3.2);

@@ -53,9 +53,9 @@ describe('data/text.json', () => {
     const filled: Record<string, string[]> = {
       titleMeta: ['gold', 'lv', 'weapon', 'best'], resultComboValue: ['n'], fallMeta: ['time', 'room', 'gold'],
       forgeMax: ['lv', 'weapon'], forgeNext: ['lv', 'weapon', 'next', 'rate', 'cost', 'gold'], forgeOk: ['lv', 'bonus'], forgeFailDrop: ['lv'],
-      equipGet: ['tier', 'name', 'atk'], salvage: ['name', 'gold'], hudGold: ['gold'], hudRoom: ['room', 'rooms', 'time'],
+      bagGet: ['tier', 'name'], lootItem: ['tier', 'name'], hudGold: ['gold'], hudRoom: ['room', 'rooms', 'time'],
       bannerRoom: ['room'], bannerWave: ['wave'], bannerBoss: ['name'], bannerRage: ['name'], bannerBossDown: ['name'],
-      townMeta: ['gold', 'lv', 'weapon', 'atk'], resultLine: ['name', 'dungeon', 'time'],
+      townMeta: ['gold', 'lv', 'weapon', 'atk', 'bag'], resultLine: ['name', 'dungeon', 'time'],
     };
     for (const [k, v] of Object.entries(TXT)) {
       if (typeof v !== 'string') continue;

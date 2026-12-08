@@ -21,7 +21,7 @@ function state() {
     seed: getSeed(), fixedSeed: fixedSeed(), bot: bot.on,
     hero: h ? { x: h.x, y: h.y, z: h.z, hp: h.hp, maxHp: h.maxHp, mp: h.mp, maxMp: h.maxMp, state: h.state, move: h.mkey, dead: !!h.dead } : null,
     monsters: W.ents.filter((e) => !e.dead).map((e) => ({ kind: e.kind, hp: e.hp, state: e.state, x: e.x, y: e.y })),
-    gold: save.gold, lv: save.lv, equip: save.equip,
+    gold: save.gold, lv: save.lv, equip: save.equip, bag: [...save.bag], loot: [...game.loot],
   };
 }
 

@@ -13,7 +13,7 @@ import type { Mon } from '../../src/logic/types';
 
 function fresh(): void {
   W.D = clone(DEFAULT_DATA);
-  Object.assign(save, { gold: 0, lv: 0, equip: 0, best: '', mute: false });
+  Object.assign(save, { gold: 0, lv: 0, equip: 0, bag: [0], best: '', mute: false });
   Object.assign(game, { god: false, slowmo: false, frozen: false, stepN: 0, freeSkills: false, showBoxes: false });
   for (const k in inp.held) inp.held[k] = false;
   Object.assign(bot, { guard: true, skillRate: 0.05 });

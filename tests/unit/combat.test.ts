@@ -10,7 +10,7 @@ import type { Box } from '../../src/logic/data';
 
 function fresh(): void {
   W.D = clone(DEFAULT_DATA);
-  Object.assign(save, { gold: 0, lv: 0, equip: 0, best: '', mute: false });
+  Object.assign(save, { gold: 0, lv: 0, equip: 0, bag: [0], best: '', mute: false });
   Object.assign(game, { god: false, showBoxes: false });
   resetRun();
 }
