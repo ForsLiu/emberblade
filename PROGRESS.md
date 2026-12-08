@@ -41,7 +41,7 @@
 - 遗留问题 / 下一步：“Boss 被打断次数”暂时记破韧（Q4）；自动战斗会瞬移（Q5）；`wave()` 只是跳波次，真正的房间和场景跳转等 06、07 做出来后再接上。下一步做 05。
 
 ## 2026-12-08 · 05 确认 CI 和自动合并（+ 处理反馈《坠星》设定）
-- 做了什么：检查了 `ci.yml` 和 `pages.yml` 的运行记录，没有要改的地方。PR #1–#4 都是测试通过后由 `automerge` 任务自动合并（squash），分支自动删除；标题带 `[WIP]` 时测试跳过、不合并，和设计一致。仓库是公开的，`pages.yml` 每次合并后由 automerge 触发部署：最近 4 次部署（42c915e、6612c05、1b5dcd8）都成功，GitHub 记录的地址是 https://forsliu.github.io/emberblade/ ，已写进 README。第一次部署（16:35）失败是 GitHub 那边取产物元数据出错（日志 “Fetching artifact metadata failed”），之后没有再出现。处理了 `feedback/2026-12-08-world.md`：BACKLOG 插入任务 17 并给 04、06、08、10、11、13、16 补句，README 改标题和文档列表，DECISIONS 追加六行；反馈文件移到 `feedback/done/`。04 补的那句已经顺手做了：`stats()` 新增 `falls`（陨落次数，和 deaths 相同）和 `lit`（点亮人数，M2 前恒为 0）。
+- 做了什么：检查了 `ci.yml` 和 `pages.yml` 的运行记录，没有要改的地方。PR #1–#4 都是测试通过后由 `automerge` 任务自动合并（squash），分支自动删除；标题带 `[WIP]` 时测试跳过、不合并，和设计一致。仓库是公开的，`pages.yml` 每次合并后由 automerge 触发部署：之后 4 次部署（a62e000、42c915e、6612c05、1b5dcd8）都成功，GitHub 记录的地址是 https://forsliu.github.io/emberblade/ ，已写进 README。第一次部署（16:35）失败是 GitHub 那边取产物元数据出错（日志 “Fetching artifact metadata failed”），之后没有再出现。处理了 `feedback/2026-12-08-world.md`：BACKLOG 插入任务 17 并给 04、06、08、10、11、13、16 补句，README 改标题和文档列表，DECISIONS 追加六行；反馈文件移到 `feedback/done/`。04 补的那句已经顺手做了：`stats()` 新增 `falls`（陨落次数，和 deaths 相同）和 `lit`（点亮人数，M2 前恒为 0）。
 - 怎么验证的：用 GitHub 接口查了 PR 合并记录、ci 和 pages 的运行结果、github-pages 部署状态（success）；`npm run check` 通过（死亡测试同时断言 falls 和 lit）；`npm run e2e` 通过。云端会话的网络代理不允许访问 github.io，所以没能在这里亲手打开网页版，只确认了部署成功。
 - 玩家能看到的变化：无。
 - 遗留问题 / 下一步：网页版能否打开进游戏需要人在浏览器里看一眼（QUESTIONS Q6）。下一步做 17。
