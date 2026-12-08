@@ -1,5 +1,26 @@
 [
-  { "name": "黑泥洼" },
-  { "name": "旧矿坑" },
-  { "name": "灰烬林" }
+  {
+    "name": "黑泥洼",
+    "rooms": [
+      [[["slime", 3], ["skeleton", 1]]],
+      [[["skeleton", 2], ["imp", 2], ["slime", 1]]],
+      [[["boss", 1], ["slime", 2]]]
+    ]
+  },
+  {
+    "name": "旧矿坑",
+    "rooms": [
+      [[["slime", 3], ["skeleton", 1]]],
+      [[["skeleton", 2], ["imp", 2], ["slime", 1]]],
+      [[["boss", 1], ["slime", 2]]]
+    ]
+  },
+  {
+    "name": "灰烬林",
+    "rooms": [
+      [[["slime", 3], ["skeleton", 1]]],
+      [[["skeleton", 2], ["imp", 2], ["slime", 1]]],
+      [[["boss", 1], ["slime", 2]]]
+    ]
+  }
 ]

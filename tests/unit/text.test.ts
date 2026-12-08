@@ -51,10 +51,10 @@ describe('data/text.json', () => {
 
   it('every {placeholder} in the text is one the code fills', () => {
     const filled: Record<string, string[]> = {
-      titleMeta: ['gold', 'lv', 'weapon', 'best'], resultComboValue: ['n'], fallMeta: ['time', 'wave', 'gold'],
+      titleMeta: ['gold', 'lv', 'weapon', 'best'], resultComboValue: ['n'], fallMeta: ['time', 'room', 'gold'],
       forgeMax: ['lv', 'weapon'], forgeNext: ['lv', 'weapon', 'next', 'rate', 'cost', 'gold'], forgeOk: ['lv', 'bonus'], forgeFailDrop: ['lv'],
-      equipGet: ['tier', 'name', 'atk'], salvage: ['name', 'gold'], hudGold: ['gold'], hudWave: ['wave', 'total', 'time'],
-      bannerWave: ['wave'], bannerBoss: ['name'], bannerRage: ['name'], bannerBossDown: ['name'],
+      equipGet: ['tier', 'name', 'atk'], salvage: ['name', 'gold'], hudGold: ['gold'], hudRoom: ['room', 'rooms', 'time'],
+      bannerRoom: ['room'], bannerWave: ['wave'], bannerBoss: ['name'], bannerRage: ['name'], bannerBossDown: ['name'],
       townMeta: ['gold', 'lv', 'weapon', 'atk'], resultLine: ['name', 'dungeon', 'time'],
     };
     for (const [k, v] of Object.entries(TXT)) {

@@ -54,7 +54,7 @@ export function showResultPanel(rank: string): void {
   for (const [a, b] of rows) { const d = document.createElement('div'), s1 = document.createElement('span'), s2 = document.createElement('b'); s1.textContent = a; s2.textContent = b; d.append(s1, s2); box.append(d); }
   renderForge(''); showOv('ovResult');
 }
-export function showGameOverPanel(): void { $('oMeta').textContent = fmt(TXT.fallMeta, { time: fmtTime(game.stats.t), wave: Math.max(1, game.wave + 1), gold: game.stats.gold }); showOv('ovOver'); }
+export function showGameOverPanel(): void { $('oMeta').textContent = fmt(TXT.fallMeta, { time: fmtTime(game.stats.t), room: game.room + 1, gold: game.stats.gold }); showOv('ovOver'); }
 
 function renderForge(m?: string): void {
   const f = forgeInfo(), eq = curEquip();

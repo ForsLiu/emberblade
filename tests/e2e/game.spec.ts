@@ -50,7 +50,7 @@ test('desktop: manual controls, bot clears the room, forge, game over, data edit
     return s.mode;
   }, { timeout: 150_000, intervals: [500] }).toBe('result');
   const seen = await page.evaluate(() => window.__seen);
-  expect(seen.waves, 'bot reached the boss wave').toBeGreaterThanOrEqual(3);
+  expect(seen.rooms, 'bot went through all three rooms to the boss room').toBe(3);
   expect(seen.phase2, 'boss entered phase 2').toBe(true);
   expect(seen.maxCombo, 'combos counted').toBeGreaterThan(1);
   await page.evaluate(() => clearInterval(window.__bot));
@@ -108,7 +108,7 @@ test('desktop: manual controls, bot clears the room, forge, game over, data edit
   await page.keyboard.press('p');
   await expect(page.locator('#ovPause')).toHaveClass(/show/);
   await page.click('#ovPause >> text=修改数据');
-  await page.fill('#edText', '{"waves": [[["dragon", 2]]]}');
+  await page.fill('#edText', '{"dungeons": [{"name": "黑泥洼", "rooms": [[[["dragon", 2]]]]}]}');
   await page.click('text=应用并重新开始');
   await expect(page.locator('#edErr')).toContainText('dragon');
   await expect(page.locator('#ovEdit')).toHaveClass(/show/);

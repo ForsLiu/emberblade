@@ -1,12 +1,13 @@
-// Run flow: waves, room clear, result and game over, the per-step update, the title demo and the fixed-step tick.
+// Run flow: rooms and waves, room clear and the door to the next room, result and game over, the per-step update, the title demo and the fixed-step tick.
 import { fmt, TXT } from './text';
 import { MON, ROOM, VW, type MonKind } from './consts';
 import { game, W, dbg, save, sfx, writeSave, hooks } from './state';
 import { rnd, clamp } from './util';
 import { inp, readAxes } from './input';
 import { banner, updateNums, updateParts } from './fx';
-import { makeHero, makeMon } from './combat';
-import { updateItems } from './loot';
+import { makeHero, makeMon, START_X } from './combat';
+import { pickup, updateItems } from './loot';
+import { lastRoom, roomWaves, rooms } from './rooms';
 import { titleTick } from './title';
 import { updateHero } from './hero';
 import { separate, updateMon } from './monsters';
@@ -17,11 +18,11 @@ import { botStep } from './bot';
 import { updateProjs } from './projectiles';
 
 export function nextWave(): void {
-  const D = W.D;
+  const D = W.D, waves = roomWaves();
   game.wave++;
-  if (game.wave >= D.waves.length) { roomClear(); return; }
-  const wave = D.waves[game.wave], boss = wave.some((s) => s[0] === 'boss');
-  banner(boss ? fmt(TXT.bannerBoss, { name: D.monsters.boss.name }) : fmt(TXT.bannerWave, { wave: game.wave + 1 }));
+  if (game.wave >= waves.length) { roomClear(); return; }
+  const wave = waves[game.wave], boss = wave.some((s) => s[0] === 'boss');
+  banner(boss ? fmt(TXT.bannerBoss, { name: D.monsters.boss.name }) : game.wave === 0 ? fmt(TXT.bannerRoom, { room: game.room + 1 }) : fmt(TXT.bannerWave, { wave: game.wave + 1 }));
   for (const [type, n] of wave) for (let i = 0; i < n; i++) spawnMon(type);
 }
 function spawnMon(type: string): void {
@@ -38,7 +39,23 @@ export function skipToWave(n: number): void {
   Object.assign(game, { wave: Math.max(-1, Math.floor(n) - 1), waveDelay: 0, cleared: false, doorOpen: false });
   nextWave();
 }
-function roomClear(): void { game.cleared = true; game.doorOpen = true; banner(TXT.bannerClear); sfx('clear'); writeSave(); }
+function roomClear(): void { game.cleared = true; game.doorOpen = true; banner(TXT.bannerClear); sfx('clear'); if (lastRoom()) writeSave(); }
+/** Loot still on the floor when the hero leaves a room is picked up, so nothing is lost at the door. */
+function collectLeftovers(): void { for (const it of W.items) if (!it.got) pickup(it); W.items = []; }
+/**
+ * Moves the hero into room `n` (0-based) of the current dungeon: the hero keeps HP, MP and cooldowns, and starts at
+ * the left edge; the first wave comes after the usual short pause.
+ */
+export function enterRoom(n: number): void {
+  collectLeftovers();
+  W.ents = []; W.projs = []; W.parts = [];
+  game.room = clamp(Math.floor(n), 0, rooms().length - 1);
+  Object.assign(game, { wave: -1, waveDelay: 0, cleared: false, doorOpen: false, focus: null, boss: null, camX: 0 });
+  const h = W.hero!;
+  Object.assign(h, { x: START_X, vx: 0, vy: 0, face: 1 });
+}
+/** Debug: jumps to room `n` and starts its first wave at once. */
+export function skipToRoom(n: number): void { enterRoom(n); nextWave(); }
 export function rating(): string {
   const s = game.stats, lost = s.dmgTaken / (W.hero ? W.hero.maxHp : 1);
   const sc = 100 - Math.max(0, s.t - 70) * 0.5 - lost * 40 + Math.min(25, s.maxCombo * 0.6);
@@ -50,7 +67,7 @@ export function resetRun(): void {
   W.ents = []; W.projs = []; W.parts = []; W.items = []; W.nums = [];
   resetStats(seedRun());
   W.hero = makeHero();
-  Object.assign(game, { mode: 'play', freeze: 0, slow: 0, shake: 0, flashT: 0, camX: 0, wave: -1, waveDelay: 0, cleared: false, doorOpen: false, overT: 0, combo: 0, comboT: 0, comboPop: 0, focus: null, boss: null, banner: null, msgs: [], stats: { t: 0, dmgTaken: 0, maxCombo: 0, gold: 0 } });
+  Object.assign(game, { mode: 'play', freeze: 0, slow: 0, shake: 0, flashT: 0, camX: 0, room: 0, wave: -1, waveDelay: 0, cleared: false, doorOpen: false, overT: 0, combo: 0, comboT: 0, comboPop: 0, focus: null, boss: null, banner: null, msgs: [], stats: { t: 0, dmgTaken: 0, maxCombo: 0, gold: 0 } });
   inp.buf = null; for (const k in inp.held) inp.held[k] = false;
 }
 function showResult(): void {
@@ -81,7 +98,7 @@ export function update(dt: number): void {
   if (game.focus && game.focus.remove) game.focus = null;
   const target = clamp(hero.x - VW * 0.45 + hero.face * 24, 0, ROOM.w - VW); game.camX += (target - game.camX) * Math.min(1, dt * 5);
   if (!game.cleared && !hero.dead && !W.ents.some((e) => !e.dead)) { game.waveDelay += dt; if (game.waveDelay > 1.1) { game.waveDelay = 0; nextWave(); } }
-  if (game.doorOpen && hero.x > ROOM.w - 62 && !hero.dead) showResult();
+  if (game.doorOpen && hero.x > ROOM.w - 62 && !hero.dead) { if (lastRoom()) showResult(); else enterRoom(game.room + 1); }
   if (hero.dead) { game.overT -= dt; if (game.overT <= 0) gameOver(); }
   if (game.god && !hero.dead) hero.hp = hero.maxHp;
   for (const m of game.msgs) m.t += dt; game.msgs = game.msgs.filter((m) => m.t < 3.2);

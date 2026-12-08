@@ -47,7 +47,7 @@ export async function openGame(page: Page): Promise<void> {
 /** Auto-fight bot from prototype/tests/test_game.py: keeps HP above 50%, walks to the nearest foe and attacks. */
 export function startBot(page: Page): Promise<void> {
   return page.evaluate(() => {
-    window.__seen = { phase2: false, groggy: false, maxCombo: 0, waves: 0, slam: false };
+    window.__seen = { phase2: false, groggy: false, maxCombo: 0, rooms: 0, slam: false };
     window.__bot = setInterval(() => {
       const E = window.__game, h = E.hero, g = E.game;
       if (g.mode !== 'play' || !h) return;
@@ -57,7 +57,7 @@ export function startBot(page: Page): Promise<void> {
         if (b.phase === 2) window.__seen.phase2 = true;
         if (b.state === 'groggy') window.__seen.groggy = true;
       }
-      window.__seen.waves = Math.max(window.__seen.waves, g.wave + 1);
+      window.__seen.rooms = Math.max(window.__seen.rooms, g.room + 1);
       window.__seen.maxCombo = Math.max(window.__seen.maxCombo, g.combo);
       const alive = E.ents.filter((e: any) => !e.dead && e.state !== 'spawn');
       if (!alive.length) {

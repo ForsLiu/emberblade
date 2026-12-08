@@ -30,8 +30,6 @@ const SkillSpec = z.object({ ...moveFields, mp: num, cd: num });
 const HeroData = z.object({ name: z.string(), hp: num, mp: num, atk: num, mpRegen: num, walk: num, depthWalk: num, run: num, jump: num, crit: prob, critDmg: num });
 const MonsterData = z.object({ name: z.string(), hp: num, atk: num, speed: num, gold: z.tuple([num, num]), bars: opt, stagger: opt });
 const Equip = z.object({ name: z.string(), tier: num, atk: num, desc: z.string().optional() });
-/** A dungeon. Rooms and waves arrive in BACKLOG 07; until then every dungeon plays `waves`. */
-const Dungeon = z.object({ name: z.string() });
 const EnhanceData = z.object({ cost: num, bonus: num, rates: z.array(prob).min(1), dropFrom: num, max: num });
 
 const KNOWN = MON_KINDS.join('、');
@@ -39,6 +37,9 @@ const KNOWN = MON_KINDS.join('、');
 const WaveEntry = z.tuple([z.string(), num.int().min(1)]).superRefine(([kind], ctx) => {
   if (!(MON_KINDS as string[]).includes(kind)) ctx.addIssue({ code: 'custom', message: `里的怪物 ${JSON.stringify(kind)} 不存在（可用：${KNOWN}）` });
 });
+/** A wave is a list of [monster kind, count]; a room is a list of waves; the last room of a dungeon has the boss. */
+const Wave = z.array(WaveEntry).min(1);
+const Dungeon = z.object({ name: z.string(), rooms: z.array(z.array(Wave).min(1)).min(1) });
 
 /** Unknown extra keys are allowed (and kept), like before. */
 export const GameDataSchema = z.object({
@@ -46,8 +47,6 @@ export const GameDataSchema = z.object({
   moves: z.object({ atk1: MoveSpec, atk2: MoveSpec, atk3: MoveSpec, dash: MoveSpec, air: MoveSpec, back: MoveSpec }),
   skills: z.object({ A: SkillSpec, S: SkillSpec, D: SkillSpec, F: SkillSpec }),
   monsters: z.object({ slime: MonsterData, skeleton: MonsterData, imp: MonsterData, boss: MonsterData }),
-  /** Each wave is a list of [monster kind, count]. */
-  waves: z.array(z.array(WaveEntry)).min(1),
   drops: z.object({ hpPotion: prob, mpPotion: prob, equip: prob }),
   equipment: z.array(Equip).min(1),
   enhance: EnhanceData,
@@ -68,7 +67,7 @@ export type SkillKey = keyof GameData['skills'];
 
 const TYPE_NAME: Record<string, string> = { number: '数字', int: '整数', string: '文字', boolean: 'true 或 false', object: '对象 { }', array: '数组 [ ]', tuple: '数组 [ ]' };
 
-/** `waves[0][1]`, `hero.hp`; the root is called 数据. */
+/** `dungeons[0].rooms[1][0]`, `hero.hp`; the root is called 数据. */
 function pathText(path: PropertyKey[]): string {
   let s = '';
   for (const p of path) s += typeof p === 'number' ? `[${p}]` : (s ? '.' : '') + String(p);

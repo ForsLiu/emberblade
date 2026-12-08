@@ -5,6 +5,7 @@ import type { SkillKey } from '../logic/data';
 import { game, W, save } from '../logic/state';
 import { clamp, fmtTime } from '../logic/util';
 import { curEquip } from '../logic/loot';
+import { lastRoom, rooms } from '../logic/rooms';
 import type { NumKind } from '../logic/types';
 import { ui } from '../ui/uiState';
 import { cx, S } from './screen';
@@ -28,7 +29,7 @@ export function drawHUD(): void {
   const eq = curEquip();
   T(fmt(TXT.hudGold, { gold: save.gold }), 7, 34, 5.5, '#ffd23f', 'left', 800);
   T('+' + save.lv + ' ' + eq.name, 7, 42, 5.5, TIER_COL[eq.tier] || '#ffffff', 'left', 800);
-  T(fmt(TXT.hudWave, { wave: Math.max(1, Math.min(game.wave + 1, D.waves.length)), total: D.waves.length, time: fmtTime(game.stats.t) }), 7, 50, 5, '#cbbfd6', 'left', 700);
+  T(fmt(TXT.hudRoom, { room: game.room + 1, rooms: rooms().length, time: fmtTime(game.stats.t) }), 7, 50, 5, '#cbbfd6', 'left', 700);
   let f = game.boss && !game.boss.remove ? game.boss : game.focus; if (f && f.remove) f = null;
   if (f) {
     const M = D.monsters[f.kind], bx = 164, by = 8, bw = 170;
@@ -69,5 +70,5 @@ export function drawBanner(): void {
   if (game.banner) { const b = game.banner, a = b.t < 0.2 ? b.t / 0.2 : b.t > 1.7 ? 1 - (b.t - 1.7) / 0.5 : 1, sc = b.t < 0.2 ? 1.3 - b.t * 1.5 : 1; cx.globalAlpha = clamp(a, 0, 1); T(b.text, VW / 2, 96, 16 * sc, '#ffdcae', 'center', 900); cx.globalAlpha = 1; }
   game.msgs.forEach((m, i) => { cx.globalAlpha = clamp(m.t > 2.6 ? 1 - (m.t - 2.6) / 0.6 : 1, 0, 1); T(m.text, VW / 2, (game.boss ? 40 : 30) + i * 11, 7, m.col, 'center', 800); });
   cx.globalAlpha = 1;
-  if (game.doorOpen && game.mode === 'play') { cx.globalAlpha = 0.55 + 0.45 * Math.sin(game.time * 5); T(TXT.hudDoor, VW - 110, 150, 8, '#ffdcae', 'center', 800); cx.globalAlpha = 1; }
+  if (game.doorOpen && game.mode === 'play') { cx.globalAlpha = 0.55 + 0.45 * Math.sin(game.time * 5); T(lastRoom() ? TXT.hudDoor : TXT.hudDoorNext, VW - 110, 150, 8, '#ffdcae', 'center', 800); cx.globalAlpha = 1; }
 }

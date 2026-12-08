@@ -4,7 +4,8 @@ import { STEP } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA } from '../../src/logic/data';
 import { game, hooks, W, save } from '../../src/logic/state';
 import { inp } from '../../src/logic/input';
-import { nextWave, resetRun, skipToWave, tick } from '../../src/logic/flow';
+import { nextWave, resetRun, skipToRoom, skipToWave, tick } from '../../src/logic/flow';
+import { rooms, roomWaves } from '../../src/logic/rooms';
 import { bot, setBot } from '../../src/logic/bot';
 import { fixSeed, getSeed, makeRng, random, seedRun, setFxSeed } from '../../src/logic/rng';
 import { runStats } from '../../src/logic/stats';
@@ -59,7 +60,7 @@ describe('rng', () => {
 });
 
 describe('auto-fight with a fixed seed', () => {
-  it('clears the room and walks into the door, the same way every time', () => {
+  it('clears every room of the dungeon and walks into the last door, the same way every time', () => {
     const a = playRoom(1234), sa = runStats(), endA = { gold: save.gold, hp: W.hero!.hp, x: W.hero!.x, mode: game.mode, best: save.best };
     const b = playRoom(1234), sb = runStats(), endB = { gold: save.gold, hp: W.hero!.hp, x: W.hero!.x, mode: game.mode, best: save.best };
     expect(endA.mode).toBe('result');
@@ -117,9 +118,16 @@ describe('stats()', () => {
 describe('debug jumps', () => {
   it('skipToWave starts that wave; past the last one opens the door', () => {
     fixSeed(1); resetRun(); nextWave();
-    skipToWave(W.D.waves.length - 1);
+    skipToWave(roomWaves().length - 1);
+    expect(W.ents.length).toBeGreaterThan(0);
+    skipToWave(roomWaves().length);
+    expect([game.room, game.cleared, game.doorOpen, W.ents.length]).toEqual([0, true, true, 0]);
+  });
+
+  it('skipToRoom moves into that room (clamped to the boss room) and starts its first wave', () => {
+    fixSeed(1); resetRun(); nextWave();
+    skipToRoom(99);
+    expect(game.room).toBe(rooms().length - 1);
     expect(game.boss?.kind).toBe('boss');
-    skipToWave(W.D.waves.length);
-    expect([game.cleared, game.doorOpen, W.ents.length]).toEqual([true, true, 0]);
   });
 });
