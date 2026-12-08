@@ -55,6 +55,7 @@ describe('data/text.json', () => {
       forgeMax: ['lv', 'weapon'], forgeNext: ['lv', 'weapon', 'next', 'rate', 'cost', 'gold'], forgeOk: ['lv', 'bonus'], forgeFailDrop: ['lv'],
       equipGet: ['tier', 'name', 'atk'], salvage: ['name', 'gold'], hudGold: ['gold'], hudWave: ['wave', 'total', 'time'],
       bannerWave: ['wave'], bannerBoss: ['name'], bannerRage: ['name'], bannerBossDown: ['name'],
+      townMeta: ['gold', 'lv', 'weapon', 'atk'], resultLine: ['name', 'dungeon', 'time'],
     };
     for (const [k, v] of Object.entries(TXT)) {
       if (typeof v !== 'string') continue;
@@ -66,5 +67,17 @@ describe('data/text.json', () => {
   it('fmt fills placeholders and leaves unknown ones', () => {
     expect(fmt(TXT.bannerBoss, { name: '老霍克' })).toBe('首领来袭：老霍克');
     expect(fmt('{a} 和 {b}', { a: 1 })).toBe('1 和 {b}');
+  });
+});
+
+describe('M1 copy (docs/STORY.md M1 用的文案)', () => {
+  it('has the three opening lines, the ending, the credits and the dungeon names', () => {
+    expect(TXT.intro).toHaveLength(3);
+    expect(TXT.intro[0]).toBe('天上的星星，一直替我们挡着长夜。');
+    expect(TXT.ending).toHaveLength(4);
+    expect(TXT.ending[3]).toBe('第一章《落星边境》· 未完');
+    expect(TXT.credits).toEqual([['监制', 'Fors'], ['设计、程序、美术、测试', 'Claude']]);
+    expect(TXT.townName).toBe('落星镇');
+    expect(DEFAULT_DATA.dungeons.map((d) => d.name)).toEqual(['黑泥洼', '旧矿坑', '灰烬林']);
   });
 });

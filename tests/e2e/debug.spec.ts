@@ -1,11 +1,12 @@
 import { test, expect, type Page } from '@playwright/test';
-import { collectErrors, VIEWPORTS } from './helpers';
+import { collectErrors, departTo, enterDungeon, VIEWPORTS } from './helpers';
 
 // BACKLOG 04: ?seed=N fixes the seed; window.__game.auto() clears the room the same way twice; stats() is filled in.
 
-async function playOnce(page: Page, button: string): Promise<{ stats: any; end: any }> {
+/** `enter` clicks real buttons into dungeon 1 (from the title, or from the last result via 落星镇). */
+async function playOnce(page: Page, enter: () => Promise<void>): Promise<{ stats: any; end: any }> {
   await page.evaluate(() => Object.assign(window.__game.save, { gold: 0, lv: 0, equip: 0 }));
-  await page.click(`text=${button}`);
+  await enter();
   await expect.poll(() => page.evaluate(() => window.__game.state().mode)).toBe('play');
   await page.evaluate(() => window.__game.auto(true));
   await expect.poll(() => page.evaluate(() => window.__game.state().mode), { timeout: 150_000, intervals: [500] }).toBe('result');
@@ -24,9 +25,9 @@ test('seeded auto-fight replays exactly and stats() adds up', async ({ browser }
   await expect(page.locator('#ovTitle')).toHaveClass(/show/);
   expect(await page.evaluate(() => window.__game.state().fixedSeed)).toBe(4242);
 
-  const a = await playOnce(page, '开始战斗');
+  const a = await playOnce(page, () => enterDungeon(page));
   await expect(page.locator('#ovResult')).toHaveClass(/show/);
-  const b = await playOnce(page, '再来一次');
+  const b = await playOnce(page, async () => { await page.click('#rNext'); await departTo(page); });
   expect(a.stats.seed).toBe(4242);
   expect(b).toEqual(a);
 

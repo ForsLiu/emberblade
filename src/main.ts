@@ -13,6 +13,7 @@ import { followMove, installTune } from './ui/tune';
 import { installControls, updatePad } from './ui/controls';
 import { showDataError } from './ui/dataError';
 import { installDebugApi } from './debugApi';
+import { installScenes } from './ui/scenes';
 import { fixSeed } from './logic/rng';
 import { textIssues, TXT } from './logic/text';
 import { applyStaticText } from './ui/overlays';
@@ -29,6 +30,7 @@ function boot(): void {
   applyStaticText();
   installTune();
   installControls();
+  installScenes();
 
   // Fixed 1/60 s steps; at most 5 per frame, dropping the backlog after a long stall
   let acc = 0, last = 0;

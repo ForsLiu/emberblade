@@ -30,6 +30,8 @@ const SkillSpec = z.object({ ...moveFields, mp: num, cd: num });
 const HeroData = z.object({ name: z.string(), hp: num, mp: num, atk: num, mpRegen: num, walk: num, depthWalk: num, run: num, jump: num, crit: prob, critDmg: num });
 const MonsterData = z.object({ name: z.string(), hp: num, atk: num, speed: num, gold: z.tuple([num, num]), bars: opt, stagger: opt });
 const Equip = z.object({ name: z.string(), tier: num, atk: num, desc: z.string().optional() });
+/** A dungeon. Rooms and waves arrive in BACKLOG 07; until then every dungeon plays `waves`. */
+const Dungeon = z.object({ name: z.string() });
 const EnhanceData = z.object({ cost: num, bonus: num, rates: z.array(prob).min(1), dropFrom: num, max: num });
 
 const KNOWN = MON_KINDS.join('、');
@@ -49,6 +51,7 @@ export const GameDataSchema = z.object({
   drops: z.object({ hpPotion: prob, mpPotion: prob, equip: prob }),
   equipment: z.array(Equip).min(1),
   enhance: EnhanceData,
+  dungeons: z.array(Dungeon).min(1),
 });
 
 export type Box = z.infer<typeof Box>;

@@ -7,13 +7,16 @@ import { bot, setBot } from './logic/bot';
 import { fixedSeed, fixSeed, getSeed } from './logic/rng';
 import { runStats } from './logic/stats';
 import { startGame, toTitle } from './ui/overlays';
+import { toTown } from './ui/scenes';
+import { ui } from './ui/uiState';
 
-export type Scene = 'title' | 'play';
+export type Scene = 'title' | 'town' | 'play';
 
 function state() {
   const h = W.hero;
   return {
-    mode: game.mode, wave: game.wave, waves: W.D.waves.length, cleared: game.cleared, doorOpen: game.doorOpen,
+    // scene: id of the panel on top ('ovTitle', 'ovTown', 'ovSelect', 'ovStory', 'ovResult', 'ovOver', 'ovCredits'); mode stays 'title' behind menus
+    mode: game.mode, scene: ui.curOv, dungeon: game.dungeon, wave: game.wave, waves: W.D.waves.length, cleared: game.cleared, doorOpen: game.doorOpen,
     seed: getSeed(), fixedSeed: fixedSeed(), bot: bot.on,
     hero: h ? { x: h.x, y: h.y, z: h.z, hp: h.hp, maxHp: h.maxHp, mp: h.mp, maxMp: h.maxMp, state: h.state, move: h.mkey, dead: !!h.dead } : null,
     monsters: W.ents.filter((e) => !e.dead).map((e) => ({ kind: e.kind, hp: e.hp, state: e.state, x: e.x, y: e.y })),
@@ -28,8 +31,10 @@ export function installDebugApi(win: { __game?: unknown }): void {
     save, inp, hitTarget, startGame,
     /** Plain snapshot of the current state. */
     state,
-    /** Jumps to a scene: 'title' or 'play' (a new run). Scenes like town arrive in BACKLOG 06. */
-    goto(scene: Scene): void { if (scene === 'title') toTitle(); else if (scene === 'play') startGame(); else throw new Error('unknown scene: ' + String(scene)); },
+    /** Jumps to a scene: 'title', 'town' (落星镇) or 'play' (a new run in dungeon `dungeon`, default the current one). */
+    goto(scene: Scene, dungeon?: number): void {
+      if (scene === 'title') toTitle(); else if (scene === 'town') toTown(); else if (scene === 'play') startGame(dungeon); else throw new Error('unknown scene: ' + String(scene));
+    },
     /** Starts wave `n` (0-based) of the current room; past the last wave opens the door. Rooms arrive in BACKLOG 07. */
     wave(n: number): void { if (game.mode !== 'play') startGame(); skipToWave(n); },
     addGold(n: number): number { save.gold = Math.max(0, save.gold + Math.round(n)); writeSave(); return save.gold; },

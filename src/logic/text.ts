@@ -16,6 +16,12 @@ export const TextSchema = z.object({
   hudGold: s, hudWave: s, hudCombo: s, hudCrit: s, hudKeys: s, hudDoor: s, hudStagger: s, hudStaggerFull: s,
   bannerWave: s, bannerBoss: s, bannerRage: s, bannerStagger: s, bannerBossDown: s, bannerClear: s,
   noteCooldown: s, noteNoMp: s,
+  /** Opening lines after 新游戏 and the M1 ending, one per click (docs/STORY.md M1 用的文案). */
+  intro: z.array(s).min(1), ending: z.array(s).min(1), storyHint: s,
+  townName: s, townMeta: s, selectTitle: s,
+  resultTitle: s, resultLine: s, resultSign: s, btnTown: s, btnContinue: s,
+  /** Credits as [role, name] rows. */
+  creditsTitle: s, credits: z.array(z.tuple([s, s])).min(1),
 });
 export type Text = z.infer<typeof TextSchema>;
 

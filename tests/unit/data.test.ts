@@ -65,9 +65,9 @@ describe('checkData / dataIssues', () => {
 
   it('reports several problems at once and keeps the editor message short', () => {
     const all = dataIssues({});
-    expect(all).toHaveLength(8);
+    expect(all).toHaveLength(9);
     expect(all[0]).toBe('hero 没有填，应该是对象 { }');
-    expect(checkData({})).toBe(all.slice(0, 3).join('；') + '；还有 5 处问题');
+    expect(checkData({})).toBe(all.slice(0, 3).join('；') + '；还有 6 处问题');
   });
 
   it('allows extra keys and keeps them in the data', () => {

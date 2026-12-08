@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { collectErrors, openGame, startBot, newMobilePage, SHOTS, VIEWPORTS } from './helpers';
+import { collectErrors, departTo, enterDungeon, openGame, startBot, newMobilePage, SHOTS, VIEWPORTS } from './helpers';
 
 // Port of prototype/tests/test_game.py
 
@@ -15,7 +15,7 @@ test('desktop: manual controls, bot clears the room, forge, game over, data edit
   await expect(page.locator('#tSub')).toHaveText('长夜将至');
   await expect(page.locator('#ovHelp [data-skill="A"]').first()).toHaveText('挑天斩');
 
-  await page.click('text=开始战斗');
+  await enterDungeon(page);
   await expect.poll(() => page.evaluate(() => window.__game.game.mode)).toBe('play');
   await page.waitForTimeout(400);
   await page.keyboard.down('ArrowRight'); await page.waitForTimeout(700); await page.keyboard.up('ArrowRight');
@@ -76,7 +76,8 @@ test('desktop: manual controls, bot clears the room, forge, game over, data edit
   expect(forged.gold, 'forging costs gold').toBeLessThan(6000);
 
   // game over path
-  await page.click('text=再来一次');
+  await page.click('#rNext');
+  await departTo(page);
   await expect.poll(() => page.evaluate(() => window.__game.game.mode)).toBe('play');
   await page.waitForTimeout(600);
   await page.evaluate(() => {
@@ -90,7 +91,9 @@ test('desktop: manual controls, bot clears the room, forge, game over, data edit
   await page.screenshot({ path: `${SHOTS}/d_over.png` });
 
   // data editor
-  await page.click('#ovOver >> text=返回标题');
+  await page.click('#ovOver >> text=回落星镇');
+  await expect(page.locator('#ovTown')).toHaveClass(/show/);
+  await page.click('#ovTown >> text=回标题');
   await expect(page.locator('#ovTitle')).toHaveClass(/show/);
   await page.click('#ovTitle >> text=修改数据');
   const txt = await page.inputValue('#edText');
@@ -126,7 +129,7 @@ for (const [tag, vp] of [['m_land', VIEWPORTS.landscape], ['m_port', VIEWPORTS.p
     const errors = collectErrors(page, `${tag} `);
     await openGame(page);
     await page.screenshot({ path: `${SHOTS}/${tag}_title.png` });
-    await page.tap('text=开始战斗');
+    await enterDungeon(page, 0, true);
     await expect.poll(() => page.evaluate(() => window.__game.game.mode)).toBe('play');
     await page.waitForTimeout(500);
     expect(await page.evaluate(() => document.body.className)).toContain('touch');
