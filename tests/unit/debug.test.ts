@@ -18,17 +18,19 @@ function fresh(): void {
   Object.assign(bot, { guard: true, skillRate: 0.05 });
 }
 
-interface Observed { uses: Record<string, number>; monsters: Set<Mon>; eqDrops: number; grog: number; ticks: number }
+interface Observed { uses: Record<string, number>; monsters: Set<Mon>; eqDrops: number; grog: number; ticks: number; hurt: number; combo: number }
 /** Starts a run with `seed`, lets the bot play until the result screen (or a time limit), and records what it saw. */
 function playRoom(seed: number, maxSec = 600): Observed {
   fresh(); fixSeed(seed); resetRun(); nextWave(); setBot(true);
-  const o: Observed = { uses: {}, monsters: new Set(), eqDrops: 0, grog: 0, ticks: 0 };
-  const seenItems = new Set<object>();
+  const o: Observed = { uses: {}, monsters: new Set(), eqDrops: 0, grog: 0, ticks: 0, hurt: 0, combo: 0 };
+  const seenItems = new Set<object>(), seenNums = new Set<object>();
   hooks.moveStarted = (k) => { o.uses[k] = (o.uses[k] || 0) + 1; };
   let bossWas = '';
   for (; o.ticks < 60 * maxSec && game.mode === 'play'; o.ticks++) {
     tick(STEP);
     for (const e of W.ents) o.monsters.add(e);
+    for (const n of W.nums) if (!seenNums.has(n)) { seenNums.add(n); if (n.kind === 'hurt') o.hurt += Number(n.v); }
+    o.combo = Math.max(o.combo, game.combo);
     for (const it of W.items) if (!seenItems.has(it)) { seenItems.add(it); if (it.k === 'eq') o.eqDrops++; }
     const bs = game.boss?.state ?? ''; if (bs === 'groggy' && bossWas !== 'groggy') o.grog++; bossWas = bs;
   }
@@ -90,8 +92,10 @@ describe('stats()', () => {
     expect(Object.values(s.drops).reduce((a, n) => a + n, 0)).toBe(o.eqDrops);
     expect(o.eqDrops).toBeGreaterThanOrEqual(1); // the boss always drops one
     expect(s.bossInterrupts).toBe(o.grog);
-    expect(s.maxCombo).toBe(game.stats.maxCombo);
-    expect(s.dmgTaken).toBe(game.stats.dmgTaken);
+    // damage taken = the red numbers that popped over the hero; longest combo = highest combo counter seen
+    expect(s.dmgTaken).toBe(o.hurt);
+    expect(s.dmgTaken).toBeGreaterThan(0);
+    expect(s.maxCombo).toBe(o.combo);
     expect(s.gold).toBe(save.gold);
     expect(s.deaths).toBe(0);
     expect(s.time).toBeGreaterThan(0);
