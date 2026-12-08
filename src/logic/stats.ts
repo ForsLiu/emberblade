@@ -22,6 +22,10 @@ export interface RunStats {
   /** Seconds of play in the room (stops when the room is cleared). */
   time: number;
   dmgTaken: number; deaths: number; maxCombo: number; bossInterrupts: number;
+  /** Hero falls (陨落): the same count as deaths, under the setting's name. */
+  falls: number;
+  /** People lit back up (点亮); always 0 until M2 adds it. */
+  lit: number;
   /** Hero damage dealt (HP actually removed from monsters). */
   dmgDealt: number;
   /** Per move key: times used, damage dealt and its share of all damage (0–1). */
@@ -38,5 +42,5 @@ export function runStats(): RunStats {
     moves[k] = { uses: tally.uses[k] || 0, dmg, share: total ? dmg / total : 0 };
   }
   const s = game.stats;
-  return { seed: tally.seed, time: s.t, dmgTaken: s.dmgTaken, deaths: tally.deaths, maxCombo: s.maxCombo, bossInterrupts: tally.bossInterrupts, dmgDealt: total, moves, drops: { ...tally.drops }, gold: s.gold };
+  return { seed: tally.seed, time: s.t, dmgTaken: s.dmgTaken, deaths: tally.deaths, falls: tally.deaths, lit: 0, maxCombo: s.maxCombo, bossInterrupts: tally.bossInterrupts, dmgDealt: total, moves, drops: { ...tally.drops }, gold: s.gold };
 }

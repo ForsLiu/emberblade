@@ -1,8 +1,9 @@
-# 烬刃（工作名）
+# 坠星（代号 emberblade）
 
 2.5D 横版清版动作 + 刷装备的单机小游戏。
 
 - 设计：`SPEC.md`，设计原则：`docs/PILLARS.md`，路线：`ROADMAP.md`
+- 世界观：docs/WORLD.md，剧情：docs/STORY.md，职业和装备：docs/CLASS.md，美术：docs/ART.md
 - 任务：`BACKLOG.md`，进度：`PROGRESS.md`，取舍记录：`DECISIONS.md`
 - 待回答的问题：`QUESTIONS.md`，试玩报告：`reports/`
 - 给 AI 的规则：`CLAUDE.md`，子 agent：`.claude/agents/`
@@ -20,6 +21,10 @@
 ## 定时任务的提示词
 
     你是“烬刃”项目的自动开发者，这次运行没有人在线。严格按仓库根目录 CLAUDE.md 的「自主模式」一节工作：先检查 STOP.md、DONE.md 和未合并的 PR；然后按 BACKLOG.md 从上往下做任务，测试全部通过、reviewer 审查通过后按规定开 PR（CI 通过后会自动合并）；当前里程碑做完就按「里程碑切换」规划下一阶段。拿不准的设计问题按最简单的默认做法继续，并写进 QUESTIONS.md。不要使用 fable 模型。
+
+## 网页版
+
+https://forsliu.github.io/emberblade/ （每次 PR 自动合并后由 `pages.yml` 重新部署）
 
 ## 运行
 
@@ -55,8 +60,8 @@ e2e 的截图在 `test-results/shots/`。
     __game.addGold(1000)
     __game.auto(true)           // 自动战斗；auto(true, { guard: false }) 不保血，用来统计真实死亡
     __game.seed(42)             // 之后每局都用种子 42；seed(null) 恢复随机
-    __game.stats()              // 本局统计：用时、受到伤害、死亡、每招使用次数和伤害占比、最长连击、Boss 被打断次数、掉落品级
+    __game.stats()              // 本局统计：用时、受到伤害、死亡（陨落）、点亮人数（M2 前恒为 0）、每招使用次数和伤害占比、最长连击、Boss 被打断次数、掉落品级
 
 ## 小样
 
-`prototype/index.html` 双击就能在浏览器里玩。仓库公开并开启 GitHub Pages 后，网页版地址是 https://forsliu.github.io/emberblade/
+`prototype/index.html` 双击就能在浏览器里玩。

@@ -108,9 +108,9 @@ describe('stats()', () => {
     const m = W.ents[0]; m.state = 'idle'; m.inv = 0;
     for (let i = 0; i < 60 * 60 && !W.hero!.dead; i++) { W.hero!.x = m.x - 10; W.hero!.y = m.y; tick(STEP); }
     expect(W.hero!.dead).toBe(true);
-    expect(runStats().deaths).toBe(1);
+    expect(runStats()).toMatchObject({ deaths: 1, falls: 1, lit: 0 });
     resetRun();
-    expect(runStats()).toMatchObject({ deaths: 0, dmgTaken: 0, dmgDealt: 0, moves: {}, drops: {} });
+    expect(runStats()).toMatchObject({ deaths: 0, falls: 0, lit: 0, dmgTaken: 0, dmgDealt: 0, moves: {}, drops: {} });
   });
 });
 
