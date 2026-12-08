@@ -84,12 +84,11 @@ const AI: Record<MonKind, (e: Mon, dt: number) => void> = {
   },
 };
 
-/** Knockback from hits; it never pushes the boss closer than KB_WALL to a wall, so it is not pinned half off-screen. */
-const KB_WALL = 50;
+/** Knockback from hits; it never pushes the boss closer than `pushWall` to a wall, so it is not pinned half off-screen. */
 function pushBack(e: Mon, dt: number): void {
-  const nx = e.x + e.kb * dt;
-  if ((e.kb < 0 && nx < KB_WALL) || (e.kb > 0 && nx > ROOM.w - KB_WALL)) e.kb = 0; else e.x = nx;
-  e.kb *= 0.85; if (Math.abs(e.kb) < 1) e.kb = 0;
+  const M = W.D.monsters.boss, wall = M.pushWall ?? 0, nx = e.x + e.kb * dt;
+  if ((e.kb < 0 && nx < wall) || (e.kb > 0 && nx > ROOM.w - wall)) e.kb = 0; else e.x = nx;
+  e.kb *= M.pushDecay ?? 0; if (Math.abs(e.kb) < 1) e.kb = 0;
 }
 
 export function updateMon(e: Mon, dt: number): void {

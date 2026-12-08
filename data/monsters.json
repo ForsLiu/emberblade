@@ -10,6 +10,8 @@
     "bars": 5,
     "push": 40,
     "pushHeavy": 110,
+    "pushDecay": 0.85,
+    "pushWall": 50,
     "brkStun": 0.6,
     "brkCd": 5,
     "gold": [180, 240]

@@ -30,8 +30,11 @@ const MoveSpec = z.object(moveFields);
 const SkillSpec = z.object({ ...moveFields, mp: num, cd: num });
 const HeroData = z.object({ name: z.string(), hp: num, mp: num, atk: num, mpRegen: num, walk: num, depthWalk: num, run: num, jump: num, crit: prob, critDmg: num });
 const MonsterData = z.object({ name: z.string(), hp: num, atk: num, speed: num, gold: z.tuple([num, num]), bars: opt,
-  /** Boss only: knockback speed of a hit and of a heavy hit; interrupt stun time and cooldown in seconds (BACKLOG 16). */
-  push: opt, pushHeavy: opt, brkStun: opt, brkCd: opt });
+  /**
+   * Boss only (BACKLOG 16): knockback speed of a hit and of a heavy hit, its per-frame decay, the closest it pushes the boss
+   * to a wall (px); interrupt stun time and cooldown in seconds.
+   */
+  push: opt, pushHeavy: opt, pushDecay: opt, pushWall: opt, brkStun: opt, brkCd: opt });
 /** The three equipment slots (SPEC M1 装备): weapon adds attack %, armor adds HP, trinket adds crit chance. */
 export const SLOTS = ['weapon', 'armor', 'trinket'] as const;
 const Equip = z.object({ name: z.string(), slot: z.enum(SLOTS), tier: num, atk: opt, hp: opt, crit: opt, desc: z.string().optional() });
