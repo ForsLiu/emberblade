@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { collectErrors, openGame, newMobilePage, SHOTS, VIEWPORTS } from './helpers';
+import { collectErrors, enterDungeon, openGame, newMobilePage, SHOTS, VIEWPORTS } from './helpers';
 
 // Port of prototype/tests/test_tune.py
 
@@ -39,7 +39,7 @@ test('desktop: tuning panel, debug tools, save / reset, editor rebuild', async (
   const page = await ctx.newPage();
   const errors = collectErrors(page);
   await openGame(page);
-  await page.click('text=开始战斗');
+  await enterDungeon(page);
   await expect.poll(() => ember(page, () => window.__game.game.mode)).toBe('play');
   await page.waitForTimeout(1200);
 
@@ -198,7 +198,7 @@ for (const [tag, vp] of [['land', VIEWPORTS.landscape], ['port', VIEWPORTS.portr
     const { ctx, page } = await newMobilePage(browser, vp);
     const errors = collectErrors(page, `${tag} `);
     await openGame(page);
-    await page.tap('text=开始战斗');
+    await enterDungeon(page, 0, true);
     await expect.poll(() => ember(page, () => window.__game.game.mode)).toBe('play');
     await page.waitForTimeout(600);
     const sw = await page.evaluate(() => document.getElementById('stage')!.getBoundingClientRect().width);

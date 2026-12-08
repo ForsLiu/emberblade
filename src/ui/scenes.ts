@@ -1,0 +1,87 @@
+// Menu scenes around the fights: opening lines, 落星镇, dungeon select, the ending and the credits (BACKLOG 06).
+import { game, W, save } from '../logic/state';
+import { setupDemo } from '../logic/title';
+import { curEquip } from '../logic/loot';
+import { fmt, TXT } from '../logic/text';
+import { $ } from './dom';
+import { ui } from './uiState';
+import { showOv, startGame } from './overlays';
+
+/** Lines being shown one per click, and where to go after the last one. */
+const story = { lines: [] as string[], i: 0, done: (): void => {} };
+
+/** Puts the title demo behind a menu panel and shows it. */
+function menu(id: string): void { if (game.mode !== 'title') { game.mode = 'title'; setupDemo(); } showOv(id); }
+
+function playStory(lines: string[], done: () => void): void {
+  Object.assign(story, { lines, i: 0, done });
+  $('sLine').textContent = lines[0] ?? ''; $('sHint').textContent = TXT.storyHint;
+  menu('ovStory');
+}
+function storyNext(): void {
+  if (ui.curOv !== 'ovStory') return;
+  story.i++;
+  if (story.i >= story.lines.length) story.done(); else $('sLine').textContent = story.lines[story.i];
+}
+
+export function newGame(): void { playStory(TXT.intro, toTown); }
+
+export function toTown(): void {
+  const eq = curEquip();
+  $('townName').textContent = TXT.townName;
+  $('townMeta').textContent = fmt(TXT.townMeta, { gold: save.gold, lv: save.lv, weapon: eq.name, atk: Math.round((eq.atk || 0) * 100) });
+  menu('ovTown');
+}
+
+function toSelect(): void {
+  $('selTitle').textContent = TXT.selectTitle;
+  const list = $('dgList'); list.textContent = '';
+  W.D.dungeons.forEach((d, i) => {
+    const b = document.createElement('button'); b.textContent = d.name; b.dataset.dg = String(i);
+    if (i === 0) b.className = 'pri';
+    list.append(b);
+  });
+  menu('ovSelect');
+}
+
+function toEnding(): void { playStory(TXT.ending, toCredits); }
+
+function toCredits(): void {
+  $('crTitle').textContent = TXT.creditsTitle;
+  const box = $('crList'); box.textContent = '';
+  for (const [role, name] of TXT.credits) { const p = document.createElement('p'), b = document.createElement('b'); p.textContent = role + ' '; b.textContent = name; p.append(b); box.append(p); }
+  menu('ovCredits');
+}
+
+/** True when the run that just ended was in the last dungeon (its result leads to the ending). */
+export const lastDungeon = (): boolean => game.dungeon >= W.D.dungeons.length - 1;
+
+/** Scene actions for `data-act` buttons; returns false for actions that are not scene changes. */
+export function sceneAct(a: string): boolean {
+  switch (a) {
+    case 'new': newGame(); return true;
+    case 'storyNext': storyNext(); return true;
+    case 'town': toTown(); return true;
+    case 'depart': toSelect(); return true;
+    case 'ending': toEnding(); return true;
+    default: return false;
+  }
+}
+
+/** Enter (and Space / X on the title and story screens) presses the highlighted button of a menu. */
+export function menuKey(code: string): boolean {
+  const id = ui.curOv, confirm = code === 'Enter' || code === 'Space' || code === 'KeyX';
+  if (!id || !confirm || game.mode === 'play' || game.mode === 'pause') return false;
+  if (id === 'ovStory') { storyNext(); return true; }
+  if (code !== 'Enter' && id !== 'ovTitle') return false;
+  const b = document.querySelector<HTMLButtonElement>(`#${id} button.pri`);
+  if (!b || b.disabled) return false;
+  b.click(); return true;
+}
+
+export function installScenes(): void {
+  $('dgList').addEventListener('click', (e) => {
+    const b = (e.target as Element).closest<HTMLElement>('[data-dg]');
+    if (b) startGame(Number(b.dataset.dg));
+  });
+}

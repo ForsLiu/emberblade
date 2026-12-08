@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { collectErrors, openGame, VIEWPORTS } from './helpers';
+import { collectErrors, enterDungeon, openGame, VIEWPORTS } from './helpers';
 
 // BACKLOG 03: broken saved data falls back to defaults and shows a closable Chinese notice
 test('bad saved data shows a notice and the game still starts with defaults', async ({ browser }) => {
@@ -14,7 +14,7 @@ test('bad saved data shows a notice and the game still starts with defaults', as
   await page.locator('#dataNotice').getByRole('button', { name: '知道了' }).click();
   await expect(page.locator('#dataNotice')).toBeHidden();
   expect(await page.evaluate(() => window.__game.D.waves[0][0][0]), 'defaults are used').not.toBe('dragon');
-  await page.click('text=开始战斗');
+  await enterDungeon(page);
   await expect.poll(() => page.evaluate(() => window.__game.game.mode)).toBe('play');
   expect(errors).toEqual([]);
   await ctx.close();

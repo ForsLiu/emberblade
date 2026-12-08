@@ -13,6 +13,8 @@ export interface Game {
   /** Hit-stop left, slow-motion left, screen shake strength, white flash left. */
   freeze: number; slow: number; shake: number; flashT: number;
   camX: number;
+  /** Index into `dungeons` of the current (or last) run. */
+  dungeon: number;
   wave: number; waveDelay: number; cleared: boolean; doorOpen: boolean;
   /** Countdown from the hero's death to the game-over screen. */
   overT: number;
@@ -31,7 +33,7 @@ export interface Game {
   atime: number;
 }
 
-export const game: Game = { mode: 'title', time: 0, freeze: 0, slow: 0, shake: 0, flashT: 0, camX: 0, wave: -1, waveDelay: 0, cleared: false, doorOpen: false, overT: 0, combo: 0, comboT: 0, comboPop: 0, focus: null, boss: null, banner: null, msgs: [], stats: { t: 0, dmgTaken: 0, maxCombo: 0, gold: 0 }, lastNote: 0, demo: { step: 0, hit: false }, showBoxes: false, slowmo: false, frozen: false, stepN: 0, god: false, freeSkills: false, followMove: false, lastMove: null, atime: 0 };
+export const game: Game = { mode: 'title', time: 0, freeze: 0, slow: 0, shake: 0, flashT: 0, camX: 0, dungeon: 0, wave: -1, waveDelay: 0, cleared: false, doorOpen: false, overT: 0, combo: 0, comboT: 0, comboPop: 0, focus: null, boss: null, banner: null, msgs: [], stats: { t: 0, dmgTaken: 0, maxCombo: 0, gold: 0 }, lastNote: 0, demo: { step: 0, hit: false }, showBoxes: false, slowmo: false, frozen: false, stepN: 0, god: false, freeSkills: false, followMove: false, lastMove: null, atime: 0 };
 
 /** The world: references that get replaced as a whole (new data, a new run, filtered lists). */
 export interface World { D: GameData; hero: Hero | null; ents: Mon[]; projs: Proj[]; parts: Part[]; items: Item[]; nums: Num[] }

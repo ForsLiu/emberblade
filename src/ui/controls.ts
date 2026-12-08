@@ -6,8 +6,9 @@ import { arrowDown, inp, KEYMAP, keys, press, releaseAll, tap, type Action } fro
 import { Sfx } from '../audio';
 import { resize } from '../render/screen';
 import { $ } from './dom';
+import { menuKey } from './scenes';
 import { ui } from './uiState';
-import { act, skillBtns, startGame, syncPlaying, togglePause } from './overlays';
+import { act, skillBtns, syncPlaying, togglePause } from './overlays';
 import { stepFrame, toggleTune } from './tune';
 
 type PadBtn = HTMLElement & { _v?: string; _no?: boolean };
@@ -26,8 +27,7 @@ function onKeyDown(e: KeyboardEvent): void {
   if (c === 'KeyT' && !e.repeat) { toggleTune(); return; }
   if (c === 'KeyH' && !e.repeat) { game.showBoxes = !game.showBoxes; $<HTMLInputElement>('tBoxes').checked = game.showBoxes; return; }
   if (c === 'KeyN' && game.mode === 'play') { stepFrame(); return; }
-  if (game.mode === 'title' && !e.repeat && (c === 'Enter' || c === 'Space' || c === 'KeyX') && ui.curOv === 'ovTitle') { e.preventDefault(); startGame(); return; }
-  if ((game.mode === 'result' || game.mode === 'over') && c === 'Enter' && (ui.curOv === 'ovResult' || ui.curOv === 'ovOver')) { e.preventDefault(); startGame(); return; }
+  if (!e.repeat && menuKey(c)) { e.preventDefault(); return; }
   if (e.repeat) return;
   keys[c] = true;
   if (c === 'ArrowLeft' || c === 'ArrowRight') arrowDown(c === 'ArrowLeft' ? -1 : 1, performance.now());

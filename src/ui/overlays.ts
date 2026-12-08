@@ -11,6 +11,7 @@ import { $ } from './dom';
 import { ui } from './uiState';
 import { DATA_KEY } from './persist';
 import { dataReplaced, toggleTune } from './tune';
+import { lastDungeon, sceneAct } from './scenes';
 
 export const skillBtns = [...document.querySelectorAll<HTMLElement>('.b[data-k]')];
 
@@ -32,8 +33,10 @@ function syncSkillNames(): void {
   document.querySelectorAll<HTMLElement>('[data-skill]').forEach((e) => { const sk = W.D.skills[e.dataset.skill as SkillKey]; if (sk) e.textContent = sk.name; });
 }
 
-export function startGame(): void {
+/** Starts a run in dungeon `dungeon` (default: the current one again). */
+export function startGame(dungeon = game.dungeon): void {
   resetRun();
+  game.dungeon = clamp(dungeon | 0, 0, W.D.dungeons.length - 1);
   syncSkillNames();
   hideOv(); nextWave();
 }
@@ -41,6 +44,11 @@ export function startGame(): void {
 export function showResultPanel(rank: string): void {
   const st = game.stats;
   $('rRank').textContent = rank;
+  $('rTitle').textContent = TXT.resultTitle;
+  $('rLine').textContent = fmt(TXT.resultLine, { name: W.D.hero.name, dungeon: W.D.dungeons[game.dungeon]?.name ?? '', time: fmtTime(st.t) });
+  $('rSign').textContent = TXT.resultSign;
+  // The last dungeon's result leads on to the ending instead of back to town
+  const next = $('rNext'); next.dataset.act = lastDungeon() ? 'ending' : 'town'; next.textContent = lastDungeon() ? TXT.btnContinue : TXT.btnTown;
   const rows = [[TXT.resultTime, fmtTime(st.t)], [TXT.resultCombo, fmt(TXT.resultComboValue, { n: st.maxCombo })], [TXT.resultHurt, String(st.dmgTaken)], [TXT.resultGold, String(st.gold)]];
   const box = $('rStats'); box.textContent = '';
   for (const [a, b] of rows) { const d = document.createElement('div'), s1 = document.createElement('span'), s2 = document.createElement('b'); s1.textContent = a; s2.textContent = b; d.append(s1, s2); box.append(d); }
@@ -71,8 +79,9 @@ function toggleFS(): void { try { if (document.fullscreenElement) document.exitF
 
 /** Runs a `data-act` button action (also used by keyboard shortcuts). */
 export function act(a: string): void {
+  if (sceneAct(a)) return;
   switch (a) {
-    case 'start': case 'again': case 'restart': startGame(); break;
+    case 'again': case 'restart': startGame(); break;
     case 'resume': resume(); break;
     case 'title': toTitle(); break;
     case 'help': openSub('ovHelp'); break;

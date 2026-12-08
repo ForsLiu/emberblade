@@ -131,6 +131,10 @@ body.portrait .pnote{display:block}
 #ovTitle .panel{background:none;border:0;box-shadow:none;text-align:center;padding:4px 8px}
 .logo{margin:0;font-size:clamp(44px,9vw,72px);font-weight:900;line-height:1.05;letter-spacing:.08em;color:#ffdcae;text-shadow:0 0 22px rgba(255,106,42,.6),0 4px 0 #5a1d0e}
 .sub{margin:4px 0 0;font-size:16px;color:#d8c9b8}
+#ovStory{cursor:pointer}
+.story{text-align:center;background:none;border:0;box-shadow:none}
+#sLine{margin:0;font-size:clamp(18px,3.2vw,26px);line-height:1.6;color:#efe6d8}
+.credits p{margin:6px 0;color:#c4b5d0}.credits b{color:#efe6d8}
 .meta{margin:12px 0 0;font-size:14px;color:#c4b5d0}
 .note{margin:4px 0 0;font-size:13px;color:#a393b0}
 .rank{font-size:76px;font-weight:900;line-height:1;text-align:center;color:#ffd23f;text-shadow:0 0 22px rgba(255,180,60,.55),0 4px 0 #6a3a08}
@@ -153,20 +157,26 @@ textarea{display:block;width:100%;height:46vh;min-height:200px;font:13px/1.45 ui
 <div class="ov show" id="ovTitle"><div class="panel">
  <h1 class="logo" id="tLogo"></h1>
  <p class="sub" id="tSub"></p>
- <div class="row"><button class="pri" data-act="start">开始战斗</button><button data-act="help">操作说明</button><button data-act="edit">修改数据</button></div>
+ <div class="row"><button class="pri" data-act="new">新游戏</button><button data-act="help">操作说明</button><button data-act="edit">修改数据</button></div>
  <p class="meta" id="tMeta"></p>
  <p class="note">整个游戏都在浏览器里运行，不连接任何服务器。</p>
  <p class="note pnote">把手机横过来，画面会更大。</p>
 </div></div>
+<div class="ov" id="ovStory" data-act="storyNext"><div class="panel story"><p id="sLine"></p><p class="note" id="sHint"></p></div></div>
+<div class="ov" id="ovTown"><div class="panel" style="text-align:center"><h2 id="townName"></h2><p class="small" id="townMeta"></p><div class="row"><button class="pri" data-act="depart">出发</button><button data-act="help">操作说明</button><button data-act="title">回标题</button></div></div></div>
+<div class="ov" id="ovSelect"><div class="panel" style="text-align:center"><h2 id="selTitle"></h2><div class="row" id="dgList"></div><div class="row"><button data-act="town">返回</button></div></div></div>
+<div class="ov" id="ovCredits"><div class="panel credits" style="text-align:center"><h2 id="crTitle"></h2><div id="crList"></div><div class="row"><button class="pri" data-act="title">回标题</button></div></div></div>
 <div class="ov" id="ovPause"><div class="panel" style="text-align:center"><h2>暂停</h2><div class="row"><button class="pri" data-act="resume">继续</button><button data-act="restart">重新开始</button><button data-act="help">操作说明</button><button data-act="edit">修改数据</button><button data-act="title">返回标题</button></div></div></div>
 <div class="ov" id="ovResult"><div class="panel">
+ <h2 id="rTitle" style="text-align:center"></h2>
  <div class="rank" id="rRank">S</div>
- <p style="text-align:center;margin:2px 0 0;color:#d8c9b8">房间清理完毕</p>
+ <p id="rLine" style="text-align:center;margin:2px 0 0;color:#d8c9b8"></p>
  <div class="stats" id="rStats"></div>
  <div class="forge"><p id="fInfo"></p><div class="row" style="justify-content:flex-start;margin-top:10px"><button id="bForge" data-act="forge">强化武器</button></div><p id="fMsg" role="status"></p></div>
- <div class="row"><button class="pri" data-act="again">再来一次</button><button data-act="edit">修改数据</button><button data-act="title">返回标题</button></div>
+ <p class="small" id="rSign" style="text-align:right;margin:8px 0 0"></p>
+ <div class="row"><button class="pri" id="rNext" data-act="town"></button></div>
 </div></div>
-<div class="ov" id="ovOver"><div class="panel" style="text-align:center"><h2>陨落</h2><p class="small" id="oMeta"></p><div class="row"><button class="pri" data-act="again">再来</button><button data-act="title">返回标题</button></div></div></div>
+<div class="ov" id="ovOver"><div class="panel" style="text-align:center"><h2>陨落</h2><p class="small" id="oMeta"></p><div class="row"><button class="pri" data-act="again">再来</button><button data-act="town">回落星镇</button></div></div></div>
 <div class="ov" id="ovHelp"><div class="panel" style="width:min(700px,100%)"><h2>操作说明</h2><div class="keys">
  <div><h3>键盘</h3><ul>
   <li><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> 移动，连按两下 <kbd>←</kbd> 或 <kbd>→</kbd> 奔跑</li>

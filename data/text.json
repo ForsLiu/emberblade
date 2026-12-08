@@ -2,7 +2,13 @@
   "pageTitle": "坠星",
   "title": "坠星",
   "subtitle": "长夜将至",
-  "tiers": ["普通", "高级", "稀有", "神器", "史诗"],
+  "tiers": [
+    "普通",
+    "高级",
+    "稀有",
+    "神器",
+    "史诗"
+  ],
   "titleMeta": "金币 {gold} · 武器 +{lv} {weapon} · 最佳评价 {best}",
   "resultTime": "用时",
   "resultCombo": "最高连击",
@@ -32,5 +38,36 @@
   "bannerBossDown": "{name} 被击败",
   "bannerClear": "房间清理完毕！",
   "noteCooldown": "冷却中",
-  "noteNoMp": "魔力不足"
+  "noteNoMp": "魔力不足",
+  "intro": [
+    "天上的星星，一直替我们挡着长夜。",
+    "十二年前，一百颗星星坠落了。天上留下了一百个洞。",
+    "有一颗星没有摔碎，变成了一个孩子。那个孩子就是你。"
+  ],
+  "storyHint": "点一下继续",
+  "townName": "落星镇",
+  "townMeta": "金币 {gold} · 武器 +{lv} {weapon}（攻击 +{atk}%）",
+  "selectTitle": "选地下城",
+  "resultTitle": "结算",
+  "resultLine": "{name}进入{dungeon}，{time}后归来。",
+  "resultSign": "——皮普 记",
+  "ending": [
+    "哈罗德眼里的灰褪了下去。他看着那只巨大的铁笼：“我们本来只想摘一颗。”",
+    "图纸上盖着教会和星塔的印，日期是十二年前的冬至。",
+    "远处传来劫匪的号角。有人已经听说了：落星镇有一颗活着的星星。",
+    "第一章《落星边境》· 未完"
+  ],
+  "creditsTitle": "制作人员名单",
+  "credits": [
+    [
+      "监制",
+      "Fors"
+    ],
+    [
+      "设计、程序、美术、测试",
+      "Claude"
+    ]
+  ],
+  "btnTown": "回落星镇",
+  "btnContinue": "继续"
 }

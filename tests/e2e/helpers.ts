@@ -76,3 +76,25 @@ export function startBot(page: Page): Promise<void> {
     }, 50);
   });
 }
+
+/** Clicks (or taps) a real button, the way a player would. */
+async function press(page: Page, sel: string, tap: boolean): Promise<void> {
+  if (tap) await page.tap(sel); else await page.click(sel);
+}
+
+/** From 落星镇: 出发 → picks dungeon `i` → waits for the fight to start. */
+export async function departTo(page: Page, i = 0, tap = false): Promise<void> {
+  await expect(page.locator('#ovTown')).toHaveClass(/show/);
+  await press(page, '#ovTown button[data-act="depart"]', tap);
+  await expect(page.locator('#ovSelect')).toHaveClass(/show/);
+  await press(page, `#dgList button[data-dg="${i}"]`, tap);
+  await expect.poll(() => page.evaluate(() => window.__game.game.mode)).toBe('play');
+}
+
+/** From the title: 新游戏 → clicks through the opening lines → 落星镇 → 出发 → dungeon `i`. */
+export async function enterDungeon(page: Page, i = 0, tap = false): Promise<void> {
+  await press(page, '#ovTitle button[data-act="new"]', tap);
+  await expect(page.locator('#ovStory')).toHaveClass(/show/);
+  for (let n = 0; n < 3; n++) await press(page, '#ovStory', tap);
+  await departTo(page, i, tap);
+}
