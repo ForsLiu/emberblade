@@ -123,9 +123,8 @@ test('a locked dungeon cannot be entered; clearing the one before opens it (BACK
   await page.click('#ovTown button[data-act="depart"]');
   // a forced click on the disabled button does nothing
   await page.click('#dgList button[data-dg="2"]', { force: true });
-  await page.waitForTimeout(300); // nothing to wait for: checks that no run started
   expect(await page.evaluate(() => window.__game.state())).toMatchObject({ mode: 'title', scene: 'ovSelect' });
-  // the boss in 旧矿坑 is named and coloured by its dungeon (after 黑泥洼 is cleared)
+  // clear 黑泥洼, then 旧矿坑 opens; its boss room has “火桶”巴克 (screenshot shows his palette)
   await page.click('#dgList button[data-dg="0"]');
   await expect.poll(() => page.evaluate(() => window.__game.game.mode)).toBe('play');
   await clearRoom(page);
@@ -136,6 +135,7 @@ test('a locked dungeon cannot be entered; clearing the one before opens it (BACK
   await expect.poll(() => page.evaluate(() => { const b = window.__game.game.boss; return !!b && b.z <= 0 && b.state !== 'spawn'; }), { timeout: 10_000 }).toBe(true);
   await page.screenshot({ path: `${SHOTS}/d_boss_buck.png` });
   expect(await page.evaluate(() => window.__game.save.cleared)).toBe(1);
+  expect(await page.evaluate(() => [window.__game.game.dungeon, window.__game.D.dungeons[window.__game.game.dungeon].boss])).toEqual([1, '“火桶”巴克']);
   expect(errors).toEqual([]);
   await ctx.close();
 });
