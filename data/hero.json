@@ -1,0 +1,13 @@
+{
+  "name": "烬刃剑士",
+  "hp": 1500,
+  "mp": 420,
+  "atk": 60,
+  "mpRegen": 9,
+  "walk": 92,
+  "depthWalk": 60,
+  "run": 172,
+  "jump": 330,
+  "crit": 0.12,
+  "critDmg": 1.6
+}

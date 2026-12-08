@@ -48,8 +48,9 @@ function openSub(id: string): void { ui.subReturn = ui.curOv || 'ovTitle'; showO
 function openEditor(): void { openSub('ovEdit'); $<HTMLTextAreaElement>('edText').value = JSON.stringify(W.D, null, 2); $('edErr').textContent = ''; }
 function applyData(): void {
   let d: unknown; try { d = JSON.parse($<HTMLTextAreaElement>('edText').value); } catch (err) { $('edErr').textContent = '格式错误：' + (err as Error).message; return; }
-  const nd = merge(clone(DEFAULT_DATA), d) as GameData, m = checkData(nd); if (m) { $('edErr').textContent = m; return; }
-  W.D = nd; dataReplaced(); try { localStorage.setItem(DATA_KEY, JSON.stringify(d)); } catch { /* storage blocked */ }
+  // Any JSON is accepted here (null, arrays, numbers too): checkData explains what is wrong instead of throwing
+  const nd = merge(clone(DEFAULT_DATA), d), m = checkData(nd); if (m) { $('edErr').textContent = m; return; }
+  W.D = nd as GameData; dataReplaced(); try { localStorage.setItem(DATA_KEY, JSON.stringify(d)); } catch { /* storage blocked */ }
   save.equip = clamp(save.equip | 0, 0, W.D.equipment.length - 1); writeSave(); startGame();
 }
 function resetData(): void { W.D = clone(DEFAULT_DATA); dataReplaced(); try { localStorage.removeItem(DATA_KEY); } catch { /* storage blocked */ } $<HTMLTextAreaElement>('edText').value = JSON.stringify(W.D, null, 2); $('edErr').textContent = '已恢复默认数据'; }
