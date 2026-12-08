@@ -117,10 +117,16 @@ describe('fixSave', () => {
   });
 
   it('drops invalid entries, clamps levels and fixes slots pointing at the wrong piece', () => {
-    load({ bag: [{ id: 1, lv: 99 }, 'x', { id: -1, lv: 0 }, { id: 42 }, { id: 4, lv: -3 }], worn: { weapon: 1, armor: 0, trinket: 7 } });
+    load({ bag: [{ id: 1, lv: 99 }, 'x', { id: -1, lv: 0 }, { id: 42 }, { id: 4, lv: -3 }], worn: { weapon: 4, armor: 0, trinket: 7 } });
     expect(save.bag).toEqual([{ id: 1, lv: 12 }, { id: 4, lv: 0 }]);
-    // index 1 is armor, so the weapon falls back to the first weapon in the bag; armor index 0 is a weapon
+    // old index 4 (armor) moved to 1, so the weapon falls back to the first weapon in the bag; armor index 0 is a weapon
     expect(save.worn).toEqual({ weapon: 0, armor: -1, trinket: -1 });
+  });
+
+  it('worn indices follow their pieces when invalid entries before them are dropped', () => {
+    load({ bag: ['x', { id: 2, lv: 1 }, { id: 99 }, { id: 5, lv: 0 }], worn: { weapon: 1, armor: 3, trinket: -1 } });
+    expect(save.bag).toEqual([{ id: 2, lv: 1 }, { id: 5, lv: 0 }]);
+    expect(save.worn).toEqual({ weapon: 0, armor: 1, trinket: -1 });
   });
 
   it('a bag without any weapon gets the first weapon, worn', () => {

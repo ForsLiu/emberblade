@@ -21,9 +21,10 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPO
     await expect(page.locator('#ovTown')).toHaveClass(/show/);
     // Make sure the bag has another weapon and an armor to try on (drops are random; this only adds what is missing)
     await page.evaluate(() => {
-      const G = window.__game, E = G.D.equipment, has = (slot: string) => G.save.bag.some((b: any, i: number) => i > 0 && E[b.id].slot === slot);
-      if (!has('weapon')) G.save.bag.push({ id: 1, lv: 0 });
-      if (!has('armor')) G.save.bag.push({ id: 4, lv: 0 });
+      // (a second 守灯人的旧剑 can drop, so the other weapon must be a different piece)
+      const G = window.__game, E = G.D.equipment;
+      if (!G.save.bag.some((b: any) => b.id !== 0 && E[b.id].slot === 'weapon')) G.save.bag.push({ id: 1, lv: 0 });
+      if (!G.save.bag.some((b: any) => E[b.id].slot === 'armor')) G.save.bag.push({ id: 4, lv: 0 });
     });
 
     const s0 = await st(page);
@@ -37,7 +38,7 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPO
 
     // Wear the first other weapon: attack changes on the panel and in the game
     const D = await page.evaluate(() => window.__game.D.equipment.map((e: any) => ({ name: e.name, slot: e.slot, atk: e.atk || 0, hp: e.hp || 0 })));
-    const wi = s0.bag.findIndex((id: number, i: number) => i > 0 && D[id].slot === 'weapon');
+    const wi = s0.bag.findIndex((id: number) => id !== 0 && D[id].slot === 'weapon');
     await press(page, `#eqBag button[data-bag="${wi}"]`, tap);
     const s1 = await st(page);
     expect(s1.worn.weapon).toBe(wi);

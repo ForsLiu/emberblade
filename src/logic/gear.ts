@@ -50,11 +50,14 @@ export function fixSave(): void {
   const E = W.D.equipment, n = E.length, max = W.D.enhance.max, s = save as typeof save & OldSave;
   const raw: unknown[] = Array.isArray(s.bag) ? s.bag : [];
   const bag: BagEntry[] = [];
-  for (const v of raw) {
+  /** Old bag index → new one, for entries that survive (invalid ones are dropped and the rest move up). */
+  const moved = new Map<number, number>();
+  raw.forEach((v, i) => {
     const id = typeof v === 'number' ? v : (v && typeof v === 'object' ? (v as BagEntry).id : NaN);
-    if (Number.isInteger(id) && id >= 0 && id < n) bag.push({ id, lv: clamp(typeof v === 'object' ? int((v as BagEntry).lv) : 0, 0, max) });
-  }
+    if (Number.isInteger(id) && id >= 0 && id < n) { moved.set(i, bag.length); bag.push({ id, lv: clamp(typeof v === 'object' ? int((v as BagEntry).lv) : 0, 0, max) }); }
+  });
   const worn = { weapon: -1, armor: -1, trinket: -1, ...(s.worn && typeof s.worn === 'object' ? s.worn : {}) };
+  for (const k of ['weapon', 'armor', 'trinket'] as const) worn[k] = moved.get(int(worn[k])) ?? -1;
   if (s.equip !== undefined) {
     // Old save: the worn weapon id and its level
     const id = clamp(int(s.equip), 0, n - 1);
