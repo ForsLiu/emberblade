@@ -35,6 +35,13 @@
 设置了环境变量 `CHROME_PATH` 时，e2e 改用这个 Chrome（云端会话就是这样）。
 e2e 的截图在 `test-results/shots/`。
 
+## 代码结构
+
+- `index.html`：页面结构和样式，入口脚本 `src/main.ts`。
+- `src/logic/`：纯逻辑，不碰 DOM，能在 Node 里直接跑和测（数据、状态、输入状态、战斗判定、主角、怪物 AI、飞行物、掉落和强化、流程、固定步长 `tick`）。和浏览器的联系只走 `state.ts` 里的 `hooks`（音效、存档、结算/失败界面、调参面板跟随出招）。
+- `src/render/`：Canvas 绘制（布局缩放、背景、角色、HUD、判定框）。
+- `src/ui/`：菜单和数据编辑器、调参面板、键盘/摇杆/触屏按键、本地存储。`src/audio.ts` 是合成音效。
+
 ## 小样
 
 `prototype/index.html` 双击就能在浏览器里玩。仓库公开并开启 GitHub Pages 后，网页版地址是 https://forsliu.github.io/emberblade/
