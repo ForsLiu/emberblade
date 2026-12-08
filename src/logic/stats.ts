@@ -1,5 +1,5 @@
 // Per-run statistics for playtesting (window.__game.stats()). Counters are reset by resetRun().
-import { TIER_NAME } from './consts';
+import { tierName } from './text';
 import { game } from './state';
 
 interface Tally { seed: number; deaths: number; bossInterrupts: number; uses: Record<string, number>; dmg: Record<string, number>; drops: Record<string, number> }
@@ -14,7 +14,7 @@ export function recordDeath(): void { tally.deaths++; }
 /** The boss was interrupted (for now: its stagger meter broke; BACKLOG 16 redefines this). */
 export function recordInterrupt(): void { tally.bossInterrupts++; }
 /** An equipment item of `tier` dropped. */
-export function recordDrop(tier: number): void { const k = TIER_NAME[tier] ?? String(tier); tally.drops[k] = (tally.drops[k] || 0) + 1; }
+export function recordDrop(tier: number): void { const k = tierName(tier) || String(tier); tally.drops[k] = (tally.drops[k] || 0) + 1; }
 
 export interface MoveStats { uses: number; dmg: number; share: number }
 export interface RunStats {

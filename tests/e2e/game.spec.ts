@@ -9,6 +9,11 @@ test('desktop: manual controls, bot clears the room, forge, game over, data edit
   const errors = collectErrors(page);
   await openGame(page);
   await page.screenshot({ path: `${SHOTS}/d_title.png` });
+  // 《坠星》 names come from data/ (BACKLOG 17)
+  await expect(page).toHaveTitle('坠星');
+  await expect(page.locator('#tLogo')).toHaveText('坠星');
+  await expect(page.locator('#tSub')).toHaveText('长夜将至');
+  await expect(page.locator('#ovHelp [data-skill="A"]').first()).toHaveText('挑天斩');
 
   await page.click('text=开始战斗');
   await expect.poll(() => page.evaluate(() => window.__game.game.mode)).toBe('play');
@@ -80,6 +85,8 @@ test('desktop: manual controls, bot clears the room, forge, game over, data edit
   });
   await expect.poll(() => page.evaluate(() => window.__game.game.mode), { timeout: 6_000 }).toBe('over');
   await expect(page.locator('#oMeta')).toContainText('坚持了');
+  await expect(page.locator('#ovOver h2')).toHaveText('陨落');
+  await expect(page.locator('#ovOver button[data-act="again"]')).toHaveText('再来');
   await page.screenshot({ path: `${SHOTS}/d_over.png` });
 
   // data editor
@@ -129,6 +136,7 @@ for (const [tag, vp] of [['m_land', VIEWPORTS.landscape], ['m_port', VIEWPORTS.p
     for (let i = 0; i < 4; i++) { await page.tap('.b[data-a="atk"]'); await page.waitForTimeout(150); }
     await page.tap('.b[data-a="F"]'); await page.waitForTimeout(400);
     expect(await page.evaluate(() => window.__game.hero.cds.F), 'F skill used from its button').toBeGreaterThan(0);
+    await expect(page.locator('.b[data-a="F"] .t')).toContainText('弧光');
 
     // joystick drag
     const [x0, y0] = await page.evaluate(() => {

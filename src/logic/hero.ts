@@ -1,4 +1,5 @@
 // Hero state machine: movement, jumping, the attack chain, skills, input buffering and cancels.
+import { TXT } from './text';
 import { random } from './rng';
 import { game, W, sfx, hooks } from './state';
 import { clamp } from './util';
@@ -22,8 +23,8 @@ function startAtk(h: Hero): void { if (h.state === 'run') startMove(h, W.D.moves
 function doJump(h: Hero): void { const H = W.D.hero; h.state = 'jump'; h.move = null; h.mkey = null; h.armor = false; h.vz = H.jump; h.airAtk = false; h.jvx = inp.ax * (inp.run ? H.run : H.walk); h.jvy = inp.ay * H.depthWalk; sfx('jump'); }
 function trySkill(h: Hero, k: SkillKey): boolean {
   const sk = W.D.skills[k]; inp.buf = null; if (!sk) return false;
-  if (h.cds[k] > 0) { note('冷却中'); return false; }
-  if (h.mp < sk.mp) { note('魔力不足'); return false; }
+  if (h.cds[k] > 0) { note(TXT.noteCooldown); return false; }
+  if (h.mp < sk.mp) { note(TXT.noteNoMp); return false; }
   h.mp -= sk.mp; h.cds[k] = sk.cd; startMove(h, sk, k); sfx('skill'); return true;
 }
 /** Acts on a fresh buffered press while free (idle, walking or running). */

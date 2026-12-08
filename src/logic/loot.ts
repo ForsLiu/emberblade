@@ -1,6 +1,7 @@
 // Equipment, drops, pickups and weapon enhancing.
 import { random } from './rng';
-import { G, ROOM, TIER_COL, TIER_NAME } from './consts';
+import { G, ROOM, TIER_COL } from './consts';
+import { fmt, tierName, TXT } from './text';
 import { game, W, save, sfx, writeSave } from './state';
 import { rnd, irnd, clamp } from './util';
 import { addNum, msg } from './fx';
@@ -8,7 +9,7 @@ import { recordDrop } from './stats';
 import type { Equip } from './data';
 import type { Item, Mon, Pos } from './types';
 
-export const curEquip = (): Equip => W.D.equipment[clamp(save.equip | 0, 0, W.D.equipment.length - 1)] || { name: '木剑', tier: 0, atk: 0 };
+export const curEquip = (): Equip => W.D.equipment[clamp(save.equip | 0, 0, W.D.equipment.length - 1)] || { name: '', tier: 0, atk: 0 };
 /** Hero attack after weapon and enhance bonuses. */
 export const heroAtk = (): number => W.D.hero.atk * (1 + (curEquip().atk || 0)) * (1 + save.lv * (W.D.enhance.bonus || 0));
 
@@ -34,8 +35,8 @@ function pickup(it: Item): void {
   else if (it.k === 'mp') { const v = Math.round(hero.maxMp * 0.4); hero.mp = Math.min(hero.maxMp, hero.mp + v); addNum(hero, '+' + v, 'mp'); sfx('pick'); }
   else if (it.k === 'eq') {
     const q = W.D.equipment[it.v]; if (!q) return; const cur = curEquip();
-    if ((q.atk || 0) > (cur.atk || 0)) { save.equip = it.v; msg('获得【' + (TIER_NAME[q.tier] || '') + '】' + q.name + '，攻击 +' + Math.round((q.atk || 0) * 100) + '%', TIER_COL[q.tier]); sfx('equip'); }
-    else { const gg = 40 * ((q.tier || 0) + 1); save.gold += gg; game.stats.gold += gg; msg('分解 ' + q.name + '，获得 ' + gg + ' 金币', '#ffd23f'); sfx('coin'); }
+    if ((q.atk || 0) > (cur.atk || 0)) { save.equip = it.v; msg(fmt(TXT.equipGet, { tier: tierName(q.tier), name: q.name, atk: Math.round((q.atk || 0) * 100) }), TIER_COL[q.tier]); sfx('equip'); }
+    else { const gg = 40 * ((q.tier || 0) + 1); save.gold += gg; game.stats.gold += gg; msg(fmt(TXT.salvage, { name: q.name, gold: gg }), '#ffd23f'); sfx('coin'); }
     writeSave();
   }
 }
@@ -64,8 +65,8 @@ export function forgeOnce(): string | null {
   const f = forgeInfo(); if (f.max || save.gold < f.cost) return null;
   save.gold -= f.cost;
   let m: string;
-  if (random() < f.rate) { save.lv++; sfx('equip'); m = '强化成功！现在是 +' + save.lv + '，攻击加成 ' + Math.round(W.D.enhance.bonus * save.lv * 100) + '%'; }
-  else { const drop = save.lv >= W.D.enhance.dropFrom; if (drop) save.lv--; sfx('fail'); m = drop ? '强化失败，等级掉到 +' + save.lv : '强化失败，等级不变'; }
+  if (random() < f.rate) { save.lv++; sfx('equip'); m = fmt(TXT.forgeOk, { lv: save.lv, bonus: Math.round(W.D.enhance.bonus * save.lv * 100) }); }
+  else { const drop = save.lv >= W.D.enhance.dropFrom; if (drop) save.lv--; sfx('fail'); m = drop ? fmt(TXT.forgeFailDrop, { lv: save.lv }) : TXT.forgeFailKeep; }
   writeSave();
   return m;
 }

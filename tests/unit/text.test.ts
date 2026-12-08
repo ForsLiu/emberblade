@@ -1,0 +1,70 @@
+// Names and text from the 《坠星》 setting (docs/WORLD.md 旧名对照表, docs/CLASS.md, docs/STORY.md).
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import { DEFAULT_DATA } from '../../src/logic/data';
+import { fmt, textIssues, tierName, TXT } from '../../src/logic/text';
+
+/** Left column of the 专名 table in docs/WORLD.md. 破韧 is removed by BACKLOG 16, so it is not checked here yet. */
+const OLD_NAMES = ['烬刃', '地牢试炼', '原创横版动作小样', '烬刃剑士', '上挑', '裂地斩', '旋风斩', '剑气', '腐泥史莱姆', '骨刃兵', '火药小鬼',
+  '铁颚看守', '腐泥矿道', '骨火营地', '烬心深渊', '锈铁大剑', '冷钢重刃', '幽光裂空剑', '烬火·断罪'];
+
+/** Every `name` field anywhere in a JSON value, with its path. */
+function names(v: unknown, path = ''): [string, string][] {
+  if (Array.isArray(v)) return v.flatMap((x, i) => names(x, `${path}[${i}]`));
+  if (!v || typeof v !== 'object') return [];
+  return Object.entries(v).flatMap(([k, x]) => (k === 'name' && typeof x === 'string' ? [[path + '.name', x] as [string, string]] : names(x, path ? `${path}.${k}` : k)));
+}
+
+describe('setting names in data/', () => {
+  it('no name field and no text uses an old name from the table', () => {
+    const files = fs.readdirSync('data').filter((f) => f.endsWith('.json'));
+    const found: string[] = [];
+    for (const f of files) {
+      const d = JSON.parse(fs.readFileSync('data/' + f, 'utf8')) as unknown;
+      const fields = f === 'text.json' ? Object.entries(d as Record<string, unknown>).map(([k, v]) => [k, JSON.stringify(v)] as [string, string]) : names(d);
+      for (const [p, n] of fields) for (const old of OLD_NAMES) if (n.includes(old)) found.push(`${f} ${p}: ${n}（旧名 ${old}）`);
+    }
+    expect(found).toEqual([]);
+  });
+
+  it('the old-name check actually finds names (so it cannot silently pass)', () => {
+    expect(names(DEFAULT_DATA).length).toBeGreaterThan(15);
+    expect(names({ a: [{ name: '上挑' }] })).toEqual([['a[0].name', '上挑']]);
+  });
+
+  it('uses the new names from the setting', () => {
+    expect(DEFAULT_DATA.hero.name).toBe('诺瓦');
+    expect(Object.values(DEFAULT_DATA.skills).map((s) => s.name)).toEqual(['挑天斩', '坠星斩', '旋刃', '弧光斩']);
+    expect(Object.values(DEFAULT_DATA.monsters).map((m) => m.name)).toEqual(['夜泥怪', '骷髅兵', '炸弹小鬼', '老霍克']);
+    expect(DEFAULT_DATA.equipment.map((e) => [e.name, tierName(e.tier)])).toEqual([['守灯人的旧剑', '普通'], ['巡夜者长剑', '高级'], ['星铁大剑', '稀有'], ['流星雨', '史诗']]);
+    for (const e of DEFAULT_DATA.equipment) expect(e.desc).toBeTruthy();
+    expect([TXT.title, TXT.subtitle, TXT.pageTitle]).toEqual(['坠星', '长夜将至', '坠星']);
+  });
+});
+
+describe('data/text.json', () => {
+  it('passes validation and a missing key is reported', () => {
+    expect(textIssues(TXT)).toEqual([]);
+    const { hudDoor: _gone, ...rest } = TXT;
+    expect(textIssues(rest)).toEqual(['text.hudDoor 应该是文字']);
+  });
+
+  it('every {placeholder} in the text is one the code fills', () => {
+    const filled: Record<string, string[]> = {
+      titleMeta: ['gold', 'lv', 'weapon', 'best'], resultComboValue: ['n'], fallMeta: ['time', 'wave', 'gold'],
+      forgeMax: ['lv', 'weapon'], forgeNext: ['lv', 'weapon', 'next', 'rate', 'cost', 'gold'], forgeOk: ['lv', 'bonus'], forgeFailDrop: ['lv'],
+      equipGet: ['tier', 'name', 'atk'], salvage: ['name', 'gold'], hudGold: ['gold'], hudWave: ['wave', 'total', 'time'],
+      bannerWave: ['wave'], bannerBoss: ['name'], bannerRage: ['name'], bannerBossDown: ['name'],
+    };
+    for (const [k, v] of Object.entries(TXT)) {
+      if (typeof v !== 'string') continue;
+      const used = [...v.matchAll(/\{(\w+)\}/g)].map((m) => m[1]);
+      for (const u of used) expect(filled[k] ?? [], `${k} uses {${u}}`).toContain(u);
+    }
+  });
+
+  it('fmt fills placeholders and leaves unknown ones', () => {
+    expect(fmt(TXT.bannerBoss, { name: '老霍克' })).toBe('首领来袭：老霍克');
+    expect(fmt('{a} 和 {b}', { a: 1 })).toBe('1 和 {b}');
+  });
+});

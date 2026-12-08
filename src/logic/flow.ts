@@ -1,4 +1,5 @@
 // Run flow: waves, room clear, result and game over, the per-step update, the title demo and the fixed-step tick.
+import { fmt, TXT } from './text';
 import { MON, ROOM, VW, type MonKind } from './consts';
 import { game, W, dbg, save, sfx, writeSave, hooks } from './state';
 import { rnd, clamp } from './util';
@@ -20,7 +21,7 @@ export function nextWave(): void {
   game.wave++;
   if (game.wave >= D.waves.length) { roomClear(); return; }
   const wave = D.waves[game.wave], boss = wave.some((s) => s[0] === 'boss');
-  banner(boss ? '首领来袭：' + D.monsters.boss.name : '第 ' + (game.wave + 1) + ' 波');
+  banner(boss ? fmt(TXT.bannerBoss, { name: D.monsters.boss.name }) : fmt(TXT.bannerWave, { wave: game.wave + 1 }));
   for (const [type, n] of wave) for (let i = 0; i < n; i++) spawnMon(type);
 }
 function spawnMon(type: string): void {
@@ -37,7 +38,7 @@ export function skipToWave(n: number): void {
   Object.assign(game, { wave: Math.max(-1, Math.floor(n) - 1), waveDelay: 0, cleared: false, doorOpen: false });
   nextWave();
 }
-function roomClear(): void { game.cleared = true; game.doorOpen = true; banner('房间清理完毕！'); sfx('clear'); writeSave(); }
+function roomClear(): void { game.cleared = true; game.doorOpen = true; banner(TXT.bannerClear); sfx('clear'); writeSave(); }
 export function rating(): string {
   const s = game.stats, lost = s.dmgTaken / (W.hero ? W.hero.maxHp : 1);
   const sc = 100 - Math.max(0, s.t - 70) * 0.5 - lost * 40 + Math.min(25, s.maxCombo * 0.6);

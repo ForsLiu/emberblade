@@ -1,4 +1,5 @@
 // Combat core: spawning actors, hit detection and hit reactions (damage, hitstun, launch and juggle, boss stagger).
+import { fmt, TXT } from './text';
 import { random } from './rng';
 import { MON, type MonKind } from './consts';
 import { game, W, sfx } from './state';
@@ -47,7 +48,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   if (t.hp <= 0) { t.hp = 0; kill(t, dir); return true; }
   if (t.kind === 'boss') {
     t.stag += dmg;
-    if (t.stag >= (D.monsters.boss.stagger || 1e9) && t.state !== 'groggy') { go(t, 'groggy'); recordInterrupt(); t.armor = false; t.vx = 0; banner('破韧！'); shake(5); stop(0.12); }
+    if (t.stag >= (D.monsters.boss.stagger || 1e9) && t.state !== 'groggy') { go(t, 'groggy'); recordInterrupt(); t.armor = false; t.vx = 0; banner(TXT.bannerStagger); shake(5); stop(0.12); }
     else if (!t.armor && ['idle', 'walk', 'recover'].includes(t.state)) { go(t, 'flinch'); t.vx = dir * 20; t.cd = Math.max(t.cd, 0.5); }
     return true;
   }
@@ -73,7 +74,7 @@ export function kill(e: Actor, dir: number): void {
   const m = e as Mon;
   m.vz = m.kind === 'boss' ? 0 : Math.max(m.vz, 190); m.vx = dir * 100 * (m.km || 1);
   dropLoot(m);
-  if (m.kind === 'boss') { game.slow = 1.5; game.flashT = 0.5; shake(8); sfx('roar'); banner(W.D.monsters.boss.name + ' 被击败'); }
+  if (m.kind === 'boss') { game.slow = 1.5; game.flashT = 0.5; shake(8); sfx('roar'); banner(fmt(TXT.bannerBossDown, { name: W.D.monsters.boss.name })); }
 }
 
 /** One melee hit from `e` with box `h.box`; `multi` marks a multi-hit tick (lighter hit-stop). */

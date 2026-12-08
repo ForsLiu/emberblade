@@ -1,4 +1,5 @@
 // Menus and panels: title, pause, result with weapon forge, game over, help, and the data editor.
+import { fmt, TXT } from '../logic/text';
 import { checkData, clone, DEFAULT_DATA, merge, type GameData, type SkillKey } from '../logic/data';
 import { game, W, save, writeSave } from '../logic/state';
 import { clamp, fmtTime } from '../logic/util';
@@ -18,27 +19,38 @@ export function showOv(id: string): void { ui.curOv = id; document.querySelector
 export function hideOv(): void { ui.curOv = null; document.querySelectorAll('.ov').forEach((o) => o.classList.remove('show')); syncPlaying(); }
 export function togglePause(): void { if (game.mode === 'play') { game.mode = 'pause'; showOv('ovPause'); } else if (game.mode === 'pause' && ui.curOv === 'ovPause') resume(); }
 function resume(): void { if (game.mode === 'pause') { game.mode = 'play'; hideOv(); } }
-export function toTitle(): void { game.mode = 'title'; setupDemo(); $('tMeta').textContent = '金币 ' + save.gold + ' · 武器 +' + save.lv + ' ' + curEquip().name + ' · 最佳评价 ' + (save.best || '—'); showOv('ovTitle'); }
+export function toTitle(): void { game.mode = 'title'; setupDemo(); $('tMeta').textContent = fmt(TXT.titleMeta, { gold: save.gold, lv: save.lv, weapon: curEquip().name, best: save.best || '—' }); showOv('ovTitle'); }
+
+/** Page title, title screen and skill names from data/ (index.html only has placeholders). */
+export function applyStaticText(): void {
+  document.title = TXT.pageTitle; $('tLogo').textContent = TXT.title; $('tSub').textContent = TXT.subtitle;
+  syncSkillNames();
+}
+/** Touch skill buttons show the first two characters; the help page shows full names. */
+function syncSkillNames(): void {
+  for (const b of skillBtns) { const sk = W.D.skills[b.dataset.k as SkillKey]; if (sk) b.querySelector('.t')!.firstChild!.nodeValue = String(sk.name).slice(0, 2); }
+  document.querySelectorAll<HTMLElement>('[data-skill]').forEach((e) => { const sk = W.D.skills[e.dataset.skill as SkillKey]; if (sk) e.textContent = sk.name; });
+}
 
 export function startGame(): void {
   resetRun();
-  for (const b of skillBtns) { const sk = W.D.skills[b.dataset.k as SkillKey]; if (sk) b.querySelector('.t')!.firstChild!.nodeValue = String(sk.name).slice(0, 2); }
+  syncSkillNames();
   hideOv(); nextWave();
 }
 
 export function showResultPanel(rank: string): void {
   const st = game.stats;
   $('rRank').textContent = rank;
-  const rows = [['用时', fmtTime(st.t)], ['最高连击', st.maxCombo + ' 连击'], ['承受伤害', String(st.dmgTaken)], ['获得金币', String(st.gold)]];
+  const rows = [[TXT.resultTime, fmtTime(st.t)], [TXT.resultCombo, fmt(TXT.resultComboValue, { n: st.maxCombo })], [TXT.resultHurt, String(st.dmgTaken)], [TXT.resultGold, String(st.gold)]];
   const box = $('rStats'); box.textContent = '';
   for (const [a, b] of rows) { const d = document.createElement('div'), s1 = document.createElement('span'), s2 = document.createElement('b'); s1.textContent = a; s2.textContent = b; d.append(s1, s2); box.append(d); }
   renderForge(''); showOv('ovResult');
 }
-export function showGameOverPanel(): void { $('oMeta').textContent = '坚持了 ' + fmtTime(game.stats.t) + '，打到第 ' + Math.max(1, game.wave + 1) + ' 波，获得 ' + game.stats.gold + ' 金币。'; showOv('ovOver'); }
+export function showGameOverPanel(): void { $('oMeta').textContent = fmt(TXT.fallMeta, { time: fmtTime(game.stats.t), wave: Math.max(1, game.wave + 1), gold: game.stats.gold }); showOv('ovOver'); }
 
 function renderForge(m?: string): void {
   const f = forgeInfo(), eq = curEquip();
-  $('fInfo').textContent = f.max ? '武器 +' + save.lv + ' ' + eq.name + '，已经强化到上限' : '武器 +' + save.lv + ' ' + eq.name + ' → +' + (save.lv + 1) + '，成功率 ' + Math.round(f.rate * 100) + '%，费用 ' + f.cost + ' 金币（现有 ' + save.gold + '）';
+  $('fInfo').textContent = f.max ? fmt(TXT.forgeMax, { lv: save.lv, weapon: eq.name }) : fmt(TXT.forgeNext, { lv: save.lv, weapon: eq.name, next: save.lv + 1, rate: Math.round((f.rate ?? 0) * 100), cost: f.cost ?? 0, gold: save.gold });
   $<HTMLButtonElement>('bForge').disabled = !!f.max || save.gold < (f.cost || 0);
   if (m !== undefined) $('fMsg').textContent = m;
 }

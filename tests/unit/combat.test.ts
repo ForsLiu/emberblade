@@ -32,11 +32,11 @@ describe('attack power and forging', () => {
     expect(heroAtk()).toBeCloseTo(60 * 1.35 * 1.14, 9);
   });
 
-  it('curEquip clamps the slot and falls back to a wooden sword', () => {
+  it('curEquip clamps the slot and falls back to an unnamed placeholder', () => {
     save.equip = 99;
-    expect(curEquip().name).toBe('烬火·断罪');
+    expect(curEquip().name).toBe('流星雨');
     W.D.equipment = [];
-    expect(curEquip()).toEqual({ name: '木剑', tier: 0, atk: 0 });
+    expect(curEquip()).toEqual({ name: '', tier: 0, atk: 0 });
   });
 
   it('forgeInfo follows the rate table and cost per level', () => {

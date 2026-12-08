@@ -99,7 +99,7 @@ test('desktop: tuning panel, debug tools, save / reset, editor rebuild', async (
   expect(await ember(page, () => window.__game.D.skills.D.multi.every), 'multi interval slider writes data').toBeCloseTo(0.2, 9);
   await page.selectOption('#tMove', 'S');
   expect(await subs(), 'S rows show slam').toContain('落地冲击');
-  expect(await subs(), 'S rows show nested wave').toContain('剑气 / 冲击波');
+  expect(await subs(), 'S rows show nested wave').toContain('弧光 / 冲击波');
   expect(await page.evaluate(() => document.querySelector('#tMoveRows .tc input') !== null), 'armor checkbox present for S').toBe(true);
 
   // monster selector, live atk
