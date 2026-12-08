@@ -1,34 +1,78 @@
 import { describe, it, expect } from 'vitest';
-import { checkData, clone, DEFAULT_DATA, merge, type GameData } from '../../src/logic/data';
+import fs from 'node:fs';
+import { checkData, clone, dataIssues, DEFAULT_DATA, merge, type GameData } from '../../src/logic/data';
 
 /** Applies an edit the way the in-game data editor does: merged over the defaults. */
 const edited = (patch: unknown) => merge(clone(DEFAULT_DATA), patch) as GameData;
 
-describe('checkData', () => {
-  it('accepts the default data', () => {
+describe('shipped data (data/*.json)', () => {
+  it('passes validation', () => {
+    // Fails with the Chinese messages if someone breaks a file, e.g. a misspelt monster in data/waves.json
+    expect(dataIssues(DEFAULT_DATA)).toEqual([]);
     expect(checkData(DEFAULT_DATA)).toBe('');
   });
 
-  it('rejects an unknown monster in a wave and names it', () => {
+  it('every data file is part of the game data, and every top-level key has its file', () => {
+    const files = fs.readdirSync('data').filter((f) => f.endsWith('.json')).sort();
+    expect(files).toEqual(Object.keys(DEFAULT_DATA).map((k) => k + '.json').sort());
+    for (const f of files) expect(JSON.parse(fs.readFileSync('data/' + f, 'utf8'))).toEqual(DEFAULT_DATA[f.slice(0, -5) as keyof GameData]);
+  });
+});
+
+describe('checkData / dataIssues', () => {
+  it('rejects a misspelt monster in a wave of the shipped data and names it', () => {
+    const d = clone(DEFAULT_DATA);
+    d.waves[1][2][0] = 'slimee';
+    expect(dataIssues(d)).toEqual(['waves[1][2] 里的怪物 "slimee" 不存在（可用：slime、skeleton、imp、boss）']);
+  });
+
+  it('rejects an unknown monster from the editor and names it', () => {
     const m = checkData(edited({ waves: [[['dragon', 2]]] }));
-    expect(m).toContain('波次里有认不出的怪物');
-    expect(m).toContain('dragon');
+    expect(m).toContain('waves[0][0] 里的怪物 "dragon" 不存在');
+  });
+
+  it('rejects non-object input without throwing (QUESTIONS Q1)', () => {
+    for (const bad of [null, [], 3, 'text', true]) {
+      expect(() => checkData(bad)).not.toThrow();
+      expect(checkData(bad)).toBe('数据 应该是对象 { }，现在是 ' + JSON.stringify(bad));
+    }
+    // The editor merges over the defaults first; non-objects replace the whole data
+    expect(checkData(merge(clone(DEFAULT_DATA), null))).toContain('应该是对象');
+    expect(checkData(merge(clone(DEFAULT_DATA), [1]))).toContain('应该是对象');
   });
 
   it('rejects broken waves', () => {
-    expect(checkData(edited({ waves: [] }))).toBe('waves 至少要有一波');
-    expect(checkData(edited({ waves: [5] }))).toContain('每一波');
-    expect(checkData(edited({ waves: [[['slime', 'two']]] }))).toContain('认不出');
+    expect(checkData(edited({ waves: [] }))).toBe('waves 至少要有 1 项');
+    expect(checkData(edited({ waves: [5] }))).toBe('waves[0] 应该是数组 [ ]，现在是 5');
+    expect(checkData(edited({ waves: [[['slime', 'two']]] }))).toBe('waves[0][0][1] 应该是数字，现在是 "two"');
+    expect(checkData(edited({ waves: [[['slime', 1.5]]] }))).toBe('waves[0][0][1] 应该是整数，现在是 1.5');
+    expect(checkData(edited({ waves: [[['slime']]] }))).toBe('waves[0][0] 至少要有 2 项');
   });
 
-  it('rejects missing or non-numeric required fields', () => {
-    expect(checkData(edited({ hero: { hp: 'lots' } }))).toBe('hero 里缺少 hp、mp 或 atk');
+  it('rejects wrong types and missing fields with their path', () => {
+    expect(checkData(edited({ hero: { hp: 'lots' } }))).toBe('hero.hp 应该是数字，现在是 "lots"');
+    expect(checkData(edited({ hero: 5 }))).toBe('hero 应该是对象 { }，现在是 5');
     const d = clone(DEFAULT_DATA) as unknown as { skills: Record<string, Record<string, unknown>> };
     delete d.skills.D.cd;
-    expect(checkData(d)).toBe('skills.D 缺少 dur、mp 或 cd');
-    expect(checkData(edited({ monsters: { imp: { atk: null } } }))).toBe('monsters.imp 缺少 hp 或 atk');
-    expect(checkData(edited({ equipment: [] }))).toBe('equipment 至少要有一件');
-    expect(checkData(edited({ enhance: { rates: [] } }))).toBe('enhance.rates 不能为空');
+    expect(checkData(d)).toBe('skills.D.cd 没有填，应该是数字');
+    expect(checkData(edited({ monsters: { imp: { atk: null } } }))).toBe('monsters.imp.atk 应该是数字，现在是 null');
+    expect(checkData(edited({ moves: { atk1: { hits: [{ t: 0.1, box: [1, 2, 3] }] } } }))).toBe('moves.atk1.hits[0].box 至少要有 5 项');
+    expect(checkData(edited({ equipment: [] }))).toBe('equipment 至少要有 1 项');
+    expect(checkData(edited({ enhance: { rates: [] } }))).toBe('enhance.rates 至少要有 1 项');
+    expect(checkData(edited({ drops: { equip: 2 } }))).toBe('drops.equip 不能大于 1');
+  });
+
+  it('reports several problems at once and keeps the editor message short', () => {
+    const all = dataIssues({});
+    expect(all).toHaveLength(8);
+    expect(all[0]).toBe('hero 没有填，应该是对象 { }');
+    expect(checkData({})).toBe(all.slice(0, 3).join('；') + '；还有 5 处问题');
+  });
+
+  it('allows extra keys and keeps them in the data', () => {
+    const d = edited({ hero: { note: '备注' } });
+    expect(checkData(d)).toBe('');
+    expect((d.hero as unknown as { note: string }).note).toBe('备注');
   });
 });
 

@@ -1,0 +1,14 @@
+{
+  "slime": { "name": "腐泥史莱姆", "hp": 340, "atk": 42, "speed": 48, "gold": [6, 14] },
+  "skeleton": { "name": "骨刃兵", "hp": 600, "atk": 78, "speed": 42, "gold": [10, 20] },
+  "imp": { "name": "火药小鬼", "hp": 300, "atk": 95, "speed": 62, "gold": [10, 22] },
+  "boss": {
+    "name": "铁颚看守",
+    "hp": 6000,
+    "atk": 130,
+    "speed": 36,
+    "bars": 5,
+    "stagger": 1400,
+    "gold": [180, 240]
+  }
+}
