@@ -2,12 +2,24 @@
 
 2.5D 横版清版动作 + 刷装备的单机小游戏。
 
-- 设计：`SPEC.md`
-- 任务：`BACKLOG.md`
-- 进度：`PROGRESS.md`
-- 待回答的问题：`QUESTIONS.md`
-- 给 AI 的规则：`CLAUDE.md`
+- 设计：`SPEC.md`，设计原则：`docs/PILLARS.md`，路线：`ROADMAP.md`
+- 任务：`BACKLOG.md`，进度：`PROGRESS.md`，取舍记录：`DECISIONS.md`
+- 待回答的问题：`QUESTIONS.md`，试玩报告：`reports/`
+- 给 AI 的规则：`CLAUDE.md`，子 agent：`.claude/agents/`
 - 试玩反馈：`feedback/`
+
+## 自动运行怎么控制
+
+- **暂停**：在仓库根目录新建 `STOP.md`（内容随便写）；删掉就继续。
+- **每个里程碑先给你看计划再继续**：新建 `GATE.md`；看完计划删掉它，下一次运行就会开工。
+- **改方向**：在 `feedback/` 里新建一个 `.md`，用中文写想法；AI 下一次运行先处理它。
+- **某个 PR 不要自动合并**：把它的标题改成以 `[HOLD]` 开头。
+- **看进度**：GitHub 的 Pull requests 页面（`[WIP]` 是正在做的）、`PROGRESS.md`、`reports/`。
+- 在手机上用 GitHub 网页或 App 就能新建、删除这些文件。
+
+## 定时任务的提示词
+
+    你是“烬刃”项目的自动开发者，这次运行没有人在线。严格按仓库根目录 CLAUDE.md 的「自主模式」一节工作：先检查 STOP.md、DONE.md 和未合并的 PR；然后按 BACKLOG.md 从上往下做任务，测试全部通过、reviewer 审查通过后按规定开 PR（CI 通过后会自动合并）；当前里程碑做完就按「里程碑切换」规划下一阶段。拿不准的设计问题按最简单的默认做法继续，并写进 QUESTIONS.md。不要使用 fable 模型。
 
 ## 运行（BACKLOG 01 完成后可用）
 
@@ -18,4 +30,4 @@
 
 ## 小样
 
-`prototype/index.html` 双击就能在浏览器里玩。
+`prototype/index.html` 双击就能在浏览器里玩。仓库公开并开启 GitHub Pages 后，网页版地址是 https://forsliu.github.io/emberblade/

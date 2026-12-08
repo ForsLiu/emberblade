@@ -1,0 +1,66 @@
+name: ci
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    # PRs titled [WIP] mark work in progress: no tests, no merge
+    if: github.event_name == 'push' || !contains(github.event.pull_request.title, '[WIP]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Install dependencies
+        if: hashFiles('package-lock.json') != ''
+        run: npm ci
+      - name: Type check and unit tests
+        if: hashFiles('package-lock.json') != ''
+        run: npm run check
+      - name: Install browser
+        if: hashFiles('package-lock.json') != ''
+        run: npx playwright install --with-deps chromium
+      - name: Browser tests
+        if: hashFiles('package-lock.json') != ''
+        run: npm run e2e
+
+  automerge:
+    needs: test
+    # Only Claude's PRs (claude/ branches) merge automatically; [WIP] or [HOLD] in the title blocks it
+    if: >-
+      github.event_name == 'pull_request' &&
+      startsWith(github.head_ref, 'claude/') &&
+      !contains(github.event.pull_request.title, '[WIP]') &&
+      !contains(github.event.pull_request.title, '[HOLD]')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+      SHA: ${{ github.event.pull_request.head.sha }}
+      BRANCH: ${{ github.head_ref }}
+    steps:
+      - name: Merge
+        run: gh pr merge "$PR" --repo "$REPO" --squash --match-head-commit "$SHA"
+      - name: Delete branch
+        run: gh api -X DELETE "repos/$REPO/git/refs/heads/$BRANCH" || true
+      - name: Deploy web build
+        # A merge made with GITHUB_TOKEN does not trigger push workflows, so start the deploy here
+        run: gh workflow run pages.yml --repo "$REPO" --ref master
