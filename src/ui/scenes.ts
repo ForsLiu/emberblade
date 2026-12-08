@@ -6,6 +6,7 @@ import { $ } from './dom';
 import { ui } from './uiState';
 import { showOv, startGame } from './overlays';
 import { showEquip, showForge, statVars } from './town';
+import { unlocked } from '../logic/rooms';
 
 /** Lines being shown one per click, and where to go after the last one. */
 const story = { lines: [] as string[], i: 0, done: (): void => {} };
@@ -35,9 +36,13 @@ export function toTown(): void {
 function toSelect(): void {
   $('selTitle').textContent = TXT.selectTitle;
   const list = $('dgList'); list.textContent = '';
+  // Locked dungeons are disabled and marked (the mark is CSS ::after, so the button text stays the name);
+  // the newest open one is highlighted
+  const last = Math.min(save.cleared, W.D.dungeons.length - 1);
   W.D.dungeons.forEach((d, i) => {
     const b = document.createElement('button'); b.textContent = d.name; b.dataset.dg = String(i);
-    if (i === 0) b.className = 'pri';
+    if (!unlocked(i)) { b.disabled = true; b.dataset.lock = TXT.ui.locked; }
+    if (i === last) b.className = 'pri';
     list.append(b);
   });
   menu('ovSelect');
@@ -83,6 +88,6 @@ export function menuKey(code: string): boolean {
 export function installScenes(): void {
   $('dgList').addEventListener('click', (e) => {
     const b = (e.target as Element).closest<HTMLElement>('[data-dg]');
-    if (b) startGame(Number(b.dataset.dg));
+    if (b && unlocked(Number(b.dataset.dg))) startGame(Number(b.dataset.dg));
   });
 }

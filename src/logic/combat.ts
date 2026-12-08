@@ -9,6 +9,7 @@ import { dropLoot } from './loot';
 import { heroAtk, heroCrit, heroMaxHp } from './gear';
 import { recordDeath, recordDmg, recordInterrupt } from './stats';
 import type { Box, HitSpec } from './data';
+import { monMult, monName } from './rooms';
 import type { Actor, Attacker, Facing, Hero, Mon } from './types';
 
 /** Where the hero stands at the start of every room. */
@@ -18,8 +19,8 @@ export function makeHero(): Hero {
   return { kind: 'hero', team: 0, x: START_X, y: 224, z: 0, vx: 0, vy: 0, vz: 0, face: 1, hp, maxHp: hp, mp: H.mp, maxMp: H.mp, state: 'idle', st: 0, move: null, mkey: null, mt: 0, hitDone: new Set(), stun: 0, flash: 0, inv: 0, armor: false, airAtk: false, cds: { A: 0, S: 0, D: 0, F: 0 }, backCd: 0, w: 16, h: 40, km: 1, lm: 1, juggle: 0, anim: 0, jvx: 0, jvy: 0, multiT: 0, slammed: false, waved: false };
 }
 export function makeMon(type: MonKind, x: number, y: number): Mon {
-  const M = W.D.monsters[type], P = MON[type], hero = W.hero;
-  return { kind: type, team: 1, x, y, z: 0, vx: 0, vy: 0, vz: 0, face: hero && x > hero.x ? -1 : 1, hp: M.hp, maxHp: M.hp, atk: M.atk, state: 'spawn', st: 0, stun: 0, flash: 0, inv: 0.6, armor: false, cd: rnd(0.8, 1.6), w: P.w, h: P.h, km: P.km, lm: P.lm, juggle: 0, anim: rnd(0, 9), stag: 0, phase: 1, hitDone: false, jumped: false, cdir: 1 };
+  const M = W.D.monsters[type], P = MON[type], hero = W.hero, k = monMult(), hp = Math.round(M.hp * k.hp);
+  return { kind: type, team: 1, x, y, z: 0, vx: 0, vy: 0, vz: 0, face: hero && x > hero.x ? -1 : 1, hp, maxHp: hp, atk: Math.round(M.atk * k.atk), state: 'spawn', st: 0, stun: 0, flash: 0, inv: 0.6, armor: false, cd: rnd(0.8, 1.6), w: P.w, h: P.h, km: P.km, lm: P.lm, juggle: 0, anim: rnd(0, 9), stag: 0, phase: 1, hitDone: false, jumped: false, cdir: 1 };
 }
 
 /** Switches a monster to state `s` and resets its per-state flags. */
@@ -77,7 +78,7 @@ export function kill(e: Actor, dir: number): void {
   const m = e as Mon;
   m.vz = m.kind === 'boss' ? 0 : Math.max(m.vz, 190); m.vx = dir * 100 * (m.km || 1);
   dropLoot(m);
-  if (m.kind === 'boss') { game.slow = 1.5; game.flashT = 0.5; shake(8); sfx('roar'); banner(fmt(TXT.bannerBossDown, { name: W.D.monsters.boss.name })); }
+  if (m.kind === 'boss') { game.slow = 1.5; game.flashT = 0.5; shake(8); sfx('roar'); banner(fmt(TXT.bannerBossDown, { name: monName('boss') })); }
 }
 
 /** One melee hit from `e` with box `h.box`; `multi` marks a multi-hit tick (lighter hit-stop). */

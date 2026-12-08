@@ -77,6 +77,7 @@ export function fixSave(): void {
     worn.weapon = i;
   }
   save.bag = bag; save.worn = worn;
+  save.cleared = clamp(int(save.cleared), 0, W.D.dungeons.length);
 }
 
 export type ForgeInfo = { max: true } | { max?: false; rate: number; cost: number };

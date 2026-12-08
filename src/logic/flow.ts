@@ -7,7 +7,7 @@ import { inp, readAxes } from './input';
 import { banner, updateNums, updateParts } from './fx';
 import { makeHero, makeMon, START_X } from './combat';
 import { pickup, updateItems } from './loot';
-import { lastRoom, roomWaves, rooms } from './rooms';
+import { lastRoom, markCleared, monName, roomWaves, rooms } from './rooms';
 import { titleTick } from './title';
 import { updateHero } from './hero';
 import { separate, updateMon } from './monsters';
@@ -18,11 +18,11 @@ import { botStep } from './bot';
 import { updateProjs } from './projectiles';
 
 export function nextWave(): void {
-  const D = W.D, waves = roomWaves();
+  const waves = roomWaves();
   game.wave++;
   if (game.wave >= waves.length) { roomClear(); return; }
   const wave = waves[game.wave], boss = wave.some((s) => s[0] === 'boss');
-  banner(boss ? fmt(TXT.bannerBoss, { name: D.monsters.boss.name }) : game.wave === 0 ? fmt(TXT.bannerRoom, { room: game.room + 1 }) : fmt(TXT.bannerWave, { wave: game.wave + 1 }));
+  banner(boss ? fmt(TXT.bannerBoss, { name: monName('boss') }) : game.wave === 0 ? fmt(TXT.bannerRoom, { room: game.room + 1 }) : fmt(TXT.bannerWave, { wave: game.wave + 1 }));
   for (const [type, n] of wave) for (let i = 0; i < n; i++) spawnMon(type);
 }
 function spawnMon(type: string): void {
@@ -73,7 +73,8 @@ export function resetRun(): void {
 function showResult(): void {
   if (game.mode !== 'play') return; game.mode = 'result';
   const r = rating(), order = ['C', 'B', 'A', 'S', 'SS', 'SSS'];
-  if (!save.best || order.indexOf(r) > order.indexOf(save.best)) save.best = r; writeSave();
+  if (!save.best || order.indexOf(r) > order.indexOf(save.best)) save.best = r;
+  markCleared(); writeSave();
   hooks.showResult(r); sfx('clear');
 }
 function gameOver(): void { if (game.mode !== 'play') return; game.mode = 'over'; writeSave(); hooks.showGameOver(); }

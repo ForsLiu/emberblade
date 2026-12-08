@@ -1,0 +1,154 @@
+// BACKLOG 10: three dungeons with their own monsters, multipliers, bosses and drop tables; they unlock in order.
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { STEP } from '../../src/logic/consts';
+import { checkData, clone, dataIssues, DEFAULT_DATA, merge, type GameData } from '../../src/logic/data';
+import { game, W, save, newSave } from '../../src/logic/state';
+import { inp } from '../../src/logic/input';
+import { nextWave, resetRun, skipToRoom, tick } from '../../src/logic/flow';
+import { makeMon } from '../../src/logic/combat';
+import { dropLoot } from '../../src/logic/loot';
+import { dropPool, markCleared, monMult, monName, unlocked } from '../../src/logic/rooms';
+import { fixSave } from '../../src/logic/gear';
+import { fixSeed } from '../../src/logic/rng';
+import { setBot } from '../../src/logic/bot';
+
+beforeEach(() => {
+  fixSeed(11);
+  W.D = clone(DEFAULT_DATA);
+  Object.assign(save, newSave());
+  for (const k in inp.held) inp.held[k] = false;
+});
+afterEach(() => { fixSeed(null); setBot(false); });
+
+/** Starts a run in dungeon `i` the way startGame does (without the DOM). */
+const run = (i: number): void => { resetRun(); game.dungeon = i; };
+const names = (ids: number[]): string[] => ids.map((i) => W.D.equipment[i].name);
+const D = DEFAULT_DATA.dungeons;
+
+describe('the three dungeons (SPEC M1 内容)', () => {
+  it('are 黑泥洼, 旧矿坑, 灰烬林 with bosses 老霍克, “火桶”巴克, 铁笼匠哈罗德', () => {
+    expect(D.map((d) => d.name)).toEqual(['黑泥洼', '旧矿坑', '灰烬林']);
+    expect(D.map((d) => d.boss)).toEqual(['老霍克', '“火桶”巴克', '铁笼匠哈罗德']);
+    D.forEach((_, i) => { run(i); expect(monName('boss')).toBe(D[i].boss); });
+    expect(monName('slime')).toBe('夜泥怪');
+  });
+
+  it('use the boss palettes from docs/ART.md', () => {
+    expect(D[0].colors).toEqual({ body: '#4a4f5c', light: '#6c7280', dark: '#353946', accent: '#7a4b35' });
+    expect(D[1].colors).toEqual({ body: '#7a4b2a', light: '#a8703f', dark: '#4a2c18', accent: '#d92b2b' });
+    expect(D[2].colors).toEqual({ body: '#3a4a8a', light: '#5a6aa8', dark: '#252f52', accent: '#c9a24a' });
+  });
+
+  it('have the monsters SPEC lists: 黑泥洼 slimes and skeletons, 旧矿坑 skeletons and imps, 灰烬林 all three', () => {
+    const kinds = (i: number) => [...new Set(D[i].rooms.flat(2).map(([k]) => k).filter((k) => k !== 'boss'))].sort();
+    expect(kinds(0)).toEqual(['skeleton', 'slime']);
+    expect(kinds(1)).toEqual(['imp', 'skeleton']);
+    expect(kinds(2)).toEqual(['imp', 'skeleton', 'slime']);
+  });
+
+  it('get stronger in order: monster HP and attack are multiplied per dungeon', () => {
+    const m = D.map((d) => d.mult!);
+    expect(m[0]).toEqual({ hp: 1, atk: 1 });
+    for (const k of ['hp', 'atk'] as const) { expect(m[1][k]).toBeGreaterThan(m[0][k]); expect(m[2][k]).toBeGreaterThan(m[1][k]); }
+    for (let i = 0; i < 3; i++) {
+      run(i);
+      for (const kind of ['slime', 'boss'] as const) {
+        const e = makeMon(kind, 100, 100), M = W.D.monsters[kind];
+        expect(e.maxHp).toBe(Math.round(M.hp * m[i].hp)); expect(e.hp).toBe(e.maxHp);
+        expect(e.atk).toBe(Math.round(M.atk * m[i].atk));
+      }
+    }
+    // A dungeon without `mult` (data editor) uses ×1
+    delete W.D.dungeons[1].mult; run(1);
+    expect(monMult()).toEqual({ hp: 1, atk: 1 });
+  });
+});
+
+describe('auto-fight', () => {
+  it('clears every dungeon from room 1 to the result, and the boss drops from its table', () => {
+    for (let d = 0; d < 3; d++) {
+      run(d); nextWave(); setBot(true);
+      for (let i = 0; i < 60 * 900 && game.mode === 'play'; i++) tick(STEP);
+      expect(game.mode, D[d].name).toBe('result');
+      expect(names(game.loot)).toEqual(expect.arrayContaining([expect.toBeOneOf(D[d].drops!.boss)]));
+    }
+    expect(save.cleared).toBe(3);
+  });
+});
+
+describe('drop tables', () => {
+  it('every dungeon has its own; 守灯人的旧剑 is in none, and the boss tables get better in order', () => {
+    const tiers = (ns: string[]) => ns.map((n) => W.D.equipment.find((e) => e.name === n)!.tier);
+    for (const d of D) {
+      expect(d.drops!.mob.length).toBeGreaterThan(0); expect(d.drops!.boss.length).toBeGreaterThan(0);
+      expect([...d.drops!.mob, ...d.drops!.boss]).not.toContain('守灯人的旧剑');
+    }
+    expect(D[0].drops).not.toEqual(D[1].drops); expect(D[1].drops).not.toEqual(D[2].drops);
+    expect(Math.max(...tiers(D[0].drops!.boss))).toBeLessThan(Math.min(...tiers(D[1].drops!.boss)));
+    expect(D[2].drops!.boss).toContain('流星雨');
+  });
+
+  it('monsters drop only from the mob table and the boss always drops one piece from the boss table', () => {
+    W.D.drops.equip = 1; W.D.drops.hpPotion = 0; W.D.drops.mpPotion = 0;
+    for (let i = 0; i < 3; i++) {
+      run(i); W.items = [];
+      for (let n = 0; n < 40; n++) dropLoot(makeMon('skeleton', 100, 100));
+      const mob = W.items.filter((it) => it.k === 'eq').map((it) => it.v);
+      expect(mob.length).toBe(40);
+      expect(new Set(names(mob))).toEqual(new Set(D[i].drops!.mob));
+      W.items = [];
+      for (let n = 0; n < 40; n++) dropLoot(makeMon('boss', 100, 100));
+      const boss = W.items.filter((it) => it.k === 'eq').map((it) => it.v);
+      expect(boss.length).toBe(40);
+      expect(new Set(names(boss))).toEqual(new Set(D[i].drops!.boss));
+    }
+  });
+
+  it('a dungeon without a table drops from every piece', () => {
+    delete W.D.dungeons[0].drops; run(0);
+    expect(dropPool('boss')).toEqual(W.D.equipment.map((_, i) => i));
+  });
+
+  it('a table naming equipment that does not exist is rejected with its path', () => {
+    const d = clone(DEFAULT_DATA);
+    d.dungeons[1].drops!.boss[2] = '月光剑';
+    expect(dataIssues(d)).toEqual(['dungeons[1].drops.boss[2] 里的装备 "月光剑" 不存在（看 equipment 里的 name）']);
+    const bad = merge(clone(DEFAULT_DATA), { dungeons: [{ name: 'x', rooms: [[[['slime', 1]]]], mult: { hp: 0, atk: 1 }, colors: { body: 'red', light: '#000000', dark: '#000000', accent: '#000000' } }] }) as GameData;
+    const m = checkData(bad);
+    expect(m).toContain('dungeons[0].mult.hp 不能小于 0.1');
+    expect(m).toContain('dungeons[0].colors.body');
+  });
+});
+
+describe('unlocking in order', () => {
+  it('a new save opens only the first dungeon; clearing one opens the next; replays do not go backwards', () => {
+    expect([0, 1, 2].map(unlocked)).toEqual([true, false, false]);
+    run(0); markCleared();
+    expect(save.cleared).toBe(1);
+    expect([0, 1, 2].map(unlocked)).toEqual([true, true, false]);
+    run(1); markCleared(); run(0); markCleared();
+    expect(save.cleared).toBe(2);
+    run(2); markCleared(); markCleared();
+    expect(save.cleared).toBe(3);
+    expect([0, 1, 2].map(unlocked)).toEqual([true, true, true]);
+  });
+
+  it('walking out of the boss room records the clear (dying does not)', () => {
+    run(0); skipToRoom(2); setBot(true);
+    for (let i = 0; i < 60 * 300 && game.mode === 'play'; i++) tick(STEP);
+    expect(game.mode).toBe('result');
+    expect(save.cleared).toBe(1);
+    run(1); nextWave(); W.hero!.hp = 0; W.hero!.dead = true; game.overT = 0.01;
+    for (let i = 0; i < 5 && game.mode === 'play'; i++) tick(STEP);
+    expect(game.mode).toBe('over');
+    expect(save.cleared).toBe(1);
+  });
+
+  it('fixSave repairs the progress of old or broken saves', () => {
+    for (const [v, want] of [[undefined, 0], [-2, 0], [1.7, 1], [9, 3], ['2', 2], [null, 0]] as [unknown, number][]) {
+      Object.assign(save, newSave(), { cleared: v });
+      fixSave();
+      expect(save.cleared).toBe(want);
+    }
+  });
+});
