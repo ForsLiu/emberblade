@@ -3,7 +3,9 @@ import { fmt, TXT } from '../logic/text';
 import { checkData, clone, DEFAULT_DATA, merge, type GameData, type SkillKey } from '../logic/data';
 import { game, W, save, writeSave } from '../logic/state';
 import { clamp, fmtTime } from '../logic/util';
-import { curEquip, forgeInfo, forgeOnce } from '../logic/loot';
+import { curEquip, fixSave, forgeInfo, forgeOnce } from '../logic/loot';
+import { TIER_COL } from '../logic/consts';
+import { tierName } from '../logic/text';
 import { nextWave, resetRun } from '../logic/flow';
 import { setupDemo } from '../logic/title';
 import { Sfx } from '../audio';
@@ -52,10 +54,20 @@ export function showResultPanel(rank: string): void {
   const rows = [[TXT.resultTime, fmtTime(st.t)], [TXT.resultCombo, fmt(TXT.resultComboValue, { n: st.maxCombo })], [TXT.resultHurt, String(st.dmgTaken)], [TXT.resultGold, String(st.gold)]];
   const box = $('rStats'); box.textContent = '';
   for (const [a, b] of rows) { const d = document.createElement('div'), s1 = document.createElement('span'), s2 = document.createElement('b'); s1.textContent = a; s2.textContent = b; d.append(s1, s2); box.append(d); }
-  renderForge(''); showOv('ovResult');
+  renderLoot(); renderForge(''); showOv('ovResult');
 }
 export function showGameOverPanel(): void { $('oMeta').textContent = fmt(TXT.fallMeta, { time: fmtTime(game.stats.t), room: game.room + 1, gold: game.stats.gold }); showOv('ovOver'); }
 
+/** Equipment picked up in this run, in pickup order, colored by tier. */
+function renderLoot(): void {
+  $('rLootTitle').textContent = TXT.resultLoot;
+  const box = $('rLoot'); box.textContent = '';
+  for (const id of game.loot) {
+    const q = W.D.equipment[id]; if (!q) continue;
+    const li = document.createElement('li'); li.textContent = fmt(TXT.lootItem, { tier: tierName(q.tier), name: q.name }); li.style.color = TIER_COL[q.tier] ?? ''; box.append(li);
+  }
+  if (!box.childElementCount) { const li = document.createElement('li'); li.className = 'none'; li.textContent = TXT.resultLootNone; box.append(li); }
+}
 function renderForge(m?: string): void {
   const f = forgeInfo(), eq = curEquip();
   $('fInfo').textContent = f.max ? fmt(TXT.forgeMax, { lv: save.lv, weapon: eq.name }) : fmt(TXT.forgeNext, { lv: save.lv, weapon: eq.name, next: save.lv + 1, rate: Math.round((f.rate ?? 0) * 100), cost: f.cost ?? 0, gold: save.gold });
@@ -71,7 +83,7 @@ function applyData(): void {
   // Any JSON is accepted here (null, arrays, numbers too): checkData explains what is wrong instead of throwing
   const nd = merge(clone(DEFAULT_DATA), d), m = checkData(nd); if (m) { $('edErr').textContent = m; return; }
   W.D = nd as GameData; dataReplaced(); try { localStorage.setItem(DATA_KEY, JSON.stringify(d)); } catch { /* storage blocked */ }
-  save.equip = clamp(save.equip | 0, 0, W.D.equipment.length - 1); writeSave(); startGame();
+  fixSave(); writeSave(); startGame();
 }
 function resetData(): void { W.D = clone(DEFAULT_DATA); dataReplaced(); try { localStorage.removeItem(DATA_KEY); } catch { /* storage blocked */ } $<HTMLTextAreaElement>('edText').value = JSON.stringify(W.D, null, 2); $('edErr').textContent = '已恢复默认数据'; }
 export function setMute(m: boolean): void { Sfx.muted = m; save.mute = m; $('bMute').classList.toggle('off', m); }

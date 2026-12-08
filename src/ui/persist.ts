@@ -1,6 +1,7 @@
-// localStorage: edited game data and the save (gold, weapon level, equipment, best rank, mute).
+// localStorage: edited game data and the save (gold, weapon level, equipment and bag, best rank, mute).
 import { clone, dataIssues, DEFAULT_DATA, merge, type GameData } from '../logic/data';
 import { W, save } from '../logic/state';
+import { fixSave } from '../logic/loot';
 
 export const SAVE_KEY = 'ember-trial-save', DATA_KEY = 'ember-trial-data';
 
@@ -20,5 +21,6 @@ export function loadStoredData(): string[] {
 }
 export function loadSave(): void {
   try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (s && typeof s === 'object') Object.assign(save, s); } catch { /* no save */ }
+  fixSave();
 }
 export function writeSaveToStorage(): void { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch { /* storage blocked */ } }

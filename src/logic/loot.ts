@@ -9,6 +9,13 @@ import { recordDrop } from './stats';
 import type { Equip } from './data';
 import type { Item, Mon, Pos } from './types';
 
+/** Repairs a loaded or old save: a valid worn weapon, and a bag of valid indices that contains it. */
+export function fixSave(): void {
+  const n = W.D.equipment.length, ok = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0 && (v as number) < n;
+  save.equip = clamp(save.equip | 0, 0, n - 1);
+  save.bag = Array.isArray(save.bag) ? save.bag.filter(ok) : [];
+  if (!save.bag.includes(save.equip)) save.bag.unshift(save.equip);
+}
 export const curEquip = (): Equip => W.D.equipment[clamp(save.equip | 0, 0, W.D.equipment.length - 1)] || { name: '', tier: 0, atk: 0 };
 /** Hero attack after weapon and enhance bonuses. */
 export const heroAtk = (): number => W.D.hero.atk * (1 + (curEquip().atk || 0)) * (1 + save.lv * (W.D.enhance.bonus || 0));
@@ -34,9 +41,10 @@ export function pickup(it: Item): void {
   else if (it.k === 'hp') { const v = Math.round(hero.maxHp * 0.3); hero.hp = Math.min(hero.maxHp, hero.hp + v); addNum(hero, '+' + v, 'heal'); sfx('pick'); }
   else if (it.k === 'mp') { const v = Math.round(hero.maxMp * 0.4); hero.mp = Math.min(hero.maxMp, hero.mp + v); addNum(hero, '+' + v, 'mp'); sfx('pick'); }
   else if (it.k === 'eq') {
-    const q = W.D.equipment[it.v]; if (!q) return; const cur = curEquip();
-    if ((q.atk || 0) > (cur.atk || 0)) { save.equip = it.v; msg(fmt(TXT.equipGet, { tier: tierName(q.tier), name: q.name, atk: Math.round((q.atk || 0) * 100) }), TIER_COL[q.tier]); sfx('equip'); }
-    else { const gg = 40 * ((q.tier || 0) + 1); save.gold += gg; game.stats.gold += gg; msg(fmt(TXT.salvage, { name: q.name, gold: gg }), '#ffd23f'); sfx('coin'); }
+    // Into the bag; wearing it is done in 落星镇 (BACKLOG 09)
+    const q = W.D.equipment[it.v]; if (!q) return;
+    save.bag.push(it.v); game.loot.push(it.v);
+    msg(fmt(TXT.bagGet, { tier: tierName(q.tier), name: q.name }), TIER_COL[q.tier]); sfx('equip');
     writeSave();
   }
 }

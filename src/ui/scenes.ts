@@ -29,7 +29,7 @@ export function newGame(): void { playStory(TXT.intro, toTown); }
 export function toTown(): void {
   const eq = curEquip();
   $('townName').textContent = TXT.townName;
-  $('townMeta').textContent = fmt(TXT.townMeta, { gold: save.gold, lv: save.lv, weapon: eq.name, atk: Math.round((eq.atk || 0) * 100) });
+  $('townMeta').textContent = fmt(TXT.townMeta, { gold: save.gold, lv: save.lv, weapon: eq.name, atk: Math.round((eq.atk || 0) * 100), bag: save.bag.length });
   menu('ovTown');
 }
 
