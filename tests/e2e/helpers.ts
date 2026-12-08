@@ -1,0 +1,78 @@
+import { expect, type Page, type BrowserContext } from '@playwright/test';
+import fs from 'node:fs';
+
+declare global {
+  interface Window {
+    __ember: any;
+    __seen: any;
+    __bot: any;
+  }
+}
+
+export const SHOTS = 'test-results/shots';
+fs.mkdirSync(SHOTS, { recursive: true });
+
+export const VIEWPORTS = {
+  desktop: { width: 1280, height: 720 },
+  landscape: { width: 844, height: 390 },
+  portrait: { width: 390, height: 844 },
+} as const;
+
+/** Collects console errors and page errors; tests assert the list stays empty. */
+export function collectErrors(page: Page, tag = ''): string[] {
+  const errors: string[] = [];
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(`${tag}console: ${m.text()}`);
+  });
+  page.on('pageerror', (e) => errors.push(`${tag}pageerror: ${e.message}`));
+  return errors;
+}
+
+export async function newMobilePage(
+  browser: import('@playwright/test').Browser,
+  vp: { width: number; height: number },
+): Promise<{ ctx: BrowserContext; page: Page }> {
+  const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
+  const page = await ctx.newPage();
+  return { ctx, page };
+}
+
+/** Opens the game and waits until the title screen and the debug hook are ready. */
+export async function openGame(page: Page): Promise<void> {
+  await page.goto('./');
+  await expect(page.locator('#ovTitle')).toHaveClass(/show/);
+  await page.waitForFunction(() => !!window.__ember);
+}
+
+/** Auto-fight bot from prototype/tests/test_game.py: keeps HP above 50%, walks to the nearest foe and attacks. */
+export function startBot(page: Page): Promise<void> {
+  return page.evaluate(() => {
+    window.__seen = { phase2: false, groggy: false, maxCombo: 0, waves: 0, slam: false };
+    window.__bot = setInterval(() => {
+      const E = window.__ember, h = E.hero, g = E.game;
+      if (g.mode !== 'play' || !h) return;
+      if (h.hp < h.maxHp * 0.5) h.hp = h.maxHp * 0.5;
+      const b = g.boss;
+      if (b) {
+        if (b.phase === 2) window.__seen.phase2 = true;
+        if (b.state === 'groggy') window.__seen.groggy = true;
+      }
+      window.__seen.waves = Math.max(window.__seen.waves, g.wave + 1);
+      window.__seen.maxCombo = Math.max(window.__seen.maxCombo, g.combo);
+      const alive = E.ents.filter((e: any) => !e.dead && e.state !== 'spawn');
+      if (!alive.length) {
+        E.inp.held.atk = false;
+        if (g.doorOpen && ['idle', 'walk', 'run'].includes(h.state)) h.x = 1040 - 50;
+        return;
+      }
+      let t = alive[0];
+      for (const e of alive) if (Math.abs(e.x - h.x) < Math.abs(t.x - h.x)) t = e;
+      if (['idle', 'walk', 'run'].includes(h.state)) {
+        const d = t.x >= h.x ? 1 : -1;
+        h.x = t.x - 30 * d; h.y = t.y; h.face = d;
+      }
+      E.inp.held.atk = true;
+      if (Math.random() < 0.15) { E.inp.buf = 'ASDF'[Math.floor(Math.random() * 4)]; E.inp.bufT = g.atime; }
+    }, 50);
+  });
+}
