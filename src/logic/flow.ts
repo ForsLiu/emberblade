@@ -1,0 +1,91 @@
+// Run flow: waves, room clear, result and game over, the per-step update, the title demo and the fixed-step tick.
+import { MON, ROOM, VW, type MonKind } from './consts';
+import { game, W, dbg, save, sfx, writeSave, hooks } from './state';
+import { rnd, clamp } from './util';
+import { inp, readAxes } from './input';
+import { banner, updateNums, updateParts } from './fx';
+import { makeHero, makeMon } from './combat';
+import { updateItems } from './loot';
+import { titleTick } from './title';
+import { updateHero } from './hero';
+import { separate, updateMon } from './monsters';
+import { phys } from './physics';
+import { updateProjs } from './projectiles';
+
+export function nextWave(): void {
+  const D = W.D;
+  game.wave++;
+  if (game.wave >= D.waves.length) { roomClear(); return; }
+  const wave = D.waves[game.wave], boss = wave.some((s) => s[0] === 'boss');
+  banner(boss ? '首领来袭：' + D.monsters.boss.name : '第 ' + (game.wave + 1) + ' 波');
+  for (const [type, n] of wave) for (let i = 0; i < n; i++) spawnMon(type);
+}
+function spawnMon(type: string): void {
+  const hero = W.hero!, kind = type as MonKind;
+  if (!W.D.monsters[kind] || !MON[kind]) return;
+  if (kind === 'boss') { const dir = hero.x < ROOM.w / 2 ? 1 : -1; const e = makeMon('boss', clamp(hero.x + dir * 170, 90, ROOM.w - 100), clamp(hero.y, ROOM.top + 10, ROOM.bot - 10)); e.z = 240; e.face = -dir; W.ents.push(e); game.boss = e; sfx('roar'); return; }
+  const lo = Math.max(40, game.camX + 30), hi = Math.min(ROOM.w - 70, game.camX + VW - 30); let x = rnd(lo, hi), tries = 0; while (Math.abs(x - hero.x) < 100 && tries++ < 20) x = rnd(lo, hi);
+  const e = makeMon(kind, x, rnd(ROOM.top + 4, ROOM.bot - 4)); W.ents.push(e);
+  for (let i = 0; i < 10; i++) W.parts.push({ t: 'smoke', x: x + rnd(-8, 8), y: e.y, z: rnd(0, 18), vx: rnd(-25, 25), vz: rnd(10, 40), life: 0.7, max: 0.7, size: rnd(3, 7), col: '#3a2450' });
+}
+function roomClear(): void { game.cleared = true; game.doorOpen = true; banner('房间清理完毕！'); sfx('clear'); writeSave(); }
+export function rating(): string {
+  const s = game.stats, lost = s.dmgTaken / (W.hero ? W.hero.maxHp : 1);
+  const sc = 100 - Math.max(0, s.t - 70) * 0.5 - lost * 40 + Math.min(25, s.maxCombo * 0.6);
+  return sc >= 95 ? 'SSS' : sc >= 85 ? 'SS' : sc >= 75 ? 'S' : sc >= 60 ? 'A' : sc >= 45 ? 'B' : 'C';
+}
+
+/** Resets the world for a new run. The caller updates the UI and then calls nextWave(). */
+export function resetRun(): void {
+  W.ents = []; W.projs = []; W.parts = []; W.items = []; W.nums = [];
+  W.hero = makeHero();
+  Object.assign(game, { mode: 'play', freeze: 0, slow: 0, shake: 0, flashT: 0, camX: 0, wave: -1, waveDelay: 0, cleared: false, doorOpen: false, overT: 0, combo: 0, comboT: 0, comboPop: 0, focus: null, boss: null, banner: null, msgs: [], stats: { t: 0, dmgTaken: 0, maxCombo: 0, gold: 0 } });
+  inp.buf = null; for (const k in inp.held) inp.held[k] = false;
+}
+function showResult(): void {
+  if (game.mode !== 'play') return; game.mode = 'result';
+  const r = rating(), order = ['C', 'B', 'A', 'S', 'SS', 'SSS'];
+  if (!save.best || order.indexOf(r) > order.indexOf(save.best)) save.best = r; writeSave();
+  hooks.showResult(r); sfx('clear');
+}
+function gameOver(): void { if (game.mode !== 'play') return; game.mode = 'over'; writeSave(); hooks.showGameOver(); }
+
+export function update(dt: number): void {
+  const hero = W.hero!;
+  if (!game.cleared) game.stats.t += dt;
+  if (game.comboT > 0) { game.comboT -= dt; if (game.comboT <= 0) game.combo = 0; }
+  if (game.comboPop > 0) game.comboPop = Math.max(0, game.comboPop - dt * 5);
+  if (game.flashT > 0) game.flashT -= dt;
+  if (game.freeSkills && hero) { hero.mp = hero.maxMp; const cds = hero.cds as Record<string, number>; for (const k in cds) cds[k] = 0; }
+  if (dbg.boxes.length) { for (const b of dbg.boxes) b.life -= dt; dbg.boxes = dbg.boxes.filter((b) => b.life > 0); }
+  updateHero(hero, dt);
+  for (const e of W.ents) updateMon(e, dt);
+  separate();
+  for (const e of W.ents) phys(e, dt);
+  phys(hero, dt);
+  if (!game.doorOpen) hero.x = Math.min(hero.x, ROOM.w - 58);
+  updateProjs(dt); updateItems(dt); updateParts(dt); updateNums(dt);
+  W.ents = W.ents.filter((e) => !e.remove); W.projs = W.projs.filter((p) => !p.dead); W.items = W.items.filter((i) => !i.got);
+  if (game.focus && game.focus.remove) game.focus = null;
+  const target = clamp(hero.x - VW * 0.45 + hero.face * 24, 0, ROOM.w - VW); game.camX += (target - game.camX) * Math.min(1, dt * 5);
+  if (!game.cleared && !hero.dead && !W.ents.some((e) => !e.dead)) { game.waveDelay += dt; if (game.waveDelay > 1.1) { game.waveDelay = 0; nextWave(); } }
+  if (game.doorOpen && hero.x > ROOM.w - 62 && !hero.dead) showResult();
+  if (hero.dead) { game.overT -= dt; if (game.overT <= 0) gameOver(); }
+  if (game.god && !hero.dead) hero.hp = hero.maxHp;
+  for (const m of game.msgs) m.t += dt; game.msgs = game.msgs.filter((m) => m.t < 3.2);
+  if (game.banner) { game.banner.t += dt; if (game.banner.t > 2.2) game.banner = null; }
+}
+
+/** Advances the game by one fixed step of real time `dt` (slow-mo, freeze, frame stepping and hit-stop applied here). */
+export function tick(dt: number): void {
+  game.time += dt; readAxes();
+  if (game.shake > 0) game.shake = Math.max(0, game.shake - dt * 22);
+  if (game.mode === 'title') { game.atime += dt; titleTick(dt); return; }
+  if (game.mode !== 'play') return;
+  if (game.frozen) { if (!(game.stepN > 0)) return; game.stepN--; }
+  const ts = game.slowmo ? 0.25 : 1;
+  if (game.freeze > 0) { game.freeze -= dt * ts; updateNums(dt * ts); return; }
+  let w = dt * ts; if (game.slow > 0) { game.slow -= dt; w *= 0.35; }
+  game.atime += w; // animation and input buffering follow game time: they stop for slow-mo, freeze and hit-stop
+  update(w);
+}

@@ -1,0 +1,46 @@
+// Entry point: loads saved data, wires the logic hooks to the browser, starts the fixed-step loop, exposes the debug hook.
+import { STEP } from './logic/consts';
+import { clone } from './logic/data';
+import { game, W, dbg, save, hooks } from './logic/state';
+import { inp } from './logic/input';
+import { hitTarget } from './logic/combat';
+import { tick } from './logic/flow';
+import { Sfx } from './audio';
+import { resize } from './render/screen';
+import { prerender } from './render/background';
+import { render } from './render/scene';
+import { loadSave, loadStoredData, writeSaveToStorage } from './ui/persist';
+import { setMute, showGameOverPanel, showResultPanel, startGame, toTitle } from './ui/overlays';
+import { followMove, installTune } from './ui/tune';
+import { installControls, updatePad } from './ui/controls';
+
+loadStoredData();
+loadSave();
+hooks.sfx = (n) => Sfx.play(n);
+hooks.writeSave = writeSaveToStorage;
+hooks.moveStarted = followMove;
+hooks.showResult = showResultPanel;
+hooks.showGameOver = showGameOverPanel;
+installTune();
+installControls();
+
+// Fixed 1/60 s steps; at most 5 per frame, dropping the backlog after a long stall
+let acc = 0, last = 0;
+function loop(now: number): void {
+  let dt = (now - last) / 1000; last = now; if (!(dt > 0)) dt = 0; if (dt > 0.1) dt = 0.1;
+  acc += dt; let n = 0; while (acc >= STEP && n < 5) { tick(STEP); acc -= STEP; n++; } if (n >= 5) acc = 0;
+  render(); updatePad();
+  requestAnimationFrame(loop);
+}
+function init(): void { resize(); prerender(); setMute(!!save.mute); toTitle(); requestAnimationFrame((t) => { last = t; loop(t); }); }
+
+// Debug hook used by the e2e tests (BACKLOG 04 renames it to window.__game)
+const win = window as unknown as {
+  __ember: unknown;
+  claude?: { hot?: { snapshot?: (fn: () => unknown) => void; ready?: (fn: (d: unknown) => void) => void; data?: unknown } };
+};
+win.__ember = { get game() { return game; }, get hero() { return W.hero; }, get ents() { return W.ents; }, get items() { return W.items; }, get D() { return W.D; }, get dbg() { return dbg; }, save, inp, hitTarget, startGame };
+// claude.ai artifact hot reload keeps the save across reloads
+win.claude?.hot?.snapshot?.(() => ({ save: clone(save) }));
+const startFn = (d: unknown): void => { try { const s = (d as { save?: unknown } | null)?.save; if (d && s && typeof s === 'object') Object.assign(save, s); } catch { /* ignore */ } init(); };
+if (win.claude?.hot?.ready) win.claude.hot.ready(startFn); else startFn(win.claude?.hot?.data ?? {});

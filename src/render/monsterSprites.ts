@@ -1,0 +1,90 @@
+// Monster sprites (slime, skeleton, imp, boss), all drawn in code.
+import type { MonKind } from '../logic/consts';
+import { game } from '../logic/state';
+import { clamp } from '../logic/util';
+import type { Mon } from '../logic/types';
+import { g, px, ell } from './gfx';
+
+function drawSlime(e: Mon, sx: number, sy: number): void {
+  let qx = 1, qy = 1;
+  if (e.state === 'wind') { const k = Math.min(1, e.st / 0.4); qx = 1 + 0.35 * k; qy = 1 - 0.3 * k; }
+  else if (e.z > 0) { qx = 0.86; qy = 1.18; }
+  else if (e.state === 'down' || e.state === 'dead') { qx = 1.3; qy = 0.55; }
+  else { const b = Math.sin(e.anim * 6) * 0.07; qx = 1 + b; qy = 1 - b; }
+  const w = 11 * qx, hh = 8 * qy, ey = -hh - 2;
+  g.save(); g.translate(sx, sy); g.scale(e.face, 1);
+  ell(0, -hh, w, hh, '#2f8a45'); ell(0, -hh - 1, w - 1, hh - 1, '#5bc46a'); ell(-3, -hh * 1.5, 3, 2, '#b4f59a');
+  px(1, ey - 1, 3, 3, '#ffffff'); px(5, ey - 1, 3, 3, '#ffffff'); px(3, ey, 1, 2, '#122015'); px(7, ey, 1, 2, '#122015'); px(2, ey + 3, 5, 1, '#1d5a2c');
+  g.restore();
+}
+function drawSkeleton(e: Mon, sx: number, sy: number): void {
+  const B = '#e8e2cf', Bd = '#b8b09a', s = e.state; let arm = 1.1, lean = 0, stride = 0, rot = 0;
+  if (s === 'walk') stride = Math.sin(e.anim * 9) * 4;
+  if (s === 'wind') { arm = -2.1; lean = -1; }
+  if (s === 'slash') { arm = -2.1 + clamp(e.st / 0.08, 0, 1) * 3.4; lean = 3; }
+  if (s === 'recover') { arm = 1.4; lean = 2; }
+  if (s === 'hurt') { lean = -3; arm = 1.8; }
+  if (s === 'air') rot = -0.8; if (s === 'down' || s === 'dead') rot = -Math.PI / 2; if (s === 'getup') rot = -0.6;
+  g.save(); g.translate(sx, sy); g.scale(e.face, 1); if (rot) { g.translate(0, -6); g.rotate(rot); g.translate(0, 6); }
+  px(-3 + stride * 0.3, -12, 2, 12, Bd); px(1 - stride * 0.3, -12, 2, 12, B); px(-4 + stride * 0.3, -1, 4, 1, Bd); px(-stride * 0.3, -1, 4, 1, B);
+  px(-4 + lean * 0.3, -14, 8, 3, B); px(-1 + lean * 0.5, -26, 2, 12, Bd);
+  for (let i = 0; i < 3; i++) px(-4 + lean * 0.6, -25 + i * 3, 8, 1, B);
+  px(-5 + lean * 0.6, -24, 2, 9, Bd);
+  const hx = -4 + lean, hy = -36;
+  px(hx, hy, 8, 7, B); px(hx + 1, hy + 7, 6, 2, Bd); px(hx + 4, hy + 2, 2, 2, '#1a1020'); px(hx + 5, hy + 2, 1, 1, '#ff3b3b'); px(hx + 1, hy + 2, 2, 2, '#1a1020');
+  px(hx - 1, hy - 1, 10, 3, '#6b6f7a'); px(hx - 1, hy - 1, 10, 1, '#9aa0aa');
+  g.save(); g.translate(2 + lean * 0.7, -23); g.rotate(arm);
+  px(0, -1, 7, 2, B); px(6, -2, 2, 4, '#5a3a2a'); px(8, -1.5, 17, 3, '#8f6a55'); px(8, -1.5, 17, 1, '#c8c2b8'); px(14, 0, 4, 1, '#6a3424');
+  if (s === 'wind' && Math.floor(e.st * 12) % 2 === 0) px(23, -2, 3, 3, '#ff4040');
+  g.restore(); g.restore();
+}
+function drawImp(e: Mon, sx: number, sy: number): void {
+  const s = e.state, stride = s === 'walk' ? Math.sin(e.anim * 14) * 3 : 0; let rot = 0;
+  if (s === 'air') rot = -0.8; if (s === 'down' || s === 'dead') rot = -Math.PI / 2; if (s === 'getup') rot = -0.5;
+  g.save(); g.translate(sx, sy); g.scale(e.face, 1); if (rot) { g.translate(0, -5); g.rotate(rot); g.translate(0, 5); }
+  px(-7, -8, 3, 1, '#7a2a1c'); px(-9, -10, 2, 2, '#7a2a1c');
+  px(-3 + stride * 0.4, -5, 2, 5, '#5a1f16'); px(1 - stride * 0.4, -5, 2, 5, '#5a1f16');
+  px(-5, -14, 10, 9, '#b5452b'); px(-3, -12, 6, 6, '#d9775a'); px(-6, -11, 3, 5, '#6b4a2a');
+  px(-5, -22, 10, 8, '#b5452b'); px(-7, -24, 3, 4, '#b5452b'); px(4, -24, 3, 4, '#b5452b'); px(-8, -26, 2, 3, '#b5452b'); px(6, -26, 2, 3, '#b5452b');
+  px(0, -20, 3, 2, '#ffd23f'); px(2, -20, 1, 2, '#1a0d08'); px(-4, -20, 3, 2, '#ffd23f'); px(-2, -20, 1, 2, '#1a0d08');
+  px(-2, -16, 6, 1, '#2a0f0a'); px(-1, -16, 1, 1, '#ffffff'); px(2, -16, 1, 1, '#ffffff');
+  if (s === 'throw' && !e.hitDone) { const k = Math.min(1, e.st / 0.45), bx = 2 - k * 8, byy = -26 - k * 4; ell(bx, byy, 4, 4, '#1b1b22'); px(bx + 1, byy - 6, 1, 3, '#8a6a40'); if (Math.random() < 0.7) px(bx + 1, byy - 8, 2, 2, '#ffb347'); }
+  else ell(5, -9, 3, 3, '#1b1b22');
+  g.restore();
+}
+function drawBoss(e: Mon, sx: number, sy: number): void {
+  const s = e.state, t = e.anim, rage = e.phase === 2; let ham = -0.9, lean = 0, crouch = 0, stride = 0;
+  if (s === 'walk') { stride = Math.sin(t * 5) * 5; crouch = Math.abs(Math.sin(t * 5)) > 0.8 ? 1 : 0; }
+  if (s === 'swingW') { ham = -2.5; lean = -3; }
+  if (s === 'swing') { ham = -2.5 + clamp(e.st / 0.06, 0, 1) * 3.9; lean = 5; crouch = 3; }
+  if (s === 'recover') { ham = 1.4; lean = 4; crouch = 3 + (Math.sin(t * 8) > 0 ? 1 : 0); }
+  if (s === 'chargeW') { ham = 0.4; lean = 6; crouch = 2; }
+  if (s === 'charge') { ham = 0.2; lean = 8; stride = Math.sin(t * 18) * 6; }
+  if (s === 'stompW') { ham = -1.8; crouch = e.z > 0 ? -2 : 4; }
+  if (s === 'flinch') lean = -4;
+  if (s === 'groggy') { crouch = 12; ham = 1.5; lean = 6; }
+  if (s === 'dead') { crouch = Math.min(24, 10 + e.st * 14); lean = -6; ham = 1.6; }
+  g.save(); g.translate(sx, sy); g.scale(e.face, 1);
+  px(-12 + stride * 0.4, -22 + crouch * 0.5, 9, 22 - crouch * 0.5, '#2c303b'); px(-13 + stride * 0.4, -3, 11, 3, '#1e2129');
+  const bx = -18 + lean * 0.6, byy = -58 + crouch;
+  px(bx, byy, 34, 34, '#4a4f5c'); px(bx, byy, 34, 4, '#6c7280'); px(bx, byy + 30, 34, 4, '#353946');
+  px(bx + 4, byy + 8, 6, 6, '#7a4b35'); px(bx + 22, byy + 18, 8, 5, '#7a4b35');
+  for (let i = 0; i < 4; i++) px(bx + 3 + i * 8, byy + 2, 2, 2, '#9aa0aa');
+  const core = rage ? '#ff3b3b' : '#ff7a2a', pulse = 0.5 + 0.5 * Math.sin(game.atime * 6);
+  px(bx + 13, byy + 12, 8, 8, '#1a1014'); px(bx + 14, byy + 13, 6, 6, core); if (pulse > 0.5) px(bx + 15, byy + 14, 4, 4, '#ffe2b0');
+  px(bx - 1, byy + 32, 36, 5, '#5a3a2a');
+  px(2 - stride * 0.4, -22 + crouch * 0.5, 10, 22 - crouch * 0.5, '#3d4250'); px(1 - stride * 0.4, -3, 13, 3, '#262a33'); px(3 - stride * 0.4, -16 + crouch * 0.5, 8, 4, '#6c7280');
+  const hx = bx + 20, hy = byy - 12;
+  px(hx, hy, 14, 12, '#3d4250'); px(hx, hy, 14, 2, '#6c7280'); px(hx + 8, hy + 4, 3, 2, rage ? '#ff3b3b' : '#ffb347');
+  px(hx + 2, hy + 10, 18, 6, '#9aa0aa'); px(hx + 2, hy + 15, 18, 2, '#6c7280'); for (let i = 0; i < 4; i++) px(hx + 6 + i * 4, hy + 8, 2, 3, '#e8e2cf');
+  px(hx - 2, hy - 4, 3, 6, '#d8cfae'); px(hx - 4, hy - 7, 3, 4, '#d8cfae'); px(hx + 11, hy - 5, 3, 6, '#d8cfae'); px(hx + 13, hy - 8, 3, 4, '#d8cfae');
+  g.save(); g.translate(bx + 24, byy + 8); g.rotate(ham);
+  px(0, -3, 12, 6, '#4a4f5c'); px(10, -4, 6, 8, '#2c303b'); px(14, -2, 34, 4, '#5a3a2a');
+  px(44, -10, 16, 20, '#6c7280'); px(44, -10, 16, 3, '#9aa0aa'); px(44, 7, 16, 3, '#3d4250'); px(60, -6, 3, 3, '#c8c2b8'); px(60, 3, 3, 3, '#c8c2b8');
+  g.restore();
+  if (s === 'groggy') for (let i = 0; i < 3; i++) { const a = game.atime * 4 + i * 2.1; px(hx + 6 + Math.cos(a) * 10, hy - 10 + Math.sin(a) * 3, 3, 3, '#ffd23f'); }
+  if ((s === 'swingW' || s === 'chargeW' || s === 'stompW') && Math.floor(e.st * 14) % 2 === 0) px(hx + 7, hy + 3, 5, 4, '#ffffff');
+  g.restore();
+}
+
+export const DRAW_MON: Record<MonKind, (e: Mon, sx: number, sy: number) => void> = { slime: drawSlime, skeleton: drawSkeleton, imp: drawImp, boss: drawBoss };

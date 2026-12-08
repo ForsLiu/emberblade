@@ -1,0 +1,59 @@
+// Shared mutable game state. Logic modules read and write it; the browser layer plugs in through `hooks`.
+import { clone, DEFAULT_DATA, type GameData } from './data';
+import type { DbgBox, Hero, Item, Mon, Num, Part, Proj } from './types';
+
+export type Mode = 'title' | 'play' | 'pause' | 'result' | 'over';
+/** What the frame-data bar shows for the hero's current or last move. */
+export interface FrameInfo { name: string; dur: number; cancel: number; hits: number[]; multi: [number, number] | null; mt: number; live: boolean }
+
+export interface Game {
+  mode: Mode;
+  /** Real time; `atime` is game time (stops for slow-mo, freeze and hit-stop). */
+  time: number;
+  /** Hit-stop left, slow-motion left, screen shake strength, white flash left. */
+  freeze: number; slow: number; shake: number; flashT: number;
+  camX: number;
+  wave: number; waveDelay: number; cleared: boolean; doorOpen: boolean;
+  /** Countdown from the hero's death to the game-over screen. */
+  overT: number;
+  combo: number; comboT: number; comboPop: number;
+  /** Monster whose HP bar is shown. */
+  focus: Mon | null; boss: Mon | null;
+  banner: { text: string; t: number } | null;
+  msgs: { text: string; col: string; t: number }[];
+  stats: { t: number; dmgTaken: number; maxCombo: number; gold: number };
+  lastNote: number;
+  /** Title screen attack demo. */
+  demo: { step: number; hit: boolean };
+  // Dev tools
+  showBoxes: boolean; slowmo: boolean; frozen: boolean; stepN: number; god: boolean; freeSkills: boolean; followMove: boolean;
+  lastMove: FrameInfo | null;
+  atime: number;
+}
+
+export const game: Game = { mode: 'title', time: 0, freeze: 0, slow: 0, shake: 0, flashT: 0, camX: 0, wave: -1, waveDelay: 0, cleared: false, doorOpen: false, overT: 0, combo: 0, comboT: 0, comboPop: 0, focus: null, boss: null, banner: null, msgs: [], stats: { t: 0, dmgTaken: 0, maxCombo: 0, gold: 0 }, lastNote: 0, demo: { step: 0, hit: false }, showBoxes: false, slowmo: false, frozen: false, stepN: 0, god: false, freeSkills: false, followMove: false, lastMove: null, atime: 0 };
+
+/** The world: references that get replaced as a whole (new data, a new run, filtered lists). */
+export interface World { D: GameData; hero: Hero | null; ents: Mon[]; projs: Proj[]; parts: Part[]; items: Item[]; nums: Num[] }
+export const W: World = { D: clone(DEFAULT_DATA), hero: null, ents: [], projs: [], parts: [], items: [], nums: [] };
+
+/** Attack boxes recorded for the hitbox overlay (only while it is on). */
+export const dbg: { boxes: DbgBox[] } = { boxes: [] };
+
+export interface Save { gold: number; lv: number; equip: number; best: string; mute: boolean }
+export const save: Save = { gold: 0, lv: 0, equip: 0, best: '', mute: false };
+
+export type SfxName = 'swing' | 'heavy' | 'hit' | 'crit' | 'hurt' | 'jump' | 'land' | 'skill' | 'boom' | 'slam' | 'coin' | 'pick' | 'equip' | 'clear' | 'fail' | 'roar';
+
+/** Side effects outside the simulation. No-ops by default so the logic runs in Node; main.ts wires the real ones. */
+export const hooks = {
+  sfx(_name: SfxName): void {},
+  writeSave(): void {},
+  /** The hero started a move (the tuning panel can follow it). */
+  moveStarted(_key: string): void {},
+  showResult(_rank: string): void {},
+  showGameOver(): void {},
+};
+
+export const sfx = (n: SfxName): void => hooks.sfx(n);
+export const writeSave = (): void => hooks.writeSave();
