@@ -21,12 +21,19 @@
 
     你是“烬刃”项目的自动开发者，这次运行没有人在线。严格按仓库根目录 CLAUDE.md 的「自主模式」一节工作：先检查 STOP.md、DONE.md 和未合并的 PR；然后按 BACKLOG.md 从上往下做任务，测试全部通过、reviewer 审查通过后按规定开 PR（CI 通过后会自动合并）；当前里程碑做完就按「里程碑切换」规划下一阶段。拿不准的设计问题按最简单的默认做法继续，并写进 QUESTIONS.md。不要使用 fable 模型。
 
-## 运行（BACKLOG 01 完成后可用）
+## 运行
+
+需要 Node 22。
 
     npm install
-    npm run dev      # 浏览器打开 http://localhost:5173
-    npm run check    # 类型检查 + 单元测试
-    npm run e2e      # 浏览器自动测试
+    npm run dev      # 开发服务器，浏览器打开 http://localhost:5173
+    npm run build    # 打包到 dist/（相对路径，可以直接放到 GitHub Pages 子路径）
+    npm run check    # 类型检查 + 单元测试（Vitest）
+    npm run e2e      # 浏览器自动测试（Playwright，会先自动打包并启动预览服务器）
+
+第一次在自己电脑上跑 e2e 前，先装浏览器：`npx playwright install chromium`。
+设置了环境变量 `CHROME_PATH` 时，e2e 改用这个 Chrome（云端会话就是这样）。
+e2e 的截图在 `test-results/shots/`。
 
 ## 小样
 

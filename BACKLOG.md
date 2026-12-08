@@ -5,7 +5,7 @@
 
 ## M0 地基
 
-- [ ] **01 建项目 + 测试护栏**
+- [x] **01 建项目 + 测试护栏**
   - 用 Vite + TypeScript（strict）+ Vitest + Playwright 建好项目，脚本：`npm run dev`、`npm run build`、`npm run check`（tsc + vitest）、`npm run e2e`。
   - 先把 `prototype/index.html` 原样放进项目，保证 `npm run dev` 打开就能玩，和原来一模一样。
   - 把 `prototype/tests/` 两个 Python 脚本里的检查点改写成 Playwright（TypeScript）用例。

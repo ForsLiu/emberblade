@@ -15,3 +15,9 @@
 - 怎么验证的：`prototype/tests/` 里的两个自动测试脚本（Python 版 Playwright）全部通过，0 个控制台错误。
 - 玩家能看到的变化：无。
 - 遗留问题 / 下一步：做 BACKLOG 01。
+
+## 2026-12-08 · 01 建项目 + 测试护栏
+- 做了什么：建好 Vite + TypeScript（strict）+ Vitest + Playwright 项目，脚本 `dev`/`build`/`check`/`e2e`，提交 `package-lock.json`。`index.html` 是小样原样复制（单元测试保证一字不差）；`vite.config.ts` 设 `base: './'`，并在打包时注入一个空图标，避免 http 下请求 `/favicon.ico` 报 404 控制台错误。两个 Python 测试改写成 `tests/e2e/game.spec.ts` 和 `tests/e2e/tune.spec.ts`：原脚本里只打印不断言的地方（双击奔跑、自动战斗通关、评价、强化、失败界面、改数据、坏数据提示、摇杆、技能冷却等）都变成了断言，每个用例最后断言 0 个控制台错误。`playwright.config.ts` 有 `CHROME_PATH` 时用它，否则用自带 Chromium；e2e 测的是打包后的预览版本。
+- 怎么验证的：`npm run check` 通过（2 个单元测试）；`npm run e2e` 连跑 4 次 6 个用例全部通过（电脑 1280×720、手机横屏 844×390、竖屏 390×844）；看过 `test-results/shots/` 里的 Boss 战、手机竖屏截图，和小样一致。
+- 玩家能看到的变化：无（网页版以后由打包结果部署，内容和小样相同）。
+- 遗留问题 / 下一步：原脚本双击奔跑那一步在普攻三连还没收招时就检查，状态是“move”；改成先等主角回到站立再双击。连续两次本地跑 e2e 时，上一轮的预览服务器偶尔还没退出导致端口冲突，隔几秒再跑即可（CI 不受影响）；已把 `reuseExistingServer` 设为 false，端口被占时直接报错而不是悄悄测旧版本。手动阶段原打算断言“放技能后魔力减少”，但怪物会掉魔力球把魔力补满，所以只断言技能进入冷却。下一步做 02。
