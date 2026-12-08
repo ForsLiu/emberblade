@@ -1,0 +1,34 @@
+// Input state. The browser layer (ui/controls.ts) fills it from keyboard, joystick and touch buttons.
+import { game } from './state';
+import type { SkillKey } from './data';
+
+export type Action = 'atk' | 'jump' | 'back' | SkillKey;
+export interface Joy { active: boolean; x: number; y: number; id: number | null; ox?: number; oy?: number }
+
+/** Keys currently held, by KeyboardEvent.code. */
+export const keys: Record<string, boolean> = {};
+/** Axes and run flag (from keys or joystick), held actions, and the buffered action press with its game time. */
+export const inp = { ax: 0, ay: 0, run: false, held: {} as Record<string, boolean>, buf: null as Action | null, bufT: 0, joy: { active: false, x: 0, y: 0, id: null } as Joy };
+export const KEYMAP: Record<string, Action> = { KeyX: 'atk', KeyJ: 'atk', KeyC: 'jump', Space: 'jump', KeyK: 'jump', KeyZ: 'back', KeyL: 'back', KeyA: 'A', KeyS: 'S', KeyD: 'D', KeyF: 'F' };
+/** Double-tap run detection: last arrow press and the current run direction. */
+export const tap = { last: { dir: 0, t: 0 }, runDir: 0 };
+
+export function press(a: Action): void { inp.buf = a; inp.bufT = game.atime; }
+
+/** An arrow key went down at `now` ms; a second tap within 280 ms starts running that way. */
+export function arrowDown(d: number, now: number): void {
+  if (tap.last.dir === d && now - tap.last.t < 280) tap.runDir = d;
+  tap.last = { dir: d, t: now };
+}
+
+export function releaseAll(): void {
+  for (const k in keys) keys[k] = false;
+  for (const k in inp.held) inp.held[k] = false;
+  tap.runDir = 0;
+}
+
+export function readAxes(): void {
+  let x = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0), y = (keys.ArrowDown ? 1 : 0) - (keys.ArrowUp ? 1 : 0), run = tap.runDir !== 0 && x === tap.runDir;
+  const j = inp.joy; if (j.active) { const m = Math.hypot(j.x, j.y); if (m > 0.22) { x = j.x; y = j.y; run = m > 0.85 && Math.abs(j.x) > 0.55; } }
+  inp.ax = x; inp.ay = y; inp.run = run;
+}

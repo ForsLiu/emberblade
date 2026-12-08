@@ -1,0 +1,75 @@
+// Runtime entities. Coordinates in px: x along the room, y is depth (screen row of the feet), z is height.
+import type { MonKind } from './consts';
+import type { HitSpec, MoveSpec, SkillKey } from './data';
+
+export interface Pos { x: number; y: number; z: number }
+export interface Facing extends Pos { face: number }
+
+/** Fields shared by the hero and monsters. */
+export interface ActorBase extends Facing {
+  team: 0 | 1;
+  vx: number; vy: number; vz: number;
+  hp: number; maxHp: number;
+  /** State name; `st` is the time spent in it. */
+  state: string; st: number;
+  stun: number; flash: number; inv: number; armor: boolean;
+  w: number; h: number;
+  /** Knockback and launch multipliers. */
+  km: number; lm: number;
+  juggle: number; anim: number;
+  move?: MoveSpec | null; mkey?: string | null;
+  dead?: boolean; remove?: boolean; bounced?: boolean;
+}
+
+export interface Hero extends ActorBase {
+  kind: 'hero';
+  mp: number; maxMp: number;
+  move: MoveSpec | null; mkey: string | null;
+  /** Time into the current move. */
+  mt: number;
+  /** Indexes of the current move's hits that already fired. */
+  hitDone: Set<number>;
+  airAtk: boolean;
+  cds: Record<SkillKey, number>;
+  backCd: number;
+  /** Air drift speed while jumping. */
+  jvx: number; jvy: number;
+  multiT: number; slammed: boolean; waved: boolean;
+}
+
+export interface Mon extends ActorBase {
+  kind: MonKind;
+  atk: number;
+  /** Attack cooldown. */
+  cd: number;
+  /** Boss stagger meter and phase. */
+  stag: number; phase: number;
+  hitDone: boolean; jumped: boolean;
+  /** Boss charge direction. */
+  cdir: number;
+}
+
+export type Actor = Hero | Mon;
+
+/** Anything that deals a hit: the hero, a monster, or a bare `{ team, atk }` (bombs, the boss ring). */
+export interface Attacker { team: number; atk?: number }
+
+export interface WaveProj { isProj: true; k: 'wave' | 'gwave'; x: number; y: number; z: number; vx: number; face: number; life: number; h: HitSpec; hit: Set<Actor>; t: number; dead?: boolean }
+export interface BombProj { isProj: true; k: 'bomb'; x: number; y: number; z: number; vx: number; vy: number; vz: number; tx: number; ty: number; t: number; T: number; atk: number; dead?: boolean }
+export interface RingProj { isProj: true; k: 'ring'; x: number; y: number; r: number; max: number; sp: number; hitHero: boolean; atk: number; t: number; dead?: boolean }
+export type Proj = WaveProj | BombProj | RingProj;
+
+export interface Item { isItem: true; k: 'gold' | 'hp' | 'mp' | 'eq'; v: number; x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; w: number; got?: boolean }
+
+interface PartBase extends Pos { life: number; max: number; col: string }
+export interface Mote extends PartBase { t: 'spark' | 'dust' | 'ember' | 'smoke'; vx: number; vy?: number; vz: number; size: number; g?: number }
+export interface ArcFx extends PartBase { t: 'arc'; face: number; r: number; a0: number; a1: number; w: number }
+export interface RingFx extends PartBase { t: 'ringfx'; r: number; vr: number }
+export type Part = Mote | ArcFx | RingFx;
+
+export type NumKind = 'dmg' | 'crit' | 'hurt' | 'heal' | 'mp' | 'gold' | 'note';
+/** Floating number or note; `ref` is the entity it pops from. */
+export interface Num extends Pos { v: string; kind: NumKind; t: number; ref: object }
+
+/** A recorded attack box for the hitbox overlay. */
+export interface DbgBox { lo: number; hi: number; y: number; depth: number; z0: number; z1: number; team: number; life: number; max: number }

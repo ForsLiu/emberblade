@@ -1,0 +1,31 @@
+// Movement integration, gravity, room bounds and landing reactions.
+import { G, ROOM } from './consts';
+import { W, sfx } from './state';
+import { clamp } from './util';
+import { dust, shake } from './fx';
+import { go } from './combat';
+import { endMove } from './hero';
+import type { Actor, Mon } from './types';
+
+export function phys(e: Actor, dt: number): void {
+  e.x += e.vx * dt; e.y += e.vy * dt;
+  if (e.z > 0 || e.vz > 0) { e.vz -= G * dt; e.z += e.vz * dt; if (e.z <= 0) { const v = e.vz; e.z = 0; e.vz = 0; onLand(e, v); } }
+  e.x = clamp(e.x, 14, ROOM.w - 14); e.y = clamp(e.y, ROOM.top, ROOM.bot);
+}
+
+/** `v` is the vertical speed at touchdown (negative). Fast-falling launched monsters bounce once. */
+function onLand(e: Actor, v: number): void {
+  const hero = W.hero;
+  if (e === hero) {
+    if (hero.state === 'jump') { hero.state = 'idle'; hero.st = 0; dust(hero.x, hero.y, 4); sfx('land'); }
+    else if (hero.state === 'move' && hero.mkey === 'air') { endMove(hero); dust(hero.x, hero.y, 4); }
+    else if (hero.state === 'air') { hero.state = 'down'; hero.st = 0; hero.vx *= 0.4; dust(hero.x, hero.y, 8); shake(2); sfx('land'); }
+    else if (hero.state === 'dead') dust(hero.x, hero.y, 6);
+    return;
+  }
+  const m = e as Mon;
+  if (m.state === 'air') {
+    if (!m.bounced && v < -260) { m.bounced = true; m.vz = -v * 0.32; m.z = 0.01; dust(m.x, m.y, 5); sfx('land'); return; }
+    go(m, 'down'); m.vx *= 0.4; dust(m.x, m.y, 7); sfx('land');
+  } else if (m.state === 'dead') dust(m.x, m.y, 6);
+}

@@ -1,0 +1,84 @@
+// Combat core: spawning actors, hit detection and hit reactions (damage, hitstun, launch and juggle, boss stagger).
+import { MON, type MonKind } from './consts';
+import { game, W, sfx } from './state';
+import { rnd } from './util';
+import { addNum, banner, burst, dbgBox, shake, stop } from './fx';
+import { dropLoot, heroAtk } from './loot';
+import type { Box, HitSpec } from './data';
+import type { Actor, Attacker, Facing, Hero, Mon } from './types';
+
+export function makeHero(): Hero {
+  const H = W.D.hero;
+  return { kind: 'hero', team: 0, x: 90, y: 224, z: 0, vx: 0, vy: 0, vz: 0, face: 1, hp: H.hp, maxHp: H.hp, mp: H.mp, maxMp: H.mp, state: 'idle', st: 0, move: null, mkey: null, mt: 0, hitDone: new Set(), stun: 0, flash: 0, inv: 0, armor: false, airAtk: false, cds: { A: 0, S: 0, D: 0, F: 0 }, backCd: 0, w: 16, h: 40, km: 1, lm: 1, juggle: 0, anim: 0, jvx: 0, jvy: 0, multiT: 0, slammed: false, waved: false };
+}
+export function makeMon(type: MonKind, x: number, y: number): Mon {
+  const M = W.D.monsters[type], P = MON[type], hero = W.hero;
+  return { kind: type, team: 1, x, y, z: 0, vx: 0, vy: 0, vz: 0, face: hero && x > hero.x ? -1 : 1, hp: M.hp, maxHp: M.hp, atk: M.atk, state: 'spawn', st: 0, stun: 0, flash: 0, inv: 0.6, armor: false, cd: rnd(0.8, 1.6), w: P.w, h: P.h, km: P.km, lm: P.lm, juggle: 0, anim: rnd(0, 9), stag: 0, phase: 1, hitDone: false, jumped: false, cdir: 1 };
+}
+
+/** Switches a monster to state `s` and resets its per-state flags. */
+export function go(e: Mon, s: string): void { e.state = s; e.st = 0; e.hitDone = false; e.jumped = false; }
+
+export function boxHit(a: Facing, box: Box, t: Actor): boolean {
+  const f = a.face, lo = f > 0 ? a.x + box[0] : a.x - box[1], hi = f > 0 ? a.x + box[1] : a.x - box[0];
+  if (t.x + t.w / 2 < lo || t.x - t.w / 2 > hi) return false;
+  if (Math.abs(t.y - a.y) > box[2] + (t.kind === 'boss' ? 8 : 0)) return false;
+  const th = (t.state === 'down' || t.state === 'dead') ? 10 : t.h;
+  return !(t.z + th < a.z + box[3] || t.z > a.z + box[4]);
+}
+
+/** Applies one hit from `a` to `t`; `srcX` decides the knockback direction. Returns true if it landed. */
+export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, srcX: number): boolean {
+  if (!t || t.dead || t.inv > 0 || t.state === 'spawn') return false;
+  const D = W.D, hero = W.hero, fromHero = a.team === 0;
+  let dmg = (fromHero ? heroAtk() : a.atk!) * (h.mult || 1) * rnd(0.92, 1.08), crit = false;
+  if (fromHero && Math.random() < D.hero.crit) { crit = true; dmg *= D.hero.critDmg; }
+  if (t.kind === 'boss' && t.state === 'groggy') dmg *= 1.3;
+  dmg = Math.max(1, Math.round(dmg)); t.hp -= dmg; t.flash = 0.1; if (t === hero && game.god && t.hp < 1) t.hp = 1;
+  const dir = t.x >= srcX ? 1 : -1;
+  addNum(t, dmg, fromHero ? (crit ? 'crit' : 'dmg') : 'hurt');
+  if (fromHero) { game.combo++; game.comboT = 1.8; game.comboPop = 1; if (game.combo > game.stats.maxCombo) game.stats.maxCombo = game.combo; game.focus = t as Mon; }
+  else { game.stats.dmgTaken += dmg; sfx('hurt'); }
+  stop(h.stop || (fromHero ? 0.055 : 0.08)); if (h.shake) shake(h.shake);
+  burst(t.x, t.y, t.z + t.h * 0.55, crit ? 10 : 6, crit ? '#fff1a8' : (fromHero ? '#ffd9a0' : '#ff6b6b'), crit ? 120 : 90, 0.3, crit ? 3 : 2);
+  sfx(crit ? 'crit' : 'hit');
+  if (t.hp <= 0) { t.hp = 0; kill(t, dir); return true; }
+  if (t.kind === 'boss') {
+    t.stag += dmg;
+    if (t.stag >= (D.monsters.boss.stagger || 1e9) && t.state !== 'groggy') { go(t, 'groggy'); t.armor = false; t.vx = 0; banner('破韧！'); shake(5); stop(0.12); }
+    else if (!t.armor && ['idle', 'walk', 'recover'].includes(t.state)) { go(t, 'flinch'); t.vx = dir * 20; t.cd = Math.max(t.cd, 0.5); }
+    return true;
+  }
+  if (t.armor) return true;
+  t.move = null; t.mkey = null;
+  const km = t.km || 1, lm = t.lm === undefined ? 1 : t.lm;
+  if ((h.lift && lm > 0 && (t.state !== 'down' || t.juggle < 6)) || t.z > 0 || t.state === 'air') {
+    t.juggle = (t.juggle || 0) + 1;
+    const decay = Math.pow(0.8, t.juggle - 1);
+    t.state = 'air'; t.st = 0;
+    t.vz = Math.max(t.vz * 0.3, (h.lift || 110) * decay * (lm || 1), 60);
+    t.vx = dir * ((h.knock || 40) * 0.5 + 20) * km;
+  } else if (t.state !== 'down') {
+    t.state = 'hurt'; t.st = 0; t.stun = h.stun || 0.3; t.vx = dir * (h.knock || 40) * km; t.vy = 0;
+  }
+  t.face = -dir;
+  return true;
+}
+
+export function kill(e: Actor, dir: number): void {
+  e.dead = true; e.state = 'dead'; e.st = 0; e.move = null; e.armor = false; e.inv = 99;
+  if (e === W.hero) { e.vz = 200; e.vx = dir * 80; sfx('fail'); game.overT = 1.6; return; }
+  const m = e as Mon;
+  m.vz = m.kind === 'boss' ? 0 : Math.max(m.vz, 190); m.vx = dir * 100 * (m.km || 1);
+  dropLoot(m);
+  if (m.kind === 'boss') { game.slow = 1.5; game.flashT = 0.5; shake(8); sfx('roar'); banner(W.D.monsters.boss.name + ' 被击败'); }
+}
+
+/** One melee hit from `e` with box `h.box`; `multi` marks a multi-hit tick (lighter hit-stop). */
+export function meleeHits(e: Actor, h: HitSpec & { box: Box }, multi: boolean): boolean {
+  let any = false; dbgBox(e, h.box, multi ? 0.1 : 0.16);
+  const hero = W.hero;
+  if (e.team === 0) { const hh = multi ? Object.assign({}, h, { stop: 0.025 }) : h; for (const m of W.ents) { if (!m.dead && boxHit(e, h.box, m) && hitTarget(e, m, hh, e.x)) any = true; } }
+  else if (hero && !hero.dead && boxHit(e, h.box, hero)) any = hitTarget(e, hero, h, e.x);
+  return any;
+}
