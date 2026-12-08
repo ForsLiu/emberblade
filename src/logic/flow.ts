@@ -10,6 +10,9 @@ import { titleTick } from './title';
 import { updateHero } from './hero';
 import { separate, updateMon } from './monsters';
 import { phys } from './physics';
+import { seedRun } from './rng';
+import { resetStats } from './stats';
+import { botStep } from './bot';
 import { updateProjs } from './projectiles';
 
 export function nextWave(): void {
@@ -28,6 +31,12 @@ function spawnMon(type: string): void {
   const e = makeMon(kind, x, rnd(ROOM.top + 4, ROOM.bot - 4)); W.ents.push(e);
   for (let i = 0; i < 10; i++) W.parts.push({ t: 'smoke', x: x + rnd(-8, 8), y: e.y, z: rnd(0, 18), vx: rnd(-25, 25), vz: rnd(10, 40), life: 0.7, max: 0.7, size: rnd(3, 7), col: '#3a2450' });
 }
+/** Debug: removes the current monsters and starts wave `n` (0-based); past the last wave clears the room. */
+export function skipToWave(n: number): void {
+  W.ents = []; W.projs = []; game.boss = null; game.focus = null;
+  Object.assign(game, { wave: Math.max(-1, Math.floor(n) - 1), waveDelay: 0, cleared: false, doorOpen: false });
+  nextWave();
+}
 function roomClear(): void { game.cleared = true; game.doorOpen = true; banner('房间清理完毕！'); sfx('clear'); writeSave(); }
 export function rating(): string {
   const s = game.stats, lost = s.dmgTaken / (W.hero ? W.hero.maxHp : 1);
@@ -38,6 +47,7 @@ export function rating(): string {
 /** Resets the world for a new run. The caller updates the UI and then calls nextWave(). */
 export function resetRun(): void {
   W.ents = []; W.projs = []; W.parts = []; W.items = []; W.nums = [];
+  resetStats(seedRun());
   W.hero = makeHero();
   Object.assign(game, { mode: 'play', freeze: 0, slow: 0, shake: 0, flashT: 0, camX: 0, wave: -1, waveDelay: 0, cleared: false, doorOpen: false, overT: 0, combo: 0, comboT: 0, comboPop: 0, focus: null, boss: null, banner: null, msgs: [], stats: { t: 0, dmgTaken: 0, maxCombo: 0, gold: 0 } });
   inp.buf = null; for (const k in inp.held) inp.held[k] = false;
@@ -58,6 +68,7 @@ export function update(dt: number): void {
   if (game.flashT > 0) game.flashT -= dt;
   if (game.freeSkills && hero) { hero.mp = hero.maxMp; const cds = hero.cds as Record<string, number>; for (const k in cds) cds[k] = 0; }
   if (dbg.boxes.length) { for (const b of dbg.boxes) b.life -= dt; dbg.boxes = dbg.boxes.filter((b) => b.life > 0); }
+  botStep();
   updateHero(hero, dt);
   for (const e of W.ents) updateMon(e, dt);
   separate();

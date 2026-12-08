@@ -1,9 +1,11 @@
 // Combat core: spawning actors, hit detection and hit reactions (damage, hitstun, launch and juggle, boss stagger).
+import { random } from './rng';
 import { MON, type MonKind } from './consts';
 import { game, W, sfx } from './state';
 import { rnd } from './util';
 import { addNum, banner, burst, dbgBox, shake, stop } from './fx';
 import { dropLoot, heroAtk } from './loot';
+import { recordDeath, recordDmg, recordInterrupt } from './stats';
 import type { Box, HitSpec } from './data';
 import type { Actor, Attacker, Facing, Hero, Mon } from './types';
 
@@ -27,14 +29,14 @@ export function boxHit(a: Facing, box: Box, t: Actor): boolean {
   return !(t.z + th < a.z + box[3] || t.z > a.z + box[4]);
 }
 
-/** Applies one hit from `a` to `t`; `srcX` decides the knockback direction. Returns true if it landed. */
-export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, srcX: number): boolean {
+/** Applies one hit from `a` to `t`; `srcX` decides the knockback direction; `src` is the hero move a projectile came from (stats). Returns true if it landed. */
+export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, srcX: number, src?: string): boolean {
   if (!t || t.dead || t.inv > 0 || t.state === 'spawn') return false;
   const D = W.D, hero = W.hero, fromHero = a.team === 0;
   let dmg = (fromHero ? heroAtk() : a.atk!) * (h.mult || 1) * rnd(0.92, 1.08), crit = false;
-  if (fromHero && Math.random() < D.hero.crit) { crit = true; dmg *= D.hero.critDmg; }
+  if (fromHero && random() < D.hero.crit) { crit = true; dmg *= D.hero.critDmg; }
   if (t.kind === 'boss' && t.state === 'groggy') dmg *= 1.3;
-  dmg = Math.max(1, Math.round(dmg)); t.hp -= dmg; t.flash = 0.1; if (t === hero && game.god && t.hp < 1) t.hp = 1;
+  dmg = Math.max(1, Math.round(dmg)); if (fromHero) recordDmg(src ?? hero?.mkey ?? 'other', Math.min(dmg, Math.max(0, t.hp))); t.hp -= dmg; t.flash = 0.1; if (t === hero && game.god && t.hp < 1) t.hp = 1;
   const dir = t.x >= srcX ? 1 : -1;
   addNum(t, dmg, fromHero ? (crit ? 'crit' : 'dmg') : 'hurt');
   if (fromHero) { game.combo++; game.comboT = 1.8; game.comboPop = 1; if (game.combo > game.stats.maxCombo) game.stats.maxCombo = game.combo; game.focus = t as Mon; }
@@ -45,7 +47,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   if (t.hp <= 0) { t.hp = 0; kill(t, dir); return true; }
   if (t.kind === 'boss') {
     t.stag += dmg;
-    if (t.stag >= (D.monsters.boss.stagger || 1e9) && t.state !== 'groggy') { go(t, 'groggy'); t.armor = false; t.vx = 0; banner('破韧！'); shake(5); stop(0.12); }
+    if (t.stag >= (D.monsters.boss.stagger || 1e9) && t.state !== 'groggy') { go(t, 'groggy'); recordInterrupt(); t.armor = false; t.vx = 0; banner('破韧！'); shake(5); stop(0.12); }
     else if (!t.armor && ['idle', 'walk', 'recover'].includes(t.state)) { go(t, 'flinch'); t.vx = dir * 20; t.cd = Math.max(t.cd, 0.5); }
     return true;
   }
@@ -67,7 +69,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
 
 export function kill(e: Actor, dir: number): void {
   e.dead = true; e.state = 'dead'; e.st = 0; e.move = null; e.armor = false; e.inv = 99;
-  if (e === W.hero) { e.vz = 200; e.vx = dir * 80; sfx('fail'); game.overT = 1.6; return; }
+  if (e === W.hero) { recordDeath(); e.vz = 200; e.vx = dir * 80; sfx('fail'); game.overT = 1.6; return; }
   const m = e as Mon;
   m.vz = m.kind === 'boss' ? 0 : Math.max(m.vz, 190); m.vx = dir * 100 * (m.km || 1);
   dropLoot(m);

@@ -3,7 +3,7 @@ import fs from 'node:fs';
 
 declare global {
   interface Window {
-    __ember: any;
+    __game: any;
     __seen: any;
     __bot: any;
   }
@@ -41,7 +41,7 @@ export async function newMobilePage(
 export async function openGame(page: Page): Promise<void> {
   await page.goto('./');
   await expect(page.locator('#ovTitle')).toHaveClass(/show/);
-  await page.waitForFunction(() => !!window.__ember);
+  await page.waitForFunction(() => !!window.__game);
 }
 
 /** Auto-fight bot from prototype/tests/test_game.py: keeps HP above 50%, walks to the nearest foe and attacks. */
@@ -49,7 +49,7 @@ export function startBot(page: Page): Promise<void> {
   return page.evaluate(() => {
     window.__seen = { phase2: false, groggy: false, maxCombo: 0, waves: 0, slam: false };
     window.__bot = setInterval(() => {
-      const E = window.__ember, h = E.hero, g = E.game;
+      const E = window.__game, h = E.hero, g = E.game;
       if (g.mode !== 'play' || !h) return;
       if (h.hp < h.maxHp * 0.5) h.hp = h.maxHp * 0.5;
       const b = g.boss;

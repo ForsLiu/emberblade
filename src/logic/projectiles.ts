@@ -1,4 +1,5 @@
 // Projectiles and area attacks: sword wave, ground slam, imp bombs, boss shock ring.
+import { random } from './rng';
 import { G, ROOM } from './consts';
 import { W, sfx } from './state';
 import { rnd, clamp } from './util';
@@ -7,8 +8,11 @@ import { hitTarget } from './combat';
 import type { SlamSpec, WaveSpec } from './data';
 import type { Actor, BombProj, Facing, Mon, RingProj } from './types';
 
+/** The hero move that spawned a projectile, for damage stats. */
+const srcKey = (e: object): string => (e === W.hero && W.hero.mkey) || 'other';
+
 export function spawnWaveP(e: Facing, w: WaveSpec): void {
-  W.projs.push({ isProj: true, k: 'wave', x: e.x + e.face * 16, y: e.y, z: 16, vx: e.face * w.speed, face: e.face, life: w.range / w.speed, h: w, hit: new Set(), t: 0 });
+  W.projs.push({ isProj: true, k: 'wave', x: e.x + e.face * 16, y: e.y, z: 16, vx: e.face * w.speed, face: e.face, life: w.range / w.speed, h: w, hit: new Set(), t: 0, src: srcKey(e) });
   arcFx(e.x + e.face * 6, e.y, e.z + 22, e.face, 24, 1.0, -0.7, '#ffcf8a'); sfx('skill');
 }
 export function doSlam(e: Actor, s: SlamSpec): void {
@@ -16,7 +20,7 @@ export function doSlam(e: Actor, s: SlamSpec): void {
   W.parts.push({ t: 'ringfx', x: e.x, y: e.y, z: 0, r: 6, vr: 260, life: 0.35, max: 0.35, col: '#ffb347' });
   dbgPush(e.x - s.range, e.x + s.range, e.y, s.depth, 0, 30, 0, 0.25);
   for (const m of W.ents) if (!m.dead && Math.abs(m.x - e.x) < s.range && Math.abs(m.y - e.y) < s.depth && m.z < 30) hitTarget(e, m, { mult: s.mult, knock: 80, lift: s.lift, stun: 0.6, stop: 0.1 }, e.x);
-  if (s.wave) for (const d of [-1, 1]) W.projs.push({ isProj: true, k: 'gwave', x: e.x + d * 20, y: e.y, z: 0, vx: d * s.wave.speed, face: d, life: s.wave.range / s.wave.speed, h: { mult: s.wave.mult, knock: 70, lift: 150, stun: 0.5 }, hit: new Set(), t: 0 });
+  if (s.wave) for (const d of [-1, 1]) W.projs.push({ isProj: true, k: 'gwave', x: e.x + d * 20, y: e.y, z: 0, vx: d * s.wave.speed, face: d, life: s.wave.range / s.wave.speed, h: { mult: s.wave.mult, knock: 70, lift: 150, stun: 0.5 }, hit: new Set(), t: 0, src: srcKey(e) });
 }
 export function throwBomb(e: Mon): void {
   const h = W.hero!, tx = clamp(h.x + rnd(-10, 10), 20, ROOM.w - 20), ty = clamp(h.y + rnd(-6, 6), ROOM.top, ROOM.bot), T = 0.9, z0 = 20;
@@ -29,7 +33,7 @@ export function bossRing(e: Mon): void {
 function explode(p: BombProj): void {
   const hero = W.hero;
   shake(3); sfx('boom');
-  for (let i = 0; i < 14; i++) W.parts.push({ t: 'spark', x: p.x, y: p.y, z: 4, vx: rnd(-90, 90), vz: rnd(40, 160), life: 0.4, max: 0.4, size: rnd(2, 3), col: Math.random() < 0.5 ? '#ffb347' : '#ff5a2a', g: 400 });
+  for (let i = 0; i < 14; i++) W.parts.push({ t: 'spark', x: p.x, y: p.y, z: 4, vx: rnd(-90, 90), vz: rnd(40, 160), life: 0.4, max: 0.4, size: rnd(2, 3), col: random() < 0.5 ? '#ffb347' : '#ff5a2a', g: 400 });
   for (let i = 0; i < 8; i++) W.parts.push({ t: 'smoke', x: p.x + rnd(-10, 10), y: p.y, z: rnd(2, 14), vx: rnd(-20, 20), vz: rnd(10, 30), life: 0.7, max: 0.7, size: rnd(4, 7), col: '#3b3340' });
   W.parts.push({ t: 'ringfx', x: p.x, y: p.y, z: 0, r: 4, vr: 160, life: 0.22, max: 0.22, col: '#ffb347' });
   dbgPush(p.x - 30, p.x + 30, p.y, 14, 0, 30, 1, 0.25);
@@ -45,11 +49,11 @@ export function updateProjs(dt: number): void {
     p.t += dt;
     if (p.k === 'wave' || p.k === 'gwave') {
       p.x += p.vx * dt;
-      if (p.k === 'wave' && Math.random() < 0.7) W.parts.push({ t: 'ember', x: p.x - p.face * rnd(4, 14), y: p.y, z: p.z + rnd(-8, 8), vx: -p.face * 20, vz: rnd(-10, 10), life: 0.3, max: 0.3, size: 2, col: Math.random() < 0.5 ? '#ffb347' : '#ffe2b0' });
-      if (p.k === 'gwave' && Math.random() < 0.6) W.parts.push({ t: 'spark', x: p.x + rnd(-4, 4), y: p.y, z: 0, vx: 0, vz: rnd(60, 140), life: 0.25, max: 0.25, size: 2, col: '#ffb347', g: 300 });
+      if (p.k === 'wave' && random() < 0.7) W.parts.push({ t: 'ember', x: p.x - p.face * rnd(4, 14), y: p.y, z: p.z + rnd(-8, 8), vx: -p.face * 20, vz: rnd(-10, 10), life: 0.3, max: 0.3, size: 2, col: random() < 0.5 ? '#ffb347' : '#ffe2b0' });
+      if (p.k === 'gwave' && random() < 0.6) W.parts.push({ t: 'spark', x: p.x + rnd(-4, 4), y: p.y, z: 0, vx: 0, vz: rnd(60, 140), life: 0.25, max: 0.25, size: 2, col: '#ffb347', g: 300 });
       for (const m of W.ents) {
         if (m.dead || p.hit.has(m)) continue;
-        if (Math.abs(m.x - p.x) < 14 + m.w / 2 && Math.abs(m.y - p.y) < (p.k === 'wave' ? 18 : 22) && m.z < (p.k === 'wave' ? p.z + 18 : 14)) { p.hit.add(m); hitTarget(W.hero!, m, p.h, p.x - p.face * 40); }
+        if (Math.abs(m.x - p.x) < 14 + m.w / 2 && Math.abs(m.y - p.y) < (p.k === 'wave' ? 18 : 22) && m.z < (p.k === 'wave' ? p.z + 18 : 14)) { p.hit.add(m); hitTarget(W.hero!, m, p.h, p.x - p.face * 40, p.src); }
       }
       if (p.t >= p.life || p.x < 4 || p.x > ROOM.w - 4) p.dead = true;
     } else if (p.k === 'bomb') {

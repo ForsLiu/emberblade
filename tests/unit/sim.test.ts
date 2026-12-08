@@ -6,22 +6,17 @@ import { game, hooks, W, save } from '../../src/logic/state';
 import { inp, press } from '../../src/logic/input';
 import { nextWave, resetRun, tick } from '../../src/logic/flow';
 import { setupDemo } from '../../src/logic/title';
-
-/** Small seeded generator so every run is identical. */
-function seeded(seed: number): () => number {
-  let s = seed;
-  return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
-}
+import { fixSeed } from '../../src/logic/rng';
 
 beforeEach(() => {
-  vi.spyOn(Math, 'random').mockImplementation(seeded(42));
+  fixSeed(42);
   W.D = clone(DEFAULT_DATA);
   Object.assign(save, { gold: 0, lv: 0, equip: 0, best: '', mute: false });
   Object.assign(game, { god: false, slowmo: false, frozen: false, stepN: 0, freeSkills: false, showBoxes: false });
   for (const k in inp.held) inp.held[k] = false;
   resetRun();
 });
-afterEach(() => { vi.restoreAllMocks(); });
+afterEach(() => { fixSeed(null); });
 
 describe('waves', () => {
   it('first wave spawns 3 slimes and a skeleton', () => {

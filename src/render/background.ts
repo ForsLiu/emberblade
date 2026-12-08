@@ -1,6 +1,7 @@
 // Dungeon backdrop: pre-rendered brick wall, floor and vignette, live torches, and the exit door.
 import { VW, VH, ROOM } from '../logic/consts';
 import { game } from '../logic/state';
+import { fxRandom, makeLcg } from '../logic/rng';
 import { g, px, ell } from './gfx';
 
 const wallC = document.createElement('canvas'), floorC = document.createElement('canvas');
@@ -8,11 +9,10 @@ export const vign = document.createElement('canvas');
 /** Torch x positions on the wall layer; the wall scrolls at PAR of the camera speed. */
 const TORCH: number[] = [], PAR = 0.6;
 // Seeded random so the backdrop is the same every time
-let seed = 7;
-const srnd = (): number => (seed = seed * 16807 % 2147483647) / 2147483647;
+let srnd = makeLcg(7);
 
 export function prerender(): void {
-  seed = 11;
+  srnd = makeLcg(11);
   const WW = Math.ceil(VW + (ROOM.w - VW) * PAR) + 16, WH = ROOM.top + 2;
   wallC.width = WW; wallC.height = WH; const w = wallC.getContext('2d')!;
   let gr = w.createLinearGradient(0, 0, 0, WH); gr.addColorStop(0, '#100b16'); gr.addColorStop(1, '#271d2f'); w.fillStyle = gr; w.fillRect(0, 0, WW, WH);
@@ -70,7 +70,7 @@ export function drawBG(cam: number): void {
   const wx = Math.round(cam * PAR);
   g.drawImage(wallC, -wx, 0);
   for (const tx of TORCH) {
-    const x = tx - wx; if (x < -50 || x > VW + 50) continue; const fl = Math.random();
+    const x = tx - wx; if (x < -50 || x > VW + 50) continue; const fl = fxRandom();
     g.globalCompositeOperation = 'lighter'; const gr = g.createRadialGradient(x, 92, 2, x, 92, 48); gr.addColorStop(0, 'rgba(255,150,60,.34)'); gr.addColorStop(1, 'rgba(255,120,40,0)'); g.fillStyle = gr; g.fillRect(x - 48, 44, 96, 96); g.globalCompositeOperation = 'source-over';
     px(x - 3, 86 - fl * 2, 6, 9 + fl * 2, '#ff6a2a'); px(x - 2, 84 - fl * 3, 4, 8, '#ffb347'); px(x - 1, 89, 2, 4, '#fff3c4');
   }

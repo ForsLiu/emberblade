@@ -54,7 +54,7 @@ export type Actor = Hero | Mon;
 /** Anything that deals a hit: the hero, a monster, or a bare `{ team, atk }` (bombs, the boss ring). */
 export interface Attacker { team: number; atk?: number }
 
-export interface WaveProj { isProj: true; k: 'wave' | 'gwave'; x: number; y: number; z: number; vx: number; face: number; life: number; h: HitSpec; hit: Set<Actor>; t: number; dead?: boolean }
+export interface WaveProj { isProj: true; k: 'wave' | 'gwave'; x: number; y: number; z: number; vx: number; face: number; life: number; h: HitSpec; hit: Set<Actor>; t: number; dead?: boolean; src: string }
 export interface BombProj { isProj: true; k: 'bomb'; x: number; y: number; z: number; vx: number; vy: number; vz: number; tx: number; ty: number; t: number; T: number; atk: number; dead?: boolean }
 export interface RingProj { isProj: true; k: 'ring'; x: number; y: number; r: number; max: number; sp: number; hitHero: boolean; atk: number; t: number; dead?: boolean }
 export type Proj = WaveProj | BombProj | RingProj;

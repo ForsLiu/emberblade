@@ -14,6 +14,11 @@ describe('code structure', () => {
     expect(bad).toEqual([]);
   });
 
+  it('random numbers only come from src/logic/rng.ts', () => {
+    const bad = files('src').filter((f) => !f.endsWith(path.join('logic', 'rng.ts')) && /Math\.random/.test(fs.readFileSync(f, 'utf8')));
+    expect(bad).toEqual([]);
+  });
+
   it('no source file is over 400 lines', () => {
     const long = files('src').map((f) => [f, fs.readFileSync(f, 'utf8').split('\n').length] as const).filter(([, n]) => n > 400);
     expect(long).toEqual([]);
@@ -21,6 +26,6 @@ describe('code structure', () => {
 
   it('index.html loads the module entry and keeps the debug hook', () => {
     expect(fs.readFileSync('index.html', 'utf8')).toContain('<script type="module" src="./src/main.ts"></script>');
-    expect(fs.readFileSync('src/main.ts', 'utf8')).toContain('win.__ember =');
+    expect(fs.readFileSync('src/main.ts', 'utf8')).toContain('installDebugApi(win)');
   });
 });

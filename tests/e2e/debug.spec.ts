@@ -1,0 +1,51 @@
+import { test, expect, type Page } from '@playwright/test';
+import { collectErrors, VIEWPORTS } from './helpers';
+
+// BACKLOG 04: ?seed=N fixes the seed; window.__game.auto() clears the room the same way twice; stats() is filled in.
+
+async function playOnce(page: Page, button: string): Promise<{ stats: any; end: any }> {
+  await page.evaluate(() => Object.assign(window.__game.save, { gold: 0, lv: 0, equip: 0 }));
+  await page.click(`text=${button}`);
+  await expect.poll(() => page.evaluate(() => window.__game.state().mode)).toBe('play');
+  await page.evaluate(() => window.__game.auto(true));
+  await expect.poll(() => page.evaluate(() => window.__game.state().mode), { timeout: 150_000, intervals: [500] }).toBe('result');
+  return page.evaluate(() => {
+    const G = window.__game, s = G.state();
+    G.auto(false);
+    return { stats: G.stats(), end: { hp: s.hero.hp, gold: s.gold, equip: s.equip } };
+  });
+}
+
+test('seeded auto-fight replays exactly and stats() adds up', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: VIEWPORTS.desktop });
+  const page = await ctx.newPage();
+  const errors = collectErrors(page);
+  await page.goto('./?seed=4242');
+  await expect(page.locator('#ovTitle')).toHaveClass(/show/);
+  expect(await page.evaluate(() => window.__game.state().fixedSeed)).toBe(4242);
+
+  const a = await playOnce(page, '开始战斗');
+  await expect(page.locator('#ovResult')).toHaveClass(/show/);
+  const b = await playOnce(page, '再来一次');
+  expect(a.stats.seed).toBe(4242);
+  expect(b).toEqual(a);
+
+  const s = a.stats;
+  expect(s.deaths).toBe(0);
+  expect(s.maxCombo).toBeGreaterThan(1);
+  expect(s.dmgDealt).toBeGreaterThan(0);
+  const moves = Object.values(s.moves) as { uses: number; dmg: number; share: number }[];
+  expect(moves.reduce((t, m) => t + m.dmg, 0)).toBe(s.dmgDealt);
+  expect(moves.reduce((t, m) => t + m.share, 0)).toBeCloseTo(1, 6);
+  expect(s.moves.atk1.uses).toBeGreaterThan(0);
+  expect(Object.values(s.drops as Record<string, number>).reduce((t, n) => t + n, 0)).toBeGreaterThanOrEqual(1);
+
+  // the other helpers
+  expect(await page.evaluate(() => window.__game.addGold(500))).toBe(500 + b.end.gold);
+  await page.evaluate(() => window.__game.goto('title'));
+  await expect(page.locator('#ovTitle')).toHaveClass(/show/);
+  await page.evaluate(() => { const G = window.__game; G.wave(G.state().waves - 1); });
+  await expect.poll(() => page.evaluate(() => window.__game.game.boss?.kind)).toBe('boss');
+  expect(errors).toEqual([]);
+  await ctx.close();
+});
