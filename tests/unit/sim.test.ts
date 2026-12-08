@@ -87,7 +87,7 @@ describe('hero', () => {
 describe('full run', () => {
   it('a simple bot clears both rooms and the boss room, then walks into the last door', () => {
     const shown = vi.fn(); hooks.showResult = shown;
-    W.D.hero.atk = 1500; game.god = true;
+    W.D.hero.atk = 2000; game.god = true;
     nextWave();
     let phase2 = false; const roomsSeen: number[] = [];
     for (let i = 0; i < 60 * 240 && game.mode === 'play'; i++) {
