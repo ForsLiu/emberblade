@@ -73,15 +73,19 @@ function renderBackdrop(): void {
   g.setTransform(1, 0, 0, 1, 0, 0);
   const at = drawBackdrop();
   g.drawImage(vign, 0, 0);
-  // portrait crops around the guide's speaker (or the middle of the sky)
-  followView(at ? at.x : null);
-  const top = Math.round(view.top * cv.width / view.w);
+  // a narrow (portrait) view shows the whole picture scaled down to its width, so everyone in town is on screen
+  view.x0 = 0;
+  const k = Math.min(1, view.w / VW), top = Math.round(view.top * cv.width / view.w), worldH = cv.height - top;
+  const dh = Math.round(worldH * k), dy = top + Math.round((worldH - dh) / 2);
   cx.setTransform(1, 0, 0, 1, 0, 0); cx.imageSmoothingEnabled = false;
-  if (top > 0) { cx.fillStyle = '#0b0810'; cx.fillRect(0, 0, cv.width, top); }
-  cx.drawImage(buf, view.x0, 0, view.w, VH, 0, top, cv.width, cv.height - top);
+  cx.fillStyle = '#0b0d18'; cx.fillRect(0, 0, cv.width, dy);
+  cx.fillStyle = '#2c2838'; cx.fillRect(0, dy + dh, cv.width, cv.height - dy - dh);
+  cx.drawImage(buf, 0, 0, VW, VH, 0, dy, cv.width, dh);
+  if (townInfo.cur) townInfo.cur.fit = true;
   drawBubble(0);
   // only over the 落星镇 panel itself (not the opening lines, nor the bigger panels that cover the picture)
-  if (at && townInfo.cur && ui.curOv === 'ovTown') drawGuideBubble(townInfo.cur.guide, at);
+  const oy = (dy - top) / (cv.width / view.w);
+  if (at && townInfo.cur && ui.curOv === 'ovTown') drawGuideBubble(townInfo.cur.guide, { x: at.x * k, y: oy + at.y * k });
 }
 
 export function render(): void {

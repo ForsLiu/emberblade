@@ -68,8 +68,9 @@ function harold(x: number, y: number): void {
   px(x - 5, y - 30, 10, 22, TOWER_BLUE); for (let i = 0; i < 5; i++) px(x - 5 + i * 2, y - 8, 2, i % 2 ? 3 : 1, TOWER_BLUE); px(x - 5, y - 30, 2, 22, '#5a6aa8');
   ell(x, y - 34, 4, 4, SKIN); px(x - 4, y - 38, 8, 2, '#6a6a74');
   px(x - 3, y - 36, 7, 2, BRASS); px(x - 2, y - 36, 2, 2, '#4a6a7a'); px(x + 2, y - 36, 2, 2, '#4a6a7a');
-  // the gauntlet: much bigger than the arm, the tuning crystal set in its back (dim, lit people do not glow)
-  px(x + 3, y - 28, 3, 8, '#4a4e58'); px(x + 3, y - 21, 9, 9, '#4a4e58'); px(x + 3, y - 21, 9, 2, '#6a6e78'); px(x + 6, y - 18, 3, 3, '#7ab8c8');
+  // the gauntlet: much bigger than the arm, the tuning crystal set in its back (dull: cold cyan belongs to the long night)
+  px(x + 2, y - 29, 3, 3, TOWER_BLUE); px(x + 4, y - 28, 3, 3, SKIN_D); px(x + 6, y - 27, 3, 4, '#4a4e58');
+  px(x + 5, y - 31, 10, 10, '#4a4e58'); px(x + 5, y - 31, 10, 2, '#6a6e78'); px(x + 14, y - 31, 1, 10, '#2e3038'); px(x + 8, y - 28, 4, 4, '#8a7a5a');
 }
 
 /** 芬恩 (36): a bard in colourful minstrel clothes with a lute. */
@@ -97,9 +98,9 @@ function grin(x: number, y: number): void {
   px(x - 7, y - 25, 14, 15, '#7a6a4a'); px(x - 4, y - 19, 3, 3, '#2a2a2a');
   // wrench belt
   px(x - 7, y - 13, 14, 2, '#3a2618'); for (let i = 0; i < 4; i++) { px(x - 6 + i * 4, y - 12, 1, 5, '#9aa0a8'); px(x - 7 + i * 4, y - 8, 3, 1, '#9aa0a8'); }
-  ell(x, y - 29, 5, 5, SKIN); px(x - 2, y - 28, 2, 2, '#4a3a2a'); px(x - 2, y - 26, 5, 1, '#ffffff');
+  ell(x, y - 29, 5, 5, SKIN); px(x - 2, y - 28, 2, 2, '#4a3a2a'); px(x - 2, y - 26, 5, 1, IVORY);
   // goggles up on the forehead
-  px(x - 5, y - 34, 10, 2, '#3a2618'); px(x - 4, y - 35, 3, 3, BRASS); px(x + 1, y - 35, 3, 3, BRASS); px(x - 3, y - 34, 1, 1, '#7ab8c8'); px(x + 2, y - 34, 1, 1, '#7ab8c8');
+  px(x - 5, y - 34, 10, 2, '#3a2618'); px(x - 4, y - 35, 3, 3, BRASS); px(x + 1, y - 35, 3, 3, BRASS); px(x - 3, y - 34, 1, 1, '#9aa8b8'); px(x + 2, y - 34, 1, 1, '#9aa8b8');
 }
 
 /** 托比 (26): a skinny boy drummer with a small iron bucket as a helmet and a drum wider than himself on his chest. */

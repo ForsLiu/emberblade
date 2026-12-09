@@ -85,7 +85,7 @@ function drawTownLayer(): void {
   const tx = 150;
   px(tx - 12, 46, 24, STREET - 46, '#3e3e50'); px(tx - 12, 46, 3, STREET - 46, '#585870'); px(tx + 9, 46, 3, STREET - 46, '#2c2c3c');
   for (let y = 58; y < STREET; y += 14) px(tx - 12, y, 24, 1, '#30303e');
-  arch(tx - 6, STREET, 12, 22, OUTLINE);
+  arch(tx - 6, STREET, 12, 22, OUTLINE); arch(tx - 5, STREET, 10, 20, '#7a4a22');
   win(tx - 2, 80, 4, 8); win(tx - 2, 120, 4, 8);
   px(tx - 17, 40, 34, 6, '#2a2a36'); for (let i = 0; i < 6; i++) px(tx - 16 + i * 6, 32, 1, 8, '#2a2a36');
   px(tx - 9, 24, 18, 16, OUTLINE); px(tx - 7, 26, 14, 12, '#3a2a1a');
@@ -120,7 +120,7 @@ function drawTownLayer(): void {
   roof(350, 438, STREET - 96, STREET - 128, '#3a2224'); px(410, STREET - 122, 8, 20, '#2a2a34');
   arch(386, STREET, 14, 26, OUTLINE); arch(388, STREET, 10, 24, '#3a2416');
   win(362, STREET - 40, 14, 12); win(408, STREET - 40, 14, 12); win(362, STREET - 84, 8, 10); win(380, STREET - 84, 8, 10); win(400, STREET - 84, 8, 10); win(418, STREET - 84, 8, 10);
-  px(428, STREET - 70, 1, 6, '#2a2a30'); px(423, STREET - 64, 12, 10, WOOD); px(428, STREET - 62, 2, 6, LAMP_ORANGE); px(426, STREET - 60, 6, 2, LAMP_ORANGE);
+  px(428, STREET - 70, 1, 6, '#2a2a30'); px(423, STREET - 64, 12, 10, WOOD); px(428, STREET - 63, 2, 8, LAMP_ORANGE); px(425, STREET - 60, 8, 2, LAMP_ORANGE); px(427, STREET - 61, 4, 4, LAMP_ORANGE); px(431, STREET - 64, 1, 2, LAMP_ORANGE);
   lamp(382, STREET - 30); lamp(402, STREET - 30);
 
   // 8. town gate (440-480): a stone arch; beyond it, the night (mist drawn live)

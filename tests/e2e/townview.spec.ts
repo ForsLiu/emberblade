@@ -27,6 +27,8 @@ async function check(page: Page, tag: string, n: number, key: string, portrait: 
   });
   expect(r.backdrop).toBe('town');
   expect(r.town.lit).toBe(n);
+  // the whole 480-wide picture is on screen (portrait scales it to fit), so everyone lit can be seen
+  expect(r.town.fit).toBe(true);
   expect(r.town.people.map((p: { id: string }) => p.id).sort()).toEqual(['mag', 'pip', ...EIGHT.slice(0, n)].sort());
   expect(r.town.tier).toBe(n >= 4 ? 1 : 0);
   expect(r.town.windows.lit / r.town.windows.total).toBeCloseTo(n >= 4 ? 0.75 : 0.4, 1);
