@@ -34,7 +34,7 @@ const AI: Record<MonKind, (e: Mon, dt: number) => void> = {
     if (e.state === 'idle') {
       e.face = dx >= 0 ? 1 : -1; e.vx *= 0.8; e.vy *= 0.8;
       if (e.st > 0.3) {
-        if (Math.abs(dx) < A.range! && Math.abs(dy) < A.depth! && e.cd <= 0) go(e, 'wind');
+        if (Math.abs(dx) < A.range && Math.abs(dy) < A.depth && e.cd <= 0) go(e, 'wind');
         else { go(e, 'hop'); e.vz = 150; e.vx = Math.sign(dx || 1) * Math.min(sp * rnd(0.8, 1.2), Math.abs(dx) / (2 * 150 / G)); e.vy = Math.abs(dy) > 4 ? Math.sign(dy) * sp * 0.5 : 0; }
       }
     }
@@ -51,7 +51,7 @@ const AI: Record<MonKind, (e: Mon, dt: number) => void> = {
     const h = W.hero!, dx = h.x - e.x, dy = h.y - e.y, sp = W.D.monsters.skeleton.speed, A = W.D.monsters.skeleton.attacks.slash;
     if (e.state === 'idle' || e.state === 'walk') {
       e.face = dx >= 0 ? 1 : -1;
-      if (Math.abs(dx) < A.range! && Math.abs(dy) < A.depth! && e.cd <= 0) { go(e, 'wind'); e.vx = 0; e.vy = 0; }
+      if (Math.abs(dx) < A.range && Math.abs(dy) < A.depth && e.cd <= 0) { go(e, 'wind'); e.vx = 0; e.vy = 0; }
       else { approach(e, 38, sp); e.state = (e.vx || e.vy) ? 'walk' : 'idle'; }
     }
     else if (e.state === 'wind') { e.vx = 0; e.vy = 0; if (e.st > A.wind) { go(e, 'slash'); sfx('swing'); } }
@@ -61,15 +61,15 @@ const AI: Record<MonKind, (e: Mon, dt: number) => void> = {
   },
   imp(e) {
     const h = W.hero!, dx = h.x - e.x, dy = h.y - e.y, adx = Math.abs(dx), M = W.D.monsters.imp, sp = M.speed, S = M.attacks.smash, T = M.attacks.throw;
-    const close = adx < S.range!;
+    const close = adx < S.range;
     e.face = dx >= 0 ? 1 : -1;
     if (e.state === 'idle' || e.state === 'walk') {
-      if (e.cd <= 0 && close && Math.abs(dy) < S.depth!) { go(e, 'smash'); e.vx = 0; e.vy = 0; }
-      else if (e.cd <= 0 && !close && adx < T.range!) { go(e, 'throw'); e.vx = 0; e.vy = 0; }
+      if (e.cd <= 0 && close && Math.abs(dy) < S.depth) { go(e, 'smash'); e.vx = 0; e.vy = 0; }
+      else if (e.cd <= 0 && !close && adx < T.range) { go(e, 'throw'); e.vx = 0; e.vy = 0; }
       else if (adx > 200) { approach(e, 150, sp); e.state = 'walk'; }
       else {
         // close in: line up in depth until the slam can reach; farther off the old 16 px tolerance for throwing stays
-        const tol = close ? S.depth! - 2 : 16;
+        const tol = close ? S.depth - 2 : 16;
         e.vx = 0; e.vy = Math.abs(dy) > tol ? Math.sign(dy) * sp * 0.5 : 0; e.state = e.vy ? 'walk' : 'idle';
       }
     }
@@ -84,9 +84,9 @@ const AI: Record<MonKind, (e: Mon, dt: number) => void> = {
       case 'idle': case 'walk':
         e.armor = false; e.face = dx >= 0 ? 1 : -1;
         if (e.cd <= 0) {
-          if (adx < A.swing.range! && Math.abs(dy) < A.swing.depth!) { go(e, 'swingW'); break; }
+          if (adx < A.swing.range && Math.abs(dy) < A.swing.depth) { go(e, 'swingW'); break; }
           if (rage && random() < A.stomp.chance) { go(e, 'stompW'); break; }
-          if (adx > A.charge.range! && Math.abs(dy) < A.charge.depth!) { go(e, 'chargeW'); break; }
+          if (adx > A.charge.range && Math.abs(dy) < A.charge.depth) { go(e, 'chargeW'); break; }
         }
         approach(e, 62, sp); e.state = (e.vx || e.vy) ? 'walk' : 'idle'; break;
       case 'swingW': e.vx = 0; e.vy = 0; e.armor = true; if (e.st >= windOf(e, A.swing)) go(e, 'swing'); break;

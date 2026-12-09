@@ -88,7 +88,7 @@ test('d: thrown bomb shows its exact landing circle from the moment it leaves th
   await expect.poll(() => page.evaluate(() => window.__game.ents.some((e: { kind: string; state: string }) => e.kind === 'imp' && e.state !== 'spawn')), { timeout: 15000 }).toBe(true);
   await page.evaluate(() => {
     const G = window.__game, h = G.hero, imp = G.ents.find((e: { kind: string }) => e.kind === 'imp')!;
-    for (const e of G.ents) if (e !== imp) e.remove = true;
+    for (const e of G.ents) if (e !== imp) { e.remove = true; e.x = -999; }
     h.x = 380; h.y = 222; h.face = 1; imp.x = 240; imp.y = 222; imp.state = 'idle'; imp.st = 0; imp.cd = 0;
   });
   // freeze right after the throw: the bomb is still high in the air, its circle already on the floor

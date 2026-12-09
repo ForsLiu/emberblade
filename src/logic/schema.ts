@@ -49,10 +49,10 @@ const pair = z.tuple([num, num]);
  */
 const atk = { cat: z.enum(ATTACK_CATS), wind: num.min(0), windRage: opt, recover: num.min(0), recoverRage: opt, range: opt, depth: opt, cd: pair.optional(), hit: HitSpec.optional() };
 /** `active` s after the wind-up the `box` hits once; the swing lasts `dur` s. */
-const Swing = z.object({ ...atk, active: num, dur: num, box: Box });
+const Swing = z.object({ ...atk, range: num, depth: num, active: num, dur: num, box: Box });
 const AttackBase = z.object(atk);
 /** Lunge: jumps at the hero with `speed` / `jump` velocity; `box` hits while airborne (bottom -99: any height below it). */
-const SlimeData = z.object({ ...MonsterBase, attacks: z.object({ bite: z.object({ ...atk, speed: num, jump: num, box: Box }) }) });
+const SlimeData = z.object({ ...MonsterBase, attacks: z.object({ bite: z.object({ ...atk, range: num, depth: num, speed: num, jump: num, box: Box }) }) });
 const SkeletonData = z.object({ ...MonsterBase, attacks: z.object({ slash: Swing }) });
 /**
  * Imp (BACKLOG 18/19). `bomb`: the blast, an ellipse of `radius` × `depth` px on the ground, `height` px tall — the red
@@ -61,7 +61,7 @@ const SkeletonData = z.object({ ...MonsterBase, attacks: z.object({ slash: Swing
  */
 const ImpData = z.object({ ...MonsterBase,
   bomb: z.object({ radius: num, depth: num, height: num, hit: HitSpec }),
-  attacks: z.object({ throw: z.object({ ...atk, flight: num, aim: pair }), smash: z.object({ ...atk, fuse: num, dist: num }) }) });
+  attacks: z.object({ throw: z.object({ ...atk, range: num, flight: num, aim: pair }), smash: z.object({ ...atk, range: num, depth: num, fuse: num, dist: num }) }) });
 /**
  * Boss. `charge`: dashes at `speed` px/s for up to `dur` s, stopping `wall` px from a wall; the aim line shows the whole path.
  * `stomp` (phase 2, `chance` per decision): jumps with `jump` px/s and lands at `wind` s, sending a shock ring from `start` to
@@ -71,7 +71,7 @@ const ImpData = z.object({ ...MonsterBase,
 const BossData = z.object({ ...MonsterBase,
   attacks: z.object({
     swing: Swing,
-    charge: z.object({ ...atk, speed: num, dur: num, wall: num, box: Box }),
+    charge: z.object({ ...atk, range: num, depth: num, speed: num, dur: num, wall: num, box: Box }),
     stomp: z.object({ ...atk, chance: prob, jump: num, ring: z.object({ start: num, max: num, speed: num, width: num, height: num, squash: num }) }),
   }) });
 /** The three equipment slots (SPEC M1 装备): weapon adds attack %, armor adds HP, trinket adds crit chance. */

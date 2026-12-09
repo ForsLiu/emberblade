@@ -18,7 +18,8 @@ test('d: bomb imp slams a bomb at its feet instead of backing away', async ({ br
   // leave one imp, 40 px in front of the hero, ready to act
   const x0 = await page.evaluate(() => {
     const G = window.__game, h = G.hero, imp = G.ents.find((e: { kind: string }) => e.kind === 'imp')!;
-    for (const e of G.ents) if (e !== imp) e.remove = true;
+    // moved far off too: removal happens next frame, and until then crowd separation could nudge the imp
+    for (const e of G.ents) if (e !== imp) { e.remove = true; e.x = -999; }
     h.x = 300; h.y = 222; h.face = 1; imp.x = 340; imp.y = 222; imp.state = 'idle'; imp.st = 0; imp.cd = 0;
     return imp.x;
   });
