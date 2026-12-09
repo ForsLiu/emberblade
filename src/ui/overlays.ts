@@ -85,11 +85,15 @@ function applyData(): void {
   fixSave(); writeSave(); startGame();
 }
 function resetData(): void { W.D = clone(DEFAULT_DATA); dataReplaced(); try { localStorage.removeItem(DATA_KEY); } catch { /* storage blocked */ } $<HTMLTextAreaElement>('edText').value = JSON.stringify(W.D, null, 2); $('edErr').textContent = '已恢复默认数据'; }
+/** Opens or folds the portrait 菜单 (the system buttons). */
+function setMenu(open: boolean): void { $('tools').classList.toggle('open', open); $('bMenu').setAttribute('aria-expanded', String(open)); }
 export function setMute(m: boolean): void { Sfx.muted = m; save.mute = m; $('bMute').classList.toggle('off', m); }
 function toggleFS(): void { try { if (document.fullscreenElement) document.exitFullscreen(); else { const r = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); if (r && r.catch) r.catch(() => {}); } } catch { /* not allowed */ } }
 
 /** Runs a `data-act` button action (also used by keyboard shortcuts). */
 export function act(a: string): void {
+  // the portrait 菜单 folds up again once one of its buttons was used (the sound toggle keeps it open to show the state)
+  if (a === 'pause' || a === 'fs' || a === 'tune') setMenu(false);
   if (sceneAct(a)) return;
   switch (a) {
     case 'again': case 'restart': startGame(); break;
@@ -104,6 +108,7 @@ export function act(a: string): void {
     case 'pause': togglePause(); break;
     case 'mute': setMute(!Sfx.muted); writeSave(); break;
     case 'fs': toggleFS(); break;
+    case 'menu': setMenu(!$('tools').classList.contains('open')); break;
     case 'tune': toggleTune(); break;
   }
 }

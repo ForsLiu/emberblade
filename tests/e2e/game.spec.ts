@@ -7,7 +7,7 @@ test('desktop: manual controls, bot clears the room, forge, game over, data edit
   const ctx = await browser.newContext({ viewport: VIEWPORTS.desktop });
   const page = await ctx.newPage();
   const errors = collectErrors(page);
-  await openGame(page);
+  await openGame(page, '?dev');
   await page.screenshot({ path: `${SHOTS}/d_title.png` });
   // 《坠星》 names come from data/ (BACKLOG 17)
   await expect(page).toHaveTitle('坠星');
@@ -133,7 +133,7 @@ for (const [tag, vp] of [['m_land', VIEWPORTS.landscape], ['m_port', VIEWPORTS.p
   test(`${tag}: touch pad, skill button and joystick`, async ({ browser }) => {
     const { ctx, page } = await newMobilePage(browser, vp);
     const errors = collectErrors(page, `${tag} `);
-    await openGame(page);
+    await openGame(page, '?dev');
     await page.screenshot({ path: `${SHOTS}/${tag}_title.png` });
     await enterDungeon(page, 0, true);
     await expect.poll(() => page.evaluate(() => window.__game.game.mode)).toBe('play');

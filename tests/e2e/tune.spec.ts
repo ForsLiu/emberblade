@@ -38,7 +38,7 @@ test('desktop: tuning panel, debug tools, save / reset, editor rebuild', async (
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
   const page = await ctx.newPage();
   const errors = collectErrors(page);
-  await openGame(page);
+  await openGame(page, '?dev');
   await enterDungeon(page);
   await expect.poll(() => ember(page, () => window.__game.game.mode)).toBe('play');
   await page.waitForTimeout(1200);
@@ -197,11 +197,13 @@ for (const [tag, vp] of [['land', VIEWPORTS.landscape], ['port', VIEWPORTS.portr
   test(`${tag}: tuning panel on touch`, async ({ browser }) => {
     const { ctx, page } = await newMobilePage(browser, vp);
     const errors = collectErrors(page, `${tag} `);
-    await openGame(page);
+    await openGame(page, '?dev');
     await enterDungeon(page, 0, true);
     await expect.poll(() => ember(page, () => window.__game.game.mode)).toBe('play');
     await page.waitForTimeout(600);
     const sw = await page.evaluate(() => document.getElementById('stage')!.getBoundingClientRect().width);
+    // portrait folds the system buttons into 菜单
+    if (vp.height > vp.width) await page.tap('#bMenu');
     await page.tap('#bTune');
     await expect(page.locator('#tune')).toBeVisible();
     await page.waitForTimeout(100);

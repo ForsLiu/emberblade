@@ -37,9 +37,9 @@ export async function newMobilePage(
   return { ctx, page };
 }
 
-/** Opens the game and waits until the title screen and the debug hook are ready. */
-export async function openGame(page: Page): Promise<void> {
-  await page.goto('./');
+/** Opens the game (`query` e.g. '?dev' for the dev tools) and waits until the title screen and the debug hook are ready. */
+export async function openGame(page: Page, query = ''): Promise<void> {
+  await page.goto('./' + query);
   await expect(page.locator('#ovTitle')).toHaveClass(/show/);
   await page.waitForFunction(() => !!window.__game);
 }

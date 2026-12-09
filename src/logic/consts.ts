@@ -13,6 +13,8 @@ export const STEP = 1 / 60;
 export const TIER_COL = ['#c8c2b8', '#5aa9ff', '#b26bff', '#ff7ab8', '#ffd23f'];
 /** 预警红: ground warnings for enemy attacks only, never on a body (docs/ART.md). */
 export const WARN_RED = '#ff4040';
+/** 暗金: trim, weak spots at rest, the touch-layout pointer to an unseen boss (docs/ART.md). */
+export const DARK_GOLD = '#b08d57';
 /** 灯火橙: fire, lamps, explosions (docs/ART.md). */
 export const LAMP_ORANGE = '#ff8a2a';
 /**

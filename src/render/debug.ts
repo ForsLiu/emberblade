@@ -1,5 +1,6 @@
 // Dev overlays: hitboxes (H) and the frame-data bar for the hero's current move.
-import { VH, VW } from '../logic/consts';
+import { VH } from '../logic/consts';
+import { view } from './screen';
 import { game, W, dbg } from '../logic/state';
 import { clamp } from '../logic/util';
 import type { Actor } from '../logic/types';
@@ -48,8 +49,8 @@ export function drawFrameData(): void {
   const d = hero.state === 'move' ? hero.move : null;
   if (d) game.lastMove = { name: String(d.name || hero.mkey), dur: d.dur || 0.01, cancel: d.cancel || 0, hits: (d.hits || []).map((h) => h.t).concat(d.wave ? [d.wave.t] : []), multi: d.multi ? [d.multi.from, d.multi.to] : null, mt: hero.mt, live: true, inv: d.inv ? [d.inv[0], d.inv[1]] : null, armor: !!d.armor };
   else if (game.lastMove) game.lastMove.live = false;
-  const L = game.lastMove, bx = 10, by = VH - 28, bw = 140;
-  if (game.frozen) T(ui.touchMode ? '画面已冻结 · 点“下一帧”逐帧前进' : '画面已冻结 · 按 N 或点“下一帧”逐帧前进', VW / 2, 62, 7, '#7fd7ff', 'center', 800);
+  const L = game.lastMove, bx = 10, by = view.top + VH - 28, bw = 140;
+  if (game.frozen) T(ui.touchMode ? '画面已冻结 · 点“下一帧”逐帧前进' : '画面已冻结 · 按 N 或点“下一帧”逐帧前进', view.w / 2, view.top + 62, 7, '#7fd7ff', 'center', 800);
   if (!L) return;
   R(bx - 4, by - 15, bw + 8, 37, 'rgba(8,5,12,.85)');
   T(L.name + ' · 总 ' + L.dur.toFixed(2) + 's · 取消 ' + L.cancel.toFixed(2) + 's', bx, by - 8, 5, '#efe6d8', 'left', 800);

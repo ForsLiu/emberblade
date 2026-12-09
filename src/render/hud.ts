@@ -1,6 +1,6 @@
 // HUD drawn at screen resolution on top of the scaled pixel buffer: bars, gold, wave, combo, skill slots, numbers, banners.
 import { fmt, TXT } from '../logic/text';
-import { TIER_COL, VW, VH } from '../logic/consts';
+import { DARK_GOLD, TIER_COL, VH } from '../logic/consts';
 import type { SkillKey } from '../logic/data';
 import { game, W, save } from '../logic/state';
 import { clamp, fmtTime } from '../logic/util';
@@ -8,7 +8,8 @@ import { curEquip, weaponLv } from '../logic/gear';
 import { lastRoom, monName, rooms } from '../logic/rooms';
 import type { NumKind } from '../logic/types';
 import { ui } from '../ui/uiState';
-import { cx, S } from './screen';
+import { cx, S, view } from './screen';
+import { $ } from '../ui/dom';
 
 const FONT = '"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif';
 /** Outlined text at logical coordinates. */
@@ -31,8 +32,11 @@ export function drawHUD(): void {
   T('+' + weaponLv() + ' ' + eq.name, 7, 42, 5.5, TIER_COL[eq.tier] || '#ffffff', 'left', 800);
   T(fmt(TXT.hudRoom, { room: game.room + 1, rooms: rooms().length, time: fmtTime(game.stats.t) }), 7, 50, 5, '#cbbfd6', 'left', 700);
   let f = game.boss && !game.boss.remove ? game.boss : game.focus; if (f && f.remove) f = null;
+  hudInfo.bossBar = null;
   if (f) {
-    const M = D.monsters[f.kind], bx = 164, by = 8, bw = 170;
+    // portrait: the bar sits centred at the top of the world, under the hero panel strip
+    const M = D.monsters[f.kind], bw = 170, bx = view.top ? (view.w - bw) / 2 : 182, by = view.top + (view.top ? 4 : 8);
+    hudInfo.bossBar = { x: view.left + (bx - 1) * view.css, y: view.topPx + (by - 1) * view.css, w: (bw + 2) * view.css, h: 9 * view.css };
     if (f.kind === 'boss') {
       const bars = Math.max(1, ((M.bars ?? 0) | 0) || 1), per = f.maxHp / bars, rem = Math.max(0, f.hp), layer = Math.max(0, Math.ceil(rem / per)), k = layer ? (rem - (layer - 1) * per) / per : 0;
       const cols = ['#4caf50', '#3a8dde', '#9b5de5', '#f0a030', '#d83a3a'], c = cols[(layer + cols.length - 1) % cols.length], under = layer > 1 ? cols[(layer + cols.length - 2) % cols.length] : '#2a2133';
@@ -40,16 +44,16 @@ export function drawHUD(): void {
       T(monName('boss'), bx + 3, by + 3.5, 5.5, '#ffffff', 'left', 800); T('×' + layer, bx + bw - 3, by + 3.5, 6, '#ffd23f', 'right', 900);
     } else { bar(bx, by, bw, 6, f.hp / f.maxHp, '#d83a3a', '#ff8a7a'); T(M.name, bx + 3, by + 3, 5, '#ffffff', 'left', 800); }
   }
-  if (game.combo > 1) { const p = 1 + game.comboPop * 0.4; T(String(game.combo), 452, 96, 16 * p, '#ffd23f', 'right', 900); T(TXT.hudCombo, 454, 110, 6.5, '#ffb347', 'right', 800); }
+  if (game.combo > 1) { const p = 1 + game.comboPop * 0.4; T(String(game.combo), view.w - 28, view.top + 96, 16 * p, '#ffd23f', 'right', 900); T(TXT.hudCombo, view.w - 26, view.top + 110, 6.5, '#ffb347', 'right', 800); }
   if (!ui.touchMode) {
-    const ks: SkillKey[] = ['A', 'S', 'D', 'F'], x0 = VW / 2 - 60, y0 = VH - 29;
+    const ks: SkillKey[] = ['A', 'S', 'D', 'F'], x0 = view.w / 2 - 60, y0 = view.top + VH - 29;
     ks.forEach((k, i) => {
       const sk = D.skills[k]; if (!sk) return; const x = x0 + i * 31, y = y0, lack = hero.mp < sk.mp, cd = hero.cds[k] || 0;
       R(x, y, 27, 25, 'rgba(11,8,16,.86)'); cx.strokeStyle = lack ? '#7a3030' : '#5a4a6a'; cx.lineWidth = Math.max(1, S * 0.6); cx.strokeRect(x * S, y * S, 27 * S, 25 * S);
       T(String(sk.name).slice(0, 3), x + 13.5, y + 11, 5.5, lack ? '#8f8296' : '#efe6d8', 'center', 800); T(k, x + 2.5, y + 4.5, 4.5, '#ffb347', 'left', 900); T(String(sk.mp), x + 25, y + 21, 4.5, lack ? '#ff7a7a' : '#8ab4ff', 'right', 800);
       if (cd > 0) { const fr = clamp(cd / sk.cd, 0, 1); R(x, y + 25 * (1 - fr), 27, 25 * fr, 'rgba(4,2,8,.7)'); T(String(Math.ceil(cd)), x + 13.5, y + 13, 8, '#ffffff', 'center', 900); }
     });
-    if (game.stats.t < 25) T(TXT.hudKeys, VW / 2, VH - 36, 5, 'rgba(239,230,216,.78)', 'center', 700);
+    if (game.stats.t < 25) T(TXT.hudKeys, view.w / 2, view.top + VH - 36, 5, 'rgba(239,230,216,.78)', 'center', 700);
   }
 }
 
@@ -57,16 +61,50 @@ const NUM_COL: Record<NumKind, string> = { dmg: '#ffd23f', crit: '#ff7a2a', hurt
 export function drawNums(): void {
   for (const n of W.nums) {
     const a = 1 - clamp((n.t - 0.55) / 0.4, 0, 1); if (a <= 0) continue; cx.globalAlpha = a;
-    const pop = n.t < 0.08 ? 1.35 : 1, base = n.kind === 'crit' ? 12 : n.kind === 'hurt' ? 10 : n.kind === 'note' ? 7 : n.kind === 'brk' ? 13 : 9, yy = n.y - n.z - 8 - n.t * 30;
-    T(n.v, n.x - game.camX, yy, base * pop, NUM_COL[n.kind] || '#ffffff', 'center', 900);
-    if (n.kind === 'crit' && n.t < 0.5) T(TXT.hudCrit, n.x - game.camX, yy - 12, 6, '#ffd9a0', 'center', 800);
+    const pop = n.t < 0.08 ? 1.35 : 1, base = n.kind === 'crit' ? 12 : n.kind === 'hurt' ? 10 : n.kind === 'note' ? 7 : n.kind === 'brk' ? 13 : 9, yy = view.top + n.y - n.z - 8 - n.t * 30, xx = n.x - game.camX - view.x0;
+    T(n.v, xx, yy, base * pop, NUM_COL[n.kind] || '#ffffff', 'center', 900);
+    if (n.kind === 'crit' && n.t < 0.5) T(TXT.hudCrit, xx, yy - 12, 6, '#ffd9a0', 'center', 800);
   }
   cx.globalAlpha = 1;
 }
 
 export function drawBanner(): void {
-  if (game.banner) { const b = game.banner, a = b.t < 0.2 ? b.t / 0.2 : b.t > 1.7 ? 1 - (b.t - 1.7) / 0.5 : 1, sc = b.t < 0.2 ? 1.3 - b.t * 1.5 : 1; cx.globalAlpha = clamp(a, 0, 1); T(b.text, VW / 2, 96, 16 * sc, '#ffdcae', 'center', 900); cx.globalAlpha = 1; }
-  game.msgs.forEach((m, i) => { cx.globalAlpha = clamp(m.t > 2.6 ? 1 - (m.t - 2.6) / 0.6 : 1, 0, 1); T(m.text, VW / 2, (game.boss ? 40 : 30) + i * 11, 7, m.col, 'center', 800); });
+  if (game.banner) { const b = game.banner, a = b.t < 0.2 ? b.t / 0.2 : b.t > 1.7 ? 1 - (b.t - 1.7) / 0.5 : 1, sc = b.t < 0.2 ? 1.3 - b.t * 1.5 : 1; cx.globalAlpha = clamp(a, 0, 1); T(b.text, view.w / 2, view.top + 96, 16 * sc, '#ffdcae', 'center', 900); cx.globalAlpha = 1; }
+  game.msgs.forEach((m, i) => { cx.globalAlpha = clamp(m.t > 2.6 ? 1 - (m.t - 2.6) / 0.6 : 1, 0, 1); T(m.text, view.w / 2, view.top + (game.boss ? 40 : 30) + i * 11, 7, m.col, 'center', 800); });
   cx.globalAlpha = 1;
-  if (game.doorOpen && game.mode === 'play') { cx.globalAlpha = 0.55 + 0.45 * Math.sin(game.time * 5); T(lastRoom() ? TXT.hudDoor : TXT.hudDoorNext, VW - 110, 150, 8, '#ffdcae', 'center', 800); cx.globalAlpha = 1; }
+  if (game.doorOpen && game.mode === 'play') { cx.globalAlpha = 0.55 + 0.45 * Math.sin(game.time * 5); T(lastRoom() ? TXT.hudDoor : TXT.hudDoorNext, view.w - 110, view.top + 150, 8, '#ffdcae', 'center', 800); cx.globalAlpha = 1; }
+}
+
+/** Last boss pointer drawn (view coordinates, dir 'l' | 'r' | 'd'), for tests; null when none. */
+export const hudInfo = {
+  bossArrow: null as { x: number; y: number; dir: 'l' | 'r' | 'd' } | null,
+  /** The top bar (boss or focused monster) in CSS px, null when none was drawn. */
+  bossBar: null as { x: number; y: number; w: number; h: number } | null,
+};
+/**
+ * Touch layouts: when the boss is off the view or its body centre is behind the touch buttons, a small dark gold
+ * arrow on the view edge (or just above the buttons) points at it.
+ */
+export function drawBossArrow(): void {
+  hudInfo.bossArrow = null;
+  const b = game.boss;
+  if (!ui.touchMode || game.mode !== 'play' || !b || b.remove || b.dead) return;
+  const bx = b.x - game.camX - view.x0, by = view.top + b.y - b.z - b.h / 2, half = b.w / 2;
+  let a: { x: number; y: number; dir: 'l' | 'r' | 'd' } | null = null;
+  if (bx + half < 0 || bx - half > view.w) a = { x: bx < 0 ? 6 : view.w - 6, y: clamp(by, view.top + 24, view.top + VH - 12), dir: bx < 0 ? 'l' : 'r' };
+  else {
+    const r = $('btns').getBoundingClientRect();
+    if (r.width > 0) {
+      const lx = (r.left - view.left) / view.css, ly = (r.top - view.topPx) / view.css, lw = r.width / view.css, lh = r.height / view.css;
+      if (bx >= lx && bx <= lx + lw && by >= ly && by <= ly + lh) a = { x: clamp(bx, 8, view.w - 8), y: Math.max(view.top + 8, ly - 7), dir: 'd' };
+    }
+  }
+  if (!a) return;
+  hudInfo.bossArrow = a;
+  const s = 5, p = [[0, 0], [-s * 1.4, -s], [-s * 1.4, s]], ang = a.dir === 'l' ? Math.PI : a.dir === 'd' ? Math.PI / 2 : 0;
+  cx.globalAlpha = 0.75 + 0.25 * Math.sin(game.atime * 8);
+  cx.beginPath();
+  p.forEach(([px, py], i) => { const x = (a!.x + px * Math.cos(ang) - py * Math.sin(ang)) * S, y = (a!.y + px * Math.sin(ang) + py * Math.cos(ang)) * S; if (i) cx.lineTo(x, y); else cx.moveTo(x, y); });
+  cx.closePath(); cx.lineJoin = 'round'; cx.lineWidth = Math.max(2, S * 0.8); cx.strokeStyle = 'rgba(8,5,12,.92)'; cx.stroke(); cx.fillStyle = DARK_GOLD; cx.fill();
+  cx.globalAlpha = 1;
 }

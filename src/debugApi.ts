@@ -11,6 +11,7 @@ import { heroAtk, heroCrit, heroMaxHp, weaponLv } from './logic/gear';
 import { startGame, toTitle } from './ui/overlays';
 import { toTown } from './ui/scenes';
 import { ui } from './ui/uiState';
+import { hudInfo } from './render/hud';
 
 export type Scene = 'title' | 'town' | 'play';
 
@@ -30,7 +31,7 @@ function state() {
 export function installDebugApi(win: { __game?: unknown }): void {
   win.__game = {
     // live references (the e2e tests poke at these)
-    get game() { return game; }, get hero() { return W.hero; }, get ents() { return W.ents; }, get items() { return W.items; }, get D() { return W.D; }, get dbg() { return dbg; },
+    get game() { return game; }, get bossArrow() { return hudInfo.bossArrow; }, get bossBar() { return hudInfo.bossBar; }, get hero() { return W.hero; }, get ents() { return W.ents; }, get items() { return W.items; }, get D() { return W.D; }, get dbg() { return dbg; },
     save, inp, hitTarget, startGame,
     /** Plain snapshot of the current state. */
     state,
