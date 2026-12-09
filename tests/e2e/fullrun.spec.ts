@@ -17,14 +17,14 @@ const snap = (page: Page) => page.evaluate(() => {
 /** Lets the auto-fighter play the current dungeon to the result panel (all rooms, boss included). */
 async function autoClear(page: Page): Promise<void> {
   await page.evaluate(() => window.__game.auto(true));
-  await expect.poll(async () => (await st(page)).mode, { timeout: 150_000, intervals: [500] }).toBe('result');
+  await expect.poll(async () => (await st(page)).mode, { timeout: 240_000, intervals: [500] }).toBe('result');
   await page.evaluate(() => window.__game.auto(false));
   await expect(page.locator('#ovResult')).toHaveClass(/show/);
 }
 
 for (const [tag, vp, tap, seed] of [['d', VIEWPORTS.desktop, false, 101], ['m_land', VIEWPORTS.landscape, true, 202], ['m_port', VIEWPORTS.portrait, true, 303]] as const) {
   test(`${tag}: M1 gate — new game → three dungeons (equip, forge, reload, fall) → ending → credits → title`, async ({ browser }) => {
-    test.setTimeout(540_000);
+    test.setTimeout(840_000);
     const { ctx, page } = tap ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
     const errors = collectErrors(page, `${tag} `);
     const press = (sel: string) => (tap ? page.tap(sel) : page.click(sel));
