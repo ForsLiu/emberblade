@@ -92,13 +92,13 @@ export function updateMon(e: Mon, dt: number): void {
   const f = AI[e.kind]; if (f) f(e, dt);
 }
 
-/** Pushes overlapping grounded monsters apart (the boss does not move). */
+/** Pushes overlapping grounded monsters apart (the boss does not move); one already taken out this frame (`remove`) pushes no one. */
 export function separate(): void {
   const ents = W.ents;
   for (let i = 0; i < ents.length; i++) {
-    const a = ents[i]; if (a.dead || a.z > 0 || a.kind === 'prop') continue;
+    const a = ents[i]; if (a.dead || a.remove || a.z > 0 || a.kind === 'prop') continue;
     for (let j = i + 1; j < ents.length; j++) {
-      const b = ents[j]; if (b.dead || b.z > 0 || b.kind === 'prop') continue;
+      const b = ents[j]; if (b.dead || b.remove || b.z > 0 || b.kind === 'prop') continue;
       const dx = b.x - a.x, dy = b.y - a.y, rx = (a.w + b.w) * 0.4;
       if (Math.abs(dx) < rx && Math.abs(dy) < 6) { const p = (rx - Math.abs(dx)) * 0.5 * (dx >= 0 ? 1 : -1); if (a.kind !== 'boss' && a.kind !== 'dummy') a.x -= p * 0.5; if (b.kind !== 'boss' && b.kind !== 'dummy') b.x += p * 0.5; }
     }
