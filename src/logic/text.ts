@@ -10,7 +10,8 @@ export const TextSchema = z.object({
   tiers: z.array(s).min(1),
   titleMeta: s,
   resultTime: s, resultCombo: s, resultComboValue: s, resultHurt: s, resultGold: s, resultLoot: s, resultLootNone: s, lootItem: s,
-  fallMeta: s,
+  /** 陨落 panel: heading, the forgotten-thing line, and the small things it picks from (docs/STORY.md 陨落时忘掉的小事). */
+  fallTitle: s, fallForgot: s, forgotten: z.array(s).min(1),
   forgeMax: s, forgeNext: s, forgeOk: s, forgeFailDrop: s, forgeFailKeep: s,
   bagGet: s,
   hudGold: s, hudRoom: s, hudCombo: s, hudCrit: s, hudKeys: s, hudDoor: s, hudDoorNext: s,

@@ -1,4 +1,5 @@
 // What the hero owns and wears (BACKLOG 09): the bag, the three slots, stats from gear, and weapon enhancing.
+import { fixForgot } from './fall';
 import { random } from './rng';
 import { fmt, TXT } from './text';
 import { W, save, sfx, writeSave, type BagEntry } from './state';
@@ -78,6 +79,7 @@ export function fixSave(): void {
   }
   save.bag = bag; save.worn = worn;
   save.cleared = clamp(int(save.cleared), 0, W.D.dungeons.length);
+  fixForgot();
 }
 
 export type ForgeInfo = { max: true } | { max?: false; rate: number; cost: number };

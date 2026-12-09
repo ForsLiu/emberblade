@@ -1,4 +1,5 @@
 // Run flow: rooms and waves, room clear and the door to the next room, result and game over, the per-step update, the title demo and the fixed-step tick.
+import { pickForgotten } from './fall';
 import { fmt, TXT } from './text';
 import { MON, ROOM, VW, type MonKind } from './consts';
 import { game, W, dbg, save, sfx, writeSave, hooks } from './state';
@@ -77,7 +78,7 @@ function showResult(): void {
   markCleared(); writeSave();
   hooks.showResult(r); sfx('clear');
 }
-function gameOver(): void { if (game.mode !== 'play') return; game.mode = 'over'; writeSave(); hooks.showGameOver(); }
+function gameOver(): void { if (game.mode !== 'play') return; game.mode = 'over'; pickForgotten(); writeSave(); hooks.showGameOver(); }
 
 export function update(dt: number): void {
   const hero = W.hero!;

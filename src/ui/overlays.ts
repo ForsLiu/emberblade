@@ -8,6 +8,7 @@ import { TIER_COL } from '../logic/consts';
 import { tierName } from '../logic/text';
 import { nextWave, resetRun } from '../logic/flow';
 import { setupDemo } from '../logic/title';
+import { forgotLine } from '../logic/fall';
 import { Sfx } from '../audio';
 import { $ } from './dom';
 import { ui } from './uiState';
@@ -58,7 +59,8 @@ export function showResultPanel(rank: string): void {
   for (const [a, b] of rows) { const d = document.createElement('div'), s1 = document.createElement('span'), s2 = document.createElement('b'); s1.textContent = a; s2.textContent = b; d.append(s1, s2); box.append(d); }
   renderLoot(); showOv('ovResult');
 }
-export function showGameOverPanel(): void { $('oMeta').textContent = fmt(TXT.fallMeta, { time: fmtTime(game.stats.t), room: game.room + 1, gold: game.stats.gold }); showOv('ovOver'); }
+/** 陨落: 你陨落了。 and the thing forgotten this time (picked when the run ended, the last entry of save.forgot). */
+export function showGameOverPanel(): void { $('oTitle').textContent = TXT.fallTitle; $('oForgot').textContent = forgotLine(save.forgot[save.forgot.length - 1] ?? 0); showOv('ovOver'); }
 
 /** Equipment picked up in this run, in pickup order, colored by tier. */
 function renderLoot(): void {
