@@ -82,22 +82,22 @@ const AI: Record<MonKind, (e: Mon, dt: number) => void> = {
     if (e.phase === 1 && e.hp < e.maxHp * 0.5) { e.phase = 2; banner(fmt(TXT.bannerRage, { name: monName('boss') })); sfx('roar'); shake(4); }
     switch (e.state) {
       case 'idle': case 'walk':
-        e.armor = false; e.face = dx >= 0 ? 1 : -1;
+        e.face = dx >= 0 ? 1 : -1;
         if (e.cd <= 0) {
           if (adx < (swing.reach ?? 0) && Math.abs(dy) < (swing.depth ?? 0)) { go(e, 'swingW'); break; }
           if (rage && random() < (stomp.chance ?? 0)) { go(e, 'stompW'); break; }
           if (adx > (charge.minReach ?? 0) && Math.abs(dy) < (charge.depth ?? 0)) { go(e, 'chargeW'); e.cdir = e.face; break; }
         }
         approach(e, M.gap ?? 0, sp); e.state = (e.vx || e.vy) ? 'walk' : 'idle'; break;
-      case 'swingW': e.vx = 0; e.vy = 0; e.armor = true; if (e.st > wind(swing)) go(e, 'swing'); break;
-      case 'swing': e.armor = true; if (!e.hitDone && e.st > (swing.hitAt ?? 0)) { e.hitDone = true; meleeHits(e, { box: swing.box!, ...swing.hit }, false); shake(5); sfx('slam'); dust(e.x + e.face * 60, e.y, 10); } if (e.st > (swing.active ?? 0)) recover(swing); break;
+      case 'swingW': e.vx = 0; e.vy = 0; if (e.st > wind(swing)) go(e, 'swing'); break;
+      case 'swing': if (!e.hitDone && e.st > (swing.hitAt ?? 0)) { e.hitDone = true; meleeHits(e, { box: swing.box!, ...swing.hit }, false); shake(5); sfx('slam'); dust(e.x + e.face * 60, e.y, 10); } if (e.st > (swing.active ?? 0)) recover(swing); break;
       // the aim line (render/warnings.ts) follows cdir during the wind-up
-      case 'chargeW': e.vx = 0; e.vy = 0; e.armor = true; e.face = dx >= 0 ? 1 : -1; e.cdir = e.face; if (e.st > wind(charge)) { go(e, 'charge'); e.cx = chargeEnd(e, charge); sfx('roar'); } break;
+      case 'chargeW': e.vx = 0; e.vy = 0; e.face = dx >= 0 ? 1 : -1; e.cdir = e.face; if (e.st > wind(charge)) { go(e, 'charge'); e.cx = chargeEnd(e, charge); sfx('roar'); } break;
       case 'charge': {
         const box = charge.box!;
         // last step lands exactly on the stop point, so the charge never runs past its aim line
         const step = e.cdir * (charge.speed ?? 0); e.vx = Math.abs(e.cx - e.x) < Math.abs(step * dt) ? (e.cx - e.x) / dt : step;
-        e.armor = true; e.vy = 0; if (random() < 0.5) dust(e.x - e.cdir * 14, e.y, 1); dbgBox(e, box, 0.04);
+        e.vy = 0; if (random() < 0.5) dust(e.x - e.cdir * 14, e.y, 1); dbgBox(e, box, 0.04);
         if (!e.hitDone && boxHit(e, box, h)) { e.hitDone = true; hitTarget(e, h, charge.hit, e.x); }
         // it stops where the aim line ends (`time` at full speed, or the wall margin); the time check is only a safety net
         // for a charge slowed by knockback
@@ -106,13 +106,13 @@ const AI: Record<MonKind, (e: Mon, dt: number) => void> = {
       }
       case 'stompW': {
         // crouch, then jump so it lands (and the ring goes out) `wind` s after the wind-up started
-        e.vx = 0; e.vy = 0; e.armor = true; const air = 2 * (stomp.vz ?? 0) / G;
+        e.vx = 0; e.vy = 0; const air = 2 * (stomp.vz ?? 0) / G;
         if (!e.jumped && e.st >= wind(stomp) - air) { e.jumped = true; e.vz = stomp.vz ?? 0; }
         if (e.jumped && e.z <= 0 && e.vz <= 0 && e.st >= wind(stomp)) { bossRing(e, stomp); recover(stomp); } break;
       }
-      case 'recover': e.armor = false; e.vx *= 0.8; e.vy = 0; if (e.st > e.rec) { go(e, 'idle'); e.cd = e.atkCd * (rage ? M.rageCd ?? 1 : 1); } break;
+      case 'recover': e.vx *= 0.8; e.vy = 0; if (e.st > e.rec) { go(e, 'idle'); e.cd = e.atkCd * (rage ? M.rageCd ?? 1 : 1); } break;
       case 'flinch': e.vx *= 0.8; if (e.st > 0.2) go(e, 'idle'); break;
-      case 'interrupted': e.armor = false; e.vx = 0; e.vy = 0; if (e.st > (M.brkStun ?? 0)) { go(e, 'idle'); e.cd = 0.3; } break;
+      case 'interrupted': e.vx = 0; e.vy = 0; if (e.st > (M.brkStun ?? 0)) { go(e, 'idle'); e.cd = 0.3; } break;
       default: go(e, 'idle');
     }
   },
@@ -133,11 +133,11 @@ export function updateMon(e: Mon, dt: number): void {
     case 'spawn':
       e.vx = 0; e.vy = 0;
       if (e.kind === 'boss') { if (e.z <= 0 && e.st > 0.2) { go(e, 'idle'); e.cd = 1.2; e.inv = 0; shake(8); sfx('slam'); dust(e.x, e.y, 16); W.parts.push({ t: 'ringfx', x: e.x, y: e.y, z: 0, r: 8, vr: 320, life: 0.35, max: 0.35, col: LAMP_ORANGE }); } }
-      else if (e.st >= 0.6) go(e, 'idle');
+      else if (e.st >= (W.D.monsters[e.kind].spawnInv ?? 0)) go(e, 'idle');
       return;
     case 'hurt': e.vx *= 0.85; e.vy = 0; e.stun -= dt; if (e.stun <= 0) { go(e, 'idle'); e.juggle = 0; e.bounced = false; } return;
     case 'air': return;
-    case 'down': e.vx *= 0.8; e.vy = 0; if (e.st >= 0.8) { go(e, 'getup'); e.inv = 0.4; } return;
+    case 'down': e.vx *= 0.8; e.vy = 0; if (e.st >= 0.8) { go(e, 'getup'); e.inv = W.D.monsters[e.kind].getupInv ?? 0; } return;
     case 'getup': e.vx = 0; if (e.st >= 0.3) { go(e, 'idle'); e.juggle = 0; e.bounced = false; } return;
     case 'dead': e.vx *= 0.9; e.vy = 0; if (e.z <= 0 && e.st > (e.kind === 'boss' ? 1.8 : 0.75)) { dissolve(e); e.remove = true; } return;
   }

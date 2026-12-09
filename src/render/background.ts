@@ -66,14 +66,19 @@ export function prerender(): void {
   const rg = v.createRadialGradient(VW / 2, VH * 0.55, VH * 0.35, VW / 2, VH * 0.55, VW * 0.62); rg.addColorStop(0, 'rgba(0,0,0,0)'); rg.addColorStop(1, 'rgba(4,2,8,.6)'); v.fillStyle = rg; v.fillRect(0, 0, VW, VH);
 }
 
+/** Last flame size per torch. */
+const flicker: number[] = [];
 export function drawBG(cam: number): void {
   const wx = Math.round(cam * PAR);
   g.drawImage(wallC, -wx, 0);
-  for (const tx of TORCH) {
-    const x = tx - wx; if (x < -50 || x > VW + 50) continue; const fl = fxRandom();
+  TORCH.forEach((tx, i) => {
+    const x = tx - wx; if (x < -50 || x > VW + 50) return;
+    // the flames hold still while the game is frozen (frame-by-frame inspection, status-outline e2e)
+    if (!game.frozen) flicker[i] = fxRandom();
+    const fl = flicker[i] ?? 0;
     g.globalCompositeOperation = 'lighter'; const gr = g.createRadialGradient(x, 92, 2, x, 92, 48); gr.addColorStop(0, 'rgba(255,150,60,.34)'); gr.addColorStop(1, 'rgba(255,120,40,0)'); g.fillStyle = gr; g.fillRect(x - 48, 44, 96, 96); g.globalCompositeOperation = 'source-over';
     px(x - 3, 86 - fl * 2, 6, 9 + fl * 2, '#ff6a2a'); px(x - 2, 84 - fl * 3, 4, 8, '#ffb347'); px(x - 1, 89, 2, 4, '#fff3c4');
-  }
+  });
   g.drawImage(floorC, -Math.round(cam), ROOM.top - 4);
 }
 

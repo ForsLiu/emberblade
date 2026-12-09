@@ -4,6 +4,7 @@ import { game, W, save, newSave } from '../../src/logic/state';
 import { rating, resetRun } from '../../src/logic/flow';
 import { boxHit, breakable, hitTarget, makeMon } from '../../src/logic/combat';
 import { updateMon } from '../../src/logic/monsters';
+import { statusOf } from '../../src/logic/status';
 import { runStats } from '../../src/logic/stats';
 import { forgeInfo, forgeOnce, heroAtk } from '../../src/logic/gear';
 import { overrideRandom } from '../../src/logic/rng';
@@ -142,7 +143,7 @@ describe('hitTarget', () => {
     const b = ready('boss', 120), M = DEFAULT_DATA.monsters.boss;
     hitTarget(W.hero!, b, { mult: 1 }, 90);
     expect([b.state, b.vx, b.cd >= 0.5, b.kb, b.flash > 0, game.freeze > 0]).toEqual(['flinch', 20, true, M.push, true, true]);
-    b.state = 'swingW'; b.armor = true; hitTarget(W.hero!, b, { mult: 1 }, 150);
+    b.state = 'swingW'; hitTarget(W.hero!, b, { mult: 1 }, 150);
     expect([b.state, b.kb]).toEqual(['swingW', -M.push!]);
     b.brkCd = 1; hitTarget(W.hero!, b, { mult: 1, heavy: true }, 90);
     expect([b.state, b.kb]).toEqual(['swingW', M.pushHeavy]);
@@ -162,10 +163,10 @@ describe('hitTarget', () => {
   it('boss: a heavy hit interrupts a wind-up into a short hit-stun, shows 打断！ and counts it', () => {
     const b = ready('boss', 120), M = DEFAULT_DATA.monsters.boss;
     for (const w of ['swingW', 'chargeW', 'stompW']) {
-      b.state = w; b.st = 0.1; b.jumped = false; b.armor = true; b.brkCd = 0;
+      b.state = w; b.st = 0.1; b.jumped = false; b.brkCd = 0;
       expect(breakable(b), w).toBe(true);
       hitTarget(W.hero!, b, { mult: 1, heavy: true }, 90);
-      expect([b.state, b.armor, b.brkCd], w).toEqual(['interrupted', false, M.brkCd]);
+      expect([b.state, statusOf(b), b.brkCd], w).toEqual(['interrupted', null, M.brkCd]);
     }
     expect(runStats().bossInterrupts).toBe(3);
     expect(W.nums.some((n) => n.kind === 'brk' && n.v === '打断！')).toBe(true);
@@ -184,7 +185,7 @@ describe('hitTarget', () => {
     const b = ready('boss', 120), M = DEFAULT_DATA.monsters.boss;
     b.state = 'swingW'; hitTarget(W.hero!, b, { mult: 1, heavy: true }, 90);
     expect(b.state).toBe('interrupted');
-    b.state = 'chargeW'; b.st = 0; b.armor = true;
+    b.state = 'chargeW'; b.st = 0;
     expect(breakable(b)).toBe(false);
     hitTarget(W.hero!, b, { mult: 1, heavy: true }, 90);
     expect(b.state).toBe('chargeW');

@@ -12,7 +12,8 @@ export interface ActorBase extends Facing {
   hp: number; maxHp: number;
   /** State name; `st` is the time spent in it. */
   state: string; st: number;
-  stun: number; flash: number; inv: number; armor: boolean;
+  /** `inv`: invincibility time left; super armor comes from the move or AI state (logic/status.ts). */
+  stun: number; flash: number; inv: number;
   w: number; h: number;
   /** Knockback and launch multipliers. */
   km: number; lm: number;

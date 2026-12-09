@@ -9,5 +9,6 @@
   "run": 172,
   "jump": 330,
   "crit": 0.12,
-  "critDmg": 1.6
+  "critDmg": 1.6,
+  "getupInv": 0.6
 }

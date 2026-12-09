@@ -2,7 +2,11 @@
 import { VW, VH } from '../logic/consts';
 
 export const buf = document.createElement('canvas'); buf.width = VW; buf.height = VH;
-export const g = buf.getContext('2d')!;
+const main = buf.getContext('2d')!;
+/** The context px/ell and the sprites draw into: the world buffer, or another canvas inside `drawTo`. */
+export let g = main;
+/** Runs `fn` with every drawing helper pointed at `ctx` (same 480×270 coordinates). */
+export function drawTo(ctx: CanvasRenderingContext2D, fn: () => void): void { const prev = g; g = ctx; try { fn(); } finally { g = prev; } }
 /** When set, every px/ell draws in this colour (white hit flash). */
 let TINT: string | null = null;
 export function setTint(c: string | null): void { TINT = c; }

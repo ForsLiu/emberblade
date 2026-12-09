@@ -11,15 +11,18 @@ import { drawHero } from './heroSprite';
 import { DRAW_MON } from './monsterSprites';
 import { drawBanner, drawHUD, drawNums } from './hud';
 import { drawDebug, drawFrameData } from './debug';
+import { drawOutline } from './outline';
 
 function drawEnt(e: Actor, cam: number): void {
   const sx = Math.round(e.x - cam), sy = Math.round(e.y - e.z);
   if (sx < -90 || sx > VW + 90) return;
   if (e.state === 'dead' && e.kind !== 'boss' && e.st > 0.35 && Math.floor(e.st * 16) % 2 === 0) return;
-  let a = 1; if (e.state === 'spawn' && e.kind !== 'boss') a = clamp(e.st / 0.6, 0, 1);
-  if (e === W.hero && e.inv > 0 && e.state !== 'move' && Math.floor(game.atime * 20) % 2 === 0) a *= 0.5;
-  g.globalAlpha = a; setTint(e.flash > 0.06 ? '#ffffff' : null);
-  if (e.kind === 'hero') drawHero(e, sx, sy); else DRAW_MON[e.kind](e, sx, sy);
+  const draw = (x: number, y: number) => { if (e.kind === 'hero') drawHero(e, x, y); else DRAW_MON[e.kind](e, x, y); };
+  // status outline first, at full strength (a spawning monster fades in, its outline does not)
+  drawOutline(e, sx, sy, draw);
+  const fade = e.kind === 'hero' || e.kind === 'boss' ? 0 : W.D.monsters[e.kind].spawnInv ?? 0;
+  g.globalAlpha = e.state === 'spawn' && fade > 0 ? clamp(e.st / fade, 0, 1) : 1; setTint(e.flash > 0.06 ? '#ffffff' : null);
+  draw(sx, sy);
   setTint(null); g.globalAlpha = 1;
 }
 function drawItem(it: Item, cam: number): void {

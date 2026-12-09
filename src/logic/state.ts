@@ -4,7 +4,9 @@ import type { DbgBox, Hero, Item, Mon, Num, Part, Proj } from './types';
 
 export type Mode = 'title' | 'play' | 'pause' | 'result' | 'over';
 /** What the frame-data bar shows for the hero's current or last move. */
-export interface FrameInfo { name: string; dur: number; cancel: number; hits: number[]; multi: [number, number] | null; mt: number; live: boolean }
+export interface FrameInfo { name: string; dur: number; cancel: number; hits: number[]; multi: [number, number] | null; mt: number; live: boolean;
+  /** Invincible window and whether the whole move has super armor (the status row under the timeline). */
+  inv: [number, number] | null; armor: boolean }
 
 export interface Game {
   mode: Mode;
@@ -44,7 +46,8 @@ export interface World { D: GameData; hero: Hero | null; ents: Mon[]; projs: Pro
 export const W: World = { D: clone(DEFAULT_DATA), hero: null, ents: [], projs: [], parts: [], items: [], nums: [] };
 
 /** Attack boxes recorded for the hitbox overlay (only while it is on). */
-export const dbg: { boxes: DbgBox[] } = { boxes: [] };
+/** `noOutline`: hides status outlines (e2e compares frames with and without them; the status itself is unchanged). */
+export const dbg: { boxes: DbgBox[]; noOutline?: boolean } = { boxes: [] };
 
 /** One owned piece: `id` indexes `equipment`; `lv` is its enhance level (only weapons are enhanced; the level stays with that piece). */
 export interface BagEntry { id: number; lv: number; fails: number }

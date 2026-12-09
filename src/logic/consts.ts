@@ -15,6 +15,11 @@ export const TIER_COL = ['#c8c2b8', '#5aa9ff', '#b26bff', '#ff7ab8', '#ffd23f'];
 export const WARN_RED = '#ff4040';
 /** 灯火橙: fire, lamps, explosions (docs/ART.md). */
 export const LAMP_ORANGE = '#ff8a2a';
+/**
+ * Status outlines (docs/PILLARS.md 状态提示; combat cues, not part of the palette): super armor flips between red and
+ * yellow every ARMOR_FLIP s of game time; invincibility is plain white.
+ */
+export const ARMOR_RED = '#ff3b2f', ARMOR_YELLOW = '#ffd23f', INV_WHITE = '#ffffff', ARMOR_FLIP = 0.06;
 
 export type MonKind = 'slime' | 'skeleton' | 'imp' | 'boss';
 export const MON_KINDS: MonKind[] = ['slime', 'skeleton', 'imp', 'boss'];

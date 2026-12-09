@@ -26,7 +26,7 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_port', VIEWPO
     await page.evaluate(() => {
       const G = window.__game, b = G.game.boss, h = G.hero;
       h.x = b.x - 50; h.y = b.y; h.face = 1; b.face = -1;
-      b.state = 'swingW'; b.st = 0; b.armor = true; b.brkCd = 0; G.game.frozen = true;
+      b.state = 'swingW'; b.st = 0; b.brkCd = 0; G.game.frozen = true;
     });
     await page.waitForTimeout(250);
     await page.screenshot({ path: `${SHOTS}/${tag}_boss_windup.png` });
