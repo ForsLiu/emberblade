@@ -83,7 +83,7 @@
   - 强化（PILLARS“不学的 5”）：`data/enhance.json` 照 SPEC 去掉 `dropFrom`、加 `pity: 0.1`；背包每件加 `fails`（旧存档补 0）；失败不掉级、`fails + 1`，成功清零；成功率 = min(1, rates[lv] + fails × pity)。强化面板的成功率后面加“（炉子记着 {次数} 次）”，失败提示换成“这一锤不算！炉子给你记着数呢。”（`docs/STORY.md`“M2 用的文案·界面”），删掉 `forgeFailDrop`、`forgeFailKeep`。
   - 颜色（`docs/ART.md` 颜色规矩）：首领冲击环、出场光圈的 `#ffd27a` 换成灯火橙 `#ff8a2a`；炸弹小鬼眼睛 `#ffd23f` 换成灯火橙；删掉首领前摇时头顶的 `#ffffff` 闪烁；预警颜色统一成一个常量“预警红 `#ff4040`”。
   - 夜泥怪照卡重画（夜墨黑泥、灰褐硬壳、两点冷青眼，不要绿色）；骷髅兵眼眶改冷青、关节冒黑烟、剑身锈褐；品级色 `TIER_COL` 改成 `docs/ART.md` 的五个值。
-  - 加颜色测试：`src/render/monsterSprites.ts`、`src/render/warnings.ts`、`src/logic/projectiles.ts`、`src/logic/monsters.ts` 里不出现 `#ffd36b`、`#ffd27a`、`#ffd23f`；`#fff6d8` 只允许出现在标了 `// weak spot` 注释的行。
+  - 加颜色测试：`src/render/monsterSprites.ts`、`src/render/warnings.ts`、`src/logic/projectiles.ts`、`src/logic/monsters.ts` 里不出现 `#ffd27a`、`#ffd23f`；星光金 `#ffd36b` 和星光白 `#fff6d8` 只允许出现在标了 `// weak spot` 注释的行（首领和星骸魔像的弱点，和 SPEC M2 验收的颜色测试一致）。
   - 验收：单元测试“连点强化 200 次等级从不下降”“失败 k 次后成功率 = min(1, 基础 + 0.1k)，成功后清零”“旧存档的背包补上 fails”；颜色测试通过（先在旧代码上跑一次确认会失败）；e2e 截图看过夜泥怪、骷髅兵、炸弹小鬼和强化面板。
 
 - [ ] **21 手机布局：竖屏放大、按钮不挡画面、开发工具藏到 ?dev**
