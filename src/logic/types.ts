@@ -55,7 +55,8 @@ export type Actor = Hero | Mon;
 export interface Attacker { team: number; atk?: number }
 
 export interface WaveProj { isProj: true; k: 'wave' | 'gwave'; x: number; y: number; z: number; vx: number; face: number; life: number; h: HitSpec; hit: Set<Actor>; t: number; dead?: boolean; src: string }
-export interface BombProj { isProj: true; k: 'bomb'; x: number; y: number; z: number; vx: number; vy: number; vz: number; tx: number; ty: number; t: number; T: number; atk: number; dead?: boolean }
+/** A thrown bomb flies for `T` s; a `fuse` bomb (slammed down by an imp) sits on the ground and goes off after `T` s. */
+export interface BombProj { isProj: true; k: 'bomb'; x: number; y: number; z: number; vx: number; vy: number; vz: number; tx: number; ty: number; t: number; T: number; atk: number; dead?: boolean; fuse?: boolean }
 export interface RingProj { isProj: true; k: 'ring'; x: number; y: number; r: number; max: number; sp: number; hitHero: boolean; atk: number; t: number; dead?: boolean }
 export type Proj = WaveProj | BombProj | RingProj;
 

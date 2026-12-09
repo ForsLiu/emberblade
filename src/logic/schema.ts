@@ -34,7 +34,12 @@ const MonsterData = z.object({ name: z.string(), hp: num, atk: num, speed: num, 
    * Boss only (BACKLOG 16): knockback speed of a hit and of a heavy hit, its per-frame decay, the closest it pushes the boss
    * to a wall (px); interrupt stun time and cooldown in seconds.
    */
-  push: opt, pushHeavy: opt, pushDecay: opt, pushWall: opt, brkStun: opt, brkCd: opt });
+  push: opt, pushHeavy: opt, pushDecay: opt, pushWall: opt, brkStun: opt, brkCd: opt,
+  /**
+   * Imp only (BACKLOG 18): when the hero is closer than `range` px it raises a bomb for `wind` s and slams it down `dist` px
+   * in front of itself, where it goes off after `fuse` s. It never backs away.
+   */
+  smash: z.object({ range: num, wind: num, fuse: num, dist: num }).optional() });
 /** The three equipment slots (SPEC M1 装备): weapon adds attack %, armor adds HP, trinket adds crit chance. */
 export const SLOTS = ['weapon', 'armor', 'trinket'] as const;
 const Equip = z.object({ name: z.string(), slot: z.enum(SLOTS), tier: num, atk: opt, hp: opt, crit: opt, desc: z.string().optional() });
