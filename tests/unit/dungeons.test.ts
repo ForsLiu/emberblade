@@ -11,6 +11,7 @@ import { dropPool, markCleared, monMult, monName, unlocked } from '../../src/log
 import { fixSave } from '../../src/logic/gear';
 import { fixSeed } from '../../src/logic/rng';
 import { setBot } from '../../src/logic/bot';
+import { runStats } from '../../src/logic/stats';
 
 beforeEach(() => {
   fixSeed(11);
@@ -73,6 +74,23 @@ describe('auto-fight', () => {
       expect(names(game.loot)).toEqual(expect.arrayContaining([expect.toBeOneOf(D[d].drops!.boss)]));
     }
     expect(save.cleared).toBe(3);
+  });
+});
+
+describe('replays', () => {
+  it('a fixed seed replays a run exactly, whatever the clocks say when it starts (BACKLOG 15)', () => {
+    fixSeed(4242);
+    const once = (time: number, lastNote: number) => {
+      // menus and the last run leave the real-time clock and the note throttle (冷却中 / 魔力不足) somewhere
+      Object.assign(game, { time, lastNote, atime: time });
+      Object.assign(save, newSave()); run(0); nextWave(); setBot(true);
+      for (let i = 0; i < 60 * 900 && game.mode === 'play'; i++) tick(STEP);
+      setBot(false);
+      return { mode: game.mode, stats: runStats() };
+    };
+    const a = once(0, 0);
+    expect(a.mode).toBe('result');
+    for (const [t, n] of [[90.17, 87.78], [3, 0], [4321.1, 4300]]) expect(once(t, n), `time ${t}, lastNote ${n}`).toEqual(a);
   });
 });
 

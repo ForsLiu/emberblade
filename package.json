@@ -11,7 +11,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "check": "tsc --noEmit && vitest run",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "balance": "vitest run --config scripts/balance/vitest.config.ts --disableConsoleIntercept"
   },
   "devDependencies": {
     "@playwright/test": "^1.63.0",
