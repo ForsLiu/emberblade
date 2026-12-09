@@ -32,7 +32,6 @@ export function drawCore(cam: number): void {
   g.globalAlpha = 0.25 * tw; ell(sx, sy, r * 2.4, r * 2.4, STAR_GOLD); g.globalAlpha = 1;
   g.fillStyle = STAR_GOLD; g.beginPath(); g.moveTo(sx, sy - r * 1.4); g.lineTo(sx + r, sy); g.lineTo(sx, sy + r * 1.4); g.lineTo(sx - r, sy); g.closePath(); g.fill();
   px(sx - Math.max(1, r * 0.4), sy - Math.max(1, r * 0.4), Math.max(1, Math.round(r * 0.8)), Math.max(1, Math.round(r * 0.8)), STAR_WHITE);
-  if (Math.floor(game.atime * 20) % 2) W.parts.length < 400 && W.parts.push({ t: 'spark', x: p.x, y: p.y, z: p.z, vx: 0, vy: 0, vz: 10, life: 0.25, max: 0.25, size: 1, col: STAR_GOLD });
 }
 
 /** What the skill card says now (for tests), null when it is not shown. */

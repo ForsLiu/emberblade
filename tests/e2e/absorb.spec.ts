@@ -50,13 +50,15 @@ test('d: absorbing 老霍克\'s star core: hero locked, skill card, training pos
   await page.waitForTimeout(150);
   await page.screenshot({ path: `${SHOTS}/d_absorb_core.png` });
   // the hero does not move while the core flies in
+  // the hero does not move while the core flies in: hold ← while frozen, then step 12 frames (still inside the 1.6 s)
   const x0 = await page.evaluate(() => window.__game.hero.x);
-  await page.evaluate(() => { window.__game.game.frozen = false; });
   await page.keyboard.down('ArrowLeft');
-  await page.waitForTimeout(200);
+  await page.evaluate(() => { window.__game.game.stepN = 12; });
+  await expect.poll(() => page.evaluate(() => window.__game.game.stepN)).toBe(0);
   const still = await page.evaluate(() => [window.__game.game.absorb?.on, window.__game.hero.x]);
   await page.keyboard.up('ArrowLeft');
-  if (still[0]) expect(still[1]).toBe(x0);
+  expect(still).toEqual([true, x0]);
+  await page.evaluate(() => { window.__game.game.frozen = false; });
 
   await freezeWhen(page, 'card');
   await page.waitForTimeout(150);

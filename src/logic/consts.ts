@@ -34,5 +34,6 @@ export const MON: Record<MonKind, { w: number; h: number; km: number; lm: number
   skeleton: { w: 16, h: 38, km: 1, lm: 1 },
   imp: { w: 14, h: 22, km: 1.25, lm: 1.15 },
   boss: { w: 40, h: 66, km: 0.12, lm: 0 },
-  dummy: { w: 18, h: 36, km: 0, lm: 0 },
+  /** Size comes from data/absorb.json (`dummy`); it is never knocked back or launched. */
+  dummy: { w: 0, h: 0, km: 0, lm: 0 },
 };
