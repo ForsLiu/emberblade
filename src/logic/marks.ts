@@ -1,0 +1,64 @@
+// Boss `marks` moves (BACKLOG 28, SPEC M2 数据改动): a row of spots on the ground that go off one after another. The spots
+// are placed (and drawn, render/warnings.ts) at the very start of the wind-up, exactly where they will hit; nothing moves
+// them afterwards. `from`: `self` measured from the boss's front, `hero` from the hero's feet, `floor` spread over the
+// whole floor every `step` px with `safe` gaps `safeW` wide left open.
+import { ROOM } from './consts';
+import { W, sfx } from './state';
+import { random } from './rng';
+import { clamp, rnd } from './util';
+import { dbgPush, shake } from './fx';
+import { hitTarget } from './combat';
+import { inEllipse, type Ellipse } from './zones';
+import type { BossAttack } from './data';
+import type { Mark, Mon } from './types';
+
+/** Night ink and its cold cyan edge (docs/ART.md 老霍克 落雾). */
+export const FOG_INK = '#0b0d18', FOG_EDGE = '#5fd0e0';
+
+/** The ground a spot hits: `radius` wide, `hitDepth` deep (the drawn circle is this same ellipse). */
+export const markZone = (m: Mark, A: BossAttack): Ellipse => ({ x: m.x, y: m.y, rx: A.radius ?? 0, ry: A.hitDepth ?? 0 });
+
+/** Centres of the `safe` gaps of a `floor` move: random, inside the room, never overlapping each other. */
+function gaps(A: BossAttack): number[] {
+  const w = A.safeW ?? 0, out: number[] = [];
+  for (let tries = 0; out.length < (A.safe ?? 0) && tries < 50; tries++) {
+    const c = w / 2 + 20 + random() * (ROOM.w - w - 40);
+    if (out.every((o) => Math.abs(o - c) >= w * 1.5)) out.push(c);
+  }
+  return out;
+}
+
+/** Where the spots of move A go, and when each goes off (s into the attack): `delay` for the first, `stagger` apart. */
+export function placeMarks(e: Mon, A: BossAttack): Mark[] {
+  const h = W.hero!, mid = (ROOM.top + ROOM.bot) / 2, at = (i: number) => (A.delay ?? 0) + i * (A.stagger ?? 0);
+  let pts: [number, number][];
+  if (A.from === 'floor') {
+    const step = A.step || 56, r = A.radius ?? 0, open = gaps(A), w = A.safeW ?? 0;
+    pts = [];
+    for (let x = step / 2; x < ROOM.w; x += step) if (open.every((c) => Math.abs(x - c) >= w / 2 + r)) pts.push([x, mid]);
+  } else {
+    const [bx, by, f] = A.from === 'hero' ? [h.x, h.y, 1] : [e.x, e.y, e.face];
+    pts = (A.marks ?? []).map(([mx, my]) => [bx + f * mx, by + my]);
+  }
+  return pts.map(([x, y], i) => ({ x: clamp(x, 20, ROOM.w - 20), y: clamp(y, ROOM.top, ROOM.bot), at: at(i), done: false }));
+}
+
+/** One step of the attack after the wind-up: each spot goes off at its time; the move ends after the last one. */
+export function marksAct(e: Mon, A: BossAttack, done: () => void): void {
+  const h = W.hero;
+  for (const m of e.mk) {
+    if (m.done || e.st < m.at) continue;
+    m.done = true;
+    const z = markZone(m, A);
+    fogBurst(z); dbgPush(z.x - z.rx, z.x + z.rx, z.y, z.ry, 0, A.top ?? 0, 1, 0.25);
+    if (h && !h.dead && inEllipse(z, h.x, h.y) && h.z < (A.top ?? 0)) hitTarget(e, h, A.hit, m.x);
+  }
+  if (e.mk.every((m) => m.done)) done();
+}
+
+/** Ink puffs and a cyan edge where a spot goes off. */
+function fogBurst(z: Ellipse): void {
+  shake(2); sfx('slam');
+  for (let i = 0; i < 8; i++) W.parts.push({ t: 'smoke', x: z.x + rnd(-z.rx, z.rx) * 0.8, y: z.y, z: rnd(0, 10), vx: rnd(-15, 15), vz: rnd(10, 30), life: 0.6, max: 0.6, size: rnd(4, 8), col: FOG_INK });
+  W.parts.push({ t: 'ringfx', x: z.x, y: z.y, z: 0, r: z.rx * 0.5, vr: 60, life: 0.3, max: 0.3, col: FOG_EDGE });
+}

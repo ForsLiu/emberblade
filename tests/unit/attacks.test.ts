@@ -42,7 +42,8 @@ describe('attack data (BACKLOG 19)', () => {
   it('every monster and boss attack is in the data, with a category', () => {
     expect(attacks().map(([n, a]) => `${n}:${a.kind}`)).toEqual([
       'slime.bite:melee', 'skeleton.slash:melee', 'imp.throw:projectile', 'imp.smash:area',
-      ...['hawk', 'buck', 'harold'].flatMap((id) => [`${id}.swing:sweep`, `${id}.stomp:screen`, `${id}.charge:line`]),
+      'hawk.sweep:sweep', 'hawk.thrust:melee', 'hawk.spin:sweep', 'hawk.fog:area',
+      ...['buck', 'harold'].flatMap((id) => [`${id}.swing:sweep`, `${id}.stomp:screen`, `${id}.charge:line`]),
     ]);
   });
 
@@ -64,7 +65,8 @@ describe('attack data (BACKLOG 19)', () => {
   });
 
   it('the ones the feedback asked to fix', () => {
-    const b = DEFAULT_DATA.bosses.hawk.attacks, i = DEFAULT_DATA.monsters.imp.attacks;
+    // the M1 shared moves live on in the bosses not yet redrawn from their card (老霍克 has his own since BACKLOG 28)
+    const b = DEFAULT_DATA.bosses.buck.attacks, i = DEFAULT_DATA.monsters.imp.attacks;
     expect(b.charge.wind).toBeGreaterThanOrEqual(0.8);
     expect(b.swing.rageWind).toBeGreaterThanOrEqual(0.6);
     expect(b.stomp.wind).toBeGreaterThanOrEqual(1.2);
@@ -89,25 +91,28 @@ afterEach(() => { fixSeed(null); });
 function run(sec: number, done: () => boolean = () => false): number {
   let t = 0; for (; t < sec && !done(); t += STEP) tick(STEP); return t;
 }
-function boss(x: number, y: number, bid = 'hawk'): Mon {
+/** The M1 shared moves (swing, stomp, charge) are tested on a boss that still has them; 老霍克's own moves have their own tests. */
+const M1 = 'buck';
+function boss(x: number, y: number, bid = M1): Mon {
   const b = makeMon('boss', x, y, bid); b.state = 'idle'; b.inv = 0; b.cd = 99; W.ents.push(b); game.boss = b; return b;
 }
 /** Starts boss move `mv` (its wind-up) right now. */
 function start(b: Mon, mv: string): void { go(b, 'wind'); b.mv = mv; }
+const SHARED = () => W.D.bosses[M1].attacks;
 const HAWK = () => W.D.bosses.hawk.attacks;
 const hurt = (hp0: number) => W.hero!.hp < hp0;
 
 describe('wind-up timing in play', () => {
   it('the shock ring goes out the stomp wind-up time after it starts', () => {
     const h = W.hero!; h.x = 200; h.y = 222;
-    const b = boss(520, 222), A = HAWK().stomp; start(b, 'stomp');
+    const b = boss(520, 222), A = SHARED().stomp; start(b, 'stomp');
     const t = run(3, () => W.projs.some((p) => p.k === 'ring'));
     expect(t).toBeGreaterThanOrEqual(A.wind - STEP / 2);
     expect(t).toBeLessThan(A.wind + 0.1);
   });
 
   it('the boss can be interrupted all through the crouch before its jump, not after take-off', () => {
-    const A = HAWK().stomp, takeOff = A.wind - 2 * (A.vz ?? 0) / G, heavy = W.D.moves.atk3.hits![0];
+    const A = SHARED().stomp, takeOff = A.wind - 2 * (A.vz ?? 0) / G, heavy = W.D.moves.atk3.hits![0];
     for (const [at, ok] of [[takeOff - 0.05, true], [takeOff + 0.05, false]] as const) {
       resetRun(); game.wave = 99;
       const h = W.hero!, b = boss(520, 222); h.x = 470; h.y = 222; b.brkCd = 0; start(b, 'stomp');
@@ -119,7 +124,7 @@ describe('wind-up timing in play', () => {
 
   it('charge and swing wait their wind-up (rage too) before moving or hitting', () => {
     const h = W.hero!; h.x = 470; h.y = 222;
-    const A = HAWK();
+    const A = SHARED();
     for (const [mv, a] of [['charge', A.charge], ['swing', A.swing]] as const) for (const rage of [false, true]) {
       const b = boss(520, 222); b.phase = rage ? 2 : 1; if (rage) b.hp = 1000; start(b, mv);
       const t = run(3, () => b.state !== 'wind');
@@ -151,7 +156,7 @@ describe('warnings match the hits (BACKLOG 19)', () => {
   });
 
   it('shock ring: hits anywhere inside the drawn reach, never outside it, and a jump clears it', () => {
-    const A = HAWK().stomp;
+    const A = SHARED().stomp;
     // points at normalized radius s of the drawn ellipse, dy px off the boss's row (the room is shallower than the ellipse)
     for (const [sr, dy, z, hit] of [[0.97, 0, 0, true], [1.03, 0, 0, false], [0.97, 30, 0, true], [1.03, 30, 0, false], [0.97, -30, 0, true], [0.5, 20, 0, true], [-0.97, 0, 0, true], [0.5, 0, 40, false]] as const) {
       resetRun(); game.wave = 99;
@@ -166,7 +171,7 @@ describe('warnings match the hits (BACKLOG 19)', () => {
   });
 
   it('charge: the aim line is the strip the charge sweeps; a hero just past its end or beside it is not hit', () => {
-    const A = HAWK().charge;
+    const A = SHARED().charge;
     // [hero x relative to the lane's far end (minus body overlap), hero depth offset relative to the lane edge, hit?]
     for (const [fx, fy, hit] of [[-2, 0, true], [2, 0, false], [-60, -2, true], [-60, 2, false]] as const) {
       resetRun(); game.wave = 99;
@@ -201,6 +206,7 @@ describe('warnings match the hits (BACKLOG 19)', () => {
 const EFFECT: Partial<Record<BossAttack['do'], (b: Mon) => boolean>> = {
   dash: (b) => b.state === 'act',
   ring: () => W.projs.some((p) => p.k === 'ring'),
+  marks: (b) => b.mk.some((m) => m.done),
 };
 
 describe('boss ground warnings come early enough (BACKLOG 22)', () => {
@@ -218,6 +224,68 @@ describe('boss ground warnings come early enough (BACKLOG 22)', () => {
       expect(shown, `${id}.${name}: a warning is drawn`).toBeGreaterThanOrEqual(0);
       expect(t - shown, `${id}.${name} rage=${rage}: warning to effect`).toBeGreaterThanOrEqual(MIN[a.kind] - STEP / 2);
     }
+  });
+});
+
+describe('marks: ground spots (BACKLOG 28)', () => {
+  /** Runs boss move `mv` (a `marks` move of 老霍克, or `A` swapped in) with the hero held at (hx, hy, hz); true if the hero was hit. */
+  function spot(hx: (b: Mon) => number, hy: (b: Mon) => number, hz = 0, A?: BossAttack, rage = true): { hit: boolean; b: Mon } {
+    resetRun(); game.wave = 99;
+    if (A) W.D.bosses.hawk.attacks.fog = A;
+    const h = W.hero!, b = boss(400, 222, 'hawk'); b.face = 1; b.phase = rage ? 2 : 1; h.x = 300; h.y = 222; start(b, 'fog');
+    tick(STEP); // the wind-up places the spots
+    const hp0 = h.hp, x = hx(b), y = hy(b);
+    run(4, () => { h.x = x; h.y = y; h.z = hz; h.vz = 0; h.vx = 0; h.vy = 0; return b.state === 'recover'; });
+    return { hit: hurt(hp0), b };
+  }
+
+  it('the spots are drawn from the first frame of the wind-up, where the data says, and never move', () => {
+    resetRun(); game.wave = 99;
+    const A = HAWK().fog, h = W.hero!, b = boss(400, 222, 'hawk'); b.face = 1; b.phase = 2; h.x = 300; h.y = 222; start(b, 'fog');
+    tick(STEP);
+    const w = bossWarning(b); if (!w || !('marks' in w)) throw new Error('no marks warning');
+    expect(w.marks.map((m) => [m.z.x, m.z.y, m.z.rx, m.z.ry])).toEqual(A.marks!.map(([mx]) => [400 + mx, 222, A.radius, A.hitDepth]));
+    const at = b.mk.map((m) => m.at);
+    expect(at).toEqual([0.9, 1.15, 1.4].map((t) => expect.closeTo(t, 6)));
+    h.x = 700; h.y = 200; b.face = -1; run(0.3);
+    const w2 = bossWarning(b); if (!w2 || !('marks' in w2)) throw new Error('no marks warning');
+    expect(w2.marks.map((m) => m.z.x)).toEqual(A.marks!.map(([mx]) => 400 + mx));
+    expect(w2.marks[0].k).toBeGreaterThan(w.marks[0].k); // brighter as it comes
+  });
+
+  it('hits inside the drawn circle (0.97), misses just outside (1.03), across and along the circle, and a jump clears it', () => {
+    const A = HAWK().fog, r = A.radius!, d = A.hitDepth!;
+    for (const [ox, oy, z, hit] of [[0.97, 0, 0, true], [1.03, 0, 0, false], [-0.97, 0, 0, true], [-1.03, 0, 0, false], [0, 0.97, 0, true], [0, 1.03, 0, false], [0, -0.97, 0, true], [0, -1.03, 0, false], [0, 0, (A.top ?? 0) + 1, false]] as const) {
+      const res = spot((b) => b.mk[1].x + ox * r, (b) => b.mk[1].y + oy * d, z);
+      expect(res.hit, `spot 2 at (${ox}, ${oy}), z ${z}`).toBe(hit);
+    }
+    // between two spots (60 px apart, radius 28) there is a gap
+    expect(spot((b) => (b.mk[0].x + b.mk[1].x) / 2, (b) => b.mk[0].y).hit).toBe(false);
+  });
+
+  it('each spot goes off at its own time, one after another', () => {
+    resetRun(); game.wave = 99; game.god = true;
+    const A = HAWK().fog, h = W.hero!, b = boss(400, 222, 'hawk'); b.face = 1; b.phase = 2; h.x = 200; h.y = 222; start(b, 'fog');
+    const when: number[] = []; let t = 0;
+    for (; t < 3 && b.state !== 'recover'; t += STEP) { tick(STEP); b.mk.forEach((m, i) => { if (m.done && when[i] === undefined) when[i] = t; }); }
+    expect(when.length).toBe(3);
+    when.forEach((w, i) => expect(w).toBeCloseTo(A.rageWind! + A.delay! + i * A.stagger!, 1));
+  });
+
+  it('from hero: spots around the hero\'s feet at the start; from floor: spread over the room with the safe gaps left open (made-up data)', () => {
+    const base = HAWK().fog;
+    const hero = { ...base, from: 'hero' as const, marks: [[0, 0], [-44, 0], [44, 0]] as [number, number][], radius: 16 };
+    let res = spot(() => 300, () => 222, 0, hero);
+    expect(res.b.mk.map((m) => m.x)).toEqual([300, 256, 344]);
+    expect(res.hit).toBe(true);
+    res = spot(() => 300 + 22, () => 222, 0, hero); // between the middle spot and the right one
+    expect(res.hit).toBe(false);
+    const floor = { ...base, from: 'floor' as const, marks: undefined, step: 56, safe: 2, safeW: 64, radius: 30, hitDepth: 36 };
+    res = spot(() => 10, () => 222, 0, floor);
+    const xs = res.b.mk.map((m) => m.x), holes = xs.slice(1).map((x, i) => x - xs[i]).filter((g) => g > 56);
+    expect(holes.length).toBe(2);
+    for (const g of holes) expect(g - 2 * 30).toBeGreaterThanOrEqual(64); // each gap leaves at least safeW of open floor
+    expect(xs.length).toBeGreaterThan(10);
   });
 });
 
@@ -250,7 +318,7 @@ describe('boss moves match their art card (BACKLOG 22)', () => {
 
   it('the check catches a part not on the card and a box longer than the part (made-up data)', () => {
     const B = clone(DEFAULT_DATA.bosses.hawk);
-    const sweep = { ...B.attacks.swing, part: '长戟', box: [-6, 88, 20, 0, 60] as AttackData['box'] };
+    const sweep = { ...B.attacks.sweep, part: '长戟', box: [-6, 88, 20, 0, 60] as AttackData['box'] };
     Object.assign(B, { card: true, parts: { 长戟: 100, 灯钩: 100 }, attacks: { sweep } });
     expect(cardProblems(B, art)).toEqual([]);
     sweep.part = '锤子'; expect(cardProblems(B, art)).toEqual(['sweep: part 锤子 is not on the card', 'sweep: no drawn length for 锤子']);

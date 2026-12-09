@@ -106,7 +106,7 @@ export function update(dt: number): void {
   updateHero(hero, dt);
   for (const e of W.ents) updateMon(e, dt);
   separate();
-  for (const e of W.ents) if (e.kind !== 'prop') phys(e, dt); // props walk on their own (logic/props.ts)
+  for (const e of W.ents) if (e.kind !== 'prop' && e.end !== 'leave') phys(e, dt); // props and a lit boss walking out move on their own (logic/props.ts, logic/bossEnd.ts)
   phys(hero, dt);
   if (!game.doorOpen) hero.x = Math.min(hero.x, ROOM.w - 58);
   updateProjs(dt); updateItems(dt); updateParts(dt); updateNums(dt);

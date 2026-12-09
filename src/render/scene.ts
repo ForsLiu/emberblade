@@ -1,6 +1,7 @@
 // Draws one frame: backdrop, shadows, depth-sorted actors / items / projectiles, particles, then the HUD on top.
 import { LAMP_ORANGE, TIER_COL, VW, VH, inert } from '../logic/consts';
 import { drawWarnings } from './warnings';
+import { drawFog } from './hawk';
 import { game, W } from '../logic/state';
 import { clamp, fxRnd } from '../logic/util';
 import type { Actor, Item, Part, Proj } from '../logic/types';
@@ -48,7 +49,7 @@ function drawProj(p: Proj, cam: number): void {
 }
 /** Ground markers: attack warnings (bomb blast areas, charge line, ring reach), the boss shock ring, ring effects. */
 function drawFloorFx(cam: number): void {
-  drawWarnings(cam);
+  drawWarnings(cam); drawFog(cam);
   for (const p of W.projs) {
     if (p.k === 'ring') { g.globalAlpha = 0.9; g.strokeStyle = '#ff5a2a'; g.lineWidth = 3; g.beginPath(); g.ellipse(p.x - cam, p.y, p.r, p.r / (p.A.yScale ?? 1), 0, 0, Math.PI * 2); g.stroke(); g.strokeStyle = LAMP_ORANGE; g.lineWidth = 1; g.stroke(); g.globalAlpha = 1; }
   }

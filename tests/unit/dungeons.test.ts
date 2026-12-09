@@ -36,7 +36,8 @@ describe('the three dungeons (SPEC M1 内容)', () => {
 
   it('use the boss palettes from docs/ART.md', () => {
     const B = DEFAULT_DATA.bosses;
-    expect(B.hawk.colors).toEqual({ body: '#4a4f5c', light: '#6c7280', dark: '#353946', accent: '#7a4b35' });
+    // 老霍克 is drawn from his card since BACKLOG 28 (the M1 palette is void for him, docs/ART.md)
+    expect([B.hawk.card, B.hawk.colors]).toEqual([true, undefined]);
     expect(B.buck.colors).toEqual({ body: '#7a4b2a', light: '#a8703f', dark: '#4a2c18', accent: '#d92b2b' });
     expect(B.harold.colors).toEqual({ body: '#3a4a8a', light: '#5a6aa8', dark: '#252f52', accent: '#c9a24a' });
   });
@@ -134,10 +135,10 @@ describe('drop tables', () => {
     const d = clone(DEFAULT_DATA);
     d.dungeons[1].drops!.boss[2] = '月光剑';
     expect(dataIssues(d)).toEqual(['dungeons[1].drops.boss[2] 里的装备 "月光剑" 不存在（看 equipment 里的 name）']);
-    const bad = merge(clone(DEFAULT_DATA), { dungeons: [{ name: 'x', boss: 'hawk', rooms: [[[['slime', 1]]]], mult: { hp: 0, atk: 1 } }], bosses: { hawk: { colors: { body: 'red' } } } }) as GameData;
+    const bad = merge(clone(DEFAULT_DATA), { dungeons: [{ name: 'x', boss: 'hawk', rooms: [[[['slime', 1]]]], mult: { hp: 0, atk: 1 } }], bosses: { buck: { colors: { body: 'red' } } } }) as GameData;
     const m = checkData(bad);
     expect(m).toContain('dungeons[0].mult.hp 不能小于 0.1');
-    expect(m).toContain('bosses.hawk.colors.body');
+    expect(m).toContain('bosses.buck.colors.body');
     const nb = clone(DEFAULT_DATA); nb.dungeons[2].boss = 'nobody';
     expect(dataIssues(nb)).toEqual(['dungeons[2].boss 里的首领 "nobody" 不存在（看 bosses 里的编号：hawk、buck、harold）']);
   });

@@ -45,7 +45,9 @@ function zones(boss: Mon | undefined): Zone[] {
   const out: Zone[] = [];
   if (boss) {
     const w = bossWarning(boss);
-    if (w) out.push('lane' in w ? { l: w.lane } : { e: w.ring });
+    if (w && 'lane' in w) out.push({ l: w.lane });
+    else if (w && 'ring' in w) out.push({ e: w.ring });
+    else if (w) for (const m of w.marks) out.push({ e: m.z });
     const A = bossMove(boss);
     if (A?.do === 'dash' && boss.state === 'act') out.push({ l: chargeLane(boss, A) });
   }

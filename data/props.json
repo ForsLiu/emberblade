@@ -2,6 +2,8 @@
   "hits": 3,
   "light": 0.9,
   "walk": 46,
+  "bossKneel": 0.5,
+  "shatter": 0.9,
   "sit": 1,
   "seatDepth": 8,
   "y": 212,

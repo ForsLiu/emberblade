@@ -7,6 +7,7 @@ import { dbgPush, dissolve, dust, shake } from './fx';
 import { go, hitTarget, meleeHits } from './combat';
 import { smashBomb, throwBomb } from './projectiles';
 import { bossAI, pushBack } from './boss';
+import { updateFallen } from './bossEnd';
 import { approach, cdOf } from './walk';
 import type { Mon } from './types';
 
@@ -83,7 +84,9 @@ export function updateMon(e: Mon, dt: number): void {
     case 'air': return;
     case 'down': e.vx *= 0.8; e.vy = 0; if (e.st >= 0.8) { go(e, 'getup'); e.inv = e.kind === 'boss' ? 0 : W.D.monsters[e.kind as MobKind].getupInv ?? 0; } return;
     case 'getup': e.vx = 0; if (e.st >= 0.3) { go(e, 'idle'); e.juggle = 0; e.bounced = false; } return;
-    case 'dead': e.vx *= 0.9; e.vy = 0; if (e.z <= 0 && e.st > (e.kind === 'boss' ? 1.8 : 0.75)) { dissolve(e); e.remove = true; } return;
+    case 'dead':
+      if (e.kind === 'boss') { updateFallen(e, dt); return; }
+      e.vx *= 0.9; e.vy = 0; if (e.z <= 0 && e.st > 0.75) { dissolve(e); e.remove = true; } return;
   }
   if (!hero || hero.dead) { e.vx *= 0.8; e.vy = 0; return; }
   const f = AI[e.kind]; if (f) f(e, dt);

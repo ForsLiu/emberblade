@@ -187,7 +187,7 @@ describe('hitTarget', () => {
     const b = ready('boss', 120), M = DEFAULT_DATA.bosses.hawk;
     b.state = 'wind'; b.mv = 'swing'; hitTarget(W.hero!, b, { mult: 1, heavy: true }, 90);
     expect(b.state).toBe('interrupted');
-    b.state = 'wind'; b.mv = 'charge'; b.st = 0;
+    b.state = 'wind'; b.mv = 'thrust'; b.st = 0; // a move 老霍克 has (updateMon below runs it)
     expect(breakable(b)).toBe(false);
     hitTarget(W.hero!, b, { mult: 1, heavy: true }, 90);
     expect(b.state).toBe('wind');
