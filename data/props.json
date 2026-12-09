@@ -3,6 +3,7 @@
   "light": 0.9,
   "walk": 46,
   "bossKneel": 0.5,
+  "kneelDrop": 16,
   "shatter": 0.9,
   "sit": 1,
   "seatDepth": 8,

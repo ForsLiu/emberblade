@@ -19,8 +19,11 @@ const GREY = { coat: '#8d8f99', coatD: '#6c6e78', legs: '#5d5f69', boot: '#45474
 const SHADE: typeof LIT = { coat: '#1c2148', coatD: '#151938', legs: '#151938', boot: '#0f1230', skin: '#232a58', hat: '#151938', scarf: '#232a58', wood: '#151938', steel: '#2a3266', steelD: '#151938', frame: '#0f1230' };
 const VEIN = '#5fd0e0';
 type Part = keyof typeof LIT;
-/** Body parts in the order the grey leaves them (the first ones stay grey longest). */
-const PEEL: Part[] = ['skin', 'hat', 'coat', 'legs', 'scarf', 'coatD', 'wood', 'boot', 'steel', 'steelD', 'frame'];
+/**
+ * Body parts in the order the grey leaves them (the first ones stay grey longest; the scarf comes back first, so the
+ * first hits already show). Steel and the lamp frame are metal and keep their own colour.
+ */
+const PEEL: Part[] = ['skin', 'hat', 'coat', 'coatD', 'legs', 'boot', 'wood', 'scarf'];
 
 /** The colour of each part now. */
 function palette(e: Mon): typeof LIT {
@@ -46,7 +49,7 @@ function pose(e: Mon): Pose {
   if (s === 'recover') { p.a = 0.6; p.lean = 4; p.crouch = 3 + (Math.sin(e.anim * 8) > 0 ? 1 : 0); }
   if (s === 'flinch') p.lean = -4;
   if (s === 'interrupted') { p.crouch = 6; p.a = 1.0; p.lean = -6; }
-  if (s === 'dead' && e.end !== 'leave') { p.kneel = true; p.crouch = 16; p.a = -1.4; p.lean = 3; }
+  if (s === 'dead' && e.end !== 'leave') { p.kneel = true; p.crouch = W.D.props.kneelDrop; p.a = -1.4; p.lean = 3; }
   return p;
 }
 

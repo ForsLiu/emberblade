@@ -36,7 +36,7 @@ export function bossDown(e: Mon): void {
   const k = bossOf(e).skill;
   if (!k || game.dungeon < save.cleared || knows(k)) return;
   const weak = bossOf(e).weak;
-  game.absorb = { key: k, t: 0, on: false, x0: e.x + e.face * weak[0], y0: e.y, z0: e.z + weak[1] };
+  game.absorb = { key: k, t: 0, on: false, x0: e.x + e.face * weak[0], y0: e.y, z0: e.z + weak[1] - (e.end === 'kneel' ? W.D.props.kneelDrop : 0) }; // a kneeling boss's lamp is lower
 }
 
 /** The hero cannot act: the star core is flying in. */

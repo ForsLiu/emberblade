@@ -148,10 +148,11 @@ const Prop = z.object({ room: num.int().min(0), kind: z.enum(PROP_KINDS), x: num
  */
 /**
  * Story props (BACKLOG 26) and the end of a boss drawn from its card (BACKLOG 28): `light` the lighting effect and `walk`
- * the walk-out speed are shared by statues and lit bosses; `bossKneel` s from a lit boss falling to its lighting;
+ * the walk-out speed are shared by statues and lit bosses; `bossKneel` s from a lit boss falling to its lighting, and
+ * how far (px) it sinks when it kneels (its weak spot sinks with it, the star core starts there);
  * `shatter` s a star shade takes to break apart.
  */
-const PropsData = z.object({ hits: num.int().min(1), light: num.min(0), walk: num.min(1), bossKneel: num.min(0), shatter: num.min(0), sit: num.min(0), seatDepth: num.min(0), y: num, forge: z.string(),
+const PropsData = z.object({ hits: num.int().min(1), light: num.min(0), walk: num.min(1), bossKneel: num.min(0), kneelDrop: num.min(0), shatter: num.min(0), sit: num.min(0), seatDepth: num.min(0), y: num, forge: z.string(),
   people: z.record(z.string(), z.tuple([num, num])), lock: z.tuple([num, num]), seat: z.tuple([num, num]) });
 /**
  * 落星镇 picture (BACKLOG 27): window-light tiers as [lit people at least, share of windows lit], 老霍克's patrol

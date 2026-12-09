@@ -46,6 +46,8 @@ afterEach(() => { fixSeed(null); });
 describe('老霍克: first clear lights him up', () => {
   it('kneels, lights up (rescued.hock, stats().lit = 1), says d1.lit then the hero says d1.reply, then the star core, then he walks out right', () => {
     const b = beatBoss(), said: string[] = [], who: string[] = [];
+    // the star core starts at his lamp, which sinks with him as he kneels
+    expect(game.absorb?.z0).toBe(b.z + W.D.bosses.hawk.weak[1] - W.D.props.kneelDrop);
     expect(save.flags.rescued.hock).toBeUndefined();
     let litAt = -1, coreAt = -1, leaveAt = -1, t = 0;
     run(14, () => {

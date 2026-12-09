@@ -63,6 +63,12 @@ test('d: 老霍克\'s four wind-ups light the lamp; 落雾 draws its circles; li
   await page.screenshot({ path: `${SHOTS}/d_hawk_idle.png` });
   expect(await pixelsNearBoss(page, [255, 246, 216], 12), 'no starlight white at rest').toBe(0);
   const floor0 = await redOnFloor(page);
+  // a few hits in: the grey has started to come off (the scarf is red again)
+  await page.evaluate(() => { const G = window.__game, b = G.game.boss; b.hp = b.maxHp * 0.6; });
+  await page.waitForTimeout(150);
+  await page.screenshot({ path: `${SHOTS}/d_hawk_hp60.png` });
+  expect(await pixelsNearBoss(page, [232, 85, 31], 25), 'red scarf back at 60% HP').toBeGreaterThan(10);
+  await page.evaluate(() => { const G = window.__game, b = G.game.boss; b.hp = b.maxHp; });
 
   for (const [mv, dx, at] of [['sweep', 70, 0.35], ['thrust', 80, 0.25], ['spin', 60, 0.45], ['fog', 150, 0.2]] as const) {
     await windUp(page, mv, dx, at);
@@ -85,6 +91,10 @@ test('d: 老霍克\'s four wind-ups light the lamp; 落雾 draws its circles; li
   await page.evaluate(() => { window.__game.game.frozen = false; });
   await expect.poll(() => page.evaluate(() => window.__game.state().bubble?.key), { timeout: 5000 }).toBe('d1.reply');
   await page.screenshot({ path: `${SHOTS}/d_hawk_reply.png` });
+  await page.evaluate(() => new Promise<void>((done) => { const G = window.__game, f = () => { if (G.game.absorb?.on && G.game.absorb.t > 0.15) { G.game.frozen = true; done(); } else requestAnimationFrame(f); }; f(); }));
+  await page.waitForTimeout(150);
+  await page.screenshot({ path: `${SHOTS}/d_hawk_core.png` });
+  await page.evaluate(() => { window.__game.game.frozen = false; });
   await expect.poll(() => page.evaluate(() => window.__game.state().card), { timeout: 10000 }).not.toBeNull();
   await expect.poll(() => page.evaluate(() => window.__game.game.boss?.end), { timeout: 10000 }).toBe('leave');
   await page.waitForTimeout(400);
