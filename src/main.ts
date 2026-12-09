@@ -6,6 +6,7 @@ import { tick } from './logic/flow';
 import { Sfx } from './audio';
 import { resize } from './render/screen';
 import { prerender } from './render/background';
+import { prerenderTown } from './render/townScene';
 import { render } from './render/scene';
 import { loadSave, loadStoredData, writeSaveToStorage } from './ui/persist';
 import { setMute, showGameOverPanel, showResultPanel, toTitle } from './ui/overlays';
@@ -43,7 +44,7 @@ function boot(): void {
     render(); updatePad();
     requestAnimationFrame(loop);
   }
-  function init(): void { resize(); prerender(); setMute(!!save.mute); toTitle(); requestAnimationFrame((t) => { last = t; loop(t); }); }
+  function init(): void { resize(); prerender(); prerenderTown(); setMute(!!save.mute); toTitle(); requestAnimationFrame((t) => { last = t; loop(t); }); }
 
   // Debug hook for tests and playtesting; ?seed=123 in the URL fixes the seed of every run
   const win = window as unknown as {

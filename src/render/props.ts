@@ -61,6 +61,13 @@ function someone(c: Pal, e: Mon, x: number, y: number): void {
 
 const PEOPLE: Record<string, { pal: Pal; draw: (c: Pal, e: Mon, x: number, y: number, walk: boolean) => void }> = { bruno: { pal: BRUNO, draw: bruno }, tilly: { pal: TILLY, draw: tilly } };
 
+/** 布鲁诺 or 蒂莉 alive and standing, foot at x, y, facing `face` (the 落星镇 picture, BACKLOG 27). */
+export function drawLitPerson(who: string, x: number, y: number, face: number): boolean {
+  const P = PEOPLE[who]; if (!P) return false;
+  g.save(); g.translate(x, 0); g.scale(face, 1); g.translate(-x, 0); P.draw(P.pal, { anim: 0 } as Mon, x, y, false); g.restore();
+  return true;
+}
+
 /** Cold cyan veins and the faint dark-gold glow in the chest of a statue; both brighten with each hit so far. */
 function veins(e: Mon, x: number, y: number): void {
   const h = e.h, k = e.prop!.hits;

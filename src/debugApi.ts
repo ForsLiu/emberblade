@@ -18,6 +18,7 @@ import { knownSkills } from './logic/absorb';
 import { cardInfo } from './render/absorb';
 import { setFlags } from './logic/flags';
 import { bubbleInfo } from './render/bubble';
+import { townInfo } from './render/town';
 import type { Flags } from './logic/state';
 
 export type Scene = 'title' | 'town' | 'play';
@@ -36,6 +37,8 @@ function state() {
     dummy: ((d) => (d ? { x: d.x, y: d.y, hp: d.hp, maxHp: d.maxHp } : null))(W.ents.find((e) => e.kind === 'dummy')),
     // BACKLOG 25: story flags; the speech bubble on screen (line key, speaker, text, box in CSS px, font size in CSS px) and how many wait
     flags: JSON.parse(JSON.stringify(save.flags)) as Flags, bubble: bubbleInfo.cur ? { ...bubbleInfo.cur } : null, bubblesQueued: Math.max(0, game.talk.length - 1),
+    // BACKLOG 27: what is behind the menus ('demo', 'town', 'sky') and what the town picture shows (people and x, lit count, window tier, guide line)
+    backdrop: game.backdrop, town: townInfo.cur ? JSON.parse(JSON.stringify(townInfo.cur)) as NonNullable<typeof townInfo.cur> : null,
     gold: save.gold, bag: save.bag.map((b) => b.id), lvs: save.bag.map((b) => b.lv), worn: { ...save.worn }, lv: weaponLv(), atk: heroAtk(), maxHp: heroMaxHp(), crit: heroCrit(), loot: [...game.loot],
   };
 }

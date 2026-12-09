@@ -29,19 +29,15 @@ function wrap(text: string, maxW: number): string[] {
   return out;
 }
 
-/** Draws the current bubble over its speaker; `cam` is the world camera used for this frame. */
-export function drawBubble(cam: number): void {
-  const b = curBubble(); bubbleInfo.cur = null;
-  if (!b || game.mode !== 'play') return;
-  const e = b.ent, size = Math.max(BASE, MIN_CSS / view.css), fs = size * S;
+/** Draws a bubble with `text` whose tail points at `ax, ay` (view coordinates); `a` is its opacity. */
+function drawBox(key: string, who: string, text: string, ax: number, ay: number, a: number): void {
+  const size = Math.max(BASE, MIN_CSS / view.css), fs = size * S;
   cx.font = '700 ' + fs + 'px ' + FONT; cx.textBaseline = 'middle'; cx.textAlign = 'left';
-  const lines = wrap(b.text, Math.min(view.w - 16, 200) * S - PAD * 2 * S);
+  const lines = wrap(text, Math.min(view.w - 16, 200) * S - PAD * 2 * S);
   const lh = size * 1.35, tw = Math.max(...lines.map((l) => cx.measureText(l).width)) / S;
   const w = tw + PAD * 2, h = lines.length * lh + PAD * 2;
-  // anchor: just above the speaker's head, in view coordinates (the portrait view is cropped at x0, under a HUD strip)
-  const ax = e.x - cam - view.x0, ay = view.top + e.y - e.z - e.h - HEAD_GAP;
   const x = clamp(ax - w / 2, 3, view.w - 3 - w), y = clamp(ay - TAIL - h, view.top + 2, view.top + VH - h - 2);
-  const a = clamp(Math.min(b.t / 0.15, (b.dur - b.t) / 0.2), 0, 1), border = b.who === 'hero' ? STAR_GOLD : DARK_GOLD;
+  const border = who === 'hero' ? STAR_GOLD : DARK_GOLD;
   cx.globalAlpha = a;
   const tx = clamp(ax, x + 5, x + w - 5), ty = y + h, tipY = Math.max(ty + 1, Math.min(ay, ty + TAIL));
   // border, then fill (the tail is a small triangle under the box)
@@ -52,5 +48,20 @@ export function drawBubble(cam: number): void {
   cx.fillStyle = TEXT;
   lines.forEach((l, i) => cx.fillText(l, (x + PAD) * S, (y + PAD + lh * (i + 0.5)) * S));
   cx.globalAlpha = 1;
-  bubbleInfo.cur = { key: b.key, who: b.who, text: b.text, x: view.left + x * view.css, y: view.topPx + y * view.css, w: w * view.css, h: h * view.css, fontCss: size * view.css };
+  bubbleInfo.cur = { key, who, text, x: view.left + x * view.css, y: view.topPx + y * view.css, w: w * view.css, h: h * view.css, fontCss: size * view.css };
+}
+
+/** Draws the current bubble over its speaker; `cam` is the world camera used for this frame. */
+export function drawBubble(cam: number): void {
+  const b = curBubble(); bubbleInfo.cur = null;
+  if (!b || game.mode !== 'play') return;
+  const e = b.ent;
+  // anchor: just above the speaker's head, in view coordinates (the portrait view is cropped at x0, under a HUD strip)
+  const ax = e.x - cam - view.x0, ay = view.top + e.y - e.z - e.h - HEAD_GAP;
+  drawBox(b.key, b.who, b.text, ax, ay, clamp(Math.min(b.t / 0.15, (b.dur - b.t) / 0.2), 0, 1));
+}
+
+/** The 落星镇 guide bubble (BACKLOG 27): stays up while the town is shown; `at` is the speaker's head in buffer px. */
+export function drawGuideBubble(g: { key: string; who: string; text: string }, at: { x: number; y: number }): void {
+  drawBox(g.key, g.who, g.text, at.x - view.x0, view.top + at.y - 4, 1);
 }

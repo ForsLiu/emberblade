@@ -13,7 +13,9 @@ import { drawBanner, drawBossArrow, drawHUD, drawNums } from './hud';
 import { drawDebug, drawFrameData } from './debug';
 import { drawOutline } from './outline';
 import { drawCard, drawCore } from './absorb';
-import { drawBubble } from './bubble';
+import { drawBubble, drawGuideBubble } from './bubble';
+import { drawBackdrop, townInfo } from './town';
+import { ui } from '../ui/uiState';
 
 function drawEnt(e: Actor, cam: number): void {
   const sx = Math.round(e.x - cam), sy = Math.round(e.y - e.z);
@@ -66,7 +68,25 @@ function drawPart(p: Part, cam: number): void {
 }
 function shadow(o: { x: number; y: number; z: number; w?: number }, cam: number): void { const w = (o.w || 8) * 0.7 * (1 - Math.min(0.5, o.z / 240)); g.globalAlpha = 0.32; ell(o.x - cam, o.y, w, Math.max(1.5, w * 0.3), '#000'); g.globalAlpha = 1; }
 
+/** The 落星镇 picture or the night sky behind the menus (BACKLOG 27); the guide bubble over 玛格 or 皮普 in town. */
+function renderBackdrop(): void {
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  const at = drawBackdrop();
+  g.drawImage(vign, 0, 0);
+  // portrait crops around the guide's speaker (or the middle of the sky)
+  followView(at ? at.x : null);
+  const top = Math.round(view.top * cv.width / view.w);
+  cx.setTransform(1, 0, 0, 1, 0, 0); cx.imageSmoothingEnabled = false;
+  if (top > 0) { cx.fillStyle = '#0b0810'; cx.fillRect(0, 0, cv.width, top); }
+  cx.drawImage(buf, view.x0, 0, view.w, VH, 0, top, cv.width, cv.height - top);
+  drawBubble(0);
+  // only over the 落星镇 panel itself (not the opening lines, nor the bigger panels that cover the picture)
+  if (at && townInfo.cur && ui.curOv === 'ovTown') drawGuideBubble(townInfo.cur.guide, at);
+}
+
 export function render(): void {
+  if (game.mode === 'title' && game.backdrop !== 'demo') { renderBackdrop(); return; }
+  townInfo.cur = null;
   const hero = W.hero, sh = game.shake, cam = Math.round(game.camX + (sh ? fxRnd(-sh, sh) : 0)), oy = sh ? Math.round(fxRnd(-sh, sh) * 0.5) : 0;
   g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#0b0810'; g.fillRect(0, 0, VW, VH);
   g.setTransform(1, 0, 0, 1, 0, oy);
