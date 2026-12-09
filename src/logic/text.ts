@@ -19,6 +19,8 @@ export const TextSchema = z.object({
   noteCooldown: s, noteNoMp: s,
   /** Opening lines after 新游戏 and the M1 ending, one per click (docs/STORY.md M1 用的文案). */
   intro: z.array(s).min(1), ending: z.array(s).min(1), storyHint: s,
+  /** Asked before 新游戏 overwrites an existing save (BACKLOG 12). */
+  confirmNew: s,
   townName: s, townMeta: s, selectTitle: s,
   /** 装备 and 强化 panels in 落星镇 (BACKLOG 09). */
   equipTitle: s, forgeTitle: s, slots: z.object({ weapon: s, armor: s, trinket: s }), slotEmpty: s, itemLv: s,

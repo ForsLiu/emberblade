@@ -24,7 +24,10 @@ export function showOv(id: string): void { ui.curOv = id; document.querySelector
 export function hideOv(): void { ui.curOv = null; document.querySelectorAll('.ov').forEach((o) => o.classList.remove('show')); syncPlaying(); }
 export function togglePause(): void { if (game.mode === 'play') { game.mode = 'pause'; showOv('ovPause'); } else if (game.mode === 'pause' && ui.curOv === 'ovPause') resume(); }
 function resume(): void { if (game.mode === 'pause') { game.mode = 'play'; hideOv(); } }
-export function toTitle(): void { game.mode = 'title'; setupDemo(); $('tMeta').textContent = fmt(TXT.titleMeta, { gold: save.gold, lv: weaponLv(), weapon: curEquip().name, best: save.best || '—' }); showOv('ovTitle'); }
+export function toTitle(): void { game.mode = 'title'; setupDemo(); $('tMeta').textContent = fmt(TXT.titleMeta, { gold: save.gold, lv: weaponLv(), weapon: curEquip().name, best: save.best || '—' });
+  const c = save.started; $('tCont').hidden = !c; $('tCont').classList.toggle('pri', c); $('tNew').classList.toggle('pri', !c);
+  showOv('ovTitle');
+}
 
 /** Page title, title screen and skill names from data/ (index.html only has placeholders). */
 export function applyStaticText(): void {

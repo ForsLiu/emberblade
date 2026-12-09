@@ -1,5 +1,5 @@
 // Menu scenes around the fights: opening lines, 落星镇, dungeon select, the ending and the credits (BACKLOG 06).
-import { game, W, save } from '../logic/state';
+import { game, W, save, newSave, writeSave } from '../logic/state';
 import { setupDemo } from '../logic/title';
 import { fmt, TXT } from '../logic/text';
 import { $ } from './dom';
@@ -25,9 +25,14 @@ function storyNext(): void {
   if (story.i >= story.lines.length) story.done(); else $('sLine').textContent = story.lines[story.i];
 }
 
-export function newGame(): void { playStory(TXT.intro, toTown); }
+/** 新游戏: asks first when there is a save to overwrite. */
+function newGame(): void { if (save.started) { $('cfText').textContent = TXT.confirmNew; menu('ovConfirm'); } else startNew(); }
+/** Starts over with a fresh save (the mute setting stays) and plays the opening lines. */
+function startNew(): void { Object.assign(save, newSave(), { mute: save.mute }); writeSave(); playStory(TXT.intro, toTown); }
 
+/** 落星镇; arriving here saves the game. */
 export function toTown(): void {
+  save.started = true; writeSave();
   $('townName').textContent = TXT.townName;
   $('townMeta').textContent = fmt(TXT.townMeta, { gold: save.gold, ...statVars(), bag: save.bag.length });
   menu('ovTown');
@@ -64,6 +69,8 @@ export const lastDungeon = (): boolean => game.dungeon >= W.D.dungeons.length - 
 export function sceneAct(a: string): boolean {
   switch (a) {
     case 'new': newGame(); return true;
+    case 'newYes': startNew(); return true;
+    case 'cont': toTown(); return true;
     case 'storyNext': storyNext(); return true;
     case 'town': toTown(); return true;
     case 'depart': toSelect(); return true;

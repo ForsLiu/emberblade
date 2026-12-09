@@ -72,7 +72,7 @@ body.portrait #joy{height:48%}
 
 <style>
 #tune{position:fixed;top:0;right:0;bottom:0;width:360px;z-index:10;display:flex;flex-direction:column;background:#14101a;border-left:1px solid var(--line);touch-action:pan-y}
-#tune[hidden]{display:none}
+#tune[hidden],button[hidden]{display:none}
 #tune .th{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px 8px 14px;border-bottom:1px solid var(--line)}
 #tune .th b{font-size:17px}
 #tune .tb{flex:1;overflow:auto;padding:6px 14px 18px}
@@ -174,13 +174,14 @@ textarea{display:block;width:100%;height:46vh;min-height:200px;font:13px/1.45 ui
 <div class="ov show" id="ovTitle"><div class="panel">
  <h1 class="logo" id="tLogo"></h1>
  <p class="sub" id="tSub"></p>
- <div class="row"><button class="pri" data-act="new" data-t="new"></button><button data-act="help" data-t="help"></button><button data-act="edit">修改数据</button></div>
+ <div class="row"><button data-act="cont" data-t="cont" id="tCont"></button><button class="pri" data-act="new" data-t="new" id="tNew"></button><button data-act="help" data-t="help"></button><button data-act="edit">修改数据</button></div>
  <p class="meta" id="tMeta"></p>
  <p class="note">整个游戏都在浏览器里运行，不连接任何服务器。</p>
  <p class="note pnote">把手机横过来，画面会更大。</p>
 </div></div>
 <div class="ov" id="ovStory" data-act="storyNext"><div class="panel story"><p id="sLine"></p><p class="note" id="sHint"></p></div></div>
 <div class="ov" id="ovTown"><div class="panel" style="text-align:center"><h2 id="townName"></h2><p class="small" id="townMeta"></p><div class="row"><button class="pri" data-act="depart" data-t="depart"></button><button data-act="equip" data-t="equip"></button><button data-act="forgePanel" data-t="forge"></button><button data-act="help" data-t="help"></button><button data-act="title" data-t="title"></button></div></div></div>
+<div class="ov" id="ovConfirm"><div class="panel" style="text-align:center"><p id="cfText"></p><div class="row"><button data-act="newYes" data-t="newYes"></button><button class="pri" data-act="title" data-t="back"></button></div></div></div>
 <div class="ov" id="ovSelect"><div class="panel" style="text-align:center"><h2 id="selTitle"></h2><div class="row" id="dgList"></div><div class="row"><button data-act="town" data-t="back"></button></div></div></div>
 <div class="ov" id="ovCredits"><div class="panel credits" style="text-align:center"><h2 id="crTitle"></h2><div id="crList"></div><div class="row"><button class="pri" data-act="title" data-t="title"></button></div></div></div>
 <div class="ov" id="ovEquip"><div class="panel">
