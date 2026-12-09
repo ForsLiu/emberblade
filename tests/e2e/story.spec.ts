@@ -35,6 +35,20 @@ test('d: 老霍克 says d1.patrol on the first clear, readable, and not again on
   await openGame(page);
   await enterDungeon(page, 0);
   await checkPatrol(page, 'd');
+  // the bubble follows 老霍克: move him 60 px and step one frame
+  const x0 = await page.evaluate(() => window.__game.state().bubble!.x);
+  const css = await page.evaluate(() => window.__game.view.css);
+  await page.evaluate(() => { const G = window.__game; G.game.boss.x -= 60; G.game.stepN = 1; });
+  await expect.poll(() => page.evaluate(() => window.__game.game.stepN)).toBe(0);
+  await page.waitForTimeout(100);
+  expect(await page.evaluate(() => window.__game.state().bubble!.x)).toBeCloseTo(x0 - 60 * css, -1);
+  // the hero attacks while the bubble is up (real key)
+  await page.evaluate(() => { window.__game.game.frozen = false; });
+  const uses = () => page.evaluate(() => Object.values(window.__game.stats().moves as Record<string, { uses: number }>).reduce((a, m) => a + m.uses, 0));
+  const u0 = await uses();
+  await page.keyboard.press('KeyX');
+  await expect.poll(uses).toBeGreaterThan(u0);
+  expect(await page.evaluate(() => window.__game.state().bubble?.key)).toBe('d1.patrol');
   // a replay after the clear: the boss comes in silently
   await page.evaluate(() => { const G = window.__game; G.game.frozen = false; G.save.cleared = 1; G.goto('play', 0); G.game.god = true; G.room(2); });
   await expect.poll(() => page.evaluate(() => window.__game.game.boss?.z ?? 1), { timeout: 15000 }).toBe(0);

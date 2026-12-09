@@ -12,6 +12,8 @@ const FONT = '"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",
 const INDIGO = '#232a4a', STAR_GOLD = '#ffd36b', TEXT = '#f4f1ea';
 /** Font size in logical px where the screen is big enough, the smallest CSS size allowed, padding, tail height. */
 const BASE = 7, MIN_CSS = 12.5, PAD = 4, TAIL = 5;
+/** Gap above the head (logical px), so a raised weapon does not cover the box. */
+const HEAD_GAP = 10;
 
 /** The bubble on screen (for tests): line key, speaker, text, box and font size in CSS px. */
 export const bubbleInfo = { cur: null as null | { key: string; who: string; text: string; x: number; y: number; w: number; h: number; fontCss: number } };
@@ -37,7 +39,7 @@ export function drawBubble(cam: number): void {
   const lh = size * 1.35, tw = Math.max(...lines.map((l) => cx.measureText(l).width)) / S;
   const w = tw + PAD * 2, h = lines.length * lh + PAD * 2;
   // anchor: just above the speaker's head, in view coordinates (the portrait view is cropped at x0, under a HUD strip)
-  const ax = e.x - cam - view.x0, ay = view.top + e.y - e.z - e.h - 4;
+  const ax = e.x - cam - view.x0, ay = view.top + e.y - e.z - e.h - HEAD_GAP;
   const x = clamp(ax - w / 2, 3, view.w - 3 - w), y = clamp(ay - TAIL - h, view.top + 2, view.top + VH - h - 2);
   const a = clamp(Math.min(b.t / 0.15, (b.dur - b.t) / 0.2), 0, 1), border = b.who === 'hero' ? STAR_GOLD : DARK_GOLD;
   cx.globalAlpha = a;
