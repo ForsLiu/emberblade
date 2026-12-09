@@ -1,0 +1,31 @@
+// Story flags in the save (BACKLOG 25, docs/STORY.md 旗标一览): who has been lit or freed, the cage, the seat, the
+// invitation, and the one-time lines already played.
+import { newSave, save, type Flags } from './state';
+import { PEOPLE } from './story';
+
+/** M1 saves have no flags: the people lit by clearing the first n dungeons (SPEC M2 剧情事件). */
+const LEGACY_RESCUED: string[][] = [['hock'], ['bruno'], ['tilly', 'harold']];
+
+export const newFlags = (): Flags => newSave().flags;
+
+/** Flags rebuilt from whatever the save holds: unknown people and bad values dropped; an M1 save gets `rescued` from `cleared`. */
+export function fixFlags(): void {
+  const raw = (save as { flags?: unknown }).flags, f = newFlags();
+  if (raw && typeof raw === 'object') {
+    const o = raw as Partial<Record<keyof Flags, unknown>>;
+    if (o.rescued && typeof o.rescued === 'object') for (const [k, v] of Object.entries(o.rescued)) if (v === true && PEOPLE[k]) f.rescued[k] = true;
+    f.cage_broken = o.cage_broken === true; f.sat_down = o.sat_down === true;
+    f.invitation = o.invitation === 'cut' || o.invitation === 'kept' ? o.invitation : null;
+    if (Array.isArray(o.seen)) f.seen = [...new Set(o.seen.filter((k): k is string => typeof k === 'string'))];
+  } else for (const ids of LEGACY_RESCUED.slice(0, save.cleared)) for (const id of ids) f.rescued[id] = true;
+  save.flags = f;
+}
+
+/** Sets flags (tests and screenshots): `rescued` entries merge, everything else replaces; then the result is cleaned. */
+export function setFlags(p: Partial<Flags>): Flags {
+  const { rescued, ...rest } = p;
+  Object.assign(save.flags, rest);
+  if (rescued) Object.assign(save.flags.rescued, rescued);
+  fixFlags();
+  return JSON.parse(JSON.stringify(save.flags)) as Flags;
+}

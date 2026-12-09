@@ -17,6 +17,7 @@ import { installScenes } from './ui/scenes';
 import { installTown } from './ui/town';
 import { fixSeed } from './logic/rng';
 import { textIssues, TXT } from './logic/text';
+import { PEOPLE, STORY, storyIssues } from './logic/story';
 import { applyStaticText } from './ui/overlays';
 
 function boot(): void {
@@ -61,6 +62,6 @@ function boot(): void {
 }
 
 // Broken bundled data (data/*.json) must not crash the page: list the problems instead of starting the game
-const defaultIssues = [...dataIssues(DEFAULT_DATA), ...textIssues(TXT)];
+const defaultIssues = [...dataIssues(DEFAULT_DATA), ...textIssues(TXT), ...storyIssues(STORY, PEOPLE)];
 if (defaultIssues.length) showDataError('游戏自带的数据（data/*.json）有错，没法开始：', defaultIssues, true);
 else boot();

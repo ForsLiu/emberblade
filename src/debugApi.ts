@@ -15,6 +15,9 @@ import { hudInfo } from './render/hud';
 import { view } from './render/screen';
 import { knownSkills } from './logic/absorb';
 import { cardInfo } from './render/absorb';
+import { setFlags } from './logic/flags';
+import { bubbleInfo } from './render/bubble';
+import type { Flags } from './logic/state';
 
 export type Scene = 'title' | 'town' | 'play';
 
@@ -30,6 +33,8 @@ function state() {
     // BACKLOG 24: skills learned; star core scene running; skill card lines on screen; the training post
     skills: knownSkills(), absorbing: !!game.absorb, card: cardInfo.lines ? [...cardInfo.lines] : null,
     dummy: ((d) => (d ? { x: d.x, y: d.y, hp: d.hp, maxHp: d.maxHp } : null))(W.ents.find((e) => e.kind === 'dummy')),
+    // BACKLOG 25: story flags; the speech bubble on screen (line key, speaker, text, box in CSS px, font size in CSS px) and how many wait
+    flags: JSON.parse(JSON.stringify(save.flags)) as Flags, bubble: bubbleInfo.cur ? { ...bubbleInfo.cur } : null, bubblesQueued: Math.max(0, game.talk.length - 1),
     gold: save.gold, bag: save.bag.map((b) => b.id), lvs: save.bag.map((b) => b.lv), worn: { ...save.worn }, lv: weaponLv(), atk: heroAtk(), maxHp: heroMaxHp(), crit: heroCrit(), loot: [...game.loot],
   };
 }
@@ -51,6 +56,8 @@ export function installDebugApi(win: { __game?: unknown }): void {
     wave(n: number): void { if (game.mode !== 'play') startGame(); skipToWave(n); },
     /** Moves the hero into room `n` (0-based, clamped to the boss room) of the current dungeon and starts its first wave. */
     room(n: number): void { if (game.mode !== 'play') startGame(); skipToRoom(n); },
+    /** Sets story flags (`rescued` merges) and saves; returns the flags. */
+    flags(p: Partial<Flags> = {}): Flags { const f = setFlags(p); writeSave(); return f; },
     addGold(n: number): number { save.gold = Math.max(0, save.gold + Math.round(n)); writeSave(); return save.gold; },
     /** Auto-fight on or off. `guard` (default true) keeps HP at 50% or more; `style` 'walk' plays with real inputs (BACKLOG 23). */
     auto(on = true, opts: { guard?: boolean; skillRate?: number; style?: BotStyle } = {}): void {

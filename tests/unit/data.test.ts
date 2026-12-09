@@ -12,9 +12,11 @@ describe('shipped data (data/*.json)', () => {
     expect(checkData(DEFAULT_DATA)).toBe('');
   });
 
-  it('every data file is part of the game data (or the text file), and every top-level key has its file', () => {
-    // data/text.json holds the player-facing sentences; it is not editable game data (tests/unit/text.test.ts)
-    const files = fs.readdirSync('data').filter((f) => f.endsWith('.json') && f !== 'text.json').sort();
+  it('every data file is part of the game data (or a text file), and every top-level key has its file', () => {
+    // data/text.json holds the player-facing sentences, story.json and people.json the bubble lines and speakers (BACKLOG 25);
+    // they are not editable game data (tests/unit/text.test.ts, story.test.ts)
+    const TEXT_FILES = ['text.json', 'story.json', 'people.json'];
+    const files = fs.readdirSync('data').filter((f) => f.endsWith('.json') && !TEXT_FILES.includes(f)).sort();
     expect(files).toEqual(Object.keys(DEFAULT_DATA).map((k) => k + '.json').sort());
     for (const f of files) expect(JSON.parse(fs.readFileSync('data/' + f, 'utf8'))).toEqual(DEFAULT_DATA[f.slice(0, -5) as keyof GameData]);
   });

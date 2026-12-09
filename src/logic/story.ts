@@ -1,0 +1,45 @@
+// Story data (BACKLOG 25): who speaks (data/people.json) and the keyed bubble lines (data/story.json), copied word for
+// word from docs/STORY.md M2 用的文案. Checked with zod at startup like data/text.json.
+import { z } from 'zod';
+import people from '../../data/people.json';
+import story from '../../data/story.json';
+
+const s = z.string();
+export const PeopleSchema = z.record(s, z.object({ name: s }));
+/** `lines`: event key → [speaker id in people.json, line]; `bubble`: how long a bubble stays (max(min, chars × perChar) s). */
+export const StorySchema = z.object({
+  bubble: z.object({ min: z.number().positive(), perChar: z.number().positive() }),
+  lines: z.record(s, z.tuple([s, s])),
+});
+export type People = z.infer<typeof PeopleSchema>;
+export type Story = z.infer<typeof StorySchema>;
+
+/** The bundled files, unchecked: main.ts validates them with `storyIssues` before starting. */
+export const PEOPLE = people as unknown as People;
+export const STORY = story as unknown as Story;
+
+/** Problems with story.json and people.json (shape, unknown speakers, a missing hero); empty when usable. */
+export function storyIssues(st: unknown, pp: unknown): string[] {
+  const out: string[] = [];
+  const p = PeopleSchema.safeParse(pp), q = StorySchema.safeParse(st);
+  if (!p.success) out.push(...p.error.issues.map((i) => 'people.' + i.path.join('.') + ' 不对'));
+  if (!q.success) out.push(...q.error.issues.map((i) => 'story.' + i.path.join('.') + ' 不对'));
+  if (p.success && !p.data.hero) out.push('people.hero 没有填');
+  if (p.success && q.success) for (const [k, [who]] of Object.entries(q.data.lines)) if (!p.data[who]) out.push(`story.lines.${k} 的说话人 ${who} 不在 people.json 里`);
+  return out;
+}
+
+/** The hero's name in lines ({名字}); the save has no name until naming (BACKLOG 36), so it is always the default. */
+export const heroName = (): string => PEOPLE.hero.name;
+
+/** Line `key` with {名字} filled in, and its speaker; null for an unknown key. */
+export function storyLine(key: string): { who: string; text: string } | null {
+  const l = STORY.lines[key]; if (!l) return null;
+  return { who: l[0], text: l[1].replace(/\{名字\}/g, heroName()) };
+}
+
+/** Characters that count toward a bubble's length: letters and digits, not punctuation. */
+export const countChars = (t: string): number => (t.match(/[\p{L}\p{N}]/gu) ?? []).length;
+
+/** Seconds a bubble with this text stays up. */
+export const bubbleTime = (text: string): number => Math.max(STORY.bubble.min, countChars(text) * STORY.bubble.perChar);
