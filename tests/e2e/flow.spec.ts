@@ -153,7 +153,7 @@ test('a locked dungeon cannot be entered; clearing the one before opens it (BACK
   await expect.poll(() => page.evaluate(() => { const b = window.__game.game.boss; return !!b && b.z <= 0 && b.state !== 'spawn'; }), { timeout: 10_000 }).toBe(true);
   await page.screenshot({ path: `${SHOTS}/d_boss_buck.png` });
   expect(await page.evaluate(() => window.__game.save.cleared)).toBe(1);
-  expect(await page.evaluate(() => [window.__game.game.dungeon, window.__game.D.dungeons[window.__game.game.dungeon].boss])).toEqual([1, '“火桶”巴克']);
+  expect(await page.evaluate(() => { const G = window.__game, id = G.D.dungeons[G.game.dungeon].boss; return [G.game.dungeon, id, G.D.bosses[id].name, G.game.boss.bid]; })).toEqual([1, 'buck', '“火桶”巴克', 'buck']);
   expect(errors).toEqual([]);
   await ctx.close();
 });

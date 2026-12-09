@@ -127,14 +127,14 @@ async function run(page: Page, tag: string, tap: boolean): Promise<void> {
   await expect.poll(() => page.evaluate(() => window.__game.game.boss?.state), { timeout: 15000 }).toMatch(/idle|walk/);
   await page.evaluate(() => {
     const G = window.__game, b = G.game.boss; G.hero.x = b.x - 140; G.hero.y = b.y; G.hero.inv = 0;
-    Object.assign(b, { state: 'swingW', st: 0.1, brkCd: 0, vx: 0, kb: 0 }); G.game.frozen = true;
+    Object.assign(b, { state: 'wind', mv: 'swing', st: 0.1, brkCd: 0, vx: 0, kb: 0 }); G.game.frozen = true;
   });
   await page.waitForTimeout(100);
   await page.screenshot({ path: `${SHOTS}/${tag}_status_boss.png` });
   const boss = await compare(page, 'boss');
   expectOutline(boss, armorColour(boss), S2, 'boss swing wind-up');
   // the weak spot is lit at the same time (the wind-up can be interrupted: logic/combat.ts breakable)
-  expect(await page.evaluate(() => { const b = window.__game.game.boss; return b.state === 'swingW' && b.brkCd <= 0 && !b.jumped && !b.dead; })).toBe(true);
+  expect(await page.evaluate(() => { const b = window.__game.game.boss; return b.state === 'wind' && b.brkCd <= 0 && !b.jumped && !b.dead; })).toBe(true);
   expect(errors).toEqual([]);
 }
 

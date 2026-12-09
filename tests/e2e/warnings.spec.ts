@@ -34,15 +34,15 @@ test('d: charge aim line, shock-ring warning and bomb landing circle are drawn',
   })();
 
   // charge wind-up: a lane from the boss toward the hero
-  await page.evaluate(() => { const G = window.__game, b = G.game.boss; G.game.frozen = false; b.state = 'chargeW'; b.st = 0; b.hitDone = false; b.brkCd = 99; });
-  await freezeWhen(page, 'boss', "e.state === 'chargeW' && e.st > 0.5");
+  await page.evaluate(() => { const G = window.__game, b = G.game.boss; G.game.frozen = false; b.state = 'wind'; b.mv = 'charge'; b.st = 0; b.hitDone = false; b.brkCd = 99; });
+  await freezeWhen(page, 'boss', "e.state === 'wind' && e.mv === 'charge' && e.st > 0.5");
   await page.waitForTimeout(150);
   await page.screenshot({ path: `${SHOTS}/d_warn_charge.png` });
   expect(await redOnFloor(page), 'aim line on the floor').toBeGreaterThan(baseline + 500);
 
   // jump slam wind-up: the ring's reach
-  await page.evaluate(() => { const G = window.__game, b = G.game.boss; G.game.frozen = false; b.state = 'stompW'; b.st = 0; b.jumped = false; b.vx = 0; G.hero.x = b.x - 120; });
-  await freezeWhen(page, 'boss', "e.state === 'stompW' && e.st > 0.3");
+  await page.evaluate(() => { const G = window.__game, b = G.game.boss; G.game.frozen = false; b.state = 'wind'; b.mv = 'stomp'; b.st = 0; b.jumped = false; b.vx = 0; G.hero.x = b.x - 120; });
+  await freezeWhen(page, 'boss', "e.state === 'wind' && e.mv === 'stomp' && e.st > 0.3");
   await page.waitForTimeout(150);
   await page.screenshot({ path: `${SHOTS}/d_warn_ring.png` });
   expect(await redOnFloor(page), 'shock-ring reach on the floor').toBeGreaterThan(baseline + 300);
