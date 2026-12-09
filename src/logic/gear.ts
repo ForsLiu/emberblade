@@ -80,6 +80,8 @@ export function fixSave(): void {
   save.bag = bag; save.worn = worn;
   save.cleared = clamp(int(save.cleared), 0, W.D.dungeons.length);
   fixForgot();
+  // saves from before BACKLOG 12 have no flag: any progress counts as a started game
+  save.started = save.started === true || save.cleared > 0 || save.gold > 0 || save.bag.length > 1;
 }
 
 export type ForgeInfo = { max: true } | { max?: false; rate: number; cost: number };

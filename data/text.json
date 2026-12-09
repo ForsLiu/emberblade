@@ -70,6 +70,7 @@
     "有一颗星没有摔碎，变成了一个孩子。那个孩子就是你。"
   ],
   "storyHint": "点一下继续",
+  "confirmNew": "已经有一份存档。开始新游戏会把它覆盖掉。",
   "townName": "落星镇",
   "townMeta": "金币 {gold} · 攻击 {atk} · 生命 {hp} · 暴击 {crit}% · 背包 {bag} 件",
   "equipTitle": "装备",
@@ -126,6 +127,8 @@
     "town": "回落星镇",
     "forgeDo": "强化武器",
     "unwear": "卸下",
-    "locked": "未解锁"
+    "locked": "未解锁",
+    "cont": "继续",
+    "newYes": "覆盖并开始"
   }
 }
