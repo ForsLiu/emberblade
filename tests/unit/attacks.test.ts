@@ -42,7 +42,7 @@ describe('attack data (BACKLOG 19)', () => {
   it('every monster and boss attack is in the data, with a category', () => {
     expect(attacks().map(([n, a]) => `${n}:${a.kind}`)).toEqual([
       'slime.bite:melee', 'skeleton.slash:melee', 'imp.throw:projectile', 'imp.smash:area',
-      ...['hawk', 'buck', 'harold'].flatMap((id) => [`${id}.swing:sweep`, `${id}.charge:line`, `${id}.stomp:screen`]),
+      ...['hawk', 'buck', 'harold'].flatMap((id) => [`${id}.swing:sweep`, `${id}.stomp:screen`, `${id}.charge:line`]),
     ]);
   });
 

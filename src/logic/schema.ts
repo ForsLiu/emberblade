@@ -44,13 +44,13 @@ export const ATTACK_KINDS = ['melee', 'sweep', 'projectile', 'line', 'area', 'sc
  * starts it (hero's horizontal distance below reach / at least minReach, depth difference below depth); `cd`: cooldown
  * range afterwards. Shape: `box` (attack box), `half`/`hitDepth`/`top` (half width, depth and height of a body or blast
  * check), `radius` (blast or ring), `band`/`yScale` (ring thickness and depth squash), `dist` (bomb set down this far in
- * front), `jitter` (aim spread x, y), `speed`/`time`/`vz`/`wall` (dash or jump), `chance` (pick rate).
+ * front), `jitter` (aim spread x, y), `speed`/`time`/`vz`/`wall` (dash or jump).
  */
 const AttackData = z.object({
   kind: z.enum(ATTACK_KINDS), wind: num, rageWind: opt, delay: opt, recover: num, rageRecover: opt, hitAt: opt, active: opt,
   reach: opt, minReach: opt, depth: opt, cd: z.tuple([num, num]).optional(), hit: HitSpec,
   box: Box.optional(), half: opt, hitDepth: opt, top: opt, radius: opt, band: opt, yScale: opt, dist: opt,
-  jitter: z.tuple([num, num]).optional(), speed: opt, time: opt, vz: opt, wall: opt, chance: opt,
+  jitter: z.tuple([num, num]).optional(), speed: opt, time: opt, vz: opt, wall: opt,
 });
 const MonsterData = z.object({ name: z.string(), hp: num, atk: num, speed: num, gold: z.tuple([num, num]),
   /** How close it walks up to the hero (px); imp: it walks only when farther than `walkFrom`. */
