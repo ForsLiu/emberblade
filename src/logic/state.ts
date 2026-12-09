@@ -56,9 +56,11 @@ export interface Save { gold: number; bag: BagEntry[]; worn: Worn; cleared: numb
   /** Indices into text.forgotten already used this cycle, so falls do not repeat one until all are used. */
   forgot: number[];
   /** A game has been started (set on reaching 落星镇): the title shows 继续 and 新游戏 asks before overwriting. */
-  started: boolean }
+  started: boolean;
+  /** The ending has been seen (BACKLOG 13): the last dungeon's result goes back to 落星镇 from now on. */
+  finished: boolean }
 /** A fresh save: only 守灯人的旧剑, worn. */
-export const newSave = (): Save => ({ gold: 0, bag: [{ id: 0, lv: 0 }], worn: { weapon: 0, armor: -1, trinket: -1 }, cleared: 0, best: '', mute: false, forgot: [], started: false });
+export const newSave = (): Save => ({ gold: 0, bag: [{ id: 0, lv: 0 }], worn: { weapon: 0, armor: -1, trinket: -1 }, cleared: 0, best: '', mute: false, forgot: [], started: false, finished: false });
 export const save: Save = newSave();
 
 export type SfxName = 'swing' | 'heavy' | 'hit' | 'crit' | 'hurt' | 'jump' | 'land' | 'skill' | 'boom' | 'slam' | 'coin' | 'pick' | 'equip' | 'clear' | 'fail' | 'roar' | 'brk';

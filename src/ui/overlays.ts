@@ -14,7 +14,7 @@ import { $ } from './dom';
 import { ui } from './uiState';
 import { DATA_KEY } from './persist';
 import { dataReplaced, toggleTune } from './tune';
-import { lastDungeon, sceneAct } from './scenes';
+import { toEndingNext, sceneAct } from './scenes';
 import { forge } from './town';
 
 export const skillBtns = [...document.querySelectorAll<HTMLElement>('.b[data-k]')];
@@ -55,8 +55,8 @@ export function showResultPanel(rank: string): void {
   $('rTitle').textContent = TXT.resultTitle;
   $('rLine').textContent = fmt(TXT.resultLine, { name: W.D.hero.name, dungeon: W.D.dungeons[game.dungeon]?.name ?? '', time: fmtTime(st.t) });
   $('rSign').textContent = TXT.resultSign;
-  // The last dungeon's result leads on to the ending instead of back to town
-  const next = $('rNext'); next.dataset.act = lastDungeon() ? 'ending' : 'town'; next.textContent = lastDungeon() ? TXT.btnContinue : TXT.btnTown;
+  // The first clear of the last dungeon leads on to the ending instead of back to town
+  const next = $('rNext'), end = toEndingNext(); next.dataset.act = end ? 'ending' : 'town'; next.textContent = end ? TXT.btnContinue : TXT.btnTown;
   const rows = [[TXT.resultTime, fmtTime(st.t)], [TXT.resultCombo, fmt(TXT.resultComboValue, { n: st.maxCombo })], [TXT.resultHurt, String(st.dmgTaken)], [TXT.resultGold, String(st.gold)]];
   const box = $('rStats'); box.textContent = '';
   for (const [a, b] of rows) { const d = document.createElement('div'), s1 = document.createElement('span'), s2 = document.createElement('b'); s1.textContent = a; s2.textContent = b; d.append(s1, s2); box.append(d); }

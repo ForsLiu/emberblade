@@ -21,3 +21,11 @@ describe('save.started', () => {
     expect(save.started, 'only true counts').toBe(false);
   });
 });
+
+describe('save.finished (BACKLOG 13)', () => {
+  it('only true counts, and a finished save has started', () => {
+    fixSave(); expect(save.finished).toBe(false);
+    old({ finished: 1 }); expect(save.finished).toBe(false);
+    old({ finished: true }); expect(save.finished).toBe(true); expect(save.started).toBe(true);
+  });
+});
