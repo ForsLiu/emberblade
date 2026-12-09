@@ -31,7 +31,8 @@ function fall(): void {
 describe('陨落 text', () => {
   it('the small things are exactly the list in docs/STORY.md', () => {
     const md = fs.readFileSync(new URL('../../docs/STORY.md', import.meta.url), 'utf8');
-    const line = md.split('## 陨落时忘掉的小事')[1].split('\n\n')[2].trim();
+    const section = md.split('## 陨落时忘掉的小事')[1].split('\n## ')[0];
+    const line = section.split('\n').find((l) => l.includes('／'))!.trim();
     expect(TXT.forgotten).toEqual(line.split('／'));
     expect(TXT.fallTitle).toBe('你陨落了。');
     expect(forgotLine(0)).toBe('这次你忘了：早饭吃的什么。');
