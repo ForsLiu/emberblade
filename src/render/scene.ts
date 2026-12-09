@@ -10,6 +10,10 @@ import { drawHero } from './heroSprite';
 import { DRAW_MON } from './monsterSprites';
 import { drawBanner, drawHUD, drawNums } from './hud';
 import { drawDebug, drawFrameData } from './debug';
+import { warnings } from '../logic/warnings';
+
+/** Danger colour of enemy attack warnings on the ground. */
+const WARN = '#ff4040';
 
 function drawEnt(e: Actor, cam: number): void {
   const sx = Math.round(e.x - cam), sy = Math.round(e.y - e.z);
@@ -38,11 +42,32 @@ function drawProj(p: Proj, cam: number): void {
   else if (p.k === 'gwave') { const h = 8 + Math.sin(p.t * 40) * 3; for (let i = 0; i < 3; i++) px(sx - 4 + i * 3, p.y - h - i * 2, 2, h + i * 2, i === 1 ? '#fff3c4' : '#ff8a3d'); }
   else if (p.k === 'bomb') { const sy = Math.round(p.y - p.z); ell(sx, sy - 3, 4, 4, '#1b1b22'); px(sx - 1, sy - 9, 1, 3, '#8a6a40'); if (Math.floor(p.t * 20) % 2) px(sx - 2, sy - 11, 3, 3, '#ffb347'); }
 }
-/** Ground markers: bomb landing circles, the boss shock ring, ring effects. */
+/**
+ * Ground warnings (BACKLOG 19): the outline is exactly the hit area from logic/warnings.ts; the fill grows toward it as the
+ * wind-up or fuse runs out. Then the boss shock ring itself and ring effects.
+ */
 function drawFloorFx(cam: number): void {
-  for (const p of W.projs) {
-    if (p.k === 'bomb') { const k = clamp(p.t / p.T, 0, 1); g.beginPath(); g.ellipse(p.tx - cam, p.ty, 30 * (0.5 + 0.5 * k), 12 * (0.5 + 0.5 * k), 0, 0, Math.PI * 2); g.globalAlpha = 0.15 + 0.2 * k; g.fillStyle = '#ff4040'; g.fill(); g.globalAlpha = 0.35 + 0.45 * k; g.strokeStyle = '#ff4040'; g.lineWidth = 1; g.stroke(); g.globalAlpha = 1; }
-    else if (p.k === 'ring') { g.globalAlpha = 0.9; g.strokeStyle = '#ff5a2a'; g.lineWidth = 3; g.beginPath(); g.ellipse(p.x - cam, p.y, p.r, p.r / 2.6, 0, 0, Math.PI * 2); g.stroke(); g.strokeStyle = '#ffd27a'; g.lineWidth = 1; g.stroke(); g.globalAlpha = 1; }
+  const pulse = 0.75 + 0.25 * Math.sin(game.atime * 18);
+  for (const w of warnings()) {
+    g.fillStyle = WARN; g.strokeStyle = WARN; g.lineWidth = 1;
+    if (w.kind === 'lane') {
+      const x0 = w.x0 - cam, len = w.x1 - w.x0, top = w.y - w.depth, h = w.depth * 2;
+      g.globalAlpha = 0.12; g.fillRect(x0, top, len, h);
+      g.globalAlpha = 0.25 + 0.2 * w.k; g.fillRect(x0, w.y - 1, len, 2);
+      g.globalAlpha = (0.6 + 0.35 * w.k) * pulse; g.strokeRect(x0 + 0.5, top + 0.5, len - 1, h - 1);
+    } else {
+      g.beginPath(); g.ellipse(w.x - cam, w.y, w.rx, w.ry, 0, 0, Math.PI * 2);
+      g.globalAlpha = 0.12 + 0.12 * w.k; g.fill();
+      if (w.kind === 'ring') g.setLineDash([4, 3]);
+      g.globalAlpha = (0.6 + 0.35 * w.k) * pulse; g.stroke(); g.setLineDash([]);
+      g.beginPath(); g.ellipse(w.x - cam, w.y, Math.max(0.5, w.rx * w.k), Math.max(0.5, w.ry * w.k), 0, 0, Math.PI * 2);
+      g.globalAlpha = 0.2; g.fill();
+    }
+    g.globalAlpha = 1;
+  }
+  for (const p of W.projs) if (p.k === 'ring') {
+    const sq = W.D.monsters.boss.attacks.stomp.ring.squash;
+    g.globalAlpha = 0.9; g.strokeStyle = '#ff5a2a'; g.lineWidth = 3; g.beginPath(); g.ellipse(p.x - cam, p.y, p.r, p.r / sq, 0, 0, Math.PI * 2); g.stroke(); g.strokeStyle = '#ffd27a'; g.lineWidth = 1; g.stroke(); g.globalAlpha = 1;
   }
   for (const p of W.parts) if (p.t === 'ringfx') { g.globalAlpha = clamp(p.life / p.max, 0, 1); g.strokeStyle = p.col; g.lineWidth = 2; g.beginPath(); g.ellipse(p.x - cam, p.y, p.r, p.r * 0.32, 0, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1; }
 }

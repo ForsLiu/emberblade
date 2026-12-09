@@ -5,6 +5,7 @@ import { W, sfx } from './state';
 import { rnd, clamp } from './util';
 import { arcFx, dbgPush, dust, shake, stop } from './fx';
 import { hitTarget } from './combat';
+import { blastHits, land, ringDist } from './warnings';
 import type { SlamSpec, WaveSpec } from './data';
 import type { Actor, BombProj, Facing, Mon, RingProj } from './types';
 
@@ -22,17 +23,20 @@ export function doSlam(e: Actor, s: SlamSpec): void {
   for (const m of W.ents) if (!m.dead && Math.abs(m.x - e.x) < s.range && Math.abs(m.y - e.y) < s.depth && m.z < 30) hitTarget(e, m, { mult: s.mult, knock: 80, lift: s.lift, stun: 0.6, stop: 0.1, heavy: s.heavy }, e.x);
   if (s.wave) for (const d of [-1, 1]) W.projs.push({ isProj: true, k: 'gwave', x: e.x + d * 20, y: e.y, z: 0, vx: d * s.wave.speed, face: d, life: s.wave.range / s.wave.speed, h: { mult: s.wave.mult, knock: 70, lift: 150, stun: 0.5 }, hit: new Set(), t: 0, src: srcKey(e) });
 }
+/** Lobs a bomb at the hero's spot (±aim); it lands on its marker exactly `flight` s later (BACKLOG 19). */
 export function throwBomb(e: Mon): void {
-  const h = W.hero!, tx = clamp(h.x + rnd(-10, 10), 20, ROOM.w - 20), ty = clamp(h.y + rnd(-6, 6), ROOM.top, ROOM.bot), T = 0.9, z0 = 20;
-  W.projs.push({ isProj: true, k: 'bomb', x: e.x + e.face * 4, y: e.y, z: z0, vx: (tx - e.x) / T, vy: (ty - e.y) / T, vz: (0.5 * G * T * T - z0) / T, tx, ty, t: 0, T, atk: e.atk }); sfx('swing');
+  const A = W.D.monsters.imp.attacks.throw, h = W.hero!, T = A.flight, z0 = 20, x0 = e.x + e.face * 4;
+  const tx = clamp(h.x + rnd(-A.aim[0], A.aim[0]), 20, ROOM.w - 20), ty = clamp(h.y + rnd(-A.aim[1], A.aim[1]), ROOM.top, ROOM.bot);
+  W.projs.push({ isProj: true, k: 'bomb', x: x0, y: e.y, z: z0, vx: (tx - x0) / T, vy: (ty - e.y) / T, vz: (0.5 * G * T * T - z0) / T, tx, ty, t: 0, T, atk: e.atk }); sfx('swing');
 }
 /** Imp close-range move: a bomb slammed down in front of it, exploding after the fuse (BACKLOG 18). */
-export function smashBomb(e: Mon, dist: number, fuse: number): void {
-  const tx = clamp(e.x + e.face * dist, 20, ROOM.w - 20);
-  W.projs.push({ isProj: true, k: 'bomb', x: tx, y: e.y, z: 0, vx: 0, vy: 0, vz: 0, tx, ty: e.y, t: 0, T: fuse, atk: e.atk, fuse: true }); sfx('slam'); dust(tx, e.y, 4);
+export function smashBomb(e: Mon): void {
+  const S = W.D.monsters.imp.attacks.smash, tx = clamp(e.x + e.face * S.dist, 20, ROOM.w - 20);
+  W.projs.push({ isProj: true, k: 'bomb', x: tx, y: e.y, z: 0, vx: 0, vy: 0, vz: 0, tx, ty: e.y, t: 0, T: S.fuse, atk: e.atk, fuse: true }); sfx('slam'); dust(tx, e.y, 4);
 }
 export function bossRing(e: Mon): void {
-  W.projs.push({ isProj: true, k: 'ring', x: e.x, y: e.y, r: 10, max: 200, sp: 200, hitHero: false, atk: e.atk, t: 0 }); shake(7); sfx('slam'); dust(e.x, e.y, 14);
+  const R = W.D.monsters.boss.attacks.stomp.ring;
+  W.projs.push({ isProj: true, k: 'ring', x: e.x, y: e.y, r: R.start, max: R.max, sp: R.speed, hitHero: false, atk: e.atk, t: 0 }); shake(7); sfx('slam'); dust(e.x, e.y, 14);
   W.parts.push({ t: 'ringfx', x: e.x, y: e.y, z: 0, r: 8, vr: 300, life: 0.3, max: 0.3, col: '#ffd27a' });
 }
 function explode(p: BombProj): void {
@@ -41,12 +45,14 @@ function explode(p: BombProj): void {
   for (let i = 0; i < 14; i++) W.parts.push({ t: 'spark', x: p.x, y: p.y, z: 4, vx: rnd(-90, 90), vz: rnd(40, 160), life: 0.4, max: 0.4, size: rnd(2, 3), col: random() < 0.5 ? '#ffb347' : '#ff5a2a', g: 400 });
   for (let i = 0; i < 8; i++) W.parts.push({ t: 'smoke', x: p.x + rnd(-10, 10), y: p.y, z: rnd(2, 14), vx: rnd(-20, 20), vz: rnd(10, 30), life: 0.7, max: 0.7, size: rnd(4, 7), col: '#3b3340' });
   W.parts.push({ t: 'ringfx', x: p.x, y: p.y, z: 0, r: 4, vr: 160, life: 0.22, max: 0.22, col: '#ffb347' });
-  dbgPush(p.x - 30, p.x + 30, p.y, 14, 0, 30, 1, 0.25);
-  if (hero && !hero.dead && Math.abs(hero.x - p.x) < 30 && Math.abs(hero.y - p.y) < 14 && hero.z < 30) hitTarget({ team: 1, atk: p.atk }, hero, { mult: 1, knock: 150, lift: 220, stun: 0.6 }, p.x);
+  const B = W.D.monsters.imp.bomb;
+  dbgPush(p.x - B.radius, p.x + B.radius, p.y, B.depth, 0, B.height, 1, 0.25);
+  if (hero && !hero.dead && blastHits(p.x, p.y, hero)) hitTarget({ team: 1, atk: p.atk }, hero, B.hit, p.x);
 }
+/** The ring hits a grounded hero once, when its edge passes within `width` px of their feet. */
 function updateRing(p: RingProj): void {
-  const hero = W.hero;
-  if (!p.hitHero && hero && !hero.dead && hero.z < 8) { const d = Math.hypot(hero.x - p.x, (hero.y - p.y) * 2.6); if (Math.abs(d - p.r) < 9) { p.hitHero = true; hitTarget({ team: 1, atk: p.atk }, hero, { mult: 0.8, knock: 100, lift: 180, stun: 0.5 }, p.x); } }
+  const hero = W.hero, R = W.D.monsters.boss.attacks.stomp;
+  if (!p.hitHero && hero && !hero.dead && hero.z < R.ring.height && Math.abs(ringDist(p.x, p.y, hero.x, hero.y) - p.r) < R.ring.width) { p.hitHero = true; hitTarget({ team: 1, atk: p.atk }, hero, R.hit ?? {}, p.x); }
 }
 
 export function updateProjs(dt: number): void {
@@ -64,11 +70,12 @@ export function updateProjs(dt: number): void {
     } else if (p.k === 'bomb' && p.fuse) {
       if (p.t >= p.T) { p.dead = true; explode(p); }
     } else if (p.k === 'bomb') {
-      p.x += p.vx * dt; p.y += p.vy * dt; p.vz -= G * dt; p.z += p.vz * dt;
-      if (p.z <= 0) { p.dead = true; explode(p); }
+      p.x += p.vx * dt; p.y += p.vy * dt; p.vz -= G * dt; p.z = Math.max(0, p.z + p.vz * dt);
+      // it goes off exactly `flight` s after the throw, on its marker (BACKLOG 19)
+      if (p.t >= p.T - 1e-9) { p.dead = true; land(p); explode(p); }
     } else if (p.k === 'ring') {
-      p.r += p.sp * dt;
       updateRing(p);
+      p.r += p.sp * dt;
       if (p.r >= p.max) p.dead = true;
     }
   }

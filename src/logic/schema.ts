@@ -29,18 +29,51 @@ const moveFields = {
 const MoveSpec = z.object(moveFields);
 const SkillSpec = z.object({ ...moveFields, mp: num, cd: num });
 const HeroData = z.object({ name: z.string(), hp: num, mp: num, atk: num, mpRegen: num, walk: num, depthWalk: num, run: num, jump: num, crit: prob, critDmg: num });
-const MonsterData = z.object({ name: z.string(), hp: num, atk: num, speed: num, gold: z.tuple([num, num]), bars: opt,
+const MonsterBase = { name: z.string(), hp: num, atk: num, speed: num, gold: z.tuple([num, num]), bars: opt,
   /**
    * Boss only (BACKLOG 16): knockback speed of a hit and of a heavy hit, its per-frame decay, the closest it pushes the boss
    * to a wall (px); interrupt stun time and cooldown in seconds.
    */
-  push: opt, pushHeavy: opt, pushDecay: opt, pushWall: opt, brkStun: opt, brkCd: opt,
-  /**
-   * Imp only (BACKLOG 18): when the hero is closer than `range` px and within `depth` px in depth it raises a bomb for `wind` s
-   * and slams it down `dist` px in front of itself, where it goes off after `fuse` s; `recover` s after the slam it can move
-   * again. Farther off in depth it steps toward the hero's depth first. It never backs away.
-   */
-  smash: z.object({ range: num, depth: num, wind: num, fuse: num, recover: num, dist: num }).optional() });
+  push: opt, pushHeavy: opt, pushDecay: opt, pushWall: opt, brkStun: opt, brkCd: opt };
+
+/**
+ * Attack categories of the wind-up table in docs/PILLARS.md 怪物和首领的设计规则 (BACKLOG 19): melee 近身单体,
+ * meleeWide 近身大范围, projectile 远程投射物, line 远程直线, landing 远程落点, screen 全屏或接近全屏.
+ */
+export const ATTACK_CATS = ['melee', 'meleeWide', 'projectile', 'line', 'landing', 'screen'] as const;
+const pair = z.tuple([num, num]);
+/**
+ * Fields every monster attack has. `wind`: wind-up in seconds from raising the weapon to the hit (for `screen`, to the
+ * shock ring; `windRage` in boss phase 2); `recover`: seconds before it can act again (`recoverRage` in phase 2);
+ * `range` / `depth`: how close (px) the hero must be for it to start; `cd`: cooldown range afterwards; `hit`: the hit.
+ */
+const atk = { cat: z.enum(ATTACK_CATS), wind: num.min(0), windRage: opt, recover: num.min(0), recoverRage: opt, range: opt, depth: opt, cd: pair.optional(), hit: HitSpec.optional() };
+/** `active` s after the wind-up the `box` hits once; the swing lasts `dur` s. */
+const Swing = z.object({ ...atk, active: num, dur: num, box: Box });
+const AttackBase = z.object(atk);
+/** Lunge: jumps at the hero with `speed` / `jump` velocity; `box` hits while airborne (bottom -99: any height below it). */
+const SlimeData = z.object({ ...MonsterBase, attacks: z.object({ bite: z.object({ ...atk, speed: num, jump: num, box: Box }) }) });
+const SkeletonData = z.object({ ...MonsterBase, attacks: z.object({ slash: Swing }) });
+/**
+ * Imp (BACKLOG 18/19). `bomb`: the blast, an ellipse of `radius` × `depth` px on the ground, `height` px tall — the red
+ * marker shows exactly this. `throw`: lobbed at the hero's spot (±`aim` px) from up to `range` px, landing after `flight` s.
+ * `smash`: hero closer than `range` px and within `depth` in depth — slammed down `dist` px in front, goes off after `fuse` s.
+ */
+const ImpData = z.object({ ...MonsterBase,
+  bomb: z.object({ radius: num, depth: num, height: num, hit: HitSpec }),
+  attacks: z.object({ throw: z.object({ ...atk, flight: num, aim: pair }), smash: z.object({ ...atk, fuse: num, dist: num }) }) });
+/**
+ * Boss. `charge`: dashes at `speed` px/s for up to `dur` s, stopping `wall` px from a wall; the aim line shows the whole path.
+ * `stomp` (phase 2, `chance` per decision): jumps with `jump` px/s and lands at `wind` s, sending a shock ring from `start` to
+ * `max` px at `speed` px/s; it hits a grounded hero (below `height` px) within `width` px of the ring; depth is drawn
+ * squashed by `squash`. The warning shows the ring's whole reach.
+ */
+const BossData = z.object({ ...MonsterBase,
+  attacks: z.object({
+    swing: Swing,
+    charge: z.object({ ...atk, speed: num, dur: num, wall: num, box: Box }),
+    stomp: z.object({ ...atk, chance: prob, jump: num, ring: z.object({ start: num, max: num, speed: num, width: num, height: num, squash: num }) }),
+  }) });
 /** The three equipment slots (SPEC M1 装备): weapon adds attack %, armor adds HP, trinket adds crit chance. */
 export const SLOTS = ['weapon', 'armor', 'trinket'] as const;
 const Equip = z.object({ name: z.string(), slot: z.enum(SLOTS), tier: num, atk: opt, hp: opt, crit: opt, desc: z.string().optional() });
@@ -73,7 +106,7 @@ export const GameDataSchema = z.object({
   hero: HeroData,
   moves: z.object({ atk1: MoveSpec, atk2: MoveSpec, atk3: MoveSpec, dash: MoveSpec, air: MoveSpec, back: MoveSpec }),
   skills: z.object({ A: SkillSpec, S: SkillSpec, D: SkillSpec, F: SkillSpec }),
-  monsters: z.object({ slime: MonsterData, skeleton: MonsterData, imp: MonsterData, boss: MonsterData }),
+  monsters: z.object({ slime: SlimeData, skeleton: SkeletonData, imp: ImpData, boss: BossData }),
   drops: z.object({ hpPotion: prob, mpPotion: prob, equip: prob }),
   equipment: z.array(Equip).min(1).refine((a) => !a.length || a.some((e) => e.slot === 'weapon'), '里至少要有一件武器（slot 为 "weapon"）'),
   enhance: EnhanceData,
@@ -91,6 +124,9 @@ export const GameDataSchema = z.object({
 
 export type Box = z.infer<typeof Box>;
 export type HitSpec = z.infer<typeof HitSpec>;
+/** What every monster attack has (wind-up, recover, category). */
+export type Attack = z.infer<typeof AttackBase>;
+export type AttackCat = (typeof ATTACK_CATS)[number];
 export type MeleeHit = z.infer<typeof MeleeHit>;
 export type WaveSpec = z.infer<typeof WaveSpec>;
 export type SlamSpec = z.infer<typeof SlamSpec>;

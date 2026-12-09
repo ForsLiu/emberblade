@@ -45,8 +45,8 @@ export interface Mon extends ActorBase {
   /** Boss phase (2 = rage); knockback speed from hits; time left before it can be interrupted again. */
   phase: number; kb: number; brkCd: number;
   hitDone: boolean; jumped: boolean;
-  /** Boss charge direction. */
-  cdir: number;
+  /** Boss charge direction and the x where the charge stops; length of the current recover state (s). */
+  cdir: number; cend: number; rec: number;
 }
 
 export type Actor = Hero | Mon;

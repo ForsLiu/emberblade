@@ -64,7 +64,7 @@ describe('monsters never run away (BACKLOG 18)', () => {
   it('the imp slams a bomb in front of itself when the hero is close, and it goes off at least 0.9 s after the wind-up starts', () => {
     fixSeed(5); resetRun();
     const h = W.hero!; h.x = 520; h.y = 222;
-    const S = W.D.monsters.imp.smash!;
+    const S = W.D.monsters.imp.attacks.smash;
     expect(S.wind + S.fuse).toBeGreaterThanOrEqual(0.9);
     const m = makeMon('imp', h.x + 40, h.y); m.state = 'idle'; m.inv = 0; m.cd = 0; W.ents.push(m); game.wave = 99;
     tick(STEP);

@@ -20,7 +20,7 @@ export function makeHero(): Hero {
 }
 export function makeMon(type: MonKind, x: number, y: number): Mon {
   const M = W.D.monsters[type], P = MON[type], hero = W.hero, k = monMult(), hp = Math.round(M.hp * k.hp);
-  return { kind: type, team: 1, x, y, z: 0, vx: 0, vy: 0, vz: 0, face: hero && x > hero.x ? -1 : 1, hp, maxHp: hp, atk: Math.round(M.atk * k.atk), state: 'spawn', st: 0, stun: 0, flash: 0, inv: 0.6, armor: false, cd: rnd(0.8, 1.6), w: P.w, h: P.h, km: P.km, lm: P.lm, juggle: 0, anim: rnd(0, 9), phase: 1, kb: 0, brkCd: 0, hitDone: false, jumped: false, cdir: 1 };
+  return { kind: type, team: 1, x, y, z: 0, vx: 0, vy: 0, vz: 0, face: hero && x > hero.x ? -1 : 1, hp, maxHp: hp, atk: Math.round(M.atk * k.atk), state: 'spawn', st: 0, stun: 0, flash: 0, inv: 0.6, armor: false, cd: rnd(0.8, 1.6), w: P.w, h: P.h, km: P.km, lm: P.lm, juggle: 0, anim: rnd(0, 9), phase: 1, kb: 0, brkCd: 0, hitDone: false, jumped: false, cdir: 1, cend: 0, rec: 0 };
 }
 
 /** Switches a monster to state `s` and resets its per-state flags. */

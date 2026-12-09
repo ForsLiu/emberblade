@@ -7,6 +7,7 @@ import { rooms, roomWaves } from './logic/rooms';
 import { bot, setBot } from './logic/bot';
 import { fixedSeed, fixSeed, getSeed } from './logic/rng';
 import { runStats } from './logic/stats';
+import { warnings } from './logic/warnings';
 import { heroAtk, heroCrit, heroMaxHp, weaponLv } from './logic/gear';
 import { startGame, toTitle } from './ui/overlays';
 import { toTown } from './ui/scenes';
@@ -53,5 +54,7 @@ export function installDebugApi(win: { __game?: unknown }): void {
     seed(n?: number | null): number { if (n !== undefined) fixSeed(n); return getSeed(); },
     /** Statistics of the current run. */
     stats: runStats,
+    /** Ground warnings of monster attacks on screen now (bomb marks, charge lane, shock-ring reach). */
+    warnings,
   };
 }
