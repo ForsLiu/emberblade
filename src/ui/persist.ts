@@ -20,7 +20,11 @@ export function loadStoredData(): string[] {
   return issues;
 }
 export function loadSave(): void {
-  try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (s && typeof s === 'object') Object.assign(save, s); } catch { /* no save */ }
+  try {
+    const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+    // a save without flags (M1) must not keep the fresh default ones: fixFlags then works out who was lit from `cleared`
+    if (s && typeof s === 'object') { if (!('flags' in s)) delete (save as { flags?: unknown }).flags; Object.assign(save, s); }
+  } catch { /* no save */ }
   fixSave();
 }
 export function writeSaveToStorage(): void { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch { /* storage blocked */ } }

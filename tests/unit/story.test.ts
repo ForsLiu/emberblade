@@ -8,7 +8,7 @@ import { inp, keys } from '../../src/logic/input';
 import { resetRun, skipToRoom, tick } from '../../src/logic/flow';
 import { rooms } from '../../src/logic/rooms';
 import { fixSeed } from '../../src/logic/rng';
-import { fixSave } from '../../src/logic/gear';
+import { loadSave, SAVE_KEY } from '../../src/ui/persist';
 import { setFlags } from '../../src/logic/flags';
 import { curBubble, say, sayOnce } from '../../src/logic/bubbles';
 import { bubbleTime, countChars, PEOPLE, STORY, storyIssues, storyLine, type Story } from '../../src/logic/story';
@@ -172,7 +172,13 @@ describe('bubbles', () => {
 });
 
 describe('story flags in the save', () => {
-  const load = (s: object): void => { Object.assign(save, newSave()); delete (save as { flags?: unknown }).flags; Object.assign(save, s); fixSave(); };
+  /** Loads `s` through the real loadSave, from a stubbed localStorage, over a fresh save (as on page load). */
+  const load = (s: object): void => {
+    const store: Record<string, string> = { [SAVE_KEY]: JSON.stringify(s) };
+    (globalThis as { localStorage?: unknown }).localStorage = { getItem: (k: string) => store[k] ?? null, setItem: (k: string, v: string) => { store[k] = v; } };
+    Object.assign(save, newSave()); loadSave();
+  };
+  afterEach(() => { delete (globalThis as { localStorage?: unknown }).localStorage; });
 
   it('a new save has empty flags', () => {
     expect(newSave().flags).toEqual({ rescued: {}, cage_broken: false, sat_down: false, invitation: null, seen: [] });
