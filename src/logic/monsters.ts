@@ -7,6 +7,7 @@ import { dbgPush, dissolve, dust, shake } from './fx';
 import { go, hitTarget, meleeHits } from './combat';
 import { smashBomb, throwBomb } from './projectiles';
 import { bossAI, pushBack } from './boss';
+import { updateFallen } from './bossEnd';
 import { approach, cdOf } from './walk';
 import type { Mon } from './types';
 
@@ -83,19 +84,21 @@ export function updateMon(e: Mon, dt: number): void {
     case 'air': return;
     case 'down': e.vx *= 0.8; e.vy = 0; if (e.st >= 0.8) { go(e, 'getup'); e.inv = e.kind === 'boss' ? 0 : W.D.monsters[e.kind as MobKind].getupInv ?? 0; } return;
     case 'getup': e.vx = 0; if (e.st >= 0.3) { go(e, 'idle'); e.juggle = 0; e.bounced = false; } return;
-    case 'dead': e.vx *= 0.9; e.vy = 0; if (e.z <= 0 && e.st > (e.kind === 'boss' ? 1.8 : 0.75)) { dissolve(e); e.remove = true; } return;
+    case 'dead':
+      if (e.kind === 'boss') { updateFallen(e, dt); return; }
+      e.vx *= 0.9; e.vy = 0; if (e.z <= 0 && e.st > 0.75) { dissolve(e); e.remove = true; } return;
   }
   if (!hero || hero.dead) { e.vx *= 0.8; e.vy = 0; return; }
   const f = AI[e.kind]; if (f) f(e, dt);
 }
 
-/** Pushes overlapping grounded monsters apart (the boss does not move). */
+/** Pushes overlapping grounded monsters apart (the boss does not move); one already taken out this frame (`remove`) pushes no one. */
 export function separate(): void {
   const ents = W.ents;
   for (let i = 0; i < ents.length; i++) {
-    const a = ents[i]; if (a.dead || a.z > 0 || a.kind === 'prop') continue;
+    const a = ents[i]; if (a.dead || a.remove || a.z > 0 || a.kind === 'prop') continue;
     for (let j = i + 1; j < ents.length; j++) {
-      const b = ents[j]; if (b.dead || b.z > 0 || b.kind === 'prop') continue;
+      const b = ents[j]; if (b.dead || b.remove || b.z > 0 || b.kind === 'prop') continue;
       const dx = b.x - a.x, dy = b.y - a.y, rx = (a.w + b.w) * 0.4;
       if (Math.abs(dx) < rx && Math.abs(dy) < 6) { const p = (rx - Math.abs(dx)) * 0.5 * (dx >= 0 ? 1 : -1); if (a.kind !== 'boss' && a.kind !== 'dummy') a.x -= p * 0.5; if (b.kind !== 'boss' && b.kind !== 'dummy') b.x += p * 0.5; }
     }

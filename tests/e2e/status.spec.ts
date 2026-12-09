@@ -15,7 +15,9 @@ function compare(page: Page, who: string): Promise<Tally> {
     const G = window.__game, cv = document.getElementById('cv') as HTMLCanvasElement, c = cv.getContext('2d')!, V = G.view, S = cv.width / V.w;
     const e = w === 'hero' ? G.hero : w === 'boss' ? G.game.boss : G.ents.find((m: { kind: string }) => m.kind === w);
     // view: a portrait phone shows a crop of the world starting at buffer column x0, below a HUD strip `top` px high
-    const cam = G.game.camX + V.x0, x0 = (e.x - cam - e.w / 2 - 60) * S, x1 = (e.x - cam + e.w / 2 + 60) * S, y0 = (V.top + e.y - e.z - e.h - 60) * S, y1 = (V.top + e.y + 18) * S;
+    // the box reaches 60 px past the body, or for a boss past its longest drawn part (老霍克's halberd is 100 px, BACKLOG 28)
+    const reach = Math.max(e.w / 2 + 60, e.kind === 'boss' ? Math.max(...Object.values(G.D.bosses[e.bid].parts as Record<string, number>)) + 10 : 0);
+    const cam = G.game.camX + V.x0, x0 = (e.x - cam - reach) * S, x1 = (e.x - cam + reach) * S, y0 = (V.top + e.y - e.z - Math.max(e.h + 60, reach + 50)) * S, y1 = (V.top + e.y + 18) * S;
     const frame = () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
     (async () => {
       // frames alternate hidden / shown; a pixel counts only if it is steady across every hidden frame and every shown
@@ -123,12 +125,12 @@ async function run(page: Page, tag: string, tap: boolean): Promise<void> {
   await page.screenshot({ path: `${SHOTS}/${tag}_status_getup.png` });
   expectOutline(await compare(page, 'slime'), 'white', S2, 'slime getting up');
 
-  // boss swing wind-up: red-yellow while the weak spot is lit
-  await page.evaluate(() => { const G = window.__game; G.game.frozen = false; G.room(2); });
+  // boss swing wind-up: red-yellow while the weak spot is lit (a first clear again, so it is 老霍克 himself, not his star shade)
+  await page.evaluate(() => { const G = window.__game; G.game.frozen = false; G.save.cleared = 0; G.room(2); });
   await expect.poll(() => page.evaluate(() => window.__game.game.boss?.state), { timeout: 15000 }).toMatch(/idle|walk/);
   await page.evaluate(() => {
     const G = window.__game, b = G.game.boss; G.hero.x = b.x - 140; G.hero.y = b.y; G.hero.inv = 0;
-    Object.assign(b, { state: 'wind', mv: 'swing', st: 0.1, brkCd: 0, vx: 0, kb: 0 }); G.game.frozen = true;
+    Object.assign(b, { state: 'wind', mv: 'sweep', st: 0.1, brkCd: 0, vx: 0, kb: 0 }); G.game.frozen = true;
   });
   await page.waitForTimeout(100);
   await page.screenshot({ path: `${SHOTS}/${tag}_status_boss.png` });

@@ -1,0 +1,75 @@
+// How a boss drawn from its card (bosses.json `card`) ends (BACKLOG 28, SPEC M2 首领 打赢以后 / 重打). On a first clear a
+// boss with `end: light` does not break apart: it kneels, the grey peels off at once and its lamp lights up (docs/ART.md
+// 特效·点亮), it says its `endLines` (a 'hero' line over the hero), the star core scene runs (logic/absorb.ts), then it
+// walks out of the room to the right. On a replay the boss is a star shade (docs/ART.md 星影): same moves, it shatters
+// when it falls, says nothing, lights nobody and gives no star core. None of this takes the controls away.
+import { ROOM } from './consts';
+import { game, W, save, sfx, writeSave } from './state';
+import { clamp, rnd } from './util';
+import { burst, dissolve, dust } from './fx';
+import { say } from './bubbles';
+import { recordLit } from './stats';
+import { bossOf } from './rooms';
+import { STATUE_GREY } from './props';
+import { storyLine } from './story';
+import type { Mon } from './types';
+
+/** Night ink and cold cyan shards, and the white-gold glint of the star core (docs/ART.md 星影). */
+const SHARDS = ['#141a3a', '#0b0d18', '#5fd0e0'], GLINT = '#ffd36b';
+
+/**
+ * Share of a lit-up-able boss still grey (docs/ART.md 老霍克: the grey follows the HP left): all of it at full HP, a
+ * quarter left when it falls (that drops off at once when it is lit), none once lit.
+ */
+export function greyShare(e: Mon): number {
+  if (e.end === 'lit' || e.end === 'leave') return 0;
+  return 0.25 + 0.75 * clamp(e.hp / (e.maxHp || 1), 0, 1);
+}
+
+/** A boss just fell: picks its end. A boss not yet drawn from its card keeps the old dissolve. */
+export function bossFell(e: Mon): void {
+  const B = bossOf(e);
+  if (!B.card) e.end = '';
+  else if (e.shade) { e.end = 'shatter'; shatter(e); }
+  else if (B.end === 'light' && game.dungeon >= save.cleared) e.end = 'kneel';
+  else e.end = '';
+}
+
+/** A lit boss is still kneeling, or its lines (and the hero's reply) are still being said: the star core waits (logic/absorb.ts). */
+export const bossSpeaking = (): boolean => W.ents.some((e) => e.kind === 'boss' && (e.end === 'kneel' || (e.end === 'lit' && game.talk.length > 0)));
+
+/** One step of a fallen boss. */
+export function updateFallen(e: Mon, dt: number): void {
+  const P = W.D.props;
+  e.vx *= 0.9; e.vy = 0;
+  switch (e.end) {
+    case 'kneel': if (e.z <= 0 && e.st >= P.bossKneel) light(e); return;
+    case 'lit':
+      // it gets up once its lines are said and the star core is in the hero
+      if (e.st >= P.light && !game.absorb && !game.talk.some((b) => b.ent === e)) { e.end = 'leave'; e.st = 0; e.face = 1; }
+      return;
+    case 'leave': e.x += P.walk * dt; if (e.x > ROOM.w + e.w) e.remove = true; return;
+    case 'shatter': if (e.st >= P.shatter) e.remove = true; return;
+    default: if (e.z <= 0 && e.st > 1.8) { dissolve(e); e.remove = true; }
+  }
+}
+
+/** The grey falls off, the lamp lights (white-gold sparks, grey flakes), the person is rescued and saved at once, the lines queue. */
+function light(e: Mon): void {
+  const B = bossOf(e), h = W.hero, z = e.h * 0.55;
+  e.end = 'lit'; e.st = 0;
+  burst(e.x, e.y, z, 22, '#fff6d8', 150, 0.55, 3); burst(e.x, e.y, z, 12, '#ffd36b', 110, 0.5, 2);
+  W.parts.push({ t: 'ringfx', x: e.x, y: e.y, z: 0, r: 8, vr: 240, life: 0.4, max: 0.4, col: '#fff6d8' });
+  for (let i = 0; i < 22; i++) W.parts.push({ t: 'dust', x: e.x + rnd(-e.w / 2, e.w / 2), y: e.y, z: rnd(4, e.h), vx: rnd(-50, 50), vz: rnd(20, 90), life: 0.8, max: 0.8, size: rnd(1, 3), col: STATUE_GREY, g: 300 });
+  sfx('clear');
+  if (B.rescues) { save.flags.rescued[B.rescues] = true; recordLit(B.rescues); writeSave(); }
+  game.talk = game.talk.filter((b) => b.ent !== e); // an entrance line not yet over gives way to the end lines
+  for (const k of B.endLines ?? []) { const who = storyLine(k)?.who; say(k, who === 'hero' && h ? h : e); }
+}
+
+/** The shade breaks into ink and cyan shards; a white-gold glint shows through and fades. */
+function shatter(e: Mon): void {
+  for (let i = 0; i < 26; i++) W.parts.push({ t: 'spark', x: e.x + rnd(-e.w / 2, e.w / 2), y: e.y, z: rnd(4, e.h), vx: rnd(-90, 90), vz: rnd(30, 160), life: 0.7, max: 0.7, size: rnd(2, 4), col: SHARDS[i % 3], g: 420 });
+  burst(e.x, e.y, e.h * 0.6, 8, GLINT, 60, 0.5, 2);
+  dust(e.x, e.y, 10); sfx('brk');
+}

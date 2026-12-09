@@ -12,7 +12,7 @@ function ellipse(z: Ellipse, cam: number, fill: number, line: number, width = 1)
   g.globalAlpha = fill; g.fillStyle = RED; g.fill(); g.globalAlpha = line; g.strokeStyle = RED; g.lineWidth = width; g.stroke(); g.globalAlpha = 1;
 }
 
-/** Bomb blast areas (thrown: from release; slammed: from the wind-up start; until they go off), a boss's charge aim line (`dash`) and shock-ring reach (`ring`). */
+/** Bomb blast areas (thrown: from release; slammed: from the wind-up start; until they go off), a boss's charge aim line (`dash`), shock-ring reach (`ring`) and ground spots (`marks`). */
 export function drawWarnings(cam: number): void {
   for (const p of W.projs) if (p.k === 'bomb') { const k = clamp(p.t / p.T, 0, 1); ellipse(blastZone(p.tx, p.ty, p.A), cam, 0.3 + 0.15 * k, 0.7 + 0.3 * k); }
   for (const e of W.ents) {
@@ -25,6 +25,8 @@ export function drawWarnings(cam: number): void {
       g.globalAlpha = 0.1 + 0.15 * k; g.fillStyle = RED; g.fillRect(L.x0 - cam, L.y - L.depth, L.x1 - L.x0, L.depth * 2);
       g.globalAlpha = 0.5 + 0.4 * k; g.fillRect(L.x0 - cam, L.y - 0.5, L.x1 - L.x0, 1);
       g.strokeStyle = RED; g.lineWidth = 1; g.strokeRect(L.x0 - cam + 0.5, L.y - L.depth + 0.5, L.x1 - L.x0 - 1, L.depth * 2 - 1); g.globalAlpha = 1;
-    } else if (w) ellipse(w.ring, cam, blink ? 0.2 : 0.12, blink ? 1 : 0.6, 2);
+    } else if (w && 'ring' in w) ellipse(w.ring, cam, blink ? 0.2 : 0.12, blink ? 1 : 0.6, 2);
+    // `marks` spots: the exact circles from the start of the wind-up, brighter as each one's moment comes
+    else if (w) for (const m of w.marks) ellipse(m.z, cam, 0.12 + 0.28 * m.k, 0.5 + 0.5 * m.k, m.k > 0.8 ? 2 : 1);
   }
 }

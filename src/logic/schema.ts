@@ -99,6 +99,8 @@ const BossData = z.object({
   captives: z.array(z.string()).optional(), seat: z.boolean().optional(),
   /** Bubble line (data/story.json key) said once when the boss arrives on a first clear (BACKLOG 25). */
   enter: z.string().optional(),
+  /** Bubble lines (data/story.json keys) said in order when it is lit up on a first clear; 'hero' lines over the hero (BACKLOG 28). */
+  endLines: z.array(z.string()).optional(),
   colors: z.object({ body: Color, light: Color, dark: Color, accent: Color }).optional(),
   attacks: z.record(z.string(), BossAttack).refine((a) => Object.keys(a).length > 0, '至少要有一招'),
 });
@@ -144,7 +146,13 @@ const Prop = z.object({ room: num.int().min(0), kind: z.enum(PROP_KINDS), x: num
  * Story prop settings: hits to light or smash, the lighting effect `light` s, walk-out speed, seconds to sit (within `seatDepth` px of the seat's depth), default
  * depth, who opens the forge when lit, body [w, h] per person and for the lock pillar and the seat.
  */
-const PropsData = z.object({ hits: num.int().min(1), light: num.min(0), walk: num.min(1), sit: num.min(0), seatDepth: num.min(0), y: num, forge: z.string(),
+/**
+ * Story props (BACKLOG 26) and the end of a boss drawn from its card (BACKLOG 28): `light` the lighting effect and `walk`
+ * the walk-out speed are shared by statues and lit bosses; `bossKneel` s from a lit boss falling to its lighting, and
+ * how far (px) it sinks when it kneels (its weak spot sinks with it, the star core starts there);
+ * `shatter` s a star shade takes to break apart.
+ */
+const PropsData = z.object({ hits: num.int().min(1), light: num.min(0), walk: num.min(1), bossKneel: num.min(0), kneelDrop: num.min(0), shatter: num.min(0), sit: num.min(0), seatDepth: num.min(0), y: num, forge: z.string(),
   people: z.record(z.string(), z.tuple([num, num])), lock: z.tuple([num, num]), seat: z.tuple([num, num]) });
 /**
  * 落星镇 picture (BACKLOG 27): window-light tiers as [lit people at least, share of windows lit], 老霍克's patrol

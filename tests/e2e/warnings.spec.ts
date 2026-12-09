@@ -26,6 +26,9 @@ test('d: charge aim line, shock-ring warning and bomb landing circle are drawn',
   const errors = collectErrors(page, 'd ');
   await openGame(page);
   await enterDungeon(page, 0);
+  // the charge and the jump slam are M1 moves: 旧矿坑's boss still has them (老霍克 has his own since BACKLOG 28)
+  await page.evaluate(() => { window.__game.goto('town'); window.__game.save.cleared = 1; });
+  await departTo(page, 1);
   await page.evaluate(() => { window.__game.game.god = true; window.__game.room(2); });
   await expect.poll(() => page.evaluate(() => window.__game.game.boss?.state)).toMatch(/idle|walk/);
   const baseline = await (async () => {

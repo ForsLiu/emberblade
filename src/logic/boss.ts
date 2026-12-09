@@ -9,6 +9,7 @@ import { banner, dbgBox, dust, shake } from './fx';
 import { boxHit, go, hitTarget, meleeHits } from './combat';
 import { bossRing } from './projectiles';
 import { chargeEnd, chargeLane, ringZone, type Ellipse, type Lane } from './zones';
+import { markZone, marksAct, placeMarks } from './marks';
 import { bossOf } from './rooms';
 import { approach, cdOf } from './walk';
 import { moveTag, recordBossStart } from './stats';
@@ -66,18 +67,37 @@ export const EXEC: Partial<Record<BossAttack['do'], Exec>> = {
       if (e.jumped && e.z <= 0 && e.vz <= 0 && e.st >= w) { bossRing(e, A); recover(e, A); }
     },
   },
+  /** Spots on the ground, placed (and shown) when the wind-up starts; after it they go off one by one (logic/marks.ts). */
+  marks: {
+    wind(e, A, w) {
+      e.vx = 0; e.vy = 0;
+      if (!e.hitDone) { e.hitDone = true; e.mk = placeMarks(e, A); }
+      if (e.st > w) go(e, 'act');
+    },
+    act(e, A) { e.vx = 0; e.vy = 0; marksAct(e, A, () => recover(e, A)); },
+  },
 };
 
 /** The move the boss is doing (wind-up or attack); undefined when none. */
 export const bossMove = (e: Mon): BossAttack | undefined => (e.mv ? bossOf(e).attacks[e.mv] : undefined);
 
+/** A `marks` spot still to go off: its ground ellipse and how close it is (0 when the wind-up starts, 1 when it goes off). */
+export interface MarkWarning { z: Ellipse; k: number }
+
 /**
  * The ground warning a boss shows now (render/warnings.ts draws it): a charge's aim line through its wind-up, a jump's
- * shock-ring reach through its wind-up; null when none. Shapes come from logic/zones.ts, the same as the hit checks.
+ * shock-ring reach through its wind-up, the spots of a `marks` move from the start of the wind-up until each goes off;
+ * null when none. Shapes come from logic/zones.ts and logic/marks.ts, the same as the hit checks.
  */
-export function bossWarning(e: Mon): { lane: Lane } | { ring: Ellipse } | null {
+export function bossWarning(e: Mon): { lane: Lane } | { ring: Ellipse } | { marks: MarkWarning[] } | null {
   const A = bossMove(e);
-  if (!A || e.dead || e.state !== 'wind') return null;
+  if (!A || e.dead) return null;
+  if (A.do === 'marks' && (e.state === 'wind' || e.state === 'act') && e.mk.length) {
+    const w = windOf(e, A), since = e.state === 'wind' ? e.st : w + e.st;
+    const marks = e.mk.filter((m) => !m.done).map((m) => ({ z: markZone(m, A), k: Math.min(1, since / (w + m.at || 1)) }));
+    return marks.length ? { marks } : null;
+  }
+  if (e.state !== 'wind') return null;
   if (A.do === 'dash') return { lane: chargeLane(e, A) };
   if (A.do === 'ring') return { ring: ringZone(e.x, e.y, A) };
   return null;

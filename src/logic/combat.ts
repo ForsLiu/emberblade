@@ -2,7 +2,7 @@
 import { fmt, TXT } from './text';
 import { random } from './rng';
 import { MON, inert, type MobKind, type MonKind } from './consts';
-import { game, W, sfx } from './state';
+import { game, W, save, sfx } from './state';
 import { rnd } from './util';
 import { addNum, banner, burst, dbgBox, shake, stop } from './fx';
 import { dropLoot } from './loot';
@@ -13,6 +13,7 @@ import { bossId, bossOf, monMult } from './rooms';
 import type { Actor, Attacker, Facing, Hero, Mon } from './types';
 import { statusOf } from './status';
 import { bossDown } from './absorb';
+import { bossFell } from './bossEnd';
 import { propHit } from './props';
 
 /** Where the hero stands at the start of every room. */
@@ -27,11 +28,11 @@ export function makeMon(type: MonKind, x: number, y: number, bid = bossId()): Mo
   // the training post (BACKLOG 24) and story props (BACKLOG 26) never lose HP and never attack; they stand at once
   const k = B || still ? { hp: 1, atk: 1 } : monMult(), M = B ?? (still ? { hp: 1, atk: 0 } : W.D.monsters[type as MobKind]);
   const hp = Math.round(M.hp * k.hp), inv = B || still ? 0 : W.D.monsters[type as MobKind].spawnInv ?? 0;
-  return { kind: type, team: 1, x, y, z: 0, vx: 0, vy: 0, vz: 0, face: hero && x > hero.x ? -1 : 1, hp, maxHp: hp, atk: Math.round(M.atk * k.atk), state: still ? 'idle' : 'spawn', st: 0, stun: 0, flash: 0, inv, cd: rnd(0.8, 1.6), w: B ? B.body[0] : dm ? dm.w : P.w, h: B ? B.body[1] : dm ? dm.h : P.h, km: P.km, lm: P.lm, juggle: 0, anim: rnd(0, 9), phase: 1, kb: 0, brkCd: 0, hitDone: false, jumped: false, cdir: 1, cx: 0, rec: 0, atkCd: 0, bid: B ? bid : '', mv: '' };
+  return { kind: type, team: 1, x, y, z: 0, vx: 0, vy: 0, vz: 0, face: hero && x > hero.x ? -1 : 1, hp, maxHp: hp, atk: Math.round(M.atk * k.atk), state: still ? 'idle' : 'spawn', st: 0, stun: 0, flash: 0, inv, cd: rnd(0.8, 1.6), w: B ? B.body[0] : dm ? dm.w : P.w, h: B ? B.body[1] : dm ? dm.h : P.h, km: P.km, lm: P.lm, juggle: 0, anim: rnd(0, 9), phase: 1, kb: 0, brkCd: 0, hitDone: false, jumped: false, cdir: 1, cx: 0, rec: 0, atkCd: 0, bid: B ? bid : '', mv: '', mk: [], shade: !!B?.card && game.dungeon < save.cleared, end: '' };
 }
 
 /** Switches a monster to state `s` and resets its per-state flags. */
-export function go(e: Mon, s: string): void { e.state = s; e.st = 0; e.hitDone = false; e.jumped = false; }
+export function go(e: Mon, s: string): void { e.state = s; e.st = 0; e.hitDone = false; e.jumped = false; if (s === 'wind') e.mk = []; }
 
 export function boxHit(a: Facing, box: Box, t: Actor): boolean {
   const f = a.face, lo = f > 0 ? a.x + box[0] : a.x - box[1], hi = f > 0 ? a.x + box[1] : a.x - box[0];
@@ -110,7 +111,7 @@ export function kill(e: Actor, dir: number): void {
   const m = e as Mon;
   m.vz = m.kind === 'boss' ? 0 : Math.max(m.vz, 190); m.vx = dir * 100 * (m.km || 1);
   dropLoot(m);
-  if (m.kind === 'boss') { bossDown(m); game.slow = 1.5; game.flashT = 0.5; shake(8); sfx('roar'); banner(fmt(TXT.bannerBossDown, { name: bossOf(m).name })); }
+  if (m.kind === 'boss') { bossFell(m); bossDown(m); game.slow = 1.5; game.flashT = 0.5; shake(8); sfx('roar'); banner(fmt(TXT.bannerBossDown, { name: bossOf(m).name })); }
 }
 
 /** One melee hit from `e` with box `h.box`; `multi` marks a multi-hit tick (lighter hit-stop). */

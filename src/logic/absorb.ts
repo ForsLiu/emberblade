@@ -8,6 +8,7 @@ import { clamp } from './util';
 import { inp } from './input';
 import { burst, dust } from './fx';
 import { bossOf } from './rooms';
+import { bossSpeaking } from './bossEnd';
 import type { SkillKey } from './data';
 import type { Hero, Mon, Pos } from './types';
 
@@ -35,7 +36,7 @@ export function bossDown(e: Mon): void {
   const k = bossOf(e).skill;
   if (!k || game.dungeon < save.cleared || knows(k)) return;
   const weak = bossOf(e).weak;
-  game.absorb = { key: k, t: 0, on: false, x0: e.x + e.face * weak[0], y0: e.y, z0: e.z + weak[1] };
+  game.absorb = { key: k, t: 0, on: false, x0: e.x + e.face * weak[0], y0: e.y, z0: e.z + weak[1] - (e.end === 'kneel' ? W.D.props.kneelDrop : 0) }; // a kneeling boss's lamp is lower
 }
 
 /** The hero cannot act: the star core is flying in. */
@@ -58,8 +59,8 @@ export function updateAbsorb(dt: number, make: (x: number, y: number) => Mon): v
   const A = W.D.absorb, h = W.hero;
   if (game.card) { game.card.t += dt; if (game.card.t >= A.card) game.card = null; }
   const a = game.absorb; if (!a || !h) return;
-  // it waits for the boss-down slow-mo, for the rest of the room to fall and for enemy bombs and rings to go: the hero is never locked while something can hit him
-  if (!a.on) { if (game.slow > 0 || h.dead || W.ents.some((e) => !e.dead && !inert(e.kind)) || W.projs.some((p) => p.k !== 'wave' && p.k !== 'gwave')) return; begin(a, h); sfx('skill'); }
+  // it waits for the boss-down slow-mo, for a lit boss to kneel, light up and say its lines (logic/bossEnd.ts), for the rest of the room to fall and for enemy bombs and rings to go: the hero is never locked while something can hit him
+  if (!a.on) { if (game.slow > 0 || bossSpeaking() || h.dead || W.ents.some((e) => !e.dead && !inert(e.kind)) || W.projs.some((p) => p.k !== 'wave' && p.k !== 'gwave')) return; begin(a, h); sfx('skill'); }
   a.t += dt;
   // a short white-gold trail behind the core, in game time
   const p = corePos(); if (p && Math.floor(a.t * 20) !== Math.floor((a.t - dt) * 20)) W.parts.push({ t: 'spark', x: p.x, y: p.y, z: p.z, vx: 0, vy: 0, vz: 10, life: 0.25, max: 0.25, size: 1, col: '#ffd36b' });

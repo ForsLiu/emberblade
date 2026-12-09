@@ -21,14 +21,25 @@ export function statusColor(s: Status): string | null {
 /** Draws `e`'s status outline (if any) into the world buffer; `draw` paints the sprite at a screen position. */
 export function drawOutline(e: Actor, sx: number, sy: number, draw: (x: number, y: number) => void): void {
   const col = dbg.noOutline ? null : statusColor(statusOf(e));
-  if (!col) return;
-  o.setTransform(1, 0, 0, 1, 0, 0); o.globalCompositeOperation = 'source-over'; o.globalAlpha = 1; o.clearRect(0, 0, VW, VH);
-  o.setTransform(g.getTransform());
-  drawTo(o, () => {
+  if (col) ring(o, sx, sy, draw, col);
+}
+
+/** A 1 px ring of `col` around whatever `draw` paints at (sx, sy), on canvas `c` (cleared first), then copied into the world buffer at `alpha`. */
+function ring(c: CanvasRenderingContext2D, sx: number, sy: number, draw: (x: number, y: number) => void, col: string, alpha = 1): void {
+  c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.clearRect(0, 0, VW, VH);
+  c.setTransform(g.getTransform());
+  drawTo(c, () => {
     setTint(col);
     for (const [dx, dy] of DIRS) draw(sx + dx, sy + dy);
-    o.globalCompositeOperation = 'destination-out'; draw(sx, sy); o.globalCompositeOperation = 'source-over';
+    c.globalCompositeOperation = 'destination-out'; draw(sx, sy); c.globalCompositeOperation = 'source-over';
     setTint(null);
   });
-  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.drawImage(oc, 0, 0); g.restore();
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = alpha; g.drawImage(c.canvas, 0, 0); g.restore();
+}
+
+const rc = document.createElement('canvas'); rc.width = VW; rc.height = VH;
+const r = rc.getContext('2d')!;
+/** The cold cyan rim light of a star shade (docs/ART.md 星影), on its own canvas so it can be drawn inside a status outline pass. */
+export function drawRim(sx: number, sy: number, draw: (x: number, y: number) => void, col: string, alpha: number): void {
+  ring(r, sx, sy, draw, col, alpha);
 }

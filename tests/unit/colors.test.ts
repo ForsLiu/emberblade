@@ -4,7 +4,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { TIER_COL, WARN_RED } from '../../src/logic/consts';
 
-const FILES = ['src/render/monsterSprites.ts', 'src/render/warnings.ts', 'src/logic/projectiles.ts', 'src/logic/monsters.ts'];
+const FILES = ['src/render/monsterSprites.ts', 'src/render/hawk.ts', 'src/logic/marks.ts', 'src/render/warnings.ts', 'src/logic/projectiles.ts', 'src/logic/monsters.ts'];
 const BANNED = ['#ffd27a', '#ffd23f'];
 const STAR = ['#ffd36b', '#fff6d8'];
 

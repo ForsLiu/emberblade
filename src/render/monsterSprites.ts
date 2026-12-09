@@ -1,10 +1,13 @@
 // Monster sprites (slime, skeleton, imp, boss), all drawn in code.
 import { LAMP_ORANGE, type MonKind } from '../logic/consts';
-import { game, W } from '../logic/state';
+import { game, W, dbg } from '../logic/state';
 import { clamp } from '../logic/util';
 import { fxRandom } from '../logic/rng';
 import type { Mon } from '../logic/types';
-import { g, px, ell } from './gfx';
+import { g, px, ell, tinted } from './gfx';
+import { drawRim, statusColor } from './outline';
+import { statusOf } from '../logic/status';
+import { drawHawk } from './hawk';
 import { bossOf } from '../logic/rooms';
 import { bossMove } from '../logic/boss';
 import { breakable } from '../logic/combat';
@@ -74,7 +77,23 @@ function bossPalette(e: Mon): typeof HAWK {
   if (!c || (['body', 'light', 'dark', 'accent'] as const).every((k) => c[k].toLowerCase() === HAWK[k])) return HAWK;
   return { body: c.body, body2: c.body, light: c.light, dark: c.dark, dark2: c.dark, dark3: c.dark, dark4: c.dark, accent: c.accent };
 }
+/** Bosses redrawn from their docs/ART.md card (bosses.json `card`), by id; the others keep the M1 drawing. */
+const CARD: Record<string, (e: Mon) => void> = { hawk: drawHawk };
+/** A star shade is see-through with a cold cyan rim (docs/ART.md 星影); it fades out as it shatters. */
+const SHADE_ALPHA = 0.8, RIM = '#5fd0e0';
+function drawCardBoss(e: Mon, sx: number, sy: number, f: (e: Mon) => void): void {
+  const paint = (x: number, y: number): void => { g.save(); g.translate(x, y); g.scale(e.face, 1); f(e); g.restore(); };
+  if (!e.shade) { paint(sx, sy); return; }
+  const fade = e.end === 'shatter' ? clamp(1 - e.st / (W.D.props.shatter || 1), 0, 1) : 1, a = g.globalAlpha;
+  // in an outline pass (tinted) the body is painted solid, so the outline never shows through it; the rim gives way to a
+  // status outline (super armor, invincibility) so that one is always seen (docs/PILLARS.md 状态提示)
+  if (tinted()) { g.globalAlpha = a * fade; paint(sx, sy); g.globalAlpha = a; return; }
+  if (dbg.noOutline || !statusColor(statusOf(e))) drawRim(sx, sy, paint, RIM, a * fade);
+  g.globalAlpha = a * SHADE_ALPHA * fade; paint(sx, sy); g.globalAlpha = a;
+}
 function drawBoss(e: Mon, sx: number, sy: number): void {
+  const card = bossOf(e).card ? CARD[e.bid] : undefined;
+  if (card) { drawCardBoss(e, sx, sy, card); return; }
   const P = bossPalette(e), t = e.anim, rage = e.phase === 2; let ham = -0.9, lean = 0, crouch = 0, stride = 0;
   // the M1 drawing's poses, by state and the kind of move (logic/boss.ts)
   const d = bossMove(e)?.do, s = e.state === 'wind' || e.state === 'act' ? `${d}:${e.state}` : e.state;

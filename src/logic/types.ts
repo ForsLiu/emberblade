@@ -54,9 +54,16 @@ export interface Mon extends ActorBase {
   rec: number; atkCd: number;
   /** Boss only: its id in data/bosses.json and the move it is doing (BACKLOG 22); '' otherwise. */
   bid: string; mv: string;
+  /** Boss only: the ground spots of its `marks` move (BACKLOG 28); empty otherwise. */
+  mk: Mark[];
+  /** Boss only: a star shade (a dungeon already cleared, BACKLOG 28); after it falls, its end: 'kneel' → 'lit' → 'leave' (lit up) or 'shatter'; '' the old dissolve. */
+  shade: boolean; end: string;
   /** Story prop only (kind 'prop', BACKLOG 26). */
   prop?: PropState;
 }
+
+/** One spot of a boss `marks` move: where (x, y), when it takes effect (`at` s into the attack), whether it has. */
+export interface Mark { x: number; y: number; at: number; done: boolean }
 
 /**
  * A story prop: data `kind`, `who`, `flag`, `line`; hits counted so far and the hero moves (`Hero.cast`) that already counted;

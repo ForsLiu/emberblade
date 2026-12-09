@@ -166,7 +166,7 @@ describe('absorbing the star core (first clear)', () => {
     expect(left.length).toBeGreaterThan(0);
     expect(game.absorb?.on).toBe(false); expect(runStats().maxLock).toBe(0);
     for (const m of left) finish(m);
-    run(3);
+    run(5); // since BACKLOG 28 the core also waits for 老霍克's lines and the hero's reply
     expect(game.card?.key).toBe('S');
   });
 
