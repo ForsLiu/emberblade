@@ -1,0 +1,18 @@
+{
+  "hero": { "name": "诺瓦" },
+  "mag": { "name": "玛格" },
+  "pip": { "name": "皮普" },
+  "hock": { "name": "老霍克" },
+  "bruno": { "name": "布鲁诺" },
+  "tilly": { "name": "蒂莉" },
+  "harold": { "name": "哈罗德" },
+  "finn": { "name": "芬恩" },
+  "lyra": { "name": "莉拉" },
+  "grin": { "name": "格林" },
+  "toby": { "name": "托比" },
+  "buck": { "name": "“火桶”巴克" },
+  "baul": { "name": "“黄铜亲王”鲍尔" },
+  "reynard": { "name": "雷纳德" },
+  "plan": { "name": "图纸" },
+  "letter": { "name": "请帖" }
+}

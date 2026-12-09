@@ -2,6 +2,7 @@
 import { clone, DEFAULT_DATA, type GameData } from './data';
 import type { DbgBox, Hero, Item, Mon, Num, Part, Proj } from './types';
 import type { Absorb } from './absorb';
+import type { Bubble } from './bubbles';
 import type { SkillKey } from './data';
 
 export type Mode = 'title' | 'play' | 'pause' | 'result' | 'over';
@@ -35,6 +36,8 @@ export interface Game {
   lastNote: number;
   /** BACKLOG 24: the star core scene, the skill card on screen, the skill absorbed this run, its first cast still to come, that cast playing slowed. */
   absorb: Absorb | null; card: { key: SkillKey; t: number } | null; learned: SkillKey | null; trial: SkillKey | null; trialSlow: SkillKey | null;
+  /** BACKLOG 25: speech bubbles, the first one on screen and the rest queued. */
+  talk: Bubble[];
   /** Title screen attack demo. */
   demo: { step: number; hit: boolean };
   // Dev tools
@@ -43,7 +46,7 @@ export interface Game {
   atime: number;
 }
 
-export const game: Game = { mode: 'title', time: 0, freeze: 0, slow: 0, shake: 0, flashT: 0, camX: 0, dungeon: 0, room: 0, wave: -1, waveDelay: 0, cleared: false, doorOpen: false, overT: 0, combo: 0, comboT: 0, comboPop: 0, focus: null, boss: null, banner: null, msgs: [], stats: { t: 0, dmgTaken: 0, maxCombo: 0, gold: 0 }, loot: [], lastNote: 0, absorb: null, card: null, learned: null, trial: null, trialSlow: null, demo: { step: 0, hit: false }, showBoxes: false, slowmo: false, frozen: false, stepN: 0, god: false, freeSkills: false, followMove: false, lastMove: null, atime: 0 };
+export const game: Game = { mode: 'title', time: 0, freeze: 0, slow: 0, shake: 0, flashT: 0, camX: 0, dungeon: 0, room: 0, wave: -1, waveDelay: 0, cleared: false, doorOpen: false, overT: 0, combo: 0, comboT: 0, comboPop: 0, focus: null, boss: null, banner: null, msgs: [], stats: { t: 0, dmgTaken: 0, maxCombo: 0, gold: 0 }, loot: [], lastNote: 0, absorb: null, card: null, learned: null, trial: null, trialSlow: null, talk: [], demo: { step: 0, hit: false }, showBoxes: false, slowmo: false, frozen: false, stepN: 0, god: false, freeSkills: false, followMove: false, lastMove: null, atime: 0 };
 
 /** The world: references that get replaced as a whole (new data, a new run, filtered lists). */
 export interface World { D: GameData; hero: Hero | null; ents: Mon[]; projs: Proj[]; parts: Part[]; items: Item[]; nums: Num[] }
@@ -65,9 +68,16 @@ export interface Save { gold: number; bag: BagEntry[]; worn: Worn; cleared: numb
   /** A game has been started (set on reaching 落星镇): the title shows 继续 and 新游戏 asks before overwriting. */
   started: boolean;
   /** The ending has been seen (BACKLOG 13): the last dungeon's result goes back to 落星镇 from now on. */
-  finished: boolean }
+  finished: boolean;
+  /** Story flags (BACKLOG 25). */
+  flags: Flags }
+/**
+ * docs/STORY.md 旗标一览: `rescued` people lit or freed (people.json ids), the D3 cage smashed, the D5 seat taken,
+ * the invitation cut or kept, and the one-time lines already played (story.json keys).
+ */
+export interface Flags { rescued: Record<string, true>; cage_broken: boolean; sat_down: boolean; invitation: 'cut' | 'kept' | null; seen: string[] }
 /** A fresh save: only 守灯人的旧剑, worn. */
-export const newSave = (): Save => ({ gold: 0, bag: [{ id: 0, lv: 0, fails: 0 }], worn: { weapon: 0, armor: -1, trinket: -1 }, cleared: 0, best: '', mute: false, forgot: [], started: false, finished: false });
+export const newSave = (): Save => ({ gold: 0, bag: [{ id: 0, lv: 0, fails: 0 }], worn: { weapon: 0, armor: -1, trinket: -1 }, cleared: 0, best: '', mute: false, forgot: [], started: false, finished: false, flags: { rescued: {}, cage_broken: false, sat_down: false, invitation: null, seen: [] } });
 export const save: Save = newSave();
 
 export type SfxName = 'swing' | 'heavy' | 'hit' | 'crit' | 'hurt' | 'jump' | 'land' | 'skill' | 'boom' | 'slam' | 'coin' | 'pick' | 'equip' | 'clear' | 'fail' | 'roar' | 'brk';

@@ -13,6 +13,7 @@ import { drawBanner, drawBossArrow, drawHUD, drawNums } from './hud';
 import { drawDebug, drawFrameData } from './debug';
 import { drawOutline } from './outline';
 import { drawCard, drawCore } from './absorb';
+import { drawBubble } from './bubble';
 
 function drawEnt(e: Actor, cam: number): void {
   const sx = Math.round(e.x - cam), sy = Math.round(e.y - e.z);
@@ -89,5 +90,5 @@ export function render(): void {
   cx.drawImage(buf, view.x0, 0, view.w, VH, 0, top, cv.width, cv.height - top);
   if (game.mode !== 'title') drawHUD();
   if (game.showBoxes && game.mode !== 'title') drawFrameData();
-  drawNums(); drawBanner(); drawCard(); drawBossArrow();
+  drawNums(); drawBubble(cam); drawBanner(); drawCard(); drawBossArrow();
 }

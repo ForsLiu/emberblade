@@ -2,6 +2,7 @@
 import { pickForgotten } from './fall';
 import { fmt, TXT } from './text';
 import { MON, ROOM, VW, type MonKind } from './consts';
+import type { Mon } from './types';
 import { game, W, dbg, save, sfx, writeSave, hooks } from './state';
 import { rnd, clamp } from './util';
 import { inp, readAxes } from './input';
@@ -18,6 +19,7 @@ import { resetStats, trackLock } from './stats';
 import { botStep } from './bot';
 import { updateProjs } from './projectiles';
 import { heroLocked, trialScale, updateAbsorb } from './absorb';
+import { sayOnce, updateBubbles } from './bubbles';
 
 export function nextWave(): void {
   const waves = roomWaves();
@@ -30,10 +32,15 @@ export function nextWave(): void {
 function spawnMon(type: string): void {
   const hero = W.hero!, kind = type as MonKind;
   if (!MON[kind] || kind === 'dummy' || (kind !== 'boss' && !W.D.monsters[kind])) return;
-  if (kind === 'boss') { const dir = hero.x < ROOM.w / 2 ? 1 : -1; const e = makeMon('boss', clamp(hero.x + dir * 170, 90, ROOM.w - 100), clamp(hero.y, ROOM.top + 10, ROOM.bot - 10)); e.z = 240; e.face = -dir; W.ents.push(e); game.boss = e; sfx('roar'); return; }
+  if (kind === 'boss') { const dir = hero.x < ROOM.w / 2 ? 1 : -1; const e = makeMon('boss', clamp(hero.x + dir * 170, 90, ROOM.w - 100), clamp(hero.y, ROOM.top + 10, ROOM.bot - 10)); e.z = 240; e.face = -dir; W.ents.push(e); game.boss = e; sfx('roar'); bossEnters(e); return; }
   const lo = Math.max(40, game.camX + 30), hi = Math.min(ROOM.w - 70, game.camX + VW - 30); let x = rnd(lo, hi), tries = 0; while (Math.abs(x - hero.x) < 100 && tries++ < 20) x = rnd(lo, hi);
   const e = makeMon(kind, x, rnd(ROOM.top + 4, ROOM.bot - 4)); W.ents.push(e);
   for (let i = 0; i < 10; i++) W.parts.push({ t: 'smoke', x: x + rnd(-8, 8), y: e.y, z: rnd(0, 18), vx: rnd(-25, 25), vz: rnd(10, 40), life: 0.7, max: 0.7, size: rnd(3, 7), col: '#3a2450' });
+}
+/** The boss arrives: on a first clear it says its entrance line (bosses.json `enter`) once. */
+function bossEnters(e: Mon): void {
+  const k = W.D.bosses[e.bid]?.enter;
+  if (k && game.dungeon >= save.cleared) sayOnce(k, e);
 }
 /** Debug: removes the current monsters and starts wave `n` (0-based); past the last wave clears the room. */
 export function skipToWave(n: number): void {
@@ -72,7 +79,7 @@ export function resetRun(): void {
   // time and lastNote restart too: the note throttle (冷却中 / 魔力不足) decides whether a note pops up, and the note's
   // jitter draws from the game stream, so a leftover clock from menus or the last run would change the replay.
   // atime as well: the input buffer window compares against it, and float rounding at a large atime moves the window.
-  Object.assign(game, { mode: 'play', time: 0, atime: 0, lastNote: -1, freeze: 0, slow: 0, shake: 0, flashT: 0, camX: 0, room: 0, wave: -1, waveDelay: 0, cleared: false, doorOpen: false, overT: 0, combo: 0, comboT: 0, comboPop: 0, focus: null, boss: null, banner: null, msgs: [], stats: { t: 0, dmgTaken: 0, maxCombo: 0, gold: 0 }, loot: [], absorb: null, card: null, learned: null, trial: null, trialSlow: null });
+  Object.assign(game, { mode: 'play', time: 0, atime: 0, lastNote: -1, freeze: 0, slow: 0, shake: 0, flashT: 0, camX: 0, room: 0, wave: -1, waveDelay: 0, cleared: false, doorOpen: false, overT: 0, combo: 0, comboT: 0, comboPop: 0, focus: null, boss: null, banner: null, msgs: [], stats: { t: 0, dmgTaken: 0, maxCombo: 0, gold: 0 }, loot: [], absorb: null, card: null, learned: null, trial: null, trialSlow: null, talk: [] });
   inp.buf = null; for (const k in inp.held) inp.held[k] = false;
 }
 function showResult(): void {
@@ -102,7 +109,7 @@ export function update(dt: number): void {
   updateProjs(dt); updateItems(dt); updateParts(dt); updateNums(dt);
   W.ents = W.ents.filter((e) => !e.remove); W.projs = W.projs.filter((p) => !p.dead); W.items = W.items.filter((i) => !i.got);
   if (game.focus && game.focus.remove) game.focus = null;
-  updateAbsorb(dt, (x, y) => makeMon('dummy', x, y)); trackLock(heroLocked(), dt);
+  updateAbsorb(dt, (x, y) => makeMon('dummy', x, y)); trackLock(heroLocked(), dt); updateBubbles(dt);
   const target = clamp(hero.x - VW * 0.45 + hero.face * 24, 0, ROOM.w - VW); game.camX += (target - game.camX) * Math.min(1, dt * 5);
   if (!game.cleared && !hero.dead && !W.ents.some((e) => !e.dead && e.kind !== 'dummy')) { game.waveDelay += dt; if (game.waveDelay > 1.1) { game.waveDelay = 0; nextWave(); } }
   if (game.doorOpen && hero.x > ROOM.w - 62 && !hero.dead && !game.absorb) { if (lastRoom()) { collectLeftovers(); showResult(); } else enterRoom(game.room + 1); }

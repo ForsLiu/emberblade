@@ -97,6 +97,8 @@ const BossData = z.object({
   card: z.boolean(), body: z.tuple([num, num]), weak: z.tuple([num, num]), parts: z.record(z.string(), num),
   end: z.enum(['light', 'yield']), rescues: z.string().nullable(), skill: z.enum(['A', 'S', 'D', 'F']).nullable(),
   captives: z.array(z.string()).optional(), seat: z.boolean().optional(),
+  /** Bubble line (data/story.json key) said once when the boss arrives on a first clear (BACKLOG 25). */
+  enter: z.string().optional(),
   colors: z.object({ body: Color, light: Color, dark: Color, accent: Color }).optional(),
   attacks: z.record(z.string(), BossAttack).refine((a) => Object.keys(a).length > 0, '至少要有一招'),
 });

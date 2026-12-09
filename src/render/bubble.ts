@@ -1,0 +1,54 @@
+// Speech bubble (docs/ART.md 特效·对白气泡): a small deep-indigo box with a dark-gold border and white text over the
+// speaker's head, its tail pointing down at them; the hero's bubble has a starlight-gold border. Drawn at screen
+// resolution so the text stays sharp; the font is never smaller than MIN_CSS CSS px on any screen.
+import { DARK_GOLD, VH } from '../logic/consts';
+import { game } from '../logic/state';
+import { clamp } from '../logic/util';
+import { curBubble } from '../logic/bubbles';
+import { cx, S, view } from './screen';
+
+const FONT = '"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif';
+/** docs/ART.md: 深靛 fill; 星光金 border for the hero (the hero's mark); white text. */
+const INDIGO = '#232a4a', STAR_GOLD = '#ffd36b', TEXT = '#f4f1ea';
+/** Font size in logical px where the screen is big enough, the smallest CSS size allowed, padding, tail height. */
+const BASE = 7, MIN_CSS = 12.5, PAD = 4, TAIL = 5;
+
+/** The bubble on screen (for tests): line key, speaker, text, box and font size in CSS px. */
+export const bubbleInfo = { cur: null as null | { key: string; who: string; text: string; x: number; y: number; w: number; h: number; fontCss: number } };
+
+/** Splits the text into one line per sentence, then breaks lines wider than `maxW` (canvas px) between characters. */
+function wrap(text: string, maxW: number): string[] {
+  const out: string[] = [];
+  for (const sent of text.match(/[^。！？]+[。！？]*/g) ?? [text]) {
+    let line = '';
+    for (const ch of sent) { if (line && cx.measureText(line + ch).width > maxW) { out.push(line); line = ''; } line += ch; }
+    if (line) out.push(line);
+  }
+  return out;
+}
+
+/** Draws the current bubble over its speaker; `cam` is the world camera used for this frame. */
+export function drawBubble(cam: number): void {
+  const b = curBubble(); bubbleInfo.cur = null;
+  if (!b || game.mode !== 'play') return;
+  const e = b.ent, size = Math.max(BASE, MIN_CSS / view.css), fs = size * S;
+  cx.font = '700 ' + fs + 'px ' + FONT; cx.textBaseline = 'middle'; cx.textAlign = 'left';
+  const lines = wrap(b.text, Math.min(view.w - 16, 200) * S - PAD * 2 * S);
+  const lh = size * 1.35, tw = Math.max(...lines.map((l) => cx.measureText(l).width)) / S;
+  const w = tw + PAD * 2, h = lines.length * lh + PAD * 2;
+  // anchor: just above the speaker's head, in view coordinates (the portrait view is cropped at x0, under a HUD strip)
+  const ax = e.x - cam - view.x0, ay = view.top + e.y - e.z - e.h - 4;
+  const x = clamp(ax - w / 2, 3, view.w - 3 - w), y = clamp(ay - TAIL - h, view.top + 2, view.top + VH - h - 2);
+  const a = clamp(Math.min(b.t / 0.15, (b.dur - b.t) / 0.2), 0, 1), border = b.who === 'hero' ? STAR_GOLD : DARK_GOLD;
+  cx.globalAlpha = a;
+  const tx = clamp(ax, x + 5, x + w - 5), ty = y + h, tipY = Math.max(ty + 1, Math.min(ay, ty + TAIL));
+  // border, then fill (the tail is a small triangle under the box)
+  cx.fillStyle = border; cx.fillRect((x - 1) * S, (y - 1) * S, (w + 2) * S, (h + 2) * S);
+  cx.beginPath(); cx.moveTo((tx - 4) * S, ty * S); cx.lineTo(tx * S, (tipY + 1) * S); cx.lineTo((tx + 4) * S, ty * S); cx.closePath(); cx.fill();
+  cx.fillStyle = INDIGO; cx.fillRect(x * S, y * S, w * S, h * S);
+  cx.beginPath(); cx.moveTo((tx - 3) * S, (ty - 0.5) * S); cx.lineTo(tx * S, tipY * S); cx.lineTo((tx + 3) * S, (ty - 0.5) * S); cx.closePath(); cx.fill();
+  cx.fillStyle = TEXT;
+  lines.forEach((l, i) => cx.fillText(l, (x + PAD) * S, (y + PAD + lh * (i + 0.5)) * S));
+  cx.globalAlpha = 1;
+  bubbleInfo.cur = { key: b.key, who: b.who, text: b.text, x: view.left + x * view.css, y: view.topPx + y * view.css, w: w * view.css, h: h * view.css, fontCss: size * view.css };
+}
