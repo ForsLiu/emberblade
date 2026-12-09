@@ -53,7 +53,8 @@ function toSelect(): void {
   menu('ovSelect');
 }
 
-function toEnding(): void { playStory(TXT.ending, toCredits); }
+/** The ending plays once: seeing it marks the save as finished (首通才有剧情，再打不重播). */
+function toEnding(): void { save.finished = true; writeSave(); playStory(TXT.ending, toCredits); }
 
 function toCredits(): void {
   $('crTitle').textContent = TXT.creditsTitle;
@@ -62,8 +63,8 @@ function toCredits(): void {
   menu('ovCredits');
 }
 
-/** True when the run that just ended was in the last dungeon (its result leads to the ending). */
-export const lastDungeon = (): boolean => game.dungeon >= W.D.dungeons.length - 1;
+/** True when the run that just ended was the first clear of the last dungeon (its result leads to the ending). */
+export const toEndingNext = (): boolean => game.dungeon >= W.D.dungeons.length - 1 && !save.finished;
 
 /** Scene actions for `data-act` buttons; returns false for actions that are not scene changes. */
 export function sceneAct(a: string): boolean {

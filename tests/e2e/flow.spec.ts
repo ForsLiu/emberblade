@@ -88,9 +88,27 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPO
     await expect(page.locator('#crList')).toContainText('监制 Fors');
     await expect(page.locator('#crList')).toContainText('设计、程序、美术、测试 Claude');
     await page.screenshot({ path: `${SHOTS}/${tag}_credits.png` });
+    expect(await page.evaluate(() => window.__game.save.finished), 'the save is marked as finished').toBe(true);
     await press('#ovCredits button[data-act="title"]');
     await expect(page.locator('#ovTitle')).toHaveClass(/show/);
     await expect(page.locator('#tLogo')).toHaveText('坠星');
+
+    // BACKLOG 13: after a reload, 继续 goes to 落星镇 and every dungeon can be replayed; the ending does not play again
+    await page.reload();
+    await expect(page.locator('#tCont')).toBeVisible();
+    await press('#tCont');
+    await press('#ovTown button[data-act="depart"]');
+    await expectOpen(page, [true, true, true]);
+    await press('#ovSelect button[data-act="town"]');
+    await departTo(page, 2, tap);
+    await clearRoom(page);
+    await expect(page.locator('#rNext')).toHaveText('回落星镇');
+    await press('#rNext');
+    await expect(page.locator('#ovTown')).toHaveClass(/show/);
+    await departTo(page, 0, tap);
+    await clearRoom(page);
+    await press('#rNext');
+    await expect(page.locator('#ovTown')).toHaveClass(/show/);
     expect(errors).toEqual([]);
     await ctx.close();
   });

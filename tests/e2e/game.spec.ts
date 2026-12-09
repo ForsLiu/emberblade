@@ -22,6 +22,8 @@ test('desktop: manual controls, bot clears the room, forge, game over, data edit
   for (const k of ['x', 'x', 'x']) { await page.keyboard.press(k); await page.waitForTimeout(180); }
   // double tap -> run (once the attack chain has finished)
   await expect.poll(() => page.evaluate(() => window.__game.hero.state)).toBe('idle');
+  // a monster hit in the next 200 ms would turn 'run' into 'hurt' (seen on CI): make the hero briefly untouchable
+  await page.evaluate(() => { window.__game.hero.inv = 1; });
   await page.keyboard.press('ArrowRight'); await page.keyboard.down('ArrowRight'); await page.waitForTimeout(200);
   expect(await page.evaluate(() => window.__game.hero.state), 'double tap starts running').toBe('run');
   await page.keyboard.up('ArrowRight');
