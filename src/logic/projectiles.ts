@@ -7,6 +7,7 @@ import { arcFx, dbgPush, dust, shake, stop } from './fx';
 import { hitTarget } from './combat';
 import type { AttackData, SlamSpec, WaveSpec } from './data';
 import { blastZone, inEllipse, smashX } from './zones';
+import { moveTag } from './stats';
 import type { Actor, BombProj, Facing, Mon, RingProj } from './types';
 
 /** The hero move that spawned a projectile, for damage stats. */
@@ -35,7 +36,7 @@ export function smashBomb(e: Mon, A: AttackData): void {
   W.projs.push({ isProj: true, k: 'bomb', x: tx, y: e.y, z: 0, vx: 0, vy: 0, vz: 0, tx, ty: e.y, t: 0, T: A.delay ?? 0, atk: e.atk, fuse: true, A }); sfx('slam'); dust(tx, e.y, 4);
 }
 export function bossRing(e: Mon, A: AttackData): void {
-  W.projs.push({ isProj: true, k: 'ring', x: e.x, y: e.y, r: 10, hitHero: false, atk: e.atk, t: 0, A }); shake(7); sfx('slam'); dust(e.x, e.y, 14);
+  W.projs.push({ isProj: true, k: 'ring', x: e.x, y: e.y, r: 10, hitHero: false, atk: e.atk, t: 0, A, tag: moveTag(e) }); shake(7); sfx('slam'); dust(e.x, e.y, 14);
   W.parts.push({ t: 'ringfx', x: e.x, y: e.y, z: 0, r: 8, vr: 300, life: 0.3, max: 0.3, col: LAMP_ORANGE });
 }
 function explode(p: BombProj): void {
@@ -50,7 +51,7 @@ function explode(p: BombProj): void {
 /** The ring hits the hero once, where it crosses them (within `band` of its edge), unless they are `top` px up in a jump. */
 function updateRing(p: RingProj): void {
   const hero = W.hero, A = p.A;
-  if (!p.hitHero && hero && !hero.dead && hero.z < (A.top ?? 0)) { const d = Math.hypot(hero.x - p.x, (hero.y - p.y) * (A.yScale ?? 1)); if (Math.abs(d - p.r) < (A.band ?? 0)) { p.hitHero = true; hitTarget({ team: 1, atk: p.atk }, hero, A.hit, p.x); } }
+  if (!p.hitHero && hero && !hero.dead && hero.z < (A.top ?? 0)) { const d = Math.hypot(hero.x - p.x, (hero.y - p.y) * (A.yScale ?? 1)); if (Math.abs(d - p.r) < (A.band ?? 0)) { p.hitHero = true; hitTarget({ team: 1, atk: p.atk, tag: p.tag }, hero, A.hit, p.x); } }
 }
 
 export function updateProjs(dt: number): void {

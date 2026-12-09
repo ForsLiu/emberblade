@@ -1,0 +1,141 @@
+// Walking bot (BACKLOG 23): plays with real inputs only (axes, run, jump, back-step, attack, skills), never teleports.
+// It keeps its distance from a boss that is not open, reads the ground warnings from logic/zones.ts and walks out of
+// them (depth first, then along the room), jumps the shock ring, sometimes interrupts a wind-up with a heavy hit, and
+// moves in to attack when the boss is recovering, flinching or interrupted. Small monsters are fought the same way.
+// All choices draw from the seeded game stream, so a fixed seed replays exactly.
+import { ROOM } from './consts';
+import { game, W } from './state';
+import { inp, press, type Action } from './input';
+import { random } from './rng';
+import { breakable } from './combat';
+import { bossMove, bossWarning } from './boss';
+import { blastZone, chargeLane, inEllipse, type Ellipse, type Lane } from './zones';
+import type { Hero, Mon } from './types';
+
+export const walkCfg = {
+  /** Chance to try an interrupt (A, S or the third chain hit) when a breakable wind-up starts with the hero in reach. */
+  interrupt: 0.5,
+  /** Chance to stay and keep hitting when the boss recovers, instead of backing off to a safe distance. */
+  greed: 0.5,
+  /** Distance kept from a boss that is not open: a fresh value in [min, max] is drawn every few seconds. */
+  keep: [110, 230] as [number, number],
+  /** Per-step chances while attacking: jump for an air slash, cast a skill. */
+  jumpRate: 0.012, skillRate: 0.02,
+};
+
+const FREE = ['idle', 'walk', 'run'];
+/** Horizontal and depth reach of the hero's ground attacks, with a little margin. */
+const REACH = 46, DEPTH = 12;
+/** Per-run memory: the wind-up already decided on, greed until the boss acts again, current keep distance and row. */
+const mem = { wind: null as Mon | null, windSt: 0, tryBreak: false, greedy: false, lastBossState: '', keep: 160, row: 222, keepT: 0 };
+export function resetWalkBot(): void { Object.assign(mem, { wind: null, windSt: 0, tryBreak: false, greedy: false, lastBossState: '', keep: 160, row: 222, keepT: 0 }); }
+
+const sign = (v: number): number => (v > 0 ? 1 : v < 0 ? -1 : 0);
+function steer(dx: number, dy: number, run = false): void {
+  inp.ax = Math.abs(dx) > 3 ? sign(dx) : 0; inp.ay = Math.abs(dy) > 2 ? sign(dy) : 0; inp.run = run && inp.ax !== 0;
+}
+/** Presses `a` while facing `dir` (the hero turns toward the held direction when a move starts). */
+function act(a: Action, dir: number): void { inp.ax = dir; press(a); }
+
+type Zone = { e: Ellipse } | { l: Lane };
+/** Ground areas about to be hit: boss warnings (and a charge already running), bomb blasts. */
+function zones(boss: Mon | undefined): Zone[] {
+  const out: Zone[] = [];
+  if (boss) {
+    const w = bossWarning(boss);
+    if (w) out.push('lane' in w ? { l: w.lane } : { e: w.ring });
+    const A = bossMove(boss);
+    if (A?.do === 'dash' && boss.state === 'act') out.push({ l: chargeLane(boss, A) });
+  }
+  for (const p of W.projs) if (p.k === 'bomb') out.push({ e: blastZone(p.tx, p.ty, p.A) });
+  return out;
+}
+const PAD = 8;
+const inZone = (z: Zone, x: number, y: number): boolean =>
+  'e' in z ? inEllipse({ ...z.e, rx: z.e.rx + PAD, ry: z.e.ry + PAD / 2 }, x, y) : x > z.l.x0 - PAD && x < z.l.x1 + PAD && Math.abs(y - z.l.y) < z.l.depth + PAD / 2;
+
+/** A way out of zone z: to the nearer depth edge when that edge is inside the room, otherwise along the room. */
+function escape(z: Zone, h: Hero): [number, number, boolean] {
+  let cy: number, half: number, x0: number, x1: number;
+  if ('e' in z) {
+    const e = z.e, k = 1 - ((h.x - e.x) / (e.rx + PAD)) ** 2;
+    cy = e.y; half = (e.ry + PAD / 2) * Math.sqrt(Math.max(0, k)); x0 = e.x - e.rx - PAD; x1 = e.x + e.rx + PAD;
+  } else { cy = z.l.y; half = z.l.depth + PAD / 2; x0 = z.l.x0 - PAD; x1 = z.l.x1 + PAD; }
+  const up = cy - half - 2, down = cy + half + 2, ups = up >= ROOM.top ? h.y - up : Infinity, downs = down <= ROOM.bot ? down - h.y : Infinity;
+  const vy = Math.min(ups, downs), toLeft = x0 >= 20 ? h.x - x0 : Infinity, toRight = x1 <= ROOM.w - 20 ? x1 - h.x : Infinity;
+  // depth first, unless running out along the room is clearly quicker (speeds from data/hero.json)
+  const H = W.D.hero;
+  if (vy < Infinity && vy / H.depthWalk <= Math.min(toLeft, toRight) / H.run + 0.3) return [0, ups <= downs ? -1 : 1, false];
+  return [toLeft <= toRight ? -1 : 1, 0, true];
+}
+
+/**
+ * A boss shock ring is still coming at the hero: jump when it is about to cross them, until then stand ready (starting an
+ * attack now would leave no way to jump). Returns true while the ring is coming.
+ */
+function ringJump(h: Hero): boolean {
+  for (const p of W.projs) {
+    if (p.k !== 'ring' || p.hitHero) continue;
+    const d = Math.hypot(h.x - p.x, (h.y - p.y) * (p.A.yScale ?? 1)), gap = d - p.r;
+    if (gap > -(p.A.band ?? 0) && d < (p.A.radius ?? 0) + (p.A.band ?? 0)) { if (gap < 28 && FREE.includes(h.state)) press('jump'); return true; }
+  }
+  return false;
+}
+
+/** Walks up to `t` and attacks: dash slash from far, the chain up close, now and then an air slash or a skill. */
+function attack(h: Hero, t: Mon): void {
+  const dx = t.x - h.x, dy = t.y - h.y, dir = sign(dx) || h.face, adx = Math.abs(dx);
+  if (h.state === 'jump') { inp.ax = dir; if (!h.airAtk && h.vz < 60) press('atk'); return; }
+  if (adx > 120) { steer(dx, dy, true); if (Math.abs(dy) < DEPTH && adx < 150) act('atk', dir); return; }
+  if (adx > REACH - 10 || Math.abs(dy) > DEPTH - 4) { steer(dx - dir * (REACH - 16), dy); if (adx < REACH && Math.abs(dy) < DEPTH) inp.held.atk = true; return; }
+  if (FREE.includes(h.state) && h.face !== dir) inp.ax = dir;
+  inp.held.atk = true;
+  if (FREE.includes(h.state) && random() < walkCfg.jumpRate) { act('jump', dir); return; }
+  if (random() < walkCfg.skillRate) { const k = 'AFDS'[Math.floor(random() * 4)] as Action; act(k, dir); }
+}
+
+/** A heavy hit now: 挑天斩 (A) or 坠星斩 (S) when ready, otherwise keep the chain going to 重劈. */
+function heavy(h: Hero, dir: number): void {
+  const sk = W.D.skills, ok = (k: 'A' | 'S'): boolean => !!sk[k] && h.cds[k] <= 0 && h.mp >= sk[k]!.mp;
+  if (ok('A')) act('A', dir); else if (ok('S')) act('S', dir); else { inp.ax = h.face === dir ? 0 : dir; inp.held.atk = true; }
+}
+
+function fightBoss(h: Hero, b: Mon): void {
+  const dx = b.x - h.x, dy = b.y - h.y, adx = Math.abs(dx), dir = sign(dx) || h.face;
+  const open = ['recover', 'flinch', 'interrupted'].includes(b.state);
+  if (b.state === 'idle' && mem.lastBossState === 'recover' && adx < REACH + 20) mem.greedy = random() < walkCfg.greed;
+  if (b.state === 'wind' || b.state === 'act') mem.greedy = mem.greedy && b.state === 'wind' && mem.wind === b;
+  mem.lastBossState = b.state;
+  if (b.state === 'wind') {
+    if (mem.wind !== b || b.st < mem.windSt) { mem.wind = b; mem.tryBreak = random() < walkCfg.interrupt; }
+    mem.windSt = b.st;
+    const inReach = adx < REACH + 8 && Math.abs(dy) < DEPTH + 4;
+    if (inReach && breakable(b) && mem.tryBreak) { heavy(h, dir); return; }
+    if (adx < 100) {
+      // too close to a wind-up: back-step away when facing the boss, otherwise run off
+      if (FREE.includes(h.state) && h.face === dir && h.backCd <= 0) { press('back'); return; }
+      const away = h.x - dir * 120 < 30 || h.x - dir * 120 > ROOM.w - 30 ? dir : -dir;
+      steer(away * 100, mem.row - h.y, true); return;
+    }
+  } else mem.wind = null;
+  if (open || mem.greedy) { attack(h, b); return; }
+  // keep a safe distance, drawn afresh every few seconds; past the boss when a wall is behind
+  mem.keepT -= 1 / 60;
+  if (mem.keepT <= 0) { mem.keepT = 2 + random() * 2; mem.keep = walkCfg.keep[0] + random() * (walkCfg.keep[1] - walkCfg.keep[0]); mem.row = ROOM.top + 8 + random() * (ROOM.bot - ROOM.top - 16); }
+  let want = b.x - dir * mem.keep;
+  if (want < 30 || want > ROOM.w - 30) want = b.x + dir * mem.keep;
+  steer(Math.abs(want - h.x) > 14 ? want - h.x : 0, mem.row - h.y, Math.abs(want - h.x) > 60);
+}
+
+export function walkStep(h: Hero): void {
+  inp.held.atk = false; inp.ax = 0; inp.ay = 0; inp.run = false;
+  const alive = W.ents.filter((e) => !e.dead && e.state !== 'spawn');
+  if (!alive.length) { if (game.doorOpen) steer(ROOM.w - h.x, 222 - h.y, true); return; }
+  const boss = alive.find((e) => e.kind === 'boss');
+  if (ringJump(h)) return;
+  for (const z of zones(boss)) if (inZone(z, h.x, h.y)) { const [ex, ey, run] = escape(z, h); inp.ax = ex; inp.ay = ey; inp.run = run && ex !== 0; return; }
+  if (boss) { fightBoss(h, boss); return; }
+  let t = alive[0];
+  for (const e of alive) if (Math.abs(e.x - h.x) + Math.abs(e.y - h.y) < Math.abs(t.x - h.x) + Math.abs(t.y - h.y)) t = e;
+  attack(h, t);
+}

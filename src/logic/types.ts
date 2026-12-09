@@ -57,13 +57,14 @@ export interface Mon extends ActorBase {
 export type Actor = Hero | Mon;
 
 /** Anything that deals a hit: the hero, a monster, or a bare `{ team, atk }` (bombs, the boss ring). */
-export interface Attacker { team: number; atk?: number }
+/** `tag`: the boss move (`bossId.moveKey`) a projectile came from, for stats().bossMoves. */
+export interface Attacker { team: number; atk?: number; tag?: string }
 
 export interface WaveProj { isProj: true; k: 'wave' | 'gwave'; x: number; y: number; z: number; vx: number; face: number; life: number; h: HitSpec; hit: Set<Actor>; t: number; dead?: boolean; src: string }
 /** A thrown bomb flies for `T` s; a `fuse` bomb (slammed down by an imp) sits on the ground and goes off after `T` s. */
 export interface BombProj { isProj: true; k: 'bomb'; x: number; y: number; z: number; vx: number; vy: number; vz: number; tx: number; ty: number; t: number; T: number; atk: number; dead?: boolean; fuse?: boolean; A: AttackData }
 /** Boss shock ring; `A` is the stomp's data (radius, speed, band, yScale, top, hit). */
-export interface RingProj { isProj: true; k: 'ring'; x: number; y: number; r: number; hitHero: boolean; atk: number; t: number; dead?: boolean; A: AttackData }
+export interface RingProj { isProj: true; k: 'ring'; x: number; y: number; r: number; hitHero: boolean; atk: number; t: number; dead?: boolean; A: AttackData; tag: string }
 export type Proj = WaveProj | BombProj | RingProj;
 
 export interface Item { isItem: true; k: 'gold' | 'hp' | 'mp' | 'eq'; v: number; x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; w: number; got?: boolean }

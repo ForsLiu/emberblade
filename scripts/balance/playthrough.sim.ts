@@ -1,7 +1,7 @@
 // BACKLOG 15: simulates first playthroughs headless with the real game loop and prints a stats table.
 // A "player" = the auto-fighter with the HP guard OFF (real falls), who after each clear wears the best piece per slot
 // and forges the worn weapon while the success rate is 100% and gold allows. A fall means 再来 (same dungeon, room 1).
-// Run: npm run balance   (SEEDS=1,2,3 to choose seeds)
+// Run: npm run balance -- playthrough   (SEEDS=1,2,3 to choose seeds; BOT=walk for the walking bot of BACKLOG 23)
 import { it } from 'vitest';
 import { STEP } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA } from '../../src/logic/data';
@@ -32,10 +32,10 @@ interface Row { seed: number; dungeon: string; bossTime: number; attempts: numbe
 
 function attempt(d: number, seed: number): { ok: boolean; ticks: number; boss: number } {
   // every run gets its own seed: with one fixed seed a retry would replay the fall exactly
-  fixSeed(seed); resetRun(); game.dungeon = d; nextWave(); setBot(true);
+  fixSeed(seed); resetRun(); game.dungeon = d; nextWave(); setBot(true, process.env.BOT === 'walk' ? 'walk' : 'fast');
   let i = 0, boss = 0;
   for (; i < MAX_TICKS && game.mode === 'play'; i++) { tick(STEP); if (game.room === W.D.dungeons[d].rooms.length - 1) boss++; }
-  setBot(false);
+  setBot(false, 'fast');
   return { ok: game.mode === 'result', ticks: i, boss };
 }
 

@@ -48,6 +48,14 @@ test('seeded auto-fight replays exactly and stats() adds up', async ({ browser }
   await expect(page.locator('#ovTitle')).toHaveClass(/show/);
   await page.evaluate(() => window.__game.room(99));
   await expect.poll(() => page.evaluate(() => window.__game.game.boss?.kind)).toBe('boss');
+  // BACKLOG 23: the walking bot fights the boss with real inputs; stats().bossMoves counts the boss's wind-ups
+  await page.evaluate(() => window.__game.auto(true, { style: 'walk' }));
+  expect(await page.evaluate(() => window.__game.state().botStyle)).toBe('walk');
+  await expect.poll(() => page.evaluate(() => Object.values(window.__game.stats().bossMoves as Record<string, { starts: number }>).reduce((t, m) => t + m.starts, 0)), { timeout: 30_000 }).toBeGreaterThanOrEqual(3);
+  const keys = await page.evaluate(() => Object.keys(window.__game.stats().bossMoves));
+  for (const k of keys) expect(k).toMatch(/^hawk\.(swing|stomp|charge)$/);
+  await page.evaluate(() => window.__game.auto(false));
+  expect(await page.evaluate(() => window.__game.state().botStyle)).toBe('fast');
   expect(errors).toEqual([]);
   await ctx.close();
 });

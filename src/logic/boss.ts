@@ -11,6 +11,7 @@ import { bossRing } from './projectiles';
 import { chargeEnd, chargeLane, ringZone, type Ellipse, type Lane } from './zones';
 import { bossOf } from './rooms';
 import { approach, cdOf } from './walk';
+import { moveTag, recordBossStart } from './stats';
 import type { BossAttack } from './data';
 import type { Mon } from './types';
 
@@ -103,7 +104,7 @@ export function bossAI(e: Mon, dt: number): void {
     case 'idle': case 'walk': {
       e.face = dx >= 0 ? 1 : -1;
       const k = e.cd <= 0 ? pickMove(e) : null;
-      if (k) { go(e, 'wind'); e.mv = k; if (M.attacks[k].do === 'dash') e.cdir = e.face; break; }
+      if (k) { go(e, 'wind'); e.mv = k; recordBossStart(moveTag(e)); if (M.attacks[k].do === 'dash') e.cdir = e.face; break; }
       approach(e, M.gap, sp); e.state = (e.vx || e.vy) ? 'walk' : 'idle'; break;
     }
     case 'wind': { const A = bossMove(e); if (!A) { go(e, 'idle'); break; } EXEC[A.do]!.wind(e, A, windOf(e, A), dt); break; }
