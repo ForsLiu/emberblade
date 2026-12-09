@@ -127,11 +127,28 @@ test('land: see-through buttons, arrow to a hidden boss, panels fit', async ({ b
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await page.screenshot({ path: `${SHOTS}/l_layout_boss.png` });
 
+  // result panel and help: the main button is on screen without scrolling (playtest: 回落星镇 was below the screen)
+  const fits = (ov: string, btn: string) => page.evaluate(([ov, btn]) => {
+    const p = document.querySelector(ov + ' .panel') as HTMLElement, h = p.querySelector('h2')!.getBoundingClientRect(), b = p.querySelector(btn)!.getBoundingClientRect();
+    return { scroll: p.scrollHeight - p.clientHeight, hTop: h.top, bBottom: b.bottom };
+  }, [ov, btn] as const);
+  await page.evaluate(() => { const E = window.__game; E.game.boss.hp = 1; E.auto(true); });
+  await expect.poll(() => page.evaluate(() => window.__game.state().scene), { timeout: 60_000 }).toBe('ovResult');
+  for (const [ov, btn] of [['#ovResult', '#rNext'], ['#ovHelp', 'button[data-act="back"]']] as const) {
+    if (ov === '#ovHelp') { await page.evaluate(() => window.__game.goto('town')); await page.tap('#ovTown button[data-act="help"]'); await expect(page.locator(ov)).toHaveClass(/show/); }
+    const m = await fits(ov, btn);
+    expect(m.scroll, `${ov}: panel needs no scrolling`).toBeLessThanOrEqual(1);
+    expect(m.hTop, `${ov}: title on screen`).toBeGreaterThanOrEqual(0);
+    expect(m.bBottom, `${ov}: main button on screen`).toBeLessThanOrEqual(vp.height);
+    await page.screenshot({ path: `${SHOTS}/l_layout_${ov.slice(3).toLowerCase()}.png` });
+  }
+  await page.tap('#ovHelp button[data-act="back"]');
+
   // equipment and forge panels: title and 返回 visible without scrolling, even with a full bag
   await page.evaluate(() => {
     const E = window.__game, ids = Object.keys(E.D.equipment);
     for (let i = 0; i < 14; i++) E.save.bag.push({ id: ids[i % ids.length], lv: 0, fails: 0 });
-    E.goto('town');
+    E.auto(false); E.goto('town');
   });
   for (const [btn, ov] of [['equip', '#ovEquip'], ['forgePanel', '#ovForge']] as const) {
     await page.tap(`#ovTown button[data-act="${btn}"]`);

@@ -89,19 +89,20 @@ export function drawBossArrow(): void {
   hudInfo.bossArrow = null;
   const b = game.boss;
   if (!ui.touchMode || game.mode !== 'play' || !b || b.remove || b.dead) return;
-  const bx = b.x - game.camX - view.x0, by = view.top + b.y - b.z - b.h / 2, half = b.w / 2;
+  const bx = b.x - game.camX - view.x0, by = view.top + b.y - b.z - b.h / 2;
   let a: { x: number; y: number; dir: 'l' | 'r' | 'd' } | null = null;
-  if (bx + half < 0 || bx - half > view.w) a = { x: bx < 0 ? 6 : view.w - 6, y: clamp(by, view.top + 24, view.top + VH - 12), dir: bx < 0 ? 'l' : 'r' };
+  // more than half the body out of view counts as off screen
+  if (bx < 0 || bx > view.w) a = { x: bx < 0 ? 4 : view.w - 4, y: clamp(by, view.top + 24, view.top + VH - 12), dir: bx < 0 ? 'l' : 'r' };
   else {
     const r = $('btns').getBoundingClientRect();
     if (r.width > 0) {
       const lx = (r.left - view.left) / view.css, ly = (r.top - view.topPx) / view.css, lw = r.width / view.css, lh = r.height / view.css;
-      if (bx >= lx && bx <= lx + lw && by >= ly && by <= ly + lh) a = { x: clamp(bx, 8, view.w - 8), y: Math.max(view.top + 8, ly - 7), dir: 'd' };
+      if (bx >= lx && bx <= lx + lw && by >= ly && by <= ly + lh) a = { x: clamp(bx, 8, view.w - 8), y: Math.max(view.top + 12, ly - 4), dir: 'd' };
     }
   }
   if (!a) return;
   hudInfo.bossArrow = a;
-  const s = 5, p = [[0, 0], [-s * 1.4, -s], [-s * 1.4, s]], ang = a.dir === 'l' ? Math.PI : a.dir === 'd' ? Math.PI / 2 : 0;
+  const s = 8, p = [[0, 0], [-s * 1.4, -s], [-s * 1.4, s]], ang = a.dir === 'l' ? Math.PI : a.dir === 'd' ? Math.PI / 2 : 0;
   cx.globalAlpha = 0.75 + 0.25 * Math.sin(game.atime * 8);
   cx.beginPath();
   p.forEach(([px, py], i) => { const x = (a!.x + px * Math.cos(ang) - py * Math.sin(ang)) * S, y = (a!.y + px * Math.sin(ang) + py * Math.cos(ang)) * S; if (i) cx.lineTo(x, y); else cx.moveTo(x, y); });
