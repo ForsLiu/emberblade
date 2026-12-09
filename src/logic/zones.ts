@@ -1,0 +1,37 @@
+// Attack areas shared by the hit checks and the ground warnings, so a warning always shows exactly where the attack
+// lands (docs/PILLARS.md: 预警画出来的范围，就是实际的判定范围; BACKLOG 19).
+import { ROOM } from './consts';
+import { clamp } from './util';
+import type { AttackData } from './data';
+import type { Mon } from './types';
+
+/** A ground ellipse: center, half width and half depth. */
+export interface Ellipse { x: number; y: number; rx: number; ry: number }
+/** A ground strip from x0 to x1, `depth` px either side of row y. */
+export interface Lane { x0: number; x1: number; y: number; depth: number }
+
+export const inEllipse = (z: Ellipse, x: number, y: number): boolean => ((x - z.x) / z.rx) ** 2 + ((y - z.y) / z.ry) ** 2 < 1;
+
+/** Bomb blast around its landing point: `radius` wide, `hitDepth` deep. */
+export const blastZone = (x: number, y: number, A: AttackData): Ellipse => ({ x, y, rx: A.radius ?? 0, ry: A.hitDepth ?? 0 });
+
+/**
+ * Boss shock ring: it hits where |d − r| < band, d = hypot(dx, dy × yScale), while r grows to `radius`, so the whole area it
+ * can reach is the ellipse of radius + band.
+ */
+export function ringZone(x: number, y: number, A: AttackData): Ellipse {
+  const r = (A.radius ?? 0) + (A.band ?? 0);
+  return { x, y, rx: r, ry: r / (A.yScale ?? 1) };
+}
+
+/** Where an imp's slammed bomb lands: `dist` px in front of it (kept off the walls). */
+export const smashX = (e: Mon, A: AttackData): number => clamp(e.x + e.face * (A.dist ?? 0), 20, ROOM.w - 20);
+
+/** Where a charge started now in direction `e.cdir` stops: after `time` s at `speed`, or at the wall margin. */
+export const chargeEnd = (e: Mon, A: AttackData): number => clamp(e.x + e.cdir * (A.speed ?? 0) * (A.time ?? 0), A.wall ?? 0, ROOM.w - (A.wall ?? 0));
+
+/** The strip the charge's attack box sweeps on its way from the boss to where it stops. */
+export function chargeLane(e: Mon, A: AttackData): Lane {
+  const box = A.box ?? [0, 0, 0, 0, 0], end = chargeEnd(e, A), back = e.x + e.cdir * box[0], front = end + e.cdir * box[1];
+  return { x0: Math.min(back, front), x1: Math.max(back, front), y: e.y, depth: box[2] };
+}

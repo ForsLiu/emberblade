@@ -33,7 +33,7 @@ export function drawDebug(cam: number): void {
   }
   for (const p of W.projs) {
     if (p.k === 'wave' || p.k === 'gwave') { const d = p.k === 'wave' ? 18 : 22, z1 = p.k === 'wave' ? p.z + 18 : 14; g.fillStyle = 'rgba(255,70,70,.16)'; g.fillRect(p.x - 14 - cam, p.y - d, 28, d * 2); g.strokeStyle = 'rgba(255,70,70,.95)'; g.strokeRect(Math.round(p.x - 14 - cam) + 0.5, Math.round(p.y - z1) + 0.5, 28, Math.round(z1)); }
-    else if (p.k === 'ring') { g.setLineDash([3, 2]); g.strokeStyle = 'rgba(255,160,40,.8)'; for (const r of [p.r + 9, Math.max(1, p.r - 9)]) { g.beginPath(); g.ellipse(p.x - cam, p.y, r, r / 2.6, 0, 0, Math.PI * 2); g.stroke(); } g.setLineDash([]); }
+    else if (p.k === 'ring') { g.setLineDash([3, 2]); g.strokeStyle = 'rgba(255,160,40,.8)'; for (const r of [p.r + (p.A.band ?? 0), Math.max(1, p.r - (p.A.band ?? 0))]) { g.beginPath(); g.ellipse(p.x - cam, p.y, r, r / (p.A.yScale ?? 1), 0, 0, Math.PI * 2); g.stroke(); } g.setLineDash([]); }
   }
   g.restore();
 }

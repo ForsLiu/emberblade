@@ -1,6 +1,6 @@
 // Runtime entities. Coordinates in px: x along the room, y is depth (screen row of the feet), z is height.
 import type { MonKind } from './consts';
-import type { HitSpec, MoveSpec, SkillKey } from './data';
+import type { AttackData, HitSpec, MoveSpec, SkillKey } from './data';
 
 export interface Pos { x: number; y: number; z: number }
 export interface Facing extends Pos { face: number }
@@ -45,8 +45,10 @@ export interface Mon extends ActorBase {
   /** Boss phase (2 = rage); knockback speed from hits; time left before it can be interrupted again. */
   phase: number; kb: number; brkCd: number;
   hitDone: boolean; jumped: boolean;
-  /** Boss charge direction. */
-  cdir: number;
+  /** Boss charge direction and the x where the charge stops (BACKLOG 19). */
+  cdir: number; cx: number;
+  /** Boss recovery time and the cooldown drawn for after it (from the attack that just ended). */
+  rec: number; atkCd: number;
 }
 
 export type Actor = Hero | Mon;
@@ -56,8 +58,9 @@ export interface Attacker { team: number; atk?: number }
 
 export interface WaveProj { isProj: true; k: 'wave' | 'gwave'; x: number; y: number; z: number; vx: number; face: number; life: number; h: HitSpec; hit: Set<Actor>; t: number; dead?: boolean; src: string }
 /** A thrown bomb flies for `T` s; a `fuse` bomb (slammed down by an imp) sits on the ground and goes off after `T` s. */
-export interface BombProj { isProj: true; k: 'bomb'; x: number; y: number; z: number; vx: number; vy: number; vz: number; tx: number; ty: number; t: number; T: number; atk: number; dead?: boolean; fuse?: boolean }
-export interface RingProj { isProj: true; k: 'ring'; x: number; y: number; r: number; max: number; sp: number; hitHero: boolean; atk: number; t: number; dead?: boolean }
+export interface BombProj { isProj: true; k: 'bomb'; x: number; y: number; z: number; vx: number; vy: number; vz: number; tx: number; ty: number; t: number; T: number; atk: number; dead?: boolean; fuse?: boolean; A: AttackData }
+/** Boss shock ring; `A` is the stomp's data (radius, speed, band, yScale, top, hit). */
+export interface RingProj { isProj: true; k: 'ring'; x: number; y: number; r: number; hitHero: boolean; atk: number; t: number; dead?: boolean; A: AttackData }
 export type Proj = WaveProj | BombProj | RingProj;
 
 export interface Item { isItem: true; k: 'gold' | 'hp' | 'mp' | 'eq'; v: number; x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; w: number; got?: boolean }

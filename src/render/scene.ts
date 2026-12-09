@@ -1,5 +1,6 @@
 // Draws one frame: backdrop, shadows, depth-sorted actors / items / projectiles, particles, then the HUD on top.
 import { TIER_COL, VW, VH } from '../logic/consts';
+import { drawWarnings } from './warnings';
 import { game, W } from '../logic/state';
 import { clamp, fxRnd } from '../logic/util';
 import type { Actor, Item, Part, Proj } from '../logic/types';
@@ -38,11 +39,11 @@ function drawProj(p: Proj, cam: number): void {
   else if (p.k === 'gwave') { const h = 8 + Math.sin(p.t * 40) * 3; for (let i = 0; i < 3; i++) px(sx - 4 + i * 3, p.y - h - i * 2, 2, h + i * 2, i === 1 ? '#fff3c4' : '#ff8a3d'); }
   else if (p.k === 'bomb') { const sy = Math.round(p.y - p.z); ell(sx, sy - 3, 4, 4, '#1b1b22'); px(sx - 1, sy - 9, 1, 3, '#8a6a40'); if (Math.floor(p.t * 20) % 2) px(sx - 2, sy - 11, 3, 3, '#ffb347'); }
 }
-/** Ground markers: bomb landing circles, the boss shock ring, ring effects. */
+/** Ground markers: attack warnings (bomb blast areas, charge line, ring reach), the boss shock ring, ring effects. */
 function drawFloorFx(cam: number): void {
+  drawWarnings(cam);
   for (const p of W.projs) {
-    if (p.k === 'bomb') { const k = clamp(p.t / p.T, 0, 1); g.beginPath(); g.ellipse(p.tx - cam, p.ty, 30 * (0.5 + 0.5 * k), 12 * (0.5 + 0.5 * k), 0, 0, Math.PI * 2); g.globalAlpha = 0.15 + 0.2 * k; g.fillStyle = '#ff4040'; g.fill(); g.globalAlpha = 0.35 + 0.45 * k; g.strokeStyle = '#ff4040'; g.lineWidth = 1; g.stroke(); g.globalAlpha = 1; }
-    else if (p.k === 'ring') { g.globalAlpha = 0.9; g.strokeStyle = '#ff5a2a'; g.lineWidth = 3; g.beginPath(); g.ellipse(p.x - cam, p.y, p.r, p.r / 2.6, 0, 0, Math.PI * 2); g.stroke(); g.strokeStyle = '#ffd27a'; g.lineWidth = 1; g.stroke(); g.globalAlpha = 1; }
+    if (p.k === 'ring') { g.globalAlpha = 0.9; g.strokeStyle = '#ff5a2a'; g.lineWidth = 3; g.beginPath(); g.ellipse(p.x - cam, p.y, p.r, p.r / (p.A.yScale ?? 1), 0, 0, Math.PI * 2); g.stroke(); g.strokeStyle = '#ffd27a'; g.lineWidth = 1; g.stroke(); g.globalAlpha = 1; }
   }
   for (const p of W.parts) if (p.t === 'ringfx') { g.globalAlpha = clamp(p.life / p.max, 0, 1); g.strokeStyle = p.col; g.lineWidth = 2; g.beginPath(); g.ellipse(p.x - cam, p.y, p.r, p.r * 0.32, 0, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1; }
 }

@@ -64,8 +64,8 @@ describe('monsters never run away (BACKLOG 18)', () => {
   it('the imp slams a bomb in front of itself when the hero is close, and it goes off at least 0.9 s after the wind-up starts', () => {
     fixSeed(5); resetRun();
     const h = W.hero!; h.x = 520; h.y = 222;
-    const S = W.D.monsters.imp.smash!;
-    expect(S.wind + S.fuse).toBeGreaterThanOrEqual(0.9);
+    const S = W.D.monsters.imp.attacks.smash;
+    expect(S.wind + (S.delay ?? 0)).toBeGreaterThanOrEqual(0.9);
     const m = makeMon('imp', h.x + 40, h.y); m.state = 'idle'; m.inv = 0; m.cd = 0; W.ents.push(m); game.wave = 99;
     tick(STEP);
     expect(m.state).toBe('smash');
@@ -73,7 +73,7 @@ describe('monsters never run away (BACKLOG 18)', () => {
     for (let i = 0; i < 120 && boomAt < 0; i++) {
       tick(STEP); t += STEP;
       const b = W.projs.find((p) => p.k === 'bomb');
-      if (b && b.k === 'bomb') { bomb = true; expect(b.fuse).toBe(true); expect(b.tx).toBe(m.x - S.dist); expect(b.z).toBe(0); }
+      if (b && b.k === 'bomb') { bomb = true; expect(b.fuse).toBe(true); expect(b.tx).toBe(m.x - (S.dist ?? 0)); expect(b.z).toBe(0); }
       if (bomb && !b) boomAt = t;
     }
     expect(boomAt).toBeGreaterThanOrEqual(0.9 - STEP);
