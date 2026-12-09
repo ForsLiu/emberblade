@@ -1,7 +1,7 @@
 // Combat core: spawning actors, hit detection and hit reactions (damage, hitstun, launch and juggle, boss push and interrupt).
 import { fmt, TXT } from './text';
 import { random } from './rng';
-import { MON, type MobKind, type MonKind } from './consts';
+import { MON, inert, type MobKind, type MonKind } from './consts';
 import { game, W, sfx } from './state';
 import { rnd } from './util';
 import { addNum, banner, burst, dbgBox, shake, stop } from './fx';
@@ -13,20 +13,21 @@ import { bossId, bossOf, monMult } from './rooms';
 import type { Actor, Attacker, Facing, Hero, Mon } from './types';
 import { statusOf } from './status';
 import { bossDown } from './absorb';
+import { propHit } from './props';
 
 /** Where the hero stands at the start of every room. */
 export const START_X = 90;
 export function makeHero(): Hero {
   const H = W.D.hero, hp = heroMaxHp();
-  return { kind: 'hero', team: 0, x: START_X, y: 224, z: 0, vx: 0, vy: 0, vz: 0, face: 1, hp, maxHp: hp, mp: H.mp, maxMp: H.mp, state: 'idle', st: 0, move: null, mkey: null, mt: 0, hitDone: new Set(), stun: 0, flash: 0, inv: 0, airAtk: false, cds: { A: 0, S: 0, D: 0, F: 0 }, backCd: 0, w: 16, h: 40, km: 1, lm: 1, juggle: 0, anim: 0, jvx: 0, jvy: 0, multiT: 0, slammed: false, waved: false };
+  return { kind: 'hero', team: 0, x: START_X, y: 224, z: 0, vx: 0, vy: 0, vz: 0, face: 1, hp, maxHp: hp, mp: H.mp, maxMp: H.mp, state: 'idle', st: 0, move: null, mkey: null, mt: 0, hitDone: new Set(), stun: 0, flash: 0, inv: 0, airAtk: false, cds: { A: 0, S: 0, D: 0, F: 0 }, backCd: 0, w: 16, h: 40, km: 1, lm: 1, juggle: 0, anim: 0, jvx: 0, jvy: 0, multiT: 0, slammed: false, waved: false, cast: 0 };
 }
 /** A monster of kind `type`; a boss is `bid` from data/bosses.json (default: the current dungeon's), with its own final HP and attack. */
 export function makeMon(type: MonKind, x: number, y: number, bid = bossId()): Mon {
-  const P = MON[type], hero = W.hero, B = type === 'boss' ? W.D.bosses[bid] : null, dm = type === 'dummy' ? W.D.absorb.dummy : null;
-  // the training post (BACKLOG 24) never loses HP and never attacks; it stands up at once
-  const k = B || dm ? { hp: 1, atk: 1 } : monMult(), M = B ?? (dm ? { hp: 1, atk: 0 } : W.D.monsters[type as MobKind]);
-  const hp = Math.round(M.hp * k.hp), inv = B || dm ? 0 : W.D.monsters[type as MobKind].spawnInv ?? 0;
-  return { kind: type, team: 1, x, y, z: 0, vx: 0, vy: 0, vz: 0, face: hero && x > hero.x ? -1 : 1, hp, maxHp: hp, atk: Math.round(M.atk * k.atk), state: dm ? 'idle' : 'spawn', st: 0, stun: 0, flash: 0, inv, cd: rnd(0.8, 1.6), w: B ? B.body[0] : dm ? dm.w : P.w, h: B ? B.body[1] : dm ? dm.h : P.h, km: P.km, lm: P.lm, juggle: 0, anim: rnd(0, 9), phase: 1, kb: 0, brkCd: 0, hitDone: false, jumped: false, cdir: 1, cx: 0, rec: 0, atkCd: 0, bid: B ? bid : '', mv: '' };
+  const P = MON[type], hero = W.hero, B = type === 'boss' ? W.D.bosses[bid] : null, dm = type === 'dummy' ? W.D.absorb.dummy : null, still = inert(type);
+  // the training post (BACKLOG 24) and story props (BACKLOG 26) never lose HP and never attack; they stand at once
+  const k = B || still ? { hp: 1, atk: 1 } : monMult(), M = B ?? (still ? { hp: 1, atk: 0 } : W.D.monsters[type as MobKind]);
+  const hp = Math.round(M.hp * k.hp), inv = B || still ? 0 : W.D.monsters[type as MobKind].spawnInv ?? 0;
+  return { kind: type, team: 1, x, y, z: 0, vx: 0, vy: 0, vz: 0, face: hero && x > hero.x ? -1 : 1, hp, maxHp: hp, atk: Math.round(M.atk * k.atk), state: still ? 'idle' : 'spawn', st: 0, stun: 0, flash: 0, inv, cd: rnd(0.8, 1.6), w: B ? B.body[0] : dm ? dm.w : P.w, h: B ? B.body[1] : dm ? dm.h : P.h, km: P.km, lm: P.lm, juggle: 0, anim: rnd(0, 9), phase: 1, kb: 0, brkCd: 0, hitDone: false, jumped: false, cdir: 1, cx: 0, rec: 0, atkCd: 0, bid: B ? bid : '', mv: '' };
 }
 
 /** Switches a monster to state `s` and resets its per-state flags. */
@@ -40,9 +41,14 @@ export function boxHit(a: Facing, box: Box, t: Actor): boolean {
   return !(t.z + th < a.z + box[3] || t.z > a.z + box[4]);
 }
 
-/** Applies one hit from `a` to `t`; `srcX` decides the knockback direction; `src` is the hero move a projectile came from (stats). Returns true if it landed. */
-export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, srcX: number, src?: string): boolean {
+/**
+ * Applies one hit from `a` to `t`; `srcX` decides the knockback direction; `src` is the hero move a projectile came from
+ * (stats) and `cast` its move number (default: the hero's current move). Returns true if it landed.
+ */
+export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, srcX: number, src?: string, cast?: number): boolean {
   if (!t || t.dead) return false;
+  // story props (BACKLOG 26): only the hero's attacks count, one per move, and they take no damage
+  if (t.kind === 'prop') return a.team === 0 && propHit(t, cast ?? W.hero?.cast ?? 0);
   const status = statusOf(t);
   if (status === 'inv') return false;
   const D = W.D, hero = W.hero, fromHero = a.team === 0;

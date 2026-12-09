@@ -28,6 +28,7 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPO
     await expect(page.locator('#ovTown')).toHaveClass(/show/);
     await press('#ovTown button[data-act="equip"]');
     await press('#eqBag button[data-bag]:not([disabled])');
+    await page.evaluate(() => window.__game.flags({ rescued: { bruno: true } })); // forge open (BACKLOG 26)
     await press('#ovEquip button[data-act="town"]');
     await page.evaluate(() => window.__game.addGold(500));
     await press('#ovTown button[data-act="forgePanel"]');

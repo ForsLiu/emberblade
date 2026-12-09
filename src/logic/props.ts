@@ -1,0 +1,112 @@
+// Story props (BACKLOG 26, SPEC M2 剧情事件): grey statues lit by three hits, lock pillars smashed by three hits, a seat
+// the hero stands in, and captives freed by a boss fight. Any hero attack counts as one hit, once per move; enemies never
+// hit them; they never block anyone or the door. What was not done stays for the next visit (it lives in the save flags).
+import { game, W, save, sfx, writeSave } from './state';
+import { rnd } from './util';
+import { burst, dust, stop } from './fx';
+import { say } from './bubbles';
+import { recordLit } from './stats';
+import type { PropData } from './data';
+import type { Mon } from './types';
+
+/** Grey-statue grey and the white-gold sparks of lighting (docs/ART.md 灰像灰, 特效·点亮). */
+export const STATUE_GREY = '#8d8f99';
+const SPARK = ['#fff6d8', '#ffd36b'];
+
+/** Whether hero hits count on props: off while a bot plays with `story` false (it walks past them, BACKLOG 26). */
+export const propRules = { count: true };
+
+/** The prop is still waiting: not lit, smashed, sat in or freed. */
+function pending(p: PropData): boolean {
+  const f = save.flags;
+  if (p.kind === 'statue' || p.kind === 'captive') return !f.rescued[p.who!];
+  return !f[p.flag!];
+}
+
+/** Body [w, h] of a prop from data/props.json. */
+function body(p: PropData): [number, number] {
+  const P = W.D.props;
+  return p.kind === 'lock' ? P.lock : p.kind === 'seat' ? P.seat : P.people[p.who!];
+}
+
+/** Puts the current room's pending props in the world; `make` builds a bare 'prop' entity (combat.makeMon, passed in to keep imports one-way). */
+export function spawnProps(make: (x: number, y: number) => Mon): void {
+  if (W.ents.some((e) => e.kind === 'prop')) return; // already placed (entering the room, then its first wave)
+  const props = W.D.dungeons[game.dungeon]?.props ?? [];
+  for (const p of props) {
+    if (p.room !== game.room || !pending(p)) continue;
+    const e = make(p.x, p.y ?? W.D.props.y), [w, h] = body(p);
+    Object.assign(e, { w, h, face: 1, state: 'idle', inv: 0 });
+    e.prop = { kind: p.kind, who: p.who ?? '', flag: p.flag ?? '', line: p.line ?? '', hits: 0, casts: [], side: -1, t: 0 };
+    W.ents.push(e);
+  }
+}
+
+/** The story props in the room. */
+export const propsInRoom = (): Mon[] => W.ents.filter((e) => e.kind === 'prop');
+/** A grey statue still waiting to be lit (the bots knock on these after clearing a room). */
+export const greyStatues = (): Mon[] => propsInRoom().filter((e) => e.prop!.kind === 'statue' && e.state === 'idle');
+
+/**
+ * A hero attack (move number `cast`) touched prop `e`: a statue or lock pillar counts one hit per move and lights or
+ * breaks at props.json `hits`. Returns true when the hit counted.
+ */
+export function propHit(e: Mon, cast: number): boolean {
+  const p = e.prop, h = W.hero;
+  if (!p || !propRules.count || e.state !== 'idle' || (p.kind !== 'statue' && p.kind !== 'lock') || p.casts.includes(cast)) return false;
+  p.casts.push(cast); p.hits++; p.side = h && h.x < e.x ? -1 : 1;
+  e.flash = 0.1; stop(0.04); sfx('hit');
+  const z = e.h * 0.55;
+  for (let i = 0; i < 5; i++) W.parts.push({ t: 'spark', x: e.x + p.side * e.w * 0.4, y: e.y, z: z + rnd(-6, 6), vx: p.side * rnd(20, 70), vz: rnd(30, 90), life: 0.4, max: 0.4, size: 2, col: STATUE_GREY, g: 400 });
+  if (p.hits >= W.D.props.hits) { if (p.kind === 'statue') light(e); else smash(e); }
+  return true;
+}
+
+/** Lighting (docs/ART.md 特效·点亮): white-gold sparks burst, grey flakes fall off; the person is rescued at once. */
+function light(e: Mon): void {
+  const p = e.prop!;
+  e.state = 'lit'; e.st = 0;
+  burst(e.x, e.y, e.h * 0.6, 18, SPARK[0], 140, 0.5, 3); burst(e.x, e.y, e.h * 0.6, 10, SPARK[1], 100, 0.5, 2);
+  W.parts.push({ t: 'ringfx', x: e.x, y: e.y, z: 0, r: 6, vr: 220, life: 0.35, max: 0.35, col: SPARK[0] });
+  flakes(e, 16); sfx('clear');
+  save.flags.rescued[p.who] = true; recordLit(p.who); writeSave();
+}
+
+/** A lock pillar gives: flag set, brass bits fly. */
+function smash(e: Mon): void {
+  const p = e.prop!;
+  e.state = 'broken'; e.st = 0; flakes(e, 12); dust(e.x, e.y, 10); sfx('slam');
+  (save.flags as unknown as Record<string, boolean>)[p.flag] = true; writeSave();
+}
+
+/** Grey flakes peeling off and falling. */
+function flakes(e: Mon, n: number): void {
+  for (let i = 0; i < n; i++) W.parts.push({ t: 'dust', x: e.x + rnd(-e.w / 2, e.w / 2), y: e.y, z: rnd(4, e.h), vx: rnd(-40, 40), vz: rnd(20, 80), life: 0.7, max: 0.7, size: rnd(1, 3), col: STATUE_GREY, g: 300 });
+}
+
+/** A captive is let go (BACKLOG 33 calls this from a boss move): rescued, says its line, walks out. */
+export function freeCaptive(e: Mon): boolean {
+  const p = e.prop; if (!p || p.kind !== 'captive' || e.state !== 'idle') return false;
+  save.flags.rescued[p.who] = true; recordLit(p.who); writeSave();
+  e.state = 'lit'; e.st = 0;
+  return true;
+}
+
+/** One step of a prop: the lit person stands, speaks and walks out to the left; the seat counts the hero standing in it. */
+export function updateProp(e: Mon, dt: number): void {
+  const p = e.prop!, P = W.D.props, h = W.hero;
+  if (e.state === 'lit' && e.st >= (p.kind === 'statue' ? P.light : 0)) {
+    e.state = 'leave'; e.st = 0; e.face = -1;
+    if (p.line) say(p.line, e);
+  } else if (e.state === 'leave') {
+    e.x -= P.walk * dt;
+    if (e.x < -e.w) e.remove = true;
+  } else if (p.kind === 'seat' && e.state === 'idle' && h && !h.dead) {
+    const inside = Math.abs(h.x - e.x) < e.w / 2 && Math.abs(h.y - e.y) < P.seatDepth && h.z <= 0;
+    p.t = inside ? p.t + dt : 0;
+    if (p.t >= P.sit) { e.state = 'used'; e.st = 0; (save.flags as unknown as Record<string, boolean>)[p.flag] = true; writeSave(); }
+  }
+}
+
+/** Whether the forge is open: the person named by props.json `forge` (布鲁诺) has been lit. */
+export const forgeOpen = (): boolean => !!save.flags.rescued[W.D.props.forge];

@@ -1,6 +1,7 @@
 // Auto-fight bot (from prototype/tests/test_game.py): walks up to the nearest foe, holds attack, sometimes casts a
 // skill, and walks into the door once the room is clear. Runs inside the fixed step, so with a fixed seed it is replayable.
-import { ROOM } from './consts';
+import { ROOM, inert } from './consts';
+import { greyStatues, propRules } from './props';
 import { game, W } from './state';
 import { inp, press, type Action } from './input';
 import { random } from './rng';
@@ -15,17 +16,23 @@ export const bot = {
   skillRate: 0.05,
   /** 'fast': teleports next to the nearest foe and holds attack; 'walk': plays with real inputs only (logic/walkBot.ts, BACKLOG 23). */
   style: 'fast' as BotStyle,
+  /** Knock grey statues lit after clearing a room (BACKLOG 26); false walks past them (to test that the story is optional). */
+  story: true,
 };
 export type BotStyle = 'fast' | 'walk';
 
 const FREE = ['idle', 'walk', 'run'];
 export function botStep(): void {
   const h = W.hero;
+  propRules.count = !bot.on || bot.story; // a story-free bot never touches a statue, even by accident
   if (!bot.on || !h || h.dead) return;
   if (bot.guard && h.hp < h.maxHp * 0.5) h.hp = h.maxHp * 0.5;
-  if (bot.style === 'walk') { walkStep(h); return; }
-  const alive = W.ents.filter((e) => !e.dead && e.state !== 'spawn' && e.kind !== 'dummy'), free = FREE.includes(h.state);
+  if (bot.style === 'walk') { walkStep(h, bot.story); return; }
+  const alive = W.ents.filter((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind)), free = FREE.includes(h.state);
   if (!alive.length) {
+    // room clear: light the grey statues first (one attack press per hit, so each counts), then the door
+    const st = bot.story ? greyStatues()[0] : undefined;
+    if (st) { inp.held.atk = false; if (free) { const d = st.x >= h.x ? 1 : -1; h.x = st.x - 26 * d; h.y = st.y; h.face = d; press('atk'); } return; }
     inp.held.atk = false;
     if (game.doorOpen && free) h.x = ROOM.w - 50;
     return;
@@ -40,6 +47,6 @@ export function botStep(): void {
 
 export function setBot(on: boolean, style?: BotStyle): void {
   if (style) bot.style = style;
-  bot.on = on; resetWalkBot();
+  bot.on = on; resetWalkBot(); propRules.count = !on || bot.story;
   if (!on) { inp.held.atk = false; inp.ax = 0; inp.ay = 0; inp.run = false; }
 }

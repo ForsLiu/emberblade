@@ -5,6 +5,7 @@ import { random } from './rng';
 import { fmt, TXT } from './text';
 import { W, save, sfx, writeSave, type BagEntry } from './state';
 import { clamp } from './util';
+import { forgeOpen } from './props';
 import type { Equip, Slot } from './data';
 
 const NONE: Equip = { name: '', slot: 'weapon', tier: 0 };
@@ -98,9 +99,9 @@ export function forgeInfo(): ForgeInfo {
   if (lv >= E.max) return { max: true };
   return { rate: forgeRate(lv, fails), cost: Math.round(E.cost * (lv + 1)), fails };
 }
-/** One enhance attempt on the worn weapon. Returns the result message, or null when it is not allowed (at max or not enough gold). */
+/** One enhance attempt on the worn weapon. Returns the result message, or null when it is not allowed (forge not open yet, at max or not enough gold). */
 export function forgeOnce(): string | null {
-  const b = wornEntry('weapon'), f = forgeInfo(); if (!b || f.max || save.gold < f.cost) return null;
+  const b = wornEntry('weapon'), f = forgeInfo(); if (!b || !forgeOpen() || f.max || save.gold < f.cost) return null;
   save.gold -= f.cost;
   let m: string;
   // never breaks, never loses a level (PILLARS "not learned" 5)

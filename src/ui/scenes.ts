@@ -7,6 +7,7 @@ import { ui } from './uiState';
 import { showOv, startGame } from './overlays';
 import { showEquip, showForge, statVars } from './town';
 import { unlocked } from '../logic/rooms';
+import { forgeOpen } from '../logic/props';
 
 /** Lines being shown one per click, and where to go after the last one. */
 const story = { lines: [] as string[], i: 0, done: (): void => {} };
@@ -35,6 +36,9 @@ export function toTown(): void {
   save.started = true; writeSave();
   $('townName').textContent = TXT.townName;
   $('townMeta').textContent = fmt(TXT.townMeta, { gold: save.gold, ...statVars(), bag: save.bag.length });
+  // the forge opens once 布鲁诺 is lit (BACKLOG 26)
+  const open = forgeOpen();
+  $<HTMLButtonElement>('bForgePanel').disabled = !open; $('townNote').textContent = open ? '' : TXT.forgeClosed;
   menu('ovTown');
 }
 
@@ -76,7 +80,7 @@ export function sceneAct(a: string): boolean {
     case 'town': toTown(); return true;
     case 'depart': toSelect(); return true;
     case 'equip': showEquip(); return true;
-    case 'forgePanel': showForge(); return true;
+    case 'forgePanel': if (forgeOpen()) showForge(); return true;
     case 'ending': toEnding(); return true;
     default: return false;
   }

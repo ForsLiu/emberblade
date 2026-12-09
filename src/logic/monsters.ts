@@ -1,5 +1,6 @@
 // Monster AI (slime, skeleton, imp; bosses in ./boss), shared monster states and crowd separation.
 import { G, LAMP_ORANGE, type MobKind, type MonKind } from './consts';
+import { updateProp } from './props';
 import { W, sfx } from './state';
 import { rnd } from './util';
 import { dbgPush, dissolve, dust, shake } from './fx';
@@ -64,11 +65,13 @@ const AI: Record<MonKind, (e: Mon, dt: number) => void> = {
   boss: bossAI,
   /** The training post (BACKLOG 24) stands still and never hits back. */
   dummy() {},
+  prop() {},
 };
 
 export function updateMon(e: Mon, dt: number): void {
   const hero = W.hero;
   e.anim += dt; e.st += dt; if (e.flash > 0) e.flash -= dt; if (e.inv > 0 && e.inv < 90) e.inv -= dt; if (e.cd > 0) e.cd -= dt;
+  if (e.kind === 'prop') { updateProp(e, dt); return; }
   if (e.kind === 'boss') { if (e.brkCd > 0) e.brkCd -= dt; pushBack(e, dt); }
   switch (e.state) {
     case 'spawn':
@@ -90,9 +93,9 @@ export function updateMon(e: Mon, dt: number): void {
 export function separate(): void {
   const ents = W.ents;
   for (let i = 0; i < ents.length; i++) {
-    const a = ents[i]; if (a.dead || a.z > 0) continue;
+    const a = ents[i]; if (a.dead || a.z > 0 || a.kind === 'prop') continue;
     for (let j = i + 1; j < ents.length; j++) {
-      const b = ents[j]; if (b.dead || b.z > 0) continue;
+      const b = ents[j]; if (b.dead || b.z > 0 || b.kind === 'prop') continue;
       const dx = b.x - a.x, dy = b.y - a.y, rx = (a.w + b.w) * 0.4;
       if (Math.abs(dx) < rx && Math.abs(dy) < 6) { const p = (rx - Math.abs(dx)) * 0.5 * (dx >= 0 ? 1 : -1); if (a.kind !== 'boss' && a.kind !== 'dummy') a.x -= p * 0.5; if (b.kind !== 'boss' && b.kind !== 'dummy') b.x += p * 0.5; }
     }

@@ -63,7 +63,8 @@ test('desktop: manual controls, bot clears the room, forge, game over, data edit
 
   // forge 6 times with enough gold, in 落星镇 (BACKLOG 09 moved it out of the result screen)
   await expect(page.locator('#ovResult #bForge')).toHaveCount(0);
-  await page.evaluate(() => { window.__game.save.gold = 6000; });
+  // the forge opens once 布鲁诺 is lit in 旧矿坑 (BACKLOG 26); this run only cleared 黑泥洼
+  await page.evaluate(() => { window.__game.save.gold = 6000; window.__game.flags({ rescued: { bruno: true } }); });
   await page.click('#rNext');
   await page.click('#ovTown button[data-act="forgePanel"]');
   await expect(page.locator('#ovForge')).toHaveClass(/show/);

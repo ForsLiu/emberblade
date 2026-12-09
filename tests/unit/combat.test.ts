@@ -32,6 +32,8 @@ afterEach(() => { overrideRandom(null); });
 function lv(n?: number): number { const b = save.bag[save.worn.weapon]; if (n !== undefined) b.lv = n; return b.lv; }
 
 describe('attack power and forging', () => {
+  // the forge is open once 布鲁诺 is lit (BACKLOG 26)
+  beforeEach(() => { save.flags.rescued.bruno = true; });
   it('heroAtk applies weapon and enhance bonuses', () => {
     expect(heroAtk()).toBeCloseTo(60 * 1.05, 9);
     save.bag.push({ id: 3, lv: 2, fails: 0 }); save.worn.weapon = 1;

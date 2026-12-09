@@ -2,7 +2,7 @@
 // the first win over a boss that teaches one. Once the boss-down slow-mo is over and the room is clear, the core flies out of the weak spot,
 // circles the hero once and sinks into the chest (the hero cannot move meanwhile); then the skill card shows, a training
 // post stands up in the boss room, and the first cast of the new skill runs in slow motion.
-import { ROOM } from './consts';
+import { ROOM, inert } from './consts';
 import { game, W, save, sfx } from './state';
 import { clamp } from './util';
 import { inp } from './input';
@@ -59,7 +59,7 @@ export function updateAbsorb(dt: number, make: (x: number, y: number) => Mon): v
   if (game.card) { game.card.t += dt; if (game.card.t >= A.card) game.card = null; }
   const a = game.absorb; if (!a || !h) return;
   // it waits for the boss-down slow-mo, for the rest of the room to fall and for enemy bombs and rings to go: the hero is never locked while something can hit him
-  if (!a.on) { if (game.slow > 0 || h.dead || W.ents.some((e) => !e.dead && e.kind !== 'dummy') || W.projs.some((p) => p.k !== 'wave' && p.k !== 'gwave')) return; begin(a, h); sfx('skill'); }
+  if (!a.on) { if (game.slow > 0 || h.dead || W.ents.some((e) => !e.dead && !inert(e.kind)) || W.projs.some((p) => p.k !== 'wave' && p.k !== 'gwave')) return; begin(a, h); sfx('skill'); }
   a.t += dt;
   // a short white-gold trail behind the core, in game time
   const p = corePos(); if (p && Math.floor(a.t * 20) !== Math.floor((a.t - dt) * 20)) W.parts.push({ t: 'spark', x: p.x, y: p.y, z: p.z, vx: 0, vy: 0, vz: 10, life: 0.25, max: 0.25, size: 1, col: '#ffd36b' });

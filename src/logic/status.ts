@@ -1,6 +1,7 @@
 // Super armor and invincibility (docs/PILLARS.md 状态提示): the one function that hit checks, outlines and the hitbox
 // overlay all ask, so what is drawn is what happens.
 import { W } from './state';
+import { inert } from './consts';
 import type { Actor } from './types';
 import { bossOf } from './rooms';
 
@@ -15,7 +16,7 @@ export function statusOf(e: Actor): Status {
   if (e.dead) return null;
   if (e.state === 'spawn' || e.inv > 0) return 'inv';
   if (e.kind === 'hero') return e.state === 'move' && e.move?.armor ? 'armor' : null;
-  if (e.kind === 'dummy') return null;
+  if (inert(e.kind)) return null;
   const armor = e.kind === 'boss' ? bossOf(e).armor : W.D.monsters[e.kind].armor;
   return (armor as string[] | undefined)?.includes(e.state) ? 'armor' : null;
 }
