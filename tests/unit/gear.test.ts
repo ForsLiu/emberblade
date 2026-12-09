@@ -78,6 +78,8 @@ describe('stats from gear', () => {
 });
 
 describe('the enhance level stays with the weapon', () => {
+  // the forge is open once 布鲁诺 is lit (BACKLOG 26)
+  beforeEach(() => { save.flags.rescued.bruno = true; });
   it('switching weapons switches the level; switching back keeps it', () => {
     save.gold = 10000;
     forgeOnce(); forgeOnce();

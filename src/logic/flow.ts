@@ -1,7 +1,7 @@
 // Run flow: rooms and waves, room clear and the door to the next room, result and game over, the per-step update, the title demo and the fixed-step tick.
 import { pickForgotten } from './fall';
 import { fmt, TXT } from './text';
-import { MON, ROOM, VW, type MonKind } from './consts';
+import { MON, ROOM, VW, inert, type MonKind } from './consts';
 import type { Mon } from './types';
 import { game, W, dbg, save, sfx, writeSave, hooks } from './state';
 import { rnd, clamp } from './util';
@@ -20,9 +20,11 @@ import { botStep } from './bot';
 import { updateProjs } from './projectiles';
 import { heroLocked, trialScale, updateAbsorb } from './absorb';
 import { sayOnce, updateBubbles } from './bubbles';
+import { spawnProps } from './props';
 
 export function nextWave(): void {
   const waves = roomWaves();
+  if (game.wave === -1) spawnProps((x, y) => makeMon('prop', x, y));
   game.wave++;
   if (game.wave >= waves.length) { roomClear(); return; }
   const wave = waves[game.wave], boss = wave.some((s) => s[0] === 'boss');
@@ -31,7 +33,7 @@ export function nextWave(): void {
 }
 function spawnMon(type: string): void {
   const hero = W.hero!, kind = type as MonKind;
-  if (!MON[kind] || kind === 'dummy' || (kind !== 'boss' && !W.D.monsters[kind])) return;
+  if (!MON[kind] || inert(kind) || (kind !== 'boss' && !W.D.monsters[kind])) return;
   if (kind === 'boss') { const dir = hero.x < ROOM.w / 2 ? 1 : -1; const e = makeMon('boss', clamp(hero.x + dir * 170, 90, ROOM.w - 100), clamp(hero.y, ROOM.top + 10, ROOM.bot - 10)); e.z = 240; e.face = -dir; W.ents.push(e); game.boss = e; sfx('roar'); bossEnters(e); return; }
   const lo = Math.max(40, game.camX + 30), hi = Math.min(ROOM.w - 70, game.camX + VW - 30); let x = rnd(lo, hi), tries = 0; while (Math.abs(x - hero.x) < 100 && tries++ < 20) x = rnd(lo, hi);
   const e = makeMon(kind, x, rnd(ROOM.top + 4, ROOM.bot - 4)); W.ents.push(e);
@@ -103,7 +105,7 @@ export function update(dt: number): void {
   updateHero(hero, dt);
   for (const e of W.ents) updateMon(e, dt);
   separate();
-  for (const e of W.ents) phys(e, dt);
+  for (const e of W.ents) if (e.kind !== 'prop') phys(e, dt); // props walk on their own (logic/props.ts)
   phys(hero, dt);
   if (!game.doorOpen) hero.x = Math.min(hero.x, ROOM.w - 58);
   updateProjs(dt); updateItems(dt); updateParts(dt); updateNums(dt);
@@ -111,7 +113,7 @@ export function update(dt: number): void {
   if (game.focus && game.focus.remove) game.focus = null;
   updateAbsorb(dt, (x, y) => makeMon('dummy', x, y)); trackLock(heroLocked(), dt); updateBubbles(dt);
   const target = clamp(hero.x - VW * 0.45 + hero.face * 24, 0, ROOM.w - VW); game.camX += (target - game.camX) * Math.min(1, dt * 5);
-  if (!game.cleared && !hero.dead && !W.ents.some((e) => !e.dead && e.kind !== 'dummy')) { game.waveDelay += dt; if (game.waveDelay > 1.1) { game.waveDelay = 0; nextWave(); } }
+  if (!game.cleared && !hero.dead && !W.ents.some((e) => !e.dead && !inert(e.kind))) { game.waveDelay += dt; if (game.waveDelay > 1.1) { game.waveDelay = 0; nextWave(); } }
   if (game.doorOpen && hero.x > ROOM.w - 62 && !hero.dead && !game.absorb) { if (lastRoom()) { collectLeftovers(); showResult(); } else enterRoom(game.room + 1); }
   if (hero.dead) { game.overT -= dt; if (game.overT <= 0) gameOver(); }
   if (game.god && !hero.dead) hero.hp = hero.maxHp;

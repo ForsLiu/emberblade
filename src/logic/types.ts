@@ -1,6 +1,6 @@
 // Runtime entities. Coordinates in px: x along the room, y is depth (screen row of the feet), z is height.
 import type { MonKind } from './consts';
-import type { AttackData, HitSpec, MoveSpec, SkillKey } from './data';
+import type { AttackData, HitSpec, MoveSpec, PropKind, SkillKey } from './data';
 
 export interface Pos { x: number; y: number; z: number }
 export interface Facing extends Pos { face: number }
@@ -36,6 +36,8 @@ export interface Hero extends ActorBase {
   /** Air drift speed while jumping. */
   jvx: number; jvy: number;
   multiT: number; slammed: boolean; waved: boolean;
+  /** Counts the hero's moves: a story prop counts one hit per move (BACKLOG 26). */
+  cast: number;
 }
 
 export interface Mon extends ActorBase {
@@ -52,7 +54,16 @@ export interface Mon extends ActorBase {
   rec: number; atkCd: number;
   /** Boss only: its id in data/bosses.json and the move it is doing (BACKLOG 22); '' otherwise. */
   bid: string; mv: string;
+  /** Story prop only (kind 'prop', BACKLOG 26). */
+  prop?: PropState;
 }
+
+/**
+ * A story prop: data `kind`, `who`, `flag`, `line`; hits counted so far and the hero move (`Hero.cast`) of the last one;
+ * `side` the side the last hit came from (the colour flows back from there); its `state` is 'idle', then 'lit' →
+ * 'leave' (statue, freed captive) or 'broken' (lock) or 'used' (seat); `t` the time in the seat.
+ */
+export interface PropState { kind: PropKind; who: string; flag: string; line: string; hits: number; last: number; side: number; t: number }
 
 export type Actor = Hero | Mon;
 
@@ -60,7 +71,7 @@ export type Actor = Hero | Mon;
 /** `tag`: the boss move (`bossId.moveKey`) a projectile came from, for stats().bossMoves. */
 export interface Attacker { team: number; atk?: number; tag?: string }
 
-export interface WaveProj { isProj: true; k: 'wave' | 'gwave'; x: number; y: number; z: number; vx: number; face: number; life: number; h: HitSpec; hit: Set<Actor>; t: number; dead?: boolean; src: string }
+export interface WaveProj { isProj: true; k: 'wave' | 'gwave'; x: number; y: number; z: number; vx: number; face: number; life: number; h: HitSpec; hit: Set<Actor>; t: number; dead?: boolean; src: string; cast: number }
 /** A thrown bomb flies for `T` s; a `fuse` bomb (slammed down by an imp) sits on the ground and goes off after `T` s. */
 export interface BombProj { isProj: true; k: 'bomb'; x: number; y: number; z: number; vx: number; vy: number; vz: number; tx: number; ty: number; t: number; T: number; atk: number; dead?: boolean; fuse?: boolean; A: AttackData }
 /** Boss shock ring; `A` is the stomp's data (radius, speed, band, yScale, top, hit). */

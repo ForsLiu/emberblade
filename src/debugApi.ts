@@ -2,6 +2,7 @@
 import { game, W, dbg, save, writeSave } from './logic/state';
 import { inp } from './logic/input';
 import { hitTarget } from './logic/combat';
+import { inert } from './logic/consts';
 import { skipToRoom, skipToWave } from './logic/flow';
 import { rooms, roomWaves } from './logic/rooms';
 import { bot, setBot, type BotStyle } from './logic/bot';
@@ -28,7 +29,7 @@ function state() {
     mode: game.mode, scene: ui.curOv, dungeon: game.dungeon, room: game.room, rooms: rooms().length, wave: game.wave, waves: roomWaves().length, cleared: game.cleared, doorOpen: game.doorOpen,
     seed: getSeed(), fixedSeed: fixedSeed(), bot: bot.on, botStyle: bot.style,
     hero: h ? { x: h.x, y: h.y, z: h.z, hp: h.hp, maxHp: h.maxHp, mp: h.mp, maxMp: h.maxMp, state: h.state, move: h.mkey, dead: !!h.dead } : null,
-    monsters: W.ents.filter((e) => !e.dead && e.kind !== 'dummy').map((e) => ({ kind: e.kind, hp: e.hp, state: e.state, x: e.x, y: e.y })),
+    monsters: W.ents.filter((e) => !e.dead && !inert(e.kind)).map((e) => ({ kind: e.kind, hp: e.hp, state: e.state, x: e.x, y: e.y })),
     // bag: equipment ids owned (in bag order); lvs: their enhance levels; worn: bag index per slot (-1 empty); atk / maxHp / crit: stats with gear
     // BACKLOG 24: skills learned; star core scene running; skill card lines on screen; the training post
     skills: knownSkills(), absorbing: !!game.absorb, card: cardInfo.lines ? [...cardInfo.lines] : null,
@@ -59,8 +60,9 @@ export function installDebugApi(win: { __game?: unknown }): void {
     /** Sets story flags (`rescued` merges) and saves; returns the flags. */
     flags(p: Partial<Flags> = {}): Flags { const f = setFlags(p); writeSave(); return f; },
     addGold(n: number): number { save.gold = Math.max(0, save.gold + Math.round(n)); writeSave(); return save.gold; },
-    /** Auto-fight on or off. `guard` (default true) keeps HP at 50% or more; `style` 'walk' plays with real inputs (BACKLOG 23). */
-    auto(on = true, opts: { guard?: boolean; skillRate?: number; style?: BotStyle } = {}): void {
+    /** Auto-fight on or off. `guard` (default true) keeps HP at 50% or more; `style` 'walk' plays with real inputs (BACKLOG 23); `story` false walks past grey statues (BACKLOG 26). */
+    auto(on = true, opts: { guard?: boolean; skillRate?: number; style?: BotStyle; story?: boolean } = {}): void {
+      bot.story = opts.story ?? true;
       if (opts.guard !== undefined) bot.guard = opts.guard;
       if (opts.skillRate !== undefined) bot.skillRate = opts.skillRate;
       setBot(on, opts.style ?? 'fast');

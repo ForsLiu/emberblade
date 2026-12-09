@@ -8,10 +8,10 @@ export const moveTag = (e: Mon): string => (e.bid && e.mv ? `${e.bid}.${e.mv}` :
 
 /** Per boss move (key `bossId.moveKey`): wind-ups started, hits on the hero, wind-ups interrupted (BACKLOG 23). */
 export interface BossMoveStats { starts: number; hits: number; interrupts: number }
-interface Tally { lockT: number; maxLock: number; seed: number; deaths: number; bossInterrupts: number; jumps: number; uses: Record<string, number>; dmg: Record<string, number>; drops: Record<string, number>; boss: Record<string, BossMoveStats> }
-const tally: Tally = { lockT: 0, maxLock: 0, seed: 0, deaths: 0, bossInterrupts: 0, jumps: 0, uses: {}, dmg: {}, drops: {}, boss: {} };
+interface Tally { lockT: number; maxLock: number; seed: number; deaths: number; bossInterrupts: number; jumps: number; litWho: string[]; uses: Record<string, number>; dmg: Record<string, number>; drops: Record<string, number>; boss: Record<string, BossMoveStats> }
+const tally: Tally = { lockT: 0, maxLock: 0, seed: 0, deaths: 0, bossInterrupts: 0, jumps: 0, litWho: [], uses: {}, dmg: {}, drops: {}, boss: {} };
 
-export function resetStats(seed: number): void { Object.assign(tally, { lockT: 0, maxLock: 0, seed, deaths: 0, bossInterrupts: 0, jumps: 0, uses: {}, dmg: {}, drops: {}, boss: {} }); }
+export function resetStats(seed: number): void { Object.assign(tally, { lockT: 0, maxLock: 0, seed, deaths: 0, bossInterrupts: 0, jumps: 0, litWho: [], uses: {}, dmg: {}, drops: {}, boss: {} }); }
 const bossMove = (k: string): BossMoveStats => (tally.boss[k] ??= { starts: 0, hits: 0, interrupts: 0 });
 /** Boss move `k` (`bossId.moveKey`) started its wind-up / hit the hero / was interrupted. */
 export function recordBossStart(k: string): void { bossMove(k).starts++; }
@@ -22,6 +22,8 @@ export function trackLock(locked: boolean, dt: number): void {
   if (!locked) { tally.lockT = 0; return; }
   tally.lockT += dt; tally.maxLock = Math.max(tally.maxLock, tally.lockT);
 }
+/** Person `who` was lit or freed (BACKLOG 26). */
+export function recordLit(who: string): void { tally.litWho.push(who); }
 /** The hero jumped. */
 export function recordJump(): void { tally.jumps++; }
 /** The hero started move `key` (atk1, A, back, …). */
@@ -42,8 +44,8 @@ export interface RunStats {
   dmgTaken: number; deaths: number; maxCombo: number; bossInterrupts: number;
   /** Hero falls (陨落): the same count as deaths, under the setting's name. */
   falls: number;
-  /** People lit back up (点亮); always 0 until M2 adds it. */
-  lit: number;
+  /** People lit back up (点亮) or freed in this run, and who (people.json ids, in order). */
+  lit: number; litWho: string[];
   /** Hero damage dealt (HP actually removed from monsters). */
   dmgDealt: number;
   /** Per move key: times used, damage dealt and its share of all damage (0–1). */
@@ -66,6 +68,6 @@ export function runStats(): RunStats {
     moves[k] = { uses: tally.uses[k] || 0, dmg, share: total ? dmg / total : 0 };
   }
   const s = game.stats;
-  return { seed: tally.seed, time: s.t, dmgTaken: s.dmgTaken, deaths: tally.deaths, falls: tally.deaths, lit: 0, maxCombo: s.maxCombo, bossInterrupts: tally.bossInterrupts, dmgDealt: total, moves, drops: { ...tally.drops }, gold: s.gold, jumps: tally.jumps, maxLock: tally.maxLock,
+  return { seed: tally.seed, time: s.t, dmgTaken: s.dmgTaken, deaths: tally.deaths, falls: tally.deaths, lit: tally.litWho.length, litWho: [...tally.litWho], maxCombo: s.maxCombo, bossInterrupts: tally.bossInterrupts, dmgDealt: total, moves, drops: { ...tally.drops }, gold: s.gold, jumps: tally.jumps, maxLock: tally.maxLock,
     bossMoves: Object.fromEntries(Object.entries(tally.boss).map(([k, v]) => [k, { ...v }])) };
 }

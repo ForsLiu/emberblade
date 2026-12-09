@@ -15,7 +15,7 @@ import { heroLocked, knows, skillCast } from './absorb';
 export function startMove(e: Hero, d: MoveSpec | undefined, key: string): void {
   if (!d) return;
   if (e === W.hero && key !== 'back' && inp.ax) e.face = inp.ax > 0 ? 1 : -1;
-  e.state = 'move'; e.move = d; e.mkey = key; e.mt = 0; e.hitDone = new Set(); e.multiT = 0; e.slammed = false; e.waved = false;
+  e.state = 'move'; e.move = d; e.mkey = key; e.mt = 0; e.hitDone = new Set(); e.multiT = 0; e.slammed = false; e.waved = false; e.cast++;
   if (e === W.hero) { recordUse(key); hooks.moveStarted(key); }
   if (d.hop) e.vz = d.hop;
 }

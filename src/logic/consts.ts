@@ -23,11 +23,13 @@ export const LAMP_ORANGE = '#ff8a2a';
  */
 export const ARMOR_RED = '#ff3b2f', ARMOR_YELLOW = '#ffd23f', INV_WHITE = '#ffffff', ARMOR_FLIP = 0.06;
 
-/** 'dummy' is the training post (BACKLOG 24): never in a wave, so it is not in MON_KINDS. */
-export type MonKind = 'slime' | 'skeleton' | 'imp' | 'boss' | 'dummy';
+/** 'dummy' is the training post (BACKLOG 24), 'prop' a story prop (BACKLOG 26): never in a wave, so not in MON_KINDS. */
+export type MonKind = 'slime' | 'skeleton' | 'imp' | 'boss' | 'dummy' | 'prop';
 export const MON_KINDS: MonKind[] = ['slime', 'skeleton', 'imp', 'boss'];
 /** The kinds in data/monsters.json (every boss is kind 'boss' with its own entry in data/bosses.json). */
-export type MobKind = Exclude<MonKind, 'boss' | 'dummy'>;
+export type MobKind = Exclude<MonKind, 'boss' | 'dummy' | 'prop'>;
+/** Not a foe: the training post and story props never fight, never count for clearing a room and never block anyone. */
+export const inert = (k: MonKind | 'hero'): k is 'dummy' | 'prop' => k === 'dummy' || k === 'prop';
 /** Body size plus knockback (km) and launch (lm) multipliers per monster kind (a boss's size comes from its data `body`). */
 export const MON: Record<MonKind, { w: number; h: number; km: number; lm: number }> = {
   slime: { w: 20, h: 14, km: 1.3, lm: 1.15 },
@@ -36,4 +38,6 @@ export const MON: Record<MonKind, { w: number; h: number; km: number; lm: number
   boss: { w: 40, h: 66, km: 0.12, lm: 0 },
   /** Size comes from data/absorb.json (`dummy`); it is never knocked back or launched. */
   dummy: { w: 0, h: 0, km: 0, lm: 0 },
+  /** Size comes from data/props.json; never knocked back or launched. */
+  prop: { w: 0, h: 0, km: 0, lm: 0 },
 };

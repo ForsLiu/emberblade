@@ -3,7 +3,8 @@
 // them (depth first, then along the room), jumps the shock ring, sometimes interrupts a wind-up with a heavy hit, and
 // moves in to attack when the boss is recovering, flinching or interrupted. Small monsters are fought the same way.
 // All choices draw from the seeded game stream, so a fixed seed replays exactly.
-import { ROOM } from './consts';
+import { ROOM, inert } from './consts';
+import { greyStatues } from './props';
 import { game, W } from './state';
 import { inp, press, type Action } from './input';
 import { random } from './rng';
@@ -128,10 +129,15 @@ function fightBoss(h: Hero, b: Mon): void {
   steer(Math.abs(want - h.x) > 14 ? want - h.x : 0, mem.row - h.y, Math.abs(want - h.x) > 60);
 }
 
-export function walkStep(h: Hero): void {
+/** One step of the walking bot; `story`: knock grey statues lit once a room is clear (bot.story). */
+export function walkStep(h: Hero, story = true): void {
   inp.held.atk = false; inp.ax = 0; inp.ay = 0; inp.run = false;
-  const alive = W.ents.filter((e) => !e.dead && e.state !== 'spawn' && e.kind !== 'dummy');
-  if (!alive.length) { if (game.doorOpen) steer(ROOM.w - h.x, 222 - h.y, true); return; }
+  const alive = W.ents.filter((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind));
+  if (!alive.length) {
+    const st = story ? greyStatues()[0] : undefined;
+    if (st) { attack(h, st); return; }
+    if (game.doorOpen) steer(ROOM.w - h.x, 222 - h.y, true); return;
+  }
   const boss = alive.find((e) => e.kind === 'boss');
   if (ringJump(h)) return;
   for (const z of zones(boss)) if (inZone(z, h.x, h.y)) { const [ex, ey, run] = escape(z, h); inp.ax = ex; inp.ay = ey; inp.run = run && ex !== 0; return; }

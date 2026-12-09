@@ -21,6 +21,7 @@
       "mob": ["补丁皮甲", "玛格的灯笼坠", "巡夜者长剑", "巡夜者斗篷", "矿工的幸运币"],
       "boss": ["星铁大剑", "晨曦卫士胸甲", "星屑戒指"]
     },
+    "props": [{ "room": 1, "kind": "statue", "who": "bruno", "x": 620, "line": "d2.bruno" }],
     "rooms": [
       [[["skeleton", 2], ["imp", 1]], [["skeleton", 1], ["imp", 2]], [["skeleton", 2], ["imp", 1]]],
       [[["skeleton", 2], ["imp", 2]], [["skeleton", 3], ["imp", 1]], [["skeleton", 2], ["imp", 1]]],
@@ -35,6 +36,7 @@
       "mob": ["巡夜者长剑", "巡夜者斗篷", "矿工的幸运币"],
       "boss": ["星铁大剑", "晨曦卫士胸甲", "星屑戒指", "流星雨"]
     },
+    "props": [{ "room": 1, "kind": "statue", "who": "tilly", "x": 700, "line": "d3.tilly" }],
     "rooms": [
       [[["slime", 2], ["skeleton", 1], ["imp", 1]], [["skeleton", 2], ["slime", 2]], [["slime", 2], ["imp", 2]]],
       [[["skeleton", 2], ["imp", 2], ["slime", 1]], [["slime", 3], ["imp", 2]], [["skeleton", 2], ["imp", 1]]],

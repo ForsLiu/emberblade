@@ -1,5 +1,5 @@
 // Draws one frame: backdrop, shadows, depth-sorted actors / items / projectiles, particles, then the HUD on top.
-import { LAMP_ORANGE, TIER_COL, VW, VH } from '../logic/consts';
+import { LAMP_ORANGE, TIER_COL, VW, VH, inert } from '../logic/consts';
 import { drawWarnings } from './warnings';
 import { game, W } from '../logic/state';
 import { clamp, fxRnd } from '../logic/util';
@@ -22,7 +22,7 @@ function drawEnt(e: Actor, cam: number): void {
   const draw = (x: number, y: number) => { if (e.kind === 'hero') drawHero(e, x, y); else DRAW_MON[e.kind](e, x, y); };
   // status outline first, at full strength (a spawning monster fades in, its outline does not)
   drawOutline(e, sx, sy, draw);
-  const fade = e.kind === 'hero' || e.kind === 'boss' || e.kind === 'dummy' ? 0 : W.D.monsters[e.kind].spawnInv ?? 0;
+  const fade = e.kind === 'hero' || e.kind === 'boss' || inert(e.kind) ? 0 : W.D.monsters[e.kind].spawnInv ?? 0;
   g.globalAlpha = e.state === 'spawn' && fade > 0 ? clamp(e.st / fade, 0, 1) : 1; setTint(e.flash > 0.06 ? '#ffffff' : null);
   draw(sx, sy);
   setTint(null); g.globalAlpha = 1;

@@ -127,9 +127,29 @@ const Wave = z.array(WaveEntry).min(1);
  * `drops`: equipment names that monsters (`mob`) and the boss drop. `mult` and `drops` are optional for the data editor;
  * a missing one falls back to ×1 and any piece.
  */
+/**
+ * A story prop (BACKLOG 26, SPEC M2 剧情事件): `room` (0-based), `kind`, `x` (and `y`, default props.json `y`).
+ * `statue` lights `who` after props.json `hits` hits and plays line `line`; `lock` is smashed by `hits` hits and sets
+ * flag `flag`; `seat` sets `flag` once the hero stands in it for `sit` s; `captive` holds `who` until freed (BACKLOG 33).
+ */
+export const PROP_KINDS = ['statue', 'lock', 'seat', 'captive'] as const;
+/** Story flags a lock or a seat can set (state.ts Flags). */
+export const PROP_FLAGS = ['cage_broken', 'sat_down'] as const;
+const Prop = z.object({ room: num.int().min(0), kind: z.enum(PROP_KINDS), x: num, y: num.optional(), who: z.string().optional(), flag: z.enum(PROP_FLAGS).optional(), line: z.string().optional() })
+  .superRefine((p, ctx) => {
+    if ((p.kind === 'statue' || p.kind === 'captive') && !p.who) ctx.addIssue({ code: 'custom', message: `的 ${p.kind} 要写 who（是谁）` });
+    if ((p.kind === 'lock' || p.kind === 'seat') && !p.flag) ctx.addIssue({ code: 'custom', message: `的 ${p.kind} 要写 flag（记哪个旗标）` });
+  });
+/**
+ * Story prop settings: hits to light or smash, the lighting effect `light` s, walk-out speed, seconds to sit, default
+ * depth, who opens the forge when lit, body [w, h] per person and for the lock pillar and the seat.
+ */
+const PropsData = z.object({ hits: num.int().min(1), light: num.min(0), walk: num.min(1), sit: num.min(0), y: num, forge: z.string(),
+  people: z.record(z.string(), z.tuple([num, num])), lock: z.tuple([num, num]), seat: z.tuple([num, num]) });
 const Dungeon = z.object({
   name: z.string(),
   rooms: z.array(z.array(Wave).min(1)).min(1),
+  props: z.array(Prop).optional(),
   boss: z.string(),
   mult: z.object({ hp: num.min(0.1), atk: num.min(0.1) }).optional(),
   drops: z.object({ mob: z.array(z.string()), boss: z.array(z.string()) }).optional(),
@@ -147,11 +167,17 @@ export const GameDataSchema = z.object({
   enhance: EnhanceData,
   dungeons: z.array(Dungeon).min(1),
   absorb: AbsorbData,
+  props: PropsData,
 }).superRefine((d, ctx) => {
   // Each dungeon names a boss that exists
   d.dungeons.forEach((g, i) => {
     if (!Object.hasOwn(d.bosses, g.boss)) ctx.addIssue({ code: 'custom', path: ['dungeons', i, 'boss'], message: `里的首领 ${JSON.stringify(g.boss)} 不存在（看 bosses 里的编号：${Object.keys(d.bosses).join('、')}）` });
   });
+  // Props sit in a room that exists; a statue or captive is someone with a body size
+  d.dungeons.forEach((g, i) => g.props?.forEach((p, j) => {
+    if (p.room >= g.rooms.length) ctx.addIssue({ code: 'custom', path: ['dungeons', i, 'props', j, 'room'], message: `超出了房间数（这座只有 ${g.rooms.length} 间，从 0 数）` });
+    if (p.who && !Object.hasOwn(d.props.people, p.who)) ctx.addIssue({ code: 'custom', path: ['dungeons', i, 'props', j, 'who'], message: `里的 ${JSON.stringify(p.who)} 在 props.people 里没有身材` });
+  }));
   // Drop tables name equipment that must exist (an empty equipment list is already reported above)
   if (!d.equipment.length) return;
   const names = new Set(d.equipment.map((e) => e.name));
@@ -175,6 +201,8 @@ export type Equip = z.infer<typeof Equip>;
 export type Slot = (typeof SLOTS)[number];
 export type GameData = z.infer<typeof GameDataSchema>;
 export type Dungeon = z.infer<typeof Dungeon>;
+export type PropData = z.infer<typeof Prop>;
+export type PropKind = (typeof PROP_KINDS)[number];
 export type BossData = z.infer<typeof BossData>;
 export type BossAttack = z.infer<typeof BossAttack>;
 export type BossColors = NonNullable<BossData['colors']>;

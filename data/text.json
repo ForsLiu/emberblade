@@ -47,6 +47,7 @@
   "forgeOk": "强化成功！现在是 +{lv}，攻击加成 {bonus}%",
   "forgeFail": "这一锤不算！炉子给你记着数呢。",
   "forgeFails": "（炉子记着 {n} 次）",
+  "forgeClosed": "铁匠铺还没开张。",
   "bagGet": "获得【{tier}】{name}，放进背包",
   "hudGold": "金币 {gold}",
   "hudRoom": "第 {room}/{rooms} 间 · {time}",

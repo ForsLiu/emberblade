@@ -12,9 +12,11 @@ import type { Actor, BombProj, Facing, Mon, RingProj } from './types';
 
 /** The hero move that spawned a projectile, for damage stats. */
 const srcKey = (e: object): string => (e === W.hero && W.hero.mkey) || 'other';
+/** The hero move number a projectile came from (a story prop counts one hit per move, BACKLOG 26). */
+const castOf = (e: object): number => (e === W.hero ? W.hero.cast : -1);
 
 export function spawnWaveP(e: Facing, w: WaveSpec): void {
-  W.projs.push({ isProj: true, k: 'wave', x: e.x + e.face * 16, y: e.y, z: 16, vx: e.face * w.speed, face: e.face, life: w.range / w.speed, h: w, hit: new Set(), t: 0, src: srcKey(e) });
+  W.projs.push({ isProj: true, k: 'wave', x: e.x + e.face * 16, y: e.y, z: 16, vx: e.face * w.speed, face: e.face, life: w.range / w.speed, h: w, hit: new Set(), t: 0, src: srcKey(e), cast: castOf(e) });
   arcFx(e.x + e.face * 6, e.y, e.z + 22, e.face, 24, 1.0, -0.7, '#ffcf8a'); sfx('skill');
 }
 export function doSlam(e: Actor, s: SlamSpec): void {
@@ -22,7 +24,7 @@ export function doSlam(e: Actor, s: SlamSpec): void {
   W.parts.push({ t: 'ringfx', x: e.x, y: e.y, z: 0, r: 6, vr: 260, life: 0.35, max: 0.35, col: '#ffb347' });
   dbgPush(e.x - s.range, e.x + s.range, e.y, s.depth, 0, 30, 0, 0.25);
   for (const m of W.ents) if (!m.dead && Math.abs(m.x - e.x) < s.range && Math.abs(m.y - e.y) < s.depth && m.z < 30) hitTarget(e, m, { mult: s.mult, knock: 80, lift: s.lift, stun: 0.6, stop: 0.1, heavy: s.heavy }, e.x);
-  if (s.wave) for (const d of [-1, 1]) W.projs.push({ isProj: true, k: 'gwave', x: e.x + d * 20, y: e.y, z: 0, vx: d * s.wave.speed, face: d, life: s.wave.range / s.wave.speed, h: { mult: s.wave.mult, knock: 70, lift: 150, stun: 0.5 }, hit: new Set(), t: 0, src: srcKey(e) });
+  if (s.wave) for (const d of [-1, 1]) W.projs.push({ isProj: true, k: 'gwave', x: e.x + d * 20, y: e.y, z: 0, vx: d * s.wave.speed, face: d, life: s.wave.range / s.wave.speed, h: { mult: s.wave.mult, knock: 70, lift: 150, stun: 0.5 }, hit: new Set(), t: 0, src: srcKey(e), cast: castOf(e) });
 }
 /** Imp throw: the bomb flies `delay` s to a spot near the hero; its blast area shows on the ground from the moment it leaves the hand. */
 export function throwBomb(e: Mon, A: AttackData): void {
@@ -63,7 +65,7 @@ export function updateProjs(dt: number): void {
       if (p.k === 'gwave' && random() < 0.6) W.parts.push({ t: 'spark', x: p.x + rnd(-4, 4), y: p.y, z: 0, vx: 0, vz: rnd(60, 140), life: 0.25, max: 0.25, size: 2, col: '#ffb347', g: 300 });
       for (const m of W.ents) {
         if (m.dead || p.hit.has(m)) continue;
-        if (Math.abs(m.x - p.x) < 14 + m.w / 2 && Math.abs(m.y - p.y) < (p.k === 'wave' ? 18 : 22) && m.z < (p.k === 'wave' ? p.z + 18 : 14)) { p.hit.add(m); hitTarget(W.hero!, m, p.h, p.x - p.face * 40, p.src); }
+        if (Math.abs(m.x - p.x) < 14 + m.w / 2 && Math.abs(m.y - p.y) < (p.k === 'wave' ? 18 : 22) && m.z < (p.k === 'wave' ? p.z + 18 : 14)) { p.hit.add(m); hitTarget(W.hero!, m, p.h, p.x - p.face * 40, p.src, p.cast); }
       }
       if (p.t >= p.life || p.x < 4 || p.x > ROOM.w - 4) p.dead = true;
     } else if (p.k === 'bomb' && p.fuse) {
