@@ -79,7 +79,7 @@
 
 范围、数值初稿和验收见 `SPEC.md`“M2 第一章”。名字和文案只从 `docs/STORY.md`“M2 用的文案”、`docs/CLASS.md`、`docs/ART.md` 取；画首领和小怪前先看 `docs/ART.md` 的卡和“小怪的招式”。每项都要保持 `npm run check`、`npm run e2e` 全部通过；地下城数量或流程变了，`tests/e2e/fullrun.spec.ts` 跟着改，PR 里写明改了什么。
 
-- [ ] **20 M1 遗留修正：强化保底、敌人身上的颜色、夜泥怪和骷髅兵、品级色**
+- [x] **20 M1 遗留修正：强化保底、敌人身上的颜色、夜泥怪和骷髅兵、品级色**
   - 强化（PILLARS“不学的 5”）：`data/enhance.json` 照 SPEC 去掉 `dropFrom`、加 `pity: 0.1`；背包每件加 `fails`（旧存档补 0）；失败不掉级、`fails + 1`，成功清零；成功率 = min(1, rates[lv] + fails × pity)。强化面板的成功率后面加“（炉子记着 {次数} 次）”，失败提示换成“这一锤不算！炉子给你记着数呢。”（`docs/STORY.md`“M2 用的文案·界面”），删掉 `forgeFailDrop`、`forgeFailKeep`。
   - 颜色（`docs/ART.md` 颜色规矩）：首领冲击环、出场光圈的 `#ffd27a` 换成灯火橙 `#ff8a2a`；炸弹小鬼眼睛 `#ffd23f` 换成灯火橙；删掉首领前摇时头顶的 `#ffffff` 闪烁；预警颜色统一成一个常量“预警红 `#ff4040`”。
   - 夜泥怪照卡重画（夜墨黑泥、灰褐硬壳、两点冷青眼，不要绿色）；骷髅兵眼眶改冷青、关节冒黑烟、剑身锈褐；品级色 `TIER_COL` 改成 `docs/ART.md` 的五个值。

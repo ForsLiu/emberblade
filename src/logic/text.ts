@@ -12,7 +12,7 @@ export const TextSchema = z.object({
   resultTime: s, resultCombo: s, resultComboValue: s, resultHurt: s, resultGold: s, resultLoot: s, resultLootNone: s, lootItem: s,
   /** 陨落 panel: heading, the forgotten-thing line, and the small things it picks from (docs/STORY.md 陨落时忘掉的小事). */
   fallTitle: s, fallForgot: s, forgotten: z.array(s).min(1),
-  forgeMax: s, forgeNext: s, forgeOk: s, forgeFailDrop: s, forgeFailKeep: s,
+  forgeMax: s, forgeNext: s, forgeOk: s, forgeFail: s, forgeFails: s,
   bagGet: s,
   hudGold: s, hudRoom: s, hudCombo: s, hudCrit: s, hudKeys: s, hudDoor: s, hudDoorNext: s,
   bannerRoom: s, bannerWave: s, bannerBoss: s, bannerRage: s, interrupt: s, bannerBossDown: s, bannerClear: s,

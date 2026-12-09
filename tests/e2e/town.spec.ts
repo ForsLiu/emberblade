@@ -23,8 +23,8 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPO
     await page.evaluate(() => {
       // (a second 守灯人的旧剑 can drop, so the other weapon must be a different piece)
       const G = window.__game, E = G.D.equipment;
-      if (!G.save.bag.some((b: any) => b.id !== 0 && E[b.id].slot === 'weapon')) G.save.bag.push({ id: 1, lv: 0 });
-      if (!G.save.bag.some((b: any) => E[b.id].slot === 'armor')) G.save.bag.push({ id: 4, lv: 0 });
+      if (!G.save.bag.some((b: any) => b.id !== 0 && E[b.id].slot === 'weapon')) G.save.bag.push({ id: 1, lv: 0, fails: 0 });
+      if (!G.save.bag.some((b: any) => E[b.id].slot === 'armor')) G.save.bag.push({ id: 4, lv: 0, fails: 0 });
     });
 
     const s0 = await st(page);

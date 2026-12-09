@@ -57,7 +57,7 @@ export function showForge(): void { renderForge(''); showOv('ovForge'); }
 function renderForge(m?: string): void {
   const f = forgeInfo(), eq = curEquip(), lv = weaponLv();
   $('fTitle').textContent = TXT.forgeTitle;
-  $('fInfo').textContent = f.max ? fmt(TXT.forgeMax, { lv, weapon: eq.name }) : fmt(TXT.forgeNext, { lv, weapon: eq.name, next: lv + 1, rate: Math.round((f.rate ?? 0) * 100), cost: f.cost ?? 0, gold: save.gold });
+  $('fInfo').textContent = f.max ? fmt(TXT.forgeMax, { lv, weapon: eq.name }) : fmt(TXT.forgeNext, { lv, weapon: eq.name, next: lv + 1, rate: Math.round((f.rate ?? 0) * 100), fails: !f.max && f.fails > 0 ? fmt(TXT.forgeFails, { n: f.fails }) : '', cost: f.cost ?? 0, gold: save.gold });
   $<HTMLButtonElement>('bForge').disabled = !!f.max || save.gold < (f.cost || 0);
   if (m !== undefined) $('fMsg').textContent = m;
 }

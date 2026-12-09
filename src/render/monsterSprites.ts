@@ -1,5 +1,5 @@
 // Monster sprites (slime, skeleton, imp, boss), all drawn in code.
-import type { MonKind } from '../logic/consts';
+import { LAMP_ORANGE, type MonKind } from '../logic/consts';
 import { game, W } from '../logic/state';
 import { clamp } from '../logic/util';
 import { fxRandom } from '../logic/rng';
@@ -16,8 +16,10 @@ function drawSlime(e: Mon, sx: number, sy: number): void {
   else { const b = Math.sin(e.anim * 6) * 0.07; qx = 1 + b; qy = 1 - b; }
   const w = 11 * qx, hh = 8 * qy, ey = -hh - 2;
   g.save(); g.translate(sx, sy); g.scale(e.face, 1);
-  ell(0, -hh, w, hh, '#2f8a45'); ell(0, -hh - 1, w - 1, hh - 1, '#5bc46a'); ell(-3, -hh * 1.5, 3, 2, '#b4f59a');
-  px(1, ey - 1, 3, 3, '#ffffff'); px(5, ey - 1, 3, 3, '#ffffff'); px(3, ey, 1, 2, '#122015'); px(7, ey, 1, 2, '#122015'); px(2, ey + 3, 5, 1, '#1d5a2c');
+  // docs/ART.md 夜泥怪: ink-black mud, a gray-brown crust on top, two cold cyan eye glints
+  ell(0, -hh, w, hh, '#0b0d18'); ell(0, -hh - 1, w - 1, hh - 1, '#1a1d2e'); px(-w + 2, -hh * 0.5, 3, 2, '#2a2f48'); px(w - 5, -hh * 0.4, 2, 2, '#2a2f48');
+  ell(-1, -hh * 1.55, w * 0.62, hh * 0.38, '#4f463c'); ell(-2, -hh * 1.68, w * 0.45, hh * 0.22, '#6e6354'); px(-4, -hh * 1.75, 2, 1, '#8a7d6a');
+  px(2, ey, 2, 2, '#5fd0e0'); px(6, ey, 2, 2, '#5fd0e0'); px(2, ey, 1, 1, '#c8f2f8'); px(6, ey, 1, 1, '#c8f2f8');
   g.restore();
 }
 function drawSkeleton(e: Mon, sx: number, sy: number): void {
@@ -34,11 +36,15 @@ function drawSkeleton(e: Mon, sx: number, sy: number): void {
   for (let i = 0; i < 3; i++) px(-4 + lean * 0.6, -25 + i * 3, 8, 1, B);
   px(-5 + lean * 0.6, -24, 2, 9, Bd);
   const hx = -4 + lean, hy = -36;
-  px(hx, hy, 8, 7, B); px(hx + 1, hy + 7, 6, 2, Bd); px(hx + 4, hy + 2, 2, 2, '#1a1020'); px(hx + 5, hy + 2, 1, 1, '#ff3b3b'); px(hx + 1, hy + 2, 2, 2, '#1a1020');
+  px(hx, hy, 8, 7, B); px(hx + 1, hy + 7, 6, 2, Bd); px(hx + 4, hy + 2, 2, 2, '#1a1020'); px(hx + 5, hy + 2, 1, 1, '#5fd0e0'); px(hx + 1, hy + 2, 2, 2, '#1a1020'); px(hx + 2, hy + 2, 1, 1, '#5fd0e0');
   px(hx - 1, hy - 1, 10, 3, '#6b6f7a'); px(hx - 1, hy - 1, 10, 1, '#9aa0aa');
+  // black smoke drifting up from the joints (docs/ART.md 骷髅兵)
+  if (s !== 'dead') for (const [jx, jy, k] of [[-1 + lean * 0.5, -13, 0], [-4 + lean * 0.6, -24, 1.7], [-1 + lean * 0.7, -26, 3.1]]) {
+    const f = (e.anim * 1.6 + k) % 1, a = g.globalAlpha; g.globalAlpha = a * 0.8 * (1 - f); px(jx + Math.sin((e.anim + k) * 5) * 1.5, jy - f * 6, 3, 3, '#2a2e44'); g.globalAlpha = a;
+  }
   g.save(); g.translate(2 + lean * 0.7, -23); g.rotate(arm);
-  px(0, -1, 7, 2, B); px(6, -2, 2, 4, '#5a3a2a'); px(8, -1.5, 17, 3, '#8f6a55'); px(8, -1.5, 17, 1, '#c8c2b8'); px(14, 0, 4, 1, '#6a3424');
-  if (s === 'wind' && Math.floor(e.st * 12) % 2 === 0) px(23, -2, 3, 3, '#ff4040');
+  px(0, -1, 7, 2, B); px(6, -2, 2, 4, '#5a3a2a'); px(8, -1.5, 17, 3, '#7a4a30'); px(8, -1.5, 17, 1, '#a0663a'); px(14, 0, 4, 1, '#4a2818'); px(19, -1, 2, 1, '#4a2818');
+  if (s === 'wind' && Math.floor(e.st * 12) % 2 === 0) px(23, -2, 3, 3, '#5fd0e0');
   g.restore(); g.restore();
 }
 function drawImp(e: Mon, sx: number, sy: number): void {
@@ -49,7 +55,7 @@ function drawImp(e: Mon, sx: number, sy: number): void {
   px(-3 + stride * 0.4, -5, 2, 5, '#5a1f16'); px(1 - stride * 0.4, -5, 2, 5, '#5a1f16');
   px(-5, -14, 10, 9, '#b5452b'); px(-3, -12, 6, 6, '#d9775a'); px(-6, -11, 3, 5, '#6b4a2a');
   px(-5, -22, 10, 8, '#b5452b'); px(-7, -24, 3, 4, '#b5452b'); px(4, -24, 3, 4, '#b5452b'); px(-8, -26, 2, 3, '#b5452b'); px(6, -26, 2, 3, '#b5452b');
-  px(0, -20, 3, 2, '#ffd23f'); px(2, -20, 1, 2, '#1a0d08'); px(-4, -20, 3, 2, '#ffd23f'); px(-2, -20, 1, 2, '#1a0d08');
+  px(0, -20, 3, 2, LAMP_ORANGE); px(2, -20, 1, 2, '#1a0d08'); px(-4, -20, 3, 2, LAMP_ORANGE); px(-2, -20, 1, 2, '#1a0d08');
   px(-2, -16, 6, 1, '#2a0f0a'); px(-1, -16, 1, 1, '#ffffff'); px(2, -16, 1, 1, '#ffffff');
   if (s === 'throw' && !e.hitDone) { const k = Math.min(1, e.st / (W.D.monsters.imp.attacks.throw.wind || 1)), bx = 2 - k * 8, byy = -26 - k * 4; ell(bx, byy, 4, 4, '#1b1b22'); px(bx + 1, byy - 6, 1, 3, '#8a6a40'); if (fxRandom() < 0.7) px(bx + 1, byy - 8, 2, 2, '#ffb347'); }
   else if (s === 'smash' && !e.hitDone) { const k = Math.min(1, e.st / (W.D.monsters.imp.attacks.smash.wind || 1)), byy = -28 - k * 6; px(-1, byy + 2, 2, -byy - 16, '#b5452b'); ell(0, byy, 4, 4, '#1b1b22'); px(0, byy - 6, 1, 3, '#8a6a40'); if (fxRandom() < 0.7) px(0, byy - 8, 2, 2, '#ffb347'); }
@@ -85,8 +91,8 @@ function drawBoss(e: Mon, sx: number, sy: number): void {
   for (let i = 0; i < 4; i++) px(bx + 3 + i * 8, byy + 2, 2, 2, '#9aa0aa');
   // Weak spot (docs/ART.md): dark gold, red in rage; starlight white and flashing while a wind-up can be interrupted
   const lit = breakable(e), blink = lit && Math.floor(game.atime * 12) % 2 === 0;
-  if (blink) { g.globalAlpha *= 0.4; px(bx + 9, byy + 8, 16, 16, '#fff6d8'); g.globalAlpha /= 0.4; }
-  px(bx + 13, byy + 12, 8, 8, '#1a1014'); px(bx + 14, byy + 13, 6, 6, blink ? '#fff6d8' : lit ? '#7a6440' : rage ? '#c8323a' : '#b08d57');
+  if (blink) { g.globalAlpha *= 0.4; px(bx + 9, byy + 8, 16, 16, '#fff6d8'); g.globalAlpha /= 0.4; } // weak spot
+  px(bx + 13, byy + 12, 8, 8, '#1a1014'); px(bx + 14, byy + 13, 6, 6, blink ? '#fff6d8' : lit ? '#7a6440' : rage ? '#c8323a' : '#b08d57'); // weak spot
   if (!lit) px(bx + 15, byy + 14, 2, 2, rage ? '#ff6b6b' : '#d8b878');
   px(bx - 1, byy + 32, 36, 5, '#5a3a2a');
   px(2 - stride * 0.4, -22 + crouch * 0.5, 10, 22 - crouch * 0.5, P.body2); px(1 - stride * 0.4, -3, 13, 3, P.dark3); px(3 - stride * 0.4, -16 + crouch * 0.5, 8, 4, P.light);
@@ -98,7 +104,6 @@ function drawBoss(e: Mon, sx: number, sy: number): void {
   px(0, -3, 12, 6, P.body); px(10, -4, 6, 8, P.dark2); px(14, -2, 34, 4, '#5a3a2a');
   px(44, -10, 16, 20, P.light); px(44, -10, 16, 3, '#9aa0aa'); px(44, 7, 16, 3, P.body2); px(60, -6, 3, 3, '#c8c2b8'); px(60, 3, 3, 3, '#c8c2b8');
   g.restore();
-  if ((s === 'swingW' || s === 'chargeW' || s === 'stompW') && Math.floor(e.st * 14) % 2 === 0) px(hx + 7, hy + 3, 5, 4, '#ffffff');
   g.restore();
 }
 

@@ -1,6 +1,6 @@
 // Projectiles and area attacks: sword wave, ground slam, imp bombs, boss shock ring.
 import { random } from './rng';
-import { G, ROOM } from './consts';
+import { G, LAMP_ORANGE, ROOM } from './consts';
 import { W, sfx } from './state';
 import { rnd, clamp } from './util';
 import { arcFx, dbgPush, dust, shake, stop } from './fx';
@@ -36,7 +36,7 @@ export function smashBomb(e: Mon, A: AttackData): void {
 }
 export function bossRing(e: Mon, A: AttackData): void {
   W.projs.push({ isProj: true, k: 'ring', x: e.x, y: e.y, r: 10, hitHero: false, atk: e.atk, t: 0, A }); shake(7); sfx('slam'); dust(e.x, e.y, 14);
-  W.parts.push({ t: 'ringfx', x: e.x, y: e.y, z: 0, r: 8, vr: 300, life: 0.3, max: 0.3, col: '#ffd27a' });
+  W.parts.push({ t: 'ringfx', x: e.x, y: e.y, z: 0, r: 8, vr: 300, life: 0.3, max: 0.3, col: LAMP_ORANGE });
 }
 function explode(p: BombProj): void {
   const hero = W.hero, z = blastZone(p.tx, p.ty, p.A); // the marker was drawn at the landing point

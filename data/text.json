@@ -43,10 +43,10 @@
     "蒂莉上回多收了你几个铜板"
   ],
   "forgeMax": "武器 +{lv} {weapon}，已经强化到上限",
-  "forgeNext": "武器 +{lv} {weapon} → +{next}，成功率 {rate}%，费用 {cost} 金币（现有 {gold}）",
+  "forgeNext": "武器 +{lv} {weapon} → +{next}，成功率 {rate}%{fails}，费用 {cost} 金币（现有 {gold}）",
   "forgeOk": "强化成功！现在是 +{lv}，攻击加成 {bonus}%",
-  "forgeFailDrop": "强化失败，等级掉到 +{lv}",
-  "forgeFailKeep": "强化失败，等级不变",
+  "forgeFail": "这一锤不算！炉子给你记着数呢。",
+  "forgeFails": "（炉子记着 {n} 次）",
   "bagGet": "获得【{tier}】{name}，放进背包",
   "hudGold": "金币 {gold}",
   "hudRoom": "第 {room}/{rooms} 间 · {time}",
