@@ -64,7 +64,7 @@ const withAttacks = <K extends string>(...names: K[]) =>
 /** The three equipment slots (SPEC M1 装备): weapon adds attack %, armor adds HP, trinket adds crit chance. */
 export const SLOTS = ['weapon', 'armor', 'trinket'] as const;
 const Equip = z.object({ name: z.string(), slot: z.enum(SLOTS), tier: num, atk: opt, hp: opt, crit: opt, desc: z.string().optional() });
-const EnhanceData = z.object({ cost: num, bonus: num, rates: z.array(prob).min(1), dropFrom: num, max: num });
+const EnhanceData = z.object({ cost: num, bonus: num, rates: z.array(prob).min(1), pity: prob, max: num });
 
 const KNOWN = MON_KINDS.join('、');
 /** One wave entry: [monster kind, count]. The kind must be one the game can draw and simulate. */

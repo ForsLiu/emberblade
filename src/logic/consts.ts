@@ -9,7 +9,12 @@ export const ROOM = { w: 1040, top: 186, bot: 258 };
 /** Fixed simulation step in seconds. */
 export const STEP = 1 / 60;
 
-export const TIER_COL = ['#e8e4dc', '#6aa8ff', '#c77dff', '#ff6fb1', '#ffb347'];
+/** Tier colors: common, advanced, rare, artifact, epic (docs/ART.md 品级色). */
+export const TIER_COL = ['#c8c2b8', '#5aa9ff', '#b26bff', '#ff7ab8', '#ffd23f'];
+/** 预警红: ground warnings for enemy attacks only, never on a body (docs/ART.md). */
+export const WARN_RED = '#ff4040';
+/** 灯火橙: fire, lamps, explosions (docs/ART.md). */
+export const LAMP_ORANGE = '#ff8a2a';
 
 export type MonKind = 'slime' | 'skeleton' | 'imp' | 'boss';
 export const MON_KINDS: MonKind[] = ['slime', 'skeleton', 'imp', 'boss'];

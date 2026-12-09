@@ -17,7 +17,7 @@ describe('save.started', () => {
     old({ gold: 5 }); expect(save.started).toBe(true);
     old({ cleared: 1 }); expect(save.started).toBe(true);
     old({ bag: [{ id: 0, lv: 0 }, { id: 4, lv: 0 }] }); expect(save.started).toBe(true);
-    Object.assign(save, { started: 'yes' }); save.gold = 0; save.cleared = 0; save.bag = [{ id: 0, lv: 0 }]; fixSave();
+    Object.assign(save, { started: 'yes' }); save.gold = 0; save.cleared = 0; save.bag = [{ id: 0, lv: 0, fails: 0 }]; fixSave();
     expect(save.started, 'only true counts').toBe(false);
   });
 });

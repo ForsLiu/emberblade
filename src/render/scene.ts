@@ -1,5 +1,5 @@
 // Draws one frame: backdrop, shadows, depth-sorted actors / items / projectiles, particles, then the HUD on top.
-import { TIER_COL, VW, VH } from '../logic/consts';
+import { LAMP_ORANGE, TIER_COL, VW, VH } from '../logic/consts';
 import { drawWarnings } from './warnings';
 import { game, W } from '../logic/state';
 import { clamp, fxRnd } from '../logic/util';
@@ -43,7 +43,7 @@ function drawProj(p: Proj, cam: number): void {
 function drawFloorFx(cam: number): void {
   drawWarnings(cam);
   for (const p of W.projs) {
-    if (p.k === 'ring') { g.globalAlpha = 0.9; g.strokeStyle = '#ff5a2a'; g.lineWidth = 3; g.beginPath(); g.ellipse(p.x - cam, p.y, p.r, p.r / (p.A.yScale ?? 1), 0, 0, Math.PI * 2); g.stroke(); g.strokeStyle = '#ffd27a'; g.lineWidth = 1; g.stroke(); g.globalAlpha = 1; }
+    if (p.k === 'ring') { g.globalAlpha = 0.9; g.strokeStyle = '#ff5a2a'; g.lineWidth = 3; g.beginPath(); g.ellipse(p.x - cam, p.y, p.r, p.r / (p.A.yScale ?? 1), 0, 0, Math.PI * 2); g.stroke(); g.strokeStyle = LAMP_ORANGE; g.lineWidth = 1; g.stroke(); g.globalAlpha = 1; }
   }
   for (const p of W.parts) if (p.t === 'ringfx') { g.globalAlpha = clamp(p.life / p.max, 0, 1); g.strokeStyle = p.col; g.lineWidth = 2; g.beginPath(); g.ellipse(p.x - cam, p.y, p.r, p.r * 0.32, 0, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1; }
 }

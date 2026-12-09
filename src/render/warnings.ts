@@ -1,11 +1,10 @@
 // Ground warnings for enemy attacks (BACKLOG 19). Every shape comes from logic/zones.ts, the same functions the hit checks
 // use, so what is drawn is exactly where the attack lands.
 import { W } from '../logic/state';
+import { WARN_RED as RED } from '../logic/consts';
 import { clamp } from '../logic/util';
 import { blastZone, chargeLane, ringZone, smashX, type Ellipse } from '../logic/zones';
 import { g } from './gfx';
-
-const RED = '#ff4040';
 
 function ellipse(z: Ellipse, cam: number, fill: number, line: number, width = 1): void {
   g.beginPath(); g.ellipse(z.x - cam, z.y, z.rx, z.ry, 0, 0, Math.PI * 2);

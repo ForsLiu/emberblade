@@ -47,7 +47,7 @@ export const W: World = { D: clone(DEFAULT_DATA), hero: null, ents: [], projs: [
 export const dbg: { boxes: DbgBox[] } = { boxes: [] };
 
 /** One owned piece: `id` indexes `equipment`; `lv` is its enhance level (only weapons are enhanced; the level stays with that piece). */
-export interface BagEntry { id: number; lv: number }
+export interface BagEntry { id: number; lv: number; fails: number }
 /** Bag index worn in each slot; -1 is empty (the weapon slot never is). */
 export interface Worn { weapon: number; armor: number; trinket: number }
 /** `bag` is every piece owned (duplicates allowed, no limit, never removed, so indices are stable). */
@@ -60,7 +60,7 @@ export interface Save { gold: number; bag: BagEntry[]; worn: Worn; cleared: numb
   /** The ending has been seen (BACKLOG 13): the last dungeon's result goes back to 落星镇 from now on. */
   finished: boolean }
 /** A fresh save: only 守灯人的旧剑, worn. */
-export const newSave = (): Save => ({ gold: 0, bag: [{ id: 0, lv: 0 }], worn: { weapon: 0, armor: -1, trinket: -1 }, cleared: 0, best: '', mute: false, forgot: [], started: false, finished: false });
+export const newSave = (): Save => ({ gold: 0, bag: [{ id: 0, lv: 0, fails: 0 }], worn: { weapon: 0, armor: -1, trinket: -1 }, cleared: 0, best: '', mute: false, forgot: [], started: false, finished: false });
 export const save: Save = newSave();
 
 export type SfxName = 'swing' | 'heavy' | 'hit' | 'crit' | 'hurt' | 'jump' | 'land' | 'skill' | 'boom' | 'slam' | 'coin' | 'pick' | 'equip' | 'clear' | 'fail' | 'roar' | 'brk';

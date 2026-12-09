@@ -55,7 +55,7 @@ export function fixSave(): void {
   const moved = new Map<number, number>();
   raw.forEach((v, i) => {
     const id = typeof v === 'number' ? v : (v && typeof v === 'object' ? (v as BagEntry).id : NaN);
-    if (Number.isInteger(id) && id >= 0 && id < n) { moved.set(i, bag.length); bag.push({ id, lv: clamp(typeof v === 'object' ? int((v as BagEntry).lv) : 0, 0, max) }); }
+    if (Number.isInteger(id) && id >= 0 && id < n) { moved.set(i, bag.length); const o = typeof v === 'object' ? (v as BagEntry) : null; bag.push({ id, lv: clamp(o ? int(o.lv) : 0, 0, max), fails: Math.max(0, o ? int(o.fails) : 0) }); }
   });
   const worn = { weapon: -1, armor: -1, trinket: -1, ...(s.worn && typeof s.worn === 'object' ? s.worn : {}) };
   for (const k of ['weapon', 'armor', 'trinket'] as const) worn[k] = moved.get(int(worn[k])) ?? -1;
@@ -63,7 +63,7 @@ export function fixSave(): void {
     // Old save: the worn weapon id and its level
     const id = clamp(int(s.equip), 0, n - 1);
     let i = bag.findIndex((b) => b.id === id);
-    if (i < 0) { bag.unshift({ id, lv: 0 }); i = 0; }
+    if (i < 0) { bag.unshift({ id, lv: 0, fails: 0 }); i = 0; }
     bag[i].lv = clamp(int(s.lv), 0, max);
     Object.assign(worn, { weapon: i, armor: -1, trinket: -1 });
   }
@@ -74,7 +74,7 @@ export function fixSave(): void {
   }
   if (worn.weapon < 0) {
     let i = bag.findIndex((b) => E[b.id].slot === 'weapon');
-    if (i < 0) { const id = E.findIndex((e) => e.slot === 'weapon'); if (id >= 0) { bag.unshift({ id, lv: 0 }); for (const k of ['armor', 'trinket'] as const) if (worn[k] >= 0) worn[k]++; i = 0; } }
+    if (i < 0) { const id = E.findIndex((e) => e.slot === 'weapon'); if (id >= 0) { bag.unshift({ id, lv: 0, fails: 0 }); for (const k of ['armor', 'trinket'] as const) if (worn[k] >= 0) worn[k]++; i = 0; } }
     worn.weapon = i;
   }
   save.bag = bag; save.worn = worn;
@@ -85,20 +85,26 @@ export function fixSave(): void {
   save.started = save.started === true || save.finished || save.cleared > 0 || save.gold > 0 || save.bag.length > 1;
 }
 
-export type ForgeInfo = { max: true } | { max?: false; rate: number; cost: number };
+export type ForgeInfo = { max: true } | { max?: false; rate: number; cost: number; fails: number };
+/** Success rate: the base rate for this level plus `pity` per failure since the last success. */
+export function forgeRate(lv: number, fails: number): number {
+  const E = W.D.enhance;
+  return Math.min(1, Math.round((E.rates[Math.min(lv, E.rates.length - 1)] + fails * E.pity) * 1e6) / 1e6);
+}
 /** Rate and cost of enhancing the worn weapon one level. */
 export function forgeInfo(): ForgeInfo {
-  const E = W.D.enhance, lv = weaponLv();
+  const E = W.D.enhance, lv = weaponLv(), fails = wornEntry('weapon')?.fails ?? 0;
   if (lv >= E.max) return { max: true };
-  return { rate: E.rates[Math.min(lv, E.rates.length - 1)], cost: Math.round(E.cost * (lv + 1)) };
+  return { rate: forgeRate(lv, fails), cost: Math.round(E.cost * (lv + 1)), fails };
 }
 /** One enhance attempt on the worn weapon. Returns the result message, or null when it is not allowed (at max or not enough gold). */
 export function forgeOnce(): string | null {
   const b = wornEntry('weapon'), f = forgeInfo(); if (!b || f.max || save.gold < f.cost) return null;
   save.gold -= f.cost;
   let m: string;
-  if (random() < f.rate) { b.lv++; sfx('equip'); m = fmt(TXT.forgeOk, { lv: b.lv, bonus: Math.round(W.D.enhance.bonus * b.lv * 100) }); }
-  else { const drop = b.lv >= W.D.enhance.dropFrom; if (drop) b.lv--; sfx('fail'); m = drop ? fmt(TXT.forgeFailDrop, { lv: b.lv }) : TXT.forgeFailKeep; }
+  // never breaks, never loses a level (PILLARS "not learned" 5)
+  if (random() < f.rate) { b.lv++; b.fails = 0; sfx('equip'); m = fmt(TXT.forgeOk, { lv: b.lv, bonus: Math.round(W.D.enhance.bonus * b.lv * 100) }); }
+  else { b.fails++; sfx('fail'); m = TXT.forgeFail; }
   writeSave();
   return m;
 }

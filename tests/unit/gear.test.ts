@@ -9,7 +9,7 @@ import { overrideRandom } from '../../src/logic/rng';
 
 const id = (name: string): number => DEFAULT_DATA.equipment.findIndex((e) => e.name === name);
 /** Adds a piece to the bag and returns its bag index. */
-const own = (name: string, lv = 0): number => save.bag.push({ id: id(name), lv }) - 1;
+const own = (name: string, lv = 0): number => save.bag.push({ id: id(name), lv, fails: 0 }) - 1;
 
 beforeEach(() => { W.D = clone(DEFAULT_DATA); Object.assign(save, newSave()); overrideRandom(() => 0.5); });
 afterEach(() => { overrideRandom(null); });
@@ -105,33 +105,38 @@ describe('fixSave', () => {
   it('converts a save from before 09 (bag of ids, equip, lv)', () => {
     Object.assign(save, { worn: undefined });
     load({ equip: 2, lv: 3, bag: [0, 2, 1] });
-    expect(save.bag).toEqual([{ id: 0, lv: 0 }, { id: 2, lv: 3 }, { id: 1, lv: 0 }]);
+    expect(save.bag).toEqual([{ id: 0, lv: 0, fails: 0 }, { id: 2, lv: 3, fails: 0 }, { id: 1, lv: 0, fails: 0 }]);
     expect(save.worn).toEqual({ weapon: 1, armor: -1, trinket: -1 });
     expect('equip' in save || 'lv' in save).toBe(false);
   });
 
   it('old save without a bag gets one with the worn weapon', () => {
     load({ equip: 2, lv: 1, bag: undefined });
-    expect(save.bag).toEqual([{ id: 2, lv: 1 }]);
+    expect(save.bag).toEqual([{ id: 2, lv: 1, fails: 0 }]);
     expect(save.worn.weapon).toBe(0);
   });
 
   it('drops invalid entries, clamps levels and fixes slots pointing at the wrong piece', () => {
     load({ bag: [{ id: 1, lv: 99 }, 'x', { id: -1, lv: 0 }, { id: 42 }, { id: 4, lv: -3 }], worn: { weapon: 4, armor: 0, trinket: 7 } });
-    expect(save.bag).toEqual([{ id: 1, lv: 12 }, { id: 4, lv: 0 }]);
+    expect(save.bag).toEqual([{ id: 1, lv: 12, fails: 0 }, { id: 4, lv: 0, fails: 0 }]);
     // old index 4 (armor) moved to 1, so the weapon falls back to the first weapon in the bag; armor index 0 is a weapon
     expect(save.worn).toEqual({ weapon: 0, armor: -1, trinket: -1 });
   });
 
   it('worn indices follow their pieces when invalid entries before them are dropped', () => {
     load({ bag: ['x', { id: 2, lv: 1 }, { id: 99 }, { id: 5, lv: 0 }], worn: { weapon: 1, armor: 3, trinket: -1 } });
-    expect(save.bag).toEqual([{ id: 2, lv: 1 }, { id: 5, lv: 0 }]);
+    expect(save.bag).toEqual([{ id: 2, lv: 1, fails: 0 }, { id: 5, lv: 0, fails: 0 }]);
     expect(save.worn).toEqual({ weapon: 0, armor: 1, trinket: -1 });
+  });
+
+  it('a bag from before 20 gets fails = 0; a stored count is kept, junk becomes 0', () => {
+    load({ bag: [{ id: 0, lv: 2 }, { id: 3, lv: 5, fails: 3 }, { id: 4, lv: 0, fails: -2 }, { id: 5, lv: 0, fails: 'x' }], worn: { weapon: 1, armor: -1, trinket: -1 } });
+    expect(save.bag.map((b) => b.fails)).toEqual([0, 3, 0, 0]);
   });
 
   it('a bag without any weapon gets the first weapon, worn', () => {
     load({ bag: [{ id: 4, lv: 0 }], worn: { weapon: 0, armor: 0, trinket: -1 } });
-    expect(save.bag).toEqual([{ id: 0, lv: 0 }, { id: 4, lv: 0 }]);
+    expect(save.bag).toEqual([{ id: 0, lv: 0, fails: 0 }, { id: 4, lv: 0, fails: 0 }]);
     expect(save.worn).toEqual({ weapon: 0, armor: 1, trinket: -1 });
   });
 });

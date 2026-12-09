@@ -56,7 +56,7 @@ describe('data/text.json', () => {
   it('every {placeholder} in the text is one the code fills', () => {
     const filled: Record<string, string[]> = {
       titleMeta: ['gold', 'lv', 'weapon', 'best'], resultComboValue: ['n'], fallForgot: ['thing'],
-      forgeMax: ['lv', 'weapon'], forgeNext: ['lv', 'weapon', 'next', 'rate', 'cost', 'gold'], forgeOk: ['lv', 'bonus'], forgeFailDrop: ['lv'],
+      forgeMax: ['lv', 'weapon'], forgeNext: ['lv', 'weapon', 'next', 'rate', 'fails', 'cost', 'gold'], forgeOk: ['lv', 'bonus'], forgeFails: ['n'],
       bagGet: ['tier', 'name'], lootItem: ['tier', 'name'], hudGold: ['gold'], hudRoom: ['room', 'rooms', 'time'],
       bannerRoom: ['room'], bannerWave: ['wave'], bannerBoss: ['name'], bannerRage: ['name'], bannerBossDown: ['name'],
       townMeta: ['gold', 'atk', 'hp', 'crit', 'bag'], itemLv: ['lv', 'name'], bonusAtk: ['v'], bonusHp: ['v'], bonusCrit: ['v'], heroStats: ['atk', 'hp', 'crit'], resultLine: ['name', 'dungeon', 'time'],

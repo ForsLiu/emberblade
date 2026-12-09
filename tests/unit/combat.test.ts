@@ -33,17 +33,17 @@ function lv(n?: number): number { const b = save.bag[save.worn.weapon]; if (n !=
 describe('attack power and forging', () => {
   it('heroAtk applies weapon and enhance bonuses', () => {
     expect(heroAtk()).toBeCloseTo(60 * 1.05, 9);
-    save.bag.push({ id: 3, lv: 2 }); save.worn.weapon = 1;
+    save.bag.push({ id: 3, lv: 2, fails: 0 }); save.worn.weapon = 1;
     expect(heroAtk()).toBeCloseTo(60 * 1.35 * 1.14, 9);
   });
 
   it('forgeInfo follows the rate table and cost per level', () => {
-    expect(forgeInfo()).toEqual({ rate: 1, cost: 150 });
-    lv(5); expect(forgeInfo()).toEqual({ rate: 0.7, cost: 900 });
+    expect(forgeInfo()).toEqual({ rate: 1, cost: 150, fails: 0 });
+    lv(5); expect(forgeInfo()).toEqual({ rate: 0.7, cost: 900, fails: 0 });
     lv(12); expect(forgeInfo()).toEqual({ max: true });
   });
 
-  it('forgeOnce spends gold and succeeds, fails, or drops a level', () => {
+  it('forgeOnce spends gold and succeeds or fails without losing a level', () => {
     save.gold = 100;
     expect(forgeOnce()).toBeNull();
     expect(save.gold).toBe(100);
@@ -54,12 +54,38 @@ describe('attack power and forging', () => {
 
     overrideRandom(() => 0.95);
     lv(3); save.gold = 1000;
-    expect(forgeOnce()).toBe('强化失败，等级不变');
+    expect(forgeOnce()).toBe('这一锤不算！炉子给你记着数呢。');
     expect(lv()).toBe(3);
 
     lv(5); save.gold = 1000;
-    expect(forgeOnce()).toBe('强化失败，等级掉到 +4');
-    expect([lv(), save.gold]).toEqual([4, 100]);
+    expect(forgeOnce()).toBe('这一锤不算！炉子给你记着数呢。');
+    expect([lv(), save.gold]).toEqual([5, 100]);
+  });
+
+  it('200 enhance clicks never lower the level', () => {
+    let r = 7; overrideRandom(() => ((r = (r * 16807) % 2147483647) / 2147483647));
+    let prev = lv();
+    for (let i = 0; i < 200; i++) {
+      save.gold = 1e6; forgeOnce();
+      expect(lv()).toBeGreaterThanOrEqual(prev); prev = lv();
+    }
+    expect(prev).toBeGreaterThan(5);
+  });
+
+  it('after k failures the rate is min(1, base + 0.1k); a success resets it', () => {
+    const w = save.bag[save.worn.weapon];
+    overrideRandom(() => 0.999); // always fails until the rate reaches 1
+    for (const base of [0.9, 0.5, 0.2]) {
+      lv(W.D.enhance.rates.indexOf(base)); w.fails = 0;
+      for (let k = 0; ; k++) {
+        const f = forgeInfo(); if (f.max) throw new Error('max');
+        expect(f.rate).toBeCloseTo(Math.min(1, base + 0.1 * k), 9);
+        expect(f.fails).toBe(k);
+        const before = lv(); save.gold = 1e6; forgeOnce();
+        if (f.rate >= 1) { expect(lv()).toBe(before + 1); expect(w.fails).toBe(0); break; }
+        expect(lv()).toBe(before); expect(w.fails).toBe(k + 1);
+      }
+    }
   });
 });
 
