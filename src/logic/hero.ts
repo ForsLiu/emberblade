@@ -7,7 +7,7 @@ import { inp } from './input';
 import { arcFx, dust, note, slashFx } from './fx';
 import { meleeHits } from './combat';
 import { doSlam, spawnWaveP } from './projectiles';
-import { recordUse } from './stats';
+import { recordJump, recordUse } from './stats';
 import type { MoveSpec, SkillKey } from './data';
 import type { Hero } from './types';
 
@@ -20,7 +20,7 @@ export function startMove(e: Hero, d: MoveSpec | undefined, key: string): void {
 }
 export function endMove(e: Hero): void { e.move = null; e.mkey = null; e.st = 0; if (e.z > 0) { e.state = 'jump'; e.airAtk = true; e.jvx = e.vx; e.jvy = 0; } else e.state = 'idle'; }
 function startAtk(h: Hero): void { if (h.state === 'run') startMove(h, W.D.moves.dash, 'dash'); else startMove(h, W.D.moves.atk1, 'atk1'); sfx('swing'); }
-function doJump(h: Hero): void { const H = W.D.hero; h.state = 'jump'; h.move = null; h.mkey = null; h.vz = H.jump; h.airAtk = false; h.jvx = inp.ax * (inp.run ? H.run : H.walk); h.jvy = inp.ay * H.depthWalk; sfx('jump'); }
+function doJump(h: Hero): void { const H = W.D.hero; h.state = 'jump'; h.move = null; h.mkey = null; h.vz = H.jump; h.airAtk = false; h.jvx = inp.ax * (inp.run ? H.run : H.walk); h.jvy = inp.ay * H.depthWalk; recordJump(); sfx('jump'); }
 function trySkill(h: Hero, k: SkillKey): boolean {
   const sk = W.D.skills[k]; inp.buf = null; if (!sk) return false;
   if (h.cds[k] > 0) { note(TXT.noteCooldown); return false; }

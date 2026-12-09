@@ -7,7 +7,7 @@ import { rnd } from './util';
 import { addNum, banner, burst, dbgBox, shake, stop } from './fx';
 import { dropLoot } from './loot';
 import { heroAtk, heroCrit, heroMaxHp } from './gear';
-import { recordDeath, recordDmg, recordInterrupt } from './stats';
+import { moveTag, recordBossHit, recordBossInterrupt, recordDeath, recordDmg, recordInterrupt } from './stats';
 import type { Box, HitSpec } from './data';
 import { bossId, bossOf, monMult } from './rooms';
 import type { Actor, Attacker, Facing, Hero, Mon } from './types';
@@ -49,7 +49,10 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   const dir = t.x >= srcX ? 1 : -1;
   addNum(t, dmg, fromHero ? (crit ? 'crit' : 'dmg') : 'hurt');
   if (fromHero) { game.combo++; game.comboT = 1.8; game.comboPop = 1; if (game.combo > game.stats.maxCombo) game.stats.maxCombo = game.combo; game.focus = t as Mon; }
-  else { game.stats.dmgTaken += dmg; sfx('hurt'); }
+  else {
+    game.stats.dmgTaken += dmg; sfx('hurt');
+    const tag = 'bid' in a ? moveTag(a as Mon) : a.tag; if (t === hero && tag) recordBossHit(tag);
+  }
   stop(h.stop || (fromHero ? 0.055 : 0.08)); if (h.shake) shake(h.shake);
   burst(t.x, t.y, t.z + t.h * 0.55, crit ? 10 : 6, crit ? '#fff1a8' : (fromHero ? '#ffd9a0' : '#ff6b6b'), crit ? 120 : 90, 0.3, crit ? 3 : 2);
   sfx(crit ? 'crit' : 'hit');
@@ -82,6 +85,7 @@ export function breakable(e: Mon): boolean { return e.kind === 'boss' && !e.dead
 
 /** Interrupts a boss wind-up: short hit-stun, cooldown before the next interrupt, a white-gold burst and "打断！". */
 function interrupt(t: Mon): void {
+  const tag = moveTag(t); if (tag) recordBossInterrupt(tag);
   go(t, 'interrupted'); t.vx = 0; t.vy = 0; t.brkCd = bossOf(t).brkCd; recordInterrupt();
   const z = t.z + t.h * 0.6;
   burst(t.x, t.y, z, 18, '#fff6d8', 160, 0.45, 3); burst(t.x, t.y, z, 10, '#e8c872', 110, 0.4, 2);
