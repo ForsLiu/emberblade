@@ -31,12 +31,13 @@ function body(p: PropData): [number, number] {
 
 /** Puts the current room's pending props in the world; `make` builds a bare 'prop' entity (combat.makeMon, passed in to keep imports one-way). */
 export function spawnProps(make: (x: number, y: number) => Mon): void {
+  if (W.ents.some((e) => e.kind === 'prop')) return; // already placed (entering the room, then its first wave)
   const props = W.D.dungeons[game.dungeon]?.props ?? [];
   for (const p of props) {
     if (p.room !== game.room || !pending(p)) continue;
     const e = make(p.x, p.y ?? W.D.props.y), [w, h] = body(p);
     Object.assign(e, { w, h, face: 1, state: 'idle', inv: 0 });
-    e.prop = { kind: p.kind, who: p.who ?? '', flag: p.flag ?? '', line: p.line ?? '', hits: 0, last: -1, side: -1, t: 0 };
+    e.prop = { kind: p.kind, who: p.who ?? '', flag: p.flag ?? '', line: p.line ?? '', hits: 0, casts: [], side: -1, t: 0 };
     W.ents.push(e);
   }
 }
@@ -52,8 +53,8 @@ export const greyStatues = (): Mon[] => propsInRoom().filter((e) => e.prop!.kind
  */
 export function propHit(e: Mon, cast: number): boolean {
   const p = e.prop, h = W.hero;
-  if (!p || !propRules.count || e.state !== 'idle' || (p.kind !== 'statue' && p.kind !== 'lock') || p.last === cast) return false;
-  p.last = cast; p.hits++; p.side = h && h.x < e.x ? -1 : 1;
+  if (!p || !propRules.count || e.state !== 'idle' || (p.kind !== 'statue' && p.kind !== 'lock') || p.casts.includes(cast)) return false;
+  p.casts.push(cast); p.hits++; p.side = h && h.x < e.x ? -1 : 1;
   e.flash = 0.1; stop(0.04); sfx('hit');
   const z = e.h * 0.55;
   for (let i = 0; i < 5; i++) W.parts.push({ t: 'spark', x: e.x + p.side * e.w * 0.4, y: e.y, z: z + rnd(-6, 6), vx: p.side * rnd(20, 70), vz: rnd(30, 90), life: 0.4, max: 0.4, size: 2, col: STATUE_GREY, g: 400 });
@@ -101,7 +102,7 @@ export function updateProp(e: Mon, dt: number): void {
     e.x -= P.walk * dt;
     if (e.x < -e.w) e.remove = true;
   } else if (p.kind === 'seat' && e.state === 'idle' && h && !h.dead) {
-    const inside = Math.abs(h.x - e.x) < e.w / 2 && Math.abs(h.y - e.y) < 8 && h.z <= 0;
+    const inside = Math.abs(h.x - e.x) < e.w / 2 && Math.abs(h.y - e.y) < P.seatDepth && h.z <= 0;
     p.t = inside ? p.t + dt : 0;
     if (p.t >= P.sit) { e.state = 'used'; e.st = 0; (save.flags as unknown as Record<string, boolean>)[p.flag] = true; writeSave(); }
   }

@@ -64,6 +64,7 @@ export function enterRoom(n: number): void {
   Object.assign(game, { wave: -1, waveDelay: 0, cleared: false, doorOpen: false, focus: null, boss: null, camX: 0 });
   const h = W.hero!;
   Object.assign(h, { x: START_X, vx: 0, vy: 0, face: 1 });
+  spawnProps((x, y) => makeMon('prop', x, y)); // the room's story props are there from the first frame
 }
 /** Debug: jumps to room `n` and starts its first wave at once. */
 export function skipToRoom(n: number): void { enterRoom(n); nextWave(); }

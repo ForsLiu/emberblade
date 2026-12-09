@@ -3,6 +3,7 @@
   "light": 0.9,
   "walk": 46,
   "sit": 1,
+  "seatDepth": 8,
   "y": 212,
   "forge": "bruno",
   "people": { "bruno": [18, 36], "tilly": [16, 24] },

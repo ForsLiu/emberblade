@@ -82,6 +82,15 @@ test('d: walking past 布鲁诺 (story off) still clears 旧矿坑, and the forg
   await departTo(page, 1);
   await page.evaluate(() => window.__game.room(1));
   expect(await page.evaluate(() => window.__game.ents.filter((e: any) => e.kind === 'prop' && e.state === 'idle').length)).toBe(1);
+  // the grey statues before any hit (布鲁诺 here, 蒂莉 in 灰烬林 room 2): hero beside them, frozen
+  for (const [dg, name] of [[1, 'bruno'], [2, 'tilly']] as const) {
+    await page.evaluate((dg) => { const G = window.__game; G.game.frozen = false; G.save.cleared = Math.max(G.save.cleared, dg); G.goto('play', dg); G.room(1); }, dg);
+    await page.waitForTimeout(100);
+    const who = await page.evaluate(() => { const G = window.__game, s = G.ents.find((e: any) => e.kind === 'prop'); G.hero.x = s.x - 50; G.hero.y = s.y + 6; G.game.camX = Math.min(Math.max(0, s.x - 240), 1040 - 480); G.game.frozen = true; return s.prop.who; });
+    expect(who).toBe(name);
+    await page.waitForTimeout(250);
+    await page.screenshot({ path: `${SHOTS}/d_props_statue_${name}.png` });
+  }
   expect(errors).toEqual([]);
   await ctx.close();
 });

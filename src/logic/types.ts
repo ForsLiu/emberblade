@@ -59,11 +59,11 @@ export interface Mon extends ActorBase {
 }
 
 /**
- * A story prop: data `kind`, `who`, `flag`, `line`; hits counted so far and the hero move (`Hero.cast`) of the last one;
+ * A story prop: data `kind`, `who`, `flag`, `line`; hits counted so far and the hero moves (`Hero.cast`) that already counted;
  * `side` the side the last hit came from (the colour flows back from there); its `state` is 'idle', then 'lit' →
  * 'leave' (statue, freed captive) or 'broken' (lock) or 'used' (seat); `t` the time in the seat.
  */
-export interface PropState { kind: PropKind; who: string; flag: string; line: string; hits: number; last: number; side: number; t: number }
+export interface PropState { kind: PropKind; who: string; flag: string; line: string; hits: number; casts: number[]; side: number; t: number }
 
 export type Actor = Hero | Mon;
 

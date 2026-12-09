@@ -141,10 +141,10 @@ const Prop = z.object({ room: num.int().min(0), kind: z.enum(PROP_KINDS), x: num
     if ((p.kind === 'lock' || p.kind === 'seat') && !p.flag) ctx.addIssue({ code: 'custom', message: `的 ${p.kind} 要写 flag（记哪个旗标）` });
   });
 /**
- * Story prop settings: hits to light or smash, the lighting effect `light` s, walk-out speed, seconds to sit, default
+ * Story prop settings: hits to light or smash, the lighting effect `light` s, walk-out speed, seconds to sit (within `seatDepth` px of the seat's depth), default
  * depth, who opens the forge when lit, body [w, h] per person and for the lock pillar and the seat.
  */
-const PropsData = z.object({ hits: num.int().min(1), light: num.min(0), walk: num.min(1), sit: num.min(0), y: num, forge: z.string(),
+const PropsData = z.object({ hits: num.int().min(1), light: num.min(0), walk: num.min(1), sit: num.min(0), seatDepth: num.min(0), y: num, forge: z.string(),
   people: z.record(z.string(), z.tuple([num, num])), lock: z.tuple([num, num]), seat: z.tuple([num, num]) });
 const Dungeon = z.object({
   name: z.string(),

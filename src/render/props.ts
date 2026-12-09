@@ -19,8 +19,8 @@ function greyed(p: Pal): Pal {
   return o;
 }
 
-const BRUNO: Pal = { skin: '#d9a27a', skinD: '#b07a58', beard: '#5a3a22', shirt: '#7a6a58', apron: '#6b4426', apronD: '#4a2e1a', legs: '#3a2e26', boots: '#241a14', hammer: '#9aa0a8', handle: '#6b4a2e', grinL: '#ffffff' };
-const TILLY: Pal = { skin: '#e8b48c', hair: '#8a4a2a', dress: '#4f6a9a', dressD: '#34486e', legs: '#3a3040', rack: '#6b4a2e', rackD: '#4a321e', bagA: '#d86a8a', bagB: '#8ac8a0', lamp: LAMP_ORANGE, toothL: '#ffffff' };
+const BRUNO: Pal = { skin: '#d9a27a', skinD: '#b07a58', beardD: '#5a3a22', shirt: '#7a6a58', apron: '#6b4426', apronD: '#4a2e1a', legs: '#3a2e26', boots: '#241a14', hammer: '#9aa0a8', handle: '#6b4a2e', grinL: '#ffffff' };
+const TILLY: Pal = { skin: '#e8b48c', hairD: '#8a4a2a', dress: '#4f6a9a', dressD: '#34486e', legs: '#3a3040', rack: '#6b4a2e', rackD: '#4a321e', bagA: '#d86a8a', bagB: '#8ac8a0', lamp: LAMP_ORANGE, toothL: '#ffffff' };
 
 /** Step bob for walking (`walk` true), else standing still. */
 const stride = (e: Mon, walk: boolean): number => (walk ? Math.sin(e.anim * 10) * 2 : 0);
@@ -36,8 +36,8 @@ function bruno(c: Pal, e: Mon, x: number, y: number, walk: boolean): void {
   ell(x + 8, y - 18, 4, 6, c.skin); ell(x + 9, y - 12, 3, 3, c.skinD);
   px(x + 11, y - 15, 1, 5, c.handle); px(x + 10, y - 16, 3, 2, c.hammer);
   ell(x, y - 29, 5, 5, c.skin); px(x - 4, y - 28, 8, 1, c.skinD);
-  ell(x, y - 25, 5, 3, c.beard); px(x - 2, y - 27, 4, 1, c.grinL);
-  px(x + 2, y - 31, 1, 1, c.beard);
+  ell(x, y - 25, 5, 3, c.beardD); px(x - 2, y - 27, 4, 1, c.grinL);
+  px(x + 2, y - 31, 1, 1, c.beardD);
 }
 
 /** 蒂莉 (24): a little girl with a rack taller than herself on her back, candy bags and tiny lanterns, a missing front tooth. */
@@ -50,7 +50,7 @@ function tilly(c: Pal, e: Mon, x: number, y: number, walk: boolean): void {
   px(x - 3, y - 6, 2, 6 + Math.min(0, s), c.legs); px(x + 1, y - 6, 2, 6 - Math.max(0, s), c.legs);
   px(x - 4, y - 15, 8, 9, c.dress); px(x - 4, y - 8, 8, 2, c.dressD);
   px(x + 3, y - 14, 2, 6, c.skin);
-  ell(x, y - 19, 4, 4, c.skin); px(x - 4, y - 23, 8, 3, c.hair); px(x - 5, y - 21, 2, 5, c.hair);
+  ell(x, y - 19, 4, 4, c.skin); px(x - 4, y - 23, 8, 3, c.hairD); px(x - 5, y - 21, 2, 5, c.hairD);
   px(x - 1, y - 17, 1, 1, c.toothL); px(x + 1, y - 17, 1, 1, c.toothL);
 }
 
@@ -61,13 +61,13 @@ function someone(c: Pal, e: Mon, x: number, y: number): void {
 
 const PEOPLE: Record<string, { pal: Pal; draw: (c: Pal, e: Mon, x: number, y: number, walk: boolean) => void }> = { bruno: { pal: BRUNO, draw: bruno }, tilly: { pal: TILLY, draw: tilly } };
 
-/** Cold cyan veins and the faint dark-gold glow in the chest of a statue. */
+/** Cold cyan veins and the faint dark-gold glow in the chest of a statue; both brighten with each hit so far. */
 function veins(e: Mon, x: number, y: number): void {
-  const h = e.h;
-  g.globalAlpha = 0.8;
+  const h = e.h, k = e.prop!.hits;
+  g.globalAlpha = Math.min(1, 0.55 + 0.2 * k);
   px(x - 3, y - h * 0.75, 1, 4, CYAN); px(x - 2, y - h * 0.62, 2, 1, CYAN); px(x + 2, y - h * 0.55, 1, 5, CYAN);
   px(x - 4, y - h * 0.35, 1, 4, CYAN); px(x + 1, y - h * 0.2, 1, 3, CYAN);
-  g.globalAlpha = 0.45 + 0.25 * Math.sin(game.atime * 3);
+  g.globalAlpha = Math.min(1, 0.45 + 0.2 * k + 0.2 * Math.sin(game.atime * 3));
   ell(x, y - h * 0.62, 2.5, 2.5, DARK_GOLD);
   g.globalAlpha = 1;
 }
