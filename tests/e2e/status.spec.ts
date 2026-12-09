@@ -132,7 +132,8 @@ async function run(page: Page, tag: string, tap: boolean): Promise<void> {
   await page.screenshot({ path: `${SHOTS}/${tag}_status_boss.png` });
   const boss = await compare(page, 'boss');
   expectOutline(boss, armorColour(boss), S2, 'boss swing wind-up');
-  expect(await page.evaluate(() => window.__game.game.boss.state)).toBe('swingW');
+  // the weak spot is lit at the same time (the wind-up can be interrupted: logic/combat.ts breakable)
+  expect(await page.evaluate(() => { const b = window.__game.game.boss; return b.state === 'swingW' && b.brkCd <= 0 && !b.jumped && !b.dead; })).toBe(true);
   expect(errors).toEqual([]);
 }
 
