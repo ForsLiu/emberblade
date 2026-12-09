@@ -63,7 +63,8 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['p', VIEWPORT
     // the bigger panels sit on the picture too, without the guide bubble
     await page.click('#ovTown button[data-act="depart"]');
     await expect(page.locator('#ovSelect')).toHaveClass(/show/);
-    expect(await page.evaluate(() => [window.__game.state().backdrop, window.__game.state().bubble])).toEqual(['town', null]);
+    // (the bubble info is from the last frame drawn: poll until a frame with the select panel up)
+    await expect.poll(() => page.evaluate(() => [window.__game.state().backdrop, window.__game.state().bubble])).toEqual(['town', null]);
     expect(errors).toEqual([]);
     await ctx.close();
   });
