@@ -28,7 +28,9 @@ const moveFields = {
 };
 const MoveSpec = z.object(moveFields);
 const SkillSpec = z.object({ ...moveFields, mp: num, cd: num });
-const HeroData = z.object({ name: z.string(), hp: num, mp: num, atk: num, mpRegen: num, walk: num, depthWalk: num, run: num, jump: num, crit: prob, critDmg: num });
+const HeroData = z.object({ name: z.string(), hp: num, mp: num, atk: num, mpRegen: num, walk: num, depthWalk: num, run: num, jump: num, crit: prob, critDmg: num,
+  /** Invincibility after getting up (s, docs/PILLARS.md 状态提示). */
+  getupInv: num });
 /**
  * Attack categories from docs/PILLARS.md 怪物和首领的设计规则 (each has a minimum wind-up, checked by tests/unit/attacks.test.ts):
  * melee 近身单体, sweep 近身大范围, projectile 远程投射物, line 远程直线, area 远程落点, screen 全屏或接近全屏.
@@ -53,6 +55,11 @@ const AttackData = z.object({
 const MonsterData = z.object({ name: z.string(), hp: num, atk: num, speed: num, gold: z.tuple([num, num]), bars: opt,
   /** How close it walks up to the hero (px); imp: it walks only when farther than `walkFrom`. */
   gap: opt, walkFrom: opt,
+  /**
+   * Status (docs/PILLARS.md 状态提示): spawn time, invincible throughout (the boss: until it lands); invincibility after
+   * getting up; the AI states with super armor.
+   */
+  spawnInv: opt, getupInv: opt, armor: z.array(z.string()).optional(),
   /**
    * Boss only (BACKLOG 16): knockback speed of a hit and of a heavy hit, its per-frame decay, the closest it pushes the boss
    * to a wall (px); interrupt stun time and cooldown in seconds. Rage: speed and cooldown multipliers.

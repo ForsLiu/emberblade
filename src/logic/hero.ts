@@ -14,13 +14,13 @@ import type { Hero } from './types';
 export function startMove(e: Hero, d: MoveSpec | undefined, key: string): void {
   if (!d) return;
   if (e === W.hero && key !== 'back' && inp.ax) e.face = inp.ax > 0 ? 1 : -1;
-  e.state = 'move'; e.move = d; e.mkey = key; e.mt = 0; e.hitDone = new Set(); e.armor = !!d.armor; e.multiT = 0; e.slammed = false; e.waved = false;
+  e.state = 'move'; e.move = d; e.mkey = key; e.mt = 0; e.hitDone = new Set(); e.multiT = 0; e.slammed = false; e.waved = false;
   if (e === W.hero) { recordUse(key); hooks.moveStarted(key); }
   if (d.hop) e.vz = d.hop;
 }
-export function endMove(e: Hero): void { e.move = null; e.mkey = null; e.armor = false; e.st = 0; if (e.z > 0) { e.state = 'jump'; e.airAtk = true; e.jvx = e.vx; e.jvy = 0; } else e.state = 'idle'; }
+export function endMove(e: Hero): void { e.move = null; e.mkey = null; e.st = 0; if (e.z > 0) { e.state = 'jump'; e.airAtk = true; e.jvx = e.vx; e.jvy = 0; } else e.state = 'idle'; }
 function startAtk(h: Hero): void { if (h.state === 'run') startMove(h, W.D.moves.dash, 'dash'); else startMove(h, W.D.moves.atk1, 'atk1'); sfx('swing'); }
-function doJump(h: Hero): void { const H = W.D.hero; h.state = 'jump'; h.move = null; h.mkey = null; h.armor = false; h.vz = H.jump; h.airAtk = false; h.jvx = inp.ax * (inp.run ? H.run : H.walk); h.jvy = inp.ay * H.depthWalk; sfx('jump'); }
+function doJump(h: Hero): void { const H = W.D.hero; h.state = 'jump'; h.move = null; h.mkey = null; h.vz = H.jump; h.airAtk = false; h.jvx = inp.ax * (inp.run ? H.run : H.walk); h.jvy = inp.ay * H.depthWalk; sfx('jump'); }
 function trySkill(h: Hero, k: SkillKey): boolean {
   const sk = W.D.skills[k]; inp.buf = null; if (!sk) return false;
   if (h.cds[k] > 0) { note(TXT.noteCooldown); return false; }
@@ -89,7 +89,7 @@ export function updateHero(h: Hero, dt: number): void {
     case 'move': runMove(h, dt); break;
     case 'hurt': h.vx *= 0.86; h.vy = 0; h.stun -= dt; if (h.stun <= 0) { h.state = 'idle'; h.juggle = 0; } break;
     case 'air': break;
-    case 'down': h.vx *= 0.8; h.vy = 0; if (h.st > 0.6) { h.state = 'getup'; h.st = 0; h.inv = 0.6; } break;
+    case 'down': h.vx *= 0.8; h.vy = 0; if (h.st > 0.6) { h.state = 'getup'; h.st = 0; h.inv = H.getupInv; } break;
     case 'getup': h.vx = 0; if (h.st > 0.3) { h.state = 'idle'; h.st = 0; h.juggle = 0; } break;
     default: h.state = 'idle';
   }

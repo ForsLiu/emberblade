@@ -11,16 +11,17 @@ import { recordDeath, recordDmg, recordInterrupt } from './stats';
 import type { Box, HitSpec } from './data';
 import { monMult, monName } from './rooms';
 import type { Actor, Attacker, Facing, Hero, Mon } from './types';
+import { statusOf } from './status';
 
 /** Where the hero stands at the start of every room. */
 export const START_X = 90;
 export function makeHero(): Hero {
   const H = W.D.hero, hp = heroMaxHp();
-  return { kind: 'hero', team: 0, x: START_X, y: 224, z: 0, vx: 0, vy: 0, vz: 0, face: 1, hp, maxHp: hp, mp: H.mp, maxMp: H.mp, state: 'idle', st: 0, move: null, mkey: null, mt: 0, hitDone: new Set(), stun: 0, flash: 0, inv: 0, armor: false, airAtk: false, cds: { A: 0, S: 0, D: 0, F: 0 }, backCd: 0, w: 16, h: 40, km: 1, lm: 1, juggle: 0, anim: 0, jvx: 0, jvy: 0, multiT: 0, slammed: false, waved: false };
+  return { kind: 'hero', team: 0, x: START_X, y: 224, z: 0, vx: 0, vy: 0, vz: 0, face: 1, hp, maxHp: hp, mp: H.mp, maxMp: H.mp, state: 'idle', st: 0, move: null, mkey: null, mt: 0, hitDone: new Set(), stun: 0, flash: 0, inv: 0, airAtk: false, cds: { A: 0, S: 0, D: 0, F: 0 }, backCd: 0, w: 16, h: 40, km: 1, lm: 1, juggle: 0, anim: 0, jvx: 0, jvy: 0, multiT: 0, slammed: false, waved: false };
 }
 export function makeMon(type: MonKind, x: number, y: number): Mon {
   const M = W.D.monsters[type], P = MON[type], hero = W.hero, k = monMult(), hp = Math.round(M.hp * k.hp);
-  return { kind: type, team: 1, x, y, z: 0, vx: 0, vy: 0, vz: 0, face: hero && x > hero.x ? -1 : 1, hp, maxHp: hp, atk: Math.round(M.atk * k.atk), state: 'spawn', st: 0, stun: 0, flash: 0, inv: 0.6, armor: false, cd: rnd(0.8, 1.6), w: P.w, h: P.h, km: P.km, lm: P.lm, juggle: 0, anim: rnd(0, 9), phase: 1, kb: 0, brkCd: 0, hitDone: false, jumped: false, cdir: 1, cx: 0, rec: 0, atkCd: 0 };
+  return { kind: type, team: 1, x, y, z: 0, vx: 0, vy: 0, vz: 0, face: hero && x > hero.x ? -1 : 1, hp, maxHp: hp, atk: Math.round(M.atk * k.atk), state: 'spawn', st: 0, stun: 0, flash: 0, inv: M.spawnInv ?? 0, cd: rnd(0.8, 1.6), w: P.w, h: P.h, km: P.km, lm: P.lm, juggle: 0, anim: rnd(0, 9), phase: 1, kb: 0, brkCd: 0, hitDone: false, jumped: false, cdir: 1, cx: 0, rec: 0, atkCd: 0 };
 }
 
 /** Switches a monster to state `s` and resets its per-state flags. */
@@ -36,7 +37,9 @@ export function boxHit(a: Facing, box: Box, t: Actor): boolean {
 
 /** Applies one hit from `a` to `t`; `srcX` decides the knockback direction; `src` is the hero move a projectile came from (stats). Returns true if it landed. */
 export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, srcX: number, src?: string): boolean {
-  if (!t || t.dead || t.inv > 0 || t.state === 'spawn') return false;
+  if (!t || t.dead) return false;
+  const status = statusOf(t);
+  if (status === 'inv') return false;
   const D = W.D, hero = W.hero, fromHero = a.team === 0;
   let dmg = (fromHero ? heroAtk() : a.atk!) * (h.mult || 1) * rnd(0.92, 1.08), crit = false;
   if (fromHero && random() < heroCrit()) { crit = true; dmg *= D.hero.critDmg; }
@@ -53,10 +56,10 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
     const M = D.monsters.boss;
     t.kb = dir * ((h.heavy ? M.pushHeavy : M.push) ?? 0);
     if (h.heavy && breakable(t)) interrupt(t);
-    else if (!t.armor && ['idle', 'walk', 'recover'].includes(t.state)) { go(t, 'flinch'); t.vx = dir * 20; t.cd = Math.max(t.cd, 0.5); }
+    else if (status !== 'armor' && ['idle', 'walk', 'recover'].includes(t.state)) { go(t, 'flinch'); t.vx = dir * 20; t.cd = Math.max(t.cd, 0.5); }
     return true;
   }
-  if (t.armor) return true;
+  if (status === 'armor') return true;
   t.move = null; t.mkey = null;
   const km = t.km || 1, lm = t.lm === undefined ? 1 : t.lm;
   if ((h.lift && lm > 0 && (t.state !== 'down' || t.juggle < 6)) || t.z > 0 || t.state === 'air') {
@@ -79,7 +82,7 @@ export function breakable(e: Mon): boolean { return e.kind === 'boss' && !e.dead
 /** Interrupts a boss wind-up: short hit-stun, cooldown before the next interrupt, a white-gold burst and "打断！". */
 function interrupt(t: Mon): void {
   const M = W.D.monsters.boss;
-  go(t, 'interrupted'); t.armor = false; t.vx = 0; t.vy = 0; t.brkCd = M.brkCd ?? 0; recordInterrupt();
+  go(t, 'interrupted'); t.vx = 0; t.vy = 0; t.brkCd = M.brkCd ?? 0; recordInterrupt();
   const z = t.z + t.h * 0.6;
   burst(t.x, t.y, z, 18, '#fff6d8', 160, 0.45, 3); burst(t.x, t.y, z, 10, '#e8c872', 110, 0.4, 2);
   W.parts.push({ t: 'ringfx', x: t.x, y: t.y, z: 0, r: 6, vr: 300, life: 0.3, max: 0.3, col: '#fff6d8' });
@@ -87,7 +90,7 @@ function interrupt(t: Mon): void {
 }
 
 export function kill(e: Actor, dir: number): void {
-  e.dead = true; e.state = 'dead'; e.st = 0; e.move = null; e.armor = false; e.inv = 99;
+  e.dead = true; e.state = 'dead'; e.st = 0; e.move = null; e.inv = 99;
   if (e === W.hero) { recordDeath(); e.vz = 200; e.vx = dir * 80; sfx('fail'); game.overT = 1.6; return; }
   const m = e as Mon;
   m.vz = m.kind === 'boss' ? 0 : Math.max(m.vz, 190); m.vx = dir * 100 * (m.km || 1);

@@ -1,0 +1,18 @@
+// Super armor and invincibility (docs/PILLARS.md 状态提示): the one function that hit checks, outlines and the hitbox
+// overlay all ask, so what is drawn is what happens.
+import { W } from './state';
+import type { Actor } from './types';
+
+export type Status = 'inv' | 'armor' | null;
+
+/**
+ * 'inv': hits miss (spawning, or invincibility time left: back-step window, getting up); 'armor': hits land but do not
+ * stagger (a hero move with `armor`, a monster AI state listed in its data `armor`); both at once count as 'inv';
+ * dead: null.
+ */
+export function statusOf(e: Actor): Status {
+  if (e.dead) return null;
+  if (e.state === 'spawn' || e.inv > 0) return 'inv';
+  if (e.kind === 'hero') return e.state === 'move' && e.move?.armor ? 'armor' : null;
+  return W.D.monsters[e.kind].armor?.includes(e.state) ? 'armor' : null;
+}
