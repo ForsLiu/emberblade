@@ -102,6 +102,10 @@ test('d: 老霍克\'s four wind-ups light the lamp; 落雾 draws its circles; li
   await windUp(page, 'spin', 60, 0.45);
   await page.screenshot({ path: `${SHOTS}/d_hawk_shade_spin.png` });
   expect(await pixelsNearBoss(page, [255, 246, 216], 12), 'the shade\'s weak spot flashes as usual').toBeGreaterThan(20);
+  // its wind-up has super armor: the red-yellow outline shows instead of the cyan rim (docs/PILLARS.md 状态提示)
+  const armor = (await pixelsNearBoss(page, [255, 59, 47], 20)) + (await pixelsNearBoss(page, [255, 210, 63], 20));
+  expect(armor, 'the shade\'s armor outline').toBeGreaterThan(60);
+  expect(await pixelsNearBoss(page, [95, 208, 224], 20), 'no cyan rim over the armor outline').toBeLessThan(20);
   await page.evaluate(() => { const G = window.__game, b = G.game.boss; G.game.frozen = false; b.state = 'idle'; b.hp = 1; G.hitTarget(G.hero, b, { mult: 1 }, G.hero.x); });
   await freezeWhen(page, "e.end === 'shatter' && e.st > 0.15");
   await page.waitForTimeout(150);

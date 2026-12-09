@@ -64,7 +64,6 @@ function light(e: Mon): void {
   sfx('clear');
   if (B.rescues) { save.flags.rescued[B.rescues] = true; recordLit(B.rescues); writeSave(); }
   game.talk = game.talk.filter((b) => b.ent !== e); // an entrance line not yet over gives way to the end lines
-  game.talk = game.talk.filter((b) => b.ent !== e); // an entrance line not yet over gives way to the end lines
   for (const k of B.endLines ?? []) { const who = storyLine(k)?.who; say(k, who === 'hero' && h ? h : e); }
 }
 

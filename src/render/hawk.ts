@@ -10,7 +10,7 @@ import { bossMove } from '../logic/boss';
 import { FOG_EDGE, FOG_INK } from '../logic/marks';
 import { greyShare } from '../logic/bossEnd';
 import type { Mon } from '../logic/types';
-import { g, px, ell } from './gfx';
+import { g, px, ell, tinted, tintColor } from './gfx';
 
 /** His own colours (lit) and the grey he wears while out (docs/ART.md 围巾红, 灰像灰 and the cold cyan veins). */
 const LIT = { coat: '#3a3448', coatD: '#2a2436', legs: '#2a2a3a', boot: '#1a1414', skin: '#b07a58', hat: '#2a2436', scarf: '#e8551f', wood: '#6b4a2f', steel: '#9aa0a8', steelD: '#4a4e58', frame: '#3a3030' };
@@ -77,7 +77,7 @@ function veins(P: typeof LIT, part: Part, pts: [number, number, number, number][
 function halberd(x: number, y: number, a: number, P: typeof LIT): void {
   g.save(); g.translate(x, y); g.rotate(a);
   px(-10, -1, 88, 2, P.wood); px(76, -8, 10, 7, P.steel); px(76, -8, 10, 1, P.steelD); px(86, -1.5, 8, 3, P.steel); px(94, -1, 4, 2, P.steelD);
-  g.strokeStyle = P.steelD; g.lineWidth = 1.5; g.beginPath(); g.moveTo(78, 1); g.lineTo(78, 5); g.arc(81, 5, 3, Math.PI, 0, true); g.stroke();
+  g.strokeStyle = tintColor() ?? P.steelD; g.lineWidth = 1.5; g.beginPath(); g.moveTo(78, 1); g.lineTo(78, 5); g.arc(81, 5, 3, Math.PI, 0, true); g.stroke();
   g.restore();
 }
 
@@ -111,7 +111,7 @@ export function drawHawk(e: Mon): void {
   // the arm reaching to the halberd's grip
   const gx = bx - 2 + q.shift, gy = by - 38;
   px(bx - 2, by - 48, 6, 10, P.coatD); px(gx - 2, gy - 2, 5, 5, P.skin);
-  if (e.mv === 'spin' && e.state === 'act' && !e.dead) {
+  if (e.mv === 'spin' && e.state === 'act' && !e.dead && !tinted()) { // the trail is not part of the silhouette (no outline round it)
     // the lamp hook swings a full circle at the height it hits
     const k = clamp(e.st / (bossMove(e)?.active || 0.4), 0, 1);
     const a0 = g.globalAlpha; g.globalAlpha = a0 * 0.35 * (1 - k * 0.5); g.strokeStyle = P.steel; g.lineWidth = 3;

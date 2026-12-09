@@ -1,11 +1,12 @@
 // Monster sprites (slime, skeleton, imp, boss), all drawn in code.
 import { LAMP_ORANGE, type MonKind } from '../logic/consts';
-import { game, W } from '../logic/state';
+import { game, W, dbg } from '../logic/state';
 import { clamp } from '../logic/util';
 import { fxRandom } from '../logic/rng';
 import type { Mon } from '../logic/types';
 import { g, px, ell, tinted } from './gfx';
-import { drawRim } from './outline';
+import { drawRim, statusColor } from './outline';
+import { statusOf } from '../logic/status';
 import { drawHawk } from './hawk';
 import { bossOf } from '../logic/rooms';
 import { bossMove } from '../logic/boss';
@@ -84,7 +85,10 @@ function drawCardBoss(e: Mon, sx: number, sy: number, f: (e: Mon) => void): void
   const paint = (x: number, y: number): void => { g.save(); g.translate(x, y); g.scale(e.face, 1); f(e); g.restore(); };
   if (!e.shade) { paint(sx, sy); return; }
   const fade = e.end === 'shatter' ? clamp(1 - e.st / (W.D.props.shatter || 1), 0, 1) : 1, a = g.globalAlpha;
-  if (!tinted()) drawRim(sx, sy, paint, RIM, a * fade);
+  // in an outline pass (tinted) the body is painted solid, so the outline never shows through it; the rim gives way to a
+  // status outline (super armor, invincibility) so that one is always seen (docs/PILLARS.md 状态提示)
+  if (tinted()) { g.globalAlpha = a * fade; paint(sx, sy); g.globalAlpha = a; return; }
+  if (dbg.noOutline || !statusColor(statusOf(e))) drawRim(sx, sy, paint, RIM, a * fade);
   g.globalAlpha = a * SHADE_ALPHA * fade; paint(sx, sy); g.globalAlpha = a;
 }
 function drawBoss(e: Mon, sx: number, sy: number): void {
