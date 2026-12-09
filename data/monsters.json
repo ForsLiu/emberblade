@@ -1,7 +1,7 @@
 {
   "slime": { "name": "夜泥怪", "hp": 340, "atk": 42, "speed": 48, "gold": [6, 14] },
   "skeleton": { "name": "骷髅兵", "hp": 600, "atk": 78, "speed": 42, "gold": [10, 20] },
-  "imp": { "name": "炸弹小鬼", "hp": 300, "atk": 95, "speed": 62, "gold": [10, 22] },
+  "imp": { "name": "炸弹小鬼", "hp": 300, "atk": 95, "speed": 62, "gold": [10, 22], "smash": { "range": 70, "depth": 14, "wind": 0.4, "fuse": 0.6, "recover": 0.35, "dist": 16 } },
   "boss": {
     "name": "老霍克",
     "hp": 6000,

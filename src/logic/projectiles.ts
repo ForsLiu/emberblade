@@ -26,6 +26,11 @@ export function throwBomb(e: Mon): void {
   const h = W.hero!, tx = clamp(h.x + rnd(-10, 10), 20, ROOM.w - 20), ty = clamp(h.y + rnd(-6, 6), ROOM.top, ROOM.bot), T = 0.9, z0 = 20;
   W.projs.push({ isProj: true, k: 'bomb', x: e.x + e.face * 4, y: e.y, z: z0, vx: (tx - e.x) / T, vy: (ty - e.y) / T, vz: (0.5 * G * T * T - z0) / T, tx, ty, t: 0, T, atk: e.atk }); sfx('swing');
 }
+/** Imp close-range move: a bomb slammed down in front of it, exploding after the fuse (BACKLOG 18). */
+export function smashBomb(e: Mon, dist: number, fuse: number): void {
+  const tx = clamp(e.x + e.face * dist, 20, ROOM.w - 20);
+  W.projs.push({ isProj: true, k: 'bomb', x: tx, y: e.y, z: 0, vx: 0, vy: 0, vz: 0, tx, ty: e.y, t: 0, T: fuse, atk: e.atk, fuse: true }); sfx('slam'); dust(tx, e.y, 4);
+}
 export function bossRing(e: Mon): void {
   W.projs.push({ isProj: true, k: 'ring', x: e.x, y: e.y, r: 10, max: 200, sp: 200, hitHero: false, atk: e.atk, t: 0 }); shake(7); sfx('slam'); dust(e.x, e.y, 14);
   W.parts.push({ t: 'ringfx', x: e.x, y: e.y, z: 0, r: 8, vr: 300, life: 0.3, max: 0.3, col: '#ffd27a' });
@@ -56,6 +61,8 @@ export function updateProjs(dt: number): void {
         if (Math.abs(m.x - p.x) < 14 + m.w / 2 && Math.abs(m.y - p.y) < (p.k === 'wave' ? 18 : 22) && m.z < (p.k === 'wave' ? p.z + 18 : 14)) { p.hit.add(m); hitTarget(W.hero!, m, p.h, p.x - p.face * 40, p.src); }
       }
       if (p.t >= p.life || p.x < 4 || p.x > ROOM.w - 4) p.dead = true;
+    } else if (p.k === 'bomb' && p.fuse) {
+      if (p.t >= p.T) { p.dead = true; explode(p); }
     } else if (p.k === 'bomb') {
       p.x += p.vx * dt; p.y += p.vy * dt; p.vz -= G * dt; p.z += p.vz * dt;
       if (p.z <= 0) { p.dead = true; explode(p); }

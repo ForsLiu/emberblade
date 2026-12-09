@@ -1,6 +1,6 @@
 // Monster sprites (slime, skeleton, imp, boss), all drawn in code.
 import type { MonKind } from '../logic/consts';
-import { game } from '../logic/state';
+import { game, W } from '../logic/state';
 import { clamp } from '../logic/util';
 import { fxRandom } from '../logic/rng';
 import type { Mon } from '../logic/types';
@@ -52,6 +52,8 @@ function drawImp(e: Mon, sx: number, sy: number): void {
   px(0, -20, 3, 2, '#ffd23f'); px(2, -20, 1, 2, '#1a0d08'); px(-4, -20, 3, 2, '#ffd23f'); px(-2, -20, 1, 2, '#1a0d08');
   px(-2, -16, 6, 1, '#2a0f0a'); px(-1, -16, 1, 1, '#ffffff'); px(2, -16, 1, 1, '#ffffff');
   if (s === 'throw' && !e.hitDone) { const k = Math.min(1, e.st / 0.45), bx = 2 - k * 8, byy = -26 - k * 4; ell(bx, byy, 4, 4, '#1b1b22'); px(bx + 1, byy - 6, 1, 3, '#8a6a40'); if (fxRandom() < 0.7) px(bx + 1, byy - 8, 2, 2, '#ffb347'); }
+  else if (s === 'smash' && !e.hitDone) { const k = Math.min(1, e.st / (W.D.monsters.imp.smash?.wind || 1)), byy = -28 - k * 6; px(-1, byy + 2, 2, -byy - 16, '#b5452b'); ell(0, byy, 4, 4, '#1b1b22'); px(0, byy - 6, 1, 3, '#8a6a40'); if (fxRandom() < 0.7) px(0, byy - 8, 2, 2, '#ffb347'); }
+  else if (s === 'smash') ell(6, -4, 3, 3, '#b5452b');
   else ell(5, -9, 3, 3, '#1b1b22');
   g.restore();
 }

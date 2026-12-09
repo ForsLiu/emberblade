@@ -1,16 +1,23 @@
 // Monster AI (slime, skeleton, imp, boss), shared monster states and crowd separation.
 import { fmt, TXT } from './text';
 import { random } from './rng';
-import { ROOM, type MonKind } from './consts';
+import { G, ROOM, type MonKind } from './consts';
 import { W, sfx } from './state';
 import { rnd } from './util';
 import { banner, dbgBox, dbgPush, dissolve, dust, shake } from './fx';
 import { boxHit, go, hitTarget, meleeHits } from './combat';
-import { bossRing, throwBomb } from './projectiles';
+import { bossRing, smashBomb, throwBomb } from './projectiles';
 import { monName } from './rooms';
 import type { Mon } from './types';
 
-function seek(e: Mon, tx: number, ty: number, sp: number): void { const dx = tx - e.x, dy = ty - e.y; e.vx = Math.abs(dx) > 3 ? Math.sign(dx) * sp : 0; e.vy = Math.abs(dy) > 2 ? Math.sign(dy) * sp * 0.6 : 0; }
+/**
+ * Walks toward the hero until within `gap` px horizontally, lining up in depth. Closer than `gap` it holds its ground:
+ * monsters never back away (docs/PILLARS.md 怪物不逃跑, BACKLOG 18).
+ */
+function approach(e: Mon, gap: number, sp: number): void {
+  const h = W.hero!, dx = h.x - e.x, dy = h.y - e.y;
+  e.vx = Math.abs(dx) > gap + 3 ? Math.sign(dx) * sp : 0; e.vy = Math.abs(dy) > 2 ? Math.sign(dy) * sp * 0.6 : 0;
+}
 
 const AI: Record<MonKind, (e: Mon, dt: number) => void> = {
   slime(e) {
@@ -19,7 +26,7 @@ const AI: Record<MonKind, (e: Mon, dt: number) => void> = {
       e.face = dx >= 0 ? 1 : -1; e.vx *= 0.8; e.vy *= 0.8;
       if (e.st > 0.3) {
         if (Math.abs(dx) < 44 && Math.abs(dy) < 12 && e.cd <= 0) go(e, 'wind');
-        else { go(e, 'hop'); e.vz = 150; e.vx = Math.sign(dx || 1) * sp * rnd(0.8, 1.2); e.vy = Math.abs(dy) > 4 ? Math.sign(dy) * sp * 0.5 : 0; }
+        else { go(e, 'hop'); e.vz = 150; e.vx = Math.sign(dx || 1) * Math.min(sp * rnd(0.8, 1.2), Math.abs(dx) / (2 * 150 / G)); e.vy = Math.abs(dy) > 4 ? Math.sign(dy) * sp * 0.5 : 0; }
       }
     }
     else if (e.state === 'hop') { if (e.z <= 0 && e.st > 0.1) { go(e, 'idle'); e.vx = 0; e.vy = 0; } }
@@ -36,7 +43,7 @@ const AI: Record<MonKind, (e: Mon, dt: number) => void> = {
     if (e.state === 'idle' || e.state === 'walk') {
       e.face = dx >= 0 ? 1 : -1;
       if (Math.abs(dx) < 52 && Math.abs(dy) < 9 && e.cd <= 0) { go(e, 'wind'); e.vx = 0; e.vy = 0; }
-      else { seek(e, h.x - e.face * 38, h.y, sp); e.state = (e.vx || e.vy) ? 'walk' : 'idle'; }
+      else { approach(e, 38, sp); e.state = (e.vx || e.vy) ? 'walk' : 'idle'; }
     }
     else if (e.state === 'wind') { e.vx = 0; e.vy = 0; if (e.st > 0.5) { go(e, 'slash'); sfx('swing'); } }
     else if (e.state === 'slash') { if (!e.hitDone && e.st > 0.04) { e.hitDone = true; meleeHits(e, { box: [0, 46, 12, 0, 40], mult: 1, knock: 110, stun: 0.4 }, false); } if (e.st > 0.18) go(e, 'recover'); }
@@ -44,15 +51,21 @@ const AI: Record<MonKind, (e: Mon, dt: number) => void> = {
     else go(e, 'idle');
   },
   imp(e) {
-    const h = W.hero!, dx = h.x - e.x, dy = h.y - e.y, adx = Math.abs(dx), sp = W.D.monsters.imp.speed;
+    const h = W.hero!, dx = h.x - e.x, dy = h.y - e.y, adx = Math.abs(dx), M = W.D.monsters.imp, sp = M.speed, S = M.smash;
+    const near = S ? S.range : 0, close = !!S && adx < S.range;
     e.face = dx >= 0 ? 1 : -1;
     if (e.state === 'idle' || e.state === 'walk') {
-      if (e.cd <= 0 && adx >= 70 && adx < 230) { go(e, 'throw'); e.vx = 0; e.vy = 0; }
-      else if (adx < 90) { e.vx = -Math.sign(dx || 1) * sp; e.vy = (e.y < (ROOM.top + ROOM.bot) / 2 ? 1 : -1) * sp * 0.3; e.state = 'walk'; if ((e.x < 30 || e.x > ROOM.w - 30) && e.cd <= 0) { go(e, 'throw'); e.vx = 0; e.vy = 0; } }
-      else if (adx > 200) { seek(e, h.x - Math.sign(dx) * 150, h.y, sp); e.state = 'walk'; }
-      else { e.vx = 0; e.vy = Math.abs(dy) > 16 ? Math.sign(dy) * sp * 0.5 : 0; e.state = e.vy ? 'walk' : 'idle'; }
+      if (e.cd <= 0 && S && close && Math.abs(dy) < S.depth) { go(e, 'smash'); e.vx = 0; e.vy = 0; }
+      else if (e.cd <= 0 && adx >= near && adx < 230) { go(e, 'throw'); e.vx = 0; e.vy = 0; }
+      else if (adx > 200) { approach(e, 150, sp); e.state = 'walk'; }
+      else {
+        // close in: line up in depth until the slam can reach; farther off the old 16 px tolerance for throwing stays
+        const tol = close ? S!.depth - 2 : 16;
+        e.vx = 0; e.vy = Math.abs(dy) > tol ? Math.sign(dy) * sp * 0.5 : 0; e.state = e.vy ? 'walk' : 'idle';
+      }
     }
     else if (e.state === 'throw') { e.vx = 0; e.vy = 0; if (!e.hitDone && e.st > 0.45) { e.hitDone = true; throwBomb(e); } if (e.st > 0.8) { go(e, 'idle'); e.cd = rnd(2.2, 3.2); } }
+    else if (e.state === 'smash' && S) { e.vx = 0; e.vy = 0; if (!e.hitDone && e.st >= S.wind) { e.hitDone = true; smashBomb(e, S.dist, S.fuse); } if (e.st > S.wind + S.recover) { go(e, 'idle'); e.cd = rnd(2.2, 3.2); } }
     else go(e, 'idle');
   },
   boss(e) {
@@ -66,7 +79,7 @@ const AI: Record<MonKind, (e: Mon, dt: number) => void> = {
           if (rage && random() < 0.45) { go(e, 'stompW'); break; }
           if (adx > 140 && Math.abs(dy) < 28) { go(e, 'chargeW'); break; }
         }
-        seek(e, h.x - Math.sign(dx || 1) * 62, h.y, sp); e.state = (e.vx || e.vy) ? 'walk' : 'idle'; break;
+        approach(e, 62, sp); e.state = (e.vx || e.vy) ? 'walk' : 'idle'; break;
       case 'swingW': e.vx = 0; e.vy = 0; e.armor = true; if (e.st > (rage ? 0.5 : 0.65)) go(e, 'swing'); break;
       case 'swing': e.armor = true; if (!e.hitDone && e.st > 0.05) { e.hitDone = true; meleeHits(e, { box: [-8, 86, 20, 0, 64], mult: 1, knock: 160, lift: 260, stun: 0.6 }, false); shake(5); sfx('slam'); dust(e.x + e.face * 60, e.y, 10); } if (e.st > 0.28) go(e, 'recover'); break;
       case 'chargeW': e.vx = 0; e.vy = 0; e.armor = true; e.face = dx >= 0 ? 1 : -1; e.cdir = e.face; if (e.st > 0.6) { go(e, 'charge'); sfx('roar'); } break;
