@@ -1,0 +1,123 @@
+// Data-driven boss AI (BACKLOG 22): each boss's moves live in data/bosses.json. When its cooldown is up it picks, by
+// `weight`, one of the moves it can reach (distance, depth, `rage` matching the phase); with none in reach it walks up.
+// Each move is carried out by the executor named by its `do`.
+import { fmt, TXT } from './text';
+import { random } from './rng';
+import { G, ROOM } from './consts';
+import { W, sfx } from './state';
+import { banner, dbgBox, dust, shake } from './fx';
+import { boxHit, go, hitTarget, meleeHits } from './combat';
+import { bossRing } from './projectiles';
+import { chargeEnd, chargeLane, ringZone, type Ellipse, type Lane } from './zones';
+import { bossOf } from './rooms';
+import { approach, cdOf } from './walk';
+import type { BossAttack } from './data';
+import type { Mon } from './types';
+
+/** How one kind of move (`do`) runs: `wind` every frame of the wind-up, `act` every frame of the attack after it. */
+interface Exec {
+  wind(e: Mon, A: BossAttack, windT: number, dt: number): void;
+  act?(e: Mon, A: BossAttack, dt: number): void;
+}
+
+const rageOn = (e: Mon): boolean => e.phase === 2;
+const windOf = (e: Mon, A: BossAttack): number => (rageOn(e) ? A.rageWind ?? A.wind : A.wind);
+
+/** Ends a move: recovery time from the move, then its cooldown (drawn now, used after the recovery). */
+function recover(e: Mon, A: BossAttack): void {
+  e.vx = 0; go(e, 'recover'); e.rec = rageOn(e) ? A.rageRecover ?? A.recover : A.recover; e.atkCd = cdOf(A);
+}
+
+export const EXEC: Partial<Record<BossAttack['do'], Exec>> = {
+  /** A swing with an attack box: stand still through the wind-up, one hit at `hitAt`, the attack lasts `active`. */
+  box: {
+    wind(e, _A, w) { e.vx = 0; e.vy = 0; if (e.st > w) go(e, 'act'); },
+    act(e, A) {
+      if (!e.hitDone && e.st > (A.hitAt ?? 0)) {
+        e.hitDone = true; meleeHits(e, { box: A.box!, ...A.hit }, false); shake(5); sfx('slam'); dust(e.x + e.face * (A.box![1] * 0.7), e.y, 10);
+      }
+      if (e.st > (A.active ?? 0)) recover(e, A);
+    },
+  },
+  /** A charge along a line: aim at the hero through the wind-up (the aim line in render/warnings.ts follows `cdir`), then run. */
+  dash: {
+    wind(e, _A, w) {
+      const dx = W.hero!.x - e.x; e.vx = 0; e.vy = 0; e.face = dx >= 0 ? 1 : -1; e.cdir = e.face;
+      if (e.st > w) { go(e, 'act'); e.cx = chargeEnd(e, _A); sfx('roar'); }
+    },
+    act(e, A, dt) {
+      const h = W.hero!, box = A.box!;
+      // last step lands exactly on the stop point, so the charge never runs past its aim line
+      const step = e.cdir * (A.speed ?? 0); e.vx = Math.abs(e.cx - e.x) < Math.abs(step * dt) ? (e.cx - e.x) / dt : step;
+      e.vy = 0; if (random() < 0.5) dust(e.x - e.cdir * 14, e.y, 1); dbgBox(e, box, 0.04);
+      if (!e.hitDone && boxHit(e, box, h)) { e.hitDone = true; hitTarget(e, h, A.hit, e.x); }
+      // it stops where the aim line ends (`time` at full speed, or the wall margin); the time check is only a safety net
+      // for a charge slowed by knockback
+      const wall = e.x <= (A.wall ?? 0) || e.x >= ROOM.w - (A.wall ?? 0), done = e.cdir > 0 ? e.x >= e.cx : e.x <= e.cx;
+      if (e.st > (A.time ?? 0) + 0.1 || wall || done) { if (wall) { shake(6); sfx('slam'); } recover(e, A); }
+    },
+  },
+  /** Crouch, then jump so it lands (and the shock ring goes out) `wind` s after the wind-up started. */
+  ring: {
+    wind(e, A, w) {
+      e.vx = 0; e.vy = 0; const air = 2 * (A.vz ?? 0) / G;
+      if (!e.jumped && e.st >= w - air) { e.jumped = true; e.vz = A.vz ?? 0; }
+      if (e.jumped && e.z <= 0 && e.vz <= 0 && e.st >= w) { bossRing(e, A); recover(e, A); }
+    },
+  },
+};
+
+/** The move the boss is doing (wind-up or attack); undefined when none. */
+export const bossMove = (e: Mon): BossAttack | undefined => (e.mv ? bossOf(e).attacks[e.mv] : undefined);
+
+/**
+ * The ground warning a boss shows now (render/warnings.ts draws it): a charge's aim line through its wind-up, a jump's
+ * shock-ring reach through its wind-up; null when none. Shapes come from logic/zones.ts, the same as the hit checks.
+ */
+export function bossWarning(e: Mon): { lane: Lane } | { ring: Ellipse } | null {
+  const A = bossMove(e);
+  if (!A || e.dead || e.state !== 'wind') return null;
+  if (A.do === 'dash') return { lane: chargeLane(e, A) };
+  if (A.do === 'ring') return { ring: ringZone(e.x, e.y, A) };
+  return null;
+}
+
+/** The hero is in reach of move A: horizontal distance in [minReach, reach), depth difference under `depth`. */
+const inReach = (A: BossAttack, adx: number, ady: number): boolean =>
+  (A.reach === undefined || adx < A.reach) && (A.minReach === undefined || adx >= A.minReach) && (A.depth === undefined || ady < A.depth);
+
+/** Picks a move by weight among those that can be used now; null when none is in reach. One random draw only when there is a choice. */
+function pickMove(e: Mon): string | null {
+  const h = W.hero!, adx = Math.abs(h.x - e.x), ady = Math.abs(h.y - e.y), rage = rageOn(e);
+  const can = Object.entries(bossOf(e).attacks).filter(([, A]) => EXEC[A.do] && (!A.rage || rage) && inReach(A, adx, ady));
+  if (can.length < 2) return can[0]?.[0] ?? null;
+  let r = random() * can.reduce((s, [, A]) => s + A.weight, 0);
+  for (const [k, A] of can) { r -= A.weight; if (r < 0) return k; }
+  return can[can.length - 1][0];
+}
+
+export function bossAI(e: Mon, dt: number): void {
+  const h = W.hero!, dx = h.x - e.x, M = bossOf(e), rage = rageOn(e), sp = M.speed * (rage ? M.rageSpeed : 1);
+  if (e.phase === 1 && e.hp < e.maxHp * 0.5) { e.phase = 2; banner(fmt(TXT.bannerRage, { name: M.name })); sfx('roar'); shake(4); }
+  switch (e.state) {
+    case 'idle': case 'walk': {
+      e.face = dx >= 0 ? 1 : -1;
+      const k = e.cd <= 0 ? pickMove(e) : null;
+      if (k) { go(e, 'wind'); e.mv = k; if (M.attacks[k].do === 'dash') e.cdir = e.face; break; }
+      approach(e, M.gap, sp); e.state = (e.vx || e.vy) ? 'walk' : 'idle'; break;
+    }
+    case 'wind': { const A = bossMove(e); if (!A) { go(e, 'idle'); break; } EXEC[A.do]!.wind(e, A, windOf(e, A), dt); break; }
+    case 'act': { const A = bossMove(e), f = A && EXEC[A.do]?.act; if (!A || !f) { go(e, 'idle'); break; } f(e, A, dt); break; }
+    case 'recover': e.vx *= 0.8; e.vy = 0; if (e.st > e.rec) { go(e, 'idle'); e.cd = e.atkCd * (rage ? M.rageCd : 1); } break;
+    case 'flinch': e.vx *= 0.8; if (e.st > 0.2) go(e, 'idle'); break;
+    case 'interrupted': e.vx = 0; e.vy = 0; if (e.st > M.brkStun) { go(e, 'idle'); e.cd = 0.3; } break;
+    default: go(e, 'idle');
+  }
+}
+
+/** Knockback from hits; it never pushes the boss closer than `pushWall` to a wall, so it is not pinned half off-screen. */
+export function pushBack(e: Mon, dt: number): void {
+  const M = bossOf(e), wall = M.pushWall, nx = e.x + e.kb * dt;
+  if ((e.kb < 0 && nx < wall) || (e.kb > 0 && nx > ROOM.w - wall)) e.kb = 0; else e.x = nx;
+  e.kb *= M.pushDecay; if (Math.abs(e.kb) < 1) e.kb = 0;
+}

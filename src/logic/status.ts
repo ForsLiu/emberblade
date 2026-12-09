@@ -2,6 +2,7 @@
 // overlay all ask, so what is drawn is what happens.
 import { W } from './state';
 import type { Actor } from './types';
+import { bossOf } from './rooms';
 
 export type Status = 'inv' | 'armor' | null;
 
@@ -14,5 +15,6 @@ export function statusOf(e: Actor): Status {
   if (e.dead) return null;
   if (e.state === 'spawn' || e.inv > 0) return 'inv';
   if (e.kind === 'hero') return e.state === 'move' && e.move?.armor ? 'armor' : null;
-  return W.D.monsters[e.kind].armor?.includes(e.state) ? 'armor' : null;
+  const armor = e.kind === 'boss' ? bossOf(e).armor : W.D.monsters[e.kind].armor;
+  return (armor as string[] | undefined)?.includes(e.state) ? 'armor' : null;
 }

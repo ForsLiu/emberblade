@@ -1,27 +1,13 @@
-// Monster AI (slime, skeleton, imp, boss), shared monster states and crowd separation.
-import { fmt, TXT } from './text';
-import { random } from './rng';
-import { G, LAMP_ORANGE, ROOM, type MonKind } from './consts';
+// Monster AI (slime, skeleton, imp; bosses in ./boss), shared monster states and crowd separation.
+import { G, LAMP_ORANGE, type MonKind } from './consts';
 import { W, sfx } from './state';
 import { rnd } from './util';
-import { banner, dbgBox, dbgPush, dissolve, dust, shake } from './fx';
-import { boxHit, go, hitTarget, meleeHits } from './combat';
-import { bossRing, smashBomb, throwBomb } from './projectiles';
-import { chargeEnd } from './zones';
-import { monName } from './rooms';
+import { dbgPush, dissolve, dust, shake } from './fx';
+import { go, hitTarget, meleeHits } from './combat';
+import { smashBomb, throwBomb } from './projectiles';
+import { bossAI, pushBack } from './boss';
+import { approach, cdOf } from './walk';
 import type { Mon } from './types';
-import type { AttackData } from './data';
-
-/**
- * Walks toward the hero until within `gap` px horizontally, lining up in depth. Closer than `gap` it holds its ground:
- * monsters never back away (docs/PILLARS.md 怪物不逃跑, BACKLOG 18).
- */
-function approach(e: Mon, gap: number, sp: number): void {
-  const h = W.hero!, dx = h.x - e.x, dy = h.y - e.y;
-  e.vx = Math.abs(dx) > gap + 3 ? Math.sign(dx) * sp : 0; e.vy = Math.abs(dy) > 2 ? Math.sign(dy) * sp * 0.6 : 0;
-}
-
-const cdOf = (A: AttackData): number => (A.cd ? rnd(A.cd[0], A.cd[1]) : 0);
 
 const AI: Record<MonKind, (e: Mon, dt: number) => void> = {
   slime(e) {
@@ -75,55 +61,8 @@ const AI: Record<MonKind, (e: Mon, dt: number) => void> = {
     else if (e.state === 'smash') { e.vx = 0; e.vy = 0; if (!e.hitDone && e.st >= S.wind) { e.hitDone = true; smashBomb(e, S); } if (e.st > S.wind + S.recover) { go(e, 'idle'); e.cd = cdOf(S); } }
     else go(e, 'idle');
   },
-  boss(e, dt) {
-    const h = W.hero!, dx = h.x - e.x, dy = h.y - e.y, adx = Math.abs(dx), M = W.D.monsters.boss, rage = e.phase === 2, sp = M.speed * (rage ? M.rageSpeed ?? 1 : 1);
-    const { swing, charge, stomp } = M.attacks, wind = (A: AttackData) => (rage ? A.rageWind ?? A.wind : A.wind);
-    const recover = (A: AttackData) => { e.vx = 0; go(e, 'recover'); e.rec = rage ? A.rageRecover ?? A.recover : A.recover; e.atkCd = cdOf(A); };
-    if (e.phase === 1 && e.hp < e.maxHp * 0.5) { e.phase = 2; banner(fmt(TXT.bannerRage, { name: monName('boss') })); sfx('roar'); shake(4); }
-    switch (e.state) {
-      case 'idle': case 'walk':
-        e.face = dx >= 0 ? 1 : -1;
-        if (e.cd <= 0) {
-          if (adx < (swing.reach ?? 0) && Math.abs(dy) < (swing.depth ?? 0)) { go(e, 'swingW'); break; }
-          if (rage && random() < (stomp.chance ?? 0)) { go(e, 'stompW'); break; }
-          if (adx > (charge.minReach ?? 0) && Math.abs(dy) < (charge.depth ?? 0)) { go(e, 'chargeW'); e.cdir = e.face; break; }
-        }
-        approach(e, M.gap ?? 0, sp); e.state = (e.vx || e.vy) ? 'walk' : 'idle'; break;
-      case 'swingW': e.vx = 0; e.vy = 0; if (e.st > wind(swing)) go(e, 'swing'); break;
-      case 'swing': if (!e.hitDone && e.st > (swing.hitAt ?? 0)) { e.hitDone = true; meleeHits(e, { box: swing.box!, ...swing.hit }, false); shake(5); sfx('slam'); dust(e.x + e.face * 60, e.y, 10); } if (e.st > (swing.active ?? 0)) recover(swing); break;
-      // the aim line (render/warnings.ts) follows cdir during the wind-up
-      case 'chargeW': e.vx = 0; e.vy = 0; e.face = dx >= 0 ? 1 : -1; e.cdir = e.face; if (e.st > wind(charge)) { go(e, 'charge'); e.cx = chargeEnd(e, charge); sfx('roar'); } break;
-      case 'charge': {
-        const box = charge.box!;
-        // last step lands exactly on the stop point, so the charge never runs past its aim line
-        const step = e.cdir * (charge.speed ?? 0); e.vx = Math.abs(e.cx - e.x) < Math.abs(step * dt) ? (e.cx - e.x) / dt : step;
-        e.vy = 0; if (random() < 0.5) dust(e.x - e.cdir * 14, e.y, 1); dbgBox(e, box, 0.04);
-        if (!e.hitDone && boxHit(e, box, h)) { e.hitDone = true; hitTarget(e, h, charge.hit, e.x); }
-        // it stops where the aim line ends (`time` at full speed, or the wall margin); the time check is only a safety net
-        // for a charge slowed by knockback
-        const wall = e.x <= (charge.wall ?? 0) || e.x >= ROOM.w - (charge.wall ?? 0), done = e.cdir > 0 ? e.x >= e.cx : e.x <= e.cx;
-        if (e.st > (charge.time ?? 0) + 0.1 || wall || done) { if (wall) { shake(6); sfx('slam'); } recover(charge); } break;
-      }
-      case 'stompW': {
-        // crouch, then jump so it lands (and the ring goes out) `wind` s after the wind-up started
-        e.vx = 0; e.vy = 0; const air = 2 * (stomp.vz ?? 0) / G;
-        if (!e.jumped && e.st >= wind(stomp) - air) { e.jumped = true; e.vz = stomp.vz ?? 0; }
-        if (e.jumped && e.z <= 0 && e.vz <= 0 && e.st >= wind(stomp)) { bossRing(e, stomp); recover(stomp); } break;
-      }
-      case 'recover': e.vx *= 0.8; e.vy = 0; if (e.st > e.rec) { go(e, 'idle'); e.cd = e.atkCd * (rage ? M.rageCd ?? 1 : 1); } break;
-      case 'flinch': e.vx *= 0.8; if (e.st > 0.2) go(e, 'idle'); break;
-      case 'interrupted': e.vx = 0; e.vy = 0; if (e.st > (M.brkStun ?? 0)) { go(e, 'idle'); e.cd = 0.3; } break;
-      default: go(e, 'idle');
-    }
-  },
+  boss: bossAI,
 };
-
-/** Knockback from hits; it never pushes the boss closer than `pushWall` to a wall, so it is not pinned half off-screen. */
-function pushBack(e: Mon, dt: number): void {
-  const M = W.D.monsters.boss, wall = M.pushWall ?? 0, nx = e.x + e.kb * dt;
-  if ((e.kb < 0 && nx < wall) || (e.kb > 0 && nx > ROOM.w - wall)) e.kb = 0; else e.x = nx;
-  e.kb *= M.pushDecay ?? 0; if (Math.abs(e.kb) < 1) e.kb = 0;
-}
 
 export function updateMon(e: Mon, dt: number): void {
   const hero = W.hero;
@@ -137,7 +76,7 @@ export function updateMon(e: Mon, dt: number): void {
       return;
     case 'hurt': e.vx *= 0.85; e.vy = 0; e.stun -= dt; if (e.stun <= 0) { go(e, 'idle'); e.juggle = 0; e.bounced = false; } return;
     case 'air': return;
-    case 'down': e.vx *= 0.8; e.vy = 0; if (e.st >= 0.8) { go(e, 'getup'); e.inv = W.D.monsters[e.kind].getupInv ?? 0; } return;
+    case 'down': e.vx *= 0.8; e.vy = 0; if (e.st >= 0.8) { go(e, 'getup'); e.inv = e.kind === 'boss' ? 0 : W.D.monsters[e.kind].getupInv ?? 0; } return;
     case 'getup': e.vx = 0; if (e.st >= 0.3) { go(e, 'idle'); e.juggle = 0; e.bounced = false; } return;
     case 'dead': e.vx *= 0.9; e.vy = 0; if (e.z <= 0 && e.st > (e.kind === 'boss' ? 1.8 : 0.75)) { dissolve(e); e.remove = true; } return;
   }

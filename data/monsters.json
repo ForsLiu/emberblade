@@ -17,28 +17,5 @@
       "throw": { "kind": "projectile", "wind": 0.5, "delay": 0.9, "recover": 0.35, "minReach": 70, "reach": 230, "radius": 30, "hitDepth": 14, "top": 30, "jitter": [10, 6], "cd": [2.2, 3.2], "hit": { "mult": 1, "knock": 150, "lift": 220, "stun": 0.6 } },
       "smash": { "kind": "area", "wind": 0.4, "delay": 0.6, "recover": 0.35, "reach": 70, "depth": 14, "dist": 16, "radius": 30, "hitDepth": 14, "top": 30, "cd": [2.2, 3.2], "hit": { "mult": 1, "knock": 150, "lift": 220, "stun": 0.6 } }
     }
-  },
-  "boss": {
-    "name": "老霍克",
-    "hp": 6000,
-    "atk": 130,
-    "speed": 36,
-    "bars": 5,
-    "armor": ["swingW", "swing", "chargeW", "charge", "stompW"],
-    "push": 40,
-    "pushHeavy": 110,
-    "pushDecay": 0.85,
-    "pushWall": 50,
-    "brkStun": 0.6,
-    "brkCd": 5,
-    "gold": [180, 240],
-    "gap": 62,
-    "rageSpeed": 1.3,
-    "rageCd": 0.7,
-    "attacks": {
-      "swing": { "kind": "sweep", "wind": 0.65, "rageWind": 0.6, "hitAt": 0.05, "active": 0.28, "recover": 1.05, "rageRecover": 0.75, "reach": 80, "depth": 18, "box": [-8, 86, 20, 0, 64], "cd": [0.6, 1.3], "hit": { "mult": 1, "knock": 160, "lift": 260, "stun": 0.6 } },
-      "charge": { "kind": "line", "wind": 0.8, "rageWind": 0.8, "recover": 1.05, "rageRecover": 0.75, "minReach": 140, "depth": 28, "speed": 270, "time": 1.0, "wall": 40, "box": [0, 34, 18, 0, 60], "cd": [0.6, 1.3], "hit": { "mult": 0.9, "knock": 220, "lift": 200, "stun": 0.6 } },
-      "stomp": { "kind": "screen", "wind": 1.2, "rageWind": 1.2, "recover": 1.05, "rageRecover": 0.75, "chance": 0.45, "vz": 330, "radius": 200, "speed": 200, "band": 9, "yScale": 2.6, "top": 8, "cd": [0.6, 1.3], "hit": { "mult": 0.8, "knock": 100, "lift": 180, "stun": 0.5 } }
-    }
   }
 }

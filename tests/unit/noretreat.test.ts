@@ -8,6 +8,7 @@ import { resetRun, tick } from '../../src/logic/flow';
 import { makeMon } from '../../src/logic/combat';
 import { fixSeed } from '../../src/logic/rng';
 import type { Mon } from '../../src/logic/types';
+import { bossMove } from '../../src/logic/boss';
 
 /** Reactions to the hero's hits; movement in them is not the monster's own choice. */
 const PUSHED = new Set(['spawn', 'hurt', 'air', 'down', 'getup', 'dead', 'flinch', 'interrupted']);
@@ -15,7 +16,7 @@ const PUSHED = new Set(['spawn', 'hurt', 'air', 'down', 'getup', 'dead', 'flinch
  * Dashing attacks: the direction is locked toward the hero when the attack starts (checked below), and the dash may carry
  * the monster past a hero who does not dodge. That follow-through is part of the attack, not running away.
  */
-const DASH = new Set(['lunge', 'charge']);
+const dashing = (m: Mon, s: string): boolean => s === 'lunge' || (m.kind === 'boss' && s === 'act' && bossMove(m)?.do === 'dash');
 
 beforeEach(() => {
   W.D = clone(DEFAULT_DATA);
@@ -29,10 +30,10 @@ afterEach(() => { fixSeed(null); });
  * Runs 20 s with one monster and an idle, unkillable hero. Returns the largest stretch by which the monster's own movement
  * widened the horizontal gap to the hero (a running sum that drops back to 0 whenever it closes in again).
  */
-function worstRetreat(kind: MonKind, offset: number, seed: number): { worst: number; badDash: number } {
+function worstRetreat(kind: MonKind, offset: number, seed: number, bid?: string): { worst: number; badDash: number } {
   fixSeed(seed); resetRun();
   const h = W.hero!; h.x = 520; h.y = 222;
-  const m: Mon = makeMon(kind, h.x + offset, h.y + (offset > 0 ? 8 : -8)); W.ents.push(m);
+  const m: Mon = makeMon(kind, h.x + offset, h.y + (offset > 0 ? 8 : -8), bid); W.ents.push(m);
   game.wave = 99; // keep nextWave() from adding monsters when this one is down
   let run = 0, worst = 0, badDash = 0, dashSeen = false;
   for (let i = 0; i < 20 * 60; i++) {
@@ -41,9 +42,9 @@ function worstRetreat(kind: MonKind, offset: number, seed: number): { worst: num
     if (m.remove || m.dead) break;
     const s1 = m.state;
     // a dash must set off toward the hero, unless they overlap (within half the hero's width) and any direction is fair
-    if (!DASH.has(s1)) dashSeen = false;
+    if (!dashing(m, s1)) dashSeen = false;
     else if (!dashSeen && m.vx !== 0) { dashSeen = true; if (Math.abs(h.x - x0) > h.w / 2 && Math.sign(m.vx) !== Math.sign(h.x - x0)) badDash++; }
-    if (PUSHED.has(s0) || PUSHED.has(s1) || DASH.has(s0) || DASH.has(s1) || kb0 !== 0 || m.kb !== 0) continue;
+    if (PUSHED.has(s0) || PUSHED.has(s1) || dashing(m, s0) || dashing(m, s1) || kb0 !== 0 || m.kb !== 0) continue;
     const own = Math.abs(h.x - m.x) - Math.abs(h.x - x0);
     run = Math.max(0, run + own); worst = Math.max(worst, run);
   }
@@ -51,12 +52,16 @@ function worstRetreat(kind: MonKind, offset: number, seed: number): { worst: num
 }
 
 describe('monsters never run away (BACKLOG 18)', () => {
-  for (const kind of MON_KINDS) {
-    it(`${kind}: its own movement never widens the gap by more than 10 px`, () => {
+  // every small monster kind, and every boss in data/bosses.json (BACKLOG 22)
+  const who: [MonKind, string | undefined][] = [...MON_KINDS.filter((k) => k !== 'boss').map((k): [MonKind, undefined] => [k, undefined]),
+    ...Object.keys(DEFAULT_DATA.bosses).map((id): [MonKind, string] => ['boss', id])];
+  for (const [kind, bid] of who) {
+    const name = bid ?? kind;
+    it(`${name}: its own movement never widens the gap by more than 10 px`, () => {
       for (const offset of [-260, -120, -60, -30, 0, 30, 60, 120, 260]) for (const seed of [1, 2, 3]) {
-        const r = worstRetreat(kind, offset, seed);
-        expect({ kind, offset, seed, ...r }).toEqual({ kind, offset, seed, worst: expect.any(Number), badDash: 0 });
-        expect(r.worst, `${kind} start ${offset} seed ${seed}`).toBeLessThanOrEqual(10);
+        const r = worstRetreat(kind, offset, seed, bid);
+        expect({ name, offset, seed, ...r }).toEqual({ name, offset, seed, worst: expect.any(Number), badDash: 0 });
+        expect(r.worst, `${name} start ${offset} seed ${seed}`).toBeLessThanOrEqual(10);
       }
     });
   }

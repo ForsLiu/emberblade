@@ -29,15 +29,16 @@ const D = DEFAULT_DATA.dungeons;
 describe('the three dungeons (SPEC M1 内容)', () => {
   it('are 黑泥洼, 旧矿坑, 灰烬林 with bosses 老霍克, “火桶”巴克, 铁笼匠哈罗德', () => {
     expect(D.map((d) => d.name)).toEqual(['黑泥洼', '旧矿坑', '灰烬林']);
-    expect(D.map((d) => d.boss)).toEqual(['老霍克', '“火桶”巴克', '铁笼匠哈罗德']);
-    D.forEach((_, i) => { run(i); expect(monName('boss')).toBe(D[i].boss); });
+    expect(D.map((d) => DEFAULT_DATA.bosses[d.boss].name)).toEqual(['老霍克', '“火桶”巴克', '铁笼匠哈罗德']);
+    D.forEach((_, i) => { run(i); expect(monName('boss')).toBe(DEFAULT_DATA.bosses[D[i].boss].name); expect(makeMon('boss', 100, 100).bid).toBe(D[i].boss); });
     expect(monName('slime')).toBe('夜泥怪');
   });
 
   it('use the boss palettes from docs/ART.md', () => {
-    expect(D[0].colors).toEqual({ body: '#4a4f5c', light: '#6c7280', dark: '#353946', accent: '#7a4b35' });
-    expect(D[1].colors).toEqual({ body: '#7a4b2a', light: '#a8703f', dark: '#4a2c18', accent: '#d92b2b' });
-    expect(D[2].colors).toEqual({ body: '#3a4a8a', light: '#5a6aa8', dark: '#252f52', accent: '#c9a24a' });
+    const B = DEFAULT_DATA.bosses;
+    expect(B.hawk.colors).toEqual({ body: '#4a4f5c', light: '#6c7280', dark: '#353946', accent: '#7a4b35' });
+    expect(B.buck.colors).toEqual({ body: '#7a4b2a', light: '#a8703f', dark: '#4a2c18', accent: '#d92b2b' });
+    expect(B.harold.colors).toEqual({ body: '#3a4a8a', light: '#5a6aa8', dark: '#252f52', accent: '#c9a24a' });
   });
 
   it('have the monsters SPEC lists: 黑泥洼 slimes and skeletons, 旧矿坑 skeletons and imps, 灰烬林 all three', () => {
@@ -47,18 +48,20 @@ describe('the three dungeons (SPEC M1 内容)', () => {
     expect(kinds(2)).toEqual(['imp', 'skeleton', 'slime']);
   });
 
-  it('get stronger in order: monster HP and attack are multiplied per dungeon', () => {
+  it('get stronger in order: monster HP and attack are multiplied per dungeon; bosses carry their own final numbers (BACKLOG 22)', () => {
     const m = D.map((d) => d.mult!);
     expect(m[0]).toEqual({ hp: 1, atk: 1 });
     for (const k of ['hp', 'atk'] as const) { expect(m[1][k]).toBeGreaterThan(m[0][k]); expect(m[2][k]).toBeGreaterThan(m[1][k]); }
     for (let i = 0; i < 3; i++) {
       run(i);
-      for (const kind of ['slime', 'boss'] as const) {
-        const e = makeMon(kind, 100, 100), M = W.D.monsters[kind];
-        expect(e.maxHp).toBe(Math.round(M.hp * m[i].hp)); expect(e.hp).toBe(e.maxHp);
-        expect(e.atk).toBe(Math.round(M.atk * m[i].atk));
-      }
+      const e = makeMon('slime', 100, 100), M = W.D.monsters.slime;
+      expect(e.maxHp).toBe(Math.round(M.hp * m[i].hp)); expect(e.hp).toBe(e.maxHp);
+      expect(e.atk).toBe(Math.round(M.atk * m[i].atk));
+      const b = makeMon('boss', 100, 100);
+      expect([b.maxHp, b.hp, b.atk]).toEqual([W.D.bosses[D[i].boss].hp, W.D.bosses[D[i].boss].hp, W.D.bosses[D[i].boss].atk]);
     }
+    // the M1 numbers: the shared boss (6000 / 130) times the old dungeon multipliers
+    expect(D.map((d) => [DEFAULT_DATA.bosses[d.boss].hp, DEFAULT_DATA.bosses[d.boss].atk])).toEqual([[6000, 130], [8400, 156], [11400, 189]]);
     // A dungeon without `mult` (data editor) uses ×1
     delete W.D.dungeons[1].mult; run(1);
     expect(monMult()).toEqual({ hp: 1, atk: 1 });
@@ -131,10 +134,12 @@ describe('drop tables', () => {
     const d = clone(DEFAULT_DATA);
     d.dungeons[1].drops!.boss[2] = '月光剑';
     expect(dataIssues(d)).toEqual(['dungeons[1].drops.boss[2] 里的装备 "月光剑" 不存在（看 equipment 里的 name）']);
-    const bad = merge(clone(DEFAULT_DATA), { dungeons: [{ name: 'x', rooms: [[[['slime', 1]]]], mult: { hp: 0, atk: 1 }, colors: { body: 'red', light: '#000000', dark: '#000000', accent: '#000000' } }] }) as GameData;
+    const bad = merge(clone(DEFAULT_DATA), { dungeons: [{ name: 'x', boss: 'hawk', rooms: [[[['slime', 1]]]], mult: { hp: 0, atk: 1 } }], bosses: { hawk: { colors: { body: 'red' } } } }) as GameData;
     const m = checkData(bad);
     expect(m).toContain('dungeons[0].mult.hp 不能小于 0.1');
-    expect(m).toContain('dungeons[0].colors.body');
+    expect(m).toContain('bosses.hawk.colors.body');
+    const nb = clone(DEFAULT_DATA); nb.dungeons[2].boss = 'nobody';
+    expect(dataIssues(nb)).toEqual(['dungeons[2].boss 里的首领 "nobody" 不存在（看 bosses 里的编号：hawk、buck、harold）']);
   });
 });
 

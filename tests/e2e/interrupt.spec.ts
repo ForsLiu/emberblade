@@ -27,7 +27,7 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_port', VIEWPO
     await page.evaluate(() => {
       const G = window.__game, b = G.game.boss, h = G.hero;
       h.x = b.x - 50; h.y = b.y; h.face = 1; b.face = -1;
-      b.state = 'swingW'; b.st = 0; b.brkCd = 0; G.game.frozen = true;
+      b.state = 'wind'; b.mv = 'swing'; b.st = 0; b.brkCd = 0; G.game.frozen = true;
     });
     await page.waitForTimeout(250);
     await page.screenshot({ path: `${SHOTS}/${tag}_boss_windup.png` });
@@ -48,10 +48,10 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_port', VIEWPO
     // the next wind-up during the cooldown is not interrupted
     const again = await page.evaluate(() => {
       const G = window.__game, b = G.game.boss;
-      b.state = 'chargeW'; b.st = 0; G.hitTarget(G.hero, b, G.D.moves.atk3.hits[0], G.hero.x);
+      b.state = 'wind'; b.mv = 'charge'; b.st = 0; G.hitTarget(G.hero, b, G.D.moves.atk3.hits[0], G.hero.x);
       return [b.state, G.stats().bossInterrupts];
     });
-    expect(again).toEqual(['chargeW', 1]);
+    expect(again).toEqual(['wind', 1]);
     expect(errors).toEqual([]);
     await ctx.close();
   });

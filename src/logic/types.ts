@@ -50,6 +50,8 @@ export interface Mon extends ActorBase {
   cdir: number; cx: number;
   /** Boss recovery time and the cooldown drawn for after it (from the attack that just ended). */
   rec: number; atkCd: number;
+  /** Boss only: its id in data/bosses.json and the move it is doing (BACKLOG 22); '' otherwise. */
+  bid: string; mv: string;
 }
 
 export type Actor = Hero | Mon;

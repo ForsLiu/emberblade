@@ -3,7 +3,8 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import fs from 'node:fs';
 import { G, STEP } from '../../src/logic/consts';
-import { ATTACK_KINDS, clone, DEFAULT_DATA, type AttackData, type AttackKind } from '../../src/logic/data';
+import { ATTACK_KINDS, clone, DEFAULT_DATA, type AttackData, type AttackKind, type BossAttack, type BossData, type GameData } from '../../src/logic/data';
+import { bossWarning, EXEC } from '../../src/logic/boss';
 import { game, W, save, newSave } from '../../src/logic/state';
 import { inp } from '../../src/logic/input';
 import { resetRun, tick } from '../../src/logic/flow';
@@ -25,8 +26,12 @@ function pillarsMinimums(): Record<AttackKind, number> {
   return out as Record<AttackKind, number>;
 }
 const MIN = pillarsMinimums();
-const attacks = (): [string, AttackData][] =>
-  Object.entries(DEFAULT_DATA.monsters).flatMap(([kind, m]) => Object.entries(m.attacks).map(([name, a]) => [`${kind}.${name}`, a] as [string, AttackData]));
+const attacks = (D: GameData = DEFAULT_DATA): [string, AttackData][] => [
+  ...Object.entries(D.monsters).flatMap(([kind, m]) => Object.entries(m.attacks).map(([name, a]) => [`${kind}.${name}`, a] as [string, AttackData])),
+  ...Object.entries(D.bosses).flatMap(([id, b]) => Object.entries(b.attacks).map(([name, a]) => [`${id}.${name}`, a] as [string, AttackData])),
+];
+const bossMoves = (): [string, string, BossAttack][] =>
+  Object.entries(DEFAULT_DATA.bosses).flatMap(([id, b]) => Object.entries(b.attacks).map(([name, a]) => [id, name, a] as [string, string, BossAttack]));
 
 describe('attack data (BACKLOG 19)', () => {
   it('the PILLARS table has all six categories', () => {
@@ -37,8 +42,13 @@ describe('attack data (BACKLOG 19)', () => {
   it('every monster and boss attack is in the data, with a category', () => {
     expect(attacks().map(([n, a]) => `${n}:${a.kind}`)).toEqual([
       'slime.bite:melee', 'skeleton.slash:melee', 'imp.throw:projectile', 'imp.smash:area',
-      'boss.swing:sweep', 'boss.charge:line', 'boss.stomp:screen',
+      ...['hawk', 'buck', 'harold'].flatMap((id) => [`${id}.swing:sweep`, `${id}.stomp:screen`, `${id}.charge:line`]),
     ]);
+  });
+
+  it('every boss move has an executor (logic/boss.ts EXEC) and each dungeon names a boss in data/bosses.json', () => {
+    for (const [id, name, a] of bossMoves()) expect(EXEC[a.do], `${id}.${name}: do ${a.do}`).toBeDefined();
+    expect(DEFAULT_DATA.dungeons.map((d) => d.boss)).toEqual(['hawk', 'buck', 'harold']);
   });
 
   it('wind-ups (rage ones too) are not below the PILLARS minimum for their category', () => {
@@ -54,7 +64,7 @@ describe('attack data (BACKLOG 19)', () => {
   });
 
   it('the ones the feedback asked to fix', () => {
-    const b = DEFAULT_DATA.monsters.boss.attacks, i = DEFAULT_DATA.monsters.imp.attacks;
+    const b = DEFAULT_DATA.bosses.hawk.attacks, i = DEFAULT_DATA.monsters.imp.attacks;
     expect(b.charge.wind).toBeGreaterThanOrEqual(0.8);
     expect(b.swing.rageWind).toBeGreaterThanOrEqual(0.6);
     expect(b.stomp.wind).toBeGreaterThanOrEqual(1.2);
@@ -79,25 +89,28 @@ afterEach(() => { fixSeed(null); });
 function run(sec: number, done: () => boolean = () => false): number {
   let t = 0; for (; t < sec && !done(); t += STEP) tick(STEP); return t;
 }
-function boss(x: number, y: number): Mon {
-  const b = makeMon('boss', x, y); b.state = 'idle'; b.inv = 0; b.cd = 99; W.ents.push(b); game.boss = b; return b;
+function boss(x: number, y: number, bid = 'hawk'): Mon {
+  const b = makeMon('boss', x, y, bid); b.state = 'idle'; b.inv = 0; b.cd = 99; W.ents.push(b); game.boss = b; return b;
 }
+/** Starts boss move `mv` (its wind-up) right now. */
+function start(b: Mon, mv: string): void { go(b, 'wind'); b.mv = mv; }
+const HAWK = () => W.D.bosses.hawk.attacks;
 const hurt = (hp0: number) => W.hero!.hp < hp0;
 
 describe('wind-up timing in play', () => {
   it('the shock ring goes out the stomp wind-up time after it starts', () => {
     const h = W.hero!; h.x = 200; h.y = 222;
-    const b = boss(520, 222), A = W.D.monsters.boss.attacks.stomp; go(b, 'stompW');
+    const b = boss(520, 222), A = HAWK().stomp; start(b, 'stomp');
     const t = run(3, () => W.projs.some((p) => p.k === 'ring'));
     expect(t).toBeGreaterThanOrEqual(A.wind - STEP / 2);
     expect(t).toBeLessThan(A.wind + 0.1);
   });
 
   it('the boss can be interrupted all through the crouch before its jump, not after take-off', () => {
-    const A = W.D.monsters.boss.attacks.stomp, takeOff = A.wind - 2 * (A.vz ?? 0) / G, heavy = W.D.moves.atk3.hits![0];
+    const A = HAWK().stomp, takeOff = A.wind - 2 * (A.vz ?? 0) / G, heavy = W.D.moves.atk3.hits![0];
     for (const [at, ok] of [[takeOff - 0.05, true], [takeOff + 0.05, false]] as const) {
       resetRun(); game.wave = 99;
-      const h = W.hero!, b = boss(520, 222); h.x = 470; h.y = 222; b.brkCd = 0; go(b, 'stompW');
+      const h = W.hero!, b = boss(520, 222); h.x = 470; h.y = 222; b.brkCd = 0; start(b, 'stomp');
       run(at);
       hitTarget(h, b, heavy, h.x);
       expect(b.state === 'interrupted', `heavy hit at ${at.toFixed(2)} s`).toBe(ok);
@@ -106,11 +119,11 @@ describe('wind-up timing in play', () => {
 
   it('charge and swing wait their wind-up (rage too) before moving or hitting', () => {
     const h = W.hero!; h.x = 470; h.y = 222;
-    const A = W.D.monsters.boss.attacks;
-    for (const [state, a] of [['chargeW', A.charge], ['swingW', A.swing]] as const) for (const rage of [false, true]) {
-      const b = boss(520, 222); b.phase = rage ? 2 : 1; if (rage) b.hp = 1000; go(b, state);
-      const t = run(3, () => b.state !== state);
-      expect(t, `${state} rage=${rage}`).toBeGreaterThanOrEqual((rage ? a.rageWind ?? a.wind : a.wind) - STEP / 2);
+    const A = HAWK();
+    for (const [mv, a] of [['charge', A.charge], ['swing', A.swing]] as const) for (const rage of [false, true]) {
+      const b = boss(520, 222); b.phase = rage ? 2 : 1; if (rage) b.hp = 1000; start(b, mv);
+      const t = run(3, () => b.state !== 'wind');
+      expect(t, `${mv} rage=${rage}`).toBeGreaterThanOrEqual((rage ? a.rageWind ?? a.wind : a.wind) - STEP / 2);
       W.ents = [];
     }
   });
@@ -138,11 +151,11 @@ describe('warnings match the hits (BACKLOG 19)', () => {
   });
 
   it('shock ring: hits anywhere inside the drawn reach, never outside it, and a jump clears it', () => {
-    const A = W.D.monsters.boss.attacks.stomp;
+    const A = HAWK().stomp;
     // points at normalized radius s of the drawn ellipse, dy px off the boss's row (the room is shallower than the ellipse)
     for (const [sr, dy, z, hit] of [[0.97, 0, 0, true], [1.03, 0, 0, false], [0.97, 30, 0, true], [1.03, 30, 0, false], [0.97, -30, 0, true], [0.5, 20, 0, true], [-0.97, 0, 0, true], [0.5, 0, 40, false]] as const) {
       resetRun(); game.wave = 99;
-      const h = W.hero!, b = boss(520, 222); b.st = 0; go(b, 'stompW');
+      const h = W.hero!, b = boss(520, 222); b.st = 0; start(b, 'stomp');
       const R = ringZone(b.x, b.y, A);
       expect(R.rx).toBe((A.radius ?? 0) + (A.band ?? 0));
       const hx = R.x + Math.sign(sr) * R.rx * Math.sqrt(sr * sr - (dy / R.ry) ** 2), hy = R.y + dy; const hp0 = h.hp;
@@ -153,11 +166,11 @@ describe('warnings match the hits (BACKLOG 19)', () => {
   });
 
   it('charge: the aim line is the strip the charge sweeps; a hero just past its end or beside it is not hit', () => {
-    const A = W.D.monsters.boss.attacks.charge;
+    const A = HAWK().charge;
     // [hero x relative to the lane's far end (minus body overlap), hero depth offset relative to the lane edge, hit?]
     for (const [fx, fy, hit] of [[-2, 0, true], [2, 0, false], [-60, -2, true], [-60, 2, false]] as const) {
       resetRun(); game.wave = 99;
-      const h = W.hero!, hw = h.w / 2, b = boss(300, 222); h.x = 700; h.y = 222; go(b, 'chargeW');
+      const h = W.hero!, hw = h.w / 2, b = boss(300, 222); h.x = 700; h.y = 222; start(b, 'charge');
       run(0.1); const L = chargeLane(b, A);
       expect([L.depth, L.x1 - L.x0]).toEqual([A.box![2], (A.speed ?? 0) * (A.time ?? 0) + A.box![1] - A.box![0]]);
       const hx = L.x1 + hw + fx, hy = L.y + (fy === 0 ? 0 : L.depth + fy); const hp0 = h.hp;
@@ -177,5 +190,72 @@ describe('warnings match the hits (BACKLOG 19)', () => {
     const p = W.projs.find((q) => q.k === 'bomb');
     expect(p && p.k === 'bomb' ? p.tx : NaN).toBe(shown);
     expect(A.wind + (A.delay ?? 0)).toBeGreaterThanOrEqual(0.9);
+  });
+});
+
+/**
+ * When a boss move takes effect, counted from the start of its wind-up, for the executors with a ground warning: the
+ * dash starts running, the ring goes out on landing (both when the wind-up ends). A new executor with a warning adds its
+ * own line here (the test below fails until it does).
+ */
+const EFFECT: Partial<Record<BossAttack['do'], (b: Mon) => boolean>> = {
+  dash: (b) => b.state === 'act',
+  ring: () => W.projs.some((p) => p.k === 'ring'),
+};
+
+describe('boss ground warnings come early enough (BACKLOG 22)', () => {
+  it('line, area and screen moves: from the warning first drawn to the effect is not below the PILLARS minimum (rage too)', () => {
+    const warned = bossMoves().filter(([, , a]) => a.kind === 'line' || a.kind === 'area' || a.kind === 'screen');
+    expect(warned.length).toBeGreaterThan(0);
+    for (const [id, name, a] of warned) for (const rage of [false, true]) {
+      if (a.rage && !rage) continue;
+      const effect = EFFECT[a.do]; expect(effect, `${id}.${name}: do ${a.do} has no effect check`).toBeDefined();
+      resetRun(); game.wave = 99; game.god = true;
+      const h = W.hero!; h.x = 200; h.y = 222;
+      const b = boss(560, 222, id); b.phase = rage ? 2 : 1; start(b, name);
+      let t = 0, shown = -1;
+      for (; t < 5 && !effect!(b); t += STEP) { if (shown < 0 && bossWarning(b)) shown = t; tick(STEP); }
+      expect(shown, `${id}.${name}: a warning is drawn`).toBeGreaterThanOrEqual(0);
+      expect(t - shown, `${id}.${name} rage=${rage}: warning to effect`).toBeGreaterThanOrEqual(MIN[a.kind] - STEP / 2);
+    }
+  });
+});
+
+/** The card of boss `name` in docs/ART.md 首领: from its bold name line to the next bold name or heading. */
+function card(art: string, name: string): string {
+  const i = art.indexOf(`**${name}**`); if (i < 0) return '';
+  const rest = art.slice(i + name.length + 4), end = rest.search(/\n\*\*[^*\n]+\*\*（|\n## /);
+  return end < 0 ? rest : rest.slice(0, end);
+}
+/** What breaks docs/ART.md 首领's rule for a boss drawn from its card: parts on the card, attack boxes no longer than the part. */
+function cardProblems(B: BossData, art: string): string[] {
+  const c = card(art, B.name), line = /\n- 招式：(.*)/.exec(c)?.[1] ?? '', said = [...line.matchAll(/（([^）]*)）/g)].map((m) => m[1]), out: string[] = [];
+  if (!c) return [`no card for ${B.name}`];
+  for (const [k, a] of Object.entries(B.attacks)) {
+    if (!said.some((p) => p.includes(a.part))) out.push(`${k}: part ${a.part} is not on the card`);
+    const len = B.parts[a.part];
+    if (a.do === 'box' && a.box) {
+      const far = Math.max(Math.abs(a.box[0]), Math.abs(a.box[1]));
+      if (len === undefined) out.push(`${k}: no drawn length for ${a.part}`); else if (far > len) out.push(`${k}: box reaches ${far} > ${a.part} ${len}`);
+    }
+  }
+  return out;
+}
+
+describe('boss moves match their art card (BACKLOG 22)', () => {
+  const art = fs.readFileSync('docs/ART.md', 'utf8');
+  it('every boss with card: true', () => {
+    for (const [id, B] of Object.entries(DEFAULT_DATA.bosses)) if (B.card) expect(cardProblems(B, art), id).toEqual([]);
+  });
+
+  it('the check catches a part not on the card and a box longer than the part (made-up data)', () => {
+    const B = clone(DEFAULT_DATA.bosses.hawk);
+    const sweep = { ...B.attacks.swing, part: '长戟', box: [-6, 88, 20, 0, 60] as AttackData['box'] };
+    Object.assign(B, { card: true, parts: { 长戟: 100, 灯钩: 100 }, attacks: { sweep } });
+    expect(cardProblems(B, art)).toEqual([]);
+    sweep.part = '锤子'; expect(cardProblems(B, art)).toEqual(['sweep: part 锤子 is not on the card', 'sweep: no drawn length for 锤子']);
+    sweep.part = '长戟'; sweep.box = [-6, 120, 20, 0, 60]; expect(cardProblems(B, art)).toEqual(['sweep: box reaches 120 > 长戟 100']);
+    sweep.box = [-110, 90, 20, 0, 60]; expect(cardProblems(B, art)).toEqual(['sweep: box reaches 110 > 长戟 100']);
+    B.name = '没有卡的人'; expect(cardProblems(B, art)).toEqual(['no card for 没有卡的人']);
   });
 });

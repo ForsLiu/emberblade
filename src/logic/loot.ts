@@ -6,7 +6,7 @@ import { game, W, save, sfx, writeSave } from './state';
 import { rnd, irnd, clamp } from './util';
 import { addNum, msg } from './fx';
 import { recordDrop } from './stats';
-import { dropPool } from './rooms';
+import { bossOf, dropPool } from './rooms';
 import type { Item, Mon, Pos } from './types';
 
 export function dropItem(k: Item['k'], v: number, e: Pos): void {
@@ -14,7 +14,7 @@ export function dropItem(k: Item['k'], v: number, e: Pos): void {
   W.items.push({ isItem: true, k, v, x: e.x + rnd(-6, 6), y: clamp(e.y + rnd(-8, 8), ROOM.top, ROOM.bot), z: Math.max(8, e.z + 10), vx: rnd(-50, 50), vy: 0, vz: rnd(140, 210), t: 0, w: 6 });
 }
 export function dropLoot(e: Mon): void {
-  const D = W.D, M = D.monsters[e.kind], gold = M.gold || [5, 10], gv = irnd(gold[0], gold[1]), n = e.kind === 'boss' ? 8 : Math.min(3, 1 + Math.floor(gv / 10));
+  const D = W.D, gold = (e.kind === 'boss' ? bossOf(e) : D.monsters[e.kind]).gold, gv = irnd(gold[0], gold[1]), n = e.kind === 'boss' ? 8 : Math.min(3, 1 + Math.floor(gv / 10));
   for (let i = 0; i < n; i++) dropItem('gold', Math.max(1, Math.ceil(gv / n)), e);
   if (random() < (D.drops.hpPotion || 0)) dropItem('hp', 0, e);
   if (random() < (D.drops.mpPotion || 0)) dropItem('mp', 0, e);

@@ -28,7 +28,7 @@ export function nextWave(): void {
 }
 function spawnMon(type: string): void {
   const hero = W.hero!, kind = type as MonKind;
-  if (!W.D.monsters[kind] || !MON[kind]) return;
+  if (!MON[kind] || (kind !== 'boss' && !W.D.monsters[kind])) return;
   if (kind === 'boss') { const dir = hero.x < ROOM.w / 2 ? 1 : -1; const e = makeMon('boss', clamp(hero.x + dir * 170, 90, ROOM.w - 100), clamp(hero.y, ROOM.top + 10, ROOM.bot - 10)); e.z = 240; e.face = -dir; W.ents.push(e); game.boss = e; sfx('roar'); return; }
   const lo = Math.max(40, game.camX + 30), hi = Math.min(ROOM.w - 70, game.camX + VW - 30); let x = rnd(lo, hi), tries = 0; while (Math.abs(x - hero.x) < 100 && tries++ < 20) x = rnd(lo, hi);
   const e = makeMon(kind, x, rnd(ROOM.top + 4, ROOM.bot - 4)); W.ents.push(e);

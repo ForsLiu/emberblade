@@ -1,8 +1,9 @@
-// The current dungeon (data/dungeons.json): its rooms (each a list of waves, the last one has the boss), boss name and
-// palette, monster multipliers, drop tables, and the order in which dungeons unlock.
+// The current dungeon (data/dungeons.json): its rooms (each a list of waves, the last one has the boss), its boss
+// (data/bosses.json), monster multipliers, drop tables, and the order in which dungeons unlock.
 import { game, W, save } from './state';
-import type { BossColors, Dungeon, GameData } from './data';
+import type { BossData, Dungeon, GameData } from './data';
 import type { MonKind } from './consts';
+import type { Mon } from './types';
 
 type Room = GameData['dungeons'][number]['rooms'][number];
 
@@ -15,11 +16,13 @@ export const roomWaves = (): Room => { const r = rooms(); return r[Math.min(game
 /** True in the last (boss) room: its door leads to the result instead of the next room. */
 export const lastRoom = (): boolean => game.room >= rooms().length - 1;
 
-/** Display name of a monster kind; the boss is named by the current dungeon. */
-export const monName = (kind: MonKind): string => (kind === 'boss' && dungeon().boss) || W.D.monsters[kind].name;
-/** The boss palette of the current dungeon (undefined: the drawing's own colors). */
-export const bossColors = (): BossColors | undefined => dungeon().colors;
-/** HP and attack multipliers for monsters in the current dungeon. */
+/** Id (data/bosses.json) of the current dungeon's boss. */
+export const bossId = (): string => dungeon().boss;
+/** A boss's data, by the id it was made with. */
+export const bossOf = (e: Mon): BossData => W.D.bosses[e.bid] ?? W.D.bosses[bossId()];
+/** Display name of a monster kind; 'boss' is the current dungeon's boss. */
+export const monName = (kind: MonKind): string => (kind === 'boss' ? W.D.bosses[bossId()]?.name ?? '' : W.D.monsters[kind].name);
+/** HP and attack multipliers for monsters in the current dungeon (bosses have their own final numbers). */
 export const monMult = (): { hp: number; atk: number } => dungeon().mult ?? { hp: 1, atk: 1 };
 /**
  * Equipment ids a monster (`mob`) or the boss can drop in the current dungeon; every piece when the dungeon has no
