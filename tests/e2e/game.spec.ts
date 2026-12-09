@@ -89,8 +89,8 @@ test('desktop: manual controls, bot clears the room, forge, game over, data edit
     E.hitTarget({ team: 1, atk: 999999 }, E.hero, { mult: 1, knock: 100, lift: 200, stun: 1 }, E.hero.x - 10);
   });
   await expect.poll(() => page.evaluate(() => window.__game.game.mode), { timeout: 6_000 }).toBe('over');
-  await expect(page.locator('#oMeta')).toContainText('坚持了');
-  await expect(page.locator('#ovOver h2')).toHaveText('陨落');
+  await expect(page.locator('#oForgot')).toContainText('这次你忘了：');
+  await expect(page.locator('#ovOver h2')).toHaveText('你陨落了。');
   await expect(page.locator('#ovOver button[data-act="again"]')).toHaveText('再来');
   await page.screenshot({ path: `${SHOTS}/d_over.png` });
 
