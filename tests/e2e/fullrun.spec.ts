@@ -92,7 +92,6 @@ for (const [tag, vp, tap, seed] of [['d', VIEWPORTS.desktop, false, 101], ['m_la
     // 3) 灰烬林: fall in room 1 → 陨落 → 再来 starts again from room 1 with full HP
     await page.evaluate((n) => window.__game.seed(n), seed + 1);
     await departTo(page, 2, tap);
-    await page.waitForTimeout(400);
     await page.evaluate(() => {
       const E = window.__game;
       E.hitTarget({ team: 1, atk: 999999 }, E.hero, { mult: 1, knock: 100, lift: 200, stun: 1 }, E.hero.x - 10);
