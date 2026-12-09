@@ -1,5 +1,5 @@
 // Menu scenes around the fights: opening lines, 落星镇, dungeon select, the ending and the credits (BACKLOG 06).
-import { game, W, save, newSave, writeSave } from '../logic/state';
+import { game, W, save, newSave, writeSave, type Backdrop } from '../logic/state';
 import { setupDemo } from '../logic/title';
 import { fmt, TXT } from '../logic/text';
 import { $ } from './dom';
@@ -12,13 +12,16 @@ import { forgeOpen } from '../logic/props';
 /** Lines being shown one per click, and where to go after the last one. */
 const story = { lines: [] as string[], i: 0, done: (): void => {} };
 
-/** Puts the title demo behind a menu panel and shows it. */
-function menu(id: string): void { if (game.mode !== 'title') { game.mode = 'title'; setupDemo(); } showOv(id); }
+/** Shows a menu panel over backdrop `bg` (the title demo, the 落星镇 picture or the night sky; BACKLOG 27). */
+function menu(id: string, bg: Backdrop = 'demo'): void {
+  if (game.mode !== 'title') { game.mode = 'title'; setupDemo(); }
+  game.backdrop = bg; document.body.dataset.bg = bg; showOv(id);
+}
 
-function playStory(lines: string[], done: () => void): void {
+function playStory(lines: string[], done: () => void, bg: Backdrop): void {
   Object.assign(story, { lines, i: 0, done });
   $('sLine').textContent = lines[0] ?? ''; $('sHint').textContent = TXT.storyHint;
-  menu('ovStory');
+  menu('ovStory', bg);
 }
 function storyNext(): void {
   if (ui.curOv !== 'ovStory') return;
@@ -29,7 +32,7 @@ function storyNext(): void {
 /** 新游戏: asks first when there is a save to overwrite. */
 function newGame(): void { if (save.started) { $('cfText').textContent = TXT.confirmNew; menu('ovConfirm'); } else startNew(); }
 /** Starts over with a fresh save (the mute setting stays) and plays the opening lines. */
-function startNew(): void { Object.assign(save, newSave(), { mute: save.mute }); writeSave(); playStory(TXT.intro, toTown); }
+function startNew(): void { Object.assign(save, newSave(), { mute: save.mute }); writeSave(); playStory(TXT.intro, toTown, 'town'); }
 
 /** 落星镇; arriving here saves the game. */
 export function toTown(): void {
@@ -39,7 +42,7 @@ export function toTown(): void {
   // the forge opens once 布鲁诺 is lit (BACKLOG 26)
   const open = forgeOpen();
   $<HTMLButtonElement>('bForgePanel').disabled = !open; $('townNote').textContent = open ? '' : TXT.forgeClosed;
-  menu('ovTown');
+  menu('ovTown', 'town');
 }
 
 function toSelect(): void {
@@ -54,17 +57,17 @@ function toSelect(): void {
     if (i === last) b.className = 'pri';
     list.append(b);
   });
-  menu('ovSelect');
+  menu('ovSelect', 'town');
 }
 
 /** The ending plays once: seeing it marks the save as finished (首通才有剧情，再打不重播). */
-function toEnding(): void { save.finished = true; writeSave(); playStory(TXT.ending, toCredits); }
+function toEnding(): void { save.finished = true; writeSave(); playStory(TXT.ending, toCredits, 'sky'); }
 
 function toCredits(): void {
   $('crTitle').textContent = TXT.creditsTitle;
   const box = $('crList'); box.textContent = '';
   for (const [role, name] of TXT.credits) { const p = document.createElement('p'), b = document.createElement('b'); p.textContent = role + ' '; b.textContent = name; p.append(b); box.append(p); }
-  menu('ovCredits');
+  menu('ovCredits', 'sky');
 }
 
 /** True when the run that just ended was the first clear of the last dungeon (its result leads to the ending). */

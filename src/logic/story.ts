@@ -5,7 +5,8 @@ import people from '../../data/people.json';
 import story from '../../data/story.json';
 
 const s = z.string();
-export const PeopleSchema = z.record(s, z.object({ name: s }));
+/** `town.x`: where the person stands in the 落星镇 picture (BACKLOG 27); 玛格, 皮普 and the people lit in chapter one. */
+export const PeopleSchema = z.record(s, z.object({ name: s, town: z.object({ x: z.number() }).optional() }));
 /** `lines`: event key → [speaker id in people.json, line]; `bubble`: how long a bubble stays (max(min, chars × perChar) s). */
 export const StorySchema = z.object({
   bubble: z.object({ min: z.number().positive(), perChar: z.number().positive() }),

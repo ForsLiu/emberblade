@@ -146,6 +146,12 @@ const Prop = z.object({ room: num.int().min(0), kind: z.enum(PROP_KINDS), x: num
  */
 const PropsData = z.object({ hits: num.int().min(1), light: num.min(0), walk: num.min(1), sit: num.min(0), seatDepth: num.min(0), y: num, forge: z.string(),
   people: z.record(z.string(), z.tuple([num, num])), lock: z.tuple([num, num]), seat: z.tuple([num, num]) });
+/**
+ * 落星镇 picture (BACKLOG 27): window-light tiers as [lit people at least, share of windows lit], 老霍克's patrol
+ * [from, to] x, walking speed and how much nearer the viewer his lane is, and the street depth the people stand at.
+ */
+const TownData = z.object({ tiers: z.array(z.tuple([num.int().min(0), num.min(0).max(1)])).min(1)
+  .refine((t) => t[0]?.[0] === 0 && t.every((r, i) => i === 0 || r[0] > t[i - 1][0]), '要从 0 人开始、人数从小到大排'), patrol: z.tuple([num, num]), walk: num.min(0), y: num, lane: num });
 const Dungeon = z.object({
   name: z.string(),
   rooms: z.array(z.array(Wave).min(1)).min(1),
@@ -168,6 +174,7 @@ export const GameDataSchema = z.object({
   dungeons: z.array(Dungeon).min(1),
   absorb: AbsorbData,
   props: PropsData,
+  town: TownData,
 }).superRefine((d, ctx) => {
   // Each dungeon names a boss that exists
   d.dungeons.forEach((g, i) => {

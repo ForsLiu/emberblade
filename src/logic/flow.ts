@@ -126,7 +126,7 @@ export function update(dt: number): void {
 export function tick(dt: number): void {
   game.time += dt; readAxes();
   if (game.shake > 0) game.shake = Math.max(0, game.shake - dt * 22);
-  if (game.mode === 'title') { game.atime += dt; titleTick(dt); return; }
+  if (game.mode === 'title') { game.atime += dt; if (game.backdrop === 'demo') titleTick(dt); return; }
   if (game.mode !== 'play') return;
   if (game.frozen) { if (!(game.stepN > 0)) return; game.stepN--; }
   const ts = game.slowmo ? 0.25 : 1;

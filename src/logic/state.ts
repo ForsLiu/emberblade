@@ -11,6 +11,8 @@ export interface FrameInfo { name: string; dur: number; cancel: number; hits: nu
   /** Invincible window and whether the whole move has super armor (the status row under the timeline). */
   inv: [number, number] | null; armor: boolean }
 
+export type Backdrop = 'demo' | 'town' | 'sky';
+
 export interface Game {
   mode: Mode;
   /** Real time; `atime` is game time (stops for slow-mo, freeze and hit-stop). */
@@ -40,13 +42,15 @@ export interface Game {
   talk: Bubble[];
   /** Title screen attack demo. */
   demo: { step: number; hit: boolean };
+  /** What is drawn behind the menus (BACKLOG 27): the title attack demo, the 落星镇 picture, or a quiet night sky. */
+  backdrop: Backdrop;
   // Dev tools
   showBoxes: boolean; slowmo: boolean; frozen: boolean; stepN: number; god: boolean; freeSkills: boolean; followMove: boolean;
   lastMove: FrameInfo | null;
   atime: number;
 }
 
-export const game: Game = { mode: 'title', time: 0, freeze: 0, slow: 0, shake: 0, flashT: 0, camX: 0, dungeon: 0, room: 0, wave: -1, waveDelay: 0, cleared: false, doorOpen: false, overT: 0, combo: 0, comboT: 0, comboPop: 0, focus: null, boss: null, banner: null, msgs: [], stats: { t: 0, dmgTaken: 0, maxCombo: 0, gold: 0 }, loot: [], lastNote: 0, absorb: null, card: null, learned: null, trial: null, trialSlow: null, talk: [], demo: { step: 0, hit: false }, showBoxes: false, slowmo: false, frozen: false, stepN: 0, god: false, freeSkills: false, followMove: false, lastMove: null, atime: 0 };
+export const game: Game = { mode: 'title', time: 0, freeze: 0, slow: 0, shake: 0, flashT: 0, camX: 0, dungeon: 0, room: 0, wave: -1, waveDelay: 0, cleared: false, doorOpen: false, overT: 0, combo: 0, comboT: 0, comboPop: 0, focus: null, boss: null, banner: null, msgs: [], stats: { t: 0, dmgTaken: 0, maxCombo: 0, gold: 0 }, loot: [], lastNote: 0, absorb: null, card: null, learned: null, trial: null, trialSlow: null, talk: [], demo: { step: 0, hit: false }, backdrop: 'demo', showBoxes: false, slowmo: false, frozen: false, stepN: 0, god: false, freeSkills: false, followMove: false, lastMove: null, atime: 0 };
 
 /** The world: references that get replaced as a whole (new data, a new run, filtered lists). */
 export interface World { D: GameData; hero: Hero | null; ents: Mon[]; projs: Proj[]; parts: Part[]; items: Item[]; nums: Num[] }

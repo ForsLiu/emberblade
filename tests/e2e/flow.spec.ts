@@ -4,6 +4,14 @@ import { collectErrors, departTo, newMobilePage, openGame, SHOTS, VIEWPORTS } fr
 // BACKLOG 06: every scene is reached by clicking real buttons, title → … → credits → title.
 // The fights themselves are skipped with the debug hook (jump to the boss room, clear it, auto-walk through the door).
 
+/** What is drawn behind the menus (BACKLOG 27): 'demo' (title fight), 'town' (落星镇 picture) or 'sky'. */
+const backdrop = (page: Page): Promise<string> => page.evaluate(() => window.__game.state().backdrop);
+/** True when two canvas captures 300 ms apart are identical (nothing moves: no fight behind the panel). */
+async function stillCanvas(page: Page): Promise<boolean> {
+  const grab = () => page.evaluate(() => (document.getElementById('cv') as HTMLCanvasElement).toDataURL());
+  const a = await grab(); await page.waitForTimeout(300); return a === (await grab());
+}
+
 async function clearRoom(page: Page): Promise<void> {
   await page.evaluate(() => { const G = window.__game; G.room(99); G.wave(99); G.auto(true); });
   await expect.poll(() => page.evaluate(() => window.__game.state().mode), { timeout: 20_000 }).toBe('result');
@@ -26,19 +34,23 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPO
     const errors = collectErrors(page, `${tag} `);
     const press = (sel: string) => (tap ? page.tap(sel) : page.click(sel));
     await openGame(page);
+    expect(await backdrop(page)).toBe('demo');
 
     // 新游戏 plays the three opening lines, one per click
     await press('#ovTitle button[data-act="new"]');
     const intro = ['天上的星星，一直替我们挡着长夜。', '十二年前，一百颗星星坠落了。天上留下了一百个洞。', '有一颗星没有摔碎，变成了一个孩子。那个孩子就是你。'];
     for (const line of intro) {
       await expect(page.locator('#sLine')).toHaveText(line);
-      if (line === intro[0]) await page.screenshot({ path: `${SHOTS}/${tag}_intro.png` });
+      if (line === intro[0]) { await page.screenshot({ path: `${SHOTS}/${tag}_intro.png` }); expect(await backdrop(page)).toBe('town'); }
       await press('#ovStory');
     }
 
     // 落星镇 → 出发 → the three dungeons
     await expect(page.locator('#townName')).toHaveText('落星镇');
     await page.screenshot({ path: `${SHOTS}/${tag}_town.png` });
+    // BACKLOG 27: the menu sits on the 落星镇 picture, 玛格 points the way to 黑泥洼
+    expect(await backdrop(page)).toBe('town');
+    await expect.poll(() => page.evaluate(() => window.__game.state().bubble?.key ?? null)).toBe('town.start');
     await press('#ovTown button[data-act="depart"]');
     await expect(page.locator('#dgList button')).toHaveText(['黑泥洼', '旧矿坑', '灰烬林']);
     // BACKLOG 10: only the first one is open on a new save
@@ -80,7 +92,11 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPO
     await press('#rNext');
     for (let i = 0; i < 4; i++) {
       await expect(page.locator('#ovStory')).toHaveClass(/show/);
-      if (i === 0) { await expect(page.locator('#sLine')).toContainText('哈罗德'); await page.screenshot({ path: `${SHOTS}/${tag}_ending.png` }); }
+      if (i === 0) {
+        await expect(page.locator('#sLine')).toContainText('哈罗德'); await page.screenshot({ path: `${SHOTS}/${tag}_ending.png` });
+        // BACKLOG 27: the ending plays over a quiet night sky, no fight behind it
+        expect(await backdrop(page)).toBe('sky'); expect(await stillCanvas(page), 'nothing moves behind the ending').toBe(true);
+      }
       if (i === 3) await expect(page.locator('#sLine')).toHaveText('第一章《落星边境》· 未完');
       await press('#ovStory');
     }
@@ -88,10 +104,12 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPO
     await expect(page.locator('#crList')).toContainText('监制 Fors');
     await expect(page.locator('#crList')).toContainText('设计、程序、美术、测试 Claude');
     await page.screenshot({ path: `${SHOTS}/${tag}_credits.png` });
+    expect(await backdrop(page)).toBe('sky'); expect(await stillCanvas(page), 'nothing moves behind the credits').toBe(true);
     expect(await page.evaluate(() => window.__game.save.finished), 'the save is marked as finished').toBe(true);
     await press('#ovCredits button[data-act="title"]');
     await expect(page.locator('#ovTitle')).toHaveClass(/show/);
     await expect(page.locator('#tLogo')).toHaveText('坠星');
+    expect(await backdrop(page)).toBe('demo');
 
     // BACKLOG 13: after a reload, 继续 goes to 落星镇 and every dungeon can be replayed; the ending does not play again
     await page.reload();
