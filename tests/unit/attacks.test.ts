@@ -2,12 +2,12 @@
 // minimum table; the ground warnings (logic/zones.ts, drawn by render/warnings.ts) are exactly where the attacks hit.
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import fs from 'node:fs';
-import { STEP } from '../../src/logic/consts';
+import { G, STEP } from '../../src/logic/consts';
 import { ATTACK_KINDS, clone, DEFAULT_DATA, type AttackData, type AttackKind } from '../../src/logic/data';
 import { game, W, save, newSave } from '../../src/logic/state';
 import { inp } from '../../src/logic/input';
 import { resetRun, tick } from '../../src/logic/flow';
-import { go, makeMon } from '../../src/logic/combat';
+import { go, hitTarget, makeMon } from '../../src/logic/combat';
 import { smashBomb, throwBomb } from '../../src/logic/projectiles';
 import { fixSeed } from '../../src/logic/rng';
 import { blastZone, chargeLane, inEllipse, ringZone } from '../../src/logic/zones';
@@ -85,21 +85,32 @@ function boss(x: number, y: number): Mon {
 const hurt = (hp0: number) => W.hero!.hp < hp0;
 
 describe('wind-up timing in play', () => {
-  it('the shock ring goes out the stomp wind-up time after it starts; the boss stays interruptible until take-off', () => {
+  it('the shock ring goes out the stomp wind-up time after it starts', () => {
     const h = W.hero!; h.x = 200; h.y = 222;
     const b = boss(520, 222), A = W.D.monsters.boss.attacks.stomp; go(b, 'stompW');
-    let jumpAt = -1, t = 0;
-    t = run(3, () => { if (jumpAt < 0 && b.jumped) jumpAt = t; return W.projs.some((p) => p.k === 'ring'); });
+    const t = run(3, () => W.projs.some((p) => p.k === 'ring'));
     expect(t).toBeGreaterThanOrEqual(A.wind - STEP / 2);
     expect(t).toBeLessThan(A.wind + 0.1);
   });
 
+  it('the boss can be interrupted all through the crouch before its jump, not after take-off', () => {
+    const A = W.D.monsters.boss.attacks.stomp, takeOff = A.wind - 2 * (A.vz ?? 0) / G, heavy = W.D.moves.atk3.hits![0];
+    for (const [at, ok] of [[takeOff - 0.05, true], [takeOff + 0.05, false]] as const) {
+      resetRun(); game.wave = 99;
+      const h = W.hero!, b = boss(520, 222); h.x = 470; h.y = 222; b.brkCd = 0; go(b, 'stompW');
+      run(at);
+      hitTarget(h, b, heavy, h.x);
+      expect(b.state === 'interrupted', `heavy hit at ${at.toFixed(2)} s`).toBe(ok);
+    }
+  });
+
   it('charge and swing wait their wind-up (rage too) before moving or hitting', () => {
-    const h = W.hero!; h.x = 200; h.y = 222;
-    for (const rage of [false, true]) {
-      const b = boss(520, 222); b.phase = rage ? 2 : 1; b.hp = rage ? 1000 : b.hp; go(b, 'chargeW');
-      const A = W.D.monsters.boss.attacks.charge, t = run(3, () => b.state !== 'chargeW');
-      expect(t, `charge rage=${rage}`).toBeGreaterThanOrEqual((rage ? A.rageWind ?? A.wind : A.wind) - STEP / 2);
+    const h = W.hero!; h.x = 470; h.y = 222;
+    const A = W.D.monsters.boss.attacks;
+    for (const [state, a] of [['chargeW', A.charge], ['swingW', A.swing]] as const) for (const rage of [false, true]) {
+      const b = boss(520, 222); b.phase = rage ? 2 : 1; if (rage) b.hp = 1000; go(b, state);
+      const t = run(3, () => b.state !== state);
+      expect(t, `${state} rage=${rage}`).toBeGreaterThanOrEqual((rage ? a.rageWind ?? a.wind : a.wind) - STEP / 2);
       W.ents = [];
     }
   });
