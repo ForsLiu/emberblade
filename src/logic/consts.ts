@@ -23,14 +23,16 @@ export const LAMP_ORANGE = '#ff8a2a';
  */
 export const ARMOR_RED = '#ff3b2f', ARMOR_YELLOW = '#ffd23f', INV_WHITE = '#ffffff', ARMOR_FLIP = 0.06;
 
-export type MonKind = 'slime' | 'skeleton' | 'imp' | 'boss';
+/** 'dummy' is the training post (BACKLOG 24): never in a wave, so it is not in MON_KINDS. */
+export type MonKind = 'slime' | 'skeleton' | 'imp' | 'boss' | 'dummy';
 export const MON_KINDS: MonKind[] = ['slime', 'skeleton', 'imp', 'boss'];
 /** The kinds in data/monsters.json (every boss is kind 'boss' with its own entry in data/bosses.json). */
-export type MobKind = Exclude<MonKind, 'boss'>;
+export type MobKind = Exclude<MonKind, 'boss' | 'dummy'>;
 /** Body size plus knockback (km) and launch (lm) multipliers per monster kind (a boss's size comes from its data `body`). */
 export const MON: Record<MonKind, { w: number; h: number; km: number; lm: number }> = {
   slime: { w: 20, h: 14, km: 1.3, lm: 1.15 },
   skeleton: { w: 16, h: 38, km: 1, lm: 1 },
   imp: { w: 14, h: 22, km: 1.25, lm: 1.15 },
   boss: { w: 40, h: 66, km: 0.12, lm: 0 },
+  dummy: { w: 18, h: 36, km: 0, lm: 0 },
 };

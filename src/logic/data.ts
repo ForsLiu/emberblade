@@ -9,6 +9,7 @@ import equipment from '../../data/equipment.json';
 import enhance from '../../data/enhance.json';
 import dungeons from '../../data/dungeons.json';
 import bosses from '../../data/bosses.json';
+import absorb from '../../data/absorb.json';
 import type { GameData } from './schema';
 
 export * from './schema';
@@ -17,7 +18,7 @@ export * from './schema';
  * The bundled default data, unchecked: main.ts validates it with `dataIssues` at startup and shows the
  * problems instead of starting the game when it is broken. Never mutate it; clone first.
  */
-export const DEFAULT_DATA = { hero, moves, skills, monsters, bosses, drops, equipment, enhance, dungeons } as unknown as GameData;
+export const DEFAULT_DATA = { hero, moves, skills, monsters, bosses, drops, equipment, enhance, dungeons, absorb } as unknown as GameData;
 
 export const clone = <T>(o: T): T => JSON.parse(JSON.stringify(o));
 

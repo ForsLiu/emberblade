@@ -76,7 +76,7 @@ function buildTune(): void {
   for (const [k, o] of moveList()) { const op = document.createElement('option'); op.value = k; op.textContent = String(o.name || k) + ('ASDF'.includes(k) ? '（' + k + '）' : ''); ms.append(op); }
   ms.value = moveList().some((m) => m[0] === cur) ? cur : 'atk1'; buildMoveRows();
   const mo = $<HTMLSelectElement>('tMon'), cm = mo.value || 'skeleton'; mo.textContent = '';
-  const entries: [string, string][] = [...MON_KINDS.filter((k): k is MobKind => k !== 'boss' && !!D.monsters[k]).map((k): [string, string] => [k, D.monsters[k].name || k]),
+  const entries: [string, string][] = [...MON_KINDS.filter((k): k is MobKind => k !== 'boss' && k !== 'dummy' && !!D.monsters[k]).map((k): [string, string] => [k, D.monsters[k].name || k]),
     ...Object.entries(D.bosses).map(([id, b]): [string, string] => ['boss:' + id, b.name || id])];
   for (const [v, name] of entries) { const op = document.createElement('option'); op.value = v; op.textContent = name; mo.append(op); }
   mo.value = monEntry(cm) ? cm : 'skeleton'; buildMonRows();

@@ -1,6 +1,8 @@
 // Shared mutable game state. Logic modules read and write it; the browser layer plugs in through `hooks`.
 import { clone, DEFAULT_DATA, type GameData } from './data';
 import type { DbgBox, Hero, Item, Mon, Num, Part, Proj } from './types';
+import type { Absorb } from './absorb';
+import type { SkillKey } from './data';
 
 export type Mode = 'title' | 'play' | 'pause' | 'result' | 'over';
 /** What the frame-data bar shows for the hero's current or last move. */
@@ -31,6 +33,8 @@ export interface Game {
   /** Equipment picked up in this run (indices into `equipment`, in pickup order); the result screen lists them. */
   loot: number[];
   lastNote: number;
+  /** BACKLOG 24: the star core scene, the skill card on screen, the skill absorbed this run, its first cast still to come, that cast playing slowed. */
+  absorb: Absorb | null; card: { key: SkillKey; t: number } | null; learned: SkillKey | null; trial: SkillKey | null; trialSlow: SkillKey | null;
   /** Title screen attack demo. */
   demo: { step: number; hit: boolean };
   // Dev tools
@@ -39,7 +43,7 @@ export interface Game {
   atime: number;
 }
 
-export const game: Game = { mode: 'title', time: 0, freeze: 0, slow: 0, shake: 0, flashT: 0, camX: 0, dungeon: 0, room: 0, wave: -1, waveDelay: 0, cleared: false, doorOpen: false, overT: 0, combo: 0, comboT: 0, comboPop: 0, focus: null, boss: null, banner: null, msgs: [], stats: { t: 0, dmgTaken: 0, maxCombo: 0, gold: 0 }, loot: [], lastNote: 0, demo: { step: 0, hit: false }, showBoxes: false, slowmo: false, frozen: false, stepN: 0, god: false, freeSkills: false, followMove: false, lastMove: null, atime: 0 };
+export const game: Game = { mode: 'title', time: 0, freeze: 0, slow: 0, shake: 0, flashT: 0, camX: 0, dungeon: 0, room: 0, wave: -1, waveDelay: 0, cleared: false, doorOpen: false, overT: 0, combo: 0, comboT: 0, comboPop: 0, focus: null, boss: null, banner: null, msgs: [], stats: { t: 0, dmgTaken: 0, maxCombo: 0, gold: 0 }, loot: [], lastNote: 0, absorb: null, card: null, learned: null, trial: null, trialSlow: null, demo: { step: 0, hit: false }, showBoxes: false, slowmo: false, frozen: false, stepN: 0, god: false, freeSkills: false, followMove: false, lastMove: null, atime: 0 };
 
 /** The world: references that get replaced as a whole (new data, a new run, filtered lists). */
 export interface World { D: GameData; hero: Hero | null; ents: Mon[]; projs: Proj[]; parts: Part[]; items: Item[]; nums: Num[] }

@@ -10,6 +10,7 @@ import { menuKey } from './scenes';
 import { ui } from './uiState';
 import { act, skillBtns, syncPlaying, togglePause } from './overlays';
 import { stepFrame, toggleTune } from './tune';
+import { knows } from '../logic/absorb';
 
 type PadBtn = HTMLElement & { _v?: string; _no?: boolean };
 /** Joystick radius in CSS px. */
@@ -74,6 +75,9 @@ export function updatePad(): void {
   if (!ui.touchMode || !hero || game.mode !== 'play') return;
   for (const b of skillBtns as PadBtn[]) {
     const k = b.dataset.k as SkillKey, sk = W.D.skills[k]; if (!sk) continue;
+    // a skill not learned yet has no button (BACKLOG 24)
+    const off = !knows(k); if (b.hidden !== off) b.hidden = off;
+    if (off) continue;
     const cd = hero.cds[k] || 0, v = (sk.cd ? clamp(cd / sk.cd, 0, 1) : 0).toFixed(2);
     if (b._v !== v) { b._v = v; b.style.setProperty('--cd', v); b.querySelector('.n')!.textContent = cd > 0.05 ? String(Math.ceil(cd)) : ''; }
     const no = hero.mp < sk.mp; if (b._no !== no) { b._no = no; b.classList.toggle('nomp', no); }

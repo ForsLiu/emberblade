@@ -15,6 +15,7 @@ export function statusOf(e: Actor): Status {
   if (e.dead) return null;
   if (e.state === 'spawn' || e.inv > 0) return 'inv';
   if (e.kind === 'hero') return e.state === 'move' && e.move?.armor ? 'armor' : null;
+  if (e.kind === 'dummy') return null;
   const armor = e.kind === 'boss' ? bossOf(e).armor : W.D.monsters[e.kind].armor;
   return (armor as string[] | undefined)?.includes(e.state) ? 'armor' : null;
 }

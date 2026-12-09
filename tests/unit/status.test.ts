@@ -1,7 +1,7 @@
 // BACKLOG 40: statusOf is the single source for super armor / invincibility (docs/PILLARS.md 状态提示), and what it reports
 // is exactly what a hit does.
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { STEP, type MonKind } from '../../src/logic/consts';
+import { STEP, type MobKind, type MonKind } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA } from '../../src/logic/data';
 import { game, W, save, newSave } from '../../src/logic/state';
 import { inp } from '../../src/logic/input';
@@ -86,7 +86,7 @@ describe('statusOf', () => {
 function setStatus(a: Actor, want: Status): void {
   if (want === 'inv') { a.inv = 0.5; return; }
   if (a.kind === 'hero') { if (want === 'armor') startMove(a, W.D.skills.S, 'S'); return; }
-  if (want === 'armor') { if (a.kind === 'boss') { a.state = 'wind'; a.mv = 'swing'; } else W.D.monsters[a.kind].armor = ['idle']; }
+  if (want === 'armor') { if (a.kind === 'boss') { a.state = 'wind'; a.mv = 'swing'; } else W.D.monsters[a.kind as MobKind].armor = ['idle']; }
 }
 
 describe('what is shown is what happens', () => {

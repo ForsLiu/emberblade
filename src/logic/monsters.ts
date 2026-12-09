@@ -1,5 +1,5 @@
 // Monster AI (slime, skeleton, imp; bosses in ./boss), shared monster states and crowd separation.
-import { G, LAMP_ORANGE, type MonKind } from './consts';
+import { G, LAMP_ORANGE, type MobKind, type MonKind } from './consts';
 import { W, sfx } from './state';
 import { rnd } from './util';
 import { dbgPush, dissolve, dust, shake } from './fx';
@@ -62,6 +62,8 @@ const AI: Record<MonKind, (e: Mon, dt: number) => void> = {
     else go(e, 'idle');
   },
   boss: bossAI,
+  /** The training post (BACKLOG 24) stands still and never hits back. */
+  dummy() {},
 };
 
 export function updateMon(e: Mon, dt: number): void {
@@ -72,11 +74,11 @@ export function updateMon(e: Mon, dt: number): void {
     case 'spawn':
       e.vx = 0; e.vy = 0;
       if (e.kind === 'boss') { if (e.z <= 0 && e.st > 0.2) { go(e, 'idle'); e.cd = 1.2; e.inv = 0; shake(8); sfx('slam'); dust(e.x, e.y, 16); W.parts.push({ t: 'ringfx', x: e.x, y: e.y, z: 0, r: 8, vr: 320, life: 0.35, max: 0.35, col: LAMP_ORANGE }); } }
-      else if (e.st >= (W.D.monsters[e.kind].spawnInv ?? 0)) go(e, 'idle');
+      else if (e.st >= (W.D.monsters[e.kind as MobKind].spawnInv ?? 0)) go(e, 'idle');
       return;
     case 'hurt': e.vx *= 0.85; e.vy = 0; e.stun -= dt; if (e.stun <= 0) { go(e, 'idle'); e.juggle = 0; e.bounced = false; } return;
     case 'air': return;
-    case 'down': e.vx *= 0.8; e.vy = 0; if (e.st >= 0.8) { go(e, 'getup'); e.inv = e.kind === 'boss' ? 0 : W.D.monsters[e.kind].getupInv ?? 0; } return;
+    case 'down': e.vx *= 0.8; e.vy = 0; if (e.st >= 0.8) { go(e, 'getup'); e.inv = e.kind === 'boss' ? 0 : W.D.monsters[e.kind as MobKind].getupInv ?? 0; } return;
     case 'getup': e.vx = 0; if (e.st >= 0.3) { go(e, 'idle'); e.juggle = 0; e.bounced = false; } return;
     case 'dead': e.vx *= 0.9; e.vy = 0; if (e.z <= 0 && e.st > (e.kind === 'boss' ? 1.8 : 0.75)) { dissolve(e); e.remove = true; } return;
   }
@@ -92,7 +94,7 @@ export function separate(): void {
     for (let j = i + 1; j < ents.length; j++) {
       const b = ents[j]; if (b.dead || b.z > 0) continue;
       const dx = b.x - a.x, dy = b.y - a.y, rx = (a.w + b.w) * 0.4;
-      if (Math.abs(dx) < rx && Math.abs(dy) < 6) { const p = (rx - Math.abs(dx)) * 0.5 * (dx >= 0 ? 1 : -1); if (a.kind !== 'boss') a.x -= p * 0.5; if (b.kind !== 'boss') b.x += p * 0.5; }
+      if (Math.abs(dx) < rx && Math.abs(dy) < 6) { const p = (rx - Math.abs(dx)) * 0.5 * (dx >= 0 ? 1 : -1); if (a.kind !== 'boss' && a.kind !== 'dummy') a.x -= p * 0.5; if (b.kind !== 'boss' && b.kind !== 'dummy') b.x += p * 0.5; }
     }
   }
 }

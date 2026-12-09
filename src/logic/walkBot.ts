@@ -11,6 +11,7 @@ import { breakable } from './combat';
 import { bossMove, bossWarning } from './boss';
 import { blastZone, chargeLane, inEllipse, type Ellipse, type Lane } from './zones';
 import type { Hero, Mon } from './types';
+import { knownSkills, knows } from './absorb';
 
 export const walkCfg = {
   /** Chance to try an interrupt (A, S or the third chain hit) when a breakable wind-up starts with the hero in reach. */
@@ -91,12 +92,12 @@ function attack(h: Hero, t: Mon): void {
   if (FREE.includes(h.state) && h.face !== dir) inp.ax = dir;
   inp.held.atk = true;
   if (FREE.includes(h.state) && random() < walkCfg.jumpRate) { act('jump', dir); return; }
-  if (random() < walkCfg.skillRate) { const k = 'AFDS'[Math.floor(random() * 4)] as Action; act(k, dir); }
+  if (random() < walkCfg.skillRate) { const ks = knownSkills(), k = ks[Math.floor(random() * ks.length)] as Action; act(k, dir); }
 }
 
 /** A heavy hit now: 挑天斩 (A) or 坠星斩 (S) when ready, otherwise keep the chain going to 重劈. */
 function heavy(h: Hero, dir: number): void {
-  const sk = W.D.skills, ok = (k: 'A' | 'S'): boolean => !!sk[k] && h.cds[k] <= 0 && h.mp >= sk[k]!.mp;
+  const sk = W.D.skills, ok = (k: 'A' | 'S'): boolean => !!sk[k] && knows(k) && h.cds[k] <= 0 && h.mp >= sk[k]!.mp;
   if (ok('A')) act('A', dir); else if (ok('S')) act('S', dir); else { inp.ax = h.face === dir ? 0 : dir; inp.held.atk = true; }
 }
 
@@ -129,7 +130,7 @@ function fightBoss(h: Hero, b: Mon): void {
 
 export function walkStep(h: Hero): void {
   inp.held.atk = false; inp.ax = 0; inp.ay = 0; inp.run = false;
-  const alive = W.ents.filter((e) => !e.dead && e.state !== 'spawn');
+  const alive = W.ents.filter((e) => !e.dead && e.state !== 'spawn' && e.kind !== 'dummy');
   if (!alive.length) { if (game.doorOpen) steer(ROOM.w - h.x, 222 - h.y, true); return; }
   const boss = alive.find((e) => e.kind === 'boss');
   if (ringJump(h)) return;

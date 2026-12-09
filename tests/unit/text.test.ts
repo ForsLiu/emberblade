@@ -61,6 +61,7 @@ describe('data/text.json', () => {
       bagGet: ['tier', 'name'], lootItem: ['tier', 'name'], hudGold: ['gold'], hudRoom: ['room', 'rooms', 'time'],
       bannerRoom: ['room'], bannerWave: ['wave'], bannerBoss: ['name'], bannerRage: ['name'], bannerBossDown: ['name'],
       townMeta: ['gold', 'atk', 'hp', 'crit', 'bag'], itemLv: ['lv', 'name'], bonusAtk: ['v'], bonusHp: ['v'], bonusCrit: ['v'], heroStats: ['atk', 'hp', 'crit'], resultLine: ['name', 'dungeon', 'time'],
+      skillLearned: ['name'], skillTry: ['key'], skillTryTouch: ['key'],
     };
     for (const [k, v] of Object.entries(TXT)) {
       if (typeof v !== 'string') continue;

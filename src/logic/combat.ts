@@ -12,6 +12,7 @@ import type { Box, HitSpec } from './data';
 import { bossId, bossOf, monMult } from './rooms';
 import type { Actor, Attacker, Facing, Hero, Mon } from './types';
 import { statusOf } from './status';
+import { bossDown } from './absorb';
 
 /** Where the hero stands at the start of every room. */
 export const START_X = 90;
@@ -21,9 +22,11 @@ export function makeHero(): Hero {
 }
 /** A monster of kind `type`; a boss is `bid` from data/bosses.json (default: the current dungeon's), with its own final HP and attack. */
 export function makeMon(type: MonKind, x: number, y: number, bid = bossId()): Mon {
-  const P = MON[type], hero = W.hero, B = type === 'boss' ? W.D.bosses[bid] : null, k = B ? { hp: 1, atk: 1 } : monMult();
-  const M = B ?? W.D.monsters[type as MobKind], hp = Math.round(M.hp * k.hp), inv = B ? 0 : W.D.monsters[type as MobKind].spawnInv ?? 0;
-  return { kind: type, team: 1, x, y, z: 0, vx: 0, vy: 0, vz: 0, face: hero && x > hero.x ? -1 : 1, hp, maxHp: hp, atk: Math.round(M.atk * k.atk), state: 'spawn', st: 0, stun: 0, flash: 0, inv, cd: rnd(0.8, 1.6), w: B ? B.body[0] : P.w, h: B ? B.body[1] : P.h, km: P.km, lm: P.lm, juggle: 0, anim: rnd(0, 9), phase: 1, kb: 0, brkCd: 0, hitDone: false, jumped: false, cdir: 1, cx: 0, rec: 0, atkCd: 0, bid: B ? bid : '', mv: '' };
+  const P = MON[type], hero = W.hero, B = type === 'boss' ? W.D.bosses[bid] : null, dm = type === 'dummy' ? W.D.absorb.dummy : null;
+  // the training post (BACKLOG 24) never loses HP and never attacks; it stands up at once
+  const k = B || dm ? { hp: 1, atk: 1 } : monMult(), M = B ?? (dm ? { hp: 1, atk: 0 } : W.D.monsters[type as MobKind]);
+  const hp = Math.round(M.hp * k.hp), inv = B || dm ? 0 : W.D.monsters[type as MobKind].spawnInv ?? 0;
+  return { kind: type, team: 1, x, y, z: 0, vx: 0, vy: 0, vz: 0, face: hero && x > hero.x ? -1 : 1, hp, maxHp: hp, atk: Math.round(M.atk * k.atk), state: dm ? 'idle' : 'spawn', st: 0, stun: 0, flash: 0, inv, cd: rnd(0.8, 1.6), w: B ? B.body[0] : dm ? dm.w : P.w, h: B ? B.body[1] : dm ? dm.h : P.h, km: P.km, lm: P.lm, juggle: 0, anim: rnd(0, 9), phase: 1, kb: 0, brkCd: 0, hitDone: false, jumped: false, cdir: 1, cx: 0, rec: 0, atkCd: 0, bid: B ? bid : '', mv: '' };
 }
 
 /** Switches a monster to state `s` and resets its per-state flags. */
@@ -45,10 +48,11 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   const D = W.D, hero = W.hero, fromHero = a.team === 0;
   let dmg = (fromHero ? heroAtk() : a.atk!) * (h.mult || 1) * rnd(0.92, 1.08), crit = false;
   if (fromHero && random() < heroCrit()) { crit = true; dmg *= D.hero.critDmg; }
-  dmg = Math.max(1, Math.round(dmg)); if (fromHero) recordDmg(src ?? hero?.mkey ?? 'other', Math.min(dmg, Math.max(0, t.hp))); t.hp -= dmg; t.flash = 0.1; if (t === hero && game.god && t.hp < 1) t.hp = 1;
+  const post = t.kind === 'dummy';
+  dmg = Math.max(1, Math.round(dmg)); if (fromHero && !post) recordDmg(src ?? hero?.mkey ?? 'other', Math.min(dmg, Math.max(0, t.hp))); t.hp -= dmg; t.flash = 0.1; if (t === hero && game.god && t.hp < 1) t.hp = 1;
   const dir = t.x >= srcX ? 1 : -1;
   addNum(t, dmg, fromHero ? (crit ? 'crit' : 'dmg') : 'hurt');
-  if (fromHero) { game.combo++; game.comboT = 1.8; game.comboPop = 1; if (game.combo > game.stats.maxCombo) game.stats.maxCombo = game.combo; game.focus = t as Mon; }
+  if (fromHero) { game.combo++; game.comboT = 1.8; game.comboPop = 1; if (game.combo > game.stats.maxCombo) game.stats.maxCombo = game.combo; if (!post) game.focus = t as Mon; }
   else {
     game.stats.dmgTaken += dmg; sfx('hurt');
     const tag = 'bid' in a ? moveTag(a as Mon) : a.tag; if (t === hero && tag) recordBossHit(tag);
@@ -56,6 +60,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   stop(h.stop || (fromHero ? 0.055 : 0.08)); if (h.shake) shake(h.shake);
   burst(t.x, t.y, t.z + t.h * 0.55, crit ? 10 : 6, crit ? '#fff1a8' : (fromHero ? '#ffd9a0' : '#ff6b6b'), crit ? 120 : 90, 0.3, crit ? 3 : 2);
   sfx(crit ? 'crit' : 'hit');
+  if (post) { t.hp = t.maxHp; return true; }
   if (t.hp <= 0) { t.hp = 0; kill(t, dir); return true; }
   if (t.kind === 'boss') {
     const M = bossOf(t);
@@ -99,7 +104,7 @@ export function kill(e: Actor, dir: number): void {
   const m = e as Mon;
   m.vz = m.kind === 'boss' ? 0 : Math.max(m.vz, 190); m.vx = dir * 100 * (m.km || 1);
   dropLoot(m);
-  if (m.kind === 'boss') { game.slow = 1.5; game.flashT = 0.5; shake(8); sfx('roar'); banner(fmt(TXT.bannerBossDown, { name: bossOf(m).name })); }
+  if (m.kind === 'boss') { bossDown(m); game.slow = 1.5; game.flashT = 0.5; shake(8); sfx('roar'); banner(fmt(TXT.bannerBossDown, { name: bossOf(m).name })); }
 }
 
 /** One melee hit from `e` with box `h.box`; `multi` marks a multi-hit tick (lighter hit-stop). */

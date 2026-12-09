@@ -8,6 +8,7 @@ import { g, px, ell } from './gfx';
 import { bossOf } from '../logic/rooms';
 import { bossMove } from '../logic/boss';
 import { breakable } from '../logic/combat';
+import { drawDummy } from './absorb';
 
 function drawSlime(e: Mon, sx: number, sy: number): void {
   let qx = 1, qy = 1;
@@ -110,4 +111,4 @@ function drawBoss(e: Mon, sx: number, sy: number): void {
   g.restore();
 }
 
-export const DRAW_MON: Record<MonKind, (e: Mon, sx: number, sy: number) => void> = { slime: drawSlime, skeleton: drawSkeleton, imp: drawImp, boss: drawBoss };
+export const DRAW_MON: Record<MonKind, (e: Mon, sx: number, sy: number) => void> = { slime: drawSlime, skeleton: drawSkeleton, imp: drawImp, boss: drawBoss, dummy: drawDummy };

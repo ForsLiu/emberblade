@@ -13,6 +13,8 @@ import { toTown } from './ui/scenes';
 import { ui } from './ui/uiState';
 import { hudInfo } from './render/hud';
 import { view } from './render/screen';
+import { knownSkills } from './logic/absorb';
+import { cardInfo } from './render/absorb';
 
 export type Scene = 'title' | 'town' | 'play';
 
@@ -23,8 +25,11 @@ function state() {
     mode: game.mode, scene: ui.curOv, dungeon: game.dungeon, room: game.room, rooms: rooms().length, wave: game.wave, waves: roomWaves().length, cleared: game.cleared, doorOpen: game.doorOpen,
     seed: getSeed(), fixedSeed: fixedSeed(), bot: bot.on, botStyle: bot.style,
     hero: h ? { x: h.x, y: h.y, z: h.z, hp: h.hp, maxHp: h.maxHp, mp: h.mp, maxMp: h.maxMp, state: h.state, move: h.mkey, dead: !!h.dead } : null,
-    monsters: W.ents.filter((e) => !e.dead).map((e) => ({ kind: e.kind, hp: e.hp, state: e.state, x: e.x, y: e.y })),
+    monsters: W.ents.filter((e) => !e.dead && e.kind !== 'dummy').map((e) => ({ kind: e.kind, hp: e.hp, state: e.state, x: e.x, y: e.y })),
     // bag: equipment ids owned (in bag order); lvs: their enhance levels; worn: bag index per slot (-1 empty); atk / maxHp / crit: stats with gear
+    // BACKLOG 24: skills learned; star core scene running; skill card lines on screen; the training post
+    skills: knownSkills(), absorbing: !!game.absorb, card: cardInfo.lines ? [...cardInfo.lines] : null,
+    dummy: ((d) => (d ? { x: d.x, y: d.y, hp: d.hp, maxHp: d.maxHp } : null))(W.ents.find((e) => e.kind === 'dummy')),
     gold: save.gold, bag: save.bag.map((b) => b.id), lvs: save.bag.map((b) => b.lv), worn: { ...save.worn }, lv: weaponLv(), atk: heroAtk(), maxHp: heroMaxHp(), crit: heroCrit(), loot: [...game.loot],
   };
 }

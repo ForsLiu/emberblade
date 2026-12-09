@@ -10,6 +10,7 @@ import { doSlam, spawnWaveP } from './projectiles';
 import { recordJump, recordUse } from './stats';
 import type { MoveSpec, SkillKey } from './data';
 import type { Hero } from './types';
+import { heroLocked, knows, skillCast } from './absorb';
 
 export function startMove(e: Hero, d: MoveSpec | undefined, key: string): void {
   if (!d) return;
@@ -22,10 +23,11 @@ export function endMove(e: Hero): void { e.move = null; e.mkey = null; e.st = 0;
 function startAtk(h: Hero): void { if (h.state === 'run') startMove(h, W.D.moves.dash, 'dash'); else startMove(h, W.D.moves.atk1, 'atk1'); sfx('swing'); }
 function doJump(h: Hero): void { const H = W.D.hero; h.state = 'jump'; h.move = null; h.mkey = null; h.vz = H.jump; h.airAtk = false; h.jvx = inp.ax * (inp.run ? H.run : H.walk); h.jvy = inp.ay * H.depthWalk; recordJump(); sfx('jump'); }
 function trySkill(h: Hero, k: SkillKey): boolean {
-  const sk = W.D.skills[k]; inp.buf = null; if (!sk) return false;
+  // a skill not learned yet does nothing at all (no 冷却中 note either)
+  const sk = W.D.skills[k]; inp.buf = null; if (!sk || !knows(k)) return false;
   if (h.cds[k] > 0) { note(TXT.noteCooldown); return false; }
   if (h.mp < sk.mp) { note(TXT.noteNoMp); return false; }
-  h.mp -= sk.mp; h.cds[k] = sk.cd; startMove(h, sk, k); sfx('skill'); return true;
+  h.mp -= sk.mp; h.cds[k] = sk.cd; startMove(h, sk, k); skillCast(k); sfx('skill'); return true;
 }
 /** Acts on a fresh buffered press while free (idle, walking or running). */
 function heroAct(h: Hero): boolean {
@@ -70,6 +72,8 @@ export function updateHero(h: Hero, dt: number): void {
   if (h.dead) { if (h.z <= 0) h.vx *= 0.85; h.vy = 0; return; }
   h.mp = Math.min(h.maxMp, h.mp + W.D.hero.mpRegen * dt);
   const H = W.D.hero;
+  // the star core is flying in (BACKLOG 24): no input; a jump still comes down
+  if (heroLocked()) { h.vx = 0; h.vy = 0; h.jvx = 0; h.jvy = 0; if (h.state !== 'jump' && h.state !== 'air') h.state = 'idle'; return; }
   switch (h.state) {
     case 'idle': case 'walk': case 'run': {
       const sp = inp.run ? H.run : H.walk;
