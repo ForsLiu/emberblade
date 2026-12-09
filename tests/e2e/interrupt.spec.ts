@@ -1,11 +1,12 @@
 import { test, expect, type Page } from '@playwright/test';
 import { collectErrors, enterDungeon, newMobilePage, openGame, SHOTS, VIEWPORTS } from './helpers';
 
-/** Counts pixels in the boss-bar strip where the old yellow 破韧 bar used to be (HUD coordinates ×S). */
+/** Counts pixels in the strip right under the boss bar, where the old yellow 破韧 bar used to be (bar rect from __game.bossBar, CSS px). */
 function yellowUnderBossBar(page: Page): Promise<number> {
   return page.evaluate(() => {
-    const cv = document.getElementById('cv') as HTMLCanvasElement, S = cv.width / 480, c = cv.getContext('2d')!;
-    const d = c.getImageData(Math.round(164 * S), Math.round(17 * S), Math.round(170 * S), Math.round(4 * S)).data;
+    const cv = document.getElementById('cv') as HTMLCanvasElement, c = cv.getContext('2d')!, r = cv.getBoundingClientRect(), k = cv.width / r.width;
+    const bar = window.__game.bossBar, u = window.__game.view.css; if (!bar) return -1;
+    const d = c.getImageData(Math.round((bar.x - r.left + u) * k), Math.round((bar.y - r.top + bar.h + u) * k), Math.round((bar.w - 2 * u) * k), Math.round(4 * u * k)).data;
     let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 230 && d[i + 1] > 190 && d[i + 2] < 90) n++;
     return n;
   });

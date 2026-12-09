@@ -1,4 +1,6 @@
 // The visible canvas and page layout: scales the 480×270 buffer to the window, leaves room for the tuning panel.
+// Portrait phones get a bigger, cropped view: at least PORTRAIT_VIEW_W logical px wide, following the hero,
+// with a HUD strip above the world so the stage fills at least 45% of the screen height.
 import { VW, VH } from '../logic/consts';
 import { $ } from '../ui/dom';
 import { ui } from '../ui/uiState';
@@ -6,16 +8,37 @@ import { ui } from '../ui/uiState';
 export const stage = $('stage'), cv = $<HTMLCanvasElement>('cv'), cx = cv.getContext('2d')!;
 /** Canvas pixels per logical pixel. */
 export let S = 1;
+/** Narrowest portrait view in logical px, the HUD strip above the world, and the share of the screen height wanted. */
+const PORTRAIT_VIEW_W = 320, PORTRAIT_STRIP = 50, PORTRAIT_MIN_H = 0.46, PORTRAIT_MAX_H = 0.55;
+/**
+ * What the canvas shows, in logical px: `w` wide, `top` px of HUD strip above the world, and the world part cropped
+ * from buffer column `x0` (0 unless the view is narrower than the buffer). `css` is CSS px per logical px.
+ */
+export const view = { w: VW, top: 0, x0: 0, css: 1, left: 0, topPx: 0 };
 
 export function resize(): void {
   const iw = innerWidth, ih = innerHeight, dpr = Math.min(3, window.devicePixelRatio || 1), portrait = ui.touchMode && ih > iw;
   document.body.classList.toggle('portrait', portrait); document.body.classList.toggle('touch', ui.touchMode);
   const tw = ui.tuneOpen && !ui.touchMode && iw >= 900 ? 360 : 0;
-  const availH = portrait ? Math.min(ih * 0.5, iw * 9 / 16) : ih, sc = Math.min((iw - tw) / VW, availH / VH);
-  const cw = Math.max(1, Math.floor(VW * sc)), ch = Math.max(1, Math.floor(VH * sc));
-  stage.style.width = cw + 'px'; stage.style.height = ch + 'px'; stage.style.left = Math.floor((iw - tw - cw) / 2) + 'px'; stage.style.top = portrait ? '' : Math.floor((ih - ch) / 2) + 'px';
+  let sc: number, vw = VW, top = 0;
+  if (portrait) {
+    top = PORTRAIT_STRIP; sc = iw / PORTRAIT_VIEW_W;
+    if ((VH + top) * sc < ih * PORTRAIT_MIN_H) sc = ih * PORTRAIT_MIN_H / (VH + top);
+    if ((VH + top) * sc > ih * PORTRAIT_MAX_H) sc = ih * PORTRAIT_MAX_H / (VH + top);
+    vw = Math.min(VW, Math.floor(iw / sc));
+  } else sc = Math.min((iw - tw) / VW, ih / VH);
+  const cw = Math.max(1, Math.floor(vw * sc)), ch = Math.max(1, Math.floor((VH + top) * sc));
+  const left = Math.floor((iw - tw - cw) / 2), topPx = portrait ? 0 : Math.floor((ih - ch) / 2);
+  stage.style.width = cw + 'px'; stage.style.height = ch + 'px'; stage.style.left = left + 'px'; stage.style.top = portrait ? '' : topPx + 'px';
+  Object.assign(view, { w: vw, top, x0: 0, css: cw / vw, left, topPx: portrait ? stage.getBoundingClientRect().top : topPx });
   document.documentElement.style.setProperty('--tuneW', tw + 'px');
   document.documentElement.style.setProperty('--toolsR', (ui.tuneOpen && !portrait ? (tw || Math.round($('tune').getBoundingClientRect().width)) : 0) + 'px');
   document.documentElement.style.setProperty('--stageH', ch + 'px');
-  cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr); S = cv.width / VW;
+  cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr); S = cv.width / vw;
+}
+
+/** Crops the view around the hero's buffer column (no crop when the view is as wide as the buffer). */
+export function followView(heroSx: number | null): void {
+  const room = VW - view.w;
+  view.x0 = room <= 0 ? 0 : Math.round(Math.max(0, Math.min(room, heroSx === null ? room / 2 : heroSx - view.w / 2)));
 }

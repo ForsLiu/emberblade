@@ -12,9 +12,10 @@ type Tally = { diff: number; white: number; red: number; yellow: number; blend: 
  */
 function compare(page: Page, who: string): Promise<Tally> {
   return page.evaluate((w) => new Promise<Tally>((done) => {
-    const G = window.__game, cv = document.getElementById('cv') as HTMLCanvasElement, c = cv.getContext('2d')!, S = cv.width / 480;
+    const G = window.__game, cv = document.getElementById('cv') as HTMLCanvasElement, c = cv.getContext('2d')!, V = G.view, S = cv.width / V.w;
     const e = w === 'hero' ? G.hero : w === 'boss' ? G.game.boss : G.ents.find((m: { kind: string }) => m.kind === w);
-    const cam = G.game.camX, x0 = (e.x - cam - e.w / 2 - 60) * S, x1 = (e.x - cam + e.w / 2 + 60) * S, y0 = (e.y - e.z - e.h - 60) * S, y1 = (e.y + 18) * S;
+    // view: a portrait phone shows a crop of the world starting at buffer column x0, below a HUD strip `top` px high
+    const cam = G.game.camX + V.x0, x0 = (e.x - cam - e.w / 2 - 60) * S, x1 = (e.x - cam + e.w / 2 + 60) * S, y0 = (V.top + e.y - e.z - e.h - 60) * S, y1 = (V.top + e.y + 18) * S;
     const frame = () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
     (async () => {
       // frames alternate hidden / shown; a pixel counts only if it is steady across every hidden frame and every shown
@@ -78,7 +79,7 @@ async function run(page: Page, tag: string, tap: boolean): Promise<void> {
   const errors = collectErrors(page, tag + ' ');
   await openGame(page);
   await enterDungeon(page, 0, tap);
-  const S2 = await page.evaluate(() => { const s = (document.getElementById('cv') as HTMLCanvasElement).width / 480; return s * s; });
+  const S2 = await page.evaluate(() => { const s = (document.getElementById('cv') as HTMLCanvasElement).width / window.__game.view.w; return s * s; });
   await page.evaluate(() => { window.__game.game.god = true; });
   await expect.poll(() => page.evaluate(() => window.__game.ents.some((e: { state: string }) => e.state !== 'spawn')), { timeout: 15000 }).toBe(true);
   // keep the room's monsters out of the way
@@ -116,7 +117,7 @@ async function run(page: Page, tag: string, tap: boolean): Promise<void> {
   await page.evaluate(() => {
     const G = window.__game, s = G.ents.find((e: { kind: string }) => e.kind === 'slime');
     for (const e of G.ents) if (e !== s) e.remove = true;
-    Object.assign(s, { x: G.hero.x + 180, y: 222, z: 0, vx: 0, vz: 0, state: 'getup', st: 0, inv: 0.4 }); G.game.frozen = true;
+    Object.assign(s, { x: G.hero.x + 120, y: 222, z: 0, vx: 0, vz: 0, state: 'getup', st: 0, inv: 0.4 }); G.game.frozen = true;
   });
   await page.screenshot({ path: `${SHOTS}/${tag}_status_getup.png` });
   expectOutline(await compare(page, 'slime'), 'white', S2, 'slime getting up');

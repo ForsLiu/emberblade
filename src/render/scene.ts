@@ -5,11 +5,11 @@ import { game, W } from '../logic/state';
 import { clamp, fxRnd } from '../logic/util';
 import type { Actor, Item, Part, Proj } from '../logic/types';
 import { buf, g, px, ell, setTint } from './gfx';
-import { cv, cx } from './screen';
+import { cv, cx, followView, view } from './screen';
 import { drawBG, drawDoor, vign } from './background';
 import { drawHero } from './heroSprite';
 import { DRAW_MON } from './monsterSprites';
-import { drawBanner, drawHUD, drawNums } from './hud';
+import { drawBanner, drawBossArrow, drawHUD, drawNums } from './hud';
 import { drawDebug, drawFrameData } from './debug';
 import { drawOutline } from './outline';
 
@@ -79,8 +79,13 @@ export function render(): void {
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.drawImage(vign, 0, 0);
   if (game.flashT > 0) { g.fillStyle = 'rgba(255,236,214,' + Math.min(0.75, game.flashT * 1.5) + ')'; g.fillRect(0, 0, VW, VH); }
-  cx.setTransform(1, 0, 0, 1, 0, 0); cx.imageSmoothingEnabled = false; cx.drawImage(buf, 0, 0, cv.width, cv.height);
+  // a narrow (portrait) view crops the buffer around the hero; the HUD strip above the world stays dark
+  followView(hero ? hero.x - cam : null);
+  const top = Math.round(view.top * cv.width / view.w);
+  cx.setTransform(1, 0, 0, 1, 0, 0); cx.imageSmoothingEnabled = false;
+  if (top > 0) { cx.fillStyle = '#0b0810'; cx.fillRect(0, 0, cv.width, top); }
+  cx.drawImage(buf, view.x0, 0, view.w, VH, 0, top, cv.width, cv.height - top);
   if (game.mode !== 'title') drawHUD();
   if (game.showBoxes && game.mode !== 'title') drawFrameData();
-  drawNums(); drawBanner();
+  drawNums(); drawBanner(); drawBossArrow();
 }

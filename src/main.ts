@@ -49,7 +49,9 @@ function boot(): void {
     __game?: unknown;
     claude?: { hot?: { snapshot?: (fn: () => unknown) => void; ready?: (fn: (d: unknown) => void) => void; data?: unknown } };
   };
-  const urlSeed = new URLSearchParams(location.search).get('seed');
+  const params = new URLSearchParams(location.search), urlSeed = params.get('seed');
+  // ?dev shows the tuning button and the data editor entries (the T / H / N keys work either way)
+  document.body.classList.toggle('dev', params.has('dev'));
   if (urlSeed !== null && /^\d+$/.test(urlSeed)) fixSeed(Number(urlSeed));
   installDebugApi(win);
   // claude.ai artifact hot reload keeps the save across reloads
