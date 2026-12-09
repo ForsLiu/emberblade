@@ -79,7 +79,7 @@
 
 范围、数值初稿和验收见 `SPEC.md`“M2 第一章”。名字和文案只从 `docs/STORY.md`“M2 用的文案”、`docs/CLASS.md`、`docs/ART.md` 取；画首领和小怪前先看 `docs/ART.md` 的卡和“小怪的招式”。每项都要保持 `npm run check`、`npm run e2e` 全部通过；地下城数量或流程变了，`tests/e2e/fullrun.spec.ts` 跟着改，PR 里写明改了什么。
 
-- [~] **40 状态提示：霸体红黄描边、无敌白色描边**
+- [x] **40 状态提示：霸体红黄描边、无敌白色描边**
   - 规则见 `docs/PILLARS.md`“状态提示”。这一项只把现有的状态显示出来、挪进 data，不改任何招式的霸体和无敌时间。现在代码里已经有这两种状态，只是看不出来：
     - 无敌（`inv`）：主角后跳的前 0.24 秒（`data/moves.json` 的 `back.inv`）、主角起身 0.6 秒、怪物出生 0.6 秒（首领是落地之前）、怪物起身 0.4 秒（`src/logic/combat.ts` 的 `makeMon`、`src/logic/hero.ts`、`src/logic/monsters.ts`）。
     - 霸体（`armor`）：坠星斩、旋刃（`data/skills.json` 的 `armor`）；首领横扫、冲锋、跳砸的前摇和出招（`src/logic/monsters.ts`）。
