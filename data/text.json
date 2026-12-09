@@ -62,6 +62,9 @@
   "interrupt": "打断！",
   "bannerBossDown": "{name} 被击败",
   "bannerClear": "房间清理完毕！",
+  "skillLearned": "学会：{name}",
+  "skillTry": "按 {key} 试试",
+  "skillTryTouch": "点 {key} 试试",
   "noteCooldown": "冷却中",
   "noteNoMp": "魔力不足",
   "intro": [

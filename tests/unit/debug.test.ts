@@ -29,7 +29,7 @@ function playRoom(seed: number, maxSec = 600): Observed {
   let bossWas = '';
   for (; o.ticks < 60 * maxSec && game.mode === 'play'; o.ticks++) {
     tick(STEP);
-    for (const e of W.ents) o.monsters.add(e);
+    for (const e of W.ents) if (e.kind !== 'dummy') o.monsters.add(e); // the training post (BACKLOG 24) is not a monster
     for (const n of W.nums) if (!seenNums.has(n)) { seenNums.add(n); if (n.kind === 'hurt') o.hurt += Number(n.v); }
     o.combo = Math.max(o.combo, game.combo);
     for (const it of W.items) if (!seenItems.has(it)) { seenItems.add(it); if (it.k === 'eq') o.eqDrops++; }

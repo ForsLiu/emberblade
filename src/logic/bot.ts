@@ -5,6 +5,7 @@ import { game, W } from './state';
 import { inp, press, type Action } from './input';
 import { random } from './rng';
 import { resetWalkBot, walkStep } from './walkBot';
+import { knownSkills } from './absorb';
 
 export const bot = {
   on: false,
@@ -23,7 +24,7 @@ export function botStep(): void {
   if (!bot.on || !h || h.dead) return;
   if (bot.guard && h.hp < h.maxHp * 0.5) h.hp = h.maxHp * 0.5;
   if (bot.style === 'walk') { walkStep(h); return; }
-  const alive = W.ents.filter((e) => !e.dead && e.state !== 'spawn'), free = FREE.includes(h.state);
+  const alive = W.ents.filter((e) => !e.dead && e.state !== 'spawn' && e.kind !== 'dummy'), free = FREE.includes(h.state);
   if (!alive.length) {
     inp.held.atk = false;
     if (game.doorOpen && free) h.x = ROOM.w - 50;
@@ -33,7 +34,8 @@ export function botStep(): void {
   for (const e of alive) if (Math.abs(e.x - h.x) < Math.abs(t.x - h.x)) t = e;
   if (free) { const d = t.x >= h.x ? 1 : -1; h.x = t.x - 30 * d; h.y = t.y; h.face = d; }
   inp.held.atk = true;
-  if (random() < bot.skillRate) press('ASDF'[Math.floor(random() * 4)] as Action);
+  // only skills already learned (BACKLOG 24)
+  if (random() < bot.skillRate) { const ks = knownSkills(); press(ks[Math.floor(random() * ks.length)] as Action); }
 }
 
 export function setBot(on: boolean, style?: BotStyle): void {

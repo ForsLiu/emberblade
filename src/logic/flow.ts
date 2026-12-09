@@ -14,9 +14,10 @@ import { updateHero } from './hero';
 import { separate, updateMon } from './monsters';
 import { phys } from './physics';
 import { seedRun } from './rng';
-import { resetStats } from './stats';
+import { resetStats, trackLock } from './stats';
 import { botStep } from './bot';
 import { updateProjs } from './projectiles';
+import { heroLocked, trialScale, updateAbsorb } from './absorb';
 
 export function nextWave(): void {
   const waves = roomWaves();
@@ -28,7 +29,7 @@ export function nextWave(): void {
 }
 function spawnMon(type: string): void {
   const hero = W.hero!, kind = type as MonKind;
-  if (!MON[kind] || (kind !== 'boss' && !W.D.monsters[kind])) return;
+  if (!MON[kind] || kind === 'dummy' || (kind !== 'boss' && !W.D.monsters[kind])) return;
   if (kind === 'boss') { const dir = hero.x < ROOM.w / 2 ? 1 : -1; const e = makeMon('boss', clamp(hero.x + dir * 170, 90, ROOM.w - 100), clamp(hero.y, ROOM.top + 10, ROOM.bot - 10)); e.z = 240; e.face = -dir; W.ents.push(e); game.boss = e; sfx('roar'); return; }
   const lo = Math.max(40, game.camX + 30), hi = Math.min(ROOM.w - 70, game.camX + VW - 30); let x = rnd(lo, hi), tries = 0; while (Math.abs(x - hero.x) < 100 && tries++ < 20) x = rnd(lo, hi);
   const e = makeMon(kind, x, rnd(ROOM.top + 4, ROOM.bot - 4)); W.ents.push(e);
@@ -71,7 +72,7 @@ export function resetRun(): void {
   // time and lastNote restart too: the note throttle (冷却中 / 魔力不足) decides whether a note pops up, and the note's
   // jitter draws from the game stream, so a leftover clock from menus or the last run would change the replay.
   // atime as well: the input buffer window compares against it, and float rounding at a large atime moves the window.
-  Object.assign(game, { mode: 'play', time: 0, atime: 0, lastNote: -1, freeze: 0, slow: 0, shake: 0, flashT: 0, camX: 0, room: 0, wave: -1, waveDelay: 0, cleared: false, doorOpen: false, overT: 0, combo: 0, comboT: 0, comboPop: 0, focus: null, boss: null, banner: null, msgs: [], stats: { t: 0, dmgTaken: 0, maxCombo: 0, gold: 0 }, loot: [] });
+  Object.assign(game, { mode: 'play', time: 0, atime: 0, lastNote: -1, freeze: 0, slow: 0, shake: 0, flashT: 0, camX: 0, room: 0, wave: -1, waveDelay: 0, cleared: false, doorOpen: false, overT: 0, combo: 0, comboT: 0, comboPop: 0, focus: null, boss: null, banner: null, msgs: [], stats: { t: 0, dmgTaken: 0, maxCombo: 0, gold: 0 }, loot: [], absorb: null, card: null, learned: null, trial: null, trialSlow: null });
   inp.buf = null; for (const k in inp.held) inp.held[k] = false;
 }
 function showResult(): void {
@@ -101,9 +102,10 @@ export function update(dt: number): void {
   updateProjs(dt); updateItems(dt); updateParts(dt); updateNums(dt);
   W.ents = W.ents.filter((e) => !e.remove); W.projs = W.projs.filter((p) => !p.dead); W.items = W.items.filter((i) => !i.got);
   if (game.focus && game.focus.remove) game.focus = null;
+  updateAbsorb(dt, (x, y) => makeMon('dummy', x, y)); trackLock(heroLocked(), dt);
   const target = clamp(hero.x - VW * 0.45 + hero.face * 24, 0, ROOM.w - VW); game.camX += (target - game.camX) * Math.min(1, dt * 5);
-  if (!game.cleared && !hero.dead && !W.ents.some((e) => !e.dead)) { game.waveDelay += dt; if (game.waveDelay > 1.1) { game.waveDelay = 0; nextWave(); } }
-  if (game.doorOpen && hero.x > ROOM.w - 62 && !hero.dead) { if (lastRoom()) { collectLeftovers(); showResult(); } else enterRoom(game.room + 1); }
+  if (!game.cleared && !hero.dead && !W.ents.some((e) => !e.dead && e.kind !== 'dummy')) { game.waveDelay += dt; if (game.waveDelay > 1.1) { game.waveDelay = 0; nextWave(); } }
+  if (game.doorOpen && hero.x > ROOM.w - 62 && !hero.dead && !game.absorb) { if (lastRoom()) { collectLeftovers(); showResult(); } else enterRoom(game.room + 1); }
   if (hero.dead) { game.overT -= dt; if (game.overT <= 0) gameOver(); }
   if (game.god && !hero.dead) hero.hp = hero.maxHp;
   for (const m of game.msgs) m.t += dt; game.msgs = game.msgs.filter((m) => m.t < 3.2);
@@ -119,7 +121,7 @@ export function tick(dt: number): void {
   if (game.frozen) { if (!(game.stepN > 0)) return; game.stepN--; }
   const ts = game.slowmo ? 0.25 : 1;
   if (game.freeze > 0) { game.freeze -= dt * ts; updateNums(dt * ts); return; }
-  let w = dt * ts; if (game.slow > 0) { game.slow -= dt; w *= 0.35; }
+  let w = dt * ts * trialScale(); if (game.slow > 0) { game.slow -= dt; w *= 0.35; }
   game.atime += w; // animation and input buffering follow game time: they stop for slow-mo, freeze and hit-stop
   update(w);
 }

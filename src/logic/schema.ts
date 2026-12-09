@@ -100,6 +100,14 @@ const BossData = z.object({
   colors: z.object({ body: Color, light: Color, dark: Color, accent: Color }).optional(),
   attacks: z.record(z.string(), BossAttack).refine((a) => Object.keys(a).length > 0, '至少要有一招'),
 });
+/**
+ * Absorbing a star core (BACKLOG 24, docs/CLASS.md M2 怎么落地): `lock` s the hero cannot move while the core flies out
+ * of the weak spot (`fly` s), circles the hero once (`orbit` s, radius `orbitR`) and sinks into the chest (the rest);
+ * the skill card shows for `card` s; the first cast of the new skill runs at `slow` speed; the training post (`dummy`:
+ * body size, distance in front of the hero) stands in the boss room.
+ */
+const AbsorbData = z.object({ lock: num.min(0), fly: num.min(0), orbit: num.min(0), orbitR: num, card: num.min(0), slow: num.min(0.05).max(1),
+  dummy: z.object({ w: num, h: num, gap: num }) }).refine((a) => a.fly + a.orbit <= a.lock, 'fly + orbit 不能超过 lock');
 /** The three equipment slots (SPEC M1 装备): weapon adds attack %, armor adds HP, trinket adds crit chance. */
 export const SLOTS = ['weapon', 'armor', 'trinket'] as const;
 const Equip = z.object({ name: z.string(), slot: z.enum(SLOTS), tier: num, atk: opt, hp: opt, crit: opt, desc: z.string().optional() });
@@ -136,6 +144,7 @@ export const GameDataSchema = z.object({
   equipment: z.array(Equip).min(1).refine((a) => !a.length || a.some((e) => e.slot === 'weapon'), '里至少要有一件武器（slot 为 "weapon"）'),
   enhance: EnhanceData,
   dungeons: z.array(Dungeon).min(1),
+  absorb: AbsorbData,
 }).superRefine((d, ctx) => {
   // Each dungeon names a boss that exists
   d.dungeons.forEach((g, i) => {
