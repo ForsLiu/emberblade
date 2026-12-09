@@ -45,6 +45,9 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_port', VIEWPO
     // charge: the hero far to the boss's left; the aim line runs along the floor toward them
     await page.evaluate(() => {
       const G = window.__game, b = G.game.boss, h = G.hero;
+      // only the boss stays: another monster standing on a sampled floor patch would hide the tint
+      for (const e of G.ents) if (e !== b) { e.remove = true; e.x = -999; }
+      G.game.wave = 99;
       b.x = 700; b.y = 222; h.x = 480; h.y = 222; h.face = 1;
       b.state = 'chargeW'; b.st = 0; b.hitDone = false; b.jumped = false; b.brkCd = 0;
     });
