@@ -40,6 +40,8 @@ test('desktop: tuning panel, debug tools, save / reset, editor rebuild', async (
   const errors = collectErrors(page);
   await openGame(page, '?dev');
   await enterDungeon(page);
+  // 旋刃 (D) is used below: as if 黑泥洼 and 旧矿坑 were cleared (BACKLOG 24, skills unlock by first clears)
+  await page.evaluate(() => { window.__game.save.cleared = 2; });
   await expect.poll(() => ember(page, () => window.__game.game.mode)).toBe('play');
   await page.waitForTimeout(1200);
 

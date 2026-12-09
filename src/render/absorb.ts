@@ -45,7 +45,7 @@ export function drawCard(): void {
   const sk = W.D.skills[c.key], dur = W.D.absorb.card, a = clamp(Math.min(c.t / 0.2, (dur - c.t) / 0.6), 0, 1);
   const lines: [string, string] = [fmt(TXT.skillLearned, { name: sk.name }), fmt(ui.touchMode ? TXT.skillTryTouch : TXT.skillTry, { key: c.key })];
   cardInfo.lines = lines;
-  const w = 150, h = 40, x = view.w / 2 - w / 2, y = view.top + VH * 0.16;
+  const w = 150, h = 40, x = view.w / 2 - w / 2, y = view.top + VH * 0.4; // under the banner and the pickup messages
   cx.globalAlpha = a;
   R(x - 1, y - 1, w + 2, h + 2, DARK_GOLD); R(x, y, w, h, 'rgba(14,10,24,.92)');
   T(lines[0], view.w / 2, y + 15, 13, '#efe6d8', 'center', 900);
