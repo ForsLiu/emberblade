@@ -1,5 +1,5 @@
 // Live tuning panel (T): sliders write straight into the game data; dev toggles; save / copy / reset.
-import { MON_KINDS } from '../logic/consts';
+import { MON_KINDS, type MobKind } from '../logic/consts';
 import { clone, DEFAULT_DATA, type MoveSpec } from '../logic/data';
 import { game, W } from '../logic/state';
 import { resize } from '../render/screen';
@@ -62,11 +62,13 @@ function tRows(c: HTMLElement, o: Dict, ctx: string): void {
 function tuneChanged(o: Dict, k: string | number, v: number | boolean, ctx: string): void {
   const hero = W.hero;
   if (hero && o === (W.D.hero as unknown)) { if (k === 'hp') { hero.maxHp = v as number; hero.hp = Math.min(hero.hp, v as number); } if (k === 'mp') { hero.maxMp = v as number; hero.mp = Math.min(hero.mp, v as number); } }
-  if (ctx === 'monster' && k === 'atk') for (const e of W.ents) if (e.kind === $<HTMLSelectElement>('tMon').value) e.atk = v as number;
+  if (ctx === 'monster' && k === 'atk') { const sel = $<HTMLSelectElement>('tMon').value; for (const e of W.ents) if (e.kind === sel || (e.kind === 'boss' && 'boss:' + e.bid === sel)) e.atk = v as number; }
   $('tMsg').textContent = '已修改，马上生效；点保存才会记住';
 }
 function buildMoveRows(): void { const k = $<HTMLSelectElement>('tMove').value, m = moveList().find((x) => x[0] === k), c = $('tMoveRows'); c.textContent = ''; if (m) tRows(c, m[1] as unknown as Dict, 'move'); }
-function buildMonRows(): void { const c = $('tMonRows'), M = W.D.monsters[$<HTMLSelectElement>('tMon').value as keyof typeof W.D.monsters]; c.textContent = ''; if (M) tRows(c, M as unknown as Dict, 'monster'); }
+/** The monster selector's entry: a kind in data/monsters.json, or 'boss:<id>' for a boss in data/bosses.json. */
+const monEntry = (v: string): object | undefined => (v.startsWith('boss:') ? W.D.bosses[v.slice(5)] : W.D.monsters[v as MobKind]);
+function buildMonRows(): void { const c = $('tMonRows'), M = monEntry($<HTMLSelectElement>('tMon').value); c.textContent = ''; if (M) tRows(c, M as unknown as Dict, 'monster'); }
 function buildTune(): void {
   const D = W.D;
   const hr = $('tHero'); hr.textContent = ''; tRows(hr, D.hero as unknown as Dict, 'hero');
@@ -74,8 +76,10 @@ function buildTune(): void {
   for (const [k, o] of moveList()) { const op = document.createElement('option'); op.value = k; op.textContent = String(o.name || k) + ('ASDF'.includes(k) ? '（' + k + '）' : ''); ms.append(op); }
   ms.value = moveList().some((m) => m[0] === cur) ? cur : 'atk1'; buildMoveRows();
   const mo = $<HTMLSelectElement>('tMon'), cm = mo.value || 'skeleton'; mo.textContent = '';
-  for (const k of MON_KINDS) { if (!D.monsters[k]) continue; const op = document.createElement('option'); op.value = k; op.textContent = String(D.monsters[k].name || k); mo.append(op); }
-  mo.value = D.monsters[cm as keyof typeof D.monsters] ? cm : 'skeleton'; buildMonRows();
+  const entries: [string, string][] = [...MON_KINDS.filter((k): k is MobKind => k !== 'boss' && !!D.monsters[k]).map((k): [string, string] => [k, D.monsters[k].name || k]),
+    ...Object.entries(D.bosses).map(([id, b]): [string, string] => ['boss:' + id, b.name || id])];
+  for (const [v, name] of entries) { const op = document.createElement('option'); op.value = v; op.textContent = name; mo.append(op); }
+  mo.value = monEntry(cm) ? cm : 'skeleton'; buildMonRows();
   ui.tuneBuilt = true;
 }
 export function toggleTune(force?: boolean): void { ui.tuneOpen = force === undefined ? !ui.tuneOpen : !!force; tune.hidden = !ui.tuneOpen; document.body.classList.toggle('tuning', ui.tuneOpen); $('bTune').classList.toggle('on', ui.tuneOpen); if (ui.tuneOpen) buildTune(); resize(); }

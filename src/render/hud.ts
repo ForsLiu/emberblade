@@ -1,11 +1,11 @@
 // HUD drawn at screen resolution on top of the scaled pixel buffer: bars, gold, wave, combo, skill slots, numbers, banners.
 import { fmt, TXT } from '../logic/text';
-import { DARK_GOLD, TIER_COL, VH } from '../logic/consts';
+import { DARK_GOLD, TIER_COL, VH, type MobKind } from '../logic/consts';
 import type { SkillKey } from '../logic/data';
 import { game, W, save } from '../logic/state';
 import { clamp, fmtTime } from '../logic/util';
 import { curEquip, weaponLv } from '../logic/gear';
-import { lastRoom, monName, rooms } from '../logic/rooms';
+import { bossOf, lastRoom, rooms } from '../logic/rooms';
 import type { NumKind } from '../logic/types';
 import { ui } from '../ui/uiState';
 import { cx, S, view } from './screen';
@@ -35,14 +35,14 @@ export function drawHUD(): void {
   hudInfo.bossBar = null;
   if (f) {
     // portrait: the bar sits centred at the top of the world, under the hero panel strip
-    const M = D.monsters[f.kind], bw = 170, bx = view.top ? (view.w - bw) / 2 : 182, by = view.top + (view.top ? 4 : 8);
+    const bw = 170, bx = view.top ? (view.w - bw) / 2 : 182, by = view.top + (view.top ? 4 : 8);
     hudInfo.bossBar = { x: view.left + (bx - 1) * view.css, y: view.topPx + (by - 1) * view.css, w: (bw + 2) * view.css, h: 9 * view.css };
     if (f.kind === 'boss') {
-      const bars = Math.max(1, ((M.bars ?? 0) | 0) || 1), per = f.maxHp / bars, rem = Math.max(0, f.hp), layer = Math.max(0, Math.ceil(rem / per)), k = layer ? (rem - (layer - 1) * per) / per : 0;
+      const bars = Math.max(1, (bossOf(f).bars | 0) || 1), per = f.maxHp / bars, rem = Math.max(0, f.hp), layer = Math.max(0, Math.ceil(rem / per)), k = layer ? (rem - (layer - 1) * per) / per : 0;
       const cols = ['#4caf50', '#3a8dde', '#9b5de5', '#f0a030', '#d83a3a'], c = cols[(layer + cols.length - 1) % cols.length], under = layer > 1 ? cols[(layer + cols.length - 2) % cols.length] : '#2a2133';
       R(bx - 1, by - 1, bw + 2, 9, '#0b0810'); R(bx, by, bw, 7, under); R(bx, by, bw * k, 7, c); R(bx, by, bw * k, 2, 'rgba(255,255,255,.35)');
-      T(monName('boss'), bx + 3, by + 3.5, 5.5, '#ffffff', 'left', 800); T('×' + layer, bx + bw - 3, by + 3.5, 6, '#ffd23f', 'right', 900);
-    } else { bar(bx, by, bw, 6, f.hp / f.maxHp, '#d83a3a', '#ff8a7a'); T(M.name, bx + 3, by + 3, 5, '#ffffff', 'left', 800); }
+      T(bossOf(f).name, bx + 3, by + 3.5, 5.5, '#ffffff', 'left', 800); T('×' + layer, bx + bw - 3, by + 3.5, 6, '#ffd23f', 'right', 900);
+    } else { bar(bx, by, bw, 6, f.hp / f.maxHp, '#d83a3a', '#ff8a7a'); T(D.monsters[f.kind as MobKind].name, bx + 3, by + 3, 5, '#ffffff', 'left', 800); }
   }
   if (game.combo > 1) { const p = 1 + game.comboPop * 0.4; T(String(game.combo), view.w - 28, view.top + 96, 16 * p, '#ffd23f', 'right', 900); T(TXT.hudCombo, view.w - 26, view.top + 110, 6.5, '#ffb347', 'right', 800); }
   if (!ui.touchMode) {

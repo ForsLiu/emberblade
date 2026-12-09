@@ -1,7 +1,7 @@
 // Combat core: spawning actors, hit detection and hit reactions (damage, hitstun, launch and juggle, boss push and interrupt).
 import { fmt, TXT } from './text';
 import { random } from './rng';
-import { MON, type MonKind } from './consts';
+import { MON, type MobKind, type MonKind } from './consts';
 import { game, W, sfx } from './state';
 import { rnd } from './util';
 import { addNum, banner, burst, dbgBox, shake, stop } from './fx';
@@ -9,7 +9,7 @@ import { dropLoot } from './loot';
 import { heroAtk, heroCrit, heroMaxHp } from './gear';
 import { recordDeath, recordDmg, recordInterrupt } from './stats';
 import type { Box, HitSpec } from './data';
-import { monMult, monName } from './rooms';
+import { bossId, bossOf, monMult } from './rooms';
 import type { Actor, Attacker, Facing, Hero, Mon } from './types';
 import { statusOf } from './status';
 
@@ -19,9 +19,11 @@ export function makeHero(): Hero {
   const H = W.D.hero, hp = heroMaxHp();
   return { kind: 'hero', team: 0, x: START_X, y: 224, z: 0, vx: 0, vy: 0, vz: 0, face: 1, hp, maxHp: hp, mp: H.mp, maxMp: H.mp, state: 'idle', st: 0, move: null, mkey: null, mt: 0, hitDone: new Set(), stun: 0, flash: 0, inv: 0, airAtk: false, cds: { A: 0, S: 0, D: 0, F: 0 }, backCd: 0, w: 16, h: 40, km: 1, lm: 1, juggle: 0, anim: 0, jvx: 0, jvy: 0, multiT: 0, slammed: false, waved: false };
 }
-export function makeMon(type: MonKind, x: number, y: number): Mon {
-  const M = W.D.monsters[type], P = MON[type], hero = W.hero, k = monMult(), hp = Math.round(M.hp * k.hp);
-  return { kind: type, team: 1, x, y, z: 0, vx: 0, vy: 0, vz: 0, face: hero && x > hero.x ? -1 : 1, hp, maxHp: hp, atk: Math.round(M.atk * k.atk), state: 'spawn', st: 0, stun: 0, flash: 0, inv: M.spawnInv ?? 0, cd: rnd(0.8, 1.6), w: P.w, h: P.h, km: P.km, lm: P.lm, juggle: 0, anim: rnd(0, 9), phase: 1, kb: 0, brkCd: 0, hitDone: false, jumped: false, cdir: 1, cx: 0, rec: 0, atkCd: 0 };
+/** A monster of kind `type`; a boss is `bid` from data/bosses.json (default: the current dungeon's), with its own final HP and attack. */
+export function makeMon(type: MonKind, x: number, y: number, bid = bossId()): Mon {
+  const P = MON[type], hero = W.hero, B = type === 'boss' ? W.D.bosses[bid] : null, k = B ? { hp: 1, atk: 1 } : monMult();
+  const M = B ?? W.D.monsters[type as MobKind], hp = Math.round(M.hp * k.hp), inv = B ? 0 : W.D.monsters[type as MobKind].spawnInv ?? 0;
+  return { kind: type, team: 1, x, y, z: 0, vx: 0, vy: 0, vz: 0, face: hero && x > hero.x ? -1 : 1, hp, maxHp: hp, atk: Math.round(M.atk * k.atk), state: 'spawn', st: 0, stun: 0, flash: 0, inv, cd: rnd(0.8, 1.6), w: B ? B.body[0] : P.w, h: B ? B.body[1] : P.h, km: P.km, lm: P.lm, juggle: 0, anim: rnd(0, 9), phase: 1, kb: 0, brkCd: 0, hitDone: false, jumped: false, cdir: 1, cx: 0, rec: 0, atkCd: 0, bid: B ? bid : '', mv: '' };
 }
 
 /** Switches a monster to state `s` and resets its per-state flags. */
@@ -53,8 +55,8 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   sfx(crit ? 'crit' : 'hit');
   if (t.hp <= 0) { t.hp = 0; kill(t, dir); return true; }
   if (t.kind === 'boss') {
-    const M = D.monsters.boss;
-    t.kb = dir * ((h.heavy ? M.pushHeavy : M.push) ?? 0);
+    const M = bossOf(t);
+    t.kb = dir * (h.heavy ? M.pushHeavy : M.push);
     if (h.heavy && breakable(t)) interrupt(t);
     else if (status !== 'armor' && ['idle', 'walk', 'recover'].includes(t.state)) { go(t, 'flinch'); t.vx = dir * 20; t.cd = Math.max(t.cd, 0.5); }
     return true;
@@ -75,14 +77,12 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   return true;
 }
 
-/** Boss wind-ups (swing, charge, jump before take-off) that a heavy hit can interrupt; attack frames cannot be interrupted. */
-const WINDUPS = ['swingW', 'chargeW', 'stompW'];
-export function breakable(e: Mon): boolean { return e.kind === 'boss' && !e.dead && e.brkCd <= 0 && WINDUPS.includes(e.state) && !e.jumped; }
+/** A boss wind-up (before a jump's take-off) can be interrupted by a heavy hit; attack frames cannot. */
+export function breakable(e: Mon): boolean { return e.kind === 'boss' && !e.dead && e.brkCd <= 0 && e.state === 'wind' && !e.jumped; }
 
 /** Interrupts a boss wind-up: short hit-stun, cooldown before the next interrupt, a white-gold burst and "打断！". */
 function interrupt(t: Mon): void {
-  const M = W.D.monsters.boss;
-  go(t, 'interrupted'); t.vx = 0; t.vy = 0; t.brkCd = M.brkCd ?? 0; recordInterrupt();
+  go(t, 'interrupted'); t.vx = 0; t.vy = 0; t.brkCd = bossOf(t).brkCd; recordInterrupt();
   const z = t.z + t.h * 0.6;
   burst(t.x, t.y, z, 18, '#fff6d8', 160, 0.45, 3); burst(t.x, t.y, z, 10, '#e8c872', 110, 0.4, 2);
   W.parts.push({ t: 'ringfx', x: t.x, y: t.y, z: 0, r: 6, vr: 300, life: 0.3, max: 0.3, col: '#fff6d8' });
@@ -95,7 +95,7 @@ export function kill(e: Actor, dir: number): void {
   const m = e as Mon;
   m.vz = m.kind === 'boss' ? 0 : Math.max(m.vz, 190); m.vx = dir * 100 * (m.km || 1);
   dropLoot(m);
-  if (m.kind === 'boss') { game.slow = 1.5; game.flashT = 0.5; shake(8); sfx('roar'); banner(fmt(TXT.bannerBossDown, { name: monName('boss') })); }
+  if (m.kind === 'boss') { game.slow = 1.5; game.flashT = 0.5; shake(8); sfx('roar'); banner(fmt(TXT.bannerBossDown, { name: bossOf(m).name })); }
 }
 
 /** One melee hit from `e` with box `h.box`; `multi` marks a multi-hit tick (lighter hit-stop). */

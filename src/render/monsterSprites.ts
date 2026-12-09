@@ -5,7 +5,8 @@ import { clamp } from '../logic/util';
 import { fxRandom } from '../logic/rng';
 import type { Mon } from '../logic/types';
 import { g, px, ell } from './gfx';
-import { bossColors } from '../logic/rooms';
+import { bossOf } from '../logic/rooms';
+import { bossMove } from '../logic/boss';
 import { breakable } from '../logic/combat';
 
 function drawSlime(e: Mon, sx: number, sy: number): void {
@@ -65,21 +66,23 @@ function drawImp(e: Mon, sx: number, sy: number): void {
 }
 /** 老霍克's full palette from the prototype (docs/ART.md 首领: he keeps the original colors). */
 const HAWK = { body: '#4a4f5c', body2: '#3d4250', light: '#6c7280', dark: '#353946', dark2: '#2c303b', dark3: '#262a33', dark4: '#1e2129', accent: '#7a4b35' };
-/** The current dungeon's four boss colors (data/dungeons.json) spread over the drawing's shades; 老霍克's data gives the original. */
-function bossPalette(): typeof HAWK {
-  const c = bossColors();
+/** The boss's four colors (data/bosses.json) spread over the drawing's shades; 老霍克's data gives the original. */
+function bossPalette(e: Mon): typeof HAWK {
+  const c = bossOf(e).colors;
   if (!c || (['body', 'light', 'dark', 'accent'] as const).every((k) => c[k].toLowerCase() === HAWK[k])) return HAWK;
   return { body: c.body, body2: c.body, light: c.light, dark: c.dark, dark2: c.dark, dark3: c.dark, dark4: c.dark, accent: c.accent };
 }
 function drawBoss(e: Mon, sx: number, sy: number): void {
-  const P = bossPalette(), s = e.state, t = e.anim, rage = e.phase === 2; let ham = -0.9, lean = 0, crouch = 0, stride = 0;
+  const P = bossPalette(e), t = e.anim, rage = e.phase === 2; let ham = -0.9, lean = 0, crouch = 0, stride = 0;
+  // the M1 drawing's poses, by state and the kind of move (logic/boss.ts)
+  const d = bossMove(e)?.do, s = e.state === 'wind' || e.state === 'act' ? `${d}:${e.state}` : e.state;
   if (s === 'walk') { stride = Math.sin(t * 5) * 5; crouch = Math.abs(Math.sin(t * 5)) > 0.8 ? 1 : 0; }
-  if (s === 'swingW') { ham = -2.5; lean = -3; }
-  if (s === 'swing') { ham = -2.5 + clamp(e.st / 0.06, 0, 1) * 3.9; lean = 5; crouch = 3; }
+  if (s === 'box:wind') { ham = -2.5; lean = -3; }
+  if (s === 'box:act') { ham = -2.5 + clamp(e.st / 0.06, 0, 1) * 3.9; lean = 5; crouch = 3; }
   if (s === 'recover') { ham = 1.4; lean = 4; crouch = 3 + (Math.sin(t * 8) > 0 ? 1 : 0); }
-  if (s === 'chargeW') { ham = 0.4; lean = 6; crouch = 2; }
-  if (s === 'charge') { ham = 0.2; lean = 8; stride = Math.sin(t * 18) * 6; }
-  if (s === 'stompW') { ham = -1.8; crouch = e.z > 0 ? -2 : 4; }
+  if (s === 'dash:wind') { ham = 0.4; lean = 6; crouch = 2; }
+  if (s === 'dash:act') { ham = 0.2; lean = 8; stride = Math.sin(t * 18) * 6; }
+  if (s === 'ring:wind') { ham = -1.8; crouch = e.z > 0 ? -2 : 4; }
   if (s === 'flinch') lean = -4;
   if (s === 'interrupted') { crouch = 6; ham = 1.2; lean = -7; }
   if (s === 'dead') { crouch = Math.min(24, 10 + e.st * 14); lean = -6; ham = 1.6; }

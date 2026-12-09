@@ -25,7 +25,9 @@ export const ARMOR_RED = '#ff3b2f', ARMOR_YELLOW = '#ffd23f', INV_WHITE = '#ffff
 
 export type MonKind = 'slime' | 'skeleton' | 'imp' | 'boss';
 export const MON_KINDS: MonKind[] = ['slime', 'skeleton', 'imp', 'boss'];
-/** Body size plus knockback (km) and launch (lm) multipliers per monster kind. */
+/** The kinds in data/monsters.json (every boss is kind 'boss' with its own entry in data/bosses.json). */
+export type MobKind = Exclude<MonKind, 'boss'>;
+/** Body size plus knockback (km) and launch (lm) multipliers per monster kind (a boss's size comes from its data `body`). */
 export const MON: Record<MonKind, { w: number; h: number; km: number; lm: number }> = {
   slime: { w: 20, h: 14, km: 1.3, lm: 1.15 },
   skeleton: { w: 16, h: 38, km: 1, lm: 1 },

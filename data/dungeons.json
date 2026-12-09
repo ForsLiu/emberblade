@@ -1,8 +1,7 @@
 [
   {
     "name": "黑泥洼",
-    "boss": "老霍克",
-    "colors": { "body": "#4a4f5c", "light": "#6c7280", "dark": "#353946", "accent": "#7a4b35" },
+    "boss": "hawk",
     "mult": { "hp": 1, "atk": 1 },
     "drops": {
       "mob": ["补丁皮甲", "玛格的灯笼坠"],
@@ -16,8 +15,7 @@
   },
   {
     "name": "旧矿坑",
-    "boss": "“火桶”巴克",
-    "colors": { "body": "#7a4b2a", "light": "#a8703f", "dark": "#4a2c18", "accent": "#d92b2b" },
+    "boss": "buck",
     "mult": { "hp": 1.4, "atk": 1.2 },
     "drops": {
       "mob": ["补丁皮甲", "玛格的灯笼坠", "巡夜者长剑", "巡夜者斗篷", "矿工的幸运币"],
@@ -31,8 +29,7 @@
   },
   {
     "name": "灰烬林",
-    "boss": "铁笼匠哈罗德",
-    "colors": { "body": "#3a4a8a", "light": "#5a6aa8", "dark": "#252f52", "accent": "#c9a24a" },
+    "boss": "harold",
     "mult": { "hp": 1.9, "atk": 1.45 },
     "drops": {
       "mob": ["巡夜者长剑", "巡夜者斗篷", "矿工的幸运币"],

@@ -43,8 +43,9 @@ describe('checkData / dataIssues', () => {
   });
 
   it('rejects broken rooms and waves', () => {
-    const room = (rooms: unknown) => checkData(edited({ dungeons: [{ name: '黑泥洼', rooms }] }));
-    expect(checkData(edited({ dungeons: [{ name: '黑泥洼' }] }))).toBe('dungeons[0].rooms 没有填，应该是数组 [ ]');
+    const room = (rooms: unknown) => checkData(edited({ dungeons: [{ name: '黑泥洼', boss: 'hawk', rooms }] }));
+    expect(checkData(edited({ dungeons: [{ name: '黑泥洼', boss: 'hawk' }] }))).toBe('dungeons[0].rooms 没有填，应该是数组 [ ]');
+    expect(checkData(edited({ dungeons: [{ name: '黑泥洼', rooms: [[[['slime', 1]]]] }] }))).toBe('dungeons[0].boss 没有填，应该是文字');
     expect(room([])).toBe('dungeons[0].rooms 至少要有 1 项');
     expect(room([[]])).toBe('dungeons[0].rooms[0] 至少要有 1 项');
     expect(room([[[]]])).toBe('dungeons[0].rooms[0][0] 至少要有 1 项');
@@ -77,9 +78,9 @@ describe('checkData / dataIssues', () => {
 
   it('reports several problems at once and keeps the editor message short', () => {
     const all = dataIssues({});
-    expect(all).toHaveLength(8);
+    expect(all).toHaveLength(9);
     expect(all[0]).toBe('hero 没有填，应该是对象 { }');
-    expect(checkData({})).toBe(all.slice(0, 3).join('；') + '；还有 5 处问题');
+    expect(checkData({})).toBe(all.slice(0, 3).join('；') + '；还有 6 处问题');
   });
 
   it('allows extra keys and keeps them in the data', () => {

@@ -50,11 +50,15 @@ describe('statusOf', () => {
     startMove(h, W.D.skills.A, 'A'); expect(statusOf(h)).toBe(null);
   });
 
-  it('boss: swing wind-up and charge have super armor, recovery does not', () => {
-    const b = mon('boss');
-    for (const [s, want] of [['swingW', 'armor'], ['swing', 'armor'], ['chargeW', 'armor'], ['charge', 'armor'], ['stompW', 'armor'], ['recover', null], ['idle', null], ['interrupted', null]] as const) {
-      b.state = s; expect(statusOf(b), s).toBe(want);
+  it('boss: wind-ups and attacks have super armor (data armor), recovery does not, for every boss', () => {
+    for (const id of Object.keys(W.D.bosses)) {
+      const b = makeMon('boss', 300, 222, id); b.inv = 0; W.ents.push(b);
+      for (const mv of Object.keys(W.D.bosses[id].attacks)) for (const [s, want] of [['wind', 'armor'], ['act', 'armor'], ['recover', null], ['idle', null], ['walk', null], ['flinch', null], ['interrupted', null]] as const) {
+        b.state = s; b.mv = mv; expect(statusOf(b), `${id} ${mv} ${s}`).toBe(want);
+      }
     }
+    W.D.bosses.hawk.armor = ['act']; const b = makeMon('boss', 300, 222, 'hawk'); b.inv = 0; b.state = 'wind';
+    expect(statusOf(b)).toBe(null);
   });
 
   it('monsters: spawning and getting up are invincible; standing is nothing; dead is nothing', () => {
@@ -73,7 +77,7 @@ describe('statusOf', () => {
   it('invincible and super armor at once is invincible', () => {
     const h = hero(); startMove(h, W.D.skills.S, 'S'); h.inv = 0.5;
     expect(statusOf(h)).toBe('inv');
-    const b = mon('boss', 'swingW'); b.inv = 0.5;
+    const b = mon('boss', 'wind'); b.mv = 'swing'; b.inv = 0.5;
     expect(statusOf(b)).toBe('inv');
   });
 });
@@ -82,7 +86,7 @@ describe('statusOf', () => {
 function setStatus(a: Actor, want: Status): void {
   if (want === 'inv') { a.inv = 0.5; return; }
   if (a.kind === 'hero') { if (want === 'armor') startMove(a, W.D.skills.S, 'S'); return; }
-  if (want === 'armor') { if (a.kind === 'boss') a.state = 'swingW'; else W.D.monsters[a.kind].armor = ['idle']; }
+  if (want === 'armor') { if (a.kind === 'boss') { a.state = 'wind'; a.mv = 'swing'; } else W.D.monsters[a.kind].armor = ['idle']; }
 }
 
 describe('what is shown is what happens', () => {

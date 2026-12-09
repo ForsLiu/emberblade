@@ -52,22 +52,54 @@ const AttackData = z.object({
   box: Box.optional(), half: opt, hitDepth: opt, top: opt, radius: opt, band: opt, yScale: opt, dist: opt,
   jitter: z.tuple([num, num]).optional(), speed: opt, time: opt, vz: opt, wall: opt, chance: opt,
 });
-const MonsterData = z.object({ name: z.string(), hp: num, atk: num, speed: num, gold: z.tuple([num, num]), bars: opt,
+const MonsterData = z.object({ name: z.string(), hp: num, atk: num, speed: num, gold: z.tuple([num, num]),
   /** How close it walks up to the hero (px); imp: it walks only when farther than `walkFrom`. */
   gap: opt, walkFrom: opt,
   /**
-   * Status (docs/PILLARS.md 状态提示): spawn time, invincible throughout (the boss: until it lands); invincibility after
-   * getting up; the AI states with super armor.
+   * Status (docs/PILLARS.md 状态提示): spawn time, invincible throughout; invincibility after getting up; the AI states
+   * with super armor.
    */
-  spawnInv: opt, getupInv: opt, armor: z.array(z.string()).optional(),
-  /**
-   * Boss only (BACKLOG 16): knockback speed of a hit and of a heavy hit, its per-frame decay, the closest it pushes the boss
-   * to a wall (px); interrupt stun time and cooldown in seconds. Rage: speed and cooldown multipliers.
-   */
-  push: opt, pushHeavy: opt, pushDecay: opt, pushWall: opt, brkStun: opt, brkCd: opt, rageSpeed: opt, rageCd: opt });
+  spawnInv: opt, getupInv: opt, armor: z.array(z.string()).optional() });
 /** Each kind's own attacks (the AI looks them up by name). */
 const withAttacks = <K extends string>(...names: K[]) =>
   MonsterData.extend({ attacks: z.object(Object.fromEntries(names.map((n) => [n, AttackData])) as Record<K, typeof AttackData>) });
+/**
+ * How a boss move is carried out (SPEC M2 数据改动): box attack box, dash charge, ring shock ring, lob thrown, marks a row
+ * of spots on the ground, beam, roller. logic/boss.ts has an executor for each one in use.
+ */
+export const BOSS_DO = ['box', 'dash', 'ring', 'lob', 'marks', 'beam', 'roller'] as const;
+/** Boss AI states (logic/boss.ts); `armor` lists the ones with super armor. */
+export const BOSS_STATES = ['idle', 'walk', 'wind', 'act', 'recover', 'flinch', 'interrupted'] as const;
+/**
+ * A boss move: an attack plus `do` (executor), `part` (the body part or thing it is done with, docs/ART.md card), `sig`
+ * signature move, `rage` only in rage, `weight` chance of being picked among the moves in reach, `freq` the least share of
+ * all its wind-ups the walking bot must see; the rest (count, spread, from, marks, step, stagger, safe, safeW, range,
+ * frees) belong to the executors added with each boss.
+ */
+const BossAttack = AttackData.extend({
+  do: z.enum(BOSS_DO), part: z.string(), sig: z.boolean().optional(), rage: z.boolean().optional(), weight: num.positive(), freq: prob,
+  count: opt, spread: opt, from: z.enum(['self', 'hero', 'floor']).optional(), marks: z.array(z.tuple([num, num])).optional(),
+  step: opt, stagger: opt, safe: opt, safeW: opt, range: opt, frees: z.boolean().optional(),
+});
+const Color = z.string().regex(/^#[0-9a-fA-F]{6}$/, '应该是 #rrggbb 格式的颜色');
+/**
+ * One boss (data/bosses.json). HP and attack are final (dungeon multipliers do not apply). Hits push it back by `push` /
+ * `pushHeavy` (decaying by `pushDecay` per frame, never closer than `pushWall` to a wall); interrupt stun and cooldown
+ * `brkStun`/`brkCd` (s); rage multiplies speed and cooldowns. `card`: drawn from its docs/ART.md card (then every move's
+ * part is on the card, tests/unit/attacks.test.ts); `body` [width, height]; `weak` [offset forward, height] of the weak
+ * spot; `parts` part name → drawn length; `end` light (it is lit up) or yield (it gives up and leaves); `rescues` who the
+ * first clear lights up; `skill` the skill the first clear teaches; `captives`, `seat` (later bosses); `colors` palette.
+ */
+const BossData = z.object({
+  name: z.string(), hp: num, atk: num, speed: num, gap: num, bars: num, gold: z.tuple([num, num]),
+  push: num, pushHeavy: num, pushDecay: num, pushWall: num, brkStun: num, brkCd: num, rageSpeed: num, rageCd: num,
+  armor: z.array(z.enum(BOSS_STATES)),
+  card: z.boolean(), body: z.tuple([num, num]), weak: z.tuple([num, num]), parts: z.record(z.string(), num),
+  end: z.enum(['light', 'yield']), rescues: z.string().nullable(), skill: z.enum(['A', 'S', 'D', 'F']).nullable(),
+  captives: z.array(z.string()).optional(), seat: z.boolean().optional(),
+  colors: z.object({ body: Color, light: Color, dark: Color, accent: Color }).optional(),
+  attacks: z.record(z.string(), BossAttack).refine((a) => Object.keys(a).length > 0, '至少要有一招'),
+});
 /** The three equipment slots (SPEC M1 装备): weapon adds attack %, armor adds HP, trinket adds crit chance. */
 export const SLOTS = ['weapon', 'armor', 'trinket'] as const;
 const Equip = z.object({ name: z.string(), slot: z.enum(SLOTS), tier: num, atk: opt, hp: opt, crit: opt, desc: z.string().optional() });
@@ -80,17 +112,15 @@ const WaveEntry = z.tuple([z.string(), num.int().min(1)]).superRefine(([kind], c
 });
 /** A wave is a list of [monster kind, count]; a room is a list of waves; the last room of a dungeon has the boss. */
 const Wave = z.array(WaveEntry).min(1);
-const Color = z.string().regex(/^#[0-9a-fA-F]{6}$/, '应该是 #rrggbb 格式的颜色');
 /**
- * `boss`: the boss's name in this dungeon; `colors`: its palette (docs/ART.md 首领); `mult`: monster HP and attack
- * multipliers; `drops`: equipment names that monsters (`mob`) and the boss drop. All optional for the data editor;
- * a missing one falls back to monsters.boss, the default palette, ×1, and any piece.
+ * `boss`: the id of this dungeon's boss (data/bosses.json); `mult`: monster HP and attack multipliers (not the boss);
+ * `drops`: equipment names that monsters (`mob`) and the boss drop. `mult` and `drops` are optional for the data editor;
+ * a missing one falls back to ×1 and any piece.
  */
 const Dungeon = z.object({
   name: z.string(),
   rooms: z.array(z.array(Wave).min(1)).min(1),
-  boss: z.string().optional(),
-  colors: z.object({ body: Color, light: Color, dark: Color, accent: Color }).optional(),
+  boss: z.string(),
   mult: z.object({ hp: num.min(0.1), atk: num.min(0.1) }).optional(),
   drops: z.object({ mob: z.array(z.string()), boss: z.array(z.string()) }).optional(),
 });
@@ -100,12 +130,17 @@ export const GameDataSchema = z.object({
   hero: HeroData,
   moves: z.object({ atk1: MoveSpec, atk2: MoveSpec, atk3: MoveSpec, dash: MoveSpec, air: MoveSpec, back: MoveSpec }),
   skills: z.object({ A: SkillSpec, S: SkillSpec, D: SkillSpec, F: SkillSpec }),
-  monsters: z.object({ slime: withAttacks('bite'), skeleton: withAttacks('slash'), imp: withAttacks('throw', 'smash'), boss: withAttacks('swing', 'charge', 'stomp') }),
+  monsters: z.object({ slime: withAttacks('bite'), skeleton: withAttacks('slash'), imp: withAttacks('throw', 'smash') }),
+  bosses: z.record(z.string(), BossData),
   drops: z.object({ hpPotion: prob, mpPotion: prob, equip: prob }),
   equipment: z.array(Equip).min(1).refine((a) => !a.length || a.some((e) => e.slot === 'weapon'), '里至少要有一件武器（slot 为 "weapon"）'),
   enhance: EnhanceData,
   dungeons: z.array(Dungeon).min(1),
 }).superRefine((d, ctx) => {
+  // Each dungeon names a boss that exists
+  d.dungeons.forEach((g, i) => {
+    if (!Object.hasOwn(d.bosses, g.boss)) ctx.addIssue({ code: 'custom', path: ['dungeons', i, 'boss'], message: `里的首领 ${JSON.stringify(g.boss)} 不存在（看 bosses 里的编号：${Object.keys(d.bosses).join('、')}）` });
+  });
   // Drop tables name equipment that must exist (an empty equipment list is already reported above)
   if (!d.equipment.length) return;
   const names = new Set(d.equipment.map((e) => e.name));
@@ -129,7 +164,9 @@ export type Equip = z.infer<typeof Equip>;
 export type Slot = (typeof SLOTS)[number];
 export type GameData = z.infer<typeof GameDataSchema>;
 export type Dungeon = z.infer<typeof Dungeon>;
-export type BossColors = NonNullable<Dungeon['colors']>;
+export type BossData = z.infer<typeof BossData>;
+export type BossAttack = z.infer<typeof BossAttack>;
+export type BossColors = NonNullable<BossData['colors']>;
 export type MoveKey = keyof GameData['moves'];
 export type SkillKey = keyof GameData['skills'];
 
