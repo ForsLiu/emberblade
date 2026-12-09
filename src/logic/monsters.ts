@@ -59,7 +59,8 @@ const AI: Record<MonKind, (e: Mon, dt: number) => void> = {
   imp(e) {
     const h = W.hero!, dx = h.x - e.x, dy = h.y - e.y, adx = Math.abs(dx), M = W.D.monsters.imp, sp = M.speed;
     const T = M.attacks.throw, S = M.attacks.smash, close = adx < (S.reach ?? 0);
-    e.face = dx >= 0 ? 1 : -1;
+    // it keeps facing the same way through the slam: the blast circle shown from the wind-up start does not move
+    if (e.state !== 'smash') e.face = dx >= 0 ? 1 : -1;
     if (e.state === 'idle' || e.state === 'walk') {
       if (e.cd <= 0 && close && Math.abs(dy) < (S.depth ?? 0)) { go(e, 'smash'); e.vx = 0; e.vy = 0; }
       else if (e.cd <= 0 && adx >= (T.minReach ?? 0) && adx < (T.reach ?? 0)) { go(e, 'throw'); e.vx = 0; e.vy = 0; }
@@ -85,7 +86,7 @@ const AI: Record<MonKind, (e: Mon, dt: number) => void> = {
         if (e.cd <= 0) {
           if (adx < (swing.reach ?? 0) && Math.abs(dy) < (swing.depth ?? 0)) { go(e, 'swingW'); break; }
           if (rage && random() < (stomp.chance ?? 0)) { go(e, 'stompW'); break; }
-          if (adx > (charge.minReach ?? 0) && Math.abs(dy) < (charge.depth ?? 0)) { go(e, 'chargeW'); break; }
+          if (adx > (charge.minReach ?? 0) && Math.abs(dy) < (charge.depth ?? 0)) { go(e, 'chargeW'); e.cdir = e.face; break; }
         }
         approach(e, M.gap ?? 0, sp); e.state = (e.vx || e.vy) ? 'walk' : 'idle'; break;
       case 'swingW': e.vx = 0; e.vy = 0; e.armor = true; if (e.st > wind(swing)) go(e, 'swing'); break;

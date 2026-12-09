@@ -24,6 +24,9 @@ export function ringZone(x: number, y: number, A: AttackData): Ellipse {
   return { x, y, rx: r, ry: r / (A.yScale ?? 1) };
 }
 
+/** Where an imp's slammed bomb lands: `dist` px in front of it (kept off the walls). */
+export const smashX = (e: Mon, A: AttackData): number => clamp(e.x + e.face * (A.dist ?? 0), 20, ROOM.w - 20);
+
 /** Where a charge started now in direction `e.cdir` stops: after `time` s at `speed`, or at the wall margin. */
 export const chargeEnd = (e: Mon, A: AttackData): number => clamp(e.x + e.cdir * (A.speed ?? 0) * (A.time ?? 0), A.wall ?? 0, ROOM.w - (A.wall ?? 0));
 

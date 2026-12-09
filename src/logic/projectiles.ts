@@ -6,7 +6,7 @@ import { rnd, clamp } from './util';
 import { arcFx, dbgPush, dust, shake, stop } from './fx';
 import { hitTarget } from './combat';
 import type { AttackData, SlamSpec, WaveSpec } from './data';
-import { blastZone, inEllipse } from './zones';
+import { blastZone, inEllipse, smashX } from './zones';
 import type { Actor, BombProj, Facing, Mon, RingProj } from './types';
 
 /** The hero move that spawned a projectile, for damage stats. */
@@ -31,7 +31,7 @@ export function throwBomb(e: Mon, A: AttackData): void {
 }
 /** Imp close-range move: a bomb slammed down `dist` px in front of it, exploding after `delay` s (BACKLOG 18). */
 export function smashBomb(e: Mon, A: AttackData): void {
-  const tx = clamp(e.x + e.face * (A.dist ?? 0), 20, ROOM.w - 20);
+  const tx = smashX(e, A);
   W.projs.push({ isProj: true, k: 'bomb', x: tx, y: e.y, z: 0, vx: 0, vy: 0, vz: 0, tx, ty: e.y, t: 0, T: A.delay ?? 0, atk: e.atk, fuse: true, A }); sfx('slam'); dust(tx, e.y, 4);
 }
 export function bossRing(e: Mon, A: AttackData): void {

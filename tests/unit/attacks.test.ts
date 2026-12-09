@@ -10,7 +10,7 @@ import { resetRun, tick } from '../../src/logic/flow';
 import { go, hitTarget, makeMon } from '../../src/logic/combat';
 import { smashBomb, throwBomb } from '../../src/logic/projectiles';
 import { fixSeed } from '../../src/logic/rng';
-import { blastZone, chargeLane, inEllipse, ringZone } from '../../src/logic/zones';
+import { blastZone, chargeLane, inEllipse, ringZone, smashX } from '../../src/logic/zones';
 import type { Mon } from '../../src/logic/types';
 
 /** The minimum wind-up per category, read from the table in docs/PILLARS.md (怪物和首领的设计规则). */
@@ -165,5 +165,17 @@ describe('warnings match the hits (BACKLOG 19)', () => {
       expect(hurt(hp0), `charge, hero ${fx} px past the end, ${fy} px off the edge`).toBe(hit);
       expect(b.x + A.box![1]).toBeLessThanOrEqual(L.x1 + 0.001); // it stopped at the end of its line
     }
+  });
+
+  it('slam: the circle shown from the wind-up start is where the bomb lands, even if the hero switches sides', () => {
+    const h = W.hero!, A = W.D.monsters.imp.attacks.smash;
+    const m = makeMon('imp', 400, 222); m.state = 'idle'; m.inv = 0; m.cd = 0; W.ents.push(m);
+    h.x = 440; h.y = 222; tick(STEP);
+    expect(m.state).toBe('smash');
+    const shown = smashX(m, A);
+    run(1, () => { h.x = 370; return W.projs.some((p) => p.k === 'bomb'); }); // the hero hops over to the other side
+    const p = W.projs.find((q) => q.k === 'bomb');
+    expect(p && p.k === 'bomb' ? p.tx : NaN).toBe(shown);
+    expect(A.wind + (A.delay ?? 0)).toBeGreaterThanOrEqual(0.9);
   });
 });
