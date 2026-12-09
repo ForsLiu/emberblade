@@ -32,13 +32,16 @@ describe('walking bot', () => {
   it('never teleports: outside hit reactions the hero moves at most at the fastest lunge speed', () => {
     W.D = clone(DEFAULT_DATA); Object.assign(save, newSave()); bot.guard = true;
     fixSeed(5); resetRun(); game.dungeon = dungeonOf('buck'); skipToRoom(W.D.dungeons[game.dungeon].rooms.length - 1); setBot(true, 'walk');
-    const h = W.hero!, maxV = 250; // 冲刺斩's lunge, the fastest move
+    const h = W.hero!, specs = [...Object.values(W.D.moves), ...Object.values(W.D.skills)];
+    // the fastest lunge of any move (冲刺斩), or running, whichever is faster
+    const maxV = Math.max(W.D.hero.run, ...specs.map((m) => Math.abs(m?.lunge?.[2] ?? 0)));
     let worst = 0;
     for (let i = 0; i < 60 * 60 && !game.cleared; i++) {
       const x0 = h.x, y0 = h.y, s0 = h.state; tick(STEP);
       if (['hurt', 'air', 'down', 'getup'].includes(s0) || ['hurt', 'air', 'down', 'getup'].includes(h.state)) continue;
       worst = Math.max(worst, Math.abs(h.x - x0), Math.abs(h.y - y0));
     }
+    expect(worst).toBeGreaterThan(0);
     expect(worst).toBeLessThanOrEqual(maxV * STEP + 1e-6);
   });
 

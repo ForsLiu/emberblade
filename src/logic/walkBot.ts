@@ -63,8 +63,9 @@ function escape(z: Zone, h: Hero): [number, number, boolean] {
   } else { cy = z.l.y; half = z.l.depth + PAD / 2; x0 = z.l.x0 - PAD; x1 = z.l.x1 + PAD; }
   const up = cy - half - 2, down = cy + half + 2, ups = up >= ROOM.top ? h.y - up : Infinity, downs = down <= ROOM.bot ? down - h.y : Infinity;
   const vy = Math.min(ups, downs), toLeft = x0 >= 20 ? h.x - x0 : Infinity, toRight = x1 <= ROOM.w - 20 ? x1 - h.x : Infinity;
-  // depth first, unless walking out along the room is clearly quicker (the hero walks 92 px/s across, 60 deep)
-  if (vy < Infinity && vy / 60 <= Math.min(toLeft, toRight) / 172 + 0.3) return [0, ups <= downs ? -1 : 1, false];
+  // depth first, unless running out along the room is clearly quicker (speeds from data/hero.json)
+  const H = W.D.hero;
+  if (vy < Infinity && vy / H.depthWalk <= Math.min(toLeft, toRight) / H.run + 0.3) return [0, ups <= downs ? -1 : 1, false];
   return [toLeft <= toRight ? -1 : 1, 0, true];
 }
 
