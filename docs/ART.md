@@ -54,6 +54,7 @@
 | 毒黄绿 | `#b6e04a` | 毒牙 |
 | 猎绿 | `#4a6b3a` | 猎人 |
 | 龙红 | `#c8322a` | 龙骑士的龙 |
+| 预警红 | `#ff4040` | 敌人攻击的地面预警：瞄准线、落点圈、冲击范围（M2 起）。只画在地上，不画在任何身体上；爆炸本身仍用灯火橙 |
 
 品级色：普通 `#c8c2b8`，高级 `#5aa9ff`，稀有 `#b26bff`，神器 `#ff7ab8`，史诗 `#ffd23f`。
 
@@ -172,31 +173,59 @@
 ## 首领
 
 M1 的三个首领（老霍克、巴克、哈罗德）共用小样里首领的外形和招式，只换名字和配色；M2 起按下面的卡重画。
+
+**M2 起的规矩**：每张首领卡写一行“招式”，列出每招从哪个部位发出（括号里的词）。`data/bosses.json` 里每招的 `part` 必须是这张卡上出现过的词，`parts` 里写这个部位画出来有多长（像素），近身招式的判定框不能比它长（测试检查）。弱点平时暗金，可打断的前摇时星光白闪烁，发怒后变红。首领身上除了弱点，不画星光白、星光金；首领前摇时头顶不再画白色闪烁，提示只靠弱点和抬手动作。
+
+**老霍克**（首领形态约 66）
+- 三点：高大驼背、灰皮肤上爬满冷青纹路的巡夜人；胸前一盏大灯（弱点）；一杆带灯钩的长戟（画出来约 100 像素长）。
+- 其余：红围巾褪成灰色；夜雾从衣摆往下滴。每挨一下，身上的灰褪掉一小块（灰的面积跟着剩余生命走）；被点亮时灰一下子剥落，红围巾的颜色回来。
+- 招式：横戟（长戟横扫）、突刺（长戟往前刺）、转灯（把胸前的灯挂上灯钩，抡一整圈）、落雾（发怒后，衣摆滴下的夜雾贴着地面往前爬，一滩接一滩）。
+- EN：见“落星镇的人”里老霍克的首领形态。
 - 老霍克：沿用小样首领的原配色。胸口发光的那块就是他的灯。
 - “火桶”巴克：主体 `#7a4b2a`，亮部 `#a8703f`，暗部 `#4a2c18`，点缀 `#d92b2b`（红头巾）。
 - 铁笼匠哈罗德：主体 `#3a4a8a`，亮部 `#5a6aa8`，暗部 `#252f52`，点缀 `#c9a24a`（黄铜）。
 
 **“火桶”巴克**（约 66）
 - 三点：铁桶头盔上开着两道眼缝；背上绑着一只引线点着的炸药桶（弱点）；手里一把巨大的木槌。
-- 其余：红头巾，打满补丁的皮甲。活人，没有熄灭。
+- 其余：红头巾，打满补丁的皮甲；腰带上挂着一串拳头大的小火药桶（扔出去的就是这些，背上那只大的不扔）。木槌画出来约 96 像素长（含手臂）。活人，没有熄灭：打输了跪地认输，然后抱着背上的炸药桶从右边跑出房间（剧情离场）。
+- 招式：抡槌（木槌举过头顶往前砸）、扔火桶（从腰带上摘一只小火药桶抛过去）、火桶落地（点着背上的炸药桶引线，跳起来连人带木槌砸下，炸开一圈火浪；引线火星就是弱点在闪）、连环火桶（发怒后，一口气扔三只小火药桶）。
+- 爆炸和火浪用灯火橙；引线火星不用星光金，用灯火橙，只有弱点（炸药桶上嵌着星核的那块铁箍）在可打断时变星光白。
 - EN：`huge bandit chief wearing an iron bucket helmet with eye slits, a powder keg with a lit fuse strapped to his back, giant wooden mallet, red bandana, patched leather armor`
 
 **铁笼匠哈罗德**（约 66）
 - 三点：瘦高的工匠，星塔长袍破破烂烂；黄铜护目镜；一只巨大的铁手套，上面嵌着发光的调音水晶（弱点）。
-- 其余：熄灭的灰色和冷青纹路。身后是那只巨大的铁笼。
+- 其余：熄灭的灰色和冷青纹路。身后是那只巨大的铁笼（画在首领房的背景里，铁栏会从笼顶掉下来）。铁手套画出来约 64 像素长（含手臂）。
+- 招式：铁拳（铁手套往前一拳）、调音光束（调音水晶蓄满，沿地面射出一道贯穿房间的冷青色光束）、铁栏（铁手套砸地，身后铁笼的铁栏从天上掉下来，落点先标在地上）、共鸣环（发怒后，调音水晶共振，从脚下推出一圈冷青色的声浪，跳起来能躲）。
+- 光束和声浪用冷青 `#5fd0e0`，边缘夜墨；不用星光白。被点亮时灰和冷青纹路从手套那一侧开始褪掉。
 - EN：`gaunt engineer in tattered star-tower robes, brass goggles, a huge iron gauntlet set with a glowing tuning crystal, greyed skin with cold cyan veins, a giant broken iron cage behind`
 
 **大工头**（约 80，宽约 90）
 - 三点：巨大的发条采矿机，两条冲压铁臂；肚子是一座锅炉（弱点）；驾驶舱里坐着熄灭的格林。
+- 其余：脚下是矿车铁轨，身后的轨道上停着矿车（装着被困的人的那两辆在房间左边，见“物件”）。冲压铁臂画出来约 108 像素长，锅炉喷汽的范围约 112 像素。黄铜外壳，铆钉和管道，烟囱冒煤烟。
+- 招式：冲压（一条铁臂抬高，往身前狠狠压下；压下前锅炉发白闪烁，这时打断，它就松开一个被困的人）、矿车（从身后的铁轨上推出一辆空矿车，沿地上的瞄准线滚到墙边）、喷汽（发怒后，锅炉往身体两边喷出滚烫的蒸汽）。
+- 蒸汽画成象牙白带灰的团雾，不用星光白。
 - EN：`giant clockwork mining machine with two stamping iron arms, a glowing boiler belly, a cockpit with a greyed-out operator inside, rails and ore carts`
 
 **“黄铜亲王”鲍尔**（人约 40，王座宽约 80）
 - 三点：富态的商人，金牙，单片眼镜；描金的黄铜铠甲套在丝绸外面；坐在一架装着两门小炮的蒸汽王座上，王座下面的锅炉是弱点。
+- 其余：金牙、描金和黄铜都用黄铜色 `#c9a24a` 和暗金，不用星光金。开战前坐在长桌尽头（见“物件”的长桌和上座）；打输了不下王座，坐着蒸汽王座从右边开走（剧情离场）。
+- 招式：双炮齐射（两门小炮同时往前上方开炮，两发炮弹落在地上标出的圈里）、王座冲撞（王座喷着蒸汽往前直冲，地上先画出瞄准线）、炮火覆盖（发怒后，两门小炮连开一排炮弹落满地面，只留两个空当；空当先在地上标出来）。
+- 炮弹爆炸用灯火橙。
 - EN：`plump merchant prince with gold teeth and a monocle, gilded brass armor over silk, riding a brass steam throne fitted with two small cannons, a glowing boiler under the throne, baroque decoration`
+
+**星影**（重打地下城时的首领，大小同原首领）
+- 三点：和原首领一模一样的剪影；身体是半透明的深靛色，边缘一圈冷青色的光；弱点照常（暗金，可打断时星光白闪烁）。
+- 其余：没有表情，不说话，不会被点亮。被打倒时裂成夜墨和冷青色的碎片，星核的一点白金光从裂缝里透出来后散掉（星核是星屑，可以用星光金）。
+- EN：`exact silhouette of the boss rendered as a translucent deep indigo husk with a cold cyan rim light, ink-like cracks`
 
 **雷纳德**（约 62）
 - 三点：年轻的圣骑士团长，短短的金发；白金色铠甲和白披风；塔盾上嵌着一盏圣灯（弱点）。
+- 其余：M2 的“请帖”一场里他不战斗，站在落星镇门外。“白金色”铠甲画成象牙白配暗金，不用星光白金（那是主角的颜色）；圣灯熄着。
 - EN：`young earnest paladin commander with short blond hair, white and gold armor, white cape, tower shield set with a holy lantern`
+
+**雷纳德的圣骑士**（约 40，“请帖”一场的背景人物，不战斗）
+- 三点：象牙白配暗金的板甲；白披风；塔盾上一盏熄着的圣灯。四个人站成一排，动作整齐。
+- EN：`a row of paladins in ivory and antique gold plate, white capes, tower shields with unlit holy lanterns`
 
 **赛勒斯**（约 62）
 - 三点：瘦高的大法师，长袍上是星图；半边脸和胡子是老的、白的，另半边是年轻的、黑的（时间实验留下的）；身后浮着一座巨大的沙漏引擎（弱点）。
@@ -239,13 +268,28 @@ M1 的三个首领（老霍克、巴克、哈罗德）共用小样里首领的�
 | 星塔傀儡 | 20×40 | 星塔的魔法傀儡，身体是黄铜和水晶 | `arcane construct of brass and crystal` |
 | 时之残影 | 16×38 | 半透明的紫色人影，动作会倒着放 | `translucent violet afterimage of a mage moving in reverse` |
 
+### 小怪的招式（M2 起）
+
+和首领一样，每招从看得见的部位发出；体型小的不放大范围攻击。数值在 `data/monsters.json`。
+
+| 名字 | 招式（部位） | 备注 |
+|---|---|---|
+| 夜泥怪 | 扑咬（整团身体扑过去） | M2 起照卡重画：夜墨色黑泥、顶上一层灰褐硬壳、两点冷青眼睛；不再是绿色 |
+| 骷髅兵 | 挥砍（生锈的剑） | M2 起眼眶改成冷青，关节冒黑烟；剑身画成锈褐 |
+| 炸弹小鬼 | 扔炸弹、贴身砸弹（抱在怀里的炸弹） | 眼睛改成灯火橙（不再是星光金）；炸弹平时抱在怀里，扔之前举过头顶 |
+| 劫匪喽啰 | 抡棒（木棒） | 活人：打输了跪地认输，然后消失 |
+| 火枪劫匪 | 开枪（火枪，地上先画一条瞄准线）、枪托（主角贴身时用枪托往前捅） | 活人；贴身时不后退，改用枪托 |
+| 灰狼 | 飞扑（整个身子扑过去） | 三只一群 |
+| 失控发条兵 | 钻击（钻头手往前钻，连续两下） | 冒蒸汽；打碎后掉一地齿轮 |
+| 星骸魔像（精英） | 砸地（石头拳头往身前砸）、掷石（从身上掰下一块石头扔过去，落点先标在地上） | 精英：前摇和出手时有霸体，提示见“特效”的精英霸体；胸口星核是弱点，霸体前摇被重击打中会打断 |
+
 ## 场景
 
 每个场景三层：远景（夜空和天洞）、中景、地面。室外都能看见天洞往下滴墨。
 
 | 地点 | 画什么 | EN |
 |---|---|---|
-| 落星镇 | 心坑边上的哥特式小镇，石头房子和木梁，家家挂灯；中央一座长明灯塔；一条摆满灰像的小巷；镇外夜雾在爬，镇里是暖色 | `gothic frontier town of stone and timber at night, lanterns on every door, a tall beacon tower in the square, an alley lined with grey statues, cold mist crawling outside, warm light inside, a vast crater beyond` |
+| 落星镇 | 心坑边上的哥特式小镇，石头房子和木梁，家家挂灯；中央一座长明灯塔；一条摆满灰像的小巷；镇外夜雾在爬，镇里是暖色。M2 画法见下 | `gothic frontier town of stone and timber at night, lanterns on every door, a tall beacon tower in the square, an alley lined with grey statues, cold mist crawling outside, warm light inside, a vast crater beyond` |
 | 黑泥洼 | 被长夜泡烂的洼地，枯树，黑泥，倒塌的小礼拜堂 | `rotten hollow of black mud and dead trees, a collapsed small chapel, will-o-wisps` |
 | 旧矿坑 | 废弃的星屑矿，木头支架，矿车铁轨，墙里嵌着发光的星屑，劫匪的营火和赃物 | `abandoned mine with timber supports, ore cart rails, glowing star shards in the walls, bandit campfire and loot` |
 | 灰烬林 | 烧成灰白色的林子，树像骨头一样；深处躺着一只巨大的铁笼 | `forest of ash-white bone-like trees, a giant broken iron cage lying deep inside` |
@@ -261,7 +305,26 @@ M1 的三个首领（老霍克、巴克、哈罗德）共用小样里首领的�
 | 观星台 | 被水晶托在半空的哥特式观星台废墟，仪式的铁架和断链 | `ruined gothic observatory held aloft by crystal, broken iron ritual frames and snapped chains` |
 | 天洞 | 洞里面没有地面，只有一层层悬浮的墨色波纹，远处是星光 | `inside a hole in the sky, no ground, layers of floating ink ripples, distant starlight` |
 
+**落星镇（M2 画法）**：一张 480×270 的静止画面，菜单放在右边，画面主体在左半边。从左到右：灰像巷（一排灰像，凉透的没有光，每尊前面一盏小灯）、冒险者公会（皮普站在门口）、长明灯塔（画面中央偏左，玛格站在塔下）、铁匠铺（炉火）、糖摊、修理摊、坠星酒馆（窗里有人影）、镇口（拱门，门外是夜雾）。点亮的人回来后站到自己的位置上：老霍克在街上提灯走来走去，布鲁诺在铁匠铺，蒂莉在糖摊，哈罗德和格林在修理摊，芬恩和莉拉在酒馆门口，托比在镇口。窗户的灯按点亮人数分三档亮起（0 到 3 人约四成，4 到 8 人约七成半，9 到 12 人全亮）。夜空有星星和天洞，没有月亮。
+
+**镇门（M2 的“请帖”一场）**：落星镇的拱门外，一个和地下城一样能走能打的房间：左边是镇门和举着灯的镇民，右边是雷纳德和一排圣骑士，中间立着旗杆和请帖。
+
 只在设定里出现的地方（以后的职业和地区用）：北境雪原（雪、狼、血誓部的帐篷）、剑冢（插满剑的古战场）、龙脊山（火山和龙巢）、鸦巢（下城区的地下迷宫）、灰林猎人小屋（林中木屋，挂满兽皮和陷阱）。
+
+## 物件（M2 起）
+
+剧情和地下城里会被打、被站上去、会动的东西。都用代码画。
+
+| 物件 | 大小 | 三点 | 用在哪 | EN |
+|---|---|---|---|---|
+| 灰像 | 和本人一样高 | 本人的剪影，全身灰像灰 `#8d8f99`；身上爬着冷青色的细纹；胸口透出一点暗金色的微光（还温着） | 旧矿坑的布鲁诺、灰烬林的蒂莉。敲三下点亮 | `grey stone statue of a person with faint cold cyan veins and a dim warm glow in the chest` |
+| 木桩 | 约 36 | 一根插在地上的木桩，横着一根木条当手臂；裹着草垫，草垫上缠一圈红布 | 吸收星核后出现在首领房，试招用；不还手，不会倒 | `wooden training post with a crossbar arm, wrapped in straw padding and a strip of red cloth` |
+| 铁笼（首领房） | 约 120 高、160 宽 | 一只倒在地上的巨大铁笼，栏杆弯折；笼顶有黄铜铰链和星塔的圆环纹样；笼门敞着 | 灰烬林首领房的背景；打完哈罗德后，笼子前面那根黄铜锁柱可以敲三下砸烂 | `giant toppled iron cage with bent bars, brass hinges and star-tower ring motifs, door hanging open` |
+| 图纸 | 约 10 | 一卷发黄的纸，一角盖着两个印（太阳纹、圆环纹） | 哈罗德被点亮后掉在地上 | `rolled yellowed blueprint with two wax seals, a sun and a ring` |
+| 矿车（装人） | 约 24 高、32 宽 | 一辆生锈的矿车，车斗里坐着一个人（芬恩抱鲁特琴、莉拉抱手鼓），车轮被一只铁夹扣在铁轨上 | 发条矿场首领房左边，两辆 | `rusty ore cart on rails clamped in place, a bard sitting inside` |
+| 长桌和上座 | 桌约 200 宽 | 一张铺着酒红桌布的长桌，摆满黄铜餐具和烛台；靠近门的这头空着一把高背椅（上座），椅背上镶着行会的齿轮纹 | 黄铜大厅首领房的背景；走进上座站一下就是坐下 | `long banquet table with a wine-red cloth, brass tableware and candelabra, an empty high-backed seat of honor with a gear crest` |
+| 旗杆和请帖 | 杆约 90 | 一根白色木杆，顶上挂着教会的白金小旗，杆身中段钉着一封盖着太阳纹火漆的信 | 章末“请帖”，落星镇门外。打旗杆三下把请帖砍下来，或者跳起来够到请帖收起来 | `white wooden banner pole with a small church pennant, a sealed letter nailed halfway up` |
+| 星核 | 约 8 | 一块棱角分明的大星屑，星光金，中心星光白 | 首领被打赢后从弱点里飞出来（吸收星核） | `large faceted star shard glowing white-gold` |
 
 ## 剑士的史诗武器
 
@@ -288,6 +351,11 @@ M1 的三个首领（老霍克、巴克、哈罗德）共用小样里首领的�
 | 陨落和重燃 | 主角碎成白金色的火花往上飘；在灯塔的灯火里重新聚起来，走出来 |
 | 吸收星核 | 首领身上的星核飞出来，绕着主角转一圈，钻进胸口的印记 |
 | 觉醒 | 身后炸开一颗巨大的四角星，配合各分支自己的特效 |
+| 精英霸体（M2 起） | 精英怪前摇和出手时，轮廓外一圈 1 像素的冷青描边每秒闪 6 次，头顶冒一个小小的冷青盾形；霸体结束就消失 |
+| 认输（活人，M2 起） | 跪下、武器掉在地上、两手举起；约 0.8 秒后化成一阵灰褐色的尘土散掉（不是星光、不是碎裂） |
+| 星影碎裂（M2 起） | 见“首领”的星影卡：裂成夜墨和冷青碎片，一点白金光从裂缝透出后散掉 |
+| 预警（M2 起） | 地上用预警红画出准确的范围：直线攻击是一条带子，落点是椭圆圈，大范围是整片填充；越接近生效越亮。画在地面层，人物盖在上面 |
+| 对白气泡（M2 起） | 头顶一个深靛底、暗金边的小气泡，白字；尾巴指向说话的人；主角的气泡边框用星光金 |
 | 法阵（灵阵师） | 地上一个发着幽蓝白光的圆形符文阵，阵里有一个半透明的亡灵 |
 | 龙形切换（龙骑士） | 龙化成一团火焰，再在新的位置凝成新的形状 |
 | 夜罚者变身（惩戒骑士） | 罪匣打开，冷青色的长夜涌出来包住骑士，长出翅膀 |
