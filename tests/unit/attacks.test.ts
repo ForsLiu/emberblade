@@ -157,6 +157,27 @@ describe('the ground warning is exactly the area that hits (docs/PILLARS.md 预�
     expect(checked).toBeGreaterThan(40);
   });
 
+  it('imp smash: the slam spot is marked from the first wind-up frame, ≥ 0.9 s before the blast, and stays put', () => {
+    const m = setup('imp', 20, 'smash'); const h = W.hero!;
+    tick(STEP);
+    const w = warnings().find((x) => x.kind === 'blast'); if (!w || w.kind !== 'blast') throw new Error('no slam mark');
+    h.x = m.x - 40; // the hero steps behind the imp: the marked spot does not follow
+    let t = STEP, last: Warn = w;
+    while (warnings().length) { const now = warnings()[0]; expect([now.kind, now.kind === 'blast' && now.x]).toEqual(['blast', w.x]); last = now; tick(STEP); t += STEP; }
+    expect(last.k).toBeCloseTo(1, 1);
+    expect(t).toBeGreaterThanOrEqual(MIN.landing - 1e-9);
+  });
+
+  it('the shock ring reaches exactly the warned distance along the floor', () => {
+    const R = W.D.monsters.boss.attacks.stomp.ring;
+    for (const [d, hit] of [[R.max + R.width - 1, true], [R.max + R.width + 1, false]] as const) {
+      const m = setup('boss', 0, 'stompW'); const h = W.hero!; h.x = m.x + 300;
+      const w = lastWarning('ring'); if (w.kind !== 'ring') throw new Error();
+      h.x = w.x + d; h.y = w.y;
+      expect(hitDuring(m), `at ${d}`).toBe(hit);
+    }
+  });
+
   it('the charge lane stops short of the wall exactly where the charge stops', () => {
     const m = setup('boss', 0, 'chargeW'); m.x = 900; const h = W.hero!; h.x = 1020;
     const w = lastWarning('lane'); if (w.kind !== 'lane') throw new Error();

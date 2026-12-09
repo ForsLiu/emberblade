@@ -5,7 +5,7 @@ import { W, sfx } from './state';
 import { rnd, clamp } from './util';
 import { arcFx, dbgPush, dust, shake, stop } from './fx';
 import { hitTarget } from './combat';
-import { blastHits, land, ringDist } from './warnings';
+import { blastHits, land, ringDist, smashSpot } from './warnings';
 import type { SlamSpec, WaveSpec } from './data';
 import type { Actor, BombProj, Facing, Mon, RingProj } from './types';
 
@@ -31,7 +31,7 @@ export function throwBomb(e: Mon): void {
 }
 /** Imp close-range move: a bomb slammed down in front of it, exploding after the fuse (BACKLOG 18). */
 export function smashBomb(e: Mon): void {
-  const S = W.D.monsters.imp.attacks.smash, tx = clamp(e.x + e.face * S.dist, 20, ROOM.w - 20);
+  const S = W.D.monsters.imp.attacks.smash, tx = smashSpot(e);
   W.projs.push({ isProj: true, k: 'bomb', x: tx, y: e.y, z: 0, vx: 0, vy: 0, vz: 0, tx, ty: e.y, t: 0, T: S.fuse, atk: e.atk, fuse: true }); sfx('slam'); dust(tx, e.y, 4);
 }
 export function bossRing(e: Mon): void {
@@ -75,8 +75,8 @@ export function updateProjs(dt: number): void {
       if (p.t >= p.T - 1e-9) { p.dead = true; land(p); explode(p); }
     } else if (p.k === 'ring') {
       updateRing(p);
-      p.r += p.sp * dt;
-      if (p.r >= p.max) p.dead = true;
+      // it checks once more at exactly `max`, so its reach is max + width, as the warning shows
+      if (p.r >= p.max) p.dead = true; else p.r = Math.min(p.max, p.r + p.sp * dt);
     }
   }
 }

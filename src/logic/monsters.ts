@@ -62,7 +62,7 @@ const AI: Record<MonKind, (e: Mon, dt: number) => void> = {
   imp(e) {
     const h = W.hero!, dx = h.x - e.x, dy = h.y - e.y, adx = Math.abs(dx), M = W.D.monsters.imp, sp = M.speed, S = M.attacks.smash, T = M.attacks.throw;
     const close = adx < S.range;
-    e.face = dx >= 0 ? 1 : -1;
+    if (e.state !== 'smash') e.face = dx >= 0 ? 1 : -1; // the slam spot is marked from the wind-up on, so it stays put
     if (e.state === 'idle' || e.state === 'walk') {
       if (e.cd <= 0 && close && Math.abs(dy) < S.depth) { go(e, 'smash'); e.vx = 0; e.vy = 0; }
       else if (e.cd <= 0 && !close && adx < T.range) { go(e, 'throw'); e.vx = 0; e.vy = 0; }
@@ -86,7 +86,7 @@ const AI: Record<MonKind, (e: Mon, dt: number) => void> = {
         if (e.cd <= 0) {
           if (adx < A.swing.range && Math.abs(dy) < A.swing.depth) { go(e, 'swingW'); break; }
           if (rage && random() < A.stomp.chance) { go(e, 'stompW'); break; }
-          if (adx > A.charge.range && Math.abs(dy) < A.charge.depth) { go(e, 'chargeW'); break; }
+          if (adx > A.charge.range && Math.abs(dy) < A.charge.depth) { go(e, 'chargeW'); e.cdir = e.face; break; }
         }
         approach(e, 62, sp); e.state = (e.vx || e.vy) ? 'walk' : 'idle'; break;
       case 'swingW': e.vx = 0; e.vy = 0; e.armor = true; if (e.st >= windOf(e, A.swing)) go(e, 'swing'); break;

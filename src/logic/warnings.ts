@@ -2,6 +2,7 @@
 // the warning drawn on the ground is exactly the area that hits, so both the attacks and the renderer use these shapes.
 import { ROOM } from './consts';
 import { W } from './state';
+import { clamp } from './util';
 import type { Actor, BombProj, Mon } from './types';
 
 /** Ground warnings; `k` is how far along the wind-up or fuse it is (0–1). */
@@ -15,6 +16,9 @@ export function blastHits(cx: number, cy: number, t: Actor): boolean {
   const B = W.D.monsters.imp.bomb, dx = (t.x - cx) / B.radius, dy = (t.y - cy) / B.depth;
   return dx * dx + dy * dy < 1 && t.z < B.height;
 }
+
+/** Where the imp's slammed bomb lands: `dist` px in front of it. */
+export function smashSpot(e: Mon): number { return clamp(e.x + e.face * W.D.monsters.imp.attacks.smash.dist, 20, ROOM.w - 20); }
 
 /** Where a charge that starts now stops: `speed` × `dur` px ahead, but no closer than `wall` px to a wall. */
 export function chargeEnd(e: Mon): number {
@@ -38,12 +42,15 @@ export function ringDist(cx: number, cy: number, x: number, y: number): number {
 /** Farthest the shock ring reaches: its largest radius plus the hit width. */
 export function ringReach(): number { const R = W.D.monsters.boss.attacks.stomp.ring; return R.max + R.width; }
 
-/** Every warning on the ground right now: bomb landing spots, the boss's charge lane and shock-ring reach during wind-up. */
+/** Every warning on the ground right now: bomb landing spots (and the imp's slam spot during its wind-up), the boss's charge lane and shock-ring reach during wind-up. */
 export function warnings(): Warn[] {
-  const out: Warn[] = [], B = W.D.monsters.imp.bomb, S = W.D.monsters.boss.attacks;
-  for (const p of W.projs) if (p.k === 'bomb') out.push({ kind: 'blast', x: p.tx, y: p.ty, rx: B.radius, ry: B.depth, k: Math.min(1, p.t / p.T) });
+  const out: Warn[] = [], B = W.D.monsters.imp.bomb, S = W.D.monsters.boss.attacks, SM = W.D.monsters.imp.attacks.smash;
+  for (const p of W.projs) if (p.k === 'bomb') out.push({ kind: 'blast', x: p.tx, y: p.ty, rx: B.radius, ry: B.depth, k: Math.min(1, p.fuse ? (SM.wind + p.t) / (SM.wind + SM.fuse) : p.t / p.T) });
   for (const e of W.ents) {
-    if (e.kind !== 'boss' || e.dead) continue;
+    if (e.dead) continue;
+    // the slam spot shows from the moment the imp raises the bomb (raise + fuse ≥ 0.9 s, docs/PILLARS.md 远程落点)
+    if (e.kind === 'imp' && e.state === 'smash' && !e.hitDone) out.push({ kind: 'blast', x: smashSpot(e), y: e.y, rx: B.radius, ry: B.depth, k: Math.min(1, e.st / (SM.wind + SM.fuse)) });
+    if (e.kind !== 'boss') continue;
     const wind = (a: { wind: number; windRage?: number }) => Math.min(1, e.st / (e.phase === 2 ? a.windRage ?? a.wind : a.wind));
     if (e.state === 'chargeW') out.push({ kind: 'lane', ...chargeLane(e), k: wind(S.charge) });
     else if (e.state === 'stompW') { const r = ringReach(); out.push({ kind: 'ring', x: e.x, y: e.y, rx: r, ry: r / S.stomp.ring.squash, k: wind(S.stomp) }); }
