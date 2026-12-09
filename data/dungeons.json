@@ -9,7 +9,7 @@
       "boss": ["巡夜者长剑", "巡夜者斗篷", "矿工的幸运币"]
     },
     "rooms": [
-      [[["slime", 3], ["skeleton", 1]], [["slime", 2], ["skeleton", 2]]],
+      [[["slime", 3], ["skeleton", 1]], [["slime", 2], ["skeleton", 2]], [["slime", 3], ["skeleton", 1]]],
       [[["slime", 3], ["skeleton", 2]], [["slime", 4], ["skeleton", 1]], [["slime", 2], ["skeleton", 2]]],
       [[["boss", 1], ["slime", 2]]]
     ]
@@ -24,7 +24,7 @@
       "boss": ["星铁大剑", "晨曦卫士胸甲", "星屑戒指"]
     },
     "rooms": [
-      [[["skeleton", 2], ["imp", 1]], [["skeleton", 1], ["imp", 2]]],
+      [[["skeleton", 2], ["imp", 1]], [["skeleton", 1], ["imp", 2]], [["skeleton", 2], ["imp", 1]]],
       [[["skeleton", 2], ["imp", 2]], [["skeleton", 3], ["imp", 1]], [["skeleton", 2], ["imp", 1]]],
       [[["boss", 1], ["imp", 2]]]
     ]
@@ -39,7 +39,7 @@
       "boss": ["星铁大剑", "晨曦卫士胸甲", "星屑戒指", "流星雨"]
     },
     "rooms": [
-      [[["slime", 2], ["skeleton", 1], ["imp", 1]], [["skeleton", 2], ["slime", 2]]],
+      [[["slime", 2], ["skeleton", 1], ["imp", 1]], [["skeleton", 2], ["slime", 2]], [["slime", 2], ["imp", 2]]],
       [[["skeleton", 2], ["imp", 2], ["slime", 1]], [["slime", 3], ["imp", 2]], [["skeleton", 2], ["imp", 1]]],
       [[["boss", 1], ["skeleton", 1], ["imp", 1]]]
     ]
