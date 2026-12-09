@@ -148,7 +148,7 @@ test('land: see-through buttons, arrow to a hidden boss, panels fit', async ({ b
   await page.evaluate(() => {
     const E = window.__game, ids = Object.keys(E.D.equipment);
     for (let i = 0; i < 14; i++) E.save.bag.push({ id: ids[i % ids.length], lv: 0, fails: 0 });
-    E.auto(false); E.goto('town');
+    E.auto(false); E.flags({ rescued: { bruno: true } }); E.goto('town'); // forge open (BACKLOG 26)
   });
   for (const [btn, ov] of [['equip', '#ovEquip'], ['forgePanel', '#ovForge']] as const) {
     await page.tap(`#ovTown button[data-act="${btn}"]`);

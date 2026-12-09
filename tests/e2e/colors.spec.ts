@@ -30,7 +30,7 @@ test('d: redrawn monsters and the forge panel with the pity counter', async ({ b
 
   // forge panel: the counter shows after failures, a failure keeps the level and says Bruno's line
   await page.evaluate(() => {
-    const G = window.__game; G.game.frozen = false; G.goto('town');
+    const G = window.__game; G.game.frozen = false; G.flags({ rescued: { bruno: true } }); G.goto('town'); // forge open (BACKLOG 26)
     const b = G.save.bag[G.save.worn.weapon]; b.lv = 11; b.fails = 3; G.save.gold = 1e6;
   });
   await page.click('#ovTown button[data-act="forgePanel"]');

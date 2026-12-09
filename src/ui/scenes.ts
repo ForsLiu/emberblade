@@ -80,7 +80,7 @@ export function sceneAct(a: string): boolean {
     case 'town': toTown(); return true;
     case 'depart': toSelect(); return true;
     case 'equip': showEquip(); return true;
-    case 'forgePanel': showForge(); return true;
+    case 'forgePanel': if (forgeOpen()) showForge(); return true;
     case 'ending': toEnding(); return true;
     default: return false;
   }

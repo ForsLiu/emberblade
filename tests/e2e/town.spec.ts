@@ -59,7 +59,7 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPO
     await press(page, `#eqBag button[data-bag="${ai}"]`, tap);
 
     // Forge the new weapon once (first levels always succeed), then switch back: the old sword is still +0
-    await page.evaluate(() => { window.__game.save.gold = 5000; });
+    await page.evaluate(() => { window.__game.save.gold = 5000; window.__game.flags({ rescued: { bruno: true } }); }); // forge open (BACKLOG 26)
     await press(page, '#ovEquip button[data-act="town"]', tap);
     await press(page, '#ovTown button[data-act="forgePanel"]', tap);
     await expect(page.locator('#fInfo')).toContainText(`+0 ${D[s0.bag[wi]].name}`);
