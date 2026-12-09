@@ -66,6 +66,7 @@ export function updateAbsorb(dt: number, make: (x: number, y: number) => Mon): v
   if (a.t < A.lock) return;
   const c = chest(h);
   burst(c.x, c.y, c.z, 14, '#fff6d8', 110, 0.4, 2); burst(c.x, c.y, c.z, 8, '#ffd36b', 80, 0.4, 2);
+  h.flash = 0.18; // the hero lights up as the core sinks in
   game.absorb = null; game.learned = a.key; game.trial = a.key; game.card = { key: a.key, t: 0 };
   inp.buf = null; sfx('clear');
   spawnDummy(h, make);
