@@ -7,8 +7,10 @@ import { rnd } from './util';
 import { banner, dbgBox, dbgPush, dissolve, dust, shake } from './fx';
 import { boxHit, go, hitTarget, meleeHits } from './combat';
 import { bossRing, smashBomb, throwBomb } from './projectiles';
+import { chargeEnd } from './zones';
 import { monName } from './rooms';
 import type { Mon } from './types';
+import type { AttackData } from './data';
 
 /**
  * Walks toward the hero until within `gap` px horizontally, lining up in depth. Closer than `gap` it holds its ground:
@@ -19,77 +21,95 @@ function approach(e: Mon, gap: number, sp: number): void {
   e.vx = Math.abs(dx) > gap + 3 ? Math.sign(dx) * sp : 0; e.vy = Math.abs(dy) > 2 ? Math.sign(dy) * sp * 0.6 : 0;
 }
 
+const cdOf = (A: AttackData): number => (A.cd ? rnd(A.cd[0], A.cd[1]) : 0);
+
 const AI: Record<MonKind, (e: Mon, dt: number) => void> = {
   slime(e) {
-    const h = W.hero!, dx = h.x - e.x, dy = h.y - e.y, sp = W.D.monsters.slime.speed;
+    const h = W.hero!, dx = h.x - e.x, dy = h.y - e.y, M = W.D.monsters.slime, sp = M.speed, A = M.attacks.bite;
     if (e.state === 'idle') {
       e.face = dx >= 0 ? 1 : -1; e.vx *= 0.8; e.vy *= 0.8;
       if (e.st > 0.3) {
-        if (Math.abs(dx) < 44 && Math.abs(dy) < 12 && e.cd <= 0) go(e, 'wind');
+        if (Math.abs(dx) < (A.reach ?? 0) && Math.abs(dy) < (A.depth ?? 0) && e.cd <= 0) go(e, 'wind');
+        // a hop never carries it past the hero (BACKLOG 18)
         else { go(e, 'hop'); e.vz = 150; e.vx = Math.sign(dx || 1) * Math.min(sp * rnd(0.8, 1.2), Math.abs(dx) / (2 * 150 / G)); e.vy = Math.abs(dy) > 4 ? Math.sign(dy) * sp * 0.5 : 0; }
       }
     }
     else if (e.state === 'hop') { if (e.z <= 0 && e.st > 0.1) { go(e, 'idle'); e.vx = 0; e.vy = 0; } }
-    else if (e.state === 'wind') { e.vx = 0; e.vy = 0; if (e.st > 0.4) { go(e, 'lunge'); e.vz = 200; e.vx = e.face * 150; } }
+    else if (e.state === 'wind') { e.vx = 0; e.vy = 0; if (e.st > A.wind) { go(e, 'lunge'); e.vz = A.vz ?? 0; e.vx = e.face * (A.speed ?? 0); } }
     else if (e.state === 'lunge') {
-      if (!e.hitDone) dbgPush(e.x - 12, e.x + 12, e.y, 10, e.z, e.z + 14, 1, 0.04);
-      if (!e.hitDone && Math.abs(h.x - e.x) < 12 + h.w / 2 && Math.abs(h.y - e.y) < 10 && h.z < e.z + 14) { e.hitDone = true; hitTarget(e, h, { mult: 1, knock: 90, stun: 0.35 }, e.x); }
-      if (e.z <= 0 && e.st > 0.1) { go(e, 'idle'); e.vx = 0; e.cd = rnd(1.3, 2.2); }
+      const half = A.half ?? 0, depth = A.hitDepth ?? 0, top = A.top ?? 0;
+      if (!e.hitDone) dbgPush(e.x - half, e.x + half, e.y, depth, e.z, e.z + top, 1, 0.04);
+      if (!e.hitDone && Math.abs(h.x - e.x) < half + h.w / 2 && Math.abs(h.y - e.y) < depth && h.z < e.z + top) { e.hitDone = true; hitTarget(e, h, A.hit, e.x); }
+      if (e.z <= 0 && e.st > 0.1) { go(e, 'idle'); e.vx = 0; e.cd = cdOf(A); }
     }
     else go(e, 'idle');
   },
   skeleton(e) {
-    const h = W.hero!, dx = h.x - e.x, dy = h.y - e.y, sp = W.D.monsters.skeleton.speed;
+    const h = W.hero!, dx = h.x - e.x, dy = h.y - e.y, M = W.D.monsters.skeleton, sp = M.speed, A = M.attacks.slash;
     if (e.state === 'idle' || e.state === 'walk') {
       e.face = dx >= 0 ? 1 : -1;
-      if (Math.abs(dx) < 52 && Math.abs(dy) < 9 && e.cd <= 0) { go(e, 'wind'); e.vx = 0; e.vy = 0; }
-      else { approach(e, 38, sp); e.state = (e.vx || e.vy) ? 'walk' : 'idle'; }
+      if (Math.abs(dx) < (A.reach ?? 0) && Math.abs(dy) < (A.depth ?? 0) && e.cd <= 0) { go(e, 'wind'); e.vx = 0; e.vy = 0; }
+      else { approach(e, M.gap ?? 0, sp); e.state = (e.vx || e.vy) ? 'walk' : 'idle'; }
     }
-    else if (e.state === 'wind') { e.vx = 0; e.vy = 0; if (e.st > 0.5) { go(e, 'slash'); sfx('swing'); } }
-    else if (e.state === 'slash') { if (!e.hitDone && e.st > 0.04) { e.hitDone = true; meleeHits(e, { box: [0, 46, 12, 0, 40], mult: 1, knock: 110, stun: 0.4 }, false); } if (e.st > 0.18) go(e, 'recover'); }
-    else if (e.state === 'recover') { if (e.st > 0.55) { go(e, 'idle'); e.cd = rnd(1.3, 2.2); } }
+    else if (e.state === 'wind') { e.vx = 0; e.vy = 0; if (e.st > A.wind) { go(e, 'slash'); sfx('swing'); } }
+    else if (e.state === 'slash') { if (!e.hitDone && e.st > (A.hitAt ?? 0)) { e.hitDone = true; meleeHits(e, { box: A.box!, ...A.hit }, false); } if (e.st > (A.active ?? 0)) go(e, 'recover'); }
+    else if (e.state === 'recover') { if (e.st > A.recover) { go(e, 'idle'); e.cd = cdOf(A); } }
     else go(e, 'idle');
   },
   imp(e) {
-    const h = W.hero!, dx = h.x - e.x, dy = h.y - e.y, adx = Math.abs(dx), M = W.D.monsters.imp, sp = M.speed, S = M.smash;
-    const near = S ? S.range : 0, close = !!S && adx < S.range;
+    const h = W.hero!, dx = h.x - e.x, dy = h.y - e.y, adx = Math.abs(dx), M = W.D.monsters.imp, sp = M.speed;
+    const T = M.attacks.throw, S = M.attacks.smash, close = adx < (S.reach ?? 0);
     e.face = dx >= 0 ? 1 : -1;
     if (e.state === 'idle' || e.state === 'walk') {
-      if (e.cd <= 0 && S && close && Math.abs(dy) < S.depth) { go(e, 'smash'); e.vx = 0; e.vy = 0; }
-      else if (e.cd <= 0 && adx >= near && adx < 230) { go(e, 'throw'); e.vx = 0; e.vy = 0; }
-      else if (adx > 200) { approach(e, 150, sp); e.state = 'walk'; }
+      if (e.cd <= 0 && close && Math.abs(dy) < (S.depth ?? 0)) { go(e, 'smash'); e.vx = 0; e.vy = 0; }
+      else if (e.cd <= 0 && adx >= (T.minReach ?? 0) && adx < (T.reach ?? 0)) { go(e, 'throw'); e.vx = 0; e.vy = 0; }
+      else if (adx > (M.walkFrom ?? 0)) { approach(e, M.gap ?? 0, sp); e.state = 'walk'; }
       else {
         // close in: line up in depth until the slam can reach; farther off the old 16 px tolerance for throwing stays
-        const tol = close ? S!.depth - 2 : 16;
+        const tol = close ? (S.depth ?? 0) - 2 : 16;
         e.vx = 0; e.vy = Math.abs(dy) > tol ? Math.sign(dy) * sp * 0.5 : 0; e.state = e.vy ? 'walk' : 'idle';
       }
     }
-    else if (e.state === 'throw') { e.vx = 0; e.vy = 0; if (!e.hitDone && e.st > 0.45) { e.hitDone = true; throwBomb(e); } if (e.st > 0.8) { go(e, 'idle'); e.cd = rnd(2.2, 3.2); } }
-    else if (e.state === 'smash' && S) { e.vx = 0; e.vy = 0; if (!e.hitDone && e.st >= S.wind) { e.hitDone = true; smashBomb(e, S.dist, S.fuse); } if (e.st > S.wind + S.recover) { go(e, 'idle'); e.cd = rnd(2.2, 3.2); } }
+    else if (e.state === 'throw') { e.vx = 0; e.vy = 0; if (!e.hitDone && e.st >= T.wind) { e.hitDone = true; throwBomb(e, T); } if (e.st > T.wind + T.recover) { go(e, 'idle'); e.cd = cdOf(T); } }
+    else if (e.state === 'smash') { e.vx = 0; e.vy = 0; if (!e.hitDone && e.st >= S.wind) { e.hitDone = true; smashBomb(e, S); } if (e.st > S.wind + S.recover) { go(e, 'idle'); e.cd = cdOf(S); } }
     else go(e, 'idle');
   },
-  boss(e) {
-    const h = W.hero!, dx = h.x - e.x, dy = h.y - e.y, adx = Math.abs(dx), M = W.D.monsters.boss, rage = e.phase === 2, sp = M.speed * (rage ? 1.3 : 1);
+  boss(e, dt) {
+    const h = W.hero!, dx = h.x - e.x, dy = h.y - e.y, adx = Math.abs(dx), M = W.D.monsters.boss, rage = e.phase === 2, sp = M.speed * (rage ? M.rageSpeed ?? 1 : 1);
+    const { swing, charge, stomp } = M.attacks, wind = (A: AttackData) => (rage ? A.rageWind ?? A.wind : A.wind);
+    const recover = (A: AttackData) => { e.vx = 0; go(e, 'recover'); e.rec = rage ? A.rageRecover ?? A.recover : A.recover; e.atkCd = cdOf(A); };
     if (e.phase === 1 && e.hp < e.maxHp * 0.5) { e.phase = 2; banner(fmt(TXT.bannerRage, { name: monName('boss') })); sfx('roar'); shake(4); }
     switch (e.state) {
       case 'idle': case 'walk':
         e.armor = false; e.face = dx >= 0 ? 1 : -1;
         if (e.cd <= 0) {
-          if (adx < 80 && Math.abs(dy) < 18) { go(e, 'swingW'); break; }
-          if (rage && random() < 0.45) { go(e, 'stompW'); break; }
-          if (adx > 140 && Math.abs(dy) < 28) { go(e, 'chargeW'); break; }
+          if (adx < (swing.reach ?? 0) && Math.abs(dy) < (swing.depth ?? 0)) { go(e, 'swingW'); break; }
+          if (rage && random() < (stomp.chance ?? 0)) { go(e, 'stompW'); break; }
+          if (adx > (charge.minReach ?? 0) && Math.abs(dy) < (charge.depth ?? 0)) { go(e, 'chargeW'); break; }
         }
-        approach(e, 62, sp); e.state = (e.vx || e.vy) ? 'walk' : 'idle'; break;
-      case 'swingW': e.vx = 0; e.vy = 0; e.armor = true; if (e.st > (rage ? 0.5 : 0.65)) go(e, 'swing'); break;
-      case 'swing': e.armor = true; if (!e.hitDone && e.st > 0.05) { e.hitDone = true; meleeHits(e, { box: [-8, 86, 20, 0, 64], mult: 1, knock: 160, lift: 260, stun: 0.6 }, false); shake(5); sfx('slam'); dust(e.x + e.face * 60, e.y, 10); } if (e.st > 0.28) go(e, 'recover'); break;
-      case 'chargeW': e.vx = 0; e.vy = 0; e.armor = true; e.face = dx >= 0 ? 1 : -1; e.cdir = e.face; if (e.st > 0.6) { go(e, 'charge'); sfx('roar'); } break;
+        approach(e, M.gap ?? 0, sp); e.state = (e.vx || e.vy) ? 'walk' : 'idle'; break;
+      case 'swingW': e.vx = 0; e.vy = 0; e.armor = true; if (e.st > wind(swing)) go(e, 'swing'); break;
+      case 'swing': e.armor = true; if (!e.hitDone && e.st > (swing.hitAt ?? 0)) { e.hitDone = true; meleeHits(e, { box: swing.box!, ...swing.hit }, false); shake(5); sfx('slam'); dust(e.x + e.face * 60, e.y, 10); } if (e.st > (swing.active ?? 0)) recover(swing); break;
+      // the aim line (render/warnings.ts) follows cdir during the wind-up
+      case 'chargeW': e.vx = 0; e.vy = 0; e.armor = true; e.face = dx >= 0 ? 1 : -1; e.cdir = e.face; if (e.st > wind(charge)) { go(e, 'charge'); e.cx = chargeEnd(e, charge); sfx('roar'); } break;
       case 'charge': {
-        e.armor = true; e.vx = e.cdir * 270; e.vy = 0; if (random() < 0.5) dust(e.x - e.cdir * 14, e.y, 1); dbgBox(e, [0, 34, 18, 0, 60], 0.04);
-        if (!e.hitDone && boxHit(e, [0, 34, 18, 0, 60], h)) { e.hitDone = true; hitTarget(e, h, { mult: 0.9, knock: 220, lift: 200, stun: 0.6 }, e.x); }
-        const wall = e.x <= 40 || e.x >= ROOM.w - 40; if (e.st > 1.0 || wall) { if (wall) { shake(6); sfx('slam'); } e.vx = 0; go(e, 'recover'); } break;
+        const box = charge.box!;
+        // last step lands exactly on the stop point, so the charge never runs past its aim line
+        const step = e.cdir * (charge.speed ?? 0); e.vx = Math.abs(e.cx - e.x) < Math.abs(step * dt) ? (e.cx - e.x) / dt : step;
+        e.armor = true; e.vy = 0; if (random() < 0.5) dust(e.x - e.cdir * 14, e.y, 1); dbgBox(e, box, 0.04);
+        if (!e.hitDone && boxHit(e, box, h)) { e.hitDone = true; hitTarget(e, h, charge.hit, e.x); }
+        // it stops where the aim line ends (`time` at full speed, or the wall margin); the time check is only a safety net
+        // for a charge slowed by knockback
+        const wall = e.x <= (charge.wall ?? 0) || e.x >= ROOM.w - (charge.wall ?? 0), done = e.cdir > 0 ? e.x >= e.cx : e.x <= e.cx;
+        if (e.st > (charge.time ?? 0) + 0.1 || wall || done) { if (wall) { shake(6); sfx('slam'); } recover(charge); } break;
       }
-      case 'stompW': e.vx = 0; e.vy = 0; e.armor = true; if (!e.jumped && e.st > 0.2) { e.jumped = true; e.vz = 330; } if (e.jumped && e.z <= 0 && e.st > 0.35) { bossRing(e); go(e, 'recover'); } break;
-      case 'recover': e.armor = false; e.vx *= 0.8; e.vy = 0; if (e.st > (rage ? 0.75 : 1.05)) { go(e, 'idle'); e.cd = rnd(0.6, 1.3) * (rage ? 0.7 : 1); } break;
+      case 'stompW': {
+        // crouch, then jump so it lands (and the ring goes out) `wind` s after the wind-up started
+        e.vx = 0; e.vy = 0; e.armor = true; const air = 2 * (stomp.vz ?? 0) / G;
+        if (!e.jumped && e.st >= wind(stomp) - air) { e.jumped = true; e.vz = stomp.vz ?? 0; }
+        if (e.jumped && e.z <= 0 && e.vz <= 0 && e.st >= wind(stomp)) { bossRing(e, stomp); recover(stomp); } break;
+      }
+      case 'recover': e.armor = false; e.vx *= 0.8; e.vy = 0; if (e.st > e.rec) { go(e, 'idle'); e.cd = e.atkCd * (rage ? M.rageCd ?? 1 : 1); } break;
       case 'flinch': e.vx *= 0.8; if (e.st > 0.2) go(e, 'idle'); break;
       case 'interrupted': e.armor = false; e.vx = 0; e.vy = 0; if (e.st > (M.brkStun ?? 0)) { go(e, 'idle'); e.cd = 0.3; } break;
       default: go(e, 'idle');

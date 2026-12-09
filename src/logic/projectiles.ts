@@ -5,7 +5,8 @@ import { W, sfx } from './state';
 import { rnd, clamp } from './util';
 import { arcFx, dbgPush, dust, shake, stop } from './fx';
 import { hitTarget } from './combat';
-import type { SlamSpec, WaveSpec } from './data';
+import type { AttackData, SlamSpec, WaveSpec } from './data';
+import { blastZone, inEllipse } from './zones';
 import type { Actor, BombProj, Facing, Mon, RingProj } from './types';
 
 /** The hero move that spawned a projectile, for damage stats. */
@@ -22,31 +23,34 @@ export function doSlam(e: Actor, s: SlamSpec): void {
   for (const m of W.ents) if (!m.dead && Math.abs(m.x - e.x) < s.range && Math.abs(m.y - e.y) < s.depth && m.z < 30) hitTarget(e, m, { mult: s.mult, knock: 80, lift: s.lift, stun: 0.6, stop: 0.1, heavy: s.heavy }, e.x);
   if (s.wave) for (const d of [-1, 1]) W.projs.push({ isProj: true, k: 'gwave', x: e.x + d * 20, y: e.y, z: 0, vx: d * s.wave.speed, face: d, life: s.wave.range / s.wave.speed, h: { mult: s.wave.mult, knock: 70, lift: 150, stun: 0.5 }, hit: new Set(), t: 0, src: srcKey(e) });
 }
-export function throwBomb(e: Mon): void {
-  const h = W.hero!, tx = clamp(h.x + rnd(-10, 10), 20, ROOM.w - 20), ty = clamp(h.y + rnd(-6, 6), ROOM.top, ROOM.bot), T = 0.9, z0 = 20;
-  W.projs.push({ isProj: true, k: 'bomb', x: e.x + e.face * 4, y: e.y, z: z0, vx: (tx - e.x) / T, vy: (ty - e.y) / T, vz: (0.5 * G * T * T - z0) / T, tx, ty, t: 0, T, atk: e.atk }); sfx('swing');
+/** Imp throw: the bomb flies `delay` s to a spot near the hero; its blast area shows on the ground from the moment it leaves the hand. */
+export function throwBomb(e: Mon, A: AttackData): void {
+  const h = W.hero!, j = A.jitter ?? [0, 0], T = A.delay ?? 0, z0 = 20;
+  const tx = clamp(h.x + rnd(-j[0], j[0]), 20, ROOM.w - 20), ty = clamp(h.y + rnd(-j[1], j[1]), ROOM.top, ROOM.bot);
+  W.projs.push({ isProj: true, k: 'bomb', x: e.x + e.face * 4, y: e.y, z: z0, vx: (tx - e.x) / T, vy: (ty - e.y) / T, vz: (0.5 * G * T * T - z0) / T, tx, ty, t: 0, T, atk: e.atk, A }); sfx('swing');
 }
-/** Imp close-range move: a bomb slammed down in front of it, exploding after the fuse (BACKLOG 18). */
-export function smashBomb(e: Mon, dist: number, fuse: number): void {
-  const tx = clamp(e.x + e.face * dist, 20, ROOM.w - 20);
-  W.projs.push({ isProj: true, k: 'bomb', x: tx, y: e.y, z: 0, vx: 0, vy: 0, vz: 0, tx, ty: e.y, t: 0, T: fuse, atk: e.atk, fuse: true }); sfx('slam'); dust(tx, e.y, 4);
+/** Imp close-range move: a bomb slammed down `dist` px in front of it, exploding after `delay` s (BACKLOG 18). */
+export function smashBomb(e: Mon, A: AttackData): void {
+  const tx = clamp(e.x + e.face * (A.dist ?? 0), 20, ROOM.w - 20);
+  W.projs.push({ isProj: true, k: 'bomb', x: tx, y: e.y, z: 0, vx: 0, vy: 0, vz: 0, tx, ty: e.y, t: 0, T: A.delay ?? 0, atk: e.atk, fuse: true, A }); sfx('slam'); dust(tx, e.y, 4);
 }
-export function bossRing(e: Mon): void {
-  W.projs.push({ isProj: true, k: 'ring', x: e.x, y: e.y, r: 10, max: 200, sp: 200, hitHero: false, atk: e.atk, t: 0 }); shake(7); sfx('slam'); dust(e.x, e.y, 14);
+export function bossRing(e: Mon, A: AttackData): void {
+  W.projs.push({ isProj: true, k: 'ring', x: e.x, y: e.y, r: 10, hitHero: false, atk: e.atk, t: 0, A }); shake(7); sfx('slam'); dust(e.x, e.y, 14);
   W.parts.push({ t: 'ringfx', x: e.x, y: e.y, z: 0, r: 8, vr: 300, life: 0.3, max: 0.3, col: '#ffd27a' });
 }
 function explode(p: BombProj): void {
-  const hero = W.hero;
+  const hero = W.hero, z = blastZone(p.tx, p.ty, p.A); // the marker was drawn at the landing point
   shake(3); sfx('boom');
   for (let i = 0; i < 14; i++) W.parts.push({ t: 'spark', x: p.x, y: p.y, z: 4, vx: rnd(-90, 90), vz: rnd(40, 160), life: 0.4, max: 0.4, size: rnd(2, 3), col: random() < 0.5 ? '#ffb347' : '#ff5a2a', g: 400 });
   for (let i = 0; i < 8; i++) W.parts.push({ t: 'smoke', x: p.x + rnd(-10, 10), y: p.y, z: rnd(2, 14), vx: rnd(-20, 20), vz: rnd(10, 30), life: 0.7, max: 0.7, size: rnd(4, 7), col: '#3b3340' });
   W.parts.push({ t: 'ringfx', x: p.x, y: p.y, z: 0, r: 4, vr: 160, life: 0.22, max: 0.22, col: '#ffb347' });
-  dbgPush(p.x - 30, p.x + 30, p.y, 14, 0, 30, 1, 0.25);
-  if (hero && !hero.dead && Math.abs(hero.x - p.x) < 30 && Math.abs(hero.y - p.y) < 14 && hero.z < 30) hitTarget({ team: 1, atk: p.atk }, hero, { mult: 1, knock: 150, lift: 220, stun: 0.6 }, p.x);
+  dbgPush(z.x - z.rx, z.x + z.rx, z.y, z.ry, 0, p.A.top ?? 0, 1, 0.25);
+  if (hero && !hero.dead && inEllipse(z, hero.x, hero.y) && hero.z < (p.A.top ?? 0)) hitTarget({ team: 1, atk: p.atk }, hero, p.A.hit, p.x);
 }
+/** The ring hits the hero once, where it crosses them (within `band` of its edge), unless they are `top` px up in a jump. */
 function updateRing(p: RingProj): void {
-  const hero = W.hero;
-  if (!p.hitHero && hero && !hero.dead && hero.z < 8) { const d = Math.hypot(hero.x - p.x, (hero.y - p.y) * 2.6); if (Math.abs(d - p.r) < 9) { p.hitHero = true; hitTarget({ team: 1, atk: p.atk }, hero, { mult: 0.8, knock: 100, lift: 180, stun: 0.5 }, p.x); } }
+  const hero = W.hero, A = p.A;
+  if (!p.hitHero && hero && !hero.dead && hero.z < (A.top ?? 0)) { const d = Math.hypot(hero.x - p.x, (hero.y - p.y) * (A.yScale ?? 1)); if (Math.abs(d - p.r) < (A.band ?? 0)) { p.hitHero = true; hitTarget({ team: 1, atk: p.atk }, hero, A.hit, p.x); } }
 }
 
 export function updateProjs(dt: number): void {
@@ -67,9 +71,9 @@ export function updateProjs(dt: number): void {
       p.x += p.vx * dt; p.y += p.vy * dt; p.vz -= G * dt; p.z += p.vz * dt;
       if (p.z <= 0) { p.dead = true; explode(p); }
     } else if (p.k === 'ring') {
-      p.r += p.sp * dt;
+      const max = p.A.radius ?? 0; p.r = Math.min(max, p.r + (p.A.speed ?? 0) * dt);
       updateRing(p);
-      if (p.r >= p.max) p.dead = true;
+      if (p.r >= max) p.dead = true;
     }
   }
 }
