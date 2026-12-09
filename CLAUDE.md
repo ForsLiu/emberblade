@@ -34,6 +34,7 @@ TypeScript（strict）、Vite、Canvas 2D、Vitest、zod、Playwright、Node 22�
 
 ## 代码规矩
 - 所有数值和内容放 `data/*.json`，用 zod 校验；代码里不写死数值。
+- 怪物和首领遵守 `docs/PILLARS.md` 的“怪物和首领的设计规则”：不逃跑；攻击和模型对得上；前摇不低于下限表；攻击参数（类别、前摇、范围、射程）放在 `data/` 里，有数据测试把关。
 - 战斗手感以 `prototype/index.html` 为准：移植或重构时，帧数据、判定框、顿帧、浮空和硬直的表现都不能变（BACKLOG 16 改 Boss 受击是有意的例外）。
 - 固定步长 1/60 秒；逻辑和渲染分开；逻辑代码不碰 DOM，能在 Node 里直接测。
 - 随机数统一走一个可设种子的模块（测试里固定种子）。
@@ -76,10 +77,10 @@ TypeScript（strict）、Vite、Canvas 2D、Vitest、zod、Playwright、Node 22�
 5. 同一个任务连续 3 次运行都没做成：PR 标题改成以 `[HOLD]` 开头；BACKLOG 里改成 `[!]` 并写原因；问题写进 `QUESTIONS.md`；跳到下一项。
 
 ### 里程碑切换
-当前里程碑的任务全部完成、SPEC 里该里程碑的验收全部通过时：
+当前里程碑的任务全部完成、SPEC 里该里程碑的**自动**验收全部通过时（“人工验收”不挡路：项目主人没勾也照常往下走）：
 1. 调用 playtester 写里程碑报告 `reports/里程碑名.md`。
 2. 调用 designer，按 `ROADMAP.md` 和 `docs/PILLARS.md` 规划下一个里程碑：`SPEC.md` 追加一节，`BACKLOG.md` 追加任务，`DECISIONS.md` 记录取舍；同时把本文件开头的“当前阶段”改掉。
-3. 把这些作为一个普通任务提 PR（同样会自动合并）。
+3. 把这些作为一个普通任务提 PR（同样会自动合并）。PR 描述第一行写“M几 已完成，可以试玩：https://forsliu.github.io/emberblade/”。SPEC 里的人工验收保持不勾，等项目主人自己勾；他之后写进 `feedback/` 的问题照常优先处理。
 4. `ROADMAP.md` 的最后一个里程碑完成后，写 `DONE.md`（做了什么、怎么玩、已知问题），之后的运行都会直接结束。
 
 ### 不能做的

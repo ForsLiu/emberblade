@@ -232,7 +232,7 @@ M1 的三个首领（老霍克、巴克、哈罗德）共用小样里首领的�
 | 石像鬼 | 24×30 | 教堂屋檐上的石像鬼被长夜唤醒；石头翅膀，长角 | `stone gargoyle awakened by darkness, stone wings, horns, cracks glowing cold cyan` |
 | 晶甲虫 | 22×14 | 背上长着星屑结晶的甲虫；结晶就是弱点，打碎就会晕 | `armored beetle with white-gold crystal growths on its shell` |
 | 失控发条兵 | 18×30 | 失控的黄铜采矿机器人；一只钻头手；冒着蒸汽 | `runaway brass mining robot with a drill hand, leaking steam` |
-| 劫匪喽啰、火枪劫匪 | 16×36 | 星屑劫匪：破皮甲，红头巾，木棒或火枪（活人，打倒后逃走） | `scruffy bandits with red bandanas, clubs or muskets` |
+| 劫匪喽啰、火枪劫匪 | 16×36 | 星屑劫匪：破皮甲，红头巾，木棒或火枪（活人，打倒后跪地认输） | `scruffy bandits with red bandanas, clubs or muskets` |
 | 夜魇（精英） | 30×44 | 没有固定形状的影子，只有一只冷青色的眼睛 | `shapeless shadow wraith with a single cold cyan eye, ink dripping` |
 | 星骸魔像（精英） | 32×48 | 坑里的岩石堆成的魔像，胸口嵌着一块星核（弱点） | `rock golem built from crater stones, a glowing star shard core in its chest` |
 | 晨曦卫兵、审判官 | 16×40 | 白金铠甲的教会卫兵；黑铁锁链的审判官（活人，打倒后认输） | `church guards in white and gold armor` ／`inquisitors in black iron with chains` |
