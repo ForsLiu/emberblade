@@ -40,7 +40,9 @@ test('d: redrawn monsters and the forge panel with the pity counter', async ({ b
   await page.click('#bForge');
   expect(await page.evaluate(() => window.__game.save.bag[window.__game.save.worn.weapon])).toMatchObject({ lv: 11, fails: 4 });
   await expect(page.locator('#fMsg')).toHaveText('这一锤不算！炉子给你记着数呢。');
+  await expect(page.locator('#fInfo')).toContainText('（炉子记着 4 次）');
   await page.evaluate((o) => { const E = window.__game.D.enhance; E.rates[11] = o.r; E.pity = o.p; }, saved);
+  // reopening the panel shows the real rate: 0.2 + 4 × 0.1
   await page.click('#ovForge button[data-act="town"]');
   await page.click('#ovTown button[data-act="forgePanel"]');
   await expect(page.locator('#fInfo')).toContainText('成功率 60%（炉子记着 4 次）');
