@@ -36,10 +36,11 @@ const MonsterData = z.object({ name: z.string(), hp: num, atk: num, speed: num, 
    */
   push: opt, pushHeavy: opt, pushDecay: opt, pushWall: opt, brkStun: opt, brkCd: opt,
   /**
-   * Imp only (BACKLOG 18): when the hero is closer than `range` px it raises a bomb for `wind` s and slams it down `dist` px
-   * in front of itself, where it goes off after `fuse` s. It never backs away.
+   * Imp only (BACKLOG 18): when the hero is closer than `range` px and within `depth` px in depth it raises a bomb for `wind` s
+   * and slams it down `dist` px in front of itself, where it goes off after `fuse` s; `recover` s after the slam it can move
+   * again. Farther off in depth it steps toward the hero's depth first. It never backs away.
    */
-  smash: z.object({ range: num, wind: num, fuse: num, dist: num }).optional() });
+  smash: z.object({ range: num, depth: num, wind: num, fuse: num, recover: num, dist: num }).optional() });
 /** The three equipment slots (SPEC M1 装备): weapon adds attack %, armor adds HP, trinket adds crit chance. */
 export const SLOTS = ['weapon', 'armor', 'trinket'] as const;
 const Equip = z.object({ name: z.string(), slot: z.enum(SLOTS), tier: num, atk: opt, hp: opt, crit: opt, desc: z.string().optional() });

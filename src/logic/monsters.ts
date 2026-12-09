@@ -52,16 +52,20 @@ const AI: Record<MonKind, (e: Mon, dt: number) => void> = {
   },
   imp(e) {
     const h = W.hero!, dx = h.x - e.x, dy = h.y - e.y, adx = Math.abs(dx), M = W.D.monsters.imp, sp = M.speed, S = M.smash;
-    const near = S ? S.range : 70;
+    const near = S ? S.range : 0, close = !!S && adx < S.range;
     e.face = dx >= 0 ? 1 : -1;
     if (e.state === 'idle' || e.state === 'walk') {
-      if (e.cd <= 0 && S && adx < near && Math.abs(dy) < 14) { go(e, 'smash'); e.vx = 0; e.vy = 0; }
+      if (e.cd <= 0 && S && close && Math.abs(dy) < S.depth) { go(e, 'smash'); e.vx = 0; e.vy = 0; }
       else if (e.cd <= 0 && adx >= near && adx < 230) { go(e, 'throw'); e.vx = 0; e.vy = 0; }
       else if (adx > 200) { approach(e, 150, sp); e.state = 'walk'; }
-      else { e.vx = 0; e.vy = Math.abs(dy) > 16 ? Math.sign(dy) * sp * 0.5 : 0; e.state = e.vy ? 'walk' : 'idle'; }
+      else {
+        // close in: line up in depth until the slam can reach; farther off the old 16 px tolerance for throwing stays
+        const tol = close ? S!.depth - 2 : 16;
+        e.vx = 0; e.vy = Math.abs(dy) > tol ? Math.sign(dy) * sp * 0.5 : 0; e.state = e.vy ? 'walk' : 'idle';
+      }
     }
     else if (e.state === 'throw') { e.vx = 0; e.vy = 0; if (!e.hitDone && e.st > 0.45) { e.hitDone = true; throwBomb(e); } if (e.st > 0.8) { go(e, 'idle'); e.cd = rnd(2.2, 3.2); } }
-    else if (e.state === 'smash' && S) { e.vx = 0; e.vy = 0; if (!e.hitDone && e.st >= S.wind) { e.hitDone = true; smashBomb(e, S.dist, S.fuse); } if (e.st > S.wind + 0.35) { go(e, 'idle'); e.cd = rnd(2.2, 3.2); } }
+    else if (e.state === 'smash' && S) { e.vx = 0; e.vy = 0; if (!e.hitDone && e.st >= S.wind) { e.hitDone = true; smashBomb(e, S.dist, S.fuse); } if (e.st > S.wind + S.recover) { go(e, 'idle'); e.cd = rnd(2.2, 3.2); } }
     else go(e, 'idle');
   },
   boss(e) {

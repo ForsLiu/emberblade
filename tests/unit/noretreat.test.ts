@@ -79,4 +79,15 @@ describe('monsters never run away (BACKLOG 18)', () => {
     expect(boomAt).toBeGreaterThanOrEqual(0.9 - STEP);
     expect(h.hp).toBeLessThan(hp0); // the hero stood 24 px from the blast center, inside its 30 px radius
   });
+
+  it('a close imp off in depth steps over to line up and still slams (no idle dead zone)', () => {
+    for (const dy of [-16, -15, 14, 15, 16, 20]) {
+      fixSeed(6); resetRun();
+      const h = W.hero!; h.x = 520; h.y = 222;
+      const m = makeMon('imp', h.x + 40, h.y + dy); m.state = 'idle'; m.inv = 0; m.cd = 0; W.ents.push(m); game.wave = 99;
+      let slammed = false;
+      for (let i = 0; i < 3 * 60 && !slammed; i++) { tick(STEP); slammed = m.state === 'smash'; }
+      expect(slammed, `dy ${dy}`).toBe(true);
+    }
+  });
 });
