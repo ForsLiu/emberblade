@@ -94,7 +94,8 @@ function light(e: Mon, make: (x: number, y: number) => Mon): void {
   if (B.rescues) { save.flags.rescued[B.rescues] = true; recordLit(B.rescues); writeSave(); }
   sayAll(e, B.endLines);
   // on the floor behind him (away from the hero, who walks over to it), clear of the walls and the door
-  if (B.dropLine) dropPlan(make, clamp(e.x - e.face * e.w, 30, ROOM.w - 90), e.y, B.dropLine);
+  const away = W.hero && W.hero.x > e.x ? -1 : 1;
+  if (B.dropLine) dropPlan(make, clamp(e.x + away * e.w, 30, ROOM.w - 90), e.y, B.dropLine);
 }
 
 /** The shade breaks into ink and cyan shards; a white-gold glint shows through and fades. */
