@@ -224,6 +224,14 @@ body.touch .keys .kb{display:none}
  .stats div{padding:2px 0}
  .loot{max-height:18vh;margin-bottom:4px}
  #rSign{margin-top:2px!important}
+ /* the result with 皮普's recap (BACKLOG 36): rank and recap on the left, numbers and loot on the right */
+ #ovResult .panel{width:min(860px,100%);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:18px;align-content:start}
+ #ovResult :is(h2,.rank,#rLine,.recap){grid-column:1}
+ #ovResult :is(.stats,.lootT,.loot,#rSign){grid-column:2}
+ #ovResult h2{grid-row:1}#ovResult .rank{grid-row:2}#ovResult #rLine{grid-row:3}#ovResult .recap{grid-row:4/span 3}
+ #ovResult .stats{grid-row:1/span 2;align-self:end}#ovResult .lootT{grid-row:3}#ovResult .loot{grid-row:4}#ovResult #rSign{grid-row:5}
+ #ovResult .row{grid-column:1/-1;grid-row:7}
+ #ovResult .recap{font-size:14px;line-height:1.45}
  .keys{gap:6px 22px}
  .keys h3{font-size:15px;margin-bottom:2px}
  .keys li{margin:1px 0;font-size:14px}
