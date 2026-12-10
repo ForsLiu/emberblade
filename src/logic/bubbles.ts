@@ -10,6 +10,19 @@ export interface Bubble { key: string; who: string; text: string; ent: Actor; t:
 /** The speaker is still in the room (the hero, or a monster not yet removed). */
 const present = (e: Actor): boolean => (e.kind === 'hero' ? e === W.hero : !e.remove && W.ents.includes(e));
 
+/**
+ * Who a line is said over: the hero for a 'hero' line, a story prop in the room who is the speaker (a captive in its cart,
+ * a pilot climbing down, BACKLOG 33), otherwise `fallback`; null when the speaker is someone else not in the room.
+ */
+export function speakerOf(key: string, fallback: Actor): Actor | null {
+  const who = storyLine(key)?.who;
+  if (who === 'hero') return W.hero;
+  const prop = W.ents.find((e) => e.kind === 'prop' && e.prop?.who === who && !e.remove);
+  if (prop) return prop;
+  const own = fallback.kind === 'boss' ? W.D.bosses[fallback.bid] : undefined;
+  return own && own.captives?.includes(who ?? '') ? null : fallback;
+}
+
 /** Queues line `key` over `ent`; false for an unknown key. */
 export function say(key: string, ent: Actor): boolean {
   const l = storyLine(key); if (!l) return false;

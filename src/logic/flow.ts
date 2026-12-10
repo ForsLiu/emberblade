@@ -19,7 +19,7 @@ import { resetStats, trackLock } from './stats';
 import { botStep } from './bot';
 import { updateProjs } from './projectiles';
 import { heroLocked, trialScale, updateAbsorb } from './absorb';
-import { sayOnce, updateBubbles } from './bubbles';
+import { sayOnce, speakerOf, updateBubbles } from './bubbles';
 import { spawnProps } from './props';
 
 export function nextWave(): void {
@@ -39,10 +39,10 @@ function spawnMon(type: string): void {
   const e = makeMon(kind, x, rnd(ROOM.top + 4, ROOM.bot - 4)); W.ents.push(e);
   for (let i = 0; i < 10; i++) W.parts.push({ t: 'smoke', x: x + rnd(-8, 8), y: e.y, z: rnd(0, 18), vx: rnd(-25, 25), vz: rnd(10, 40), life: 0.7, max: 0.7, size: rnd(3, 7), col: '#3a2450' });
 }
-/** The boss arrives: on a first clear it says its entrance line (bosses.json `enter`) once. */
+/** The boss arrives: on a first clear its entrance line (bosses.json `enter`) is said once, over its speaker (莉拉 in her cart, BACKLOG 33). */
 function bossEnters(e: Mon): void {
-  const k = W.D.bosses[e.bid]?.enter;
-  if (k && game.dungeon >= save.cleared) sayOnce(k, e);
+  const k = W.D.bosses[e.bid]?.enter, s = k ? speakerOf(k, e) : null;
+  if (k && s && game.dungeon >= save.cleared) sayOnce(k, s);
 }
 /** Debug: removes the current monsters and starts wave `n` (0-based); past the last wave clears the room. */
 export function skipToWave(n: number): void {

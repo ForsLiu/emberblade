@@ -22,5 +22,39 @@
       "bars": { "kind": "area", "do": "marks", "part": "铁笼", "wind": 0.6, "rageWind": 0.5, "delay": 0.9, "recover": 0.9, "rageRecover": 0.7, "from": "hero", "marks": [[0, 0], [-44, 0], [44, 0]], "stagger": 0.2, "radius": 16, "hitDepth": 12, "top": 60, "weight": 2, "freq": 0.12, "cd": [0.8, 1.4], "hit": { "mult": 0.8, "knock": 60, "stun": 0.5 } },
       "ring": { "kind": "screen", "do": "ring", "part": "调音水晶", "rage": true, "wind": 1.3, "rageWind": 1.3, "recover": 1.0, "rageRecover": 1.0, "radius": 220, "speed": 220, "band": 9, "yScale": 2.6, "top": 8, "col": "#5fd0e0", "weight": 2, "freq": 0.06, "cd": [0.8, 1.4], "hit": { "mult": 0.9, "knock": 110, "lift": 180, "stun": 0.5 } }
     }
+  },
+  "foreman": {
+    "name": "大工头",
+    "hp": 15000,
+    "atk": 221,
+    "speed": 26,
+    "gap": 84,
+    "bars": 6,
+    "gold": [240, 300],
+    "push": 30,
+    "pushHeavy": 80,
+    "pushDecay": 0.85,
+    "pushWall": 60,
+    "brkStun": 0.6,
+    "brkCd": 5,
+    "rageSpeed": 1.2,
+    "rageCd": 0.7,
+    "armor": ["wind", "act"],
+    "card": true,
+    "body": [90, 80],
+    "weak": [0, 30],
+    "parts": { "冲压铁臂": 108, "锅炉": 112 },
+    "end": "light",
+    "rescues": "grin",
+    "skill": null,
+    "captives": ["finn", "lyra"],
+    "pilot": true,
+    "enter": "d4.help",
+    "endLines": ["d4.grin"],
+    "attacks": {
+      "stamp": { "kind": "sweep", "do": "box", "part": "冲压铁臂", "sig": true, "frees": true, "wind": 0.9, "rageWind": 0.8, "hitAt": 0.06, "active": 0.3, "recover": 1.2, "rageRecover": 0.9, "reach": 100, "depth": 24, "box": [16, 104, 24, 0, 40], "weight": 3, "freq": 0.25, "cd": [0.6, 1.3], "hit": { "mult": 1.3, "knock": 180, "lift": 200, "stun": 0.6 }},
+      "cart": { "kind": "line", "do": "roller", "part": "矿车", "minReach": 120, "wind": 0.9, "rageWind": 0.8, "recover": 0.9, "rageRecover": 0.7, "depth": 12, "speed": 300, "box": [-14, 14, 12, 0, 22], "weight": 2, "freq": 0.15, "cd": [0.8, 1.4], "hit": { "mult": 1, "knock": 200, "lift": 180, "stun": 0.6 }},
+      "steam": { "kind": "sweep", "do": "box", "part": "锅炉", "rage": true, "wind": 1.0, "rageWind": 1.0, "hitAt": 0.05, "active": 0.5, "recover": 1.0, "rageRecover": 1.0, "reach": 110, "depth": 26, "box": [-110, 110, 26, 0, 50], "weight": 5, "freq": 0.06, "cd": [0.8, 1.4], "hit": { "mult": 0.9, "knock": 160, "lift": 160, "stun": 0.5 }}
+    }
   }
 }
