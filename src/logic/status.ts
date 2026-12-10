@@ -20,3 +20,6 @@ export function statusOf(e: Actor): Status {
   const armor = e.kind === 'boss' ? bossOf(e).armor : W.D.monsters[e.kind].armor;
   return (armor as string[] | undefined)?.includes(e.state) ? 'armor' : null;
 }
+
+/** An elite monster (data `elite`, BACKLOG 32): armored only in its `armor` states, its armored wind-up can be interrupted. */
+export const isElite = (e: Actor): boolean => e.kind !== 'hero' && !inert(e.kind) && e.kind !== 'boss' && !!W.D.monsters[e.kind]?.elite;

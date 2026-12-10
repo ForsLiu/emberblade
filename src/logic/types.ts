@@ -46,14 +46,14 @@ export interface Mon extends ActorBase {
   atk: number;
   /** Attack cooldown. */
   cd: number;
-  /** Boss phase (2 = rage); knockback speed from hits; time left before it can be interrupted again. */
+  /** Boss phase (2 = rage); knockback speed from hits; time left before it (a boss or an elite) can be interrupted again. */
   phase: number; kb: number; brkCd: number;
   hitDone: boolean; jumped: boolean;
   /** Boss charge direction and the x where the charge stops (BACKLOG 19). */
   cdir: number; cx: number;
-  /** Boss recovery time and the cooldown drawn for after it (from the attack that just ended). */
+  /** Boss recovery time (失控发条兵: drill hits done so far) and the cooldown drawn for after it (from the attack that just ended). */
   rec: number; atkCd: number;
-  /** Boss only: its id in data/bosses.json and the move it is doing (BACKLOG 22); '' otherwise. */
+  /** Boss only: its id in data/bosses.json; the move it is doing (BACKLOG 22; 星骸魔像: 'slam' or 'rock'); '' otherwise. */
   bid: string; mv: string;
   /** Boss only: the ground spots of its `marks` move (BACKLOG 28); empty otherwise. */
   mk: Mark[];
@@ -81,7 +81,7 @@ export interface Attacker { team: number; atk?: number; tag?: string }
 
 export interface WaveProj { isProj: true; k: 'wave' | 'gwave'; x: number; y: number; z: number; vx: number; face: number; life: number; h: HitSpec; hit: Set<Actor>; t: number; dead?: boolean; src: string; cast: number }
 /** A thrown bomb flies for `T` s; a `fuse` bomb (slammed down by an imp) sits on the ground and goes off after `T` s. */
-export interface BombProj { isProj: true; k: 'bomb'; x: number; y: number; z: number; vx: number; vy: number; vz: number; tx: number; ty: number; t: number; T: number; atk: number; dead?: boolean; fuse?: boolean; A: AttackData; /** a boss's powder keg (drawn as one), and the move it came from for stats */ keg?: boolean; tag?: string }
+export interface BombProj { isProj: true; k: 'bomb'; x: number; y: number; z: number; vx: number; vy: number; vz: number; tx: number; ty: number; t: number; T: number; atk: number; dead?: boolean; fuse?: boolean; A: AttackData; /** a boss's powder keg (drawn as one), and the move it came from for stats */ keg?: boolean; tag?: string; /** 星骸魔像's thrown rock (BACKLOG 32): drawn as a stone, bursts into grit, not fire */ rock?: boolean }
 /** Boss shock ring; `A` is the stomp's data (radius, speed, band, yScale, top, hit). */
 export interface RingProj { isProj: true; k: 'ring'; x: number; y: number; r: number; hitHero: boolean; atk: number; t: number; dead?: boolean; A: BossAttack; tag: string }
 /** A 火枪劫匪 bullet (BACKLOG 31): it flies along `lane` (fixed when the gun was aimed) from `x` at `vx` and hits the hero once, only inside the lane. */

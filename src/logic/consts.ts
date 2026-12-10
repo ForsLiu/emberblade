@@ -24,8 +24,8 @@ export const LAMP_ORANGE = '#ff8a2a';
 export const ARMOR_RED = '#ff3b2f', ARMOR_YELLOW = '#ffd23f', INV_WHITE = '#ffffff', ARMOR_FLIP = 0.06;
 
 /** 'dummy' is the training post (BACKLOG 24), 'prop' a story prop (BACKLOG 26): never in a wave, so not in MON_KINDS. */
-export type MonKind = 'slime' | 'skeleton' | 'imp' | 'bandit' | 'gunner' | 'wolf' | 'boss' | 'dummy' | 'prop';
-export const MON_KINDS: MonKind[] = ['slime', 'skeleton', 'imp', 'bandit', 'gunner', 'wolf', 'boss'];
+export type MonKind = 'slime' | 'skeleton' | 'imp' | 'bandit' | 'gunner' | 'wolf' | 'clock' | 'golem' | 'boss' | 'dummy' | 'prop';
+export const MON_KINDS: MonKind[] = ['slime', 'skeleton', 'imp', 'bandit', 'gunner', 'wolf', 'clock', 'golem', 'boss'];
 /** The kinds in data/monsters.json (every boss is kind 'boss' with its own entry in data/bosses.json). */
 export type MobKind = Exclude<MonKind, 'boss' | 'dummy' | 'prop'>;
 /** Not a foe: the training post and story props never fight, never count for clearing a room and never block anyone. */

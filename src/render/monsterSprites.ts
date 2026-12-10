@@ -1,4 +1,4 @@
-// Monster sprites (slime, skeleton, imp, boss; bandits and wolves in ./bandits), all drawn in code.
+// Monster sprites (slime, skeleton, imp, boss; bandits and wolves in ./bandits, 失控发条兵 and 星骸魔像 in ./clockGolem), all drawn in code.
 import { LAMP_ORANGE, type MonKind } from '../logic/consts';
 import { game, W, dbg } from '../logic/state';
 import { clamp } from '../logic/util';
@@ -16,6 +16,7 @@ import { breakable } from '../logic/combat';
 import { drawDummy } from './absorb';
 import { drawProp } from './props';
 import { drawBandit, drawGunner, drawWolf } from './bandits';
+import { drawClock, drawGolem } from './clockGolem';
 
 function drawSlime(e: Mon, sx: number, sy: number): void {
   let qx = 1, qy = 1;
@@ -134,4 +135,4 @@ function drawBoss(e: Mon, sx: number, sy: number): void {
   g.restore();
 }
 
-export const DRAW_MON: Record<MonKind, (e: Mon, sx: number, sy: number) => void> = { slime: drawSlime, skeleton: drawSkeleton, imp: drawImp, bandit: drawBandit, gunner: drawGunner, wolf: drawWolf, boss: drawBoss, dummy: drawDummy, prop: drawProp };
+export const DRAW_MON: Record<MonKind, (e: Mon, sx: number, sy: number) => void> = { slime: drawSlime, skeleton: drawSkeleton, imp: drawImp, bandit: drawBandit, gunner: drawGunner, wolf: drawWolf, clock: drawClock, golem: drawGolem, boss: drawBoss, dummy: drawDummy, prop: drawProp };

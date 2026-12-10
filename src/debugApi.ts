@@ -3,6 +3,7 @@ import { game, W, dbg, save, writeSave } from './logic/state';
 import { inp } from './logic/input';
 import { hitTarget } from './logic/combat';
 import { inert } from './logic/consts';
+import { statusOf } from './logic/status';
 import { skipToRoom, skipToWave } from './logic/flow';
 import { rooms, roomWaves } from './logic/rooms';
 import { bot, setBot, type BotStyle } from './logic/bot';
@@ -30,7 +31,7 @@ function state() {
     mode: game.mode, scene: ui.curOv, dungeon: game.dungeon, room: game.room, rooms: rooms().length, wave: game.wave, waves: roomWaves().length, cleared: game.cleared, doorOpen: game.doorOpen,
     seed: getSeed(), fixedSeed: fixedSeed(), bot: bot.on, botStyle: bot.style,
     hero: h ? { x: h.x, y: h.y, z: h.z, hp: h.hp, maxHp: h.maxHp, mp: h.mp, maxMp: h.maxMp, state: h.state, move: h.mkey, dead: !!h.dead } : null,
-    monsters: W.ents.filter((e) => !e.dead && !inert(e.kind)).map((e) => ({ kind: e.kind, hp: e.hp, state: e.state, x: e.x, y: e.y })),
+    monsters: W.ents.filter((e) => !e.dead && !inert(e.kind)).map((e) => ({ kind: e.kind, hp: e.hp, state: e.state, x: e.x, y: e.y, status: statusOf(e) })),
     // bag: equipment ids owned (in bag order); lvs: their enhance levels; worn: bag index per slot (-1 empty); atk / maxHp / crit: stats with gear
     // BACKLOG 24: skills learned; star core scene running; skill card lines on screen; the training post
     skills: knownSkills(), absorbing: !!game.absorb, card: cardInfo.lines ? [...cardInfo.lines] : null,

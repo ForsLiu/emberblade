@@ -44,14 +44,15 @@ export const ATTACK_KINDS = ['melee', 'sweep', 'projectile', 'line', 'area', 'sc
  * starts it (hero's horizontal distance below reach / at least minReach, depth difference below depth); `cd`: cooldown
  * range afterwards. Shape: `box` (attack box), `half`/`hitDepth`/`top` (half width, depth and height of a body or blast
  * check), `radius` (blast or ring), `band`/`yScale` (ring thickness and depth squash), `dist` (bomb set down this far in
- * front), `jitter` (aim spread x, y), `speed`/`time`/`vz`/`wall` (dash or jump).
+ * front), `jitter` (aim spread x, y), `speed`/`time`/`vz`/`wall` (dash or jump); `every`: a multi-hit attack hits again every
+ * `every` s from `hitAt` while the attack state lasts (失控发条兵's drill).
  */
 const Color = z.string().regex(/^#[0-9a-fA-F]{6}$/, '应该是 #rrggbb 格式的颜色');
 const AttackData = z.object({
   kind: z.enum(ATTACK_KINDS), wind: num, rageWind: opt, delay: opt, recover: num, rageRecover: opt, hitAt: opt, active: opt,
   reach: opt, minReach: opt, depth: opt, cd: z.tuple([num, num]).optional(), hit: HitSpec,
   box: Box.optional(), half: opt, hitDepth: opt, top: opt, radius: opt, band: opt, yScale: opt, dist: opt,
-  jitter: z.tuple([num, num]).optional(), speed: opt, time: opt, vz: opt, wall: opt,
+  jitter: z.tuple([num, num]).optional(), speed: opt, time: opt, vz: opt, wall: opt, every: z.number().positive().optional(),
 });
 const MonsterData = z.object({ name: z.string(), hp: num, atk: num, speed: num, gold: z.tuple([num, num]),
   /** How close it walks up to the hero (px); imp: it walks only when farther than `walkFrom`. */
@@ -64,7 +65,12 @@ const MonsterData = z.object({ name: z.string(), hp: num, atk: num, speed: num, 
   /** Body [width, height] and knockback / launch multipliers (Q3); every small monster can be launched (SPEC M2: lm > 0). */
   body: z.tuple([num, num]), km: num, lm: num.gt(0, '要大于 0（普通怪都能被浮空）'),
   /** A living person (星屑劫匪, BACKLOG 31): at 0 HP it does not crumble but kneels and gives up (props.json `yieldKneel` s), then goes in a puff of dust. */
-  living: z.boolean().optional() });
+  living: z.boolean().optional(),
+  /**
+   * An elite (星骸魔像, BACKLOG 32): super armor only in its `armor` states (wind-up and attack); a heavy hit during the
+   * armored wind-up interrupts it (`brkStun` s of hit-stun, then `brkCd` s before it can be interrupted again).
+   */
+  elite: z.boolean().optional(), brkStun: opt, brkCd: opt });
 /** Each kind's own attacks (the AI looks them up by name). */
 const withAttacks = <K extends string>(...names: K[]) =>
   MonsterData.extend({ attacks: z.object(Object.fromEntries(names.map((n) => [n, AttackData])) as Record<K, typeof AttackData>) });
@@ -187,7 +193,8 @@ export const GameDataSchema = z.object({
   moves: z.object({ atk1: MoveSpec, atk2: MoveSpec, atk3: MoveSpec, dash: MoveSpec, air: MoveSpec, back: MoveSpec }),
   skills: z.object({ A: SkillSpec, S: SkillSpec, D: SkillSpec, F: SkillSpec }),
   monsters: z.object({ slime: withAttacks('bite'), skeleton: withAttacks('slash'), imp: withAttacks('throw', 'smash'),
-    bandit: withAttacks('club'), gunner: withAttacks('shot', 'butt'), wolf: withAttacks('pounce') }),
+    bandit: withAttacks('club'), gunner: withAttacks('shot', 'butt'), wolf: withAttacks('pounce'),
+    clock: withAttacks('drill'), golem: withAttacks('slam', 'rock') }),
   bosses: z.record(z.string(), BossData),
   drops: z.object({ hpPotion: prob, mpPotion: prob, equip: prob }),
   equipment: z.array(Equip).min(1).refine((a) => !a.length || a.some((e) => e.slot === 'weapon'), '里至少要有一件武器（slot 为 "weapon"）'),
@@ -201,6 +208,11 @@ export const GameDataSchema = z.object({
   d.dungeons.forEach((g, i) => {
     if (!Object.hasOwn(d.bosses, g.boss)) ctx.addIssue({ code: 'custom', path: ['dungeons', i, 'boss'], message: `里的首领 ${JSON.stringify(g.boss)} 不存在（看 bosses 里的编号：${Object.keys(d.bosses).join('、')}）` });
   });
+  // An elite has armored states with a wind-up among them, and its interrupt numbers
+  for (const [k, m] of Object.entries(d.monsters)) if (m.elite) {
+    if (!m.armor?.includes('wind')) ctx.addIssue({ code: 'custom', path: ['monsters', k, 'armor'], message: '精英要在前摇（"wind"）有霸体' });
+    for (const f of ['brkStun', 'brkCd'] as const) if (m[f] === undefined) ctx.addIssue({ code: 'custom', path: ['monsters', k, f], message: '精英要写打断硬直和打断冷却' });
+  }
   // Props sit in a room that exists; a statue or captive is someone with a body size
   d.dungeons.forEach((g, i) => g.props?.forEach((p, j) => {
     if (p.room >= g.rooms.length) ctx.addIssue({ code: 'custom', path: ['dungeons', i, 'props', j, 'room'], message: `超出了房间数（这座只有 ${g.rooms.length} 间，从 0 数）` });

@@ -35,7 +35,7 @@ describe('setting names in data/', () => {
   it('uses the new names from the setting', () => {
     expect(DEFAULT_DATA.hero.name).toBe('诺瓦');
     expect(Object.values(DEFAULT_DATA.skills).map((s) => s.name)).toEqual(['挑天斩', '坠星斩', '旋刃', '弧光斩']);
-    expect(Object.values(DEFAULT_DATA.monsters).map((m) => m.name)).toEqual(['夜泥怪', '骷髅兵', '炸弹小鬼', '劫匪喽啰', '火枪劫匪', '灰狼']);
+    expect(Object.values(DEFAULT_DATA.monsters).map((m) => m.name)).toEqual(['夜泥怪', '骷髅兵', '炸弹小鬼', '劫匪喽啰', '火枪劫匪', '灰狼', '失控发条兵', '星骸魔像']);
     expect(Object.values(DEFAULT_DATA.bosses).map((m) => m.name)).toEqual(['老霍克', '“火桶”巴克', '铁笼匠哈罗德']);
     expect(DEFAULT_DATA.equipment.map((e) => [e.name, tierName(e.tier)])).toEqual([
       ['守灯人的旧剑', '普通'], ['巡夜者长剑', '高级'], ['星铁大剑', '稀有'], ['流星雨', '史诗'],

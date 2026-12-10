@@ -11,7 +11,7 @@ import { moveTag, recordBossHit, recordBossInterrupt, recordDeath, recordDmg, re
 import type { Box, HitSpec } from './data';
 import { bossId, bossOf, monMult } from './rooms';
 import type { Actor, Attacker, Facing, Hero, Mon } from './types';
-import { statusOf } from './status';
+import { isElite, statusOf } from './status';
 import { bossDown } from './absorb';
 import { bossFell } from './bossEnd';
 import { propHit } from './props';
@@ -77,6 +77,8 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
     else if (status !== 'armor' && ['idle', 'walk', 'recover'].includes(t.state)) { go(t, 'flinch'); t.vx = dir * 20; t.cd = Math.max(t.cd, 0.5); }
     return true;
   }
+  // an elite (BACKLOG 32): a heavy hit on its armored wind-up interrupts it; otherwise its armor holds
+  if (h.heavy && t.kind !== 'hero' && breakable(t as Mon)) { interrupt(t as Mon); return true; }
   if (status === 'armor') return true;
   t.move = null; t.mkey = null;
   const km = t.km || 1, lm = t.lm === undefined ? 1 : t.lm;
@@ -93,13 +95,13 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   return true;
 }
 
-/** A boss wind-up (before a jump's take-off) can be interrupted by a heavy hit; attack frames cannot. */
-export function breakable(e: Mon): boolean { return e.kind === 'boss' && !e.dead && e.brkCd <= 0 && e.state === 'wind' && !e.jumped; }
+/** A boss or elite (BACKLOG 32) wind-up (before a jump's take-off) can be interrupted by a heavy hit; attack frames cannot. */
+export function breakable(e: Mon): boolean { return (e.kind === 'boss' || isElite(e)) && !e.dead && e.brkCd <= 0 && e.state === 'wind' && !e.jumped; }
 
-/** Interrupts a boss wind-up: short hit-stun, cooldown before the next interrupt, a white-gold burst and "打断！". */
+/** Interrupts a boss or elite wind-up: short hit-stun, cooldown before the next interrupt, a white-gold burst and "打断！". */
 function interrupt(t: Mon): void {
-  const tag = moveTag(t); if (tag) recordBossInterrupt(tag);
-  go(t, 'interrupted'); t.vx = 0; t.vy = 0; t.brkCd = bossOf(t).brkCd; recordInterrupt();
+  const boss = t.kind === 'boss', tag = boss ? moveTag(t) : ''; if (tag) recordBossInterrupt(tag);
+  go(t, 'interrupted'); t.vx = 0; t.vy = 0; t.brkCd = boss ? bossOf(t).brkCd : W.D.monsters[t.kind as 'golem'].brkCd ?? 0; if (boss) recordInterrupt();
   const z = t.z + t.h * 0.6;
   burst(t.x, t.y, z, 18, '#fff6d8', 160, 0.45, 3); burst(t.x, t.y, z, 10, '#e8c872', 110, 0.4, 2);
   W.parts.push({ t: 'ringfx', x: t.x, y: t.y, z: 0, r: 6, vr: 300, life: 0.3, max: 0.3, col: '#fff6d8' });
