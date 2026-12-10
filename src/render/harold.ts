@@ -185,7 +185,7 @@ export function drawCage(cam: number): void {
 /** The blueprint (docs/ART.md 物件·图纸): a roll of yellowed paper with two seals, a sun and a ring. `sx, sy` is where it lies. */
 export function drawPlan(sx: number, sy: number, unread: boolean): void {
   // unread, it glints star gold like a drop (docs/ART.md: 星光白金 belongs to drops), so it is not missed (playtest 30)
-  if (unread && !tinted()) { const a0 = g.globalAlpha; g.globalAlpha = a0 * (0.3 + 0.2 * Math.sin(game.atime * 5)); px(sx - 1, sy - 26, 2, 24, '#ffd36b'); ell(sx, sy - 3, 10, 4, '#ffd36b'); g.globalAlpha = a0; }
+  if (unread && !tinted()) { const a0 = g.globalAlpha; g.globalAlpha = a0 * (0.3 + 0.2 * Math.sin(game.atime * 5)); px(sx - 1, sy - 26, 2, 24, '#ffd36b'); ell(sx, sy - 3, 10, 4, '#ffd36b'); g.globalAlpha = a0; } // drop: the blueprint glints like a pickup
   px(sx - 7, sy - 5, 14, 5, '#d8c890'); px(sx - 7, sy - 5, 14, 1, '#efe3b8'); px(sx - 7, sy - 1, 14, 1, '#a89860');
   px(sx - 8, sy - 5, 2, 5, '#b8a870'); px(sx + 6, sy - 5, 2, 5, '#b8a870');
   // the two seals: the church's sun (a disc with rays) and the star tower's ring
