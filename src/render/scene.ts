@@ -21,6 +21,7 @@ import { drawOutline } from './outline';
 import { drawCard, drawCore } from './absorb';
 import { drawBubble, drawGuideBubble } from './bubble';
 import { drawBackdrop, townInfo } from './town';
+import { drawGateBG } from './gate';
 import { ui } from '../ui/uiState';
 
 function drawEnt(e: Actor, cam: number): void {
@@ -108,9 +109,11 @@ export function render(): void {
   const hero = W.hero, sh = game.shake, cam = Math.round(game.camX + (sh ? fxRnd(-sh, sh) : 0)), oy = sh ? Math.round(fxRnd(-sh, sh) * 0.5) : 0;
   g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#0b0810'; g.fillRect(0, 0, VW, VH);
   g.setTransform(1, 0, 0, 1, 0, oy);
-  drawBG(cam); drawCage(cam); drawCaptiveCarts(cam); drawTable(cam); drawDoor(cam); drawFloorFx(cam);
+  if (game.gate) drawGateBG(cam); // 镇门「请帖」 (BACKLOG 37): outside the town, no dungeon wall and no door
+  else { drawBG(cam); drawCage(cam); drawCaptiveCarts(cam); drawTable(cam); drawDoor(cam); }
+  drawFloorFx(cam);
   const all: (Actor | Item)[] = W.ents.slice(); if (hero) all.push(hero); for (const it of W.items) all.push(it);
-  for (const o of all) shadow(o, cam);
+  for (const o of all) if (!('prop' in o && o.prop && (o.state === 'kept' || o.prop.kind === 'letter' && o.z > 0))) shadow(o, cam); // the letter: no shadow up on the pole, none once kept
   for (const p of W.projs) if (p.k === 'bomb') shadow({ x: p.x, y: p.y, z: p.z, w: 8 }, cam);
   const list: (Actor | Item | Proj)[] = (all as (Actor | Item | Proj)[]).concat(W.projs.filter((p) => p.k !== 'ring')).sort((a, b) => a.y - b.y);
   for (const o of list) { if ('isItem' in o) drawItem(o, cam); else if ('isProj' in o) drawProj(o, cam); else drawEnt(o, cam); }

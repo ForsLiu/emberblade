@@ -12,12 +12,31 @@ const s = z.string();
  */
 export const PeopleSchema = z.record(s, z.object({ name: s, town: z.object({ x: z.number(), sound: z.number().int().min(1).optional() }).optional() }));
 /** `lines`: event key → [speaker id in people.json, line]; `bubble`: how long a bubble stays (max(min, chars × perChar) s). */
+const n = z.number(), pos = z.number().positive(), xy = z.tuple([n, n]);
+/**
+ * 镇门「请帖」 (BACKLOG 37, docs/STORY.md 章末「请帖」): the banner pole (foot x, y; body w × h), the letter nailed on it
+ * (z up the pole, box w × h, depth reach to touch it, seconds it takes to fall when cut), where the hero starts, how near
+ * the pole the letter speaks, how many people lit make the town speak up, 雷纳德 and the four paladins (x; they stand at
+ * `knightY`), how close the hero can walk up to 雷纳德 (`stop`), how fast they walk off, and where the townsfolk stand
+ * (people.json id → [x, y]) inside the gate.
+ */
+export const GateSchema = z.object({
+  pole: z.object({ x: n, y: n, w: pos, h: pos }),
+  letter: z.object({ z: pos, w: pos, h: pos, depth: pos, fall: pos }),
+  start: n, near: pos, many: z.number().int().min(1),
+  reynard: z.object({ x: n, y: n }), paladins: z.array(n).length(4), knightY: n, stop: pos, walk: pos,
+  folk: z.record(s, xy),
+});
 export const StorySchema = z.object({
   bubble: z.object({ min: z.number().positive(), perChar: z.number().positive() }),
   lines: z.record(s, z.tuple([s, s])),
+  gate: GateSchema,
+  /** docs/STORY.md 第一章结尾, one per click after the gate ({人数}: people lit). */
+  chapterEnd: z.array(s).min(1),
 });
 export type People = z.infer<typeof PeopleSchema>;
 export type Story = z.infer<typeof StorySchema>;
+export type Gate = z.infer<typeof GateSchema>;
 
 /** The bundled files, unchecked: main.ts validates them with `storyIssues` before starting. */
 export const PEOPLE = people as unknown as People;
@@ -31,6 +50,7 @@ export function storyIssues(st: unknown, pp: unknown): string[] {
   if (!q.success) out.push(...q.error.issues.map((i) => 'story.' + i.path.join('.') + ' 不对'));
   if (p.success && !p.data.hero) out.push('people.hero 没有填');
   if (p.success && q.success) for (const [k, [who]] of Object.entries(q.data.lines)) if (!p.data[who]) out.push(`story.lines.${k} 的说话人 ${who} 不在 people.json 里`);
+  if (p.success && q.success) for (const who of Object.keys(q.data.gate.folk)) if (!p.data[who]) out.push(`story.gate.folk.${who} 不在 people.json 里`);
   return out;
 }
 

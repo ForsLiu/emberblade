@@ -63,8 +63,8 @@ export function showResultPanel(rank: string): void {
   const rc = $('rRecap'); rc.textContent = '';
   for (const t of more) { const p = document.createElement('p'); p.textContent = t; rc.append(p); }
   $('rSign').textContent = TXT.resultSign;
-  // The first clear of the last dungeon leads on to the ending instead of back to town
-  const next = $('rNext'), end = toEndingNext(); next.dataset.act = end ? 'ending' : 'town'; next.textContent = end ? TXT.btnContinue : TXT.btnTown;
+  // 回落星镇 either way; after the first clear of the last dungeon it leads to the gate scene 「请帖」 first (BACKLOG 37)
+  const next = $('rNext'); next.dataset.act = toEndingNext() ? 'gate' : 'town'; next.textContent = TXT.btnTown;
   const rows = [[TXT.resultTime, fmtTime(st.t)], [TXT.resultCombo, fmt(TXT.resultComboValue, { n: st.maxCombo })], [TXT.resultHurt, String(st.dmgTaken)], [TXT.resultGold, String(st.gold)]];
   const box = $('rStats'); box.textContent = '';
   for (const [a, b] of rows) { const d = document.createElement('div'), s1 = document.createElement('span'), s2 = document.createElement('b'); s1.textContent = a; s2.textContent = b; d.append(s1, s2); box.append(d); }

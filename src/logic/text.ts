@@ -23,8 +23,8 @@ export const TextSchema = z.object({
   noteCooldown: s, noteNoMp: s,
   /** Ending card 《招牌》 after sitting in 鲍尔's seat: title, text, the button back to before sitting (docs/STORY.md D5 黄铜大厅「上座」). */
   signTitle: s, signText: s, signBack: s,
-  /** Opening lines after 新游戏 and the M1 ending, one per click (docs/STORY.md M1 用的文案). */
-  intro: z.array(s).min(1), ending: z.array(s).min(1), storyHint: s,
+  /** Opening lines after 新游戏, one per click (docs/STORY.md M1 用的文案); the chapter end lives in data/story.json (BACKLOG 37). */
+  intro: z.array(s).min(1), storyHint: s,
   /** Asked before 新游戏 overwrites an existing save (BACKLOG 12). */
   confirmNew: s,
   /** Naming panel after 新游戏 (docs/STORY.md M2 用的文案·新游戏起名): title, the small print under the box, the button. */
@@ -37,7 +37,7 @@ export const TextSchema = z.object({
   bonusAtk: s, bonusHp: s, bonusCrit: s, heroStats: s, bagTitle: s, wornTag: s,
   /** Fixed labels of index.html buttons and headings, filled into `data-t="key"` elements at startup. */
   ui: z.record(z.string(), s),
-  resultTitle: s, resultSign: s, btnTown: s, btnContinue: s,
+  resultTitle: s, resultSign: s, btnTown: s,
   /**
    * Recap sentences (docs/STORY.md 结算模板, word for word, with its Chinese {placeholders}); `resultJoin` joins several
    * names or forgotten things in one sentence.

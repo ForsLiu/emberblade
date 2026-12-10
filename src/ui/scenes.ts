@@ -1,4 +1,4 @@
-// Menu scenes around the fights: opening lines, 落星镇, dungeon select, the ending and the credits (BACKLOG 06).
+// Menu scenes around the fights: opening lines, 落星镇, dungeon select, the gate 「请帖」, the chapter end and the credits (BACKLOG 06, 37).
 import { game, W, save, newSave, writeSave, type Backdrop } from '../logic/state';
 import { setupDemo } from '../logic/title';
 import { fmt, TXT } from '../logic/text';
@@ -9,6 +9,9 @@ import { showBook, showEquip, showForge, statVars } from './town';
 import { unlocked } from '../logic/rooms';
 import { forgeOpen } from '../logic/props';
 import { cleanName, PEOPLE } from '../logic/story';
+import { startGate } from '../logic/flow';
+import { chapterEndLines } from '../logic/gate';
+import { hideOv } from './overlays';
 
 /** Lines being shown one per click, and where to go after the last one. */
 const story = { lines: [] as string[], i: 0, done: (): void => {} };
@@ -74,8 +77,10 @@ function toSelect(): void {
   menu('ovSelect', 'town');
 }
 
-/** The ending plays once: seeing it marks the save as finished (首通才有剧情，再打不重播). */
-function toEnding(): void { save.finished = true; writeSave(); playStory(TXT.ending, toCredits, 'sky'); }
+/** 回落星镇 after the first clear of the last dungeon: not the menu but the gate scene 「请帖」 (BACKLOG 37). */
+function toGate(): void { startGate(); game.backdrop = 'demo'; document.body.dataset.bg = 'demo'; hideOv(); }
+/** The gate scene is over (the save is finished by then): 第一章结尾, one line per click, then the credits. */
+export function toChapterEnd(): void { playStory(chapterEndLines(), toCredits, 'sky'); }
 
 function toCredits(): void {
   $('crTitle').textContent = TXT.creditsTitle;
@@ -84,7 +89,7 @@ function toCredits(): void {
   menu('ovCredits', 'sky');
 }
 
-/** True when the run that just ended was the first clear of the last dungeon (its result leads to the ending). */
+/** True when the run that just ended was the first clear of the last dungeon (its result leads to the gate scene). */
 export const toEndingNext = (): boolean => game.dungeon >= W.D.dungeons.length - 1 && !save.finished;
 
 /** Scene actions for `data-act` buttons; returns false for actions that are not scene changes. */
@@ -100,7 +105,7 @@ export function sceneAct(a: string): boolean {
     case 'equip': showEquip(); return true;
     case 'book': showBook(); return true;
     case 'forgePanel': if (forgeOpen()) showForge(); return true;
-    case 'ending': toEnding(); return true;
+    case 'gate': toGate(); return true;
     default: return false;
   }
 }

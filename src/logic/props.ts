@@ -58,8 +58,8 @@ export const greyStatues = (): Mon[] => propsInRoom().filter((e) => e.prop!.kind
  */
 export function propHit(e: Mon, cast: number): boolean {
   const p = e.prop, h = W.hero;
-  if (!p || !propRules.count || e.state !== 'idle' || (p.kind !== 'statue' && p.kind !== 'lock') || p.casts.includes(cast)) return false;
-  if (p.kind === 'lock' && !game.doorOpen) return false;
+  if (!p || !propRules.count || e.state !== 'idle' || (p.kind !== 'statue' && p.kind !== 'lock' && p.kind !== 'pole') || p.casts.includes(cast)) return false;
+  if (p.kind === 'lock' && !game.doorOpen) return false; // the gate's banner pole (BACKLOG 37) counts at once: there is no fight
   p.casts.push(cast); p.hits++; p.side = h && h.x < e.x ? -1 : 1;
   e.flash = 0.1; stop(0.04); sfx('hit');
   const z = e.h * 0.55;
@@ -78,11 +78,11 @@ function light(e: Mon): void {
   save.flags.rescued[p.who] = true; recordLit(p.who); writeSave();
 }
 
-/** A lock pillar gives: flag set, brass bits fly. */
+/** A lock pillar (or the gate's banner pole, which has no flag: logic/gate.ts reads its state) gives: flag set, bits fly. */
 function smash(e: Mon): void {
   const p = e.prop!;
   e.state = 'broken'; e.st = 0; flakes(e, 12); dust(e.x, e.y, 10); sfx('slam');
-  (save.flags as unknown as Record<string, boolean>)[p.flag] = true; writeSave();
+  if (p.flag) { (save.flags as unknown as Record<string, boolean>)[p.flag] = true; writeSave(); }
 }
 
 /** Grey flakes peeling off and falling. */
@@ -136,6 +136,7 @@ export function dropPlan(make: (x: number, y: number) => Mon, x: number, y: numb
 /** One step of a prop: the lit person stands, speaks and walks out to the left; the seat counts the hero standing in it; the blueprint speaks once the hero is near. */
 export function updateProp(e: Mon, dt: number): void {
   const p = e.prop!, P = W.D.props, h = W.hero;
+  if (p.kind === 'folk' || p.kind === 'pole' || p.kind === 'letter') return; // the gate's cast moves in logic/gate.ts
   if (p.kind === 'plan') {
     // along the room only: at any depth (playtest 30)
     if (e.state === 'idle' && h && !h.dead && Math.abs(h.x - e.x) < P.planNear) { e.state = 'read'; sayOnce(p.line, e); }
