@@ -7,7 +7,7 @@
 import { game, W, save, sfx } from './state';
 import { clamp } from './util';
 import { dust } from './fx';
-import { go, meleeHits, START_X } from './combat';
+import { go, meleeHits, START_X, START_Y } from './combat';
 import { heroMaxHp, wornEntry } from './gear';
 import type { AttackData, Slot } from './data';
 import type { Hero, Mon, PostCfg } from './types';
@@ -61,7 +61,7 @@ export function addPost(cfg: Partial<PostCfg> = {}): number {
   const run = game.dojo, D = dojoData(); if (!run || !postMaker || posts().length >= D.maxPosts) return -1;
   const taken = new Set(posts().map((e) => e.post!.hx));
   let x = START_X + D.start; while (taken.has(x)) x += D.gap;
-  const y = W.hero?.y ?? 224, e = postMaker(x, y);
+  const y = W.hero?.y ?? START_Y, e = postMaker(x, y);
   e.post = { ...DEF_POST, ...cfg, id: run.next++, hx: x, hy: y };
   shape(e); standUp(e); W.ents.push(e); dust(x, y, 8);
   run.sel = e.post.id;
@@ -113,7 +113,7 @@ export function setLv(lv: number): void {
 /** 一键复位: the hero back at the start with full HP and MP and no cooldowns; posts stand up on their spots; projectiles gone. Stats stay. */
 export function resetDojo(): void {
   const h = W.hero; if (!game.dojo || !h) return;
-  Object.assign(h, { x: START_X, y: 224, z: 0, vx: 0, vy: 0, vz: 0, jvx: 0, jvy: 0, face: 1, state: 'idle', st: 0, move: null, mkey: null, stun: 0, inv: 0, dead: false, hp: h.maxHp, mp: h.maxMp, backCd: 0, juggle: 0 });
+  Object.assign(h, { x: START_X, y: START_Y, z: 0, vx: 0, vy: 0, vz: 0, jvx: 0, jvy: 0, face: 1, state: 'idle', st: 0, move: null, mkey: null, stun: 0, inv: 0, dead: false, hp: h.maxHp, mp: h.maxMp, backCd: 0, juggle: 0 });
   h.hitDone.clear();
   for (const k in h.cds) h.cds[k as keyof Hero['cds']] = 0;
   for (const e of posts()) standUp(e);
