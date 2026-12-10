@@ -25,8 +25,11 @@ import type { Flags } from './logic/state';
 import { townSound } from './townAudio';
 import { townLayers } from './logic/townSound';
 import { bookView } from './logic/book';
-import { addPost, dojoInfo, resetDojo, selectPost, setGear, setHeroSw, setLv, setPost, type DojoHero } from './logic/dojo';
+import { addPost, dojoExport, dojoInfo, resetDojo, selectPost, setGear, setHeroSw, setLv, setPost, type DojoHero } from './logic/dojo';
 import { enterDojo, leave as leaveDojo, sync as syncDojo } from './ui/dojo';
+import { armTimer, clearDojoStats, dojoStats, type DojoStats } from './logic/dojoStats';
+import { startRun, type RunOpts } from './logic/dojoRun';
+import { refreshStats } from './ui/dojoStats';
 import type { PostCfg } from './logic/types';
 import type { Slot } from './logic/data';
 
@@ -119,6 +122,13 @@ export function installDebugApi(win: { __game?: unknown }): void {
         syncDojo();
       },
       reset(): void { resetDojo(); syncDojo(); },
+      /** BACKLOG 42: the damage stats (as the panel shows them), 清零, 计时打桩 for `sec` s, the 导出 object. */
+      stats: dojoStats,
+      clear(): void { clearDojoStats(); refreshStats(); },
+      timer(sec: number): void { armTimer(sec); refreshStats(); },
+      export: dojoExport,
+      /** The sequence bot: `seq` of atk / dash / air / back / skill keys / wait:s, round and round for `seconds` of game time against one `post`. Resolves with the stats. */
+      run(o: RunOpts): Promise<DojoStats> { return new Promise((res) => startRun(o, (st) => { refreshStats(); res(st); })); },
     },
     /** Statistics of the current run. */
     stats: runStats,

@@ -12,9 +12,12 @@ import { $ } from './dom';
 import { ui } from './uiState';
 import { hideOv, toTitle } from './overlays';
 import { toTown } from './scenes';
+import { refreshStats, statsBlock } from './dojoStats';
 
 const panel = (): HTMLElement => $('dojo');
-let built = false, shown = false;
+let built = false, shown = false, frames = 0;
+/** Frames between refreshes of the damage numbers. */
+const STATS_EVERY = 6;
 
 const HERO_SW: [keyof DojoHero, keyof typeof TXT.dojo][] = [['infMp', 'infMp'], ['noCd', 'noCd'], ['inv', 'inv'], ['learnAll', 'learnAll']];
 
@@ -63,7 +66,8 @@ function build(): void {
     el('h4', { textContent: T.gear }),
     ...SLOTS.map((slot) => el('label', {}, TXT.slots[slot], select('dkGear_' + slot, equipOpts(slot), (v) => setGear(slot, Number(v))))),
     el('label', {}, T.lv, select('dkLv', lvOpts, (v) => setLv(Number(v)))),
-    el('div', { className: 'dr' }, el('button', { id: 'dkReset', className: 'sm pri', textContent: T.reset, onclick: () => { resetDojo(); sync(); } })));
+    el('div', { className: 'dr' }, el('button', { id: 'dkReset', className: 'sm pri', textContent: T.reset, onclick: () => { resetDojo(); sync(); } })),
+    ...statsBlock());
   p.append(head, body);
   built = true;
 }
@@ -89,6 +93,7 @@ export function sync(): void {
   for (const [k] of HERO_SW) $<HTMLInputElement>('dk_' + k).checked = run.hero[k];
   for (const slot of SLOTS) { const b = save.bag[save.worn[slot]]; $<HTMLSelectElement>('dkGear_' + slot).value = String(b && W.D.equipment[b.id]?.slot === slot ? b.id : -1); }
   $<HTMLSelectElement>('dkLv').value = String(wornEntry('weapon')?.lv ?? 0);
+  refreshStats();
 }
 
 /** Opens or folds the panel (desktop: the game view makes room for it). */
@@ -101,6 +106,8 @@ export function setOpen(open: boolean): void {
 /** Shows the panel while in the 修炼场 and takes it away otherwise (main.ts calls this every frame; it only acts on a change). */
 export function updateDojoPanel(): void {
   const on = !!game.dojo;
+  // the damage numbers follow the fight a few times a second while the panel is open (BACKLOG 42)
+  if (on && built && ui.dojoOpen && ++frames % STATS_EVERY === 0) refreshStats();
   if (on === shown) return;
   shown = on; if (on && !built) build();
   panel().hidden = !on; document.body.classList.toggle('dojo', on);
