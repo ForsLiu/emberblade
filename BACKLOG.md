@@ -249,7 +249,7 @@
   - `tests/e2e/helpers.ts` 的新游戏流程加上这一步，所有用到新游戏的 e2e 跟着走。
   - 验收：单元——只有 `open: true` 的职业能确认；旧存档读出来 `cls` 是 `swordsman`。e2e（三种屏幕）：点一张“后续版本”的卡，按钮不变、不能确认；点剑士再点按钮进开场白；截图看过三种屏幕的选职业面板（竖屏两排、字认得清）。
 
-- [~] **44 分支框架：分支数据、存档、技能键 Q W E R T G、触屏布局**
+- [x] **44 分支框架：分支数据、存档、技能键 Q W E R T G、触屏布局**
   - 新文件 `data/branches.json`（zod 校验，结构照 SPEC“数据改动”）。这一项只放三派的 `name`、`master`、`line`、`col` 和六个技能的 `name`、`from`（技能的效果字段在 46–58 一个个补；schema 允许暂时缺效果）。数据测试：技能名、分支名、师父名都出现在 `docs/CLASS.md`；每派恰好 Q、W、E、R、T、G 六个，`from` 依次 class、class、foreman、baul、ch2、ch2。
   - 存档加 `branch`（旧存档补 `null`）；`state().branch`；`__game.branch(id|null)`。`people.json` 加 `ulf`、`morgan`、`katherine`。
   - 键：KeyQ、KeyW、KeyE、KeyR、KeyT、KeyG 接到动作 Q–G；主角的冷却加上这六个；`trySkill` 按“基础技能或当前分支的技能”取数据，取到的技能没有效果字段就当没学会。`knows` 照 SPEC“3.”：没转职时 Q–G 都不会；class 转职就会；foreman / baul 首通那座才会（或这一趟刚吸收）；ch2 只有修炼场“学会全部技能”时会。`bosses.json` 的 `foreman.skill` 改 `"E"`、`baul.skill` 改 `"R"`；吸收星核只在当前分支这个键的技能有效果字段时才演，技能卡的名字按当前分支取。

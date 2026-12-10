@@ -3,7 +3,7 @@ import { clone, DEFAULT_DATA, type GameData } from './data';
 import type { DbgBox, Hero, Item, Mon, Num, Part, Proj } from './types';
 import type { Absorb } from './absorb';
 import type { Bubble } from './bubbles';
-import type { SkillKey } from './data';
+import type { BranchId, SkillKey } from './data';
 import type { GateRun } from './gate';
 import type { DojoRun } from './dojo';
 
@@ -12,7 +12,7 @@ export type Mode = 'title' | 'play' | 'pause' | 'result' | 'over' | 'sign';
 /** What the frame-data bar shows for the hero's current or last move. */
 export interface FrameInfo { name: string; dur: number; cancel: number; hits: number[]; multi: [number, number] | null; mt: number; live: boolean;
   /** Invincible window and whether the whole move has super armor (the status row under the timeline). */
-  inv: [number, number] | null; armor: boolean }
+  inv: [number, number] | null; armor: boolean | [number, number] }
 
 export type Backdrop = 'demo' | 'town' | 'sky';
 
@@ -89,14 +89,16 @@ export interface Save { gold: number; bag: BagEntry[]; worn: Worn; cleared: numb
   /** The name picked on 新游戏 (BACKLOG 36); '' means the default (people.json hero, 诺瓦). */
   name: string;
   /** The base class picked on 新游戏 (BACKLOG 43, classes.json id); old saves get 'swordsman'. */
-  cls: string }
+  cls: string;
+  /** The swordsman branch picked at 转职 (BACKLOG 44, docs/STORY.md 旗标 class.branch); null before it, and for old saves. */
+  branch: BranchId | null }
 /**
  * docs/STORY.md 旗标一览: `rescued` people lit or freed (people.json ids), the D3 cage smashed, the D5 seat taken,
  * the invitation cut or kept, and the one-time lines already played (story.json keys).
  */
 export interface Flags { rescued: Record<string, true>; cage_broken: boolean; sat_down: boolean; invitation: 'cut' | 'kept' | null; seen: string[] }
 /** A fresh save: only 守灯人的旧剑, worn. */
-export const newSave = (): Save => ({ gold: 0, bag: [{ id: 0, lv: 0, fails: 0 }], worn: { weapon: 0, armor: -1, trinket: -1 }, cleared: 0, best: '', mute: false, forgot: [], forgotLog: [], started: false, finished: false, name: '', cls: 'swordsman', flags: { rescued: {}, cage_broken: false, sat_down: false, invitation: null, seen: [] } });
+export const newSave = (): Save => ({ gold: 0, bag: [{ id: 0, lv: 0, fails: 0 }], worn: { weapon: 0, armor: -1, trinket: -1 }, cleared: 0, best: '', mute: false, forgot: [], forgotLog: [], started: false, finished: false, name: '', cls: 'swordsman', branch: null, flags: { rescued: {}, cage_broken: false, sat_down: false, invitation: null, seen: [] } });
 export const save: Save = newSave();
 
 export type SfxName = 'swing' | 'heavy' | 'hit' | 'crit' | 'hurt' | 'jump' | 'land' | 'skill' | 'boom' | 'slam' | 'coin' | 'pick' | 'equip' | 'clear' | 'fail' | 'roar' | 'brk';

@@ -21,13 +21,29 @@ const moveFields = {
   /** [start, end, speed] of the forward lunge. */
   lunge: z.tuple([num, num, num]).optional(),
   hits: z.array(MeleeHit).optional(),
-  /** [start, end] of invincibility. */
-  inv: z.tuple([num, num]).optional(),
-  hop: opt, armor: z.boolean().optional(), move: opt,
+  /** [start, end] of invincibility (null: none). */
+  inv: z.tuple([num, num]).nullable().optional(),
+  /** Super armor: the whole move (true), none (false) or [start, end] (docs/PILLARS.md 状态提示). */
+  hop: opt, armor: z.union([z.boolean(), z.tuple([num, num])]).optional(), move: opt,
   multi: MultiSpec.optional(), wave: WaveSpec.optional(), slam: SlamSpec.optional(),
 };
 const MoveSpec = z.object(moveFields);
 const SkillSpec = z.object({ ...moveFields, mp: num, cd: num });
+
+/** The branch skill keys in unlock order (SPEC M3 3.), and when each is learned: `class` 转职, `foreman` / `baul` the first clear of that dungeon, `ch2` chapter 2. */
+export const BRANCH_KEYS = ['Q', 'W', 'E', 'R', 'T', 'G'] as const;
+export const BRANCH_FROM = ['class', 'foreman', 'baul', 'ch2'] as const;
+export const BRANCH_IDS = ['blood', 'rune', 'saint'] as const;
+/**
+ * A branch skill (data/branches.json): `name` and `from` always; the effect fields come task by task (BACKLOG 46–58).
+ * Once it has any (`dur`), it is a whole skill: `cancel`, `mp`, `cd`, `armor` and `inv` must all be written.
+ */
+const BranchSkill = z.object({ ...moveFields, name: z.string().min(1), dur: opt, cancel: opt, mp: opt, cd: opt, from: z.enum(BRANCH_FROM) }).superRefine((k, ctx) => {
+  if (k.dur === undefined) return;
+  for (const f of ['cancel', 'mp', 'cd', 'armor', 'inv'] as const) if (k[f] === undefined) ctx.addIssue({ code: 'custom', path: [f], message: '没有填（有效果的技能要写全 cancel、mp、cd、armor、inv）' });
+});
+const Branch = z.object({ name: z.string().min(1), master: z.string().min(1), line: z.string().min(1), col: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+  skills: z.object({ Q: BranchSkill, W: BranchSkill, E: BranchSkill, R: BranchSkill, T: BranchSkill, G: BranchSkill }) });
 const HeroData = z.object({ name: z.string(), hp: num, mp: num, atk: num, mpRegen: num, walk: num, depthWalk: num, run: num, jump: num, crit: prob, critDmg: num,
   /** Invincibility after getting up (s, docs/PILLARS.md 状态提示). */
   getupInv: num,
@@ -109,7 +125,7 @@ const BossData = z.object({
   push: num, pushHeavy: num, pushDecay: num, pushWall: num, brkStun: num, brkCd: num, rageSpeed: num, rageCd: num,
   armor: z.array(z.enum(BOSS_STATES)),
   card: z.boolean(), body: z.tuple([num, num]), weak: z.tuple([num, num]), parts: z.record(z.string(), num),
-  end: z.enum(['light', 'yield']), rescues: z.string().nullable(), skill: z.enum(['A', 'S', 'D', 'F']).nullable(),
+  end: z.enum(['light', 'yield']), rescues: z.string().nullable(), skill: z.enum(['A', 'S', 'D', 'F', ...BRANCH_KEYS]).nullable(),
   captives: z.array(z.string()).optional(), seat: z.boolean().optional(),
   /** The person it lights up sits in its cockpit (大工头's 格林, BACKLOG 33): once lit, they climb down and walk out; the machine stays where it fell. */
   pilot: z.boolean().optional(),
@@ -241,6 +257,7 @@ export const GameDataSchema = z.object({
   props: PropsData,
   town: TownData,
   dojo: DojoData,
+  branches: z.object({ blood: Branch, rune: Branch, saint: Branch }),
 }).superRefine((d, ctx) => {
   // Each dungeon names a boss that exists
   d.dungeons.forEach((g, i) => {
@@ -285,7 +302,13 @@ export type BossData = z.infer<typeof BossData>;
 export type BossAttack = z.infer<typeof BossAttack>;
 export type BossColors = NonNullable<BossData['colors']>;
 export type MoveKey = keyof GameData['moves'];
-export type SkillKey = keyof GameData['skills'];
+/** The four base skills (A S D F); a skill key is one of them or a branch key (Q W E R T G). */
+export type BaseKey = keyof GameData['skills'];
+export type BranchKey = (typeof BRANCH_KEYS)[number];
+export type SkillKey = BaseKey | BranchKey;
+export type BranchId = (typeof BRANCH_IDS)[number];
+export type BranchSkill = z.infer<typeof BranchSkill>;
+export type BranchData = z.infer<typeof Branch>;
 export type DojoSize = (typeof DOJO_SIZES)[number];
 export type DojoData = z.infer<typeof DojoData>;
 

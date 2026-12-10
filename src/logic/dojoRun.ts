@@ -7,6 +7,7 @@
 import { game, W } from './state';
 import { inp, press, type Action } from './input';
 import { knows } from './absorb';
+import { isSkillKey, skillSpec } from './branch';
 import { addPost, clearPosts, posts, resetDojo } from './dojo';
 import { armTimer, dojoSkip, dojoStats, timerDone, type DojoStats } from './dojoStats';
 import type { DojoSize, SkillKey } from './data';
@@ -27,7 +28,7 @@ let run: Runner | null = null;
 export function parseStep(s: string): SeqStep {
   const w = /^wait:(\d+(?:\.\d+)?)$/.exec(s);
   if (w) return `wait:${Number(w[1])}`;
-  if (s === 'atk' || s === 'dash' || s === 'air' || s === 'back' || s in W.D.skills) return s as SeqStep;
+  if (s === 'atk' || s === 'dash' || s === 'air' || s === 'back' || isSkillKey(s)) return s as SeqStep;
   throw new Error('unknown sequence step: ' + s);
 }
 
@@ -88,9 +89,9 @@ export function runStep(dt: number): void {
   }
   if (!ready(h)) return;
   if (s.startsWith('wait:')) { r.phase = 'wait'; r.pt = Number(s.slice(5)); return; }
-  if (s in W.D.skills) {
-    const k = s as SkillKey, sk = W.D.skills[k];
-    if (!knows(k) || h.cds[k] > 0 || h.mp < sk.mp) { dojoSkip(); next(r); return; }
+  if (isSkillKey(s)) {
+    const k: SkillKey = s, sk = skillSpec(k);
+    if (!sk || !knows(k) || h.cds[k] > 0 || h.mp < sk.mp) { dojoSkip(); next(r); return; }
   }
   if (Math.abs(p.x - h.x) > B().near || Math.abs(p.y - h.y) > B().depth) { if (FREE.includes(h.state)) r.phase = 'walk'; return; }
   if (s === 'dash') { if (FREE.includes(h.state)) r.phase = 'dash'; return; }

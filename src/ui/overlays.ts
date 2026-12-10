@@ -22,6 +22,7 @@ import { toEndingNext, sceneAct } from './scenes';
 import { forge } from './town';
 import { enterDojo } from './dojo';
 import { endDojo, resetDojo } from '../logic/dojo';
+import { skillSpec } from '../logic/branch';
 
 export const skillBtns = [...document.querySelectorAll<HTMLElement>('.b[data-k]')];
 
@@ -43,9 +44,9 @@ export function applyStaticText(): void {
   syncSkillNames();
 }
 /** Touch skill buttons show the first two characters; the help page shows full names. */
-function syncSkillNames(): void {
-  for (const b of skillBtns) { const sk = W.D.skills[b.dataset.k as SkillKey]; if (sk) b.querySelector('.t')!.firstChild!.nodeValue = String(sk.name).slice(0, 2); }
-  document.querySelectorAll<HTMLElement>('[data-skill]').forEach((e) => { const sk = W.D.skills[e.dataset.skill as SkillKey]; if (sk) e.textContent = sk.name; });
+export function syncSkillNames(): void {
+  for (const b of skillBtns) { const sk = skillSpec(b.dataset.k as SkillKey); if (sk) b.querySelector('.t')!.firstChild!.nodeValue = String(sk.name).slice(0, 2); }
+  document.querySelectorAll<HTMLElement>('[data-skill]').forEach((e) => { const sk = skillSpec(e.dataset.skill as SkillKey); if (sk) e.textContent = sk.name; });
 }
 
 /** Starts a run in dungeon `dungeon` (default: the current one again); `retry` (再来, 重新开始) keeps the trip counters. */

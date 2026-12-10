@@ -26,7 +26,9 @@ import { townSound } from './townAudio';
 import { townLayers } from './logic/townSound';
 import { bookView } from './logic/book';
 import { addPost, dojoExport, dojoInfo, resetDojo, selectPost, setGear, setHeroSw, setLv, setPost, type DojoHero } from './logic/dojo';
-import { enterDojo, leave as leaveDojo, sync as syncDojo } from './ui/dojo';
+import { dojoBranch, enterDojo, leave as leaveDojo, sync as syncDojo } from './ui/dojo';
+import { fixBranch } from './logic/branch';
+import type { BranchId } from './logic/data';
 import { armTimer, clearDojoStats, dojoStats, type DojoStats } from './logic/dojoStats';
 import { startRun, type RunOpts } from './logic/dojoRun';
 import { refreshStats } from './ui/dojoStats';
@@ -55,8 +57,8 @@ function state() {
     townSound: { layers: townLayers(save.flags), playing: townSound.playing, notes: townSound.notes }, book: bookView(save), forgotLog: [...save.forgotLog],
     // BACKLOG 36: the hero's name (the saved one, or 诺瓦)
     name: heroName(),
-    // BACKLOG 43: the base class picked on 新游戏
-    cls: save.cls,
+    // BACKLOG 43: the base class picked on 新游戏; BACKLOG 44: the branch (null before changing class)
+    cls: save.cls, branch: save.branch,
     // BACKLOG 37: the gate scene 「请帖」 (progress, the banner pole, the letter, everyone standing there with their facing)
     gate: game.gate ? { ...game.gate, ...gateCast() } : null,
     // BACKLOG 41: the 修炼场 (posts and their settings, hero switches, how often the HP ran out), null outside it
@@ -96,6 +98,8 @@ export function installDebugApi(win: { __game?: unknown }): void {
     room(n: number): void { if (game.mode !== 'play') startGame(); skipToRoom(n); },
     /** Sets story flags (`rescued` merges) and saves; returns the flags. */
     flags(p: Partial<Flags> = {}): Flags { const f = setFlags(p); writeSave(); return f; },
+    /** Sets the branch (BACKLOG 44: 'blood', 'rune', 'saint' or null) and saves (not in the 修炼场); returns it. */
+    branch(b: BranchId | null): BranchId | null { dojoBranch(fixBranch(b)); syncDojo(); writeSave(); return save.branch; },
     addGold(n: number): number { save.gold = Math.max(0, save.gold + Math.round(n)); writeSave(); return save.gold; },
     /** Auto-fight on or off. `guard` (default true) keeps HP at 50% or more; `style` 'walk' plays with real inputs (BACKLOG 23); `story` false walks past grey statues (BACKLOG 26). */
     auto(on = true, opts: { guard?: boolean; skillRate?: number; style?: BotStyle; story?: boolean } = {}): void {

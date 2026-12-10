@@ -11,6 +11,7 @@ import { ui } from './uiState';
 import { act, skillBtns, syncPlaying, togglePause } from './overlays';
 import { stepFrame, toggleTune } from './tune';
 import { knows } from '../logic/absorb';
+import { skillSpec } from '../logic/branch';
 
 type PadBtn = HTMLElement & { _v?: string; _no?: boolean };
 /** Joystick radius in CSS px. */
@@ -25,7 +26,8 @@ function onKeyDown(e: KeyboardEvent): void {
   Sfx.init();
   if (c === 'Escape' || c === 'KeyP') { if (ui.curOv === 'ovHelp' || ui.curOv === 'ovEdit') act('back'); else togglePause(); return; }
   if (c === 'KeyM') { act('mute'); return; }
-  if (c === 'KeyT' && !e.repeat) { toggleTune(); return; }
+  // T is also a branch skill (BACKLOG 44): while fighting with it learned the key casts it; otherwise (and always with Shift) it opens the tuning panel
+  if (c === 'KeyT' && !e.repeat && (e.shiftKey || game.mode !== 'play' || !knows('T'))) { toggleTune(); return; }
   if (c === 'KeyH' && !e.repeat) { game.showBoxes = !game.showBoxes; $<HTMLInputElement>('tBoxes').checked = game.showBoxes; return; }
   if (c === 'KeyN' && game.mode === 'play') { stepFrame(); return; }
   if (!e.repeat && menuKey(c)) { e.preventDefault(); return; }
@@ -74,10 +76,10 @@ export function updatePad(): void {
   const hero = W.hero;
   if (!ui.touchMode || !hero || game.mode !== 'play') return;
   for (const b of skillBtns as PadBtn[]) {
-    const k = b.dataset.k as SkillKey, sk = W.D.skills[k]; if (!sk) continue;
-    // a skill not learned yet has no button (BACKLOG 24)
-    const off = !knows(k); if (b.hidden !== off) b.hidden = off;
-    if (off) continue;
+    // a skill not learned yet has no button (BACKLOG 24); a branch key shows the current branch's skill (BACKLOG 44)
+    const k = b.dataset.k as SkillKey, sk = skillSpec(k), off = !sk || !knows(k);
+    if (b.hidden !== off) b.hidden = off;
+    if (off || !sk) continue;
     const cd = hero.cds[k] || 0, v = (sk.cd ? clamp(cd / sk.cd, 0, 1) : 0).toFixed(2);
     if (b._v !== v) { b._v = v; b.style.setProperty('--cd', v); b.querySelector('.n')!.textContent = cd > 0.05 ? String(Math.ceil(cd)) : ''; }
     const no = hero.mp < sk.mp; if (b._no !== no) { b._no = no; b.classList.toggle('nomp', no); }

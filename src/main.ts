@@ -18,6 +18,7 @@ import { installDebugApi } from './debugApi';
 import { installScenes, toChapterEnd } from './ui/scenes';
 import { installTown } from './ui/town';
 import { enterDojo, installDojo, updateDojoPanel } from './ui/dojo';
+import { fixBranch } from './logic/branch';
 import { fixSeed } from './logic/rng';
 import { textIssues, TXT } from './logic/text';
 import { PEOPLE, STORY, storyIssues } from './logic/story';
@@ -52,8 +53,8 @@ function boot(): void {
   }
   function init(): void {
     resize(); prerender(); prerenderTown(); setMute(!!save.mute); toTitle();
-    // ?dev&dojo goes straight into the 修炼场 (&learn=all: every skill known); without ?dev the parameter does nothing (BACKLOG 41)
-    if (params.has('dev') && params.has('dojo')) enterDojo(params.get('learn') === 'all');
+    // ?dev&dojo goes straight into the 修炼场 (&learn=all: every skill known; &branch=blood|rune|saint, BACKLOG 44); without ?dev the parameter does nothing (BACKLOG 41)
+    if (params.has('dev') && params.has('dojo')) enterDojo(params.get('learn') === 'all', params.has('branch') ? fixBranch(params.get('branch')) : undefined);
     requestAnimationFrame((t) => { last = t; loop(t); });
   }
 

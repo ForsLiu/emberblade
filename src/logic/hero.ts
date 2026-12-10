@@ -11,6 +11,7 @@ import { recordJump, recordUse } from './stats';
 import type { MoveSpec, SkillKey } from './data';
 import type { Hero } from './types';
 import { heroLocked, knows, skillCast } from './absorb';
+import { isSkillKey, skillSpec } from './branch';
 
 export function startMove(e: Hero, d: MoveSpec | undefined, key: string): void {
   if (!d) return;
@@ -23,8 +24,8 @@ export function endMove(e: Hero): void { e.move = null; e.mkey = null; e.st = 0;
 function startAtk(h: Hero): void { if (h.state === 'run') startMove(h, W.D.moves.dash, 'dash'); else startMove(h, W.D.moves.atk1, 'atk1'); sfx('swing'); }
 function doJump(h: Hero): void { const H = W.D.hero; h.state = 'jump'; h.move = null; h.mkey = null; h.vz = H.jump; h.airAtk = false; h.jvx = inp.ax * (inp.run ? H.run : H.walk); h.jvy = inp.ay * H.depthWalk; recordJump(); sfx('jump'); }
 function trySkill(h: Hero, k: SkillKey): boolean {
-  // a skill not learned yet does nothing at all (no 冷却中 note either)
-  const sk = W.D.skills[k]; inp.buf = null; if (!sk || !knows(k)) return false;
+  // a skill not learned yet does nothing at all (no 冷却中 note either); a branch key takes the current branch's skill (BACKLOG 44)
+  const sk = skillSpec(k); inp.buf = null; if (!sk || !knows(k)) return false;
   if (h.cds[k] > 0) { note(TXT.noteCooldown); return false; }
   if (h.mp < sk.mp) { note(TXT.noteNoMp); return false; }
   h.mp -= sk.mp; h.cds[k] = sk.cd; startMove(h, sk, k); skillCast(k); sfx('skill'); return true;
@@ -35,13 +36,13 @@ function heroAct(h: Hero): boolean {
   if (b === 'atk') { inp.buf = null; startAtk(h); return true; }
   if (b === 'jump') { inp.buf = null; doJump(h); return true; }
   if (b === 'back') { if (h.backCd > 0) return false; inp.buf = null; h.backCd = 0.5; startMove(h, W.D.moves.back, 'back'); return true; }
-  if ('ASDF'.includes(b)) return trySkill(h, b as SkillKey);
+  if (isSkillKey(b)) return trySkill(h, b);
   inp.buf = null; return false;
 }
 /** Inside a move's cancel window: skills, back-step and jump cancel; attack continues the chain. */
 function heroCancel(h: Hero): void {
   const D = W.D, b = inp.buf, fresh = !!b && game.atime - inp.bufT < 0.3, k = h.mkey;
-  if (fresh && 'ASDF'.includes(b!) && b !== k && k !== 'back') { if (trySkill(h, b as SkillKey)) return; }
+  if (fresh && isSkillKey(b!) && b !== k && k !== 'back') { if (trySkill(h, b as SkillKey)) return; }
   if (fresh && b === 'back' && !['back', 'S', 'D'].includes(k!) && h.z <= 0 && h.backCd <= 0) { inp.buf = null; h.backCd = 0.5; startMove(h, D.moves.back, 'back'); return; }
   if (fresh && b === 'jump' && h.z <= 0 && ['atk1', 'atk2', 'atk3', 'A', 'F'].includes(k!)) { inp.buf = null; doJump(h); return; }
   const want = (fresh && b === 'atk') || (!fresh && inp.held.atk);

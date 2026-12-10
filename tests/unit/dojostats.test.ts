@@ -116,7 +116,8 @@ describe('sequence bot (BACKLOG 42)', () => {
   it('checks the steps', () => {
     expect(parseStep('wait:1.5')).toBe('wait:1.5');
     for (const s of ['atk', 'dash', 'air', 'back', 'A', 'F']) expect(parseStep(s)).toBe(s);
-    expect(() => parseStep('Q')).toThrow(); expect(() => parseStep('kick')).toThrow();
+    expect(parseStep('Q')).toBe('Q'); expect(() => parseStep('Y')).toThrow(); // Q–G are skill keys since BACKLOG 44
+    expect(() => parseStep('kick')).toThrow();
   });
 
   it('hits the post with every move of the sequence, walking up with real inputs, for exactly the time asked', () => {

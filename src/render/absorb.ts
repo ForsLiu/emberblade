@@ -5,6 +5,7 @@ import { DARK_GOLD, VH } from '../logic/consts';
 import { game, W } from '../logic/state';
 import { clamp } from '../logic/util';
 import { corePos } from '../logic/absorb';
+import { skillSpec } from '../logic/branch';
 import type { Mon } from '../logic/types';
 import { g, px, ell } from './gfx';
 import { ui } from '../ui/uiState';
@@ -41,8 +42,8 @@ export const cardInfo = { lines: null as [string, string] | null };
 export function drawCard(): void {
   const c = game.card; cardInfo.lines = null;
   if (!c || game.mode !== 'play') return;
-  const sk = W.D.skills[c.key], dur = W.D.absorb.card, a = clamp(Math.min(c.t / 0.2, (dur - c.t) / 0.6), 0, 1);
-  const lines: [string, string] = [fmt(TXT.skillLearned, { name: sk.name }), fmt(ui.touchMode ? TXT.skillTryTouch : TXT.skillTry, { key: c.key })];
+  const sk = skillSpec(c.key), dur = W.D.absorb.card, a = clamp(Math.min(c.t / 0.2, (dur - c.t) / 0.6), 0, 1);
+  const lines: [string, string] = [fmt(TXT.skillLearned, { name: sk?.name ?? '' }), fmt(ui.touchMode ? TXT.skillTryTouch : TXT.skillTry, { key: c.key })];
   cardInfo.lines = lines;
   const w = 150, h = 34, x = view.w / 2 - w / 2, y = view.top + VH * 0.39; // between the banner and the door hint
   cx.globalAlpha = a;
