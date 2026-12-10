@@ -11,7 +11,8 @@ export default defineConfig({
   timeout: 240_000,
   expect: { timeout: 5_000 },
   fullyParallel: true,
-  workers: process.env.CI ? 2 : 3,
+  // CI runners have 4 cores; the three long fullrun screens (BACKLOG 34) run side by side
+  workers: 3,
   retries: 0,
   reporter: [['list']],
   use: {
