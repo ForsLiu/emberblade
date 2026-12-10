@@ -43,5 +43,20 @@
       [[["wolf", 3], ["skeleton", 1]], [["imp", 2], ["slime", 2]], [["wolf", 3], ["imp", 1]]],
       [[["boss", 1], ["wolf", 2]]]
     ]
+  },
+  {
+    "name": "发条矿场",
+    "boss": "foreman",
+    "mult": { "hp": 2.5, "atk": 1.7 },
+    "drops": {
+      "mob": ["巡夜者长剑", "巡夜者斗篷", "矿工的幸运币", "星铁大剑"],
+      "boss": ["星铁大剑", "晨曦卫士胸甲", "星屑戒指", "流星雨"]
+    },
+    "props": [{ "room": 2, "kind": "captive", "who": "finn", "x": 120, "line": "d4.finn" }, { "room": 2, "kind": "captive", "who": "lyra", "x": 170, "line": "d4.lyra" }],
+    "rooms": [
+      [[["clock", 2], ["imp", 1]], [["clock", 3]], [["clock", 2], ["skeleton", 2]]],
+      [[["clock", 2], ["imp", 2]], [["golem", 1], ["clock", 1]], [["clock", 3], ["imp", 1]]],
+      [[["boss", 1], ["clock", 2]]]
+    ]
   }
 ]

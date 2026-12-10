@@ -167,10 +167,11 @@ describe('lock pillars, the seat and captives', () => {
   });
 
   it('a captive cannot be hit free; freeCaptive lets it go and rescues it', () => {
-    const c = withProp({ kind: 'captive', who: 'tilly' });
+    const c = withProp({ kind: 'captive', who: 'finn' });
     expect(knock(c, 1)).toBe(false); expect(knock(c, 2)).toBe(false); expect(knock(c, 3)).toBe(false);
-    expect(freeCaptive(c)).toBe(true); expect(save.flags.rescued.tilly).toBe(true);
-    run(0.1); expect(c.state).toBe('leave');
+    expect(freeCaptive(c)).toBe(true); expect(save.flags.rescued.finn).toBe(true);
+    run(0.1); expect(c.state).toBe('lit'); // hopping out of the cart (BACKLOG 33)
+    run(W.D.props.hop); expect(c.state).toBe('leave');
     expect(freeCaptive(c)).toBe(false);
   });
 });

@@ -1,4 +1,5 @@
-// Projectiles and area attacks: sword wave, ground slam, imp bombs and 星骸魔像 rocks, 火枪劫匪 bullets, boss shock ring.
+// Projectiles and area attacks: sword wave, ground slam, imp bombs and 星骸魔像 rocks, 火枪劫匪 bullets, boss shock ring,
+// 大工头's rolling ore cart.
 import { random } from './rng';
 import { G, LAMP_ORANGE, ROOM } from './consts';
 import { W, sfx } from './state';
@@ -6,9 +7,9 @@ import { rnd, clamp } from './util';
 import { arcFx, dbgPush, dust, shake, stop } from './fx';
 import { hitTarget } from './combat';
 import type { AttackData, BossAttack, SlamSpec, WaveSpec } from './data';
-import { blastZone, inEllipse, inLane, shotLane, smashX } from './zones';
+import { blastZone, inEllipse, inLane, rollerPath, shotLane, smashX } from './zones';
 import { moveTag } from './stats';
-import type { Actor, BombProj, Facing, Mon, RingProj, ShotProj } from './types';
+import type { Actor, BombProj, CartProj, Facing, Mon, RingProj, ShotProj } from './types';
 
 /** The hero move that spawned a projectile, for damage stats. */
 const srcKey = (e: object): string => (e === W.hero && W.hero.mkey) || 'other';
@@ -72,6 +73,23 @@ function updateShot(p: ShotProj, dt: number): void {
   }
   if (p.x <= L.x0 || p.x >= L.x1) p.dead = true;
 }
+/** Boss `roller` (BACKLOG 33): an empty ore cart is pushed out from behind the boss along the strip it aimed. */
+export function rollCart(e: Mon, A: BossAttack): void {
+  const r = rollerPath(e, A);
+  W.projs.push({ isProj: true, k: 'cart', x: r.from, y: e.y, vx: Math.sign(r.to - r.from) * (A.speed ?? 0), to: r.to, lane: r.lane, atk: e.atk, t: 0, A, tag: moveTag(e), hitHero: false });
+  dust(r.from, e.y, 6); sfx('slam');
+}
+/** The cart hits the hero once when its box ([lo, hi] along, `top` px high) passes them inside its strip; it stops with a crash at the wall. */
+function updateCart(p: CartProj, dt: number): void {
+  const hero = W.hero, box = p.A.box ?? [0, 0, 0, 0, 0], half = Math.max(-box[0], box[1]), x0 = p.x;
+  p.x = p.vx > 0 ? Math.min(p.to, p.x + p.vx * dt) : Math.max(p.to, p.x + p.vx * dt);
+  if (!p.hitHero && hero && !hero.dead && inLane(p.lane, hero.x, hero.y) && hero.z < box[4]
+    && hero.x >= Math.min(x0, p.x) - half && hero.x <= Math.max(x0, p.x) + half) {
+    p.hitHero = true; hitTarget({ team: 1, atk: p.atk, tag: p.tag }, hero, p.A.hit, p.x - Math.sign(p.vx) * 40);
+  }
+  if (random() < 0.4) W.parts.push({ t: 'spark', x: p.x - Math.sign(p.vx) * 12, y: p.y, z: 1, vx: -Math.sign(p.vx) * rnd(20, 60), vz: rnd(20, 60), life: 0.2, max: 0.2, size: 1, col: '#ffb347', g: 300 });
+  if (p.x === p.to) { p.dead = true; shake(4); sfx('slam'); dust(p.x, p.y, 10); }
+}
 function explode(p: BombProj): void {
   const hero = W.hero, z = blastZone(p.tx, p.ty, p.A); // the marker was drawn at the landing point
   shake(3); sfx('boom');
@@ -107,6 +125,7 @@ export function updateProjs(dt: number): void {
       p.x += p.vx * dt; p.y += p.vy * dt; p.vz -= G * dt; p.z += p.vz * dt;
       if (p.z <= 0) { p.dead = true; explode(p); }
     } else if (p.k === 'shot') updateShot(p, dt);
+    else if (p.k === 'cart') updateCart(p, dt);
     else if (p.k === 'ring') {
       const max = p.A.radius ?? 0; p.r = Math.min(max, p.r + (p.A.speed ?? 0) * dt);
       updateRing(p);

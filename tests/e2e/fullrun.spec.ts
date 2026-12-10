@@ -3,7 +3,7 @@ import { collectErrors, departTo, newMobilePage, openGame, SHOTS, VIEWPORTS } fr
 
 // BACKLOG 14 — the M1 gate (SPEC “M1 验收·自动”) as one continuous run per screen:
 // 新游戏 → 黑泥洼 → wear a dropped piece → 旧矿坑 (布鲁诺 lit) → forge once → reload, 继续 keeps everything →
-// 灰烬林: fall once, 再来 starts from room 1 → clear it → ending → credits → title; 0 console errors.
+// 灰烬林: fall once, 再来 starts from room 1 → clear it → 发条矿场 (BACKLOG 33) → ending → credits → title; 0 console errors.
 // Every fight is played by the auto-fighter with the shipped numbers (guard on: HP stays at 50% or more);
 // every scene change, equip, forge, retry and the ending go through real buttons.
 // (The data checks of the gate — schema, references, old names — are unit tests: data.test.ts and text.test.ts.)
@@ -23,7 +23,7 @@ async function autoClear(page: Page): Promise<void> {
 }
 
 for (const [tag, vp, tap, seed] of [['d', VIEWPORTS.desktop, false, 101], ['m_land', VIEWPORTS.landscape, true, 202], ['m_port', VIEWPORTS.portrait, true, 303]] as const) {
-  test(`${tag}: M1 gate — new game → three dungeons (equip, forge, reload, fall) → ending → credits → title`, async ({ browser }) => {
+  test(`${tag}: M1 gate — new game → four dungeons (equip, forge, reload, fall) → ending → credits → title`, async ({ browser }) => {
     test.setTimeout(840_000);
     const { ctx, page } = tap ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
     const errors = collectErrors(page, `${tag} `);
@@ -110,6 +110,15 @@ for (const [tag, vp, tap, seed] of [['d', VIEWPORTS.desktop, false, 101], ['m_la
     expect([again.dungeon, again.room, again.hero.hp]).toEqual([2, 0, again.hero.maxHp]);
     await autoClear(page);
     await expect(page.locator('#rLine')).toContainText('灰烬林');
+    await expect(page.locator('#rNext')).toHaveText('回落星镇');
+    await press('#rNext');
+    await expect(page.locator('#ovTown')).toHaveClass(/show/);
+
+    // 4) 发条矿场 (BACKLOG 33), opened by 灰烬林: cleared, 格林 lit
+    await departTo(page, 3, tap);
+    await autoClear(page);
+    await expect(page.locator('#rLine')).toContainText('发条矿场');
+    expect((await st(page)).flags.rescued.grin, '格林 lit').toBe(true);
     await expect(page.locator('#rNext')).toHaveText('继续');
     await press('#rNext');
 

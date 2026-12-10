@@ -10,6 +10,7 @@ import { statusOf } from '../logic/status';
 import { drawHawk } from './hawk';
 import { drawBuck } from './buck';
 import { drawHarold } from './harold';
+import { drawCaptive, drawForeman } from './foreman';
 import { bossOf } from '../logic/rooms';
 import { bossMove } from '../logic/boss';
 import { breakable } from '../logic/combat';
@@ -82,7 +83,7 @@ function bossPalette(e: Mon): typeof HAWK {
   return { body: c.body, body2: c.body, light: c.light, dark: c.dark, dark2: c.dark, dark3: c.dark, dark4: c.dark, accent: c.accent };
 }
 /** Bosses redrawn from their docs/ART.md card (bosses.json `card`), by id; the others keep the M1 drawing. */
-const CARD: Record<string, (e: Mon) => void> = { hawk: drawHawk, buck: drawBuck, harold: drawHarold };
+const CARD: Record<string, (e: Mon) => void> = { hawk: drawHawk, buck: drawBuck, harold: drawHarold, foreman: drawForeman };
 /** A star shade is see-through with a cold cyan rim (docs/ART.md 星影); it fades out as it shatters. */
 const SHADE_ALPHA = 0.8, RIM = '#5fd0e0';
 function drawCardBoss(e: Mon, sx: number, sy: number, f: (e: Mon) => void): void {
@@ -135,4 +136,6 @@ function drawBoss(e: Mon, sx: number, sy: number): void {
   g.restore();
 }
 
-export const DRAW_MON: Record<MonKind, (e: Mon, sx: number, sy: number) => void> = { slime: drawSlime, skeleton: drawSkeleton, imp: drawImp, bandit: drawBandit, gunner: drawGunner, wolf: drawWolf, clock: drawClock, golem: drawGolem, boss: drawBoss, dummy: drawDummy, prop: drawProp };
+/** A story prop; captives and a pilot (BACKLOG 33) are drawn as people with render/foreman.ts. */
+const drawStoryProp = (e: Mon, sx: number, sy: number): void => { if (e.prop?.kind === 'captive' || e.prop?.kind === 'pilot') drawCaptive(e, sx, sy); else drawProp(e, sx, sy); };
+export const DRAW_MON: Record<MonKind, (e: Mon, sx: number, sy: number) => void> = { slime: drawSlime, skeleton: drawSkeleton, imp: drawImp, bandit: drawBandit, gunner: drawGunner, wolf: drawWolf, clock: drawClock, golem: drawGolem, boss: drawBoss, dummy: drawDummy, prop: drawStoryProp };

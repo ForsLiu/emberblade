@@ -87,13 +87,36 @@ function flakes(e: Mon, n: number): void {
   for (let i = 0; i < n; i++) W.parts.push({ t: 'dust', x: e.x + rnd(-e.w / 2, e.w / 2), y: e.y, z: rnd(4, e.h), vx: rnd(-40, 40), vz: rnd(20, 80), life: 0.7, max: 0.7, size: rnd(1, 3), col: STATUE_GREY, g: 300 });
 }
 
-/** A captive is let go (BACKLOG 33 calls this from a boss move): rescued, says its line, walks out. */
+/**
+ * A captive is let go (BACKLOG 33, 发条矿场): rescued and saved at once; the clamp springs open, it hops out of its cart
+ * saying its line, then runs out of the room to the left (gone once off screen and done talking).
+ */
 export function freeCaptive(e: Mon): boolean {
   const p = e.prop; if (!p || p.kind !== 'captive' || e.state !== 'idle') return false;
   save.flags.rescued[p.who] = true; recordLit(p.who); writeSave();
-  e.state = 'lit'; e.st = 0;
+  e.state = 'lit'; e.st = 0; e.face = -1; dust(e.x, e.y, 6); sfx('brk');
+  if (p.line) say(p.line, e);
   return true;
 }
+
+/** Frees the next captive still in its cart, in the boss's `captives` order (芬恩 before 莉拉); false when none is left. */
+export function freeNext(order: string[]): boolean {
+  const left = propsInRoom().filter((e) => e.prop!.kind === 'captive' && e.state === 'idle');
+  for (const who of order) { const e = left.find((c) => c.prop!.who === who); if (e) return freeCaptive(e); }
+  return false;
+}
+
+/** The person who drove a lit machine (bosses.json `pilot`, 格林) climbs down from its cockpit at x, y, `z` px up, then walks out; `make` as in spawnProps. */
+export function spawnPilot(make: (x: number, y: number) => Mon, who: string, x: number, y: number, z: number): Mon {
+  const e = make(x, y), [w, h] = W.D.props.people[who];
+  Object.assign(e, { w, h, z, face: -1, state: 'lit', inv: 0 });
+  e.prop = { kind: 'pilot', who, flag: '', line: '', hits: 0, casts: [], side: -1, t: z }; // `t`: the cockpit height it climbs down from
+  W.ents.push(e);
+  return e;
+}
+
+/** The person is still saying (or waiting to say) a line. */
+const talking = (e: Mon): boolean => game.talk.some((b) => b.ent === e);
 
 /** The blueprint a lit boss leaves on the floor at x, y (it speaks once the hero is within props.json `planNear` px along the room) (BACKLOG 30, docs/ART.md 物件·图纸); `make` as in spawnProps. */
 export function dropPlan(make: (x: number, y: number) => Mon, x: number, y: number, line: string): void {
@@ -111,12 +134,17 @@ export function updateProp(e: Mon, dt: number): void {
     if (e.state === 'idle' && h && !h.dead && Math.abs(h.x - e.x) < P.planNear) { e.state = 'read'; sayOnce(p.line, e); }
     return;
   }
-  if (e.state === 'lit' && e.st >= (p.kind === 'statue' ? P.light : 0)) {
+  // a freed captive hops out of its cart (its line was said when it was freed); a pilot climbs down from the cockpit
+  if (e.state === 'lit' && (p.kind === 'captive' || p.kind === 'pilot')) {
+    const T = p.kind === 'captive' ? P.hop : P.light, u = Math.min(1, e.st / (T || 1));
+    e.z = p.kind === 'captive' ? Math.sin(Math.PI * u) * P.hopUp + (1 - u) * P.cartUp : (1 - u) * p.t;
+    if (u >= 1) { e.z = 0; e.state = 'leave'; e.st = 0; e.face = -1; }
+  } else if (e.state === 'lit' && e.st >= (p.kind === 'statue' ? P.light : 0)) {
     e.state = 'leave'; e.st = 0; e.face = -1;
     if (p.line) say(p.line, e);
   } else if (e.state === 'leave') {
     e.x -= P.walk * dt;
-    if (e.x < -e.w) e.remove = true;
+    if (e.x < -e.w && !talking(e)) e.remove = true;
   } else if (p.kind === 'seat' && e.state === 'idle' && h && !h.dead) {
     const inside = Math.abs(h.x - e.x) < e.w / 2 && Math.abs(h.y - e.y) < P.seatDepth && h.z <= 0;
     p.t = inside ? p.t + dt : 0;

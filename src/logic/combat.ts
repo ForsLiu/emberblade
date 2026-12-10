@@ -14,7 +14,7 @@ import type { Actor, Attacker, Facing, Hero, Mon } from './types';
 import { isElite, statusOf } from './status';
 import { bossDown } from './absorb';
 import { bossFell } from './bossEnd';
-import { propHit } from './props';
+import { freeNext, propHit } from './props';
 
 /** Where the hero stands at the start of every room. */
 export const START_X = 90;
@@ -98,9 +98,11 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
 /** A boss or elite (BACKLOG 32) wind-up (before a jump's take-off) can be interrupted by a heavy hit; attack frames cannot. */
 export function breakable(e: Mon): boolean { return (e.kind === 'boss' || isElite(e)) && !e.dead && e.brkCd <= 0 && e.state === 'wind' && !e.jumped; }
 
-/** Interrupts a boss or elite wind-up: short hit-stun, cooldown before the next interrupt, a white-gold burst and "打断！". */
+/** Interrupts a boss or elite wind-up (a `frees` move lets a captive go): short hit-stun, cooldown before the next interrupt, a white-gold burst and "打断！". */
 function interrupt(t: Mon): void {
   const boss = t.kind === 'boss', tag = boss ? moveTag(t) : ''; if (tag) recordBossInterrupt(tag);
+  // a move marked `frees` (大工头's 冲压, BACKLOG 33): interrupting it lets the next captive go
+  if (boss && bossOf(t).attacks[t.mv]?.frees) freeNext(bossOf(t).captives ?? []);
   go(t, 'interrupted'); t.vx = 0; t.vy = 0; t.brkCd = boss ? bossOf(t).brkCd : W.D.monsters[t.kind as 'golem'].brkCd ?? 0; if (boss) recordInterrupt();
   const z = t.z + t.h * 0.6;
   burst(t.x, t.y, z, 18, '#fff6d8', 160, 0.45, 3); burst(t.x, t.y, z, 10, '#e8c872', 110, 0.4, 2);

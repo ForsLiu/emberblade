@@ -53,3 +53,14 @@ export function shotLane(e: Mon, A: AttackData): Lane {
   const from = e.x + e.cdir * e.w / 2, end = clamp(e.x + e.cdir * (A.reach ?? 0), 0, ROOM.w);
   return { x0: Math.min(from, end), x1: Math.max(from, end), y: e.y, depth: A.half ?? 0 };
 }
+
+/**
+ * Where a boss `roller` (大工头's 矿车, BACKLOG 33) runs: the cart starts behind the boss (its back edge) and rolls straight
+ * ahead (`cdir`, locked when the wind-up starts) until it touches the wall. `from`/`to` are the cart's centre at the start
+ * and the end; the strip is everything its box ([lo, hi] along, `box[2]` deep) sweeps on the way.
+ */
+export function rollerPath(e: Mon, A: BossAttack): { from: number; to: number; lane: Lane } {
+  const box = A.box ?? [0, 0, 0, 0, 0], half = Math.max(-box[0], box[1]);
+  const from = clamp(e.x - e.cdir * e.w / 2, half, ROOM.w - half), to = e.cdir > 0 ? ROOM.w - half : half;
+  return { from, to, lane: { x0: Math.min(from, to) - half, x1: Math.max(from, to) + half, y: e.y, depth: box[2] } };
+}

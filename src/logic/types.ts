@@ -69,9 +69,10 @@ export interface Mark { x: number; y: number; at: number; done: boolean }
 /**
  * A story prop: data `kind`, `who`, `flag`, `line`; hits counted so far and the hero moves (`Hero.cast`) that already counted;
  * `side` the side the last hit came from (the colour flows back from there); its `state` is 'idle', then 'lit' →
- * 'leave' (statue, freed captive) or 'broken' (lock) or 'used' (seat); `t` the time in the seat.
+ * 'leave' (statue, freed captive, a pilot climbing down) or 'broken' (lock) or 'used' (seat); `t` the time in the seat
+ * (a pilot: the height it climbs down from).
  */
-export interface PropState { kind: PropKind | 'plan'; who: string; flag: string; line: string; hits: number; casts: number[]; side: number; t: number }
+export interface PropState { kind: PropKind | 'plan' | 'pilot'; who: string; flag: string; line: string; hits: number; casts: number[]; side: number; t: number }
 
 export type Actor = Hero | Mon;
 
@@ -86,7 +87,9 @@ export interface BombProj { isProj: true; k: 'bomb'; x: number; y: number; z: nu
 export interface RingProj { isProj: true; k: 'ring'; x: number; y: number; r: number; hitHero: boolean; atk: number; t: number; dead?: boolean; A: BossAttack; tag: string }
 /** A 火枪劫匪 bullet (BACKLOG 31): it flies along `lane` (fixed when the gun was aimed) from `x` at `vx` and hits the hero once, only inside the lane. */
 export interface ShotProj { isProj: true; k: 'shot'; x: number; y: number; vx: number; lane: Lane; atk: number; t: number; A: AttackData; hitHero: boolean; dead?: boolean }
-export type Proj = WaveProj | BombProj | RingProj | ShotProj;
+/** A boss `roller` cart (BACKLOG 33): it rolls from `x` at `vx` to `to` along `lane` (fixed when the wind-up started) and hits the hero once, only inside the lane. */
+export interface CartProj { isProj: true; k: 'cart'; x: number; y: number; vx: number; to: number; lane: Lane; atk: number; t: number; A: BossAttack; tag: string; hitHero: boolean; dead?: boolean }
+export type Proj = WaveProj | BombProj | RingProj | ShotProj | CartProj;
 
 export interface Item { isItem: true; k: 'gold' | 'hp' | 'mp' | 'eq'; v: number; x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; w: number; got?: boolean }
 

@@ -44,7 +44,7 @@ function steer(dx: number, dy: number, run = false): void {
 function act(a: Action, dir: number): void { inp.ax = dir; press(a); }
 
 type Zone = { e: Ellipse } | { l: Lane };
-/** Ground areas about to be hit: boss warnings (and a charge already running), bomb blasts. */
+/** Ground areas about to be hit: boss warnings (and a charge already running), bomb blasts, a rolling cart's strip. */
 function zones(boss: Mon | undefined): Zone[] {
   const out: Zone[] = [];
   if (boss) {
@@ -55,7 +55,7 @@ function zones(boss: Mon | undefined): Zone[] {
     const A = bossMove(boss);
     if (A?.do === 'dash' && boss.state === 'act') out.push({ l: chargeLane(boss, A) });
   }
-  for (const p of W.projs) if (p.k === 'bomb') out.push({ e: blastZone(p.tx, p.ty, p.A) });
+  for (const p of W.projs) if (p.k === 'bomb') out.push({ e: blastZone(p.tx, p.ty, p.A) }); else if (p.k === 'cart') out.push({ l: p.lane });
   return out;
 }
 const PAD = 8;
@@ -128,8 +128,10 @@ function fightBoss(h: Hero, b: Mon): void {
     if (inReach && breakable(b) && mem.tryBreak) { heavy(h, dir); return; }
     // a throw being wound up from afar lands where the hero stands when it leaves the hand: close in meanwhile (BACKLOG 29)
     if (adx >= 100 && bossMove(b)?.kind === 'projectile') { attack(h, b); return; }
-    if (adx < 100) {
-      // too close to a wind-up: back-step away when facing the boss, otherwise run off
+    // too close to a wind-up (closer than 100 px, or than a long attack box reaches, BACKLOG 33): back-step away when
+    // facing the boss, otherwise run off
+    const A = bossMove(b), danger = Math.max(100, A?.do === 'box' && A.box ? A.box[1] + h.w / 2 + 8 : 0);
+    if (adx < danger) {
       if (FREE.includes(h.state) && h.face === dir && h.backCd <= 0) { press('back'); return; }
       const away = h.x - dir * 120 < 30 || h.x - dir * 120 > ROOM.w - 30 ? dir : -dir;
       steer(away * 100, mem.row - h.y, true); return;

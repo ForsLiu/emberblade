@@ -7,8 +7,8 @@ import { G, ROOM } from './consts';
 import { W, sfx } from './state';
 import { banner, dbgBox, dust, shake } from './fx';
 import { boxHit, go, hitTarget, meleeHits } from './combat';
-import { bossRing, lobKegs } from './projectiles';
-import { beamLane, chargeEnd, chargeLane, inLane, ringZone, type Ellipse, type Lane } from './zones';
+import { bossRing, lobKegs, rollCart } from './projectiles';
+import { beamLane, chargeEnd, chargeLane, inLane, ringZone, rollerPath, type Ellipse, type Lane } from './zones';
 import { markZone, marksAct, placeMarks } from './marks';
 import { bossOf } from './rooms';
 import { approach, cdOf } from './walk';
@@ -83,6 +83,13 @@ export const EXEC: Partial<Record<BossAttack['do'], Exec>> = {
       if (e.st > (A.active ?? 0)) recover(e, A);
     },
   },
+  /**
+   * A cart rolled along the ground (大工头's 矿车, BACKLOG 33): aimed straight ahead when the wind-up starts (`cdir`), its
+   * strip drawn from then on (render/warnings.ts, and while the cart rolls); then the cart leaves from behind the boss.
+   */
+  roller: {
+    wind(e, A, w) { e.vx = 0; e.vy = 0; if (e.st > w) { rollCart(e, A); recover(e, A); } },
+  },
   /** Spots on the ground, placed (and shown) when the wind-up starts; after it they go off one by one (logic/marks.ts). */
   marks: {
     wind(e, A, w) {
@@ -102,7 +109,8 @@ export interface MarkWarning { z: Ellipse; k: number }
 
 /**
  * The ground warning a boss shows now (render/warnings.ts draws it): a charge's aim line through its wind-up, a beam's
- * strip through its wind-up and while it fires (`fire`), a jump's
+ * strip through its wind-up and while it fires (`fire`), a cart's strip through its wind-up (render/warnings.ts keeps it
+ * drawn while the cart rolls), a jump's
  * shock-ring reach through its wind-up, the spots of a `marks` move from the start of the wind-up until each goes off;
  * null when none. Shapes come from logic/zones.ts and logic/marks.ts, the same as the hit checks.
  */
@@ -118,6 +126,7 @@ export function bossWarning(e: Mon): { lane: Lane; fire?: boolean } | { ring: El
   if (e.state !== 'wind') return null;
   if (A.do === 'dash') return { lane: chargeLane(e, A) };
   if (A.do === 'ring') return { ring: ringZone(e.x, e.y, A) };
+  if (A.do === 'roller') return { lane: rollerPath(e, A).lane };
   return null;
 }
 
@@ -142,7 +151,7 @@ export function bossAI(e: Mon, dt: number): void {
     case 'idle': case 'walk': {
       e.face = dx >= 0 ? 1 : -1;
       const k = e.cd <= 0 ? pickMove(e) : null;
-      if (k) { go(e, 'wind'); e.mv = k; recordBossStart(moveTag(e)); if (M.attacks[k].do === 'dash' || M.attacks[k].do === 'beam') e.cdir = e.face; break; }
+      if (k) { go(e, 'wind'); e.mv = k; recordBossStart(moveTag(e)); if (['dash', 'beam', 'roller'].includes(M.attacks[k].do)) e.cdir = e.face; break; }
       approach(e, M.gap, sp); e.state = (e.vx || e.vy) ? 'walk' : 'idle'; break;
     }
     case 'wind': { const A = bossMove(e); if (!A) { go(e, 'idle'); break; } EXEC[A.do]!.wind(e, A, windOf(e, A), dt); break; }

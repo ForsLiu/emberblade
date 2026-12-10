@@ -107,6 +107,8 @@ const BossData = z.object({
   card: z.boolean(), body: z.tuple([num, num]), weak: z.tuple([num, num]), parts: z.record(z.string(), num),
   end: z.enum(['light', 'yield']), rescues: z.string().nullable(), skill: z.enum(['A', 'S', 'D', 'F']).nullable(),
   captives: z.array(z.string()).optional(), seat: z.boolean().optional(),
+  /** The person it lights up sits in its cockpit (大工头's 格林, BACKLOG 33): once lit, they climb down and walk out; the machine stays where it fell. */
+  pilot: z.boolean().optional(),
   /** Bubble line (data/story.json key) said once when the boss arrives on a first clear (BACKLOG 25). */
   enter: z.string().optional(),
   /** Bubble lines (data/story.json keys) said in order when it is lit up on a first clear; 'hero' lines over the hero (BACKLOG 28). */
@@ -166,10 +168,12 @@ const Prop = z.object({ room: num.int().min(0), kind: z.enum(PROP_KINDS), x: num
  * how far (px) it sinks when it kneels (its weak spot sinks with it, the star core starts there);
  * `shatter` s a star shade takes to break apart; a yielding boss (BACKLOG 29) kneels at least `yieldKneel` s (and until
  * its `endLines` are said), then runs out to the right at `flee` px/s. `plan` [w, h] of the blueprint a lit boss leaves
- * (BACKLOG 30), whose line plays once the hero is within `planNear` px along the room.
+ * (BACKLOG 30), whose line plays once the hero is within `planNear` px along the room. A freed captive (BACKLOG 33) hops
+ * out of its cart in `hop` s, `hopUp` px high, from sitting `cartUp` px up in it; a pilot climbs down from its
+ * `cockpit` [px behind the machine's centre, share of its height up].
  */
 const PropsData = z.object({ hits: num.int().min(1), light: num.min(0), walk: num.min(1), bossKneel: num.min(0), kneelDrop: num.min(0), shatter: num.min(0), yieldKneel: num.min(0), flee: num.min(1), sit: num.min(0), seatDepth: num.min(0), y: num, forge: z.string(),
-  people: z.record(z.string(), z.tuple([num, num])), lock: z.tuple([num, num]), seat: z.tuple([num, num]), plan: z.tuple([num, num]), planNear: num.min(0) });
+  people: z.record(z.string(), z.tuple([num, num])), hop: num.min(0), hopUp: num.min(0), cartUp: num.min(0), cockpit: z.tuple([num, num]), lock: z.tuple([num, num]), seat: z.tuple([num, num]), plan: z.tuple([num, num]), planNear: num.min(0) });
 /**
  * 落星镇 picture (BACKLOG 27): window-light tiers as [lit people at least, share of windows lit], 老霍克's patrol
  * [from, to] x, walking speed and how much nearer the viewer his lane is, and the street depth the people stand at.

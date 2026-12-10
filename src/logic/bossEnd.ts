@@ -6,16 +6,16 @@
 // on a first clear it kneels with its weapon dropped and its hands up and says its `endLines`, then gets up and runs out
 // of the room to the right saying its `fleeLines` (a story exit, the one exception to PILLARS 怪物规则 1: it only happens
 // at 0 HP); the star core waits on the floor until it is gone. A lit boss with a `dropLine` (BACKLOG 30, 哈罗德) leaves a
-// blueprint on the floor as it is lit. None of this takes the controls away.
+// blueprint on the floor as it is lit. A lit machine with a `pilot` (BACKLOG 33, 大工头) stays where it fell: the person in
+// its cockpit (格林) climbs down, says the lines and walks out. None of this takes the controls away.
 import { ROOM } from './consts';
 import { game, W, save, sfx, writeSave } from './state';
 import { clamp, rnd } from './util';
 import { burst, dissolve, dust } from './fx';
-import { say } from './bubbles';
+import { say, speakerOf } from './bubbles';
 import { recordLit } from './stats';
 import { bossOf } from './rooms';
-import { STATUE_GREY, dropPlan } from './props';
-import { storyLine } from './story';
+import { STATUE_GREY, dropPlan, spawnPilot } from './props';
 import type { Mon } from './types';
 
 /** Night ink and cold cyan shards, and the white-gold glint of the star core (docs/ART.md 星影). */
@@ -41,22 +41,21 @@ export function bossFell(e: Mon): void {
   else { e.end = 'yield'; e.st = 0; dust(e.x + e.face * 30, e.y, 8); sayAll(e, B.endLines); }
 }
 
-/** Its kegs still in the air and its shock ring go out with a puff of smoke: a fallen boss hurts no one (BACKLOG 29 试玩). */
+/** Its kegs still in the air, its shock ring and a rolling cart go out with a puff of smoke: a fallen boss hurts no one (BACKLOG 29 试玩). */
 function fizzle(e: Mon): void {
   const own = `${e.bid}.`;
   for (const p of W.projs) {
-    if ((p.k === 'bomb' || p.k === 'ring') && p.tag?.startsWith(own)) {
+    if ((p.k === 'bomb' || p.k === 'ring' || p.k === 'cart') && p.tag?.startsWith(own)) {
       p.dead = true;
       if (p.k === 'bomb') W.parts.push({ t: 'smoke', x: p.x, y: p.y, z: p.z, vx: 0, vz: 20, life: 0.5, max: 0.5, size: 5, col: '#3b3340' });
     }
   }
 }
 
-/** Says lines in order, the old ones from this boss (an entrance line not yet over) giving way; a 'hero' line over the hero. */
+/** Says lines in order, the old ones from this boss (an entrance line not yet over) giving way; each over its speaker (bubbles.speakerOf). */
 function sayAll(e: Mon, keys: string[] | undefined): void {
-  const h = W.hero;
   game.talk = game.talk.filter((b) => b.ent !== e);
-  for (const k of keys ?? []) { const who = storyLine(k)?.who; say(k, who === 'hero' && h ? h : e); }
+  for (const k of keys ?? []) { const s = speakerOf(k, e); if (s) say(k, s); }
 }
 
 /** A lit boss is still kneeling, or its lines (and the hero's reply) are still being said: the star core waits (logic/absorb.ts). */
@@ -71,6 +70,8 @@ export function updateFallen(e: Mon, dt: number, make: (x: number, y: number) =>
   switch (e.end) {
     case 'kneel': if (e.z <= 0 && e.st >= P.bossKneel) light(e, make); return;
     case 'lit':
+      // a machine whose pilot climbed out stays where it fell (BACKLOG 33)
+      if (bossOf(e).pilot) return;
       // it gets up once its lines are said and the star core is in the hero
       if (e.st >= P.light && !game.absorb && !game.talk.some((b) => b.ent === e)) { e.end = 'leave'; e.st = 0; e.face = 1; }
       return;
@@ -92,6 +93,8 @@ function light(e: Mon, make: (x: number, y: number) => Mon): void {
   for (let i = 0; i < 22; i++) W.parts.push({ t: 'dust', x: e.x + rnd(-e.w / 2, e.w / 2), y: e.y, z: rnd(4, e.h), vx: rnd(-50, 50), vz: rnd(20, 90), life: 0.8, max: 0.8, size: rnd(1, 3), col: STATUE_GREY, g: 300 });
   sfx('clear');
   if (B.rescues) { save.flags.rescued[B.rescues] = true; recordLit(B.rescues); writeSave(); }
+  // the lit pilot (格林) climbs down from the cockpit and says the lines that are theirs
+  if (B.pilot && B.rescues) spawnPilot(make, B.rescues, e.x + e.face * W.D.props.cockpit[0], e.y, e.h * W.D.props.cockpit[1]);
   sayAll(e, B.endLines);
   // on the floor on his right, on the hero's way to the door (playtest 30: behind him it was easy to miss), clear of the door
   if (B.dropLine) dropPlan(make, clamp(e.x + e.w, 30, ROOM.w - 90), e.y, B.dropLine);
