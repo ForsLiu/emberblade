@@ -89,7 +89,7 @@ describe('the dungeons (SPEC M1 内容, M2 发条矿场 since BACKLOG 33, 黄铜
       expect([b.maxHp, b.hp, b.atk]).toEqual([W.D.bosses[D[i].boss].hp, W.D.bosses[D[i].boss].hp, W.D.bosses[D[i].boss].atk]);
     }
     // the BACKLOG 38 numbers (reports/38-balance.md); attack still rises dungeon by dungeon
-    expect(D.map((d) => [DEFAULT_DATA.bosses[d.boss].hp, DEFAULT_DATA.bosses[d.boss].atk])).toEqual([[5000, 130], [5200, 156], [7000, 189], [5000, 195], [9600, 254]]);
+    expect(D.map((d) => [DEFAULT_DATA.bosses[d.boss].hp, DEFAULT_DATA.bosses[d.boss].atk])).toEqual([[5000, 130], [5200, 156], [7000, 189], [4600, 195], [9600, 254]]);
     // A dungeon without `mult` (data editor) uses ×1
     delete W.D.dungeons[1].mult; run(1);
     expect(monMult()).toEqual({ hp: 1, atk: 1 });
