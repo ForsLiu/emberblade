@@ -157,6 +157,7 @@ export function bossAI(e: Mon, dt: number): void {
     case 'wind': { const A = bossMove(e); if (!A) { go(e, 'idle'); break; } EXEC[A.do]!.wind(e, A, windOf(e, A), dt); break; }
     case 'act': { const A = bossMove(e), f = A && EXEC[A.do]?.act; if (!A || !f) { go(e, 'idle'); break; } f(e, A, dt); break; }
     case 'recover': e.vx *= 0.8; e.vy = 0; if (e.st > e.rec) { go(e, 'idle'); e.cd = e.atkCd * (rage ? M.rageCd : 1); } break;
+    case 'seated': e.vx = 0; e.vy = 0; e.face = dx >= 0 ? 1 : -1; break; // waits at the table until struck (logic/seat.ts)
     case 'flinch': e.vx *= 0.8; if (e.st > 0.2) go(e, 'idle'); break;
     case 'interrupted': e.vx = 0; e.vy = 0; if (e.st > M.brkStun) { go(e, 'idle'); e.cd = 0.3; } break;
     default: go(e, 'idle');

@@ -2,7 +2,7 @@
 // are placed (and drawn, render/warnings.ts) at the very start of the wind-up, exactly where they will hit; nothing moves
 // them afterwards. `from`: `self` measured from the boss's front, `hero` from the hero's feet, `floor` spread over the
 // whole floor every `step` px with `safe` gaps `safeW` wide left open.
-import { ROOM } from './consts';
+import { LAMP_ORANGE, ROOM } from './consts';
 import { W, sfx } from './state';
 import { random } from './rng';
 import { clamp, rnd } from './util';
@@ -50,7 +50,7 @@ export function marksAct(e: Mon, A: BossAttack, done: () => void): void {
     if (m.done || e.st < m.at) continue;
     m.done = true;
     const z = markZone(m, A);
-    if (A.part === '夜雾') fogBurst(z); else barLand(z);
+    if (A.part === '夜雾') fogBurst(z); else if (A.part === '小炮') shellBurst(z); else barLand(z);
     dbgPush(z.x - z.rx, z.x + z.rx, z.y, z.ry, 0, A.top ?? 0, 1, 0.25);
     if (h && !h.dead && inEllipse(z, h.x, h.y) && h.z < (A.top ?? 0)) hitTarget(e, h, A.hit, m.x);
   }
@@ -62,6 +62,13 @@ function fogBurst(z: Ellipse): void {
   shake(2); sfx('slam');
   for (let i = 0; i < 8; i++) W.parts.push({ t: 'smoke', x: z.x + rnd(-z.rx, z.rx) * 0.8, y: z.y, z: rnd(0, 10), vx: rnd(-15, 15), vz: rnd(10, 30), life: 0.6, max: 0.6, size: rnd(4, 8), col: FOG_INK });
   W.parts.push({ t: 'ringfx', x: z.x, y: z.y, z: 0, r: z.rx * 0.5, vr: 60, life: 0.3, max: 0.3, col: FOG_EDGE });
+}
+
+/** A shell of 鲍尔's 炮火覆盖 bursts (BACKLOG 34): a lamp-orange blast and smoke (docs/ART.md: cannon blasts are lamp orange). */
+function shellBurst(z: Ellipse): void {
+  shake(2); sfx('boom'); dust(z.x, z.y, 4);
+  W.parts.push({ t: 'ringfx', x: z.x, y: z.y, z: 0, r: z.rx * 0.4, vr: 90, life: 0.25, max: 0.25, col: LAMP_ORANGE });
+  for (let i = 0; i < 6; i++) W.parts.push({ t: 'ember', x: z.x + rnd(-z.rx, z.rx) * 0.6, y: z.y, z: rnd(2, 10), vx: rnd(-50, 50), vz: rnd(30, 90), life: 0.4, max: 0.4, size: 2, col: i % 2 ? LAMP_ORANGE : '#ffb347', g: 300 });
 }
 
 /** An iron bar from the cage drives into the floor (哈罗德 铁栏, BACKLOG 30): dust and iron chips. */

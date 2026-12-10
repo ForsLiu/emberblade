@@ -33,9 +33,9 @@ export function throwBomb(e: Mon, A: AttackData): void {
   lobTo(e, A, h.x + rnd(-j[0], j[0]), h.y + rnd(-j[1], j[1]), 20); sfx('swing');
 }
 /** One thrown bomb or keg from `z0` px up, landing at (tx, ty) (kept inside the room) exactly `delay` s later. */
-function lobTo(e: Mon, A: AttackData, x: number, y: number, z0: number, keg?: { tag: string }): void {
+function lobTo(e: Mon, A: AttackData, x: number, y: number, z0: number, keg?: { tag: string; ball?: boolean }): void {
   const T = A.delay ?? 0, tx = clamp(x, 20, ROOM.w - 20), ty = clamp(y, ROOM.top, ROOM.bot);
-  W.projs.push({ isProj: true, k: 'bomb', x: e.x + e.face * 4, y: e.y, z: z0, vx: (tx - e.x) / T, vy: (ty - e.y) / T, vz: (0.5 * G * T * T - z0) / T, tx, ty, t: 0, T, atk: e.atk, A, ...(keg ? { keg: true, tag: keg.tag } : {}) });
+  W.projs.push({ isProj: true, k: 'bomb', x: e.x + e.face * 4, y: e.y, z: z0, vx: (tx - e.x) / T, vy: (ty - e.y) / T, vz: (0.5 * G * T * T - z0) / T, tx, ty, t: 0, T, atk: e.atk, A, ...(keg ? { keg: true, tag: keg.tag, ...(keg.ball ? { ball: true } : {}) } : {}) });
 }
 /**
  * Boss `lob` (BACKLOG 29): `count` powder kegs thrown at once, their landing spots `spread` px apart in a row centred on the
@@ -43,8 +43,10 @@ function lobTo(e: Mon, A: AttackData, x: number, y: number, z0: number, keg?: { 
  */
 export function lobKegs(e: Mon, A: BossAttack): void {
   const h = W.hero!, j = A.jitter ?? [0, 0], n = A.count ?? 1, cx = h.x + rnd(-j[0], j[0]), cy = h.y + rnd(-j[1], j[1]), tag = moveTag(e);
-  for (let i = 0; i < n; i++) lobTo(e, A, cx + (i - (n - 1) / 2) * (A.spread ?? 0), cy, 30, { tag });
-  sfx('swing');
+  // 鲍尔's 小炮 (BACKLOG 34) fire cannonballs from the throne's barrels instead of throwing kegs
+  const ball = A.part === '小炮';
+  for (let i = 0; i < n; i++) lobTo(e, A, cx + (i - (n - 1) / 2) * (A.spread ?? 0), cy, ball ? 40 : 30, { tag, ball });
+  sfx(ball ? 'boom' : 'swing');
 }
 /** Imp close-range move: a bomb slammed down `dist` px in front of it, exploding after `delay` s (BACKLOG 18). */
 export function smashBomb(e: Mon, A: AttackData): void {

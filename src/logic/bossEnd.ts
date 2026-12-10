@@ -15,7 +15,8 @@ import { burst, dissolve, dust } from './fx';
 import { say, speakerOf } from './bubbles';
 import { recordLit } from './stats';
 import { bossOf } from './rooms';
-import { STATUE_GREY, dropPlan, spawnPilot } from './props';
+import { STATUE_GREY, dropPlan, spawnPerson } from './props';
+import { seatData } from './seat';
 import type { Mon } from './types';
 
 /** Night ink and cold cyan shards, and the white-gold glint of the star core (docs/ART.md 星影). */
@@ -38,8 +39,11 @@ export function bossFell(e: Mon): void {
   else if (e.shade) { e.end = 'shatter'; shatter(e); }
   else if (game.dungeon < save.cleared) e.end = '';
   else if (B.end === 'light') e.end = 'kneel';
-  else { e.end = 'yield'; e.st = 0; dust(e.x + e.face * 30, e.y, 8); sayAll(e, B.endLines); }
+  else { e.end = 'yield'; e.st = 0; dust(e.x + e.face * 30, e.y, 8); sayAll(e, B.endLines); if (B.rescues) rescue(B.rescues); }
 }
+
+/** Someone a yielding boss leaves behind (托比, BACKLOG 34) is rescued the moment it gives up, so leaving the room early loses nothing. */
+function rescue(who: string): void { save.flags.rescued[who] = true; recordLit(who); writeSave(); }
 
 /** Its kegs still in the air, its shock ring and a rolling cart go out with a puff of smoke: a fallen boss hurts no one (BACKLOG 29 试玩). */
 function fizzle(e: Mon): void {
@@ -78,7 +82,7 @@ export function updateFallen(e: Mon, dt: number, make: (x: number, y: number) =>
     case 'leave': e.x += P.walk * dt; if (e.x > ROOM.w + e.w) e.remove = true; return;
     // a yielding boss gets up once its lines are said and runs right, out of the room; it is gone once off screen and done talking
     case 'yield': if (e.z <= 0 && e.st >= P.yieldKneel && !talking(e)) { e.end = 'flee'; e.st = 0; e.face = 1; sayAll(e, bossOf(e).fleeLines); } return;
-    case 'flee': e.x += P.flee * dt; if (e.x > ROOM.w + e.w && !talking(e)) e.remove = true; return;
+    case 'flee': e.x += P.flee * dt; if (e.x > ROOM.w + e.w && !talking(e)) { e.remove = true; leftBehind(e, make); } return;
     case 'shatter': if (e.st >= P.shatter) e.remove = true; return;
     default: if (e.z <= 0 && e.st > 1.8) { dissolve(e); e.remove = true; }
   }
@@ -94,10 +98,18 @@ function light(e: Mon, make: (x: number, y: number) => Mon): void {
   sfx('clear');
   if (B.rescues) { save.flags.rescued[B.rescues] = true; recordLit(B.rescues); writeSave(); }
   // the lit pilot (格林) climbs down from the cockpit and says the lines that are theirs
-  if (B.pilot && B.rescues) spawnPilot(make, B.rescues, e.x + e.face * W.D.props.cockpit[0], e.y, e.h * W.D.props.cockpit[1]);
+  if (B.pilot && B.rescues) spawnPerson(make, B.rescues, e.x + e.face * W.D.props.cockpit[0], e.y, e.h * W.D.props.cockpit[1]);
   sayAll(e, B.endLines);
   // on the floor on his right, on the hero's way to the door (playtest 30: behind him it was easy to miss), clear of the door
   if (B.dropLine) dropPlan(make, clamp(e.x + e.w, 30, ROOM.w - 90), e.y, B.dropLine);
+}
+
+/** Once a yielding boss is gone, the person it `rescues` steps out from behind the table and says its `afterLines` (托比, BACKLOG 34). */
+function leftBehind(e: Mon, make: (x: number, y: number) => Mon): void {
+  const B = bossOf(e), s = seatData(), P = W.D.props;
+  if (!B.rescues || !B.afterLines || !P.people[B.rescues]) return;
+  const p = spawnPerson(make, B.rescues, (s?.x ?? ROOM.w / 2) + P.behind[0], P.behind[1], 0);
+  for (const k of B.afterLines) { const sp = speakerOf(k, p); if (sp) say(k, sp); }
 }
 
 /** The shade breaks into ink and cyan shards; a white-gold glint shows through and fades. */

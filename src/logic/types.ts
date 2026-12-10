@@ -57,7 +57,7 @@ export interface Mon extends ActorBase {
   bid: string; mv: string;
   /** Boss only: the ground spots of its `marks` move (BACKLOG 28); empty otherwise. */
   mk: Mark[];
-  /** Boss only: a star shade (a dungeon already cleared, BACKLOG 28); after it falls, its end: 'kneel' → 'lit' → 'leave' (lit up), 'yield' → 'flee' (gives up and runs off, BACKLOG 29) or 'shatter'; '' the old dissolve. */
+  /** Boss only: a star shade (a dungeon already cleared, BACKLOG 28); after it falls, its end: 'kneel' → 'lit' → 'leave' (lit up), 'yield' → 'flee' (gives up and runs off, BACKLOG 29; 鲍尔 drives off on his throne, BACKLOG 34) or 'shatter'; '' the old dissolve. */
   shade: boolean; end: string;
   /** Story prop only (kind 'prop', BACKLOG 26). */
   prop?: PropState;
@@ -82,7 +82,7 @@ export interface Attacker { team: number; atk?: number; tag?: string }
 
 export interface WaveProj { isProj: true; k: 'wave' | 'gwave'; x: number; y: number; z: number; vx: number; face: number; life: number; h: HitSpec; hit: Set<Actor>; t: number; dead?: boolean; src: string; cast: number }
 /** A thrown bomb flies for `T` s; a `fuse` bomb (slammed down by an imp) sits on the ground and goes off after `T` s. */
-export interface BombProj { isProj: true; k: 'bomb'; x: number; y: number; z: number; vx: number; vy: number; vz: number; tx: number; ty: number; t: number; T: number; atk: number; dead?: boolean; fuse?: boolean; A: AttackData; /** a boss's powder keg (drawn as one), and the move it came from for stats */ keg?: boolean; tag?: string; /** 星骸魔像's thrown rock (BACKLOG 32): drawn as a stone, bursts into grit, not fire */ rock?: boolean }
+export interface BombProj { isProj: true; k: 'bomb'; x: number; y: number; z: number; vx: number; vy: number; vz: number; tx: number; ty: number; t: number; T: number; atk: number; dead?: boolean; fuse?: boolean; A: AttackData; /** a boss's powder keg (drawn as one), and the move it came from for stats */ keg?: boolean; tag?: string; /** 星骸魔像's thrown rock (BACKLOG 32): drawn as a stone, bursts into grit, not fire */ rock?: boolean; /** 鲍尔's cannonball (BACKLOG 34): drawn as an iron ball */ ball?: boolean }
 /** Boss shock ring; `A` is the stomp's data (radius, speed, band, yScale, top, hit). */
 export interface RingProj { isProj: true; k: 'ring'; x: number; y: number; r: number; hitHero: boolean; atk: number; t: number; dead?: boolean; A: BossAttack; tag: string }
 /** A 火枪劫匪 bullet (BACKLOG 31): it flies along `lane` (fixed when the gun was aimed) from `x` at `vx` and hits the hero once, only inside the lane. */

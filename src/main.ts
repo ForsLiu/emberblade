@@ -9,7 +9,7 @@ import { prerender } from './render/background';
 import { prerenderTown } from './render/townScene';
 import { render } from './render/scene';
 import { loadSave, loadStoredData, writeSaveToStorage } from './ui/persist';
-import { setMute, showGameOverPanel, showResultPanel, toTitle } from './ui/overlays';
+import { setMute, showGameOverPanel, showSignPanel, showResultPanel, toTitle } from './ui/overlays';
 import { followMove, installTune } from './ui/tune';
 import { installControls, updatePad } from './ui/controls';
 import { showDataError } from './ui/dataError';
@@ -30,6 +30,7 @@ function boot(): void {
   hooks.moveStarted = followMove;
   hooks.showResult = showResultPanel;
   hooks.showGameOver = showGameOverPanel;
+  hooks.showSign = showSignPanel;
   applyStaticText();
   installTune();
   installControls();

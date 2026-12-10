@@ -117,6 +117,8 @@ function throwInside(b: Mon): number {
 
 function fightBoss(h: Hero, b: Mon): void {
   const dx = b.x - h.x, dy = b.y - h.y, adx = Math.abs(dx), dir = sign(dx) || h.face;
+  // a boss waiting seated at its table (鲍尔, BACKLOG 34) only fights once struck: walk up and strike it
+  if (b.state === 'seated') { attack(h, b); return; }
   const open = ['recover', 'flinch', 'interrupted'].includes(b.state);
   if (b.state === 'idle' && mem.lastBossState === 'recover' && adx < REACH + 20) mem.greedy = random() < walkCfg.greed;
   if (b.state === 'wind' || b.state === 'act') mem.greedy = mem.greedy && b.state === 'wind' && mem.wind === b;

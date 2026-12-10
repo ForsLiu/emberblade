@@ -6,7 +6,7 @@ import { clamp, fmtTime } from '../logic/util';
 import { curEquip, fixSave, weaponLv } from '../logic/gear';
 import { TIER_COL } from '../logic/consts';
 import { tierName } from '../logic/text';
-import { nextWave, resetRun } from '../logic/flow';
+import { beforeSeat, nextWave, resetRun } from '../logic/flow';
 import { setupDemo } from '../logic/title';
 import { forgotLine } from '../logic/fall';
 import { Sfx } from '../audio';
@@ -65,6 +65,10 @@ export function showResultPanel(rank: string): void {
 /** 陨落: 你陨落了。 and the thing forgotten this time (picked when the run ended, the last entry of save.forgot). */
 export function showGameOverPanel(): void { $('oTitle').textContent = TXT.fallTitle; $('oForgot').textContent = forgotLine(save.forgot[save.forgot.length - 1] ?? 0); showOv('ovOver'); }
 
+/** 《招牌》, the ending card after sitting in 鲍尔's seat (BACKLOG 34): its button goes back to before sitting. */
+export function showSignPanel(): void { $('sgTitle').textContent = TXT.signTitle; $('sgText').textContent = TXT.signText; $('sgBack').textContent = TXT.signBack; showOv('ovSign'); }
+function unsit(): void { if (game.mode !== 'sign') return; beforeSeat(); hideOv(); }
+
 /** Equipment picked up in this run, in pickup order, colored by tier. */
 function renderLoot(): void {
   $('rLootTitle').textContent = TXT.resultLoot;
@@ -98,6 +102,7 @@ export function act(a: string): void {
   switch (a) {
     case 'again': case 'restart': startGame(); break;
     case 'resume': resume(); break;
+    case 'unsit': unsit(); break;
     case 'title': toTitle(); break;
     case 'help': openSub('ovHelp'); break;
     case 'edit': openEditor(); break;

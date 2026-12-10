@@ -5,6 +5,7 @@ import { drawFog } from './hawk';
 import { drawKeg } from './buck';
 import { drawBars, drawCage } from './harold';
 import { drawCaptiveCarts, drawCartProj } from './foreman';
+import { drawBall, drawShells, drawTable } from './baul';
 import { game, W } from '../logic/state';
 import { clamp, fxRnd } from '../logic/util';
 import type { Actor, Item, Part, Proj } from '../logic/types';
@@ -53,6 +54,7 @@ function drawProj(p: Proj, cam: number): void {
   // a 火枪劫匪 bullet: an orange streak at muzzle height, trailing behind it
   else if (p.k === 'shot') { const sy = p.y - 21; px(p.vx > 0 ? sx - 10 : sx, sy, 10, 1, '#ffb347'); px(sx - 1, sy - 1, 2, 2, LAMP_ORANGE); }
   else if (p.k === 'cart') drawCartProj(p, sx);
+  else if (p.k === 'bomb' && p.ball) drawBall(p, sx, Math.round(p.y - p.z));
   else if (p.k === 'bomb' && p.keg) drawKeg(p, sx, Math.round(p.y - p.z));
   else if (p.k === 'bomb' && p.rock) drawRock(p, sx, Math.round(p.y - p.z));
   else if (p.k === 'bomb') { const sy = Math.round(p.y - p.z); ell(sx, sy - 3, 4, 4, '#1b1b22'); px(sx - 1, sy - 9, 1, 3, '#8a6a40'); if (Math.floor(p.t * 20) % 2) px(sx - 2, sy - 11, 3, 3, '#ffb347'); }
@@ -106,13 +108,13 @@ export function render(): void {
   const hero = W.hero, sh = game.shake, cam = Math.round(game.camX + (sh ? fxRnd(-sh, sh) : 0)), oy = sh ? Math.round(fxRnd(-sh, sh) * 0.5) : 0;
   g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#0b0810'; g.fillRect(0, 0, VW, VH);
   g.setTransform(1, 0, 0, 1, 0, oy);
-  drawBG(cam); drawCage(cam); drawCaptiveCarts(cam); drawDoor(cam); drawFloorFx(cam);
+  drawBG(cam); drawCage(cam); drawCaptiveCarts(cam); drawTable(cam); drawDoor(cam); drawFloorFx(cam);
   const all: (Actor | Item)[] = W.ents.slice(); if (hero) all.push(hero); for (const it of W.items) all.push(it);
   for (const o of all) shadow(o, cam);
   for (const p of W.projs) if (p.k === 'bomb') shadow({ x: p.x, y: p.y, z: p.z, w: 8 }, cam);
   const list: (Actor | Item | Proj)[] = (all as (Actor | Item | Proj)[]).concat(W.projs.filter((p) => p.k !== 'ring')).sort((a, b) => a.y - b.y);
   for (const o of list) { if ('isItem' in o) drawItem(o, cam); else if ('isProj' in o) drawProj(o, cam); else drawEnt(o, cam); }
-  drawBars(cam);
+  drawBars(cam); drawShells(cam);
   for (const p of W.parts) if (p.t !== 'ringfx') drawPart(p, cam);
   drawCore(cam);
   if (game.showBoxes) drawDebug(cam);

@@ -36,7 +36,7 @@ describe('setting names in data/', () => {
     expect(DEFAULT_DATA.hero.name).toBe('诺瓦');
     expect(Object.values(DEFAULT_DATA.skills).map((s) => s.name)).toEqual(['挑天斩', '坠星斩', '旋刃', '弧光斩']);
     expect(Object.values(DEFAULT_DATA.monsters).map((m) => m.name)).toEqual(['夜泥怪', '骷髅兵', '炸弹小鬼', '劫匪喽啰', '火枪劫匪', '灰狼', '失控发条兵', '星骸魔像']);
-    expect(Object.values(DEFAULT_DATA.bosses).map((m) => m.name)).toEqual(['老霍克', '“火桶”巴克', '铁笼匠哈罗德', '大工头']);
+    expect(Object.values(DEFAULT_DATA.bosses).map((m) => m.name)).toEqual(['老霍克', '“火桶”巴克', '铁笼匠哈罗德', '大工头', '“黄铜亲王”鲍尔']);
     expect(DEFAULT_DATA.equipment.map((e) => [e.name, tierName(e.tier)])).toEqual([
       ['守灯人的旧剑', '普通'], ['巡夜者长剑', '高级'], ['星铁大剑', '稀有'], ['流星雨', '史诗'],
       ['补丁皮甲', '普通'], ['巡夜者斗篷', '高级'], ['晨曦卫士胸甲', '稀有'],
@@ -92,6 +92,6 @@ describe('M1 copy (docs/STORY.md M1 用的文案)', () => {
     expect(TXT.ending[1]).toBe('第一章《落星边境》· 未完');
     expect(TXT.credits).toEqual([['监制', 'Fors'], ['设计、程序、美术、测试', 'Claude']]);
     expect(TXT.townName).toBe('落星镇');
-    expect(DEFAULT_DATA.dungeons.map((d) => d.name)).toEqual(['黑泥洼', '旧矿坑', '灰烬林', '发条矿场']);
+    expect(DEFAULT_DATA.dungeons.map((d) => d.name)).toEqual(['黑泥洼', '旧矿坑', '灰烬林', '发条矿场', '黄铜大厅']);
   });
 });
