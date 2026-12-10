@@ -142,7 +142,8 @@ describe('sequence bot (BACKLOG 42)', () => {
     startRun({ seq: ['S', 'atk'], seconds: 3 }, (r) => { out = r; });
     for (let i = 0; i < 12 * 60 && !out; i++) tick(STEP);
     const o = out as unknown as ReturnType<typeof dojoStats>;
-    expect(o.moves.S).toBeUndefined(); // 坠星斩 is taught by 老霍克, not cleared in this save expect(o.skipped).toBeGreaterThan(0); expect(o.moves.atk1.hits).toBeGreaterThan(0);
+    // 坠星斩 is taught by 老霍克, not cleared in this save
+    expect(o.moves.S).toBeUndefined(); expect(o.skipped).toBeGreaterThan(0); expect(o.moves.atk1.hits).toBeGreaterThan(0);
   });
 
   it('dash, air, back and wait steps are taken with real inputs', () => {

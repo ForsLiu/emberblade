@@ -15,11 +15,9 @@ import type { Hero, Mon } from './types';
 export type SeqStep = 'atk' | 'dash' | 'air' | 'back' | SkillKey | `wait:${number}`;
 export interface RunOpts { seq: string[]; seconds: number; post?: DojoSize }
 
-/** Walk up until this close to the nearest post along the room (px), standing `stand` px off it, within `depth` px of its row. */
-const NEAR = 30, STAND = 24, DEPTH = 3;
-/** A press not taken within this long (s) is pressed again (the input buffer keeps a press 0.3 s). */
-const REPRESS = 0.25;
 const FREE = ['idle', 'walk', 'run'];
+/** Walk-up distances and the re-press delay (data/dojo.json `bot`). */
+const B = () => W.D.dojo.bot;
 
 type Phase = 'ready' | 'walk' | 'dash' | 'air' | 'press' | 'wait';
 interface Runner { seq: SeqStep[]; i: number; phase: Phase; pt: number; cast: number; act: Action; done?: (s: DojoStats) => void }
@@ -69,13 +67,13 @@ export function runStep(dt: number): void {
     case 'press':
       // taken: a new move started (a jump for 'air' is followed up in its own phase)
       if (h.cast !== r.cast) { next(r); return; }
-      r.pt += dt; if (r.pt > REPRESS && ready(h)) { r.pt = 0; press(r.act); }
+      r.pt += dt; if (r.pt > B().repress && ready(h)) { r.pt = 0; press(r.act); }
       return;
     case 'walk': {
       if (!FREE.includes(h.state)) return;
-      const dx = p.x - dir * STAND - h.x, dy = p.y - h.y;
-      if (Math.abs(p.x - h.x) <= NEAR && Math.abs(dy) <= DEPTH) { r.phase = 'ready'; break; }
-      inp.ax = Math.abs(dx) > 2 ? sign(dx) : 0; inp.ay = Math.abs(dy) > DEPTH / 2 ? sign(dy) : 0;
+      const { near, stand, depth } = B(), dx = p.x - dir * stand - h.x, dy = p.y - h.y;
+      if (Math.abs(p.x - h.x) <= near && Math.abs(dy) <= depth) { r.phase = 'ready'; break; }
+      inp.ax = Math.abs(dx) > 2 ? sign(dx) : 0; inp.ay = Math.abs(dy) > depth / 2 ? sign(dy) : 0;
       return;
     }
     case 'dash': // run at the post, then attack while running
@@ -84,7 +82,7 @@ export function runStep(dt: number): void {
       return;
     case 'air': // in the air: the air slash
       if (h.state === 'jump' && h.z > 8) pressNow(r, h, 'atk', dir);
-      else if (FREE.includes(h.state)) { r.pt += dt; if (r.pt > REPRESS) { r.pt = 0; press('jump'); } }
+      else if (FREE.includes(h.state)) { r.pt += dt; if (r.pt > B().repress) { r.pt = 0; press('jump'); } }
       return;
     case 'ready': break;
   }
@@ -94,7 +92,7 @@ export function runStep(dt: number): void {
     const k = s as SkillKey, sk = W.D.skills[k];
     if (!knows(k) || h.cds[k] > 0 || h.mp < sk.mp) { dojoSkip(); next(r); return; }
   }
-  if (Math.abs(p.x - h.x) > NEAR || Math.abs(p.y - h.y) > DEPTH) { if (FREE.includes(h.state)) r.phase = 'walk'; return; }
+  if (Math.abs(p.x - h.x) > B().near || Math.abs(p.y - h.y) > B().depth) { if (FREE.includes(h.state)) r.phase = 'walk'; return; }
   if (s === 'dash') { if (FREE.includes(h.state)) r.phase = 'dash'; return; }
   if (s === 'air') { r.phase = 'air'; r.pt = 0; inp.ax = dir; press('jump'); return; }
   pressNow(r, h, s as Action, s === 'back' ? 0 : dir);
