@@ -108,7 +108,7 @@ export function freeNext(order: string[]): boolean {
 
 /** The person who drove a lit machine (bosses.json `pilot`, 格林) climbs down from its cockpit at x, y, `z` px up, then walks out; `make` as in spawnProps. */
 export function spawnPilot(make: (x: number, y: number) => Mon, who: string, x: number, y: number, z: number): Mon {
-  const e = make(x, y), [w, h] = W.D.props.people[who] ?? [16, 34];
+  const e = make(x, y), [w, h] = W.D.props.people[who];
   Object.assign(e, { w, h, z, face: -1, state: 'lit', inv: 0 });
   e.prop = { kind: 'pilot', who, flag: '', line: '', hits: 0, casts: [], side: -1, t: z }; // `t`: the cockpit height it climbs down from
   W.ents.push(e);

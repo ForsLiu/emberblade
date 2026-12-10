@@ -94,7 +94,7 @@ function light(e: Mon, make: (x: number, y: number) => Mon): void {
   sfx('clear');
   if (B.rescues) { save.flags.rescued[B.rescues] = true; recordLit(B.rescues); writeSave(); }
   // the lit pilot (格林) climbs down from the cockpit and says the lines that are theirs
-  if (B.pilot && B.rescues) spawnPilot(make, B.rescues, e.x - e.face * 6, e.y, e.h * 0.62);
+  if (B.pilot && B.rescues) spawnPilot(make, B.rescues, e.x + e.face * W.D.props.cockpit[0], e.y, e.h * W.D.props.cockpit[1]);
   sayAll(e, B.endLines);
   // on the floor on his right, on the hero's way to the door (playtest 30: behind him it was easy to miss), clear of the door
   if (B.dropLine) dropPlan(make, clamp(e.x + e.w, 30, ROOM.w - 90), e.y, B.dropLine);
