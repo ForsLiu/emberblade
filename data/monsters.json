@@ -25,9 +25,9 @@
     }
   },
   "gunner": {
-    "name": "火枪劫匪", "hp": 420, "atk": 90, "speed": 40, "gold": [12, 22], "spawnInv": 0.6, "getupInv": 0.4, "gap": 160, "walkFrom": 260, "living": true, "body": [16, 36], "km": 1, "lm": 1,
+    "name": "火枪劫匪", "hp": 420, "atk": 90, "speed": 40, "gold": [12, 22], "spawnInv": 0.6, "getupInv": 0.4, "gap": 160, "walkFrom": 170, "living": true, "body": [16, 36], "km": 1, "lm": 1,
     "attacks": {
-      "shot": { "kind": "line", "wind": 0.9, "recover": 0.8, "minReach": 60, "reach": 260, "depth": 5, "half": 6, "speed": 700, "cd": [2.4, 3.4], "hit": { "mult": 1, "knock": 120, "stun": 0.45 } },
+      "shot": { "kind": "line", "wind": 0.9, "recover": 0.8, "minReach": 60, "reach": 200, "depth": 5, "half": 6, "speed": 700, "cd": [2.4, 3.4], "hit": { "mult": 1, "knock": 120, "stun": 0.45 } },
       "butt": { "kind": "melee", "wind": 0.4, "hitAt": 0.04, "active": 0.14, "recover": 0.5, "reach": 40, "depth": 10, "box": [0, 34, 12, 8, 34], "cd": [1.4, 2.2], "hit": { "mult": 0.7, "knock": 160, "stun": 0.4 } }
     }
   },

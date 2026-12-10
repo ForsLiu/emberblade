@@ -8,7 +8,7 @@ import { g, px, ell } from './gfx';
 const SKIN = '#c79a74', SKIN_D = '#9c7456', LEATHER = '#5e4430', LEATHER_D = '#433021', PATCH = '#8a6c48', STITCH = '#c8b48a';
 const BANDANA = '#b8322a', BANDANA_D = '#7e1f1a', BOOT = '#2a1f19', PANTS = '#4a4038';
 const WOOD = '#7a5030', WOOD_L = '#a0703f', IRON = '#3a3c44', IRON_L = '#6a6e78';
-const WOLF = '#6e6c70', WOLF_D = '#4a4850', WOLF_L = '#8e8a88', SMOKE = '#1a1d2e', EYE = '#5fd0e0';
+const WOLF = '#6e6c70', WOLF_D = '#4a4850', WOLF_L = '#8e8a88', SMOKE = '#2a2e44', EYE = '#5fd0e0';
 
 /** Ground rotation for knocked-about states (the same poses as the skeleton). */
 function knockRot(s: string): number { return s === 'air' ? -0.8 : s === 'down' ? -Math.PI / 2 : s === 'getup' ? -0.6 : 0; }
