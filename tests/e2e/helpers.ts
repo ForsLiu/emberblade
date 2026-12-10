@@ -99,3 +99,26 @@ export async function enterDungeon(page: Page, i = 0, tap = false): Promise<void
   for (let n = 0; n < 3; n++) await press(page, '#ovStory', tap);
   await departTo(page, i, tap);
 }
+
+/**
+ * 镇门「请帖」 (BACKLOG 37): with the gate scene up, walks to the banner pole with real arrow keys and cuts the letter
+ * down with real attacks (X), one move at a time; resolves once `invitation` is 'cut'.
+ */
+export async function cutInvitation(page: Page): Promise<void> {
+  await expect.poll(() => page.evaluate(() => !!window.__game.state().gate)).toBe(true);
+  const pole = await page.evaluate(() => window.__game.state().gate.pole);
+  for (let i = 0; i < 300; i++) {
+    const [dx, dy] = await page.evaluate(([tx, ty]) => { const h = window.__game.hero; return [tx - h.x, ty - h.y]; }, [pole.x - 30, pole.y]);
+    if (Math.abs(dx) <= 6 && Math.abs(dy) <= 3) break;
+    const k = Math.abs(dx) > 6 ? (dx > 0 ? 'ArrowRight' : 'ArrowLeft') : (dy > 0 ? 'ArrowDown' : 'ArrowUp');
+    await page.keyboard.down(k); await page.waitForTimeout(Math.abs(dx) > 40 ? 120 : 25); await page.keyboard.up(k);
+    await page.waitForTimeout(30);
+  }
+  await page.keyboard.down('ArrowRight'); await page.waitForTimeout(20); await page.keyboard.up('ArrowRight'); // face the pole
+  for (let i = 0; i < 6 && (await page.evaluate(() => window.__game.state().gate.choice)) === null; i++) {
+    await page.keyboard.press('KeyX');
+    await expect.poll(() => page.evaluate(() => window.__game.hero.state), { timeout: 3000 }).not.toBe('move');
+    await page.waitForTimeout(120);
+  }
+  await expect.poll(() => page.evaluate(() => window.__game.save.flags.invitation)).toBe('cut');
+}

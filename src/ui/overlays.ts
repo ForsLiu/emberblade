@@ -6,7 +6,7 @@ import { clamp, fmtTime } from '../logic/util';
 import { curEquip, fixSave, weaponLv } from '../logic/gear';
 import { TIER_COL } from '../logic/consts';
 import { tierName } from '../logic/text';
-import { beforeSeat, nextWave, resetRun } from '../logic/flow';
+import { beforeSeat, nextWave, resetRun, startGate } from '../logic/flow';
 import { setupDemo } from '../logic/title';
 import { forgotLine } from '../logic/fall';
 import { recapLines } from '../logic/recap';
@@ -63,8 +63,8 @@ export function showResultPanel(rank: string): void {
   const rc = $('rRecap'); rc.textContent = '';
   for (const t of more) { const p = document.createElement('p'); p.textContent = t; rc.append(p); }
   $('rSign').textContent = TXT.resultSign;
-  // The first clear of the last dungeon leads on to the ending instead of back to town
-  const next = $('rNext'), end = toEndingNext(); next.dataset.act = end ? 'ending' : 'town'; next.textContent = end ? TXT.btnContinue : TXT.btnTown;
+  // 回落星镇 either way; after the first clear of the last dungeon it leads to the gate scene 「请帖」 first (BACKLOG 37)
+  const next = $('rNext'); next.dataset.act = toEndingNext() ? 'gate' : 'town'; next.textContent = TXT.btnTown;
   const rows = [[TXT.resultTime, fmtTime(st.t)], [TXT.resultCombo, fmt(TXT.resultComboValue, { n: st.maxCombo })], [TXT.resultHurt, String(st.dmgTaken)], [TXT.resultGold, String(st.gold)]];
   const box = $('rStats'); box.textContent = '';
   for (const [a, b] of rows) { const d = document.createElement('div'), s1 = document.createElement('span'), s2 = document.createElement('b'); s1.textContent = a; s2.textContent = b; d.append(s1, s2); box.append(d); }
@@ -108,7 +108,9 @@ export function act(a: string): void {
   if (a === 'pause' || a === 'fs' || a === 'tune') setMenu(false);
   if (sceneAct(a)) return;
   switch (a) {
-    case 'again': case 'restart': startGame(game.dungeon, true); break;
+    case 'again': startGame(game.dungeon, true); break;
+    // 重新开始 in the gate scene 「请帖」 starts the gate over, not the last dungeon (review 37)
+    case 'restart': if (game.gate) { startGate(); hideOv(); } else startGame(game.dungeon, true); break;
     case 'resume': resume(); break;
     case 'unsit': unsit(); break;
     case 'title': toTitle(); break;

@@ -8,6 +8,7 @@ import { STATUE_GREY } from '../logic/props';
 import type { Mon } from '../logic/types';
 import { g, px, ell } from './gfx';
 import { drawPlan } from './harold';
+import { drawGateProp } from './gate';
 
 /** Night cyan for the veins (docs/ART.md 冷青), brass (黄铜色). */
 const CYAN = '#5fd0e0', BRASS = '#c9a24a', BRASS_DARK = '#8a6a2a';
@@ -119,5 +120,6 @@ function seat(e: Mon, sx: number, sy: number): void {
 /** Draws prop `e` with its foot at `sx, sy`. */
 export function drawProp(e: Mon, sx: number, sy: number): void {
   const k = e.prop?.kind;
+  if (drawGateProp(e, sx, sy)) return;
   if (k === 'lock') lock(e, sx, sy); else if (k === 'seat') seat(e, sx, sy); else if (k === 'plan') drawPlan(sx, sy, e.state === 'idle'); else if (k) person(e, sx, sy);
 }

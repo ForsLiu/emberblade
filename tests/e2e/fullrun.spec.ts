@@ -1,9 +1,9 @@
 import { test, expect, type Page } from '@playwright/test';
-import { collectErrors, departTo, newMobilePage, openGame, SHOTS, VIEWPORTS } from './helpers';
+import { collectErrors, cutInvitation, departTo, newMobilePage, openGame, SHOTS, VIEWPORTS } from './helpers';
 
 // BACKLOG 14 — the M1 gate (SPEC “M1 验收·自动”) as one continuous run per screen:
 // 新游戏 → 黑泥洼 → wear a dropped piece → 旧矿坑 (布鲁诺 lit) → forge once → reload, 继续 keeps everything →
-// 灰烬林: fall once, 再来 starts from room 1 → clear it → 发条矿场 (BACKLOG 33) → 黄铜大厅 (BACKLOG 34) → ending → credits → title; 0 console errors.
+// 灰烬林: fall once, 再来 starts from room 1 → clear it → 发条矿场 (BACKLOG 33) → 黄铜大厅 (BACKLOG 34) → 镇门「请帖」 (BACKLOG 37) → 第一章结尾 → credits → title; 0 console errors.
 // Every fight is played by the auto-fighter with the shipped numbers (guard on: HP stays at 50% or more);
 // every scene change, equip, forge, retry and the ending go through real buttons.
 // (The data checks of the gate — schema, references, old names — are unit tests: data.test.ts and text.test.ts.)
@@ -26,7 +26,7 @@ async function autoClear(page: Page, limit = 240_000): Promise<void> {
 }
 
 for (const [tag, vp, tap, seed] of [['d', VIEWPORTS.desktop, false, 101], ['m_land', VIEWPORTS.landscape, true, 202], ['m_port', VIEWPORTS.portrait, true, 303]] as const) {
-  test(`${tag}: M1 gate — new game → five dungeons (equip, forge, reload, fall) → ending → credits → title`, async ({ browser }) => {
+  test(`${tag}: M1 gate — new game → five dungeons (equip, forge, reload, fall) → gate → chapter end → credits → title`, async ({ browser }) => {
     test.setTimeout(1_200_000);
     const { ctx, page } = tap ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
     const errors = collectErrors(page, `${tag} `);
@@ -132,13 +132,16 @@ for (const [tag, vp, tap, seed] of [['d', VIEWPORTS.desktop, false, 101], ['m_la
     await autoClear(page, 480_000);
     await expect(page.locator('#rLine')).toContainText('黄铜大厅');
     expect((await st(page)).flags.rescued.toby, '托比 rescued').toBe(true);
-    await expect(page.locator('#rNext')).toHaveText('继续');
+    await expect(page.locator('#rNext')).toHaveText('回落星镇');
     await press('#rNext');
 
-    // ending (two lines since BACKLOG 30) → credits → title
+    // 镇门「请帖」 (BACKLOG 37): real keys walk to the pole, real attacks cut the letter → 第一章结尾 (two lines) → credits → title
+    await cutInvitation(page);
+    const lit = Object.keys((await st(page)).flags.rescued).length;
     for (let i = 0; i < 2; i++) {
-      await expect(page.locator('#ovStory')).toHaveClass(/show/);
-      if (i === 1) await expect(page.locator('#sLine')).toHaveText('第一章《落星边境》· 未完');
+      await expect(page.locator('#ovStory')).toHaveClass(/show/, { timeout: 40_000 });
+      if (i === 0) await expect(page.locator('#sLine')).toHaveText(`那一夜，落星镇亮起了${lit}盏灯。`);
+      if (i === 1) await expect(page.locator('#sLine')).toHaveText('第一章《落星边境》· 完');
       await press('#ovStory');
     }
     await expect(page.locator('#crTitle')).toHaveText('制作人员名单');

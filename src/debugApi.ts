@@ -12,7 +12,7 @@ import { runStats } from './logic/stats';
 import { heroName } from './logic/story';
 import { heroAtk, heroCrit, heroMaxHp, weaponLv } from './logic/gear';
 import { startGame, toTitle } from './ui/overlays';
-import { toTown } from './ui/scenes';
+import { sceneAct, toTown } from './ui/scenes';
 import { ui } from './ui/uiState';
 import { hudInfo } from './render/hud';
 import { view } from './render/screen';
@@ -48,7 +48,19 @@ function state() {
     townSound: { layers: townLayers(save.flags), playing: townSound.playing, notes: townSound.notes }, book: bookView(save), forgotLog: [...save.forgotLog],
     // BACKLOG 36: the hero's name (the saved one, or 诺瓦)
     name: heroName(),
+    // BACKLOG 37: the gate scene 「请帖」 (progress, the banner pole, the letter, everyone standing there with their facing)
+    gate: game.gate ? { ...game.gate, ...gateCast() } : null,
     gold: save.gold, bag: save.bag.map((b) => b.id), lvs: save.bag.map((b) => b.lv), worn: { ...save.worn }, lv: weaponLv(), atk: heroAtk(), maxHp: heroMaxHp(), crit: heroCrit(), loot: [...game.loot],
+  };
+}
+
+function gateCast() {
+  const p = (k: string) => W.ents.find((e) => e.prop?.kind === k);
+  const pole = p('pole'), letter = p('letter');
+  return {
+    pole: pole ? { x: pole.x, y: pole.y, state: pole.state, hits: pole.prop!.hits } : null,
+    letter: letter ? { x: letter.x, y: letter.y, z: letter.z, state: letter.state } : null,
+    folk: W.ents.filter((e) => e.prop?.kind === 'folk').map((e) => ({ who: e.prop!.who, x: e.x, y: e.y, face: e.face, state: e.state })),
   };
 }
 
@@ -65,6 +77,8 @@ export function installDebugApi(win: { __game?: unknown }): void {
     goto(scene: Scene, dungeon?: number): void {
       if (scene === 'title') toTitle(); else if (scene === 'town') toTown(); else if (scene === 'play') startGame(dungeon); else throw new Error('unknown scene: ' + String(scene));
     },
+    /** Debug: steps out into the gate scene 「请帖」 (BACKLOG 37) with the current save. */
+    gate(): void { sceneAct('gate'); },
     /** Starts wave `n` (0-based) of the current room; past the last wave opens the door. */
     wave(n: number): void { if (game.mode !== 'play') startGame(); skipToWave(n); },
     /** Moves the hero into room `n` (0-based, clamped to the boss room) of the current dungeon and starts its first wave. */

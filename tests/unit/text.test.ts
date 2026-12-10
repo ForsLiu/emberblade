@@ -84,12 +84,12 @@ describe('data/text.json', () => {
 });
 
 describe('M1 copy (docs/STORY.md M1 用的文案)', () => {
-  it('has the three opening lines, the ending, the credits and the dungeon names', () => {
+  it('has the three opening lines, the credits and the dungeon names; the M1 ending is gone (BACKLOG 37)', () => {
     expect(TXT.intro).toHaveLength(3);
     expect(TXT.intro[0]).toBe('天上的星星，一直替我们挡着长夜。');
-    // BACKLOG 30: the first two lines (哈罗德 lit, the blueprint) are played in the boss room now
-    expect(TXT.ending).toHaveLength(2);
-    expect(TXT.ending[1]).toBe('第一章《落星边境》· 未完');
+    // BACKLOG 37: the M1 ending is replaced by 第一章结尾 (data/story.json chapterEnd, tested in gate.test.ts)
+    expect('ending' in TXT).toBe(false);
+    expect(JSON.stringify(TXT)).not.toContain('未完');
     expect(TXT.credits).toEqual([['监制', 'Fors'], ['设计、程序、美术、测试', 'Claude']]);
     expect(TXT.townName).toBe('落星镇');
     expect(DEFAULT_DATA.dungeons.map((d) => d.name)).toEqual(['黑泥洼', '旧矿坑', '灰烬林', '发条矿场', '黄铜大厅']);

@@ -15,7 +15,7 @@ import { followMove, installTune } from './ui/tune';
 import { installControls, updatePad } from './ui/controls';
 import { showDataError } from './ui/dataError';
 import { installDebugApi } from './debugApi';
-import { installScenes } from './ui/scenes';
+import { installScenes, toChapterEnd } from './ui/scenes';
 import { installTown } from './ui/town';
 import { fixSeed } from './logic/rng';
 import { textIssues, TXT } from './logic/text';
@@ -32,6 +32,7 @@ function boot(): void {
   hooks.showResult = showResultPanel;
   hooks.showGameOver = showGameOverPanel;
   hooks.showSign = showSignPanel;
+  hooks.gateDone = toChapterEnd;
   applyStaticText();
   installTune();
   installControls();

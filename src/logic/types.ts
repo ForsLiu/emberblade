@@ -69,10 +69,11 @@ export interface Mark { x: number; y: number; at: number; done: boolean }
 /**
  * A story prop: data `kind`, `who`, `flag`, `line`; hits counted so far and the hero moves (`Hero.cast`) that already counted;
  * `side` the side the last hit came from (the colour flows back from there); its `state` is 'idle', then 'lit' →
- * 'leave' (statue, freed captive, a pilot climbing down) or 'broken' (lock) or 'used' (seat); `t` the time in the seat
+ * 'leave' (statue, freed captive, a pilot climbing down) or 'broken' (lock, the gate's banner pole) or 'used' (seat);
+ * at the gate (BACKLOG 37, logic/gate.ts) 'folk' stand (the paladins: 'leave'), the letter is 'idle', 'fall' or 'kept'; `t` the time in the seat
  * (a pilot: the height it climbs down from).
  */
-export interface PropState { kind: PropKind | 'plan' | 'pilot'; who: string; flag: string; line: string; hits: number; casts: number[]; side: number; t: number;
+export interface PropState { kind: PropKind | 'plan' | 'pilot' | 'folk' | 'pole' | 'letter'; who: string; flag: string; line: string; hits: number; casts: number[]; side: number; t: number;
   /** Lines still to say once the hero is within props.json `sayNear` px (托比, BACKLOG 34). */
   queue?: string[] }
 

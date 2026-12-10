@@ -22,6 +22,8 @@ import { heroLocked, trialScale, updateAbsorb } from './absorb';
 import { sayOnce, speakerOf, updateBubbles } from './bubbles';
 import { spawnProps } from './props';
 import { seatBoss } from './seat';
+import { setBot } from './bot';
+import { gateData, gateLook, setupGate, updateGate } from './gate';
 
 export function nextWave(): void {
   const waves = roomWaves();
@@ -100,8 +102,20 @@ export function resetRun(keepTrip = false): void {
   // time and lastNote restart too: the note throttle (冷却中 / 魔力不足) decides whether a note pops up, and the note's
   // jitter draws from the game stream, so a leftover clock from menus or the last run would change the replay.
   // atime as well: the input buffer window compares against it, and float rounding at a large atime moves the window.
-  Object.assign(game, { mode: 'play', time: 0, atime: 0, lastNote: -1, freeze: 0, slow: 0, shake: 0, flashT: 0, camX: 0, room: 0, wave: -1, waveDelay: 0, cleared: false, doorOpen: false, overT: 0, combo: 0, comboT: 0, comboPop: 0, focus: null, boss: null, banner: null, msgs: [], stats: { t: 0, dmgTaken: 0, maxCombo: 0, gold: 0 }, loot: [], absorb: null, card: null, learned: null, trial: null, trialSlow: null, talk: [], roomStart: null });
+  Object.assign(game, { mode: 'play', time: 0, atime: 0, lastNote: -1, freeze: 0, slow: 0, shake: 0, flashT: 0, camX: 0, room: 0, wave: -1, waveDelay: 0, cleared: false, doorOpen: false, overT: 0, combo: 0, comboT: 0, comboPop: 0, focus: null, boss: null, banner: null, msgs: [], stats: { t: 0, dmgTaken: 0, maxCombo: 0, gold: 0 }, loot: [], absorb: null, card: null, learned: null, trial: null, trialSlow: null, talk: [], roomStart: null, gate: null });
   inp.buf = null; for (const k in inp.held) inp.held[k] = false;
+}
+/**
+ * 镇门「请帖」 (BACKLOG 37): a fresh room outside 落星镇's gate with the cast and no monsters (the room counts as clear, so
+ * no wave comes and the clock stops; the door stays shut). The auto-fight bot stops: the choice is the player's.
+ */
+export function startGate(): void {
+  resetRun(); setBot(false);
+  const h = W.hero!;
+  h.x = gateData().start;
+  game.cleared = true;
+  setupGate((x, y) => makeMon('prop', x, y));
+  game.camX = clamp(h.x - VW * 0.45 + 24, 0, ROOM.w - VW);
 }
 function showResult(): void {
   if (game.mode !== 'play') return; game.mode = 'result';
@@ -120,18 +134,19 @@ export function update(dt: number): void {
   if (game.flashT > 0) game.flashT -= dt;
   if (game.freeSkills && hero) { hero.mp = hero.maxMp; const cds = hero.cds as Record<string, number>; for (const k in cds) cds[k] = 0; }
   if (dbg.boxes.length) { for (const b of dbg.boxes) b.life -= dt; dbg.boxes = dbg.boxes.filter((b) => b.life > 0); }
-  botStep();
+  if (!game.gate) botStep();
   updateHero(hero, dt);
   for (const e of W.ents) updateMon(e, dt);
   separate();
   for (const e of W.ents) if (e.kind !== 'prop' && e.end !== 'leave' && e.end !== 'flee') phys(e, dt); // props and a lit or yielding boss leaving move on their own (logic/props.ts, logic/bossEnd.ts)
   phys(hero, dt);
   if (!game.doorOpen) hero.x = Math.min(hero.x, ROOM.w - 58);
+  updateGate(dt);
   updateProjs(dt); updateItems(dt); updateParts(dt); updateNums(dt);
   W.ents = W.ents.filter((e) => !e.remove); W.projs = W.projs.filter((p) => !p.dead); W.items = W.items.filter((i) => !i.got);
   if (game.focus && game.focus.remove) game.focus = null;
   updateAbsorb(dt, (x, y) => makeMon('dummy', x, y)); trackLock(heroLocked(), dt); updateBubbles(dt);
-  const target = clamp(hero.x - VW * 0.45 + hero.face * 24, 0, ROOM.w - VW); game.camX += (target - game.camX) * Math.min(1, dt * 5);
+  const look = gateLook(), target = clamp(look !== null ? look - VW * 0.3 : hero.x - VW * 0.45 + hero.face * 24, 0, ROOM.w - VW); game.camX += (target - game.camX) * Math.min(1, dt * 5);
   if (!game.cleared && !hero.dead && !W.ents.some((e) => !e.dead && !inert(e.kind))) { game.waveDelay += dt; if (game.waveDelay > 1.1) { game.waveDelay = 0; nextWave(); } }
   if (game.doorOpen && hero.x > ROOM.w - 62 && !hero.dead && !game.absorb) { if (lastRoom()) { collectLeftovers(); showResult(); } else enterRoom(game.room + 1); }
   if (hero.dead) { game.overT -= dt; if (game.overT <= 0) gameOver(); }
