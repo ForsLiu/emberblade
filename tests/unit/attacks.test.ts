@@ -191,6 +191,26 @@ describe('warnings match the hits (BACKLOG 19)', () => {
     }
   });
 
+  it('鲍尔 王座冲撞 (the only shipped dash): hit at 0.97 of the warned lane, missed at 1.03 (length and depth, rage too)', () => {
+    // BACKLOG 39 (SPEC M2 验收: every executor gets the 0.97 / 1.03 check): the lane drawn in the wind-up is the strip swept
+    for (const rage of [false, true]) for (const [k, axis] of [[0.97, 'x'], [1.03, 'x'], [0.97, 'y'], [1.03, 'y']] as const) {
+      resetRun(); game.wave = 99;
+      const h = W.hero!, hw = h.w / 2, b = boss(240, 222, 'baul'); b.face = 1; b.cdir = 1;
+      if (rage) { b.phase = 2; b.hp = 1; }
+      h.x = 700; h.y = 222; start(b, 'ram');
+      run(0.1);
+      const L = bossWarning(b);
+      if (!L || !('lane' in L)) throw new Error('no lane warned');
+      const lane = L.lane, x0 = b.x, reach = lane.x1 - x0;
+      // x: the hero's near edge at k of the way from the boss to the lane's far end, on the lane's row;
+      // y: the hero in the middle of the lane's length, k × depth off its row
+      const hx = axis === 'x' ? x0 + k * reach + hw : (x0 + lane.x1) / 2, hy = axis === 'x' ? lane.y : lane.y + k * lane.depth;
+      const hp0 = h.hp;
+      run(4, () => { h.x = hx; h.y = hy; h.vx = 0; h.vy = 0; h.z = 0; return b.state === 'recover'; });
+      expect(hurt(hp0), `ram rage=${rage} ${axis} at ${k}`).toBe(k < 1);
+    }
+  });
+
   it('slam: the circle shown from the wind-up start is where the bomb lands, even if the hero switches sides', () => {
     const h = W.hero!, A = W.D.monsters.imp.attacks.smash;
     const m = makeMon('imp', 400, 222); m.state = 'idle'; m.inv = 0; m.cd = 0; W.ents.push(m);
@@ -334,5 +354,34 @@ describe('boss moves match their art card (BACKLOG 22)', () => {
     sweep.part = '长戟'; sweep.box = [-6, 120, 20, 0, 60]; expect(cardProblems(B, art)).toEqual(['sweep: box reaches 120 > 长戟 100']);
     sweep.box = [-110, 90, 20, 0, 60]; expect(cardProblems(B, art)).toEqual(['sweep: box reaches 110 > 长戟 100']);
     B.name = '没有卡的人'; expect(cardProblems(B, art)).toEqual(['no card for 没有卡的人']);
+  });
+});
+
+describe('boss card rules (SPEC M2 验收·首领数据, BACKLOG 39)', () => {
+  // 老霍克, 巴克 and 哈罗德 at least four moves, 大工头 and 鲍尔 at least three; each with one rage move and at least one sig
+  const MIN_MOVES: Record<string, number> = { hawk: 4, buck: 4, harold: 4, foreman: 3, baul: 3 };
+
+  it('every boss: card, at least one signature move, enough moves, exactly one rage move', () => {
+    expect(Object.keys(DEFAULT_DATA.bosses).sort()).toEqual(Object.keys(MIN_MOVES).sort());
+    for (const [id, b] of Object.entries(DEFAULT_DATA.bosses) as [string, BossData][]) {
+      const moves = Object.values(b.attacks);
+      expect(b.card, `${id} card`).toBe(true);
+      expect(moves.filter((a) => a.sig).length, `${id} sig`).toBeGreaterThanOrEqual(1);
+      expect(moves.length, `${id} moves`).toBeGreaterThanOrEqual(MIN_MOVES[id]);
+      expect(moves.filter((a) => a.rage).length, `${id} rage`).toBe(1);
+    }
+  });
+
+  it('every boss move: its wind-up can be interrupted by a heavy hit; its attack frames cannot', () => {
+    const heavy = W.D.moves.atk3.hits![0];
+    for (const [id, name] of bossMoves()) {
+      for (const [state, ok] of [['wind', true], ['act', false]] as const) {
+        resetRun(); game.wave = 99;
+        const h = W.hero!, b = boss(520, 222, id); h.x = 470; h.y = 222; b.brkCd = 0; b.jumped = false;
+        go(b, state); b.mv = name;
+        hitTarget(h, b, heavy, h.x);
+        expect(b.state === 'interrupted', `${id}.${name} hit in ${state}`).toBe(ok);
+      }
+    }
   });
 });

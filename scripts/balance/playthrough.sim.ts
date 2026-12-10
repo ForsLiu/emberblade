@@ -4,7 +4,7 @@
 // Targets (SPEC "M2 验收·平衡"): a single clear averages ≤ 230 s per dungeon; falls roughly rise, 黄铜大厅 ≤ 1.0;
 // estimated first playthrough (dungeon time incl. falls × 1.3 + 1 min per dungeon + 8 min) within 30–60 min.
 // Run: npm run balance -- playthrough   (SEEDS=1,2,3 to choose seeds, default 1–20; BOT=fast for the old auto-fighter)
-import { it } from 'vitest';
+import { expect, it } from 'vitest';
 import { STEP } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA } from '../../src/logic/data';
 import { game, W, save, newSave } from '../../src/logic/state';
@@ -96,4 +96,17 @@ it('first playthrough table', () => {
   const inside = seeds.map((s) => all.filter((r) => r.seed === s).reduce((a, r) => a + r.time, 0) / 60);
   const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
   console.log(`地下城里合计平均 ${mean(inside).toFixed(1)} 分钟；估算首通（× 1.3 + 每座 1 分钟 + 8 分钟）平均 ${mean(est).toFixed(1)} 分钟（最短 ${Math.min(...est).toFixed(1)}，最长 ${Math.max(...est).toFixed(1)}）`);
+
+  // BACKLOG 39: the SPEC targets are checked, not only printed
+  const per = (d: number) => all.filter((r) => r.d === d), avgOf = (xs: Row[], f: (r: Row) => number) => xs.reduce((a, r) => a + f(r), 0) / xs.length;
+  for (let d = 0; d < nD; d++) {
+    const rs = per(d), won = rs.filter((r) => r.ok), name = DEFAULT_DATA.dungeons[d].name;
+    expect(won.length, `${name}: every seed clears it`).toBe(rs.length);
+    expect(avgOf(won, (r) => r.clearTime), `${name}: single clear ≤ 230 s`).toBeLessThanOrEqual(230);
+  }
+  const falls = (d: number) => avgOf(per(d), (r) => r.falls);
+  expect(falls(nD - 1), '黄铜大厅: falls ≤ 1.0').toBeLessThanOrEqual(1);
+  expect(falls(nD - 1), 'falls roughly rise: the last dungeon not easier than the first').toBeGreaterThanOrEqual(falls(0));
+  expect(mean(est), 'estimated first playthrough ≥ 30 min').toBeGreaterThanOrEqual(30);
+  expect(mean(est), 'estimated first playthrough ≤ 60 min').toBeLessThanOrEqual(60);
 });

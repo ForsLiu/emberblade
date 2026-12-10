@@ -1,52 +1,113 @@
 import { test, expect, type Page } from '@playwright/test';
-import { collectErrors, cutInvitation, departTo, newMobilePage, openGame, SHOTS, VIEWPORTS } from './helpers';
+import { collectErrors, cutInvitation, departTo, keepInvitation, newMobilePage, openGame, SHOTS, VIEWPORTS, walkTo } from './helpers';
 
-// BACKLOG 14 — the M1 gate (SPEC “M1 验收·自动”) as one continuous run per screen:
-// 新游戏 → 黑泥洼 → wear a dropped piece → 旧矿坑 (布鲁诺 lit) → forge once → reload, 继续 keeps everything →
-// 灰烬林: fall once, 再来 starts from room 1 → clear it → 发条矿场 (BACKLOG 33) → 黄铜大厅 (BACKLOG 34) → 镇门「请帖」 (BACKLOG 37) → 第一章结尾 → credits → title; 0 console errors.
-// Every fight is played by the auto-fighter with the shipped numbers (guard on: HP stays at 50% or more);
-// every scene change, equip, forge, retry and the ending go through real buttons.
-// (The data checks of the gate — schema, references, old names — are unit tests: data.test.ts and text.test.ts.)
+// BACKLOG 39 — the M2 gate (SPEC “M2 验收·自动”, first two items) as one continuous run per screen:
+// 新游戏 → 起名 (a name that is not 诺瓦) → opening lines → 黑泥洼 → wear a dropped piece → 旧矿坑 (布鲁诺 lit) → forge once →
+// reload, 继续 keeps everything → 灰烬林: fall once, 再来 starts from room 1 → clear it → 发条矿场 (again if 芬恩 or 莉拉 is
+// still in a cart) → 黄铜大厅 (desktop: walk into
+// the seat first, read 《招牌》, go back, then fight) → 镇门「请帖」 (desktop cut, landscape keep, portrait cut) → 第一章结尾 →
+// credits → title; 0 console errors. At the end: all eight people lit in the save, the per-dungeon `stats().lit` add up to
+// 8, every `stats().maxLock` ≤ 3 s, and each of the four skills was used at least once over the five dungeons.
+// Every fight is played by the auto-fighter with the shipped numbers (guard on: HP stays at 50% or more); naming, every
+// scene change, equip, forge, retry, the seat, the letter and the ending go through real buttons or real keys / taps.
+
+const EIGHT = ['hock', 'bruno', 'tilly', 'harold', 'finn', 'lyra', 'grin', 'toby'];
+const SKILLS = ['A', 'F', 'S', 'D']; // 挑天斩, 弧光斩, 坠星斩, 旋刃 (data/skills.json)
+const MAX_LOCK = 3;
 
 const st = (page: Page) => page.evaluate(() => window.__game.state());
 const snap = (page: Page) => page.evaluate(() => {
   const G = window.__game, s = G.state();
-  return { cleared: G.save.cleared, gold: s.gold, bag: s.bag, lvs: s.lvs, worn: s.worn };
+  return { cleared: G.save.cleared, gold: s.gold, bag: s.bag, lvs: s.lvs, worn: s.worn, name: s.name };
 });
 
+interface Leg { where: string; lit: number; litWho: string[]; maxLock: number; uses: Record<string, number> }
+
+/** Reads this run's stats at the result panel (or the gate): who was lit, the longest lock, the skill uses. */
+async function leg(page: Page, where: string): Promise<Leg> {
+  const s = await page.evaluate(() => window.__game.stats());
+  const uses: Record<string, number> = {};
+  for (const [k, m] of Object.entries(s.moves as Record<string, { uses: number }>)) uses[k] = m.uses;
+  expect(s.maxLock, `${where}: maxLock ${s.maxLock}`).toBeLessThanOrEqual(MAX_LOCK);
+  return { where, lit: s.lit, litWho: s.litWho, maxLock: s.maxLock, uses };
+}
+
 /**
- * Lets the auto-fighter play the current dungeon to the result panel (all rooms, boss included). `limit` ms: 黄铜大厅
- * (×3.1 HP, BACKLOG 34) takes the auto-fighter about 290 game seconds before 38 balances it, so it gets longer.
+ * Lets the auto-fighter play the current dungeon to the result panel (all rooms, boss included). `walk`: the walking bot
+ * (real inputs, BACKLOG 23), which interrupts 大工头's 冲压 far more often than the fast one (16 of 20 seeds free both
+ * captives in one visit, against 6 of 20).
  */
-async function autoClear(page: Page, limit = 240_000): Promise<void> {
-  await page.evaluate(() => window.__game.auto(true));
+async function autoClear(page: Page, limit = 300_000, style: 'fast' | 'walk' = 'fast'): Promise<void> {
+  await page.evaluate((s) => window.__game.auto(true, { style: s }), style);
   await expect.poll(async () => (await st(page)).mode, { timeout: limit, intervals: [500] }).toBe('result');
   await page.evaluate(() => window.__game.auto(false));
   await expect(page.locator('#ovResult')).toHaveClass(/show/);
 }
 
-for (const [tag, vp, tap, seed] of [['d', VIEWPORTS.desktop, false, 101], ['m_land', VIEWPORTS.landscape, true, 202], ['m_port', VIEWPORTS.portrait, true, 303]] as const) {
-  test(`${tag}: M1 gate — new game → five dungeons (equip, forge, reload, fall) → gate → chapter end → credits → title`, async ({ browser }) => {
-    test.setTimeout(1_200_000);
+/**
+ * 黄铜大厅 with the seat (SPEC: at least one of the three runs sits first): the auto-fighter clears the rooms before the
+ * boss room and is switched off the moment the door opens; real arrow keys walk through the door and into the empty seat;
+ * 《招牌》 shows, its real button goes back to before sitting; then the auto-fighter wakes 鲍尔 and fights.
+ */
+async function sitThenFight(page: Page, tag: string): Promise<void> {
+  const boss = (await st(page)).rooms - 1;
+  await page.evaluate((last) => new Promise<void>((done) => {
+    const G = window.__game;
+    G.auto(true, { style: 'fast' });
+    const check = () => { if (G.game.room === last - 1 && G.game.doorOpen) { G.auto(false); done(); } else requestAnimationFrame(check); };
+    check();
+  }), boss);
+  // real keys: through the door
+  await page.keyboard.down('ArrowRight');
+  await expect.poll(() => page.evaluate(() => window.__game.game.room), { timeout: 20_000 }).toBe(boss);
+  await page.keyboard.up('ArrowRight');
+  await expect.poll(() => page.evaluate(() => window.__game.game.boss?.state ?? null), { timeout: 10_000 }).toBe('seated');
+  const seat = await page.evaluate(() => { const s = window.__game.ents.find((e: any) => e.prop?.kind === 'seat'); return { x: s.x, y: s.y }; });
+  await walkTo(page, seat.x, seat.y);
+  await expect(page.locator('#ovSign')).toHaveClass(/show/, { timeout: 4000 });
+  await expect(page.locator('#sgTitle')).toHaveText('《招牌》');
+  await page.screenshot({ path: `${SHOTS}/${tag}_full_sign.png` });
+  expect(await page.evaluate(() => window.__game.save.flags.sat_down)).toBe(true);
+  await page.click('#sgBack');
+  await expect(page.locator('#ovSign')).not.toHaveClass(/show/);
+  await expect.poll(() => page.evaluate(() => window.__game.game.boss?.state ?? null), { timeout: 10_000 }).toBe('seated');
+  await autoClear(page);
+}
+
+const RUNS = [
+  { tag: 'd', vp: VIEWPORTS.desktop, tap: false, seed: 101, name: '阿星', sit: true, letter: 'cut' },
+  { tag: 'm_land', vp: VIEWPORTS.landscape, tap: true, seed: 202, name: '小灯', sit: false, letter: 'kept' },
+  { tag: 'm_port', vp: VIEWPORTS.portrait, tap: true, seed: 303, name: '星火', sit: false, letter: 'cut' },
+] as const;
+
+for (const { tag, vp, tap, seed, name, sit, letter } of RUNS) {
+  test(`${tag}: M2 gate — name → five dungeons${sit ? ' (seat first)' : ''} → gate (${letter}) → chapter end → credits → title`, async ({ browser }) => {
+    test.setTimeout(1_500_000);
     const { ctx, page } = tap ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
     const errors = collectErrors(page, `${tag} `);
     const press = (sel: string) => (tap ? page.tap(sel) : page.click(sel));
+    const legs: Leg[] = [];
     await openGame(page);
     await page.evaluate((n) => window.__game.seed(n), seed);
 
-    // 新游戏 → three opening lines → 落星镇
+    // 新游戏 → 起名 (typed into the real input) → three opening lines → 落星镇
     await expect(page.locator('#tCont')).toBeHidden();
     await press('#ovTitle button[data-act="new"]');
+    await expect(page.locator('#ovName')).toHaveClass(/show/);
+    await page.locator('#nmInput').fill(name);
     await press('#ovName button[data-act="nameOk"]');
     for (let n = 0; n < 3; n++) { await expect(page.locator('#ovStory')).toHaveClass(/show/); await press('#ovStory'); }
     await expect(page.locator('#townName')).toHaveText('落星镇');
+    expect((await st(page)).name).toBe(name);
 
-    // 1) 黑泥洼: every room fought; the result lists what was picked up, and it is all in the bag
+    // 1) 黑泥洼: every room fought; the result lists what was picked up, and it is all in the bag; the recap opens with the name
     await departTo(page, 0, tap);
     await autoClear(page);
+    legs.push(await leg(page, '黑泥洼'));
     const loot1: number[] = (await st(page)).loot;
     expect(loot1.length, 'the boss always drops something').toBeGreaterThan(0);
     await expect(page.locator('#rLine')).toContainText('黑泥洼');
+    await expect(page.locator('#rLine')).toContainText(name);
     await press('#rNext');
     await expect(page.locator('#ovTown')).toHaveClass(/show/);
     expect((await st(page)).bag.length).toBe(1 + loot1.length);
@@ -61,7 +122,7 @@ for (const [tag, vp, tap, seed] of [['d', VIEWPORTS.desktop, false, 101], ['m_la
     const s1 = await st(page);
     expect(Object.values(s1.worn), 'the dropped piece is worn').toContain(pick);
     expect([s1.atk, s1.maxHp, s1.crit]).not.toEqual([s0.atk, s0.maxHp, s0.crit]);
-    await page.screenshot({ path: `${SHOTS}/${tag}_gate_equip.png` });
+    await page.screenshot({ path: `${SHOTS}/${tag}_full_equip.png` });
     await press('#ovEquip button[data-act="town"]');
 
     // the forge is not open yet: 布鲁诺 is still a grey statue in 旧矿坑 (BACKLOG 26)
@@ -71,6 +132,7 @@ for (const [tag, vp, tap, seed] of [['d', VIEWPORTS.desktop, false, 101], ['m_la
     // 2) 旧矿坑 opened by the first clear; the auto-fighter lights 布鲁诺 in room 2
     await departTo(page, 1, tap);
     await autoClear(page);
+    legs.push(await leg(page, '旧矿坑'));
     await expect(page.locator('#rLine')).toContainText('旧矿坑');
     expect((await st(page)).flags.rescued.bruno, '布鲁诺 lit in room 2').toBe(true);
     await expect(page.locator('#rNext')).toHaveText('回落星镇');
@@ -87,7 +149,7 @@ for (const [tag, vp, tap, seed] of [['d', VIEWPORTS.desktop, false, 101], ['m_la
     expect((await st(page)).lv).toBe(1);
     await press('#ovForge button[data-act="town"]');
 
-    // reload mid-game: 继续 brings back unlocks, gold, bag, worn gear and forge levels
+    // reload mid-game: 继续 brings back the name, unlocks, gold, bag, worn gear and forge levels
     const before = await snap(page);
     expect(before.cleared).toBe(2);
     const townText = await page.locator('#townMeta').textContent();
@@ -113,43 +175,67 @@ for (const [tag, vp, tap, seed] of [['d', VIEWPORTS.desktop, false, 101], ['m_la
     const again = await st(page);
     expect([again.dungeon, again.room, again.hero.hp]).toEqual([2, 0, again.hero.maxHp]);
     await autoClear(page);
+    legs.push(await leg(page, '灰烬林'));
     await expect(page.locator('#rLine')).toContainText('灰烬林');
     await expect(page.locator('#rNext')).toHaveText('回落星镇');
     await press('#rNext');
     await expect(page.locator('#ovTown')).toHaveClass(/show/);
 
-    // 4) 发条矿场 (BACKLOG 33), opened by 灰烬林: cleared, 格林 lit
+    // 4) 发条矿场, opened by 灰烬林: cleared, 格林 lit
     await departTo(page, 3, tap);
-    await autoClear(page);
+    await autoClear(page, 420_000, 'walk');
+    legs.push(await leg(page, '发条矿场'));
     await expect(page.locator('#rLine')).toContainText('发条矿场');
     expect((await st(page)).flags.rescued.grin, '格林 lit').toBe(true);
     await expect(page.locator('#rNext')).toHaveText('回落星镇');
     await press('#rNext');
     await expect(page.locator('#ovTown')).toHaveClass(/show/);
+    // 芬恩 and 莉拉 are let go only when 大工头's 冲压 is interrupted; the auto-fighter lands that by chance, and whoever is
+    // still in a cart waits for the next visit (BACKLOG 33) — so go back in, like a player would, until both are out
+    for (let n = 0; n < 3; n++) {
+      const r = (await st(page)).flags.rescued;
+      if (r.finn && r.lyra) break;
+      await departTo(page, 3, tap);
+      await autoClear(page, 420_000, 'walk');
+      legs.push(await leg(page, '发条矿场（再去）'));
+      await press('#rNext');
+      await expect(page.locator('#ovTown')).toHaveClass(/show/);
+    }
 
-    // 5) 黄铜大厅 (BACKLOG 34), opened by 发条矿场: 鲍尔 struck awake and beaten, 托比 stays
+    // 5) 黄铜大厅, opened by 发条矿场: (desktop: the seat and 《招牌》 first) 鲍尔 struck awake and beaten, 托比 stays
     await departTo(page, 4, tap);
-    await autoClear(page, 480_000);
+    if (sit) await sitThenFight(page, tag); else await autoClear(page);
+    legs.push(await leg(page, '黄铜大厅'));
     await expect(page.locator('#rLine')).toContainText('黄铜大厅');
     expect((await st(page)).flags.rescued.toby, '托比 rescued').toBe(true);
     await expect(page.locator('#rNext')).toHaveText('回落星镇');
     await press('#rNext');
 
-    // 镇门「请帖」 (BACKLOG 37): real keys walk to the pole, real attacks cut the letter → 第一章结尾 (two lines) → credits → title
-    await cutInvitation(page);
-    const lit = Object.keys((await st(page)).flags.rescued).length;
+    // all eight lit, one dungeon at a time: the per-dungeon lit counts add up to 8, every skill used at least once
+    const rescued = (await st(page)).flags.rescued;
+    for (const who of EIGHT) expect(rescued[who], `${who} lit`).toBe(true);
+    expect(legs.reduce((n, l) => n + l.lit, 0), JSON.stringify(legs.map((l) => [l.where, l.litWho]))).toBe(8);
+    for (const k of SKILLS) expect(legs.reduce((n, l) => n + (l.uses[k] || 0), 0), `skill ${k} used`).toBeGreaterThanOrEqual(1);
+
+    // 镇门「请帖」: real keys walk up; real attacks cut the letter down, or a real jump under it keeps it
+    if (letter === 'cut') await cutInvitation(page); else await keepInvitation(page, tap);
+    await page.screenshot({ path: `${SHOTS}/${tag}_full_gate.png` });
     for (let i = 0; i < 2; i++) {
       await expect(page.locator('#ovStory')).toHaveClass(/show/, { timeout: 40_000 });
-      if (i === 0) await expect(page.locator('#sLine')).toHaveText(`那一夜，落星镇亮起了${lit}盏灯。`);
+      if (i === 0) await expect(page.locator('#sLine')).toHaveText('那一夜，落星镇亮起了8盏灯。');
       if (i === 1) await expect(page.locator('#sLine')).toHaveText('第一章《落星边境》· 完');
       await press('#ovStory');
     }
+    legs.push(await leg(page, '镇门'));
     await expect(page.locator('#crTitle')).toHaveText('制作人员名单');
-    await page.screenshot({ path: `${SHOTS}/${tag}_gate_credits.png` });
+    await page.screenshot({ path: `${SHOTS}/${tag}_full_credits.png` });
     await press('#ovCredits button[data-act="title"]');
     await expect(page.locator('#ovTitle')).toHaveClass(/show/);
     await expect(page.locator('#tLogo')).toHaveText('坠星');
-    expect(await page.evaluate(() => window.__game.save.finished)).toBe(true);
+    const save = await page.evaluate(() => window.__game.save);
+    expect([save.finished, save.flags.invitation]).toEqual([true, letter]);
+    for (const who of EIGHT) expect(save.flags.rescued[who], `${who} lit in the save`).toBe(true);
+    console.log(`${tag} legs: ${JSON.stringify(legs.map((l) => ({ at: l.where, lit: l.litWho, lock: +l.maxLock.toFixed(2), uses: l.uses })))}`);
     expect(errors).toEqual([]);
     await ctx.close();
   });

@@ -13,7 +13,7 @@ import { g, px, ell } from './gfx';
 const BRASS = '#b8893a', BRASS_D = '#7e5c28', BRASS_L = '#e0b860', IRON = '#3a3c44', IRON_L = '#7a7e88', STEAM = '#c8ccd0', EYE = '#5fd0e0';
 const ROCK = '#6e665c', ROCK_D = '#4a443e', ROCK_L = '#8e857a', MOSS = '#3e4a3c';
 /** docs/ART.md: the star shard core is 星屑 (starlight gold), white flashing while the wind-up can be interrupted. */
-const CORE = '#e8c872', CORE_HOT = '#fff6d8';
+const CORE = '#e8c872', CORE_HOT = '#fff6d8'; // weak spot
 
 function knockRot(s: string): number { return s === 'air' ? -0.8 : s === 'down' || s === 'dead' ? -Math.PI / 2 : s === 'getup' ? -0.6 : 0; }
 
