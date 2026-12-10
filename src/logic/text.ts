@@ -27,6 +27,8 @@ export const TextSchema = z.object({
   intro: z.array(s).min(1), ending: z.array(s).min(1), storyHint: s,
   /** Asked before 新游戏 overwrites an existing save (BACKLOG 12). */
   confirmNew: s,
+  /** Naming panel after 新游戏 (docs/STORY.md M2 用的文案·新游戏起名): title, the small print under the box, the button. */
+  nameTitle: s, nameHint: s, nameOk: s,
   townName: s, townMeta: s, selectTitle: s,
   /** 皮普的本子 (docs/STORY.md M2 用的文案·界面): title, first line, the two column headings, what an empty column says. */
   bookTitle: s, bookLine: s, bookLit: s, bookForgot: s, bookEmpty: s,
@@ -35,7 +37,12 @@ export const TextSchema = z.object({
   bonusAtk: s, bonusHp: s, bonusCrit: s, heroStats: s, bagTitle: s, wornTag: s,
   /** Fixed labels of index.html buttons and headings, filled into `data-t="key"` elements at startup. */
   ui: z.record(z.string(), s),
-  resultTitle: s, resultLine: s, resultSign: s, btnTown: s, btnContinue: s,
+  resultTitle: s, resultSign: s, btnTown: s, btnContinue: s,
+  /**
+   * Recap sentences (docs/STORY.md 结算模板, word for word, with its Chinese {placeholders}); `resultJoin` joins several
+   * names or forgotten things in one sentence.
+   */
+  resultLines: z.object({ enter: s, lit: s, broke: s, noBreak: s, fell: s, noFall: s, gear: s, combo: s, ale: s }), resultJoin: s,
   /** Credits as [role, name] rows. */
   creditsTitle: s, credits: z.array(z.tuple([s, s])).min(1),
 });

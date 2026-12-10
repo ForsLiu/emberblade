@@ -9,6 +9,7 @@ import { rooms, roomWaves } from './logic/rooms';
 import { bot, setBot, type BotStyle } from './logic/bot';
 import { fixedSeed, fixSeed, getSeed } from './logic/rng';
 import { runStats } from './logic/stats';
+import { heroName } from './logic/story';
 import { heroAtk, heroCrit, heroMaxHp, weaponLv } from './logic/gear';
 import { startGame, toTitle } from './ui/overlays';
 import { toTown } from './ui/scenes';
@@ -30,7 +31,7 @@ export type Scene = 'title' | 'town' | 'play';
 function state() {
   const h = W.hero;
   return {
-    // scene: id of the panel on top ('ovTitle', 'ovTown', 'ovSelect', 'ovStory', 'ovResult', 'ovOver', 'ovCredits'); mode stays 'title' behind menus
+    // scene: id of the panel on top ('ovTitle', 'ovTown', 'ovSelect', 'ovName', 'ovStory', 'ovResult', 'ovOver', 'ovCredits'); mode stays 'title' behind menus
     mode: game.mode, scene: ui.curOv, dungeon: game.dungeon, room: game.room, rooms: rooms().length, wave: game.wave, waves: roomWaves().length, cleared: game.cleared, doorOpen: game.doorOpen,
     seed: getSeed(), fixedSeed: fixedSeed(), bot: bot.on, botStyle: bot.style,
     hero: h ? { x: h.x, y: h.y, z: h.z, hp: h.hp, maxHp: h.maxHp, mp: h.mp, maxMp: h.maxMp, state: h.state, move: h.mkey, dead: !!h.dead } : null,
@@ -45,6 +46,8 @@ function state() {
     backdrop: game.backdrop, town: townInfo.cur ? JSON.parse(JSON.stringify(townInfo.cur)) as NonNullable<typeof townInfo.cur> : null,
     // BACKLOG 35: 落星镇 ambience (layers of the people lit, playing now, notes scheduled so far) and 皮普的本子
     townSound: { layers: townLayers(save.flags), playing: townSound.playing, notes: townSound.notes }, book: bookView(save), forgotLog: [...save.forgotLog],
+    // BACKLOG 36: the hero's name (the saved one, or 诺瓦)
+    name: heroName(),
     gold: save.gold, bag: save.bag.map((b) => b.id), lvs: save.bag.map((b) => b.lv), worn: { ...save.worn }, lv: weaponLv(), atk: heroAtk(), maxHp: heroMaxHp(), crit: heroCrit(), loot: [...game.loot],
   };
 }

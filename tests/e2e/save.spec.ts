@@ -11,9 +11,10 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPO
     const errors = collectErrors(page, `${tag} `);
     const press = (sel: string) => (tap ? page.tap(sel) : page.click(sel));
     await openGame(page);
-    // no save yet: no 继续, and 新游戏 goes straight to the opening lines
+    // no save yet: no 继续, and 新游戏 goes straight to naming, then the opening lines
     await expect(page.locator('#tCont')).toBeHidden();
     await press('#ovTitle button[data-act="new"]');
+    await press('#ovName button[data-act="nameOk"]');
     await expect(page.locator('#ovStory')).toHaveClass(/show/);
     for (let n = 0; n < 3; n++) await press('#ovStory');
 
@@ -69,6 +70,7 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPO
     // 覆盖并开始: a fresh save, opening lines, then 落星镇 with nothing but 守灯人的旧剑
     await press('#ovTitle button[data-act="new"]');
     await press('#ovConfirm button[data-act="newYes"]');
+    await press('#ovName button[data-act="nameOk"]');
     await expect(page.locator('#ovStory')).toHaveClass(/show/);
     for (let n = 0; n < 3; n++) await press('#ovStory');
     await expect(page.locator('#ovTown')).toHaveClass(/show/);

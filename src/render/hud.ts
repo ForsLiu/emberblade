@@ -10,6 +10,7 @@ import { ui } from '../ui/uiState';
 import { cx, S, view } from './screen';
 import { $ } from '../ui/dom';
 import { knownSkills } from '../logic/absorb';
+import { heroName } from '../logic/story';
 
 const FONT = '"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif';
 /** Outlined text at logical coordinates. */
@@ -24,7 +25,7 @@ export function drawHUD(): void {
   const hero = W.hero, D = W.D;
   if (!hero) return;
   R(5, 5, 22, 22, '#0b0810'); R(6, 6, 20, 20, '#2e2440'); R(11, 11, 10, 10, '#f0c09a'); R(10, 8, 12, 4, '#e9e3da'); R(9, 10, 3, 6, '#e9e3da'); R(18, 14, 2, 2, '#20141a'); R(10, 21, 12, 3, '#ff6a2a');
-  T(D.hero.name, 30, 9, 6.5, '#efe6d8', 'left', 800);
+  T(heroName(), 30, 9, 6.5, '#efe6d8', 'left', 800);
   bar(30, 14, 112, 6, hero.hp / hero.maxHp, '#d83a3a', '#ff8a7a'); T(Math.ceil(hero.hp) + ' / ' + hero.maxHp, 145, 17, 5, '#ffd6d0', 'left', 700);
   bar(30, 22, 112, 3, hero.mp / hero.maxMp, '#3a6ad8', '#9cc2ff'); T(Math.floor(hero.mp) + ' / ' + hero.maxMp, 145, 23.5, 5, '#cfe0ff', 'left', 700);
   const eq = curEquip();

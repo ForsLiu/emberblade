@@ -38,6 +38,7 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPO
 
     // 新游戏 plays the three opening lines, one per click
     await press('#ovTitle button[data-act="new"]');
+    await press('#ovName button[data-act="nameOk"]');
     const intro = ['天上的星星，一直替我们挡着长夜。', '十二年前，一百颗星星坠落了。天上留下了一百个洞。', '有一颗星没有摔碎，变成了一个孩子。那个孩子就是你。'];
     for (const line of intro) {
       await expect(page.locator('#sLine')).toHaveText(line);
@@ -157,7 +158,11 @@ test('keyboard: Enter / Space go through the menus', async ({ browser }) => {
   const errors = collectErrors(page);
   await openGame(page);
   await page.keyboard.press('Enter');
+  // BACKLOG 36: the naming panel comes first; its box has focus and Enter confirms the name
+  await expect(page.locator('#ovName')).toHaveClass(/show/);
+  await page.keyboard.press('Enter');
   await expect(page.locator('#ovStory')).toHaveClass(/show/);
+  await expect(page.locator('#sLine')).toHaveText('天上的星星，一直替我们挡着长夜。');
   for (let i = 0; i < 3; i++) await page.keyboard.press('Space');
   await expect(page.locator('#ovTown')).toHaveClass(/show/);
   await page.keyboard.press('Enter');
@@ -174,6 +179,7 @@ test('a locked dungeon cannot be entered; clearing the one before opens it (BACK
   const errors = collectErrors(page);
   await openGame(page);
   await page.click('#ovTitle button[data-act="new"]');
+  await page.click('#ovName button[data-act="nameOk"]');
   for (let i = 0; i < 3; i++) await page.click('#ovStory');
   await page.click('#ovTown button[data-act="depart"]');
   // a forced click on the disabled button does nothing

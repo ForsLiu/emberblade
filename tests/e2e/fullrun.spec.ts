@@ -37,6 +37,7 @@ for (const [tag, vp, tap, seed] of [['d', VIEWPORTS.desktop, false, 101], ['m_la
     // 新游戏 → three opening lines → 落星镇
     await expect(page.locator('#tCont')).toBeHidden();
     await press('#ovTitle button[data-act="new"]');
+    await press('#ovName button[data-act="nameOk"]');
     for (let n = 0; n < 3; n++) { await expect(page.locator('#ovStory')).toHaveClass(/show/); await press('#ovStory'); }
     await expect(page.locator('#townName')).toHaveText('落星镇');
 

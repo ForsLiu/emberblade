@@ -3,6 +3,7 @@
 import { z } from 'zod';
 import people from '../../data/people.json';
 import story from '../../data/story.json';
+import { save, W } from './state';
 
 const s = z.string();
 /**
@@ -33,8 +34,16 @@ export function storyIssues(st: unknown, pp: unknown): string[] {
   return out;
 }
 
-/** The hero's name in lines ({名字}); the save has no name until naming (BACKLOG 36), so it is always the default. */
-export const heroName = (): string => PEOPLE.hero.name;
+/**
+ * A name typed on the naming panel (BACKLOG 36): spaces at either end dropped, cut to hero.nameMax characters (code
+ * points, so a character outside the basic plane is not split); '' for an empty name or a non-string.
+ */
+export function cleanName(raw: unknown): string {
+  if (typeof raw !== 'string') return '';
+  return Array.from(raw.trim()).slice(0, W.D.hero.nameMax).join('').trim();
+}
+/** The hero's name (lines' {名字}, the recap, the HUD): the name in the save, or people.json's default (诺瓦) when empty. */
+export const heroName = (): string => cleanName(save.name) || PEOPLE.hero.name;
 
 /** Line `key` with {名字} filled in, and its speaker; null for an unknown key. */
 export function storyLine(key: string): { who: string; text: string } | null {

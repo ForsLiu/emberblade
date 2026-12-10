@@ -5,7 +5,7 @@ import { fmt, tierName, TXT } from './text';
 import { game, W, save, sfx, writeSave } from './state';
 import { rnd, irnd, clamp } from './util';
 import { addNum, msg } from './fx';
-import { recordDrop } from './stats';
+import { recordDrop, recordLoot } from './stats';
 import { bossOf, dropPool } from './rooms';
 import type { Item, Mon, Pos } from './types';
 
@@ -37,7 +37,7 @@ export function pickup(it: Item): void {
   else if (it.k === 'eq') {
     // Into the bag; wearing it is done in 落星镇
     const q = W.D.equipment[it.v]; if (!q) return;
-    save.bag.push({ id: it.v, lv: 0, fails: 0 }); game.loot.push(it.v);
+    save.bag.push({ id: it.v, lv: 0, fails: 0 }); game.loot.push(it.v); recordLoot(it.v);
     msg(fmt(TXT.bagGet, { tier: tierName(q.tier), name: q.name }), TIER_COL[q.tier]); sfx('equip');
     writeSave();
   }

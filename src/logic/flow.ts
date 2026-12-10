@@ -89,10 +89,13 @@ export function rating(): string {
   return sc >= 95 ? 'SSS' : sc >= 85 ? 'SS' : sc >= 75 ? 'S' : sc >= 60 ? 'A' : sc >= 45 ? 'B' : 'C';
 }
 
-/** Resets the world for a new run. The caller updates the UI and then calls nextWave(). */
-export function resetRun(): void {
+/**
+ * Resets the world for a new run. The caller updates the UI and then calls nextWave(). `keepTrip` (再来, 重新开始):
+ * the trip counters since leaving 落星镇 (falls, things forgotten, people lit, …) carry on (BACKLOG 36).
+ */
+export function resetRun(keepTrip = false): void {
   W.ents = []; W.projs = []; W.parts = []; W.items = []; W.nums = [];
-  resetStats(seedRun());
+  resetStats(seedRun(), keepTrip);
   W.hero = makeHero();
   // time and lastNote restart too: the note throttle (冷却中 / 魔力不足) decides whether a note pops up, and the note's
   // jitter draws from the game stream, so a leftover clock from menus or the last run would change the replay.

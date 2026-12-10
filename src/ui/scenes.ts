@@ -8,6 +8,7 @@ import { showOv, startGame } from './overlays';
 import { showBook, showEquip, showForge, statVars } from './town';
 import { unlocked } from '../logic/rooms';
 import { forgeOpen } from '../logic/props';
+import { cleanName, PEOPLE } from '../logic/story';
 
 /** Lines being shown one per click, and where to go after the last one. */
 const story = { lines: [] as string[], i: 0, done: (): void => {} };
@@ -31,8 +32,21 @@ function storyNext(): void {
 
 /** 新游戏: asks first when there is a save to overwrite. */
 function newGame(): void { if (save.started) { $('cfText').textContent = TXT.confirmNew; menu('ovConfirm'); } else startNew(); }
-/** Starts over with a fresh save (the mute setting stays) and plays the opening lines. */
-function startNew(): void { Object.assign(save, newSave(), { mute: save.mute }); writeSave(); playStory(TXT.intro, toTown, 'town'); }
+/** Starts over with a fresh save (the mute setting stays) and asks for a name first (BACKLOG 36). */
+function startNew(): void {
+  Object.assign(save, newSave(), { mute: save.mute }); writeSave();
+  $('nmTitle').textContent = TXT.nameTitle; $('nmHint').textContent = TXT.nameHint; $('nmOk').textContent = TXT.nameOk;
+  const box = $<HTMLInputElement>('nmInput'); box.value = PEOPLE.hero.name;
+  menu('ovName');
+  try { box.focus({ preventScroll: true }); box.select(); } catch { /* focus not allowed */ }
+}
+/** 就这个名字: trimmed, cut to six characters, empty means 诺瓦 (stored as ''); then the opening lines. */
+function nameChosen(): void {
+  if (ui.curOv !== 'ovName') return;
+  const box = $<HTMLInputElement>('nmInput'); box.blur();
+  save.name = cleanName(box.value); writeSave();
+  playStory(TXT.intro, toTown, 'town');
+}
 
 /** 落星镇; arriving here saves the game. */
 export function toTown(): void {
@@ -78,6 +92,7 @@ export function sceneAct(a: string): boolean {
   switch (a) {
     case 'new': newGame(); return true;
     case 'newYes': startNew(); return true;
+    case 'nameOk': nameChosen(); return true;
     case 'cont': toTown(); return true;
     case 'storyNext': storyNext(); return true;
     case 'town': toTown(); return true;
@@ -102,6 +117,9 @@ export function menuKey(code: string): boolean {
 }
 
 export function installScenes(): void {
+  // Enter in the name box confirms (key handling skips inputs, so typing X or Space there stays typing); it stops here,
+  // or the window's key handler would see the same Enter, with the box no longer focused, and skip the first opening line
+  $('nmInput').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); e.stopPropagation(); nameChosen(); } });
   $('dgList').addEventListener('click', (e) => {
     const b = (e.target as Element).closest<HTMLElement>('[data-dg]');
     if (b && unlocked(Number(b.dataset.dg))) startGame(Number(b.dataset.dg));

@@ -9,6 +9,10 @@ import { tierName } from '../logic/text';
 import { beforeSeat, nextWave, resetRun } from '../logic/flow';
 import { setupDemo } from '../logic/title';
 import { forgotLine } from '../logic/fall';
+import { recapLines } from '../logic/recap';
+import { runStats } from '../logic/stats';
+import { heroName } from '../logic/story';
+import { monName } from '../logic/rooms';
 import { Sfx } from '../audio';
 import { $ } from './dom';
 import { ui } from './uiState';
@@ -41,9 +45,9 @@ function syncSkillNames(): void {
   document.querySelectorAll<HTMLElement>('[data-skill]').forEach((e) => { const sk = W.D.skills[e.dataset.skill as SkillKey]; if (sk) e.textContent = sk.name; });
 }
 
-/** Starts a run in dungeon `dungeon` (default: the current one again). */
-export function startGame(dungeon = game.dungeon): void {
-  resetRun();
+/** Starts a run in dungeon `dungeon` (default: the current one again); `retry` (再来, 重新开始) keeps the trip counters. */
+export function startGame(dungeon = game.dungeon, retry = false): void {
+  resetRun(retry);
   game.dungeon = clamp(dungeon | 0, 0, W.D.dungeons.length - 1);
   syncSkillNames();
   hideOv(); nextWave();
@@ -53,7 +57,11 @@ export function showResultPanel(rank: string): void {
   const st = game.stats;
   $('rRank').textContent = rank;
   $('rTitle').textContent = TXT.resultTitle;
-  $('rLine').textContent = fmt(TXT.resultLine, { name: W.D.hero.name, dungeon: W.D.dungeons[game.dungeon]?.name ?? '', time: fmtTime(st.t) });
+  // 皮普's recap (BACKLOG 36): the first sentence keeps its place under the rank, the rest follow it
+  const [first, ...more] = recapLines(runStats(), { name: heroName(), dungeon: W.D.dungeons[game.dungeon]?.name ?? '', boss: monName('boss') });
+  $('rLine').textContent = first ?? '';
+  const rc = $('rRecap'); rc.textContent = '';
+  for (const t of more) { const p = document.createElement('p'); p.textContent = t; rc.append(p); }
   $('rSign').textContent = TXT.resultSign;
   // The first clear of the last dungeon leads on to the ending instead of back to town
   const next = $('rNext'), end = toEndingNext(); next.dataset.act = end ? 'ending' : 'town'; next.textContent = end ? TXT.btnContinue : TXT.btnTown;
@@ -100,7 +108,7 @@ export function act(a: string): void {
   if (a === 'pause' || a === 'fs' || a === 'tune') setMenu(false);
   if (sceneAct(a)) return;
   switch (a) {
-    case 'again': case 'restart': startGame(); break;
+    case 'again': case 'restart': startGame(game.dungeon, true); break;
     case 'resume': resume(); break;
     case 'unsit': unsit(); break;
     case 'title': toTitle(); break;

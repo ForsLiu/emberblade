@@ -9,6 +9,7 @@ test('d: bomb imp slams a bomb at its feet instead of backing away', async ({ br
   await openGame(page);
   // 新游戏 → opening lines → 落星镇; 旧矿坑 (it has imps) is open, as if 黑泥洼 was cleared
   await page.click('#ovTitle button[data-act="new"]');
+  await page.click('#ovName button[data-act="nameOk"]');
   for (let n = 0; n < 3; n++) await page.click('#ovStory');
   await page.evaluate(() => { window.__game.save.cleared = 1; });
   await departTo(page, 1);
