@@ -29,7 +29,7 @@ function banditBody(stride: number, lean: number, crouch: number): { hx: number;
 
 /** A gave-up bandit (docs/ART.md 认输): kneeling, weapon dropped on the floor in front, both hands up. */
 function kneel(gun: boolean): void {
-  if (gun) { px(6, -2, 18, 2, IRON); px(2, -3, 6, 3, WOOD); } else { px(6, -2, 16, 3, WOOD); px(18, -3, 5, 4, WOOD_L); }
+  if (gun) { px(8, -3, 18, 3, IRON); px(8, -3, 18, 1, IRON_L); px(2, -4, 7, 4, WOOD); px(3, -4, 5, 1, WOOD_L); } else { px(6, -2, 16, 3, WOOD); px(18, -3, 5, 4, WOOD_L); }
   px(-5, -6, 9, 6, PANTS); px(-6, -2, 5, 2, BOOT);
   const { hx, hy } = banditBody(0, 0, 10);
   px(hx - 3, hy - 6, 2, 12, SKIN_D); px(hx + 8, hy - 6, 2, 12, SKIN); px(hx - 4, hy - 8, 3, 3, SKIN); px(hx + 8, hy - 8, 3, 3, SKIN);

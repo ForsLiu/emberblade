@@ -104,6 +104,16 @@ describe('火枪劫匪 shot: the aim line is exactly where the bullet hits', () 
     expect(W.projs.some((p) => p.k === 'shot')).toBe(false);
   });
 
+  it('the shot only starts inside the line, so it lines up until the line covers the hero', () => {
+    const S0 = S(); expect(S0.depth ?? 0).toBeLessThanOrEqual(S0.half ?? 0);
+    for (const dy of [0, 4, 7, 9, 14]) {
+      resetRun(); game.wave = 99;
+      const g = mon('gunner', 300); g.cd = 0; const h = W.hero!; h.x = 450; h.y = 222 + dy; const hp0 = h.hp;
+      run(4);
+      expect(h.hp, `dy ${dy}`).toBeLessThan(hp0);
+    }
+  });
+
   it('it aims on its own when the hero is in range and lined up', () => {
     const g = mon('gunner', 300); g.cd = 0; const h = W.hero!; h.x = 450; h.y = 224;
     run(0.2);
