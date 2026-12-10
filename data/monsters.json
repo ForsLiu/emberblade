@@ -47,8 +47,8 @@
     "name": "星骸魔像", "hp": 2400, "atk": 110, "speed": 30, "gold": [40, 60], "spawnInv": 0.6, "getupInv": 0.4, "gap": 50, "body": [32, 48], "km": 0.4, "lm": 0.6,
     "elite": true, "armor": ["wind", "act"], "brkStun": 0.6, "brkCd": 4,
     "attacks": {
-      "slam": { "kind": "sweep", "wind": 0.7, "hitAt": 0.05, "active": 0.25, "recover": 0.9, "reach": 66, "depth": 18, "box": [6, 70, 20, 0, 48], "cd": [1.6, 2.4], "hit": { "mult": 1.1, "knock": 150, "lift": 200, "stun": 0.55 } },
-      "rock": { "kind": "projectile", "wind": 0.6, "delay": 0.9, "active": 0.15, "recover": 0.6, "minReach": 90, "reach": 240, "radius": 26, "hitDepth": 12, "top": 26, "jitter": [8, 4], "cd": [2.4, 3.2], "hit": { "mult": 0.9, "knock": 120, "lift": 160, "stun": 0.5 } }
+      "slam": { "kind": "sweep", "wind": 0.9, "hitAt": 0.05, "active": 0.25, "recover": 0.9, "reach": 66, "depth": 18, "box": [6, 70, 20, 0, 48], "cd": [1.6, 2.4], "hit": { "mult": 1.1, "knock": 150, "lift": 200, "stun": 0.55 } },
+      "rock": { "kind": "projectile", "wind": 0.8, "delay": 0.9, "active": 0.15, "recover": 0.6, "minReach": 90, "reach": 240, "radius": 26, "hitDepth": 12, "top": 26, "jitter": [8, 4], "cd": [2.4, 3.2], "hit": { "mult": 0.9, "knock": 120, "lift": 160, "stun": 0.5 } }
     }
   }
 }

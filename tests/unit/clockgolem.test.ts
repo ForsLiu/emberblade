@@ -106,6 +106,18 @@ describe('星骸魔像: elite super armor (SPEC M2 精英)', () => {
     g.brkCd = 0; go(g, 'wind'); hitTarget(W.hero!, g, HEAVY, 380); expect(g.state).toBe('interrupted');
   });
 
+  it('a 挑天斩 pressed 0.2 s into either wind-up still interrupts it (BACKLOG 32 试玩: the window is not frame-tight)', () => {
+    for (const mv of ['slam', 'rock']) {
+      resetRun(); game.wave = 99;
+      const h = W.hero!; h.x = 300; h.y = 222; h.face = 1; h.mp = h.maxMp;
+      const g = mon('golem', 330); g.hp = g.maxHp = 1e6; g.face = -1; go(g, 'wind'); g.mv = mv;
+      run(0.2);
+      press('A');
+      run(1, () => g.state !== 'wind');
+      expect(g.state, mv).toBe('interrupted');
+    }
+  });
+
   it('the attack frames cannot be interrupted; a heavy hit only damages', () => {
     const g = mon('golem', 400); go(g, 'act'); g.mv = 'slam';
     expect(breakable(g)).toBe(false);

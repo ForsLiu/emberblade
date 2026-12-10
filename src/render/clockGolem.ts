@@ -117,7 +117,9 @@ export function drawEliteShield(e: Mon, sx: number, sy: number): void {
 
 /** 星骸魔像's thrown rock, tumbling. */
 export function drawRock(p: BombProj, sx: number, sy: number): void {
-  g.save(); g.translate(sx, sy - 4); g.rotate(p.t * 8);
-  ell(0, 0, 6, 5, ROCK_D); ell(-1, -1, 5, 4, ROCK); px(-3, -3, 3, 2, ROCK_L);
+  g.save(); g.translate(sx, sy - 5); g.rotate(p.t * 8);
+  ell(0, 0, 9, 7, '#0b0d18'); ell(0, 0, 8, 6, ROCK_D); ell(-1, -1, 7, 5, ROCK_L); px(-4, -4, 4, 2, '#b0a698'); px(2, 1, 3, 2, ROCK_D);
   g.restore();
+  // grit falling off behind it
+  for (let i = 1; i <= 3; i++) px(sx - Math.sign(p.vx) * i * 5, sy - 4 + i * 2, 2, 2, ROCK_L);
 }
