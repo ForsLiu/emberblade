@@ -101,16 +101,18 @@ const BossData = z.object({
   enter: z.string().optional(),
   /** Bubble lines (data/story.json keys) said in order when it is lit up on a first clear; 'hero' lines over the hero (BACKLOG 28). */
   endLines: z.array(z.string()).optional(),
+  /** Bubble lines said in order once a yielding boss gets up and runs out of the room (BACKLOG 29). */
+  fleeLines: z.array(z.string()).optional(),
   colors: z.object({ body: Color, light: Color, dark: Color, accent: Color }).optional(),
   attacks: z.record(z.string(), BossAttack).refine((a) => Object.keys(a).length > 0, '至少要有一招'),
 });
 /**
  * Absorbing a star core (BACKLOG 24, docs/CLASS.md M2 怎么落地): `lock` s the hero cannot move while the core flies out
  * of the weak spot (`fly` s), circles the hero once (`orbit` s, radius `orbitR`) and sinks into the chest (the rest);
- * the skill card shows for `card` s; the first cast of the new skill runs at `slow` speed; the training post (`dummy`:
+ * a core knocked out of a yielding boss lies `rest` px above the floor until the scene starts; the skill card shows for `card` s; the first cast of the new skill runs at `slow` speed; the training post (`dummy`:
  * body size, distance in front of the hero) stands in the boss room.
  */
-const AbsorbData = z.object({ lock: num.min(0), fly: num.min(0), orbit: num.min(0), orbitR: num, card: num.min(0), slow: num.min(0.05).max(1),
+const AbsorbData = z.object({ lock: num.min(0), fly: num.min(0), orbit: num.min(0), orbitR: num, rest: num.min(0), card: num.min(0), slow: num.min(0.05).max(1),
   dummy: z.object({ w: num, h: num, gap: num }) }).refine((a) => a.fly + a.orbit <= a.lock, 'fly + orbit 不能超过 lock');
 /** The three equipment slots (SPEC M1 装备): weapon adds attack %, armor adds HP, trinket adds crit chance. */
 export const SLOTS = ['weapon', 'armor', 'trinket'] as const;
@@ -150,9 +152,10 @@ const Prop = z.object({ room: num.int().min(0), kind: z.enum(PROP_KINDS), x: num
  * Story props (BACKLOG 26) and the end of a boss drawn from its card (BACKLOG 28): `light` the lighting effect and `walk`
  * the walk-out speed are shared by statues and lit bosses; `bossKneel` s from a lit boss falling to its lighting, and
  * how far (px) it sinks when it kneels (its weak spot sinks with it, the star core starts there);
- * `shatter` s a star shade takes to break apart.
+ * `shatter` s a star shade takes to break apart; a yielding boss (BACKLOG 29) kneels at least `yieldKneel` s (and until
+ * its `endLines` are said), then runs out to the right at `flee` px/s.
  */
-const PropsData = z.object({ hits: num.int().min(1), light: num.min(0), walk: num.min(1), bossKneel: num.min(0), kneelDrop: num.min(0), shatter: num.min(0), sit: num.min(0), seatDepth: num.min(0), y: num, forge: z.string(),
+const PropsData = z.object({ hits: num.int().min(1), light: num.min(0), walk: num.min(1), bossKneel: num.min(0), kneelDrop: num.min(0), shatter: num.min(0), yieldKneel: num.min(0), flee: num.min(1), sit: num.min(0), seatDepth: num.min(0), y: num, forge: z.string(),
   people: z.record(z.string(), z.tuple([num, num])), lock: z.tuple([num, num]), seat: z.tuple([num, num]) });
 /**
  * 落星镇 picture (BACKLOG 27): window-light tiers as [lit people at least, share of windows lit], 老霍克's patrol

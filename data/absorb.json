@@ -3,6 +3,7 @@
   "fly": 0.6,
   "orbit": 0.7,
   "orbitR": 26,
+  "rest": 5,
   "card": 3,
   "slow": 0.4,
   "dummy": { "w": 18, "h": 36, "gap": 70 }

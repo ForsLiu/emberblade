@@ -2,7 +2,10 @@
 // boss with `end: light` does not break apart: it kneels, the grey peels off at once and its lamp lights up (docs/ART.md
 // 特效·点亮), it says its `endLines` (a 'hero' line over the hero), the star core scene runs (logic/absorb.ts), then it
 // walks out of the room to the right. On a replay the boss is a star shade (docs/ART.md 星影): same moves, it shatters
-// when it falls, says nothing, lights nobody and gives no star core. None of this takes the controls away.
+// when it falls, says nothing, lights nobody and gives no star core. A boss with `end: yield` (BACKLOG 29, 巴克) is alive:
+// on a first clear it kneels with its weapon dropped and its hands up and says its `endLines`, then gets up and runs out
+// of the room to the right saying its `fleeLines` (a story exit, the one exception to PILLARS 怪物规则 1: it only happens
+// at 0 HP); the star core waits on the floor until it is gone. None of this takes the controls away.
 import { ROOM } from './consts';
 import { game, W, save, sfx, writeSave } from './state';
 import { clamp, rnd } from './util';
@@ -29,14 +32,36 @@ export function greyShare(e: Mon): number {
 /** A boss just fell: picks its end. A boss not yet drawn from its card keeps the old dissolve. */
 export function bossFell(e: Mon): void {
   const B = bossOf(e);
+  fizzle(e);
   if (!B.card) e.end = '';
   else if (e.shade) { e.end = 'shatter'; shatter(e); }
-  else if (B.end === 'light' && game.dungeon >= save.cleared) e.end = 'kneel';
-  else e.end = '';
+  else if (game.dungeon < save.cleared) e.end = '';
+  else if (B.end === 'light') e.end = 'kneel';
+  else { e.end = 'yield'; e.st = 0; dust(e.x + e.face * 30, e.y, 8); sayAll(e, B.endLines); }
+}
+
+/** Its kegs still in the air and its shock ring go out with a puff of smoke: a fallen boss hurts no one (BACKLOG 29 试玩). */
+function fizzle(e: Mon): void {
+  const own = `${e.bid}.`;
+  for (const p of W.projs) {
+    if ((p.k === 'bomb' || p.k === 'ring') && p.tag?.startsWith(own)) {
+      p.dead = true;
+      if (p.k === 'bomb') W.parts.push({ t: 'smoke', x: p.x, y: p.y, z: p.z, vx: 0, vz: 20, life: 0.5, max: 0.5, size: 5, col: '#3b3340' });
+    }
+  }
+}
+
+/** Says lines in order, the old ones from this boss (an entrance line not yet over) giving way; a 'hero' line over the hero. */
+function sayAll(e: Mon, keys: string[] | undefined): void {
+  const h = W.hero;
+  game.talk = game.talk.filter((b) => b.ent !== e);
+  for (const k of keys ?? []) { const who = storyLine(k)?.who; say(k, who === 'hero' && h ? h : e); }
 }
 
 /** A lit boss is still kneeling, or its lines (and the hero's reply) are still being said: the star core waits (logic/absorb.ts). */
-export const bossSpeaking = (): boolean => W.ents.some((e) => e.kind === 'boss' && (e.end === 'kneel' || (e.end === 'lit' && game.talk.length > 0)));
+export const bossSpeaking = (): boolean => W.ents.some((e) => e.kind === 'boss' && (e.end === 'kneel' || e.end === 'yield' || e.end === 'flee' || (e.end === 'lit' && game.talk.length > 0)));
+
+const talking = (e: Mon): boolean => game.talk.some((b) => b.ent === e);
 
 /** One step of a fallen boss. */
 export function updateFallen(e: Mon, dt: number): void {
@@ -49,6 +74,9 @@ export function updateFallen(e: Mon, dt: number): void {
       if (e.st >= P.light && !game.absorb && !game.talk.some((b) => b.ent === e)) { e.end = 'leave'; e.st = 0; e.face = 1; }
       return;
     case 'leave': e.x += P.walk * dt; if (e.x > ROOM.w + e.w) e.remove = true; return;
+    // a yielding boss gets up once its lines are said and runs right, out of the room; it is gone once off screen and done talking
+    case 'yield': if (e.z <= 0 && e.st >= P.yieldKneel && !talking(e)) { e.end = 'flee'; e.st = 0; e.face = 1; sayAll(e, bossOf(e).fleeLines); } return;
+    case 'flee': e.x += P.flee * dt; if (e.x > ROOM.w + e.w && !talking(e)) e.remove = true; return;
     case 'shatter': if (e.st >= P.shatter) e.remove = true; return;
     default: if (e.z <= 0 && e.st > 1.8) { dissolve(e); e.remove = true; }
   }
@@ -56,15 +84,14 @@ export function updateFallen(e: Mon, dt: number): void {
 
 /** The grey falls off, the lamp lights (white-gold sparks, grey flakes), the person is rescued and saved at once, the lines queue. */
 function light(e: Mon): void {
-  const B = bossOf(e), h = W.hero, z = e.h * 0.55;
+  const B = bossOf(e), z = e.h * 0.55;
   e.end = 'lit'; e.st = 0;
   burst(e.x, e.y, z, 22, '#fff6d8', 150, 0.55, 3); burst(e.x, e.y, z, 12, '#ffd36b', 110, 0.5, 2);
   W.parts.push({ t: 'ringfx', x: e.x, y: e.y, z: 0, r: 8, vr: 240, life: 0.4, max: 0.4, col: '#fff6d8' });
   for (let i = 0; i < 22; i++) W.parts.push({ t: 'dust', x: e.x + rnd(-e.w / 2, e.w / 2), y: e.y, z: rnd(4, e.h), vx: rnd(-50, 50), vz: rnd(20, 90), life: 0.8, max: 0.8, size: rnd(1, 3), col: STATUE_GREY, g: 300 });
   sfx('clear');
   if (B.rescues) { save.flags.rescued[B.rescues] = true; recordLit(B.rescues); writeSave(); }
-  game.talk = game.talk.filter((b) => b.ent !== e); // an entrance line not yet over gives way to the end lines
-  for (const k of B.endLines ?? []) { const who = storyLine(k)?.who; say(k, who === 'hero' && h ? h : e); }
+  sayAll(e, B.endLines);
 }
 
 /** The shade breaks into ink and cyan shards; a white-gold glint shows through and fades. */

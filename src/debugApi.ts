@@ -48,7 +48,7 @@ export function installDebugApi(win: { __game?: unknown }): void {
     // live references (the e2e tests poke at these)
     get game() { return game; }, get bossArrow() { return hudInfo.bossArrow; }, get bossBar() { return hudInfo.bossBar; },
     /** What the canvas shows (logical px): width, HUD strip height, crop column; see render/screen.ts. */
-    get view() { return { ...view }; }, get hero() { return W.hero; }, get ents() { return W.ents; }, get items() { return W.items; }, get D() { return W.D; }, get dbg() { return dbg; },
+    get view() { return { ...view }; }, get hero() { return W.hero; }, get ents() { return W.ents; }, get projs() { return W.projs; }, get items() { return W.items; }, get D() { return W.D; }, get dbg() { return dbg; },
     save, inp, hitTarget, startGame,
     /** Plain snapshot of the current state. */
     state,
