@@ -23,16 +23,18 @@ const STEAM = '#c8ccd0', SMOKE = '#3b3340', CYAN = '#5fd0e0', RUST = '#7a4a2e', 
 interface Pose { fx: number; fy: number; bx: number; by: number; lean: number; crouch: number; steam: number; shake: number }
 function pose(e: Mon): Pose {
   const bob = Math.sin(e.anim * 3) * 0.8;
-  const p: Pose = { fx: 44, fy: -30 + bob, bx: 30, by: -34 + bob, lean: 0, crouch: 0, steam: 0, shake: 0 };
+  const p: Pose = { fx: 44, fy: -30 + bob, bx: 24, by: -46 + bob, lean: 0, crouch: 0, steam: 0, shake: 0 };
   const A = bossMove(e), mv = e.mv, s = e.state, w = A ? (e.phase === 2 ? A.rageWind ?? A.wind : A.wind) : 1, k = clamp(e.st / (w || 1), 0, 1);
   if (s === 'walk') p.shake = Math.sin(e.anim * 14) * 0.8;
-  // 冲压: one arm hauled up high, then driven down in front (the plate's far edge lands 104 ahead)
-  if (s === 'wind' && mv === 'stamp') { p.fx = 44 + 10 * k; p.fy = -30 - 74 * Math.min(1, k * 1.4); p.lean = -3 * k; }
-  if (s === 'act' && mv === 'stamp') { const u = clamp(e.st / (A?.hitAt || 0.06), 0, 1); p.fx = 54 + 38 * u; p.fy = -104 + 100 * u; p.lean = 4 * u; p.crouch = 3 * u; }
+  // 冲压: one arm hauled up high and out over the spot it will hit (playtest 33: the plate hangs above where it lands),
+  // then driven straight down (the plate's far edge lands 104 ahead)
+  if (s === 'wind' && mv === 'stamp') { p.fx = 44 + 48 * Math.min(1, k * 1.4); p.fy = -30 - 74 * Math.min(1, k * 1.4); p.lean = -3 * k; }
+  if (s === 'act' && mv === 'stamp') { const u = clamp(e.st / (A?.hitAt || 0.06), 0, 1); p.fx = 92; p.fy = -104 + 100 * u; p.lean = 4 * u; p.crouch = 3 * u; }
   // 矿车: the back arm reaches behind and shoves the empty cart out along the rails
   if (s === 'wind' && mv === 'cart') { p.bx = 30 - 68 * Math.min(1, k * 1.5); p.by = -24; p.lean = -2; }
-  // 喷汽: it shudders, then the boiler blows scalding steam out to both sides
-  if (s === 'wind' && mv === 'steam') { p.shake = Math.sin(e.st * 50) * k; p.steam = 0.3 * k; p.fy = -40; p.by = -42; }
+  // 喷汽: it shudders while the steam creeps out to both sides (it reaches its full width as the wind-up ends, playtest 33),
+  // then the boiler blows scalding steam over all of it
+  if (s === 'wind' && mv === 'steam') { p.shake = Math.sin(e.st * 50) * k; p.steam = Math.max(0.01, 0.99 * k); p.fy = -40; p.by = -42; }
   if (s === 'act' && mv === 'steam') { p.steam = 1; p.fy = -42; p.by = -44; p.shake = Math.sin(e.st * 60) * 0.6; }
   if (s === 'recover') { p.fx = mv === 'stamp' ? 86 - 30 * clamp(e.st, 0, 1) : 44; p.fy = mv === 'stamp' ? -6 - 20 * clamp(e.st, 0, 1) : -30; p.crouch = 2; }
   if (s === 'flinch') p.lean = -3;
@@ -97,12 +99,12 @@ function machine(e: Mon, P: Pal, q: Pose): void {
   arm(P, 18 + lx, -52 + cy, q.fx + lx, q.fy + cy, false);
 }
 
-/** Steam clouds round the boiler, out to `reach` px either side (喷汽 at full: the move's box). */
+/** Steam clouds round the boiler: during the wind-up (`k` < 1) thin and growing to the move's box, at full (1) thick over all of it. */
 function steam(e: Mon, k: number, lx: number, cy: number): void {
-  const A = W.D.bosses[e.bid]?.attacks.steam, reach = (A?.box?.[1] ?? 110) * (k >= 1 ? 1 : 0.2), a0 = g.globalAlpha;
+  const A = W.D.bosses[e.bid]?.attacks.steam, reach = (A?.box?.[1] ?? 110) * (k >= 1 ? 1 : 0.2 + 0.8 * k), a0 = g.globalAlpha;
   for (let i = 0; i < 18; i++) {
     const side = i % 2 ? 1 : -1, t = (i >> 1) / 8, wob = Math.sin(game.atime * 9 + i) * 2;
-    g.globalAlpha = a0 * (k >= 1 ? 0.75 - 0.35 * t : 0.5);
+    g.globalAlpha = a0 * (k >= 1 ? 0.75 - 0.35 * t : 0.3 + 0.2 * k);
     ell(lx + side * (12 + (reach - 18) * t), -10 + cy - 30 * (1 - t) * 0.5 + wob, 7 + 6 * t, 5 + 5 * t, STEAM);
   }
   g.globalAlpha = a0;
