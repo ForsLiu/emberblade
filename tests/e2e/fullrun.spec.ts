@@ -3,7 +3,8 @@ import { collectErrors, cutInvitation, departTo, keepInvitation, newMobilePage, 
 
 // BACKLOG 39 — the M2 gate (SPEC “M2 验收·自动”, first two items) as one continuous run per screen:
 // 新游戏 → 起名 (a name that is not 诺瓦) → opening lines → 黑泥洼 → wear a dropped piece → 旧矿坑 (布鲁诺 lit) → forge once →
-// reload, 继续 keeps everything → 灰烬林: fall once, 再来 starts from room 1 → clear it → 发条矿场 → 黄铜大厅 (desktop: walk into
+// reload, 继续 keeps everything → 灰烬林: fall once, 再来 starts from room 1 → clear it → 发条矿场 (again if 芬恩 or 莉拉 is
+// still in a cart) → 黄铜大厅 (desktop: walk into
 // the seat first, read 《招牌》, go back, then fight) → 镇门「请帖」 (desktop cut, landscape keep, portrait cut) → 第一章结尾 →
 // credits → title; 0 console errors. At the end: all eight people lit in the save, the per-dungeon `stats().lit` add up to
 // 8, every `stats().maxLock` ≤ 3 s, and each of the four skills was used at least once over the five dungeons.
@@ -185,6 +186,17 @@ for (const { tag, vp, tap, seed, name, sit, letter } of RUNS) {
     await expect(page.locator('#rNext')).toHaveText('回落星镇');
     await press('#rNext');
     await expect(page.locator('#ovTown')).toHaveClass(/show/);
+    // 芬恩 and 莉拉 are let go only when 大工头's 冲压 is interrupted; the auto-fighter lands that by chance, and whoever is
+    // still in a cart waits for the next visit (BACKLOG 33) — so go back in, like a player would, until both are out
+    for (let n = 0; n < 3; n++) {
+      const r = (await st(page)).flags.rescued;
+      if (r.finn && r.lyra) break;
+      await departTo(page, 3, tap);
+      await autoClear(page);
+      legs.push(await leg(page, '发条矿场（再去）'));
+      await press('#rNext');
+      await expect(page.locator('#ovTown')).toHaveClass(/show/);
+    }
 
     // 5) 黄铜大厅, opened by 发条矿场: (desktop: the seat and 《招牌》 first) 鲍尔 struck awake and beaten, 托比 stays
     await departTo(page, 4, tap);
