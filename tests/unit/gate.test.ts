@@ -13,7 +13,7 @@ import { hitTarget } from '../../src/logic/combat';
 import { fixSeed } from '../../src/logic/rng';
 import { runStats } from '../../src/logic/stats';
 import { STORY, storyLine } from '../../src/logic/story';
-import { chapterEndLines, gateData, gateFolk, litCount } from '../../src/logic/gate';
+import { chapterEndLines, gateData, gateFolk, gateLook, litCount } from '../../src/logic/gate';
 import type { Mon } from '../../src/logic/types';
 
 const EIGHT = ['hock', 'bruno', 'tilly', 'harold', 'finn', 'lyra', 'grin', 'toby'];
@@ -87,6 +87,15 @@ describe('who speaks (docs/STORY.md 章末「请帖」)', () => {
     atPole(); run(0.1);
     const who = game.talk.map((b) => [b.key, (b.ent as Mon).prop?.who ?? b.ent.kind]);
     expect(who).toEqual([['gate.reynard', 'reynard'], ['gate.letter', 'letter'], ['gate.mag', 'mag'], ['gate.bruno', 'bruno'], ['gate.pip', 'pip']]);
+  });
+
+  it('the camera turns to whoever in the town is speaking, then back to the hero (playtest 37)', () => {
+    atPole(); expect(gateLook()).toBe(null); // 雷纳德 is on screen anyway
+    run(30, () => game.talk[0]?.key === 'gate.mag');
+    const mag = W.ents.find((e) => e.prop?.who === 'mag')!;
+    expect(gateLook()).toBe(mag.x);
+    run(1); expect(mag.x - game.camX).toBeGreaterThan(20);
+    run(30, () => game.talk.length === 0); expect(gateLook()).toBe(null);
   });
 
   it('5 lit without 布鲁诺: 玛格 speaks, 布鲁诺 does not', () => {

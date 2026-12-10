@@ -22,6 +22,7 @@ import { drawCard, drawCore } from './absorb';
 import { drawBubble, drawGuideBubble } from './bubble';
 import { drawBackdrop, townInfo } from './town';
 import { drawGateBG } from './gate';
+import { gateLook } from '../logic/gate';
 import { ui } from '../ui/uiState';
 
 function drawEnt(e: Actor, cam: number): void {
@@ -125,7 +126,8 @@ export function render(): void {
   g.drawImage(vign, 0, 0);
   if (game.flashT > 0) { g.fillStyle = 'rgba(255,236,214,' + Math.min(0.75, game.flashT * 1.5) + ')'; g.fillRect(0, 0, VW, VH); }
   // a narrow (portrait) view crops the buffer around the hero; the HUD strip above the world stays dark
-  followView(hero ? hero.x - cam : null);
+  const look = gateLook(); // the gate scene: a speaking townsperson stays in a narrow (portrait) view too (playtest 37)
+  followView(look !== null ? look - cam : hero ? hero.x - cam : null);
   const top = Math.round(view.top * cv.width / view.w);
   cx.setTransform(1, 0, 0, 1, 0, 0); cx.imageSmoothingEnabled = false;
   if (top > 0) { cx.fillStyle = '#0b0810'; cx.fillRect(0, 0, cv.width, top); }

@@ -113,5 +113,14 @@ export function updateGate(dt: number): void {
   }
 }
 
+/**
+ * Where the camera should look instead of the hero: the townsperson speaking right now (玛格, 布鲁诺, 皮普 stand inside
+ * the gate, often off screen once the hero is at the pole; playtest 37), or null.
+ */
+export function gateLook(): number | null {
+  const b = game.gate ? game.talk[0] : undefined, e = b?.ent as Mon | undefined;
+  return e?.prop?.kind === 'folk' && e.prop.who !== 'reynard' && e.prop.who !== 'paladin' ? e.x : null;
+}
+
 /** docs/STORY.md 第一章结尾 with {人数} filled in. */
 export const chapterEndLines = (): string[] => STORY.chapterEnd.map((t) => t.replace(/\{人数\}/g, String(litCount())));

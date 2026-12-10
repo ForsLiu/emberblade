@@ -72,8 +72,12 @@ function folk(e: Mon, x: number, y: number): void {
   const who = e.prop!.who;
   if (who === 'reynard') { knight(e, x, y, true); return; }
   if (who === 'paladin') { knight(e, x, y, false); return; }
+  // turned away (fewer than five lit): back to the scene, in the shadow of the arch, lamp lowered behind the body
+  const away = e.face < 0;
+  if (away) g.globalAlpha = 0.55;
   if (!drawFolk(who, x, y, e.face)) drawLitPerson(who, x, y, e.face);
-  if (who !== 'mag') lamp(x + 7 * e.face, y - Math.round(e.h * 0.45));
+  g.globalAlpha = 1;
+  if (who !== 'mag' && !away) lamp(x + 7 * e.face, y - Math.round(e.h * 0.45));
 }
 
 /** 雷纳德 (`lord`, about 62 tall: bare head, short blond hair) or one of his paladins (about 40, helmeted); sprites face right. */

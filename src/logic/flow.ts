@@ -23,7 +23,7 @@ import { sayOnce, speakerOf, updateBubbles } from './bubbles';
 import { spawnProps } from './props';
 import { seatBoss } from './seat';
 import { setBot } from './bot';
-import { gateData, setupGate, updateGate } from './gate';
+import { gateData, gateLook, setupGate, updateGate } from './gate';
 
 export function nextWave(): void {
   const waves = roomWaves();
@@ -146,7 +146,7 @@ export function update(dt: number): void {
   W.ents = W.ents.filter((e) => !e.remove); W.projs = W.projs.filter((p) => !p.dead); W.items = W.items.filter((i) => !i.got);
   if (game.focus && game.focus.remove) game.focus = null;
   updateAbsorb(dt, (x, y) => makeMon('dummy', x, y)); trackLock(heroLocked(), dt); updateBubbles(dt);
-  const target = clamp(hero.x - VW * 0.45 + hero.face * 24, 0, ROOM.w - VW); game.camX += (target - game.camX) * Math.min(1, dt * 5);
+  const look = gateLook(), target = clamp(look !== null ? look - VW * 0.3 : hero.x - VW * 0.45 + hero.face * 24, 0, ROOM.w - VW); game.camX += (target - game.camX) * Math.min(1, dt * 5);
   if (!game.cleared && !hero.dead && !W.ents.some((e) => !e.dead && !inert(e.kind))) { game.waveDelay += dt; if (game.waveDelay > 1.1) { game.waveDelay = 0; nextWave(); } }
   if (game.doorOpen && hero.x > ROOM.w - 62 && !hero.dead && !game.absorb) { if (lastRoom()) { collectLeftovers(); showResult(); } else enterRoom(game.room + 1); }
   if (hero.dead) { game.overT -= dt; if (game.overT <= 0) gameOver(); }

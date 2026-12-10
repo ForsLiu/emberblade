@@ -44,7 +44,7 @@
   },
   "gate": {
     "pole": { "x": 340, "y": 216, "w": 8, "h": 90 },
-    "letter": { "z": 46, "w": 10, "h": 8, "depth": 10, "fall": 0.4 },
+    "letter": { "z": 46, "w": 12, "h": 9, "depth": 14, "fall": 0.4 },
     "start": 210,
     "near": 90,
     "many": 5,
