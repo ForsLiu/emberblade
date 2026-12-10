@@ -6,7 +6,7 @@
   "kneelDrop": 16,
   "shatter": 0.9,
   "yieldKneel": 0.8,
-  "flee": 120,
+  "flee": 180,
   "sit": 1,
   "seatDepth": 8,
   "y": 212,

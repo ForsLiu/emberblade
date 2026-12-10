@@ -43,7 +43,8 @@ describe('attack data (BACKLOG 19)', () => {
     expect(attacks().map(([n, a]) => `${n}:${a.kind}`)).toEqual([
       'slime.bite:melee', 'skeleton.slash:melee', 'imp.throw:projectile', 'imp.smash:area',
       'hawk.sweep:sweep', 'hawk.thrust:melee', 'hawk.spin:sweep', 'hawk.fog:area',
-      ...['buck', 'harold'].flatMap((id) => [`${id}.swing:sweep`, `${id}.stomp:screen`, `${id}.charge:line`]),
+      'buck.maul:sweep', 'buck.keg:projectile', 'buck.bigkeg:screen', 'buck.kegs3:projectile',
+      'harold.swing:sweep', 'harold.stomp:screen', 'harold.charge:line',
     ]);
   });
 
@@ -65,8 +66,8 @@ describe('attack data (BACKLOG 19)', () => {
   });
 
   it('the ones the feedback asked to fix', () => {
-    // the M1 shared moves live on in the bosses not yet redrawn from their card (老霍克 has his own since BACKLOG 28)
-    const b = DEFAULT_DATA.bosses.buck.attacks, i = DEFAULT_DATA.monsters.imp.attacks;
+    // the M1 shared moves live on in the boss not yet redrawn from its card (老霍克 and 巴克 have their own since BACKLOG 28, 29)
+    const b = DEFAULT_DATA.bosses.harold.attacks, i = DEFAULT_DATA.monsters.imp.attacks;
     expect(b.charge.wind).toBeGreaterThanOrEqual(0.8);
     expect(b.swing.rageWind).toBeGreaterThanOrEqual(0.6);
     expect(b.stomp.wind).toBeGreaterThanOrEqual(1.2);
@@ -91,8 +92,8 @@ afterEach(() => { fixSeed(null); });
 function run(sec: number, done: () => boolean = () => false): number {
   let t = 0; for (; t < sec && !done(); t += STEP) tick(STEP); return t;
 }
-/** The M1 shared moves (swing, stomp, charge) are tested on a boss that still has them; 老霍克's own moves have their own tests. */
-const M1 = 'buck';
+/** The M1 shared moves (swing, stomp, charge) are tested on the boss that still has them (哈罗德); 老霍克's and 巴克's own moves have their own tests. */
+const M1 = 'harold';
 function boss(x: number, y: number, bid = M1): Mon {
   const b = makeMon('boss', x, y, bid); b.state = 'idle'; b.inv = 0; b.cd = 99; W.ents.push(b); game.boss = b; return b;
 }

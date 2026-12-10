@@ -1,6 +1,6 @@
 // Walking bot (BACKLOG 23): plays with real inputs only (axes, run, jump, back-step, attack, skills), never teleports.
 // It keeps its distance from a boss that is not open, reads the ground warnings from logic/zones.ts and walks out of
-// them (depth first, then along the room), jumps the shock ring, sometimes interrupts a wind-up with a heavy hit, and
+// them (depth first, then along the room), stays inside a thrower's range and closes in while a throw is wound up from afar, jumps the shock ring, sometimes interrupts a wind-up with a heavy hit, and
 // moves in to attack when the boss is recovering, flinching or interrupted. Small monsters are fought the same way.
 // All choices draw from the seeded game stream, so a fixed seed replays exactly.
 import { ROOM, inert } from './consts';
@@ -21,6 +21,8 @@ export const walkCfg = {
   greed: 0.5,
   /** Distance kept from a boss that is not open: a fresh value in [min, max] is drawn every few seconds. */
   keep: [110, 230] as [number, number],
+  /** Chance, at each fresh keep distance, to stay inside the shortest throwing range of a boss that throws (it cannot throw that close). */
+  inside: 0.5,
   /** Per-step chances while attacking: jump for an air slash, cast a skill. */
   jumpRate: 0.012, skillRate: 0.02,
 };
@@ -104,6 +106,13 @@ function heavy(h: Hero, dir: number): void {
   if (ok('A')) act('A', dir); else if (ok('S')) act('S', dir); else { inp.ax = h.face === dir ? 0 : dir; inp.held.atk = true; }
 }
 
+/** Just inside the shortest `minReach` of the boss's throws (it cannot throw at a hero that close); Infinity when it has none. */
+function throwInside(b: Mon): number {
+  let r = Infinity;
+  for (const A of Object.values(W.D.bosses[b.bid]?.attacks ?? {})) if (A.kind === 'projectile' && !A.rage && A.minReach) r = Math.min(r, A.minReach - 12);
+  return r;
+}
+
 function fightBoss(h: Hero, b: Mon): void {
   const dx = b.x - h.x, dy = b.y - h.y, adx = Math.abs(dx), dir = sign(dx) || h.face;
   const open = ['recover', 'flinch', 'interrupted'].includes(b.state);
@@ -115,6 +124,8 @@ function fightBoss(h: Hero, b: Mon): void {
     mem.windSt = b.st;
     const inReach = adx < REACH + 8 && Math.abs(dy) < DEPTH + 4;
     if (inReach && breakable(b) && mem.tryBreak) { heavy(h, dir); return; }
+    // a throw being wound up from afar lands where the hero stands when it leaves the hand: close in meanwhile (BACKLOG 29)
+    if (adx >= 100 && bossMove(b)?.kind === 'projectile') { attack(h, b); return; }
     if (adx < 100) {
       // too close to a wind-up: back-step away when facing the boss, otherwise run off
       if (FREE.includes(h.state) && h.face === dir && h.backCd <= 0) { press('back'); return; }
@@ -125,9 +136,14 @@ function fightBoss(h: Hero, b: Mon): void {
   if (open || mem.greedy) { attack(h, b); return; }
   // keep a safe distance, drawn afresh every few seconds; past the boss when a wall is behind
   mem.keepT -= 1 / 60;
-  if (mem.keepT <= 0) { mem.keepT = 2 + random() * 2; mem.keep = walkCfg.keep[0] + random() * (walkCfg.keep[1] - walkCfg.keep[0]); mem.row = ROOM.top + 8 + random() * (ROOM.bot - ROOM.top - 16); }
-  let want = b.x - dir * mem.keep;
-  if (want < 30 || want > ROOM.w - 30) want = b.x + dir * mem.keep;
+  if (mem.keepT <= 0) {
+    mem.keepT = 2 + random() * 2; mem.keep = walkCfg.keep[0] + random() * (walkCfg.keep[1] - walkCfg.keep[0]); mem.row = ROOM.top + 8 + random() * (ROOM.bot - ROOM.top - 16);
+    // a boss that throws from afar is often fought from inside its throwing range (BACKLOG 29)
+    const inside = throwInside(b); if (inside < Infinity && random() < walkCfg.inside) mem.keep = Math.min(mem.keep, inside);
+  }
+  const keep = mem.keep;
+  let want = b.x - dir * keep;
+  if (want < 30 || want > ROOM.w - 30) want = b.x + dir * keep;
   steer(Math.abs(want - h.x) > 14 ? want - h.x : 0, mem.row - h.y, Math.abs(want - h.x) > 60);
 }
 

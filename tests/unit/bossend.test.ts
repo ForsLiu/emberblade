@@ -115,7 +115,7 @@ describe('replay: a star shade', () => {
   });
 
   it('has the same moves; a boss not yet drawn from its card is never a shade and keeps the old fall', () => {
-    fresh(2, 1);
+    fresh(3, 2);
     const b = beatBoss();
     expect([b.shade, b.end]).toEqual([false, '']);
     fresh(1, 0); skipToRoom(rooms().length - 1);

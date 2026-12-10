@@ -171,7 +171,7 @@ describe('absorbing the star core (first clear)', () => {
   });
 
   it('旧矿坑 teaches D; 灰烬林 teaches nothing', () => {
-    fresh(1, 1); beatBoss(); run(4);
+    fresh(1, 1); beatBoss(); run(12); // 巴克 yields, runs out of the room, then the core flies (BACKLOG 29)
     expect(game.card?.key).toBe('D'); expect(knownSkills()).toEqual(['A', 'S', 'D', 'F']);
     fresh(2, 2); beatBoss(); run(4);
     expect(game.absorb).toBeNull(); expect(dummy()).toBeUndefined();

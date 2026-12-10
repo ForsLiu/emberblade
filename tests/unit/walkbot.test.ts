@@ -46,8 +46,8 @@ describe('walking bot', () => {
   });
 
   it('M1 shared moves: charge and stomp each take at least 10% of the wind-ups', () => {
-    // on a boss that still has them (老霍克 has his own moves since BACKLOG 28)
-    const r = moveShares('buck', bossFights('buck', 3));
+    // on the boss that still has them (老霍克 and 巴克 have their own moves since BACKLOG 28, 29)
+    const r = moveShares('harold', bossFights('harold', 3));
     expect(r.find((m) => m.move === 'charge')!.share).toBeGreaterThanOrEqual(0.1);
     expect(r.find((m) => m.move === 'stomp')!.share).toBeGreaterThanOrEqual(0.1);
   });
@@ -75,24 +75,24 @@ describe('stats().bossMoves', () => {
   });
 
   it('a hit from a boss move, its ring and an interrupt are counted under that move', () => {
-    // on a boss with the M1 swing and stomp (the ring is not one of 老霍克's moves since BACKLOG 28)
+    // on the boss with the M1 swing and stomp (老霍克 and 巴克 have their own moves since BACKLOG 28, 29)
     W.D = clone(DEFAULT_DATA); Object.assign(save, newSave()); fixSeed(9); resetRun();
-    game.dungeon = dungeonOf('buck'); skipToRoom(W.D.dungeons[game.dungeon].rooms.length - 1);
+    game.dungeon = dungeonOf('harold'); skipToRoom(W.D.dungeons[game.dungeon].rooms.length - 1);
     const b = game.boss!, h = W.hero!;
     while (b.state === 'spawn') tick(STEP);
     for (const e of W.ents) if (e !== b) e.remove = true;
     // a swing next to the hero
     Object.assign(b, { x: h.x + 50, y: h.y, cd: 0, state: 'idle', st: 0 });
     let n = 0; while (b.state !== 'recover' && n++ < 200) { h.x = b.x - 50; h.y = b.y; tick(STEP); }
-    expect(runStats().bossMoves['buck.swing']).toMatchObject({ starts: 1, hits: 1, interrupts: 0 });
+    expect(runStats().bossMoves['harold.swing']).toMatchObject({ starts: 1, hits: 1, interrupts: 0 });
     // the stomp's shock ring carries the move it came from
     while (h.state !== 'idle' || h.inv > 0) tick(STEP);
-    b.mv = 'stomp'; b.cd = 99; Object.assign(h, { x: b.x - 100, y: b.y }); bossRing(b, W.D.bosses.buck.attacks.stomp);
+    b.mv = 'stomp'; b.cd = 99; Object.assign(h, { x: b.x - 100, y: b.y }); bossRing(b, W.D.bosses.harold.attacks.stomp);
     n = 0; while (W.projs.some((p) => p.k === 'ring') && n++ < 120) tick(STEP);
-    expect(runStats().bossMoves['buck.stomp']).toMatchObject({ starts: 0, hits: 1 });
+    expect(runStats().bossMoves['harold.stomp']).toMatchObject({ starts: 0, hits: 1 });
     // an interrupt is counted under the move being wound up
     Object.assign(b, { x: h.x + 40, y: h.y, state: 'wind', st: 0, mv: 'swing', brkCd: 0, jumped: false });
     hitTarget(h, b, { mult: 1, heavy: true }, h.x);
-    expect(runStats().bossMoves['buck.swing'].interrupts).toBe(1);
+    expect(runStats().bossMoves['harold.swing'].interrupts).toBe(1);
   });
 });

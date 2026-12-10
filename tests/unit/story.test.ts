@@ -166,8 +166,13 @@ describe('bubbles', () => {
     expect(sayOnce('d1.patrol', game.boss!)).toBe(true); // nothing else blocks it
   });
 
-  it('other dungeons say nothing yet (their lines come with later tasks)', () => {
-    fresh(1, 1); skipToRoom(rooms().length - 1); expect(curBubble()).toBeNull();
+  it('巴克 says d2.buck when he arrives on the first clear of 旧矿坑 (BACKLOG 29), not on a replay', () => {
+    fresh(1, 1); skipToRoom(rooms().length - 1); expect(curBubble()).toMatchObject({ key: 'd2.buck', who: 'buck', ent: game.boss });
+    fresh(2, 1); skipToRoom(rooms().length - 1); expect(curBubble()).toBeNull();
+  });
+
+  it('灰烬林 says nothing yet (its lines come with BACKLOG 30)', () => {
+    fresh(2, 2); skipToRoom(rooms().length - 1); expect(curBubble()).toBeNull();
   });
 });
 
