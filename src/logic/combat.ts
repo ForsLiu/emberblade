@@ -1,7 +1,7 @@
 // Combat core: spawning actors, hit detection and hit reactions (damage, hitstun, launch and juggle, boss push and interrupt).
 import { fmt, TXT } from './text';
 import { random } from './rng';
-import { MON, inert, type MobKind, type MonKind } from './consts';
+import { FIXED_KM, inert, type MobKind, type MonKind } from './consts';
 import { game, W, save, sfx } from './state';
 import { rnd } from './util';
 import { addNum, banner, burst, dbgBox, shake, stop } from './fx';
@@ -24,11 +24,12 @@ export function makeHero(): Hero {
 }
 /** A monster of kind `type`; a boss is `bid` from data/bosses.json (default: the current dungeon's), with its own final HP and attack. */
 export function makeMon(type: MonKind, x: number, y: number, bid = bossId()): Mon {
-  const P = MON[type], hero = W.hero, B = type === 'boss' ? W.D.bosses[bid] : null, dm = type === 'dummy' ? W.D.absorb.dummy : null, still = inert(type);
+  const hero = W.hero, B = type === 'boss' ? W.D.bosses[bid] : null, dm = type === 'dummy' ? W.D.absorb.dummy : null, still = inert(type);
+  const mob = B || still ? null : W.D.monsters[type as MobKind], P = mob ?? FIXED_KM[type as keyof typeof FIXED_KM];
   // the training post (BACKLOG 24) and story props (BACKLOG 26) never lose HP and never attack; they stand at once
-  const k = B || still ? { hp: 1, atk: 1 } : monMult(), M = B ?? (still ? { hp: 1, atk: 0 } : W.D.monsters[type as MobKind]);
-  const hp = Math.round(M.hp * k.hp), inv = B || still ? 0 : W.D.monsters[type as MobKind].spawnInv ?? 0;
-  return { kind: type, team: 1, x, y, z: 0, vx: 0, vy: 0, vz: 0, face: hero && x > hero.x ? -1 : 1, hp, maxHp: hp, atk: Math.round(M.atk * k.atk), state: still ? 'idle' : 'spawn', st: 0, stun: 0, flash: 0, inv, cd: rnd(0.8, 1.6), w: B ? B.body[0] : dm ? dm.w : P.w, h: B ? B.body[1] : dm ? dm.h : P.h, km: P.km, lm: P.lm, juggle: 0, anim: rnd(0, 9), phase: 1, kb: 0, brkCd: 0, hitDone: false, jumped: false, cdir: 1, cx: 0, rec: 0, atkCd: 0, bid: B ? bid : '', mv: '', mk: [], shade: !!B?.card && game.dungeon < save.cleared, end: '' };
+  const k = mob ? monMult() : { hp: 1, atk: 1 }, M = B ?? mob ?? { hp: 1, atk: 0 };
+  const hp = Math.round(M.hp * k.hp), inv = mob?.spawnInv ?? 0, body = B ? B.body : dm ? [dm.w, dm.h] : mob ? mob.body : [0, 0];
+  return { kind: type, team: 1, x, y, z: 0, vx: 0, vy: 0, vz: 0, face: hero && x > hero.x ? -1 : 1, hp, maxHp: hp, atk: Math.round(M.atk * k.atk), state: still ? 'idle' : 'spawn', st: 0, stun: 0, flash: 0, inv, cd: rnd(0.8, 1.6), w: body[0], h: body[1], km: P.km, lm: P.lm, juggle: 0, anim: rnd(0, 9), phase: 1, kb: 0, brkCd: 0, hitDone: false, jumped: false, cdir: 1, cx: 0, rec: 0, atkCd: 0, bid: B ? bid : '', mv: '', mk: [], shade: !!B?.card && game.dungeon < save.cleared, end: '' };
 }
 
 /** Switches a monster to state `s` and resets its per-state flags. */

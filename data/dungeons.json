@@ -23,9 +23,9 @@
     },
     "props": [{ "room": 1, "kind": "statue", "who": "bruno", "x": 620, "line": "d2.bruno" }],
     "rooms": [
-      [[["skeleton", 2], ["imp", 1]], [["skeleton", 1], ["imp", 2]], [["skeleton", 2], ["imp", 1]]],
-      [[["skeleton", 2], ["imp", 2]], [["skeleton", 3], ["imp", 1]], [["skeleton", 2], ["imp", 1]]],
-      [[["boss", 1], ["imp", 2]]]
+      [[["bandit", 2], ["imp", 1]], [["bandit", 2], ["skeleton", 1]], [["gunner", 1], ["bandit", 2]]],
+      [[["bandit", 2], ["gunner", 1]], [["skeleton", 2], ["imp", 2]], [["bandit", 3], ["gunner", 1]]],
+      [[["boss", 1], ["bandit", 2]]]
     ]
   },
   {
@@ -39,9 +39,9 @@
     "props": [{ "room": 1, "kind": "statue", "who": "tilly", "x": 700, "line": "d3.tilly" }, { "room": 2, "kind": "lock", "x": 900, "flag": "cage_broken" }],
     "cage": 850,
     "rooms": [
-      [[["slime", 2], ["skeleton", 1], ["imp", 1]], [["skeleton", 2], ["slime", 2]], [["slime", 2], ["imp", 2]]],
-      [[["skeleton", 2], ["imp", 2], ["slime", 1]], [["slime", 3], ["imp", 2]], [["skeleton", 2], ["imp", 1]]],
-      [[["boss", 1], ["skeleton", 1], ["imp", 1]]]
+      [[["wolf", 3]], [["skeleton", 2], ["imp", 1]], [["wolf", 2], ["slime", 2]]],
+      [[["wolf", 3], ["skeleton", 1]], [["imp", 2], ["slime", 2]], [["wolf", 3], ["imp", 1]]],
+      [[["boss", 1], ["wolf", 2]]]
     ]
   }
 ]

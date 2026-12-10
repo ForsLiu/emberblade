@@ -1,21 +1,40 @@
 {
   "slime": {
-    "name": "夜泥怪", "hp": 340, "atk": 42, "speed": 48, "gold": [6, 14], "spawnInv": 0.6, "getupInv": 0.4,
+    "name": "夜泥怪", "hp": 340, "atk": 42, "speed": 48, "gold": [6, 14], "spawnInv": 0.6, "getupInv": 0.4, "body": [20, 14], "km": 1.3, "lm": 1.15,
     "attacks": {
       "bite": { "kind": "melee", "wind": 0.4, "recover": 0, "reach": 44, "depth": 12, "half": 12, "hitDepth": 10, "top": 14, "speed": 150, "vz": 200, "cd": [1.3, 2.2], "hit": { "mult": 1, "knock": 90, "stun": 0.35 } }
     }
   },
   "skeleton": {
-    "name": "骷髅兵", "hp": 600, "atk": 78, "speed": 42, "gold": [10, 20], "spawnInv": 0.6, "getupInv": 0.4, "gap": 38,
+    "name": "骷髅兵", "hp": 600, "atk": 78, "speed": 42, "gold": [10, 20], "spawnInv": 0.6, "getupInv": 0.4, "gap": 38, "body": [16, 38], "km": 1, "lm": 1,
     "attacks": {
       "slash": { "kind": "melee", "wind": 0.5, "hitAt": 0.04, "active": 0.18, "recover": 0.55, "reach": 52, "depth": 9, "box": [0, 46, 12, 0, 40], "cd": [1.3, 2.2], "hit": { "mult": 1, "knock": 110, "stun": 0.4 } }
     }
   },
   "imp": {
-    "name": "炸弹小鬼", "hp": 300, "atk": 95, "speed": 62, "gold": [10, 22], "spawnInv": 0.6, "getupInv": 0.4, "gap": 150, "walkFrom": 200,
+    "name": "炸弹小鬼", "hp": 300, "atk": 95, "speed": 62, "gold": [10, 22], "spawnInv": 0.6, "getupInv": 0.4, "gap": 150, "walkFrom": 200, "body": [14, 22], "km": 1.25, "lm": 1.15,
     "attacks": {
       "throw": { "kind": "projectile", "wind": 0.5, "delay": 0.9, "recover": 0.35, "minReach": 70, "reach": 230, "radius": 30, "hitDepth": 14, "top": 30, "jitter": [10, 6], "cd": [2.2, 3.2], "hit": { "mult": 1, "knock": 150, "lift": 220, "stun": 0.6 } },
       "smash": { "kind": "area", "wind": 0.4, "delay": 0.6, "recover": 0.35, "reach": 70, "depth": 14, "dist": 16, "radius": 30, "hitDepth": 14, "top": 30, "cd": [2.2, 3.2], "hit": { "mult": 1, "knock": 150, "lift": 220, "stun": 0.6 } }
+    }
+    },
+  "bandit": {
+    "name": "劫匪喽啰", "hp": 520, "atk": 70, "speed": 46, "gold": [10, 18], "spawnInv": 0.6, "getupInv": 0.4, "gap": 34, "living": true, "body": [16, 36], "km": 1, "lm": 1,
+    "attacks": {
+      "club": { "kind": "melee", "wind": 0.45, "hitAt": 0.04, "active": 0.16, "recover": 0.5, "reach": 46, "depth": 9, "box": [0, 40, 12, 0, 36], "cd": [1.2, 2.0], "hit": { "mult": 1, "knock": 100, "stun": 0.4 } }
+    }
+  },
+  "gunner": {
+    "name": "火枪劫匪", "hp": 420, "atk": 90, "speed": 40, "gold": [12, 22], "spawnInv": 0.6, "getupInv": 0.4, "gap": 160, "walkFrom": 260, "living": true, "body": [16, 36], "km": 1, "lm": 1,
+    "attacks": {
+      "shot": { "kind": "line", "wind": 0.9, "recover": 0.8, "minReach": 60, "reach": 260, "depth": 10, "half": 6, "speed": 700, "cd": [2.4, 3.4], "hit": { "mult": 1, "knock": 120, "stun": 0.45 } },
+      "butt": { "kind": "melee", "wind": 0.4, "hitAt": 0.04, "active": 0.14, "recover": 0.5, "reach": 40, "depth": 10, "box": [0, 34, 12, 8, 34], "cd": [1.4, 2.2], "hit": { "mult": 0.7, "knock": 160, "stun": 0.4 } }
+    }
+  },
+  "wolf": {
+    "name": "灰狼", "hp": 380, "atk": 60, "speed": 80, "gold": [6, 14], "spawnInv": 0.6, "getupInv": 0.4, "gap": 60, "body": [28, 16], "km": 1.2, "lm": 1.1,
+    "attacks": {
+      "pounce": { "kind": "melee", "wind": 0.4, "recover": 0.3, "reach": 80, "depth": 12, "half": 14, "hitDepth": 10, "top": 16, "speed": 230, "vz": 180, "cd": [1.2, 2.0], "hit": { "mult": 1, "knock": 90, "stun": 0.35 } }
     }
   }
 }

@@ -1,4 +1,4 @@
-// Projectiles and area attacks: sword wave, ground slam, imp bombs, boss shock ring.
+// Projectiles and area attacks: sword wave, ground slam, imp bombs, 火枪劫匪 bullets, boss shock ring.
 import { random } from './rng';
 import { G, LAMP_ORANGE, ROOM } from './consts';
 import { W, sfx } from './state';
@@ -6,9 +6,9 @@ import { rnd, clamp } from './util';
 import { arcFx, dbgPush, dust, shake, stop } from './fx';
 import { hitTarget } from './combat';
 import type { AttackData, BossAttack, SlamSpec, WaveSpec } from './data';
-import { blastZone, inEllipse, smashX } from './zones';
+import { blastZone, inEllipse, inLane, shotLane, smashX } from './zones';
 import { moveTag } from './stats';
-import type { Actor, BombProj, Facing, Mon, RingProj } from './types';
+import type { Actor, BombProj, Facing, Mon, RingProj, ShotProj } from './types';
 
 /** The hero move that spawned a projectile, for damage stats. */
 const srcKey = (e: object): string => (e === W.hero && W.hero.mkey) || 'other';
@@ -55,6 +55,23 @@ export function bossRing(e: Mon, A: BossAttack): void {
   W.projs.push({ isProj: true, k: 'ring', x: e.x, y: e.y, r: 10, hitHero: false, atk: e.atk, t: 0, A, tag: moveTag(e) }); shake(7); sfx('slam'); dust(e.x, e.y, 14);
   W.parts.push({ t: 'ringfx', x: e.x, y: e.y, z: 0, r: 8, vr: 300, life: 0.3, max: 0.3, col: A.col ?? LAMP_ORANGE });
 }
+/** 火枪劫匪 fires (BACKLOG 31): a bullet leaves the muzzle along the strip it aimed (`cdir` locked when it took aim), with an orange flash. */
+export function fireShot(e: Mon, A: AttackData): void {
+  const x = e.x + e.cdir * e.w / 2;
+  W.projs.push({ isProj: true, k: 'shot', x, y: e.y, vx: e.cdir * (A.speed ?? 0), lane: shotLane(e, A), atk: e.atk, t: 0, A, hitHero: false });
+  for (let i = 0; i < 6; i++) W.parts.push({ t: 'spark', x, y: e.y, z: 22, vx: e.cdir * rnd(40, 120), vz: rnd(-20, 30), life: 0.15, max: 0.15, size: 2, col: random() < 0.5 ? '#ffb347' : LAMP_ORANGE, g: 0 });
+  for (let i = 0; i < 4; i++) W.parts.push({ t: 'smoke', x: x + e.cdir * rnd(2, 10), y: e.y, z: rnd(18, 26), vx: e.cdir * rnd(5, 20), vz: rnd(5, 15), life: 0.5, max: 0.5, size: rnd(2, 4), col: '#3b3340' });
+  shake(2); sfx('boom');
+}
+/** The bullet hits the hero once if it passes them while they stand inside its strip (the same check as the aim line); it stops at the strip's end. */
+function updateShot(p: ShotProj, dt: number): void {
+  const hero = W.hero, L = p.lane, x0 = p.x;
+  p.x = clamp(p.x + p.vx * dt, L.x0, L.x1);
+  if (!p.hitHero && hero && !hero.dead && inLane(L, hero.x, hero.y) && hero.x >= Math.min(x0, p.x) && hero.x <= Math.max(x0, p.x)) {
+    p.hitHero = true; hitTarget({ team: 1, atk: p.atk }, hero, p.A.hit, p.x - Math.sign(p.vx) * 40);
+  }
+  if (p.x <= L.x0 || p.x >= L.x1) p.dead = true;
+}
 function explode(p: BombProj): void {
   const hero = W.hero, z = blastZone(p.tx, p.ty, p.A); // the marker was drawn at the landing point
   shake(3); sfx('boom');
@@ -87,7 +104,8 @@ export function updateProjs(dt: number): void {
     } else if (p.k === 'bomb') {
       p.x += p.vx * dt; p.y += p.vy * dt; p.vz -= G * dt; p.z += p.vz * dt;
       if (p.z <= 0) { p.dead = true; explode(p); }
-    } else if (p.k === 'ring') {
+    } else if (p.k === 'shot') updateShot(p, dt);
+    else if (p.k === 'ring') {
       const max = p.A.radius ?? 0; p.r = Math.min(max, p.r + (p.A.speed ?? 0) * dt);
       updateRing(p);
       if (p.r >= max) p.dead = true;

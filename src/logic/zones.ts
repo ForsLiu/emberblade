@@ -44,3 +44,12 @@ export function beamLane(e: Mon, A: BossAttack): Lane {
   const end = clamp(e.x + e.cdir * (A.range ?? 0), 0, ROOM.w);
   return { x0: Math.min(e.x, end), x1: Math.max(e.x, end), y: e.y, depth: A.half ?? 0 };
 }
+
+/**
+ * The strip a 火枪劫匪 shot covers (BACKLOG 31): from the muzzle (its body edge) straight ahead (`cdir`, locked when it
+ * takes aim) out to `reach`, stopping at the wall, `half` px either side of its row. The aim line drawn on the floor is this strip.
+ */
+export function shotLane(e: Mon, A: AttackData): Lane {
+  const from = e.x + e.cdir * e.w / 2, end = clamp(e.x + e.cdir * (A.reach ?? 0), 0, ROOM.w);
+  return { x0: Math.min(from, end), x1: Math.max(from, end), y: e.y, depth: A.half ?? 0 };
+}
