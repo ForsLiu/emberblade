@@ -38,7 +38,7 @@ export type Scene = 'title' | 'town' | 'play';
 function state() {
   const h = W.hero;
   return {
-    // scene: id of the panel on top ('ovTitle', 'ovTown', 'ovSelect', 'ovName', 'ovStory', 'ovResult', 'ovOver', 'ovCredits'); mode stays 'title' behind menus
+    // scene: id of the panel on top ('ovTitle', 'ovTown', 'ovSelect', 'ovName', 'ovClass', 'ovStory', 'ovResult', 'ovOver', 'ovCredits'); mode stays 'title' behind menus
     mode: game.mode, scene: ui.curOv, dungeon: game.dungeon, room: game.room, rooms: rooms().length, wave: game.wave, waves: roomWaves().length, cleared: game.cleared, doorOpen: game.doorOpen,
     seed: getSeed(), fixedSeed: fixedSeed(), bot: bot.on, botStyle: bot.style,
     hero: h ? { x: h.x, y: h.y, z: h.z, hp: h.hp, maxHp: h.maxHp, mp: h.mp, maxMp: h.maxMp, state: h.state, move: h.mkey, dead: !!h.dead } : null,

@@ -164,6 +164,9 @@ test('keyboard: Enter / Space go through the menus', async ({ browser }) => {
   // BACKLOG 36: the naming panel comes first; its box has focus and Enter confirms the name
   await expect(page.locator('#ovName')).toHaveClass(/show/);
   await page.keyboard.press('Enter');
+  // BACKLOG 43: then the class panel; Enter presses 就选剑士
+  await expect(page.locator('#ovClass')).toHaveClass(/show/);
+  await page.keyboard.press('Enter');
   await expect(page.locator('#ovStory')).toHaveClass(/show/);
   await expect(page.locator('#sLine')).toHaveText('天上的星星，一直替我们挡着长夜。');
   for (let i = 0; i < 3; i++) await page.keyboard.press('Space');
