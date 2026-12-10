@@ -72,6 +72,8 @@ export interface Worn { weapon: number; armor: number; trinket: number }
 export interface Save { gold: number; bag: BagEntry[]; worn: Worn; cleared: number; best: string; mute: boolean;
   /** Indices into text.forgotten already used this cycle, so falls do not repeat one until all are used. */
   forgot: number[];
+  /** Every thing forgotten (text.forgotten indices) in the order of the falls, for 皮普的本子 (BACKLOG 35); a new game clears it. */
+  forgotLog: number[];
   /** A game has been started (set on reaching 落星镇): the title shows 继续 and 新游戏 asks before overwriting. */
   started: boolean;
   /** The ending has been seen (BACKLOG 13): the last dungeon's result goes back to 落星镇 from now on. */
@@ -84,7 +86,7 @@ export interface Save { gold: number; bag: BagEntry[]; worn: Worn; cleared: numb
  */
 export interface Flags { rescued: Record<string, true>; cage_broken: boolean; sat_down: boolean; invitation: 'cut' | 'kept' | null; seen: string[] }
 /** A fresh save: only 守灯人的旧剑, worn. */
-export const newSave = (): Save => ({ gold: 0, bag: [{ id: 0, lv: 0, fails: 0 }], worn: { weapon: 0, armor: -1, trinket: -1 }, cleared: 0, best: '', mute: false, forgot: [], started: false, finished: false, flags: { rescued: {}, cage_broken: false, sat_down: false, invitation: null, seen: [] } });
+export const newSave = (): Save => ({ gold: 0, bag: [{ id: 0, lv: 0, fails: 0 }], worn: { weapon: 0, armor: -1, trinket: -1 }, cleared: 0, best: '', mute: false, forgot: [], forgotLog: [], started: false, finished: false, flags: { rescued: {}, cage_broken: false, sat_down: false, invitation: null, seen: [] } });
 export const save: Save = newSave();
 
 export type SfxName = 'swing' | 'heavy' | 'hit' | 'crit' | 'hurt' | 'jump' | 'land' | 'skill' | 'boom' | 'slam' | 'coin' | 'pick' | 'equip' | 'clear' | 'fail' | 'roar' | 'brk';

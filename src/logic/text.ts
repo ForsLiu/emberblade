@@ -28,6 +28,8 @@ export const TextSchema = z.object({
   /** Asked before 新游戏 overwrites an existing save (BACKLOG 12). */
   confirmNew: s,
   townName: s, townMeta: s, selectTitle: s,
+  /** 皮普的本子 (docs/STORY.md M2 用的文案·界面): title, first line, the two column headings, what an empty column says. */
+  bookTitle: s, bookLine: s, bookLit: s, bookForgot: s, bookEmpty: s,
   /** 装备 and 强化 panels in 落星镇 (BACKLOG 09). */
   equipTitle: s, forgeTitle: s, slots: z.object({ weapon: s, armor: s, trinket: s }), slotEmpty: s, itemLv: s,
   bonusAtk: s, bonusHp: s, bonusCrit: s, heroStats: s, bagTitle: s, wornTag: s,

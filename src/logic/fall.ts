@@ -10,6 +10,9 @@ export function fixForgot(): void {
   const ok = raw.filter((v): v is number => Number.isInteger(v) && (v as number) >= 0 && (v as number) < n);
   save.forgot = [...new Set(ok)];
   if (save.forgot.length >= n) save.forgot = [];
+  // the notebook keeps repeats (a thing can be forgotten again in a later cycle); only bad entries go
+  const log: unknown[] = Array.isArray(save.forgotLog) ? save.forgotLog : [];
+  save.forgotLog = log.filter((v): v is number => Number.isInteger(v) && (v as number) >= 0 && (v as number) < n);
 }
 
 /** Picks a thing not used yet in this cycle, records it, and returns its index. */
@@ -17,7 +20,7 @@ export function pickForgotten(): number {
   fixForgot();
   const used = new Set(save.forgot), left = TXT.forgotten.map((_, i) => i).filter((i) => !used.has(i));
   const i = left[Math.floor(random() * left.length)] ?? 0;
-  save.forgot.push(i);
+  save.forgot.push(i); save.forgotLog.push(i);
   return i;
 }
 

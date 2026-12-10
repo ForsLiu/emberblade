@@ -96,6 +96,11 @@
   "bagTitle": "背包（点一下就穿上）",
   "wornTag": "穿着",
   "selectTitle": "选地下城",
+  "bookTitle": "皮普的本子",
+  "bookLine": "你忘了的，我都替你记着。",
+  "bookLit": "点亮的人",
+  "bookForgot": "你忘了的",
+  "bookEmpty": "还没有。",
   "resultTitle": "结算",
   "resultLine": "{name}进入{dungeon}，{time}后归来。",
   "resultSign": "——皮普 记",
@@ -134,6 +139,7 @@
     "unwear": "卸下",
     "locked": "未解锁",
     "cont": "继续",
-    "newYes": "覆盖并开始"
+    "newYes": "覆盖并开始",
+    "book": "皮普的本子"
   }
 }

@@ -5,7 +5,7 @@ import { fmt, TXT } from '../logic/text';
 import { $ } from './dom';
 import { ui } from './uiState';
 import { showOv, startGame } from './overlays';
-import { showEquip, showForge, statVars } from './town';
+import { showBook, showEquip, showForge, statVars } from './town';
 import { unlocked } from '../logic/rooms';
 import { forgeOpen } from '../logic/props';
 
@@ -83,6 +83,7 @@ export function sceneAct(a: string): boolean {
     case 'town': toTown(); return true;
     case 'depart': toSelect(); return true;
     case 'equip': showEquip(); return true;
+    case 'book': showBook(); return true;
     case 'forgePanel': if (forgeOpen()) showForge(); return true;
     case 'ending': toEnding(); return true;
     default: return false;
