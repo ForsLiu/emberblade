@@ -152,6 +152,17 @@ describe('炮火覆盖 (marks from the floor)', () => {
   });
 });
 
+describe('no dead zone (PILLARS 怪物规则 1, playtest 34)', () => {
+  it('awake and not raging, he still attacks a hero standing right next to him', () => {
+    for (const d of [20, 35, 49]) {
+      fixSeed(d); const b = baul(560, 222, -1), h = W.hero!; game.god = true; b.cd = 0.5; b.phase = 1;
+      let started = false;
+      run(8, () => { h.x = b.x - d; h.y = b.y; if (b.state === 'wind') started = true; return started; });
+      expect(started, `${d} px`).toBe(true);
+    }
+  });
+});
+
 describe('双炮齐射 (lob)', () => {
   it('two cannonballs leave together after the wind-up, their landing circles 40 apart round the hero', () => {
     const b = baul(560, 222, -1), h = W.hero!; h.x = 360; h.y = 222; game.god = true;
@@ -185,7 +196,11 @@ describe('the end of the fight', () => {
     expect(sawLeave).toBe(true); expect(b.x).toBeGreaterThan(ROOM.w);
     const toby = propsInRoom().find((e) => e.prop!.who === 'toby');
     expect(toby).toBeDefined();
-    expect(toby!.x).toBe(560 + W.D.props.behind[0]);
+    // the hero is far left of the table: he steps out at its near end and speaks only once near the hero (playtest 34)
+    expect(toby!.x).toBe(560 + W.D.props.table[0] + 10);
+    expect(game.talk.length).toBe(0);
+    run(20, () => { h.x = 300; return game.talk.length > 0; });
+    expect(Math.abs(toby!.x - h.x)).toBeLessThan(W.D.props.sayNear + 1);
     expect(game.talk.map((t) => [t.key, t.who])).toEqual([['d5.toby', 'toby'], ['d5.feed', 'hero']]);
     expect(game.talk[1].ent).toBe(h);
     run(20, () => !W.ents.includes(toby!));

@@ -108,8 +108,11 @@ function light(e: Mon, make: (x: number, y: number) => Mon): void {
 function leftBehind(e: Mon, make: (x: number, y: number) => Mon): void {
   const B = bossOf(e), s = seatData(), P = W.D.props;
   if (!B.rescues || !B.afterLines || !P.people[B.rescues]) return;
-  const p = spawnPerson(make, B.rescues, (s?.x ?? ROOM.w / 2) + P.behind[0], P.behind[1], 0);
-  for (const k of B.afterLines) { const sp = speakerOf(k, p); if (sp) say(k, sp); }
+  // out from behind the table at the point nearest the hero (playtest 34: at a fixed spot he was often off screen);
+  // his lines wait until he is near the hero (logic/props.ts)
+  const x0 = s?.x ?? ROOM.w / 2, h = W.hero, x = clamp(h ? h.x + P.behind[0] : x0 + P.behind[0], x0 + P.table[0] + 10, x0 + P.table[1] - 10);
+  const p = spawnPerson(make, B.rescues, x, P.behind[1], 0);
+  p.prop!.queue = [...B.afterLines];
 }
 
 /** The shade breaks into ink and cyan shards; a white-gold glint shows through and fades. */

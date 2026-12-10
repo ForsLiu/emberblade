@@ -6,7 +6,7 @@
 import { game, W, save, sfx, writeSave } from './state';
 import { rnd } from './util';
 import { burst, dust, stop } from './fx';
-import { say, sayOnce } from './bubbles';
+import { say, sayOnce, speakerOf } from './bubbles';
 import { recordLit } from './stats';
 import { bossSeated, seatOn, sitDown } from './seat';
 import type { PropData } from './data';
@@ -141,6 +141,8 @@ export function updateProp(e: Mon, dt: number): void {
     if (e.state === 'idle' && h && !h.dead && Math.abs(h.x - e.x) < P.planNear) { e.state = 'read'; sayOnce(p.line, e); }
     return;
   }
+  // lines waiting for the hero to be near (托比 stepping out from behind the table, BACKLOG 34)
+  if (p.queue?.length && h && Math.abs(h.x - e.x) < P.sayNear) { for (const k of p.queue) { const s = speakerOf(k, e); if (s) say(k, s); } p.queue = []; }
   // a freed captive hops out of its cart (its line was said when it was freed); a pilot climbs down from the cockpit
   if (e.state === 'lit' && (p.kind === 'captive' || p.kind === 'pilot')) {
     const T = p.kind === 'captive' ? P.hop : P.light, u = Math.min(1, e.st / (T || 1));
@@ -151,7 +153,7 @@ export function updateProp(e: Mon, dt: number): void {
     if (p.line) say(p.line, e);
   } else if (e.state === 'leave') {
     e.x -= P.walk * dt;
-    if (e.x < -e.w && !talking(e)) e.remove = true;
+    if (e.x < -e.w && !talking(e) && !p.queue?.length) e.remove = true;
   } else if (p.kind === 'seat' && e.state === 'idle' && h && !h.dead) {
     // only while its boss still waits seated (or with no boss in the room yet); a story-free bot never sits
     const inside = propRules.count && Math.abs(h.x - e.x) < e.w / 2 && Math.abs(h.y - e.y) < P.seatDepth && h.z <= 0 && (bossSeated() || !game.boss);

@@ -72,7 +72,9 @@ export interface Mark { x: number; y: number; at: number; done: boolean }
  * 'leave' (statue, freed captive, a pilot climbing down) or 'broken' (lock) or 'used' (seat); `t` the time in the seat
  * (a pilot: the height it climbs down from).
  */
-export interface PropState { kind: PropKind | 'plan' | 'pilot'; who: string; flag: string; line: string; hits: number; casts: number[]; side: number; t: number }
+export interface PropState { kind: PropKind | 'plan' | 'pilot'; who: string; flag: string; line: string; hits: number; casts: number[]; side: number; t: number;
+  /** Lines still to say once the hero is within props.json `sayNear` px (托比, BACKLOG 34). */
+  queue?: string[] }
 
 export type Actor = Hero | Mon;
 

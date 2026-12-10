@@ -21,7 +21,8 @@
   "table": [18, 220],
   "host": 262,
   "wakeCd": 0.6,
-  "behind": [120, 192],
+  "behind": [60, 192],
+  "sayNear": 140,
   "plan": [12, 4],
   "planNear": 60
 }
