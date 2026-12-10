@@ -75,6 +75,7 @@ export function enterRoom(n: number): void {
 export function beforeSeat(): void {
   const h = W.hero!, s = game.roomStart;
   enterRoom(game.room);
+  game.roomStart = s; // still the values of first entering the room, however often the hero sits (review 34)
   Object.assign(h, { state: 'idle', st: 0, z: 0, vz: 0, jvx: 0, jvy: 0, move: null, mkey: null, stun: 0, inv: 0, ...(s ?? {}) });
   h.hitDone.clear();
   Object.assign(game, { mode: 'play', talk: [], absorb: null, slow: 0, freeze: 0, combo: 0, comboT: 0 });

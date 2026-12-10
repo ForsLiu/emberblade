@@ -89,6 +89,11 @@ describe('the seat (上座)', () => {
     expect(game.boss!.state).toBe('seated');
     expect(seat()?.state).toBe('idle');
     expect(save.flags.sat_down).toBe(true);
+    // a second time, with MP regained meanwhile: still back to the values of first entering the room
+    run(2); h.mp = h.maxMp; h.hp = 1;
+    sitFor(1.2); expect(game.mode).toBe('sign');
+    beforeSeat();
+    expect([h.hp, h.mp]).toEqual([start.hp, start.mp]);
   });
 
   it('striking him starts the fight with d5.fight; after sitting it is d5.again; the seat stops counting once the fight is on', () => {

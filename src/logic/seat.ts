@@ -25,10 +25,10 @@ export function seatBoss(e: Mon): boolean {
   return true;
 }
 
-/** The hero struck the seated boss: the fight starts, with its `wake` line (the second one if the hero has sat in the seat). The seat stops counting. */
+/** The hero struck the seated boss: the fight starts (its first move after props.json `wakeCd` s at the earliest), with its `wake` line (the second one if the hero has sat in the seat). The seat stops counting. */
 export function wakeBoss(e: Mon): void {
   if (e.state !== 'seated') return;
-  e.state = 'idle'; e.st = 0; e.cd = Math.max(e.cd, 0.6);
+  e.state = 'idle'; e.st = 0; e.cd = Math.max(e.cd, W.D.props.wakeCd);
   for (const s of W.ents) if (s.prop?.kind === 'seat' && s.state === 'idle') s.state = 'off';
   const wake = W.D.bosses[e.bid]?.wake;
   game.talk = game.talk.filter((b) => b.ent !== e); // its offer gives way
