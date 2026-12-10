@@ -90,6 +90,7 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORT
     await page.evaluate(() => window.__game.goto('title'));
     await press(page, '#ovTitle button[data-act="new"]', mobile);
     await press(page, '#ovConfirm button[data-act="newYes"]', mobile);
+    await press(page, '#ovName button[data-act="nameOk"]', mobile);
     expect(await page.evaluate(() => window.__game.state().forgotLog)).toEqual([]);
     expect(errors).toEqual([]);
     await ctx.close();

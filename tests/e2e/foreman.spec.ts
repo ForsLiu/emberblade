@@ -36,6 +36,7 @@ function floorRed(page: Page): Promise<number> {
 /** From the title to 发条矿场 with the first three dungeons cleared, through the real buttons. */
 async function toMine(page: Page, tap = false): Promise<void> {
   await press(page, '#ovTitle button[data-act="new"]', tap);
+  await press(page, '#ovName button[data-act="nameOk"]', tap);
   await expect(page.locator('#ovStory')).toHaveClass(/show/);
   for (let n = 0; n < 3; n++) await press(page, '#ovStory', tap);
   await expect(page.locator('#ovTown')).toHaveClass(/show/);

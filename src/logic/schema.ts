@@ -30,7 +30,11 @@ const MoveSpec = z.object(moveFields);
 const SkillSpec = z.object({ ...moveFields, mp: num, cd: num });
 const HeroData = z.object({ name: z.string(), hp: num, mp: num, atk: num, mpRegen: num, walk: num, depthWalk: num, run: num, jump: num, crit: prob, critDmg: num,
   /** Invincibility after getting up (s, docs/PILLARS.md 状态提示). */
-  getupInv: num });
+  getupInv: num,
+  /** Longest name the player can pick on 新游戏 (characters, BACKLOG 36). */
+  nameMax: z.number().int().min(1),
+  /** Damage taken per mug of ale in the result recap's joke line (at least one mug, docs/STORY.md 结算模板). */
+  aleHurt: z.number().positive() });
 /**
  * Attack categories from docs/PILLARS.md 怪物和首领的设计规则 (each has a minimum wind-up, checked by tests/unit/attacks.test.ts):
  * melee 近身单体, sweep 近身大范围, projectile 远程投射物, line 远程直线, area 远程落点, screen 全屏或接近全屏.

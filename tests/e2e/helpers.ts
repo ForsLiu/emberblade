@@ -94,6 +94,7 @@ export async function departTo(page: Page, i = 0, tap = false): Promise<void> {
 /** From the title: 新游戏 → clicks through the opening lines → 落星镇 → 出发 → dungeon `i`. */
 export async function enterDungeon(page: Page, i = 0, tap = false): Promise<void> {
   await press(page, '#ovTitle button[data-act="new"]', tap);
+  await press(page, '#ovName button[data-act="nameOk"]', tap);
   await expect(page.locator('#ovStory')).toHaveClass(/show/);
   for (let n = 0; n < 3; n++) await press(page, '#ovStory', tap);
   await departTo(page, i, tap);

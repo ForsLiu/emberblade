@@ -3,6 +3,7 @@
 import { random } from './rng';
 import { fmt, TXT } from './text';
 import { save } from './state';
+import { recordForgot } from './stats';
 
 /** Drops invalid or duplicate entries from `save.forgot`, and starts over when every thing has been used. */
 export function fixForgot(): void {
@@ -20,7 +21,7 @@ export function pickForgotten(): number {
   fixForgot();
   const used = new Set(save.forgot), left = TXT.forgotten.map((_, i) => i).filter((i) => !used.has(i));
   const i = left[Math.floor(random() * left.length)] ?? 0;
-  save.forgot.push(i); save.forgotLog.push(i);
+  save.forgot.push(i); save.forgotLog.push(i); recordForgot(i);
   return i;
 }
 

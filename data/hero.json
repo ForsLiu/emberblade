@@ -10,5 +10,7 @@
   "jump": 330,
   "crit": 0.12,
   "critDmg": 1.6,
-  "getupInv": 0.6
+  "getupInv": 0.6,
+  "nameMax": 6,
+  "aleHurt": 50
 }
