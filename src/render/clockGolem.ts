@@ -61,15 +61,6 @@ const coreHot = (e: Mon): boolean => breakable(e) && Math.floor(game.atime * 12)
 /** 星骸魔像: a hunched pile of grey-brown crater stones, moss in the cracks, a star shard core in the chest, one huge stone fist. */
 export function drawGolem(e: Mon, sx: number, sy: number): void {
   const s = e.state, M = W.D.monsters.golem, A = e.mv === 'rock' ? M.attacks.rock : M.attacks.slam;
-  // the slam's floor crack, exactly the attack box (logic slamCrack), drawn before the body so the golem stands over it
-  const crack = slamCrack(e);
-  if (crack) {
-    const a0 = g.globalAlpha, fade = s === 'recover' ? 1 - clamp(e.st / A.recover, 0, 1) : 1, x0 = Math.min(crack.x0, crack.x1) - e.x, x1 = Math.max(crack.x0, crack.x1) - e.x;
-    g.globalAlpha = a0 * (0.4 + 0.6 * fade);
-    px(sx + x0, sy - 2, x1 - x0, 3, ROCK_D);
-    for (let x = x0; x < x1; x += 6) { const j = ((x * 7) % 5) - 2; px(sx + x, sy - 2 + j * 0.5, 4, 1, '#1a1612'); px(sx + x + 2, sy - 6 - Math.abs(j), 3, 3 + Math.abs(j), ROCK); }
-    g.globalAlpha = a0;
-  }
   g.save(); g.translate(sx, sy); g.scale(e.face, 1);
   const rot = knockRot(s) * 0.7; if (rot) { g.translate(0, -10); g.rotate(rot); g.translate(0, 10); }
   const stride = s === 'walk' ? Math.sin(e.anim * 4) * 3 : 0, k = s === 'wind' ? clamp(e.st / A.wind, 0, 1) : 0;
@@ -104,6 +95,17 @@ export function drawGolem(e: Mon, sx: number, sy: number): void {
   ell(fxp + 3, fyp + 2, 8, 7, ROCK_D); ell(fxp + 3, fyp + 1, 7, 6, ROCK); px(fxp - 1, fyp - 3, 5, 2, ROCK_L);
   if (rock) { ell(fxp + 1, fyp - 8, 6, 5, ROCK_D); ell(fxp + 1, fyp - 9, 5, 4, ROCK_L); }
   g.restore();
+}
+
+/** The slam's floor crack, exactly the attack box (logic slamCrack); drawn on the ground layer, under bodies and outside status outlines. */
+export function drawSlamCrack(e: Mon, cam: number): void {
+  const crack = slamCrack(e); if (!crack) return;
+  const A = W.D.monsters.golem.attacks.slam, a0 = g.globalAlpha, fade = e.state === 'recover' ? 1 - clamp(e.st / A.recover, 0, 1) : 1;
+  const x0 = Math.min(crack.x0, crack.x1) - cam, x1 = Math.max(crack.x0, crack.x1) - cam, sy = Math.round(e.y);
+  g.globalAlpha = a0 * (0.4 + 0.6 * fade);
+  px(x0, sy - 2, x1 - x0, 3, ROCK_D);
+  for (let x = x0; x < x1; x += 6) { const j = ((Math.round(x - x0) * 7) % 5) - 2; px(x, sy - 2 + j * 0.5, 4, 1, '#1a1612'); px(x + 2, sy - 6 - Math.abs(j), 3, 3 + Math.abs(j), ROCK); }
+  g.globalAlpha = a0;
 }
 
 /** docs/ART.md 精英霸体: a little cold cyan shield over an elite's head while its super armor is on (statusOf, the same check the hits use). */
