@@ -4,6 +4,7 @@ import { clone, dataIssues, DEFAULT_DATA } from './logic/data';
 import { save, hooks } from './logic/state';
 import { tick } from './logic/flow';
 import { Sfx } from './audio';
+import { updateTownSound } from './townAudio';
 import { resize } from './render/screen';
 import { prerender } from './render/background';
 import { prerenderTown } from './render/townScene';
@@ -42,7 +43,7 @@ function boot(): void {
   function loop(now: number): void {
     let dt = (now - last) / 1000; last = now; if (!(dt > 0)) dt = 0; if (dt > 0.1) dt = 0.1;
     acc += dt; let n = 0; while (acc >= STEP && n < 5) { tick(STEP); acc -= STEP; n++; } if (n >= 5) acc = 0;
-    render(); updatePad();
+    render(); updatePad(); updateTownSound();
     requestAnimationFrame(loop);
   }
   function init(): void { resize(); prerender(); prerenderTown(); setMute(!!save.mute); toTitle(); requestAnimationFrame((t) => { last = t; loop(t); }); }

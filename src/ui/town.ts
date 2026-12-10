@@ -1,9 +1,10 @@
-// 落星镇 panels (BACKLOG 09): 装备 (three slots and the bag) and 强化 (the worn weapon).
+// 落星镇 panels (BACKLOG 09): 装备 (three slots and the bag) and 强化 (the worn weapon); 皮普的本子 (BACKLOG 35).
 import { W, save } from '../logic/state';
 import { TIER_COL } from '../logic/consts';
 import { fmt, tierName, TXT } from '../logic/text';
 import { curEquip, forgeInfo, forgeOnce, heroAtk, heroCrit, heroMaxHp, unwear, wear, weaponLv, wornEntry } from '../logic/gear';
 import { SLOTS, type Equip } from '../logic/data';
+import { bookView } from '../logic/book';
 import { $ } from './dom';
 import { showOv } from './overlays';
 
@@ -62,6 +63,19 @@ function renderForge(m?: string): void {
   if (m !== undefined) $('fMsg').textContent = m;
 }
 export function forge(): void { const m = forgeOnce(); if (m !== null) renderForge(m); }
+
+/** 皮普的本子: the people lit and the things forgotten, in order; an empty column says 还没有。 */
+export function showBook(): void {
+  const v = bookView(save);
+  $('bkTitle').textContent = TXT.bookTitle; $('bkLine').textContent = TXT.bookLine;
+  $('bkLitT').textContent = TXT.bookLit; $('bkForgotT').textContent = TXT.bookForgot;
+  for (const [id, items] of [['bkLit', v.lit], ['bkForgot', v.forgot]] as const) {
+    const ol = $(id); ol.textContent = '';
+    for (const t of items) ol.append(el('li', t));
+    if (!items.length) ol.append(el('li', TXT.bookEmpty, 'none'));
+  }
+  showOv('ovBook');
+}
 
 export function installTown(): void {
   $('eqBag').addEventListener('click', (e) => {

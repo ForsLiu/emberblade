@@ -185,7 +185,16 @@ const PropsData = z.object({ hits: num.int().min(1), light: num.min(0), walk: nu
  * 落星镇 picture (BACKLOG 27): window-light tiers as [lit people at least, share of windows lit], 老霍克's patrol
  * [from, to] x, walking speed and how much nearer the viewer his lane is, and the street depth the people stand at.
  */
-const TownData = z.object({ tiers: z.array(z.tuple([num.int().min(0), num.min(0).max(1)])).min(1)
+/** Voices the 落星镇 ambience can play (BACKLOG 35); the synthesis is in src/townAudio.ts. */
+export const TOWN_VOICES = ['block', 'anvil', 'bell', 'gear', 'lute', 'hand', 'tin', 'drum'] as const;
+/**
+ * One ambience layer (people.json `town.sound` → this key): a voice played at `beats` (s) of every `every` s cycle,
+ * the first cycle `at` s after the sound starts; `notes` are the pitches (Hz) per beat, `vol` the loudness.
+ */
+const TownSound = z.object({ voice: z.enum(TOWN_VOICES), every: num.positive(), at: num.min(0), beats: z.array(num.min(0)).min(1),
+  notes: z.array(num.positive()).optional(), vol: num.positive().max(1) })
+  .refine((p) => p.beats.every((b) => b < p.every), '每拍都要在一圈之内（小于 every）');
+const TownData = z.object({ sounds: z.record(z.string(), TownSound), tiers: z.array(z.tuple([num.int().min(0), num.min(0).max(1)])).min(1)
   .refine((t) => t[0]?.[0] === 0 && t.every((r, i) => i === 0 || r[0] > t[i - 1][0]), '要从 0 人开始、人数从小到大排'), patrol: z.tuple([num, num]), walk: num.min(0), y: num, lane: num });
 const Dungeon = z.object({
   name: z.string(),

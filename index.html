@@ -183,12 +183,17 @@ textarea{display:block;width:100%;height:46vh;min-height:200px;font:13px/1.45 ui
 .small{font-size:14px;color:#b3a3c0;margin:6px 0 0}
 @media (max-width:600px){.stats,.keys{grid-template-columns:minmax(0,1fr)}.panel{padding:14px}}
 /* 落星镇 (BACKLOG 27): panels over the town picture sit on the right and leave its left half clear; portrait puts them under the picture */
-body[data-bg=town] :is(#ovTown,#ovSelect,#ovEquip,#ovForge,#ovStory){justify-content:flex-end;background:linear-gradient(90deg,rgba(9,6,13,0) 38%,rgba(9,6,13,.7) 58%)}
-body[data-bg=town] :is(#ovTown,#ovSelect,#ovEquip,#ovForge,#ovStory) .panel{width:min(560px,50%)}
+body[data-bg=town] :is(#ovTown,#ovSelect,#ovEquip,#ovForge,#ovBook,#ovStory){justify-content:flex-end;background:linear-gradient(90deg,rgba(9,6,13,0) 38%,rgba(9,6,13,.7) 58%)}
+body[data-bg=town] :is(#ovTown,#ovSelect,#ovEquip,#ovForge,#ovBook,#ovStory) .panel{width:min(560px,50%)}
 body[data-bg=town] #ovEquip .panel{width:min(860px,56%)}
 body[data-bg=sky] :is(#ovStory,#ovCredits){background:rgba(9,6,13,.35)}
-body.portrait[data-bg=town] :is(#ovTown,#ovSelect,#ovEquip,#ovForge,#ovStory){justify-content:center;align-items:flex-start;padding-top:calc(var(--stageH,220px) + 12px);background:linear-gradient(rgba(9,6,13,0) 30%,rgba(9,6,13,.9) 46%)}
-body.portrait[data-bg=town] :is(#ovTown,#ovSelect,#ovEquip,#ovForge,#ovStory) .panel{width:100%;max-height:calc(100% - 4px)}
+body.portrait[data-bg=town] :is(#ovTown,#ovSelect,#ovEquip,#ovForge,#ovBook,#ovStory){justify-content:center;align-items:flex-start;padding-top:calc(var(--stageH,220px) + 12px);background:linear-gradient(rgba(9,6,13,0) 30%,rgba(9,6,13,.9) 46%)}
+body.portrait[data-bg=town] :is(#ovTown,#ovSelect,#ovEquip,#ovForge,#ovBook,#ovStory) .panel{width:100%;max-height:calc(100% - 4px)}
+/* 皮普的本子 (BACKLOG 35): two columns, people lit and things forgotten */
+.book{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 16px;margin-top:8px}
+.book h3{margin:0 0 4px;font-size:16px;color:#d8c9e3}
+.book ol{margin:0;padding-left:1.4em;max-height:38vh;overflow-y:auto;font-size:15px;line-height:1.5}
+.book li.none{list-style:none;margin-left:-1.4em;color:#9a8aa8}
 /* touch: the help page only explains touch controls */
 body.touch .keys{grid-template-columns:minmax(0,1fr)}
 body.touch .keys .kb{display:none}
@@ -227,7 +232,7 @@ body.touch .keys .kb{display:none}
  <p class="note pnote">把手机横过来，画面会更大。</p>
 </div></div>
 <div class="ov" id="ovStory" data-act="storyNext"><div class="panel story"><p id="sLine"></p><p class="note" id="sHint"></p></div></div>
-<div class="ov" id="ovTown"><div class="panel" style="text-align:center"><h2 id="townName"></h2><p class="small" id="townMeta"></p><div class="row"><button class="pri" data-act="depart" data-t="depart"></button><button data-act="equip" data-t="equip"></button><button id="bForgePanel" data-act="forgePanel" data-t="forge"></button><button data-act="help" data-t="help"></button><button data-act="title" data-t="title"></button></div><p class="small" id="townNote" role="status"></p></div></div>
+<div class="ov" id="ovTown"><div class="panel" style="text-align:center"><h2 id="townName"></h2><p class="small" id="townMeta"></p><div class="row"><button class="pri" data-act="depart" data-t="depart"></button><button data-act="equip" data-t="equip"></button><button id="bForgePanel" data-act="forgePanel" data-t="forge"></button><button data-act="book" data-t="book"></button><button data-act="help" data-t="help"></button><button data-act="title" data-t="title"></button></div><p class="small" id="townNote" role="status"></p></div></div>
 <div class="ov" id="ovConfirm"><div class="panel" style="text-align:center"><p id="cfText"></p><div class="row"><button data-act="newYes" data-t="newYes"></button><button class="pri" data-act="title" data-t="back"></button></div></div></div>
 <div class="ov" id="ovSelect"><div class="panel" style="text-align:center"><h2 id="selTitle"></h2><div class="row" id="dgList"></div><div class="row"><button data-act="town" data-t="back"></button></div></div></div>
 <div class="ov" id="ovCredits"><div class="panel credits" style="text-align:center"><h2 id="crTitle"></h2><div id="crList"></div><div class="row"><button class="pri" data-act="title" data-t="title"></button></div></div></div>
@@ -241,6 +246,11 @@ body.touch .keys .kb{display:none}
 <div class="ov" id="ovForge"><div class="panel">
  <h2 id="fTitle" style="text-align:center"></h2>
  <div class="forge"><p id="fInfo"></p><div class="row" style="justify-content:flex-start;margin-top:10px"><button id="bForge" data-act="forge" data-t="forgeDo"></button></div><p id="fMsg" role="status"></p></div>
+ <div class="row"><button class="pri" data-act="town" data-t="back"></button></div>
+</div></div>
+<div class="ov" id="ovBook"><div class="panel">
+ <h2 id="bkTitle"></h2><p class="small" id="bkLine"></p>
+ <div class="book"><div><h3 id="bkLitT"></h3><ol id="bkLit"></ol></div><div><h3 id="bkForgotT"></h3><ol id="bkForgot"></ol></div></div>
  <div class="row"><button class="pri" data-act="town" data-t="back"></button></div>
 </div></div>
 <div class="ov" id="ovPause"><div class="panel" style="text-align:center"><h2 data-t="pause"></h2><div class="row"><button class="pri" data-act="resume" data-t="resume"></button><button data-act="restart" data-t="restart"></button><button data-act="help" data-t="help"></button><button data-act="edit">修改数据</button><button data-act="title" data-t="toTitle"></button></div></div></div>

@@ -21,6 +21,9 @@ import { setFlags } from './logic/flags';
 import { bubbleInfo } from './render/bubble';
 import { townInfo } from './render/town';
 import type { Flags } from './logic/state';
+import { townSound } from './townAudio';
+import { townLayers } from './logic/townSound';
+import { bookView } from './logic/book';
 
 export type Scene = 'title' | 'town' | 'play';
 
@@ -40,6 +43,8 @@ function state() {
     flags: JSON.parse(JSON.stringify(save.flags)) as Flags, bubble: bubbleInfo.cur ? { ...bubbleInfo.cur } : null, bubblesQueued: Math.max(0, game.talk.length - 1),
     // BACKLOG 27: what is behind the menus ('demo', 'town', 'sky') and what the town picture shows (people and x, lit count, window tier, guide line)
     backdrop: game.backdrop, town: townInfo.cur ? JSON.parse(JSON.stringify(townInfo.cur)) as NonNullable<typeof townInfo.cur> : null,
+    // BACKLOG 35: 落星镇 ambience (layers of the people lit, playing now, notes scheduled so far) and 皮普的本子
+    townSound: { layers: townLayers(save.flags), playing: townSound.playing, notes: townSound.notes }, book: bookView(save), forgotLog: [...save.forgotLog],
     gold: save.gold, bag: save.bag.map((b) => b.id), lvs: save.bag.map((b) => b.lv), worn: { ...save.worn }, lv: weaponLv(), atk: heroAtk(), maxHp: heroMaxHp(), crit: heroCrit(), loot: [...game.loot],
   };
 }
