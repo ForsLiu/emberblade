@@ -1,13 +1,13 @@
 {
-  "hawk": { "name": "老霍克", "hp": 6000, "atk": 130, "speed": 36, "gap": 70, "bars": 5, "gold": [180, 240], "push": 40, "pushHeavy": 110, "pushDecay": 0.85, "pushWall": 50, "brkStun": 0.6, "brkCd": 5, "rageSpeed": 1.3, "rageCd": 0.7, "armor": ["wind", "act"], "card": true, "body": [40, 66], "weak": [6, 42], "parts": { "长戟": 100, "灯钩": 100 }, "end": "light", "rescues": "hock", "skill": "S", "enter": "d1.patrol", "endLines": ["d1.lit", "d1.reply"],
+  "hawk": { "name": "老霍克", "hp": 5000, "atk": 130, "speed": 36, "gap": 70, "bars": 5, "gold": [180, 240], "push": 40, "pushHeavy": 110, "pushDecay": 0.85, "pushWall": 50, "brkStun": 0.6, "brkCd": 5, "rageSpeed": 1.3, "rageCd": 0.7, "armor": ["wind", "act"], "card": true, "body": [40, 66], "weak": [6, 42], "parts": { "长戟": 100, "灯钩": 100 }, "end": "light", "rescues": "hock", "skill": "S", "enter": "d1.patrol", "endLines": ["d1.lit", "d1.reply"],
     "attacks": {
       "sweep":  { "kind": "sweep", "do": "box", "part": "长戟", "wind": 0.7, "rageWind": 0.6, "hitAt": 0.05, "active": 0.28, "recover": 1.0, "rageRecover": 0.75, "reach": 86, "depth": 18, "box": [-6, 88, 20, 0, 60], "weight": 3, "freq": 0.2, "cd": [0.6, 1.3], "hit": { "mult": 1, "knock": 160, "lift": 220, "stun": 0.6 } },
       "thrust": { "kind": "melee", "do": "box", "part": "长戟", "wind": 0.5, "rageWind": 0.4, "hitAt": 0.04, "active": 0.2, "recover": 0.8, "rageRecover": 0.6, "minReach": 40, "reach": 100, "depth": 10, "box": [24, 100, 8, 20, 50], "weight": 2, "freq": 0.12, "cd": [0.6, 1.3], "hit": { "mult": 0.9, "knock": 130, "stun": 0.45 } },
       "spin":   { "kind": "sweep", "do": "box", "part": "灯钩", "sig": true, "wind": 0.9, "rageWind": 0.8, "hitAt": 0.06, "active": 0.4, "recover": 1.1, "rageRecover": 0.8, "reach": 92, "depth": 22, "box": [-92, 92, 22, 0, 64], "weight": 2, "freq": 0.12, "cd": [0.8, 1.4], "hit": { "mult": 1.2, "knock": 180, "lift": 240, "stun": 0.6 } },
-      "fog":    { "kind": "area", "do": "marks", "part": "夜雾", "rage": true, "wind": 0.5, "rageWind": 0.5, "delay": 0.9, "recover": 0.9, "rageRecover": 0.9, "from": "self", "marks": [[60, 0], [120, 0], [180, 0]], "stagger": 0.25, "radius": 28, "hitDepth": 12, "top": 20, "weight": 2, "freq": 0.06, "cd": [0.8, 1.4], "hit": { "mult": 0.7, "knock": 60, "stun": 0.4 } }
+      "fog":    { "kind": "area", "do": "marks", "part": "夜雾", "rage": true, "wind": 0.5, "rageWind": 0.5, "delay": 0.9, "recover": 0.9, "rageRecover": 0.9, "from": "self", "marks": [[60, 0], [120, 0], [180, 0]], "stagger": 0.25, "radius": 28, "hitDepth": 12, "top": 20, "weight": 3, "freq": 0.06, "cd": [0.8, 1.4], "hit": { "mult": 0.7, "knock": 60, "stun": 0.4 } }
     }
   },
-  "buck": { "name": "“火桶”巴克", "hp": 8400, "atk": 156, "speed": 40, "gap": 72, "bars": 5, "gold": [200, 260], "push": 40, "pushHeavy": 110, "pushDecay": 0.85, "pushWall": 50, "brkStun": 0.6, "brkCd": 5, "rageSpeed": 1.3, "rageCd": 0.7, "armor": ["wind", "act"], "card": true, "body": [44, 66], "weak": [-23, 40], "parts": { "木槌": 96 }, "end": "yield", "rescues": null, "skill": "D", "enter": "d2.buck", "endLines": ["d2.yield"], "fleeLines": ["d2.flee"],
+  "buck": { "name": "“火桶”巴克", "hp": 5200, "atk": 156, "speed": 40, "gap": 72, "bars": 5, "gold": [200, 260], "push": 40, "pushHeavy": 110, "pushDecay": 0.85, "pushWall": 50, "brkStun": 0.6, "brkCd": 5, "rageSpeed": 1.3, "rageCd": 0.7, "armor": ["wind", "act"], "card": true, "body": [44, 66], "weak": [-23, 40], "parts": { "木槌": 96 }, "end": "yield", "rescues": null, "skill": "D", "enter": "d2.buck", "endLines": ["d2.yield"], "fleeLines": ["d2.flee"],
     "attacks": {
       "maul":   { "kind": "sweep", "do": "box", "part": "木槌", "wind": 0.75, "rageWind": 0.65, "hitAt": 0.06, "active": 0.3, "recover": 1.0, "rageRecover": 0.75, "reach": 90, "depth": 20, "box": [10, 92, 22, 0, 70], "weight": 6, "freq": 0.2, "cd": [0.6, 1.3], "hit": { "mult": 1.1, "knock": 170, "lift": 240, "stun": 0.6 } },
       "keg":    { "kind": "projectile", "do": "lob", "part": "小火药桶", "wind": 0.6, "rageWind": 0.5, "delay": 1.0, "recover": 0.6, "rageRecover": 0.5, "minReach": 100, "reach": 280, "count": 1, "radius": 36, "hitDepth": 14, "top": 30, "jitter": [12, 6], "weight": 2, "freq": 0.15, "cd": [0.6, 1.3], "hit": { "mult": 0.9, "knock": 150, "lift": 220, "stun": 0.6 } },
@@ -15,18 +15,18 @@
       "kegs3":  { "kind": "projectile", "do": "lob", "part": "小火药桶", "rage": true, "wind": 0.6, "rageWind": 0.6, "delay": 1.0, "recover": 0.9, "rageRecover": 0.9, "reach": 320, "count": 3, "spread": 88, "radius": 32, "hitDepth": 14, "top": 30, "jitter": [6, 4], "weight": 4, "freq": 0.06, "cd": [0.8, 1.4], "hit": { "mult": 0.8, "knock": 140, "lift": 200, "stun": 0.5 } }
     }
   },
-  "harold": { "name": "铁笼匠哈罗德", "hp": 11400, "atk": 189, "speed": 34, "gap": 56, "bars": 6, "gold": [220, 280], "push": 40, "pushHeavy": 110, "pushDecay": 0.85, "pushWall": 50, "brkStun": 0.6, "brkCd": 5, "rageSpeed": 1.3, "rageCd": 0.7, "armor": ["wind", "act"], "card": true, "body": [34, 66], "weak": [16, 36], "parts": { "铁手套": 64 }, "end": "light", "rescues": "harold", "skill": null, "enter": "d3.tune", "endLines": ["d3.lit"], "dropLine": "d3.plan",
+  "harold": { "name": "铁笼匠哈罗德", "hp": 7000, "atk": 189, "speed": 34, "gap": 56, "bars": 6, "gold": [220, 280], "push": 40, "pushHeavy": 110, "pushDecay": 0.85, "pushWall": 50, "brkStun": 0.6, "brkCd": 5, "rageSpeed": 1.3, "rageCd": 0.7, "armor": ["wind", "act"], "card": true, "body": [34, 66], "weak": [16, 36], "parts": { "铁手套": 64 }, "end": "light", "rescues": "harold", "skill": null, "enter": "d3.tune", "endLines": ["d3.lit"], "dropLine": "d3.plan",
     "attacks": {
-      "punch": { "kind": "melee", "do": "box", "part": "铁手套", "wind": 0.5, "rageWind": 0.45, "hitAt": 0.04, "active": 0.18, "recover": 0.8, "rageRecover": 0.6, "reach": 60, "depth": 14, "box": [8, 62, 14, 10, 56], "weight": 3, "freq": 0.2, "cd": [0.6, 1.3], "hit": { "mult": 1, "knock": 140, "stun": 0.5 } },
+      "punch": { "kind": "melee", "do": "box", "part": "铁手套", "wind": 0.5, "rageWind": 0.45, "hitAt": 0.04, "active": 0.18, "recover": 0.8, "rageRecover": 0.6, "reach": 60, "depth": 14, "box": [8, 62, 14, 10, 56], "weight": 4, "freq": 0.2, "cd": [0.6, 1.3], "hit": { "mult": 1, "knock": 140, "stun": 0.5 } },
       "beam": { "kind": "line", "do": "beam", "part": "调音水晶", "sig": true, "wind": 1.0, "rageWind": 0.9, "active": 0.4, "recover": 1.1, "rageRecover": 0.8, "minReach": 70, "depth": 18, "half": 10, "range": 520, "col": "#5fd0e0", "weight": 2, "freq": 0.15, "cd": [0.8, 1.4], "hit": { "mult": 1.3, "knock": 160, "lift": 160, "stun": 0.6 } },
       "bars": { "kind": "area", "do": "marks", "part": "铁笼", "wind": 0.6, "rageWind": 0.5, "delay": 0.9, "recover": 0.9, "rageRecover": 0.7, "from": "hero", "marks": [[0, 0], [-44, 0], [44, 0]], "stagger": 0.2, "radius": 16, "hitDepth": 12, "top": 60, "weight": 2, "freq": 0.12, "cd": [0.8, 1.4], "hit": { "mult": 0.8, "knock": 60, "stun": 0.5 } },
-      "ring": { "kind": "screen", "do": "ring", "part": "调音水晶", "rage": true, "wind": 1.3, "rageWind": 1.3, "recover": 1.0, "rageRecover": 1.0, "radius": 220, "speed": 220, "band": 9, "yScale": 2.6, "top": 8, "col": "#5fd0e0", "weight": 2, "freq": 0.06, "cd": [0.8, 1.4], "hit": { "mult": 0.9, "knock": 110, "lift": 180, "stun": 0.5 } }
+      "ring": { "kind": "screen", "do": "ring", "part": "调音水晶", "rage": true, "wind": 1.3, "rageWind": 1.3, "recover": 1.0, "rageRecover": 1.0, "radius": 220, "speed": 220, "band": 9, "yScale": 2.6, "top": 8, "col": "#5fd0e0", "weight": 3, "freq": 0.06, "cd": [0.8, 1.4], "hit": { "mult": 0.9, "knock": 110, "lift": 180, "stun": 0.5 } }
     }
   },
   "foreman": {
     "name": "大工头",
-    "hp": 15000,
-    "atk": 221,
+    "hp": 4600,
+    "atk": 195,
     "speed": 26,
     "gap": 84,
     "bars": 6,
@@ -57,10 +57,10 @@
       "steam": { "kind": "sweep", "do": "box", "part": "锅炉", "rage": true, "wind": 1.0, "rageWind": 1.0, "hitAt": 0.05, "active": 0.5, "recover": 1.0, "rageRecover": 1.0, "reach": 110, "depth": 26, "box": [-110, 110, 26, 0, 50], "weight": 5, "freq": 0.06, "cd": [0.8, 1.4], "hit": { "mult": 0.9, "knock": 160, "lift": 160, "stun": 0.5 }}
     }
   },
-  "baul": {"name": "“黄铜亲王”鲍尔", "hp": 18600, "atk": 254, "speed": 30, "gap": 110, "bars": 7, "gold": [260, 320], "push": 30, "pushHeavy": 80, "pushDecay": 0.85, "pushWall": 60, "brkStun": 0.6, "brkCd": 5, "rageSpeed": 1.2, "rageCd": 0.7, "armor": ["wind", "act"], "card": true, "body": [80, 70], "weak": [-6, 14], "parts": {"蒸汽王座": 48}, "end": "yield", "rescues": "toby", "skill": null, "seat": true, "enter": "d5.offer", "wake": ["d5.fight", "d5.again"], "endLines": ["d5.yield"], "fleeLines": ["d5.leave"], "afterLines": ["d5.toby", "d5.feed"],
+  "baul": {"name": "“黄铜亲王”鲍尔", "hp": 9600, "atk": 254, "speed": 30, "gap": 110, "bars": 7, "gold": [260, 320], "push": 30, "pushHeavy": 80, "pushDecay": 0.85, "pushWall": 60, "brkStun": 0.6, "brkCd": 5, "rageSpeed": 1.2, "rageCd": 0.7, "armor": ["wind", "act"], "card": true, "body": [80, 70], "weak": [-6, 14], "parts": {"蒸汽王座": 48}, "end": "yield", "rescues": "toby", "skill": null, "seat": true, "enter": "d5.offer", "wake": ["d5.fight", "d5.again"], "endLines": ["d5.yield"], "fleeLines": ["d5.leave"], "afterLines": ["d5.toby", "d5.feed"],
     "attacks": {
       "volley": {"kind": "projectile", "do": "lob", "part": "小炮", "sig": true, "wind": 0.7, "rageWind": 0.6, "delay": 1.0, "recover": 1.2, "rageRecover": 0.6, "minReach": 0, "reach": 320, "count": 2, "spread": 40, "radius": 34, "hitDepth": 14, "top": 30, "jitter": [10, 6], "weight": 2, "freq": 0.25, "cd": [0.6, 1.3], "hit": {"mult": 1, "knock": 150, "lift": 200, "stun": 0.55}},
       "ram": {"kind": "line", "do": "dash", "part": "蒸汽王座", "wind": 0.9, "rageWind": 0.8, "recover": 1.4, "rageRecover": 0.75, "minReach": 100, "depth": 48, "speed": 280, "time": 1.2, "wall": 50, "box": [0, 44, 22, 0, 60], "weight": 4, "freq": 0.15, "cd": [0.8, 1.4], "hit": {"mult": 1, "knock": 220, "lift": 200, "stun": 0.6}},
-      "barrage": {"kind": "screen", "do": "marks", "part": "小炮", "rage": true, "wind": 1.4, "rageWind": 1.4, "delay": 0, "recover": 1.2, "rageRecover": 1.2, "from": "floor", "step": 56, "safe": 2, "safeW": 64, "stagger": 0.08, "radius": 30, "hitDepth": 36, "top": 30, "weight": 2, "freq": 0.06, "cd": [0.8, 1.4], "hit": {"mult": 0.9, "knock": 140, "lift": 200, "stun": 0.5}}
+      "barrage": {"kind": "screen", "do": "marks", "part": "小炮", "rage": true, "wind": 1.4, "rageWind": 1.4, "delay": 0, "recover": 1.2, "rageRecover": 1.2, "from": "floor", "step": 56, "safe": 2, "safeW": 64, "stagger": 0.08, "radius": 30, "hitDepth": 36, "top": 30, "weight": 3, "freq": 0.06, "cd": [0.8, 1.4], "hit": {"mult": 0.9, "knock": 140, "lift": 200, "stun": 0.5}}
     } }
 }
