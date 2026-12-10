@@ -2,7 +2,7 @@
 // lands (docs/PILLARS.md: 预警画出来的范围，就是实际的判定范围; BACKLOG 19).
 import { ROOM } from './consts';
 import { clamp } from './util';
-import type { AttackData } from './data';
+import type { AttackData, BossAttack } from './data';
 import type { Mon } from './types';
 
 /** A ground ellipse: center, half width and half depth. */
@@ -34,4 +34,13 @@ export const chargeEnd = (e: Mon, A: AttackData): number => clamp(e.x + e.cdir *
 export function chargeLane(e: Mon, A: AttackData): Lane {
   const box = A.box ?? [0, 0, 0, 0, 0], end = chargeEnd(e, A), back = e.x + e.cdir * box[0], front = end + e.cdir * box[1];
   return { x0: Math.min(back, front), x1: Math.max(back, front), y: e.y, depth: box[2] };
+}
+
+/** A ground point is inside a strip (x0 ≤ x ≤ x1, less than `depth` from its row). */
+export const inLane = (L: Lane, x: number, y: number): boolean => x >= L.x0 && x <= L.x1 && Math.abs(y - L.y) < L.depth;
+
+/** The strip a boss beam (`beam`, BACKLOG 30) covers: from the boss straight ahead (`cdir`) to the wall, at most `range` long, `half` px either side of its row. */
+export function beamLane(e: Mon, A: BossAttack): Lane {
+  const end = clamp(e.x + e.cdir * (A.range ?? 0), 0, ROOM.w);
+  return { x0: Math.min(e.x, end), x1: Math.max(e.x, end), y: e.y, depth: A.half ?? 0 };
 }

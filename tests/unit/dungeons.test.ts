@@ -1,4 +1,5 @@
 // BACKLOG 10: three dungeons with their own monsters, multipliers, bosses and drop tables; they unlock in order.
+import { M1_BOSS } from './m1boss';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { STEP } from '../../src/logic/consts';
 import { checkData, clone, dataIssues, DEFAULT_DATA, merge, type GameData } from '../../src/logic/data';
@@ -36,10 +37,12 @@ describe('the three dungeons (SPEC M1 内容)', () => {
 
   it('use the boss palettes from docs/ART.md', () => {
     const B = DEFAULT_DATA.bosses;
-    // 老霍克 and 巴克 are drawn from their cards since BACKLOG 28, 29 (the M1 palette is void for them, docs/ART.md)
+    // all three are drawn from their cards since BACKLOG 28, 29, 30 (the M1 palette is void for them, docs/ART.md); the
+    // fixture boss keeps 哈罗德's M1 palette for the M1 drawing (tests/unit/m1boss.ts)
     expect([B.hawk.card, B.hawk.colors]).toEqual([true, undefined]);
     expect([B.buck.card, B.buck.colors]).toEqual([true, undefined]);
-    expect(B.harold.colors).toEqual({ body: '#3a4a8a', light: '#5a6aa8', dark: '#252f52', accent: '#c9a24a' });
+    expect([B.harold.card, B.harold.colors]).toEqual([true, undefined]);
+    expect(M1_BOSS.colors).toEqual({ body: '#3a4a8a', light: '#5a6aa8', dark: '#252f52', accent: '#c9a24a' });
   });
 
   it('have the monsters SPEC lists: 黑泥洼 slimes and skeletons, 旧矿坑 skeletons and imps, 灰烬林 all three', () => {
@@ -135,7 +138,7 @@ describe('drop tables', () => {
     const d = clone(DEFAULT_DATA);
     d.dungeons[1].drops!.boss[2] = '月光剑';
     expect(dataIssues(d)).toEqual(['dungeons[1].drops.boss[2] 里的装备 "月光剑" 不存在（看 equipment 里的 name）']);
-    const bad = merge(clone(DEFAULT_DATA), { dungeons: [{ name: 'x', boss: 'hawk', rooms: [[[['slime', 1]]]], mult: { hp: 0, atk: 1 } }], bosses: { harold: { colors: { body: 'red' } } } }) as GameData;
+    const bad = merge(clone(DEFAULT_DATA), { dungeons: [{ name: 'x', boss: 'hawk', rooms: [[[['slime', 1]]]], mult: { hp: 0, atk: 1 } }], bosses: { harold: { colors: { body: 'red', light: '#5a6aa8', dark: '#252f52', accent: '#c9a24a' } } } }) as GameData; // a full palette with one bad colour (哈罗德 has none since BACKLOG 30)
     const m = checkData(bad);
     expect(m).toContain('dungeons[0].mult.hp 不能小于 0.1');
     expect(m).toContain('bosses.harold.colors.body');

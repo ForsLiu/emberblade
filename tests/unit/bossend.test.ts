@@ -2,7 +2,8 @@
 // the star core follows, then he walks out to the right; a replay is a star shade that shatters, says nothing and lights
 // nobody. The grey on him follows his HP.
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { STEP, ROOM } from '../../src/logic/consts';
+import { STEP, ROOM, inert } from '../../src/logic/consts';
+import { withM1 } from './m1boss';
 import { clone, DEFAULT_DATA } from '../../src/logic/data';
 import { game, W, save, newSave } from '../../src/logic/state';
 import { inp, keys } from '../../src/logic/input';
@@ -30,6 +31,7 @@ function beatBoss(): Mon {
   const b = game.boss!;
   for (let i = 0; i < 600 && b.state === 'spawn'; i++) tick(STEP);
   for (const m of W.ents) {
+    if (inert(m.kind)) continue; // not the story props (灰烬林's lock pillar)
     for (let i = 0; i < 600 && m.state === 'spawn'; i++) tick(STEP);
     if (m === b) { W.hero!.x = b.x - 40; W.hero!.y = b.y; }
     m.hp = 1; hitTarget(W.hero!, m, { mult: 1 }, W.hero!.x);
@@ -115,9 +117,10 @@ describe('replay: a star shade', () => {
   });
 
   it('has the same moves; a boss not yet drawn from its card is never a shade and keeps the old fall', () => {
-    fresh(3, 2);
+    // every real boss is drawn from its card since BACKLOG 30: the fixture boss keeps the M1 drawing (tests/unit/m1boss.ts)
+    fresh(3, 2); W.D = withM1(W.D); resetRun();
     const b = beatBoss();
-    expect([b.shade, b.end]).toEqual([false, '']);
+    expect([b.bid, b.shade, b.end]).toEqual(['m1', false, '']);
     fresh(1, 0); skipToRoom(rooms().length - 1);
     expect(game.boss!.shade).toBe(true);
     expect(Object.keys(W.D.bosses[game.boss!.bid].attacks)).toEqual(['sweep', 'thrust', 'spin', 'fog']);

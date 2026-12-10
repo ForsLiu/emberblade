@@ -171,8 +171,9 @@ describe('bubbles', () => {
     fresh(2, 1); skipToRoom(rooms().length - 1); expect(curBubble()).toBeNull();
   });
 
-  it('灰烬林 says nothing yet (its lines come with BACKLOG 30)', () => {
-    fresh(2, 2); skipToRoom(rooms().length - 1); expect(curBubble()).toBeNull();
+  it('哈罗德 says d3.tune when he arrives on the first clear of 灰烬林 (BACKLOG 30), not on a replay', () => {
+    fresh(2, 2); skipToRoom(rooms().length - 1); expect(curBubble()).toMatchObject({ key: 'd3.tune', who: 'harold', ent: game.boss });
+    fresh(3, 2); skipToRoom(rooms().length - 1); expect(curBubble()).toBeNull();
   });
 });
 

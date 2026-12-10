@@ -150,6 +150,7 @@ describe('lock pillars, the seat and captives', () => {
 
   it('a lock pillar breaks on the third hit and sets its flag', () => {
     const l = withProp({ kind: 'lock', flag: 'cage_broken' });
+    game.doorOpen = true; // only once the room is clear (BACKLOG 30; the test for that is in harold.test.ts)
     knock(l, 1); knock(l, 2); expect(save.flags.cage_broken).toBe(false);
     knock(l, 3); expect(save.flags.cage_broken).toBe(true); expect(l.state).toBe('broken');
     fresh(1, 1); W.D.dungeons[1].props = [{ room: 0, x: 300, kind: 'lock', flag: 'cage_broken' }]; save.flags.cage_broken = true; skipToRoom(0);

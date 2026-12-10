@@ -90,14 +90,15 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPO
     await expect(page.locator('#rLine')).toContainText('灰烬林');
     await expect(page.locator('#rNext')).toHaveText('继续');
     await press('#rNext');
-    for (let i = 0; i < 4; i++) {
+    // two lines since BACKLOG 30 (哈罗德's lighting and the blueprint are played in the boss room now)
+    for (let i = 0; i < 2; i++) {
       await expect(page.locator('#ovStory')).toHaveClass(/show/);
       if (i === 0) {
-        await expect(page.locator('#sLine')).toContainText('哈罗德'); await page.screenshot({ path: `${SHOTS}/${tag}_ending.png` });
+        await expect(page.locator('#sLine')).toContainText('劫匪的号角'); await page.screenshot({ path: `${SHOTS}/${tag}_ending.png` });
         // BACKLOG 27: the ending plays over a quiet night sky, no fight behind it
         expect(await backdrop(page)).toBe('sky'); expect(await stillCanvas(page), 'nothing moves behind the ending').toBe(true);
       }
-      if (i === 3) await expect(page.locator('#sLine')).toHaveText('第一章《落星边境》· 未完');
+      if (i === 1) await expect(page.locator('#sLine')).toHaveText('第一章《落星边境》· 未完');
       await press('#ovStory');
     }
     await expect(page.locator('#crTitle')).toHaveText('制作人员名单');

@@ -1,10 +1,12 @@
 // Story props (BACKLOG 26, SPEC M2 剧情事件): grey statues lit by three hits, lock pillars smashed by three hits, a seat
 // the hero stands in, and captives freed by a boss fight. Any hero attack counts as one hit, once per move; enemies never
 // hit them; they never block anyone or the door. What was not done stays for the next visit (it lives in the save flags).
+// A lock pillar only gives once the room is clear (哈罗德's cage: after the fight, never by a stray swing in it, BACKLOG 30).
+// The blueprint a lit boss leaves on the floor plays its line once the hero walks up to it.
 import { game, W, save, sfx, writeSave } from './state';
 import { rnd } from './util';
 import { burst, dust, stop } from './fx';
-import { say } from './bubbles';
+import { say, sayOnce } from './bubbles';
 import { recordLit } from './stats';
 import type { PropData } from './data';
 import type { Mon } from './types';
@@ -54,6 +56,7 @@ export const greyStatues = (): Mon[] => propsInRoom().filter((e) => e.prop!.kind
 export function propHit(e: Mon, cast: number): boolean {
   const p = e.prop, h = W.hero;
   if (!p || !propRules.count || e.state !== 'idle' || (p.kind !== 'statue' && p.kind !== 'lock') || p.casts.includes(cast)) return false;
+  if (p.kind === 'lock' && !game.doorOpen) return false;
   p.casts.push(cast); p.hits++; p.side = h && h.x < e.x ? -1 : 1;
   e.flash = 0.1; stop(0.04); sfx('hit');
   const z = e.h * 0.55;
@@ -92,9 +95,21 @@ export function freeCaptive(e: Mon): boolean {
   return true;
 }
 
-/** One step of a prop: the lit person stands, speaks and walks out to the left; the seat counts the hero standing in it. */
+/** The blueprint a lit boss leaves on the floor at x, y (BACKLOG 30, docs/ART.md 物件·图纸); `make` as in spawnProps. */
+export function dropPlan(make: (x: number, y: number) => Mon, x: number, y: number, line: string): void {
+  const e = make(x, y), [w, h] = W.D.props.plan;
+  Object.assign(e, { w, h, face: 1, state: 'idle', inv: 0 });
+  e.prop = { kind: 'plan', who: 'plan', flag: '', line, hits: 0, casts: [], side: -1, t: 0 };
+  W.ents.push(e); dust(x, y, 4);
+}
+
+/** One step of a prop: the lit person stands, speaks and walks out to the left; the seat counts the hero standing in it; the blueprint speaks once the hero is near. */
 export function updateProp(e: Mon, dt: number): void {
   const p = e.prop!, P = W.D.props, h = W.hero;
+  if (p.kind === 'plan') {
+    if (e.state === 'idle' && h && !h.dead && Math.hypot(h.x - e.x, h.y - e.y) < P.planNear) { e.state = 'read'; sayOnce(p.line, e); }
+    return;
+  }
   if (e.state === 'lit' && e.st >= (p.kind === 'statue' ? P.light : 0)) {
     e.state = 'leave'; e.st = 0; e.face = -1;
     if (p.line) say(p.line, e);
