@@ -90,7 +90,7 @@ export function drawBuck(e: Mon): void {
     px(4 - q.stride * 0.4, -16 + c * 0.5, 5, 4, P.patch);
   }
   // the keg on his back (hugged to his chest while he runs off)
-  if (!q.flee) backKeg(e, bx - 14, by - 53, P, q.fuse);
+  if (!q.flee) backKeg(e, bx - 23, by - 53, P, q.fuse);
   // a broad body in patched leather armour; the belt with its string of small kegs
   px(bx - 17, by - 52, 34, 32, P.leather); px(bx - 17, by - 52, 34, 3, P.leatherL); px(bx - 17, by - 24, 34, 4, P.leatherD);
   px(bx - 10, by - 44, 8, 7, P.patch); px(bx + 6, by - 34, 7, 6, P.patch);

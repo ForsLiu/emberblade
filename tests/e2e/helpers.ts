@@ -78,7 +78,7 @@ export function startBot(page: Page): Promise<void> {
 }
 
 /** Clicks (or taps) a real button, the way a player would. */
-async function press(page: Page, sel: string, tap: boolean): Promise<void> {
+export async function press(page: Page, sel: string, tap: boolean): Promise<void> {
   if (tap) await page.tap(sel); else await page.click(sel);
 }
 
