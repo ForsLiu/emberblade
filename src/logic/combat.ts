@@ -16,12 +16,13 @@ import { bossDown } from './absorb';
 import { bossFell } from './bossEnd';
 import { freeNext, propHit } from './props';
 import { wakeBoss } from './seat';
+import { dojoRefill, postBreakable, postDown } from './dojo';
 
 /** Where the hero stands at the start of every room. */
-export const START_X = 90;
+export const START_X = 90, START_Y = 224;
 export function makeHero(): Hero {
   const H = W.D.hero, hp = heroMaxHp();
-  return { kind: 'hero', team: 0, x: START_X, y: 224, z: 0, vx: 0, vy: 0, vz: 0, face: 1, hp, maxHp: hp, mp: H.mp, maxMp: H.mp, state: 'idle', st: 0, move: null, mkey: null, mt: 0, hitDone: new Set(), stun: 0, flash: 0, inv: 0, airAtk: false, cds: { A: 0, S: 0, D: 0, F: 0 }, backCd: 0, w: 16, h: 40, km: 1, lm: 1, juggle: 0, anim: 0, jvx: 0, jvy: 0, multiT: 0, slammed: false, waved: false, cast: 0 };
+  return { kind: 'hero', team: 0, x: START_X, y: START_Y, z: 0, vx: 0, vy: 0, vz: 0, face: 1, hp, maxHp: hp, mp: H.mp, maxMp: H.mp, state: 'idle', st: 0, move: null, mkey: null, mt: 0, hitDone: new Set(), stun: 0, flash: 0, inv: 0, airAtk: false, cds: { A: 0, S: 0, D: 0, F: 0 }, backCd: 0, w: 16, h: 40, km: 1, lm: 1, juggle: 0, anim: 0, jvx: 0, jvy: 0, multiT: 0, slammed: false, waved: false, cast: 0 };
 }
 /** A monster of kind `type`; a boss is `bid` from data/bosses.json (default: the current dungeon's), with its own final HP and attack. */
 export function makeMon(type: MonKind, x: number, y: number, bid = bossId()): Mon {
@@ -57,8 +58,9 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   const D = W.D, hero = W.hero, fromHero = a.team === 0;
   let dmg = (fromHero ? heroAtk() : a.atk!) * (h.mult || 1) * rnd(0.92, 1.08), crit = false;
   if (fromHero && random() < heroCrit()) { crit = true; dmg *= D.hero.critDmg; }
-  const post = t.kind === 'dummy';
-  dmg = Math.max(1, Math.round(dmg)); if (fromHero && !post) recordDmg(src ?? hero?.mkey ?? 'other', Math.min(dmg, Math.max(0, t.hp))); t.hp -= dmg; t.flash = 0.1; if (t === hero && game.god && t.hp < 1) t.hp = 1;
+  const post = t.kind === 'dummy', endless = t.kind === 'post' && t.post?.hp === null; // a 修炼场 post with unlimited HP counts the damage number (BACKLOG 41)
+  dmg = Math.max(1, Math.round(dmg)); if (fromHero && !post) recordDmg(src ?? hero?.mkey ?? 'other', endless ? dmg : Math.min(dmg, Math.max(0, t.hp))); if (!endless) t.hp -= dmg; t.flash = 0.1; if (t === hero && game.god && t.hp < 1) t.hp = 1;
+  if (t === hero && dojoRefill(hero)) { /* the 修炼场: no fall, the bar fills up again */ }
   const dir = t.x >= srcX ? 1 : -1;
   addNum(t, dmg, fromHero ? (crit ? 'crit' : 'dmg') : 'hurt');
   if (fromHero) { game.combo++; game.comboT = 1.8; game.comboPop = 1; if (game.combo > game.stats.maxCombo) game.stats.maxCombo = game.combo; if (!post) game.focus = t as Mon; }
@@ -70,7 +72,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   burst(t.x, t.y, t.z + t.h * 0.55, crit ? 10 : 6, crit ? '#fff1a8' : (fromHero ? '#ffd9a0' : '#ff6b6b'), crit ? 120 : 90, 0.3, crit ? 3 : 2);
   sfx(crit ? 'crit' : 'hit');
   if (post) { t.hp = t.maxHp; return true; }
-  if (t.hp <= 0) { t.hp = 0; kill(t, dir); return true; }
+  if (t.hp <= 0) { t.hp = 0; if (t.kind === 'post') postDown(t, dir); else kill(t, dir); return true; }
   if (t.kind === 'boss') {
     const M = bossOf(t);
     if (t.state === 'seated') wakeBoss(t); // striking a seated boss starts the fight (BACKLOG 34)
@@ -97,15 +99,15 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   return true;
 }
 
-/** A boss or elite (BACKLOG 32) wind-up (before a jump's take-off) can be interrupted by a heavy hit; attack frames cannot. */
-export function breakable(e: Mon): boolean { return (e.kind === 'boss' || isElite(e)) && !e.dead && e.brkCd <= 0 && e.state === 'wind' && !e.jumped; }
+/** A boss or elite (BACKLOG 32) or boss-size 修炼场 post (BACKLOG 41) wind-up (before a jump's take-off) can be interrupted by a heavy hit; attack frames cannot. */
+export function breakable(e: Mon): boolean { return postBreakable(e) || ((e.kind === 'boss' || isElite(e)) && !e.dead && e.brkCd <= 0 && e.state === 'wind' && !e.jumped); }
 
 /** Interrupts a boss or elite wind-up (a `frees` move lets a captive go): short hit-stun, cooldown before the next interrupt, a white-gold burst and "打断！". */
 function interrupt(t: Mon): void {
   const boss = t.kind === 'boss', tag = boss ? moveTag(t) : ''; if (tag) recordBossInterrupt(tag);
   // a move marked `frees` (大工头's 冲压, BACKLOG 33): interrupting it lets the next captive go
   if (boss && bossOf(t).attacks[t.mv]?.frees) freeNext(bossOf(t).captives ?? []);
-  go(t, 'interrupted'); t.vx = 0; t.vy = 0; t.brkCd = boss ? bossOf(t).brkCd : W.D.monsters[t.kind as 'golem'].brkCd ?? 0; if (boss) recordInterrupt();
+  go(t, 'interrupted'); t.vx = 0; t.vy = 0; t.brkCd = boss ? bossOf(t).brkCd : t.kind === 'post' ? W.D.dojo.brkCd : W.D.monsters[t.kind as 'golem'].brkCd ?? 0; if (boss) recordInterrupt();
   const z = t.z + t.h * 0.6;
   burst(t.x, t.y, z, 18, '#fff6d8', 160, 0.45, 3); burst(t.x, t.y, z, 10, '#e8c872', 110, 0.4, 2);
   W.parts.push({ t: 'ringfx', x: t.x, y: t.y, z: 0, r: 6, vr: 300, life: 0.3, max: 0.3, col: '#fff6d8' });

@@ -12,6 +12,7 @@ import { cleanName, PEOPLE } from '../logic/story';
 import { startGate } from '../logic/flow';
 import { chapterEndLines } from '../logic/gate';
 import { hideOv } from './overlays';
+import { endDojo } from '../logic/dojo';
 
 /** Lines being shown one per click, and where to go after the last one. */
 const story = { lines: [] as string[], i: 0, done: (): void => {} };
@@ -53,6 +54,7 @@ function nameChosen(): void {
 
 /** 落星镇; arriving here saves the game. */
 export function toTown(): void {
+  endDojo(); // leaving the 修炼场 any way puts the real save back first (BACKLOG 41)
   save.started = true; writeSave();
   $('townName').textContent = TXT.townName;
   $('townMeta').textContent = fmt(TXT.townMeta, { gold: save.gold, ...statVars(), bag: save.bag.length });

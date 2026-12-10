@@ -1,6 +1,6 @@
 // Runtime entities. Coordinates in px: x along the room, y is depth (screen row of the feet), z is height.
 import type { MonKind } from './consts';
-import type { AttackData, BossAttack, HitSpec, MoveSpec, PropKind, SkillKey } from './data';
+import type { AttackData, BossAttack, DojoSize, HitSpec, MoveSpec, PropKind, SkillKey } from './data';
 import type { Lane } from './zones';
 
 export interface Pos { x: number; y: number; z: number }
@@ -61,7 +61,14 @@ export interface Mon extends ActorBase {
   shade: boolean; end: string;
   /** Story prop only (kind 'prop', BACKLOG 26). */
   prop?: PropState;
+  /** 修炼场 post only (kind 'post', BACKLOG 41). */
+  post?: PostState;
 }
+
+/** A 修炼场 post's settings (BACKLOG 41, logic/dojo.ts): what the panel changes. `hp` null: unlimited HP. */
+export interface PostCfg { size: DojoSize; hp: number | null; armor: boolean; juggle: boolean; hitBack: boolean }
+/** A post: its settings, its number (the panel lists posts by it) and the spot (`hx`, `hy`) it stands on and walks back to. */
+export interface PostState extends PostCfg { id: number; hx: number; hy: number }
 
 /** One spot of a boss `marks` move: where (x, y), when it takes effect (`at` s into the attack), whether it has. */
 export interface Mark { x: number; y: number; at: number; done: boolean }

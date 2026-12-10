@@ -14,6 +14,7 @@ export function dropItem(k: Item['k'], v: number, e: Pos): void {
   W.items.push({ isItem: true, k, v, x: e.x + rnd(-6, 6), y: clamp(e.y + rnd(-8, 8), ROOM.top, ROOM.bot), z: Math.max(8, e.z + 10), vx: rnd(-50, 50), vy: 0, vz: rnd(140, 210), t: 0, w: 6 });
 }
 export function dropLoot(e: Mon): void {
+  if (game.dojo) return; // nothing drops in the 修炼场 (BACKLOG 41)
   const D = W.D, gold = (e.kind === 'boss' ? bossOf(e) : D.monsters[e.kind as MobKind]).gold, gv = irnd(gold[0], gold[1]), n = e.kind === 'boss' ? 8 : Math.min(3, 1 + Math.floor(gv / 10));
   for (let i = 0; i < n; i++) dropItem('gold', Math.max(1, Math.ceil(gv / n)), e);
   if (random() < (D.drops.hpPotion || 0)) dropItem('hp', 0, e);

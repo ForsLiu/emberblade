@@ -23,19 +23,26 @@ export const LAMP_ORANGE = '#ff8a2a';
  */
 export const ARMOR_RED = '#ff3b2f', ARMOR_YELLOW = '#ffd23f', INV_WHITE = '#ffffff', ARMOR_FLIP = 0.06;
 
-/** 'dummy' is the training post (BACKLOG 24), 'prop' a story prop (BACKLOG 26): never in a wave, so not in MON_KINDS. */
-export type MonKind = 'slime' | 'skeleton' | 'imp' | 'bandit' | 'gunner' | 'wolf' | 'clock' | 'golem' | 'boss' | 'dummy' | 'prop';
+/**
+ * 'dummy' is the training post (BACKLOG 24), 'prop' a story prop (BACKLOG 26), 'post' a 修炼场 post (BACKLOG 41, it can
+ * hit back): never in a wave, so not in MON_KINDS.
+ */
+export type MonKind = 'slime' | 'skeleton' | 'imp' | 'bandit' | 'gunner' | 'wolf' | 'clock' | 'golem' | 'boss' | 'dummy' | 'prop' | 'post';
 export const MON_KINDS: MonKind[] = ['slime', 'skeleton', 'imp', 'bandit', 'gunner', 'wolf', 'clock', 'golem', 'boss'];
 /** The kinds in data/monsters.json (every boss is kind 'boss' with its own entry in data/bosses.json). */
-export type MobKind = Exclude<MonKind, 'boss' | 'dummy' | 'prop'>;
+export type MobKind = Exclude<MonKind, 'boss' | 'dummy' | 'prop' | 'post'>;
 /** Not a foe: the training post and story props never fight, never count for clearing a room and never block anyone. */
 export const inert = (k: MonKind | 'hero'): k is 'dummy' | 'prop' => k === 'dummy' || k === 'prop';
+/** Kinds with no entry in data/monsters.json besides 'boss': the inert ones and the 修炼场 post (data/dojo.json). */
+export const noData = (k: MonKind | 'hero'): k is 'dummy' | 'prop' | 'post' => inert(k) || k === 'post';
 /**
  * Knockback (km) and launch (lm) multipliers of the kinds not in data/monsters.json (each small monster has its own `body`,
  * `km`, `lm` there, Q3). A boss's size comes from its data `body`; the training post and story props are never moved.
  */
-export const FIXED_KM: Record<'boss' | 'dummy' | 'prop', { km: number; lm: number }> = {
+export const FIXED_KM: Record<'boss' | 'dummy' | 'prop' | 'post', { km: number; lm: number }> = {
   boss: { km: 0.12, lm: 0 },
+  /** a 修炼场 post with 浮空倒地 on is moved like a small monster (logic/dojo.ts sets km, lm from its settings) */
+  post: { km: 0, lm: 0 },
   dummy: { km: 0, lm: 0 },
   prop: { km: 0, lm: 0 },
 };

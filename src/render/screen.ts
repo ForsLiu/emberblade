@@ -19,7 +19,8 @@ export const view = { w: VW, top: 0, x0: 0, css: 1, left: 0, topPx: 0 };
 export function resize(): void {
   const iw = innerWidth, ih = innerHeight, dpr = Math.min(3, window.devicePixelRatio || 1), portrait = ui.touchMode && ih > iw;
   document.body.classList.toggle('portrait', portrait); document.body.classList.toggle('touch', ui.touchMode);
-  const tw = ui.tuneOpen && !ui.touchMode && iw >= 900 ? 360 : 0;
+  // the tuning panel and the 修炼场 panel (BACKLOG 41) take room on the right of a wide desktop window; the 修炼场 panel sits left of the tuning one
+  const wide = !ui.touchMode && iw >= 900, tuneW = ui.tuneOpen && wide ? 360 : 0, dojoW = ui.dojoOpen && wide && document.body.classList.contains('dojo') ? 300 : 0, tw = tuneW + dojoW;
   let sc: number, vw = VW, top = 0;
   if (portrait) {
     top = PORTRAIT_STRIP; sc = iw / PORTRAIT_VIEW_W;
@@ -32,7 +33,8 @@ export function resize(): void {
   stage.style.width = cw + 'px'; stage.style.height = ch + 'px'; stage.style.left = left + 'px'; stage.style.top = portrait ? '' : topPx + 'px';
   Object.assign(view, { w: vw, top, x0: 0, css: cw / vw, left, topPx: portrait ? stage.getBoundingClientRect().top : topPx });
   document.documentElement.style.setProperty('--tuneW', tw + 'px');
-  document.documentElement.style.setProperty('--toolsR', (ui.tuneOpen && !portrait ? (tw || Math.round($('tune').getBoundingClientRect().width)) : 0) + 'px');
+  document.documentElement.style.setProperty('--dojoR', tuneW + 'px');
+  document.documentElement.style.setProperty('--toolsR', (ui.tuneOpen && !portrait ? (tw || Math.round($('tune').getBoundingClientRect().width)) : dojoW) + 'px');
   document.documentElement.style.setProperty('--stageH', ch + 'px');
   cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr); S = cv.width / vw;
 }

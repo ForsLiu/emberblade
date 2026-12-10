@@ -30,6 +30,8 @@ const MIN = pillarsMinimums();
 const attacks = (D: GameData = DEFAULT_DATA): [string, AttackData][] => [
   ...Object.entries(D.monsters).flatMap(([kind, m]) => Object.entries(m.attacks).map(([name, a]) => [`${kind}.${name}`, a] as [string, AttackData])),
   ...Object.entries(D.bosses).flatMap(([id, b]) => Object.entries(b.attacks).map(([name, a]) => [`${id}.${name}`, a] as [string, AttackData])),
+  // the 修炼场 posts' arm sweeps (BACKLOG 41)
+  ...(['mob', 'elite', 'boss'] as const).map((k) => [`dojo.${k}`, D.dojo.hitBack[k]] as [string, AttackData]),
 ];
 const bossMoves = (): [string, string, BossAttack][] =>
   Object.entries(DEFAULT_DATA.bosses).flatMap(([id, b]) => Object.entries(b.attacks).map(([name, a]) => [id, name, a] as [string, string, BossAttack]));
@@ -50,6 +52,7 @@ describe('attack data (BACKLOG 19)', () => {
       'harold.punch:melee', 'harold.beam:line', 'harold.bars:area', 'harold.ring:screen',
       'foreman.stamp:sweep', 'foreman.cart:line', 'foreman.steam:sweep',
       'baul.volley:projectile', 'baul.ram:line', 'baul.barrage:screen',
+      'dojo.mob:melee', 'dojo.elite:melee', 'dojo.boss:sweep',
     ]);
   });
 

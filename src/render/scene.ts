@@ -1,5 +1,5 @@
 // Draws one frame: backdrop, shadows, depth-sorted actors / items / projectiles, particles, then the HUD on top.
-import { LAMP_ORANGE, TIER_COL, VW, VH, inert } from '../logic/consts';
+import { LAMP_ORANGE, TIER_COL, VW, VH, noData } from '../logic/consts';
 import { drawWarnings } from './warnings';
 import { drawFog } from './hawk';
 import { drawKeg } from './buck';
@@ -22,6 +22,7 @@ import { drawCard, drawCore } from './absorb';
 import { drawBubble, drawGuideBubble } from './bubble';
 import { drawBackdrop, townInfo } from './town';
 import { drawGateBG } from './gate';
+import { drawDojoBG } from './dojo';
 import { gateLook } from '../logic/gate';
 import { ui } from '../ui/uiState';
 
@@ -32,7 +33,7 @@ function drawEnt(e: Actor, cam: number): void {
   const draw = (x: number, y: number) => { if (e.kind === 'hero') drawHero(e, x, y); else DRAW_MON[e.kind](e, x, y); };
   // status outline first, at full strength (a spawning monster fades in, its outline does not)
   drawOutline(e, sx, sy, draw);
-  const fade = e.kind === 'hero' || e.kind === 'boss' || inert(e.kind) ? 0 : W.D.monsters[e.kind].spawnInv ?? 0;
+  const fade = e.kind === 'hero' || e.kind === 'boss' || noData(e.kind) ? 0 : W.D.monsters[e.kind].spawnInv ?? 0;
   g.globalAlpha = e.state === 'spawn' && fade > 0 ? clamp(e.st / fade, 0, 1) : 1; setTint(e.flash > 0.06 ? '#ffffff' : null);
   draw(sx, sy);
   setTint(null); g.globalAlpha = 1;
@@ -111,6 +112,7 @@ export function render(): void {
   g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#0b0810'; g.fillRect(0, 0, VW, VH);
   g.setTransform(1, 0, 0, 1, 0, oy);
   if (game.gate) drawGateBG(cam); // 镇门「请帖」 (BACKLOG 37): outside the town, no dungeon wall and no door
+  else if (game.dojo) drawDojoBG(cam); // 修炼场 (BACKLOG 41): a sand yard, no door
   else { drawBG(cam); drawCage(cam); drawCaptiveCarts(cam); drawTable(cam); drawDoor(cam); }
   drawFloorFx(cam);
   const all: (Actor | Item)[] = W.ents.slice(); if (hero) all.push(hero); for (const it of W.items) all.push(it);

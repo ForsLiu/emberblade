@@ -11,6 +11,7 @@ import { smashBomb, throwBomb } from './projectiles';
 import { bossAI, pushBack } from './boss';
 import { updateFallen } from './bossEnd';
 import { approach, cdOf } from './walk';
+import { updatePost } from './dojo';
 import type { Mon } from './types';
 
 const AI: Record<MonKind, (e: Mon, dt: number) => void> = {
@@ -65,6 +66,7 @@ const AI: Record<MonKind, (e: Mon, dt: number) => void> = {
   /** The training post (BACKLOG 24) stands still and never hits back. */
   dummy() {},
   prop() {},
+  post: updatePost,
 };
 
 export function updateMon(e: Mon, dt: number): void {
@@ -72,6 +74,7 @@ export function updateMon(e: Mon, dt: number): void {
   e.anim += dt; e.st += dt; if (e.flash > 0) e.flash -= dt; if (e.inv > 0 && e.inv < 90) e.inv -= dt; if (e.cd > 0) e.cd -= dt;
   if (e.kind === 'prop') { updateProp(e, dt); return; }
   if (e.brkCd > 0) e.brkCd -= dt;
+  if (e.kind === 'post') { updatePost(e, dt); return; } // a 修炼场 post runs its own states (BACKLOG 41)
   if (e.kind === 'boss') pushBack(e, dt);
   switch (e.state) {
     case 'spawn':
@@ -94,6 +97,8 @@ export function updateMon(e: Mon, dt: number): void {
   const f = AI[e.kind]; if (f) f(e, dt);
 }
 
+/** Not pushed by the crowd: the boss, the training post and the 修炼场 posts. */
+const fixed = (e: Mon): boolean => e.kind === 'boss' || e.kind === 'dummy' || e.kind === 'post';
 /** Pushes overlapping grounded monsters apart (the boss does not move); one already taken out this frame (`remove`) pushes no one. */
 export function separate(): void {
   const ents = W.ents;
@@ -102,7 +107,7 @@ export function separate(): void {
     for (let j = i + 1; j < ents.length; j++) {
       const b = ents[j]; if (b.dead || b.remove || b.z > 0 || b.kind === 'prop') continue;
       const dx = b.x - a.x, dy = b.y - a.y, rx = (a.w + b.w) * 0.4;
-      if (Math.abs(dx) < rx && Math.abs(dy) < 6) { const p = (rx - Math.abs(dx)) * 0.5 * (dx >= 0 ? 1 : -1); if (a.kind !== 'boss' && a.kind !== 'dummy') a.x -= p * 0.5; if (b.kind !== 'boss' && b.kind !== 'dummy') b.x += p * 0.5; }
+      if (Math.abs(dx) < rx && Math.abs(dy) < 6) { const p = (rx - Math.abs(dx)) * 0.5 * (dx >= 0 ? 1 : -1); if (!fixed(a)) a.x -= p * 0.5; if (!fixed(b)) b.x += p * 0.5; }
     }
   }
 }
