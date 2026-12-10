@@ -25,6 +25,8 @@ import { seatBoss } from './seat';
 import { setBot } from './bot';
 import { gateData, gateLook, setupGate, updateGate } from './gate';
 import { endDojo, setupDojo, updateDojo } from './dojo';
+import { dojoClock } from './dojoStats';
+import { runStep, stopRun } from './dojoRun';
 
 export function nextWave(): void {
   const waves = roomWaves();
@@ -97,7 +99,7 @@ export function rating(): string {
  * the trip counters since leaving 落星镇 (falls, things forgotten, people lit, …) carry on (BACKLOG 36).
  */
 export function resetRun(keepTrip = false): void {
-  endDojo(); // any new run leaves the 修炼场 and puts the save back (BACKLOG 41)
+  endDojo(); stopRun(); // any new run leaves the 修炼场 and puts the save back (BACKLOG 41)
   W.ents = []; W.projs = []; W.parts = []; W.items = []; W.nums = [];
   resetStats(seedRun(), keepTrip);
   W.hero = makeHero();
@@ -146,7 +148,7 @@ export function update(dt: number): void {
   if (game.flashT > 0) game.flashT -= dt;
   if (game.freeSkills && hero) { hero.mp = hero.maxMp; const cds = hero.cds as Record<string, number>; for (const k in cds) cds[k] = 0; }
   if (dbg.boxes.length) { for (const b of dbg.boxes) b.life -= dt; dbg.boxes = dbg.boxes.filter((b) => b.life > 0); }
-  if (!game.gate && !game.dojo) botStep();
+  if (game.dojo) { dojoClock(dt); runStep(dt); } else if (!game.gate) botStep(); // the 修炼场 has its own clock and sequence bot (BACKLOG 42)
   updateHero(hero, dt);
   for (const e of W.ents) updateMon(e, dt);
   separate();

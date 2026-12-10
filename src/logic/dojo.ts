@@ -9,7 +9,8 @@ import { clamp } from './util';
 import { dust } from './fx';
 import { go, meleeHits, START_X, START_Y } from './combat';
 import { heroMaxHp, wornEntry } from './gear';
-import type { AttackData, Slot } from './data';
+import { clearDojoStats, dojoStats } from './dojoStats';
+import { SLOTS, type AttackData, type Slot } from './data';
 import type { Hero, Mon, PostCfg } from './types';
 
 /** The hero switches on the panel (主角). */
@@ -51,6 +52,7 @@ function standUp(e: Mon): void {
 export function setupDojo(from: 'title' | 'town', backup: string, make: (x: number, y: number) => Mon, learnAll = false): DojoRun {
   const run: DojoRun = { from, backup, sel: -1, next: 1, hero: { infMp: false, noCd: false, inv: false, learnAll }, falls: 0 };
   game.dojo = run; game.cleared = true; // no waves, no clock, the door stays shut
+  clearDojoStats(true);
   postMaker = make;
   addPost();
   return run;
@@ -198,3 +200,10 @@ export function dojoInfo() {
     posts: posts().map((e) => ({ id: e.post!.id, size: e.post!.size, hp: e.post!.hp, armor: e.post!.armor, juggle: e.post!.juggle, hitBack: e.post!.hitBack, x: e.x, y: e.y, z: e.z, w: e.w, h: e.h, curHp: e.hp, state: e.state, fallen: !!e.dead, brkCd: e.brkCd })),
   };
 }
+
+/** The 导出 object (BACKLOG 42): branch (null: not chosen yet, BACKLOG 44), worn gear (equipment ids and names), weapon level, then the damage stats. */
+export function dojoExport() {
+  const gear = Object.fromEntries(SLOTS.map((slot) => { const b = save.bag[save.worn[slot]], q = b && W.D.equipment[b.id]; return [slot, q ? { id: b.id, name: q.name } : null]; }));
+  return { branch: null as string | null, gear, lv: wornEntry('weapon')?.lv ?? 0, ...dojoStats() };
+}
+export type DojoExport = ReturnType<typeof dojoExport>;
