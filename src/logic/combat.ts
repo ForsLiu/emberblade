@@ -7,7 +7,7 @@ import { rnd } from './util';
 import { addNum, banner, burst, dbgBox, shake, stop } from './fx';
 import { dropLoot } from './loot';
 import { heroAtk, heroCrit, heroMaxHp } from './gear';
-import { moveTag, recordBossHit, recordBossInterrupt, recordDeath, recordDmg, recordInterrupt } from './stats';
+import { moveTag, recordBossHit, recordBossInterrupt, recordBreak, recordDeath, recordDmg, recordInterrupt } from './stats';
 import type { Box, HitSpec } from './data';
 import { bossId, bossOf, monMult } from './rooms';
 import type { Actor, Attacker, Facing, Hero, Mon } from './types';
@@ -104,7 +104,7 @@ export function breakable(e: Mon): boolean { return postBreakable(e) || ((e.kind
 
 /** Interrupts a boss or elite wind-up (a `frees` move lets a captive go): short hit-stun, cooldown before the next interrupt, a white-gold burst and "打断！". */
 function interrupt(t: Mon): void {
-  const boss = t.kind === 'boss', tag = boss ? moveTag(t) : ''; if (tag) recordBossInterrupt(tag);
+  const boss = t.kind === 'boss', tag = boss ? moveTag(t) : ''; if (tag) recordBossInterrupt(tag); recordBreak();
   // a move marked `frees` (大工头's 冲压, BACKLOG 33): interrupting it lets the next captive go
   if (boss && bossOf(t).attacks[t.mv]?.frees) freeNext(bossOf(t).captives ?? []);
   go(t, 'interrupted'); t.vx = 0; t.vy = 0; t.brkCd = boss ? bossOf(t).brkCd : t.kind === 'post' ? W.D.dojo.brkCd : W.D.monsters[t.kind as 'golem'].brkCd ?? 0; if (boss) recordInterrupt();

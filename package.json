@@ -12,7 +12,8 @@
     "preview": "vite preview",
     "check": "tsc --noEmit && vitest run",
     "e2e": "playwright test",
-    "balance": "vitest run --config scripts/balance/vitest.config.ts --disableConsoleIntercept"
+    "balance": "vitest run --config scripts/balance/vitest.config.ts --disableConsoleIntercept",
+    "dojo": "node scripts/dojo/dojo.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.63.0",

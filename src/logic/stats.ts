@@ -3,6 +3,7 @@
 // result: 再来 keeps them (BACKLOG 36), so the recap can tell the whole trip.
 import { tierName, TXT } from './text';
 import { game } from './state';
+import { dojoBreak, dojoHit } from './dojoStats';
 import type { Mon } from './types';
 
 /** Stats key of the move a boss is doing: `bossId.moveKey` ('' for a non-boss or no move). */
@@ -42,8 +43,10 @@ export function recordLoot(id: number): void { trip.loot.push(id); }
 export function recordJump(): void { tally.jumps++; }
 /** The hero started move `key` (atk1, A, back, …). */
 export function recordUse(key: string): void { tally.uses[key] = (tally.uses[key] || 0) + 1; }
-/** The hero's move `key` took `hp` off a monster. */
-export function recordDmg(key: string, hp: number): void { tally.dmg[key] = (tally.dmg[key] || 0) + hp; }
+/** The hero's move `key` took `hp` off a monster (in the 修炼场 the damage stats count it too, BACKLOG 42). */
+export function recordDmg(key: string, hp: number): void { tally.dmg[key] = (tally.dmg[key] || 0) + hp; dojoHit(key, hp); }
+/** A heavy hit interrupted a wind-up (any boss, elite or boss-size post; only the 修炼场 counts these, BACKLOG 42). */
+export function recordBreak(): void { dojoBreak(); }
 export function recordDeath(): void { trip.deaths++; }
 /** A heavy hit interrupted a boss wind-up (BACKLOG 16). */
 export function recordInterrupt(): void { trip.bossInterrupts++; }

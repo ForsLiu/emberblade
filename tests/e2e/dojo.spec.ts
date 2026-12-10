@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import fs from 'node:fs';
 import { collectErrors, newMobilePage, openGame, press, SHOTS, VIEWPORTS, walkTo } from './helpers';
 
 // BACKLOG 41: 修炼场 (dev mode only). Without ?dev there is no 修炼场 button on the title or in 落星镇 and ?dojo does
@@ -130,6 +131,79 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['p', VIEWPORT
     await expect(page.locator('#ovTitle')).toHaveClass(/show/);
     expect(await stored(page)).toBe(before);
 
+    expect(errors).toEqual([]);
+    await ctx.close();
+  });
+}
+
+// BACKLOG 42: 伤害统计 in the panel. After a few real hits the panel shows what __game.dojo.stats() says; 计时打桩 and
+// 清零 bring it to 0; the sequence bot's numbers show up too; 导出 downloads a JSON with every field.
+for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['p', VIEWPORTS.portrait, true]] as const) {
+  test(`${tag}: 修炼场 damage stats, timer, clear and export`, async ({ browser }) => {
+    const { ctx, page } = mobile ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
+    const errors = collectErrors(page, `${tag} `);
+    await page.goto('./?dev&dojo&learn=all');
+    await page.waitForFunction(() => !!window.__game?.state().dojo);
+    await page.evaluate(() => window.__game.seed(42));
+    const stats = () => page.evaluate(() => window.__game.dojo.stats());
+    /** The panel shows the numbers of __game.dojo.stats() (total, per second, combo, biggest hit, interrupts, one row per move). */
+    const panelMatches = async (): Promise<void> => {
+      await expect.poll(async () => {
+        const s = await stats();
+        const shown = await page.evaluate(() => ['total', 'dps', 'maxCombo', 'maxHit', 'interrupts'].map((k) => document.getElementById('dkN_' + k)!.textContent));
+        const rows = await page.locator('#dkMoves tbody tr').evaluateAll((trs) => trs.map((tr) => [(tr as HTMLElement).dataset.move, tr.children[1].textContent, tr.children[2].textContent]));
+        const want = Object.entries(s.moves as Record<string, { hits: number; dmg: number }>).sort((a, b) => b[1].dmg - a[1].dmg).map(([k, m]) => [k, String(m.hits), String(Math.round(m.dmg))]);
+        return JSON.stringify([shown, rows]) === JSON.stringify([[String(Math.round(s.total)), s.dps.toFixed(1), String(s.maxCombo), String(s.maxHit), String(s.interrupts)], want]);
+      }).toBe(true);
+    };
+
+    if (mobile) await press(page, '#dkToggle', true);
+    await expect(page.locator('#dkNums')).toBeVisible();
+    await expect(page.locator('#dkZero')).toHaveText('清零');
+    await expect(page.locator('#dkExport')).toHaveText('导出');
+    await expect(page.locator('#dojo [data-timer]')).toHaveText(['10 秒', '30 秒', '60 秒']);
+    if (mobile) await press(page, '#dkToggle', true); // fold it to play
+
+    // a few real hits
+    await hitPost(page);
+    await page.waitForTimeout(400);
+    const s1 = await stats();
+    expect(s1.total).toBeGreaterThan(0); expect(s1.moves.atk1.hits).toBeGreaterThan(0); expect(s1.maxCombo).toBeGreaterThan(0);
+    if (mobile) await press(page, '#dkToggle', true);
+    await panelMatches();
+
+    // 计时打桩: armed, waiting for the next hit, numbers at 0
+    await press(page, '#dojo [data-timer="10"]', mobile);
+    await expect(page.locator('#dojo [data-timer="10"]')).toHaveClass(/on/);
+    expect(await stats()).toMatchObject({ total: 0, timer: { len: 10, state: 'armed' } });
+    await panelMatches();
+    await press(page, '#dkZero', mobile);
+    expect(await stats()).toMatchObject({ total: 0, timer: { state: 'off' } });
+    await expect(page.locator('#dojo [data-timer="10"]')).not.toHaveClass(/on/);
+
+    // the sequence bot (real inputs) for 4 s of game time against a boss-size post
+    const r = await page.evaluate(() => window.__game.dojo.run({ seq: ['atk', 'atk', 'atk', 'A', 'F'], seconds: 4, post: 'boss' }));
+    expect(r.time).toBe(4); expect(r.timer.state).toBe('done');
+    expect(r.moves.atk3.hits).toBeGreaterThan(0); expect(r.moves.A.hits).toBeGreaterThan(0);
+    expect((await page.evaluate(() => window.__game.state().dojo.posts)).map((p: { size: string }) => p.size)).toEqual(['boss']);
+    await panelMatches();
+    await page.locator('#dkMoves').scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `${SHOTS}/${tag}_dojo_stats.png` });
+
+    // 导出: a JSON file with the branch, gear, enhance level, time and every move
+    const [dl] = await Promise.all([page.waitForEvent('download'), press(page, '#dkExport', mobile)]);
+    expect(dl.suggestedFilename()).toBe('dojo-stats.json');
+    const json = JSON.parse(fs.readFileSync((await dl.path())!, 'utf8'));
+    expect(json).toEqual(await page.evaluate(() => window.__game.dojo.export()));
+    for (const k of ['branch', 'gear', 'lv', 'time', 'total', 'dps', 'maxCombo', 'maxHit', 'interrupts', 'skipped', 'timer', 'moves']) expect(json, k).toHaveProperty(k);
+    expect(Object.keys(json.gear)).toEqual(['weapon', 'armor', 'trinket']);
+    expect(json).toMatchObject({ branch: null, lv: 0, time: 4, total: r.total });
+    for (const m of Object.values(json.moves as Record<string, object>)) expect(Object.keys(m).sort()).toEqual(['dmg', 'hits', 'share']);
+
+    // 清零 after all that
+    await press(page, '#dkZero', mobile);
+    expect(await stats()).toMatchObject({ total: 0, moves: {}, maxCombo: 0 });
+    await panelMatches();
     expect(errors).toEqual([]);
     await ctx.close();
   });
