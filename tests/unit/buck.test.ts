@@ -147,7 +147,7 @@ describe('巴克: first clear, he yields and runs off', () => {
     expect(runStats().lit).toBe(0);
   });
 
-  it('he leaves only after his HP is 0, and he never backs off while fighting', () => {
+  it('he yields and leaves only after his HP is 0', () => {
     fresh(1, 1); skipToRoom(rooms().length - 1);
     const b = game.boss!; game.god = true;
     run(30, () => { if (b.end === 'flee' || b.end === 'yield') expect(b.hp).toBeLessThanOrEqual(0); });

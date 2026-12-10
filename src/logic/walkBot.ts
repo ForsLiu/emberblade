@@ -23,6 +23,8 @@ export const walkCfg = {
   keep: [110, 230] as [number, number],
   /** Chance, at each fresh keep distance, to stay inside the shortest throwing range of a boss that throws (it cannot throw that close). */
   inside: 0.5,
+  /** How far inside that shortest throwing range it stands (px). */
+  insideMargin: 12,
   /** Per-step chances while attacking: jump for an air slash, cast a skill. */
   jumpRate: 0.012, skillRate: 0.02,
 };
@@ -109,7 +111,7 @@ function heavy(h: Hero, dir: number): void {
 /** Just inside the shortest `minReach` of the boss's throws (it cannot throw at a hero that close); Infinity when it has none. */
 function throwInside(b: Mon): number {
   let r = Infinity;
-  for (const A of Object.values(W.D.bosses[b.bid]?.attacks ?? {})) if (A.kind === 'projectile' && !A.rage && A.minReach) r = Math.min(r, A.minReach - 12);
+  for (const A of Object.values(W.D.bosses[b.bid]?.attacks ?? {})) if (A.kind === 'projectile' && !A.rage && A.minReach) r = Math.min(r, A.minReach - walkCfg.insideMargin);
   return r;
 }
 
