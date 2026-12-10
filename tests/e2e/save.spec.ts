@@ -11,7 +11,7 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPO
     const errors = collectErrors(page, `${tag} `);
     const press = (sel: string) => (tap ? page.tap(sel) : page.click(sel));
     await openGame(page);
-    // no save yet: no 继续, and 新游戏 goes straight to the opening lines
+    // no save yet: no 继续, and 新游戏 goes straight to naming, then the opening lines
     await expect(page.locator('#tCont')).toBeHidden();
     await press('#ovTitle button[data-act="new"]');
     await press('#ovName button[data-act="nameOk"]');
