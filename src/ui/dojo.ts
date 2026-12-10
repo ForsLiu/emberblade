@@ -1,0 +1,134 @@
+// 修炼场 panel (BACKLOG 41, dev mode only): a plain DOM panel like the tuning panel. Desktop: on the right, folds up to
+// its header. Touch: folded into one 修炼场 button; opened, it covers the lower part of the screen on the joystick side
+// (portrait: the lower half, the touch pad hidden meanwhile). Words from data/text.json `dojo`.
+import { game, W, save } from '../logic/state';
+import { TXT } from '../logic/text';
+import { SLOTS, DOJO_SIZES, type DojoSize, type Slot } from '../logic/data';
+import { addPost, clearPosts, endDojo, posts, removePost, resetDojo, selectPost, selPost, setGear, setHeroSw, setLv, setPost, type DojoHero } from '../logic/dojo';
+import { startDojo } from '../logic/flow';
+import { wornEntry } from '../logic/gear';
+import { resize, view } from '../render/screen';
+import { $ } from './dom';
+import { ui } from './uiState';
+import { hideOv, toTitle } from './overlays';
+import { toTown } from './scenes';
+
+const panel = (): HTMLElement => $('dojo');
+let built = false, shown = false;
+
+const HERO_SW: [keyof DojoHero, keyof typeof TXT.dojo][] = [['infMp', 'infMp'], ['noCd', 'noCd'], ['inv', 'inv'], ['learnAll', 'learnAll']];
+
+function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, ...kids: (Node | string)[]): HTMLElementTagNameMap[K] {
+  const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e;
+}
+/** A checkbox row; `on` runs with the new value (focus leaves the box, so the game keys work again). */
+function check(id: string, label: string, on: (v: boolean) => void): HTMLLabelElement {
+  const box = el('input', { type: 'checkbox', id });
+  box.addEventListener('change', () => { on(box.checked); box.blur(); sync(); });
+  return el('label', {}, box, label);
+}
+function select(id: string, opts: [string, string][], on: (v: string) => void): HTMLSelectElement {
+  const s = el('select', { id });
+  for (const [v, t] of opts) s.append(el('option', { value: v, textContent: t }));
+  s.addEventListener('change', () => { on(s.value); s.blur(); sync(); });
+  return s;
+}
+
+function build(): void {
+  const T = TXT.dojo, p = panel(); p.textContent = '';
+  const head = el('div', { className: 'dh' },
+    el('button', { id: 'dkToggle', className: 'sm', textContent: T.title, onclick: () => setOpen(!ui.dojoOpen) }),
+    el('button', { id: 'dkLeave', className: 'sm', textContent: T.leave, onclick: leave }));
+  const hp = el('input', { type: 'number', id: 'dkHp', min: '1', step: '100' });
+  hp.addEventListener('change', () => { const v = Number(hp.value); if (v >= 1) setPost({ hp: v }); hp.blur(); sync(); });
+  const equipOpts = (slot: Slot): [string, string][] => [
+    ...(slot === 'weapon' ? [] : [['-1', TXT.slotEmpty] as [string, string]]),
+    ...W.D.equipment.flatMap((q, i): [string, string][] => (q.slot === slot ? [[String(i), q.name]] : [])),
+  ];
+  const lvOpts: [string, string][] = Array.from({ length: W.D.enhance.max + 1 }, (_, i) => [String(i), '+' + i]);
+  const body = el('div', { className: 'db', id: 'dkBody' },
+    el('h4', { textContent: T.post }),
+    el('div', { className: 'dr' },
+      el('button', { id: 'dkAdd', className: 'sm', textContent: T.add, onclick: () => { addPost(); sync(); } }),
+      el('button', { id: 'dkDel', className: 'sm', textContent: T.del, onclick: () => { removePost(); sync(); } }),
+      el('button', { id: 'dkClear', className: 'sm', textContent: T.clear, onclick: () => { clearPosts(); sync(); } })),
+    el('div', { className: 'dr', id: 'dkPosts' }),
+    el('label', {}, T.size, select('dkSize', DOJO_SIZES.map((k) => [k, T.sizes[k]]), (v) => setPost({ size: v as DojoSize }))),
+    el('label', {}, T.hp, check('dkInf', T.inf, (v) => setPost({ hp: v ? null : W.D.dojo.hp })), hp),
+    check('dkArmor', T.armor, (v) => setPost({ armor: v })),
+    check('dkJuggle', T.juggle, (v) => setPost({ juggle: v })),
+    check('dkHit', T.hitBack, (v) => setPost({ hitBack: v })),
+    el('h4', { textContent: T.hero }),
+    ...HERO_SW.map(([k, t]) => check('dk_' + k, T[t] as string, (v) => setHeroSw({ [k]: v }))),
+    el('h4', { textContent: T.gear }),
+    ...SLOTS.map((slot) => el('label', {}, TXT.slots[slot], select('dkGear_' + slot, equipOpts(slot), (v) => setGear(slot, Number(v))))),
+    el('label', {}, T.lv, select('dkLv', lvOpts, (v) => setLv(Number(v)))),
+    el('div', { className: 'dr' }, el('button', { id: 'dkReset', className: 'sm pri', textContent: T.reset, onclick: () => { resetDojo(); sync(); } })));
+  p.append(head, body);
+  built = true;
+}
+
+/** Brings the panel in line with the 修炼场 state (the posts, the selected one's settings, the switches, the gear). */
+export function sync(): void {
+  const run = game.dojo; if (!run || !built) return;
+  const list = $('dkPosts'); list.textContent = '';
+  for (const e of posts()) {
+    const id = e.post!.id, b = el('button', { className: 'sm' + (id === run.sel ? ' on' : ''), textContent: TXT.dojo.post + ' ' + id });
+    b.dataset.post = String(id); b.addEventListener('click', () => { selectPost(id); sync(); });
+    list.append(b);
+  }
+  const P = selPost()?.post;
+  for (const id of ['dkSize', 'dkInf', 'dkHp', 'dkArmor', 'dkJuggle', 'dkHit', 'dkDel']) $<HTMLInputElement>(id).disabled = !P;
+  $<HTMLButtonElement>('dkAdd').disabled = posts().length >= W.D.dojo.maxPosts;
+  if (P) {
+    $<HTMLSelectElement>('dkSize').value = P.size;
+    $<HTMLInputElement>('dkInf').checked = P.hp === null;
+    const hp = $<HTMLInputElement>('dkHp'); hp.disabled = P.hp === null; hp.value = String(P.hp ?? W.D.dojo.hp);
+    $<HTMLInputElement>('dkArmor').checked = P.armor; $<HTMLInputElement>('dkJuggle').checked = P.juggle; $<HTMLInputElement>('dkHit').checked = P.hitBack;
+  }
+  for (const [k] of HERO_SW) $<HTMLInputElement>('dk_' + k).checked = run.hero[k];
+  for (const slot of SLOTS) { const b = save.bag[save.worn[slot]]; $<HTMLSelectElement>('dkGear_' + slot).value = String(b && W.D.equipment[b.id]?.slot === slot ? b.id : -1); }
+  $<HTMLSelectElement>('dkLv').value = String(wornEntry('weapon')?.lv ?? 0);
+}
+
+/** Opens or folds the panel (desktop: the game view makes room for it). */
+export function setOpen(open: boolean): void {
+  ui.dojoOpen = open; panel().classList.toggle('open', open); document.body.classList.toggle('dojoOpen', open && !!game.dojo);
+  $('dkToggle')?.setAttribute('aria-expanded', String(open));
+  resize();
+}
+
+/** Shows the panel while in the 修炼场 and takes it away otherwise (main.ts calls this every frame; it only acts on a change). */
+export function updateDojoPanel(): void {
+  const on = !!game.dojo;
+  if (on === shown) return;
+  shown = on; if (on && !built) build();
+  panel().hidden = !on; document.body.classList.toggle('dojo', on);
+  setOpen(on && !ui.touchMode);
+  if (on) sync();
+}
+
+/** The 修炼场 button on the title and in 落星镇 (only with ?dev). */
+export function enterDojo(learnAll = false): void {
+  if (!document.body.classList.contains('dev')) return;
+  startDojo(ui.curOv === 'ovTown' ? 'town' : 'title', learnAll);
+  hideOv(); updateDojoPanel(); sync();
+}
+/** 离开: back to where the 修炼场 was entered from, with the save as it was. */
+export function leave(): void {
+  const from = endDojo(); if (!from) return;
+  updateDojoPanel();
+  if (from === 'town') toTown(); else toTitle();
+}
+
+/** Clicking (tapping) a post on the screen selects it. */
+function pick(ev: PointerEvent): void {
+  if (!game.dojo || game.mode !== 'play') return;
+  const r = $('cv').getBoundingClientRect(), x = (ev.clientX - r.left) / view.css + view.x0 + game.camX, y = (ev.clientY - r.top) / view.css - view.top;
+  const e = posts().find((p) => Math.abs(x - p.x) <= p.w / 2 + 4 && y <= p.y + 4 && y >= p.y - p.z - p.h - 4);
+  if (e) { selectPost(e.post!.id); sync(); }
+}
+
+export function installDojo(): void {
+  $('cv').addEventListener('pointerdown', pick);
+}

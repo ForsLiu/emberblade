@@ -25,6 +25,10 @@ import type { Flags } from './logic/state';
 import { townSound } from './townAudio';
 import { townLayers } from './logic/townSound';
 import { bookView } from './logic/book';
+import { addPost, dojoInfo, resetDojo, selectPost, setGear, setHeroSw, setLv, setPost, type DojoHero } from './logic/dojo';
+import { enterDojo, leave as leaveDojo, sync as syncDojo } from './ui/dojo';
+import type { PostCfg } from './logic/types';
+import type { Slot } from './logic/data';
 
 export type Scene = 'title' | 'town' | 'play';
 
@@ -50,6 +54,8 @@ function state() {
     name: heroName(),
     // BACKLOG 37: the gate scene 「请帖」 (progress, the banner pole, the letter, everyone standing there with their facing)
     gate: game.gate ? { ...game.gate, ...gateCast() } : null,
+    // BACKLOG 41: the 修炼场 (posts and their settings, hero switches, how often the HP ran out), null outside it
+    dojo: dojoInfo(),
     gold: save.gold, bag: save.bag.map((b) => b.id), lvs: save.bag.map((b) => b.lv), worn: { ...save.worn }, lv: weaponLv(), atk: heroAtk(), maxHp: heroMaxHp(), crit: heroCrit(), loot: [...game.loot],
   };
 }
@@ -95,6 +101,25 @@ export function installDebugApi(win: { __game?: unknown }): void {
     },
     /** Fixes the seed for following runs (null: a new seed each run). Returns the current run's seed. */
     seed(n?: number | null): number { if (n !== undefined) fixSeed(n); return getSeed(); },
+    /**
+     * 修炼场 (BACKLOG 41, dev mode): `enter` (from the scene on screen; `learnAll`), `leave` (back with the save as it was),
+     * `post` adds a post (returns its id, -1 at the limit), `set` changes the selected post (`sel` picks another first),
+     * the hero switches and the gear on the save copy (equipment ids, -1 empty; `lv` the weapon level), `reset` 一键复位.
+     */
+    dojo: {
+      enter(opts: { learnAll?: boolean } = {}): void { enterDojo(!!opts.learnAll); },
+      leave(): void { leaveDojo(); },
+      post(cfg: Partial<PostCfg> = {}): number { const id = addPost(cfg); syncDojo(); return id; },
+      set(p: { sel?: number; post?: Partial<PostCfg>; hero?: Partial<DojoHero>; gear?: Partial<Record<Slot, number>>; lv?: number } = {}): void {
+        if (p.sel !== undefined) selectPost(p.sel);
+        if (p.post) setPost(p.post);
+        if (p.hero) setHeroSw(p.hero);
+        for (const [slot, id] of Object.entries(p.gear ?? {})) setGear(slot as Slot, id);
+        if (p.lv !== undefined) setLv(p.lv);
+        syncDojo();
+      },
+      reset(): void { resetDojo(); syncDojo(); },
+    },
     /** Statistics of the current run. */
     stats: runStats,
   };

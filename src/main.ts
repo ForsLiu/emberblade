@@ -17,6 +17,7 @@ import { showDataError } from './ui/dataError';
 import { installDebugApi } from './debugApi';
 import { installScenes, toChapterEnd } from './ui/scenes';
 import { installTown } from './ui/town';
+import { enterDojo, installDojo, updateDojoPanel } from './ui/dojo';
 import { fixSeed } from './logic/rng';
 import { textIssues, TXT } from './logic/text';
 import { PEOPLE, STORY, storyIssues } from './logic/story';
@@ -38,16 +39,22 @@ function boot(): void {
   installControls();
   installScenes();
   installTown();
+  installDojo();
 
   // Fixed 1/60 s steps; at most 5 per frame, dropping the backlog after a long stall
   let acc = 0, last = 0;
   function loop(now: number): void {
     let dt = (now - last) / 1000; last = now; if (!(dt > 0)) dt = 0; if (dt > 0.1) dt = 0.1;
     acc += dt; let n = 0; while (acc >= STEP && n < 5) { tick(STEP); acc -= STEP; n++; } if (n >= 5) acc = 0;
-    render(); updatePad(); updateTownSound();
+    render(); updatePad(); updateTownSound(); updateDojoPanel();
     requestAnimationFrame(loop);
   }
-  function init(): void { resize(); prerender(); prerenderTown(); setMute(!!save.mute); toTitle(); requestAnimationFrame((t) => { last = t; loop(t); }); }
+  function init(): void {
+    resize(); prerender(); prerenderTown(); setMute(!!save.mute); toTitle();
+    // ?dev&dojo goes straight into the 修炼场 (&learn=all: every skill known); without ?dev the parameter does nothing (BACKLOG 41)
+    if (params.has('dev') && params.has('dojo')) enterDojo(params.get('learn') === 'all');
+    requestAnimationFrame((t) => { last = t; loop(t); });
+  }
 
   // Debug hook for tests and playtesting; ?seed=123 in the URL fixes the seed of every run
   const win = window as unknown as {

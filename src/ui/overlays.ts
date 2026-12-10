@@ -20,6 +20,8 @@ import { DATA_KEY } from './persist';
 import { dataReplaced, toggleTune } from './tune';
 import { toEndingNext, sceneAct } from './scenes';
 import { forge } from './town';
+import { enterDojo } from './dojo';
+import { resetDojo } from '../logic/dojo';
 
 export const skillBtns = [...document.querySelectorAll<HTMLElement>('.b[data-k]')];
 
@@ -36,6 +38,7 @@ export function toTitle(): void { game.mode = 'title'; game.backdrop = 'demo'; d
 /** Page title, title screen and skill names from data/ (index.html only has placeholders). */
 export function applyStaticText(): void {
   document.title = TXT.pageTitle; $('tLogo').textContent = TXT.title; $('tSub').textContent = TXT.subtitle;
+  $('tDojo').textContent = TXT.dojo.title; $('bDojo').textContent = TXT.dojo.title; // dev mode only (BACKLOG 41)
   document.querySelectorAll<HTMLElement>('[data-t]').forEach((e) => { e.textContent = TXT.ui[e.dataset.t!] ?? ''; });
   syncSkillNames();
 }
@@ -110,7 +113,7 @@ export function act(a: string): void {
   switch (a) {
     case 'again': startGame(game.dungeon, true); break;
     // 重新开始 in the gate scene 「请帖」 starts the gate over, not the last dungeon (review 37)
-    case 'restart': if (game.gate) { startGate(); hideOv(); } else startGame(game.dungeon, true); break;
+    case 'restart': if (game.gate) { startGate(); hideOv(); } else if (game.dojo) { resetDojo(); game.mode = 'play'; hideOv(); } else startGame(game.dungeon, true); break;
     case 'resume': resume(); break;
     case 'unsit': unsit(); break;
     case 'title': toTitle(); break;
@@ -125,5 +128,6 @@ export function act(a: string): void {
     case 'fs': toggleFS(); break;
     case 'menu': setMenu(!$('tools').classList.contains('open')); break;
     case 'tune': toggleTune(); break;
+    case 'dojo': enterDojo(); break;
   }
 }

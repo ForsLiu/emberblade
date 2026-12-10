@@ -16,6 +16,7 @@ import { bossOf } from '../logic/rooms';
 import { bossMove } from '../logic/boss';
 import { breakable } from '../logic/combat';
 import { drawDummy } from './absorb';
+import { drawPost } from './dojo';
 import { drawProp } from './props';
 import { drawBandit, drawGunner, drawWolf } from './bandits';
 import { drawClock, drawGolem } from './clockGolem';
@@ -139,4 +140,4 @@ function drawBoss(e: Mon, sx: number, sy: number): void {
 
 /** A story prop; captives and a pilot (BACKLOG 33) are drawn as people with render/foreman.ts. */
 const drawStoryProp = (e: Mon, sx: number, sy: number): void => { if (e.prop?.kind === 'captive' || e.prop?.kind === 'pilot') drawCaptive(e, sx, sy); else drawProp(e, sx, sy); };
-export const DRAW_MON: Record<MonKind, (e: Mon, sx: number, sy: number) => void> = { slime: drawSlime, skeleton: drawSkeleton, imp: drawImp, bandit: drawBandit, gunner: drawGunner, wolf: drawWolf, clock: drawClock, golem: drawGolem, boss: drawBoss, dummy: drawDummy, prop: drawStoryProp };
+export const DRAW_MON: Record<MonKind, (e: Mon, sx: number, sy: number) => void> = { slime: drawSlime, skeleton: drawSkeleton, imp: drawImp, bandit: drawBandit, gunner: drawGunner, wolf: drawWolf, clock: drawClock, golem: drawGolem, boss: drawBoss, dummy: drawDummy, prop: drawStoryProp, post: drawPost };

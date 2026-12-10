@@ -1,7 +1,7 @@
 // Run flow: rooms and waves, room clear and the door to the next room, result and game over, the per-step update, the title demo and the fixed-step tick.
 import { pickForgotten } from './fall';
 import { fmt, TXT } from './text';
-import { MON_KINDS, ROOM, VW, inert, type MonKind } from './consts';
+import { MON_KINDS, ROOM, VW, inert, noData, type MonKind } from './consts';
 import type { Mon } from './types';
 import { game, W, dbg, save, sfx, writeSave, hooks } from './state';
 import { rnd, clamp } from './util';
@@ -24,6 +24,7 @@ import { spawnProps } from './props';
 import { seatBoss } from './seat';
 import { setBot } from './bot';
 import { gateData, gateLook, setupGate, updateGate } from './gate';
+import { endDojo, setupDojo, updateDojo } from './dojo';
 
 export function nextWave(): void {
   const waves = roomWaves();
@@ -36,7 +37,7 @@ export function nextWave(): void {
 }
 function spawnMon(type: string): void {
   const hero = W.hero!, kind = type as MonKind;
-  if (!MON_KINDS.includes(kind) || inert(kind) || (kind !== 'boss' && !W.D.monsters[kind])) return;
+  if (!MON_KINDS.includes(kind) || noData(kind) || (kind !== 'boss' && !W.D.monsters[kind])) return;
   if (kind === 'boss') { const dir = hero.x < ROOM.w / 2 ? 1 : -1; const e = makeMon('boss', clamp(hero.x + dir * 170, 90, ROOM.w - 100), clamp(hero.y, ROOM.top + 10, ROOM.bot - 10)); e.z = 240; e.face = -dir; seatBoss(e); W.ents.push(e); game.boss = e; sfx('roar'); bossEnters(e); return; }
   const lo = Math.max(40, game.camX + 30), hi = Math.min(ROOM.w - 70, game.camX + VW - 30); let x = rnd(lo, hi), tries = 0; while (Math.abs(x - hero.x) < 100 && tries++ < 20) x = rnd(lo, hi);
   const e = makeMon(kind, x, rnd(ROOM.top + 4, ROOM.bot - 4)); W.ents.push(e);
@@ -96,6 +97,7 @@ export function rating(): string {
  * the trip counters since leaving 落星镇 (falls, things forgotten, people lit, …) carry on (BACKLOG 36).
  */
 export function resetRun(keepTrip = false): void {
+  endDojo(); // any new run leaves the 修炼场 and puts the save back (BACKLOG 41)
   W.ents = []; W.projs = []; W.parts = []; W.items = []; W.nums = [];
   resetStats(seedRun(), keepTrip);
   W.hero = makeHero();
@@ -117,6 +119,16 @@ export function startGate(): void {
   setupGate((x, y) => makeMon('prop', x, y));
   game.camX = clamp(h.x - VW * 0.45 + 24, 0, ROOM.w - VW);
 }
+/**
+ * 修炼场 (BACKLOG 41, dev mode): a fresh room with one training post and no waves, door or clock, on a copy of the save
+ * (logic/dojo.ts); `from` is where 离开 goes back to; `learnAll` starts with 学会全部技能 on.
+ */
+export function startDojo(from: 'title' | 'town', learnAll = false): void {
+  endDojo(); // entering again from inside starts from the real save
+  const backup = JSON.stringify(save);
+  resetRun(); setBot(false);
+  setupDojo(from, backup, (x, y) => makeMon('post', x, y), learnAll);
+}
 function showResult(): void {
   if (game.mode !== 'play') return; game.mode = 'result';
   const r = rating(), order = ['C', 'B', 'A', 'S', 'SS', 'SSS'];
@@ -134,14 +146,14 @@ export function update(dt: number): void {
   if (game.flashT > 0) game.flashT -= dt;
   if (game.freeSkills && hero) { hero.mp = hero.maxMp; const cds = hero.cds as Record<string, number>; for (const k in cds) cds[k] = 0; }
   if (dbg.boxes.length) { for (const b of dbg.boxes) b.life -= dt; dbg.boxes = dbg.boxes.filter((b) => b.life > 0); }
-  if (!game.gate) botStep();
+  if (!game.gate && !game.dojo) botStep();
   updateHero(hero, dt);
   for (const e of W.ents) updateMon(e, dt);
   separate();
   for (const e of W.ents) if (e.kind !== 'prop' && e.end !== 'leave' && e.end !== 'flee') phys(e, dt); // props and a lit or yielding boss leaving move on their own (logic/props.ts, logic/bossEnd.ts)
   phys(hero, dt);
   if (!game.doorOpen) hero.x = Math.min(hero.x, ROOM.w - 58);
-  updateGate(dt);
+  updateGate(dt); updateDojo();
   updateProjs(dt); updateItems(dt); updateParts(dt); updateNums(dt);
   W.ents = W.ents.filter((e) => !e.remove); W.projs = W.projs.filter((p) => !p.dead); W.items = W.items.filter((i) => !i.got);
   if (game.focus && game.focus.remove) game.focus = null;

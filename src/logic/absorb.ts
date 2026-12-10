@@ -25,6 +25,7 @@ export interface Absorb { key: SkillKey; t: number; on: boolean; x0: number; y0:
  * keeps first clears in order), or it was absorbed in this run (the clear is saved at the door).
  */
 export function knows(k: SkillKey): boolean {
+  if (game.dojo?.hero.learnAll) return true; // 修炼场 学会全部技能 (BACKLOG 41)
   const D = W.D; let taught = false;
   for (let i = 0; i < D.dungeons.length; i++) {
     if (D.bosses[D.dungeons[i].boss]?.skill !== k) continue;

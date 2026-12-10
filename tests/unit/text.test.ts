@@ -95,3 +95,14 @@ describe('M1 copy (docs/STORY.md M1 用的文案)', () => {
     expect(DEFAULT_DATA.dungeons.map((d) => d.name)).toEqual(['黑泥洼', '旧矿坑', '灰烬林', '发条矿场', '黄铜大厅']);
   });
 });
+
+describe('修炼场 words (BACKLOG 41, docs/STORY.md M3 用的文案·修炼场)', () => {
+  it('every panel word is one listed in the STORY section', () => {
+    const story = fs.readFileSync('docs/STORY.md', 'utf8');
+    const sec = story.slice(story.indexOf('### 修炼场（开发模式的界面用语）'), story.indexOf('## 陨落时忘掉的小事'));
+    const listed = new Set(sec.split('\n').filter((l) => l.startsWith('- ')).flatMap((l) => l.replace(/^- (.*?：)?/, '').split('、').map((w) => w.trim())));
+    const words = Object.values(TXT.dojo).flatMap((v) => (typeof v === 'string' ? [v] : Object.values(v)));
+    expect(words.length).toBeGreaterThan(15);
+    for (const w of words) expect(listed.has(w), w).toBe(true);
+  });
+});

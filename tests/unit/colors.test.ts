@@ -10,6 +10,8 @@ const FILES = [
   'src/render/hawk.ts', 'src/render/buck.ts', 'src/render/harold.ts', 'src/render/foreman.ts', 'src/render/baul.ts',
   'src/render/warnings.ts', 'src/logic/marks.ts', 'src/logic/projectiles.ts', 'src/logic/monsters.ts',
   'src/logic/boss.ts', 'src/logic/bandits.ts', 'src/logic/clockGolem.ts',
+  // the 修炼场 posts hit back and the boss-size one has a weak spot (BACKLOG 41)
+  'src/render/dojo.ts', 'src/logic/dojo.ts',
 ];
 const BANNED = ['#ffd27a', '#ffd23f'];
 const STAR = ['#ffd36b', '#fff6d8'];

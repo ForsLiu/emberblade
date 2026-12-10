@@ -2,7 +2,7 @@
 // (data/bosses.json), monster multipliers, drop tables, and the order in which dungeons unlock.
 import { game, W, save } from './state';
 import type { BossData, Dungeon, GameData } from './data';
-import { inert, type MonKind } from './consts';
+import { noData, type MonKind } from './consts';
 import type { Mon } from './types';
 
 type Room = GameData['dungeons'][number]['rooms'][number];
@@ -21,7 +21,7 @@ export const bossId = (): string => dungeon().boss;
 /** A boss's data, by the id it was made with. */
 export const bossOf = (e: Mon): BossData => W.D.bosses[e.bid] ?? W.D.bosses[bossId()];
 /** Display name of a monster kind; 'boss' is the current dungeon's boss. */
-export const monName = (kind: MonKind): string => (kind === 'boss' ? W.D.bosses[bossId()]?.name ?? '' : inert(kind) ? '' : W.D.monsters[kind].name);
+export const monName = (kind: MonKind): string => (kind === 'boss' ? W.D.bosses[bossId()]?.name ?? '' : noData(kind) ? '' : W.D.monsters[kind].name);
 /** HP and attack multipliers for monsters in the current dungeon (bosses have their own final numbers). */
 export const monMult = (): { hp: number; atk: number } => dungeon().mult ?? { hp: 1, atk: 1 };
 /**

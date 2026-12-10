@@ -5,6 +5,7 @@ import type { Absorb } from './absorb';
 import type { Bubble } from './bubbles';
 import type { SkillKey } from './data';
 import type { GateRun } from './gate';
+import type { DojoRun } from './dojo';
 
 /** `sign`: the ending card 《招牌》 is up after sitting in 鲍尔's seat (BACKLOG 34); the run waits. */
 export type Mode = 'title' | 'play' | 'pause' | 'result' | 'over' | 'sign';
@@ -46,6 +47,8 @@ export interface Game {
   roomStart: { hp: number; mp: number } | null;
   /** BACKLOG 37: the gate scene 「请帖」 in progress (no waves, no door), or null in a dungeon. */
   gate: GateRun | null;
+  /** BACKLOG 41: the 修炼场 (dev mode) in progress, or null. */
+  dojo: DojoRun | null;
   /** Title screen attack demo. */
   demo: { step: number; hit: boolean };
   /** What is drawn behind the menus (BACKLOG 27): the title attack demo, the 落星镇 picture, or a quiet night sky. */
@@ -56,7 +59,7 @@ export interface Game {
   atime: number;
 }
 
-export const game: Game = { mode: 'title', time: 0, freeze: 0, slow: 0, shake: 0, flashT: 0, camX: 0, dungeon: 0, room: 0, wave: -1, waveDelay: 0, cleared: false, doorOpen: false, overT: 0, combo: 0, comboT: 0, comboPop: 0, focus: null, boss: null, banner: null, msgs: [], stats: { t: 0, dmgTaken: 0, maxCombo: 0, gold: 0 }, loot: [], lastNote: 0, absorb: null, card: null, learned: null, trial: null, trialSlow: null, talk: [], roomStart: null, gate: null, demo: { step: 0, hit: false }, backdrop: 'demo', showBoxes: false, slowmo: false, frozen: false, stepN: 0, god: false, freeSkills: false, followMove: false, lastMove: null, atime: 0 };
+export const game: Game = { mode: 'title', time: 0, freeze: 0, slow: 0, shake: 0, flashT: 0, camX: 0, dungeon: 0, room: 0, wave: -1, waveDelay: 0, cleared: false, doorOpen: false, overT: 0, combo: 0, comboT: 0, comboPop: 0, focus: null, boss: null, banner: null, msgs: [], stats: { t: 0, dmgTaken: 0, maxCombo: 0, gold: 0 }, loot: [], lastNote: 0, absorb: null, card: null, learned: null, trial: null, trialSlow: null, talk: [], roomStart: null, gate: null, dojo: null, demo: { step: 0, hit: false }, backdrop: 'demo', showBoxes: false, slowmo: false, frozen: false, stepN: 0, god: false, freeSkills: false, followMove: false, lastMove: null, atime: 0 };
 
 /** The world: references that get replaced as a whole (new data, a new run, filtered lists). */
 export interface World { D: GameData; hero: Hero | null; ents: Mon[]; projs: Proj[]; parts: Part[]; items: Item[]; nums: Num[] }
@@ -111,4 +114,5 @@ export const hooks = {
 };
 
 export const sfx = (n: SfxName): void => hooks.sfx(n);
-export const writeSave = (): void => hooks.writeSave();
+/** Saves, except in the 修炼场 (BACKLOG 41): it plays on a copy of the save that is dropped on leaving. */
+export const writeSave = (): void => { if (!game.dojo) hooks.writeSave(); };

@@ -136,6 +136,17 @@ const BossData = z.object({
  */
 const AbsorbData = z.object({ lock: num.min(0), fly: num.min(0), orbit: num.min(0), orbitR: num, rest: num.min(0), card: num.min(0), slow: num.min(0.05).max(1),
   dummy: z.object({ w: num, h: num, gap: num }) }).refine((a) => a.fly + a.orbit <= a.lock, 'fly + orbit 不能超过 lock');
+/**
+ * 修炼场 (BACKLOG 41, SPEC M3 修炼场, dev mode only): the first post stands `start` px in front of the hero, at most
+ * `maxPosts` posts, `gap` px apart; timed runs `timers` s (BACKLOG 42); a boss-size post's interrupt stun and cooldown
+ * `brkStun` / `brkCd` s; body [w, h] per size; the boss-size post's weak spot [offset forward, height]; a launchable post
+ * walks home at `walk` px/s; `hp` the default when a post is switched to a number. `hitBack`: with the hero within `near`
+ * px a post swings its arm every `every` s for `atk` attack, one attack per size (they are checked like monster attacks).
+ */
+export const DOJO_SIZES = ['mob', 'elite', 'boss'] as const;
+const DojoData = z.object({ start: num, maxPosts: z.number().int().min(1), gap: num.min(0), timers: z.array(num.positive()).min(1), brkStun: num.min(0), brkCd: num.min(0),
+  sizes: z.object({ mob: z.tuple([num, num]), elite: z.tuple([num, num]), boss: z.tuple([num, num]) }), weak: z.tuple([num, num]), walk: num.positive(), hp: num.int().min(1),
+  hitBack: z.object({ every: num.positive(), near: num.positive(), atk: num.min(0), mob: AttackData, elite: AttackData, boss: AttackData }) });
 /** The three equipment slots (SPEC M1 装备): weapon adds attack %, armor adds HP, trinket adds crit chance. */
 export const SLOTS = ['weapon', 'armor', 'trinket'] as const;
 const Equip = z.object({ name: z.string(), slot: z.enum(SLOTS), tier: num, atk: opt, hp: opt, crit: opt, desc: z.string().optional() });
@@ -227,6 +238,7 @@ export const GameDataSchema = z.object({
   absorb: AbsorbData,
   props: PropsData,
   town: TownData,
+  dojo: DojoData,
 }).superRefine((d, ctx) => {
   // Each dungeon names a boss that exists
   d.dungeons.forEach((g, i) => {
@@ -272,6 +284,8 @@ export type BossAttack = z.infer<typeof BossAttack>;
 export type BossColors = NonNullable<BossData['colors']>;
 export type MoveKey = keyof GameData['moves'];
 export type SkillKey = keyof GameData['skills'];
+export type DojoSize = (typeof DOJO_SIZES)[number];
+export type DojoData = z.infer<typeof DojoData>;
 
 const TYPE_NAME: Record<string, string> = { number: '数字', int: '整数', string: '文字', boolean: 'true 或 false', object: '对象 { }', array: '数组 [ ]', tuple: '数组 [ ]' };
 
