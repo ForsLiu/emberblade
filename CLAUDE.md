@@ -7,10 +7,11 @@
 
 ## 每次会话怎么做
 1. 先读：`PROGRESS.md` 最后一条 → `feedback/` 里还没处理的文件 → `QUESTIONS.md` 里新回答的问题 → `BACKLOG.md`。
-2. 只做一件事：`feedback/` 里报的 bug 优先；否则做 `BACKLOG.md` 里位置最靠上、还没做的那一项。
+2. 只做一件事：`feedback/` 里报的 bug 和 `QUESTIONS.md` 里要求改东西的新回答优先；否则做 `BACKLOG.md` 里位置最靠上、还没做的那一项。
 3. 没有 `node_modules` 就先 `npm install`。
 4. 做完必须：`npm run check` 和 `npm run e2e` 全部通过；在 `PROGRESS.md` 末尾追加一条；勾掉 BACKLOG 那一项；处理完的反馈文件移到 `feedback/done/`；开一个 PR。
 5. 设计上拿不准：按最简单的做法先做，把问题和你的默认做法写进 `QUESTIONS.md`，不要停下来等回答。
+6. `QUESTIONS.md` 的新回答，指“回答：”后面有字、末尾还没有“（已处理）”的条目。只是同意默认做法的，在回答末尾加“（已处理）”，可以顺手放进当前的 PR；要求改东西的，按回答改（一个 PR），改完在回答末尾加“（已处理，#PR 号）”。
 
 由定时任务启动的运行，还要遵守下面的“自主模式”。
 
