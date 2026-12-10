@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { collectErrors, departTo, newMobilePage, openGame, SHOTS, VIEWPORTS } from './helpers';
+import { collectErrors, cutInvitation, departTo, newMobilePage, openGame, SHOTS, VIEWPORTS } from './helpers';
 
 // BACKLOG 06: every scene is reached by clicking real buttons, title → … → credits → title.
 // The fights themselves are skipped with the debug hook (jump to the boss room, clear it, auto-walk through the door).
@@ -29,7 +29,7 @@ async function expectOpen(page: Page, open: boolean[]): Promise<void> {
 }
 
 for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPORTS.landscape, true], ['m_port', VIEWPORTS.portrait, true]] as const) {
-  test(`${tag}: title → intro → 落星镇 → dungeon → result → ending → credits → title`, async ({ browser }) => {
+  test(`${tag}: title → intro → 落星镇 → dungeon → result → gate → chapter end → credits → title`, async ({ browser }) => {
     const { ctx, page } = tap ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
     const errors = collectErrors(page, `${tag} `);
     const press = (sel: string) => (tap ? page.tap(sel) : page.click(sel));
@@ -100,24 +100,26 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPO
     await expect(page.locator('#rNext')).toHaveText('回落星镇');
     await press('#rNext');
 
-    // the last dungeon's (黄铜大厅 since BACKLOG 34) result leads to the ending and the credits
+    // the last dungeon's (黄铜大厅 since BACKLOG 34) result: 回落星镇 leads out of the town gate (「请帖」, BACKLOG 37),
+    // then 第一章结尾 and the credits
     await press('#ovTown button[data-act="depart"]');
     await expectOpen(page, [true, true, true, true, true]);
     await press('#ovSelect button[data-act="town"]');
     await departTo(page, 4, tap);
     await clearRoom(page);
     await expect(page.locator('#rLine')).toContainText('黄铜大厅');
-    await expect(page.locator('#rNext')).toHaveText('继续');
+    await expect(page.locator('#rNext')).toHaveText('回落星镇');
     await press('#rNext');
-    // two lines since BACKLOG 30 (哈罗德's lighting and the blueprint are played in the boss room now)
+    await cutInvitation(page);
     for (let i = 0; i < 2; i++) {
-      await expect(page.locator('#ovStory')).toHaveClass(/show/);
+      await expect(page.locator('#ovStory')).toHaveClass(/show/, { timeout: 40_000 });
       if (i === 0) {
-        await expect(page.locator('#sLine')).toContainText('劫匪的号角'); await page.screenshot({ path: `${SHOTS}/${tag}_ending.png` });
-        // BACKLOG 27: the ending plays over a quiet night sky, no fight behind it
-        expect(await backdrop(page)).toBe('sky'); expect(await stillCanvas(page), 'nothing moves behind the ending').toBe(true);
+        // no one lit in this run (the fights were skipped)
+        await expect(page.locator('#sLine')).toHaveText('那一夜，落星镇亮起了0盏灯。'); await page.screenshot({ path: `${SHOTS}/${tag}_ending.png` });
+        // BACKLOG 27: the chapter end plays over a quiet night sky, no fight behind it
+        expect(await backdrop(page)).toBe('sky'); expect(await stillCanvas(page), 'nothing moves behind the chapter end').toBe(true);
       }
-      if (i === 1) await expect(page.locator('#sLine')).toHaveText('第一章《落星边境》· 未完');
+      if (i === 1) await expect(page.locator('#sLine')).toHaveText('第一章《落星边境》· 完');
       await press('#ovStory');
     }
     await expect(page.locator('#crTitle')).toHaveText('制作人员名单');
