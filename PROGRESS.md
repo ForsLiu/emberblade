@@ -314,3 +314,10 @@
 - 审查：reviewer 代码通过，只因 PROGRESS / BACKLOG / QUESTIONS 还没提交判不通过，都补了；顺手把 `ovClass` 加进调试接口的场景注释。没涉及手感、首领、数值，没调用 playtester。
 - 玩家能看到的变化：新游戏起名后多一个“选一个职业”面板，只能选剑士，其余四个职业是剪影、写“后续版本”。
 - 遗留问题 / 下一步：默认做法见 Q47。下一步做 44（分支框架）。
+
+## 2026-12-10 · 44 分支框架：分支数据、存档、技能键 Q W E R T G、触屏布局
+- 做了什么：新 `data/branches.json`（进可编辑游戏数据，zod 校验）：血刃、灵阵师、剑圣的 `name`、`master`、`line`、`col` 和六个技能的 `name`、`from`；技能可以暂时没有效果，写了 `dur` 就必须写全 `cancel`、`mp`、`cd`、`armor`、`inv`。新 `src/logic/branch.ts`：`skillSpec(k)`（基础技能或当前分支有效果的技能）、`branchName()`、`setBranch`、`fixBranch`。存档加 `branch`（旧存档、坏值补 `null`）；`people.json` 加乌尔夫、莫甘、凯瑟琳。键盘 KeyQ–KeyG 接动作 Q–G，冷却加六个；`trySkill`、取消窗口、HUD、触屏、修炼场机器人、`npm run dojo` 都按 `skillSpec` 取数据。`knows` 照 SPEC“3.”（class 转职就会、foreman / baul 首通那座、ch2 只在修炼场学会全部时会、没有效果字段当没学会）。`bosses.json` 的 `foreman.skill` = E、`baul.skill` = R；吸收星核只在这一派这个键有效果时演。所有招式的 `armor` 可以写 `[起, 止]`，`statusOf` 和判定框状态行按区间算。触屏六个 46 像素按钮：横屏在攻击键外一圈弧上，竖屏在上方两行，只显示学会的；操作说明加 Q–G。HUD 名字旁写分支名（没转职写“剑士”）。修炼场主角块加“职业和分支”下拉（改拷贝的存档），`?dev&dojo&branch=`，`__game.branch(id|null)`，`state().branch`，导出的 `branch` 接上。T 键和调参面板的冲突见 Q48。
+- 怎么验证的：新增 `tests/unit/branch.test.ts`（16 条）：三派各六键、`from` 顺序、名字都在 CLASS.md、师父在 people.json；有效果的技能缺字段被拒、`from` 写错被拒；KEYMAP；旧存档补 `cls`、`branch`；HUD 分支名；新存档 Q–G 不出招；有分支有效果时 Q、W 出招、E 要首通发条矿场、R 要首通黄铜大厅、T、G 不出；老存档五座首通后拜师 Q–R 都会；T、G 只在修炼场学会全部时会；没效果的技能学会全部也不出；首通发条矿场没效果 / 没转职不演吸收、有效果演 E；霸体区间逐帧和 `statusOf` 一致。改了三处已有测试（数据真的变了）：data.test 数据文件 13 → 14，foreman / baul 的 `skill` null → E / R，`parseStep('Q')` 现在合法（加了 `Y` 报错）。新增 e2e `tests/e2e/branch.spec.ts`：横屏、竖屏用一份测试用的假分支数据（存进“修改数据”的 localStorage）让十个键都显示，两两不重叠（按圆算）、都在画面里、不压摇杆、菜单按钮、修炼场按钮和首领血条，真点一下 Q 出招；电脑：会 T 时按 T 放技能、Shift+T 开关调参面板，切回没转职后 T 照旧开面板。`npm run check` 426 个通过，`npm run e2e` 79 个全部通过（18.1 分钟）。看过 l_branch_pad、p_branch_pad、d_branch_hud 截图。
+- 审查：reviewer 第一轮通过（提了操作说明写死在 index.html 是旧做法、会 T 时 T 关不了调参面板只能 Shift+T，两条都不挡）。没改手感、首领、数值，没调用 playtester。
+- 玩家能看到的变化：HUD 名字旁多了“剑士”；操作说明多一行 Q–G。分支技能还没有效果，正常游戏里看不到新按键。
+- 遗留问题 / 下一步：默认做法见 Q48。下一步做 45（异常状态）。
