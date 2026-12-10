@@ -206,6 +206,21 @@ kbd{display:inline-block;min-width:1.6em;padding:0 5px;border:1px solid var(--li
 /* naming panel (BACKLOG 36): kept near the top so a phone keyboard does not cover it */
 #ovName{align-items:flex-start;padding-top:max(8vh,env(safe-area-inset-top))}
 #nmInput{display:block;width:min(260px,100%);margin:10px auto 0;font-weight:600;font-size:22px;line-height:1.3;font-family:inherit;text-align:center;color:var(--ink);background:#0e0a13;border:1px solid var(--line);border-radius:10px;padding:8px 10px;touch-action:auto;-webkit-user-select:text;user-select:text}
+/* class panel (BACKLOG 43, docs/ART.md 界面·选职业): five tall cards in a row (two rows on a portrait phone), deep indigo with a dark gold edge; closed ones dimmed */
+#ovClass .panel{width:min(760px,100%)}
+#clsCards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:4px 0 2px}
+#clsCards .card{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 5px 9px;border-radius:10px;border:2px solid #6e5836;background:#232a4a;color:var(--ink);cursor:pointer;font:inherit;text-align:center}
+#clsCards .card canvas{width:88px;height:112px;max-width:100%;object-fit:contain;image-rendering:pixelated}
+#clsCards .card b{font-size:18px}
+#clsCards .card .ln{font-size:12px;line-height:1.35;color:#c4b5d0}
+#clsCards .card .lk{font-size:13px;color:#b08d57}
+#clsCards .card.shut{filter:brightness(.55);cursor:default}
+#clsCards .card.on{border-color:#b08d57;box-shadow:0 0 0 2px #b08d57}
+#clsCards .card.focus:not(.on){border-color:#9a8a7a}
+@media (max-height:460px){#clsCards .card canvas{width:66px;height:84px}#clsCards .card .ln{font-size:11px}#ovClass .panel{padding:10px 14px}#ovClass h2{font-size:22px;margin-bottom:6px}}
+body.portrait #clsCards{grid-template-columns:repeat(6,minmax(0,1fr))}
+body.portrait #clsCards .card{grid-column:span 2}
+body.portrait #clsCards .card:nth-child(4){grid-column:2 / span 2}
 /* the result recap (BACKLOG 36): 皮普's sentences under the first line */
 .recap{text-align:center;color:#d8c9b8;font-size:15px;line-height:1.5;margin:2px 0 4px}
 .recap p{margin:0}
@@ -273,6 +288,7 @@ body.touch .keys .kb{display:none}
 <div class="ov" id="ovStory" data-act="storyNext"><div class="panel story"><p id="sLine"></p><p class="note" id="sHint"></p></div></div>
 <div class="ov" id="ovTown"><div class="panel" style="text-align:center"><h2 id="townName"></h2><p class="small" id="townMeta"></p><div class="row"><button class="pri" data-act="depart" data-t="depart"></button><button data-act="equip" data-t="equip"></button><button id="bForgePanel" data-act="forgePanel" data-t="forge"></button><button data-act="book" data-t="book"></button><button data-act="help" data-t="help"></button><button data-act="dojo" id="bDojo"></button><button data-act="title" data-t="title"></button></div><p class="small" id="townNote" role="status"></p></div></div>
 <div class="ov" id="ovName"><div class="panel" style="text-align:center"><h2 id="nmTitle"></h2><input id="nmInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-labelledby="nmTitle"><p class="small" id="nmHint"></p><div class="row"><button class="pri" id="nmOk" data-act="nameOk"></button></div></div></div>
+<div class="ov" id="ovClass"><div class="panel" style="text-align:center"><h2 id="clsTitle"></h2><div id="clsCards"></div><div class="row"><button class="pri" id="clsOk" data-act="classOk"></button></div></div></div>
 <div class="ov" id="ovConfirm"><div class="panel" style="text-align:center"><p id="cfText"></p><div class="row"><button data-act="newYes" data-t="newYes"></button><button class="pri" data-act="title" data-t="back"></button></div></div></div>
 <div class="ov" id="ovSelect"><div class="panel" style="text-align:center"><h2 id="selTitle"></h2><div class="row" id="dgList"></div><div class="row"><button data-act="town" data-t="back"></button></div></div></div>
 <div class="ov" id="ovCredits"><div class="panel credits" style="text-align:center"><h2 id="crTitle"></h2><div id="crList"></div><div class="row"><button class="pri" data-act="title" data-t="title"></button></div></div></div>

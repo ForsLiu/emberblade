@@ -1,0 +1,7 @@
+[
+  { "id": "swordsman", "name": "剑士", "line": "近战，大剑，中速。", "open": true },
+  { "id": "gunner", "name": "枪手", "line": "远程，转轮手枪，靠走位和火力压制。", "open": false },
+  { "id": "mage", "name": "魔法师", "line": "远程，法杖，靠魔力和法术组合。", "open": false },
+  { "id": "assassin", "name": "刺客", "line": "近战和远程都有，速度快，靠位置和技巧。", "open": false },
+  { "id": "knight", "name": "骑士", "line": "近战，剑或锤加盾，皮厚，攻守兼备。", "open": false }
+]

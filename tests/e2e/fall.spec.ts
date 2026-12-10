@@ -20,6 +20,7 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPO
     // 新游戏 → opening lines → 落星镇; 旧矿坑 is open (as if 黑泥洼 was cleared)
     await press('#ovTitle button[data-act="new"]');
     await press('#ovName button[data-act="nameOk"]');
+    await press('#ovClass button[data-act="classOk"]');
     for (let n = 0; n < 3; n++) await press('#ovStory');
     await page.evaluate(() => { window.__game.save.cleared = 1; });
     await departTo(page, 1, tap);

@@ -28,6 +28,7 @@ async function toGate(page: Page, lit: string[], tap: boolean): Promise<void> {
   await openGame(page);
   await press(page, '#ovTitle button[data-act="new"]', tap);
   await press(page, '#ovName button[data-act="nameOk"]', tap);
+  await press(page, '#ovClass button[data-act="classOk"]', tap);
   for (let n = 0; n < 3; n++) await press(page, '#ovStory', tap);
   await expect(page.locator('#ovTown')).toHaveClass(/show/);
   await page.evaluate((r) => { const G = window.__game; G.save.cleared = 4; G.flags({ rescued: Object.fromEntries(r.map((w) => [w, true])) }); }, lit);
