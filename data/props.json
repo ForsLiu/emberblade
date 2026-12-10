@@ -13,5 +13,7 @@
   "forge": "bruno",
   "people": { "bruno": [18, 36], "tilly": [16, 24] },
   "lock": [10, 30],
-  "seat": [22, 34]
+  "seat": [22, 34],
+  "plan": [12, 4],
+  "planNear": 60
 }

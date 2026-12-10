@@ -3,6 +3,7 @@ import { LAMP_ORANGE, TIER_COL, VW, VH, inert } from '../logic/consts';
 import { drawWarnings } from './warnings';
 import { drawFog } from './hawk';
 import { drawKeg } from './buck';
+import { drawBars, drawCage } from './harold';
 import { game, W } from '../logic/state';
 import { clamp, fxRnd } from '../logic/util';
 import type { Actor, Item, Part, Proj } from '../logic/types';
@@ -53,7 +54,8 @@ function drawProj(p: Proj, cam: number): void {
 function drawFloorFx(cam: number): void {
   drawWarnings(cam); drawFog(cam);
   for (const p of W.projs) {
-    if (p.k === 'ring') { g.globalAlpha = 0.9; g.strokeStyle = '#ff5a2a'; g.lineWidth = 3; g.beginPath(); g.ellipse(p.x - cam, p.y, p.r, p.r / (p.A.yScale ?? 1), 0, 0, Math.PI * 2); g.stroke(); g.strokeStyle = LAMP_ORANGE; g.lineWidth = 1; g.stroke(); g.globalAlpha = 1; }
+    // fire red with a lamp-orange line, or the move's own colour with a night-ink edge (哈罗德's cold cyan 共鸣环)
+    if (p.k === 'ring') { g.globalAlpha = 0.9; g.strokeStyle = p.A.col ?? '#ff5a2a'; g.lineWidth = 3; g.beginPath(); g.ellipse(p.x - cam, p.y, p.r, p.r / (p.A.yScale ?? 1), 0, 0, Math.PI * 2); g.stroke(); if (p.A.col) { g.strokeStyle = '#0b0d18'; g.lineWidth = 1; for (const d of [-2, 2]) { const r = Math.max(1, p.r + d); g.beginPath(); g.ellipse(p.x - cam, p.y, r, r / (p.A.yScale ?? 1), 0, 0, Math.PI * 2); g.stroke(); } } else { g.strokeStyle = LAMP_ORANGE; g.lineWidth = 1; g.stroke(); } g.globalAlpha = 1; }
   }
   for (const p of W.parts) if (p.t === 'ringfx') { g.globalAlpha = clamp(p.life / p.max, 0, 1); g.strokeStyle = p.col; g.lineWidth = 2; g.beginPath(); g.ellipse(p.x - cam, p.y, p.r, p.r * 0.32, 0, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1; }
 }
@@ -97,12 +99,13 @@ export function render(): void {
   const hero = W.hero, sh = game.shake, cam = Math.round(game.camX + (sh ? fxRnd(-sh, sh) : 0)), oy = sh ? Math.round(fxRnd(-sh, sh) * 0.5) : 0;
   g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#0b0810'; g.fillRect(0, 0, VW, VH);
   g.setTransform(1, 0, 0, 1, 0, oy);
-  drawBG(cam); drawDoor(cam); drawFloorFx(cam);
+  drawBG(cam); drawCage(cam); drawDoor(cam); drawFloorFx(cam);
   const all: (Actor | Item)[] = W.ents.slice(); if (hero) all.push(hero); for (const it of W.items) all.push(it);
   for (const o of all) shadow(o, cam);
   for (const p of W.projs) if (p.k === 'bomb') shadow({ x: p.x, y: p.y, z: p.z, w: 8 }, cam);
   const list: (Actor | Item | Proj)[] = (all as (Actor | Item | Proj)[]).concat(W.projs.filter((p) => p.k !== 'ring')).sort((a, b) => a.y - b.y);
   for (const o of list) { if ('isItem' in o) drawItem(o, cam); else if ('isProj' in o) drawProj(o, cam); else drawEnt(o, cam); }
+  drawBars(cam);
   for (const p of W.parts) if (p.t !== 'ringfx') drawPart(p, cam);
   drawCore(cam);
   if (game.showBoxes) drawDebug(cam);

@@ -50,9 +50,10 @@ export function smashBomb(e: Mon, A: AttackData): void {
   const tx = smashX(e, A);
   W.projs.push({ isProj: true, k: 'bomb', x: tx, y: e.y, z: 0, vx: 0, vy: 0, vz: 0, tx, ty: e.y, t: 0, T: A.delay ?? 0, atk: e.atk, fuse: true, A }); sfx('slam'); dust(tx, e.y, 4);
 }
-export function bossRing(e: Mon, A: AttackData): void {
+/** A boss shock ring from its feet; its colour is the move's `col` (哈罗德's cold cyan 共鸣环), fire otherwise. */
+export function bossRing(e: Mon, A: BossAttack): void {
   W.projs.push({ isProj: true, k: 'ring', x: e.x, y: e.y, r: 10, hitHero: false, atk: e.atk, t: 0, A, tag: moveTag(e) }); shake(7); sfx('slam'); dust(e.x, e.y, 14);
-  W.parts.push({ t: 'ringfx', x: e.x, y: e.y, z: 0, r: 8, vr: 300, life: 0.3, max: 0.3, col: LAMP_ORANGE });
+  W.parts.push({ t: 'ringfx', x: e.x, y: e.y, z: 0, r: 8, vr: 300, life: 0.3, max: 0.3, col: A.col ?? LAMP_ORANGE });
 }
 function explode(p: BombProj): void {
   const hero = W.hero, z = blastZone(p.tx, p.ty, p.A); // the marker was drawn at the landing point

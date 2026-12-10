@@ -4,7 +4,7 @@ import { updateProp } from './props';
 import { W, sfx } from './state';
 import { rnd } from './util';
 import { dbgPush, dissolve, dust, shake } from './fx';
-import { go, hitTarget, meleeHits } from './combat';
+import { go, hitTarget, makeMon, meleeHits } from './combat';
 import { smashBomb, throwBomb } from './projectiles';
 import { bossAI, pushBack } from './boss';
 import { updateFallen } from './bossEnd';
@@ -85,7 +85,7 @@ export function updateMon(e: Mon, dt: number): void {
     case 'down': e.vx *= 0.8; e.vy = 0; if (e.st >= 0.8) { go(e, 'getup'); e.inv = e.kind === 'boss' ? 0 : W.D.monsters[e.kind as MobKind].getupInv ?? 0; } return;
     case 'getup': e.vx = 0; if (e.st >= 0.3) { go(e, 'idle'); e.juggle = 0; e.bounced = false; } return;
     case 'dead':
-      if (e.kind === 'boss') { updateFallen(e, dt); return; }
+      if (e.kind === 'boss') { updateFallen(e, dt, (x, y) => makeMon('prop', x, y)); return; }
       e.vx *= 0.9; e.vy = 0; if (e.z <= 0 && e.st > 0.75) { dissolve(e); e.remove = true; } return;
   }
   if (!hero || hero.dead) { e.vx *= 0.8; e.vy = 0; return; }

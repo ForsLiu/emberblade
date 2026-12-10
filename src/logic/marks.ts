@@ -6,7 +6,7 @@ import { ROOM } from './consts';
 import { W, sfx } from './state';
 import { random } from './rng';
 import { clamp, rnd } from './util';
-import { dbgPush, shake } from './fx';
+import { dbgPush, dust, shake } from './fx';
 import { hitTarget } from './combat';
 import { inEllipse, type Ellipse } from './zones';
 import type { BossAttack } from './data';
@@ -50,7 +50,8 @@ export function marksAct(e: Mon, A: BossAttack, done: () => void): void {
     if (m.done || e.st < m.at) continue;
     m.done = true;
     const z = markZone(m, A);
-    fogBurst(z); dbgPush(z.x - z.rx, z.x + z.rx, z.y, z.ry, 0, A.top ?? 0, 1, 0.25);
+    if (A.part === '夜雾') fogBurst(z); else barLand(z);
+    dbgPush(z.x - z.rx, z.x + z.rx, z.y, z.ry, 0, A.top ?? 0, 1, 0.25);
     if (h && !h.dead && inEllipse(z, h.x, h.y) && h.z < (A.top ?? 0)) hitTarget(e, h, A.hit, m.x);
   }
   if (e.mk.every((m) => m.done)) done();
@@ -61,4 +62,10 @@ function fogBurst(z: Ellipse): void {
   shake(2); sfx('slam');
   for (let i = 0; i < 8; i++) W.parts.push({ t: 'smoke', x: z.x + rnd(-z.rx, z.rx) * 0.8, y: z.y, z: rnd(0, 10), vx: rnd(-15, 15), vz: rnd(10, 30), life: 0.6, max: 0.6, size: rnd(4, 8), col: FOG_INK });
   W.parts.push({ t: 'ringfx', x: z.x, y: z.y, z: 0, r: z.rx * 0.5, vr: 60, life: 0.3, max: 0.3, col: FOG_EDGE });
+}
+
+/** An iron bar from the cage drives into the floor (哈罗德 铁栏, BACKLOG 30): dust and iron chips. */
+function barLand(z: Ellipse): void {
+  shake(3); sfx('slam'); dust(z.x, z.y, 6);
+  for (let i = 0; i < 5; i++) W.parts.push({ t: 'spark', x: z.x, y: z.y, z: rnd(2, 8), vx: rnd(-60, 60), vz: rnd(40, 110), life: 0.4, max: 0.4, size: 2, col: '#6a6e78', g: 420 });
 }

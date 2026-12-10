@@ -113,10 +113,10 @@ for (const [tag, vp, tap, seed] of [['d', VIEWPORTS.desktop, false, 101], ['m_la
     await expect(page.locator('#rNext')).toHaveText('继续');
     await press('#rNext');
 
-    // ending → credits → title
-    for (let i = 0; i < 4; i++) {
+    // ending (two lines since BACKLOG 30) → credits → title
+    for (let i = 0; i < 2; i++) {
       await expect(page.locator('#ovStory')).toHaveClass(/show/);
-      if (i === 3) await expect(page.locator('#sLine')).toHaveText('第一章《落星边境》· 未完');
+      if (i === 1) await expect(page.locator('#sLine')).toHaveText('第一章《落星边境》· 未完');
       await press('#ovStory');
     }
     await expect(page.locator('#crTitle')).toHaveText('制作人员名单');

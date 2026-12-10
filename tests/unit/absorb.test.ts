@@ -1,7 +1,7 @@
 // BACKLOG 24: skills unlock by first clears, the star core scene locks the hero ~1.6 s, the skill card and training
 // post appear, the first cast of the new skill is slowed, bots only use learned skills.
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { STEP } from '../../src/logic/consts';
+import { STEP, inert } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA, type SkillKey } from '../../src/logic/data';
 import { game, W, save, newSave } from '../../src/logic/state';
 import { inp, keys, press } from '../../src/logic/input';
@@ -43,7 +43,7 @@ function beatBoss(all = true): Mon {
   for (let i = 0; i < 600 && b.state === 'spawn'; i++) tick(STEP);
   W.hero!.x = b.x - 40; W.hero!.y = b.y;
   finish(b);
-  if (all) for (const m of W.ents) if (!m.dead) finish(m);
+  if (all) for (const m of W.ents) if (!m.dead && !inert(m.kind)) finish(m); // not the story props (灰烬林's lock pillar)
   return b;
 }
 const dummy = (): Mon | undefined => W.ents.find((e) => e.kind === 'dummy');

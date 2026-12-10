@@ -46,6 +46,7 @@ export const ATTACK_KINDS = ['melee', 'sweep', 'projectile', 'line', 'area', 'sc
  * check), `radius` (blast or ring), `band`/`yScale` (ring thickness and depth squash), `dist` (bomb set down this far in
  * front), `jitter` (aim spread x, y), `speed`/`time`/`vz`/`wall` (dash or jump).
  */
+const Color = z.string().regex(/^#[0-9a-fA-F]{6}$/, '应该是 #rrggbb 格式的颜色');
 const AttackData = z.object({
   kind: z.enum(ATTACK_KINDS), wind: num, rageWind: opt, delay: opt, recover: num, rageRecover: opt, hitAt: opt, active: opt,
   reach: opt, minReach: opt, depth: opt, cd: z.tuple([num, num]).optional(), hit: HitSpec,
@@ -74,14 +75,13 @@ export const BOSS_STATES = ['idle', 'walk', 'wind', 'act', 'recover', 'flinch', 
  * A boss move: an attack plus `do` (executor), `part` (the body part or thing it is done with, docs/ART.md card), `sig`
  * signature move, `rage` only in rage, `weight` chance of being picked among the moves in reach, `freq` the least share of
  * all its wind-ups the walking bot must see; the rest (count, spread, from, marks, step, stagger, safe, safeW, range,
- * frees) belong to the executors added with each boss.
+ * frees) belong to the executors added with each boss; `col` the colour of a beam or shock ring (default fire red).
  */
 const BossAttack = AttackData.extend({
   do: z.enum(BOSS_DO), part: z.string(), sig: z.boolean().optional(), rage: z.boolean().optional(), weight: num.positive(), freq: prob,
   count: opt, spread: opt, from: z.enum(['self', 'hero', 'floor']).optional(), marks: z.array(z.tuple([num, num])).optional(),
-  step: opt, stagger: opt, safe: opt, safeW: opt, range: opt, frees: z.boolean().optional(),
+  step: opt, stagger: opt, safe: opt, safeW: opt, range: opt, frees: z.boolean().optional(), col: Color.optional(),
 });
-const Color = z.string().regex(/^#[0-9a-fA-F]{6}$/, '应该是 #rrggbb 格式的颜色');
 /**
  * One boss (data/bosses.json). HP and attack are final (dungeon multipliers do not apply). Hits push it back by `push` /
  * `pushHeavy` (decaying by `pushDecay` per frame, never closer than `pushWall` to a wall); interrupt stun and cooldown
@@ -103,6 +103,8 @@ const BossData = z.object({
   endLines: z.array(z.string()).optional(),
   /** Bubble lines said in order once a yielding boss gets up and runs out of the room (BACKLOG 29). */
   fleeLines: z.array(z.string()).optional(),
+  /** Line said over the thing a lit boss leaves on the floor (哈罗德's 图纸) when the hero walks up to it (BACKLOG 30). */
+  dropLine: z.string().optional(),
   colors: z.object({ body: Color, light: Color, dark: Color, accent: Color }).optional(),
   attacks: z.record(z.string(), BossAttack).refine((a) => Object.keys(a).length > 0, '至少要有一招'),
 });
@@ -153,10 +155,11 @@ const Prop = z.object({ room: num.int().min(0), kind: z.enum(PROP_KINDS), x: num
  * the walk-out speed are shared by statues and lit bosses; `bossKneel` s from a lit boss falling to its lighting, and
  * how far (px) it sinks when it kneels (its weak spot sinks with it, the star core starts there);
  * `shatter` s a star shade takes to break apart; a yielding boss (BACKLOG 29) kneels at least `yieldKneel` s (and until
- * its `endLines` are said), then runs out to the right at `flee` px/s.
+ * its `endLines` are said), then runs out to the right at `flee` px/s. `plan` [w, h] of the blueprint a lit boss leaves
+ * (BACKLOG 30), whose line plays once the hero is within `planNear` px along the room.
  */
 const PropsData = z.object({ hits: num.int().min(1), light: num.min(0), walk: num.min(1), bossKneel: num.min(0), kneelDrop: num.min(0), shatter: num.min(0), yieldKneel: num.min(0), flee: num.min(1), sit: num.min(0), seatDepth: num.min(0), y: num, forge: z.string(),
-  people: z.record(z.string(), z.tuple([num, num])), lock: z.tuple([num, num]), seat: z.tuple([num, num]) });
+  people: z.record(z.string(), z.tuple([num, num])), lock: z.tuple([num, num]), seat: z.tuple([num, num]), plan: z.tuple([num, num]), planNear: num.min(0) });
 /**
  * 落星镇 picture (BACKLOG 27): window-light tiers as [lit people at least, share of windows lit], 老霍克's patrol
  * [from, to] x, walking speed and how much nearer the viewer his lane is, and the street depth the people stand at.
@@ -167,6 +170,8 @@ const Dungeon = z.object({
   name: z.string(),
   rooms: z.array(z.array(Wave).min(1)).min(1),
   props: z.array(Prop).optional(),
+  /** x of the toppled iron cage drawn behind the boss room (灰烬林, BACKLOG 30). */
+  cage: opt,
   boss: z.string(),
   mult: z.object({ hp: num.min(0.1), atk: num.min(0.1) }).optional(),
   drops: z.object({ mob: z.array(z.string()), boss: z.array(z.string()) }).optional(),

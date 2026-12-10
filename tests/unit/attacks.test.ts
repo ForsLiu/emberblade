@@ -13,6 +13,7 @@ import { smashBomb, throwBomb } from '../../src/logic/projectiles';
 import { fixSeed } from '../../src/logic/rng';
 import { blastZone, chargeLane, inEllipse, ringZone, smashX } from '../../src/logic/zones';
 import type { Mon } from '../../src/logic/types';
+import { M1_BOSS, withM1 } from './m1boss';
 
 /** The minimum wind-up per category, read from the table in docs/PILLARS.md (怪物和首领的设计规则). */
 function pillarsMinimums(): Record<AttackKind, number> {
@@ -44,7 +45,7 @@ describe('attack data (BACKLOG 19)', () => {
       'slime.bite:melee', 'skeleton.slash:melee', 'imp.throw:projectile', 'imp.smash:area',
       'hawk.sweep:sweep', 'hawk.thrust:melee', 'hawk.spin:sweep', 'hawk.fog:area',
       'buck.maul:sweep', 'buck.keg:projectile', 'buck.bigkeg:screen', 'buck.kegs3:projectile',
-      'harold.swing:sweep', 'harold.stomp:screen', 'harold.charge:line',
+      'harold.punch:melee', 'harold.beam:line', 'harold.bars:area', 'harold.ring:screen',
     ]);
   });
 
@@ -66,8 +67,8 @@ describe('attack data (BACKLOG 19)', () => {
   });
 
   it('the ones the feedback asked to fix', () => {
-    // the M1 shared moves live on in the boss not yet redrawn from its card (老霍克 and 巴克 have their own since BACKLOG 28, 29)
-    const b = DEFAULT_DATA.bosses.harold.attacks, i = DEFAULT_DATA.monsters.imp.attacks;
+    // the M1 shared moves live on in the fixture boss (every boss has its own since BACKLOG 30; tests/unit/m1boss.ts)
+    const b = M1_BOSS.attacks, i = DEFAULT_DATA.monsters.imp.attacks;
     expect(b.charge.wind).toBeGreaterThanOrEqual(0.8);
     expect(b.swing.rageWind).toBeGreaterThanOrEqual(0.6);
     expect(b.stomp.wind).toBeGreaterThanOrEqual(1.2);
@@ -80,7 +81,7 @@ describe('attack data (BACKLOG 19)', () => {
 
 beforeEach(() => {
   fixSeed(3);
-  W.D = clone(DEFAULT_DATA);
+  W.D = withM1();
   Object.assign(save, newSave());
   Object.assign(game, { god: false, slowmo: false, frozen: false, stepN: 0, freeSkills: false, showBoxes: false });
   for (const k in inp.held) inp.held[k] = false;
@@ -92,8 +93,8 @@ afterEach(() => { fixSeed(null); });
 function run(sec: number, done: () => boolean = () => false): number {
   let t = 0; for (; t < sec && !done(); t += STEP) tick(STEP); return t;
 }
-/** The M1 shared moves (swing, stomp, charge) are tested on the boss that still has them (哈罗德); 老霍克's and 巴克's own moves have their own tests. */
-const M1 = 'harold';
+/** The M1 shared moves (swing, stomp, charge) are tested on the fixture boss that keeps them (tests/unit/m1boss.ts); every real boss's own moves have their own tests. */
+const M1 = 'm1';
 function boss(x: number, y: number, bid = M1): Mon {
   const b = makeMon('boss', x, y, bid); b.state = 'idle'; b.inv = 0; b.cd = 99; W.ents.push(b); game.boss = b; return b;
 }
@@ -206,6 +207,7 @@ describe('warnings match the hits (BACKLOG 19)', () => {
  */
 const EFFECT: Partial<Record<BossAttack['do'], (b: Mon) => boolean>> = {
   dash: (b) => b.state === 'act',
+  beam: (b) => b.state === 'act',
   ring: () => W.projs.some((p) => p.k === 'ring'),
   marks: (b) => b.mk.some((m) => m.done),
 };

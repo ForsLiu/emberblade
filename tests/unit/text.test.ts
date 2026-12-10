@@ -87,8 +87,9 @@ describe('M1 copy (docs/STORY.md M1 用的文案)', () => {
   it('has the three opening lines, the ending, the credits and the dungeon names', () => {
     expect(TXT.intro).toHaveLength(3);
     expect(TXT.intro[0]).toBe('天上的星星，一直替我们挡着长夜。');
-    expect(TXT.ending).toHaveLength(4);
-    expect(TXT.ending[3]).toBe('第一章《落星边境》· 未完');
+    // BACKLOG 30: the first two lines (哈罗德 lit, the blueprint) are played in the boss room now
+    expect(TXT.ending).toHaveLength(2);
+    expect(TXT.ending[1]).toBe('第一章《落星边境》· 未完');
     expect(TXT.credits).toEqual([['监制', 'Fors'], ['设计、程序、美术、测试', 'Claude']]);
     expect(TXT.townName).toBe('落星镇');
     expect(DEFAULT_DATA.dungeons.map((d) => d.name)).toEqual(['黑泥洼', '旧矿坑', '灰烬林']);

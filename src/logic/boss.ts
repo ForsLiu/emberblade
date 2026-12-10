@@ -8,7 +8,7 @@ import { W, sfx } from './state';
 import { banner, dbgBox, dust, shake } from './fx';
 import { boxHit, go, hitTarget, meleeHits } from './combat';
 import { bossRing, lobKegs } from './projectiles';
-import { chargeEnd, chargeLane, ringZone, type Ellipse, type Lane } from './zones';
+import { beamLane, chargeEnd, chargeLane, inLane, ringZone, type Ellipse, type Lane } from './zones';
 import { markZone, marksAct, placeMarks } from './marks';
 import { bossOf } from './rooms';
 import { approach, cdOf } from './walk';
@@ -71,6 +71,18 @@ export const EXEC: Partial<Record<BossAttack['do'], Exec>> = {
   lob: {
     wind(e, A, w) { e.vx = 0; e.vy = 0; if (e.st > w) { lobKegs(e, A); recover(e, A); } },
   },
+  /**
+   * A beam along the ground (BACKLOG 30): aimed straight ahead when the wind-up starts (`cdir`), the strip it will cover
+   * drawn from then on (render/warnings.ts); then it fires for `active` s and hits a hero inside the strip once.
+   */
+  beam: {
+    wind(e, _A, w) { e.vx = 0; e.vy = 0; if (e.st > w) { go(e, 'act'); shake(4); sfx('slam'); } },
+    act(e, A) {
+      const h = W.hero!; e.vx = 0; e.vy = 0;
+      if (!e.hitDone && !h.dead && inLane(beamLane(e, A), h.x, h.y)) { e.hitDone = true; hitTarget(e, h, A.hit, e.x); }
+      if (e.st > (A.active ?? 0)) recover(e, A);
+    },
+  },
   /** Spots on the ground, placed (and shown) when the wind-up starts; after it they go off one by one (logic/marks.ts). */
   marks: {
     wind(e, A, w) {
@@ -89,13 +101,15 @@ export const bossMove = (e: Mon): BossAttack | undefined => (e.mv ? bossOf(e).at
 export interface MarkWarning { z: Ellipse; k: number }
 
 /**
- * The ground warning a boss shows now (render/warnings.ts draws it): a charge's aim line through its wind-up, a jump's
+ * The ground warning a boss shows now (render/warnings.ts draws it): a charge's aim line through its wind-up, a beam's
+ * strip through its wind-up and while it fires (`fire`), a jump's
  * shock-ring reach through its wind-up, the spots of a `marks` move from the start of the wind-up until each goes off;
  * null when none. Shapes come from logic/zones.ts and logic/marks.ts, the same as the hit checks.
  */
-export function bossWarning(e: Mon): { lane: Lane } | { ring: Ellipse } | { marks: MarkWarning[] } | null {
+export function bossWarning(e: Mon): { lane: Lane; fire?: boolean } | { ring: Ellipse } | { marks: MarkWarning[] } | null {
   const A = bossMove(e);
   if (!A || e.dead) return null;
+  if (A.do === 'beam' && (e.state === 'wind' || e.state === 'act')) return { lane: beamLane(e, A), fire: e.state === 'act' };
   if (A.do === 'marks' && (e.state === 'wind' || e.state === 'act') && e.mk.length) {
     const w = windOf(e, A), since = e.state === 'wind' ? e.st : w + e.st;
     const marks = e.mk.filter((m) => !m.done).map((m) => ({ z: markZone(m, A), k: Math.min(1, since / (w + m.at || 1)) }));
@@ -128,7 +142,7 @@ export function bossAI(e: Mon, dt: number): void {
     case 'idle': case 'walk': {
       e.face = dx >= 0 ? 1 : -1;
       const k = e.cd <= 0 ? pickMove(e) : null;
-      if (k) { go(e, 'wind'); e.mv = k; recordBossStart(moveTag(e)); if (M.attacks[k].do === 'dash') e.cdir = e.face; break; }
+      if (k) { go(e, 'wind'); e.mv = k; recordBossStart(moveTag(e)); if (M.attacks[k].do === 'dash' || M.attacks[k].do === 'beam') e.cdir = e.face; break; }
       approach(e, M.gap, sp); e.state = (e.vx || e.vy) ? 'walk' : 'idle'; break;
     }
     case 'wind': { const A = bossMove(e); if (!A) { go(e, 'idle'); break; } EXEC[A.do]!.wind(e, A, windOf(e, A), dt); break; }

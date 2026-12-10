@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
 import { collectErrors, departTo, enterDungeon, openGame, SHOTS, VIEWPORTS } from './helpers';
 
@@ -26,8 +27,10 @@ test('d: charge aim line, shock-ring warning and bomb landing circle are drawn',
   const errors = collectErrors(page, 'd ');
   await openGame(page);
   await enterDungeon(page, 0);
-  // the charge and the jump slam are M1 moves: 灰烬林's boss still has them (老霍克 and 巴克 have their own since BACKLOG 28, 29)
-  await page.evaluate(() => { window.__game.goto('town'); window.__game.save.cleared = 2; });
+  // the charge and the jump slam are M1 moves: no boss has them since BACKLOG 30, so 灰烬林 gets the fixture boss that
+  // keeps them (tests/fixtures/m1boss.json, 哈罗德's data before BACKLOG 30)
+  const m1 = JSON.parse(fs.readFileSync('tests/fixtures/m1boss.json', 'utf8'));
+  await page.evaluate((b) => { const G = window.__game; G.D.bosses.m1 = b; G.D.dungeons[2].boss = 'm1'; G.goto('town'); G.save.cleared = 2; }, m1);
   await departTo(page, 2);
   await page.evaluate(() => { const G = window.__game; G.game.god = true; G.room(G.D.dungeons[2].rooms.length - 1); });
   await expect.poll(() => page.evaluate(() => window.__game.game.boss?.state)).toMatch(/idle|walk/);

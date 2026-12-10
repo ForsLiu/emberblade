@@ -5,7 +5,8 @@
 // when it falls, says nothing, lights nobody and gives no star core. A boss with `end: yield` (BACKLOG 29, 巴克) is alive:
 // on a first clear it kneels with its weapon dropped and its hands up and says its `endLines`, then gets up and runs out
 // of the room to the right saying its `fleeLines` (a story exit, the one exception to PILLARS 怪物规则 1: it only happens
-// at 0 HP); the star core waits on the floor until it is gone. None of this takes the controls away.
+// at 0 HP); the star core waits on the floor until it is gone. A lit boss with a `dropLine` (BACKLOG 30, 哈罗德) leaves a
+// blueprint on the floor as it is lit. None of this takes the controls away.
 import { ROOM } from './consts';
 import { game, W, save, sfx, writeSave } from './state';
 import { clamp, rnd } from './util';
@@ -13,7 +14,7 @@ import { burst, dissolve, dust } from './fx';
 import { say } from './bubbles';
 import { recordLit } from './stats';
 import { bossOf } from './rooms';
-import { STATUE_GREY } from './props';
+import { STATUE_GREY, dropPlan } from './props';
 import { storyLine } from './story';
 import type { Mon } from './types';
 
@@ -63,12 +64,12 @@ export const bossSpeaking = (): boolean => W.ents.some((e) => e.kind === 'boss' 
 
 const talking = (e: Mon): boolean => game.talk.some((b) => b.ent === e);
 
-/** One step of a fallen boss. */
-export function updateFallen(e: Mon, dt: number): void {
+/** One step of a fallen boss; `make` builds a bare 'prop' entity (combat.makeMon, passed in to keep imports one-way). */
+export function updateFallen(e: Mon, dt: number, make: (x: number, y: number) => Mon): void {
   const P = W.D.props;
   e.vx *= 0.9; e.vy = 0;
   switch (e.end) {
-    case 'kneel': if (e.z <= 0 && e.st >= P.bossKneel) light(e); return;
+    case 'kneel': if (e.z <= 0 && e.st >= P.bossKneel) light(e, make); return;
     case 'lit':
       // it gets up once its lines are said and the star core is in the hero
       if (e.st >= P.light && !game.absorb && !game.talk.some((b) => b.ent === e)) { e.end = 'leave'; e.st = 0; e.face = 1; }
@@ -82,8 +83,8 @@ export function updateFallen(e: Mon, dt: number): void {
   }
 }
 
-/** The grey falls off, the lamp lights (white-gold sparks, grey flakes), the person is rescued and saved at once, the lines queue. */
-function light(e: Mon): void {
+/** The grey falls off, the lamp lights (white-gold sparks, grey flakes), the person is rescued and saved at once, the lines queue; a blueprint drops. */
+function light(e: Mon, make: (x: number, y: number) => Mon): void {
   const B = bossOf(e), z = e.h * 0.55;
   e.end = 'lit'; e.st = 0;
   burst(e.x, e.y, z, 22, '#fff6d8', 150, 0.55, 3); burst(e.x, e.y, z, 12, '#ffd36b', 110, 0.5, 2);
@@ -92,6 +93,8 @@ function light(e: Mon): void {
   sfx('clear');
   if (B.rescues) { save.flags.rescued[B.rescues] = true; recordLit(B.rescues); writeSave(); }
   sayAll(e, B.endLines);
+  // on the floor on his right, on the hero's way to the door (playtest 30: behind him it was easy to miss), clear of the door
+  if (B.dropLine) dropPlan(make, clamp(e.x + e.w, 30, ROOM.w - 90), e.y, B.dropLine);
 }
 
 /** The shade breaks into ink and cyan shards; a white-gold glint shows through and fades. */

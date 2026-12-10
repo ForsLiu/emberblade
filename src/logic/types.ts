@@ -1,6 +1,6 @@
 // Runtime entities. Coordinates in px: x along the room, y is depth (screen row of the feet), z is height.
 import type { MonKind } from './consts';
-import type { AttackData, HitSpec, MoveSpec, PropKind, SkillKey } from './data';
+import type { AttackData, BossAttack, HitSpec, MoveSpec, PropKind, SkillKey } from './data';
 
 export interface Pos { x: number; y: number; z: number }
 export interface Facing extends Pos { face: number }
@@ -70,7 +70,7 @@ export interface Mark { x: number; y: number; at: number; done: boolean }
  * `side` the side the last hit came from (the colour flows back from there); its `state` is 'idle', then 'lit' →
  * 'leave' (statue, freed captive) or 'broken' (lock) or 'used' (seat); `t` the time in the seat.
  */
-export interface PropState { kind: PropKind; who: string; flag: string; line: string; hits: number; casts: number[]; side: number; t: number }
+export interface PropState { kind: PropKind | 'plan'; who: string; flag: string; line: string; hits: number; casts: number[]; side: number; t: number }
 
 export type Actor = Hero | Mon;
 
@@ -82,7 +82,7 @@ export interface WaveProj { isProj: true; k: 'wave' | 'gwave'; x: number; y: num
 /** A thrown bomb flies for `T` s; a `fuse` bomb (slammed down by an imp) sits on the ground and goes off after `T` s. */
 export interface BombProj { isProj: true; k: 'bomb'; x: number; y: number; z: number; vx: number; vy: number; vz: number; tx: number; ty: number; t: number; T: number; atk: number; dead?: boolean; fuse?: boolean; A: AttackData; /** a boss's powder keg (drawn as one), and the move it came from for stats */ keg?: boolean; tag?: string }
 /** Boss shock ring; `A` is the stomp's data (radius, speed, band, yScale, top, hit). */
-export interface RingProj { isProj: true; k: 'ring'; x: number; y: number; r: number; hitHero: boolean; atk: number; t: number; dead?: boolean; A: AttackData; tag: string }
+export interface RingProj { isProj: true; k: 'ring'; x: number; y: number; r: number; hitHero: boolean; atk: number; t: number; dead?: boolean; A: BossAttack; tag: string }
 export type Proj = WaveProj | BombProj | RingProj;
 
 export interface Item { isItem: true; k: 'gold' | 'hp' | 'mp' | 'eq'; v: number; x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; w: number; got?: boolean }
