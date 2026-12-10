@@ -147,6 +147,18 @@ describe('巴克: first clear, he yields and runs off', () => {
     expect(runStats().lit).toBe(0);
   });
 
+  it('kegs still in the air when he falls go out: a won fight never ends with the hero hurt by them (playtest 29)', () => {
+    const b = buck(), h = W.hero!; h.x = 300; h.y = 222; start(b, 'kegs3', true);
+    run(2, () => kegs().length > 0);
+    expect(kegs().length).toBe(3);
+    const k = kegs()[1], hp0 = h.hp;
+    b.hp = 1; hitTarget(h, b, { mult: 1 }, h.x);
+    expect(b.dead).toBe(true);
+    run(2, () => { h.x = k.tx; h.y = k.ty; h.vx = 0; h.vy = 0; });
+    expect(kegs().length).toBe(0);
+    expect(h.hp).toBe(hp0);
+  });
+
   it('he yields and leaves only after his HP is 0', () => {
     fresh(1, 1); skipToRoom(rooms().length - 1);
     const b = game.boss!; game.god = true;

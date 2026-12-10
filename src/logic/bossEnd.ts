@@ -32,11 +32,23 @@ export function greyShare(e: Mon): number {
 /** A boss just fell: picks its end. A boss not yet drawn from its card keeps the old dissolve. */
 export function bossFell(e: Mon): void {
   const B = bossOf(e);
+  fizzle(e);
   if (!B.card) e.end = '';
   else if (e.shade) { e.end = 'shatter'; shatter(e); }
   else if (game.dungeon < save.cleared) e.end = '';
   else if (B.end === 'light') e.end = 'kneel';
   else { e.end = 'yield'; e.st = 0; dust(e.x + e.face * 30, e.y, 8); sayAll(e, B.endLines); }
+}
+
+/** Its kegs still in the air and its shock ring go out with a puff of smoke: a fallen boss hurts no one (BACKLOG 29 试玩). */
+function fizzle(e: Mon): void {
+  const own = `${e.bid}.`;
+  for (const p of W.projs) {
+    if ((p.k === 'bomb' || p.k === 'ring') && p.tag?.startsWith(own)) {
+      p.dead = true;
+      if (p.k === 'bomb') W.parts.push({ t: 'smoke', x: p.x, y: p.y, z: p.z, vx: 0, vz: 20, life: 0.5, max: 0.5, size: 5, col: '#3b3340' });
+    }
+  }
 }
 
 /** Says lines in order, the old ones from this boss (an entrance line not yet over) giving way; a 'hero' line over the hero. */
