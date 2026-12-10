@@ -49,12 +49,13 @@ describe('attack data (BACKLOG 19)', () => {
       'buck.maul:sweep', 'buck.keg:projectile', 'buck.bigkeg:screen', 'buck.kegs3:projectile',
       'harold.punch:melee', 'harold.beam:line', 'harold.bars:area', 'harold.ring:screen',
       'foreman.stamp:sweep', 'foreman.cart:line', 'foreman.steam:sweep',
+      'baul.volley:projectile', 'baul.ram:line', 'baul.barrage:screen',
     ]);
   });
 
   it('every boss move has an executor (logic/boss.ts EXEC) and each dungeon names a boss in data/bosses.json', () => {
     for (const [id, name, a] of bossMoves()) expect(EXEC[a.do], `${id}.${name}: do ${a.do}`).toBeDefined();
-    expect(DEFAULT_DATA.dungeons.map((d) => d.boss)).toEqual(['hawk', 'buck', 'harold', 'foreman']);
+    expect(DEFAULT_DATA.dungeons.map((d) => d.boss)).toEqual(['hawk', 'buck', 'harold', 'foreman', 'baul']);
   });
 
   it('wind-ups (rage ones too) are not below the PILLARS minimum for their category', () => {

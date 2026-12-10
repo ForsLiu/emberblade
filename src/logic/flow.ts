@@ -21,6 +21,7 @@ import { updateProjs } from './projectiles';
 import { heroLocked, trialScale, updateAbsorb } from './absorb';
 import { sayOnce, speakerOf, updateBubbles } from './bubbles';
 import { spawnProps } from './props';
+import { seatBoss } from './seat';
 
 export function nextWave(): void {
   const waves = roomWaves();
@@ -34,7 +35,7 @@ export function nextWave(): void {
 function spawnMon(type: string): void {
   const hero = W.hero!, kind = type as MonKind;
   if (!MON_KINDS.includes(kind) || inert(kind) || (kind !== 'boss' && !W.D.monsters[kind])) return;
-  if (kind === 'boss') { const dir = hero.x < ROOM.w / 2 ? 1 : -1; const e = makeMon('boss', clamp(hero.x + dir * 170, 90, ROOM.w - 100), clamp(hero.y, ROOM.top + 10, ROOM.bot - 10)); e.z = 240; e.face = -dir; W.ents.push(e); game.boss = e; sfx('roar'); bossEnters(e); return; }
+  if (kind === 'boss') { const dir = hero.x < ROOM.w / 2 ? 1 : -1; const e = makeMon('boss', clamp(hero.x + dir * 170, 90, ROOM.w - 100), clamp(hero.y, ROOM.top + 10, ROOM.bot - 10)); e.z = 240; e.face = -dir; seatBoss(e); W.ents.push(e); game.boss = e; sfx('roar'); bossEnters(e); return; }
   const lo = Math.max(40, game.camX + 30), hi = Math.min(ROOM.w - 70, game.camX + VW - 30); let x = rnd(lo, hi), tries = 0; while (Math.abs(x - hero.x) < 100 && tries++ < 20) x = rnd(lo, hi);
   const e = makeMon(kind, x, rnd(ROOM.top + 4, ROOM.bot - 4)); W.ents.push(e);
   for (let i = 0; i < 10; i++) W.parts.push({ t: 'smoke', x: x + rnd(-8, 8), y: e.y, z: rnd(0, 18), vx: rnd(-25, 25), vz: rnd(10, 40), life: 0.7, max: 0.7, size: rnd(3, 7), col: '#3a2450' });
@@ -64,7 +65,21 @@ export function enterRoom(n: number): void {
   Object.assign(game, { wave: -1, waveDelay: 0, cleared: false, doorOpen: false, focus: null, boss: null, camX: 0 });
   const h = W.hero!;
   Object.assign(h, { x: START_X, vx: 0, vy: 0, face: 1 });
+  game.roomStart = { hp: h.hp, mp: h.mp };
   spawnProps((x, y) => makeMon('prop', x, y)); // the room's story props are there from the first frame
+}
+/**
+ * 回到落座之前 (BACKLOG 34, the button on 《招牌》): the boss room starts over, the hero at its entrance with the HP and MP
+ * they came in with, the boss seated again (it arrives after the usual short pause); `sat_down` stays saved.
+ */
+export function beforeSeat(): void {
+  const h = W.hero!, s = game.roomStart;
+  enterRoom(game.room);
+  game.roomStart = s; // still the values of first entering the room, however often the hero sits (review 34)
+  Object.assign(h, { state: 'idle', st: 0, z: 0, vz: 0, jvx: 0, jvy: 0, move: null, mkey: null, stun: 0, inv: 0, ...(s ?? {}) });
+  h.hitDone.clear();
+  Object.assign(game, { mode: 'play', talk: [], absorb: null, slow: 0, freeze: 0, combo: 0, comboT: 0 });
+  inp.buf = null;
 }
 /** Debug: jumps to room `n` and starts its first wave at once. */
 export function skipToRoom(n: number): void { enterRoom(n); nextWave(); }
@@ -82,7 +97,7 @@ export function resetRun(): void {
   // time and lastNote restart too: the note throttle (冷却中 / 魔力不足) decides whether a note pops up, and the note's
   // jitter draws from the game stream, so a leftover clock from menus or the last run would change the replay.
   // atime as well: the input buffer window compares against it, and float rounding at a large atime moves the window.
-  Object.assign(game, { mode: 'play', time: 0, atime: 0, lastNote: -1, freeze: 0, slow: 0, shake: 0, flashT: 0, camX: 0, room: 0, wave: -1, waveDelay: 0, cleared: false, doorOpen: false, overT: 0, combo: 0, comboT: 0, comboPop: 0, focus: null, boss: null, banner: null, msgs: [], stats: { t: 0, dmgTaken: 0, maxCombo: 0, gold: 0 }, loot: [], absorb: null, card: null, learned: null, trial: null, trialSlow: null, talk: [] });
+  Object.assign(game, { mode: 'play', time: 0, atime: 0, lastNote: -1, freeze: 0, slow: 0, shake: 0, flashT: 0, camX: 0, room: 0, wave: -1, waveDelay: 0, cleared: false, doorOpen: false, overT: 0, combo: 0, comboT: 0, comboPop: 0, focus: null, boss: null, banner: null, msgs: [], stats: { t: 0, dmgTaken: 0, maxCombo: 0, gold: 0 }, loot: [], absorb: null, card: null, learned: null, trial: null, trialSlow: null, talk: [], roomStart: null });
   inp.buf = null; for (const k in inp.held) inp.held[k] = false;
 }
 function showResult(): void {

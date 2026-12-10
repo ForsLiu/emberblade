@@ -21,6 +21,8 @@ export const TextSchema = z.object({
   /** Skill card after absorbing a star core (docs/STORY.md M2 用的文案·吸收星核). */
   skillLearned: s, skillTry: s, skillTryTouch: s,
   noteCooldown: s, noteNoMp: s,
+  /** Ending card 《招牌》 after sitting in 鲍尔's seat: title, text, the button back to before sitting (docs/STORY.md D5 黄铜大厅「上座」). */
+  signTitle: s, signText: s, signBack: s,
   /** Opening lines after 新游戏 and the M1 ending, one per click (docs/STORY.md M1 用的文案). */
   intro: z.array(s).min(1), ending: z.array(s).min(1), storyHint: s,
   /** Asked before 新游戏 overwrites an existing save (BACKLOG 12). */

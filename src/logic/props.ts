@@ -6,8 +6,9 @@
 import { game, W, save, sfx, writeSave } from './state';
 import { rnd } from './util';
 import { burst, dust, stop } from './fx';
-import { say, sayOnce } from './bubbles';
+import { say, sayOnce, speakerOf } from './bubbles';
 import { recordLit } from './stats';
+import { bossSeated, seatOn, sitDown } from './seat';
 import type { PropData } from './data';
 import type { Mon } from './types';
 
@@ -22,6 +23,8 @@ export const propRules = { count: true };
 function pending(p: PropData): boolean {
   const f = save.flags;
   if (p.kind === 'statue' || p.kind === 'captive') return !f.rescued[p.who!];
+  // the seat is there on every first clear (回到落座之前 puts it back), never on a replay (BACKLOG 34)
+  if (p.kind === 'seat') return seatOn();
   return !f[p.flag!];
 }
 
@@ -106,8 +109,12 @@ export function freeNext(order: string[]): boolean {
   return false;
 }
 
-/** The person who drove a lit machine (bosses.json `pilot`, 格林) climbs down from its cockpit at x, y, `z` px up, then walks out; `make` as in spawnProps. */
-export function spawnPilot(make: (x: number, y: number) => Mon, who: string, x: number, y: number, z: number): Mon {
+/**
+ * A person who comes out at the end of a boss fight: the one who drove a lit machine (bosses.json `pilot`, 格林) climbs
+ * down from its cockpit at x, y, `z` px up; the one a yielding boss leaves behind (托比, BACKLOG 34) steps out at z 0.
+ * Then they walk out to the left. `make` as in spawnProps.
+ */
+export function spawnPerson(make: (x: number, y: number) => Mon, who: string, x: number, y: number, z: number): Mon {
   const e = make(x, y), [w, h] = W.D.props.people[who];
   Object.assign(e, { w, h, z, face: -1, state: 'lit', inv: 0 });
   e.prop = { kind: 'pilot', who, flag: '', line: '', hits: 0, casts: [], side: -1, t: z }; // `t`: the cockpit height it climbs down from
@@ -134,6 +141,8 @@ export function updateProp(e: Mon, dt: number): void {
     if (e.state === 'idle' && h && !h.dead && Math.abs(h.x - e.x) < P.planNear) { e.state = 'read'; sayOnce(p.line, e); }
     return;
   }
+  // lines waiting for the hero to be near (托比 stepping out from behind the table, BACKLOG 34)
+  if (p.queue?.length && h && Math.abs(h.x - e.x) < P.sayNear) { for (const k of p.queue) { const s = speakerOf(k, e); if (s) say(k, s); } p.queue = []; }
   // a freed captive hops out of its cart (its line was said when it was freed); a pilot climbs down from the cockpit
   if (e.state === 'lit' && (p.kind === 'captive' || p.kind === 'pilot')) {
     const T = p.kind === 'captive' ? P.hop : P.light, u = Math.min(1, e.st / (T || 1));
@@ -144,11 +153,12 @@ export function updateProp(e: Mon, dt: number): void {
     if (p.line) say(p.line, e);
   } else if (e.state === 'leave') {
     e.x -= P.walk * dt;
-    if (e.x < -e.w && !talking(e)) e.remove = true;
+    if (e.x < -e.w && !talking(e) && !p.queue?.length) e.remove = true;
   } else if (p.kind === 'seat' && e.state === 'idle' && h && !h.dead) {
-    const inside = Math.abs(h.x - e.x) < e.w / 2 && Math.abs(h.y - e.y) < P.seatDepth && h.z <= 0;
+    // only while its boss still waits seated (or with no boss in the room yet); a story-free bot never sits
+    const inside = propRules.count && Math.abs(h.x - e.x) < e.w / 2 && Math.abs(h.y - e.y) < P.seatDepth && h.z <= 0 && (bossSeated() || !game.boss);
     p.t = inside ? p.t + dt : 0;
-    if (p.t >= P.sit) { e.state = 'used'; e.st = 0; (save.flags as unknown as Record<string, boolean>)[p.flag] = true; writeSave(); }
+    if (p.t >= P.sit) { e.state = 'used'; e.st = 0; sitDown(p.flag); }
   }
 }
 

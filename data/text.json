@@ -68,6 +68,9 @@
   "skillTryTouch": "点 {key} 试试",
   "noteCooldown": "冷却中",
   "noteNoMp": "魔力不足",
+  "signTitle": "《招牌》",
+  "signText": "你成了黄铜行会的招牌，星屑热永远不会结束。",
+  "signBack": "回到落座之前",
   "intro": [
     "天上的星星，一直替我们挡着长夜。",
     "十二年前，一百颗星星坠落了。天上留下了一百个洞。",

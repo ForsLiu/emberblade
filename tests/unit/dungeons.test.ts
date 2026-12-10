@@ -27,10 +27,10 @@ const run = (i: number): void => { resetRun(); game.dungeon = i; };
 const names = (ids: number[]): string[] => ids.map((i) => W.D.equipment[i].name);
 const D = DEFAULT_DATA.dungeons;
 
-describe('the dungeons (SPEC M1 内容, M2 发条矿场 since BACKLOG 33)', () => {
-  it('are 黑泥洼, 旧矿坑, 灰烬林, 发条矿场 with bosses 老霍克, “火桶”巴克, 铁笼匠哈罗德, 大工头', () => {
-    expect(D.map((d) => d.name)).toEqual(['黑泥洼', '旧矿坑', '灰烬林', '发条矿场']);
-    expect(D.map((d) => DEFAULT_DATA.bosses[d.boss].name)).toEqual(['老霍克', '“火桶”巴克', '铁笼匠哈罗德', '大工头']);
+describe('the dungeons (SPEC M1 内容, M2 发条矿场 since BACKLOG 33, 黄铜大厅 since BACKLOG 34)', () => {
+  it('are 黑泥洼, 旧矿坑, 灰烬林, 发条矿场, 黄铜大厅 with bosses 老霍克, “火桶”巴克, 铁笼匠哈罗德, 大工头, “黄铜亲王”鲍尔', () => {
+    expect(D.map((d) => d.name)).toEqual(['黑泥洼', '旧矿坑', '灰烬林', '发条矿场', '黄铜大厅']);
+    expect(D.map((d) => DEFAULT_DATA.bosses[d.boss].name)).toEqual(['老霍克', '“火桶”巴克', '铁笼匠哈罗德', '大工头', '“黄铜亲王”鲍尔']);
     D.forEach((_, i) => { run(i); expect(monName('boss')).toBe(DEFAULT_DATA.bosses[D[i].boss].name); expect(makeMon('boss', 100, 100).bid).toBe(D[i].boss); });
     expect(monName('slime')).toBe('夜泥怪');
   });
@@ -43,6 +43,7 @@ describe('the dungeons (SPEC M1 内容, M2 发条矿场 since BACKLOG 33)', () =
     expect([B.buck.card, B.buck.colors]).toEqual([true, undefined]);
     expect([B.harold.card, B.harold.colors]).toEqual([true, undefined]);
     expect([B.foreman.card, B.foreman.colors]).toEqual([true, undefined]);
+    expect([B.baul.card, B.baul.colors]).toEqual([true, undefined]);
     expect(M1_BOSS.colors).toEqual({ body: '#3a4a8a', light: '#5a6aa8', dark: '#252f52', accent: '#c9a24a' });
   });
 
@@ -67,12 +68,18 @@ describe('the dungeons (SPEC M1 内容, M2 发条矿场 since BACKLOG 33)', () =
       [[['clock', 2], ['imp', 2]], [['golem', 1], ['clock', 1]], [['clock', 3], ['imp', 1]]],
       [[['boss', 1], ['clock', 2]]],
     ]);
+    expect(D[4].rooms).toEqual([
+      [[['clock', 2], ['gunner', 2]], [['bandit', 3], ['gunner', 1]], [['golem', 1], ['clock', 2]]],
+      [[['clock', 3], ['gunner', 1]], [['golem', 1], ['bandit', 2]], [['golem', 1], ['gunner', 2]]],
+      [[['boss', 1]]],
+    ]);
+    expect(D[4].props).toEqual([{ room: 2, kind: 'seat', x: 560, flag: 'sat_down' }]);
   });
 
   it('get stronger in order: monster HP and attack are multiplied per dungeon; bosses carry their own final numbers (BACKLOG 22)', () => {
     const m = D.map((d) => d.mult!);
     expect(m[0]).toEqual({ hp: 1, atk: 1 });
-    for (const k of ['hp', 'atk'] as const) { expect(m[1][k]).toBeGreaterThan(m[0][k]); expect(m[2][k]).toBeGreaterThan(m[1][k]); expect(m[3][k]).toBeGreaterThan(m[2][k]); }
+    for (const k of ['hp', 'atk'] as const) { expect(m[1][k]).toBeGreaterThan(m[0][k]); expect(m[2][k]).toBeGreaterThan(m[1][k]); expect(m[3][k]).toBeGreaterThan(m[2][k]); expect(m[4][k]).toBeGreaterThan(m[3][k]); }
     for (let i = 0; i < D.length; i++) {
       run(i);
       const e = makeMon('slime', 100, 100), M = W.D.monsters.slime;
@@ -82,7 +89,7 @@ describe('the dungeons (SPEC M1 内容, M2 发条矿场 since BACKLOG 33)', () =
       expect([b.maxHp, b.hp, b.atk]).toEqual([W.D.bosses[D[i].boss].hp, W.D.bosses[D[i].boss].hp, W.D.bosses[D[i].boss].atk]);
     }
     // the M1 numbers: the shared boss (6000 / 130) times the old dungeon multipliers
-    expect(D.map((d) => [DEFAULT_DATA.bosses[d.boss].hp, DEFAULT_DATA.bosses[d.boss].atk])).toEqual([[6000, 130], [8400, 156], [11400, 189], [15000, 221]]);
+    expect(D.map((d) => [DEFAULT_DATA.bosses[d.boss].hp, DEFAULT_DATA.bosses[d.boss].atk])).toEqual([[6000, 130], [8400, 156], [11400, 189], [15000, 221], [18600, 254]]);
     // A dungeon without `mult` (data editor) uses ×1
     delete W.D.dungeons[1].mult; run(1);
     expect(monMult()).toEqual({ hp: 1, atk: 1 });
@@ -160,7 +167,7 @@ describe('drop tables', () => {
     expect(m).toContain('dungeons[0].mult.hp 不能小于 0.1');
     expect(m).toContain('bosses.harold.colors.body');
     const nb = clone(DEFAULT_DATA); nb.dungeons[2].boss = 'nobody';
-    expect(dataIssues(nb)).toEqual(['dungeons[2].boss 里的首领 "nobody" 不存在（看 bosses 里的编号：hawk、buck、harold、foreman）']);
+    expect(dataIssues(nb)).toEqual(['dungeons[2].boss 里的首领 "nobody" 不存在（看 bosses 里的编号：hawk、buck、harold、foreman、baul）']);
   });
 });
 
@@ -189,7 +196,7 @@ describe('unlocking in order', () => {
   });
 
   it('fixSave repairs the progress of old or broken saves', () => {
-    for (const [v, want] of [[undefined, 0], [-2, 0], [1.7, 1], [9, 4], ['2', 2], [null, 0]] as [unknown, number][]) {
+    for (const [v, want] of [[undefined, 0], [-2, 0], [1.7, 1], [9, 5], ['2', 2], [null, 0]] as [unknown, number][]) {
       Object.assign(save, newSave(), { cleared: v });
       fixSave();
       expect(save.cleared).toBe(want);
