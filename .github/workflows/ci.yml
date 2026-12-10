@@ -18,7 +18,8 @@ jobs:
     # PRs titled [WIP] mark work in progress: no tests, no merge
     if: github.event_name == 'push' || !contains(github.event.pull_request.title, '[WIP]')
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # five dungeons (BACKLOG 34): the three fullrun screens take about 12 min each
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
