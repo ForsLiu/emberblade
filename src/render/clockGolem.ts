@@ -5,6 +5,7 @@
 import { clamp } from '../logic/util';
 import { game, W } from '../logic/state';
 import { breakable } from '../logic/combat';
+import { slamCrack } from '../logic/clockGolem';
 import { isElite, statusOf } from '../logic/status';
 import type { BombProj, Mon } from '../logic/types';
 import { g, px, ell } from './gfx';
@@ -60,6 +61,15 @@ const coreHot = (e: Mon): boolean => breakable(e) && Math.floor(game.atime * 12)
 /** 星骸魔像: a hunched pile of grey-brown crater stones, moss in the cracks, a star shard core in the chest, one huge stone fist. */
 export function drawGolem(e: Mon, sx: number, sy: number): void {
   const s = e.state, M = W.D.monsters.golem, A = e.mv === 'rock' ? M.attacks.rock : M.attacks.slam;
+  // the slam's floor crack, exactly the attack box (logic slamCrack), drawn before the body so the golem stands over it
+  const crack = slamCrack(e);
+  if (crack) {
+    const a0 = g.globalAlpha, fade = s === 'recover' ? 1 - clamp(e.st / A.recover, 0, 1) : 1, x0 = Math.min(crack.x0, crack.x1) - e.x, x1 = Math.max(crack.x0, crack.x1) - e.x;
+    g.globalAlpha = a0 * (0.4 + 0.6 * fade);
+    px(sx + x0, sy - 2, x1 - x0, 3, ROCK_D);
+    for (let x = x0; x < x1; x += 6) { const j = ((x * 7) % 5) - 2; px(sx + x, sy - 2 + j * 0.5, 4, 1, '#1a1612'); px(sx + x + 2, sy - 6 - Math.abs(j), 3, 3 + Math.abs(j), ROCK); }
+    g.globalAlpha = a0;
+  }
   g.save(); g.translate(sx, sy); g.scale(e.face, 1);
   const rot = knockRot(s) * 0.7; if (rot) { g.translate(0, -10); g.rotate(rot); g.translate(0, 10); }
   const stride = s === 'walk' ? Math.sin(e.anim * 4) * 3 : 0, k = s === 'wind' ? clamp(e.st / A.wind, 0, 1) : 0;
@@ -82,7 +92,8 @@ export function drawGolem(e: Mon, sx: number, sy: number): void {
   px(hx, hy, 11, 8, ROCK_D); px(hx + 1, hy, 9, 2, ROCK_L); px(hx + 6, hy + 3, 2, 2, '#0b0d18'); px(hx + 6, hy + 3, 1, 1, '#2a5a64');
   // the star shard core in the chest (weak spot): starlight gold, white flashing while a wind-up can be interrupted
   const cx = bx + 16, cy = by + 16, hot = coreHot(e), a0 = g.globalAlpha;
-  g.globalAlpha = a0 * (hot ? 0.5 : 0.25); ell(cx, cy, 7, 7, hot ? CORE_HOT : CORE); g.globalAlpha = a0;
+  // winding up but not interruptible (cooldown): the core glows brighter, steady, without the white flashing
+  g.globalAlpha = a0 * (hot ? 0.5 : s === 'wind' ? 0.45 : 0.25); ell(cx, cy, 7, 7, hot ? CORE_HOT : CORE); g.globalAlpha = a0;
   g.fillStyle = hot ? CORE_HOT : CORE; g.beginPath(); g.moveTo(cx, cy - 5); g.lineTo(cx + 3, cy); g.lineTo(cx, cy + 5); g.lineTo(cx - 3, cy); g.closePath(); g.fill();
   px(cx - 1, cy - 1, 2, 2, CORE_HOT);
   // back arm (small) and the front arm ending in a huge fist

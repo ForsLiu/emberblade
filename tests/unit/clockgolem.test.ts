@@ -10,7 +10,7 @@ import { breakable, go, hitTarget, makeMon } from '../../src/logic/combat';
 import { fixSeed } from '../../src/logic/rng';
 import { statusOf } from '../../src/logic/status';
 import { blastZone, inEllipse } from '../../src/logic/zones';
-import { drillHits } from '../../src/logic/clockGolem';
+import { drillHits, slamCrack } from '../../src/logic/clockGolem';
 import type { Mon } from '../../src/logic/types';
 
 beforeEach(() => {
@@ -154,6 +154,20 @@ describe('星骸魔像 attacks', () => {
     run(1.2, () => g.state === 'recover');
     expect(h.hp).toBeLessThan(hp0);
     expect(h.z > 0 || h.state === 'air' || h.vz > 0).toBe(true);
+  });
+
+  it('the slam draws a floor crack over its whole attack box, from the landing of the fist to the end of the recovery', () => {
+    const B = W.D.monsters.golem.attacks.slam.box!;
+    for (const face of [1, -1]) {
+      const g = mon('golem', 400); g.face = face; go(g, 'wind'); g.mv = 'slam';
+      expect(slamCrack(g)).toBeNull();
+      run(1, () => g.hitDone);
+      const c = slamCrack(g)!;
+      expect([Math.min(c.x0, c.x1), Math.max(c.x0, c.x1)]).toEqual(face > 0 ? [400 + B[0], 400 + B[1]] : [400 - B[1], 400 - B[0]]);
+      run(2, () => g.state === 'recover'); expect(slamCrack(g)).not.toBeNull();
+      run(2, () => g.state === 'idle'); expect(slamCrack(g)).toBeNull();
+      W.ents = [];
+    }
   });
 
   it('rock: the landing circle is drawn from release; inside 0.97 × it hits, outside 1.03 × it misses, a jump clears it', () => {

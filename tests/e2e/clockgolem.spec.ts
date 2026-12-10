@@ -110,6 +110,14 @@ async function run(page: Page, tag: string, tap: boolean): Promise<void> {
   expect(await shieldPixels(page)).toBe(0);
 
   if (!tap) {
+    // the slam: a floor crack over its whole reach
+    await page.evaluate(() => {
+      const G = window.__game, gm = G.ents.find((e: { kind: string }) => e.kind === 'golem');
+      Object.assign(gm, { x: 230, state: 'wind', mv: 'slam', st: 0.5, brkCd: 3, cd: 99 }); G.game.frozen = false;
+    });
+    await freezeWhen(page, "G.ents.some((e) => e.kind === 'golem' && e.state === 'act' && e.hitDone)");
+    await page.waitForTimeout(150);
+    await page.screenshot({ path: `${SHOTS}/${tag}_golem_slam.png` });
     // the rock: thrown at the hero, its landing circle on the floor from release
     await page.evaluate(() => {
       const G = window.__game, gm = G.ents.find((e: { kind: string }) => e.kind === 'golem');
