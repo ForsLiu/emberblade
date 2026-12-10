@@ -14,17 +14,20 @@ const snap = (page: Page) => page.evaluate(() => {
   return { cleared: G.save.cleared, gold: s.gold, bag: s.bag, lvs: s.lvs, worn: s.worn };
 });
 
-/** Lets the auto-fighter play the current dungeon to the result panel (all rooms, boss included). */
-async function autoClear(page: Page): Promise<void> {
+/**
+ * Lets the auto-fighter play the current dungeon to the result panel (all rooms, boss included). `limit` ms: 黄铜大厅
+ * (×3.1 HP, BACKLOG 34) takes the auto-fighter about 290 game seconds before 38 balances it, so it gets longer.
+ */
+async function autoClear(page: Page, limit = 240_000): Promise<void> {
   await page.evaluate(() => window.__game.auto(true));
-  await expect.poll(async () => (await st(page)).mode, { timeout: 240_000, intervals: [500] }).toBe('result');
+  await expect.poll(async () => (await st(page)).mode, { timeout: limit, intervals: [500] }).toBe('result');
   await page.evaluate(() => window.__game.auto(false));
   await expect(page.locator('#ovResult')).toHaveClass(/show/);
 }
 
 for (const [tag, vp, tap, seed] of [['d', VIEWPORTS.desktop, false, 101], ['m_land', VIEWPORTS.landscape, true, 202], ['m_port', VIEWPORTS.portrait, true, 303]] as const) {
   test(`${tag}: M1 gate — new game → five dungeons (equip, forge, reload, fall) → ending → credits → title`, async ({ browser }) => {
-    test.setTimeout(840_000);
+    test.setTimeout(1_200_000);
     const { ctx, page } = tap ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
     const errors = collectErrors(page, `${tag} `);
     const press = (sel: string) => (tap ? page.tap(sel) : page.click(sel));
@@ -125,7 +128,7 @@ for (const [tag, vp, tap, seed] of [['d', VIEWPORTS.desktop, false, 101], ['m_la
 
     // 5) 黄铜大厅 (BACKLOG 34), opened by 发条矿场: 鲍尔 struck awake and beaten, 托比 stays
     await departTo(page, 4, tap);
-    await autoClear(page);
+    await autoClear(page, 480_000);
     await expect(page.locator('#rLine')).toContainText('黄铜大厅');
     expect((await st(page)).flags.rescued.toby, '托比 rescued').toBe(true);
     await expect(page.locator('#rNext')).toHaveText('继续');
