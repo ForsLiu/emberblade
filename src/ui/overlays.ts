@@ -6,7 +6,7 @@ import { clamp, fmtTime } from '../logic/util';
 import { curEquip, fixSave, weaponLv } from '../logic/gear';
 import { TIER_COL } from '../logic/consts';
 import { tierName } from '../logic/text';
-import { beforeSeat, nextWave, resetRun } from '../logic/flow';
+import { beforeSeat, nextWave, resetRun, startGate } from '../logic/flow';
 import { setupDemo } from '../logic/title';
 import { forgotLine } from '../logic/fall';
 import { recapLines } from '../logic/recap';
@@ -108,7 +108,9 @@ export function act(a: string): void {
   if (a === 'pause' || a === 'fs' || a === 'tune') setMenu(false);
   if (sceneAct(a)) return;
   switch (a) {
-    case 'again': case 'restart': startGame(game.dungeon, true); break;
+    case 'again': startGame(game.dungeon, true); break;
+    // 重新开始 in the gate scene 「请帖」 starts the gate over, not the last dungeon (review 37)
+    case 'restart': if (game.gate) { startGate(); hideOv(); } else startGame(game.dungeon, true); break;
     case 'resume': resume(); break;
     case 'unsit': unsit(); break;
     case 'title': toTitle(); break;
