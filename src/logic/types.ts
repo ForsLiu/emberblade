@@ -1,6 +1,7 @@
 // Runtime entities. Coordinates in px: x along the room, y is depth (screen row of the feet), z is height.
 import type { MonKind } from './consts';
 import type { AttackData, BossAttack, HitSpec, MoveSpec, PropKind, SkillKey } from './data';
+import type { Lane } from './zones';
 
 export interface Pos { x: number; y: number; z: number }
 export interface Facing extends Pos { face: number }
@@ -83,7 +84,9 @@ export interface WaveProj { isProj: true; k: 'wave' | 'gwave'; x: number; y: num
 export interface BombProj { isProj: true; k: 'bomb'; x: number; y: number; z: number; vx: number; vy: number; vz: number; tx: number; ty: number; t: number; T: number; atk: number; dead?: boolean; fuse?: boolean; A: AttackData; /** a boss's powder keg (drawn as one), and the move it came from for stats */ keg?: boolean; tag?: string }
 /** Boss shock ring; `A` is the stomp's data (radius, speed, band, yScale, top, hit). */
 export interface RingProj { isProj: true; k: 'ring'; x: number; y: number; r: number; hitHero: boolean; atk: number; t: number; dead?: boolean; A: BossAttack; tag: string }
-export type Proj = WaveProj | BombProj | RingProj;
+/** A 火枪劫匪 bullet (BACKLOG 31): it flies along `lane` (fixed when the gun was aimed) from `x` at `vx` and hits the hero once, only inside the lane. */
+export interface ShotProj { isProj: true; k: 'shot'; x: number; y: number; vx: number; lane: Lane; atk: number; t: number; A: AttackData; hitHero: boolean; dead?: boolean }
+export type Proj = WaveProj | BombProj | RingProj | ShotProj;
 
 export interface Item { isItem: true; k: 'gold' | 'hp' | 'mp' | 'eq'; v: number; x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; w: number; got?: boolean }
 

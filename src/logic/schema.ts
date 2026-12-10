@@ -60,7 +60,11 @@ const MonsterData = z.object({ name: z.string(), hp: num, atk: num, speed: num, 
    * Status (docs/PILLARS.md 状态提示): spawn time, invincible throughout; invincibility after getting up; the AI states
    * with super armor.
    */
-  spawnInv: opt, getupInv: opt, armor: z.array(z.string()).optional() });
+  spawnInv: opt, getupInv: opt, armor: z.array(z.string()).optional(),
+  /** Body [width, height] and knockback / launch multipliers (Q3); every small monster can be launched (SPEC M2: lm > 0). */
+  body: z.tuple([num, num]), km: num, lm: num.gt(0, '要大于 0（普通怪都能被浮空）'),
+  /** A living person (星屑劫匪, BACKLOG 31): at 0 HP it does not crumble but kneels and gives up (props.json `yieldKneel` s), then goes in a puff of dust. */
+  living: z.boolean().optional() });
 /** Each kind's own attacks (the AI looks them up by name). */
 const withAttacks = <K extends string>(...names: K[]) =>
   MonsterData.extend({ attacks: z.object(Object.fromEntries(names.map((n) => [n, AttackData])) as Record<K, typeof AttackData>) });
@@ -182,7 +186,8 @@ export const GameDataSchema = z.object({
   hero: HeroData,
   moves: z.object({ atk1: MoveSpec, atk2: MoveSpec, atk3: MoveSpec, dash: MoveSpec, air: MoveSpec, back: MoveSpec }),
   skills: z.object({ A: SkillSpec, S: SkillSpec, D: SkillSpec, F: SkillSpec }),
-  monsters: z.object({ slime: withAttacks('bite'), skeleton: withAttacks('slash'), imp: withAttacks('throw', 'smash') }),
+  monsters: z.object({ slime: withAttacks('bite'), skeleton: withAttacks('slash'), imp: withAttacks('throw', 'smash'),
+    bandit: withAttacks('club'), gunner: withAttacks('shot', 'butt'), wolf: withAttacks('pounce') }),
   bosses: z.record(z.string(), BossData),
   drops: z.object({ hpPotion: prob, mpPotion: prob, equip: prob }),
   equipment: z.array(Equip).min(1).refine((a) => !a.length || a.some((e) => e.slot === 'weapon'), '里至少要有一件武器（slot 为 "weapon"）'),

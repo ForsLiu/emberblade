@@ -45,11 +45,22 @@ describe('the three dungeons (SPEC M1 内容)', () => {
     expect(M1_BOSS.colors).toEqual({ body: '#3a4a8a', light: '#5a6aa8', dark: '#252f52', accent: '#c9a24a' });
   });
 
-  it('have the monsters SPEC lists: 黑泥洼 slimes and skeletons, 旧矿坑 skeletons and imps, 灰烬林 all three', () => {
+  it('have the waves SPEC M2 lists: 黑泥洼 slimes and skeletons, 旧矿坑 bandits (BACKLOG 31), 灰烬林 grey wolves', () => {
     const kinds = (i: number) => [...new Set(D[i].rooms.flat(2).map(([k]) => k).filter((k) => k !== 'boss'))].sort();
     expect(kinds(0)).toEqual(['skeleton', 'slime']);
-    expect(kinds(1)).toEqual(['imp', 'skeleton']);
-    expect(kinds(2)).toEqual(['imp', 'skeleton', 'slime']);
+    expect(kinds(1)).toEqual(['bandit', 'gunner', 'imp', 'skeleton']);
+    expect(kinds(2)).toEqual(['imp', 'skeleton', 'slime', 'wolf']);
+    // the SPEC M2 table, room by room
+    expect(D[1].rooms).toEqual([
+      [[['bandit', 2], ['imp', 1]], [['bandit', 2], ['skeleton', 1]], [['gunner', 1], ['bandit', 2]]],
+      [[['bandit', 2], ['gunner', 1]], [['skeleton', 2], ['imp', 2]], [['bandit', 3], ['gunner', 1]]],
+      [[['boss', 1], ['bandit', 2]]],
+    ]);
+    expect(D[2].rooms).toEqual([
+      [[['wolf', 3]], [['skeleton', 2], ['imp', 1]], [['wolf', 2], ['slime', 2]]],
+      [[['wolf', 3], ['skeleton', 1]], [['imp', 2], ['slime', 2]], [['wolf', 3], ['imp', 1]]],
+      [[['boss', 1], ['wolf', 2]]],
+    ]);
   });
 
   it('get stronger in order: monster HP and attack are multiplied per dungeon; bosses carry their own final numbers (BACKLOG 22)', () => {

@@ -1,10 +1,11 @@
-// Monster AI (slime, skeleton, imp; bosses in ./boss), shared monster states and crowd separation.
+// Monster AI (slime, skeleton, imp; bandits and wolves in ./bandits, bosses in ./boss), shared monster states and crowd separation.
 import { G, LAMP_ORANGE, type MobKind, type MonKind } from './consts';
 import { updateProp } from './props';
 import { W, sfx } from './state';
 import { rnd } from './util';
-import { dbgPush, dissolve, dust, shake } from './fx';
-import { go, hitTarget, makeMon, meleeHits } from './combat';
+import { dissolve, dust, shake } from './fx';
+import { go, makeMon } from './combat';
+import { bandit, gunner, isLiving, lungeHit, swingStates, updateYield, wolf } from './bandits';
 import { smashBomb, throwBomb } from './projectiles';
 import { bossAI, pushBack } from './boss';
 import { updateFallen } from './bossEnd';
@@ -25,9 +26,7 @@ const AI: Record<MonKind, (e: Mon, dt: number) => void> = {
     else if (e.state === 'hop') { if (e.z <= 0 && e.st > 0.1) { go(e, 'idle'); e.vx = 0; e.vy = 0; } }
     else if (e.state === 'wind') { e.vx = 0; e.vy = 0; if (e.st > A.wind) { go(e, 'lunge'); e.vz = A.vz ?? 0; e.vx = e.face * (A.speed ?? 0); } }
     else if (e.state === 'lunge') {
-      const half = A.half ?? 0, depth = A.hitDepth ?? 0, top = A.top ?? 0;
-      if (!e.hitDone) dbgPush(e.x - half, e.x + half, e.y, depth, e.z, e.z + top, 1, 0.04);
-      if (!e.hitDone && Math.abs(h.x - e.x) < half + h.w / 2 && Math.abs(h.y - e.y) < depth && h.z < e.z + top) { e.hitDone = true; hitTarget(e, h, A.hit, e.x); }
+      lungeHit(e, A);
       if (e.z <= 0 && e.st > 0.1) { go(e, 'idle'); e.vx = 0; e.cd = cdOf(A); }
     }
     else go(e, 'idle');
@@ -39,10 +38,7 @@ const AI: Record<MonKind, (e: Mon, dt: number) => void> = {
       if (Math.abs(dx) < (A.reach ?? 0) && Math.abs(dy) < (A.depth ?? 0) && e.cd <= 0) { go(e, 'wind'); e.vx = 0; e.vy = 0; }
       else { approach(e, M.gap ?? 0, sp); e.state = (e.vx || e.vy) ? 'walk' : 'idle'; }
     }
-    else if (e.state === 'wind') { e.vx = 0; e.vy = 0; if (e.st > A.wind) { go(e, 'slash'); sfx('swing'); } }
-    else if (e.state === 'slash') { if (!e.hitDone && e.st > (A.hitAt ?? 0)) { e.hitDone = true; meleeHits(e, { box: A.box!, ...A.hit }, false); } if (e.st > (A.active ?? 0)) go(e, 'recover'); }
-    else if (e.state === 'recover') { if (e.st > A.recover) { go(e, 'idle'); e.cd = cdOf(A); } }
-    else go(e, 'idle');
+    else swingStates(e, A, 'slash');
   },
   imp(e) {
     const h = W.hero!, dx = h.x - e.x, dy = h.y - e.y, adx = Math.abs(dx), M = W.D.monsters.imp, sp = M.speed;
@@ -63,6 +59,7 @@ const AI: Record<MonKind, (e: Mon, dt: number) => void> = {
     else if (e.state === 'smash') { e.vx = 0; e.vy = 0; if (!e.hitDone && e.st >= S.wind) { e.hitDone = true; smashBomb(e, S); } if (e.st > S.wind + S.recover) { go(e, 'idle'); e.cd = cdOf(S); } }
     else go(e, 'idle');
   },
+  bandit, gunner, wolf,
   boss: bossAI,
   /** The training post (BACKLOG 24) stands still and never hits back. */
   dummy() {},
@@ -86,6 +83,7 @@ export function updateMon(e: Mon, dt: number): void {
     case 'getup': e.vx = 0; if (e.st >= 0.3) { go(e, 'idle'); e.juggle = 0; e.bounced = false; } return;
     case 'dead':
       if (e.kind === 'boss') { updateFallen(e, dt, (x, y) => makeMon('prop', x, y)); return; }
+      if (isLiving(e)) { updateYield(e); return; }
       e.vx *= 0.9; e.vy = 0; if (e.z <= 0 && e.st > 0.75) { dissolve(e); e.remove = true; } return;
   }
   if (!hero || hero.dead) { e.vx *= 0.8; e.vy = 0; return; }

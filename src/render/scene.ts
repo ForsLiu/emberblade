@@ -47,6 +47,8 @@ function drawProj(p: Proj, cam: number): void {
     g.strokeStyle = '#fff3d6'; g.lineWidth = 1.5; g.beginPath(); g.arc(-6, 0, 13, -1.05, 1.05); g.stroke(); g.restore();
   }
   else if (p.k === 'gwave') { const h = 8 + Math.sin(p.t * 40) * 3; for (let i = 0; i < 3; i++) px(sx - 4 + i * 3, p.y - h - i * 2, 2, h + i * 2, i === 1 ? '#fff3c4' : '#ff8a3d'); }
+  // a 火枪劫匪 bullet: an orange streak at muzzle height, trailing behind it
+  else if (p.k === 'shot') { const sy = p.y - 21; px(p.vx > 0 ? sx - 10 : sx, sy, 10, 1, '#ffb347'); px(sx - 1, sy - 1, 2, 2, LAMP_ORANGE); }
   else if (p.k === 'bomb' && p.keg) drawKeg(p, sx, Math.round(p.y - p.z));
   else if (p.k === 'bomb') { const sy = Math.round(p.y - p.z); ell(sx, sy - 3, 4, 4, '#1b1b22'); px(sx - 1, sy - 9, 1, 3, '#8a6a40'); if (Math.floor(p.t * 20) % 2) px(sx - 2, sy - 11, 3, 3, '#ffb347'); }
 }

@@ -7,8 +7,8 @@ test('d: redrawn monsters and the forge panel with the pity counter', async ({ b
   const errors = collectErrors(page, 'd ');
   await openGame(page);
   await enterDungeon(page, 0);
-  // 灰烬林's first wave has all three kinds; line them up and freeze
-  await page.evaluate(() => { const G = window.__game; G.game.god = true; G.save.cleared = 2; G.goto('play', 2); });
+  // one of each of the three redrawn kinds (灰烬林's waves have wolves since BACKLOG 31, so its first wave is set here); line them up and freeze
+  await page.evaluate(() => { const G = window.__game; G.game.god = true; G.save.cleared = 2; G.D.dungeons[2].rooms[0][0] = [['slime', 1], ['skeleton', 1], ['imp', 1]]; G.goto('play', 2); });
   await expect.poll(() => page.evaluate(() => {
     const ks = new Set(window.__game.ents.filter((e: { state: string }) => e.state !== 'spawn').map((e: { kind: string }) => e.kind));
     return ks.has('slime') && ks.has('skeleton') && ks.has('imp');

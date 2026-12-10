@@ -3,7 +3,7 @@
 import { W } from '../logic/state';
 import { WARN_RED as RED } from '../logic/consts';
 import { clamp } from '../logic/util';
-import { blastZone, smashX, type Ellipse } from '../logic/zones';
+import { blastZone, shotLane, smashX, type Ellipse, type Lane } from '../logic/zones';
 import { g } from './gfx';
 import { drawBeam } from './harold';
 import { bossMove, bossWarning } from '../logic/boss';
@@ -13,10 +13,19 @@ function ellipse(z: Ellipse, cam: number, fill: number, line: number, width = 1)
   g.globalAlpha = fill; g.fillStyle = RED; g.fill(); g.globalAlpha = line; g.strokeStyle = RED; g.lineWidth = width; g.stroke(); g.globalAlpha = 1;
 }
 
-/** Bomb blast areas (thrown: from release; slammed: from the wind-up start; until they go off), a boss's charge aim line (`dash`), a beam's strip (`beam`: red while aimed, the cold cyan beam while it fires), shock-ring reach (`ring`) and ground spots (`marks`). */
+/** A 火枪劫匪 aim line: the exact strip the bullet hits, with a brighter centre line, `k` 0 → 1 brighter as it comes. */
+function aimLine(L: Lane, cam: number, k: number): void {
+  g.globalAlpha = 0.12 + 0.18 * k; g.fillStyle = RED; g.fillRect(L.x0 - cam, L.y - L.depth, L.x1 - L.x0, L.depth * 2);
+  g.globalAlpha = 0.5 + 0.5 * k; g.fillRect(L.x0 - cam, L.y - 0.5, L.x1 - L.x0, 1); g.globalAlpha = 1;
+}
+
+/** Bomb blast areas (thrown: from release; slammed: from the wind-up start; until they go off), 火枪劫匪 aim lines (from the aim to the bullet's end), a boss's charge aim line (`dash`), a beam's strip (`beam`: red while aimed, the cold cyan beam while it fires), shock-ring reach (`ring`) and ground spots (`marks`). */
 export function drawWarnings(cam: number): void {
   for (const p of W.projs) if (p.k === 'bomb') { const k = clamp(p.t / p.T, 0, 1); ellipse(blastZone(p.tx, p.ty, p.A), cam, 0.3 + 0.15 * k, 0.7 + 0.3 * k); }
+  for (const p of W.projs) if (p.k === 'shot') aimLine(p.lane, cam, 1);
   for (const e of W.ents) {
+    // a 火枪劫匪's aim line from the moment it raises the gun (the direction is locked then) until it fires
+    if (e.kind === 'gunner' && e.state === 'aim' && !e.hitDone && !e.dead) { const A = W.D.monsters.gunner.attacks.shot; aimLine(shotLane(e, A), cam, clamp(e.st / A.wind, 0, 1)); }
     // an imp's slam shows its blast circle from the moment it raises the bomb (wind-up + fuse ≥ 0.9 s, PILLARS 远程落点)
     if (e.kind === 'imp' && e.state === 'smash' && !e.hitDone && !e.dead) { const A = W.D.monsters.imp.attacks.smash; ellipse(blastZone(smashX(e, A), e.y, A), cam, 0.3, 0.7); }
     if (e.kind !== 'boss') continue;
