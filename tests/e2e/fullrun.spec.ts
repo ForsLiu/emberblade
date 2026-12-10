@@ -32,9 +32,13 @@ async function leg(page: Page, where: string): Promise<Leg> {
   return { where, lit: s.lit, litWho: s.litWho, maxLock: s.maxLock, uses };
 }
 
-/** Lets the auto-fighter play the current dungeon to the result panel (all rooms, boss included). */
-async function autoClear(page: Page, limit = 300_000): Promise<void> {
-  await page.evaluate(() => window.__game.auto(true));
+/**
+ * Lets the auto-fighter play the current dungeon to the result panel (all rooms, boss included). `walk`: the walking bot
+ * (real inputs, BACKLOG 23), which interrupts 大工头's 冲压 far more often than the fast one (16 of 20 seeds free both
+ * captives in one visit, against 6 of 20).
+ */
+async function autoClear(page: Page, limit = 300_000, style: 'fast' | 'walk' = 'fast'): Promise<void> {
+  await page.evaluate((s) => window.__game.auto(true, { style: s }), style);
   await expect.poll(async () => (await st(page)).mode, { timeout: limit, intervals: [500] }).toBe('result');
   await page.evaluate(() => window.__game.auto(false));
   await expect(page.locator('#ovResult')).toHaveClass(/show/);
@@ -49,7 +53,7 @@ async function sitThenFight(page: Page, tag: string): Promise<void> {
   const boss = (await st(page)).rooms - 1;
   await page.evaluate((last) => new Promise<void>((done) => {
     const G = window.__game;
-    G.auto(true);
+    G.auto(true, { style: 'fast' });
     const check = () => { if (G.game.room === last - 1 && G.game.doorOpen) { G.auto(false); done(); } else requestAnimationFrame(check); };
     check();
   }), boss);
@@ -179,7 +183,7 @@ for (const { tag, vp, tap, seed, name, sit, letter } of RUNS) {
 
     // 4) 发条矿场, opened by 灰烬林: cleared, 格林 lit
     await departTo(page, 3, tap);
-    await autoClear(page);
+    await autoClear(page, 420_000, 'walk');
     legs.push(await leg(page, '发条矿场'));
     await expect(page.locator('#rLine')).toContainText('发条矿场');
     expect((await st(page)).flags.rescued.grin, '格林 lit').toBe(true);
@@ -192,7 +196,7 @@ for (const { tag, vp, tap, seed, name, sit, letter } of RUNS) {
       const r = (await st(page)).flags.rescued;
       if (r.finn && r.lyra) break;
       await departTo(page, 3, tap);
-      await autoClear(page);
+      await autoClear(page, 420_000, 'walk');
       legs.push(await leg(page, '发条矿场（再去）'));
       await press('#rNext');
       await expect(page.locator('#ovTown')).toHaveClass(/show/);
