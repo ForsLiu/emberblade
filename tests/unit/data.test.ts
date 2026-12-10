@@ -26,7 +26,7 @@ describe('checkData / dataIssues', () => {
   it('rejects a misspelt monster in a wave of the shipped data and names it', () => {
     const d = clone(DEFAULT_DATA);
     d.dungeons[2].rooms[1][1][1][0] = 'slimee';
-    expect(dataIssues(d)).toEqual(['dungeons[2].rooms[1][1][1] 里的怪物 "slimee" 不存在（可用：slime、skeleton、imp、bandit、gunner、wolf、boss）']);
+    expect(dataIssues(d)).toEqual(['dungeons[2].rooms[1][1][1] 里的怪物 "slimee" 不存在（可用：slime、skeleton、imp、bandit、gunner、wolf、clock、golem、boss）']);
   });
 
   it('rejects an unknown monster from the editor and names it', () => {

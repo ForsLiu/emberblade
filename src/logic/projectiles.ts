@@ -1,4 +1,4 @@
-// Projectiles and area attacks: sword wave, ground slam, imp bombs, 火枪劫匪 bullets, boss shock ring.
+// Projectiles and area attacks: sword wave, ground slam, imp bombs and 星骸魔像 rocks, 火枪劫匪 bullets, boss shock ring.
 import { random } from './rng';
 import { G, LAMP_ORANGE, ROOM } from './consts';
 import { W, sfx } from './state';
@@ -75,7 +75,9 @@ function updateShot(p: ShotProj, dt: number): void {
 function explode(p: BombProj): void {
   const hero = W.hero, z = blastZone(p.tx, p.ty, p.A); // the marker was drawn at the landing point
   shake(3); sfx('boom');
-  for (let i = 0; i < 14; i++) W.parts.push({ t: 'spark', x: p.x, y: p.y, z: 4, vx: rnd(-90, 90), vz: rnd(40, 160), life: 0.4, max: 0.4, size: rnd(2, 3), col: random() < 0.5 ? '#ffb347' : '#ff5a2a', g: 400 });
+  // 星骸魔像's rock bursts into grey-brown grit, not fire
+  if (p.rock) { for (let i = 0; i < 14; i++) W.parts.push({ t: 'spark', x: p.x, y: p.y, z: 4, vx: rnd(-90, 90), vz: rnd(40, 160), life: 0.5, max: 0.5, size: rnd(2, 3), col: random() < 0.5 ? '#6e665c' : '#4a443e', g: 500 }); dust(p.x, p.y, 10); }
+  else for (let i = 0; i < 14; i++) W.parts.push({ t: 'spark', x: p.x, y: p.y, z: 4, vx: rnd(-90, 90), vz: rnd(40, 160), life: 0.4, max: 0.4, size: rnd(2, 3), col: random() < 0.5 ? '#ffb347' : '#ff5a2a', g: 400 });
   for (let i = 0; i < 8; i++) W.parts.push({ t: 'smoke', x: p.x + rnd(-10, 10), y: p.y, z: rnd(2, 14), vx: rnd(-20, 20), vz: rnd(10, 30), life: 0.7, max: 0.7, size: rnd(4, 7), col: '#3b3340' });
   W.parts.push({ t: 'ringfx', x: p.x, y: p.y, z: 0, r: 4, vr: 160, life: 0.22, max: 0.22, col: '#ffb347' });
   dbgPush(z.x - z.rx, z.x + z.rx, z.y, z.ry, 0, p.A.top ?? 0, 1, 0.25);

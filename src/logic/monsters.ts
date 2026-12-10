@@ -1,4 +1,4 @@
-// Monster AI (slime, skeleton, imp; bandits and wolves in ./bandits, bosses in ./boss), shared monster states and crowd separation.
+// Monster AI (slime, skeleton, imp; bandits and wolves in ./bandits, 失控发条兵 and 星骸魔像 in ./clockGolem, bosses in ./boss), shared monster states and crowd separation.
 import { G, LAMP_ORANGE, type MobKind, type MonKind } from './consts';
 import { updateProp } from './props';
 import { W, sfx } from './state';
@@ -6,6 +6,7 @@ import { rnd } from './util';
 import { dissolve, dust, shake } from './fx';
 import { go, makeMon } from './combat';
 import { bandit, gunner, isLiving, lungeHit, swingStates, updateYield, wolf } from './bandits';
+import { clock, golem, scatterGears } from './clockGolem';
 import { smashBomb, throwBomb } from './projectiles';
 import { bossAI, pushBack } from './boss';
 import { updateFallen } from './bossEnd';
@@ -59,7 +60,7 @@ const AI: Record<MonKind, (e: Mon, dt: number) => void> = {
     else if (e.state === 'smash') { e.vx = 0; e.vy = 0; if (!e.hitDone && e.st >= S.wind) { e.hitDone = true; smashBomb(e, S); } if (e.st > S.wind + S.recover) { go(e, 'idle'); e.cd = cdOf(S); } }
     else go(e, 'idle');
   },
-  bandit, gunner, wolf,
+  bandit, gunner, wolf, clock, golem,
   boss: bossAI,
   /** The training post (BACKLOG 24) stands still and never hits back. */
   dummy() {},
@@ -70,7 +71,8 @@ export function updateMon(e: Mon, dt: number): void {
   const hero = W.hero;
   e.anim += dt; e.st += dt; if (e.flash > 0) e.flash -= dt; if (e.inv > 0 && e.inv < 90) e.inv -= dt; if (e.cd > 0) e.cd -= dt;
   if (e.kind === 'prop') { updateProp(e, dt); return; }
-  if (e.kind === 'boss') { if (e.brkCd > 0) e.brkCd -= dt; pushBack(e, dt); }
+  if (e.brkCd > 0) e.brkCd -= dt;
+  if (e.kind === 'boss') pushBack(e, dt);
   switch (e.state) {
     case 'spawn':
       e.vx = 0; e.vy = 0;
@@ -80,11 +82,13 @@ export function updateMon(e: Mon, dt: number): void {
     case 'hurt': e.vx *= 0.85; e.vy = 0; e.stun -= dt; if (e.stun <= 0) { go(e, 'idle'); e.juggle = 0; e.bounced = false; } return;
     case 'air': return;
     case 'down': e.vx *= 0.8; e.vy = 0; if (e.st >= 0.8) { go(e, 'getup'); e.inv = e.kind === 'boss' ? 0 : W.D.monsters[e.kind as MobKind].getupInv ?? 0; } return;
+    // an interrupted elite (BACKLOG 32; a boss handles its own in logic/boss.ts): out of armor, it can be launched
+    case 'interrupted': if (e.kind === 'boss') break; e.vx = 0; e.vy = 0; if (e.st > (W.D.monsters[e.kind as MobKind].brkStun ?? 0)) { go(e, 'idle'); e.cd = Math.max(e.cd, 0.3); } return;
     case 'getup': e.vx = 0; if (e.st >= 0.3) { go(e, 'idle'); e.juggle = 0; e.bounced = false; } return;
     case 'dead':
       if (e.kind === 'boss') { updateFallen(e, dt, (x, y) => makeMon('prop', x, y)); return; }
       if (isLiving(e)) { updateYield(e); return; }
-      e.vx *= 0.9; e.vy = 0; if (e.z <= 0 && e.st > 0.75) { dissolve(e); e.remove = true; } return;
+      e.vx *= 0.9; e.vy = 0; if (e.z <= 0 && e.st > 0.75) { if (e.kind === 'clock') scatterGears(e); else dissolve(e); e.remove = true; } return;
   }
   if (!hero || hero.dead) { e.vx *= 0.8; e.vy = 0; return; }
   const f = AI[e.kind]; if (f) f(e, dt);

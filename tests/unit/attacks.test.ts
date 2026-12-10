@@ -44,6 +44,7 @@ describe('attack data (BACKLOG 19)', () => {
     expect(attacks().map(([n, a]) => `${n}:${a.kind}`)).toEqual([
       'slime.bite:melee', 'skeleton.slash:melee', 'imp.throw:projectile', 'imp.smash:area',
       'bandit.club:melee', 'gunner.shot:line', 'gunner.butt:melee', 'wolf.pounce:melee',
+      'clock.drill:melee', 'golem.slam:sweep', 'golem.rock:projectile',
       'hawk.sweep:sweep', 'hawk.thrust:melee', 'hawk.spin:sweep', 'hawk.fog:area',
       'buck.maul:sweep', 'buck.keg:projectile', 'buck.bigkeg:screen', 'buck.kegs3:projectile',
       'harold.punch:melee', 'harold.beam:line', 'harold.bars:area', 'harold.ring:screen',

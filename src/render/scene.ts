@@ -12,6 +12,7 @@ import { cv, cx, followView, view } from './screen';
 import { drawBG, drawDoor, vign } from './background';
 import { drawHero } from './heroSprite';
 import { DRAW_MON } from './monsterSprites';
+import { drawEliteShield, drawRock } from './clockGolem';
 import { drawBanner, drawBossArrow, drawHUD, drawNums } from './hud';
 import { drawDebug, drawFrameData } from './debug';
 import { drawOutline } from './outline';
@@ -31,6 +32,7 @@ function drawEnt(e: Actor, cam: number): void {
   g.globalAlpha = e.state === 'spawn' && fade > 0 ? clamp(e.st / fade, 0, 1) : 1; setTint(e.flash > 0.06 ? '#ffffff' : null);
   draw(sx, sy);
   setTint(null); g.globalAlpha = 1;
+  if (e.kind !== 'hero') drawEliteShield(e, sx, sy);
 }
 function drawItem(it: Item, cam: number): void {
   const sx = Math.round(it.x - cam), sy = Math.round(it.y - it.z - (it.z <= 0 ? Math.sin(game.atime * 4 + it.x) * 1 : 0));
@@ -50,6 +52,7 @@ function drawProj(p: Proj, cam: number): void {
   // a 火枪劫匪 bullet: an orange streak at muzzle height, trailing behind it
   else if (p.k === 'shot') { const sy = p.y - 21; px(p.vx > 0 ? sx - 10 : sx, sy, 10, 1, '#ffb347'); px(sx - 1, sy - 1, 2, 2, LAMP_ORANGE); }
   else if (p.k === 'bomb' && p.keg) drawKeg(p, sx, Math.round(p.y - p.z));
+  else if (p.k === 'bomb' && p.rock) drawRock(p, sx, Math.round(p.y - p.z));
   else if (p.k === 'bomb') { const sy = Math.round(p.y - p.z); ell(sx, sy - 3, 4, 4, '#1b1b22'); px(sx - 1, sy - 9, 1, 3, '#8a6a40'); if (Math.floor(p.t * 20) % 2) px(sx - 2, sy - 11, 3, 3, '#ffb347'); }
 }
 /** Ground markers: attack warnings (bomb blast areas, charge line, ring reach), the boss shock ring, ring effects. */
