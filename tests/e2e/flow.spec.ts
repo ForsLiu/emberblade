@@ -52,9 +52,9 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPO
     expect(await backdrop(page)).toBe('town');
     await expect.poll(() => page.evaluate(() => window.__game.state().bubble?.key ?? null)).toBe('town.start');
     await press('#ovTown button[data-act="depart"]');
-    await expect(page.locator('#dgList button')).toHaveText(['黑泥洼', '旧矿坑', '灰烬林']);
+    await expect(page.locator('#dgList button')).toHaveText(['黑泥洼', '旧矿坑', '灰烬林', '发条矿场']);
     // BACKLOG 10: only the first one is open on a new save
-    await expectOpen(page, [true, false, false]);
+    await expectOpen(page, [true, false, false, false]);
     await page.screenshot({ path: `${SHOTS}/${tag}_select.png` });
     await press('#ovSelect button[data-act="town"]');
     await departTo(page, 0, tap);
@@ -71,7 +71,7 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPO
 
     // clearing 黑泥洼 opened 旧矿坑 (and only it); its boss is “火桶”巴克
     await press('#ovTown button[data-act="depart"]');
-    await expectOpen(page, [true, true, false]);
+    await expectOpen(page, [true, true, false, false]);
     await expect(page.locator('#dgList button[data-dg="1"]')).toHaveClass(/pri/);
     await page.screenshot({ path: `${SHOTS}/${tag}_select_2.png` });
     await press('#ovSelect button[data-act="town"]');
@@ -81,13 +81,22 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPO
     await expect(page.locator('#rNext')).toHaveText('回落星镇');
     await press('#rNext');
 
-    // the last dungeon's result leads to the ending and the credits
     await press('#ovTown button[data-act="depart"]');
-    await expectOpen(page, [true, true, true]);
+    await expectOpen(page, [true, true, true, false]);
     await press('#ovSelect button[data-act="town"]');
     await departTo(page, 2, tap);
     await clearRoom(page);
     await expect(page.locator('#rLine')).toContainText('灰烬林');
+    await expect(page.locator('#rNext')).toHaveText('回落星镇');
+    await press('#rNext');
+
+    // the last dungeon's (发条矿场 since BACKLOG 33) result leads to the ending and the credits
+    await press('#ovTown button[data-act="depart"]');
+    await expectOpen(page, [true, true, true, true]);
+    await press('#ovSelect button[data-act="town"]');
+    await departTo(page, 3, tap);
+    await clearRoom(page);
+    await expect(page.locator('#rLine')).toContainText('发条矿场');
     await expect(page.locator('#rNext')).toHaveText('继续');
     await press('#rNext');
     // two lines since BACKLOG 30 (哈罗德's lighting and the blueprint are played in the boss room now)
@@ -117,9 +126,9 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPO
     await expect(page.locator('#tCont')).toBeVisible();
     await press('#tCont');
     await press('#ovTown button[data-act="depart"]');
-    await expectOpen(page, [true, true, true]);
+    await expectOpen(page, [true, true, true, true]);
     await press('#ovSelect button[data-act="town"]');
-    await departTo(page, 2, tap);
+    await departTo(page, 3, tap);
     await clearRoom(page);
     await expect(page.locator('#rNext')).toHaveText('回落星镇');
     await press('#rNext');
