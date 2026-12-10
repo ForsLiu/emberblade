@@ -29,6 +29,8 @@ export const TextSchema = z.object({
   confirmNew: s,
   /** Naming panel after 新游戏 (docs/STORY.md M2 用的文案·新游戏起名): title, the small print under the box, the button. */
   nameTitle: s, nameHint: s, nameOk: s,
+  /** Class panel after naming (docs/STORY.md M3 用的文案·新游戏选职业): title, what a closed card says, the button ({职业}). */
+  classTitle: s, classLocked: s, classOk: s,
   townName: s, townMeta: s, selectTitle: s,
   /** 皮普的本子 (docs/STORY.md M2 用的文案·界面): title, first line, the two column headings, what an empty column says. */
   bookTitle: s, bookLine: s, bookLit: s, bookForgot: s, bookEmpty: s,

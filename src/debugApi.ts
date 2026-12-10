@@ -55,6 +55,8 @@ function state() {
     townSound: { layers: townLayers(save.flags), playing: townSound.playing, notes: townSound.notes }, book: bookView(save), forgotLog: [...save.forgotLog],
     // BACKLOG 36: the hero's name (the saved one, or 诺瓦)
     name: heroName(),
+    // BACKLOG 43: the base class picked on 新游戏
+    cls: save.cls,
     // BACKLOG 37: the gate scene 「请帖」 (progress, the banner pole, the letter, everyone standing there with their facing)
     gate: game.gate ? { ...game.gate, ...gateCast() } : null,
     // BACKLOG 41: the 修炼场 (posts and their settings, hero switches, how often the HP ran out), null outside it

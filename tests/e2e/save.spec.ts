@@ -15,6 +15,7 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPO
     await expect(page.locator('#tCont')).toBeHidden();
     await press('#ovTitle button[data-act="new"]');
     await press('#ovName button[data-act="nameOk"]');
+    await press('#ovClass button[data-act="classOk"]');
     await expect(page.locator('#ovStory')).toHaveClass(/show/);
     for (let n = 0; n < 3; n++) await press('#ovStory');
 
@@ -71,6 +72,7 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPO
     await press('#ovTitle button[data-act="new"]');
     await press('#ovConfirm button[data-act="newYes"]');
     await press('#ovName button[data-act="nameOk"]');
+    await press('#ovClass button[data-act="classOk"]');
     await expect(page.locator('#ovStory')).toHaveClass(/show/);
     for (let n = 0; n < 3; n++) await press('#ovStory');
     await expect(page.locator('#ovTown')).toHaveClass(/show/);

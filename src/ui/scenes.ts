@@ -13,6 +13,7 @@ import { startGate } from '../logic/flow';
 import { chapterEndLines } from '../logic/gate';
 import { hideOv } from './overlays';
 import { endDojo } from '../logic/dojo';
+import { classChosen, classKey, installClassPick, showClassPick } from './classPick';
 
 /** Lines being shown one per click, and where to go after the last one. */
 const story = { lines: [] as string[], i: 0, done: (): void => {} };
@@ -44,12 +45,12 @@ function startNew(): void {
   menu('ovName');
   try { box.focus({ preventScroll: true }); box.select(); } catch { /* focus not allowed */ }
 }
-/** 就这个名字: trimmed, cut to six characters, empty means 诺瓦 (stored as ''); then the opening lines. */
+/** 就这个名字: trimmed, cut to six characters, empty means 诺瓦 (stored as ''); then the class panel, then the opening lines. */
 function nameChosen(): void {
   if (ui.curOv !== 'ovName') return;
   const box = $<HTMLInputElement>('nmInput'); box.blur();
   save.name = cleanName(box.value); writeSave();
-  playStory(TXT.intro, toTown, 'town');
+  showClassPick((id) => menu(id), () => playStory(TXT.intro, toTown, 'town'));
 }
 
 /** 落星镇; arriving here saves the game. */
@@ -100,6 +101,7 @@ export function sceneAct(a: string): boolean {
     case 'new': newGame(); return true;
     case 'newYes': startNew(); return true;
     case 'nameOk': nameChosen(); return true;
+    case 'classOk': classChosen(); return true;
     case 'cont': toTown(); return true;
     case 'storyNext': storyNext(); return true;
     case 'town': toTown(); return true;
@@ -114,6 +116,7 @@ export function sceneAct(a: string): boolean {
 
 /** Enter (and Space / X on the title and story screens) presses the highlighted button of a menu. */
 export function menuKey(code: string): boolean {
+  if (classKey(code)) return true;
   const id = ui.curOv, confirm = code === 'Enter' || code === 'Space' || code === 'KeyX';
   if (!id || !confirm || game.mode === 'play' || game.mode === 'pause') return false;
   if (id === 'ovStory') { storyNext(); return true; }
@@ -124,6 +127,7 @@ export function menuKey(code: string): boolean {
 }
 
 export function installScenes(): void {
+  installClassPick();
   // Enter in the name box confirms (key handling skips inputs, so typing X or Space there stays typing); it stops here,
   // or the window's key handler would see the same Enter, with the box no longer focused, and skip the first opening line
   $('nmInput').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); e.stopPropagation(); nameChosen(); } });

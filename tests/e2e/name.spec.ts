@@ -33,6 +33,8 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_port', VIEWPO
     // spaces at either end go, past six characters is cut off; Enter in the box confirms like the button
     await page.fill('#nmInput', '  阿星闪闪亮亮啊 ');
     if (tap) await press('#nmOk'); else await page.press('#nmInput', 'Enter');
+    await expect(page.locator('#ovClass')).toHaveClass(/show/);
+    await press('#ovClass button[data-act="classOk"]');
     await expect(page.locator('#ovStory')).toHaveClass(/show/);
     expect(await page.evaluate(() => window.__game.state().name)).toBe('阿星闪闪亮亮');
     for (let n = 0; n < 3; n++) await press('#ovStory');

@@ -36,6 +36,7 @@ function redOnFloor(page: Page): Promise<number> {
 async function toMine(page: Page, cleared: number, tap = false): Promise<void> {
   await press(page, '#ovTitle button[data-act="new"]', tap);
   await press(page, '#ovName button[data-act="nameOk"]', tap);
+  await press(page, '#ovClass button[data-act="classOk"]', tap);
   await expect(page.locator('#ovStory')).toHaveClass(/show/);
   for (let n = 0; n < 3; n++) await press(page, '#ovStory', tap);
   await expect(page.locator('#ovTown')).toHaveClass(/show/);

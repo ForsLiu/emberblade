@@ -96,6 +96,7 @@ for (const { tag, vp, tap, seed, name, sit, letter } of RUNS) {
     await expect(page.locator('#ovName')).toHaveClass(/show/);
     await page.locator('#nmInput').fill(name);
     await press('#ovName button[data-act="nameOk"]');
+    await press('#ovClass button[data-act="classOk"]');
     for (let n = 0; n < 3; n++) { await expect(page.locator('#ovStory')).toHaveClass(/show/); await press('#ovStory'); }
     await expect(page.locator('#townName')).toHaveText('落星镇');
     expect((await st(page)).name).toBe(name);
