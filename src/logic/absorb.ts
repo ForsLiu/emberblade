@@ -14,8 +14,11 @@ import type { Hero, Mon, Pos } from './types';
 
 export const SKILL_KEYS: SkillKey[] = ['A', 'S', 'D', 'F'];
 
-/** The absorb scene: waiting (`on` false), then running for `t` s; the core starts at the boss's weak spot (x0, y0, z0) where it fell. */
-export interface Absorb { key: SkillKey; t: number; on: boolean; x0: number; y0: number; z0: number }
+/**
+ * The absorb scene: waiting (`on` false), then running for `t` s; the core starts at the boss's weak spot (x0, y0, z0)
+ * where it fell. `rest`: the core was knocked out of a yielding boss's keg hoop and lies on the floor there while he runs off.
+ */
+export interface Absorb { key: SkillKey; t: number; on: boolean; x0: number; y0: number; z0: number; rest?: boolean }
 
 /**
  * Skill `k` is known: no boss teaches it (挑天斩, 弧光斩), or the dungeon whose boss teaches it has been cleared (the save
@@ -35,8 +38,10 @@ export const knownSkills = (): SkillKey[] => SKILL_KEYS.filter(knows);
 export function bossDown(e: Mon): void {
   const k = bossOf(e).skill;
   if (!k || game.dungeon < save.cleared || knows(k)) return;
-  const weak = bossOf(e).weak;
-  game.absorb = { key: k, t: 0, on: false, x0: e.x + e.face * weak[0], y0: e.y, z0: e.z + weak[1] - (e.end === 'kneel' ? W.D.props.kneelDrop : 0) }; // a kneeling boss's lamp is lower
+  const weak = bossOf(e).weak, x0 = clamp(e.x + e.face * weak[0], 20, ROOM.w - 20);
+  // a yielding boss runs off with his keg: the core drops out of its hoop onto the floor and waits there (BACKLOG 29)
+  if (e.end === 'yield') { game.absorb = { key: k, t: 0, on: false, x0, y0: e.y, z0: W.D.absorb.rest, rest: true }; burst(x0, e.y, e.z + weak[1], 8, '#ffd36b', 70, 0.4, 2); return; }
+  game.absorb = { key: k, t: 0, on: false, x0, y0: e.y, z0: e.z + weak[1] - (e.end === 'kneel' ? W.D.props.kneelDrop : 0) }; // a kneeling boss's lamp is lower
 }
 
 /** The hero cannot act: the star core is flying in. */
@@ -78,7 +83,8 @@ const chest = (h: Hero): Pos => ({ x: h.x + h.face * 2, y: h.y, z: h.z + h.h * 0
 
 /** Where the star core is now (`s`: its size factor), or null outside the scene. */
 export function corePos(): (Pos & { s: number }) | null {
-  const a = game.absorb, h = W.hero; if (!a?.on || !h) return null;
+  const a = game.absorb, h = W.hero; if (!a || !h) return null;
+  if (!a.on) return a.rest ? { x: a.x0, y: a.y0, z: a.z0 + Math.sin(game.atime * 4) * 1.5, s: 1 } : null; // lying on the floor, bobbing a little
   const A = W.D.absorb, c = chest(h), R = A.orbitR, th0 = a.x0 >= h.x ? 0 : Math.PI;
   const orbit = (th: number): Pos => ({ x: h.x + Math.cos(th) * R, y: h.y + Math.sin(th) * R * 0.4, z: c.z });
   const lerp = (p: Pos, q: Pos, u: number): Pos => ({ x: p.x + (q.x - p.x) * u, y: p.y + (q.y - p.y) * u, z: p.z + (q.z - p.z) * u });

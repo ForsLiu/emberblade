@@ -7,7 +7,7 @@ import { G, ROOM } from './consts';
 import { W, sfx } from './state';
 import { banner, dbgBox, dust, shake } from './fx';
 import { boxHit, go, hitTarget, meleeHits } from './combat';
-import { bossRing } from './projectiles';
+import { bossRing, lobKegs } from './projectiles';
 import { chargeEnd, chargeLane, ringZone, type Ellipse, type Lane } from './zones';
 import { markZone, marksAct, placeMarks } from './marks';
 import { bossOf } from './rooms';
@@ -66,6 +66,10 @@ export const EXEC: Partial<Record<BossAttack['do'], Exec>> = {
       if (!e.jumped && e.st >= w - air) { e.jumped = true; e.vz = A.vz ?? 0; }
       if (e.jumped && e.z <= 0 && e.vz <= 0 && e.st >= w) { bossRing(e, A); recover(e, A); }
     },
+  },
+  /** Throws: stand still through the wind-up, then the kegs leave the hand (their landing circles show from then on). */
+  lob: {
+    wind(e, A, w) { e.vx = 0; e.vy = 0; if (e.st > w) { lobKegs(e, A); recover(e, A); } },
   },
   /** Spots on the ground, placed (and shown) when the wind-up starts; after it they go off one by one (logic/marks.ts). */
   marks: {
