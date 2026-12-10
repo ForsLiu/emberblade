@@ -66,11 +66,11 @@ describe('the dungeons (SPEC M1 内容, M2 发条矿场 since BACKLOG 33, 黄铜
     expect(D[3].rooms).toEqual([
       [[['clock', 2], ['imp', 1]], [['clock', 3]], [['clock', 2], ['skeleton', 2]]],
       [[['clock', 2], ['imp', 2]], [['golem', 1], ['clock', 1]], [['clock', 3], ['imp', 1]]],
-      [[['boss', 1], ['clock', 2]]],
+      [[['boss', 1], ['imp', 1]]],
     ]);
     expect(D[4].rooms).toEqual([
       [[['clock', 2], ['gunner', 2]], [['bandit', 3], ['gunner', 1]], [['golem', 1], ['clock', 2]]],
-      [[['clock', 3], ['gunner', 1]], [['golem', 1], ['bandit', 2]], [['golem', 1], ['gunner', 2]]],
+      [[['clock', 3], ['gunner', 1]], [['golem', 1], ['bandit', 2]], [['clock', 2], ['gunner', 2]]],
       [[['boss', 1]]],
     ]);
     expect(D[4].props).toEqual([{ room: 2, kind: 'seat', x: 560, flag: 'sat_down' }]);
@@ -88,8 +88,8 @@ describe('the dungeons (SPEC M1 内容, M2 发条矿场 since BACKLOG 33, 黄铜
       const b = makeMon('boss', 100, 100);
       expect([b.maxHp, b.hp, b.atk]).toEqual([W.D.bosses[D[i].boss].hp, W.D.bosses[D[i].boss].hp, W.D.bosses[D[i].boss].atk]);
     }
-    // the M1 numbers: the shared boss (6000 / 130) times the old dungeon multipliers
-    expect(D.map((d) => [DEFAULT_DATA.bosses[d.boss].hp, DEFAULT_DATA.bosses[d.boss].atk])).toEqual([[6000, 130], [8400, 156], [11400, 189], [15000, 221], [18600, 254]]);
+    // the BACKLOG 38 numbers (reports/38-balance.md); attack still rises dungeon by dungeon
+    expect(D.map((d) => [DEFAULT_DATA.bosses[d.boss].hp, DEFAULT_DATA.bosses[d.boss].atk])).toEqual([[5000, 130], [5200, 156], [7000, 189], [5000, 195], [9600, 254]]);
     // A dungeon without `mult` (data editor) uses ×1
     delete W.D.dungeons[1].mult; run(1);
     expect(monMult()).toEqual({ hp: 1, atk: 1 });
