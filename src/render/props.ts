@@ -119,5 +119,5 @@ function seat(e: Mon, sx: number, sy: number): void {
 /** Draws prop `e` with its foot at `sx, sy`. */
 export function drawProp(e: Mon, sx: number, sy: number): void {
   const k = e.prop?.kind;
-  if (k === 'lock') lock(e, sx, sy); else if (k === 'seat') seat(e, sx, sy); else if (k === 'plan') drawPlan(sx, sy); else if (k) person(e, sx, sy);
+  if (k === 'lock') lock(e, sx, sy); else if (k === 'seat') seat(e, sx, sy); else if (k === 'plan') drawPlan(sx, sy, e.state === 'idle'); else if (k) person(e, sx, sy);
 }

@@ -156,7 +156,7 @@ const Prop = z.object({ room: num.int().min(0), kind: z.enum(PROP_KINDS), x: num
  * how far (px) it sinks when it kneels (its weak spot sinks with it, the star core starts there);
  * `shatter` s a star shade takes to break apart; a yielding boss (BACKLOG 29) kneels at least `yieldKneel` s (and until
  * its `endLines` are said), then runs out to the right at `flee` px/s. `plan` [w, h] of the blueprint a lit boss leaves
- * (BACKLOG 30), whose line plays once the hero is within `planNear` px.
+ * (BACKLOG 30), whose line plays once the hero is within `planNear` px along the room.
  */
 const PropsData = z.object({ hits: num.int().min(1), light: num.min(0), walk: num.min(1), bossKneel: num.min(0), kneelDrop: num.min(0), shatter: num.min(0), yieldKneel: num.min(0), flee: num.min(1), sit: num.min(0), seatDepth: num.min(0), y: num, forge: z.string(),
   people: z.record(z.string(), z.tuple([num, num])), lock: z.tuple([num, num]), seat: z.tuple([num, num]), plan: z.tuple([num, num]), planNear: num.min(0) });

@@ -4,7 +4,7 @@
 // and when he is lit it wipes off from the gauntlet side. Also: the cold cyan beam (调音光束), the iron bars falling from
 // the cage (铁栏), the toppled cage behind his room and the blueprint he drops. Faces right; mirrored by the caller.
 import { DARK_GOLD, ROOM } from '../logic/consts';
-import { game, W } from '../logic/state';
+import { game, W, save } from '../logic/state';
 import { clamp } from '../logic/util';
 import { breakable } from '../logic/combat';
 import { bossMove } from '../logic/boss';
@@ -167,10 +167,15 @@ export function drawCage(cam: number): void {
   // hoops round the bars
   g.lineWidth = 2; g.strokeStyle = IRON_D;
   for (const hx of [40, 90]) { g.beginPath(); g.ellipse(x0 + hx, top + 60, 6, 56, 0, 0, Math.PI * 2); g.stroke(); }
-  // the brass hinge on the dome top and the star-tower ring
-  px(x0 + 146, top + 52, 12, 16, BRASS_D); px(x0 + 146, top + 52, 12, 2, BRASS);
-  g.strokeStyle = BRASS; g.lineWidth = 2; g.beginPath(); g.arc(x0 + 152, top + 40, 8, 0, Math.PI * 2); g.stroke();
-  px(x0 + 151, top + 31, 2, 2, BRASS); px(x0 + 151, top + 47, 2, 2, BRASS);
+  // the brass hinge on the dome top and the star-tower ring; once the lock pillar is smashed the hinge is snapped and the ring lies on the floor
+  if (save.flags.cage_broken) {
+    px(x0 + 146, top + 58, 12, 10, BRASS_D); px(x0 + 150, top + 52, 3, 6, BRASS_D);
+    g.strokeStyle = BRASS_D; g.lineWidth = 2; g.beginPath(); g.ellipse(x0 + 166, y1 - 2, 8, 3, 0, 0, Math.PI * 2); g.stroke();
+  } else {
+    px(x0 + 146, top + 52, 12, 16, BRASS_D); px(x0 + 146, top + 52, 12, 2, BRASS);
+    g.strokeStyle = BRASS; g.lineWidth = 2; g.beginPath(); g.arc(x0 + 152, top + 40, 8, 0, Math.PI * 2); g.stroke();
+    px(x0 + 151, top + 31, 2, 2, BRASS); px(x0 + 151, top + 47, 2, 2, BRASS);
+  }
   // the door hanging open on the front, a grid of bars sagging to the floor
   g.strokeStyle = IRON_L; g.lineWidth = 2;
   for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(x0 + 52 + i * 8, top + 70); g.lineTo(x0 + 44 + i * 10, y1 - 2); g.stroke(); }
@@ -178,8 +183,12 @@ export function drawCage(cam: number): void {
 }
 
 /** The blueprint (docs/ART.md 物件·图纸): a roll of yellowed paper with two seals, a sun and a ring. `sx, sy` is where it lies. */
-export function drawPlan(sx: number, sy: number): void {
-  px(sx - 6, sy - 4, 12, 4, '#d8c890'); px(sx - 6, sy - 4, 12, 1, '#efe3b8'); px(sx - 6, sy - 1, 12, 1, '#a89860');
-  px(sx - 7, sy - 4, 2, 4, '#b8a870'); px(sx + 5, sy - 4, 2, 4, '#b8a870');
-  px(sx - 2, sy - 3, 2, 2, '#a83a2a'); px(sx + 2, sy - 3, 2, 2, '#6a4a8a');
+export function drawPlan(sx: number, sy: number, unread: boolean): void {
+  // unread, it glints star gold like a drop (docs/ART.md: 星光白金 belongs to drops), so it is not missed (playtest 30)
+  if (unread && !tinted()) { const a0 = g.globalAlpha; g.globalAlpha = a0 * (0.3 + 0.2 * Math.sin(game.atime * 5)); px(sx - 1, sy - 26, 2, 24, '#ffd36b'); ell(sx, sy - 3, 10, 4, '#ffd36b'); g.globalAlpha = a0; }
+  px(sx - 7, sy - 5, 14, 5, '#d8c890'); px(sx - 7, sy - 5, 14, 1, '#efe3b8'); px(sx - 7, sy - 1, 14, 1, '#a89860');
+  px(sx - 8, sy - 5, 2, 5, '#b8a870'); px(sx + 6, sy - 5, 2, 5, '#b8a870');
+  // the two seals: the church's sun (a disc with rays) and the star tower's ring
+  px(sx - 4, sy - 4, 3, 3, '#a83a2a'); px(sx - 3, sy - 5, 1, 1, '#a83a2a'); px(sx - 3, sy - 1, 1, 1, '#a83a2a'); px(sx - 5, sy - 3, 1, 1, '#a83a2a'); px(sx - 1, sy - 3, 1, 1, '#a83a2a');
+  g.strokeStyle = '#6a4a8a'; g.lineWidth = 1; g.beginPath(); g.arc(sx + 3, sy - 2.5, 1.6, 0, Math.PI * 2); g.stroke();
 }

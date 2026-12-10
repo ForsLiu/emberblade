@@ -95,7 +95,7 @@ export function freeCaptive(e: Mon): boolean {
   return true;
 }
 
-/** The blueprint a lit boss leaves on the floor at x, y (BACKLOG 30, docs/ART.md 物件·图纸); `make` as in spawnProps. */
+/** The blueprint a lit boss leaves on the floor at x, y (it speaks once the hero is within props.json `planNear` px along the room) (BACKLOG 30, docs/ART.md 物件·图纸); `make` as in spawnProps. */
 export function dropPlan(make: (x: number, y: number) => Mon, x: number, y: number, line: string): void {
   const e = make(x, y), [w, h] = W.D.props.plan;
   Object.assign(e, { w, h, face: 1, state: 'idle', inv: 0 });
@@ -107,7 +107,8 @@ export function dropPlan(make: (x: number, y: number) => Mon, x: number, y: numb
 export function updateProp(e: Mon, dt: number): void {
   const p = e.prop!, P = W.D.props, h = W.hero;
   if (p.kind === 'plan') {
-    if (e.state === 'idle' && h && !h.dead && Math.hypot(h.x - e.x, h.y - e.y) < P.planNear) { e.state = 'read'; sayOnce(p.line, e); }
+    // along the room only: at any depth (playtest 30)
+    if (e.state === 'idle' && h && !h.dead && Math.abs(h.x - e.x) < P.planNear) { e.state = 'read'; sayOnce(p.line, e); }
     return;
   }
   if (e.state === 'lit' && e.st >= (p.kind === 'statue' ? P.light : 0)) {

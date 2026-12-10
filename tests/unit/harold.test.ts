@@ -145,12 +145,12 @@ describe('哈罗德: first clear', () => {
     expect(runStats().maxLock).toBeLessThanOrEqual(3);
   });
 
-  it('the blueprint drops behind him, away from the hero; it speaks d3.plan over itself once the hero walks up to it, only once', () => {
+  it('the blueprint drops on his right (the way to the door); at any depth it speaks d3.plan over itself once the hero walks up to it, only once', () => {
     const b = beatHarold(); run(4, () => b.end === 'lit');
     const p = plans()[0], h = W.hero!;
-    expect(Math.sign(p.x - b.x)).toBe(-Math.sign(h.x - b.x));
+    expect(p.x).toBeGreaterThan(b.x); // on his right, on the way to the door
     expect(Math.abs(p.x - h.x)).toBeGreaterThan(W.D.props.planNear);
-    h.x = p.x - 200; h.y = p.y;
+    h.x = p.x - 200; h.y = p.y + 30; // a different depth still counts
     run(6); // d3.lit is said, the blueprint still quiet
     expect(save.flags.seen).not.toContain('d3.plan');
     keys.ArrowRight = true;
