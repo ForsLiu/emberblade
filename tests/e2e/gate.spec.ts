@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { collectErrors, departTo, newMobilePage, openGame, press, SHOTS, VIEWPORTS } from './helpers';
+import { collectErrors, departTo, newMobilePage, openGame, press, SHOTS, VIEWPORTS, walkTo } from './helpers';
 
 // BACKLOG 37: 镇门「请帖」. The first clear of 黄铜大厅 → 结算 → the real 回落星镇 button leads out of the town gate, not
 // to the menu: no monsters, the townsfolk inside the gate, 雷纳德 and four paladins outside, the banner pole between.
@@ -12,17 +12,6 @@ const EIGHT = ['hock', 'bruno', 'tilly', 'harold', 'finn', 'lyra', 'grin', 'toby
 const st = (page: Page) => page.evaluate(() => window.__game.state());
 const bubbleKey = (page: Page) => page.evaluate(() => window.__game.state().bubble?.key ?? null);
 
-/** Holds arrow keys until the hero stands within `tol` px of x and 3 px of depth y. */
-async function walkTo(page: Page, x: number, y: number, tol = 6): Promise<void> {
-  for (let i = 0; i < 300; i++) {
-    const [dx, dy] = await page.evaluate(([tx, ty]) => { const h = window.__game.hero; return [tx - h.x, ty - h.y]; }, [x, y]);
-    if (Math.abs(dx) <= tol && Math.abs(dy) <= 3) return;
-    const k = Math.abs(dx) > tol ? (dx > 0 ? 'ArrowRight' : 'ArrowLeft') : (dy > 0 ? 'ArrowDown' : 'ArrowUp');
-    await page.keyboard.down(k); await page.waitForTimeout(Math.abs(dx) > 40 ? 120 : 25); await page.keyboard.up(k);
-    await page.waitForTimeout(30);
-  }
-  throw new Error(`could not reach ${x}, ${y}`);
-}
 /** Waits until line `key` is the bubble on screen; records every key seen on the way. */
 async function waitLine(page: Page, key: string, seen: string[], timeout = 20000): Promise<void> {
   const t0 = Date.now();

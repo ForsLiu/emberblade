@@ -100,6 +100,34 @@ export async function enterDungeon(page: Page, i = 0, tap = false): Promise<void
   await departTo(page, i, tap);
 }
 
+/** Holds arrow keys until the hero stands within `tol` px of x and 3 px of depth y. */
+export async function walkTo(page: Page, x: number, y: number, tol = 6): Promise<void> {
+  for (let i = 0; i < 300; i++) {
+    const [dx, dy] = await page.evaluate(([tx, ty]) => { const h = window.__game.hero; return [tx - h.x, ty - h.y]; }, [x, y]);
+    if (Math.abs(dx) <= tol && Math.abs(dy) <= 3) return;
+    const k = Math.abs(dx) > tol ? (dx > 0 ? 'ArrowRight' : 'ArrowLeft') : (dy > 0 ? 'ArrowDown' : 'ArrowUp');
+    await page.keyboard.down(k); await page.waitForTimeout(Math.abs(dx) > 40 ? 120 : 25); await page.keyboard.up(k);
+    await page.waitForTimeout(30);
+  }
+  throw new Error(`could not reach ${x}, ${y}`);
+}
+
+/**
+ * 镇门「请帖」 (BACKLOG 37/39): with the gate scene up, walks under the letter with real arrow keys and jumps (the real
+ * touch button when `tap`, else the jump key) until the letter is kept; resolves once `invitation` is 'kept'.
+ */
+export async function keepInvitation(page: Page, tap: boolean): Promise<void> {
+  await expect.poll(() => page.evaluate(() => !!window.__game.state().gate)).toBe(true);
+  const letter = await page.evaluate(() => window.__game.state().gate.letter);
+  await walkTo(page, letter.x, letter.y, 4);
+  for (let i = 0; i < 4 && (await page.evaluate(() => window.__game.state().gate.choice)) === null; i++) {
+    if (tap) await page.tap('.b[data-a="jump"]'); else await page.keyboard.press('KeyC');
+    await expect.poll(() => page.evaluate(() => window.__game.hero.z), { timeout: 3000 }).toBe(0);
+    await page.waitForTimeout(120);
+  }
+  await expect.poll(() => page.evaluate(() => window.__game.save.flags.invitation)).toBe('kept');
+}
+
 /**
  * 镇门「请帖」 (BACKLOG 37): with the gate scene up, walks to the banner pole with real arrow keys and cuts the letter
  * down with real attacks (X), one move at a time; resolves once `invitation` is 'cut'.
