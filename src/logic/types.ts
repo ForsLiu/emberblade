@@ -12,6 +12,8 @@ export interface ActorBase extends Facing {
   team: 0 | 1;
   vx: number; vy: number; vz: number;
   hp: number; maxHp: number;
+  /** Physical and magic defense (BACKLOG 62; nothing gives any until BACKLOG 63 / 64: 0 when unset). */
+  pdef?: number; mdef?: number;
   /** State name; `st` is the time spent in it. */
   state: string; st: number;
   /** `inv`: invincibility time left; super armor comes from the move or AI state (logic/status.ts). */
@@ -104,18 +106,19 @@ export type Actor = Hero | Mon;
 
 /** Anything that deals a hit: the hero, a monster, or a bare `{ team, atk }` (bombs, the boss ring). */
 /** `tag`: the boss move (`bossId.moveKey`) a projectile came from, for stats().bossMoves. */
-export interface Attacker { team: number; atk?: number; tag?: string }
+/** `lv` the attacker's level (defense, BACKLOG 62); `mag` a magic attack (a projectile from a `mag` boss move). */
+export interface Attacker { team: number; atk?: number; tag?: string; lv?: number; mag?: boolean }
 
 export interface WaveProj { isProj: true; k: 'wave' | 'gwave'; x: number; y: number; z: number; vx: number; face: number; life: number; h: HitSpec & { depth?: number; top?: number }; hit: Set<Actor>; t: number; dead?: boolean; src: string; cast: number; /** 剑圣's looks (BACKLOG 48): 裂空波 tall, 弯刀 small arcs, 短剑 a thrust */ look?: WaveLook }
 export type WaveLook = 'tall' | 'small' | 'thrust';
 /** A thrown bomb flies for `T` s; a `fuse` bomb (slammed down by an imp) sits on the ground and goes off after `T` s. */
-export interface BombProj { isProj: true; k: 'bomb'; x: number; y: number; z: number; vx: number; vy: number; vz: number; tx: number; ty: number; t: number; T: number; atk: number; dead?: boolean; fuse?: boolean; A: AttackData; /** a boss's powder keg (drawn as one), and the move it came from for stats */ keg?: boolean; tag?: string; /** 星骸魔像's thrown rock (BACKLOG 32): drawn as a stone, bursts into grit, not fire */ rock?: boolean; /** 鲍尔's cannonball (BACKLOG 34): drawn as an iron ball */ ball?: boolean }
+export interface BombProj { isProj: true; k: 'bomb'; x: number; y: number; z: number; vx: number; vy: number; vz: number; tx: number; ty: number; t: number; T: number; atk: number; lv: number; dead?: boolean; fuse?: boolean; A: AttackData; /** a boss's powder keg (drawn as one), and the move it came from for stats */ keg?: boolean; tag?: string; /** 星骸魔像's thrown rock (BACKLOG 32): drawn as a stone, bursts into grit, not fire */ rock?: boolean; /** 鲍尔's cannonball (BACKLOG 34): drawn as an iron ball */ ball?: boolean }
 /** Boss shock ring; `A` is the stomp's data (radius, speed, band, yScale, top, hit). */
-export interface RingProj { isProj: true; k: 'ring'; x: number; y: number; r: number; hitHero: boolean; atk: number; t: number; dead?: boolean; A: BossAttack; tag: string }
+export interface RingProj { isProj: true; k: 'ring'; x: number; y: number; r: number; hitHero: boolean; atk: number; lv: number; t: number; dead?: boolean; A: BossAttack; tag: string }
 /** A 火枪劫匪 bullet (BACKLOG 31): it flies along `lane` (fixed when the gun was aimed) from `x` at `vx` and hits the hero once, only inside the lane. */
-export interface ShotProj { isProj: true; k: 'shot'; x: number; y: number; vx: number; lane: Lane; atk: number; t: number; A: AttackData; hitHero: boolean; dead?: boolean }
+export interface ShotProj { isProj: true; k: 'shot'; x: number; y: number; vx: number; lane: Lane; atk: number; lv: number; t: number; A: AttackData; hitHero: boolean; dead?: boolean }
 /** A boss `roller` cart (BACKLOG 33): it rolls from `x` at `vx` to `to` along `lane` (fixed when the wind-up started) and hits the hero once, only inside the lane. */
-export interface CartProj { isProj: true; k: 'cart'; x: number; y: number; vx: number; to: number; lane: Lane; atk: number; t: number; A: BossAttack; tag: string; hitHero: boolean; dead?: boolean }
+export interface CartProj { isProj: true; k: 'cart'; x: number; y: number; vx: number; to: number; lane: Lane; atk: number; lv: number; t: number; A: BossAttack; tag: string; hitHero: boolean; dead?: boolean }
 export type Proj = WaveProj | BombProj | RingProj | ShotProj | CartProj;
 
 export interface Item { isItem: true; k: 'gold' | 'hp' | 'mp' | 'eq'; v: number; x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; w: number; got?: boolean }

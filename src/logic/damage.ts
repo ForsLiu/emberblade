@@ -1,0 +1,85 @@
+// The one place damage numbers are worked out (BACKLOG 62, SPEC M3.5 3., docs/GROWTH.md 伤害怎么算). hitTarget (combat.ts)
+// only decides whether a hit lands and how the target reacts; the hero's hits, monster hits on the hero, damage-over-time
+// ticks and the title demo all take their numbers from here. No random spread: the same inputs (and the same seed for
+// the crit roll) give the same number.
+import { W, save } from './state';
+import { random } from './rng';
+import { heroAtk, heroCrit } from './gear';
+import { vulnOf } from './afflict';
+import { rageUp, lowHpMult } from './blood';
+import { runeUp } from './rune';
+import { chainUp } from './saint';
+import { bossOf } from './rooms';
+import { branchSkill, isBranchKey } from './branch';
+import type { Attacker, Mon } from './types';
+
+/** Every term of one direct hit (SPEC M3.5 3.). */
+export interface DmgTerms {
+  /** Skill multiplier: the hit's `mult` times the skill's own condition (裂骨斩's HP lost). */
+  mult: number;
+  /** Physical or magic attack of the attacker. */
+  atk: number;
+  /** 1 + main stat ÷ `dmg.mainDiv`. */
+  main: number;
+  /** Crit damage when it crits, else 1. */
+  crit: number;
+  /** Sum of every "deal N% more" (血怒, standing in a circle, 连斩心得, poison, break). */
+  up: number;
+  /** The target's physical or magic defense, and the attacker's level. */
+  def: number;
+  lv: number;
+}
+
+const D = () => W.D.growth.dmg;
+
+/** 1 + main stat ÷ mainDiv. */
+export const mainK = (stat: number): number => 1 + stat / D().mainDiv;
+/** Defense factor: 1 − def ÷ (def + defK × attacker level). */
+export const defFactor = (def: number, lv: number): number => (def <= 0 ? 1 : 1 - def / (def + D().defK * Math.max(1, lv)));
+
+/** Direct damage = mult × attack × main × crit × (1 + up) × defense, rounded, at least 1. */
+export function directDmg(x: DmgTerms): number {
+  return Math.max(1, Math.round(x.mult * x.atk * x.main * x.crit * (1 + x.up) * defFactor(x.def, x.lv)));
+}
+
+/** The hero's attack for a skill of `type` (only physical attack exists until BACKLOG 63). */
+const heroAtkOf = (_type: 'phys' | 'mag' = 'phys'): number => heroAtk();
+/** The hero's main-stat bonus (no strength or intelligence until BACKLOG 63: 1). */
+const heroMain = (): number => mainK(0);
+/** A target's physical or magic defense (nothing sets any until BACKLOG 63 / 64: 0). */
+const defOf = (t: { pdef?: number; mdef?: number }, mag: boolean): number => (mag ? t.mdef : t.pdef) ?? 0;
+
+/** The hero's "deal more" sum against `t` with move `key`. */
+export function heroUp(t: Mon | null, key: string | null | undefined): number {
+  return (t ? vulnOf(t) : 0) + rageUp() + runeUp() + chainUp(key);
+}
+
+/** Physical or magic: the `type` of hero move `key` (the attack chain, skills, branch skills; anything else physical). */
+function typeOf(key: string | null | undefined): 'phys' | 'mag' {
+  if (!key) return 'phys';
+  const D = W.D, b = isBranchKey(key) ? branchSkill(key) : undefined;
+  return (b ?? (D.skills as Record<string, { type?: 'phys' | 'mag' }>)[key] ?? (D.moves as Record<string, { type?: 'phys' | 'mag' }>)[key])?.type ?? 'phys';
+}
+
+/** The terms of a hero hit with multiplier `mult` from move `key` on `t`; rolls the crit (seeded). */
+export function heroTerms(t: Mon, mult: number, key: string | null | undefined): DmgTerms {
+  const type = typeOf(key), crit = random() < heroCrit();
+  return { mult: mult * lowHpMult(key), atk: heroAtkOf(type), main: heroMain(), crit: crit ? W.D.hero.critDmg : 1, up: heroUp(t, key), def: defOf(t, type === 'mag'), lv: save.lv };
+}
+
+/** Whether a monster attack is magic: a boss move with `mag`, or a projectile carrying it. */
+const isMag = (a: Attacker): boolean => a.mag ?? ('bid' in a && !!(a as Mon).bid ? !!bossOf(a as Mon).attacks[(a as Mon).mv]?.mag : false);
+
+/** A monster hit on the hero: monster attack, main 1, no crit, no "deal more", the hero's defense against the monster's level. */
+export function monTerms(a: Attacker, mult: number): DmgTerms {
+  // the hero is the only one monsters hit
+  return { mult, atk: a.atk ?? 0, main: 1, crit: 1, up: 0, def: W.hero ? defOf(W.hero, isMag(a)) : 0, lv: a.lv ?? 1 };
+}
+
+/** One tick of a damage-over-time ailment: `mult` × attack × (1 + "deal more"), rounded, at least 1 (SPEC 4. reworks it in BACKLOG 68). */
+export const dotDmg = (mult: number, atk: number, up: number): number => Math.max(1, Math.round(mult * atk * (1 + up)));
+
+/** The title-screen demo's number: the same formula with no target (no defense, no "deal more"). */
+export function demoDmg(mult: number, crit: boolean): number {
+  return directDmg({ mult, atk: heroAtkOf('phys'), main: heroMain(), crit: crit ? W.D.hero.critDmg : 1, up: 0, def: 0, lv: save.lv });
+}

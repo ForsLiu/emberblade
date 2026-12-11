@@ -13,7 +13,7 @@ import { statusOf, moveArmor } from '../../src/logic/status';
 import { runStats } from '../../src/logic/stats';
 import { has } from '../../src/logic/afflict';
 import { heroAtk } from '../../src/logic/gear';
-import { circles, runeDmgMult } from '../../src/logic/rune';
+import { circles, runeUp } from '../../src/logic/rune';
 import { branchPick } from '../../src/logic/branchBot';
 import type { MonKind } from '../../src/logic/consts';
 import type { Mon } from '../../src/logic/types';
@@ -28,7 +28,7 @@ function fresh(branch: 'rune' | 'blood' | null = 'rune'): void {
   fixSeed(47); resetRun(); game.wave = 99; game.cleared = true;
   W.hero!.x = 100; W.hero!.y = 222;
 }
-beforeEach(() => { fresh(); overrideRandom(() => 0.5); }); // damage roll ×1.00, no crit, no freeze
+beforeEach(() => { fresh(); overrideRandom(() => 0.5); }); // no crit, no freeze
 afterEach(() => { overrideRandom(null); fixSeed(null); });
 
 const hero = () => W.hero!;
@@ -67,15 +67,15 @@ describe('法阵', () => {
 
   it('standing in a circle: ×1.15 damage; in two overlapping circles still ×1.15', () => {
     const h = hero(), m = mon('slime', 300);
-    const out = strike(m, 'atk1', 20); expect(runeDmgMult()).toBe(1);
-    cast('Q'); h.x = circles[0].x; expect(runeDmgMult()).toBeCloseTo(1.15, 9);
+    const out = strike(m, 'atk1', 20); expect(1 + runeUp()).toBe(1);
+    cast('Q'); h.x = circles[0].x; expect(1 + runeUp()).toBeCloseTo(1.15, 9);
     const one = strike(m, 'atk1', 20);
     h.x = 100; cast('Q'); h.x = circles[0].x + 10; expect(circles.length).toBe(2);
-    expect(runeDmgMult()).toBeCloseTo(1.15, 9);
+    expect(1 + runeUp()).toBeCloseTo(1.15, 9);
     const two = strike(m, 'atk1', 20);
     expect(one / out).toBeCloseTo(1.15, 2); expect(two).toBe(one);
     // another branch never gets it
-    fresh('blood'); expect(runeDmgMult()).toBe(1);
+    fresh('blood'); expect(1 + runeUp()).toBe(1);
   });
 
   it('冰魂阵 slows the enemies inside every 0.5 s; on a fixed seed a small monster freezes, a boss never does', () => {

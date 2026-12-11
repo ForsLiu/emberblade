@@ -40,7 +40,7 @@ export function throwBomb(e: Mon, A: AttackData): void {
 /** One thrown bomb or keg from `z0` px up, landing at (tx, ty) (kept inside the room) exactly `delay` s later. */
 function lobTo(e: Mon, A: AttackData, x: number, y: number, z0: number, keg?: { tag: string; ball?: boolean }): void {
   const T = A.delay ?? 0, tx = clamp(x, 20, ROOM.w - 20), ty = clamp(y, ROOM.top, ROOM.bot);
-  W.projs.push({ isProj: true, k: 'bomb', x: e.x + e.face * 4, y: e.y, z: z0, vx: (tx - e.x) / T, vy: (ty - e.y) / T, vz: (0.5 * G * T * T - z0) / T, tx, ty, t: 0, T, atk: e.atk, A, ...(keg ? { keg: true, tag: keg.tag, ...(keg.ball ? { ball: true } : {}) } : {}) });
+  W.projs.push({ isProj: true, k: 'bomb', x: e.x + e.face * 4, y: e.y, z: z0, vx: (tx - e.x) / T, vy: (ty - e.y) / T, vz: (0.5 * G * T * T - z0) / T, tx, ty, t: 0, T, atk: e.atk, lv: e.lv, A, ...(keg ? { keg: true, tag: keg.tag, ...(keg.ball ? { ball: true } : {}) } : {}) });
 }
 /**
  * Boss `lob` (BACKLOG 29): `count` powder kegs thrown at once, their landing spots `spread` px apart in a row centred on the
@@ -56,17 +56,17 @@ export function lobKegs(e: Mon, A: BossAttack): void {
 /** Imp close-range move: a bomb slammed down `dist` px in front of it, exploding after `delay` s (BACKLOG 18). */
 export function smashBomb(e: Mon, A: AttackData): void {
   const tx = smashX(e, A);
-  W.projs.push({ isProj: true, k: 'bomb', x: tx, y: e.y, z: 0, vx: 0, vy: 0, vz: 0, tx, ty: e.y, t: 0, T: A.delay ?? 0, atk: e.atk, fuse: true, A }); sfx('slam'); dust(tx, e.y, 4);
+  W.projs.push({ isProj: true, k: 'bomb', x: tx, y: e.y, z: 0, vx: 0, vy: 0, vz: 0, tx, ty: e.y, t: 0, T: A.delay ?? 0, atk: e.atk, lv: e.lv, fuse: true, A }); sfx('slam'); dust(tx, e.y, 4);
 }
 /** A boss shock ring from its feet; its colour is the move's `col` (哈罗德's cold cyan 共鸣环), fire otherwise. */
 export function bossRing(e: Mon, A: BossAttack): void {
-  W.projs.push({ isProj: true, k: 'ring', x: e.x, y: e.y, r: 10, hitHero: false, atk: e.atk, t: 0, A, tag: moveTag(e) }); shake(7); sfx('slam'); dust(e.x, e.y, 14);
+  W.projs.push({ isProj: true, k: 'ring', x: e.x, y: e.y, r: 10, hitHero: false, atk: e.atk, lv: e.lv, t: 0, A, tag: moveTag(e) }); shake(7); sfx('slam'); dust(e.x, e.y, 14);
   W.parts.push({ t: 'ringfx', x: e.x, y: e.y, z: 0, r: 8, vr: 300, life: 0.3, max: 0.3, col: A.col ?? LAMP_ORANGE });
 }
 /** 火枪劫匪 fires (BACKLOG 31): a bullet leaves the muzzle along the strip it aimed (`cdir` locked when it took aim), with an orange flash. */
 export function fireShot(e: Mon, A: AttackData): void {
   const x = e.x + e.cdir * e.w / 2;
-  W.projs.push({ isProj: true, k: 'shot', x, y: e.y, vx: e.cdir * (A.speed ?? 0), lane: shotLane(e, A), atk: e.atk, t: 0, A, hitHero: false });
+  W.projs.push({ isProj: true, k: 'shot', x, y: e.y, vx: e.cdir * (A.speed ?? 0), lane: shotLane(e, A), atk: e.atk, lv: e.lv, t: 0, A, hitHero: false });
   for (let i = 0; i < 6; i++) W.parts.push({ t: 'spark', x, y: e.y, z: 22, vx: e.cdir * rnd(40, 120), vz: rnd(-20, 30), life: 0.15, max: 0.15, size: 2, col: random() < 0.5 ? '#ffb347' : LAMP_ORANGE, g: 0 });
   for (let i = 0; i < 4; i++) W.parts.push({ t: 'smoke', x: x + e.cdir * rnd(2, 10), y: e.y, z: rnd(18, 26), vx: e.cdir * rnd(5, 20), vz: rnd(5, 15), life: 0.5, max: 0.5, size: rnd(2, 4), col: '#3b3340' });
   shake(2); sfx('boom');
@@ -76,14 +76,14 @@ function updateShot(p: ShotProj, dt: number): void {
   const hero = W.hero, L = p.lane, x0 = p.x;
   p.x = clamp(p.x + p.vx * dt, L.x0, L.x1);
   if (!p.hitHero && hero && !hero.dead && inLane(L, hero.x, hero.y) && hero.x >= Math.min(x0, p.x) && hero.x <= Math.max(x0, p.x)) {
-    p.hitHero = true; hitTarget({ team: 1, atk: p.atk }, hero, p.A.hit, p.x - Math.sign(p.vx) * 40);
+    p.hitHero = true; hitTarget({ team: 1, atk: p.atk, lv: p.lv, mag: p.A.mag }, hero, p.A.hit, p.x - Math.sign(p.vx) * 40);
   }
   if (p.x <= L.x0 || p.x >= L.x1) p.dead = true;
 }
 /** Boss `roller` (BACKLOG 33): an empty ore cart is pushed out from behind the boss along the strip it aimed. */
 export function rollCart(e: Mon, A: BossAttack): void {
   const r = rollerPath(e, A);
-  W.projs.push({ isProj: true, k: 'cart', x: r.from, y: e.y, vx: Math.sign(r.to - r.from) * (A.speed ?? 0), to: r.to, lane: r.lane, atk: e.atk, t: 0, A, tag: moveTag(e), hitHero: false });
+  W.projs.push({ isProj: true, k: 'cart', x: r.from, y: e.y, vx: Math.sign(r.to - r.from) * (A.speed ?? 0), to: r.to, lane: r.lane, atk: e.atk, lv: e.lv, t: 0, A, tag: moveTag(e), hitHero: false });
   dust(r.from, e.y, 6); sfx('slam');
 }
 /** The cart hits the hero once when its box ([lo, hi] along, `top` px high) passes them inside its strip; it stops with a crash at the wall. */
@@ -92,7 +92,7 @@ function updateCart(p: CartProj, dt: number): void {
   p.x = p.vx > 0 ? Math.min(p.to, p.x + p.vx * dt) : Math.max(p.to, p.x + p.vx * dt);
   if (!p.hitHero && hero && !hero.dead && inLane(p.lane, hero.x, hero.y) && hero.z < box[4]
     && hero.x >= Math.min(x0, p.x) - half && hero.x <= Math.max(x0, p.x) + half) {
-    p.hitHero = true; hitTarget({ team: 1, atk: p.atk, tag: p.tag }, hero, p.A.hit, p.x - Math.sign(p.vx) * 40);
+    p.hitHero = true; hitTarget({ team: 1, atk: p.atk, lv: p.lv, mag: p.A.mag, tag: p.tag }, hero, p.A.hit, p.x - Math.sign(p.vx) * 40);
   }
   if (random() < 0.4) W.parts.push({ t: 'spark', x: p.x - Math.sign(p.vx) * 12, y: p.y, z: 1, vx: -Math.sign(p.vx) * rnd(20, 60), vz: rnd(20, 60), life: 0.2, max: 0.2, size: 1, col: '#ffb347', g: 300 });
   if (p.x === p.to) { p.dead = true; shake(4); sfx('slam'); dust(p.x, p.y, 10); }
@@ -106,12 +106,12 @@ function explode(p: BombProj): void {
   for (let i = 0; i < 8; i++) W.parts.push({ t: 'smoke', x: p.x + rnd(-10, 10), y: p.y, z: rnd(2, 14), vx: rnd(-20, 20), vz: rnd(10, 30), life: 0.7, max: 0.7, size: rnd(4, 7), col: '#3b3340' });
   W.parts.push({ t: 'ringfx', x: p.x, y: p.y, z: 0, r: 4, vr: 160, life: 0.22, max: 0.22, col: '#ffb347' });
   dbgPush(z.x - z.rx, z.x + z.rx, z.y, z.ry, 0, p.A.top ?? 0, 1, 0.25);
-  if (hero && !hero.dead && inEllipse(z, hero.x, hero.y) && hero.z < (p.A.top ?? 0)) hitTarget({ team: 1, atk: p.atk, tag: p.tag }, hero, p.A.hit, p.x);
+  if (hero && !hero.dead && inEllipse(z, hero.x, hero.y) && hero.z < (p.A.top ?? 0)) hitTarget({ team: 1, atk: p.atk, lv: p.lv, mag: p.A.mag, tag: p.tag }, hero, p.A.hit, p.x);
 }
 /** The ring hits the hero once, where it crosses them (within `band` of its edge), unless they are `top` px up in a jump. */
 function updateRing(p: RingProj): void {
   const hero = W.hero, A = p.A;
-  if (!p.hitHero && hero && !hero.dead && hero.z < (A.top ?? 0)) { const d = Math.hypot(hero.x - p.x, (hero.y - p.y) * (A.yScale ?? 1)); if (Math.abs(d - p.r) < (A.band ?? 0)) { p.hitHero = true; hitTarget({ team: 1, atk: p.atk, tag: p.tag }, hero, A.hit, p.x); } }
+  if (!p.hitHero && hero && !hero.dead && hero.z < (A.top ?? 0)) { const d = Math.hypot(hero.x - p.x, (hero.y - p.y) * (A.yScale ?? 1)); if (Math.abs(d - p.r) < (A.band ?? 0)) { p.hitHero = true; hitTarget({ team: 1, atk: p.atk, lv: p.lv, mag: p.A.mag, tag: p.tag }, hero, A.hit, p.x); } }
 }
 
 export function updateProjs(dt: number): void {

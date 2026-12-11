@@ -17,8 +17,12 @@ export const MultiSpec = z.object({ from: num, to: num, every: num, box: Box, on
 export const WaveSpec = z.object({ t: num, speed: num, range: num, depth: num.positive().optional(), top: num.positive().optional(), ...hitFields });
 export const SlamSpec = z.object({ mult: num, range: num, depth: num, lift: num, heavy: z.boolean().optional(), wave: z.object({ mult: num, speed: num, range: num }).optional() });
 /** A move or skill. Times are in seconds from the start of the move. */
+/** Physical or magic (BACKLOG 62, SPEC M3.5 3.): which attack and which defense the formula uses. */
+export const DMG_TYPE = z.enum(['phys', 'mag']);
 export const moveFields = {
   name: z.string(), dur: num, cancel: num,
+  /** Every move that deals damage writes it (tests/unit/damage.test.ts); 后跳 and the placeholders do not. */
+  type: DMG_TYPE.optional(),
   /** [start, end, speed] of the forward lunge. */
   lunge: z.tuple([num, num, num]).optional(),
   hits: z.array(MeleeHit).optional(),
@@ -30,4 +34,4 @@ export const moveFields = {
 };
 export const MoveSpec = z.object(moveFields);
 /** `lv`: the hero level the skill needs (BACKLOG 61, SPEC M3.5 1.). */
-export const SkillSpec = z.object({ ...moveFields, mp: num, cd: num, lv: z.number().int().min(1) });
+export const SkillSpec = z.object({ ...moveFields, type: DMG_TYPE, mp: num, cd: num, lv: z.number().int().min(1) });

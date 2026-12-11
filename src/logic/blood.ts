@@ -25,13 +25,14 @@ const rage = (h: Hero | null) => { const t = rageTier(h); return t ? branchData(
 /** 血怒's move-speed multiplier: the hero's move clock runs this much faster (cooldowns do not). */
 export const heroHaste = (h: Hero): number => rage(h)?.haste ?? 1;
 
-/** Multiplier on a hero hit from move `key`: 血怒's damage, times a `lowHp` skill's (1 + lowHp × share of HP lost). */
-export function heroDmgMult(key: string | null | undefined): number {
+/** 血怒's "deal more" share (BACKLOG 62: added to the other "deal more" terms, not multiplied): data `dmg` − 1. */
+export function rageUp(): number { const r = rage(W.hero); return r ? r.dmg - 1 : 0; }
+
+/** A `lowHp` skill's own multiplier from move `key` (裂骨斩: 1 + lowHp × share of HP lost); it is part of the skill multiplier. */
+export function lowHpMult(key: string | null | undefined): number {
   const h = W.hero; if (!h) return 1;
-  let m = rage(h)?.dmg ?? 1;
   const s = key && isBranchKey(key) ? branchSkill(key) : undefined;
-  if (s?.lowHp) m *= 1 + s.lowHp * Math.max(0, 1 - h.hp / h.maxHp);
-  return m;
+  return s?.lowHp ? 1 + s.lowHp * Math.max(0, 1 - h.hp / h.maxHp) : 1;
 }
 
 /** Heals the hero by `v` (never past max HP); counts it and pops a number when it is at least 1. */

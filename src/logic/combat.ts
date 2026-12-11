@@ -1,12 +1,12 @@
 // Combat core: spawning actors, hit detection and hit reactions (damage, hitstun, launch and juggle, boss push and interrupt).
 import { fmt, TXT } from './text';
-import { random } from './rng';
 import { FIXED_KM, inert, type MobKind, type MonKind } from './consts';
 import { game, W, save, sfx } from './state';
 import { rnd } from './util';
 import { addNum, banner, burst, dbgBox, shake, stop } from './fx';
 import { dropLoot } from './loot';
-import { heroAtk, heroCrit, heroMaxHp } from './gear';
+import { heroMaxHp } from './gear';
+import { directDmg, heroTerms, monTerms } from './damage';
 import { moveTag, recordBossHit, recordBossInterrupt, recordBreak, recordDeath, recordDmg, recordInterrupt } from './stats';
 import type { Box, HitSpec } from './data';
 import { bossId, bossOf, monMult } from './rooms';
@@ -19,10 +19,8 @@ import { freeNext, propHit } from './props';
 import { trainHit } from './train';
 import { wakeBoss } from './seat';
 import { dojoRefill, postBreakable, postDown } from './dojo';
-import { has, onLaunch, vulnOf } from './afflict';
-import { heroDmgMult, leechHit } from './blood';
-import { runeDmgMult } from './rune';
-import { chainMult } from './saint';
+import { has, onLaunch } from './afflict';
+import { leechHit } from './blood';
 
 /** Where the hero stands at the start of every room. */
 export const START_X = 90, START_Y = 224;
@@ -62,13 +60,12 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   if (t.kind === 'prop') return a.team === 0 && propHit(t, cast ?? W.hero?.cast ?? 0);
   const status = statusOf(t);
   if (status === 'inv') return false;
-  const D = W.D, hero = W.hero, fromHero = a.team === 0;
-  let dmg = (fromHero ? heroAtk() : a.atk!) * (h.mult || 1) * rnd(0.92, 1.08), crit = false;
-  if (fromHero && random() < heroCrit()) { crit = true; dmg *= D.hero.critDmg; }
+  const hero = W.hero, fromHero = a.team === 0;
   const key = src ?? hero?.mkey ?? 'other';
-  if (fromHero && t.kind !== 'hero') dmg *= (1 + vulnOf(t)) * heroDmgMult(key) * runeDmgMult() * chainMult(key); // poison and break (BACKLOG 45); 血怒 and 裂骨斩 (BACKLOG 46); standing in a circle (BACKLOG 47); 连斩心得 (BACKLOG 48)
+  // the number comes from the one damage formula (BACKLOG 62): poison and break, 血怒, a circle and 连斩心得 add up as "deal more"
+  const terms = fromHero ? heroTerms(t as Mon, h.mult || 1, key) : monTerms(a, h.mult || 1), crit = terms.crit > 1;
   const post = t.kind === 'dummy', endless = t.kind === 'post' && t.post?.hp === null; // a 修炼场 post with unlimited HP counts the damage number (BACKLOG 41)
-  dmg = Math.max(1, Math.round(dmg)); if (fromHero && !post) recordDmg(key, endless ? dmg : Math.min(dmg, Math.max(0, t.hp)));
+  const dmg = directDmg(terms); if (fromHero && !post) recordDmg(key, endless ? dmg : Math.min(dmg, Math.max(0, t.hp)));
   if (fromHero && t.kind === 'post') trainHit(key); // 训练场 (BACKLOG 49): the first trial-skill hit on a post
   if (fromHero && !post && t.kind !== 'hero') { leechHit(t as Mon, key, dmg, cast ?? hero?.cast ?? 0); } // 饮血 (BACKLOG 46)
   if (!endless) t.hp -= dmg; t.flash = 0.1; if (t === hero && game.god && t.hp < 1) t.hp = 1;

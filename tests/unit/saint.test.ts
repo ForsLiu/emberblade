@@ -13,7 +13,7 @@ import { fixSeed, overrideRandom } from '../../src/logic/rng';
 import { statusOf, moveArmor } from '../../src/logic/status';
 import { runStats } from '../../src/logic/stats';
 import { heroAtk } from '../../src/logic/gear';
-import { chainMult, chainStacks, heroBlade } from '../../src/logic/saint';
+import { chainStacks, chainUp, heroBlade } from '../../src/logic/saint';
 import { branchPick, rangedPick } from '../../src/logic/branchBot';
 import type { MonKind } from '../../src/logic/consts';
 import type { Mon, WaveProj } from '../../src/logic/types';
@@ -28,7 +28,7 @@ function fresh(branch: 'saint' | 'blood' | null = 'saint'): void {
   fixSeed(48); resetRun(); game.wave = 99; game.cleared = true;
   W.hero!.x = 100; W.hero!.y = 222;
 }
-beforeEach(() => { fresh(); overrideRandom(() => 0.5); }); // damage roll ×1.00, no crit
+beforeEach(() => { fresh(); overrideRandom(() => 0.5); }); // no crit
 afterEach(() => { overrideRandom(null); fixSeed(null); });
 
 const hero = () => W.hero!;
@@ -97,9 +97,9 @@ describe('连斩心得', () => {
     hero().inv = 99;
     for (const k of ['A', 'S', 'D', 'F', 'Q', 'W'] as const) cast(k, 45);
     expect(chainStacks()).toBe(5);
-    expect(chainMult('W')).toBeCloseTo(1 + 0.08 * 5, 9);
+    expect(1 + chainUp('W')).toBeCloseTo(1 + 0.08 * 5, 9);
     swing(); expect(chainStacks()).toBe(5);
-    expect(chainMult('atk1')).toBe(1);
+    expect(1 + chainUp('atk1')).toBe(1);
   });
 
   it('the damage of a skill hit is × (1 + 0.08 × stacks at its cast)', () => {

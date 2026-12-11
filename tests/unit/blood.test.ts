@@ -11,7 +11,7 @@ import { go, hitTarget, makeMon } from '../../src/logic/combat';
 import { fixSeed, overrideRandom } from '../../src/logic/rng';
 import { statusOf, moveArmor } from '../../src/logic/status';
 import { runStats } from '../../src/logic/stats';
-import { heroDmgMult, heroHaste, rageTier } from '../../src/logic/blood';
+import { heroHaste, lowHpMult, rageTier, rageUp } from '../../src/logic/blood';
 import { branchPick } from '../../src/logic/branchBot';
 import type { MonKind } from '../../src/logic/consts';
 import type { Mon } from '../../src/logic/types';
@@ -26,7 +26,7 @@ function fresh(branch: 'blood' | null = 'blood', cleared = 5): void {
   fixSeed(46); resetRun(); game.wave = 99; game.cleared = true;
   W.hero!.x = 100; W.hero!.y = 222;
 }
-beforeEach(() => { fresh(); overrideRandom(() => 0.5); }); // damage roll ×1.00, no crit
+beforeEach(() => { fresh(); overrideRandom(() => 0.5); }); // no crit
 afterEach(() => { overrideRandom(null); fixSeed(null); });
 
 const hero = () => W.hero!;
@@ -54,7 +54,7 @@ function strike(m: Mon, key: string, mult = 1, same = false): number {
 describe('血怒', () => {
   it('HP 60 % / 40 % / 20 %: damage ×1 / ×1.25 / ×1.6, tier 0 / 1 / 2', () => {
     const m = mon('slime', 130), out: number[][] = [];
-    for (const f of [0.6, 0.4, 0.2]) { setHp(f); out.push([rageTier(), heroDmgMult('atk1'), strike(m, 'atk1')]); }
+    for (const f of [0.6, 0.4, 0.2]) { setHp(f); out.push([rageTier(), 1 + rageUp(), strike(m, 'atk1')]); }
     expect(out.map((o) => o.slice(0, 2))).toEqual([[0, 1], [1, 1.25], [2, 1.6]]);
     expect(out[1][2] / out[0][2]).toBeCloseTo(1.25, 2);
     expect(out[2][2] / out[0][2]).toBeCloseTo(1.6, 2);
@@ -85,7 +85,7 @@ describe('血怒', () => {
   });
 
   it('only 血刃 has it: no branch or another branch at 20 % HP stays ×1', () => {
-    for (const b of [null, 'rune', 'saint'] as const) { fresh(null); save.branch = b; setHp(0.2); expect([rageTier(), heroHaste(hero()), heroDmgMult('atk1')]).toEqual([0, 1, 1]); }
+    for (const b of [null, 'rune', 'saint'] as const) { fresh(null); save.branch = b; setHp(0.2); expect([rageTier(), heroHaste(hero()), 1 + rageUp()]).toEqual([0, 1, 1]); }
   });
 });
 
@@ -124,8 +124,8 @@ describe('饮血', () => {
 describe('裂骨斩 and 饮血突进', () => {
   it('裂骨斩 at 20 % HP hits 1.8 × as hard as at full HP (times 血怒 ×1.6)', () => {
     const m = mon('slime', 130);
-    setHp(1); const full = heroDmgMult('Q'), a = strike(m, 'Q', 3);
-    setHp(0.2); const low = heroDmgMult('Q'), b = strike(m, 'Q', 3);
+    setHp(1); const full = lowHpMult('Q') * (1 + rageUp()), a = strike(m, 'Q', 3);
+    setHp(0.2); const low = lowHpMult('Q') * (1 + rageUp()), b = strike(m, 'Q', 3);
     expect(full).toBe(1);
     expect(low).toBeCloseTo(1.8 * 1.6, 6);
     expect(b / a).toBeCloseTo(1.8 * 1.6, 2);

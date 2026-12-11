@@ -7,6 +7,7 @@ import { recordDmg } from './stats';
 import { isElite, statusOf } from './status';
 import { kill } from './combat';
 import { postDown } from './dojo';
+import { dotDmg } from './damage';
 import { wakeBoss } from './seat';
 import type { Ailment } from './data';
 import type { Mon } from './types';
@@ -73,8 +74,8 @@ export function vulnOf(e: Mon): number {
 /** A launch frees a bound monster early. */
 export function onLaunch(e: Mon): void { if (e.fx?.bind) delete e.fx.bind; }
 
-/** Damage of one tick of `k` with `atk`: `mult` × attack, raised by poison and break, rounded, at least 1. */
-export const tickDmg = (e: Mon, k: DotKind, atk: number): number => Math.max(1, Math.round(atk * W.D.status[k].mult * (1 + vulnOf(e))));
+/** Damage of one tick of `k` with `atk` (the one damage module, BACKLOG 62): `mult` × attack, raised by poison and break. */
+export const tickDmg = (e: Mon, k: DotKind, atk: number): number => dotDmg(W.D.status[k].mult, atk, vulnOf(e));
 
 /** One step of `e`'s ailments (real time, not its slowed clock): damage ticks, then the ones run out drop. */
 export function tickAilments(e: Mon, dt: number): void {
