@@ -27,16 +27,28 @@ export const GateSchema = z.object({
   reynard: z.object({ x: n, y: n }), paladins: z.array(n).length(4), knightY: n, stop: pos, walk: pos,
   folk: z.record(s, xy),
 });
+/**
+ * 训练场 (BACKLOG 49, SPEC M3 8., docs/ART.md 训练场): it comes after the first clear of the dungeon whose boss is `after`;
+ * where the hero starts; where each master stands (people.json id → [x, y], left to right), their training post `post`
+ * px to their right; how near (px along the room) the hero tries a master's branch; the trial cooldown factor; the HP
+ * share the hero drops to while trying 乌尔夫 (血怒 shows at once).
+ */
+export const TrainSchema = z.object({
+  after: s, start: n, masters: z.record(s, xy), post: pos, near: pos,
+  cd: z.number().min(0).max(1), hp: z.number().gt(0).max(1),
+});
 export const StorySchema = z.object({
   bubble: z.object({ min: z.number().positive(), perChar: z.number().positive() }),
   lines: z.record(s, z.tuple([s, s])),
   gate: GateSchema,
+  train: TrainSchema,
   /** docs/STORY.md 第一章结尾, one per click after the gate ({人数}: people lit). */
   chapterEnd: z.array(s).min(1),
 });
 export type People = z.infer<typeof PeopleSchema>;
 export type Story = z.infer<typeof StorySchema>;
 export type Gate = z.infer<typeof GateSchema>;
+export type Train = z.infer<typeof TrainSchema>;
 
 /** The bundled files, unchecked: main.ts validates them with `storyIssues` before starting. */
 export const PEOPLE = people as unknown as People;
@@ -51,6 +63,7 @@ export function storyIssues(st: unknown, pp: unknown): string[] {
   if (p.success && !p.data.hero) out.push('people.hero 没有填');
   if (p.success && q.success) for (const [k, [who]] of Object.entries(q.data.lines)) if (!p.data[who]) out.push(`story.lines.${k} 的说话人 ${who} 不在 people.json 里`);
   if (p.success && q.success) for (const who of Object.keys(q.data.gate.folk)) if (!p.data[who]) out.push(`story.gate.folk.${who} 不在 people.json 里`);
+  if (p.success && q.success) for (const who of Object.keys(q.data.train.masters)) if (!p.data[who]) out.push(`story.train.masters.${who} 不在 people.json 里`);
   return out;
 }
 

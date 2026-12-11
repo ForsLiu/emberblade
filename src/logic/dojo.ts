@@ -47,6 +47,12 @@ function standUp(e: Mon): void {
   go(e, 'idle'); e.hp = e.maxHp; e.fx = {}; // 一键复位 clears ailments (SPEC M3 1.)
 }
 
+/** Makes bare 'post' entity `e` a plain post standing on (x, y): unlimited HP, no 霸体, no 还手 (训练场, BACKLOG 49). */
+export function plainPost(e: Mon, id: number, x: number, y: number): Mon {
+  e.post = { ...DEF_POST, id, hx: x, hy: y }; shape(e); standUp(e);
+  return e;
+}
+
 /**
  * Starts the 修炼场 on the fresh run flow.startDojo made: copies the save, puts up the first post `start` px in front
  * of the hero; `make` builds a bare 'post' entity (combat.makeMon, passed in to keep imports one-way).

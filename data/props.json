@@ -11,7 +11,7 @@
   "seatDepth": 8,
   "y": 212,
   "forge": "bruno",
-  "people": { "mag": [18, 36], "pip": [14, 30], "hock": [16, 36], "harold": [16, 38], "reynard": [20, 62], "paladin": [18, 40], "bruno": [18, 36], "tilly": [16, 24], "finn": [16, 36], "lyra": [16, 36], "grin": [16, 34], "toby": [16, 26] },
+  "people": { "mag": [18, 36], "pip": [14, 30], "hock": [16, 36], "harold": [16, 38], "reynard": [20, 62], "paladin": [18, 40], "bruno": [18, 36], "tilly": [16, 24], "finn": [16, 36], "lyra": [16, 36], "grin": [16, 34], "toby": [16, 26], "ulf": [22, 42], "morgan": [18, 38], "katherine": [16, 42] },
   "hop": 0.4,
   "hopUp": 16,
   "cartUp": 10,

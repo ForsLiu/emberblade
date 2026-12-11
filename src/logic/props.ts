@@ -136,7 +136,7 @@ export function dropPlan(make: (x: number, y: number) => Mon, x: number, y: numb
 /** One step of a prop: the lit person stands, speaks and walks out to the left; the seat counts the hero standing in it; the blueprint speaks once the hero is near. */
 export function updateProp(e: Mon, dt: number): void {
   const p = e.prop!, P = W.D.props, h = W.hero;
-  if (p.kind === 'folk' || p.kind === 'pole' || p.kind === 'letter') return; // the gate's cast moves in logic/gate.ts
+  if (p.kind === 'folk' || p.kind === 'pole' || p.kind === 'letter' || p.kind === 'master') return; // the gate's cast moves in logic/gate.ts, the 训练场's masters in logic/train.ts
   if (p.kind === 'plan') {
     // along the room only: at any depth (playtest 30)
     if (e.state === 'idle' && h && !h.dead && Math.abs(h.x - e.x) < P.planNear) { e.state = 'read'; sayOnce(p.line, e); }

@@ -14,6 +14,8 @@ const FILES = [
   'src/render/dojo.ts', 'src/logic/dojo.ts',
   // ailments on enemies (BACKLOG 45)
   'src/render/ailments.ts', 'src/logic/afflict.ts',
+  // the 训练场 masters wear none of the hero's starlight (BACKLOG 49, docs/ART.md 三位师父)
+  'src/render/train.ts',
 ];
 const BANNED = ['#ffd27a', '#ffd23f'];
 const STAR = ['#ffd36b', '#fff6d8'];

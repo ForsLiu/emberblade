@@ -6,7 +6,8 @@ import { clamp, fmtTime } from '../logic/util';
 import { curEquip, fixSave, weaponLv } from '../logic/gear';
 import { TIER_COL } from '../logic/consts';
 import { tierName } from '../logic/text';
-import { beforeSeat, nextWave, resetRun, startGate } from '../logic/flow';
+import { beforeSeat, nextWave, resetRun, startGate, startTrain } from '../logic/flow';
+import { endTrain } from '../logic/train';
 import { setupDemo } from '../logic/title';
 import { forgotLine } from '../logic/fall';
 import { recapLines } from '../logic/recap';
@@ -18,7 +19,7 @@ import { $ } from './dom';
 import { ui } from './uiState';
 import { DATA_KEY } from './persist';
 import { dataReplaced, toggleTune } from './tune';
-import { toEndingNext, sceneAct } from './scenes';
+import { toEndingNext, toTrainNext, sceneAct } from './scenes';
 import { forge } from './town';
 import { enterDojo } from './dojo';
 import { endDojo, resetDojo } from '../logic/dojo';
@@ -31,7 +32,7 @@ export function showOv(id: string): void { ui.curOv = id; document.querySelector
 export function hideOv(): void { ui.curOv = null; document.querySelectorAll('.ov').forEach((o) => o.classList.remove('show')); syncPlaying(); }
 export function togglePause(): void { if (game.mode === 'play') { game.mode = 'pause'; showOv('ovPause'); } else if (game.mode === 'pause' && ui.curOv === 'ovPause') resume(); }
 function resume(): void { if (game.mode === 'pause') { game.mode = 'play'; hideOv(); } }
-export function toTitle(): void { endDojo(); game.mode = 'title'; game.backdrop = 'demo'; document.body.dataset.bg = 'demo'; setupDemo(); $('tMeta').textContent = fmt(TXT.titleMeta, { gold: save.gold, lv: weaponLv(), weapon: curEquip().name, best: save.best || '—' });
+export function toTitle(): void { endDojo(); endTrain(); game.mode = 'title'; game.backdrop = 'demo'; document.body.dataset.bg = 'demo'; setupDemo(); $('tMeta').textContent = fmt(TXT.titleMeta, { gold: save.gold, lv: weaponLv(), weapon: curEquip().name, best: save.best || '—' });
   const c = save.started; $('tCont').hidden = !c; $('tCont').classList.toggle('pri', c); $('tNew').classList.toggle('pri', !c);
   showOv('ovTitle');
 }
@@ -68,7 +69,7 @@ export function showResultPanel(rank: string): void {
   for (const t of more) { const p = document.createElement('p'); p.textContent = t; rc.append(p); }
   $('rSign').textContent = TXT.resultSign;
   // 回落星镇 either way; after the first clear of the last dungeon it leads to the gate scene 「请帖」 first (BACKLOG 37)
-  const next = $('rNext'); next.dataset.act = toEndingNext() ? 'gate' : 'town'; next.textContent = TXT.btnTown;
+  const next = $('rNext'); next.dataset.act = toEndingNext() ? 'gate' : toTrainNext() ? 'train' : 'town'; // 灰烬林 → 训练场 (BACKLOG 49) next.textContent = TXT.btnTown;
   const rows = [[TXT.resultTime, fmtTime(st.t)], [TXT.resultCombo, fmt(TXT.resultComboValue, { n: st.maxCombo })], [TXT.resultHurt, String(st.dmgTaken)], [TXT.resultGold, String(st.gold)]];
   const box = $('rStats'); box.textContent = '';
   for (const [a, b] of rows) { const d = document.createElement('div'), s1 = document.createElement('span'), s2 = document.createElement('b'); s1.textContent = a; s2.textContent = b; d.append(s1, s2); box.append(d); }
@@ -114,7 +115,7 @@ export function act(a: string): void {
   switch (a) {
     case 'again': startGame(game.dungeon, true); break;
     // 重新开始 in the gate scene 「请帖」 starts the gate over, not the last dungeon (review 37)
-    case 'restart': if (game.gate) { startGate(); hideOv(); } else if (game.dojo) { resetDojo(); game.mode = 'play'; hideOv(); } else startGame(game.dungeon, true); break;
+    case 'restart': if (game.gate) { startGate(); hideOv(); } else if (game.train) { startTrain(); hideOv(); } else if (game.dojo) { resetDojo(); game.mode = 'play'; hideOv(); } else startGame(game.dungeon, true); break;
     case 'resume': resume(); break;
     case 'unsit': unsit(); break;
     case 'title': toTitle(); break;
