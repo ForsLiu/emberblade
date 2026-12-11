@@ -63,7 +63,7 @@ for (const { tag, vp, tap } of [{ tag: 'd', vp: VIEWPORTS.desktop, tap: false },
     await page.evaluate(() => { window.__game.level(5); window.__game.exp(100); window.__game.goto('town'); });
     // 落星镇 shows the level and the EXP bar (playtest 61)
     await expect(page.locator('#townLv')).toHaveText('Lv 5');
-    expect(await page.locator('#townExp i').evaluate((e) => parseFloat((e as HTMLElement).style.width))).toBeGreaterThan(0);
+    expect(await page.locator('#townLv').evaluate((e) => parseFloat((e as HTMLElement).style.getPropertyValue('--exp')))).toBeGreaterThan(0);
     await page.screenshot({ path: `${SHOTS}/${tag}_lv_town.png` });
     await departTo(page, 1, tap);
     await page.evaluate(() => { window.__game.game.god = true; window.__game.auto(true); });

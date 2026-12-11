@@ -70,7 +70,7 @@ export function toTown(): void {
   $('townName').textContent = TXT.townName;
   // the hero's level and EXP bar (BACKLOG 61): the replay before 发条矿场 is decided here
   $('townLv').textContent = fill(TXT.level.lv, { 等级: heroLv() });
-  $('townExp').querySelector('i')!.style.width = `${(heroLv() >= maxLv() ? 1 : Math.min(1, save.exp / need(heroLv()))) * 100}%`;
+  $('townLv').style.setProperty('--exp', `${(heroLv() >= maxLv() ? 1 : Math.min(1, save.exp / need(heroLv()))) * 100}%`);
   $('townMeta').textContent = fmt(TXT.townMeta, { gold: save.gold, ...statVars(), bag: save.bag.length });
   // the forge opens once 布鲁诺 is lit (BACKLOG 26)
   const open = forgeOpen();
