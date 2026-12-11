@@ -198,3 +198,12 @@ describe('the auto-fight rules', () => {
     fresh('blood'); hero().face = 1; mon('slime', 100 + 30); expect(branchPick(hero())).toBe('Q'); expect(rangedPick(hero())).toBeNull();
   });
 });
+
+describe('data', () => {
+  it('`blade` and `cut` appear only in 剑圣 skills, and every 剑圣 skill with an effect draws a sword', () => {
+    for (const [id, b] of Object.entries(W.D.branches)) for (const s of Object.values(b.skills)) {
+      if (id !== 'saint') { expect(s.blade, `${id} ${s.name}`).toBeUndefined(); expect(s.cut).toBeUndefined(); }
+      else if (s.dur !== undefined) expect(s.blade, s.name).toBeDefined();
+    }
+  });
+});
