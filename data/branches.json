@@ -1,13 +1,17 @@
 {
   "blood": { "name": "血刃", "master": "ulf", "line": "越残血越狠，打人回血", "col": "#b3202a",
+    "core": { "rage": [{ "below": 0.5, "dmg": 1.25, "haste": 1.08 }, { "below": 0.25, "dmg": 1.6, "haste": 1.15 }], "leech": 0.04, "leechCap": 0.06 },
     "skills": {
-      "Q": { "name": "裂骨斩", "from": "class" },
-      "W": { "name": "饮血突进", "from": "class" },
+      "Q": { "name": "裂骨斩", "from": "class", "hp": 0.06, "mp": 0, "cd": 5, "dur": 0.62, "cancel": 0.46, "armor": [0, 0.24], "inv": null, "lunge": [0.04, 0.16, 120], "lowHp": 1.0,
+             "hits": [{ "t": 0.22, "box": [0, 58, 18, 0, 50], "mult": 3.0, "knock": 180, "stun": 0.6, "stop": 0.11, "shake": 4, "heavy": true }] },
+      "W": { "name": "饮血突进", "from": "class", "mp": 30, "cd": 6, "dur": 0.45, "cancel": 0.36, "armor": [0.04, 0.3], "inv": null, "lunge": [0.04, 0.26, 480], "heal": 0.03, "healMax": 4,
+             "multi": { "from": 0.04, "to": 0.28, "every": 0.04, "once": true, "box": [-10, 20, 16, 0, 44], "mult": 1.6, "knock": 60, "stun": 0.4 } },
       "E": { "name": "狂吼", "from": "foreman" },
       "R": { "name": "血雾", "from": "baul" },
       "T": { "name": "血誓", "from": "ch2" },
       "G": { "name": "断头台", "from": "ch2" }
-    } },
+    },
+    "bot": { "cleaveAbove": 0.35, "dashBelow": 0.5, "dashCrowd": 2, "dashReach": 120 } },
   "rune": { "name": "灵阵师", "master": "morgan", "line": "在地上布法阵、召亡灵", "col": "#bcd7ff",
     "skills": {
       "Q": { "name": "冰魂阵", "from": "class" },

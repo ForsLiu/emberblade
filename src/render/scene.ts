@@ -13,6 +13,7 @@ import { buf, g, px, ell, setTint } from './gfx';
 import { cv, cx, followView, view } from './screen';
 import { drawBG, drawDoor, vign } from './background';
 import { drawHero } from './heroSprite';
+import { drawBloodTrail, drawCrack, drawRageVignette } from './blood';
 import { DRAW_MON } from './monsterSprites';
 import { drawEliteShield, drawRock } from './clockGolem';
 import { drawBanner, drawBossArrow, drawHUD, drawNums } from './hud';
@@ -33,7 +34,7 @@ function drawEnt(e: Actor, cam: number): void {
   if (e.state === 'dead' && e.kind !== 'boss' && e.st > 0.35 && Math.floor(e.st * 16) % 2 === 0) return;
   const draw = (x: number, y: number) => { if (e.kind === 'hero') drawHero(e, x, y); else DRAW_MON[e.kind](e, x, y); };
   // status outline first, at full strength (a spawning monster fades in, its outline does not)
-  if (e.kind !== 'hero') drawAilUnder(e, sx, sy);
+  if (e.kind !== 'hero') drawAilUnder(e, sx, sy); else drawBloodTrail(e, sx, sy);
   drawOutline(e, sx, sy, draw);
   const fade = e.kind === 'hero' || e.kind === 'boss' || noData(e.kind) ? 0 : W.D.monsters[e.kind].spawnInv ?? 0;
   g.globalAlpha = e.state === 'spawn' && fade > 0 ? clamp(e.st / fade, 0, 1) : 1; setTint(e.flash > 0.06 ? '#ffffff' : null);
@@ -71,6 +72,7 @@ function drawFloorFx(cam: number): void {
     // fire red with a lamp-orange line, or the move's own colour with a night-ink edge (哈罗德's cold cyan 共鸣环)
     if (p.k === 'ring') { g.globalAlpha = 0.9; g.strokeStyle = p.A.col ?? '#ff5a2a'; g.lineWidth = 3; g.beginPath(); g.ellipse(p.x - cam, p.y, p.r, p.r / (p.A.yScale ?? 1), 0, 0, Math.PI * 2); g.stroke(); if (p.A.col) { g.strokeStyle = '#0b0d18'; g.lineWidth = 1; for (const d of [-2, 2]) { const r = Math.max(1, p.r + d); g.beginPath(); g.ellipse(p.x - cam, p.y, r, r / (p.A.yScale ?? 1), 0, 0, Math.PI * 2); g.stroke(); } } else { g.strokeStyle = LAMP_ORANGE; g.lineWidth = 1; g.stroke(); } g.globalAlpha = 1; }
   }
+  for (const p of W.parts) if (p.t === 'crack') drawCrack(p, cam);
   for (const p of W.parts) if (p.t === 'ringfx') { g.globalAlpha = clamp(p.life / p.max, 0, 1); g.strokeStyle = p.col; g.lineWidth = 2; g.beginPath(); g.ellipse(p.x - cam, p.y, p.r, p.r * 0.32, 0, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1; }
 }
 function drawPart(p: Part, cam: number): void {
@@ -123,7 +125,7 @@ export function render(): void {
   const list: (Actor | Item | Proj)[] = (all as (Actor | Item | Proj)[]).concat(W.projs.filter((p) => p.k !== 'ring')).sort((a, b) => a.y - b.y);
   for (const o of list) { if ('isItem' in o) drawItem(o, cam); else if ('isProj' in o) drawProj(o, cam); else drawEnt(o, cam); }
   drawBars(cam); drawShells(cam);
-  for (const p of W.parts) if (p.t !== 'ringfx') drawPart(p, cam);
+  for (const p of W.parts) if (p.t !== 'ringfx' && p.t !== 'crack') drawPart(p, cam);
   drawCore(cam);
   if (game.showBoxes) drawDebug(cam);
   g.setTransform(1, 0, 0, 1, 0, 0);
@@ -132,6 +134,7 @@ export function render(): void {
   // a narrow (portrait) view crops the buffer around the hero; the HUD strip above the world stays dark
   const look = gateLook(); // the gate scene: a speaking townsperson stays in a narrow (portrait) view too (playtest 37)
   followView(look !== null ? look - cam : hero ? hero.x - cam : null);
+  drawRageVignette(view.x0, view.w); // 血怒 (BACKLOG 46): the rim of what is on screen, also in a cropped portrait view
   const top = Math.round(view.top * cv.width / view.w);
   cx.setTransform(1, 0, 0, 1, 0, 0); cx.imageSmoothingEnabled = false;
   if (top > 0) { cx.fillStyle = '#0b0810'; cx.fillRect(0, 0, cv.width, top); }

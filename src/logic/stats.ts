@@ -2,7 +2,8 @@
 // The trip counters (falls, things forgotten, people lit, boss interrupts, gear picked up) run from leaving 落星镇 to the
 // result: 再来 keeps them (BACKLOG 36), so the recap can tell the whole trip.
 import { tierName, TXT } from './text';
-import { game } from './state';
+import { game, W } from './state';
+import { isSkillKey, skillSpec } from './branch';
 import { dojoBreak, dojoHit } from './dojoStats';
 import type { Mon } from './types';
 
@@ -17,10 +18,16 @@ const newTrip = (): Trip => ({ deaths: 0, bossInterrupts: 0, litWho: [], forgot:
 let trip: Trip = newTrip();
 interface Tally { lockT: number; maxLock: number; seed: number; jumps: number; uses: Record<string, number>; dmg: Record<string, number>; drops: Record<string, number>; boss: Record<string, BossMoveStats> }
 const tally: Tally = { lockT: 0, maxLock: 0, seed: 0, jumps: 0, uses: {}, dmg: {}, drops: {}, boss: {} };
+/** Branch counters (BACKLOG 46, logic/blood.ts): seconds in 血怒, HP healed by 饮血 and 饮血突进, HP paid by 血祭. */
+export interface BranchStats { rageT: number; healed: number; hpSpent: number }
+export const branchTally: BranchStats = { rageT: 0, healed: 0, hpSpent: 0 };
+/** Display name of move key `k` for stats().moves: a skill (a branch key: the current branch's), a move, or the key itself. */
+const moveName = (k: string): string => (isSkillKey(k) ? skillSpec(k)?.name : (W.D.moves as Record<string, { name: string } | undefined>)[k]?.name) ?? k;
 
 /** Clears the per-attempt counters; the trip counters too unless `keepTrip` (再来 after a fall, 重新开始). */
 export function resetStats(seed: number, keepTrip = false): void {
   Object.assign(tally, { lockT: 0, maxLock: 0, seed, jumps: 0, uses: {}, dmg: {}, drops: {}, boss: {} });
+  Object.assign(branchTally, { rageT: 0, healed: 0, hpSpent: 0 });
   if (!keepTrip) trip = newTrip();
 }
 const bossMove = (k: string): BossMoveStats => (tally.boss[k] ??= { starts: 0, hits: 0, interrupts: 0 });
@@ -53,7 +60,8 @@ export function recordInterrupt(): void { trip.bossInterrupts++; }
 /** An equipment item of `tier` dropped. */
 export function recordDrop(tier: number): void { const k = tierName(tier) || String(tier); tally.drops[k] = (tally.drops[k] || 0) + 1; }
 
-export interface MoveStats { uses: number; dmg: number; share: number }
+/** `name`: the move's or skill's name (a branch key: the current branch's skill, BACKLOG 46). */
+export interface MoveStats { name: string; uses: number; dmg: number; share: number }
 export interface RunStats {
   seed: number;
   /** Seconds of play in the room (stops when the room is cleared). */
@@ -80,15 +88,17 @@ export interface RunStats {
   bossMoves: Record<string, BossMoveStats>;
   /** Longest time (s) the hero could not act because of a scene (the star core); hit-stun, knock-downs and getting up do not count. */
   maxLock: number;
+  /** Branch counters (BACKLOG 46). */
+  branch: BranchStats;
 }
 
 export function runStats(): RunStats {
   const total = Object.values(tally.dmg).reduce((a, b) => a + b, 0), moves: Record<string, MoveStats> = {};
   for (const k of new Set([...Object.keys(tally.uses), ...Object.keys(tally.dmg)])) {
     const dmg = tally.dmg[k] || 0;
-    moves[k] = { uses: tally.uses[k] || 0, dmg, share: total ? dmg / total : 0 };
+    moves[k] = { name: moveName(k), uses: tally.uses[k] || 0, dmg, share: total ? dmg / total : 0 };
   }
   const s = game.stats;
-  return { seed: tally.seed, time: s.t, dmgTaken: s.dmgTaken, deaths: trip.deaths, falls: trip.deaths, forgot: trip.forgot.map((i) => TXT.forgotten[i] ?? ''), tripLoot: [...trip.loot], lit: trip.litWho.length, litWho: [...trip.litWho], maxCombo: s.maxCombo, bossInterrupts: trip.bossInterrupts, dmgDealt: total, moves, drops: { ...tally.drops }, gold: s.gold, jumps: tally.jumps, maxLock: tally.maxLock,
+  return { seed: tally.seed, time: s.t, dmgTaken: s.dmgTaken, deaths: trip.deaths, falls: trip.deaths, forgot: trip.forgot.map((i) => TXT.forgotten[i] ?? ''), tripLoot: [...trip.loot], lit: trip.litWho.length, litWho: [...trip.litWho], maxCombo: s.maxCombo, bossInterrupts: trip.bossInterrupts, dmgDealt: total, moves, drops: { ...tally.drops }, gold: s.gold, jumps: tally.jumps, maxLock: tally.maxLock, branch: { ...branchTally },
     bossMoves: Object.fromEntries(Object.entries(tally.boss).map(([k, v]) => [k, { ...v }])) };
 }

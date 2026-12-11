@@ -27,9 +27,14 @@ function withEffects(d: GameData): GameData {
   }
   return d;
 }
+/** Test data: every branch skill without its effect fields (only `name` and `from`), as before BACKLOG 46–58 filled them in. */
+function noEffects(d: GameData): GameData {
+  for (const b of BRANCH_IDS) for (const k of BRANCH_KEYS) { const s = d.branches[b].skills[k]; d.branches[b].skills[k] = { name: s.name, from: s.from }; }
+  return d;
+}
 function fresh(o: { cleared?: number; dungeon?: number; effects?: boolean; branch?: 'blood' | 'rune' | 'saint' | null } = {}): void {
   endDojo();
-  W.D = o.effects === false ? clone(DEFAULT_DATA) : withEffects(clone(DEFAULT_DATA));
+  W.D = o.effects === false ? noEffects(clone(DEFAULT_DATA)) : withEffects(clone(DEFAULT_DATA));
   Object.assign(save, newSave(), { cleared: o.cleared ?? 0, branch: o.branch ?? null });
   Object.assign(game, { god: false, slowmo: false, frozen: false, stepN: 0, freeSkills: false, showBoxes: false, dungeon: o.dungeon ?? 0 });
   for (const k in inp.held) inp.held[k] = false;

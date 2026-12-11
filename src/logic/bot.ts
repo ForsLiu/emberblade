@@ -6,7 +6,7 @@ import { game, W } from './state';
 import { inp, press, type Action } from './input';
 import { random } from './rng';
 import { resetWalkBot, walkStep } from './walkBot';
-import { knownSkills } from './absorb';
+import { branchPick, randomSkills } from './branchBot';
 
 export const bot = {
   on: false,
@@ -41,8 +41,9 @@ export function botStep(): void {
   for (const e of alive) if (Math.abs(e.x - h.x) < Math.abs(t.x - h.x)) t = e;
   if (free) { const d = t.x >= h.x ? 1 : -1; h.x = t.x - 30 * d; h.y = t.y; h.face = d; }
   inp.held.atk = true;
-  // only skills already learned (BACKLOG 24)
-  if (random() < bot.skillRate) { const ks = knownSkills(); press(ks[Math.floor(random() * ks.length)] as Action); }
+  // a branch skill by its branch's rules (SPEC M3 10.), otherwise now and then a random learned one (BACKLOG 24)
+  const bk = branchPick(h); if (bk) { press(bk); return; }
+  if (random() < bot.skillRate) { const ks = randomSkills(); if (ks.length) press(ks[Math.floor(random() * ks.length)] as Action); }
 }
 
 export function setBot(on: boolean, style?: BotStyle): void {

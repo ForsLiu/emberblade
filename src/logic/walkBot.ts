@@ -12,7 +12,8 @@ import { breakable } from './combat';
 import { bossMove, bossWarning } from './boss';
 import { blastZone, chargeLane, inEllipse, type Ellipse, type Lane } from './zones';
 import type { Hero, Mon } from './types';
-import { knownSkills, knows } from './absorb';
+import { knows } from './absorb';
+import { branchPick, randomSkills } from './branchBot';
 
 export const walkCfg = {
   /** Chance to try an interrupt (A, S or the third chain hit) when a breakable wind-up starts with the hero in reach. */
@@ -99,7 +100,8 @@ function attack(h: Hero, t: Mon): void {
   if (FREE.includes(h.state) && h.face !== dir) inp.ax = dir;
   inp.held.atk = true;
   if (FREE.includes(h.state) && random() < walkCfg.jumpRate) { act('jump', dir); return; }
-  if (random() < walkCfg.skillRate) { const ks = knownSkills(), k = ks[Math.floor(random() * ks.length)] as Action; act(k, dir); }
+  const bk = branchPick(h); if (bk) { act(bk, dir); return; } // a branch skill by its branch's rules (SPEC M3 10.)
+  if (random() < walkCfg.skillRate) { const ks = randomSkills(), k = ks[Math.floor(random() * ks.length)] as Action; act(k, dir); }
 }
 
 /** A heavy hit now: 挑天斩 (A) or 坠星斩 (S) when ready, otherwise keep the chain going to 重劈. */
