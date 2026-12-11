@@ -1,112 +1,157 @@
-// BACKLOG 15 / 38: simulates first playthroughs headless with the real game loop and prints the balance table.
-// A "player" = the walking bot (BACKLOG 23) with the HP guard OFF (real falls), who after each run wears the best piece
-// per slot and forges the worn weapon whenever the smithy is open (Bruno lit) and gold allows. A fall means 再来.
-// Targets (SPEC "M2 验收·平衡"): a single clear averages ≤ 230 s per dungeon; falls roughly rise, 黄铜大厅 ≤ 1.0;
-// estimated first playthrough (dungeon time incl. falls × 1.3 + 1 min per dungeon + 8 min) within 30–60 min.
-// Run: npm run balance -- playthrough   (SEEDS=1,2,3 to choose seeds, default 1–20; BOT=fast for the old auto-fighter)
+// BACKLOG 15 / 38 / 53: simulates first playthroughs headless with the real game loop and prints the balance table.
+// The player is described in playthrough.ts. Targets (SPEC "M2 验收·平衡", "M3 验收·平衡"): a single clear averages
+// ≤ 230 s per dungeon; falls roughly rise, 黄铜大厅 ≤ 1.0; estimated first playthrough (dungeon time incl. falls × 1.3 +
+// 1 min per dungeon + 8 min, + 2 min 训练场 with a branch) within 30–60 min.
+// With a branch, SPEC "三个分支玩法明显不同" is checked on the replays of 发条矿场 and 黄铜大厅; with `--branch all` also
+// the cross-branch checks (top three damage sources differ pairwise; slowest branch ≤ 1.3 × the fastest there).
+// Run: npm run balance -- playthrough [--branch blood|rune|saint|all] [--seeds 1,2,3] (default seeds 1–20; BOT=fast for the old auto-fighter; ROWS=1 for every row)
 import { expect, it } from 'vitest';
-import { STEP } from '../../src/logic/consts';
-import { clone, DEFAULT_DATA } from '../../src/logic/data';
-import { game, W, save, newSave } from '../../src/logic/state';
-import { inp } from '../../src/logic/input';
-import { nextWave, resetRun, tick } from '../../src/logic/flow';
-import { bot, setBot } from '../../src/logic/bot';
-import { fixSeed } from '../../src/logic/rng';
-import { forgeOnce, wear } from '../../src/logic/gear';
-import { forgeOpen } from '../../src/logic/props';
-import { runStats } from '../../src/logic/stats';
+import { BRANCH_IDS, DEFAULT_DATA, type BranchId } from '../../src/logic/data';
+import { isBranchId } from '../../src/logic/branch';
+import { playthrough, REPLAY, type Row } from './playthrough';
 
-const MAX_TICKS = 60 * 900;
+const E = process.env;
+const seeds = (E.SEEDS || Array.from({ length: 20 }, (_, i) => i + 1).join(',')).split(',').map(Number);
+const nD = DEFAULT_DATA.dungeons.length;
+const mean = (xs: number[]): number => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : NaN);
+const avgOf = (xs: Row[], f: (r: Row) => number): number => mean(xs.map(f));
+const pct = (x: number): string => `${(x * 100).toFixed(1)}%`;
+const BRANCH_KEYS_NOW = ['Q', 'W'];
 
-function bestGear(): void {
-  for (const slot of ['weapon', 'armor', 'trinket'] as const) {
-    let best = -1, score = -1;
-    save.bag.forEach((b, i) => {
-      const q = W.D.equipment[b.id]; if (q.slot !== slot) return;
-      const s = (q.atk || 0) * (1 + b.lv * W.D.enhance.bonus) + (q.hp || 0) / 1000 + (q.crit || 0);
-      if (s > score) { score = s; best = i; }
-    });
-    if (best >= 0) wear(best);
-  }
-  // 能强化就强化: forge while the smithy is open and gold allows; failures never lose a level
-  while (forgeOpen() && forgeOnce() !== null) { /* keep forging */ }
+function branches(): (BranchId | null)[] {
+  const b = E.BRANCH;
+  if (!b) return [null];
+  if (b === 'all') return [...BRANCH_IDS];
+  if (!isBranchId(b)) throw new Error(`--branch ${b}: ${BRANCH_IDS.join(' / ')} / all`);
+  return [b];
 }
 
-interface Row {
-  seed: number; d: number; dungeon: string; attempts: number; falls: number; fallRooms: number[]; time: number; clearTime: number;
-  bossTime: number; dmgTaken: number; interrupts: number; maxHp: number; gold: number; gear: string; ok: boolean;
+/** Damage by move name over rows, highest first. */
+function sources(rows: Row[]): [string, number][] {
+  const by: Record<string, number> = {};
+  for (const r of rows) for (const m of Object.values(r.moves)) by[m.name] = (by[m.name] || 0) + m.dmg;
+  return Object.entries(by).sort((a, b) => b[1] - a[1]);
 }
+/** Share of all hero damage done by the branch skills (Q, W). */
+const branchShare = (r: Row): number => (r.dmgDealt ? BRANCH_KEYS_NOW.reduce((a, k) => a + (r.moves[k]?.dmg ?? 0), 0) / r.dmgDealt : 0);
 
-interface Attempt { ok: boolean; ticks: number; boss: number; room: number; dmg: number; interrupts: number }
+interface Result { branch: BranchId | null; all: Row[]; replays: Row[] }
 
-function attempt(d: number, seed: number): Attempt {
-  // every run gets its own seed: with one fixed seed a retry would replay the fall exactly
-  fixSeed(seed); resetRun(); game.dungeon = d; nextWave(); setBot(true, process.env.BOT === 'fast' ? 'fast' : 'walk');
-  let i = 0, boss = 0;
-  for (; i < MAX_TICKS && game.mode === 'play'; i++) { tick(STEP); if (game.room === W.D.dungeons[d].rooms.length - 1) boss++; }
-  setBot(false, 'fast');
-  const s = runStats();
-  return { ok: game.mode === 'result', ticks: i, boss, room: game.room, dmg: s.dmgTaken, interrupts: s.bossInterrupts };
-}
-
-function playthrough(seed: number, maxAttempts = 8): Row[] {
-  W.D = clone(DEFAULT_DATA); Object.assign(save, newSave());
-  for (const k in inp.held) inp.held[k] = false;
-  bot.guard = false;
-  const rows: Row[] = [];
-  for (let d = 0; d < W.D.dungeons.length; d++) {
-    const gold0 = save.gold, fallRooms: number[] = [];
-    let attempts = 0, ticks = 0, dmg = 0, last: Attempt | null = null;
-    while (!last?.ok && attempts < maxAttempts) {
-      attempts++;
-      last = attempt(d, seed * 1000 + d * 100 + attempts); ticks += last.ticks; dmg += last.dmg;
-      if (!last.ok) { fallRooms.push(last.room); bestGear(); }
-    }
-    const gear = (['weapon', 'armor', 'trinket'] as const).map((sl) => { const b = save.bag[save.worn[sl]]; return b ? W.D.equipment[b.id].name + (sl === 'weapon' ? '+' + b.lv : '') : '-'; }).join(' / ');
-    const ok = !!last?.ok;
-    rows.push({ seed, d, dungeon: W.D.dungeons[d].name, attempts, falls: fallRooms.length, fallRooms, time: ticks * STEP, clearTime: ok ? last!.ticks * STEP : NaN,
-      bossTime: ok ? last!.boss * STEP : NaN, dmgTaken: dmg, interrupts: ok ? last!.interrupts : 0, maxHp: W.hero!.maxHp, gold: save.gold - gold0, gear, ok });
-    if (!ok) break;
-    bestGear();
-  }
-  bot.guard = true; fixSeed(null);
-  return rows;
-}
-
-it('first playthrough table', () => {
-  const seeds = (process.env.SEEDS || Array.from({ length: 20 }, (_, i) => i + 1).join(',')).split(',').map(Number);
-  const all = seeds.flatMap((s) => playthrough(s));
-  if (process.env.ROWS) {
+function firstTable(res: Result): void {
+  const { branch, all } = res, label = branch ? DEFAULT_DATA.branches[branch].name : '不转职';
+  if (E.ROWS) {
     console.log('| 种子 | 地下城 | 进入次数 | 陨落（第几间） | 用时含陨落(秒) | 通关那次(秒) | 首领房 | 受到伤害 | 打断 | 最大生命 | 金币 | 穿着 |');
     console.log('|---|---|---|---|---|---|---|---|---|---|---|---|');
     for (const r of all) console.log(`| ${r.seed} | ${r.dungeon} | ${r.attempts} | ${r.falls}${r.falls ? ` (${r.fallRooms.map((x) => x + 1).join(',')})` : ''} | ${r.time.toFixed(0)} | ${r.clearTime.toFixed(0)} | ${r.bossTime.toFixed(0)} | ${r.dmgTaken} | ${r.interrupts} | ${r.maxHp} | ${r.gold} | ${r.gear} |`);
   }
-  console.log(`\n${seeds.length} 个种子，${process.env.BOT === 'fast' ? '快速机器人' : '走位机器人'}，不保血`);
+  console.log(`\n${label}（首通）：${seeds.length} 个种子，${E.BOT === 'fast' ? '快速机器人' : '走位机器人'}，不保血`);
   console.log('| 地下城 | 单次通关用时(秒) | 含陨落用时(秒) | 陨落 | 陨落在第 1/2/3 间 | 受到伤害 | 首领房(秒) | 打断首领 | 没通关的种子 |');
   console.log('|---|---|---|---|---|---|---|---|---|');
-  for (let d = 0; d < DEFAULT_DATA.dungeons.length; d++) {
+  for (let d = 0; d < nD; d++) {
     const rs = all.filter((r) => r.d === d), won = rs.filter((r) => r.ok);
     if (!rs.length) continue;
-    const avg = (xs: Row[], f: (r: Row) => number) => (xs.length ? xs.reduce((a, r) => a + f(r), 0) / xs.length : NaN).toFixed(1);
+    const f = (xs: Row[], g: (r: Row) => number) => avgOf(xs, g).toFixed(1);
     const fr = [0, 1, 2].map((k) => rs.reduce((a, r) => a + r.fallRooms.filter((x) => x === k).length, 0)).join(' / ');
-    console.log(`| ${DEFAULT_DATA.dungeons[d].name} | ${avg(won, (r) => r.clearTime)} | ${avg(rs, (r) => r.time)} | ${avg(rs, (r) => r.falls)} | ${fr} | ${avg(rs, (r) => r.dmgTaken)} | ${avg(won, (r) => r.bossTime)} | ${avg(won, (r) => r.interrupts)} | ${rs.length - won.length} |`);
+    console.log(`| ${DEFAULT_DATA.dungeons[d].name} | ${f(won, (r) => r.clearTime)} | ${f(rs, (r) => r.time)} | ${f(rs, (r) => r.falls)} | ${fr} | ${f(rs, (r) => r.dmgTaken)} | ${f(won, (r) => r.bossTime)} | ${f(won, (r) => r.interrupts)} | ${rs.length - won.length} |`);
   }
-  const nD = DEFAULT_DATA.dungeons.length;
-  const est = seeds.map((s) => all.filter((r) => r.seed === s).reduce((a, r) => a + r.time, 0) * 1.3 / 60 + nD + 8);
-  const inside = seeds.map((s) => all.filter((r) => r.seed === s).reduce((a, r) => a + r.time, 0) / 60);
-  const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
-  console.log(`地下城里合计平均 ${mean(inside).toFixed(1)} 分钟；估算首通（× 1.3 + 每座 1 分钟 + 8 分钟）平均 ${mean(est).toFixed(1)} 分钟（最短 ${Math.min(...est).toFixed(1)}，最长 ${Math.max(...est).toFixed(1)}）`);
+}
 
+/** Estimated first playthrough per seed (minutes). */
+function estimates(res: Result): number[] {
+  const extra = nD + 8 + (res.branch ? 2 : 0);
+  return seeds.map((s) => res.all.filter((r) => r.seed === s).reduce((a, r) => a + r.time, 0) * 1.3 / 60 + extra);
+}
+
+function checkFirst(res: Result): void {
+  const { all, branch } = res, tag = branch ? DEFAULT_DATA.branches[branch].name + ' ' : '';
+  const inside = seeds.map((s) => all.filter((r) => r.seed === s).reduce((a, r) => a + r.time, 0) / 60), est = estimates(res);
+  console.log(`地下城里合计平均 ${mean(inside).toFixed(1)} 分钟；估算首通（× 1.3 + 每座 1 分钟 + 8 分钟${branch ? ' + 训练场 2 分钟' : ''}）平均 ${mean(est).toFixed(1)} 分钟（最短 ${Math.min(...est).toFixed(1)}，最长 ${Math.max(...est).toFixed(1)}）`);
   // BACKLOG 39: the SPEC targets are checked, not only printed
-  const per = (d: number) => all.filter((r) => r.d === d), avgOf = (xs: Row[], f: (r: Row) => number) => xs.reduce((a, r) => a + f(r), 0) / xs.length;
+  const per = (d: number) => all.filter((r) => r.d === d);
   for (let d = 0; d < nD; d++) {
-    const rs = per(d), won = rs.filter((r) => r.ok), name = DEFAULT_DATA.dungeons[d].name;
-    expect(won.length, `${name}: every seed clears it`).toBe(rs.length);
-    expect(avgOf(won, (r) => r.clearTime), `${name}: single clear ≤ 230 s`).toBeLessThanOrEqual(230);
+    const rs = per(d), won = rs.filter((r) => r.ok), name = tag + DEFAULT_DATA.dungeons[d].name;
+    expect.soft(won.length, `${name}: every seed clears it`).toBe(seeds.length);
+    expect.soft(avgOf(won, (r) => r.clearTime), `${name}: single clear ≤ 230 s`).toBeLessThanOrEqual(230);
   }
   const falls = (d: number) => avgOf(per(d), (r) => r.falls);
-  expect(falls(nD - 1), '黄铜大厅: falls ≤ 1.0').toBeLessThanOrEqual(1);
-  expect(falls(nD - 1), 'falls roughly rise: the last dungeon not easier than the first').toBeGreaterThanOrEqual(falls(0));
-  expect(mean(est), 'estimated first playthrough ≥ 30 min').toBeGreaterThanOrEqual(30);
-  expect(mean(est), 'estimated first playthrough ≤ 60 min').toBeLessThanOrEqual(60);
+  expect.soft(falls(nD - 1), tag + '黄铜大厅: falls ≤ 1.0').toBeLessThanOrEqual(1);
+  expect.soft(falls(nD - 1), tag + 'falls roughly rise: the last dungeon not easier than the first').toBeGreaterThanOrEqual(falls(0));
+  expect.soft(mean(est), tag + 'estimated first playthrough ≥ 30 min').toBeGreaterThanOrEqual(30);
+  expect.soft(mean(est), tag + 'estimated first playthrough ≤ 60 min').toBeLessThanOrEqual(60);
+}
+
+/** SPEC "三个分支玩法明显不同" for one branch, on the replays. */
+function checkReplays(res: Result): void {
+  const b = res.branch!, B = DEFAULT_DATA.branches[b], rp = res.replays;
+  console.log(`\n${B.name}（通关后再打一次）：`);
+  console.log('| 地下城 | 用时(秒) | 陨落 | Q、W 伤害占比（最低） | 血怒秒数 | 饮血回血 | 法阵 | 引爆 | 换剑 | 最高连斩 |');
+  console.log('|---|---|---|---|---|---|---|---|---|---|');
+  for (const d of REPLAY) {
+    const rs = rp.filter((r) => r.d === d), f = (g: (r: Row) => number) => avgOf(rs, g).toFixed(1);
+    console.log(`| ${DEFAULT_DATA.dungeons[d].name} | ${f((r) => r.time)} | ${f((r) => r.falls)} | ${pct(avgOf(rs, branchShare))}（${pct(Math.min(...rs.map(branchShare)))}） | ${f((r) => r.branch.rageT)} | ${f((r) => r.branch.healed)} | ${f((r) => r.branch.circles)} | ${f((r) => r.branch.detonated)} | ${f((r) => r.branch.switches)} | ${f((r) => r.branch.maxChain)} |`);
+  }
+  const top = sources(rp), tot = top.reduce((a, x) => a + x[1], 0);
+  console.log(`伤害来源：${top.slice(0, 6).map(([n, v]) => `${n} ${pct(v / tot)}`).join('，')}`);
+  expect.soft(rp.length, `${B.name}: every seed replays both dungeons`).toBe(seeds.length * REPLAY.length);
+  for (const d of REPLAY) {
+    const rs = rp.filter((r) => r.d === d), name = `${B.name} ${DEFAULT_DATA.dungeons[d].name}`;
+    expect.soft(avgOf(rs, branchShare), `${name}: Q, W ≥ 15% of the damage`).toBeGreaterThanOrEqual(0.15);
+    if (b === 'rune') {
+      expect.soft(avgOf(rs, (r) => r.branch.circles), `${name}: ≥ 8 circles`).toBeGreaterThanOrEqual(8);
+      expect.soft(avgOf(rs, (r) => r.branch.detonated), `${name}: ≥ 2 detonations`).toBeGreaterThanOrEqual(2);
+    }
+    if (b === 'saint') {
+      expect.soft(avgOf(rs, (r) => r.branch.switches), `${name}: ≥ 6 sword changes`).toBeGreaterThanOrEqual(6);
+      expect.soft(avgOf(rs, (r) => r.branch.maxChain), `${name}: 连斩 ≥ 3`).toBeGreaterThanOrEqual(3);
+    }
+  }
+  if (b === 'blood') {
+    const bySeed = seeds.map((s) => rp.filter((r) => r.seed === s));
+    const rage = mean(bySeed.map((rs) => rs.reduce((a, r) => a + r.branch.rageT, 0) / rs.reduce((a, r) => a + r.time, 0)));
+    const healed = mean(bySeed.map((rs) => rs.reduce((a, r) => a + r.branch.healed, 0)));
+    console.log(`血怒时间占两座总时间 ${pct(rage)}；饮血两座合计回血 ${healed.toFixed(0)}`);
+    expect.soft(rage, `${B.name}: 血怒 ≥ 10% of the time`).toBeGreaterThanOrEqual(0.1);
+    expect.soft(healed, `${B.name}: 饮血 healed ≥ 300`).toBeGreaterThanOrEqual(300);
+  }
+}
+
+function checkCross(rs: Result[]): void {
+  const top3 = rs.map((r) => new Set(sources(r.replays).slice(0, 3).map((x) => x[0])));
+  for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++) {
+    const same = [...top3[i]].every((n) => top3[j].has(n)) && top3[i].size === top3[j].size;
+    expect.soft(same, `top three damage sources of ${rs[i].branch} and ${rs[j].branch} differ`).toBe(false);
+  }
+  console.log('\n三派对比（首通那一遍的单次通关平均秒数）：');
+  for (const d of REPLAY) {
+    const t = rs.map((r) => avgOf(r.all.filter((x) => x.d === d && x.ok), (x) => x.clearTime));
+    console.log(`${DEFAULT_DATA.dungeons[d].name}：${rs.map((r, i) => `${DEFAULT_DATA.branches[r.branch!].name} ${t[i].toFixed(1)}`).join('，')}；最慢 / 最快 ${(Math.max(...t) / Math.min(...t)).toFixed(2)}`);
+    expect.soft(Math.max(...t) / Math.min(...t), `${DEFAULT_DATA.dungeons[d].name}: slowest branch ≤ 1.3 × the fastest`).toBeLessThanOrEqual(1.3);
+  }
+}
+
+/**
+ * Each boss's hardest move taken standing still (atk × hit mult × shells whose circle covers the hero, mean roll) against the
+ * hero's average max HP after clearing that dungeon, per branch (BACKLOG 53; M2 report: 鲍尔 双炮齐射 25 %).
+ */
+const shellsOn = (n = 1, spread = 0, radius = Infinity): number => Array.from({ length: n }, (_, i) => Math.abs((i - (n - 1) / 2) * spread)).filter((x) => x < radius).length;
+function hurtTable(rs: Result[]): void {
+  console.log('\n| 首领 | 最疼的一招 | 一次伤害 | ' + rs.map((r) => (r.branch ? DEFAULT_DATA.branches[r.branch].name : '不转职') + ' 最大生命 / 占比').join(' | ') + ' |');
+  console.log('|---|---|---|' + rs.map(() => '---|').join(''));
+  for (let d = 0; d < nD; d++) {
+    const bid = DEFAULT_DATA.dungeons[d].boss, B = DEFAULT_DATA.bosses[bid];
+    const [move, dmg] = Object.entries(B.attacks).map(([k, a]) => [k, B.atk * (a.hit?.mult ?? 1) * shellsOn(a.count, a.spread, a.radius)] as const).sort((a, b) => b[1] - a[1])[0];
+    const cells = rs.map((r) => { const hp = avgOf(r.all.filter((x) => x.d === d), (x) => x.maxHp); return `${hp.toFixed(0)} / ${pct(dmg / hp)}${dmg / hp > 0.3 ? '（超过 30%）' : ''}`; });
+    console.log(`| ${B.name} | ${move} | ${dmg.toFixed(0)} | ${cells.join(' | ')} |`);
+  }
+}
+
+it('first playthrough table', () => {
+  const results: Result[] = branches().map((branch) => {
+    const runs = seeds.map((s) => playthrough(s, branch));
+    return { branch, all: runs.flatMap((r) => r.rows), replays: runs.flatMap((r) => r.replays) };
+  });
+  for (const r of results) { firstTable(r); if (r.branch) checkReplays(r); }
+  hurtTable(results);
+  for (const r of results) checkFirst(r);
+  if (results.length > 1) checkCross(results);
 });

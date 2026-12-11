@@ -102,16 +102,16 @@ describe('血祭', () => {
 });
 
 describe('饮血', () => {
-  it('a skill hit heals 4 % of its damage; one cast heals at most 6 % of max HP; the attack chain heals nothing', () => {
+  it('a skill hit heals `leech` (data) of its damage; one cast heals at most 6 % of max HP; the attack chain heals nothing', () => {
     const h = hero(), m = mon('slime', 130); setHp(0.3);
     let hp = h.hp; const d = strike(m, 'A', 1);
-    expect(h.hp - hp).toBeCloseTo(d * 0.04, 6);
+    expect(h.hp - hp).toBeCloseTo(d * W.D.branches.blood.core!.leech!, 6);
     hp = h.hp; strike(m, 'atk3', 50); expect(h.hp).toBe(hp);
     // one cast, many big hits: capped at 6 %
-    hp = h.hp; strike(m, 'A', 20); for (let i = 0; i < 5; i++) strike(m, 'A', 20, true);
+    hp = h.hp; strike(m, 'A', 60); for (let i = 0; i < 5; i++) strike(m, 'A', 60, true);
     expect(h.hp - hp).toBeCloseTo(h.maxHp * 0.06, 6);
     // the next cast heals again
-    hp = h.hp; strike(m, 'Q', 20); expect(h.hp - hp).toBeCloseTo(h.maxHp * 0.06, 6);
+    hp = h.hp; strike(m, 'Q', 60); expect(h.hp - hp).toBeCloseTo(h.maxHp * 0.06, 6);
     expect(runStats().branch.healed).toBeGreaterThan(h.maxHp * 0.12);
   });
 
@@ -181,12 +181,13 @@ describe('stats and the auto-fight rules', () => {
     expect(runStats().branch.rageT).toBeCloseTo(1, 1);
   });
 
-  it('裂骨斩 above 35 % HP with a foe in reach; 饮血突进 below half or into 2 enemies in front', () => {
-    const h = hero(); h.face = 1; mon('slime', 140);
+  it('裂骨斩 above `cleaveAbove` HP with a foe in reach; 饮血突进 below `dashBelow` or into `dashCrowd` enemies in front', () => {
+    const h = hero(), B = W.D.branches.blood.bot!; h.face = 1; mon('slime', 140);
     setHp(0.9); expect(branchPick(h)).toBe('Q');
-    setHp(0.3); expect(branchPick(h)).toBe('W');
+    setHp(B.dashBelow! - 0.05); expect(branchPick(h)).toBe('W');
     h.cds.W = 3; expect(branchPick(h)).toBeNull();
     setHp(0.9); h.cds.Q = 3; h.cds.W = 0; expect(branchPick(h)).toBeNull(); // one foe, HP high: no dash
+    for (let i = 1; i < B.dashCrowd! - 1; i++) { mon('slime', 140 + 25 * i); expect(branchPick(h)).toBeNull(); }
     mon('slime', 190); expect(branchPick(h)).toBe('W');
     fresh(null); mon('slime', 140); expect(branchPick(hero())).toBeNull();
   });
