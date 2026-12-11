@@ -9,7 +9,7 @@ import { ui } from './uiState';
 import { showOv, startGame } from './overlays';
 import { showBook, showEquip, showForge, statVars } from './town';
 import { needsLv, needsMaster, unlocked } from '../logic/rooms';
-import { dungeonLv } from '../logic/level';
+import { dungeonLv, heroLv, maxLv, need } from '../logic/level';
 import { forgeOpen } from '../logic/props';
 import { cleanName, PEOPLE } from '../logic/story';
 import { startGate, startTrain } from '../logic/flow';
@@ -68,6 +68,9 @@ export function toTown(): void {
   endTrain(); // and the 训练场 the branch the hero came in with (BACKLOG 49)
   save.started = true; writeSave();
   $('townName').textContent = TXT.townName;
+  // the hero's level and EXP bar (BACKLOG 61): the replay before 发条矿场 is decided here
+  $('townLv').textContent = fill(TXT.level.lv, { 等级: heroLv() });
+  $('townExp').querySelector('i')!.style.width = `${(heroLv() >= maxLv() ? 1 : Math.min(1, save.exp / need(heroLv()))) * 100}%`;
   $('townMeta').textContent = fmt(TXT.townMeta, { gold: save.gold, ...statVars(), bag: save.bag.length });
   // the forge opens once 布鲁诺 is lit (BACKLOG 26)
   const open = forgeOpen();

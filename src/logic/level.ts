@@ -59,7 +59,8 @@ function levelUp(): void {
   if (!h.dead) { h.hp = h.maxHp; h.mp = h.maxMp; }
   W.parts.push({ t: 'ringfx', x: h.x, y: h.y, z: 0, r: 4, vr: 27, life: 0.6, max: 0.6, col: STAR });
   burst(h.x, h.y, h.z + h.h * 0.6, 8, GOLD, 70, 0.4, 2);
-  addNum(h, TXT.level.up, 'lvup');
+  // several levels in one frame (a boss kill, a first clear) show one 升级, not a pile of them (playtest 61)
+  if (!W.nums.some((n) => n.kind === 'lvup' && n.t < 0.3)) addNum(h, TXT.level.up, 'lvup');
 }
 
 /** EXP for a monster that died: none in the 修炼场, for posts, props and the training post. */

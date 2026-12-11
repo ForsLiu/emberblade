@@ -112,7 +112,7 @@ describe('levelling up', () => {
     expect(gainExp(need(1) + need(2) + 7, 'kill')).toBe(2);
     expect([save.lv, save.exp]).toEqual([3, 7]);
     expect([h.hp, h.mp]).toEqual([h.maxHp, h.maxMp]);
-    expect(W.nums.some((n) => n.kind === 'lvup' && n.v === '升级')).toBe(true);
+    expect(W.nums.filter((n) => n.kind === 'lvup' && n.v === '升级')).toHaveLength(1); // two levels at once: one 升级
     for (let i = 0; i < 60; i++) tick(STEP);
     expect(runStats().maxLock).toBe(lock);
     const st = runStats(); expect(st.lvUps).toBe(2); expect(st.lv).toEqual({ start: 1, now: 3 });
