@@ -30,6 +30,9 @@ for (const [tag, vp] of [['d', VIEWPORTS.desktop], ['p', VIEWPORTS.portrait]] as
     for (const [i, k] of (['A', 'F'] as const).entries()) { await key(k); await expect.poll(async () => (await st(page)).chain).toBe(i + 1); await done(); }
     await place(page, -60);
     await key('Q');
+    // mid-dash: the white-gold line; then the gash on the post
+    await page.waitForFunction(() => { const h = window.__game.hero; return h.mkey === 'Q' && h.mt >= 0.1; });
+    await page.screenshot({ path: `${SHOTS}/${tag}_saint_dash.png` });
     await expect.poll(async () => (await st(page)).chain).toBe(3);
     await done();
     expect((await st(page)).blade).toBe('弯刀');

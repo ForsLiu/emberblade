@@ -14,7 +14,7 @@ import { statusOf, moveArmor } from '../../src/logic/status';
 import { runStats } from '../../src/logic/stats';
 import { heroAtk } from '../../src/logic/gear';
 import { chainMult, chainStacks, heroBlade } from '../../src/logic/saint';
-import { branchPick } from '../../src/logic/branchBot';
+import { branchPick, rangedPick } from '../../src/logic/branchBot';
 import type { MonKind } from '../../src/logic/consts';
 import type { Mon, WaveProj } from '../../src/logic/types';
 
@@ -191,5 +191,10 @@ describe('the auto-fight rules', () => {
     for (const k of ['A', 'S', 'D', 'F'] as const) h.cds[k] = 9;
     expect(branchPick(h)).toBe('Q');
     fresh(null); mon('slime', 260); expect(branchPick(hero())).toBeNull();
+  });
+
+  it('the bots ask for a ranged branch skill while still closing in, only for 剑圣', () => {
+    hero().face = 1; mon('slime', 100 + 160); expect(rangedPick(hero())).toBe('W');
+    fresh('blood'); hero().face = 1; mon('slime', 100 + 30); expect(branchPick(hero())).toBe('Q'); expect(rangedPick(hero())).toBeNull();
   });
 });

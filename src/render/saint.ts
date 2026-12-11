@@ -69,7 +69,7 @@ export function saintCoat(L: number, by: number): void {
 /** 瞬刃: the thin white-gold line the hero turns into, fading out. */
 export function drawStreak(p: StreakFx, cam: number): void {
   const k = clamp(p.life / p.max, 0, 1), y = Math.round(p.y - p.z), lo = Math.min(p.x, p.x1) - cam, w = Math.abs(p.x1 - p.x);
-  g.globalAlpha = 0.35 * k; px(lo, y - 2, w, 4, STAR); g.globalAlpha = k; px(lo, y - 0.5, w, 1, '#ffffff'); g.globalAlpha = 1;
+  g.globalAlpha = 0.35 * k; px(lo, y - 2, w, 4, STAR); g.globalAlpha = k; px(lo, y - 0.5, w, 1, STAR); g.globalAlpha = 1;
 }
 /** 瞬刃's cut: a white-gold gash opening across the enemy. */
 export function drawGash(p: GashFx, cam: number): void {
@@ -83,15 +83,16 @@ export function drawSaintWave(p: WaveProj, sx: number): boolean {
   if (!p.look) return false;
   const sy = Math.round(p.y - p.z); g.save(); g.translate(sx, sy); g.scale(p.face, 1); g.lineCap = 'round';
   if (p.look === 'tall') {
-    const top = (p.h.top ?? 60) - p.z;
-    g.strokeStyle = 'rgba(255,246,216,.35)'; g.lineWidth = 9; g.beginPath(); g.ellipse(-10, -top / 2 + p.z / 2, 12, top / 2 + 8, 0, -1.3, 1.3); g.stroke();
-    g.strokeStyle = STAR; g.lineWidth = 4; g.beginPath(); g.ellipse(-10, -top / 2 + p.z / 2, 12, top / 2 + 6, 0, -1.25, 1.25); g.stroke();
-    g.strokeStyle = '#ffffff'; g.lineWidth = 1.5; g.beginPath(); g.ellipse(-11, -top / 2 + p.z / 2, 11, top / 2 + 4, 0, -1.15, 1.15); g.stroke();
+    // about as tall as the hero: from the ground to ~44 px up (the hit reaches `top`)
+    const cy = p.z - 22;
+    g.strokeStyle = 'rgba(255,246,216,.35)'; g.lineWidth = 9; g.beginPath(); g.ellipse(-10, cy, 12, 22, 0, -1.3, 1.3); g.stroke();
+    g.strokeStyle = STAR; g.lineWidth = 4; g.beginPath(); g.ellipse(-10, cy, 12, 21, 0, -1.25, 1.25); g.stroke();
+    g.strokeStyle = '#ffe9b0'; g.lineWidth = 1.5; g.beginPath(); g.ellipse(-11, cy, 11, 19, 0, -1.15, 1.15); g.stroke();
   } else if (p.look === 'small') {
     g.strokeStyle = '#ffb347'; g.lineWidth = 3; g.beginPath(); g.arc(-4, 0, 9, -1.1, 1.1); g.stroke();
     g.strokeStyle = '#fff3d6'; g.lineWidth = 1; g.beginPath(); g.arc(-4, 0, 8, -1, 1); g.stroke();
   } else {
-    px(-16, -1, 18, 2, '#ffb347'); px(-6, -0.5, 10, 1, '#fff3d6'); px(3, -1, 2, 2, '#ffffff');
+    px(-16, -1, 18, 2, '#ffb347'); px(-6, -0.5, 10, 1, '#fff3d6'); px(3, -1, 2, 2, '#fff3d6');
   }
   g.restore(); return true;
 }
@@ -102,8 +103,8 @@ export function drawChainHud(x0: number, y0: number): void {
   const n = chainStacks();
   for (let i = 0; i < C.max; i++) {
     const x = (x0 + i * 7) * S, y = y0 * S, lit = i < n;
-    cx.fillStyle = INK; cx.fillRect(x - 0.6 * S, y - 3.6 * S, 2.2 * S, 6.2 * S);
-    cx.fillStyle = lit ? STAR : '#4a4a5a'; cx.fillRect(x, y - 3 * S, S, 4 * S); // blade
-    cx.fillStyle = lit ? '#e0b04a' : '#3a3a48'; cx.fillRect(x - 0.8 * S, y + S, 2.6 * S, 0.8 * S); // guard
+    cx.fillStyle = INK; cx.fillRect(x - 1.1 * S, y - 4.6 * S, 3.4 * S, 7.4 * S);
+    cx.fillStyle = lit ? STAR : '#6a6a80'; cx.fillRect(x, y - 4 * S, 1.2 * S, 5 * S); // blade
+    cx.fillStyle = lit ? '#e0b04a' : '#4a4a5a'; cx.fillRect(x - 0.8 * S, y + S, 2.8 * S, S); // guard
   }
 }

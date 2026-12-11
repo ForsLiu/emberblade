@@ -13,7 +13,7 @@ import { bossMove, bossWarning } from './boss';
 import { blastZone, chargeLane, inEllipse, type Ellipse, type Lane } from './zones';
 import type { Hero, Mon } from './types';
 import { knows } from './absorb';
-import { branchPick, randomSkills } from './branchBot';
+import { branchPick, rangedPick, randomSkills } from './branchBot';
 
 export const walkCfg = {
   /** Chance to try an interrupt (A, S or the third chain hit) when a breakable wind-up starts with the hero in reach. */
@@ -95,6 +95,8 @@ function ringJump(h: Hero): boolean {
 function attack(h: Hero, t: Mon): void {
   const dx = t.x - h.x, dy = t.y - h.y, dir = sign(dx) || h.face, adx = Math.abs(dx);
   if (h.state === 'jump') { inp.ax = dir; if (!h.airAtk && h.vz < 60) press('atk'); return; }
+  // a ranged branch skill on the way in (剑圣, SPEC M3 10.), when already facing the target in its row
+  if (FREE.includes(h.state) && h.face === dir && Math.abs(dy) < DEPTH) { const bk = rangedPick(h); if (bk) { act(bk, dir); return; } }
   if (adx > 120) { steer(dx, dy, true); if (Math.abs(dy) < DEPTH && adx < 150) act('atk', dir); return; }
   if (adx > REACH - 10 || Math.abs(dy) > DEPTH - 4) { steer(dx - dir * (REACH - 16), dy); if (adx < REACH && Math.abs(dy) < DEPTH) inp.held.atk = true; return; }
   if (FREE.includes(h.state) && h.face !== dir) inp.ax = dir;

@@ -56,6 +56,11 @@ export function branchPick(h: Hero): BranchKey | null {
   }
   return null;
 }
+/**
+ * A branch skill to cast from a distance, while the bots are still closing in (剑圣's 裂空波 and 瞬刃 are ranged by rule;
+ * the other branches' rules want the hero next to the target, so they only ask `branchPick` up close).
+ */
+export const rangedPick = (h: Hero): BranchKey | null => (save.branch === 'saint' ? branchPick(h) : null);
 /** Any skill key `k` can be cast now: learned, off cooldown, enough mana. */
 function skillOk(h: Hero, k: string): boolean {
   const sk = isSkillKey(k) ? skillSpec(k) : undefined; return !!sk && knows(k as SkillKey) && h.cds[k as SkillKey] <= 0 && h.mp >= sk.mp;
