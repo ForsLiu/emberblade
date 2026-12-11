@@ -83,7 +83,7 @@ const RUNS = [
 
 for (const { tag, vp, tap, seed, name, sit, letter, branch } of RUNS) {
   test(`${tag}: M2 gate — name → five dungeons${sit ? ' (seat first)' : ''} → gate (${letter}) → chapter end → credits → title`, async ({ browser }) => {
-    test.setTimeout(1_500_000);
+    test.setTimeout(1_800_000);
     const { ctx, page } = tap ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
     const errors = collectErrors(page, `${tag} `);
     const press = (sel: string) => (tap ? page.tap(sel) : page.click(sel));
@@ -98,7 +98,9 @@ for (const { tag, vp, tap, seed, name, sit, letter, branch } of RUNS) {
     await page.locator('#nmInput').fill(name);
     await press('#ovName button[data-act="nameOk"]');
     await press('#ovClass button[data-act="classOk"]');
-    for (let n = 0; n < 3; n++) { await expect(page.locator('#ovStory')).toHaveClass(/show/); await press('#ovStory'); }
+    // up to 5 more visits (BACKLOG 49b): 剑圣 (portrait) frees both in one visit far less often than the others — with the
+    // walking bot on 20 seeds, both captives in one visit 4/20 against 13–17/20, and up to 4 visits (Q55; BACKLOG 53 tunes it)
+    for (let n = 0; n < 5; n++) { await expect(page.locator('#ovStory')).toHaveClass(/show/); await press('#ovStory'); }
     await expect(page.locator('#townName')).toHaveText('落星镇');
     expect((await st(page)).name).toBe(name);
 
