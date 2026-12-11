@@ -47,7 +47,7 @@ describe('old save', () => {
     store[OLD_SAVE_KEY] = JSON.stringify({ gold: 0, cleared: 0, bag: [0, 1] }); loadSave();
     expect(roster.cur).toBe(0); expect(save.bag.length).toBe(2);
   });
-    it('once the roster is stored, the old key is not read again', () => {
+  it('once the roster is stored, the old key is not read again', () => {
     store[ROSTER_KEY] = JSON.stringify(emptyRoster()); store[OLD_SAVE_KEY] = JSON.stringify(oldSave());
     loadSave(); expect(roster.data.slots[0]).toBeNull();
   });
