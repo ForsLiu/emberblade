@@ -35,6 +35,7 @@ export function greyShare(e: Mon): number {
 export function bossFell(e: Mon): void {
   const B = bossOf(e);
   fizzle(e);
+  if (game.dojo) { e.end = 'shatter'; shatter(e); return; } // put down in the 修炼场 (BACKLOG 55): no story, it breaks like a star shade
   if (!B.card) e.end = '';
   else if (e.shade) { e.end = 'shatter'; shatter(e); }
   else if (game.dungeon < save.cleared) e.end = '';

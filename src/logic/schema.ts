@@ -123,6 +123,8 @@ const AbsorbData = z.object({ lock: num.min(0), fly: num.min(0), orbit: num.min(
 export const DOJO_SIZES = ['mob', 'elite', 'boss'] as const;
 const DojoData = z.object({ start: num, maxPosts: z.number().int().min(1), gap: num.min(0), timers: z.array(num.positive()).min(1), brkStun: num.min(0), brkCd: num.min(0),
   sizes: z.object({ mob: z.tuple([num, num]), elite: z.tuple([num, num]), boss: z.tuple([num, num]) }), weak: z.tuple([num, num]), walk: num.positive(), hp: num.int().min(1),
+  // BACKLOG 55 放怪: put down `at` px in front of the hero, up to `max` at a time, `gap` px apart, kept `margin` px off the left and right walls
+  foes: z.object({ at: num.min(0), max: z.number().int().min(1), gap: num.min(0), margin: z.tuple([num.min(0), num.min(0)]) }),
   hitBack: z.object({ every: num.positive(), near: num.positive(), atk: num.min(0), mob: AttackData, elite: AttackData, boss: AttackData }),
   // BACKLOG 42 sequence bot: walk up to within `near` px of the post (standing `stand` px off it, within `depth` px of its row); a press not taken is pressed again after `repress` s
   bot: z.object({ near: num.positive(), stand: num.min(0), depth: num.positive(), repress: num.positive() }) });

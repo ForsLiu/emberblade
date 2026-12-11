@@ -208,3 +208,61 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['p', VIEWPORT
     await ctx.close();
   });
 }
+
+// BACKLOG 55: 放怪 in the panel. Put down 鲍尔 set to 反复放 炮火覆盖 (real panel controls): its floor warning shows during
+// every wind-up (screenshot); beaten, it shatters, nothing drops; 离开 leaves the save byte for byte as it was.
+for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['p', VIEWPORTS.portrait, true]] as const) {
+  test(`${tag}: 修炼场 放怪: a boss repeating one move, no story, save untouched`, async ({ browser }) => {
+    const { ctx, page } = mobile ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
+    const errors = collectErrors(page, `${tag} `);
+    await openGame(page, '?dev');
+    await seedSave(page);
+    const before = await stored(page);
+    await press(page, '#ovTown button[data-act="dojo"]', mobile);
+    await expect.poll(() => dojo(page).then((d) => d?.from)).toBe('town');
+    await page.evaluate(() => window.__game.seed(55));
+    if (mobile) await press(page, '#dkToggle', true);
+
+    await expect(page.locator('#dojo h4', { hasText: '放怪' })).toBeVisible();
+    await expect(page.locator('#dkFoeAdd')).toHaveText('放怪');
+    await press(page, '#dkClear', mobile); // the posts out of the way
+    await press(page, '#dk_inv', mobile);
+    await page.selectOption('#dkFoeKind', 'baul');
+    await expect(page.locator('#dkFoeRep')).toBeEnabled();
+    await press(page, '#dkFoeRep', mobile);
+    await page.selectOption('#dkFoeMove', 'barrage');
+    await press(page, '#dkFoeAdd', mobile);
+    expect((await dojo(page)).foes).toMatchObject([{ kind: 'baul', act: true, repeat: 'barrage' }]);
+    if (mobile) await press(page, '#dkToggle', true); // fold it to watch
+
+    // two wind-ups in a row are 炮火覆盖; frozen on the second one late in its wind-up, the floor warning shows
+    const winds: string[] = [];
+    for (let i = 0; i < 2; i++) {
+      await page.waitForFunction(() => window.__game.state().dojo.foes[0]?.state !== 'wind', null, { polling: 'raf' });
+      await page.waitForFunction(() => { const E = window.__game, f = E.state().dojo.foes[0], e = E.ents.find((m: { foe?: object }) => m.foe);
+        if (f?.state === 'wind' && e.st > 0.9) { E.game.frozen = true; return true; } return false; }, null, { polling: 'raf', timeout: 15000 });
+      winds.push((await dojo(page)).foes[0].mv);
+      if (i === 1) {
+        await page.evaluate(() => { const E = window.__game; E.game.camX = Math.max(0, E.hero.x - 120); });
+        await page.waitForTimeout(100);
+        await page.screenshot({ path: `${SHOTS}/${tag}_dojo_foe_barrage.png` });
+      }
+      await page.evaluate(() => { window.__game.game.frozen = false; });
+    }
+    expect(winds).toEqual(['barrage', 'barrage']);
+
+    // beaten: it shatters, no gold, nothing in the bag, nobody rescued
+    await page.evaluate(() => { const E = window.__game, e = E.ents.find((m: { foe?: object }) => m.foe); e.hp = 1; e.phase = 2; });
+    await walkTo(page, (await dojo(page)).foes[0].x - 60, (await dojo(page)).foes[0].y, 8);
+    for (let i = 0; i < 6 && !(await dojo(page)).foes[0]?.dead; i++) { await page.keyboard.press('KeyX'); await page.waitForTimeout(160); }
+    await expect.poll(async () => (await dojo(page)).foes.length, { timeout: 15000 }).toBe(0);
+    expect(await page.evaluate(() => [window.__game.state().gold, window.__game.save.flags.rescued.toby ?? false, window.__game.items?.length ?? 0])).toEqual([777, false, 0]);
+
+    if (mobile) await press(page, '#dkToggle', true);
+    await press(page, '#dkLeave', mobile);
+    await expect(page.locator('#ovTown')).toHaveClass(/show/);
+    expect(await stored(page)).toBe(before);
+    expect(errors).toEqual([]);
+    await ctx.close();
+  });
+}

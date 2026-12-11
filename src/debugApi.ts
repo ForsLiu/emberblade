@@ -29,6 +29,7 @@ import type { Flags } from './logic/state';
 import { townSound } from './townAudio';
 import { townLayers } from './logic/townSound';
 import { bookView } from './logic/book';
+import { clearFoes, setFoes, spawnFoe } from './logic/dojoFoes';
 import { addPost, dojoExport, dojoInfo, resetDojo, selectPost, setGear, setHeroSw, setLv, setPost, type DojoHero } from './logic/dojo';
 import { dojoBranch, enterDojo, leave as leaveDojo, sync as syncDojo } from './ui/dojo';
 import { fixBranch } from './logic/branch';
@@ -39,7 +40,7 @@ import type { BranchId } from './logic/data';
 import { armTimer, clearDojoStats, dojoStats, type DojoStats } from './logic/dojoStats';
 import { startRun, type RunOpts } from './logic/dojoRun';
 import { refreshStats } from './ui/dojoStats';
-import type { PostCfg } from './logic/types';
+import type { FoeCfg, PostCfg } from './logic/types';
 import type { Slot } from './logic/data';
 
 export type Scene = 'title' | 'town' | 'play';
@@ -145,6 +146,10 @@ export function installDebugApi(win: { __game?: unknown }): void {
         syncDojo();
       },
       reset(): void { resetDojo(); syncDojo(); },
+      /** BACKLOG 55 放怪: puts down a monster (monsters.json kind) or boss (bosses.json id) in front of the hero; returns its id or -1. `foes` changes 行动 / 反复放 on the ones down, `clearFoes` takes them all away. */
+      spawn(kind: string, o: Partial<Omit<FoeCfg, 'kind'>> = {}): number { const id = spawnFoe(kind, o); syncDojo(); return id; },
+      foes(o: Partial<Omit<FoeCfg, 'kind'>>): void { setFoes(o); syncDojo(); },
+      clearFoes(): void { clearFoes(); syncDojo(); },
       /** BACKLOG 42: the damage stats (as the panel shows them), 清零, 计时打桩 for `sec` s, the 导出 object. */
       stats: dojoStats,
       clear(): void { clearDojoStats(); refreshStats(); },

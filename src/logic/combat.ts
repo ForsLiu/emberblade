@@ -33,8 +33,9 @@ export function makeHero(): Hero {
 export function makeMon(type: MonKind, x: number, y: number, bid = bossId()): Mon {
   const hero = W.hero, B = type === 'boss' ? W.D.bosses[bid] : null, dm = type === 'dummy' ? W.D.absorb.dummy : null, still = inert(type);
   const mob = B || still ? null : W.D.monsters[type as MobKind], P = mob ?? FIXED_KM[type as keyof typeof FIXED_KM];
-  // the training post (BACKLOG 24) and story props (BACKLOG 26) never lose HP and never attack; they stand at once
-  const k = mob ? monMult() : { hp: 1, atk: 1 }, M = B ?? mob ?? { hp: 1, atk: 0 };
+  // the training post (BACKLOG 24) and story props (BACKLOG 26) never lose HP and never attack; they stand at once;
+  // a monster put down in the 修炼场 (BACKLOG 55) has the data's base numbers, not the last dungeon's multiplier
+  const k = mob && !game.dojo ? monMult() : { hp: 1, atk: 1 }, M = B ?? mob ?? { hp: 1, atk: 0 };
   const hp = Math.round(M.hp * k.hp), inv = mob?.spawnInv ?? 0, body = B ? B.body : dm ? [dm.w, dm.h] : mob ? mob.body : [0, 0];
   return { kind: type, team: 1, x, y, z: 0, vx: 0, vy: 0, vz: 0, face: hero && x > hero.x ? -1 : 1, hp, maxHp: hp, atk: Math.round(M.atk * k.atk), state: still ? 'idle' : 'spawn', st: 0, stun: 0, flash: 0, inv, cd: rnd(0.8, 1.6), w: body[0], h: body[1], km: P.km, lm: P.lm, juggle: 0, anim: rnd(0, 9), phase: 1, kb: 0, brkCd: 0, hitDone: false, jumped: false, cdir: 1, cx: 0, rec: 0, atkCd: 0, bid: B ? bid : '', mv: '', mk: [], fx: {}, shade: !!B?.card && game.dungeon < save.cleared, end: '' };
 }

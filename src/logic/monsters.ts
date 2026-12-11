@@ -100,6 +100,9 @@ export function updateMon(e: Mon, dt: number): void {
   }
   if (!hero || hero.dead) { e.vx *= 0.8; e.vy = 0; return; }
   if (k <= 0) { e.vx = 0; e.vy = 0; return; } // frozen or bound: stands still, does not act
+  // 修炼场 放怪 with 行动 off (BACKLOG 55): stands and takes hits, never walks or attacks; a move under way when it was
+  // switched off is dropped (wind-up, armor and aim line go with it; review 55). A boss checks in logic/boss.ts.
+  if (e.foe && !e.foe.act && e.kind !== 'boss') { e.vx = 0; e.vy = 0; if (e.state !== 'idle') { go(e, 'idle'); e.mv = ''; } return; }
   const f = AI[e.kind]; if (f) f(e, kdt);
 }
 

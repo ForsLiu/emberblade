@@ -2,6 +2,7 @@
   "sizes": { "mob": [18, 36], "elite": [32, 48], "boss": [40, 66] },
   "weak": [0, 42],
   "walk": 60, "hp": 5000,
+  "foes": { "at": 160, "max": 6, "gap": 40, "margin": [60, 100] },
   "bot": { "near": 30, "stand": 24, "depth": 3, "repress": 0.25 },
   "hitBack": { "every": 2.5, "near": 60, "atk": 50,
     "mob":   { "kind": "melee", "wind": 0.6, "hitAt": 0.04, "active": 0.15, "recover": 0.5, "box": [0, 40, 14, 0, 40], "hit": { "mult": 1, "knock": 100, "stun": 0.4 } },

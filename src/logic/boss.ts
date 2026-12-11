@@ -136,6 +136,8 @@ const inReach = (A: BossAttack, adx: number, ady: number): boolean =>
 
 /** Picks a move by weight among those that can be used now; null when none is in reach. One random draw only when there is a choice. */
 function pickMove(e: Mon): string | null {
+  // 修炼场 反复放 (BACKLOG 55): that move every time, in reach or not, in rage or not
+  const rep = e.foe?.repeat; if (rep) return EXEC[bossOf(e).attacks[rep]?.do] ? rep : null;
   const h = W.hero!, adx = Math.abs(h.x - e.x), ady = Math.abs(h.y - e.y), rage = rageOn(e);
   const can = Object.entries(bossOf(e).attacks).filter(([, A]) => EXEC[A.do] && (!A.rage || rage) && inReach(A, adx, ady));
   if (can.length < 2) return can[0]?.[0] ?? null;
@@ -149,6 +151,7 @@ export function bossAI(e: Mon, dt: number): void {
   if (e.phase === 1 && e.hp < e.maxHp * 0.5) { e.phase = 2; banner(fmt(TXT.bannerRage, { name: M.name })); sfx('roar'); shake(4); }
   switch (e.state) {
     case 'idle': case 'walk': {
+      if (e.foe && !e.foe.act) { e.vx = 0; e.vy = 0; e.state = 'idle'; break; } // 修炼场 行动 off (BACKLOG 55): stands and takes hits
       e.face = dx >= 0 ? 1 : -1;
       const k = e.cd <= 0 ? pickMove(e) : null;
       if (k) { go(e, 'wind'); e.mv = k; recordBossStart(moveTag(e)); if (['dash', 'beam', 'roller'].includes(M.attacks[k].do)) e.cdir = e.face; break; }
