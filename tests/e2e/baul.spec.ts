@@ -55,7 +55,7 @@ async function run(page: Page, tag: string, tap: boolean): Promise<string[]> {
   await expect(page.locator('#ovStory')).toHaveClass(/show/);
   for (let n = 0; n < 3; n++) await press(page, '#ovStory', tap);
   await expect(page.locator('#ovTown')).toHaveClass(/show/);
-  await page.evaluate(() => { window.__game.save.cleared = 4; window.__game.save.flags.rescued.bruno = true; });
+  await page.evaluate(() => { window.__game.save.cleared = 4; window.__game.save.lv = 17; window.__game.save.flags.rescued.bruno = true; });
   await departTo(page, 4, tap);
   await page.evaluate(() => window.__game.room(2));
   // 鲍尔 seated at the far end of the table, offering the seat

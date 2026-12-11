@@ -101,7 +101,7 @@ test('d: 老霍克\'s four wind-ups light the lamp; 落雾 draws its circles; li
   await page.screenshot({ path: `${SHOTS}/d_hawk_leave.png` });
 
   // replay: a star shade
-  await page.evaluate(() => { const G = window.__game; G.game.god = false; G.save.cleared = 1; G.goto('town'); });
+  await page.evaluate(() => { const G = window.__game; G.game.god = false; G.save.cleared = 1; G.save.lv = 5; G.goto('town'); });
   await departTo(page, 0);
   await bossRoom(page);
   expect(await page.evaluate(() => window.__game.game.boss.shade)).toBe(true);

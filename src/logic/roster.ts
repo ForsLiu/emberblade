@@ -56,7 +56,13 @@ export function useSlot(i: number | null): void {
   const s = i === null ? null : roster.data.slots[i];
   Object.assign(save, newSave());
   // a save without flags (M1) must not keep the fresh default ones: fixFlags then works out who was lit from `cleared`
-  if (s) { const c = JSON.parse(JSON.stringify(s)) as Partial<Save>; if (!('flags' in c)) delete (save as { flags?: unknown }).flags; Object.assign(save, c); }
+  // and a save without a level (before BACKLOG 61) must not keep Lv 1: fixLevel works it out from `cleared`
+  if (s) {
+    const c = JSON.parse(JSON.stringify(s)) as Partial<Save>, o = save as { flags?: unknown; lv?: unknown; exp?: unknown };
+    if (!('flags' in c)) delete o.flags;
+    if (!('lv' in c)) { delete o.lv; delete o.exp; }
+    Object.assign(save, c);
+  }
   save.mute = roster.data.mute;
   roster.cur = i;
   fixSave();

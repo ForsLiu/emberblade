@@ -3,6 +3,8 @@
 // per slot and forges the worn weapon whenever the smithy is open (Bruno lit) and gold allows. A fall means 再来.
 // With a branch (BACKLOG 53): after 灰烬林 the player picks that master (as the 训练场 does), clears the last two
 // dungeons, then plays 发条矿场 and 黄铜大厅 once more (the replays measure how differently the branches play).
+// BACKLOG 61: from Lv 1; when the next dungeon's entry level is not reached yet, the player replays the highest one they
+// can enter until it is (`grind`, counted per dungeon in `lvReplays`).
 import { STEP } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA, type BranchId } from '../../src/logic/data';
 import { game, W, save, newSave } from '../../src/logic/state';
@@ -14,7 +16,9 @@ import { forgeOnce, wear } from '../../src/logic/gear';
 import { forgeOpen } from '../../src/logic/props';
 import { setBranch } from '../../src/logic/branch';
 import { trainData } from '../../src/logic/train';
+import { unlocked } from '../../src/logic/rooms';
 import { runStats, type BranchStats, type RunStats } from '../../src/logic/stats';
+import { need } from '../../src/logic/level';
 
 const MAX_TICKS = 60 * 900;
 /** The dungeon after which the player picks a master (灰烬林: `train.after` is its boss). */
@@ -39,6 +43,8 @@ function bestGear(): void {
 export interface Row {
   seed: number; d: number; dungeon: string; attempts: number; falls: number; fallRooms: number[]; time: number; clearTime: number;
   bossTime: number; dmgTaken: number; interrupts: number; maxHp: number; gold: number; gear: string; ok: boolean;
+  /** BACKLOG 61: the level (+ the share of the bar) after this run; for a first clear, the replays needed for its entry level before it. */
+  lv: number; lvReplays: number;
   /** Summed over every attempt (BACKLOG 53): damage by move key and the branch counters. */
   moves: Record<string, { name: string; dmg: number; uses: number }>; dmgDealt: number; branch: BranchStats;
 }
@@ -76,22 +82,33 @@ function play(seed: number, d: number, tag: number, maxAttempts = 8): Row {
   const ok = !!last?.ok;
   return { seed, d, dungeon: W.D.dungeons[d].name, attempts, falls: fallRooms.length, fallRooms, time: ticks * STEP, clearTime: ok ? last!.ticks * STEP : NaN,
     bossTime: ok ? last!.boss * STEP : NaN, dmgTaken: dmg, interrupts: ok ? last!.s.bossInterrupts : 0, maxHp: W.hero!.maxHp, gold: save.gold - gold0, gear, ok,
-    moves, dmgDealt: dealt, branch };
+    lv: save.lv + save.exp / need(save.lv), lvReplays: 0, moves, dmgDealt: dealt, branch };
 }
 
-/** The first clears (`rows`) and, with a branch, the replays of 发条矿场 and 黄铜大厅 (`replays`). */
-export function playthrough(seed: number, branch: BranchId | null = null): { rows: Row[]; replays: Row[] } {
+/** Most replays for one entry level before giving up (the sim reports it, the checks fail). */
+const MAX_GRIND = 6;
+/**
+ * The first clears (`rows`), the replays for entry levels (`grind`, in order) and, with a branch, the replays of
+ * 发条矿场 and 黄铜大厅 (`replays`).
+ */
+export function playthrough(seed: number, branch: BranchId | null = null): { rows: Row[]; replays: Row[]; grind: Row[] } {
   W.D = clone(DEFAULT_DATA); Object.assign(save, newSave());
   for (const k in inp.held) inp.held[k] = false;
   bot.guard = false; setBranch(null);
-  const rows: Row[] = [], replays: Row[] = [];
+  const rows: Row[] = [], replays: Row[] = [], grind: Row[] = [];
   for (let d = 0; d < W.D.dungeons.length; d++) {
-    const r = play(seed, d, 0); rows.push(r);
+    // below the entry level: replay the highest dungeon that can be entered until it is reached (BACKLOG 61)
+    let n = 0;
+    while (save.lv < W.D.dungeons[d].lv && n < MAX_GRIND) {
+      const at = W.D.dungeons.map((_, i) => i).filter(unlocked).pop() ?? 0;
+      n++; grind.push(play(seed, at, 20 + n)); bestGear();
+    }
+    const r = play(seed, d, 0); r.lvReplays = n; rows.push(r);
     if (!r.ok) break;
     bestGear();
     if (branch && d === PICK_AFTER) setBranch(branch); // 拜师 in the 训练场
   }
   if (branch && rows.every((r) => r.ok)) for (const d of REPLAY) { replays.push(play(seed, d, 50)); bestGear(); }
   bot.guard = true; fixSeed(null); setBranch(null);
-  return { rows, replays };
+  return { rows, replays, grind };
 }

@@ -41,7 +41,7 @@ async function toMine(page: Page, cleared: number, tap = false): Promise<void> {
   await expect(page.locator('#ovStory')).toHaveClass(/show/);
   for (let n = 0; n < 3; n++) await press(page, '#ovStory', tap);
   await expect(page.locator('#ovTown')).toHaveClass(/show/);
-  await page.evaluate((c) => { window.__game.save.cleared = c; }, cleared);
+  await page.evaluate((c) => { window.__game.save.cleared = c; window.__game.save.lv = [1, 5, 9, 13, 17, 20][c]; }, cleared);
   await departTo(page, 1, tap);
 }
 /** Into the boss room with god mode; the boss has landed, the rest of the room is gone. */
@@ -124,7 +124,7 @@ test('d: 巴克\'s four wind-ups flash the keg hoop; the kegs\' circles show fro
   await expect.poll(() => page.evaluate(() => window.__game.state().card?.[0]), { timeout: 10000 }).toBe('学会：旋刃');
 
   // replay: a star shade
-  await page.evaluate(() => { const G = window.__game; G.game.god = false; G.save.cleared = 2; G.goto('town'); });
+  await page.evaluate(() => { const G = window.__game; G.game.god = false; G.save.cleared = 2; G.save.lv = 9; G.goto('town'); });
   await departTo(page, 1);
   await bossRoom(page);
   expect(await page.evaluate(() => window.__game.game.boss.shade)).toBe(true);

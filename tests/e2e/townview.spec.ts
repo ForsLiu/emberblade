@@ -10,7 +10,7 @@ const EIGHT = ['hock', 'bruno', 'tilly', 'harold', 'grin', 'finn', 'lyra', 'toby
 /** Opens 落星镇 through the real 继续 button with `cleared` dungeons done and `lit` people lit. */
 async function town(page: Page, cleared: number, lit: string[]): Promise<void> {
   await page.evaluate(([c, ids]) => {
-    const G = window.__game; G.save.started = true; G.save.cleared = c; G.save.flags.rescued = {};
+    const G = window.__game; G.save.started = true; G.save.cleared = c; G.save.lv = [1, 5, 9, 13, 17, 20][c]; G.save.flags.rescued = {};
     G.flags({ rescued: Object.fromEntries((ids as string[]).map((id) => [id, true])) });
     G.goto('title');
   }, [cleared, lit] as const);

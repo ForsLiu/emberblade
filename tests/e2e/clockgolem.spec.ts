@@ -50,7 +50,7 @@ async function run(page: Page, tag: string, tap: boolean): Promise<void> {
   await openGame(page);
   await enterDungeon(page, 0, tap);
   // one of each in the first wave of 旧矿坑 (the rooms that use them are BACKLOG 33, 34)
-  await page.evaluate(() => { const G = window.__game; G.game.god = true; G.save.cleared = 1; G.D.dungeons[1].rooms[0][0] = [['clock', 1], ['golem', 1]]; G.goto('play', 1); });
+  await page.evaluate(() => { const G = window.__game; G.game.god = true; G.save.cleared = 1; G.save.lv = 5; G.D.dungeons[1].rooms[0][0] = [['clock', 1], ['golem', 1]]; G.goto('play', 1); });
   await expect.poll(() => page.evaluate(() => {
     const ks = new Set(window.__game.ents.filter((e: { state: string }) => e.state !== 'spawn').map((e: { kind: string }) => e.kind));
     return ks.has('clock') && ks.has('golem');

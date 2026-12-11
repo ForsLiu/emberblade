@@ -27,7 +27,7 @@ test('d: bandits and grey wolves, the gunner aim line, a bandit giving up', asyn
   await openGame(page);
   await enterDungeon(page, 0);
   // 旧矿坑 with one of each new kind in its first wave
-  await page.evaluate(() => { const G = window.__game; G.game.god = true; G.save.cleared = 1; G.D.dungeons[1].rooms[0][0] = [['bandit', 1], ['gunner', 1], ['wolf', 1]]; G.goto('play', 1); });
+  await page.evaluate(() => { const G = window.__game; G.game.god = true; G.save.cleared = 1; G.save.lv = 5; G.D.dungeons[1].rooms[0][0] = [['bandit', 1], ['gunner', 1], ['wolf', 1]]; G.goto('play', 1); });
   await expect.poll(() => page.evaluate(() => {
     const ks = new Set(window.__game.ents.filter((e: { state: string }) => e.state !== 'spawn').map((e: { kind: string }) => e.kind));
     return ks.has('bandit') && ks.has('gunner') && ks.has('wolf');

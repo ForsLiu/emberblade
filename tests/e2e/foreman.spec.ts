@@ -43,7 +43,7 @@ async function toMine(page: Page, tap = false): Promise<void> {
   for (let n = 0; n < 3; n++) await press(page, '#ovStory', tap);
   await expect(page.locator('#ovTown')).toHaveClass(/show/);
   // a master is picked by now (BACKLOG 49b: 发条矿场 waits for one)
-  await page.evaluate(() => { window.__game.save.cleared = 3; window.__game.save.branch = 'blood'; window.__game.save.flags.rescued.bruno = true; });
+  await page.evaluate(() => { window.__game.save.cleared = 3; window.__game.save.lv = 13; window.__game.save.branch = 'blood'; window.__game.save.flags.rescued.bruno = true; });
   await departTo(page, 3, tap);
 }
 /** Into the boss room with god mode; the boss has landed, the monsters are gone (the captives stay). */

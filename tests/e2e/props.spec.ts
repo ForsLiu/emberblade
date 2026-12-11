@@ -18,7 +18,7 @@ async function toMine(page: Page, tap: boolean, story: boolean): Promise<void> {
   await expect(page.locator('#ovTown')).toHaveClass(/show/);
   await expect(page.locator('#bForgePanel')).toBeDisabled();
   await expect(page.locator('#townNote')).toHaveText('铁匠铺还没开张。');
-  await page.evaluate(() => { window.__game.save.cleared = 1; });
+  await page.evaluate(() => { window.__game.save.cleared = 1; window.__game.save.lv = 5; });
   await departTo(page, 1, tap);
   await page.evaluate((s) => window.__game.auto(true, { story: s }), story);
 }
@@ -87,7 +87,7 @@ test('d: walking past 布鲁诺 (story off) still clears 旧矿坑, and the forg
   expect(await page.evaluate(() => window.__game.ents.filter((e: any) => e.kind === 'prop' && e.state === 'idle').length)).toBe(1);
   // the grey statues before any hit (布鲁诺 here, 蒂莉 in 灰烬林 room 2): hero beside them, frozen
   for (const [dg, name] of [[1, 'bruno'], [2, 'tilly']] as const) {
-    await page.evaluate((dg) => { const G = window.__game; G.game.frozen = false; G.save.cleared = Math.max(G.save.cleared, dg); G.goto('play', dg); G.room(1); }, dg);
+    await page.evaluate((dg) => { const G = window.__game; G.game.frozen = false; G.save.cleared = Math.max(G.save.cleared, dg); G.save.lv = Math.max(G.save.lv, G.D.dungeons[dg].lv); G.goto('play', dg); G.room(1); }, dg);
     await page.waitForTimeout(100);
     const who = await page.evaluate(() => { const G = window.__game, s = G.ents.find((e: any) => e.kind === 'prop'); G.hero.x = s.x - 50; G.hero.y = s.y + 6; G.game.camX = Math.min(Math.max(0, s.x - 240), 1040 - 480); G.game.frozen = true; return s.prop.who; });
     expect(who).toBe(name);
