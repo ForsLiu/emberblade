@@ -6,6 +6,7 @@ import type { Bubble } from './bubbles';
 import type { BranchId, SkillKey } from './data';
 import type { GateRun } from './gate';
 import type { DojoRun } from './dojo';
+import type { TrainRun } from './train';
 
 /** `sign`: the ending card 《招牌》 is up after sitting in 鲍尔's seat (BACKLOG 34); the run waits. */
 export type Mode = 'title' | 'play' | 'pause' | 'result' | 'over' | 'sign';
@@ -49,6 +50,8 @@ export interface Game {
   gate: GateRun | null;
   /** BACKLOG 41: the 修炼场 (dev mode) in progress, or null. */
   dojo: DojoRun | null;
+  /** BACKLOG 49: the 训练场 in progress (the three masters, trying their branches), or null. */
+  train: TrainRun | null;
   /** Title screen attack demo. */
   demo: { step: number; hit: boolean };
   /** What is drawn behind the menus (BACKLOG 27): the title attack demo, the 落星镇 picture, or a quiet night sky. */
@@ -59,7 +62,7 @@ export interface Game {
   atime: number;
 }
 
-export const game: Game = { mode: 'title', time: 0, freeze: 0, slow: 0, shake: 0, flashT: 0, camX: 0, dungeon: 0, room: 0, wave: -1, waveDelay: 0, cleared: false, doorOpen: false, overT: 0, combo: 0, comboT: 0, comboPop: 0, focus: null, boss: null, banner: null, msgs: [], stats: { t: 0, dmgTaken: 0, maxCombo: 0, gold: 0 }, loot: [], lastNote: 0, absorb: null, card: null, learned: null, trial: null, trialSlow: null, talk: [], roomStart: null, gate: null, dojo: null, demo: { step: 0, hit: false }, backdrop: 'demo', showBoxes: false, slowmo: false, frozen: false, stepN: 0, god: false, freeSkills: false, followMove: false, lastMove: null, atime: 0 };
+export const game: Game = { mode: 'title', time: 0, freeze: 0, slow: 0, shake: 0, flashT: 0, camX: 0, dungeon: 0, room: 0, wave: -1, waveDelay: 0, cleared: false, doorOpen: false, overT: 0, combo: 0, comboT: 0, comboPop: 0, focus: null, boss: null, banner: null, msgs: [], stats: { t: 0, dmgTaken: 0, maxCombo: 0, gold: 0 }, loot: [], lastNote: 0, absorb: null, card: null, learned: null, trial: null, trialSlow: null, talk: [], roomStart: null, gate: null, dojo: null, train: null, demo: { step: 0, hit: false }, backdrop: 'demo', showBoxes: false, slowmo: false, frozen: false, stepN: 0, god: false, freeSkills: false, followMove: false, lastMove: null, atime: 0 };
 
 /** The world: references that get replaced as a whole (new data, a new run, filtered lists). */
 export interface World { D: GameData; hero: Hero | null; ents: Mon[]; projs: Proj[]; parts: Part[]; items: Item[]; nums: Num[] }
@@ -115,8 +118,19 @@ export const hooks = {
   showSign(): void {},
   /** The gate scene is over (BACKLOG 37): the chapter end lines, then the credits. */
   gateDone(): void {},
+  /** The hero walked out of the 训练场's door (BACKLOG 49): back to 落星镇. */
+  trainDone(): void {},
 };
 
 export const sfx = (n: SfxName): void => hooks.sfx(n);
-/** Saves, except in the 修炼场 (BACKLOG 41): it plays on a copy of the save that is dropped on leaving. */
-export const writeSave = (): void => { if (!game.dojo) hooks.writeSave(); };
+/**
+ * Saves, except in the 修炼场 (BACKLOG 41): it plays on a copy of the save that is dropped on leaving. In the 训练场
+ * (BACKLOG 49) the branch being tried is never written: the save keeps the branch the hero came in with.
+ */
+export const writeSave = (): void => {
+  if (game.dojo) return;
+  const r = game.train, b = save.branch;
+  if (!r || b === r.real) { hooks.writeSave(); return; }
+  save.branch = r.real;
+  try { hooks.writeSave(); } finally { save.branch = b; }
+};

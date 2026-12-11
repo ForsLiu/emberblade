@@ -27,6 +27,7 @@ import { drawBubble, drawGuideBubble } from './bubble';
 import { drawBackdrop, townInfo } from './town';
 import { drawGateBG } from './gate';
 import { drawDojoBG } from './dojo';
+import { drawTrainBG } from './train';
 import { gateLook } from '../logic/gate';
 import { ui } from '../ui/uiState';
 
@@ -123,6 +124,7 @@ export function render(): void {
   g.setTransform(1, 0, 0, 1, 0, oy);
   if (game.gate) drawGateBG(cam); // 镇门「请帖」 (BACKLOG 37): outside the town, no dungeon wall and no door
   else if (game.dojo) drawDojoBG(cam); // 修炼场 (BACKLOG 41): a sand yard, no door
+  else if (game.train) drawTrainBG(cam); // 训练场 (BACKLOG 49): the same yard with the guild's door
   else { drawBG(cam); drawCage(cam); drawCaptiveCarts(cam); drawTable(cam); drawDoor(cam); }
   drawFloorFx(cam);
   const all: (Actor | Item)[] = W.ents.slice(); if (hero) all.push(hero); for (const it of W.items) all.push(it);

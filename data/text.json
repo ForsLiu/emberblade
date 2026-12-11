@@ -62,7 +62,7 @@
   "bannerRage": "{name} 狂暴了！",
   "interrupt": "打断！",
   "bannerBossDown": "{name} 被击败",
-  "bannerClear": "房间清理完毕！",
+  "bannerTrain": "训练场", "bannerClear": "房间清理完毕！",
   "skillLearned": "学会：{name}",
   "skillTry": "按 {key} 试试",
   "skillTryTouch": "点 {key} 试试",
@@ -191,6 +191,6 @@
     "locked": "未解锁",
     "cont": "继续",
     "newYes": "覆盖并开始",
-    "book": "皮普的本子"
+    "book": "皮普的本子", "train": "训练场"
   }
 }

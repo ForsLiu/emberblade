@@ -80,6 +80,8 @@ export function updatePad(): void {
     const k = b.dataset.k as SkillKey, sk = skillSpec(k), off = !sk || !knows(k);
     if (b.hidden !== off) b.hidden = off;
     if (off || !sk) continue;
+    // the label follows the skill on the key (the 训练场 swaps the branch while walking from master to master, BACKLOG 49)
+    const nm = String(sk.name).slice(0, 2), t = b.querySelector('.t')!.firstChild!; if (t.nodeValue !== nm) t.nodeValue = nm;
     const cd = hero.cds[k] || 0, v = (sk.cd ? clamp(cd / sk.cd, 0, 1) : 0).toFixed(2);
     if (b._v !== v) { b._v = v; b.style.setProperty('--cd', v); b.querySelector('.n')!.textContent = cd > 0.05 ? String(Math.ceil(cd)) : ''; }
     const no = hero.mp < sk.mp; if (b._no !== no) { b._no = no; b.classList.toggle('nomp', no); }

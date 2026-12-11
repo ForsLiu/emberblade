@@ -15,6 +15,7 @@ import { heroName } from './logic/story';
 import { heroAtk, heroCrit, heroMaxHp, weaponLv } from './logic/gear';
 import { startGame, toTitle } from './ui/overlays';
 import { sceneAct, toTown } from './ui/scenes';
+import { trainInfo } from './logic/train';
 import { ui } from './ui/uiState';
 import { hudInfo } from './render/hud';
 import { view } from './render/screen';
@@ -74,6 +75,8 @@ function state() {
     gate: game.gate ? { ...game.gate, ...gateCast() } : null,
     // BACKLOG 41: the 修炼场 (posts and their settings, hero switches, how often the HP ran out), null outside it
     dojo: dojoInfo(),
+    // BACKLOG 49: the 训练场 (the master being tried, the branch in hand, masters and posts), null outside it
+    train: trainInfo(),
     gold: save.gold, bag: save.bag.map((b) => b.id), lvs: save.bag.map((b) => b.lv), worn: { ...save.worn }, lv: weaponLv(), atk: heroAtk(), maxHp: heroMaxHp(), crit: heroCrit(), loot: [...game.loot],
   };
 }
@@ -103,6 +106,8 @@ export function installDebugApi(win: { __game?: unknown }): void {
     },
     /** Debug: steps out into the gate scene 「请帖」 (BACKLOG 37) with the current save. */
     gate(): void { sceneAct('gate'); },
+    /** Debug: walks into the 训练场 (BACKLOG 49) with the current save (needs 灰烬林 cleared and no branch, else 落星镇). */
+    train(): void { sceneAct('train'); },
     /** Starts wave `n` (0-based) of the current room; past the last wave opens the door. */
     wave(n: number): void { if (game.mode !== 'play') startGame(); skipToWave(n); },
     /** Moves the hero into room `n` (0-based, clamped to the boss room) of the current dungeon and starts its first wave. */

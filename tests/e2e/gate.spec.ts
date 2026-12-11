@@ -31,7 +31,8 @@ async function toGate(page: Page, lit: string[], tap: boolean): Promise<void> {
   await press(page, '#ovClass button[data-act="classOk"]', tap);
   for (let n = 0; n < 3; n++) await press(page, '#ovStory', tap);
   await expect(page.locator('#ovTown')).toHaveClass(/show/);
-  await page.evaluate((r) => { const G = window.__game; G.save.cleared = 4; G.flags({ rescued: Object.fromEntries(r.map((w) => [w, true])) }); }, lit);
+  // M3 (BACKLOG 49): a save that reaches the gate has picked a master (else 玛格 keeps sending it to the 训练场)
+  await page.evaluate((r) => { const G = window.__game; G.save.cleared = 4; G.save.branch = 'blood'; G.flags({ rescued: Object.fromEntries(r.map((w) => [w, true])) }); }, lit);
   await departTo(page, 4, tap);
   // the fight itself is skipped: boss room, past its last wave, the auto-fight walks out through the door
   await page.evaluate(() => { const G = window.__game; G.room(99); G.wave(99); G.auto(true); });

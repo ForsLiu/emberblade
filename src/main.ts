@@ -15,7 +15,7 @@ import { followMove, installTune } from './ui/tune';
 import { installControls, updatePad } from './ui/controls';
 import { showDataError } from './ui/dataError';
 import { installDebugApi } from './debugApi';
-import { installScenes, toChapterEnd } from './ui/scenes';
+import { installScenes, toChapterEnd, toTown } from './ui/scenes';
 import { installTown } from './ui/town';
 import { enterDojo, installDojo, updateDojoPanel } from './ui/dojo';
 import { fixBranch } from './logic/branch';
@@ -36,6 +36,7 @@ function boot(): void {
   hooks.showGameOver = showGameOverPanel;
   hooks.showSign = showSignPanel;
   hooks.gateDone = toChapterEnd;
+  hooks.trainDone = toTown;
   applyStaticText();
   installTune();
   installControls();

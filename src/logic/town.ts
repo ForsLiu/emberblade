@@ -3,6 +3,7 @@
 import type { Save } from './state';
 import { W } from './state';
 import { PEOPLE, storyLine } from './story';
+import { needsTraining } from './train';
 
 /** Always in town: 玛格 under the beacon tower, 皮普 at the guild door. */
 const RESIDENTS = ['mag', 'pip'] as const;
@@ -19,6 +20,7 @@ export interface TownView {
 
 /** docs/STORY.md 落星镇指路: the newest step reached. */
 export function guideKey(s: Save): string {
+  if (needsTraining(s)) return 'town.masters'; // M3: before everything else, old saves too (BACKLOG 49)
   if (s.finished) return 'town.done';
   if (s.cleared >= 4) return 'town.d4';
   if (s.cleared >= 3) return 'town.d3';

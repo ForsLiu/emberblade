@@ -14,15 +14,16 @@ import { curBubble, say, sayOnce } from '../../src/logic/bubbles';
 import { bubbleTime, countChars, PEOPLE, STORY, storyIssues, storyLine, type Story } from '../../src/logic/story';
 
 const DOC = fs.readFileSync('docs/STORY.md', 'utf8');
-/** docs/STORY.md "M2 用的文案", up to the next level-2 heading. */
-const M2 = DOC.split('## M2 用的文案')[1].split('\n## ')[0];
+/** docs/STORY.md "M2 用的文案" and "M3 用的文案" (BACKLOG 49), each up to the next level-2 heading. */
+const section = (h: string): string => DOC.split('## ' + h)[1].split('\n## ')[0];
+const M2 = section('M2 用的文案') + '\n' + section('M3 用的文案');
 
 /** Keyed table rows of the M2 copy: key → [who, line]. */
 function docLines(md: string): Record<string, [string, string]> {
   const out: Record<string, [string, string]> = {};
   for (const row of md.split('\n')) {
     const c = row.trim().replace(/^\||\|$/g, '').split('|').map((x) => x.trim());
-    if (c.length === 4 && /^[a-z0-9]+\.[A-Za-z0-9]+$/.test(c[0])) out[c[0]] = [c[2], c[3]];
+    if (c.length === 4 && /^[a-z0-9]+(\.[A-Za-z0-9]+)+$/.test(c[0])) out[c[0]] = [c[2], c[3]];
   }
   return out;
 }
@@ -52,9 +53,9 @@ function lengthIssues(lines: Story['lines']): string[] {
 function moonFiles(files: Record<string, string>): string[] { return Object.keys(files).filter((f) => files[f].includes('月')); }
 const dataFiles = (): Record<string, string> => Object.fromEntries(fs.readdirSync('data').filter((f) => f.endsWith('.json')).map((f) => [f, fs.readFileSync('data/' + f, 'utf8')]));
 
-describe('story.json copy (docs/STORY.md M2 用的文案)', () => {
+describe('story.json copy (docs/STORY.md M2 用的文案, M3 用的文案)', () => {
   it('every line is in the M2 copy word for word with its key and speaker, and every keyed line is recorded', () => {
-    expect(Object.keys(STORY.lines).length).toBeGreaterThanOrEqual(37);
+    expect(Object.keys(STORY.lines).length).toBeGreaterThanOrEqual(48);
     expect(copyIssues(STORY.lines, M2)).toEqual([]);
   });
 

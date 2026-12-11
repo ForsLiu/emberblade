@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { collectErrors, cutInvitation, departTo, newMobilePage, openGame, SHOTS, VIEWPORTS } from './helpers';
+import { collectErrors, cutInvitation, departTo, leaveTraining, newMobilePage, openGame, SHOTS, VIEWPORTS } from './helpers';
 
 // BACKLOG 06: every scene is reached by clicking real buttons, title → … → credits → title.
 // The fights themselves are skipped with the debug hook (jump to the boss room, clear it, auto-walk through the door).
@@ -91,6 +91,7 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPO
     await expect(page.locator('#rLine')).toContainText('灰烬林');
     await expect(page.locator('#rNext')).toHaveText('回落星镇');
     await press('#rNext');
+    await leaveTraining(page); // 灰烬林's first clear leads to the 训练场 (BACKLOG 49): out through its door
 
     await press('#ovTown button[data-act="depart"]');
     await expectOpen(page, [true, true, true, true, false]);

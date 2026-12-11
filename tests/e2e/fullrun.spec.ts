@@ -1,9 +1,10 @@
 import { test, expect, type Page } from '@playwright/test';
-import { collectErrors, cutInvitation, departTo, keepInvitation, newMobilePage, openGame, SHOTS, VIEWPORTS, walkTo } from './helpers';
+import { collectErrors, cutInvitation, departTo, keepInvitation, leaveTraining, newMobilePage, openGame, SHOTS, VIEWPORTS, walkTo } from './helpers';
 
 // BACKLOG 39 — the M2 gate (SPEC “M2 验收·自动”, first two items) as one continuous run per screen:
 // 新游戏 → 起名 (a name that is not 诺瓦) → opening lines → 黑泥洼 → wear a dropped piece → 旧矿坑 (布鲁诺 lit) → forge once →
-// reload, 继续 keeps everything → 灰烬林: fall once, 再来 starts from room 1 → clear it → 发条矿场 (again if 芬恩 or 莉拉 is
+// reload, 继续 keeps everything → 灰烬林: fall once, 再来 starts from room 1 → clear it → 训练场 (out through the door,
+// BACKLOG 49) → 发条矿场 (again if 芬恩 or 莉拉 is
 // still in a cart) → 黄铜大厅 (desktop: walk into
 // the seat first, read 《招牌》, go back, then fight) → 镇门「请帖」 (desktop cut, landscape keep, portrait cut) → 第一章结尾 →
 // credits → title; 0 console errors. At the end: all eight people lit in the save, the per-dungeon `stats().lit` add up to
@@ -180,7 +181,8 @@ for (const { tag, vp, tap, seed, name, sit, letter } of RUNS) {
     await expect(page.locator('#rLine')).toContainText('灰烬林');
     await expect(page.locator('#rNext')).toHaveText('回落星镇');
     await press('#rNext');
-    await expect(page.locator('#ovTown')).toHaveClass(/show/);
+    // 训练场 (BACKLOG 49): not the menu but the yard; real arrow keys walk into the door, back to 落星镇
+    await leaveTraining(page);
 
     // 4) 发条矿场, opened by 灰烬林: cleared, 格林 lit
     await departTo(page, 3, tap);

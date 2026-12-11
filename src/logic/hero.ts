@@ -15,6 +15,7 @@ import { isSkillKey, skillSpec } from './branch';
 import { bloodSlash, bloodTick, healHits, heroHaste, payHp } from './blood';
 import { runeMove } from './rune';
 import { bladeMove, saintCast, saintMove, saintTick } from './saint';
+import { trialCd, trialFree } from './train';
 
 export function startMove(e: Hero, d: MoveSpec | undefined, key: string): void {
   if (!d) return;
@@ -31,8 +32,10 @@ function trySkill(h: Hero, k: SkillKey): boolean {
   // a skill not learned yet does nothing at all (no 冷却中 note either); a branch key takes the current branch's skill (BACKLOG 44)
   const sk = skillSpec(k); inp.buf = null; if (!sk || !knows(k)) return false;
   if (h.cds[k] > 0) { note(TXT.noteCooldown); return false; }
-  if (h.mp < sk.mp) { note(TXT.noteNoMp); return false; }
-  h.mp -= sk.mp; payHp(h, k); h.cds[k] = sk.cd; startMove(h, sk, k); saintCast(h, k); skillCast(k); sfx('skill'); return true;
+  const free = trialFree(k); // 训练场 (BACKLOG 49): trying a master's skill costs no MP and no HP, the cooldown is cut
+  if (!free && h.mp < sk.mp) { note(TXT.noteNoMp); return false; }
+  if (!free) { h.mp -= sk.mp; payHp(h, k); }
+  h.cds[k] = sk.cd * trialCd(k); startMove(h, sk, k); saintCast(h, k); skillCast(k); sfx('skill'); return true;
 }
 /** Acts on a fresh buffered press while free (idle, walking or running). */
 function heroAct(h: Hero): boolean {

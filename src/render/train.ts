@@ -1,0 +1,97 @@
+// 训练场 (BACKLOG 49, docs/ART.md 训练场 and the three masters' cards): the guild's back yard (the 修炼场 yard, which now
+// has the weapon racks and the beacon tower too) with the wooden door back to the guild on the right, and the three
+// masters standing left of their posts. The masters wear none of the hero's starlight white-gold (docs/ART.md).
+import { DARK_GOLD, ROOM, VW } from '../logic/consts';
+import { game } from '../logic/state';
+import type { Mon } from '../logic/types';
+import { g, px, ell } from './gfx';
+import { drawDojoBG } from './dojo';
+
+const WOOD = '#6b4a2e', WOOD_L = '#8a6340', WOOD_D = '#4a321e', IRON = '#4a4a55';
+/** 乌尔夫: blood red tattoos, wolf pelt in stone-wall grey and deep indigo, wood-brown belts, red bandages. */
+const BLOOD = '#b3202a', PELT = '#5f5d6b', PELT_D = '#3a3a52', INDIGO = '#2a2a4a', BEARD = '#d6d2c8', SKIN = '#c89068', SKIN_D = '#a8704c';
+/** 莫甘: stone grey and deep indigo robe, the ghost-blue lantern (#bcd7ff, not lamp orange), rust-brown old swords. */
+const ROBE = '#55525e', ROBE_D = '#3e3c48', GHOST = '#bcd7ff', RUST = '#7a4a2a', RUST_L = '#9a6440', CHIN = '#d8d0c8', MUD = '#3a3026';
+/** 凯瑟琳: ivory and a bright star-tower blue, dark gold crest, grey-white (not starlight) silver hair. */
+const IVORY = '#e8e0cc', IVORY_D = '#bdb4a0', BLUE = '#4a6ad0', BLUE_D = '#34489a', SILVER = '#c8c8d0', SILVER_D = '#9a9aa6', STEEL = '#a8acb8';
+
+/** The wooden door back to the guild, at the right end of the yard. */
+function door(cam: number): void {
+  const x = Math.round(ROOM.w - 34 - cam), y = ROOM.top - 1; if (x < -60 || x > VW + 60) return;
+  px(x - 24, y - 70, 48, 70, '#2a2018'); px(x - 20, y - 66, 40, 66, WOOD_D);
+  for (let i = 0; i < 4; i++) { px(x - 20 + i * 10, y - 66, 9, 66, WOOD); px(x - 20 + i * 10, y - 66, 1, 66, WOOD_L); }
+  px(x - 20, y - 52, 40, 3, IRON); px(x - 20, y - 18, 40, 3, IRON); px(x + 12, y - 36, 3, 4, '#8a8a96');
+}
+
+/** The 训练场 backdrop: the yard (sky, rooftops, beacon tower, fence with lamps, weapon racks, sand) and the door. */
+export function drawTrainBG(cam: number): void { drawDojoBG(cam); door(cam); }
+
+/** 乌尔夫 (about 42): wolf pelt with the head as a hood, red blood tattoos, white beard in two braids, arms crossed, the bandaged jagged greatsword on his back. */
+function ulf(x: number, y: number): void {
+  // the jagged greatsword across the back, wrapped in red bandages
+  g.save(); g.translate(x - 4, y - 26); g.rotate(-0.5);
+  px(-2, -20, 5, 34, '#8a8a96'); for (let i = 0; i < 5; i++) px(3, -18 + i * 6, 2, 3, '#8a8a96');
+  for (let i = 0; i < 4; i++) px(-2, -14 + i * 7, 5, 2, BLOOD);
+  px(-1, 14, 3, 6, WOOD_D); g.restore();
+  // legs, wide apart
+  px(x - 9, y - 14, 6, 14, INDIGO); px(x + 3, y - 14, 6, 14, INDIGO); px(x - 10, y - 2, 7, 2, '#241a14'); px(x + 3, y - 2, 7, 2, '#241a14');
+  // body and the pelt over the shoulders
+  px(x - 10, y - 30, 20, 17, SKIN_D); px(x - 10, y - 16, 20, 3, WOOD); // belt
+  px(x - 12, y - 32, 24, 8, PELT); px(x - 13, y - 26, 4, 16, PELT_D); px(x + 9, y - 26, 4, 16, PELT_D);
+  // arms crossed on the chest, tattooed
+  px(x - 9, y - 24, 18, 5, SKIN); px(x - 7, y - 23, 3, 1, BLOOD); px(x + 3, y - 22, 3, 1, BLOOD);
+  // head: tattoos across the face, the beard in two braids
+  ell(x, y - 36, 5, 5, SKIN); px(x - 4, y - 38, 3, 1, BLOOD); px(x + 1, y - 38, 3, 1, BLOOD); px(x - 1, y - 36, 2, 3, BLOOD);
+  px(x + 2, y - 37, 1, 1, '#1a1014');
+  px(x - 4, y - 33, 8, 3, BEARD); px(x - 3, y - 30, 2, 6, BEARD); px(x + 1, y - 30, 2, 6, BEARD); px(x - 3, y - 25, 2, 1, BLOOD); px(x + 1, y - 25, 2, 1, BLOOD);
+  // the wolf head as a hood: ears, snout over the brow
+  px(x - 7, y - 44, 14, 5, PELT); px(x - 6, y - 47, 3, 3, PELT); px(x + 3, y - 47, 3, 3, PELT); px(x + 4, y - 42, 6, 3, PELT_D); px(x + 8, y - 42, 2, 1, '#1a1014');
+}
+
+/** 莫甘 (about 38): low grey hood with only a pale chin showing, the ghost-blue spirit lantern with a faint turning face, a bundle of old swords on the back. */
+function morgan(x: number, y: number): void {
+  // the bundle of old swords behind the back: hilts with cross-guards and pommels over the shoulder (playtest 49)
+  for (let i = 0; i < 3; i++) {
+    const sx = x - 9 + i * 5, sy = y - 54 + (i % 2) * 3;
+    px(sx - 1, sy, 4, 2, RUST_L); px(sx, sy + 2, 2, 6, WOOD_D); px(sx - 3, sy + 8, 8, 2, RUST_L); px(sx - 3, sy + 9, 8, 1, RUST);
+    px(sx, sy + 10, 2, 20, RUST); px(sx, sy + 10, 1, 20, RUST_L);
+  }
+  // the robe, mud on the hem
+  g.fillStyle = ROBE; g.beginPath(); g.moveTo(x - 6, y - 30); g.lineTo(x + 6, y - 30); g.lineTo(x + 9, y); g.lineTo(x - 9, y); g.fill();
+  px(x - 9, y - 3, 18, 3, MUD); px(x - 1, y - 26, 2, 24, ROBE_D);
+  // the hood pulled low: only the pale chin
+  ell(x, y - 33, 6, 6, ROBE_D); px(x - 6, y - 33, 12, 4, ROBE); px(x - 2, y - 29, 5, 2, CHIN);
+  // the arm out front holding the lantern
+  px(x + 4, y - 26, 6, 3, ROBE); px(x + 9, y - 25, 1, 5, '#2a2a30');
+  const lx = x + 10, ly = y - 15, f = game.frozen ? 0 : Math.sin(game.atime * 2);
+  g.globalCompositeOperation = 'lighter';
+  const rg = g.createRadialGradient(lx, ly, 1, lx, ly, 12); rg.addColorStop(0, 'rgba(188,215,255,.35)'); rg.addColorStop(1, 'rgba(188,215,255,0)');
+  g.fillStyle = rg; g.fillRect(lx - 12, ly - 12, 24, 24); g.globalCompositeOperation = 'source-over';
+  px(lx - 3, ly - 4, 6, 8, '#2a2a30'); px(lx - 2, ly - 3, 4, 6, GHOST);
+  // the faint face inside, slowly turning
+  g.globalAlpha = 0.6; px(lx - 1 + Math.round(f), ly - 2, 1, 1, INDIGO); px(lx + Math.round(f), ly - 2, 1, 1, INDIGO); px(lx - 1 + Math.round(f), ly, 2, 1, INDIGO); g.globalAlpha = 1;
+}
+
+/** 凯瑟琳 (about 42): silver hair in a high bun, ivory and blue academy coat with a white-crown crest on the shoulder, very upright, a hand on the rapier at her hip. */
+function katherine(x: number, y: number): void {
+  px(x - 4, y - 14, 3, 14, BLUE_D); px(x + 1, y - 14, 3, 14, BLUE_D); px(x - 5, y - 2, 4, 2, '#241a14'); px(x + 1, y - 2, 4, 2, '#241a14');
+  // the coat: ivory with blue panels, a neat hem
+  px(x - 6, y - 32, 12, 20, IVORY); px(x - 6, y - 14, 12, 2, IVORY_D); px(x - 2, y - 32, 4, 18, BLUE); px(x - 6, y - 32, 12, 2, BLUE_D);
+  // the white crown crest on the shoulder: ivory crown on dark gold
+  px(x - 6, y - 31, 4, 4, DARK_GOLD); px(x - 5, y - 30, 2, 1, IVORY); px(x - 5, y - 29, 1, 1, IVORY);
+  // the rapier at the hip, her hand on the hilt
+  g.save(); g.translate(x + 5, y - 16); g.rotate(0.9); px(0, -1, 18, 1, STEEL); g.restore();
+  px(x + 3, y - 19, 4, 3, DARK_GOLD); px(x + 4, y - 22, 3, 7, IVORY); px(x + 4, y - 17, 2, 2, SKIN);
+  // head, straight back; the high bun
+  ell(x, y - 36, 4, 5, SKIN); px(x - 4, y - 41, 8, 3, SILVER); px(x - 4, y - 38, 2, 5, SILVER_D); px(x + 1, y - 36, 1, 1, '#1a1014');
+  ell(x - 1, y - 45, 3, 3, SILVER); px(x - 2, y - 46, 2, 1, SILVER_D);
+}
+
+const MASTERS: Record<string, (x: number, y: number) => void> = { ulf, morgan, katherine };
+
+/** Draws a 训练场 master (prop kind 'master') with the foot at `sx, sy`; false for other props. */
+export function drawMaster(e: Mon, sx: number, sy: number): boolean {
+  const d = e.prop?.kind === 'master' ? MASTERS[e.prop.who] : undefined; if (!d) return false;
+  g.save(); g.translate(sx, 0); g.scale(e.face, 1); g.translate(-sx, 0); d(sx, sy); g.restore();
+  return true;
+}

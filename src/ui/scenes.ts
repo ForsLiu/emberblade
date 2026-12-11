@@ -9,7 +9,8 @@ import { showBook, showEquip, showForge, statVars } from './town';
 import { unlocked } from '../logic/rooms';
 import { forgeOpen } from '../logic/props';
 import { cleanName, PEOPLE } from '../logic/story';
-import { startGate } from '../logic/flow';
+import { startGate, startTrain } from '../logic/flow';
+import { endTrain, needsTraining, trainNext } from '../logic/train';
 import { chapterEndLines } from '../logic/gate';
 import { hideOv } from './overlays';
 import { endDojo } from '../logic/dojo';
@@ -56,12 +57,14 @@ function nameChosen(): void {
 /** 落星镇; arriving here saves the game. */
 export function toTown(): void {
   endDojo(); // leaving the 修炼场 any way puts the real save back first (BACKLOG 41)
+  endTrain(); // and the 训练场 the branch the hero came in with (BACKLOG 49)
   save.started = true; writeSave();
   $('townName').textContent = TXT.townName;
   $('townMeta').textContent = fmt(TXT.townMeta, { gold: save.gold, ...statVars(), bag: save.bag.length });
   // the forge opens once 布鲁诺 is lit (BACKLOG 26)
   const open = forgeOpen();
   $<HTMLButtonElement>('bForgePanel').disabled = !open; $('townNote').textContent = open ? '' : TXT.forgeClosed;
+  $('bTrain').hidden = !needsTraining(); // 训练场: only before picking a master (BACKLOG 49)
   menu('ovTown', 'town');
 }
 
@@ -82,6 +85,8 @@ function toSelect(): void {
 
 /** 回落星镇 after the first clear of the last dungeon: not the menu but the gate scene 「请帖」 (BACKLOG 37). */
 function toGate(): void { startGate(); game.backdrop = 'demo'; document.body.dataset.bg = 'demo'; hideOv(); }
+/** 训练场 (BACKLOG 49): from 灰烬林's result, or the 落星镇 button, while no master has been picked. */
+function toTrain(): void { if (!needsTraining()) { toTown(); return; } startTrain(); game.backdrop = 'demo'; document.body.dataset.bg = 'demo'; hideOv(); }
 /** The gate scene is over (the save is finished by then): 第一章结尾, one line per click, then the credits. */
 export function toChapterEnd(): void { playStory(chapterEndLines(), toCredits, 'sky'); }
 
@@ -94,6 +99,8 @@ function toCredits(): void {
 
 /** True when the run that just ended was the first clear of the last dungeon (its result leads to the gate scene). */
 export const toEndingNext = (): boolean => game.dungeon >= W.D.dungeons.length - 1 && !save.finished;
+/** 灰烬林's result leads to the 训练场 while no master has been picked (BACKLOG 49; logic/train.ts). */
+export const toTrainNext = trainNext;
 
 /** Scene actions for `data-act` buttons; returns false for actions that are not scene changes. */
 export function sceneAct(a: string): boolean {
@@ -110,6 +117,7 @@ export function sceneAct(a: string): boolean {
     case 'book': showBook(); return true;
     case 'forgePanel': if (forgeOpen()) showForge(); return true;
     case 'gate': toGate(); return true;
+    case 'train': toTrain(); return true;
     default: return false;
   }
 }

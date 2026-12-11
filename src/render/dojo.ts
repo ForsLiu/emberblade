@@ -1,5 +1,5 @@
-// 修炼场 (BACKLOG 41): a plain backdrop for now (sand yard, a wooden fence with lamps, the night sky; the full 训练场 of
-// docs/ART.md comes with BACKLOG 49) and the three training posts of docs/ART.md 木桩: a post with one crossbar arm,
+// 修炼场 (BACKLOG 41): the 训练场 yard of docs/ART.md (sand, a wooden fence with lamps and weapon racks, rooftops and the
+// beacon tower, the night sky; the 训练场's door is in render/train.ts) and the three training posts of docs/ART.md 木桩: a post with one crossbar arm,
 // straw padding and a red cloth (小怪); a thicker one with two arms and an iron band (精英); a massive pillar with two
 // arms and a dark gold iron knot on the chest (首领), the weak spot, flashing starlight white while the sweep can be
 // interrupted. The arm swings back, then sweeps forward, drawn exactly as long as the attack reaches (40 / 52 / 70 px).
@@ -23,10 +23,19 @@ function prerenderYard(): void {
   drawTo(yardC.getContext('2d')!, () => {
     // rooftops beyond the fence
     for (let x = 0; x < ROOM.w; x += 56) { const h = 26 + Math.floor(rnd() * 22); px(x, ROOM.top - 30 - h, 50, h + 30, '#16121f'); px(x + 4, ROOM.top - 36 - h, 42, 6, '#1d1828'); }
+    // the beacon tower far off over the rooftops, its lamp lit (训练场, BACKLOG 49)
+    px(468, 40, 16, ROOM.top - 40, '#1d1828'); px(464, 36, 24, 6, '#241e30'); px(472, 28, 8, 8, '#2a2234'); px(474, 30, 4, 4, LAMP_ORANGE);
     // the fence: posts and two rails
     px(0, ROOM.top - 30, ROOM.w, 30, '#1a1420');
     for (let x = 0; x < ROOM.w; x += 24) { px(x, ROOM.top - 34, 5, 34, WOOD_D); px(x, ROOM.top - 34, 1, 34, WOOD); }
     px(0, ROOM.top - 26, ROOM.w, 3, WOOD); px(0, ROOM.top - 12, ROOM.w, 3, WOOD); px(0, ROOM.top - 26, ROOM.w, 1, WOOD_L);
+    // weapon racks against the fence: a greatsword, a curved blade and a short sword on each (训练场, BACKLOG 49)
+    for (const rx of RACKS) {
+      px(rx - 14, ROOM.top - 30, 3, 30, WOOD_D); px(rx + 11, ROOM.top - 30, 3, 30, WOOD_D); px(rx - 14, ROOM.top - 28, 28, 2, WOOD); px(rx - 14, ROOM.top - 8, 28, 2, WOOD);
+      px(rx - 8, ROOM.top - 34, 3, 30, '#8a8a96'); px(rx - 8, ROOM.top - 6, 3, 4, WOOD_D); // greatsword
+      g.strokeStyle = '#9a9aa6'; g.lineWidth = 2; g.beginPath(); g.arc(rx + 6, ROOM.top - 18, 12, Math.PI * 1.15, Math.PI * 1.6); g.stroke(); px(rx - 1, ROOM.top - 9, 2, 5, WOOD_D); // curved blade
+      px(rx + 8, ROOM.top - 22, 2, 16, '#a8acb8'); px(rx + 7, ROOM.top - 7, 4, 2, IRON); // short sword
+    }
     // the sand yard
     px(0, ROOM.top - 2, ROOM.w, VH - ROOM.top + 2, '#3a3026');
     for (let i = 0; i < 160; i++) { const x = rnd() * ROOM.w, y = ROOM.top + rnd() * (VH - ROOM.top); px(x, y, 1 + Math.floor(rnd() * 3), 1, rnd() < 0.5 ? '#46392c' : '#2e261e'); }
@@ -34,6 +43,8 @@ function prerenderYard(): void {
   ready = true;
 }
 
+/** Weapon racks against the fence (world x), between the masters' spots. */
+const RACKS = [160, 400, 660, 900];
 /** Fence lamps (world x), lamp orange. */
 const LAMPS = [120, 380, 640, 900];
 

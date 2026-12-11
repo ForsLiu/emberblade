@@ -69,9 +69,12 @@ describe('townView: guide line (docs/STORY.md 落星镇指路)', () => {
     ['黑泥洼 cleared', () => { save.cleared = 1; }, 'town.d1', 'mag'],
     ['旧矿坑 cleared, 布鲁诺 lit', () => { save.cleared = 2; light(['hock', 'bruno']); }, 'town.d2', 'mag'],
     ['旧矿坑 cleared, 布鲁诺 not lit', () => { save.cleared = 2; light(['hock']); }, 'town.d2NoBruno', 'mag'],
-    ['灰烬林 cleared', () => { save.cleared = 3; }, 'town.d3', 'mag'],
-    ['发条矿场 cleared', () => { save.cleared = 4; }, 'town.d4', 'pip'],
-    ['chapter over', () => { save.cleared = 5; save.finished = true; }, 'town.done', 'mag'],
+    // M3 (BACKLOG 49): after 灰烬林 and before picking a master, 玛格 sends the hero to the 训练场, ahead of every other line (old saves too)
+    ['灰烬林 cleared, no master yet', () => { save.cleared = 3; }, 'town.masters', 'mag'],
+    ['old save: chapter over, no master yet', () => { save.cleared = 5; save.finished = true; }, 'town.masters', 'mag'],
+    ['灰烬林 cleared', () => { save.cleared = 3; save.branch = 'blood'; }, 'town.d3', 'mag'],
+    ['发条矿场 cleared', () => { save.cleared = 4; save.branch = 'rune'; }, 'town.d4', 'pip'],
+    ['chapter over', () => { save.cleared = 5; save.finished = true; save.branch = 'saint'; }, 'town.done', 'mag'],
   ];
   for (const [name, set, key, who] of cases) it(`${name}: ${key} over ${who}`, () => {
     set();

@@ -15,6 +15,7 @@ import { isElite, statusOf } from './status';
 import { bossDown } from './absorb';
 import { bossFell } from './bossEnd';
 import { freeNext, propHit } from './props';
+import { trainHit } from './train';
 import { wakeBoss } from './seat';
 import { dojoRefill, postBreakable, postDown } from './dojo';
 import { has, onLaunch, vulnOf } from './afflict';
@@ -66,12 +67,13 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   if (fromHero && t.kind !== 'hero') dmg *= (1 + vulnOf(t)) * heroDmgMult(key) * runeDmgMult() * chainMult(key); // poison and break (BACKLOG 45); 血怒 and 裂骨斩 (BACKLOG 46); standing in a circle (BACKLOG 47); 连斩心得 (BACKLOG 48)
   const post = t.kind === 'dummy', endless = t.kind === 'post' && t.post?.hp === null; // a 修炼场 post with unlimited HP counts the damage number (BACKLOG 41)
   dmg = Math.max(1, Math.round(dmg)); if (fromHero && !post) recordDmg(key, endless ? dmg : Math.min(dmg, Math.max(0, t.hp)));
+  if (fromHero && t.kind === 'post') trainHit(key); // 训练场 (BACKLOG 49): the first trial-skill hit on a post
   if (fromHero && !post && t.kind !== 'hero') { leechHit(t as Mon, key, dmg, cast ?? hero?.cast ?? 0); } // 饮血 (BACKLOG 46)
   if (!endless) t.hp -= dmg; t.flash = 0.1; if (t === hero && game.god && t.hp < 1) t.hp = 1;
   if (t === hero && dojoRefill(hero)) { /* the 修炼场: no fall, the bar fills up again */ }
   const dir = t.x >= srcX ? 1 : -1;
   addNum(t, dmg, fromHero ? (crit ? 'crit' : 'dmg') : 'hurt');
-  if (fromHero) { game.combo++; game.comboT = 1.8; game.comboPop = 1; if (game.combo > game.stats.maxCombo) game.stats.maxCombo = game.combo; if (!post) game.focus = t as Mon; }
+  if (fromHero) { game.combo++; game.comboT = 1.8; game.comboPop = 1; if (game.combo > game.stats.maxCombo) game.stats.maxCombo = game.combo; if (!post && !game.train) game.focus = t as Mon; } // the 训练场's posts get no HP bar (BACKLOG 49)
   else {
     game.stats.dmgTaken += dmg; sfx('hurt');
     const tag = 'bid' in a ? moveTag(a as Mon) : a.tag; if (t === hero && tag) recordBossHit(tag);

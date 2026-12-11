@@ -31,9 +31,16 @@ export function skillSpec(k: SkillKey): SkillSpec | undefined {
   return s && s.dur !== undefined ? (s as SkillSpec) : undefined;
 }
 
-/** What the HUD writes next to the hero's name: the branch, or the base class (剑士) before changing class. */
+/**
+ * The branch the hero looks like: the save's, except in the 训练场, where trying a master lends their skills and
+ * passives but not their outfit or name (the outfit changes on picking a master, BACKLOG 49b; review 49).
+ */
+export const lookBranch = (): BranchId | null => (game.train ? game.train.real : save.branch);
+
+/** What the HUD writes next to the hero's name: the branch the hero looks like, or the base class (剑士) before changing class. */
 export function branchName(): string {
-  return branchData()?.name ?? (CLASSES.find((c) => c.id === save.cls) ?? CLASSES[0]).name;
+  const b = lookBranch();
+  return (b ? W.D.branches[b]?.name : undefined) ?? (CLASSES.find((c) => c.id === save.cls) ?? CLASSES[0]).name;
 }
 
 /** Sets the branch (debug and the 修炼场 panel); the hero's branch cooldowns start over. */
