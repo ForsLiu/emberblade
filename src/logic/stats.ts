@@ -3,7 +3,7 @@
 // result: 再来 keeps them (BACKLOG 36), so the recap can tell the whole trip.
 import { tierName, TXT } from './text';
 import { game, W } from './state';
-import { isSkillKey, skillSpec } from './branch';
+import { branchData, isSkillKey, skillSpec } from './branch';
 import { dojoBreak, dojoHit } from './dojoStats';
 import type { Mon } from './types';
 
@@ -18,16 +18,21 @@ const newTrip = (): Trip => ({ deaths: 0, bossInterrupts: 0, litWho: [], forgot:
 let trip: Trip = newTrip();
 interface Tally { lockT: number; maxLock: number; seed: number; jumps: number; uses: Record<string, number>; dmg: Record<string, number>; drops: Record<string, number>; boss: Record<string, BossMoveStats> }
 const tally: Tally = { lockT: 0, maxLock: 0, seed: 0, jumps: 0, uses: {}, dmg: {}, drops: {}, boss: {} };
-/** Branch counters (BACKLOG 46, logic/blood.ts): seconds in 血怒, HP healed by 饮血 and 饮血突进, HP paid by 血祭. */
-export interface BranchStats { rageT: number; healed: number; hpSpent: number }
-export const branchTally: BranchStats = { rageT: 0, healed: 0, hpSpent: 0 };
+/**
+ * Branch counters. BACKLOG 46 (logic/blood.ts): seconds in 血怒, HP healed by 饮血 and 饮血突进, HP paid by 血祭.
+ * BACKLOG 47 (logic/rune.ts): circles laid, detonations (镇魂斩 casts that blew up at least one circle), 剑灵附体 hits.
+ */
+export interface BranchStats { rageT: number; healed: number; hpSpent: number; circles: number; detonated: number; ghostHits: number }
+const NO_BRANCH: BranchStats = { rageT: 0, healed: 0, hpSpent: 0, circles: 0, detonated: 0, ghostHits: 0 };
+export const branchTally: BranchStats = { ...NO_BRANCH };
 /** Display name of move key `k` for stats().moves: a skill (a branch key: the current branch's), a move, or the key itself. */
-const moveName = (k: string): string => (isSkillKey(k) ? skillSpec(k)?.name : (W.D.moves as Record<string, { name: string } | undefined>)[k]?.name) ?? k;
+/** `ghost` is 灵阵师's 剑灵附体 (BACKLOG 47). */
+export const moveName = (k: string): string => (isSkillKey(k) ? skillSpec(k)?.name : k === 'ghost' ? branchData()?.core?.ghost?.name : (W.D.moves as Record<string, { name: string } | undefined>)[k]?.name) ?? k;
 
 /** Clears the per-attempt counters; the trip counters too unless `keepTrip` (再来 after a fall, 重新开始). */
 export function resetStats(seed: number, keepTrip = false): void {
   Object.assign(tally, { lockT: 0, maxLock: 0, seed, jumps: 0, uses: {}, dmg: {}, drops: {}, boss: {} });
-  Object.assign(branchTally, { rageT: 0, healed: 0, hpSpent: 0 });
+  Object.assign(branchTally, NO_BRANCH);
   if (!keepTrip) trip = newTrip();
 }
 const bossMove = (k: string): BossMoveStats => (tally.boss[k] ??= { starts: 0, hits: 0, interrupts: 0 });

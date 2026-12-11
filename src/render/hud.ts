@@ -13,6 +13,7 @@ import { $ } from '../ui/dom';
 import { knownSkills } from '../logic/absorb';
 import { heroName } from '../logic/story';
 import { branchName, skillSpec } from '../logic/branch';
+import { drawCircleHud } from './rune';
 
 const FONT = '"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif';
 /** Outlined text at logical coordinates. */
@@ -31,6 +32,7 @@ export function drawHUD(): void {
   T(branchName(), 30 + cx.measureText(nm).width / S + 4, 9, 5, '#cbbfd6', 'left', 700); // the branch next to the name (BACKLOG 44; 剑士 before changing class)
   bar(30, 14, 112, 6, hero.hp / hero.maxHp, '#d83a3a', '#ff8a7a'); T(Math.ceil(hero.hp) + ' / ' + hero.maxHp, 145, 17, 5, '#ffd6d0', 'left', 700);
   bar(30, 22, 112, 3, hero.mp / hero.maxMp, '#3a6ad8', '#9cc2ff'); T(Math.floor(hero.mp) + ' / ' + hero.maxMp, 145, 23.5, 5, '#cfe0ff', 'left', 700);
+  drawCircleHud(114, 29.5); // 灵阵师: one lit ring per circle on the ground (BACKLOG 47)
   const eq = curEquip();
   T(fmt(TXT.hudGold, { gold: save.gold }), 7, 34, 5.5, '#ffd23f', 'left', 800);
   T('+' + weaponLv() + ' ' + eq.name, 7, 42, 5.5, TIER_COL[eq.tier] || '#ffffff', 'left', 800);

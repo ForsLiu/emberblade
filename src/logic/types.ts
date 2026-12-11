@@ -114,7 +114,9 @@ export interface ArcFx extends PartBase { t: 'arc'; face: number; r: number; a0:
 export interface RingFx extends PartBase { t: 'ringfx'; r: number; vr: number }
 /** A blood-red bone crack on the ground where 裂骨斩 lands (BACKLOG 46); drawn on the floor layer. */
 export interface CrackFx extends PartBase { t: 'crack'; face: number }
-export type Part = Mote | ArcFx | RingFx | CrackFx;
+/** A pillar of light shooting up from a circle 镇魂斩 blows up (BACKLOG 47); `w` its width at the start. */
+export interface PillarFx extends PartBase { t: 'pillar'; w: number }
+export type Part = Mote | ArcFx | RingFx | CrackFx | PillarFx;
 
 /** `bleed`, `burn`, `poison`: a damage-over-time tick (BACKLOG 45), smaller and in the ailment's colour. */
 export type NumKind = 'dmg' | 'crit' | 'hurt' | 'heal' | 'mp' | 'gold' | 'note' | 'brk' | 'bleed' | 'burn' | 'poison';

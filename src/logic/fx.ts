@@ -51,7 +51,7 @@ export function dissolve(e: Mon): void {
 export function updateParts(dt: number): void {
   for (const p of W.parts) {
     p.life -= dt;
-    if (p.t === 'arc' || p.t === 'crack') continue;
+    if (p.t === 'arc' || p.t === 'crack' || p.t === 'pillar') continue;
     if (p.t === 'ringfx') { p.r += p.vr * dt; continue; }
     p.x += (p.vx || 0) * dt; p.y += (p.vy || 0) * dt; p.z += (p.vz || 0) * dt;
     if (p.g) { p.vz -= p.g * dt; if (p.z < 0) { p.z = 0; p.vz *= -0.3; p.vx *= 0.6; } }

@@ -1,6 +1,7 @@
 // The hero sprite: an original pixel swordsman drawn in code, posed from the state machine.
 import { game, save } from '../logic/state';
 import { bloodFlare, rageTier } from '../logic/blood';
+import { ghostFlare } from '../logic/rune';
 import { clamp } from '../logic/util';
 import type { Hero } from '../logic/types';
 import { g, px } from './gfx';
@@ -34,17 +35,49 @@ function heroPose(h: Hero): Pose {
   return p;
 }
 function leg(x: number, by: number, stride: number, c: string): void { px(x, -13 + by * 0.5, 4, 7, c); px(x + stride * 0.35, -7, 4, 6, c); px(x + stride * 0.35 - 1, -2, 6, 2, '#5a3a2a'); }
-function sword(x: number, y: number, a: number, jagged = false): void {
+type Blade = 'jagged' | 'rune' | null;
+function sword(x: number, y: number, a: number, look: Blade = null): void {
   g.save(); g.translate(x, y); g.rotate(a);
   px(0, -1.5, 8, 3, '#2e2440'); px(7, -2, 3, 4, '#f0c09a'); px(9, -4, 2, 8, '#e0b04a');
-  if (jagged) {
+  if (look === 'jagged') {
     // 血刃's jagged greatsword (docs/ART.md M3 落地): a row of teeth on the back, a blood-red groove along the blade
     px(11, -2, 26, 4, '#b9bcc6'); for (let i = 0; i < 6; i++) px(13 + i * 4, -4, 2, 2, '#b9bcc6');
     px(12, 0, 23, 1, BLOOD); px(11, 1, 26, 1, '#7d808c'); px(37, -1, 2, 2, '#b9bcc6');
+  } else if (look === 'rune') {
+    // 灵阵师's rune-grooved longsword: a ghost-blue groove down the blade
+    px(11, -2, 26, 4, '#c9ced8'); px(11, -2, 26, 1, '#e6e9f0'); px(13, 0, 21, 1, GHOST); px(11, 1, 26, 1, '#7d808c'); px(37, -1, 2, 2, '#e6e9f0');
   } else { px(11, -2, 26, 4, '#d9dee8'); px(11, -2, 26, 1, '#ffffff'); px(11, 1, 26, 1, '#ff8a3d'); px(37, -1, 2, 2, '#ffffff'); }
   g.restore();
 }
-const BLOOD = '#b3202a', WINE = '#6e1a2a', INDIGO = '#232a4a';
+const BLOOD = '#b3202a', WINE = '#6e1a2a', INDIGO = '#232a4a', GHOST = '#bcd7ff', STONE = '#4a4a5a', STONE_DK = '#3a3a48';
+/** 灵阵师's long grey coat, back half: a flap behind the far leg down to the calf, swaying a little. */
+function coatBack(L: number, by: number, t: number, speed: number): void {
+  const sw = Math.round(Math.sin(t * 3) * 0.6 + speed * 0.5);
+  px(-8 - sw + L * 0.3, -17 + by, 5, 12, STONE_DK); px(-8 - sw + L * 0.3, -6 + by, 5, 1, INDIGO);
+}
+/** 灵阵师's coat, front: open panels over the body and thighs (the chest mark stays visible between them), hem at the calf. */
+function coatFront(L: number, by: number): void {
+  px(-5 + L * 0.5, -28 + by, 5, 22, STONE); px(3 + L * 0.5, -28 + by, 3, 22, STONE);
+  px(-5 + L * 0.5, -7 + by, 5, 1, INDIGO); px(3 + L * 0.5, -7 + by, 3, 1, INDIGO); px(-5 + L * 0.5, -28 + by, 1, 22, STONE_DK);
+}
+/** 灵阵师's left arm: a column of ghost-blue rune dots and a see-through chain hanging from the wrist, swaying. */
+function runeArm(L: number, by: number, t: number): void {
+  const lit = ghostFlare();
+  for (const yy of [-25, -22, -19]) px(-7 + L * 0.5, yy + by, 2, lit ? 2 : 1, GHOST);
+  const a = g.globalAlpha; g.globalAlpha = a * (lit ? 1 : 0.8);
+  for (let i = 0; i < 4; i++) px(-8 + L * 0.5 + Math.round(Math.sin(t * 2.5 + i * 0.7) * (i * 0.4)), -16 + i * 3 + by, 2, 2, i % 2 ? STONE : GHOST);
+  g.globalAlpha = a;
+}
+/** Two or three small ghost-blue wisps circling the hero (behind when `back`, in front otherwise). */
+function wisps(t: number, by: number, back: boolean): void {
+  const a = g.globalAlpha;
+  for (let i = 0; i < 3; i++) {
+    const ang = t * 1.8 + (i * Math.PI * 2) / 3, front = Math.sin(ang) > 0; if (front === back) continue;
+    const wx = Math.round(Math.cos(ang) * 13) - 1, wy = Math.round(-22 + Math.sin(ang * 2 + i) * 4) + by;
+    g.globalAlpha = a * (front ? 0.55 : 0.35); px(wx - 1, wy - 1, 5, 5, GHOST); g.globalAlpha = a * (front ? 1 : 0.7); px(wx, wy, 3, 3, GHOST);
+  }
+  g.globalAlpha = a;
+}
 /** 血刃's torn cloak behind the shoulders: deep indigo lined with wine red, a jagged hem that sways. */
 function cloak(L: number, by: number, t: number, speed: number): void {
   const sw = Math.round(Math.sin(t * 4) + speed * 0.6);
@@ -52,17 +85,20 @@ function cloak(L: number, by: number, t: number, speed: number): void {
   for (let i = 0; i < 3; i++) px(-10 - sw + i * 2 + L * 0.3, -15 + by, 2, 2 + ((i + 1) % 2) * 2, i === 1 ? WINE : INDIGO);
 }
 export function drawHero(h: Hero, sx: number, sy: number): void {
-  const p = heroPose(h), t = game.atime, by = Math.round(p.bob + p.crouch), L = p.lean, blood = save.branch === 'blood', rage = blood ? rageTier(h) : 0;
+  const p = heroPose(h), t = game.atime, by = Math.round(p.bob + p.crouch), L = p.lean, blood = save.branch === 'blood', rune = save.branch === 'rune', rage = blood ? rageTier(h) : 0;
+  const blade: Blade = blood ? 'jagged' : rune ? 'rune' : null;
   g.save(); g.translate(sx, sy); g.scale(h.face, 1);
   if (p.rot) { g.translate(0, -6); g.rotate(p.rot); g.translate(0, 6); }
   for (let i = 0; i < 7; i++) { const xx = -3 - i * 2.6 - p.speed * i * 0.4 + L * 0.4, yy = -29 + by + Math.sin(t * 10 - i * 0.9) * (0.6 + i * 0.4) + i * 0.7; px(xx, yy, 3, 2, i < 3 ? '#ff7a2a' : i < 5 ? '#e8551f' : '#b83c18'); }
   if (blood) cloak(L, by, t, p.speed);
+  if (rune) { wisps(t, by, true); coatBack(L, by, t, p.speed); }
   leg(-3 + p.legB * 0.4, by, p.legB, '#16121f');
   px(-6 + L * 0.5, -26 + by, 3, 9, '#251c33');
   px(-7 + L * 0.3, -17 + by, 5, 9, '#271d36');
   px(-5 + L * 0.5, -28 + by, 10, 15, '#2e2440'); px(-5 + L * 0.5, -28 + by, 10, 2, '#463a5e'); px(1 + L * 0.5, -27 + by, 2, 13, '#ffb347');
   px(-5 + L * 0.5, -15 + by, 10, 2, '#6b3f2a'); px(L * 0.5, -15 + by, 2, 2, '#ffd27a');
   leg(1 + p.legA * 0.4, by, p.legA, '#1d1828');
+  if (rune) { coatFront(L, by); runeArm(L, by, t); }
   const hx = -3 + L, hy = -37 + by;
   px(hx, hy, 8, 8, '#f0c09a'); px(hx, hy + 6, 8, 2, '#d39a74'); px(hx + 5, hy + 3, 1, 2, rage ? BLOOD : '#20141a');
   // 血怒: the eyes glow blood red (docs/ART.md); the far eye shows as a second dot, brighter in the deeper tier
@@ -72,7 +108,8 @@ export function drawHero(h: Hero, sx: number, sy: number): void {
   px(1 + L * 0.6, -29 + by, 6, 4, '#8a8f9c'); px(1 + L * 0.6, -29 + by, 6, 1, '#c9ced8');
   // 血刃: a blood-red bandage down the right (sword) arm with two or three glowing rune dots
   if (blood) { px(2 + L * 0.6, -25 + by, 4, 6, BLOOD); px(2 + L * 0.6, -23 + by, 4, 1, WINE); const lit = rage || bloodFlare() ? '#fff6d8' : '#e8551f'; px(2 + L * 0.6, -24 + by, 2, 1, lit); px(4 + L * 0.6, -21 + by, 2, 1, lit); }
-  if (p.spin) { const a = t * 22; g.globalAlpha *= 0.35; sword(3 + L * 0.6, -26 + by, a - 0.9, blood); sword(3 + L * 0.6, -26 + by, a - 0.45, blood); g.globalAlpha = Math.min(1, g.globalAlpha / 0.35); sword(3 + L * 0.6, -26 + by, a, blood); }
-  else sword(3 + L * 0.6, -26 + by, p.arm, blood);
+  if (p.spin) { const a = t * 22; g.globalAlpha *= 0.35; sword(3 + L * 0.6, -26 + by, a - 0.9, blade); sword(3 + L * 0.6, -26 + by, a - 0.45, blade); g.globalAlpha = Math.min(1, g.globalAlpha / 0.35); sword(3 + L * 0.6, -26 + by, a, blade); }
+  else sword(3 + L * 0.6, -26 + by, p.arm, blade);
+  if (rune) wisps(t, by, false);
   g.restore();
 }

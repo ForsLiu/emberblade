@@ -1,5 +1,6 @@
 // Run flow: rooms and waves, room clear and the door to the next room, result and game over, the per-step update, the title demo and the fixed-step tick.
 import { resetBlood } from './blood';
+import { resetRune, runeTick } from './rune';
 import { moveK } from './afflict';
 import { pickForgotten } from './fall';
 import { fmt, TXT } from './text';
@@ -67,7 +68,7 @@ function collectLeftovers(): void { for (const it of W.items) if (!it.got) picku
  */
 export function enterRoom(n: number): void {
   collectLeftovers();
-  W.ents = []; W.projs = []; W.parts = [];
+  W.ents = []; W.projs = []; W.parts = []; resetRune();
   game.room = clamp(Math.floor(n), 0, rooms().length - 1);
   Object.assign(game, { wave: -1, waveDelay: 0, cleared: false, doorOpen: false, focus: null, boss: null, camX: 0 });
   const h = W.hero!;
@@ -104,7 +105,7 @@ export function resetRun(keepTrip = false): void {
   endDojo(); stopRun(); // any new run leaves the 修炼场 and puts the save back (BACKLOG 41)
   W.ents = []; W.projs = []; W.parts = []; W.items = []; W.nums = [];
   resetStats(seedRun(), keepTrip);
-  W.hero = makeHero(); resetBlood();
+  W.hero = makeHero(); resetBlood(); resetRune();
   // time and lastNote restart too: the note throttle (冷却中 / 魔力不足) decides whether a note pops up, and the note's
   // jitter draws from the game stream, so a leftover clock from menus or the last run would change the replay.
   // atime as well: the input buffer window compares against it, and float rounding at a large atime moves the window.
@@ -151,7 +152,7 @@ export function update(dt: number): void {
   if (game.freeSkills && hero) { hero.mp = hero.maxMp; const cds = hero.cds as Record<string, number>; for (const k in cds) cds[k] = 0; }
   if (dbg.boxes.length) { for (const b of dbg.boxes) b.life -= dt; dbg.boxes = dbg.boxes.filter((b) => b.life > 0); }
   if (game.dojo) { dojoClock(dt); runStep(dt); } else if (!game.gate) botStep(); // the 修炼场 has its own clock and sequence bot (BACKLOG 42)
-  updateHero(hero, dt);
+  updateHero(hero, dt); runeTick(dt);
   for (const e of W.ents) updateMon(e, dt);
   separate();
   for (const e of W.ents) if (e.kind !== 'prop' && e.end !== 'leave' && e.end !== 'flee') phys(e, dt, moveK(e)); // props and a lit or yielding boss leaving move on their own (logic/props.ts, logic/bossEnd.ts)

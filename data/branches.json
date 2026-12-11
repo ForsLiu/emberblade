@@ -13,14 +13,20 @@
     },
     "bot": { "cleaveAbove": 0.35, "dashBelow": 0.5, "dashCrowd": 2, "dashReach": 120 } },
   "rune": { "name": "灵阵师", "master": "morgan", "line": "在地上布法阵、召亡灵", "col": "#bcd7ff",
+    "core": { "ghost": { "name": "剑灵附体", "t": 0.28, "box": [0, 66, 18, 0, 50], "mult": 0.9, "knock": 60, "stun": 0.4 },
+              "circle": { "max": 4, "ahead": 50, "rx": 46, "ry": 16, "life": 10, "blink": 2, "tick": 0.5, "inBuff": 0.15 } },
     "skills": {
-      "Q": { "name": "冰魂阵", "from": "class" },
-      "W": { "name": "镇魂斩", "from": "class" },
+      "Q": { "name": "冰魂阵", "from": "class", "mp": 35, "cd": 5, "dur": 0.4, "cancel": 0.3, "armor": false, "inv": null,
+             "circle": { "t": 0.16, "kind": "ice", "erupt": { "mult": 1.2, "knock": 30, "lift": 160, "stun": 0.4 }, "status": "slow", "freeze": 0.08 } },
+      "W": { "name": "镇魂斩", "from": "class", "mp": 50, "cd": 10, "dur": 0.62, "cancel": 0.48, "armor": [0, 0.22], "inv": null,
+             "hits": [{ "t": 0.18, "box": [0, 56, 18, 0, 50], "mult": 1.8, "knock": 120, "stun": 0.5, "stop": 0.09, "heavy": true }],
+             "detonate": { "t": 0.2, "scale": 1.15, "mult": 2.6, "knock": 120, "lift": 220, "stun": 0.6, "heavy": true } },
       "E": { "name": "炎魂阵", "from": "foreman" },
       "R": { "name": "亡骑召唤", "from": "baul" },
       "T": { "name": "瘟魂阵", "from": "ch2" },
       "G": { "name": "缚灵锁", "from": "ch2" }
-    } },
+    },
+    "bot": { "refresh": 3, "detonateFilled": 2, "detonateAny": 3, "reach": 120 } },
   "saint": { "name": "剑圣", "master": "katherine", "line": "远处斩出剑光，近处快速连斩，换剑就换手感", "col": "#fff6d8",
     "skills": {
       "Q": { "name": "瞬刃", "from": "class" },

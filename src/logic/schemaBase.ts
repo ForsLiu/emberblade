@@ -1,0 +1,31 @@
+// Shared pieces of the data schemas (logic/schema.ts, logic/branchSchema.ts): numbers, attack boxes, hits and moves.
+import { z } from 'zod';
+
+export const num = z.number();
+export const opt = num.optional();
+export const prob = num.min(0).max(1);
+
+/** Attack box: [near edge in front, far edge in front, depth, bottom height, top height]. */
+export const Box = z.tuple([num, num, num, num, num]);
+/** `heavy`: a heavy hit (重击) pushes the boss farther and interrupts its wind-ups (BACKLOG 16). */
+export const hitFields = { mult: opt, knock: opt, lift: opt, stun: opt, stop: opt, shake: opt, heavy: z.boolean().optional() };
+export const HitSpec = z.object(hitFields);
+export const MeleeHit = z.object({ t: num, box: Box, ...hitFields });
+/** `once`: each enemy is hit at most once per cast (饮血突进, BACKLOG 46). */
+export const MultiSpec = z.object({ from: num, to: num, every: num, box: Box, once: z.boolean().optional(), ...hitFields });
+export const WaveSpec = z.object({ t: num, speed: num, range: num, ...hitFields });
+export const SlamSpec = z.object({ mult: num, range: num, depth: num, lift: num, heavy: z.boolean().optional(), wave: z.object({ mult: num, speed: num, range: num }).optional() });
+/** A move or skill. Times are in seconds from the start of the move. */
+export const moveFields = {
+  name: z.string(), dur: num, cancel: num,
+  /** [start, end, speed] of the forward lunge. */
+  lunge: z.tuple([num, num, num]).optional(),
+  hits: z.array(MeleeHit).optional(),
+  /** [start, end] of invincibility (null: none). */
+  inv: z.tuple([num, num]).nullable().optional(),
+  /** Super armor: the whole move (true), none (false) or [start, end] (docs/PILLARS.md 状态提示). */
+  hop: opt, armor: z.union([z.boolean(), z.tuple([num, num])]).optional(), move: opt,
+  multi: MultiSpec.optional(), wave: WaveSpec.optional(), slam: SlamSpec.optional(),
+};
+export const MoveSpec = z.object(moveFields);
+export const SkillSpec = z.object({ ...moveFields, mp: num, cd: num });
