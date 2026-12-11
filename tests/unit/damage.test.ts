@@ -126,7 +126,10 @@ describe('data', () => {
 describe('the one place', () => {
   it('no other file in src/logic multiplies an attack by a multiplier, and the old random spread is gone', () => {
     const dir = join(__dirname, '../../src/logic'), bad: string[] = [];
-    const atkTimesMult = /\b\w*[aA]tk\w*(\(\))?\s*\*[^;\n]*\bmult\b|\bmult\b[^;\n]*\*\s*[\w.!]*[aA]tk\b/;
+    const atkTimesMult = /\b\w*[aA]tk\w*(\(\))?[!)\s]*\*[^;\n]*\bmult\b|\bmult\b[^;\n]*\*\s*[\w.!(]*[aA]tk\b/;
+    // the check catches the old ways of writing it (combat.ts and afflict.ts before BACKLOG 62)
+    for (const old of ['let dmg = (fromHero ? heroAtk() : a.atk!) * (h.mult || 1), crit = false;', 'Math.max(1, Math.round(atk * W.D.status[k].mult * (1 + vulnOf(e))))', 'Math.round(heroAtk() * (h0.mult || 1) * (c ? 1.6 : 1))'])
+      expect(atkTimesMult.test(old), old).toBe(true);
     for (const f of readdirSync(dir)) {
       if (!f.endsWith('.ts') || f === 'damage.ts') continue;
       const src = readFileSync(join(dir, f), 'utf8');

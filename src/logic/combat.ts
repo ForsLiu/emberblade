@@ -63,7 +63,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   const hero = W.hero, fromHero = a.team === 0;
   const key = src ?? hero?.mkey ?? 'other';
   // the number comes from the one damage formula (BACKLOG 62): poison and break, 血怒, a circle and 连斩心得 add up as "deal more"
-  const terms = fromHero ? heroTerms(t as Mon, h.mult || 1, key) : monTerms(a, h.mult || 1), crit = terms.crit > 1;
+  const terms = fromHero ? heroTerms(t as Mon, h.mult || 1, key) : monTerms(a, h.mult || 1, t), crit = terms.crit > 1;
   const post = t.kind === 'dummy', endless = t.kind === 'post' && t.post?.hp === null; // a 修炼场 post with unlimited HP counts the damage number (BACKLOG 41)
   const dmg = directDmg(terms); if (fromHero && !post) recordDmg(key, endless ? dmg : Math.min(dmg, Math.max(0, t.hp)));
   if (fromHero && t.kind === 'post') trainHit(key); // 训练场 (BACKLOG 49): the first trial-skill hit on a post

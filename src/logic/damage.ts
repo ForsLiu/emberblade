@@ -71,9 +71,8 @@ export function heroTerms(t: Mon, mult: number, key: string | null | undefined):
 const isMag = (a: Attacker): boolean => a.mag ?? ('bid' in a && !!(a as Mon).bid ? !!bossOf(a as Mon).attacks[(a as Mon).mv]?.mag : false);
 
 /** A monster hit on the hero: monster attack, main 1, no crit, no "deal more", the hero's defense against the monster's level. */
-export function monTerms(a: Attacker, mult: number): DmgTerms {
-  // the hero is the only one monsters hit
-  return { mult, atk: a.atk ?? 0, main: 1, crit: 1, up: 0, def: W.hero ? defOf(W.hero, isMag(a)) : 0, lv: a.lv ?? 1 };
+export function monTerms(a: Attacker, mult: number, t: { pdef?: number; mdef?: number } | null = W.hero): DmgTerms {
+  return { mult, atk: a.atk ?? 0, main: 1, crit: 1, up: 0, def: t ? defOf(t, isMag(a)) : 0, lv: a.lv ?? 1 };
 }
 
 /** One tick of a damage-over-time ailment: `mult` × attack × (1 + "deal more"), rounded, at least 1 (SPEC 4. reworks it in BACKLOG 68). */
