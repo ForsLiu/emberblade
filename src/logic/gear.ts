@@ -3,6 +3,7 @@ import { fixForgot } from './fall';
 import { fixFlags } from './flags';
 import { cleanName } from './story';
 import { fixCls } from './classes';
+import { fixBranch } from './branch';
 import { random } from './rng';
 import { fmt, TXT } from './text';
 import { W, save, sfx, writeSave, type BagEntry } from './state';
@@ -86,6 +87,7 @@ export function fixSave(): void {
   fixForgot(); fixFlags();
   save.name = cleanName(save.name);
   save.cls = fixCls(save.cls); // saves from before BACKLOG 43 have no class: 剑士
+  save.branch = fixBranch(save.branch); // saves from before BACKLOG 44 have no branch: not changed class yet
   // saves from before BACKLOG 12 have no flag: any progress counts as a started game
   save.finished = save.finished === true;
   save.started = save.started === true || save.finished || save.cleared > 0 || save.gold > 0 || save.bag.length > 1;

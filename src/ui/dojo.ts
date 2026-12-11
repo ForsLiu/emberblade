@@ -10,9 +10,11 @@ import { wornEntry } from '../logic/gear';
 import { resize, view } from '../render/screen';
 import { $ } from './dom';
 import { ui } from './uiState';
-import { hideOv, toTitle } from './overlays';
+import { hideOv, syncSkillNames, toTitle } from './overlays';
 import { toTown } from './scenes';
 import { refreshStats, statsBlock } from './dojoStats';
+import { setBranch } from '../logic/branch';
+import { BRANCH_IDS, type BranchId } from '../logic/data';
 
 const panel = (): HTMLElement => $('dojo');
 let built = false, shown = false, frames = 0;
@@ -63,6 +65,8 @@ function build(): void {
     check('dkHit', T.hitBack, (v) => setPost({ hitBack: v })),
     el('h4', { textContent: T.hero }),
     ...HERO_SW.map(([k, t]) => check('dk_' + k, T[t] as string, (v) => setHeroSw({ [k]: v }))),
+    // 职业和分支 (BACKLOG 44): the base class is always 剑士 in M3; the branch goes on the save copy
+    el('label', {}, T.branch, select('dkBranch', [['', T.noBranch], ...BRANCH_IDS.map((b): [string, string] => [b, W.D.branches[b].name])], (v) => dojoBranch((v || null) as BranchId | null))),
     el('h4', { textContent: T.gear }),
     ...SLOTS.map((slot) => el('label', {}, TXT.slots[slot], select('dkGear_' + slot, equipOpts(slot), (v) => setGear(slot, Number(v))))),
     el('label', {}, T.lv, select('dkLv', lvOpts, (v) => setLv(Number(v)))),
@@ -91,6 +95,7 @@ export function sync(): void {
     $<HTMLInputElement>('dkArmor').checked = P.armor; $<HTMLInputElement>('dkJuggle').checked = P.juggle; $<HTMLInputElement>('dkHit').checked = P.hitBack;
   }
   for (const [k] of HERO_SW) $<HTMLInputElement>('dk_' + k).checked = run.hero[k];
+  $<HTMLSelectElement>('dkBranch').value = save.branch ?? '';
   for (const slot of SLOTS) { const b = save.bag[save.worn[slot]]; $<HTMLSelectElement>('dkGear_' + slot).value = String(b && W.D.equipment[b.id]?.slot === slot ? b.id : -1); }
   $<HTMLSelectElement>('dkLv').value = String(wornEntry('weapon')?.lv ?? 0);
   refreshStats();
@@ -115,10 +120,14 @@ export function updateDojoPanel(): void {
   if (on) sync();
 }
 
-/** The 修炼场 button on the title and in 落星镇 (only with ?dev). */
-export function enterDojo(learnAll = false): void {
+/** Changes the branch on the save copy (the panel, `?dev&dojo&branch=`, `__game.branch`); the skill buttons follow. */
+export function dojoBranch(b: BranchId | null): void { setBranch(b); syncSkillNames(); }
+
+/** The 修炼场 button on the title and in 落星镇 (only with ?dev); `branch` picks one on the save copy (BACKLOG 44). */
+export function enterDojo(learnAll = false, branch?: BranchId | null): void {
   if (!document.body.classList.contains('dev')) return;
   startDojo(ui.curOv === 'ovTown' ? 'town' : 'title', learnAll);
+  if (branch !== undefined) dojoBranch(branch);
   hideOv(); updateDojoPanel(); sync();
 }
 /** 离开: back to where the 修炼场 was entered from, with the save as it was. */

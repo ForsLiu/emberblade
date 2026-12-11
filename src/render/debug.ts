@@ -48,7 +48,7 @@ export function drawFrameData(): void {
   const hero = W.hero;
   if (!hero) return;
   const d = hero.state === 'move' ? hero.move : null;
-  if (d) game.lastMove = { name: String(d.name || hero.mkey), dur: d.dur || 0.01, cancel: d.cancel || 0, hits: (d.hits || []).map((h) => h.t).concat(d.wave ? [d.wave.t] : []), multi: d.multi ? [d.multi.from, d.multi.to] : null, mt: hero.mt, live: true, inv: d.inv ? [d.inv[0], d.inv[1]] : null, armor: !!d.armor };
+  if (d) game.lastMove = { name: String(d.name || hero.mkey), dur: d.dur || 0.01, cancel: d.cancel || 0, hits: (d.hits || []).map((h) => h.t).concat(d.wave ? [d.wave.t] : []), multi: d.multi ? [d.multi.from, d.multi.to] : null, mt: hero.mt, live: true, inv: d.inv ? [d.inv[0], d.inv[1]] : null, armor: d.armor === true ? true : Array.isArray(d.armor) ? [d.armor[0], d.armor[1]] : false };
   else if (game.lastMove) game.lastMove.live = false;
   const L = game.lastMove, bx = 10, by = view.top + VH - 28, bw = 140;
   if (game.frozen) T(ui.touchMode ? '画面已冻结 · 点“下一帧”逐帧前进' : '画面已冻结 · 按 N 或点“下一帧”逐帧前进', view.w / 2, view.top + 62, 7, '#7fd7ff', 'center', 800);
@@ -63,7 +63,8 @@ export function drawFrameData(): void {
   if (L.live) R(X(L.mt) - 0.75, by - 3, 1.5, 10, '#ffffff');
   // status row: invincible window in white, super armor in red-yellow (same colours as the outlines)
   R(bx, by + 7, bw, 2, '#2a2133');
-  if (L.armor) R(bx, by + 7, bw, 2, statusColor('armor')!);
+  if (L.armor === true) R(bx, by + 7, bw, 2, statusColor('armor')!);
+  else if (L.armor) R(X(L.armor[0]), by + 7, Math.max(1, X(L.armor[1]) - X(L.armor[0])), 2, statusColor('armor')!);
   if (L.inv) R(X(L.inv[0]), by + 7, Math.max(1, X(L.inv[1]) - X(L.inv[0])), 2, INV_WHITE);
   T('红：判定  蓝：可取消  白：当前', bx, by + 13, 4.5, '#c4b5d0', 'left', 700);
   T('下行  白：无敌  红黄：霸体', bx, by + 19, 4.5, '#c4b5d0', 'left', 700);

@@ -1,0 +1,29 @@
+{
+  "blood": { "name": "血刃", "master": "ulf", "line": "越残血越狠，打人回血", "col": "#b3202a",
+    "skills": {
+      "Q": { "name": "裂骨斩", "from": "class" },
+      "W": { "name": "饮血突进", "from": "class" },
+      "E": { "name": "狂吼", "from": "foreman" },
+      "R": { "name": "血雾", "from": "baul" },
+      "T": { "name": "血誓", "from": "ch2" },
+      "G": { "name": "断头台", "from": "ch2" }
+    } },
+  "rune": { "name": "灵阵师", "master": "morgan", "line": "在地上布法阵、召亡灵", "col": "#bcd7ff",
+    "skills": {
+      "Q": { "name": "冰魂阵", "from": "class" },
+      "W": { "name": "镇魂斩", "from": "class" },
+      "E": { "name": "炎魂阵", "from": "foreman" },
+      "R": { "name": "亡骑召唤", "from": "baul" },
+      "T": { "name": "瘟魂阵", "from": "ch2" },
+      "G": { "name": "缚灵锁", "from": "ch2" }
+    } },
+  "saint": { "name": "剑圣", "master": "katherine", "line": "远处斩出剑光，近处快速连斩，换剑就换手感", "col": "#fff6d8",
+    "skills": {
+      "Q": { "name": "瞬刃", "from": "class" },
+      "W": { "name": "裂空波", "from": "class" },
+      "E": { "name": "破甲刺", "from": "foreman" },
+      "R": { "name": "流光连斩", "from": "baul" },
+      "T": { "name": "剑雨", "from": "ch2" },
+      "G": { "name": "回天斩", "from": "ch2" }
+    } }
+}

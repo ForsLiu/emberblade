@@ -9,7 +9,7 @@ export interface Joy { active: boolean; x: number; y: number; id: number | null;
 export const keys: Record<string, boolean> = {};
 /** Axes and run flag (from keys or joystick), held actions, and the buffered action press with its game time. */
 export const inp = { ax: 0, ay: 0, run: false, held: {} as Record<string, boolean>, buf: null as Action | null, bufT: 0, joy: { active: false, x: 0, y: 0, id: null } as Joy };
-export const KEYMAP: Record<string, Action> = { KeyX: 'atk', KeyJ: 'atk', KeyC: 'jump', Space: 'jump', KeyK: 'jump', KeyZ: 'back', KeyL: 'back', KeyA: 'A', KeyS: 'S', KeyD: 'D', KeyF: 'F' };
+export const KEYMAP: Record<string, Action> = { KeyX: 'atk', KeyJ: 'atk', KeyC: 'jump', Space: 'jump', KeyK: 'jump', KeyZ: 'back', KeyL: 'back', KeyA: 'A', KeyS: 'S', KeyD: 'D', KeyF: 'F', KeyQ: 'Q', KeyW: 'W', KeyE: 'E', KeyR: 'R', KeyT: 'T', KeyG: 'G' };
 /** Double-tap run detection: last arrow press and the current run direction. */
 export const tap = { last: { dir: 0, t: 0 }, runDir: 0 };
 

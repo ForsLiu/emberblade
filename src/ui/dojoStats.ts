@@ -3,6 +3,7 @@
 import { W } from '../logic/state';
 import { TXT } from '../logic/text';
 import { dojoExport } from '../logic/dojo';
+import { isSkillKey, skillSpec } from '../logic/branch';
 import { armTimer, clearDojoStats, dojoStats } from '../logic/dojoStats';
 import { $ } from './dom';
 
@@ -11,7 +12,7 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLEl
 }
 const NUMS = ['total', 'dps', 'maxCombo', 'maxHit', 'interrupts'] as const;
 /** A move key as the table shows it: the skill's name for A–F, the key itself for the basic moves. */
-const moveName = (k: string): string => (W.D.skills as Record<string, { name?: string }>)[k]?.name ?? k;
+const moveName = (k: string): string => (isSkillKey(k) ? skillSpec(k)?.name : undefined) ?? k;
 
 /** Copies the export JSON to the clipboard (when the browser allows it) and downloads it as a file. Returns the JSON. */
 export function exportStats(): string {

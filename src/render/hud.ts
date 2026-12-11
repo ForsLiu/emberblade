@@ -11,6 +11,7 @@ import { cx, S, view } from './screen';
 import { $ } from '../ui/dom';
 import { knownSkills } from '../logic/absorb';
 import { heroName } from '../logic/story';
+import { branchName, skillSpec } from '../logic/branch';
 
 const FONT = '"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif';
 /** Outlined text at logical coordinates. */
@@ -25,7 +26,8 @@ export function drawHUD(): void {
   const hero = W.hero, D = W.D;
   if (!hero) return;
   R(5, 5, 22, 22, '#0b0810'); R(6, 6, 20, 20, '#2e2440'); R(11, 11, 10, 10, '#f0c09a'); R(10, 8, 12, 4, '#e9e3da'); R(9, 10, 3, 6, '#e9e3da'); R(18, 14, 2, 2, '#20141a'); R(10, 21, 12, 3, '#ff6a2a');
-  T(heroName(), 30, 9, 6.5, '#efe6d8', 'left', 800);
+  const nm = heroName(); T(nm, 30, 9, 6.5, '#efe6d8', 'left', 800);
+  T(branchName(), 30 + cx.measureText(nm).width / S + 4, 9, 5, '#cbbfd6', 'left', 700); // the branch next to the name (BACKLOG 44; 剑士 before changing class)
   bar(30, 14, 112, 6, hero.hp / hero.maxHp, '#d83a3a', '#ff8a7a'); T(Math.ceil(hero.hp) + ' / ' + hero.maxHp, 145, 17, 5, '#ffd6d0', 'left', 700);
   bar(30, 22, 112, 3, hero.mp / hero.maxMp, '#3a6ad8', '#9cc2ff'); T(Math.floor(hero.mp) + ' / ' + hero.maxMp, 145, 23.5, 5, '#cfe0ff', 'left', 700);
   const eq = curEquip();
@@ -50,7 +52,7 @@ export function drawHUD(): void {
     const ks = knownSkills(), x0 = view.w / 2 - ks.length * 15.5 + 2, y0 = view.top + VH - 29;
     ks.forEach((k, i) => {
       // only learned skills get a slot (BACKLOG 24)
-      const sk = D.skills[k]; if (!sk) return; const x = x0 + i * 31, y = y0, lack = hero.mp < sk.mp, cd = hero.cds[k] || 0;
+      const sk = skillSpec(k); if (!sk) return; const x = x0 + i * 31, y = y0, lack = hero.mp < sk.mp, cd = hero.cds[k] || 0;
       R(x, y, 27, 25, 'rgba(11,8,16,.86)'); cx.strokeStyle = lack ? '#7a3030' : '#5a4a6a'; cx.lineWidth = Math.max(1, S * 0.6); cx.strokeRect(x * S, y * S, 27 * S, 25 * S);
       T(String(sk.name).slice(0, 3), x + 13.5, y + 11, 5.5, lack ? '#8f8296' : '#efe6d8', 'center', 800); T(k, x + 2.5, y + 4.5, 4.5, '#ffb347', 'left', 900); T(String(sk.mp), x + 25, y + 21, 4.5, lack ? '#ff7a7a' : '#8ab4ff', 'right', 800);
       if (cd > 0) { const fr = clamp(cd / sk.cd, 0, 1); R(x, y + 25 * (1 - fr), 27, 25 * fr, 'rgba(4,2,8,.7)'); T(String(Math.ceil(cd)), x + 13.5, y + 13, 8, '#ffffff', 'center', 900); }

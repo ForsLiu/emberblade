@@ -212,7 +212,7 @@ describe('the end of the fight', () => {
 
   it('their lines are in story.json by the right speakers; the data is the card', () => {
     const B = W.D.bosses.baul;
-    expect([B.enter, B.wake, B.endLines, B.fleeLines, B.afterLines, B.rescues, B.skill, B.end, B.seat, B.card]).toEqual(['d5.offer', ['d5.fight', 'd5.again'], ['d5.yield'], ['d5.leave'], ['d5.toby', 'd5.feed'], 'toby', null, 'yield', true, true]);
+    expect([B.enter, B.wake, B.endLines, B.fleeLines, B.afterLines, B.rescues, B.skill, B.end, B.seat, B.card]).toEqual(['d5.offer', ['d5.fight', 'd5.again'], ['d5.yield'], ['d5.leave'], ['d5.toby', 'd5.feed'], 'toby', 'R', 'yield', true, true]); // R: the branch skill (BACKLOG 44)
     expect(['d5.offer', 'd5.fight', 'd5.again', 'd5.yield', 'd5.leave', 'd5.toby', 'd5.feed'].map((k) => storyLine(k)?.who)).toEqual(['baul', 'baul', 'baul', 'baul', 'baul', 'toby', 'hero']);
     expect(Object.keys(B.attacks)).toEqual(['volley', 'ram', 'barrage']);
     expect([B.attacks.volley.sig, B.attacks.barrage.rage, B.attacks.barrage.safe, B.attacks.barrage.safeW]).toEqual([true, true, 2, 64]);

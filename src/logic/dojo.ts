@@ -201,9 +201,9 @@ export function dojoInfo() {
   };
 }
 
-/** The 导出 object (BACKLOG 42): branch (null: not chosen yet, BACKLOG 44), worn gear (equipment ids and names), weapon level, then the damage stats. */
+/** The 导出 object (BACKLOG 42): branch (null: not changed class, BACKLOG 44), worn gear (equipment ids and names), weapon level, then the damage stats. */
 export function dojoExport() {
   const gear = Object.fromEntries(SLOTS.map((slot) => { const b = save.bag[save.worn[slot]], q = b && W.D.equipment[b.id]; return [slot, q ? { id: b.id, name: q.name } : null]; }));
-  return { branch: null as string | null, gear, lv: wornEntry('weapon')?.lv ?? 0, ...dojoStats() };
+  return { branch: save.branch as string | null, gear, lv: wornEntry('weapon')?.lv ?? 0, ...dojoStats() };
 }
 export type DojoExport = ReturnType<typeof dojoExport>;

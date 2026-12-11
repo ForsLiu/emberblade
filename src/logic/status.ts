@@ -15,12 +15,15 @@ export type Status = 'inv' | 'armor' | null;
 export function statusOf(e: Actor): Status {
   if (e.dead) return null;
   if (e.state === 'spawn' || e.inv > 0) return 'inv';
-  if (e.kind === 'hero') return game.dojo?.hero.inv ? 'inv' : e.state === 'move' && e.move?.armor ? 'armor' : null;
+  if (e.kind === 'hero') return game.dojo?.hero.inv ? 'inv' : e.state === 'move' && moveArmor(e.move?.armor, e.mt) ? 'armor' : null;
   if (inert(e.kind)) return null;
   if (e.kind === 'post') return e.post?.armor ? 'armor' : null; // a 修炼场 post: its 霸体 switch, the whole time (BACKLOG 41)
   const armor = e.kind === 'boss' ? bossOf(e).armor : W.D.monsters[e.kind].armor;
   return (armor as string[] | undefined)?.includes(e.state) ? 'armor' : null;
 }
+
+/** A move's `armor` at `t` s into it: the whole move (true), none, or a [start, end] window (BACKLOG 44, data/branches.json). */
+export const moveArmor = (a: boolean | [number, number] | undefined, t: number): boolean => a === true || (Array.isArray(a) && t >= a[0] && t <= a[1]);
 
 /** An elite monster (data `elite`, BACKLOG 32): armored only in its `armor` states, its armored wind-up can be interrupted. */
 export const isElite = (e: Actor): boolean => e.kind !== 'hero' && !noData(e.kind) && e.kind !== 'boss' && !!W.D.monsters[e.kind]?.elite;
