@@ -30,8 +30,8 @@ export function showRoster(): void {
   let empty = 0;
   r.slots.forEach((s, i) => {
     if (!s || !filled(r, i)) {
-      empty++;
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'card empty'; b.dataset.new = String(i); b.textContent = R.empty;
+      // the first empty card is the highlighted one, so Enter on the panel starts a new character (BACKLOG 60)
+      const b = document.createElement('button'); b.type = 'button'; b.className = empty++ ? 'card empty' : 'card empty pri'; b.dataset.new = String(i); b.textContent = R.empty;
       box.append(b); return;
     }
     const L = cardLines(s, r.at[i]), d = document.createElement('div'); d.className = 'card'; d.dataset.slot = String(i); d.setAttribute('role', 'button');

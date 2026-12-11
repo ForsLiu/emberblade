@@ -41,7 +41,13 @@ describe('old save', () => {
     loadSave(); expect(roster.data.slots.every((s) => s === null)).toBe(true); expect(continueSlot()).toBeNull(); expect(roster.cur).toBeNull();
     store[OLD_SAVE_KEY] = JSON.stringify(newSave()); loadSave(); expect(roster.data.slots[0]).toBeNull();
   });
-  it('once the roster is stored, the old key is not read again', () => {
+  it('a save from before `started` with only gold or gear still becomes character 1', () => {
+    store[OLD_SAVE_KEY] = JSON.stringify({ gold: 50, cleared: 0 }); loadSave();
+    expect(roster.cur).toBe(0); expect(save.gold).toBe(50); expect(continueSlot()).toBe(0);
+    store[OLD_SAVE_KEY] = JSON.stringify({ gold: 0, cleared: 0, bag: [0, 1] }); loadSave();
+    expect(roster.cur).toBe(0); expect(save.bag.length).toBe(2);
+  });
+    it('once the roster is stored, the old key is not read again', () => {
     store[ROSTER_KEY] = JSON.stringify(emptyRoster()); store[OLD_SAVE_KEY] = JSON.stringify(oldSave());
     loadSave(); expect(roster.data.slots[0]).toBeNull();
   });

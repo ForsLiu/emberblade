@@ -164,6 +164,9 @@ test('keyboard: Enter / Space go through the menus', async ({ browser }) => {
   const errors = collectErrors(page);
   await openGame(page);
   await page.keyboard.press('Enter');
+  // BACKLOG 60: 选择角色; the first 新建角色 card is highlighted and Enter presses it
+  await expect(page.locator('#ovRoster')).toHaveClass(/show/);
+  await page.keyboard.press('Enter');
   // BACKLOG 36: the naming panel comes first; its box has focus and Enter confirms the name
   await expect(page.locator('#ovName')).toHaveClass(/show/);
   await page.keyboard.press('Enter');

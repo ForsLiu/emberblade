@@ -12,10 +12,11 @@ import { PEOPLE } from './story';
 export interface Roster { slots: (Save | null)[]; at: number[]; last: number | null; mute: boolean }
 
 /** The stored roster, and the slot the live save belongs to (null: none picked yet, e.g. on a fresh title screen). */
-export const roster: { data: Roster; cur: number | null } = { data: emptyRoster(), cur: null };
+/** `data` starts empty (no slots) until ui/persist.ts loads the stored roster, sized by data/hero.json `slots`. */
+export const roster: { data: Roster; cur: number | null } = { data: { slots: [], at: [], last: null, mute: false }, cur: null };
 
 export const slotCount = (): number => W.D.hero.slots;
-export function emptyRoster(n = W.D?.hero?.slots ?? 6): Roster { return { slots: Array.from({ length: n }, () => null), at: Array.from({ length: n }, () => 0), last: null, mute: false }; }
+export function emptyRoster(n = slotCount()): Roster { return { slots: Array.from({ length: n }, () => null), at: Array.from({ length: n }, () => 0), last: null, mute: false }; }
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 
@@ -41,8 +42,9 @@ export function migrate(old: unknown): Roster {
   const r = emptyRoster();
   if (!isObj(old)) return r;
   r.mute = old.mute === true;
-  if (old.started === true || (typeof old.cleared === 'number' && old.cleared > 0)) {
-    // M1 saves predate `started`: one with a clear counts as started
+  // saves from before BACKLOG 12 have no `started`: any progress counts, as in fixSave (logic/gear.ts)
+  const num = (v: unknown): number => (typeof v === 'number' ? v : 0);
+  if (old.started === true || old.finished === true || num(old.cleared) > 0 || num(old.gold) > 0 || (Array.isArray(old.bag) && old.bag.length > 1)) {
     r.slots[0] = { ...(old as unknown as Save), started: true }; r.last = 0;
   }
   return r;

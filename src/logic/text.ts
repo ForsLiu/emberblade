@@ -72,12 +72,12 @@ export function textIssues(t: unknown): string[] {
 }
 
 /** Fills `{name}` placeholders: fmt('第 {wave} 波', { wave: 2 }) → '第 2 波'. Unknown placeholders stay as they are. */
+export function fmt(tpl: string, vars: Record<string, string | number>): string {
+  return tpl.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));
+}
 /** Like fmt, for templates with Chinese {placeholders} (fmt's \w only matches ASCII names). */
 export function fill(tpl: string, vars: Record<string, string | number>): string {
   return tpl.replace(/\{([^{}]+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));
-}
-export function fmt(tpl: string, vars: Record<string, string | number>): string {
-  return tpl.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));
 }
 
 /** Tier name for an equipment tier index ('' when out of range). */
