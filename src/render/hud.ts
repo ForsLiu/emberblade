@@ -37,8 +37,8 @@ export function drawHUD(): void {
   bar(30, 14, 112, 6, hero.hp / hero.maxHp, '#d83a3a', '#ff8a7a'); T(Math.ceil(hero.hp) + ' / ' + hero.maxHp, 145, 17, 5, '#ffd6d0', 'left', 700);
   bar(30, 22, 112, 3, hero.mp / hero.maxMp, '#3a6ad8', '#9cc2ff'); T(Math.floor(hero.mp) + ' / ' + hero.maxMp, 145, 23.5, 5, '#cfe0ff', 'left', 700);
   expBar(30, 26.5, 112);
-  drawCircleHud(114, 29.5); // 灵阵师: one lit ring per circle on the ground (BACKLOG 47)
-  drawChainHud(112, 30); // 剑圣: one lit sword per 连斩心得 stack (BACKLOG 48)
+  drawCircleHud(114, 33); // 灵阵师: one lit ring per circle on the ground (BACKLOG 47)
+  drawChainHud(112, 35.5); // 剑圣: one lit sword per 连斩心得 stack (BACKLOG 48)
   const eq = curEquip();
   T(fmt(TXT.hudGold, { gold: save.gold }), 7, 34, 5.5, '#ffd23f', 'left', 800);
   T('+' + weaponLv() + ' ' + eq.name, 7, 42, 5.5, TIER_COL[eq.tier] || '#ffffff', 'left', 800);
