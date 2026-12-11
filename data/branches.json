@@ -28,12 +28,30 @@
     },
     "bot": { "refresh": 3, "detonateFilled": 2, "detonateAny": 3, "reach": 120 } },
   "saint": { "name": "剑圣", "master": "katherine", "line": "远处斩出剑光，近处快速连斩，换剑就换手感", "col": "#fff6d8",
+    "core": { "chain": { "gap": 3, "step": 0.08, "max": 5 },
+      "blades": {
+        "大剑": {},
+        "弯刀": {
+          "atk1": { "dur": 0.27, "cancel": 0.14, "lunge": [0.02, 0.1, 70], "hits": [{ "t": 0.07, "box": [0, 42, 15, 0, 42], "mult": 0.55, "knock": 30, "stun": 0.3 }, { "t": 0.13, "box": [0, 42, 15, 0, 42], "mult": 0.4, "knock": 30, "stun": 0.3 }] },
+          "atk2": { "dur": 0.29, "cancel": 0.15, "lunge": [0.02, 0.1, 70], "hits": [{ "t": 0.08, "box": [0, 44, 15, 0, 42], "mult": 0.6, "knock": 30, "stun": 0.3 }, { "t": 0.14, "box": [0, 44, 15, 0, 42], "mult": 0.4, "knock": 35, "stun": 0.32 }] },
+          "atk3": { "dur": 0.45, "cancel": 0.3, "lunge": [0.04, 0.14, 110], "hits": [{ "t": 0.12, "box": [0, 46, 15, 0, 44], "mult": 0.5, "knock": 30, "stun": 0.3 }, { "t": 0.18, "box": [0, 46, 15, 0, 44], "mult": 0.5, "knock": 30, "stun": 0.3 }, { "t": 0.26, "box": [0, 50, 17, 0, 46], "mult": 0.7, "knock": 150, "stun": 0.5, "stop": 0.08, "heavy": true }] },
+          "dash": { "dur": 0.46, "cancel": 0.3, "lunge": [0, 0.22, 250], "hits": [{ "t": 0.07, "box": [0, 40, 15, 0, 40], "mult": 0.8, "knock": 60, "stun": 0.4 }, { "t": 0.13, "box": [0, 40, 15, 0, 40], "mult": 0.6, "knock": 60, "stun": 0.4 }, { "t": 0.19, "box": [0, 42, 15, 0, 40], "mult": 0.6, "knock": 90, "stun": 0.4 }] },
+          "F": { "waves": [{ "t": 0.1, "mult": 1.5, "speed": 320, "range": 300, "knock": 60, "stun": 0.4 }, { "t": 0.22, "mult": 1.5, "speed": 320, "range": 300, "knock": 60, "stun": 0.4 }] } },
+        "短剑": {
+          "atk1": { "dur": 0.32, "cancel": 0.16, "lunge": [0.02, 0.12, 70], "hits": [{ "t": 0.08, "box": [0, 56, 11, 0, 42], "mult": 0.95, "knock": 35, "stun": 0.42 }] },
+          "atk2": { "dur": 0.34, "cancel": 0.18, "lunge": [0.02, 0.12, 70], "hits": [{ "t": 0.09, "box": [0, 58, 11, 0, 42], "mult": 1.0, "knock": 40, "stun": 0.44 }] },
+          "atk3": { "dur": 0.5, "cancel": 0.34, "lunge": [0.04, 0.16, 130], "hits": [{ "t": 0.16, "box": [0, 66, 11, 0, 44], "mult": 1.6, "knock": 90, "stun": 0.9, "stop": 0.08, "heavy": true }] },
+          "dash": { "dur": 0.46, "cancel": 0.3, "lunge": [0, 0.22, 250], "hits": [{ "t": 0.08, "box": [0, 52, 11, 0, 40], "mult": 1.6, "knock": 80, "stun": 0.6 }] },
+          "F": { "waves": [{ "t": 0.1, "mult": 2.4, "speed": 460, "range": 280, "knock": 50, "stun": 0.9 }] } } } },
     "skills": {
-      "Q": { "name": "瞬刃", "from": "class" },
-      "W": { "name": "裂空波", "from": "class" },
+      "Q": { "name": "瞬刃", "from": "class", "blade": "弯刀", "mp": 30, "cd": 6, "dur": 0.5, "cancel": 0.4, "armor": false, "inv": [0.02, 0.16], "lunge": [0.02, 0.14, 1000],
+             "cut": { "t": 0.26, "depth": 16, "mult": 2.6, "knock": 80, "stun": 0.5 } },
+      "W": { "name": "裂空波", "from": "class", "blade": "大剑", "mp": 60, "cd": 11, "dur": 0.7, "cancel": 0.55, "armor": [0, 0.32], "inv": null,
+             "wave": { "t": 0.32, "mult": 3.8, "speed": 560, "range": 480, "depth": 22, "top": 60, "knock": 140, "stun": 0.6, "heavy": true } },
       "E": { "name": "破甲刺", "from": "foreman" },
       "R": { "name": "流光连斩", "from": "baul" },
       "T": { "name": "剑雨", "from": "ch2" },
       "G": { "name": "回天斩", "from": "ch2" }
-    } }
+    },
+    "bot": { "waveFar": 120, "waveCrowd": 3, "dashFrom": 60, "dashTo": 200 } }
 }

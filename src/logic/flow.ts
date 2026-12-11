@@ -1,6 +1,7 @@
 // Run flow: rooms and waves, room clear and the door to the next room, result and game over, the per-step update, the title demo and the fixed-step tick.
 import { resetBlood } from './blood';
 import { resetRune, runeTick } from './rune';
+import { resetSaint } from './saint';
 import { moveK } from './afflict';
 import { pickForgotten } from './fall';
 import { fmt, TXT } from './text';
@@ -105,7 +106,7 @@ export function resetRun(keepTrip = false): void {
   endDojo(); stopRun(); // any new run leaves the 修炼场 and puts the save back (BACKLOG 41)
   W.ents = []; W.projs = []; W.parts = []; W.items = []; W.nums = [];
   resetStats(seedRun(), keepTrip);
-  W.hero = makeHero(); resetBlood(); resetRune();
+  W.hero = makeHero(); resetBlood(); resetRune(); resetSaint(); // each dungeon starts with 大剑 (BACKLOG 48)
   // time and lastNote restart too: the note throttle (冷却中 / 魔力不足) decides whether a note pops up, and the note's
   // jitter draws from the game stream, so a leftover clock from menus or the last run would change the replay.
   // atime as well: the input buffer window compares against it, and float rounding at a large atime moves the window.

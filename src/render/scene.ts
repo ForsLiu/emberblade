@@ -15,6 +15,7 @@ import { drawBG, drawDoor, vign } from './background';
 import { drawHero } from './heroSprite';
 import { drawBloodTrail, drawCrack, drawRageVignette } from './blood';
 import { drawCircles, drawPillar } from './rune';
+import { drawGash, drawSaintWave, drawStreak } from './saint';
 import { DRAW_MON } from './monsterSprites';
 import { drawEliteShield, drawRock } from './clockGolem';
 import { drawBanner, drawBossArrow, drawHUD, drawNums } from './hud';
@@ -51,7 +52,8 @@ function drawItem(it: Item, cam: number): void {
 }
 function drawProj(p: Proj, cam: number): void {
   const sx = Math.round(p.x - cam);
-  if (p.k === 'wave') {
+  if (p.k === 'wave' && drawSaintWave(p, sx)) { /* 剑圣's waves (BACKLOG 48) */ }
+  else if (p.k === 'wave') {
     const sy = Math.round(p.y - p.z); g.save(); g.translate(sx, sy); g.scale(p.face, 1); g.lineCap = 'round';
     g.strokeStyle = 'rgba(255,122,42,.5)'; g.lineWidth = 7; g.beginPath(); g.arc(-6, 0, 14, -1.2, 1.2); g.stroke();
     g.strokeStyle = '#ffb347'; g.lineWidth = 4; g.beginPath(); g.arc(-6, 0, 14, -1.15, 1.15); g.stroke();
@@ -82,6 +84,8 @@ function drawPart(p: Part, cam: number): void {
   if (p.t === 'spark') { g.fillStyle = p.col; const s = Math.max(1, Math.round(p.size * k + 0.5)); g.fillRect(Math.round(sx), Math.round(sy), s, s); }
   else if (p.t === 'ember') { g.globalAlpha = k; g.fillStyle = p.col; g.fillRect(Math.round(sx), Math.round(sy), p.size, p.size); g.globalAlpha = 1; }
   else if (p.t === 'smoke' || p.t === 'dust') { g.globalAlpha = k * 0.6; ell(sx, sy, p.size, p.size * 0.7, p.col); g.globalAlpha = 1; }
+  else if (p.t === 'streak') drawStreak(p, cam);
+  else if (p.t === 'gash') drawGash(p, cam);
   else if (p.t === 'arc') {
     g.save(); g.translate(Math.round(sx), Math.round(sy)); g.scale(p.face, 1); const r = p.r * (1 + (1 - k) * 0.15), ccw = p.a1 < p.a0; g.lineCap = 'round';
     g.globalAlpha = 0.35 * k; g.strokeStyle = p.col; g.lineWidth = p.w + 3; g.beginPath(); g.arc(0, 0, r, p.a0, p.a1, ccw); g.stroke();

@@ -3,9 +3,10 @@
 import { inert } from './consts';
 import { save, W } from './state';
 import { knownSkills, knows } from './absorb';
-import { branchData, branchSkill, isBranchKey, skillSpec } from './branch';
+import { branchData, branchSkill, isBranchKey, isSkillKey, skillSpec } from './branch';
 import { circles, filledCircles } from './rune';
-import type { BranchKey } from './data';
+import { lastSkill } from './saint';
+import type { BranchKey, SkillKey } from './data';
 import type { Hero, Mon } from './types';
 
 const FREE = ['idle', 'walk', 'run', 'move'];
@@ -43,7 +44,21 @@ export function branchPick(h: Hero): BranchKey | null {
       if (ks.length) return ks.find((x) => CIRCLE_KEYS.indexOf(x) > last) ?? ks[0];
     }
   }
+  if (save.branch === 'saint') {
+    // 连斩心得: not the same branch skill twice running while another skill is ready
+    const ok = (k: BranchKey) => ready(h, k) && (k !== lastSkill() || !knownSkills().some((o) => o !== k && skillOk(h, o)));
+    const near = inFront(h, 0, Infinity, 24).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0], d = near ? Math.abs(near.x - h.x) : Infinity;
+    const W2 = skillSpec('W')?.wave;
+    // 裂空波 at a far target, or into a row of enemies in its line
+    if (W2 && near && ok('W') && ((B.waveFar !== undefined && d > B.waveFar && d <= W2.range) || inFront(h, 0, W2.range, W2.depth ?? 18).length >= (B.waveCrowd ?? Infinity))) return 'W';
+    // 瞬刃 at a target in dash reach
+    if (near && ok('Q') && B.dashFrom !== undefined && B.dashTo !== undefined && d >= B.dashFrom && d <= B.dashTo) return 'Q';
+  }
   return null;
+}
+/** Any skill key `k` can be cast now: learned, off cooldown, enough mana. */
+function skillOk(h: Hero, k: string): boolean {
+  const sk = isSkillKey(k) ? skillSpec(k) : undefined; return !!sk && knows(k as SkillKey) && h.cds[k as SkillKey] <= 0 && h.mp >= sk.mp;
 }
 /** The circle skills in turn order: the next one after the newest circle's, when it is ready. */
 const CIRCLE_KEYS: BranchKey[] = ['Q', 'E', 'T'];

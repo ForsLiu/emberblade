@@ -13,6 +13,7 @@ import { clearDojoStats, dojoStats } from './dojoStats';
 import { SLOTS, type AttackData, type Slot } from './data';
 import type { Hero, Mon, PostCfg } from './types';
 import { resetRune } from './rune';
+import { resetSaint } from './saint';
 
 /** The hero switches on the panel (主角). */
 export interface DojoHero { infMp: boolean; noCd: boolean; inv: boolean; learnAll: boolean }
@@ -120,7 +121,7 @@ export function resetDojo(): void {
   h.hitDone.clear();
   for (const k in h.cds) h.cds[k as keyof Hero['cds']] = 0;
   for (const e of posts()) standUp(e);
-  W.projs = []; W.items = []; resetRune(); // the circles go too (BACKLOG 47)
+  W.projs = []; W.items = []; resetRune(); resetSaint(); // the circles go too (BACKLOG 47); 大剑 in hand, no stacks (BACKLOG 48)
   Object.assign(game, { freeze: 0, slow: 0, combo: 0, comboT: 0, focus: null });
 }
 

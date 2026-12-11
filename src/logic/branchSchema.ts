@@ -1,12 +1,14 @@
 // Swordsman branch data (data/branches.json, SPEC M3 3.–7.) as zod schemas; logic/schema.ts puts it into the game data.
 import { z } from 'zod';
-import { num, opt, prob, Box, hitFields, HitSpec, moveFields } from './schemaBase';
+import { num, opt, prob, Box, hitFields, HitSpec, MeleeHit, WaveSpec, moveFields } from './schemaBase';
 
 /** The branch skill keys in unlock order (SPEC M3 3.), and when each is learned: `class` 转职, `foreman` / `baul` the first clear of that dungeon, `ch2` chapter 2. */
 export const BRANCH_KEYS = ['Q', 'W', 'E', 'R', 'T', 'G'] as const;
 export const BRANCH_FROM = ['class', 'foreman', 'baul', 'ch2'] as const;
 export const BRANCH_IDS = ['blood', 'rune', 'saint'] as const;
 /** The ailments of data/status.json (SPEC M3 4.); keep in step with its keys. */
+/** 剑圣's three swords (SPEC M3 7.); 大剑 is the base moves. */
+export const BLADES = ['大剑', '弯刀', '短剑'] as const;
 export const AIL = z.enum(['slow', 'freeze', 'bind', 'bleed', 'burn', 'poison', 'break']);
 export const CircleSkill = z.object({ t: num, kind: z.enum(['ice', 'fire', 'plague']), erupt: HitSpec, status: AIL, freeze: prob.optional() });
 /**
@@ -24,7 +26,12 @@ export const BranchSkill = z.object({ ...moveFields, name: z.string().min(1), du
    * `status` put on them every tick, `freeze` the chance per tick to freeze them too); `detonate` at `t` s blows up every
    * circle (each hits the enemies inside its ellipse scaled by `scale`), then they are gone.
    */
-  circle: CircleSkill.optional(), detonate: z.object({ t: num, scale: num.positive(), ...hitFields }).optional() }).superRefine((k, ctx) => {
+  circle: CircleSkill.optional(), detonate: z.object({ t: num, scale: num.positive(), ...hitFields }).optional(),
+  /**
+   * BACKLOG 48 (剑圣): `blade` is the sword in hand once the skill is cast (兵器精通); `cut` hits, `t` s in, every enemy the
+   * hero's lunge passed through, within `depth` px of the row (瞬刃).
+   */
+  blade: z.enum(BLADES).optional(), cut: z.object({ t: num, depth: num.positive(), ...hitFields }).optional() }).superRefine((k, ctx) => {
   if (k.dur === undefined) return;
   for (const f of ['cancel', 'mp', 'cd', 'armor', 'inv'] as const) if (k[f] === undefined) ctx.addIssue({ code: 'custom', path: [f], message: '没有填（有效果的技能要写全 cancel、mp、cd、armor、inv）' });
 });
@@ -41,7 +48,16 @@ export const RageTier = z.object({ below: prob, dmg: num.min(1), haste: num.min(
  */
 export const GhostSpec = z.object({ name: z.string().min(1), t: num, box: Box, ...hitFields });
 export const CircleCore = z.object({ max: num.int().min(1), ahead: num, rx: num.positive(), ry: num.positive(), life: num.positive(), blink: num.min(0), tick: num.positive(), inBuff: num.min(0) });
-export const BranchCore = z.object({ rage: z.array(RageTier).optional(), leech: prob.optional(), leechCap: prob.optional(), ghost: GhostSpec.optional(), circle: CircleCore.optional() });
+/**
+ * 剑圣 (BACKLOG 48): `chain` is 连斩心得 — a skill unlike the last one, within `gap` s of its end, adds a stack (at most `max`),
+ * each worth `step` more damage on skill hits; `blades` what the attack chain (atk1–3, dash) and 弧光斩 (F, as `waves`) become
+ * with that sword in hand; a move a sword leaves out stays the base one.
+ */
+export const BladeMove = z.object({ dur: num, cancel: num, lunge: z.tuple([num, num, num]).optional(), hits: z.array(MeleeHit).min(1) });
+export const BladeSet = z.object({ atk1: BladeMove.optional(), atk2: BladeMove.optional(), atk3: BladeMove.optional(), dash: BladeMove.optional(), F: z.object({ waves: z.array(WaveSpec).min(1) }).optional() });
+export const ChainCore = z.object({ gap: num.positive(), step: num.min(0), max: num.int().min(1) });
+export const BranchCore = z.object({ rage: z.array(RageTier).optional(), leech: prob.optional(), leechCap: prob.optional(), ghost: GhostSpec.optional(), circle: CircleCore.optional(),
+  chain: ChainCore.optional(), blades: z.object({ 大剑: BladeSet, 弯刀: BladeSet, 短剑: BladeSet }).optional() });
 /**
  * Auto-fight rules (SPEC M3 10.). 血刃: 裂骨斩 (Q) while HP is above `cleaveAbove`; 饮血突进 (W) below `dashBelow`, or with
  * `dashCrowd`+ enemies within `dashReach` px in front.
@@ -50,7 +66,11 @@ export const BranchCore = z.object({ rage: z.array(RageTier).optional(), leech: 
  * 灵阵师: lay a circle (Q) at a target within `reach` px in front when there are fewer than the most, or the oldest has under
  * `refresh` s left; 镇魂斩 (W) when `detonateFilled`+ circles hold an enemy, or there are `detonateAny`+ circles.
  */
-export const BranchBot = z.object({ cleaveAbove: prob.optional(), dashBelow: prob.optional(), dashCrowd: num.int().min(1).optional(), dashReach: num.min(0).optional(),
+/**
+ * 剑圣: 裂空波 (W) at a target farther than `waveFar` px, or `waveCrowd`+ enemies in its line; 瞬刃 (Q) at a target from
+ * `dashFrom` to `dashTo` px; never the same branch skill twice running while another skill is ready.
+ */
+export const BranchBot = z.object({ waveFar: num.min(0).optional(), waveCrowd: num.int().min(1).optional(), dashFrom: num.min(0).optional(), dashTo: num.min(0).optional(), cleaveAbove: prob.optional(), dashBelow: prob.optional(), dashCrowd: num.int().min(1).optional(), dashReach: num.min(0).optional(),
   refresh: num.min(0).optional(), detonateFilled: num.int().min(1).optional(), detonateAny: num.int().min(1).optional(), reach: num.min(0).optional() });
 export const Branch = z.object({ name: z.string().min(1), master: z.string().min(1), line: z.string().min(1), col: z.string().regex(/^#[0-9a-fA-F]{6}$/),
   core: BranchCore.optional(), bot: BranchBot.optional(),

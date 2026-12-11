@@ -2,6 +2,8 @@
 import { game, save } from '../logic/state';
 import { bloodFlare, rageTier } from '../logic/blood';
 import { ghostFlare } from '../logic/rune';
+import { heroBlade } from '../logic/saint';
+import { saintBack, saintCoat, saintSword } from './saint';
 import { clamp } from '../logic/util';
 import type { Hero } from '../logic/types';
 import { g, px } from './gfx';
@@ -35,9 +37,10 @@ function heroPose(h: Hero): Pose {
   return p;
 }
 function leg(x: number, by: number, stride: number, c: string): void { px(x, -13 + by * 0.5, 4, 7, c); px(x + stride * 0.35, -7, 4, 6, c); px(x + stride * 0.35 - 1, -2, 6, 2, '#5a3a2a'); }
-type Blade = 'jagged' | 'rune' | null;
+type Blade = 'jagged' | 'rune' | 'saint' | null;
 function sword(x: number, y: number, a: number, look: Blade = null): void {
   g.save(); g.translate(x, y); g.rotate(a);
+  if (look === 'saint') { saintSword(heroBlade()); g.restore(); return; } // 剑圣: whichever of the three swords is in hand (BACKLOG 48)
   px(0, -1.5, 8, 3, '#2e2440'); px(7, -2, 3, 4, '#f0c09a'); px(9, -4, 2, 8, '#e0b04a');
   if (look === 'jagged') {
     // 血刃's jagged greatsword (docs/ART.md M3 落地): a row of teeth on the back, a blood-red groove along the blade
@@ -85,13 +88,14 @@ function cloak(L: number, by: number, t: number, speed: number): void {
   for (let i = 0; i < 3; i++) px(-10 - sw + i * 2 + L * 0.3, -15 + by, 2, 2 + ((i + 1) % 2) * 2, i === 1 ? WINE : INDIGO);
 }
 export function drawHero(h: Hero, sx: number, sy: number): void {
-  const p = heroPose(h), t = game.atime, by = Math.round(p.bob + p.crouch), L = p.lean, blood = save.branch === 'blood', rune = save.branch === 'rune', rage = blood ? rageTier(h) : 0;
-  const blade: Blade = blood ? 'jagged' : rune ? 'rune' : null;
+  const p = heroPose(h), t = game.atime, by = Math.round(p.bob + p.crouch), L = p.lean, blood = save.branch === 'blood', rune = save.branch === 'rune', saint = save.branch === 'saint', rage = blood ? rageTier(h) : 0;
+  const blade: Blade = blood ? 'jagged' : rune ? 'rune' : saint ? 'saint' : null;
   g.save(); g.translate(sx, sy); g.scale(h.face, 1);
   if (p.rot) { g.translate(0, -6); g.rotate(p.rot); g.translate(0, 6); }
   for (let i = 0; i < 7; i++) { const xx = -3 - i * 2.6 - p.speed * i * 0.4 + L * 0.4, yy = -29 + by + Math.sin(t * 10 - i * 0.9) * (0.6 + i * 0.4) + i * 0.7; px(xx, yy, 3, 2, i < 3 ? '#ff7a2a' : i < 5 ? '#e8551f' : '#b83c18'); }
   if (blood) cloak(L, by, t, p.speed);
   if (rune) { wisps(t, by, true); coatBack(L, by, t, p.speed); }
+  if (saint) saintBack(L, by, t, p.speed, -3 + L, -37 + by);
   leg(-3 + p.legB * 0.4, by, p.legB, '#16121f');
   px(-6 + L * 0.5, -26 + by, 3, 9, '#251c33');
   px(-7 + L * 0.3, -17 + by, 5, 9, '#271d36');
@@ -99,6 +103,7 @@ export function drawHero(h: Hero, sx: number, sy: number): void {
   px(-5 + L * 0.5, -15 + by, 10, 2, '#6b3f2a'); px(L * 0.5, -15 + by, 2, 2, '#ffd27a');
   leg(1 + p.legA * 0.4, by, p.legA, '#1d1828');
   if (rune) { coatFront(L, by); runeArm(L, by, t); }
+  if (saint) saintCoat(L, by);
   const hx = -3 + L, hy = -37 + by;
   px(hx, hy, 8, 8, '#f0c09a'); px(hx, hy + 6, 8, 2, '#d39a74'); px(hx + 5, hy + 3, 1, 2, rage ? BLOOD : '#20141a');
   // 血怒: the eyes glow blood red (docs/ART.md); the far eye shows as a second dot, brighter in the deeper tier

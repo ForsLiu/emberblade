@@ -13,7 +13,8 @@ export const HitSpec = z.object(hitFields);
 export const MeleeHit = z.object({ t: num, box: Box, ...hitFields });
 /** `once`: each enemy is hit at most once per cast (饮血突进, BACKLOG 46). */
 export const MultiSpec = z.object({ from: num, to: num, every: num, box: Box, once: z.boolean().optional(), ...hitFields });
-export const WaveSpec = z.object({ t: num, speed: num, range: num, ...hitFields });
+/** `depth` / `top`: how far off its row and how high it reaches (default 18 and 18 above itself; 裂空波, BACKLOG 48). */
+export const WaveSpec = z.object({ t: num, speed: num, range: num, depth: num.positive().optional(), top: num.positive().optional(), ...hitFields });
 export const SlamSpec = z.object({ mult: num, range: num, depth: num, lift: num, heavy: z.boolean().optional(), wave: z.object({ mult: num, speed: num, range: num }).optional() });
 /** A move or skill. Times are in seconds from the start of the move. */
 export const moveFields = {

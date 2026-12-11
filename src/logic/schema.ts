@@ -2,8 +2,8 @@
 import { z } from 'zod';
 import { MON_KINDS } from './consts';
 import { num, opt, prob, Box, HitSpec, MeleeHit, WaveSpec, SlamSpec, MoveSpec, SkillSpec } from './schemaBase';
-import { BRANCH_KEYS, BRANCH_IDS, BranchSkill, GhostSpec, Branch } from './branchSchema';
-export { BRANCH_KEYS, BRANCH_FROM, BRANCH_IDS } from './branchSchema';
+import { BRANCH_KEYS, BRANCH_IDS, BLADES, BranchSkill, GhostSpec, Branch, BladeSet } from './branchSchema';
+export { BRANCH_KEYS, BRANCH_FROM, BRANCH_IDS, BLADES } from './branchSchema';
 
 const HeroData = z.object({ name: z.string(), hp: num, mp: num, atk: num, mpRegen: num, walk: num, depthWalk: num, run: num, jump: num, crit: prob, critDmg: num,
   /** Invincibility after getting up (s, docs/PILLARS.md 状态提示). */
@@ -285,6 +285,8 @@ export type BranchId = (typeof BRANCH_IDS)[number];
 export type BranchSkill = z.infer<typeof BranchSkill>;
 export type BranchData = z.infer<typeof Branch>;
 export type GhostSpec = z.infer<typeof GhostSpec>;
+export type Blade = (typeof BLADES)[number];
+export type BladeSet = z.infer<typeof BladeSet>;
 export type DojoSize = (typeof DOJO_SIZES)[number];
 export type DojoData = z.infer<typeof DojoData>;
 export type StatusData = z.infer<typeof StatusData>;
