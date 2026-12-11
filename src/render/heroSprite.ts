@@ -3,6 +3,7 @@ import { game, save } from '../logic/state';
 import { bloodFlare, rageTier } from '../logic/blood';
 import { ghostFlare } from '../logic/rune';
 import { heroBlade } from '../logic/saint';
+import { lookBranch } from '../logic/branch';
 import { saintBack, saintCoat, saintSword } from './saint';
 import { clamp } from '../logic/util';
 import type { Hero } from '../logic/types';
@@ -91,8 +92,10 @@ function cloak(L: number, by: number, t: number, speed: number): void {
   for (let i = 0; i < 3; i++) px(-10 - sw + i * 2 + L * 0.3, -15 + by, 2, 2 + ((i + 1) % 2) * 2, i === 1 ? WINE : INDIGO);
 }
 export function drawHero(h: Hero, sx: number, sy: number): void {
-  const p = heroPose(h), t = game.atime, by = Math.round(p.bob + p.crouch), L = p.lean, blood = save.branch === 'blood', rune = save.branch === 'rune', saint = save.branch === 'saint', rage = blood ? rageTier(h) : 0;
-  const blade: Blade = blood ? 'jagged' : rune ? 'rune' : saint ? 'saint' : null;
+  // the outfit follows the branch the hero looks like (in the 训练场 still their own); the sword in hand and 血怒's
+  // red eyes follow the branch being tried, so a master's passives show while trying them (review 49)
+  const p = heroPose(h), t = game.atime, by = Math.round(p.bob + p.crouch), L = p.lean, look = lookBranch(), blood = look === 'blood', rune = look === 'rune', saint = look === 'saint', rage = save.branch === 'blood' ? rageTier(h) : 0;
+  const blade: Blade = save.branch === 'blood' ? 'jagged' : save.branch === 'rune' ? 'rune' : save.branch === 'saint' ? 'saint' : null;
   g.save(); g.translate(sx, sy); g.scale(h.face, 1);
   if (p.rot) { g.translate(0, -6); g.rotate(p.rot); g.translate(0, 6); }
   for (let i = 0; i < 7; i++) { const xx = -3 - i * 2.6 - p.speed * i * 0.4 + L * 0.4, yy = -29 + by + Math.sin(t * 10 - i * 0.9) * (0.6 + i * 0.4) + i * 0.7; px(xx, yy, 3, 2, i < 3 ? '#ff7a2a' : i < 5 ? '#e8551f' : '#b83c18'); }

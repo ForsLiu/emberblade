@@ -11,7 +11,7 @@ import { inp, keys, press } from '../../src/logic/input';
 import { startTrain, tick } from '../../src/logic/flow';
 import { fixSeed } from '../../src/logic/rng';
 import { knows } from '../../src/logic/absorb';
-import { skillSpec } from '../../src/logic/branch';
+import { branchName, lookBranch, skillSpec } from '../../src/logic/branch';
 import { rageTier } from '../../src/logic/blood';
 import { circles } from '../../src/logic/rune';
 import { heroBlade } from '../../src/logic/saint';
@@ -97,6 +97,13 @@ describe('trying a master', () => {
     expect(game.train!.near).toBeNull(); expect(save.branch).toBeNull(); expect(knows('Q')).toBe(false);
     standBy('katherine', -100); expect(save.branch).toBe('saint'); // within 110 px on the left side too
     standBy('katherine', -115); expect(save.branch).toBeNull();
+  });
+
+  it('trying a master lends skills, not looks: the outfit and the HUD name stay the hero\'s own (剑士) (review 49)', () => {
+    standBy('morgan');
+    expect(save.branch).toBe('rune');
+    expect(lookBranch()).toBeNull();
+    expect(branchName()).toBe('剑士');
   });
 
   it('trial skills cost no MP and no HP, and their cooldown is × 0.25', () => {
