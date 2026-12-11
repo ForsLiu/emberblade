@@ -119,7 +119,7 @@ function seat(e: Mon, sx: number, sy: number): void {
   // sitting down fills a brass ring on the floor in front of the chair in props.json `sit` s (BACKLOG 54)
   const k = seatProgress(e);
   if (k > 0) {
-    g.lineWidth = 2;
+    g.lineWidth = 3;
     g.strokeStyle = 'rgba(40,30,20,.6)'; g.beginPath(); g.ellipse(sx, sy + 2, 16, 6, 0, 0, Math.PI * 2); g.stroke();
     g.strokeStyle = BRASS; g.beginPath(); g.ellipse(sx, sy + 2, 16, 6, 0, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); g.stroke();
   }
