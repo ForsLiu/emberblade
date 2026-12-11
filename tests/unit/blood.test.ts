@@ -72,6 +72,18 @@ describe('血怒', () => {
     expect(cd0 - hero().cds.A).toBeCloseTo(1, 1);
   });
 
+  it('a multi-hit skill (旋刃) lands as many hits in rage as at full HP', () => {
+    const count = (f: number): number => {
+      fresh(); const m = mon('slime', 120); setHp(f); hero().inv = 99; cast('D');
+      let hits = 0;
+      for (let i = 0; i < 200 && hero().mkey === 'D'; i++) { m.x = hero().x + 15; m.y = hero().y; m.z = 0; m.state = 'idle'; const hp = m.hp; tick(STEP); if (m.hp < hp) hits++; }
+      return hits;
+    };
+    const full = count(1), low = count(0.2);
+    expect(full).toBeGreaterThan(5);
+    expect(low).toBe(full);
+  });
+
   it('only 血刃 has it: no branch or another branch at 20 % HP stays ×1', () => {
     for (const b of [null, 'rune', 'saint'] as const) { fresh(null); save.branch = b; setHp(0.2); expect([rageTier(), heroHaste(hero()), heroDmgMult('atk1')]).toEqual([0, 1, 1]); }
   });

@@ -3,7 +3,7 @@
 // from data/branches.json; a branch without a `core.rage` / `core.leech` simply gets none of this.
 import { fxRandom } from './rng';
 import { addNum, arcFx, burst } from './fx';
-import { save, W } from './state';
+import { game, save, W } from './state';
 import { branchData, branchSkill, isBranchKey, isSkillKey } from './branch';
 import { branchTally } from './stats';
 import type { MeleeHit } from './data';
@@ -45,10 +45,14 @@ function heal(h: Hero, v: number): void {
 export function payHp(h: Hero, k: string): void {
   const s = isBranchKey(k) ? branchSkill(k) : undefined; if (!s?.hp || h.hp <= 1) return;
   const before = h.hp; h.hp = Math.max(1, h.hp - Math.round(h.maxHp * s.hp));
-  branchTally.hpSpent += before - h.hp;
+  branchTally.hpSpent += before - h.hp; flare.until = game.atime + 0.3;
   // the bandage runes flare and a few blood-red drops float up (docs/ART.md 血祭)
   for (let i = 0; i < 6; i++) W.parts.push({ t: 'ember', x: h.x + rnd(-6, 6), y: h.y, z: rnd(14, 30), vx: rnd(-10, 10), vz: rnd(30, 60), life: 0.6, max: 0.6, size: 2, col: BLOOD });
 }
+
+/** Until when (game time) the bandage runes flare after 血祭 paid HP (drawn in render/heroSprite.ts). */
+const flare = { until: -1 };
+export const bloodFlare = (): boolean => game.atime < flare.until;
 
 /** 饮血 so far in one cast: the cast number and what it healed (one cast heals at most `leechCap` of max HP). */
 const leech = { cast: -1, got: 0 };

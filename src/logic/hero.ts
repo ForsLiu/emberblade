@@ -61,7 +61,7 @@ function runMove(e: Hero, dt: number): void {
   if (d.move && isHero) { e.vx = inp.ax * d.move; e.vy = inp.ay * d.move * 0.7; if (inp.ax) e.face = inp.ax > 0 ? 1 : -1; } else e.vy *= 0.7;
   if (d.inv && t >= d.inv[0] && t <= d.inv[1]) e.inv = Math.max(e.inv, 0.03);
   if (d.hits) for (let i = 0; i < d.hits.length; i++) { const h = d.hits[i]; if (!e.hitDone.has(i) && t >= h.t) { e.hitDone.add(i); if (isHero) { slashFx(e, e.mkey, h); bloodSlash(e, e.mkey, h); } meleeHits(e, h, false); } }
-  if (d.multi && t >= d.multi.from && t <= d.multi.to) { e.multiT -= dt; if (e.multiT <= 0) { e.multiT = d.multi.every || 0.1; if (!d.multi.once) arcFx(e.x, e.y, e.z + 20, e.face, 30, 0, Math.PI * 2 - 0.3, '#ffcf8a', 0.14, 3); const n0 = e.once.size; meleeHits(e, d.multi, true, d.multi.once ? e.once : undefined); if (isHero) healHits(e, e.mkey!, n0, e.once.size - n0); if (random() < 0.5) sfx('swing'); } }
+  if (d.multi && t >= d.multi.from && t <= d.multi.to) { e.multiT -= dt * hs; if (e.multiT <= 0) { e.multiT = d.multi.every || 0.1; if (!d.multi.once) arcFx(e.x, e.y, e.z + 20, e.face, 30, 0, Math.PI * 2 - 0.3, '#ffcf8a', 0.14, 3); const n0 = e.once.size; meleeHits(e, d.multi, true, d.multi.once ? e.once : undefined); if (isHero) healHits(e, e.mkey!, n0, e.once.size - n0); if (random() < 0.5) sfx('swing'); } }
   if (d.wave && !e.waved && t >= d.wave.t) { e.waved = true; spawnWaveP(e, d.wave); }
   if (d.slam && !e.slammed && t > 0.12 && e.z <= 0) { e.slammed = true; doSlam(e, d.slam); }
   if (isHero && t >= d.cancel) heroCancel(e);

@@ -1,6 +1,6 @@
 // The hero sprite: an original pixel swordsman drawn in code, posed from the state machine.
 import { game, save } from '../logic/state';
-import { rageTier } from '../logic/blood';
+import { bloodFlare, rageTier } from '../logic/blood';
 import { clamp } from '../logic/util';
 import type { Hero } from '../logic/types';
 import { g, px } from './gfx';
@@ -53,8 +53,6 @@ function cloak(L: number, by: number, t: number, speed: number): void {
 }
 export function drawHero(h: Hero, sx: number, sy: number): void {
   const p = heroPose(h), t = game.atime, by = Math.round(p.bob + p.crouch), L = p.lean, blood = save.branch === 'blood', rage = blood ? rageTier(h) : 0;
-  // 饮血突进 (BACKLOG 46): the hero stretches into a blood-red afterimage while lunging
-  if (blood && h.state === 'move' && h.mkey === 'W' && h.move?.lunge && h.mt <= h.move.lunge[1]) for (let i = 3; i >= 1; i--) { const x = sx - h.face * i * 8; g.globalAlpha = 0.12 * (4 - i); px(x - 3, sy - 37, 7, 8, BLOOD); px(x - 5, sy - 28, 10, 15, BLOOD); px(x - 4, sy - 13, 8, 12, BLOOD); } g.globalAlpha = 1;
   g.save(); g.translate(sx, sy); g.scale(h.face, 1);
   if (p.rot) { g.translate(0, -6); g.rotate(p.rot); g.translate(0, 6); }
   for (let i = 0; i < 7; i++) { const xx = -3 - i * 2.6 - p.speed * i * 0.4 + L * 0.4, yy = -29 + by + Math.sin(t * 10 - i * 0.9) * (0.6 + i * 0.4) + i * 0.7; px(xx, yy, 3, 2, i < 3 ? '#ff7a2a' : i < 5 ? '#e8551f' : '#b83c18'); }
@@ -73,7 +71,7 @@ export function drawHero(h: Hero, sx: number, sy: number): void {
   px(hx - 1, hy + 8, 9, 3, '#ff6a2a');
   px(1 + L * 0.6, -29 + by, 6, 4, '#8a8f9c'); px(1 + L * 0.6, -29 + by, 6, 1, '#c9ced8');
   // 血刃: a blood-red bandage down the right (sword) arm with two or three glowing rune dots
-  if (blood) { px(2 + L * 0.6, -25 + by, 4, 6, BLOOD); px(2 + L * 0.6, -23 + by, 4, 1, WINE); const lit = rage ? '#fff6d8' : '#e8551f'; px(3 + L * 0.6, -24 + by, 1, 1, lit); px(4 + L * 0.6, -21 + by, 1, 1, lit); }
+  if (blood) { px(2 + L * 0.6, -25 + by, 4, 6, BLOOD); px(2 + L * 0.6, -23 + by, 4, 1, WINE); const lit = rage || bloodFlare() ? '#fff6d8' : '#e8551f'; px(3 + L * 0.6, -24 + by, 1, 1, lit); px(4 + L * 0.6, -21 + by, 1, 1, lit); }
   if (p.spin) { const a = t * 22; g.globalAlpha *= 0.35; sword(3 + L * 0.6, -26 + by, a - 0.9, blood); sword(3 + L * 0.6, -26 + by, a - 0.45, blood); g.globalAlpha = Math.min(1, g.globalAlpha / 0.35); sword(3 + L * 0.6, -26 + by, a, blood); }
   else sword(3 + L * 0.6, -26 + by, p.arm, blood);
   g.restore();
