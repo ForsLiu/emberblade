@@ -9,16 +9,21 @@ import { hitTarget } from './combat';
 import type { AttackData, BossAttack, SlamSpec, WaveSpec } from './data';
 import { blastZone, inEllipse, inLane, rollerPath, shotLane, smashX } from './zones';
 import { moveTag } from './stats';
-import type { Actor, BombProj, CartProj, Facing, Mon, RingProj, ShotProj } from './types';
+import type { Actor, BombProj, CartProj, Facing, Mon, RingProj, ShotProj, WaveLook, WaveProj } from './types';
 
 /** The hero move that spawned a projectile, for damage stats. */
 const srcKey = (e: object): string => (e === W.hero && W.hero.mkey) || 'other';
 /** The hero move number a projectile came from (a story prop counts one hit per move, BACKLOG 26). */
 const castOf = (e: object): number => (e === W.hero ? W.hero.cast : -1);
 
-export function spawnWaveP(e: Facing, w: WaveSpec): void {
-  W.projs.push({ isProj: true, k: 'wave', x: e.x + e.face * 16, y: e.y, z: 16, vx: e.face * w.speed, face: e.face, life: w.range / w.speed, h: w, hit: new Set(), t: 0, src: srcKey(e), cast: castOf(e) });
-  arcFx(e.x + e.face * 6, e.y, e.z + 22, e.face, 24, 1.0, -0.7, '#ffcf8a'); sfx('skill');
+/** `look` (BACKLOG 48): a 剑圣 sword's 弧光斩; a wave that reaches up (`top`, 裂空波) is drawn tall. */
+/** How far off its row and how high a wave reaches (data `depth` / `top`; the hitbox overlay draws the same). */
+export const waveDepth = (p: WaveProj): number => p.h.depth ?? (p.k === 'wave' ? 18 : 22);
+export const waveTop = (p: WaveProj): number => p.h.top ?? (p.k === 'wave' ? p.z + 18 : 14);
+export function spawnWaveP(e: Facing, w: WaveSpec, look?: WaveLook): void {
+  const lk = look ?? (w.top ? 'tall' : undefined);
+  W.projs.push({ isProj: true, k: 'wave', x: e.x + e.face * 16, y: e.y, z: 16, vx: e.face * w.speed, face: e.face, life: w.range / w.speed, h: w, hit: new Set(), t: 0, src: srcKey(e), cast: castOf(e), ...(lk ? { look: lk } : {}) });
+  arcFx(e.x + e.face * 6, e.y, e.z + 22, e.face, lk === 'tall' ? 34 : 24, 1.0, -0.7, '#ffcf8a'); sfx('skill');
 }
 export function doSlam(e: Actor, s: SlamSpec): void {
   shake(6); sfx('slam'); stop(0.08); dust(e.x, e.y, 14);
@@ -118,7 +123,7 @@ export function updateProjs(dt: number): void {
       if (p.k === 'gwave' && random() < 0.6) W.parts.push({ t: 'spark', x: p.x + rnd(-4, 4), y: p.y, z: 0, vx: 0, vz: rnd(60, 140), life: 0.25, max: 0.25, size: 2, col: '#ffb347', g: 300 });
       for (const m of W.ents) {
         if (m.dead || p.hit.has(m)) continue;
-        if (Math.abs(m.x - p.x) < 14 + m.w / 2 && Math.abs(m.y - p.y) < (p.k === 'wave' ? 18 : 22) && m.z < (p.k === 'wave' ? p.z + 18 : 14)) { p.hit.add(m); hitTarget(W.hero!, m, p.h, p.x - p.face * 40, p.src, p.cast); }
+        if (Math.abs(m.x - p.x) < 14 + m.w / 2 && Math.abs(m.y - p.y) < waveDepth(p) && m.z < waveTop(p)) { p.hit.add(m); hitTarget(W.hero!, m, p.h, p.x - p.face * 40, p.src, p.cast); }
       }
       if (p.t >= p.life || p.x < 4 || p.x > ROOM.w - 4) p.dead = true;
     } else if (p.k === 'bomb' && p.fuse) {

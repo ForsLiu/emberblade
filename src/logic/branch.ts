@@ -2,6 +2,7 @@
 // skill data a key stands for now (a base skill, or the current branch's skill once it has its effect fields).
 import { game, W, save } from './state';
 import { CLASSES } from './classes';
+import { resetSaint } from './saint';
 import { BRANCH_IDS, BRANCH_KEYS, type BranchData, type BranchId, type BranchKey, type BranchSkill, type SkillKey, type SkillSpec } from './data';
 
 /** Every skill key: the four base skills, then the branch keys in unlock order. */
@@ -37,7 +38,7 @@ export function branchName(): string {
 
 /** Sets the branch (debug and the 修炼场 panel); the hero's branch cooldowns start over. */
 export function setBranch(b: BranchId | null): void {
-  save.branch = b;
+  save.branch = b; resetSaint(); // 剑圣 (BACKLOG 48): 大剑 in hand, no stacks
   const h = W.hero; if (h) for (const k of BRANCH_KEYS) h.cds[k] = 0;
   if (game.learned && isBranchKey(game.learned)) game.learned = null;
 }

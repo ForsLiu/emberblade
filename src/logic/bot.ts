@@ -6,7 +6,7 @@ import { game, W } from './state';
 import { inp, press, type Action } from './input';
 import { random } from './rng';
 import { resetWalkBot, walkStep } from './walkBot';
-import { branchPick, randomSkills } from './branchBot';
+import { branchPick, rangedPick, randomSkills } from './branchBot';
 
 export const bot = {
   on: false,
@@ -39,7 +39,12 @@ export function botStep(): void {
   }
   let t = alive[0];
   for (const e of alive) if (Math.abs(e.x - h.x) < Math.abs(t.x - h.x)) t = e;
-  if (free) { const d = t.x >= h.x ? 1 : -1; h.x = t.x - 30 * d; h.y = t.y; h.face = d; }
+  if (free) {
+    const d = t.x >= h.x ? 1 : -1; h.face = d;
+    // a ranged branch skill from where the hero stands, in the target's row (剑圣, SPEC M3 10.), before closing in
+    if (Math.abs(t.y - h.y) < 16) { const rk = rangedPick(h); if (rk) { press(rk); return; } }
+    h.x = t.x - 30 * d; h.y = t.y;
+  }
   inp.held.atk = true;
   // a branch skill by its branch's rules (SPEC M3 10.), otherwise now and then a random learned one (BACKLOG 24)
   const bk = branchPick(h); if (bk) { press(bk); return; }

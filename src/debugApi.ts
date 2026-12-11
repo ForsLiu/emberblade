@@ -32,6 +32,7 @@ import { dojoBranch, enterDojo, leave as leaveDojo, sync as syncDojo } from './u
 import { fixBranch } from './logic/branch';
 import { rageTier } from './logic/blood';
 import { circles } from './logic/rune';
+import { chainStacks, heroBlade } from './logic/saint';
 import type { BranchId } from './logic/data';
 import { armTimer, clearDojoStats, dojoStats, type DojoStats } from './logic/dojoStats';
 import { startRun, type RunOpts } from './logic/dojoRun';
@@ -67,6 +68,7 @@ function state() {
     name: heroName(),
     // BACKLOG 43: the base class picked on 新游戏; BACKLOG 44: the branch (null before changing class)
     cls: save.cls, branch: save.branch, rage: rageTier(), // BACKLOG 46: 血怒 tier 0 / 1 / 2
+    blade: heroBlade(), chain: chainStacks(), // BACKLOG 48: 剑圣's sword in hand and 连斩心得 stacks
     circles: circles.map((c) => ({ kind: c.kind, x: Math.round(c.x), y: Math.round(c.y), life: c.life })), // BACKLOG 47: 灵阵师's circles, oldest first
     // BACKLOG 37: the gate scene 「请帖」 (progress, the banner pole, the letter, everyone standing there with their facing)
     gate: game.gate ? { ...game.gate, ...gateCast() } : null,

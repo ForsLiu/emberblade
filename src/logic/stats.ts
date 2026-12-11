@@ -6,6 +6,7 @@ import { game, W } from './state';
 import { branchData, isSkillKey, skillSpec } from './branch';
 import { dojoBreak, dojoHit } from './dojoStats';
 import type { Mon } from './types';
+import type { Blade } from './data';
 
 /** Stats key of the move a boss is doing: `bossId.moveKey` ('' for a non-boss or no move). */
 export const moveTag = (e: Mon): string => (e.bid && e.mv ? `${e.bid}.${e.mv}` : '');
@@ -21,10 +22,11 @@ const tally: Tally = { lockT: 0, maxLock: 0, seed: 0, jumps: 0, uses: {}, dmg: {
 /**
  * Branch counters. BACKLOG 46 (logic/blood.ts): seconds in 血怒, HP healed by 饮血 and 饮血突进, HP paid by 血祭.
  * BACKLOG 47 (logic/rune.ts): circles laid, detonations (镇魂斩 casts that blew up at least one circle), 剑灵附体 hits.
+ * BACKLOG 48 (logic/saint.ts): seconds each sword was in hand, sword changes, the most 连斩心得 stacks.
  */
-export interface BranchStats { rageT: number; healed: number; hpSpent: number; circles: number; detonated: number; ghostHits: number }
-const NO_BRANCH: BranchStats = { rageT: 0, healed: 0, hpSpent: 0, circles: 0, detonated: 0, ghostHits: 0 };
-export const branchTally: BranchStats = { ...NO_BRANCH };
+export interface BranchStats { rageT: number; healed: number; hpSpent: number; circles: number; detonated: number; ghostHits: number; blades: Record<Blade, number>; switches: number; maxChain: number }
+const noBranch = (): BranchStats => ({ rageT: 0, healed: 0, hpSpent: 0, circles: 0, detonated: 0, ghostHits: 0, blades: { 大剑: 0, 弯刀: 0, 短剑: 0 }, switches: 0, maxChain: 0 });
+export const branchTally: BranchStats = noBranch();
 /** Display name of move key `k` for stats().moves: a skill (a branch key: the current branch's), a move, or the key itself. */
 /** `ghost` is 灵阵师's 剑灵附体 (BACKLOG 47). */
 export const moveName = (k: string): string => (isSkillKey(k) ? skillSpec(k)?.name : k === 'ghost' ? branchData()?.core?.ghost?.name : (W.D.moves as Record<string, { name: string } | undefined>)[k]?.name) ?? k;
@@ -32,7 +34,7 @@ export const moveName = (k: string): string => (isSkillKey(k) ? skillSpec(k)?.na
 /** Clears the per-attempt counters; the trip counters too unless `keepTrip` (再来 after a fall, 重新开始). */
 export function resetStats(seed: number, keepTrip = false): void {
   Object.assign(tally, { lockT: 0, maxLock: 0, seed, jumps: 0, uses: {}, dmg: {}, drops: {}, boss: {} });
-  Object.assign(branchTally, NO_BRANCH);
+  Object.assign(branchTally, noBranch());
   if (!keepTrip) trip = newTrip();
 }
 const bossMove = (k: string): BossMoveStats => (tally.boss[k] ??= { starts: 0, hits: 0, interrupts: 0 });
@@ -104,6 +106,6 @@ export function runStats(): RunStats {
     moves[k] = { name: moveName(k), uses: tally.uses[k] || 0, dmg, share: total ? dmg / total : 0 };
   }
   const s = game.stats;
-  return { seed: tally.seed, time: s.t, dmgTaken: s.dmgTaken, deaths: trip.deaths, falls: trip.deaths, forgot: trip.forgot.map((i) => TXT.forgotten[i] ?? ''), tripLoot: [...trip.loot], lit: trip.litWho.length, litWho: [...trip.litWho], maxCombo: s.maxCombo, bossInterrupts: trip.bossInterrupts, dmgDealt: total, moves, drops: { ...tally.drops }, gold: s.gold, jumps: tally.jumps, maxLock: tally.maxLock, branch: { ...branchTally },
+  return { seed: tally.seed, time: s.t, dmgTaken: s.dmgTaken, deaths: trip.deaths, falls: trip.deaths, forgot: trip.forgot.map((i) => TXT.forgotten[i] ?? ''), tripLoot: [...trip.loot], lit: trip.litWho.length, litWho: [...trip.litWho], maxCombo: s.maxCombo, bossInterrupts: trip.bossInterrupts, dmgDealt: total, moves, drops: { ...tally.drops }, gold: s.gold, jumps: tally.jumps, maxLock: tally.maxLock, branch: { ...branchTally, blades: { ...branchTally.blades } },
     bossMoves: Object.fromEntries(Object.entries(tally.boss).map(([k, v]) => [k, { ...v }])) };
 }

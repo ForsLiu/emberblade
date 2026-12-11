@@ -10,6 +10,7 @@ import { statusOf } from '../logic/status';
 import { statusColor } from './outline';
 import { INV_WHITE } from '../logic/consts';
 import { R, T } from './hud';
+import { waveDepth, waveTop } from '../logic/projectiles';
 
 export function drawDebug(cam: number): void {
   const hero = W.hero;
@@ -36,7 +37,7 @@ export function drawDebug(cam: number): void {
     g.setLineDash([3, 2]); g.strokeStyle = 'rgba(255,90,90,.9)'; g.strokeRect(Math.round(lo - cam) + 0.5, Math.round(hero.y - hero.z - b[4]) + 0.5, Math.round(hi - lo), Math.round(b[4] - b[3])); g.setLineDash([]);
   }
   for (const p of W.projs) {
-    if (p.k === 'wave' || p.k === 'gwave') { const d = p.k === 'wave' ? 18 : 22, z1 = p.k === 'wave' ? p.z + 18 : 14; g.fillStyle = 'rgba(255,70,70,.16)'; g.fillRect(p.x - 14 - cam, p.y - d, 28, d * 2); g.strokeStyle = 'rgba(255,70,70,.95)'; g.strokeRect(Math.round(p.x - 14 - cam) + 0.5, Math.round(p.y - z1) + 0.5, 28, Math.round(z1)); }
+    if (p.k === 'wave' || p.k === 'gwave') { const d = waveDepth(p), z1 = waveTop(p); g.fillStyle = 'rgba(255,70,70,.16)'; g.fillRect(p.x - 14 - cam, p.y - d, 28, d * 2); g.strokeStyle = 'rgba(255,70,70,.95)'; g.strokeRect(Math.round(p.x - 14 - cam) + 0.5, Math.round(p.y - z1) + 0.5, 28, Math.round(z1)); }
     else if (p.k === 'shot') { const L = p.lane; g.strokeStyle = 'rgba(255,70,70,.95)'; g.strokeRect(Math.round(L.x0 - cam) + 0.5, Math.round(L.y - L.depth) + 0.5, Math.round(L.x1 - L.x0), L.depth * 2); g.fillStyle = 'rgba(255,70,70,.9)'; g.fillRect(p.x - 1 - cam, p.y - 2, 2, 4); }
     else if (p.k === 'ring') { g.setLineDash([3, 2]); g.strokeStyle = 'rgba(255,160,40,.8)'; for (const r of [p.r + (p.A.band ?? 0), Math.max(1, p.r - (p.A.band ?? 0))]) { g.beginPath(); g.ellipse(p.x - cam, p.y, r, r / (p.A.yScale ?? 1), 0, 0, Math.PI * 2); g.stroke(); } g.setLineDash([]); }
   }

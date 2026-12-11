@@ -1,0 +1,57 @@
+import { test, expect, type Page } from '@playwright/test';
+import { collectErrors, SHOTS, VIEWPORTS } from './helpers';
+
+// BACKLOG 48: 剑圣 in the 修炼场 (dev mode, `?dev&dojo&branch=saint`): the look holding 大剑 (white-and-azure coat, high
+// ponytail, 弯刀 at the hip and 短剑 at the lower back), then 弯刀 in hand after 瞬刃 (大剑 on the back), three of the five
+// HUD swords lit after A → F → Q, and 裂空波 crossing the screen — all with real key presses / buttons. The numbers are
+// checked in tests/unit/saint.test.ts; the screenshots are for looking at.
+
+const st = (page: Page) => page.evaluate(() => { const s = window.__game.state(); return { branch: s.branch, move: s.hero.move, blade: s.blade, chain: s.chain }; });
+const place = (page: Page, dx: number) => page.evaluate((d) => { const h = window.__game.hero, p = window.__game.ents[0]; h.x = p.x + d; h.y = p.y; h.face = 1; }, dx);
+
+for (const [tag, vp] of [['d', VIEWPORTS.desktop], ['p', VIEWPORTS.portrait]] as const) {
+  test(`${tag}: 剑圣 — 大剑, 瞬刃 into 弯刀, three stacks, 裂空波`, async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 2, hasTouch: tag === 'p', isMobile: tag === 'p' }), page = await ctx.newPage();
+    const errors = collectErrors(page, tag + ' ');
+    await page.goto('./?dev&dojo&branch=saint');
+    await page.waitForFunction(() => !!window.__game?.game.dojo);
+    expect(await st(page)).toMatchObject({ branch: 'saint', blade: '大剑', chain: 0 });
+    await page.evaluate(() => { window.__game.dojo.set({ hero: { infMp: true, noCd: true } }); });
+    const key = async (k: 'A' | 'F' | 'Q' | 'W') => { if (tag === 'd') await page.keyboard.press('Key' + k); else await page.locator(`[data-a="${k}"]`).tap(); };
+    const done = () => expect.poll(async () => (await st(page)).move).toBeNull();
+
+    // 大剑 in hand, the other two worn
+    await place(page, -70);
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: `${SHOTS}/${tag}_saint_great.png` });
+
+    // A → F → Q: three stacks, and 瞬刃 draws 弯刀 (through the post: it splits open behind the hero)
+    await place(page, -60);
+    for (const [i, k] of (['A', 'F'] as const).entries()) { await key(k); await expect.poll(async () => (await st(page)).chain).toBe(i + 1); await done(); }
+    await place(page, -60);
+    await key('Q');
+    // mid-dash: the white-gold line; then the gash on the post
+    await page.waitForFunction(() => { const h = window.__game.hero; return h.mkey === 'Q' && h.mt >= 0.1; });
+    await page.screenshot({ path: `${SHOTS}/${tag}_saint_dash.png` });
+    await expect.poll(async () => (await st(page)).chain).toBe(3);
+    await done();
+    expect((await st(page)).blade).toBe('弯刀');
+    await expect.poll(() => page.evaluate(() => window.__game.dojo.stats().moves.Q?.hits ?? 0)).toBeGreaterThan(0);
+    await page.evaluate(() => { const h = window.__game.hero; h.face = -1; });
+    await page.waitForTimeout(200);
+    await page.screenshot({ path: `${SHOTS}/${tag}_saint_curved.png` });
+
+    // 裂空波 crossing the screen, back to 大剑
+    await place(page, -260);
+    await key('W');
+    await page.waitForFunction(() => window.__game.projs.some((p: { look?: string; t: number }) => p.look === 'tall' && p.t > 0.16));
+    await page.screenshot({ path: `${SHOTS}/${tag}_saint_wave.png` });
+    await done();
+    expect((await st(page)).blade).toBe('大剑');
+    await expect.poll(() => page.evaluate(() => window.__game.dojo.stats().moves.W?.hits ?? 0)).toBeGreaterThan(0);
+    const b = await page.evaluate(() => window.__game.stats().branch);
+    expect(b.switches).toBe(2); expect(b.maxChain).toBeGreaterThanOrEqual(3);
+    expect(errors).toEqual([]);
+    await ctx.close();
+  });
+}
