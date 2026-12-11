@@ -1,5 +1,6 @@
 // Live tuning panel (T): sliders write straight into the game data; dev toggles; save / copy / reset.
 import { MON_KINDS, noData, type MobKind } from '../logic/consts';
+import { syncHero } from '../logic/heroStats';
 import { clone, DEFAULT_DATA, type MoveSpec } from '../logic/data';
 import { game, W } from '../logic/state';
 import { resize } from '../render/screen';
@@ -59,9 +60,8 @@ function tRows(c: HTMLElement, o: Dict, ctx: string): void {
     else if (v && typeof v === 'object' && SUBT[k]) { c.append(tSub(SUBT[k])); tRows(c, v as Dict, ctx); }
   }
 }
-function tuneChanged(o: Dict, k: string | number, v: number | boolean, ctx: string): void {
-  const hero = W.hero;
-  if (hero && o === (W.D.hero as unknown)) { if (k === 'hp') { hero.maxHp = v as number; hero.hp = Math.min(hero.hp, v as number); } if (k === 'mp') { hero.maxMp = v as number; hero.mp = Math.min(hero.mp, v as number); } }
+function tuneChanged(_o: Dict, k: string | number, v: number | boolean, ctx: string): void {
+  syncHero(); // max HP and MP follow growth.json and the gear (BACKLOG 63)
   if (ctx === 'monster' && k === 'atk') { const sel = $<HTMLSelectElement>('tMon').value; for (const e of W.ents) if (e.kind === sel || (e.kind === 'boss' && 'boss:' + e.bid === sel)) e.atk = v as number; }
   $('tMsg').textContent = '已修改，马上生效；点保存才会记住';
 }
@@ -103,8 +103,7 @@ export function installTune(): void {
   $('tCopy').addEventListener('click', () => { const fail = () => { $('tMsg').textContent = '浏览器不允许复制，可以在“修改数据”里手动复制'; }; try { navigator.clipboard.writeText(JSON.stringify(W.D, null, 2)).then(() => { $('tMsg').textContent = '已复制全部数据'; }, fail); } catch { fail(); } });
   $('tReset').addEventListener('click', () => {
     W.D = clone(DEFAULT_DATA); try { localStorage.removeItem(DATA_KEY); } catch { /* storage blocked */ }
-    const hero = W.hero, D = W.D;
-    if (hero) { hero.maxHp = D.hero.hp; hero.hp = Math.min(hero.hp, hero.maxHp); hero.maxMp = D.hero.mp; hero.mp = Math.min(hero.mp, hero.maxMp); }
+    syncHero();
     buildTune(); $('tMsg').textContent = '已恢复默认数值';
   });
 }

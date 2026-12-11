@@ -5,7 +5,8 @@ import { num, opt, prob, Box, HitSpec, MeleeHit, WaveSpec, SlamSpec, MoveSpec, S
 import { BRANCH_KEYS, BRANCH_IDS, BLADES, BranchSkill, GhostSpec, Branch, BladeSet } from './branchSchema';
 export { BRANCH_KEYS, BRANCH_FROM, BRANCH_IDS, BLADES } from './branchSchema';
 
-const HeroData = z.object({ name: z.string(), hp: num, mp: num, atk: num, mpRegen: num, walk: num, depthWalk: num, run: num, jump: num, crit: prob, critDmg: num,
+/** HP, MP, attack, crit and the rest come from the level, the class and the gear (data/growth.json, logic/heroStats.ts). */
+const HeroData = z.object({ name: z.string(), walk: num, depthWalk: num, run: num, jump: num,
   /** Invincibility after getting up (s, docs/PILLARS.md 状态提示). */
   getupInv: num,
   /** Longest name the player can pick on 新游戏 (characters, BACKLOG 36). */
@@ -147,10 +148,24 @@ export const StatusData = z.object({
   bleed: Dot, burn: Dot, poison: Dot, break: z.object({ time: num.positive(), vuln: num.min(0), ...Tier }),
   icons: z.number().int().min(1),
 });
-/** The three equipment slots (SPEC M1 装备): weapon adds attack %, armor adds HP, trinket adds crit chance. */
-export const SLOTS = ['weapon', 'armor', 'trinket'] as const;
-const Equip = z.object({ name: z.string(), slot: z.enum(SLOTS), tier: num, atk: opt, hp: opt, crit: opt, desc: z.string().optional() });
-const EnhanceData = z.object({ cost: num, bonus: num, rates: z.array(prob).min(1), pity: prob, max: num });
+/** The nine equipment slots (SPEC M3.5 7., docs/GROWTH.md 九个装备栏位); the weapon slot is never empty. */
+export const SLOTS = ['weapon', 'top', 'bottom', 'head', 'shoes', 'gloves', 'bracelet', 'necklace', 'ring'] as const;
+/** Main stats (力量、智力、敏捷、信仰). */
+export const MAIN_STATS = ['str', 'int', 'agi', 'fai'] as const;
+/** Every stat key gear can give (SPEC M3.5 数据改动 属性键). Ratios (`ms`, `aspd`, `crit`…) are fractions: 0.05 is 5%. */
+export const STAT_KEYS = [...MAIN_STATS, 'patk', 'matk', 'hp', 'mp', 'mpRegen', 'pdef', 'mdef', 'hit', 'evade', 'crit', 'critDmg', 'aspd', 'cspd', 'ms', 'range', 'cdr', 'dotUp'] as const;
+/** A ring's own stat (one per ring). */
+export const RING_STATS = ['cdr', 'range', 'dotUp'] as const;
+/** Item levels of the gear tiers (1, 5, 10, … up to 50). */
+const ItemLv = z.number().int().min(1).max(50).refine((v) => v === 1 || v % 5 === 0, '只能是 1 或 5 的倍数');
+/**
+ * One piece (SPEC M3.5 7.): its slot, the level it needs (also its tier for the slot formula), grade `tier` 0–4, fixed
+ * `affix` stats, and for a ring the one stat it gives (`ring`). Base stats are growth.json `slots` × the grade.
+ */
+const Equip = z.object({ name: z.string(), slot: z.enum(SLOTS), lv: ItemLv, tier: z.number().int().min(0).max(4),
+  affix: z.partialRecord(z.enum(STAT_KEYS), num).optional(), ring: z.enum(RING_STATS).optional(), desc: z.string().optional() })
+  .refine((e) => (e.slot === 'ring') === (e.ring !== undefined), { message: '戒指要写 ring（cdr、range、dotUp 之一），别的部位不写', path: ['ring'] });
+const EnhanceData = z.object({ cost: num, rates: z.array(prob).min(1), pity: prob, max: num });
 
 const KNOWN = MON_KINDS.join('、');
 /** One wave entry: [monster kind, count]. The kind must be one the game can draw and simulate. */
@@ -230,10 +245,26 @@ const Dungeon = z.object({
  * a monster `low.from` to `low.zero` − 1 levels below the hero gives (low.zero − d) ÷ (low.zero − low.from + 1) of it, `low.zero` or more below none.
  * `dmg` (BACKLOG 62, SPEC M3.5 3.): main-stat bonus = 1 + stat ÷ mainDiv; defense factor = 1 − def ÷ (def + defK × attacker level).
  */
+const Stats4 = z.object({ str: num, int: num, agi: num, fai: num });
+/**
+ * A class's main stats (BACKLOG 63, SPEC M3.5 2.): at Lv1 (`base`), added each level (`perLv`), and added each level
+ * by a branch once the hero has one (counted over the whole level, from Lv1).
+ */
+const ClassGrowth = z.object({ base: Stats4, perLv: Stats4, branch: z.record(z.string(), Stats4.partial()) });
+/** Result stats from the level and main stats (SPEC M3.5 2.); `enhance`: weapon attack +this per enhance level. */
+const Derive = z.object({
+  hp: z.object({ base: num, perLv: num, str: num }), mp: z.object({ base: num, perLv: num, int: num }),
+  mpRegen: z.object({ base: num, perLv: num }), crit: z.object({ base: num, agi: num }), critDmg: num,
+  hit: z.object({ agi: num }), evade: z.object({ agi: num }), enhance: num });
 const GrowthData = z.object({ maxLv: z.number().int().min(1),
   exp: z.object({ need: z.tuple([num, num, num]), mobDiv: num.positive(), elite: num.min(0), boss: num.min(0),
     low: z.object({ from: z.number().int().min(1), zero: z.number().int().min(1) }).refine((l) => l.zero > l.from, 'zero 要大于 from') }),
-  dmg: z.object({ mainDiv: num.positive(), defK: num.positive() }) });
+  dmg: z.object({ mainDiv: num.positive(), defK: num.positive() }),
+  cls: z.record(z.string(), ClassGrowth),
+  derive: Derive,
+  grades: z.array(num.positive()).length(5),
+  /** Per slot, each stat is [a, b]: a + b × item level, then × the grade (SPEC M3.5 数据改动). */
+  slots: z.record(z.enum(SLOTS), z.partialRecord(z.enum(STAT_KEYS), z.tuple([num, num]))) });
 
 /** Unknown extra keys are allowed (and kept), like before. */
 export const GameDataSchema = z.object({
@@ -291,6 +322,8 @@ export type MoveSpec = z.infer<typeof MoveSpec>;
 export type SkillSpec = z.infer<typeof SkillSpec>;
 export type Equip = z.infer<typeof Equip>;
 export type Slot = (typeof SLOTS)[number];
+export type StatKey = (typeof STAT_KEYS)[number];
+export type MainStat = (typeof MAIN_STATS)[number];
 export type GameData = z.infer<typeof GameDataSchema>;
 export type Dungeon = z.infer<typeof Dungeon>;
 export type PropData = z.infer<typeof Prop>;

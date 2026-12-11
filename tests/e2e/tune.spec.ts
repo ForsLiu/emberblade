@@ -61,13 +61,12 @@ test('desktop: tuning panel, debug tools, save / reset, editor rebuild', async (
   expect(!st.hidden && st.on, 'T opens panel and highlights tool button').toBe(true);
   expect([w0, st.w], 'stage shrinks from 1280 to 920 so panel does not cover it').toEqual([1280, 920]);
   expect(st.tools, 'tool buttons move left of the panel').toBeLessThanOrEqual(920);
-  expect(st.hero >= 10 && st.mv >= 8 && st.mon >= 3, 'hero / move / monster rows built').toBe(true);
+  expect(st.hero >= 6 && st.mv >= 8 && st.mon >= 3, 'hero / move / monster rows built (HP, MP, attack, crit left hero.json in BACKLOG 63)').toBe(true);
 
   // slider -> data, live
-  expect(await setSlider(page, '#tHero', '基础攻击', 200), 'hero atk slider output').toBe('200');
-  expect(await ember(page, () => window.__game.D.hero.atk), 'hero atk slider writes data live').toBe(200);
-  await setSlider(page, '#tHero', '生命上限', 3000);
-  expect(await ember(page, () => window.__game.hero.maxHp), 'hero hp slider updates live max HP').toBe(3000);
+  // (max HP and attack come from the level and gear since BACKLOG 63: data/growth.json, not hero sliders)
+  expect(await setSlider(page, '#tHero', '跳跃力', 400), 'hero jump slider output').toBe('400');
+  expect(await ember(page, () => window.__game.D.hero.jump), 'hero jump slider writes data live').toBe(400);
 
   // real mouse drag on a slider, then keyboard goes back to the game
   const box = await page.evaluate(() => {
@@ -84,10 +83,10 @@ test('desktop: tuning panel, debug tools, save / reset, editor rebuild', async (
 
   // keyboard on a focused slider: adjusts slider, Esc gives keys back
   await page.evaluate(() => ([...document.querySelectorAll('#tHero .tr')]
-    .find((x) => x.querySelector('span')!.textContent === '基础攻击')!.querySelector('input') as HTMLInputElement).focus());
+    .find((x) => x.querySelector('span')!.textContent === '跳跃力')!.querySelector('input') as HTMLInputElement).focus());
   x0 = await ember(page, () => window.__game.hero.x);
   await page.keyboard.press('ArrowRight'); await page.waitForTimeout(100);
-  expect(await ember(page, () => window.__game.D.hero.atk), 'arrow on focused slider adjusts value').toBe(201);
+  expect(await ember(page, () => window.__game.D.hero.jump), 'arrow on focused slider adjusts value').toBe(405);
   expect(Math.abs((await ember(page, () => window.__game.hero.x)) - x0), 'hero stays').toBeLessThan(1);
   await page.keyboard.press('Escape'); await page.waitForTimeout(50);
   expect(await page.evaluate(() => document.activeElement!.tagName), 'Esc on slider only blurs').toBe('BODY');
@@ -164,13 +163,13 @@ test('desktop: tuning panel, debug tools, save / reset, editor rebuild', async (
   // save / copy / reset
   await page.click('#tSave');
   const saved = await page.evaluate(() => localStorage.getItem('ember-trial-data'));
-  expect(saved && JSON.parse(saved).hero.atk, 'save writes tuned data').toBe(201);
+  expect(saved && JSON.parse(saved).hero.jump, 'save writes tuned data').toBe(405);
   await page.click('#tCopy');
   await expect(page.locator('#tMsg'), 'copy reports a message').toContainText('复制');
   await page.click('#tReset');
-  expect(await ember(page, () => window.__game.D.hero.atk), 'reset restores defaults').toBe(60);
+  expect(await ember(page, () => window.__game.D.hero.jump), 'reset restores defaults').toBe(330);
   expect(await page.evaluate(() => localStorage.getItem('ember-trial-data')), 'reset clears save').toBeNull();
-  expect(await sliderOutput(page, '基础攻击'), 'reset rebuilds sliders').toBe('60');
+  expect(await sliderOutput(page, '跳跃力'), 'reset rebuilds sliders').toBe('330');
 
   // pause overlay with panel open stays clear of the panel
   await page.keyboard.press('p');

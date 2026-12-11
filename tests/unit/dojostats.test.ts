@@ -96,7 +96,7 @@ describe('damage stats (BACKLOG 42)', () => {
     strike(post(), 'A'); run(0.3); strike(post(), 'atk1');
     const e = dojoExport();
     expect(e).toMatchObject({ branch: null, lv: 0, total: expect.any(Number), dps: expect.any(Number), time: expect.any(Number), maxCombo: 2, interrupts: 0, skipped: 0 });
-    expect(Object.keys(e.gear)).toEqual(['weapon', 'armor', 'trinket']);
+    expect(Object.keys(e.gear)).toEqual(['weapon', 'top', 'bottom', 'head', 'shoes', 'gloves', 'bracelet', 'necklace', 'ring']);
     expect(e.gear.weapon).toMatchObject({ id: expect.any(Number), name: expect.any(String) });
     expect(Object.keys(e.moves).sort()).toEqual(['A', 'atk1']);
     expect(JSON.parse(JSON.stringify(e))).toEqual(e);

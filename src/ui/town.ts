@@ -2,25 +2,32 @@
 import { W, save } from '../logic/state';
 import { TIER_COL } from '../logic/consts';
 import { fmt, tierName, TXT } from '../logic/text';
-import { curEquip, forgeInfo, forgeOnce, heroAtk, heroCrit, heroMaxHp, unwear, wear, weaponLv, wornEntry } from '../logic/gear';
-import { SLOTS, type Equip } from '../logic/data';
+import { curEquip, forgeInfo, forgeOnce, unwear, wear, weaponLv, wornEntry } from '../logic/gear';
+import { heroStats, itemStats, lvFits, type Stats } from '../logic/heroStats';
+import { MAIN_STATS, SLOTS, STAT_KEYS, type Equip, type StatKey } from '../logic/data';
 import { bookView } from '../logic/book';
 import { $ } from './dom';
 import { showOv } from './overlays';
 
-/** Hero stats with the current gear, rounded for display. */
-export const statVars = (): { atk: number; hp: number; crit: number } => ({ atk: Math.round(heroAtk()), hp: heroMaxHp(), crit: Math.round(heroCrit() * 100) });
-
-/** What a piece adds, e.g. "攻击 +12%". */
-function bonusText(q: Equip): string {
-  if (q.slot === 'weapon') return fmt(TXT.bonusAtk, { v: Math.round((q.atk || 0) * 100) });
-  if (q.slot === 'armor') return fmt(TXT.bonusHp, { v: Math.round(q.hp || 0) });
-  return fmt(TXT.bonusCrit, { v: Math.round((q.crit || 0) * 100) });
+/** Stats kept as fractions, written as percentages. */
+const PCT = new Set<StatKey>(['crit', 'critDmg', 'aspd', 'cspd', 'ms', 'range', 'cdr', 'dotUp']);
+/** "力量 23", "暴击率 3.6%" (`plus`: "力量 +3", "暴击率 +0.5%"). */
+export function statText(k: StatKey, v: number, plus = false): string {
+  const pct = PCT.has(k), n = pct ? Math.round(v * 1000) / 10 : k === 'mpRegen' ? Math.round(v * 100) / 100 : Math.round(v);
+  return fmt(plus ? (pct ? TXT.statPlusPct : TXT.statPlus) : pct ? TXT.statValPct : TXT.statVal, { name: TXT.statNames[k], v: n });
 }
-/** "【高级】+3 巡夜者长剑" (the level only for weapons). */
+/** The town line's numbers (物理攻击, 生命上限, 暴击率), rounded for display. */
+export const statVars = (s: Stats = heroStats()): { atk: number; hp: number; crit: number } => ({ atk: Math.round(s.patk), hp: Math.round(s.hp), crit: Math.round(s.crit * 1000) / 10 });
+
+/** What a piece gives, e.g. "物理攻击 +56 · 力量 +3". */
+function bonusText(q: Equip): string {
+  const s = itemStats(q);
+  return STAT_KEYS.filter((k) => s[k]).map((k) => statText(k, s[k]!, true)).join(' · ');
+}
+/** "【高级】+3 巡夜者长剑 · Lv 5" (the enhance level only for weapons). */
 function itemName(q: Equip, lv: number): string {
   const name = q.slot === 'weapon' ? fmt(TXT.itemLv, { lv, name: q.name }) : q.name;
-  return fmt(TXT.lootItem, { tier: tierName(q.tier), name });
+  return fmt(TXT.lootItem, { tier: tierName(q.tier), name }) + fmt(TXT.level.card, { 等级: q.lv });
 }
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, text: string, cls?: string): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e;
@@ -28,9 +35,16 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, text: string, cls?: s
 
 export function showEquip(): void { renderEquip(); showOv('ovEquip'); }
 
+/** The stats block: the four main stats, then every result stat (all from heroStats()). */
+function renderStats(): void {
+  const s = heroStats(), box = $('eqStats'); box.textContent = '';
+  box.append(el('div', MAIN_STATS.map((k) => statText(k, s[k])).join(' · '), 'main'));
+  box.append(el('div', STAT_KEYS.filter((k) => !(MAIN_STATS as readonly string[]).includes(k)).map((k) => statText(k, s[k])).join(' · '), 'res'));
+}
+
 function renderEquip(): void {
   $('eqTitle').textContent = TXT.equipTitle;
-  $('eqStats').textContent = fmt(TXT.heroStats, statVars());
+  renderStats();
   const slots = $('eqSlots'); slots.textContent = '';
   for (const slot of SLOTS) {
     const b = wornEntry(slot), q = b ? W.D.equipment[b.id] : null, row = el('div', '');
@@ -45,10 +59,12 @@ function renderEquip(): void {
   const list = $('eqBag'); list.textContent = '';
   save.bag.forEach((b, i) => {
     const q = W.D.equipment[b.id]; if (!q) return;
-    const worn = save.worn[q.slot] === i, li = el('li', ''), btn = el('button', '');
-    btn.dataset.bag = String(i); btn.disabled = worn;
+    const worn = save.worn[q.slot] === i, fits = lvFits(q), li = el('li', ''), btn = el('button', '');
+    btn.dataset.bag = String(i); btn.disabled = worn || !fits;
+    if (!fits) btn.classList.add('low');
     const top = el('span', itemName(q, b.lv), 'nm'); top.style.color = TIER_COL[q.tier] ?? '';
-    btn.append(top, el('span', `${TXT.slots[q.slot]} · ${bonusText(q)}` + (worn ? ` · ${TXT.wornTag}` : ''), 'bn'));
+    const tag = worn ? ` · ${TXT.wornTag}` : fits ? '' : ` · ${fmt(TXT.level.need, { 等级: q.lv })}`;
+    btn.append(top, el('span', `${TXT.slots[q.slot]} · ${bonusText(q)}${tag}`, 'bn'));
     if (q.desc) btn.append(el('span', q.desc, 'ds'));
     li.append(btn); list.append(li);
   });

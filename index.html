@@ -213,12 +213,17 @@ body.portrait .pnote{display:block}
 .forge{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#130f19}
 .forge p{margin:0}
 #fMsg{min-height:1.5em;color:var(--amber);margin-top:6px}
-.slots{display:grid;gap:6px;margin:10px 0}
-.slots div{display:grid;grid-template-columns:3em minmax(0,1fr) auto auto;align-items:center;gap:8px;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:#130f19}
+.slots{display:grid;gap:4px;margin:10px 0}
+.slots div{display:grid;grid-template-columns:3em minmax(0,1.3fr) minmax(0,1fr) auto;align-items:center;gap:8px;min-height:34px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:#130f19}
 .slots .sl{color:#a393b0;font-size:14px}
 .slots small{color:#c4b5d0;font-size:12px;white-space:nowrap}
 .slots b{word-break:keep-all}
-.slots button{min-height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:#261d31;cursor:pointer;font-size:14px}
+.eqStats{text-align:center;line-height:1.45;margin:4px 0}
+.eqStats .main{color:#efe6d8}
+.eqStats .res{color:#c4b5d0;font-size:12px}
+.bag button.low{opacity:.5}
+.slots small{overflow:hidden;text-overflow:ellipsis}
+.slots button{min-height:32px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:#261d31;cursor:pointer;font-size:14px}
 .bag{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:38vh;overflow:auto;touch-action:pan-y}
 .bag button{display:block;width:100%;min-height:44px;padding:6px 12px;text-align:left;border-radius:10px;border:1px solid var(--line);background:#261d31;cursor:pointer}
 .bag button:disabled{background:#1a1422;border-color:#5a4a2a;cursor:default;opacity:.6}
@@ -306,7 +311,8 @@ body.touch .keys .kb{display:none}
  #ovEquip h2,#ovEquip #eqStats,#ovEquip .row{grid-column:1/-1}
  #ovEquip h2{margin-bottom:2px}
  #ovEquip .row{margin-top:8px}
- #ovEquip .slots{grid-column:1;grid-row:3;align-content:start;margin:6px 0 0}
+ #ovEquip .slots{grid-column:1;grid-row:3;align-content:start;margin:6px 0 0;max-height:calc(100vh - 190px);overflow-y:auto}
+ #ovEquip .slots div{min-height:28px}
  #ovEquip .bagCol{grid-column:2;grid-row:3}
  #ovEquip .bag{max-height:calc(100vh - 220px);min-height:88px}
  #ovEquip .lootT{margin-top:6px}
@@ -352,7 +358,7 @@ body.touch .keys .kb{display:none}
 <div class="ov" id="ovCredits"><div class="panel credits" style="text-align:center"><h2 id="crTitle"></h2><div id="crList"></div><div class="row"><button class="pri" data-act="title" data-t="title"></button></div></div></div>
 <div class="ov" id="ovEquip"><div class="panel">
  <h2 id="eqTitle" style="text-align:center"></h2>
- <p class="small" id="eqStats" style="text-align:center"></p>
+ <div class="small eqStats" id="eqStats"></div>
  <div class="slots" id="eqSlots"></div>
  <div class="bagCol"><h3 id="eqBagTitle" class="lootT"></h3><ul class="bag" id="eqBag"></ul></div>
  <div class="row"><button class="pri" data-act="town" data-t="back"></button></div>

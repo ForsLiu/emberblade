@@ -19,6 +19,7 @@ import { TXT } from './text';
 import { ROOM } from './consts';
 import { plainPost } from './dojo';
 import { resetRune } from './rune';
+import { syncHero } from './heroStats';
 import { resetSaint } from './saint';
 import { resetBlood } from './blood';
 import { isBranchKey, skillSpec } from './branch';
@@ -71,7 +72,7 @@ export function nearMaster(x: number): string | null {
 /** Stops trying a master: back to the real branch, full HP, circles gone, 大剑 in hand, branch cooldowns cleared. */
 function leave(r: TrainRun): void {
   const h = W.hero; r.near = null;
-  save.branch = r.real; resetRune(); resetSaint(); resetBlood();
+  save.branch = r.real; resetRune(); resetSaint(); resetBlood(); syncHero();
   // lines of the master walked away from that have not come up yet are dropped (the next master speaks at once)
   // a dropped line never showed, so it is not 'seen': it can come up again next time (playtest 49)
   const drop = game.talk.filter((b, i) => i > 0 && (b.ent as Mon).prop?.kind === 'master');
@@ -82,7 +83,7 @@ function leave(r: TrainRun): void {
 /** Starts trying master `who`: their branch in hand (乌尔夫: HP down to `hp`); their line the first time. */
 function enter(r: TrainRun, who: string): void {
   const b = masterBranch(who), h = W.hero; if (!b || !h) return;
-  r.near = who; save.branch = b; resetSaint(); resetBlood();
+  r.near = who; save.branch = b; resetSaint(); resetBlood(); syncHero();
   for (const k of BRANCH_KEYS) h.cds[k] = 0;
   if (b === 'blood') h.hp = Math.max(1, Math.round(h.maxHp * trainData().hp));
   const m = masterEnt(who); if (m) sayOnce(`m3.${who}`, m);
@@ -140,7 +141,7 @@ export function pickMaster(b: BranchId): boolean {
   const r = game.train, h = W.hero, B = W.D.branches[b];
   if (!r || !h || r.real || game.mode !== 'pick' || !B) return false;
   if (r.near) leave(r);
-  r.real = b; save.branch = b; resetRune(); resetSaint(); resetBlood();
+  r.real = b; save.branch = b; resetRune(); resetSaint(); resetBlood(); syncHero();
   h.hp = h.maxHp; for (const k of BRANCH_KEYS) h.cds[k] = 0;
   stepBack(h); game.mode = 'play'; r.lock = trainData().lock;
   burst(h.x, h.y, h.h * 0.5, 26, B.col, 140, 0.5, 2); burst(h.x, h.y, h.h * 0.5, 10, '#fff6d8', 90, 0.4, 2);
@@ -169,7 +170,7 @@ export function trainHit(key: string): void {
 export function endTrain(): void {
   const r = game.train; if (!r) return;
   if (r.near) leave(r);
-  save.branch = r.real; game.train = null;
+  save.branch = r.real; game.train = null; syncHero();
 }
 
 /** Plain snapshot for window.__game.state().train. */

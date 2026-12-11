@@ -54,7 +54,7 @@ function strike(m: Mon, key: string, mult = 1, same = false): number {
 describe('血怒', () => {
   it('HP 60 % / 40 % / 20 %: damage ×1 / ×1.25 / ×1.6, tier 0 / 1 / 2', () => {
     const m = mon('slime', 130), out: number[][] = [];
-    for (const f of [0.6, 0.4, 0.2]) { setHp(f); out.push([rageTier(), 1 + rageUp(), strike(m, 'atk1')]); }
+    for (const f of [0.6, 0.4, 0.2]) { setHp(f); out.push([rageTier(), 1 + rageUp(), strike(m, 'atk1', 10)]); } // ×10: rounding stays well under the 0.005 checked
     expect(out.map((o) => o.slice(0, 2))).toEqual([[0, 1], [1, 1.25], [2, 1.6]]);
     expect(out[1][2] / out[0][2]).toBeCloseTo(1.25, 2);
     expect(out[2][2] / out[0][2]).toBeCloseTo(1.6, 2);

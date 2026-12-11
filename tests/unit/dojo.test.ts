@@ -12,9 +12,10 @@ import { hitTarget, START_X } from '../../src/logic/combat';
 import { statusOf } from '../../src/logic/status';
 import { fixSeed } from '../../src/logic/rng';
 import { knownSkills } from '../../src/logic/absorb';
-import { heroAtk, heroMaxHp, weaponLv } from '../../src/logic/gear';
+import {weaponLv } from '../../src/logic/gear';
 import { addPost, clearPosts, dojoInfo, endDojo, posts, removePost, resetDojo, selPost, setGear, setHeroSw, setLv, setPost } from '../../src/logic/dojo';
 import type { Mon } from '../../src/logic/types';
+import { heroStats } from '../../src/logic/heroStats';
 
 let writes = 0;
 function fresh(): void {
@@ -152,10 +153,10 @@ describe('hero switches', () => {
 
   it('gear and enhance level change the copy only; leaving puts the save back as it was, never writing it', () => {
     const before = JSON.stringify((endDojo(), save)); fresh(); expect(JSON.stringify(save)).toBe(before);
-    const armor = W.D.equipment.findIndex((q) => q.slot === 'armor'), weapon = W.D.equipment.findIndex((q, i) => i > 0 && q.slot === 'weapon');
-    const atk0 = heroAtk();
-    setGear('weapon', weapon); setLv(12); setGear('armor', armor);
-    expect(weaponLv()).toBe(12); expect(heroAtk()).toBeGreaterThan(atk0); expect(W.hero!.maxHp).toBe(heroMaxHp());
+    const armor = W.D.equipment.findIndex((q) => q.slot === 'top'), weapon = W.D.equipment.findIndex((q, i) => i > 0 && q.slot === 'weapon');
+    const atk0 = heroStats().patk;
+    setGear('weapon', weapon); setLv(12); setGear('top', armor);
+    expect(weaponLv()).toBe(12); expect(heroStats().patk).toBeGreaterThan(atk0); expect(W.hero!.maxHp).toBe(heroStats().hp);
     strike(post()); run(1);
     expect(endDojo()).toBe('town');
     expect(JSON.stringify(save)).toBe(before);

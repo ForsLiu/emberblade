@@ -40,7 +40,7 @@ test('desktop: manual controls, bot clears the room, forge, game over, data edit
   expect(Object.values(info.cds as Record<string, number>).some((v) => v > 0), 'skills on cooldown').toBe(true); // MP is not checked: monsters drop MP orbs that refill it
 
   // bot play-through
-  await page.evaluate(() => { window.__game.D.hero.atk = 420; });
+  await page.evaluate(() => { window.__game.D.growth.slots.weapon.patk = [400, 0]; });
   await startBot(page);
   let shotBoss = false;
   await expect.poll(async () => {

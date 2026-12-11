@@ -156,7 +156,7 @@ describe('巴克: first clear, he yields and runs off', () => {
     expect(b.dead).toBe(true);
     run(2, () => { h.x = k.tx; h.y = k.ty; h.vx = 0; h.vy = 0; });
     expect(kegs().length).toBe(0);
-    expect(h.hp).toBe(hp0);
+    expect(h.hp).toBeGreaterThanOrEqual(hp0); // the kill's EXP may level up: HP refills to the new, higher maximum (BACKLOG 63)
   });
 
   it('he yields and leaves only after his HP is 0', () => {
