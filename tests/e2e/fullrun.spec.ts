@@ -98,9 +98,7 @@ for (const { tag, vp, tap, seed, name, sit, letter, branch } of RUNS) {
     await page.locator('#nmInput').fill(name);
     await press('#ovName button[data-act="nameOk"]');
     await press('#ovClass button[data-act="classOk"]');
-    // up to 5 more visits (BACKLOG 49b): 剑圣 (portrait) frees both in one visit far less often than the others — with the
-    // walking bot on 20 seeds, both captives in one visit 4/20 against 13–17/20, and up to 4 visits (Q55; BACKLOG 53 tunes it)
-    for (let n = 0; n < 5; n++) { await expect(page.locator('#ovStory')).toHaveClass(/show/); await press('#ovStory'); }
+    for (let n = 0; n < 3; n++) { await expect(page.locator('#ovStory')).toHaveClass(/show/); await press('#ovStory'); }
     await expect(page.locator('#townName')).toHaveText('落星镇');
     expect((await st(page)).name).toBe(name);
 
@@ -200,7 +198,9 @@ for (const { tag, vp, tap, seed, name, sit, letter, branch } of RUNS) {
     await expect(page.locator('#ovTown')).toHaveClass(/show/);
     // 芬恩 and 莉拉 are let go only when 大工头's 冲压 is interrupted; the auto-fighter lands that by chance, and whoever is
     // still in a cart waits for the next visit (BACKLOG 33) — so go back in, like a player would, until both are out
-    for (let n = 0; n < 3; n++) {
+    // up to 5 more visits (BACKLOG 49b): 剑圣 (portrait) frees both in one visit far less often than the others — with the
+    // walking bot on 20 seeds, both captives in one visit 4/20 against 13–17/20, and up to 4 visits (Q55; BACKLOG 53 tunes it)
+    for (let n = 0; n < 5; n++) {
       const r = (await st(page)).flags.rescued;
       if (r.finn && r.lyra) break;
       await departTo(page, 3, tap);
