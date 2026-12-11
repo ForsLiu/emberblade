@@ -162,3 +162,46 @@ export async function leaveTraining(page: Page): Promise<void> {
   await expect(page.locator('#ovTown')).toHaveClass(/show/, { timeout: 30_000 });
   await page.keyboard.up('ArrowRight');
 }
+
+const trainSt = (page: Page) => page.evaluate(() => window.__game.state().train);
+
+/**
+ * 训练场 (BACKLOG 49b): real arrow keys walk up to 乌尔夫, 莫甘 and 凯瑟琳 in turn and one real Q (the touch button when
+ * `tap`) hits each one's post; resolves once all three said why they came.
+ */
+export async function tryMasters(page: Page, tap: boolean): Promise<void> {
+  await expect.poll(async () => !!(await trainSt(page))).toBe(true);
+  for (const who of ['ulf', 'morgan', 'katherine']) {
+    const t = await trainSt(page), m = t.masters.find((x: { who: string }) => x.who === who), post = t.posts.find((p: { x: number }) => p.x > m.x);
+    await walkTo(page, m.x + 10, post.y);
+    await expect.poll(async () => (await trainSt(page)).near).toBe(who);
+    await page.evaluate(() => { window.__game.hero.face = 1; });
+    if (tap) await page.locator('[data-a="Q"]').tap(); else await page.keyboard.press('KeyQ');
+    await expect.poll(() => page.evaluate(() => window.__game.save.flags.seen), { timeout: 10_000 }).toContain(`m3.${who}.why`);
+  }
+}
+
+/**
+ * 训练场 (BACKLOG 49b): real arrow keys walk into the door, the 拜师 panel opens; the real buttons pick `branch` and confirm;
+ * after the change of outfit real arrow keys walk into the door again, back to 落星镇. `shot`: screenshot name prefix.
+ */
+export async function pickMaster(page: Page, branch: 'blood' | 'rune' | 'saint', tap: boolean, shot = ''): Promise<void> {
+  const press = (sel: string) => (tap ? page.tap(sel) : page.click(sel));
+  await expect.poll(async () => !!(await trainSt(page))).toBe(true);
+  await page.keyboard.down('ArrowRight');
+  await expect(page.locator('#ovPick')).toHaveClass(/show/, { timeout: 30_000 });
+  await page.keyboard.up('ArrowRight');
+  if (shot) await page.screenshot({ path: `${SHOTS}/${shot}_pick_panel.png` });
+  await press(`#pkCards button[data-pick="${branch}"]`);
+  await expect(page.locator('#ovPickOk')).toHaveClass(/show/);
+  await expect(page.locator('#pkText')).toHaveText('转职以后不能再换。');
+  await press('#pkYes');
+  await expect(page.locator('#ovPickOk')).not.toHaveClass(/show/);
+  await expect.poll(() => page.evaluate(() => window.__game.save.branch)).toBe(branch);
+  if (shot) { await page.waitForTimeout(350); await page.screenshot({ path: `${SHOTS}/${shot}_pick_change.png` }); }
+  await expect.poll(async () => (await trainSt(page)).lock, { timeout: 5_000 }).toBe(0);
+  if (shot) { await page.waitForTimeout(300); await page.screenshot({ path: `${SHOTS}/${shot}_pick_after.png` }); }
+  await page.keyboard.down('ArrowRight');
+  await expect(page.locator('#ovTown')).toHaveClass(/show/, { timeout: 30_000 });
+  await page.keyboard.up('ArrowRight');
+}

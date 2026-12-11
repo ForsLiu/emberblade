@@ -1,0 +1,60 @@
+// 拜师 panel (BACKLOG 49b, docs/STORY.md M3 用的文案·拜师面板, docs/ART.md 界面·拜师面板): walking into the 训练场 door with
+// no master yet opens three wide cards (a small master portrait on the left; branch, master, one line and the skills on
+// the right; a thin edge in the branch colour) with a 拜{师父名}为师 button each, and 再试试 under them. Picking asks once
+// more (转职以后不能再换。 就这样 / 再想想); 就这样 hands over to logic/train.ts pickMaster.
+import { game, W } from '../logic/state';
+import { fmt, TXT } from '../logic/text';
+import { BRANCH_IDS, type BranchId } from '../logic/data';
+import { PEOPLE } from '../logic/story';
+import { pickBack, pickMaster, pickSkills } from '../logic/train';
+import { drawMasterCard } from '../render/train';
+import { $ } from './dom';
+import { hideOv, showOv } from './overlays';
+
+const PW = 40, PH = 48;
+/** The branch whose 拜…为师 was pressed, waiting for the confirm. */
+let chosen: BranchId | null = null;
+
+/** Builds the three cards and shows the panel (hooks.showPick, mode 'pick'). */
+export function showPick(): void {
+  $('pkTitle').textContent = TXT.pickTitle; $('pkBack').textContent = TXT.pickBack;
+  const box = $('pkCards'); box.textContent = '';
+  for (const b of BRANCH_IDS) {
+    const B = W.D.branches[b]; if (!B) continue;
+    const who = PEOPLE[B.master]?.name ?? '';
+    const card = document.createElement('div'); card.className = 'pcard'; card.dataset.branch = b; card.style.borderColor = B.col;
+    const cv = document.createElement('canvas'); cv.width = PW; cv.height = PH;
+    const ctx = cv.getContext('2d'); if (ctx) drawMasterCard(ctx, B.master, PW, PH);
+    const txt = document.createElement('div'); txt.className = 'ptx';
+    const nm = document.createElement('b'); nm.textContent = B.name; nm.style.color = B.col;
+    const lines = [fmt(TXT.pickMaster, { name: who }), B.line, fmt(TXT.pickLearn, { skills: pickSkills(b).join('、') })];
+    txt.append(nm, ...lines.map((l) => { const s = document.createElement('span'); s.textContent = l; return s; }));
+    const btn = document.createElement('button'); btn.type = 'button'; btn.dataset.pick = b; btn.textContent = fmt(TXT.pickBtn, { name: who });
+    txt.append(btn);
+    card.append(cv, txt); box.append(card);
+  }
+  chosen = null; showOv('ovPick');
+}
+
+function ask(b: BranchId): void {
+  if (game.mode !== 'pick') return;
+  chosen = b; $('pkText').textContent = TXT.pickConfirm; $('pkYes').textContent = TXT.pickYes; $('pkNo').textContent = TXT.pickNo;
+  showOv('ovPickOk');
+}
+
+/** `data-act` actions of the two panels; false for anything else. */
+export function pickAct(a: string): boolean {
+  switch (a) {
+    case 'pickBack': pickBack(); hideOv(); return true;
+    case 'pickNo': chosen = null; showOv('ovPick'); return true;
+    case 'pickYes': if (chosen && pickMaster(chosen)) hideOv(); chosen = null; return true;
+    default: return false;
+  }
+}
+
+export function installPick(): void {
+  $('pkCards').addEventListener('click', (e) => {
+    const b = (e.target as Element).closest<HTMLElement>('[data-pick]')?.dataset.pick as BranchId | undefined;
+    if (b && (BRANCH_IDS as readonly string[]).includes(b)) ask(b);
+  });
+}

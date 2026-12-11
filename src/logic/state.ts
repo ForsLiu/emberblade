@@ -9,7 +9,8 @@ import type { DojoRun } from './dojo';
 import type { TrainRun } from './train';
 
 /** `sign`: the ending card 《招牌》 is up after sitting in 鲍尔's seat (BACKLOG 34); the run waits. */
-export type Mode = 'title' | 'play' | 'pause' | 'result' | 'over' | 'sign';
+/** `pick`: the 拜师 panel is up after walking into the 训练场 door with no master yet (BACKLOG 49b); the run waits. */
+export type Mode = 'title' | 'play' | 'pause' | 'result' | 'over' | 'sign' | 'pick';
 /** What the frame-data bar shows for the hero's current or last move. */
 export interface FrameInfo { name: string; dur: number; cancel: number; hits: number[]; multi: [number, number] | null; mt: number; live: boolean;
   /** Invincible window and whether the whole move has super armor (the status row under the timeline). */
@@ -41,7 +42,7 @@ export interface Game {
   loot: number[];
   lastNote: number;
   /** BACKLOG 24: the star core scene, the skill card on screen, the skill absorbed this run, its first cast still to come, that cast playing slowed. */
-  absorb: Absorb | null; card: { key: SkillKey; t: number } | null; learned: SkillKey | null; trial: SkillKey | null; trialSlow: SkillKey | null;
+  absorb: Absorb | null; card: { key: SkillKey; t: number; keys?: SkillKey[] } | null; learned: SkillKey | null; trial: SkillKey | null; trialSlow: SkillKey | null;
   /** BACKLOG 25: speech bubbles, the first one on screen and the rest queued. */
   talk: Bubble[];
   /** BACKLOG 34: the hero's HP and MP on entering the current room (回到落座之前 puts them back). */
@@ -120,6 +121,8 @@ export const hooks = {
   gateDone(): void {},
   /** The hero walked out of the 训练场's door (BACKLOG 49): back to 落星镇. */
   trainDone(): void {},
+  /** The 拜师 panel (BACKLOG 49b). */
+  showPick(): void {},
 };
 
 export const sfx = (n: SfxName): void => hooks.sfx(n);

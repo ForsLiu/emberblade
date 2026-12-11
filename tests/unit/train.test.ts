@@ -172,13 +172,15 @@ describe('trying a master', () => {
     expect(save.branch).toBe('blood'); // still trying in memory
   });
 
-  it('walking into the door on the right ends the 训练场 (back to 落星镇) with no branch saved', () => {
+  // BACKLOG 49b: with no master yet the door opens the 拜师 panel instead (pick.test.ts); with one it leads out
+  it('walking into the door on the right with a master picked ends the 训练场 (back to 落星镇)', () => {
     let done = 0; hooks.trainDone = () => { done++; };
+    game.train = null; save.branch = 'saint'; startTrain();
     standBy('katherine');
     const h = hero(); keys.ArrowRight = true;
     for (let i = 0; i < 60 * 30 && !done; i++) tick(STEP);
     keys.ArrowRight = false;
-    expect(done).toBe(1); expect(game.train).toBeNull(); expect(save.branch).toBeNull();
+    expect(done).toBe(1); expect(game.train).toBeNull(); expect(save.branch).toBe('saint');
     expect(h.x).toBeGreaterThan(900);
     hooks.trainDone = () => {};
   });

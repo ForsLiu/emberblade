@@ -3,6 +3,7 @@
 import { game, W, save } from './state';
 import type { BossData, Dungeon, GameData } from './data';
 import { noData, type MonKind } from './consts';
+import { STORY } from './story';
 import type { Mon } from './types';
 
 type Room = GameData['dungeons'][number]['rooms'][number];
@@ -35,6 +36,10 @@ export function dropPool(who: 'mob' | 'boss'): number[] {
 }
 
 /** Dungeon `i` can be entered: the first one always, each later one once the one before it has been cleared. */
-export const unlocked = (i: number): boolean => i <= save.cleared;
+/** Index of the dungeon that waits for a master (发条矿场, right after 灰烬林; BACKLOG 49b), or -1. */
+export const masterGate = (): number => { const i = W.D.dungeons.findIndex((d) => d.boss === STORY.train.after); return i < 0 ? -1 : i + 1; };
+/** Locked only because no master has been picked yet: 先去训练场。 */
+export const needsMaster = (i: number): boolean => i === masterGate() && !save.branch;
+export const unlocked = (i: number): boolean => i <= save.cleared && !needsMaster(i);
 /** Records that the current dungeon was cleared, which unlocks the next one. */
 export function markCleared(): void { save.cleared = Math.min(W.D.dungeons.length, Math.max(save.cleared, game.dungeon + 1)); }

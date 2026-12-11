@@ -36,6 +36,8 @@ export const GateSchema = z.object({
 export const TrainSchema = z.object({
   after: s, start: n, masters: z.record(s, xy), post: pos, near: pos,
   cd: z.number().min(0).max(1), hp: z.number().gt(0).max(1),
+  /** BACKLOG 49b: how far left of the door 再试试 and picking put the hero (px); the change of outfit (s, SPEC: 0.8). */
+  back: pos, lock: z.number().positive().max(1),
 });
 export const StorySchema = z.object({
   bubble: z.object({ min: z.number().positive(), perChar: z.number().positive() }),

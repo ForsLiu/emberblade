@@ -242,6 +242,18 @@ kbd{display:inline-block;min-width:1.6em;padding:0 5px;border:1px solid var(--li
 body.portrait #clsCards{grid-template-columns:repeat(6,minmax(0,1fr))}
 body.portrait #clsCards .card{grid-column:span 2}
 body.portrait #clsCards .card:nth-child(4){grid-column:2 / span 2}
+/* 拜师 panel (BACKLOG 49b, docs/ART.md 界面·拜师面板): three wide cards, a small master portrait on the left, a thin edge in the branch colour */
+#pkCards{display:flex;flex-direction:column;gap:8px;margin:4px 0 2px}
+#pkCards .pcard{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;border:1px solid;background:#232a4a;text-align:left}
+#pkCards .pcard canvas{width:60px;height:72px;flex:none;image-rendering:pixelated}
+#pkCards .ptx{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+#pkCards .ptx b{font-size:18px}
+#pkCards .ptx span{font-size:13px;line-height:1.35;color:#c4b5d0}
+#pkCards .ptx button{align-self:flex-start;margin-top:4px}
+body:not(.portrait) #pkCards{flex-direction:row}
+body:not(.portrait) #pkCards .pcard{flex:1;min-width:0}
+#ovPick .panel{width:min(820px,100%)}
+@media (max-height:460px){#pkCards .pcard canvas{width:40px;height:48px}#pkCards .ptx span{font-size:11px}#pkCards .ptx b{font-size:15px}#ovPick .panel{padding:8px 12px}#ovPick h2{font-size:20px;margin-bottom:4px}#pkCards .ptx button{margin-top:2px;padding:4px 10px}}
 /* the result recap (BACKLOG 36): 皮普's sentences under the first line */
 .recap{text-align:center;color:#d8c9b8;font-size:15px;line-height:1.5;margin:2px 0 4px}
 .recap p{margin:0}
@@ -341,6 +353,8 @@ body.touch .keys .kb{display:none}
  <p class="small" id="rSign" style="text-align:right;margin:8px 0 0"></p>
  <div class="row"><button class="pri" id="rNext" data-act="town"></button></div>
 </div></div>
+<div class="ov" id="ovPick"><div class="panel" style="text-align:center"><h2 id="pkTitle"></h2><div id="pkCards"></div><div class="row"><button id="pkBack" data-act="pickBack"></button></div></div></div>
+<div class="ov" id="ovPickOk"><div class="panel" style="text-align:center"><p id="pkText"></p><div class="row"><button class="pri" id="pkYes" data-act="pickYes"></button><button id="pkNo" data-act="pickNo"></button></div></div></div>
 <div class="ov" id="ovSign"><div class="panel" style="text-align:center"><h2 id="sgTitle"></h2><p id="sgText"></p><div class="row"><button class="pri" id="sgBack" data-act="unsit"></button></div></div></div>
 <div class="ov" id="ovOver"><div class="panel" style="text-align:center"><h2 id="oTitle" class="big"></h2><p id="oForgot"></p><div class="row"><button class="pri" data-act="again" data-t="again"></button><button data-act="town" data-t="town"></button></div></div></div>
 <div class="ov" id="ovHelp"><div class="panel" style="width:min(700px,100%)"><h2 data-t="help"></h2><div class="keys">
