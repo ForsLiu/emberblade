@@ -244,6 +244,23 @@ describe('the end of the fight', () => {
     expect(game.doorOpen).toBe(true);
   });
 
+  it('the door stays shut until d5.feed is said, even with the hero waiting at the door: 托比 walks up to the hero (BACKLOG 54, Q43)', () => {
+    const b = bossRoom(), h = W.hero!;
+    h.x = b.x - 60; h.y = b.y; b.hp = 1; hitTarget(h, b, { mult: 1 }, h.x);
+    const doorX = ROOM.w - 40;
+    let openedBeforeFeed = false, feedDone = false, saidFeed = false;
+    run(60, () => {
+      h.x = doorX; h.y = b.y; // pressing on toward the door the whole time
+      const onFeed = game.talk[0]?.key === 'd5.feed';
+      if (onFeed) saidFeed = true;
+      if (saidFeed && !game.talk.some((t) => t.key === 'd5.feed')) feedDone = true;
+      if (game.doorOpen && !feedDone) openedBeforeFeed = true;
+      return game.doorOpen;
+    });
+    expect(saidFeed).toBe(true); expect(openedBeforeFeed).toBe(false); expect(game.doorOpen).toBe(true);
+    run(0.1); expect(game.mode).toBe('result'); // and standing at the door, the result follows
+  });
+
   it('their lines are in story.json by the right speakers; the data is the card', () => {
     const B = W.D.bosses.baul;
     expect([B.enter, B.wake, B.endLines, B.fleeLines, B.afterLines, B.rescues, B.skill, B.end, B.seat, B.card]).toEqual(['d5.offer', ['d5.fight', 'd5.again'], ['d5.yield'], ['d5.leave'], ['d5.toby', 'd5.feed'], 'toby', 'R', 'yield', true, true]); // R: the branch skill (BACKLOG 44)

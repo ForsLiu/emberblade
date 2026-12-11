@@ -153,7 +153,9 @@ export function updateProp(e: Mon, dt: number): void {
     e.state = 'leave'; e.st = 0; e.face = -1;
     if (p.line) say(p.line, e);
   } else if (e.state === 'leave') {
-    e.x -= P.walk * dt;
+    // with lines still waiting (托比) it walks up to the hero first, so they are always said (BACKLOG 54), then leaves left
+    e.face = p.queue?.length && h ? (h.x > e.x ? 1 : -1) : -1;
+    e.x += e.face * P.walk * dt;
     if (e.x < -e.w && !talking(e) && !p.queue?.length) e.remove = true;
   } else if (p.kind === 'seat' && e.state === 'idle' && h && !h.dead) {
     // only while its boss still waits seated (or with no boss in the room yet); a story-free bot never sits

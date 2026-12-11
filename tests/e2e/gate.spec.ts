@@ -78,6 +78,9 @@ test('d: eight lit — the town speaks up, three real attacks cut the letter dow
   await walkTo(page, g0.pole.x - 30, g0.pole.y);
   await waitLine(page, 'gate.letter', seen);
   await page.screenshot({ path: `${SHOTS}/d_gate_letter.png` });
+  // near the pole the letter gives a little shake every 1.5 s (BACKLOG 54)
+  await expect.poll(async () => Math.abs((await st(page)).gate.letter.wobble), { timeout: 3000, intervals: [20] }).toBeGreaterThan(1);
+  await page.screenshot({ path: `${SHOTS}/d_gate_wobble.png` });
   await waitLine(page, 'gate.mag', seen);
   expect((await st(page)).bubble.text).toBe('诺瓦的事，诺瓦自己定。');
   await page.screenshot({ path: `${SHOTS}/d_gate_mag.png` });
@@ -120,6 +123,19 @@ test('m_land: four lit — half turn away, a real jump keeps the letter', async 
   await waitLine(page, 'gate.pip', seen);
   expect(seen).toEqual(['gate.reynard', 'gate.letter', 'gate.pip']);
   await page.screenshot({ path: `${SHOTS}/m_land_gate_pip.png` });
+  // the paladins and 雷纳德 are clear of the touch buttons (BACKLOG 54) once the camera is back on the hero (while a
+  // townsperson speaks it turns to them, playtest 37)
+  await expect.poll(async () => (await st(page)).bubble, { timeout: 15000 }).toBeNull();
+  await expect.poll(async () => { const a = await page.evaluate(() => window.__game.game.camX); await page.waitForTimeout(100); return Math.abs(a - await page.evaluate(() => window.__game.game.camX)); }, { timeout: 5000 }).toBeLessThan(0.5);
+  await page.screenshot({ path: `${SHOTS}/m_land_gate_knights.png` });
+  const hidden = await page.evaluate(() => {
+    const G = window.__game, v = G.view, cam = G.game.camX, btns = [...document.querySelectorAll('.b')].map((b) => b.getBoundingClientRect()).filter((r) => r.width > 0);
+    return G.ents.filter((e: any) => e.prop?.who === 'paladin' || e.prop?.who === 'reynard').filter((e: any) => {
+      const l = v.left + (e.x - e.w / 2 - cam - v.x0) * v.css, r = v.left + (e.x + e.w / 2 - cam - v.x0) * v.css, t = v.topPx + (v.top + e.y - e.h) * v.css, b = v.topPx + (v.top + e.y) * v.css;
+      return btns.some((q) => q.left < r && q.right > l && q.top < b && q.bottom > t);
+    }).length;
+  });
+  expect(hidden).toBe(0);
   // the real jump button, right under the letter
   await page.tap('.b[data-a="jump"]');
   await expect.poll(async () => (await st(page)).gate.choice, { timeout: 3000 }).toBe('kept');

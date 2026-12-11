@@ -1,7 +1,7 @@
 // 镇门 (docs/ART.md 场景·镇门, BACKLOG 37): outside 落星镇's arch at night. On the left the town wall and the gate, warm lamp
 // light inside it; the townsfolk stand in it holding lamps (half of them turned away when few are lit). On the right
 // 雷纳德 (ivory and dark-gold armor, white cape, short blond hair, tower shield with an unlit holy lantern) and four
-// paladins in a row moving as one. Between them the white banner pole with the church pennant and the sealed letter.
+// paladins in a block moving as one. Between them the white banner pole with the church pennant and the sealed letter.
 // Ivory and dark gold stand in for the armor's "white gold": starlight white-gold belongs to the hero (docs/ART.md 颜色).
 import { DARK_GOLD, LAMP_ORANGE, ROOM, VH } from '../logic/consts';
 import { game } from '../logic/state';

@@ -61,7 +61,7 @@ describe('the gate scene', () => {
   it('places the cast from story.json gate: pole, letter on it, 雷纳德 and four paladins, the townsfolk inside the gate', () => {
     const G = gateData();
     expect(prop('pole').x).toBe(G.pole.x); expect(prop('letter').z).toBe(G.letter.z);
-    expect(W.ents.filter((e) => e.prop?.who === 'paladin').map((e) => e.x)).toEqual(G.paladins);
+    expect(W.ents.filter((e) => e.prop?.who === 'paladin').map((e) => [e.x, e.y])).toEqual(G.paladins);
     expect(W.ents.filter((e) => e.prop?.kind === 'folk' && e.prop.who !== 'paladin' && e.prop.who !== 'reynard').map((e) => e.prop!.who).sort())
       .toEqual(['mag', 'pip', ...EIGHT].sort());
     for (const e of W.ents.filter((x) => x.prop?.kind === 'folk')) expect(e.x < G.pole.x === (e.prop!.who !== 'reynard' && e.prop!.who !== 'paladin')).toBe(true);

@@ -47,7 +47,7 @@ export function setupGate(make: (x: number, y: number) => Mon): GateRun {
   };
   for (const f of gateFolk()) put('folk', f.who, f.x, f.y, f.face, P[f.who]);
   const rey = put('folk', 'reynard', G.reynard.x, G.reynard.y, -1, P.reynard);
-  for (const x of G.paladins) put('folk', 'paladin', x, G.knightY, -1, P.paladin);
+  for (const [x, y] of G.paladins) put('folk', 'paladin', x, y, -1, P.paladin);
   put('pole', 'pole', G.pole.x, G.pole.y, 1, [G.pole.w, G.pole.h]);
   put('letter', 'letter', G.pole.x, G.pole.y, 1, [G.letter.w, G.letter.h]).z = G.letter.z;
   const run: GateRun = { talked: false, choice: null, leaving: false, done: false };
