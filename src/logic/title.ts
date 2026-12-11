@@ -2,10 +2,9 @@
 import { random } from './rng';
 import { G } from './consts';
 import { game, W } from './state';
-import { rnd } from './util';
 import { addNum, burst, slashFx, updateNums, updateParts } from './fx';
 import { makeHero, makeMon } from './combat';
-import { heroAtk } from './gear';
+import { demoDmg } from './damage';
 
 export function setupDemo(): void {
   W.ents = []; W.projs = []; W.parts = []; W.items = []; W.nums = [];
@@ -26,7 +25,7 @@ export function titleTick(dt: number): void {
   const h0 = mv.hits && mv.hits[0], sk = W.ents[0];
   if (h0 && !game.demo.hit && hero.mt >= h0.t) {
     game.demo.hit = true; slashFx(hero, k, h0); sk.flash = 0.1; burst(sk.x, sk.y, sk.z + 22, 7, '#ffd9a0', 90, 0.3, 2);
-    const c = random() < 0.25; addNum(sk, Math.round(heroAtk() * (h0.mult || 1) * rnd(0.92, 1.08) * (c ? 1.6 : 1)), c ? 'crit' : 'dmg');
+    const c = random() < 0.25; addNum(sk, demoDmg(h0.mult || 1, c), c ? 'crit' : 'dmg');
     if (k === 'A') { sk.state = 'air'; sk.vz = 250; }
   }
   if (hero.mt >= mv.dur + 0.18) { game.demo.step++; hero.mkey = null; }

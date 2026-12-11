@@ -36,6 +36,8 @@ const AttackData = z.object({
   reach: opt, minReach: opt, depth: opt, cd: z.tuple([num, num]).optional(), hit: HitSpec,
   box: Box.optional(), half: opt, hitDepth: opt, top: opt, radius: opt, band: opt, yScale: opt, dist: opt,
   jitter: z.tuple([num, num]).optional(), speed: opt, time: opt, vz: opt, wall: opt, every: z.number().positive().optional(),
+  /** A magic attack: the hero's magic defense applies (BACKLOG 62, SPEC M3.5 3.; default physical). */
+  mag: z.boolean().optional(),
 });
 const MonsterData = z.object({ name: z.string(), hp: num, atk: num, speed: num, gold: z.tuple([num, num]),
   /** How close it walks up to the hero (px); imp: it walks only when farther than `walkFrom`. */
@@ -226,10 +228,12 @@ const Dungeon = z.object({
  * data/growth.json (BACKLOG 61, SPEC M3.5 1., docs/GROWTH.md): the level cap; EXP to go from level L to L+1 is
  * need[0] + need[1] × L + need[2] × L²; a monster gives round(need(its level) ÷ mobDiv), an elite × elite, a boss × boss;
  * a monster `low.from` to `low.zero` − 1 levels below the hero gives (low.zero − d) ÷ (low.zero − low.from + 1) of it, `low.zero` or more below none.
+ * `dmg` (BACKLOG 62, SPEC M3.5 3.): main-stat bonus = 1 + stat ÷ mainDiv; defense factor = 1 − def ÷ (def + defK × attacker level).
  */
 const GrowthData = z.object({ maxLv: z.number().int().min(1),
   exp: z.object({ need: z.tuple([num, num, num]), mobDiv: num.positive(), elite: num.min(0), boss: num.min(0),
-    low: z.object({ from: z.number().int().min(1), zero: z.number().int().min(1) }).refine((l) => l.zero > l.from, 'zero 要大于 from') }) });
+    low: z.object({ from: z.number().int().min(1), zero: z.number().int().min(1) }).refine((l) => l.zero > l.from, 'zero 要大于 from') }),
+  dmg: z.object({ mainDiv: num.positive(), defK: num.positive() }) });
 
 /** Unknown extra keys are allowed (and kept), like before. */
 export const GameDataSchema = z.object({

@@ -71,7 +71,7 @@ export function slamCrack(e: Mon): { x0: number; x1: number } | null {
 function throwRock(e: Mon): void {
   const h = W.hero!, A = W.D.monsters.golem.attacks.rock, j = A.jitter ?? [0, 0], T = A.delay ?? 0, z0 = e.h * 0.9;
   const tx = clamp(h.x + rnd(-j[0], j[0]), 20, ROOM.w - 20), ty = clamp(h.y + rnd(-j[1], j[1]), ROOM.top, ROOM.bot);
-  W.projs.push({ isProj: true, k: 'bomb', x: e.x + e.face * 22, y: e.y, z: z0, vx: (tx - e.x - e.face * 22) / T, vy: (ty - e.y) / T, vz: (0.5 * G * T * T - z0) / T, tx, ty, t: 0, T, atk: e.atk, A, rock: true });
+  W.projs.push({ isProj: true, k: 'bomb', x: e.x + e.face * 22, y: e.y, z: z0, vx: (tx - e.x - e.face * 22) / T, vy: (ty - e.y) / T, vz: (0.5 * G * T * T - z0) / T, tx, ty, t: 0, T, atk: e.atk, lv: e.lv, A, rock: true });
   sfx('swing');
 }
 

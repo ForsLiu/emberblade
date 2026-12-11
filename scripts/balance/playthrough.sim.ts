@@ -8,6 +8,7 @@
 import { expect, it } from 'vitest';
 import { BRANCH_IDS, DEFAULT_DATA, type BranchId } from '../../src/logic/data';
 import { isBranchId } from '../../src/logic/branch';
+import { directDmg, monTerms } from '../../src/logic/damage';
 import { playthrough, REPLAY, type Row } from './playthrough';
 
 const E = process.env;
@@ -133,7 +134,7 @@ function checkCross(rs: Result[]): void {
 }
 
 /**
- * Each boss's hardest move taken standing still (atk × hit mult × shells whose circle covers the hero, mean roll) against the
+ * Each boss's hardest move taken standing still (one hit by the damage formula × shells whose circle covers the hero) against the
  * hero's average max HP after clearing that dungeon, per branch (BACKLOG 53; M2 report: 鲍尔 双炮齐射 25 %).
  */
 const shellsOn = (n = 1, spread = 0, radius = Infinity): number => Array.from({ length: n }, (_, i) => Math.abs((i - (n - 1) / 2) * spread)).filter((x) => x < radius).length;
@@ -142,7 +143,7 @@ function hurtTable(rs: Result[]): void {
   console.log('|---|---|---|' + rs.map(() => '---|').join(''));
   for (let d = 0; d < nD; d++) {
     const bid = DEFAULT_DATA.dungeons[d].boss, B = DEFAULT_DATA.bosses[bid];
-    const [move, dmg] = Object.entries(B.attacks).map(([k, a]) => [k, B.atk * (a.hit?.mult ?? 1) * shellsOn(a.count, a.spread, a.radius)] as const).sort((a, b) => b[1] - a[1])[0];
+    const [move, dmg] = Object.entries(B.attacks).map(([k, a]) => [k, directDmg(monTerms({ team: 1, atk: B.atk, lv: B.lv, mag: a.mag }, a.hit?.mult ?? 1)) * shellsOn(a.count, a.spread, a.radius)] as const).sort((a, b) => b[1] - a[1])[0];
     const cells = rs.map((r) => { const hp = avgOf(r.all.filter((x) => x.d === d), (x) => x.maxHp); return `${hp.toFixed(0)} / ${pct(dmg / hp)}${dmg / hp > 0.3 ? '（超过 30%）' : ''}`; });
     console.log(`| ${B.name} | ${move} | ${dmg.toFixed(0)} | ${cells.join(' | ')} |`);
   }

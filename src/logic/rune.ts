@@ -103,10 +103,10 @@ export function runeTick(dt: number): void {
   for (let i = circles.length - 1; i >= 0; i--) if (circles[i].life <= 0) circles.splice(i, 1);
 }
 
-/** The hero stands in any circle: their hits deal `inBuff` more (several circles do not stack). */
-export function runeDmgMult(): number {
-  const C = core(), h = W.hero; if (!C || !h) return 1;
-  return circles.some((c) => inEllipse(c, h.x, h.y)) ? 1 + C.inBuff : 1;
+/** The hero stands in any circle: their hits deal `inBuff` more ("deal more" share; several circles do not stack). */
+export function runeUp(): number {
+  const C = core(), h = W.hero; if (!C || !h) return 0;
+  return circles.some((c) => inEllipse(c, h.x, h.y)) ? C.inBuff : 0;
 }
 
 /** How many circles hold at least one enemy (the bot's 镇魂斩 rule). */

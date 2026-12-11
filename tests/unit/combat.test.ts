@@ -24,7 +24,7 @@ function ready(kind: MonKind, x: number): ReturnType<typeof makeMon> {
 
 beforeEach(() => {
   fresh();
-  overrideRandom(() => 0.5); // damage roll ×1.00, no crit, no drops beyond gold
+  overrideRandom(() => 0.5); // no crit, no drops beyond gold
 });
 afterEach(() => { overrideRandom(null); });
 

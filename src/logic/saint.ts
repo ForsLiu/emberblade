@@ -52,10 +52,10 @@ export function saintCast(h: Hero, k: string): void {
   if (k === 'Q') S.cutFrom = h.x;
 }
 
-/** 连斩心得's multiplier on a hit from move `key`: skills only, by the stacks at that cast (the attack chain gets none). */
-export function chainMult(key: string | null | undefined): number {
-  const C = core()?.chain; if (!C || !key || !isSkillKey(key)) return 1;
-  return 1 + C.step * (S.at[key] ?? 0);
+/** 连斩心得's "deal more" share on a hit from move `key`: skills only, by the stacks at that cast (the attack chain gets none). */
+export function chainUp(key: string | null | undefined): number {
+  const C = core()?.chain; if (!C || !key || !isSkillKey(key)) return 0;
+  return C.step * (S.at[key] ?? 0);
 }
 
 /** 瞬刃's cut: every enemy between where the dash started and where the hero is now, within `depth` of the row. */
