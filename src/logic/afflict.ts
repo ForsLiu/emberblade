@@ -7,6 +7,7 @@ import { recordDmg } from './stats';
 import { isElite, statusOf } from './status';
 import { kill } from './combat';
 import { postDown } from './dojo';
+import { wakeBoss } from './seat';
 import type { Ailment } from './data';
 import type { Mon } from './types';
 
@@ -93,6 +94,7 @@ export function tickAilments(e: Mon, dt: number): void {
 /** A damage-over-time tick: no hit-stop, stagger or combo; a small number in the ailment's colour; counted under its move; it can kill. */
 function dotHit(e: Mon, k: DotKind, f: FxEntry): void {
   if (statusOf(e) === 'inv') return;
+  if (e.state === 'seated') wakeBoss(e); // like any hit, damage wakes a seated boss (BACKLOG 34)
   const dmg = tickDmg(e, k, f.atk), endless = e.kind === 'post' && e.post?.hp === null;
   recordDmg(f.src, endless ? dmg : Math.min(dmg, Math.max(0, e.hp)));
   if (!endless) e.hp -= dmg;

@@ -6,7 +6,7 @@ import { collectErrors, SHOTS, VIEWPORTS } from './helpers';
 // outlines: the colour check is tests/unit/colors.test.ts; the screenshots are for looking at.
 
 const KINDS = ['slow', 'freeze', 'bind', 'bleed', 'burn', 'poison', 'break'] as const;
-const fx = (page: Page) => page.evaluate(() => window.__game.state().monsters.map((m: { fx: Record<string, number> }) => m.fx));
+const fx = (page: Page): Promise<Record<string, number>[]> => page.evaluate(() => window.__game.state().monsters.map((m: { fx: Record<string, number> }) => m.fx));
 
 test('d: seven ailments on a 修炼场 post', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: VIEWPORTS.desktop, deviceScaleFactor: 2 }), page = await ctx.newPage();

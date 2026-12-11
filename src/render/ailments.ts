@@ -38,7 +38,7 @@ export function drawAilOver(e: Mon, sx: number, sy: number): void {
   const w = e.w + 6, h = e.h + 4, t = game.atime;
   if (fx.freeze) {
     // a filled block, its edge a lighter fill strip (not a stroke)
-    g.globalAlpha = 0.38; px(sx - w / 2, sy - h, w, h, '#7fa8d8');
+    g.globalAlpha = 0.3; px(sx - w / 2, sy - h, w, h, AIL_COL.freeze);
     g.globalAlpha = 0.7; px(sx - w / 2, sy - h, w, 2, AIL_COL.freeze); px(sx - w / 2, sy - h, 2, h, AIL_COL.freeze); px(sx + w / 2 - 2, sy - h, 2, h, AIL_COL.freeze);
     g.globalAlpha = 0.55; px(sx - w / 2 + 4, sy - h + 5, 2, Math.max(4, h * 0.4), AIL_COL.freeze);
     g.globalAlpha = 1;
