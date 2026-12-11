@@ -1,9 +1,9 @@
 {
   "blood": { "name": "血刃", "master": "ulf", "line": "越残血越狠，打人回血", "col": "#b3202a",
-    "core": { "rage": [{ "below": 0.5, "dmg": 1.25, "haste": 1.08 }, { "below": 0.25, "dmg": 1.6, "haste": 1.15 }], "leech": 0.04, "leechCap": 0.06 },
+    "core": { "rage": [{ "below": 0.5, "dmg": 1.25, "haste": 1.08 }, { "below": 0.25, "dmg": 1.6, "haste": 1.15 }], "leech": 0.02, "leechCap": 0.06 },
     "skills": {
       "Q": { "name": "裂骨斩", "from": "class", "hp": 0.06, "mp": 0, "cd": 5, "dur": 0.62, "cancel": 0.46, "armor": [0, 0.24], "inv": null, "lunge": [0.04, 0.16, 120], "lowHp": 1.0,
-             "hits": [{ "t": 0.22, "box": [0, 58, 18, 0, 50], "mult": 3.0, "knock": 180, "stun": 0.6, "stop": 0.11, "shake": 4, "heavy": true }] },
+             "hits": [{ "t": 0.22, "box": [0, 58, 18, 0, 50], "mult": 3.4, "knock": 180, "stun": 0.6, "stop": 0.11, "shake": 4, "heavy": true }] },
       "W": { "name": "饮血突进", "from": "class", "mp": 30, "cd": 6, "dur": 0.45, "cancel": 0.36, "armor": [0.04, 0.3], "inv": null, "lunge": [0.04, 0.26, 480], "heal": 0.03, "healMax": 4,
              "multi": { "from": 0.04, "to": 0.28, "every": 0.04, "once": true, "box": [-10, 20, 16, 0, 44], "mult": 1.6, "knock": 60, "stun": 0.4 } },
       "E": { "name": "狂吼", "from": "foreman" },
@@ -11,13 +11,13 @@
       "T": { "name": "血誓", "from": "ch2" },
       "G": { "name": "断头台", "from": "ch2" }
     },
-    "bot": { "cleaveAbove": 0.35, "dashBelow": 0.5, "dashCrowd": 2, "dashReach": 120 } },
+    "bot": { "cleaveAbove": 0.35, "dashBelow": 0.3, "dashCrowd": 3, "dashReach": 120 } },
   "rune": { "name": "灵阵师", "master": "morgan", "line": "在地上布法阵、召亡灵", "col": "#bcd7ff",
-    "core": { "ghost": { "name": "剑灵附体", "t": 0.28, "box": [0, 66, 18, 0, 50], "mult": 0.9, "knock": 60, "stun": 0.4 },
+    "core": { "ghost": { "name": "剑灵附体", "t": 0.28, "box": [0, 66, 18, 0, 50], "mult": 0.25, "knock": 60, "stun": 0.4 },
               "circle": { "max": 4, "ahead": 50, "rx": 46, "ry": 16, "life": 10, "blink": 2, "tick": 0.5, "inBuff": 0.15 } },
     "skills": {
       "Q": { "name": "冰魂阵", "from": "class", "mp": 35, "cd": 5, "dur": 0.4, "cancel": 0.3, "armor": false, "inv": null,
-             "circle": { "t": 0.16, "kind": "ice", "erupt": { "mult": 1.2, "knock": 30, "lift": 160, "stun": 0.4 }, "status": "slow", "freeze": 0.08 } },
+             "circle": { "t": 0.16, "kind": "ice", "erupt": { "mult": 1.5, "knock": 30, "lift": 160, "stun": 0.4 }, "status": "slow", "freeze": 0.08 } },
       "W": { "name": "镇魂斩", "from": "class", "mp": 50, "cd": 10, "dur": 0.62, "cancel": 0.48, "armor": [0, 0.22], "inv": null,
              "hits": [{ "t": 0.18, "box": [0, 56, 18, 0, 50], "mult": 1.8, "knock": 120, "stun": 0.5, "stop": 0.09, "heavy": true }],
              "detonate": { "t": 0.2, "scale": 1.15, "mult": 2.6, "knock": 120, "lift": 220, "stun": 0.6, "heavy": true } },
