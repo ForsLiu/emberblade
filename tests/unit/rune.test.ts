@@ -149,6 +149,23 @@ describe('霸体 windows', () => {
   });
 });
 
+describe('霸体 windows: a hit inside and outside (BACKLOG 59)', () => {
+  for (const k of ['Q', 'W'] as const) it(`${k}: a plain monster hit gives what statusOf says — no stagger in 霸体, a stagger outside it`, () => {
+    const sk = W.D.branches.rune.skills[k], h = hero(), foe = { team: 1, atk: 10 }; game.god = true;
+    // a landed hit can leave a hit-stop running: wait for the new cast to start
+    const start = (): void => { cast(k, 0); for (let i = 0; i < 30 && h.mkey !== k; i++) tick(STEP); expect(h.mkey).toBe(k); };
+    const hitNow = (): void => {
+      h.inv = 0; const s = statusOf(h), landed = hitTarget(foe, h, { mult: 1, stun: 0.3 }, h.x - 10);
+      if (s === 'inv') expect(landed, `${k} at ${h.mt.toFixed(3)}`).toBe(false);
+      else { expect(landed).toBe(true); expect(h.state, `${k} at ${h.mt.toFixed(3)} (${s})`).toBe(s === 'armor' ? 'move' : 'hurt'); }
+    };
+    const a = sk.armor === false ? null : (sk.armor as [number, number]);
+    if (a) { start(); while (h.mt < (a[0] + a[1]) / 2) tick(STEP); expect(statusOf(h)).toBe('armor'); hitNow(); }
+    start(); if (a) while (h.mkey === k && moveArmor(sk.armor, h.mt)) tick(STEP);
+    expect(h.mkey, `${k} still going after its 霸体`).toBe(k); expect(statusOf(h)).toBeNull(); hitNow();
+  });
+});
+
 describe('the auto-fight rules', () => {
   it('lays a circle at a target in reach while there is room; 镇魂斩 when two circles hold enemies or three are out', () => {
     const h = hero(); h.face = 1;

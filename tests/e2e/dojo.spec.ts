@@ -70,6 +70,9 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['p', VIEWPORT
     await page.selectOption('#dkLv', '12');
     await expect.poll(() => page.evaluate(() => window.__game.state().lv)).toBe(12);
     expect(await page.evaluate(() => { const s = window.__game.state(); return s.bag[s.worn.weapon]; })).toBe(weapon);
+    // a branch picked on the copy (BACKLOG 59: SPEC 修炼场 lists 选分支 among what leaves the save as it was)
+    await page.selectOption('#dkBranch', 'saint');
+    await expect.poll(() => page.evaluate(() => window.__game.save.branch)).toBe('saint');
     if (mobile) await press(page, '#dkToggle', true); // fold it to play
 
     await hitPost(page);

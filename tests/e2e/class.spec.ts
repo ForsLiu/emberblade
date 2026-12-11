@@ -43,7 +43,7 @@ for (const [tag, vp, tap] of CASES) {
 
     // a 后续版本 card: nothing changes and it cannot be confirmed (the card is aria-disabled, so Playwright needs force to
     // click it at all; the click is still a real one on the card)
-    for (const id of ['gunner', 'knight']) {
+    for (const id of ['gunner', 'mage', 'assassin', 'knight']) {
       const card = page.locator(`#clsCards [data-cls="${id}"]`);
       await expect(card).toHaveAttribute('aria-disabled', 'true');
       if (tap) await card.tap({ force: true }); else await card.click({ force: true });

@@ -1,20 +1,25 @@
 import { test, expect, type Page } from '@playwright/test';
 import { collectErrors, cutInvitation, departTo, keepInvitation, newMobilePage, openGame, pickMaster, SHOTS, tryMasters, VIEWPORTS, walkTo } from './helpers';
 
-// BACKLOG 39 — the M2 gate (SPEC “M2 验收·自动”, first two items) as one continuous run per screen:
-// 新游戏 → 起名 (a name that is not 诺瓦) → opening lines → 黑泥洼 → wear a dropped piece → 旧矿坑 (布鲁诺 lit) → forge once →
-// reload, 继续 keeps everything → 灰烬林: fall once, 再来 starts from room 1 → clear it → 训练场 (BACKLOG 49b: real keys try
-// all three masters, the door opens 拜师, desktop picks 血刃, landscape 灵阵师, portrait 剑圣) → 发条矿场 (again if 芬恩 or 莉拉 is
-// still in a cart) → 黄铜大厅 (desktop: walk into
-// the seat first, read 《招牌》, go back, then fight) → 镇门「请帖」 (desktop cut, landscape keep, portrait cut) → 第一章结尾 →
-// credits → title; 0 console errors. At the end: all eight people lit in the save, the per-dungeon `stats().lit` add up to
-// 8, every `stats().maxLock` ≤ 3 s, and each of the four skills was used at least once over the five dungeons.
-// Every fight is played by the auto-fighter with the shipped numbers (guard on: HP stays at 50% or more); naming, every
-// scene change, equip, forge, retry, the seat, the letter and the ending go through real buttons or real keys / taps.
+// BACKLOG 59 — the M3 gate (SPEC “M3 验收·自动”, first item; built on the M2 gate of BACKLOG 39) as one continuous run per
+// screen: 选择角色 → 新建角色 → 起名 (a name that is not 诺瓦) → 选职业 (a 后续版本 card does nothing; 剑士) → opening lines →
+// 黑泥洼 → wear a dropped piece → 旧矿坑 (布鲁诺 lit) → forge once → reload, 继续 keeps everything → 灰烬林: fall once, 再来
+// starts from room 1 → clear it → 训练场 (real keys walk up to all three masters and hit the post with Q, the door opens
+// 拜师; desktop picks 血刃, landscape 灵阵师, portrait 剑圣) → 发条矿场 (again if 芬恩 or 莉拉 is still in a cart) → 黄铜大厅
+// (desktop: walk into the seat first, read 《招牌》, go back, then fight) → 镇门「请帖」 (desktop cut, landscape keep, portrait
+// cut) → 第一章结尾 → credits → title; 0 console errors. At the end: the save's branch is this run's, all eight people lit
+// in the save, the per-dungeon `stats().lit` add up to 8, every `stats().maxLock` ≤ 3 s (训练场 and both star cores
+// included), each of the four skills was used at least once over the five dungeons, and over 发条矿场 and 黄铜大厅 the
+// branch skills Q and W were each used at least 3 times. E and R are not checked: their skills moved to M3.6 (Q53).
+// Every fight is played by the auto-fighter with the shipped numbers (guard on: HP stays at 50% or more); naming, the
+// class, the master, every scene change, equip, forge, retry, the seat, the letter and the ending go through real buttons
+// or real keys / taps.
 
 const EIGHT = ['hock', 'bruno', 'tilly', 'harold', 'finn', 'lyra', 'grin', 'toby'];
 const SKILLS = ['A', 'F', 'S', 'D']; // 挑天斩, 弧光斩, 坠星斩, 旋刃 (data/skills.json)
 const MAX_LOCK = 3;
+const BRANCH_SKILLS = ['Q', 'W']; // each branch's two skills (data/branches.json); E, R, T, G do nothing in M3
+const BRANCH_MIN_USES = 3;
 
 const st = (page: Page) => page.evaluate(() => window.__game.state());
 const snap = (page: Page) => page.evaluate(() => {
@@ -82,7 +87,7 @@ const RUNS = [
 ] as const;
 
 for (const { tag, vp, tap, seed, name, sit, letter, branch } of RUNS) {
-  test(`${tag}: M2 gate — name → five dungeons${sit ? ' (seat first)' : ''} → gate (${letter}) → chapter end → credits → title`, async ({ browser }) => {
+  test(`${tag}: M3 gate (${branch}) — name → five dungeons${sit ? ' (seat first)' : ''} → gate (${letter}) → chapter end → credits → title`, async ({ browser }) => {
     test.setTimeout(1_800_000);
     const { ctx, page } = tap ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
     const errors = collectErrors(page, `${tag} `);
@@ -98,6 +103,13 @@ for (const { tag, vp, tap, seed, name, sit, letter, branch } of RUNS) {
     await expect(page.locator('#ovName')).toHaveClass(/show/);
     await page.locator('#nmInput').fill(name);
     await press('#ovName button[data-act="nameOk"]');
+    // 选职业: a 后续版本 card does nothing (aria-disabled, so the real click needs force); 剑士 stays picked and is confirmed
+    await expect(page.locator('#ovClass')).toHaveClass(/show/);
+    const shut = page.locator('#clsCards [data-cls="gunner"]');
+    await expect(shut).toHaveAttribute('aria-disabled', 'true');
+    if (tap) await shut.tap({ force: true }); else await shut.click({ force: true });
+    await expect(page.locator('#ovClass')).toHaveClass(/show/);
+    await expect(page.locator('#clsCards .on')).toHaveAttribute('data-cls', 'swordsman');
     await press('#ovClass button[data-act="classOk"]');
     for (let n = 0; n < 3; n++) { await expect(page.locator('#ovStory')).toHaveClass(/show/); await press('#ovStory'); }
     await expect(page.locator('#townName')).toHaveText('落星镇');
@@ -223,6 +235,12 @@ for (const { tag, vp, tap, seed, name, sit, letter, branch } of RUNS) {
     for (const who of EIGHT) expect(rescued[who], `${who} lit`).toBe(true);
     expect(legs.reduce((n, l) => n + l.lit, 0), JSON.stringify(legs.map((l) => [l.where, l.litWho]))).toBe(8);
     for (const k of SKILLS) expect(legs.reduce((n, l) => n + (l.uses[k] || 0), 0), `skill ${k} used`).toBeGreaterThanOrEqual(1);
+    // the branch skills over the two dungeons after 拜师 (every visit to 发条矿场 counts)
+    const late = legs.filter((l) => l.where.startsWith('发条矿场') || l.where === '黄铜大厅');
+    for (const k of BRANCH_SKILLS) {
+      const n = late.reduce((a, l) => a + (l.uses[k] || 0), 0);
+      expect(n, `${branch} ${k} used over 发条矿场 and 黄铜大厅`).toBeGreaterThanOrEqual(BRANCH_MIN_USES);
+    }
 
     // 镇门「请帖」: real keys walk up; real attacks cut the letter down, or a real jump under it keeps it
     if (letter === 'cut') await cutInvitation(page); else await keepInvitation(page, tap);
@@ -240,7 +258,7 @@ for (const { tag, vp, tap, seed, name, sit, letter, branch } of RUNS) {
     await expect(page.locator('#ovTitle')).toHaveClass(/show/);
     await expect(page.locator('#tLogo')).toHaveText('坠星');
     const save = await page.evaluate(() => window.__game.save);
-    expect([save.finished, save.flags.invitation, save.branch]).toEqual([true, letter, branch]);
+    expect([save.finished, save.flags.invitation, save.branch, save.cls]).toEqual([true, letter, branch, 'swordsman']);
     for (const who of EIGHT) expect(save.flags.rescued[who], `${who} lit in the save`).toBe(true);
     console.log(`${tag} legs: ${JSON.stringify(legs.map((l) => ({ at: l.where, lit: l.litWho, lock: +l.maxLock.toFixed(2), uses: l.uses })))}`);
     expect(errors).toEqual([]);

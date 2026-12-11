@@ -175,6 +175,26 @@ describe('霸体 windows', () => {
   });
 });
 
+describe('霸体 windows: a hit inside and outside (BACKLOG 59)', () => {
+  for (const k of ['Q', 'W'] as const) it(`${k}: a plain monster hit gives what statusOf says — no stagger in 霸体, no hit while invincible, a stagger outside`, () => {
+    const sk = SK()[k], h = hero(), foe = { team: 1, atk: 10 }; game.god = true;
+    // a landed hit can leave a hit-stop running: wait for the new cast to start
+    const start = (): void => { cast(k, 0); for (let i = 0; i < 30 && h.mkey !== k; i++) tick(STEP); expect(h.mkey).toBe(k); };
+    const hitNow = (): void => {
+      h.inv = 0; const s = statusOf(h), landed = hitTarget(foe, h, { mult: 1, stun: 0.3 }, h.x - 10);
+      if (s === 'inv') expect(landed, `${k} at ${h.mt.toFixed(3)}`).toBe(false);
+      else { expect(landed).toBe(true); expect(h.state, `${k} at ${h.mt.toFixed(3)} (${s})`).toBe(s === 'armor' ? 'move' : 'hurt'); }
+    };
+    const a = sk.armor === false ? null : (sk.armor as [number, number]);
+    if (a) { start(); while (h.mt < (a[0] + a[1]) / 2) tick(STEP); expect(statusOf(h)).toBe('armor'); hitNow(); }
+    const inv = sk.inv as [number, number] | null;
+    if (inv) { start(); while (h.mt < (inv[0] + inv[1]) / 2) tick(STEP); expect(statusOf(h)).toBe('inv'); hitNow(); }
+    const end = Math.max(a ? a[1] : 0, inv ? inv[1] : 0);
+    start(); if (a || inv) while (h.mkey === k && (moveArmor(sk.armor, h.mt) || h.mt <= end + 0.03)) tick(STEP);
+    expect(h.mkey, `${k} still going after its 霸体`).toBe(k); expect(statusOf(h)).toBeNull(); hitNow();
+  });
+});
+
 describe('the auto-fight rules', () => {
   it('裂空波 at a far target, 瞬刃 at one in dash reach, never the same branch skill twice while another is ready', () => {
     const h = hero(); h.face = 1;
