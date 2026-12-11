@@ -12,6 +12,8 @@ const FILES = [
   'src/logic/boss.ts', 'src/logic/bandits.ts', 'src/logic/clockGolem.ts',
   // the 修炼场 posts hit back and the boss-size one has a weak spot (BACKLOG 41)
   'src/render/dojo.ts', 'src/logic/dojo.ts',
+  // ailments on enemies (BACKLOG 45)
+  'src/render/ailments.ts', 'src/logic/afflict.ts',
 ];
 const BANNED = ['#ffd27a', '#ffd23f'];
 const STAR = ['#ffd36b', '#fff6d8'];
@@ -31,6 +33,17 @@ function colorViolations(src: string): string[] {
 describe('enemy colors (docs/ART.md)', () => {
   for (const f of FILES) it(`${f} has no starlight or old gold colors outside weak spots`, () => {
     expect(colorViolations(readFileSync(f, 'utf8'))).toEqual([]);
+  });
+
+  it('ailments (BACKLOG 45) draw no status-outline colours: no armor red or yellow, no pure white', async () => {
+    const { ARMOR_RED, ARMOR_YELLOW, INV_WHITE } = await import('../../src/logic/consts');
+    const src = readFileSync('src/render/ailments.ts', 'utf8').toLowerCase();
+    for (const c of [ARMOR_RED, ARMOR_YELLOW, INV_WHITE, '#fff\'']) expect(src.includes(c.toLowerCase()), c).toBe(false);
+    // the colours are the ones docs/ART.md lists for each ailment
+    const art = readFileSync('docs/ART.md', 'utf8').toLowerCase(), table = /ail_col[^=]*= \{([^}]*)\}/.exec(src)![1];
+    const cols = new Set([...table.matchAll(/'(#[0-9a-f]{6})'/g)].map((m) => m[1]));
+    expect(cols.size).toBe(5);
+    for (const c of cols) expect(art).toContain('`' + c + '`');
   });
 
   it('the check catches each kind of violation', () => {

@@ -2,6 +2,7 @@
 import type { MonKind } from './consts';
 import type { AttackData, BossAttack, DojoSize, HitSpec, MoveSpec, PropKind, SkillKey } from './data';
 import type { Lane } from './zones';
+import type { FxTable } from './afflict';
 
 export interface Pos { x: number; y: number; z: number }
 export interface Facing extends Pos { face: number }
@@ -63,6 +64,8 @@ export interface Mon extends ActorBase {
   prop?: PropState;
   /** 修炼场 post only (kind 'post', BACKLOG 41). */
   post?: PostState;
+  /** Ailments on it (BACKLOG 45, logic/afflict.ts). */
+  fx?: FxTable;
 }
 
 /** A 修炼场 post's settings (BACKLOG 41, logic/dojo.ts): what the panel changes. `hp` null: unlimited HP. */
@@ -109,7 +112,8 @@ export interface ArcFx extends PartBase { t: 'arc'; face: number; r: number; a0:
 export interface RingFx extends PartBase { t: 'ringfx'; r: number; vr: number }
 export type Part = Mote | ArcFx | RingFx;
 
-export type NumKind = 'dmg' | 'crit' | 'hurt' | 'heal' | 'mp' | 'gold' | 'note' | 'brk';
+/** `bleed`, `burn`, `poison`: a damage-over-time tick (BACKLOG 45), smaller and in the ailment's colour. */
+export type NumKind = 'dmg' | 'crit' | 'hurt' | 'heal' | 'mp' | 'gold' | 'note' | 'brk' | 'bleed' | 'burn' | 'poison';
 /** Floating number or note; `ref` is the entity it pops from. */
 export interface Num extends Pos { v: string; kind: NumKind; t: number; ref: object }
 

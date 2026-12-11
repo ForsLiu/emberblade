@@ -61,6 +61,20 @@ describe('attack data (BACKLOG 19)', () => {
     expect(DEFAULT_DATA.dungeons.map((d) => d.boss)).toEqual(['hawk', 'buck', 'harold', 'foreman', 'baul']);
   });
 
+  it('slowed (BACKLOG 45) wind-ups only get longer and stay above the PILLARS minimum, on small monsters, elites and bosses', () => {
+    const S = DEFAULT_DATA.status.slow;
+    for (const [n, a] of attacks()) {
+      const tier = n.startsWith('dojo.') ? n.slice(5) : Object.hasOwn(DEFAULT_DATA.bosses, n.split('.')[0]) ? 'boss' : DEFAULT_DATA.monsters[n.split('.')[0] as 'golem'].elite ? 'elite' : 'mob';
+      const k = 1 - S.amt * (tier === 'mob' ? 1 : (tier === 'boss' ? S.boss : S.elite) ?? 1);
+      expect(k, n).toBeGreaterThan(0); expect(k, n).toBeLessThanOrEqual(1);
+      for (const wind of [a.wind, a.rageWind ?? a.wind]) {
+        const slowed = wind / k, need = a.kind === 'projectile' ? MIN.projectile : MIN[a.kind] - (a.delay ?? 0);
+        expect(slowed, `${n} slowed`).toBeGreaterThanOrEqual(wind);
+        expect(slowed, `${n} slowed`).toBeGreaterThanOrEqual(need);
+      }
+    }
+  });
+
   it('wind-ups (rage ones too) are not below the PILLARS minimum for their category', () => {
     for (const [n, a] of attacks()) for (const wind of [a.wind, a.rageWind ?? a.wind]) {
       const delay = a.delay ?? 0;

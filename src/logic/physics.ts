@@ -7,8 +7,9 @@ import { go } from './combat';
 import { endMove } from './hero';
 import type { Actor, Mon } from './types';
 
-export function phys(e: Actor, dt: number): void {
-  e.x += e.vx * dt; e.y += e.vy * dt;
+/** `k` scales movement along the floor only (a slowed, frozen or bound monster, BACKLOG 45); height and gravity run at `dt`. */
+export function phys(e: Actor, dt: number, k = 1): void {
+  e.x += e.vx * dt * k; e.y += e.vy * dt * k;
   if (e.z > 0 || e.vz > 0) { e.vz -= G * dt; e.z += e.vz * dt; if (e.z <= 0) { const v = e.vz; e.z = 0; e.vz = 0; onLand(e, v); } }
   e.x = clamp(e.x, 14, ROOM.w - 14); e.y = clamp(e.y, ROOM.top, ROOM.bot);
 }

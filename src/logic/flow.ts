@@ -1,4 +1,5 @@
 // Run flow: rooms and waves, room clear and the door to the next room, result and game over, the per-step update, the title demo and the fixed-step tick.
+import { moveK } from './afflict';
 import { pickForgotten } from './fall';
 import { fmt, TXT } from './text';
 import { MON_KINDS, ROOM, VW, inert, noData, type MonKind } from './consts';
@@ -152,7 +153,7 @@ export function update(dt: number): void {
   updateHero(hero, dt);
   for (const e of W.ents) updateMon(e, dt);
   separate();
-  for (const e of W.ents) if (e.kind !== 'prop' && e.end !== 'leave' && e.end !== 'flee') phys(e, dt); // props and a lit or yielding boss leaving move on their own (logic/props.ts, logic/bossEnd.ts)
+  for (const e of W.ents) if (e.kind !== 'prop' && e.end !== 'leave' && e.end !== 'flee') phys(e, dt, moveK(e)); // props and a lit or yielding boss leaving move on their own (logic/props.ts, logic/bossEnd.ts)
   phys(hero, dt);
   if (!game.doorOpen) hero.x = Math.min(hero.x, ROOM.w - 58);
   updateGate(dt); updateDojo();

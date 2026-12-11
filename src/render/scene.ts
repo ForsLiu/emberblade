@@ -18,6 +18,7 @@ import { drawEliteShield, drawRock } from './clockGolem';
 import { drawBanner, drawBossArrow, drawHUD, drawNums } from './hud';
 import { drawDebug, drawFrameData } from './debug';
 import { drawOutline } from './outline';
+import { drawAilOver, drawAilUnder } from './ailments';
 import { drawCard, drawCore } from './absorb';
 import { drawBubble, drawGuideBubble } from './bubble';
 import { drawBackdrop, townInfo } from './town';
@@ -32,12 +33,13 @@ function drawEnt(e: Actor, cam: number): void {
   if (e.state === 'dead' && e.kind !== 'boss' && e.st > 0.35 && Math.floor(e.st * 16) % 2 === 0) return;
   const draw = (x: number, y: number) => { if (e.kind === 'hero') drawHero(e, x, y); else DRAW_MON[e.kind](e, x, y); };
   // status outline first, at full strength (a spawning monster fades in, its outline does not)
+  if (e.kind !== 'hero') drawAilUnder(e, sx, sy);
   drawOutline(e, sx, sy, draw);
   const fade = e.kind === 'hero' || e.kind === 'boss' || noData(e.kind) ? 0 : W.D.monsters[e.kind].spawnInv ?? 0;
   g.globalAlpha = e.state === 'spawn' && fade > 0 ? clamp(e.st / fade, 0, 1) : 1; setTint(e.flash > 0.06 ? '#ffffff' : null);
   draw(sx, sy);
   setTint(null); g.globalAlpha = 1;
-  if (e.kind !== 'hero') drawEliteShield(e, sx, sy);
+  if (e.kind !== 'hero') { drawEliteShield(e, sx, sy); drawAilOver(e, sx, sy); }
 }
 function drawItem(it: Item, cam: number): void {
   const sx = Math.round(it.x - cam), sy = Math.round(it.y - it.z - (it.z <= 0 ? Math.sin(game.atime * 4 + it.x) * 1 : 0));

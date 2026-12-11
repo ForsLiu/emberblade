@@ -1,0 +1,36 @@
+import { test, expect, type Page } from '@playwright/test';
+import { collectErrors, SHOTS, VIEWPORTS } from './helpers';
+
+// BACKLOG 45: ailments drawn on a 修炼场 post (dev mode): each of the seven on its own (icon over the head, particles,
+// the ice block, the chains), then all seven at once (only the 3 icons with the most time left show). They are not
+// outlines: the colour check is tests/unit/colors.test.ts; the screenshots are for looking at.
+
+const KINDS = ['slow', 'freeze', 'bind', 'bleed', 'burn', 'poison', 'break'] as const;
+const fx = (page: Page): Promise<Record<string, number>[]> => page.evaluate(() => window.__game.state().monsters.map((m: { fx: Record<string, number> }) => m.fx));
+
+test('d: seven ailments on a 修炼场 post', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: VIEWPORTS.desktop, deviceScaleFactor: 2 }), page = await ctx.newPage();
+  const errors = collectErrors(page, 'd ');
+  await page.goto('./?dev&dojo');
+  await page.waitForFunction(() => !!window.__game?.game.dojo);
+  // a second, elite-size post so both sizes are seen
+  await page.evaluate(() => { window.__game.dojo.post({ size: 'elite' }); });
+  await expect.poll(() => page.evaluate(() => window.__game.state().monsters.length)).toBe(2);
+
+  for (const k of KINDS) {
+    expect(await page.evaluate((kind) => { const G = window.__game; return G.status(0, kind, 30) && G.status(1, kind, 30); }, k)).toBe(true);
+    await expect.poll(async () => (await fx(page)).every((f) => typeof f[k] === 'number')).toBe(true);
+    await page.waitForTimeout(250);
+    await page.screenshot({ path: `${SHOTS}/d_ail_${k}.png` });
+    await page.evaluate(() => window.__game.dojo.reset()); // 一键复位 clears them
+    await expect.poll(async () => (await fx(page)).every((f) => Object.keys(f).length === 0)).toBe(true);
+  }
+
+  // all seven at once: freeze shortest, break longest; three icons over the head
+  await page.evaluate((kinds) => { kinds.forEach((k, i) => window.__game.status(0, k, 10 + i)); }, [...KINDS]);
+  expect(Object.keys((await fx(page))[0]).sort()).toEqual([...KINDS].sort());
+  await page.waitForTimeout(250);
+  await page.screenshot({ path: `${SHOTS}/d_ail_all.png` });
+  expect(errors).toEqual([]);
+  await ctx.close();
+});

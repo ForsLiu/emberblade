@@ -1,0 +1,85 @@
+// Ailments on a monster (BACKLOG 45, docs/ART.md 异常状态): a row of 7×7 icons over the head, particles on the body, a
+// translucent ice block, chains from the ground. None of it is an outline (docs/PILLARS.md 状态提示): no white, armor red or yellow.
+import { W, game } from '../logic/state';
+import { AILMENTS } from '../logic/afflict';
+import { isElite, statusOf } from '../logic/status';
+import type { Ailment } from '../logic/data';
+import type { Mon } from '../logic/types';
+import { g, px } from './gfx';
+
+/** docs/ART.md 异常状态 colours (also the damage-over-time numbers). */
+export const AIL_COL: Record<Ailment, string> = { slow: '#bcd7ff', freeze: '#bcd7ff', bind: '#bcd7ff', bleed: '#b3202a', burn: '#ff8a2a', poison: '#b6e04a', break: '#b08d57' };
+/** Icon outline: 夜空蓝, the deep night blue. */
+const ICON_EDGE = '#141a2e';
+const ICONS: Record<Ailment, string[]> = {
+  slow: ['..#..', '..#..', '#.#.#', '.###.', '..#..'],
+  freeze: ['#.#.#', '.###.', '##.##', '.###.', '#.#.#'],
+  bind: ['.###.', '#...#', '#...#', '#...#', '.###.'],
+  bleed: ['..#..', '.###.', '.###.', '#####', '.###.'],
+  burn: ['..#..', '.##..', '.###.', '#####', '.###.'],
+  poison: ['..##.', '..##.', '#....', '##.#.', '##...'],
+  break: ['##.##', '#.#.#', '##.##', '.#.#.', '..#..'],
+};
+
+/** Stable 0–1 noise for particle `i` of a monster (no randomness drawn while rendering). */
+const hash = (i: number, s: number): number => { const v = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return v - Math.floor(v); };
+
+/** Under the sprite: slow's cold ring at the feet. */
+export function drawAilUnder(e: Mon, sx: number, sy: number): void {
+  if (!e.fx?.slow || e.dead) return;
+  const r = e.w * 0.7 + 4, a = 0.35 + 0.15 * Math.sin(e.anim * 4);
+  g.globalAlpha = a; g.fillStyle = AIL_COL.slow; g.beginPath(); g.ellipse(sx, sy + e.z, r, r * 0.3, 0, 0, Math.PI * 2); g.fill();
+  g.globalAlpha = 1;
+}
+
+/** Over the sprite: ice block, chains, particles and the icon row. */
+export function drawAilOver(e: Mon, sx: number, sy: number): void {
+  const fx = e.fx; if (!fx || e.dead) return;
+  const w = e.w + 6, h = e.h + 4, t = game.atime;
+  if (fx.freeze) {
+    // a filled block, its edge a lighter fill strip (not a stroke)
+    g.globalAlpha = 0.3; px(sx - w / 2, sy - h, w, h, AIL_COL.freeze);
+    g.globalAlpha = 0.7; px(sx - w / 2, sy - h, w, 2, AIL_COL.freeze); px(sx - w / 2, sy - h, 2, h, AIL_COL.freeze); px(sx + w / 2 - 2, sy - h, 2, h, AIL_COL.freeze);
+    g.globalAlpha = 0.55; px(sx - w / 2 + 4, sy - h + 5, 2, Math.max(4, h * 0.4), AIL_COL.freeze);
+    g.globalAlpha = 1;
+  }
+  if (fx.bind) {
+    // chains from the floor on both sides, wound round the legs
+    const gy = sy + e.z, legY = sy - Math.min(12, e.h * 0.3);
+    for (const s of [-1, 1]) for (let i = 0; i < 5; i++) {
+      const f = i / 4, x = sx + s * (e.w / 2 + 8) * (1 - f) + s * 2, y = gy + (legY - gy) * f;
+      px(x - 2, y - 2, 4, 4, ICON_EDGE); px(x - 1, y - 1, 2, 2, AIL_COL.bind);
+    }
+    px(sx - e.w / 2 - 1, legY - 1, e.w + 2, 3, ICON_EDGE); px(sx - e.w / 2, legY, e.w, 1, AIL_COL.bind);
+  }
+  motes(e, sx, sy, t);
+  icons(e, sx, sy);
+}
+
+function motes(e: Mon, sx: number, sy: number, t: number): void {
+  const fx = e.fx!;
+  const kinds: [Ailment, number][] = [['bleed', 1], ['burn', -1], ['poison', -1], ['break', 1]];
+  for (const [k, dir] of kinds) {
+    if (!fx[k]) continue;
+    for (let i = 0; i < 5; i++) {
+      const p = (t * (k === 'burn' ? 1.4 : 0.9) + hash(i, k.length)) % 1, x = sx + (hash(i, 7 + k.length) - 0.5) * e.w;
+      const base = dir > 0 ? sy - e.h * 0.7 : sy - e.h * 0.2, y = base + dir * p * e.h * 0.6;
+      g.globalAlpha = 1 - p;
+      if (k === 'poison') { px(x - 1, y - 1, 3, 3, ICON_EDGE); px(x, y, 1, 1, AIL_COL.poison); px(x - 1, y, 1, 1, AIL_COL.poison); }
+      else if (k === 'break') px(x, y, 2, 1, AIL_COL.break);
+      else px(x, y, k === 'burn' ? 1 : 2, 2, AIL_COL[k]);
+    }
+  }
+  g.globalAlpha = 1;
+}
+
+function icons(e: Mon, sx: number, sy: number): void {
+  const fx = e.fx!, max = W.D.status.icons;
+  const on = AILMENTS.filter((k) => fx[k]).sort((a, b) => (fx[b]!.time - fx[b]!.age) - (fx[a]!.time - fx[a]!.age)).slice(0, max);
+  if (!on.length) return;
+  const shield = isElite(e) && statusOf(e) === 'armor', y = Math.round(sy - e.h - (shield ? 23 : 12) - 7), x0 = Math.round(sx - (on.length * 8 - 1) / 2);
+  on.forEach((k, i) => {
+    const x = x0 + i * 8; px(x, y, 7, 7, ICON_EDGE);
+    ICONS[k].forEach((row, r) => { for (let c = 0; c < 5; c++) if (row[c] === '#') px(x + 1 + c, y + 1 + r, 1, 1, AIL_COL[k]); });
+  });
+}
