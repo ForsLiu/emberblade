@@ -24,6 +24,7 @@ import { forge } from './town';
 import { enterDojo } from './dojo';
 import { endDojo, resetDojo } from '../logic/dojo';
 import { skillSpec } from '../logic/branch';
+import { pickAct } from './pick';
 
 export const skillBtns = [...document.querySelectorAll<HTMLElement>('.b[data-k]')];
 
@@ -111,7 +112,7 @@ function toggleFS(): void { try { if (document.fullscreenElement) document.exitF
 export function act(a: string): void {
   // the portrait 菜单 folds up again once one of its buttons was used (the sound toggle keeps it open to show the state)
   if (a === 'pause' || a === 'fs' || a === 'tune') setMenu(false);
-  if (sceneAct(a)) return;
+  if (sceneAct(a) || pickAct(a)) return;
   switch (a) {
     case 'again': startGame(game.dungeon, true); break;
     // 重新开始 in the gate scene 「请帖」 starts the gate over, not the last dungeon (review 37)

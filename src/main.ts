@@ -16,6 +16,7 @@ import { installControls, updatePad } from './ui/controls';
 import { showDataError } from './ui/dataError';
 import { installDebugApi } from './debugApi';
 import { installScenes, toChapterEnd, toTown } from './ui/scenes';
+import { installPick, showPick } from './ui/pick';
 import { installTown } from './ui/town';
 import { enterDojo, installDojo, updateDojoPanel } from './ui/dojo';
 import { fixBranch } from './logic/branch';
@@ -37,10 +38,11 @@ function boot(): void {
   hooks.showSign = showSignPanel;
   hooks.gateDone = toChapterEnd;
   hooks.trainDone = toTown;
+  hooks.showPick = showPick;
   applyStaticText();
   installTune();
   installControls();
-  installScenes();
+  installScenes(); installPick();
   installTown();
   installDojo();
 

@@ -1,10 +1,12 @@
 import { test, expect, type Page } from '@playwright/test';
-import { collectErrors, SHOTS, VIEWPORTS, walkTo } from './helpers';
+import { collectErrors, pickMaster, SHOTS, VIEWPORTS, walkTo } from './helpers';
 
 // BACKLOG 49: 训练场「三位师父」(上). A save that cleared 灰烬林 with no master yet: 落星镇 shows the 训练场 button and 玛格
 // says town.masters; the real button goes in. Real arrow keys walk up to 乌尔夫, 莫甘 and 凯瑟琳 in turn: each speaks the
 // first time, one real Q (key on desktop, touch button in portrait) hits their post and they say why they came; trying
-// 乌尔夫 shows 血怒 at 45% HP. Then real arrow keys walk into the door on the right, back to 落星镇, with no branch saved.
+// 乌尔夫 shows 血怒 at 45% HP. BACKLOG 49b: before going in, 发条矿场 is locked with 先去训练场。. Real arrow keys walk into
+// the door: the 拜师 panel; 再试试 steps back with nothing saved; walking in again, the real buttons pick (desktop 血刃,
+// portrait 剑圣) and confirm; after the change of outfit the door leads to 落星镇, where 训练场 is gone and 发条矿场 open.
 
 const MASTERS = [['ulf', 'blood'], ['morgan', 'rune'], ['katherine', 'saint']] as const;
 const train = (page: Page) => page.evaluate(() => window.__game.state().train);
@@ -23,6 +25,13 @@ for (const [tag, vp] of [['d', VIEWPORTS.desktop], ['p', VIEWPORTS.portrait]] as
     await expect(page.locator('#bTrain')).toBeVisible();
     await expect(page.locator('#bTrain')).toHaveText('训练场');
     await expect.poll(() => page.evaluate(() => window.__game.state().town?.guide.key)).toBe('town.masters');
+    // 发条矿场 waits for a master (BACKLOG 49b)
+    if (touch) await page.tap('#ovTown button[data-act="depart"]'); else await page.click('#ovTown button[data-act="depart"]');
+    const mine = page.locator('#dgList button[data-dg="3"]');
+    await expect(mine).toBeDisabled(); await expect(mine).toHaveAttribute('data-lock', '先去训练场。');
+    await expect(page.locator('#dgList button[data-dg="2"]')).toBeEnabled();
+    await page.screenshot({ path: `${SHOTS}/${tag}_train_minelock.png` });
+    if (touch) await page.tap('#ovSelect button[data-act="town"]'); else await page.click('#ovSelect button[data-act="town"]');
     if (touch) await page.tap('#bTrain'); else await page.click('#bTrain');
     await expect.poll(async () => !!(await train(page))).toBe(true);
     expect(await page.evaluate(() => window.__game.game.banner?.text)).toBe('训练场');
@@ -45,14 +54,33 @@ for (const [tag, vp] of [['d', VIEWPORTS.desktop], ['p', VIEWPORTS.portrait]] as
       await page.waitForTimeout(400);
     }
 
-    // out through the door with real arrow keys: back to 落星镇, nothing picked, nothing tried left in the save
+    // into the door with real arrow keys: the 拜师 panel; 再试试 steps back, nothing picked, nothing tried left in the save
     await page.keyboard.down('ArrowRight');
-    await expect(page.locator('#ovTown')).toHaveClass(/show/, { timeout: 20_000 });
+    await expect(page.locator('#ovPick')).toHaveClass(/show/, { timeout: 20_000 });
     await page.keyboard.up('ArrowRight');
-    expect(await train(page)).toBeNull();
+    await expect(page.locator('#pkTitle')).toHaveText('拜师');
+    await expect(page.locator('#pkCards .pcard')).toHaveCount(3);
+    await expect(page.locator('#pkCards button[data-pick="blood"]')).toHaveText('拜乌尔夫为师');
+    await expect(page.locator('#pkCards .pcard[data-branch="saint"]')).toContainText('学会：瞬刃、裂空波');
+    if (touch) await page.tap('#pkBack'); else await page.click('#pkBack');
+    await expect(page.locator('#ovPick')).not.toHaveClass(/show/);
+    expect((await train(page)).picking).toBe(false);
     expect(await page.evaluate(() => window.__game.save.branch)).toBeNull();
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ember-trial-save') ?? '{}').branch ?? null)).toBeNull();
-    await expect(page.locator('#bTrain')).toBeVisible(); // still no master: the button stays until 49b's pick
+    // 再想想 goes back to the panel; then pick for real
+    await page.keyboard.down('ArrowRight');
+    await expect(page.locator('#ovPick')).toHaveClass(/show/, { timeout: 20_000 });
+    await page.keyboard.up('ArrowRight');
+    if (touch) await page.tap('#pkCards button[data-pick="rune"]'); else await page.click('#pkCards button[data-pick="rune"]');
+    if (touch) await page.tap('#pkNo'); else await page.click('#pkNo');
+    await expect(page.locator('#ovPick')).toHaveClass(/show/);
+    if (touch) await page.tap('#pkBack'); else await page.click('#pkBack');
+    const pick = touch ? 'saint' : 'blood';
+    await pickMaster(page, pick, touch, `${tag}_train`);
+    expect(await train(page)).toBeNull();
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ember-trial-save') ?? '{}').branch)).toBe(pick);
+    await expect(page.locator('#bTrain')).toBeHidden();
+    await expect.poll(() => page.evaluate(() => window.__game.state().town?.guide.key)).toBe('town.d3');
     expect(errors).toEqual([]);
     await ctx.close();
   });

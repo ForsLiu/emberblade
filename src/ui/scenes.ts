@@ -6,7 +6,7 @@ import { $ } from './dom';
 import { ui } from './uiState';
 import { showOv, startGame } from './overlays';
 import { showBook, showEquip, showForge, statVars } from './town';
-import { unlocked } from '../logic/rooms';
+import { needsMaster, unlocked } from '../logic/rooms';
 import { forgeOpen } from '../logic/props';
 import { cleanName, PEOPLE } from '../logic/story';
 import { startGate, startTrain } from '../logic/flow';
@@ -76,8 +76,8 @@ function toSelect(): void {
   const last = Math.min(save.cleared, W.D.dungeons.length - 1);
   W.D.dungeons.forEach((d, i) => {
     const b = document.createElement('button'); b.textContent = d.name; b.dataset.dg = String(i);
-    if (!unlocked(i)) { b.disabled = true; b.dataset.lock = TXT.ui.locked; }
-    if (i === last) b.className = 'pri';
+    if (!unlocked(i)) { b.disabled = true; b.dataset.lock = i <= save.cleared && needsMaster(i) ? TXT.trainFirst : TXT.ui.locked; } // 发条矿场 waits for a master (BACKLOG 49b)
+    if (i === last && unlocked(i)) b.className = 'pri'; // a locked 发条矿场 is not highlighted (playtest 49b)
     list.append(b);
   });
   menu('ovSelect', 'town');

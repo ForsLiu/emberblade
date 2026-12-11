@@ -4,25 +4,29 @@
 // can be cast (cooldown × `cd`, no MP, no HP), its core passives work; trying 乌尔夫 drops the hero to `hp` of max HP so
 // 血怒 shows at once. Walking away puts everything back (full HP, circles gone, 大剑 in hand). The first time near a master
 // they say their line; the first time a trial skill hits their post, why they came. Walking into the door goes back to
-// 落星镇 (hooks.trainDone); picking a master comes with BACKLOG 49b.
+// 落星镇 (hooks.trainDone) once a master is picked; before that it opens the 拜师 panel (BACKLOG 49b: hooks.showPick, mode
+// 'pick'). Picking (after one confirm) saves the branch, changes the outfit (0.8 s locked), the master and the hero speak
+// and the skill card lists what was learned; trying stops (the hero now has their own branch).
 // The trial branch is put in `save.branch` while near a master (everything that reads the branch just works), and is
 // never written: writeSave saves the branch the hero came in with (`real`).
-import { game, W, save, hooks, type Save } from './state';
+import { game, W, save, hooks, writeSave, sfx, type Save } from './state';
 import { STORY, type Train } from './story';
 import { sayOnce } from './bubbles';
-import { banner } from './fx';
+import { banner, burst } from './fx';
+import { knows } from './absorb';
+import { inp, releaseAll } from './input';
 import { TXT } from './text';
 import { ROOM } from './consts';
 import { plainPost } from './dojo';
 import { resetRune } from './rune';
 import { resetSaint } from './saint';
 import { resetBlood } from './blood';
-import { isBranchKey } from './branch';
+import { isBranchKey, skillSpec } from './branch';
 import { BRANCH_IDS, BRANCH_KEYS, type BranchId } from './data';
 import type { Mon } from './types';
 
 /** The 训练场 in progress: the branch the hero came in with, the master being tried (people.json id) or null. */
-export interface TrainRun { real: BranchId | null; near: string | null; done: boolean }
+export interface TrainRun { real: BranchId | null; near: string | null; done: boolean; lock: number }
 
 export const trainData = (): Train => STORY.train;
 
@@ -49,7 +53,7 @@ export function setupTrain(make: (kind: 'prop' | 'post', x: number, y: number) =
     W.ents.push(m);
     W.ents.push(plainPost(make('post', x + T.post, y), id++, x + T.post, y));
   }
-  const run: TrainRun = { real: save.branch, near: null, done: false };
+  const run: TrainRun = { real: save.branch, near: null, done: false, lock: 0 };
   game.train = run;
   banner(TXT.bannerTrain);
   return run;
@@ -85,13 +89,69 @@ function enter(r: TrainRun, who: string): void {
 }
 
 /** One step of the 训练场 (flow.update calls it): masters face the hero, trying follows the hero, the door leads out. */
-export function updateTrain(): void {
+export function updateTrain(dt = 0): void {
   const r = game.train, h = W.hero; if (!r || !h || r.done) return;
+  if (r.lock > 0) r.lock = Math.max(0, r.lock - dt);
   for (const e of W.ents) if (e.prop?.kind === 'master') e.face = h.x >= e.x ? 1 : -1;
   // a move in progress keeps the branch it was cast with (瞬刃 dashes 120 px, its cut comes after; 饮血突进 too)
-  const who = h.dead ? null : h.state === 'move' ? r.near : nearMaster(h.x);
+  // once a master is picked the hero has their own branch: nobody else's skills to try
+  const who = h.dead || r.real ? null : h.state === 'move' ? r.near : nearMaster(h.x);
   if (who !== r.near) { if (r.near) leave(r); if (who) enter(r, who); }
-  if (h.x >= ROOM.w - 60 && !h.dead) { r.done = true; endTrain(); hooks.trainDone(); }
+  if (h.x < ROOM.w - 60 || h.dead || r.lock > 0) return;
+  if (r.real) {
+    // the master's and the hero's lines after picking are said before leaving (they are one-time lines; playtest 49b)
+    if (game.talk.some((b) => b.key.startsWith('m3.pick.') || b.key === 'm3.reply')) return;
+    r.done = true; endTrain(); hooks.trainDone(); return;
+  }
+  // no master yet: the 拜师 panel; the run waits, held keys are let go (a key still down does not walk back into the door)
+  if (r.near) leave(r);
+  stop(h); game.mode = 'pick'; hooks.showPick();
+}
+
+function stop(h: NonNullable<typeof W.hero>): void {
+  Object.assign(h, { vx: 0, vy: 0, jvx: 0, jvy: 0 });
+  inp.buf = null; releaseAll();
+}
+/** Puts the hero `back` px left of the door, facing the yard. */
+function stepBack(h: NonNullable<typeof W.hero>): void {
+  stop(h); h.x = ROOM.w - 60 - trainData().back; h.face = -1;
+  // a trial move that ran into the door does not finish without its branch (review 49b)
+  if (h.state === 'move') { h.move = null; h.mkey = null; h.state = 'idle'; h.st = 0; }
+}
+
+/** 再试试: closes the 拜师 panel; the hero steps back left of the door and can go on trying. */
+export function pickBack(): void {
+  const h = W.hero; if (!game.train || game.mode !== 'pick' || !h) return;
+  stepBack(h); game.mode = 'play';
+}
+
+/** Names of the skills a branch teaches now (Q, W; branch skills with no effect yet are not known), for the panel. */
+export const pickSkills = (b: BranchId): string[] => {
+  const keep = save.branch; save.branch = b;
+  try { return BRANCH_KEYS.filter(knows).map((k) => skillSpec(k)?.name ?? ''); } finally { save.branch = keep; }
+};
+
+/**
+ * 就这样 on the confirm (SPEC M3 8.): the branch is saved; a ring of the branch colour bursts around the hero, who now
+ * looks the part and cannot move for `lock` s; the master says `m3.pick.*`, the hero `m3.reply`; the skill card lists
+ * what was learned. Back in play left of the door: the door now leads to 落星镇. False when there is nothing to pick.
+ */
+export function pickMaster(b: BranchId): boolean {
+  const r = game.train, h = W.hero, B = W.D.branches[b];
+  if (!r || !h || r.real || game.mode !== 'pick' || !B) return false;
+  if (r.near) leave(r);
+  r.real = b; save.branch = b; resetRune(); resetSaint(); resetBlood();
+  h.hp = h.maxHp; for (const k of BRANCH_KEYS) h.cds[k] = 0;
+  stepBack(h); game.mode = 'play'; r.lock = trainData().lock;
+  burst(h.x, h.y, h.h * 0.5, 26, B.col, 140, 0.5, 2); burst(h.x, h.y, h.h * 0.5, 10, '#fff6d8', 90, 0.4, 2);
+  h.flash = 0.2;
+  const m = masterEnt(B.master);
+  if (m) sayOnce(`m3.pick.${B.master}`, m);
+  sayOnce('m3.reply', h);
+  const keys = BRANCH_KEYS.filter(knows);
+  if (keys.length) game.card = { key: keys[0], keys, t: 0 };
+  writeSave(); sfx('clear');
+  return true;
 }
 
 /** A trial skill is free: no MP, no HP (the cooldown is cut to `cd`). True while near a master, for branch keys. */
@@ -116,7 +176,7 @@ export function endTrain(): void {
 export function trainInfo() {
   const r = game.train; if (!r) return null;
   return {
-    near: r.near, branch: save.branch, done: r.done,
+    near: r.near, branch: save.branch, real: r.real, done: r.done, lock: r.lock, picking: game.mode === 'pick',
     masters: W.ents.filter((e) => e.prop?.kind === 'master').map((e) => ({ who: e.prop!.who, x: e.x, y: e.y, face: e.face })),
     posts: W.ents.filter((e) => e.kind === 'post').map((e) => ({ x: e.x, y: e.y, w: e.w, h: e.h })),
   };

@@ -20,6 +20,8 @@ export const TextSchema = z.object({
   bannerRoom: s, bannerWave: s, bannerBoss: s, bannerRage: s, interrupt: s, bannerBossDown: s, bannerClear: s,
   /** The banner on entering 训练场 (docs/STORY.md M3 用的文案·落星镇指路). */
   bannerTrain: s,
+  /** 拜师 panel, its confirm, and the note on 发条矿场 before picking (docs/STORY.md M3 用的文案·拜师面板, 落星镇指路). */
+  pickTitle: s, pickMaster: s, pickLearn: s, pickBtn: s, pickBack: s, pickConfirm: s, pickYes: s, pickNo: s, trainFirst: s,
   /** Skill card after absorbing a star core (docs/STORY.md M2 用的文案·吸收星核). */
   skillLearned: s, skillTry: s, skillTryTouch: s,
   noteCooldown: s, noteNoMp: s,

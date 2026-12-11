@@ -2,9 +2,11 @@
 // has the weapon racks and the beacon tower too) with the wooden door back to the guild on the right, and the three
 // masters standing left of their posts. The masters wear none of the hero's starlight white-gold (docs/ART.md).
 import { DARK_GOLD, ROOM, VW } from '../logic/consts';
-import { game } from '../logic/state';
+import { game, W } from '../logic/state';
+import { STORY } from '../logic/story';
+import { clamp } from '../logic/util';
 import type { Mon } from '../logic/types';
-import { g, px, ell } from './gfx';
+import { g, px, ell, drawTo } from './gfx';
 import { drawDojoBG } from './dojo';
 
 const WOOD = '#6b4a2e', WOOD_L = '#8a6340', WOOD_D = '#4a321e', IRON = '#4a4a55';
@@ -94,4 +96,27 @@ export function drawMaster(e: Mon, sx: number, sy: number): boolean {
   const d = e.prop?.kind === 'master' ? MASTERS[e.prop.who] : undefined; if (!d) return false;
   g.save(); g.translate(sx, 0); g.scale(e.face, 1); g.translate(-sx, 0); d(sx, sy); g.restore();
   return true;
+}
+
+/**
+ * Picking a master (BACKLOG 49b, docs/ART.md 动作的视觉 · 转职): for the `lock` s of the change of outfit a ring of the
+ * branch colour bursts out across the floor around the hero, with a fading column of the same colour.
+ */
+export function drawPickRing(cam: number): void {
+  const r = game.train, h = W.hero; if (!r || !h || r.lock <= 0 || !r.real) return;
+  const col = W.D.branches[r.real]?.col; if (!col) return;
+  const T = STORY.train.lock, u = clamp(1 - r.lock / T, 0, 1), x = Math.round(h.x - cam), y = Math.round(h.y);
+  g.save();
+  g.globalAlpha = 0.35 * (1 - u); g.fillStyle = col; g.fillRect(x - 10, y - 60, 20, 60);
+  for (const [k, w] of [[1, 3], [0.7, 1.5]] as const) {
+    const rr = 8 + 70 * u * k;
+    g.globalAlpha = 0.9 * (1 - u); g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.ellipse(x, y, rr, rr * 0.32, 0, 0, Math.PI * 2); g.stroke();
+  }
+  g.restore();
+}
+
+/** A master standing, facing right, on the 拜师 panel card (about 40 px; `ctx` cleared first). */
+export function drawMasterCard(ctx: CanvasRenderingContext2D, who: string, w: number, h: number): void {
+  ctx.clearRect(0, 0, w, h);
+  const d = MASTERS[who]; if (d) drawTo(ctx, () => d(w / 2, h - 3));
 }

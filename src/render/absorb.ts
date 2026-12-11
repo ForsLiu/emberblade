@@ -43,7 +43,9 @@ export function drawCard(): void {
   const c = game.card; cardInfo.lines = null;
   if (!c || game.mode !== 'play') return;
   const sk = skillSpec(c.key), dur = W.D.absorb.card, a = clamp(Math.min(c.t / 0.2, (dur - c.t) / 0.6), 0, 1);
-  const lines: [string, string] = [fmt(TXT.skillLearned, { name: sk?.name ?? '' }), fmt(ui.touchMode ? TXT.skillTryTouch : TXT.skillTry, { key: c.key })];
+  // after picking a master the card lists every skill learned, joined with 、 (docs/STORY.md 拜师面板; BACKLOG 49b)
+  const ks = c.keys ?? [c.key], name = c.keys ? ks.map((k) => skillSpec(k)?.name ?? '').join('、') : sk?.name ?? '';
+  const lines: [string, string] = [fmt(TXT.skillLearned, { name }), fmt(ui.touchMode ? TXT.skillTryTouch : TXT.skillTry, { key: ks.join('、') })];
   cardInfo.lines = lines;
   const w = 150, h = 34, x = view.w / 2 - w / 2, y = view.top + VH * 0.39; // between the banner and the door hint
   cx.globalAlpha = a;

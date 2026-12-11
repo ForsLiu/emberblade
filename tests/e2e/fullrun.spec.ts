@@ -1,10 +1,10 @@
 import { test, expect, type Page } from '@playwright/test';
-import { collectErrors, cutInvitation, departTo, keepInvitation, leaveTraining, newMobilePage, openGame, SHOTS, VIEWPORTS, walkTo } from './helpers';
+import { collectErrors, cutInvitation, departTo, keepInvitation, newMobilePage, openGame, pickMaster, SHOTS, tryMasters, VIEWPORTS, walkTo } from './helpers';
 
 // BACKLOG 39 — the M2 gate (SPEC “M2 验收·自动”, first two items) as one continuous run per screen:
 // 新游戏 → 起名 (a name that is not 诺瓦) → opening lines → 黑泥洼 → wear a dropped piece → 旧矿坑 (布鲁诺 lit) → forge once →
-// reload, 继续 keeps everything → 灰烬林: fall once, 再来 starts from room 1 → clear it → 训练场 (out through the door,
-// BACKLOG 49) → 发条矿场 (again if 芬恩 or 莉拉 is
+// reload, 继续 keeps everything → 灰烬林: fall once, 再来 starts from room 1 → clear it → 训练场 (BACKLOG 49b: real keys try
+// all three masters, the door opens 拜师, desktop picks 血刃, landscape 灵阵师, portrait 剑圣) → 发条矿场 (again if 芬恩 or 莉拉 is
 // still in a cart) → 黄铜大厅 (desktop: walk into
 // the seat first, read 《招牌》, go back, then fight) → 镇门「请帖」 (desktop cut, landscape keep, portrait cut) → 第一章结尾 →
 // credits → title; 0 console errors. At the end: all eight people lit in the save, the per-dungeon `stats().lit` add up to
@@ -76,14 +76,14 @@ async function sitThenFight(page: Page, tag: string): Promise<void> {
 }
 
 const RUNS = [
-  { tag: 'd', vp: VIEWPORTS.desktop, tap: false, seed: 101, name: '阿星', sit: true, letter: 'cut' },
-  { tag: 'm_land', vp: VIEWPORTS.landscape, tap: true, seed: 202, name: '小灯', sit: false, letter: 'kept' },
-  { tag: 'm_port', vp: VIEWPORTS.portrait, tap: true, seed: 303, name: '星火', sit: false, letter: 'cut' },
+  { tag: 'd', vp: VIEWPORTS.desktop, tap: false, seed: 101, name: '阿星', sit: true, letter: 'cut', branch: 'blood' },
+  { tag: 'm_land', vp: VIEWPORTS.landscape, tap: true, seed: 202, name: '小灯', sit: false, letter: 'kept', branch: 'rune' },
+  { tag: 'm_port', vp: VIEWPORTS.portrait, tap: true, seed: 303, name: '星火', sit: false, letter: 'cut', branch: 'saint' },
 ] as const;
 
-for (const { tag, vp, tap, seed, name, sit, letter } of RUNS) {
+for (const { tag, vp, tap, seed, name, sit, letter, branch } of RUNS) {
   test(`${tag}: M2 gate — name → five dungeons${sit ? ' (seat first)' : ''} → gate (${letter}) → chapter end → credits → title`, async ({ browser }) => {
-    test.setTimeout(1_500_000);
+    test.setTimeout(1_800_000);
     const { ctx, page } = tap ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
     const errors = collectErrors(page, `${tag} `);
     const press = (sel: string) => (tap ? page.tap(sel) : page.click(sel));
@@ -181,8 +181,11 @@ for (const { tag, vp, tap, seed, name, sit, letter } of RUNS) {
     await expect(page.locator('#rLine')).toContainText('灰烬林');
     await expect(page.locator('#rNext')).toHaveText('回落星镇');
     await press('#rNext');
-    // 训练场 (BACKLOG 49): not the menu but the yard; real arrow keys walk into the door, back to 落星镇
-    await leaveTraining(page);
+    // 训练场 (BACKLOG 49b): not the menu but the yard; 发条矿场 is locked until a master is picked
+    await tryMasters(page, tap);
+    await pickMaster(page, branch, tap, `${tag}_full`);
+    legs.push(await leg(page, '训练场'));
+    await expect(page.locator('#bTrain')).toBeHidden();
 
     // 4) 发条矿场, opened by 灰烬林: cleared, 格林 lit
     await departTo(page, 3, tap);
@@ -236,7 +239,7 @@ for (const { tag, vp, tap, seed, name, sit, letter } of RUNS) {
     await expect(page.locator('#ovTitle')).toHaveClass(/show/);
     await expect(page.locator('#tLogo')).toHaveText('坠星');
     const save = await page.evaluate(() => window.__game.save);
-    expect([save.finished, save.flags.invitation]).toEqual([true, letter]);
+    expect([save.finished, save.flags.invitation, save.branch]).toEqual([true, letter, branch]);
     for (const who of EIGHT) expect(save.flags.rescued[who], `${who} lit in the save`).toBe(true);
     console.log(`${tag} legs: ${JSON.stringify(legs.map((l) => ({ at: l.where, lit: l.litWho, lock: +l.maxLock.toFixed(2), uses: l.uses })))}`);
     expect(errors).toEqual([]);
