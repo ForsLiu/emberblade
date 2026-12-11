@@ -13,6 +13,7 @@ import { updateFallen } from './bossEnd';
 import { approach, cdOf } from './walk';
 import { updatePost } from './dojo';
 import type { Mon } from './types';
+import { aiK, tickAilments } from './afflict';
 
 const AI: Record<MonKind, (e: Mon, dt: number) => void> = {
   slime(e) {
@@ -71,10 +72,14 @@ const AI: Record<MonKind, (e: Mon, dt: number) => void> = {
 
 export function updateMon(e: Mon, dt: number): void {
   const hero = W.hero;
-  e.anim += dt; e.st += dt; if (e.flash > 0) e.flash -= dt; if (e.inv > 0 && e.inv < 90) e.inv -= dt; if (e.cd > 0) e.cd -= dt;
-  if (e.kind === 'prop') { updateProp(e, dt); return; }
+  if (e.kind === 'prop') { e.anim += dt; e.st += dt; if (e.flash > 0) e.flash -= dt; updateProp(e, dt); return; }
+  // ailments (BACKLOG 45): damage ticks run in real time; slow / freeze / bind run the monster's own clock (its AI state
+  // timers, attack cooldown, walking) at `k`; hit reactions keep full speed
+  tickAilments(e, dt);
+  const k = aiK(e), kdt = dt * k;
+  e.anim += kdt; e.st += kdt; if (e.flash > 0) e.flash -= dt; if (e.inv > 0 && e.inv < 90) e.inv -= dt; if (e.cd > 0) e.cd -= kdt;
   if (e.brkCd > 0) e.brkCd -= dt;
-  if (e.kind === 'post') { updatePost(e, dt); return; } // a 修炼场 post runs its own states (BACKLOG 41)
+  if (e.kind === 'post') { if (k > 0) updatePost(e, kdt); else { e.vx = 0; e.vy = 0; } return; } // a 修炼场 post runs its own states (BACKLOG 41)
   if (e.kind === 'boss') pushBack(e, dt);
   switch (e.state) {
     case 'spawn':
@@ -94,7 +99,8 @@ export function updateMon(e: Mon, dt: number): void {
       e.vx *= 0.9; e.vy = 0; if (e.z <= 0 && e.st > 0.75) { if (e.kind === 'clock') scatterGears(e); else dissolve(e); e.remove = true; } return;
   }
   if (!hero || hero.dead) { e.vx *= 0.8; e.vy = 0; return; }
-  const f = AI[e.kind]; if (f) f(e, dt);
+  if (k <= 0) { e.vx = 0; e.vy = 0; return; } // frozen or bound: stands still, does not act
+  const f = AI[e.kind]; if (f) f(e, kdt);
 }
 
 /** Not pushed by the crowd: the boss, the training post and the 修炼场 posts. */

@@ -1,4 +1,5 @@
 // HUD drawn at screen resolution on top of the scaled pixel buffer: bars, gold, wave, combo, skill slots, numbers, banners.
+import { AIL_COL } from './ailments';
 import { fmt, TXT } from '../logic/text';
 import { DARK_GOLD, TIER_COL, VH, type MobKind } from '../logic/consts';
 import { game, W, save } from '../logic/state';
@@ -61,11 +62,13 @@ export function drawHUD(): void {
   }
 }
 
-const NUM_COL: Record<NumKind, string> = { dmg: '#ffd23f', crit: '#ff7a2a', hurt: '#ff4d4d', heal: '#6dff9a', mp: '#7ab8ff', gold: '#ffe066', note: '#efe6d8', brk: '#fff6d8' };
+/** Damage-over-time ticks (BACKLOG 45): one size smaller, in the ailment's colour. */
+const AIL_COL_NUM = { bleed: AIL_COL.bleed, burn: AIL_COL.burn, poison: AIL_COL.poison };
+const NUM_COL: Record<NumKind, string> = { dmg: '#ffd23f', crit: '#ff7a2a', hurt: '#ff4d4d', heal: '#6dff9a', mp: '#7ab8ff', gold: '#ffe066', note: '#efe6d8', brk: '#fff6d8', ...AIL_COL_NUM };
 export function drawNums(): void {
   for (const n of W.nums) {
     const a = 1 - clamp((n.t - 0.55) / 0.4, 0, 1); if (a <= 0) continue; cx.globalAlpha = a;
-    const pop = n.t < 0.08 ? 1.35 : 1, base = n.kind === 'crit' ? 12 : n.kind === 'hurt' ? 10 : n.kind === 'note' ? 7 : n.kind === 'brk' ? 13 : 9, yy = view.top + n.y - n.z - 8 - n.t * 30, xx = n.x - game.camX - view.x0;
+    const pop = n.t < 0.08 ? 1.35 : 1, base = n.kind === 'crit' ? 12 : n.kind === 'hurt' ? 10 : n.kind === 'note' ? 7 : n.kind === 'brk' ? 13 : n.kind in AIL_COL_NUM ? 7 : 9, yy = view.top + n.y - n.z - 8 - n.t * 30, xx = n.x - game.camX - view.x0;
     T(n.v, xx, yy, base * pop, NUM_COL[n.kind] || '#ffffff', 'center', 900);
     if (n.kind === 'crit' && n.t < 0.5) T(TXT.hudCrit, xx, yy - 12, 6, '#ffd9a0', 'center', 800);
   }

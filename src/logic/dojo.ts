@@ -42,7 +42,7 @@ function shape(e: Mon): void {
 function standUp(e: Mon): void {
   const P = e.post!;
   Object.assign(e, { x: P.hx, y: P.hy, z: 0, vx: 0, vy: 0, vz: 0, dead: false, stun: 0, flash: 0, inv: 0, cd: 0, brkCd: 0, juggle: 0, bounced: false, face: -1 });
-  go(e, 'idle'); e.hp = e.maxHp;
+  go(e, 'idle'); e.hp = e.maxHp; e.fx = {}; // 一键复位 clears ailments (SPEC M3 1.)
 }
 
 /**

@@ -14,6 +14,7 @@ import props from '../../data/props.json';
 import town from '../../data/town.json';
 import dojo from '../../data/dojo.json';
 import branches from '../../data/branches.json';
+import status from '../../data/status.json';
 import type { GameData } from './schema';
 
 export * from './schema';
@@ -22,7 +23,7 @@ export * from './schema';
  * The bundled default data, unchecked: main.ts validates it with `dataIssues` at startup and shows the
  * problems instead of starting the game when it is broken. Never mutate it; clone first.
  */
-export const DEFAULT_DATA = { hero, moves, skills, monsters, bosses, drops, equipment, enhance, dungeons, absorb, props, town, dojo, branches } as unknown as GameData;
+export const DEFAULT_DATA = { hero, moves, skills, monsters, bosses, drops, equipment, enhance, dungeons, absorb, props, town, dojo, branches, status } as unknown as GameData;
 
 export const clone = <T>(o: T): T => JSON.parse(JSON.stringify(o));
 

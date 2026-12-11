@@ -17,6 +17,7 @@ import { bossFell } from './bossEnd';
 import { freeNext, propHit } from './props';
 import { wakeBoss } from './seat';
 import { dojoRefill, postBreakable, postDown } from './dojo';
+import { has, onLaunch, vulnOf } from './afflict';
 
 /** Where the hero stands at the start of every room. */
 export const START_X = 90, START_Y = 224;
@@ -31,7 +32,7 @@ export function makeMon(type: MonKind, x: number, y: number, bid = bossId()): Mo
   // the training post (BACKLOG 24) and story props (BACKLOG 26) never lose HP and never attack; they stand at once
   const k = mob ? monMult() : { hp: 1, atk: 1 }, M = B ?? mob ?? { hp: 1, atk: 0 };
   const hp = Math.round(M.hp * k.hp), inv = mob?.spawnInv ?? 0, body = B ? B.body : dm ? [dm.w, dm.h] : mob ? mob.body : [0, 0];
-  return { kind: type, team: 1, x, y, z: 0, vx: 0, vy: 0, vz: 0, face: hero && x > hero.x ? -1 : 1, hp, maxHp: hp, atk: Math.round(M.atk * k.atk), state: still ? 'idle' : 'spawn', st: 0, stun: 0, flash: 0, inv, cd: rnd(0.8, 1.6), w: body[0], h: body[1], km: P.km, lm: P.lm, juggle: 0, anim: rnd(0, 9), phase: 1, kb: 0, brkCd: 0, hitDone: false, jumped: false, cdir: 1, cx: 0, rec: 0, atkCd: 0, bid: B ? bid : '', mv: '', mk: [], shade: !!B?.card && game.dungeon < save.cleared, end: '' };
+  return { kind: type, team: 1, x, y, z: 0, vx: 0, vy: 0, vz: 0, face: hero && x > hero.x ? -1 : 1, hp, maxHp: hp, atk: Math.round(M.atk * k.atk), state: still ? 'idle' : 'spawn', st: 0, stun: 0, flash: 0, inv, cd: rnd(0.8, 1.6), w: body[0], h: body[1], km: P.km, lm: P.lm, juggle: 0, anim: rnd(0, 9), phase: 1, kb: 0, brkCd: 0, hitDone: false, jumped: false, cdir: 1, cx: 0, rec: 0, atkCd: 0, bid: B ? bid : '', mv: '', mk: [], fx: {}, shade: !!B?.card && game.dungeon < save.cleared, end: '' };
 }
 
 /** Switches a monster to state `s` and resets its per-state flags. */
@@ -58,6 +59,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   const D = W.D, hero = W.hero, fromHero = a.team === 0;
   let dmg = (fromHero ? heroAtk() : a.atk!) * (h.mult || 1) * rnd(0.92, 1.08), crit = false;
   if (fromHero && random() < heroCrit()) { crit = true; dmg *= D.hero.critDmg; }
+  if (fromHero && t.kind !== 'hero') dmg *= 1 + vulnOf(t); // poison and break (BACKLOG 45)
   const post = t.kind === 'dummy', endless = t.kind === 'post' && t.post?.hp === null; // a 修炼场 post with unlimited HP counts the damage number (BACKLOG 41)
   dmg = Math.max(1, Math.round(dmg)); if (fromHero && !post) recordDmg(src ?? hero?.mkey ?? 'other', endless ? dmg : Math.min(dmg, Math.max(0, t.hp))); if (!endless) t.hp -= dmg; t.flash = 0.1; if (t === hero && game.god && t.hp < 1) t.hp = 1;
   if (t === hero && dojoRefill(hero)) { /* the 修炼场: no fall, the bar fills up again */ }
@@ -89,11 +91,11 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   if ((h.lift && lm > 0 && (t.state !== 'down' || t.juggle < 6)) || t.z > 0 || t.state === 'air') {
     t.juggle = (t.juggle || 0) + 1;
     const decay = Math.pow(0.8, t.juggle - 1);
-    t.state = 'air'; t.st = 0;
+    t.state = 'air'; t.st = 0; if (t.kind !== 'hero') onLaunch(t); // a launch breaks a bind (BACKLOG 45)
     t.vz = Math.max(t.vz * 0.3, (h.lift || 110) * decay * (lm || 1), 60);
     t.vx = dir * ((h.knock || 40) * 0.5 + 20) * km;
   } else if (t.state !== 'down') {
-    t.state = 'hurt'; t.st = 0; t.stun = h.stun || 0.3; t.vx = dir * (h.knock || 40) * km; t.vy = 0;
+    t.state = 'hurt'; t.st = 0; t.stun = h.stun || 0.3; t.vx = t.kind !== 'hero' && has(t, 'bind') ? 0 : dir * (h.knock || 40) * km; t.vy = 0;
   }
   t.face = -dir;
   return true;
@@ -117,7 +119,7 @@ function interrupt(t: Mon): void {
 export function kill(e: Actor, dir: number): void {
   e.dead = true; e.state = 'dead'; e.st = 0; e.move = null; e.inv = 99;
   if (e === W.hero) { recordDeath(); e.vz = 200; e.vx = dir * 80; sfx('fail'); game.overT = 1.6; return; }
-  const m = e as Mon;
+  const m = e as Mon; m.fx = {};
   m.vz = m.kind === 'boss' ? 0 : Math.max(m.vz, 190); m.vx = dir * 100 * (m.km || 1);
   dropLoot(m);
   if (m.kind === 'boss') { bossFell(m); bossDown(m); game.slow = 1.5; game.flashT = 0.5; shake(8); sfx('roar'); banner(fmt(TXT.bannerBossDown, { name: bossOf(m).name })); }

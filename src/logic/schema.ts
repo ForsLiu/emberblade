@@ -165,6 +165,19 @@ const DojoData = z.object({ start: num, maxPosts: z.number().int().min(1), gap: 
   hitBack: z.object({ every: num.positive(), near: num.positive(), atk: num.min(0), mob: AttackData, elite: AttackData, boss: AttackData }),
   // BACKLOG 42 sequence bot: walk up to within `near` px of the post (standing `stand` px off it, within `depth` px of its row); a press not taken is pressed again after `repress` s
   bot: z.object({ near: num.positive(), stand: num.min(0), depth: num.positive(), repress: num.positive() }) });
+/**
+ * data/status.json (BACKLOG 45, SPEC M3 4.): the seven ailments. `elite` / `boss` multiply the time (slow: its strength),
+ * 0 = no effect; damage over time deals `mult` × the hero's attack every `tick` s for `time` s; `vuln` adds to the hero's
+ * damage on the target; slow lasts `linger` s past its source; `icons` the most icons drawn over a head.
+ */
+const Tier = { elite: num.min(0).optional(), boss: num.min(0).optional() };
+const Dot = z.object({ time: num.positive(), tick: num.positive(), mult: num.min(0), vuln: num.min(0).optional(), ...Tier });
+export const StatusData = z.object({
+  slow: z.object({ amt: num.min(0).max(1), linger: num.positive(), ...Tier }),
+  freeze: z.object({ time: num.positive(), ...Tier }), bind: z.object({ time: num.positive(), ...Tier }),
+  bleed: Dot, burn: Dot, poison: Dot, break: z.object({ time: num.positive(), vuln: num.min(0), ...Tier }),
+  icons: z.number().int().min(1),
+});
 /** The three equipment slots (SPEC M1 装备): weapon adds attack %, armor adds HP, trinket adds crit chance. */
 export const SLOTS = ['weapon', 'armor', 'trinket'] as const;
 const Equip = z.object({ name: z.string(), slot: z.enum(SLOTS), tier: num, atk: opt, hp: opt, crit: opt, desc: z.string().optional() });
@@ -258,6 +271,7 @@ export const GameDataSchema = z.object({
   town: TownData,
   dojo: DojoData,
   branches: z.object({ blood: Branch, rune: Branch, saint: Branch }),
+  status: StatusData,
 }).superRefine((d, ctx) => {
   // Each dungeon names a boss that exists
   d.dungeons.forEach((g, i) => {
@@ -311,6 +325,8 @@ export type BranchSkill = z.infer<typeof BranchSkill>;
 export type BranchData = z.infer<typeof Branch>;
 export type DojoSize = (typeof DOJO_SIZES)[number];
 export type DojoData = z.infer<typeof DojoData>;
+export type StatusData = z.infer<typeof StatusData>;
+export type Ailment = Exclude<keyof StatusData, 'icons'>;
 
 const TYPE_NAME: Record<string, string> = { number: '数字', int: '整数', string: '文字', boolean: 'true 或 false', object: '对象 { }', array: '数组 [ ]', tuple: '数组 [ ]' };
 
