@@ -340,7 +340,7 @@ M1 的三个首领（老霍克、巴克、哈罗德）共用小样里首领的�
 
 **落星镇（M2 画法）**：一张 480×270 的静止画面，菜单放在右边，画面主体在左半边。从左到右：灰像巷（一排灰像，凉透的没有光，每尊前面一盏小灯）、冒险者公会（皮普站在门口）、长明灯塔（画面中央偏左，玛格站在塔下）、铁匠铺（炉火）、糖摊、修理摊、坠星酒馆（窗里有人影）、镇口（拱门，门外是夜雾）。点亮的人回来后站到自己的位置上：老霍克在街上提灯走来走去，布鲁诺在铁匠铺，蒂莉在糖摊，哈罗德和格林在修理摊，芬恩和莉拉在酒馆门口，托比在镇口。窗户的灯按点亮人数分三档亮起（0 到 3 人约四成，4 到 8 人约七成半，9 到 12 人全亮）。夜空有星星和天洞，没有月亮。
 
-**镇门（M2 的“请帖”一场）**：落星镇的拱门外，一个和地下城一样能走能打的房间：左边是镇门和举着灯的镇民，右边是雷纳德和一排圣骑士，中间立着旗杆和请帖。
+**镇门（M2 的“请帖”一场）**：落星镇的拱门外，一个和地下城一样能走能打的房间：左边是镇门和举着灯的镇民，右边是雷纳德，身后四个圣骑士站成两排两列，中间立着旗杆和请帖。
 
 **训练场（M3 的“三位师父”一场，也是修炼场的背景）**：冒险者公会后院的沙土场，一个能走能打、没有怪的房间。木栅栏围着；靠墙一排兵器架，架上有大剑、弯刀、短剑；地上三根木桩（师父各站一根的左边）；栅栏上挂着几盏灯（灯火橙）；栅栏后面是镇子的屋顶和长明灯塔；夜空有星星和天洞，没有月亮；最右边是回公会的木门。
 - EN：`sandy training yard behind a guild hall at night, wooden fence, weapon racks holding greatswords curved blades and short swords, three straw training posts, lanterns hanging on the fence, rooftops and a tall beacon tower beyond, a wooden door on the right`
@@ -358,8 +358,8 @@ M1 的三个首领（老霍克、巴克、哈罗德）共用小样里首领的�
 | 铁笼（首领房） | 约 120 高、160 宽 | 一只倒在地上的巨大铁笼，栏杆弯折；笼顶有黄铜铰链和星塔的圆环纹样；笼门敞着 | 灰烬林首领房的背景；打完哈罗德后，笼子前面那根黄铜锁柱可以敲三下砸烂 | `giant toppled iron cage with bent bars, brass hinges and star-tower ring motifs, door hanging open` |
 | 图纸 | 约 10 | 一卷发黄的纸，一角盖着两个印（太阳纹、圆环纹） | 哈罗德被点亮后掉在地上 | `rolled yellowed blueprint with two wax seals, a sun and a ring` |
 | 矿车（装人） | 约 24 高、32 宽 | 一辆生锈的矿车，车斗里坐着一个人（芬恩抱鲁特琴、莉拉抱手鼓），车轮被一只铁夹扣在铁轨上 | 发条矿场首领房左边，两辆 | `rusty ore cart on rails clamped in place, a bard sitting inside` |
-| 长桌和上座 | 桌约 200 宽 | 一张铺着酒红桌布的长桌，摆满黄铜餐具和烛台；靠近门的这头空着一把高背椅（上座），椅背上镶着行会的齿轮纹 | 黄铜大厅首领房的背景；走进上座站一下就是坐下 | `long banquet table with a wine-red cloth, brass tableware and candelabra, an empty high-backed seat of honor with a gear crest` |
-| 旗杆和请帖 | 杆约 90 | 一根白色木杆，顶上挂着教会的白金小旗，杆身中段钉着一封盖着太阳纹火漆的信 | 章末“请帖”，落星镇门外。打旗杆三下把请帖砍下来，或者跳起来够到请帖收起来 | `white wooden banner pole with a small church pennant, a sealed letter nailed halfway up` |
+| 长桌和上座 | 桌约 200 宽 | 一张铺着酒红桌布的长桌，摆满黄铜餐具和烛台；靠近门的这头空着一把高背椅（上座），椅背上镶着行会的齿轮纹 | 黄铜大厅首领房的背景；走进上座站一下就是坐下；站进上座时椅子前面地上画一圈黄铜色（`#c9a24a`）进度，1 秒填满 | `long banquet table with a wine-red cloth, brass tableware and candelabra, an empty high-backed seat of honor with a gear crest` |
+| 旗杆和请帖 | 杆约 90 | 一根白色木杆，顶上挂着教会的白金小旗，杆身中段钉着一封盖着太阳纹火漆的信 | 章末“请帖”，落星镇门外。打旗杆三下把请帖砍下来，或者跳起来够到请帖收起来。主角离旗杆 90 像素内、还没做选择时，请帖每 1.5 秒左右轻轻晃一下（左右 2 像素），提示它可以拿 | `white wooden banner pole with a small church pennant, a sealed letter nailed halfway up` |
 | 星核 | 约 8 | 一块棱角分明的大星屑，星光金，中心星光白 | 首领被打赢后从弱点里飞出来（吸收星核） | `large faceted star shard glowing white-gold` |
 | 木桩·精英（M3） | 约 48 | 比木桩粗一圈，两根木条手臂，腰上箍一圈铁 | 修炼场 | `thick wooden training post with two crossbar arms and an iron band` |
 | 木桩·首领（M3） | 约 66 | 一根粗木柱，横木双臂；胸口钉一枚暗金的铁结（弱点：还手的前摇时变成星光白闪烁） | 修炼场；首领体型的木桩 | `massive wooden training pillar with crossbar arms and an antique gold iron knot nailed to the chest` |
