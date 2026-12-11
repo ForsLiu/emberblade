@@ -56,6 +56,8 @@ export const bloodFlare = (): boolean => game.atime < flare.until;
 
 /** 饮血 so far in one cast: the cast number and what it healed (one cast heals at most `leechCap` of max HP). */
 const leech = { cast: -1, got: 0 };
+/** A new run (logic/flow.ts resetRun) starts the 饮血 and 血祭 bookkeeping over (hero move numbers restart at 0). */
+export function resetBlood(): void { leech.cast = -1; leech.got = 0; flare.until = -1; }
 
 /** 饮血: a skill hit (A–F, Q–G; not the attack chain, not damage over time) heals `leech` of its damage, up to the cast's cap. */
 export function leechHit(t: Mon, key: string, dmg: number, cast: number): void {

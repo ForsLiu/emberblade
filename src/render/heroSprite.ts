@@ -71,7 +71,7 @@ export function drawHero(h: Hero, sx: number, sy: number): void {
   px(hx - 1, hy + 8, 9, 3, '#ff6a2a');
   px(1 + L * 0.6, -29 + by, 6, 4, '#8a8f9c'); px(1 + L * 0.6, -29 + by, 6, 1, '#c9ced8');
   // 血刃: a blood-red bandage down the right (sword) arm with two or three glowing rune dots
-  if (blood) { px(2 + L * 0.6, -25 + by, 4, 6, BLOOD); px(2 + L * 0.6, -23 + by, 4, 1, WINE); const lit = rage || bloodFlare() ? '#fff6d8' : '#e8551f'; px(3 + L * 0.6, -24 + by, 1, 1, lit); px(4 + L * 0.6, -21 + by, 1, 1, lit); }
+  if (blood) { px(2 + L * 0.6, -25 + by, 4, 6, BLOOD); px(2 + L * 0.6, -23 + by, 4, 1, WINE); const lit = rage || bloodFlare() ? '#fff6d8' : '#e8551f'; px(2 + L * 0.6, -24 + by, 2, 1, lit); px(4 + L * 0.6, -21 + by, 2, 1, lit); }
   if (p.spin) { const a = t * 22; g.globalAlpha *= 0.35; sword(3 + L * 0.6, -26 + by, a - 0.9, blood); sword(3 + L * 0.6, -26 + by, a - 0.45, blood); g.globalAlpha = Math.min(1, g.globalAlpha / 0.35); sword(3 + L * 0.6, -26 + by, a, blood); }
   else sword(3 + L * 0.6, -26 + by, p.arm, blood);
   g.restore();
