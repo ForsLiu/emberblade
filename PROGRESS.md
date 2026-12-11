@@ -426,6 +426,6 @@
 
 ## 2026-12-11 · M3 里程碑切换：试玩报告和 M3.5 计划
 - 做了什么：playtester 写 `reports/M3-转职.md`（截图 `reports/shots-M3/`，7 遍完整流程：电脑三派、横屏灵阵师和剑圣、竖屏血刃和剑圣），SPEC M3 自动验收最后一条勾上。designer 规划 M3.5「养成和伤害体系」：SPEC 追加一节，BACKLOG 追加 61–74，DECISIONS 记取舍，Q61 列请项目主人看的默认做法（闪避和 PILLARS“状态提示”的关系、只有灰烬林要重打一次、蒂莉的糖摊等），CLASS / STORY / ART / GROWTH 补了 M3.5 要用的名字、文案和美术卡，CLAUDE.md 当前阶段改成 M3.5。STORY 结算模板新加的一句先放在列表下面（BACKLOG 61 实现时挪进列表），免得文案测试在实现前就红。
-- 怎么验证的：`npm run check` 552 个通过；`npm run e2e` 全部通过（只改了文档和报告）。reviewer 审查见 PR。
+- 怎么验证的：`npm run check` 552 个通过；`npm run e2e` 92 个全部通过（19.9 分钟；只改了文档和报告）。reviewer 通过，提的 4 个小问题（GROWTH 主属性一句、修炼场用语、CLASS 血怒注明、BACKLOG 69 先看 Q61）已改。
 - 玩家能看到的变化：没有。
 - 遗留问题 / 下一步：试玩报告里没改的问题见 Q62。下一步做 61（等级和经验）。
