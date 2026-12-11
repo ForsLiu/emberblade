@@ -35,6 +35,7 @@ function redOnFloor(page: Page): Promise<number> {
 /** From the title to 旧矿坑 with 黑泥洼 cleared (`cleared` dungeons in all), through the real buttons. */
 async function toMine(page: Page, cleared: number, tap = false): Promise<void> {
   await press(page, '#ovTitle button[data-act="new"]', tap);
+  await press(page, '#rsCards [data-new]', tap);
   await press(page, '#ovName button[data-act="nameOk"]', tap);
   await press(page, '#ovClass button[data-act="classOk"]', tap);
   await expect(page.locator('#ovStory')).toHaveClass(/show/);

@@ -86,10 +86,10 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORT
     expect(await page.evaluate(() => window.__game.state().townSound.notes)).toBe(m);
     await page.keyboard.press('KeyM');
 
-    // a new game clears the notebook
+    // a new character has an empty notebook (BACKLOG 60: 选择角色 → 新建角色)
     await page.evaluate(() => window.__game.goto('title'));
     await press(page, '#ovTitle button[data-act="new"]', mobile);
-    await press(page, '#ovConfirm button[data-act="newYes"]', mobile);
+    await press(page, '#rsCards [data-new]', mobile);
     await press(page, '#ovName button[data-act="nameOk"]', mobile);
     await press(page, '#ovClass button[data-act="classOk"]', mobile);
     expect(await page.evaluate(() => window.__game.state().forgotLog)).toEqual([]);

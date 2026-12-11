@@ -25,6 +25,7 @@ import { enterDojo } from './dojo';
 import { endDojo, resetDojo } from '../logic/dojo';
 import { skillSpec } from '../logic/branch';
 import { pickAct } from './pick';
+import { continueSlot } from '../logic/roster';
 
 export const skillBtns = [...document.querySelectorAll<HTMLElement>('.b[data-k]')];
 
@@ -34,7 +35,7 @@ export function hideOv(): void { ui.curOv = null; document.querySelectorAll('.ov
 export function togglePause(): void { if (game.mode === 'play') { game.mode = 'pause'; showOv('ovPause'); } else if (game.mode === 'pause' && ui.curOv === 'ovPause') resume(); }
 function resume(): void { if (game.mode === 'pause') { game.mode = 'play'; hideOv(); } }
 export function toTitle(): void { endDojo(); endTrain(); game.mode = 'title'; game.backdrop = 'demo'; document.body.dataset.bg = 'demo'; setupDemo(); $('tMeta').textContent = fmt(TXT.titleMeta, { gold: save.gold, lv: weaponLv(), weapon: curEquip().name, best: save.best || '—' });
-  const c = save.started; $('tCont').hidden = !c; $('tCont').classList.toggle('pri', c); $('tNew').classList.toggle('pri', !c);
+  const c = continueSlot() !== null; $('tCont').hidden = !c; $('tCont').classList.toggle('pri', c); $('tNew').classList.toggle('pri', !c);
   showOv('ovTitle');
 }
 

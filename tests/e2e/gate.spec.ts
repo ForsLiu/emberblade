@@ -27,6 +27,7 @@ async function waitLine(page: Page, key: string, seen: string[], timeout = 20000
 async function toGate(page: Page, lit: string[], tap: boolean): Promise<void> {
   await openGame(page);
   await press(page, '#ovTitle button[data-act="new"]', tap);
+  await press(page, '#rsCards [data-new]', tap);
   await press(page, '#ovName button[data-act="nameOk"]', tap);
   await press(page, '#ovClass button[data-act="classOk"]', tap);
   for (let n = 0; n < 3; n++) await press(page, '#ovStory', tap);

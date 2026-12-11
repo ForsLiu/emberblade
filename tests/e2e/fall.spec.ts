@@ -19,6 +19,7 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPO
 
     // 新游戏 → opening lines → 落星镇; 旧矿坑 is open (as if 黑泥洼 was cleared)
     await press('#ovTitle button[data-act="new"]');
+    await press('#rsCards [data-new]');
     await press('#ovName button[data-act="nameOk"]');
     await press('#ovClass button[data-act="classOk"]');
     for (let n = 0; n < 3; n++) await press('#ovStory');
@@ -50,7 +51,7 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPO
     const s = await page.evaluate(() => { const st = window.__game.state(); return { dungeon: st.dungeon, room: st.room, hp: st.hero.hp, maxHp: st.hero.maxHp, bag: st.bag, loot: st.loot }; });
     expect(s).toMatchObject({ dungeon: 1, room: 0, bag, loot: [] });
     expect(s.hp).toBe(s.maxHp);
-    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('ember-trial-save') || '{}').bag.map((b: { id: number }) => b.id));
+    const stored = await page.evaluate(() => window.__game.stored().bag.map((b: { id: number }) => b.id));
     expect(stored).toEqual(bag);
     await page.screenshot({ path: `${SHOTS}/${tag}_fall_again.png` });
 

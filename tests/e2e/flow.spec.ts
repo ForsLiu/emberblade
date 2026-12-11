@@ -38,6 +38,7 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPO
 
     // 新游戏 plays the three opening lines, one per click
     await press('#ovTitle button[data-act="new"]');
+    await press('#rsCards [data-new]');
     await press('#ovName button[data-act="nameOk"]');
     await press('#ovClass button[data-act="classOk"]');
     const intro = ['天上的星星，一直替我们挡着长夜。', '十二年前，一百颗星星坠落了。天上留下了一百个洞。', '有一颗星没有摔碎，变成了一个孩子。那个孩子就是你。'];
@@ -163,6 +164,9 @@ test('keyboard: Enter / Space go through the menus', async ({ browser }) => {
   const errors = collectErrors(page);
   await openGame(page);
   await page.keyboard.press('Enter');
+  // BACKLOG 60: 选择角色; the first 新建角色 card is highlighted and Enter presses it
+  await expect(page.locator('#ovRoster')).toHaveClass(/show/);
+  await page.keyboard.press('Enter');
   // BACKLOG 36: the naming panel comes first; its box has focus and Enter confirms the name
   await expect(page.locator('#ovName')).toHaveClass(/show/);
   await page.keyboard.press('Enter');
@@ -187,6 +191,7 @@ test('a locked dungeon cannot be entered; clearing the one before opens it (BACK
   const errors = collectErrors(page);
   await openGame(page);
   await page.click('#ovTitle button[data-act="new"]');
+  await page.click('#rsCards [data-new]');
   await page.click('#ovName button[data-act="nameOk"]');
   await page.click('#ovClass button[data-act="classOk"]');
   for (let i = 0; i < 3; i++) await page.click('#ovStory');

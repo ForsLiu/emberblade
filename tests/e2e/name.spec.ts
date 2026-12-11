@@ -18,6 +18,7 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_port', VIEWPO
 
     // the naming panel: title, 诺瓦 filled in, the small print, the button
     await press('#ovTitle button[data-act="new"]');
+    await press('#rsCards [data-new]');
     await expect(page.locator('#ovName')).toHaveClass(/show/);
     await expect(page.locator('#nmTitle')).toHaveText('给自己起个名字');
     await expect(page.locator('#nmInput')).toHaveValue('诺瓦');
@@ -73,7 +74,7 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_port', VIEWPO
     // the name is in the save: after a reload 继续 still uses it
     await page.reload();
     await expect(page.locator('#tCont')).toBeVisible();
-    expect(await page.evaluate(() => [window.__game.state().name, JSON.parse(localStorage.getItem('ember-trial-save') || '{}').name])).toEqual(['阿星闪闪亮亮', '阿星闪闪亮亮']);
+    expect(await page.evaluate(() => [window.__game.state().name, window.__game.stored().name])).toEqual(['阿星闪闪亮亮', '阿星闪闪亮亮']);
     expect(errors).toEqual([]);
     await ctx.close();
   });

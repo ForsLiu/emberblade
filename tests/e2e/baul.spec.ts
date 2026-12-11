@@ -49,6 +49,7 @@ async function run(page: Page, tag: string, tap: boolean): Promise<string[]> {
   const errors = collectErrors(page);
   await openGame(page);
   await press(page, '#ovTitle button[data-act="new"]', tap);
+  await press(page, '#rsCards [data-new]', tap);
   await press(page, '#ovName button[data-act="nameOk"]', tap);
   await press(page, '#ovClass button[data-act="classOk"]', tap);
   await expect(page.locator('#ovStory')).toHaveClass(/show/);

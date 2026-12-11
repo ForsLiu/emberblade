@@ -94,6 +94,7 @@ for (const { tag, vp, tap, seed, name, sit, letter, branch } of RUNS) {
     // 新游戏 → 起名 (typed into the real input) → three opening lines → 落星镇
     await expect(page.locator('#tCont')).toBeHidden();
     await press('#ovTitle button[data-act="new"]');
+    await press('#rsCards [data-new]');
     await expect(page.locator('#ovName')).toHaveClass(/show/);
     await page.locator('#nmInput').fill(name);
     await press('#ovName button[data-act="nameOk"]');

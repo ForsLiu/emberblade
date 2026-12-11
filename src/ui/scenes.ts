@@ -1,5 +1,7 @@
 // Menu scenes around the fights: opening lines, 落星镇, dungeon select, the gate 「请帖」, the chapter end and the credits (BACKLOG 06, 37).
-import { game, W, save, newSave, writeSave, type Backdrop } from '../logic/state';
+import { game, W, save, writeSave, type Backdrop } from '../logic/state';
+import { continueSlot, newInSlot, roster, useSlot } from '../logic/roster';
+import { installRoster, rosterAct, showRoster } from './roster';
 import { setupDemo } from '../logic/title';
 import { fmt, TXT } from '../logic/text';
 import { $ } from './dom';
@@ -36,11 +38,9 @@ function storyNext(): void {
   if (story.i >= story.lines.length) story.done(); else $('sLine').textContent = story.lines[story.i];
 }
 
-/** 新游戏: asks first when there is a save to overwrite. */
-function newGame(): void { if (save.started) { $('cfText').textContent = TXT.confirmNew; menu('ovConfirm'); } else startNew(); }
-/** Starts over with a fresh save (the mute setting stays) and asks for a name first (BACKLOG 36). */
-function startNew(): void {
-  Object.assign(save, newSave(), { mute: save.mute }); writeSave();
+/** 新建角色 on slot `i` (BACKLOG 60): a fresh save there (the mute setting stays), and a name first (BACKLOG 36). */
+function startNew(i: number): void {
+  newInSlot(i); writeSave();
   $('nmTitle').textContent = TXT.nameTitle; $('nmHint').textContent = TXT.nameHint; $('nmOk').textContent = TXT.nameOk;
   const box = $<HTMLInputElement>('nmInput'); box.value = PEOPLE.hero.name;
   menu('ovName');
@@ -52,6 +52,13 @@ function nameChosen(): void {
   const box = $<HTMLInputElement>('nmInput'); box.blur();
   save.name = cleanName(box.value); writeSave();
   showClassPick((id) => menu(id), () => playStory(TXT.intro, toTown, 'town'));
+}
+
+/** A character's card, or 继续 (the last one played): that character becomes the live save, then 落星镇. */
+function playSlot(i: number | null): void {
+  if (i === null) return;
+  if (roster.cur !== i) useSlot(i);
+  toTown();
 }
 
 /** 落星镇; arriving here saves the game. */
@@ -105,11 +112,10 @@ export const toTrainNext = trainNext;
 /** Scene actions for `data-act` buttons; returns false for actions that are not scene changes. */
 export function sceneAct(a: string): boolean {
   switch (a) {
-    case 'new': newGame(); return true;
-    case 'newYes': startNew(); return true;
+    case 'new': showRoster(); return true;
     case 'nameOk': nameChosen(); return true;
     case 'classOk': classChosen(); return true;
-    case 'cont': toTown(); return true;
+    case 'cont': playSlot(continueSlot()); return true;
     case 'storyNext': storyNext(); return true;
     case 'town': toTown(); return true;
     case 'depart': toSelect(); return true;
@@ -118,7 +124,7 @@ export function sceneAct(a: string): boolean {
     case 'forgePanel': if (forgeOpen()) showForge(); return true;
     case 'gate': toGate(); return true;
     case 'train': toTrain(); return true;
-    default: return false;
+    default: return rosterAct(a);
   }
 }
 
@@ -136,6 +142,7 @@ export function menuKey(code: string): boolean {
 
 export function installScenes(): void {
   installClassPick();
+  installRoster(playSlot, startNew, (id) => menu(id));
   // Enter in the name box confirms (key handling skips inputs, so typing X or Space there stays typing); it stops here,
   // or the window's key handler would see the same Enter, with the box no longer focused, and skip the first opening line
   $('nmInput').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); e.stopPropagation(); nameChosen(); } });

@@ -12,5 +12,6 @@
   "critDmg": 1.6,
   "getupInv": 0.6,
   "nameMax": 6,
+  "slots": 6,
   "aleHurt": 50
 }
