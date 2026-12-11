@@ -54,7 +54,7 @@ function cloak(L: number, by: number, t: number, speed: number): void {
 export function drawHero(h: Hero, sx: number, sy: number): void {
   const p = heroPose(h), t = game.atime, by = Math.round(p.bob + p.crouch), L = p.lean, blood = save.branch === 'blood', rage = blood ? rageTier(h) : 0;
   // 饮血突进 (BACKLOG 46): the hero stretches into a blood-red afterimage while lunging
-  if (blood && h.state === 'move' && h.mkey === 'W' && h.move?.lunge && h.mt <= h.move.lunge[1]) for (let i = 3; i >= 1; i--) { g.globalAlpha = 0.18 * (4 - i); px(sx - h.face * i * 9 - 5, sy - 38, 10, 36, BLOOD); } g.globalAlpha = 1;
+  if (blood && h.state === 'move' && h.mkey === 'W' && h.move?.lunge && h.mt <= h.move.lunge[1]) for (let i = 3; i >= 1; i--) { const x = sx - h.face * i * 8; g.globalAlpha = 0.12 * (4 - i); px(x - 3, sy - 37, 7, 8, BLOOD); px(x - 5, sy - 28, 10, 15, BLOOD); px(x - 4, sy - 13, 8, 12, BLOOD); } g.globalAlpha = 1;
   g.save(); g.translate(sx, sy); g.scale(h.face, 1);
   if (p.rot) { g.translate(0, -6); g.rotate(p.rot); g.translate(0, 6); }
   for (let i = 0; i < 7; i++) { const xx = -3 - i * 2.6 - p.speed * i * 0.4 + L * 0.4, yy = -29 + by + Math.sin(t * 10 - i * 0.9) * (0.6 + i * 0.4) + i * 0.7; px(xx, yy, 3, 2, i < 3 ? '#ff7a2a' : i < 5 ? '#e8551f' : '#b83c18'); }
@@ -68,7 +68,7 @@ export function drawHero(h: Hero, sx: number, sy: number): void {
   const hx = -3 + L, hy = -37 + by;
   px(hx, hy, 8, 8, '#f0c09a'); px(hx, hy + 6, 8, 2, '#d39a74'); px(hx + 5, hy + 3, 1, 2, rage ? BLOOD : '#20141a');
   // 血怒: the eyes glow blood red (docs/ART.md); the far eye shows as a second dot, brighter in the deeper tier
-  if (rage) { px(hx + 7, hy + 3, 1, 2, BLOOD); g.globalAlpha = rage > 1 ? 0.55 : 0.3; px(hx + 4, hy + 2, 5, 4, BLOOD); g.globalAlpha = 1; }
+  if (rage) { px(hx + 7, hy + 3, 1, 2, BLOOD); g.globalAlpha = rage > 1 ? 0.6 : 0.35; px(hx + 4, hy + 3, 1, 2, BLOOD); px(hx + 8, hy + 3, 1, 2, BLOOD); g.globalAlpha = 1; }
   px(hx - 1, hy - 2, 9, 3, '#e9e3da'); px(hx - 2, hy, 3, 5, '#e9e3da'); px(hx + 5, hy - 3, 3, 2, '#e9e3da'); px(hx + 1, hy - 4, 3, 2, '#e9e3da'); px(hx - 3, hy + 1, 2, 4, '#b9b0a6');
   px(hx - 1, hy + 8, 9, 3, '#ff6a2a');
   px(1 + L * 0.6, -29 + by, 6, 4, '#8a8f9c'); px(1 + L * 0.6, -29 + by, 6, 1, '#c9ced8');
