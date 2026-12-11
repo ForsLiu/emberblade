@@ -1,9 +1,10 @@
-// BACKLOG 09: three slots, stats from gear, the enhance level stays with the weapon, and save repair.
+// BACKLOG 09, 63: nine slots, stats from gear, the enhance level stays with the weapon, and save repair.
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { clone, DEFAULT_DATA } from '../../src/logic/data';
-import { W, save, newSave } from '../../src/logic/state';
+import { clone, DEFAULT_DATA, SLOTS } from '../../src/logic/data';
+import { W, save, newSave, noWorn } from '../../src/logic/state';
 import { resetRun } from '../../src/logic/flow';
-import { curEquip, fixSave, forgeOnce, heroAtk, heroCrit, heroMaxHp, unwear, wear, weaponLv, wornEquip } from '../../src/logic/gear';
+import { curEquip, dropBag, fixSave, forgeOnce, unwear, wear, weaponLv, wornEquip } from '../../src/logic/gear';
+import { heroStats } from '../../src/logic/heroStats';
 import { hitTarget, makeMon } from '../../src/logic/combat';
 import { overrideRandom } from '../../src/logic/rng';
 
@@ -14,66 +15,76 @@ const own = (name: string, lv = 0): number => save.bag.push({ id: id(name), lv, 
 beforeEach(() => { W.D = clone(DEFAULT_DATA); Object.assign(save, newSave()); overrideRandom(() => 0.5); });
 afterEach(() => { overrideRandom(null); });
 
-describe('the ten pieces', () => {
-  it('match docs/CLASS.md: four weapons, three armors, three trinkets, each with its own stat', () => {
-    const by = (slot: string) => DEFAULT_DATA.equipment.filter((e) => e.slot === slot).map((e) => e.name);
-    expect(by('weapon')).toEqual(['守灯人的旧剑', '巡夜者长剑', '星铁大剑', '流星雨']);
-    expect(by('armor')).toEqual(['补丁皮甲', '巡夜者斗篷', '晨曦卫士胸甲']);
-    expect(by('trinket')).toEqual(['玛格的灯笼坠', '矿工的幸运币', '星屑戒指']);
-    for (const e of DEFAULT_DATA.equipment) {
-      const stat = { weapon: e.atk, armor: e.hp, trinket: e.crit }[e.slot];
-      expect(stat, e.name).toBeGreaterThan(0);
-    }
-  });
-});
-
-describe('stats from gear', () => {
-  it('starts with only 守灯人的旧剑: attack 60 × 1.05, base HP and crit', () => {
+describe('stats from gear (BACKLOG 63)', () => {
+  it('starts with only 守灯人的旧剑: physical attack 56, max HP 1469, crit 3.6%', () => {
     expect(curEquip().name).toBe('守灯人的旧剑');
-    expect(wornEquip('armor')).toBeNull();
-    expect(heroAtk()).toBeCloseTo(63, 9);
-    expect(heroMaxHp()).toBe(1500);
-    expect(heroCrit()).toBeCloseTo(0.12, 9);
+    expect(wornEquip('top')).toBeNull();
+    expect(heroStats().patk).toBeCloseTo(56, 9);
+    expect(heroStats().hp).toBe(1469);
+    expect(heroStats().crit).toBeCloseTo(0.036, 9);
   });
 
-  it('weapon adds attack %, armor adds HP, trinket adds crit chance', () => {
-    wear(own('巡夜者长剑')); wear(own('巡夜者斗篷')); wear(own('星屑戒指'));
-    expect(heroAtk()).toBeCloseTo(60 * 1.12, 9);
-    expect(heroMaxHp()).toBe(1500 + 280);
-    expect(heroCrit()).toBeCloseTo(0.22, 9);
+  it('a new run uses the worn gear for max HP and MP', () => {
+    wear(own('补丁皮甲')); wear(own('旧毡帽')); resetRun();
+    expect(W.hero!.maxHp).toBe(1469 + 42 + 9); // 补丁皮甲 HP 42; 旧毡帽 strength 3 → HP 9
+    expect(W.hero!.hp).toBe(W.hero!.maxHp);
+    expect(W.hero!.maxMp).toBe(heroStats().mp);
   });
 
-  it('a new run uses the worn armor for max HP', () => {
-    wear(own('晨曦卫士胸甲')); resetRun();
-    expect(W.hero!.maxHp).toBe(1980);
-    expect(W.hero!.hp).toBe(1980);
+  it('wearing or taking off a piece in a run moves max HP at once', () => {
+    resetRun(); const h = W.hero!;
+    wear(own('补丁皮甲')); expect(h.maxHp).toBe(1511);
+    unwear('top'); expect(h.maxHp).toBe(1469); expect(h.hp).toBeLessThanOrEqual(1469);
   });
 
-  it('crit chance from the trinket is used when hitting', () => {
+  it('crit chance from gear is used when hitting', () => {
     resetRun();
     const m = makeMon('slime', W.hero!.x + 20, W.hero!.y); m.state = 'idle'; m.inv = 0; W.ents.push(m);
-    overrideRandom(() => 0.125); // above base crit 0.12, below 0.12 + 0.03
+    overrideRandom(() => 0.04); // above Lv1 crit 0.036, below 0.036 + 麻绳手环 0.011
     hitTarget(W.hero!, m, { mult: 1 }, W.hero!.x);
     expect(W.nums.at(-1)!.kind).toBe('dmg');
-    wear(own('玛格的灯笼坠')); m.inv = 0;
+    wear(own('麻绳手环')); m.inv = 0;
     hitTarget(W.hero!, m, { mult: 1 }, W.hero!.x);
     expect(W.nums.at(-1)!.kind).toBe('crit');
   });
 
-  it('armor and trinket can be taken off; the weapon cannot', () => {
+  it('any piece but the weapon can be taken off', () => {
     wear(own('补丁皮甲'));
     expect(unwear('weapon')).toBe(false);
-    expect(unwear('armor')).toBe(true);
-    expect(save.worn.armor).toBe(-1);
-    expect(heroMaxHp()).toBe(1500);
-    expect(unwear('armor')).toBe(false);
+    expect(unwear('top')).toBe(true);
+    expect(save.worn.top).toBe(-1);
+    expect(heroStats().hp).toBe(1469);
+    expect(unwear('top')).toBe(false);
   });
 
   it('wearing a piece only replaces its own slot', () => {
-    const a = own('补丁皮甲'), w = own('星铁大剑');
-    wear(a); wear(w);
-    expect(save.worn).toEqual({ weapon: w, armor: a, trinket: -1 });
+    save.lv = 10;
+    const a = own('补丁皮甲'), w = own('星铁大剑'), r = own('星屑戒指');
+    wear(a); wear(w); wear(r);
+    expect(save.worn).toEqual({ ...noWorn(), weapon: w, top: a, ring: r });
     expect(wear(99)).toBe(false);
+  });
+
+  it('a piece above the hero\'s level cannot be put on (Lv4 and a Lv5 piece)', () => {
+    save.lv = 4; const i = own('巡夜者长剑');
+    expect(wear(i)).toBe(false); expect(save.worn.weapon).toBe(0);
+    save.lv = 5; expect(wear(i)).toBe(true); expect(save.worn.weapon).toBe(i);
+  });
+});
+
+describe('dropBag: worn slots follow their pieces (BACKLOG 63, for selling and breaking down in 70)', () => {
+  it('taking out a piece before a worn one moves the worn index down; the worn pieces stay the same', () => {
+    const a = own('补丁皮裤'), b = own('补丁皮甲'), c = own('铜指环');
+    wear(b); wear(c);
+    const before = SLOTS.map((s) => save.bag[save.worn[s]]?.id ?? -1);
+    expect(dropBag(a)).toEqual({ id: id('补丁皮裤'), lv: 0, fails: 0 });
+    expect(SLOTS.map((s) => save.bag[save.worn[s]]?.id ?? -1)).toEqual(before);
+    expect(save.worn.top).toBe(b - 1); expect(save.worn.ring).toBe(c - 1); expect(save.worn.weapon).toBe(0);
+  });
+  it('a worn piece never leaves', () => {
+    const b = own('补丁皮甲'); wear(b);
+    expect(dropBag(b)).toBeNull(); expect(dropBag(0)).toBeNull(); expect(dropBag(42)).toBeNull();
+    expect(save.bag.length).toBe(2);
   });
 });
 
@@ -81,21 +92,21 @@ describe('the enhance level stays with the weapon', () => {
   // the forge is open once 布鲁诺 is lit (BACKLOG 26)
   beforeEach(() => { save.flags.rescued.bruno = true; });
   it('switching weapons switches the level; switching back keeps it', () => {
-    save.gold = 10000;
+    save.gold = 10000; save.lv = 10;
     forgeOnce(); forgeOnce();
     expect(weaponLv()).toBe(2);
     const big = own('星铁大剑'); wear(big);
     expect(weaponLv()).toBe(0);
-    expect(heroAtk()).toBeCloseTo(60 * 1.22, 9);
+    expect(heroStats().patk).toBeCloseTo(Math.round(110 * 1.3), 9); // 星铁大剑: (50 + 6 × 10) × 稀有 1.3
     forgeOnce();
     expect(save.bag[big].lv).toBe(1);
     wear(0);
     expect(weaponLv()).toBe(2);
-    expect(heroAtk()).toBeCloseTo(60 * 1.05 * 1.14, 9);
+    expect(heroStats().patk).toBeCloseTo(56 * 1.14, 9);
   });
 
   it('two copies of the same weapon keep separate levels', () => {
-    const a = own('巡夜者长剑', 4), b = own('巡夜者长剑');
+    save.lv = 5; const a = own('巡夜者长剑', 4), b = own('巡夜者长剑');
     wear(b); expect(weaponLv()).toBe(0);
     wear(a); expect(weaponLv()).toBe(4);
   });
@@ -108,7 +119,7 @@ describe('fixSave', () => {
     Object.assign(save, { worn: undefined });
     load({ equip: 2, lv: 3, bag: [0, 2, 1] });
     expect(save.bag).toEqual([{ id: 0, lv: 0, fails: 0 }, { id: 2, lv: 3, fails: 0 }, { id: 1, lv: 0, fails: 0 }]);
-    expect(save.worn).toEqual({ weapon: 1, armor: -1, trinket: -1 });
+    expect(save.worn).toEqual({ ...noWorn(), weapon: 1 });
     expect('equip' in save).toBe(false);
     expect([save.lv, save.exp]).toEqual([1, 0]); // that `lv` was the weapon's, not the hero's level (BACKLOG 61): no first clear, Lv 1
   });
@@ -123,13 +134,13 @@ describe('fixSave', () => {
     load({ bag: [{ id: 1, lv: 99 }, 'x', { id: -1, lv: 0 }, { id: 42 }, { id: 4, lv: -3 }], worn: { weapon: 4, armor: 0, trinket: 7 } });
     expect(save.bag).toEqual([{ id: 1, lv: 12, fails: 0 }, { id: 4, lv: 0, fails: 0 }]);
     // old index 4 (armor) moved to 1, so the weapon falls back to the first weapon in the bag; armor index 0 is a weapon
-    expect(save.worn).toEqual({ weapon: 0, armor: -1, trinket: -1 });
+    expect(save.worn).toEqual({ ...noWorn(), weapon: 0 });
   });
 
   it('worn indices follow their pieces when invalid entries before them are dropped', () => {
     load({ bag: ['x', { id: 2, lv: 1 }, { id: 99 }, { id: 5, lv: 0 }], worn: { weapon: 1, armor: 3, trinket: -1 } });
     expect(save.bag).toEqual([{ id: 2, lv: 1, fails: 0 }, { id: 5, lv: 0, fails: 0 }]);
-    expect(save.worn).toEqual({ weapon: 0, armor: 1, trinket: -1 });
+    expect(save.worn).toEqual({ ...noWorn(), weapon: 0, top: 1 });
   });
 
   it('a bag from before 20 gets fails = 0; a stored count is kept, junk becomes 0', () => {
@@ -140,6 +151,6 @@ describe('fixSave', () => {
   it('a bag without any weapon gets the first weapon, worn', () => {
     load({ bag: [{ id: 4, lv: 0 }], worn: { weapon: 0, armor: 0, trinket: -1 } });
     expect(save.bag).toEqual([{ id: 0, lv: 0, fails: 0 }, { id: 4, lv: 0, fails: 0 }]);
-    expect(save.worn).toEqual({ weapon: 0, armor: 1, trinket: -1 });
+    expect(save.worn).toEqual({ ...noWorn(), weapon: 0, top: 1 });
   });
 });

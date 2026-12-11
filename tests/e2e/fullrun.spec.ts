@@ -160,8 +160,10 @@ for (const { tag, vp, tap, seed, name, sit, letter, branch } of RUNS) {
 
     // wear a dropped piece (bag 0 is the worn 守灯人的旧剑; a second copy of it can drop, so pick another piece)
     const s0 = await st(page);
-    const pick = s0.bag.findIndex((id: number, i: number) => i > 0 && id !== 0);
-    expect(pick, 'a dropped piece other than 守灯人的旧剑').toBeGreaterThan(0);
+    // one the hero's level allows (BACKLOG 63: the boss's Lv5 pieces need Lv5)
+    const need = await page.evaluate(() => window.__game.D.equipment.map((e: { lv: number }) => e.lv));
+    const pick = s0.bag.findIndex((id: number, i: number) => i > 0 && id !== 0 && need[id] <= s0.lv);
+    expect(pick, 'a dropped piece other than 守灯人的旧剑 that fits the level').toBeGreaterThan(0);
     await press('#ovTown button[data-act="equip"]');
     await expect(page.locator('#ovEquip')).toHaveClass(/show/);
     await press(`#eqBag button[data-bag="${pick}"]`);

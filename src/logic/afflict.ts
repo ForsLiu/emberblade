@@ -1,13 +1,12 @@
 // Ailments (BACKLOG 45, SPEC M3 4., data/status.json): slow, freeze, bind, bleed, burn, poison, break on monsters.
 // They change how a monster's own clock runs and how much the hero's hits deal; they never touch statusOf (no outline).
 import { W, game } from './state';
-import { heroAtk } from './gear';
 import { addNum } from './fx';
 import { recordDmg } from './stats';
 import { isElite, statusOf } from './status';
 import { kill } from './combat';
 import { postDown } from './dojo';
-import { dotDmg } from './damage';
+import { dotDmg, heroAtkOf } from './damage';
 import { wakeBoss } from './seat';
 import type { Ailment } from './data';
 import type { Mon } from './types';
@@ -42,7 +41,7 @@ export function afflict(e: Mon, k: Ailment, src: string, secs?: number): boolean
     if (m <= 0 || (tierOf(e) === 'elite' && statusOf(e) === 'armor')) return false;
     time *= m;
   } else if (k === 'slow' && m <= 0) return false;
-  (e.fx ??= {})[k] = { time, age: 0, n: 0, src, atk: heroAtk() };
+  (e.fx ??= {})[k] = { time, age: 0, n: 0, src, atk: heroAtkOf() };
   if (k === 'bind' && (e.z > 0 || e.state === 'air')) delete e.fx.bind;
   return !!e.fx[k];
 }

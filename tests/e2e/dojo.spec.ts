@@ -199,7 +199,7 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['p', VIEWPORT
     const json = JSON.parse(fs.readFileSync((await dl.path())!, 'utf8'));
     expect(json).toEqual(await page.evaluate(() => window.__game.dojo.export()));
     for (const k of ['branch', 'gear', 'lv', 'time', 'total', 'dps', 'maxCombo', 'maxHit', 'interrupts', 'skipped', 'timer', 'moves']) expect(json, k).toHaveProperty(k);
-    expect(Object.keys(json.gear)).toEqual(['weapon', 'armor', 'trinket']);
+    expect(Object.keys(json.gear)).toEqual(['weapon', 'top', 'bottom', 'head', 'shoes', 'gloves', 'bracelet', 'necklace', 'ring']);
     expect(json).toMatchObject({ branch: null, lv: 0, time: 4, total: r.total });
     for (const m of Object.values(json.moves as Record<string, object>)) expect(Object.keys(m).sort()).toEqual(['dmg', 'hits', 'share']);
 

@@ -1,6 +1,7 @@
 // Player-facing text (data/text.json): names live in the other data files, sentences and labels here.
 import { z } from 'zod';
 import text from '../../data/text.json';
+import { SLOTS, STAT_KEYS } from './schema';
 
 const s = z.string();
 /** Every key is required so a typo in data/text.json is caught at startup and by `npm run check`. */
@@ -42,8 +43,9 @@ export const TextSchema = z.object({
   /** 皮普的本子 (docs/STORY.md M2 用的文案·界面): title, first line, the two column headings, what an empty column says. */
   bookTitle: s, bookLine: s, bookLit: s, bookForgot: s, bookEmpty: s,
   /** 装备 and 强化 panels in 落星镇 (BACKLOG 09). */
-  equipTitle: s, forgeTitle: s, slots: z.object({ weapon: s, armor: s, trinket: s }), slotEmpty: s, itemLv: s,
-  bonusAtk: s, bonusHp: s, bonusCrit: s, heroStats: s, bagTitle: s, wornTag: s,
+  equipTitle: s, forgeTitle: s, slots: z.record(z.enum(SLOTS), s), slotEmpty: s, itemLv: s, bagTitle: s, wornTag: s,
+  /** Stat names (BACKLOG 63, docs/STORY.md M3.5 用的文案·装备和属性) and how a stat is written: "力量 23", "暴击率 3.6%", "力量 +3". */
+  statNames: z.record(z.enum(STAT_KEYS), s), statVal: s, statValPct: s, statPlus: s, statPlusPct: s,
   /** Fixed labels of index.html buttons and headings, filled into `data-t="key"` elements at startup. */
   ui: z.record(z.string(), s),
   resultTitle: s, resultSign: s, btnTown: s,
@@ -56,7 +58,7 @@ export const TextSchema = z.object({
    * Levels (BACKLOG 61, docs/STORY.md M3.5 用的文案·等级和经验; Chinese {placeholders}, filled with `fill`): next to the name,
    * on monster and boss bars, after the class on a 选择角色 card, a locked dungeon or skill key, over the hero on a level up.
    */
-  level: z.object({ lv: s, bar: s, card: s, need: s, up: s }),
+  level: z.object({ lv: s, bar: s, card: s, need: s, up: s, gear: s }),
   /** 修炼场 panel words (BACKLOG 41, docs/STORY.md M3 用的文案·修炼场; dev mode only). */
   dojo: z.object({ title: s, leave: s, post: s, add: s, del: s, clear: s, size: s, sizes: z.object({ mob: s, elite: s, boss: s }), hp: s, inf: s, armor: s, juggle: s, hitBack: s, foe: s, act: s, repeat: s,
     hero: s, infMp: s, noCd: s, inv: s, learnAll: s, branch: s, noBranch: s, gear: s, lv: s, reset: s,

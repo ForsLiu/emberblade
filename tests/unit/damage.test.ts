@@ -9,7 +9,8 @@ import { resetRun } from '../../src/logic/flow';
 import { go, hitTarget, makeMon } from '../../src/logic/combat';
 import { defFactor, directDmg, mainK, monTerms, type DmgTerms } from '../../src/logic/damage';
 import { afflict } from '../../src/logic/afflict';
-import { heroAtk } from '../../src/logic/gear';
+import { heroStats } from '../../src/logic/heroStats';
+
 import { fixSeed, overrideRandom, seedRun } from '../../src/logic/rng';
 import type { MonKind } from '../../src/logic/consts';
 import type { Mon } from '../../src/logic/types';
@@ -27,6 +28,8 @@ function mon(kind: MonKind, x = 140): Mon {
 function strike(m: Mon, key = 'atk1', mult = 1): number {
   const h = W.hero!; h.cast++; const hp = m.hp; hitTarget(h, m, { mult }, h.x, key, h.cast); return hp - m.hp;
 }
+/** The hero's attack × main-stat bonus now (logic/heroStats.ts, BACKLOG 63). */
+const am = (): number => heroStats().patk * mainK(heroStats().str);
 const base: DmgTerms = { mult: 1, atk: 100, main: 1, crit: 1, up: 0, def: 0, lv: 1 };
 
 beforeEach(() => { fresh(); overrideRandom(() => 0.99); }); // no crit
@@ -35,7 +38,7 @@ afterEach(() => { overrideRandom(null); fixSeed(null); });
 describe('the formula, term by term', () => {
   it('skill multiplier', () => {
     expect(directDmg({ ...base, mult: 2.6 })).toBe(260);
-    const m = mon('slime'); expect(strike(m, 'atk1', 2.6)).toBe(Math.round(2.6 * heroAtk()));
+    const m = mon('slime'); expect(strike(m, 'atk1', 2.6)).toBe(Math.round(2.6 * am()));
   });
   it('attack', () => { expect(directDmg({ ...base, atk: 333 })).toBe(333); });
   it('main-stat bonus = 1 + stat ÷ 250', () => {
@@ -45,15 +48,15 @@ describe('the formula, term by term', () => {
   it('crit multiplies by crit damage; no crit multiplies by 1', () => {
     const m = mon('slime'), plain = strike(m);
     overrideRandom(() => 0); const crit = strike(m);
-    expect(plain).toBe(Math.round(heroAtk()));
-    expect(crit).toBe(Math.round(heroAtk() * W.D.hero.critDmg));
+    expect(plain).toBe(Math.round(am()));
+    expect(crit).toBe(Math.round(am() * heroStats().critDmg));
   });
   it('"deal more" terms add up: 血怒 +60 % and poison +15 % give ×1.75, not ×1.84', () => {
     fresh('blood'); overrideRandom(() => 0.99);
     const m = mon('slime'), h = W.hero!; const plain = strike(m);
     h.hp = h.maxHp * 0.2; afflict(m, 'poison', 'atk1');
-    expect(strike(m)).toBe(Math.round(heroAtk() * (1 + 0.6 + 0.15)));
-    expect(plain).toBe(Math.round(heroAtk()));
+    expect(strike(m)).toBe(Math.round(am() * (1 + 0.6 + 0.15)));
+    expect(plain).toBe(Math.round(am()));
   });
   it('defense: 1 − def ÷ (def + 200 × attacker level), so it shrinks as the attacker levels up', () => {
     expect(defFactor(0, 1)).toBe(1);
@@ -62,16 +65,17 @@ describe('the formula, term by term', () => {
     expect(directDmg({ ...base, def: 200, lv: 1 })).toBe(50);
     expect(directDmg({ ...base, def: 200, lv: 3 })).toBe(75);
     const m = mon('slime'); m.pdef = 4000;
-    save.lv = 10; const lo = strike(m); save.lv = 20; const hi = strike(m);
-    expect(lo).toBe(Math.round(heroAtk() * (1 - 4000 / 6000)));
-    expect(hi).toBe(Math.round(heroAtk() * 0.5));
+    save.lv = 10; const lo = strike(m), am10 = am(); save.lv = 20; const hi = strike(m);
+    expect(lo).toBe(Math.round(am10 * (1 - 4000 / 6000)));
+    expect(hi).toBe(Math.round(am() * 0.5));
   });
   it('a physical hit reads physical defense; a magic one magic defense', () => {
-    const m = mon('slime'); m.mdef = 1e6; expect(strike(m)).toBe(Math.round(heroAtk())); // physical: magic defense does nothing
-    m.pdef = 4000; expect(strike(m)).toBe(Math.round(heroAtk() * 0.5));
-    // a magic move (none yet for the swordsman: make 横斩 magic for the test) reads magic defense
+    const m = mon('slime'); m.mdef = 1e6; expect(strike(m)).toBe(Math.round(am())); // physical: magic defense does nothing
+    m.pdef = 4000; expect(strike(m)).toBe(Math.round(am() * 0.5));
+    // a magic move (none yet for the swordsman: make 横斩 magic for the test) reads magic defense, with magic attack and intelligence
+    W.D.growth.slots.weapon.matk = [100, 0];
     W.D.moves.atk1.type = 'mag'; m.pdef = 0; m.mdef = 4000;
-    expect(strike(m)).toBe(Math.round(heroAtk() * 0.5));
+    expect(strike(m)).toBe(Math.round(100 * mainK(heroStats().int) * 0.5));
   });
   it('rounds and never goes below 1', () => {
     expect(directDmg({ ...base, atk: 0.2 })).toBe(1);
@@ -99,13 +103,13 @@ describe('monster hits on the hero', () => {
     const m = mon('slime'), h = W.hero!; h.inv = 0; h.hp = h.maxHp = 1e6;
     m.lv = 4; const atk = m.atk;
     let hp = h.hp; hitTarget(m, h, { mult: 2 }, m.x); expect(hp - h.hp).toBe(2 * atk);
-    h.pdef = 800; h.state = 'idle'; h.stun = 0;
+    W.D.growth.slots.weapon.pdef = [800, 0]; h.state = 'idle'; h.stun = 0; // the hero's defense comes from the gear (heroStats)
     hp = h.hp; hitTarget(m, h, { mult: 2 }, m.x); expect(hp - h.hp).toBe(Math.round(2 * atk * 0.5));
     expect(monTerms(m, 2)).toEqual({ mult: 2, atk, main: 1, crit: 1, up: 0, def: 800, lv: 4 });
   });
   it('a boss move marked mag reads the hero\'s magic defense (老霍克\'s 夜雾)', () => {
-    const b = makeMon('boss', 200, W.hero!.y, 'hawk'), h = W.hero!;
-    h.pdef = 1e6; h.mdef = 0; b.mv = 'fog'; expect(monTerms(b, 1).def).toBe(0);
+    const b = makeMon('boss', 200, W.hero!.y, 'hawk');
+    W.D.growth.slots.weapon.pdef = [1e6, 0]; b.mv = 'fog'; expect(monTerms(b, 1).def).toBe(0);
     b.mv = 'sweep'; expect(monTerms(b, 1).def).toBe(1e6);
     // a projectile carries it
     expect(monTerms({ team: 1, atk: 10, lv: 2, mag: true }, 1).def).toBe(0);
@@ -128,7 +132,7 @@ describe('the one place', () => {
     const dir = join(__dirname, '../../src/logic'), bad: string[] = [];
     const atkTimesMult = /\b\w*[aA]tk\w*(\(\))?[!)\s]*\*[^;\n]*\bmult\b|\bmult\b[^;\n]*\*\s*[\w.!(]*[aA]tk\b/;
     // the check catches the old ways of writing it (combat.ts and afflict.ts before BACKLOG 62)
-    for (const old of ['let dmg = (fromHero ? heroAtk() : a.atk!) * (h.mult || 1), crit = false;', 'Math.max(1, Math.round(atk * W.D.status[k].mult * (1 + vulnOf(e))))', 'Math.round(heroAtk() * (h0.mult || 1) * (c ? 1.6 : 1))'])
+    for (const old of ['let dmg = (fromHero ? heroStats().patk : a.atk!) * (h.mult || 1), crit = false;', 'Math.max(1, Math.round(atk * W.D.status[k].mult * (1 + vulnOf(e))))', 'Math.round(heroStats().patk * (h0.mult || 1) * (c ? 1.6 : 1))'])
       expect(atkTimesMult.test(old), old).toBe(true);
     for (const f of readdirSync(dir)) {
       if (!f.endsWith('.ts') || f === 'damage.ts') continue;

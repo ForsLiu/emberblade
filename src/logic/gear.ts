@@ -1,4 +1,4 @@
-// What the hero owns and wears (BACKLOG 09): the bag, the three slots, stats from gear, and weapon enhancing.
+// What the hero owns and wears (BACKLOG 09, 63): the bag, the nine slots, and weapon enhancing. Stats: logic/heroStats.ts.
 import { fixForgot } from './fall';
 import { fixFlags } from './flags';
 import { cleanName } from './story';
@@ -7,12 +7,13 @@ import { fixBranch } from './branch';
 import { fixLevel } from './level';
 import { random } from './rng';
 import { fmt, TXT } from './text';
-import { W, save, sfx, writeSave, type BagEntry } from './state';
+import { W, save, sfx, writeSave, noWorn, type BagEntry } from './state';
+import { lvFits, syncHero } from './heroStats';
 import { clamp } from './util';
 import { forgeOpen } from './props';
-import type { Equip, Slot } from './data';
+import { SLOTS, type Equip, type Slot } from './data';
 
-const NONE: Equip = { name: '', slot: 'weapon', tier: 0 };
+const NONE: Equip = { name: '', slot: 'weapon', lv: 1, tier: 0 };
 
 /** The bag entry worn in `slot`, or null when the slot is empty. */
 export function wornEntry(slot: Slot): BagEntry | null {
@@ -26,24 +27,27 @@ export const curEquip = (): Equip => wornEquip('weapon') ?? NONE;
 /** Enhance level of the worn weapon. */
 export const weaponLv = (): number => wornEntry('weapon')?.lv ?? 0;
 
-/** Hero attack after weapon and enhance bonuses. */
-export const heroAtk = (): number => W.D.hero.atk * (1 + (curEquip().atk || 0)) * (1 + weaponLv() * (W.D.enhance.bonus || 0));
-/** Hero max HP with the worn armor. */
-export const heroMaxHp = (): number => Math.round(W.D.hero.hp + (wornEquip('armor')?.hp || 0));
-/** Hero crit chance with the worn trinket. */
-export const heroCrit = (): number => clamp(W.D.hero.crit + (wornEquip('trinket')?.crit || 0), 0, 1);
-
-/** Wears bag entry `i` in its own slot. Returns false for an invalid index. */
+/** Wears bag entry `i` in its own slot. False for an invalid index, or a piece that needs a higher level. */
 export function wear(i: number): boolean {
-  const b = save.bag[i], q = b && W.D.equipment[b.id]; if (!q) return false;
-  save.worn[q.slot] = i; sfx('equip'); writeSave();
+  const b = save.bag[i], q = b && W.D.equipment[b.id]; if (!q || !lvFits(q)) return false;
+  save.worn[q.slot] = i; sfx('equip'); syncHero(); writeSave();
   return true;
 }
-/** Takes off the armor or trinket. The weapon slot is never empty. */
+/** Takes off a piece. The weapon slot is never empty. */
 export function unwear(slot: Slot): boolean {
   if (slot === 'weapon' || save.worn[slot] < 0) return false;
-  save.worn[slot] = -1; writeSave();
+  save.worn[slot] = -1; syncHero(); writeSave();
   return true;
+}
+/**
+ * Takes bag entry `i` out of the bag (selling and breaking down, BACKLOG 70): the worn indices after it move down one,
+ * so every slot keeps its piece. A worn piece never leaves: false.
+ */
+export function dropBag(i: number): BagEntry | null {
+  if (!(i >= 0 && i < save.bag.length) || SLOTS.some((s) => save.worn[s] === i)) return null;
+  const [b] = save.bag.splice(i, 1);
+  for (const s of SLOTS) if (save.worn[s] > i) save.worn[s]--;
+  return b;
 }
 
 type OldSave = { equip?: unknown };
@@ -63,25 +67,29 @@ export function fixSave(): void {
     const id = typeof v === 'number' ? v : (v && typeof v === 'object' ? (v as BagEntry).id : NaN);
     if (Number.isInteger(id) && id >= 0 && id < n) { moved.set(i, bag.length); const o = typeof v === 'object' ? (v as BagEntry) : null; bag.push({ id, lv: clamp(o ? int(o.lv) : 0, 0, max), fails: Math.max(0, o ? int(o.fails) : 0) }); }
   });
-  const worn = { weapon: -1, armor: -1, trinket: -1, ...(s.worn && typeof s.worn === 'object' ? s.worn : {}) };
-  for (const k of ['weapon', 'armor', 'trinket'] as const) worn[k] = moved.get(int(worn[k])) ?? -1;
+  // saves from before BACKLOG 63 have three slots: armor → 上装, a trinket → the slot that piece has now
+  const old = (s.worn && typeof s.worn === 'object' ? s.worn : {}) as Record<string, unknown>, worn = noWorn();
+  for (const k of SLOTS) if (old[k] !== undefined) worn[k] = moved.get(int(old[k])) ?? -1;
+  if (old.armor !== undefined && old.top === undefined) worn.top = moved.get(int(old.armor)) ?? -1;
+  if (old.trinket !== undefined) { const i = moved.get(int(old.trinket)) ?? -1, q = bag[i] && E[bag[i].id]; if (q && worn[q.slot] < 0) worn[q.slot] = i; }
   if (s.equip !== undefined) {
     // Old save: the worn weapon id and its level
     const id = clamp(int(s.equip), 0, n - 1);
     let i = bag.findIndex((b) => b.id === id);
     if (i < 0) { bag.unshift({ id, lv: 0, fails: 0 }); i = 0; }
     bag[i].lv = clamp(int((s as { lv?: unknown }).lv), 0, max);
-    Object.assign(worn, { weapon: i, armor: -1, trinket: -1 });
+    Object.assign(worn, noWorn(), { weapon: i });
     delete (s as { lv?: unknown }).lv; // that `lv` was the weapon's; the hero's level comes from the first clears below (BACKLOG 61)
   }
   delete s.equip;
-  for (const k of ['weapon', 'armor', 'trinket'] as const) {
+  // a slot points at a piece of that slot (a worn piece above the hero's level stays on: SPEC M3.5 13.)
+  for (const k of SLOTS) {
     const i = int(worn[k]);
     worn[k] = i >= 0 && i < bag.length && E[bag[i].id].slot === k ? i : -1;
   }
   if (worn.weapon < 0) {
     let i = bag.findIndex((b) => E[b.id].slot === 'weapon');
-    if (i < 0) { const id = E.findIndex((e) => e.slot === 'weapon'); if (id >= 0) { bag.unshift({ id, lv: 0, fails: 0 }); for (const k of ['armor', 'trinket'] as const) if (worn[k] >= 0) worn[k]++; i = 0; } }
+    if (i < 0) { const id = E.findIndex((e) => e.slot === 'weapon'); if (id >= 0) { bag.unshift({ id, lv: 0, fails: 0 }); for (const k of SLOTS) if (worn[k] >= 0) worn[k]++; i = 0; } }
     worn.weapon = i;
   }
   save.bag = bag; save.worn = worn;
@@ -114,7 +122,7 @@ export function forgeOnce(): string | null {
   save.gold -= f.cost;
   let m: string;
   // never breaks, never loses a level (PILLARS "not learned" 5)
-  if (random() < f.rate) { b.lv++; b.fails = 0; sfx('equip'); m = fmt(TXT.forgeOk, { lv: b.lv, bonus: Math.round(W.D.enhance.bonus * b.lv * 100) }); }
+  if (random() < f.rate) { b.lv++; b.fails = 0; sfx('equip'); m = fmt(TXT.forgeOk, { lv: b.lv, bonus: Math.round(W.D.growth.derive.enhance * b.lv * 100) }); syncHero(); }
   else { b.fails++; sfx('fail'); m = TXT.forgeFail; }
   writeSave();
   return m;

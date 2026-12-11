@@ -12,7 +12,8 @@ import { resetRun, startDojo, tick } from '../../src/logic/flow';
 import { go, hitTarget, makeMon } from '../../src/logic/combat';
 import { fixSeed } from '../../src/logic/rng';
 import { statusOf } from '../../src/logic/status';
-import { heroAtk } from '../../src/logic/gear';
+import { heroStats } from '../../src/logic/heroStats';
+
 import { runStats } from '../../src/logic/stats';
 import { AILMENTS, afflict, clockK, fxLeft, has, vulnOf } from '../../src/logic/afflict';
 import { selPost, setPost } from '../../src/logic/dojo';
@@ -127,7 +128,7 @@ describe('what they do in play', () => {
     for (const k of ['bleed', 'burn', 'poison'] as const) {
       resetRun(); game.wave = 99; W.hero!.x = 100;
       const m = mon('skeleton', 800, 'idle'); m.hp = m.maxHp = 1e6; m.cd = 99;
-      const atk = heroAtk(), c = S()[k], ticks = Math.round(c.time / c.tick);
+      const atk = heroStats().patk, c = S()[k], ticks = Math.round(c.time / c.tick);
       const per = Math.max(1, Math.round(atk * c.mult * (1 + (k === 'poison' ? c.vuln ?? 0 : 0))));
       afflict(m, k, 'Q');
       const combo = game.combo; let maxFreeze = 0, staggered = false, shown = false;
@@ -142,7 +143,7 @@ describe('what they do in play', () => {
 
   it('the same ailment again only starts over: no stacking', () => {
     const m = mon('skeleton', 800); m.hp = m.maxHp = 1e6;
-    const atk = heroAtk(), c = S().bleed, per = Math.round(atk * c.mult);
+    const atk = heroStats().patk, c = S().bleed, per = Math.round(atk * c.mult);
     afflict(m, 'bleed', 'Q'); run(2 + STEP / 2);
     afflict(m, 'bleed', 'Q'); afflict(m, 'bleed', 'Q');
     expect(fxLeft(m).bleed).toBeCloseTo(c.time, 6);

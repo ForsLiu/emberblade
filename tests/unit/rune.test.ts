@@ -12,7 +12,11 @@ import { fixSeed, overrideRandom } from '../../src/logic/rng';
 import { statusOf, moveArmor } from '../../src/logic/status';
 import { runStats } from '../../src/logic/stats';
 import { has } from '../../src/logic/afflict';
-import { heroAtk } from '../../src/logic/gear';
+import { heroStats } from '../../src/logic/heroStats';
+import { mainK } from '../../src/logic/damage';
+/** Attack × main-stat bonus now (BACKLOG 63). */
+const am = (): number => heroStats().patk * mainK(heroStats().str);
+
 import { circles, runeUp } from '../../src/logic/rune';
 import { branchPick } from '../../src/logic/branchBot';
 import type { MonKind } from '../../src/logic/consts';
@@ -103,7 +107,7 @@ describe('镇魂斩', () => {
     h.x = 600; h.y = 222; // the sword reaches neither; the hero stands in no circle
     const a = both.hp, b = alone.hp;
     cast('W');
-    const blast = Math.round(heroAtk() * W.D.branches.rune.skills.W.detonate!.mult!);
+    const blast = Math.round(am() * W.D.branches.rune.skills.W.detonate!.mult!);
     expect(a - both.hp).toBe(2 * blast);
     expect(b - alone.hp).toBe(blast);
     expect(circles.length).toBe(0);

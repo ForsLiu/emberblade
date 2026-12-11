@@ -6,13 +6,14 @@
 // BACKLOG 61: from Lv 1; when the next dungeon's entry level is not reached yet, the player replays the highest one they
 // can enter until it is (`grind`, counted per dungeon in `lvReplays`).
 import { STEP } from '../../src/logic/consts';
-import { clone, DEFAULT_DATA, type BranchId } from '../../src/logic/data';
+import { clone, DEFAULT_DATA, SLOTS, type BranchId } from '../../src/logic/data';
 import { game, W, save, newSave } from '../../src/logic/state';
 import { inp } from '../../src/logic/input';
 import { nextWave, resetRun, tick } from '../../src/logic/flow';
 import { bot, setBot } from '../../src/logic/bot';
 import { fixSeed } from '../../src/logic/rng';
 import { forgeOnce, wear } from '../../src/logic/gear';
+import { lvFits } from '../../src/logic/heroStats';
 import { forgeOpen } from '../../src/logic/props';
 import { setBranch } from '../../src/logic/branch';
 import { trainData } from '../../src/logic/train';
@@ -27,14 +28,15 @@ export const PICK_AFTER = DEFAULT_DATA.dungeons.findIndex((d) => d.boss === trai
 export const REPLAY = DEFAULT_DATA.dungeons.map((_, i) => i).filter((i) => i > PICK_AFTER);
 
 function bestGear(): void {
-  for (const slot of ['weapon', 'armor', 'trinket'] as const) {
+  // every slot: the highest item level the hero can wear, then the highest grade, then the most enhanced (SPEC M3.5 15.)
+  for (const slot of SLOTS) {
     let best = -1, score = -1;
     save.bag.forEach((b, i) => {
-      const q = W.D.equipment[b.id]; if (q.slot !== slot) return;
-      const s = (q.atk || 0) * (1 + b.lv * W.D.enhance.bonus) + (q.hp || 0) / 1000 + (q.crit || 0);
+      const q = W.D.equipment[b.id]; if (q.slot !== slot || !lvFits(q)) return;
+      const s = q.lv * 100 + q.tier * 20 + b.lv;
       if (s > score) { score = s; best = i; }
     });
-    if (best >= 0) wear(best);
+    if (best >= 0 && save.worn[slot] !== best) wear(best);
   }
   // 能强化就强化: forge while the smithy is open and gold allows; failures never lose a level
   while (forgeOpen() && forgeOnce() !== null) { /* keep forging */ }
@@ -78,7 +80,7 @@ function play(seed: number, d: number, tag: number, maxAttempts = 8): Row {
     addBranch(branch, last.s.branch);
     if (!last.ok) { fallRooms.push(last.room); bestGear(); }
   }
-  const gear = (['weapon', 'armor', 'trinket'] as const).map((sl) => { const b = save.bag[save.worn[sl]]; return b ? W.D.equipment[b.id].name + (sl === 'weapon' ? '+' + b.lv : '') : '-'; }).join(' / ');
+  const gear = SLOTS.map((sl) => { const b = save.bag[save.worn[sl]]; return b ? W.D.equipment[b.id].name + (sl === 'weapon' ? '+' + b.lv : '') : ''; }).filter(Boolean).join(' / ');
   const ok = !!last?.ok;
   return { seed, d, dungeon: W.D.dungeons[d].name, attempts, falls: fallRooms.length, fallRooms, time: ticks * STEP, clearTime: ok ? last!.ticks * STEP : NaN,
     bossTime: ok ? last!.boss * STEP : NaN, dmgTaken: dmg, interrupts: ok ? last!.s.bossInterrupts : 0, maxHp: W.hero!.maxHp, gold: save.gold - gold0, gear, ok,

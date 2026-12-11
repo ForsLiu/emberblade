@@ -3,7 +3,7 @@ import { clone, DEFAULT_DATA, type GameData } from './data';
 import type { DbgBox, Hero, Item, Mon, Num, Part, Proj } from './types';
 import type { Absorb } from './absorb';
 import type { Bubble } from './bubbles';
-import type { BranchId, SkillKey } from './data';
+import type { BranchId, SkillKey, Slot } from './data';
 import type { GateRun } from './gate';
 import type { DojoRun } from './dojo';
 import type { TrainRun } from './train';
@@ -75,9 +75,14 @@ export const dbg: { boxes: DbgBox[]; noOutline?: boolean } = { boxes: [] };
 
 /** One owned piece: `id` indexes `equipment`; `lv` is its enhance level (only weapons are enhanced; the level stays with that piece). */
 export interface BagEntry { id: number; lv: number; fails: number }
-/** Bag index worn in each slot; -1 is empty (the weapon slot never is). */
-export interface Worn { weapon: number; armor: number; trinket: number }
-/** `bag` is every piece owned (duplicates allowed, no limit, never removed, so indices are stable). */
+/** Bag index worn in each of the nine slots (BACKLOG 63); -1 is empty (the weapon slot never is). */
+export type Worn = Record<Slot, number>;
+/** No slot worn. */
+export const noWorn = (): Worn => ({ weapon: -1, top: -1, bottom: -1, head: -1, shoes: -1, gloves: -1, bracelet: -1, necklace: -1, ring: -1 });
+/**
+ * `bag` is every piece owned (duplicates allowed, no limit). A piece only leaves through gear.ts dropBag (selling and
+ * breaking down, BACKLOG 70), which moves the `worn` indices of the pieces after it; worn pieces never leave.
+ */
 /** `cleared`: how many dungeons have been cleared in order (dungeon i is open when i <= cleared). */
 export interface Save { gold: number; bag: BagEntry[]; worn: Worn; cleared: number; best: string; mute: boolean;
   /** Indices into text.forgotten already used this cycle, so falls do not repeat one until all are used. */
@@ -104,7 +109,7 @@ export interface Save { gold: number; bag: BagEntry[]; worn: Worn; cleared: numb
  */
 export interface Flags { rescued: Record<string, true>; cage_broken: boolean; sat_down: boolean; invitation: 'cut' | 'kept' | null; seen: string[] }
 /** A fresh save: only 守灯人的旧剑, worn. */
-export const newSave = (): Save => ({ gold: 0, bag: [{ id: 0, lv: 0, fails: 0 }], worn: { weapon: 0, armor: -1, trinket: -1 }, cleared: 0, best: '', mute: false, forgot: [], forgotLog: [], started: false, finished: false, name: '', cls: 'swordsman', branch: null, lv: 1, exp: 0, flags: { rescued: {}, cage_broken: false, sat_down: false, invitation: null, seen: [] } });
+export const newSave = (): Save => ({ gold: 0, bag: [{ id: 0, lv: 0, fails: 0 }], worn: { ...noWorn(), weapon: 0 }, cleared: 0, best: '', mute: false, forgot: [], forgotLog: [], started: false, finished: false, name: '', cls: 'swordsman', branch: null, lv: 1, exp: 0, flags: { rescued: {}, cage_broken: false, sat_down: false, invitation: null, seen: [] } });
 export const save: Save = newSave();
 
 export type SfxName = 'lvup' | 'swing' | 'heavy' | 'hit' | 'crit' | 'hurt' | 'jump' | 'land' | 'skill' | 'boom' | 'slam' | 'coin' | 'pick' | 'equip' | 'clear' | 'fail' | 'roar' | 'brk';

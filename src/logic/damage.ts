@@ -4,7 +4,7 @@
 // the crit roll) give the same number.
 import { W, save } from './state';
 import { random } from './rng';
-import { heroAtk, heroCrit } from './gear';
+import { heroStats } from './heroStats';
 import { vulnOf } from './afflict';
 import { rageUp, lowHpMult } from './blood';
 import { runeUp } from './rune';
@@ -42,12 +42,15 @@ export function directDmg(x: DmgTerms): number {
   return Math.max(1, Math.round(x.mult * x.atk * x.main * x.crit * (1 + x.up) * defFactor(x.def, x.lv)));
 }
 
-/** The hero's attack for a skill of `type` (only physical attack exists until BACKLOG 63). */
-const heroAtkOf = (_type: 'phys' | 'mag' = 'phys'): number => heroAtk();
-/** The hero's main-stat bonus (no strength or intelligence until BACKLOG 63: 1). */
-const heroMain = (): number => mainK(0);
-/** A target's physical or magic defense (nothing sets any until BACKLOG 63 / 64: 0). */
-const defOf = (t: { pdef?: number; mdef?: number }, mag: boolean): number => (mag ? t.mdef : t.pdef) ?? 0;
+/** The hero's attack for a skill of `type`: physical or magic attack (logic/heroStats.ts). */
+export const heroAtkOf = (type: 'phys' | 'mag' = 'phys'): number => { const s = heroStats(); return type === 'mag' ? s.matk : s.patk; };
+/** The hero's main-stat bonus for a skill of `type`: strength for physical, intelligence for magic. */
+export const heroMain = (type: 'phys' | 'mag' = 'phys'): number => { const s = heroStats(); return mainK(type === 'mag' ? s.int : s.str); };
+/** A target's physical or magic defense: the hero's from heroStats(); a monster's own (none set until BACKLOG 64: 0). */
+const defOf = (t: { kind?: string; pdef?: number; mdef?: number }, mag: boolean): number => {
+  if (t.kind === 'hero') { const s = heroStats(); return mag ? s.mdef : s.pdef; }
+  return (mag ? t.mdef : t.pdef) ?? 0;
+};
 
 /** The hero's "deal more" sum against `t` with move `key`. */
 export function heroUp(t: Mon | null, key: string | null | undefined): number {
@@ -63,15 +66,15 @@ function typeOf(key: string | null | undefined): 'phys' | 'mag' {
 
 /** The terms of a hero hit with multiplier `mult` from move `key` on `t`; rolls the crit (seeded). */
 export function heroTerms(t: Mon, mult: number, key: string | null | undefined): DmgTerms {
-  const type = typeOf(key), crit = random() < heroCrit();
-  return { mult: mult * lowHpMult(key), atk: heroAtkOf(type), main: heroMain(), crit: crit ? W.D.hero.critDmg : 1, up: heroUp(t, key), def: defOf(t, type === 'mag'), lv: save.lv };
+  const type = typeOf(key), s = heroStats(), crit = random() < s.crit;
+  return { mult: mult * lowHpMult(key), atk: heroAtkOf(type), main: heroMain(type), crit: crit ? s.critDmg : 1, up: heroUp(t, key), def: defOf(t, type === 'mag'), lv: save.lv };
 }
 
 /** Whether a monster attack is magic: a boss move with `mag`, or a projectile carrying it. */
 const isMag = (a: Attacker): boolean => a.mag ?? ('bid' in a && !!(a as Mon).bid ? !!bossOf(a as Mon).attacks[(a as Mon).mv]?.mag : false);
 
 /** A monster hit on the hero: monster attack, main 1, no crit, no "deal more", the hero's defense against the monster's level. */
-export function monTerms(a: Attacker, mult: number, t: { pdef?: number; mdef?: number } | null = W.hero): DmgTerms {
+export function monTerms(a: Attacker, mult: number, t: { kind?: string; pdef?: number; mdef?: number } | null = W.hero): DmgTerms {
   return { mult, atk: a.atk ?? 0, main: 1, crit: 1, up: 0, def: t ? defOf(t, isMag(a)) : 0, lv: a.lv ?? 1 };
 }
 
@@ -80,5 +83,5 @@ export const dotDmg = (mult: number, atk: number, up: number): number => Math.ma
 
 /** The title-screen demo's number: the same formula with no target (no defense, no "deal more"). */
 export function demoDmg(mult: number, crit: boolean): number {
-  return directDmg({ mult, atk: heroAtkOf('phys'), main: heroMain(), crit: crit ? W.D.hero.critDmg : 1, up: 0, def: 0, lv: save.lv });
+  return directDmg({ mult, atk: heroAtkOf('phys'), main: heroMain(), crit: crit ? heroStats().critDmg : 1, up: 0, def: 0, lv: save.lv });
 }

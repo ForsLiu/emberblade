@@ -1,7 +1,7 @@
 // BACKLOG 60: character slots. The old single save becomes character 1 unchanged; characters do not share progress,
 // bag or flags; deleting removes only that one; a full roster has no empty slot; mute is global.
 import { describe, it, expect, afterEach, beforeEach } from 'vitest';
-import { newSave, save, W, type Save } from '../../src/logic/state';
+import { newSave, noWorn, save, W, type Save } from '../../src/logic/state';
 import { cardLines, continueSlot, emptyRoster, filled, firstEmpty, newInSlot, readRoster, removeSlot, roster, slotCount, stamp, storeCurrent, useSlot } from '../../src/logic/roster';
 import { loadSave, OLD_SAVE_KEY, ROSTER_KEY, writeSaveToStorage } from '../../src/ui/persist';
 
@@ -15,7 +15,7 @@ afterEach(() => { delete (globalThis as { localStorage?: unknown }).localStorage
 
 /** A save from before BACKLOG 60, well into the game. */
 function oldSave(): Save {
-  return { ...newSave(), gold: 1234, bag: [{ id: 0, lv: 3, fails: 1 }, { id: 4, lv: 0, fails: 0 }], worn: { weapon: 0, armor: 1, trinket: -1 }, cleared: 3, best: 'A', mute: true,
+  return { ...newSave(), gold: 1234, bag: [{ id: 0, lv: 3, fails: 1 }, { id: 4, lv: 0, fails: 0 }], worn: { ...noWorn(), weapon: 0, top: 1 }, cleared: 3, best: 'A', mute: true,
     forgot: [1, 4], forgotLog: [4, 1, 4], started: true, finished: false, name: '阿星', cls: 'swordsman', branch: 'rune',
     flags: { rescued: { hock: true, bruno: true, tilly: true, harold: true }, cage_broken: true, sat_down: false, invitation: null, seen: ['d1.hock', 'town.d3'] } };
 }

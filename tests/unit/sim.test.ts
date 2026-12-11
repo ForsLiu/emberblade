@@ -87,8 +87,9 @@ describe('hero', () => {
 describe('full run', () => {
   it('a simple bot clears both rooms and the boss room, then walks into the last door', () => {
     const shown = vi.fn(); hooks.showResult = shown;
-    W.D.hero.atk = 1500; game.god = true;
-    // attack 1500, not 2000: with no damage spread (BACKLOG 62) this seed's crits let 2000 kill the boss between two of its AI steps, before it turns to phase 2
+    W.D.growth.slots.weapon = { patk: [845, 0] }; game.god = true;
+    // weapon attack 845 at Lv50 (strength 216, ×1.86): about the attack 1500 × 1.05 this run used before BACKLOG 63. Not more:
+    // with no damage spread (BACKLOG 62) this seed's crits would kill the boss between two of its AI steps, before it turns to phase 2
     // at the level cap: no level ups, whose ring and 升级 draw on the seeded stream and shift this seed's run (BACKLOG 61; levels in level.test.ts)
     save.lv = W.D.growth.maxLv;
     nextWave();
