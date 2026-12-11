@@ -49,7 +49,7 @@ export const knownSkills = (): SkillKey[] => SKILL_KEYS.filter(knows);
 export function bossDown(e: Mon): void {
   // a branch key plays only once the current branch's skill on it has its effect (BACKLOG 44): never before changing class
   const k = bossOf(e).skill;
-  if (!k || !skillSpec(k) || game.dungeon < save.cleared || knows(k)) return;
+  if (!k || !skillSpec(k) || game.dojo || game.dungeon < save.cleared || knows(k)) return; // none in the 修炼场 (BACKLOG 55)
   const weak = bossOf(e).weak, x0 = clamp(e.x + e.face * weak[0], 20, ROOM.w - 20);
   // a yielding boss runs off with his keg: the core drops out of its hoop onto the floor and waits there (BACKLOG 29)
   if (e.end === 'yield') { game.absorb = { key: k, t: 0, on: false, x0, y0: e.y, z0: W.D.absorb.rest, rest: true }; burst(x0, e.y, e.z + weak[1], 8, '#ffd36b', 70, 0.4, 2); return; }

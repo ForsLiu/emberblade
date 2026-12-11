@@ -4,6 +4,7 @@
 import { game, W, save } from '../logic/state';
 import { TXT } from '../logic/text';
 import { SLOTS, DOJO_SIZES, type DojoSize, type Slot } from '../logic/data';
+import { clearFoes, foeKinds, foeMoves, isBossKind, setFoes, spawnFoe } from '../logic/dojoFoes';
 import { addPost, clearPosts, endDojo, posts, removePost, resetDojo, selectPost, selPost, setGear, setHeroSw, setLv, setPost, type DojoHero } from '../logic/dojo';
 import { startDojo } from '../logic/flow';
 import { wornEntry } from '../logic/gear';
@@ -18,6 +19,8 @@ import { BRANCH_IDS, type BranchId } from '../logic/data';
 
 const panel = (): HTMLElement => $('dojo');
 let built = false, shown = false, frames = 0;
+/** 放怪 choices (BACKLOG 55): the kind to put down, 行动, 反复放 on and its move. */
+const foeSel = { kind: '', act: true, rep: false, move: '' };
 /** Frames between refreshes of the damage numbers. */
 const STATS_EVERY = 6;
 
@@ -63,6 +66,14 @@ function build(): void {
     check('dkArmor', T.armor, (v) => setPost({ armor: v })),
     check('dkJuggle', T.juggle, (v) => setPost({ juggle: v })),
     check('dkHit', T.hitBack, (v) => setPost({ hitBack: v })),
+    // 放怪 (BACKLOG 55): any monster or boss in front of the hero; 行动 and 反复放 also change the ones already down
+    el('h4', { textContent: T.foe }),
+    el('label', {}, select('dkFoeKind', foeKinds().map((k): [string, string] => [k, isBossKind(k) ? W.D.bosses[k].name : W.D.monsters[k as 'slime'].name]), (v) => { foeSel.kind = v; foeSel.move = foeMoves(v)[0] ?? ''; })),
+    check('dkFoeAct', T.act, (v) => { foeSel.act = v; setFoes({ act: v }); }),
+    el('label', {}, check('dkFoeRep', T.repeat, (v) => { foeSel.rep = v; setFoes({ repeat: v ? foeSel.move : null }); }), el('select', { id: 'dkFoeMove' })),
+    el('div', { className: 'dr' },
+      el('button', { id: 'dkFoeAdd', className: 'sm', textContent: T.foe, onclick: () => { spawnFoe(foeSel.kind, { act: foeSel.act, repeat: foeSel.rep ? foeSel.move : null }); sync(); } }),
+      el('button', { id: 'dkFoeClear', className: 'sm', textContent: T.clear, onclick: () => { clearFoes(); sync(); } })),
     el('h4', { textContent: T.hero }),
     ...HERO_SW.map(([k, t]) => check('dk_' + k, T[t] as string, (v) => setHeroSw({ [k]: v }))),
     // 职业和分支 (BACKLOG 44): the base class is always 剑士 in M3; the branch goes on the save copy
@@ -73,6 +84,9 @@ function build(): void {
     el('div', { className: 'dr' }, el('button', { id: 'dkReset', className: 'sm pri', textContent: T.reset, onclick: () => { resetDojo(); sync(); } })),
     ...statsBlock());
   p.append(head, body);
+  const mv = $<HTMLSelectElement>('dkFoeMove');
+  mv.addEventListener('change', () => { foeSel.move = mv.value; if (foeSel.rep) setFoes({ repeat: mv.value }); mv.blur(); sync(); });
+  foeSel.kind = foeKinds()[0]; foeSel.move = foeMoves(foeSel.kind)[0] ?? '';
   built = true;
 }
 
@@ -94,11 +108,23 @@ export function sync(): void {
     const hp = $<HTMLInputElement>('dkHp'); hp.disabled = P.hp === null; hp.value = String(P.hp ?? W.D.dojo.hp);
     $<HTMLInputElement>('dkArmor').checked = P.armor; $<HTMLInputElement>('dkJuggle').checked = P.juggle; $<HTMLInputElement>('dkHit').checked = P.hitBack;
   }
+  syncFoes();
   for (const [k] of HERO_SW) $<HTMLInputElement>('dk_' + k).checked = run.hero[k];
   $<HTMLSelectElement>('dkBranch').value = save.branch ?? '';
   for (const slot of SLOTS) { const b = save.bag[save.worn[slot]]; $<HTMLSelectElement>('dkGear_' + slot).value = String(b && W.D.equipment[b.id]?.slot === slot ? b.id : -1); }
   $<HTMLSelectElement>('dkLv').value = String(wornEntry('weapon')?.lv ?? 0);
   refreshStats();
+}
+
+/** The 放怪 block: the kind, 行动, 反复放 (only a boss has moves to pick), the limit. */
+function syncFoes(): void {
+  const moves = foeMoves(foeSel.kind), mv = $<HTMLSelectElement>('dkFoeMove');
+  $<HTMLSelectElement>('dkFoeKind').value = foeSel.kind;
+  $<HTMLInputElement>('dkFoeAct').checked = foeSel.act;
+  const rep = $<HTMLInputElement>('dkFoeRep'); rep.disabled = !moves.length; rep.checked = foeSel.rep && !!moves.length;
+  if (mv.dataset.kind !== foeSel.kind) { mv.textContent = ''; for (const k of moves) mv.append(el('option', { value: k, textContent: k })); mv.dataset.kind = foeSel.kind; }
+  mv.disabled = !moves.length; mv.value = foeSel.move;
+  $<HTMLButtonElement>('dkFoeAdd').disabled = (game.dojo?.foes.length ?? 0) >= W.D.dojo.foes.max;
 }
 
 /** Opens or folds the panel (desktop: the game view makes room for it). */

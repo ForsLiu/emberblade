@@ -147,7 +147,7 @@ export function startDojo(from: 'title' | 'town', learnAll = false): void {
   endDojo(); // entering again from inside starts from the real save
   const backup = JSON.stringify(save);
   resetRun(); setBot(false);
-  setupDojo(from, backup, (x, y) => makeMon('post', x, y), learnAll);
+  setupDojo(from, backup, makeMon, learnAll);
 }
 function showResult(): void {
   if (game.mode !== 'play') return; game.mode = 'result';

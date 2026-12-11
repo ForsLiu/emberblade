@@ -11,17 +11,19 @@ import { go, meleeHits, START_X, START_Y } from './combat';
 import { heroMaxHp, wornEntry } from './gear';
 import { clearDojoStats, dojoStats } from './dojoStats';
 import { SLOTS, type AttackData, type Slot } from './data';
-import type { Hero, Mon, PostCfg } from './types';
+import type { FoeState, Hero, Mon, PostCfg } from './types';
 import { resetRune } from './rune';
 import { resetSaint } from './saint';
+import { foeInfo, resetFoes, setFoeMaker, type MonMaker } from './dojoFoes';
 
 /** The hero switches on the panel (主角). */
 export interface DojoHero { infMp: boolean; noCd: boolean; inv: boolean; learnAll: boolean }
 /**
  * The 修炼场 in progress: where 离开 goes back to, the save as it was on entering (JSON), the selected post (its id, -1
- * none), the next post id, the hero switches, how often the hero's HP ran out.
+ * none), the next post id, the hero switches, how often the hero's HP ran out, the monsters and bosses put down (BACKLOG
+ * 55, logic/dojoFoes.ts) and the next one's id.
  */
-export interface DojoRun { from: 'title' | 'town'; backup: string; sel: number; next: number; hero: DojoHero; falls: number }
+export interface DojoRun { from: 'title' | 'town'; backup: string; sel: number; next: number; hero: DojoHero; falls: number; foes: FoeState[]; nextFoe: number }
 
 /** Builds a bare 'post' entity (set by setupDojo). */
 let postMaker: ((x: number, y: number) => Mon) | null = null;
@@ -55,13 +57,14 @@ export function plainPost(e: Mon, id: number, x: number, y: number): Mon {
 
 /**
  * Starts the 修炼场 on the fresh run flow.startDojo made: copies the save, puts up the first post `start` px in front
- * of the hero; `make` builds a bare 'post' entity (combat.makeMon, passed in to keep imports one-way).
+ * of the hero; `make` builds a bare monster (combat.makeMon, passed in to keep imports one-way): posts, and the
+ * monsters and bosses 放怪 puts down (BACKLOG 55).
  */
-export function setupDojo(from: 'title' | 'town', backup: string, make: (x: number, y: number) => Mon, learnAll = false): DojoRun {
-  const run: DojoRun = { from, backup, sel: -1, next: 1, hero: { infMp: false, noCd: false, inv: false, learnAll }, falls: 0 };
+export function setupDojo(from: 'title' | 'town', backup: string, make: MonMaker, learnAll = false): DojoRun {
+  const run: DojoRun = { from, backup, sel: -1, next: 1, hero: { infMp: false, noCd: false, inv: false, learnAll }, falls: 0, foes: [], nextFoe: 1 };
   game.dojo = run; game.cleared = true; // no waves, no clock, the door stays shut
   clearDojoStats(true);
-  postMaker = make;
+  postMaker = (x, y) => make('post', x, y); setFoeMaker(make);
   addPost();
   return run;
 }
@@ -120,7 +123,7 @@ export function setLv(lv: number): void {
   b.lv = clamp(Math.round(lv), 0, W.D.enhance.max);
 }
 
-/** 一键复位: the hero back at the start with full HP and MP and no cooldowns; posts stand up on their spots; projectiles gone. Stats stay. */
+/** 一键复位: the hero back at the start with full HP and MP and no cooldowns; posts and spawned foes stand up on their spots; projectiles gone. Stats stay. */
 export function resetDojo(): void {
   const h = W.hero; if (!game.dojo || !h) return;
   Object.assign(h, { x: START_X, y: START_Y, z: 0, vx: 0, vy: 0, vz: 0, jvx: 0, jvy: 0, face: 1, state: 'idle', st: 0, move: null, mkey: null, stun: 0, inv: 0, dead: false, hp: h.maxHp, mp: h.maxMp, backCd: 0, juggle: 0 });
@@ -129,6 +132,7 @@ export function resetDojo(): void {
   for (const e of posts()) standUp(e);
   W.projs = []; W.items = []; resetRune(); resetSaint(); // the circles go too (BACKLOG 47); 大剑 in hand, no stacks (BACKLOG 48)
   Object.assign(game, { freeze: 0, slow: 0, combo: 0, comboT: 0, focus: null });
+  resetFoes(); // the monsters and bosses put down come back on their spots (BACKLOG 55)
 }
 
 /** The hero's HP ran out in the 修炼场: it fills up again (no fall), counted. Returns true when it did. */
@@ -195,8 +199,8 @@ export function endDojo(): 'title' | 'town' | null {
   const s = save as unknown as Record<string, unknown>;
   for (const k of Object.keys(s)) delete s[k];
   Object.assign(s, JSON.parse(run.backup));
-  game.dojo = null; postMaker = null;
-  W.ents = []; W.projs = []; W.items = []; game.focus = null;
+  game.dojo = null; postMaker = null; setFoeMaker(null);
+  W.ents = []; W.projs = []; W.items = []; game.focus = null; game.boss = null;
   return run.from;
 }
 
@@ -204,7 +208,7 @@ export function endDojo(): 'title' | 'town' | null {
 export function dojoInfo() {
   const run = game.dojo; if (!run) return null;
   return {
-    from: run.from, sel: run.sel, falls: run.falls, hero: { ...run.hero },
+    from: run.from, sel: run.sel, falls: run.falls, hero: { ...run.hero }, foes: foeInfo(),
     posts: posts().map((e) => ({ id: e.post!.id, size: e.post!.size, hp: e.post!.hp, armor: e.post!.armor, juggle: e.post!.juggle, hitBack: e.post!.hitBack, x: e.x, y: e.y, z: e.z, w: e.w, h: e.h, curHp: e.hp, state: e.state, fallen: !!e.dead, brkCd: e.brkCd })),
   };
 }

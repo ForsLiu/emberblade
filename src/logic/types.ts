@@ -66,12 +66,21 @@ export interface Mon extends ActorBase {
   prop?: PropState;
   /** 修炼场 post only (kind 'post', BACKLOG 41). */
   post?: PostState;
+  /** 修炼场 spawned monster or boss only (BACKLOG 55, logic/dojoFoes.ts). */
+  foe?: FoeState;
   /** Ailments on it (BACKLOG 45, logic/afflict.ts). */
   fx?: FxTable;
 }
 
 /** A 修炼场 post's settings (BACKLOG 41, logic/dojo.ts): what the panel changes. `hp` null: unlimited HP. */
 export interface PostCfg { size: DojoSize; hp: number | null; armor: boolean; juggle: boolean; hitBack: boolean }
+/**
+ * A monster or boss put down in the 修炼场 (BACKLOG 55): `kind` a monsters.json kind or a bosses.json id; `act` false:
+ * it stands and takes hits, never moves or attacks; `repeat` a boss move it starts every time its cooldown is up (null: its own choice).
+ */
+export interface FoeCfg { kind: string; act: boolean; repeat: string | null }
+/** A spawned foe: its settings, its number and the spot it was put down on (一键复位 puts it back there). */
+export interface FoeState extends FoeCfg { id: number; hx: number; hy: number }
 /** A post: its settings, its number (the panel lists posts by it) and the spot (`hx`, `hy`) it stands on and walks back to. */
 export interface PostState extends PostCfg { id: number; hx: number; hy: number }
 
