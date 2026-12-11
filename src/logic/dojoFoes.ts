@@ -42,8 +42,8 @@ function place(f: FoeState): void {
 export function spawnFoe(kind: string, cfg: Partial<Omit<FoeCfg, 'kind'>> = {}): number {
   const run = game.dojo, D = W.D.dojo.foes, h = W.hero; if (!run || !h || !foeKinds().includes(kind) || run.foes.length >= D.max) return -1;
   const dir = h.face >= 0 ? 1 : -1, taken = new Set(run.foes.map((f) => f.hx));
-  let x = clamp(Math.round(h.x + dir * D.at), 60, ROOM.w - 100), n = 0;
-  while (taken.has(x) && n++ < D.max) x = clamp(x + dir * D.gap, 60, ROOM.w - 100);
+  let x = clamp(Math.round(h.x + dir * D.at), D.margin[0], ROOM.w - D.margin[1]), n = 0;
+  while (taken.has(x) && n++ < D.max) x = clamp(x + dir * D.gap, D.margin[0], ROOM.w - D.margin[1]);
   const f: FoeState = { kind, act: cfg.act ?? true, repeat: fixRepeat(kind, cfg.repeat), id: run.nextFoe++, hx: x, hy: h.y };
   run.foes.push(f); place(f);
   return f.id;

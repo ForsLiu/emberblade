@@ -12,6 +12,7 @@ import { fixSeed } from '../../src/logic/rng';
 import { clearPosts, dojoInfo, endDojo, resetDojo, setHeroSw } from '../../src/logic/dojo';
 import { clearFoes, foeKinds, foes, setFoes, spawnFoe } from '../../src/logic/dojoFoes';
 import { dojoStats } from '../../src/logic/dojoStats';
+import { statusOf } from '../../src/logic/status';
 import type { Mon } from '../../src/logic/types';
 
 function fresh(): void {
@@ -81,6 +82,30 @@ describe('行动 off (BACKLOG 55)', () => {
     setFoes({ act: true });
     let swung = false; run(8, () => { swung ||= e.state === 'wind'; return swung; });
     expect(swung).toBe(true);
+  });
+});
+
+describe('行动 switched off mid-move (review 55)', () => {
+  it('an elite in its wind-up drops the move: no armor, a hit makes it flinch', () => {
+    setHeroSw({ inv: true });
+    spawnFoe('golem'); const g = foe(); W.hero!.x = g.x - 50;
+    run(10, () => g.state === 'wind');
+    expect(statusOf(g)).toBe('armor');
+    setFoes({ act: false }); tick(STEP);
+    expect(g.state).toBe('idle'); expect(statusOf(g)).toBeNull();
+    run(3); expect(g.state).toBe('idle');
+    strike(g); expect(g.state).toBe('hurt');
+  });
+
+  it('a gunner taking aim drops the shot', () => {
+    setHeroSw({ inv: true });
+    spawnFoe('gunner'); const e = foe(); W.hero!.x = e.x - 150;
+    let from = ''; run(15, () => { if (!['idle', 'walk', 'spawn'].includes(e.state)) { from = e.state; return true; } });
+    expect(from).not.toBe('');
+    setFoes({ act: false }); tick(STEP);
+    expect(e.state).toBe('idle');
+    const n = W.projs.length; run(5);
+    expect(e.state).toBe('idle'); expect(W.projs.length).toBeLessThanOrEqual(n);
   });
 });
 
