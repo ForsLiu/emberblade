@@ -171,7 +171,7 @@ describe('the choice', () => {
     expect(game.talk.filter((b) => b.key === 'gate.cut')).toEqual([]);
   });
 
-  it('cutting from afar before the letter spoke still plays the letter and the town first', () => {
+  it('cutting from afar before the letter spoke: the letter first, then the hero, then the town (BACKLOG 54)', () => {
     strike(); strike(); strike(); run(0.2);
     expect(game.talk.map((b) => b.key)).toEqual(['gate.reynard', 'gate.letter', 'gate.cut', 'gate.mag', 'gate.bruno', 'gate.pip', 'gate.bye']);
   });
