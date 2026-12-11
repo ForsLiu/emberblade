@@ -62,7 +62,7 @@ export function drawHUD(): void {
     hudInfo.lvKeys = [];
     ks.forEach((k, i) => {
       // only learned skills get a slot (BACKLOG 24); below the skill's level it is greyed with Lv in the corner (BACKLOG 61)
-      const sk = skillSpec(k); if (!sk) return; const x = x0 + i * 31, y = y0, low = !game.dojo?.hero.learnAll && !lvOk(k), lack = low || hero.mp < sk.mp, cd = hero.cds[k] || 0;
+      const sk = skillSpec(k); if (!sk) return; const x = x0 + i * 31, y = y0, low = !game.dojo && !lvOk(k), lack = low || hero.mp < sk.mp, cd = hero.cds[k] || 0;
       R(x, y, 27, 25, 'rgba(11,8,16,.86)'); cx.strokeStyle = low ? '#3a3344' : lack ? '#7a3030' : '#5a4a6a'; cx.lineWidth = Math.max(1, S * 0.6); cx.strokeRect(x * S, y * S, 27 * S, 25 * S);
       T(String(sk.name).slice(0, 3), x + 13.5, y + 11, 5.5, lack ? '#8f8296' : '#efe6d8', 'center', 800); T(k, x + 2.5, y + 4.5, 4.5, low ? '#8f8296' : '#ffb347', 'left', 900);
       if (low) { T(fill(TXT.level.lv, { 等级: skillLv(k) }), x + 25, y + 21, 4.5, '#8f8296', 'right', 800); hudInfo.lvKeys.push(k); return; }

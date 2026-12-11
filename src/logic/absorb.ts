@@ -22,9 +22,9 @@ export interface Absorb { key: SkillKey; t: number; on: boolean; x0: number; y0:
 
 /**
  * Skill `k` is known and the hero's level is high enough for it (BACKLOG 61: below its `lv` it is not cast, its key is
- * greyed, the bots never press it); 学会全部技能 in the 修炼场 skips the level too.
+ * greyed, the bots never press it). The 修炼场 does not look at skill levels yet (its 设等级 is BACKLOG 72).
  */
-export const knows = (k: SkillKey): boolean => learned(k) && (!!game.dojo?.hero.learnAll || lvOk(k));
+export const knows = (k: SkillKey): boolean => learned(k) && (!!game.dojo || lvOk(k));
 /**
  * Skill `k` is learned, whatever the level (the key shows, greyed while the level is too low). A base skill: no boss teaches it (挑天斩, 弧光斩), or the dungeon whose boss teaches it has been
  * cleared (the save keeps first clears in order), or it was absorbed in this run (the clear is saved at the door).

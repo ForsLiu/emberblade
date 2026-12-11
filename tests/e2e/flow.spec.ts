@@ -17,6 +17,8 @@ async function clearRoom(page: Page): Promise<void> {
   await expect.poll(() => page.evaluate(() => window.__game.state().mode), { timeout: 20_000 }).toBe('result');
   await page.evaluate(() => window.__game.auto(false));
   await expect(page.locator('#ovResult')).toHaveClass(/show/);
+  // the rooms were skipped, so the EXP a real run brings is not there: the debug hook gives the next entry level (BACKLOG 61)
+  await page.evaluate(() => { const G = window.__game, D = G.D.dungeons, lv = D[Math.min(G.save.cleared, D.length - 1)].lv; if (G.save.lv < lv) G.level(lv); });
 }
 
 /** Which dungeon buttons can be pressed; locked ones are disabled and marked 未解锁 (CSS ::after). */

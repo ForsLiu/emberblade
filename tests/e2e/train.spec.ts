@@ -19,7 +19,7 @@ for (const [tag, vp] of [['d', VIEWPORTS.desktop], ['p', VIEWPORTS.portrait]] as
     await page.goto('./');
     await expect(page.locator('#ovTitle')).toHaveClass(/show/);
     await page.waitForFunction(() => !!window.__game);
-    await page.evaluate(() => { const G = window.__game; Object.assign(G.save, { cleared: 3, started: true, branch: null }); G.goto('town'); });
+    await page.evaluate(() => { const G = window.__game; Object.assign(G.save, { cleared: 3, lv: 13, started: true, branch: null }); G.goto('town'); });
 
     // 落星镇: the 训练场 button and 玛格's line
     await expect(page.locator('#bTrain')).toBeVisible();
