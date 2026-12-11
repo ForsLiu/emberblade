@@ -84,6 +84,8 @@ const BossAttack = AttackData.extend({
  * first clear lights up; `skill` the skill the first clear teaches; `captives`, `seat` (later bosses); `colors` palette.
  */
 const BossData = z.object({
+  /** Its level (BACKLOG 61, SPEC M3.5 1.: the dungeon's entry level + 3). */
+  lv: z.number().int().min(1),
   name: z.string(), hp: num, atk: num, speed: num, gap: num, bars: num, gold: z.tuple([num, num]),
   push: num, pushHeavy: num, pushDecay: num, pushWall: num, brkStun: num, brkCd: num, rageSpeed: num, rageCd: num,
   armor: z.array(z.enum(BOSS_STATES)),
@@ -214,9 +216,20 @@ const Dungeon = z.object({
   /** x of the toppled iron cage drawn behind the boss room (灰烬林, BACKLOG 30). */
   cage: opt,
   boss: z.string(),
+  /** Entry level (BACKLOG 61): locked below it; its first-room monsters have it (the second room +1, the boss room +2). `firstExp`: EXP for the first clear, given once at the result. */
+  lv: z.number().int().min(1), firstExp: num.min(0),
   mult: z.object({ hp: num.min(0.1), atk: num.min(0.1) }).optional(),
   drops: z.object({ mob: z.array(z.string()), boss: z.array(z.string()) }).optional(),
 });
+
+/**
+ * data/growth.json (BACKLOG 61, SPEC M3.5 1., docs/GROWTH.md): the level cap; EXP to go from level L to L+1 is
+ * need[0] + need[1] × L + need[2] × L²; a monster gives round(need(its level) ÷ mobDiv), an elite × elite, a boss × boss;
+ * a monster `low.from` to `low.zero` − 1 levels below the hero gives (low.zero − d) ÷ (low.zero − low.from + 1) of it, `low.zero` or more below none.
+ */
+const GrowthData = z.object({ maxLv: z.number().int().min(1),
+  exp: z.object({ need: z.tuple([num, num, num]), mobDiv: num.positive(), elite: num.min(0), boss: num.min(0),
+    low: z.object({ from: z.number().int().min(1), zero: z.number().int().min(1) }).refine((l) => l.zero > l.from, 'zero 要大于 from') }) });
 
 /** Unknown extra keys are allowed (and kept), like before. */
 export const GameDataSchema = z.object({
@@ -237,6 +250,7 @@ export const GameDataSchema = z.object({
   dojo: DojoData,
   branches: z.object({ blood: Branch, rune: Branch, saint: Branch }),
   status: StatusData,
+  growth: GrowthData,
 }).superRefine((d, ctx) => {
   // Each dungeon names a boss that exists
   d.dungeons.forEach((g, i) => {
@@ -294,6 +308,7 @@ export type BladeSet = z.infer<typeof BladeSet>;
 export type DojoSize = (typeof DOJO_SIZES)[number];
 export type DojoData = z.infer<typeof DojoData>;
 export type StatusData = z.infer<typeof StatusData>;
+export type GrowthData = z.infer<typeof GrowthData>;
 export type Ailment = Exclude<keyof StatusData, 'icons'>;
 
 const TYPE_NAME: Record<string, string> = { number: '数字', int: '整数', string: '文字', boolean: 'true 或 false', object: '对象 { }', array: '数组 [ ]', tuple: '数组 [ ]' };

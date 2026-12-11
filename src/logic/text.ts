@@ -51,7 +51,12 @@ export const TextSchema = z.object({
    * Recap sentences (docs/STORY.md 结算模板, word for word, with its Chinese {placeholders}); `resultJoin` joins several
    * names or forgotten things in one sentence.
    */
-  resultLines: z.object({ enter: s, lit: s, broke: s, noBreak: s, fell: s, noFall: s, gear: s, combo: s, ale: s }), resultJoin: s,
+  resultLines: z.object({ enter: s, lit: s, broke: s, noBreak: s, fell: s, noFall: s, gear: s, combo: s, ale: s, lv: s }), resultJoin: s,
+  /**
+   * Levels (BACKLOG 61, docs/STORY.md M3.5 用的文案·等级和经验; Chinese {placeholders}, filled with `fill`): next to the name,
+   * on monster and boss bars, after the class on a 选择角色 card, a locked dungeon or skill key, over the hero on a level up.
+   */
+  level: z.object({ lv: s, bar: s, card: s, need: s, up: s }),
   /** 修炼场 panel words (BACKLOG 41, docs/STORY.md M3 用的文案·修炼场; dev mode only). */
   dojo: z.object({ title: s, leave: s, post: s, add: s, del: s, clear: s, size: s, sizes: z.object({ mob: s, elite: s, boss: s }), hp: s, inf: s, armor: s, juggle: s, hitBack: s, foe: s, act: s, repeat: s,
     hero: s, infMp: s, noCd: s, inv: s, learnAll: s, branch: s, noBranch: s, gear: s, lv: s, reset: s,

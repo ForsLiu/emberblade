@@ -27,6 +27,7 @@ export const Sfx = {
     if (!this.ctx || this.muted) return; const now = this.ctx.currentTime; if (this.last[n] && now - this.last[n] < (n === 'hit' ? 0.035 : 0.05)) return; this.last[n] = now;
     try {
       switch (n) {
+        case 'lvup': [523, 784, 1046, 1568].forEach((f, i) => this.tone(f, f * 1.005, 0.32, 0.11, 'triangle', i * 0.06)); this.tone(2093, 2093, 0.5, 0.05, 'sine', 0.24); break;
         case 'swing': this.noise(0.13, 2400, 700, 0.22); break;
         case 'heavy': this.noise(0.22, 1600, 300, 0.32); break;
         case 'brk': this.noise(0.12, 3600, 900, 0.34); this.tone(880, 1320, 0.22, 0.2, 'triangle'); this.tone(1320, 1760, 0.18, 0.12, 'triangle', 0.06); break;

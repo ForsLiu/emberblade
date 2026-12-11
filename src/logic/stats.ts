@@ -2,7 +2,7 @@
 // The trip counters (falls, things forgotten, people lit, boss interrupts, gear picked up) run from leaving 落星镇 to the
 // result: 再来 keeps them (BACKLOG 36), so the recap can tell the whole trip.
 import { tierName, TXT } from './text';
-import { game, W } from './state';
+import { game, W, save } from './state';
 import { branchData, isSkillKey, skillSpec } from './branch';
 import { dojoBreak, dojoHit } from './dojoStats';
 import type { Mon } from './types';
@@ -14,8 +14,9 @@ export const moveTag = (e: Mon): string => (e.bid && e.mv ? `${e.bid}.${e.mv}` :
 /** Per boss move (key `bossId.moveKey`): wind-ups started, hits on the hero, wind-ups interrupted (BACKLOG 23). */
 export interface BossMoveStats { starts: number; hits: number; interrupts: number }
 /** Counted from leaving 落星镇 to the result; 再来 keeps them. `forgot`: text.forgotten indices, in fall order; `loot`: equipment ids. */
-interface Trip { deaths: number; bossInterrupts: number; litWho: string[]; forgot: number[]; loot: number[] }
-const newTrip = (): Trip => ({ deaths: 0, bossInterrupts: 0, litWho: [], forgot: [], loot: [] });
+/** BACKLOG 61: the level on leaving, EXP from kills and from first clears, and the game time (`stats.t`) of each level up. */
+interface Trip { deaths: number; bossInterrupts: number; litWho: string[]; forgot: number[]; loot: number[]; lv0: number; expKill: number; expFirst: number; lvAt: number[] }
+const newTrip = (): Trip => ({ deaths: 0, bossInterrupts: 0, litWho: [], forgot: [], loot: [], lv0: save.lv, expKill: 0, expFirst: 0, lvAt: [] });
 let trip: Trip = newTrip();
 interface Tally { lockT: number; maxLock: number; seed: number; jumps: number; uses: Record<string, number>; dmg: Record<string, number>; drops: Record<string, number>; boss: Record<string, BossMoveStats> }
 const tally: Tally = { lockT: 0, maxLock: 0, seed: 0, jumps: 0, uses: {}, dmg: {}, drops: {}, boss: {} };
@@ -62,6 +63,10 @@ export function recordDmg(key: string, hp: number): void { tally.dmg[key] = (tal
 /** A heavy hit interrupted a wind-up (any boss, elite or boss-size post; only the 修炼场 counts these, BACKLOG 42). */
 export function recordBreak(): void { dojoBreak(); }
 export function recordDeath(): void { trip.deaths++; }
+/** EXP gained from a kill or a first clear (BACKLOG 61). */
+export function recordExp(src: 'kill' | 'first', n: number): void { if (src === 'kill') trip.expKill += n; else trip.expFirst += n; }
+/** The hero went up a level (BACKLOG 61). */
+export function recordLvUp(): void { trip.lvAt.push(Math.round(game.stats.t * 100) / 100); }
 /** A heavy hit interrupted a boss wind-up (BACKLOG 16). */
 export function recordInterrupt(): void { trip.bossInterrupts++; }
 /** An equipment item of `tier` dropped. */
@@ -97,6 +102,8 @@ export interface RunStats {
   maxLock: number;
   /** Branch counters (BACKLOG 46). */
   branch: BranchStats;
+  /** BACKLOG 61 (since leaving 落星镇): the level on leaving and now; EXP from kills and from the first clear; levels gained and the run time of each. */
+  lv: { start: number; now: number }; expGain: { kill: number; first: number }; lvUps: number; lvAt: number[];
 }
 
 export function runStats(): RunStats {
@@ -107,5 +114,6 @@ export function runStats(): RunStats {
   }
   const s = game.stats;
   return { seed: tally.seed, time: s.t, dmgTaken: s.dmgTaken, deaths: trip.deaths, falls: trip.deaths, forgot: trip.forgot.map((i) => TXT.forgotten[i] ?? ''), tripLoot: [...trip.loot], lit: trip.litWho.length, litWho: [...trip.litWho], maxCombo: s.maxCombo, bossInterrupts: trip.bossInterrupts, dmgDealt: total, moves, drops: { ...tally.drops }, gold: s.gold, jumps: tally.jumps, maxLock: tally.maxLock, branch: { ...branchTally, blades: { ...branchTally.blades } },
+    lv: { start: trip.lv0, now: save.lv }, expGain: { kill: trip.expKill, first: trip.expFirst }, lvUps: trip.lvAt.length, lvAt: [...trip.lvAt],
     bossMoves: Object.fromEntries(Object.entries(tally.boss).map(([k, v]) => [k, { ...v }])) };
 }

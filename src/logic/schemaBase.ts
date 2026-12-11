@@ -29,4 +29,5 @@ export const moveFields = {
   multi: MultiSpec.optional(), wave: WaveSpec.optional(), slam: SlamSpec.optional(),
 };
 export const MoveSpec = z.object(moveFields);
-export const SkillSpec = z.object({ ...moveFields, mp: num, cd: num });
+/** `lv`: the hero level the skill needs (BACKLOG 61, SPEC M3.5 1.). */
+export const SkillSpec = z.object({ ...moveFields, mp: num, cd: num, lv: z.number().int().min(1) });

@@ -35,7 +35,8 @@ function sources(rows: Row[]): [string, number][] {
 /** Share of all hero damage done by the branch skills (Q, W). */
 const branchShare = (r: Row): number => (r.dmgDealt ? BRANCH_KEYS_NOW.reduce((a, k) => a + (r.moves[k]?.dmg ?? 0), 0) / r.dmgDealt : 0);
 
-interface Result { branch: BranchId | null; all: Row[]; replays: Row[] }
+/** `grind`: the replays for entry levels (BACKLOG 61). */
+interface Result { branch: BranchId | null; all: Row[]; replays: Row[]; grind: Row[] }
 
 function firstTable(res: Result): void {
   const { branch, all } = res, label = branch ? DEFAULT_DATA.branches[branch].name : '不转职';
@@ -45,21 +46,22 @@ function firstTable(res: Result): void {
     for (const r of all) console.log(`| ${r.seed} | ${r.dungeon} | ${r.attempts} | ${r.falls}${r.falls ? ` (${r.fallRooms.map((x) => x + 1).join(',')})` : ''} | ${r.time.toFixed(0)} | ${r.clearTime.toFixed(0)} | ${r.bossTime.toFixed(0)} | ${r.dmgTaken} | ${r.interrupts} | ${r.maxHp} | ${r.gold} | ${r.gear} |`);
   }
   console.log(`\n${label}（首通）：${seeds.length} 个种子，${E.BOT === 'fast' ? '快速机器人' : '走位机器人'}，不保血`);
-  console.log('| 地下城 | 单次通关用时(秒) | 含陨落用时(秒) | 陨落 | 陨落在第 1/2/3 间 | 受到伤害 | 首领房(秒) | 打断首领 | 没通关的种子 |');
-  console.log('|---|---|---|---|---|---|---|---|---|');
+  console.log('| 地下城 | 单次通关用时(秒) | 含陨落用时(秒) | 陨落 | 陨落在第 1/2/3 间 | 受到伤害 | 首领房(秒) | 打断首领 | 没通关的种子 | 进之前因等级重打 | 首通后等级 |');
+  console.log('|---|---|---|---|---|---|---|---|---|---|---|');
   for (let d = 0; d < nD; d++) {
     const rs = all.filter((r) => r.d === d), won = rs.filter((r) => r.ok);
     if (!rs.length) continue;
     const f = (xs: Row[], g: (r: Row) => number) => avgOf(xs, g).toFixed(1);
     const fr = [0, 1, 2].map((k) => rs.reduce((a, r) => a + r.fallRooms.filter((x) => x === k).length, 0)).join(' / ');
-    console.log(`| ${DEFAULT_DATA.dungeons[d].name} | ${f(won, (r) => r.clearTime)} | ${f(rs, (r) => r.time)} | ${f(rs, (r) => r.falls)} | ${fr} | ${f(rs, (r) => r.dmgTaken)} | ${f(won, (r) => r.bossTime)} | ${f(won, (r) => r.interrupts)} | ${rs.length - won.length} |`);
+    console.log(`| ${DEFAULT_DATA.dungeons[d].name} | ${f(won, (r) => r.clearTime)} | ${f(rs, (r) => r.time)} | ${f(rs, (r) => r.falls)} | ${fr} | ${f(rs, (r) => r.dmgTaken)} | ${f(won, (r) => r.bossTime)} | ${f(won, (r) => r.interrupts)} | ${rs.length - won.length} | ${f(rs, (r) => r.lvReplays)}（最多 ${Math.max(...rs.map((r) => r.lvReplays))}） | ${avgOf(won, (r) => r.lv).toFixed(2)} |`);
   }
 }
 
 /** Estimated first playthrough per seed (minutes). */
 function estimates(res: Result): number[] {
   const extra = nD + 8 + (res.branch ? 2 : 0);
-  return seeds.map((s) => res.all.filter((r) => r.seed === s).reduce((a, r) => a + r.time, 0) * 1.3 / 60 + extra);
+  // replays for entry levels count too (BACKLOG 61): their dungeon time and a minute in 落星镇 each
+  return seeds.map((s) => { const g = res.grind.filter((r) => r.seed === s); return [...res.all, ...g].filter((r) => r.seed === s).reduce((a, r) => a + r.time, 0) * 1.3 / 60 + extra + g.length; });
 }
 
 function checkFirst(res: Result): void {
@@ -72,6 +74,7 @@ function checkFirst(res: Result): void {
     const rs = per(d), won = rs.filter((r) => r.ok), name = tag + DEFAULT_DATA.dungeons[d].name;
     expect.soft(won.length, `${name}: every seed clears it`).toBe(seeds.length);
     expect.soft(avgOf(won, (r) => r.clearTime), `${name}: single clear ≤ 230 s`).toBeLessThanOrEqual(230);
+    expect.soft(Math.max(...rs.map((r) => r.lvReplays)), `${name}: its entry level is reached by replays (BACKLOG 61)`).toBeLessThan(6);
   }
   const falls = (d: number) => avgOf(per(d), (r) => r.falls);
   expect.soft(falls(nD - 1), tag + '黄铜大厅: falls ≤ 1.0').toBeLessThanOrEqual(1);
@@ -148,7 +151,7 @@ function hurtTable(rs: Result[]): void {
 it('first playthrough table', () => {
   const results: Result[] = branches().map((branch) => {
     const runs = seeds.map((s) => playthrough(s, branch));
-    return { branch, all: runs.flatMap((r) => r.rows), replays: runs.flatMap((r) => r.replays) };
+    return { branch, all: runs.flatMap((r) => r.rows), replays: runs.flatMap((r) => r.replays), grind: runs.flatMap((r) => r.grind) };
   });
   for (const r of results) { firstTable(r); if (r.branch) checkReplays(r); }
   hurtTable(results);

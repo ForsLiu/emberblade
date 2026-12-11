@@ -1,6 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
 import { collectErrors, cutInvitation, departTo, keepInvitation, newMobilePage, openGame, pickMaster, SHOTS, tryMasters, VIEWPORTS, walkTo } from './helpers';
 
+// BACKLOG 61: before each dungeon whose entry level is not reached yet, the real buttons replay the highest open one until
+// it is (logged per screen).
 // BACKLOG 59 — the M3 gate (SPEC “M3 验收·自动”, first item; built on the M2 gate of BACKLOG 39) as one continuous run per
 // screen: 选择角色 → 新建角色 → 起名 (a name that is not 诺瓦) → 选职业 (a 后续版本 card does nothing; 剑士) → opening lines →
 // 黑泥洼 → wear a dropped piece → 旧矿坑 (布鲁诺 lit) → forge once → reload, 继续 keeps everything → 灰烬林: fall once, 再来
@@ -80,6 +82,35 @@ async function sitThenFight(page: Page, tag: string): Promise<void> {
   await autoClear(page);
 }
 
+/**
+ * BACKLOG 61: below dungeon `i`'s entry level, the real 出发 button and the highlighted (highest open) dungeon replay it
+ * until the level is reached; the locked one shows 需要 Lv. Returns the dungeons replayed, by name.
+ */
+async function levelFor(page: Page, i: number, tap: boolean, legs: Leg[], shot: string): Promise<string[]> {
+  const press = (sel: string) => (tap ? page.tap(sel) : page.click(sel));
+  const need: number = await page.evaluate((d) => window.__game.D.dungeons[d].lv, i), done: string[] = [];
+  for (let n = 0; n < 3 && (await st(page)).lv < need; n++) {
+    await expect(page.locator('#ovTown')).toHaveClass(/show/);
+    await press('#ovTown button[data-act="depart"]');
+    await expect(page.locator('#ovSelect')).toHaveClass(/show/);
+    const locked = page.locator(`#dgList button[data-dg="${i}"]`);
+    await expect(locked).toBeDisabled();
+    await expect(locked).toHaveAttribute('data-lock', `需要 Lv ${need}`);
+    if (!n && shot) await page.screenshot({ path: `${SHOTS}/${shot}_need_lv${i}.png` });
+    const at = Number(await page.locator('#dgList button.pri').getAttribute('data-dg'));
+    expect(at).toBeLessThan(i);
+    await press('#dgList button.pri');
+    await expect.poll(async () => (await st(page)).mode).toBe('play');
+    await autoClear(page);
+    const where = (await page.evaluate((d) => window.__game.D.dungeons[d].name, at)) as string;
+    legs.push(await leg(page, `${where}（为等级重打）`)); done.push(where);
+    await press('#rNext');
+    await expect(page.locator('#ovTown')).toHaveClass(/show/);
+  }
+  expect((await st(page)).lv, `Lv ${need} for dungeon ${i}`).toBeGreaterThanOrEqual(need);
+  return done;
+}
+
 const RUNS = [
   { tag: 'd', vp: VIEWPORTS.desktop, tap: false, seed: 101, name: '阿星', sit: true, letter: 'cut', branch: 'blood' },
   { tag: 'm_land', vp: VIEWPORTS.landscape, tap: true, seed: 202, name: '小灯', sit: false, letter: 'kept', branch: 'rune' },
@@ -144,7 +175,9 @@ for (const { tag, vp, tap, seed, name, sit, letter, branch } of RUNS) {
     await expect(page.locator('#bForgePanel')).toBeDisabled();
     await expect(page.locator('#townNote')).toHaveText('铁匠铺还没开张。');
 
-    // 2) 旧矿坑 opened by the first clear; the auto-fighter lights 布鲁诺 in room 2
+    // 2) 旧矿坑 opened by the first clear (and the level, BACKLOG 61); the auto-fighter lights 布鲁诺 in room 2
+    const grind: string[] = [];
+    grind.push(...await levelFor(page, 1, tap, legs, tag));
     await departTo(page, 1, tap);
     await autoClear(page);
     legs.push(await leg(page, '旧矿坑'));
@@ -161,7 +194,7 @@ for (const { tag, vp, tap, seed, name, sit, letter, branch } of RUNS) {
     await expect(page.locator('#ovForge')).toHaveClass(/show/);
     await press('#bForge');
     await expect(page.locator('#fMsg')).toHaveText(/强化成功/);
-    expect((await st(page)).lv).toBe(1);
+    expect((await st(page)).wlv).toBe(1);
     await press('#ovForge button[data-act="town"]');
 
     // reload mid-game: 继续 brings back the name, unlocks, gold, bag, worn gear and forge levels
@@ -178,6 +211,7 @@ for (const { tag, vp, tap, seed, name, sit, letter, branch } of RUNS) {
 
     // 3) 灰烬林: fall in room 1 → 陨落 → 再来 starts again from room 1 with full HP
     await page.evaluate((n) => window.__game.seed(n), seed + 1);
+    grind.push(...await levelFor(page, 2, tap, legs, tag));
     await departTo(page, 2, tap);
     await page.evaluate(() => {
       const E = window.__game;
@@ -200,7 +234,8 @@ for (const { tag, vp, tap, seed, name, sit, letter, branch } of RUNS) {
     legs.push(await leg(page, '训练场'));
     await expect(page.locator('#bTrain')).toBeHidden();
 
-    // 4) 发条矿场, opened by 灰烬林: cleared, 格林 lit
+    // 4) 发条矿场, opened by 灰烬林 and the master: Lv 13 usually means one more 灰烬林 first (BACKLOG 61); cleared, 格林 lit
+    grind.push(...await levelFor(page, 3, tap, legs, tag));
     await departTo(page, 3, tap);
     await autoClear(page, 420_000, 'walk');
     legs.push(await leg(page, '发条矿场'));
@@ -222,6 +257,7 @@ for (const { tag, vp, tap, seed, name, sit, letter, branch } of RUNS) {
     }
 
     // 5) 黄铜大厅, opened by 发条矿场: (desktop: the seat and 《招牌》 first) 鲍尔 struck awake and beaten, 托比 stays
+    grind.push(...await levelFor(page, 4, tap, legs, tag));
     await departTo(page, 4, tap);
     if (sit) await sitThenFight(page, tag); else await autoClear(page);
     legs.push(await leg(page, '黄铜大厅'));
@@ -260,6 +296,7 @@ for (const { tag, vp, tap, seed, name, sit, letter, branch } of RUNS) {
     const save = await page.evaluate(() => window.__game.save);
     expect([save.finished, save.flags.invitation, save.branch, save.cls]).toEqual([true, letter, branch, 'swordsman']);
     for (const who of EIGHT) expect(save.flags.rescued[who], `${who} lit in the save`).toBe(true);
+    console.log(`${tag} replays for levels: ${JSON.stringify(grind)}; Lv ${(await st(page)).lv}`);
     console.log(`${tag} legs: ${JSON.stringify(legs.map((l) => ({ at: l.where, lit: l.litWho, lock: +l.maxLock.toFixed(2), uses: l.uses })))}`);
     expect(errors).toEqual([]);
     await ctx.close();

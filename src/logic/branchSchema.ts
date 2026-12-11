@@ -15,7 +15,7 @@ export const CircleSkill = z.object({ t: num, kind: z.enum(['ice', 'fire', 'plag
  * A branch skill (data/branches.json): `name` and `from` always; the effect fields come task by task (BACKLOG 46–58).
  * Once it has any (`dur`), it is a whole skill: `cancel`, `mp`, `cd`, `armor` and `inv` must all be written.
  */
-export const BranchSkill = z.object({ ...moveFields, name: z.string().min(1), dur: opt, cancel: opt, mp: opt, cd: opt, from: z.enum(BRANCH_FROM),
+export const BranchSkill = z.object({ ...moveFields, name: z.string().min(1), lv: z.number().int().min(1), dur: opt, cancel: opt, mp: opt, cd: opt, from: z.enum(BRANCH_FROM),
   /**
    * BACKLOG 46 (血刃): `hp` costs that share of max HP instead of mana (血祭); `lowHp` multiplies the damage by
    * (1 + lowHp × the share of HP lost); `heal` heals that share of max HP per enemy hit, for at most `healMax` enemies a cast.

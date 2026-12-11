@@ -50,7 +50,7 @@ test('d: 老霍克 says d1.patrol on the first clear, readable, and not again on
   await expect.poll(uses).toBeGreaterThan(u0);
   expect(await page.evaluate(() => window.__game.state().bubble?.key)).toBe('d1.patrol');
   // a replay after the clear: the boss comes in silently
-  await page.evaluate(() => { const G = window.__game; G.game.frozen = false; G.save.cleared = 1; G.goto('play', 0); G.game.god = true; G.room(2); });
+  await page.evaluate(() => { const G = window.__game; G.game.frozen = false; G.save.cleared = 1; G.save.lv = 5; G.goto('play', 0); G.game.god = true; G.room(2); });
   await expect.poll(() => page.evaluate(() => window.__game.game.boss?.z ?? 1), { timeout: 15000 }).toBe(0);
   expect(await page.evaluate(() => window.__game.state().bubble)).toBeNull();
   expect(errors).toEqual([]);

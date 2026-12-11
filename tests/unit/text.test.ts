@@ -140,3 +140,15 @@ describe('M3 interface words (BACKLOG 59, SPEC M3 验收·文案)', () => {
     expect(missing).toEqual([]);
   });
 });
+
+describe('M3.5 interface words (BACKLOG 61, docs/STORY.md M3.5 用的文案)', () => {
+  it('every level word in text.json is written in docs/STORY.md “M3.5 用的文案” (placeholders aside)', () => {
+    const story = fs.readFileSync('docs/STORY.md', 'utf8'), at = story.indexOf('## M3.5 用的文案');
+    const m35 = story.slice(at, story.indexOf('\n## ', at + 5));
+    expect(at).toBeGreaterThan(0);
+    const T = JSON.parse(fs.readFileSync('data/text.json', 'utf8')) as { level: Record<string, string>; resultLines: Record<string, string> };
+    const frags = [...Object.values(T.level), T.resultLines.lv].flatMap((v) => v.split(/\{[^}]*\}/).map((x) => x.trim()).filter(Boolean));
+    expect(frags.length).toBeGreaterThan(5);
+    for (const f of frags) expect(m35.includes(f), f).toBe(true);
+  });
+});

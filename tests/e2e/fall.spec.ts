@@ -23,7 +23,7 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPO
     await press('#ovName button[data-act="nameOk"]');
     await press('#ovClass button[data-act="classOk"]');
     for (let n = 0; n < 3; n++) await press('#ovStory');
-    await page.evaluate(() => { window.__game.save.cleared = 1; });
+    await page.evaluate(() => { window.__game.save.cleared = 1; window.__game.save.lv = 5; });
     await departTo(page, 1, tap);
 
     // fight in room 1 until a piece of equipment is picked up, then go to room 2 and fall there

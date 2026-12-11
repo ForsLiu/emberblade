@@ -47,7 +47,7 @@ async function toAsh(page: Page, cleared: number, tap = false): Promise<void> {
   await expect(page.locator('#ovStory')).toHaveClass(/show/);
   for (let n = 0; n < 3; n++) await press(page, '#ovStory', tap);
   await expect(page.locator('#ovTown')).toHaveClass(/show/);
-  await page.evaluate((c) => { window.__game.save.cleared = c; window.__game.save.flags.rescued.bruno = true; }, cleared);
+  await page.evaluate((c) => { window.__game.save.cleared = c; window.__game.save.lv = [1, 5, 9, 13, 17, 20][c]; window.__game.save.flags.rescued.bruno = true; }, cleared);
   await departTo(page, 2, tap);
 }
 /** Into the boss room with god mode; the boss has landed, the monsters are gone (the lock pillar stays). */
@@ -175,7 +175,7 @@ test('d: 哈罗德\'s wind-ups flash the crystal; the beam strip, the bars, the 
   await page.screenshot({ path: `${SHOTS}/d_harold_lock_broken.png` });
 
   // replay: a star shade; no blueprint, the broken lock is not back
-  await page.evaluate(() => { const G = window.__game; G.game.god = false; G.save.cleared = 3; G.goto('town'); });
+  await page.evaluate(() => { const G = window.__game; G.game.god = false; G.save.cleared = 3; G.save.lv = 13; G.goto('town'); });
   await departTo(page, 2);
   await bossRoom(page);
   expect(await page.evaluate(() => [window.__game.game.boss.shade, window.__game.ents.filter((e: any) => e.kind === 'prop').length])).toEqual([true, 0]);

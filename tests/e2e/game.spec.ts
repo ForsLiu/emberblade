@@ -70,13 +70,13 @@ test('desktop: manual controls, bot clears the room, forge, game over, data edit
   await expect(page.locator('#ovForge')).toHaveClass(/show/);
   await expect(page.locator('#fTitle')).toHaveText('强化');
   await expect(page.locator('#bForge')).toBeEnabled();
-  const lv0 = await page.evaluate(() => window.__game.state().lv);
+  const lv0 = await page.evaluate(() => window.__game.state().wlv);
   for (let i = 0; i < 6; i++) {
     await page.click('#bForge'); await page.waitForTimeout(120);
     await expect(page.locator('#fMsg')).toHaveText(/强化成功|这一锤不算！炉子给你记着数呢。/);
     await expect(page.locator('#fInfo')).toContainText('武器 +');
   }
-  const forged = await page.evaluate(() => ({ lv: window.__game.state().lv, gold: window.__game.save.gold }));
+  const forged = await page.evaluate(() => ({ lv: window.__game.state().wlv, gold: window.__game.save.gold }));
   expect(forged.lv, 'first forges always succeed').toBeGreaterThanOrEqual(lv0 + 3);
   expect(forged.gold, 'forging costs gold').toBeLessThan(6000);
 

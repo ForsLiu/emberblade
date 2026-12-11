@@ -15,6 +15,7 @@ import { makeHero, makeMon, START_X } from './combat';
 import { pickup, updateItems } from './loot';
 import { lastRoom, markCleared, monName, roomWaves, rooms } from './rooms';
 import { titleTick } from './title';
+import { firstClear } from './level';
 import { updateHero } from './hero';
 import { separate, updateMon } from './monsters';
 import { phys } from './physics';
@@ -153,6 +154,7 @@ function showResult(): void {
   if (game.mode !== 'play') return; game.mode = 'result';
   const r = rating(), order = ['C', 'B', 'A', 'S', 'SS', 'SSS'];
   if (!save.best || order.indexOf(r) > order.indexOf(save.best)) save.best = r;
+  if (game.dungeon >= save.cleared) firstClear(); // first-clear EXP, once (BACKLOG 61)
   markCleared(); writeSave();
   hooks.showResult(r); sfx('clear');
 }

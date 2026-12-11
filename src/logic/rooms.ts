@@ -40,6 +40,8 @@ export function dropPool(who: 'mob' | 'boss'): number[] {
 export const masterGate = (): number => { const i = W.D.dungeons.findIndex((d) => d.boss === STORY.train.after); return i < 0 ? -1 : i + 1; };
 /** Locked only because no master has been picked yet: 先去训练场。 */
 export const needsMaster = (i: number): boolean => i === masterGate() && !save.branch;
-export const unlocked = (i: number): boolean => i <= save.cleared && !needsMaster(i);
+/** Locked only by level (BACKLOG 61): open in order and the master picked, but the hero is below its entry level. */
+export const needsLv = (i: number): boolean => save.lv < (W.D.dungeons[i]?.lv ?? 1);
+export const unlocked = (i: number): boolean => i <= save.cleared && !needsMaster(i) && !needsLv(i);
 /** Records that the current dungeon was cleared, which unlocks the next one. */
 export function markCleared(): void { save.cleared = Math.min(W.D.dungeons.length, Math.max(save.cleared, game.dungeon + 1)); }

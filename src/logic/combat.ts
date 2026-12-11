@@ -10,6 +10,7 @@ import { heroAtk, heroCrit, heroMaxHp } from './gear';
 import { moveTag, recordBossHit, recordBossInterrupt, recordBreak, recordDeath, recordDmg, recordInterrupt } from './stats';
 import type { Box, HitSpec } from './data';
 import { bossId, bossOf, monMult } from './rooms';
+import { killed, mobLv } from './level';
 import type { Actor, Attacker, Facing, Hero, Mon } from './types';
 import { isElite, statusOf } from './status';
 import { bossDown } from './absorb';
@@ -37,7 +38,7 @@ export function makeMon(type: MonKind, x: number, y: number, bid = bossId()): Mo
   // a monster put down in the 修炼场 (BACKLOG 55) has the data's base numbers, not the last dungeon's multiplier
   const k = mob && !game.dojo ? monMult() : { hp: 1, atk: 1 }, M = B ?? mob ?? { hp: 1, atk: 0 };
   const hp = Math.round(M.hp * k.hp), inv = mob?.spawnInv ?? 0, body = B ? B.body : dm ? [dm.w, dm.h] : mob ? mob.body : [0, 0];
-  return { kind: type, team: 1, x, y, z: 0, vx: 0, vy: 0, vz: 0, face: hero && x > hero.x ? -1 : 1, hp, maxHp: hp, atk: Math.round(M.atk * k.atk), state: still ? 'idle' : 'spawn', st: 0, stun: 0, flash: 0, inv, cd: rnd(0.8, 1.6), w: body[0], h: body[1], km: P.km, lm: P.lm, juggle: 0, anim: rnd(0, 9), phase: 1, kb: 0, brkCd: 0, hitDone: false, jumped: false, cdir: 1, cx: 0, rec: 0, atkCd: 0, bid: B ? bid : '', mv: '', mk: [], fx: {}, shade: !!B?.card && game.dungeon < save.cleared, end: '' };
+  return { kind: type, team: 1, x, y, z: 0, vx: 0, vy: 0, vz: 0, face: hero && x > hero.x ? -1 : 1, hp, maxHp: hp, atk: Math.round(M.atk * k.atk), lv: B ? B.lv : mob ? mobLv() : 0, state: still ? 'idle' : 'spawn', st: 0, stun: 0, flash: 0, inv, cd: rnd(0.8, 1.6), w: body[0], h: body[1], km: P.km, lm: P.lm, juggle: 0, anim: rnd(0, 9), phase: 1, kb: 0, brkCd: 0, hitDone: false, jumped: false, cdir: 1, cx: 0, rec: 0, atkCd: 0, bid: B ? bid : '', mv: '', mk: [], fx: {}, shade: !!B?.card && game.dungeon < save.cleared, end: '' };
 }
 
 /** Switches a monster to state `s` and resets its per-state flags. */
@@ -130,7 +131,7 @@ export function kill(e: Actor, dir: number): void {
   if (e === W.hero) { recordDeath(); e.vz = 200; e.vx = dir * 80; sfx('fail'); game.overT = 1.6; return; }
   const m = e as Mon; m.fx = {};
   m.vz = m.kind === 'boss' ? 0 : Math.max(m.vz, 190); m.vx = dir * 100 * (m.km || 1);
-  dropLoot(m);
+  dropLoot(m); killed(m); // EXP (BACKLOG 61)
   if (m.kind === 'boss') { bossFell(m); bossDown(m); game.slow = 1.5; game.flashT = 0.5; shake(8); sfx('roar'); banner(fmt(TXT.bannerBossDown, { name: bossOf(m).name })); }
 }
 

@@ -114,11 +114,14 @@ describe('characters', () => {
 });
 
 describe('card lines (docs/STORY.md M3·选择角色)', () => {
-  it('class and branch, progress, last played', () => {
+  it('class and branch (and the level, BACKLOG 61: an old save\'s from its first clears), progress, last played', () => {
     const at = new Date(2026, 11, 1, 9, 5).getTime();
     expect(stamp(at)).toBe('12-01 09:05');
-    expect(cardLines({ ...newSave(), started: true }, at)).toEqual({ name: '诺瓦', cls: '剑士', progress: '第一章 · 打通 0/5 座', played: '上次：12-01 09:05' });
-    expect(cardLines(oldSave(), at)).toMatchObject({ name: '阿星', cls: '剑士 · 灵阵师', progress: '第一章 · 打通 3/5 座' });
-    expect(cardLines({ ...oldSave(), branch: 'blood', cleared: 5, finished: true }, at)).toMatchObject({ cls: '剑士 · 血刃', progress: '第一章 · 已通关' });
+    expect(cardLines({ ...newSave(), started: true }, at)).toEqual({ name: '诺瓦', cls: '剑士 · Lv 1', progress: '第一章 · 打通 0/5 座', played: '上次：12-01 09:05' });
+    expect(cardLines({ ...oldSave(), lv: 14 }, at)).toMatchObject({ name: '阿星', cls: '剑士 · 灵阵师 · Lv 14', progress: '第一章 · 打通 3/5 座' });
+    // a save from before BACKLOG 61 has no level: the card shows the one it will load with (from its first clears)
+    const { lv: _lv, exp: _exp, ...pre } = oldSave();
+    expect(cardLines(pre as Save, at).cls).toBe('剑士 · 灵阵师 · Lv 13');
+    expect(cardLines({ ...pre, branch: 'blood', cleared: 5, finished: true } as Save, at)).toMatchObject({ cls: '剑士 · 血刃 · Lv 20', progress: '第一章 · 已通关' });
   });
 });

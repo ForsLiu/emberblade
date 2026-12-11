@@ -3,12 +3,13 @@ import { game, W, save, writeSave, type Backdrop } from '../logic/state';
 import { continueSlot, newInSlot, roster, useSlot } from '../logic/roster';
 import { installRoster, rosterAct, showRoster } from './roster';
 import { setupDemo } from '../logic/title';
-import { fmt, TXT } from '../logic/text';
+import { fill, fmt, TXT } from '../logic/text';
 import { $ } from './dom';
 import { ui } from './uiState';
 import { showOv, startGame } from './overlays';
 import { showBook, showEquip, showForge, statVars } from './town';
-import { needsMaster, unlocked } from '../logic/rooms';
+import { needsLv, needsMaster, unlocked } from '../logic/rooms';
+import { dungeonLv, heroLv, maxLv, need } from '../logic/level';
 import { forgeOpen } from '../logic/props';
 import { cleanName, PEOPLE } from '../logic/story';
 import { startGate, startTrain } from '../logic/flow';
@@ -67,6 +68,9 @@ export function toTown(): void {
   endTrain(); // and the 训练场 the branch the hero came in with (BACKLOG 49)
   save.started = true; writeSave();
   $('townName').textContent = TXT.townName;
+  // the hero's level and EXP bar (BACKLOG 61): the replay before 发条矿场 is decided here
+  $('townLv').textContent = fill(TXT.level.lv, { 等级: heroLv() });
+  $('townLv').style.setProperty('--exp', `${(heroLv() >= maxLv() ? 1 : Math.min(1, save.exp / need(heroLv()))) * 100}%`);
   $('townMeta').textContent = fmt(TXT.townMeta, { gold: save.gold, ...statVars(), bag: save.bag.length });
   // the forge opens once 布鲁诺 is lit (BACKLOG 26)
   const open = forgeOpen();
@@ -80,11 +84,13 @@ function toSelect(): void {
   const list = $('dgList'); list.textContent = '';
   // Locked dungeons are disabled and marked (the mark is CSS ::after, so the button text stays the name);
   // the newest open one is highlighted
-  const last = Math.min(save.cleared, W.D.dungeons.length - 1);
+  // the highlight is on the newest one the hero can enter: below 发条矿场's level that is 灰烬林 again (BACKLOG 61)
+  let last = -1; W.D.dungeons.forEach((_, i) => { if (unlocked(i)) last = i; });
   W.D.dungeons.forEach((d, i) => {
     const b = document.createElement('button'); b.textContent = d.name; b.dataset.dg = String(i);
-    if (!unlocked(i)) { b.disabled = true; b.dataset.lock = i <= save.cleared && needsMaster(i) ? TXT.trainFirst : TXT.ui.locked; } // 发条矿场 waits for a master (BACKLOG 49b)
-    if (i === last && unlocked(i)) b.className = 'pri'; // a locked 发条矿场 is not highlighted (playtest 49b)
+    // 发条矿场 waits for a master (BACKLOG 49b; only that note when both hold), then the level (BACKLOG 61)
+    if (!unlocked(i)) { b.disabled = true; b.dataset.lock = i > save.cleared ? TXT.ui.locked : needsMaster(i) ? TXT.trainFirst : needsLv(i) ? fill(TXT.level.need, { 等级: dungeonLv(i) }) : TXT.ui.locked; }
+    if (i === last) b.className = 'pri'; // a locked 发条矿场 is not highlighted (playtest 49b)
     list.append(b);
   });
   menu('ovSelect', 'town');

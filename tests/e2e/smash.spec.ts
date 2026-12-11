@@ -13,7 +13,7 @@ test('d: bomb imp slams a bomb at its feet instead of backing away', async ({ br
   await page.click('#ovName button[data-act="nameOk"]');
   await page.click('#ovClass button[data-act="classOk"]');
   for (let n = 0; n < 3; n++) await page.click('#ovStory');
-  await page.evaluate(() => { window.__game.save.cleared = 1; });
+  await page.evaluate(() => { window.__game.save.cleared = 1; window.__game.save.lv = 5; });
   await departTo(page, 1);
   await page.evaluate(() => { window.__game.game.god = true; });
   await expect.poll(() => page.evaluate(() => window.__game.ents.some((e: { kind: string; state: string }) => e.kind === 'imp' && e.state !== 'spawn')), { timeout: 15000 }).toBe(true);

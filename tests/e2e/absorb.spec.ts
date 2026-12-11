@@ -104,7 +104,7 @@ test('m_port: S and D buttons appear only once learned; 旧矿坑\'s card says �
   await page.screenshot({ path: `${SHOTS}/p_absorb_pad_new.png` });
 
   // 黑泥洼 cleared before (as if): 旧矿坑 shows S but not D until its boss falls
-  await page.evaluate(() => { window.__game.save.cleared = 1; window.__game.goto('town'); });
+  await page.evaluate(() => { window.__game.save.cleared = 1; window.__game.save.lv = 5; window.__game.goto('town'); });
   await departTo(page, 1, true);
   await page.waitForTimeout(200);
   expect(await btnShown(page, 'S')).toBe(true); expect(await btnShown(page, 'D')).toBe(false);
