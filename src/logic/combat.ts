@@ -18,12 +18,13 @@ import { freeNext, propHit } from './props';
 import { wakeBoss } from './seat';
 import { dojoRefill, postBreakable, postDown } from './dojo';
 import { has, onLaunch, vulnOf } from './afflict';
+import { heroDmgMult, leechHit } from './blood';
 
 /** Where the hero stands at the start of every room. */
 export const START_X = 90, START_Y = 224;
 export function makeHero(): Hero {
   const H = W.D.hero, hp = heroMaxHp();
-  return { kind: 'hero', team: 0, x: START_X, y: START_Y, z: 0, vx: 0, vy: 0, vz: 0, face: 1, hp, maxHp: hp, mp: H.mp, maxMp: H.mp, state: 'idle', st: 0, move: null, mkey: null, mt: 0, hitDone: new Set(), stun: 0, flash: 0, inv: 0, airAtk: false, cds: { A: 0, S: 0, D: 0, F: 0, Q: 0, W: 0, E: 0, R: 0, T: 0, G: 0 }, backCd: 0, w: 16, h: 40, km: 1, lm: 1, juggle: 0, anim: 0, jvx: 0, jvy: 0, multiT: 0, slammed: false, waved: false, cast: 0 };
+  return { kind: 'hero', team: 0, x: START_X, y: START_Y, z: 0, vx: 0, vy: 0, vz: 0, face: 1, hp, maxHp: hp, mp: H.mp, maxMp: H.mp, state: 'idle', st: 0, move: null, mkey: null, mt: 0, hitDone: new Set(), stun: 0, flash: 0, inv: 0, airAtk: false, cds: { A: 0, S: 0, D: 0, F: 0, Q: 0, W: 0, E: 0, R: 0, T: 0, G: 0 }, backCd: 0, w: 16, h: 40, km: 1, lm: 1, juggle: 0, anim: 0, jvx: 0, jvy: 0, multiT: 0, slammed: false, waved: false, cast: 0, once: new Set() };
 }
 /** A monster of kind `type`; a boss is `bid` from data/bosses.json (default: the current dungeon's), with its own final HP and attack. */
 export function makeMon(type: MonKind, x: number, y: number, bid = bossId()): Mon {
@@ -59,9 +60,12 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   const D = W.D, hero = W.hero, fromHero = a.team === 0;
   let dmg = (fromHero ? heroAtk() : a.atk!) * (h.mult || 1) * rnd(0.92, 1.08), crit = false;
   if (fromHero && random() < heroCrit()) { crit = true; dmg *= D.hero.critDmg; }
-  if (fromHero && t.kind !== 'hero') dmg *= 1 + vulnOf(t); // poison and break (BACKLOG 45)
+  const key = src ?? hero?.mkey ?? 'other';
+  if (fromHero && t.kind !== 'hero') dmg *= (1 + vulnOf(t)) * heroDmgMult(key); // poison and break (BACKLOG 45); 血怒 and 裂骨斩 (BACKLOG 46)
   const post = t.kind === 'dummy', endless = t.kind === 'post' && t.post?.hp === null; // a 修炼场 post with unlimited HP counts the damage number (BACKLOG 41)
-  dmg = Math.max(1, Math.round(dmg)); if (fromHero && !post) recordDmg(src ?? hero?.mkey ?? 'other', endless ? dmg : Math.min(dmg, Math.max(0, t.hp))); if (!endless) t.hp -= dmg; t.flash = 0.1; if (t === hero && game.god && t.hp < 1) t.hp = 1;
+  dmg = Math.max(1, Math.round(dmg)); if (fromHero && !post) recordDmg(key, endless ? dmg : Math.min(dmg, Math.max(0, t.hp)));
+  if (fromHero && !post && t.kind !== 'hero') { leechHit(t as Mon, key, dmg, cast ?? hero?.cast ?? 0); } // 饮血 (BACKLOG 46)
+  if (!endless) t.hp -= dmg; t.flash = 0.1; if (t === hero && game.god && t.hp < 1) t.hp = 1;
   if (t === hero && dojoRefill(hero)) { /* the 修炼场: no fall, the bar fills up again */ }
   const dir = t.x >= srcX ? 1 : -1;
   addNum(t, dmg, fromHero ? (crit ? 'crit' : 'dmg') : 'hurt');
@@ -126,10 +130,11 @@ export function kill(e: Actor, dir: number): void {
 }
 
 /** One melee hit from `e` with box `h.box`; `multi` marks a multi-hit tick (lighter hit-stop). */
-export function meleeHits(e: Actor, h: HitSpec & { box: Box }, multi: boolean): boolean {
+/** `once`: enemies already struck this cast are skipped, and the ones struck now are added (a `once` multi-hit, BACKLOG 46). */
+export function meleeHits(e: Actor, h: HitSpec & { box: Box }, multi: boolean, once?: Set<Actor>): boolean {
   let any = false; dbgBox(e, h.box, multi ? 0.1 : 0.16);
   const hero = W.hero;
-  if (e.team === 0) { const hh = multi ? Object.assign({}, h, { stop: 0.025 }) : h; for (const m of W.ents) { if (!m.dead && boxHit(e, h.box, m) && hitTarget(e, m, hh, e.x)) any = true; } }
+  if (e.team === 0) { const hh = multi ? Object.assign({}, h, { stop: 0.025 }) : h; for (const m of W.ents) { if (!m.dead && !once?.has(m) && boxHit(e, h.box, m) && hitTarget(e, m, hh, e.x)) { any = true; once?.add(m); } } }
   else if (hero && !hero.dead && boxHit(e, h.box, hero)) any = hitTarget(e, hero, h, e.x);
   return any;
 }

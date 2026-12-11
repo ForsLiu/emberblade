@@ -1,0 +1,92 @@
+// 血刃 (BACKLOG 46, SPEC M3 5.): the core passives 血怒 (rage: more damage and faster moves at low HP), 血祭 (skills that
+// cost HP) and 饮血 (skill hits heal), plus the per-skill extras `lowHp` (裂骨斩) and `heal` (饮血突进). All numbers come
+// from data/branches.json; a branch without a `core.rage` / `core.leech` simply gets none of this.
+import { fxRandom } from './rng';
+import { addNum, arcFx, burst } from './fx';
+import { save, W } from './state';
+import { branchData, branchSkill, isBranchKey, isSkillKey } from './branch';
+import { branchTally } from './stats';
+import type { MeleeHit } from './data';
+import type { Hero, Mon } from './types';
+
+const BLOOD = '#b3202a', WINE = '#6e1a2a';
+/** Looks only (mist, drops): the fx stream, so they never change a seeded run. */
+const rnd = (a: number, b: number): number => a + fxRandom() * (b - a);
+
+/** The rage tier the hero is in: 0 none, else 1 + the index of the lowest `below` its HP share is under. */
+export function rageTier(h: Hero | null = W.hero): number {
+  const r = branchData()?.core?.rage; if (!r || !h || h.dead) return 0;
+  const f = h.hp / h.maxHp; let tier = 0, lo = Infinity;
+  r.forEach((x, i) => { if (f < x.below && x.below < lo) { lo = x.below; tier = i + 1; } });
+  return tier;
+}
+const rage = (h: Hero | null) => { const t = rageTier(h); return t ? branchData()!.core!.rage![t - 1] : null; };
+
+/** 血怒's move-speed multiplier: the hero's move clock runs this much faster (cooldowns do not). */
+export const heroHaste = (h: Hero): number => rage(h)?.haste ?? 1;
+
+/** Multiplier on a hero hit from move `key`: 血怒's damage, times a `lowHp` skill's (1 + lowHp × share of HP lost). */
+export function heroDmgMult(key: string | null | undefined): number {
+  const h = W.hero; if (!h) return 1;
+  let m = rage(h)?.dmg ?? 1;
+  const s = key && isBranchKey(key) ? branchSkill(key) : undefined;
+  if (s?.lowHp) m *= 1 + s.lowHp * Math.max(0, 1 - h.hp / h.maxHp);
+  return m;
+}
+
+/** Heals the hero by `v` (never past max HP); counts it and pops a number when it is at least 1. */
+function heal(h: Hero, v: number): void {
+  const got = Math.min(v, h.maxHp - h.hp); if (got <= 0) return;
+  h.hp += got; branchTally.healed += got;
+  if (got >= 1) addNum(h, '+' + Math.round(got), 'heal');
+}
+
+/** 血祭: a skill with `hp` takes that share of max HP, never below 1; at 1 HP it is free. */
+export function payHp(h: Hero, k: string): void {
+  const s = isBranchKey(k) ? branchSkill(k) : undefined; if (!s?.hp || h.hp <= 1) return;
+  const before = h.hp; h.hp = Math.max(1, h.hp - Math.round(h.maxHp * s.hp));
+  branchTally.hpSpent += before - h.hp;
+  // the bandage runes flare and a few blood-red drops float up (docs/ART.md 血祭)
+  for (let i = 0; i < 6; i++) W.parts.push({ t: 'ember', x: h.x + rnd(-6, 6), y: h.y, z: rnd(14, 30), vx: rnd(-10, 10), vz: rnd(30, 60), life: 0.6, max: 0.6, size: 2, col: BLOOD });
+}
+
+/** 饮血 so far in one cast: the cast number and what it healed (one cast heals at most `leechCap` of max HP). */
+const leech = { cast: -1, got: 0 };
+
+/** 饮血: a skill hit (A–F, Q–G; not the attack chain, not damage over time) heals `leech` of its damage, up to the cast's cap. */
+export function leechHit(t: Mon, key: string, dmg: number, cast: number): void {
+  if (isBranchKey(key) && branchSkill(key)?.heal) bloodSplash(t);
+  const C = branchData()?.core, h = W.hero; if (!C?.leech || !h || h.dead || !isSkillKey(key)) return;
+  if (leech.cast !== cast) { leech.cast = cast; leech.got = 0; }
+  const v = Math.min(dmg * C.leech, h.maxHp * (C.leechCap ?? 1) - leech.got); if (v <= 0) return;
+  leech.got += v; heal(h, v);
+  // blood-red motes fly from the struck enemy back to the hero's chest (docs/ART.md 饮血)
+  const L = 0.3, z = t.z + t.h * 0.5;
+  for (let i = 0; i < 3; i++) W.parts.push({ t: 'ember', x: t.x + rnd(-4, 4), y: t.y, z: z + rnd(-4, 4), vx: (h.x - t.x) / L, vy: (h.y - t.y) / L, vz: (h.z + 24 - z) / L, life: L, max: L, size: 2, col: BLOOD });
+}
+
+/** A `heal` skill (饮血突进) hit `fresh` new enemies, `before` of them earlier this cast: heal for each up to `healMax`. */
+export function healHits(h: Hero, k: string, before: number, fresh: number): void {
+  const s = isBranchKey(k) ? branchSkill(k) : undefined; if (!s?.heal || fresh <= 0) return;
+  const max = s.healMax ?? Infinity, n = Math.min(before + fresh, max) - Math.min(before, max);
+  if (n > 0) heal(h, h.maxHp * s.heal * n);
+}
+
+/** Each step: counts the time in rage (stats) and lets blood-red mist rise around the hero, thicker in the deeper tier. */
+export function bloodTick(h: Hero, dt: number): void {
+  const tier = rageTier(h); if (!tier) return;
+  branchTally.rageT += dt;
+  if (fxRandom() < (tier === 1 ? 6 : 16) * dt) {
+    W.parts.push({ t: 'smoke', x: h.x + rnd(-9, 9), y: h.y + rnd(-2, 2), z: rnd(2, 26), vx: rnd(-6, 6), vz: rnd(14, 28), life: 0.9, max: 0.9, size: 2, col: fxRandom() < 0.5 ? BLOOD : WINE });
+  }
+}
+
+/** Blood dots splash off an enemy struck by a `heal` skill (饮血突进, docs/ART.md). */
+function bloodSplash(t: Mon): void { burst(t.x, t.y, t.z + t.h * 0.5, 5, BLOOD, 70, 0.35, 2); }
+
+/** 血刃's own look for a skill hit (docs/ART.md 剑士分支的技能特效): 裂骨斩 swings a blood-red arc and cracks the ground where it lands. */
+export function bloodSlash(h: Hero, k: string | null, hit: MeleeHit): void {
+  if (save.branch !== 'blood' || k !== 'Q') return;
+  arcFx(h.x + h.face * 6, h.y, h.z + 22, h.face, 34, -2.4, 1.3, BLOOD, 0.22, 5);
+  W.parts.push({ t: 'crack', x: h.x + h.face * (hit.box[1] - 10), y: h.y, z: 0, face: h.face, life: 0.9, max: 0.9, col: BLOOD });
+}

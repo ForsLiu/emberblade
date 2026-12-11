@@ -30,6 +30,7 @@ import { bookView } from './logic/book';
 import { addPost, dojoExport, dojoInfo, resetDojo, selectPost, setGear, setHeroSw, setLv, setPost, type DojoHero } from './logic/dojo';
 import { dojoBranch, enterDojo, leave as leaveDojo, sync as syncDojo } from './ui/dojo';
 import { fixBranch } from './logic/branch';
+import { rageTier } from './logic/blood';
 import type { BranchId } from './logic/data';
 import { armTimer, clearDojoStats, dojoStats, type DojoStats } from './logic/dojoStats';
 import { startRun, type RunOpts } from './logic/dojoRun';
@@ -64,7 +65,7 @@ function state() {
     // BACKLOG 36: the hero's name (the saved one, or 诺瓦)
     name: heroName(),
     // BACKLOG 43: the base class picked on 新游戏; BACKLOG 44: the branch (null before changing class)
-    cls: save.cls, branch: save.branch,
+    cls: save.cls, branch: save.branch, rage: rageTier(), // BACKLOG 46: 血怒 tier 0 / 1 / 2
     // BACKLOG 37: the gate scene 「请帖」 (progress, the banner pole, the letter, everyone standing there with their facing)
     gate: game.gate ? { ...game.gate, ...gateCast() } : null,
     // BACKLOG 41: the 修炼场 (posts and their settings, hero switches, how often the HP ran out), null outside it

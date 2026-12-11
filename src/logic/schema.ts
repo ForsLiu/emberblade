@@ -12,7 +12,8 @@ const Box = z.tuple([num, num, num, num, num]);
 const hitFields = { mult: opt, knock: opt, lift: opt, stun: opt, stop: opt, shake: opt, heavy: z.boolean().optional() };
 const HitSpec = z.object(hitFields);
 const MeleeHit = z.object({ t: num, box: Box, ...hitFields });
-const MultiSpec = z.object({ from: num, to: num, every: num, box: Box, ...hitFields });
+/** `once`: each enemy is hit at most once per cast (饮血突进, BACKLOG 46). */
+const MultiSpec = z.object({ from: num, to: num, every: num, box: Box, once: z.boolean().optional(), ...hitFields });
 const WaveSpec = z.object({ t: num, speed: num, range: num, ...hitFields });
 const SlamSpec = z.object({ mult: num, range: num, depth: num, lift: num, heavy: z.boolean().optional(), wave: z.object({ mult: num, speed: num, range: num }).optional() });
 /** A move or skill. Times are in seconds from the start of the move. */
@@ -38,11 +39,29 @@ export const BRANCH_IDS = ['blood', 'rune', 'saint'] as const;
  * A branch skill (data/branches.json): `name` and `from` always; the effect fields come task by task (BACKLOG 46–58).
  * Once it has any (`dur`), it is a whole skill: `cancel`, `mp`, `cd`, `armor` and `inv` must all be written.
  */
-const BranchSkill = z.object({ ...moveFields, name: z.string().min(1), dur: opt, cancel: opt, mp: opt, cd: opt, from: z.enum(BRANCH_FROM) }).superRefine((k, ctx) => {
+const BranchSkill = z.object({ ...moveFields, name: z.string().min(1), dur: opt, cancel: opt, mp: opt, cd: opt, from: z.enum(BRANCH_FROM),
+  /**
+   * BACKLOG 46 (血刃): `hp` costs that share of max HP instead of mana (血祭); `lowHp` multiplies the damage by
+   * (1 + lowHp × the share of HP lost); `heal` heals that share of max HP per enemy hit, for at most `healMax` enemies a cast.
+   */
+  hp: prob.optional(), lowHp: num.min(0).optional(), heal: prob.optional(), healMax: num.int().min(0).optional() }).superRefine((k, ctx) => {
   if (k.dur === undefined) return;
   for (const f of ['cancel', 'mp', 'cd', 'armor', 'inv'] as const) if (k[f] === undefined) ctx.addIssue({ code: 'custom', path: [f], message: '没有填（有效果的技能要写全 cancel、mp、cd、armor、inv）' });
 });
+/**
+ * A branch's core passives (SPEC M3 5.–7.), each branch writing its own. 血刃: `rage` tiers (below that share of max HP:
+ * damage and move-speed multipliers; the lowest `below` that applies wins), `leech` (share of a skill hit's damage healed)
+ * and `leechCap` (share of max HP one cast can heal that way).
+ */
+const RageTier = z.object({ below: prob, dmg: num.min(1), haste: num.min(1) });
+const BranchCore = z.object({ rage: z.array(RageTier).optional(), leech: prob.optional(), leechCap: prob.optional() });
+/**
+ * Auto-fight rules (SPEC M3 10.). 血刃: 裂骨斩 (Q) while HP is above `cleaveAbove`; 饮血突进 (W) below `dashBelow`, or with
+ * `dashCrowd`+ enemies within `dashReach` px in front.
+ */
+const BranchBot = z.object({ cleaveAbove: prob.optional(), dashBelow: prob.optional(), dashCrowd: num.int().min(1).optional(), dashReach: num.min(0).optional() });
 const Branch = z.object({ name: z.string().min(1), master: z.string().min(1), line: z.string().min(1), col: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+  core: BranchCore.optional(), bot: BranchBot.optional(),
   skills: z.object({ Q: BranchSkill, W: BranchSkill, E: BranchSkill, R: BranchSkill, T: BranchSkill, G: BranchSkill }) });
 const HeroData = z.object({ name: z.string(), hp: num, mp: num, atk: num, mpRegen: num, walk: num, depthWalk: num, run: num, jump: num, crit: prob, critDmg: num,
   /** Invincibility after getting up (s, docs/PILLARS.md 状态提示). */

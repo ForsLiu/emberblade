@@ -40,6 +40,8 @@ export interface Hero extends ActorBase {
   multiT: number; slammed: boolean; waved: boolean;
   /** Counts the hero's moves: a story prop counts one hit per move (BACKLOG 26). */
   cast: number;
+  /** Enemies the current move's `once` multi-hit already struck (饮血突进, BACKLOG 46). */
+  once: Set<Actor>;
 }
 
 export interface Mon extends ActorBase {
@@ -110,7 +112,9 @@ interface PartBase extends Pos { life: number; max: number; col: string }
 export interface Mote extends PartBase { t: 'spark' | 'dust' | 'ember' | 'smoke'; vx: number; vy?: number; vz: number; size: number; g?: number }
 export interface ArcFx extends PartBase { t: 'arc'; face: number; r: number; a0: number; a1: number; w: number }
 export interface RingFx extends PartBase { t: 'ringfx'; r: number; vr: number }
-export type Part = Mote | ArcFx | RingFx;
+/** A blood-red bone crack on the ground where 裂骨斩 lands (BACKLOG 46); drawn on the floor layer. */
+export interface CrackFx extends PartBase { t: 'crack'; face: number }
+export type Part = Mote | ArcFx | RingFx | CrackFx;
 
 /** `bleed`, `burn`, `poison`: a damage-over-time tick (BACKLOG 45), smaller and in the ailment's colour. */
 export type NumKind = 'dmg' | 'crit' | 'hurt' | 'heal' | 'mp' | 'gold' | 'note' | 'brk' | 'bleed' | 'burn' | 'poison';
