@@ -553,5 +553,6 @@ AI 拿不准的设计问题写在这里，并先按“默认做法”继续做�
   - 剑灵附体的名字（`剑灵附体`，CLASS.md）放进 `branches.json` 的 `rune.core.ghost.name`，`stats().moves.ghost.name`、修炼场面板和 `npm run dojo` 都显示这个名字。
   - 自动战斗放阵还要求身前 120 像素（`rune.bot.reach`）里有敌人，不对空地放；几种阵按 Q→E→T 轮着放（现在只有 Q）。
   - 镇魂斩的光柱用幽蓝白，阵里的亡灵脸用半透明幽蓝白；HUD 四个小圈放在魔力条下面靠右（左边是金币）。
+  - 法阵的起阵和引爆只打会战斗的东西，打不到 M2 的 `dummy` 试招木桩（修炼场的 `post` 能打）；49 训练场如果用 `dummy` 当试招木桩，要让法阵也算上它。
   - `src/logic/schema.ts` 超过 400 行，把共用的字段拆到 `schemaBase.ts`、分支的拆到 `branchSchema.ts`，内容没改。
 - 回答：

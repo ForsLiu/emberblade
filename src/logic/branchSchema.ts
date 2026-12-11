@@ -6,13 +6,13 @@ import { num, opt, prob, Box, hitFields, HitSpec, moveFields } from './schemaBas
 export const BRANCH_KEYS = ['Q', 'W', 'E', 'R', 'T', 'G'] as const;
 export const BRANCH_FROM = ['class', 'foreman', 'baul', 'ch2'] as const;
 export const BRANCH_IDS = ['blood', 'rune', 'saint'] as const;
+/** The ailments of data/status.json (SPEC M3 4.); keep in step with its keys. */
+export const AIL = z.enum(['slow', 'freeze', 'bind', 'bleed', 'burn', 'poison', 'break']);
+export const CircleSkill = z.object({ t: num, kind: z.enum(['ice', 'fire', 'plague']), erupt: HitSpec, status: AIL, freeze: prob.optional() });
 /**
  * A branch skill (data/branches.json): `name` and `from` always; the effect fields come task by task (BACKLOG 46–58).
  * Once it has any (`dur`), it is a whole skill: `cancel`, `mp`, `cd`, `armor` and `inv` must all be written.
  */
-/** The ailments of data/status.json (SPEC M3 4.). */
-export const AIL = z.enum(['slow', 'freeze', 'bind', 'bleed', 'burn', 'poison', 'break']);
-export const CircleSkill = z.object({ t: num, kind: z.enum(['ice', 'fire', 'plague']), erupt: HitSpec, status: AIL, freeze: prob.optional() });
 export const BranchSkill = z.object({ ...moveFields, name: z.string().min(1), dur: opt, cancel: opt, mp: opt, cd: opt, from: z.enum(BRANCH_FROM),
   /**
    * BACKLOG 46 (血刃): `hp` costs that share of max HP instead of mana (血祭); `lowHp` multiplies the damage by
