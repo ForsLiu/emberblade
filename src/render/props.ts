@@ -4,7 +4,7 @@
 import { DARK_GOLD, LAMP_ORANGE } from '../logic/consts';
 import { game, W } from '../logic/state';
 import { clamp } from '../logic/util';
-import { STATUE_GREY } from '../logic/props';
+import { STATUE_GREY, seatProgress } from '../logic/props';
 import type { Mon } from '../logic/types';
 import { g, px, ell } from './gfx';
 import { drawPlan } from './harold';
@@ -116,6 +116,13 @@ function seat(e: Mon, sx: number, sy: number): void {
   px(sx - w / 2, sy - h, 3, h, '#4a2a1a'); px(sx - w / 2, sy - h, w, 4, '#4a2a1a');
   px(sx - w / 2 + 2, sy - 12, w - 4, 4, '#6a1a2a'); px(sx - w / 2 + 2, sy - 8, 2, 8, '#4a2a1a'); px(sx + w / 2 - 4, sy - 8, 2, 8, '#4a2a1a');
   ell(sx - w / 2 + 2, sy - h + 8, 3, 3, BRASS);
+  // sitting down fills a brass ring on the floor in front of the chair in props.json `sit` s (BACKLOG 54)
+  const k = seatProgress(e);
+  if (k > 0) {
+    g.lineWidth = 2;
+    g.strokeStyle = 'rgba(40,30,20,.6)'; g.beginPath(); g.ellipse(sx, sy + 2, 16, 6, 0, 0, Math.PI * 2); g.stroke();
+    g.strokeStyle = BRASS; g.beginPath(); g.ellipse(sx, sy + 2, 16, 6, 0, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); g.stroke();
+  }
 }
 
 /** Draws prop `e` with its foot at `sx, sy`. */

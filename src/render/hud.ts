@@ -80,7 +80,14 @@ export function drawNums(): void {
 }
 
 export function drawBanner(): void {
-  if (game.banner) { const b = game.banner, a = b.t < 0.2 ? b.t / 0.2 : b.t > 1.7 ? 1 - (b.t - 1.7) / 0.5 : 1, sc = b.t < 0.2 ? 1.3 - b.t * 1.5 : 1; cx.globalAlpha = clamp(a, 0, 1); T(b.text, view.w / 2, view.top + 96, 16 * sc, '#ffdcae', 'center', 900); cx.globalAlpha = 1; }
+  hudInfo.banner = null;
+  if (game.banner) {
+    // portrait: the narrow view puts the boss's speech bubble where the banner would be, so the banner goes to the
+    // bottom edge of the scene there (BACKLOG 54)
+    const b = game.banner, a = b.t < 0.2 ? b.t / 0.2 : b.t > 1.7 ? 1 - (b.t - 1.7) / 0.5 : 1, sc = b.t < 0.2 ? 1.3 - b.t * 1.5 : 1, by = view.top ? view.top + VH - 18 : 96;
+    cx.globalAlpha = clamp(a, 0, 1); T(b.text, view.w / 2, by, 16 * sc, '#ffdcae', 'center', 900); cx.globalAlpha = 1;
+    hudInfo.banner = { y: view.topPx + (by - 11) * view.css, h: 22 * view.css };
+  }
   game.msgs.forEach((m, i) => { cx.globalAlpha = clamp(m.t > 2.6 ? 1 - (m.t - 2.6) / 0.6 : 1, 0, 1); T(m.text, view.w / 2, view.top + (game.boss ? 40 : 30) + i * 11, 7, m.col, 'center', 800); });
   cx.globalAlpha = 1;
   // the hint shows only when the door takes the hero: not while a star core is still to be absorbed (logic/flow.ts)
@@ -92,6 +99,8 @@ export const hudInfo = {
   bossArrow: null as { x: number; y: number; dir: 'l' | 'r' | 'd' } | null,
   /** The top bar (boss or focused monster) in CSS px, null when none was drawn. */
   bossBar: null as { x: number; y: number; w: number; h: number } | null,
+  /** The banner text's band (top and height in CSS px, full width), null when none was drawn. */
+  banner: null as { y: number; h: number } | null,
 };
 /**
  * Touch layouts: when the boss is off the view or its body centre is behind the touch buttons, a small dark gold

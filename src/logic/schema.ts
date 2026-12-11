@@ -65,13 +65,13 @@ export const BOSS_STATES = ['idle', 'walk', 'wind', 'act', 'recover', 'flinch', 
 /**
  * A boss move: an attack plus `do` (executor), `part` (the body part or thing it is done with, docs/ART.md card), `sig`
  * signature move, `rage` only in rage, `weight` chance of being picked among the moves in reach, `freq` the least share of
- * all its wind-ups the walking bot must see; the rest (count, spread, from, marks, step, stagger, safe, safeW, range,
- * frees) belong to the executors added with each boss; `col` the colour of a beam or shock ring (default fire red).
+ * all its wind-ups the walking bot must see; the rest (count, spread, from, marks, step, stagger, safe, safeW, safeNear,
+ * range, frees) belong to the executors added with each boss; `col` the colour of a beam or shock ring (default fire red).
  */
 const BossAttack = AttackData.extend({
   do: z.enum(BOSS_DO), part: z.string(), sig: z.boolean().optional(), rage: z.boolean().optional(), weight: num.positive(), freq: prob,
   count: opt, spread: opt, from: z.enum(['self', 'hero', 'floor']).optional(), marks: z.array(z.tuple([num, num])).optional(),
-  step: opt, stagger: opt, safe: opt, safeW: opt, range: opt, frees: z.boolean().optional(), col: Color.optional(),
+  step: opt, stagger: opt, safe: opt, safeW: opt, safeNear: opt, range: opt, frees: z.boolean().optional(), col: Color.optional(),
 });
 /**
  * One boss (data/bosses.json). HP and attack are final (dungeon multipliers do not apply). Hits push it back by `push` /

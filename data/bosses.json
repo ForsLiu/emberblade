@@ -61,6 +61,6 @@
     "attacks": {
       "volley": {"kind": "projectile", "do": "lob", "part": "小炮", "sig": true, "wind": 0.7, "rageWind": 0.6, "delay": 1.0, "recover": 1.2, "rageRecover": 0.6, "minReach": 0, "reach": 320, "count": 2, "spread": 40, "radius": 34, "hitDepth": 14, "top": 30, "jitter": [10, 6], "weight": 2, "freq": 0.25, "cd": [0.6, 1.3], "hit": {"mult": 1, "knock": 150, "lift": 200, "stun": 0.55}},
       "ram": {"kind": "line", "do": "dash", "part": "蒸汽王座", "wind": 0.9, "rageWind": 0.8, "recover": 1.4, "rageRecover": 0.75, "minReach": 100, "depth": 48, "speed": 280, "time": 1.2, "wall": 50, "box": [0, 44, 22, 0, 60], "weight": 4, "freq": 0.15, "cd": [0.8, 1.4], "hit": {"mult": 1, "knock": 220, "lift": 200, "stun": 0.6}},
-      "barrage": {"kind": "screen", "do": "marks", "part": "小炮", "rage": true, "wind": 1.4, "rageWind": 1.4, "delay": 0, "recover": 1.2, "rageRecover": 1.2, "from": "floor", "step": 56, "safe": 2, "safeW": 64, "stagger": 0.08, "radius": 30, "hitDepth": 36, "top": 30, "weight": 3, "freq": 0.06, "cd": [0.8, 1.4], "hit": {"mult": 0.9, "knock": 140, "lift": 200, "stun": 0.5}}
+      "barrage": {"kind": "screen", "do": "marks", "part": "小炮", "rage": true, "wind": 1.4, "rageWind": 1.4, "delay": 0, "recover": 1.2, "rageRecover": 1.2, "from": "floor", "step": 56, "safe": 2, "safeW": 64, "safeNear": 80, "stagger": 0.08, "radius": 30, "hitDepth": 36, "top": 30, "weight": 3, "freq": 0.06, "cd": [0.8, 1.4], "hit": {"mult": 0.9, "knock": 140, "lift": 200, "stun": 0.5}}
     } }
 }

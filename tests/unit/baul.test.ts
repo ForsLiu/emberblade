@@ -13,12 +13,12 @@ import { beforeSeat, resetRun, skipToRoom, tick } from '../../src/logic/flow';
 import { rooms } from '../../src/logic/rooms';
 import { go, hitTarget, makeMon, START_X } from '../../src/logic/combat';
 import { bossWarning } from '../../src/logic/boss';
-import { propsInRoom } from '../../src/logic/props';
-import { fixSeed } from '../../src/logic/rng';
+import { propsInRoom, seatProgress } from '../../src/logic/props';
+import { fixSeed, random, setSeed } from '../../src/logic/rng';
 import { runStats } from '../../src/logic/stats';
 import { storyLine } from '../../src/logic/story';
 import { inEllipse } from '../../src/logic/zones';
-import { markZone } from '../../src/logic/marks';
+import { gaps, markZone, placeMarks } from '../../src/logic/marks';
 import type { Mon } from '../../src/logic/types';
 
 function fresh(cleared = 4): void {
@@ -74,6 +74,14 @@ describe('the seat (上座)', () => {
     expect(game.mode).toBe('sign'); expect(save.flags.sat_down).toBe(true);
     // the run waits under the card
     const t = game.stats.t; run(1); expect(game.stats.t).toBe(t);
+  });
+
+  it('the progress ring fills from 0 to 1 with the time stood in the seat, and empties on stepping out (BACKLOG 54)', () => {
+    bossRoom(); const s = seat()!;
+    expect(seatProgress(s)).toBe(0);
+    for (const sec of [0.25, 0.5, 0.75]) { sitFor(0.25); expect(seatProgress(s)).toBeCloseTo(sec / W.D.props.sit, 1); }
+    W.hero!.x = 400; run(0.1); expect(seatProgress(s)).toBe(0);
+    sitFor(W.D.props.sit + 0.1); expect(game.mode).toBe('sign'); expect(seatProgress(s)).toBe(0);
   });
 
   it('回到落座之前: back at the entrance with the HP and MP of entering the room, the boss seated again, sat_down kept', () => {
@@ -149,6 +157,32 @@ describe('炮火覆盖 (marks from the floor)', () => {
     h.x = m.x; h.y = m.y;
     run(4, () => { if (h.state === 'idle' || h.state === 'walk') { h.x = m.x; h.y = m.y; } return b.state === 'recover'; });
     expect(game.stats.dmgTaken).toBeGreaterThan(0);
+  });
+});
+
+describe('炮火覆盖 always leaves a gap near the hero (BACKLOG 54)', () => {
+  it('100 times (fixed seed, the hero anywhere): one gap centre within 80 px of the hero, inside the room, left open by every spot', () => {
+    const A = W.D.bosses.baul.attacks.barrage, mid = (ROOM.top + ROOM.bot) / 2;
+    expect(A.safeNear).toBe(80);
+    fixSeed(54); const b = baul();
+    for (let i = 0; i < 100; i++) {
+      const hx = 20 + random() * (ROOM.w - 40);
+      W.hero!.x = hx;
+      const cs = gaps(A, hx);
+      expect(cs.length).toBe(A.safe);
+      const near = cs.filter((c) => Math.abs(c - hx) <= 80);
+      expect(near.length, `hero ${hx}`).toBeGreaterThanOrEqual(1);
+      for (const c of near) {
+        expect(c - A.safeW! / 2).toBeGreaterThanOrEqual(0); expect(c + A.safeW! / 2).toBeLessThanOrEqual(ROOM.w);
+      }
+    }
+    // and placed for real: the spots leave the gap near the hero open
+    for (let i = 0; i < 20; i++) {
+      W.hero!.x = 20 + random() * (ROOM.w - 40);
+      setSeed(100 + i); const c = gaps(A, W.hero!.x)[0];
+      setSeed(100 + i); const mk = placeMarks(b, A);
+      for (let x = c - A.safeW! / 2 + 1; x <= c + A.safeW! / 2 - 1; x++) expect(mk.some((m) => inEllipse(markZone(m, A), x, mid)), `x ${x}`).toBe(false);
+    }
   });
 });
 

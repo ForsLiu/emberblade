@@ -60,8 +60,17 @@ async function run(page: Page, tag: string, tap: boolean): Promise<string[]> {
   // 鲍尔 seated at the far end of the table, offering the seat
   await expect.poll(() => page.evaluate(() => window.__game.game.boss?.state ?? null), { timeout: 10000 }).toBe('seated');
   await expect.poll(() => bubbleKey(page), { timeout: 5000 }).toBe('d5.offer');
+  if (tag === 'p') {
+    // portrait: the boss banner sits at the bottom of the scene, clear of 鲍尔's bubble (BACKLOG 54)
+    const r = await page.evaluate(() => ({ banner: window.__game.bannerBox, bubble: window.__game.state().bubble }));
+    expect(r.banner).not.toBeNull();
+    expect(r.banner!.y >= r.bubble!.y + r.bubble!.h || r.banner!.y + r.banner!.h <= r.bubble!.y).toBe(true);
+    await page.screenshot({ path: `${SHOTS}/p_baul_banner.png` });
+  }
   const hp0 = await page.evaluate(() => { const G = window.__game, h = G.hero; h.hp = Math.round(h.maxHp * 0.6); return { hp: G.game.roomStart.hp, mp: G.game.roomStart.mp }; });
   await walkIntoSeat(page);
+  // the ring in front of the chair fills while standing there (BACKLOG 54)
+  await expect.poll(() => page.evaluate(() => { const G = window.__game, s = G.ents.find((e: any) => e.prop?.kind === 'seat'); return s.prop.t / G.D.props.sit; }), { timeout: 2000, intervals: [30] }).toBeGreaterThan(0.3);
   await page.screenshot({ path: `${SHOTS}/${tag}_baul_seat.png` });
   // a second in the seat: 《招牌》
   await expect(page.locator('#ovSign')).toHaveClass(/show/, { timeout: 4000 });

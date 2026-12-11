@@ -95,7 +95,7 @@ function gateCast() {
 export function installDebugApi(win: { __game?: unknown }): void {
   win.__game = {
     // live references (the e2e tests poke at these)
-    get game() { return game; }, get bossArrow() { return hudInfo.bossArrow; }, get bossBar() { return hudInfo.bossBar; },
+    get game() { return game; }, get bossArrow() { return hudInfo.bossArrow; }, get bossBar() { return hudInfo.bossBar; }, get bannerBox() { return hudInfo.banner; },
     /** What the canvas shows (logical px): width, HUD strip height, crop column; see render/screen.ts. */
     get view() { return { ...view }; }, get hero() { return W.hero; }, get ents() { return W.ents; }, get projs() { return W.projs; }, get items() { return W.items; }, get D() { return W.D; }, get dbg() { return dbg; },
     save, inp, hitTarget, startGame,

@@ -163,5 +163,8 @@ export function updateProp(e: Mon, dt: number): void {
   }
 }
 
+/** How far sitting down has filled (0 to 1): the time stood in the seat over props.json `sit` (BACKLOG 54: drawn as a ring in front of the chair). */
+export const seatProgress = (e: Mon): number => (e.prop?.kind === 'seat' && e.state === 'idle' && W.D.props.sit > 0 ? Math.min(1, e.prop.t / W.D.props.sit) : 0);
+
 /** Whether the forge is open: the person named by props.json `forge` (布鲁诺) has been lit. */
 export const forgeOpen = (): boolean => !!save.flags.rescued[W.D.props.forge];
