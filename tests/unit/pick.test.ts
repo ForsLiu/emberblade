@@ -112,8 +112,18 @@ describe('picking a master', () => {
     const m = master('ulf'); hero().x = m.x + 10; tick(STEP);
     expect(game.train!.near).toBeNull(); expect(save.branch).toBe('saint');
     walkIntoDoor();
-    expect(done).toBe(1); expect(picks).toBe(1); expect(game.train).toBeNull(); expect(save.branch).toBe('saint');
+    expect(done).toBe(1); expect(picks).toBe(1);
+    expect(save.flags.seen).toContain('m3.reply'); expect(game.train).toBeNull(); expect(save.branch).toBe('saint');
     expect(guideKey(save)).toBe('town.d3'); // 玛格: the mine
+  });
+
+  it('walking straight into the door after picking waits there until 乌尔夫 and the hero have both spoken', () => {
+    walkIntoDoor(); pickMaster('blood');
+    let saw = false;
+    keys.ArrowRight = true;
+    for (let i = 0; i < 60 * 30 && game.train; i++) { tick(STEP); if (game.talk[0]?.key === 'm3.reply') saw = true; }
+    keys.ArrowRight = false;
+    expect(saw).toBe(true); expect(done).toBe(1);
   });
 
   it('every pick line is in story.json and said by its master; m3.reply by the hero', () => {

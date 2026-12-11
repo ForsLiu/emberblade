@@ -98,7 +98,11 @@ export function updateTrain(dt = 0): void {
   const who = h.dead || r.real ? null : h.state === 'move' ? r.near : nearMaster(h.x);
   if (who !== r.near) { if (r.near) leave(r); if (who) enter(r, who); }
   if (h.x < ROOM.w - 60 || h.dead || r.lock > 0) return;
-  if (r.real) { r.done = true; endTrain(); hooks.trainDone(); return; }
+  if (r.real) {
+    // the master's and the hero's lines after picking are said before leaving (they are one-time lines; playtest 49b)
+    if (game.talk.some((b) => b.key.startsWith('m3.pick.') || b.key === 'm3.reply')) return;
+    r.done = true; endTrain(); hooks.trainDone(); return;
+  }
   // no master yet: the 拜师 panel; the run waits, held keys are let go (a key still down does not walk back into the door)
   if (r.near) leave(r);
   stop(h); game.mode = 'pick'; hooks.showPick();
@@ -109,7 +113,11 @@ function stop(h: NonNullable<typeof W.hero>): void {
   inp.buf = null; releaseAll();
 }
 /** Puts the hero `back` px left of the door, facing the yard. */
-function stepBack(h: NonNullable<typeof W.hero>): void { stop(h); h.x = ROOM.w - 60 - trainData().back; h.face = -1; }
+function stepBack(h: NonNullable<typeof W.hero>): void {
+  stop(h); h.x = ROOM.w - 60 - trainData().back; h.face = -1;
+  // a trial move that ran into the door does not finish without its branch (review 49b)
+  if (h.state === 'move') { h.move = null; h.mkey = null; h.state = 'idle'; h.st = 0; }
+}
 
 /** 再试试: closes the 拜师 panel; the hero steps back left of the door and can go on trying. */
 export function pickBack(): void {
@@ -135,7 +143,6 @@ export function pickMaster(b: BranchId): boolean {
   r.real = b; save.branch = b; resetRune(); resetSaint(); resetBlood();
   h.hp = h.maxHp; for (const k of BRANCH_KEYS) h.cds[k] = 0;
   stepBack(h); game.mode = 'play'; r.lock = trainData().lock;
-  if (h.state === 'move') { h.move = null; h.mkey = null; h.state = 'idle'; h.st = 0; }
   burst(h.x, h.y, h.h * 0.5, 26, B.col, 140, 0.5, 2); burst(h.x, h.y, h.h * 0.5, 10, '#fff6d8', 90, 0.4, 2);
   h.flash = 0.2;
   const m = masterEnt(B.master);

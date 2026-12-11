@@ -77,7 +77,7 @@ function toSelect(): void {
   W.D.dungeons.forEach((d, i) => {
     const b = document.createElement('button'); b.textContent = d.name; b.dataset.dg = String(i);
     if (!unlocked(i)) { b.disabled = true; b.dataset.lock = i <= save.cleared && needsMaster(i) ? TXT.trainFirst : TXT.ui.locked; } // 发条矿场 waits for a master (BACKLOG 49b)
-    if (i === last) b.className = 'pri';
+    if (i === last && unlocked(i)) b.className = 'pri'; // a locked 发条矿场 is not highlighted (playtest 49b)
     list.append(b);
   });
   menu('ovSelect', 'town');

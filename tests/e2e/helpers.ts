@@ -152,17 +152,6 @@ export async function cutInvitation(page: Page): Promise<void> {
   await expect.poll(() => page.evaluate(() => window.__game.save.flags.invitation)).toBe('cut');
 }
 
-/**
- * 训练场 (BACKLOG 49): with the 训练场 up (after 灰烬林's result), holds the real right arrow key until the hero walks into
- * the door on the right and 落星镇 shows.
- */
-export async function leaveTraining(page: Page): Promise<void> {
-  await expect.poll(() => page.evaluate(() => !!window.__game.state().train)).toBe(true);
-  await page.keyboard.down('ArrowRight');
-  await expect(page.locator('#ovTown')).toHaveClass(/show/, { timeout: 30_000 });
-  await page.keyboard.up('ArrowRight');
-}
-
 const trainSt = (page: Page) => page.evaluate(() => window.__game.state().train);
 
 /**
