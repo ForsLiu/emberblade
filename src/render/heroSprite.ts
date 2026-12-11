@@ -63,9 +63,9 @@ function coatFront(L: number, by: number): void {
 /** 灵阵师's left arm: a column of ghost-blue rune dots and a see-through chain hanging from the wrist, swaying. */
 function runeArm(L: number, by: number, t: number): void {
   const lit = ghostFlare();
-  for (const yy of [-25, -22, -19]) px(-6 + L * 0.5, yy + by, lit ? 2 : 1, 1, GHOST);
-  const a = g.globalAlpha; g.globalAlpha = a * (lit ? 0.85 : 0.5);
-  for (let i = 0; i < 5; i++) px(-7 + L * 0.5 + Math.round(Math.sin(t * 2.5 + i * 0.7) * (i * 0.3)), -16 + i * 2 + by, 1, 1, GHOST);
+  for (const yy of [-25, -22, -19]) px(-7 + L * 0.5, yy + by, 2, lit ? 2 : 1, GHOST);
+  const a = g.globalAlpha; g.globalAlpha = a * (lit ? 1 : 0.8);
+  for (let i = 0; i < 4; i++) px(-8 + L * 0.5 + Math.round(Math.sin(t * 2.5 + i * 0.7) * (i * 0.4)), -16 + i * 3 + by, 2, 2, i % 2 ? STONE : GHOST);
   g.globalAlpha = a;
 }
 /** Two or three small ghost-blue wisps circling the hero (behind when `back`, in front otherwise). */
@@ -73,7 +73,8 @@ function wisps(t: number, by: number, back: boolean): void {
   const a = g.globalAlpha;
   for (let i = 0; i < 3; i++) {
     const ang = t * 1.8 + (i * Math.PI * 2) / 3, front = Math.sin(ang) > 0; if (front === back) continue;
-    g.globalAlpha = a * (front ? 0.85 : 0.5); px(Math.round(Math.cos(ang) * 13) - 1, Math.round(-22 + Math.sin(ang * 2 + i) * 4) + by, 2, 2, GHOST);
+    const wx = Math.round(Math.cos(ang) * 13) - 1, wy = Math.round(-22 + Math.sin(ang * 2 + i) * 4) + by;
+    g.globalAlpha = a * (front ? 0.55 : 0.35); px(wx - 1, wy - 1, 5, 5, GHOST); g.globalAlpha = a * (front ? 1 : 0.7); px(wx, wy, 3, 3, GHOST);
   }
   g.globalAlpha = a;
 }
