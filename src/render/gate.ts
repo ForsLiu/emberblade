@@ -11,6 +11,7 @@ import { drawTo, g, px, ell } from './gfx';
 import { drawSky } from './townScene';
 import { drawFolk } from './townPeople';
 import { drawLitPerson } from './props';
+import { letterWobble } from '../logic/gate';
 
 const IVORY = '#e8dcc0', IVORY_D = '#b8ab90', CAPE = '#ece6d6', CAPE_D = '#c9c2b0', BLOND = '#d8b45a', SKIN = '#d9a27a';
 const LANTERN_OFF = '#6a6858', WOOD = '#e6dfcf', WOOD_D = '#b9b09c', WAX = '#8a2a2a', LETTER = '#e9dfc4';
@@ -124,12 +125,13 @@ function pole(e: Mon, x: number, y: number): void {
 }
 
 /** The sealed letter (a sun-marked wax seal): nailed on the pole, falling or lying on the road once cut, gone once kept. */
-function letter(e: Mon, x: number, y: number): void {
+function letter(e: Mon, x0: number, y: number): void {
   if (e.state === 'kept') return;
+  const x = x0 + Math.round(letterWobble()); // the hint shake near the pole (BACKLOG 54)
   const w = e.w, h = e.h;
   px(x - w / 2, y - h, w, h, LETTER); px(x - w / 2, y - h, w, 1, '#fff7e0'); px(x - w / 2, y - 1, w, 1, '#b9ad90');
   px(x - 1, y - h / 2 - 1, 3, 3, WAX); px(x, y - h / 2, 1, 1, DARK_GOLD);
-  if (e.state === 'idle') px(x, y - h - 1, 1, 2, '#6a6050'); // the nail
+  if (e.state === 'idle') px(x0, y - h - 1, 1, 2, '#6a6050'); // the nail
 }
 
 /** Draws a gate prop (folk, pole, letter) with its foot at `sx, sy`; false for other props. */

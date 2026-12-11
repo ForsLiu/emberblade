@@ -30,6 +30,13 @@ export function say(key: string, ent: Actor): boolean {
   return true;
 }
 
+/** Puts line `key` over `ent` at queue position `at` (clamped; 1 = right after the bubble on screen); false for an unknown key. */
+export function sayAt(key: string, ent: Actor, at: number): boolean {
+  const l = storyLine(key); if (!l) return false;
+  game.talk.splice(Math.max(0, Math.min(at, game.talk.length)), 0, { key, who: l.who, text: l.text, ent, t: 0, dur: bubbleTime(l.text) });
+  return true;
+}
+
 /** Queues a one-time line: skipped when already played (`flags.seen`), otherwise recorded as played. */
 export function sayOnce(key: string, ent: Actor): boolean {
   if (save.flags.seen.includes(key) || !say(key, ent)) return false;

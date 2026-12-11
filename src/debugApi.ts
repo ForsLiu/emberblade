@@ -1,4 +1,5 @@
 // window.__game: debug and test hook (read state, jump around, add gold, auto-fight, seeds, run stats).
+import { letterWobble } from './logic/gate';
 import { game, W, dbg, save, writeSave } from './logic/state';
 import { inp } from './logic/input';
 import { hitTarget } from './logic/combat';
@@ -86,7 +87,7 @@ function gateCast() {
   const pole = p('pole'), letter = p('letter');
   return {
     pole: pole ? { x: pole.x, y: pole.y, state: pole.state, hits: pole.prop!.hits } : null,
-    letter: letter ? { x: letter.x, y: letter.y, z: letter.z, state: letter.state } : null,
+    letter: letter ? { x: letter.x, y: letter.y, z: letter.z, state: letter.state, wobble: letterWobble() } : null,
     folk: W.ents.filter((e) => e.prop?.kind === 'folk').map((e) => ({ who: e.prop!.who, x: e.x, y: e.y, face: e.face, state: e.state })),
   };
 }

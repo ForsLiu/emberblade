@@ -23,7 +23,7 @@ async function town(page: Page, cleared: number, lit: string[]): Promise<void> {
 async function check(page: Page, tag: string, n: number, key: string, portrait: boolean): Promise<void> {
   const r = await page.evaluate(() => {
     const G = window.__game, s = G.state(), cv = document.getElementById('cv')!.getBoundingClientRect(), p = document.querySelector('#ovTown .panel')!.getBoundingClientRect();
-    return { town: s.town!, bubble: s.bubble, backdrop: s.backdrop, cv: { l: cv.left, t: cv.top, r: cv.right, b: cv.bottom }, panel: { l: p.left, t: p.top } };
+    return { town: s.town!, bubble: s.bubble, backdrop: s.backdrop, cv: { l: cv.left, t: cv.top, r: cv.right, b: cv.bottom }, panel: { l: p.left, t: p.top, b: p.bottom }, streetY: G.D.town.y };
   });
   expect(r.backdrop).toBe('town');
   expect(r.town.lit).toBe(n);
@@ -40,20 +40,23 @@ async function check(page: Page, tag: string, n: number, key: string, portrait: 
   // the panel leaves the left half of the picture clear (portrait: it starts under the picture)
   if (portrait) expect(r.panel.t).toBeGreaterThanOrEqual(r.cv.b);
   else expect(r.panel.l).toBeGreaterThanOrEqual((r.cv.l + r.cv.r) / 2 - 1);
+  // the panel's lower edge stays above the heads on the street (the tallest, 玛格 with her pole, reaches 56 px above the
+  // street line; the picture fills the canvas height beside the panel; BACKLOG 54, M2 report problem 3)
+  if (!portrait) expect(r.panel.b).toBeLessThanOrEqual(r.cv.t + ((r.streetY - 56) / 270) * (r.cv.b - r.cv.t));
   // and the guide bubble is not under the panel
   if (!portrait) expect(b.x + b.w).toBeLessThanOrEqual(r.panel.l);
   await page.screenshot({ path: `${SHOTS}/${tag}_townview_${n}.png` });
 }
 
-for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['p', VIEWPORTS.portrait, true]] as const) {
+for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPORTS.landscape, true], ['p', VIEWPORTS.portrait, true]] as const) {
   test(`${tag}: 落星镇 picture with 0 and 8 people lit, guide line, panel beside the picture`, async ({ browser }) => {
     const { ctx, page } = mobile ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
     const errors = collectErrors(page, `${tag} `);
     await openGame(page);
     await town(page, 0, []);
-    await check(page, tag, 0, 'town.start', mobile);
+    await check(page, tag, 0, 'town.start', tag === 'p');
     await town(page, 3, EIGHT);
-    await check(page, tag, 8, 'town.masters', mobile); // no master yet: 玛格 sends the hero to the 训练场 (BACKLOG 49)
+    await check(page, tag, 8, 'town.masters', tag === 'p'); // no master yet: 玛格 sends the hero to the 训练场 (BACKLOG 49)
     // 老霍克 walks up and down the street
     const x0 = await page.evaluate(() => window.__game.state().town!.people.find((p: { id: string }) => p.id === 'hock')!.x);
     await expect.poll(() => page.evaluate(() => window.__game.state().town!.people.find((p: { id: string }) => p.id === 'hock')!.x), { timeout: 5000 }).not.toBe(x0);

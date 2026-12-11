@@ -15,14 +15,15 @@ export const PeopleSchema = z.record(s, z.object({ name: s, town: z.object({ x: 
 const n = z.number(), pos = z.number().positive(), xy = z.tuple([n, n]);
 /**
  * 镇门「请帖」 (BACKLOG 37, docs/STORY.md 章末「请帖」): the banner pole (foot x, y; body w × h), the letter nailed on it
- * (z up the pole, box w × h, depth reach to touch it, seconds it takes to fall when cut), where the hero starts, how near
+ * (z up the pole, box w × h, depth reach to touch it, seconds it takes to fall when cut, and how it wobbles while the hero
+ * is near the pole: once `every` s for `dur` s, `px` wide, BACKLOG 54), where the hero starts, how near
  * the pole the letter speaks, how many people lit make the town speak up, 雷纳德 and the four paladins (x; they stand at
  * `knightY`), how close the hero can walk up to 雷纳德 (`stop`), how fast they walk off, and where the townsfolk stand
  * (people.json id → [x, y]) inside the gate.
  */
 export const GateSchema = z.object({
   pole: z.object({ x: n, y: n, w: pos, h: pos }),
-  letter: z.object({ z: pos, w: pos, h: pos, depth: pos, fall: pos }),
+  letter: z.object({ z: pos, w: pos, h: pos, depth: pos, fall: pos, wobble: z.object({ every: pos, dur: pos, px: pos }) }),
   start: n, near: pos, many: z.number().int().min(1),
   reynard: z.object({ x: n, y: n }), paladins: z.array(n).length(4), knightY: n, stop: pos, walk: pos,
   folk: z.record(s, xy),
