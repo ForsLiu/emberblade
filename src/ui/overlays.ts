@@ -69,7 +69,7 @@ export function showResultPanel(rank: string): void {
   for (const t of more) { const p = document.createElement('p'); p.textContent = t; rc.append(p); }
   $('rSign').textContent = TXT.resultSign;
   // 回落星镇 either way; after the first clear of the last dungeon it leads to the gate scene 「请帖」 first (BACKLOG 37)
-  const next = $('rNext'); next.dataset.act = toEndingNext() ? 'gate' : toTrainNext() ? 'train' : 'town'; // 灰烬林 → 训练场 (BACKLOG 49) next.textContent = TXT.btnTown;
+  const next = $('rNext'); next.dataset.act = toEndingNext() ? 'gate' : toTrainNext() ? 'train' : 'town'; next.textContent = TXT.btnTown; // 灰烬林 → 训练场 (BACKLOG 49)
   const rows = [[TXT.resultTime, fmtTime(st.t)], [TXT.resultCombo, fmt(TXT.resultComboValue, { n: st.maxCombo })], [TXT.resultHurt, String(st.dmgTaken)], [TXT.resultGold, String(st.gold)]];
   const box = $('rStats'); box.textContent = '';
   for (const [a, b] of rows) { const d = document.createElement('div'), s1 = document.createElement('span'), s2 = document.createElement('b'); s1.textContent = a; s2.textContent = b; d.append(s1, s2); box.append(d); }

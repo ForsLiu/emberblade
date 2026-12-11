@@ -53,7 +53,7 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['p', VIEWPORT
     await town(page, 0, []);
     await check(page, tag, 0, 'town.start', mobile);
     await town(page, 3, EIGHT);
-    await check(page, tag, 8, 'town.d3', mobile);
+    await check(page, tag, 8, 'town.masters', mobile); // no master yet: 玛格 sends the hero to the 训练场 (BACKLOG 49)
     // 老霍克 walks up and down the street
     const x0 = await page.evaluate(() => window.__game.state().town!.people.find((p: { id: string }) => p.id === 'hock')!.x);
     await expect.poll(() => page.evaluate(() => window.__game.state().town!.people.find((p: { id: string }) => p.id === 'hock')!.x), { timeout: 5000 }).not.toBe(x0);
