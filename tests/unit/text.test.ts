@@ -8,6 +8,14 @@ import { fmt, textIssues, tierName, TXT } from '../../src/logic/text';
 const OLD_NAMES = ['烬刃', '地牢试炼', '原创横版动作小样', '烬刃剑士', '上挑', '裂地斩', '旋风斩', '剑气', '腐泥史莱姆', '骨刃兵', '火药小鬼',
   '铁颚看守', '腐泥矿道', '骨火营地', '烬心深渊', '锈铁大剑', '冷钢重刃', '幽光裂空剑', '烬火·断罪', '破韧'];
 
+/** Every string value anywhere in a JSON value, with its path. */
+function strings(v: unknown, path = ''): [string, string][] {
+  if (typeof v === 'string') return [[path, v]];
+  if (Array.isArray(v)) return v.flatMap((x, i) => strings(x, `${path}[${i}]`));
+  if (!v || typeof v !== 'object') return [];
+  return Object.entries(v).flatMap(([k, x]) => strings(x, path ? `${path}.${k}` : k));
+}
+
 /** Every `name` field anywhere in a JSON value, with its path. */
 function names(v: unknown, path = ''): [string, string][] {
   if (Array.isArray(v)) return v.flatMap((x, i) => names(x, `${path}[${i}]`));
@@ -21,7 +29,7 @@ describe('setting names in data/', () => {
     const found: string[] = [];
     for (const f of files) {
       const d = JSON.parse(fs.readFileSync('data/' + f, 'utf8')) as unknown;
-      const fields = f === 'text.json' ? Object.entries(d as Record<string, unknown>).map(([k, v]) => [k, JSON.stringify(v)] as [string, string]) : names(d);
+      const fields = strings(d); // BACKLOG 59: every string, not only `name` (story lines, `line`, descriptions)
       for (const [p, n] of fields) for (const old of OLD_NAMES) if (n.includes(old)) found.push(`${f} ${p}: ${n}（旧名 ${old}）`);
     }
     expect(found).toEqual([]);
@@ -30,6 +38,9 @@ describe('setting names in data/', () => {
   it('the old-name check actually finds names (so it cannot silently pass)', () => {
     expect(names(DEFAULT_DATA).length).toBeGreaterThan(15);
     expect(names({ a: [{ name: '上挑' }] })).toEqual([['a[0].name', '上挑']]);
+    expect(strings({ d5: [['toby', '剑气']], line: 'x' })).toEqual([['d5[0][0]', 'toby'], ['d5[0][1]', '剑气'], ['line', 'x']]);
+    const story = JSON.parse(fs.readFileSync('data/story.json', 'utf8')) as unknown;
+    expect(strings(story).length).toBeGreaterThan(names(story).length + 50);
   });
 
   it('uses the new names from the setting', () => {
@@ -105,5 +116,27 @@ describe('修炼场 words (BACKLOG 41, docs/STORY.md M3 用的文案·修炼场)
     const words = Object.values(TXT.dojo).flatMap((v) => (typeof v === 'string' ? [v] : Object.values(v)));
     expect(words.length).toBeGreaterThan(15);
     for (const w of words) expect(listed.has(w), w).toBe(true);
+  });
+});
+
+describe('M3 interface words (BACKLOG 59, SPEC M3 验收·文案)', () => {
+  /** text.json keys added in M3: 选职业 (43), 训练场 and 拜师 (49), 选择角色 (60). */
+  const M3_KEYS = ['classTitle', 'classLocked', 'classOk', 'bannerTrain', 'trainFirst', 'pickTitle', 'pickMaster', 'pickLearn', 'pickBtn',
+    'pickBack', 'pickConfirm', 'pickYes', 'pickNo', 'roster', 'ui.new', 'ui.train'];
+  it('every M3 word in text.json is written in docs/STORY.md “M3 用的文案” (placeholders aside)', () => {
+    const story = fs.readFileSync('docs/STORY.md', 'utf8'), m3 = story.slice(story.indexOf('M3 用的文案'));
+    expect(m3.length).toBeLessThan(story.length);
+    const T = JSON.parse(fs.readFileSync('data/text.json', 'utf8')) as Record<string, unknown>;
+    const missing: string[] = [];
+    let n = 0;
+    for (const key of M3_KEYS) {
+      const v = key.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], T);
+      expect(v, key).toBeDefined();
+      for (const [p, str] of strings(v, key)) for (const frag of str.split(/\{[^}]*\}/).map((x) => x.trim()).filter(Boolean)) {
+        n++; if (!m3.includes(frag)) missing.push(`${p}: ${frag}`);
+      }
+    }
+    expect(n).toBeGreaterThan(20);
+    expect(missing).toEqual([]);
   });
 });
