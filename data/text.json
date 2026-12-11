@@ -79,7 +79,7 @@
     "有一颗星没有摔碎，变成了一个孩子。那个孩子就是你。"
   ],
   "storyHint": "点一下继续",
-  "confirmNew": "已经有一份存档。开始新游戏会把它覆盖掉。",
+  "roster": { "title": "选择角色", "clsBranch": "{职业} · {分支}", "progress": "第{章}章 · 打通 {座}/{共} 座", "progressDone": "第{章}章 · 已通关", "chapters": ["一"], "played": "上次：{时间}", "del": "删除", "empty": "新建角色", "full": "位子满了，先删一个。", "delAsk": "删除{名字}？删了就找不回来。", "delYes": "删除", "delNo": "留着" },
   "nameTitle": "给自己起个名字",
   "nameHint": "最多六个字",
   "nameOk": "就这个名字",
@@ -178,7 +178,7 @@
     "export": "导出"
   },
   "ui": {
-    "new": "新游戏",
+    "new": "选择角色",
     "help": "操作说明",
     "depart": "出发",
     "equip": "装备",
@@ -195,7 +195,6 @@
     "unwear": "卸下",
     "locked": "未解锁",
     "cont": "继续",
-    "newYes": "覆盖并开始",
     "book": "皮普的本子", "train": "训练场"
   }
 }

@@ -7,7 +7,7 @@ import { collectErrors, newMobilePage, openGame, press, SHOTS, VIEWPORTS, walkTo
 // in localStorage is byte for byte what it was. Screens: the three post sizes, a 霸体 post's outline, the boss-size
 // post's weak spot lit during its wind-up.
 
-const SAVE_KEY = 'ember-trial-save';
+const SAVE_KEY = 'ember-trial-roster'; // every character's save (BACKLOG 60)
 const stored = (page: Page): Promise<string | null> => page.evaluate((k) => localStorage.getItem(k), SAVE_KEY);
 const dojo = (page: Page) => page.evaluate(() => window.__game.state().dojo);
 

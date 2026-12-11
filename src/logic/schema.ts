@@ -10,6 +10,8 @@ const HeroData = z.object({ name: z.string(), hp: num, mp: num, atk: num, mpRege
   getupInv: num,
   /** Longest name the player can pick on 新游戏 (characters, BACKLOG 36). */
   nameMax: z.number().int().min(1),
+  /** Character slots on 选择角色 (BACKLOG 60). */
+  slots: z.number().int().min(1),
   /** Damage taken per mug of ale in the result recap's joke line (at least one mug, docs/STORY.md 结算模板). */
   aleHurt: z.number().positive() });
 /**

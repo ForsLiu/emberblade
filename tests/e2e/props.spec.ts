@@ -11,6 +11,7 @@ async function toMine(page: Page, tap: boolean, story: boolean): Promise<void> {
   await openGame(page);
   await page.evaluate(() => window.__game.seed(26));
   await press('#ovTitle button[data-act="new"]');
+  await press('#rsCards [data-new]');
   await press('#ovName button[data-act="nameOk"]');
   await press('#ovClass button[data-act="classOk"]');
   for (let n = 0; n < 3; n++) await press('#ovStory');

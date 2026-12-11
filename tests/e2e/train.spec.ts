@@ -66,7 +66,7 @@ for (const [tag, vp] of [['d', VIEWPORTS.desktop], ['p', VIEWPORTS.portrait]] as
     await expect(page.locator('#ovPick')).not.toHaveClass(/show/);
     expect((await train(page)).picking).toBe(false);
     expect(await page.evaluate(() => window.__game.save.branch)).toBeNull();
-    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ember-trial-save') ?? '{}').branch ?? null)).toBeNull();
+    expect(await page.evaluate(() => window.__game.stored().branch ?? null)).toBeNull();
     // 再想想 goes back to the panel; then pick for real
     await page.keyboard.down('ArrowRight');
     await expect(page.locator('#ovPick')).toHaveClass(/show/, { timeout: 20_000 });
@@ -78,7 +78,7 @@ for (const [tag, vp] of [['d', VIEWPORTS.desktop], ['p', VIEWPORTS.portrait]] as
     const pick = touch ? 'saint' : 'blood';
     await pickMaster(page, pick, touch, `${tag}_train`);
     expect(await train(page)).toBeNull();
-    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ember-trial-save') ?? '{}').branch)).toBe(pick);
+    expect(await page.evaluate(() => window.__game.stored().branch)).toBe(pick);
     await expect(page.locator('#bTrain')).toBeHidden();
     await expect.poll(() => page.evaluate(() => window.__game.state().town?.guide.key)).toBe('town.d3');
     expect(errors).toEqual([]);

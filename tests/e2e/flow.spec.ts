@@ -38,6 +38,7 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPO
 
     // 新游戏 plays the three opening lines, one per click
     await press('#ovTitle button[data-act="new"]');
+    await press('#rsCards [data-new]');
     await press('#ovName button[data-act="nameOk"]');
     await press('#ovClass button[data-act="classOk"]');
     const intro = ['天上的星星，一直替我们挡着长夜。', '十二年前，一百颗星星坠落了。天上留下了一百个洞。', '有一颗星没有摔碎，变成了一个孩子。那个孩子就是你。'];
@@ -187,6 +188,7 @@ test('a locked dungeon cannot be entered; clearing the one before opens it (BACK
   const errors = collectErrors(page);
   await openGame(page);
   await page.click('#ovTitle button[data-act="new"]');
+  await page.click('#rsCards [data-new]');
   await page.click('#ovName button[data-act="nameOk"]');
   await page.click('#ovClass button[data-act="classOk"]');
   for (let i = 0; i < 3; i++) await page.click('#ovStory');

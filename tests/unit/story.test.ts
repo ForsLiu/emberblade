@@ -8,7 +8,7 @@ import { inp, keys } from '../../src/logic/input';
 import { resetRun, skipToRoom, tick } from '../../src/logic/flow';
 import { rooms } from '../../src/logic/rooms';
 import { fixSeed } from '../../src/logic/rng';
-import { loadSave, SAVE_KEY } from '../../src/ui/persist';
+import { loadSave, OLD_SAVE_KEY as SAVE_KEY } from '../../src/ui/persist';
 import { setFlags } from '../../src/logic/flags';
 import { curBubble, say, sayOnce } from '../../src/logic/bubbles';
 import { bubbleTime, countChars, PEOPLE, STORY, storyIssues, storyLine, type Story } from '../../src/logic/story';

@@ -1,6 +1,8 @@
 // window.__game: debug and test hook (read state, jump around, add gold, auto-fight, seeds, run stats).
 import { letterWobble } from './logic/gate';
 import { game, W, dbg, save, writeSave } from './logic/state';
+import { roster } from './logic/roster';
+import { ROSTER_KEY } from './ui/persist';
 import { inp } from './logic/input';
 import { hitTarget } from './logic/combat';
 import { inert } from './logic/consts';
@@ -25,7 +27,7 @@ import { cardInfo } from './render/absorb';
 import { setFlags } from './logic/flags';
 import { bubbleInfo } from './render/bubble';
 import { townInfo } from './render/town';
-import type { Flags } from './logic/state';
+import type { Flags, Save } from './logic/state';
 import { townSound } from './townAudio';
 import { townLayers } from './logic/townSound';
 import { bookView } from './logic/book';
@@ -118,6 +120,10 @@ export function installDebugApi(win: { __game?: unknown }): void {
     flags(p: Partial<Flags> = {}): Flags { const f = setFlags(p); writeSave(); return f; },
     /** Sets the branch (BACKLOG 44: 'blood', 'rune', 'saint' or null) and saves (not in the 修炼场); returns it. */
     branch(b: BranchId | null): BranchId | null { dojoBranch(fixBranch(b)); syncDojo(); writeSave(); return save.branch; },
+    /** BACKLOG 60: the character slot the live save belongs to (null: none picked). */
+    slot: (): number | null => roster.cur,
+    /** BACKLOG 60: the live character's save as stored in localStorage (null when not stored). */
+    stored(): Save | null { try { const r = JSON.parse(localStorage.getItem(ROSTER_KEY) || 'null'); return roster.cur === null ? null : r?.slots?.[roster.cur] ?? null; } catch { return null; } },
     addGold(n: number): number { save.gold = Math.max(0, save.gold + Math.round(n)); writeSave(); return save.gold; },
     /** Auto-fight on or off. `guard` (default true) keeps HP at 50% or more; `style` 'walk' plays with real inputs (BACKLOG 23); `story` false walks past grey statues (BACKLOG 26). */
     auto(on = true, opts: { guard?: boolean; skillRate?: number; style?: BotStyle; story?: boolean } = {}): void {

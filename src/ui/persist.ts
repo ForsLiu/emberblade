@@ -1,9 +1,10 @@
-// localStorage: edited game data and the save (gold, weapon level, equipment and bag, best rank, mute).
+// localStorage: edited game data, and the characters (BACKLOG 60: one save per slot plus global settings, logic/roster.ts).
 import { clone, dataIssues, DEFAULT_DATA, merge, type GameData } from '../logic/data';
-import { W, save } from '../logic/state';
-import { fixSave } from '../logic/gear';
+import { W } from '../logic/state';
+import { continueSlot, migrate, readRoster, roster, storeCurrent, useSlot } from '../logic/roster';
 
-export const SAVE_KEY = 'ember-trial-save', DATA_KEY = 'ember-trial-data';
+/** ROSTER_KEY holds every character; OLD_SAVE_KEY is the single save before BACKLOG 60 (read once to migrate, never written). */
+export const ROSTER_KEY = 'ember-trial-roster', OLD_SAVE_KEY = 'ember-trial-save', DATA_KEY = 'ember-trial-data';
 
 /**
  * Uses stored edited data when it is still valid. Invalid stored data is ignored (the defaults stay)
@@ -19,12 +20,17 @@ export function loadStoredData(): string[] {
   if (!issues.length) W.D = nd as GameData;
   return issues;
 }
+
+const read = (k: string): unknown => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
+
+/** Loads the characters (migrating the old single save the first time) and makes the last one played the live save. */
 export function loadSave(): void {
-  try {
-    const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
-    // a save without flags (M1) must not keep the fresh default ones: fixFlags then works out who was lit from `cleared`
-    if (s && typeof s === 'object') { if (!('flags' in s)) delete (save as { flags?: unknown }).flags; Object.assign(save, s); }
-  } catch { /* no save */ }
-  fixSave();
+  const stored = read(ROSTER_KEY);
+  roster.data = stored ? readRoster(stored) : migrate(read(OLD_SAVE_KEY));
+  useSlot(continueSlot());
 }
-export function writeSaveToStorage(): void { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch { /* storage blocked */ } }
+/** Stores the live save into its slot (with the global settings). */
+export function writeSaveToStorage(): void {
+  storeCurrent(Date.now());
+  try { localStorage.setItem(ROSTER_KEY, JSON.stringify(roster.data)); } catch { /* storage blocked */ }
+}

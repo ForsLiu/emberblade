@@ -1,86 +1,132 @@
 import { test, expect, type Page } from '@playwright/test';
 import { collectErrors, departTo, newMobilePage, openGame, SHOTS, VIEWPORTS } from './helpers';
 
-// BACKLOG 12: the game saves itself; after a reload 继续 brings back unlocks, gold, bag, worn gear and forge levels;
-// 新游戏 asks before overwriting the save.
-const snap = (page: Page) => page.evaluate(() => { const s = window.__game.state(); return { cleared: window.__game.save.cleared, gold: s.gold, bag: s.bag, lvs: s.lvs, worn: s.worn }; });
+// BACKLOG 12 and 60: the game saves itself, one save per character. Two characters (one 血刃, one 灵阵师) each clear a
+// dungeon and wear what dropped; switching between them on 选择角色 brings back each one's own progress and gear; after a
+// reload 继续 goes to the last one played; deleting one asks first and leaves the other as it was.
+const snap = (page: Page) => page.evaluate(() => { const s = window.__game.state(); return { name: window.__game.save.name, branch: window.__game.save.branch, cleared: window.__game.save.cleared, gold: s.gold, bag: s.bag, lvs: s.lvs, worn: s.worn }; });
 
 for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPORTS.landscape, true], ['m_port', VIEWPORTS.portrait, true]] as const) {
-  test(`${tag}: reload mid-game, 继续 keeps the progress; 新游戏 asks before overwriting`, async ({ browser }) => {
+  test(`${tag}: two characters keep their own progress; 继续 goes to the last one; deleting one keeps the other`, async ({ browser }) => {
+    test.setTimeout(240_000);
     const { ctx, page } = tap ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
     const errors = collectErrors(page, `${tag} `);
     const press = (sel: string) => (tap ? page.tap(sel) : page.click(sel));
+    const card = (i: number) => page.locator(`#rsCards [data-slot="${i}"]`);
+
+    /** 选择角色 → 新建角色 (first empty card) → name → 剑士 → opening lines → 落星镇 → branch `b` → clear 黑泥洼, wear a drop. */
+    async function makeCharacter(name: string, b: 'blood' | 'rune'): Promise<Awaited<ReturnType<typeof snap>>> {
+      await press('#ovTitle button[data-act="new"]');
+      await expect(page.locator('#ovRoster')).toHaveClass(/show/);
+      await press('#rsCards [data-new]');
+      await page.locator('#nmInput').fill(name);
+      await press('#ovName button[data-act="nameOk"]');
+      await press('#ovClass button[data-act="classOk"]');
+      await expect(page.locator('#ovStory')).toHaveClass(/show/);
+      for (let n = 0; n < 3; n++) await press('#ovStory');
+      await expect(page.locator('#ovTown')).toHaveClass(/show/);
+      await page.evaluate((x) => window.__game.branch(x), b); // the real 拜师 needs three dungeons: fullrun and train.spec cover it
+      await departTo(page, 0, tap);
+      const atk0 = await page.evaluate(() => window.__game.D.hero.atk);
+      await page.evaluate(() => { const G = window.__game; G.D.hero.atk = 420; G.auto(true); });
+      await expect.poll(() => page.evaluate(() => window.__game.state().mode), { timeout: 120_000, intervals: [500] }).toBe('result');
+      await page.evaluate((a) => { window.__game.auto(false); window.__game.D.hero.atk = a; }, atk0);
+      await press('#rNext');
+      await expect(page.locator('#ovTown')).toHaveClass(/show/);
+      await press('#ovTown button[data-act="equip"]');
+      await press('#eqBag button[data-bag]:not([disabled])');
+      await press('#ovEquip button[data-act="town"]');
+      const s = await snap(page);
+      expect(s).toMatchObject({ name, branch: b, cleared: 1 });
+      expect(s.worn).not.toEqual({ weapon: 0, armor: -1, trinket: -1 });
+      return s;
+    }
+
     await openGame(page);
-    // no save yet: no 继续, and 新游戏 goes straight to naming, then the opening lines
+    // no character yet: no 继续; 选择角色 shows six 新建角色 cards
     await expect(page.locator('#tCont')).toBeHidden();
+    await expect(page.locator('#ovTitle button[data-act="new"]')).toHaveText('选择角色');
     await press('#ovTitle button[data-act="new"]');
-    await press('#ovName button[data-act="nameOk"]');
-    await press('#ovClass button[data-act="classOk"]');
-    await expect(page.locator('#ovStory')).toHaveClass(/show/);
-    for (let n = 0; n < 3; n++) await press('#ovStory');
+    await expect(page.locator('#rsTitle')).toHaveText('选择角色');
+    await expect(page.locator('#rsCards [data-new]')).toHaveCount(6);
+    await expect(page.locator('#rsCards [data-new]').first()).toHaveText('新建角色');
+    await press('#ovRoster button[data-act="title"]');
 
-    // clear 黑泥洼, wear a dropped piece, forge once
-    await departTo(page, 0, tap);
-    const atk0 = await page.evaluate(() => window.__game.D.hero.atk);
-    await page.evaluate(() => { const G = window.__game; G.D.hero.atk = 420; G.auto(true); });
-    await expect.poll(() => page.evaluate(() => window.__game.state().mode), { timeout: 120_000, intervals: [500] }).toBe('result');
-    // back to the shipped attack so 落星镇 shows the same numbers after the reload
-    await page.evaluate((a) => { window.__game.auto(false); window.__game.D.hero.atk = a; }, atk0);
-    await press('#rNext');
-    await expect(page.locator('#ovTown')).toHaveClass(/show/);
-    await press('#ovTown button[data-act="equip"]');
-    await press('#eqBag button[data-bag]:not([disabled])');
-    await page.evaluate(() => window.__game.flags({ rescued: { bruno: true } })); // forge open (BACKLOG 26)
-    await press('#ovEquip button[data-act="town"]');
-    await page.evaluate(() => window.__game.addGold(500));
-    await press('#ovTown button[data-act="forgePanel"]');
-    await press('#bForge');
-    await press('#ovForge button[data-act="town"]');
-    const before = await snap(page);
-    expect(before.cleared).toBe(1);
-    expect(before.bag.length).toBeGreaterThan(1);
-    expect(before.worn).not.toEqual({ weapon: 0, armor: -1, trinket: -1 });
-    const townText = await page.locator('#townMeta').textContent();
+    const a = await makeCharacter('阿甲', 'blood');
+    await press('#ovTown button[data-act="title"]');
+    const b = await makeCharacter('阿乙', 'rune');
 
-    // reload: 继续 is shown and highlighted, and brings everything back
+    // reload: 继续 goes to the last one played (阿乙)
     await page.reload();
     await expect(page.locator('#ovTitle')).toHaveClass(/show/);
-    await expect(page.locator('#tCont')).toBeVisible();
     await expect(page.locator('#tCont')).toHaveText('继续');
     await expect(page.locator('#tCont')).toHaveClass(/pri/);
-    await page.screenshot({ path: `${SHOTS}/${tag}_title_continue.png` });
     await press('#tCont');
     await expect(page.locator('#ovTown')).toHaveClass(/show/);
-    await expect(page.locator('#townMeta')).toHaveText(townText!);
-    expect(await snap(page)).toEqual(before);
-    await press('#ovTown button[data-act="depart"]');
-    await expect(page.locator('#dgList button[data-dg="1"]')).toBeEnabled();
-    await expect(page.locator('#dgList button[data-dg="2"]')).toBeDisabled();
-    await press('#ovSelect button[data-act="town"]');
+    expect(await snap(page)).toEqual(b);
 
-    // 新游戏 with a save: confirm; 返回 keeps the save
+    // 选择角色: two cards with name, class and branch, progress, last played; four empty ones
     await press('#ovTown button[data-act="title"]');
     await press('#ovTitle button[data-act="new"]');
-    await expect(page.locator('#ovConfirm')).toHaveClass(/show/);
-    await expect(page.locator('#cfText')).toHaveText('已经有一份存档。开始新游戏会把它覆盖掉。');
-    await page.screenshot({ path: `${SHOTS}/${tag}_confirm_new.png` });
-    await press('#ovConfirm button[data-act="title"]');
-    await expect(page.locator('#ovTitle')).toHaveClass(/show/);
-    expect(await snap(page)).toEqual(before);
-
-    // 覆盖并开始: a fresh save, opening lines, then 落星镇 with nothing but 守灯人的旧剑
-    await press('#ovTitle button[data-act="new"]');
-    await press('#ovConfirm button[data-act="newYes"]');
-    await press('#ovName button[data-act="nameOk"]');
-    await press('#ovClass button[data-act="classOk"]');
-    await expect(page.locator('#ovStory')).toHaveClass(/show/);
-    for (let n = 0; n < 3; n++) await press('#ovStory');
+    await expect(card(0)).toContainText('阿甲');
+    await expect(card(0)).toContainText('剑士 · 血刃');
+    await expect(card(0)).toContainText('第一章 · 打通 1/5 座');
+    await expect(card(0)).toContainText(/上次：\d\d-\d\d \d\d:\d\d/);
+    await expect(card(1)).toContainText('阿乙');
+    await expect(card(1)).toContainText('剑士 · 灵阵师');
+    await expect(page.locator('#rsCards [data-new]')).toHaveCount(4);
+    await page.screenshot({ path: `${SHOTS}/${tag}_roster.png` });
+    // 阿甲's card: back to 阿甲's own progress and gear; the other one is untouched
+    await press('#rsCards [data-slot="0"] b');
     await expect(page.locator('#ovTown')).toHaveClass(/show/);
-    expect(await snap(page)).toEqual({ cleared: 0, gold: 0, bag: [0], lvs: [0], worn: { weapon: 0, armor: -1, trinket: -1 } });
+    expect(await snap(page)).toEqual(a);
+    await page.evaluate(() => window.__game.addGold(100));
     await page.reload();
-    await expect(page.locator('#tCont')).toBeVisible();
-    expect(await snap(page)).toEqual({ cleared: 0, gold: 0, bag: [0], lvs: [0], worn: { weapon: 0, armor: -1, trinket: -1 } });
+    await press('#tCont');
+    expect(await snap(page)).toEqual({ ...a, gold: a.gold + 100 });
+
+    // 删除 阿乙: the confirm names them; 留着 keeps them, 删除 removes only them
+    await press('#ovTown button[data-act="title"]');
+    await press('#ovTitle button[data-act="new"]');
+    await press('#rsCards [data-del="1"]');
+    await expect(page.locator('#ovConfirm')).toHaveClass(/show/);
+    await expect(page.locator('#cfText')).toHaveText('删除阿乙？删了就找不回来。');
+    await expect(page.locator('#cfYes')).toHaveText('删除');
+    await expect(page.locator('#cfNo')).toHaveText('留着');
+    await page.screenshot({ path: `${SHOTS}/${tag}_roster_delete.png` });
+    await press('#cfNo');
+    await expect(page.locator('#ovRoster')).toHaveClass(/show/);
+    await expect(card(1)).toContainText('阿乙');
+    await press('#rsCards [data-del="1"]');
+    await press('#cfYes');
+    await expect(page.locator('#ovRoster')).toHaveClass(/show/);
+    await expect(card(1)).toHaveCount(0);
+    await expect(page.locator('#rsCards [data-new="1"]')).toHaveText('新建角色');
+    await expect(card(0)).toContainText('阿甲');
+    await page.reload();
+    await press('#tCont');
+    expect(await snap(page)).toEqual({ ...a, gold: a.gold + 100 });
     expect(errors).toEqual([]);
     await ctx.close();
   });
 }
+
+test('an old single save becomes character 1, and 继续 plays it', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('./');
+  await page.evaluate(() => {
+    localStorage.clear();
+    localStorage.setItem('ember-trial-save', JSON.stringify({ gold: 321, bag: [{ id: 0, lv: 2, fails: 0 }], worn: { weapon: 0, armor: -1, trinket: -1 }, cleared: 2, best: 'B', mute: false, forgot: [], forgotLog: [],
+      started: true, finished: false, name: '老星', cls: 'swordsman', branch: null, flags: { rescued: { hock: true, bruno: true }, cage_broken: false, sat_down: false, invitation: null, seen: [] } }));
+  });
+  await openGame(page);
+  await expect(page.locator('#tCont')).toBeVisible();
+  await page.click('#ovTitle button[data-act="new"]');
+  await expect(page.locator('#rsCards [data-slot="0"]')).toContainText('老星');
+  await expect(page.locator('#rsCards [data-slot="0"]')).toContainText('第一章 · 打通 2/5 座');
+  await page.click('#ovRoster button[data-act="title"]');
+  await page.click('#tCont');
+  await expect(page.locator('#ovTown')).toHaveClass(/show/);
+  expect(await page.evaluate(() => [window.__game.save.name, window.__game.save.gold, window.__game.save.cleared, window.__game.slot()])).toEqual(['老星', 321, 2, 0]);
+  expect(errors).toEqual([]);
+});

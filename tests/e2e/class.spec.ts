@@ -11,6 +11,7 @@ for (const [tag, vp, tap] of CASES) {
     const press = (sel: string) => (tap ? page.tap(sel) : page.click(sel));
     await openGame(page);
     await press('#ovTitle button[data-act="new"]');
+    await press('#rsCards [data-new]');
     await press('#ovName button[data-act="nameOk"]');
 
     await expect(page.locator('#ovClass')).toHaveClass(/show/);
@@ -67,7 +68,7 @@ for (const [tag, vp, tap] of CASES) {
     expect(await page.evaluate(() => window.__game.state().cls)).toBe('swordsman');
     for (let n = 0; n < 3; n++) await press('#ovStory');
     await expect(page.locator('#ovTown')).toHaveClass(/show/);
-    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('ember-trial-save') || '{}') as { cls?: string });
+    const saved = await page.evaluate(() => window.__game.stored() as { cls?: string });
     expect(saved.cls).toBe('swordsman');
     expect(errors).toEqual([]);
     await ctx.close();

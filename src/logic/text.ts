@@ -29,8 +29,11 @@ export const TextSchema = z.object({
   signTitle: s, signText: s, signBack: s,
   /** Opening lines after 新游戏, one per click (docs/STORY.md M1 用的文案); the chapter end lives in data/story.json (BACKLOG 37). */
   intro: z.array(s).min(1), storyHint: s,
-  /** Asked before 新游戏 overwrites an existing save (BACKLOG 12). */
-  confirmNew: s,
+  /**
+   * 选择角色 (BACKLOG 60, docs/STORY.md M3 用的文案·选择角色): panel title, the card lines (Chinese {placeholders}, filled
+   * with `fill`), chapter numerals, the delete button, the empty card, the note when every slot is taken, the delete confirm.
+   */
+  roster: z.object({ title: s, clsBranch: s, progress: s, progressDone: s, chapters: z.array(s).min(1), played: s, del: s, empty: s, full: s, delAsk: s, delYes: s, delNo: s }),
   /** Naming panel after 新游戏 (docs/STORY.md M2 用的文案·新游戏起名): title, the small print under the box, the button. */
   nameTitle: s, nameHint: s, nameOk: s,
   /** Class panel after naming (docs/STORY.md M3 用的文案·新游戏选职业): title, what a closed card says, the button ({职业}). */
@@ -69,6 +72,10 @@ export function textIssues(t: unknown): string[] {
 }
 
 /** Fills `{name}` placeholders: fmt('第 {wave} 波', { wave: 2 }) → '第 2 波'. Unknown placeholders stay as they are. */
+/** Like fmt, for templates with Chinese {placeholders} (fmt's \w only matches ASCII names). */
+export function fill(tpl: string, vars: Record<string, string | number>): string {
+  return tpl.replace(/\{([^{}]+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));
+}
 export function fmt(tpl: string, vars: Record<string, string | number>): string {
   return tpl.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));
 }
