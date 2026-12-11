@@ -3,7 +3,8 @@
 import { W } from '../logic/state';
 import { TXT } from '../logic/text';
 import { dojoExport } from '../logic/dojo';
-import { isSkillKey, skillSpec } from '../logic/branch';
+import { isSkillKey } from '../logic/branch';
+import { moveName } from '../logic/stats';
 import { armTimer, clearDojoStats, dojoStats } from '../logic/dojoStats';
 import { $ } from './dom';
 
@@ -11,8 +12,8 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLEl
   const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e;
 }
 const NUMS = ['total', 'dps', 'maxCombo', 'maxHit', 'interrupts'] as const;
-/** A move key as the table shows it: the skill's name for A–F, the key itself for the basic moves. */
-const moveName = (k: string): string => (isSkillKey(k) ? skillSpec(k)?.name : undefined) ?? k;
+/** A move key as the table shows it: the skill's name for A–F, Q–G and 剑灵附体 (BACKLOG 47), the key itself for the basic moves. */
+const label = (k: string): string => (isSkillKey(k) || k === 'ghost' ? moveName(k) : k);
 
 /** Copies the export JSON to the clipboard (when the browser allows it) and downloads it as a file. Returns the JSON. */
 export function exportStats(): string {
@@ -48,7 +49,7 @@ export function refreshStats(): void {
   $('dkLeft').textContent = s.timer.state === 'off' ? '' : s.timer.left.toFixed(1);
   body.textContent = '';
   for (const [k, m] of Object.entries(s.moves).sort((a, b) => b[1].dmg - a[1].dmg)) {
-    const tr = el('tr', {}, el('td', { textContent: moveName(k) }), el('td', { textContent: String(m.hits) }), el('td', { textContent: String(Math.round(m.dmg)) }), el('td', { textContent: Math.round(m.share * 100) + '%' }));
+    const tr = el('tr', {}, el('td', { textContent: label(k) }), el('td', { textContent: String(m.hits) }), el('td', { textContent: String(Math.round(m.dmg)) }), el('td', { textContent: Math.round(m.share * 100) + '%' }));
     tr.dataset.move = k; body.append(tr);
   }
 }

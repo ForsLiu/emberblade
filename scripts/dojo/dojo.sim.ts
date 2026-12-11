@@ -5,7 +5,8 @@
 import { expect, it } from 'vitest';
 import { STEP } from '../../src/logic/consts';
 import { BRANCH_IDS, clone, DEFAULT_DATA, DOJO_SIZES, type DojoSize } from '../../src/logic/data';
-import { isBranchId, isSkillKey, setBranch, skillSpec } from '../../src/logic/branch';
+import { isBranchId, isSkillKey, setBranch } from '../../src/logic/branch';
+import { moveName } from '../../src/logic/stats';
 import { W, save, newSave, hooks } from '../../src/logic/state';
 import { startDojo, tick } from '../../src/logic/flow';
 import { fixSeed } from '../../src/logic/rng';
@@ -26,7 +27,7 @@ it('修炼场 sequence bot table', () => {
   for (let i = 0; i < seconds * 600 && !done; i++) tick(STEP);
   expect(done).toBe(true);
   const x = dojoExport(), gear = Object.values(x.gear).map((g) => g?.name ?? '-').join(' / ');
-  const name = (k: string): string => (isSkillKey(k) ? skillSpec(k)?.name : undefined) ?? k;
+  const name = (k: string): string => (isSkillKey(k) || k === 'ghost' ? moveName(k) : k);
   const lines = [
     `序列 \`${seq.join(',')}\`，木桩 ${post}，种子 ${seed}，跳过 ${x.skipped} 次`, '',
     '| 分支 | 装备 | 时长(秒) | 总伤害 | 每秒伤害 | 最长连段 | 最大一击 |', '|---|---|---|---|---|---|---|',

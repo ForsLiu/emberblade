@@ -14,6 +14,7 @@ import { cv, cx, followView, view } from './screen';
 import { drawBG, drawDoor, vign } from './background';
 import { drawHero } from './heroSprite';
 import { drawBloodTrail, drawCrack, drawRageVignette } from './blood';
+import { drawCircles, drawPillar } from './rune';
 import { DRAW_MON } from './monsterSprites';
 import { drawEliteShield, drawRock } from './clockGolem';
 import { drawBanner, drawBossArrow, drawHUD, drawNums } from './hud';
@@ -72,6 +73,7 @@ function drawFloorFx(cam: number): void {
     // fire red with a lamp-orange line, or the move's own colour with a night-ink edge (哈罗德's cold cyan 共鸣环)
     if (p.k === 'ring') { g.globalAlpha = 0.9; g.strokeStyle = p.A.col ?? '#ff5a2a'; g.lineWidth = 3; g.beginPath(); g.ellipse(p.x - cam, p.y, p.r, p.r / (p.A.yScale ?? 1), 0, 0, Math.PI * 2); g.stroke(); if (p.A.col) { g.strokeStyle = '#0b0d18'; g.lineWidth = 1; for (const d of [-2, 2]) { const r = Math.max(1, p.r + d); g.beginPath(); g.ellipse(p.x - cam, p.y, r, r / (p.A.yScale ?? 1), 0, 0, Math.PI * 2); g.stroke(); } } else { g.strokeStyle = LAMP_ORANGE; g.lineWidth = 1; g.stroke(); } g.globalAlpha = 1; }
   }
+  drawCircles(cam); // 灵阵师's circles (BACKLOG 47)
   for (const p of W.parts) if (p.t === 'crack') drawCrack(p, cam);
   for (const p of W.parts) if (p.t === 'ringfx') { g.globalAlpha = clamp(p.life / p.max, 0, 1); g.strokeStyle = p.col; g.lineWidth = 2; g.beginPath(); g.ellipse(p.x - cam, p.y, p.r, p.r * 0.32, 0, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1; }
 }
@@ -125,7 +127,7 @@ export function render(): void {
   const list: (Actor | Item | Proj)[] = (all as (Actor | Item | Proj)[]).concat(W.projs.filter((p) => p.k !== 'ring')).sort((a, b) => a.y - b.y);
   for (const o of list) { if ('isItem' in o) drawItem(o, cam); else if ('isProj' in o) drawProj(o, cam); else drawEnt(o, cam); }
   drawBars(cam); drawShells(cam);
-  for (const p of W.parts) if (p.t !== 'ringfx' && p.t !== 'crack') drawPart(p, cam);
+  for (const p of W.parts) if (p.t === 'pillar') drawPillar(p, cam); else if (p.t !== 'ringfx' && p.t !== 'crack') drawPart(p, cam);
   drawCore(cam);
   if (game.showBoxes) drawDebug(cam);
   g.setTransform(1, 0, 0, 1, 0, 0);

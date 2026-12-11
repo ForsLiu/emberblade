@@ -3,7 +3,8 @@
 import { inert } from './consts';
 import { save, W } from './state';
 import { knownSkills, knows } from './absorb';
-import { branchData, isBranchKey, skillSpec } from './branch';
+import { branchData, branchSkill, isBranchKey, skillSpec } from './branch';
+import { circles, filledCircles } from './rune';
 import type { BranchKey } from './data';
 import type { Hero, Mon } from './types';
 
@@ -31,8 +32,21 @@ export function branchPick(h: Hero): BranchKey | null {
       if (n && ((B.dashBelow !== undefined && f < B.dashBelow) || n >= (B.dashCrowd ?? Infinity))) return 'W';
     }
   }
+  if (save.branch === 'rune') {
+    const C = branchData()?.core?.circle;
+    // 镇魂斩 when enough circles hold enemies, or there are many circles anyway
+    if (circles.length && ready(h, 'W') && (filledCircles() >= (B.detonateFilled ?? Infinity) || circles.length >= (B.detonateAny ?? Infinity))) return 'W';
+    // a circle at the target: when there is room for one more, or the oldest is running out (the circle skills take turns)
+    if (C && B.reach !== undefined && (circles.length < C.max || circles[0].life < (B.refresh ?? 0)) && inFront(h, 0, B.reach, 24).length) {
+      const ks = CIRCLE_KEYS.filter((k) => branchSkill(k)?.circle && ready(h, k));
+      const last = CIRCLE_KEYS.indexOf(circles[circles.length - 1]?.src ?? 'T');
+      if (ks.length) return ks.find((x) => CIRCLE_KEYS.indexOf(x) > last) ?? ks[0];
+    }
+  }
   return null;
 }
+/** The circle skills in turn order: the next one after the newest circle's, when it is ready. */
+const CIRCLE_KEYS: BranchKey[] = ['Q', 'E', 'T'];
 
 /** Skills the bots may also press at random: every learned one, minus the branch keys when the branch has its own rules. */
 export function randomSkills(): string[] {

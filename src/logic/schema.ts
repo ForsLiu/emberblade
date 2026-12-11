@@ -1,68 +1,10 @@
 // Shape of the game data (data/*.json and the in-game editor), as zod schemas, plus Chinese error messages.
 import { z } from 'zod';
 import { MON_KINDS } from './consts';
+import { num, opt, prob, Box, HitSpec, MeleeHit, WaveSpec, SlamSpec, MoveSpec, SkillSpec } from './schemaBase';
+import { BRANCH_KEYS, BRANCH_IDS, BranchSkill, GhostSpec, Branch } from './branchSchema';
+export { BRANCH_KEYS, BRANCH_FROM, BRANCH_IDS } from './branchSchema';
 
-const num = z.number();
-const opt = num.optional();
-const prob = num.min(0).max(1);
-
-/** Attack box: [near edge in front, far edge in front, depth, bottom height, top height]. */
-const Box = z.tuple([num, num, num, num, num]);
-/** `heavy`: a heavy hit (重击) pushes the boss farther and interrupts its wind-ups (BACKLOG 16). */
-const hitFields = { mult: opt, knock: opt, lift: opt, stun: opt, stop: opt, shake: opt, heavy: z.boolean().optional() };
-const HitSpec = z.object(hitFields);
-const MeleeHit = z.object({ t: num, box: Box, ...hitFields });
-/** `once`: each enemy is hit at most once per cast (饮血突进, BACKLOG 46). */
-const MultiSpec = z.object({ from: num, to: num, every: num, box: Box, once: z.boolean().optional(), ...hitFields });
-const WaveSpec = z.object({ t: num, speed: num, range: num, ...hitFields });
-const SlamSpec = z.object({ mult: num, range: num, depth: num, lift: num, heavy: z.boolean().optional(), wave: z.object({ mult: num, speed: num, range: num }).optional() });
-/** A move or skill. Times are in seconds from the start of the move. */
-const moveFields = {
-  name: z.string(), dur: num, cancel: num,
-  /** [start, end, speed] of the forward lunge. */
-  lunge: z.tuple([num, num, num]).optional(),
-  hits: z.array(MeleeHit).optional(),
-  /** [start, end] of invincibility (null: none). */
-  inv: z.tuple([num, num]).nullable().optional(),
-  /** Super armor: the whole move (true), none (false) or [start, end] (docs/PILLARS.md 状态提示). */
-  hop: opt, armor: z.union([z.boolean(), z.tuple([num, num])]).optional(), move: opt,
-  multi: MultiSpec.optional(), wave: WaveSpec.optional(), slam: SlamSpec.optional(),
-};
-const MoveSpec = z.object(moveFields);
-const SkillSpec = z.object({ ...moveFields, mp: num, cd: num });
-
-/** The branch skill keys in unlock order (SPEC M3 3.), and when each is learned: `class` 转职, `foreman` / `baul` the first clear of that dungeon, `ch2` chapter 2. */
-export const BRANCH_KEYS = ['Q', 'W', 'E', 'R', 'T', 'G'] as const;
-export const BRANCH_FROM = ['class', 'foreman', 'baul', 'ch2'] as const;
-export const BRANCH_IDS = ['blood', 'rune', 'saint'] as const;
-/**
- * A branch skill (data/branches.json): `name` and `from` always; the effect fields come task by task (BACKLOG 46–58).
- * Once it has any (`dur`), it is a whole skill: `cancel`, `mp`, `cd`, `armor` and `inv` must all be written.
- */
-const BranchSkill = z.object({ ...moveFields, name: z.string().min(1), dur: opt, cancel: opt, mp: opt, cd: opt, from: z.enum(BRANCH_FROM),
-  /**
-   * BACKLOG 46 (血刃): `hp` costs that share of max HP instead of mana (血祭); `lowHp` multiplies the damage by
-   * (1 + lowHp × the share of HP lost); `heal` heals that share of max HP per enemy hit, for at most `healMax` enemies a cast.
-   */
-  hp: prob.optional(), lowHp: num.min(0).optional(), heal: prob.optional(), healMax: num.int().min(0).optional() }).superRefine((k, ctx) => {
-  if (k.dur === undefined) return;
-  for (const f of ['cancel', 'mp', 'cd', 'armor', 'inv'] as const) if (k[f] === undefined) ctx.addIssue({ code: 'custom', path: [f], message: '没有填（有效果的技能要写全 cancel、mp、cd、armor、inv）' });
-});
-/**
- * A branch's core passives (SPEC M3 5.–7.), each branch writing its own. 血刃: `rage` tiers (below that share of max HP:
- * damage and move-speed multipliers; the lowest `below` that applies wins), `leech` (share of a skill hit's damage healed)
- * and `leechCap` (share of max HP one cast can heal that way).
- */
-const RageTier = z.object({ below: prob, dmg: num.min(1), haste: num.min(1) });
-const BranchCore = z.object({ rage: z.array(RageTier).optional(), leech: prob.optional(), leechCap: prob.optional() });
-/**
- * Auto-fight rules (SPEC M3 10.). 血刃: 裂骨斩 (Q) while HP is above `cleaveAbove`; 饮血突进 (W) below `dashBelow`, or with
- * `dashCrowd`+ enemies within `dashReach` px in front.
- */
-const BranchBot = z.object({ cleaveAbove: prob.optional(), dashBelow: prob.optional(), dashCrowd: num.int().min(1).optional(), dashReach: num.min(0).optional() });
-const Branch = z.object({ name: z.string().min(1), master: z.string().min(1), line: z.string().min(1), col: z.string().regex(/^#[0-9a-fA-F]{6}$/),
-  core: BranchCore.optional(), bot: BranchBot.optional(),
-  skills: z.object({ Q: BranchSkill, W: BranchSkill, E: BranchSkill, R: BranchSkill, T: BranchSkill, G: BranchSkill }) });
 const HeroData = z.object({ name: z.string(), hp: num, mp: num, atk: num, mpRegen: num, walk: num, depthWalk: num, run: num, jump: num, crit: prob, critDmg: num,
   /** Invincibility after getting up (s, docs/PILLARS.md 状态提示). */
   getupInv: num,
@@ -342,6 +284,7 @@ export type SkillKey = BaseKey | BranchKey;
 export type BranchId = (typeof BRANCH_IDS)[number];
 export type BranchSkill = z.infer<typeof BranchSkill>;
 export type BranchData = z.infer<typeof Branch>;
+export type GhostSpec = z.infer<typeof GhostSpec>;
 export type DojoSize = (typeof DOJO_SIZES)[number];
 export type DojoData = z.infer<typeof DojoData>;
 export type StatusData = z.infer<typeof StatusData>;

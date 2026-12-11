@@ -19,6 +19,7 @@ import { wakeBoss } from './seat';
 import { dojoRefill, postBreakable, postDown } from './dojo';
 import { has, onLaunch, vulnOf } from './afflict';
 import { heroDmgMult, leechHit } from './blood';
+import { runeDmgMult } from './rune';
 
 /** Where the hero stands at the start of every room. */
 export const START_X = 90, START_Y = 224;
@@ -61,7 +62,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   let dmg = (fromHero ? heroAtk() : a.atk!) * (h.mult || 1) * rnd(0.92, 1.08), crit = false;
   if (fromHero && random() < heroCrit()) { crit = true; dmg *= D.hero.critDmg; }
   const key = src ?? hero?.mkey ?? 'other';
-  if (fromHero && t.kind !== 'hero') dmg *= (1 + vulnOf(t)) * heroDmgMult(key); // poison and break (BACKLOG 45); 血怒 and 裂骨斩 (BACKLOG 46)
+  if (fromHero && t.kind !== 'hero') dmg *= (1 + vulnOf(t)) * heroDmgMult(key) * runeDmgMult(); // poison and break (BACKLOG 45); 血怒 and 裂骨斩 (BACKLOG 46); standing in a circle (BACKLOG 47)
   const post = t.kind === 'dummy', endless = t.kind === 'post' && t.post?.hp === null; // a 修炼场 post with unlimited HP counts the damage number (BACKLOG 41)
   dmg = Math.max(1, Math.round(dmg)); if (fromHero && !post) recordDmg(key, endless ? dmg : Math.min(dmg, Math.max(0, t.hp)));
   if (fromHero && !post && t.kind !== 'hero') { leechHit(t as Mon, key, dmg, cast ?? hero?.cast ?? 0); } // 饮血 (BACKLOG 46)

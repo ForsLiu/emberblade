@@ -1,0 +1,164 @@
+// BACKLOG 47 (SPEC M3 6.): 灵阵师 — circles (at most 4, the fifth pushes out the oldest; 起阵 on landing; their ailment
+// every 0.5 s; ×1.15 damage while the hero stands in any of them, not stacking), 剑灵附体 (a ghost slash on 重劈 only),
+// 冰魂阵 (slow, 8 % freeze chance per tick on the seeded stream) and 镇魂斩 (blows up every circle; an enemy in two takes two).
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { STEP } from '../../src/logic/consts';
+import { clone, DEFAULT_DATA, type SkillKey } from '../../src/logic/data';
+import { game, W, save, newSave } from '../../src/logic/state';
+import { inp, keys, press } from '../../src/logic/input';
+import { resetRun, tick } from '../../src/logic/flow';
+import { go, hitTarget, makeMon } from '../../src/logic/combat';
+import { fixSeed, overrideRandom } from '../../src/logic/rng';
+import { statusOf, moveArmor } from '../../src/logic/status';
+import { runStats } from '../../src/logic/stats';
+import { has } from '../../src/logic/afflict';
+import { heroAtk } from '../../src/logic/gear';
+import { circles, runeDmgMult } from '../../src/logic/rune';
+import { branchPick } from '../../src/logic/branchBot';
+import type { MonKind } from '../../src/logic/consts';
+import type { Mon } from '../../src/logic/types';
+
+function fresh(branch: 'rune' | 'blood' | null = 'rune'): void {
+  W.D = clone(DEFAULT_DATA);
+  Object.assign(save, newSave(), { branch, cleared: 5 });
+  Object.assign(game, { god: false, slowmo: false, frozen: false, stepN: 0, freeSkills: false, showBoxes: false, dungeon: 0 });
+  for (const k in inp.held) inp.held[k] = false;
+  for (const k in keys) keys[k] = false;
+  inp.ax = 0; inp.ay = 0; inp.run = false;
+  fixSeed(47); resetRun(); game.wave = 99; game.cleared = true;
+  W.hero!.x = 100; W.hero!.y = 222;
+}
+beforeEach(() => { fresh(); overrideRandom(() => 0.5); }); // damage roll ×1.00, no crit, no freeze
+afterEach(() => { overrideRandom(null); fixSeed(null); });
+
+const hero = () => W.hero!;
+const C = () => W.D.branches.rune.core!.circle!;
+function mon(kind: MonKind, x: number, y = 222): Mon {
+  const m = makeMon(kind, x, y); m.inv = 0; go(m, 'idle'); m.cd = 99; m.hp = m.maxHp = 1e7; W.ents.push(m); return m;
+}
+/** Presses skill `k` from a standing start (full MP, no cooldown) and plays the move out. */
+function cast(k: SkillKey, steps = 40): void {
+  const h = hero(); h.mp = h.maxMp; h.cds[k] = 0; h.state = 'idle'; h.move = null; h.mkey = null; h.face = 1;
+  press(k); for (let i = 0; i < steps; i++) tick(STEP);
+}
+/** One hero hit on `m` as move `key`; returns the damage. */
+function strike(m: Mon, key: string, mult = 1): number { const h = hero(), hp = m.hp; h.cast++; hitTarget(h, m, { mult }, h.x, key, h.cast); return hp - m.hp; }
+
+describe('法阵', () => {
+  it('冰魂阵 lays a circle 50 px in front; the fifth pushes out the oldest', () => {
+    const h = hero(), xs: number[] = [];
+    for (let i = 0; i < 5; i++) { h.x = 100 + i * 100; xs.push(h.x + C().ahead); cast('Q'); }
+    expect(circles.map((c) => c.x)).toEqual(xs.slice(1));
+    expect(circles.every((c) => c.kind === 'ice' && c.rx === 46 && c.ry === 16)).toBe(true);
+    expect(runStats().branch.circles).toBe(5);
+    expect(runStats().moves.Q.name).toBe('冰魂阵');
+  });
+
+  it('起阵 strikes and launches an enemy standing in it; a circle lasts 10 s and goes', () => {
+    const m = mon('slime', 150); hero().inv = 99;
+    cast('Q', 12);
+    expect(m.hp).toBeLessThan(m.maxHp);
+    expect(m.state).toBe('air');
+    for (let i = 0; i < 60 * 9.5; i++) tick(STEP);
+    expect(circles.length).toBe(1);
+    for (let i = 0; i < 60; i++) tick(STEP);
+    expect(circles.length).toBe(0);
+  });
+
+  it('standing in a circle: ×1.15 damage; in two overlapping circles still ×1.15', () => {
+    const h = hero(), m = mon('slime', 300);
+    const out = strike(m, 'atk1', 20); expect(runeDmgMult()).toBe(1);
+    cast('Q'); h.x = circles[0].x; expect(runeDmgMult()).toBeCloseTo(1.15, 9);
+    const one = strike(m, 'atk1', 20);
+    h.x = 100; cast('Q'); h.x = circles[0].x + 10; expect(circles.length).toBe(2);
+    expect(runeDmgMult()).toBeCloseTo(1.15, 9);
+    const two = strike(m, 'atk1', 20);
+    expect(one / out).toBeCloseTo(1.15, 2); expect(two).toBe(one);
+    // another branch never gets it
+    fresh('blood'); expect(runeDmgMult()).toBe(1);
+  });
+
+  it('冰魂阵 slows the enemies inside every 0.5 s; on a fixed seed a small monster freezes, a boss never does', () => {
+    overrideRandom(null); fixSeed(4747);
+    const run = (kind: MonKind): { slow: boolean; froze: boolean } => {
+      fresh(); fixSeed(4747); hero().inv = 99; hero().x = 60;
+      cast('Q', 12); const c = circles[0];
+      const m = mon(kind, c.x, c.y); if (kind === 'boss') { m.state = 'idle'; m.z = 0; }
+      let slow = false, froze = false;
+      for (let i = 0; i < 60 * 9; i++) { m.x = c.x; m.y = c.y; m.vx = 0; m.vy = 0; tick(STEP); if (has(m, 'slow')) slow = true; if (has(m, 'freeze')) froze = true; }
+      return { slow, froze };
+    };
+    expect(run('slime')).toEqual({ slow: true, froze: true });
+    expect(run('boss')).toEqual({ slow: true, froze: false });
+  });
+});
+
+describe('镇魂斩', () => {
+  it('blows up every circle: an enemy in two circles takes two blasts, then no circle is left', () => {
+    const h = hero(); h.inv = 99;
+    cast('Q'); cast('Q'); // two circles on the same spot
+    h.x = 100 + C().ahead + 300; cast('Q'); // a third one far away
+    const both = mon('slime', 150), alone = mon('slime', h.x + C().ahead);
+    expect(circles.length).toBe(3);
+    h.x = 600; h.y = 222; // the sword reaches neither; the hero stands in no circle
+    const a = both.hp, b = alone.hp;
+    cast('W');
+    const blast = Math.round(heroAtk() * W.D.branches.rune.skills.W.detonate!.mult!);
+    expect(a - both.hp).toBe(2 * blast);
+    expect(b - alone.hp).toBe(blast);
+    expect(circles.length).toBe(0);
+    expect(runStats().branch.detonated).toBe(1);
+    expect(runStats().moves.W.name).toBe('镇魂斩');
+  });
+
+  it('with no circle out it is just a sword stroke (no detonation counted)', () => {
+    const m = mon('slime', 140); hero().inv = 99;
+    cast('W');
+    expect(m.hp).toBeLessThan(m.maxHp);
+    expect(runStats().branch.detonated).toBe(0);
+  });
+});
+
+describe('剑灵附体', () => {
+  it('only 重劈 adds the ghost slash (counted as `ghost`), and only for a 灵阵师', () => {
+    const chain = (): void => { mon('slime', 140); hero().inv = 99; inp.held.atk = true; for (let i = 0; i < 90; i++) tick(STEP); inp.held.atk = false; for (let i = 0; i < 30; i++) tick(STEP); };
+    chain();
+    const s = runStats();
+    expect(s.moves.atk3?.uses).toBeGreaterThan(0);
+    expect(s.branch.ghostHits).toBe(s.moves.atk3.uses);
+    expect(s.moves.ghost.name).toBe('剑灵附体');
+    expect(s.moves.ghost.uses).toBe(0);
+    fresh('blood'); chain();
+    expect(runStats().branch.ghostHits).toBe(0); expect(runStats().moves.ghost).toBeUndefined();
+  });
+});
+
+describe('霸体 windows', () => {
+  for (const k of ['Q', 'W'] as const) it(`${k}: statusOf follows its armor window`, () => {
+    const sk = W.D.branches.rune.skills[k], h = hero(); h.inv = 0; game.god = true;
+    h.mp = h.maxMp; h.cds[k] = 0; h.face = 1; press(k); tick(STEP);
+    let inside = 0, outside = 0;
+    for (let i = 0; i < 60 && h.mkey === k; i++) {
+      const want = moveArmor(sk.armor, h.mt) ? 'armor' : null;
+      expect(statusOf(h), `${k} at ${h.mt.toFixed(3)}`).toBe(want);
+      if (want) inside++; else outside++;
+      tick(STEP);
+    }
+    expect(outside).toBeGreaterThan(0);
+    expect(inside > 0).toBe(sk.armor !== false);
+  });
+});
+
+describe('the auto-fight rules', () => {
+  it('lays a circle at a target in reach while there is room; 镇魂斩 when two circles hold enemies or three are out', () => {
+    const h = hero(); h.face = 1;
+    expect(branchPick(h)).toBeNull(); // nobody in front
+    mon('slime', 160); expect(branchPick(h)).toBe('Q');
+    cast('Q'); expect(circles.length).toBe(1);
+    h.cds.Q = 0; h.x = 100; expect(branchPick(h)).toBe('Q'); // one circle, room for more
+    h.x = 300; cast('Q'); mon('slime', 350); h.x = 100; // two circles with an enemy each
+    expect(branchPick(h)).toBe('W');
+    h.cds.W = 5; h.cds.Q = 0; expect(branchPick(h)).toBe('Q');
+    fresh(null); mon('slime', 160); expect(branchPick(hero())).toBeNull();
+  });
+});
