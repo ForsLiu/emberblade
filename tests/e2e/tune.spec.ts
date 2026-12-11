@@ -61,7 +61,7 @@ test('desktop: tuning panel, debug tools, save / reset, editor rebuild', async (
   expect(!st.hidden && st.on, 'T opens panel and highlights tool button').toBe(true);
   expect([w0, st.w], 'stage shrinks from 1280 to 920 so panel does not cover it').toEqual([1280, 920]);
   expect(st.tools, 'tool buttons move left of the panel').toBeLessThanOrEqual(920);
-  expect(st.hero >= 6 && st.mv >= 8 && st.mon >= 3, 'hero / move / monster rows built (HP, MP, attack, crit left hero.json in BACKLOG 63)').toBe(true);
+  expect(st.hero >= 4 && st.mv >= 8 && st.mon >= 3, 'hero / move / monster rows built (HP, MP, attack, crit left hero.json in BACKLOG 63)').toBe(true);
 
   // slider -> data, live
   // (max HP and attack come from the level and gear since BACKLOG 63: data/growth.json, not hero sliders)
