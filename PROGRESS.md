@@ -371,6 +371,12 @@
 - 玩家能看到的变化：打完灰烬林会走进训练场，能试三位师父的招牌技能，再走进门回落星镇；落星镇多“训练场”按钮，玛格指路改成去训练场。还不能拜师（49b）。
 - 遗留问题 / 下一步：默认做法见 Q54。下一步做 49b（拜师面板、确认、换装、发条矿场上锁）。
 
+## 2026-12-11 · 反馈：剑士改名、技能栏、等级段、刷图模式（当前还是 M3）
+- 做了什么：照 `feedback/2026-12-11-names-skillbar-levels.md` 的“当前阶段还是 M3”：DECISIONS 加反馈给的五行，反馈文件移到 `feedback/done/`。没改代码、BACKLOG、SPEC；剩下的 M3 任务照现在的 BACKLOG 和 SPEC 做（训练场和拜师在灰烬林以后，名字照旧），M3.6 再改。
+- 怎么验证的：`npm run check` 通过（只改了文档）。
+- 玩家能看到的变化：没有。
+- 遗留问题 / 下一步：做 49b。
+
 ## 2026-12-11 · 49b 转职「三位师父」（下）：拜师面板、确认、换装，发条矿场要先转职
 - 做了什么：`src/logic/train.ts`：没拜师时走进训练场右边的门，弹出拜师面板（新模式 `pick`，游戏停住，按住的键松开）；“再试试”（`pickBack`）让主角站回门左边 70 像素继续试；确认以后 `pickMaster`：存档记 `branch`、马上换上分支的样子、生命回满、地上炸开一圈分支颜色的光环和光柱、0.8 秒不能动（`heroLocked` 认 `train.lock`，算进 `maxLock`），师父冒 `m3.pick.*`、主角冒 `m3.reply`，技能卡“学会：裂骨斩、饮血突进”“按 Q、W 试试”（`game.card.keys`，渲染用“、”连起来）；拜师以后不能再试别人，走进门等两句话说完回落星镇，玛格冒 `town.d3`、“训练场”按钮消失。`src/logic/rooms.ts` 的 `needsMaster`：没拜师时发条矿场锁着，选地下城里写“先去训练场。”。新 `src/ui/pick.ts`（面板和确认，DOM）、`index.html` 两个面板和样式（三张横卡，左边 40 像素师父小像 `drawMasterCard`，分支色细边；竖屏竖排）；`render/train.ts` 加 `drawPickRing`。`data/story.json` 的 `train` 加 `back`、`lock`（zod 校验）；`text.json` 加面板文字（照 STORY“拜师面板”）。老存档拜师后只会 Q、W（E、R 在 M3 没有效果，`knows` 本来就不认），大工头、鲍尔的 `skill` 不动、首通不演吸收星核。
 - 怎么验证的：新增 `tests/unit/pick.test.ts`（12 条）：没拜师发条矿场进不去、有分支能进；真实右键走进门弹面板、游戏停住、键松开；“再试试”站位和不存分支、还能接着试；面板列 Q、W 的名字；拜师后存档写分支、换装、0.8 秒按方向键不动、`maxLock` 在 0.7–1 之间、台词顺序、技能卡 Q、W、Q 能放；拜完试不了别人、走进门回落星镇、`town.d3`；马上走进门也等 `m3.reply` 说完；三派台词的说话人；试招中途拜别的师父；老存档只会 Q、W、E–G 放不出。改了已有测试（行为真的变了）：`train.test.ts` 走进门那条改成拜过师再走；`text.test.ts` 加新占位符；e2e `train.spec` 加发条矿场的锁、面板、“再试试”、“再想想”、真实按钮拜师（电脑血刃、竖屏剑圣）；`flow.spec` 灰烬林后拜血刃；`foreman.spec` 的存档补上分支；`fullrun.spec` 灰烬林后真实按键试三位师父、各打一下木桩，再拜师（电脑血刃、横屏灵阵师、竖屏剑圣），结束断言存档 `branch`；`helpers.leaveTraining` 换成 `tryMasters`、`pickMaster`。`npm run check` 511 个通过。`npm run e2e`：第一轮 88 个里 87 个通过，竖屏 fullrun（剑圣）四趟发条矿场都没救出芬恩；fullrun 再去的次数改成 5 次后重跑，横屏通过，竖屏六趟仍没救出芬恩，电脑在黄铜大厅超时（30 分钟）。**还没全部通过，49b 没做完**（见 Q55 最后一条）。看过的截图：d/p_train_pick_panel、d/p_train_pick_change、d/p_train_minelock、三种屏幕的 *_full_pick_panel / change / after。
