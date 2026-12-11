@@ -69,7 +69,10 @@ function leave(r: TrainRun): void {
   const h = W.hero; r.near = null;
   save.branch = r.real; resetRune(); resetSaint(); resetBlood();
   // lines of the master walked away from that have not come up yet are dropped (the next master speaks at once)
-  game.talk = game.talk.filter((b, i) => i === 0 || (b.ent as Mon).prop?.kind !== 'master');
+  // a dropped line never showed, so it is not 'seen': it can come up again next time (playtest 49)
+  const drop = game.talk.filter((b, i) => i > 0 && (b.ent as Mon).prop?.kind === 'master');
+  game.talk = game.talk.filter((b) => !drop.includes(b));
+  for (const b of drop) save.flags.seen = save.flags.seen.filter((k) => k !== b.key);
   if (h) { h.hp = h.maxHp; for (const k of BRANCH_KEYS) h.cds[k] = 0; }
 }
 /** Starts trying master `who`: their branch in hand (乌尔夫: HP down to `hp`); their line the first time. */

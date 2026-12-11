@@ -146,6 +146,15 @@ describe('trying a master', () => {
     expect(save.flags.seen).toContain('m3.katherine.why');
   });
 
+  it('a line dropped on walking away before it showed is not seen: it comes up next time (playtest 49)', () => {
+    standBy('ulf'); cast('Q'); run(0.5); // m3.ulf still up, m3.ulf.why queued behind it
+    expect(said()).toEqual(['m3.ulf', 'm3.ulf.why']);
+    Object.assign(hero(), { state: 'idle', move: null, mkey: null }); away(); // a move in progress keeps the trial going
+    expect(save.flags.seen).not.toContain('m3.ulf.why');
+    standBy('ulf'); cast('Q'); run(0.5);
+    expect(said()).toContain('m3.ulf.why');
+  });
+
   it('莫甘\'s circles go when walking away; 凯瑟琳\'s 瞬刃 leaves 弯刀 in hand, walking away puts 大剑 back', () => {
     standBy('morgan'); cast('Q'); run(0.6);
     expect(circles.length).toBe(1);

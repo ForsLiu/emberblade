@@ -50,8 +50,12 @@ function ulf(x: number, y: number): void {
 
 /** 莫甘 (about 38): low grey hood with only a pale chin showing, the ghost-blue spirit lantern with a faint turning face, a bundle of old swords on the back. */
 function morgan(x: number, y: number): void {
-  // the bundle of old swords behind the back
-  for (let i = 0; i < 4; i++) { px(x - 8 + i * 3, y - 46 + (i % 2) * 3, 2, 22, RUST); px(x - 8 + i * 3, y - 46 + (i % 2) * 3, 1, 22, RUST_L); px(x - 9 + i * 3, y - 40 + (i % 2) * 3, 4, 1, WOOD_D); }
+  // the bundle of old swords behind the back: hilts with cross-guards and pommels over the shoulder (playtest 49)
+  for (let i = 0; i < 3; i++) {
+    const sx = x - 9 + i * 5, sy = y - 54 + (i % 2) * 3;
+    px(sx - 1, sy, 4, 2, RUST_L); px(sx, sy + 2, 2, 6, WOOD_D); px(sx - 3, sy + 8, 8, 2, RUST_L); px(sx - 3, sy + 9, 8, 1, RUST);
+    px(sx, sy + 10, 2, 20, RUST); px(sx, sy + 10, 1, 20, RUST_L);
+  }
   // the robe, mud on the hem
   g.fillStyle = ROBE; g.beginPath(); g.moveTo(x - 6, y - 30); g.lineTo(x + 6, y - 30); g.lineTo(x + 9, y); g.lineTo(x - 9, y); g.fill();
   px(x - 9, y - 3, 18, 3, MUD); px(x - 1, y - 26, 2, 24, ROBE_D);
