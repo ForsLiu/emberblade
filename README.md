@@ -3,7 +3,7 @@
 2.5D 横版清版动作 + 刷装备的单机小游戏。
 
 - 设计：`SPEC.md`，设计原则：`docs/PILLARS.md`，路线：`ROADMAP.md`
-- 世界观：docs/WORLD.md，剧情：docs/STORY.md，职业和装备：docs/CLASS.md，美术：docs/ART.md
+- 世界观：docs/WORLD.md，剧情：docs/STORY.md，职业和装备：docs/CLASS.md，美术：docs/ART.md，养成和伤害：docs/GROWTH.md
 - 任务：`BACKLOG.md`，进度：`PROGRESS.md`，取舍记录：`DECISIONS.md`
 - 待回答的问题：`QUESTIONS.md`，试玩报告：`reports/`
 - 给 AI 的规则：`CLAUDE.md`，子 agent：`.claude/agents/`
