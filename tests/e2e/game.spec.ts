@@ -104,7 +104,7 @@ test('desktop: manual controls, bot clears the room, forge, game over, data edit
   await expect(page.locator('#ovTitle')).toHaveClass(/show/);
   await page.click('#ovTitle >> text=修改数据');
   const txt = await page.inputValue('#edText');
-  const d = JSON.parse(txt); d.hero.hp = 4321;
+  const d = JSON.parse(txt); d.growth.derive.hp = { base: 4321, perLv: 0, str: 0 }; // max HP comes from growth.json since BACKLOG 63 (only the sword is worn: no gear HP)
   await page.fill('#edText', JSON.stringify(d, null, 1));
   await page.click('text=应用并重新开始');
   await expect.poll(() => page.evaluate(() => window.__game.hero?.maxHp)).toBe(4321);
