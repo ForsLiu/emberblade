@@ -389,3 +389,10 @@
 - 怎么验证的：无头模拟 20 个种子（大工头房、保血）：剑圣两个人都救出来 7/20 → 16/20（打断 33 → 53 次）；只关机器人的分支技能 16/20、只关换剑 8/20，说明问题在瞬刃。`npm run check` 511 个通过；`npm run e2e` 88 个全部通过（19.1 分钟）；竖屏 fullrun（剑圣）第一趟发条矿场就救出芬恩、莉拉、格林，三种屏幕的 fullrun 各约 11 分钟。reviewer 通过。
 - 玩家能看到的变化：同上一条（拜师）。
 - 遗留问题 / 下一步：默认做法见 Q55 最后一条。下一步做 53。
+
+## 2026-12-11 · 53 三个分支的自动战斗和平衡
+- 做了什么：`scripts/balance/playthrough.ts`（从 `playthrough.sim.ts` 抽出一趟首通）加分支：打完灰烬林按分支拜师（`setBranch`），再首通后两座；通关后发条矿场、黄铜大厅各再打一次，统计每次进入的伤害来源和 `stats().branch`。`playthrough.sim.ts` 加 `--branch blood|rune|saint|all`：首通表、“再打一次”表（Q、W 占比和最低种子、血怒秒数、饮血回血、法阵、引爆、换剑、最高连斩）、伤害前三来源、首领最疼一招占最大生命；SPEC“M3 验收”的“三个分支玩法明显不同”“平衡”写成断言（跨派两条在 `all` 时查）。新 `scripts/balance/dojo.sim.ts`（`npm run balance -- dojo`）：三派同一序列 60 秒首领木桩，最高 ≤ 最低 × 1.25。新 `scripts/balance/balance.mjs`：vitest 不认 `--branch`，转成环境变量。只调了 `data/branches.json` 的数：饮血 0.04 → 0.02、裂骨斩 3.0 → 3.4、血刃机器人放饮血突进 0.5 / 2 → 0.3 / 3、剑灵附体 0.9 → 0.25、冰魂阵爆发 1.2 → 1.5（理由见 `reports/15-balance.md`“M3”）；SPEC、CLASS 里对应的原文注明了平衡后的数。
+- 怎么验证的：`npm run balance -- playthrough --branch all`（种子 1–20，另跑 21–40）、`npm run balance -- playthrough`（不转职）、`npm run balance -- dojo` 全部通过：发条矿场 145.6 / 157.1 / 162.8 秒（最慢 / 最快 1.12），黄铜大厅 157.6 / 178.8 / 178.1（1.14），估算首通 33.8–34.7 分钟，黄铜大厅陨落 0；修炼场每秒 280.6 / 341.4 / 296.8（1.216）；首领最疼一招鲍尔双炮齐射约 26.7%，没有超过 30% 的。改了 `tests/unit/blood.test.ts` 两条（原来写死 0.04 和 0.5 / 2，改成读 data）。`npm run check` 511 个通过；`npm run e2e` 88 个全部通过（19.0 分钟）。
+- 审查和试玩：reviewer 第一轮不通过（SPEC、CLASS 原文和 data 对不上，PROGRESS、BACKLOG 没收尾）；已改。playtester 报告 `reports/53-branches.md`。
+- 玩家能看到的变化：血刃回血少了一半、裂骨斩更疼；灵阵师重劈带出的剑灵附体伤害变小、冰魂阵爆发更疼。
+- 遗留问题 / 下一步：默认做法见 Q56。下一步做 54。
