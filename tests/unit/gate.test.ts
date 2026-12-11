@@ -13,7 +13,7 @@ import { hitTarget } from '../../src/logic/combat';
 import { fixSeed } from '../../src/logic/rng';
 import { runStats } from '../../src/logic/stats';
 import { STORY, storyLine } from '../../src/logic/story';
-import { chapterEndLines, gateData, gateFolk, gateLook, litCount } from '../../src/logic/gate';
+import { chapterEndLines, gateData, gateFolk, gateLook, letterWobble, litCount } from '../../src/logic/gate';
 import type { Mon } from '../../src/logic/types';
 
 const EIGHT = ['hock', 'bruno', 'tilly', 'harold', 'finn', 'lyra', 'grin', 'toby'];
@@ -33,6 +33,11 @@ const prop = (k: string): Mon => W.ents.find((e) => e.prop?.kind === k)!;
 const heard: string[] = [];
 function listen(sec: number, each?: () => boolean | void): void {
   run(sec, () => { const k = game.talk[0]?.key; if (k && heard[heard.length - 1] !== k) heard.push(k); return each?.(); });
+}
+/** The hero's answer comes right after the line on screen (after the letter if it is still waiting), gate.bye is last (BACKLOG 54). */
+function answered(key: string): boolean {
+  const ks = game.talk.map((b) => b.key), letter = ks.indexOf('gate.letter');
+  return ks.indexOf(key) === Math.max(1, letter + 1) && ks[ks.length - 1] === 'gate.bye';
 }
 /** Stands the hero in front of the pole (inside the `near` range, at the pole's depth). */
 function atPole(): void { const h = W.hero!, p = prop('pole'); h.x = p.x - 20; h.y = p.y; h.face = 1; }
@@ -56,7 +61,7 @@ describe('the gate scene', () => {
   it('places the cast from story.json gate: pole, letter on it, 雷纳德 and four paladins, the townsfolk inside the gate', () => {
     const G = gateData();
     expect(prop('pole').x).toBe(G.pole.x); expect(prop('letter').z).toBe(G.letter.z);
-    expect(W.ents.filter((e) => e.prop?.who === 'paladin').map((e) => e.x)).toEqual(G.paladins);
+    expect(W.ents.filter((e) => e.prop?.who === 'paladin').map((e) => [e.x, e.y])).toEqual(G.paladins);
     expect(W.ents.filter((e) => e.prop?.kind === 'folk' && e.prop.who !== 'paladin' && e.prop.who !== 'reynard').map((e) => e.prop!.who).sort())
       .toEqual(['mag', 'pip', ...EIGHT].sort());
     for (const e of W.ents.filter((x) => x.prop?.kind === 'folk')) expect(e.x < G.pole.x === (e.prop!.who !== 'reynard' && e.prop!.who !== 'paladin')).toBe(true);
@@ -131,7 +136,7 @@ describe('the choice', () => {
     expect(prop('pole').prop!.hits).toBe(2);
     strike(); run(0.2);
     expect(prop('pole').state).toBe('broken'); expect(save.flags.invitation).toBe('cut'); expect(game.gate!.choice).toBe('cut');
-    expect(game.talk.slice(-2).map((b) => b.key)).toEqual(['gate.cut', 'gate.bye']);
+    expect(answered('gate.cut')).toBe(true);
     run(1); expect(prop('letter').z).toBe(0); expect(prop('letter').state).toBe('fall');
   });
 
@@ -139,7 +144,7 @@ describe('the choice', () => {
     atPole(); run(0.1);
     jumpAtLetter(); run(0.03);
     expect(save.flags.invitation).toBe('kept'); expect(prop('letter').state).toBe('kept');
-    expect(game.talk.slice(-2).map((b) => b.key)).toEqual(['gate.kept', 'gate.bye']);
+    expect(answered('gate.kept')).toBe(true);
   });
 
   it('standing under the letter (not off the ground) does not take it; jumping out of reach does not either', () => {
@@ -166,9 +171,17 @@ describe('the choice', () => {
     expect(game.talk.filter((b) => b.key === 'gate.cut')).toEqual([]);
   });
 
-  it('cutting from afar before the letter spoke still plays the letter and the town first', () => {
+  it('cutting from afar before the letter spoke: the letter first, then the hero, then the town (BACKLOG 54)', () => {
     strike(); strike(); strike(); run(0.2);
-    expect(game.talk.map((b) => b.key)).toEqual(['gate.reynard', 'gate.letter', 'gate.mag', 'gate.bruno', 'gate.pip', 'gate.cut', 'gate.bye']);
+    expect(game.talk.map((b) => b.key)).toEqual(['gate.reynard', 'gate.letter', 'gate.cut', 'gate.mag', 'gate.bruno', 'gate.pip', 'gate.bye']);
+  });
+
+  it('choosing while 玛格 speaks: the hero speaks next, then the townsfolk lines not yet said, gate.bye last (BACKLOG 54)', () => {
+    atPole();
+    listen(30, () => game.talk[0]?.key === 'gate.mag');
+    strike(); strike(); strike();
+    listen(60, () => game.gate!.done);
+    expect(heard).toEqual(['gate.reynard', 'gate.letter', 'gate.mag', 'gate.cut', 'gate.bruno', 'gate.pip', 'gate.bye']);
   });
 });
 
@@ -179,7 +192,7 @@ describe('the end of the chapter', () => {
       atPole(); strike(); strike(); strike();
       const knights = W.ents.filter((e) => e.prop?.who === 'reynard' || e.prop?.who === 'paladin'), x0 = knights.map((k) => k.x);
       listen(60, () => game.gate!.done);
-      expect(heard.slice(-3)).toEqual(['gate.pip', 'gate.cut', 'gate.bye']);
+      expect(heard).toEqual(['gate.reynard', 'gate.letter', 'gate.cut', 'gate.mag', 'gate.bruno', 'gate.pip', 'gate.bye']);
       expect(done).toBe(1); expect(save.finished).toBe(true); expect(save.flags.invitation).toBe('cut');
       knights.forEach((k, i) => { expect(k.remove).toBe(true); expect(k.face).toBe(1); expect(k.x).toBeGreaterThan(x0[i]); });
       run(3); expect(done).toBe(1);
@@ -207,5 +220,18 @@ describe('the end of the chapter', () => {
     expect(chapterEndLines()).toEqual(['那一夜，落星镇亮起了8盏灯。', '第一章《落星边境》· 完']);
     fresh(['hock', 'bruno', 'tilly']);
     expect(chapterEndLines()[0]).toBe('那一夜，落星镇亮起了3盏灯。');
+  });
+});
+
+describe('the letter hint (BACKLOG 54)', () => {
+  it('within near of the pole the letter shakes once every wobble.every s; away, or once chosen, it is still', () => {
+    const { every, dur } = gateData().letter.wobble;
+    const shook = (sec: number): number[] => { const ts: number[] = []; run(sec, () => { if (letterWobble() !== 0) ts.push(game.atime); }); return ts; };
+    W.hero!.x = gateData().pole.x - gateData().near - 10; expect(shook(3)).toEqual([]);
+    atPole(); const ts = shook(4.6);
+    const starts = ts.filter((t, i) => i === 0 || t - ts[i - 1] > dur);
+    expect(starts.length).toBeGreaterThanOrEqual(3);
+    for (let i = 1; i < starts.length; i++) expect(starts[i] - starts[i - 1]).toBeCloseTo(every, 1);
+    strike(); strike(); strike(); run(0.2); expect(game.gate!.choice).toBe('cut'); expect(shook(3)).toEqual([]);
   });
 });

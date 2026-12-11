@@ -1,4 +1,5 @@
 // window.__game: debug and test hook (read state, jump around, add gold, auto-fight, seeds, run stats).
+import { letterWobble } from './logic/gate';
 import { game, W, dbg, save, writeSave } from './logic/state';
 import { inp } from './logic/input';
 import { hitTarget } from './logic/combat';
@@ -86,7 +87,7 @@ function gateCast() {
   const pole = p('pole'), letter = p('letter');
   return {
     pole: pole ? { x: pole.x, y: pole.y, state: pole.state, hits: pole.prop!.hits } : null,
-    letter: letter ? { x: letter.x, y: letter.y, z: letter.z, state: letter.state } : null,
+    letter: letter ? { x: letter.x, y: letter.y, z: letter.z, state: letter.state, wobble: letterWobble() } : null,
     folk: W.ents.filter((e) => e.prop?.kind === 'folk').map((e) => ({ who: e.prop!.who, x: e.x, y: e.y, face: e.face, state: e.state })),
   };
 }
@@ -94,7 +95,7 @@ function gateCast() {
 export function installDebugApi(win: { __game?: unknown }): void {
   win.__game = {
     // live references (the e2e tests poke at these)
-    get game() { return game; }, get bossArrow() { return hudInfo.bossArrow; }, get bossBar() { return hudInfo.bossBar; },
+    get game() { return game; }, get bossArrow() { return hudInfo.bossArrow; }, get bossBar() { return hudInfo.bossBar; }, get bannerBox() { return hudInfo.banner; },
     /** What the canvas shows (logical px): width, HUD strip height, crop column; see render/screen.ts. */
     get view() { return { ...view }; }, get hero() { return W.hero; }, get ents() { return W.ents; }, get projs() { return W.projs; }, get items() { return W.items; }, get D() { return W.D; }, get dbg() { return dbg; },
     save, inp, hitTarget, startGame,

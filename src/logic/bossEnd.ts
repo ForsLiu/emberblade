@@ -67,6 +67,18 @@ export const bossSpeaking = (): boolean => W.ents.some((e) => e.kind === 'boss' 
 
 const talking = (e: Mon): boolean => game.talk.some((b) => b.ent === e);
 
+/**
+ * The door waits for a yielding boss's after-scene (BACKLOG 54, Q43: 托比's two lines were often lost in the result):
+ * while a boss with `afterLines` is still in the room, someone still waits to say lines, or one of those lines is
+ * queued or on screen.
+ */
+export function afterScene(): boolean {
+  const keys = new Set(Object.values(W.D.bosses).flatMap((B) => B.afterLines ?? []));
+  if (!keys.size) return false;
+  return game.talk.some((b) => keys.has(b.key))
+    || W.ents.some((e) => !e.remove && (!!e.prop?.queue?.length || (e.kind === 'boss' && !!bossOf(e).afterLines && (e.end === 'yield' || e.end === 'flee'))));
+}
+
 /** One step of a fallen boss; `make` builds a bare 'prop' entity (combat.makeMon, passed in to keep imports one-way). */
 export function updateFallen(e: Mon, dt: number, make: (x: number, y: number) => Mon): void {
   const P = W.D.props;

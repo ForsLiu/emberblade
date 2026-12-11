@@ -254,7 +254,7 @@ M1 只做其中最简单的一段：剑士打通三座地下城。
 
 BACKLOG 38 平衡后，倍率、波次和首领的生命以 `data/` 为准（上表已改成平衡后的数，金币倍率还没实现；首领生命：老霍克 5000、巴克 5200、哈罗德 7000、大工头 4600、鲍尔 9600，下面 `bosses.json` 草稿里的生命是初稿）；平衡表见 `reports/15-balance.md`，试玩报告见 `reports/38-balance.md`。
 
-`props` 的写法：`{ "room": 1, "kind": "statue", "who": "bruno", "x": 620 }`；`kind` 是 `statue`（灰像，敲三下点亮 `who`）、`lock`（敲三下砸烂，记旗标 `flag`）、`captive`（被困的人 `who`）、`seat`（上座）。镇门「请帖」的房间布置（旗杆 x=340、雷纳德 x=470、四个圣骑士、镇民站位；为了一屏看得到两边，比初稿的 640、820 压缩了，见 QUESTIONS Q39）写在 `data/story.json` 的 `gate` 里。
+`props` 的写法：`{ "room": 1, "kind": "statue", "who": "bruno", "x": 620 }`；`kind` 是 `statue`（灰像，敲三下点亮 `who`）、`lock`（敲三下砸烂，记旗标 `flag`）、`captive`（被困的人 `who`）、`seat`（上座）。镇门「请帖」的房间布置（旗杆 x=340、雷纳德 x=400、四个圣骑士在他身后站成 2 × 2（BACKLOG 54）、镇民站位；为了一屏看得到两边，比初稿的 640、820 压缩了，见 QUESTIONS Q39）写在 `data/story.json` 的 `gate` 里。
 
 **`data/story.json`（新文件）**：气泡台词，键照 `docs/STORY.md`“M2 用的文案”的“键”，值是 `[说话的人, 台词]`；台词必须和 STORY.md 一字不差。另有 `gate`（镇门布置）和 `chapterEnd`（第一章结尾两句，`{人数}` 是点亮的人数）。
 

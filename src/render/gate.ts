@@ -1,7 +1,7 @@
 // 镇门 (docs/ART.md 场景·镇门, BACKLOG 37): outside 落星镇's arch at night. On the left the town wall and the gate, warm lamp
 // light inside it; the townsfolk stand in it holding lamps (half of them turned away when few are lit). On the right
 // 雷纳德 (ivory and dark-gold armor, white cape, short blond hair, tower shield with an unlit holy lantern) and four
-// paladins in a row moving as one. Between them the white banner pole with the church pennant and the sealed letter.
+// paladins in a block moving as one. Between them the white banner pole with the church pennant and the sealed letter.
 // Ivory and dark gold stand in for the armor's "white gold": starlight white-gold belongs to the hero (docs/ART.md 颜色).
 import { DARK_GOLD, LAMP_ORANGE, ROOM, VH } from '../logic/consts';
 import { game } from '../logic/state';
@@ -11,6 +11,7 @@ import { drawTo, g, px, ell } from './gfx';
 import { drawSky } from './townScene';
 import { drawFolk } from './townPeople';
 import { drawLitPerson } from './props';
+import { letterWobble } from '../logic/gate';
 
 const IVORY = '#e8dcc0', IVORY_D = '#b8ab90', CAPE = '#ece6d6', CAPE_D = '#c9c2b0', BLOND = '#d8b45a', SKIN = '#d9a27a';
 const LANTERN_OFF = '#6a6858', WOOD = '#e6dfcf', WOOD_D = '#b9b09c', WAX = '#8a2a2a', LETTER = '#e9dfc4';
@@ -124,12 +125,13 @@ function pole(e: Mon, x: number, y: number): void {
 }
 
 /** The sealed letter (a sun-marked wax seal): nailed on the pole, falling or lying on the road once cut, gone once kept. */
-function letter(e: Mon, x: number, y: number): void {
+function letter(e: Mon, x0: number, y: number): void {
   if (e.state === 'kept') return;
+  const x = x0 + Math.round(letterWobble()); // the hint shake near the pole (BACKLOG 54)
   const w = e.w, h = e.h;
   px(x - w / 2, y - h, w, h, LETTER); px(x - w / 2, y - h, w, 1, '#fff7e0'); px(x - w / 2, y - 1, w, 1, '#b9ad90');
   px(x - 1, y - h / 2 - 1, 3, 3, WAX); px(x, y - h / 2, 1, 1, DARK_GOLD);
-  if (e.state === 'idle') px(x, y - h - 1, 1, 2, '#6a6050'); // the nail
+  if (e.state === 'idle') px(x0, y - h - 1, 1, 2, '#6a6050'); // the nail
 }
 
 /** Draws a gate prop (folk, pole, letter) with its foot at `sx, sy`; false for other props. */

@@ -18,9 +18,13 @@ export const FOG_INK = '#0b0d18', FOG_EDGE = '#5fd0e0';
 /** The ground a spot hits: `radius` wide, `hitDepth` deep (the drawn circle is this same ellipse). */
 export const markZone = (m: Mark, A: BossAttack): Ellipse => ({ x: m.x, y: m.y, rx: A.radius ?? 0, ry: A.hitDepth ?? 0 });
 
-/** Centres of the `safe` gaps of a `floor` move: random, inside the room, never overlapping each other. */
-function gaps(A: BossAttack): number[] {
+/**
+ * Centres of the `safe` gaps of a `floor` move: random, inside the room, never overlapping each other. With `safeNear`
+ * the first one is centred within that many px left or right of the hero (BACKLOG 54: one gap is always in sight).
+ */
+export function gaps(A: BossAttack, heroX: number): number[] {
   const w = A.safeW ?? 0, out: number[] = [];
+  if (A.safeNear !== undefined && (A.safe ?? 0) > 0) out.push(clamp(heroX + (random() * 2 - 1) * A.safeNear, w / 2 + 20, ROOM.w - w / 2 - 20));
   for (let tries = 0; out.length < (A.safe ?? 0) && tries < 50; tries++) {
     const c = w / 2 + 20 + random() * (ROOM.w - w - 40);
     if (out.every((o) => Math.abs(o - c) >= w * 1.5)) out.push(c);
@@ -33,9 +37,10 @@ export function placeMarks(e: Mon, A: BossAttack): Mark[] {
   const h = W.hero!, mid = (ROOM.top + ROOM.bot) / 2, at = (i: number) => (A.delay ?? 0) + i * (A.stagger ?? 0);
   let pts: [number, number][];
   if (A.from === 'floor') {
-    const step = A.step || 56, r = A.radius ?? 0, open = gaps(A), w = A.safeW ?? 0;
+    const step = A.step || 56, r = A.radius ?? 0, open = gaps(A, h.x), w = A.safeW ?? 0;
     pts = [];
-    for (let x = step / 2; x < ROOM.w; x += step) if (open.every((c) => Math.abs(x - c) >= w / 2 + r)) pts.push([x, mid]);
+    // (judged where the spot really lands: the last one is pulled in from the wall, BACKLOG 54)
+    for (let x = step / 2; x < ROOM.w; x += step) { const sx = clamp(x, 20, ROOM.w - 20); if (open.every((c) => Math.abs(sx - c) >= w / 2 + r)) pts.push([sx, mid]); }
   } else {
     const [bx, by, f] = A.from === 'hero' ? [h.x, h.y, 1] : [e.x, e.y, e.face];
     pts = (A.marks ?? []).map(([mx, my]) => [bx + f * mx, by + my]);

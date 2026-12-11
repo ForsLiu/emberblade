@@ -74,7 +74,7 @@ export function showResultPanel(rank: string): void {
   const rows = [[TXT.resultTime, fmtTime(st.t)], [TXT.resultCombo, fmt(TXT.resultComboValue, { n: st.maxCombo })], [TXT.resultHurt, String(st.dmgTaken)], [TXT.resultGold, String(st.gold)]];
   const box = $('rStats'); box.textContent = '';
   for (const [a, b] of rows) { const d = document.createElement('div'), s1 = document.createElement('span'), s2 = document.createElement('b'); s1.textContent = a; s2.textContent = b; d.append(s1, s2); box.append(d); }
-  renderLoot(); showOv('ovResult');
+  renderLoot(runStats().tripLoot); showOv('ovResult');
 }
 /** 陨落: 你陨落了。 and the thing forgotten this time (picked when the run ended, the last entry of save.forgot). */
 export function showGameOverPanel(): void { $('oTitle').textContent = TXT.fallTitle; $('oForgot').textContent = forgotLine(save.forgot[save.forgot.length - 1] ?? 0); showOv('ovOver'); }
@@ -83,11 +83,11 @@ export function showGameOverPanel(): void { $('oTitle').textContent = TXT.fallTi
 export function showSignPanel(): void { $('sgTitle').textContent = TXT.signTitle; $('sgText').textContent = TXT.signText; $('sgBack').textContent = TXT.signBack; showOv('ovSign'); }
 function unsit(): void { if (game.mode !== 'sign') return; beforeSeat(); hideOv(); }
 
-/** Equipment picked up in this run, in pickup order, colored by tier. */
-function renderLoot(): void {
+/** Equipment picked up on this whole trip (BACKLOG 54: 再来 keeps it, like 皮普's 带回一件……), in pickup order, colored by tier. */
+function renderLoot(ids: readonly number[]): void {
   $('rLootTitle').textContent = TXT.resultLoot;
   const box = $('rLoot'); box.textContent = '';
-  for (const id of game.loot) {
+  for (const id of ids) {
     const q = W.D.equipment[id]; if (!q) continue;
     const li = document.createElement('li'); li.textContent = fmt(TXT.lootItem, { tier: tierName(q.tier), name: q.name }); li.style.color = TIER_COL[q.tier] ?? ''; box.append(li);
   }

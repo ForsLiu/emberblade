@@ -153,7 +153,9 @@ export function updateProp(e: Mon, dt: number): void {
     e.state = 'leave'; e.st = 0; e.face = -1;
     if (p.line) say(p.line, e);
   } else if (e.state === 'leave') {
-    e.x -= P.walk * dt;
+    // with lines still waiting (托比) it walks up to the hero first, so they are always said (BACKLOG 54), then leaves left
+    e.face = p.queue?.length && h ? (h.x > e.x ? 1 : -1) : -1;
+    e.x += e.face * P.walk * dt;
     if (e.x < -e.w && !talking(e) && !p.queue?.length) e.remove = true;
   } else if (p.kind === 'seat' && e.state === 'idle' && h && !h.dead) {
     // only while its boss still waits seated (or with no boss in the room yet); a story-free bot never sits
@@ -162,6 +164,9 @@ export function updateProp(e: Mon, dt: number): void {
     if (p.t >= P.sit) { e.state = 'used'; e.st = 0; sitDown(p.flag); }
   }
 }
+
+/** How far sitting down has filled (0 to 1): the time stood in the seat over props.json `sit` (BACKLOG 54: drawn as a ring in front of the chair). */
+export const seatProgress = (e: Mon): number => (e.prop?.kind === 'seat' && e.state === 'idle' && W.D.props.sit > 0 ? Math.min(1, e.prop.t / W.D.props.sit) : 0);
 
 /** Whether the forge is open: the person named by props.json `forge` (布鲁诺) has been lit. */
 export const forgeOpen = (): boolean => !!save.flags.rescued[W.D.props.forge];

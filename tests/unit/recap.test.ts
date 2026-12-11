@@ -8,6 +8,7 @@ import { resetRun, tick } from '../../src/logic/flow';
 import { kill } from '../../src/logic/combat';
 import { fixSeed } from '../../src/logic/rng';
 import { fixSave } from '../../src/logic/gear';
+import { pickup } from '../../src/logic/loot';
 import { cleanName, heroName, storyLine } from '../../src/logic/story';
 import { TXT } from '../../src/logic/text';
 import { recordInterrupt, recordLit, recordLoot, runStats } from '../../src/logic/stats';
@@ -89,6 +90,20 @@ describe('the trip: 再来 keeps falls and things forgotten', () => {
     expect(runStats().forgot).toEqual(save.forgotLog.map((i) => TXT.forgotten[i]));
     resetRun(true); expect(runStats().falls).toBe(2);
     resetRun(); expect([runStats().falls, runStats().forgot, runStats().litWho]).toEqual([0, [], []]);
+  });
+});
+
+describe('result gear list (BACKLOG 54)', () => {
+  it('fall once, clear: the list is the whole trip and holds the gear named in 皮普\'s sentence', () => {
+    const eq = (v: number) => pickup({ isItem: true, k: 'eq', v, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, t: 0, w: 10 });
+    eq(5); fall();
+    resetRun(true); eq(0);
+    expect(game.loot).toEqual([0]);
+    const st = runStats();
+    expect(st.tripLoot).toEqual([5, 0]);
+    const best = bestLoot(st.tripLoot)!;
+    expect(st.tripLoot.map((id) => W.D.equipment[id].name)).toContain(best.name);
+    expect(recapLines(st, PLACE).some((l) => l.includes(best.name))).toBe(true);
   });
 });
 
