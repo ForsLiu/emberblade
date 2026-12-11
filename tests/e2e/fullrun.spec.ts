@@ -161,7 +161,7 @@ for (const { tag, vp, tap, seed, name, sit, letter, branch } of RUNS) {
     await expect(page.locator('#ovForge')).toHaveClass(/show/);
     await press('#bForge');
     await expect(page.locator('#fMsg')).toHaveText(/强化成功/);
-    expect((await st(page)).lv).toBe(1);
+    expect((await st(page)).wlv).toBe(1);
     await press('#ovForge button[data-act="town"]');
 
     // reload mid-game: 继续 brings back the name, unlocks, gold, bag, worn gear and forge levels

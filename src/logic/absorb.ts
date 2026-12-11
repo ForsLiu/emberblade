@@ -10,6 +10,7 @@ import { burst, dust } from './fx';
 import { bossOf } from './rooms';
 import { bossSpeaking } from './bossEnd';
 import { branchSkill, isBranchKey, SKILL_KEYS, skillSpec } from './branch';
+import { lvOk } from './level';
 import type { SkillKey } from './data';
 import type { Hero, Mon, Pos } from './types';
 
@@ -20,13 +21,18 @@ import type { Hero, Mon, Pos } from './types';
 export interface Absorb { key: SkillKey; t: number; on: boolean; x0: number; y0: number; z0: number; rest?: boolean }
 
 /**
- * Skill `k` is known. A base skill: no boss teaches it (挑天斩, 弧光斩), or the dungeon whose boss teaches it has been
+ * Skill `k` is known and the hero's level is high enough for it (BACKLOG 61: below its `lv` it is not cast, its key is
+ * greyed, the bots never press it); 学会全部技能 in the 修炼场 skips the level too.
+ */
+export const knows = (k: SkillKey): boolean => learned(k) && (!!game.dojo?.hero.learnAll || lvOk(k));
+/**
+ * Skill `k` is learned, whatever the level (the key shows, greyed while the level is too low). A base skill: no boss teaches it (挑天斩, 弧光斩), or the dungeon whose boss teaches it has been
  * cleared (the save keeps first clears in order), or it was absorbed in this run (the clear is saved at the door).
  * A branch skill (BACKLOG 44, SPEC M3 3.): never before changing class or while it has no effect fields yet; then by its
  * `from`: `class` at once, `foreman` / `baul` after the first clear of that boss's dungeon (or absorbed this run), `ch2`
  * not in M3. The 修炼场 switch 学会全部技能 knows them all (BACKLOG 41).
  */
-export function knows(k: SkillKey): boolean {
+export function learned(k: SkillKey): boolean {
   const D = W.D, all = !!game.dojo?.hero.learnAll;
   if (isBranchKey(k)) {
     const b = branchSkill(k); if (!b || !skillSpec(k)) return false;
@@ -44,12 +50,14 @@ export function knows(k: SkillKey): boolean {
   return !taught || game.learned === k;
 }
 export const knownSkills = (): SkillKey[] => SKILL_KEYS.filter(knows);
+/** Skills learned, usable or not (the HUD and the touch pad show a key for each). */
+export const learnedSkills = (): SkillKey[] => SKILL_KEYS.filter(learned);
 
 /** A boss died: on the first clear of a boss that teaches a skill not yet known, the absorb scene is queued. */
 export function bossDown(e: Mon): void {
   // a branch key plays only once the current branch's skill on it has its effect (BACKLOG 44): never before changing class
   const k = bossOf(e).skill;
-  if (!k || !skillSpec(k) || game.dojo || game.dungeon < save.cleared || knows(k)) return; // none in the 修炼场 (BACKLOG 55)
+  if (!k || !skillSpec(k) || game.dojo || game.dungeon < save.cleared || learned(k)) return; // none in the 修炼场 (BACKLOG 55)
   const weak = bossOf(e).weak, x0 = clamp(e.x + e.face * weak[0], 20, ROOM.w - 20);
   // a yielding boss runs off with his keg: the core drops out of its hoop onto the floor and waits there (BACKLOG 29)
   if (e.end === 'yield') { game.absorb = { key: k, t: 0, on: false, x0, y0: e.y, z0: W.D.absorb.rest, rest: true }; burst(x0, e.y, e.z + weak[1], 8, '#ffd36b', 70, 0.4, 2); return; }

@@ -2,6 +2,7 @@
 // falls); settings such as mute are global. The live `save` is the current character's; `storeCurrent` copies it back
 // into its slot. Storage itself (localStorage) is ui/persist.ts, so this runs in Node.
 import { newSave, save, W, type Save } from './state';
+import { savedLv } from './level';
 import { fixSave } from './gear';
 import { fixBranch } from './branch';
 import { CLASSES } from './classes';
@@ -90,13 +91,13 @@ export function removeSlot(i: number): void {
 export const continueSlot = (): number | null => (roster.data.last !== null && filled(roster.data, roster.data.last) ? roster.data.last : null);
 export const firstEmpty = (): number => roster.data.slots.findIndex((_, i) => !filled(roster.data, i));
 
-/** The card lines of a stored character (docs/STORY.md M3 用的文案·选择角色): class and branch, progress, last played. */
+/** The card lines of a stored character (docs/STORY.md M3 用的文案·选择角色): class and branch (and the level, M3.5), progress, last played. */
 export function cardLines(s: Save, at: number): { name: string; cls: string; progress: string; played: string } {
   const R = TXT.roster, cls = (CLASSES.find((c) => c.id === s.cls) ?? CLASSES[0]).name, b = fixBranch(s.branch);
   const bn = b ? W.D.branches[b]?.name : undefined, total = W.D.dungeons.length, ch = R.chapters[0];
   return {
     name: s.name || PEOPLE.hero.name,
-    cls: bn ? fill(R.clsBranch, { 职业: cls, 分支: bn }) : cls,
+    cls: (bn ? fill(R.clsBranch, { 职业: cls, 分支: bn }) : cls) + fill(TXT.level.card, { 等级: savedLv(s) }), // · Lv (BACKLOG 61)
     progress: s.finished ? fill(R.progressDone, { 章: ch }) : fill(R.progress, { 章: ch, 座: Math.min(total, Math.max(0, s.cleared | 0)), 共: total }),
     played: fill(R.played, { 时间: stamp(at) }),
   };

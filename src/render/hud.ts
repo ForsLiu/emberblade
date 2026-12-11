@@ -1,6 +1,6 @@
 // HUD drawn at screen resolution on top of the scaled pixel buffer: bars, gold, wave, combo, skill slots, numbers, banners.
 import { AIL_COL } from './ailments';
-import { fmt, TXT } from '../logic/text';
+import { fill, fmt, TXT } from '../logic/text';
 import { DARK_GOLD, TIER_COL, VH, type MobKind } from '../logic/consts';
 import { game, W, save } from '../logic/state';
 import { clamp, fmtTime } from '../logic/util';
@@ -10,7 +10,8 @@ import type { NumKind } from '../logic/types';
 import { ui } from '../ui/uiState';
 import { cx, S, view } from './screen';
 import { $ } from '../ui/dom';
-import { knownSkills } from '../logic/absorb';
+import { learnedSkills } from '../logic/absorb';
+import { heroLv, lvOk, maxLv, need, skillLv } from '../logic/level';
 import { heroName } from '../logic/story';
 import { branchName, skillSpec } from '../logic/branch';
 import { drawCircleHud } from './rune';
@@ -30,9 +31,12 @@ export function drawHUD(): void {
   if (!hero) return;
   R(5, 5, 22, 22, '#0b0810'); R(6, 6, 20, 20, '#2e2440'); R(11, 11, 10, 10, '#f0c09a'); R(10, 8, 12, 4, '#e9e3da'); R(9, 10, 3, 6, '#e9e3da'); R(18, 14, 2, 2, '#20141a'); R(10, 21, 12, 3, '#ff6a2a');
   const nm = heroName(); T(nm, 30, 9, 6.5, '#efe6d8', 'left', 800);
-  T(branchName(), 30 + cx.measureText(nm).width / S + 4, 9, 5, '#cbbfd6', 'left', 700); // the branch next to the name (BACKLOG 44; 剑士 before changing class)
+  // Lv next to the name (BACKLOG 61), then the branch (BACKLOG 44; 剑士 before changing class)
+  let nx = 30 + cx.measureText(nm).width / S + 4; const lvT = fill(TXT.level.lv, { 等级: heroLv() }); T(lvT, nx, 9, 5.5, STAR_GOLD, 'left', 800);
+  nx += cx.measureText(lvT).width / S + 4; T(branchName(), nx, 9, 5, '#cbbfd6', 'left', 700);
   bar(30, 14, 112, 6, hero.hp / hero.maxHp, '#d83a3a', '#ff8a7a'); T(Math.ceil(hero.hp) + ' / ' + hero.maxHp, 145, 17, 5, '#ffd6d0', 'left', 700);
   bar(30, 22, 112, 3, hero.mp / hero.maxMp, '#3a6ad8', '#9cc2ff'); T(Math.floor(hero.mp) + ' / ' + hero.maxMp, 145, 23.5, 5, '#cfe0ff', 'left', 700);
+  expBar(30, 26.5, 112);
   drawCircleHud(114, 29.5); // 灵阵师: one lit ring per circle on the ground (BACKLOG 47)
   drawChainHud(112, 30); // 剑圣: one lit sword per 连斩心得 stack (BACKLOG 48)
   const eq = curEquip();
@@ -49,30 +53,48 @@ export function drawHUD(): void {
       const bars = Math.max(1, (bossOf(f).bars | 0) || 1), per = f.maxHp / bars, rem = Math.max(0, f.hp), layer = Math.max(0, Math.ceil(rem / per)), k = layer ? (rem - (layer - 1) * per) / per : 0;
       const cols = ['#4caf50', '#3a8dde', '#9b5de5', '#f0a030', '#d83a3a'], c = cols[(layer + cols.length - 1) % cols.length], under = layer > 1 ? cols[(layer + cols.length - 2) % cols.length] : '#2a2133';
       R(bx - 1, by - 1, bw + 2, 9, '#0b0810'); R(bx, by, bw, 7, under); R(bx, by, bw * k, 7, c); R(bx, by, bw * k, 2, 'rgba(255,255,255,.35)');
-      T(bossOf(f).name, bx + 3, by + 3.5, 5.5, '#ffffff', 'left', 800); T('×' + layer, bx + bw - 3, by + 3.5, 6, '#ffd23f', 'right', 900);
-    } else { bar(bx, by, bw, 6, f.hp / f.maxHp, '#d83a3a', '#ff8a7a'); T(f.kind === 'post' ? TXT.dojo.post : D.monsters[f.kind as MobKind].name, bx + 3, by + 3, 5, '#ffffff', 'left', 800); }
+      T(fill(TXT.level.bar, { 等级: f.lv, 名字: bossOf(f).name }), bx + 3, by + 3.5, 5.5, '#ffffff', 'left', 800); T('×' + layer, bx + bw - 3, by + 3.5, 6, '#ffd23f', 'right', 900);
+    } else { bar(bx, by, bw, 6, f.hp / f.maxHp, '#d83a3a', '#ff8a7a'); T(f.kind === 'post' ? TXT.dojo.post : fill(TXT.level.bar, { 等级: f.lv, 名字: D.monsters[f.kind as MobKind].name }), bx + 3, by + 3, 5, '#ffffff', 'left', 800); }
   }
   if (game.combo > 1) { const p = 1 + game.comboPop * 0.4; T(String(game.combo), view.w - 28, view.top + 96, 16 * p, '#ffd23f', 'right', 900); T(TXT.hudCombo, view.w - 26, view.top + 110, 6.5, '#ffb347', 'right', 800); }
   if (!ui.touchMode) {
-    const ks = knownSkills(), x0 = view.w / 2 - ks.length * 15.5 + 2, y0 = view.top + VH - 29;
+    const ks = learnedSkills(), x0 = view.w / 2 - ks.length * 15.5 + 2, y0 = view.top + VH - 29;
+    hudInfo.lvKeys = [];
     ks.forEach((k, i) => {
-      // only learned skills get a slot (BACKLOG 24)
-      const sk = skillSpec(k); if (!sk) return; const x = x0 + i * 31, y = y0, lack = hero.mp < sk.mp, cd = hero.cds[k] || 0;
-      R(x, y, 27, 25, 'rgba(11,8,16,.86)'); cx.strokeStyle = lack ? '#7a3030' : '#5a4a6a'; cx.lineWidth = Math.max(1, S * 0.6); cx.strokeRect(x * S, y * S, 27 * S, 25 * S);
-      T(String(sk.name).slice(0, 3), x + 13.5, y + 11, 5.5, lack ? '#8f8296' : '#efe6d8', 'center', 800); T(k, x + 2.5, y + 4.5, 4.5, '#ffb347', 'left', 900); T(String(sk.mp), x + 25, y + 21, 4.5, lack ? '#ff7a7a' : '#8ab4ff', 'right', 800);
+      // only learned skills get a slot (BACKLOG 24); below the skill's level it is greyed with Lv in the corner (BACKLOG 61)
+      const sk = skillSpec(k); if (!sk) return; const x = x0 + i * 31, y = y0, low = !game.dojo?.hero.learnAll && !lvOk(k), lack = low || hero.mp < sk.mp, cd = hero.cds[k] || 0;
+      R(x, y, 27, 25, 'rgba(11,8,16,.86)'); cx.strokeStyle = low ? '#3a3344' : lack ? '#7a3030' : '#5a4a6a'; cx.lineWidth = Math.max(1, S * 0.6); cx.strokeRect(x * S, y * S, 27 * S, 25 * S);
+      T(String(sk.name).slice(0, 3), x + 13.5, y + 11, 5.5, lack ? '#8f8296' : '#efe6d8', 'center', 800); T(k, x + 2.5, y + 4.5, 4.5, low ? '#8f8296' : '#ffb347', 'left', 900);
+      if (low) { T(fill(TXT.level.lv, { 等级: skillLv(k) }), x + 25, y + 21, 4.5, '#8f8296', 'right', 800); hudInfo.lvKeys.push(k); return; }
+      T(String(sk.mp), x + 25, y + 21, 4.5, lack ? '#ff7a7a' : '#8ab4ff', 'right', 800);
       if (cd > 0) { const fr = clamp(cd / sk.cd, 0, 1); R(x, y + 25 * (1 - fr), 27, 25 * fr, 'rgba(4,2,8,.7)'); T(String(Math.ceil(cd)), x + 13.5, y + 13, 8, '#ffffff', 'center', 900); }
     });
     if (game.stats.t < 25) T(TXT.hudKeys, view.w / 2, view.top + VH - 36, 5, 'rgba(239,230,216,.78)', 'center', 700);
   }
 }
 
+/** Star gold: the hero's colour (docs/ART.md 经验条, 升级). */
+const STAR_GOLD = '#ffd36b';
+/**
+ * The EXP bar (BACKLOG 61, docs/ART.md 经验条): 2 px under the HP and MP bars, deep indigo, filled in star gold; it flashes
+ * once when it fills (a level up); at the level cap it shows full.
+ */
+function expBar(x: number, y: number, w: number): void {
+  const lv = heroLv(), k = lv >= maxLv() ? 1 : clamp(save.exp / need(lv), 0, 1);
+  if (lv !== hudInfo.expLv) { if (hudInfo.expLv) hudInfo.expFlash = game.time; hudInfo.expLv = lv; }
+  const fl = clamp(1 - (game.time - hudInfo.expFlash) / 0.4, 0, 1);
+  R(x - 0.5, y - 0.5, w + 1, 3, '#0b0810'); R(x, y, w, 2, '#232a4a'); R(x, y, w * k, 2, STAR_GOLD);
+  if (fl > 0) { cx.globalAlpha = fl; R(x, y, w, 2, '#fff6d8'); cx.globalAlpha = 1; }
+  hudInfo.exp = k;
+}
+
 /** Damage-over-time ticks (BACKLOG 45): one size smaller, in the ailment's colour. */
 const AIL_COL_NUM = { bleed: AIL_COL.bleed, burn: AIL_COL.burn, poison: AIL_COL.poison };
-const NUM_COL: Record<NumKind, string> = { dmg: '#ffd23f', crit: '#ff7a2a', hurt: '#ff4d4d', heal: '#6dff9a', mp: '#7ab8ff', gold: '#ffe066', note: '#efe6d8', brk: '#fff6d8', ...AIL_COL_NUM };
+const NUM_COL: Record<NumKind, string> = { lvup: STAR_GOLD, dmg: '#ffd23f', crit: '#ff7a2a', hurt: '#ff4d4d', heal: '#6dff9a', mp: '#7ab8ff', gold: '#ffe066', note: '#efe6d8', brk: '#fff6d8', ...AIL_COL_NUM };
 export function drawNums(): void {
   for (const n of W.nums) {
     const a = 1 - clamp((n.t - 0.55) / 0.4, 0, 1); if (a <= 0) continue; cx.globalAlpha = a;
-    const pop = n.t < 0.08 ? 1.35 : 1, base = n.kind === 'crit' ? 12 : n.kind === 'hurt' ? 10 : n.kind === 'note' ? 7 : n.kind === 'brk' ? 13 : n.kind in AIL_COL_NUM ? 7 : 9, yy = view.top + n.y - n.z - 8 - n.t * 30, xx = n.x - game.camX - view.x0;
+    const pop = n.t < 0.08 ? 1.35 : 1, base = n.kind === 'crit' ? 12 : n.kind === 'hurt' ? 10 : n.kind === 'note' ? 7 : n.kind === 'brk' ? 13 : n.kind === 'lvup' ? 11 : n.kind in AIL_COL_NUM ? 7 : 9, yy = view.top + n.y - n.z - 8 - n.t * 30, xx = n.x - game.camX - view.x0;
     T(n.v, xx, yy, base * pop, NUM_COL[n.kind] || '#ffffff', 'center', 900);
     if (n.kind === 'crit' && n.t < 0.5) T(TXT.hudCrit, xx, yy - 12, 6, '#ffd9a0', 'center', 800);
   }
@@ -101,6 +123,8 @@ export const hudInfo = {
   bossBar: null as { x: number; y: number; w: number; h: number } | null,
   /** The banner text's band (top and height in CSS px, full width), null when none was drawn. */
   banner: null as { y: number; h: number } | null,
+  /** BACKLOG 61: the EXP bar's fill (0–1), the level it last showed and when it last filled up; the skill keys greyed for their level. */
+  exp: 0, expLv: 0, expFlash: -9, lvKeys: [] as string[],
 };
 /**
  * Touch layouts: when the boss is off the view or its body centre is behind the touch buttons, a small dark gold

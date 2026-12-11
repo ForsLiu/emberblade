@@ -4,6 +4,7 @@ import { fixFlags } from './flags';
 import { cleanName } from './story';
 import { fixCls } from './classes';
 import { fixBranch } from './branch';
+import { fixLevel } from './level';
 import { random } from './rng';
 import { fmt, TXT } from './text';
 import { W, save, sfx, writeSave, type BagEntry } from './state';
@@ -45,7 +46,7 @@ export function unwear(slot: Slot): boolean {
   return true;
 }
 
-type OldSave = { equip?: unknown; lv?: unknown };
+type OldSave = { equip?: unknown };
 const int = (v: unknown): number => (Number.isFinite(Number(v)) ? Math.floor(Number(v)) : 0);
 
 /**
@@ -69,10 +70,11 @@ export function fixSave(): void {
     const id = clamp(int(s.equip), 0, n - 1);
     let i = bag.findIndex((b) => b.id === id);
     if (i < 0) { bag.unshift({ id, lv: 0, fails: 0 }); i = 0; }
-    bag[i].lv = clamp(int(s.lv), 0, max);
+    bag[i].lv = clamp(int((s as { lv?: unknown }).lv), 0, max);
     Object.assign(worn, { weapon: i, armor: -1, trinket: -1 });
+    delete (s as { lv?: unknown }).lv; // that `lv` was the weapon's; the hero's level comes from the first clears below (BACKLOG 61)
   }
-  delete s.equip; delete s.lv;
+  delete s.equip;
   for (const k of ['weapon', 'armor', 'trinket'] as const) {
     const i = int(worn[k]);
     worn[k] = i >= 0 && i < bag.length && E[bag[i].id].slot === k ? i : -1;
@@ -88,6 +90,7 @@ export function fixSave(): void {
   save.name = cleanName(save.name);
   save.cls = fixCls(save.cls); // saves from before BACKLOG 43 have no class: 剑士
   save.branch = fixBranch(save.branch); // saves from before BACKLOG 44 have no branch: not changed class yet
+  fixLevel(save); // saves from before BACKLOG 61 have no level: one from their first clears, EXP 0
   // saves from before BACKLOG 12 have no flag: any progress counts as a started game
   save.finished = save.finished === true;
   save.started = save.started === true || save.finished || save.cleared > 0 || save.gold > 0 || save.bag.length > 1;

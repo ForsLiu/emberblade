@@ -20,7 +20,7 @@ import type { Mon, WaveProj } from '../../src/logic/types';
 
 function fresh(branch: 'saint' | 'blood' | null = 'saint'): void {
   W.D = clone(DEFAULT_DATA);
-  Object.assign(save, newSave(), { branch, cleared: 5 });
+  Object.assign(save, newSave(), { branch, cleared: 5, lv: 20 });
   Object.assign(game, { god: false, slowmo: false, frozen: false, stepN: 0, freeSkills: false, showBoxes: false, dungeon: 0 });
   for (const k in inp.held) inp.held[k] = false;
   for (const k in keys) keys[k] = false;

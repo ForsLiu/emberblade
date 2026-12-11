@@ -23,7 +23,7 @@ import type { Mon } from '../../src/logic/types';
 let written: string[] = [];
 function fresh(cleared = 3): void {
   W.D = clone(DEFAULT_DATA);
-  Object.assign(save, newSave(), { cleared, started: true });
+  Object.assign(save, newSave(), { cleared, started: true, lv: 20 });
   Object.assign(game, { god: false, slowmo: false, frozen: false, stepN: 0, freeSkills: false, showBoxes: false, dungeon: 2, dojo: null });
   for (const k in inp.held) inp.held[k] = false;
   for (const k in keys) keys[k] = false;

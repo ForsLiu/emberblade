@@ -162,7 +162,7 @@ describe('drop tables', () => {
     const d = clone(DEFAULT_DATA);
     d.dungeons[1].drops!.boss[2] = '月光剑';
     expect(dataIssues(d)).toEqual(['dungeons[1].drops.boss[2] 里的装备 "月光剑" 不存在（看 equipment 里的 name）']);
-    const bad = merge(clone(DEFAULT_DATA), { dungeons: [{ name: 'x', boss: 'hawk', rooms: [[[['slime', 1]]]], mult: { hp: 0, atk: 1 } }], bosses: { harold: { colors: { body: 'red', light: '#5a6aa8', dark: '#252f52', accent: '#c9a24a' } } } }) as GameData; // a full palette with one bad colour (哈罗德 has none since BACKLOG 30)
+    const bad = merge(clone(DEFAULT_DATA), { dungeons: [{ name: 'x', boss: 'hawk', lv: 1, firstExp: 0, rooms: [[[['slime', 1]]]], mult: { hp: 0, atk: 1 } }], bosses: { harold: { colors: { body: 'red', light: '#5a6aa8', dark: '#252f52', accent: '#c9a24a' } } } }) as GameData; // a full palette with one bad colour (哈罗德 has none since BACKLOG 30)
     const m = checkData(bad);
     expect(m).toContain('dungeons[0].mult.hp 不能小于 0.1');
     expect(m).toContain('bosses.harold.colors.body');
@@ -173,6 +173,7 @@ describe('drop tables', () => {
 
 describe('unlocking in order', () => {
   it('a new save opens only the first dungeon; clearing one opens the next; replays do not go backwards', () => {
+    save.lv = W.D.growth.maxLv; // the level lock aside (BACKLOG 61, tests/unit/level.test.ts)
     expect([0, 1, 2].map(unlocked)).toEqual([true, false, false]);
     run(0); markCleared();
     expect(save.cleared).toBe(1);

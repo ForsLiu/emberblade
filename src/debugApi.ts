@@ -14,6 +14,7 @@ import { rooms, roomWaves } from './logic/rooms';
 import { bot, setBot, type BotStyle } from './logic/bot';
 import { fixedSeed, fixSeed, getSeed } from './logic/rng';
 import { runStats } from './logic/stats';
+import { gainExp, heroLv, need, setLevel } from './logic/level';
 import { heroName } from './logic/story';
 import { heroAtk, heroCrit, heroMaxHp, weaponLv } from './logic/gear';
 import { startGame, toTitle } from './ui/overlays';
@@ -58,8 +59,10 @@ function state() {
     seed: getSeed(), fixedSeed: fixedSeed(), bot: bot.on, botStyle: bot.style,
     hero: h ? { x: h.x, y: h.y, z: h.z, hp: h.hp, maxHp: h.maxHp, mp: h.mp, maxMp: h.maxMp, state: h.state, move: h.mkey, dead: !!h.dead } : null,
     // fx: ailments on it and their seconds left (BACKLOG 45)
-    monsters: live().map((e) => ({ kind: e.kind, hp: e.hp, state: e.state, x: e.x, y: e.y, status: statusOf(e), fx: fxLeft(e) })),
-    // bag: equipment ids owned (in bag order); lvs: their enhance levels; worn: bag index per slot (-1 empty); atk / maxHp / crit: stats with gear
+    monsters: live().map((e) => ({ kind: e.kind, lv: e.lv, hp: e.hp, state: e.state, x: e.x, y: e.y, status: statusOf(e), fx: fxLeft(e) })),
+    // bag: equipment ids owned (in bag order); lvs: their enhance levels; worn: bag index per slot (-1 empty); wlv: the worn weapon's enhance level; atk / maxHp / crit: stats with gear
+    // BACKLOG 61: the hero's level, EXP into it and the EXP this level needs
+    lv: heroLv(), exp: save.exp, need: need(heroLv()),
     // BACKLOG 24: skills learned; star core scene running; skill card lines on screen; the training post
     skills: knownSkills(), absorbing: !!game.absorb, card: cardInfo.lines ? [...cardInfo.lines] : null,
     dummy: ((d) => (d ? { x: d.x, y: d.y, hp: d.hp, maxHp: d.maxHp } : null))(W.ents.find((e) => e.kind === 'dummy')),
@@ -81,7 +84,7 @@ function state() {
     dojo: dojoInfo(),
     // BACKLOG 49: the 训练场 (the master being tried, the branch in hand, masters and posts), null outside it
     train: trainInfo(),
-    gold: save.gold, bag: save.bag.map((b) => b.id), lvs: save.bag.map((b) => b.lv), worn: { ...save.worn }, lv: weaponLv(), atk: heroAtk(), maxHp: heroMaxHp(), crit: heroCrit(), loot: [...game.loot],
+    gold: save.gold, bag: save.bag.map((b) => b.id), lvs: save.bag.map((b) => b.lv), worn: { ...save.worn }, wlv: weaponLv(), atk: heroAtk(), maxHp: heroMaxHp(), crit: heroCrit(), loot: [...game.loot],
   };
 }
 
@@ -124,6 +127,10 @@ export function installDebugApi(win: { __game?: unknown }): void {
     slot: (): number | null => roster.cur,
     /** BACKLOG 60: the live character's save as stored in localStorage (null when not stored). */
     stored(): Save | null { try { const r = JSON.parse(localStorage.getItem(ROSTER_KEY) || 'null'); return roster.cur === null ? null : r?.slots?.[roster.cur] ?? null; } catch { return null; } },
+    /** BACKLOG 61: sets the hero's level (EXP 0) and saves (in the 修炼场 only the copy); returns it. */
+    level(n: number): number { const lv = setLevel(n); writeSave(); return lv; },
+    /** BACKLOG 61: adds EXP (levelling up as usual) and saves; returns the level. */
+    exp(n: number): number { gainExp(n, 'kill'); writeSave(); return save.lv; },
     addGold(n: number): number { save.gold = Math.max(0, save.gold + Math.round(n)); writeSave(); return save.gold; },
     /** Auto-fight on or off. `guard` (default true) keeps HP at 50% or more; `style` 'walk' plays with real inputs (BACKLOG 23); `story` false walks past grey statues (BACKLOG 26). */
     auto(on = true, opts: { guard?: boolean; skillRate?: number; style?: BotStyle; story?: boolean } = {}): void {

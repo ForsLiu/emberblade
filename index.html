@@ -64,6 +64,10 @@ body.portrait #joy{height:48%}
 .b .n{position:absolute;font-size:18px;font-weight:800;text-shadow:0 1px 2px #000}
 .b.nomp{border-color:rgba(255,90,90,.6)}
 .b.nomp .t{opacity:.45}
+/* below the skill's level (BACKLOG 61): greyed, "Lv N" small at the bottom */
+.b.lvlock{border-color:rgba(239,230,216,.14);filter:grayscale(1)}
+.b.lvlock .t{opacity:.45}
+.b.lvlock::after{content:attr(data-lv);position:absolute;bottom:3px;font-size:9px;font-weight:800;color:#cbbfd6}
 /* branch skills Q W E R T G (BACKLOG 44), 46 px: landscape on an arc around the attack button outside the base skills, portrait in two rows above them */
 .b.bk{width:46px;height:46px}
 .b.bk .t{font-size:13px}

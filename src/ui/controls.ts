@@ -10,7 +10,9 @@ import { menuKey } from './scenes';
 import { ui } from './uiState';
 import { act, skillBtns, syncPlaying, togglePause } from './overlays';
 import { stepFrame, toggleTune } from './tune';
-import { knows } from '../logic/absorb';
+import { knows, learned } from '../logic/absorb';
+import { skillLv } from '../logic/level';
+import { fill, TXT } from '../logic/text';
 import { skillSpec } from '../logic/branch';
 
 type PadBtn = HTMLElement & { _v?: string; _no?: boolean };
@@ -77,9 +79,12 @@ export function updatePad(): void {
   if (!ui.touchMode || !hero || game.mode !== 'play') return;
   for (const b of skillBtns as PadBtn[]) {
     // a skill not learned yet has no button (BACKLOG 24); a branch key shows the current branch's skill (BACKLOG 44)
-    const k = b.dataset.k as SkillKey, sk = skillSpec(k), off = !sk || !knows(k);
+    const k = b.dataset.k as SkillKey, sk = skillSpec(k), off = !sk || !learned(k);
     if (b.hidden !== off) b.hidden = off;
     if (off || !sk) continue;
+    // below the skill's level: greyed with Lv at the bottom (BACKLOG 61)
+    const low = !knows(k), lvT = low ? fill(TXT.level.lv, { 等级: skillLv(k) }) : '';
+    if (b.dataset.lv !== lvT) { if (lvT) b.dataset.lv = lvT; else delete b.dataset.lv; b.classList.toggle('lvlock', low); }
     // the label follows the skill on the key (the 训练场 swaps the branch while walking from master to master, BACKLOG 49)
     const nm = String(sk.name).slice(0, 2), t = b.querySelector('.t')!.firstChild!; if (t.nodeValue !== nm) t.nodeValue = nm;
     const cd = hero.cds[k] || 0, v = (sk.cd ? clamp(cd / sk.cd, 0, 1) : 0).toFixed(2);

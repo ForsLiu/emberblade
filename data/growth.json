@@ -1,0 +1,4 @@
+{
+  "maxLv": 50,
+  "exp": { "need": [200, 60, 4], "mobDiv": 18, "elite": 5, "boss": 20, "low": { "from": 5, "zero": 10 } }
+}

@@ -71,11 +71,11 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPO
     await press(page, '#ovForge button[data-act="town"]', tap);
     await press(page, '#ovTown button[data-act="equip"]', tap);
     await press(page, '#eqBag button[data-bag="0"]', tap);
-    expect((await st(page)).lv).toBe(0);
+    expect((await st(page)).wlv).toBe(0);
     await expect(page.locator(`#eqBag button[data-bag="${wi}"]`)).toContainText(`+1 ${D[s0.bag[wi]].name}`);
     await press(page, `#eqBag button[data-bag="${wi}"]`, tap);
     const s2 = await st(page);
-    expect(s2.lv).toBe(1);
+    expect(s2.wlv).toBe(1);
 
     // The next run uses the new gear: max HP from the armor
     await press(page, '#ovEquip button[data-act="town"]', tap);

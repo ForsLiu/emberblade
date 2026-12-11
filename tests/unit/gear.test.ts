@@ -109,7 +109,8 @@ describe('fixSave', () => {
     load({ equip: 2, lv: 3, bag: [0, 2, 1] });
     expect(save.bag).toEqual([{ id: 0, lv: 0, fails: 0 }, { id: 2, lv: 3, fails: 0 }, { id: 1, lv: 0, fails: 0 }]);
     expect(save.worn).toEqual({ weapon: 1, armor: -1, trinket: -1 });
-    expect('equip' in save || 'lv' in save).toBe(false);
+    expect('equip' in save).toBe(false);
+    expect([save.lv, save.exp]).toEqual([1, 0]); // that `lv` was the weapon's, not the hero's level (BACKLOG 61): no first clear, Lv 1
   });
 
   it('old save without a bag gets one with the worn weapon', () => {

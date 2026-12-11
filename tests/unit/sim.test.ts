@@ -88,6 +88,8 @@ describe('full run', () => {
   it('a simple bot clears both rooms and the boss room, then walks into the last door', () => {
     const shown = vi.fn(); hooks.showResult = shown;
     W.D.hero.atk = 2000; game.god = true;
+    // at the level cap: no level ups, whose ring and 升级 draw on the seeded stream and shift this seed's run (BACKLOG 61; levels in level.test.ts)
+    save.lv = W.D.growth.maxLv;
     nextWave();
     let phase2 = false; const roomsSeen: number[] = [];
     for (let i = 0; i < 60 * 240 && game.mode === 'play'; i++) {

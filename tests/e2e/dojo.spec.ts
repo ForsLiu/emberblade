@@ -68,7 +68,7 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['p', VIEWPORT
     const weapon = await page.evaluate(() => window.__game.D.equipment.findIndex((q: { slot: string }, i: number) => i > 0 && q.slot === 'weapon'));
     await page.selectOption('#dkGear_weapon', String(weapon));
     await page.selectOption('#dkLv', '12');
-    await expect.poll(() => page.evaluate(() => window.__game.state().lv)).toBe(12);
+    await expect.poll(() => page.evaluate(() => window.__game.state().wlv)).toBe(12);
     expect(await page.evaluate(() => { const s = window.__game.state(); return s.bag[s.worn.weapon]; })).toBe(weapon);
     // a branch picked on the copy (BACKLOG 59: SPEC 修炼场 lists 选分支 among what leaves the save as it was)
     await page.selectOption('#dkBranch', 'saint');
@@ -107,7 +107,7 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['p', VIEWPORT
     expect(await dojo(page)).toBeNull();
     await expect(page.locator('#dojo')).toBeHidden();
     expect(await stored(page)).toBe(before);
-    expect(await page.evaluate(() => window.__game.state().lv)).toBe(0);
+    expect(await page.evaluate(() => window.__game.state().wlv)).toBe(0);
 
     // in again, change the gear, then 暂停 → 返回标题: the 修炼场 ends and the save is put back too (review 41)
     await page.evaluate(() => window.__game.goto('town'));
@@ -119,7 +119,7 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['p', VIEWPORT
     await press(page, '#ovPause button[data-act="title"]', mobile);
     await expect(page.locator('#ovTitle')).toHaveClass(/show/);
     expect(await dojo(page)).toBeNull();
-    expect(await page.evaluate(() => window.__game.state().lv)).toBe(0);
+    expect(await page.evaluate(() => window.__game.state().wlv)).toBe(0);
     await expect(page.locator('#dojo')).toBeHidden();
     expect(await stored(page)).toBe(before);
 

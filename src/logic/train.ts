@@ -13,7 +13,7 @@ import { game, W, save, hooks, writeSave, sfx, type Save } from './state';
 import { STORY, type Train } from './story';
 import { sayOnce } from './bubbles';
 import { banner, burst } from './fx';
-import { knows } from './absorb';
+import { learned } from './absorb';
 import { inp, releaseAll } from './input';
 import { TXT } from './text';
 import { ROOM } from './consts';
@@ -128,7 +128,7 @@ export function pickBack(): void {
 /** Names of the skills a branch teaches now (Q, W; branch skills with no effect yet are not known), for the panel. */
 export const pickSkills = (b: BranchId): string[] => {
   const keep = save.branch; save.branch = b;
-  try { return BRANCH_KEYS.filter(knows).map((k) => skillSpec(k)?.name ?? ''); } finally { save.branch = keep; }
+  try { return BRANCH_KEYS.filter(learned).map((k) => skillSpec(k)?.name ?? ''); } finally { save.branch = keep; }
 };
 
 /**
@@ -148,7 +148,7 @@ export function pickMaster(b: BranchId): boolean {
   const m = masterEnt(B.master);
   if (m) sayOnce(`m3.pick.${B.master}`, m);
   sayOnce('m3.reply', h);
-  const keys = BRANCH_KEYS.filter(knows);
+  const keys = BRANCH_KEYS.filter(learned);
   if (keys.length) game.card = { key: keys[0], keys, t: 0 };
   writeSave(); sfx('clear');
   return true;

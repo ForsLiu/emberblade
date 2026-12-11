@@ -47,6 +47,8 @@ export interface Hero extends ActorBase {
 export interface Mon extends ActorBase {
   kind: MonKind;
   atk: number;
+  /** Its level (BACKLOG 61): small monsters by room, a boss its bosses.json `lv`; 0 for posts and props. */
+  lv: number;
   /** Attack cooldown. */
   cd: number;
   /** Boss phase (2 = rage); knockback speed from hits; time left before it (a boss or an elite) can be interrupted again. */
@@ -132,7 +134,8 @@ export interface GashFx extends PartBase { t: 'gash'; face: number }
 export type Part = Mote | ArcFx | RingFx | CrackFx | PillarFx | StreakFx | GashFx;
 
 /** `bleed`, `burn`, `poison`: a damage-over-time tick (BACKLOG 45), smaller and in the ailment's colour. */
-export type NumKind = 'dmg' | 'crit' | 'hurt' | 'heal' | 'mp' | 'gold' | 'note' | 'brk' | 'bleed' | 'burn' | 'poison';
+/** `lvup`: 升级 over the hero (BACKLOG 61). */
+export type NumKind = 'lvup' | 'dmg' | 'crit' | 'hurt' | 'heal' | 'mp' | 'gold' | 'note' | 'brk' | 'bleed' | 'burn' | 'poison';
 /** Floating number or note; `ref` is the entity it pops from. */
 export interface Num extends Pos { v: string; kind: NumKind; t: number; ref: object }
 

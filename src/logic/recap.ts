@@ -1,5 +1,5 @@
 // 结算 recap (BACKLOG 36): 皮普's 3 to 5 sentences about the trip, picked from docs/STORY.md 结算模板 in the order of
-// SPEC 8 (enter and time → who was lit → boss interrupts → falls → best gear → longest combo → the ale joke), stopping at
+// SPEC 8 (enter and time → who was lit → the level reached (BACKLOG 61) → boss interrupts → falls → best gear → longest combo → the ale joke), stopping at
 // five. Every number comes from the run stats.
 import { TXT, tierName } from './text';
 import { W } from './state';
@@ -14,7 +14,7 @@ export const RECAP_MAX = 5;
 export const fill = (tpl: string, vars: Record<string, string | number>): string =>
   tpl.replace(/\{([^{}]+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));
 
-export type RecapStats = Pick<RunStats, 'time' | 'litWho' | 'bossInterrupts' | 'falls' | 'forgot' | 'tripLoot' | 'maxCombo' | 'dmgTaken'>;
+export type RecapStats = Pick<RunStats, 'time' | 'litWho' | 'bossInterrupts' | 'falls' | 'forgot' | 'tripLoot' | 'maxCombo' | 'dmgTaken'> & Partial<Pick<RunStats, 'lv' | 'lvUps'>>;
 /** Who and where: the hero's name, the dungeon's name and its boss's name. */
 export interface RecapPlace { name: string; dungeon: string; boss: string }
 
@@ -33,6 +33,7 @@ export function recapLines(st: RecapStats, at: RecapPlace): string[] {
   const L = TXT.resultLines, join = (a: string[]): string => a.join(TXT.resultJoin);
   const out = [fill(L.enter, { 名字: at.name, 地下城名: at.dungeon, 用时: fmtTime(st.time) })];
   if (st.litWho.length) out.push(fill(L.lit, { 人名: join(st.litWho.map((w) => PEOPLE[w]?.name ?? w)) }));
+  if (st.lvUps && st.lv) out.push(fill(L.lv, { 等级: st.lv.now })); // only when this trip went up a level (BACKLOG 61)
   out.push(st.bossInterrupts > 0 ? fill(L.broke, { 首领名: at.boss, 次数: st.bossInterrupts }) : L.noBreak);
   out.push(st.falls > 0 ? fill(L.fell, { 次数: st.falls, 小事: join(st.forgot) }) : L.noFall);
   const gear = bestLoot(st.tripLoot);
