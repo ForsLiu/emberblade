@@ -1,7 +1,7 @@
 // 落星镇 panels (BACKLOG 09): 装备 (three slots and the bag) and 强化 (the worn weapon); 皮普的本子 (BACKLOG 35).
 import { W, save } from '../logic/state';
 import { TIER_COL } from '../logic/consts';
-import { fmt, tierName, TXT } from '../logic/text';
+import { fill, fmt, tierName, TXT } from '../logic/text';
 import { curEquip, forgeInfo, forgeOnce, unwear, wear, weaponLv, wornEntry } from '../logic/gear';
 import { heroStats, itemStats, lvFits, type Stats } from '../logic/heroStats';
 import { MAIN_STATS, SLOTS, STAT_KEYS, type Equip, type StatKey } from '../logic/data';
@@ -27,7 +27,7 @@ function bonusText(q: Equip): string {
 /** "【高级】+3 巡夜者长剑 · Lv 5" (the enhance level only for weapons). */
 function itemName(q: Equip, lv: number): string {
   const name = q.slot === 'weapon' ? fmt(TXT.itemLv, { lv, name: q.name }) : q.name;
-  return fmt(TXT.lootItem, { tier: tierName(q.tier), name }) + fmt(TXT.level.card, { 等级: q.lv });
+  return fmt(TXT.lootItem, { tier: tierName(q.tier), name }) + fill(TXT.level.card, { 等级: q.lv });
 }
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, text: string, cls?: string): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e;
@@ -63,7 +63,7 @@ function renderEquip(): void {
     btn.dataset.bag = String(i); btn.disabled = worn || !fits;
     if (!fits) btn.classList.add('low');
     const top = el('span', itemName(q, b.lv), 'nm'); top.style.color = TIER_COL[q.tier] ?? '';
-    const tag = worn ? ` · ${TXT.wornTag}` : fits ? '' : ` · ${fmt(TXT.level.need, { 等级: q.lv })}`;
+    const tag = worn ? ` · ${TXT.wornTag}` : fits ? '' : ` · ${fill(TXT.level.need, { 等级: q.lv })}`;
     btn.append(top, el('span', `${TXT.slots[q.slot]} · ${bonusText(q)}${tag}`, 'bn'));
     if (q.desc) btn.append(el('span', q.desc, 'ds'));
     li.append(btn); list.append(li);
