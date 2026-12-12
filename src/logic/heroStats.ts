@@ -1,7 +1,7 @@
 // The hero's stats (BACKLOG 63, SPEC M3.5 2., docs/GROWTH.md 主属性 / 结果属性): the one place they are worked out.
 // Class growth + branch growth + gear (slot formula × grade, fixed affixes, the weapon's enhance) → main stats → result
 // stats. Combat, the town panels, the 修炼场 and the bots all read heroStats().
-import { W, save } from './state';
+import { W, save, game } from './state';
 import { heroLv } from './level';
 import { MAIN_STATS, SLOTS, STAT_KEYS, type Equip, type StatKey, type Slot } from './data';
 import type { BagEntry } from './state';
@@ -30,7 +30,8 @@ export function itemStats(q: Equip): Partial<Stats> {
 }
 
 /** What the stats are worked out from: level, class, branch and the worn pieces (with the weapon's enhance level). */
-export interface StatsFrom { lv: number; cls: string; branch: BranchId | null; gear: { id: number; lv: number }[] }
+/** `extra`: the 修炼场's changes (BACKLOG 67, `__game.dojo.set({ attrs })`), added like one more piece of gear. */
+export interface StatsFrom { lv: number; cls: string; branch: BranchId | null; gear: { id: number; lv: number }[]; extra?: Partial<Stats> }
 
 /** The worn bag entries (any slot), for heroStats(). */
 export function wornGear(): BagEntry[] {
@@ -39,7 +40,7 @@ export function wornGear(): BagEntry[] {
   return out;
 }
 /** The current hero: the save's level, class, branch and worn gear. */
-export const fromSave = (): StatsFrom => ({ lv: heroLv(), cls: save.cls, branch: save.branch, gear: wornGear() });
+export const fromSave = (): StatsFrom => ({ lv: heroLv(), cls: save.cls, branch: save.branch, gear: wornGear(), ...(game.dojo?.attrs ? { extra: game.dojo.attrs } : {}) });
 
 /** Main stats from the class alone: Lv1 base + per level, + the branch's per level (over the whole level, from Lv1). */
 export function classStats(lv: number, cls: string, branch: BranchId | null): Record<(typeof MAIN_STATS)[number], number> {
@@ -63,6 +64,7 @@ export function heroStats(from: StatsFrom = fromSave()): Stats {
       else gear[k] += k === 'patk' || k === 'matk' ? (v - (q.affix?.[k] ?? 0)) * up + (q.affix?.[k] ?? 0) : v;
     }
   }
+  for (const [k, v] of Object.entries(from.extra ?? {}) as [StatKey, number][]) { if (k === 'cdr') keep *= 1 - v; else gear[k] += v; }
   const c = classStats(from.lv, from.cls, from.branch), n = Math.max(0, from.lv - 1), o = zero();
   for (const k of MAIN_STATS) o[k] = c[k] + gear[k];
   for (const k of STAT_KEYS) if (!(MAIN_STATS as readonly string[]).includes(k)) o[k] = gear[k];

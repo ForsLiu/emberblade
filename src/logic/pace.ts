@@ -1,0 +1,84 @@
+// Three speeds, skill range and cooldown cuts (BACKLOG 67, SPEC M3.5 5., docs/GROWTH.md 三速、技能范围和冷却): the one
+// place they turn into a move clock, a bigger box and a shorter cooldown. The hero's moves (logic/hero.ts), the circles
+// and swords (rune.ts, saint.ts), the projectiles and the skill info all read these functions, so what is drawn, what
+// hits and what the info says agree. No caps; hit-stop and the monsters' clocks never change.
+import { W } from './state';
+import { heroStats } from './heroStats';
+import { isSkillKey } from './branch';
+import { rageSpd } from './blood';
+import type { Box, MoveSpec, WaveSpec } from './data';
+
+/** The attack chain (剑圣's swords swap the data, not the key; 剑灵附体 rides on 重劈): attack speed runs the whole move. */
+const ATTACKS = new Set(['atk1', 'atk2', 'atk3', 'dash', 'air']);
+export const isAttack = (k: string | null | undefined): boolean => !!k && ATTACKS.has(k);
+
+/** The hero's speeds now: gear and the 修炼场's changes (heroStats) plus 血怒 (attack and cast speed). Never below 0. */
+export interface Speeds { aspd: number; cspd: number; ms: number }
+export function heroSpeeds(): Speeds {
+  const s = heroStats(), r = rageSpd();
+  return { aspd: Math.max(0, s.aspd + r), cspd: Math.max(0, s.cspd + r), ms: Math.max(0, s.ms) };
+}
+
+/** A move as the clock reads it: maybe a branch skill's circle, cut, detonation or a sword's waves. */
+type Timed = MoveSpec & { circle?: { t: number }; cut?: { t: number }; detonate?: { t: number }; waves?: { t: number }[] };
+
+/**
+ * 出手: the first moment a skill strikes or takes effect (the earliest of hits, multi-hit start, wave, circle, cut,
+ * detonation); 0 for a skill that jumps first (坠星斩 leaves the ground at once) or has none of these.
+ */
+export function castAt(d: Timed): number {
+  if (d.hop) return 0;
+  const ts = [...(d.hits ?? []).map((h) => h.t), d.multi?.from, d.wave?.t, d.circle?.t, d.cut?.t, d.detonate?.t, ...(d.waves ?? []).map((w) => w.t)];
+  const ok = ts.filter((t): t is number => t !== undefined);
+  return ok.length ? Math.min(...ok) : 0;
+}
+
+/**
+ * How fast move `key` (data `d`) runs `t` s into it: the attack chain at 1 + attack speed the whole way; a skill at
+ * 1 + cast speed before 出手, then 1 + attack speed if it is marked `aspd`, else 1; 后跳, 前滚翻: 1.
+ */
+export function clockRate(key: string | null | undefined, d: Timed, t: number, sp: Speeds): number {
+  if (isAttack(key)) return 1 + sp.aspd;
+  if (!key || !isSkillKey(key)) return 1;
+  if (t < castAt(d)) return 1 + sp.cspd;
+  return d.aspd ? 1 + sp.aspd : 1;
+}
+/** The fastest the clock of `key` gets (how many steps logic/hero.ts splits a frame into, so no moment is skipped). */
+export const topRate = (key: string | null | undefined, sp: Speeds): number =>
+  isAttack(key) || (key && isSkillKey(key)) ? Math.max(1 + sp.aspd, 1 + sp.cspd) : 1;
+
+/** Real seconds from the start of move `key` until `t` s of its own clock (the skill info's 霸体 and 无敌 seconds). */
+export function realTime(key: string, d: Timed, t: number, sp: Speeds): number {
+  if (!isSkillKey(key)) return t / clockRate(key, d, 0, sp);
+  const c = Math.min(t, castAt(d)), pre = 1 + sp.cspd, post = clockRate(key, d, Math.max(t, castAt(d)), sp);
+  return c / pre + Math.max(0, t - c) / post;
+}
+
+/** Skill range: 1 + range for a skill (A–F, Q–G); the attack chain, 剑灵附体, 后跳 and 前滚翻 stay 1. */
+export const rangeK = (key: string | null | undefined): number => (key && isSkillKey(key) ? 1 + Math.max(0, heroStats().range) : 1);
+
+/** A box `k` times as big: both front edges, the depth and the top (the bottom stays on the ground). */
+export const bigBox = (b: Box, k: number): Box => (k === 1 ? b : [b[0] * k, b[1] * k, b[2] * k, b[3], b[4] * k]);
+
+/** A hero move with its range: `big` is the factor every effect of the move draws and hits with. */
+export type BigMove = MoveSpec & { big?: number; cut?: { depth: number } };
+/**
+ * Move `d` at range factor `k`: its hit boxes, multi-hit box, the slam's ground range, depth and shock-wave reach, the
+ * cut's depth; waves and circles read `big` when they are made. Moves, jumps and speeds stay as they are.
+ */
+export function bigMove<T extends BigMove>(d: T, k: number): T {
+  if (k === 1) return d;
+  const o: T = { ...d, big: k };
+  if (d.hits) o.hits = d.hits.map((h) => ({ ...h, box: bigBox(h.box, k) }));
+  if (d.multi) o.multi = { ...d.multi, box: bigBox(d.multi.box, k) };
+  if (d.slam) o.slam = { ...d.slam, range: d.slam.range * k, depth: d.slam.depth * k, ...(d.slam.wave ? { wave: { ...d.slam.wave, range: d.slam.wave.range * k } } : {}) };
+  if (d.cut) o.cut = { ...d.cut, depth: d.cut.depth * k };
+  return o;
+}
+/** The range factor of the hero's move now (1 for anyone else or no move). */
+export const bigOf = (e: object): number => (e === W.hero ? (W.hero.move as BigMove | null)?.big ?? 1 : 1);
+/** A wave's reach at factor `k`: its range (the depth and height follow `big` on the projectile, logic/projectiles.ts). */
+export const bigWave = (w: WaveSpec, k: number): WaveSpec => (k === 1 ? w : { ...w, range: w.range * k });
+
+/** Cooldown cut: `cd` × (1 − cooldown cut), the cut already multiplied over its sources in heroStats(). */
+export const cdOf = (cd: number): number => cd * (1 - heroStats().cdr);

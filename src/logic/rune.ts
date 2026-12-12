@@ -12,6 +12,7 @@ import { afflict } from './afflict';
 import { branchData, branchSkill, isBranchKey } from './branch';
 import { branchTally } from './stats';
 import { inEllipse, type Ellipse } from './zones';
+import { bigOf } from './pace';
 import type { Ailment, BranchKey, BranchSkill, GhostSpec, HitSpec } from './data';
 import type { Hero, Mon } from './types';
 
@@ -49,12 +50,13 @@ export const CIRCLE_COL: Record<CircleKind, string> = { ice: '#bcd7ff', fire: '#
 /** Lays circle `c` of skill `k` in front of the hero; no cap on how many are out (each goes when its time is up). */
 function lay(h: Hero, k: BranchKey, c: NonNullable<BranchSkill['circle']>): void {
   const C = core(); if (!C) return;
-  const x = clamp(h.x + h.face * C.ahead, 20, ROOM.w - 20), y = clamp(h.y, ROOM.top, ROOM.bot);
-  const z: Circle = { kind: c.kind, x, y, rx: C.rx, ry: C.ry, life: C.life, max: C.life, tick: C.tick, src: k, status: c.status, freeze: c.freeze ?? 0 };
+  // skill range (BACKLOG 67): the ellipse grows with the skill's range factor, and so do its ring and 镇魂斩's blast (scaled from it)
+  const x = clamp(h.x + h.face * C.ahead, 20, ROOM.w - 20), y = clamp(h.y, ROOM.top, ROOM.bot), big = bigOf(h);
+  const z: Circle = { kind: c.kind, x, y, rx: C.rx * big, ry: C.ry * big, life: C.life, max: C.life, tick: C.tick, src: k, status: c.status, freeze: c.freeze ?? 0 };
   circles.push(z); branchTally.circles++;
   // 起阵: the ring sends up a ring of light in its colour, and strikes whoever stands in it
   const col = CIRCLE_COL[c.kind];
-  W.parts.push({ t: 'ringfx', x, y, z: 0, r: C.rx * 0.5, vr: 120, life: 0.3, max: 0.3, col });
+  W.parts.push({ t: 'ringfx', x, y, z: 0, r: z.rx * 0.5, vr: 120 * big, life: 0.3, max: 0.3, col });
   burst(x, y, 4, 8, col, 50, 0.4, 2);
   for (const e of inside(z)) hitTarget(h, e, c.erupt, x, k);
 }

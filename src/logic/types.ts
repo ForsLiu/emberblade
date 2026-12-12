@@ -111,7 +111,7 @@ export type Actor = Hero | Mon;
 /** `lv` the attacker's level (defense, BACKLOG 62); `mag` a magic attack (a projectile from a `mag` boss move). */
 export interface Attacker { team: number; atk?: number; tag?: string; lv?: number; mag?: boolean }
 
-export interface WaveProj { isProj: true; k: 'wave' | 'gwave'; x: number; y: number; z: number; vx: number; face: number; life: number; h: HitSpec & { depth?: number; top?: number }; hit: Set<Actor>; t: number; dead?: boolean; src: string; cast: number; /** 剑圣's looks (BACKLOG 48): 裂空波 tall, 弯刀 small arcs, 短剑 a thrust */ look?: WaveLook }
+export interface WaveProj { isProj: true; k: 'wave' | 'gwave'; x: number; y: number; z: number; vx: number; face: number; life: number; h: HitSpec & { depth?: number; top?: number }; hit: Set<Actor>; t: number; dead?: boolean; src: string; cast: number; /** 剑圣's looks (BACKLOG 48): 裂空波 tall, 弯刀 small arcs, 短剑 a thrust */ look?: WaveLook; /** skill range factor (BACKLOG 67): depth, height and look */ big?: number }
 export type WaveLook = 'tall' | 'small' | 'thrust';
 /** A thrown bomb flies for `T` s; a `fuse` bomb (slammed down by an imp) sits on the ground and goes off after `T` s. */
 export interface BombProj { isProj: true; k: 'bomb'; x: number; y: number; z: number; vx: number; vy: number; vz: number; tx: number; ty: number; t: number; T: number; atk: number; lv: number; dead?: boolean; fuse?: boolean; A: AttackData; /** a boss's powder keg (drawn as one), and the move it came from for stats */ keg?: boolean; tag?: string; /** 星骸魔像's thrown rock (BACKLOG 32): drawn as a stone, bursts into grit, not fire */ rock?: boolean; /** 鲍尔's cannonball (BACKLOG 34): drawn as an iron ball */ ball?: boolean }

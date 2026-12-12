@@ -9,7 +9,7 @@ import { clamp } from './util';
 import { dust } from './fx';
 import { go, meleeHits, START_X, START_Y } from './combat';
 import { wornEntry } from './gear';
-import { syncHero } from './heroStats';
+import { syncHero, type Stats } from './heroStats';
 import { heroLv, monDef, monHit } from './level';
 import { clearDojoStats, dojoStats } from './dojoStats';
 import { SLOTS, type AttackData, type Slot } from './data';
@@ -25,7 +25,9 @@ export interface DojoHero { infMp: boolean; noCd: boolean; inv: boolean; learnAl
  * none), the next post id, the hero switches, how often the hero's HP ran out, the monsters and bosses put down (BACKLOG
  * 55, logic/dojoFoes.ts) and the next one's id.
  */
-export interface DojoRun { from: 'title' | 'town'; backup: string; sel: number; next: number; hero: DojoHero; falls: number; foes: FoeState[]; nextFoe: number }
+export interface DojoRun { from: 'title' | 'town'; backup: string; sel: number; next: number; hero: DojoHero; falls: number; foes: FoeState[]; nextFoe: number;
+  /** Stats added on top of class and gear (BACKLOG 67: the speeds, range, cooldown cut; the panel comes in BACKLOG 72). */
+  attrs: Partial<Stats> }
 
 /** Builds a bare 'post' entity (set by setupDojo). */
 let postMaker: ((x: number, y: number) => Mon) | null = null;
@@ -66,7 +68,7 @@ export function plainPost(e: Mon, id: number, x: number, y: number): Mon {
  * monsters and bosses 放怪 puts down (BACKLOG 55).
  */
 export function setupDojo(from: 'title' | 'town', backup: string, make: MonMaker, learnAll = false): DojoRun {
-  const run: DojoRun = { from, backup, sel: -1, next: 1, hero: { infMp: false, noCd: false, inv: false, learnAll }, falls: 0, foes: [], nextFoe: 1 };
+  const run: DojoRun = { from, backup, sel: -1, next: 1, hero: { infMp: false, noCd: false, inv: false, learnAll }, falls: 0, foes: [], nextFoe: 1, attrs: {} };
   game.dojo = run; game.cleared = true; // no waves, no clock, the door stays shut
   clearDojoStats(true);
   postMaker = (x, y) => make('post', x, y); setFoeMaker(make);
@@ -106,6 +108,13 @@ export function setPost(cfg: Partial<PostCfg>): void {
 
 /** Changes the hero switches. */
 export function setHeroSw(p: Partial<DojoHero>): void { if (game.dojo) Object.assign(game.dojo.hero, p); }
+/** Sets the stats the 修炼场 adds (BACKLOG 67; a key set to 0 is gone); max HP and MP follow. */
+export function setAttrs(p: Partial<Stats>): void {
+  if (!game.dojo) return;
+  const a = { ...game.dojo.attrs, ...p };
+  game.dojo.attrs = Object.fromEntries(Object.entries(a).filter(([, v]) => v)) as Partial<Stats>;
+  syncHero();
+}
 
 /**
  * Wears equipment `id` (an index into data/equipment.json; -1 takes the piece off, not the weapon) on the save copy: a

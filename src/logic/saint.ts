@@ -8,7 +8,7 @@ import { hitTarget } from './combat';
 import { spawnWaveP } from './projectiles';
 import { branchData, branchSkill, isBranchKey, isSkillKey } from './branch';
 import { branchTally } from './stats';
-import type { Blade, MoveSpec, WaveSpec } from './data';
+import type { Blade, BranchSkill, MoveSpec, WaveSpec } from './data';
 import type { Hero } from './types';
 
 /** A move with 弧光斩's waves swapped for a sword's (弯刀 two small ones, 短剑 one thrust). */
@@ -86,7 +86,7 @@ export function saintMove(h: Hero, t: number): void {
   const ws = (h.move as BladeMove).waves;
   if (ws) ws.forEach((w, i) => { if (!h.hitDone.has(WAVE0 - i) && t >= w.t) { h.hitDone.add(WAVE0 - i); spawnWaveP(h, w, S.blade === '短剑' ? 'thrust' : 'small'); } });
   if (!isBranchKey(k)) return;
-  const c = branchSkill(k)?.cut; if (!c) return;
+  const c = (h.move as BranchSkill).cut; if (!c) return; // the move as cast: its cut's depth is at the skill range (BACKLOG 67)
   const L = h.move.lunge;
   // the hero is a thin white-gold line while the dash lasts
   if (L && t >= L[0] && t <= L[1] + 0.02) W.parts.push({ t: 'streak', x: S.cutFrom, y: h.y, z: h.z + 22, x1: h.x, life: 0.18, max: 0.18, col: STAR });

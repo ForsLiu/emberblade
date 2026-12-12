@@ -12,6 +12,8 @@ import { addPost, clearPosts, posts, resetDojo } from './dojo';
 import { armTimer, dojoSkip, dojoStats, timerDone, type DojoStats } from './dojoStats';
 import type { DojoSize, SkillKey } from './data';
 import type { Hero, Mon } from './types';
+import { STEP } from './consts';
+import { heroSpeeds, topRate } from './pace';
 
 export type SeqStep = 'atk' | 'dash' | 'air' | 'back' | SkillKey | `wait:${number}`;
 export interface RunOpts { seq: string[]; seconds: number; post?: DojoSize }
@@ -21,7 +23,7 @@ const FREE = ['idle', 'walk', 'run'];
 const B = () => W.D.dojo.bot;
 
 type Phase = 'ready' | 'walk' | 'dash' | 'air' | 'press' | 'wait';
-interface Runner { seq: SeqStep[]; i: number; phase: Phase; pt: number; cast: number; act: Action; done?: (s: DojoStats) => void }
+interface Runner { seq: SeqStep[]; i: number; phase: Phase; pt: number; cast: number; act: Action; dir: number; done?: (s: DojoStats) => void }
 let run: Runner | null = null;
 
 /** Checks one sequence entry: a move name, a skill key of the data, or `wait:seconds`. */
@@ -41,7 +43,7 @@ export function startRun(o: RunOpts, done?: (s: DojoStats) => void): void {
   const seq = o.seq.map(parseStep); if (!seq.length || !(o.seconds > 0)) throw new Error('empty sequence or no time');
   clearPosts(); addPost({ size: o.post ?? 'mob' }); resetDojo();
   armTimer(o.seconds, true);
-  run = { seq, i: 0, phase: 'ready', pt: 0, cast: 0, act: 'atk', done };
+  run = { seq, i: 0, phase: 'ready', pt: 0, cast: 0, act: 'atk', dir: 0, done };
 }
 /** Stops the bot (leaving the 修炼场 does too); the inputs it held are let go. */
 export function stopRun(): void { if (!run) return; run = null; inp.ax = 0; inp.ay = 0; inp.run = false; inp.buf = null; }
@@ -49,11 +51,17 @@ export const running = (): boolean => !!run;
 
 const nearest = (h: Hero): Mon | undefined => posts().reduce<Mon | undefined>((a, e) => (!a || Math.abs(e.x - h.x) < Math.abs(a.x - h.x) ? e : a), undefined);
 /** Free, or inside the current move's cancel window on the ground. */
-const ready = (h: Hero): boolean => FREE.includes(h.state) || (h.state === 'move' && !!h.move && h.mt >= h.move.cancel && h.z <= 0);
+// sped up (BACKLOG 67): a whole cancel window can pass inside one frame, so press when the next frame reaches it
+const ready = (h: Hero): boolean => {
+  if (FREE.includes(h.state)) return true;
+  if (h.state !== 'move' || !h.move || h.z > 0) return false;
+  const r = topRate(h.mkey, heroSpeeds());
+  return h.mt >= h.move.cancel || (r > 1 && h.mt + STEP * r >= h.move.cancel);
+};
 const sign = (v: number): number => (v > 0 ? 1 : v < 0 ? -1 : 0);
 
 function next(r: Runner): void { r.i++; r.phase = 'ready'; }
-function pressNow(r: Runner, h: Hero, a: Action, dir: number): void { r.act = a; r.cast = h.cast; r.pt = 0; r.phase = 'press'; inp.ax = dir; press(a); }
+function pressNow(r: Runner, h: Hero, a: Action, dir: number): void { r.act = a; r.cast = h.cast; r.pt = 0; r.phase = 'press'; r.dir = dir; inp.ax = dir; press(a); }
 
 /** One step of the bot (updateDojo calls it before the hero moves). */
 export function runStep(dt: number): void {
@@ -68,6 +76,8 @@ export function runStep(dt: number): void {
     case 'press':
       // taken: a new move started (a jump for 'air' is followed up in its own phase)
       if (h.cast !== r.cast) { next(r); return; }
+      // sped up, the press came a frame early (see ready): keep holding the way so the move still turns to the post
+      if (topRate(h.mkey, heroSpeeds()) > 1) inp.ax = r.dir;
       r.pt += dt; if (r.pt > B().repress && ready(h)) { r.pt = 0; press(r.act); }
       return;
     case 'walk': {

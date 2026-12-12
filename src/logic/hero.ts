@@ -3,6 +3,7 @@ import { TXT } from './text';
 import { random } from './rng';
 import { game, W, sfx, hooks } from './state';
 import { clamp } from './util';
+import { roomX } from './physics';
 import { inp } from './input';
 import { arcFx, dust, note, slashFx } from './fx';
 import { meleeHits } from './combat';
@@ -12,7 +13,8 @@ import type { MoveSpec, SkillKey } from './data';
 import type { Hero } from './types';
 import { heroLocked, knows, skillCast } from './absorb';
 import { isSkillKey, skillSpec } from './branch';
-import { bloodSlash, bloodTick, healHits, heroHaste, payHp } from './blood';
+import { bloodSlash, bloodTick, healHits, payHp } from './blood';
+import { bigMove, bigOf, cdOf, clockRate, heroSpeeds, rangeK, topRate, type Speeds } from './pace';
 import { runeMove } from './rune';
 import { bladeMove, saintCast, saintMove, saintTick } from './saint';
 import { trialCd, trialFree } from './train';
@@ -21,7 +23,7 @@ import { inSpan } from './status';
 
 export function startMove(e: Hero, d: MoveSpec | undefined, key: string): void {
   if (!d) return;
-  if (e === W.hero) d = bladeMove(key, d); // 剑圣 (BACKLOG 48): the sword in hand changes the attack chain and 弧光斩
+  if (e === W.hero) d = bigMove(bladeMove(key, d), rangeK(key)); // 剑圣 (BACKLOG 48): the sword in hand changes the attack chain and 弧光斩; skill range (BACKLOG 67)
   if (e === W.hero && key !== 'back' && inp.ax) e.face = inp.ax > 0 ? 1 : -1; // 前滚翻 turns too: it rolls the way held
   e.state = 'move'; e.move = d; e.mkey = key; e.mt = 0; e.hitDone = new Set(); e.multiT = 0; e.slammed = false; e.waved = false; e.cast++; e.once.clear();
   if (e === W.hero) { recordUse(key); hooks.moveStarted(key); }
@@ -39,7 +41,7 @@ function trySkill(h: Hero, k: SkillKey): boolean {
   const free = trialFree(k); // 训练场 (BACKLOG 49): trying a master's skill costs no MP and no HP, the cooldown is cut
   if (!free && h.mp < sk.mp) { note(TXT.noteNoMp); return false; }
   if (!free) { h.mp -= sk.mp; payHp(h, k); }
-  h.cds[k] = sk.cd * trialCd(k); startMove(h, sk, k); saintCast(h, k); skillCast(k); sfx('skill'); return true;
+  h.cds[k] = cdOf(sk.cd * trialCd(k)); startMove(h, sk, k); saintCast(h, k); skillCast(k); sfx('skill'); return true;
 }
 /** Acts on a fresh buffered press while free (idle, walking or running). */
 function heroAct(h: Hero): boolean {
@@ -62,22 +64,42 @@ function heroCancel(h: Hero): void {
     else if (k === 'atk2') { inp.buf = null; startMove(h, D.moves.atk3, 'atk3'); sfx('heavy'); }
   }
 }
+/**
+ * One frame of a move. The move's own clock runs at the hero's speed (BACKLOG 67, logic/pace.ts): a fast clock is split
+ * into steps of at most one frame of move time, so every hit, multi-hit tick, window and effect still comes, in order.
+ * The lunge covers the same ground at any speed; friction applies once per frame (from the move this frame began with).
+ */
 function runMove(e: Hero, dt: number): void {
   const d = e.move; if (!d) { endMove(e); return; }
-  // 血怒 (BACKLOG 46) runs the hero's move clock faster; the lunge speeds up with it so it still covers the same ground
-  const hs = e === W.hero ? heroHaste(e) : 1;
-  e.mt += dt * hs; const t = e.mt, isHero = e === W.hero;
-  if (d.lunge && t >= d.lunge[0] && t <= d.lunge[1]) e.vx = e.face * d.lunge[2] * hs; else if (e.z <= 0) e.vx *= 0.75;
-  if (d.move && isHero) { e.vx = inp.ax * d.move; e.vy = inp.ay * d.move * 0.7; if (inp.ax) e.face = inp.ax > 0 ? 1 : -1; } else e.vy *= 0.7;
+  const sp = heroSpeeds(), n = Math.max(1, Math.ceil(topRate(e.mkey, sp) - 1e-9));
+  let dist = 0, lunged = false;
+  for (let i = 0; i < n && e.state === 'move' && e.move === d; i++) {
+    const r = clockRate(e.mkey, d, e.mt, sp), step = dt / n;
+    e.mt += step * r;
+    if (d.lunge && e.mt >= d.lunge[0] && e.mt <= d.lunge[1]) {
+      lunged = true;
+      // split into steps, the hero moves step by step, so a cut or hit later in this frame sees where they are by then
+      if (n > 1) e.x = roomX(e.x + e.face * d.lunge[2] * r * step); else dist += d.lunge[2] * r * step;
+    }
+    moveStep(e, d, step * r);
+  }
+  if (lunged) e.vx = n > 1 ? 0 : e.face * dist / dt; else if (e.z <= 0) e.vx *= 0.75;
+  if (d.move) { e.vx = inp.ax * d.move; e.vy = inp.ay * d.move * 0.7; if (inp.ax) e.face = inp.ax > 0 ? 1 : -1; } else e.vy *= 0.7;
+}
+/** One step of the move clock (`mdt` s of move time, already sped up): windows, hits, multi-hit ticks, effects, cancels, the end. */
+function moveStep(e: Hero, d: MoveSpec, mdt: number): void {
+  const t = e.mt;
   if (inSpan(d.inv, t)) e.inv = Math.max(e.inv, 0.03);
-  if (d.hits) for (let i = 0; i < d.hits.length; i++) { const h = d.hits[i]; if (!e.hitDone.has(i) && t >= h.t) { e.hitDone.add(i); if (isHero) { slashFx(e, e.mkey, h); bloodSlash(e, e.mkey, h); } meleeHits(e, h, false); } }
-  if (d.multi && t >= d.multi.from && t <= d.multi.to) { e.multiT -= dt * hs; if (e.multiT <= 0) { e.multiT = d.multi.every || 0.1; if (!d.multi.once) arcFx(e.x, e.y, e.z + 20, e.face, 30, 0, Math.PI * 2 - 0.3, '#ffcf8a', 0.14, 3); const n0 = e.once.size; meleeHits(e, d.multi, true, d.multi.once ? e.once : undefined); if (isHero) healHits(e, e.mkey!, e.once.size - n0); if (random() < 0.5) sfx('swing'); } }
-  if (isHero) { runeMove(e, t); saintMove(e, t); } // 灵阵师 (BACKLOG 47): 剑灵附体, circles, 镇魂斩; 剑圣 (BACKLOG 48): a sword's waves, 瞬刃's cut
+  if (d.hits) for (let i = 0; i < d.hits.length; i++) { const h = d.hits[i]; if (!e.hitDone.has(i) && t >= h.t) { e.hitDone.add(i); slashFx(e, e.mkey, h); bloodSlash(e, e.mkey, h); meleeHits(e, h, false); } }
+  if (d.multi && t >= d.multi.from && t <= d.multi.to) { e.multiT -= mdt; if (e.multiT <= 0) { e.multiT = d.multi.every || 0.1; if (!d.multi.once) arcFx(e.x, e.y, e.z + 20, e.face, 30 * bigOf(e), 0, Math.PI * 2 - 0.3, '#ffcf8a', 0.14, 3); const n0 = e.once.size; meleeHits(e, d.multi, true, d.multi.once ? e.once : undefined); healHits(e, e.mkey!, e.once.size - n0); if (random() < 0.5) sfx('swing'); } }
+  runeMove(e, t); saintMove(e, t); // 灵阵师 (BACKLOG 47): 剑灵附体, circles, 镇魂斩; 剑圣 (BACKLOG 48): a sword's waves, 瞬刃's cut
   if (d.wave && !e.waved && t >= d.wave.t) { e.waved = true; spawnWaveP(e, d.wave); }
   if (d.slam && !e.slammed && t > 0.12 && e.z <= 0) { e.slammed = true; doSlam(e, d.slam); }
-  if (isHero && t >= d.cancel) heroCancel(e);
+  if (t >= d.cancel) heroCancel(e);
   if (e.state === 'move' && e.move === d && t >= d.dur) endMove(e);
 }
+/** Walking and running speed at movement speed `sp.ms` (BACKLOG 67); jumping stays as it is. */
+const walkK = (sp: Speeds): number => 1 + sp.ms;
 
 export function updateHero(h: Hero, dt: number): void {
   h.anim += dt; if (h.flash > 0) h.flash -= dt; if (h.inv > 0) h.inv -= dt; if (h.backCd > 0) h.backCd -= dt;
@@ -91,8 +113,8 @@ export function updateHero(h: Hero, dt: number): void {
   if (heroLocked()) { h.vx = 0; h.vy = 0; h.jvx = 0; h.jvy = 0; if (h.state !== 'jump' && h.state !== 'air') h.state = 'idle'; return; }
   switch (h.state) {
     case 'idle': case 'walk': case 'run': {
-      const sp = inp.run ? H.run : H.walk;
-      h.vx = inp.ax * sp; h.vy = inp.ay * H.depthWalk;
+      const k = walkK(heroSpeeds()), sp = (inp.run ? H.run : H.walk) * k;
+      h.vx = inp.ax * sp; h.vy = inp.ay * H.depthWalk * k;
       if (inp.ax) h.face = inp.ax > 0 ? 1 : -1;
       h.state = (inp.ax || inp.ay) ? (inp.run && inp.ax ? 'run' : 'walk') : 'idle';
       if (h.state === 'run' && random() < 0.15) dust(h.x - h.face * 6, h.y, 1);

@@ -44,6 +44,7 @@
     "dur": 1.3,
     "cancel": 1.2,
     "armor": true,
+    "aspd": true,
     "move": 60,
     "multi": {
       "from": 0.08,
