@@ -153,7 +153,10 @@ export const StatusData = z.object({
   bleed: Dot, burn: Dot, poison: Dot, break: z.object({ time: num.positive(), vuln: num.min(0), ...Tier }),
   icons: z.number().int().min(1),
 });
-const EnhanceData = z.object({ cost: num, rates: z.array(prob).min(1), pity: prob, max: num });
+/** `matWorth`: one material is worth this × sell[its grade] gold toward an enhance; `matMin[lv]`: the lowest material grade an enhance from +lv takes (BACKLOG 71). */
+const EnhanceData = z.object({ cost: num, rates: z.array(prob).min(1), pity: prob, max: num, matWorth: num.positive(), matMin: z.array(num.int().max(4)) })
+  .refine((e) => e.matMin.length === e.max, { message: 'matMin needs one grade per enhance level (length = max)' })
+  .refine((e) => e.matMin.every((t, i) => i === 0 || t >= e.matMin[i - 1]), { message: 'matMin never goes down' });
 
 const KNOWN = MON_KINDS.join('、');
 /** One wave entry: [monster kind, count]. The kind must be one the game can draw and simulate. */
