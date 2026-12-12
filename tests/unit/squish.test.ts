@@ -97,15 +97,13 @@ describe('same level and gear: every hit is 0.2 × what it was', () => {
     for (const [lv, glv, tier] of sets) for (const kind of Object.keys(BEFORE.monsters) as MonKind[]) for (const mult of [1, 3.4]) {
       const [b, , , atkB] = hits(beforeData(), lv, glv, tier, kind, mult), [a, , , atkA] = hits(DEFAULT_DATA, lv, glv, tier, kind, mult);
       expect(near(a, b * (atkA / atkB)), `Lv${lv} ${kind} ×${mult}: ${a} vs ${b} × ${(atkA / atkB).toFixed(3)}`).toBe(true);
+      if (Math.abs(atkA / atkB - 0.2) < 1e-9) expect(near(a, b * 0.2), `Lv${lv} ${kind} ×${mult}`).toBe(true);
     }
   });
-  it('a monster on the hero: 0.2 × as before, within 1 point or 2 % (after its own attack\'s rounding)', () => {
-    // 夜泥怪 42 → 8 (not 8.4) and 骷髅兵 78 → 16 (not 15.6): their hits are off by that rounding of the data (QUESTIONS)
-    for (const [lv, glv, tier] of sets) for (const [kind, [, atk]] of Object.entries(BEFORE.monsters) as [MonKind, readonly number[]][]) {
-      const k = DEFAULT_DATA.monsters[kind as 'slime'].atk / atk;
+  it('a monster on the hero: 0.2 × as before, within 1 point or 2 %', () => {
+    for (const [lv, glv, tier] of sets) for (const kind of Object.keys(BEFORE.monsters) as MonKind[]) {
       const [, b] = hits(beforeData(), lv, glv, tier, kind, 1), [, a] = hits(DEFAULT_DATA, lv, glv, tier, kind, 1);
-      expect(near(a, b * k), `Lv${lv} ${kind}: ${a} vs ${b} × ${k.toFixed(3)}`).toBe(true);
-      if (Math.abs(k - 0.2) < 1e-9) expect(near(a, b * 0.2), kind).toBe(true);
+      expect(near(a, b * 0.2), `Lv${lv} ${kind}: ${a} vs ${b} × 0.2`).toBe(true);
     }
   });
 });
