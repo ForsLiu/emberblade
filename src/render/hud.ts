@@ -72,7 +72,7 @@ export function drawHUD(): void {
       const hp = hpCost(hero, k), mpT = sk.mp || !hp ? String(sk.mp) : '', hpT = hp ? String(hp) : '';
       if (mpT) T(mpT, x + 25, y + 21, 4.5, lack ? '#ff7a7a' : '#8ab4ff', 'right', 800);
       if (hpT) T(hpT, mpT ? x + 2.5 : x + 25, y + 21, 4.5, HP_RED, mpT ? 'left' : 'right', 800);
-      const cdT = cdText(cd); hudInfo.keys[k] = { mp: mpT, hp: hpT, cd: cdT };
+      const cdT = cdText(cd); hudInfo.keys[k] = { mp: mpT, hp: hpT, hpCol: hpT ? HP_RED : '', cd: cdT };
       if (cd > 0) { const fr = clamp(cd / sk.cd, 0, 1); R(x, y + 25 * (1 - fr), 27, 25 * fr, 'rgba(4,2,8,.7)'); T(cdT, x + 13.5, y + 13, 8, '#ffffff', 'center', 900); }
     });
     if (game.stats.t < 25) T(TXT.hudKeys, view.w / 2, view.top + VH - 36, 5, 'rgba(239,230,216,.78)', 'center', 700);
@@ -133,8 +133,8 @@ export const hudInfo = {
   banner: null as { y: number; h: number } | null,
   /** BACKLOG 61: the EXP bar's fill (0–1), the level it last showed and when it last filled up; the skill keys greyed for their level. */
   exp: 0, expLv: 0, expFlash: -9, lvKeys: [] as string[],
-  /** BACKLOG 76: what each desktop skill key last showed (MP cost, HP cost, cooldown), '' when nothing. */
-  keys: {} as Record<string, { mp: string; hp: string; cd: string }>,
+  /** BACKLOG 76: what each desktop skill key last showed (MP cost, HP cost and its colour, cooldown), '' when nothing. */
+  keys: {} as Record<string, { mp: string; hp: string; hpCol: string; cd: string }>,
 };
 /**
  * Touch layouts: when the boss is off the view or its body centre is behind the touch buttons, a small dark gold

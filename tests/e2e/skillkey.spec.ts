@@ -21,7 +21,7 @@ for (const [tag, vp] of [['d', VIEWPORTS.desktop], ['p', VIEWPORTS.portrait]] as
     const cost = await page.evaluate(() => { const h = window.__game.hero; return Math.round(h.maxHp * window.__game.D.branches.blood.skills.Q.hp); });
     expect(cost).toBeGreaterThan(0);
     if (tag === 'd') {
-      await expect.poll(() => page.evaluate(() => window.__game.hudKeys.Q)).toEqual({ mp: '', hp: String(cost), cd: '' });
+      await expect.poll(() => page.evaluate(() => window.__game.hudKeys.Q)).toEqual({ mp: '', hp: String(cost), hpCol: '#ff5a5a', cd: '' });
       await page.keyboard.press('KeyQ');
     } else {
       const q = page.locator('.b[data-a="Q"]');
@@ -33,10 +33,16 @@ for (const [tag, vp] of [['d', VIEWPORTS.desktop], ['p', VIEWPORTS.portrait]] as
     await freezeAtCd(page, 0.75);
     const cd = await page.evaluate(() => window.__game.hero.cds.Q);
     const want = (Math.max(1, Math.floor(cd * 10 + 1e-9)) / 10).toFixed(1);
-    await page.waitForTimeout(150);
-    if (tag === 'd') expect(await page.evaluate(() => window.__game.hudKeys.Q)).toEqual({ mp: '', hp: String(cost), cd: want });
+    if (tag === 'd') await expect.poll(() => page.evaluate(() => window.__game.hudKeys.Q)).toEqual({ mp: '', hp: String(cost), hpCol: '#ff5a5a', cd: want });
     else await expect(page.locator('.b[data-a="Q"] .n')).toHaveText(want);
     await page.screenshot({ path: `${SHOTS}/${tag}_skillkey_hp_cd.png` });
+    if (tag === 'p') {
+      // outside the 修炼场 and below 裂骨斩's level the key shows Lv only, no HP cost on top of it (review 76)
+      await page.evaluate(() => { const G = window.__game; G.game.frozen = false; G.game.dojo = null; G.level(5); });
+      const q = page.locator('.b[data-a="Q"]');
+      await expect(q).toHaveClass(/lvlock/);
+      await expect(q).not.toHaveAttribute('data-hp', /.*/);
+    }
     expect(errors).toEqual([]);
     await ctx.close();
   });

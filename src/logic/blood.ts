@@ -42,11 +42,11 @@ function heal(h: Hero, v: number): void {
   if (got >= 1) addNum(h, '+' + Math.round(got), 'heal');
 }
 
-/** 血祭: a skill with `hp` takes that share of max HP, never below 1; at 1 HP it is free. */
 /** HP a skill paid in HP takes at the hero's current max HP (0 for any other); the key, the info and the payment all read it (BACKLOG 76). */
 export function hpCost(h: Hero, k: string): number {
   const s = isBranchKey(k) ? branchSkill(k) : undefined; return s?.hp ? Math.round(h.maxHp * s.hp) : 0;
 }
+/** 血祭: a skill with `hp` takes that share of max HP, never below 1; at 1 HP it is free. */
 export function payHp(h: Hero, k: string): void {
   const cost = hpCost(h, k); if (!cost || h.hp <= 1) return;
   const before = h.hp; h.hp = Math.max(1, h.hp - cost);
