@@ -62,8 +62,8 @@ describe('the table: each ailment on a small monster, an elite (armored or not) 
       const T = S()[k].time * faithK(); // faith makes every ailment last longer (BACKLOG 69)
       const slime = mon('slime'), golem = mon('golem'), armored = mon('golem', 400, 'wind'), boss = mon('boss', 700);
       expect(statusOf(armored)).toBe('armor');
-      expect(afflict(slime, k, 'Q')).toBe(true); expect(fxLeft(slime)[k]).toBeCloseTo(T, 2);
-      expect(afflict(golem, k, 'Q')).toBe(true); expect(fxLeft(golem)[k]).toBeCloseTo(T * 0.5, 2);
+      expect(afflict(slime, k, 'Q')).toBe(true); expect(fxLeft(slime)[k]).toBeCloseTo(+T.toFixed(2), 6);
+      expect(afflict(golem, k, 'Q')).toBe(true); expect(fxLeft(golem)[k]).toBeCloseTo(+(T * 0.5).toFixed(2), 6);
       expect(afflict(armored, k, 'Q')).toBe(false); expect(has(armored, k)).toBe(false);
       expect(afflict(boss, k, 'Q')).toBe(false); expect(has(boss, k)).toBe(false);
       expect(clockK(slime)).toBe(0); expect(clockK(golem)).toBe(0); expect(clockK(boss)).toBe(1);

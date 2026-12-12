@@ -63,9 +63,9 @@ export function recordJump(): void { tally.jumps++; }
 export function recordUse(key: string): void { tally.uses[key] = (tally.uses[key] || 0) + 1; }
 /** The hero's move `key` took `hp` off a monster by `way` (in the 修炼场 the damage stats count it too, BACKLOG 42). */
 export function recordDmg(key: string, hp: number, way: Exclude<Way, 'cost'> = 'direct'): void { tally.dmg[key] = (tally.dmg[key] || 0) + hp; tally.ways[way] += hp; dojoHit(key, hp); }
-/** The hero paid `hp` of their own for a skill (代价, BACKLOG 68): not damage dealt, only `ways.cost`. */
 /** The hero dodged a monster hit (BACKLOG 69). */
 export function recordDodge(): void { tally.dodged++; }
+/** The hero paid `hp` of their own for a skill (代价, BACKLOG 68): not damage dealt, only `ways.cost`. */
 export function recordCost(hp: number): void { tally.ways.cost += hp; }
 /** A heavy hit interrupted a wind-up (any boss, elite or boss-size post; only the 修炼场 counts these, BACKLOG 42). */
 export function recordBreak(): void { dojoBreak(); }
