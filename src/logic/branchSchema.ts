@@ -37,10 +37,10 @@ export const BranchSkill = z.object({ ...moveFields, name: z.string().min(1), lv
 });
 /**
  * A branch's core passives (SPEC M3 5.–7.), each branch writing its own. 血刃: `rage` tiers (below that share of max HP:
- * damage and move-speed multipliers; the lowest `below` that applies wins), `leech` (share of a skill hit's damage healed)
+ * damage multiplier and `spd` added to attack speed and cast speed (BACKLOG 67); the lowest `below` that applies wins), `leech` (share of a skill hit's damage healed)
  * and `leechCap` (share of max HP one cast can heal that way).
  */
-export const RageTier = z.object({ below: prob, dmg: num.min(1), haste: num.min(1) });
+export const RageTier = z.object({ below: prob, dmg: num.min(1), spd: num.min(0) });
 /**
  * 灵阵师 (BACKLOG 47): `ghost` is 剑灵附体, an extra hit `t` s into 重劈 (atk3); `circle` the shared circle rules — no cap on how many are
  * out at once (docs/PILLARS.md 不设上限; the HUD draws at most `hud` rings, then ×N), laid `ahead` px in front, an ellipse `rx` × `ry`, lasting `life` s and blinking the last `blink` s, a status

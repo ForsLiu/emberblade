@@ -55,12 +55,12 @@ function drawProj(p: Proj, cam: number): void {
   const sx = Math.round(p.x - cam);
   if (p.k === 'wave' && drawSaintWave(p, sx)) { /* 剑圣's waves (BACKLOG 48) */ }
   else if (p.k === 'wave') {
-    const sy = Math.round(p.y - p.z); g.save(); g.translate(sx, sy); g.scale(p.face, 1); g.lineCap = 'round';
+    const b = p.big ?? 1; g.save(); g.translate(sx, Math.round(p.y)); g.scale(p.face * b, b); g.translate(0, Math.round(p.y - p.z) - Math.round(p.y)); g.lineCap = 'round'; // grows from the ground (skill range, BACKLOG 67)
     g.strokeStyle = 'rgba(255,122,42,.5)'; g.lineWidth = 7; g.beginPath(); g.arc(-6, 0, 14, -1.2, 1.2); g.stroke();
     g.strokeStyle = '#ffb347'; g.lineWidth = 4; g.beginPath(); g.arc(-6, 0, 14, -1.15, 1.15); g.stroke();
     g.strokeStyle = '#fff3d6'; g.lineWidth = 1.5; g.beginPath(); g.arc(-6, 0, 13, -1.05, 1.05); g.stroke(); g.restore();
   }
-  else if (p.k === 'gwave') { const h = 8 + Math.sin(p.t * 40) * 3; for (let i = 0; i < 3; i++) px(sx - 4 + i * 3, p.y - h - i * 2, 2, h + i * 2, i === 1 ? '#fff3c4' : '#ff8a3d'); }
+  else if (p.k === 'gwave') { const h = (8 + Math.sin(p.t * 40) * 3) * (p.big ?? 1); for (let i = 0; i < 3; i++) px(sx - 4 + i * 3, p.y - h - i * 2, 2, h + i * 2, i === 1 ? '#fff3c4' : '#ff8a3d'); }
   // a 火枪劫匪 bullet: an orange streak at muzzle height, trailing behind it
   else if (p.k === 'shot') { const sy = p.y - 21; px(p.vx > 0 ? sx - 10 : sx, sy, 10, 1, '#ffb347'); px(sx - 1, sy - 1, 2, 2, LAMP_ORANGE); }
   else if (p.k === 'cart') drawCartProj(p, sx);

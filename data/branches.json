@@ -1,6 +1,6 @@
 {
   "blood": { "name": "血刃", "master": "ulf", "line": "越残血越狠，打人回血", "col": "#b3202a",
-    "core": { "rage": [{ "below": 0.5, "dmg": 1.25, "haste": 1.08 }, { "below": 0.25, "dmg": 1.6, "haste": 1.15 }], "leech": 0.02, "leechCap": 0.06 },
+    "core": { "rage": [{ "below": 0.5, "dmg": 1.25, "spd": 0.08 }, { "below": 0.25, "dmg": 1.6, "spd": 0.15 }], "leech": 0.02, "leechCap": 0.06 },
     "skills": {
       "Q": { "name": "裂骨斩", "desc": "一记用生命付的重劈。", "lv": 9, "type": "phys", "from": "class", "hp": 0.06, "mp": 0, "cd": 5, "dur": 0.62, "cancel": 0.46, "armor": [0, 0.24], "inv": null, "lunge": [0.04, 0.16, 120], "lowHp": 1.0,
              "hits": [{ "t": 0.22, "box": [0, 58, 18, 0, 50], "mult": 3.4, "knock": 180, "stun": 0.6, "stop": 0.11, "shake": 4, "heavy": true }] },

@@ -1,4 +1,4 @@
-// BACKLOG 46 (SPEC M3 5.): 血刃 — 血怒 (below half / a quarter HP: damage ×1.25 / ×1.6, moves ×1.08 / ×1.15 faster),
+// BACKLOG 46 (SPEC M3 5.): 血刃 — 血怒 (below half / a quarter HP: damage ×1.25 / ×1.6, attack and cast speed +8 % / +15 %, BACKLOG 67),
 // 血祭 (skills with `hp` cost HP, never below 1, free at 1 HP), 饮血 (skill hits heal 4 % of the damage, at most 6 % of max
 // HP a cast; not the attack chain), 裂骨斩 (×(1 + share of HP lost)) and 饮血突进 (3 % per enemy, at most 4).
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
@@ -11,7 +11,7 @@ import { go, hitTarget, makeMon } from '../../src/logic/combat';
 import { fixSeed, overrideRandom } from '../../src/logic/rng';
 import { statusOf, moveArmor } from '../../src/logic/status';
 import { runStats } from '../../src/logic/stats';
-import { heroHaste, lowHpMult, rageTier, rageUp } from '../../src/logic/blood';
+import { rageSpd, lowHpMult, rageTier, rageUp } from '../../src/logic/blood';
 import { branchPick } from '../../src/logic/branchBot';
 import type { MonKind } from '../../src/logic/consts';
 import type { Mon } from '../../src/logic/types';
@@ -60,13 +60,16 @@ describe('血怒', () => {
     expect(out[2][2] / out[0][2]).toBeCloseTo(1.6, 2);
   });
 
-  it('moves run 1 / 1.08 / 1.15 times as fast (measured on 坠星斩); cooldowns do not', () => {
+  // BACKLOG 67 (SPEC M3.5 5.): 血怒 is now attack speed and cast speed +8 % / +15 %; 旋刃 (aspd) runs the whole move that much
+  // faster. The old check on 坠星斩 no longer applies: it jumps at once, so cast speed does nothing to it (SPEC).
+  it('旋刃 runs 1 / 1.08 / 1.15 times as fast; cooldowns do not', () => {
     const t: number[] = [];
-    for (const f of [0.6, 0.4, 0.2]) { setHp(f); hero().inv = 0; t.push(moveTime('S')); expect(hero().cds.S).toBeGreaterThan(0); }
-    const dur = W.D.skills.S.dur;
+    for (const f of [0.6, 0.4, 0.2]) { setHp(f); hero().inv = 0; t.push(moveTime('D')); expect(hero().cds.D).toBeGreaterThan(0); }
+    const dur = W.D.skills.D.dur;
     expect(Math.abs(t[0] - dur)).toBeLessThanOrEqual(STEP * 1.5);
-    expect(Math.abs(t[1] - dur / 1.08)).toBeLessThanOrEqual(STEP * 1.5);
-    expect(Math.abs(t[2] - dur / 1.15)).toBeLessThanOrEqual(STEP * 1.5);
+    // against the measured full-HP time (one press frame and the last frame round the same way)
+    expect(Math.abs(t[1] - t[0] / 1.08)).toBeLessThanOrEqual(STEP * 1.5);
+    expect(Math.abs(t[2] - t[0] / 1.15)).toBeLessThanOrEqual(STEP * 1.5);
     // the cooldown ticks in real time whatever the tier
     setHp(0.2); cast('A'); const cd0 = hero().cds.A; for (let i = 0; i < 60; i++) tick(STEP);
     expect(cd0 - hero().cds.A).toBeCloseTo(1, 1);
@@ -85,7 +88,7 @@ describe('血怒', () => {
   });
 
   it('only 血刃 has it: no branch or another branch at 20 % HP stays ×1', () => {
-    for (const b of [null, 'rune', 'saint'] as const) { fresh(null); save.branch = b; setHp(0.2); expect([rageTier(), heroHaste(hero()), 1 + rageUp()]).toEqual([0, 1, 1]); }
+    for (const b of [null, 'rune', 'saint'] as const) { fresh(null); save.branch = b; setHp(0.2); expect([rageTier(), rageSpd(hero()), 1 + rageUp()]).toEqual([0, 0, 1]); }
   });
 });
 

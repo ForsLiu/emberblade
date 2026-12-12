@@ -33,6 +33,8 @@ export const moveFields = {
   cd: opt,
   hop: opt, armor: z.union([z.boolean(), z.tuple([num, num])]).optional(), move: opt,
   multi: MultiSpec.optional(), wave: WaveSpec.optional(), slam: SlamSpec.optional(),
+  /** BACKLOG 67: the whole skill runs on attack speed like the attack chain (旋刃); others only use cast speed before 出手. */
+  aspd: z.boolean().optional(),
 };
 export const MoveSpec = z.object(moveFields);
 /** `lv`: the hero level the skill needs (BACKLOG 61, SPEC M3.5 1.). */

@@ -1,4 +1,5 @@
 // Keyboard, joystick and touch-button listeners, plus the touch pad cooldown display.
+import { cdOf } from '../logic/pace';
 import type { SkillKey } from '../logic/data';
 import { game, W } from '../logic/state';
 import { clamp } from '../logic/util';
@@ -93,7 +94,7 @@ export function updatePad(): void {
     if (b.dataset.lv !== lvT) { if (lvT) b.dataset.lv = lvT; else delete b.dataset.lv; b.classList.toggle('lvlock', low); }
     // the label follows the skill on the key (the 训练场 swaps the branch while walking from master to master, BACKLOG 49)
     const nm = String(sk.name).slice(0, 2), t = b.querySelector('.t')!.firstChild!; if (t.nodeValue !== nm) t.nodeValue = nm;
-    const cd = hero.cds[k] || 0, v = (sk.cd ? clamp(cd / sk.cd, 0, 1) : 0).toFixed(2);
+    const cd = hero.cds[k] || 0, v = (sk.cd ? clamp(cd / cdOf(sk.cd), 0, 1) : 0).toFixed(2);
     const cdT = cdText(cd); if (b._v !== v || b._c !== cdT) { b._v = v; b._c = cdT; b.style.setProperty('--cd', v); b.querySelector('.n')!.textContent = cdT; }
     // a skill paid in HP shows the HP it takes in red (BACKLOG 76); below its level only Lv, like the desktop bar
     const hpT = low ? '' : String(hpCost(hero, k) || ''); if ((b.dataset.hp || '') !== hpT) { if (hpT) b.dataset.hp = hpT; else delete b.dataset.hp; }

@@ -1,4 +1,4 @@
-// 血刃 (BACKLOG 46, SPEC M3 5.): the core passives 血怒 (rage: more damage and faster moves at low HP), 血祭 (skills that
+// 血刃 (BACKLOG 46, SPEC M3 5.): the core passives 血怒 (rage: more damage, attack and cast speed at low HP), 血祭 (skills that
 // cost HP) and 饮血 (skill hits heal), plus the per-skill extras `lowHp` (裂骨斩) and `heal` (饮血突进). All numbers come
 // from data/branches.json; a branch without a `core.rage` / `core.leech` simply gets none of this.
 import { fxRandom } from './rng';
@@ -22,8 +22,8 @@ export function rageTier(h: Hero | null = W.hero): number {
 }
 const rage = (h: Hero | null) => { const t = rageTier(h); return t ? branchData()!.core!.rage![t - 1] : null; };
 
-/** 血怒's move-speed multiplier: the hero's move clock runs this much faster (cooldowns do not). */
-export const heroHaste = (h: Hero): number => rage(h)?.haste ?? 1;
+/** 血怒's attack speed and cast speed bonus (BACKLOG 67: added to the gear's; logic/pace.ts reads it; cooldowns do not change). */
+export const rageSpd = (h: Hero | null = W.hero): number => rage(h)?.spd ?? 0;
 
 /** 血怒's "deal more" share (BACKLOG 62: added to the other "deal more" terms, not multiplied): data `dmg` − 1. */
 export function rageUp(): number { const r = rage(W.hero); return r ? r.dmg - 1 : 0; }

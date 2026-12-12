@@ -11,6 +11,7 @@ import type { Mon } from './types';
 import { hpCostOf, healOf, lowHpOf } from './blood';
 import { moveSpan } from './status';
 import { bladeMove, heroBlade } from './saint';
+import { cdOf, heroSpeeds, realTime } from './pace';
 import { isBranchKey } from './branch';
 import { PEOPLE } from './story';
 import { trialCd, trialFree } from './train';
@@ -27,11 +28,12 @@ export interface SkillInfo {
   parts: InfoPart[]; mp: number; hp: number; cd: number; armor: [number, number] | null; inv: [number, number] | null;
 }
 
-type Hit = { mult?: number };
+type Hit = { mult?: number; t?: number };
+type Timed = { mult?: number; t: number };
 /** Skill data as the info reads it: a base skill or a branch skill, maybe with a sword's 弧光斩 waves. */
 type Spec = MoveSpec & {
   name: string; desc?: string; lv: number; mp?: number; cd?: number; hp?: number; lowHp?: number; heal?: number; from?: string;
-  circle?: { erupt: Hit; status: string; freeze?: number }; detonate?: Hit; cut?: Hit; blade?: string; waves?: Hit[];
+  circle?: { t: number; erupt: Hit; status: string; freeze?: number }; detonate?: Timed; cut?: Timed; blade?: string; waves?: Timed[];
 };
 
 /** A target with nothing on it, for a damage-over-time tick with no poison or break. */
@@ -88,9 +90,9 @@ function fromLine(k: SkillKey, s: Spec, b: BranchId | null): string | null {
   return s.from ? coreOf(s.from) : null;
 }
 
-/** A 霸体 or 无敌 line: the whole move, or from–to seconds; null when none. */
-function spanLine(a: boolean | readonly [number, number] | null | undefined, dur: number, tpl: string, all: string): string | null {
-  const w = moveSpan(a, dur); if (!w) return null;
+/** A 霸体 or 无敌 line: the whole move, or from–to seconds (real seconds at the hero's speeds, `w` from spanNow); null when none. */
+function spanLine(a: boolean | readonly [number, number] | null | undefined, w: [number, number] | null, tpl: string, all: string): string | null {
+  if (!w) return null;
   return a === true ? all : fill(tpl, { 起: num(w[0]), 止: num(w[1]) });
 }
 
@@ -130,14 +132,20 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   if (s.detonate) push(T.detonate);
   if (s.blade) { push(fill(T.blade, { 剑名: s.blade })); push(T.bladeRule); }
   if (mine && s.waves && save.branch === 'saint') push(fill(T.bladeNow, { 剑名: heroBlade() }));
+  if (s.aspd) push(T.aspd);
   // costs, cooldown, 霸体 and 无敌
   // trying a master's skill in the 训练场 is free with a shorter cooldown (logic/hero.ts trySkill reads the same two functions)
   const free = mine && trialFree(k), mp = free ? 0 : s.mp ?? 0, hp = free ? 0 : hpCostOf(s, h);
   if (mp) push(fill(T.mp, { 数字: mp }), 'mp');
   if (hp) { push(fill(T.hp, { 百分比: num((s.hp ?? 0) * 100, 1), 数字: hp }), 'hp'); push(T.hpFloor, 'dim'); }
-  const cd = (s.cd ?? 0) * (mine ? trialCd(k) : 1);
+  // the cooldown cut and the speeds (BACKLOG 67): the same functions as logic/hero.ts, for the hero's own branch
+  const cd = mine ? cdOf((s.cd ?? 0) * trialCd(k)) : s.cd ?? 0, sp = heroSpeeds();
+  const spanNow = (a: typeof s.armor | typeof s.inv): [number, number] | null => {
+    const w = moveSpan(a, dur); return w && mine ? [realTime(k, s, w[0], sp), realTime(k, s, w[1], sp)] : w;
+  };
+  const armor = spanNow(s.armor), inv = spanNow(s.inv);
   if (cd) push(fill(T.cd, { 秒: num(cd, Number.isInteger(cd) ? 0 : 1) }));
-  push(spanLine(s.armor, dur, T.armor, T.armorAll));
-  push(spanLine(s.inv, dur, T.inv, T.invAll));
-  return { name: s.name, lines, parts, mp, hp, cd, armor: moveSpan(s.armor, dur), inv: moveSpan(s.inv, dur) };
+  push(spanLine(s.armor, armor, T.armor, T.armorAll));
+  push(spanLine(s.inv, inv, T.inv, T.invAll));
+  return { name: s.name, lines, parts, mp, hp, cd, armor, inv };
 }

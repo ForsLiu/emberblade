@@ -9,6 +9,7 @@ import { hitTarget } from './combat';
 import type { AttackData, BossAttack, SlamSpec, WaveSpec } from './data';
 import { blastZone, inEllipse, inLane, rollerPath, shotLane, smashX } from './zones';
 import { moveTag } from './stats';
+import { bigOf, bigWave } from './pace';
 import type { Actor, BombProj, CartProj, Facing, Mon, RingProj, ShotProj, WaveLook, WaveProj } from './types';
 
 /** The hero move that spawned a projectile, for damage stats. */
@@ -18,19 +19,22 @@ const castOf = (e: object): number => (e === W.hero ? W.hero.cast : -1);
 
 /** `look` (BACKLOG 48): a 剑圣 sword's 弧光斩; a wave that reaches up (`top`, 裂空波) is drawn tall. */
 /** How far off its row and how high a wave reaches (data `depth` / `top`; the hitbox overlay draws the same). */
-export const waveDepth = (p: WaveProj): number => p.h.depth ?? (p.k === 'wave' ? 18 : 22);
-export const waveTop = (p: WaveProj): number => p.h.top ?? (p.k === 'wave' ? p.z + 18 : 14);
-export function spawnWaveP(e: Facing, w: WaveSpec, look?: WaveLook): void {
-  const lk = look ?? (w.top ? 'tall' : undefined);
-  W.projs.push({ isProj: true, k: 'wave', x: e.x + e.face * 16, y: e.y, z: 16, vx: e.face * w.speed, face: e.face, life: w.range / w.speed, h: w, hit: new Set(), t: 0, src: srcKey(e), cast: castOf(e), ...(lk ? { look: lk } : {}) });
-  arcFx(e.x + e.face * 6, e.y, e.z + 22, e.face, lk === 'tall' ? 34 : 24, 1.0, -0.7, '#ffcf8a'); sfx('skill');
+/** Skill range (BACKLOG 67): both grow with the wave's `big` (the hero's move's range factor when it was made); so does its look. */
+export const waveDepth = (p: WaveProj): number => (p.h.depth ?? (p.k === 'wave' ? 18 : 22)) * (p.big ?? 1);
+export const waveTop = (p: WaveProj): number => (p.h.top ?? (p.k === 'wave' ? 16 + 18 : 14)) * (p.big ?? 1);
+export function spawnWaveP(e: Facing, w0: WaveSpec, look?: WaveLook): void {
+  const lk = look ?? (w0.top ? 'tall' : undefined), big = bigOf(e), w = bigWave(w0, big);
+  W.projs.push({ isProj: true, k: 'wave', x: e.x + e.face * 16, y: e.y, z: 16, vx: e.face * w.speed, face: e.face, life: w.range / w.speed, h: w, hit: new Set(), t: 0, src: srcKey(e), cast: castOf(e), big, ...(lk ? { look: lk } : {}) });
+  arcFx(e.x + e.face * 6, e.y, e.z + 22, e.face, (lk === 'tall' ? 34 : 24) * big, 1.0, -0.7, '#ffcf8a'); sfx('skill');
 }
+/** A ground slam; `s` is already at the hero's skill range (logic/pace.ts bigMove), the ring and shock waves grow with it. */
 export function doSlam(e: Actor, s: SlamSpec): void {
+  const big = bigOf(e);
   shake(6); sfx('slam'); stop(0.08); dust(e.x, e.y, 14);
-  W.parts.push({ t: 'ringfx', x: e.x, y: e.y, z: 0, r: 6, vr: 260, life: 0.35, max: 0.35, col: '#ffb347' });
+  W.parts.push({ t: 'ringfx', x: e.x, y: e.y, z: 0, r: 6, vr: 260 * big, life: 0.35, max: 0.35, col: '#ffb347' });
   dbgPush(e.x - s.range, e.x + s.range, e.y, s.depth, 0, 30, 0, 0.25);
   for (const m of W.ents) if (!m.dead && Math.abs(m.x - e.x) < s.range && Math.abs(m.y - e.y) < s.depth && m.z < 30) hitTarget(e, m, { mult: s.mult, knock: 80, lift: s.lift, stun: 0.6, stop: 0.1, heavy: s.heavy }, e.x);
-  if (s.wave) for (const d of [-1, 1]) W.projs.push({ isProj: true, k: 'gwave', x: e.x + d * 20, y: e.y, z: 0, vx: d * s.wave.speed, face: d, life: s.wave.range / s.wave.speed, h: { mult: s.wave.mult, knock: 70, lift: 150, stun: 0.5 }, hit: new Set(), t: 0, src: srcKey(e), cast: castOf(e) });
+  if (s.wave) for (const d of [-1, 1]) W.projs.push({ isProj: true, k: 'gwave', x: e.x + d * 20, y: e.y, z: 0, vx: d * s.wave.speed, face: d, life: s.wave.range / s.wave.speed, h: { mult: s.wave.mult, knock: 70, lift: 150, stun: 0.5 }, hit: new Set(), t: 0, src: srcKey(e), cast: castOf(e), big });
 }
 /** Imp throw: the bomb flies `delay` s to a spot near the hero; its blast area shows on the ground from the moment it leaves the hand. */
 export function throwBomb(e: Mon, A: AttackData): void {
