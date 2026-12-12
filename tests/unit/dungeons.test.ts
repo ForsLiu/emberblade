@@ -7,8 +7,7 @@ import { game, W, save, newSave } from '../../src/logic/state';
 import { inp } from '../../src/logic/input';
 import { nextWave, resetRun, skipToRoom, tick } from '../../src/logic/flow';
 import { makeMon } from '../../src/logic/combat';
-import { dropLoot } from '../../src/logic/loot';
-import { dropPool, markCleared, monName, unlocked } from '../../src/logic/rooms';
+import { markCleared, monName, unlocked } from '../../src/logic/rooms';
 import { fixSave } from '../../src/logic/gear';
 import { fixSeed } from '../../src/logic/rng';
 import { setBot } from '../../src/logic/bot';
@@ -24,7 +23,6 @@ afterEach(() => { fixSeed(null); setBot(false); });
 
 /** Starts a run in dungeon `i` the way startGame does (without the DOM). */
 const run = (i: number): void => { resetRun(); game.dungeon = i; };
-const names = (ids: number[]): string[] => ids.map((i) => W.D.equipment[i].name);
 const D = DEFAULT_DATA.dungeons;
 
 describe('the dungeons (SPEC M1 内容, M2 发条矿场 since BACKLOG 33, 黄铜大厅 since BACKLOG 34)', () => {
@@ -82,12 +80,13 @@ describe('the dungeons (SPEC M1 内容, M2 发条矿场 since BACKLOG 33, 黄铜
 });
 
 describe('auto-fight', () => {
-  it('clears every dungeon from room 1 to the result, and the boss drops from its table', () => {
+  it('clears every dungeon from room 1 to the result, and the boss drops two pieces of its item levels', () => {
     for (let d = 0; d < D.length; d++) {
       run(d); nextWave(); setBot(true);
       for (let i = 0; i < 60 * 900 && game.mode === 'play'; i++) tick(STEP);
       expect(game.mode, D[d].name).toBe('result');
-      expect(names(game.loot)).toEqual(expect.arrayContaining([expect.toBeOneOf(D[d].drops!.boss)]));
+      expect(game.loot.length, D[d].name).toBeGreaterThanOrEqual(2);
+      for (const id of game.loot) expect(D[d].drops!.tiers).toContain(W.D.equipment[id].lv);
     }
     expect(save.cleared).toBe(D.length);
   });
@@ -110,43 +109,11 @@ describe('replays', () => {
   });
 });
 
-describe('drop tables', () => {
-  it('every dungeon has its own; 守灯人的旧剑 is in none, and the boss tables get better in order', () => {
-    const tiers = (ns: string[]) => ns.map((n) => W.D.equipment.find((e) => e.name === n)!.tier);
-    for (const d of D) {
-      expect(d.drops!.mob.length).toBeGreaterThan(0); expect(d.drops!.boss.length).toBeGreaterThan(0);
-      expect([...d.drops!.mob, ...d.drops!.boss]).not.toContain('守灯人的旧剑');
-    }
-    expect(D[0].drops).not.toEqual(D[1].drops); expect(D[1].drops).not.toEqual(D[2].drops);
-    expect(Math.max(...tiers(D[0].drops!.boss))).toBeLessThan(Math.min(...tiers(D[1].drops!.boss)));
-    expect(D[2].drops!.boss).toContain('流星雨');
-  });
-
-  it('monsters drop only from the mob table and the boss always drops one piece from the boss table', () => {
-    W.D.drops.equip = 1; W.D.drops.hpPotion = 0; W.D.drops.mpPotion = 0;
-    for (let i = 0; i < D.length; i++) {
-      run(i); W.items = [];
-      for (let n = 0; n < 40; n++) dropLoot(makeMon('skeleton', 100, 100));
-      const mob = W.items.filter((it) => it.k === 'eq').map((it) => it.v);
-      expect(mob.length).toBe(40);
-      expect(new Set(names(mob))).toEqual(new Set(D[i].drops!.mob));
-      W.items = [];
-      for (let n = 0; n < 40; n++) dropLoot(makeMon('boss', 100, 100));
-      const boss = W.items.filter((it) => it.k === 'eq').map((it) => it.v);
-      expect(boss.length).toBe(40);
-      expect(new Set(names(boss))).toEqual(new Set(D[i].drops!.boss));
-    }
-  });
-
-  it('a dungeon without a table drops from every piece', () => {
-    delete W.D.dungeons[0].drops; run(0);
-    expect(dropPool('boss')).toEqual(W.D.equipment.map((_, i) => i));
-  });
-
-  it('a table naming equipment that does not exist is rejected with its path', () => {
+describe('drop tables (BACKLOG 65; the distributions are in tests/unit/drops.test.ts)', () => {
+  it('a table naming an item level without equipment is rejected with its path', () => {
     const d = clone(DEFAULT_DATA);
-    d.dungeons[1].drops!.boss[2] = '月光剑';
-    expect(dataIssues(d)).toEqual(['dungeons[1].drops.boss[2] 里的装备 "月光剑" 不存在（看 equipment 里的 name）']);
+    d.dungeons[1].drops!.tiers[1] = 45;
+    expect(dataIssues(d)).toEqual(['dungeons[1].drops.tiers[1] 里的档位 Lv45 没有装备（看 equipment 里的 lv）']);
     const bad = merge(clone(DEFAULT_DATA), { dungeons: [{ name: 'x', boss: 'hawk', lv: 0, firstExp: 0, rooms: [[[['slime', 1]]]] }], bosses: { harold: { colors: { body: 'red', light: '#5a6aa8', dark: '#252f52', accent: '#c9a24a' } } } }) as GameData; // a full palette with one bad colour (哈罗德 has none since BACKLOG 30)
     const m = checkData(bad);
     expect(m).toContain('dungeons[0].lv 不能小于 1');

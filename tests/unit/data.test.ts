@@ -76,7 +76,7 @@ describe('checkData / dataIssues', () => {
     expect(checkData(edited({ moves: { atk1: { hits: [{ t: 0.1, box: [1, 2, 3] }] } } }))).toBe('moves.atk1.hits[0].box 至少要有 5 项');
     expect(checkData(edited({ equipment: [] }))).toBe('equipment 至少要有 1 项');
     expect(checkData(edited({ enhance: { rates: [] } }))).toBe('enhance.rates 至少要有 1 项');
-    expect(checkData(edited({ drops: { equip: 2 } }))).toBe('drops.equip 不能大于 1');
+    expect(checkData(edited({ drops: { equip: { mob: { chance: 2 } } } }))).toBe('drops.equip.mob.chance 不能大于 1');
   });
 
   it('reports several problems at once and keeps the editor message short', () => {

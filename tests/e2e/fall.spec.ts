@@ -27,7 +27,7 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPO
     await departTo(page, 1, tap);
 
     // fight in room 1 until a piece of equipment is picked up, then go to room 2 and fall there
-    await page.evaluate(() => { const G = window.__game; G.D.growth.slots.weapon.patk = [400, 0]; G.D.drops.equip = 1; G.auto(true); });
+    await page.evaluate(() => { const G = window.__game; G.D.growth.slots.weapon.patk = [400, 0]; G.D.drops.equip.mob.chance = 1; G.auto(true); });
     await expect.poll(() => page.evaluate(() => window.__game.state().loot.length), { timeout: 60_000, intervals: [300] }).toBeGreaterThan(0);
     await page.evaluate(() => { const G = window.__game; G.auto(false); G.room(1); });
     await expect.poll(() => page.evaluate(() => window.__game.state().room)).toBe(1);

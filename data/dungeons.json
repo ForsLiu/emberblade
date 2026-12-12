@@ -4,10 +4,7 @@
     "boss": "hawk",
     "lv": 1,
     "firstExp": 500,
-    "drops": {
-      "mob": ["补丁皮甲", "玛格的灯笼坠"],
-      "boss": ["巡夜者长剑", "巡夜者斗篷", "矿工的幸运币"]
-    },
+    "drops": { "tiers": [1, 5] },
     "rooms": [
       [[["slime", 3], ["skeleton", 1]], [["slime", 2], ["skeleton", 2]], [["slime", 3], ["skeleton", 1]]],
       [[["slime", 3], ["skeleton", 2]], [["slime", 4], ["skeleton", 1]], [["slime", 2], ["skeleton", 2]]],
@@ -19,10 +16,7 @@
     "boss": "buck",
     "lv": 5,
     "firstExp": 1200,
-    "drops": {
-      "mob": ["补丁皮甲", "玛格的灯笼坠", "巡夜者长剑", "巡夜者斗篷", "矿工的幸运币"],
-      "boss": ["星铁大剑", "晨曦卫士胸甲", "星屑戒指"]
-    },
+    "drops": { "tiers": [5, 10] },
     "props": [{ "room": 1, "kind": "statue", "who": "bruno", "x": 620, "line": "d2.bruno" }],
     "rooms": [
       [[["bandit", 2], ["imp", 1]], [["bandit", 2], ["skeleton", 1]], [["gunner", 1], ["bandit", 2]]],
@@ -35,10 +29,7 @@
     "boss": "harold",
     "lv": 9,
     "firstExp": 800,
-    "drops": {
-      "mob": ["巡夜者长剑", "巡夜者斗篷", "矿工的幸运币"],
-      "boss": ["星铁大剑", "晨曦卫士胸甲", "星屑戒指", "流星雨"]
-    },
+    "drops": { "tiers": [10] },
     "props": [{ "room": 1, "kind": "statue", "who": "tilly", "x": 700, "line": "d3.tilly" }, { "room": 2, "kind": "lock", "x": 900, "flag": "cage_broken" }],
     "cage": 850,
     "rooms": [
@@ -52,10 +43,7 @@
     "boss": "foreman",
     "lv": 13,
     "firstExp": 1000,
-    "drops": {
-      "mob": ["巡夜者长剑", "巡夜者斗篷", "矿工的幸运币", "星铁大剑"],
-      "boss": ["星铁大剑", "晨曦卫士胸甲", "星屑戒指", "流星雨"]
-    },
+    "drops": { "tiers": [15] },
     "props": [{ "room": 2, "kind": "captive", "who": "finn", "x": 120, "line": "d4.finn" }, { "room": 2, "kind": "captive", "who": "lyra", "x": 170, "line": "d4.lyra" }],
     "rooms": [
       [[["clock", 2], ["imp", 1]], [["clock", 3]], [["clock", 2], ["skeleton", 2]]],
@@ -68,10 +56,7 @@
     "boss": "baul",
     "lv": 17,
     "firstExp": 300,
-    "drops": {
-      "mob": ["星铁大剑", "晨曦卫士胸甲", "星屑戒指"],
-      "boss": ["流星雨", "流星雨", "星铁大剑", "晨曦卫士胸甲", "星屑戒指"]
-    },
+    "drops": { "tiers": [20] },
     "props": [
       { "room": 2, "kind": "seat", "x": 560, "flag": "sat_down" }
     ],

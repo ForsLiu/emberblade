@@ -2,6 +2,7 @@
 import { z } from 'zod';
 import { MON_KINDS } from './consts';
 import { num, opt, prob, Box, HitSpec, MeleeHit, WaveSpec, SlamSpec, MoveSpec, SkillSpec } from './schemaBase';
+import { SLOTS, STAT_KEYS, ItemLv, Equip, EquipDrop } from './gearSchema';
 import { BRANCH_KEYS, BRANCH_IDS, BLADES, BranchSkill, GhostSpec, Branch, BladeSet } from './branchSchema';
 export { BRANCH_KEYS, BRANCH_FROM, BRANCH_IDS, BLADES } from './branchSchema';
 
@@ -149,23 +150,6 @@ export const StatusData = z.object({
   bleed: Dot, burn: Dot, poison: Dot, break: z.object({ time: num.positive(), vuln: num.min(0), ...Tier }),
   icons: z.number().int().min(1),
 });
-/** The nine equipment slots (SPEC M3.5 7., docs/GROWTH.md 九个装备栏位); the weapon slot is never empty. */
-export const SLOTS = ['weapon', 'top', 'bottom', 'head', 'shoes', 'gloves', 'bracelet', 'necklace', 'ring'] as const;
-/** Main stats (力量、智力、敏捷、信仰). */
-export const MAIN_STATS = ['str', 'int', 'agi', 'fai'] as const;
-/** Every stat key gear can give (SPEC M3.5 数据改动 属性键). Ratios (`ms`, `aspd`, `crit`…) are fractions: 0.05 is 5%. */
-export const STAT_KEYS = [...MAIN_STATS, 'patk', 'matk', 'hp', 'mp', 'mpRegen', 'pdef', 'mdef', 'hit', 'evade', 'crit', 'critDmg', 'aspd', 'cspd', 'ms', 'range', 'cdr', 'dotUp'] as const;
-/** A ring's own stat (one per ring). */
-export const RING_STATS = ['cdr', 'range', 'dotUp'] as const;
-/** Item levels of the gear tiers (1, 5, 10, … up to 50). */
-const ItemLv = z.number().int().min(1).max(50).refine((v) => v === 1 || v % 5 === 0, '只能是 1 或 5 的倍数');
-/**
- * One piece (SPEC M3.5 7.): its slot, the level it needs (also its tier for the slot formula), grade `tier` 0–4, fixed
- * `affix` stats, and for a ring the one stat it gives (`ring`). Base stats are growth.json `slots` × the grade.
- */
-const Equip = z.object({ name: z.string(), slot: z.enum(SLOTS), lv: ItemLv, tier: z.number().int().min(0).max(4),
-  affix: z.partialRecord(z.enum(STAT_KEYS), num).optional(), ring: z.enum(RING_STATS).optional(), desc: z.string().optional() })
-  .refine((e) => (e.slot === 'ring') === (e.ring !== undefined), { message: '戒指要写 ring（cdr、range、dotUp 之一），别的部位不写', path: ['ring'] });
 const EnhanceData = z.object({ cost: num, rates: z.array(prob).min(1), pity: prob, max: num });
 
 const KNOWN = MON_KINDS.join('、');
@@ -177,7 +161,7 @@ const WaveEntry = z.tuple([z.string(), num.int().min(1)]).superRefine(([kind], c
 const Wave = z.array(WaveEntry).min(1);
 /**
  * `boss`: the id of this dungeon's boss (data/bosses.json); monsters take their numbers from their level (growth.json `mon`);
- * `drops`: equipment names that monsters (`mob`) and the boss drop, optional for the data editor (missing: any piece).
+ * `drops.tiers`: the item levels its equipment drops come from (BACKLOG 65).
  */
 /**
  * A story prop (BACKLOG 26, SPEC M2 剧情事件): `room` (0-based), `kind`, `x` (and `y`, default props.json `y`).
@@ -235,7 +219,8 @@ const Dungeon = z.object({
   boss: z.string(),
   /** Entry level (BACKLOG 61): locked below it; its first-room monsters have it (the second room +1, the boss room +2). `firstExp`: EXP for the first clear, given once at the result. */
   lv: z.number().int().min(1), firstExp: num.min(0),
-  drops: z.object({ mob: z.array(z.string()), boss: z.array(z.string()) }).optional(),
+  /** The item levels this dungeon drops (SPEC M3.5 9.); missing (the data editor): every level there is. */
+  drops: z.object({ tiers: z.array(ItemLv).min(1) }).optional(),
 });
 
 /**
@@ -276,7 +261,7 @@ export const GameDataSchema = z.object({
     bandit: withAttacks('club'), gunner: withAttacks('shot', 'butt'), wolf: withAttacks('pounce'),
     clock: withAttacks('drill'), golem: withAttacks('slam', 'rock') }),
   bosses: z.record(z.string(), BossData),
-  drops: z.object({ hpPotion: prob, mpPotion: prob, equip: prob }),
+  drops: z.object({ hpPotion: prob, mpPotion: prob, equip: z.object({ mob: EquipDrop, elite: EquipDrop, boss: EquipDrop }) }),
   equipment: z.array(Equip).min(1).refine((a) => !a.length || a.some((e) => e.slot === 'weapon'), '里至少要有一件武器（slot 为 "weapon"）'),
   enhance: EnhanceData,
   dungeons: z.array(Dungeon).min(1),
@@ -302,16 +287,15 @@ export const GameDataSchema = z.object({
     if (p.room >= g.rooms.length) ctx.addIssue({ code: 'custom', path: ['dungeons', i, 'props', j, 'room'], message: `超出了房间数（这座只有 ${g.rooms.length} 间，从 0 数）` });
     if (p.who && !Object.hasOwn(d.props.people, p.who)) ctx.addIssue({ code: 'custom', path: ['dungeons', i, 'props', j, 'who'], message: `里的 ${JSON.stringify(p.who)} 在 props.people 里没有身材` });
   }));
-  // Drop tables name equipment that must exist (an empty equipment list is already reported above)
+  // Every item level a dungeon drops has equipment (an empty equipment list is already reported above)
   if (!d.equipment.length) return;
-  const names = new Set(d.equipment.map((e) => e.name));
-  d.dungeons.forEach((g, i) => {
-    for (const k of ['mob', 'boss'] as const) g.drops?.[k].forEach((n, j) => {
-      if (!names.has(n)) ctx.addIssue({ code: 'custom', path: ['dungeons', i, 'drops', k, j], message: `里的装备 ${JSON.stringify(n)} 不存在（看 equipment 里的 name）` });
-    });
-  });
+  const lvs = new Set(d.equipment.map((e) => e.lv));
+  d.dungeons.forEach((g, i) => g.drops?.tiers.forEach((lv, j) => {
+    if (!lvs.has(lv)) ctx.addIssue({ code: 'custom', path: ['dungeons', i, 'drops', 'tiers', j], message: `里的档位 Lv${lv} 没有装备（看 equipment 里的 lv）` });
+  }));
 });
 
+export { SLOTS, MAIN_STATS, STAT_KEYS, RING_STATS } from './gearSchema';
 export type Box = z.infer<typeof Box>;
 export type HitSpec = z.infer<typeof HitSpec>;
 export type AttackData = z.infer<typeof AttackData>;
@@ -321,10 +305,7 @@ export type WaveSpec = z.infer<typeof WaveSpec>;
 export type SlamSpec = z.infer<typeof SlamSpec>;
 export type MoveSpec = z.infer<typeof MoveSpec>;
 export type SkillSpec = z.infer<typeof SkillSpec>;
-export type Equip = z.infer<typeof Equip>;
-export type Slot = (typeof SLOTS)[number];
-export type StatKey = (typeof STAT_KEYS)[number];
-export type MainStat = (typeof MAIN_STATS)[number];
+export type { Equip, Slot, StatKey, MainStat } from './gearSchema';
 export type GameData = z.infer<typeof GameDataSchema>;
 export type Dungeon = z.infer<typeof Dungeon>;
 export type PropData = z.infer<typeof Prop>;
