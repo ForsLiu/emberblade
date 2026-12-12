@@ -48,12 +48,12 @@ describe('setting names in data/', () => {
     expect(Object.values(DEFAULT_DATA.skills).map((s) => s.name)).toEqual(['挑天斩', '坠星斩', '旋刃', '弧光斩']);
     expect(Object.values(DEFAULT_DATA.monsters).map((m) => m.name)).toEqual(['夜泥怪', '骷髅兵', '炸弹小鬼', '劫匪喽啰', '火枪劫匪', '灰狼', '失控发条兵', '星骸魔像']);
     expect(Object.values(DEFAULT_DATA.bosses).map((m) => m.name)).toEqual(['老霍克', '“火桶”巴克', '铁笼匠哈罗德', '大工头', '“黄铜亲王”鲍尔']);
-    expect(DEFAULT_DATA.equipment.map((e) => [e.name, tierName(e.tier)])).toEqual([
+    expect(DEFAULT_DATA.equipment.slice(0, 16).map((e) => [e.name, tierName(e.tier)])).toEqual([
       ['守灯人的旧剑', '普通'], ['巡夜者长剑', '高级'], ['星铁大剑', '稀有'], ['流星雨', '史诗'],
       ['补丁皮甲', '普通'], ['巡夜者斗篷', '高级'], ['晨曦卫士胸甲', '稀有'],
       ['玛格的灯笼坠', '普通'], ['矿工的幸运币', '高级'], ['星屑戒指', '稀有'],
       ['补丁皮裤', '普通'], ['旧毡帽', '普通'], ['旧皮靴', '普通'], ['粗布手套', '普通'], ['麻绳手环', '普通'], ['铜指环', '普通'],
-    ]);
+    ]); // the other 102 pieces (BACKLOG 65) are checked against docs/CLASS.md in tests/unit/drops.test.ts
     for (const e of DEFAULT_DATA.equipment) expect(e.desc).toBeTruthy();
     expect([TXT.title, TXT.subtitle, TXT.pageTitle]).toEqual(['坠星', '长夜将至', '坠星']);
   });

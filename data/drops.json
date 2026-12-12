@@ -1,1 +1,4 @@
-{ "hpPotion": 0.15, "mpPotion": 0.15, "equip": 0.06 }
+{ "hpPotion": 0.15, "mpPotion": 0.15,
+  "equip": { "mob": { "chance": 0.12, "grades": [70, 27, 3, 0, 0] },
+             "elite": { "chance": 0.6, "grades": [30, 55, 15, 0, 0] },
+             "boss": { "count": 2, "grades": [0, 55, 42, 0, 3] } } }

@@ -70,7 +70,8 @@ export function recordLvUp(): void { trip.lvAt.push(Math.round(game.stats.t * 10
 /** A heavy hit interrupted a boss wind-up (BACKLOG 16). */
 export function recordInterrupt(): void { trip.bossInterrupts++; }
 /** An equipment item of `tier` dropped. */
-export function recordDrop(tier: number): void { const k = tierName(tier) || String(tier); tally.drops[k] = (tally.drops[k] || 0) + 1; }
+/** An equipment drop, counted by item level and grade: "Lv5 高级" (BACKLOG 65). */
+export function recordDrop(lv: number, tier: number): void { const k = `Lv${lv} ${tierName(tier) || tier}`; tally.drops[k] = (tally.drops[k] || 0) + 1; }
 
 /** `name`: the move's or skill's name (a branch key: the current branch's skill, BACKLOG 46). */
 export interface MoveStats { name: string; uses: number; dmg: number; share: number }
@@ -91,7 +92,7 @@ export interface RunStats {
   dmgDealt: number;
   /** Per move key: times used, damage dealt and its share of all damage (0–1). */
   moves: Record<string, MoveStats>;
-  /** Equipment drops counted by tier name. */
+  /** Equipment drops counted by item level and grade ("Lv5 高级"). */
   drops: Record<string, number>;
   gold: number;
   /** Jumps taken by the hero. */

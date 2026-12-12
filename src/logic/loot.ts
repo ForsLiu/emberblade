@@ -6,11 +6,13 @@ import { game, W, save, sfx, writeSave } from './state';
 import { rnd, irnd, clamp } from './util';
 import { addNum, msg } from './fx';
 import { recordDrop, recordLoot } from './stats';
-import { bossOf, dropPool } from './rooms';
+import { bossOf, dropTiers } from './rooms';
+import { isElite } from './status';
+import type { GameData } from './data';
 import type { Item, Mon, Pos } from './types';
 
 export function dropItem(k: Item['k'], v: number, e: Pos): void {
-  if (k === 'eq') recordDrop(W.D.equipment[v]?.tier ?? 0);
+  if (k === 'eq') { const q = W.D.equipment[v]; if (q) recordDrop(q.lv, q.tier); }
   W.items.push({ isItem: true, k, v, x: e.x + rnd(-6, 6), y: clamp(e.y + rnd(-8, 8), ROOM.top, ROOM.bot), z: Math.max(8, e.z + 10), vx: rnd(-50, 50), vy: 0, vz: rnd(140, 210), t: 0, w: 6 });
 }
 export function dropLoot(e: Mon): void {
@@ -19,14 +21,30 @@ export function dropLoot(e: Mon): void {
   for (let i = 0; i < n; i++) dropItem('gold', Math.max(1, Math.ceil(gv / n)), e);
   if (random() < (D.drops.hpPotion || 0)) dropItem('hp', 0, e);
   if (random() < (D.drops.mpPotion || 0)) dropItem('mp', 0, e);
-  // The boss always drops one piece from the dungeon's boss table; other monsters sometimes drop from its mob table
-  if (e.kind === 'boss') dropEquip(e, 'boss');
-  else if (random() < (D.drops.equip || 0)) dropEquip(e, 'mob');
+  // Equipment by item level and grade (BACKLOG 65, SPEC M3.5 9.): the boss always drops `count` pieces, an elite or a
+  // normal monster one piece by chance
+  const rule = D.drops.equip[e.kind === 'boss' ? 'boss' : isElite(e) ? 'elite' : 'mob'];
+  const n2 = rule.count ?? (random() < (rule.chance ?? 0) ? 1 : 0);
+  for (let i = 0; i < n2; i++) { const id = pickPiece(D.equipment, dropTiers(), rule.grades, random); if (id >= 0) dropItem('eq', id, e); }
 }
 
-function dropEquip(e: Mon, who: 'mob' | 'boss'): void {
-  const pool = dropPool(who);
-  dropItem('eq', pool[irnd(0, pool.length - 1)], e);
+/**
+ * One piece (SPEC M3.5 9.): a grade by `grades` weight, then one of `tiers` that has pieces of that grade, then one of
+ * those pieces (one per slot, so every slot has the same chance); a grade no tier has falls to the one below. -1: none.
+ */
+export function pickPiece(E: GameData['equipment'], tiers: readonly number[], grades: readonly number[], r: () => number): number {
+  const sum = grades.reduce((a, w) => a + w, 0);
+  let g = 0;
+  for (let x = r() * sum; g < grades.length - 1 && (x -= grades[g]) >= 0;) g++;
+  while (grades[g] === 0 && g > 0) g--; // r() landed past the last weight by rounding
+  for (; g >= 0; g--) {
+    const has = tiers.filter((lv) => E.some((q) => q.lv === lv && q.tier === g));
+    if (!has.length) continue;
+    const lv = has[Math.min(has.length - 1, Math.floor(r() * has.length))];
+    const ids = E.flatMap((q, i) => (q.lv === lv && q.tier === g ? [i] : []));
+    return ids[Math.min(ids.length - 1, Math.floor(r() * ids.length))];
+  }
+  return -1;
 }
 
 export function pickup(it: Item): void {

@@ -1,5 +1,5 @@
 // The current dungeon (data/dungeons.json): its rooms (each a list of waves, the last one has the boss), its boss
-// (data/bosses.json), drop tables, and the order in which dungeons unlock.
+// (data/bosses.json), the item levels it drops, and the order in which dungeons unlock.
 import { game, W, save } from './state';
 import type { BossData, Dungeon, GameData } from './data';
 import { noData, type MonKind } from './consts';
@@ -23,15 +23,8 @@ export const bossId = (): string => dungeon().boss;
 export const bossOf = (e: Mon): BossData => W.D.bosses[e.bid] ?? W.D.bosses[bossId()];
 /** Display name of a monster kind; 'boss' is the current dungeon's boss. */
 export const monName = (kind: MonKind): string => (kind === 'boss' ? W.D.bosses[bossId()]?.name ?? '' : noData(kind) ? '' : W.D.monsters[kind].name);
-/**
- * Equipment ids a monster (`mob`) or the boss can drop in the current dungeon; every piece when the dungeon has no
- * table (or none of its names exist).
- */
-export function dropPool(who: 'mob' | 'boss'): number[] {
-  const E = W.D.equipment, all = E.map((_, i) => i);
-  const ids = (dungeon().drops?.[who] ?? []).map((n) => E.findIndex((e) => e.name === n)).filter((i) => i >= 0);
-  return ids.length ? ids : all;
-}
+/** Item levels the current dungeon's equipment drops come from (BACKLOG 65); every level there is when it has none. */
+export const dropTiers = (): number[] => dungeon().drops?.tiers ?? [...new Set(W.D.equipment.map((e) => e.lv))].sort((a, b) => a - b);
 
 /** Dungeon `i` can be entered: the first one always, each later one once the one before it has been cleared. */
 /** Index of the dungeon that waits for a master (发条矿场, right after 灰烬林; BACKLOG 49b), or -1. */
