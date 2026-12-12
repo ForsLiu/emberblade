@@ -10,7 +10,7 @@ test('d: the mouse on 裂骨斩’s key shows its info, the fight goes on, the b
   const errors = collectErrors(page, 'd ');
   await page.goto('./?dev&dojo&branch=blood');
   await page.waitForFunction(() => !!window.__game?.game.dojo && !!window.__game.keyRects.Q);
-  for (const k of ['Q', 'S']) {
+  for (const k of ['Q', 'A']) {
     const r = await page.evaluate((key) => window.__game.keyRects[key], k);
     await page.mouse.move(r.x + r.w / 2, r.y + r.h / 2);
     await expect.poll(() => page.evaluate(() => window.__game.tip.k)).toBe(k);
@@ -51,10 +51,19 @@ for (const [tag, vp] of [['l', VIEWPORTS.landscape], ['p', VIEWPORTS.portrait]] 
     await page.waitForFunction(() => !!window.__game?.game.dojo);
     const q = page.locator('.b[data-a="Q"]');
     await expect(q).toBeVisible();
+    if (tag === 'p') await page.tap('#bMenu'); // portrait folds the tools into 菜单
     await page.tap('#tools [data-act="pause"]');
     await expect(page.locator('#ovPause')).toHaveClass(/show/);
     await expect(q).toBeVisible();
     await expect(page.locator('#tipHint')).toHaveText('长按技能键，看技能信息。');
+    await page.screenshot({ path: `${SHOTS}/${tag}_skilltip_paused.png` });
+    // the skill keys over the pause panel never cover its buttons
+    const over = await page.evaluate(() => {
+      const keys = [...document.querySelectorAll<HTMLElement>('#btns .b[data-k]')].filter((b) => !b.hidden && getComputedStyle(b).display !== 'none').map((b) => b.getBoundingClientRect());
+      const hint = document.getElementById('tipHint')!.getBoundingClientRect();
+      return [...document.querySelectorAll<HTMLElement>('#ovPause button')].filter((b) => [...keys, hint].some((k) => { const r = b.getBoundingClientRect(); return r.left < k.right && k.left < r.right && r.top < k.bottom && k.top < r.bottom; })).map((b) => b.textContent);
+    });
+    expect(over).toEqual([]);
     // a long press: hold the touch on the key
     const box = (await q.boundingBox())!;
     const cdp = await ctx.newCDPSession(page), pt = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
