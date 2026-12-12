@@ -1,8 +1,8 @@
 import { test, expect } from '@playwright/test';
 import { collectErrors, SHOTS, VIEWPORTS } from './helpers';
 
-// BACKLOG 77: the skill info. Desktop: the mouse on a skill key of the skill bar shows it while the fight goes on, off the
-// hero; moving away hides it. Touch (landscape and portrait): paused, a long press on a skill key shows it. In the 修炼场
+// BACKLOG 77: the skill info. Desktop: the mouse on a skill key of the skill bar shows it while the fight goes on, at a
+// fixed place; moving away hides it. Touch (landscape and portrait): paused, a long press on a skill key shows it. In the 修炼场
 // (dev mode, `?dev&dojo&branch=blood`).
 
 test('d: the mouse on a skill key shows its info at one fixed place (top right), the fight goes on, moving away hides it', async ({ browser }) => {
@@ -49,7 +49,7 @@ test('d: the mouse on a skill key shows its info at one fixed place (top right),
     const q = await page.evaluate(() => { const b = window.__game.tip.box, d = document.getElementById('dojo')!.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.w, dl: d.left, dr: d.right, dt: d.top }; });
     expect(q.y).toBeCloseTo(Math.max(6, q.dt), 0); // top edges lined up (the open panel starts at the window's top: the gap)
     expect(q.x + q.w <= q.dl || q.x >= q.dr).toBe(true); // beside the panel, not over it
-    at.push(q.x + ',' + q.y);
+    at.push((q.x >= q.dr ? 'L' + q.x : 'R' + (q.x + q.w)) + ',' + q.y); // the edge that sits against the panel
     if (i) await page.screenshot({ path: `${SHOTS}/d_skilltip_table.png` });
   }
   expect(new Set(at).size).toBe(1);
