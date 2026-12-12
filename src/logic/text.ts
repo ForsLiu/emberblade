@@ -54,6 +54,10 @@ export const TextSchema = z.object({
   bookTitle: s, bookLine: s, bookLit: s, bookForgot: s, bookEmpty: s,
   /** 装备 and 强化 panels in 落星镇 (BACKLOG 09). */
   equipTitle: s, forgeTitle: s, slots: z.record(z.enum(SLOTS), s), slotEmpty: s, itemLv: s, bagTitle: s, wornTag: s,
+  /** 蒂莉的糖摊 and the forge's 分解 tab (BACKLOG 70, docs/STORY.md M3.5 用的文案·蒂莉的糖摊, 铁匠铺（分解）); material names by grade. */
+  shop: z.object({ closed: s, title: s, line: s, sellTab: s, backTab: s, sell: s, sellAll: s, buyGold: s, buyMat: s, recent: s, empty: s }),
+  smash: z.object({ forgeTab: s, tab: s, line: s, one: s, all: s, ask: s, yes: s, no: s }),
+  mats: z.array(s).length(5), mat: s,
   bag: z.object({ sort: s, filter: s, sorts: z.object({ slot: s, tier: s, lv: s }), all: s, fits: s, new: s, wear: s, lock: s, unlock: s, empty: s }),
   /** K's skill panel (BACKLOG 82, docs/STORY.md M3.5 用的文案·面板键): title, the first line (desktop / touch), group headings, the fixed-key moves. */
   skillsPanel: z.object({ title: s, line: s, lineTouch: s, learned: s, fixed: s, closeEquip: s, closeSkills: s, moves: z.array(z.object({ key: s, name: s, desc: s })).min(1) }),

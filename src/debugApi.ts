@@ -88,7 +88,10 @@ function state() {
     dojo: dojoInfo(),
     // BACKLOG 49: the 训练场 (the master being tried, the branch in hand, masters and posts), null outside it
     train: trainInfo(),
-    gold: save.gold, bag: save.bag.map((b) => b.id), lvs: save.bag.map((b) => b.lv), worn: { ...save.worn }, wlv: weaponLv(), atk: heroStats().patk, maxHp: heroStats().hp, crit: heroStats().crit, stats: heroStats(), loot: [...game.loot],
+    gold: save.gold, bag: save.bag.map((b) => b.id), lvs: save.bag.map((b) => b.lv), worn: { ...save.worn },
+    // BACKLOG 70: materials by grade; 回购 newest first (id, enhance level, fails, lock, gold it sold for or material grade × count)
+    mats: [...save.mats], buyback: save.buyback.map((b) => ({ id: b.e.id, lv: b.e.lv, fails: b.e.fails, lock: !!b.e.lock, gold: b.gold, mat: b.mat, n: b.n })),
+    wlv: weaponLv(), atk: heroStats().patk, maxHp: heroStats().hp, crit: heroStats().crit, stats: heroStats(), loot: [...game.loot],
   };
 }
 

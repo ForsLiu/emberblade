@@ -2,7 +2,7 @@
 // card's three points. `x, y` is the foot; sprites face right and are mirrored for `face` -1.
 import { LAMP_ORANGE } from '../logic/consts';
 import { game } from '../logic/state';
-import { g, px, ell } from './gfx';
+import { g, px, ell, drawTo } from './gfx';
 import { drawLitPerson } from './props';
 
 /** docs/ART.md palette: 围巾红, 黄铜, 星塔蓝, 木褐, 象牙白. */
@@ -131,4 +131,12 @@ export function drawTownsfolk(id: string, x: number, y: number, face: number): b
   g.globalAlpha = 0.32; ell(x, y, 8, 2, '#000'); g.globalAlpha = 1;
   if (!d) return drawLitPerson(id, x, y, face);
   return drawFolk(id, x, y, face);
+}
+
+/** Portrait canvas size for a shop panel (docs/ART.md 蒂莉的糖摊, 铁匠铺的分解栏): the person at full size, shown at about 24 px tall. */
+export const PIC_W = 32, PIC_H = 44;
+/** Draws person `id` standing in a PIC_W × PIC_H canvas (cleared first), foot at the bottom middle, facing left toward the panel. */
+export function drawPortrait(ctx: CanvasRenderingContext2D, id: string): void {
+  ctx.clearRect(0, 0, PIC_W, PIC_H);
+  drawTo(ctx, () => { if (!drawFolk(id, PIC_W / 2, PIC_H - 2, -1)) drawLitPerson(id, PIC_W / 2, PIC_H - 2, -1); });
 }
