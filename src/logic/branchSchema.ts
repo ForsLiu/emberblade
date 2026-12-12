@@ -42,12 +42,12 @@ export const BranchSkill = z.object({ ...moveFields, name: z.string().min(1), lv
  */
 export const RageTier = z.object({ below: prob, dmg: num.min(1), haste: num.min(1) });
 /**
- * 灵阵师 (BACKLOG 47): `ghost` is 剑灵附体, an extra hit `t` s into 重劈 (atk3); `circle` the shared circle rules — at most
- * `max` at once, laid `ahead` px in front, an ellipse `rx` × `ry`, lasting `life` s and blinking the last `blink` s, a status
+ * 灵阵师 (BACKLOG 47): `ghost` is 剑灵附体, an extra hit `t` s into 重劈 (atk3); `circle` the shared circle rules — no cap on how many are
+ * out at once (docs/PILLARS.md 不设上限; the HUD draws at most `hud` rings, then ×N), laid `ahead` px in front, an ellipse `rx` × `ry`, lasting `life` s and blinking the last `blink` s, a status
  * tick every `tick` s, and `inBuff` more damage while the hero stands in any circle (not stacking).
  */
 export const GhostSpec = z.object({ name: z.string().min(1), t: num, box: Box, ...hitFields });
-export const CircleCore = z.object({ max: num.int().min(1), ahead: num, rx: num.positive(), ry: num.positive(), life: num.positive(), blink: num.min(0), tick: num.positive(), inBuff: num.min(0) });
+export const CircleCore = z.object({ hud: num.int().min(1), ahead: num, rx: num.positive(), ry: num.positive(), life: num.positive(), blink: num.min(0), tick: num.positive(), inBuff: num.min(0) });
 /**
  * 剑圣 (BACKLOG 48): `chain` is 连斩心得 — a skill unlike the last one, within `gap` s of its end, adds a stack (at most `max`),
  * each worth `step` more damage on skill hits; `blades` what the attack chain (atk1–3, dash) and 弧光斩 (F, as `waves`) become
@@ -63,7 +63,7 @@ export const BranchCore = z.object({ rage: z.array(RageTier).optional(), leech: 
  * `dashCrowd`+ enemies within `dashReach` px in front.
  */
 /**
- * 灵阵师: lay a circle (Q) at a target within `reach` px in front when there are fewer than the most, or the oldest has under
+ * 灵阵师: lay a circle (Q) at a target within `reach` px in front when there are fewer than `circles` (the bot's own number, not a game cap), or the oldest has under
  * `refresh` s left; 镇魂斩 (W) when `detonateFilled`+ circles hold an enemy, or there are `detonateAny`+ circles.
  */
 /**
@@ -71,7 +71,7 @@ export const BranchCore = z.object({ rage: z.array(RageTier).optional(), leech: 
  * `dashFrom` to `dashTo` px; never the same branch skill twice running while another skill is ready.
  */
 export const BranchBot = z.object({ waveFar: num.min(0).optional(), waveCrowd: num.int().min(1).optional(), dashFrom: num.min(0).optional(), dashTo: num.min(0).optional(), cleaveAbove: prob.optional(), dashBelow: prob.optional(), dashCrowd: num.int().min(1).optional(), dashReach: num.min(0).optional(),
-  refresh: num.min(0).optional(), detonateFilled: num.int().min(1).optional(), detonateAny: num.int().min(1).optional(), reach: num.min(0).optional() });
+  circles: num.int().min(1).optional(), refresh: num.min(0).optional(), detonateFilled: num.int().min(1).optional(), detonateAny: num.int().min(1).optional(), reach: num.min(0).optional() });
 export const Branch = z.object({ name: z.string().min(1), master: z.string().min(1), line: z.string().min(1), col: z.string().regex(/^#[0-9a-fA-F]{6}$/),
   core: BranchCore.optional(), bot: BranchBot.optional(),
   skills: z.object({ Q: BranchSkill, W: BranchSkill, E: BranchSkill, R: BranchSkill, T: BranchSkill, G: BranchSkill }) });

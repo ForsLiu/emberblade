@@ -51,6 +51,7 @@
   "bagGet": "获得【{tier}】{name}，放进背包",
   "hudGold": "金币 {gold}",
   "hudRoom": "第 {room}/{rooms} 间 · {time}",
+  "hudCircles": "×{count}",
   "hudCombo": "连击",
   "hudCrit": "暴击",
   "hudKeys": "方向键移动 · X 攻击 · 空格 跳 · C 前滚翻 · Z 后跳 · 双击方向奔跑",
