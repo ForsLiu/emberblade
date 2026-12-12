@@ -123,7 +123,7 @@ export async function keepInvitation(page: Page, tap: boolean): Promise<void> {
   const letter = await page.evaluate(() => window.__game.state().gate.letter);
   await walkTo(page, letter.x, letter.y, 4);
   for (let i = 0; i < 4 && (await page.evaluate(() => window.__game.state().gate.choice)) === null; i++) {
-    if (tap) await page.tap('.b[data-a="jump"]'); else await page.keyboard.press('KeyC');
+    if (tap) await page.tap('.b[data-a="jump"]'); else await page.keyboard.press('Space');
     await expect.poll(() => page.evaluate(() => window.__game.hero.z), { timeout: 3000 }).toBe(0);
     await page.waitForTimeout(120);
   }

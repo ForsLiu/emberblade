@@ -28,7 +28,7 @@ const fmtV = (v: number, st: number): string => st >= 1 ? String(Math.round(v)) 
 
 function moveList(): [string, MoveSpec][] {
   const D = W.D;
-  return ([['atk1', D.moves.atk1], ['atk2', D.moves.atk2], ['atk3', D.moves.atk3], ['dash', D.moves.dash], ['air', D.moves.air], ['back', D.moves.back], ['A', D.skills.A], ['S', D.skills.S], ['D', D.skills.D], ['F', D.skills.F]] as [string, MoveSpec][]).filter((m) => m[1]);
+  return ([['atk1', D.moves.atk1], ['atk2', D.moves.atk2], ['atk3', D.moves.atk3], ['dash', D.moves.dash], ['air', D.moves.air], ['back', D.moves.back], ['roll', D.moves.roll], ['A', D.skills.A], ['S', D.skills.S], ['D', D.skills.D], ['F', D.skills.F]] as [string, MoveSpec][]).filter((m) => m[1]);
 }
 function tSlider(o: Dict, k: string | number, spec: Spec, ctx: string): HTMLLabelElement {
   const [label, mn, mx, st] = spec, row = document.createElement('label'), s = document.createElement('span'), inp = document.createElement('input'), out = document.createElement('output'), cur = o[k] as number;

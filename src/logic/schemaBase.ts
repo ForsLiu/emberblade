@@ -29,6 +29,8 @@ export const moveFields = {
   /** [start, end] of invincibility (null: none). */
   inv: z.tuple([num, num]).nullable().optional(),
   /** Super armor: the whole move (true), none (false) or [start, end] (docs/PILLARS.md 状态提示). */
+  /** 后跳 only: the cooldown 后跳 and 前滚翻 share (BACKLOG 75). */
+  cd: opt,
   hop: opt, armor: z.union([z.boolean(), z.tuple([num, num])]).optional(), move: opt,
   multi: MultiSpec.optional(), wave: WaveSpec.optional(), slam: SlamSpec.optional(),
 };

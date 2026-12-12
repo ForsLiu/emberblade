@@ -9,7 +9,7 @@ import { clamp } from '../logic/util';
 import type { Hero } from '../logic/types';
 import { g, px } from './gfx';
 
-interface Pose { lean: number; bob: number; crouch: number; legA: number; legB: number; arm: number; rot: number; spin: boolean; speed: number }
+interface Pose { lean: number; bob: number; crouch: number; legA: number; legB: number; arm: number; rot: number; spin: boolean; speed: number; ball?: boolean }
 /** Sword arm angle [wind-up, follow-through] per move. */
 const SW: Record<string, [number, number]> = { Q: [-2.6, 1.3], W: [0.2, 0.2], atk1: [-1.7, 0.9], atk2: [1.3, -1.1], atk3: [-2.3, 1.3], dash: [0.05, 0.05], air: [-0.8, 1.9], A: [1.6, -1.95], F: [1.1, -0.7], S: [-2.4, 1.4], back: [1.3, 1.3], D: [0, 0] };
 
@@ -33,6 +33,8 @@ function heroPose(h: Hero): Pose {
     if (k === 'back') { p.legA = -3; p.legB = 3; }
     if (k === 'air') { p.legA = 3; p.legB = -2; }
     if (k === 'D') p.spin = true;
+    // 前滚翻 (BACKLOG 75): tucked into a ball, one full forward turn over the move
+    if (k === 'roll') { p.ball = true; p.rot = clamp(tt / d.dur, 0, 1) * Math.PI * 2; p.lean = 4; p.legA = 4; p.legB = 4; p.arm = 1.3; }
   }
   else if (s === 'hurt') { p.lean = -3; p.arm = 1.7; }
   else if (s === 'air') { p.rot = -0.6 - clamp(-h.vz / 400, -0.6, 0.9); p.arm = 2.2; }
@@ -97,7 +99,8 @@ export function drawHero(h: Hero, sx: number, sy: number): void {
   const p = heroPose(h), t = game.atime, by = Math.round(p.bob + p.crouch), L = p.lean, look = lookBranch(), blood = look === 'blood', rune = look === 'rune', saint = look === 'saint', rage = save.branch === 'blood' ? rageTier(h) : 0;
   const blade: Blade = save.branch === 'blood' ? 'jagged' : save.branch === 'rune' ? 'rune' : save.branch === 'saint' ? 'saint' : null;
   g.save(); g.translate(sx, sy); g.scale(h.face, 1);
-  if (p.rot) { g.translate(0, -6); g.rotate(p.rot); g.translate(0, 6); }
+  if (p.ball) { g.translate(0, -15); g.rotate(p.rot); g.scale(0.72, 0.72); g.translate(0, 19); }
+  else if (p.rot) { g.translate(0, -6); g.rotate(p.rot); g.translate(0, 6); }
   for (let i = 0; i < 7; i++) { const xx = -3 - i * 2.6 - p.speed * i * 0.4 + L * 0.4, yy = -29 + by + Math.sin(t * 10 - i * 0.9) * (0.6 + i * 0.4) + i * 0.7; px(xx, yy, 3, 2, i < 3 ? '#ff7a2a' : i < 5 ? '#e8551f' : '#b83c18'); }
   if (blood) cloak(L, by, t, p.speed);
   if (rune) { wisps(t, by, true); coatBack(L, by, t, p.speed); }
