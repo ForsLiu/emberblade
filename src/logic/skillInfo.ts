@@ -30,7 +30,7 @@ export interface SkillInfo {
 type Hit = { mult?: number };
 /** Skill data as the info reads it: a base skill or a branch skill, maybe with a sword's 弧光斩 waves. */
 type Spec = MoveSpec & {
-  name: string; desc?: string; lv: number; mp?: number; cd?: number; hp?: number; lowHp?: number; heal?: number; healMax?: number; from?: string;
+  name: string; desc?: string; lv: number; mp?: number; cd?: number; hp?: number; lowHp?: number; heal?: number; from?: string;
   circle?: { erupt: Hit; status: string; freeze?: number }; detonate?: Hit; cut?: Hit; blade?: string; waves?: Hit[];
 };
 
@@ -121,11 +121,11 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   if (dot && (st === 'bleed' || st === 'burn' || st === 'poison')) push(fill(T.dot, { 名称: T.dots[st], 数字: tickDmg(zeroTarget, st, heroAtkOf()), 次数: Math.round(dot.time / dot.tick) }));
   // special effects
   if (s.lowHp) { push(fill(T.lowHpMax, { 倍数: num(1 + s.lowHp) })); push(fill(T.lowHpNow, { 倍数: num(low) })); }
-  if (s.heal) push(fill(T.heal, { 数字: Math.round(healOf(s, h)), 个数: s.healMax ?? '' }));
+  if (s.heal) push(fill(T.heal, { 数字: Math.round(healOf(s, h)) }));
   const C = b ? W.D.branches[b]?.core?.circle : undefined;
   if (s.circle) {
     if (s.circle.freeze && C) push(fill(T.freeze, { 秒: num(C.tick), 百分比: num(s.circle.freeze * 100, 1) }));
-    if (C) { push(fill(T.circle, { 秒: num(C.life), 个数: C.max })); if (C.inBuff) push(fill(T.inBuff, { 百分比: num(C.inBuff * 100, 1) })); }
+    if (C) { push(fill(T.circle, { 秒: num(C.life) })); if (C.inBuff) push(fill(T.inBuff, { 百分比: num(C.inBuff * 100, 1) })); }
   }
   if (s.detonate) push(T.detonate);
   if (s.blade) { push(fill(T.blade, { 剑名: s.blade })); push(T.bladeRule); }

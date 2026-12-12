@@ -97,14 +97,16 @@ export function drawSaintWave(p: WaveProj, sx: number): boolean {
   g.restore(); return true;
 }
 
-/** HUD: up to five small white-gold swords under the HP bar, as many lit as 连斩心得 stacks (docs/ART.md 分支的 HUD). */
-export function drawChainHud(x0: number, y0: number): void {
-  const C = branchData()?.core?.chain; if (save.branch !== 'saint' || !C) return;
+/** HUD: one small white-gold sword per 连斩心得 stack, at most `hud` of them (docs/ART.md 分支的 HUD); returns the count to write
+ * after them when there are more (else 0) and the x to write it at. */
+export function drawChainHud(x0: number, y0: number): { more: number; x: number } {
+  const C = branchData()?.core?.chain; if (save.branch !== 'saint' || !C) return { more: 0, x: x0 };
   const n = chainStacks();
-  for (let i = 0; i < C.max; i++) {
-    const x = (x0 + i * 7) * S, y = y0 * S, lit = i < n;
+  for (let i = 0; i < Math.min(n, C.hud); i++) {
+    const x = (x0 + i * 7) * S, y = y0 * S;
     cx.fillStyle = INK; cx.fillRect(x - 1.1 * S, y - 4.6 * S, 3.4 * S, 7.4 * S);
-    cx.fillStyle = lit ? STAR : '#6a6a80'; cx.fillRect(x, y - 4 * S, 1.2 * S, 5 * S); // blade
-    cx.fillStyle = lit ? '#e0b04a' : '#4a4a5a'; cx.fillRect(x - 0.8 * S, y + S, 2.8 * S, S); // guard
+    cx.fillStyle = STAR; cx.fillRect(x, y - 4 * S, 1.2 * S, 5 * S); // blade
+    cx.fillStyle = '#e0b04a'; cx.fillRect(x - 0.8 * S, y + S, 2.8 * S, S); // guard
   }
+  return { more: n > C.hud ? n : 0, x: x0 + Math.min(n, C.hud) * 7 - 1 };
 }

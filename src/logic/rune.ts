@@ -1,6 +1,6 @@
 // 灵阵师 (BACKLOG 47, SPEC M3 6.): circles on the ground and 剑灵附体. A circle is a thing of its own (kind, place, time
 // left): it is laid in front of the hero, hits the enemies inside as it lands (起阵), puts its ailment on them every tick,
-// blinks out at the end, and the fifth one pushes out the oldest. The hero deals more damage standing in any circle.
+// blinks out at the end (no cap on how many, BACKLOG 81). The hero deals more damage standing in any circle.
 // 镇魂斩 blows up every circle at once. 剑灵附体 adds a ghost slash to 重劈. All numbers come from data/branches.json.
 import { random } from './rng';
 import { ROOM, inert } from './consts';
@@ -37,14 +37,19 @@ const inside = (z: Ellipse): Mon[] => W.ents.filter((e) => !e.dead && !inert(e.k
 const ghost = { until: -1 };
 export const ghostFlare = (): boolean => game.atime < ghost.until;
 
+/** HUD (BACKLOG 81): how many rings to draw for the circles on the ground (at most `hud`), and the count to write after them when there are more (else 0). */
+export function circleHud(): { rings: number; more: number } {
+  const C = core(), n = circles.length, cap = C?.hud ?? n;
+  return { rings: Math.min(n, cap), more: n > cap ? n : 0 };
+}
+
 /** The kind colours (docs/ART.md 法阵): ice ghost blue, fire lamp orange, plague poison green. */
 export const CIRCLE_COL: Record<CircleKind, string> = { ice: '#bcd7ff', fire: '#ff8a2a', plague: '#b6e04a' };
 
-/** Lays circle `c` of skill `k` in front of the hero; the oldest goes when there are already `max`. */
+/** Lays circle `c` of skill `k` in front of the hero; no cap on how many are out (each goes when its time is up). */
 function lay(h: Hero, k: BranchKey, c: NonNullable<BranchSkill['circle']>): void {
   const C = core(); if (!C) return;
   const x = clamp(h.x + h.face * C.ahead, 20, ROOM.w - 20), y = clamp(h.y, ROOM.top, ROOM.bot);
-  while (circles.length >= C.max) circles.shift();
   const z: Circle = { kind: c.kind, x, y, rx: C.rx, ry: C.ry, life: C.life, max: C.life, tick: C.tick, src: k, status: c.status, freeze: c.freeze ?? 0 };
   circles.push(z); branchTally.circles++;
   // 起阵: the ring sends up a ring of light in its colour, and strikes whoever stands in it

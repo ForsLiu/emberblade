@@ -15,8 +15,8 @@ import type { Hero } from './types';
 export type BladeMove = MoveSpec & { waves?: WaveSpec[] };
 
 const STAR = '#fff6d8';
-/** The sword in hand; the chain stacks, the last skill and when the last skill was still running; 瞬刃's start x. */
-const S = { blade: '大剑' as Blade, chain: 0, last: null as string | null, lastT: -Infinity, at: {} as Record<string, number>, cutFrom: 0, flash: -1 };
+/** The sword in hand; the chain stacks (`born`: the game time each was added, BACKLOG 81), the last skill and when the last skill was still running; 瞬刃's start x. */
+const S = { blade: '大剑' as Blade, chain: 0, born: [] as number[], last: null as string | null, lastT: -Infinity, at: {} as Record<string, number>, cutFrom: 0, flash: -1 };
 
 const isSaint = () => save.branch === 'saint';
 const core = () => (isSaint() ? branchData()?.core : undefined);
@@ -31,7 +31,7 @@ export const chainStacks = (): number => (isSaint() ? S.chain : 0);
 export const sheathFlash = (): boolean => game.atime < S.flash;
 
 /** A new run (each dungeon starts with 大剑), 一键复位 or a new branch: 大剑 in hand, no stacks. */
-export function resetSaint(): void { Object.assign(S, { blade: '大剑', chain: 0, last: null, lastT: -Infinity, at: {}, cutFrom: 0, flash: -1 }); }
+export function resetSaint(): void { Object.assign(S, { blade: '大剑', chain: 0, born: [], last: null, lastT: -Infinity, at: {}, cutFrom: 0, flash: -1 }); }
 
 /** Move `key` as the hero does it with the sword in hand: the attack chain and 弧光斩 take the sword's data. */
 export function bladeMove(key: string, d: MoveSpec): BladeMove {
@@ -41,10 +41,17 @@ export function bladeMove(key: string, d: MoveSpec): BladeMove {
   return o ? { ...d, ...o } : d;
 }
 
+/** 连斩心得 has no cap (BACKLOG 81): each stack goes on its own `life` s after it was added. */
+function expire(life: number): void {
+  while (S.born.length && game.atime - S.born[0] >= life) S.born.shift();
+  S.chain = S.born.length;
+}
+
 /** A skill `k` was cast: 连斩心得 stacks (a different skill within `gap` s of the last), and a 剑圣 skill draws its sword. */
 export function saintCast(h: Hero, k: string): void {
   const C = core(); if (!C?.chain || !isSkillKey(k)) return;
-  if (k !== S.last && (S.last === null || game.atime - S.lastT <= C.chain.gap)) S.chain = Math.min(C.chain.max, S.chain + 1);
+  expire(C.chain.life);
+  if (k !== S.last && (S.last === null || game.atime - S.lastT <= C.chain.gap)) { S.born.push(game.atime); S.chain = S.born.length; }
   S.last = k; S.lastT = game.atime; S.at[k] = S.chain;
   branchTally.maxChain = Math.max(branchTally.maxChain, S.chain);
   const b = isBranchKey(k) ? branchSkill(k)?.blade : undefined;
@@ -86,10 +93,11 @@ export function saintMove(h: Hero, t: number): void {
   if (!h.hitDone.has(CUT) && t >= c.t) { h.hitDone.add(CUT); cutThrough(h, k, c); }
 }
 
-/** Each step: the time held per sword (stats), and 连斩心得 runs out `gap` s after the last skill ended. */
+/** Each step: the time held per sword (stats), and 连斩心得 runs out `gap` s after the last skill ended; each stack also goes `life` s after it came. */
 export function saintTick(h: Hero, dt: number): void {
   const C = core(); if (!C?.chain) return;
   branchTally.blades[S.blade] += dt;
   if (h.mkey && isSkillKey(h.mkey) && h.state === 'move') S.lastT = game.atime;
-  else if (S.chain && game.atime - S.lastT > C.chain.gap) { S.chain = 0; S.last = null; S.at = {}; }
+  else if (S.chain && game.atime - S.lastT > C.chain.gap) { S.chain = 0; S.born = []; S.last = null; S.at = {}; }
+  expire(C.chain.life);
 }

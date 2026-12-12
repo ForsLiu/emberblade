@@ -38,7 +38,7 @@ export function branchPick(h: Hero): BranchKey | null {
     // 镇魂斩 when enough circles hold enemies, or there are many circles anyway
     if (circles.length && ready(h, 'W') && (filledCircles() >= (B.detonateFilled ?? Infinity) || circles.length >= (B.detonateAny ?? Infinity))) return 'W';
     // a circle at the target: when there is room for one more, or the oldest is running out (the circle skills take turns)
-    if (C && B.reach !== undefined && (circles.length < C.max || circles[0].life < (B.refresh ?? 0)) && inFront(h, 0, B.reach, 24).length) {
+    if (C && B.reach !== undefined && (circles.length < (B.circles ?? Infinity) || circles[0].life < (B.refresh ?? 0)) && inFront(h, 0, B.reach, 24).length) {
       const ks = CIRCLE_KEYS.filter((k) => branchSkill(k)?.circle && ready(h, k));
       const last = CIRCLE_KEYS.indexOf(circles[circles.length - 1]?.src ?? 'T');
       if (ks.length) return ks.find((x) => CIRCLE_KEYS.indexOf(x) > last) ?? ks[0];

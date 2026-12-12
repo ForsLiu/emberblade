@@ -139,14 +139,14 @@ describe('裂骨斩 and 饮血突进', () => {
     expect(runStats().moves.Q.name).toBe('裂骨斩');
   });
 
-  it('饮血突进 through 5 enemies hits each once and heals only 4 × 3 % (饮血 aside)', () => {
+  it('饮血突进 through 5 enemies hits each once and heals 5 × 3 % — no cap since BACKLOG 81 (饮血 aside)', () => {
     W.D.branches.blood.core!.leech = 0; // only the dash's own healing
     const h = hero(); setHp(0.3); h.inv = 99; // nothing hits back
     const ms = [118, 134, 150, 166, 182].map((x) => mon('slime', x));
     const hp = h.hp; cast('W'); for (let i = 0; i < 60; i++) tick(STEP);
     expect(ms.every((m) => m.hp < m.maxHp)).toBe(true);
     expect(h.once.size).toBe(5);
-    expect(h.hp - hp).toBeCloseTo(h.maxHp * 0.03 * 4, 6);
+    expect(h.hp - hp).toBeCloseTo(h.maxHp * 0.03 * 5, 6);
     expect(runStats().moves.W.name).toBe('饮血突进');
   });
 });
