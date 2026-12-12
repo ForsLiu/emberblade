@@ -17,7 +17,7 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPO
 
     // closed until 蒂莉 is lit
     await expect(page.locator('#bShop')).toBeDisabled();
-    await expect(page.locator('#townNote')).toContainText('糖摊还没开张。');
+    await expect(page.locator('#shopNote')).toHaveText('糖摊还没开张。');
 
     const ix = await page.evaluate(() => {
       const G = window.__game; G.flags({ rescued: { tilly: true, bruno: true } }); G.level(20);
@@ -25,7 +25,7 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPO
       G.goto('town'); return out;
     });
     await expect(page.locator('#bShop')).toBeEnabled();
-    await expect(page.locator('#townNote')).not.toContainText('糖摊还没开张。');
+    await expect(page.locator('#shopNote')).toHaveText('');
     await press(page, '#bShop', tap);
     await expect(page.locator('#ovShop')).toHaveClass(/show/);
     await expect(page.locator('#shTitle')).toHaveText('蒂莉的糖摊');

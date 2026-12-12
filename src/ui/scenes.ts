@@ -79,7 +79,7 @@ export function toTown(): void {
   // and 蒂莉的糖摊 once 蒂莉 is (BACKLOG 70)
   const open = forgeOpen(), shop = shopOpen();
   $<HTMLButtonElement>('bForgePanel').disabled = !open; $<HTMLButtonElement>('bShop').disabled = !shop;
-  $('townNote').textContent = [open ? '' : TXT.forgeClosed, shop ? '' : TXT.shop.closed].filter(Boolean).join(' ');
+  $('townNote').textContent = open ? '' : TXT.forgeClosed; $('shopNote').textContent = shop ? '' : TXT.shop.closed;
   $('bTrain').hidden = !needsTraining(); // 训练场: only before picking a master (BACKLOG 49)
   menu('ovTown', 'town');
 }
