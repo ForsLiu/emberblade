@@ -1,19 +1,21 @@
 // Skill info (BACKLOG 77, docs/CLASS.md 技能栏): one DOM box that shows logic/skillInfo.ts for a skill. Desktop: while the
 // mouse is over a skill key on the skill bar, the skill card after a star core, a skill name on the 拜师 panel or a skill
 // row of the 修炼场 table (any element with `data-tip="K"` or `data-tip="K@branch"`); it goes when the mouse leaves.
-// The fight does not pause and the box keeps off the hero. Touch: only while paused, a long press on a skill key.
+// The fight does not pause. Touch: only while paused, a long press on a skill key. The box sits at a fixed place
+// (BACKLOG 80, ui/tipPlace.ts): top right of the view in the fight, beside the panel, top centre on touch.
 import type { BranchId, SkillKey } from '../logic/data';
 import { isBranchId, isSkillKey } from '../logic/branch';
 import { skillInfo, type SkillInfo } from '../logic/skillInfo';
-import { game, W } from '../logic/state';
+import { game } from '../logic/state';
 import { hudInfo } from '../render/hud';
 import { cardInfo } from '../render/absorb';
 import { cv, view } from '../render/screen';
 import { $ } from './dom';
+import { tipPlace, type Box } from './tipPlace';
 import { ui } from './uiState';
 
-type Box = { x: number; y: number; w: number; h: number };
-type Target = { k: SkillKey; b?: BranchId | null; r: Box; canvas: boolean };
+/** `r`: the panel the skill name is on (`panel`); unused for the others. */
+type Target = { k: SkillKey; b?: BranchId | null; r: Box; at: 'fight' | 'panel' | 'touch' };
 
 /** Where the mouse was last seen (CSS px); `on` false once it left the page. */
 const mouse = { x: 0, y: 0, on: false };
@@ -40,41 +42,25 @@ function targetAt(x: number, y: number): Target | null {
   const el = document.elementFromPoint(x, y);
   if (!el) return null;
   if (el === cv && !ui.curOv) {
-    for (const [k, r] of Object.entries(hudInfo.keyRects)) if (isSkillKey(k) && inBox(r, x, y)) return { k, r, canvas: true };
+    for (const [k, r] of Object.entries(hudInfo.keyRects)) if (isSkillKey(k) && inBox(r, x, y)) return { k, r, at: 'fight' };
     const c = cardInfo.rect;
-    if (c && cardInfo.keys.length && inBox(c, x, y)) { const i = Math.min(cardInfo.keys.length - 1, Math.floor((x - c.x) / c.w * cardInfo.keys.length)); return { k: cardInfo.keys[i], r: c, canvas: true }; }
+    if (c && cardInfo.keys.length && inBox(c, x, y)) { const i = Math.min(cardInfo.keys.length - 1, Math.floor((x - c.x) / c.w * cardInfo.keys.length)); return { k: cardInfo.keys[i], r: c, at: 'fight' }; }
     return null;
   }
   const t = el.closest<HTMLElement>('[data-tip]'), p = parse(t?.dataset.tip);
   if (!t || !p) return null;
-  const r = t.getBoundingClientRect();
-  return { ...p, r: { x: r.left, y: r.top, w: r.width, h: r.height }, canvas: false };
+  const r = (t.closest<HTMLElement>('.panel, #dojo') ?? t).getBoundingClientRect();
+  return { ...p, r: { x: r.left, y: r.top, w: r.width, h: r.height }, at: 'panel' };
 }
 
-/** The hero's box on screen in CSS px (with some room around the sprite), or null off the canvas. */
-function heroBox(): Box | null {
-  const h = W.hero; if (!h || game.mode === 'title') return null;
-  const lx = h.x - game.camX - view.x0, ly = view.top + h.y - h.z;
-  return { x: view.left + (lx - 20) * view.css, y: view.topPx + (ly - 58) * view.css, w: 40 * view.css, h: 64 * view.css };
-}
-const overlap = (a: Box, b: Box): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+/** The game view on screen (CSS px) below the portrait hero strip: where the fight and touch boxes go. */
+const viewBox = (): Box => ({ x: view.left, y: view.topPx + view.top * view.css, w: view.w * view.css, h: 0 });
 
-/**
- * Where the box goes for target `t` (CSS px): next to it, on the side away from the hero; above it for the skill bar and
- * the card. When that would still cover the hero, a top corner of the view away from the hero. Always inside the window.
- */
+/** Where the box goes for target `t` (ui/tipPlace.ts): fixed, whichever skill it is about and wherever the hero is. */
 function place(t: Target, w: number, h: number): Box {
-  const W0 = innerWidth, H0 = innerHeight, m = 6, hero = t.canvas ? heroBox() : null;
-  const fit = (x: number, y: number): Box => ({ x: Math.max(m, Math.min(W0 - w - m, x)), y: Math.max(m, Math.min(H0 - h - m, y)), w, h });
-  const cx0 = t.r.x + t.r.w / 2, heroLeft = hero ? hero.x + hero.w / 2 < cx0 : false;
-  let b: Box;
-  if (t.canvas) b = fit(heroLeft ? t.r.x : t.r.x + t.r.w - w, t.r.y - h - m);
-  else b = fit(t.r.x + t.r.w + m + w <= W0 ? t.r.x + t.r.w + m : t.r.x - w - m, t.r.y);
-  if (hero && overlap(b, hero)) {
-    const top = view.topPx + m, c = fit(heroLeft ? view.left + view.w * view.css - w - m : view.left + m, top);
-    if (!overlap(c, hero)) b = c;
-  }
-  return b;
+  const win = { w: innerWidth, h: innerHeight };
+  if (t.at === 'panel') return tipPlace({ kind: 'panel', panel: t.r }, w, h, win);
+  return tipPlace({ kind: t.at, view: viewBox() }, w, h, win);
 }
 
 function render(info: SkillInfo): string {
@@ -115,7 +101,7 @@ function onPointerDown(e: PointerEvent): void {
   e.preventDefault();
   hold = { k, timer: window.setTimeout(() => {
     hold = null; const r = b.getBoundingClientRect();
-    show({ k, r: { x: r.left, y: r.top, w: r.width, h: r.height }, canvas: true });
+    show({ k, r: { x: r.left, y: r.top, w: r.width, h: r.height }, at: 'touch' });
   }, HOLD_MS) };
 }
 

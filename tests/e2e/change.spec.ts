@@ -42,6 +42,21 @@ for (const [tag, vp] of [['d', VIEWPORTS.desktop], ['l', VIEWPORTS.landscape], [
     await expect(page.locator('#chCards button[data-change=""]')).toHaveText('换回没转职');
     await expect(page.locator('#ovChange button[data-act="town"]')).toBeInViewport();
     await page.screenshot({ path: `${SHOTS}/${tag}_change_panel.png` });
+    if (!tap) {
+      // BACKLOG 80: skill names on different cards show their info at one place beside the panel, top edges lined up
+      const spots: string[] = [];
+      for (const sel of ['#chCards [data-tip="Q@rune"]', '#chCards [data-tip="Q@saint"]']) {
+        await page.hover(sel);
+        await expect.poll(() => page.evaluate(() => window.__game.tip.b)).toBe(sel.includes('rune') ? 'rune' : 'saint');
+        const q = await page.evaluate(() => { const b = window.__game.tip.box, p = document.querySelector('#ovChange .panel')!.getBoundingClientRect(); return { b, top: p.top }; });
+        expect(q.b.y).toBeCloseTo(Math.max(6, q.top), 0);
+        spots.push(q.b.x + ',' + q.b.y);
+      }
+      expect(new Set(spots).size).toBe(1);
+      await page.screenshot({ path: `${SHOTS}/${tag}_change_tip.png` });
+      await page.mouse.move(2, 2);
+      await expect(page.locator('#skillTip')).toBeHidden();
+    }
     await press(page, '#chCards button[data-change="rune"]', tap);
     await expect(page.locator('#ovTown')).toHaveClass(/show/);
     await expect.poll(() => page.evaluate(() => window.__game.save.branch)).toBe('rune');
