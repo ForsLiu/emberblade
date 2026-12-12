@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { collectErrors, enterDungeon, newMobilePage, openGame, SHOTS, VIEWPORTS, wearFromBag } from './helpers';
 
-// BACKLOG 09: 落星镇 has 装备 (nine slots, click a bag entry to wear it) and 强化 (the worn weapon; the level stays with it).
+// BACKLOG 09: 落星镇 has 装备 (nine slots, tap a bag entry, then 穿上 (BACKLOG 66)) and 强化 (the worn weapon; the level stays with it).
 
 const press = (page: Page, sel: string, tap: boolean) => (tap ? page.tap(sel) : page.click(sel));
 const st = (page: Page) => page.evaluate(() => window.__game.state());

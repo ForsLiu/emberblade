@@ -80,7 +80,7 @@ function renderSlots(): void {
     (n < 5 ? left : right).append(cell);
   });
   const cv = document.createElement('canvas'); cv.width = CW; cv.height = CH; cv.className = 'eqHero';
-  const ctx = cv.getContext('2d'); if (ctx) drawClassCard(ctx, 'swordsman');
+  const ctx = cv.getContext('2d'); if (ctx) drawClassCard(ctx, save.cls);
   box.append(left, cv, right);
 }
 
