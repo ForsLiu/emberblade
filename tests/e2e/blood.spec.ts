@@ -14,6 +14,7 @@ for (const [tag, vp] of [['d', VIEWPORTS.desktop], ['p', VIEWPORTS.portrait]] as
     const errors = collectErrors(page, tag + ' ');
     await page.goto('./?dev&dojo&branch=blood');
     await page.waitForFunction(() => !!window.__game?.game.dojo);
+    await page.evaluate(() => window.__game.dojo.set({ lv: 20 })); // BACKLOG 72: the 修炼场 checks skill levels now (Q, W need Lv9)
     expect((await st(page)).branch).toBe('blood');
     await page.evaluate(() => { window.__game.dojo.set({ hero: { infMp: true } }); });
 

@@ -184,7 +184,17 @@
     "maxHit": "最大一击",
     "interrupts": "打断次数",
     "zero": "清零",
-    "export": "导出"
+    "export": "导出",
+    "heroLv": "等级",
+    "attrs": "改属性",
+    "clearAttrs": "清掉改动",
+    "setTo": "改成",
+    "addTo": "另加",
+    "postLv": "等级",
+    "ways": { "direct": "直接伤害", "dot": "持续掉血", "pct": "百分比掉血", "other": "代价和转嫁" },
+    "terms": { "mult": "技能倍率", "atk": "攻击", "main": "主属性加成", "crit": "暴击", "up": "增伤", "def": "防御" },
+    "avg": "平均值",
+    "crits": "暴击次数"
   },
   "skillsPanel": {
     "title": "技能",

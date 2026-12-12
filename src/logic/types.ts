@@ -81,7 +81,8 @@ export interface Mon extends ActorBase {
 }
 
 /** A 修炼场 post's settings (BACKLOG 41, logic/dojo.ts): what the panel changes. `hp` null: unlimited HP. */
-export interface PostCfg { size: DojoSize; hp: number | null; armor: boolean; juggle: boolean; hitBack: boolean }
+/** `lv`: the post's level (BACKLOG 72; null: the hero's). */
+export interface PostCfg { size: DojoSize; hp: number | null; armor: boolean; juggle: boolean; hitBack: boolean; lv: number | null }
 /**
  * A monster or boss put down in the 修炼场 (BACKLOG 55): `kind` a monsters.json kind or a bosses.json id; `act` false:
  * it stands and takes hits, never moves or attacks; `repeat` a boss move it starts every time its cooldown is up (null: its own choice).

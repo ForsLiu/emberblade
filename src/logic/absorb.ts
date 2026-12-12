@@ -21,10 +21,12 @@ import type { Hero, Mon, Pos } from './types';
 export interface Absorb { key: SkillKey; t: number; on: boolean; x0: number; y0: number; z0: number; rest?: boolean }
 
 /**
- * Skill `k` is known and the hero's level is high enough for it (BACKLOG 61: below its `lv` it is not cast, its key is
- * greyed, the bots never press it). The 修炼场 does not look at skill levels yet (its 设等级 is BACKLOG 72).
+ * The hero's level is high enough for skill `k` (BACKLOG 61: below its `lv` it is not cast, its key is greyed, the bots
+ * never press it). The 修炼场 looks at it too since its 设等级 (BACKLOG 72); only its 学会全部技能 switch lifts it.
  */
-export const knows = (k: SkillKey): boolean => learned(k) && (!!game.dojo || lvOk(k));
+export const lvPass = (k: SkillKey): boolean => !!game.dojo?.hero.learnAll || lvOk(k);
+/** Skill `k` is known and the level is high enough for it. */
+export const knows = (k: SkillKey): boolean => learned(k) && lvPass(k);
 /**
  * Skill `k` is learned, whatever the level (the key shows, greyed while the level is too low). A base skill: no boss teaches it (挑天斩, 弧光斩), or the dungeon whose boss teaches it has been
  * cleared (the save keeps first clears in order), or it was absorbed in this run (the clear is saved at the door).

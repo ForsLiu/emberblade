@@ -113,7 +113,10 @@ describe('修炼场 words (BACKLOG 41, docs/STORY.md M3 用的文案·修炼场)
   it('every panel word is one listed in the STORY section', () => {
     const story = fs.readFileSync('docs/STORY.md', 'utf8');
     const sec = story.slice(story.indexOf('### 修炼场（开发模式的界面用语）'), story.indexOf('## 陨落时忘掉的小事'));
-    const listed = new Set(sec.split('\n').filter((l) => l.startsWith('- ')).flatMap((l) => l.replace(/^- (.*?：)?/, '').split('、').map((w) => w.trim())));
+    // BACKLOG 72: the M3.5 section adds the hero's level, 改属性, the ways and the terms (a note in （…） is not a word)
+    const at = story.indexOf('### 修炼场（开发模式的界面用语，M3.5 新增）'), sec35 = story.slice(at, story.indexOf('\n### ', at + 1));
+    expect(at).toBeGreaterThan(0);
+    const listed = new Set((sec + '\n' + sec35).split('\n').filter((l) => l.startsWith('- ')).flatMap((l) => l.replace(/（[^）]*）/g, '').replace(/^- (.*?：)?/, '').split('、').map((w) => w.trim())));
     const words = Object.values(TXT.dojo).flatMap((v) => (typeof v === 'string' ? [v] : Object.values(v)));
     expect(words.length).toBeGreaterThan(15);
     for (const w of words) expect(listed.has(w), w).toBe(true);

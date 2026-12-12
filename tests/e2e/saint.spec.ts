@@ -15,6 +15,7 @@ for (const [tag, vp] of [['d', VIEWPORTS.desktop], ['p', VIEWPORTS.portrait]] as
     const errors = collectErrors(page, tag + ' ');
     await page.goto('./?dev&dojo&branch=saint');
     await page.waitForFunction(() => !!window.__game?.game.dojo);
+    await page.evaluate(() => window.__game.dojo.set({ lv: 20 })); // BACKLOG 72: the 修炼场 checks skill levels now (Q, W need Lv9)
     expect(await st(page)).toMatchObject({ branch: 'saint', blade: '大剑', chain: 0 });
     await page.evaluate(() => { window.__game.dojo.set({ hero: { infMp: true, noCd: true } }); });
     const key = async (k: 'A' | 'F' | 'Q' | 'W') => { if (tag === 'd') await page.keyboard.press('Key' + k); else await page.locator(`[data-a="${k}"]`).tap(); };
@@ -62,6 +63,7 @@ test('d: 剑圣 — seven 连斩心得 stacks show six swords and ×7', async ({
   const errors = collectErrors(page, 'd ');
   await page.goto('./?dev&dojo&branch=saint');
   await page.waitForFunction(() => !!window.__game?.game.dojo);
+  await page.evaluate(() => window.__game.dojo.set({ lv: 20 })); // BACKLOG 72: the 修炼场 checks skill levels now (Q, W need Lv9)
   await page.evaluate(() => { window.__game.dojo.set({ hero: { infMp: true, noCd: true } }); });
   for (let i = 0; i < 7; i++) {
     await place(page, -70);

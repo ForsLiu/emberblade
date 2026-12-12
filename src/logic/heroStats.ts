@@ -31,7 +31,9 @@ export function itemStats(q: Equip): Partial<Stats> {
 
 /** What the stats are worked out from: level, class, branch and the worn pieces (with the weapon's enhance level). */
 /** `extra`: the 修炼场's changes (BACKLOG 67, `__game.dojo.set({ attrs })`), added like one more piece of gear. */
-export interface StatsFrom { lv: number; cls: string; branch: BranchId | null; gear: { id: number; lv: number }[]; extra?: Partial<Stats> }
+/** `set`: the 修炼场's 改成 for main stats (BACKLOG 72): the main stat is that number, whatever class and gear give. */
+export interface StatsFrom { lv: number; cls: string; branch: BranchId | null; gear: { id: number; lv: number }[]; extra?: Partial<Stats>; set?: Partial<Record<MainStat, number>> }
+export type MainStat = (typeof MAIN_STATS)[number];
 
 /** The worn bag entries (any slot), for heroStats(). */
 export function wornGear(): BagEntry[] {
@@ -40,7 +42,7 @@ export function wornGear(): BagEntry[] {
   return out;
 }
 /** The current hero: the save's level, class, branch and worn gear. */
-export const fromSave = (): StatsFrom => ({ lv: heroLv(), cls: save.cls, branch: save.branch, gear: wornGear(), ...(game.dojo?.attrs ? { extra: game.dojo.attrs } : {}) });
+export const fromSave = (): StatsFrom => ({ lv: heroLv(), cls: save.cls, branch: save.branch, gear: wornGear(), ...(game.dojo ? { extra: game.dojo.attrs, set: game.dojo.set } : {}) });
 
 /** Main stats from the class alone: Lv1 base + per level, + the branch's per level (over the whole level, from Lv1). */
 export function classStats(lv: number, cls: string, branch: BranchId | null): Record<(typeof MAIN_STATS)[number], number> {
@@ -66,7 +68,7 @@ export function heroStats(from: StatsFrom = fromSave()): Stats {
   }
   for (const [k, v] of Object.entries(from.extra ?? {}) as [StatKey, number][]) { if (k === 'cdr') keep *= 1 - v; else gear[k] += v; }
   const c = classStats(from.lv, from.cls, from.branch), n = Math.max(0, from.lv - 1), o = zero();
-  for (const k of MAIN_STATS) o[k] = c[k] + gear[k];
+  for (const k of MAIN_STATS) o[k] = from.set?.[k] ?? c[k] + gear[k];
   for (const k of STAT_KEYS) if (!(MAIN_STATS as readonly string[]).includes(k)) o[k] = gear[k];
   o.hp = Math.round(X.hp.base + X.hp.perLv * n + X.hp.str * o.str + gear.hp);
   o.mp = Math.round(X.mp.base + X.mp.perLv * n + X.mp.int * o.int + gear.mp);

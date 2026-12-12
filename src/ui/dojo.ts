@@ -8,12 +8,14 @@ import { clearFoes, foeKinds, foeMoves, isBossKind, setFoes, spawnFoe } from '..
 import { addPost, clearPosts, endDojo, posts, removePost, resetDojo, selectPost, selPost, setGear, setHeroSw, setLv, setPost, type DojoHero } from '../logic/dojo';
 import { startDojo } from '../logic/flow';
 import { wornEntry } from '../logic/gear';
+import { heroLv } from '../logic/level';
 import { resize, view } from '../render/screen';
 import { $ } from './dom';
 import { ui } from './uiState';
 import { hideOv, syncSkillNames, toTitle } from './overlays';
 import { toTown } from './scenes';
 import { refreshStats, statsBlock } from './dojoStats';
+import { heroBlock, syncHeroBlock } from './dojoHero';
 import { setBranch } from '../logic/branch';
 import { BRANCH_IDS, type BranchId } from '../logic/data';
 
@@ -49,6 +51,9 @@ function build(): void {
     el('button', { id: 'dkLeave', className: 'sm', textContent: T.leave, onclick: leave }));
   const hp = el('input', { type: 'number', id: 'dkHp', min: '1', step: '100' });
   hp.addEventListener('change', () => { const v = Number(hp.value); if (v >= 1) setPost({ hp: v }); hp.blur(); sync(); });
+  // 等级 (BACKLOG 72): blank follows the hero's level (shown greyed in the box)
+  const postLv = el('input', { type: 'number', id: 'dkPostLv', min: '1', max: String(W.D.growth.maxLv), step: '1' });
+  postLv.addEventListener('change', () => { const v = postLv.value.trim(); setPost({ lv: v === '' ? null : Number(v) }); postLv.blur(); sync(); });
   const equipOpts = (slot: Slot): [string, string][] => [
     ...(slot === 'weapon' ? [] : [['-1', TXT.slotEmpty] as [string, string]]),
     ...W.D.equipment.flatMap((q, i): [string, string][] => (q.slot === slot ? [[String(i), q.name]] : [])),
@@ -61,6 +66,7 @@ function build(): void {
       el('button', { id: 'dkDel', className: 'sm', textContent: T.del, onclick: () => { removePost(); sync(); } }),
       el('button', { id: 'dkClear', className: 'sm', textContent: T.clear, onclick: () => { clearPosts(); sync(); } })),
     el('div', { className: 'dr', id: 'dkPosts' }),
+    el('label', {}, T.postLv, postLv),
     el('label', {}, T.size, select('dkSize', DOJO_SIZES.map((k) => [k, T.sizes[k]]), (v) => setPost({ size: v as DojoSize }))),
     el('label', {}, T.hp, check('dkInf', T.inf, (v) => setPost({ hp: v ? null : W.D.dojo.hp })), hp),
     check('dkArmor', T.armor, (v) => setPost({ armor: v })),
@@ -76,6 +82,7 @@ function build(): void {
       el('button', { id: 'dkFoeClear', className: 'sm', textContent: T.clear, onclick: () => { clearFoes(); sync(); } })),
     el('h4', { textContent: T.hero }),
     ...HERO_SW.map(([k, t]) => check('dk_' + k, T[t] as string, (v) => setHeroSw({ [k]: v }))),
+    ...heroBlock(sync),
     // 职业和分支 (BACKLOG 44): the base class is always 剑士 in M3; the branch goes on the save copy
     el('label', {}, T.branch, select('dkBranch', [['', T.noBranch], ...BRANCH_IDS.map((b): [string, string] => [b, W.D.branches[b].name])], (v) => dojoBranch((v || null) as BranchId | null))),
     el('h4', { textContent: T.gear }),
@@ -100,9 +107,11 @@ export function sync(): void {
     list.append(b);
   }
   const P = selPost()?.post;
-  for (const id of ['dkSize', 'dkInf', 'dkHp', 'dkArmor', 'dkJuggle', 'dkHit', 'dkDel']) $<HTMLInputElement>(id).disabled = !P;
+  for (const id of ['dkPostLv', 'dkSize', 'dkInf', 'dkHp', 'dkArmor', 'dkJuggle', 'dkHit', 'dkDel']) $<HTMLInputElement>(id).disabled = !P;
   $<HTMLButtonElement>('dkAdd').disabled = posts().length >= W.D.dojo.maxPosts;
   if (P) {
+    const pl = $<HTMLInputElement>('dkPostLv'); if (document.activeElement !== pl) pl.value = P.lv === null ? '' : String(P.lv);
+    pl.placeholder = String(heroLv());
     $<HTMLSelectElement>('dkSize').value = P.size;
     $<HTMLInputElement>('dkInf').checked = P.hp === null;
     const hp = $<HTMLInputElement>('dkHp'); hp.disabled = P.hp === null; hp.value = String(P.hp ?? W.D.dojo.hp);
@@ -110,6 +119,7 @@ export function sync(): void {
   }
   syncFoes();
   for (const [k] of HERO_SW) $<HTMLInputElement>('dk_' + k).checked = run.hero[k];
+  syncHeroBlock();
   $<HTMLSelectElement>('dkBranch').value = save.branch ?? '';
   for (const slot of SLOTS) { const b = save.bag[save.worn[slot]]; $<HTMLSelectElement>('dkGear_' + slot).value = String(b && W.D.equipment[b.id]?.slot === slot ? b.id : -1); }
   $<HTMLSelectElement>('dkLv').value = String(wornEntry('weapon')?.lv ?? 0);

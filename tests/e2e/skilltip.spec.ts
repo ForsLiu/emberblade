@@ -10,6 +10,7 @@ test('d: the mouse on a skill key shows its info at one fixed place (top right),
   const errors = collectErrors(page, 'd ');
   await page.goto('./?dev&dojo&branch=blood');
   await page.waitForFunction(() => !!window.__game?.game.dojo && !!window.__game.keyRects.Q);
+  await page.evaluate(() => window.__game.dojo.set({ lv: 20 })); // BACKLOG 72: the 修炼场 checks skill levels now (Q, W need Lv9)
   const spots: string[] = [];
   for (const k of ['Q', 'W', 'A']) {
     const r = await page.evaluate((key) => window.__game.keyRects[key], k);
@@ -63,6 +64,7 @@ for (const [tag, vp] of [['l', VIEWPORTS.landscape], ['p', VIEWPORTS.portrait]] 
     const errors = collectErrors(page, tag + ' ');
     await page.goto('./?dev&dojo&branch=blood');
     await page.waitForFunction(() => !!window.__game?.game.dojo);
+    await page.evaluate(() => window.__game.dojo.set({ lv: 20 })); // BACKLOG 72: the 修炼场 checks skill levels now (Q, W need Lv9)
     const q = page.locator('.b[data-a="Q"]');
     await expect(q).toBeVisible();
     if (tag === 'p') await page.tap('#bMenu'); // portrait folds the tools into 菜单
