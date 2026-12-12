@@ -86,6 +86,18 @@ function renderShop(): void {
 
 // ---- the forge: 强化 and 分解 tabs ----
 
+/** A material's icon (docs/ART.md 材料: shown with ×{数量} in the forge panels). */
+export function matIcon(t: number): HTMLCanvasElement {
+  const cv = document.createElement('canvas'); cv.width = cv.height = MAT;
+  const ctx = cv.getContext('2d'); if (ctx) drawMatIcon(ctx, t);
+  return cv;
+}
+/** The five materials the save holds, icon and "{材料名} ×{数量}", into `box` (both forge tabs). */
+export function matRow(box: HTMLElement): void {
+  box.textContent = '';
+  TXT.mats.forEach((_, t) => { const s = el('span', '', 'mat'); s.append(matIcon(t), el('span', matText(t, save.mats[t] ?? 0))); s.dataset.mat = String(t); box.append(s); });
+}
+
 /** Shows the forge on its 强化 tab (`renderForge`: the 强化 tab's own text, in ui/town.ts). */
 export function forgeTabs(renderForge: () => void): void {
   portrait('fPic', W.D.props.forge);
@@ -99,12 +111,7 @@ export function openForge(renderForge: () => void): void { reForge = renderForge
 
 function renderSmash(): void {
   $('smLine').textContent = TXT.smash.line;
-  const mats = $('smMats'); mats.textContent = '';
-  TXT.mats.forEach((_, t) => {
-    const s = el('span', '', 'mat'), cv = document.createElement('canvas'); cv.width = cv.height = MAT;
-    const ctx = cv.getContext('2d'); if (ctx) drawMatIcon(ctx, t);
-    s.append(cv, el('span', matText(t, save.mats[t] ?? 0))); s.dataset.mat = String(t); mats.append(s);
-  });
+  matRow($('smMats'));
   tools($('smTools'), view.ff);
   const list = $('smList'), ix = listed(view.ff); list.textContent = '';
   for (const i of ix) { const y = breakYield(i); list.append(row(i, fill(TXT.smash.one, { 材料名: TXT.mats[y.mat] ?? '', 数量: y.n }), 'smash')); }

@@ -6,7 +6,7 @@ import { bookView } from '../logic/book';
 import { $ } from './dom';
 import { showOv } from './overlays';
 import { installEquip } from './equip';
-import { installShop, openForge } from './shop';
+import { installShop, matIcon, matRow, openForge } from './shop';
 export { showShop } from './shop';
 export { showEquip, statVars } from './equip';
 
@@ -24,15 +24,19 @@ function renderForge(m?: string): void {
   const f = forgeInfo(), eq = curEquip(), lv = weaponLv();
   $('fTitle').textContent = TXT.forgeTitle;
   $('fInfo').textContent = f.max ? fmt(TXT.forgeMax, { lv, weapon: eq.name }) : fmt(TXT.forgeNext, { lv, weapon: eq.name, next: lv + 1, rate: Math.round((f.rate ?? 0) * 100), fails: !f.max && f.fails > 0 ? fmt(TXT.forgeFails, { n: f.fails }) : '', cost: f.cost ?? 0, gold: save.gold });
-  const gold = $<HTMLButtonElement>('bForge'), mat = $<HTMLButtonElement>('bForgeMat'), next = $<HTMLButtonElement>('bMatNext');
-  gold.textContent = fill(TXT.pay.gold, { 价钱: f.max ? 0 : f.cost });
-  gold.disabled = !!f.max || save.gold < (f.cost || 0);
-  // the 材料 button: the shown grade's count; off when short, or (with the 这一级要… note) when the grade is too low
-  const t = shownMat(lv), low = !f.max && t < matMin(lv);
-  mat.textContent = fill(TXT.pay.mat, { 材料名: TXT.mats[t] ?? '', 数量: matWorthOf(lv, t) });
-  mat.disabled = !!f.max || !matEnough(lv, t); mat.dataset.mat = String(t);
-  next.disabled = !!f.max;
-  $('fMatNote').textContent = low ? fill(TXT.pay.low, { 材料名: TXT.mats[matMin(lv)] ?? '' }) : '';
+  // at the top there is nothing to pay: the pay row goes, the M2 line stays
+  $('fPay').hidden = !!f.max; $('fMats').hidden = !!f.max; matRow($('fMats'));
+  const gold = $<HTMLButtonElement>('bForge'), mat = $<HTMLButtonElement>('bForgeMat');
+  if (f.max) { gold.disabled = mat.disabled = true; $('fMatNote').textContent = ''; }
+  else {
+    gold.textContent = fill(TXT.pay.gold, { 价钱: f.cost });
+    gold.disabled = save.gold < f.cost;
+    // the 材料 button: icon and the shown grade's count; off when short, or (with the 这一级要… note) when the grade is too low
+    const t = shownMat(lv), low = t < matMin(lv);
+    mat.textContent = ''; mat.append(matIcon(t), fill(TXT.pay.mat, { 材料名: TXT.mats[t] ?? '', 数量: matWorthOf(lv, t) }));
+    mat.disabled = !matEnough(lv, t); mat.dataset.mat = String(t);
+    $('fMatNote').textContent = low ? fill(TXT.pay.low, { 材料名: TXT.mats[matMin(lv)] ?? '' }) : '';
+  }
   if (m !== undefined) $('fMsg').textContent = m;
 }
 export function forge(): void { const m = forgeOnce(); if (m !== null) renderForge(m); }

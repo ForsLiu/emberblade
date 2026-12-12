@@ -64,6 +64,19 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_port', VIEWPO
     expect(await onTop(page, '#fMatNote')).toBe(true);
     await press(page, '#bMatNext', tap);
     await expect(page.locator('#fMatNote')).toHaveText('');
+    // holdings with icons on the 强化 tab too
+    await expect(page.locator('#fMats .mat')).toHaveCount(5);
+    await expect(page.locator('#fMats [data-mat="1"]')).toHaveText('精铁 ×1');
+    await expect(page.locator('#bForgeMat canvas')).toHaveCount(1);
+
+    // at +12 there is nothing to pay: the pay row is gone, the M2 line stays
+    await page.evaluate(() => { const G = window.__game; G.save.bag[G.save.worn.weapon].lv = 12; G.goto('town'); });
+    await press(page, '#bForgePanel', tap);
+    await expect(page.locator('#fInfo')).toContainText('已经强化到上限');
+    await expect(page.locator('#fPay')).toBeHidden();
+    await expect(page.locator('#fMats')).toBeHidden();
+    const shown = await page.locator('#fForgePane').innerText();
+    expect(shown).not.toContain('×0'); expect(shown).not.toContain('付 0');
     expect(errors).toEqual([]);
     await ctx.close();
   });
