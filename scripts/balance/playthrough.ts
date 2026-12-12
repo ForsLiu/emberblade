@@ -5,6 +5,8 @@
 // dungeons, then plays 发条矿场 and 黄铜大厅 once more (the replays measure how differently the branches play).
 // BACKLOG 61: from Lv 1; when the next dungeon's entry level is not reached yet, the player replays the highest one they
 // can enter until it is (`grind`, counted per dungeon in `lvReplays`).
+// BACKLOG 73 (SPEC M3.5 15.): after each run the player also sells the unworn 普通 pieces (once 蒂莉's stall is open), breaks
+// the other unworn ones down (史诗 and locked ones stay; once the smithy is open) and forges with materials before gold.
 import { STEP } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA, SLOTS, type BranchId } from '../../src/logic/data';
 import { game, W, save, newSave } from '../../src/logic/state';
@@ -12,13 +14,14 @@ import { inp } from '../../src/logic/input';
 import { nextWave, resetRun, tick } from '../../src/logic/flow';
 import { bot, setBot } from '../../src/logic/bot';
 import { fixSeed } from '../../src/logic/rng';
-import { forgeOnce, wear } from '../../src/logic/gear';
+import { forgeOnce, matDefault, matEnough, wear, weaponLv, wornEntry } from '../../src/logic/gear';
+import { breakOne, canLet, EPIC, sellOne, shopOpen } from '../../src/logic/shop';
 import { lvFits } from '../../src/logic/heroStats';
 import { forgeOpen } from '../../src/logic/props';
 import { setBranch } from '../../src/logic/branch';
 import { trainData } from '../../src/logic/train';
 import { unlocked } from '../../src/logic/rooms';
-import { runStats, type BranchStats, type RunStats } from '../../src/logic/stats';
+import { runStats, type BranchStats, type DirectStats, type RunStats, type WayStats } from '../../src/logic/stats';
 import { need } from '../../src/logic/level';
 
 const MAX_TICKS = 60 * 900;
@@ -39,11 +42,22 @@ export function wearBest(): void {
     if (best >= 0 && save.worn[slot] !== best) wear(best);
   }
 }
-function bestGear(): void {
-  wearBest();
-  // 能强化就强化: forge while the smithy is open and gold allows; failures never lose a level
-  while (forgeOpen() && forgeOnce() !== null) { /* keep forging */ }
+/** Unworn pieces: 普通 sold (蒂莉's stall open), the rest broken down (smithy open); 史诗 and locked ones stay. */
+function clearBag(): void {
+  for (let i = save.bag.length - 1; i >= 0; i--) {
+    const q = W.D.equipment[save.bag[i].id];
+    if (!canLet(i) || q.tier === EPIC) continue;
+    if (q.tier === 0) { if (shopOpen()) sellOne(i); } else if (forgeOpen()) breakOne(i);
+  }
 }
+/** 能强化就强化 (the worn weapon): materials first (the lowest grade there is enough of), then gold; failures never lose a level. */
+function forgeAll(): void {
+  while (forgeOpen()) {
+    const t = matDefault(weaponLv());
+    if (forgeOnce(matEnough(weaponLv(), t) ? t : undefined) === null) break;
+  }
+}
+function bestGear(): void { wearBest(); clearBag(); forgeAll(); }
 
 export interface Row {
   seed: number; d: number; dungeon: string; attempts: number; falls: number; fallRooms: number[]; time: number; clearTime: number;
@@ -52,6 +66,8 @@ export interface Row {
   lv: number; lvReplays: number;
   /** Summed over every attempt (BACKLOG 53): damage by move key and the branch counters. */
   moves: Record<string, { name: string; dmg: number; uses: number }>; dmgDealt: number; branch: BranchStats;
+  /** BACKLOG 73: the level before this run; damage by way and direct-hit terms over every attempt; after the run, the worn pieces' average item level and grade and the weapon's enhance level. */
+  lv0: number; /** For a first clear: the level before its entry-level replays and their dungeon seconds. */ pre: { lv: number; time: number }; ways: WayStats; direct: DirectStats; gearLv: number; gearTier: number; enh: number;
 }
 
 interface Attempt { ok: boolean; ticks: number; boss: number; room: number; s: RunStats }
@@ -73,7 +89,8 @@ function addBranch(a: BranchStats, b: BranchStats): void {
 
 /** Plays dungeon `d` until cleared (at most `maxAttempts` tries); `tag` keeps replay seeds apart from the first clear's. */
 function play(seed: number, d: number, tag: number, maxAttempts = 8): Row {
-  const gold0 = save.gold, fallRooms: number[] = [];
+  const gold0 = save.gold, lv0 = save.lv + save.exp / need(save.lv), fallRooms: number[] = [];
+  const ways: WayStats = { direct: 0, dot: 0, pct: 0, cost: 0, transfer: 0 }, direct: DirectStats = { hits: 0, crits: 0, sum: { mult: 0, atk: 0, main: 0, crit: 0, up: 0, def: 0 } };
   const moves: Row['moves'] = {}, branch: BranchStats = { rageT: 0, healed: 0, hpSpent: 0, circles: 0, detonated: 0, ghostHits: 0, blades: { 大剑: 0, 弯刀: 0, 短剑: 0 }, switches: 0, maxChain: 0 };
   let attempts = 0, ticks = 0, dmg = 0, dealt = 0, last: Attempt | null = null;
   while (!last?.ok && attempts < maxAttempts) {
@@ -81,13 +98,17 @@ function play(seed: number, d: number, tag: number, maxAttempts = 8): Row {
     last = attempt(d, seed * 1000 + d * 100 + tag + attempts); ticks += last.ticks; dmg += last.s.dmgTaken; dealt += last.s.dmgDealt;
     for (const [k, m] of Object.entries(last.s.moves)) { const o = (moves[k] ??= { name: m.name, dmg: 0, uses: 0 }); o.dmg += m.dmg; o.uses += m.uses; }
     addBranch(branch, last.s.branch);
+    for (const k of Object.keys(ways) as (keyof WayStats)[]) ways[k] += last.s.ways[k];
+    direct.hits += last.s.direct.hits; direct.crits += last.s.direct.crits;
+    for (const k of Object.keys(direct.sum) as (keyof DirectStats['sum'])[]) direct.sum[k] += last.s.direct.sum[k];
     if (!last.ok) { fallRooms.push(last.room); bestGear(); }
   }
   const gear = SLOTS.map((sl) => { const b = save.bag[save.worn[sl]]; return b ? W.D.equipment[b.id].name + (sl === 'weapon' ? '+' + b.lv : '') : ''; }).filter(Boolean).join(' / ');
-  const ok = !!last?.ok;
+  const ok = !!last?.ok, worn = SLOTS.map((sl) => wornEntry(sl)).filter((b) => !!b).map((b) => W.D.equipment[b!.id]);
+  const gearLv = worn.reduce((a, q) => a + q.lv, 0) / Math.max(1, worn.length), gearTier = worn.reduce((a, q) => a + q.tier, 0) / Math.max(1, worn.length);
   return { seed, d, dungeon: W.D.dungeons[d].name, attempts, falls: fallRooms.length, fallRooms, time: ticks * STEP, clearTime: ok ? last!.ticks * STEP : NaN,
     bossTime: ok ? last!.boss * STEP : NaN, dmgTaken: dmg, interrupts: ok ? last!.s.bossInterrupts : 0, maxHp: W.hero!.maxHp, gold: save.gold - gold0, gear, ok,
-    lv: save.lv + save.exp / need(save.lv), lvReplays: 0, moves, dmgDealt: dealt, branch };
+    lv: save.lv + save.exp / need(save.lv), lvReplays: 0, moves, dmgDealt: dealt, branch, lv0, pre: { lv: lv0, time: 0 }, ways, direct, gearLv, gearTier, enh: weaponLv() };
 }
 
 /** Most replays for one entry level before giving up (the sim reports it, the checks fail). */
@@ -104,11 +125,12 @@ export function playthrough(seed: number, branch: BranchId | null = null): { row
   for (let d = 0; d < W.D.dungeons.length; d++) {
     // below the entry level: replay the highest dungeon that can be entered until it is reached (BACKLOG 61)
     let n = 0;
+    const pre = { lv: save.lv + save.exp / need(save.lv), time: 0 };
     while (save.lv < W.D.dungeons[d].lv && n < MAX_GRIND) {
       const at = W.D.dungeons.map((_, i) => i).filter(unlocked).pop() ?? 0;
-      n++; grind.push(play(seed, at, 20 + n)); bestGear();
+      n++; const g = play(seed, at, 20 + n); grind.push(g); pre.time += g.time; bestGear();
     }
-    const r = play(seed, d, 0); r.lvReplays = n; rows.push(r);
+    const r = play(seed, d, 0); r.lvReplays = n; r.pre = pre; rows.push(r);
     if (!r.ok) break;
     bestGear();
     if (branch && d === PICK_AFTER) setBranch(branch); // 拜师 in the 训练场

@@ -68,10 +68,10 @@ describe('bosses', () => {
     const b = makeMon('boss', 300, 224); expect([b.pdef, b.mdef]).toEqual([999, 999]);
   });
 
-  it('the first draft numbers, roughly tuned (BACKLOG 64; fine tuning in 73), × 0.2 (BACKLOG 78)', () => {
+  it('the first draft numbers, roughly tuned (BACKLOG 64), × 0.2 (BACKLOG 78), 巴克 tuned in 73', () => {
     const B = DEFAULT_DATA.bosses;
     expect(['hawk', 'buck', 'harold', 'foreman', 'baul'].map((k) => [B[k].lv, B[k].hp, B[k].atk])).toEqual([
-      [4, 680, 28], [8, 1120, 43], [12, 1760, 51], [16, 1500, 71], [20, 4200, 109],
+      [4, 680, 28], [8, 1000, 43], [12, 1760, 51], [16, 1500, 71], [20, 4200, 109],
     ]);
   });
 });
