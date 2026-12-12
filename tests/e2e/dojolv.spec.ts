@@ -86,7 +86,9 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORT
     // 清掉改动: the stats are back to class and gear at Lv20
     await press(page, '#dkClearAttrs', mobile);
     await expect(page.locator('#dkSet_str')).toHaveValue('');
-    expect(await page.evaluate(() => window.__game.state().dojo)).toMatchObject({ lv: 20, set: {}, attrs: {} });
+    await expect(page.locator('#dkAdd_aspd')).toHaveValue('');
+    const after = await page.evaluate(() => window.__game.state().dojo);
+    expect(after.lv).toBe(20); expect(after.set).toEqual({}); expect(after.attrs).toEqual({});
     expect((await hero(page)).str).not.toBe(300);
 
     // 离开: the save is what it was

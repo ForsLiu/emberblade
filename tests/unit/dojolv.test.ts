@@ -18,6 +18,7 @@ import { deal } from '../../src/logic/ways';
 import { addPost, clearAttrs, dojoExport, dojoInfo, endDojo, selPost, setAttrs, setHeroLv, setHeroSw, setMain, setPost } from '../../src/logic/dojo';
 import { dojoStats } from '../../src/logic/dojoStats';
 import { startRun } from '../../src/logic/dojoRun';
+import { spawnFoe } from '../../src/logic/dojoFoes';
 import type { Mon } from '../../src/logic/types';
 
 function fresh(cleared = 0): void {
@@ -78,6 +79,15 @@ describe('设等级 and 改属性 (BACKLOG 72)', () => {
     setHeroLv(5); expect(p.lv).toBe(30);
     setPost({ lv: null }); expect(p.lv).toBe(5);
     addPost(); expect(post().lv).toBe(5);
+  });
+
+  it('a monster put down takes the new hero level (put down again, full HP); a boss keeps its own', () => {
+    spawnFoe('slime'); spawnFoe(Object.keys(W.D.bosses)[0]);
+    const mob = () => W.ents.find((e) => e.foe?.kind === 'slime' && !e.remove)!, boss = () => W.ents.find((e) => e.kind === 'boss' && !e.remove)!;
+    const bossLv = boss().lv; expect(mob().lv).toBe(1);
+    mob().hp = 1;
+    setHeroLv(15);
+    expect(mob().lv).toBe(15); expect(mob().hp).toBe(mob().maxHp); expect(boss().lv).toBe(bossLv);
   });
 
   it('skills under their level are not known in the 修炼场 any more; 学会全部技能 lifts it', () => {
