@@ -26,7 +26,7 @@ test('d: 修炼场 — the four ways of taking HP off look apart', async ({ brow
   await shot('pct', () => page.evaluate(() => window.__game.deal(0, 'pct', 0.02)), 'pct');
   await shot('cost', () => page.evaluate(() => window.__game.deal(0, 'cost', 30)), 'cost');
   await shot('transfer', () => page.evaluate(() => window.__game.deal(0, 'transfer', 88)), 'transfer');
-  await shot('dot', () => page.evaluate(() => { window.__game.status(0, 'bleed'); window.__game.status(0, 'burn'); window.__game.status(0, 'poison'); }).then(() => page.waitForTimeout(500)), 'poison');
+  await shot('dot', () => page.evaluate(() => { window.__game.status(0, 'bleed'); window.__game.status(0, 'burn'); window.__game.status(0, 'poison'); }).then(() => page.waitForFunction(() => window.__game.nums.some((n: { kind: string }) => n.kind === 'poison'))), 'poison');
   await page.evaluate(() => { window.__game.game.frozen = false; });
   const w = await page.evaluate(() => window.__game.stats().ways);
   for (const k of ['direct', 'dot', 'pct', 'cost', 'transfer']) expect(w[k], k).toBeGreaterThan(0);
