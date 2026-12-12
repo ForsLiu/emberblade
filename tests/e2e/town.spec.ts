@@ -16,7 +16,7 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPO
     await enterDungeon(page, 0, tap);
     await page.evaluate(() => { const G = window.__game; G.D.growth.slots.weapon.patk = [400, 0]; G.auto(true); });
     await expect.poll(async () => (await st(page)).mode, { timeout: 120_000, intervals: [500] }).toBe('result');
-    await page.evaluate(() => { const G = window.__game; G.auto(false); G.D.growth.slots.weapon.patk = [50, 6]; });
+    await page.evaluate(() => { const G = window.__game; G.auto(false); G.D.growth.slots.weapon.patk = [10, 1.2]; }); // back to the data's (BACKLOG 78)
     await press(page, '#rNext', tap);
     await expect(page.locator('#ovTown')).toHaveClass(/show/);
     // Lv5 and a bag with another weapon (巡夜者长剑, Lv5), a top (补丁皮甲) and a Lv10 top that does not fit yet (BACKLOG 63)
@@ -36,22 +36,22 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPO
     await expect(page.locator('#eqWear')).toBeDisabled();
     await expect(page.locator('#eqWear')).toHaveText('需要 Lv 10');
 
-    // Wear the other weapon: physical attack changes on the panel and in the game — (50 + 6 × 5) × 高级 1.15 = 92
+    // Wear the other weapon: physical attack changes on the panel and in the game — (10 + 1.2 × 5) × 高级 1.15 = 18.4 → 18
     const D = await page.evaluate(() => window.__game.D.equipment.map((e: any) => ({ name: e.name, slot: e.slot })));
     await wearFromBag(page, wi, tap);
     const s1 = await st(page);
     expect(s1.worn.weapon).toBe(wi);
-    expect(s1.atk).toBeCloseTo(92, 6);
+    expect(s1.atk).toBeCloseTo(18, 6);
     expect(s1.atk).not.toBeCloseTo(s0.atk, 6);
     await expect(page.locator('#eqStats')).toContainText(`物理攻击 ${Math.round(s1.atk)}`);
     await expect(page.locator('#eqSlots [data-slot="weapon"]')).toContainText(D[s0.bag[wi]].name);
     await expect(page.locator(`#eqBag button[data-bag="${wi}"]`)).toHaveClass(/worn/);
     await expect(page.locator('#eqBag button[data-bag="0"]')).not.toHaveClass(/worn/);
 
-    // A top adds HP (补丁皮甲: 30 + 12 × 1 = 42); take it off again
+    // A top adds HP (补丁皮甲: 6 + 2.4 × 1 = 8.4 → 8); take it off again
     const hp1 = s1.maxHp;
     await wearFromBag(page, ai, tap);
-    expect((await st(page)).maxHp).toBe(hp1 + 42);
+    expect((await st(page)).maxHp).toBe(hp1 + 8);
     await page.screenshot({ path: `${SHOTS}/${tag}_equip.png` });
     // tapping a worn slot shows that piece with 卸下 (BACKLOG 66)
     await press(page, '#eqSlots [data-slot="top"]', tap);
