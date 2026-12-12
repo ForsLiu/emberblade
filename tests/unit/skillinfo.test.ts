@@ -94,6 +94,18 @@ describe('skill info numbers (BACKLOG 77)', () => {
     expect(skillInfo('Q')).toBeNull(); // no branch: no branch skill
   });
 
+  it('训练场: trying a master’s skill shows it free with the trial cooldown, the numbers trySkill uses', () => {
+    save.branch = 'blood'; resetRun(); const h = W.hero!;
+    game.train = { near: 'ulf' } as never; // next to a master: their skill is free, its cooldown cut (logic/train.ts)
+    const info = skillInfo('Q')!;
+    expect([info.mp, info.hp]).toEqual([0, 0]);
+    expect(info.lines.some((l) => l.text.startsWith('消耗'))).toBe(false);
+    press('Q'); for (let i = 0; i < 2; i++) tick(STEP);
+    expect(h.cds.Q).toBeLessThanOrEqual(info.cd); expect(h.cds.Q).toBeGreaterThan(info.cd - 3 * STEP); // set to it on the cast, then counting down
+    expect(info.cd).toBeLessThan(W.D.branches.blood.skills.Q.cd!);
+    game.train = null;
+  });
+
   it('旋刃: the hit count is what a post standing in it takes', () => {
     startDojo('town', true);
     const p = selPost()!, h = W.hero!; h.x = p.x - 10; h.y = p.y; h.face = 1;

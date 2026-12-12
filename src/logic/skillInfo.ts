@@ -13,6 +13,7 @@ import { moveSpan } from './status';
 import { bladeMove, heroBlade } from './saint';
 import { isBranchKey } from './branch';
 import { PEOPLE } from './story';
+import { trialCd, trialFree } from './train';
 import type { BranchId, MoveSpec, SkillKey } from './data';
 
 /** One line of the box: `col` 'mp' (blue), 'hp' (red), 'dim' (small print), 'say' (the description). */
@@ -130,10 +131,11 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   if (s.blade) { push(fill(T.blade, { 剑名: s.blade })); push(T.bladeRule); }
   if (mine && s.waves && save.branch === 'saint') push(fill(T.bladeNow, { 剑名: heroBlade() }));
   // costs, cooldown, 霸体 and 无敌
-  const mp = s.mp ?? 0, hp = hpCostOf(s, h);
+  // trying a master's skill in the 训练场 is free with a shorter cooldown (logic/hero.ts trySkill reads the same two functions)
+  const free = mine && trialFree(k), mp = free ? 0 : s.mp ?? 0, hp = free ? 0 : hpCostOf(s, h);
   if (mp) push(fill(T.mp, { 数字: mp }), 'mp');
   if (hp) { push(fill(T.hp, { 百分比: num((s.hp ?? 0) * 100, 1), 数字: hp }), 'hp'); push(T.hpFloor, 'dim'); }
-  const cd = s.cd ?? 0;
+  const cd = (s.cd ?? 0) * (mine ? trialCd(k) : 1);
   if (cd) push(fill(T.cd, { 秒: num(cd, Number.isInteger(cd) ? 0 : 1) }));
   push(spanLine(s.armor, dur, T.armor, T.armorAll));
   push(spanLine(s.inv, dur, T.inv, T.invAll));

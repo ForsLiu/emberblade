@@ -61,6 +61,8 @@ for (const [tag, vp] of [['l', VIEWPORTS.landscape], ['p', VIEWPORTS.portrait]] 
     const over = await page.evaluate(() => {
       const keys = [...document.querySelectorAll<HTMLElement>('#btns .b[data-k]')].filter((b) => !b.hidden && getComputedStyle(b).display !== 'none').map((b) => b.getBoundingClientRect());
       const hint = document.getElementById('tipHint')!.getBoundingClientRect();
+      const hit = (r: DOMRect, k: DOMRect) => r.left < k.right && k.left < r.right && r.top < k.bottom && k.top < r.bottom;
+      if (keys.some((k) => hit(hint, k))) return ['tipHint'];
       return [...document.querySelectorAll<HTMLElement>('#ovPause button')].filter((b) => [...keys, hint].some((k) => { const r = b.getBoundingClientRect(); return r.left < k.right && k.left < r.right && r.top < k.bottom && k.top < r.bottom; })).map((b) => b.textContent);
     });
     expect(over).toEqual([]);

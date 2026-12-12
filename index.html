@@ -440,7 +440,7 @@ body.touch .keys .kb{display:none}
 body.touch.paused #pad{display:block;z-index:9}
 body.paused #joy,body.paused #btns .b:not([data-k]){display:none}
 [data-tip]{cursor:help}
-#tipHint{display:none;position:absolute;right:max(12px,env(safe-area-inset-right));bottom:calc(max(12px,env(safe-area-inset-bottom)) + 206px);margin:0;font-size:12px;color:#cbbfd6;text-shadow:0 1px 2px #000}
+#tipHint{display:none;position:absolute;right:max(12px,env(safe-area-inset-right));bottom:calc(max(12px,env(safe-area-inset-bottom)) + 206px)} body.portrait #tipHint{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 236px);margin:0;font-size:12px;color:#cbbfd6;text-shadow:0 1px 2px #000}
 body.paused #tipHint{display:block}
 </style>
 <script type="module" src="./src/main.ts"></script>
