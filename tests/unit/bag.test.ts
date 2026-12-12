@@ -2,7 +2,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { STEP } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA } from '../../src/logic/data';
-import { game, W, save, newSave } from '../../src/logic/state';
+import { game, W, save, newSave, noWorn } from '../../src/logic/state';
 import { inp } from '../../src/logic/input';
 import { nextWave, resetRun, tick } from '../../src/logic/flow';
 import { dropItem, pickup } from '../../src/logic/loot';
@@ -29,7 +29,7 @@ describe('picking up equipment', () => {
     expect(ids()).toEqual([0, 3, 1, 1]);
     expect(save.bag.every((b) => b.lv === 0)).toBe(true);
     expect(game.loot).toEqual([3, 1, 1]);
-    expect(save.worn).toEqual({ weapon: 0, armor: -1, trinket: -1 });
+    expect(save.worn).toEqual({ ...noWorn(), weapon: 0 });
     expect(save.gold).toBe(0);
     expect(game.msgs.map((m) => m.text)).toEqual(['获得【史诗】流星雨，放进背包', '获得【高级】巡夜者长剑，放进背包', '获得【高级】巡夜者长剑，放进背包']);
   });

@@ -16,7 +16,8 @@ import { fixedSeed, fixSeed, getSeed } from './logic/rng';
 import { runStats } from './logic/stats';
 import { gainExp, heroLv, need, setLevel } from './logic/level';
 import { heroName } from './logic/story';
-import { heroAtk, heroCrit, heroMaxHp, weaponLv } from './logic/gear';
+import { weaponLv } from './logic/gear';
+import { heroStats } from './logic/heroStats';
 import { startGame, toTitle } from './ui/overlays';
 import { sceneAct, toTown } from './ui/scenes';
 import { trainInfo } from './logic/train';
@@ -84,7 +85,7 @@ function state() {
     dojo: dojoInfo(),
     // BACKLOG 49: the 训练场 (the master being tried, the branch in hand, masters and posts), null outside it
     train: trainInfo(),
-    gold: save.gold, bag: save.bag.map((b) => b.id), lvs: save.bag.map((b) => b.lv), worn: { ...save.worn }, wlv: weaponLv(), atk: heroAtk(), maxHp: heroMaxHp(), crit: heroCrit(), loot: [...game.loot],
+    gold: save.gold, bag: save.bag.map((b) => b.id), lvs: save.bag.map((b) => b.lv), worn: { ...save.worn }, wlv: weaponLv(), atk: heroStats().patk, maxHp: heroStats().hp, crit: heroStats().crit, stats: heroStats(), loot: [...game.loot],
   };
 }
 
@@ -133,6 +134,8 @@ export function installDebugApi(win: { __game?: unknown }): void {
     level(n: number): number { const lv = setLevel(n); writeSave(); return lv; },
     /** BACKLOG 61: adds EXP (levelling up as usual) and saves; returns the level. */
     exp(n: number): number { gainExp(n, 'kill'); writeSave(); return save.lv; },
+    /** BACKLOG 63: puts a piece (by name) in the bag, not worn, and saves; returns its bag index (-1 for an unknown name). */
+    give(name: string): number { const id = W.D.equipment.findIndex((e) => e.name === name); if (id < 0) return -1; save.bag.push({ id, lv: 0, fails: 0 }); writeSave(); return save.bag.length - 1; },
     addGold(n: number): number { save.gold = Math.max(0, save.gold + Math.round(n)); writeSave(); return save.gold; },
     /** Auto-fight on or off. `guard` (default true) keeps HP at 50% or more; `style` 'walk' plays with real inputs (BACKLOG 23); `story` false walks past grey statues (BACKLOG 26). */
     auto(on = true, opts: { guard?: boolean; skillRate?: number; style?: BotStyle; story?: boolean } = {}): void {

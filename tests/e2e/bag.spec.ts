@@ -11,7 +11,7 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_port', VIEWPO
     const before: number[] = await page.evaluate(() => window.__game.state().bag);
     expect(before).toEqual([0]);
     await enterDungeon(page, 0, tap);
-    await page.evaluate(() => { const G = window.__game; G.D.hero.atk = 420; G.auto(true); });
+    await page.evaluate(() => { const G = window.__game; G.D.growth.slots.weapon.patk = [400, 0]; G.auto(true); });
     await expect.poll(() => page.evaluate(() => window.__game.state().mode), { timeout: 120_000, intervals: [500] }).toBe('result');
     await page.evaluate(() => window.__game.auto(false));
     await expect(page.locator('#ovResult')).toHaveClass(/show/);

@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { collectErrors, enterDungeon, newMobilePage, openGame, SHOTS, VIEWPORTS } from './helpers';
 
-// BACKLOG 09: 落星镇 has 装备 (three slots, click a bag entry to wear it) and 强化 (the worn weapon; the level stays with it).
+// BACKLOG 09: 落星镇 has 装备 (nine slots, click a bag entry to wear it) and 强化 (the worn weapon; the level stays with it).
 
 const press = (page: Page, sel: string, tap: boolean) => (tap ? page.tap(sel) : page.click(sel));
 const st = (page: Page) => page.evaluate(() => window.__game.state());
@@ -14,53 +14,52 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPO
 
     // Clear 黑泥洼 with the auto-fighter so the bag has real drops, then go back to 落星镇
     await enterDungeon(page, 0, tap);
-    await page.evaluate(() => { const G = window.__game; G.D.hero.atk = 420; G.auto(true); });
+    await page.evaluate(() => { const G = window.__game; G.D.growth.slots.weapon.patk = [400, 0]; G.auto(true); });
     await expect.poll(async () => (await st(page)).mode, { timeout: 120_000, intervals: [500] }).toBe('result');
-    await page.evaluate(() => { const G = window.__game; G.auto(false); G.D.hero.atk = 60; });
+    await page.evaluate(() => { const G = window.__game; G.auto(false); G.D.growth.slots.weapon.patk = [50, 6]; });
     await press(page, '#rNext', tap);
     await expect(page.locator('#ovTown')).toHaveClass(/show/);
-    // Make sure the bag has another weapon and an armor to try on (drops are random; this only adds what is missing)
-    await page.evaluate(() => {
-      // (a second 守灯人的旧剑 can drop, so the other weapon must be a different piece)
-      const G = window.__game, E = G.D.equipment;
-      if (!G.save.bag.some((b: any) => b.id !== 0 && E[b.id].slot === 'weapon')) G.save.bag.push({ id: 1, lv: 0, fails: 0 });
-      if (!G.save.bag.some((b: any) => E[b.id].slot === 'armor')) G.save.bag.push({ id: 4, lv: 0, fails: 0 });
-    });
+    // Lv5 and a bag with another weapon (巡夜者长剑, Lv5), a top (补丁皮甲) and a Lv10 top that does not fit yet (BACKLOG 63)
+    const [wi, ai, hi] = await page.evaluate(() => { const G = window.__game; G.level(Math.max(5, G.state().lv)); return [G.give('巡夜者长剑'), G.give('补丁皮甲'), G.give('晨曦卫士胸甲')]; });
 
     const s0 = await st(page);
-    await expect(page.locator('#townMeta')).toContainText(`攻击 ${Math.round(s0.atk)}`);
-    await expect(page.locator('#townMeta')).toContainText(`生命 ${s0.maxHp}`);
     await press(page, '#ovTown button[data-act="equip"]', tap);
     await expect(page.locator('#ovEquip')).toHaveClass(/show/);
-    await expect(page.locator('#eqSlots [data-slot]')).toHaveText([/武器.*守灯人的旧剑/, /防具.*空/, /饰品.*空/]);
+    await expect(page.locator('#eqSlots [data-slot]')).toHaveText([/武器.*守灯人的旧剑/, /上装.*空/, /下装.*空/, /头盔.*空/, /鞋子.*空/, /手套.*空/, /手镯.*空/, /项链.*空/, /戒指.*空/]);
+    await expect(page.locator('#eqStats')).toContainText(`力量 ${s0.stats.str}`);
     await expect(page.locator('#eqBag button')).toHaveCount(s0.bag.length);
     await expect(page.locator('#eqBag button[data-bag="0"]')).toBeDisabled();
+    // above the hero's level: greyed with 需要 Lv 10
+    await expect(page.locator(`#eqBag button[data-bag="${hi}"]`)).toBeDisabled();
+    await expect(page.locator(`#eqBag button[data-bag="${hi}"]`)).toContainText('需要 Lv 10');
 
-    // Wear the first other weapon: attack changes on the panel and in the game
-    const D = await page.evaluate(() => window.__game.D.equipment.map((e: any) => ({ name: e.name, slot: e.slot, atk: e.atk || 0, hp: e.hp || 0 })));
-    const wi = s0.bag.findIndex((id: number) => id !== 0 && D[id].slot === 'weapon');
+    // Wear the other weapon: physical attack changes on the panel and in the game — (50 + 6 × 5) × 高级 1.15 = 92
+    const D = await page.evaluate(() => window.__game.D.equipment.map((e: any) => ({ name: e.name, slot: e.slot })));
     await press(page, `#eqBag button[data-bag="${wi}"]`, tap);
     const s1 = await st(page);
     expect(s1.worn.weapon).toBe(wi);
-    expect(s1.atk).toBeCloseTo(60 * (1 + D[s0.bag[wi]].atk), 6);
+    expect(s1.atk).toBeCloseTo(92, 6);
     expect(s1.atk).not.toBeCloseTo(s0.atk, 6);
-    await expect(page.locator('#eqStats')).toContainText(`攻击 ${Math.round(s1.atk)}`);
+    await expect(page.locator('#eqStats')).toContainText(`物理攻击 ${Math.round(s1.atk)}`);
     await expect(page.locator('#eqSlots [data-slot="weapon"]')).toContainText(D[s0.bag[wi]].name);
     await expect(page.locator(`#eqBag button[data-bag="${wi}"]`)).toBeDisabled();
     await expect(page.locator('#eqBag button[data-bag="0"]')).toBeEnabled();
 
-    // Armor adds HP; take it off again
-    const ai = s0.bag.findIndex((id: number) => D[id].slot === 'armor');
+    // A top adds HP (补丁皮甲: 30 + 12 × 1 = 42); take it off again
+    const hp1 = s1.maxHp;
     await press(page, `#eqBag button[data-bag="${ai}"]`, tap);
-    expect((await st(page)).maxHp).toBe(s0.maxHp + D[s0.bag[ai]].hp);
+    expect((await st(page)).maxHp).toBe(hp1 + 42);
     await page.screenshot({ path: `${SHOTS}/${tag}_equip.png` });
-    await press(page, '#eqSlots button[data-unwear="armor"]', tap);
-    expect((await st(page)).maxHp).toBe(s0.maxHp);
+    await press(page, '#eqSlots button[data-unwear="top"]', tap);
+    expect((await st(page)).maxHp).toBe(hp1);
     await press(page, `#eqBag button[data-bag="${ai}"]`, tap);
 
     // Forge the new weapon once (first levels always succeed), then switch back: the old sword is still +0
     await page.evaluate(() => { window.__game.save.gold = 5000; window.__game.flags({ rescued: { bruno: true } }); }); // forge open (BACKLOG 26)
     await press(page, '#ovEquip button[data-act="town"]', tap);
+    // the town line reads the new stats (物理攻击 · 生命上限 · 暴击率)
+    const s15 = await st(page);
+    await expect(page.locator('#townMeta')).toContainText(`物理攻击 ${Math.round(s15.atk)} · 生命上限 ${s15.maxHp} · 暴击率 ${Math.round(s15.crit * 1000) / 10}%`);
     await press(page, '#ovTown button[data-act="forgePanel"]', tap);
     await expect(page.locator('#fInfo')).toContainText(`+0 ${D[s0.bag[wi]].name}`);
     await press(page, '#bForge', tap);

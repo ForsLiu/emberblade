@@ -8,7 +8,8 @@ import { game, W, save, sfx } from './state';
 import { clamp } from './util';
 import { dust } from './fx';
 import { go, meleeHits, START_X, START_Y } from './combat';
-import { heroMaxHp, wornEntry } from './gear';
+import { wornEntry } from './gear';
+import { syncHero } from './heroStats';
 import { clearDojoStats, dojoStats } from './dojoStats';
 import { SLOTS, type AttackData, type Slot } from './data';
 import type { FoeState, Hero, Mon, PostCfg } from './types';
@@ -103,8 +104,8 @@ export function setPost(cfg: Partial<PostCfg>): void {
 export function setHeroSw(p: Partial<DojoHero>): void { if (game.dojo) Object.assign(game.dojo.hero, p); }
 
 /**
- * Wears equipment `id` (an index into data/equipment.json; -1 takes off the armor or trinket) on the save copy: a piece
- * not owned yet is added to the copy's bag. The hero's max HP follows the armor.
+ * Wears equipment `id` (an index into data/equipment.json; -1 takes the piece off, not the weapon) on the save copy: a
+ * piece not owned yet is added to the copy's bag. Any level (a dev tool). The hero's max HP and MP follow.
  */
 export function setGear(slot: Slot, id: number): void {
   if (!game.dojo) return;
@@ -115,12 +116,13 @@ export function setGear(slot: Slot, id: number): void {
     if (i < 0) { save.bag.push({ id, lv: 0, fails: 0 }); i = save.bag.length - 1; }
     save.worn[slot] = i;
   }
-  const h = W.hero; if (h) { h.maxHp = heroMaxHp(); h.hp = Math.min(h.hp, h.maxHp); }
+  syncHero();
 }
 /** Sets the worn weapon's enhance level (0 to the data's max) on the save copy. */
 export function setLv(lv: number): void {
   const b = wornEntry('weapon'); if (!game.dojo || !b) return;
   b.lv = clamp(Math.round(lv), 0, W.D.enhance.max);
+  syncHero();
 }
 
 /** 一键复位: the hero back at the start with full HP and MP and no cooldowns; posts and spawned foes stand up on their spots; projectiles gone. Stats stay. */

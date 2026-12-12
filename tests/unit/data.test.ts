@@ -67,7 +67,7 @@ describe('checkData / dataIssues', () => {
   });
 
   it('rejects wrong types and missing fields with their path', () => {
-    expect(checkData(edited({ hero: { hp: 'lots' } }))).toBe('hero.hp 应该是数字，现在是 "lots"');
+    expect(checkData(edited({ hero: { walk: 'lots' } }))).toBe('hero.walk 应该是数字，现在是 "lots"');
     expect(checkData(edited({ hero: 5 }))).toBe('hero 应该是对象 { }，现在是 5');
     const d = clone(DEFAULT_DATA) as unknown as { skills: Record<string, Record<string, unknown>> };
     delete d.skills.D.cd;
@@ -95,9 +95,9 @@ describe('checkData / dataIssues', () => {
 
 describe('merge', () => {
   it('overrides nested fields and keeps their siblings', () => {
-    const d = edited({ hero: { hp: 4321 }, skills: { A: { cd: 1 } } });
-    expect(d.hero.hp).toBe(4321);
-    expect(d.hero.atk).toBe(DEFAULT_DATA.hero.atk);
+    const d = edited({ hero: { walk: 4321 }, skills: { A: { cd: 1 } } });
+    expect(d.hero.walk).toBe(4321);
+    expect(d.hero.run).toBe(DEFAULT_DATA.hero.run);
     expect(d.skills.A.cd).toBe(1);
     expect(d.skills.A.hits).toEqual(DEFAULT_DATA.skills.A.hits);
   });

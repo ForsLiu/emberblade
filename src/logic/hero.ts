@@ -16,6 +16,7 @@ import { bloodSlash, bloodTick, healHits, heroHaste, payHp } from './blood';
 import { runeMove } from './rune';
 import { bladeMove, saintCast, saintMove, saintTick } from './saint';
 import { trialCd, trialFree } from './train';
+import { heroStats } from './heroStats';
 
 export function startMove(e: Hero, d: MoveSpec | undefined, key: string): void {
   if (!d) return;
@@ -81,7 +82,7 @@ export function updateHero(h: Hero, dt: number): void {
   for (const k in cds) if (cds[k] > 0) cds[k] = Math.max(0, cds[k] - dt);
   h.st += dt; bloodTick(h, dt); saintTick(h, dt);
   if (h.dead) { if (h.z <= 0) h.vx *= 0.85; h.vy = 0; return; }
-  h.mp = Math.min(h.maxMp, h.mp + W.D.hero.mpRegen * dt);
+  h.mp = Math.min(h.maxMp, h.mp + heroStats().mpRegen * dt);
   const H = W.D.hero;
   // the star core is flying in (BACKLOG 24): no input; a jump still comes down
   if (heroLocked()) { h.vx = 0; h.vy = 0; h.jvx = 0; h.jvy = 0; if (h.state !== 'jump' && h.state !== 'air') h.state = 'idle'; return; }

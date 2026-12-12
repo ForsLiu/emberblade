@@ -6,10 +6,14 @@ import { boxHit, breakable, hitTarget, makeMon } from '../../src/logic/combat';
 import { updateMon } from '../../src/logic/monsters';
 import { statusOf } from '../../src/logic/status';
 import { runStats } from '../../src/logic/stats';
-import { forgeInfo, forgeOnce, heroAtk } from '../../src/logic/gear';
+import {forgeInfo, forgeOnce } from '../../src/logic/gear';
 import { overrideRandom } from '../../src/logic/rng';
 import type { MonKind } from '../../src/logic/consts';
 import type { Box } from '../../src/logic/data';
+import { heroStats } from '../../src/logic/heroStats';
+import { mainK } from '../../src/logic/damage';
+/** One plain hit with multiplier 1: attack × main-stat bonus, rounded (BACKLOG 63). */
+const am = (): number => Math.round(heroStats().patk * mainK(heroStats().str));
 
 function fresh(): void {
   W.D = clone(DEFAULT_DATA);
@@ -34,10 +38,10 @@ function lv(n?: number): number { const b = save.bag[save.worn.weapon]; if (n !=
 describe('attack power and forging', () => {
   // the forge is open once 布鲁诺 is lit (BACKLOG 26)
   beforeEach(() => { save.flags.rescued.bruno = true; });
-  it('heroAtk applies weapon and enhance bonuses', () => {
-    expect(heroAtk()).toBeCloseTo(60 * 1.05, 9);
-    save.bag.push({ id: 3, lv: 2, fails: 0 }); save.worn.weapon = 1;
-    expect(heroAtk()).toBeCloseTo(60 * 1.35 * 1.14, 9);
+  it('physical attack is the weapon\'s, × (1 + 7 % per enhance level) (BACKLOG 63)', () => {
+    expect(heroStats().patk).toBeCloseTo(56, 9);
+    save.bag.push({ id: 3, lv: 2, fails: 0 }); save.worn.weapon = 1; // 流星雨: (50 + 6 × 20) × 史诗 1.6 = 272
+    expect(heroStats().patk).toBeCloseTo(272 * 1.14, 9);
   });
 
   it('forgeInfo follows the rate table and cost per level', () => {
@@ -125,7 +129,7 @@ describe('hitTarget', () => {
   it('deals damage, hitstun, knockback and hit-stop', () => {
     const m = ready('skeleton', 120);
     expect(hitTarget(W.hero!, m, DEFAULT_DATA.moves.atk1.hits![0], 90)).toBe(true);
-    expect(m.hp).toBe(600 - 63);
+    expect(m.hp).toBe(600 - am());
     expect([m.state, m.stun, m.vx, m.face]).toEqual(['hurt', 0.32, 45, -1]);
     expect(game.freeze).toBe(0.055);
     expect([game.combo, game.focus]).toEqual([1, m]);
@@ -150,7 +154,7 @@ describe('hitTarget', () => {
     b.brkCd = 1; hitTarget(W.hero!, b, { mult: 1, heavy: true }, 90);
     expect([b.state, b.kb]).toEqual(['wind', M.pushHeavy]);
     const hp = b.hp; hitTarget(W.hero!, b, { mult: 1 }, 90);
-    expect(hp - b.hp).toBe(63);
+    expect(hp - b.hp).toBe(am());
     const x = b.x; b.kb = 60; updateMon(b, 1 / 60);
     expect(b.x - x).toBeCloseTo(1, 9); expect(b.kb).toBeCloseTo(60 * 0.85, 9);
   });
@@ -217,7 +221,7 @@ describe('hitTarget', () => {
   it('monster hits count as damage taken; god mode keeps 1 HP; a lethal hit starts game over', () => {
     const h = W.hero!;
     hitTarget({ team: 1, atk: 100 }, h, { mult: 1, knock: 10, stun: 0.1 }, h.x - 10);
-    expect([h.hp, game.stats.dmgTaken, game.freeze]).toEqual([1400, 100, 0.08]);
+    expect([h.hp, game.stats.dmgTaken, game.freeze]).toEqual([h.maxHp - 100, 100, 0.08]);
     game.god = true; h.inv = 0;
     hitTarget({ team: 1, atk: 999999 }, h, { mult: 1 }, h.x - 10);
     expect([h.hp, !!h.dead]).toEqual([1, false]);

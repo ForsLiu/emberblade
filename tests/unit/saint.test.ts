@@ -12,7 +12,11 @@ import { go, hitTarget, makeMon } from '../../src/logic/combat';
 import { fixSeed, overrideRandom } from '../../src/logic/rng';
 import { statusOf, moveArmor } from '../../src/logic/status';
 import { runStats } from '../../src/logic/stats';
-import { heroAtk } from '../../src/logic/gear';
+import { heroStats } from '../../src/logic/heroStats';
+import { mainK } from '../../src/logic/damage';
+/** Attack × main-stat bonus now (BACKLOG 63). */
+const am = (): number => heroStats().patk * mainK(heroStats().str);
+
 import { chainStacks, chainUp, heroBlade } from '../../src/logic/saint';
 import { branchPick, rangedPick } from '../../src/logic/branchBot';
 import type { MonKind } from '../../src/logic/consts';
@@ -121,7 +125,7 @@ describe('瞬刃', () => {
     expect(h.x - x0).toBeGreaterThan(110); expect(h.x - x0).toBeLessThan(135);
     expect(a.hp).toBe(a.maxHp); // not yet: the cut comes at 0.26 s
     for (let i = 0; i < 12; i++) tick(STEP);
-    const cut = Math.round(heroAtk() * SK().Q.cut!.mult! * (1 + 0.08));
+    const cut = Math.round(am() * SK().Q.cut!.mult! * (1 + 0.08));
     expect(a.maxHp - a.hp).toBe(cut); expect(b.maxHp - b.hp).toBe(cut);
     expect(far.hp).toBe(far.maxHp);
     expect(runStats().moves.Q.name).toBe('瞬刃');
@@ -149,7 +153,7 @@ describe('裂空波', () => {
     for (let i = 0; i < 60 && boss.hp === boss.maxHp; i++) { boss.st = 0; boss.state = 'wind'; boss.vx = 0; tick(STEP); } // hold the wind-up
     expect(boss.hp).toBeLessThan(boss.maxHp); expect(boss.state).toBe('interrupted');
     for (let i = 0; i < 30; i++) tick(STEP);
-    const one = Math.round(heroAtk() * SK().W.wave!.mult! * 1.08);
+    const one = Math.round(am() * SK().W.wave!.mult! * 1.08);
     for (const m of ms) expect(m.maxHp - m.hp).toBe(one);
   });
 
