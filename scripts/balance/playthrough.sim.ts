@@ -115,7 +115,7 @@ function checkReplays(res: Result): void {
     const healed = mean(bySeed.map((rs) => rs.reduce((a, r) => a + r.branch.healed, 0)));
     console.log(`血怒时间占两座总时间 ${pct(rage)}；饮血两座合计回血 ${healed.toFixed(0)}`);
     expect.soft(rage, `${B.name}: 血怒 ≥ 10% of the time`).toBeGreaterThanOrEqual(0.1);
-    expect.soft(healed, `${B.name}: 饮血 healed ≥ 300`).toBeGreaterThanOrEqual(300);
+    expect.soft(healed, `${B.name}: 饮血 healed ≥ 60`).toBeGreaterThanOrEqual(60); // 300 × 0.2 since BACKLOG 78's squish
   }
 }
 

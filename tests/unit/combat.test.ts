@@ -40,9 +40,9 @@ describe('attack power and forging', () => {
   // the forge is open once 布鲁诺 is lit (BACKLOG 26)
   beforeEach(() => { save.flags.rescued.bruno = true; });
   it('physical attack is the weapon\'s, × (1 + 7 % per enhance level) (BACKLOG 63)', () => {
-    expect(heroStats().patk).toBeCloseTo(56, 9);
-    save.bag.push({ id: 3, lv: 2, fails: 0 }); save.worn.weapon = 1; // 流星雨: (50 + 6 × 20) × 史诗 1.6 = 272
-    expect(heroStats().patk).toBeCloseTo(272 * 1.14, 9);
+    expect(heroStats().patk).toBeCloseTo(11, 9); // (10 + 1.2) rounded (BACKLOG 78)
+    save.bag.push({ id: 3, lv: 2, fails: 0 }); save.worn.weapon = 1; // 流星雨: (10 + 1.2 × 20) × 史诗 1.6 = 54.4 → 54
+    expect(heroStats().patk).toBeCloseTo(54 * 1.14, 9);
   });
 
   it('forgeInfo follows the rate table and cost per level', () => {

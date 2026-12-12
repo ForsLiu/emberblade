@@ -154,7 +154,7 @@ describe('no story, no drops (BACKLOG 55)', () => {
   it('巴克 and 鲍尔 do not give up or run off: they shatter too', () => {
     for (const kind of ['buck', 'baul']) {
       spawnFoe(kind, { act: false }); const e = foes().at(-1)!; run(1);
-      W.hero!.x = e.x - 30; e.hp = 5; strike(e);
+      W.hero!.x = e.x - 30; e.hp = 1; strike(e);
       expect(e.end).toBe('shatter');
     }
     run(3); expect(foes()).toHaveLength(0); expect(save.flags.rescued.toby).toBeFalsy();

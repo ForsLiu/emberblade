@@ -50,7 +50,7 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_port', VIEWPO
     await press('#ovOver button[data-act="again"]');
     await expect.poll(() => page.evaluate(() => window.__game.game.mode)).toBe('play');
     // the boss is fought (a strong hero, auto-fight) so 老霍克 is lit
-    await page.evaluate(() => { const G = window.__game; G.D.growth.slots.weapon.patk = [550, 0]; G.game.god = true; G.room(99); G.auto(true); });
+    await page.evaluate(() => { const G = window.__game; G.D.growth.slots.weapon.patk = [110, 0]; /* 550 × 0.2, BACKLOG 78 */ G.game.god = true; G.room(99); G.auto(true); });
     await expect.poll(() => page.evaluate(() => window.__game.state().mode), { timeout: 90_000 }).toBe('result');
     await page.evaluate(() => window.__game.auto(false));
     await expect(page.locator('#ovResult')).toHaveClass(/show/);

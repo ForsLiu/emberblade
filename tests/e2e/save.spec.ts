@@ -28,7 +28,7 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPO
       await page.evaluate((x) => window.__game.branch(x), b); // the real 拜师 needs three dungeons: fullrun and train.spec cover it
       await departTo(page, 0, tap);
       const atk0 = await page.evaluate(() => window.__game.D.growth.slots.weapon.patk);
-      await page.evaluate(() => { const G = window.__game; G.D.growth.slots.weapon.patk = [400, 0]; G.auto(true); });
+      await page.evaluate(() => { const G = window.__game; G.D.growth.slots.weapon.patk = [80, 0]; /* 400 × 0.2, BACKLOG 78 */ G.auto(true); });
       await expect.poll(() => page.evaluate(() => window.__game.state().mode), { timeout: 120_000, intervals: [500] }).toBe('result');
       await page.evaluate((a) => { window.__game.auto(false); window.__game.D.growth.slots.weapon.patk = a; }, atk0);
       await press('#rNext');

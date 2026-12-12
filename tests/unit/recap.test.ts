@@ -53,7 +53,8 @@ describe('recapLines', () => {
   it('the combo and ale lines use the stats; ale is damage ÷ hero.aleHurt rounded down, at least one', () => {
     const lines = recapLines(base({ maxCombo: 17, dmgTaken: 260 }), PLACE);
     expect(lines).toEqual(['阿星进入黑泥洼，1:35后归来。', '一次也没打断。', '一次也没陨落。', '最长一口气连击了17下。', `挨的打折成金币，够买${Math.floor(260 / W.D.hero.aleHurt)}杯麦酒。`]);
-    expect(aleMugs(0)).toBe(1); expect(aleMugs(49)).toBe(1); expect(aleMugs(100)).toBe(2); expect(aleMugs(149)).toBe(2);
+    const A = W.D.hero.aleHurt;
+    expect(aleMugs(0)).toBe(1); expect(aleMugs(A - 1)).toBe(1); expect(aleMugs(2 * A)).toBe(2); expect(aleMugs(3 * A - 1)).toBe(2);
     W.D.hero.aleHurt = 100; expect(aleMugs(260)).toBe(2);
   });
 

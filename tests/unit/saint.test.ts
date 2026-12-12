@@ -109,7 +109,7 @@ describe('连斩心得', () => {
 
   it('the damage of a skill hit is × (1 + 0.08 × stacks at its cast)', () => {
     const m = mon('slime', 600), h = hero(); h.inv = 99;
-    const hit = (key: string): number => { const hp = m.hp; h.cast++; hitTarget(h, m, { mult: 10 }, h.x, key, h.cast); return hp - m.hp; };
+    const hit = (key: string): number => { const hp = m.hp; h.cast++; hitTarget(h, m, { mult: 50 }, h.x, key, h.cast); return hp - m.hp; }; // ×50: rounding stays well under the 0.005 checked after BACKLOG 78's squish
     const base = hit('A'); // no stacks yet
     cast('A'); cast('F'); cast('S');
     expect(hit('S') / base).toBeCloseTo(1.24, 2);
