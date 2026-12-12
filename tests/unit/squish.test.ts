@@ -97,7 +97,7 @@ describe('same level and gear: every hit is 0.2 × what it was', () => {
     for (const [lv, glv, tier] of sets) for (const kind of Object.keys(BEFORE.monsters) as MonKind[]) for (const mult of [1, 3.4]) {
       const [b, , , atkB] = hits(beforeData(), lv, glv, tier, kind, mult), [a, , , atkA] = hits(DEFAULT_DATA, lv, glv, tier, kind, mult);
       expect(near(a, b * (atkA / atkB)), `Lv${lv} ${kind} ×${mult}: ${a} vs ${b} × ${(atkA / atkB).toFixed(3)}`).toBe(true);
-      if (Math.abs(atkA / atkB - 0.2) < 1e-9) expect(near(a, b * 0.2), `Lv${lv} ${kind} ×${mult}`).toBe(true);
+      if (lv >= 10) expect(near(a, b * 0.2), `Lv${lv} ${kind} ×${mult}: ${a} vs ${b} × 0.2`).toBe(true); // only Lv1 and Lv5 drift past it (Q71)
     }
   });
   it('a monster on the hero: 0.2 × as before, within 1 point or 2 %', () => {
