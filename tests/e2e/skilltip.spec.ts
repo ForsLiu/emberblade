@@ -5,12 +5,13 @@ import { collectErrors, SHOTS, VIEWPORTS } from './helpers';
 // hero; moving away hides it. Touch (landscape and portrait): paused, a long press on a skill key shows it. In the 修炼场
 // (dev mode, `?dev&dojo&branch=blood`).
 
-test('d: the mouse on 裂骨斩’s key shows its info, the fight goes on, the box keeps off the hero, moving away hides it', async ({ browser }) => {
+test('d: the mouse on a skill key shows its info at one fixed place (top right), the fight goes on, moving away hides it', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: VIEWPORTS.desktop, deviceScaleFactor: 2 }), page = await ctx.newPage();
   const errors = collectErrors(page, 'd ');
   await page.goto('./?dev&dojo&branch=blood');
   await page.waitForFunction(() => !!window.__game?.game.dojo && !!window.__game.keyRects.Q);
-  for (const k of ['Q', 'A']) {
+  const spots: string[] = [];
+  for (const k of ['Q', 'W', 'A']) {
     const r = await page.evaluate((key) => window.__game.keyRects[key], k);
     await page.mouse.move(r.x + r.w / 2, r.y + r.h / 2);
     await expect.poll(() => page.evaluate(() => window.__game.tip.k)).toBe(k);
@@ -27,18 +28,31 @@ test('d: the mouse on 裂骨斩’s key shows its info, the fight goes on, the b
       await expect.poll(() => page.evaluate(() => window.__game.game.time)).toBeGreaterThan(t0 + 0.2);
       expect(await page.evaluate(() => window.__game.game.mode)).toBe('play');
     }
-    // the box is not over the hero
-    const ov = await page.evaluate(() => {
-      const G = window.__game, b = G.tip.box, v = G.view, h = G.hero, lx = h.x - G.game.camX - v.x0, ly = v.top + h.y - h.z;
-      const hx = v.left + (lx - 8) * v.css, hy = v.topPx + (ly - 40) * v.css, hw = 16 * v.css, hh = 40 * v.css;
-      return b.x < hx + hw && hx < b.x + b.w && b.y < hy + hh && hy < b.y + b.h;
-    });
-    expect(ov).toBe(false);
+    // BACKLOG 80: fixed at the top right of the game view, whichever key; not moved to keep off the hero
+    const p = await page.evaluate(() => { const b = window.__game.tip.box, v = window.__game.view; return { x: b.x + b.w, y: b.y, right: v.left + v.w * v.css, top: v.topPx }; });
+    expect(p.x).toBeCloseTo(p.right - 6, 0); expect(p.y).toBeCloseTo(p.top + 6, 0);
+    spots.push(p.x + ',' + p.y);
     await page.screenshot({ path: `${SHOTS}/d_skilltip_${k}.png` });
   }
+  expect(new Set(spots).size).toBe(1);
   await page.mouse.move(5, 5);
   await expect(page.locator('#skillTip')).toBeHidden();
   expect(await page.evaluate(() => window.__game.tip.k)).toBeNull();
+  // the 修炼场 table: two skill rows, the box beside the panel at the same place
+  await page.evaluate(() => window.__game.dojo.run({ seq: ['Q', 'W', 'A'], seconds: 4, post: 'boss' }));
+  const rows = page.locator('#dkMoves tbody tr[data-tip]');
+  await expect.poll(() => rows.count()).toBeGreaterThanOrEqual(2);
+  const at: string[] = [];
+  for (const i of [0, 1]) {
+    await rows.nth(i).hover();
+    await expect.poll(() => page.evaluate(() => window.__game.tip.k)).toBe(await rows.nth(i).getAttribute('data-tip'));
+    const q = await page.evaluate(() => { const b = window.__game.tip.box, d = document.getElementById('dojo')!.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.w, dl: d.left, dr: d.right, dt: d.top }; });
+    expect(q.y).toBeCloseTo(Math.max(6, q.dt), 0); // top edges lined up (the open panel starts at the window's top: the gap)
+    expect(q.x + q.w <= q.dl || q.x >= q.dr).toBe(true); // beside the panel, not over it
+    at.push(q.x + ',' + q.y);
+    if (i) await page.screenshot({ path: `${SHOTS}/d_skilltip_table.png` });
+  }
+  expect(new Set(at).size).toBe(1);
   expect(errors).toEqual([]);
   await ctx.close();
 });
@@ -75,6 +89,9 @@ for (const [tag, vp] of [['l', VIEWPORTS.landscape], ['p', VIEWPORTS.portrait]] 
     await expect(page.locator('#skillTip')).toBeVisible();
     await expect(page.locator('#skillTip b')).toHaveText('裂骨斩');
     expect(await page.evaluate(() => window.__game.hero.cds.Q)).toBe(0); // paused: the press did not cast
+    // BACKLOG 80: fixed at the top centre of the game view
+    const c = await page.evaluate(() => { const b = window.__game.tip.box, v = window.__game.view; return { mid: b.x + b.w / 2, vmid: v.left + v.w * v.css / 2, y: b.y, top: v.topPx + v.top * v.css }; });
+    expect(c.mid).toBeCloseTo(c.vmid, 0); expect(c.y).toBeCloseTo(c.top + 6, 0);
     await page.screenshot({ path: `${SHOTS}/${tag}_skilltip_pause.png` });
     // resume: the box goes, and a tap on the key casts as before
     await page.tap('#ovPause [data-act="resume"]');
