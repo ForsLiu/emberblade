@@ -105,6 +105,8 @@ export function installDebugApi(win: { __game?: unknown }): void {
     get game() { return game; }, get bossArrow() { return hudInfo.bossArrow; }, get bossBar() { return hudInfo.bossBar; }, get bannerBox() { return hudInfo.banner; },
     /** BACKLOG 61: the EXP bar's fill as drawn and the skill keys greyed for their level (keyboard HUD). */
     get hudLv() { return { exp: hudInfo.exp, keys: [...hudInfo.lvKeys] }; },
+    /** BACKLOG 76: what each desktop skill key shows (MP cost, HP cost, cooldown). */
+    get hudKeys() { return JSON.parse(JSON.stringify(hudInfo.keys)); },
     /** What the canvas shows (logical px): width, HUD strip height, crop column; see render/screen.ts. */
     get view() { return { ...view }; }, get hero() { return W.hero; }, get ents() { return W.ents; }, get projs() { return W.projs; }, get items() { return W.items; }, get D() { return W.D; }, get dbg() { return dbg; },
     save, inp, hitTarget, startGame,
