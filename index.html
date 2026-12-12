@@ -31,7 +31,7 @@ body.portrait #stage{top:env(safe-area-inset-top,0px)}
 #tools .off{opacity:.4}
 #tools .on{background:var(--ember);border-color:#ffb98a;color:#1c0c06}
 /* dev tools (tuning button, data editor) only with ?dev in the URL; T / H / N keys and window.__game always work */
-body:not(.dev) #bTune,body:not(.dev) [data-act="edit"],body:not(.dev) [data-act="dojo"]{display:none}
+body:not(.dev) #bTune,body:not(.dev) [data-act="edit"],body:not(.dev):not(.test) [data-act="dojo"],body:not(.test) [data-act="change"]{display:none}
 /* portrait: the system buttons fold into one 菜单 button; opened, they drop down under it */
 #tools #bMenu{display:none}
 body.portrait #tools{flex-direction:column}
@@ -319,16 +319,19 @@ body.portrait #rsCards .card{gap:5px;padding:6px 5px 26px 3px}body.portrait #rsC
 #rsFull{min-height:0;margin:4px 0 0}
 @media (max-height:460px){#rsCards .card{min-height:70px;padding:5px 6px 5px 4px}#rsCards .card canvas{width:44px;height:56px}#rsCards .card b{font-size:15px}#ovRoster .panel{padding:8px 14px}#ovRoster h2{font-size:20px;margin-bottom:4px}}
 /* 拜师 panel (BACKLOG 49b, docs/ART.md 界面·拜师面板): three wide cards, a small master portrait on the left, a thin edge in the branch colour */
-#pkCards{display:flex;flex-direction:column;gap:8px;margin:4px 0 2px}
-#pkCards .pcard{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;border:1px solid;background:#232a4a;text-align:left}
-#pkCards .pcard canvas{width:60px;height:72px;flex:none;image-rendering:pixelated}
-#pkCards .ptx{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
-#pkCards .ptx b{font-size:18px}
-#pkCards .ptx span{font-size:13px;line-height:1.35;color:#c4b5d0}
-#pkCards .ptx button{align-self:flex-start;margin-top:4px}
-body:not(.portrait) #pkCards{flex-direction:row}
-body:not(.portrait) #pkCards .pcard{flex:1;min-width:0}
+#pkCards,#chCards{display:flex;flex-direction:column;gap:8px;margin:4px 0 2px}
+#pkCards .pcard,#chCards .pcard{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;border:1px solid;background:#232a4a;text-align:left}
+#pkCards .pcard canvas,#chCards .pcard canvas{width:60px;height:72px;flex:none;image-rendering:pixelated}
+#pkCards .ptx,#chCards .ptx{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+#pkCards .ptx b,#chCards .ptx b{font-size:18px}
+#pkCards .ptx span,#chCards .ptx span{font-size:13px;line-height:1.35;color:#c4b5d0}
+#pkCards .ptx button,#chCards .ptx button{align-self:flex-start;margin-top:4px}
+body:not(.portrait) #pkCards,body:not(.portrait) #chCards{flex-direction:row}
+body:not(.portrait) #pkCards .pcard,body:not(.portrait) #chCards .pcard{flex:1;min-width:0}
 #ovPick .panel{width:min(820px,100%)}
+#ovChange .panel{width:min(1000px,100%)}
+#chCards .pcard:not([style]){border-color:#b08d57}
+#chCards .ptx button{white-space:nowrap}
 @media (max-height:460px){#pkCards .pcard canvas{width:40px;height:48px}#pkCards .ptx span{font-size:11px}#pkCards .ptx b{font-size:15px}#ovPick .panel{padding:8px 12px}#ovPick h2{font-size:20px;margin-bottom:4px}#pkCards .ptx button{margin-top:2px;padding:4px 10px}}
 /* the result recap (BACKLOG 36): 皮普's sentences under the first line */
 .recap{text-align:center;color:#d8c9b8;font-size:15px;line-height:1.5;margin:2px 0 4px}
@@ -341,7 +344,7 @@ textarea{display:block;width:100%;height:46vh;min-height:200px;font:13px/1.45 ui
 body[data-bg=town] :is(#ovTown,#ovSelect,#ovEquip,#ovForge,#ovBook,#ovStory){justify-content:flex-end;background:linear-gradient(90deg,rgba(9,6,13,0) 38%,rgba(9,6,13,.7) 58%)}
 body[data-bg=town] :is(#ovTown,#ovSelect,#ovEquip,#ovForge,#ovBook,#ovStory) .panel{width:min(560px,50%)}
 /* short landscape screens (phones): the 落星镇 menu goes up under the system buttons so its lower edge clears the heads on the street (BACKLOG 54) */
-@media (max-height:500px){body:not(.portrait)[data-bg=town] #ovTown{align-items:flex-start;padding-top:max(56px,env(safe-area-inset-top))}body:not(.portrait)[data-bg=town] #ovTown .row{gap:8px}body:not(.portrait)[data-bg=town] #ovTown .row button{min-height:38px}body:not(.portrait)[data-bg=town] #ovTown p.small{margin:4px 0}body:not(.portrait)[data-bg=town] #townMeta{font-size:12px;line-height:1.3}}
+@media (max-height:500px){body:not(.portrait)[data-bg=town] #ovTown{align-items:flex-start;padding-top:max(56px,env(safe-area-inset-top))}body:not(.portrait)[data-bg=town] #ovTown .row{gap:8px}body:not(.portrait)[data-bg=town] #ovTown .row button{min-height:38px;padding-left:10px;padding-right:10px}body:not(.portrait)[data-bg=town] #ovTown p.small{margin:4px 0}body:not(.portrait)[data-bg=town] #townMeta{font-size:12px;line-height:1.3}}
 body[data-bg=town] #ovEquip .panel{width:min(1120px,96%)}
 body[data-bg=town] #ovEquip{justify-content:center}
 body[data-bg=sky] :is(#ovStory,#ovCredits){background:rgba(9,6,13,.35)}
@@ -405,7 +408,7 @@ body.touch .keys .kb{display:none}
  <p class="note pnote">把手机横过来，画面会更大。</p>
 </div></div>
 <div class="ov" id="ovStory" data-act="storyNext"><div class="panel story"><p id="sLine"></p><p class="note" id="sHint"></p></div></div>
-<div class="ov" id="ovTown"><div class="panel" style="text-align:center"><h2><span id="townName"></span> <span id="townLv"></span></h2><p class="small" id="townMeta"></p><div class="row"><button class="pri" data-act="depart" data-t="depart"></button><button data-act="equip" data-t="equip"></button><button id="bForgePanel" data-act="forgePanel" data-t="forge"></button><button id="bTrain" data-act="train" data-t="train" hidden></button><button data-act="book" data-t="book"></button><button data-act="help" data-t="help"></button><button data-act="dojo" id="bDojo"></button><button data-act="title" data-t="title"></button></div><p class="small" id="townNote" role="status"></p></div></div>
+<div class="ov" id="ovTown"><div class="panel" style="text-align:center"><h2><span id="townName"></span> <span id="townLv"></span></h2><p class="small" id="townMeta"></p><div class="row"><button class="pri" data-act="depart" data-t="depart"></button><button data-act="equip" data-t="equip"></button><button id="bForgePanel" data-act="forgePanel" data-t="forge"></button><button id="bTrain" data-act="train" data-t="train" hidden></button><button data-act="book" data-t="book"></button><button data-act="change" data-t="change" id="bChange"></button><button data-act="help" data-t="help"></button><button data-act="dojo" id="bDojo"></button><button data-act="title" data-t="title"></button></div><p class="small" id="townNote" role="status"></p></div></div>
 <div class="ov" id="ovName"><div class="panel" style="text-align:center"><h2 id="nmTitle"></h2><input id="nmInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-labelledby="nmTitle"><p class="small" id="nmHint"></p><div class="row"><button class="pri" id="nmOk" data-act="nameOk"></button></div></div></div>
 <div class="ov" id="ovClass"><div class="panel" style="text-align:center"><h2 id="clsTitle"></h2><div id="clsCards"></div><div class="row"><button class="pri" id="clsOk" data-act="classOk"></button></div></div></div>
 <div class="ov" id="ovRoster"><div class="panel" style="text-align:center"><h2 id="rsTitle"></h2><div id="rsCards"></div><p class="small" id="rsFull"></p><div class="row"><button data-act="title" data-t="back"></button></div></div></div>
@@ -443,6 +446,7 @@ body.touch .keys .kb{display:none}
  <div class="row"><button class="pri" id="rNext" data-act="town"></button></div>
 </div></div>
 <div class="ov" id="ovPick"><div class="panel" style="text-align:center"><h2 id="pkTitle"></h2><div id="pkCards"></div><div class="row"><button id="pkBack" data-act="pickBack"></button></div></div></div>
+<div class="ov" id="ovChange"><div class="panel" style="text-align:center"><h2 id="chTitle"></h2><p class="small" id="chLine"></p><div id="chCards" class="pcards"></div><div class="row"><button data-act="town" data-t="back"></button></div></div></div>
 <div class="ov" id="ovPickOk"><div class="panel" style="text-align:center"><p id="pkText"></p><div class="row"><button class="pri" id="pkYes" data-act="pickYes"></button><button id="pkNo" data-act="pickNo"></button></div></div></div>
 <div class="ov" id="ovSign"><div class="panel" style="text-align:center"><h2 id="sgTitle"></h2><p id="sgText"></p><div class="row"><button class="pri" id="sgBack" data-act="unsit"></button></div></div></div>
 <div class="ov" id="ovOver"><div class="panel" style="text-align:center"><h2 id="oTitle" class="big"></h2><p id="oForgot"></p><div class="row"><button class="pri" data-act="again" data-t="again"></button><button data-act="town" data-t="town"></button></div></div></div>

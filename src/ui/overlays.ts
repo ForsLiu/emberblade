@@ -42,7 +42,8 @@ export function toTitle(): void { endDojo(); endTrain(); game.mode = 'title'; ga
 /** Page title, title screen and skill names from data/ (index.html only has placeholders). */
 export function applyStaticText(): void {
   document.title = TXT.pageTitle; $('tLogo').textContent = TXT.title; $('tSub').textContent = TXT.subtitle;
-  $('tipHint').textContent = TXT.tip.touch; $('tDojo').textContent = TXT.dojo.title; $('bDojo').textContent = TXT.dojo.title; // dev mode only (BACKLOG 41)
+  $('tipHint').textContent = TXT.tip.touch; $('tDojo').textContent = TXT.dojo.title; $('bDojo').textContent = TXT.dojo.title; // ?dev, or anyone in the test stage (BACKLOG 41, 79)
+  document.body.classList.toggle('test', W.D.hero.test); // the test stage shows 修炼场 and 转职 to everyone (BACKLOG 79)
   document.querySelectorAll<HTMLElement>('[data-t]').forEach((e) => { e.textContent = TXT.ui[e.dataset.t!] ?? ''; });
   syncSkillNames();
 }

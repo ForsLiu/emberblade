@@ -1,0 +1,55 @@
+// BACKLOG 79: in the test stage (data/hero.json `test`) 落星镇's 转职 changes the branch any time, back to 没转职 too,
+// through the same setBranch as the 修炼场 panel; the save keeps it. With the switch off only the 训练场 picks, once.
+import { describe, it, expect, beforeEach } from 'vitest';
+import { clone, DEFAULT_DATA } from '../../src/logic/data';
+import { game, W, save, newSave, hooks } from '../../src/logic/state';
+import { startDojo, startTrain } from '../../src/logic/flow';
+import { endDojo } from '../../src/logic/dojo';
+import { branchName, skillSpec } from '../../src/logic/branch';
+import { changeBranch, endTrain } from '../../src/logic/train';
+import { fixSeed } from '../../src/logic/rng';
+
+let written: { branch: unknown }[] = [];
+beforeEach(() => {
+  W.D = clone(DEFAULT_DATA); game.train = null; game.dojo = null;
+  Object.assign(save, newSave(), { started: true, lv: 1, cleared: 0 });
+  written = []; hooks.writeSave = () => { written.push(JSON.parse(JSON.stringify(save))); };
+  fixSeed(42);
+});
+
+describe('转职 in the test stage', () => {
+  it('the switch is on now (BACKLOG 79)', () => { expect(DEFAULT_DATA.hero.test).toBe(true); });
+  it('changes to every branch and back to none, at Lv1 with nothing cleared, any number of times; each change is saved', () => {
+    for (const b of ['blood', 'rune', 'saint', null, 'saint', 'blood', null] as const) {
+      expect(changeBranch(b)).toBe(true);
+      expect(save.branch).toBe(b);
+      expect(written.at(-1)!.branch).toBe(b);
+    }
+    expect(written).toHaveLength(7);
+  });
+  it('the skills and the name follow (the same setBranch as the 修炼场)', () => {
+    changeBranch('rune'); expect(skillSpec('Q')?.name).toBe('冰魂阵'); expect(branchName()).toBe('灵阵师');
+    changeBranch('blood'); expect(skillSpec('Q')?.name).toBe('裂骨斩');
+    changeBranch(null); expect(branchName()).toBe('剑士');
+  });
+  it('the same branch again changes nothing', () => {
+    changeBranch('saint'); written = [];
+    expect(changeBranch('saint')).toBe(false); expect(written).toHaveLength(0);
+  });
+  it('not inside the 修炼场 (its panel changes the copy only) or the 训练场', () => {
+    startDojo('town'); expect(changeBranch('rune')).toBe(false); endDojo();
+    expect(save.branch).toBe(null);
+    Object.assign(save, { cleared: 3, lv: 20 }); startTrain();
+    expect(changeBranch('rune')).toBe(false); endTrain();
+    expect(save.branch).toBe(null);
+  });
+});
+
+describe('with the switch off', () => {
+  it('转职 does nothing: only the 训练场 picks', () => {
+    W.D.hero.test = false;
+    expect(changeBranch('blood')).toBe(false); expect(save.branch).toBe(null); expect(written).toHaveLength(0);
+    save.branch = 'rune';
+    expect(changeBranch(null)).toBe(false); expect(save.branch).toBe('rune');
+  });
+});

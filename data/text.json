@@ -64,8 +64,9 @@
   "bannerBossDown": "{name} 被击败",
   "bannerTrain": "训练场",
   "pickTitle": "拜师", "pickMaster": "师父：{name}", "pickLearn": "学会：{skills}", "pickBtn": "拜{name}为师", "pickBack": "再试试",
-  "pickConfirm": "转职以后不能再换。", "pickYes": "就这样", "pickNo": "再想想", "trainFirst": "先去训练场。", "bannerClear": "房间清理完毕！",
+  "pickConfirm": "转职以后不能再换。", "pickConfirmTest": "测试阶段：随时可以在落星镇的「转职」里换。", "pickYes": "就这样", "pickNo": "再想想", "trainFirst": "先去训练场。", "bannerClear": "房间清理完毕！",
   "skillLearned": "学会：{name}",
+  "change": { "title": "转职", "line": "测试阶段：随时可以换，不看等级和次数。", "btn": "换成{branch}", "now": "现在是这一派", "none": "没转职", "noneLine": "不拜师，只用剑士自己的技能。", "noneBtn": "换回没转职", "noneNow": "现在没转职" },
   "skillTry": "按 {key} 试试",
   "skillTryTouch": "点 {key} 试试",
   "noteCooldown": "冷却中",
@@ -196,6 +197,6 @@
     "unwear": "卸下",
     "locked": "未解锁",
     "cont": "继续",
-    "book": "皮普的本子", "train": "训练场"
+    "book": "皮普的本子", "train": "训练场", "change": "转职"
   }
 }

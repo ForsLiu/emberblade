@@ -15,7 +15,9 @@ const HeroData = z.object({ name: z.string(), walk: num, depthWalk: num, run: nu
   /** Character slots on 选择角色 (BACKLOG 60). */
   slots: z.number().int().min(1),
   /** Damage taken per mug of ale in the result recap's joke line (at least one mug, docs/STORY.md 结算模板). */
-  aleHurt: z.number().positive() });
+  aleHurt: z.number().positive(),
+  /** Test stage (BACKLOG 79): the 修炼场 is open to everyone and 落星镇's 转职 changes branch any time. */
+  test: z.boolean() });
 /**
  * Attack categories from docs/PILLARS.md 怪物和首领的设计规则 (each has a minimum wind-up, checked by tests/unit/attacks.test.ts):
  * melee 近身单体, sweep 近身大范围, projectile 远程投射物, line 远程直线, area 远程落点, screen 全屏或接近全屏.

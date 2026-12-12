@@ -22,7 +22,7 @@ import { resetRune } from './rune';
 import { syncHero } from './heroStats';
 import { resetSaint } from './saint';
 import { resetBlood } from './blood';
-import { isBranchKey, skillSpec } from './branch';
+import { isBranchKey, setBranch, skillSpec } from './branch';
 import { BRANCH_IDS, BRANCH_KEYS, type BranchId, type BranchKey } from './data';
 import type { Mon } from './types';
 
@@ -154,6 +154,17 @@ export function pickMaster(b: BranchId): boolean {
   const keys = BRANCH_KEYS.filter(learned);
   if (keys.length) game.card = { key: keys[0], keys, t: 0 };
   writeSave(); sfx('clear');
+  return true;
+}
+
+/**
+ * 转职 in 落星镇 (BACKLOG 79): in the test stage (`hero.test`) the branch changes any time, back to none too, through
+ * the same setBranch as the 修炼场 panel, and is saved. False with the switch off (then only the 训练场 picks, once),
+ * in the 修炼场 or the 训练场, or when nothing changes.
+ */
+export function changeBranch(b: BranchId | null): boolean {
+  if (!W.D.hero.test || game.dojo || game.train || save.branch === b) return false;
+  setBranch(b); resetRune(); resetBlood(); writeSave(); sfx('equip');
   return true;
 }
 

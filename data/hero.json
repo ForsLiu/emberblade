@@ -7,5 +7,6 @@
   "getupInv": 0.6,
   "nameMax": 6,
   "slots": 6,
-  "aleHurt": 10
+  "aleHurt": 10,
+  "test": true
 }
