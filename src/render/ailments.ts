@@ -7,8 +7,8 @@ import type { Ailment } from '../logic/data';
 import type { Mon } from '../logic/types';
 import { g, px } from './gfx';
 
-/** docs/ART.md 异常状态 colours (also the damage-over-time numbers). */
-export const AIL_COL: Record<Ailment, string> = { slow: '#bcd7ff', freeze: '#bcd7ff', bind: '#bcd7ff', bleed: '#b3202a', burn: '#ff8a2a', poison: '#b6e04a', break: '#b08d57' };
+import { AIL_COL } from './numLook';
+export { AIL_COL };
 /** Icon outline: 夜空蓝, the deep night blue. */
 const ICON_EDGE = '#141a2e';
 const ICONS: Record<Ailment, string[]> = {

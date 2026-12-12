@@ -6,6 +6,7 @@ import { addNum, arcFx, burst } from './fx';
 import { game, save, W } from './state';
 import { branchData, branchSkill, isBranchKey, isSkillKey } from './branch';
 import { branchTally } from './stats';
+import { payCost } from './ways';
 import type { MeleeHit } from './data';
 import type { Hero, Mon } from './types';
 
@@ -53,8 +54,7 @@ export const hpCostOf = (s: { hp?: number } | undefined, h: Hero): number => (s?
 /** 血祭: a skill with `hp` takes that share of max HP, never below 1; at 1 HP it is free. */
 export function payHp(h: Hero, k: string): void {
   const cost = hpCost(h, k); if (!cost || h.hp <= 1) return;
-  const before = h.hp; h.hp = Math.max(1, h.hp - cost);
-  branchTally.hpSpent += before - h.hp; flare.until = game.atime + 0.3;
+  branchTally.hpSpent += payCost(h, cost); flare.until = game.atime + 0.3; // 代价 (BACKLOG 68): a "-N" over the head
   // the bandage runes flare and a few blood-red drops float up (docs/ART.md 血祭)
   for (let i = 0; i < 6; i++) W.parts.push({ t: 'ember', x: h.x + rnd(-6, 6), y: h.y, z: rnd(14, 30), vx: rnd(-10, 10), vz: rnd(30, 60), life: 0.6, max: 0.6, size: 2, col: BLOOD });
 }

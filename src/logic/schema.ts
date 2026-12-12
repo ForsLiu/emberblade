@@ -1,7 +1,7 @@
 // Shape of the game data (data/*.json and the in-game editor), as zod schemas, plus Chinese error messages.
 import { z } from 'zod';
 import { MON_KINDS } from './consts';
-import { num, opt, prob, Box, HitSpec, MeleeHit, WaveSpec, SlamSpec, MoveSpec, SkillSpec } from './schemaBase';
+import { num, opt, prob, Box, HitSpec, MeleeHit, WaveSpec, SlamSpec, MoveSpec, SkillSpec, WAYS } from './schemaBase';
 import { SLOTS, STAT_KEYS, ItemLv, Equip, EquipDrop } from './gearSchema';
 import { BRANCH_KEYS, BRANCH_IDS, BLADES, BranchSkill, GhostSpec, Branch, BladeSet } from './branchSchema';
 export { BRANCH_KEYS, BRANCH_FROM, BRANCH_IDS, BLADES } from './branchSchema';
@@ -229,7 +229,8 @@ const Dungeon = z.object({
  * data/growth.json (BACKLOG 61, SPEC M3.5 1., docs/GROWTH.md): the level cap; EXP to go from level L to L+1 is
  * need[0] + need[1] × L + need[2] × L²; a monster gives round(need(its level) ÷ mobDiv), an elite × elite, a boss × boss;
  * a monster `low.from` to `low.zero` − 1 levels below the hero gives (low.zero − d) ÷ (low.zero − low.from + 1) of it, `low.zero` or more below none.
- * `dmg` (BACKLOG 62, SPEC M3.5 3.): main-stat bonus = 1 + stat ÷ mainDiv; defense factor = 1 − def ÷ (def + defK × attacker level).
+ * `dmg` (BACKLOG 62, SPEC M3.5 3.): main-stat bonus = 1 + stat ÷ mainDiv; defense factor = 1 − def ÷ (def + defK × attacker level);
+ * `pctCap` (BACKLOG 68): one 百分比掉血 on an elite or boss takes at most attack × main-stat bonus × pctCap.
  */
 const Stats4 = z.object({ str: num, int: num, agi: num, fai: num });
 /**
@@ -245,7 +246,9 @@ const Derive = z.object({
 const GrowthData = z.object({ maxLv: z.number().int().min(1),
   exp: z.object({ need: z.tuple([num, num, num]), mobDiv: num.positive(), elite: num.min(0), boss: num.min(0),
     low: z.object({ from: z.number().int().min(1), zero: z.number().int().min(1) }).refine((l) => l.zero > l.from, 'zero 要大于 from') }),
-  dmg: z.object({ mainDiv: num.positive(), defK: num.positive() }),
+  dmg: z.object({ mainDiv: num.positive(), defK: num.positive(), pctCap: num.positive() }),
+  /** BACKLOG 68 (SPEC M3.5 4. and 6.): per point of 信仰, the hero's ailments last `time` longer and hit `power` harder. */
+  faith: z.object({ time: num.min(0), power: num.min(0) }),
   /** Monster curves by level L (BACKLOG 64, SPEC M3.5 8.): HP × (hp[0] + hp[1](L − 1)), attack × (atk[0] + atk[1](L − 1)); defense def × L, hit hit[0] + hit[1] × L. */
   mon: z.object({ hp: z.tuple([num.positive(), num.min(0)]), atk: z.tuple([num.positive(), num.min(0)]), def: num.min(0), hit: z.tuple([num, num]) }),
   cls: z.record(z.string(), ClassGrowth),
@@ -307,6 +310,8 @@ export type WaveSpec = z.infer<typeof WaveSpec>;
 export type SlamSpec = z.infer<typeof SlamSpec>;
 export type MoveSpec = z.infer<typeof MoveSpec>;
 export type SkillSpec = z.infer<typeof SkillSpec>;
+export type Way = (typeof WAYS)[number];
+export { WAYS };
 export type { Equip, Slot, StatKey, MainStat } from './gearSchema';
 export type GameData = z.infer<typeof GameDataSchema>;
 export type Dungeon = z.infer<typeof Dungeon>;

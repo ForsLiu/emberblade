@@ -1,13 +1,12 @@
 // HUD drawn at screen resolution on top of the scaled pixel buffer: bars, gold, wave, combo, skill slots, numbers, banners.
 import { cdOf } from '../logic/pace';
-import { AIL_COL } from './ailments';
+import { numLook } from './numLook';
 import { fill, fmt, TXT } from '../logic/text';
 import { DARK_GOLD, TIER_COL, VH, type MobKind } from '../logic/consts';
 import { game, W, save } from '../logic/state';
 import { clamp, fmtTime } from '../logic/util';
 import { curEquip, weaponLv } from '../logic/gear';
 import { bossOf, lastRoom, rooms } from '../logic/rooms';
-import type { NumKind } from '../logic/types';
 import { ui } from '../ui/uiState';
 import { cx, S, view } from './screen';
 import { $ } from '../ui/dom';
@@ -101,18 +100,20 @@ function expBar(x: number, y: number, w: number): void {
   hudInfo.exp = k;
 }
 
-/** Damage-over-time ticks (BACKLOG 45): one size smaller, in the ailment's colour. */
-const AIL_COL_NUM = { bleed: AIL_COL.bleed, burn: AIL_COL.burn, poison: AIL_COL.poison };
-const NUM_COL: Record<NumKind, string> = { lvup: STAR_GOLD, dmg: '#ffd23f', crit: '#ff7a2a', hurt: '#ff4d4d', heal: '#6dff9a', mp: '#7ab8ff', gold: '#ffe066', note: '#efe6d8', brk: '#fff6d8', ...AIL_COL_NUM };
 export function drawNums(): void {
   for (const n of W.nums) {
     const a = 1 - clamp((n.t - 0.55) / 0.4, 0, 1); if (a <= 0) continue; cx.globalAlpha = a;
-    const pop = n.t < 0.08 ? 1.35 : 1, base = n.kind === 'crit' ? 12 : n.kind === 'hurt' ? 10 : n.kind === 'note' ? 7 : n.kind === 'brk' ? 13 : n.kind === 'lvup' ? 11 : n.kind in AIL_COL_NUM ? 7 : 9, yy = view.top + n.y - n.z - 8 - n.t * 30, xx = n.x - game.camX - view.x0;
-    T(n.v, xx, yy, base * pop, NUM_COL[n.kind] || '#ffffff', 'center', 900);
+    // colour, size and mark by kind: one function (render/numLook.ts, BACKLOG 68)
+    const L = numLook(n.kind), size = L.size * (n.t < 0.08 ? 1.35 : 1), yy = view.top + n.y - n.z - 8 - n.t * 30, xx = n.x - game.camX - view.x0;
+    T(n.v, xx, yy, size, L.col, 'center', 900);
+    if (L.mark === 'diamond') { const w = cx.measureText(n.v).width / S; diamond(xx - w / 2 - 3, yy); }
     if (n.kind === 'crit' && n.t < 0.5) T(TXT.hudCrit, xx, yy - 12, 6, '#ffd9a0', 'center', 800);
   }
   cx.globalAlpha = 1;
 }
+
+/** The 3×3 starlight-gold diamond left of a 百分比掉血 number (docs/ART.md), centred on (x, y). */
+function diamond(x: number, y: number): void { R(x - 0.5, y - 1.5, 1, 3, STAR_GOLD); R(x - 1.5, y - 0.5, 3, 1, STAR_GOLD); }
 
 export function drawBanner(): void {
   hudInfo.banner = null;

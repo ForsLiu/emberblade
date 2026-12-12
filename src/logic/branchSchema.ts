@@ -33,7 +33,7 @@ export const BranchSkill = z.object({ ...moveFields, name: z.string().min(1), lv
    */
   blade: z.enum(BLADES).optional(), cut: z.object({ t: num, depth: num.positive(), ...hitFields }).optional() }).superRefine((k, ctx) => {
   if (k.dur === undefined) return;
-  for (const f of ['cancel', 'mp', 'cd', 'armor', 'inv', 'desc'] as const) if (k[f] === undefined) ctx.addIssue({ code: 'custom', path: [f], message: '没有填（有效果的技能要写全 cancel、mp、cd、armor、inv、desc）' });
+  for (const f of ['cancel', 'mp', 'cd', 'armor', 'inv', 'desc', 'ways'] as const) if (k[f] === undefined) ctx.addIssue({ code: 'custom', path: [f], message: '没有填（有效果的技能要写全 cancel、mp、cd、armor、inv、desc、ways）' });
 });
 /**
  * A branch's core passives (SPEC M3 5.–7.), each branch writing its own. 血刃: `rage` tiers (below that share of max HP:

@@ -8,7 +8,8 @@ export const prob = num.min(0).max(1);
 /** Attack box: [near edge in front, far edge in front, depth, bottom height, top height]. */
 export const Box = z.tuple([num, num, num, num, num]);
 /** `heavy`: a heavy hit (重击) pushes the boss farther and interrupts its wind-ups (BACKLOG 16). */
-export const hitFields = { mult: opt, knock: opt, lift: opt, stun: opt, stop: opt, shake: opt, heavy: z.boolean().optional() };
+/** `pct` (BACKLOG 68, SPEC M3.5 4.): besides the direct damage, take that share of the target's current HP (百分比掉血). */
+export const hitFields = { mult: opt, knock: opt, lift: opt, stun: opt, stop: opt, shake: opt, heavy: z.boolean().optional(), pct: num.min(0).max(1).optional() };
 export const HitSpec = z.object(hitFields);
 export const MeleeHit = z.object({ t: num, box: Box, ...hitFields });
 /** `once`: each enemy is hit at most once per cast (饮血突进, BACKLOG 46). */
@@ -19,10 +20,15 @@ export const SlamSpec = z.object({ mult: num, range: num, depth: num, lift: num,
 /** A move or skill. Times are in seconds from the start of the move. */
 /** Physical or magic (BACKLOG 62, SPEC M3.5 3.): which attack and which defense the formula uses. */
 export const DMG_TYPE = z.enum(['phys', 'mag']);
+/** The four ways a hero move takes HP off (BACKLOG 68, SPEC M3.5 4., docs/GROWTH.md 不做元素): `cost` is the hero's own HP. */
+export const WAYS = ['direct', 'dot', 'pct', 'cost', 'transfer'] as const;
+export const WAY = z.enum(WAYS);
 export const moveFields = {
   name: z.string(), dur: num, cancel: num,
   /** Every move that deals damage writes it (tests/unit/damage.test.ts); 后跳 and the placeholders do not. */
   type: DMG_TYPE.optional(),
+  /** How it takes HP off (BACKLOG 68): checked against its fields in tests/unit/ways.test.ts. */
+  ways: z.array(WAY).optional(),
   /** [start, end, speed] of the forward lunge. */
   lunge: z.tuple([num, num, num]).optional(),
   hits: z.array(MeleeHit).optional(),
@@ -39,4 +45,4 @@ export const moveFields = {
 export const MoveSpec = z.object(moveFields);
 /** `lv`: the hero level the skill needs (BACKLOG 61, SPEC M3.5 1.). */
 /** `desc`: the one or two sentences of the skill info (BACKLOG 77, docs/STORY.md M3.5 用的文案·技能信息). */
-export const SkillSpec = z.object({ ...moveFields, type: DMG_TYPE, mp: num, cd: num, lv: z.number().int().min(1), desc: z.string().min(1) });
+export const SkillSpec = z.object({ ...moveFields, type: DMG_TYPE, ways: z.array(WAY), mp: num, cd: num, lv: z.number().int().min(1), desc: z.string().min(1) });

@@ -8,7 +8,8 @@ import { hitTarget } from './logic/combat';
 import { inert } from './logic/consts';
 import { statusOf } from './logic/status';
 import { afflict, fxLeft } from './logic/afflict';
-import type { Ailment } from './logic/data';
+import type { Ailment, Way } from './logic/data';
+import { deal } from './logic/ways';
 import { skipToRoom, skipToWave } from './logic/flow';
 import { rooms, roomWaves } from './logic/rooms';
 import { bot, setBot, type BotStyle } from './logic/bot';
@@ -112,7 +113,7 @@ export function installDebugApi(win: { __game?: unknown }): void {
     /** BACKLOG 77: the skill info shown now (key, branch, box in CSS px; k null when hidden), each desktop skill key's box, and skillInfo(). */
     get tip() { return { k: tipInfo.k, b: tipInfo.b, box: tipInfo.box && { ...tipInfo.box } }; }, get keyRects() { return JSON.parse(JSON.stringify(hudInfo.keyRects)); }, skillInfo,
     /** What the canvas shows (logical px): width, HUD strip height, crop column; see render/screen.ts. */
-    get view() { return { ...view }; }, get hero() { return W.hero; }, get ents() { return W.ents; }, get projs() { return W.projs; }, get items() { return W.items; }, get D() { return W.D; }, get dbg() { return dbg; },
+    get view() { return { ...view }; }, get hero() { return W.hero; }, get ents() { return W.ents; }, get projs() { return W.projs; }, get items() { return W.items; }, get nums() { return W.nums; }, get D() { return W.D; }, get dbg() { return dbg; },
     save, inp, hitTarget, startGame,
     /** Plain snapshot of the current state. */
     state,
@@ -185,6 +186,8 @@ export function installDebugApi(win: { __game?: unknown }): void {
     },
     /** Puts ailment `kind` (BACKLOG 45) on state().monsters[i] as if the hero's move `src` (default 'debug') cast it, for `secs` s (default: the data time). Returns whether it took. */
     status(i: number, kind: Ailment, secs?: number, src = 'debug'): boolean { const e = live()[i]; return !!e && afflict(e, kind, src, secs); },
+    /** BACKLOG 68: `v` by `way` on state().monsters[i] (pct: `v` is the share of its HP; cost: the hero pays `v`), for the four numbers. */
+    deal(i: number, way: Way, v: number): boolean { return deal(live()[i], way, v); },
     /** Statistics of the current run. */
     stats: runStats,
   };

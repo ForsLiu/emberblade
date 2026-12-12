@@ -1,7 +1,7 @@
 {
   "atk1": {
     "name": "横斩",
-    "type": "phys",
+    "type": "phys", "ways": ["direct"],
     "dur": 0.34,
     "cancel": 0.17,
     "lunge": [0.02, 0.12, 70],
@@ -11,7 +11,7 @@
   },
   "atk2": {
     "name": "回斩",
-    "type": "phys",
+    "type": "phys", "ways": ["direct"],
     "dur": 0.36,
     "cancel": 0.19,
     "lunge": [0.02, 0.12, 70],
@@ -21,7 +21,7 @@
   },
   "atk3": {
     "name": "重劈",
-    "type": "phys",
+    "type": "phys", "ways": ["direct"],
     "dur": 0.56,
     "cancel": 0.38,
     "lunge": [0.04, 0.16, 110],
@@ -40,7 +40,7 @@
   },
   "dash": {
     "name": "冲刺斩",
-    "type": "phys",
+    "type": "phys", "ways": ["direct"],
     "dur": 0.46,
     "cancel": 0.3,
     "lunge": [0, 0.22, 250],
@@ -51,13 +51,13 @@
   },
   "air": {
     "name": "空中斩",
-    "type": "phys",
+    "type": "phys", "ways": ["direct"],
     "dur": 0.4,
     "cancel": 0.4,
     "hits": [
       { "t": 0.08, "box": [-4, 40, 16, -30, 40], "mult": 1.3, "knock": 60, "lift": 130, "stun": 0.4 }
     ]
   },
-  "back": { "name": "后跳", "cd": 0.5, "dur": 0.32, "cancel": 0.3, "lunge": [0, 0.26, -230], "inv": [0, 0.24], "hop": 150 },
-  "roll": { "name": "前滚翻", "dur": 0.32, "cancel": 0.3, "lunge": [0, 0.285, 230], "inv": [0, 0.24] }
+  "back": { "name": "后跳", "ways": [], "cd": 0.5, "dur": 0.32, "cancel": 0.3, "lunge": [0, 0.26, -230], "inv": [0, 0.24], "hop": 150 },
+  "roll": { "name": "前滚翻", "ways": [], "dur": 0.32, "cancel": 0.3, "lunge": [0, 0.285, 230], "inv": [0, 0.24] }
 }

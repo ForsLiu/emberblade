@@ -36,6 +36,12 @@ function mon(kind: MonKind, x = 400, state = 'idle'): Mon {
   const m = makeMon(kind, x, 222, kind === 'boss' ? 'hawk' : undefined); m.inv = 0; go(m, state); m.cd = 99; W.ents.push(m); if (kind === 'boss') game.boss = m; return m;
 }
 const S = () => W.D.status;
+/** BACKLOG 68: how much longer the hero's damage over time lasts, and one tick by SPEC M3.5 4. (no "deal more" but `up`). */
+const faithK = (): number => 1 + W.D.growth.faith.time * heroStats().fai;
+const perTick = (k: 'bleed' | 'burn' | 'poison', up = 0): number => {
+  const s = heroStats(), F = W.D.growth.faith;
+  return Math.max(1, Math.round(S()[k].mult * s.patk * (1 + s.str / W.D.growth.dmg.mainDiv) * (1 + up) * (1 + s.dotUp + F.power * s.fai)));
+};
 /** A hero hit (a new move each time). */
 function strike(e: Mon, h: object): boolean { const hero = W.hero!; hero.cast++; return hitTarget(hero, e, h as never, hero.x); }
 
@@ -67,7 +73,8 @@ describe('the table: each ailment on a small monster, an elite (armored or not) 
     for (const k of ['bleed', 'burn', 'poison', 'break'] as const) {
       for (const m of [mon('slime'), mon('golem'), mon('golem', 400, 'wind'), mon('boss', 700)]) {
         expect(afflict(m, k, 'Q'), `${k} on ${m.kind} ${m.state}`).toBe(true);
-        expect(fxLeft(m)[k]).toBeCloseTo(S()[k].time, 6);
+        // damage over time lasts longer with faith (BACKLOG 68): time × (1 + faith.time × 信仰); break waits for 69
+        expect(fxLeft(m)[k]).toBeCloseTo(+(S()[k].time * (k === 'break' ? 1 : faithK())).toFixed(2), 6);
         expect(clockK(m)).toBe(1);
       }
       W.ents = [];
@@ -124,12 +131,12 @@ describe('what they do in play', () => {
     expect(sk.state).toBe('air'); expect(has(sk, 'bind')).toBe(false);
   });
 
-  it('damage over time: total = ticks × mult × attack at the cast; no combo, no hit-stop, no stagger; counted under the casting move', () => {
+  it('damage over time: total = ticks × the tick fixed at the cast; no combo, no hit-stop, no stagger; counted under the casting move', () => {
     for (const k of ['bleed', 'burn', 'poison'] as const) {
       resetRun(); game.wave = 99; W.hero!.x = 100;
       const m = mon('skeleton', 800, 'idle'); m.hp = m.maxHp = 1e6; m.cd = 99;
-      const atk = heroStats().patk, c = S()[k], ticks = Math.round(c.time / c.tick);
-      const per = Math.max(1, Math.round(atk * c.mult * (1 + (k === 'poison' ? c.vuln ?? 0 : 0))));
+      const c = S()[k], ticks = Math.floor((c.time * faithK() + 1e-6) / c.tick);
+      const per = perTick(k); // poison's own "deal more" is not on the target yet when it goes on
       afflict(m, k, 'Q');
       const combo = game.combo; let maxFreeze = 0, staggered = false, shown = false;
       run(c.time + 1, () => { maxFreeze = Math.max(maxFreeze, game.freeze); if (m.state === 'hurt' || m.state === 'air') staggered = true; if (W.nums.some((n) => n.kind === k)) shown = true; return false; });
@@ -143,10 +150,10 @@ describe('what they do in play', () => {
 
   it('the same ailment again only starts over: no stacking', () => {
     const m = mon('skeleton', 800); m.hp = m.maxHp = 1e6;
-    const atk = heroStats().patk, c = S().bleed, per = Math.round(atk * c.mult);
+    const c = S().bleed, per = perTick('bleed');
     afflict(m, 'bleed', 'Q'); run(2 + STEP / 2);
     afflict(m, 'bleed', 'Q'); afflict(m, 'bleed', 'Q');
-    expect(fxLeft(m).bleed).toBeCloseTo(c.time, 6);
+    expect(fxLeft(m).bleed).toBeCloseTo(+(c.time * faithK()).toFixed(2), 6);
     run(c.time + 1);
     expect(1e6 - m.hp).toBe((4 + 8) * per);
   });

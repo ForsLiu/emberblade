@@ -1,18 +1,18 @@
 // Ailments (BACKLOG 45, SPEC M3 4., data/status.json): slow, freeze, bind, bleed, burn, poison, break on monsters.
 // They change how a monster's own clock runs and how much the hero's hits deal; they never touch statusOf (no outline).
-import { W, game } from './state';
-import { addNum } from './fx';
-import { recordDmg } from './stats';
+import { W } from './state';
+import { heroStats } from './heroStats';
 import { isElite, statusOf } from './status';
-import { kill } from './combat';
-import { postDown } from './dojo';
-import { dotDmg, heroAtkOf } from './damage';
-import { wakeBoss } from './seat';
+import { faithTime, heroDot } from './damage';
+import { fixedHit } from './ways';
 import type { Ailment } from './data';
 import type { Mon } from './types';
 
-/** One ailment on a monster: lasts `time` s, `age` s so far, `n` damage ticks dealt; `src` the hero move key (stats), `atk` the hero's attack when it was cast. */
-export interface FxEntry { time: number; age: number; n: number; src: string; atk: number }
+/**
+ * One ailment on a monster: lasts `time` s, `age` s so far, `n` damage ticks dealt; `src` the hero move key (stats);
+ * `per` the damage of one tick, worked out as it went on and fixed after (BACKLOG 68; 0 for the ones that deal none).
+ */
+export interface FxEntry { time: number; age: number; n: number; src: string; per: number }
 export type FxTable = Partial<Record<Ailment, FxEntry>>;
 
 export const AILMENTS: Ailment[] = ['slow', 'freeze', 'bind', 'bleed', 'burn', 'poison', 'break'];
@@ -41,7 +41,10 @@ export function afflict(e: Mon, k: Ailment, src: string, secs?: number): boolean
     if (m <= 0 || (tierOf(e) === 'elite' && statusOf(e) === 'armor')) return false;
     time *= m;
   } else if (k === 'slow' && m <= 0) return false;
-  (e.fx ??= {})[k] = { time, age: 0, n: 0, src, atk: heroAtkOf() };
+  const dot = isDot(k);
+  // damage over time (BACKLOG 68, SPEC M3.5 4.): faith makes it last longer; each tick is fixed now
+  if (dot) time = faithTime(time, heroStats().fai) * m;
+  (e.fx ??= {})[k] = { time, age: 0, n: 0, src, per: dot ? tickDmg(e, k, src) : 0 };
   if (k === 'bind' && (e.z > 0 || e.state === 'air')) delete e.fx.bind;
   return !!e.fx[k];
 }
@@ -73,8 +76,14 @@ export function vulnOf(e: Mon): number {
 /** A launch frees a bound monster early. */
 export function onLaunch(e: Mon): void { if (e.fx?.bind) delete e.fx.bind; }
 
-/** Damage of one tick of `k` with `atk` (the one damage module, BACKLOG 62): `mult` × attack, raised by poison and break. */
-export const tickDmg = (e: Mon, k: DotKind, atk: number): number => dotDmg(W.D.status[k].mult, atk, vulnOf(e));
+export const isDot = (k: Ailment): k is DotKind => (DOTS as readonly string[]).includes(k);
+/**
+ * One tick of `k` from hero move `src` on `e` (null: no target, the skill info), as the hero is now (the one damage
+ * module, BACKLOG 68): poison and break already on `e` count as "deal more".
+ */
+export const tickDmg = (e: Mon | null, k: DotKind, src: string | null): number => heroDot(e, W.D.status[k].mult, src);
+/** How many ticks `k` gets on a plain monster with the hero as they are now (the skill info). */
+export const tickCount = (k: DotKind): number => { const c = W.D.status[k]; return Math.floor((faithTime(c.time, heroStats().fai) + EPS) / c.tick); };
 
 /** One step of `e`'s ailments (real time, not its slowed clock): damage ticks, then the ones run out drop. */
 export function tickAilments(e: Mon, dt: number): void {
@@ -82,7 +91,7 @@ export function tickAilments(e: Mon, dt: number): void {
   for (const k of AILMENTS) {
     const f = e.fx[k]; if (!f) continue;
     f.age += dt;
-    if ((DOTS as readonly string[]).includes(k)) {
+    if (isDot(k)) {
       const tick = W.D.status[k as DotKind].tick, due = Math.min(Math.floor((f.age + EPS) / tick), Math.floor((f.time + EPS) / tick));
       while (f.n < due && !e.dead) { f.n++; dotHit(e, k as DotKind, f); }
     }
@@ -92,16 +101,7 @@ export function tickAilments(e: Mon, dt: number): void {
 }
 
 /** A damage-over-time tick: no hit-stop, stagger or combo; a small number in the ailment's colour; counted under its move; it can kill. */
-function dotHit(e: Mon, k: DotKind, f: FxEntry): void {
-  if (statusOf(e) === 'inv') return;
-  if (e.state === 'seated') wakeBoss(e); // like any hit, damage wakes a seated boss (BACKLOG 34)
-  const dmg = tickDmg(e, k, f.atk), endless = e.kind === 'post' && e.post?.hp === null;
-  recordDmg(f.src, endless ? dmg : Math.min(dmg, Math.max(0, e.hp)));
-  if (!endless) e.hp -= dmg;
-  addNum(e, dmg, k);
-  if (e.hp <= 0) { e.hp = 0; e.fx = {}; if (e.kind === 'post') postDown(e, -e.face); else kill(e, -e.face); }
-  else game.focus = e;
-}
+function dotHit(e: Mon, k: DotKind, f: FxEntry): void { fixedHit(e, f.per, 'dot', f.src, k); }
 
 /** Remaining seconds per ailment (state().monsters[].fx). */
 export function fxLeft(e: Mon): Partial<Record<Ailment, number>> {

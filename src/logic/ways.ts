@@ -1,0 +1,71 @@
+// The ways besides a direct hit that take HP off (BACKLOG 68, SPEC M3.5 4., docs/GROWTH.md 不做元素): damage over time,
+// 百分比掉血, 代价 and 转嫁. The numbers come from the one damage module (logic/damage.ts); this file only applies them:
+// HP, the stats (`stats().ways`), the number over the head and a kill.
+import { game, W } from './state';
+import { addNum } from './fx';
+import { recordCost, recordDmg } from './stats';
+import { statusOf } from './status';
+import { kill } from './combat';
+import { postDown } from './dojo';
+import { wakeBoss } from './seat';
+import { fixedDmg, heroPctCap, pctDmg } from './damage';
+import { tierOf } from './afflict';
+import type { Way } from './data';
+import type { Hero, Mon, NumKind } from './types';
+
+/** A 修炼场 post with unlimited HP: it counts the number but keeps its HP (BACKLOG 41). */
+const endless = (e: Mon): boolean => e.kind === 'post' && e.post?.hp === null;
+
+/** Takes `v` (already worked out) off `e` by `way` for hero move `src`, no hit reaction; returns the HP taken. Does not kill. */
+function take(e: Mon, v: number, way: Exclude<Way, 'cost'>, src: string, kind: NumKind): number {
+  if (e.state === 'seated') wakeBoss(e); // like any hit, damage wakes a seated boss (BACKLOG 34)
+  const got = endless(e) ? v : Math.min(v, Math.max(0, e.hp));
+  if (e.kind !== 'dummy') recordDmg(src, got, way);
+  if (!endless(e) && e.kind !== 'dummy') e.hp -= v;
+  addNum(e, v, kind);
+  return got;
+}
+/** After `take`: a monster at 0 HP falls (a post goes down), else it is the one the HP bar shows. */
+function settle(e: Mon): void {
+  if (e.hp <= 0) { e.hp = 0; e.fx = {}; if (e.kind === 'post') postDown(e, -e.face); else kill(e, -e.face); }
+  else if (!game.train) game.focus = e;
+}
+
+/**
+ * Fixed damage on `e` that is not a hit (no hit-stop, stagger or combo): a damage-over-time tick (`kind` its ailment's
+ * colour) or 转嫁. It can kill. Nothing while `e` is invincible.
+ */
+export function fixedHit(e: Mon, v: number, way: 'dot' | 'transfer' | 'direct', src: string, kind: NumKind): void {
+  if (e.dead || statusOf(e) === 'inv') return;
+  take(e, v, way, src, kind); settle(e);
+}
+/** 转嫁 (BACKLOG 68; M3.6's 鲜血链接 uses it): a fixed `v` straight off `e`, no defense, no crit, no "deal more". */
+export const transfer = (e: Mon, v: number, src: string): void => fixedHit(e, fixedDmg(v), 'transfer', src, 'transfer');
+
+/**
+ * 百分比掉血 after a hit's direct damage (combat.hitTarget): `pct` of what `e` has left, capped on an elite or boss.
+ * The hit that carried it decides about the kill.
+ */
+export function pctHit(e: Mon, pct: number, src: string): void {
+  if (e.hp <= 0 && !endless(e)) return;
+  take(e, pctDmg(e.hp, pct, tierOf(e) === 'mob' ? null : heroPctCap(src)), 'pct', src, 'pct');
+}
+
+/** 代价 (BACKLOG 68): the hero pays `v` of their own HP, never below 1; a blood-red "-N" over the head. Returns what was paid. */
+export function payCost(h: Hero, v: number): number {
+  if (h.hp <= 1) return 0;
+  const before = h.hp; h.hp = Math.max(1, h.hp - fixedDmg(v));
+  const paid = before - h.hp; recordCost(paid);
+  if (paid > 0) addNum(h, '-' + Math.round(paid), 'cost');
+  return paid;
+}
+
+/** `__game.deal(i, way, v)`: `v` by `way` on monster `e` (pct: `v` is the share; cost: the hero pays `v`). */
+export function deal(e: Mon | undefined, way: Way, v: number): boolean {
+  const h = W.hero;
+  if (way === 'cost') return !!h && payCost(h, v) > 0;
+  if (!e || e.dead) return false;
+  if (way === 'pct') { pctHit(e, v, 'debug'); settle(e); return true; }
+  fixedHit(e, fixedDmg(v), way, 'debug', way === 'dot' ? 'bleed' : way === 'transfer' ? 'transfer' : 'dmg');
+  return true;
+}
