@@ -124,8 +124,8 @@ describe('饮血', () => {
 describe('裂骨斩 and 饮血突进', () => {
   it('裂骨斩 at 20 % HP hits 1.8 × as hard as at full HP (times 血怒 ×1.6)', () => {
     const m = mon('slime', 130);
-    setHp(1); const full = lowHpMult('Q') * (1 + rageUp()), a = strike(m, 'Q', 3);
-    setHp(0.2); const low = lowHpMult('Q') * (1 + rageUp()), b = strike(m, 'Q', 3);
+    setHp(1); const full = lowHpMult('Q') * (1 + rageUp()), a = strike(m, 'Q', 15);
+    setHp(0.2); const low = lowHpMult('Q') * (1 + rageUp()), b = strike(m, 'Q', 15); // ×5 since BACKLOG 78's squish: rounding stays under the 0.005 checked
     expect(full).toBe(1);
     expect(low).toBeCloseTo(1.8 * 1.6, 6);
     expect(b / a).toBeCloseTo(1.8 * 1.6, 2);

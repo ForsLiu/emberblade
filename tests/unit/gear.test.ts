@@ -16,25 +16,25 @@ beforeEach(() => { W.D = clone(DEFAULT_DATA); Object.assign(save, newSave()); ov
 afterEach(() => { overrideRandom(null); });
 
 describe('stats from gear (BACKLOG 63)', () => {
-  it('starts with only 守灯人的旧剑: physical attack 56, max HP 1469, crit 3.6%', () => {
+  it('starts with only 守灯人的旧剑: physical attack 11, max HP 294, crit 3.6%', () => {
     expect(curEquip().name).toBe('守灯人的旧剑');
     expect(wornEquip('top')).toBeNull();
-    expect(heroStats().patk).toBeCloseTo(56, 9);
-    expect(heroStats().hp).toBe(1469);
+    expect(heroStats().patk).toBeCloseTo(11, 9); // 10 + 1.2, rounded (BACKLOG 78)
+    expect(heroStats().hp).toBe(294); // 280 + 0.6 × 23 = 293.8
     expect(heroStats().crit).toBeCloseTo(0.036, 9);
   });
 
   it('a new run uses the worn gear for max HP and MP', () => {
     wear(own('补丁皮甲')); wear(own('旧毡帽')); resetRun();
-    expect(W.hero!.maxHp).toBe(1469 + 42 + 9); // 补丁皮甲 HP 42; 旧毡帽 strength 3 → HP 9
+    expect(W.hero!.maxHp).toBe(304); // 280 + 0.6 × (23 + 旧毡帽 strength 3) + 补丁皮甲 HP 8 = 303.6
     expect(W.hero!.hp).toBe(W.hero!.maxHp);
     expect(W.hero!.maxMp).toBe(heroStats().mp);
   });
 
   it('wearing or taking off a piece in a run moves max HP at once', () => {
     resetRun(); const h = W.hero!;
-    wear(own('补丁皮甲')); expect(h.maxHp).toBe(1511);
-    unwear('top'); expect(h.maxHp).toBe(1469); expect(h.hp).toBeLessThanOrEqual(1469);
+    wear(own('补丁皮甲')); expect(h.maxHp).toBe(302); // 293.8 + 8
+    unwear('top'); expect(h.maxHp).toBe(294); expect(h.hp).toBeLessThanOrEqual(294);
   });
 
   it('crit chance from gear is used when hitting', () => {
@@ -53,7 +53,7 @@ describe('stats from gear (BACKLOG 63)', () => {
     expect(unwear('weapon')).toBe(false);
     expect(unwear('top')).toBe(true);
     expect(save.worn.top).toBe(-1);
-    expect(heroStats().hp).toBe(1469);
+    expect(heroStats().hp).toBe(294);
     expect(unwear('top')).toBe(false);
   });
 
@@ -97,12 +97,12 @@ describe('the enhance level stays with the weapon', () => {
     expect(weaponLv()).toBe(2);
     const big = own('星铁大剑'); wear(big);
     expect(weaponLv()).toBe(0);
-    expect(heroStats().patk).toBeCloseTo(Math.round(110 * 1.3), 9); // 星铁大剑: (50 + 6 × 10) × 稀有 1.3
+    expect(heroStats().patk).toBeCloseTo(Math.round(22 * 1.3), 9); // 星铁大剑: (10 + 1.2 × 10) × 稀有 1.3
     forgeOnce();
     expect(save.bag[big].lv).toBe(1);
     wear(0);
     expect(weaponLv()).toBe(2);
-    expect(heroStats().patk).toBeCloseTo(56 * 1.14, 9);
+    expect(heroStats().patk).toBeCloseTo(11 * 1.14, 9);
   });
 
   it('two copies of the same weapon keep separate levels', () => {
