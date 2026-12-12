@@ -40,7 +40,7 @@ test('desktop: manual controls, bot clears the room, forge, game over, data edit
   expect(Object.values(info.cds as Record<string, number>).some((v) => v > 0), 'skills on cooldown').toBe(true); // MP is not checked: monsters drop MP orbs that refill it
 
   // bot play-through
-  await page.evaluate(() => { window.__game.D.growth.slots.weapon.patk = [400, 0]; });
+  await page.evaluate(() => { window.__game.D.growth.slots.weapon.patk = [80, 0]; /* 400 × 0.2, BACKLOG 78 */ });
   await startBot(page);
   let shotBoss = false;
   await expect.poll(async () => {
@@ -48,7 +48,7 @@ test('desktop: manual controls, bot clears the room, forge, game over, data edit
       const g = window.__game.game;
       return { mode: g.mode, bhp: g.boss ? Math.round(g.boss.hp) : null };
     });
-    if (s.bhp && s.bhp < 4500 && !shotBoss) { shotBoss = true; await page.screenshot({ path: `${SHOTS}/d_boss.png` }); }
+    if (s.bhp && s.bhp < 900 && !shotBoss) { shotBoss = true; await page.screenshot({ path: `${SHOTS}/d_boss.png` }); }
     return s.mode;
   }, { timeout: 150_000, intervals: [500] }).toBe('result');
   const seen = await page.evaluate(() => window.__seen);

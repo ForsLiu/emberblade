@@ -14,7 +14,7 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPO
 
     // Clear 黑泥洼 with the auto-fighter so the bag has real drops, then go back to 落星镇
     await enterDungeon(page, 0, tap);
-    await page.evaluate(() => { const G = window.__game; G.D.growth.slots.weapon.patk = [400, 0]; G.auto(true); });
+    await page.evaluate(() => { const G = window.__game; G.D.growth.slots.weapon.patk = [80, 0]; /* 400 × 0.2, BACKLOG 78 */ G.auto(true); });
     await expect.poll(async () => (await st(page)).mode, { timeout: 120_000, intervals: [500] }).toBe('result');
     await page.evaluate(() => { const G = window.__game; G.auto(false); G.D.growth.slots.weapon.patk = [10, 1.2]; }); // back to the data's (BACKLOG 78)
     await press(page, '#rNext', tap);
