@@ -6,7 +6,8 @@ import { arrowDown, inp, KEYMAP, keys, press, releaseAll, tap, type Action } fro
 import { Sfx } from '../audio';
 import { resize } from '../render/screen';
 import { $ } from './dom';
-import { menuKey } from './scenes';
+import { menuKey, toTown } from './scenes';
+import { panelKeyDown } from './panels';
 import { ui } from './uiState';
 import { act, skillBtns, syncPlaying, togglePause } from './overlays';
 import { stepFrame, toggleTune } from './tune';
@@ -24,10 +25,13 @@ const JR = 48;
 function onKeyDown(e: KeyboardEvent): void {
   const ae = document.activeElement, tag = ae && ae.tagName;
   if (tag === 'TEXTAREA') { if (e.code === 'Escape') act('back'); return; }
-  if (tag === 'INPUT' || tag === 'SELECT') { if (e.code === 'Escape') (ae as HTMLElement).blur(); return; }
+  // the bag filter in the equipment panel: I, K and Esc still work the panel (BACKLOG 82)
+  if (tag === 'SELECT' && ui.panel && ['KeyI', 'KeyK', 'Escape'].includes(e.code)) (ae as HTMLElement).blur();
+  else if (tag === 'INPUT' || tag === 'SELECT') { if (e.code === 'Escape') (ae as HTMLElement).blur(); return; }
   const c = e.code;
   if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(c)) e.preventDefault();
   Sfx.init();
+  if (!e.repeat && panelKeyDown(c, toTown)) { releaseAll(); return; } // I, K and Esc for the panels (BACKLOG 82)
   if (c === 'Escape' || c === 'KeyP') { if (ui.curOv === 'ovHelp' || ui.curOv === 'ovEdit') act('back'); else togglePause(); return; }
   if (c === 'KeyM') { act('mute'); return; }
   // T is also a branch skill (BACKLOG 44): while fighting with it learned the key casts it; otherwise (and always with Shift) it opens the tuning panel

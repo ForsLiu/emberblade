@@ -532,3 +532,10 @@
 - 审查和试玩：reviewer 第一轮不通过（缺 PROGRESS、BACKLOG 没勾），已补，顺手让“×N”的位置由画圈 / 画剑的函数自己给；playtester 报告 `reports/81-no-caps.md`。
 - 玩家能看到的变化：灵阵师地上能同时放任意多个法阵，HUD 几个画几个（超过 6 个写 ×N）；剑圣连斩能叠过 5 层，每层 8 秒后掉；血刃饮血突进冲过几个敌人回几份血；技能信息文字跟着改。
 - 遗留问题 / 下一步：Q74 等项目主人确认留下的上限；剑圣黄铜大厅慢了 6%，交给 73。playtester 有条件通过：修炼场无冷却轮放 60 秒最高 12 层（+96%），正常冷却估算约 6 层，建议 73 加一条剑圣平均层数的平衡软断言。下一步做 82。
+
+## 2026-12-12 · 82 地下城里打开装备和技能：I、K 和暂停菜单
+- 做了什么：新 `src/logic/panels.ts`（纯函数 `panelKey`、`panelFrom`、`panelMode`、`closedMode`）：I 开装备、K 开技能，落星镇、地下城、训练场、修炼场里都能开；同一个键或 Esc 关上，另一个键直接换过去；战斗里打开时暂停、关上继续，从暂停菜单打开的回暂停菜单，从落星镇打开的回落星镇。新 `src/ui/panels.ts`：开关面板，技能面板（`#ovSkills`）列“现在会的技能”（技能栏顺序，等级不够的灰掉写 Lv，名字上有 `data-tip` 看技能信息）和“固定键的动作”（普攻、跳跃、前滚翻、后跳）。暂停菜单加「装备」「技能」，落星镇菜单加「技能」；装备面板的「返回」改成按打开它的地方回去（`data-act="panelBack"`）。`KEYMAP` 去掉 `KeyK`（不再是备用的跳）。手机在技能面板里长按技能名看信息（`src/ui/skillTip.ts`），位置照“手机固定在画面上方正中”。`hudKeys`、帮助页加 I、K。文字由 designer 写进 STORY“M3.5 用的文案·面板键”，放在 `data/text.json` 的 `skillsPanel`。
+- 怎么验证的：新 `tests/unit/panels.test.ts`（4 条：三个地方能开、暂停和继续的判定、关上和换面板、别的界面不响应）；`tests/unit/roll.test.ts` 的 `KeyK` 那一句改成 `undefined`（任务要求）。新 `tests/e2e/panels.spec.ts`：三种屏幕在灰烬林里按 I（手机：暂停→装备）开装备、游戏时钟不走、穿上手套属性变了、关上以后游戏继续；按 K（手机：暂停→技能）开技能面板，标题和返回不用滚动就看得见，鼠标移到（手机长按）技能名出信息框；电脑上 K 不再跳、用过筛选后 I 还能关；落星镇的「技能」按钮和 I、K、Esc。别的 e2e 里 `#ovEquip button[data-act="town"]` 改成 `panelBack`（按钮名跟着改，断言不变）。`npm run check` 通过；`npm run e2e` 全量跑一遍 113 个通过、2 个失败（`layout.spec` 装备面板返回按钮的选择器还是 `town`，跟着改成 `town` 或 `panelBack`；`townview.spec` 横屏落星镇多了「技能」以后面板下沿超出 3.8 像素，矮屏横屏的按钮从 38 改成 34 像素高、行距 6），改完这两个文件和 town、panels、save、equip 重跑都通过。看过的截图：d_panels_skills、p_panels_skills、l_panels_pause、l_panels_equip、l_panels_skills、m_land_townview_8。
+- 审查：reviewer 第一轮不通过（STORY 里返回旁边的关上提示没做；横屏技能面板的返回被切掉；用过筛选后 I、Esc 关不掉；面板状态别处不清空），都已改。
+- 玩家能看到的变化：地下城里按 I 换装备、按 K 看技能，游戏暂停，关上接着打；手机在暂停菜单里点「装备」「技能」；落星镇多了「技能」；K 不再是跳。
+- 遗留问题 / 下一步：默认做法见 Q75。下一步做 67（三速、技能范围、冷却缩减）。

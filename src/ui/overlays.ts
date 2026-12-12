@@ -30,8 +30,8 @@ import { continueSlot } from '../logic/roster';
 export const skillBtns = [...document.querySelectorAll<HTMLElement>('.b[data-k]')];
 
 export function syncPlaying(): void { document.body.classList.toggle('playing', game.mode === 'play' && !ui.curOv); document.body.classList.toggle('paused', game.mode === 'pause' && ui.curOv === 'ovPause'); }
-export function showOv(id: string): void { ui.curOv = id; document.querySelectorAll('.ov').forEach((o) => o.classList.toggle('show', o.id === id)); syncPlaying(); }
-export function hideOv(): void { ui.curOv = null; document.querySelectorAll('.ov').forEach((o) => o.classList.remove('show')); syncPlaying(); }
+export function showOv(id: string): void { if (id !== 'ovEquip' && id !== 'ovSkills') ui.panel = null; ui.curOv = id; document.querySelectorAll('.ov').forEach((o) => o.classList.toggle('show', o.id === id)); syncPlaying(); }
+export function hideOv(): void { ui.panel = null; ui.curOv = null; document.querySelectorAll('.ov').forEach((o) => o.classList.remove('show')); syncPlaying(); }
 export function togglePause(): void { if (game.mode === 'play') { game.mode = 'pause'; showOv('ovPause'); } else if (game.mode === 'pause' && ui.curOv === 'ovPause') resume(); }
 function resume(): void { if (game.mode === 'pause') { game.mode = 'play'; hideOv(); } }
 export function toTitle(): void { endDojo(); endTrain(); game.mode = 'title'; game.backdrop = 'demo'; document.body.dataset.bg = 'demo'; setupDemo(); $('tMeta').textContent = fmt(TXT.titleMeta, { gold: save.gold, lv: weaponLv(), weapon: curEquip().name, best: save.best || '—' });

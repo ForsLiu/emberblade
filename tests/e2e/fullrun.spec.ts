@@ -172,7 +172,7 @@ for (const { tag, vp, tap, seed, name, sit, letter, branch } of RUNS) {
     // all the stats: a Lv1 ring (BACKLOG 65 drops them in 黑泥洼) gives only cooldown reduction, not attack, HP or crit
     expect(s1.stats).not.toEqual(s0.stats);
     await page.screenshot({ path: `${SHOTS}/${tag}_full_equip.png` });
-    await press('#ovEquip button[data-act="town"]');
+    await press('#ovEquip button[data-act="panelBack"]');
 
     // the forge is not open yet: 布鲁诺 is still a grey statue in 旧矿坑 (BACKLOG 26)
     await expect(page.locator('#bForgePanel')).toBeDisabled();
