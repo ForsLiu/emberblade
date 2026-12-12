@@ -98,6 +98,10 @@ describe('a dodged hit', () => {
     const e = mon('slime', 120); e.hp = e.maxHp = 1e6; h.cast++;
     expect(hitTarget(h, e, HIT, h.x)).toBe(true); expect(e.hp).toBeLessThan(1e6);
     expect(runStats().dodged).toBe(0);
+    // a bare attacker carrying its own hit (the e2e tests' sure kill) uses it instead of its level's
+    W.D.growth.dodge.base = 0.9; W.D.growth.dodge.min = 0.6;
+    const hp2 = h.hp; h.state = 'idle';
+    expect(hitTarget({ team: 1, atk: 50, hit: 1e6 }, h, HIT, h.x - 10)).toBe(true); expect(h.hp).toBeLessThan(hp2);
   });
 });
 

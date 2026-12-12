@@ -111,7 +111,8 @@ export type Actor = Hero | Mon;
 /** Anything that deals a hit: the hero, a monster, or a bare `{ team, atk }` (bombs, the boss ring). */
 /** `tag`: the boss move (`bossId.moveKey`) a projectile came from, for stats().bossMoves. */
 /** `lv` the attacker's level (defense, BACKLOG 62); `mag` a magic attack (a projectile from a `mag` boss move). */
-export interface Attacker { team: number; atk?: number; tag?: string; lv?: number; mag?: boolean }
+/** `hit`: its 命中 against the hero's evade (BACKLOG 69; a monster's own, else from its level). */
+export interface Attacker { team: number; atk?: number; tag?: string; lv?: number; mag?: boolean; hit?: number }
 
 export interface WaveProj { isProj: true; k: 'wave' | 'gwave'; x: number; y: number; z: number; vx: number; face: number; life: number; h: HitSpec & { depth?: number; top?: number }; hit: Set<Actor>; t: number; dead?: boolean; src: string; cast: number; /** 剑圣's looks (BACKLOG 48): 裂空波 tall, 弯刀 small arcs, 短剑 a thrust */ look?: WaveLook; /** skill range factor (BACKLOG 67): depth, height and look */ big?: number }
 export type WaveLook = 'tall' | 'small' | 'thrust';

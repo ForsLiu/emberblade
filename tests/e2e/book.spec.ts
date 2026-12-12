@@ -6,7 +6,7 @@ import { collectErrors, enterDungeon, newMobilePage, openGame, press, SHOTS, VIE
 
 /** Kills the hero; the 陨落 panel comes up and its forgotten line is returned. */
 async function fall(page: Page): Promise<string> {
-  await page.evaluate(() => { const E = window.__game; E.hitTarget({ team: 1, atk: 999999 }, E.hero, { mult: 1, knock: 100, lift: 200, stun: 1 }, E.hero.x - 10); });
+  await page.evaluate(() => { const E = window.__game; E.hitTarget({ team: 1, atk: 999999, hit: 999999 }, E.hero, { mult: 1, knock: 100, lift: 200, stun: 1 }, E.hero.x - 10); });
   await expect(page.locator('#ovOver')).toHaveClass(/show/, { timeout: 6_000 });
   return (await page.locator('#oForgot').textContent()) ?? '';
 }

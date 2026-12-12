@@ -108,7 +108,7 @@ export function hitChance(hit: number, evade: number): number {
   return Math.min(d.max, Math.max(d.min, d.base + d.per * (hit - evade)));
 }
 /** Rolls whether monster attacker `a` (its `hit`, else from its level) misses the hero: one seeded random number. */
-export function dodges(a: Attacker & { hit?: number }): boolean {
+export function dodges(a: Attacker): boolean {
   return random() >= hitChance(a.hit ?? monHit(a.lv ?? 1), heroStats().evade);
 }
 

@@ -218,7 +218,7 @@ for (const { tag, vp, tap, seed, name, sit, letter, branch } of RUNS) {
     await departTo(page, 2, tap);
     await page.evaluate(() => {
       const E = window.__game;
-      E.hitTarget({ team: 1, atk: 999999 }, E.hero, { mult: 1, knock: 100, lift: 200, stun: 1 }, E.hero.x - 10);
+      E.hitTarget({ team: 1, atk: 999999, hit: 999999 }, E.hero, { mult: 1, knock: 100, lift: 200, stun: 1 }, E.hero.x - 10);
     });
     await expect(page.locator('#ovOver')).toHaveClass(/show/, { timeout: 6_000 });
     await expect(page.locator('#oTitle')).toHaveText('你陨落了。');

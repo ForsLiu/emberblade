@@ -89,7 +89,7 @@ test('desktop: manual controls, bot clears the room, forge, game over, data edit
   await page.waitForTimeout(600);
   await page.evaluate(() => {
     const E = window.__game;
-    E.hitTarget({ team: 1, atk: 999999 }, E.hero, { mult: 1, knock: 100, lift: 200, stun: 1 }, E.hero.x - 10);
+    E.hitTarget({ team: 1, atk: 999999, hit: 999999 }, E.hero, { mult: 1, knock: 100, lift: 200, stun: 1 }, E.hero.x - 10);
   });
   await expect.poll(() => page.evaluate(() => window.__game.game.mode), { timeout: 6_000 }).toBe('over');
   await expect(page.locator('#oForgot')).toContainText('这次你忘了：');
