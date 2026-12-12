@@ -1,6 +1,6 @@
 // 灵阵师 (BACKLOG 47, SPEC M3 6.): circles on the ground and 剑灵附体. A circle is a thing of its own (kind, place, time
 // left): it is laid in front of the hero, hits the enemies inside as it lands (起阵), puts its ailment on them every tick,
-// blinks out at the end, and the fifth one pushes out the oldest. The hero deals more damage standing in any circle.
+// blinks out at the end (no cap on how many, BACKLOG 81). The hero deals more damage standing in any circle.
 // 镇魂斩 blows up every circle at once. 剑灵附体 adds a ghost slash to 重劈. All numbers come from data/branches.json.
 import { random } from './rng';
 import { ROOM, inert } from './consts';

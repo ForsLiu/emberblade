@@ -1,6 +1,6 @@
 // BACKLOG 48 (SPEC M3 7.): 剑圣 — 兵器精通 (the sword in hand changes the attack chain and 弧光斩; a 剑圣 skill draws its own
 // sword; every dungeon starts with 大剑), 连斩心得 (a different skill within 3 s adds a stack, at most 5, +8 % each on skill
-// hits; the same skill twice neither adds nor clears; 3 s without a skill clears), 瞬刃 (an invincible 120 px dash, the
+// hits, no cap since BACKLOG 81 — each stack goes 8 s after it came; the same skill twice neither adds nor clears; 3 s without a skill clears), 瞬刃 (an invincible 120 px dash, the
 // enemies passed through split open 0.26 s in) and 裂空波 (a wave across the screen, each enemy hit once, heavy).
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { STEP } from '../../src/logic/consts';
@@ -98,13 +98,26 @@ describe('连斩心得', () => {
     expect(runStats().branch.maxChain).toBe(3);
   });
 
-  it('a sixth different skill is still 5 stacks; the attack chain neither stacks nor gets the bonus', () => {
+  it('no cap (BACKLOG 81): 7 different skills in a row are 7 stacks; the attack chain neither stacks nor gets the bonus', () => {
     hero().inv = 99;
-    for (const k of ['A', 'S', 'D', 'F', 'Q', 'W'] as const) cast(k, 45);
-    expect(chainStacks()).toBe(5);
-    expect(1 + chainUp('W')).toBeCloseTo(1 + 0.08 * 5, 9);
-    swing(); expect(chainStacks()).toBe(5);
+    for (const k of ['A', 'S', 'D', 'F', 'Q', 'W', 'A'] as const) cast(k, 45);
+    expect(chainStacks()).toBe(7);
+    expect(1 + chainUp('A')).toBeCloseTo(1 + 0.08 * 7, 9);
+    swing(); expect(chainStacks()).toBe(7);
     expect(1 + chainUp('atk1')).toBe(1);
+  });
+
+  it('each stack goes 8 s after it came (the same skill again neither adds nor clears)', () => {
+    hero().inv = 99;
+    const life = W.D.branches.saint.core!.chain!.life;
+    const t0 = game.atime; cast('A', 45); const t1 = game.atime; cast('S', 45); expect(chainStacks()).toBe(2);
+    // the first stack came at about t0, the second at about t1 (0.75 s later)
+    while (game.atime - t0 < life - 0.2) cast('S', 10); // keeps the chain alive without adding
+    expect(chainStacks()).toBe(2);
+    while (game.atime - t0 < life + 0.2) cast('S', 10);
+    expect(chainStacks()).toBe(1); // the first ran out, the second has not yet
+    while (game.atime - t1 < life + 0.2) cast('S', 10);
+    expect(chainStacks()).toBe(0);
   });
 
   it('the damage of a skill hit is × (1 + 0.08 × stacks at its cast)', () => {

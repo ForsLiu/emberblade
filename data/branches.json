@@ -4,7 +4,7 @@
     "skills": {
       "Q": { "name": "裂骨斩", "desc": "一记用生命付的重劈。", "lv": 9, "type": "phys", "from": "class", "hp": 0.06, "mp": 0, "cd": 5, "dur": 0.62, "cancel": 0.46, "armor": [0, 0.24], "inv": null, "lunge": [0.04, 0.16, 120], "lowHp": 1.0,
              "hits": [{ "t": 0.22, "box": [0, 58, 18, 0, 50], "mult": 3.4, "knock": 180, "stun": 0.6, "stop": 0.11, "shake": 4, "heavy": true }] },
-      "W": { "name": "饮血突进", "desc": "向前突进，冲过的敌人各挨一下。", "lv": 9, "type": "phys", "from": "class", "mp": 30, "cd": 6, "dur": 0.45, "cancel": 0.36, "armor": [0.04, 0.3], "inv": null, "lunge": [0.04, 0.26, 480], "heal": 0.03, "healMax": 4,
+      "W": { "name": "饮血突进", "desc": "向前突进，冲过的敌人各挨一下。", "lv": 9, "type": "phys", "from": "class", "mp": 30, "cd": 6, "dur": 0.45, "cancel": 0.36, "armor": [0.04, 0.3], "inv": null, "lunge": [0.04, 0.26, 480], "heal": 0.03,
              "multi": { "from": 0.04, "to": 0.28, "every": 0.04, "once": true, "box": [-10, 20, 16, 0, 44], "mult": 1.6, "knock": 60, "stun": 0.4 } },
       "E": { "name": "狂吼", "lv": 20, "from": "foreman" },
       "R": { "name": "血雾", "lv": 20, "from": "baul" },
@@ -28,7 +28,7 @@
     },
     "bot": { "circles": 4, "refresh": 3, "detonateFilled": 2, "detonateAny": 3, "reach": 120 } },
   "saint": { "name": "剑圣", "master": "katherine", "line": "远处斩出剑光，近处快速连斩，换剑就换手感", "col": "#fff6d8",
-    "core": { "chain": { "gap": 3, "step": 0.08, "max": 5 },
+    "core": { "chain": { "gap": 3, "step": 0.08, "life": 8, "hud": 6 },
       "blades": {
         "大剑": {},
         "弯刀": {

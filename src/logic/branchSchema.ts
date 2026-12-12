@@ -18,9 +18,9 @@ export const CircleSkill = z.object({ t: num, kind: z.enum(['ice', 'fire', 'plag
 export const BranchSkill = z.object({ ...moveFields, name: z.string().min(1), lv: z.number().int().min(1), dur: opt, cancel: opt, mp: opt, cd: opt, from: z.enum(BRANCH_FROM), desc: z.string().min(1).optional(),
   /**
    * BACKLOG 46 (血刃): `hp` costs that share of max HP instead of mana (血祭); `lowHp` multiplies the damage by
-   * (1 + lowHp × the share of HP lost); `heal` heals that share of max HP per enemy hit, for at most `healMax` enemies a cast.
+   * (1 + lowHp × the share of HP lost); `heal` heals that share of max HP per enemy hit (every enemy, BACKLOG 81).
    */
-  hp: prob.optional(), lowHp: num.min(0).optional(), heal: prob.optional(), healMax: num.int().min(0).optional(),
+  hp: prob.optional(), lowHp: num.min(0).optional(), heal: prob.optional(),
   /**
    * BACKLOG 47 (灵阵师): `circle` lays a circle at `t` s (`kind` for its look, `erupt` the hit on enemies inside as it lands,
    * `status` put on them every tick, `freeze` the chance per tick to freeze them too); `detonate` at `t` s blows up every
@@ -49,13 +49,13 @@ export const RageTier = z.object({ below: prob, dmg: num.min(1), haste: num.min(
 export const GhostSpec = z.object({ name: z.string().min(1), t: num, box: Box, ...hitFields });
 export const CircleCore = z.object({ hud: num.int().min(1), ahead: num, rx: num.positive(), ry: num.positive(), life: num.positive(), blink: num.min(0), tick: num.positive(), inBuff: num.min(0) });
 /**
- * 剑圣 (BACKLOG 48): `chain` is 连斩心得 — a skill unlike the last one, within `gap` s of its end, adds a stack (at most `max`),
+ * 剑圣 (BACKLOG 48): `chain` is 连斩心得 — a skill unlike the last one, within `gap` s of its end, adds a stack (no cap, BACKLOG 81: each stack goes `life` s after it came; the HUD draws at most `hud` swords, then ×N),
  * each worth `step` more damage on skill hits; `blades` what the attack chain (atk1–3, dash) and 弧光斩 (F, as `waves`) become
  * with that sword in hand; a move a sword leaves out stays the base one.
  */
 export const BladeMove = z.object({ dur: num, cancel: num, lunge: z.tuple([num, num, num]).optional(), hits: z.array(MeleeHit).min(1) });
 export const BladeSet = z.object({ atk1: BladeMove.optional(), atk2: BladeMove.optional(), atk3: BladeMove.optional(), dash: BladeMove.optional(), F: z.object({ waves: z.array(WaveSpec).min(1) }).optional() });
-export const ChainCore = z.object({ gap: num.positive(), step: num.min(0), max: num.int().min(1) });
+export const ChainCore = z.object({ gap: num.positive(), step: num.min(0), life: num.positive(), hud: num.int().min(1) });
 export const BranchCore = z.object({ rage: z.array(RageTier).optional(), leech: prob.optional(), leechCap: prob.optional(), ghost: GhostSpec.optional(), circle: CircleCore.optional(),
   chain: ChainCore.optional(), blades: z.object({ 大剑: BladeSet, 弯刀: BladeSet, 短剑: BladeSet }).optional() });
 /**
