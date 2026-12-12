@@ -22,8 +22,17 @@ export function statusOf(e: Actor): Status {
   return (armor as string[] | undefined)?.includes(e.state) ? 'armor' : null;
 }
 
+/**
+ * A move's 霸体 or 无敌 window in seconds from its start: `armor` true is the whole move (0 to `dur`), a [start, end] pair is
+ * itself, anything else none. The hit checks below, the hero's invincibility (logic/hero.ts) and the skill info
+ * (logic/skillInfo.ts, BACKLOG 77) all read windows through this, so what the info says is what happens.
+ */
+export const moveSpan = (a: boolean | readonly [number, number] | null | undefined, dur: number): [number, number] | null =>
+  a === true ? [0, dur] : Array.isArray(a) ? [a[0], a[1]] : null;
+/** Whether `t` s into a move falls in window `a` (see moveSpan). */
+export const inSpan = (a: boolean | readonly [number, number] | null | undefined, t: number): boolean => { const s = moveSpan(a, Infinity); return !!s && t >= s[0] && t <= s[1]; };
 /** A move's `armor` at `t` s into it: the whole move (true), none, or a [start, end] window (BACKLOG 44, data/branches.json). */
-export const moveArmor = (a: boolean | [number, number] | undefined, t: number): boolean => a === true || (Array.isArray(a) && t >= a[0] && t <= a[1]);
+export const moveArmor = (a: boolean | [number, number] | undefined, t: number): boolean => inSpan(a, t);
 
 /** An elite monster (data `elite`, BACKLOG 32): armored only in its `armor` states, its armored wind-up can be interrupted. */
 export const isElite = (e: Actor): boolean => e.kind !== 'hero' && !noData(e.kind) && e.kind !== 'boss' && !!W.D.monsters[e.kind]?.elite;

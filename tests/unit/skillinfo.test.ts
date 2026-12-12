@@ -1,0 +1,125 @@
+// BACKLOG 77: the skill info. Its damage numbers are the damage function's on a target with no defense (no crit); its
+// cooldown, costs, 霸体 and 无敌 are the data's; 旋刃's hit count is what a post standing in it really takes.
+import { describe, it, expect, beforeEach } from 'vitest';
+import fs from 'node:fs';
+import { STEP } from '../../src/logic/consts';
+import { clone, DEFAULT_DATA, BRANCH_IDS, type BranchId, type SkillKey } from '../../src/logic/data';
+import { game, W, save, newSave, hooks } from '../../src/logic/state';
+import { inp, keys, press } from '../../src/logic/input';
+import { startDojo, tick, resetRun } from '../../src/logic/flow';
+import { fixSeed } from '../../src/logic/rng';
+import { endDojo, selPost } from '../../src/logic/dojo';
+import { dojoStats } from '../../src/logic/dojoStats';
+import { directDmg, heroAtkOf, heroTerms } from '../../src/logic/damage';
+import { hpCost } from '../../src/logic/blood';
+import { multiHits, skillInfo } from '../../src/logic/skillInfo';
+import { TXT } from '../../src/logic/text';
+import type { Mon } from '../../src/logic/types';
+
+function fresh(): void {
+  endDojo();
+  W.D = clone(DEFAULT_DATA);
+  Object.assign(save, newSave(), { started: true, lv: 20 });
+  Object.assign(game, { god: false, slowmo: false, frozen: false, stepN: 0, freeSkills: false, showBoxes: false, dungeon: 0 });
+  for (const k in inp.held) inp.held[k] = false;
+  for (const k in keys) keys[k] = false;
+  inp.ax = 0; inp.ay = 0; inp.run = false; inp.buf = null;
+  hooks.writeSave = () => {};
+  fixSeed(42);
+}
+beforeEach(fresh);
+
+/** A target with no defense and nothing on it, like a fresh 修炼场 post. */
+const zeroPost = { kind: 'post', pdef: 0, mdef: 0, fx: {} } as unknown as Mon;
+/** The damage function on that target, crit taken out. */
+const real = (mult: number, k: string): number => directDmg({ ...heroTerms(zeroPost, mult, k), crit: 1 });
+
+const KEYS: [BranchId | null, SkillKey][] = [[null, 'A'], [null, 'S'], [null, 'D'], [null, 'F'], ...BRANCH_IDS.flatMap((b): [BranchId, SkillKey][] => [[b, 'Q'], [b, 'W']])];
+
+describe('skill info numbers (BACKLOG 77)', () => {
+  it('every damage number is the damage function on a target with no defense, without crit', () => {
+    for (const [b, k] of KEYS) {
+      save.branch = b; resetRun();
+      const info = skillInfo(k)!; expect(info, k).toBeTruthy();
+      expect(info.parts.length, k).toBeGreaterThan(0);
+      for (const p of info.parts) expect(p.dmg, `${b} ${k} ${p.part}`).toBe(real(p.mult, k));
+    }
+  });
+
+  it('裂骨斩 at low HP: the number follows the HP lost, the same as a hit', () => {
+    save.branch = 'blood'; resetRun(); const h = W.hero!;
+    h.hp = Math.round(h.maxHp * 0.3);
+    const info = skillInfo('Q')!;
+    expect(info.parts[0].dmg).toBe(real(info.parts[0].mult, 'Q'));
+    expect(info.lines.map((l) => l.text)).toContain('现在是 ×1.7。');
+    expect(info.lines.map((l) => l.text)).toContain('伤害随已损失的生命变高，最多 ×2。');
+  });
+
+  it('cooldown, MP and HP costs, 霸体 and 无敌 are the data’s', () => {
+    for (const [b, k] of KEYS) {
+      save.branch = b; resetRun();
+      const s = (b ? W.D.branches[b].skills[k as 'Q'] : W.D.skills[k as 'A']) as { cd: number; mp: number; dur: number; armor?: boolean | [number, number]; inv?: [number, number] | null };
+      const info = skillInfo(k)!;
+      expect([info.cd, info.mp, info.hp], k).toEqual([s.cd, s.mp, hpCost(W.hero!, k)]);
+      expect(info.armor, k).toEqual(s.armor === true ? [0, s.dur] : Array.isArray(s.armor) ? s.armor : null);
+      expect(info.inv, k).toEqual(Array.isArray(s.inv) ? s.inv : null);
+    }
+  });
+
+  it('the lines: 裂骨斩 (the example in docs/STORY.md) and 坠星斩', () => {
+    save.branch = 'blood'; resetRun(); const h = W.hero!;
+    const t = skillInfo('Q')!.lines.map((l) => l.text);
+    expect(t.slice(0, 4)).toEqual(['血刃 · 物理', '需要 Lv 9', '来源：拜师时乌尔夫教', '一记用生命付的重劈。']);
+    expect(t).toContain(`消耗生命：最大生命的 6%（${Math.round(h.maxHp * 0.06)}）`);
+    expect(t).toContain('冷却：5 秒'); expect(t).toContain('霸体：0–0.24 秒'); expect(t).toContain('最多扣到剩 1 点。');
+    save.branch = null; resetRun();
+    const s = skillInfo('S')!, st = s.lines.map((l) => l.text);
+    expect(st.slice(0, 3)).toEqual(['通用 · 物理', '需要 Lv 1', '来源：黑泥洼首领的星核']);
+    expect(s.parts.map((p) => [p.part, p.mult, p.n])).toEqual([['落地砸击', 3.6, 1], ['冲击波', 1.4, 1]]);
+    expect(st).toContain('霸体：整个动作'); expect(st).toContain('消耗魔力：60');
+    expect(skillInfo('A')!.lines[2].text).toBe('来源：开局就会');
+    expect(s.lines.find((l) => l.text.startsWith('消耗魔力'))!.col).toBe('mp');
+  });
+
+  it('瞬刃 shows its 无敌; 剑圣 with 弯刀 shows two waves on 弧光斩; another branch’s skill (拜师 panel) shows its master', () => {
+    save.branch = 'saint'; resetRun();
+    expect(skillInfo('Q')!.lines.map((l) => l.text)).toContain('无敌：0.02–0.16 秒');
+    expect(skillInfo('F')!.parts.map((p) => p.n)).toEqual([1]);
+    W.hero!.cds.Q = 0; press('Q'); for (let i = 0; i < 60; i++) tick(STEP); // 瞬刃 puts the 弯刀 in hand
+    const f = skillInfo('F')!;
+    expect(f.parts.map((p) => [p.mult, p.n])).toEqual([[1.5, 2]]);
+    expect(f.lines.map((l) => l.text)).toContain('按手里的弯刀算。');
+    save.branch = null; resetRun();
+    expect(skillInfo('W', 'rune')!.lines.map((l) => l.text).slice(0, 3)).toEqual(['灵阵师 · 物理', '需要 Lv 9', '来源：拜师时莫甘教']);
+    expect(skillInfo('Q')).toBeNull(); // no branch: no branch skill
+  });
+
+  it('旋刃: the hit count is what a post standing in it takes', () => {
+    startDojo('town', true);
+    const p = selPost()!, h = W.hero!; h.x = p.x - 10; h.y = p.y; h.face = 1;
+    const n = multiHits(W.D.skills.D.multi!);
+    expect(skillInfo('D')!.parts[0].n).toBe(n);
+    press('D'); for (let i = 0; i < 100; i++) tick(STEP);
+    expect(dojoStats().moves.D?.hits).toBe(n);
+  });
+
+  it('damage over time (no skill has one yet): per tick and how many ticks', () => {
+    const c = W.D.branches.rune.skills.Q.circle!; c.status = 'burn';
+    save.branch = 'rune'; resetRun();
+    const B = W.D.status.burn, line = skillInfo('Q')!.lines.find((l) => l.text.startsWith('灼烧'));
+    expect(line?.text).toBe(`灼烧：每跳 ${Math.max(1, Math.round(B.mult * heroAtkOf()))}，跳 ${B.time / B.tick} 次`);
+  });
+});
+
+describe('skill info words (docs/STORY.md M3.5 用的文案·技能信息)', () => {
+  it('every template in text.json `tip` and every skill description is written there (placeholders aside)', () => {
+    const story = fs.readFileSync('docs/STORY.md', 'utf8'), at = story.indexOf('### 技能信息');
+    const sec = story.slice(at, story.indexOf('\n### ', at + 5));
+    expect(at).toBeGreaterThan(0);
+    const strs = (v: unknown): string[] => (typeof v === 'string' ? [v] : v && typeof v === 'object' ? Object.values(v).flatMap(strs) : []);
+    const descs = [...Object.values(W.D.skills).map((s) => s.desc), ...BRANCH_IDS.flatMap((b) => Object.values(W.D.branches[b].skills).flatMap((s) => (s.desc ? [s.desc] : [])))];
+    expect(descs.length).toBe(10);
+    const frags = [...strs(TXT.tip), ...descs].flatMap((v) => v.split(/\{[^}]*\}/).map((x) => x.trim()).filter(Boolean));
+    for (const f of frags) expect(sec.includes(f), f).toBe(true);
+  });
+});

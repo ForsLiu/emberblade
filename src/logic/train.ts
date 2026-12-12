@@ -23,7 +23,7 @@ import { syncHero } from './heroStats';
 import { resetSaint } from './saint';
 import { resetBlood } from './blood';
 import { isBranchKey, skillSpec } from './branch';
-import { BRANCH_IDS, BRANCH_KEYS, type BranchId } from './data';
+import { BRANCH_IDS, BRANCH_KEYS, type BranchId, type BranchKey } from './data';
 import type { Mon } from './types';
 
 /** The 训练场 in progress: the branch the hero came in with, the master being tried (people.json id) or null. */
@@ -127,9 +127,11 @@ export function pickBack(): void {
 }
 
 /** Names of the skills a branch teaches now (Q, W; branch skills with no effect yet are not known), for the panel. */
-export const pickSkills = (b: BranchId): string[] => {
+export const pickSkills = (b: BranchId): string[] => pickKeys(b).map((x) => x.name);
+/** The keys and names of the skills picking branch `b` teaches (the 拜师 panel names each with its skill info, BACKLOG 77). */
+export const pickKeys = (b: BranchId): { k: BranchKey; name: string }[] => {
   const keep = save.branch; save.branch = b;
-  try { return BRANCH_KEYS.filter(learned).map((k) => skillSpec(k)?.name ?? ''); } finally { save.branch = keep; }
+  try { return BRANCH_KEYS.filter(learned).map((k) => ({ k, name: skillSpec(k)?.name ?? '' })); } finally { save.branch = keep; }
 };
 
 /**

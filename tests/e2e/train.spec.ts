@@ -60,6 +60,15 @@ for (const [tag, vp] of [['d', VIEWPORTS.desktop], ['p', VIEWPORTS.portrait]] as
     await page.keyboard.up('ArrowRight');
     await expect(page.locator('#pkTitle')).toHaveText('拜师');
     await expect(page.locator('#pkCards .pcard')).toHaveCount(3);
+    if (!touch) {
+      // the mouse on a skill name shows the same skill info as the skill bar (BACKLOG 77)
+      await page.hover('#pkCards [data-tip="Q@rune"]');
+      await expect.poll(() => page.evaluate(() => window.__game.tip.k)).toBe('Q');
+      await expect(page.locator('#skillTip')).toContainText('来源：拜师时莫甘教');
+      await page.screenshot({ path: `${SHOTS}/${tag}_pick_tip.png` });
+      await page.mouse.move(2, 2);
+      await expect(page.locator('#skillTip')).toBeHidden();
+    }
     await expect(page.locator('#pkCards button[data-pick="blood"]')).toHaveText('拜乌尔夫为师');
     await expect(page.locator('#pkCards .pcard[data-branch="saint"]')).toContainText('学会：瞬刃、裂空波');
     if (touch) await page.tap('#pkBack'); else await page.click('#pkBack');

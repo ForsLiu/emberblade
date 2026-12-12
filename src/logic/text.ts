@@ -34,6 +34,13 @@ export const TextSchema = z.object({
    * 选择角色 (BACKLOG 60, docs/STORY.md M3 用的文案·选择角色): panel title, the card lines (Chinese {placeholders}, filled
    * with `fill`), chapter numerals, the delete button, the empty card, the note when every slot is taken, the delete confirm.
    */
+  /** Skill info (BACKLOG 77, docs/STORY.md M3.5 用的文案·技能信息): line templates with Chinese {placeholders}, the part names, the touch hint. */
+  tip: z.object({
+    head: s, common: s, phys: s, mag: s, fromStart: s, fromCore: s, fromMaster: s, one: s, many: s, note: s,
+    dot: s, dots: z.object({ bleed: s, burn: s, poison: s }), mp: s, hp: s, hpFloor: s, cd: s, armor: s, armorAll: s, inv: s, invAll: s,
+    parts: z.object({ hit: s, hits: s, slam: s, slamWave: s, erupt: s, detonate: s }),
+    lowHpMax: s, lowHpNow: s, heal: s, freeze: s, circle: s, inBuff: s, detonate: s, blade: s, bladeRule: s, bladeNow: s, touch: s,
+  }),
   roster: z.object({ title: s, clsBranch: s, progress: s, progressDone: s, chapters: z.array(s).min(1), played: s, del: s, empty: s, full: s, delAsk: s, delYes: s, delNo: s }),
   /** Naming panel after 新游戏 (docs/STORY.md M2 用的文案·新游戏起名): title, the small print under the box, the button. */
   nameTitle: s, nameHint: s, nameOk: s,

@@ -94,6 +94,7 @@ body.touch:not(.portrait) .b.on{opacity:1}
 </style>
 <div id="pad">
  <div id="joy"><div id="joyBase"><div id="joyKnob"></div></div></div>
+ <p id="tipHint"></p>
  <div id="btns">
   <button class="b" data-a="atk" style="right:0;bottom:0;width:80px;height:80px"><span class="t" style="font-size:18px">攻击<small>X</small></span></button>
   <button class="b" data-a="jump" style="right:92px;bottom:6px;width:58px;height:58px"><span class="t">跳跃<small>空格</small></span></button>
@@ -423,6 +424,25 @@ body.touch .keys .kb{display:none}
  <div class="row"><button class="pri" data-act="apply">应用并重新开始</button><button data-act="reset">恢复默认</button><button data-act="back">关闭</button></div>
 </div></div>
 
+<div id="skillTip" role="tooltip" hidden></div>
+<style>
+/* skill info (BACKLOG 77): over everything, never takes the mouse or a touch */
+#skillTip{position:fixed;left:0;top:0;z-index:12;pointer-events:none;max-width:min(300px,calc(100vw - 12px));padding:8px 10px;border-radius:8px;border:1px solid #b08d57;background:rgba(14,10,24,.95);color:#efe6d8;font-size:13px;line-height:1.4;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+#skillTip[hidden]{display:none}
+#skillTip b{display:block;font-size:15px;margin-bottom:2px}
+#skillTip p{margin:0}
+#skillTip .dim{color:#a99bb6;font-size:12px}
+#skillTip .mp{color:#8ab4ff}
+#skillTip .hp{color:#ff5a5a}
+#skillTip .say{color:#cbbfd6;margin-top:3px}
+@media (max-height:460px){#skillTip{font-size:12px;line-height:1.3;padding:6px 8px}#skillTip b{font-size:14px}}
+/* touch, paused (BACKLOG 77): the skill keys stay over the pause panel so a long press shows their info */
+body.touch.paused #pad{display:block;z-index:9}
+body.paused #joy,body.paused #btns .b:not([data-k]){display:none}
+[data-tip]{cursor:help}
+#tipHint{display:none;position:absolute;right:max(12px,env(safe-area-inset-right));bottom:calc(max(12px,env(safe-area-inset-bottom)) + 206px);margin:0;font-size:12px;color:#cbbfd6;text-shadow:0 1px 2px #000}
+body.paused #tipHint{display:block}
+</style>
 <script type="module" src="./src/main.ts"></script>
 </body>
 </html>

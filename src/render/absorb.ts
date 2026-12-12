@@ -7,6 +7,7 @@ import { clamp } from '../logic/util';
 import { corePos } from '../logic/absorb';
 import { skillSpec } from '../logic/branch';
 import type { Mon } from '../logic/types';
+import type { SkillKey } from '../logic/data';
 import { g, px, ell } from './gfx';
 import { ui } from '../ui/uiState';
 import { cx, view } from './screen';
@@ -36,11 +37,15 @@ export function drawCore(cam: number): void {
 }
 
 /** What the skill card says now (for tests), null when it is not shown. */
-export const cardInfo = { lines: null as [string, string] | null };
+export const cardInfo = {
+  lines: null as [string, string] | null,
+  /** The card's box in CSS px and its skill keys, left to right (the skill info shows over it, BACKLOG 77); null when not shown. */
+  rect: null as { x: number; y: number; w: number; h: number } | null, keys: [] as SkillKey[],
+};
 
 /** Skill card in the middle of the view: 学会：{技能名} and 按 {键} 试试 (点 on touch); fades out after `card` s. */
 export function drawCard(): void {
-  const c = game.card; cardInfo.lines = null;
+  const c = game.card; cardInfo.lines = null; cardInfo.rect = null;
   if (!c || game.mode !== 'play') return;
   const sk = skillSpec(c.key), dur = W.D.absorb.card, a = clamp(Math.min(c.t / 0.2, (dur - c.t) / 0.6), 0, 1);
   // after picking a master the card lists every skill learned, joined with 、 (docs/STORY.md 拜师面板; BACKLOG 49b)
@@ -48,6 +53,7 @@ export function drawCard(): void {
   const lines: [string, string] = [fmt(TXT.skillLearned, { name }), fmt(ui.touchMode ? TXT.skillTryTouch : TXT.skillTry, { key: ks.join('、') })];
   cardInfo.lines = lines;
   const w = 150, h = 34, x = view.w / 2 - w / 2, y = view.top + VH * 0.39; // between the banner and the door hint
+  cardInfo.rect = { x: view.left + x * view.css, y: view.topPx + y * view.css, w: w * view.css, h: h * view.css }; cardInfo.keys = ks;
   cx.globalAlpha = a;
   R(x - 1, y - 1, w + 2, h + 2, DARK_GOLD); R(x, y, w, h, 'rgba(14,10,24,.92)');
   T(lines[0], view.w / 2, y + 13, 12, '#efe6d8', 'center', 900);

@@ -13,6 +13,7 @@ import { loadSave, loadStoredData, writeSaveToStorage } from './ui/persist';
 import { setMute, showGameOverPanel, showSignPanel, showResultPanel, toTitle } from './ui/overlays';
 import { followMove, installTune } from './ui/tune';
 import { installControls, updatePad } from './ui/controls';
+import { installSkillTip, updateSkillTip } from './ui/skillTip';
 import { showDataError } from './ui/dataError';
 import { installDebugApi } from './debugApi';
 import { installScenes, toChapterEnd, toTown } from './ui/scenes';
@@ -44,14 +45,14 @@ function boot(): void {
   installControls();
   installScenes(); installPick();
   installTown();
-  installDojo();
+  installDojo(); installSkillTip();
 
   // Fixed 1/60 s steps; at most 5 per frame, dropping the backlog after a long stall
   let acc = 0, last = 0;
   function loop(now: number): void {
     let dt = (now - last) / 1000; last = now; if (!(dt > 0)) dt = 0; if (dt > 0.1) dt = 0.1;
     acc += dt; let n = 0; while (acc >= STEP && n < 5) { tick(STEP); acc -= STEP; n++; } if (n >= 5) acc = 0;
-    render(); updatePad(); updateTownSound(); updateDojoPanel();
+    render(); updatePad(); updateSkillTip(); updateTownSound(); updateDojoPanel();
     requestAnimationFrame(loop);
   }
   function init(): void {
