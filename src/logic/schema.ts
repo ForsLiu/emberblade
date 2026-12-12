@@ -269,7 +269,7 @@ const GrowthData = z.object({ maxLv: z.number().int().min(1),
 /** Unknown extra keys are allowed (and kept), like before. */
 export const GameDataSchema = z.object({
   hero: HeroData,
-  moves: z.object({ atk1: MoveSpec, atk2: MoveSpec, atk3: MoveSpec, dash: MoveSpec, air: MoveSpec, back: MoveSpec }),
+  moves: z.object({ atk1: MoveSpec, atk2: MoveSpec, atk3: MoveSpec, dash: MoveSpec, air: MoveSpec, back: MoveSpec, roll: MoveSpec }),
   skills: z.object({ A: SkillSpec, S: SkillSpec, D: SkillSpec, F: SkillSpec }),
   monsters: z.object({ slime: withAttacks('bite'), skeleton: withAttacks('slash'), imp: withAttacks('throw', 'smash'),
     bandit: withAttacks('club'), gunner: withAttacks('shot', 'butt'), wolf: withAttacks('pounce'),

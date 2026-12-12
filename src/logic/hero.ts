@@ -21,7 +21,7 @@ import { heroStats } from './heroStats';
 export function startMove(e: Hero, d: MoveSpec | undefined, key: string): void {
   if (!d) return;
   if (e === W.hero) d = bladeMove(key, d); // 剑圣 (BACKLOG 48): the sword in hand changes the attack chain and 弧光斩
-  if (e === W.hero && key !== 'back' && inp.ax) e.face = inp.ax > 0 ? 1 : -1;
+  if (e === W.hero && key !== 'back' && inp.ax) e.face = inp.ax > 0 ? 1 : -1; // 前滚翻 turns too: it rolls the way held
   e.state = 'move'; e.move = d; e.mkey = key; e.mt = 0; e.hitDone = new Set(); e.multiT = 0; e.slammed = false; e.waved = false; e.cast++; e.once.clear();
   if (e === W.hero) { recordUse(key); hooks.moveStarted(key); }
   if (d.hop) e.vz = d.hop;
@@ -29,6 +29,8 @@ export function startMove(e: Hero, d: MoveSpec | undefined, key: string): void {
 export function endMove(e: Hero): void { e.move = null; e.mkey = null; e.st = 0; if (e.z > 0) { e.state = 'jump'; e.airAtk = true; e.jvx = e.vx; e.jvy = 0; } else e.state = 'idle'; }
 function startAtk(h: Hero): void { if (h.state === 'run') startMove(h, W.D.moves.dash, 'dash'); else startMove(h, W.D.moves.atk1, 'atk1'); sfx('swing'); }
 function doJump(h: Hero): void { const H = W.D.hero; h.state = 'jump'; h.move = null; h.mkey = null; h.vz = H.jump; h.airAtk = false; h.jvx = inp.ax * (inp.run ? H.run : H.walk); h.jvy = inp.ay * H.depthWalk; recordJump(); sfx('jump'); }
+/** 后跳 and 前滚翻 (BACKLOG 75) share one cooldown, so alternating them is not endless invincibility. */
+function evade(h: Hero, k: 'back' | 'roll'): void { inp.buf = null; h.backCd = W.D.moves.back.cd ?? 0; startMove(h, W.D.moves[k], k); }
 function trySkill(h: Hero, k: SkillKey): boolean {
   // a skill not learned yet does nothing at all (no 冷却中 note either); a branch key takes the current branch's skill (BACKLOG 44)
   const sk = skillSpec(k); inp.buf = null; if (!sk || !knows(k)) return false;
@@ -43,15 +45,15 @@ function heroAct(h: Hero): boolean {
   const b = inp.buf; if (!b || game.atime - inp.bufT > 0.3) return false;
   if (b === 'atk') { inp.buf = null; startAtk(h); return true; }
   if (b === 'jump') { inp.buf = null; doJump(h); return true; }
-  if (b === 'back') { if (h.backCd > 0) return false; inp.buf = null; h.backCd = 0.5; startMove(h, W.D.moves.back, 'back'); return true; }
+  if (b === 'back' || b === 'roll') { if (h.backCd > 0) return false; evade(h, b); return true; }
   if (isSkillKey(b)) return trySkill(h, b);
   inp.buf = null; return false;
 }
 /** Inside a move's cancel window: skills, back-step and jump cancel; attack continues the chain. */
 function heroCancel(h: Hero): void {
   const D = W.D, b = inp.buf, fresh = !!b && game.atime - inp.bufT < 0.3, k = h.mkey;
-  if (fresh && isSkillKey(b!) && b !== k && k !== 'back') { if (trySkill(h, b as SkillKey)) return; }
-  if (fresh && b === 'back' && !['back', 'S', 'D'].includes(k!) && h.z <= 0 && h.backCd <= 0) { inp.buf = null; h.backCd = 0.5; startMove(h, D.moves.back, 'back'); return; }
+  if (fresh && isSkillKey(b!) && b !== k && k !== 'back' && k !== 'roll') { if (trySkill(h, b as SkillKey)) return; }
+  if (fresh && (b === 'back' || b === 'roll') && !['back', 'roll', 'S', 'D'].includes(k!) && h.z <= 0 && h.backCd <= 0) { evade(h, b); return; }
   if (fresh && b === 'jump' && h.z <= 0 && ['atk1', 'atk2', 'atk3', 'A', 'F'].includes(k!)) { inp.buf = null; doJump(h); return; }
   const want = (fresh && b === 'atk') || (!fresh && inp.held.atk);
   if (want && h.z <= 0) {
