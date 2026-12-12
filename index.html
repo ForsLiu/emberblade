@@ -381,7 +381,7 @@ body.portrait .trade .bag{max-height:none}
 .ask{margin-top:8px;padding:8px 10px;border:1px solid #b08d57;border-radius:10px;background:#130f19;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .ask p{margin:0;flex:1 1 100%}
 .ask .row{margin:0;justify-content:flex-start}
-.ask[hidden]{display:none}
+.ask[hidden],.trade .row[hidden]{display:none}
 /* 皮普的本子 (BACKLOG 35): two columns, people lit and things forgotten */
 .book{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 16px;margin-top:8px}
 .book h3{margin:0 0 4px;font-size:16px;color:#d8c9e3}
@@ -428,6 +428,19 @@ body.touch .keys .kb{display:none}
  .keys h3{font-size:15px;margin-bottom:2px}
  .keys li{margin:1px 0;font-size:14px}
 }
+/* short landscape screens: the shop and the forge take the full height under the system buttons, the list takes what is left */
+@media (max-height:500px) and (orientation:landscape){
+ body[data-bg=town] :is(#ovShop,#ovForge){align-items:stretch;padding-top:max(56px,env(safe-area-inset-top));padding-bottom:6px}
+ body[data-bg=town] :is(#ovShop,#ovForge) .panel{max-height:100%}
+ .trade .tPane{flex:1 1 auto}
+ .trade .bag{flex:1 1 auto;min-height:0;max-height:none}
+ .trade .say{margin:2px 0;font-size:13px}
+ .trade .tabs{margin:2px 0}
+ .trade .tabs button{min-height:30px}
+ .trade .row{margin-top:6px}
+ .trade .row button{min-height:36px}
+ .mats{font-size:12px;gap:2px 8px}
+}
 </style>
 <div class="ov show" id="ovTitle"><div class="panel">
  <h1 class="logo" id="tLogo"></h1>
@@ -465,7 +478,7 @@ body.touch .keys .kb{display:none}
  <div class="forge" id="fForgePane"><p id="fInfo"></p><div class="row" style="justify-content:flex-start;margin-top:10px"><button id="bForge" data-act="forge" data-t="forgeDo"></button></div><p id="fMsg" role="status"></p></div>
  <div class="tPane" id="fSmashPane" hidden><p class="say" id="smLine"></p><div class="mats" id="smMats"></div><div class="bagTools" id="smTools"></div><ul class="bag" id="smList"></ul>
   <div class="ask" id="smAsk" hidden><p id="smAskT"></p><div class="row"><button id="smYes"></button><button class="pri" id="smNo"></button></div></div>
-  <div class="row"><button id="smAll"></button></div></div>
+  <div class="row" id="smAllRow"><button id="smAll"></button></div></div>
  <div class="row"><button class="pri" data-act="town" data-t="back"></button></div>
 </div></div>
 <div class="ov" id="ovShop"><div class="panel trade">

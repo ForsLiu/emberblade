@@ -7,7 +7,7 @@ import { collectErrors, newMobilePage, openGame, press, SHOTS, VIEWPORTS } from 
 const st = (page: Page) => page.evaluate(() => window.__game.state());
 const sellBtn = (page: Page, i: number) => page.locator(`#shList button[data-sell="${i}"]`);
 
-for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_port', VIEWPORTS.portrait, true]] as const) {
+for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPORTS.landscape, true], ['m_port', VIEWPORTS.portrait, true]] as const) {
   test(`${tag}: sell a piece and buy it back, sell every 普通, break a piece; 史诗 asks first`, async ({ browser }) => {
     const { ctx, page } = tap ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
     const errors = collectErrors(page, `${tag} `);
@@ -39,6 +39,10 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_port', VIEWPO
     await expect(sellBtn(page, 0)).toBeDisabled();
     await expect(sellBtn(page, ix['巡夜者斗篷'])).toHaveText('卖 60 金币');
     await page.screenshot({ path: `${SHOTS}/${tag}_shop70_sell.png` });
+    for (const sel of ['#shTitle', '#shAll', '#ovShop button[data-act="town"]']) {
+      const ok = await page.locator(sel).evaluate((e) => { const r = e.getBoundingClientRect(), t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return r.top >= 0 && r.bottom <= innerHeight && !!t && (t === e || e.contains(t)); });
+      expect(ok, `${sel} on screen and on top`).toBe(true);
+    }
 
     // sell 巡夜者斗篷, then buy it back: gold and bag as before
     const s0 = await st(page);
@@ -75,12 +79,21 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_port', VIEWPO
     await expect(page.locator('#smMats .mat')).toHaveCount(5);
     await expect(page.locator('#smAll')).toHaveText('拆掉筛出来的 2 件');
     await page.screenshot({ path: `${SHOTS}/${tag}_smash70.png` });
+    for (const sel of ['#smAll', '#ovForge button[data-act="town"]']) {
+      const ok = await page.locator(sel).evaluate((e) => { const r = e.getBoundingClientRect(), t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return r.top >= 0 && r.bottom <= innerHeight && !!t && (t === e || e.contains(t)); });
+      expect(ok, `${sel} on screen and on top`).toBe(true);
+    }
     const epic = (await st(page)).bag.indexOf(await page.evaluate(() => window.__game.D.equipment.findIndex((e: { name: string }) => e.name === '流星雨')));
     await expect(page.locator(`#smList button[data-smash="${epic}"]`)).toHaveText('拆成 星砂 ×5');
     await press(page, `#smList button[data-smash="${epic}"]`, tap);
     await expect(page.locator('#smAsk')).toBeVisible();
     await expect(page.locator('#smAskT')).toHaveText('这是史诗。真拆？');
     await page.screenshot({ path: `${SHOTS}/${tag}_smash70_ask.png` });
+    // nothing covers the confirm buttons or 返回, and all are on screen
+    for (const sel of ['#smYes', '#smNo', '#ovForge button[data-act="town"]', '#fTitle']) {
+      const ok = await page.locator(sel).evaluate((e) => { const r = e.getBoundingClientRect(), t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return r.top >= 0 && r.bottom <= innerHeight && !!t && (t === e || e.contains(t)); });
+      expect(ok, `${sel} on screen and on top`).toBe(true);
+    }
     await press(page, '#smNo', tap);
     await expect(page.locator('#smAsk')).toBeHidden();
     expect((await st(page)).mats).toEqual([0, 0, 0, 0, 0]);

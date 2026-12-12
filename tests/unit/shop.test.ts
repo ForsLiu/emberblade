@@ -101,7 +101,9 @@ describe('what cannot go', () => {
     expect(bulkPick({ tier: 0, slot: 'head' }, false)).toEqual([]);
     expect(lock).toBeGreaterThan(0); expect(enh).toBeGreaterThan(0);
     expect(bulk({ tier: 0, slot: 'all' }, false)).toBe(1);
-    expect(save.bag.map((b) => W.D.equipment[b.id].name)).not.toContain(W.D.equipment[find(5, 0, 'weapon')].name + 'x');
+    expect(save.buyback.length).toBe(1);
+    expect(save.buyback[0]).toMatchObject({ e: { id: find(5, 0, 'weapon'), lv: 0 }, at: plain, gold: 20 * 2 });
+    expect(save.gold).toBe(40);
     expect(save.bag.length).toBe(6);
   });
   it('breaking a 史诗 asks first; with the confirm it goes', () => {

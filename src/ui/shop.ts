@@ -111,7 +111,8 @@ function renderSmash(): void {
   if (!ix.length) list.append(el('li', TXT.bag.empty, 'none'));
   const n = bulkPick(view.ff, true).length, all = $<HTMLButtonElement>('smAll');
   all.textContent = fill(TXT.smash.all, { 件数: n }); all.disabled = !n;
-  const ask = $('smAsk'); ask.hidden = view.ask < 0;
+  // the 史诗 confirm takes the place of the bulk button while it is up
+  const ask = $('smAsk'); ask.hidden = view.ask < 0; $('smAllRow').hidden = view.ask >= 0;
   $('smAskT').textContent = TXT.smash.ask; $('smYes').textContent = TXT.smash.yes; $('smNo').textContent = TXT.smash.no;
 }
 
