@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { collectErrors, SHOTS, VIEWPORTS } from './helpers';
 
 // BACKLOG 47: 灵阵师 in the 修炼场 (dev mode, `?dev&dojo&branch=rune`): the look (grey long coat, rune-lit left arm with a
-// chain, wisps), three 冰魂阵 circles on the ground (rune rings, ice signs, ghost faces; three of the four HUD rings lit) laid
+// chain, wisps), three 冰魂阵 circles on the ground (rune rings, ice signs, ghost faces; three HUD rings) laid
 // with real key presses / buttons, and 镇魂斩 blowing them all up (pillars of light). The numbers are checked in
 // tests/unit/rune.test.ts; the screenshots are for looking at.
 
@@ -44,3 +44,31 @@ for (const [tag, vp] of [['d', VIEWPORTS.desktop], ['p', VIEWPORTS.portrait]] as
     await ctx.close();
   });
 }
+
+// BACKLOG 81: no cap on circles. In the 修炼场 with no cooldown, eight 冰魂阵 in a row (real Q) all stay on the ground (the
+// HUD shows six rings and ×8), then a 镇魂斩 blows all eight up at once.
+test('d: 灵阵师 — eight 冰魂阵 with no cooldown all stay, then one 镇魂斩', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: VIEWPORTS.desktop, deviceScaleFactor: 2 }), page = await ctx.newPage();
+  const errors = collectErrors(page, 'd ');
+  await page.goto('./?dev&dojo&branch=rune');
+  await page.waitForFunction(() => !!window.__game?.game.dojo);
+  await page.evaluate(() => { window.__game.dojo.set({ hero: { infMp: true, noCd: true } }); });
+  for (let i = 0; i < 8; i++) {
+    await place(page, -260 + i * 40);
+    await page.keyboard.press('KeyQ');
+    await expect.poll(async () => (await st(page)).circles).toBe(i + 1);
+    await expect.poll(async () => (await st(page)).move).toBeNull();
+  }
+  expect((await st(page)).circles).toBe(8);
+  await place(page, -320);
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: `${SHOTS}/d_rune_eight.png` });
+  await place(page, -40);
+  await page.keyboard.press('KeyW');
+  await expect.poll(async () => (await st(page)).circles).toBe(0);
+  await page.waitForTimeout(60);
+  await page.screenshot({ path: `${SHOTS}/d_rune_eight_detonate.png` });
+  expect(await page.evaluate(() => window.__game.stats().branch.detonated)).toBe(1);
+  expect(errors).toEqual([]);
+  await ctx.close();
+});

@@ -80,11 +80,10 @@ export function leechHit(t: Mon, key: string, dmg: number, cast: number): void {
   for (let i = 0; i < 3; i++) W.parts.push({ t: 'ember', x: t.x + rnd(-4, 4), y: t.y, z: z + rnd(-4, 4), vx: (h.x - t.x) / L, vy: (h.y - t.y) / L, vz: (h.z + 24 - z) / L, life: L, max: L, size: 2, col: BLOOD });
 }
 
-/** A `heal` skill (饮血突进) hit `fresh` new enemies, `before` of them earlier this cast: heal for each up to `healMax`. */
-export function healHits(h: Hero, k: string, before: number, fresh: number): void {
+/** A `heal` skill (饮血突进) hit `fresh` new enemies: heal for each of them (no cap, BACKLOG 81). */
+export function healHits(h: Hero, k: string, fresh: number): void {
   const s = isBranchKey(k) ? branchSkill(k) : undefined; if (!s?.heal || fresh <= 0) return;
-  const max = s.healMax ?? Infinity, n = Math.min(before + fresh, max) - Math.min(before, max);
-  if (n > 0) heal(h, healOf(s, h) * n);
+  heal(h, healOf(s, h) * fresh);
 }
 /** HP a `heal` skill (饮血突进) gives back per enemy hit at the hero's max HP now (healHits; the skill info, BACKLOG 77). */
 export const healOf = (s: { heal?: number } | undefined, h: Hero): number => h.maxHp * (s?.heal ?? 0);
