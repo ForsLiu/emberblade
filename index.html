@@ -408,7 +408,7 @@ body.touch .keys .kb{display:none}
  <p class="note pnote">把手机横过来，画面会更大。</p>
 </div></div>
 <div class="ov" id="ovStory" data-act="storyNext"><div class="panel story"><p id="sLine"></p><p class="note" id="sHint"></p></div></div>
-<div class="ov" id="ovTown"><div class="panel" style="text-align:center"><h2><span id="townName"></span> <span id="townLv"></span></h2><p class="small" id="townMeta"></p><div class="row"><button class="pri" data-act="depart" data-t="depart"></button><button data-act="equip" data-t="equip"></button><button id="bForgePanel" data-act="forgePanel" data-t="forge"></button><button id="bTrain" data-act="train" data-t="train" hidden></button><button data-act="book" data-t="book"></button><button data-act="change" data-t="change" id="bChange"></button><button data-act="help" data-t="help"></button><button data-act="dojo" id="bDojo"></button><button data-act="title" data-t="title"></button></div><p class="small" id="townNote" role="status"></p></div></div>
+<div class="ov" id="ovTown"><div class="panel" style="text-align:center"><h2><span id="townName"></span> <span id="townLv"></span></h2><p class="small" id="townMeta"></p><div class="row"><button class="pri" data-act="depart" data-t="depart"></button><button data-act="equip" data-t="equip"></button><button data-act="skills" data-t="skills" id="bSkills"></button><button id="bForgePanel" data-act="forgePanel" data-t="forge"></button><button id="bTrain" data-act="train" data-t="train" hidden></button><button data-act="book" data-t="book"></button><button data-act="change" data-t="change" id="bChange"></button><button data-act="help" data-t="help"></button><button data-act="dojo" id="bDojo"></button><button data-act="title" data-t="title"></button></div><p class="small" id="townNote" role="status"></p></div></div>
 <div class="ov" id="ovName"><div class="panel" style="text-align:center"><h2 id="nmTitle"></h2><input id="nmInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-labelledby="nmTitle"><p class="small" id="nmHint"></p><div class="row"><button class="pri" id="nmOk" data-act="nameOk"></button></div></div></div>
 <div class="ov" id="ovClass"><div class="panel" style="text-align:center"><h2 id="clsTitle"></h2><div id="clsCards"></div><div class="row"><button class="pri" id="clsOk" data-act="classOk"></button></div></div></div>
 <div class="ov" id="ovRoster"><div class="panel" style="text-align:center"><h2 id="rsTitle"></h2><div id="rsCards"></div><p class="small" id="rsFull"></p><div class="row"><button data-act="title" data-t="back"></button></div></div></div>
@@ -422,7 +422,12 @@ body.touch .keys .kb{display:none}
   <div class="eqMid"><div class="eqDetail" id="eqDetail" hidden></div><div class="eqStats" id="eqStats"></div></div>
   <div class="bagCol"><div class="bagTools"><h3 id="eqBagTitle" class="lootT"></h3><span id="eqSort"></span><label><span id="eqFilterL"></span> <select id="eqFilter"></select></label></div><ul class="bag" id="eqBag"></ul></div>
  </div>
- <div class="row"><button class="pri" data-act="town" data-t="back"></button></div>
+ <div class="row"><button class="pri" data-act="panelBack" data-t="back"></button></div>
+</div></div>
+<div class="ov" id="ovSkills"><div class="panel" style="width:min(640px,100%)">
+ <h2 id="skTitle" style="text-align:center"></h2><p class="small" id="skLine" style="text-align:center"></p>
+ <div class="skGrid"><div><h3 id="skLearnedT"></h3><ul class="skList" id="skList"></ul></div><div><h3 id="skFixedT"></h3><ul class="skList" id="skFixed"></ul></div></div>
+ <div class="row"><button class="pri" data-act="panelBack" data-t="back"></button></div>
 </div></div>
 <div class="ov" id="ovForge"><div class="panel">
  <h2 id="fTitle" style="text-align:center"></h2>
@@ -434,7 +439,7 @@ body.touch .keys .kb{display:none}
  <div class="book"><div><h3 id="bkLitT"></h3><ol id="bkLit"></ol></div><div><h3 id="bkForgotT"></h3><ol id="bkForgot"></ol></div></div>
  <div class="row"><button class="pri" data-act="town" data-t="back"></button></div>
 </div></div>
-<div class="ov" id="ovPause"><div class="panel" style="text-align:center"><h2 data-t="pause"></h2><div class="row"><button class="pri" data-act="resume" data-t="resume"></button><button data-act="restart" data-t="restart"></button><button data-act="help" data-t="help"></button><button data-act="edit">修改数据</button><button data-act="title" data-t="toTitle"></button></div></div></div>
+<div class="ov" id="ovPause"><div class="panel" style="text-align:center"><h2 data-t="pause"></h2><div class="row"><button class="pri" data-act="resume" data-t="resume"></button><button data-act="equip" data-t="equip" id="pEquip"></button><button data-act="skills" data-t="skills" id="pSkills"></button><button data-act="restart" data-t="restart"></button><button data-act="help" data-t="help"></button><button data-act="edit">修改数据</button><button data-act="title" data-t="toTitle"></button></div></div></div>
 <div class="ov" id="ovResult"><div class="panel">
  <h2 id="rTitle" style="text-align:center"></h2>
  <div class="rank" id="rRank">S</div>
@@ -459,12 +464,14 @@ body.touch .keys .kb{display:none}
   <li><kbd>Z</kbd> 后跳，起跳的一瞬间无敌；前滚翻和后跳共用冷却</li>
   <li><kbd>A</kbd> <span data-skill="A"></span> <kbd>S</kbd> <span data-skill="S"></span> <kbd>D</kbd> <span data-skill="D"></span> <kbd>F</kbd> <span data-skill="F"></span></li>
   <li><kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd><kbd>R</kbd><kbd>T</kbd><kbd>G</kbd> 分支技能，转职以后学会</li>
+  <li><kbd>I</kbd> 装备，<kbd>K</kbd> 技能；在地下城里打开时游戏暂停，再按一次或按 <kbd>Esc</kbd> 关上</li>
   <li><kbd>P</kbd> 暂停，<kbd>M</kbd> 静音</li>
   <li><kbd>T</kbd>（战斗中会分支技能 T 时按 <kbd>Shift</kbd>+<kbd>T</kbd>）实时调参面板，<kbd>H</kbd> 显示判定框，<kbd>N</kbd> 冻结并逐帧前进</li></ul></div>
  <div><h3>触屏</h3><ul>
   <li>左半边按住拖动是摇杆，推到底就奔跑</li>
   <li>右下角是攻击（按住连打）、跳跃、后跳、翻滚和学会的技能，转职以后多出分支技能</li>
-  <li>技能键上的暗色扇形是冷却，红框表示魔力不够</li></ul>
+  <li>技能键上的暗色扇形是冷却，红框表示魔力不够</li>
+  <li>暂停菜单里能打开装备和技能</li></ul>
   <h3 style="margin-top:12px">技巧</h3><ul>
   <li>普攻出手后可以马上接技能，取消收招硬直</li>
   <li><span data-skill="A"></span>把敌人挑飞后可以继续追打，越打飞得越低</li>
@@ -494,6 +501,15 @@ body.touch .keys .kb{display:none}
 body.touch.paused #pad{display:block;z-index:9}
 body.paused #joy,body.paused #btns .b:not([data-k]){display:none}
 [data-tip]{cursor:help}
+/* K's skill panel (BACKLOG 82): two lists, the skills the hero has now and the fixed-key moves */
+.skGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 18px;text-align:left;overflow-y:auto}
+.skGrid h3{margin:0 0 6px;font-size:16px;color:#d8c9e3}
+.skList{list-style:none;margin:0;padding:0}
+.skList li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;padding:4px 0;border-bottom:1px solid rgba(216,201,227,.12)}
+.skList kbd{min-width:2em;text-align:center}
+.skList .ds{flex-basis:100%;font-size:12px;color:#b4a8c0}
+.skList li.low{opacity:.55}
+body.portrait .skGrid{grid-template-columns:minmax(0,1fr)}
 #tipHint{display:none;position:absolute;right:max(12px,env(safe-area-inset-right));bottom:calc(max(12px,env(safe-area-inset-bottom)) + 206px);margin:0;font-size:12px;color:#cbbfd6;text-shadow:0 1px 2px #000}
 /* portrait: the keys fill the right side up to the stage, so the hint goes bottom left (the joystick is hidden while paused) */
 body.portrait #tipHint{left:max(12px,env(safe-area-inset-left));right:auto;bottom:max(12px,env(safe-area-inset-bottom))}

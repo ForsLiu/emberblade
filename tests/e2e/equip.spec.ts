@@ -32,7 +32,7 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPO
     await expect(page.locator('#ovEquip')).toHaveClass(/show/);
 
     // the panel fits without scrolling: title and 返回 on screen
-    for (const sel of ['#eqTitle', '#ovEquip button[data-act="town"]']) {
+    for (const sel of ['#eqTitle', '#ovEquip button[data-act="panelBack"]']) {
       const r = (await page.locator(sel).boundingBox())!;
       expect(r.y, `${sel} top`).toBeGreaterThanOrEqual(0);
       expect(r.y + r.height, `${sel} bottom`).toBeLessThanOrEqual(vp.height);
@@ -107,7 +107,7 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPO
     await page.screenshot({ path: `${SHOTS}/${tag}_equip66_down.png` });
 
     // close and open again: nothing is 新 any more
-    await press(page, '#ovEquip button[data-act="town"]', tap);
+    await press(page, '#ovEquip button[data-act="panelBack"]', tap);
     await press(page, '#ovTown button[data-act="equip"]', tap);
     await expect(page.locator('#eqBag .mk .new')).toHaveCount(0);
 

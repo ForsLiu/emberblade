@@ -8,7 +8,8 @@ import { fill, fmt, TXT } from '../logic/text';
 import { $ } from './dom';
 import { ui } from './uiState';
 import { showOv, startGame } from './overlays';
-import { showBook, showEquip, showForge, statVars } from './town';
+import { showBook, showForge, statVars } from './town';
+import { closePanel, openPanelHere } from './panels';
 import { needsLv, needsMaster, unlocked } from '../logic/rooms';
 import { dungeonLv, heroLv, maxLv, need } from '../logic/level';
 import { forgeOpen } from '../logic/props';
@@ -126,7 +127,9 @@ export function sceneAct(a: string): boolean {
     case 'storyNext': storyNext(); return true;
     case 'town': toTown(); return true;
     case 'depart': toSelect(); return true;
-    case 'equip': showEquip(); return true;
+    case 'equip': openPanelHere('equip'); return true; // 落星镇 and the pause menu (BACKLOG 82)
+    case 'skills': openPanelHere('skills'); return true;
+    case 'panelBack': closePanel(toTown); return true;
     case 'book': showBook(); return true;
     case 'forgePanel': if (forgeOpen()) showForge(); return true;
     case 'gate': toGate(); return true;

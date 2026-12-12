@@ -53,7 +53,7 @@
   "hudRoom": "第 {room}/{rooms} 间 · {time}",
   "hudCombo": "连击",
   "hudCrit": "暴击",
-  "hudKeys": "方向键移动 · X 攻击 · 空格 跳 · C 前滚翻 · Z 后跳 · 双击方向奔跑",
+  "hudKeys": "方向键移动 · X 攻击 · 空格 跳 · C 前滚翻 · Z 后跳 · 双击方向奔跑 · I 装备 · K 技能",
   "hudDoor": "向右走进传送门结算 →",
   "hudDoorNext": "向右走进门，去下一间 →",
   "bannerRoom": "第 {room} 间",
@@ -179,6 +179,19 @@
     "zero": "清零",
     "export": "导出"
   },
+  "skillsPanel": {
+    "title": "技能",
+    "line": "鼠标移到技能名上，看技能信息。",
+    "lineTouch": "长按技能名，看技能信息。",
+    "learned": "现在会的技能",
+    "fixed": "固定键的动作",
+    "moves": [
+      { "key": "X", "name": "普攻", "desc": "普攻三连，按住不放会连续攻击。" },
+      { "key": "空格", "name": "跳跃", "desc": "空中再按 X 是空中斩。" },
+      { "key": "C", "name": "前滚翻", "desc": "向前翻滚，滚的时候无敌。" },
+      { "key": "Z", "name": "后跳", "desc": "起跳一瞬间无敌，和前滚翻共用冷却。" }
+    ]
+  },
   "ui": {
     "new": "选择角色",
     "help": "操作说明",
@@ -197,6 +210,6 @@
     "unwear": "卸下",
     "locked": "未解锁",
     "cont": "继续",
-    "book": "皮普的本子", "train": "训练场", "change": "转职"
+    "book": "皮普的本子", "train": "训练场", "change": "转职", "skills": "技能"
   }
 }

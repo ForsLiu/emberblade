@@ -1,7 +1,7 @@
 // Skill info (BACKLOG 77, docs/CLASS.md 技能栏): one DOM box that shows logic/skillInfo.ts for a skill. Desktop: while the
 // mouse is over a skill key on the skill bar, the skill card after a star core, a skill name on the 拜师 panel or a skill
 // row of the 修炼场 table (any element with `data-tip="K"` or `data-tip="K@branch"`); it goes when the mouse leaves.
-// The fight does not pause. Touch: only while paused, a long press on a skill key. The box sits at a fixed place
+// The fight does not pause. Touch: only while paused, a long press on a skill key; in K's skill panel, on a skill name (BACKLOG 82). The box sits at a fixed place
 // (BACKLOG 80, ui/tipPlace.ts): top right of the view in the fight, beside the panel, top centre on touch.
 import type { BranchId, SkillKey } from '../logic/data';
 import { isBranchId, isSkillKey } from '../logic/branch';
@@ -84,10 +84,13 @@ function show(t: Target | null): void {
 
 /** Each frame: follows the mouse (keys move and numbers change while it rests); a touch tip stays until the game resumes. */
 export function updateSkillTip(): void {
-  if (hold || (ui.touchMode && tipInfo.k)) { if (game.mode !== 'pause' || ui.curOv !== 'ovPause') { cancelHold(); show(null); } return; }
+  if (hold || (ui.touchMode && tipInfo.k)) { if (!touchTips()) { cancelHold(); show(null); } return; }
   if (ui.touchMode || !mouse.on) { if (tipInfo.k) show(null); return; }
   show(targetAt(mouse.x, mouse.y));
 }
+
+/** Touch tips work while paused (skill keys) and in K's skill panel (skill names; BACKLOG 82). */
+const touchTips = (): boolean => (game.mode === 'pause' && ui.curOv === 'ovPause') || ui.curOv === 'ovSkills';
 
 function cancelHold(): void { if (hold) { clearTimeout(hold.timer); hold = null; } }
 
@@ -95,8 +98,17 @@ function cancelHold(): void { if (hold) { clearTimeout(hold.timer); hold = null;
 function onPointerDown(e: PointerEvent): void {
   if (e.pointerType === 'mouse') return;
   cancelHold(); if (tipInfo.k) show(null);
-  if (game.mode !== 'pause') return;
-  const b = (e.target as Element | null)?.closest<HTMLElement>('.b[data-k]'), k = b?.dataset.k;
+  if (!touchTips()) return;
+  const t = e.target as Element | null;
+  if (ui.curOv === 'ovSkills') { // K's skill panel: a long press on a skill name, the box at the touch place (top centre)
+    const n = t?.closest<HTMLElement>('[data-tip]'), p = parse(n?.dataset.tip); if (!n || !p) return;
+    hold = { k: p.k, timer: window.setTimeout(() => {
+      hold = null; const r = n.getBoundingClientRect();
+      show({ ...p, r: { x: r.left, y: r.top, w: r.width, h: r.height }, at: 'touch' });
+    }, HOLD_MS) };
+    return;
+  }
+  const b = t?.closest<HTMLElement>('.b[data-k]'), k = b?.dataset.k;
   if (!b || !k || !isSkillKey(k) || b.hidden) return;
   e.preventDefault();
   hold = { k, timer: window.setTimeout(() => {

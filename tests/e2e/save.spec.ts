@@ -37,7 +37,7 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPO
       // a piece the level allows that is not worn yet (BACKLOG 66: tap it, then 穿上)
       await press('#eqBag button[data-bag]:not(.worn):not(.low)');
       await press('#eqWear');
-      await press('#ovEquip button[data-act="town"]');
+      await press('#ovEquip button[data-act="panelBack"]');
       const s = await snap(page);
       expect(s).toMatchObject({ name, branch: b, cleared: 1 });
       expect(s.worn).not.toEqual({ weapon: 0, armor: -1, trinket: -1 });

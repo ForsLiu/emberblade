@@ -24,8 +24,8 @@ function run(k: 'back' | 'roll'): { dx: number; maxZ: number } {
 }
 
 describe('前滚翻 (BACKLOG 75)', () => {
-  it('C rolls; Space and K jump; Z and L back-step', () => {
-    expect([KEYMAP.KeyC, KEYMAP.Space, KEYMAP.KeyK, KEYMAP.KeyZ, KEYMAP.KeyL]).toEqual(['roll', 'jump', 'jump', 'back', 'back']);
+  it('C rolls; Space jumps (K opens the skill panel, BACKLOG 82); Z and L back-step', () => {
+    expect([KEYMAP.KeyC, KEYMAP.Space, KEYMAP.KeyK, KEYMAP.KeyZ, KEYMAP.KeyL]).toEqual(['roll', 'jump', undefined, 'back', 'back']);
   });
 
   it('data: roll has the back-step invincibility and cancel, and covers the same distance (tune them together)', () => {
