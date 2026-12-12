@@ -18,6 +18,7 @@ for (const [tag, vp] of [['d', VIEWPORTS.desktop], ['p', VIEWPORTS.portrait]] as
     const errors = collectErrors(page, tag + ' ');
     await page.goto('./?dev&dojo&branch=blood');
     await page.waitForFunction(() => !!window.__game?.game.dojo);
+    await page.evaluate(() => window.__game.dojo.set({ lv: 20 })); // BACKLOG 72: the 修炼场 checks skill levels now (Q, W need Lv9)
     const cost = await page.evaluate(() => { const h = window.__game.hero; return Math.round(h.maxHp * window.__game.D.branches.blood.skills.Q.hp); });
     expect(cost).toBeGreaterThan(0);
     if (tag === 'd') {

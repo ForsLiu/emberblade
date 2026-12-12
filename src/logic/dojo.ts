@@ -133,13 +133,14 @@ export function clearAttrs(): void { if (!game.dojo) return; game.dojo.attrs = {
 
 /**
  * Sets the hero's level on the save copy (BACKLOG 72; 1 to the cap, EXP 0): stats follow at once, HP and MP fill up, the
- * posts that follow the hero's level take the new one.
+ * posts that follow the hero's level take the new one, the monsters put down are put down again.
  */
 export function setHeroLv(lv: number): void {
   const h = W.hero; if (!game.dojo || !Number.isFinite(lv)) return;
   save.lv = clamp(Math.round(lv), 1, maxLv()); save.exp = 0;
   syncHero(); if (h) { h.hp = h.maxHp; h.mp = h.maxMp; }
   for (const e of posts()) if (e.post!.lv === null) { const hp = e.hp; shape(e); if (e.dead) e.hp = hp; }
+  if (game.dojo.foes.length) resetFoes(); // the monsters put down come back at the new level (SPEC M3.5 14.)
 }
 
 /**

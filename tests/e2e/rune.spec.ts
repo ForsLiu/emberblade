@@ -15,6 +15,7 @@ for (const [tag, vp] of [['d', VIEWPORTS.desktop], ['p', VIEWPORTS.portrait]] as
     const errors = collectErrors(page, tag + ' ');
     await page.goto('./?dev&dojo&branch=rune');
     await page.waitForFunction(() => !!window.__game?.game.dojo);
+    await page.evaluate(() => window.__game.dojo.set({ lv: 20 })); // BACKLOG 72: the 修炼场 checks skill levels now (Q, W need Lv9)
     expect((await st(page)).branch).toBe('rune');
     await page.evaluate(() => { window.__game.dojo.set({ hero: { infMp: true, noCd: true } }); });
     const key = async (k: 'Q' | 'W') => { if (tag === 'd') await page.keyboard.press('Key' + k); else await page.locator(`[data-a="${k}"]`).tap(); };
@@ -52,6 +53,7 @@ test('d: 灵阵师 — eight 冰魂阵 with no cooldown all stay, then one 镇�
   const errors = collectErrors(page, 'd ');
   await page.goto('./?dev&dojo&branch=rune');
   await page.waitForFunction(() => !!window.__game?.game.dojo);
+  await page.evaluate(() => window.__game.dojo.set({ lv: 20 })); // BACKLOG 72: the 修炼场 checks skill levels now (Q, W need Lv9)
   await page.evaluate(() => { window.__game.dojo.set({ hero: { infMp: true, noCd: true } }); });
   for (let i = 0; i < 8; i++) {
     await place(page, -260 + i * 40);
