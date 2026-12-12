@@ -82,6 +82,13 @@ export async function press(page: Page, sel: string, tap: boolean): Promise<void
   if (tap) await page.tap(sel); else await page.click(sel);
 }
 
+/** In the equipment panel (BACKLOG 66): taps bag entry `i` to see it, then 穿上. */
+export async function wearFromBag(page: Page, i: number, tap: boolean): Promise<void> {
+  await press(page, `#eqBag button[data-bag="${i}"]`, tap);
+  await press(page, '#eqWear', tap);
+  await expect(page.locator(`#eqBag button[data-bag="${i}"]`)).toHaveClass(/worn/);
+}
+
 /** From 落星镇: 出发 → picks dungeon `i` → waits for the fight to start. */
 export async function departTo(page: Page, i = 0, tap = false): Promise<void> {
   await expect(page.locator('#ovTown')).toHaveClass(/show/);

@@ -117,7 +117,7 @@ export function setGear(slot: Slot, id: number): void {
   else {
     const q = W.D.equipment[id]; if (!q || q.slot !== slot) return;
     let i = save.bag.findIndex((b) => b.id === id);
-    if (i < 0) { save.bag.push({ id, lv: 0, fails: 0 }); i = save.bag.length - 1; }
+    if (i < 0) { save.bag.push({ id, lv: 0, fails: 0, new: false, lock: false }); i = save.bag.length - 1; }
     save.worn[slot] = i;
   }
   syncHero();

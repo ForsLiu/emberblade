@@ -120,7 +120,7 @@ describe('old saves move to nine slots (SPEC M3.5 13.)', () => {
     const old = { bag, worn: { weapon: 1, armor: 5, trinket: 9 }, cleared: 3, lv: undefined, exp: undefined, branch: 'blood' };
     load(old);
     expect([save.lv, save.exp]).toEqual([13, 0]);
-    expect(save.bag).toEqual(bag);
+    expect(save.bag).toEqual(bag.map((b) => ({ ...b, new: false, lock: false }))); // BACKLOG 66: old pieces are not 新 and not locked
     expect(save.worn).toEqual({ weapon: 1, top: 5, bottom: -1, head: -1, shoes: -1, gloves: -1, bracelet: -1, necklace: -1, ring: 9 });
     load({ ...old, worn: { weapon: 0, armor: 4, trinket: 7 } }); expect(save.worn.necklace).toBe(7);
     load({ ...old, worn: { weapon: 0, armor: -1, trinket: 8 } }); expect([save.worn.bracelet, save.worn.top]).toEqual([8, -1]);

@@ -73,8 +73,12 @@ export const W: World = { D: clone(DEFAULT_DATA), hero: null, ents: [], projs: [
 /** `noOutline`: hides status outlines (e2e compares frames with and without them; the status itself is unchanged). */
 export const dbg: { boxes: DbgBox[]; noOutline?: boolean } = { boxes: [] };
 
-/** One owned piece: `id` indexes `equipment`; `lv` is its enhance level (only weapons are enhanced; the level stays with that piece). */
-export interface BagEntry { id: number; lv: number; fails: number }
+/**
+ * One owned piece: `id` indexes `equipment`; `lv` is its enhance level (only weapons are enhanced; the level stays with
+ * that piece). `new`: not seen in the equipment panel yet; `lock`: kept from selling and breaking down (BACKLOG 66; a
+ * loaded save always has both, see gear.ts fixSave).
+ */
+export interface BagEntry { id: number; lv: number; fails: number; new?: boolean; lock?: boolean }
 /** Bag index worn in each of the nine slots (BACKLOG 63); -1 is empty (the weapon slot never is). */
 export type Worn = Record<Slot, number>;
 /** No slot worn. */
@@ -109,7 +113,7 @@ export interface Save { gold: number; bag: BagEntry[]; worn: Worn; cleared: numb
  */
 export interface Flags { rescued: Record<string, true>; cage_broken: boolean; sat_down: boolean; invitation: 'cut' | 'kept' | null; seen: string[] }
 /** A fresh save: only 守灯人的旧剑, worn. */
-export const newSave = (): Save => ({ gold: 0, bag: [{ id: 0, lv: 0, fails: 0 }], worn: { ...noWorn(), weapon: 0 }, cleared: 0, best: '', mute: false, forgot: [], forgotLog: [], started: false, finished: false, name: '', cls: 'swordsman', branch: null, lv: 1, exp: 0, flags: { rescued: {}, cage_broken: false, sat_down: false, invitation: null, seen: [] } });
+export const newSave = (): Save => ({ gold: 0, bag: [{ id: 0, lv: 0, fails: 0, new: false, lock: false }], worn: { ...noWorn(), weapon: 0 }, cleared: 0, best: '', mute: false, forgot: [], forgotLog: [], started: false, finished: false, name: '', cls: 'swordsman', branch: null, lv: 1, exp: 0, flags: { rescued: {}, cage_broken: false, sat_down: false, invitation: null, seen: [] } });
 export const save: Save = newSave();
 
 export type SfxName = 'lvup' | 'swing' | 'heavy' | 'hit' | 'crit' | 'hurt' | 'jump' | 'land' | 'skill' | 'boom' | 'slam' | 'coin' | 'pick' | 'equip' | 'clear' | 'fail' | 'roar' | 'brk';

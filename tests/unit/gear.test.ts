@@ -118,7 +118,7 @@ describe('fixSave', () => {
   it('converts a save from before 09 (bag of ids, equip, lv)', () => {
     Object.assign(save, { worn: undefined });
     load({ equip: 2, lv: 3, bag: [0, 2, 1] });
-    expect(save.bag).toEqual([{ id: 0, lv: 0, fails: 0 }, { id: 2, lv: 3, fails: 0 }, { id: 1, lv: 0, fails: 0 }]);
+    expect(save.bag).toEqual([{ id: 0, lv: 0, fails: 0, new: false, lock: false }, { id: 2, lv: 3, fails: 0, new: false, lock: false }, { id: 1, lv: 0, fails: 0, new: false, lock: false }]);
     expect(save.worn).toEqual({ ...noWorn(), weapon: 1 });
     expect('equip' in save).toBe(false);
     expect([save.lv, save.exp]).toEqual([1, 0]); // that `lv` was the weapon's, not the hero's level (BACKLOG 61): no first clear, Lv 1
@@ -126,20 +126,20 @@ describe('fixSave', () => {
 
   it('old save without a bag gets one with the worn weapon', () => {
     load({ equip: 2, lv: 1, bag: undefined });
-    expect(save.bag).toEqual([{ id: 2, lv: 1, fails: 0 }]);
+    expect(save.bag).toEqual([{ id: 2, lv: 1, fails: 0, new: false, lock: false }]);
     expect(save.worn.weapon).toBe(0);
   });
 
   it('drops invalid entries, clamps levels and fixes slots pointing at the wrong piece', () => {
     load({ bag: [{ id: 1, lv: 99 }, 'x', { id: -1, lv: 0 }, { id: 420 }, { id: 4, lv: -3 }], worn: { weapon: 4, armor: 0, trinket: 7 } });
-    expect(save.bag).toEqual([{ id: 1, lv: 12, fails: 0 }, { id: 4, lv: 0, fails: 0 }]);
+    expect(save.bag).toEqual([{ id: 1, lv: 12, fails: 0, new: false, lock: false }, { id: 4, lv: 0, fails: 0, new: false, lock: false }]);
     // old index 4 (armor) moved to 1, so the weapon falls back to the first weapon in the bag; armor index 0 is a weapon
     expect(save.worn).toEqual({ ...noWorn(), weapon: 0 });
   });
 
   it('worn indices follow their pieces when invalid entries before them are dropped', () => {
     load({ bag: ['x', { id: 2, lv: 1 }, { id: 990 }, { id: 5, lv: 0 }], worn: { weapon: 1, armor: 3, trinket: -1 } });
-    expect(save.bag).toEqual([{ id: 2, lv: 1, fails: 0 }, { id: 5, lv: 0, fails: 0 }]);
+    expect(save.bag).toEqual([{ id: 2, lv: 1, fails: 0, new: false, lock: false }, { id: 5, lv: 0, fails: 0, new: false, lock: false }]);
     expect(save.worn).toEqual({ ...noWorn(), weapon: 0, top: 1 });
   });
 
@@ -150,7 +150,7 @@ describe('fixSave', () => {
 
   it('a bag without any weapon gets the first weapon, worn', () => {
     load({ bag: [{ id: 4, lv: 0 }], worn: { weapon: 0, armor: 0, trinket: -1 } });
-    expect(save.bag).toEqual([{ id: 0, lv: 0, fails: 0 }, { id: 4, lv: 0, fails: 0 }]);
+    expect(save.bag).toEqual([{ id: 0, lv: 0, fails: 0, new: false, lock: false }, { id: 4, lv: 0, fails: 0, new: false, lock: false }]);
     expect(save.worn).toEqual({ ...noWorn(), weapon: 0, top: 1 });
   });
 });

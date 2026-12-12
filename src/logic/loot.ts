@@ -56,7 +56,7 @@ export function pickup(it: Item): void {
   else if (it.k === 'eq') {
     // Into the bag; wearing it is done in 落星镇
     const q = W.D.equipment[it.v]; if (!q) return;
-    save.bag.push({ id: it.v, lv: 0, fails: 0 }); game.loot.push(it.v); recordLoot(it.v);
+    save.bag.push({ id: it.v, lv: 0, fails: 0, new: true, lock: false }); game.loot.push(it.v); recordLoot(it.v);
     msg(fmt(TXT.bagGet, { tier: tierName(q.tier), name: q.name }), TIER_COL[q.tier]); sfx('equip');
     writeSave();
   }
