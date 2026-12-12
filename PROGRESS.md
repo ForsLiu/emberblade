@@ -521,7 +521,7 @@
 
 ## 2026-12-12 · 80 技能信息框固定位置
 - 做了什么：新 `src/ui/tipPlace.ts`（纯函数 `tipPlace`，输入里没有键和主角）：战斗画面里（技能栏的键、技能卡）固定在游戏画面右上角，右边和顶边留 6 像素，1280 宽时在首领血条右边；面板里（拜师、转职、修炼场表格，`data-tip` 所在的 `.panel` 或 `#dojo`）固定在面板右边、顶边对齐，右边放不下放左边，两边都放不下放空的多的一边；手机暂停长按固定在画面上方正中（竖屏在主角条下面）；都限制在窗口里。`src/ui/skillTip.ts` 去掉躲主角的那套（`heroBox`、换边、挪到角上）。
-- 怎么验证的：新 `tests/unit/tipplace.test.ts`（5 条：右上角对不同高度同一个锚点、1280 宽在首领血条右边；面板右边、左边、两边都放不下；上方正中；小窗口限制在里面）。`tests/e2e/skilltip.spec.ts`：电脑上依次移到 Q、W、A 三个键，位置只有一个、在右上角；修炼场表格移到两行，位置相同、顶边对齐、不压面板；横屏和竖屏长按在上方正中。原来“信息框不压主角”的断言删掉：项目主人 2026-12-12 定了不为躲主角换边（`docs/CLASS.md` 技能栏）。`tests/e2e/change.spec.ts` 电脑上转职界面移到两派的技能名，位置相同。`npm run check` 通过；`npm run e2e` 结果见 PR。看过的截图：d_skilltip_Q、d_skilltip_W、d_skilltip_A、d_skilltip_table、l_skilltip_pause、p_skilltip_pause、d_change_tip。
+- 怎么验证的：新 `tests/unit/tipplace.test.ts`（5 条：右上角对不同高度同一个锚点、1280 宽在首领血条右边；面板右边、左边、两边都放不下；上方正中；小窗口限制在里面）。`tests/e2e/skilltip.spec.ts`：电脑上依次移到 Q、W、A 三个键，位置只有一个、在右上角；修炼场表格移到两行，位置相同、顶边对齐、不压面板；横屏和竖屏长按在上方正中。原来“信息框不压主角”的断言删掉：项目主人 2026-12-12 定了不为躲主角换边（`docs/CLASS.md` 技能栏）。`tests/e2e/change.spec.ts` 电脑上转职界面移到两派的技能名，位置相同。`npm run check` 通过；`npm run e2e` 109 个全部通过（29.3 分钟）。看过的截图：d_skilltip_Q、d_skilltip_W、d_skilltip_A、d_skilltip_table、l_skilltip_pause、p_skilltip_pause、d_change_tip。
 - 审查：reviewer 第一轮不通过（PROGRESS、BACKLOG 没补；建议表格断言比贴着面板的那条边、改注释），都已改。
 - 玩家能看到的变化：鼠标在技能栏几个键之间移动，信息框停在画面右上角不动；面板里停在面板旁边；手机暂停长按在画面上方正中。
 - 遗留问题 / 下一步：默认做法见 Q73（横屏暂停时压住暂停标题、转职面板太宽两边放不下）。下一步做 81（法阵不设上限）。
