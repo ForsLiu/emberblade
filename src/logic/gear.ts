@@ -65,7 +65,7 @@ export function fixSave(): void {
   const moved = new Map<number, number>();
   raw.forEach((v, i) => {
     const id = typeof v === 'number' ? v : (v && typeof v === 'object' ? (v as BagEntry).id : NaN);
-    if (Number.isInteger(id) && id >= 0 && id < n) { moved.set(i, bag.length); const o = typeof v === 'object' ? (v as BagEntry) : null; bag.push({ id, lv: clamp(o ? int(o.lv) : 0, 0, max), fails: Math.max(0, o ? int(o.fails) : 0) }); }
+    if (Number.isInteger(id) && id >= 0 && id < n) { moved.set(i, bag.length); const o = typeof v === 'object' ? (v as BagEntry) : null; bag.push({ id, lv: clamp(o ? int(o.lv) : 0, 0, max), fails: Math.max(0, o ? int(o.fails) : 0), new: o?.new === true, lock: o?.lock === true }); }
   });
   // saves from before BACKLOG 63 have three slots: armor → 上装, a trinket → the slot that piece has now
   const old = (s.worn && typeof s.worn === 'object' ? s.worn : {}) as Record<string, unknown>, worn = noWorn();
@@ -76,7 +76,7 @@ export function fixSave(): void {
     // Old save: the worn weapon id and its level
     const id = clamp(int(s.equip), 0, n - 1);
     let i = bag.findIndex((b) => b.id === id);
-    if (i < 0) { bag.unshift({ id, lv: 0, fails: 0 }); i = 0; }
+    if (i < 0) { bag.unshift({ id, lv: 0, fails: 0, new: false, lock: false }); i = 0; }
     bag[i].lv = clamp(int((s as { lv?: unknown }).lv), 0, max);
     Object.assign(worn, noWorn(), { weapon: i });
     delete (s as { lv?: unknown }).lv; // that `lv` was the weapon's; the hero's level comes from the first clears below (BACKLOG 61)
@@ -89,7 +89,7 @@ export function fixSave(): void {
   }
   if (worn.weapon < 0) {
     let i = bag.findIndex((b) => E[b.id].slot === 'weapon');
-    if (i < 0) { const id = E.findIndex((e) => e.slot === 'weapon'); if (id >= 0) { bag.unshift({ id, lv: 0, fails: 0 }); for (const k of SLOTS) if (worn[k] >= 0) worn[k]++; i = 0; } }
+    if (i < 0) { const id = E.findIndex((e) => e.slot === 'weapon'); if (id >= 0) { bag.unshift({ id, lv: 0, fails: 0, new: false, lock: false }); for (const k of SLOTS) if (worn[k] >= 0) worn[k]++; i = 0; } }
     worn.weapon = i;
   }
   save.bag = bag; save.worn = worn;

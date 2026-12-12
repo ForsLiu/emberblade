@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { collectErrors, enterDungeon, newMobilePage, openGame, SHOTS, VIEWPORTS } from './helpers';
+import { collectErrors, enterDungeon, newMobilePage, openGame, SHOTS, VIEWPORTS, wearFromBag } from './helpers';
 
 // BACKLOG 09: 落星镇 has 装备 (nine slots, click a bag entry to wear it) and 强化 (the worn weapon; the level stays with it).
 
@@ -28,31 +28,36 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPO
     await expect(page.locator('#eqSlots [data-slot]')).toHaveText([/武器.*守灯人的旧剑/, /上装.*空/, /下装.*空/, /头盔.*空/, /鞋子.*空/, /手套.*空/, /手镯.*空/, /项链.*空/, /戒指.*空/]);
     await expect(page.locator('#eqStats')).toContainText(`力量 ${s0.stats.str}`);
     await expect(page.locator('#eqBag button')).toHaveCount(s0.bag.length);
-    await expect(page.locator('#eqBag button[data-bag="0"]')).toBeDisabled();
-    // above the hero's level: greyed with 需要 Lv 10
-    await expect(page.locator(`#eqBag button[data-bag="${hi}"]`)).toBeDisabled();
+    await expect(page.locator('#eqBag button[data-bag="0"]')).toHaveClass(/worn/);
+    // above the hero's level: greyed with 需要 Lv 10, and 穿上 is greyed too (BACKLOG 66)
+    await expect(page.locator(`#eqBag button[data-bag="${hi}"]`)).toHaveClass(/low/);
     await expect(page.locator(`#eqBag button[data-bag="${hi}"]`)).toContainText('需要 Lv 10');
+    await press(page, `#eqBag button[data-bag="${hi}"]`, tap);
+    await expect(page.locator('#eqWear')).toBeDisabled();
+    await expect(page.locator('#eqWear')).toHaveText('需要 Lv 10');
 
     // Wear the other weapon: physical attack changes on the panel and in the game — (50 + 6 × 5) × 高级 1.15 = 92
     const D = await page.evaluate(() => window.__game.D.equipment.map((e: any) => ({ name: e.name, slot: e.slot })));
-    await press(page, `#eqBag button[data-bag="${wi}"]`, tap);
+    await wearFromBag(page, wi, tap);
     const s1 = await st(page);
     expect(s1.worn.weapon).toBe(wi);
     expect(s1.atk).toBeCloseTo(92, 6);
     expect(s1.atk).not.toBeCloseTo(s0.atk, 6);
     await expect(page.locator('#eqStats')).toContainText(`物理攻击 ${Math.round(s1.atk)}`);
     await expect(page.locator('#eqSlots [data-slot="weapon"]')).toContainText(D[s0.bag[wi]].name);
-    await expect(page.locator(`#eqBag button[data-bag="${wi}"]`)).toBeDisabled();
-    await expect(page.locator('#eqBag button[data-bag="0"]')).toBeEnabled();
+    await expect(page.locator(`#eqBag button[data-bag="${wi}"]`)).toHaveClass(/worn/);
+    await expect(page.locator('#eqBag button[data-bag="0"]')).not.toHaveClass(/worn/);
 
     // A top adds HP (补丁皮甲: 30 + 12 × 1 = 42); take it off again
     const hp1 = s1.maxHp;
-    await press(page, `#eqBag button[data-bag="${ai}"]`, tap);
+    await wearFromBag(page, ai, tap);
     expect((await st(page)).maxHp).toBe(hp1 + 42);
     await page.screenshot({ path: `${SHOTS}/${tag}_equip.png` });
-    await press(page, '#eqSlots button[data-unwear="top"]', tap);
+    // tapping a worn slot shows that piece with 卸下 (BACKLOG 66)
+    await press(page, '#eqSlots [data-slot="top"]', tap);
+    await press(page, '#eqDetail button[data-unwear="top"]', tap);
     expect((await st(page)).maxHp).toBe(hp1);
-    await press(page, `#eqBag button[data-bag="${ai}"]`, tap);
+    await wearFromBag(page, ai, tap);
 
     // Forge the new weapon once (first levels always succeed), then switch back: the old sword is still +0
     await page.evaluate(() => { window.__game.save.gold = 5000; window.__game.flags({ rescued: { bruno: true } }); }); // forge open (BACKLOG 26)
@@ -69,10 +74,10 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPO
     expect((await st(page)).lvs[wi]).toBe(1);
     await press(page, '#ovForge button[data-act="town"]', tap);
     await press(page, '#ovTown button[data-act="equip"]', tap);
-    await press(page, '#eqBag button[data-bag="0"]', tap);
+    await wearFromBag(page, 0, tap);
     expect((await st(page)).wlv).toBe(0);
     await expect(page.locator(`#eqBag button[data-bag="${wi}"]`)).toContainText(`+1 ${D[s0.bag[wi]].name}`);
-    await press(page, `#eqBag button[data-bag="${wi}"]`, tap);
+    await wearFromBag(page, wi, tap);
     const s2 = await st(page);
     expect(s2.wlv).toBe(1);
 

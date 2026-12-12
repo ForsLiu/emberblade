@@ -217,25 +217,68 @@ body.portrait .pnote{display:block}
 .forge{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#130f19}
 .forge p{margin:0}
 #fMsg{min-height:1.5em;color:var(--amber);margin-top:6px}
-.slots{display:grid;gap:4px;margin:10px 0}
-.slots div{display:grid;grid-template-columns:3em minmax(0,1.3fr) minmax(0,1fr) auto;align-items:center;gap:8px;min-height:34px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:#130f19}
-.slots .sl{color:#a393b0;font-size:14px}
-.slots small{color:#c4b5d0;font-size:12px;white-space:nowrap}
-.slots b{word-break:keep-all;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-/* wide screens: the nine slots in two columns so the bag and 返回 fit (BACKLOG 63) */
-@media (min-width:1000px) and (min-height:521px){#ovEquip .slots{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#ovEquip .slots div{grid-template-columns:2.6em minmax(0,1fr) auto}#ovEquip .slots small{display:none}}
-.eqStats{text-align:center;line-height:1.45;margin:4px 0}
-.eqStats .main{color:#efe6d8}
-.eqStats .res{color:#c4b5d0;font-size:12px}
+/* 装备 panel (BACKLOG 66, docs/ART.md 装备面板): slots around the hero | chosen piece + stats | bag; only the columns scroll */
+#ovEquip .panel{width:min(1120px,100%);display:flex;flex-direction:column;overflow:hidden}
+#ovEquip h2{margin:0 0 6px;text-align:center}
+.eqGrid{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1.25fr);gap:12px;align-items:stretch}
+.eqGrid>*{min-height:0;overflow-y:auto;touch-action:pan-y}
+#eqSlots{display:grid;grid-template-columns:auto auto auto;gap:6px;align-items:center;align-content:start}
+#eqSlots .col{display:grid;gap:4px}
+#eqSlots .slot{display:flex;align-items:center;gap:6px;width:8.6em;min-height:38px;padding:3px 6px;border:1px solid var(--line);border-radius:8px;background:#130f19;text-align:left;cursor:pointer;color:inherit;font:inherit}
+#eqSlots .slot:not([data-i]){cursor:default}
+#eqSlots .st{display:flex;flex-direction:column;min-width:0;line-height:1.2}
+#eqSlots .sl{font-size:11px;color:#a393b0}
+#eqSlots b{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.eqHero{width:66px;height:84px;image-rendering:pixelated}
+.gi{position:relative;flex:none;width:28px;height:28px}
+.gi canvas{display:block;width:28px;height:28px;image-rendering:pixelated}
+.gi small{position:absolute;right:2px;bottom:1px;font-size:9px;line-height:1;color:#efe6d8;text-shadow:0 0 2px #000,0 0 2px #000}
+:is(.slot,.bag button).sel{border-color:#b08d57;box-shadow:inset 0 0 0 1px #b08d57}
+.eqMid{display:flex;flex-direction:column;gap:8px}
+.eqStats{margin:0}
+.eqStats .main{display:grid;gap:1px;width:100%;padding:4px 8px;border:0;border-radius:8px;background:#130f19;color:#efe6d8;text-align:left;font:inherit;font-size:14px;cursor:default}
+.eqStats .res{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px 10px;padding:4px 8px;color:#c4b5d0;font-size:12px;line-height:1.4}
+.eqDetail{border:1px solid #b08d57;border-radius:10px;padding:6px 10px;background:#130f19;font-size:13px}
+.eqDetail .nm{display:block}
+.eqDetail .bn{color:#c4b5d0;font-size:12px}
+.eqDetail .ds{color:#8a7f96;font-size:12px}
+.eqDetail .cmp{display:flex;flex-wrap:wrap;gap:0 10px;margin-top:3px;font-size:12px}
+.cmp .up{color:#3fcf6e}.cmp .down{color:#c0505f}
+.eqDetail .acts{display:flex;gap:8px;margin-top:6px}
+.eqDetail .acts button,.bagTools button{min-height:34px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:#261d31;cursor:pointer;font-size:14px}
+.eqDetail .acts button:disabled{opacity:.5;cursor:default}
+.eqGrid>.bagCol{display:flex;flex-direction:column;gap:6px;overflow:hidden}
+.bagTools{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
+.bagTools h3{margin:0 6px 0 0}
+.bagTools .lb,.bagTools label{font-size:12px;color:#a393b0}
+.bagTools button{min-height:30px;padding:0 9px;font-size:13px}
+.bagTools button.on{border-color:#b08d57;color:#ffd9a0}
+.bagTools select{min-height:30px;border-radius:8px;border:1px solid var(--line);background:#261d31;color:inherit;font:inherit;font-size:13px}
+.bag{flex:1 1 auto;min-height:0;list-style:none;margin:0;padding:0;display:grid;align-content:start;gap:4px;overflow:auto;touch-action:pan-y}
+.bag li.none{color:#8a7f96;font-size:14px}
+.bag button{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;padding:3px 8px;text-align:left;border-radius:10px;border:1px solid var(--line);background:#261d31;cursor:pointer;color:inherit;font:inherit}
 .bag button.low{opacity:.5}
-.slots small{overflow:hidden;text-overflow:ellipsis}
-.slots button{min-height:32px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:#261d31;cursor:pointer;font-size:14px}
-.bag{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:38vh;overflow:auto;touch-action:pan-y}
-.bag button{display:block;width:100%;min-height:44px;padding:6px 12px;text-align:left;border-radius:10px;border:1px solid var(--line);background:#261d31;cursor:pointer}
-.bag button:disabled{background:#1a1422;border-color:#5a4a2a;cursor:default;opacity:.6}
-.bag .nm{display:block;font-weight:700}
-.bag .bn{display:block;font-size:13px;color:#c4b5d0}
-.bag .ds{display:block;font-size:12px;color:#8a7f96}
+.bag button.worn{background:#1a1422}
+.bag .tx{flex:1;min-width:0}
+.bag .nm{display:block;font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bag .bn{display:block;font-size:12px;color:#c4b5d0}
+.bag .need{padding:0 4px;border-radius:4px;background:#efe3c8;color:#6e1a2a;font-weight:700}
+.mk{display:flex;align-items:center;gap:5px;flex:none}
+.mk .new{width:8px;height:8px;border-radius:50%;background:#ffd36b;box-shadow:0 0 4px #ffd36b}
+.mk .fit::before{content:"\2713";color:#b08d57;font-style:normal;font-weight:700;font-size:15px}
+/* portrait: slots, stats (the result stats fold under the main ones), bag, one above the other */
+body.portrait #ovEquip .panel{padding:10px 10px}
+body.portrait .eqGrid{display:flex;flex-direction:column;gap:8px}
+body.portrait .eqGrid>#eqSlots{flex:none;overflow:visible}
+body.portrait .eqGrid>.eqMid{flex:0 1 auto;max-height:40%}
+body.portrait .eqGrid>.bagCol{flex:1 1 140px;min-height:140px}
+body.portrait #eqSlots{justify-content:center}
+body.portrait #eqSlots .slot{width:9.4em;min-height:34px}
+body.portrait .eqHero{width:44px;height:56px}
+body.portrait .eqStats .main{grid-template-columns:repeat(5,auto);justify-content:space-between;cursor:pointer;font-size:13px}
+body.portrait .eqStats .main::after{content:"\25BE";color:#b08d57}
+body.portrait .eqStats:not(.fold) .main::after{content:"\25B4"}
+body.portrait .eqStats.fold .res{display:none}
 .keys{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 22px}
 .keys h3{margin:0 0 4px;font-size:17px;color:var(--amber)}
 .keys ul{margin:0;padding-left:1.1em}
@@ -299,10 +342,14 @@ body[data-bg=town] :is(#ovTown,#ovSelect,#ovEquip,#ovForge,#ovBook,#ovStory){jus
 body[data-bg=town] :is(#ovTown,#ovSelect,#ovEquip,#ovForge,#ovBook,#ovStory) .panel{width:min(560px,50%)}
 /* short landscape screens (phones): the 落星镇 menu goes up under the system buttons so its lower edge clears the heads on the street (BACKLOG 54) */
 @media (max-height:500px){body:not(.portrait)[data-bg=town] #ovTown{align-items:flex-start;padding-top:max(56px,env(safe-area-inset-top))}body:not(.portrait)[data-bg=town] #ovTown .row{gap:8px}body:not(.portrait)[data-bg=town] #ovTown .row button{min-height:38px}body:not(.portrait)[data-bg=town] #ovTown p.small{margin:4px 0}body:not(.portrait)[data-bg=town] #townMeta{font-size:12px;line-height:1.3}}
-body[data-bg=town] #ovEquip .panel{width:min(860px,56%)}
+body[data-bg=town] #ovEquip .panel{width:min(1120px,96%)}
+body[data-bg=town] #ovEquip{justify-content:center}
 body[data-bg=sky] :is(#ovStory,#ovCredits){background:rgba(9,6,13,.35)}
 body.portrait[data-bg=town] :is(#ovTown,#ovSelect,#ovEquip,#ovForge,#ovBook,#ovStory){justify-content:center;align-items:flex-start;padding-top:calc(var(--stageH,220px) + 12px);background:linear-gradient(rgba(9,6,13,0) 30%,rgba(9,6,13,.9) 46%)}
 body.portrait[data-bg=town] :is(#ovTown,#ovSelect,#ovEquip,#ovForge,#ovBook,#ovStory) .panel{width:100%;max-height:calc(100% - 4px)}
+/* the equipment panel needs the whole portrait screen (BACKLOG 66): it starts under the menu button and covers the street */
+body.portrait[data-bg=town] #ovEquip{padding-top:calc(env(safe-area-inset-top,0px) + 50px);background:rgba(9,6,13,.88)}
+body.portrait[data-bg=town] #ovEquip .panel{height:100%}
 /* 皮普的本子 (BACKLOG 35): two columns, people lit and things forgotten */
 .book{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 16px;margin-top:8px}
 .book h3{margin:0 0 4px;font-size:16px;color:#d8c9e3}
@@ -311,20 +358,17 @@ body.portrait[data-bg=town] :is(#ovTown,#ovSelect,#ovEquip,#ovForge,#ovBook,#ovS
 /* touch: the help page only explains touch controls */
 body.touch .keys{grid-template-columns:minmax(0,1fr)}
 body.touch .keys .kb{display:none}
-/* short landscape screens: equipment slots and the bag side by side so the title and 返回 fit without scrolling */
+/* short landscape screens: a tighter equipment panel so the title and 返回 fit without scrolling */
 @media (max-height:520px) and (min-width:600px){
- #ovEquip .panel{width:min(860px,100%);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:16px;padding:10px 16px}
- #ovEquip h2,#ovEquip #eqStats,#ovEquip .row{grid-column:1/-1}
- #ovEquip h2{margin-bottom:2px}
- #ovEquip .row{margin-top:8px}
- #ovEquip .slots{grid-column:1;grid-row:3;align-content:start;margin:6px 0 0;max-height:calc(100vh - 215px);overflow-y:auto}
- #ovEquip .slots div{min-height:28px;grid-template-columns:3em minmax(0,1fr) auto}
- #ovEquip .slots small{display:none}
- #ovEquip .eqStats .res{font-size:11px;line-height:1.3}
- #ovEquip .bagCol{grid-column:2;grid-row:3}
- #ovEquip .bag{max-height:calc(100vh - 245px);min-height:88px}
- #ovEquip .lootT{margin-top:6px}
- body[data-bg=town] #ovEquip .panel{width:min(860px,68%)}
+ #ovEquip .panel{padding:8px 12px}
+ #ovEquip h2{font-size:20px;margin-bottom:12px}
+ #ovEquip .row{margin-top:6px}
+ #eqSlots .slot{min-height:30px;width:7.6em;padding:1px 5px}
+ #eqSlots .col{gap:3px}
+ .eqHero{width:44px;height:56px}
+ .eqStats .main{font-size:12px}
+ .eqStats .res{font-size:11px;line-height:1.3}
+ .bag button{min-height:34px}
  #ovForge .panel{padding:12px 16px}
  /* result and help: tighter type so 回落星镇 / 返回 stay on screen */
  .panel{padding:10px 16px}
@@ -365,10 +409,12 @@ body.touch .keys .kb{display:none}
 <div class="ov" id="ovSelect"><div class="panel" style="text-align:center"><h2 id="selTitle"></h2><div class="row" id="dgList"></div><div class="row"><button data-act="town" data-t="back"></button></div></div></div>
 <div class="ov" id="ovCredits"><div class="panel credits" style="text-align:center"><h2 id="crTitle"></h2><div id="crList"></div><div class="row"><button class="pri" data-act="title" data-t="title"></button></div></div></div>
 <div class="ov" id="ovEquip"><div class="panel">
- <h2 id="eqTitle" style="text-align:center"></h2>
- <div class="small eqStats" id="eqStats"></div>
- <div class="slots" id="eqSlots"></div>
- <div class="bagCol"><h3 id="eqBagTitle" class="lootT"></h3><ul class="bag" id="eqBag"></ul></div>
+ <h2 id="eqTitle"></h2>
+ <div class="eqGrid">
+  <div id="eqSlots"></div>
+  <div class="eqMid"><div class="eqDetail" id="eqDetail" hidden></div><div class="eqStats" id="eqStats"></div></div>
+  <div class="bagCol"><div class="bagTools"><h3 id="eqBagTitle" class="lootT"></h3><span id="eqSort"></span><label><span id="eqFilterL"></span> <select id="eqFilter"></select></label></div><ul class="bag" id="eqBag"></ul></div>
+ </div>
  <div class="row"><button class="pri" data-act="town" data-t="back"></button></div>
 </div></div>
 <div class="ov" id="ovForge"><div class="panel">

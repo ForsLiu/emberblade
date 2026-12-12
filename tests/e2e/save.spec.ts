@@ -34,7 +34,9 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPO
       await press('#rNext');
       await expect(page.locator('#ovTown')).toHaveClass(/show/);
       await press('#ovTown button[data-act="equip"]');
-      await press('#eqBag button[data-bag]:not([disabled])');
+      // a piece the level allows that is not worn yet (BACKLOG 66: tap it, then 穿上)
+      await press('#eqBag button[data-bag]:not(.worn):not(.low)');
+      await press('#eqWear');
       await press('#ovEquip button[data-act="town"]');
       const s = await snap(page);
       expect(s).toMatchObject({ name, branch: b, cleared: 1 });

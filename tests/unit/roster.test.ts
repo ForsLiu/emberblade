@@ -28,13 +28,15 @@ describe('old save', () => {
     loadSave();
     expect(roster.cur).toBe(0);
     expect(roster.data.slots[0]).toEqual(old);
-    expect({ ...save }).toEqual(old);
+    // the live save is repaired: every old piece gets new and lock false (BACKLOG 66)
+    const fixed = { ...old, bag: old.bag.map((b) => ({ ...b, new: false, lock: false })) };
+    expect({ ...save }).toEqual(fixed);
     expect(roster.data.slots.slice(1).every((s) => s === null)).toBe(true);
     expect(roster.data.mute).toBe(true);
     expect(continueSlot()).toBe(0);
     // writing keeps it in slot 1 and does not touch the old key
     writeSaveToStorage();
-    expect(JSON.parse(store[ROSTER_KEY]).slots[0]).toEqual(old);
+    expect(JSON.parse(store[ROSTER_KEY]).slots[0]).toEqual(fixed);
     expect(JSON.parse(store[OLD_SAVE_KEY])).toEqual(old);
   });
   it('no save, or one never started, gives an empty roster and no 继续', () => {

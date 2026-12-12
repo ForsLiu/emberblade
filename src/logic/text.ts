@@ -51,6 +51,7 @@ export const TextSchema = z.object({
   bookTitle: s, bookLine: s, bookLit: s, bookForgot: s, bookEmpty: s,
   /** 装备 and 强化 panels in 落星镇 (BACKLOG 09). */
   equipTitle: s, forgeTitle: s, slots: z.record(z.enum(SLOTS), s), slotEmpty: s, itemLv: s, bagTitle: s, wornTag: s,
+  bag: z.object({ sort: s, filter: s, sorts: z.object({ slot: s, tier: s, lv: s }), all: s, fits: s, new: s, wear: s, lock: s, unlock: s, empty: s }),
   /** Stat names (BACKLOG 63, docs/STORY.md M3.5 用的文案·装备和属性) and how a stat is written: "力量 23", "暴击率 3.6%", "力量 +3". */
   statNames: z.record(z.enum(STAT_KEYS), s), statVal: s, statValPct: s, statPlus: s, statPlusPct: s,
   /** Fixed labels of index.html buttons and headings, filled into `data-t="key"` elements at startup. */

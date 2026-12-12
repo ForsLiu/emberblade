@@ -141,7 +141,7 @@ export function installDebugApi(win: { __game?: unknown }): void {
     /** BACKLOG 61: adds EXP (levelling up as usual) and saves; returns the level. */
     exp(n: number): number { gainExp(n, 'kill'); writeSave(); return save.lv; },
     /** BACKLOG 63: puts a piece (by name) in the bag, not worn, and saves; returns its bag index (-1 for an unknown name). */
-    give(name: string): number { const id = W.D.equipment.findIndex((e) => e.name === name); if (id < 0) return -1; save.bag.push({ id, lv: 0, fails: 0 }); writeSave(); return save.bag.length - 1; },
+    give(name: string): number { const id = W.D.equipment.findIndex((e) => e.name === name); if (id < 0) return -1; save.bag.push({ id, lv: 0, fails: 0, new: true, lock: false }); writeSave(); return save.bag.length - 1; },
     addGold(n: number): number { save.gold = Math.max(0, save.gold + Math.round(n)); writeSave(); return save.gold; },
     /** Auto-fight on or off. `guard` (default true) keeps HP at 50% or more; `style` 'walk' plays with real inputs (BACKLOG 23); `story` false walks past grey statues (BACKLOG 26). */
     auto(on = true, opts: { guard?: boolean; skillRate?: number; style?: BotStyle; story?: boolean } = {}): void {

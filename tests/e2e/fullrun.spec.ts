@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { collectErrors, cutInvitation, departTo, keepInvitation, newMobilePage, openGame, pickMaster, SHOTS, tryMasters, VIEWPORTS, walkTo } from './helpers';
+import { collectErrors, cutInvitation, departTo, keepInvitation, newMobilePage, openGame, pickMaster, SHOTS, wearFromBag, tryMasters, VIEWPORTS, walkTo } from './helpers';
 
 // BACKLOG 61: before each dungeon whose entry level is not reached yet, the real buttons replay the highest open one until
 // it is (logged per screen).
@@ -166,7 +166,7 @@ for (const { tag, vp, tap, seed, name, sit, letter, branch } of RUNS) {
     expect(pick, 'a dropped piece other than 守灯人的旧剑 that fits the level').toBeGreaterThan(0);
     await press('#ovTown button[data-act="equip"]');
     await expect(page.locator('#ovEquip')).toHaveClass(/show/);
-    await press(`#eqBag button[data-bag="${pick}"]`);
+    await wearFromBag(page, pick, tap);
     const s1 = await st(page);
     expect(Object.values(s1.worn), 'the dropped piece is worn').toContain(pick);
     // all the stats: a Lv1 ring (BACKLOG 65 drops them in 黑泥洼) gives only cooldown reduction, not attack, HP or crit
