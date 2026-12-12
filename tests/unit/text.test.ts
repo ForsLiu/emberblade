@@ -70,7 +70,7 @@ describe('data/text.json', () => {
     const filled: Record<string, string[]> = {
       titleMeta: ['gold', 'lv', 'weapon', 'best'], resultComboValue: ['n'], fallForgot: ['thing'],
       forgeMax: ['lv', 'weapon'], forgeNext: ['lv', 'weapon', 'next', 'rate', 'fails', 'cost', 'gold'], forgeOk: ['lv', 'bonus'], forgeFails: ['n'],
-      bagGet: ['tier', 'name'], lootItem: ['tier', 'name'], hudGold: ['gold'], hudRoom: ['room', 'rooms', 'time'],
+      bagGet: ['tier', 'name'], lootItem: ['tier', 'name'], hudGold: ['gold'], hudRoom: ['room', 'rooms', 'time'], hudCircles: ['count'],
       bannerRoom: ['room'], bannerWave: ['wave'], bannerBoss: ['name'], bannerRage: ['name'], bannerBossDown: ['name'],
       townMeta: ['gold', 'atk', 'hp', 'crit', 'bag'], itemLv: ['lv', 'name'], statVal: ['name', 'v'], statValPct: ['name', 'v'], statPlus: ['name', 'v'], statPlusPct: ['name', 'v'],
       skillLearned: ['name'], skillTry: ['key'], skillTryTouch: ['key'],

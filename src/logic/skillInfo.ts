@@ -125,7 +125,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   const C = b ? W.D.branches[b]?.core?.circle : undefined;
   if (s.circle) {
     if (s.circle.freeze && C) push(fill(T.freeze, { 秒: num(C.tick), 百分比: num(s.circle.freeze * 100, 1) }));
-    if (C) { push(fill(T.circle, { 秒: num(C.life), 个数: C.max })); if (C.inBuff) push(fill(T.inBuff, { 百分比: num(C.inBuff * 100, 1) })); }
+    if (C) { push(fill(T.circle, { 秒: num(C.life) })); if (C.inBuff) push(fill(T.inBuff, { 百分比: num(C.inBuff * 100, 1) })); }
   }
   if (s.detonate) push(T.detonate);
   if (s.blade) { push(fill(T.blade, { 剑名: s.blade })); push(T.bladeRule); }

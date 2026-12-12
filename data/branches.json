@@ -14,7 +14,7 @@
     "bot": { "cleaveAbove": 0.35, "dashBelow": 0.3, "dashCrowd": 3, "dashReach": 120 } },
   "rune": { "name": "灵阵师", "master": "morgan", "line": "在地上布法阵、召亡灵", "col": "#bcd7ff",
     "core": { "ghost": { "name": "剑灵附体", "t": 0.28, "box": [0, 66, 18, 0, 50], "mult": 0.25, "knock": 60, "stun": 0.4 },
-              "circle": { "max": 4, "ahead": 50, "rx": 46, "ry": 16, "life": 10, "blink": 2, "tick": 0.5, "inBuff": 0.15 } },
+              "circle": { "hud": 6, "ahead": 50, "rx": 46, "ry": 16, "life": 10, "blink": 2, "tick": 0.5, "inBuff": 0.15 } },
     "skills": {
       "Q": { "name": "冰魂阵", "desc": "在身前画一个冰阵，阵里的敌人减速。", "lv": 9, "type": "phys", "from": "class", "mp": 35, "cd": 5, "dur": 0.4, "cancel": 0.3, "armor": false, "inv": null,
              "circle": { "t": 0.16, "kind": "ice", "erupt": { "mult": 1.5, "knock": 30, "lift": 160, "stun": 0.4 }, "status": "slow", "freeze": 0.08 } },
@@ -26,7 +26,7 @@
       "T": { "name": "瘟魂阵", "lv": 20, "from": "ch2" },
       "G": { "name": "缚灵锁", "lv": 20, "from": "ch2" }
     },
-    "bot": { "refresh": 3, "detonateFilled": 2, "detonateAny": 3, "reach": 120 } },
+    "bot": { "circles": 4, "refresh": 3, "detonateFilled": 2, "detonateAny": 3, "reach": 120 } },
   "saint": { "name": "剑圣", "master": "katherine", "line": "远处斩出剑光，近处快速连斩，换剑就换手感", "col": "#fff6d8",
     "core": { "chain": { "gap": 3, "step": 0.08, "max": 5 },
       "blades": {
