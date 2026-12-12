@@ -141,6 +141,7 @@ function renderDetail(): void {
 function renderEquip(): void {
   $('eqTitle').textContent = TXT.equipTitle;
   $('eqBagTitle').textContent = TXT.bagTitle;
+  $('eqClose').textContent = TXT.skillsPanel.closeEquip; // desktop only (BACKLOG 82)
   if (view.sel >= save.bag.length) view.sel = -1;
   renderSlots(); renderStats(); renderTools(); renderBag(); renderDetail();
 }
@@ -156,5 +157,6 @@ export function installEquip(): void {
     if ((b = hit('[data-unwear]'))) { if (unwear(b.dataset.unwear as Slot)) renderEquip(); return; }
     if (hit('#eqLock')) { const x = save.bag[view.sel]; if (x && setLock(view.sel, !x.lock)) renderEquip(); }
   });
-  $<HTMLSelectElement>('eqFilter').addEventListener('change', (e) => { view.filter = (e.target as HTMLSelectElement).value as BagFilter; renderEquip(); });
+  // the filter lets go of the keyboard once picked, so I and Esc close the panel again (BACKLOG 82)
+  $<HTMLSelectElement>('eqFilter').addEventListener('change', (e) => { const f = e.target as HTMLSelectElement; view.filter = f.value as BagFilter; f.blur(); renderEquip(); });
 }

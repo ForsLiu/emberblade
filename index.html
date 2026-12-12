@@ -422,12 +422,12 @@ body.touch .keys .kb{display:none}
   <div class="eqMid"><div class="eqDetail" id="eqDetail" hidden></div><div class="eqStats" id="eqStats"></div></div>
   <div class="bagCol"><div class="bagTools"><h3 id="eqBagTitle" class="lootT"></h3><span id="eqSort"></span><label><span id="eqFilterL"></span> <select id="eqFilter"></select></label></div><ul class="bag" id="eqBag"></ul></div>
  </div>
- <div class="row"><button class="pri" data-act="panelBack" data-t="back"></button></div>
+ <div class="row"><button class="pri" data-act="panelBack" data-t="back"></button><span class="small closeHint" id="eqClose"></span></div>
 </div></div>
 <div class="ov" id="ovSkills"><div class="panel" style="width:min(640px,100%)">
  <h2 id="skTitle" style="text-align:center"></h2><p class="small" id="skLine" style="text-align:center"></p>
  <div class="skGrid"><div><h3 id="skLearnedT"></h3><ul class="skList" id="skList"></ul></div><div><h3 id="skFixedT"></h3><ul class="skList" id="skFixed"></ul></div></div>
- <div class="row"><button class="pri" data-act="panelBack" data-t="back"></button></div>
+ <div class="row"><button class="pri" data-act="panelBack" data-t="back"></button><span class="small closeHint" id="skClose"></span></div>
 </div></div>
 <div class="ov" id="ovForge"><div class="panel">
  <h2 id="fTitle" style="text-align:center"></h2>
@@ -502,7 +502,10 @@ body.touch.paused #pad{display:block;z-index:9}
 body.paused #joy,body.paused #btns .b:not([data-k]){display:none}
 [data-tip]{cursor:help}
 /* K's skill panel (BACKLOG 82): two lists, the skills the hero has now and the fixed-key moves */
-.skGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 18px;text-align:left;overflow-y:auto}
+#ovSkills .panel{display:flex;flex-direction:column;overflow:hidden}
+.closeHint{align-self:center;margin:0}
+body.touch .closeHint{display:none}
+.skGrid{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 18px;text-align:left;overflow-y:auto}
 .skGrid h3{margin:0 0 6px;font-size:16px;color:#d8c9e3}
 .skList{list-style:none;margin:0;padding:0}
 .skList li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;padding:4px 0;border-bottom:1px solid rgba(216,201,227,.12)}

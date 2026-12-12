@@ -8,5 +8,7 @@ export const ui = {
   tuneBuilt: false,
   /** Id of the overlay being shown, and where "返回" goes from help / editor. */
   curOv: null as string | null,
+  /** The I / K panel open now and where closing goes (BACKLOG 82; ui/panels.ts); cleared whenever another overlay shows. */
+  panel: null as { id: 'equip' | 'skills'; back: 'play' | 'pause' | 'town' } | null,
   subReturn: 'ovTitle',
 };

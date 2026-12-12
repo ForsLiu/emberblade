@@ -185,6 +185,8 @@
     "lineTouch": "长按技能名，看技能信息。",
     "learned": "现在会的技能",
     "fixed": "固定键的动作",
+    "closeEquip": "再按 I 或 Esc 关上。",
+    "closeSkills": "再按 K 或 Esc 关上。",
     "moves": [
       { "key": "X", "name": "普攻", "desc": "普攻三连，按住不放会连续攻击。" },
       { "key": "空格", "name": "跳跃", "desc": "空中再按 X 是空中斩。" },

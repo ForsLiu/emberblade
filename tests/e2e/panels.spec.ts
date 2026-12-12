@@ -36,6 +36,11 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORTS.l
     const s1 = await g(page);
     expect(s1.stats).not.toEqual(s0.stats);
     await expect(page.locator('#eqStats')).toContainText(`物理防御 ${Math.round(s1.stats.pdef)}`);
+    if (tap) await expect(page.locator('#eqClose')).toBeHidden();
+    else {
+      await expect(page.locator('#eqClose')).toHaveText('再按 I 或 Esc 关上。');
+      await page.selectOption('#eqFilter', 'all'); // after using the filter, I still closes the panel
+    }
     await page.screenshot({ path: `${SHOTS}/${tag}_panels_equip.png` });
     // close: I again (desktop) or 返回 → the pause menu → 继续 (touch); the fight goes on with the new stats
     if (tap) {
@@ -53,6 +58,15 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORTS.l
     else await page.keyboard.press('k');
     await expect(page.locator('#ovSkills')).toHaveClass(/show/);
     expect((await g(page)).mode).toBe('pause');
+    // the panel fits without scrolling: title and 返回 on screen (the lists scroll inside)
+    for (const sel of ['#skTitle', '#ovSkills button[data-act="panelBack"]']) {
+      const r = (await page.locator(sel).boundingBox())!;
+      expect(r.y, `${sel} top`).toBeGreaterThanOrEqual(0);
+      expect(r.y + r.height, `${sel} bottom`).toBeLessThanOrEqual(vp.height);
+    }
+    // desktop: a line beside 返回 says how to close it; touch has none
+    if (tap) await expect(page.locator('#skClose')).toBeHidden();
+    else await expect(page.locator('#skClose')).toHaveText('再按 K 或 Esc 关上。');
     const names = page.locator('#skList [data-tip]');
     await expect.poll(() => names.count()).toBeGreaterThanOrEqual(2);
     await expect(page.locator('#skFixed li')).toHaveCount(4);

@@ -25,7 +25,9 @@ const JR = 48;
 function onKeyDown(e: KeyboardEvent): void {
   const ae = document.activeElement, tag = ae && ae.tagName;
   if (tag === 'TEXTAREA') { if (e.code === 'Escape') act('back'); return; }
-  if (tag === 'INPUT' || tag === 'SELECT') { if (e.code === 'Escape') (ae as HTMLElement).blur(); return; }
+  // the bag filter in the equipment panel: I, K and Esc still work the panel (BACKLOG 82)
+  if (tag === 'SELECT' && ui.panel && ['KeyI', 'KeyK', 'Escape'].includes(e.code)) (ae as HTMLElement).blur();
+  else if (tag === 'INPUT' || tag === 'SELECT') { if (e.code === 'Escape') (ae as HTMLElement).blur(); return; }
   const c = e.code;
   if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(c)) e.preventDefault();
   Sfx.init();
