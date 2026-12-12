@@ -192,6 +192,7 @@ export async function pickMaster(page: Page, branch: 'blood' | 'rune' | 'saint',
   await press(`#pkCards button[data-pick="${branch}"]`);
   await expect(page.locator('#ovPickOk')).toHaveClass(/show/);
   await expect(page.locator('#pkText')).toHaveText('测试阶段：随时可以在落星镇的「转职」里换。'); // BACKLOG 79: the test stage's line
+  await expect(page.locator('#pkYes')).toHaveText('就这样'); await expect(page.locator('#pkNo')).toHaveText('再想想');
   await press('#pkYes');
   await expect(page.locator('#ovPickOk')).not.toHaveClass(/show/);
   await expect.poll(() => page.evaluate(() => window.__game.save.branch)).toBe(branch);

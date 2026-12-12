@@ -55,7 +55,8 @@ function learnLine(b: BranchId): HTMLElement {
 
 function ask(b: BranchId): void {
   if (game.mode !== 'pick') return;
-  chosen = b; $('pkText').textContent = W.D.hero.test ? TXT.pickConfirmTest : TXT.pickConfirm; // BACKLOG 79 $('pkYes').textContent = TXT.pickYes; $('pkNo').textContent = TXT.pickNo;
+  chosen = b; $('pkText').textContent = W.D.hero.test ? TXT.pickConfirmTest : TXT.pickConfirm; // BACKLOG 79
+  $('pkYes').textContent = TXT.pickYes; $('pkNo').textContent = TXT.pickNo;
   showOv('ovPickOk');
 }
 
