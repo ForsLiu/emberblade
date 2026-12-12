@@ -48,7 +48,7 @@ describe('the data is × 0.2', () => {
     const G = DEFAULT_DATA.growth;
     expect(G.derive.hp).toEqual({ base: 280, perLv: 12, str: 0.6 });
     for (const [slot, f] of Object.entries(BEFORE.slots)) for (const [k, ab] of Object.entries(f)) {
-      expect((G.slots[slot as 'weapon'] as Record<string, number[]>)[k], `${slot}.${k}`).toEqual(ab.map((v) => +(v * 0.2).toFixed(2)));
+      expect((G.slots[slot as 'weapon'] as Record<string, number[]>)[k], `${slot}.${k}`).toEqual((ab as readonly number[]).map((v: number) => +(v * 0.2).toFixed(2)));
     }
     expect([DEFAULT_DATA.dojo.hp, DEFAULT_DATA.dojo.hitBack.atk, DEFAULT_DATA.hero.aleHurt]).toEqual([r(BEFORE.dojo.hp), r(BEFORE.dojo.hitBack), r(BEFORE.aleHurt)]);
   });
@@ -102,7 +102,7 @@ describe('same level and gear: every hit is 0.2 × what it was', () => {
   it('a monster on the hero: 0.2 × as before, within 1 point or 2 % (after its own attack\'s rounding)', () => {
     // 夜泥怪 42 → 8 (not 8.4) and 骷髅兵 78 → 16 (not 15.6): their hits are off by that rounding of the data (QUESTIONS)
     for (const [lv, glv, tier] of sets) for (const [kind, [, atk]] of Object.entries(BEFORE.monsters) as [MonKind, readonly number[]][]) {
-      const k = DEFAULT_DATA.monsters[kind].atk / atk;
+      const k = DEFAULT_DATA.monsters[kind as 'slime'].atk / atk;
       const [, b] = hits(beforeData(), lv, glv, tier, kind, 1), [, a] = hits(DEFAULT_DATA, lv, glv, tier, kind, 1);
       expect(near(a, b * k), `Lv${lv} ${kind}: ${a} vs ${b} × ${k.toFixed(3)}`).toBe(true);
       if (Math.abs(k - 0.2) < 1e-9) expect(near(a, b * 0.2), kind).toBe(true);
@@ -116,7 +116,7 @@ describe('docs/GROWTH.md anchors (约)', () => {
     const rows: [number, number, number, number, number, number][] = [[1, 0, 0, 320, 12, 0], [10, 2, 2, 550, 44, 0], [20, 2, 5, 800, 95, 0]];
     for (const [lv, tier, enh, hp, hit] of rows) {
       dress(DEFAULT_DATA, lv, lv, tier); save.bag[save.worn.weapon].lv = enh;
-      const m = foe('slime'), got = [heroStats().hp, directDmg(heroTerms(m, W.D.moves.atk1.hits[0].mult, 'atk1'))];
+      const m = foe('slime'), got = [heroStats().hp, directDmg(heroTerms(m, W.D.moves.atk1.hits![0].mult ?? 1, 'atk1'))];
       expect(Math.abs(got[0] - hp) / hp, `Lv${lv} HP ${got[0]}`).toBeLessThan(0.1);
       expect(Math.abs(got[1] - hit) / hit, `Lv${lv} hit ${got[1]}`).toBeLessThan(0.1);
     }
