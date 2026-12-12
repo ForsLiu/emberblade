@@ -195,7 +195,7 @@ const Prop = z.object({ room: num.int().min(0), kind: z.enum(PROP_KINDS), x: num
  * [from, to] px right of the seat, the seated boss waits `host` px right of it (struck awake, its first move comes `wakeCd` s later at the earliest), and the person it leaves behind steps out
  * from behind the table `behind` [px right of the hero (kept along the table), depth] and speaks once within `sayNear` px of the hero.
  */
-const PropsData = z.object({ hits: num.int().min(1), light: num.min(0), walk: num.min(1), bossKneel: num.min(0), kneelDrop: num.min(0), shatter: num.min(0), yieldKneel: num.min(0), flee: num.min(1), sit: num.min(0), seatDepth: num.min(0), y: num, forge: z.string(),
+const PropsData = z.object({ hits: num.int().min(1), light: num.min(0), walk: num.min(1), bossKneel: num.min(0), kneelDrop: num.min(0), shatter: num.min(0), yieldKneel: num.min(0), flee: num.min(1), sit: num.min(0), seatDepth: num.min(0), y: num, forge: z.string(), shop: z.string(),
   people: z.record(z.string(), z.tuple([num, num])), hop: num.min(0), hopUp: num.min(0), cartUp: num.min(0), cockpit: z.tuple([num, num]), lock: z.tuple([num, num]), seat: z.tuple([num, num]),
   table: z.tuple([num, num]), host: num, wakeCd: num.min(0), behind: z.tuple([num, num]), sayNear: num.min(0), plan: z.tuple([num, num]), planNear: num.min(0) });
 /**
@@ -257,6 +257,9 @@ const GrowthData = z.object({ maxLv: z.number().int().min(1),
   cls: z.record(z.string(), ClassGrowth),
   derive: Derive,
   grades: z.array(num.positive()).length(5),
+  /** BACKLOG 70 (SPEC M3.5 11.): a piece sells for sell[grade] × (1 + ⌊item level ÷ shop.step⌋) gold and breaks into 1 + ⌊item level ÷ shop.step⌋ materials of its grade; 回购 keeps the last shop.keep pieces. */
+  sell: z.array(num.positive()).length(5),
+  shop: z.object({ step: z.number().int().min(1), keep: z.number().int().min(1) }),
   /** Per slot, each stat is [a, b]: a + b × item level, then × the grade (SPEC M3.5 数据改动). */
   slots: z.record(z.enum(SLOTS), z.partialRecord(z.enum(STAT_KEYS), z.tuple([num, num]))) });
 

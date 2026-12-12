@@ -1,4 +1,4 @@
-// 落星镇 panels (BACKLOG 09): 装备 (ui/equip.ts) and 强化 (the worn weapon); 皮普的本子 (BACKLOG 35).
+// 落星镇 panels (BACKLOG 09): 装备 (ui/equip.ts) and 强化 (the worn weapon); 皮普的本子 (BACKLOG 35); 蒂莉的糖摊 and 分解 (ui/shop.ts, BACKLOG 70).
 import { save } from '../logic/state';
 import { fmt, TXT } from '../logic/text';
 import { curEquip, forgeInfo, forgeOnce, weaponLv } from '../logic/gear';
@@ -6,13 +6,16 @@ import { bookView } from '../logic/book';
 import { $ } from './dom';
 import { showOv } from './overlays';
 import { installEquip } from './equip';
+import { installShop, openForge } from './shop';
+export { showShop } from './shop';
 export { showEquip, statVars } from './equip';
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, text: string, cls?: string): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e;
 }
 
-export function showForge(): void { renderForge(''); showOv('ovForge'); }
+/** The forge on its 强化 tab (the 分解 tab: ui/shop.ts, BACKLOG 70). */
+export function showForge(): void { $('fMsg').textContent = ''; openForge(() => renderForge()); showOv('ovForge'); }
 function renderForge(m?: string): void {
   const f = forgeInfo(), eq = curEquip(), lv = weaponLv();
   $('fTitle').textContent = TXT.forgeTitle;
@@ -35,4 +38,4 @@ export function showBook(): void {
   showOv('ovBook');
 }
 
-export function installTown(): void { installEquip(); }
+export function installTown(): void { installEquip(); installShop(); }

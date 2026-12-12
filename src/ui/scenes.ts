@@ -8,11 +8,12 @@ import { fill, fmt, TXT } from '../logic/text';
 import { $ } from './dom';
 import { ui } from './uiState';
 import { showOv, startGame } from './overlays';
-import { showBook, showForge, statVars } from './town';
+import { showBook, showForge, showShop, statVars } from './town';
 import { closePanel, openPanelHere } from './panels';
 import { needsLv, needsMaster, unlocked } from '../logic/rooms';
 import { dungeonLv, heroLv, maxLv, need } from '../logic/level';
 import { forgeOpen } from '../logic/props';
+import { shopOpen } from '../logic/shop';
 import { cleanName, PEOPLE } from '../logic/story';
 import { startGate, startTrain } from '../logic/flow';
 import { endTrain, needsTraining, trainNext } from '../logic/train';
@@ -75,8 +76,10 @@ export function toTown(): void {
   $('townLv').style.setProperty('--exp', `${(heroLv() >= maxLv() ? 1 : Math.min(1, save.exp / need(heroLv()))) * 100}%`);
   $('townMeta').textContent = fmt(TXT.townMeta, { gold: save.gold, ...statVars(), bag: save.bag.length });
   // the forge opens once 布鲁诺 is lit (BACKLOG 26)
-  const open = forgeOpen();
-  $<HTMLButtonElement>('bForgePanel').disabled = !open; $('townNote').textContent = open ? '' : TXT.forgeClosed;
+  // and 蒂莉的糖摊 once 蒂莉 is (BACKLOG 70)
+  const open = forgeOpen(), shop = shopOpen();
+  $<HTMLButtonElement>('bForgePanel').disabled = !open; $<HTMLButtonElement>('bShop').disabled = !shop;
+  $('townNote').textContent = [open ? '' : TXT.forgeClosed, shop ? '' : TXT.shop.closed].filter(Boolean).join(' ');
   $('bTrain').hidden = !needsTraining(); // 训练场: only before picking a master (BACKLOG 49)
   menu('ovTown', 'town');
 }
@@ -132,6 +135,7 @@ export function sceneAct(a: string): boolean {
     case 'panelBack': closePanel(toTown); return true;
     case 'book': showBook(); return true;
     case 'forgePanel': if (forgeOpen()) showForge(); return true;
+    case 'shopPanel': if (shopOpen()) showShop(); return true;
     case 'gate': toGate(); return true;
     case 'train': toTrain(); return true;
     case 'change': showChange(); return true; // BACKLOG 79

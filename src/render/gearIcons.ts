@@ -73,3 +73,25 @@ export function drawGearIcon(ctx: CanvasRenderingContext2D, slot: Slot, tier: nu
     if (opts.lock) { px(1, 3, 4, 3, GOLD); px(1, 1, 1, 2, GOLD); px(4, 1, 1, 2, GOLD); px(2, 1, 2, 1, GOLD); px(2, 4, 2, 1, INK); }
   });
 }
+
+/** Material icon canvas size (docs/ART.md 材料: about 8×8). */
+export const MAT = 8;
+const STAR_GOLD = '#ffd36b', STAR_WHITE = '#fff6d8', PINK = '#ff7ab8';
+/** Each grade's material in the 8×8 box: 铁屑, 精铁, 星铁, 星晶, 星砂. */
+const MATS: (() => void)[] = [
+  // three or four ragged iron scraps
+  () => { px(0, 4, 3, 2, INK); px(1, 4, 1, 1, STONE); px(3, 1, 3, 2, INK); px(4, 1, 1, 1, STONE); px(4, 5, 4, 2, INK); px(5, 5, 2, 1, STONE); px(1, 1, 1, 2, STONE); },
+  // a small trapezoid ingot with a bright edge on top
+  () => { px(0, 6, 8, 2, INK); px(1, 3, 6, 3, STONE); px(2, 2, 4, 1, IVORY); px(1, 6, 6, 1, STONE); },
+  // a dark ingot flecked with star-gold
+  () => { px(0, 6, 8, 2, INK); px(1, 3, 6, 4, INDIGO); px(2, 2, 4, 1, INDIGO); px(2, 4, 1, 1, STAR_GOLD); px(5, 3, 1, 1, STAR_GOLD); px(4, 5, 1, 1, STAR_GOLD); },
+  // an upright faceted pink crystal with a star-white highlight
+  () => { px(3, 0, 2, 1, INK); px(2, 1, 4, 6, PINK); px(3, 7, 2, 1, INK); px(1, 2, 1, 4, INK); px(6, 2, 1, 4, INK); px(3, 1, 1, 3, STAR_WHITE); },
+  // a small heap of glowing golden sand with a four-pointed sparkle on top
+  () => { px(1, 6, 6, 2, STAR_GOLD); px(2, 5, 4, 1, STAR_GOLD); px(0, 7, 8, 1, BRASS); px(4, 0, 1, 5, STAR_WHITE); px(2, 2, 5, 1, STAR_WHITE); },
+];
+/** Draws the material of grade `tier` on `ctx` (cleared first). */
+export function drawMatIcon(ctx: CanvasRenderingContext2D, tier: number): void {
+  ctx.clearRect(0, 0, MAT, MAT);
+  drawTo(ctx, () => MATS[tier]?.());
+}

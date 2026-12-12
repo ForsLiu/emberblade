@@ -11,6 +11,7 @@ import { W, save, sfx, writeSave, noWorn, type BagEntry } from './state';
 import { lvFits, syncHero } from './heroStats';
 import { clamp } from './util';
 import { forgeOpen } from './props';
+import { fixShop } from './shop';
 import { SLOTS, type Equip, type Slot } from './data';
 
 const NONE: Equip = { name: '', slot: 'weapon', lv: 1, tier: 0 };
@@ -98,6 +99,7 @@ export function fixSave(): void {
   save.name = cleanName(save.name);
   save.cls = fixCls(save.cls); // saves from before BACKLOG 43 have no class: 剑士
   save.branch = fixBranch(save.branch); // saves from before BACKLOG 44 have no branch: not changed class yet
+  fixShop(); // saves from before BACKLOG 70 have no materials and nothing to buy back
   fixLevel(save); // saves from before BACKLOG 61 have no level: one from their first clears, EXP 0
   // saves from before BACKLOG 12 have no flag: any progress counts as a started game
   save.finished = save.finished === true;

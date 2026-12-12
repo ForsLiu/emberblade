@@ -29,15 +29,15 @@ function bonusText(q: Equip): string {
   return STAT_KEYS.filter((k) => s[k]).map((k) => statText(k, s[k]!, true)).join(' · ');
 }
 /** "【高级】+3 巡夜者长剑 · Lv 5" (the enhance level only for weapons). */
-function itemName(q: Equip, lv: number): string {
+export function itemName(q: Equip, lv: number): string {
   const name = q.slot === 'weapon' ? fmt(TXT.itemLv, { lv, name: q.name }) : q.name;
   return fmt(TXT.lootItem, { tier: tierName(q.tier), name }) + fill(TXT.level.card, { 等级: q.lv });
 }
-function el<K extends keyof HTMLElementTagNameMap>(tag: K, text: string, cls?: string): HTMLElementTagNameMap[K] {
+export function el<K extends keyof HTMLElementTagNameMap>(tag: K, text: string, cls?: string): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e;
 }
 /** A piece's icon (`q` null: an empty slot's frame), with its 档位 written in the corner. */
-function icon(q: Equip | null, lock = false): HTMLElement {
+export function icon(q: Equip | null, lock = false): HTMLElement {
   const box = el('span', '', 'gi'), cv = document.createElement('canvas'); cv.width = cv.height = ICON;
   const ctx = cv.getContext('2d'); if (ctx) drawGearIcon(ctx, q?.slot ?? 'weapon', q ? q.tier : -1, { ring: q?.ring, lock });
   box.append(cv); if (q) box.append(el('small', String(q.lv)));

@@ -341,18 +341,47 @@ textarea{display:block;width:100%;height:46vh;min-height:200px;font:13px/1.45 ui
 .small{font-size:14px;color:#b3a3c0;margin:6px 0 0}
 @media (max-width:600px){.stats,.keys{grid-template-columns:minmax(0,1fr)}.panel{padding:14px}}
 /* 落星镇 (BACKLOG 27): panels over the town picture sit on the right and leave its left half clear; portrait puts them under the picture */
-body[data-bg=town] :is(#ovTown,#ovSelect,#ovEquip,#ovForge,#ovBook,#ovStory){justify-content:flex-end;background:linear-gradient(90deg,rgba(9,6,13,0) 38%,rgba(9,6,13,.7) 58%)}
-body[data-bg=town] :is(#ovTown,#ovSelect,#ovEquip,#ovForge,#ovBook,#ovStory) .panel{width:min(560px,50%)}
+body[data-bg=town] :is(#ovTown,#ovSelect,#ovEquip,#ovForge,#ovShop,#ovBook,#ovStory){justify-content:flex-end;background:linear-gradient(90deg,rgba(9,6,13,0) 38%,rgba(9,6,13,.7) 58%)}
+body[data-bg=town] :is(#ovTown,#ovSelect,#ovEquip,#ovForge,#ovShop,#ovBook,#ovStory) .panel{width:min(560px,50%)}
 /* short landscape screens (phones): the 落星镇 menu goes up under the system buttons so its lower edge clears the heads on the street (BACKLOG 54); buttons a little lower since 技能 joined (BACKLOG 82) */
 @media (max-height:500px){body:not(.portrait)[data-bg=town] #ovTown{align-items:flex-start;padding-top:max(56px,env(safe-area-inset-top))}body:not(.portrait)[data-bg=town] #ovTown .row{gap:6px 8px}body:not(.portrait)[data-bg=town] #ovTown .row button{min-height:34px;padding-left:10px;padding-right:10px}body:not(.portrait)[data-bg=town] #ovTown p.small{margin:4px 0}body:not(.portrait)[data-bg=town] #townMeta{font-size:12px;line-height:1.3}}
 body[data-bg=town] #ovEquip .panel{width:min(1120px,96%)}
 body[data-bg=town] #ovEquip{justify-content:center}
 body[data-bg=sky] :is(#ovStory,#ovCredits){background:rgba(9,6,13,.35)}
-body.portrait[data-bg=town] :is(#ovTown,#ovSelect,#ovEquip,#ovForge,#ovBook,#ovStory){justify-content:center;align-items:flex-start;padding-top:calc(var(--stageH,220px) + 12px);background:linear-gradient(rgba(9,6,13,0) 30%,rgba(9,6,13,.9) 46%)}
-body.portrait[data-bg=town] :is(#ovTown,#ovSelect,#ovEquip,#ovForge,#ovBook,#ovStory) .panel{width:100%;max-height:calc(100% - 4px)}
+body.portrait[data-bg=town] :is(#ovTown,#ovSelect,#ovEquip,#ovForge,#ovShop,#ovBook,#ovStory){justify-content:center;align-items:flex-start;padding-top:calc(var(--stageH,220px) + 12px);background:linear-gradient(rgba(9,6,13,0) 30%,rgba(9,6,13,.9) 46%)}
+body.portrait[data-bg=town] :is(#ovTown,#ovSelect,#ovEquip,#ovForge,#ovShop,#ovBook,#ovStory) .panel{width:100%;max-height:calc(100% - 4px)}
 /* the equipment panel needs the whole portrait screen (BACKLOG 66): it starts under the menu button and covers the street */
-body.portrait[data-bg=town] #ovEquip{padding-top:calc(env(safe-area-inset-top,0px) + 50px);background:rgba(9,6,13,.88)}
-body.portrait[data-bg=town] #ovEquip .panel{height:100%}
+body.portrait[data-bg=town] :is(#ovEquip,#ovShop,#ovForge){padding-top:calc(env(safe-area-inset-top,0px) + 50px);background:rgba(9,6,13,.88)}
+body.portrait[data-bg=town] :is(#ovEquip,#ovShop,#ovForge) .panel{height:100%}
+body.portrait[data-bg=town] .trade .tPane{flex:1 1 auto}
+body.portrait[data-bg=town] .trade .bag{flex:1 1 auto}
+/* 蒂莉的糖摊 and the forge's 分解 tab (BACKLOG 70, docs/ART.md): a portrait next to the title, two tabs, a list of pieces with their button */
+.trade{display:flex;flex-direction:column;overflow:hidden}
+.trade>*{flex:none}
+.trade .tPane{display:flex;flex-direction:column;flex:0 1 auto;min-height:0}
+.trade .tPane[hidden]{display:none}
+.trade .tHead{display:flex;align-items:flex-end;justify-content:center;gap:8px}
+.trade .tHead h2{margin:0}
+.trade .who{width:22px;height:30px;image-rendering:pixelated}
+.trade .say{margin:6px 0;font-size:14px;color:#d8c9e3;text-align:center}
+.tabs{display:flex;align-items:center;gap:6px;margin:6px 0}
+.tabs button{min-height:34px;padding:0 14px;border-radius:10px 10px 4px 4px;border:1px solid var(--line);background:#1a1422;color:#a393b0;cursor:pointer;font:inherit;font-size:14px}
+.tabs button.on{border-color:#b08d57;background:#261d31;color:#ffd9a0}
+.tabs .small{margin:0 0 0 auto}
+.trade .bag{flex:0 1 auto;min-height:80px;max-height:min(38vh,320px);margin-top:6px}
+body.portrait .trade .bag{max-height:none}
+.trade .tr{display:flex;align-items:center;gap:8px;min-height:40px;padding:3px 8px;border-radius:10px;border:1px solid var(--line);background:#261d31}
+.trade .tPane>:not(.bag){flex:none}
+.trade .bag .tr button{display:inline-flex;width:auto;flex:none;min-height:32px;padding:0 10px;border-radius:8px;border:1px solid #b08d57;background:#1a1422;color:#ffd9a0;cursor:pointer;font:inherit;font-size:13px}
+.trade .bag .tr button:disabled{opacity:.4;cursor:default;border-color:var(--line);color:#a393b0}
+.trade .row button:disabled{opacity:.5;cursor:default}
+.mats{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px}
+.mats .mat{display:inline-flex;align-items:center;gap:4px}
+.mats canvas{width:16px;height:16px;image-rendering:pixelated}
+.ask{margin-top:8px;padding:8px 10px;border:1px solid #b08d57;border-radius:10px;background:#130f19;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.ask p{margin:0;flex:1 1 100%}
+.ask .row{margin:0;justify-content:flex-start}
+.ask[hidden]{display:none}
 /* 皮普的本子 (BACKLOG 35): two columns, people lit and things forgotten */
 .book{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 16px;margin-top:8px}
 .book h3{margin:0 0 4px;font-size:16px;color:#d8c9e3}
@@ -376,7 +405,8 @@ body.touch .keys .kb{display:none}
  .eqStats .res{font-size:11px;line-height:1.3}
  .eqDetail .ds{display:none}
  .bag button{min-height:34px}
- #ovForge .panel{padding:12px 16px}
+ #ovForge .panel,#ovShop .panel{padding:10px 14px}
+ .trade .bag{max-height:30vh}
  /* result and help: tighter type so 回落星镇 / 返回 stay on screen */
  .panel{padding:10px 16px}
  .panel h2{font-size:22px;margin-bottom:4px}
@@ -408,7 +438,7 @@ body.touch .keys .kb{display:none}
  <p class="note pnote">把手机横过来，画面会更大。</p>
 </div></div>
 <div class="ov" id="ovStory" data-act="storyNext"><div class="panel story"><p id="sLine"></p><p class="note" id="sHint"></p></div></div>
-<div class="ov" id="ovTown"><div class="panel" style="text-align:center"><h2><span id="townName"></span> <span id="townLv"></span></h2><p class="small" id="townMeta"></p><div class="row"><button class="pri" data-act="depart" data-t="depart"></button><button data-act="equip" data-t="equip"></button><button data-act="skills" data-t="skills" id="bSkills"></button><button id="bForgePanel" data-act="forgePanel" data-t="forge"></button><button id="bTrain" data-act="train" data-t="train" hidden></button><button data-act="book" data-t="book"></button><button data-act="change" data-t="change" id="bChange"></button><button data-act="help" data-t="help"></button><button data-act="dojo" id="bDojo"></button><button data-act="title" data-t="title"></button></div><p class="small" id="townNote" role="status"></p></div></div>
+<div class="ov" id="ovTown"><div class="panel" style="text-align:center"><h2><span id="townName"></span> <span id="townLv"></span></h2><p class="small" id="townMeta"></p><div class="row"><button class="pri" data-act="depart" data-t="depart"></button><button data-act="equip" data-t="equip"></button><button data-act="skills" data-t="skills" id="bSkills"></button><button id="bForgePanel" data-act="forgePanel" data-t="forge"></button><button id="bShop" data-act="shopPanel" data-t="shop"></button><button id="bTrain" data-act="train" data-t="train" hidden></button><button data-act="book" data-t="book"></button><button data-act="change" data-t="change" id="bChange"></button><button data-act="help" data-t="help"></button><button data-act="dojo" id="bDojo"></button><button data-act="title" data-t="title"></button></div><p class="small" id="townNote" role="status"></p></div></div>
 <div class="ov" id="ovName"><div class="panel" style="text-align:center"><h2 id="nmTitle"></h2><input id="nmInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-labelledby="nmTitle"><p class="small" id="nmHint"></p><div class="row"><button class="pri" id="nmOk" data-act="nameOk"></button></div></div></div>
 <div class="ov" id="ovClass"><div class="panel" style="text-align:center"><h2 id="clsTitle"></h2><div id="clsCards"></div><div class="row"><button class="pri" id="clsOk" data-act="classOk"></button></div></div></div>
 <div class="ov" id="ovRoster"><div class="panel" style="text-align:center"><h2 id="rsTitle"></h2><div id="rsCards"></div><p class="small" id="rsFull"></p><div class="row"><button data-act="title" data-t="back"></button></div></div></div>
@@ -429,9 +459,21 @@ body.touch .keys .kb{display:none}
  <div class="skGrid"><div><h3 id="skLearnedT"></h3><ul class="skList" id="skList"></ul></div><div><h3 id="skFixedT"></h3><ul class="skList" id="skFixed"></ul></div></div>
  <div class="row"><button class="pri" data-act="panelBack" data-t="back"></button><span class="small closeHint" id="skClose"></span></div>
 </div></div>
-<div class="ov" id="ovForge"><div class="panel">
- <h2 id="fTitle" style="text-align:center"></h2>
- <div class="forge"><p id="fInfo"></p><div class="row" style="justify-content:flex-start;margin-top:10px"><button id="bForge" data-act="forge" data-t="forgeDo"></button></div><p id="fMsg" role="status"></p></div>
+<div class="ov" id="ovForge"><div class="panel trade">
+ <div class="tHead"><canvas id="fPic" class="who"></canvas><h2 id="fTitle"></h2></div>
+ <div class="tabs" role="tablist"><button id="fTabForge" role="tab"></button><button id="fTabSmash" role="tab"></button></div>
+ <div class="forge" id="fForgePane"><p id="fInfo"></p><div class="row" style="justify-content:flex-start;margin-top:10px"><button id="bForge" data-act="forge" data-t="forgeDo"></button></div><p id="fMsg" role="status"></p></div>
+ <div class="tPane" id="fSmashPane" hidden><p class="say" id="smLine"></p><div class="mats" id="smMats"></div><div class="bagTools" id="smTools"></div><ul class="bag" id="smList"></ul>
+  <div class="ask" id="smAsk" hidden><p id="smAskT"></p><div class="row"><button id="smYes"></button><button class="pri" id="smNo"></button></div></div>
+  <div class="row"><button id="smAll"></button></div></div>
+ <div class="row"><button class="pri" data-act="town" data-t="back"></button></div>
+</div></div>
+<div class="ov" id="ovShop"><div class="panel trade">
+ <div class="tHead"><canvas id="shPic" class="who"></canvas><h2 id="shTitle"></h2></div>
+ <p class="say" id="shLine"></p>
+ <div class="tabs" role="tablist"><button id="shTabSell" role="tab"></button><button id="shTabBack" role="tab"></button><span class="small" id="shGold"></span></div>
+ <div class="tPane" id="shSell"><div class="bagTools" id="shTools"></div><ul class="bag" id="shList"></ul><div class="row"><button id="shAll"></button></div></div>
+ <div class="tPane" id="shBack" hidden><ul class="bag" id="shBuy"></ul><p class="small" id="shRecent"></p></div>
  <div class="row"><button class="pri" data-act="town" data-t="back"></button></div>
 </div></div>
 <div class="ov" id="ovBook"><div class="panel">
