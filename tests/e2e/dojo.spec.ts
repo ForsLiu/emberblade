@@ -116,7 +116,7 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['p', VIEWPORT
     await page.evaluate(() => window.__game.goto('town'));
     await press(page, '#ovTown button[data-act="dojo"]', mobile);
     await expect.poll(() => dojo(page).then((d) => !!d)).toBe(true);
-    await page.evaluate(() => window.__game.dojo.set({ lv: 12 }));
+    await page.evaluate(() => window.__game.dojo.set({ wlv: 12 }));
     await page.keyboard.press('Escape');
     await expect(page.locator('#ovPause')).toHaveClass(/show/);
     await press(page, '#ovPause button[data-act="title"]', mobile);

@@ -68,7 +68,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   // the number comes from the one damage formula (BACKLOG 62): poison and break, 血怒, a circle and 连斩心得 add up as "deal more"
   const terms = fromHero ? heroTerms(t as Mon, h.mult || 1, key) : monTerms(a, h.mult || 1, t), crit = terms.crit > 1;
   const post = t.kind === 'dummy', endless = t.kind === 'post' && t.post?.hp === null; // a 修炼场 post with unlimited HP counts the damage number (BACKLOG 41)
-  const dmg = directDmg(terms); if (fromHero && !post) recordDmg(key, endless ? dmg : Math.min(dmg, Math.max(0, t.hp)));
+  const dmg = directDmg(terms); if (fromHero && !post) recordDmg(key, endless ? dmg : Math.min(dmg, Math.max(0, t.hp)), 'direct', terms);
   if (fromHero && t.kind === 'post') trainHit(key); // 训练场 (BACKLOG 49): the first trial-skill hit on a post
   if (fromHero && !post && t.kind !== 'hero') { leechHit(t as Mon, key, dmg, cast ?? hero?.cast ?? 0); } // 饮血 (BACKLOG 46)
   if (!endless) t.hp -= dmg; t.flash = 0.1; if (t === hero && game.god && t.hp < 1) t.hp = 1;

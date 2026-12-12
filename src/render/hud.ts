@@ -10,8 +10,8 @@ import { bossOf, lastRoom, rooms } from '../logic/rooms';
 import { ui } from '../ui/uiState';
 import { cx, S, view } from './screen';
 import { $ } from '../ui/dom';
-import { learnedSkills } from '../logic/absorb';
-import { heroLv, lvOk, maxLv, need, skillLv } from '../logic/level';
+import { learnedSkills, lvPass } from '../logic/absorb';
+import { heroLv, maxLv, need, skillLv } from '../logic/level';
 import { heroName } from '../logic/story';
 import { branchName, skillSpec } from '../logic/branch';
 import { drawCircleHud } from './rune';
@@ -67,7 +67,7 @@ export function drawHUD(): void {
     hudInfo.lvKeys = []; hudInfo.keys = {}; hudInfo.keyRects = {};
     ks.forEach((k, i) => {
       // only learned skills get a slot (BACKLOG 24); below the skill's level it is greyed with Lv in the corner (BACKLOG 61)
-      const sk = skillSpec(k); if (!sk) return; const x = x0 + i * 31, y = y0, low = !game.dojo && !lvOk(k), lack = low || hero.mp < sk.mp, cd = hero.cds[k] || 0;
+      const sk = skillSpec(k); if (!sk) return; const x = x0 + i * 31, y = y0, low = !lvPass(k), lack = low || hero.mp < sk.mp, cd = hero.cds[k] || 0;
       hudInfo.keyRects[k] = { x: view.left + x * view.css, y: view.topPx + y * view.css, w: 27 * view.css, h: 25 * view.css }; // the skill info's hover (BACKLOG 77)
       R(x, y, 27, 25, 'rgba(11,8,16,.86)'); cx.strokeStyle = low ? '#3a3344' : lack ? '#7a3030' : '#5a4a6a'; cx.lineWidth = Math.max(1, S * 0.6); cx.strokeRect(x * S, y * S, 27 * S, 25 * S);
       T(String(sk.name).slice(0, 3), x + 13.5, y + 11, 5.5, lack ? '#8f8296' : '#efe6d8', 'center', 800); T(k, x + 2.5, y + 4.5, 4.5, low ? '#8f8296' : '#ffb347', 'left', 900);

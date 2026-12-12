@@ -82,7 +82,10 @@ export const TextSchema = z.object({
   dojo: z.object({ title: s, leave: s, post: s, add: s, del: s, clear: s, size: s, sizes: z.object({ mob: s, elite: s, boss: s }), hp: s, inf: s, armor: s, juggle: s, hitBack: s, foe: s, act: s, repeat: s,
     hero: s, infMp: s, noCd: s, inv: s, learnAll: s, branch: s, noBranch: s, gear: s, lv: s, reset: s,
     // BACKLOG 42: 伤害统计; `timers` labels each data/dojo.json timer length (seconds as the key)
-    stats: s, total: s, dps: s, timer: s, timers: z.record(z.string(), s), move: s, hits: s, dmg: s, share: s, maxCombo: s, maxHit: s, interrupts: s, zero: s, export: s }),
+    stats: s, total: s, dps: s, timer: s, timers: z.record(z.string(), s), move: s, hits: s, dmg: s, share: s, maxCombo: s, maxHit: s, interrupts: s, zero: s, export: s,
+    // BACKLOG 72 (STORY M3.5 修炼场): the hero's level and 改属性, the post's level, the four ways and the direct-hit terms
+    heroLv: s, attrs: s, clearAttrs: s, setTo: s, addTo: s, postLv: s, ways: z.object({ direct: s, dot: s, pct: s, other: s }),
+    terms: z.object({ mult: s, atk: s, main: s, crit: s, up: s, def: s }), avg: s, crits: s }),
   /** Credits as [role, name] rows. */
   creditsTitle: s, credits: z.array(z.tuple([s, s])).min(1),
 });

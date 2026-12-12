@@ -9,8 +9,8 @@ import { clamp } from './util';
 import { dust } from './fx';
 import { go, meleeHits, START_X, START_Y } from './combat';
 import { wornEntry } from './gear';
-import { syncHero, type Stats } from './heroStats';
-import { heroLv, monDef, monHit } from './level';
+import { syncHero, type MainStat, type Stats } from './heroStats';
+import { heroLv, maxLv, monDef, monHit } from './level';
 import { clearDojoStats, dojoStats } from './dojoStats';
 import { SLOTS, type AttackData, type Slot } from './data';
 import type { FoeState, Hero, Mon, PostCfg } from './types';
@@ -26,12 +26,14 @@ export interface DojoHero { infMp: boolean; noCd: boolean; inv: boolean; learnAl
  * 55, logic/dojoFoes.ts) and the next one's id.
  */
 export interface DojoRun { from: 'title' | 'town'; backup: string; sel: number; next: number; hero: DojoHero; falls: number; foes: FoeState[]; nextFoe: number;
-  /** Stats added on top of class and gear (BACKLOG 67: the speeds, range, cooldown cut; the panel comes in BACKLOG 72). */
-  attrs: Partial<Stats> }
+  /** Result stats added on top of class and gear (另加; BACKLOG 67, the panel BACKLOG 72). */
+  attrs: Partial<Stats>;
+  /** Main stats set to a number (改成, BACKLOG 72). */
+  set: Partial<Record<MainStat, number>> }
 
 /** Builds a bare 'post' entity (set by setupDojo). */
 let postMaker: ((x: number, y: number) => Mon) | null = null;
-const DEF_POST: PostCfg = { size: 'mob', hp: null, armor: false, juggle: false, hitBack: false };
+const DEF_POST: PostCfg = { size: 'mob', hp: null, armor: false, juggle: false, hitBack: false, lv: null };
 
 export const dojoData = () => W.D.dojo;
 export const posts = (): Mon[] => W.ents.filter((e) => e.kind === 'post' && !e.remove);
@@ -39,12 +41,14 @@ export const selPost = (): Mon | undefined => posts().find((e) => e.post!.id ===
 /** A post's arm sweep for its size. */
 export const postAttack = (e: Mon): AttackData => dojoData().hitBack[e.post!.size];
 
+/** A 修炼场 post's level: its own (BACKLOG 72), else the hero's; a 训练场 post has none (0). */
+export const postLv = (P: PostCfg): number => (game.dojo ? P.lv ?? heroLv() : 0);
 /**
- * Applies a post's settings to its body: size, HP (refilled), attack, whether it can be moved. A 修炼场 post has the
- * hero's level and that level's monster defense (BACKLOG 64); the 训练场's plain posts have none.
+ * Applies a post's settings to its body: size, HP (refilled), attack, whether it can be moved. A 修炼场 post has its
+ * level (the hero's unless set) and that level's monster defense (BACKLOG 64, 72); the 训练场's plain posts have none.
  */
 function shape(e: Mon): void {
-  const P = e.post!, D = dojoData(), [w, h] = D.sizes[P.size], mob = P.juggle ? 1 : 0, lv = game.dojo ? heroLv() : 0, def = lv ? monDef(lv) : 0;
+  const P = e.post!, D = dojoData(), [w, h] = D.sizes[P.size], mob = P.juggle ? 1 : 0, lv = postLv(P), def = lv ? monDef(lv) : 0;
   Object.assign(e, { w, h, atk: D.hitBack.atk, km: mob, lm: mob, maxHp: P.hp ?? 1, lv, pdef: def, mdef: def, hit: lv ? monHit(lv) : 0 });
   e.hp = e.maxHp;
 }
@@ -68,7 +72,7 @@ export function plainPost(e: Mon, id: number, x: number, y: number): Mon {
  * monsters and bosses 放怪 puts down (BACKLOG 55).
  */
 export function setupDojo(from: 'title' | 'town', backup: string, make: MonMaker, learnAll = false): DojoRun {
-  const run: DojoRun = { from, backup, sel: -1, next: 1, hero: { infMp: false, noCd: false, inv: false, learnAll }, falls: 0, foes: [], nextFoe: 1, attrs: {} };
+  const run: DojoRun = { from, backup, sel: -1, next: 1, hero: { infMp: false, noCd: false, inv: false, learnAll }, falls: 0, foes: [], nextFoe: 1, attrs: {}, set: {} };
   game.dojo = run; game.cleared = true; // no waves, no clock, the door stays shut
   clearDojoStats(true);
   postMaker = (x, y) => make('post', x, y); setFoeMaker(make);
@@ -100,9 +104,10 @@ export function selectPost(id: number): void { if (game.dojo && posts().some((e)
 /** Changes the selected post's settings; a new size or HP stands it up again with full HP. */
 export function setPost(cfg: Partial<PostCfg>): void {
   const e = selPost(); if (!e) return;
-  const P = e.post!, reshape = (cfg.size !== undefined && cfg.size !== P.size) || (cfg.hp !== undefined && cfg.hp !== P.hp) || (cfg.juggle !== undefined && cfg.juggle !== P.juggle);
+  const P = e.post!, reshape = (cfg.size !== undefined && cfg.size !== P.size) || (cfg.hp !== undefined && cfg.hp !== P.hp) || (cfg.juggle !== undefined && cfg.juggle !== P.juggle) || (cfg.lv !== undefined && cfg.lv !== P.lv);
   Object.assign(P, cfg);
   if (P.hp !== null) P.hp = Math.max(1, Math.round(P.hp));
+  if (P.lv !== null) P.lv = clamp(Math.round(P.lv), 1, maxLv());
   if (reshape) { shape(e); standUp(e); }
 }
 
@@ -114,6 +119,27 @@ export function setAttrs(p: Partial<Stats>): void {
   const a = { ...game.dojo.attrs, ...p };
   game.dojo.attrs = Object.fromEntries(Object.entries(a).filter(([, v]) => v)) as Partial<Stats>;
   syncHero();
+}
+
+/** Sets the main stats the 修炼场 puts in place of class and gear (改成, BACKLOG 72; null takes one back). */
+export function setMain(p: Partial<Record<MainStat, number | null>>): void {
+  if (!game.dojo) return;
+  const a: Partial<Record<MainStat, number | null>> = { ...game.dojo.set, ...p };
+  game.dojo.set = Object.fromEntries(Object.entries(a).filter(([, v]) => v !== null && v !== undefined && Number.isFinite(v)).map(([k, v]) => [k, Math.max(0, Math.round(v!))])) as Partial<Record<MainStat, number>>;
+  syncHero();
+}
+/** 清掉改动 (BACKLOG 72): no 改成, no 另加. */
+export function clearAttrs(): void { if (!game.dojo) return; game.dojo.attrs = {}; game.dojo.set = {}; syncHero(); }
+
+/**
+ * Sets the hero's level on the save copy (BACKLOG 72; 1 to the cap, EXP 0): stats follow at once, HP and MP fill up, the
+ * posts that follow the hero's level take the new one.
+ */
+export function setHeroLv(lv: number): void {
+  const h = W.hero; if (!game.dojo || !Number.isFinite(lv)) return;
+  save.lv = clamp(Math.round(lv), 1, maxLv()); save.exp = 0;
+  syncHero(); if (h) { h.hp = h.maxHp; h.mp = h.maxMp; }
+  for (const e of posts()) if (e.post!.lv === null) { const hp = e.hp; shape(e); if (e.dead) e.hp = hp; }
 }
 
 /**
@@ -224,13 +250,17 @@ export function dojoInfo() {
   const run = game.dojo; if (!run) return null;
   return {
     from: run.from, sel: run.sel, falls: run.falls, hero: { ...run.hero }, foes: foeInfo(),
-    posts: posts().map((e) => ({ id: e.post!.id, size: e.post!.size, hp: e.post!.hp, armor: e.post!.armor, juggle: e.post!.juggle, hitBack: e.post!.hitBack, x: e.x, y: e.y, z: e.z, w: e.w, h: e.h, curHp: e.hp, state: e.state, fallen: !!e.dead, brkCd: e.brkCd })),
+    lv: heroLv(), attrs: { ...run.attrs }, set: { ...run.set },
+    posts: posts().map((e) => ({ id: e.post!.id, size: e.post!.size, hp: e.post!.hp, lv: e.lv, ownLv: e.post!.lv, armor: e.post!.armor, juggle: e.post!.juggle, hitBack: e.post!.hitBack, x: e.x, y: e.y, z: e.z, w: e.w, h: e.h, curHp: e.hp, state: e.state, fallen: !!e.dead, brkCd: e.brkCd })),
   };
 }
 
-/** The 导出 object (BACKLOG 42): branch (null: not changed class, BACKLOG 44), worn gear (equipment ids and names), weapon level, then the damage stats. */
+/**
+ * The 导出 object (BACKLOG 42, 72): branch (null: not changed class, BACKLOG 44), worn gear (equipment ids and names),
+ * weapon enhance level, the hero's level, the 改成 / 另加 changes, then the damage stats (with the ways and the terms).
+ */
 export function dojoExport() {
   const gear = Object.fromEntries(SLOTS.map((slot) => { const b = save.bag[save.worn[slot]], q = b && W.D.equipment[b.id]; return [slot, q ? { id: b.id, name: q.name } : null]; }));
-  return { branch: save.branch as string | null, gear, lv: wornEntry('weapon')?.lv ?? 0, ...dojoStats() };
+  return { branch: save.branch as string | null, gear, lv: wornEntry('weapon')?.lv ?? 0, heroLv: heroLv(), set: { ...game.dojo?.set }, attrs: { ...game.dojo?.attrs }, ...dojoStats() };
 }
 export type DojoExport = ReturnType<typeof dojoExport>;

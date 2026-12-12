@@ -18,7 +18,7 @@ import { runStats } from './logic/stats';
 import { gainExp, heroLv, need, setLevel } from './logic/level';
 import { heroName } from './logic/story';
 import { weaponLv } from './logic/gear';
-import { heroStats, type Stats } from './logic/heroStats';
+import { heroStats, type MainStat, type Stats } from './logic/heroStats';
 import { startGame, toTitle } from './ui/overlays';
 import { sceneAct, toTown } from './ui/scenes';
 import { trainInfo } from './logic/train';
@@ -35,7 +35,7 @@ import { townSound } from './townAudio';
 import { townLayers } from './logic/townSound';
 import { bookView } from './logic/book';
 import { clearFoes, setFoes, spawnFoe } from './logic/dojoFoes';
-import { addPost, dojoExport, dojoInfo, resetDojo, selectPost, setGear, setAttrs, setHeroSw, setLv, setPost, type DojoHero } from './logic/dojo';
+import { addPost, clearAttrs, dojoExport, dojoInfo, resetDojo, selectPost, setGear, setAttrs, setHeroLv, setHeroSw, setLv, setMain, setPost, type DojoHero } from './logic/dojo';
 import { dojoBranch, enterDojo, leave as leaveDojo, sync as syncDojo } from './ui/dojo';
 import { fixBranch } from './logic/branch';
 import { rageTier } from './logic/blood';
@@ -159,18 +159,23 @@ export function installDebugApi(win: { __game?: unknown }): void {
     /**
      * 修炼场 (BACKLOG 41, dev mode): `enter` (from the scene on screen; `learnAll`), `leave` (back with the save as it was),
      * `post` adds a post (returns its id, -1 at the limit), `set` changes the selected post (`sel` picks another first),
-     * the hero switches and the gear on the save copy (equipment ids, -1 empty; `lv` the weapon level), `attrs` stats added on top (BACKLOG 67, e.g. { aspd: 0.5, range: 2 }), `reset` 一键复位.
+     * the hero switches and the gear on the save copy (equipment ids, -1 empty; `wlv` the weapon's enhance level), `lv` the
+     * hero's level (BACKLOG 72), `main` main stats set to a number (改成; null takes one back), `attrs` result stats added
+     * on top (另加; BACKLOG 67, e.g. { aspd: 0.5, range: 2 }), `clearAttrs` 清掉改动 first; `reset` 一键复位.
      */
     dojo: {
       enter(opts: { learnAll?: boolean } = {}): void { enterDojo(!!opts.learnAll); },
       leave(): void { leaveDojo(); },
       post(cfg: Partial<PostCfg> = {}): number { const id = addPost(cfg); syncDojo(); return id; },
-      set(p: { sel?: number; post?: Partial<PostCfg>; hero?: Partial<DojoHero>; gear?: Partial<Record<Slot, number>>; lv?: number; attrs?: Partial<Stats> } = {}): void {
+      set(p: { sel?: number; post?: Partial<PostCfg>; hero?: Partial<DojoHero>; gear?: Partial<Record<Slot, number>>; wlv?: number; lv?: number; main?: Partial<Record<MainStat, number | null>>; attrs?: Partial<Stats>; clearAttrs?: boolean } = {}): void {
         if (p.sel !== undefined) selectPost(p.sel);
+        if (p.lv !== undefined) setHeroLv(p.lv);
         if (p.post) setPost(p.post);
         if (p.hero) setHeroSw(p.hero);
         for (const [slot, id] of Object.entries(p.gear ?? {})) setGear(slot as Slot, id);
-        if (p.lv !== undefined) setLv(p.lv);
+        if (p.wlv !== undefined) setLv(p.wlv);
+        if (p.clearAttrs) clearAttrs();
+        if (p.main) setMain(p.main);
         if (p.attrs) setAttrs(p.attrs);
         syncDojo();
       },
