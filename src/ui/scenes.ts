@@ -1,4 +1,5 @@
 // Menu scenes around the fights: opening lines, 落星镇, dungeon select, the gate 「请帖」, the chapter end and the credits (BACKLOG 06, 37).
+import { installChange, showChange } from './change';
 import { game, W, save, writeSave, type Backdrop } from '../logic/state';
 import { continueSlot, newInSlot, roster, useSlot } from '../logic/roster';
 import { installRoster, rosterAct, showRoster } from './roster';
@@ -130,6 +131,7 @@ export function sceneAct(a: string): boolean {
     case 'forgePanel': if (forgeOpen()) showForge(); return true;
     case 'gate': toGate(); return true;
     case 'train': toTrain(); return true;
+    case 'change': showChange(); return true; // BACKLOG 79
     default: return rosterAct(a);
   }
 }
@@ -148,6 +150,7 @@ export function menuKey(code: string): boolean {
 
 export function installScenes(): void {
   installClassPick();
+  installChange(toTown);
   installRoster(playSlot, startNew, (id) => menu(id));
   // Enter in the name box confirms (key handling skips inputs, so typing X or Space there stays typing); it stops here,
   // or the window's key handler would see the same Enter, with the box no longer focused, and skip the first opening line

@@ -1,4 +1,4 @@
-// 修炼场 panel (BACKLOG 41, dev mode only): a plain DOM panel like the tuning panel. Desktop: on the right, folds up to
+// 修炼场 panel (BACKLOG 41; dev mode, or anyone in the test stage since BACKLOG 79): a plain DOM panel like the tuning panel. Desktop: on the right, folds up to
 // its header. Touch: folded into one 修炼场 button; opened, it covers the lower part of the screen on the joystick side
 // (portrait: the lower half, the touch pad hidden meanwhile). Words from data/text.json `dojo`.
 import { game, W, save } from '../logic/state';
@@ -149,9 +149,9 @@ export function updateDojoPanel(): void {
 /** Changes the branch on the save copy (the panel, `?dev&dojo&branch=`, `__game.branch`); the skill buttons follow. */
 export function dojoBranch(b: BranchId | null): void { setBranch(b); syncSkillNames(); }
 
-/** The 修炼场 button on the title and in 落星镇 (only with ?dev); `branch` picks one on the save copy (BACKLOG 44). */
+/** The 修炼场 button on the title and in 落星镇 (?dev, or anyone in the test stage, BACKLOG 79); `branch` picks one on the save copy (BACKLOG 44). */
 export function enterDojo(learnAll = false, branch?: BranchId | null): void {
-  if (!document.body.classList.contains('dev')) return;
+  if (!document.body.classList.contains('dev') && !W.D.hero.test) return;
   startDojo(ui.curOv === 'ovTown' ? 'town' : 'title', learnAll);
   if (branch !== undefined) dojoBranch(branch);
   hideOv(); updateDojoPanel(); sync();

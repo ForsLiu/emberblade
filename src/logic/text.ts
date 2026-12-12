@@ -23,6 +23,9 @@ export const TextSchema = z.object({
   bannerTrain: s,
   /** 拜师 panel, its confirm, and the note on 发条矿场 before picking (docs/STORY.md M3 用的文案·拜师面板, 落星镇指路). */
   pickTitle: s, pickMaster: s, pickLearn: s, pickBtn: s, pickBack: s, pickConfirm: s, pickYes: s, pickNo: s, trainFirst: s,
+  /** The 拜师 confirm in the test stage, and 落星镇's 转职 panel (BACKLOG 79, docs/STORY.md M3.5 用的文案·转职界面). */
+  pickConfirmTest: s,
+  change: z.object({ title: s, line: s, btn: s, now: s, none: s, noneLine: s, noneBtn: s, noneNow: s }),
   /** Skill card after absorbing a star core (docs/STORY.md M2 用的文案·吸收星核). */
   skillLearned: s, skillTry: s, skillTryTouch: s,
   noteCooldown: s, noteNoMp: s,
