@@ -3,7 +3,7 @@
     "name": "黑泥洼",
     "boss": "hawk",
     "lv": 1,
-    "firstExp": 500,
+    "firstExp": 880,
     "drops": { "tiers": [1, 5] },
     "rooms": [
       [[["slime", 3], ["skeleton", 1]], [["slime", 2], ["skeleton", 2]], [["slime", 3], ["skeleton", 1]]],
@@ -15,7 +15,7 @@
     "name": "旧矿坑",
     "boss": "buck",
     "lv": 5,
-    "firstExp": 1200,
+    "firstExp": 1830,
     "drops": { "tiers": [5, 10] },
     "props": [{ "room": 1, "kind": "statue", "who": "bruno", "x": 620, "line": "d2.bruno" }],
     "rooms": [
@@ -28,7 +28,7 @@
     "name": "灰烬林",
     "boss": "harold",
     "lv": 9,
-    "firstExp": 800,
+    "firstExp": 860,
     "drops": { "tiers": [10] },
     "props": [{ "room": 1, "kind": "statue", "who": "tilly", "x": 700, "line": "d3.tilly" }, { "room": 2, "kind": "lock", "x": 900, "flag": "cage_broken" }],
     "cage": 850,
@@ -42,7 +42,7 @@
     "name": "发条矿场",
     "boss": "foreman",
     "lv": 13,
-    "firstExp": 1000,
+    "firstExp": 4320,
     "drops": { "tiers": [15] },
     "props": [{ "room": 2, "kind": "captive", "who": "finn", "x": 120, "line": "d4.finn" }, { "room": 2, "kind": "captive", "who": "lyra", "x": 170, "line": "d4.lyra" }],
     "rooms": [
@@ -55,7 +55,7 @@
     "name": "黄铜大厅",
     "boss": "baul",
     "lv": 17,
-    "firstExp": 300,
+    "firstExp": 2040,
     "drops": { "tiers": [20] },
     "props": [
       { "room": 2, "kind": "seat", "x": 560, "flag": "sat_down" }

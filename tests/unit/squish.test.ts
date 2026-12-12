@@ -33,6 +33,8 @@ function beforeData(): GameData {
 }
 
 const r = (v: number): number => Math.round(v * 0.2);
+/** Numbers the balance pass changed after the squish (BACKLOG 73): 巴克 1120 → 1000 so 旧矿坑 clears within 230 s. */
+const TUNED: Record<string, { hp?: number }> = { buck: { hp: 1000 } };
 beforeEach(() => { overrideRandom(() => 0.99); }); // no crit
 afterEach(() => { overrideRandom(null); game.dojo = null; });
 
@@ -42,7 +44,7 @@ describe('the data is × 0.2', () => {
     expect(Object.keys(D.monsters).sort()).toEqual(Object.keys(BEFORE.monsters).sort());
     expect(Object.keys(D.bosses).sort()).toEqual(Object.keys(BEFORE.bosses).sort());
     for (const [k, [hp, atk]] of Object.entries(BEFORE.monsters)) expect([D.monsters[k as 'slime'].hp, D.monsters[k as 'slime'].atk], k).toEqual([r(hp), r(atk)]);
-    for (const [k, [hp, atk]] of Object.entries(BEFORE.bosses)) expect([D.bosses[k].hp, D.bosses[k].atk], k).toEqual([r(hp), r(atk)]);
+    for (const [k, [hp, atk]] of Object.entries(BEFORE.bosses)) expect([D.bosses[k].hp, D.bosses[k].atk], k).toEqual([TUNED[k]?.hp ?? r(hp), r(atk)]);
   });
   it('the hero\'s HP growth, the gear\'s attack and HP, the 修炼场 post and 麦酒: × 0.2 (coefficients to two decimals)', () => {
     const G = DEFAULT_DATA.growth;

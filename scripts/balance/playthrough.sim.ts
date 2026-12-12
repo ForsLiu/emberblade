@@ -58,6 +58,52 @@ function firstTable(res: Result): void {
   }
 }
 
+const WAY_NAMES: [keyof Row['ways'], string][] = [['direct', '直接伤害'], ['dot', '持续掉血'], ['pct', '百分比掉血'], ['transfer', '转嫁'], ['cost', '代价（自己付的）']];
+const TERM_NAMES: [keyof Row['direct']['sum'], string][] = [['mult', '倍率'], ['atk', '攻击'], ['main', '主属性加成'], ['crit', '暴击（不暴击算 1）'], ['up', '1 + 增伤'], ['def', '防御系数']];
+
+/** BACKLOG 73 (SPEC M3.5 15.): levels before and after each first clear, replays, seconds per level, worn gear, damage make-up. */
+function growthTable(res: Result): void {
+  const { branch, all, grind } = res, label = branch ? DEFAULT_DATA.branches[branch].name : '不转职';
+  console.log(`\n${label}（M3.5 养成，首通）：`);
+  console.log('| 地下城 | 进入等级 | 重打前等级 | 首通前等级 | 首通后等级（最低–最高） | 因等级重打（最多） | 升一级平均秒数 | 装备平均档位 | 平均品级 | 武器强化 |');
+  console.log('|---|---|---|---|---|---|---|---|---|---|');
+  for (let d = 0; d < nD; d++) {
+    const rs = all.filter((r) => r.d === d && r.ok); if (!rs.length) continue;
+    const lvs = rs.map((r) => r.lv), secs = mean(rs.map((r) => (r.pre.time + r.time) / Math.max(1e-9, r.lv - r.pre.lv)));
+    const f = (g: (r: Row) => number, k = 2) => avgOf(rs, g).toFixed(k);
+    console.log(`| ${DEFAULT_DATA.dungeons[d].name} | ${DEFAULT_DATA.dungeons[d].lv} | ${f((r) => r.pre.lv)} | ${f((r) => r.lv0)} | ${f((r) => r.lv)}（${Math.min(...lvs).toFixed(2)}–${Math.max(...lvs).toFixed(2)}） | ${f((r) => r.lvReplays, 1)}（${Math.max(...rs.map((r) => r.lvReplays))}） | ${secs.toFixed(0)} | ${f((r) => r.gearLv, 1)} | ${f((r) => r.gearTier)} | +${f((r) => r.enh, 1)} |`);
+  }
+  const rows = [...all, ...grind], tot = (k: keyof Row['ways']) => rows.reduce((a, r) => a + r.ways[k], 0), dealt = rows.reduce((a, r) => a + r.dmgDealt, 0);
+  console.log(`掉血方式（首通和重打合计，占造成的伤害）：${WAY_NAMES.map(([k, n]) => `${n} ${pct(tot(k) / dealt)}`).join('，')}`);
+  const hits = rows.reduce((a, r) => a + r.direct.hits, 0), crits = rows.reduce((a, r) => a + r.direct.crits, 0);
+  console.log(`直接伤害每一项的平均值（${hits} 下，暴击 ${pct(crits / hits)}）：${TERM_NAMES.map(([k, n]) => `${n} ${(rows.reduce((a, r) => a + r.direct.sum[k], 0) / hits).toFixed(3)}`).join('，')}`);
+}
+
+/** SPEC "M3.5 验收·平衡": replays for levels, the level after 黄铜大厅, the margin after each first clear. */
+function checkGrowth(res: Result): void {
+  const { all, branch } = res, tag = branch ? DEFAULT_DATA.branches[branch].name + ' ' : '', last = nD - 1;
+  for (const s of seeds) {
+    const rs = all.filter((r) => r.seed === s);
+    for (const r of rs) expect.soft(r.lvReplays, `${tag}seed ${s} ${r.dungeon}: at most 1 replay for its entry level`).toBeLessThanOrEqual(1);
+    const end = rs.find((r) => r.d === last)?.lv ?? NaN;
+    expect.soft(end, `${tag}seed ${s}: level after 黄铜大厅 ≥ 19`).toBeGreaterThanOrEqual(19);
+    expect.soft(end, `${tag}seed ${s}: level after 黄铜大厅 ≤ 21`).toBeLessThanOrEqual(21);
+  }
+  const reps = mean(seeds.map((s) => all.filter((r) => r.seed === s).reduce((a, r) => a + r.lvReplays, 0)));
+  const ends = all.filter((r) => r.d === last).map((r) => r.lv);
+  console.log(`${tag}因等级重打整章平均 ${reps.toFixed(2)} 次；打完黄铜大厅平均 ${mean(ends).toFixed(2)} 级（${Math.min(...ends).toFixed(2)}–${Math.max(...ends).toFixed(2)}）`);
+  expect.soft(reps, `${tag}replays for levels ≤ 2 per playthrough on average`).toBeLessThanOrEqual(2);
+  expect.soft(mean(ends), `${tag}level after 黄铜大厅 ≥ 19.5 on average`).toBeGreaterThanOrEqual(19.5);
+  expect.soft(mean(ends), `${tag}level after 黄铜大厅 ≤ 20.5 on average`).toBeLessThanOrEqual(20.5);
+  // every first clear (but the one before the planned replay) leaves the next dungeon's entry level ≥ 0.1 behind
+  for (let d = 0; d < last; d++) {
+    const nx = DEFAULT_DATA.dungeons[d + 1], after = all.filter((r) => r.d === d && r.ok).map((r) => r.lv - nx.lv);
+    const planned = mean(all.filter((r) => r.d === d + 1).map((r) => r.lvReplays)) >= 0.5;
+    console.log(`${tag}${DEFAULT_DATA.dungeons[d].name} 首通后离 ${nx.name}（${nx.lv} 级）：平均 ${mean(after).toFixed(2)}，最少 ${Math.min(...after).toFixed(2)}${planned ? '（要重打的那一座）' : ''}`);
+    if (!planned) expect.soft(mean(after), `${tag}${DEFAULT_DATA.dungeons[d].name}: ≥ 0.1 level of margin over ${nx.name}'s entry level`).toBeGreaterThanOrEqual(0.1);
+  }
+}
+
 /** Estimated first playthrough per seed (minutes). */
 function estimates(res: Result): number[] {
   const extra = nD + 8 + (res.branch ? 2 : 0);
@@ -154,8 +200,8 @@ it('first playthrough table', () => {
     const runs = seeds.map((s) => playthrough(s, branch));
     return { branch, all: runs.flatMap((r) => r.rows), replays: runs.flatMap((r) => r.replays), grind: runs.flatMap((r) => r.grind) };
   });
-  for (const r of results) { firstTable(r); if (r.branch) checkReplays(r); }
+  for (const r of results) { firstTable(r); growthTable(r); if (r.branch) checkReplays(r); }
   hurtTable(results);
-  for (const r of results) checkFirst(r);
+  for (const r of results) { checkFirst(r); checkGrowth(r); }
   if (results.length > 1) checkCross(results);
 });

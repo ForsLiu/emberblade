@@ -134,10 +134,10 @@ describe('代价 and 转嫁', () => {
     expect(W.nums.filter((n) => n.kind === 'cost').map((n) => n.v)).toEqual(['-29']);
   });
 
-  it('裂骨斩 pays its 6 % as 代价, the same number in ways.cost and branch.hpSpent', () => {
+  it('裂骨斩 pays its `hp` share as 代价, the same number in ways.cost and branch.hpSpent', () => {
     save.branch = 'blood'; resetRun(); const h = W.hero!;
     payHp(h, 'Q');
-    const st = runStats(); expect(st.ways.cost).toBe(Math.round(h.maxHp * 0.06)); expect(st.branch.hpSpent).toBe(st.ways.cost);
+    const st = runStats(); expect(st.ways.cost).toBe(Math.round(h.maxHp * W.D.branches.blood.skills.Q.hp!)); expect(st.branch.hpSpent).toBe(st.ways.cost);
   });
 
   it('转嫁: a fixed number, no defense, no crit, no "deal more"', () => {

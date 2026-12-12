@@ -71,7 +71,8 @@ describe('skill info numbers (BACKLOG 77)', () => {
     save.branch = 'blood'; resetRun(); const h = W.hero!;
     const t = skillInfo('Q')!.lines.map((l) => l.text);
     expect(t.slice(0, 4)).toEqual(['血刃 · 物理', '需要 Lv 9', '来源：拜师时乌尔夫教', '一记用生命付的重劈。']);
-    expect(t).toContain(`消耗生命：最大生命的 6%（${Math.round(h.maxHp * 0.06)}）`);
+    const P = W.D.branches.blood.skills.Q.hp!;
+    expect(t).toContain(`消耗生命：最大生命的 ${Math.round(P * 100)}%（${Math.round(h.maxHp * P)}）`);
     expect(t).toContain('冷却：5 秒'); expect(t).toContain('霸体：0–0.24 秒'); expect(t).toContain('最多扣到剩 1 点。');
     save.branch = null; resetRun();
     const s = skillInfo('S')!, st = s.lines.map((l) => l.text);

@@ -2,7 +2,7 @@
   "blood": { "name": "血刃", "master": "ulf", "line": "越残血越狠，打人回血", "col": "#b3202a",
     "core": { "rage": [{ "below": 0.5, "dmg": 1.25, "spd": 0.08 }, { "below": 0.25, "dmg": 1.6, "spd": 0.15 }], "leech": 0.02, "leechCap": 0.06 },
     "skills": {
-      "Q": { "name": "裂骨斩", "desc": "一记用生命付的重劈。", "lv": 9, "type": "phys", "ways": ["direct", "cost"], "from": "class", "hp": 0.06, "mp": 0, "cd": 5, "dur": 0.62, "cancel": 0.46, "armor": [0, 0.24], "inv": null, "lunge": [0.04, 0.16, 120], "lowHp": 1.0,
+      "Q": { "name": "裂骨斩", "desc": "一记用生命付的重劈。", "lv": 9, "type": "phys", "ways": ["direct", "cost"], "from": "class", "hp": 0.1, "mp": 0, "cd": 5, "dur": 0.62, "cancel": 0.46, "armor": [0, 0.24], "inv": null, "lunge": [0.04, 0.16, 120], "lowHp": 1.0,
              "hits": [{ "t": 0.22, "box": [0, 58, 18, 0, 50], "mult": 3.4, "knock": 180, "stun": 0.6, "stop": 0.11, "shake": 4, "heavy": true }] },
       "W": { "name": "饮血突进", "desc": "向前突进，冲过的敌人各挨一下。", "lv": 9, "type": "phys", "ways": ["direct"], "from": "class", "mp": 30, "cd": 6, "dur": 0.45, "cancel": 0.36, "armor": [0.04, 0.3], "inv": null, "lunge": [0.04, 0.26, 480], "heal": 0.03,
              "multi": { "from": 0.04, "to": 0.28, "every": 0.04, "once": true, "box": [-10, 20, 16, 0, 44], "mult": 1.6, "knock": 60, "stun": 0.4 } },
@@ -47,7 +47,7 @@
       "Q": { "name": "瞬刃", "desc": "一瞬冲过敌人，冲过的每个都挨一刀。", "lv": 9, "type": "phys", "ways": ["direct"], "from": "class", "blade": "弯刀", "mp": 30, "cd": 6, "dur": 0.5, "cancel": 0.4, "armor": false, "inv": [0.02, 0.16], "lunge": [0.02, 0.14, 1000],
              "cut": { "t": 0.26, "depth": 16, "mult": 2.6, "knock": 80, "stun": 0.5 } },
       "W": { "name": "裂空波", "desc": "斩出一道又大又远的剑光。", "lv": 9, "type": "phys", "ways": ["direct"], "from": "class", "blade": "大剑", "mp": 60, "cd": 11, "dur": 0.7, "cancel": 0.55, "armor": [0, 0.32], "inv": null,
-             "wave": { "t": 0.32, "mult": 3.8, "speed": 560, "range": 480, "depth": 22, "top": 60, "knock": 140, "stun": 0.6, "heavy": true } },
+             "wave": { "t": 0.32, "mult": 4.2, "speed": 560, "range": 480, "depth": 22, "top": 60, "knock": 140, "stun": 0.6, "heavy": true } },
       "E": { "name": "破甲刺", "lv": 20, "from": "foreman" },
       "R": { "name": "流光连斩", "lv": 20, "from": "baul" },
       "T": { "name": "剑雨", "lv": 20, "from": "ch2" },

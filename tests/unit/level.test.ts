@@ -40,19 +40,20 @@ function cast(k: SkillKey): string | null {
 }
 
 describe('EXP numbers (SPEC M3.5 1.)', () => {
-  it('need(L) = 200 + 60L + 4L²; a monster gives round(need(its level) ÷ 18)', () => {
+  it('need(L) = 200 + 60L + 4L²; a monster gives round(need(its level) ÷ mobDiv)', () => {
     expect([need(1), need(12), need(19)]).toEqual([264, 1496, 2784]);
-    expect([killExp(1, 'mob', 1), killExp(12, 'mob', 12), killExp(19, 'mob', 19)]).toEqual([15, 83, 155]);
-    expect([killExp(12, 'elite', 12), killExp(12, 'boss', 12)]).toEqual([83 * 5, 83 * 20]);
+    expect(W.D.growth.exp.mobDiv).toBe(26); // BACKLOG 73 (the first draft was 18)
+    expect([killExp(1, 'mob', 1), killExp(12, 'mob', 12), killExp(19, 'mob', 19)]).toEqual([10, 58, 107]);
+    expect([killExp(12, 'elite', 12), killExp(12, 'boss', 12)]).toEqual([58 * 5, 58 * 20]);
   });
 
   it('4 / 5 / 9 / 10 levels below give ×1 / 5/6 / 1/6 / 0', () => {
     expect([4, 5, 9, 10, 30].map(lowShare)).toEqual([1, 5 / 6, 1 / 6, 0, 0]);
-    expect(killExp(12, 'mob', 16)).toBe(83);
-    expect(killExp(12, 'mob', 17)).toBe(Math.round(83 * 5 / 6));
-    expect(killExp(12, 'mob', 21)).toBe(Math.round(83 / 6));
+    expect(killExp(12, 'mob', 16)).toBe(58);
+    expect(killExp(12, 'mob', 17)).toBe(Math.round(58 * 5 / 6));
+    expect(killExp(12, 'mob', 21)).toBe(Math.round(58 / 6));
     expect(killExp(12, 'mob', 22)).toBe(0);
-    expect(killExp(30, 'mob', 1)).toBe(Math.round(need(30) / 18)); // higher monsters give the full amount
+    expect(killExp(30, 'mob', 1)).toBe(Math.round(need(30) / 26)); // higher monsters give the full amount
   });
 });
 
@@ -60,19 +61,19 @@ describe('kills and first clears', () => {
   it('a kill gives its EXP; posts, props and the 修炼场 give none', () => {
     const m = mon('slime'); expect(m.lv).toBe(1);
     kill(m, 1);
-    expect(save.exp).toBe(15); expect(runStats().expGain).toEqual({ kill: 15, first: 0 });
+    expect(save.exp).toBe(10); expect(runStats().expGain).toEqual({ kill: 10, first: 0 });
     killed(makeMon('prop', 300, 222)); killed(makeMon('dummy', 300, 222));
-    expect(save.exp).toBe(15);
+    expect(save.exp).toBe(10);
     game.dojo = {} as typeof game.dojo; killed(mon('slime')); game.dojo = null;
-    expect(save.exp).toBe(15);
+    expect(save.exp).toBe(10);
   });
 
   it('an elite and a boss give ×5 and ×20 of their level', () => {
-    const g = mon('golem'); kill(g, 1); expect(save.exp).toBe(15 * 5);
+    const g = mon('golem'); kill(g, 1); expect(save.exp).toBe(10 * 5);
     save.exp = 0; save.lv = 4;
     const b = makeMon('boss', 300, 222, 'hawk'); expect(b.lv).toBe(4);
     kill(b, 1);
-    expect(save.lv * 1000 + save.exp).toBe(gainedTo(4, 0, Math.round(need(4) / 18) * 20));
+    expect(save.lv * 1000 + save.exp).toBe(gainedTo(4, 0, Math.round(need(4) / 26) * 20));
   });
 
   it('small monsters: the entry level in the first room, +1 in the second, +2 in the boss room; a boss its own', () => {
@@ -91,12 +92,12 @@ describe('kills and first clears', () => {
     };
     toResult();
     expect(game.mode).toBe('result');
-    expect(runStats().expGain.first).toBe(500);
-    expect(save.lv).toBe(2); // 500 EXP from Lv1: 264 to Lv2, 236 left
-    expect(save.exp).toBe(236);
+    expect(runStats().expGain.first).toBe(880);
+    expect(save.lv).toBe(3); // 880 EXP from Lv1: 264 to Lv2, 336 to Lv3, 280 left
+    expect(save.exp).toBe(280);
     resetRun(); toResult();
     expect(runStats().expGain.first).toBe(0);
-    expect([save.lv, save.exp]).toEqual([2, 236]);
+    expect([save.lv, save.exp]).toEqual([3, 280]);
   });
 });
 

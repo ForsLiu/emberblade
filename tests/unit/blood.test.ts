@@ -93,14 +93,14 @@ describe('血怒', () => {
 });
 
 describe('血祭', () => {
-  it('裂骨斩 costs 6 % of max HP, never takes the hero below 1, and is free (and castable) at 1 HP', () => {
-    const h = hero(), max = h.maxHp;
+  it('裂骨斩 costs its `hp` share (data) of max HP, never takes the hero below 1, and is free (and castable) at 1 HP', () => {
+    const h = hero(), max = h.maxHp, P = W.D.branches.blood.skills.Q.hp!;
     expect(cast('Q')).toBe('Q');
-    expect(h.hp).toBe(max - Math.round(max * 0.06));
+    expect(h.hp).toBe(max - Math.round(max * P));
     expect(h.mp).toBe(h.maxMp); // no mana
     h.hp = 20; expect(cast('Q')).toBe('Q'); expect(h.hp).toBe(1);
     expect(cast('Q')).toBe('Q'); expect(h.hp).toBe(1);
-    expect(runStats().branch.hpSpent).toBe(Math.round(max * 0.06) + 19);
+    expect(runStats().branch.hpSpent).toBe(Math.round(max * P) + 19);
   });
 });
 
