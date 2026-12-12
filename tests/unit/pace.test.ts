@@ -4,15 +4,17 @@
 // +300 % or +1000 % no hit is skipped.
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { STEP } from '../../src/logic/consts';
-import { clone, DEFAULT_DATA, type BranchId, type Equip } from '../../src/logic/data';
+import { clone, DEFAULT_DATA, type BranchId, type Equip, type SkillKey } from '../../src/logic/data';
 import { game, W, save, newSave, hooks } from '../../src/logic/state';
 import { inp, keys, press } from '../../src/logic/input';
 import { startDojo, tick } from '../../src/logic/flow';
 import { makeMon, go } from '../../src/logic/combat';
 import { startMove, updateHero } from '../../src/logic/hero';
 import { fixSeed, overrideRandom } from '../../src/logic/rng';
-import { setAttrs, setHeroSw } from '../../src/logic/dojo';
-import { setBranch } from '../../src/logic/branch';
+import { posts, setAttrs, setHeroSw } from '../../src/logic/dojo';
+import { directDmg, heroTerms } from '../../src/logic/damage';
+import { hitTarget } from '../../src/logic/combat';
+import { setBranch, skillSpec } from '../../src/logic/branch';
 import { heroStats } from '../../src/logic/heroStats';
 import { castAt, realTime, heroSpeeds } from '../../src/logic/pace';
 import { statusOf } from '../../src/logic/status';
@@ -42,7 +44,7 @@ const hero = () => W.hero!;
 /** Starts move `key` (attack-chain key or skill) at a standing start, facing right. */
 function begin(key: string): void {
   const h = hero(); h.state = 'idle'; h.move = null; h.mkey = null; h.face = 1; h.z = 0; h.vz = 0;
-  const d = key in W.D.moves ? W.D.moves[key as 'atk1'] : W.D.skills[key as 'A'];
+  const d = key in W.D.moves ? W.D.moves[key as 'atk1'] : skillSpec(key as SkillKey);
   startMove(h, d, key);
 }
 /** Real seconds (frames × step, driving only the hero) until hit `i` of the move fired, and until the move ended. */
@@ -88,19 +90,48 @@ describe('attack speed', () => {
   });
 
   it('霸体 follows the faster clock: statusOf and a hit agree at +50 % (M3 armor check again)', () => {
+    /** A plain hit from `foe` on the hero now: whether it staggered them (the M3 check: what is shown is what happens). */
+    const struck = (foe: Mon): { st: string | null; hurt: boolean } => {
+      const h = hero(), st = statusOf(h), save0 = { state: h.state, move: h.move, mkey: h.mkey, mt: h.mt, hp: h.hp, inv: h.inv };
+      hitTarget(foe, h, { mult: 1, knock: 60, stun: 0.3 }, foe.x);
+      const hurt = h.state === 'hurt';
+      Object.assign(h, save0); return { st, hurt };
+    };
     fresh(null, { aspd: 0.5, cspd: 0.5 });
     const foe = dummy(hero().x + 30); foe.atk = 1;
     begin('D'); // 旋刃: armor the whole move
     let frames = 0;
-    while (hero().mkey === 'D') { expect(statusOf(hero())).toBe('armor'); updateHero(hero(), STEP); frames++; }
+    while (hero().mkey === 'D') { expect(struck(foe)).toEqual({ st: 'armor', hurt: false }); updateHero(hero(), STEP); frames++; }
     expect(frames * STEP).toBeLessThan(W.D.skills.D.dur / 1.4);
-    // 裂骨斩's armor window [0, 0.24] at cast speed +50 % ends before 0.24 s of real time
-    fresh('blood', { cspd: 0.5 }); begin('Q');
+    // 裂骨斩's armor window [0, 0.24] at cast speed +50 % ends before 0.24 s of real time; inside: armor, after: a hit staggers
+    fresh('blood', { aspd: 0.5, cspd: 0.5 }); const foe2 = dummy(hero().x + 30); foe2.atk = 1; begin('Q');
     const end = realTime('Q', W.D.branches.blood.skills.Q as never, 0.24, heroSpeeds());
-    let t = 0; const seen: [number, string | null][] = [];
-    while (hero().mkey === 'Q') { seen.push([t, statusOf(hero())]); updateHero(hero(), STEP); t += STEP; }
-    for (const [at, st] of seen.slice(1)) if (at < end - STEP) expect(st).toBe('armor'); else if (at > end + STEP) expect(st).toBe(null);
     expect(end).toBeLessThan(0.24);
+    let t = 0, inside = 0, after = 0;
+    while (hero().mkey === 'Q') {
+      updateHero(hero(), STEP); t += STEP;
+      const r = struck(foe2);
+      if (t < end - STEP) { expect(r).toEqual({ st: 'armor', hurt: false }); inside++; }
+      else if (t > end + STEP) { expect(r).toEqual({ st: null, hurt: true }); after++; }
+    }
+    expect([inside > 3, after > 3]).toEqual([true, true]);
+  });
+
+  it('a lunge covers the same ground at any speed (冲刺斩, 横斩, 坠星斩, 瞬刃, 饮血突进)', () => {
+    const ground = (branch: BranchId | null, key: string, all: number): number => {
+      fresh(branch, { aspd: all, cspd: all }); hero().inv = 99; const x0 = hero().x;
+      begin(key);
+      for (let i = 0; i < 120; i++) tick(STEP);
+      return hero().x - x0;
+    };
+    for (const [b, k] of [[null, 'dash'], [null, 'atk1'], [null, 'S'], ['saint', 'Q'], ['blood', 'W']] as const) {
+      const base = ground(b, k, 0);
+      expect(base, k).toBeGreaterThan(5);
+      // a split frame lands the lunge's start and end on a finer grid of move time than whole frames: each edge up to half
+      // a frame of lunge, so at most one frame of it (瞬刃 at 1000 px/s: about 17 px of its 167)
+      const frame = (hero().move?.lunge ?? (k in W.D.moves ? W.D.moves[k as 'atk1'] : skillSpec(k as SkillKey))!.lunge!)[2] * STEP;
+      for (const all of [0.005, 3, 10]) expect(Math.abs(ground(b, k, all) - base), `${k} at +${all * 100}%`).toBeLessThanOrEqual(frame);
+    }
   });
 });
 
@@ -173,7 +204,7 @@ describe('cooldown cut', () => {
   });
 });
 
-describe('very fast: +300 % and +1000 % for 60 s, every branch', () => {
+describe('very fast: speeds and range +300 % and +1000 % for 60 s, every branch', () => {
   const SEQ: Record<string, string[]> = {
     none: ['atk', 'atk', 'atk', 'A', 'F', 'S', 'D'],
     blood: ['atk', 'atk', 'atk', 'Q', 'W', 'A', 'F', 'S', 'D'],
@@ -181,7 +212,7 @@ describe('very fast: +300 % and +1000 % for 60 s, every branch', () => {
     saint: ['Q', 'atk', 'W', 'atk', 'A', 'F', 'S', 'D'],
   };
   function bot(branch: BranchId | null, all: number): DojoStats {
-    fresh(branch, { aspd: all, cspd: all, crit: -10 }); setHeroSw({ noCd: true, infMp: true });
+    fresh(branch, { aspd: all, cspd: all, ms: all, range: all, crit: -10 }); setHeroSw({ noCd: true, infMp: true });
     let out: DojoStats | null = null;
     startRun({ seq: SEQ[branch ?? 'none'], seconds: 60, post: 'boss' }, (s) => { out = s; });
     for (let i = 0; i < 60 * 6 * 60 && !out; i++) tick(STEP);
@@ -197,6 +228,14 @@ describe('very fast: +300 % and +1000 % for 60 s, every branch', () => {
         for (const [k, m] of Object.entries(base.moves)) expect(s.moves[k]?.hits ?? 0, `${k} at +${all * 100}%`).toBeGreaterThanOrEqual(m.hits);
         expect(s.total).toBeGreaterThan(base.total);
         expect(s.skipped).toBe(0);
+        // the numbers follow the one damage formula: no crit, no buffs that depend on the run (circles, 连斩心得, 血怒 after 血祭)
+        if (b === null) {
+          const p = posts()[0];
+          for (const k of ['atk1', 'A']) {
+            const mult = (k === 'A' ? W.D.skills.A : W.D.moves.atk1).hits![0].mult!;
+            expect(s.moves[k].dmg, k).toBe(s.moves[k].hits * directDmg(heroTerms(p, mult, k)));
+          }
+        }
       }
     });
   }

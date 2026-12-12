@@ -44,6 +44,8 @@ export interface Hero extends ActorBase {
   cast: number;
   /** Enemies the current move's `once` multi-hit already struck (饮血突进, BACKLOG 46). */
   once: Set<Actor>;
+  /** A sped-up lunge already moved the hero along the floor this frame (BACKLOG 67): physics skips x once. */
+  xDone?: boolean;
 }
 
 export interface Mon extends ActorBase {

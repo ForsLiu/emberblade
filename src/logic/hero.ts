@@ -4,6 +4,7 @@ import { random } from './rng';
 import { game, W, sfx, hooks } from './state';
 import { clamp } from './util';
 import { roomX } from './physics';
+import { STEP } from './consts';
 import { inp } from './input';
 import { arcFx, dust, note, slashFx } from './fx';
 import { meleeHits } from './combat';
@@ -71,19 +72,27 @@ function heroCancel(h: Hero): void {
  */
 function runMove(e: Hero, dt: number): void {
   const d = e.move; if (!d) { endMove(e); return; }
-  const sp = heroSpeeds(), n = Math.max(1, Math.ceil(topRate(e.mkey, sp) - 1e-9));
-  let dist = 0, lunged = false;
-  for (let i = 0; i < n && e.state === 'move' && e.move === d; i++) {
-    const r = clockRate(e.mkey, d, e.mt, sp), step = dt / n;
-    e.mt += step * r;
-    if (d.lunge && e.mt >= d.lunge[0] && e.mt <= d.lunge[1]) {
-      lunged = true;
-      // split into steps, the hero moves step by step, so a cut or hit later in this frame sees where they are by then
-      if (n > 1) e.x = roomX(e.x + e.face * d.lunge[2] * r * step); else dist += d.lunge[2] * r * step;
+  const sp = heroSpeeds(), n = Math.max(1, Math.ceil(topRate(e.mkey, d, sp) - 1e-9));
+  if (n === 1) {
+    // the unsplit frame: exactly the prototype's order (move clock, lunge speed or friction, then physics moves the hero)
+    e.mt += dt * clockRate(e.mkey, d, e.mt, sp);
+    if (d.lunge && e.mt >= d.lunge[0] && e.mt <= d.lunge[1]) e.vx = e.face * d.lunge[2]; else if (e.z <= 0) e.vx *= 0.75;
+    moveStep(e, d, dt * clockRate(e.mkey, d, e.mt, sp));
+  } else {
+    // split: the floor movement runs on the move's clock too (lunge, then the glide slowing ×0.75 per frame of move time),
+    // so the move covers the same ground, only sooner; and a cut or hit later in this frame sees where the hero is by then.
+    // In the air without a lunge, the drift stays real time. A move that walks (旋刃) walks by the input, below.
+    const own = !d.move; let v = e.vx;
+    for (let i = 0; i < n && e.state === 'move' && e.move === d; i++) {
+      const step = dt / n, mdt = step * clockRate(e.mkey, d, e.mt, sp);
+      e.mt += mdt;
+      const lunge = !!d.lunge && e.mt >= d.lunge[0] && e.mt <= d.lunge[1];
+      if (lunge) v = e.face * d.lunge![2]; else if (e.z <= 0) v *= Math.pow(0.75, mdt / STEP);
+      if (own) e.x = roomX(e.x + v * (lunge || e.z <= 0 ? mdt : step));
+      moveStep(e, d, mdt);
     }
-    moveStep(e, d, step * r);
+    e.vx = v; if (own) e.xDone = true;
   }
-  if (lunged) e.vx = n > 1 ? 0 : e.face * dist / dt; else if (e.z <= 0) e.vx *= 0.75;
   if (d.move) { e.vx = inp.ax * d.move; e.vy = inp.ay * d.move * 0.7; if (inp.ax) e.face = inp.ax > 0 ? 1 : -1; } else e.vy *= 0.7;
 }
 /** One step of the move clock (`mdt` s of move time, already sped up): windows, hits, multi-hit ticks, effects, cancels, the end. */

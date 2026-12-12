@@ -55,7 +55,7 @@ function drawProj(p: Proj, cam: number): void {
   const sx = Math.round(p.x - cam);
   if (p.k === 'wave' && drawSaintWave(p, sx)) { /* 剑圣's waves (BACKLOG 48) */ }
   else if (p.k === 'wave') {
-    const b = p.big ?? 1; g.save(); g.translate(sx, Math.round(p.y)); g.scale(p.face * b, b); g.translate(0, Math.round(p.y - p.z) - Math.round(p.y)); // grows from the ground (skill range, BACKLOG 67) g.lineCap = 'round';
+    const b = p.big ?? 1; g.save(); g.translate(sx, Math.round(p.y)); g.scale(p.face * b, b); g.translate(0, Math.round(p.y - p.z) - Math.round(p.y)); g.lineCap = 'round'; // grows from the ground (skill range, BACKLOG 67)
     g.strokeStyle = 'rgba(255,122,42,.5)'; g.lineWidth = 7; g.beginPath(); g.arc(-6, 0, 14, -1.2, 1.2); g.stroke();
     g.strokeStyle = '#ffb347'; g.lineWidth = 4; g.beginPath(); g.arc(-6, 0, 14, -1.15, 1.15); g.stroke();
     g.strokeStyle = '#fff3d6'; g.lineWidth = 1.5; g.beginPath(); g.arc(-6, 0, 13, -1.05, 1.05); g.stroke(); g.restore();

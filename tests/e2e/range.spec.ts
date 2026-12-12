@@ -27,7 +27,7 @@ test('d: 技能范围 +200 % — 裂空波 and 坠星斩 with the hitbox overlay
     expect(await page.evaluate(() => window.__game.projs.find((p: { look?: string }) => p.look === 'tall').big ?? 1)).toBe(1 + range);
     await page.screenshot({ path: `${SHOTS}/d_range${range * 100}_wave.png` });
     await idle(page);
-    await page.waitForTimeout(400);
+    await expect.poll(() => page.evaluate(() => window.__game.projs.filter((p: { k: string }) => p.k === 'wave' || p.k === 'gwave').length)).toBe(0);
     // 坠星斩 (S): the landing ring, the shock waves and the slam's box
     await place(page, -40);
     await page.keyboard.press('KeyS');
@@ -35,7 +35,7 @@ test('d: 技能范围 +200 % — 裂空波 and 坠星斩 with the hitbox overlay
     expect(await page.evaluate(() => window.__game.projs.find((p: { k: string }) => p.k === 'gwave').big ?? 1)).toBe(1 + range);
     await page.screenshot({ path: `${SHOTS}/d_range${range * 100}_slam.png` });
     await idle(page);
-    await page.waitForTimeout(400);
+    await expect.poll(() => page.evaluate(() => window.__game.projs.filter((p: { k: string }) => p.k === 'wave' || p.k === 'gwave').length)).toBe(0);
   }
   expect(await page.evaluate(() => window.__game.dojo.stats().moves.W?.hits ?? 0)).toBeGreaterThan(0);
   expect(errors).toEqual([]);

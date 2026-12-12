@@ -12,7 +12,8 @@ export const roomX = (x: number): number => clamp(x, 14, ROOM.w - 14);
 
 /** `k` scales movement along the floor only (a slowed, frozen or bound monster, BACKLOG 45); height and gravity run at `dt`. */
 export function phys(e: Actor, dt: number, k = 1): void {
-  e.x += e.vx * dt * k; e.y += e.vy * dt * k;
+  if (e.kind === 'hero' && e.xDone) e.xDone = false; else e.x += e.vx * dt * k; // a sped-up lunge moved them already (BACKLOG 67)
+  e.y += e.vy * dt * k;
   if (e.z > 0 || e.vz > 0) { e.vz -= G * dt; e.z += e.vz * dt; if (e.z <= 0) { const v = e.vz; e.z = 0; e.vz = 0; onLand(e, v); } }
   e.x = roomX(e.x); e.y = clamp(e.y, ROOM.top, ROOM.bot);
 }

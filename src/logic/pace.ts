@@ -43,9 +43,12 @@ export function clockRate(key: string | null | undefined, d: Timed, t: number, s
   if (t < castAt(d)) return 1 + sp.cspd;
   return d.aspd ? 1 + sp.aspd : 1;
 }
-/** The fastest the clock of `key` gets (how many steps logic/hero.ts splits a frame into, so no moment is skipped). */
-export const topRate = (key: string | null | undefined, sp: Speeds): number =>
-  isAttack(key) || (key && isSkillKey(key)) ? Math.max(1 + sp.aspd, 1 + sp.cspd) : 1;
+/** The fastest the clock of `key` (data `d`) gets: how many steps logic/hero.ts splits a frame into, so no moment is skipped. */
+export function topRate(key: string | null | undefined, d: Timed, sp: Speeds): number {
+  if (isAttack(key)) return 1 + sp.aspd;
+  if (!key || !isSkillKey(key)) return 1;
+  return Math.max(castAt(d) > 0 ? 1 + sp.cspd : 1, d.aspd ? 1 + sp.aspd : 1);
+}
 
 /** Real seconds from the start of move `key` until `t` s of its own clock (the skill info's 霸体 and 无敌 seconds). */
 export function realTime(key: string, d: Timed, t: number, sp: Speeds): number {
