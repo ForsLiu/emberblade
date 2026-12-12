@@ -26,7 +26,7 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPO
     // Lv12 and a bag of pieces: two that fit in empty slots, a Lv15 one, and a few of other grades and slots
     const ix = await page.evaluate(() => {
       const G = window.__game; G.level(12);
-      return Object.fromEntries(['粗布手套', '旧皮靴', '工头的油手套', '巡夜者长剑', '晨曦卫士胸甲', '星屑戒指', '巡夜者斗篷'].map((n) => [n, G.give(n)]));
+      return Object.fromEntries(['粗布手套', '旧皮靴', '工头的油手套', '巡夜者长剑', '晨曦卫士胸甲', '星屑戒指', '巡夜者斗篷', '补丁皮裤', '旧毡帽', '麻绳手环', '玛格的灯笼坠'].map((n) => [n, G.give(n)]));
     });
     await press(page, '#ovTown button[data-act="equip"]', tap);
     await expect(page.locator('#ovEquip')).toHaveClass(/show/);
@@ -40,7 +40,7 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPO
     // nine slots, each with an icon; the empty ones only the frame
     await expect(page.locator('#eqSlots [data-slot] canvas')).toHaveCount(9);
     // the given pieces are 新 this time; 能穿 on the ones that fit; the Lv15 gloves are dark with 需要 Lv 15
-    await expect(page.locator('#eqBag .mk .new')).toHaveCount(7);
+    await expect(page.locator('#eqBag .mk .new')).toHaveCount(11);
     await expect(page.locator(`#eqBag button[data-bag="${ix['粗布手套']}"] .mk .fit`)).toHaveCount(1);
     await expect(page.locator(`#eqBag button[data-bag="${ix['工头的油手套']}"]`)).toHaveClass(/low/);
     await expect(page.locator(`#eqBag button[data-bag="${ix['工头的油手套']}"]`)).toContainText('需要 Lv 15');
@@ -96,6 +96,15 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPO
       await expect(page.locator('#eqStats .res')).toBeVisible();
       await page.screenshot({ path: `${SHOTS}/${tag}_equip66_stats.png` });
     }
+
+    // all nine slots filled (the icons of every slot), then a downgrade: the old sword against the worn 巡夜者长剑 shows less in 暗红
+    await page.locator('#eqFilter').selectOption('all');
+    for (const n of ['补丁皮裤', '旧毡帽', '麻绳手环', '玛格的灯笼坠', '星屑戒指', '巡夜者斗篷', '巡夜者长剑']) await wearFromBag(page, ix[n], tap);
+    await expect(page.locator('#eqSlots [data-slot] .gi small')).toHaveCount(9);
+    await page.locator('#eqSlots').screenshot({ path: `${SHOTS}/${tag}_equip66_slots.png` });
+    await press(page, '#eqBag button[data-bag="0"]', tap);
+    await expect(page.locator('#eqDetail .cmp .down').first()).toBeVisible();
+    await page.screenshot({ path: `${SHOTS}/${tag}_equip66_down.png` });
 
     // close and open again: nothing is 新 any more
     await press(page, '#ovEquip button[data-act="town"]', tap);

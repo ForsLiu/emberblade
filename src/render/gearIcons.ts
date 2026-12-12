@@ -37,14 +37,16 @@ const ICONS: Record<Slot, (gem: string) => void> = {
   },
   // an open glove, five fingers spread, gold wrist clasp
   gloves: () => {
-    px(3, 5, 6, 6, INK); px(4, 6, 4, 4, WOOD);
-    for (const [x, t] of [[3, 2], [5, 1], [7, 1], [9, 3]]) { px(x, t, 1, 5 - t + 1, INK); }
-    px(1, 5, 2, 3, INK); px(3, 10, 6, 1, GOLD); px(4, 9, 4, 1, GOLD);
+    px(3, 5, 7, 6, INK); px(4, 6, 5, 3, WOOD);
+    // four fingers with a gap between each, and the thumb out to the left
+    for (const [x, t] of [[3, 1], [5, 0], [7, 0], [9, 2]]) { px(x, t, 1, 6 - t, INK); px(x, t + 1, 1, 4 - t, WOOD); }
+    px(0, 4, 3, 2, INK); px(1, 5, 2, 1, WOOD); px(3, 9, 7, 2, GOLD);
   },
   // a slanted bracelet ring with one stud
   bracelet: () => {
-    px(2, 3, 8, 2, INK); px(2, 7, 8, 2, INK); px(1, 4, 2, 4, INK); px(9, 4, 2, 4, INK);
-    px(3, 4, 6, 1, GOLD); px(3, 7, 6, 1, BRASS); px(2, 5, 1, 2, GOLD); px(9, 5, 1, 2, BRASS); px(5, 2, 2, 2, BRASS);
+    // an ellipse tilted up to the right, drawn as stepped rows
+    for (const [x, y, w] of [[5, 2, 5], [3, 3, 3], [9, 3, 2], [2, 4, 2], [9, 4, 2], [1, 5, 2], [8, 5, 2], [1, 6, 2], [7, 6, 2], [1, 7, 3], [5, 7, 3], [2, 8, 4]]) px(x, y, w, 1, GOLD);
+    px(3, 9, 3, 1, BRASS); px(8, 1, 2, 2, BRASS); px(8, 0, 2, 1, INK);
   },
   // a thin chain bent into a U, a small lamp-orange pendant
   necklace: () => {
@@ -53,8 +55,9 @@ const ICONS: Record<Slot, (gem: string) => void> = {
   },
   // a small ring with a square stone on top, the stone coloured by the ring's stat
   ring: (gem) => {
-    px(3, 5, 6, 6, INK); px(4, 6, 4, 1, GOLD); px(4, 9, 4, 1, GOLD); px(3, 7, 1, 2, GOLD); px(8, 7, 1, 2, GOLD); px(4, 7, 4, 2, '#1a1422');
-    px(4, 1, 4, 4, INK); px(5, 2, 2, 2, gem);
+    // a thick band (2 pixels) round a hole, the square stone on top
+    px(2, 4, 8, 8, INK); px(3, 5, 6, 6, GOLD); px(5, 7, 2, 2, '#1a1422'); px(4, 7, 1, 2, GOLD); px(7, 7, 1, 2, GOLD);
+    px(3, 0, 6, 5, INK); px(4, 1, 4, 3, gem);
   },
 };
 
