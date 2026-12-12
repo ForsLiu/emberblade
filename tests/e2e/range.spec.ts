@@ -13,7 +13,7 @@ test('d: 技能范围 +200 % — 裂空波 and 坠星斩 with the hitbox overlay
   const errors = collectErrors(page, 'd ');
   await page.goto('./?dev&dojo&branch=saint');
   await page.waitForFunction(() => !!window.__game?.game.dojo);
-  await page.evaluate(() => { window.__game.dojo.set({ hero: { infMp: true, noCd: true } }); });
+  await page.evaluate(() => { window.__game.dojo.set({ hero: { infMp: true, noCd: true, learnAll: true } }); });
   await page.keyboard.press('KeyH');
   expect(await page.evaluate(() => window.__game.game.showBoxes)).toBe(true);
 

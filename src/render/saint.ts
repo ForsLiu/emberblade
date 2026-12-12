@@ -81,7 +81,7 @@ export function drawGash(p: GashFx, cam: number): void {
 /** A 剑圣 wave: 裂空波 a white-gold arc as tall as a person; 弯刀's two small arcs; 短剑's quick narrow thrust. */
 export function drawSaintWave(p: WaveProj, sx: number): boolean {
   if (!p.look) return false;
-  const sy = Math.round(p.y - p.z), b = p.big ?? 1; g.save(); g.translate(sx, sy); g.scale(p.face * b, b); g.lineCap = 'round';
+  const b = p.big ?? 1; g.save(); g.translate(sx, Math.round(p.y)); g.scale(p.face * b, b); g.translate(0, Math.round(p.y - p.z) - Math.round(p.y)); // grows from the ground (skill range, BACKLOG 67) g.lineCap = 'round';
   if (p.look === 'tall') {
     // about as tall as the hero: from the ground to ~44 px up (the hit reaches `top`)
     const cy = p.z - 22;
