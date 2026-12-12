@@ -22,7 +22,8 @@ function fresh(branch: 'blood' | null = null): void {
   resetRun(); game.wave = 99; game.cleared = true;
 }
 function mon(kind: MonKind, x = 140): Mon {
-  const m = makeMon(kind, x, W.hero!.y); m.inv = 0; go(m, 'idle'); m.cd = 99; m.hp = m.maxHp = 1e7; W.ents.push(m); return m;
+  // no defense, so each test looks at one term (BACKLOG 64 gives monsters their level's defense; the defense tests set it)
+  const m = makeMon(kind, x, W.hero!.y); m.inv = 0; go(m, 'idle'); m.cd = 99; m.hp = m.maxHp = 1e7; m.pdef = m.mdef = 0; W.ents.push(m); return m;
 }
 /** One hero hit with multiplier `mult` as move `key`; returns the HP it took. */
 function strike(m: Mon, key = 'atk1', mult = 1): number {

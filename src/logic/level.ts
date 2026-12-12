@@ -83,6 +83,16 @@ export function mobLv(): number {
   return dungeon().lv + (lastRoom() ? 2 : Math.min(game.room, 1));
 }
 
+/** A small monster's or elite's HP and attack at level `lv` from its monsters.json numbers (BACKLOG 64, SPEC M3.5 8.). */
+export function monCurve(base: { hp: number; atk: number }, lv: number): { hp: number; atk: number } {
+  const M = W.D.growth.mon, L = Math.max(1, lv) - 1;
+  return { hp: Math.round(base.hp * (M.hp[0] + M.hp[1] * L)), atk: Math.round(base.atk * (M.atk[0] + M.atk[1] * L)) };
+}
+/** Physical and magic defense of a monster (or boss, or 修炼场 post) of level `lv`. */
+export const monDef = (lv: number): number => W.D.growth.mon.def * Math.max(1, lv);
+/** Hit of a monster of level `lv` (BACKLOG 69 uses it). */
+export const monHit = (lv: number): number => { const [a, b] = W.D.growth.mon.hit; return a + b * Math.max(1, lv); };
+
 /** The level needed to enter dungeon `i`. */
 export const dungeonLv = (i: number): number => W.D.dungeons[i]?.lv ?? 1;
 /** The level a skill needs (0 when it has none). */

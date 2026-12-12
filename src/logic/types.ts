@@ -12,7 +12,7 @@ export interface ActorBase extends Facing {
   team: 0 | 1;
   vx: number; vy: number; vz: number;
   hp: number; maxHp: number;
-  /** Physical and magic defense (BACKLOG 62; nothing gives any until BACKLOG 63 / 64: 0 when unset). */
+  /** Physical and magic defense (BACKLOG 62; the hero's from heroStats(), a monster's from its level, BACKLOG 64; 0 when unset). */
   pdef?: number; mdef?: number;
   /** State name; `st` is the time spent in it. */
   state: string; st: number;
@@ -49,8 +49,10 @@ export interface Hero extends ActorBase {
 export interface Mon extends ActorBase {
   kind: MonKind;
   atk: number;
-  /** Its level (BACKLOG 61): small monsters by room, a boss its bosses.json `lv`; 0 for posts and props. */
+  /** Its level (BACKLOG 61): small monsters by room, a boss its bosses.json `lv`; 0 for posts and props (a 修炼场 post: the hero's). */
   lv: number;
+  /** Hit (BACKLOG 64, growth.json `mon.hit`; used by dodging in BACKLOG 69). */
+  hit: number;
   /** Attack cooldown. */
   cd: number;
   /** Boss phase (2 = rage); knockback speed from hits; time left before it (a boss or an elite) can be interrupted again. */

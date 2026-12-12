@@ -11,9 +11,10 @@ import { overrideRandom } from '../../src/logic/rng';
 import type { MonKind } from '../../src/logic/consts';
 import type { Box } from '../../src/logic/data';
 import { heroStats } from '../../src/logic/heroStats';
-import { mainK } from '../../src/logic/damage';
-/** One plain hit with multiplier 1: attack × main-stat bonus, rounded (BACKLOG 63). */
-const am = (): number => Math.round(heroStats().patk * mainK(heroStats().str));
+import { defFactor, mainK } from '../../src/logic/damage';
+import { monCurve } from '../../src/logic/level';
+/** One plain hit with multiplier 1 on `m`: attack × main-stat bonus × its defense against the hero's level, rounded (BACKLOG 63, 64). */
+const am = (m: { pdef?: number }): number => Math.round(heroStats().patk * mainK(heroStats().str) * defFactor(m.pdef ?? 0, save.lv));
 
 function fresh(): void {
   W.D = clone(DEFAULT_DATA);
@@ -123,13 +124,13 @@ describe('hitTarget', () => {
   it('ignores spawning monsters', () => {
     const m = makeMon('slime', 120, 224);
     expect(hitTarget(W.hero!, m, { mult: 1 }, 90)).toBe(false);
-    expect(m.hp).toBe(340);
+    expect(m.hp).toBe(monCurve(DEFAULT_DATA.monsters.slime, 1).hp); // a Lv1 slime (BACKLOG 64)
   });
 
   it('deals damage, hitstun, knockback and hit-stop', () => {
     const m = ready('skeleton', 120);
     expect(hitTarget(W.hero!, m, DEFAULT_DATA.moves.atk1.hits![0], 90)).toBe(true);
-    expect(m.hp).toBe(600 - am());
+    expect(m.hp).toBe(monCurve(DEFAULT_DATA.monsters.skeleton, 1).hp - am(m));
     expect([m.state, m.stun, m.vx, m.face]).toEqual(['hurt', 0.32, 45, -1]);
     expect(game.freeze).toBe(0.055);
     expect([game.combo, game.focus]).toEqual([1, m]);
@@ -154,7 +155,7 @@ describe('hitTarget', () => {
     b.brkCd = 1; hitTarget(W.hero!, b, { mult: 1, heavy: true }, 90);
     expect([b.state, b.kb]).toEqual(['wind', M.pushHeavy]);
     const hp = b.hp; hitTarget(W.hero!, b, { mult: 1 }, 90);
-    expect(hp - b.hp).toBe(am());
+    expect(hp - b.hp).toBe(am(b));
     const x = b.x; b.kb = 60; updateMon(b, 1 / 60);
     expect(b.x - x).toBeCloseTo(1, 9); expect(b.kb).toBeCloseTo(60 * 0.85, 9);
   });

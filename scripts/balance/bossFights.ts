@@ -7,6 +7,7 @@ import { resetRun, skipToRoom, tick } from '../../src/logic/flow';
 import { bot, setBot } from '../../src/logic/bot';
 import { fixSeed } from '../../src/logic/rng';
 import { runStats, type BossMoveStats } from '../../src/logic/stats';
+import { wearBest } from './playthrough';
 
 export interface FightResult { seed: number; won: boolean; fell: boolean; time: number; interrupts: number; backs: number; jumps: number; dmgTaken: number; moves: Record<string, BossMoveStats> }
 
@@ -16,12 +17,17 @@ export const dungeonOf = (bid: string, D: GameData = DEFAULT_DATA): number => D.
 /** Options: the bot's guard, the longest fight (game s), and other game data (a test's fixture boss) instead of the default. */
 interface FightOpts { guard?: boolean; maxTime?: number; data?: GameData }
 
-/** One fight in `bid`'s boss room with seed `seed`, at most `maxTime` s of game time; fresh save (starting sword). */
+/**
+ * One fight in `bid`'s boss room with seed `seed`, at most `maxTime` s of game time: a fresh save at the dungeon's entry
+ * level wearing the best +0 piece per slot it can (BACKLOG 64: the boss has its own level's numbers, so not the starting sword).
+ */
 export function bossFight(bid: string, seed: number, opts: FightOpts = {}): FightResult {
   const D = opts.data ?? DEFAULT_DATA;
   W.D = clone(D); Object.assign(save, newSave());
   for (const k in inp.held) inp.held[k] = false;
   const guard = bot.guard; bot.guard = opts.guard ?? false;
+  save.lv = W.D.dungeons[dungeonOf(bid, D)]?.lv ?? 1;
+  save.bag = W.D.equipment.map((_, id) => ({ id, lv: 0, fails: 0 })); wearBest();
   fixSeed(seed); resetRun(); game.dungeon = dungeonOf(bid, D); skipToRoom(W.D.dungeons[game.dungeon].rooms.length - 1); setBot(true, 'walk');
   const max = Math.round((opts.maxTime ?? 240) / STEP);
   let i = 0;
