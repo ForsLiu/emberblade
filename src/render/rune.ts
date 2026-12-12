@@ -59,9 +59,9 @@ export function drawPillar(p: PillarFx, cam: number): void {
 }
 
 /** HUD (BACKLOG 81): one small ghost-blue ring per circle on the ground, at most `hud` of them (only for a 灵阵师); returns
- * the count to write after the rings when there are more (else 0). */
-export function drawCircleHud(x0: number, y0: number): number {
-  if (save.branch !== 'rune' || !branchData()?.core?.circle) return 0;
+ * the count to write after the rings when there are more (else 0) and the x to write it at. */
+export function drawCircleHud(x0: number, y0: number): { more: number; x: number } {
+  if (save.branch !== 'rune' || !branchData()?.core?.circle) return { more: 0, x: x0 };
   const { rings, more } = circleHud();
   for (let i = 0; i < rings; i++) {
     const x = (x0 + i * 8) * S, y = y0 * S;
@@ -69,5 +69,5 @@ export function drawCircleHud(x0: number, y0: number): number {
     cx.fillStyle = GHOST; cx.fill();
     cx.lineWidth = Math.max(1, S * 0.6); cx.strokeStyle = INK; cx.stroke();
   }
-  return more;
+  return { more, x: x0 + rings * 8 - 2 };
 }
