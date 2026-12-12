@@ -100,7 +100,7 @@ describe('修炼场 (SPEC M3.5 8.)', () => {
   it('posts and monsters put down have the hero\'s level; a boss put down keeps its own', () => {
     save.lv = 12; startDojo('town');
     const p = posts()[0];
-    expect([p.lv, p.pdef, p.mdef]).toEqual([12, monDef(12), monDef(12)]);
+    expect([p.lv, p.pdef, p.mdef, p.hit]).toEqual([12, monDef(12), monDef(12), monHit(12)]);
     spawnFoe('wolf'); spawnFoe('harold');
     const [w, b] = foes();
     expect([w.lv, w.maxHp, w.pdef]).toEqual([12, monCurve(W.D.monsters.wolf, 12).hp, monDef(12)]);

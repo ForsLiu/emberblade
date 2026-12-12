@@ -10,7 +10,7 @@ import { dust } from './fx';
 import { go, meleeHits, START_X, START_Y } from './combat';
 import { wornEntry } from './gear';
 import { syncHero } from './heroStats';
-import { heroLv, monDef } from './level';
+import { heroLv, monDef, monHit } from './level';
 import { clearDojoStats, dojoStats } from './dojoStats';
 import { SLOTS, type AttackData, type Slot } from './data';
 import type { FoeState, Hero, Mon, PostCfg } from './types';
@@ -43,7 +43,7 @@ export const postAttack = (e: Mon): AttackData => dojoData().hitBack[e.post!.siz
  */
 function shape(e: Mon): void {
   const P = e.post!, D = dojoData(), [w, h] = D.sizes[P.size], mob = P.juggle ? 1 : 0, lv = game.dojo ? heroLv() : 0, def = lv ? monDef(lv) : 0;
-  Object.assign(e, { w, h, atk: D.hitBack.atk, km: mob, lm: mob, maxHp: P.hp ?? 1, lv, pdef: def, mdef: def });
+  Object.assign(e, { w, h, atk: D.hitBack.atk, km: mob, lm: mob, maxHp: P.hp ?? 1, lv, pdef: def, mdef: def, hit: lv ? monHit(lv) : 0 });
   e.hp = e.maxHp;
 }
 

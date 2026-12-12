@@ -46,7 +46,7 @@ export function directDmg(x: DmgTerms): number {
 export const heroAtkOf = (type: 'phys' | 'mag' = 'phys'): number => { const s = heroStats(); return type === 'mag' ? s.matk : s.patk; };
 /** The hero's main-stat bonus for a skill of `type`: strength for physical, intelligence for magic. */
 export const heroMain = (type: 'phys' | 'mag' = 'phys'): number => { const s = heroStats(); return mainK(type === 'mag' ? s.int : s.str); };
-/** A target's physical or magic defense: the hero's from heroStats(); a monster's own (none set until BACKLOG 64: 0). */
+/** A target's physical or magic defense: the hero's from heroStats(); a monster's from its level (BACKLOG 64; 0 when unset). */
 const defOf = (t: { kind?: string; pdef?: number; mdef?: number }, mag: boolean): number => {
   if (t.kind === 'hero') { const s = heroStats(); return mag ? s.mdef : s.pdef; }
   return (mag ? t.mdef : t.pdef) ?? 0;
