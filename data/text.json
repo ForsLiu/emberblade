@@ -62,6 +62,7 @@
   "bannerBoss": "首领来袭：{name}",
   "bannerRage": "{name} 狂暴了！",
   "interrupt": "打断！",
+  "dodge": "闪避",
   "bannerBossDown": "{name} 被击败",
   "bannerTrain": "训练场",
   "pickTitle": "拜师", "pickMaster": "师父：{name}", "pickLearn": "学会：{skills}", "pickBtn": "拜{name}为师", "pickBack": "再试试",

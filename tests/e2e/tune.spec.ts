@@ -149,7 +149,7 @@ test('desktop: tuning panel, debug tools, save / reset, editor rebuild', async (
   await page.click('label:has(#tGod)');
   await page.evaluate(() => {
     const E = window.__game;
-    E.hitTarget({ team: 1, atk: 999999 }, E.hero, { mult: 1, knock: 10, stun: 0.1 }, E.hero.x - 10);
+    E.hitTarget({ team: 1, atk: 999999, hit: 999999 }, E.hero, { mult: 1, knock: 10, stun: 0.1 }, E.hero.x - 10);
   });
   await page.waitForTimeout(100);
   expect(await ember(page, () => !window.__game.hero.dead && window.__game.hero.hp === window.__game.hero.maxHp),

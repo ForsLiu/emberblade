@@ -7,7 +7,7 @@ import { collectErrors, departTo, newMobilePage, openGame, SHOTS, VIEWPORTS } fr
 const things: string[] = JSON.parse(fs.readFileSync('data/text.json', 'utf8')).forgotten;
 const kill = (page: Page) => page.evaluate(() => {
   const E = window.__game;
-  E.hitTarget({ team: 1, atk: 999999 }, E.hero, { mult: 1, knock: 100, lift: 200, stun: 1 }, E.hero.x - 10);
+  E.hitTarget({ team: 1, atk: 999999, hit: 999999 }, E.hero, { mult: 1, knock: 100, lift: 200, stun: 1 }, E.hero.x - 10);
 });
 
 for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPORTS.landscape, true], ['m_port', VIEWPORTS.portrait, true]] as const) {

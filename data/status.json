@@ -1,5 +1,5 @@
 {
-  "slow":   { "amt": 0.4, "linger": 0.5, "boss": 0.5, "elite": 1 },
+  "slow":   { "amt": 0.4, "linger": 0.5, "minClock": 0.1, "boss": 0.5, "elite": 1 },
   "freeze": { "time": 1.5, "elite": 0.5, "boss": 0 },
   "bind":   { "time": 2.0, "elite": 0.5, "boss": 0 },
   "bleed":  { "time": 4, "tick": 0.5, "mult": 0.35 },

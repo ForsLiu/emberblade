@@ -17,6 +17,7 @@ import type { Mon } from '../../src/logic/types';
 
 function fresh(branch: 'blood' | null = null): void {
   W.D = clone(DEFAULT_DATA);
+  W.D.growth.dodge.min = 1; // every monster hit lands: these tests are about the hit itself (dodging: dodge.test.ts, BACKLOG 69)
   Object.assign(save, newSave(), { branch, cleared: 5, lv: 20 });
   Object.assign(game, { god: false, showBoxes: false, dungeon: 0 });
   resetRun(); game.wave = 99; game.cleared = true;

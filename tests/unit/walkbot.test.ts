@@ -77,7 +77,8 @@ describe('stats().bossMoves', () => {
 
   it('a hit from a boss move, its ring and an interrupt are counted under that move', () => {
     // on the fixture boss with the M1 swing and stomp (tests/unit/m1boss.ts)
-    W.D = withM1(); Object.assign(save, newSave()); fixSeed(9); resetRun();
+    W.D = withM1(); Object.assign(save, newSave()); fixSeed(9); W.D.growth.dodge.min = 1; // every monster hit lands: these tests are about the hit itself (dodging: dodge.test.ts, BACKLOG 69)
+    resetRun();
     game.dungeon = dungeonOf('m1', W.D); skipToRoom(W.D.dungeons[game.dungeon].rooms.length - 1);
     const b = game.boss!, h = W.hero!;
     while (b.state === 'spawn') tick(STEP);

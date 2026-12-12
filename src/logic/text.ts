@@ -18,7 +18,7 @@ export const TextSchema = z.object({
   forgeClosed: s,
   bagGet: s,
   hudGold: s, hudRoom: s, hudCount: s, hudCombo: s, hudCrit: s, hudKeys: s, hudDoor: s, hudDoorNext: s,
-  bannerRoom: s, bannerWave: s, bannerBoss: s, bannerRage: s, interrupt: s, bannerBossDown: s, bannerClear: s,
+  bannerRoom: s, bannerWave: s, bannerBoss: s, bannerRage: s, interrupt: s, dodge: s, bannerBossDown: s, bannerClear: s,
   /** The banner on entering 训练场 (docs/STORY.md M3 用的文案·落星镇指路). */
   bannerTrain: s,
   /** 拜师 panel, its confirm, and the note on 发条矿场 before picking (docs/STORY.md M3 用的文案·拜师面板, 落星镇指路). */
