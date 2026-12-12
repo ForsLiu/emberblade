@@ -169,7 +169,8 @@ for (const { tag, vp, tap, seed, name, sit, letter, branch } of RUNS) {
     await press(`#eqBag button[data-bag="${pick}"]`);
     const s1 = await st(page);
     expect(Object.values(s1.worn), 'the dropped piece is worn').toContain(pick);
-    expect([s1.atk, s1.maxHp, s1.crit]).not.toEqual([s0.atk, s0.maxHp, s0.crit]);
+    // all the stats: a Lv1 ring (BACKLOG 65 drops them in 黑泥洼) gives only cooldown reduction, not attack, HP or crit
+    expect(s1.stats).not.toEqual(s0.stats);
     await page.screenshot({ path: `${SHOTS}/${tag}_full_equip.png` });
     await press('#ovEquip button[data-act="town"]');
 
