@@ -2,8 +2,8 @@ import { test, expect, type Page } from '@playwright/test';
 import { collectErrors, SHOTS, VIEWPORTS } from './helpers';
 
 // BACKLOG 48: 剑圣 in the 修炼场 (dev mode, `?dev&dojo&branch=saint`): the look holding 大剑 (white-and-azure coat, high
-// ponytail, 弯刀 at the hip and 短剑 at the lower back), then 弯刀 in hand after 瞬刃 (大剑 on the back), three of the five
-// HUD swords lit after A → F → Q, and 裂空波 crossing the screen — all with real key presses / buttons. The numbers are
+// ponytail, 弯刀 at the hip and 短剑 at the lower back), then 弯刀 in hand after 瞬刃 (大剑 on the back), three
+// HUD swords after A → F → Q, and 裂空波 crossing the screen — all with real key presses / buttons. The numbers are
 // checked in tests/unit/saint.test.ts; the screenshots are for looking at.
 
 const st = (page: Page) => page.evaluate(() => { const s = window.__game.state(); return { branch: s.branch, move: s.hero.move, blade: s.blade, chain: s.chain }; });
@@ -55,3 +55,21 @@ for (const [tag, vp] of [['d', VIEWPORTS.desktop], ['p', VIEWPORTS.portrait]] as
     await ctx.close();
   });
 }
+
+// BACKLOG 81: 连斩心得 has no cap. Alternating A and F (real keys) with no cooldown makes seven stacks: six HUD swords and ×7.
+test('d: 剑圣 — seven 连斩心得 stacks show six swords and ×7', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: VIEWPORTS.desktop, deviceScaleFactor: 2 }), page = await ctx.newPage();
+  const errors = collectErrors(page, 'd ');
+  await page.goto('./?dev&dojo&branch=saint');
+  await page.waitForFunction(() => !!window.__game?.game.dojo);
+  await page.evaluate(() => { window.__game.dojo.set({ hero: { infMp: true, noCd: true } }); });
+  for (let i = 0; i < 7; i++) {
+    await place(page, -70);
+    await page.keyboard.press(i % 2 ? 'KeyF' : 'KeyA');
+    await expect.poll(async () => (await st(page)).chain).toBe(i + 1);
+    await expect.poll(async () => (await st(page)).move).toBeNull();
+  }
+  await page.screenshot({ path: `${SHOTS}/d_saint_seven.png` });
+  expect(errors).toEqual([]);
+  await ctx.close();
+});
