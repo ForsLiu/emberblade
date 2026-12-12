@@ -5,9 +5,8 @@
 import { W, save } from './state';
 import { STEP } from './consts';
 import { fill, TXT } from './text';
-import { plainDmg, heroUp, heroAtkOf } from './damage';
-import { tickDmg } from './afflict';
-import type { Mon } from './types';
+import { plainDmg, heroUp } from './damage';
+import { tickCount, tickDmg } from './afflict';
 import { hpCostOf, healOf, lowHpOf } from './blood';
 import { moveSpan } from './status';
 import { bladeMove, heroBlade } from './saint';
@@ -35,9 +34,6 @@ type Spec = MoveSpec & {
   name: string; desc?: string; lv: number; mp?: number; cd?: number; hp?: number; lowHp?: number; heal?: number; from?: string;
   circle?: { t: number; erupt: Hit; status: string; freeze?: number }; detonate?: Timed; cut?: Timed; blade?: string; waves?: Timed[];
 };
-
-/** A target with nothing on it, for a damage-over-time tick with no poison or break. */
-const zeroTarget = { fx: {} } as unknown as Mon;
 
 /** Up to `d` decimals, no trailing zeros (0.24, 2, 1.4). */
 const num = (v: number, d = 2): string => String(Number(v.toFixed(d)));
@@ -120,7 +116,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   if (parts.length) push(T.note, 'dim');
   // damage over time a circle puts on the enemies inside (none of the skills now; the template waits for later tasks)
   const st = s.circle?.status, dot = st === 'bleed' || st === 'burn' || st === 'poison' ? W.D.status[st] : null;
-  if (dot && (st === 'bleed' || st === 'burn' || st === 'poison')) push(fill(T.dot, { 名称: T.dots[st], 数字: tickDmg(zeroTarget, st, heroAtkOf()), 次数: Math.round(dot.time / dot.tick) }));
+  if (dot && (st === 'bleed' || st === 'burn' || st === 'poison')) push(fill(T.dot, { 名称: T.dots[st], 数字: tickDmg(null, st, mine ? k : null), 次数: tickCount(st) }));
   // special effects
   if (s.lowHp) { push(fill(T.lowHpMax, { 倍数: num(1 + s.lowHp) })); push(fill(T.lowHpNow, { 倍数: num(low) })); }
   if (s.heal) push(fill(T.heal, { 数字: Math.round(healOf(s, h)) }));

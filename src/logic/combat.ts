@@ -21,6 +21,7 @@ import { wakeBoss } from './seat';
 import { dojoRefill, postBreakable, postDown } from './dojo';
 import { has, onLaunch } from './afflict';
 import { leechHit } from './blood';
+import { pctHit } from './ways';
 
 /** Where the hero stands at the start of every room. */
 export const START_X = 90, START_Y = 224;
@@ -80,6 +81,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   stop(h.stop || (fromHero ? 0.055 : 0.08)); if (h.shake) shake(h.shake);
   burst(t.x, t.y, t.z + t.h * 0.55, crit ? 10 : 6, crit ? '#fff1a8' : (fromHero ? '#ffd9a0' : '#ff6b6b'), crit ? 120 : 90, 0.3, crit ? 3 : 2);
   sfx(crit ? 'crit' : 'hit');
+  if (fromHero && h.pct && !post && t.kind !== 'hero') pctHit(t as Mon, h.pct, key); // 百分比掉血 (BACKLOG 68)
   if (post) { t.hp = t.maxHp; return true; }
   if (t.hp <= 0) { t.hp = 0; if (t.kind === 'post') postDown(t, dir); else kill(t, dir); return true; }
   if (t.kind === 'boss') {

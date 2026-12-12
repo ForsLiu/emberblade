@@ -12,6 +12,7 @@ import { endDojo, selPost } from '../../src/logic/dojo';
 import { dojoStats } from '../../src/logic/dojoStats';
 import { directDmg, heroAtkOf, heroTerms } from '../../src/logic/damage';
 import { hpCost } from '../../src/logic/blood';
+import { heroStats } from '../../src/logic/heroStats';
 import { multiHits, skillInfo } from '../../src/logic/skillInfo';
 import { TXT } from '../../src/logic/text';
 import type { Mon } from '../../src/logic/types';
@@ -119,7 +120,10 @@ describe('skill info numbers (BACKLOG 77)', () => {
     const c = W.D.branches.rune.skills.Q.circle!; c.status = 'burn';
     save.branch = 'rune'; resetRun();
     const B = W.D.status.burn, line = skillInfo('Q')!.lines.find((l) => l.text.startsWith('灼烧'));
-    expect(line?.text).toBe(`灼烧：每跳 ${Math.max(1, Math.round(B.mult * heroAtkOf()))}，跳 ${B.time / B.tick} 次`);
+    // BACKLOG 68: the tick is the one damage module's (main-stat bonus, DoT power and faith); faith makes it last longer
+    const s = heroStats(), F = W.D.growth.faith;
+    const per = Math.max(1, Math.round(B.mult * heroAtkOf() * (1 + s.str / W.D.growth.dmg.mainDiv) * (1 + s.dotUp + F.power * s.fai)));
+    expect(line?.text).toBe(`灼烧：每跳 ${per}，跳 ${Math.floor((B.time * (1 + F.time * s.fai) + 1e-6) / B.tick)} 次`);
   });
 });
 

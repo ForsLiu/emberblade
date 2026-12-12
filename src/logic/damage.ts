@@ -85,8 +85,35 @@ export function monTerms(a: Attacker, mult: number, t: { kind?: string; pdef?: n
   return { mult, atk: a.atk ?? 0, main: 1, crit: 1, up: 0, def: t ? defOf(t, isMag(a)) : 0, lv: a.lv ?? 1 };
 }
 
-/** One tick of a damage-over-time ailment: `mult` × attack × (1 + "deal more"), rounded, at least 1 (SPEC 4. reworks it in BACKLOG 68). */
-export const dotDmg = (mult: number, atk: number, up: number): number => Math.max(1, Math.round(mult * atk * (1 + up)));
+const F = () => W.D.growth.faith;
+
+/**
+ * One tick of an ailment the hero puts on (BACKLOG 68, SPEC M3.5 4.), worked out once as it goes on and fixed after:
+ * `mult` × attack × main-stat bonus × (1 + "deal more") × (1 + DoT power + faith × fai). No defense, no crit; at least 1.
+ */
+export const dotDmg = (mult: number, atk: number, main: number, up: number, dotUp: number, fai: number): number =>
+  Math.max(1, Math.round(mult * atk * main * (1 + up) * (1 + dotUp + F().power * fai)));
+/** How long an ailment the hero puts on lasts: its time × (1 + faith × fai) (the elite and boss multipliers go on after). */
+export const faithTime = (time: number, fai: number): number => time * (1 + F().time * fai);
+/** The hero's tick of `mult` from move `key` on `t` (null: no target, the skill info), from the hero as they are now. */
+export function heroDot(t: Mon | null, mult: number, key: string | null | undefined): number {
+  const type = typeOf(key), s = heroStats();
+  return dotDmg(mult, heroAtkOf(type), heroMain(type), heroUp(t, key), s.dotUp, s.fai);
+}
+
+/**
+ * 百分比掉血 (BACKLOG 68): `pct` of the target's current HP, rounded, at least 1; no defense, no crit, no "deal more".
+ * `cap` (an elite or boss): at most that much (attack × main-stat bonus × `dmg.pctCap`, heroPctCap).
+ */
+export const pctDmg = (hp: number, pct: number, cap: number | null = null): number => {
+  const v = Math.max(1, Math.round(Math.max(0, hp) * pct));
+  return cap === null ? v : Math.min(v, Math.max(1, Math.round(cap)));
+};
+/** The most one 百分比掉血 from hero move `key` takes off an elite or boss. */
+export const heroPctCap = (key: string | null | undefined): number => { const type = typeOf(key); return heroAtkOf(type) * heroMain(type) * D().pctCap; };
+
+/** 代价 and 转嫁 (BACKLOG 68): a fixed number, no defense, no crit, no "deal more"; rounded, at least 1. */
+export const fixedDmg = (v: number): number => Math.max(1, Math.round(v));
 
 /** The title-screen demo's number: the same formula with no target (no defense, no "deal more"). */
 export function demoDmg(mult: number, crit: boolean): number {

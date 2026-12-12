@@ -6,7 +6,7 @@ import { game, W, save } from './state';
 import { branchData, isSkillKey, skillSpec } from './branch';
 import { dojoBreak, dojoHit } from './dojoStats';
 import type { Mon } from './types';
-import type { Blade } from './data';
+import type { Blade, Way } from './data';
 
 /** Stats key of the move a boss is doing: `bossId.moveKey` ('' for a non-boss or no move). */
 export const moveTag = (e: Mon): string => (e.bid && e.mv ? `${e.bid}.${e.mv}` : '');
@@ -18,8 +18,11 @@ export interface BossMoveStats { starts: number; hits: number; interrupts: numbe
 interface Trip { deaths: number; bossInterrupts: number; litWho: string[]; forgot: number[]; loot: number[]; lv0: number; expKill: number; expFirst: number; lvAt: number[] }
 const newTrip = (): Trip => ({ deaths: 0, bossInterrupts: 0, litWho: [], forgot: [], loot: [], lv0: save.lv, expKill: 0, expFirst: 0, lvAt: [] });
 let trip: Trip = newTrip();
-interface Tally { lockT: number; maxLock: number; seed: number; jumps: number; uses: Record<string, number>; dmg: Record<string, number>; drops: Record<string, number>; boss: Record<string, BossMoveStats> }
-const tally: Tally = { lockT: 0, maxLock: 0, seed: 0, jumps: 0, uses: {}, dmg: {}, drops: {}, boss: {} };
+/** BACKLOG 68: HP taken off by each way (`cost`: the hero's own HP paid; the other four are on monsters and add up to dmgDealt). */
+export type WayStats = Record<Way, number>;
+const noWays = (): WayStats => ({ direct: 0, dot: 0, pct: 0, cost: 0, transfer: 0 });
+interface Tally { lockT: number; maxLock: number; seed: number; jumps: number; uses: Record<string, number>; dmg: Record<string, number>; drops: Record<string, number>; boss: Record<string, BossMoveStats>; ways: WayStats }
+const tally: Tally = { lockT: 0, maxLock: 0, seed: 0, jumps: 0, uses: {}, dmg: {}, drops: {}, boss: {}, ways: noWays() };
 /**
  * Branch counters. BACKLOG 46 (logic/blood.ts): seconds in 血怒, HP healed by 饮血 and 饮血突进, HP paid by 血祭.
  * BACKLOG 47 (logic/rune.ts): circles laid, detonations (镇魂斩 casts that blew up at least one circle), 剑灵附体 hits.
@@ -34,7 +37,7 @@ export const moveName = (k: string): string => (isSkillKey(k) ? skillSpec(k)?.na
 
 /** Clears the per-attempt counters; the trip counters too unless `keepTrip` (再来 after a fall, 重新开始). */
 export function resetStats(seed: number, keepTrip = false): void {
-  Object.assign(tally, { lockT: 0, maxLock: 0, seed, jumps: 0, uses: {}, dmg: {}, drops: {}, boss: {} });
+  Object.assign(tally, { lockT: 0, maxLock: 0, seed, jumps: 0, uses: {}, dmg: {}, drops: {}, boss: {}, ways: noWays() });
   Object.assign(branchTally, noBranch());
   if (!keepTrip) trip = newTrip();
 }
@@ -58,8 +61,10 @@ export function recordLoot(id: number): void { trip.loot.push(id); }
 export function recordJump(): void { tally.jumps++; }
 /** The hero started move `key` (atk1, A, back, …). */
 export function recordUse(key: string): void { tally.uses[key] = (tally.uses[key] || 0) + 1; }
-/** The hero's move `key` took `hp` off a monster (in the 修炼场 the damage stats count it too, BACKLOG 42). */
-export function recordDmg(key: string, hp: number): void { tally.dmg[key] = (tally.dmg[key] || 0) + hp; dojoHit(key, hp); }
+/** The hero's move `key` took `hp` off a monster by `way` (in the 修炼场 the damage stats count it too, BACKLOG 42). */
+export function recordDmg(key: string, hp: number, way: Exclude<Way, 'cost'> = 'direct'): void { tally.dmg[key] = (tally.dmg[key] || 0) + hp; tally.ways[way] += hp; dojoHit(key, hp); }
+/** The hero paid `hp` of their own for a skill (代价, BACKLOG 68): not damage dealt, only `ways.cost`. */
+export function recordCost(hp: number): void { tally.ways.cost += hp; }
 /** A heavy hit interrupted a wind-up (any boss, elite or boss-size post; only the 修炼场 counts these, BACKLOG 42). */
 export function recordBreak(): void { dojoBreak(); }
 export function recordDeath(): void { trip.deaths++; }
@@ -105,6 +110,8 @@ export interface RunStats {
   branch: BranchStats;
   /** BACKLOG 61 (since leaving 落星镇): the level on leaving and now; EXP from kills and from the first clear; levels gained and the run time of each. */
   lv: { start: number; now: number }; expGain: { kill: number; first: number }; lvUps: number; lvAt: number[];
+  /** BACKLOG 68: HP by way; direct + dot + pct + transfer = dmgDealt, `cost` is the hero's own HP paid. */
+  ways: WayStats;
 }
 
 export function runStats(): RunStats {
@@ -115,6 +122,6 @@ export function runStats(): RunStats {
   }
   const s = game.stats;
   return { seed: tally.seed, time: s.t, dmgTaken: s.dmgTaken, deaths: trip.deaths, falls: trip.deaths, forgot: trip.forgot.map((i) => TXT.forgotten[i] ?? ''), tripLoot: [...trip.loot], lit: trip.litWho.length, litWho: [...trip.litWho], maxCombo: s.maxCombo, bossInterrupts: trip.bossInterrupts, dmgDealt: total, moves, drops: { ...tally.drops }, gold: s.gold, jumps: tally.jumps, maxLock: tally.maxLock, branch: { ...branchTally, blades: { ...branchTally.blades } },
-    lv: { start: trip.lv0, now: save.lv }, expGain: { kill: trip.expKill, first: trip.expFirst }, lvUps: trip.lvAt.length, lvAt: [...trip.lvAt],
+    lv: { start: trip.lv0, now: save.lv }, expGain: { kill: trip.expKill, first: trip.expFirst }, lvUps: trip.lvAt.length, lvAt: [...trip.lvAt], ways: { ...tally.ways },
     bossMoves: Object.fromEntries(Object.entries(tally.boss).map(([k, v]) => [k, { ...v }])) };
 }

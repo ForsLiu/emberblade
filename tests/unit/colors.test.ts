@@ -42,7 +42,9 @@ describe('enemy colors (docs/ART.md)', () => {
     const src = readFileSync('src/render/ailments.ts', 'utf8').toLowerCase();
     for (const c of [ARMOR_RED, ARMOR_YELLOW, INV_WHITE, '#fff\'']) expect(src.includes(c.toLowerCase()), c).toBe(false);
     // the colours are the ones docs/ART.md lists for each ailment
-    const art = readFileSync('docs/ART.md', 'utf8').toLowerCase(), table = /ail_col[^=]*= \{([^}]*)\}/.exec(src)![1];
+    // the table moved to render/numLook.ts next to the damage numbers (BACKLOG 68)
+    const look = readFileSync('src/render/numLook.ts', 'utf8').toLowerCase();
+    const art = readFileSync('docs/ART.md', 'utf8').toLowerCase(), table = /ail_col[^=]*= \{([^}]*)\}/.exec(look)![1];
     const cols = new Set([...table.matchAll(/'(#[0-9a-f]{6})'/g)].map((m) => m[1]));
     expect(cols.size).toBe(5);
     for (const c of cols) expect(art).toContain('`' + c + '`');
