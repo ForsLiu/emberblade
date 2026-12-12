@@ -88,7 +88,7 @@ describe('drops by item level and grade (SPEC M3.5 9.)', () => {
         const id = pickPiece(E, tiers, R[who].grades, random);
         expect(tiers).toContain(E[id].lv);
         got[E[id].tier]++;
-        if (E[id].name === '流星雨') expect(d.name).toBe('黄铜大厅');
+        if (E[id].name === '流星雨') { expect(d.name).toBe('黄铜大厅'); expect(who).toBe('boss'); }
       }
       const want = folded(R[who].grades, tiers);
       got.forEach((c, g) => expect(Math.abs(c / n - want[g]), `${d.name} ${who} ${GRADES[g]}`).toBeLessThan(0.03));

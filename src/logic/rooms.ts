@@ -24,7 +24,7 @@ export const bossOf = (e: Mon): BossData => W.D.bosses[e.bid] ?? W.D.bosses[boss
 /** Display name of a monster kind; 'boss' is the current dungeon's boss. */
 export const monName = (kind: MonKind): string => (kind === 'boss' ? W.D.bosses[bossId()]?.name ?? '' : noData(kind) ? '' : W.D.monsters[kind].name);
 /** Item levels the current dungeon's equipment drops come from (BACKLOG 65); every level there is when it has none. */
-export const dropTiers = (): number[] => dungeon().drops?.tiers ?? [...new Set(W.D.equipment.map((e) => e.lv))];
+export const dropTiers = (): number[] => dungeon().drops?.tiers ?? [...new Set(W.D.equipment.map((e) => e.lv))].sort((a, b) => a - b);
 
 /** Dungeon `i` can be entered: the first one always, each later one once the one before it has been cleared. */
 /** Index of the dungeon that waits for a master (发条矿场, right after 灰烬林; BACKLOG 49b), or -1. */

@@ -7,7 +7,8 @@ import { game, W, save, newSave } from '../../src/logic/state';
 import { inp } from '../../src/logic/input';
 import { nextWave, resetRun, skipToRoom, tick } from '../../src/logic/flow';
 import { makeMon } from '../../src/logic/combat';
-import { markCleared, monName, unlocked } from '../../src/logic/rooms';
+import { dropTiers, markCleared, monName, unlocked } from '../../src/logic/rooms';
+import { dropLoot } from '../../src/logic/loot';
 import { fixSave } from '../../src/logic/gear';
 import { fixSeed } from '../../src/logic/rng';
 import { setBot } from '../../src/logic/bot';
@@ -110,6 +111,16 @@ describe('replays', () => {
 });
 
 describe('drop tables (BACKLOG 65; the distributions are in tests/unit/drops.test.ts)', () => {
+  it('a dungeon without a table drops from every item level', () => {
+    delete W.D.dungeons[0].drops; run(0);
+    expect(dropTiers()).toEqual([1, 5, 10, 15, 20]);
+    W.items = [];
+    for (let n = 0; n < 40; n++) dropLoot(makeMon('boss', 100, 100));
+    const lvs = new Set(W.items.filter((it) => it.k === 'eq').map((it) => W.D.equipment[it.v].lv));
+    expect([...lvs].every((lv) => [1, 5, 10, 15, 20].includes(lv))).toBe(true);
+    expect(lvs.size).toBeGreaterThan(2);
+  });
+
   it('a table naming an item level without equipment is rejected with its path', () => {
     const d = clone(DEFAULT_DATA);
     d.dungeons[1].drops!.tiers[1] = 45;
