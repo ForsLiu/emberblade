@@ -154,14 +154,14 @@ test('land: see-through buttons, arrow to a hidden boss, panels fit', async ({ b
     await page.tap(`#ovTown button[data-act="${btn}"]`);
     await expect(page.locator(ov)).toHaveClass(/show/);
     const m = await page.evaluate((ov) => {
-      const p = document.querySelector(ov + ' .panel') as HTMLElement, h = p.querySelector('h2')!.getBoundingClientRect(), back = p.querySelector('.row:last-child button[data-act="town"]')!.getBoundingClientRect();
+      const p = document.querySelector(ov + ' .panel') as HTMLElement, h = p.querySelector('h2')!.getBoundingClientRect(), back = p.querySelector('.row:last-child button:is([data-act="town"],[data-act="panelBack"])')!.getBoundingClientRect();
       return { scroll: p.scrollHeight - p.clientHeight, hTop: h.top, backBottom: back.bottom };
     }, ov);
     expect(m.scroll, `${ov}: panel needs no scrolling`).toBeLessThanOrEqual(1);
     expect(m.hTop, `${ov}: title on screen`).toBeGreaterThanOrEqual(0);
     expect(m.backBottom, `${ov}: 返回 on screen`).toBeLessThanOrEqual(vp.height);
     await page.screenshot({ path: `${SHOTS}/l_layout_${btn}.png` });
-    await page.tap(`${ov} button[data-act="town"]`);
+    await page.tap(`${ov} button:is([data-act="town"],[data-act="panelBack"])`); // the equipment panel goes back where it was opened (BACKLOG 82)
   }
 
   expect(errors).toEqual([]);
