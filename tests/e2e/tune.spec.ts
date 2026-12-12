@@ -179,10 +179,10 @@ test('desktop: tuning panel, debug tools, save / reset, editor rebuild', async (
   await page.screenshot({ path: `${SHOTS}/t_paused.png` });
   // editor replaces data -> panel rebuilt
   await page.click('#ovPause >> text=修改数据');
-  const d = JSON.parse(await page.inputValue('#edText')); d.hero.hp = 4321;
+  const d = JSON.parse(await page.inputValue('#edText')); d.hero.run = 321;
   await page.fill('#edText', JSON.stringify(d));
   await page.click('text=应用并重新开始');
-  await expect.poll(() => sliderOutput(page, '生命上限'), { message: 'editor apply rebuilds panel' }).toBe('4321');
+  await expect.poll(() => sliderOutput(page, '跑速'), { message: 'editor apply rebuilds panel' }).toBe('321');
 
   // close via the x button
   await page.click('#tune .xb');
