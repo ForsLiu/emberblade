@@ -53,6 +53,7 @@ function timeline(key: string, i = 0): { hit: number; end: number } {
   while (h.mkey === key && n < 600) { updateHero(h, STEP); n++; if (hit < 0 && h.hitDone.has(i)) hit = n * STEP; }
   return { hit, end: n * STEP };
 }
+const m0w = (): number => W.D.monsters.slime.body[0];
 function dummy(x: number): Mon { const m = makeMon('slime', x, hero().y); m.inv = 0; go(m, 'idle'); m.cd = 99; m.hp = m.maxHp = 1e9; W.ents.push(m); return m; }
 
 describe('attack speed', () => {
@@ -131,6 +132,23 @@ describe('attack speed', () => {
       // a frame of lunge, so at most one frame of it (瞬刃 at 1000 px/s: about 17 px of its 167)
       const frame = (hero().move?.lunge ?? (k in W.D.moves ? W.D.moves[k as 'atk1'] : skillSpec(k as SkillKey))!.lunge!)[2] * STEP;
       for (const all of [0.005, 3, 10]) expect(Math.abs(ground(b, k, all) - base), `${k} at +${all * 100}%`).toBeLessThanOrEqual(frame);
+    }
+  });
+});
+
+describe('旋刃 turned while spinning (prototype order)', () => {
+  it('the frame the way held turns, the tick already strikes the new way (at any speed)', () => {
+    for (const all of [0, 3]) {
+      fresh(null, { aspd: all, cspd: all }); hero().inv = 99; begin('D');
+      const box = W.D.skills.D.multi!.box, h = hero();
+      // just past the back edge when facing right, inside the front edge once facing left
+      const m = dummy(h.x - box[1] - m0w() / 2 + 1); m.y = h.y;
+      // run up to the frame whose clock reaches the first tick, and turn on that very frame
+      const from = W.D.skills.D.multi!.from, rate = 1 + all;
+      while (h.mt + STEP * rate < from - 1e-9) updateHero(h, STEP);
+      expect(m.hp).toBe(m.maxHp);
+      inp.ax = -1; updateHero(h, STEP); inp.ax = 0;
+      expect([h.face, m.hp < m.maxHp], `+${all * 100}%`).toEqual([-1, true]);
     }
   });
 });

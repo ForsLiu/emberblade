@@ -77,12 +77,14 @@ function runMove(e: Hero, dt: number): void {
     // the unsplit frame: exactly the prototype's order (move clock, lunge speed or friction, then physics moves the hero)
     e.mt += dt * clockRate(e.mkey, d, e.mt, sp);
     if (d.lunge && e.mt >= d.lunge[0] && e.mt <= d.lunge[1]) e.vx = e.face * d.lunge[2]; else if (e.z <= 0) e.vx *= 0.75;
+    walkIn(e, d); // before the hits, as in the prototype: a 旋刃 turned this frame strikes the new way
     moveStep(e, d, dt * clockRate(e.mkey, d, e.mt, sp));
   } else {
     // split: the floor movement runs on the move's clock too (lunge, then the glide slowing ×0.75 per frame of move time),
     // so the move covers the same ground, only sooner; and a cut or hit later in this frame sees where the hero is by then.
     // In the air without a lunge, the drift stays real time. A move that walks (旋刃) walks by the input, below.
     const own = !d.move; let v = e.vx;
+    walkIn(e, d); // the input is the same all frame: turn and walk before the hits
     for (let i = 0; i < n && e.state === 'move' && e.move === d; i++) {
       const step = dt / n, mdt = step * clockRate(e.mkey, d, e.mt, sp);
       e.mt += mdt;
@@ -91,8 +93,11 @@ function runMove(e: Hero, dt: number): void {
       if (own) e.x = roomX(e.x + v * (lunge || e.z <= 0 ? mdt : step));
       moveStep(e, d, mdt);
     }
-    e.vx = v; if (own) e.xDone = true;
+    if (own) { e.vx = v; e.xDone = true; }
   }
+}
+/** A move that walks (旋刃, data `move`) goes and turns the way held; any other bleeds off its depth speed. */
+function walkIn(e: Hero, d: MoveSpec): void {
   if (d.move) { e.vx = inp.ax * d.move; e.vy = inp.ay * d.move * 0.7; if (inp.ax) e.face = inp.ax > 0 ? 1 : -1; } else e.vy *= 0.7;
 }
 /** One step of the move clock (`mdt` s of move time, already sped up): windows, hits, multi-hit ticks, effects, cancels, the end. */
