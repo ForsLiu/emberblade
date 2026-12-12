@@ -1,0 +1,43 @@
+import { test, expect, type Page } from '@playwright/test';
+import { collectErrors, SHOTS, VIEWPORTS } from './helpers';
+
+// BACKLOG 76: 血刃's 裂骨斩 shows the HP it takes in red on its key (not MP 0), and the cooldown's last second counts
+// down in tenths. In the 修炼场 (dev mode, `?dev&dojo&branch=blood`).
+
+/** Freezes the game on the first frame Q's cooldown is below `t` s. */
+function freezeAtCd(page: Page, t: number): Promise<void> {
+  return page.evaluate((lim) => new Promise<void>((done) => {
+    const G = window.__game, check = () => { const c = G.hero.cds.Q; if (c > 0 && c < lim) { G.game.frozen = true; done(); } else requestAnimationFrame(check); };
+    check();
+  }), t);
+}
+
+for (const [tag, vp] of [['d', VIEWPORTS.desktop], ['p', VIEWPORTS.portrait]] as const) {
+  test(`${tag}: 裂骨斩's key shows its HP cost in red and the last second of cooldown in tenths`, async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 2, hasTouch: tag === 'p', isMobile: tag === 'p' }), page = await ctx.newPage();
+    const errors = collectErrors(page, tag + ' ');
+    await page.goto('./?dev&dojo&branch=blood');
+    await page.waitForFunction(() => !!window.__game?.game.dojo);
+    const cost = await page.evaluate(() => { const h = window.__game.hero; return Math.round(h.maxHp * window.__game.D.branches.blood.skills.Q.hp); });
+    expect(cost).toBeGreaterThan(0);
+    if (tag === 'd') {
+      await expect.poll(() => page.evaluate(() => window.__game.hudKeys.Q)).toEqual({ mp: '', hp: String(cost), cd: '' });
+      await page.keyboard.press('KeyQ');
+    } else {
+      const q = page.locator('.b[data-a="Q"]');
+      await expect(q).toHaveAttribute('data-hp', String(cost));
+      expect(await q.evaluate((b) => getComputedStyle(b, '::before').color)).toBe('rgb(255, 90, 90)');
+      await q.tap();
+    }
+    await expect.poll(() => page.evaluate(() => window.__game.hero.cds.Q)).toBeGreaterThan(1);
+    await freezeAtCd(page, 0.75);
+    const cd = await page.evaluate(() => window.__game.hero.cds.Q);
+    const want = (Math.max(1, Math.floor(cd * 10 + 1e-9)) / 10).toFixed(1);
+    await page.waitForTimeout(150);
+    if (tag === 'd') expect(await page.evaluate(() => window.__game.hudKeys.Q)).toEqual({ mp: '', hp: String(cost), cd: want });
+    else await expect(page.locator('.b[data-a="Q"] .n')).toHaveText(want);
+    await page.screenshot({ path: `${SHOTS}/${tag}_skillkey_hp_cd.png` });
+    expect(errors).toEqual([]);
+    await ctx.close();
+  });
+}

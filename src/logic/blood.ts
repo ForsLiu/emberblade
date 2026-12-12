@@ -43,9 +43,13 @@ function heal(h: Hero, v: number): void {
 }
 
 /** 血祭: a skill with `hp` takes that share of max HP, never below 1; at 1 HP it is free. */
+/** HP a skill paid in HP takes at the hero's current max HP (0 for any other); the key, the info and the payment all read it (BACKLOG 76). */
+export function hpCost(h: Hero, k: string): number {
+  const s = isBranchKey(k) ? branchSkill(k) : undefined; return s?.hp ? Math.round(h.maxHp * s.hp) : 0;
+}
 export function payHp(h: Hero, k: string): void {
-  const s = isBranchKey(k) ? branchSkill(k) : undefined; if (!s?.hp || h.hp <= 1) return;
-  const before = h.hp; h.hp = Math.max(1, h.hp - Math.round(h.maxHp * s.hp));
+  const cost = hpCost(h, k); if (!cost || h.hp <= 1) return;
+  const before = h.hp; h.hp = Math.max(1, h.hp - cost);
   branchTally.hpSpent += before - h.hp; flare.until = game.atime + 0.3;
   // the bandage runes flare and a few blood-red drops float up (docs/ART.md 血祭)
   for (let i = 0; i < 6; i++) W.parts.push({ t: 'ember', x: h.x + rnd(-6, 6), y: h.y, z: rnd(14, 30), vx: rnd(-10, 10), vz: rnd(30, 60), life: 0.6, max: 0.6, size: 2, col: BLOOD });

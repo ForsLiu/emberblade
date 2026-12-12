@@ -16,6 +16,8 @@ import { heroName } from '../logic/story';
 import { branchName, skillSpec } from '../logic/branch';
 import { drawCircleHud } from './rune';
 import { drawChainHud } from './saint';
+import { cdText } from '../logic/skillKey';
+import { hpCost } from '../logic/blood';
 
 const FONT = '"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif';
 /** Outlined text at logical coordinates. */
@@ -59,20 +61,26 @@ export function drawHUD(): void {
   if (game.combo > 1) { const p = 1 + game.comboPop * 0.4; T(String(game.combo), view.w - 28, view.top + 96, 16 * p, '#ffd23f', 'right', 900); T(TXT.hudCombo, view.w - 26, view.top + 110, 6.5, '#ffb347', 'right', 800); }
   if (!ui.touchMode) {
     const ks = learnedSkills(), x0 = view.w / 2 - ks.length * 15.5 + 2, y0 = view.top + VH - 29;
-    hudInfo.lvKeys = [];
+    hudInfo.lvKeys = []; hudInfo.keys = {};
     ks.forEach((k, i) => {
       // only learned skills get a slot (BACKLOG 24); below the skill's level it is greyed with Lv in the corner (BACKLOG 61)
       const sk = skillSpec(k); if (!sk) return; const x = x0 + i * 31, y = y0, low = !game.dojo && !lvOk(k), lack = low || hero.mp < sk.mp, cd = hero.cds[k] || 0;
       R(x, y, 27, 25, 'rgba(11,8,16,.86)'); cx.strokeStyle = low ? '#3a3344' : lack ? '#7a3030' : '#5a4a6a'; cx.lineWidth = Math.max(1, S * 0.6); cx.strokeRect(x * S, y * S, 27 * S, 25 * S);
       T(String(sk.name).slice(0, 3), x + 13.5, y + 11, 5.5, lack ? '#8f8296' : '#efe6d8', 'center', 800); T(k, x + 2.5, y + 4.5, 4.5, low ? '#8f8296' : '#ffb347', 'left', 900);
       if (low) { T(fill(TXT.level.lv, { 等级: skillLv(k) }), x + 25, y + 21, 4.5, '#8f8296', 'right', 800); hudInfo.lvKeys.push(k); return; }
-      T(String(sk.mp), x + 25, y + 21, 4.5, lack ? '#ff7a7a' : '#8ab4ff', 'right', 800);
-      if (cd > 0) { const fr = clamp(cd / sk.cd, 0, 1); R(x, y + 25 * (1 - fr), 27, 25 * fr, 'rgba(4,2,8,.7)'); T(String(Math.ceil(cd)), x + 13.5, y + 13, 8, '#ffffff', 'center', 900); }
+      // the cost in the corner: MP in blue; a skill paid in HP shows the HP it takes in red instead of MP 0, both when it takes both (BACKLOG 76)
+      const hp = hpCost(hero, k), mpT = sk.mp || !hp ? String(sk.mp) : '', hpT = hp ? String(hp) : '';
+      if (mpT) T(mpT, x + 25, y + 21, 4.5, lack ? '#ff7a7a' : '#8ab4ff', 'right', 800);
+      if (hpT) T(hpT, mpT ? x + 2.5 : x + 25, y + 21, 4.5, HP_RED, mpT ? 'left' : 'right', 800);
+      const cdT = cdText(cd); hudInfo.keys[k] = { mp: mpT, hp: hpT, cd: cdT };
+      if (cd > 0) { const fr = clamp(cd / sk.cd, 0, 1); R(x, y + 25 * (1 - fr), 27, 25 * fr, 'rgba(4,2,8,.7)'); T(cdT, x + 13.5, y + 13, 8, '#ffffff', 'center', 900); }
     });
     if (game.stats.t < 25) T(TXT.hudKeys, view.w / 2, view.top + VH - 36, 5, 'rgba(239,230,216,.78)', 'center', 700);
   }
 }
 
+/** HP costs on the skill keys (BACKLOG 76); the touch buttons use the same red in index.html. */
+const HP_RED = '#ff5a5a';
 /** Star gold: the hero's colour (docs/ART.md 经验条, 升级). */
 const STAR_GOLD = '#ffd36b';
 /**
@@ -125,6 +133,8 @@ export const hudInfo = {
   banner: null as { y: number; h: number } | null,
   /** BACKLOG 61: the EXP bar's fill (0–1), the level it last showed and when it last filled up; the skill keys greyed for their level. */
   exp: 0, expLv: 0, expFlash: -9, lvKeys: [] as string[],
+  /** BACKLOG 76: what each desktop skill key last showed (MP cost, HP cost, cooldown), '' when nothing. */
+  keys: {} as Record<string, { mp: string; hp: string; cd: string }>,
 };
 /**
  * Touch layouts: when the boss is off the view or its body centre is behind the touch buttons, a small dark gold

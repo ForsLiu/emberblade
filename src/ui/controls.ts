@@ -13,9 +13,11 @@ import { stepFrame, toggleTune } from './tune';
 import { knows, learned } from '../logic/absorb';
 import { skillLv } from '../logic/level';
 import { fill, TXT } from '../logic/text';
+import { cdText } from '../logic/skillKey';
+import { hpCost } from '../logic/blood';
 import { skillSpec } from '../logic/branch';
 
-type PadBtn = HTMLElement & { _v?: string; _no?: boolean };
+type PadBtn = HTMLElement & { _v?: string; _c?: string; _no?: boolean };
 /** Joystick radius in CSS px. */
 const JR = 48;
 
@@ -88,7 +90,9 @@ export function updatePad(): void {
     // the label follows the skill on the key (the 训练场 swaps the branch while walking from master to master, BACKLOG 49)
     const nm = String(sk.name).slice(0, 2), t = b.querySelector('.t')!.firstChild!; if (t.nodeValue !== nm) t.nodeValue = nm;
     const cd = hero.cds[k] || 0, v = (sk.cd ? clamp(cd / sk.cd, 0, 1) : 0).toFixed(2);
-    if (b._v !== v) { b._v = v; b.style.setProperty('--cd', v); b.querySelector('.n')!.textContent = cd > 0.05 ? String(Math.ceil(cd)) : ''; }
+    const cdT = cdText(cd); if (b._v !== v || b._c !== cdT) { b._v = v; b._c = cdT; b.style.setProperty('--cd', v); b.querySelector('.n')!.textContent = cdT; }
+    // a skill paid in HP shows the HP it takes in red (BACKLOG 76)
+    const hpT = String(hpCost(hero, k) || ''); if ((b.dataset.hp || '') !== hpT) { if (hpT) b.dataset.hp = hpT; else delete b.dataset.hp; }
     const no = hero.mp < sk.mp; if (b._no !== no) { b._no = no; b.classList.toggle('nomp', no); }
   }
 }
