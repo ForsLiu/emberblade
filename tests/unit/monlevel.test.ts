@@ -28,9 +28,9 @@ describe('the level curve', () => {
     const M = W.D.growth.mon;
     expect(M).toEqual({ hp: [0.7, 0.26], atk: [0.95, 0.16], def: 50, hit: [5, 2] });
     const want: Record<string, [number, number, number][]> = {
-      // [level, HP, attack] worked out by hand from monsters.json (夜泥怪 340 / 42, 星骸魔像 2400 / 110)
-      slime: [[1, 238, 40], [10, 1034, 100], [20, 1918, 168]],
-      golem: [[1, 1680, 105], [10, 7296, 263], [20, 13536, 439]],
+      // [level, HP, attack] worked out by hand from monsters.json (夜泥怪 68 / 8, 星骸魔像 480 / 22 since BACKLOG 78)
+      slime: [[1, 48, 8], [10, 207, 19], [20, 384, 32]],
+      golem: [[1, 336, 21], [10, 1459, 53], [20, 2707, 88]],
     };
     for (const [kind, rows] of Object.entries(want)) for (const [lv, hp, atk] of rows) {
       const m = atLv(kind as MonKind, lv), B = W.D.monsters[kind as 'slime'];
@@ -67,10 +67,10 @@ describe('bosses', () => {
     const b = makeMon('boss', 300, 224); expect([b.pdef, b.mdef]).toEqual([999, 999]);
   });
 
-  it('the first draft numbers, roughly tuned (BACKLOG 64; fine tuning in 73)', () => {
+  it('the first draft numbers, roughly tuned (BACKLOG 64; fine tuning in 73), × 0.2 (BACKLOG 78)', () => {
     const B = DEFAULT_DATA.bosses;
     expect(['hawk', 'buck', 'harold', 'foreman', 'baul'].map((k) => [B[k].lv, B[k].hp, B[k].atk])).toEqual([
-      [4, 3400, 140], [8, 5600, 215], [12, 8800, 255], [16, 7500, 355], [20, 21000, 545],
+      [4, 680, 28], [8, 1120, 43], [12, 1760, 51], [16, 1500, 71], [20, 4200, 109],
     ]);
   });
 });

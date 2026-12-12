@@ -32,8 +32,8 @@ describe('equipment data (SPEC M3.5 7.)', () => {
     expect([E[id('星屑戒指')].ring, E[id('铜指环')].ring]).toEqual(['range', 'cdr']);
   });
   it('a piece gives its slot formula × grade, plus its affix; a ring only its own stat', () => {
-    // 巡夜者长剑: Lv5 高级 — attack (50 + 6 × 5) × 1.15 = 92, strength (2 + 0.8 × 5) × 1.15 = 6.9 → 7, agility +2
-    expect(itemStats(E[id('巡夜者长剑')])).toEqual({ patk: 92, str: 7, agi: 2 });
+    // 巡夜者长剑: Lv5 高级 — attack (10 + 1.2 × 5) × 1.15 = 18.4 → 18, strength (2 + 0.8 × 5) × 1.15 = 6.9 → 7, agility +2
+    expect(itemStats(E[id('巡夜者长剑')])).toEqual({ patk: 18, str: 7, agi: 2 });
     // 星屑戒指: Lv10 稀有 range (0.03 + 0.003 × 10) × 1.3 = 7.8%, crit +0.5%
     expect(itemStats(E[id('星屑戒指')])).toEqual({ range: 0.078, crit: 0.005 });
     expect(itemStats(E[id('铜指环')])).toEqual({ cdr: 0.022 });
@@ -42,11 +42,11 @@ describe('equipment data (SPEC M3.5 7.)', () => {
 });
 
 describe('heroStats (SPEC M3.5 2.)', () => {
-  it('Lv1, only 守灯人的旧剑: physical attack 56, main bonus about 1.09, HP about 1470', () => {
+  it('Lv1, only 守灯人的旧剑: physical attack 11, main bonus about 1.09, HP about 294', () => {
     const s = heroStats();
-    expect(s.patk).toBe(56); expect(s.str).toBe(23); // 20 + the sword's 3
+    expect(s.patk).toBe(11); expect(s.str).toBe(23); // 20 + the sword's 3
     expect(mainK(s.str)).toBeCloseTo(1.092, 9);
-    expect(s.hp).toBe(1469); // 1400 + 3 × 23
+    expect(s.hp).toBe(294); // 280 + 0.6 × 23 = 293.8 (BACKLOG 78)
     expect([s.mp, s.mpRegen, s.crit, s.critDmg, s.hit, s.evade].map((v) => +v.toFixed(9))).toEqual([420, 9, 0.036, 1.5, 3.6, 3.6]);
     expect([s.matk, s.pdef, s.mdef, s.aspd, s.cspd, s.ms, s.range, s.cdr, s.dotUp]).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0]);
   });
@@ -58,7 +58,7 @@ describe('heroStats (SPEC M3.5 2.)', () => {
     const s = heroStats();
     const want: Stats = {
       str: 65 + 12, int: 17 + 9, agi: 30, fai: 17, // class 20+4×9+1×9 / 8+9 / 12+18 / 8+9; gear str 3+1+3+5, int 1+3+5
-      patk: 56 * 1.35 + 12, matk: 12, hp: 1400 + 540 + 3 * 77 + 42 + 70, mp: 400 + 72 + 2.5 * 26 + 26, mpRegen: 9 + 1.35 + 0.55,
+      patk: 11 * 1.35 + 2, matk: 2, hp: Math.round(280 + 108 + 0.6 * 77 + 8 + 14), mp: 400 + 72 + 2.5 * 26 + 26, mpRegen: 9 + 1.35 + 0.55,
       pdef: 26 + 16 + 16 + 7 + 7, mdef: 16 + 10 + 10 + 5 + 5, hit: 0.3 * 30 + 5, evade: 0.3 * 30 + 5,
       crit: 0.03 + 0.0005 * 30 + 0.011, critDmg: 1.5 + 0.055, aspd: 0.021, cspd: 0.021, ms: 0.031, range: 0, cdr: 0.022, dotUp: 0,
     };
@@ -74,7 +74,7 @@ describe('heroStats (SPEC M3.5 2.)', () => {
   it('enhancing scales the weapon\'s slot attack only, not an attack affix', () => {
     W.D.equipment.push({ name: 't', slot: 'weapon', lv: 1, tier: 0, affix: { patk: 10 } });
     save.bag.push({ id: W.D.equipment.length - 1, lv: 5, fails: 0 }); save.worn.weapon = 1;
-    expect(heroStats().patk).toBeCloseTo(56 * 1.35 + 10, 9);
+    expect(heroStats().patk).toBeCloseTo(11 * 1.35 + 10, 9);
   });
 
   it('two ring-type cooldown cuts multiply: 1 − (1 − 0.2)² = 36%', () => {
@@ -91,14 +91,14 @@ describe('heroStats (SPEC M3.5 2.)', () => {
     expect(at('rune')).toEqual({ str: 96, int: 27, agi: 50, fai: 65 });
     expect(at('saint')).toEqual({ str: 96, int: 27, agi: 88, fai: 27 });
     save.lv = 20; const base = heroStats(); setBranch('blood');
-    expect(heroStats().str - base.str).toBe(19); expect(heroStats().hp - base.hp).toBe(57);
+    expect(heroStats().str - base.str).toBe(19); expect(heroStats().hp - base.hp).toBe(Math.round(280 + 12 * 19 + 0.6 * 118) - Math.round(280 + 12 * 19 + 0.6 * 99)); // strength +19 → HP +11.4, each side rounded
   });
 
   it('a level up brings the new level\'s HP and MP, filled', () => {
     resetRun(); const h = W.hero!; h.hp = 10;
     gainExp(need(1), 'kill');
     expect(save.lv).toBe(2);
-    expect([h.maxHp, h.hp]).toEqual([1469 + 60 + 12, 1469 + 60 + 12]); // +60 per level, strength +4 → HP +12
+    expect([h.maxHp, h.hp]).toEqual([308, 308]); // 280 + 12 per level + 0.6 × (23 + 4) = 308.2
     expect(h.maxMp).toBe(heroStats().mp);
   });
 
