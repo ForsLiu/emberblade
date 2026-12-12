@@ -2,8 +2,8 @@ import { test, expect, type Page } from '@playwright/test';
 import fs from 'node:fs';
 import { collectErrors, newMobilePage, openGame, press, SHOTS, VIEWPORTS, walkTo } from './helpers';
 
-// BACKLOG 41: 修炼场 (dev mode only). Without ?dev there is no 修炼场 button on the title or in 落星镇 and ?dojo does
-// nothing; with ?dev the button is in both. Inside: change the weapon, enhance to +12, hit the post, leave — the save
+// BACKLOG 41: 修炼场 (dev mode; since BACKLOG 79 anyone in the test stage). ?dojo does nothing without ?dev; with
+// ?dev (or the test stage) the button is in both. Inside: change the weapon, enhance to +12, hit the post, leave — the save
 // in localStorage is byte for byte what it was. Screens: the three post sizes, a 霸体 post's outline, the boss-size
 // post's weak spot lit during its wind-up.
 
@@ -31,14 +31,17 @@ async function hitPost(page: Page): Promise<void> {
 }
 
 for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['p', VIEWPORTS.portrait, true]] as const) {
-  test(`${tag}: 修炼场 only with ?dev; posts, switches, gear on a copy of the save`, async ({ browser }) => {
+  test(`${tag}: 修炼场 with ?dev or the test stage; posts, switches, gear on a copy of the save`, async ({ browser }) => {
     const { ctx, page } = mobile ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
     const errors = collectErrors(page, `${tag} `);
 
-    // without ?dev: no button anywhere, ?dojo does nothing
+    // the test stage (BACKLOG 79, data/hero.json test): the button is on the title and in 落星镇 without ?dev;
+    // ?dojo still does nothing without ?dev; with the switch off the buttons are gone again (the BACKLOG 41 behaviour)
     await openGame(page);
-    await expect(page.locator('#ovTitle button[data-act="dojo"]')).toBeHidden();
+    await expect(page.locator('#ovTitle button[data-act="dojo"]')).toBeVisible();
     await seedSave(page);
+    await expect(page.locator('#ovTown button[data-act="dojo"]')).toBeVisible();
+    await page.evaluate(() => { window.__game.D.hero.test = false; document.body.classList.remove('test'); });
     await expect(page.locator('#ovTown button[data-act="dojo"]')).toBeHidden();
     await openGame(page, '?dojo');
     await page.waitForTimeout(300);
