@@ -1,7 +1,7 @@
 // 灵阵师's floor and HUD looks (BACKLOG 47, docs/ART.md 剑士分支的技能特效): the circles (a ghost-blue rune ring, the
 // kind's sign in the middle, a see-through ghost face floating in it, blinking the last seconds), the pillars of light
-// 镇魂斩 sends up, and the four small rings on the HUD.
-import { CIRCLE_COL, circles, type Circle } from '../logic/rune';
+// 镇魂斩 sends up, and the small rings on the HUD (one per circle out).
+import { CIRCLE_COL, circleHud, circles, type Circle } from '../logic/rune';
 import { branchData } from '../logic/branch';
 import { game, save } from '../logic/state';
 import { clamp } from '../logic/util';
@@ -58,13 +58,16 @@ export function drawPillar(p: PillarFx, cam: number): void {
   g.globalAlpha = 1;
 }
 
-/** HUD: four small ghost-blue rings under the bars, lit for each circle still on the ground (only for a 灵阵师). */
-export function drawCircleHud(x0: number, y0: number): void {
-  const C = branchData()?.core?.circle; if (save.branch !== 'rune' || !C) return;
-  for (let i = 0; i < C.max; i++) {
-    const x = (x0 + i * 8) * S, y = y0 * S, lit = i < circles.length;
+/** HUD (BACKLOG 81): one small ghost-blue ring per circle on the ground, at most `hud` of them (only for a 灵阵师); returns
+ * the count to write after the rings when there are more (else 0). */
+export function drawCircleHud(x0: number, y0: number): number {
+  if (save.branch !== 'rune' || !branchData()?.core?.circle) return 0;
+  const { rings, more } = circleHud();
+  for (let i = 0; i < rings; i++) {
+    const x = (x0 + i * 8) * S, y = y0 * S;
     cx.beginPath(); cx.ellipse(x, y, 3 * S, 2 * S, 0, 0, Math.PI * 2);
-    cx.fillStyle = lit ? GHOST : 'rgba(11,8,16,.86)'; cx.fill();
-    cx.lineWidth = Math.max(1, S * 0.6); cx.strokeStyle = lit ? INK : '#5a6a8a'; cx.stroke();
+    cx.fillStyle = GHOST; cx.fill();
+    cx.lineWidth = Math.max(1, S * 0.6); cx.strokeStyle = INK; cx.stroke();
   }
+  return more;
 }

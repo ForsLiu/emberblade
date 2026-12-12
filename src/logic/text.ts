@@ -17,7 +17,7 @@ export const TextSchema = z.object({
   /** Next to the greyed 强化 button until 布鲁诺 is lit (docs/STORY.md 界面（M2 新增）). */
   forgeClosed: s,
   bagGet: s,
-  hudGold: s, hudRoom: s, hudCombo: s, hudCrit: s, hudKeys: s, hudDoor: s, hudDoorNext: s,
+  hudGold: s, hudRoom: s, hudCircles: s, hudCombo: s, hudCrit: s, hudKeys: s, hudDoor: s, hudDoorNext: s,
   bannerRoom: s, bannerWave: s, bannerBoss: s, bannerRage: s, interrupt: s, bannerBossDown: s, bannerClear: s,
   /** The banner on entering 训练场 (docs/STORY.md M3 用的文案·落星镇指路). */
   bannerTrain: s,

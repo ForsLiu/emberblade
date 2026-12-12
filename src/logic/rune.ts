@@ -37,14 +37,19 @@ const inside = (z: Ellipse): Mon[] => W.ents.filter((e) => !e.dead && !inert(e.k
 const ghost = { until: -1 };
 export const ghostFlare = (): boolean => game.atime < ghost.until;
 
+/** HUD (BACKLOG 81): how many rings to draw for the circles on the ground (at most `hud`), and the count to write after them when there are more (else 0). */
+export function circleHud(): { rings: number; more: number } {
+  const C = core(), n = circles.length, cap = C?.hud ?? n;
+  return { rings: Math.min(n, cap), more: n > cap ? n : 0 };
+}
+
 /** The kind colours (docs/ART.md 法阵): ice ghost blue, fire lamp orange, plague poison green. */
 export const CIRCLE_COL: Record<CircleKind, string> = { ice: '#bcd7ff', fire: '#ff8a2a', plague: '#b6e04a' };
 
-/** Lays circle `c` of skill `k` in front of the hero; the oldest goes when there are already `max`. */
+/** Lays circle `c` of skill `k` in front of the hero; no cap on how many are out (each goes when its time is up). */
 function lay(h: Hero, k: BranchKey, c: NonNullable<BranchSkill['circle']>): void {
   const C = core(); if (!C) return;
   const x = clamp(h.x + h.face * C.ahead, 20, ROOM.w - 20), y = clamp(h.y, ROOM.top, ROOM.bot);
-  while (circles.length >= C.max) circles.shift();
   const z: Circle = { kind: c.kind, x, y, rx: C.rx, ry: C.ry, life: C.life, max: C.life, tick: C.tick, src: k, status: c.status, freeze: c.freeze ?? 0 };
   circles.push(z); branchTally.circles++;
   // 起阵: the ring sends up a ring of light in its colour, and strikes whoever stands in it
