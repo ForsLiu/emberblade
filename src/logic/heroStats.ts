@@ -49,7 +49,7 @@ export function classStats(lv: number, cls: string, branch: BranchId | null): Re
 
 /**
  * Every result stat (SPEC M3.5 2.). Main stats = class + gear; HP, MP, MP regen, crit and crit damage, hit and evade from
- * the level and main stats plus gear; attack only from gear (the weapon's × (1 + enhance × its level)); the speeds,
+ * the level and main stats plus gear; attack only from gear (the weapon's base × (1 + enhance × its level)); the speeds,
  * range and DoT power add up; cooldown cuts multiply, one per piece: 1 − ∏(1 − each).
  */
 export function heroStats(from: StatsFrom = fromSave()): Stats {
@@ -59,7 +59,8 @@ export function heroStats(from: StatsFrom = fromSave()): Stats {
     const s = itemStats(q), up = q.slot === 'weapon' ? 1 + X.enhance * (b.lv || 0) : 1;
     for (const [k, v] of Object.entries(s) as [StatKey, number][]) {
       if (k === 'cdr') keep *= 1 - v;
-      else gear[k] += k === 'patk' || k === 'matk' ? v * up : v;
+      // enhancing scales the weapon's own attack, not an attack affix (SPEC M3.5 2.)
+      else gear[k] += k === 'patk' || k === 'matk' ? (v - (q.affix?.[k] ?? 0)) * up + (q.affix?.[k] ?? 0) : v;
     }
   }
   const c = classStats(from.lv, from.cls, from.branch), n = Math.max(0, from.lv - 1), o = zero();

@@ -71,6 +71,12 @@ describe('heroStats (SPEC M3.5 2.)', () => {
     expect(b.evade - a.evade).toBe(5);
   });
 
+  it('enhancing scales the weapon\'s slot attack only, not an attack affix', () => {
+    W.D.equipment.push({ name: 't', slot: 'weapon', lv: 1, tier: 0, affix: { patk: 10 } });
+    save.bag.push({ id: W.D.equipment.length - 1, lv: 5, fails: 0 }); save.worn.weapon = 1;
+    expect(heroStats().patk).toBeCloseTo(56 * 1.35 + 10, 9);
+  });
+
   it('two ring-type cooldown cuts multiply: 1 − (1 − 0.2)² = 36%', () => {
     W.D.equipment.push({ name: 't', slot: 'bracelet', lv: 1, tier: 0, affix: { cdr: 0.2 } });
     W.D.growth.slots.ring = { cdr: [0.2, 0] };

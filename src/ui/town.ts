@@ -1,4 +1,4 @@
-// 落星镇 panels (BACKLOG 09): 装备 (three slots and the bag) and 强化 (the worn weapon); 皮普的本子 (BACKLOG 35).
+// 落星镇 panels (BACKLOG 09): 装备 (nine slots, stats and the bag) and 强化 (the worn weapon); 皮普的本子 (BACKLOG 35).
 import { W, save } from '../logic/state';
 import { TIER_COL } from '../logic/consts';
 import { fill, fmt, tierName, TXT } from '../logic/text';

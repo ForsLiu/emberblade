@@ -20,7 +20,7 @@ const LBL: Record<string, Spec> = {
   atk: ['攻击', 1, 500, 1], walk: ['走速', 20, 250, 1], run: ['跑速', 60, 350, 1], jump: ['跳跃力', 100, 600, 5], crit: ['暴击率', 0, 1, 0.01], critDmg: ['暴击伤害', 1, 4, 0.05], mpRegen: ['魔力回复/秒', 0, 60, 1], depthWalk: ['纵向速度', 20, 200, 1], push: ['受击后退', 0, 300, 5], pushHeavy: ['重击后退', 0, 400, 5], pushDecay: ['后退衰减/帧', 0, 0.99, 0.01], pushWall: ['离墙最近', 0, 200, 1], brkStun: ['打断硬直', 0, 3, 0.05], brkCd: ['打断冷却', 0, 20, 0.5], bars: ['血条层数', 1, 10, 1],
 };
 /** Labels that differ by context. */
-const CTXL: Record<string, Record<string, Spec>> = { hero: { hp: ['生命上限', 300, 20000, 50], mp: ['魔力上限', 50, 2000, 10], atk: ['基础攻击', 5, 600, 1] }, monster: { hp: ['生命（新怪）', 50, 30000, 10], speed: ['移动速度', 10, 200, 1] } };
+const CTXL: Record<string, Record<string, Spec>> = { monster: { hp: ['生命（新怪）', 50, 30000, 10], speed: ['移动速度', 10, 200, 1] } };
 const BOXK: Spec[] = [['判定近端', -80, 80, 1], ['判定远端', 0, 160, 1], ['判定纵深', 2, 60, 1], ['高度下限', -60, 60, 1], ['高度上限', 0, 140, 1]];
 const LUNGEK: Spec[] = [['突进开始', 0, 1, 0.01], ['突进结束', 0, 1.5, 0.01], ['突进速度', -400, 400, 5]], INVK: Spec[] = [['无敌开始', 0, 1, 0.01], ['无敌结束', 0, 1, 0.01]];
 const SUBT: Record<string, string> = { multi: '多段判定', wave: '弧光 / 冲击波', slam: '落地冲击' };

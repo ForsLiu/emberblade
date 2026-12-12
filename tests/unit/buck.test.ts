@@ -151,12 +151,13 @@ describe('巴克: first clear, he yields and runs off', () => {
     const b = buck(), h = W.hero!; h.x = 300; h.y = 222; start(b, 'kegs3', true);
     run(2, () => kegs().length > 0);
     expect(kegs().length).toBe(3);
-    const k = kegs()[1], hp0 = h.hp;
+    const k = kegs()[1];
     b.hp = 1; hitTarget(h, b, { mult: 1 }, h.x);
     expect(b.dead).toBe(true);
+    const hp1 = h.hp; // the kill's EXP can level up and refill HP to a higher maximum (BACKLOG 63): kegs must not take any of it
     run(2, () => { h.x = k.tx; h.y = k.ty; h.vx = 0; h.vy = 0; });
     expect(kegs().length).toBe(0);
-    expect(h.hp).toBeGreaterThanOrEqual(hp0); // the kill's EXP may level up: HP refills to the new, higher maximum (BACKLOG 63)
+    expect(h.hp).toBe(hp1);
   });
 
   it('he yields and leaves only after his HP is 0', () => {
