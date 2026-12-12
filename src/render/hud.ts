@@ -59,12 +59,14 @@ export function drawHUD(): void {
     } else { bar(bx, by, bw, 6, f.hp / f.maxHp, '#d83a3a', '#ff8a7a'); T(f.kind === 'post' ? TXT.dojo.post : fill(TXT.level.bar, { 等级: f.lv, 名字: D.monsters[f.kind as MobKind].name }), bx + 3, by + 3, 5, '#ffffff', 'left', 800); }
   }
   if (game.combo > 1) { const p = 1 + game.comboPop * 0.4; T(String(game.combo), view.w - 28, view.top + 96, 16 * p, '#ffd23f', 'right', 900); T(TXT.hudCombo, view.w - 26, view.top + 110, 6.5, '#ffb347', 'right', 800); }
-  if (!ui.touchMode) {
+  if (ui.touchMode) hudInfo.keyRects = {};
+  else {
     const ks = learnedSkills(), x0 = view.w / 2 - ks.length * 15.5 + 2, y0 = view.top + VH - 29;
-    hudInfo.lvKeys = []; hudInfo.keys = {};
+    hudInfo.lvKeys = []; hudInfo.keys = {}; hudInfo.keyRects = {};
     ks.forEach((k, i) => {
       // only learned skills get a slot (BACKLOG 24); below the skill's level it is greyed with Lv in the corner (BACKLOG 61)
       const sk = skillSpec(k); if (!sk) return; const x = x0 + i * 31, y = y0, low = !game.dojo && !lvOk(k), lack = low || hero.mp < sk.mp, cd = hero.cds[k] || 0;
+      hudInfo.keyRects[k] = { x: view.left + x * view.css, y: view.topPx + y * view.css, w: 27 * view.css, h: 25 * view.css }; // the skill info's hover (BACKLOG 77)
       R(x, y, 27, 25, 'rgba(11,8,16,.86)'); cx.strokeStyle = low ? '#3a3344' : lack ? '#7a3030' : '#5a4a6a'; cx.lineWidth = Math.max(1, S * 0.6); cx.strokeRect(x * S, y * S, 27 * S, 25 * S);
       T(String(sk.name).slice(0, 3), x + 13.5, y + 11, 5.5, lack ? '#8f8296' : '#efe6d8', 'center', 800); T(k, x + 2.5, y + 4.5, 4.5, low ? '#8f8296' : '#ffb347', 'left', 900);
       if (low) { T(fill(TXT.level.lv, { 等级: skillLv(k) }), x + 25, y + 21, 4.5, '#8f8296', 'right', 800); hudInfo.lvKeys.push(k); return; }
@@ -135,6 +137,8 @@ export const hudInfo = {
   exp: 0, expLv: 0, expFlash: -9, lvKeys: [] as string[],
   /** BACKLOG 76: what each desktop skill key last showed (MP cost, HP cost and its colour, cooldown), '' when nothing. */
   keys: {} as Record<string, { mp: string; hp: string; hpCol: string; cd: string }>,
+  /** BACKLOG 77: each desktop skill key's box in CSS px (the skill info shows while the mouse is over one). */
+  keyRects: {} as Record<string, { x: number; y: number; w: number; h: number }>,
 };
 /**
  * Touch layouts: when the boss is off the view or its body centre is behind the touch buttons, a small dark gold

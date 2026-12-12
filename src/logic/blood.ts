@@ -30,9 +30,11 @@ export function rageUp(): number { const r = rage(W.hero); return r ? r.dmg - 1 
 
 /** A `lowHp` skill's own multiplier from move `key` (裂骨斩: 1 + lowHp × share of HP lost); it is part of the skill multiplier. */
 export function lowHpMult(key: string | null | undefined): number {
-  const h = W.hero; if (!h) return 1;
-  const s = key && isBranchKey(key) ? branchSkill(key) : undefined;
-  return s?.lowHp ? 1 + s.lowHp * Math.max(0, 1 - h.hp / h.maxHp) : 1;
+  return lowHpOf(key && isBranchKey(key) ? branchSkill(key) : undefined);
+}
+/** The `lowHp` multiplier of skill data `s` at the hero's HP now; the hits (lowHpMult) and the skill info (BACKLOG 77) read it. */
+export function lowHpOf(s: { lowHp?: number } | undefined, h: Hero | null = W.hero): number {
+  return s?.lowHp && h ? 1 + s.lowHp * Math.max(0, 1 - h.hp / h.maxHp) : 1;
 }
 
 /** Heals the hero by `v` (never past max HP); counts it and pops a number when it is at least 1. */
@@ -44,8 +46,10 @@ function heal(h: Hero, v: number): void {
 
 /** HP a skill paid in HP takes at the hero's current max HP (0 for any other); the key, the info and the payment all read it (BACKLOG 76). */
 export function hpCost(h: Hero, k: string): number {
-  const s = isBranchKey(k) ? branchSkill(k) : undefined; return s?.hp ? Math.round(h.maxHp * s.hp) : 0;
+  return hpCostOf(isBranchKey(k) ? branchSkill(k) : undefined, h);
 }
+/** HP skill data `s` takes at the hero's current max HP (hpCost for a key of the current branch; the skill info for any branch). */
+export const hpCostOf = (s: { hp?: number } | undefined, h: Hero): number => (s?.hp ? Math.round(h.maxHp * s.hp) : 0);
 /** 血祭: a skill with `hp` takes that share of max HP, never below 1; at 1 HP it is free. */
 export function payHp(h: Hero, k: string): void {
   const cost = hpCost(h, k); if (!cost || h.hp <= 1) return;
@@ -80,8 +84,10 @@ export function leechHit(t: Mon, key: string, dmg: number, cast: number): void {
 export function healHits(h: Hero, k: string, before: number, fresh: number): void {
   const s = isBranchKey(k) ? branchSkill(k) : undefined; if (!s?.heal || fresh <= 0) return;
   const max = s.healMax ?? Infinity, n = Math.min(before + fresh, max) - Math.min(before, max);
-  if (n > 0) heal(h, h.maxHp * s.heal * n);
+  if (n > 0) heal(h, healOf(s, h) * n);
 }
+/** HP a `heal` skill (饮血突进) gives back per enemy hit at the hero's max HP now (healHits; the skill info, BACKLOG 77). */
+export const healOf = (s: { heal?: number } | undefined, h: Hero): number => h.maxHp * (s?.heal ?? 0);
 
 /** Each step: counts the time in rage (stats) and lets blood-red mist rise around the hero, thicker in the deeper tier. */
 export function bloodTick(h: Hero, dt: number): void {

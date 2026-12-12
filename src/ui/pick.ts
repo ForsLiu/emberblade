@@ -6,7 +6,7 @@ import { game, W } from '../logic/state';
 import { fmt, TXT } from '../logic/text';
 import { BRANCH_IDS, type BranchId } from '../logic/data';
 import { PEOPLE } from '../logic/story';
-import { pickBack, pickMaster, pickSkills } from '../logic/train';
+import { pickBack, pickKeys, pickMaster } from '../logic/train';
 import { drawMasterCard } from '../render/train';
 import { $ } from './dom';
 import { hideOv, showOv } from './overlays';
@@ -27,13 +27,21 @@ export function showPick(): void {
     const ctx = cv.getContext('2d'); if (ctx) drawMasterCard(ctx, B.master, PW, PH);
     const txt = document.createElement('div'); txt.className = 'ptx';
     const nm = document.createElement('b'); nm.textContent = B.name; nm.style.color = B.col;
-    const lines = [fmt(TXT.pickMaster, { name: who }), B.line, fmt(TXT.pickLearn, { skills: pickSkills(b).join('、') })];
-    txt.append(nm, ...lines.map((l) => { const s = document.createElement('span'); s.textContent = l; return s; }));
+    const lines = [fmt(TXT.pickMaster, { name: who }), B.line];
+    txt.append(nm, ...lines.map((l) => { const s = document.createElement('span'); s.textContent = l; return s; }), learnLine(b));
     const btn = document.createElement('button'); btn.type = 'button'; btn.dataset.pick = b; btn.textContent = fmt(TXT.pickBtn, { name: who });
     txt.append(btn);
     card.append(cv, txt); box.append(card);
   }
   chosen = null; showOv('ovPick');
+}
+
+/** 学会：{技能名}、{技能名}, each name its own element carrying `data-tip` so the mouse shows its info (BACKLOG 77). */
+function learnLine(b: BranchId): HTMLElement {
+  const line = document.createElement('span'), names = pickKeys(b), [pre, post = ''] = TXT.pickLearn.split('{skills}');
+  line.append(pre);
+  names.forEach(({ k, name }, i) => { if (i) line.append('、'); const n = document.createElement('span'); n.className = 'tipName'; n.dataset.tip = k + '@' + b; n.textContent = name; line.append(n); });
+  line.append(post); return line;
 }
 
 function ask(b: BranchId): void {

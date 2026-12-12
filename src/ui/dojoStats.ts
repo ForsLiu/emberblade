@@ -50,6 +50,6 @@ export function refreshStats(): void {
   body.textContent = '';
   for (const [k, m] of Object.entries(s.moves).sort((a, b) => b[1].dmg - a[1].dmg)) {
     const tr = el('tr', {}, el('td', { textContent: label(k) }), el('td', { textContent: String(m.hits) }), el('td', { textContent: String(Math.round(m.dmg)) }), el('td', { textContent: Math.round(m.share * 100) + '%' }));
-    tr.dataset.move = k; body.append(tr);
+    tr.dataset.move = k; if (isSkillKey(k)) tr.dataset.tip = k; body.append(tr); // the skill's info under the mouse (BACKLOG 77)
   }
 }

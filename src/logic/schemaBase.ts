@@ -36,4 +36,5 @@ export const moveFields = {
 };
 export const MoveSpec = z.object(moveFields);
 /** `lv`: the hero level the skill needs (BACKLOG 61, SPEC M3.5 1.). */
-export const SkillSpec = z.object({ ...moveFields, type: DMG_TYPE, mp: num, cd: num, lv: z.number().int().min(1) });
+/** `desc`: the one or two sentences of the skill info (BACKLOG 77, docs/STORY.md M3.5 用的文案·技能信息). */
+export const SkillSpec = z.object({ ...moveFields, type: DMG_TYPE, mp: num, cd: num, lv: z.number().int().min(1), desc: z.string().min(1) });

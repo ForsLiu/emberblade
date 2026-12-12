@@ -56,7 +56,7 @@ function installJoystick(): void {
 function installButtons(): void {
   for (const b of document.querySelectorAll<HTMLElement>('.b')) {
     const a = b.dataset.a as Action;
-    b.addEventListener('pointerdown', (e) => { e.preventDefault(); Sfx.init(); try { b.setPointerCapture(e.pointerId); } catch { /* ignore */ } inp.held[a] = true; press(a); b.classList.add('on'); });
+    b.addEventListener('pointerdown', (e) => { e.preventDefault(); if (game.mode !== 'play') return; Sfx.init(); try { b.setPointerCapture(e.pointerId); } catch { /* ignore */ } inp.held[a] = true; press(a); b.classList.add('on'); });
     const up = () => { inp.held[a] = false; b.classList.remove('on'); };
     b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
   }

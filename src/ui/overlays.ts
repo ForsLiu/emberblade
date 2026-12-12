@@ -29,7 +29,7 @@ import { continueSlot } from '../logic/roster';
 
 export const skillBtns = [...document.querySelectorAll<HTMLElement>('.b[data-k]')];
 
-export function syncPlaying(): void { document.body.classList.toggle('playing', game.mode === 'play' && !ui.curOv); }
+export function syncPlaying(): void { document.body.classList.toggle('playing', game.mode === 'play' && !ui.curOv); document.body.classList.toggle('paused', game.mode === 'pause' && ui.curOv === 'ovPause'); }
 export function showOv(id: string): void { ui.curOv = id; document.querySelectorAll('.ov').forEach((o) => o.classList.toggle('show', o.id === id)); syncPlaying(); }
 export function hideOv(): void { ui.curOv = null; document.querySelectorAll('.ov').forEach((o) => o.classList.remove('show')); syncPlaying(); }
 export function togglePause(): void { if (game.mode === 'play') { game.mode = 'pause'; showOv('ovPause'); } else if (game.mode === 'pause' && ui.curOv === 'ovPause') resume(); }
@@ -42,7 +42,7 @@ export function toTitle(): void { endDojo(); endTrain(); game.mode = 'title'; ga
 /** Page title, title screen and skill names from data/ (index.html only has placeholders). */
 export function applyStaticText(): void {
   document.title = TXT.pageTitle; $('tLogo').textContent = TXT.title; $('tSub').textContent = TXT.subtitle;
-  $('tDojo').textContent = TXT.dojo.title; $('bDojo').textContent = TXT.dojo.title; // dev mode only (BACKLOG 41)
+  $('tipHint').textContent = TXT.tip.touch; $('tDojo').textContent = TXT.dojo.title; $('bDojo').textContent = TXT.dojo.title; // dev mode only (BACKLOG 41)
   document.querySelectorAll<HTMLElement>('[data-t]').forEach((e) => { e.textContent = TXT.ui[e.dataset.t!] ?? ''; });
   syncSkillNames();
 }
