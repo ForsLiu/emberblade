@@ -58,6 +58,8 @@ export const TextSchema = z.object({
   shop: z.object({ closed: s, title: s, line: s, sellTab: s, backTab: s, sell: s, sellAll: s, buyGold: s, buyMat: s, recent: s, empty: s }),
   smash: z.object({ forgeTab: s, tab: s, line: s, one: s, all: s, ask: s, yes: s, no: s }),
   mats: z.array(s).length(5), mat: s,
+  /** The forge's two pay buttons and the 品级不够 note (BACKLOG 71, docs/STORY.md M3.5 用的文案·强化用材料付). */
+  pay: z.object({ gold: s, mat: s, low: s }),
   bag: z.object({ sort: s, filter: s, sorts: z.object({ slot: s, tier: s, lv: s }), all: s, fits: s, new: s, wear: s, lock: s, unlock: s, empty: s }),
   /** K's skill panel (BACKLOG 82, docs/STORY.md M3.5 用的文案·面板键): title, the first line (desktop / touch), group headings, the fixed-key moves. */
   skillsPanel: z.object({ title: s, line: s, lineTouch: s, learned: s, fixed: s, closeEquip: s, closeSkills: s, moves: z.array(z.object({ key: s, name: s, desc: s })).min(1) }),

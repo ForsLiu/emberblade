@@ -112,16 +112,47 @@ export function forgeRate(lv: number, fails: number): number {
   const E = W.D.enhance;
   return Math.min(1, Math.round((E.rates[Math.min(lv, E.rates.length - 1)] + fails * E.pity) * 1e6) / 1e6);
 }
+/** Gold for enhancing from +lv to +lv+1: cost × (lv + 1). */
+export const goldCost = (lv: number): number => Math.round(W.D.enhance.cost * (lv + 1));
 /** Rate and cost of enhancing the worn weapon one level. */
 export function forgeInfo(): ForgeInfo {
   const E = W.D.enhance, lv = weaponLv(), fails = wornEntry('weapon')?.fails ?? 0;
   if (lv >= E.max) return { max: true };
-  return { rate: forgeRate(lv, fails), cost: Math.round(E.cost * (lv + 1)), fails };
+  return { rate: forgeRate(lv, fails), cost: goldCost(lv), fails };
 }
-/** One enhance attempt on the worn weapon. Returns the result message, or null when it is not allowed (forge not open yet, at max or not enough gold). */
-export function forgeOnce(): string | null {
-  const b = wornEntry('weapon'), f = forgeInfo(); if (!b || !forgeOpen() || f.max || save.gold < f.cost) return null;
-  save.gold -= f.cost;
+
+// ---- paying with materials (BACKLOG 71, SPEC M3.5 12.) ----
+
+/** The lowest material grade an enhance from +lv takes (`enhance.json` matMin); higher grades may stand in. */
+export const matMin = (lv: number): number => W.D.enhance.matMin[Math.min(lv, W.D.enhance.matMin.length - 1)] ?? 0;
+/**
+ * Materials of grade `t` an enhance from +lv takes: ⌈gold price ÷ (matWorth × sell[t])⌉; 0 when grade `t` is below
+ * matMin[lv] or the weapon is at the top. E.g. +0→+1: 铁屑 ×4, 精铁 ×3, 星铁 ×2; +4→+5: 精铁 ×13, 星铁 ×8, 星砂 ×3.
+ */
+export const matCost = (lv: number, t: number): number => (t < matMin(lv) ? 0 : matWorthOf(lv, t));
+/** The same count by value alone, ignoring matMin (what the greyed 材料 button shows for a grade too low). */
+export function matWorthOf(lv: number, t: number): number {
+  const E = W.D.enhance, worth = E.matWorth * (W.D.growth.sell[t] ?? 0);
+  return lv >= E.max || worth <= 0 ? 0 : Math.ceil(goldCost(lv) / worth - 1e-9);
+}
+/** Whether the save has the grade-`t` materials for an enhance from +lv. */
+export const matEnough = (lv: number, t: number): boolean => { const n = matCost(lv, t); return n > 0 && (save.mats[t] ?? 0) >= n; };
+/** The grade the 材料 button starts on: the lowest allowed grade the save has enough of, else the lowest allowed one. */
+export function matDefault(lv: number): number {
+  for (let t = matMin(lv); t < W.D.growth.sell.length; t++) if (matEnough(lv, t)) return t;
+  return matMin(lv);
+}
+
+/**
+ * One enhance attempt on the worn weapon, paid in gold, or in materials of grade `mat` when given (the same roll
+ * either way, so the rate, the pity count and the outcome under one seed do not depend on how it was paid). Returns
+ * the result message, or null when it is not allowed (forge not open yet, at max, not enough gold or materials, or a
+ * grade below matMin).
+ */
+export function forgeOnce(mat?: number): string | null {
+  const b = wornEntry('weapon'), f = forgeInfo(); if (!b || !forgeOpen() || f.max) return null;
+  if (mat === undefined) { if (save.gold < f.cost) return null; save.gold -= f.cost; }
+  else { if (!matEnough(b.lv, mat)) return null; save.mats[mat] -= matCost(b.lv, mat); }
   let m: string;
   // never breaks, never loses a level (PILLARS "not learned" 5)
   if (random() < f.rate) { b.lv++; b.fails = 0; sfx('equip'); m = fmt(TXT.forgeOk, { lv: b.lv, bonus: Math.round(W.D.growth.derive.enhance * b.lv * 100) }); syncHero(); }

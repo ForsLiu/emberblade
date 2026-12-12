@@ -20,7 +20,7 @@ import { ui } from './uiState';
 import { DATA_KEY } from './persist';
 import { dataReplaced, toggleTune } from './tune';
 import { toEndingNext, toTrainNext, sceneAct } from './scenes';
-import { forge } from './town';
+import { forge, forgeMat, matNext } from './town';
 import { enterDojo } from './dojo';
 import { endDojo, resetDojo } from '../logic/dojo';
 import { skillSpec } from '../logic/branch';
@@ -126,6 +126,8 @@ export function act(a: string): void {
     case 'edit': openEditor(); break;
     case 'back': showOv(ui.subReturn); break;
     case 'forge': forge(); break;
+    case 'forgeMat': forgeMat(); break;
+    case 'matNext': matNext(); break;
     case 'apply': applyData(); break;
     case 'reset': resetData(); break;
     case 'pause': togglePause(); break;

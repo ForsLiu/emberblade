@@ -216,6 +216,8 @@ body.portrait .pnote{display:block}
 .loot li.none{color:#8a7f96}
 .forge{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#130f19}
 .forge p{margin:0}
+.forge .pay{display:inline-flex;gap:2px}.forge .arrow{min-width:32px;padding-left:6px;padding-right:6px;position:relative}.forge .arrow::after{content:"";position:absolute;left:50%;top:50%;margin:-7px 0 0 -4px;border:7px solid transparent;border-left:9px solid currentColor;border-right:0}
+#fMatNote{margin-top:6px;min-height:1.2em}
 #fMsg{min-height:1.5em;color:var(--amber);margin-top:6px}
 /* 装备 panel (BACKLOG 66, docs/ART.md 装备面板): slots around the hero | chosen piece + stats | bag; only the columns scroll */
 #ovEquip .panel{width:min(1120px,100%);display:flex;flex-direction:column;overflow:hidden}
@@ -478,7 +480,7 @@ body.touch .keys .kb{display:none}
 <div class="ov" id="ovForge"><div class="panel trade">
  <div class="tHead"><canvas id="fPic" class="who"></canvas><h2 id="fTitle"></h2></div>
  <div class="tabs" role="tablist"><button id="fTabForge" role="tab"></button><button id="fTabSmash" role="tab"></button></div>
- <div class="forge" id="fForgePane"><p id="fInfo"></p><div class="row" style="justify-content:flex-start;margin-top:10px"><button id="bForge" data-act="forge" data-t="forgeDo"></button></div><p id="fMsg" role="status"></p></div>
+ <div class="forge" id="fForgePane"><p id="fInfo"></p><div class="row" style="justify-content:flex-start;margin-top:10px"><button id="bForge" data-act="forge"></button><span class="pay"><button id="bForgeMat" data-act="forgeMat"></button><button id="bMatNext" class="arrow" data-act="matNext"></button></span></div><p class="small" id="fMatNote"></p><p id="fMsg" role="status"></p></div>
  <div class="tPane" id="fSmashPane" hidden><p class="say" id="smLine"></p><div class="mats" id="smMats"></div><div class="bagTools" id="smTools"></div><ul class="bag" id="smList"></ul>
   <div class="ask" id="smAsk" hidden><p id="smAskT"></p><div class="row"><button id="smYes"></button><button class="pri" id="smNo"></button></div></div>
   <div class="row" id="smAllRow"><button id="smAll"></button></div></div>
