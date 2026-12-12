@@ -1,6 +1,7 @@
 // BACKLOG 55: 修炼场 放怪. Any monster or boss put down in front of the hero; 行动 off: it stands and takes hits, never
 // moves or attacks; a boss can 反复放 one move (every time its cooldown is up, in reach or not); a spawned boss has no
 // story (no lighting, no star core, no lines) and shatters like a star shade; nothing drops; interrupts count.
+import { heroLv, monCurve, monDef } from '../../src/logic/level';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { STEP } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA } from '../../src/logic/data';
@@ -33,14 +34,15 @@ function strike(e: Mon, heavy = false): boolean { const hero = W.hero!; hero.cas
 beforeEach(fresh);
 
 describe('put down (BACKLOG 55)', () => {
-  it('lists every monster and boss; puts one down in front of the hero with the base numbers, up to the limit', () => {
+  it('lists every monster and boss; puts one down in front of the hero at the hero\'s level, up to the limit', () => {
     expect(foeKinds()).toEqual([...Object.keys(W.D.monsters), ...Object.keys(W.D.bosses)]);
     expect(spawnFoe('nobody')).toBe(-1);
     expect(spawnFoe('skeleton')).toBeGreaterThan(0);
     const e = foe();
     expect(e.x - W.hero!.x).toBe(W.D.dojo.foes.at);
     expect(e.y).toBe(W.hero!.y);
-    expect([e.maxHp, e.atk]).toEqual([W.D.monsters.skeleton.hp, W.D.monsters.skeleton.atk]); // not dungeon 3's multiplier
+    const c = monCurve(W.D.monsters.skeleton, heroLv()); // the hero's level, not the last dungeon's (BACKLOG 64)
+    expect([e.lv, e.maxHp, e.atk, e.pdef]).toEqual([heroLv(), c.hp, c.atk, monDef(heroLv())]);
     for (let i = 0; i < 10; i++) spawnFoe('slime');
     expect(foes()).toHaveLength(W.D.dojo.foes.max);
     const xs = foes().map((m) => m.x); expect(new Set(xs).size).toBe(xs.length);

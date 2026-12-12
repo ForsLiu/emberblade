@@ -27,8 +27,8 @@ export const PICK_AFTER = DEFAULT_DATA.dungeons.findIndex((d) => d.boss === trai
 /** The dungeons played again after the clear: the two after the pick (发条矿场, 黄铜大厅). */
 export const REPLAY = DEFAULT_DATA.dungeons.map((_, i) => i).filter((i) => i > PICK_AFTER);
 
-function bestGear(): void {
-  // every slot: the highest item level the hero can wear, then the highest grade, then the most enhanced (SPEC M3.5 15.)
+/** Every slot: the highest item level the hero can wear, then the highest grade, then the most enhanced (SPEC M3.5 15.). */
+export function wearBest(): void {
   for (const slot of SLOTS) {
     let best = -1, score = -1;
     save.bag.forEach((b, i) => {
@@ -38,6 +38,9 @@ function bestGear(): void {
     });
     if (best >= 0 && save.worn[slot] !== best) wear(best);
   }
+}
+function bestGear(): void {
+  wearBest();
   // 能强化就强化: forge while the smithy is open and gold allows; failures never lose a level
   while (forgeOpen() && forgeOnce() !== null) { /* keep forging */ }
 }

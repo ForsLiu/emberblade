@@ -10,6 +10,7 @@ import { dust } from './fx';
 import { go, meleeHits, START_X, START_Y } from './combat';
 import { wornEntry } from './gear';
 import { syncHero } from './heroStats';
+import { heroLv, monDef, monHit } from './level';
 import { clearDojoStats, dojoStats } from './dojoStats';
 import { SLOTS, type AttackData, type Slot } from './data';
 import type { FoeState, Hero, Mon, PostCfg } from './types';
@@ -36,10 +37,13 @@ export const selPost = (): Mon | undefined => posts().find((e) => e.post!.id ===
 /** A post's arm sweep for its size. */
 export const postAttack = (e: Mon): AttackData => dojoData().hitBack[e.post!.size];
 
-/** Applies a post's settings to its body: size, HP (refilled), attack, whether it can be moved. */
+/**
+ * Applies a post's settings to its body: size, HP (refilled), attack, whether it can be moved. A 修炼场 post has the
+ * hero's level and that level's monster defense (BACKLOG 64); the 训练场's plain posts have none.
+ */
 function shape(e: Mon): void {
-  const P = e.post!, D = dojoData(), [w, h] = D.sizes[P.size], mob = P.juggle ? 1 : 0;
-  Object.assign(e, { w, h, atk: D.hitBack.atk, km: mob, lm: mob, maxHp: P.hp ?? 1 });
+  const P = e.post!, D = dojoData(), [w, h] = D.sizes[P.size], mob = P.juggle ? 1 : 0, lv = game.dojo ? heroLv() : 0, def = lv ? monDef(lv) : 0;
+  Object.assign(e, { w, h, atk: D.hitBack.atk, km: mob, lm: mob, maxHp: P.hp ?? 1, lv, pdef: def, mdef: def, hit: lv ? monHit(lv) : 0 });
   e.hp = e.maxHp;
 }
 

@@ -39,7 +39,8 @@ const hero = () => W.hero!;
 const SK = () => W.D.branches.saint.skills;
 const CORE = () => W.D.branches.saint.core!;
 function mon(kind: MonKind, x: number, y = 222): Mon {
-  const m = makeMon(kind, x, y); m.inv = 0; go(m, 'idle'); m.cd = 99; m.hp = m.maxHp = 1e7; W.ents.push(m); return m;
+  // no defense (BACKLOG 64 gives monsters their level's): the tests compare skill multipliers
+  const m = makeMon(kind, x, y); m.inv = 0; go(m, 'idle'); m.cd = 99; m.hp = m.maxHp = 1e7; m.pdef = m.mdef = 0; W.ents.push(m); return m;
 }
 /** Presses skill `k` from a standing start (full MP, no cooldown) and plays `steps` steps. */
 function cast(k: SkillKey, steps = 40): void {

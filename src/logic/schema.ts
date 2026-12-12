@@ -79,7 +79,7 @@ const BossAttack = AttackData.extend({
   step: opt, stagger: opt, safe: opt, safeW: opt, safeNear: opt, range: opt, frees: z.boolean().optional(), col: Color.optional(),
 });
 /**
- * One boss (data/bosses.json). HP and attack are final (dungeon multipliers do not apply). Hits push it back by `push` /
+ * One boss (data/bosses.json). HP and attack are its own (no level curve). Hits push it back by `push` /
  * `pushHeavy` (decaying by `pushDecay` per frame, never closer than `pushWall` to a wall); interrupt stun and cooldown
  * `brkStun`/`brkCd` (s); rage multiplies speed and cooldowns. `card`: drawn from its docs/ART.md card (then every move's
  * part is on the card, tests/unit/attacks.test.ts); `body` [width, height]; `weak` [offset forward, height] of the weak
@@ -89,7 +89,8 @@ const BossAttack = AttackData.extend({
 const BossData = z.object({
   /** Its level (BACKLOG 61, SPEC M3.5 1.: the dungeon's entry level + 3). */
   lv: z.number().int().min(1),
-  name: z.string(), hp: num, atk: num, speed: num, gap: num, bars: num, gold: z.tuple([num, num]),
+  /** HP and attack at its own level (BACKLOG 64); `def` overrides the level curve's physical and magic defense. */
+  name: z.string(), hp: num, atk: num, def: num.min(0).optional(), speed: num, gap: num, bars: num, gold: z.tuple([num, num]),
   push: num, pushHeavy: num, pushDecay: num, pushWall: num, brkStun: num, brkCd: num, rageSpeed: num, rageCd: num,
   armor: z.array(z.enum(BOSS_STATES)),
   card: z.boolean(), body: z.tuple([num, num]), weak: z.tuple([num, num]), parts: z.record(z.string(), num),
@@ -175,9 +176,8 @@ const WaveEntry = z.tuple([z.string(), num.int().min(1)]).superRefine(([kind], c
 /** A wave is a list of [monster kind, count]; a room is a list of waves; the last room of a dungeon has the boss. */
 const Wave = z.array(WaveEntry).min(1);
 /**
- * `boss`: the id of this dungeon's boss (data/bosses.json); `mult`: monster HP and attack multipliers (not the boss);
- * `drops`: equipment names that monsters (`mob`) and the boss drop. `mult` and `drops` are optional for the data editor;
- * a missing one falls back to ×1 and any piece.
+ * `boss`: the id of this dungeon's boss (data/bosses.json); monsters take their numbers from their level (growth.json `mon`);
+ * `drops`: equipment names that monsters (`mob`) and the boss drop, optional for the data editor (missing: any piece).
  */
 /**
  * A story prop (BACKLOG 26, SPEC M2 剧情事件): `room` (0-based), `kind`, `x` (and `y`, default props.json `y`).
@@ -235,7 +235,6 @@ const Dungeon = z.object({
   boss: z.string(),
   /** Entry level (BACKLOG 61): locked below it; its first-room monsters have it (the second room +1, the boss room +2). `firstExp`: EXP for the first clear, given once at the result. */
   lv: z.number().int().min(1), firstExp: num.min(0),
-  mult: z.object({ hp: num.min(0.1), atk: num.min(0.1) }).optional(),
   drops: z.object({ mob: z.array(z.string()), boss: z.array(z.string()) }).optional(),
 });
 
@@ -260,6 +259,8 @@ const GrowthData = z.object({ maxLv: z.number().int().min(1),
   exp: z.object({ need: z.tuple([num, num, num]), mobDiv: num.positive(), elite: num.min(0), boss: num.min(0),
     low: z.object({ from: z.number().int().min(1), zero: z.number().int().min(1) }).refine((l) => l.zero > l.from, 'zero 要大于 from') }),
   dmg: z.object({ mainDiv: num.positive(), defK: num.positive() }),
+  /** Monster curves by level L (BACKLOG 64, SPEC M3.5 8.): HP × (hp[0] + hp[1](L − 1)), attack × (atk[0] + atk[1](L − 1)); defense def × L, hit hit[0] + hit[1] × L. */
+  mon: z.object({ hp: z.tuple([num.positive(), num.min(0)]), atk: z.tuple([num.positive(), num.min(0)]), def: num.min(0), hit: z.tuple([num, num]) }),
   cls: z.record(z.string(), ClassGrowth),
   derive: Derive,
   grades: z.array(num.positive()).length(5),

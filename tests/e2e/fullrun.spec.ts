@@ -261,7 +261,9 @@ for (const { tag, vp, tap, seed, name, sit, letter, branch } of RUNS) {
     // 5) 黄铜大厅, opened by 发条矿场: (desktop: the seat and 《招牌》 first) 鲍尔 struck awake and beaten, 托比 stays
     grind.push(...await levelFor(page, 4, tap, legs, tag));
     await departTo(page, 4, tap);
-    if (sit) await sitThenFight(page, tag); else await autoClear(page);
+    // up to 8 min: this hero still wears the starting sword and one drop, and 鲍尔 has his own Lv20 numbers since BACKLOG 64
+    // (headless, the fast bot at Lv18 in that gear takes 310–380 s here, 120–140 s in the best +0 gear; BACKLOG 74 adds real gear changes)
+    if (sit) await sitThenFight(page, tag); else await autoClear(page, 480_000);
     legs.push(await leg(page, '黄铜大厅'));
     await expect(page.locator('#rLine')).toContainText('黄铜大厅');
     expect((await st(page)).flags.rescued.toby, '托比 rescued').toBe(true);

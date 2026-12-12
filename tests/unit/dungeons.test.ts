@@ -8,7 +8,7 @@ import { inp } from '../../src/logic/input';
 import { nextWave, resetRun, skipToRoom, tick } from '../../src/logic/flow';
 import { makeMon } from '../../src/logic/combat';
 import { dropLoot } from '../../src/logic/loot';
-import { dropPool, markCleared, monMult, monName, unlocked } from '../../src/logic/rooms';
+import { dropPool, markCleared, monName, unlocked } from '../../src/logic/rooms';
 import { fixSave } from '../../src/logic/gear';
 import { fixSeed } from '../../src/logic/rng';
 import { setBot } from '../../src/logic/bot';
@@ -76,23 +76,8 @@ describe('the dungeons (SPEC M1 内容, M2 发条矿场 since BACKLOG 33, 黄铜
     expect(D[4].props).toEqual([{ room: 2, kind: 'seat', x: 560, flag: 'sat_down' }]);
   });
 
-  it('get stronger in order: monster HP and attack are multiplied per dungeon; bosses carry their own final numbers (BACKLOG 22)', () => {
-    const m = D.map((d) => d.mult!);
-    expect(m[0]).toEqual({ hp: 1, atk: 1 });
-    for (const k of ['hp', 'atk'] as const) { expect(m[1][k]).toBeGreaterThan(m[0][k]); expect(m[2][k]).toBeGreaterThan(m[1][k]); expect(m[3][k]).toBeGreaterThan(m[2][k]); expect(m[4][k]).toBeGreaterThan(m[3][k]); }
-    for (let i = 0; i < D.length; i++) {
-      run(i);
-      const e = makeMon('slime', 100, 100), M = W.D.monsters.slime;
-      expect(e.maxHp).toBe(Math.round(M.hp * m[i].hp)); expect(e.hp).toBe(e.maxHp);
-      expect(e.atk).toBe(Math.round(M.atk * m[i].atk));
-      const b = makeMon('boss', 100, 100);
-      expect([b.maxHp, b.hp, b.atk]).toEqual([W.D.bosses[D[i].boss].hp, W.D.bosses[D[i].boss].hp, W.D.bosses[D[i].boss].atk]);
-    }
-    // the BACKLOG 38 numbers (reports/15-balance.md); attack still rises dungeon by dungeon
-    expect(D.map((d) => [DEFAULT_DATA.bosses[d.boss].hp, DEFAULT_DATA.bosses[d.boss].atk])).toEqual([[5000, 130], [5200, 156], [7000, 189], [4600, 195], [9600, 254]]);
-    // A dungeon without `mult` (data editor) uses ×1
-    delete W.D.dungeons[1].mult; run(1);
-    expect(monMult()).toEqual({ hp: 1, atk: 1 });
+  it('carry no monster multiplier any more: monsters follow their level (BACKLOG 64, tests/unit/monlevel.test.ts)', () => {
+    for (const d of D) expect('mult' in d).toBe(false);
   });
 });
 
@@ -162,9 +147,9 @@ describe('drop tables', () => {
     const d = clone(DEFAULT_DATA);
     d.dungeons[1].drops!.boss[2] = '月光剑';
     expect(dataIssues(d)).toEqual(['dungeons[1].drops.boss[2] 里的装备 "月光剑" 不存在（看 equipment 里的 name）']);
-    const bad = merge(clone(DEFAULT_DATA), { dungeons: [{ name: 'x', boss: 'hawk', lv: 1, firstExp: 0, rooms: [[[['slime', 1]]]], mult: { hp: 0, atk: 1 } }], bosses: { harold: { colors: { body: 'red', light: '#5a6aa8', dark: '#252f52', accent: '#c9a24a' } } } }) as GameData; // a full palette with one bad colour (哈罗德 has none since BACKLOG 30)
+    const bad = merge(clone(DEFAULT_DATA), { dungeons: [{ name: 'x', boss: 'hawk', lv: 0, firstExp: 0, rooms: [[[['slime', 1]]]] }], bosses: { harold: { colors: { body: 'red', light: '#5a6aa8', dark: '#252f52', accent: '#c9a24a' } } } }) as GameData; // a full palette with one bad colour (哈罗德 has none since BACKLOG 30)
     const m = checkData(bad);
-    expect(m).toContain('dungeons[0].mult.hp 不能小于 0.1');
+    expect(m).toContain('dungeons[0].lv 不能小于 1');
     expect(m).toContain('bosses.harold.colors.body');
     const nb = clone(DEFAULT_DATA); nb.dungeons[2].boss = 'nobody';
     expect(dataIssues(nb)).toEqual(['dungeons[2].boss 里的首领 "nobody" 不存在（看 bosses 里的编号：hawk、buck、harold、foreman、baul）']);
