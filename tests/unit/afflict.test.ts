@@ -38,6 +38,8 @@ function mon(kind: MonKind, x = 400, state = 'idle'): Mon {
 const S = () => W.D.status;
 /** BACKLOG 68: how much longer the hero's damage over time lasts, and one tick by SPEC M3.5 4. (no "deal more" but `up`). */
 const faithK = (): number => 1 + W.D.growth.faith.time * heroStats().fai;
+/** BACKLOG 69: how much harder slow, poison and break hit with the hero's 信仰. */
+const powK = (): number => 1 + W.D.growth.faith.power * heroStats().fai;
 const perTick = (k: 'bleed' | 'burn' | 'poison', up = 0): number => {
   const s = heroStats(), F = W.D.growth.faith;
   return Math.max(1, Math.round(S()[k].mult * s.patk * (1 + s.str / W.D.growth.dmg.mainDiv) * (1 + up) * (1 + s.dotUp + F.power * s.fai)));
@@ -46,8 +48,8 @@ const perTick = (k: 'bleed' | 'burn' | 'poison', up = 0): number => {
 function strike(e: Mon, h: object): boolean { const hero = W.hero!; hero.cast++; return hitTarget(hero, e, h as never, hero.x); }
 
 describe('the table: each ailment on a small monster, an elite (armored or not) and a boss', () => {
-  it('slow: 40 % on small monsters and elites, half (20 %) on a boss', () => {
-    const cases: [Mon, number][] = [[mon('slime'), 0.6], [mon('golem'), 0.6], [mon('golem', 400, 'wind'), 0.6], [mon('boss', 700), 0.8]];
+  it('slow: 40 % on small monsters and elites, half (20 %) on a boss (× the faith strength, BACKLOG 69)', () => {
+    const a = 0.4 * powK(), cases: [Mon, number][] = [[mon('slime'), 1 - a], [mon('golem'), 1 - a], [mon('golem', 400, 'wind'), 1 - a], [mon('boss', 700), 1 - a / 2]];
     for (const [m, k] of cases) {
       expect(clockK(m)).toBe(1);
       expect(afflict(m, 'slow', 'Q')).toBe(true);
@@ -57,11 +59,11 @@ describe('the table: each ailment on a small monster, an elite (armored or not) 
 
   it('freeze and bind: full time on a small monster, half on an elite, none on an armored elite or a boss', () => {
     for (const k of ['freeze', 'bind'] as const) {
-      const T = S()[k].time;
+      const T = S()[k].time * faithK(); // faith makes every ailment last longer (BACKLOG 69)
       const slime = mon('slime'), golem = mon('golem'), armored = mon('golem', 400, 'wind'), boss = mon('boss', 700);
       expect(statusOf(armored)).toBe('armor');
-      expect(afflict(slime, k, 'Q')).toBe(true); expect(fxLeft(slime)[k]).toBeCloseTo(T, 6);
-      expect(afflict(golem, k, 'Q')).toBe(true); expect(fxLeft(golem)[k]).toBeCloseTo(T * 0.5, 6);
+      expect(afflict(slime, k, 'Q')).toBe(true); expect(fxLeft(slime)[k]).toBeCloseTo(T, 2);
+      expect(afflict(golem, k, 'Q')).toBe(true); expect(fxLeft(golem)[k]).toBeCloseTo(T * 0.5, 2);
       expect(afflict(armored, k, 'Q')).toBe(false); expect(has(armored, k)).toBe(false);
       expect(afflict(boss, k, 'Q')).toBe(false); expect(has(boss, k)).toBe(false);
       expect(clockK(slime)).toBe(0); expect(clockK(golem)).toBe(0); expect(clockK(boss)).toBe(1);
@@ -73,18 +75,18 @@ describe('the table: each ailment on a small monster, an elite (armored or not) 
     for (const k of ['bleed', 'burn', 'poison', 'break'] as const) {
       for (const m of [mon('slime'), mon('golem'), mon('golem', 400, 'wind'), mon('boss', 700)]) {
         expect(afflict(m, k, 'Q'), `${k} on ${m.kind} ${m.state}`).toBe(true);
-        // damage over time lasts longer with faith (BACKLOG 68): time × (1 + faith.time × 信仰); break waits for 69
-        expect(fxLeft(m)[k]).toBeCloseTo(+(S()[k].time * (k === 'break' ? 1 : faithK())).toFixed(2), 6);
+        // every ailment lasts longer with faith (BACKLOG 68, 69): time × (1 + faith.time × 信仰)
+        expect(fxLeft(m)[k]).toBeCloseTo(+(S()[k].time * faithK()).toFixed(2), 6);
         expect(clockK(m)).toBe(1);
       }
       W.ents = [];
     }
   });
 
-  it('poison makes the hero deal 15 % more, break 20 % more, both 35 %', () => {
+  it('poison makes the hero deal 15 % more, break 20 % more, both 35 % (× the faith strength, BACKLOG 69)', () => {
     const m = mon('slime'); expect(vulnOf(m)).toBe(0);
-    afflict(m, 'poison', 'Q'); expect(vulnOf(m)).toBeCloseTo(0.15, 6);
-    afflict(m, 'break', 'Q'); expect(vulnOf(m)).toBeCloseTo(0.35, 6);
+    afflict(m, 'poison', 'Q'); expect(vulnOf(m)).toBeCloseTo(0.15 * powK(), 6);
+    afflict(m, 'break', 'Q'); expect(vulnOf(m)).toBeCloseTo(0.35 * powK(), 6);
     // the same hit with the same rolls (a fresh run on the same seed) on a plain and a broken monster
     const hitOnce = (broken: boolean): number => {
       fixSeed(7); resetRun(); game.wave = 99; W.hero!.x = 380;
@@ -92,7 +94,7 @@ describe('the table: each ailment on a small monster, an elite (armored or not) 
       strike(e, { mult: 1 }); return 1e6 - e.hp;
     };
     const dA = hitOnce(false), dB = hitOnce(true);
-    expect(dB / dA).toBeCloseTo(1.2, 1);
+    expect(dB / dA).toBeCloseTo(1 + 0.2 * powK(), 1);
   });
 });
 

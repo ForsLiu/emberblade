@@ -15,6 +15,7 @@ import type { Mon } from '../../src/logic/types';
 
 beforeEach(() => {
   W.D = clone(DEFAULT_DATA); Object.assign(save, newSave());
+  W.D.growth.dodge.min = 1; // every monster hit lands: these tests are about the hit itself (dodging: dodge.test.ts, BACKLOG 69)
   Object.assign(game, { god: false, dungeon: 0 }); resetRun();
 });
 

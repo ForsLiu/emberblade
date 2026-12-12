@@ -6,8 +6,8 @@ import { rnd } from './util';
 import { addNum, banner, burst, dbgBox, shake, stop } from './fx';
 import { dropLoot } from './loot';
 import { heroStats } from './heroStats';
-import { directDmg, heroTerms, monTerms } from './damage';
-import { moveTag, recordBossHit, recordBossInterrupt, recordBreak, recordDeath, recordDmg, recordInterrupt } from './stats';
+import { directDmg, dodges, heroTerms, monTerms } from './damage';
+import { moveTag, recordDodge, recordBossHit, recordBossInterrupt, recordBreak, recordDeath, recordDmg, recordInterrupt } from './stats';
 import type { Box, HitSpec } from './data';
 import { bossId, bossOf } from './rooms';
 import { killed, mobLv, monCurve, monDef, monHit } from './level';
@@ -63,6 +63,8 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   if (status === 'inv') return false;
   const hero = W.hero, fromHero = a.team === 0;
   const key = src ?? hero?.mkey ?? 'other';
+  // 闪避 (BACKLOG 69): a monster hit on the hero may miss; no damage, stagger or knockback; not a status (no outline)
+  if (!fromHero && t === hero && dodges(a)) { recordDodge(); addNum(hero, TXT.dodge, 'dodge'); return false; }
   // the number comes from the one damage formula (BACKLOG 62): poison and break, 血怒, a circle and 连斩心得 add up as "deal more"
   const terms = fromHero ? heroTerms(t as Mon, h.mult || 1, key) : monTerms(a, h.mult || 1, t), crit = terms.crit > 1;
   const post = t.kind === 'dummy', endless = t.kind === 'post' && t.post?.hp === null; // a 修炼场 post with unlimited HP counts the damage number (BACKLOG 41)

@@ -142,12 +142,13 @@ const DojoData = z.object({ start: num, maxPosts: z.number().int().min(1), gap: 
 /**
  * data/status.json (BACKLOG 45, SPEC M3 4.): the seven ailments. `elite` / `boss` multiply the time (slow: its strength),
  * 0 = no effect; damage over time deals `mult` × the hero's attack every `tick` s for `time` s; `vuln` adds to the hero's
- * damage on the target; slow lasts `linger` s past its source; `icons` the most icons drawn over a head.
+ * damage on the target; slow lasts `linger` s past its source and never
+ * slows a monster's clock below `minClock` however much faith adds to its strength (BACKLOG 69); `icons` the most icons drawn over a head.
  */
 const Tier = { elite: num.min(0).optional(), boss: num.min(0).optional() };
 const Dot = z.object({ time: num.positive(), tick: num.positive(), mult: num.min(0), vuln: num.min(0).optional(), ...Tier });
 export const StatusData = z.object({
-  slow: z.object({ amt: num.min(0).max(1), linger: num.positive(), ...Tier }),
+  slow: z.object({ amt: num.min(0).max(1), linger: num.positive(), minClock: num.positive().max(1), ...Tier }),
   freeze: z.object({ time: num.positive(), ...Tier }), bind: z.object({ time: num.positive(), ...Tier }),
   bleed: Dot, burn: Dot, poison: Dot, break: z.object({ time: num.positive(), vuln: num.min(0), ...Tier }),
   icons: z.number().int().min(1),
@@ -249,6 +250,8 @@ const GrowthData = z.object({ maxLv: z.number().int().min(1),
   dmg: z.object({ mainDiv: num.positive(), defK: num.positive(), pctCap: num.positive() }),
   /** BACKLOG 68 (SPEC M3.5 4. and 6.): per point of 信仰, the hero's ailments last `time` longer and hit `power` harder. */
   faith: z.object({ time: num.min(0), power: num.min(0) }),
+  /** BACKLOG 69 (SPEC M3.5 6.): a monster hit lands with base + per × (monster hit − hero evade), kept within [min, max]. */
+  dodge: z.object({ base: num, per: num.min(0), min: num.min(0).max(1), max: num.min(0).max(1) }).refine((d) => d.min <= d.max, 'min 不能大于 max'),
   /** Monster curves by level L (BACKLOG 64, SPEC M3.5 8.): HP × (hp[0] + hp[1](L − 1)), attack × (atk[0] + atk[1](L − 1)); defense def × L, hit hit[0] + hit[1] × L. */
   mon: z.object({ hp: z.tuple([num.positive(), num.min(0)]), atk: z.tuple([num.positive(), num.min(0)]), def: num.min(0), hit: z.tuple([num, num]) }),
   cls: z.record(z.string(), ClassGrowth),

@@ -10,6 +10,7 @@ import { rageUp, lowHpMult } from './blood';
 import { runeUp } from './rune';
 import { chainUp } from './saint';
 import { bossOf } from './rooms';
+import { monHit } from './level';
 import { branchSkill, isBranchKey } from './branch';
 import type { Attacker, Mon } from './types';
 
@@ -95,6 +96,22 @@ export const dotDmg = (mult: number, atk: number, main: number, up: number, dotU
   Math.max(1, Math.round(mult * atk * main * (1 + up) * (1 + dotUp + F().power * fai)));
 /** How long an ailment the hero puts on lasts: its time × (1 + faith × fai) (the elite and boss multipliers go on after). */
 export const faithTime = (time: number, fai: number): number => time * (1 + F().time * fai);
+/** How much stronger the hero's ailments hit with `fai` 信仰: slow's strength, poison and break's "deal more" (BACKLOG 69). */
+export const faithPower = (fai: number): number => 1 + F().power * fai;
+
+/**
+ * Chance a monster hit with `hit` lands on a hero with `evade` (BACKLOG 69, SPEC M3.5 6.):
+ * base + per × (hit − evade), kept within [min, max]. The hero's own hits always land.
+ */
+export function hitChance(hit: number, evade: number): number {
+  const d = W.D.growth.dodge;
+  return Math.min(d.max, Math.max(d.min, d.base + d.per * (hit - evade)));
+}
+/** Rolls whether monster attacker `a` (its `hit`, else from its level) misses the hero: one seeded random number. */
+export function dodges(a: Attacker & { hit?: number }): boolean {
+  return random() >= hitChance(a.hit ?? monHit(a.lv ?? 1), heroStats().evade);
+}
+
 /** The hero's tick of `mult` from move `key` on `t` (null: no target, the skill info), from the hero as they are now. */
 export function heroDot(t: Mon | null, mult: number, key: string | null | undefined): number {
   const type = typeOf(key), s = heroStats();

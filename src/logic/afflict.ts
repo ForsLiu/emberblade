@@ -3,7 +3,7 @@
 import { W } from './state';
 import { heroStats } from './heroStats';
 import { isElite, statusOf } from './status';
-import { faithTime, heroDot } from './damage';
+import { faithPower, faithTime, heroDot } from './damage';
 import { fixedHit } from './ways';
 import type { Ailment } from './data';
 import type { Mon } from './types';
@@ -11,8 +11,10 @@ import type { Mon } from './types';
 /**
  * One ailment on a monster: lasts `time` s, `age` s so far, `n` damage ticks dealt; `src` the hero move key (stats);
  * `per` the damage of one tick, worked out as it went on and fixed after (BACKLOG 68; 0 for the ones that deal none).
+ * 信仰 (BACKLOG 69, SPEC M3.5 6.): every ailment lasts longer (before the elite and boss multipliers) and slow, poison and
+ * break hit harder; both are fixed as it goes on.
  */
-export interface FxEntry { time: number; age: number; n: number; src: string; per: number }
+export interface FxEntry { time: number; age: number; n: number; src: string; per: number; /** 信仰's strength factor as it went on (slow, poison and break's "deal more"; BACKLOG 69) */ pow: number }
 export type FxTable = Partial<Record<Ailment, FxEntry>>;
 
 export const AILMENTS: Ailment[] = ['slow', 'freeze', 'bind', 'bleed', 'burn', 'poison', 'break'];
@@ -35,16 +37,16 @@ const tierMult = (e: Mon, k: Ailment): number => { const t = tierOf(e), c = W.D.
  */
 export function afflict(e: Mon, k: Ailment, src: string, secs?: number): boolean {
   if (e.dead || e.kind === 'dummy' || e.kind === 'prop') return false;
-  const c = W.D.status[k], m = tierMult(e, k);
-  let time = secs ?? ('linger' in c ? c.linger : c.time);
+  const c = W.D.status[k], m = tierMult(e, k), fai = heroStats().fai;
+  let time = faithTime(secs ?? ('linger' in c ? c.linger : c.time), fai);
   if (k === 'freeze' || k === 'bind') {
     if (m <= 0 || (tierOf(e) === 'elite' && statusOf(e) === 'armor')) return false;
     time *= m;
   } else if (k === 'slow' && m <= 0) return false;
   const dot = isDot(k);
-  // damage over time (BACKLOG 68, SPEC M3.5 4.): faith makes it last longer; each tick is fixed now
-  if (dot) time = faithTime(time, heroStats().fai) * m;
-  (e.fx ??= {})[k] = { time, age: 0, n: 0, src, per: dot ? tickDmg(e, k, src) : 0 };
+  // damage over time (BACKLOG 68, SPEC M3.5 4.): the elite and boss multiplier on its time; each tick is fixed now
+  if (dot) time *= m;
+  (e.fx ??= {})[k] = { time, age: 0, n: 0, src, per: dot ? tickDmg(e, k, src) : 0, pow: faithPower(fai) };
   if (k === 'bind' && (e.z > 0 || e.state === 'air')) delete e.fx.bind;
   return !!e.fx[k];
 }
@@ -56,7 +58,8 @@ export const held = (e: Mon): boolean => has(e, 'freeze') || has(e, 'bind');
 /** How fast a monster's own clock runs (its AI, attack timers and walking): 0 held, below 1 slowed. Slow only makes wind-ups longer. */
 export function clockK(e: Mon): number {
   if (held(e)) return 0;
-  return has(e, 'slow') ? 1 - W.D.status.slow.amt * tierMult(e, 'slow') : 1;
+  const S = W.D.status.slow, f = e.fx?.slow;
+  return f ? Math.max(S.minClock, 1 - S.amt * f.pow * tierMult(e, 'slow')) : 1;
 }
 
 /** States where a monster is reacting to hits (or spawning, dying) rather than acting: its clock runs at full speed there. */
@@ -70,7 +73,8 @@ export const moveK = (e: Mon): number => (has(e, 'bind') ? 0 : aiK(e));
 /** Extra share of the hero's damage `e` takes (poison, break). */
 export function vulnOf(e: Mon): number {
   const S = W.D.status;
-  return (has(e, 'poison') ? S.poison.vuln ?? 0 : 0) + (has(e, 'break') ? S.break.vuln : 0);
+  const p = e.fx?.poison, b = e.fx?.break;
+  return (p ? (S.poison.vuln ?? 0) * p.pow : 0) + (b ? S.break.vuln * b.pow : 0);
 }
 
 /** A launch frees a bound monster early. */

@@ -21,8 +21,8 @@ import { hpCost } from '../logic/blood';
 
 const FONT = '"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif';
 /** Outlined text at logical coordinates. */
-export function T(txt: string, x: number, y: number, size: number, col: string, align?: CanvasTextAlign, weight?: number): void {
-  const fs = Math.max(9, Math.round(size * S)); cx.font = (weight || 700) + ' ' + fs + 'px ' + FONT; cx.textAlign = align || 'left'; cx.textBaseline = 'middle'; cx.lineJoin = 'round'; cx.lineWidth = Math.max(2, fs * 0.2); cx.strokeStyle = 'rgba(8,5,12,.92)'; cx.strokeText(txt, x * S, y * S); cx.fillStyle = col; cx.fillText(txt, x * S, y * S);
+export function T(txt: string, x: number, y: number, size: number, col: string, align?: CanvasTextAlign, weight?: number, edge = 'rgba(8,5,12,.92)'): void {
+  const fs = Math.max(9, Math.round(size * S)); cx.font = (weight || 700) + ' ' + fs + 'px ' + FONT; cx.textAlign = align || 'left'; cx.textBaseline = 'middle'; cx.lineJoin = 'round'; cx.lineWidth = Math.max(2, fs * 0.2); cx.strokeStyle = edge; cx.strokeText(txt, x * S, y * S); cx.fillStyle = col; cx.fillText(txt, x * S, y * S);
 }
 /** Filled rectangle at logical coordinates. */
 export function R(x: number, y: number, w: number, h: number, c: string): void { cx.fillStyle = c; cx.fillRect(x * S, y * S, w * S, h * S); }
@@ -102,10 +102,10 @@ function expBar(x: number, y: number, w: number): void {
 
 export function drawNums(): void {
   for (const n of W.nums) {
-    const a = 1 - clamp((n.t - 0.55) / 0.4, 0, 1); if (a <= 0) continue; cx.globalAlpha = a;
-    // colour, size and mark by kind: one function (render/numLook.ts, BACKLOG 68)
-    const L = numLook(n.kind), size = L.size * (n.t < 0.08 ? 1.35 : 1), yy = view.top + n.y - n.z - 8 - n.t * 30, xx = n.x - game.camX - view.x0;
-    T(n.v, xx, yy, size, L.col, 'center', 900);
+    // colour, size, mark, outline and how long it lasts by kind: one function (render/numLook.ts, BACKLOG 68, 69)
+    const L = numLook(n.kind), life = L.life ?? 0.95, a = 1 - clamp((n.t - (life - 0.4)) / 0.4, 0, 1); if (a <= 0) continue; cx.globalAlpha = a;
+    const size = L.size * (n.t < 0.08 ? 1.35 : 1), yy = view.top + n.y - n.z - 8 - n.t * 30, xx = n.x - game.camX - view.x0;
+    T(n.v, xx, yy, size, L.col, 'center', 900, L.edge);
     if (L.mark === 'diamond') { const w = cx.measureText(n.v).width / S; diamond(xx - w / 2 - 3, yy); }
     if (n.kind === 'crit' && n.t < 0.5) T(TXT.hudCrit, xx, yy - 12, 6, '#ffd9a0', 'center', 800);
   }
