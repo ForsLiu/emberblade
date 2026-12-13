@@ -15,6 +15,7 @@ import { drawBG, drawDoor, vign } from './background';
 import { drawHero } from './heroSprite';
 import { drawBloodTrail, drawCrack, drawDrain, drawLink, drawRageVignette, drawRoar } from './blood';
 import { drawCircles, drawPillar, drawTake } from './rune';
+import { drawKnight } from './knight';
 import { drawGash, drawSaintWave, drawStreak } from './saint';
 import { DRAW_MON } from './monsterSprites';
 import { drawEliteShield, drawRock } from './clockGolem';
@@ -134,6 +135,7 @@ export function render(): void {
   for (const p of W.projs) if (p.k === 'bomb') shadow({ x: p.x, y: p.y, z: p.z, w: 8 }, cam);
   const list: (Actor | Item | Proj)[] = (all as (Actor | Item | Proj)[]).concat(W.projs.filter((p) => p.k !== 'ring')).sort((a, b) => a.y - b.y);
   for (const o of list) { if ('isItem' in o) drawItem(o, cam); else if ('isProj' in o) drawProj(o, cam); else drawEnt(o, cam); }
+  drawKnight(cam); // 亡骑召唤's knight (BACKLOG 95): see-through, over the crowd
   drawDrain(cam); // 夺血 (BACKLOG 88): the blood-red hand, the threads, the arm's glow
   drawLink(cam); // 鲜血链接 (BACKLOG 94): the blood line, its motes, the snap
   drawBars(cam); drawShells(cam);

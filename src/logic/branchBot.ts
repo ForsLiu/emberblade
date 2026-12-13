@@ -13,6 +13,7 @@ import { drawArt } from './blade';
 import { frenzyBuff } from './frenzy';
 import { castable, possessBuff } from './possess';
 import { tierOf } from './afflict';
+import { knightNow } from './knight';
 import type { SkillKey, WeaponId } from './data';
 import type { Hero, Mon } from './types';
 
@@ -74,6 +75,9 @@ export function branchPick(h: Hero): SkillKey | null {
   if (save.branch === 'rune') {
     // 镇魂斩 when enough circles hold enemies, or there are many circles anyway
     if (circles.length && ready(h, 'requiem') && (filledCircles() >= (bot('requiem', 'filled') ?? Infinity) || circles.length >= (bot('requiem', 'any') ?? Infinity))) return 'requiem';
+    // 亡骑召唤 (BACKLOG 95, 修炼场 only): no knight out and an enemy within `sight` px (either side)
+    const ks = bot('deathKnight', 'sight');
+    if (ks !== undefined && !knightNow() && ready(h, 'deathKnight') && inFront(h, -ks, ks, ks).length) return 'deathKnight';
     const ck = circlePick(h, branchData()?.bot ?? null); if (ck) return ck;
     // 降灵 (BACKLOG 91): with a circle out, when no 降灵 buff is on or it has under `refresh` s left
     const pb = possessBuff();

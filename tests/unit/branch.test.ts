@@ -159,7 +159,7 @@ describe('branch skills by id', () => {
     fixSeed(44); startDojo('title');
     expect(knows('meteor')).toBe(false);
     setHeroSw({ learnAll: true });
-    expect(knownSkills().sort()).toEqual(['rise', 'meteor', 'spin', 'arc', ...LV, 'drain', 'fireCircle', 'slash', 'possess', 'requiem'].sort()); // 镇魂斩 from 王道关 since BACKLOG 91: 修炼场 only
+    expect(knownSkills().sort()).toEqual(['rise', 'meteor', 'spin', 'arc', ...LV, 'drain', 'fireCircle', 'slash', 'possess', 'requiem', 'deathKnight', 'plagueCircle'].sort()); // 镇魂斩 from 王道关 since BACKLOG 91: 修炼场 only; 亡骑召唤, 瘟魂阵 (BACKLOG 95)
     expect(cast('meteor')).toBe('meteor');
     // not changed class: 学会全部技能 is the four common skills and the basic ones
     setBranch(null); expect(knownSkills()).toEqual(['rise', 'meteor', 'spin', 'arc', ...LV, 'drain', 'fireCircle', 'slash']); // 夺血 since BACKLOG 88

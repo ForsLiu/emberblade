@@ -39,7 +39,7 @@ type Timed = { mult?: number; t: number };
 /** Skill data as the info reads it. */
 type Spec = MoveSpec & {
   name: string; desc?: string; lv: number; mp?: number; cd?: number; hp?: number; lowHp?: number; heal?: number; from?: string;
-  circle?: { t: number; erupt: Hit; status: string }; detonate?: Timed; cut?: Timed; panel?: object; grab?: { mult: number; ticks: number[] }; pull?: { mult: number }; wave?: Timed & { pierce?: boolean; n?: number };
+  circle?: { t: number; erupt: Hit; status: string }; detonate?: Timed; cut?: Timed; panel?: object; grab?: { mult: number; ticks: number[] }; pull?: { mult: number }; summon?: { mult?: number; third: { mult: number } }; wave?: Timed & { pierce?: boolean; n?: number };
 };
 
 /** Up to `d` decimals, no trailing zeros (0.24, 2, 1.4). */
@@ -76,6 +76,7 @@ function partsOf(s: Spec): [keyof typeof TXT.tip.parts, number, number][] {
   if (s.detonate) add('detonate', s.detonate.mult);
   if (s.grab) add('drain', s.grab.mult, s.grab.ticks.length); // 夺血's mouthfuls (BACKLOG 88)
   if (s.pull) add('roar', s.pull.mult); // 暴走's roar (BACKLOG 90)
+  if (s.summon) { add('knight', s.summon.mult); add('knight', s.summon.third.mult); } // 亡骑召唤's strikes and every third one (BACKLOG 95)
   // a skill with only one striking part calls it 伤害
   if (out.length === 1 && out[0][0] === 'hits') out[0][0] = 'hit';
   return out;
@@ -101,6 +102,11 @@ function ailmentLines(s: Spec, key: SkillKey | null): string[] {
   const sts = new Set([s.circle?.status, ...(s.hits ?? []).map((x) => (x as { status?: string }).status)].filter(Boolean) as string[]);
   for (const st of sts) {
     if (st === 'bleed' || st === 'burn' || st === 'poison') out.push(fill(T.dot, { 名称: T.dots[st], 数字: tickDmg(null, st as DotKind, key), 次数: tickCount(st as DotKind) }));
+    // 瘟魂阵 (BACKLOG 95): the poison runs on after leaving the circle; the poisoned take more from the hero (logic/afflict.ts vulnOf)
+    if (st === 'poison' && s.circle?.status === 'poison') {
+      out.push(fill(T.poisonAfter, { 秒: num(faithTime(S.poison.time, fai)) }));
+      out.push(fill(T.poisonVuln, { 百分比: num((S.poison.vuln ?? 0) * pow * 100, 1) }));
+    }
     if (st === 'burn') out.push(fill(T.breakAt, { 次数: S.burn.breakAt, 百分比: num(Math.min(1, S.break.def * pow) * 100, 1) }));
     if (st === 'slow') {
       out.push(fill(T.slowTick, { 秒: num(W.D.circles.tick) }));
@@ -164,6 +170,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   if (data.link) { push(fill(T.linkShare, { 百分比: num(data.link.share * 100, 1) })); push(fill(T.linkTime, { 秒: num(data.link.time, 1) })); }
   if (data.exec) push(fill(T.execMult, { 倍数: num(data.exec.mult) }));
   if (data.onKill) { push(fill(T.killHeal, { 数字: Math.round(killHealOf(data, h)) })); if (data.onKill.reset) push(T.killReset); }
+  if (data.summon) { push(T.knightFocus); push(fill(T.knightTime, { 秒: num(data.summon.life, 1) })); } // 亡骑召唤 (BACKLOG 95)
   if (s.aspd) push(T.aspd);
   if (ch) { push(fill(T.charge, { 秒: num(holdMax(ch)) })); push(T.drawMore); if (ch.store) push(T.drawStore); }
   if (s.wave?.pierce === false) push(T.slashFirst);
