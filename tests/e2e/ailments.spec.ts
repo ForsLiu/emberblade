@@ -28,7 +28,7 @@ test('d: seven ailments on a 修炼场 post', async ({ browser }) => {
 
   // all seven at once: freeze shortest, break longest; three icons over the head
   await page.evaluate((kinds) => { kinds.forEach((k, i) => window.__game.status(0, k, 10 + i)); }, [...KINDS]);
-  expect(Object.keys((await fx(page))[0]).sort()).toEqual([...KINDS].sort());
+  expect(Object.keys((await fx(page))[0]).sort()).toEqual([...KINDS, 'slowN'].sort()); // slowN: the slow layer count (BACKLOG 86)
   await page.waitForTimeout(250);
   await page.screenshot({ path: `${SHOTS}/d_ail_all.png` });
   expect(errors).toEqual([]);
@@ -44,17 +44,17 @@ test('d: 冰魂阵 layers and freeze, 炎魂阵 and break on a 修炼场 post', 
   await page.goto('./?dev&dojo&branch=rune');
   await page.waitForFunction(() => !!window.__game?.game.dojo);
   await page.evaluate(() => { window.__game.dojo.set({ lv: 20 }); window.__game.dojo.set({ hero: { infMp: true, noCd: true, learnAll: true } }); });
-  const mon0 = () => page.evaluate(() => window.__game.state().monsters[0] as { fx: Record<string, number>; layers: number; burns: number });
+  const mon0 = () => page.evaluate(() => window.__game.state().monsters[0] as { fx: Record<string, number> });
   const under = () => page.evaluate(() => { const h = window.__game.hero, p = window.__game.ents[0]; h.x = p.x - window.__game.D.circles.ahead; h.y = p.y; h.face = 1; });
   const away = () => page.evaluate(() => { const h = window.__game.hero, p = window.__game.ents[0]; h.x = p.x - 140; });
 
   await under(); await pressSkill(page, 'iceCircle', false);
   await expect.poll(() => page.evaluate(() => window.__game.state().circles.length)).toBe(1);
   await away();
-  await expect.poll(async () => (await mon0()).layers, { timeout: 5000, intervals: [20] }).toBe(4);
+  await expect.poll(async () => (await mon0()).fx.slowN ?? 0, { timeout: 5000, intervals: [20] }).toBe(4);
   await page.screenshot({ path: `${SHOTS}/d_ail_ice4.png` });
   await expect.poll(async () => (await mon0()).fx.freeze ?? 0, { timeout: 3000, intervals: [20] }).toBeGreaterThan(0);
-  expect((await mon0()).layers).toBe(0);
+  expect((await mon0()).fx.slowN).toBeUndefined();
   await page.waitForTimeout(150);
   await page.screenshot({ path: `${SHOTS}/d_ail_frozen.png` });
 
@@ -66,7 +66,7 @@ test('d: 冰魂阵 layers and freeze, 炎魂阵 and break on a 修炼场 post', 
   await expect.poll(async () => (await mon0()).fx.burn ?? 0, { timeout: 3000 }).toBeGreaterThan(0);
   await page.screenshot({ path: `${SHOTS}/d_ail_fire.png` });
   await expect.poll(async () => (await mon0()).fx.break ?? 0, { timeout: 6000, intervals: [20] }).toBeGreaterThan(0);
-  expect((await mon0()).burns).toBe(0);
+  expect((await mon0()).fx.burnN).toBeUndefined(); // the count started over
   await page.waitForTimeout(60);
   await page.screenshot({ path: `${SHOTS}/d_ail_break.png` });
   expect(errors).toEqual([]);
