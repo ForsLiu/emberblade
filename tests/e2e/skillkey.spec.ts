@@ -38,8 +38,9 @@ for (const [tag, vp] of [['d', VIEWPORTS.desktop], ['p', VIEWPORTS.portrait]] as
     else await expect(page.locator('.b[data-k="cleave"] .n')).toHaveText(want);
     await page.screenshot({ path: `${SHOTS}/${tag}_skillkey_hp_cd.png` });
     if (tag === 'p') {
-      // outside the 修炼场 and below 裂骨斩's level the key shows Lv only, no HP cost on top of it (review 76)
-      await page.evaluate(() => { const G = window.__game; G.game.frozen = false; G.game.dojo = null; G.level(5); });
+      // outside the 修炼场 and below 裂骨斩's level the key shows Lv only, no HP cost on top of it (review 76); since
+      // BACKLOG 85 Lv3 teaches it, so its `lv` is raised to 9 here to have it learned and still too high
+      await page.evaluate(() => { const G = window.__game; G.game.frozen = false; G.game.dojo = null; G.D.skills.cleave.lv = 9; G.level(5); });
       const q = page.locator('.b[data-k="cleave"]');
       await expect(q).toHaveClass(/lvlock/);
       await expect(q).not.toHaveAttribute('data-hp', /.*/);

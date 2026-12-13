@@ -60,7 +60,7 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_port', VIEWPO
     expect([st.falls, st.forgot]).toEqual([1, [forgot]]);
     const mmss = `${Math.floor(Math.floor(st.time) / 60)}:${String(Math.floor(st.time) % 60).padStart(2, '0')}`;
     await expect(page.locator('#rLine')).toHaveText(`阿星闪闪亮亮进入黑泥洼，${mmss}后归来。`);
-    const more = await page.locator('#rRecap p').allTextContents();
+    const more = await page.locator('#rRecap p:not(.learn)').allTextContents(); // 皮普's sentences only (the 学会：… line, BACKLOG 85, is panel text)
     expect(more.length).toBeGreaterThanOrEqual(2); expect(more.length).toBeLessThanOrEqual(4);
     expect(more[0]).toBe('点亮了老霍克。');
     expect(more).toContain(st.bossInterrupts > 0 ? `打断了老霍克${st.bossInterrupts}次。` : '一次也没打断。');

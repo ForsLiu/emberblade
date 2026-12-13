@@ -27,8 +27,9 @@ test('seeded auto-fight replays exactly and stats() adds up', async ({ browser }
 
   const a = await playOnce(page, () => enterDungeon(page));
   await expect(page.locator('#ovResult')).toHaveClass(/show/);
-  // the replay starts from the same save state: the first clear (and with it 坠星斩, BACKLOG 24) is taken back
-  const b = await playOnce(page, async () => { await page.evaluate(() => { window.__game.save.cleared = 0; window.__game.save.lv = 1; window.__game.save.exp = 0; }); await page.click('#rNext'); await departTo(page); });
+  // the replay starts from the same save state: the first clear (and with it 坠星斩, BACKLOG 24) is taken back, and the
+  // levels with what they taught (BACKLOG 85: 裂骨斩 at Lv3 goes on the bar and into `fresh`)
+  const b = await playOnce(page, async () => { await page.evaluate(() => { const G = window.__game; G.save.cleared = 0; G.save.lv = 1; G.save.exp = 0; G.save.fresh = []; G.bar('tidy'); }); await page.click('#rNext'); await departTo(page); });
   expect(a.stats.seed).toBe(4242);
   expect(b).toEqual(a);
   expect([a.end.room, a.end.rooms], 'the bot went through every room and the result came from the boss room').toEqual([2, 3]);

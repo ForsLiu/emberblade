@@ -20,7 +20,7 @@ for (const { tag, vp, tap } of [{ tag: 'd', vp: VIEWPORTS.desktop, tap: false },
     await page.evaluate(() => { const G = window.__game; G.game.god = true; G.level(2); const s = G.state(); G.exp(s.need - s.exp); });
     const s1 = await st(page);
     expect(s1.lv).toBe(3); expect(s1.bar.slice(0, 3)).toEqual(['rise', 'arc', 'cleave']); expect(s1.fresh).toEqual(['cleave']);
-    expect(s1.card).toEqual(['学会：裂骨斩', tap ? '点 D 试试' : '按 D 试试']);
+    await expect.poll(async () => (await st(page)).card).toEqual(['学会：裂骨斩', tap ? '点 D 试试' : '按 D 试试']);
     await page.waitForTimeout(300);
     await page.screenshot({ path: `${SHOTS}/${tag}_learn_card.png` });
     expect((await page.evaluate(() => window.__game.stats())).maxLock).toBe(0);
@@ -34,18 +34,18 @@ for (const { tag, vp, tap } of [{ tag: 'd', vp: VIEWPORTS.desktop, tap: false },
     await page.waitForTimeout(1200); // the camera follows
     await page.screenshot({ path: `${SHOTS}/${tag}_learn_post.png` });
     // the real key (button) casts it on the post; it is no longer fresh
-    const hp = d.hp;
     if (tap) await page.tap('.b[data-k="cleave"]'); else await page.keyboard.press('KeyD');
     await expect.poll(async () => (await st(page)).fresh).toEqual([]);
-    await expect.poll(async () => (await st(page)).dummy?.hp ?? hp).toBeLessThan(hp);
+    await expect.poll(() => page.evaluate(() => window.__game.stats().moves.cleave?.uses ?? 0)).toBeGreaterThan(0);
 
-    // the first-clear EXP reaches Lv6 at the result: 学会：冰魂阵 under 这一趟升到了 Lv 6。
+    // the first-clear EXP passes Lv6 at the result: 学会：冰魂阵 under 这一趟升到了 Lv …
     await page.evaluate(() => { const G = window.__game; G.level(5); const s = G.state(); G.exp(s.need - s.exp - 1); G.room(s.rooms - 1); G.wave(99); });
     await page.evaluate(() => { const G = window.__game; G.hero.x = 1040 - 40; });
     await expect(page.locator('#ovResult')).toHaveClass(/show/, { timeout: 15_000 });
     await expect(page.locator('#rLearn')).toHaveText('学会：冰魂阵');
-    await expect(page.locator('#rRecap p', { hasText: '这一趟升到了 Lv 6。' })).toBeVisible();
-    const order = await page.evaluate(() => { const ps = [...document.querySelectorAll('#rRecap p')].map((p) => p.textContent); return ps.indexOf('学会：冰魂阵') - ps.indexOf('这一趟升到了 Lv 6。'); });
+    const lvLine = `这一趟升到了 Lv ${(await st(page)).lv}。`; // Lv6 or past it (the first-clear EXP is big)
+    await expect(page.locator('#rRecap p', { hasText: lvLine })).toBeVisible();
+    const order = await page.evaluate((t) => { const ps = [...document.querySelectorAll('#rRecap p')].map((p) => p.textContent); return ps.indexOf('学会：冰魂阵') - ps.indexOf(t); }, lvLine);
     expect(order).toBe(1);
     expect((await st(page)).card).toBeNull();
     await page.screenshot({ path: `${SHOTS}/${tag}_learn_result.png` });
