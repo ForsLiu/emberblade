@@ -2,7 +2,7 @@
 // not the menu; 乌尔夫, 莫甘 and 凯瑟琳 stand left of a post each; walking near one (110 px) tries that branch: the skill
 // the master teaches goes into the bar for a while and casts at any level (cooldown × 0.25, no MP, no HP), the core
 // passives work; the first time near they speak, the first cast of their skill beside them makes them say why (once);
-// trying 乌尔夫 drops the hero to 45% HP, walking away refills it, clears circles and puts 大剑 back. Until 拜师 can
+// trying 乌尔夫 drops the hero to 45% HP, walking away refills it, clears circles and puts 巨剑 back. Until 拜师 can
 // happen the door goes to 落星镇. The branch tried is never written to the save. 玛格's town.masters only until the
 // first visit.
 import { chargeNow } from '../../src/logic/draw';

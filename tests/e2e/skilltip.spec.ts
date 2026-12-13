@@ -65,7 +65,7 @@ for (const [tag, vp] of [['l', VIEWPORTS.landscape], ['p', VIEWPORTS.portrait]] 
     const errors = collectErrors(page, tag + ' ');
     await page.goto('./?dev&dojo&branch=blood');
     await page.waitForFunction(() => !!window.__game?.game.dojo);
-    await page.evaluate(() => window.__game.dojo.set({ lv: 20 })); // BACKLOG 72: the 修炼场 checks skill levels now (Q, W need Lv9)
+    await page.evaluate(() => window.__game.dojo.set({ lv: 20 })); // BACKLOG 72: the 修炼场 checks skill levels now (level-taught and master skills need their level)
     const q = page.locator('.b[data-k="cleave"]');
     await expect(q).toBeVisible();
     if (tag === 'p') await page.tap('#bMenu'); // portrait folds the tools into 菜单
