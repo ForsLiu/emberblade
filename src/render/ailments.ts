@@ -84,14 +84,18 @@ function icons(e: Mon, sx: number, sy: number): void {
   const fx = e.fx!, max = W.D.status.icons;
   const on = AILMENTS.filter((k) => fx[k]).sort((a, b) => (fx[b]!.time - fx[b]!.age) - (fx[a]!.time - fx[a]!.age)).slice(0, max);
   if (!on.length) return;
-  const shield = isElite(e) && statusOf(e) === 'armor', y = Math.round(sy - e.h - (shield ? 23 : 12) - 7), x0 = Math.round(sx - (on.length * 8 - 1) / 2);
-  on.forEach((k, i) => {
-    const x = x0 + i * 8; px(x, y, 7, 7, ICON_EDGE);
+  // slow's layer count (BACKLOG 86) hangs off the icon's bottom right corner: that icon takes 3 px more room
+  const digit = (k: Ailment) => (k === 'slow' ? DIGITS[String(slowLayers(e))] : undefined), wide = (k: Ailment) => (digit(k) ? 11 : 8);
+  const shield = isElite(e) && statusOf(e) === 'armor', y = Math.round(sy - e.h - (shield ? 23 : 12) - 7);
+  let x = Math.round(sx - (on.reduce((n, k) => n + wide(k), 0) - 1) / 2);
+  for (const k of on) {
+    px(x, y, 7, 7, ICON_EDGE);
     ICONS[k].forEach((row, r) => { for (let c = 0; c < 5; c++) if (row[c] === '#') px(x + 1 + c, y + 1 + r, 1, 1, AIL_COL[k]); });
-    const n = k === 'slow' ? slowLayers(e) : 0, d = DIGITS[String(n)];
-    if (d) { // the layer count at the icon's bottom right, on a 夜空蓝 patch
-      px(x + 4, y + 3, 5, 7, ICON_EDGE);
-      d.forEach((row, r) => { for (let c = 0; c < 3; c++) if (row[c] === '#') px(x + 5 + c, y + 4 + r, 1, 1, AIL_COL.slow); });
+    const d = digit(k);
+    if (d) { // a 夜空蓝 patch with the small ghost-blue figure
+      px(x + 6, y + 3, 5, 7, ICON_EDGE);
+      d.forEach((row, r) => { for (let c = 0; c < 3; c++) if (row[c] === '#') px(x + 7 + c, y + 4 + r, 1, 1, AIL_COL.slow); });
     }
-  });
+    x += wide(k);
+  }
 }

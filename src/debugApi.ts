@@ -7,7 +7,7 @@ import { inp } from './logic/input';
 import { hitTarget } from './logic/combat';
 import { inert } from './logic/consts';
 import { statusOf } from './logic/status';
-import { afflict, fxLeft } from './logic/afflict';
+import { afflict, fxLeft, slowLayers } from './logic/afflict';
 import type { Ailment, Way } from './logic/data';
 import { deal } from './logic/ways';
 import { skipToRoom, skipToWave } from './logic/flow';
@@ -66,7 +66,7 @@ function state() {
     seed: getSeed(), fixedSeed: fixedSeed(), bot: bot.on, botStyle: bot.style,
     hero: h ? { x: h.x, y: h.y, z: h.z, hp: h.hp, maxHp: h.maxHp, mp: h.mp, maxMp: h.maxMp, state: h.state, move: h.mkey, dead: !!h.dead } : null,
     // fx: ailments on it and their seconds left (BACKLOG 45)
-    monsters: live().map((e) => ({ kind: e.kind, lv: e.lv, hp: e.hp, state: e.state, x: e.x, y: e.y, status: statusOf(e), fx: fxLeft(e) })),
+    monsters: live().map((e) => ({ kind: e.kind, lv: e.lv, hp: e.hp, state: e.state, x: e.x, y: e.y, status: statusOf(e), fx: fxLeft(e), layers: slowLayers(e), burns: e.burns ?? 0 })),
     // bag: equipment ids owned (in bag order); lvs: their enhance levels; worn: bag index per slot (-1 empty); wlv: the worn weapon's enhance level; atk / maxHp / crit: stats with gear
     // BACKLOG 61: the hero's level, EXP into it and the EXP this level needs
     lv: heroLv(), exp: save.exp, need: need(heroLv()),
