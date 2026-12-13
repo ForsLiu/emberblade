@@ -172,11 +172,11 @@ describe('absorbing the star core (first clear)', () => {
     expect(game.card?.key).toBe('meteor');
   });
 
-  it('旧矿坑 teaches 旋刃; 灰烬林 teaches nothing while 夺血 has no effect (BACKLOG 88)', () => {
+  it('旧矿坑 teaches 旋刃; 灰烬林 teaches 夺血 (BACKLOG 88)', () => {
     fresh(1, 1); beatBoss(); run(12); // 巴克 yields, runs out of the room, then the core flies (BACKLOG 29)
     expect(game.card?.key).toBe('spin'); expect(knownSkills()).toEqual(['rise', 'meteor', 'spin', 'arc', ...LV20]);
-    fresh(2, 2); beatBoss(); run(4);
-    expect(game.absorb).toBeNull(); expect(dummy()).toBeUndefined();
+    fresh(2, 2); beatBoss(); for (let i = 0; i < 16 * 60 && game.card?.key !== 'drain'; i++) tick(STEP);
+    expect(game.card?.key).toBe('drain'); expect(knownSkills()).toContain('drain');
   });
 });
 

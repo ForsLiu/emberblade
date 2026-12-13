@@ -43,6 +43,9 @@ for (const [tag, vp] of [['l', VIEWPORTS.landscape], ['p', VIEWPORTS.portrait]] 
     await page.touchscreen.tap(vp.width * 0.25, vp.height * 0.3);
     await expect.poll(() => page.evaluate(() => document.body.classList.contains('touch'))).toBe(true);
     const TEN = ['rise', 'meteor', 'spin', 'arc', 'cleave', 'iceCircle', 'draw', 'bloodRush', 'requiem', 'rift'];
+    // 整理 puts 夺血 in too since BACKLOG 88 (it has an effect now); take it off so the ten lay out in slots 0–9 as before
+    await expect.poll(() => page.evaluate(() => window.__game.state().bar.filter(Boolean))).toEqual([...TEN.slice(0, 5), 'drain', ...TEN.slice(5)]);
+    await page.evaluate((t) => { window.__game.bar([...t, null, null, null, null]); }, TEN);
     await expect.poll(() => page.evaluate(() => window.__game.state().bar.filter(Boolean))).toEqual(TEN);
     // a boss-size post in focus, so the boss bar is drawn; the game frozen so nothing moves
     await page.evaluate(() => { const E = window.__game; E.dojo.set({ post: { size: 'boss' } }); E.game.focus = E.ents.find((e: { kind: string }) => e.kind === 'post'); });
@@ -117,7 +120,7 @@ test('d: the HUD writes the branch next to the name; T casts what sits in its sl
   await page.screenshot({ path: `${SHOTS}/d_branch_hud.png` });
   // 没转职 from the panel: no master's skills, only the basic ones the levels teach (BACKLOG 85); T still does not open the tuning panel
   await page.selectOption('#dkBranch', '');
-  await expect.poll(() => page.evaluate(() => window.__game.state().skills)).toEqual(['rise', 'meteor', 'spin', 'arc', 'cleave', 'iceCircle', 'draw', 'fireCircle', 'slash']); // 炎魂阵, 剑气斩 have an effect since BACKLOG 86, 87
+  await expect.poll(() => page.evaluate(() => window.__game.state().skills)).toEqual(['rise', 'meteor', 'spin', 'arc', 'cleave', 'iceCircle', 'draw', 'drain', 'fireCircle', 'slash']); // 夺血, 炎魂阵, 剑气斩 have an effect since BACKLOG 86–88
   await page.keyboard.press('KeyT'); await page.waitForTimeout(150);
   await expect(page.locator('#tune')).toBeHidden();
   expect(errors).toEqual([]);

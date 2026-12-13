@@ -126,7 +126,7 @@ const plans = (): Mon[] => propsInRoom().filter((e) => e.prop!.kind === 'plan');
 const lock = (): Mon | undefined => propsInRoom().find((e) => e.prop!.kind === 'lock');
 
 describe('哈罗德: first clear', () => {
-  it('is lit (rescued.harold, stats lit 1), says d3.lit, a blueprint drops; no skill, no lock on the hero; he walks out right', () => {
+  it('is lit (rescued.harold, stats lit 1), says d3.lit, a blueprint drops; his star core teaches 夺血 (BACKLOG 88); he walks out right', () => {
     const b = beatHarold(), h = W.hero!;
     expect(b.end).toBe('kneel');
     run(4, () => b.end === 'lit');
@@ -135,13 +135,15 @@ describe('哈罗德: first clear', () => {
     expect(runStats().lit).toBe(1); expect(runStats().litWho).toEqual(['harold']);
     expect(game.talk[0]).toMatchObject({ key: 'd3.lit', who: 'harold', ent: b });
     expect(plans().length).toBe(1);
-    expect(game.absorb).toBeNull();
+    expect(game.absorb?.key).toBe('drain'); // BACKLOG 88: 夺血 has an effect now, so the core flies from his tuning crystal (SPEC M3.6 3.)
     // the hero stays away from the blueprint: it says nothing yet; he walks out to the right
     h.x = 120; let lastX = b.x;
-    run(20, () => { h.x = 120; if (b.end === 'leave') { expect(b.x).toBeGreaterThanOrEqual(lastX); lastX = b.x; } });
+    // BACKLOG 88: he waits for his star core to fly (夺血 has an effect now) before walking out, so give him longer
+    let card = '';
+    run(30, () => { h.x = 120; if (game.card?.key) card = game.card.key; if (b.end === 'leave') { expect(b.x).toBeGreaterThanOrEqual(lastX); lastX = b.x; } });
     expect(W.ents.includes(b)).toBe(false); expect(b.x).toBeGreaterThan(ROOM.w);
     expect(save.flags.seen).not.toContain('d3.plan');
-    expect(game.card).toBeNull(); expect(game.learned).toBeNull();
+    expect(card).toBe('drain'); // the skill card for 夺血 showed
     expect(runStats().maxLock).toBeLessThanOrEqual(3);
   });
 

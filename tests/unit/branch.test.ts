@@ -147,9 +147,9 @@ describe('branch skills by id', () => {
 
   it('an old save (all five cleared) that picks a branch knows its master\'s skill at once', () => {
     fresh({ cleared: 5 });
-    expect(knownSkills()).toEqual(['rise', 'meteor', 'spin', 'arc', ...LV, 'fireCircle', 'slash']); // 炎魂阵, 剑气斩 from 发条矿场's and 黄铜大厅's star cores (BACKLOG 86, 87)
+    expect(knownSkills()).toEqual(['rise', 'meteor', 'spin', 'arc', ...LV, 'drain', 'fireCircle', 'slash']); // 夺血, 炎魂阵, 剑气斩 from 灰烬林's, 发条矿场's and 黄铜大厅's star cores (BACKLOG 86–88)
     setBranch('saint');
-    expect(knownSkills().sort()).toEqual(['rise', 'meteor', 'spin', 'arc', ...LV, 'fireCircle', 'slash', 'rift'].sort());
+    expect(knownSkills().sort()).toEqual(['rise', 'meteor', 'spin', 'arc', ...LV, 'drain', 'fireCircle', 'slash', 'rift'].sort());
   });
 
   it('学会全部技能 in the 修炼场: the common four, the basic ones with an effect, and the branch\'s own', () => {
@@ -157,10 +157,10 @@ describe('branch skills by id', () => {
     fixSeed(44); startDojo('title');
     expect(knows('meteor')).toBe(false);
     setHeroSw({ learnAll: true });
-    expect(knownSkills().sort()).toEqual(['rise', 'meteor', 'spin', 'arc', ...LV, 'fireCircle', 'slash', 'requiem'].sort());
+    expect(knownSkills().sort()).toEqual(['rise', 'meteor', 'spin', 'arc', ...LV, 'drain', 'fireCircle', 'slash', 'requiem'].sort());
     expect(cast('meteor')).toBe('meteor');
     // not changed class: 学会全部技能 is the four common skills and the basic ones
-    setBranch(null); expect(knownSkills()).toEqual(['rise', 'meteor', 'spin', 'arc', ...LV, 'fireCircle', 'slash']);
+    setBranch(null); expect(knownSkills()).toEqual(['rise', 'meteor', 'spin', 'arc', ...LV, 'drain', 'fireCircle', 'slash']); // 夺血 since BACKLOG 88
   });
 });
 

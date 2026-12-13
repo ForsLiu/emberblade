@@ -52,7 +52,7 @@ export function learned(k: SkillKey): boolean {
  * Skill `s` does something: a hit, a multi-hit, a wave, a slam, a circle, a detonation or a dash cut. Until its effect
  * is made (BACKLOG 86–88: 夺血, 炎魂阵, 剑气斩) a skill is not learned, and its boss's star core is not absorbed (BACKLOG 44).
  */
-export const hasEffect = (s: SkillSpec): boolean => !!(s.hits || s.multi || s.wave || s.slam || s.circle || s.detonate || s.charge);
+export const hasEffect = (s: SkillSpec): boolean => !!(s.hits || s.multi || s.wave || s.slam || s.circle || s.detonate || s.charge || s.grab);
 export const knownSkills = (): SkillKey[] => skillIds().filter(knows);
 /** Skills learned, usable or not (the skill bar and the touch pad show a key for each one on the bar). */
 export const learnedSkills = (): SkillKey[] => skillIds().filter(learned);
@@ -128,6 +128,12 @@ export function corePos(): (Pos & { s: number }) | null {
 export function skillCast(k: SkillKey): void {
   if (game.dojo || !save.fresh?.includes(k)) return;
   save.fresh = save.fresh.filter((x) => x !== k); game.trialSlow = k;
+}
+
+/** A first cast that did nothing (夺血 catching nobody, BACKLOG 88) does not count: back into `fresh`, the slow motion kept for the next. */
+export function unCast(k: SkillKey): void {
+  if (game.trialSlow !== k) return;
+  game.trialSlow = null; if (!save.fresh.includes(k)) save.fresh.push(k);
 }
 
 /** Time scale from the first-cast slow motion (1 when off); ends when the hero leaves that move. */

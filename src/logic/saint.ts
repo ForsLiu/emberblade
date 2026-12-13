@@ -3,6 +3,7 @@
 // logic/draw.ts (any branch). All numbers come from data/branches.json; other branches get none of this.
 import { game, save } from './state';
 import { resetDraw } from './draw';
+import { resetDrain } from './drain';
 import { spawnWaveP } from './projectiles';
 import { branchData, isSkillKey, skillSpec } from './branch';
 import { branchTally } from './stats';
@@ -28,7 +29,7 @@ export const chainStacks = (): number => (isSaint() ? S.chain : 0);
 export const sheathFlash = (): boolean => game.atime < S.flash;
 
 /** A new run (each dungeon starts with 大剑), 一键复位 or a new branch: 大剑 in hand, no stacks. */
-export function resetSaint(): void { Object.assign(S, { blade: '大剑', chain: 0, born: [], last: null, lastT: -Infinity, at: {}, flash: -1 }); resetDraw(); } // 拔刀术 (BACKLOG 87) resets at the same moments, whatever the branch
+export function resetSaint(): void { Object.assign(S, { blade: '大剑', chain: 0, born: [], last: null, lastT: -Infinity, at: {}, flash: -1 }); resetDraw(); resetDrain(); } // 拔刀术 (BACKLOG 87), 夺血 (BACKLOG 88) resets at the same moments, whatever the branch
 
 /** Move `key` as the hero does it with the sword in hand: the attack chain and 弧光斩 take the sword's data. */
 export function bladeMove(key: string, d: MoveSpec): BladeMove {

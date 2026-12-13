@@ -120,7 +120,11 @@
   "drain": {
     "name": "夺血", "desc": "抓住面前一个敌人，抽它的血。", "school": "blood", "cat": "other", "from": {"core": "harold"}, "lv": 9, "type": "phys", "ways": ["direct"],
     "mp": 25, "cd": 10, "dur": 1.25, "cancel": 1.15, "armor": false, "inv": null,
-    "bot": {"below": 0.6, "reach": 36}
+    "grab": {"t": 0.12, "box": [0, 36, 14, 0, 44], "lift": 10, "ticks": [0.42, 0.72, 1.02], "mult": 0.5, "heal": 0.03, "inv": [0.12, 1.12],
+             "throw": {"knock": 120, "stun": 0.5}, "whiff": {"dur": 0.35, "cd": 2},
+             "sip": {"knock": 1, "stun": 0.3, "stop": 0.04}, "holdStun": 0.2, "minDx": 14},
+    "buff": {"str": 0.15, "time": 12},
+    "bot": {"below": 0.6, "reach": 36, "dodge": 0.15}
   },
   "fireCircle": {
     "name": "炎魂阵", "desc": "在身前画一个火阵。", "school": "rune", "cat": "circle", "from": {"core": "foreman"}, "lv": 13, "type": "phys", "ways": ["direct", "dot"],

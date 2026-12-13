@@ -81,9 +81,9 @@ describe('整理', () => {
   it('old M3.5 saves: a 血刃 Lv13 with three first clears, and one with five and no branch', () => {
     const old = (o: Partial<Save>): void => { Object.assign(save, newSave(), o); delete (save as Partial<Save>).bar; fixSave(); };
     old({ branch: 'blood', cleared: 3, lv: 13 });
-    expect(save.bar).toEqual(['rise', 'meteor', 'spin', 'arc', 'cleave', 'bloodRush', ...nulls(8)]);
+    expect(save.bar).toEqual(['rise', 'meteor', 'spin', 'arc', 'cleave', 'drain', 'bloodRush', ...nulls(7)]); // 夺血 from 灰烬林's star core (BACKLOG 88)
     old({ branch: null, cleared: 5, lv: 20 });
-    expect(save.bar).toEqual(['rise', 'meteor', 'spin', 'arc', 'cleave', 'iceCircle', 'fireCircle', 'draw', 'slash', ...nulls(5)]); // before 转职: the basic ones the levels and star cores taught (BACKLOG 85–87)
+    expect(save.bar).toEqual(['rise', 'meteor', 'spin', 'arc', 'cleave', 'drain', 'iceCircle', 'fireCircle', 'draw', 'slash', ...nulls(4)]); // before 转职: the basic ones the levels and star cores taught (BACKLOG 85–88)
     expect(save.fresh).toEqual([]);
     // a save from before BACKLOG 85 (a bar, no `fresh`): its layout stays, what the levels taught goes into the empty slots
     Object.assign(save, newSave(), { branch: null, cleared: 2, lv: 7, bar: ['arc', null, 'rise', ...nulls(10), 'spin'] }); delete (save as Partial<Save>).fresh; fixSave();
@@ -135,7 +135,7 @@ describe('the 14 keys', () => {
 describe('the skill page (BACKLOG 84)', () => {
   it('dragging into a slot, between slots and out of the bar', () => {
     fresh({ branch: 'blood', cleared: 5 });
-    expect(save.bar.slice(0, 6)).toEqual(['rise', 'meteor', 'spin', 'arc', 'cleave', 'bloodRush']);
+    expect(save.bar.slice(0, 7)).toEqual(['rise', 'meteor', 'spin', 'arc', 'cleave', 'drain', 'bloodRush']); // 夺血 since BACKLOG 88
     // slot to slot: the two swap; the new key casts it, the old one casts what came there
     expect(dropSkill('cleave', 4, 7)).toBe(true);
     expect(save.bar[7]).toBe('cleave'); expect(save.bar[4]).toBeNull();
@@ -218,7 +218,7 @@ describe('characters', () => {
     newInSlot(0); Object.assign(save, { started: true }); save.bar = ['arc', 'rise', ...nulls(12)]; writeSaveToStorage();
     newInSlot(1); Object.assign(save, { started: true, branch: 'blood', cleared: 5, lv: 13 }); setBranch('blood'); writeSaveToStorage();
     useSlot(0); expect(save.bar).toEqual(['arc', 'rise', ...nulls(12)]);
-    useSlot(1); expect(save.bar).toEqual(['rise', 'meteor', 'spin', 'arc', 'cleave', 'bloodRush', ...nulls(8)]);
+    useSlot(1); expect(save.bar).toEqual(['rise', 'meteor', 'spin', 'arc', 'cleave', 'drain', 'bloodRush', ...nulls(7)]); // 夺血 since BACKLOG 88
     const kept = JSON.stringify(save.bar);
     startDojo('title'); save.bar = nulls(BAR_N); endDojo();
     expect(JSON.stringify(save.bar)).toBe(kept);

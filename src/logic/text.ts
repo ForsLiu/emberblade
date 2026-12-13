@@ -41,10 +41,12 @@ export const TextSchema = z.object({
   tip: z.object({
     head: s, common: s, phys: s, mag: s, fromStart: s, fromLevel: s, fromCore: s, fromMaster: s, one: s, many: s, note: s,
     dot: s, dots: z.object({ bleed: s, burn: s, poison: s }), mp: s, hp: s, hpFloor: s, cd: s, armor: s, armorAll: s, inv: s, invAll: s,
-    parts: z.object({ hit: s, hits: s, slam: s, slamWave: s, erupt: s, detonate: s }),
+    parts: z.object({ hit: s, hits: s, slam: s, slamWave: s, erupt: s, detonate: s, drain: s }),
     lowHpMax: s, lowHpNow: s, heal: s, slowTick: s, slowLayer: s, freezeAt: s, breakAt: s, circle: s, inBuff: s, detonate: s, blade: s, bladeRule: s, bladeNow: s, touch: s, aspd: s,
     /** 拔刀术 and 剑气斩 (BACKLOG 87, docs/STORY.md M3.6 技能信息): the hold, damage by charge, 无敌 after the release, their rules. */
     charge: s, ranged: s, invAfter: s, drawMore: s, drawStore: s, slashFirst: s, slashStore: s,
+    /** 夺血 (BACKLOG 88): heal per mouthful, the strength buff, bosses, the whiff's cooldown, 无敌 from catch to throw. */
+    drainHeal: s, drainStr: s, drainBoss: s, drainWhiff: s, invGrab: s,
   }),
   roster: z.object({ title: s, clsBranch: s, progress: s, progressDone: s, chapters: z.array(s).min(1), played: s, del: s, empty: s, full: s, delAsk: s, delYes: s, delNo: s }),
   /** Naming panel after 新游戏 (docs/STORY.md M2 用的文案·新游戏起名): title, the small print under the box, the button. */

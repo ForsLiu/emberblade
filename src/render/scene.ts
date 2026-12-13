@@ -13,7 +13,7 @@ import { buf, g, px, ell, setTint } from './gfx';
 import { cv, cx, followView, view } from './screen';
 import { drawBG, drawDoor, vign } from './background';
 import { drawHero } from './heroSprite';
-import { drawBloodTrail, drawCrack, drawRageVignette } from './blood';
+import { drawBloodTrail, drawCrack, drawDrain, drawRageVignette } from './blood';
 import { drawCircles, drawPillar } from './rune';
 import { drawGash, drawSaintWave, drawStreak } from './saint';
 import { DRAW_MON } from './monsterSprites';
@@ -32,7 +32,7 @@ import { gateLook } from '../logic/gate';
 import { ui } from '../ui/uiState';
 
 function drawEnt(e: Actor, cam: number): void {
-  const sx = Math.round(e.x - cam), sy = Math.round(e.y - e.z);
+  const sx = Math.round(e.x - cam), sy = Math.round(e.y - e.z - (e.kind !== 'hero' ? e.held ?? 0 : 0)); // 夺血 lifts the one it holds (BACKLOG 88)
   if (sx < -90 || sx > VW + 90) return;
   if (e.state === 'dead' && e.kind !== 'boss' && e.st > 0.35 && Math.floor(e.st * 16) % 2 === 0) return;
   const draw = (x: number, y: number) => { if (e.kind === 'hero') drawHero(e, x, y); else DRAW_MON[e.kind](e, x, y); };
@@ -133,6 +133,7 @@ export function render(): void {
   for (const p of W.projs) if (p.k === 'bomb') shadow({ x: p.x, y: p.y, z: p.z, w: 8 }, cam);
   const list: (Actor | Item | Proj)[] = (all as (Actor | Item | Proj)[]).concat(W.projs.filter((p) => p.k !== 'ring')).sort((a, b) => a.y - b.y);
   for (const o of list) { if ('isItem' in o) drawItem(o, cam); else if ('isProj' in o) drawProj(o, cam); else drawEnt(o, cam); }
+  drawDrain(cam); // 夺血 (BACKLOG 88): the blood-red hand, the threads, the arm's glow
   drawBars(cam); drawShells(cam);
   for (const p of W.parts) if (p.t === 'pillar') drawPillar(p, cam); else if (p.t !== 'ringfx' && p.t !== 'crack') drawPart(p, cam);
   drawCore(cam);

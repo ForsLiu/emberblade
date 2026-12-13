@@ -131,7 +131,7 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['p', VIEWPORT
     await page.waitForFunction(() => !!window.__game);
     await expect(page.locator('#ovTitle')).not.toHaveClass(/show/);
     await expect.poll(() => dojo(page).then((d) => d?.from)).toBe('title');
-    expect(await page.evaluate(() => window.__game.state().skills)).toEqual(['rise', 'meteor', 'spin', 'arc', 'cleave', 'iceCircle', 'draw', 'fireCircle', 'slash']); // and the basic ones the levels and star cores teach (BACKLOG 85–87)
+    expect(await page.evaluate(() => window.__game.state().skills)).toEqual(['rise', 'meteor', 'spin', 'arc', 'cleave', 'iceCircle', 'draw', 'drain', 'fireCircle', 'slash']); // and the basic ones the levels and star cores teach (BACKLOG 85–88)
     if (mobile) await press(page, '#dkToggle', true);
     await press(page, '#dkLeave', mobile);
     await expect(page.locator('#ovTitle')).toHaveClass(/show/);
