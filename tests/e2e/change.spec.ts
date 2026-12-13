@@ -45,7 +45,7 @@ for (const [tag, vp] of [['d', VIEWPORTS.desktop], ['l', VIEWPORTS.landscape], [
     if (!tap) {
       // BACKLOG 80: skill names on different cards show their info at one place beside the panel, top edges lined up
       const spots: string[] = [];
-      for (const sel of ['#chCards [data-tip="Q@rune"]', '#chCards [data-tip="Q@saint"]']) {
+      for (const sel of ['#chCards [data-tip="iceCircle@rune"]', '#chCards [data-tip="draw@saint"]']) {
         await page.hover(sel);
         await expect.poll(() => page.evaluate(() => window.__game.tip.b)).toBe(sel.includes('rune') ? 'rune' : 'saint');
         const q = await page.evaluate(() => { const b = window.__game.tip.box, p = document.querySelector('#ovChange .panel')!.getBoundingClientRect(); return { b, top: p.top }; });
