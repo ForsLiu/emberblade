@@ -160,7 +160,7 @@ describe('M3.5 interface words (BACKLOG 61, docs/STORY.md M3.5 用的文案)', (
 
 describe('M3.5 words, the rest (BACKLOG 74, SPEC M3.5 验收·文案测试)', () => {
   /** text.json keys added in M3.5 after BACKLOG 61/63: 闪避 (69), 装备面板 (66), 糖摊 and 分解 (70), 材料强化 (71), 转职 (79), 技能面板 (76/77). */
-  const M35_KEYS = ['dodge', 'bag', 'bagTitle', 'slotEmpty', 'itemLv', 'shop', 'smash', 'mats', 'mat', 'pay', 'change', 'pickConfirmTest', 'skillsPanel', 'hudKeys', 'ui.shop', 'ui.change', 'ui.skills'];
+  const M35_KEYS = ['dodge', 'bag', 'bagTitle', 'slotEmpty', 'itemLv', 'shop', 'smash', 'mats', 'mat', 'pay', 'change', 'pickConfirmTest', 'hudKeys', 'ui.shop', 'ui.change', 'ui.skills'];
   it('every one of them is written in docs/STORY.md “M3.5 用的文案” (placeholders aside)', () => {
     const story = fs.readFileSync('docs/STORY.md', 'utf8'), at = story.indexOf('## M3.5 用的文案');
     const m35 = story.slice(at, story.indexOf('\n## ', at + 5));
@@ -195,6 +195,12 @@ describe('M3.6 words (BACKLOG 83, docs/STORY.md M3.6 用的文案)', () => {
     expect(at).toBeGreaterThan(0);
     const T = JSON.parse(fs.readFileSync('data/text.json', 'utf8')) as Record<string, string>;
     for (const k of ['barFull', 'barTidy']) expect(m36.includes(T[k].replace(/。$/, '')), k).toBe(true);
+    // the skill page (BACKLOG 84): its words are in M3.6, the ones it kept from the M3.5 skill panel in M3.5
+    const m35 = story.slice(story.indexOf('## M3.5 用的文案'), at), P = T.skillsPanel as unknown as Record<string, unknown>;
+    const frags = strings(P, 'skillsPanel').flatMap(([p, v]) => v.split(/\{[^}]*\}/).map((x) => [p, x.trim()] as const).filter(([, x]) => !!x));
+    expect(frags.length).toBeGreaterThan(15);
+    for (const [p, f] of frags) expect(m36.includes(f) || m35.includes(f), `${p}: ${f}`).toBe(true);
+    for (const k of ['line', 'lineTouch', 'line2', 'bar', 'learned', 'notOnBar', 'flip']) expect(m36.includes(String(P[k])), k).toBe(true);
     const keyLine = m36.split('\n').find((l) => l.includes('技能栏格子上的键名'))!;
     expect(keyLine).toContain(DEFAULT_DATA.skillbar.labels.join('、'));
   });

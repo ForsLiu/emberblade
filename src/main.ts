@@ -14,6 +14,7 @@ import { setMute, showGameOverPanel, showSignPanel, showResultPanel, toTitle } f
 import { followMove, installTune } from './ui/tune';
 import { installControls, updatePad } from './ui/controls';
 import { installSkillTip, updateSkillTip } from './ui/skillTip';
+import { installSkillPage } from './ui/skillPage';
 import { showDataError } from './ui/dataError';
 import { installDebugApi } from './debugApi';
 import { installScenes, toChapterEnd, toTown } from './ui/scenes';
@@ -45,7 +46,7 @@ function boot(): void {
   installControls();
   installScenes(); installPick();
   installTown();
-  installDojo(); installSkillTip();
+  installDojo(); installSkillTip(); installSkillPage();
 
   // Fixed 1/60 s steps; at most 5 per frame, dropping the backlog after a long stall
   let acc = 0, last = 0;

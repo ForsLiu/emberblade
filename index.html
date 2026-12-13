@@ -72,21 +72,26 @@ body.portrait #joy{height:48%}
 .b.lvlock::after{content:attr(data-lv);position:absolute;bottom:3px;font-size:9px;font-weight:800;color:#cbbfd6}
 /* a skill paid in HP: the HP it takes, in red (BACKLOG 76; the desktop skill bar uses the same red) */
 .b[data-hp]::before{content:attr(data-hp);position:absolute;left:0;right:0;text-align:center;bottom:0;font-size:9px;line-height:9px;font-weight:800;color:#ff5a5a;text-shadow:0 1px 2px #000;z-index:1}
-/* the fifth to tenth skill on the bar (BACKLOG 44, 83; two pages of 7 come in BACKLOG 84), 46 px: landscape on an arc around the attack button outside the base skills, portrait in two rows above them */
+/* the skill keys (BACKLOG 84, docs/ART.md 手机的技能键): 7 a page (`skillbar.pages`), the fifth to seventh 46 px; landscape on
+   an arc around the attack button, portrait in two rows above it (3 under 4). An empty slot is not drawn but keeps its place. */
 .b.bk{width:46px;height:46px}
 .b.bk .t{font-size:13px}
 .b[data-p="4"]{right:217px;bottom:17px}
 .b[data-p="5"]{right:207px;bottom:79px}
 .b[data-p="6"]{right:179px;bottom:135px}
-.b[data-p="7"]{right:135px;bottom:179px}
-.b[data-p="8"]{right:79px;bottom:207px}
-.b[data-p="9"]{right:17px;bottom:217px}
-body.portrait .b[data-p="4"]{right:108px;bottom:220px}
-body.portrait .b[data-p="5"]{right:54px;bottom:220px}
-body.portrait .b[data-p="6"]{right:0;bottom:220px}
-body.portrait .b[data-p="7"]{right:108px;bottom:274px}
-body.portrait .b[data-p="8"]{right:54px;bottom:274px}
-body.portrait .b[data-p="9"]{right:0;bottom:274px}
+body.portrait .b[data-p]{width:54px;height:54px}
+body.portrait .b[data-p="0"]{right:0!important;bottom:130px!important}
+body.portrait .b[data-p="1"]{right:60px!important;bottom:130px!important}
+body.portrait .b[data-p="2"]{right:120px!important;bottom:130px!important}
+body.portrait .b[data-p="3"]{right:0!important;bottom:190px!important}
+body.portrait .b[data-p="4"]{right:60px;bottom:190px}
+body.portrait .b[data-p="5"]{right:120px;bottom:190px}
+body.portrait .b[data-p="6"]{right:180px;bottom:190px}
+/* 翻页: a smaller deep indigo knob with a dark gold edge beside the attack button; dots top right say the page */
+#bFlip{right:126px;bottom:146px;width:40px;height:40px;background:rgba(27,24,48,.75);border-color:#b08d57}
+#bFlip .t{font-size:11px}
+#bFlip .dots{position:absolute;right:4px;top:2px;font-size:11px;line-height:1;color:#d9b36a;letter-spacing:-1px}
+body.portrait #bFlip{right:86px;bottom:80px}
 /* landscape touch: buttons about 15% smaller and see-through until pressed, so the fight behind them shows */
 body.touch:not(.portrait) #btns{transform:scale(.85);transform-origin:100% 100%}
 body.touch:not(.portrait) .b{opacity:.35}
@@ -106,10 +111,8 @@ body.touch:not(.portrait) .b.on{opacity:1}
   <button class="b" data-p="3" style="right:66px;bottom:136px;width:54px;height:54px"><span class="cd"></span><span class="t">F<small>F</small></span><span class="n"></span></button>
   <button class="b bk" data-p="4" hidden><span class="cd"></span><span class="t">G<small>G</small></span><span class="n"></span></button>
   <button class="b bk" data-p="5" hidden><span class="cd"></span><span class="t">H<small>H</small></span><span class="n"></span></button>
-  <button class="b bk" data-p="6" hidden><span class="cd"></span><span class="t">Q<small>Q</small></span><span class="n"></span></button>
-  <button class="b bk" data-p="7" hidden><span class="cd"></span><span class="t">W<small>W</small></span><span class="n"></span></button>
-  <button class="b bk" data-p="8" hidden><span class="cd"></span><span class="t">E<small>E</small></span><span class="n"></span></button>
-  <button class="b bk" data-p="9" hidden><span class="cd"></span><span class="t">R<small>R</small></span><span class="n"></span></button>
+  <button class="b bk" data-p="6" hidden><span class="cd"></span><span class="t">Ctrl<small>Ctrl</small></span><span class="n"></span></button>
+  <button class="b" id="bFlip"><span class="t" id="bFlipT"></span><span class="dots" id="bFlipDots"></span></button>
  </div>
 </div>
 
@@ -478,9 +481,10 @@ body.touch .keys .kb{display:none}
  </div>
  <div class="row"><button class="pri" data-act="panelBack" data-t="back"></button><span class="small closeHint" id="eqClose"></span></div>
 </div></div>
-<div class="ov" id="ovSkills"><div class="panel" style="width:min(640px,100%)">
- <h2 id="skTitle" style="text-align:center"></h2><p class="small" id="skLine" style="text-align:center"></p>
- <div class="skGrid"><div><h3 id="skLearnedT"></h3><ul class="skList" id="skList"></ul></div><div><h3 id="skFixedT"></h3><ul class="skList" id="skFixed"></ul></div></div>
+<div class="ov" id="ovSkills"><div class="panel" style="width:min(720px,100%)">
+ <h2 id="skTitle" style="text-align:center"></h2><p class="small skLines"><span id="skLine"></span> <span id="skLine2"></span></p>
+ <h3 id="skBarT" class="skH"></h3><div id="skBar"></div>
+ <div class="skGrid"><div><h3 id="skLearnedT"></h3><div id="skList"></div></div><div><h3 id="skFixedT"></h3><ul class="skList" id="skFixed"></ul></div></div>
  <div class="row"><button class="pri" data-act="panelBack" data-t="back"></button><span class="small closeHint" id="skClose"></span></div>
 </div></div>
 <div class="ov" id="ovForge"><div class="panel trade">
@@ -528,7 +532,8 @@ body.touch .keys .kb{display:none}
   <li><kbd>空格</kbd> 跳跃，空中再按 <kbd>X</kbd> 是空中斩</li>
   <li><kbd>C</kbd> 前滚翻，向前翻滚，能滚过敌人，滚的时候无敌</li>
   <li><kbd>Z</kbd> 后跳，起跳的一瞬间无敌；前滚翻和后跳共用冷却</li>
-  <li><kbd>A</kbd>–<kbd>H</kbd>、<kbd>Q</kbd>–<kbd>Y</kbd>、<kbd>Ctrl</kbd>、<kbd>Alt</kbd> 放技能</li>
+  <li><kbd>A</kbd>–<kbd>H</kbd>、<kbd>Q</kbd>–<kbd>Y</kbd>、<kbd>Ctrl</kbd>、<kbd>Alt</kbd> 放技能；按 <kbd>K</kbd> 打开技能页换位置</li>
+  <li>全屏时按到 Ctrl+W 也不会关掉页面。</li>
   <li><kbd>I</kbd> 装备，<kbd>K</kbd> 技能；在地下城里打开时游戏暂停，再按一次或按 <kbd>Esc</kbd> 关上</li>
   <li><kbd>P</kbd> 暂停，<kbd>M</kbd> 静音</li>
   <li><kbd>Shift</kbd>+<kbd>T</kbd> 实时调参面板，<kbd>Shift</kbd>+<kbd>H</kbd> 显示判定框，<kbd>N</kbd> 冻结并逐帧前进</li></ul></div>
@@ -536,7 +541,8 @@ body.touch .keys .kb{display:none}
   <li>左半边按住拖动是摇杆，推到底就奔跑</li>
   <li>右下角是攻击（按住连打）、跳跃、后跳、翻滚和学会的技能，转职以后多出分支技能</li>
   <li>技能键上的暗色扇形是冷却，红框表示魔力不够</li>
-  <li>暂停菜单里能打开装备和技能</li></ul>
+  <li>暂停菜单里能打开装备和技能</li>
+  <li>技能键分两页，点“翻页”换页。</li></ul>
   <h3 style="margin-top:12px">技巧</h3><ul>
   <li>普攻出手后可以马上接技能，取消收招硬直</li>
   <li><span data-skill="rise"></span>把敌人挑飞后可以继续追打，越打飞得越低</li>
@@ -551,6 +557,7 @@ body.touch .keys .kb{display:none}
 </div></div>
 
 <div id="skillTip" role="tooltip" hidden></div>
+<div id="skGhost" hidden></div>
 <style>
 /* skill info (BACKLOG 77): over everything, never takes the mouse or a touch */
 #skillTip{position:fixed;left:0;top:0;z-index:12;pointer-events:none;max-width:min(300px,calc(100vw - 12px));padding:8px 10px;border-radius:8px;border:1px solid #b08d57;background:rgba(14,10,24,.95);color:#efe6d8;font-size:13px;line-height:1.4;box-shadow:0 4px 14px rgba(0,0,0,.5)}
@@ -578,6 +585,25 @@ body.touch .closeHint{display:none}
 .skList .ds{flex-basis:100%;font-size:12px;color:#b4a8c0}
 .skList li.low{opacity:.55}
 body.portrait .skGrid{grid-template-columns:minmax(0,1fr)}
+/* the skill page (BACKLOG 84, docs/ART.md 技能页): the 14 slots on top in the fight bar's two rows (Ctrl and Alt half as wide again),
+   the skills by school below (the list scrolls, the slots do not); a dragged skill follows the pointer, half see-through */
+#ovSkills .panel{user-select:none;-webkit-user-select:none}
+.skLines{text-align:center;margin:0 0 6px}
+.skH{margin:0 0 4px;font-size:16px;color:#d8c9e3;text-align:left}
+#skBar{display:grid;grid-template-columns:repeat(6,minmax(0,40px)) minmax(0,60px);gap:4px;justify-content:center;margin-bottom:8px;flex:0 0 auto}
+.skSlot{position:relative;height:40px;border:1px solid #6e5a36;border-radius:4px;background:#1b1830;display:grid;place-items:center;font-size:13px;font-weight:700;touch-action:none;cursor:grab}
+.skSlot small{position:absolute;left:3px;top:1px;font-size:9px;font-weight:700;color:var(--amber);line-height:1}
+.skSlot.empty{color:#6f6480;font-weight:400;cursor:default}
+.skSlot.lvlow{opacity:.5}
+.skSlot.over,.skRow.over{box-shadow:0 0 0 2px #d9b36a}
+.skGroup{margin:0 0 6px;font-size:13px;color:#b08d57}
+.skList li.off{opacity:.45}
+.skList li[data-drag]{cursor:grab}
+.skList .pas{font-size:12px;color:#b4a8c0}
+.skList .nb{font-size:12px;color:#b4a8c0}
+#skGhost{position:fixed;z-index:13;pointer-events:none;opacity:.6;padding:3px 6px;font-size:13px;border:1px solid #d9b36a;border-radius:4px;background:#1b1830;font-weight:700;transform:translate(-50%,-50%)}
+#skGhost[hidden]{display:none}
+@media (max-height:460px){#ovSkills .panel{padding:8px 12px}#ovSkills h2{font-size:20px;margin-bottom:2px}.skLines{margin-bottom:2px;font-size:11px}.skH{font-size:12px;margin:0 0 2px}.skSlot{height:32px;padding-top:6px;font-size:12px}#skBar{grid-template-columns:repeat(6,minmax(0,34px)) minmax(0,50px);gap:3px;margin-bottom:4px}#ovSkills .row{margin-top:4px}}
 #tipHint{display:none;position:absolute;right:max(12px,env(safe-area-inset-right));bottom:calc(max(12px,env(safe-area-inset-bottom)) + 206px);margin:0;font-size:12px;color:#cbbfd6;text-shadow:0 1px 2px #000}
 /* portrait: the keys fill the right side up to the stage, so the hint goes bottom left (the joystick is hidden while paused) */
 body.portrait #tipHint{left:max(12px,env(safe-area-inset-left));right:auto;bottom:max(12px,env(safe-area-inset-bottom))}

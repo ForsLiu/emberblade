@@ -74,7 +74,7 @@ function partsOf(s: Spec): [keyof typeof TXT.tip.parts, number, number][] {
 }
 
 /** Where skill `k` comes from: 开局, a boss's star core, or the master on picking the branch. */
-function fromLine(s: SkillSpec): string | null {
+export function fromLine(s: SkillSpec): string | null {
   const D = W.D, T = TXT.tip, f = s.from;
   if ('start' in f) return T.fromStart;
   if ('master' in f) return fill(T.fromMaster, { 师父名: PEOPLE[f.master]?.name ?? '' });

@@ -16,7 +16,7 @@ import { dojoStats } from '../../src/logic/dojoStats';
 import { fixSave } from '../../src/logic/gear';
 import { runStats } from '../../src/logic/stats';
 import { bot, setBot } from '../../src/logic/bot';
-import { BAR_N, barNow, keyAction, tidyLayout } from '../../src/logic/skillbar';
+import { BAR_N, barNow, dropSkill, keyAction, tidyLayout } from '../../src/logic/skillbar';
 import { emptyRoster, newInSlot, roster, useSlot } from '../../src/logic/roster';
 import { writeSaveToStorage } from '../../src/ui/persist';
 import type { Mon } from '../../src/logic/types';
@@ -120,6 +120,36 @@ describe('the 14 keys', () => {
     fresh({ branch: 'blood', cleared: 5 }); save.bar = ['rise', ...nulls(13)];
     const h = W.hero!; h.mp = h.maxMp; h.state = 'idle'; press('arc'); tick(STEP);
     expect(h.mkey).toBeNull();
+  });
+});
+
+describe('the skill page (BACKLOG 84)', () => {
+  it('dragging into a slot, between slots and out of the bar', () => {
+    fresh({ branch: 'blood', cleared: 5 });
+    expect(save.bar.slice(0, 6)).toEqual(['rise', 'meteor', 'spin', 'arc', 'cleave', 'bloodRush']);
+    // slot to slot: the two swap; the new key casts it, the old one casts what came there
+    expect(dropSkill('cleave', 4, 7)).toBe(true);
+    expect(save.bar[7]).toBe('cleave'); expect(save.bar[4]).toBeNull();
+    expect(key('KeyW')).toBe('cleave'); expect(key('KeyG')).toBeNull();
+    expect(dropSkill('rise', 0, 7)).toBe(true);
+    expect(save.bar[0]).toBe('cleave'); expect(save.bar[7]).toBe('rise');
+    // out of the bar: that slot is empty and the skill cannot be cast
+    expect(dropSkill('rise', 7, null)).toBe(true);
+    expect(save.bar.includes('rise')).toBe(false); expect(key('KeyW')).toBeNull();
+    // from the list into a slot: the one there goes back to the skill page
+    expect(dropSkill('rise', -1, 0)).toBe(true);
+    expect(save.bar[0]).toBe('rise'); expect(save.bar.includes('cleave')).toBe(false);
+    // from the list, a skill already on the bar moves (swaps) instead of showing twice
+    expect(dropSkill('arc', -1, 13)).toBe(true);
+    expect(save.bar[13]).toBe('arc'); expect(save.bar[3]).toBeNull(); expect(key('AltLeft')).toBe('arc');
+    // from the list dropped outside the slots: nothing
+    expect(dropSkill('cleave', -1, null)).toBe(false);
+  });
+  it('a skill not learned cannot be dragged in (another branch\'s, before BACKLOG 85 teaches them)', () => {
+    fresh({ branch: 'blood', cleared: 5 });
+    const before = [...save.bar];
+    expect(dropSkill('iceCircle', -1, 12)).toBe(false);
+    expect(save.bar).toEqual(before);
   });
 });
 

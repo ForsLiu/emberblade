@@ -1,6 +1,5 @@
 // Keyboard, joystick and touch-button listeners, plus the touch pad cooldown display.
 import { cdOf } from '../logic/pace';
-import type { SkillKey } from '../logic/data';
 import { game, W } from '../logic/state';
 import { clamp } from '../logic/util';
 import { arrowDown, inp, keys, press, releaseAll, tap, type Action } from '../logic/input';
@@ -64,6 +63,24 @@ function guardMods(e: KeyboardEvent): void {
 /** A fight scene is on: a run is going (playing, paused, or a panel open over it). */
 const fightScene = (): boolean => game.mode === 'play' || game.mode === 'pause' || game.mode === 'pick';
 
+/**
+ * Ctrl+W, Ctrl+T, Ctrl+N (SPEC M3.6 2.): full screen locks the keys the game uses with the browser's keyboard lock (when
+ * it has one; Esc stays the browser's, so it still leaves full screen); out of full screen, leaving the page in a fight
+ * scene asks first. 落星镇 and the title never ask.
+ */
+type KbLock = { lock?: (codes?: string[]) => Promise<void>; unlock?: () => void };
+const kb = (): KbLock | undefined => (navigator as Navigator & { keyboard?: KbLock }).keyboard;
+function onFullscreen(): void {
+  const k = kb(); if (!k) return;
+  try {
+    if (document.fullscreenElement) { const r = k.lock?.([...W.D.skillbar.keys.flat(), 'KeyN']); if (r && r.catch) r.catch(() => {}); } else k.unlock?.();
+  } catch { /* not allowed */ }
+}
+function onLeave(e: BeforeUnloadEvent): void {
+  if (!fightScene() || document.fullscreenElement) return;
+  e.preventDefault(); e.returnValue = '';
+}
+
 /** Dynamic joystick: it appears where the finger lands on the left half. */
 function installJoystick(): void {
   const joy = $('joy'), jb = $('joyBase'), jk = $('joyKnob');
@@ -73,7 +90,9 @@ function installJoystick(): void {
   joy.addEventListener('pointerup', joyEnd); joy.addEventListener('pointercancel', joyEnd);
 }
 function installButtons(): void {
-  for (const b of document.querySelectorAll<HTMLElement>('.b')) {
+  // 翻页 (BACKLOG 84): the other 7 slots of the bar
+  $('bFlip').addEventListener('pointerdown', (e) => { e.preventDefault(); if (game.mode !== 'play') return; Sfx.init(); ui.padPage = (ui.padPage + 1) % W.D.skillbar.pages.length; });
+  for (const b of document.querySelectorAll<HTMLElement>('.b[data-a], .b[data-p]')) {
     // a skill button presses the skill it shows now (the bar decides, BACKLOG 83); the others their fixed action
     let a = b.dataset.a as Action;
     b.addEventListener('pointerdown', (e) => { e.preventDefault(); if (game.mode !== 'play') return; if (b.dataset.p) { if (b.hidden || !b.dataset.k) return; a = b.dataset.k; } Sfx.init(); try { b.setPointerCapture(e.pointerId); } catch { /* ignore */ } inp.held[a] = true; press(a); b.classList.add('on'); });
@@ -89,6 +108,8 @@ export function installControls(): void {
   addEventListener('blur', releaseAll);
   document.addEventListener('visibilitychange', () => { if (document.hidden && game.mode === 'play') togglePause(); });
   addEventListener('resize', resize);
+  document.addEventListener('fullscreenchange', onFullscreen);
+  addEventListener('beforeunload', onLeave);
   installJoystick();
   installButtons();
   $('pad').addEventListener('contextmenu', (e) => e.preventDefault());
@@ -99,13 +120,17 @@ export function installControls(): void {
 export function updatePad(): void {
   const hero = W.hero;
   if (!ui.touchMode || !hero || game.mode !== 'play') return;
-  // the skills on the bar, in slot order, take the buttons in turn (two pages of 7 come in BACKLOG 84)
-  const B = W.D.skillbar, on = barNow().map((k, i) => ({ k, i })).filter((s): s is { k: SkillKey; i: number } => !!s.k && learned(s.k));
+  // the shown page of the bar (`skillbar.pages`, BACKLOG 84): button p is slot pages[page][p]; an empty slot is not drawn
+  const B = W.D.skillbar, bar = barNow(), page = B.pages[ui.padPage] ?? B.pages[0];
+  const fl = $('bFlipT'), dots = $('bFlipDots'), dT = '•'.repeat(ui.padPage + 1);
+  if (fl.textContent !== TXT.skillsPanel.flip) fl.textContent = TXT.skillsPanel.flip;
+  if (dots.textContent !== dT) dots.textContent = dT;
   skillBtns.forEach((el, p) => {
-    const b = el as PadBtn, s = on[p], k = s?.k ?? '', sk = s ? skillSpec(k) : undefined, off = !sk;
+    const b = el as PadBtn, slot = page[p] ?? -1, k0 = bar[slot] ?? null, s = k0 && learned(k0) ? { k: k0, i: slot } : null;
+    const k = s?.k ?? '', sk = s ? skillSpec(k) : undefined, off = !sk;
     if (b.hidden !== off) b.hidden = off;
     if ((b.dataset.k ?? '') !== k) { if (k) b.dataset.k = k; else delete b.dataset.k; }
-    if (off || !sk) return;
+    if (off || !sk || !s) return;
     const lab = B.labels[s.i] ?? '', sm = b.querySelector('.t small')!; if (sm.textContent !== lab) sm.textContent = lab;
     // below the skill's level: greyed with Lv at the bottom (BACKLOG 61)
     const low = !knows(k), lvT = low ? fill(TXT.level.lv, { 等级: skillLv(k) }) : '';
