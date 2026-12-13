@@ -7,7 +7,7 @@ import { STEP } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA, type SkillKey } from '../../src/logic/data';
 import { game, W, save, newSave } from '../../src/logic/state';
 import { inp, keys, press } from '../../src/logic/input';
-import { resetRun, tick } from '../../src/logic/flow';
+import { resetRun, startDojo, tick } from '../../src/logic/flow';
 import { go, hitTarget, makeMon } from '../../src/logic/combat';
 import { fixSeed, overrideRandom } from '../../src/logic/rng';
 import { statusOf, moveArmor } from '../../src/logic/status';
@@ -16,6 +16,7 @@ import { afflict, clockK, defLeft, fxLeft, has, slowLayers } from '../../src/log
 import { heroStats } from '../../src/logic/heroStats';
 import { defFactor, mainK } from '../../src/logic/damage';
 import { circles } from '../../src/logic/rune';
+import { resetDojo, selPost } from '../../src/logic/dojo';
 import { skillInfo } from '../../src/logic/skillInfo';
 import type { MonKind } from '../../src/logic/consts';
 import type { Mon } from '../../src/logic/types';
@@ -146,6 +147,16 @@ describe('炎魂阵 burn and break', () => {
     const a = hitOn(false), b = hitOn(true);
     expect(b).toBeGreaterThan(a);
     expect(b / a).toBeCloseTo(defFactor(400 * (1 - 0.5 * powK()), save.lv) / defFactor(400, save.lv), 3);
+  });
+
+  it('一键复位 clears the burn count: the next burn needs all 6 ticks again', () => {
+    startDojo('town'); const p = selPost()!;
+    afflict(p, 'burn', 'fireCircle'); steps(Math.round(S().burn.tick * 3 * 60) + 2);
+    expect(p.burns).toBe(3);
+    resetDojo(); const q = selPost()!; expect(q.burns ?? 0).toBe(0); expect(q.fx).toEqual({});
+    for (let i = 0; i < 5; i++) { afflict(q, 'burn', 'fireCircle'); steps(Math.round(S().burn.tick * 60) + 1); }
+    expect(q.burns).toBe(5); expect(has(q, 'break')).toBe(false);
+    steps(Math.round(S().burn.tick * 60) + 1); expect(has(q, 'break')).toBe(true); expect(q.burns).toBe(0);
   });
 
   it('burn keeps ticking while the monster stands in the circle and 2 s after it steps out', () => {
