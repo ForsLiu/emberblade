@@ -78,9 +78,9 @@ describe('data/branches.json', () => {
     expect([P.ulf.name, P.morgan.name, P.katherine.name]).toEqual(['乌尔夫', '莫甘', '凯瑟琳']);
   });
 
-  it('star cores teach by skill id: 老霍克 坠星斩, 巴克 旋刃; 大工头 and 鲍尔 none until BACKLOG 85', () => {
+  it('star cores teach by skill id: 老霍克 坠星斩, 巴克 旋刃, 哈罗德 夺血, 大工头 炎魂阵, 鲍尔 剑气斩 (BACKLOG 85)', () => {
     const B = DEFAULT_DATA.bosses;
-    expect([B.hawk.skill, B.buck.skill, B.harold.skill, B.foreman.skill, B.baul.skill]).toEqual(['meteor', 'spin', null, null, null]);
+    expect([B.hawk.skill, B.buck.skill, B.harold.skill, B.foreman.skill, B.baul.skill]).toEqual(['meteor', 'spin', 'drain', 'fireCircle', 'slash']);
     for (const [k, b] of Object.entries(B)) if (b.skill) expect(DEFAULT_DATA.skills[b.skill].from, k).toEqual({ core: k });
   });
 
@@ -119,43 +119,52 @@ describe('save.branch', () => {
 
 /** The two skills each branch's master teaches now (BACKLOG 83: still the M3 pair; 85 and 90–92 change the sources). */
 const PAIR = { blood: ['cleave', 'bloodRush'], rune: ['iceCircle', 'requiem'], saint: ['draw', 'rift'] } as const;
+/** BACKLOG 85: what the levels teach (3, 6, 9) whatever the branch, and what the masters still teach. */
+const LV = ['cleave', 'iceCircle', 'draw'], MASTER = ['bloodRush', 'requiem', 'rift'];
 
 describe('branch skills by id', () => {
-  it('a new save: only 挑天斩 and 弧光斩; the branch skills do nothing', () => {
+  it('a new Lv1 save: only 挑天斩 and 弧光斩; the branch skills do nothing', () => {
+    save.lv = 1; resetRun();
     expect(knownSkills()).toEqual(['rise', 'arc']);
     for (const k of Object.values(PAIR).flat()) { const mp = W.hero!.mp; expect(cast(k), k).toBeNull(); expect(W.hero!.mp).toBe(mp); }
   });
 
-  it('with a branch: its two skills cast at once, the other branches\' do not', () => {
+  it('Lv20 before 转职: the three basic skills the levels teach cast (BACKLOG 85), the masters\' do not', () => {
+    expect(knownSkills()).toEqual(['rise', 'arc', ...LV]);
+    for (const k of LV) expect(cast(k), k).toBe(k);
+    for (const k of MASTER) expect(cast(k), k).toBeNull();
+  });
+
+  it('with a branch: its two skills cast at once; the other branches\' are known but off the bar and do not cast', () => {
     for (const b of BRANCH_IDS) {
       fresh({ branch: b });
-      expect(knownSkills()).toEqual(['rise', 'arc', ...PAIR[b]]);
+      expect(knownSkills().sort()).toEqual(['rise', 'arc', ...LV, PAIR[b][1]].sort());
       for (const k of PAIR[b]) { expect(cast(k)).toBe(k); expect(W.hero!.cds[k]).toBe(skillSpec(k)!.cd); }
       for (const o of BRANCH_IDS) if (o !== b) for (const k of PAIR[o]) expect(cast(k), k).toBeNull();
     }
   });
 
-  it('an old save (all five cleared) that picks a branch knows its two at once', () => {
+  it('an old save (all five cleared) that picks a branch knows its master\'s skill at once', () => {
     fresh({ cleared: 5 });
-    expect(knownSkills()).toEqual(['rise', 'meteor', 'spin', 'arc']);
+    expect(knownSkills()).toEqual(['rise', 'meteor', 'spin', 'arc', ...LV]);
     setBranch('saint');
-    expect(knownSkills()).toEqual(['rise', 'meteor', 'spin', 'arc', 'draw', 'rift']);
+    expect(knownSkills().sort()).toEqual(['rise', 'meteor', 'spin', 'arc', ...LV, 'rift'].sort());
   });
 
-  it('学会全部技能 in the 修炼场: the common four and the branch\'s own', () => {
-    fresh({ branch: 'rune' });
+  it('学会全部技能 in the 修炼场: the common four, the basic ones with an effect, and the branch\'s own', () => {
+    fresh({ branch: 'rune' }); save.lv = 1;
     fixSeed(44); startDojo('title');
     expect(knows('meteor')).toBe(false);
     setHeroSw({ learnAll: true });
-    expect(knownSkills()).toEqual(['rise', 'meteor', 'spin', 'arc', 'iceCircle', 'requiem']);
+    expect(knownSkills().sort()).toEqual(['rise', 'meteor', 'spin', 'arc', ...LV, 'requiem'].sort());
     expect(cast('meteor')).toBe('meteor');
-    // not changed class: 学会全部技能 is the four common skills only
-    setBranch(null); expect(knownSkills()).toEqual(['rise', 'meteor', 'spin', 'arc']);
+    // not changed class: 学会全部技能 is the four common skills and the basic ones
+    setBranch(null); expect(knownSkills()).toEqual(['rise', 'meteor', 'spin', 'arc', ...LV]);
   });
 });
 
 describe('star cores', () => {
-  it('the first clears of 发条矿场 and 黄铜大厅 play no star core scene (their cores teach nothing until BACKLOG 85)', () => {
+  it('the first clears of 发条矿场 and 黄铜大厅 play no star core scene while 炎魂阵 and 剑气斩 have no effect (BACKLOG 86, 87)', () => {
     fresh({ branch: 'blood', cleared: 3, dungeon: 3 });
     beatBoss(); expect(game.absorb).toBeNull();
     fresh({ branch: 'saint', cleared: 4, dungeon: 4 });

@@ -166,7 +166,7 @@ describe('哈罗德: first clear', () => {
 
   it('his lines and the blueprint\'s are in story.json, by the right speakers', () => {
     const B = DEFAULT_DATA.bosses.harold;
-    expect([B.enter, B.endLines, B.dropLine, B.skill, B.rescues]).toEqual(['d3.tune', ['d3.lit'], 'd3.plan', null, 'harold']);
+    expect([B.enter, B.endLines, B.dropLine, B.skill, B.rescues]).toEqual(['d3.tune', ['d3.lit'], 'd3.plan', 'drain', 'harold']); // BACKLOG 85: 夺血 (absorbed once BACKLOG 88 gives it an effect)
     expect(['d3.tune', 'd3.lit', 'd3.plan'].map((k) => storyLine(k)?.who)).toEqual(['harold', 'harold', 'plan']);
   });
 });

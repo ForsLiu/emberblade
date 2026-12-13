@@ -127,8 +127,8 @@ export function pickBack(): void {
   stepBack(h); game.mode = 'play';
 }
 
-/** The skills of branch `b` the hero knows with `b` in the save (BACKLOG 83: by id). */
-const branchLearned = (b: BranchId): SkillKey[] => skillIds().filter((k) => skillSpec(k)?.school === b && learned(k));
+/** The skills of branch `b` its master teaches, known with `b` in the save (BACKLOG 83: by id; BACKLOG 85: not the ones a level or a star core teaches). */
+const branchLearned = (b: BranchId): SkillKey[] => skillIds().filter((k) => { const s = skillSpec(k); return s?.school === b && 'master' in s.from && learned(k); });
 
 /** Names of the skills a branch teaches now (Q, W; branch skills with no effect yet are not known), for the panel. */
 export const pickSkills = (b: BranchId): string[] => pickKeys(b).map((x) => x.name);

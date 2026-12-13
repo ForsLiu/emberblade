@@ -13,9 +13,12 @@ export const BAR_N = 14;
 export type Bar = (SkillKey | null)[];
 export const emptyBar = (): Bar => Array<SkillKey | null>(BAR_N).fill(null);
 
-/** A skill that a 整理 puts on the bar: learned, and 通用 or the hero's own branch (other branches' stay in the skill page). */
+/**
+ * A skill that a 整理 puts on the bar: learned, and 通用, or any branch's before 转职 (the six basic ones), or the hero's
+ * own branch's after it (other branches' stay in the skill page).
+ */
 function tidyFits(k: SkillKey): boolean {
-  const s = skillSpec(k); return !!s && learned(k) && (s.school === 'common' || s.school === save.branch);
+  const s = skillSpec(k); return !!s && learned(k) && (s.school === 'common' || !save.branch || s.school === save.branch);
 }
 
 /** The bar a 整理 makes now: the default order (`skillbar.order`), learned skills only, from the first slot. */
@@ -45,12 +48,18 @@ export function placeNew(k: SkillKey): boolean {
   save.bar[i] = k; return true;
 }
 
-/** Old saves and anything broken: a bar of 14 known skill ids or empties, no doubles; a save without one gets a 整理. */
+/**
+ * Old saves and anything broken: a bar of 14 known skill ids or empties, no doubles; a save without one gets a 整理.
+ * `fresh` (BACKLOG 85) keeps known ids, once each; a save from before it has none: what the new rules teach it that a
+ * 整理 would put on the bar and is not there yet goes into the empty slots (the layout the player made stays).
+ */
 export function fixBar(): void {
-  const b = save.bar as unknown;
+  const b = save.bar as unknown, old = !Array.isArray(save.fresh);
+  save.fresh = old ? [] : save.fresh.filter((k, i, a) => typeof k === 'string' && isSkillKey(k) && a.indexOf(k) === i);
   if (!Array.isArray(b) || b.length !== BAR_N) { save.bar = emptyBar(); tidyBar(); return; }
   const seen = new Set<string>();
   save.bar = b.map((k) => (typeof k === 'string' && isSkillKey(k) && !seen.has(k) && seen.add(k) ? k : null));
+  if (old) for (const k of tidyLayout()) if (k && !save.bar.includes(k)) placeNew(k);
 }
 
 /**

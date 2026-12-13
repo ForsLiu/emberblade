@@ -87,14 +87,16 @@ describe('the 训练场 comes after 灰烬林', () => {
 });
 
 describe('trying a master', () => {
-  it('near nobody: no Q, W; near a master: their branch, Q and W known; walking away takes them away again', () => {
-    expect(save.branch).toBeNull(); expect(knows('cleave')).toBe(false); expect(cast('cleave')).toBeNull();
+  it('near nobody: no master skill; near a master: their branch and skill; walking away takes them away again', () => {
+    expect(save.branch).toBeNull(); expect(knows('bloodRush')).toBe(false); expect(cast('bloodRush')).toBeNull();
+    expect(knows('cleave')).toBe(true); // BACKLOG 85: the level taught it, whatever the branch
     standBy('ulf');
     expect(game.train!.near).toBe('ulf'); expect(save.branch).toBe('blood');
     expect(knows('cleave')).toBe(true); expect(knows('bloodRush')).toBe(true);
-    for (const k of ['iceCircle', 'requiem', 'draw', 'rift'] as SkillKey[]) expect(knows(k), k).toBe(false); // the other branches'
+    for (const k of ['requiem', 'rift'] as SkillKey[]) expect(knows(k), k).toBe(false); // the other masters'
+    for (const k of ['iceCircle', 'draw'] as SkillKey[]) expect(cast(k), k).toBeNull(); // the levels' for other branches: off the lent bar
     away();
-    expect(game.train!.near).toBeNull(); expect(save.branch).toBeNull(); expect(knows('cleave')).toBe(false);
+    expect(game.train!.near).toBeNull(); expect(save.branch).toBeNull(); expect(knows('bloodRush')).toBe(false);
     standBy('katherine', -100); expect(save.branch).toBe('saint'); // within 110 px on the left side too
     standBy('katherine', -115); expect(save.branch).toBeNull();
   });

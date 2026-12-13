@@ -21,6 +21,7 @@ import { chainStacks, chainUp, heroBlade } from '../../src/logic/saint';
 import { branchPick, rangedPick } from '../../src/logic/branchBot';
 import type { MonKind } from '../../src/logic/consts';
 import type { Mon, WaveProj } from '../../src/logic/types';
+import { hasEffect } from '../../src/logic/absorb';
 
 function fresh(branch: 'saint' | 'blood' | null = 'saint'): void {
   W.D = clone(DEFAULT_DATA);
@@ -228,10 +229,12 @@ describe('the auto-fight rules', () => {
     expect(branchPick(h)).toBeNull();
     for (const k of ['rise', 'meteor', 'spin', 'arc'] as const) h.cds[k] = 9;
     expect(branchPick(h)).toBe('draw');
-    fresh(null); mon('slime', 260); expect(branchPick(hero())).toBeNull();
+    // before 转职 the level teaches 瞬刃 and its rule holds (BACKLOG 85); 裂空波 is the master's: never
+    fresh(null); mon('slime', 260); const h0 = hero(); h0.face = 1; expect(branchPick(h0)).toBe('draw'); expect(rangedPick(h0)).toBe('draw');
+    h0.cds.draw = 5; expect(branchPick(h0)).toBeNull();
   });
 
-  it('the bots ask for a ranged branch skill while still closing in, only for 剑圣', () => {
+  it('the bots ask for a ranged branch skill while still closing in, only for 剑圣 (and 瞬刃 before 转职)', () => {
     hero().face = 1; mon('slime', 100 + 160); expect(rangedPick(hero())).toBe('rift');
     fresh('blood'); hero().face = 1; mon('slime', 100 + 30); expect(branchPick(hero())).toBe('cleave'); expect(rangedPick(hero())).toBeNull();
   });
@@ -241,7 +244,7 @@ describe('data', () => {
   it('`blade` and `cut` appear only in 剑圣 skills, and every 剑圣 skill with an effect draws a sword', () => {
     for (const s of Object.values(W.D.skills)) {
       if (s.school !== 'saint') { expect(s.blade, `${s.school} ${s.name}`).toBeUndefined(); expect(s.cut).toBeUndefined(); }
-      else expect(s.blade, s.name).toBeDefined();
+      else if (hasEffect(s)) expect(s.blade, s.name).toBeDefined(); // 剑气斩 strikes nothing before BACKLOG 87
     }
   });
 });

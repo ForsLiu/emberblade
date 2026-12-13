@@ -14,6 +14,7 @@ import { directDmg, heroAtkOf, heroTerms } from '../../src/logic/damage';
 import { hpCost } from '../../src/logic/blood';
 import { heroStats } from '../../src/logic/heroStats';
 import { multiHits, skillInfo } from '../../src/logic/skillInfo';
+import { hasEffect } from '../../src/logic/absorb';
 import { TXT } from '../../src/logic/text';
 import type { Mon } from '../../src/logic/types';
 
@@ -41,6 +42,7 @@ const KEYS: [BranchId | null, SkillKey][] = Object.entries(DEFAULT_DATA.skills).
 describe('skill info numbers (BACKLOG 77)', () => {
   it('every damage number is the damage function on a target with no defense, without crit', () => {
     for (const [b, k] of KEYS) {
+      if (!hasEffect(W.D.skills[k])) continue; // 夺血, 炎魂阵, 剑气斩 strike nothing before BACKLOG 86–88
       save.branch = b; resetRun();
       const info = skillInfo(k)!; expect(info, k).toBeTruthy();
       expect(info.parts.length, k).toBeGreaterThan(0);
@@ -71,7 +73,7 @@ describe('skill info numbers (BACKLOG 77)', () => {
   it('the lines: 裂骨斩 (the example in docs/STORY.md) and 坠星斩', () => {
     save.branch = 'blood'; resetRun(); const h = W.hero!;
     const t = skillInfo('cleave')!.lines.map((l) => l.text);
-    expect(t.slice(0, 4)).toEqual(['血刃 · 物理', '需要 Lv 9', '来源：拜师时乌尔夫教', '一记用生命付的重劈。']);
+    expect(t.slice(0, 4)).toEqual(['血刃 · 物理', '需要 Lv 3', '来源：升到 Lv 3 学会', '一记用生命付的重劈。']); // BACKLOG 85: a level teaches it
     const P = W.D.skills.cleave.hp!;
     expect(t).toContain(`消耗生命：最大生命的 ${Math.round(P * 100)}%（${Math.round(h.maxHp * P)}）`);
     expect(t).toContain('冷却：5 秒'); expect(t).toContain('霸体：0–0.24 秒'); expect(t).toContain('最多扣到剩 1 点。');
@@ -129,14 +131,15 @@ describe('skill info numbers (BACKLOG 77)', () => {
   });
 });
 
-describe('skill info words (docs/STORY.md M3.5 用的文案·技能信息)', () => {
+describe('skill info words (docs/STORY.md M3.5 用的文案·技能信息, M3.6 技能信息（M3.6 起的改动和新增）)', () => {
   it('every template in text.json `tip` and every skill description is written there (placeholders aside)', () => {
-    const story = fs.readFileSync('docs/STORY.md', 'utf8'), at = story.indexOf('### 技能信息');
-    const sec = story.slice(at, story.indexOf('\n### ', at + 5));
-    expect(at).toBeGreaterThan(0);
+    const story = fs.readFileSync('docs/STORY.md', 'utf8'), part = (h: string): string => {
+      const at = story.indexOf(h); expect(at, h).toBeGreaterThan(0); return story.slice(at, story.indexOf('\n### ', at + 5));
+    };
+    const sec = part('### 技能信息\n') + part('### 技能信息（M3.6 起的改动和新增）');
     const strs = (v: unknown): string[] => (typeof v === 'string' ? [v] : v && typeof v === 'object' ? Object.values(v).flatMap(strs) : []);
     const descs = Object.values(W.D.skills).map((s) => s.desc);
-    expect(descs.length).toBe(10);
+    expect(descs.length).toBe(13); // BACKLOG 85: 夺血, 炎魂阵, 剑气斩 (their effects come in 86–88)
     const frags = [...strs(TXT.tip), ...descs].flatMap((v) => v.split(/\{[^}]*\}/).map((x) => x.trim()).filter(Boolean));
     for (const f of frags) expect(sec.includes(f), f).toBe(true);
   });

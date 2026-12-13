@@ -10,7 +10,7 @@ import { beforeSeat, nextWave, resetRun, startGate, startTrain } from '../logic/
 import { endTrain } from '../logic/train';
 import { setupDemo } from '../logic/title';
 import { forgotLine } from '../logic/fall';
-import { recapLines } from '../logic/recap';
+import { fill, recapLines } from '../logic/recap';
 import { runStats } from '../logic/stats';
 import { heroName } from '../logic/story';
 import { monName } from '../logic/rooms';
@@ -70,6 +70,13 @@ export function showResultPanel(rank: string): void {
   $('rLine').textContent = first ?? '';
   const rc = $('rRecap'); rc.textContent = '';
   for (const t of more) { const p = document.createElement('p'); p.textContent = t; rc.append(p); }
+  // skills learned at the result (the first-clear EXP, BACKLOG 85): a small line under 这一趟升到了 Lv (panel text, not one of 皮普's sentences)
+  const rs = runStats(), ks = rs.learned.filter((l) => l.result).map((l) => skillSpec(l.k)?.name ?? '');
+  if (ks.length) {
+    const p = document.createElement('p'), lv = fill(TXT.resultLines.lv, { 等级: rs.lv.now }), at = [...rc.children].find((c) => c.textContent === lv);
+    p.className = 'learn'; p.id = 'rLearn'; p.textContent = fmt(TXT.skillLearned, { name: ks.join(TXT.resultJoin) });
+    if (at) at.after(p); else rc.append(p);
+  }
   $('rSign').textContent = TXT.resultSign;
   // 回落星镇 either way; after the first clear of the last dungeon it leads to the gate scene 「请帖」 first (BACKLOG 37)
   const next = $('rNext'); next.dataset.act = toEndingNext() ? 'gate' : toTrainNext() ? 'train' : 'town'; next.textContent = TXT.btnTown; // 灰烬林 → 训练场 (BACKLOG 49)

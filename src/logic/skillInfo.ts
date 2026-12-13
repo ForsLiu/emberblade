@@ -73,13 +73,14 @@ function partsOf(s: Spec): [keyof typeof TXT.tip.parts, number, number][] {
   return out;
 }
 
-/** Where skill `k` comes from: 开局, a boss's star core, or the master on picking the branch. */
+/** Where skill `k` comes from: 开局, a level (BACKLOG 85), a boss's star core, or the master on picking the branch. */
 export function fromLine(s: SkillSpec): string | null {
   const D = W.D, T = TXT.tip, f = s.from;
   if ('start' in f) return T.fromStart;
   if ('master' in f) return fill(T.fromMaster, { 师父名: PEOPLE[f.master]?.name ?? '' });
   if ('core' in f) { const d = D.dungeons.find((x) => x.boss === f.core); return d ? fill(T.fromCore, { 地下城: d.name }) : null; }
-  return null; // levels (BACKLOG 85) and chapter 2 write theirs later
+  if ('level' in f) return fill(T.fromLevel, { 等级: f.level });
+  return null; // chapter 2 writes its own later
 }
 
 /** A 霸体 or 无敌 line: the whole move, or from–to seconds (real seconds at the hero's speeds, `w` from spanNow); null when none. */

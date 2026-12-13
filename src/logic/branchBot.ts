@@ -23,14 +23,22 @@ function inFront(h: Hero, lo: number, hi: number, depth: number): Mon[] {
 /** Skill `k`'s bot number `f` (data/skills.json `bot`), or undefined. */
 const bot = (k: SkillKey, f: string): number | undefined => skillSpec(k)?.bot?.[f];
 
-/** The branch skill the bot should cast now, or null (also null while the hero cannot act). */
+/**
+ * The branch skill the bot should cast now, or null (also null while the hero cannot act). The six basic skills a level
+ * or a star core teaches go by their rules whatever the branch (SPEC M3.6 12.: before 转职 too); the rest by the branch's.
+ */
 export function branchPick(h: Hero): SkillKey | null {
-  if (!save.branch || h.dead || !FREE.includes(h.state)) return null;
+  if (h.dead || !FREE.includes(h.state)) return null;
   const f = h.hp / h.maxHp;
+  // 裂骨斩 while HP is high (for 血刃 it pushes the hero into 血怒), when something stands in reach
+  const above = bot('cleave', 'above');
+  if (above !== undefined && f > above && ready(h, 'cleave') && inFront(h, -4, bot('cleave', 'reach') ?? 70, 18).length) return 'cleave';
+  if (!save.branch) {
+    // before 转职: a circle at the target (the circle skills take turns), 瞬刃 at a target in dash reach (SPEC M3.6 12.)
+    const ck = circlePick(h, null); if (ck) return ck;
+    return drawPick(h, (k) => ready(h, k));
+  }
   if (save.branch === 'blood') {
-    // 裂骨斩 while HP is high (it pushes the hero into 血怒), when something stands in reach
-    const above = bot('cleave', 'above');
-    if (above !== undefined && f > above && ready(h, 'cleave') && inFront(h, -4, 70, 18).length) return 'cleave';
     // 饮血突进 when low, or into a crowd in front
     const reach = bot('bloodRush', 'reach'), below = bot('bloodRush', 'below');
     if (reach !== undefined && ready(h, 'bloodRush')) {
@@ -39,16 +47,9 @@ export function branchPick(h: Hero): SkillKey | null {
     }
   }
   if (save.branch === 'rune') {
-    const B = branchData()?.bot;
     // 镇魂斩 when enough circles hold enemies, or there are many circles anyway
     if (circles.length && ready(h, 'requiem') && (filledCircles() >= (bot('requiem', 'filled') ?? Infinity) || circles.length >= (bot('requiem', 'any') ?? Infinity))) return 'requiem';
-    // a circle at the target: when there is room for one more, or the oldest is running out (the circle skills take turns)
-    const ks = skillIds().filter((k) => skillSpec(k)?.circle && ready(h, k));
-    const reach = ks.length ? bot(ks[0], 'reach') : undefined;
-    if (B && reach !== undefined && (circles.length < (B.circles ?? Infinity) || circles[0].life < (B.refresh ?? 0)) && inFront(h, 0, reach, 24).length) {
-      const last = ks.indexOf(circles[circles.length - 1]?.src ?? '');
-      return ks.find((_, i) => i > last) ?? ks[0];
-    }
+    const ck = circlePick(h, branchData()?.bot ?? null); if (ck) return ck;
   }
   if (save.branch === 'saint') {
     // 连斩心得: not the same branch skill twice running while another skill is ready
@@ -58,22 +59,38 @@ export function branchPick(h: Hero): SkillKey | null {
     // 裂空波 at a far target, or into a row of enemies in its line
     if (W2 && near && ok('rift') && ((far !== undefined && d > far && d <= W2.range) || inFront(h, 0, W2.range, W2.depth ?? 18).length >= (bot('rift', 'crowd') ?? Infinity))) return 'rift';
     // 瞬刃 at a target in dash reach
-    const lo = bot('draw', 'from'), hi = bot('draw', 'to');
-    if (near && ok('draw') && lo !== undefined && hi !== undefined && d >= lo && d <= hi) return 'draw';
+    return drawPick(h, ok);
   }
   return null;
+}
+/**
+ * A circle at the target, the circle skills taking turns: when there is room for one more (`B.circles`, no limit without
+ * a branch's numbers) or the oldest is running out (`B.refresh`).
+ */
+function circlePick(h: Hero, B: { circles?: number; refresh?: number } | null): SkillKey | null {
+  const ks = skillIds().filter((k) => skillSpec(k)?.circle && ready(h, k));
+  const reach = ks.length ? bot(ks[0], 'reach') : undefined;
+  if (reach === undefined || !(circles.length < (B?.circles ?? Infinity) || circles[0].life < (B?.refresh ?? 0)) || !inFront(h, 0, reach, 24).length) return null;
+  const last = ks.indexOf(circles[circles.length - 1]?.src ?? '');
+  return ks.find((_, i) => i > last) ?? ks[0];
+}
+/** 瞬刃 at the nearest target in its row when it is from `bot.from` to `bot.to` px away (`ok`: the skill may be cast now). */
+function drawPick(h: Hero, ok: (k: SkillKey) => boolean): SkillKey | null {
+  const near = inFront(h, 0, Infinity, 24).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0], d = near ? Math.abs(near.x - h.x) : Infinity;
+  const lo = bot('draw', 'from'), hi = bot('draw', 'to');
+  return near && ok('draw') && lo !== undefined && hi !== undefined && d >= lo && d <= hi ? 'draw' : null;
 }
 /**
  * A branch skill to cast from a distance, while the bots are still closing in (剑圣's 裂空波 and 瞬刃 are ranged by rule;
  * the other branches' rules want the hero next to the target, so they only ask `branchPick` up close).
  */
-export const rangedPick = (h: Hero): SkillKey | null => (save.branch === 'saint' ? branchPick(h) : null);
+export const rangedPick = (h: Hero): SkillKey | null => (save.branch === 'saint' ? branchPick(h) : !save.branch ? drawPick(h, (k) => ready(h, k)) : null);
 /** Any skill `k` can be cast now: learned, on the bar, off cooldown, enough mana. */
 function skillOk(h: Hero, k: string): boolean {
   const sk = skillSpec(k); return !!sk && knows(k) && inBar(k) && (h.cds[k] ?? 0) <= 0 && h.mp >= sk.mp;
 }
 
-/** Skills the bots may also press at random: every learned one on the bar, minus the branch's own when it has its own rules. */
+/** Skills the bots may also press at random: every learned 通用 one on the bar (the branch skills go by their rules). */
 export function randomSkills(): string[] {
-  const ks = knownSkills().filter(inBar); return save.branch ? ks.filter((k) => !isBranchKey(k)) : ks;
+  return knownSkills().filter((k) => inBar(k) && !isBranchKey(k));
 }

@@ -46,6 +46,8 @@ function beatBoss(all = true): Mon {
   if (all) for (const m of W.ents) if (!m.dead && !inert(m.kind)) finish(m); // not the story props (灰烬林's lock pillar)
   return b;
 }
+/** What the levels teach by Lv20 whatever the branch (BACKLOG 85): 裂骨斩 at 3, 冰魂阵 at 6, 瞬刃 at 9. */
+const LV20 = ['cleave', 'iceCircle', 'draw'];
 const dummy = (): Mon | undefined => W.ents.find((e) => e.kind === 'dummy');
 
 beforeEach(() => fresh());
@@ -53,7 +55,7 @@ afterEach(() => { fixSeed(null); setBot(false); });
 
 describe('learned skills', () => {
   it('a new save: S and D do nothing (no 冷却中 note), A and F work', () => {
-    expect(knownSkills()).toEqual(['rise', 'arc']);
+    expect(knownSkills()).toEqual(['rise', 'arc', ...LV20]);
     for (const k of ['meteor', 'spin'] as const) {
       const nums = W.nums.length, mp = W.hero!.mp;
       expect(cast(k)).toBeNull();
@@ -68,11 +70,11 @@ describe('learned skills', () => {
 
   it('after the first clear of 黑泥洼 S works; after 旧矿坑 D works too', () => {
     fresh(1);
-    expect(knownSkills()).toEqual(['rise', 'meteor', 'arc']);
+    expect(knownSkills()).toEqual(['rise', 'meteor', 'arc', ...LV20]);
     expect(cast('meteor')).toBe('meteor');
     expect(cast('spin')).toBeNull();
     fresh(2);
-    expect(knownSkills()).toEqual(['rise', 'meteor', 'spin', 'arc']);
+    expect(knownSkills()).toEqual(['rise', 'meteor', 'spin', 'arc', ...LV20]);
     expect(cast('spin')).toBe('spin');
   });
 
@@ -170,9 +172,9 @@ describe('absorbing the star core (first clear)', () => {
     expect(game.card?.key).toBe('meteor');
   });
 
-  it('旧矿坑 teaches 旋刃; 灰烬林 teaches nothing', () => {
+  it('旧矿坑 teaches 旋刃; 灰烬林 teaches nothing while 夺血 has no effect (BACKLOG 88)', () => {
     fresh(1, 1); beatBoss(); run(12); // 巴克 yields, runs out of the room, then the core flies (BACKLOG 29)
-    expect(game.card?.key).toBe('spin'); expect(knownSkills()).toEqual(['rise', 'meteor', 'spin', 'arc']);
+    expect(game.card?.key).toBe('spin'); expect(knownSkills()).toEqual(['rise', 'meteor', 'spin', 'arc', ...LV20]);
     fresh(2, 2); beatBoss(); run(4);
     expect(game.absorb).toBeNull(); expect(dummy()).toBeUndefined();
   });

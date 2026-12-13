@@ -6,5 +6,6 @@
   "rest": 5,
   "card": 3,
   "slow": 0.4,
-  "dummy": { "w": 18, "h": 36, "gap": 70 }
+  "dummy": { "w": 18, "h": 36, "gap": 70 },
+  "trial": { "onClear": true, "gap": 70 }
 }

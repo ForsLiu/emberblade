@@ -39,7 +39,7 @@ export const TextSchema = z.object({
    */
   /** Skill info (BACKLOG 77, docs/STORY.md M3.5 用的文案·技能信息): line templates with Chinese {placeholders}, the part names, the touch hint. */
   tip: z.object({
-    head: s, common: s, phys: s, mag: s, fromStart: s, fromCore: s, fromMaster: s, one: s, many: s, note: s,
+    head: s, common: s, phys: s, mag: s, fromStart: s, fromLevel: s, fromCore: s, fromMaster: s, one: s, many: s, note: s,
     dot: s, dots: z.object({ bleed: s, burn: s, poison: s }), mp: s, hp: s, hpFloor: s, cd: s, armor: s, armorAll: s, inv: s, invAll: s,
     parts: z.object({ hit: s, hits: s, slam: s, slamWave: s, erupt: s, detonate: s }),
     lowHpMax: s, lowHpNow: s, heal: s, freeze: s, circle: s, inBuff: s, detonate: s, blade: s, bladeRule: s, bladeNow: s, touch: s, aspd: s,
