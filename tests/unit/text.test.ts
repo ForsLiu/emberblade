@@ -157,3 +157,33 @@ describe('M3.5 interface words (BACKLOG 61, docs/STORY.md M3.5 用的文案)', (
     for (const f of frags) expect(m35.includes(f), f).toBe(true);
   });
 });
+
+describe('M3.5 words, the rest (BACKLOG 74, SPEC M3.5 验收·文案测试)', () => {
+  /** text.json keys added in M3.5 after BACKLOG 61/63: 闪避 (69), 装备面板 (66), 糖摊 and 分解 (70), 材料强化 (71), 转职 (79), 技能面板 (76/77). */
+  const M35_KEYS = ['dodge', 'bag', 'bagTitle', 'slotEmpty', 'itemLv', 'shop', 'smash', 'mats', 'mat', 'pay', 'change', 'pickConfirmTest', 'skillsPanel', 'hudKeys', 'ui.shop', 'ui.change', 'ui.skills'];
+  it('every one of them is written in docs/STORY.md “M3.5 用的文案” (placeholders aside)', () => {
+    const story = fs.readFileSync('docs/STORY.md', 'utf8'), at = story.indexOf('## M3.5 用的文案');
+    const m35 = story.slice(at, story.indexOf('\n## ', at + 5));
+    expect(at).toBeGreaterThan(0);
+    const T = JSON.parse(fs.readFileSync('data/text.json', 'utf8')) as Record<string, unknown>;
+    const missing: string[] = [];
+    let n = 0;
+    for (const key of M35_KEYS) {
+      const v = key.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], T);
+      expect(v, key).toBeDefined();
+      for (const [p, str] of strings(v, key)) for (const frag of str.split(/\{[^}]*\}/).map((x) => x.trim()).filter(Boolean)) {
+        n++; if (!m35.includes(frag)) missing.push(`${p}: ${frag}`);
+      }
+    }
+    expect(n).toBeGreaterThan(40);
+    expect(missing).toEqual([]);
+  });
+  it('the material names are the five in the docs/CLASS.md 材料 table, in grade order', () => {
+    const doc = fs.readFileSync('docs/CLASS.md', 'utf8'), at = doc.indexOf('**材料**'), sec = doc.slice(at, doc.indexOf('\n\n', doc.indexOf('|', at) ));
+    expect(at).toBeGreaterThan(0);
+    const rows = sec.split('\n').filter((l) => l.startsWith('|') && !/^\|\s*[-:]/.test(l)).slice(1).map((l) => l.split('|')[2].trim());
+    const T = JSON.parse(fs.readFileSync('data/text.json', 'utf8')) as { mats: string[] };
+    expect(rows).toHaveLength(5);
+    expect(T.mats).toEqual(rows);
+  });
+});

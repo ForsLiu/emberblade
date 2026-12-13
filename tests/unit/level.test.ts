@@ -47,8 +47,9 @@ describe('EXP numbers (SPEC M3.5 1.)', () => {
     expect([killExp(12, 'elite', 12), killExp(12, 'boss', 12)]).toEqual([58 * 5, 58 * 20]);
   });
 
-  it('4 / 5 / 9 / 10 levels below give ×1 / 5/6 / 1/6 / 0', () => {
+  it('4 / 5 / 9 / 10 levels below give ×1 / 5/6 / 1/6 / 0, one sixth less for each level in between', () => {
     expect([4, 5, 9, 10, 30].map(lowShare)).toEqual([1, 5 / 6, 1 / 6, 0, 0]);
+    for (const d of [5, 6, 7, 8, 9]) expect(lowShare(d), `${d} below`).toBeCloseTo((10 - d) / 6, 12); // BACKLOG 74: every step
     expect(killExp(12, 'mob', 16)).toBe(58);
     expect(killExp(12, 'mob', 17)).toBe(Math.round(58 * 5 / 6));
     expect(killExp(12, 'mob', 21)).toBe(Math.round(58 / 6));

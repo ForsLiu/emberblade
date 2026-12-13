@@ -1,0 +1,67 @@
+// BACKLOG 74 (SPEC M3.5 验收 “伤害数字不超过 5 位”): the biggest number the game can show stays under 100000. A Lv50 hero in a
+// made-up Lv50 史诗 +12 set built from the slot formula, every "deal more" in the data switched on at once, a crit, on a
+// target with no defense, with the biggest multiplier in the data (裂骨斩's lowHp at almost no HP included); and the
+// hardest boss hit on a hero with no defense.
+import { describe, it, expect, beforeEach } from 'vitest';
+import { clone, DEFAULT_DATA, SLOTS } from '../../src/logic/data';
+import { W, save, newSave } from '../../src/logic/state';
+import { heroStats } from '../../src/logic/heroStats';
+import { directDmg, mainK, monTerms, faithPower } from '../../src/logic/damage';
+
+const CAP = 100000;
+const LV = 50, ENH = 12, EPIC = 4;
+
+/** Every `mult` in a JSON tree, with the `lowHp` of the object holding it (1 + lowHp at almost no HP). */
+function mults(o: unknown, low = 0, out: number[] = []): number[] {
+  if (Array.isArray(o)) { for (const v of o) mults(v, low, out); return out; }
+  if (!o || typeof o !== 'object') return out;
+  const r = o as Record<string, unknown>, l = typeof r.lowHp === 'number' ? r.lowHp : low;
+  if (typeof r.mult === 'number') out.push(r.mult * (1 + l));
+  for (const v of Object.values(r)) mults(v, l, out);
+  return out;
+}
+
+beforeEach(() => { W.D = clone(DEFAULT_DATA); Object.assign(save, newSave()); });
+
+describe('damage numbers have at most 5 digits (SPEC M3.5 验收)', () => {
+  it('Lv50, a Lv50 史诗 +12 set, every "deal more", a crit, no defense: the biggest hit in the data is under 100000', () => {
+    const D = W.D, first = D.equipment.length;
+    // one made-up Lv50 史诗 per slot (the ring takes its 冷却缩减, which does not touch the number)
+    for (const slot of SLOTS) D.equipment.push({ name: `Lv50 ${slot}`, slot, lv: LV, tier: EPIC, ...(slot === 'ring' ? { ring: 'cdr' } : {}), desc: '' } as (typeof D.equipment)[number]);
+    const gear = SLOTS.map((slot, i) => ({ id: first + i, lv: slot === 'weapon' ? ENH : 0 }));
+    const top = Math.max(...mults(D.skills), ...mults(D.branches), ...mults(D.moves));
+    expect(top).toBeGreaterThanOrEqual(4.2); // 裂空波; 裂骨斩 at almost no HP is its mult × 2
+    const B = D.branches as Record<string, { core: Record<string, unknown>; skills: Record<string, unknown> }>;
+    const rage = Math.max(...(B.blood.core.rage as { dmg: number }[]).map((r) => r.dmg)) - 1;
+    // standing in a 灵阵师 circle (every circle's inBuff, the biggest)
+    const circle = Math.max(0, ...[...JSON.stringify(B.rune).matchAll(/"inBuff":\s*([\d.]+)/g)].map((m) => Number(m[1])));
+    expect(circle).toBeGreaterThan(0);
+    // 连斩心得 has no cap (BACKLOG 81): one stack for each skill the 剑圣 has (the four base skills and the branch's own)
+    const chain = (B.saint.core.chain as { step: number }).step * (Object.keys(D.skills).length + Object.keys(B.saint.skills).length);
+    let worst = 0;
+    for (const branch of ['blood', 'rune', 'saint', null] as const) {
+      const s = heroStats({ lv: LV, cls: 'swordsman', branch, gear });
+      const vuln = (D.status.poison.vuln ?? 0) * faithPower(s.fai) + D.status.break.vuln * faithPower(s.fai);
+      const up = rage + circle + chain + vuln;
+      for (const [atk, main] of [[s.patk, s.str], [s.matk, s.int]]) {
+        const n = directDmg({ mult: top, atk, main: mainK(main), crit: s.critDmg, up, def: 0, lv: LV });
+        worst = Math.max(worst, n);
+      }
+    }
+    expect(worst).toBeGreaterThan(10000); // the check is not trivially passing: it is a 5-digit number
+    console.log(`biggest hero hit: ${worst}`);
+    expect(worst, `biggest hero hit ${worst}`).toBeLessThan(CAP);
+  });
+
+  it('the hardest boss hit on a hero with no defense is under 100000 too', () => {
+    const D = W.D;
+    let worst = 0;
+    for (const b of Object.values(D.bosses as Record<string, { lv: number; atk: number; attacks: Record<string, unknown> }>)) {
+      const top = Math.max(...mults(b.attacks));
+      worst = Math.max(worst, directDmg(monTerms({ atk: b.atk, lv: b.lv } as Parameters<typeof monTerms>[0], top, { kind: 'dummy', pdef: 0, mdef: 0 })));
+    }
+    expect(worst).toBeGreaterThan(0);
+    console.log(`biggest boss hit: ${worst}`);
+    expect(worst, `biggest boss hit ${worst}`).toBeLessThan(CAP);
+  });
+});

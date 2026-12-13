@@ -142,6 +142,15 @@ describe('the one place', () => {
       src.split('\n').forEach((l, i) => { if (atkTimesMult.test(l) || /rnd\(0\.9\d?, 1\.0\d?\)/.test(l)) bad.push(`${f}:${i + 1}`); });
     }
     expect(bad).toEqual([]);
+    // BACKLOG 74: the same scan over the rest of src (ui, render, the debug hook) and the balance and dojo scripts
+    const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : /\.(ts|mjs|js)$/.test(e.name) ? [join(d, e.name)] : []));
+    const rest = [...walk(join(__dirname, '../../src')).filter((f) => !f.includes(`${join('src', 'logic')}`)), ...walk(join(__dirname, '../../scripts'))];
+    expect(rest.length).toBeGreaterThan(20);
+    for (const f of rest) readFileSync(f, 'utf8').split('\n').forEach((l, i) => { if (atkTimesMult.test(l) || /rnd\(0\.9\d?, 1\.0\d?\)/.test(l)) bad.push(`${f}:${i + 1}`); });
+    expect(bad).toEqual([]);
+    // hits, DoT ticks and the 修炼场 statistics take their numbers from damage.ts (the bots only press keys, so their hits
+    // are combat.ts hits)
+    for (const f of ['combat.ts', 'afflict.ts', 'dojoStats.ts']) expect(readFileSync(join(dir, f), 'utf8'), f).toMatch(/from '\.\/damage'/);
     // and the formula file does have it
     expect(readFileSync(join(dir, 'damage.ts'), 'utf8')).toMatch(/x\.mult \* x\.atk/);
   });
