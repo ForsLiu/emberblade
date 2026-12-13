@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { collectErrors, cutInvitation, departTo, newMobilePage, openGame, pickMaster, SHOTS, VIEWPORTS } from './helpers';
+import { collectErrors, cutInvitation, departTo, leaveTrain, newMobilePage, openGame, pickMaster, SHOTS, VIEWPORTS } from './helpers';
 
 // BACKLOG 06: every scene is reached by clicking real buttons, title → … → credits → title.
 // The fights themselves are skipped with the debug hook (jump to the boss room, clear it, auto-walk through the door).
@@ -94,8 +94,8 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPO
     await expect(page.locator('#rLine')).toContainText('灰烬林');
     await expect(page.locator('#rNext')).toHaveText('回落星镇');
     await press('#rNext');
-    // 灰烬林's first clear leads to the 训练场 (BACKLOG 49); 发条矿场 waits for a master (BACKLOG 49b)
-    await pickMaster(page, 'blood', tap);
+    // 灰烬林's first clear leads to the 训练场 (BACKLOG 49); before 黄铜大厅 its door leads back to 落星镇 (BACKLOG 89)
+    await leaveTrain(page);
 
     await press('#ovTown button[data-act="depart"]');
     await expectOpen(page, [true, true, true, true, false]);
@@ -115,7 +115,10 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPO
     await clearRoom(page);
     await expect(page.locator('#rLine')).toContainText('黄铜大厅');
     await expect(page.locator('#rNext')).toHaveText('回落星镇');
+    // at Lv 20 the 训练场 and 拜师 come first, then the gate (BACKLOG 89)
+    const toTrain = (await page.locator('#rNext').getAttribute('data-act')) === 'trainGate';
     await press('#rNext');
+    if (toTrain) await pickMaster(page, 'blood', tap, '', 'gate');
     await cutInvitation(page);
     for (let i = 0; i < 2; i++) {
       await expect(page.locator('#ovStory')).toHaveClass(/show/, { timeout: 40_000 });

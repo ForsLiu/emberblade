@@ -27,7 +27,7 @@ import { drawBubble, drawGuideBubble } from './bubble';
 import { drawBackdrop, townInfo } from './town';
 import { drawGateBG } from './gate';
 import { drawDojoBG } from './dojo';
-import { drawPickRing, drawTrainBG } from './train';
+import { drawPickRing, drawTrainBG, drawTrainSign } from './train';
 import { gateLook } from '../logic/gate';
 import { ui } from '../ui/uiState';
 
@@ -151,5 +151,5 @@ export function render(): void {
   cx.drawImage(buf, view.x0, 0, view.w, VH, 0, top, cv.width, cv.height - top);
   if (game.mode !== 'title') drawHUD();
   if (game.showBoxes && game.mode !== 'title') drawFrameData();
-  drawNums(); drawBubble(cam); drawBanner(); drawCard(); drawBossArrow();
+  drawNums(); if (game.train) drawTrainSign(cam); drawBubble(cam); drawBanner(); drawCard(); drawBossArrow(); // the 训练场 board's words (BACKLOG 89)
 }

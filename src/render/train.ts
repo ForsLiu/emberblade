@@ -10,6 +10,8 @@ import { clamp } from '../logic/util';
 import type { Mon } from '../logic/types';
 import { g, px, ell, drawTo } from './gfx';
 import { drawDojoBG } from './dojo';
+import { view } from './screen';
+import { T } from './hud';
 
 const WOOD = '#6b4a2e', WOOD_L = '#8a6340', WOOD_D = '#4a321e', IRON = '#4a4a55';
 /** 乌尔夫: blood red tattoos, wolf pelt in stone-wall grey and deep indigo, wood-brown belts, red bandages. */
@@ -37,11 +39,15 @@ function sign(cam: number): void {
   const x = Math.round(STORY.train.sign - cam), y = ROOM.top + 4; if (x < -200 || x > VW + 60) return;
   px(x - 1, y - 22, 3, 22, WOOD_D); px(x - 11, y - 30, 22, 12, WOOD); px(x - 11, y - 30, 22, 1, WOOD_L); px(x - 11, y - 19, 22, 1, WOOD_D);
   for (let i = 0; i < 3; i++) px(x - 8, y - 27 + i * 3, 16 - i * 4, 1, '#2a2018'); // scratched lines on the board
-  g.save(); g.font = '10px system-ui, sans-serif'; g.textAlign = 'right'; g.textBaseline = 'middle';
-  const t = TXT.trainSign, w = Math.ceil(g.measureText(t).width) + 8, ty = y - 42;
-  g.globalAlpha = 0.78; g.fillStyle = '#1a1420'; g.fillRect(x + 11 - w, ty - 7, w, 14); g.globalAlpha = 1;
-  g.fillStyle = '#efe6d2'; g.fillText(t, x + 7, ty);
-  g.restore();
+}
+/**
+ * The board's words, in small print over the scene at screen resolution (like the bubbles, so they stay sharp on any
+ * screen), right-aligned to the board's right edge so they stay clear of the door.
+ */
+export function drawTrainSign(cam: number): void {
+  if (!signUp()) return;
+  const x = Math.round(STORY.train.sign - cam) - view.x0, y = view.top + ROOM.top + 4 - 38; if (x < -200 || x > view.w + 200) return;
+  T(TXT.trainSign, x + 11, y, Math.max(7, 9 / view.css), '#efe6d2', 'right', 700);
 }
 
 /** The 训练场 backdrop: the yard (sky, rooftops, beacon tower, fence with lamps, weapon racks, sand), the door and the board. */

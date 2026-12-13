@@ -1,6 +1,12 @@
 import { test, expect, type Page } from '@playwright/test';
-import { collectErrors, cutInvitation, departTo, keepInvitation, newMobilePage, openGame, pickMaster, SHOTS, wearFromBag, tryMasters, VIEWPORTS, walkTo } from './helpers';
+import { collectErrors, cutInvitation, departTo, keepInvitation, leaveTrain, newMobilePage, openGame, pickMaster, SHOTS, wearFromBag, tryMasters, VIEWPORTS, walkTo } from './helpers';
 
+// BACKLOG 89 — 拜师 moved to the end of chapter 1 (SPEC M3.6 5.): after 灰烬林 the 训练场 is for trying only (real keys walk
+// up to the three masters and cast the skill each lends; the board by the door is up; the door leads back to 落星镇, no
+// 拜师 panel); 发条矿场 opens with no branch; 黄铜大厅's first clear at Lv 20 leads to the 训练场 (乌尔夫: m36.ready), the
+// door opens 拜师, after picking the door leads to the gate scene. Below Lv 20 there the gate comes first, then one replay
+// of 黄铜大厅 with the real buttons and 拜师 from 落星镇's 训练场 button. Before 拜师 the three skills the levels teach (裂骨斩,
+// 冰魂阵, 拔刀术) were each used; 拜师 at Lv 20–21. The 训练场 leg counts in the maxLock checks as before.
 // BACKLOG 74 — the M3.5 gate (SPEC “M3.5 验收·自动”, first item) on top of the M3 run below: below a dungeon's entry
 // level the real buttons replay the highest open one, at most once per dungeon; back in 落星镇 after every trip the real
 // equipment panel puts on the best piece per slot (highest 档位, then grade, then enhance; at least one slot other than
@@ -25,11 +31,11 @@ import { collectErrors, cutInvitation, departTo, keepInvitation, newMobilePage, 
 const EIGHT = ['hock', 'bruno', 'tilly', 'harold', 'finn', 'lyra', 'grin', 'toby'];
 const SKILLS = ['rise', 'arc', 'meteor', 'spin']; // 挑天斩, 弧光斩, 坠星斩, 旋刃 (data/skills.json; by id since BACKLOG 83)
 const MAX_LOCK = 3;
-/** Each branch's two skills by id (BACKLOG 83: no longer fixed on Q and W; the bots find them on the bar). */
-const BRANCH_SKILLS: Record<string, string[]> = { blood: ['cleave', 'bloodRush'], rune: ['iceCircle', 'requiem'], saint: ['draw', 'rift'] };
-const BRANCH_MIN_USES = 3;
+/** The basic branch skills the levels teach (BACKLOG 85): each used before 拜师 (BACKLOG 89; the star cores' three are logged, BACKLOG 100 checks them). */
+const BASIC_SKILLS = ['cleave', 'iceCircle', 'draw'];
 const MAX_REPLAYS = 1; // per dungeon, for the level (SPEC M3.5 验收)
-const LV_END = [19, 21];
+/** The level at 拜师 (SPEC M3.6 验收: 20 to 21) and at the end. */
+const LV_PICK = [20, 21];
 
 const st = (page: Page) => page.evaluate(() => window.__game.state());
 const snap = (page: Page) => page.evaluate(() => {
@@ -289,11 +295,12 @@ for (const { tag, vp, tap, seed, name, sit, letter, branch } of RUNS) {
     await expect(page.locator('#rLine')).toContainText('灰烬林');
     await expect(page.locator('#rNext')).toHaveText('回落星镇');
     await press('#rNext');
-    // 训练场 (BACKLOG 49b): not the menu but the yard; 发条矿场 is locked until a master is picked
+    // 训练场 (BACKLOG 89): not the menu but the yard, for trying only: 凯瑟琳 says 拜师 waits, the board says so, the door leads home
+    await expect.poll(() => page.evaluate(() => window.__game.save.flags.seen), { timeout: 10_000 }).toContain('m36.wait');
     await tryMasters(page, tap);
-    await pickMaster(page, branch, tap, `${tag}_full`);
-    legs.push(await leg(page, '训练场'));
-    await expect(page.locator('#bTrain')).toBeHidden();
+    await leaveTrain(page, `${tag}_full`);
+    legs.push(await leg(page, '训练场（试招）'));
+    await expect(page.locator('#bTrain')).toBeVisible(); // until 拜师 (SPEC M3.6 5.)
     await wearBest(page, tap);
 
     // 蒂莉's stall (lit in 灰烬林): sell a spare piece, buy it back — gold and bag exactly as before
@@ -349,7 +356,8 @@ for (const { tag, vp, tap, seed, name, sit, letter, branch } of RUNS) {
     await expect(page.locator('#townMeta')).toHaveText(townText!);
     expect(await snap(page)).toEqual(before);
 
-    // 4) 发条矿场, opened by 灰烬林 and the master: Lv 13 usually means one more 灰烬林 first (BACKLOG 61); cleared, 格林 lit
+    // 4) 发条矿场, opened by 灰烬林 with no master (BACKLOG 89): Lv 13 usually means one more 灰烬林 first (BACKLOG 61); cleared, 格林 lit
+    expect(await page.evaluate(() => window.__game.save.branch)).toBeNull();
     grind.push(...await levelFor(page, 3, tap, legs, tag));
     await departTo(page, 3, tap);
     await autoClear(page, 420_000, 'walk');
@@ -383,6 +391,8 @@ for (const { tag, vp, tap, seed, name, sit, letter, branch } of RUNS) {
     await expect(page.locator('#rLine')).toContainText('黄铜大厅');
     expect((await st(page)).flags.rescued.toby, '托比 rescued').toBe(true);
     await expect(page.locator('#rNext')).toHaveText('回落星镇');
+    const lvAt5 = (await st(page)).lv;
+    await expect(page.locator('#rNext')).toHaveAttribute('data-act', lvAt5 >= 20 ? 'trainGate' : 'gate');
     await press('#rNext');
 
     // all eight lit, one dungeon at a time: the per-dungeon lit counts add up to 8, every skill used at least once
@@ -390,11 +400,15 @@ for (const { tag, vp, tap, seed, name, sit, letter, branch } of RUNS) {
     for (const who of EIGHT) expect(rescued[who], `${who} lit`).toBe(true);
     expect(legs.reduce((n, l) => n + l.lit, 0), JSON.stringify(legs.map((l) => [l.where, l.litWho]))).toBe(8);
     for (const k of SKILLS) expect(legs.reduce((n, l) => n + (l.uses[k] || 0), 0), `skill ${k} used`).toBeGreaterThanOrEqual(1);
-    // the branch skills over the two dungeons after 拜师 (every visit to 发条矿场 counts)
-    const late = legs.filter((l) => l.where.startsWith('发条矿场') || l.where === '黄铜大厅');
-    for (const k of BRANCH_SKILLS[branch]) {
-      const n = late.reduce((a, l) => a + (l.uses[k] || 0), 0);
-      expect(n, `${branch} ${k} used over 发条矿场 and 黄铜大厅`).toBeGreaterThanOrEqual(BRANCH_MIN_USES);
+    // before 拜师 the basic skills the levels teach were used, whatever the branch to come (SPEC M3.6 4.)
+    for (const k of BASIC_SKILLS) expect(legs.reduce((a, l) => a + (l.uses[k] || 0), 0), `${k} used before 拜师`).toBeGreaterThanOrEqual(1);
+
+    // 黄铜大厅's first clear at Lv 20: straight into the 训练场 (乌尔夫: m36.ready), 拜师, then the door leads to the gate
+    let lvPick = lvAt5;
+    if (lvAt5 >= 20) {
+      await expect.poll(() => page.evaluate(() => window.__game.save.flags.seen), { timeout: 10_000 }).toContain('m36.ready');
+      await pickMaster(page, branch, tap, `${tag}_full`, 'gate');
+      legs.push(await leg(page, '训练场（拜师）'));
     }
 
     // 镇门「请帖」: real keys walk up; real attacks cut the letter down, or a real jump under it keeps it
@@ -412,17 +426,34 @@ for (const { tag, vp, tap, seed, name, sit, letter, branch } of RUNS) {
     await press('#ovCredits button[data-act="title"]');
     await expect(page.locator('#ovTitle')).toHaveClass(/show/);
     await expect(page.locator('#tLogo')).toHaveText('坠星');
+    // below Lv 20 at 黄铜大厅: the gate came first; 继续 → one more 黄铜大厅 with the real buttons → 落星镇's 训练场 → 拜师 → 落星镇
+    if (lvAt5 < 20) {
+      await press('#tCont');
+      await expect(page.locator('#ovTown')).toHaveClass(/show/);
+      await expect(page.locator('#bTrain')).toBeVisible();
+      await departTo(page, 4, tap);
+      await autoClear(page, 480_000);
+      legs.push(await leg(page, '黄铜大厅（为拜师重打）'));
+      await expect(page.locator('#rNext')).toHaveAttribute('data-act', 'town');
+      await press('#rNext');
+      await expect(page.locator('#ovTown')).toHaveClass(/show/);
+      lvPick = (await st(page)).lv;
+      await press('#bTrain');
+      await pickMaster(page, branch, tap, `${tag}_full`, 'town');
+      legs.push(await leg(page, '训练场（拜师）'));
+      await expect(page.locator('#bTrain')).toBeHidden();
+    }
+    expect(lvPick, 'Lv at 拜师').toBeGreaterThanOrEqual(LV_PICK[0]);
+    expect(lvPick, 'Lv at 拜师').toBeLessThanOrEqual(LV_PICK[1]);
     const save = await page.evaluate(() => window.__game.save);
     expect([save.finished, save.flags.invitation, save.branch, save.cls]).toEqual([true, letter, branch, 'swordsman']);
     for (const who of EIGHT) expect(save.flags.rescued[who], `${who} lit in the save`).toBe(true);
-    // M3.5: the level at the end, every level-up counted in exactly one leg, a slot other than weapon and top worn
+    // the level at the end, every level-up counted in exactly one leg
     const lvEnd = (await st(page)).lv;
-    expect(lvEnd, `Lv at the end`).toBeGreaterThanOrEqual(LV_END[0]);
-    expect(lvEnd, `Lv at the end`).toBeLessThanOrEqual(LV_END[1]);
     expect(legs.reduce((n, l) => n + l.lvUps, 0), JSON.stringify(legs.map((l) => [l.where, l.lvUps]))).toBe(lvEnd - 1);
     const worn = (await st(page)).worn as Record<string, number>;
     expect(Object.entries(worn).filter(([k, v]) => k !== 'weapon' && k !== 'top' && v >= 0).length, 'a slot other than weapon and top').toBeGreaterThan(0);
-    console.log(`${tag} replays for levels: ${JSON.stringify(grind)}; Lv ${(await st(page)).lv}`);
+    console.log(`${tag} replays for levels: ${JSON.stringify(grind)}; Lv ${(await st(page)).lv}; Lv at 黄铜大厅 ${lvAt5}; Lv at 拜师 ${lvPick}`);
     console.log(`${tag} legs: ${JSON.stringify(legs.map((l) => ({ at: l.where, lit: l.litWho, lock: +l.maxLock.toFixed(2), lvUps: l.lvUps, learned: l.learned, uses: l.uses })))}`);
     expect(errors).toEqual([]);
     await ctx.close();

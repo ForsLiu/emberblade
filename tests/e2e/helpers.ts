@@ -174,12 +174,14 @@ export async function pressSkill(page: Page, id: string, tap: boolean): Promise<
   if (!(await page.locator(`.b[data-k="${id}"]`).count())) await page.locator('#bFlip').tap();
   await page.locator(`.b[data-k="${id}"]`).tap();
 }
-/** The first branch skill on the skill bar now (near a master in the 训练场: the lent branch's), or null. */
+/** The first branch skill on the skill bar now, or null. */
 export const branchOnBar = (page: Page): Promise<string | null> => page.evaluate(() => { const G = window.__game; return G.bar().find((k: string | null) => !!k && G.D.skills[k].school !== 'common') ?? null; });
+/** The skill a master lends on the skill bar now (near a master in the 训练场, SPEC M3.6 5.), or null. */
+export const lentOnBar = (page: Page): Promise<string | null> => page.evaluate(() => { const G = window.__game; return G.bar().find((k: string | null) => !!k && 'master' in G.D.skills[k].from) ?? null; });
 
 /**
- * 训练场 (BACKLOG 49b): real arrow keys walk up to 乌尔夫, 莫甘 and 凯瑟琳 in turn and that branch's first skill on the bar,
- * pressed for real (the touch button when `tap`), hits each one's post; resolves once all three said why they came.
+ * 训练场 (BACKLOG 49b; BACKLOG 89): real arrow keys walk up to 乌尔夫, 莫甘 and 凯瑟琳 in turn and the skill that master
+ * lends (put on the bar for a while), pressed for real (the touch button when `tap`); resolves once all three said why they came.
  */
 export async function tryMasters(page: Page, tap: boolean): Promise<void> {
   await expect.poll(async () => !!(await trainSt(page))).toBe(true);
@@ -188,16 +190,35 @@ export async function tryMasters(page: Page, tap: boolean): Promise<void> {
     await walkTo(page, m.x + 10, post.y);
     await expect.poll(async () => (await trainSt(page)).near).toBe(who);
     await page.evaluate(() => { window.__game.hero.face = 1; });
-    await pressSkill(page, (await branchOnBar(page))!, tap);
+    await pressSkill(page, (await lentOnBar(page))!, tap);
     await expect.poll(() => page.evaluate(() => window.__game.save.flags.seen), { timeout: 10_000 }).toContain(`m3.${who}.why`);
   }
 }
 
 /**
- * 训练场 (BACKLOG 49b): real arrow keys walk into the door, the 拜师 panel opens; the real buttons pick `branch` and confirm;
- * after the change of outfit real arrow keys walk into the door again, back to 落星镇. `shot`: screenshot name prefix.
+ * 训练场 before 拜师 can happen (BACKLOG 89): the board by the door is up; real arrow keys walk into the door and it leads
+ * straight back to 落星镇 (no 拜师 panel). `shot`: screenshot name prefix.
  */
-export async function pickMaster(page: Page, branch: 'blood' | 'rune' | 'saint', tap: boolean, shot = ''): Promise<void> {
+export async function leaveTrain(page: Page, shot = ''): Promise<void> {
+  await expect.poll(async () => !!(await trainSt(page))).toBe(true);
+  expect((await trainSt(page)).sign).toBe(true);
+  if (shot) {
+    await walkTo(page, 900, 222);
+    await page.waitForTimeout(200); await page.screenshot({ path: `${SHOTS}/${shot}_train_sign.png` });
+  }
+  await page.keyboard.down('ArrowRight');
+  await expect(page.locator('#ovTown')).toHaveClass(/show/, { timeout: 30_000 });
+  await page.keyboard.up('ArrowRight');
+  await expect(page.locator('#ovPick')).not.toHaveClass(/show/);
+  expect(await page.evaluate(() => window.__game.save.branch)).toBeNull();
+}
+
+/**
+ * 训练场 (BACKLOG 49b): real arrow keys walk into the door, the 拜师 panel opens; the real buttons pick `branch` and confirm;
+ * after the change of outfit real arrow keys walk into the door again: back to 落星镇, or on to the gate scene after
+ * 黄铜大厅's first clear (`then` 'gate', BACKLOG 89). `shot`: screenshot name prefix.
+ */
+export async function pickMaster(page: Page, branch: 'blood' | 'rune' | 'saint', tap: boolean, shot = '', then: 'town' | 'gate' = 'town'): Promise<void> {
   const press = (sel: string) => (tap ? page.tap(sel) : page.click(sel));
   await expect.poll(async () => !!(await trainSt(page))).toBe(true);
   await page.keyboard.down('ArrowRight');
@@ -215,6 +236,7 @@ export async function pickMaster(page: Page, branch: 'blood' | 'rune' | 'saint',
   await expect.poll(async () => (await trainSt(page)).lock, { timeout: 5_000 }).toBe(0);
   if (shot) { await page.waitForTimeout(300); await page.screenshot({ path: `${SHOTS}/${shot}_pick_after.png` }); }
   await page.keyboard.down('ArrowRight');
-  await expect(page.locator('#ovTown')).toHaveClass(/show/, { timeout: 30_000 });
+  if (then === 'town') await expect(page.locator('#ovTown')).toHaveClass(/show/, { timeout: 30_000 });
+  else await expect.poll(() => page.evaluate(() => !!window.__game.state().gate), { timeout: 30_000 }).toBe(true);
   await page.keyboard.up('ArrowRight');
 }

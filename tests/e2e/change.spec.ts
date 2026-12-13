@@ -16,7 +16,7 @@ for (const [tag, vp] of [['d', VIEWPORTS.desktop], ['l', VIEWPORTS.landscape], [
     const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: tap ? 3 : 1, hasTouch: tap, isMobile: tap }), page = await ctx.newPage();
     const errors = collectErrors(page, tag + ' ');
     await openGame(page);
-    await page.evaluate(() => { localStorage.clear(); const G = window.__game; Object.assign(G.save, { cleared: 3, lv: 13, started: true, branch: null, name: '阿星' }); G.goto('town'); });
+    await page.evaluate(() => { localStorage.clear(); const G = window.__game; Object.assign(G.save, { cleared: 5, lv: 20, started: true, branch: null, name: '阿星' }); G.goto('town'); }); // 拜师 needs 黄铜大厅 and Lv 20 (BACKLOG 89)
     await expect(page.locator('#ovTown')).toHaveClass(/show/);
     await expect(page.locator('#ovTown button[data-act="dojo"]')).toBeVisible();
     await expect(page.locator('#ovTown button[data-act="dojo"]')).toHaveText('修炼场');
