@@ -88,6 +88,10 @@ export function branchPick(h: Hero): SkillKey | null {
     // 连斩心得: not the same branch skill twice running while another skill is ready
     const ok = (k: SkillKey) => ready(h, k) && (k !== lastSkill() || !knownSkills().some((o) => o !== k && skillOk(h, o)));
     const near = inFront(h, 0, Infinity, 24).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0], d = near ? Math.abs(near.x - h.x) : Infinity;
+    // 轮斩 (BACKLOG 96, 修炼场 only) whenever ready with an enemy in its first turn's reach; 流光连斩 into `crowd` or more within `reach` px
+    const wr = bot('wheel', 'reach'), fr = bot('flurry', 'reach');
+    if (wr !== undefined && ok('wheel') && inFront(h, 0, wr, skillSpec('wheel')?.turns?.[0].box[2] ?? 0).length) return 'wheel';
+    if (fr !== undefined && ok('flurry') && inFront(h, 0, fr, skillSpec('flurry')?.multi?.box[2] ?? 0).length >= (bot('flurry', 'crowd') ?? Infinity)) return 'flurry';
     const W2 = skillSpec('rift')?.wave, far = bot('rift', 'far');
     // 裂空波 at a far target, or into a row of enemies in its line
     if (W2 && near && ok('rift') && ((far !== undefined && d > far && d <= W2.range) || inFront(h, 0, W2.range, W2.depth ?? 18).length >= (bot('rift', 'crowd') ?? Infinity))) return 'rift';

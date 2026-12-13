@@ -12,7 +12,8 @@ export const Box = z.tuple([num, num, num, num, num]);
 /** The ailments of data/status.json (SPEC M3 4.); keep in step with its keys. */
 export const AIL = z.enum(['slow', 'freeze', 'bind', 'bleed', 'burn', 'poison', 'break']);
 /** `status` (BACKLOG 86): a hero hit that lands also puts that ailment on the target (裂骨斩's bleed). */
-export const hitFields = { mult: opt, knock: opt, lift: opt, stun: opt, stop: opt, shake: opt, heavy: z.boolean().optional(), pct: num.min(0).max(1).optional(), status: AIL.optional() };
+/** `critStatus` (BACKLOG 96): a hero crit with this hit puts that ailment on (轮斩's 太刀 turn; logic/saint.ts weaponCrit). */
+export const hitFields = { mult: opt, knock: opt, lift: opt, stun: opt, stop: opt, shake: opt, heavy: z.boolean().optional(), pct: num.min(0).max(1).optional(), status: AIL.optional(), critStatus: AIL.optional() };
 export const HitSpec = z.object(hitFields);
 export const MeleeHit = z.object({ t: num, box: Box, ...hitFields });
 /** `once`: each enemy is hit at most once per cast (饮血突进, BACKLOG 46). */

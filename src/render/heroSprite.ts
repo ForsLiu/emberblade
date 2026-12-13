@@ -5,6 +5,7 @@ import { frenzyBuff } from '../logic/frenzy';
 import { possessBuff } from '../logic/possess';
 import type { CircleKind } from '../logic/rune';
 import { heroWeapon } from '../logic/saint';
+import { wheelTurnT, wheelWeapon } from '../logic/wheel';
 import { lookBranch } from '../logic/branch';
 import { saintBack, saintCoat, saintSword } from './saint';
 import { clamp } from '../logic/util';
@@ -15,7 +16,7 @@ import { drawCharge } from './draw';
 interface Pose { lean: number; bob: number; crouch: number; legA: number; legB: number; arm: number; rot: number; spin: boolean; speed: number; ball?: boolean }
 /** Sword arm angle [wind-up, follow-through] per move (剑圣's 拔刀术 a level thrust through the dash, 裂空波 a high wind-up brought down as the wave goes, BACKLOG 48). */
 // 夺血 (BACKLOG 88): no swing, the sword held back while the left hand reaches out (drawn in render/blood.ts)
-const SW: Record<string, [number, number]> = { frenzy: [0.6, 0.6], bloodLink: [0.6, 0.6], guillotine: [-2.4, 1.4], drain: [1.3, 1.3], cleave: [-2.6, 1.3], iceCircle: [-2.6, 1.3], bloodRush: [0.2, 0.2], requiem: [0.2, 0.2], draw: [0.05, 0.05], rift: [-2.5, 1.0], atk1: [-1.7, 0.9], atk2: [1.3, -1.1], atk3: [-2.3, 1.3], dash: [0.05, 0.05], air: [-0.8, 1.9], rise: [1.6, -1.95], arc: [1.1, -0.7], meteor: [-2.4, 1.4], back: [1.3, 1.3], spin: [0, 0] };
+const SW: Record<string, [number, number]> = { frenzy: [0.6, 0.6], bloodLink: [0.6, 0.6], guillotine: [-2.4, 1.4], drain: [1.3, 1.3], cleave: [-2.6, 1.3], iceCircle: [-2.6, 1.3], bloodRush: [0.2, 0.2], requiem: [0.2, 0.2], draw: [0.05, 0.05], rift: [-2.5, 1.0], wheel: [-2.4, 1.3], atk1: [-1.7, 0.9], atk2: [1.3, -1.1], atk3: [-2.3, 1.3], dash: [0.05, 0.05], air: [-0.8, 1.9], rise: [1.6, -1.95], arc: [1.1, -0.7], meteor: [-2.4, 1.4], back: [1.3, 1.3], spin: [0, 0] };
 
 function heroPose(h: Hero): Pose {
   const t = game.atime, p: Pose = { lean: 0, bob: 0, crouch: 0, legA: 0, legB: 0, arm: 0.95, rot: 0, spin: false, speed: Math.abs(h.vx) / 60 }, s = h.state;
@@ -26,7 +27,7 @@ function heroPose(h: Hero): Pose {
   else if (s === 'move' && h.move) {
     const d = h.move, k = h.mkey, tt = h.mt;
     const sw = SW[k as string] || [0.9, 0.9];
-    const ht = d.hits && d.hits[0] ? d.hits[0].t : d.wave ? d.wave.t : 0.1;
+    const ht = (k ? wheelTurnT(h) : null) ?? (d.hits && d.hits[0] ? d.hits[0].t : d.wave ? d.wave.t : 0.1); // 轮斩: each turn swings anew (BACKLOG 96)
     if (k === 'meteor') { p.arm = h.slammed ? sw[1] : sw[0]; p.crouch = h.slammed ? 3 : 0; }
     else { const u = clamp((tt - (ht - 0.05)) / 0.09, 0, 1); p.arm = sw[0] + (sw[1] - sw[0]) * u; }
     p.lean = k === 'dash' || k === 'draw' ? 5 : k === 'back' ? -4 : k === 'frenzy' ? -3 : (k === 'atk3' && tt > ht) ? 3 : 2;
@@ -34,6 +35,7 @@ function heroPose(h: Hero): Pose {
     if (k === 'back') { p.legA = -3; p.legB = 3; }
     if (k === 'air') { p.legA = 3; p.legB = -2; }
     if (k === 'spin') p.spin = true;
+    if (k === 'flurry') p.arm = 0.9 + Math.sin(tt * 45) * 1.5; // 流光连斩: the sword flashing back and forth (BACKLOG 96)
     // 前滚翻 (BACKLOG 75): tucked into a ball, one full forward turn over the move
     if (k === 'roll') { p.ball = true; p.rot = clamp(tt / d.dur, 0, 1) * Math.PI * 2; p.lean = 4; p.legA = 4; p.legB = 4; p.arm = 1.3; }
   }
@@ -49,7 +51,8 @@ function leg(x: number, by: number, stride: number, c: string): void { px(x, -13
 type Blade = 'jagged' | 'rune' | 'saint' | null;
 function sword(x: number, y: number, a: number, look: Blade = null, aura: CircleKind | null = null): void {
   g.save(); g.translate(x, y); g.rotate(a);
-  if (look === 'saint') { saintSword(heroWeapon() ?? 'great', game.atime); bladeAura(aura); g.restore(); return; } // 剑圣: whichever of the four weapons is in hand (BACKLOG 92)
+  if (look === 'saint') { saintSword((W.hero && wheelWeapon(W.hero)) ?? heroWeapon() ?? 'great', game.atime); // 轮斩 (BACKLOG 96): the turn's weapon
+    bladeAura(aura); g.restore(); return; } // 剑圣: whichever of the four weapons is in hand (BACKLOG 92)
   px(0, -1.5, 8, 3, '#2e2440'); px(7, -2, 3, 4, '#f0c09a'); px(9, -4, 2, 8, '#e0b04a');
   if (look === 'jagged') {
     // 血刃's jagged greatsword (docs/ART.md M3 落地): a row of teeth on the back, a blood-red groove along the blade

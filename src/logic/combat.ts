@@ -98,7 +98,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   if (fromHero && t.kind !== 'hero') possessMp(key); // 降灵's 瘟: MP back on every sword hit, the killing one too (BACKLOG 91)
   if (t.hp <= 0) { t.hp = 0; if (fromHero && t.kind !== 'hero') killBonus(key); if (t.kind === 'post') postDown(t, dir); else kill(t, dir); return true; }
   if (fromHero && h.status && t.kind !== 'hero') afflict(t as Mon, h.status, key); // 裂骨斩's bleed (BACKLOG 86)
-  if (fromHero && crit && t.kind !== 'hero') weaponCrit(t as Mon, key); // 太刀: a crit bleeds (BACKLOG 92)
+  if (fromHero && crit && t.kind !== 'hero') weaponCrit(t as Mon, key, h); // 太刀: a crit bleeds (BACKLOG 92); 轮斩's 太刀 turn (BACKLOG 96)
   if (fromHero && t.kind !== 'hero') possessHit(t as Mon, key); // 降灵's sword-hit effects (BACKLOG 91)
   if (t.kind === 'boss') {
     const M = bossOf(t);

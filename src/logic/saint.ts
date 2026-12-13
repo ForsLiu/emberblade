@@ -10,7 +10,7 @@ import { resetKnight } from './knight';
 import { resetPossess } from './possess';
 import { resetSwap } from './swap';
 import { afflict } from './afflict';
-import { branchData, isSkillKey, takesPassives } from './branch';
+import { branchData, isSkillKey, skillSpec, takesPassives } from './branch';
 import { branchTally } from './stats';
 import type { MoveSpec, WeaponId, WeaponSpec } from './data';
 import type { Hero, Mon } from './types';
@@ -67,9 +67,12 @@ export function weaponMove(key: string, d: MoveSpec): WeaponMove {
 /** The hit-stop a hero hit gets when its data writes none (logic/combat.ts). */
 export const HERO_STOP = 0.055;
 
-/** A crit from the hero (move `key`) on `t`: with a weapon that makes crits bleed (太刀), the target bleeds. */
-export function weaponCrit(t: Mon, key: string): void {
-  const st = core()?.weapons?.[S.weapon]?.critStatus;
+/**
+ * A crit from the hero (move `key`, hit `h`) on `t`: with a weapon that makes crits bleed (太刀), the target bleeds. A skill
+ * with turns (轮斩, BACKLOG 96) goes by each turn's own weapon (the hit's `critStatus`), not the one in hand.
+ */
+export function weaponCrit(t: Mon, key: string, h?: { critStatus?: WeaponSpec['critStatus'] }): void {
+  const st = h?.critStatus ?? (skillSpec(key)?.turns ? undefined : core()?.weapons?.[S.weapon]?.critStatus);
   if (st && takesPassives(key) && !t.dead) afflict(t, st, key);
 }
 
@@ -81,10 +84,17 @@ function expire(life: number): void {
 
 /** A skill `k` was cast (换剑: when a weapon is picked): 连斩心得 stacks (a different skill within `gap` s of the last). */
 export function saintCast(_h: Hero, k: string): void {
+  if (skillSpec(k)?.turns) return; // 轮斩 stacks per turn (saintTurn)
+  stack(k, k);
+}
+/** 轮斩 (BACKLOG 96): its turn with weapon `w` began; each turn counts as a different skill (one cast, one stack per turn). */
+export function saintTurn(k: string, w: WeaponId): void { S.flash = game.atime + 0.15; stack(k, `${k}:${w}`); } // the sheaths flash as each weapon comes out (docs/ART.md)
+/** Skill `k` (counted as `as`) adds a stack when it differs from the last within `gap` s; its hits use the stacks from then on. */
+function stack(k: string, as: string): void {
   const C = core(); if (!C?.chain || !isSkillKey(k) || !takesPassives(k)) return; // another branch's skill: no stack (SPEC M3.6 6.)
   expire(C.chain.life);
-  if (k !== S.last && (S.last === null || game.atime - S.lastT <= C.chain.gap)) { S.born.push(game.atime); S.chain = S.born.length; }
-  S.last = k; S.lastT = game.atime; S.at[k] = S.chain;
+  if (as !== S.last && (S.last === null || game.atime - S.lastT <= C.chain.gap)) { S.born.push(game.atime); S.chain = S.born.length; }
+  S.last = as; S.lastT = game.atime; S.at[k] = S.chain;
   branchTally.maxChain = Math.max(branchTally.maxChain, S.chain);
 }
 
