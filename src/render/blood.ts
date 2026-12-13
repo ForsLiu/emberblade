@@ -2,6 +2,7 @@
 // crack 裂骨斩 leaves on the ground.
 import { rageTier } from '../logic/blood';
 import { drainBuff, grabNow } from '../logic/drain';
+import { skillSpec } from '../logic/branch';
 import { game } from '../logic/state';
 import { VH } from '../logic/consts';
 import { W } from '../logic/state';
@@ -50,7 +51,7 @@ export function drawDrain(cam: number): void {
   const h = W.hero; if (!h) return;
   // the left arm reaches out with a blood-red hand of light, caught or not (docs/ART.md 夺血: 主角伸出左手)
   if (h.state === 'move' && h.mkey === 'drain') {
-    const reach = Math.min(1, h.mt / 0.12), ax = Math.round(h.x - cam + h.face * 3), ay = Math.round(h.y - h.z - 26), hx = ax + h.face * Math.round(4 + 10 * reach);
+    const reach = Math.min(1, h.mt / (skillSpec('drain')?.grab?.t ?? 0.12)), ax = Math.round(h.x - cam + h.face * 3), ay = Math.round(h.y - h.z - 26), hx = ax + h.face * Math.round(4 + 10 * reach);
     g.fillStyle = '#20141a'; g.fillRect(Math.min(ax, hx), ay, Math.abs(hx - ax) + 1, 2); // the sleeve-dark forearm
     g.globalAlpha = 0.7; g.fillStyle = BLOOD; g.fillRect(hx - 2, ay - 2, 4, 5);
     for (let i = 0; i < 3; i++) g.fillRect(hx + h.face * 2, ay - 2 + i * 2, h.face * 2, 1);
