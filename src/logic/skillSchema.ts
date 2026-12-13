@@ -67,7 +67,8 @@ export const Skill = SkillSpec.extend({
    * and `drain` of max HP lost every `tick` s (down to 1; 信仰 does not make the drain or the defense cut stronger).
    */
   buff: z.object({ time: num.positive(), str: num.positive().optional(), dmg: num.min(0).optional(), aspd: num.min(0).optional(), cspd: num.min(0).optional(),
-    ms: num.min(0).optional(), def: prob.optional(), drain: prob.optional(), tick: num.positive().optional() }).optional(),
+    ms: num.min(0).optional(), def: prob.optional(), drain: prob.optional(), tick: num.positive().optional() })
+    .refine((b) => b.drain === undefined || b.tick !== undefined, '有 drain 就要写 tick').optional(),
 });
 /**
  * data/skillbar.json: the key codes of the 14 slots (A S D F G H Q W E R T Y Ctrl Alt), their labels, the desktop rows

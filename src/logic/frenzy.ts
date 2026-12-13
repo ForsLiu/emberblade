@@ -11,6 +11,7 @@ import { hitTarget } from './combat';
 import { faithPower, faithTime } from './damage';
 import { heroStats } from './heroStats';
 import { skillSpec } from './branch';
+import { rangeK } from './pace';
 import { statusOf } from './status';
 import { tierOf } from './afflict';
 import { payCost } from './ways';
@@ -28,7 +29,7 @@ export interface FrenzyBuff { time: number; dmg: number; aspd: number; cspd: num
 export function frenzyOf(s: Pick<SkillSpec, 'buff'> | undefined, fai = heroStats().fai): FrenzyBuff | null {
   const b = s?.buff; if (!b || b.drain === undefined) return null;
   const p = faithPower(fai);
-  return { time: faithTime(b.time, fai), dmg: (b.dmg ?? 0) * p, aspd: (b.aspd ?? 0) * p, cspd: (b.cspd ?? 0) * p, ms: (b.ms ?? 0) * p, def: b.def ?? 0, drain: b.drain, tick: b.tick ?? 0.5 };
+  return { time: faithTime(b.time, fai), dmg: (b.dmg ?? 0) * p, aspd: (b.aspd ?? 0) * p, cspd: (b.cspd ?? 0) * p, ms: (b.ms ?? 0) * p, def: b.def ?? 0, drain: b.drain, tick: b.tick! }; // the schema wants `tick` with `drain`
 }
 
 /** The buff on now: what it gives, seconds left, time since the last drain tick; `cast`: the hero move whose roar has gone off. */
@@ -63,9 +64,12 @@ export const frenzyBuff = (): (FrenzyBuff & { left: number }) | null => { const 
 /** HP one drain tick takes at the hero's max HP now. */
 export const frenzyTickHp = (h: Hero, f: Pick<FrenzyBuff, 'drain'>): number => h.maxHp * f.drain;
 
-/** Enemies the roar reaches: within `range` px ahead or behind, `depth` px of the row; not dead, props, or invincible. */
-function inReach(h: Hero, p: NonNullable<SkillSpec['pull']>): Mon[] {
-  return W.ents.filter((m) => !m.dead && !(inert(m.kind) && m.kind !== 'dummy') && statusOf(m) !== 'inv' && Math.abs(m.x - h.x) <= p.range && Math.abs(m.y - h.y) <= p.depth);
+/**
+ * Enemies the roar reaches: within `range` px ahead or behind, `depth` px of the row, both × skill range `big`
+ * (docs/GROWTH.md: the reach grows, the drag distance does not); not dead, props, or invincible.
+ */
+function inReach(h: Hero, p: NonNullable<SkillSpec['pull']>, big: number): Mon[] {
+  return W.ents.filter((m) => !m.dead && !(inert(m.kind) && m.kind !== 'dummy') && statusOf(m) !== 'inv' && Math.abs(m.x - h.x) <= p.range * big && Math.abs(m.y - h.y) <= p.depth * big);
 }
 
 /** How far toward the hero enemy `m` is dragged: a mob in full, an elite × `elite`, a boss × `boss` (修炼场 posts by size; trial posts never). */
@@ -78,15 +82,17 @@ const pullK = (m: Mon, p: NonNullable<SkillSpec['pull']>): number => {
 export function frenzyMove(h: Hero, t: number): void {
   const k = h.mkey as SkillKey | null, s = k ? skillSpec(k) : undefined, p = s?.pull; if (!s || !p || !k || F.cast === h.cast || t < p.t) return;
   F.cast = h.cast; F.k = k;
-  for (const m of inReach(h, p)) {
+  const big = rangeK(k);
+  for (const m of inReach(h, p, big)) {
     const want = h.x + h.face * p.stop - m.x, step = Math.sign(want) * Math.min(Math.abs(want), p.dist * pullK(m, p));
-    m.vx = 0; m.vy = 0; // dragged, not walking or sliding on
-    if (p.slide > 0) slides.push({ m, from: m.x, to: m.x + step, t: 0, dur: p.slide }); else m.x += step; // slides in (docs/ART.md 暴走: 跟着往里滑)
+    // one that is not dragged (a boss, the trial post) keeps going as it was: only the hit
+    if (step !== 0) { m.vx = 0; m.vy = 0; } // dragged, not walking or sliding on
+    if (step === 0) { /* nothing to slide */ } else if (p.slide > 0) slides.push({ m, from: m.x, to: m.x + step, t: 0, dur: p.slide }); else m.x += step; // slides in (docs/ART.md 暴走: 跟着往里滑)
     hitTarget(h, m, { mult: p.mult, stun: p.stun, knock: 0 }, m.x, k);
     for (let i = 0; i < 3; i++) W.parts.push({ t: 'ember', x: m.x + rnd(-4, 4), y: m.y, z: m.z + rnd(6, 20), vx: -Math.sign(step || m.x - h.x) * rnd(20, 50), vz: rnd(-5, 10), life: 0.3, max: 0.3, size: 2, col: BLOOD });
   }
   const b = frenzyOf(s); if (!b) return;
-  F.on = b; F.left = b.time; F.acc = 0; roar.at = game.atime; roar.x = h.x; roar.y = h.y; roar.r = p.range;
+  F.on = b; F.left = b.time; F.acc = 0; roar.at = game.atime; roar.x = h.x; roar.y = h.y; roar.r = p.range * big;
   shake(3); sfx('heavy');
 }
 

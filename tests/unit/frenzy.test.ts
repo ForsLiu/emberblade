@@ -7,7 +7,8 @@ import { STEP } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA } from '../../src/logic/data';
 import { game, W, save, newSave } from '../../src/logic/state';
 import { inp, keys, press } from '../../src/logic/input';
-import { resetRun, tick } from '../../src/logic/flow';
+import { resetRun, startDojo, tick } from '../../src/logic/flow';
+import { setAttrs } from '../../src/logic/dojo';
 import { go, makeMon } from '../../src/logic/combat';
 import { fixSeed, overrideRandom } from '../../src/logic/rng';
 import { statusOf, moveArmor } from '../../src/logic/status';
@@ -74,6 +75,7 @@ describe('暴走: paying and the roar', () => {
     // where they stand on the step before the roar (they walk up meanwhile)
     let x0 = { far: 0, behind: 0, elite: 0, boss: 0 };
     cast(); for (let i = 0; i < 60 && !frenzyBuff(); i++) { x0 = { far: far.x, behind: behind.x, elite: elite.x, boss: boss.x }; tick(STEP); }
+    const bossAt = boss.x; // a boss is not dragged (and not held: it goes on afterwards)
     expect(Math.abs(far.x - x0.far)).toBeLessThan(25); // on the roar's step it has only started to slide in (docs/ART.md 跟着往里滑)
     steps(at(P().slide + 0.1)); // the slide, plus the hit-stop the roar's hits put in
     // within 1 px: the rest of the step (bodies pushing apart) may nudge them
@@ -82,11 +84,29 @@ describe('暴走: paying and the roar', () => {
     near1(far.x, x0.far - 50); // 120 px away: only 50
     near1(behind.x, x0.behind + 50); // behind the hero: pulled toward the front, at most 50
     near1(elite.x, x0.elite + 25); // an elite: half
-    near1(boss.x, x0.boss); // a boss stays
+    near1(bossAt, x0.boss); // a boss stays
     expect(out.hp).toBe(out.maxHp); // 170 px away at the start: out of reach, not hit
     for (const m of [near, far, behind, elite, boss]) expect(m.hp, m.kind).toBeLessThan(m.maxHp);
     expect(runStats().moves.frenzy.name).toBe('暴走');
     expect(P().mult).toBe(0.5); expect([P().range, P().depth, P().dist, P().stop, P().elite, P().boss]).toEqual([130, 40, 50, 20, 0.5, 0]);
+  });
+
+  it('a boss is not held in place while the others slide (review 90: its charge goes on as it would)', () => {
+    const boss = mon('boss', 330); mon('skeleton', 360);
+    roar();
+    boss.x += 6; const x = boss.x; tick(STEP); // something else moves it (its own charge): nothing puts it back
+    expect(Math.abs(boss.x - x)).toBeLessThan(3);
+  });
+
+  it('skill range +100 % doubles the reach (前后 and 纵深), not the drag: a skeleton 200 px off is pulled 50 px and hit', () => {
+    startDojo('town'); save.branch = 'blood'; save.lv = 20; tidyBar(); setAttrs({ range: 1 }); // the 修炼场's attribute change
+    W.ents = W.ents.filter((e) => e.kind !== 'post');
+    const h = hero(); h.y = 222; const m = mon('skeleton', h.x + 200, 222 + 60); let x0 = 0; // 60 px off the row: inside 40 × 2
+    cast(); for (let i = 0; i < 60 && !frenzyBuff(); i++) { x0 = m.x; tick(STEP); }
+    expect(frenzyBuff()).not.toBeNull();
+    steps(at(P().slide + 0.1));
+    expect(m.hp).toBeLessThan(m.maxHp);
+    expect(Math.abs(m.x - (x0 - 50))).toBeLessThan(1);
   });
 
   it('is in armor the whole move, and statusOf says so every step', () => {

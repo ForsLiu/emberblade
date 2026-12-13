@@ -50,7 +50,7 @@ export function branchPick(h: Hero): SkillKey | null {
     // 暴走 (BACKLOG 90) while HP is high, in a boss room or with a crowd around (ahead or behind)
     const fa = bot('frenzy', 'above'), fr = bot('frenzy', 'range') ?? 0;
     if (fa !== undefined && f > fa && ready(h, 'frenzy')) {
-      const around = W.ents.filter((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind) && Math.abs(e.x - h.x) <= fr && Math.abs(e.y - h.y) <= (skillSpec('frenzy')?.pull?.depth ?? 40));
+      const around = W.ents.filter((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind) && Math.abs(e.x - h.x) <= fr && Math.abs(e.y - h.y) <= (skillSpec('frenzy')?.pull?.depth ?? 0));
       if (W.ents.some((e) => e.kind === 'boss' && !e.dead) || around.length >= (bot('frenzy', 'crowd') ?? Infinity)) return 'frenzy';
     }
     // 饮血突进 when low, or into a crowd in front
