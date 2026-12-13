@@ -84,6 +84,7 @@ function show(t: Target | null): void {
 
 /** Each frame: follows the mouse (keys move and numbers change while it rests); a touch tip stays until the game resumes. */
 export function updateSkillTip(): void {
+  if (carrying) { if (tipInfo.k) show(null); return; } // a skill being dragged in the skill page (BACKLOG 84)
   if (hold || (ui.touchMode && tipInfo.k)) { if (!touchTips()) { cancelHold(); show(null); } return; }
   if (ui.touchMode || !mouse.on) { if (tipInfo.k) show(null); return; }
   show(targetAt(mouse.x, mouse.y));
@@ -117,8 +118,9 @@ function onPointerDown(e: PointerEvent): void {
   }, HOLD_MS) };
 }
 
-/** The skill page started carrying a skill (BACKLOG 84): the info box and a long press waiting for it go away. */
-export function hideSkillTip(): void { cancelHold(); show(null); }
+/** The skill page is carrying a skill (BACKLOG 84): no info box meanwhile (the mouse stops reporting moves while dragging). */
+let carrying = false;
+export function setCarrying(on: boolean): void { carrying = on; if (on) { cancelHold(); show(null); } }
 
 export function installSkillTip(): void {
   addEventListener('mousemove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.on = true; if (!ui.touchMode) show(targetAt(mouse.x, mouse.y)); });

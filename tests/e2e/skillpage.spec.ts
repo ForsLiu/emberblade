@@ -26,6 +26,7 @@ async function drag(page: Page, from: Locator, to: Locator, touch: boolean, shot
     await page.mouse.move(a.x, a.y); await page.mouse.down();
     await page.mouse.move(b.x, b.y, { steps: 8 });
     expect(await page.evaluate(() => window.__game.dragging())).not.toBeNull();
+    await expect(page.locator('#skillTip')).toBeHidden(); // no info box while carrying
     if (shot) await page.screenshot({ path: `${SHOTS}/${shot}.png` });
     await page.mouse.up(); return;
   }

@@ -5,7 +5,7 @@
 // slots (they swap), or out of the slots (that slot is left empty). Names still show their info (ui/skillTip.ts).
 import type { BranchId, SkillKey } from '../logic/data';
 import { BRANCH_IDS } from '../logic/data';
-import { save, W, writeSave } from '../logic/state';
+import { game, save, W, writeSave } from '../logic/state';
 import { knows, learned } from '../logic/absorb';
 import { skillIds, skillSpec } from '../logic/branch';
 import { barNow, dropSkill } from '../logic/skillbar';
@@ -14,7 +14,7 @@ import { fromLine } from '../logic/skillInfo';
 import { fill, TXT } from '../logic/text';
 import { $ } from './dom';
 import { ui } from './uiState';
-import { hideSkillTip } from './skillTip';
+import { setCarrying } from './skillTip';
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, text: string, cls?: string): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e;
@@ -117,11 +117,12 @@ function setOver(d: Drag, s: HTMLElement | null): void {
 function end(): void {
   if (!drag) return;
   clearTimeout(drag.timer); drag.over?.classList.remove('over');
-  drag = null; dragInfo.k = null; ghost().hidden = true;
+  drag = null; dragInfo.k = null; ghost().hidden = true; setCarrying(false);
 }
 
 function onDown(e: PointerEvent): void {
-  if (ui.curOv !== 'ovSkills' || drag) return;
+  // near a master in the 训练场 the bar shown is the lent branch's (logic/skillbar.ts barNow): nothing to rearrange there
+  if (ui.curOv !== 'ovSkills' || drag || game.train?.near) return;
   if (e.pointerType === 'mouse' && e.button !== 0) return;
   const t = (e.target as Element | null)?.closest<HTMLElement>('#ovSkills [data-drag]'), k = t?.dataset.drag;
   if (!t || !k || !learned(k)) return;
@@ -140,7 +141,7 @@ function onMove(e: PointerEvent): void {
     if (far < MOUSE_GO) return;
     pickUp(d, e.clientX, e.clientY);
   }
-  if (far > MOUSE_GO) hideSkillTip();
+  if (far > MOUSE_GO) setCarrying(true);
   moveGhost(e.clientX, e.clientY);
   setOver(d, slotAt(e.clientX, e.clientY));
 }
