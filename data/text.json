@@ -65,8 +65,8 @@
   "dodge": "闪避",
   "bannerBossDown": "{name} 被击败",
   "bannerTrain": "训练场",
-  "pickTitle": "拜师", "pickMaster": "师父：{name}", "pickLearn": "学会：{skills}", "pickBtn": "拜{name}为师", "pickBack": "再试试",
-  "pickConfirm": "转职以后不能再换。", "pickConfirmTest": "测试阶段：随时可以在落星镇的「转职」里换。", "pickYes": "就这样", "pickNo": "再想想", "trainFirst": "先去训练场。", "bannerClear": "房间清理完毕！",
+  "trainSign": "拜师：打完黄铜大厅，到 Lv 20", "pickTitle": "拜师", "pickMaster": "师父：{name}", "pickLearn": "学会：{skills}", "pickPassives": "被动：{passives}", "pickBtn": "拜{name}为师", "pickBack": "再试试",
+  "pickConfirm": "转职以后不能再换。", "pickConfirmTest": "测试阶段：随时可以在落星镇的「转职」里换。", "pickYes": "就这样", "pickNo": "再想想", "bannerClear": "房间清理完毕！",
   "skillLearned": "学会：{name}",
   "change": { "title": "转职", "line": "测试阶段：随时可以换，不看等级和次数。", "btn": "换成{branch}", "now": "现在是这一派", "none": "没转职", "noneLine": "不拜师，只用剑士自己的技能。", "noneBtn": "换回没转职", "noneNow": "现在没转职" },
   "skillTry": "按 {key} 试试",
@@ -142,7 +142,19 @@
     "drainStr": "之后力量 +{百分比}%，留 {秒} 秒。",
     "drainBoss": "首领抓不起来，照样抽得到血。",
     "drainWhiff": "没抓到人，冷却只要 {秒} 秒。",
-    "invGrab": "无敌：抓住以后到松手"},
+    "invGrab": "无敌：抓住以后到松手",
+    "otherBranch": "别派的技能，不吃你这一派的被动。"},
+  "passive": {
+    "head": "{派别} · 被动",
+    "other": "别派的基础技能不吃这个被动。",
+    "lines": {
+      "血怒": ["生命低于一半：伤害 +{百分比}%。出招快 {百分比}%。", "低于四分之一：伤害 +{百分比}%。出招快 {百分比}%。"],
+      "饮血": ["技能打中，回这一下伤害的 {百分比}%。", "一次施放最多回最大生命的 {百分比}%。"],
+      "法阵": ["站在法阵里，你的伤害 +{百分比}%。", "站在几个阵里也只加一次。"],
+      "兵器精通": ["会用巨剑、太刀、双刀、光剑。", "手里的兵器改变普攻、拔刀术和剑气斩。", "巨剑：每一下都是重击，能打断首领。", "太刀：暴击让敌人流血。", "双刀：段数翻倍，普攻能边走边砍。", "光剑：够得更远，剑光带百分比掉血。"],
+      "连斩心得": ["连着放不同的技能，每层伤害 +{百分比}%。", "每层留 {秒} 秒，{秒} 秒不出技能就清零。", "换剑也算一次。"]
+    }
+  },
   "resultJoin": "、",
   "resultSign": "——皮普 记",
   "creditsTitle": "制作人员名单",

@@ -85,7 +85,7 @@ describe('data/text.json', () => {
       bannerRoom: ['room'], bannerWave: ['wave'], bannerBoss: ['name'], bannerRage: ['name'], bannerBossDown: ['name'],
       townMeta: ['gold', 'atk', 'hp', 'crit', 'bag'], itemLv: ['lv', 'name'], statVal: ['name', 'v'], statValPct: ['name', 'v'], statPlus: ['name', 'v'], statPlusPct: ['name', 'v'],
       skillLearned: ['name'], skillTry: ['key'], skillTryTouch: ['key'],
-      pickMaster: ['name'], pickLearn: ['skills'], pickBtn: ['name'],
+      pickMaster: ['name'], pickLearn: ['skills'], pickPassives: ['passives'], pickBtn: ['name'],
     };
     for (const [k, v] of Object.entries(TXT)) {
       if (typeof v !== 'string') continue;
@@ -136,7 +136,8 @@ describe('修炼场 words (BACKLOG 41, docs/STORY.md M3 用的文案·修炼场)
 
 describe('M3 interface words (BACKLOG 59, SPEC M3 验收·文案)', () => {
   /** text.json keys added in M3: 选职业 (43), 训练场 and 拜师 (49), 选择角色 (60). */
-  const M3_KEYS = ['classTitle', 'classLocked', 'classOk', 'bannerTrain', 'trainFirst', 'pickTitle', 'pickMaster', 'pickLearn', 'pickBtn',
+  // trainFirst (先去训练场。) went in M3.6: 发条矿场 only looks at the level (BACKLOG 89)
+  const M3_KEYS = ['classTitle', 'classLocked', 'classOk', 'bannerTrain', 'pickTitle', 'pickMaster', 'pickLearn', 'pickBtn',
     'pickBack', 'pickConfirm', 'pickYes', 'pickNo', 'roster', 'ui.new', 'ui.train'];
   it('every M3 word in text.json is written in docs/STORY.md “M3 用的文案” (placeholders aside)', () => {
     const story = fs.readFileSync('docs/STORY.md', 'utf8'), m3 = story.slice(story.indexOf('M3 用的文案'));
@@ -221,5 +222,17 @@ describe('M3.6 words (BACKLOG 83, docs/STORY.md M3.6 用的文案)', () => {
     const tip = JSON.parse(fs.readFileSync('data/text.json', 'utf8')).tip as Record<string, string>;
     for (const k of ['slowTick', 'slowLayer', 'freezeAt', 'breakAt']) expect(m36.includes(tip[k]), k).toBe(true);
     expect(tip.freeze).toBeUndefined();
+  });
+  it('the 训练场 board, the passives on the 拜师 cards, the passive info and the other-branch line (BACKLOG 89) are written in docs/STORY.md “M3.6 用的文案”; 先去训练场。 is gone', () => {
+    const story = fs.readFileSync('docs/STORY.md', 'utf8'), at = story.indexOf('## M3.6 用的文案');
+    const m36 = story.slice(at, story.indexOf('\n## ', at + 5));
+    const T = JSON.parse(fs.readFileSync('data/text.json', 'utf8'));
+    const frags = [T.trainSign, T.pickPassives, T.tip.otherBranch, ...strings(T.passive, 'passive').map(([, v]) => v)]
+      .flatMap((v: string) => v.split(/\{[^}]*\}/).map((x) => x.trim()).filter(Boolean));
+    expect(frags.length).toBeGreaterThan(20);
+    for (const f of frags) expect(m36.includes(f), f).toBe(true);
+    // every passive in data/branches.json has its lines
+    for (const b of Object.values(DEFAULT_DATA.branches)) for (const p of b.passives) expect(T.passive.lines[p], p).toBeDefined();
+    expect(T.trainFirst).toBeUndefined();
   });
 });

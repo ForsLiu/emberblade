@@ -125,7 +125,7 @@ export function installDebugApi(win: { __game?: unknown }): void {
     /** BACKLOG 76: what each desktop skill key shows (MP cost, HP cost, cooldown). */
     get hudKeys() { return JSON.parse(JSON.stringify(hudInfo.keys)); },
     /** BACKLOG 77: the skill info shown now (key, branch, box in CSS px; k null when hidden), each desktop skill key's box, and skillInfo(). */
-    get tip() { return { k: tipInfo.k, b: tipInfo.b, box: tipInfo.box && { ...tipInfo.box } }; }, get keyRects() { return JSON.parse(JSON.stringify(hudInfo.keyRects)); }, skillInfo,
+    get tip() { return { k: tipInfo.k, b: tipInfo.b, pas: tipInfo.pas, box: tipInfo.box && { ...tipInfo.box } }; }, get keyRects() { return JSON.parse(JSON.stringify(hudInfo.keyRects)); }, skillInfo,
     /** What the canvas shows (logical px): width, HUD strip height, crop column; see render/screen.ts. */
     get view() { return { ...view }; }, get hero() { return W.hero; }, get ents() { return W.ents; }, get projs() { return W.projs; }, get items() { return W.items; }, get nums() { return W.nums; }, get D() { return W.D; }, get dbg() { return dbg; },
     save, inp, hitTarget, startGame,

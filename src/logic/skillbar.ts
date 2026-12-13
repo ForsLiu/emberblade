@@ -63,11 +63,23 @@ export function fixBar(): void {
 }
 
 /**
- * The bar in use now: the save's; near a master in the 训练场 the lent branch's skills are tried, so it is the 整理 of
- * the lent branch (the hero's own layout is untouched and comes back on walking away). A save that never went through
- * fixSave (the tests, the debug interface) uses the 整理 of what it knows.
+ * The skills a master lends in the 训练场 (SPEC M3.6 5.): while trying them, `save.branch` is theirs; the skills of that
+ * branch a master teaches (learned with it lent).
  */
-export const barNow = (): Bar => (game.train?.near || save.bar?.length !== BAR_N ? tidyLayout() : save.bar);
+const lentSkills = (): SkillKey[] =>
+  game.train?.near ? Object.keys(W.D.skills).filter((k): k is SkillKey => { const s = skillSpec(k); return !!s && s.school === save.branch && 'master' in s.from && learned(k); }) : [];
+/**
+ * The bar in use now: the save's. Near a master in the 训练场 the skill they teach sits for a while in the first empty
+ * slot, or over Alt when there is none (the hero's own layout is untouched and comes back on walking away). A save that
+ * never went through fixSave (the tests, the debug interface) uses the 整理 of what it knows.
+ */
+export function barNow(): Bar {
+  const own = save.bar?.length !== BAR_N ? tidyLayout() : save.bar, lent = lentSkills();
+  if (!lent.length) return own;
+  const b = own.slice();
+  for (const k of lent) { if (b.includes(k)) continue; const i = b.indexOf(null); b[i < 0 ? BAR_N - 1 : i] = k; }
+  return b;
+}
 /** Skill `k` sits in a slot: only those can be cast, by a key or a bot (SPEC M3.6 1.). */
 export const inBar = (k: SkillKey): boolean => barNow().includes(k);
 /** The skill in slot `i`, or null. */

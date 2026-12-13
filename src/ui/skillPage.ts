@@ -15,6 +15,7 @@ import { fill, TXT } from '../logic/text';
 import { $ } from './dom';
 import { ui } from './uiState';
 import { setCarrying } from './skillTip';
+import { passiveLine } from './passiveLine';
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, text: string, cls?: string): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e;
@@ -68,7 +69,7 @@ function renderList(): void {
     }
     // the hero's own school ends with its passives (not draggable)
     const pas = sc !== 'common' && sc === save.branch ? W.D.branches[sc]?.passives ?? [] : [];
-    if (pas.length) ul.append(el('li', fill(T.passives, { 被动名: pas.join('、') }), 'pas'));
+    if (pas.length) { const li = el('li', '', 'pas'); li.append(passiveLine(sc as BranchId, T.passives, '被动名')); ul.append(li); } // each name shows its 被动的信息 (BACKLOG 89)
     list.append(ul);
   }
 }

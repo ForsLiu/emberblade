@@ -14,9 +14,9 @@ import { curBubble, say, sayOnce } from '../../src/logic/bubbles';
 import { bubbleTime, countChars, PEOPLE, STORY, storyIssues, storyLine, type Story } from '../../src/logic/story';
 
 const DOC = fs.readFileSync('docs/STORY.md', 'utf8');
-/** docs/STORY.md "M2 用的文案" and "M3 用的文案" (BACKLOG 49), each up to the next level-2 heading. */
+/** docs/STORY.md "M2 用的文案", "M3 用的文案" (BACKLOG 49) and "M3.6 用的文案" (BACKLOG 89), each up to the next level-2 heading; a key the later one writes again wins. */
 const section = (h: string): string => DOC.split('## ' + h)[1].split('\n## ')[0];
-const M2 = section('M2 用的文案') + '\n' + section('M3 用的文案');
+const M2 = section('M2 用的文案') + '\n' + section('M3 用的文案') + '\n' + section('M3.6 用的文案');
 
 /** Keyed table rows of the M2 copy: key → [who, line]. */
 function docLines(md: string): Record<string, [string, string]> {

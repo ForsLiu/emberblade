@@ -39,6 +39,8 @@ export const TrainSchema = z.object({
   cd: z.number().min(0).max(1), hp: z.number().gt(0).max(1),
   /** BACKLOG 49b: how far left of the door 再试试 and picking put the hero (px); the change of outfit (s, SPEC: 0.8). */
   back: pos, lock: z.number().positive().max(1),
+  /** SPEC M3.6 5.: 拜师 needs the first clear of the dungeon whose boss is `pick.after` and level `pick.lv`; the board by the door stands at x `sign`. */
+  pick: z.object({ after: s, lv: z.number().int().positive() }), sign: pos,
 });
 export const StorySchema = z.object({
   bubble: z.object({ min: z.number().positive(), perChar: z.number().positive() }),

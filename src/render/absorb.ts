@@ -55,7 +55,8 @@ export function drawCard(): void {
   const keys = ks.map(keyLabel).filter(Boolean).join('、');
   const lines: [string, string] = [fmt(TXT.skillLearned, { name }), c.full || !keys ? TXT.barFull : fmt(ui.touchMode ? TXT.skillTryTouch : TXT.skillTry, { key: keys })];
   cardInfo.lines = lines;
-  const w = 150, h = 34, x = view.w / 2 - w / 2, y = view.top + VH * 0.39; // between the banner and the door hint
+  // between the banner and the door hint; in the 训练场 low in the view, under the masters' bubbles (Q62: it covered them in portrait)
+  const w = 150, h = 34, x = view.w / 2 - w / 2, y = view.top + (game.train ? VH - h - 8 : VH * 0.39);
   cardInfo.rect = { x: view.left + x * view.css, y: view.topPx + y * view.css, w: w * view.css, h: h * view.css }; cardInfo.keys = ks;
   cx.globalAlpha = a;
   R(x - 1, y - 1, w + 2, h + 2, DARK_GOLD); R(x, y, w, h, 'rgba(14,10,24,.92)');

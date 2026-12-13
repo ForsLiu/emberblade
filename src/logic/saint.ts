@@ -5,7 +5,7 @@ import { game, save } from './state';
 import { resetDraw } from './draw';
 import { resetDrain } from './drain';
 import { spawnWaveP } from './projectiles';
-import { branchData, isSkillKey, skillSpec } from './branch';
+import { branchData, isSkillKey, skillSpec, takesPassives } from './branch';
 import { branchTally } from './stats';
 import type { Blade, MoveSpec, WaveSpec } from './data';
 import type { Hero } from './types';
@@ -33,7 +33,7 @@ export function resetSaint(): void { Object.assign(S, { blade: '大剑', chain: 
 
 /** Move `key` as the hero does it with the sword in hand: the attack chain and 弧光斩 take the sword's data. */
 export function bladeMove(key: string, d: MoveSpec): BladeMove {
-  const set = core()?.blades?.[S.blade]; if (!set) return d;
+  const set = core()?.blades?.[S.blade]; if (!set || !takesPassives(key)) return d;
   if (key === 'arc') return set.arc ? { ...d, wave: undefined, waves: set.arc.waves } : d;
   const o = key === 'atk1' || key === 'atk2' || key === 'atk3' || key === 'dash' ? set[key] : undefined;
   return o ? { ...d, ...o } : d;
@@ -47,7 +47,7 @@ function expire(life: number): void {
 
 /** A skill `k` was cast: 连斩心得 stacks (a different skill within `gap` s of the last), and a 剑圣 skill draws its sword. */
 export function saintCast(_h: Hero, k: string): void {
-  const C = core(); if (!C?.chain || !isSkillKey(k)) return;
+  const C = core(); if (!C?.chain || !isSkillKey(k) || !takesPassives(k)) return; // another branch's skill: no stack, no sword (SPEC M3.6 6.)
   expire(C.chain.life);
   if (k !== S.last && (S.last === null || game.atime - S.lastT <= C.chain.gap)) { S.born.push(game.atime); S.chain = S.born.length; }
   S.last = k; S.lastT = game.atime; S.at[k] = S.chain;
@@ -58,7 +58,7 @@ export function saintCast(_h: Hero, k: string): void {
 
 /** 连斩心得's "deal more" share on a hit from move `key`: skills only, by the stacks at that cast (the attack chain gets none). */
 export function chainUp(key: string | null | undefined): number {
-  const C = core()?.chain; if (!C || !key || !isSkillKey(key)) return 0;
+  const C = core()?.chain; if (!C || !key || !isSkillKey(key) || !takesPassives(key)) return 0;
   return C.step * (S.at[key] ?? 0);
 }
 
@@ -76,7 +76,7 @@ export function saintMove(h: Hero, t: number): void {
 export function saintTick(h: Hero, dt: number): void {
   const C = core(); if (!C?.chain) return;
   branchTally.blades[S.blade] += dt;
-  if (h.mkey && isSkillKey(h.mkey) && h.state === 'move') S.lastT = game.atime;
+  if (h.mkey && isSkillKey(h.mkey) && takesPassives(h.mkey) && h.state === 'move') S.lastT = game.atime;
   else if (S.chain && game.atime - S.lastT > C.chain.gap) { S.chain = 0; S.born = []; S.last = null; S.at = {}; }
   expire(C.chain.life);
 }

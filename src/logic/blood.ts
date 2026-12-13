@@ -4,7 +4,7 @@
 import { fxRandom } from './rng';
 import { addNum, arcFx, burst } from './fx';
 import { game, W } from './state';
-import { branchData, isSkillKey, skillSpec } from './branch';
+import { branchData, isSkillKey, skillSpec, takesPassives } from './branch';
 import { branchTally } from './stats';
 import { payCost } from './ways';
 import type { MeleeHit } from './data';
@@ -71,7 +71,7 @@ export function resetBlood(): void { leech.cast = -1; leech.got = 0; flare.until
 /** 饮血: a skill hit (A–F, Q–G; not the attack chain, not damage over time) heals `leech` of its damage, up to the cast's cap. */
 export function leechHit(t: Mon, key: string, dmg: number, cast: number): void {
   if (skillSpec(key)?.heal) bloodSplash(t);
-  const C = branchData()?.core, h = W.hero; if (!C?.leech || !h || h.dead || !isSkillKey(key)) return;
+  const C = branchData()?.core, h = W.hero; if (!C?.leech || !h || h.dead || !isSkillKey(key) || !takesPassives(key)) return; // not another branch's (SPEC M3.6 6.)
   if (leech.cast !== cast) { leech.cast = cast; leech.got = 0; }
   const v = Math.min(dmg * C.leech, h.maxHp * (C.leechCap ?? 1) - leech.got); if (v <= 0) return;
   leech.got += v; healHero(h, v);

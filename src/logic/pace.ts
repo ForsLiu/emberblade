@@ -4,7 +4,7 @@
 // hits and what the info says agree. No caps; hit-stop and the monsters' clocks never change.
 import { W } from './state';
 import { heroStats } from './heroStats';
-import { isSkillKey } from './branch';
+import { isSkillKey, takesPassives } from './branch';
 import { rageSpd } from './blood';
 import type { Box, MoveSpec, WaveSpec } from './data';
 
@@ -12,10 +12,13 @@ import type { Box, MoveSpec, WaveSpec } from './data';
 const ATTACKS = new Set(['atk1', 'atk2', 'atk3', 'dash', 'air']);
 export const isAttack = (k: string | null | undefined): boolean => !!k && ATTACKS.has(k);
 
-/** The hero's speeds now: gear and the 修炼场's changes (heroStats) plus 血怒 (attack and cast speed). Never below 0. */
+/**
+ * The hero's speeds now for move `key`: gear and the 修炼场's changes (heroStats) plus 血怒 (attack and cast speed), which
+ * another branch's skills do not take (SPEC M3.6 6.; no key: walking, the HUD). Never below 0.
+ */
 export interface Speeds { aspd: number; cspd: number; ms: number }
-export function heroSpeeds(): Speeds {
-  const s = heroStats(), r = rageSpd();
+export function heroSpeeds(key?: string | null): Speeds {
+  const s = heroStats(), r = takesPassives(key) ? rageSpd() : 0;
   return { aspd: Math.max(0, s.aspd + r), cspd: Math.max(0, s.cspd + r), ms: Math.max(0, s.ms) };
 }
 

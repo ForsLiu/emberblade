@@ -55,7 +55,7 @@
     "name": "黄铜大厅",
     "boss": "baul",
     "lv": 17,
-    "firstExp": 2040,
+    "firstExp": 2240,
     "drops": { "tiers": [20] },
     "props": [
       { "room": 2, "kind": "seat", "x": 560, "flag": "sat_down" }

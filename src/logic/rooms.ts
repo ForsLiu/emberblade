@@ -3,7 +3,6 @@
 import { game, W, save } from './state';
 import type { BossData, Dungeon, GameData } from './data';
 import { noData, type MonKind } from './consts';
-import { STORY } from './story';
 import type { Mon } from './types';
 
 type Room = GameData['dungeons'][number]['rooms'][number];
@@ -27,12 +26,8 @@ export const monName = (kind: MonKind): string => (kind === 'boss' ? W.D.bosses[
 export const dropTiers = (): number[] => dungeon().drops?.tiers ?? [...new Set(W.D.equipment.map((e) => e.lv))].sort((a, b) => a - b);
 
 /** Dungeon `i` can be entered: the first one always, each later one once the one before it has been cleared. */
-/** Index of the dungeon that waits for a master (发条矿场, right after 灰烬林; BACKLOG 49b), or -1. */
-export const masterGate = (): number => { const i = W.D.dungeons.findIndex((d) => d.boss === STORY.train.after); return i < 0 ? -1 : i + 1; };
-/** Locked only because no master has been picked yet: 先去训练场。 */
-export const needsMaster = (i: number): boolean => i === masterGate() && !save.branch;
-/** Locked only by level (BACKLOG 61): open in order and the master picked, but the hero is below its entry level. */
+/** Locked only by level (BACKLOG 61): open in order, but the hero is below its entry level (SPEC M3.6 5.: no master needed). */
 export const needsLv = (i: number): boolean => save.lv < (W.D.dungeons[i]?.lv ?? 1);
-export const unlocked = (i: number): boolean => i <= save.cleared && !needsMaster(i) && !needsLv(i);
+export const unlocked = (i: number): boolean => i <= save.cleared && !needsLv(i);
 /** Records that the current dungeon was cleared, which unlocks the next one. */
 export function markCleared(): void { save.cleared = Math.min(W.D.dungeons.length, Math.max(save.cleared, game.dungeon + 1)); }
