@@ -41,7 +41,8 @@ const snap = (page: Page) => page.evaluate(() => {
   };
 });
 
-interface Leg { where: string; lit: number; litWho: string[]; maxLock: number; lvUps: number; uses: Record<string, number> }
+/** `learned` (BACKLOG 85): each skill learned on this leg, `id@room` (1-based) or `id@结算`. */
+interface Leg { where: string; lit: number; litWho: string[]; maxLock: number; lvUps: number; uses: Record<string, number>; learned: string[] }
 
 /** Reads this run's stats at the result panel (or the gate): who was lit, the longest lock, the skill uses. */
 async function leg(page: Page, where: string): Promise<Leg> {
@@ -49,7 +50,8 @@ async function leg(page: Page, where: string): Promise<Leg> {
   const uses: Record<string, number> = {};
   for (const [k, m] of Object.entries(s.moves as Record<string, { uses: number }>)) uses[k] = m.uses;
   expect(s.maxLock, `${where}: maxLock ${s.maxLock}`).toBeLessThanOrEqual(MAX_LOCK);
-  return { where, lit: s.lit, litWho: s.litWho, maxLock: s.maxLock, lvUps: s.lvUps ?? 0, uses };
+  const learned = (s.learned as { k: string; room: number; result: boolean }[]).map((l) => `${l.k}@${l.result ? '结算' : l.room + 1}`);
+  return { where, lit: s.lit, litWho: s.litWho, maxLock: s.maxLock, lvUps: s.lvUps ?? 0, uses, learned };
 }
 
 /**
@@ -411,7 +413,7 @@ for (const { tag, vp, tap, seed, name, sit, letter, branch } of RUNS) {
     const worn = (await st(page)).worn as Record<string, number>;
     expect(Object.entries(worn).filter(([k, v]) => k !== 'weapon' && k !== 'top' && v >= 0).length, 'a slot other than weapon and top').toBeGreaterThan(0);
     console.log(`${tag} replays for levels: ${JSON.stringify(grind)}; Lv ${(await st(page)).lv}`);
-    console.log(`${tag} legs: ${JSON.stringify(legs.map((l) => ({ at: l.where, lit: l.litWho, lock: +l.maxLock.toFixed(2), lvUps: l.lvUps, uses: l.uses })))}`);
+    console.log(`${tag} legs: ${JSON.stringify(legs.map((l) => ({ at: l.where, lit: l.litWho, lock: +l.maxLock.toFixed(2), lvUps: l.lvUps, learned: l.learned, uses: l.uses })))}`);
     expect(errors).toEqual([]);
     await ctx.close();
   });

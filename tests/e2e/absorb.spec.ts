@@ -107,7 +107,8 @@ test('m_port: 坠星斩 and 旋刃 buttons appear only once learned; 旧矿坑\'
   await page.screenshot({ path: `${SHOTS}/p_absorb_pad_new.png` });
 
   // 黑泥洼 cleared before (as if, its 坠星斩 put on D): 旧矿坑 shows 坠星斩 but not 旋刃 until its boss falls
-  await page.evaluate(() => { const G = window.__game; G.save.cleared = 1; G.save.lv = 5; G.bar(['rise', 'arc', 'meteor', ...Array(11).fill(null)]); G.goto('town'); });
+  // Lv10: no level teaches a skill during this fight (BACKLOG 85: 3, 6, 9 do), so the card is 旋刃's
+  await page.evaluate(() => { const G = window.__game; G.save.cleared = 1; G.save.lv = 10; G.bar(['rise', 'arc', 'meteor', ...Array(11).fill(null)]); G.goto('town'); });
   await departTo(page, 1, true);
   await page.waitForTimeout(200);
   expect(await btnShown(page, 'meteor')).toBe(true); expect(await btnShown(page, 'spin')).toBe(false);
