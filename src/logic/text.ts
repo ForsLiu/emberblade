@@ -45,7 +45,7 @@ export const TextSchema = z.object({
     head: s, headNoType: s, cats: z.object({ sword: s, circle: s, other: s }), common: s, phys: s, mag: s, fromStart: s, fromLevel: s, fromCore: s, fromMaster: s, one: s, many: s, note: s,
     dot: s, dots: z.object({ bleed: s, burn: s, poison: s }), mp: s, hp: s, hpFloor: s, cd: s, armor: s, armorAll: s, inv: s, invAll: s,
     parts: z.object({ hit: s, hits: s, slam: s, slamWave: s, erupt: s, detonate: s, drain: s, roar: s }),
-    lowHpMax: s, lowHpNow: s, heal: s, slowTick: s, slowLayer: s, freezeAt: s, breakAt: s, circle: s, inBuff: s, detonate: s, blade: s, bladeRule: s, bladeNow: s, touch: s, aspd: s,
+    lowHpMax: s, lowHpNow: s, heal: s, slowTick: s, slowLayer: s, freezeAt: s, breakAt: s, circle: s, inBuff: s, detonate: s, blade: s, bladeRule: s, weaponNow: s, touch: s, aspd: s,
     /** 拔刀术 and 剑气斩 (BACKLOG 87, docs/STORY.md M3.6 技能信息): the hold, damage by charge, 无敌 after the release, their rules. */
     charge: s, ranged: s, invAfter: s, drawMore: s, drawStore: s, slashFirst: s, slashStore: s,
     /** 夺血 (BACKLOG 88): heal per mouthful, the strength buff, bosses, the whiff's cooldown, 无敌 from catch to throw. */
@@ -56,6 +56,8 @@ export const TextSchema = z.object({
     possessTime: s, possessIce: s, possessFire: s, possessPlague: s, possessNeed: s,
     /** 换剑 (BACKLOG 92): time slows while the panel is open; it counts for 连斩心得. */
     swapSlow: s, swapChain: s,
+    /** 兵器精通 (BACKLOG 93): 光剑's 百分比掉血 on a 剑光 and its cap on an elite or boss; 拔刀术 and 剑气斩 go by the weapon in hand. */
+    pct: s, pctCap: s,
   }),
   /** 被动的信息 (BACKLOG 89, docs/STORY.md M3.6 被动的信息): the second line, the last line, each passive's lines by its name ({百分比}, {秒} filled in order). */
   passive: z.object({ head: s, other: s, lines: z.record(s, z.array(s).min(1)) }),

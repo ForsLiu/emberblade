@@ -26,13 +26,24 @@ export const Circles = z.object({ hud: num.int().min(1), ahead: num, rx: num.pos
  * becomes with that weapon in hand (a move a weapon leaves out is the base one, changed by `atk`: × `mult`, the box's reach ×
  * `reach`, all its times × `time`, hit-stop + `stop`, every hit heavy); `dir` / `key` its cell and key on the 换剑 panel;
  * `critStatus` put on a target the hero crits; `moveAtk` the share of walking speed the hero walks at in the attack chain.
- * Each run starts with `start` in hand.
+ * Each run starts with `start` in hand. `draw` / `slash` (BACKLOG 93) change 拔刀术 and 剑气斩 with that weapon in hand:
+ * `draw` — the cut's `depth` and `mult` ×, `heavy`; the charge filling in `charge` × the time and dashing `dist` × as far;
+ * `cuts` cuts `every` s apart, each `each` × the charged multiplier; or a `beam` shot from where the hero stands
+ * (`range` growing with the charge). `slash` — the wave's own numbers (`pierce` through everyone, `push` the share an
+ * elite / a boss is carried along, a small monster all the way), `twin` two waves that far apart crossing `cross` px ahead,
+ * `edge` flying to the room's edge. `pct` (光剑): every wave the hero's own skills send carries 百分比掉血.
  */
 export const WeaponMove = z.object({ dur: num, cancel: num, lunge: z.tuple([num, num, num]).optional(), hits: z.array(MeleeHit).min(1) }).strict();
+const WeaponDraw = z.object({ depth: num.positive().optional(), mult: num.positive().optional(), heavy: z.boolean().optional(),
+  charge: num.positive().optional(), dist: num.positive().optional(), cuts: num.int().min(2).optional(), every: num.positive().optional(), each: num.positive().optional(),
+  beam: z.object({ range: z.tuple([num.positive(), num.positive()]), speed: num.positive(), depth: num.positive() }).strict().optional() }).strict();
+const WeaponSlash = z.object({ mult: num.positive(), speed: num.positive().optional(), range: num.positive().optional(), depth: num.positive().optional(), top: num.positive().optional(),
+  pierce: z.boolean().optional(), push: z.object({ elite: prob, boss: prob }).strict().optional(), heavy: z.boolean().optional(),
+  twin: num.positive().optional(), cross: num.positive().optional(), edge: z.boolean().optional() }).strict();
 export const Weapon = z.object({ name: z.string().min(1), dir: z.enum(['up', 'left', 'down', 'right']), key: z.string().min(1),
   atk: z.object({ mult: num.positive(), reach: num.positive(), time: num.positive(), stop: num.min(0), heavy: z.boolean() }).strict().optional(),
   atk1: WeaponMove.optional(), atk2: WeaponMove.optional(), atk3: WeaponMove.optional(), dash: WeaponMove.optional(),
-  critStatus: AIL.optional(), moveAtk: prob.optional() }).strict();
+  critStatus: AIL.optional(), moveAtk: prob.optional(), draw: WeaponDraw.optional(), slash: WeaponSlash.optional(), pct: prob.optional() }).strict();
 export const ChainCore = z.object({ gap: num.positive(), step: num.min(0), life: num.positive(), hud: num.int().min(1) });
 export const BranchCore = z.object({ rage: z.array(RageTier).optional(), leech: prob.optional(), leechCap: prob.optional(), inBuff: num.min(0).optional(),
   chain: ChainCore.optional(), start: z.enum(WEAPONS).optional(), weapons: z.object({ great: Weapon, tachi: Weapon, dual: Weapon, light: Weapon }).strict().optional() });

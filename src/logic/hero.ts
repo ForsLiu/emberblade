@@ -8,7 +8,8 @@ import { STEP } from './consts';
 import { inp } from './input';
 import { arcFx, dust, note, slashFx } from './fx';
 import { meleeHits } from './combat';
-import { doSlam, spawnWaveP } from './projectiles';
+import { doSlam } from './projectiles';
+import { fireWave } from './blade';
 import { recordJump, recordUse } from './stats';
 import type { MoveSpec, SkillKey } from './data';
 import type { Hero } from './types';
@@ -123,7 +124,7 @@ function moveStep(e: Hero, d: MoveSpec, mdt: number): void {
   if (d.hits) for (let i = 0; i < d.hits.length; i++) { const h = d.hits[i]; if (!e.hitDone.has(i) && t >= h.t) { e.hitDone.add(i); slashFx(e, e.mkey, h); bloodSlash(e, e.mkey, h); meleeHits(e, h, false); } }
   if (d.multi && t >= d.multi.from && t <= d.multi.to) { e.multiT -= mdt; if (e.multiT <= 0) { e.multiT = d.multi.every || 0.1; if (!d.multi.once) arcFx(e.x, e.y, e.z + 20, e.face, 30 * bigOf(e), 0, Math.PI * 2 - 0.3, '#ffcf8a', 0.14, 3); const n0 = e.once.size; meleeHits(e, d.multi, true, d.multi.once ? e.once : undefined); healHits(e, e.mkey!, e.once.size - n0); if (random() < 0.5) sfx('swing'); } }
   runeMove(e, t); drawMove(e, t); drainMove(e, t); frenzyMove(e, t); possessMove(e, t); // 灵阵师 (BACKLOG 47): circles, 镇魂斩; 降灵 (BACKLOG 91); 拔刀术's cut (BACKLOG 87)
-  if (d.wave && !e.waved && t >= d.wave.t) { e.waved = true; spawnWaveP(e, d.wave); }
+  if (d.wave && !e.waved && t >= d.wave.t) { e.waved = true; fireWave(e, e.mkey ?? '', d.wave); } // 剑气斩 as the weapon makes it, 光剑's 百分比掉血 (BACKLOG 93)
   if (d.slam && !e.slammed && t > 0.12 && e.z <= 0) { e.slammed = true; doSlam(e, d.slam); }
   if (t >= d.cancel) heroCancel(e);
   if (e.state === 'move' && e.move === d && t >= d.dur) endMove(e);

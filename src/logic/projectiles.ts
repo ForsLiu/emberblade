@@ -1,7 +1,7 @@
 // Projectiles and area attacks: sword wave, ground slam, imp bombs and 星骸魔像 rocks, 火枪劫匪 bullets, boss shock ring,
 // 大工头's rolling ore cart.
 import { random } from './rng';
-import { G, LAMP_ORANGE, ROOM } from './consts';
+import { G, inert, LAMP_ORANGE, ROOM } from './consts';
 import { W, sfx } from './state';
 import { rnd, clamp } from './util';
 import { arcFx, burst, dbgPush, dust, shake, stop } from './fx';
@@ -11,6 +11,7 @@ import { blastZone, inEllipse, inLane, rollerPath, shotLane, smashX } from './zo
 import { moveTag } from './stats';
 import { STAR } from './draw';
 import { bigOf, bigWave } from './pace';
+import { isElite } from './status';
 import type { Actor, BombProj, CartProj, Facing, Mon, RingProj, ShotProj, WaveLook, WaveProj } from './types';
 
 /** The hero move that spawned a projectile, for damage stats. */
@@ -24,10 +25,12 @@ const castOf = (e: object): number => (e === W.hero ? W.hero.cast : -1);
 export const waveDepth = (p: WaveProj): number => (p.h.depth ?? (p.k === 'wave' ? 18 : 22)) * (p.big ?? 1);
 export const waveTop = (p: WaveProj): number => (p.h.top ?? (p.k === 'wave' ? 16 + 18 : 14)) * (p.big ?? 1);
 /** `src` (BACKLOG 87): the skill it counts as when it is not the move running (剑气斩 flying out of 拔刀术's sheath). */
-export function spawnWaveP(e: Facing, w0: WaveSpec, look?: WaveLook, src?: string): void {
-  const lk = look ?? (w0.pierce === false ? 'line' : w0.top ? 'tall' : undefined), big = bigOf(e), w = bigWave(w0, big);
-  W.projs.push({ isProj: true, k: 'wave', x: e.x + e.face * 16, y: e.y, z: lk === 'line' ? 8 : 16, vx: e.face * w.speed, face: e.face, life: w.range / w.speed, h: w, hit: new Set(), t: 0, src: src ?? srcKey(e), cast: castOf(e), big, ...(lk ? { look: lk } : {}) });
-  if (lk !== 'line') arcFx(e.x + e.face * 6, e.y, e.z + 22, e.face, (lk === 'tall' ? 34 : 24) * big, 1.0, -0.7, '#ffcf8a');
+/** `o` (BACKLOG 93): `dy` px off the row it starts on and `vy` px/s it drifts (双刀); `push` carries the enemies it hits (巨剑). */
+export function spawnWaveP(e: Facing, w0: WaveSpec, look?: WaveLook, src?: string, o: { dy?: number; vy?: number; push?: { elite: number; boss: number } } = {}): void {
+  const lk = look ?? (w0.pierce === false ? 'line' : w0.top ? 'tall' : undefined), big = bigOf(e), w = bigWave(w0, big), low = lk === 'line' || lk === 'needle' || lk === 'beam';
+  W.projs.push({ isProj: true, k: 'wave', x: e.x + e.face * 16, y: e.y + (o.dy ?? 0), z: low ? 8 : 16, vx: e.face * w.speed, face: e.face, life: w.range / w.speed, h: w, hit: new Set(), t: 0, src: src ?? srcKey(e), cast: castOf(e), big,
+    ...(lk ? { look: lk } : {}), ...(o.vy ? { vy: o.vy } : {}), ...(o.push ? { push: o.push, carried: new Set<Mon>() } : {}) });
+  if (!low && lk !== 'wide') arcFx(e.x + e.face * 6, e.y, e.z + 22, e.face, (lk === 'tall' ? 34 : 24) * big, 1.0, -0.7, '#ffcf8a');
   sfx('skill');
 }
 /** A ground slam; `s` is already at the hero's skill range (logic/pace.ts bigMove), the ring and shock waves grow with it. */
@@ -121,17 +124,29 @@ function updateRing(p: RingProj): void {
   if (!p.hitHero && hero && !hero.dead && hero.z < (A.top ?? 0)) { const d = Math.hypot(hero.x - p.x, (hero.y - p.y) * (A.yScale ?? 1)); if (Math.abs(d - p.r) < (A.band ?? 0)) { p.hitHero = true; hitTarget({ team: 1, atk: p.atk, lv: p.lv, mag: p.A.mag, tag: p.tag }, hero, A.hit, p.x); } }
 }
 
+/**
+ * 巨剑's 剑气斩 (BACKLOG 93): the enemies it hit go along with it (a small monster all the way, an elite `push.elite` of the
+ * way, a boss `push.boss`), kept inside the room; posts and story props stay put, a dead one is let go.
+ */
+function carry(p: WaveProj, dx: number): void {
+  for (const m of p.carried!) {
+    if (m.dead || inert(m.kind) || m.kind === 'post') { p.carried!.delete(m); continue; }
+    const k = m.kind === 'boss' ? p.push!.boss : isElite(m) ? p.push!.elite : 1;
+    if (k > 0) m.x = clamp(m.x + dx * k, 20, ROOM.w - 20);
+  }
+}
 export function updateProjs(dt: number): void {
   for (const p of W.projs) {
     p.t += dt;
     if (p.k === 'wave' || p.k === 'gwave') {
-      p.x += p.vx * dt;
+      p.x += p.vx * dt; if (p.k === 'wave' && p.vy) p.y += p.vy * dt;
+      if (p.k === 'wave' && p.carried) carry(p, p.vx * dt);
       if (p.k === 'wave' && random() < 0.7) W.parts.push({ t: 'ember', x: p.x - p.face * rnd(4, 14), y: p.y, z: p.z + rnd(-8, 8), vx: -p.face * 20, vz: rnd(-10, 10), life: 0.3, max: 0.3, size: 2, col: random() < 0.5 ? '#ffb347' : '#ffe2b0' });
       if (p.k === 'gwave' && random() < 0.6) W.parts.push({ t: 'spark', x: p.x + rnd(-4, 4), y: p.y, z: 0, vx: 0, vz: rnd(60, 140), life: 0.25, max: 0.25, size: 2, col: '#ffb347', g: 300 });
       for (const m of W.ents) {
         if (m.dead || p.hit.has(m)) continue;
         if (Math.abs(m.x - p.x) < 14 + m.w / 2 && Math.abs(m.y - p.y) < waveDepth(p) && m.z < waveTop(p)) {
-          p.hit.add(m); hitTarget(W.hero!, m, p.h, p.x - p.face * 40, p.src, p.cast);
+          p.hit.add(m); if (hitTarget(W.hero!, m, p.h, p.x - p.face * 40, p.src, p.cast) && p.carried) p.carried.add(m);
           // 剑气斩 (BACKLOG 87): gone at the first enemy, breaking into a few points of light
           if (p.h.pierce === false) { p.dead = true; burst(p.x, p.y, p.z, 10, STAR, 90, 0.35, 2); break; }
         }

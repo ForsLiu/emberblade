@@ -9,21 +9,21 @@ import { inp } from './input';
 import { burst, note } from './fx';
 import { TXT } from './text';
 import { hitTarget } from './combat';
-import { spawnWaveP } from './projectiles';
+import { beamOf, chargeOf, cutOf, fireWave, lerp, type ArtCut, type Beam } from './blade';
 import { knows, skillCast } from './absorb';
 import { inBar } from './skillbar';
 import { skillSpec } from './branch';
 import { cdOf, heroSpeeds } from './pace';
 import { branchTally, recordUse } from './stats';
 import type { MoveSpec, SkillKey, SkillSpec } from './data';
-import type { Hero } from './types';
+import type { Hero, Mon } from './types';
 
 /** The hero's star white-gold: 拔刀术's line and gashes, 剑气斩 breaking up (docs/ART.md). */
 export const STAR = '#fff6d8';
 type Charge = NonNullable<SkillSpec['charge']>;
-type Cut = NonNullable<SkillSpec['release']>['cut'] & { mult: number };
-/** The released move: the skill's timing with the release's windows, a lunge at the charged speed and the charged cut. */
-export type DrawMove = MoveSpec & { cut: Cut };
+/** The released move: the skill's timing with the release's windows, a lunge at the charged speed and the charged cut
+ * (BACKLOG 93: as the weapon in hand makes it; 光剑 shoots a `beam` and does not dash). */
+export type DrawMove = MoveSpec & { cut: ArtCut; beam?: Beam };
 
 /**
  * The charge (`on`, skill `k`, `p` 0–1 filled, `over` s held since full, `stored` slashes in the sheath, `goal` the
@@ -35,21 +35,19 @@ const D = { on: false, k: '' as SkillKey, p: 0, over: 0, stored: 0, goal: null a
 let wish: { f: number; at: number } | null = null;
 
 /** A new run, room, branch or 一键复位: nothing charging, nothing in the sheath. */
-export function resetDraw(): void { Object.assign(D, { on: false, k: '', p: 0, over: 0, stored: 0, goal: null, cd: 0, from: 0, flyQueued: 0, fly: 0, flyT: 0, src: '', flash: -1 }); wish = null; }
+export function resetDraw(): void { Object.assign(D, { on: false, k: '', p: 0, over: 0, stored: 0, goal: null, cd: 0, from: 0, flyQueued: 0, fly: 0, flyT: 0, src: '', flash: -1 }); wish = null; cutSet = []; }
 
 /** Skill `k` is held to charge (拔刀术). */
 export const isCharge = (k: string): boolean => !!skillSpec(k)?.charge;
 /** The charge now, for state() and the drawing: seconds-equivalent filled, 0–1 filled, slashes in the sheath; null when not charging. */
 export function chargeNow(): { k: SkillKey; p: number; t: number; stored: number; full: boolean; flash: boolean } | null {
-  const C = D.on ? skillSpec(D.k)?.charge : undefined; if (!C) return null;
+  const C = D.on ? chargeOf(D.k) : undefined; if (!C) return null;
   return { k: D.k, p: D.p, t: D.p * fullTime(C) + D.over, stored: D.stored, full: D.p >= 1, flash: game.atime < D.flash };
 }
 /** Seconds to fill the charge at the hero's cast speed: `full` ÷ (1 + 施放速度). */
-export const fullTime = (C: Charge): number => C.full / (1 + heroSpeeds('draw').cspd);
+export const fullTime = (C: Charge): number => C.full / (1 + heroSpeeds('draw').cspd); // C from chargeOf: 太刀 fills faster (BACKLOG 93)
 /** The longest it can be held before it lets go by itself. */
 export const holdMax = (C: Charge): number => fullTime(C) + C.over;
-/** Linear from a to b by the charge `f` (0–1). */
-const lerp = (a: readonly [number, number], f: number): number => a[0] + (a[1] - a[0]) * f;
 /** After a lunge the hero glides on, slowing ×0.75 a frame (logic/hero.ts): about three more frames of lunge speed. */
 const GLIDE = 3 * STEP;
 /** The dash length at charge `f` (the bot aims with it). */
@@ -57,7 +55,7 @@ export const dashAt = (C: Charge, f: number): number => lerp(C.dist, f);
 
 /** A bot asks the next charge to let go when the dash reaches `dist` px (`want`); the charge it needs, 0–1. */
 export function aimDraw(k: SkillKey, want: number): void {
-  const C = skillSpec(k)?.charge; if (!C) return;
+  const C = chargeOf(k); if (!C) return;
   wish = { f: Math.max(0, Math.min(1, (want - C.dist[0]) / (C.dist[1] - C.dist[0]))), at: game.atime };
 }
 
@@ -74,7 +72,7 @@ export function startCharge(h: Hero, k: SkillKey): void {
  * full), else null.
  */
 export function chargeStep(h: Hero, dt: number): { move: DrawMove; k: SkillKey } | null {
-  const sk = skillSpec(D.k), C = sk?.charge; if (!sk || !C) { D.on = false; h.state = 'idle'; return null; }
+  const sk = skillSpec(D.k), C = chargeOf(D.k); if (!sk || !C) { D.on = false; h.state = 'idle'; return null; }
   h.vx = 0; h.vy = 0; if (inp.ax) h.face = inp.ax > 0 ? 1 : -1;
   h.cds[D.k] = D.cd;
   const b = inp.buf; if (C.store && b === C.store && game.atime - inp.bufT < 0.3) { inp.buf = null; store(h, C.store as SkillKey); }
@@ -98,8 +96,10 @@ function store(h: Hero, k: SkillKey): void {
 
 /** Let go: the charge sets the cut's multiplier and the lunge's speed (the length over the lunge window); the cooldown starts. */
 function release(h: Hero, sk: SkillSpec, C: Charge): DrawMove {
-  const R = sk.release!, f = D.p, L = R.lunge;
-  const mv: DrawMove = { ...sk, charge: undefined, release: undefined, armor: R.armor, inv: R.inv, lunge: [L[0], L[1], dashAt(C, f) / (L[1] - L[0] + GLIDE)], cut: { ...R.cut, mult: lerp(C.mult, f) } } as DrawMove;
+  const R = sk.release!, f = D.p, L = R.lunge, mult = lerp(C.mult, f), beam = beamOf(D.k, f, mult);
+  // 光剑 (BACKLOG 93): the hero stays and shoots a beam; every other weapon dashes and cuts as it makes the cut
+  const mv: DrawMove = { ...sk, charge: undefined, release: undefined, armor: R.armor, inv: R.inv, lunge: beam ? undefined : [L[0], L[1], dashAt(C, f) / (L[1] - L[0] + GLIDE)],
+    cut: cutOf(D.k, R.cut, mult), ...(beam ? { beam } : {}) } as DrawMove;
   const n = branchTally.draws.n; branchTally.draws.avg = (branchTally.draws.avg * n + f * fullTime(C) + D.over) / (n + 1); branchTally.draws.n = n + 1;
   D.on = false; D.from = h.x; D.fly = 0; D.src = (C.store ?? '') as SkillKey;
   D.flyQueued = D.stored; D.stored = 0;
@@ -112,28 +112,45 @@ export function drawTick(h: Hero, dt: number): void {
   if (D.on && h.state !== 'charge') { D.on = false; D.stored = 0; }
   if (D.fly > 0) {
     D.flyT -= dt;
-    if (D.flyT <= 0) { const w = skillSpec(D.src)?.wave; if (w) spawnWaveP(h, { ...w, t: 0 }, 'line', D.src); D.fly--; D.flyT = skillSpec(D.k)?.charge?.storeGap ?? 0; }
+    // each flies as the weapon in hand makes 剑气斩 (BACKLOG 93: 巨剑's push too, 光剑's 百分比掉血 too)
+    if (D.flyT <= 0) { const w = skillSpec(D.src)?.wave; if (w) fireWave(h, D.src, { ...w, t: 0 }, 'line', D.src); D.fly--; D.flyT = skillSpec(D.k)?.charge?.storeGap ?? 0; }
   }
 }
 
-/** Moments of the release done, kept in `hitDone` next to the hit indexes (rune.ts uses -1 to -3, saint.ts -20 down). */
-const CUT = -10;
-/** Per step of the released move `t` s in: the white-gold line while the dash lasts, then the cut and the stored slashes. */
+/** Moments of the release done, kept in `hitDone` next to the hit indexes (rune.ts uses -1 to -3, saint.ts -20 down): the
+ * cuts -10 down (双刀 makes 4), 光剑's beam -19. */
+const CUT = -10, BEAM = -19;
+/** The enemies the first cut opened, struck again by 双刀's later cuts (BACKLOG 93). */
+let cutSet: Mon[] = [];
+/**
+ * Per step of the released move `t` s in: the white-gold line while the dash lasts, then the cut(s) and the stored slashes.
+ * 光剑 (BACKLOG 93) shoots its beam where the dash would start and cuts nobody.
+ */
 export function drawMove(h: Hero, t: number): void {
   const d = h.move as DrawMove | null, k = h.mkey; if (!d?.cut || !k) return;
-  const L = d.lunge;
+  const L = d.lunge, c = d.cut, R = skillSpec(k)?.release;
   if (L && t >= L[0] && t <= L[1] + 0.02) W.parts.push({ t: 'streak', x: D.from, y: h.y, z: h.z + 22, x1: h.x, life: 0.18, max: 0.18, col: STAR });
-  if (h.hitDone.has(CUT) || t < d.cut.t) return;
-  h.hitDone.add(CUT);
-  const lo = Math.min(D.from, h.x), hi = Math.max(D.from, h.x);
-  for (const m of W.ents) {
-    if (m.dead || inert(m.kind) || Math.abs(m.y - h.y) > d.cut.depth || m.x + m.w / 2 < lo || m.x - m.w / 2 > hi) continue;
-    // the white-gold gash opens across the enemy (docs/ART.md 拔刀术)
-    W.parts.push({ t: 'gash', x: m.x, y: m.y, z: m.z + m.h * 0.55, face: h.face, life: 0.3, max: 0.3, col: STAR });
-    burst(m.x, m.y, m.z + m.h * 0.55, 8, STAR, 110, 0.35, 2);
-    hitTarget(h, m, d.cut, D.from, k);
+  if (d.beam && R && !h.hitDone.has(BEAM) && t >= R.lunge[0]) {
+    h.hitDone.add(BEAM); const b = d.beam;
+    fireWave(h, k, { t: 0, mult: b.mult, speed: b.speed, range: b.range, depth: b.depth, knock: c.knock, stun: c.stun, pierce: true }, 'beam');
   }
-  // the sheath's slashes follow the cut, `storeGap` s apart, from where the hero is when each leaves
-  D.fly = D.flyQueued; D.flyQueued = 0; D.flyT = 0;
-  drawTick(h, 0);
+  for (let i = 0; i < c.n; i++) {
+    if (h.hitDone.has(CUT - i) || t < c.t + i * c.every) continue;
+    h.hitDone.add(CUT - i);
+    if (i === 0) { cutSet = d.beam ? [] : passed(h, c.depth); D.fly = D.flyQueued; D.flyQueued = 0; D.flyT = 0; }
+    for (const m of cutSet) {
+      if (m.dead) continue;
+      // the white-gold gash opens across the enemy (docs/ART.md 拔刀术): 巨剑's wider, 双刀's crossing one way then the other
+      W.parts.push({ t: 'gash', x: m.x, y: m.y, z: m.z + m.h * 0.55, face: h.face, life: 0.3, max: 0.3, col: STAR, ...(c.heavy ? { wide: 1.6 } : {}), ...(c.n > 1 ? { tilt: i % 2 ? 0.6 : -0.6 } : {}) });
+      burst(m.x, m.y, m.z + m.h * 0.55, c.n > 1 ? 4 : 8, STAR, 110, 0.35, 2);
+      hitTarget(h, m, c, D.from, k);
+    }
+    // the sheath's slashes follow the first cut, `storeGap` s apart, from where the hero is when each leaves
+    if (i === 0) drawTick(h, 0);
+  }
+}
+/** The enemies the dash went through (from where it started to where the hero is), within `depth` of the hero's row. */
+function passed(h: Hero, depth: number): Mon[] {
+  const lo = Math.min(D.from, h.x), hi = Math.max(D.from, h.x);
+  return W.ents.filter((m) => !m.dead && !inert(m.kind) && Math.abs(m.y - h.y) <= depth && m.x + m.w / 2 >= lo && m.x - m.w / 2 <= hi);
 }
