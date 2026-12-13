@@ -190,6 +190,12 @@ export async function tryMasters(page: Page, tap: boolean): Promise<void> {
     await walkTo(page, m.x + 10, post.y);
     await expect.poll(async () => (await trainSt(page)).near).toBe(who);
     await page.evaluate(() => { window.__game.hero.face = 1; });
+    // 莫甘's 降灵 (BACKLOG 91) takes a circle in: a real 冰魂阵 first (learned at Lv6, on the bar)
+    if (who === 'morgan') {
+      await pressSkill(page, 'iceCircle', tap);
+      await expect.poll(() => page.evaluate(() => window.__game.state().circles.length)).toBeGreaterThan(0);
+      await expect.poll(() => page.evaluate(() => window.__game.state().hero.move)).toBeNull();
+    }
     await pressSkill(page, (await lentOnBar(page))!, tap);
     await expect.poll(() => page.evaluate(() => window.__game.save.flags.seen), { timeout: 10_000 }).toContain(`m3.${who}.why`);
   }
