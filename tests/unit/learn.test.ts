@@ -13,7 +13,7 @@ import { hitTarget } from '../../src/logic/combat';
 import { fixSeed } from '../../src/logic/rng';
 import { runStats } from '../../src/logic/stats';
 import { gainExp, need } from '../../src/logic/level';
-import { heroLocked, knows, learned, trialScale } from '../../src/logic/absorb';
+import { hasEffect, heroLocked, knows, learned, trialScale } from '../../src/logic/absorb';
 import { barNow } from '../../src/logic/skillbar';
 import { fixSave } from '../../src/logic/gear';
 import { skillInfo } from '../../src/logic/skillInfo';
@@ -127,8 +127,8 @@ describe('star cores', () => {
     expect(game.absorb).toBeNull(); expect(game.card).toBeNull();
   });
 
-  it('without an effect (the real data until BACKLOG 87, 88): no scene, nothing learned', () => {
-    for (const [d, k] of CASES.filter(([, k]) => !W.D.skills[k].circle)) {
+  it('without an effect (the real data until BACKLOG 88): no scene, nothing learned', () => {
+    for (const [d, k] of CASES.filter(([, k]) => !hasEffect(W.D.skills[k]))) {
       fresh({ lv: 20, cleared: d, dungeon: d, branch: 'blood' });
       skipToRoom(rooms().length - 1); const b = game.boss!; for (let i = 0; i < 600 && b.state === 'spawn'; i++) tick(STEP);
       b.hp = 1; W.hero!.inv = 999; W.hero!.x = b.x - 40; W.hero!.y = b.y; hitTarget(W.hero!, b, { mult: 1 }, W.hero!.x); run(4);

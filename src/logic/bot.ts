@@ -6,7 +6,7 @@ import { game, W } from './state';
 import { inp, press, type Action } from './input';
 import { random } from './rng';
 import { resetWalkBot, walkStep } from './walkBot';
-import { branchPick, rangedPick, randomSkills } from './branchBot';
+import { branchPick, rangedPick, randomSkills, storePick } from './branchBot';
 
 export const bot = {
   on: false,
@@ -27,6 +27,8 @@ export function botStep(): void {
   propRules.count = !bot.on || bot.story; // a story-free bot never touches a statue, even by accident
   if (!bot.on || !h || h.dead) return;
   if (bot.guard && h.hp < h.maxHp * 0.5) h.hp = h.maxHp * 0.5;
+  // 拔刀术 charging (BACKLOG 87): 剑气斩 into the sheath whenever it is ready; the charge lets go by the aim (logic/draw.ts)
+  if (h.state === 'charge') { inp.held.atk = false; inp.ax = 0; inp.ay = 0; inp.run = false; const k = storePick(h); if (k) press(k); return; }
   if (bot.style === 'walk') { walkStep(h, bot.story); return; }
   const alive = W.ents.filter((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind)), free = FREE.includes(h.state);
   if (!alive.length) {

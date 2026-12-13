@@ -78,7 +78,7 @@ export function drawGash(p: GashFx, cam: number): void {
   px(-r, -1, r * 2, 2, STAR); g.globalAlpha = 0.4 * k; px(-r - 2, -2, r * 2 + 4, 4, STAR); g.restore(); g.globalAlpha = 1;
 }
 
-/** A 剑圣 wave: 裂空波 a white-gold arc as tall as a person; 弯刀's two small arcs; 短剑's quick narrow thrust. */
+/** A 剑圣 wave: 裂空波 a white-gold arc as tall as a person; 弯刀's two small arcs; 短剑's quick narrow thrust; 剑气斩's thin line. */
 export function drawSaintWave(p: WaveProj, sx: number): boolean {
   if (!p.look) return false;
   const b = p.big ?? 1; g.save(); g.translate(sx, Math.round(p.y)); g.scale(p.face * b, b); g.translate(0, Math.round(p.y - p.z) - Math.round(p.y)); g.lineCap = 'round'; // grows from the ground (skill range, BACKLOG 67)
@@ -91,6 +91,9 @@ export function drawSaintWave(p: WaveProj, sx: number): boolean {
   } else if (p.look === 'small') {
     g.strokeStyle = '#ffb347'; g.lineWidth = 3; g.beginPath(); g.arc(-4, 0, 9, -1.1, 1.1); g.stroke();
     g.strokeStyle = '#fff3d6'; g.lineWidth = 1; g.beginPath(); g.arc(-4, 0, 8, -1, 1); g.stroke();
+  } else if (p.look === 'line') {
+    // 剑气斩 (BACKLOG 87, docs/ART.md): a thin, straight white-gold line skimming the ground
+    g.globalAlpha = 0.35; px(-30, -2, 34, 4, STAR); g.globalAlpha = 1; px(-30, -0.5, 34, 1, STAR); px(2, -1, 3, 2, STAR);
   } else {
     px(-16, -1, 18, 2, '#ffb347'); px(-6, -0.5, 10, 1, '#fff3d6'); px(3, -1, 2, 2, '#fff3d6');
   }

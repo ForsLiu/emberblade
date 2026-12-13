@@ -91,7 +91,7 @@ function addBranch(a: BranchStats, b: BranchStats): void {
 function play(seed: number, d: number, tag: number, maxAttempts = 8): Row {
   const gold0 = save.gold, lv0 = save.lv + save.exp / need(save.lv), fallRooms: number[] = [];
   const ways: WayStats = { direct: 0, dot: 0, pct: 0, cost: 0, transfer: 0 }, direct: DirectStats = { hits: 0, crits: 0, sum: { mult: 0, atk: 0, main: 0, crit: 0, up: 0, def: 0 } };
-  const moves: Row['moves'] = {}, branch: BranchStats = { rageT: 0, healed: 0, hpSpent: 0, circles: 0, detonated: 0, ghostHits: 0, blades: { 大剑: 0, 弯刀: 0, 短剑: 0 }, switches: 0, maxChain: 0 };
+  const moves: Row['moves'] = {}, branch: BranchStats = { rageT: 0, healed: 0, hpSpent: 0, circles: 0, detonated: 0, ghostHits: 0, blades: { 大剑: 0, 弯刀: 0, 短剑: 0 }, switches: 0, maxChain: 0, stored: 0, draws: { n: 0, avg: 0 } };
   let attempts = 0, ticks = 0, dmg = 0, dealt = 0, last: Attempt | null = null;
   while (!last?.ok && attempts < maxAttempts) {
     attempts++;

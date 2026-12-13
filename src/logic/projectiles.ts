@@ -4,11 +4,12 @@ import { random } from './rng';
 import { G, LAMP_ORANGE, ROOM } from './consts';
 import { W, sfx } from './state';
 import { rnd, clamp } from './util';
-import { arcFx, dbgPush, dust, shake, stop } from './fx';
+import { arcFx, burst, dbgPush, dust, shake, stop } from './fx';
 import { hitTarget } from './combat';
 import type { AttackData, BossAttack, SlamSpec, WaveSpec } from './data';
 import { blastZone, inEllipse, inLane, rollerPath, shotLane, smashX } from './zones';
 import { moveTag } from './stats';
+import { STAR } from './draw';
 import { bigOf, bigWave } from './pace';
 import type { Actor, BombProj, CartProj, Facing, Mon, RingProj, ShotProj, WaveLook, WaveProj } from './types';
 
@@ -22,10 +23,12 @@ const castOf = (e: object): number => (e === W.hero ? W.hero.cast : -1);
 /** Skill range (BACKLOG 67): both grow with the wave's `big` (the hero's move's range factor when it was made); so does its look. */
 export const waveDepth = (p: WaveProj): number => (p.h.depth ?? (p.k === 'wave' ? 18 : 22)) * (p.big ?? 1);
 export const waveTop = (p: WaveProj): number => (p.h.top ?? (p.k === 'wave' ? 16 + 18 : 14)) * (p.big ?? 1);
-export function spawnWaveP(e: Facing, w0: WaveSpec, look?: WaveLook): void {
-  const lk = look ?? (w0.top ? 'tall' : undefined), big = bigOf(e), w = bigWave(w0, big);
-  W.projs.push({ isProj: true, k: 'wave', x: e.x + e.face * 16, y: e.y, z: 16, vx: e.face * w.speed, face: e.face, life: w.range / w.speed, h: w, hit: new Set(), t: 0, src: srcKey(e), cast: castOf(e), big, ...(lk ? { look: lk } : {}) });
-  arcFx(e.x + e.face * 6, e.y, e.z + 22, e.face, (lk === 'tall' ? 34 : 24) * big, 1.0, -0.7, '#ffcf8a'); sfx('skill');
+/** `src` (BACKLOG 87): the skill it counts as when it is not the move running (剑气斩 flying out of 拔刀术's sheath). */
+export function spawnWaveP(e: Facing, w0: WaveSpec, look?: WaveLook, src?: string): void {
+  const lk = look ?? (w0.pierce === false ? 'line' : w0.top ? 'tall' : undefined), big = bigOf(e), w = bigWave(w0, big);
+  W.projs.push({ isProj: true, k: 'wave', x: e.x + e.face * 16, y: e.y, z: lk === 'line' ? 8 : 16, vx: e.face * w.speed, face: e.face, life: w.range / w.speed, h: w, hit: new Set(), t: 0, src: src ?? srcKey(e), cast: castOf(e), big, ...(lk ? { look: lk } : {}) });
+  if (lk !== 'line') arcFx(e.x + e.face * 6, e.y, e.z + 22, e.face, (lk === 'tall' ? 34 : 24) * big, 1.0, -0.7, '#ffcf8a');
+  sfx('skill');
 }
 /** A ground slam; `s` is already at the hero's skill range (logic/pace.ts bigMove), the ring and shock waves grow with it. */
 export function doSlam(e: Actor, s: SlamSpec): void {
@@ -127,7 +130,11 @@ export function updateProjs(dt: number): void {
       if (p.k === 'gwave' && random() < 0.6) W.parts.push({ t: 'spark', x: p.x + rnd(-4, 4), y: p.y, z: 0, vx: 0, vz: rnd(60, 140), life: 0.25, max: 0.25, size: 2, col: '#ffb347', g: 300 });
       for (const m of W.ents) {
         if (m.dead || p.hit.has(m)) continue;
-        if (Math.abs(m.x - p.x) < 14 + m.w / 2 && Math.abs(m.y - p.y) < waveDepth(p) && m.z < waveTop(p)) { p.hit.add(m); hitTarget(W.hero!, m, p.h, p.x - p.face * 40, p.src, p.cast); }
+        if (Math.abs(m.x - p.x) < 14 + m.w / 2 && Math.abs(m.y - p.y) < waveDepth(p) && m.z < waveTop(p)) {
+          p.hit.add(m); hitTarget(W.hero!, m, p.h, p.x - p.face * 40, p.src, p.cast);
+          // 剑气斩 (BACKLOG 87): gone at the first enemy, breaking into a few points of light
+          if (p.h.pierce === false) { p.dead = true; burst(p.x, p.y, p.z, 5, STAR, 70, 0.3, 1); break; }
+        }
       }
       if (p.t >= p.life || p.x < 4 || p.x > ROOM.w - 4) p.dead = true;
     } else if (p.k === 'bomb' && p.fuse) {

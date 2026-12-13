@@ -43,6 +43,8 @@ export const TextSchema = z.object({
     dot: s, dots: z.object({ bleed: s, burn: s, poison: s }), mp: s, hp: s, hpFloor: s, cd: s, armor: s, armorAll: s, inv: s, invAll: s,
     parts: z.object({ hit: s, hits: s, slam: s, slamWave: s, erupt: s, detonate: s }),
     lowHpMax: s, lowHpNow: s, heal: s, slowTick: s, slowLayer: s, freezeAt: s, breakAt: s, circle: s, inBuff: s, detonate: s, blade: s, bladeRule: s, bladeNow: s, touch: s, aspd: s,
+    /** 拔刀术 and 剑气斩 (BACKLOG 87, docs/STORY.md M3.6 技能信息): the hold, damage by charge, 无敌 after the release, their rules. */
+    charge: s, ranged: s, invAfter: s, drawMore: s, drawStore: s, slashFirst: s, slashStore: s,
   }),
   roster: z.object({ title: s, clsBranch: s, progress: s, progressDone: s, chapters: z.array(s).min(1), played: s, del: s, empty: s, full: s, delAsk: s, delYes: s, delNo: s }),
   /** Naming panel after 新游戏 (docs/STORY.md M2 用的文案·新游戏起名): title, the small print under the box, the button. */
@@ -105,8 +107,13 @@ export function fmt(tpl: string, vars: Record<string, string | number>): string 
   return tpl.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));
 }
 /** Like fmt, for templates with Chinese {placeholders} (fmt's \w only matches ASCII names). */
-export function fill(tpl: string, vars: Record<string, string | number>): string {
-  return tpl.replace(/\{([^{}]+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));
+export function fill(tpl: string, vars: Record<string, string | number | (string | number)[]>): string {
+  // a list fills the same placeholder in order ({倍率}%–{倍率}%: from, to)
+  const at: Record<string, number> = {};
+  return tpl.replace(/\{([^{}]+)\}/g, (m, k: string) => {
+    if (!(k in vars)) return m; const v = vars[k];
+    if (!Array.isArray(v)) return String(v); const i = at[k] = (at[k] ?? -1) + 1; return i < v.length ? String(v[i]) : m;
+  });
 }
 
 /** Tier name for an equipment tier index ('' when out of range). */

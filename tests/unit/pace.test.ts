@@ -118,10 +118,11 @@ describe('attack speed', () => {
     expect([inside > 3, after > 3]).toEqual([true, true]);
   });
 
-  it('a lunge covers the same ground at any speed (冲刺斩, 横斩, 坠星斩, 瞬刃, 饮血突进)', () => {
+  it('a lunge covers the same ground at any speed (冲刺斩, 横斩, 坠星斩, 拔刀术, 饮血突进)', () => {
     const ground = (branch: BranchId | null, key: string, all: number): number => {
       fresh(branch, { aspd: all, cspd: all }); hero().inv = 99; const x0 = hero().x;
-      begin(key);
+      // 拔刀术 (BACKLOG 87) charges first: a tap lets it go at once, the dash at its shortest
+      if (key === 'draw') { const h = hero(); h.state = 'idle'; h.face = 1; h.mp = h.maxMp; h.cds.draw = 0; press('draw'); } else begin(key);
       for (let i = 0; i < 120; i++) tick(STEP);
       return hero().x - x0;
     };
@@ -130,7 +131,8 @@ describe('attack speed', () => {
       expect(base, k).toBeGreaterThan(5);
       // a split frame lands the lunge's start and end on a finer grid of move time than whole frames: each edge up to half
       // a frame of lunge, so at most one frame of it (瞬刃 at 1000 px/s: about 17 px of its 167)
-      const frame = (hero().move?.lunge ?? (k in W.D.moves ? W.D.moves[k as 'atk1'] : skillSpec(k as SkillKey))!.lunge!)[2] * STEP;
+      const R = skillSpec('draw')!, drawV = R.charge!.dist[0] / (R.release!.lunge[1] - R.release!.lunge[0]);
+      const frame = (k === 'draw' ? drawV : (hero().move?.lunge ?? (k in W.D.moves ? W.D.moves[k as 'atk1'] : skillSpec(k as SkillKey))!.lunge!)[2]) * STEP;
       for (const all of [0.005, 3, 10]) expect(Math.abs(ground(b, k, all) - base), `${k} at +${all * 100}%`).toBeLessThanOrEqual(frame);
     }
   });

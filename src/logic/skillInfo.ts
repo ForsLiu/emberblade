@@ -16,6 +16,7 @@ import { cdOf, heroSpeeds, realTime } from './pace';
 import { skillSpec } from './branch';
 import { PEOPLE } from './story';
 import { trialCd, trialFree } from './train';
+import { holdMax } from './draw';
 import type { BranchId, MoveSpec, SkillKey, SkillSpec } from './data';
 
 /** One line of the box: `col` 'mp' (blue), 'hp' (red), 'dim' (small print), 'say' (the description). */
@@ -34,7 +35,7 @@ type Timed = { mult?: number; t: number };
 /** Skill data as the info reads it: a base skill or a branch skill, maybe with a sword's 弧光斩 waves. */
 type Spec = MoveSpec & {
   name: string; desc?: string; lv: number; mp?: number; cd?: number; hp?: number; lowHp?: number; heal?: number; from?: string;
-  circle?: { t: number; erupt: Hit; status: string }; detonate?: Timed; cut?: Timed; blade?: string; waves?: Timed[];
+  circle?: { t: number; erupt: Hit; status: string }; detonate?: Timed; cut?: Timed; blade?: string; waves?: Timed[]; wave?: Timed & { pierce?: boolean };
 };
 
 /** Up to `d` decimals, no trailing zeros (0.24, 2, 1.4). */
@@ -132,6 +133,13 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
     const v = { 部分: p.part, 倍率: num(p.mult * 100, 1), 数字: p.dmg, 段数: p.n };
     push(fill(p.n > 1 ? T.many : T.one, v));
   }
+  // 拔刀术 (BACKLOG 87): the cut's damage from no charge to full, from the same data the release reads (logic/draw.ts)
+  const ch = data.charge, rel = data.release;
+  if (ch && rel) {
+    const [lo, hi] = ch.mult.map((m) => plainDmg(m * low, type, up));
+    parts.push({ part: T.parts.hit, mult: ch.mult[0], n: 1, dmg: lo });
+    push(fill(T.ranged, { 部分: T.parts.hit, 倍率: ch.mult.map((m) => num(m * 100, 1)), 数字: [lo, hi] }));
+  }
   if (parts.length) push(T.note, 'dim');
   // special effects
   if (s.lowHp) { push(fill(T.lowHpMax, { 倍数: num(1 + s.lowHp) })); push(fill(T.lowHpNow, { 倍数: num(low) })); }
@@ -143,6 +151,9 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   if (s.blade) { push(fill(T.blade, { 剑名: s.blade })); push(T.bladeRule); }
   if (mine && s.waves && save.branch === 'saint') push(fill(T.bladeNow, { 剑名: heroBlade() }));
   if (s.aspd) push(T.aspd);
+  if (ch) { push(fill(T.charge, { 秒: num(holdMax(ch)) })); push(T.drawMore); if (ch.store) push(T.drawStore); }
+  if (s.wave?.pierce === false) push(T.slashFirst);
+  if (Object.values(W.D.skills).some((o) => o.charge?.store === k)) push(T.slashStore);
   // costs, cooldown, 霸体 and 无敌
   // trying a master's skill in the 训练场 is free with a shorter cooldown (logic/hero.ts trySkill reads the same two functions)
   const free = mine && trialFree(k), mp = free ? 0 : s.mp ?? 0, hp = free ? 0 : hpCostOf(s, h);
@@ -153,9 +164,13 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   const spanNow = (a: typeof s.armor | typeof s.inv): [number, number] | null => {
     const w = moveSpan(a, dur); return w && mine ? [realTime(k, s, w[0], sp), realTime(k, s, w[1], sp)] : w;
   };
-  const armor = spanNow(s.armor), inv = spanNow(s.inv);
+  // 拔刀术: no 霸体 or 无敌 while charging; the windows are the release's, counted from the release (on its own clock)
+  const relSpan = (a: typeof s.armor | typeof s.inv): [number, number] | null => {
+    const w = moveSpan(a, dur), m = { ...s, cut: rel?.cut } as Spec; return w && mine ? [realTime(k, m, w[0], sp), realTime(k, m, w[1], sp)] : w;
+  };
+  const armor = rel ? relSpan(rel.armor) : spanNow(s.armor), inv = rel ? relSpan(rel.inv) : spanNow(s.inv);
   if (cd) push(fill(T.cd, { 秒: num(cd, Number.isInteger(cd) ? 0 : 1) }));
-  push(spanLine(s.armor, armor, T.armor, T.armorAll));
-  push(spanLine(s.inv, inv, T.inv, T.invAll));
+  push(spanLine(rel ? rel.armor : s.armor, armor, T.armor, T.armorAll));
+  push(spanLine(rel ? rel.inv : s.inv, inv, rel ? T.invAfter : T.inv, T.invAll));
   return { name: s.name, lines, parts, mp, hp, cd, armor, inv };
 }

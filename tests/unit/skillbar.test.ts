@@ -1,6 +1,7 @@
 // BACKLOG 83 (SPEC M3.6 1.): skills by id on a 14-slot skill bar. 整理 lays out a new character, an old save and every
 // 转职; a new skill goes into the first empty slot (a full bar keeps it in the skill page); the 14 keys press their slots,
 // an empty slot or a skill off the bar does nothing, and the bots only press what is on the bar; stats count by id.
+import { chargeNow } from '../../src/logic/draw';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { STEP, inert } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA, dataIssues, type SkillKey } from '../../src/logic/data';
@@ -37,7 +38,7 @@ function fresh(o: Partial<Save> = {}): void {
 /** Presses key code `code` the way ui/controls.ts does, with full MP and no cooldowns; returns the move one step later. */
 function key(code: string): string | null {
   const h = W.hero!; h.mp = h.maxMp; for (const k in h.cds) h.cds[k] = 0; h.state = 'idle'; h.move = null; h.mkey = null;
-  const a = keyAction(code); if (a) press(a); tick(STEP); return h.mkey;
+  const a = keyAction(code); if (a) press(a); tick(STEP); return h.mkey ?? chargeNow()?.k ?? null; // 拔刀术 charges first (BACKLOG 87)
 }
 function beatBoss(): void {
   skipToRoom(rooms().length - 1);
@@ -82,7 +83,7 @@ describe('整理', () => {
     old({ branch: 'blood', cleared: 3, lv: 13 });
     expect(save.bar).toEqual(['rise', 'meteor', 'spin', 'arc', 'cleave', 'bloodRush', ...nulls(8)]);
     old({ branch: null, cleared: 5, lv: 20 });
-    expect(save.bar).toEqual(['rise', 'meteor', 'spin', 'arc', 'cleave', 'iceCircle', 'fireCircle', 'draw', ...nulls(6)]); // before 转职: the basic ones the levels and star cores taught (BACKLOG 85, 86)
+    expect(save.bar).toEqual(['rise', 'meteor', 'spin', 'arc', 'cleave', 'iceCircle', 'fireCircle', 'draw', 'slash', ...nulls(5)]); // before 转职: the basic ones the levels and star cores taught (BACKLOG 85–87)
     expect(save.fresh).toEqual([]);
     // a save from before BACKLOG 85 (a bar, no `fresh`): its layout stays, what the levels taught goes into the empty slots
     Object.assign(save, newSave(), { branch: null, cleared: 2, lv: 7, bar: ['arc', null, 'rise', ...nulls(10), 'spin'] }); delete (save as Partial<Save>).fresh; fixSave();
@@ -197,7 +198,9 @@ describe('stats by skill id', () => {
     expect(Object.keys(runStats().moves)).toContain('rise');
     startDojo('title'); setHeroSw({ learnAll: true });
     expect(barNow()).toEqual(tidyLayout());
-    expect(key('KeyG')).toBe('draw'); for (let i = 0; i < 40; i++) tick(STEP);
+    // 拔刀术 (BACKLOG 87): held to a full charge, the dash reaches the post
+    inp.held.draw = true; expect(key('KeyG')).toBe('draw'); for (let i = 0; i < 70; i++) tick(STEP);
+    inp.held.draw = false; for (let i = 0; i < 40; i++) tick(STEP);
     expect(Object.keys(dojoStats().moves)).toContain('draw');
   });
 });

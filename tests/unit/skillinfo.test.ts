@@ -62,7 +62,8 @@ describe('skill info numbers (BACKLOG 77)', () => {
   it('cooldown, MP and HP costs, 霸体 and 无敌 are the data’s', () => {
     for (const [b, k] of KEYS) {
       save.branch = b; resetRun();
-      const s = W.D.skills[k] as { cd: number; mp: number; dur: number; armor?: boolean | [number, number]; inv?: [number, number] | null };
+      // 拔刀术 (BACKLOG 87): the windows are its release's
+      const d = W.D.skills[k], s = { ...d, ...(d.release ? { armor: d.release.armor, inv: d.release.inv } : {}) } as { cd: number; mp: number; dur: number; armor?: boolean | [number, number]; inv?: [number, number] | null };
       const info = skillInfo(k)!;
       expect([info.cd, info.mp, info.hp], k).toEqual([s.cd, s.mp, hpCost(W.hero!, k)]);
       expect(info.armor, k).toEqual(s.armor === true ? [0, s.dur] : Array.isArray(s.armor) ? s.armor : null);
@@ -86,11 +87,11 @@ describe('skill info numbers (BACKLOG 77)', () => {
     expect(s.lines.find((l) => l.text.startsWith('消耗魔力'))!.col).toBe('mp');
   });
 
-  it('瞬刃 shows its 无敌; 剑圣 with 弯刀 shows two waves on 弧光斩; another branch’s skill (拜师 panel) shows its master', () => {
+  it('拔刀术 shows its 无敌 after the release; 剑圣 with 弯刀 shows two waves on 弧光斩; another branch’s skill (拜师 panel) shows its master', () => {
     save.branch = 'saint'; resetRun();
-    expect(skillInfo('draw')!.lines.map((l) => l.text)).toContain('无敌：0.02–0.16 秒');
+    expect(skillInfo('draw')!.lines.map((l) => l.text)).toContain('无敌：出刀后 0.02–0.16 秒');
     expect(skillInfo('arc')!.parts.map((p) => p.n)).toEqual([1]);
-    W.hero!.cds.draw = 0; press('draw'); for (let i = 0; i < 60; i++) tick(STEP); // 瞬刃 puts the 弯刀 in hand
+    W.hero!.cds.draw = 0; press('draw'); for (let i = 0; i < 60; i++) tick(STEP); // 拔刀术 puts the 弯刀 in hand (until BACKLOG 92)
     const f = skillInfo('arc')!;
     expect(f.parts.map((p) => [p.mult, p.n])).toEqual([[1.5, 2]]);
     expect(f.lines.map((l) => l.text)).toContain('按手里的弯刀算。');

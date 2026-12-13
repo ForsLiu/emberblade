@@ -22,6 +22,7 @@ import { bladeMove, saintCast, saintMove, saintTick } from './saint';
 import { trialCd, trialFree } from './train';
 import { heroStats } from './heroStats';
 import { inSpan } from './status';
+import { chargeStep, drawMove, drawTick, isCharge, startCharge } from './draw';
 
 export function startMove(e: Hero, d: MoveSpec | undefined, key: string): void {
   if (!d) return;
@@ -43,7 +44,10 @@ function trySkill(h: Hero, k: SkillKey): boolean {
   const free = trialFree(k); // 训练场 (BACKLOG 49): trying a master's skill costs no MP and no HP, the cooldown is cut
   if (!free && h.mp < sk.mp) { note(TXT.noteNoMp); return false; }
   if (!free) { h.mp -= sk.mp; payHp(h, k); }
-  h.cds[k] = cdOf(sk.cd * trialCd(k)); startMove(h, sk, k); saintCast(h, k); skillCast(k); sfx('skill'); return true;
+  h.cds[k] = cdOf(sk.cd * trialCd(k));
+  // 拔刀术 (BACKLOG 87): held, it charges first; logic/draw.ts lets it go as a move
+  if (isCharge(k)) { startCharge(h, k); saintCast(h, k); sfx('skill'); return true; }
+  startMove(h, sk, k); saintCast(h, k); skillCast(k); sfx('skill'); return true;
 }
 /** Acts on a fresh buffered press while free (idle, walking or running). */
 function heroAct(h: Hero): boolean {
@@ -107,7 +111,7 @@ function moveStep(e: Hero, d: MoveSpec, mdt: number): void {
   if (inSpan(d.inv, t)) e.inv = Math.max(e.inv, 0.03);
   if (d.hits) for (let i = 0; i < d.hits.length; i++) { const h = d.hits[i]; if (!e.hitDone.has(i) && t >= h.t) { e.hitDone.add(i); slashFx(e, e.mkey, h); bloodSlash(e, e.mkey, h); meleeHits(e, h, false); } }
   if (d.multi && t >= d.multi.from && t <= d.multi.to) { e.multiT -= mdt; if (e.multiT <= 0) { e.multiT = d.multi.every || 0.1; if (!d.multi.once) arcFx(e.x, e.y, e.z + 20, e.face, 30 * bigOf(e), 0, Math.PI * 2 - 0.3, '#ffcf8a', 0.14, 3); const n0 = e.once.size; meleeHits(e, d.multi, true, d.multi.once ? e.once : undefined); healHits(e, e.mkey!, e.once.size - n0); if (random() < 0.5) sfx('swing'); } }
-  runeMove(e, t); saintMove(e, t); // 灵阵师 (BACKLOG 47): 剑灵附体, circles, 镇魂斩; 剑圣 (BACKLOG 48): a sword's waves, 瞬刃's cut
+  runeMove(e, t); saintMove(e, t); drawMove(e, t); // 灵阵师 (BACKLOG 47): 剑灵附体, circles, 镇魂斩; 剑圣 (BACKLOG 48): a sword's waves; 拔刀术's cut (BACKLOG 87)
   if (d.wave && !e.waved && t >= d.wave.t) { e.waved = true; spawnWaveP(e, d.wave); }
   if (d.slam && !e.slammed && t > 0.12 && e.z <= 0) { e.slammed = true; doSlam(e, d.slam); }
   if (t >= d.cancel) heroCancel(e);
@@ -120,7 +124,7 @@ export function updateHero(h: Hero, dt: number): void {
   h.anim += dt; if (h.flash > 0) h.flash -= dt; if (h.inv > 0) h.inv -= dt; if (h.backCd > 0) h.backCd -= dt;
   const cds = h.cds as Record<string, number>;
   for (const k in cds) if (cds[k] > 0) cds[k] = Math.max(0, cds[k] - dt);
-  h.st += dt; bloodTick(h, dt); saintTick(h, dt);
+  h.st += dt; bloodTick(h, dt); saintTick(h, dt); drawTick(h, dt);
   if (h.dead) { if (h.z <= 0) h.vx *= 0.85; h.vy = 0; return; }
   h.mp = Math.min(h.maxMp, h.mp + heroStats().mpRegen * dt);
   const H = W.D.hero;
@@ -143,6 +147,7 @@ export function updateHero(h: Hero, dt: number): void {
       break;
     }
     case 'move': runMove(h, dt); break;
+    case 'charge': { const r = chargeStep(h, dt); if (r) startMove(h, r.move, r.k); break; } // 拔刀术 held (BACKLOG 87)
     case 'hurt': h.vx *= 0.86; h.vy = 0; h.stun -= dt; if (h.stun <= 0) { h.state = 'idle'; h.juggle = 0; } break;
     case 'air': break;
     case 'down': h.vx *= 0.8; h.vy = 0; if (h.st > 0.6) { h.state = 'getup'; h.st = 0; h.inv = H.getupInv; } break;

@@ -3,6 +3,7 @@
 // HP), the core passives work; the first time near they speak, the first trial hit on a post makes them say why (once);
 // trying 乌尔夫 drops the hero to 45% HP, walking away refills it, clears circles and puts 大剑 back. The door goes to
 // 落星镇. The branch tried is never written to the save. 玛格's town.masters comes before every other guide line.
+import { chargeNow } from '../../src/logic/draw';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { STEP } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA, type SkillKey } from '../../src/logic/data';
@@ -39,7 +40,7 @@ const post = (who: string): Mon => { const m = master(who); return W.ents.filter
 function standBy(who: string, dx = 10): void { const h = hero(), m = master(who); h.x = m.x + dx; h.y = post(who).y; h.face = 1; tick(STEP); }
 function away(): void { const h = hero(); h.x = trainData().start; tick(STEP); }
 /** Presses skill `k` from a standing start (cooldown cleared, MP as it is); returns the move one step later. */
-function cast(k: SkillKey): string | null { const h = hero(); h.cds[k] = 0; h.state = 'idle'; h.move = null; h.mkey = null; h.face = 1; press(k); tick(STEP); return h.mkey; }
+function cast(k: SkillKey): string | null { const h = hero(); h.cds[k] = 0; h.state = 'idle'; h.move = null; h.mkey = null; h.face = 1; press(k); tick(STEP); return h.mkey ?? chargeNow()?.k ?? null; } // 拔刀术 charges first (BACKLOG 87)
 const said = (): string[] => game.talk.map((b) => b.key);
 
 beforeEach(() => fresh());
