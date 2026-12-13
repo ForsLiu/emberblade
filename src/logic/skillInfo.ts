@@ -13,7 +13,7 @@ import { hpCostOf, healOf, lowHpOf } from './blood';
 import { moveSpan } from './status';
 import { bladeMove, heroBlade } from './saint';
 import { cdOf, heroSpeeds, realTime } from './pace';
-import { skillSpec } from './branch';
+import { otherBranchSkill, skillSpec } from './branch';
 import { PEOPLE } from './story';
 import { trialCd, trialFree } from './train';
 import { buffOf, sipHeal, whiffCd } from './drain';
@@ -131,7 +131,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   push(fromLine(data));
   push(s.desc ?? null, 'say');
   // another branch's skill for a hero who has changed class: none of their passives (SPEC M3.6 6.)
-  if (b && data.school !== 'common' && data.school !== b) push(T.otherBranch);
+  if (otherBranchSkill(k, b)) push(T.otherBranch);
   const parts: InfoPart[] = partsOf(s).map(([p, mult, n]) => ({ part: T.parts[p], mult, n, dmg: plainDmg(mult * low, type, up) }));
   for (const p of parts) {
     const v = { 部分: p.part, 倍率: num(p.mult * 100, 1), 数字: p.dmg, 段数: p.n };

@@ -22,12 +22,12 @@ export const fixBranch = (v: unknown): BranchId | null => (isBranchId(v) ? v : n
  * hero keeps after 转职) are cast as they are before 转职: no 血怒, 饮血, 法阵, 连斩心得 or sword. 血怒's damage and
  * speeds, 饮血, the circle bonus, 连斩心得 and the swords all ask this; so does the skill info's line about it.
  */
-export function takesPassives(k: string | null | undefined): boolean {
+export function takesPassives(k: string | null | undefined, b: BranchId | null = save.branch): boolean {
   if (!k || !isSkillKey(k)) return true;
-  const s = W.D.skills[k].school; return s === 'common' || s === save.branch;
+  const s = W.D.skills[k].school; return s === 'common' || s === b;
 }
-/** Skill `k` is another branch's than the hero's (a hero who has changed class): it takes none of their passives. */
-export const otherBranchSkill = (k: string): boolean => !!save.branch && !takesPassives(k);
+/** Skill `k` is another branch's than branch `b`'s (default: the hero's; null before 转职: none is): it takes none of their passives. */
+export const otherBranchSkill = (k: string, b: BranchId | null = save.branch): boolean => !!b && !takesPassives(k, b);
 
 /** The current branch's data, or null before changing class. */
 export const branchData = (): BranchData | null => (save.branch ? W.D.branches[save.branch] ?? null : null);

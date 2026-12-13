@@ -35,10 +35,11 @@ function door(cam: number): void {
  * 拜师 cannot happen yet.
  */
 function sign(cam: number): void {
-  if (!signUp()) return;
+  // the board itself always stands (background, docs/ART.md 训练场): about 16 × 12, wood brown, dark gold nails; only its words go once 拜师 can happen
   const x = Math.round(STORY.train.sign - cam), y = ROOM.top + 4; if (x < -200 || x > VW + 60) return;
-  px(x - 1, y - 22, 3, 22, WOOD_D); px(x - 11, y - 30, 22, 12, WOOD); px(x - 11, y - 30, 22, 1, WOOD_L); px(x - 11, y - 19, 22, 1, WOOD_D);
-  for (let i = 0; i < 3; i++) px(x - 8, y - 27 + i * 3, 16 - i * 4, 1, '#2a2018'); // scratched lines on the board
+  px(x - 1, y - 22, 3, 22, WOOD_D); px(x - 8, y - 30, 16, 12, WOOD); px(x - 8, y - 30, 16, 1, WOOD_L); px(x - 8, y - 19, 16, 1, WOOD_D);
+  for (let i = 0; i < 2; i++) px(x - 5, y - 26 + i * 3, 10 - i * 4, 1, '#2a2018'); // scratched lines on the board
+  px(x - 7, y - 29, 1, 1, DARK_GOLD); px(x + 6, y - 29, 1, 1, DARK_GOLD); px(x - 7, y - 21, 1, 1, DARK_GOLD); px(x + 6, y - 21, 1, 1, DARK_GOLD);
 }
 /**
  * The board's words, in small print over the scene at screen resolution (like the bubbles, so they stay sharp on any
@@ -47,7 +48,7 @@ function sign(cam: number): void {
 export function drawTrainSign(cam: number): void {
   if (!signUp()) return;
   const x = Math.round(STORY.train.sign - cam) - view.x0, y = view.top + ROOM.top + 4 - 38; if (x < -200 || x > view.w + 200) return;
-  T(TXT.trainSign, x + 11, y, Math.max(7, 9 / view.css), '#efe6d2', 'right', 700);
+  T(TXT.trainSign, x + 8, y, Math.max(7, 9 / view.css), '#efe6d2', 'right', 700);
 }
 
 /** The 训练场 backdrop: the yard (sky, rooftops, beacon tower, fence with lamps, weapon racks, sand), the door and the board. */
