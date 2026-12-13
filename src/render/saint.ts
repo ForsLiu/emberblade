@@ -86,8 +86,9 @@ export function drawStreak(p: StreakFx, cam: number): void {
 }
 /** 拔刀术's cut: a white-gold gash opening across the enemy. */
 export function drawGash(p: GashFx, cam: number): void {
-  const k = clamp(p.life / p.max, 0, 1), x = Math.round(p.x - cam), y = Math.round(p.y - p.z), r = 9 + (1 - k) * 5;
-  g.save(); g.translate(x, y); g.scale(p.face, 1); g.rotate(-0.5); g.globalAlpha = k;
+  // 巨剑 a wider gash, 双刀 crossing ones (BACKLOG 93, docs/ART.md 四种兵器的拔刀术)
+  const k = clamp(p.life / p.max, 0, 1), x = Math.round(p.x - cam), y = Math.round(p.y - p.z), r = (9 + (1 - k) * 5) * (p.wide ?? 1);
+  g.save(); g.translate(x, y); g.scale(p.face, 1); g.rotate(p.tilt ?? -0.5); g.globalAlpha = k;
   px(-r, -1, r * 2, 2, STAR); g.globalAlpha = 0.4 * k; px(-r - 2, -2, r * 2 + 4, 4, STAR); g.restore(); g.globalAlpha = 1;
 }
 
@@ -104,6 +105,18 @@ export function drawSaintWave(p: WaveProj, sx: number): boolean {
   } else if (p.look === 'small') {
     g.strokeStyle = '#ffb347'; g.lineWidth = 3; g.beginPath(); g.arc(-4, 0, 9, -1.1, 1.1); g.stroke();
     g.strokeStyle = '#fff3d6'; g.lineWidth = 1; g.beginPath(); g.arc(-4, 0, 8, -1, 1); g.stroke();
+  } else if (p.look === 'wide') {
+    // 巨剑's 剑气斩 (BACKLOG 93): about as tall as a person, broad and slow, a thick white-gold crescent with a glow
+    const cy = -22;
+    g.strokeStyle = 'rgba(255,246,216,.3)'; g.lineWidth = 12; g.beginPath(); g.ellipse(-12, cy, 14, 24, 0, -1.3, 1.3); g.stroke();
+    g.strokeStyle = STAR; g.lineWidth = 6; g.beginPath(); g.ellipse(-12, cy, 13, 23, 0, -1.25, 1.25); g.stroke();
+    g.strokeStyle = '#ffe9b0'; g.lineWidth = 2; g.beginPath(); g.ellipse(-14, cy, 11, 21, 0, -1.15, 1.15); g.stroke();
+  } else if (p.look === 'needle') {
+    // 太刀's 剑气斩: a very thin line, the fastest and farthest
+    g.globalAlpha = 0.2; px(-70, -3, 72, 6, STAR); g.globalAlpha = 0.45; px(-70, -1.5, 72, 3, STAR); g.globalAlpha = 1; px(-70, -0.5, 72, 1.5, STAR); px(1, -1, 2, 2, STAR);
+  } else if (p.look === 'beam') {
+    // 光剑's 剑气斩 and 拔刀术: a straight white-gold beam with a long fading tail
+    g.globalAlpha = 0.25; px(-90, -4, 94, 8, STAR); g.globalAlpha = 0.6; px(-90, -2, 94, 4, STAR); g.globalAlpha = 1; px(-60, -1, 66, 2, '#ffe9b0'); px(4, -2, 3, 4, STAR);
   } else if (p.look === 'line') {
     // 剑气斩 (BACKLOG 87, docs/ART.md): a thin, straight white-gold line skimming the ground
     g.globalAlpha = 0.35; px(-44, -3, 48, 6, STAR); g.globalAlpha = 1; px(-44, -1, 48, 2, STAR); px(2, -1.5, 3, 3, STAR);

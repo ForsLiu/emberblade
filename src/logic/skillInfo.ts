@@ -5,7 +5,7 @@
 import { W, save } from './state';
 import { STEP } from './consts';
 import { fill, TXT } from './text';
-import { plainDmg, heroUp } from './damage';
+import { plainDmg, heroUp, heroPctCap } from './damage';
 import { tickCount, tickDmg, type DotKind } from './afflict';
 import { faithPower, faithTime } from './damage';
 import { heroStats } from './heroStats';
@@ -19,6 +19,7 @@ import { buffOf, sipHeal, whiffCd } from './drain';
 import { frenzyOf } from './frenzy';
 import { possessOf } from './possess';
 import { holdMax } from './draw';
+import { artWeapon, chargeOf, cutOf, drawArt, slashWaves, weaponPct } from './blade';
 import type { BranchId, MoveSpec, SkillKey, SkillSpec } from './data';
 
 /** One line of the box: `col` 'mp' (blue), 'hp' (red), 'dim' (small print), 'say' (the description). */
@@ -37,7 +38,7 @@ type Timed = { mult?: number; t: number };
 /** Skill data as the info reads it. */
 type Spec = MoveSpec & {
   name: string; desc?: string; lv: number; mp?: number; cd?: number; hp?: number; lowHp?: number; heal?: number; from?: string;
-  circle?: { t: number; erupt: Hit; status: string }; detonate?: Timed; cut?: Timed; panel?: object; grab?: { mult: number; ticks: number[] }; pull?: { mult: number }; wave?: Timed & { pierce?: boolean };
+  circle?: { t: number; erupt: Hit; status: string }; detonate?: Timed; cut?: Timed; panel?: object; grab?: { mult: number; ticks: number[] }; pull?: { mult: number }; wave?: Timed & { pierce?: boolean; n?: number };
 };
 
 /** Up to `d` decimals, no trailing zeros (0.24, 2, 1.4). */
@@ -68,7 +69,7 @@ function partsOf(s: Spec): [keyof typeof TXT.tip.parts, number, number][] {
   for (const h of s.hits ?? []) add('hits', h.mult);
   if (s.multi) add('hits', s.multi.mult, multiHits(s.multi));
   if (s.cut) add('hits', s.cut.mult);
-  if (s.wave) add('hits', s.wave.mult);
+  if (s.wave) add('hits', s.wave.mult, s.wave.n ?? 1); // 双刀's 剑气斩 sends two (BACKLOG 93)
   if (s.slam) { add('slam', s.slam.mult); add('slamWave', s.slam.wave?.mult); }
   if (s.circle) add('erupt', s.circle.erupt.mult);
   if (s.detonate) add('detonate', s.detonate.mult);
@@ -122,7 +123,9 @@ function spanLine(a: boolean | readonly [number, number] | null | undefined, w: 
 export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillInfo | null {
   const h = W.hero, raw = specOf(k), data = skillSpec(k); if (!h || !raw || !data) return null;
   const T = TXT.tip, mine = b === save.branch;
-  const s = raw as Spec;
+  // 剑气斩 as the weapon in hand sends it (BACKLOG 93: the same function the fight uses), for the hero's own branch
+  const waves = mine && raw.wave ? slashWaves(k, raw.wave) : null;
+  const s = (waves ? { ...raw, wave: { ...raw.wave, ...waves[0].w, n: waves.length } } : raw) as Spec;
   const type = s.type ?? 'phys', up = mine ? heroUp(null, k) : 0, low = lowHpOf(s, h), dur = s.dur;
   const lines: InfoLine[] = [];
   const push = (text: string | null, col?: InfoLine['col']): void => { if (text) lines.push(col ? { text, col } : { text }); };
@@ -140,11 +143,12 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
     push(fill(p.n > 1 ? T.many : T.one, v));
   }
   // 拔刀术 (BACKLOG 87): the cut's damage from no charge to full, from the same data the release reads (logic/draw.ts)
-  const ch = data.charge, rel = data.release;
+  // with the weapon in hand (BACKLOG 93): 太刀's quicker charge, 巨剑's harder cut, 双刀's cuts (each one's share), as logic/draw.ts releases it
+  const ch = mine ? chargeOf(k) : data.charge, rel = data.release;
   if (ch && rel) {
-    const [lo, hi] = ch.mult.map((m) => plainDmg(m * low, type, up));
-    parts.push({ part: T.parts.hit, mult: ch.mult[0], n: 1, dmg: lo });
-    push(fill(T.ranged, { 部分: T.parts.hit, 倍率: ch.mult.map((m) => num(m * 100, 1)), 数字: [lo, hi] }));
+    const cm = ch.mult.map((m) => (mine ? cutOf(k, rel.cut, m) : { mult: m, n: 1 })), [lo, hi] = cm.map((c) => plainDmg(c.mult * low, type, up));
+    parts.push({ part: T.parts.hit, mult: cm[0].mult, n: cm[0].n, dmg: lo });
+    push(fill(T.ranged, { 部分: T.parts.hit, 倍率: cm.map((c) => num(c.mult * 100, 1)), 数字: [lo, hi] }));
   }
   if (parts.length) push(T.note, 'dim');
   // special effects
@@ -159,6 +163,10 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   if (ch) { push(fill(T.charge, { 秒: num(holdMax(ch)) })); push(T.drawMore); if (ch.store) push(T.drawStore); }
   if (s.wave?.pierce === false) push(T.slashFirst);
   if (Object.values(W.D.skills).some((o) => o.charge?.store === k)) push(T.slashStore);
+  // 兵器精通 (BACKLOG 93): 剑圣's own 拔刀术 and 剑气斩 go by the weapon in hand; 光剑 gives every 剑光 百分比掉血
+  const wn = mine ? artWeapon(k) : null; if (wn) push(fill(T.weaponNow, { 兵器名: wn }));
+  const pct = mine && (s.wave || drawArt(k)?.beam) ? weaponPct(k) : 0;
+  if (pct) { push(fill(T.pct, { 百分比: num(pct * 100, 1) })); push(fill(T.pctCap, { 数字: Math.round(heroPctCap(k)) })); }
   // 夺血 (BACKLOG 88): the heal per mouthful, the strength buff (信仰 as logic/drain.ts), bosses, the short cooldown on a whiff
   const g = data.grab;
   if (g) {

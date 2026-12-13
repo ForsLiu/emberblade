@@ -9,6 +9,7 @@ import { circles, filledCircles } from './rune';
 import { heroWeapon, lastSkill } from './saint';
 import { aimSwap, sinceSwap } from './swap';
 import { aimDraw, chargeNow } from './draw';
+import { drawArt } from './blade';
 import { frenzyBuff } from './frenzy';
 import { castable, possessBuff } from './possess';
 import type { SkillKey, WeaponId } from './data';
@@ -116,10 +117,14 @@ function nearest(h: Hero, depth: number): { m: Mon | undefined; d: number } {
 /**
  * 拔刀术 (BACKLOG 87) at the nearest target in its row when it is from `bot.from` to `bot.to` px away, a boss only when `bot.boss` is not 0 (Q55:
  * past a boss the hero stands on the wrong side to interrupt it); the charge is aimed so the dash ends `bot.over` px past it.
+ * With a weapon in hand (BACKLOG 93): 太刀 reaches `dist` × as far; 光剑 does not dash, so a boss is fine and anything up
+ * to the full beam's range is a target (charged full).
  */
 function drawPick(h: Hero, ok: (k: SkillKey) => boolean): SkillKey | null {
-  const { m, d } = nearest(h, 24), lo = bot('draw', 'from'), hi = bot('draw', 'to');
-  if (!m || (m.kind === 'boss' && !bot('draw', 'boss')) || !ok('draw') || lo === undefined || hi === undefined || d < lo || d > hi) return null;
+  const { m, d } = nearest(h, 24), a = drawArt('draw'), beam = a?.beam;
+  if (beam) { if (!m || !ok('draw') || d > beam.range[1]) return null; aimDraw('draw', Infinity); return 'draw'; }
+  const lo = bot('draw', 'from'), hi = (bot('draw', 'to') ?? NaN) * (a?.dist ?? 1);
+  if (!m || (m.kind === 'boss' && !bot('draw', 'boss')) || !ok('draw') || lo === undefined || !(hi >= 0) || d < lo || d > hi) return null;
   aimDraw('draw', d + (bot('draw', 'over') ?? 0)); return 'draw';
 }
 /** 剑气斩 (BACKLOG 87) at the nearest target from `bot.from` to `bot.to` px away in its line (within the wave's depth). */
