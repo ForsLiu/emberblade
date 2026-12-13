@@ -120,6 +120,7 @@ describe('降灵: the three buffs', () => {
     const h = hero(), m = mon('skeleton', 330); h.mp = 10;
     strike(m, 'atk1'); expect(has(m, 'poison')).toBe(true); expect(h.mp).toBe(13);
     h.mp = h.maxMp - 1; strike(m, 'atk1'); expect(h.mp).toBe(h.maxMp); // never past max MP
+    const weak = mon('skeleton', 330, 230); weak.hp = 1; h.mp = 10; strike(weak, 'atk1'); expect(weak.dead).toBe(true); expect(h.mp).toBe(13); // the killing hit gives MP too (review 91)
   });
 
   it('"sword hits" are the attack chain and the `cat: sword` skills: 普攻, 挑天斩, 拔刀术 and another branch\'s 裂骨斩 count; 冰魂阵\'s 起阵 and 降灵 do not', () => {

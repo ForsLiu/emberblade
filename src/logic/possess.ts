@@ -93,12 +93,16 @@ export function possessTick(h: Hero, dt: number): void {
 
 /**
  * A hit from hero move `key` landed on `t` (combat.hitTarget): with a buff on and a sword skill, 冰 adds slow layers,
- * 炎 burns, 瘟 poisons and gives MP back. Damage-over-time ticks never come here, so they set nothing off.
+ * 炎 burns, 瘟 poisons (its MP is possessMp). Damage-over-time ticks never come here, so they set nothing off.
  */
 export function possessHit(t: Mon, key: string): void {
   const b = live(), h = W.hero; if (!b || !h || !isSwordMove(key)) return;
   for (let i = 0; i < b.slow; i++) afflict(t, 'slow', key);
   if (b.burn) afflict(t, 'burn', key);
   if (b.poison) afflict(t, 'poison', key);
-  if (b.mp > 0) h.mp = Math.min(h.maxMp, h.mp + b.mp);
+}
+/** 瘟: a sword-skill hit from hero move `key` gives MP back (combat.hitTarget, before the kill check: the killing hit counts too). */
+export function possessMp(key: string): void {
+  const b = live(), h = W.hero; if (!b || !h || b.mp <= 0 || !isSwordMove(key)) return;
+  h.mp = Math.min(h.maxMp, h.mp + b.mp);
 }
