@@ -8,9 +8,10 @@ import { saintBack, saintCoat, saintSword } from './saint';
 import { clamp } from '../logic/util';
 import type { Hero } from '../logic/types';
 import { g, px } from './gfx';
+import { drawCharge } from './draw';
 
 interface Pose { lean: number; bob: number; crouch: number; legA: number; legB: number; arm: number; rot: number; spin: boolean; speed: number; ball?: boolean }
-/** Sword arm angle [wind-up, follow-through] per move (剑圣's 瞬刃 a level thrust through the dash, 裂空波 a high wind-up brought down as the wave goes, BACKLOG 48). */
+/** Sword arm angle [wind-up, follow-through] per move (剑圣's 拔刀术 a level thrust through the dash, 裂空波 a high wind-up brought down as the wave goes, BACKLOG 48). */
 const SW: Record<string, [number, number]> = { cleave: [-2.6, 1.3], iceCircle: [-2.6, 1.3], bloodRush: [0.2, 0.2], requiem: [0.2, 0.2], draw: [0.05, 0.05], rift: [-2.5, 1.0], atk1: [-1.7, 0.9], atk2: [1.3, -1.1], atk3: [-2.3, 1.3], dash: [0.05, 0.05], air: [-0.8, 1.9], rise: [1.6, -1.95], arc: [1.1, -0.7], meteor: [-2.4, 1.4], back: [1.3, 1.3], spin: [0, 0] };
 
 function heroPose(h: Hero): Pose {
@@ -33,6 +34,8 @@ function heroPose(h: Hero): Pose {
     // 前滚翻 (BACKLOG 75): tucked into a ball, one full forward turn over the move
     if (k === 'roll') { p.ball = true; p.rot = clamp(tt / d.dur, 0, 1) * Math.PI * 2; p.lean = 4; p.legA = 4; p.legB = 4; p.arm = 1.3; }
   }
+  // 拔刀术 charging (BACKLOG 87, docs/ART.md): low, the sword hand down at the hilt by the hip
+  else if (s === 'charge') { p.crouch = 3; p.lean = 1; p.arm = 2.75; p.legA = 3; p.legB = -3; }
   else if (s === 'hurt') { p.lean = -3; p.arm = 1.7; }
   else if (s === 'air') { p.rot = -0.6 - clamp(-h.vz / 400, -0.6, 0.9); p.arm = 2.2; }
   else if (s === 'down' || s === 'dead') { p.rot = -Math.PI / 2; p.arm = 0.2; }
@@ -122,5 +125,6 @@ export function drawHero(h: Hero, sx: number, sy: number): void {
   if (p.spin) { const a = t * 22; g.globalAlpha *= 0.35; sword(3 + L * 0.6, -26 + by, a - 0.9, blade); sword(3 + L * 0.6, -26 + by, a - 0.45, blade); g.globalAlpha = Math.min(1, g.globalAlpha / 0.35); sword(3 + L * 0.6, -26 + by, a, blade); }
   else sword(3 + L * 0.6, -26 + by, p.arm, blade);
   if (rune) wisps(t, by, false);
+  if (h.state === 'charge') drawCharge(L, by);
   g.restore();
 }

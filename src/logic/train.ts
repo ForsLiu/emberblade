@@ -96,7 +96,7 @@ export function updateTrain(dt = 0): void {
   const r = game.train, h = W.hero; if (!r || !h || r.done) return;
   if (r.lock > 0) r.lock = Math.max(0, r.lock - dt);
   for (const e of W.ents) if (e.prop?.kind === 'master') e.face = h.x >= e.x ? 1 : -1;
-  // a move in progress keeps the branch it was cast with (瞬刃 dashes 120 px, its cut comes after; 饮血突进 too)
+  // a move in progress keeps the branch it was cast with (拔刀术 dashes up to 200 px, its cut comes after; 饮血突进 too)
   // once a master is picked the hero has their own branch: nobody else's skills to try
   const who = h.dead || r.real ? null : h.state === 'move' ? r.near : nearMaster(h.x);
   if (who !== r.near) { if (r.near) leave(r); if (who) enter(r, who); }

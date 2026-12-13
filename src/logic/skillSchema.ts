@@ -31,11 +31,21 @@ export const Skill = SkillSpec.extend({
    * circle (each hits the enemies inside its ellipse scaled by `scale`), then they are gone.
    */
   circle: CircleSkill.optional(), detonate: z.object({ t: num, scale: num.positive(), ...hitFields }).optional(),
+  /** 剑圣 (BACKLOG 48): `blade` is the sword in hand once the skill is cast (兵器精通). */
+  blade: z.enum(BLADES).optional(),
   /**
-   * 剑圣 (BACKLOG 48): `blade` is the sword in hand once the skill is cast (兵器精通); `cut` hits, `t` s in, every enemy the
-   * hero's lunge passed through, within `depth` px of the row (瞬刃).
+   * 拔刀术 (BACKLOG 87, SPEC M3.6 4.): held, it charges for `full` s (shorter with cast speed), lets go by itself `over` s
+   * after it is full; the cut's multiplier and the dash go from the first to the second number of `mult` / `dist` with the
+   * charge. While charging, skill `store` is pressed into the sheath; they fly out `storeGap` s apart after the cut's `t`.
    */
-  blade: z.enum(BLADES).optional(), cut: z.object({ t: num, depth: num.positive(), ...hitFields }).optional(),
+  charge: z.object({ full: num.positive(), over: num, mult: z.tuple([num, num]), dist: z.tuple([num, num]), store: z.string().min(1).optional(), storeGap: num.positive() }).optional(),
+  /**
+   * What the drawn sword does when let go: its own 霸体 and 无敌 windows (seconds from the release), the lunge's [start,
+   * end] (the speed follows the charge), and `cut`, which hits, `t` s in, every enemy the lunge passed through within
+   * `depth` px of the row (the multiplier follows the charge).
+   */
+  release: z.object({ armor: z.union([z.boolean(), z.tuple([num, num])]), inv: z.tuple([num, num]).nullable(), lunge: z.tuple([num, num]),
+    cut: z.object({ t: num, depth: num.positive(), ...hitFields }) }).optional(),
 });
 /**
  * data/skillbar.json: the key codes of the 14 slots (A S D F G H Q W E R T Y Ctrl Alt), their labels, the desktop rows
@@ -49,8 +59,10 @@ export { Circles };
 
 type Issue = { addIssue(i: { code: 'custom'; path: (string | number)[]; message: string }): void };
 /** A boss's star core teaches a skill that exists; the skill bar's default order names every skill, each once (BACKLOG 83). */
-export function skillChecks(d: { skills: Record<string, unknown>; bosses: Record<string, { skill: string | null }>; skillbar: { order: string[] } }, ctx: Issue): void {
+export function skillChecks(d: { skills: Record<string, { charge?: { store?: string } }>; bosses: Record<string, { skill: string | null }>; skillbar: { order: string[] } }, ctx: Issue): void {
   for (const [k, b] of Object.entries(d.bosses)) if (b.skill && !Object.hasOwn(d.skills, b.skill)) ctx.addIssue({ code: 'custom', path: ['bosses', k, 'skill'], message: `的技能 ${JSON.stringify(b.skill)} 不存在（看 skills 里的编号）` });
+  // 拔刀术 (BACKLOG 87): the skill pressed into the sheath exists and flies (a wave)
+  for (const [k, sk] of Object.entries(d.skills)) { const st = sk.charge?.store; if (st && !(d.skills[st] as { wave?: unknown } | undefined)?.wave) ctx.addIssue({ code: 'custom', path: ['skills', k, 'charge', 'store'], message: `的技能 ${JSON.stringify(st)} 不存在或不是一道剑光` }); }
   const o = d.skillbar.order;
   o.forEach((id, i) => {
     if (!Object.hasOwn(d.skills, id)) ctx.addIssue({ code: 'custom', path: ['skillbar', 'order', i], message: `里的技能 ${JSON.stringify(id)} 不存在` });

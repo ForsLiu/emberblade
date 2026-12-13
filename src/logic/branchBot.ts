@@ -7,6 +7,7 @@ import { branchData, isBranchKey, skillIds, skillSpec } from './branch';
 import { inBar } from './skillbar';
 import { circles, filledCircles } from './rune';
 import { lastSkill } from './saint';
+import { aimDraw, chargeNow } from './draw';
 import type { SkillKey } from './data';
 import type { Hero, Mon } from './types';
 
@@ -34,9 +35,9 @@ export function branchPick(h: Hero): SkillKey | null {
   const above = bot('cleave', 'above'), reach = bot('cleave', 'reach');
   if (above !== undefined && reach !== undefined && f > above && ready(h, 'cleave') && inFront(h, -4, reach, 18).length) return 'cleave';
   if (!save.branch) {
-    // before 转职: a circle at the target (the circle skills take turns), 瞬刃 at a target in dash reach (SPEC M3.6 12.)
+    // before 转职: a circle at the target (the circle skills take turns), 拔刀术 in dash reach, 剑气斩 farther (SPEC M3.6 12.)
     const ck = circlePick(h, null); if (ck) return ck;
-    return drawPick(h, (k) => ready(h, k));
+    return drawPick(h, (k) => ready(h, k)) ?? slashPick(h, (k) => ready(h, k));
   }
   if (save.branch === 'blood') {
     // 饮血突进 when low, or into a crowd in front
@@ -58,8 +59,8 @@ export function branchPick(h: Hero): SkillKey | null {
     const W2 = skillSpec('rift')?.wave, far = bot('rift', 'far');
     // 裂空波 at a far target, or into a row of enemies in its line
     if (W2 && near && ok('rift') && ((far !== undefined && d > far && d <= W2.range) || inFront(h, 0, W2.range, W2.depth ?? 18).length >= (bot('rift', 'crowd') ?? Infinity))) return 'rift';
-    // 瞬刃 at a target in dash reach
-    return drawPick(h, ok);
+    // 拔刀术 at a target in dash reach, 剑气斩 at one farther along the line
+    return drawPick(h, ok) ?? slashPick(h, ok);
   }
   return null;
 }
@@ -74,17 +75,35 @@ function circlePick(h: Hero, B: { circles?: number; refresh?: number } | null): 
   const last = ks.indexOf(circles[circles.length - 1]?.src ?? '');
   return ks.find((_, i) => i > last) ?? ks[0];
 }
-/** 瞬刃 at the nearest target in its row when it is from `bot.from` to `bot.to` px away (`ok`: the skill may be cast now). */
-function drawPick(h: Hero, ok: (k: SkillKey) => boolean): SkillKey | null {
-  const near = inFront(h, 0, Infinity, 24).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0], d = near ? Math.abs(near.x - h.x) : Infinity;
-  const lo = bot('draw', 'from'), hi = bot('draw', 'to');
-  return near && ok('draw') && lo !== undefined && hi !== undefined && d >= lo && d <= hi ? 'draw' : null;
+/** The nearest living, fighting enemy in front within `depth` px of the row, and how far it is. */
+function nearest(h: Hero, depth: number): { m: Mon | undefined; d: number } {
+  const m = inFront(h, 0, Infinity, depth).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0];
+  return { m, d: m ? Math.abs(m.x - h.x) : Infinity };
 }
 /**
- * A branch skill to cast from a distance, while the bots are still closing in (剑圣's 裂空波 and 瞬刃 are ranged by rule;
+ * 拔刀术 (BACKLOG 87) at the nearest target in its row when it is from `bot.from` to `bot.to` px away, a boss only when `bot.boss` is not 0 (Q55:
+ * past a boss the hero stands on the wrong side to interrupt it); the charge is aimed so the dash ends `bot.over` px past it.
+ */
+function drawPick(h: Hero, ok: (k: SkillKey) => boolean): SkillKey | null {
+  const { m, d } = nearest(h, 24), lo = bot('draw', 'from'), hi = bot('draw', 'to');
+  if (!m || (m.kind === 'boss' && !bot('draw', 'boss')) || !ok('draw') || lo === undefined || hi === undefined || d < lo || d > hi) return null;
+  aimDraw('draw', d + (bot('draw', 'over') ?? 0)); return 'draw';
+}
+/** 剑气斩 (BACKLOG 87) at the nearest target from `bot.from` to `bot.to` px away in its line (within the wave's depth). */
+function slashPick(h: Hero, ok: (k: SkillKey) => boolean): SkillKey | null {
+  const w = skillSpec('slash')?.wave, { m, d } = nearest(h, w?.depth ?? 10), lo = bot('slash', 'from'), hi = bot('slash', 'to');
+  return m && ok('slash') && lo !== undefined && hi !== undefined && d >= lo && d <= hi ? 'slash' : null;
+}
+/** While 拔刀术 charges: the skill to press into the sheath when it is ready (both bots press it at once). */
+export function storePick(h: Hero): SkillKey | null {
+  const k = chargeNow()?.k, st = k ? skillSpec(k)?.charge?.store : undefined;
+  return h.state === 'charge' && st && ready(h, st) ? st : null;
+}
+/**
+ * A branch skill to cast from a distance, while the bots are still closing in (剑圣's 裂空波, 拔刀术 and 剑气斩 are ranged by rule;
  * the other branches' rules want the hero next to the target, so they only ask `branchPick` up close).
  */
-export const rangedPick = (h: Hero): SkillKey | null => (save.branch === 'saint' ? branchPick(h) : !save.branch ? drawPick(h, (k) => ready(h, k)) : null);
+export const rangedPick = (h: Hero): SkillKey | null => (save.branch === 'saint' ? branchPick(h) : !save.branch ? drawPick(h, (k) => ready(h, k)) ?? slashPick(h, (k) => ready(h, k)) : null);
 /** Any skill `k` can be cast now: learned, on the bar, off cooldown, enough mana. */
 function skillOk(h: Hero, k: string): boolean {
   const sk = skillSpec(k); return !!sk && knows(k) && inBar(k) && (h.cds[k] ?? 0) <= 0 && h.mp >= sk.mp;

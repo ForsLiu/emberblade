@@ -10,6 +10,8 @@ const OLD_NAMES = ['烬刃', '地牢试炼', '原创横版动作小样', '烬刃
 
 /** New names (docs/CLASS.md) that contain an old one: 剑气斩 holds 剑气 (BACKLOG 85). */
 const NEW_HOLDS_OLD = ['剑气斩'];
+/** The old names in text `n` once the new names holding one are taken out. */
+const oldIn = (n: string): string[] => OLD_NAMES.filter((old) => NEW_HOLDS_OLD.reduce((s, x) => s.split(x).join(''), n).includes(old));
 /** Every string value anywhere in a JSON value, with its path. */
 function strings(v: unknown, path = ''): [string, string][] {
   if (typeof v === 'string') return [[path, v]];
@@ -33,9 +35,15 @@ describe('setting names in data/', () => {
       const d = JSON.parse(fs.readFileSync('data/' + f, 'utf8')) as unknown;
       const fields = strings(d); // BACKLOG 59: every string, not only `name` (story lines, `line`, descriptions)
       // a new name from docs/CLASS.md may hold an old one (剑气斩, BACKLOG 85): it is taken out before looking
-      for (const [p, n] of fields) for (const old of OLD_NAMES) if (NEW_HOLDS_OLD.reduce((s, x) => s.split(x).join(''), n).includes(old)) found.push(`${f} ${p}: ${n}（旧名 ${old}）`);
+      for (const [p, n] of fields) for (const old of oldIn(n)) found.push(`${f} ${p}: ${n}（旧名 ${old}）`);
     }
     expect(found).toEqual([]);
+  });
+
+  it('still finds 剑气 on its own, and lets 剑气斩 through (BACKLOG 87: WORLD.md 旧名对照表 means 弧光斩 by 剑气)', () => {
+    expect(oldIn('挥出一道剑气。')).toEqual(['剑气']);
+    expect(oldIn('拔刀术蓄力时按剑气斩，把剑光压进鞘里。')).toEqual([]);
+    expect(oldIn('剑气斩之后又一道剑气')).toEqual(['剑气']);
   });
 
   it('the old-name check actually finds names (so it cannot silently pass)', () => {
@@ -48,7 +56,7 @@ describe('setting names in data/', () => {
 
   it('uses the new names from the setting', () => {
     expect(DEFAULT_DATA.hero.name).toBe('诺瓦');
-    expect(Object.values(DEFAULT_DATA.skills).map((s) => s.name)).toEqual(['挑天斩', '坠星斩', '旋刃', '弧光斩', '裂骨斩', '饮血突进', '冰魂阵', '镇魂斩', '瞬刃', '裂空波', '夺血', '炎魂阵', '剑气斩']);
+    expect(Object.values(DEFAULT_DATA.skills).map((s) => s.name)).toEqual(['挑天斩', '坠星斩', '旋刃', '弧光斩', '裂骨斩', '饮血突进', '冰魂阵', '镇魂斩', '拔刀术', '裂空波', '夺血', '炎魂阵', '剑气斩']);
     expect(Object.values(DEFAULT_DATA.monsters).map((m) => m.name)).toEqual(['夜泥怪', '骷髅兵', '炸弹小鬼', '劫匪喽啰', '火枪劫匪', '灰狼', '失控发条兵', '星骸魔像']);
     expect(Object.values(DEFAULT_DATA.bosses).map((m) => m.name)).toEqual(['老霍克', '“火桶”巴克', '铁笼匠哈罗德', '大工头', '“黄铜亲王”鲍尔']);
     expect(DEFAULT_DATA.equipment.slice(0, 16).map((e) => [e.name, tierName(e.tier)])).toEqual([

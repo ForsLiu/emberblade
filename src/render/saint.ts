@@ -1,6 +1,6 @@
 // 剑圣's looks (BACKLOG 48, docs/ART.md M3 落地 and 剑士分支的技能特效): the white-and-azure academy coat, the high ponytail,
 // the three swords (one in hand, the other two worn: 大剑 on the back, 弯刀 at the hip, 短剑 at the lower back) with a
-// white-gold edge, the sheath flash on a sword change; 瞬刃's white-gold line and gashes; the waves; five small HUD swords.
+// white-gold edge, the sheath flash on a sword change; 拔刀术's white-gold line and gashes; the waves; five small HUD swords.
 import { branchData } from '../logic/branch';
 import { chainStacks, heroBlade, sheathFlash } from '../logic/saint';
 import { save } from '../logic/state';
@@ -66,19 +66,19 @@ export function saintCoat(L: number, by: number): void {
   px(-6 + L * 0.5, -20 + by, 1, 8, IVORY_DK);
 }
 
-/** 瞬刃: the thin white-gold line the hero turns into, fading out. */
+/** 拔刀术: the thin white-gold line the hero turns into, fading out. */
 export function drawStreak(p: StreakFx, cam: number): void {
   const k = clamp(p.life / p.max, 0, 1), y = Math.round(p.y - p.z), lo = Math.min(p.x, p.x1) - cam, w = Math.abs(p.x1 - p.x);
   g.globalAlpha = 0.35 * k; px(lo, y - 2, w, 4, STAR); g.globalAlpha = k; px(lo, y - 0.5, w, 1, STAR); g.globalAlpha = 1;
 }
-/** 瞬刃's cut: a white-gold gash opening across the enemy. */
+/** 拔刀术's cut: a white-gold gash opening across the enemy. */
 export function drawGash(p: GashFx, cam: number): void {
   const k = clamp(p.life / p.max, 0, 1), x = Math.round(p.x - cam), y = Math.round(p.y - p.z), r = 9 + (1 - k) * 5;
   g.save(); g.translate(x, y); g.scale(p.face, 1); g.rotate(-0.5); g.globalAlpha = k;
   px(-r, -1, r * 2, 2, STAR); g.globalAlpha = 0.4 * k; px(-r - 2, -2, r * 2 + 4, 4, STAR); g.restore(); g.globalAlpha = 1;
 }
 
-/** A 剑圣 wave: 裂空波 a white-gold arc as tall as a person; 弯刀's two small arcs; 短剑's quick narrow thrust. */
+/** A 剑圣 wave: 裂空波 a white-gold arc as tall as a person; 弯刀's two small arcs; 短剑's quick narrow thrust; 剑气斩's thin line. */
 export function drawSaintWave(p: WaveProj, sx: number): boolean {
   if (!p.look) return false;
   const b = p.big ?? 1; g.save(); g.translate(sx, Math.round(p.y)); g.scale(p.face * b, b); g.translate(0, Math.round(p.y - p.z) - Math.round(p.y)); g.lineCap = 'round'; // grows from the ground (skill range, BACKLOG 67)
@@ -91,6 +91,9 @@ export function drawSaintWave(p: WaveProj, sx: number): boolean {
   } else if (p.look === 'small') {
     g.strokeStyle = '#ffb347'; g.lineWidth = 3; g.beginPath(); g.arc(-4, 0, 9, -1.1, 1.1); g.stroke();
     g.strokeStyle = '#fff3d6'; g.lineWidth = 1; g.beginPath(); g.arc(-4, 0, 8, -1, 1); g.stroke();
+  } else if (p.look === 'line') {
+    // 剑气斩 (BACKLOG 87, docs/ART.md): a thin, straight white-gold line skimming the ground
+    g.globalAlpha = 0.35; px(-44, -3, 48, 6, STAR); g.globalAlpha = 1; px(-44, -1, 48, 2, STAR); px(2, -1.5, 3, 3, STAR);
   } else {
     px(-16, -1, 18, 2, '#ffb347'); px(-6, -0.5, 10, 1, '#fff3d6'); px(3, -1, 2, 2, '#fff3d6');
   }

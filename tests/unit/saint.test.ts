@@ -132,31 +132,7 @@ describe('连斩心得', () => {
   });
 });
 
-describe('瞬刃', () => {
-  it('dashes 120 px; the enemies passed through split open 0.26 s in, one beyond the dash does not', () => {
-    const h = hero(); h.inv = 0; game.god = true;
-    const a = mon('slime', 150), b = mon('slime', 200), far = mon('slime', 300);
-    const x0 = h.x; cast('draw', 10);
-    expect(h.x - x0).toBeGreaterThan(110); expect(h.x - x0).toBeLessThan(135);
-    expect(a.hp).toBe(a.maxHp); // not yet: the cut comes at 0.26 s
-    for (let i = 0; i < 12; i++) tick(STEP);
-    const cut = Math.round(am() * SK().draw.cut!.mult! * (1 + 0.08));
-    expect(a.maxHp - a.hp).toBe(cut); expect(b.maxHp - b.hp).toBe(cut);
-    expect(far.hp).toBe(far.maxHp);
-    expect(runStats().moves.draw.name).toBe('瞬刃');
-  });
-
-  it('is invincible from 0.02 to 0.16 s: a hit then misses, a hit after lands', () => {
-    const h = hero(), foe = { team: 1, atk: 10 }; h.inv = 0; game.god = true;
-    h.mp = h.maxMp; h.cds.draw = 0; h.face = 1; press('draw');
-    while (h.mt < 0.08) tick(STEP);
-    expect(statusOf(h)).toBe('inv');
-    expect(hitTarget(foe, h, { mult: 1, stun: 0.3 }, h.x - 10)).toBe(false);
-    while (h.mkey === 'draw' && h.mt < 0.22) tick(STEP);
-    expect(statusOf(h)).toBeNull();
-    expect(hitTarget(foe, h, { mult: 1, stun: 0.3 }, h.x - 10)).toBe(true);
-  });
-});
+// 拔刀术's dash, cut and invincibility (it replaced 瞬刃): tests/unit/draw.test.ts (BACKLOG 87)
 
 describe('裂空波', () => {
   it('crosses the screen and hits each of three enemies once, heavy enough to interrupt a boss wind-up', () => {
@@ -180,10 +156,13 @@ describe('裂空波', () => {
   });
 });
 
+/** A skill's 霸体 and 无敌 windows: 拔刀术's are its release's, counted from the release (BACKLOG 87). */
+const win = (k: 'draw' | 'rift') => { const sk = SK()[k]; return sk.release ? { armor: sk.release.armor, inv: sk.release.inv } : { armor: sk.armor, inv: sk.inv }; };
 describe('霸体 windows', () => {
   for (const k of ['draw', 'rift'] as const) it(`${k}: statusOf follows its armor and invincibility windows`, () => {
-    const sk = SK()[k], h = hero(); h.inv = 0; game.god = true;
+    const sk = win(k), h = hero(); h.inv = 0; game.god = true;
     h.mp = h.maxMp; h.cds[k] = 0; h.face = 1; press(k); tick(STEP);
+    for (let i = 0; i < 3 && h.mkey !== k; i++) tick(STEP); // 拔刀术 charges first (a tap: let go at once)
     let armor = 0;
     for (let i = 0; i < 60 && h.mkey === k; i++) {
       const inv = sk.inv && h.mt >= sk.inv[0] && h.mt <= sk.inv[1] + 0.03;
@@ -196,7 +175,7 @@ describe('霸体 windows', () => {
 
 describe('霸体 windows: a hit inside and outside (BACKLOG 59)', () => {
   for (const k of ['draw', 'rift'] as const) it(`${k}: a plain monster hit gives what statusOf says — no stagger in 霸体, no hit while invincible, a stagger outside`, () => {
-    const sk = SK()[k], h = hero(), foe = { team: 1, atk: 10 }; game.god = true;
+    const sk = win(k), h = hero(), foe = { team: 1, atk: 10 }; game.god = true;
     // a landed hit can leave a hit-stop running: wait for the new cast to start
     const start = (): void => { cast(k, 0); for (let i = 0; i < 30 && h.mkey !== k; i++) tick(STEP); expect(h.mkey).toBe(k); };
     const hitNow = (): void => {
@@ -215,7 +194,7 @@ describe('霸体 windows: a hit inside and outside (BACKLOG 59)', () => {
 });
 
 describe('the auto-fight rules', () => {
-  it('裂空波 at a far target, 瞬刃 at one in dash reach, never the same branch skill twice while another is ready', () => {
+  it('裂空波 at a far target, 拔刀术 at one in dash reach, never the same branch skill twice while another is ready', () => {
     const h = hero(); h.face = 1;
     expect(branchPick(h)).toBeNull();
     const m = mon('slime', 100 + 160);
@@ -227,11 +206,12 @@ describe('the auto-fight rules', () => {
     h.inv = 99; for (const e of W.ents) e.x = 100 + 100; h.cds.rift = 5; cast('draw'); h.x = 100; h.cds.draw = 0; h.state = 'idle'; h.move = null;
     for (const e of W.ents) e.x = 100 + 100;
     expect(branchPick(h)).toBeNull();
-    for (const k of ['rise', 'meteor', 'spin', 'arc'] as const) h.cds[k] = 9;
+    for (const k of ['rise', 'meteor', 'spin', 'arc', 'slash'] as const) h.cds[k] = 9; // 剑气斩 strikes since BACKLOG 87: another skill ready
     expect(branchPick(h)).toBe('draw');
     // before 转职 the level teaches 瞬刃 and its rule holds (BACKLOG 85); 裂空波 is the master's: never
     fresh(null); mon('slime', 260); const h0 = hero(); h0.face = 1; expect(branchPick(h0)).toBe('draw'); expect(rangedPick(h0)).toBe('draw');
-    h0.cds.draw = 5; expect(branchPick(h0)).toBeNull();
+    h0.cds.draw = 5; expect(branchPick(h0)).toBe('slash'); // 160 px: in 剑气斩's 120–420 (BACKLOG 87)
+    h0.cds.slash = 5; expect(branchPick(h0)).toBeNull();
   });
 
   it('the bots ask for a ranged branch skill while still closing in, only for 剑圣 (and 瞬刃 before 转职)', () => {
@@ -241,10 +221,12 @@ describe('the auto-fight rules', () => {
 });
 
 describe('data', () => {
-  it('`blade` and `cut` appear only in 剑圣 skills, and every 剑圣 skill with an effect draws a sword', () => {
+  it('`blade`, `charge` and `release` appear only in 剑圣 skills, and every 剑圣 skill with an effect but 剑气斩 draws a sword', () => {
     for (const s of Object.values(W.D.skills)) {
-      if (s.school !== 'saint') { expect(s.blade, `${s.school} ${s.name}`).toBeUndefined(); expect(s.cut).toBeUndefined(); }
-      else if (hasEffect(s)) expect(s.blade, s.name).toBeDefined(); // 剑气斩 strikes nothing before BACKLOG 87
+      if (s.school !== 'saint') { expect(s.blade, `${s.school} ${s.name}`).toBeUndefined(); expect(s.charge).toBeUndefined(); expect(s.release).toBeUndefined(); }
+      // 剑气斩 (BACKLOG 87, SPEC M3.6 4.) is a basic skill: before 转职 and for other branches it does not follow the sword in
+      // hand, and BACKLOG 92–93 replace the three swords with the four weapons; it draws none until then
+      else if (hasEffect(s) && s !== W.D.skills.slash) expect(s.blade, s.name).toBeDefined();
     }
   });
 });

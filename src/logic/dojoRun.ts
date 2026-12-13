@@ -15,8 +15,10 @@ import type { DojoSize, SkillKey } from './data';
 import type { Hero, Mon } from './types';
 import { STEP } from './consts';
 import { heroSpeeds, topRate } from './pace';
+import { chargeNow, isCharge } from './draw';
 
-export type SeqStep = 'atk' | 'dash' | 'air' | 'back' | SkillKey | `wait:${number}`;
+/** `draw:0.5` (BACKLOG 87): a skill held to charge (拔刀术) for that many seconds before it is let go. */
+export type SeqStep = 'atk' | 'dash' | 'air' | 'back' | SkillKey | `wait:${number}` | `${SkillKey}:${number}`;
 export interface RunOpts { seq: string[]; seconds: number; post?: DojoSize }
 
 const FREE = ['idle', 'walk', 'run'];
@@ -24,13 +26,15 @@ const FREE = ['idle', 'walk', 'run'];
 const B = () => W.D.dojo.bot;
 
 type Phase = 'ready' | 'walk' | 'dash' | 'air' | 'press' | 'wait';
-interface Runner { seq: SeqStep[]; i: number; phase: Phase; pt: number; cast: number; act: Action; dir: number; done?: (s: DojoStats) => void }
+interface Runner { seq: SeqStep[]; i: number; phase: Phase; pt: number; cast: number; act: Action; dir: number; hold: number; done?: (s: DojoStats) => void }
 let run: Runner | null = null;
 
-/** Checks one sequence entry: a move name, a skill id of the data, a skill bar key name (BACKLOG 83: the skill in that slot when the step comes), or `wait:seconds`. */
+/** Checks one sequence entry: a move name, a skill id of the data, a skill bar key name (BACKLOG 83: the skill in that slot when the step comes), `wait:seconds`, or a charged skill held for seconds (`draw:0.5`). */
 export function parseStep(s: string): SeqStep {
   const w = /^wait:(\d+(?:\.\d+)?)$/.exec(s);
   if (w) return `wait:${Number(w[1])}`;
+  const c = /^([A-Za-z]+):(\d+(?:\.\d+)?)$/.exec(s);
+  if (c && isCharge(c[1])) return `${c[1]}:${Number(c[2])}`;
   if (s === 'atk' || s === 'dash' || s === 'air' || s === 'back' || isSkillKey(s) || W.D.skillbar.labels.includes(s)) return s as SeqStep;
   throw new Error('unknown sequence step: ' + s);
 }
@@ -44,10 +48,10 @@ export function startRun(o: RunOpts, done?: (s: DojoStats) => void): void {
   const seq = o.seq.map(parseStep); if (!seq.length || !(o.seconds > 0)) throw new Error('empty sequence or no time');
   clearPosts(); addPost({ size: o.post ?? 'mob' }); resetDojo();
   armTimer(o.seconds, true);
-  run = { seq, i: 0, phase: 'ready', pt: 0, cast: 0, act: 'atk', dir: 0, done };
+  run = { seq, i: 0, phase: 'ready', pt: 0, cast: 0, act: 'atk', dir: 0, hold: 0, done };
 }
 /** Stops the bot (leaving the 修炼场 does too); the inputs it held are let go. */
-export function stopRun(): void { if (!run) return; run = null; inp.ax = 0; inp.ay = 0; inp.run = false; inp.buf = null; }
+export function stopRun(): void { if (!run) return; inp.held[run.act] = false; run = null; inp.ax = 0; inp.ay = 0; inp.run = false; inp.buf = null; }
 export const running = (): boolean => !!run;
 
 const nearest = (h: Hero): Mon | undefined => posts().reduce<Mon | undefined>((a, e) => (!a || Math.abs(e.x - h.x) < Math.abs(a.x - h.x) ? e : a), undefined);
@@ -62,7 +66,7 @@ const ready = (h: Hero): boolean => {
 const sign = (v: number): number => (v > 0 ? 1 : v < 0 ? -1 : 0);
 
 function next(r: Runner): void { r.i++; r.phase = 'ready'; }
-function pressNow(r: Runner, h: Hero, a: Action, dir: number): void { r.act = a; r.cast = h.cast; r.pt = 0; r.phase = 'press'; r.dir = dir; inp.ax = dir; press(a); }
+function pressNow(r: Runner, h: Hero, a: Action, dir: number, hold = 0): void { r.act = a; r.cast = h.cast; r.pt = 0; r.phase = 'press'; r.dir = dir; r.hold = hold; inp.ax = dir; inp.held[a] = hold > 0; press(a); }
 
 /** One step of the bot (updateDojo calls it before the hero moves). */
 export function runStep(dt: number): void {
@@ -76,7 +80,9 @@ export function runStep(dt: number): void {
     case 'wait': r.pt -= dt; if (r.pt <= 0) next(r); return;
     case 'press':
       // taken: a new move started (a jump for 'air' is followed up in its own phase)
-      if (h.cast !== r.cast) { next(r); return; }
+      if (h.cast !== r.cast) { inp.held[r.act] = false; next(r); return; }
+      // charging (拔刀术): let go once it was held long enough; the release is the new move
+      if (h.state === 'charge') { const c = chargeNow(); if (!c || c.t >= r.hold - 1e-9) inp.held[r.act] = false; return; }
       // sped up, the press came a frame early (see ready): keep holding the way so the move still turns to the post
       if (h.move && topRate(h.mkey, h.move, heroSpeeds()) > 1) inp.ax = r.dir;
       r.pt += dt; if (r.pt > B().repress && ready(h)) { r.pt = 0; press(r.act); }
@@ -100,6 +106,7 @@ export function runStep(dt: number): void {
   }
   if (!ready(h)) return;
   if (s.startsWith('wait:')) { r.phase = 'wait'; r.pt = Number(s.slice(5)); return; }
+  let hold = 0; const hs = /^(.+):([\d.]+)$/.exec(s); if (hs) { s = hs[1] as SeqStep; hold = Number(hs[2]); }
   const slot = W.D.skillbar.labels.indexOf(s), sid = slot >= 0 ? slotSkill(slot) : s;
   if (slot >= 0 || isSkillKey(s)) {
     // a skill not learned, below its level, off the bar (BACKLOG 83), cooling down or short of MP is skipped
@@ -110,5 +117,5 @@ export function runStep(dt: number): void {
   if (Math.abs(p.x - h.x) > B().near || Math.abs(p.y - h.y) > B().depth) { if (FREE.includes(h.state)) r.phase = 'walk'; return; }
   if (s === 'dash') { if (FREE.includes(h.state)) r.phase = 'dash'; return; }
   if (s === 'air') { r.phase = 'air'; r.pt = 0; inp.ax = dir; press('jump'); return; }
-  pressNow(r, h, s as Action, s === 'back' ? 0 : dir);
+  pressNow(r, h, s as Action, s === 'back' ? 0 : dir, hold);
 }

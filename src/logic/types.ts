@@ -118,8 +118,9 @@ export type Actor = Hero | Mon;
 /** `hit`: its 命中 against the hero's evade (BACKLOG 69; a monster's own, else from its level). */
 export interface Attacker { team: number; atk?: number; tag?: string; lv?: number; mag?: boolean; hit?: number }
 
-export interface WaveProj { isProj: true; k: 'wave' | 'gwave'; x: number; y: number; z: number; vx: number; face: number; life: number; h: HitSpec & { depth?: number; top?: number }; hit: Set<Actor>; t: number; dead?: boolean; src: string; cast: number; /** 剑圣's looks (BACKLOG 48): 裂空波 tall, 弯刀 small arcs, 短剑 a thrust */ look?: WaveLook; /** skill range factor (BACKLOG 67): depth, height and look */ big?: number }
-export type WaveLook = 'tall' | 'small' | 'thrust';
+export interface WaveProj { isProj: true; k: 'wave' | 'gwave'; x: number; y: number; z: number; vx: number; face: number; life: number; h: HitSpec & { depth?: number; top?: number; pierce?: boolean }; hit: Set<Actor>; t: number; dead?: boolean; src: string; cast: number; /** 剑圣's looks (BACKLOG 48): 裂空波 tall, 弯刀 small arcs, 短剑 a thrust */ look?: WaveLook; /** skill range factor (BACKLOG 67): depth, height and look */ big?: number }
+/** `line` (BACKLOG 87): 剑气斩's thin straight line along the ground. */
+export type WaveLook = 'tall' | 'small' | 'thrust' | 'line';
 /** A thrown bomb flies for `T` s; a `fuse` bomb (slammed down by an imp) sits on the ground and goes off after `T` s. */
 export interface BombProj { isProj: true; k: 'bomb'; x: number; y: number; z: number; vx: number; vy: number; vz: number; tx: number; ty: number; t: number; T: number; atk: number; lv: number; dead?: boolean; fuse?: boolean; A: AttackData; /** a boss's powder keg (drawn as one), and the move it came from for stats */ keg?: boolean; tag?: string; /** 星骸魔像's thrown rock (BACKLOG 32): drawn as a stone, bursts into grit, not fire */ rock?: boolean; /** 鲍尔's cannonball (BACKLOG 34): drawn as an iron ball */ ball?: boolean }
 /** Boss shock ring; `A` is the stomp's data (radius, speed, band, yScale, top, hit). */
@@ -140,7 +141,7 @@ export interface RingFx extends PartBase { t: 'ringfx'; r: number; vr: number }
 export interface CrackFx extends PartBase { t: 'crack'; face: number }
 /** A pillar of light shooting up from a circle 镇魂斩 blows up (BACKLOG 47); `w` its width at the start. */
 export interface PillarFx extends PartBase { t: 'pillar'; w: number }
-/** 剑圣 (BACKLOG 48): 瞬刃's white-gold line from where the dash started (`x`) to the hero (`x1`), and the gash it leaves on an enemy. */
+/** 剑圣 (BACKLOG 48): 拔刀术's white-gold line from where the dash started (`x`) to the hero (`x1`), and the gash it leaves on an enemy. */
 export interface StreakFx extends PartBase { t: 'streak'; x1: number }
 export interface GashFx extends PartBase { t: 'gash'; face: number }
 export type Part = Mote | ArcFx | RingFx | CrackFx | PillarFx | StreakFx | GashFx;

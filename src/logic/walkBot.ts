@@ -96,7 +96,7 @@ function ringJump(h: Hero): boolean {
 function attack(h: Hero, t: Mon): void {
   const dx = t.x - h.x, dy = t.y - h.y, dir = sign(dx) || h.face, adx = Math.abs(dx);
   if (h.state === 'jump') { inp.ax = dir; if (!h.airAtk && h.vz < 60) press('atk'); return; }
-  // a ranged branch skill on the way in (剑圣, SPEC M3 10.), when already facing the target in its row; not 瞬刃 at a boss:
+  // a ranged branch skill on the way in (剑圣, SPEC M3 10.), when already facing the target in its row; not 拔刀术 at a boss:
   // the dash carries the hero past it, out of reach of the next wind-up (BACKLOG 49b: 剑圣 freed 芬恩 and 莉拉 7/20, now 16/20)
   if (FREE.includes(h.state) && h.face === dir && Math.abs(dy) < DEPTH) { const bk = rangedPick(h); if (bk && !(bk === 'draw' && t.kind === 'boss')) { act(bk, dir); return; } }
   if (adx > 120) { steer(dx, dy, true); if (Math.abs(dy) < DEPTH && adx < 150) act('atk', dir); return; }

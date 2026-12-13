@@ -213,7 +213,7 @@ describe('双炮齐射 (lob)', () => {
 });
 
 describe('the end of the fight', () => {
-  it('beaten on a first clear: d5.yield on his throne, drives off right with d5.leave, then 托比 steps out (d5.toby, d5.feed); rescued.toby; no skill', () => {
+  it('beaten on a first clear: d5.yield on his throne, drives off right with d5.leave, then 托比 steps out (d5.toby, d5.feed); rescued.toby; then 剑气斩\'s core (BACKLOG 87)', () => {
     const b = bossRoom(), h = W.hero!;
     h.x = b.x - 60; h.y = b.y;
     b.hp = 1; hitTarget(h, b, { mult: 1 }, h.x);
@@ -239,8 +239,9 @@ describe('the end of the fight', () => {
     expect(game.talk[1].ent).toBe(h);
     run(20, () => !W.ents.includes(toby!));
     expect(W.ents.includes(toby!)).toBe(false);
-    expect(game.absorb).toBeNull(); expect(game.learned).toBeNull();
-    expect(runStats().maxLock).toBe(0);
+    // BACKLOG 87: 剑气斩 strikes now, so its core fell out of the boiler; the hero walked over it here and learned it
+    expect(game.absorb).toBeNull(); expect(game.learned).toBe('slash');
+    expect(runStats().maxLock).toBeLessThanOrEqual(1.6 + 1e-6); // only the star core flying in (1.6 s); the yield and 托比 lock nothing
     expect(game.doorOpen).toBe(true);
   });
 

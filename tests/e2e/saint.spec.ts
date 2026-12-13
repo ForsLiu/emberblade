@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { collectErrors, pressSkill, SHOTS, VIEWPORTS } from './helpers';
 
 // BACKLOG 48: 剑圣 in the 修炼场 (dev mode, `?dev&dojo&branch=saint`): the look holding 大剑 (white-and-azure coat, high
-// ponytail, 弯刀 at the hip and 短剑 at the lower back), then 弯刀 in hand after 瞬刃 (大剑 on the back), three
+// ponytail, 弯刀 at the hip and 短剑 at the lower back), then 弯刀 in hand after 拔刀术 (大剑 on the back), three
 // HUD swords after A → F → Q, and 裂空波 crossing the screen — all with real key presses / buttons. The numbers are
 // checked in tests/unit/saint.test.ts; the screenshots are for looking at.
 
@@ -10,7 +10,7 @@ const st = (page: Page) => page.evaluate(() => { const s = window.__game.state()
 const place = (page: Page, dx: number) => page.evaluate((d) => { const h = window.__game.hero, p = window.__game.ents[0]; h.x = p.x + d; h.y = p.y; h.face = 1; }, dx);
 
 for (const [tag, vp] of [['d', VIEWPORTS.desktop], ['p', VIEWPORTS.portrait]] as const) {
-  test(`${tag}: 剑圣 — 大剑, 瞬刃 into 弯刀, three stacks, 裂空波`, async ({ browser }) => {
+  test(`${tag}: 剑圣 — 大剑, 拔刀术 into 弯刀, three stacks, 裂空波`, async ({ browser }) => {
     const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 2, hasTouch: tag === 'p', isMobile: tag === 'p' }), page = await ctx.newPage();
     const errors = collectErrors(page, tag + ' ');
     await page.goto('./?dev&dojo&branch=saint');
@@ -26,7 +26,7 @@ for (const [tag, vp] of [['d', VIEWPORTS.desktop], ['p', VIEWPORTS.portrait]] as
     await page.waitForTimeout(300);
     await page.screenshot({ path: `${SHOTS}/${tag}_saint_great.png` });
 
-    // A → F → Q: three stacks, and 瞬刃 draws 弯刀 (through the post: it splits open behind the hero)
+    // A → F → Q: three stacks, and 拔刀术 draws 弯刀 (through the post: it splits open behind the hero)
     await place(page, -60);
     for (const [i, k] of (['rise', 'arc'] as const).entries()) { await key(k); await expect.poll(async () => (await st(page)).chain).toBe(i + 1); await done(); }
     await place(page, -60);

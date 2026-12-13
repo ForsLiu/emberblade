@@ -93,17 +93,17 @@
     "bot": {"filled": 2, "any": 3}
   },
   "draw": {
-    "name": "瞬刃", "desc": "一瞬冲过敌人，冲过的每个都挨一刀。", "school": "saint", "cat": "sword", "from": {"level": 9}, "lv": 9, "type": "phys", "ways": ["direct"],
+    "name": "拔刀术", "desc": "按住蓄力，松手拔刀冲过敌人。", "school": "saint", "cat": "sword", "from": {"level": 9}, "lv": 9, "type": "phys", "ways": ["direct"],
     "blade": "弯刀",
     "mp": 30,
     "cd": 6,
     "dur": 0.5,
     "cancel": 0.4,
     "armor": false,
-    "inv": [0.02, 0.16],
-    "lunge": [0.02, 0.14, 1000],
-    "cut": {"t": 0.26, "depth": 16, "mult": 2.6, "knock": 80, "stun": 0.5},
-    "bot": {"from": 60, "to": 200}
+    "inv": null,
+    "charge": {"full": 1.0, "over": 0.6, "mult": [2.6, 5.2], "dist": [90, 200], "store": "slash", "storeGap": 0.06},
+    "release": {"armor": false, "inv": [0.02, 0.16], "lunge": [0.02, 0.14], "cut": {"t": 0.26, "depth": 16, "knock": 80, "stun": 0.5}},
+    "bot": {"from": 60, "to": 200, "over": 20, "boss": 0}
   },
   "rift": {
     "name": "裂空波", "desc": "斩出一道又大又远的剑光。", "school": "saint", "cat": "sword", "from": {"master": "katherine"}, "lv": 9, "type": "phys", "ways": ["direct"],
@@ -131,6 +131,7 @@
   "slash": {
     "name": "剑气斩", "desc": "斩出一道直线剑光，飞得比弧光斩远。", "school": "saint", "cat": "sword", "from": {"core": "baul"}, "lv": 17, "type": "phys", "ways": ["direct"],
     "mp": 30, "cd": 4, "dur": 0.36, "cancel": 0.24, "armor": false, "inv": null,
+    "wave": {"t": 0.1, "mult": 2.4, "speed": 520, "range": 420, "depth": 10, "top": 40, "knock": 70, "stun": 0.45, "pierce": false},
     "bot": {"from": 120, "to": 420}
   }
 }

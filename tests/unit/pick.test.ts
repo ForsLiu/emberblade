@@ -2,6 +2,7 @@
 // 再试试 steps back; picking (after the confirm, ui/pick.ts) saves the branch, changes the outfit with 0.8 s locked, the
 // master and the hero speak, the skill card lists the branch's two skills; trying stops and the door leads to 落星镇. 发条矿场 is locked
 // until a master is picked. An old save (all five cleared, no branch) learns the master's skill (BACKLOG 85: the levels teach the basic ones).
+import { chargeNow } from '../../src/logic/draw';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { STEP, ROOM } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA, type SkillKey } from '../../src/logic/data';
@@ -40,7 +41,7 @@ function walkIntoDoor(): void {
   for (let i = 0; i < 60 * 30 && game.mode === 'play' && game.train; i++) tick(STEP);
   keys.ArrowRight = false;
 }
-function cast(k: SkillKey): string | null { const h = hero(); h.cds[k] = 0; h.mp = h.maxMp; h.state = 'idle'; h.move = null; h.mkey = null; h.face = 1; press(k); tick(STEP); return h.mkey; }
+function cast(k: SkillKey): string | null { const h = hero(); h.cds[k] = 0; h.mp = h.maxMp; h.state = 'idle'; h.move = null; h.mkey = null; h.face = 1; press(k); tick(STEP); return h.mkey ?? chargeNow()?.k ?? null; } // 拔刀术 charges first (BACKLOG 87)
 const said = (): string[] => game.talk.map((b) => b.key);
 
 beforeEach(() => fresh());

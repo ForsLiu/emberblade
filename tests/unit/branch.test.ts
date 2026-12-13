@@ -1,4 +1,5 @@
 // BACKLOG 44, 83: the branch framework — data/branches.json, save.branch, the branch skills by id and when each is known.
+import { chargeNow } from '../../src/logic/draw';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { STEP, inert } from '../../src/logic/consts';
@@ -32,7 +33,7 @@ function fresh(o: { cleared?: number; dungeon?: number; branch?: 'blood' | 'rune
 /** Presses skill `k` with full MP and no cooldown; returns the move the hero is in one step later. */
 function cast(k: SkillKey): string | null {
   const h = W.hero!; h.mp = h.maxMp; h.cds[k] = 0; h.state = 'idle'; h.move = null; h.mkey = null;
-  press(k); tick(STEP); return h.mkey;
+  press(k); tick(STEP); return h.mkey ?? chargeNow()?.k ?? null; // 拔刀术 charges first (BACKLOG 87)
 }
 function finish(m: Mon): void {
   for (let i = 0; i < 600 && m.state === 'spawn'; i++) tick(STEP);
@@ -146,9 +147,9 @@ describe('branch skills by id', () => {
 
   it('an old save (all five cleared) that picks a branch knows its master\'s skill at once', () => {
     fresh({ cleared: 5 });
-    expect(knownSkills()).toEqual(['rise', 'meteor', 'spin', 'arc', ...LV, 'fireCircle']); // 炎魂阵 from 发条矿场's star core (BACKLOG 86)
+    expect(knownSkills()).toEqual(['rise', 'meteor', 'spin', 'arc', ...LV, 'fireCircle', 'slash']); // 炎魂阵, 剑气斩 from 发条矿场's and 黄铜大厅's star cores (BACKLOG 86, 87)
     setBranch('saint');
-    expect(knownSkills().sort()).toEqual(['rise', 'meteor', 'spin', 'arc', ...LV, 'fireCircle', 'rift'].sort());
+    expect(knownSkills().sort()).toEqual(['rise', 'meteor', 'spin', 'arc', ...LV, 'fireCircle', 'slash', 'rift'].sort());
   });
 
   it('学会全部技能 in the 修炼场: the common four, the basic ones with an effect, and the branch\'s own', () => {
@@ -156,19 +157,19 @@ describe('branch skills by id', () => {
     fixSeed(44); startDojo('title');
     expect(knows('meteor')).toBe(false);
     setHeroSw({ learnAll: true });
-    expect(knownSkills().sort()).toEqual(['rise', 'meteor', 'spin', 'arc', ...LV, 'fireCircle', 'requiem'].sort());
+    expect(knownSkills().sort()).toEqual(['rise', 'meteor', 'spin', 'arc', ...LV, 'fireCircle', 'slash', 'requiem'].sort());
     expect(cast('meteor')).toBe('meteor');
     // not changed class: 学会全部技能 is the four common skills and the basic ones
-    setBranch(null); expect(knownSkills()).toEqual(['rise', 'meteor', 'spin', 'arc', ...LV, 'fireCircle']);
+    setBranch(null); expect(knownSkills()).toEqual(['rise', 'meteor', 'spin', 'arc', ...LV, 'fireCircle', 'slash']);
   });
 });
 
 describe('star cores', () => {
-  it('the first clear of 黄铜大厅 plays no star core scene while 剑气斩 has no effect (BACKLOG 87); 发条矿场 teaches 炎魂阵 (BACKLOG 86)', () => {
+  it('the first clear of 发条矿场 teaches 炎魂阵 (BACKLOG 86), 黄铜大厅 剑气斩 (BACKLOG 87)', () => {
     fresh({ branch: 'blood', cleared: 3, dungeon: 3 });
     beatBoss(); expect(game.absorb?.key ?? game.learned).toBe('fireCircle');
     fresh({ branch: 'saint', cleared: 4, dungeon: 4 });
-    beatBoss(); expect(game.absorb).toBeNull();
+    beatBoss(); expect(game.absorb?.key ?? game.learned).toBe('slash');
   });
 
   it('the first clear of 黑泥洼 queues 坠星斩 by id', () => {
