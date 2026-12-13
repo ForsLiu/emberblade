@@ -40,11 +40,13 @@ test('d: skill bar — H casts the H slot, Shift+H the boxes, Ctrl casts its slo
     const w = window as unknown as { keyLog: [string, boolean][] }; w.keyLog = [];
     addEventListener('keydown', (e) => { w.keyLog.push([e.code, e.defaultPrevented]); });
   });
+  await page.keyboard.press('ControlRight'); // either Ctrl: 弧光斩
+  await expect.poll(() => move(page)).toBe('arc');
+  await idle(page);
   await page.keyboard.down('Control'); await page.keyboard.press('KeyS'); await page.keyboard.up('Control');
   const log = await page.evaluate(() => (window as unknown as { keyLog: [string, boolean][] }).keyLog);
   expect(log).toContainEqual(['ControlLeft', true]);
   expect(log).toContainEqual(['KeyS', true]);
-  await expect.poll(() => page.evaluate(() => window.__game.dojo.stats().moves.arc?.uses ?? 0)).toBeGreaterThan(0);
   await idle(page);
   await page.keyboard.press('AltLeft'); await page.waitForTimeout(150); // the Alt slot is empty
   expect(await move(page)).toBeNull();

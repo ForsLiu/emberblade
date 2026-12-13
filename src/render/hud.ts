@@ -68,7 +68,7 @@ export function drawHUD(): void {
   else {
     hudInfo.lvKeys = []; hudInfo.keys = {}; hudInfo.keyRects = {};
     drawSkillBar(hero);
-    if (game.stats.t < 25) T(TXT.hudKeys, view.w / 2, view.top + VH - 36, 5, 'rgba(239,230,216,.78)', 'center', 700);
+    if (game.stats.t < 25) T(TXT.hudKeys, 7, view.top + VH - 8, 5, 'rgba(239,230,216,.78)', 'left', 700); // bottom left, clear of the skill bar (BACKLOG 83)
   }
 }
 
