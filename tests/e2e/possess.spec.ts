@@ -31,8 +31,8 @@ for (const [name, vp, tap] of [['d', VIEWPORTS.desktop, false], ['p', VIEWPORTS.
     const atk = async () => { if (tap) await page.locator('#btns [data-a="atk"]').tap(); else await page.keyboard.press('KeyX'); };
 
     // no circle: nothing happens
-    if (tap) await expect(page.locator('.b[data-k="possess"]')).toHaveClass(/nomp/); // dimmed while no circle is out (playtest 91)
     await pressSkill(page, 'possess', tap); await page.waitForTimeout(150);
+    if (tap) await expect(page.locator('.b[data-k="possess"]')).toHaveClass(/nomp/); // dimmed while no circle is out (playtest 91)
     expect((await st(page)).move).toBeNull(); expect(await buff(page)).toBeNull();
 
     // 冰魂阵, then 降灵: the take, the ice buff, a slow layer from a real attack
