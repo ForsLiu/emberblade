@@ -117,6 +117,9 @@ function onPointerDown(e: PointerEvent): void {
   }, HOLD_MS) };
 }
 
+/** The skill page started carrying a skill (BACKLOG 84): the info box and a long press waiting for it go away. */
+export function hideSkillTip(): void { cancelHold(); show(null); }
+
 export function installSkillTip(): void {
   addEventListener('mousemove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.on = true; if (!ui.touchMode) show(targetAt(mouse.x, mouse.y)); });
   document.documentElement.addEventListener('mouseleave', () => { mouse.on = false; show(null); });

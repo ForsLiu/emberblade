@@ -75,3 +75,21 @@ export const barSkills = (): SkillKey[] => barNow().filter((k): k is SkillKey =>
 export function keyAction(c: string): Action | null {
   const s = slotOfCode(c); return s >= 0 ? slotSkill(s) : KEYMAP[c] ?? null;
 }
+
+/**
+ * The skill page (SPEC M3.6 2., BACKLOG 84): learned skill `k`, picked up from slot `from` (-1: from the list), dropped
+ * on slot `to` (null: outside the slots). Into a slot: from another slot the two swap; from the list it goes in and the
+ * skill that was there goes back to the skill page (a skill already elsewhere on the bar counts as dragged from there).
+ * Outside the slots: dragged from a slot, that slot is left empty; from the list, nothing. True when the bar changed.
+ */
+export function dropSkill(k: SkillKey, from: number, to: number | null): boolean {
+  if (!learned(k)) return false;
+  if (save.bar?.length !== BAR_N) save.bar = tidyLayout();
+  const b = save.bar, at = b.indexOf(k), src = at >= 0 ? at : -1;
+  if (from >= 0 && b[from] !== k) return false; // the bar changed under the drag
+  if (to === null) { if (src < 0 || from < 0) return false; b[src] = null; return true; }
+  if (to < 0 || to >= BAR_N || to === src) return false;
+  if (src >= 0) b[src] = b[to];
+  b[to] = k;
+  return true;
+}
