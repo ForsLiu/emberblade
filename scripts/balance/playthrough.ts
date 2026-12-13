@@ -84,7 +84,8 @@ function attempt(d: number, seed: number): Attempt {
 function addBranch(a: BranchStats, b: BranchStats): void {
   a.rageT += b.rageT; a.healed += b.healed; a.hpSpent += b.hpSpent; a.circles += b.circles; a.detonated += b.detonated;
   a.possessT += b.possessT; a.freezes += b.freezes; a.breaks += b.breaks; for (const k of Object.keys(a.possess) as (keyof BranchStats['possess'])[]) a.possess[k] += b.possess[k]; // BACKLOG 91
-  a.swaps += b.swaps; // BACKLOG 92 a.maxChain = Math.max(a.maxChain, b.maxChain);
+  a.swaps += b.swaps; // BACKLOG 92
+  a.maxChain = Math.max(a.maxChain, b.maxChain);
   // BACKLOG 87: stored slashes add up; the mean charge is weighted by the draws
   a.stored += b.stored; a.drains += b.drains; // BACKLOG 88
   a.frenzyT += b.frenzyT; a.rageDmg += b.rageDmg; // BACKLOG 90

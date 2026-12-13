@@ -111,7 +111,7 @@ function runMove(e: Hero, dt: number): void {
 /** A move that walks (旋刃, data `move`) goes and turns the way held; any other bleeds off its depth speed. */
 function walkIn(e: Hero, d: MoveSpec): void {
   if (d.move) { e.vx = inp.ax * d.move; e.vy = inp.ay * d.move * 0.7; if (inp.ax) e.face = inp.ax > 0 ? 1 : -1; }
-  else if (walking(d)) { e.vx = inp.ax * (d as WeaponMove).walk!; e.vy = inp.ay * W.D.hero.depthWalk * ((d as WeaponMove).walk! / W.D.hero.walk); } // 双刀 walks as it swings, the way it faces (BACKLOG 92)
+  else if (walking(d)) { const k = walkK(heroSpeeds()) * (d as WeaponMove).walk! / W.D.hero.walk; e.vx = inp.ax * W.D.hero.walk * k; e.vy = inp.ay * W.D.hero.depthWalk * k; } // 双刀 walks as it swings, the way it faces (BACKLOG 92)
   else e.vy *= 0.7;
 }
 /** 双刀's attack chain (data `moveAtk`) with a direction held: the hero walks instead of gliding on the lunge. */

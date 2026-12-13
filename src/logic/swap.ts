@@ -47,6 +47,6 @@ export function pickWeapon(id: WeaponId): boolean {
   return true;
 }
 /** Each frame of real time `dt`: the panel shuts after `panel.open` s with nothing picked. */
-export function swapReal(dt: number): void { if (P.open && (P.left -= dt) <= 0) shut(); }
+export function swapReal(dt: number): void { if (!P.open) P.want = null; else if ((P.left -= dt) <= 0) shut(); } // a bot pick not taken goes stale (the bots ask again every step)
 /** The bot's pick for the next 换剑 (logic/branchBot.ts). */
 export function aimSwap(id: WeaponId): void { P.want = id; }

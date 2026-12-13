@@ -7,6 +7,7 @@ import { clone, DEFAULT_DATA } from '../../src/logic/data';
 import { game, W, save, newSave } from '../../src/logic/state';
 import { inp, keys, press } from '../../src/logic/input';
 import { resetRun, tick } from '../../src/logic/flow';
+import { updateHero } from '../../src/logic/hero';
 import { go, makeMon } from '../../src/logic/combat';
 import { fixSeed, overrideRandom } from '../../src/logic/rng';
 import { runStats } from '../../src/logic/stats';
@@ -97,6 +98,12 @@ describe('换剑', () => {
     resetRun(); expect(heroWeapon()).toBe('great'); expect(swapOpen()).toBe(false);
   });
 
+  it('a bot pick not taken goes stale: a later 换剑 by hand opens the panel', () => {
+    mon('slime', 160); hero().face = 1; for (const k of ['rise', 'meteor', 'spin', 'arc', 'draw', 'slash', 'cleave', 'drain', 'iceCircle', 'fireCircle']) hero().cds[k] = 99;
+    expect(branchPick(hero())).toBe('swap'); tick(STEP); // nothing pressed
+    open(); expect(swapOpen()).toBe(true); expect(heroWeapon()).toBe('great');
+  });
+
   it('another branch has no 换剑 panel', () => {
     fresh('blood'); W.D.skills.swap.from = { level: 1 }; tidyBar(); open(); expect(swapOpen()).toBe(false); expect(heroWeapon()).toBeNull();
   });
@@ -110,19 +117,21 @@ describe('换剑', () => {
 });
 
 describe('the bot and the 修炼场 sequence', () => {
+  /** The bot presses within the same step the hero acts in (flow.update: botStep, then updateHero). */
+  const botOpen = (): void => { const h = hero(); h.state = 'idle'; h.move = null; h.mkey = null; press('swap'); updateHero(h, STEP); };
   const pick = (): string | null => { const h = hero(); h.face = 1; for (const k of ['rise', 'meteor', 'spin', 'arc', 'draw', 'slash', 'cleave', 'drain', 'iceCircle', 'fireCircle']) h.cds[k] = 99; return branchPick(h); };
   it('太刀 close by; 光剑 at a target past 120 px; 双刀 with 3 in front; 巨剑 when a boss winds up close; at most every 4 s', () => {
     const m = mon('slime', 160);
-    expect(pick()).toBe('swap'); open(); expect(heroWeapon()).toBe('tachi'); // the bot's pick is taken as the panel opens
+    expect(pick()).toBe('swap'); botOpen(); expect(heroWeapon()).toBe('tachi'); // the bot's pick is taken as the panel opens
     hero().cds.swap = 0; expect(pick()).toBeNull(); // 4 s not yet
     for (let i = 0; i < 60 * 4 * 1.05; i++) { hero().state = 'idle'; tick(STEP); }
-    m.x = 100 + 200; hero().x = 100; hero().cds.swap = 0; expect(pick()).toBe('swap'); open(); expect(heroWeapon()).toBe('light');
+    m.x = 100 + 200; hero().x = 100; hero().cds.swap = 0; expect(pick()).toBe('swap'); botOpen(); expect(heroWeapon()).toBe('light');
     for (let i = 0; i < 60 * 4 * 1.05; i++) { hero().state = 'idle'; tick(STEP); }
-    setWeapon('great'); hero().x = 100; hero().cds.swap = 0; m.x = 160; mon('slime', 170); mon('slime', 180); expect(pick()).toBe('swap'); open(); expect(heroWeapon()).toBe('dual');
+    setWeapon('great'); hero().x = 100; hero().cds.swap = 0; m.x = 160; mon('slime', 170); mon('slime', 180); expect(pick()).toBe('swap'); botOpen(); expect(heroWeapon()).toBe('dual');
     for (const e of W.ents) e.dead = true;
     for (let i = 0; i < 60 * 4 * 1.05; i++) { hero().state = 'idle'; tick(STEP); }
     const boss = makeMon('boss', 170, 222, 'hawk'); boss.inv = 0; go(boss, 'wind'); boss.cd = 99; W.ents.push(boss);
-    hero().x = 100; hero().cds.swap = 0; expect(pick()).toBe('swap'); open(); expect(heroWeapon()).toBe('great');
+    hero().x = 100; hero().cds.swap = 0; expect(pick()).toBe('swap'); botOpen(); expect(heroWeapon()).toBe('great');
   });
 
   it('the sequence takes `swap:tachi`, not an unknown weapon', () => {
