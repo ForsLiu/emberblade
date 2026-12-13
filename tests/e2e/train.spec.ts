@@ -45,6 +45,7 @@ for (const [tag, vp] of [['d', VIEWPORTS.desktop], ['p', VIEWPORTS.portrait]] as
       await walkTo(page, m.x + 10, post.y);
       await expect.poll(async () => (await train(page)).near).toBe(who);
       expect((await train(page)).branch).toBe(branch);
+      if (who === 'morgan') expect(await page.evaluate(() => window.__game.state().buffs.frenzy)).toBeNull(); // 乌尔夫's 暴走 went on walking away
       await expect.poll(() => page.evaluate(() => window.__game.game.talk.map((b: { key: string }) => b.key))).toContain(`m3.${who}`);
       if (who === 'ulf') expect(await page.evaluate(() => window.__game.state().rage)).toBe(1);
       await page.evaluate(() => { window.__game.hero.face = 1; });
@@ -54,6 +55,8 @@ for (const [tag, vp] of [['d', VIEWPORTS.desktop], ['p', VIEWPORTS.portrait]] as
       await expect.poll(() => page.evaluate(() => window.__game.state().hero.move)).toBe(id);
       await page.waitForTimeout(220);
       await page.screenshot({ path: `${SHOTS}/${tag}_train_${who}.png` });
+      // 乌尔夫 lends 暴走 (BACKLOG 90): the roar puts the buff on, and walking away takes it off again
+      if (who === 'ulf') { expect(id).toBe('frenzy'); await expect.poll(() => page.evaluate(() => !!window.__game.state().buffs.frenzy)).toBe(true); }
       await expect.poll(() => page.evaluate(() => window.__game.save.flags.seen)).toContain(`m3.${who}.why`);
       await page.waitForTimeout(400);
     }

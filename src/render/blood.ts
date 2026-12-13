@@ -111,12 +111,16 @@ export function drawRoar(cam: number): void {
 export function drawFrenzyHud(x0: number, y0: number): number | null {
   const b = frenzyBuff(); if (!b) return null;
   const x = x0 * S, y = y0 * S, INK = '#141a33', u = S;
-  // the jaws: an upper and a lower wedge opening to the right
-  cx.beginPath(); cx.moveTo(x - 3.5 * u, y - 0.5 * u); cx.lineTo(x + 3.5 * u, y - 3.5 * u); cx.lineTo(x + 2 * u, y - 0.6 * u); cx.closePath();
-  cx.moveTo(x - 3.5 * u, y + 0.5 * u); cx.lineTo(x + 3.5 * u, y + 3.2 * u); cx.lineTo(x + 2 * u, y + 0.6 * u); cx.closePath();
+  // the head and jaws in profile, open to the right: a full upper jaw with the skull behind it, a lower jaw hanging open
+  cx.beginPath(); cx.moveTo(x - 3.5 * u, y - 1.5 * u); cx.lineTo(x - 1.5 * u, y - 3.5 * u); cx.lineTo(x + 3.5 * u, y - 2.2 * u); cx.lineTo(x + 3.2 * u, y - 0.9 * u); cx.lineTo(x - 0.5 * u, y - 0.2 * u);
+  cx.lineTo(x + 3 * u, y + 2.2 * u); cx.lineTo(x + 2.2 * u, y + 3.5 * u); cx.lineTo(x - 2.5 * u, y + 2.4 * u); cx.lineTo(x - 3.5 * u, y + 0.6 * u); cx.closePath();
   cx.fillStyle = BLOOD; cx.fill(); cx.lineWidth = Math.max(1, u * 0.6); cx.strokeStyle = INK; cx.stroke();
-  // the fangs: two light teeth on each jaw
+  // fangs on both jaws pointing into the mouth, and the eye
   cx.fillStyle = '#f2c6c0';
-  for (const tx of [0, 1.6]) { cx.fillRect(x + tx * u, y - 1.2 * u, 0.7 * u, 1 * u); cx.fillRect(x + tx * u, y + 0.3 * u, 0.7 * u, 1 * u); }
+  for (const tx of [0.8, 2.2]) {
+    cx.beginPath(); cx.moveTo(x + tx * u, y - 1.2 * u + tx * 0.1 * u); cx.lineTo(x + (tx + 0.7) * u, y - 1.3 * u); cx.lineTo(x + (tx + 0.3) * u, y - 0.2 * u); cx.fill();
+    cx.beginPath(); cx.moveTo(x + tx * u, y + 1.2 * u); cx.lineTo(x + (tx + 0.7) * u, y + 1.6 * u); cx.lineTo(x + (tx + 0.2) * u, y + 0.5 * u); cx.fill();
+  }
+  cx.fillStyle = INK; cx.fillRect(x - 1.2 * u, y - 2.4 * u, 0.9 * u, 0.9 * u);
   return Math.ceil(b.left);
 }
