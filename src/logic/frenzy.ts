@@ -34,8 +34,21 @@ export function frenzyOf(s: Pick<SkillSpec, 'buff'> | undefined, fai = heroStats
 /** The buff on now: what it gives, seconds left, time since the last drain tick; `cast`: the hero move whose roar has gone off. */
 const F = { on: null as FrenzyBuff | null, left: 0, acc: 0, cast: -1, k: '' as SkillKey };
 
-/** A new run, the 修炼场's 一键复位, a branch change, walking away from 乌尔夫 in the 训练场: no buff. */
-export function resetFrenzy(): void { Object.assign(F, { on: null, left: 0, acc: 0, cast: -1, k: '' }); }
+/** Enemies being dragged in: from where to where, seconds so far and how long the slide takes. */
+const slides: { m: Mon; from: number; to: number; t: number; dur: number }[] = [];
+
+/** A new run, the 修炼场's 一键复位, a branch change, walking away from 乌尔夫 in the 训练场: no buff, nobody dragged. */
+export function resetFrenzy(): void { Object.assign(F, { on: null, left: 0, acc: 0, cast: -1, k: '' }); slides.length = 0; }
+
+/** Each frame: the dragged enemies slide on toward where the roar pulls them (eased out), held in place while they do. */
+function slideStep(dt: number): void {
+  for (let i = slides.length - 1; i >= 0; i--) {
+    const s = slides[i]; s.t = Math.min(s.dur, s.t + dt);
+    const k = s.t / s.dur, e = 1 - (1 - k) * (1 - k);
+    if (!s.m.dead) { s.m.x = s.from + (s.to - s.from) * e; s.m.vx = 0; }
+    if (s.t >= s.dur || s.m.dead) slides.splice(i, 1);
+  }
+}
 
 const live = (): FrenzyBuff | null => (F.left > 0 ? F.on : null);
 /** 暴走's "deal more" (added to 血怒's and the others', damage.heroUp). */
@@ -67,7 +80,8 @@ export function frenzyMove(h: Hero, t: number): void {
   F.cast = h.cast; F.k = k;
   for (const m of inReach(h, p)) {
     const want = h.x + h.face * p.stop - m.x, step = Math.sign(want) * Math.min(Math.abs(want), p.dist * pullK(m, p));
-    m.x += step; m.vx = 0; m.vy = 0; // dragged, not walking or sliding on
+    m.vx = 0; m.vy = 0; // dragged, not walking or sliding on
+    if (p.slide > 0) slides.push({ m, from: m.x, to: m.x + step, t: 0, dur: p.slide }); else m.x += step; // slides in (docs/ART.md 暴走: 跟着往里滑)
     hitTarget(h, m, { mult: p.mult, stun: p.stun, knock: 0 }, m.x, k);
     for (let i = 0; i < 3; i++) W.parts.push({ t: 'ember', x: m.x + rnd(-4, 4), y: m.y, z: m.z + rnd(6, 20), vx: -Math.sign(step || m.x - h.x) * rnd(20, 50), vz: rnd(-5, 10), life: 0.3, max: 0.3, size: 2, col: BLOOD });
   }
@@ -85,6 +99,7 @@ export const roarNow = (): { age: number; x: number; y: number; r: number } => (
  * master lends the skill in the 训练场: no HP is paid there); blood-red steam rises off the hero (docs/ART.md 暴走).
  */
 export function frenzyTick(h: Hero, dt: number): void {
+  if (slides.length) slideStep(dt);
   const f = live(); if (!f) return;
   const t = Math.min(dt, F.left); F.left -= dt; branchTally.frenzyT += t; F.acc += t;
   while (F.acc >= f.tick - 1e-9) {

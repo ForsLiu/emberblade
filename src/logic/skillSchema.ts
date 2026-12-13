@@ -57,10 +57,10 @@ export const Skill = SkillSpec.extend({
     sip: z.object(hitFields), holdStun: num.positive(), minDx: num.min(0) }).optional(),
   /**
    * 暴走 (BACKLOG 90, SPEC M3.6 7.): at `t` s every enemy within `range` px ahead or behind and `depth` px of the row is
-   * pulled toward `stop` px in front of the hero (at most `dist` px; an elite × `elite`, a boss × `boss`) and hit for `mult`
+   * pulled toward `stop` px in front of the hero, sliding there over `slide` s (at most `dist` px; an elite × `elite`, a boss × `boss`) and hit for `mult`
    * with hit-stun `stun` (no knockback: `stop` here is the distance, not hit-stop).
    */
-  pull: z.object({ t: num, range: num.positive(), depth: num.positive(), dist: num.min(0), stop: num.min(0), elite: num.min(0), boss: num.min(0), mult: num.positive(), stun: num.min(0) }).strict().optional(),
+  pull: z.object({ t: num, slide: num.min(0), range: num.positive(), depth: num.positive(), dist: num.min(0), stop: num.min(0), elite: num.min(0), boss: num.min(0), mult: num.positive(), stun: num.min(0) }).strict().optional(),
   /**
    * A buff on the hero (信仰 lengthens and strengthens it, docs/GROWTH.md). 夺血: strength +`str` for `time` s once the
    * grab is done. 暴走: from the roar, `time` s of "deal more" `dmg`, speeds `aspd` / `cspd` / `ms`, defense × (1 − `def`)

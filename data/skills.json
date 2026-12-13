@@ -65,7 +65,7 @@
     "cancel": 0.5,
     "armor": true,
     "inv": null,
-    "pull": {"t": 0.2, "range": 130, "depth": 40, "dist": 50, "stop": 20, "elite": 0.5, "boss": 0, "mult": 0.5, "stun": 0.5},
+    "pull": {"t": 0.2, "slide": 0.12, "range": 130, "depth": 40, "dist": 50, "stop": 20, "elite": 0.5, "boss": 0, "mult": 0.5, "stun": 0.5},
     "buff": {"time": 20, "drain": 0.006, "tick": 0.5, "def": 0.3, "dmg": 0.2, "aspd": 0.15, "cspd": 0.15, "ms": 0.15},
     "bot": {"above": 0.5, "crowd": 3, "range": 130}
   },

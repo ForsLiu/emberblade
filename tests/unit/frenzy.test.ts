@@ -74,6 +74,8 @@ describe('暴走: paying and the roar', () => {
     // where they stand on the step before the roar (they walk up meanwhile)
     let x0 = { far: 0, behind: 0, elite: 0, boss: 0 };
     cast(); for (let i = 0; i < 60 && !frenzyBuff(); i++) { x0 = { far: far.x, behind: behind.x, elite: elite.x, boss: boss.x }; tick(STEP); }
+    expect(Math.abs(far.x - x0.far)).toBeLessThan(25); // on the roar's step it has only started to slide in (docs/ART.md 跟着往里滑)
+    steps(at(P().slide + 0.1)); // the slide, plus the hit-stop the roar's hits put in
     // within 1 px: the rest of the step (bodies pushing apart) may nudge them
     const near1 = (a: number, b: number) => expect(Math.abs(a - b), `${a} vs ${b}`).toBeLessThan(1);
     near1(near.x, h.x + 20); // 40 px away: pulled the 20 px it needs
