@@ -5,7 +5,8 @@ import { collectErrors, SHOTS, VIEWPORTS } from './helpers';
 // casts what sits in the H slot; a skill moved off its old slot no longer casts from there; Ctrl and Alt are skill keys,
 // and in a fight scene the browser's own Ctrl+S is stopped. The new bar is screenshotted (cooldown numbers in the corner).
 
-const idle = (page: Page) => expect.poll(() => page.evaluate(() => window.__game.hero.mkey)).toBeNull();
+/** No move going and no press still buffered (Ctrl+S presses two slots: 弧光斩 and then 坠星斩 may follow). */
+const idle = (page: Page) => expect.poll(() => page.evaluate(() => !window.__game.hero.mkey && !window.__game.inp.buf)).toBe(true);
 const move = (page: Page) => page.evaluate(() => window.__game.hero.mkey as string | null);
 
 test('d: skill bar — H casts the H slot, Shift+H the boxes, Ctrl casts its slot and Ctrl+S is stopped', async ({ browser }) => {
@@ -53,7 +54,7 @@ test('d: skill bar — H casts the H slot, Shift+H the boxes, Ctrl casts its slo
 
   // the new bar: a few skills cooling down, the numbers small in the corner
   await page.evaluate(() => { window.__game.dojo.set({ hero: { noCd: false } }); window.__game.bar(['rise', 'meteor', 'spin', 'arc', 'cleave', 'bloodRush', ...Array(6).fill(null), 'arc', null].map((k, i) => (i === 12 ? null : k))); });
-  for (const k of ['KeyA', 'KeyD', 'KeyG']) { await page.keyboard.press(k); await idle(page); }
+  for (const k of ['KeyD', 'KeyG', 'KeyA']) { await page.keyboard.press(k); await idle(page); }
   await page.screenshot({ path: `${SHOTS}/d_skillbar83.png` });
   const keys = await page.evaluate(() => window.__game.hudKeys);
   expect(keys.rise.cd).not.toBe(''); expect(keys.cleave.hp).not.toBe('');

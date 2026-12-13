@@ -136,6 +136,8 @@ function fightBoss(h: Hero, b: Mon): void {
     mem.windSt = b.st;
     const inReach = adx < REACH + 8 && Math.abs(dy) < DEPTH + 4;
     if (inReach && breakable(b) && mem.tryBreak) { heavy(h, dir); return; }
+    // a captive waits on this one: close in to strike it rather than back off
+    if (breakable(b) && bossMove(b)?.frees) { attack(h, b); return; }
     // a throw being wound up from afar lands where the hero stands when it leaves the hand: close in meanwhile (BACKLOG 29)
     if (adx >= 100 && bossMove(b)?.kind === 'projectile') { attack(h, b); return; }
     // too close to a wind-up (closer than 100 px, or than a long attack box reaches, BACKLOG 33): back-step away when
