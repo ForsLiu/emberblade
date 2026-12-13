@@ -75,6 +75,16 @@ export const Skill = SkillSpec.extend({
    */
   pull: z.object({ t: num, slide: num.min(0), range: num.positive(), depth: num.positive(), dist: num.min(0), stop: num.min(0), elite: num.min(0), boss: num.min(0), mult: num.positive(), stun: num.min(0) }).strict().optional(),
   /**
+   * 鲜血链接 (BACKLOG 94, SPEC M3.6 10.): at `t` s it links the nearest enemy within `range` px in front and `depth` px of
+   * the row (both × skill range) for `time` s; while linked, `share` of the HP the hero loses (hits, HP costs, 暴走's drain)
+   * goes onto it as 转嫁 instead.
+   */
+  link: z.object({ t: num, range: num.positive(), depth: num.positive(), time: num.positive(), share: prob }).strict().optional(),
+  /** 断头台 (BACKLOG 94): × `mult` on a target whose HP share is under `below`. */
+  exec: z.object({ below: prob, mult: num.positive() }).strict().optional(),
+  /** 断头台 (BACKLOG 94): felling an enemy with this skill heals `heal` of max HP and makes skill `reset`'s cooldown ready. */
+  onKill: z.object({ heal: prob, reset: z.string().min(1).optional() }).strict().optional(),
+  /**
    * A buff on the hero (信仰 lengthens and strengthens it, docs/GROWTH.md). 夺血: strength +`str` for `time` s once the
    * grab is done. 暴走: from the roar, `time` s of "deal more" `dmg`, speeds `aspd` / `cspd` / `ms`, defense × (1 − `def`)
    * and `drain` of max HP lost every `tick` s (down to 1; 信仰 does not make the drain or the defense cut stronger).
@@ -95,10 +105,12 @@ export { Circles };
 
 type Issue = { addIssue(i: { code: 'custom'; path: (string | number)[]; message: string }): void };
 /** A boss's star core teaches a skill that exists; the skill bar's default order names every skill, each once (BACKLOG 83). */
-export function skillChecks(d: { skills: Record<string, { charge?: { store?: string } }>; bosses: Record<string, { skill: string | null }>; skillbar: { order: string[] } }, ctx: Issue): void {
+export function skillChecks(d: { skills: Record<string, { charge?: { store?: string }; onKill?: { reset?: string } }>; bosses: Record<string, { skill: string | null }>; skillbar: { order: string[] } }, ctx: Issue): void {
   for (const [k, b] of Object.entries(d.bosses)) if (b.skill && !Object.hasOwn(d.skills, b.skill)) ctx.addIssue({ code: 'custom', path: ['bosses', k, 'skill'], message: `的技能 ${JSON.stringify(b.skill)} 不存在（看 skills 里的编号）` });
   // 拔刀术 (BACKLOG 87): the skill pressed into the sheath exists and flies (a wave)
   for (const [k, sk] of Object.entries(d.skills)) { const st = sk.charge?.store; if (st && !(d.skills[st] as { wave?: unknown } | undefined)?.wave) ctx.addIssue({ code: 'custom', path: ['skills', k, 'charge', 'store'], message: `的技能 ${JSON.stringify(st)} 不存在或不是一道剑光` }); }
+  // 断头台 (BACKLOG 94): the skill a kill makes ready exists
+  for (const [k, sk] of Object.entries(d.skills)) { const r = sk.onKill?.reset; if (r && !Object.hasOwn(d.skills, r)) ctx.addIssue({ code: 'custom', path: ['skills', k, 'onKill', 'reset'], message: `的技能 ${JSON.stringify(r)} 不存在` }); }
   const o = d.skillbar.order;
   o.forEach((id, i) => {
     if (!Object.hasOwn(d.skills, id)) ctx.addIssue({ code: 'custom', path: ['skillbar', 'order', i], message: `里的技能 ${JSON.stringify(id)} 不存在` });

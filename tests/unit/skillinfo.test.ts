@@ -44,6 +44,7 @@ describe('skill info numbers (BACKLOG 77)', () => {
   it('every damage number is the damage function on a target with no defense, without crit', () => {
     for (const [b, k] of KEYS) {
       if (!hasEffect(W.D.skills[k]) || !W.D.skills[k].ways.length) continue; // 夺血, 炎魂阵, 剑气斩 strike nothing before BACKLOG 86–88; 降灵 hurts nobody (BACKLOG 91)
+      if (W.D.skills[k].ways.every((w) => w === 'transfer')) continue; // 鲜血链接 (BACKLOG 94) only moves HP: no damage part (docs/STORY.md: 不写倍率)
       save.branch = b; resetRun();
       const info = skillInfo(k)!; expect(info, k).toBeTruthy();
       expect(info.parts.length, k).toBeGreaterThan(0);
@@ -141,7 +142,7 @@ describe('skill info words (docs/STORY.md M3.5 用的文案·技能信息, M3.6 
     const sec = part('### 技能信息\n') + part('### 技能信息（M3.6 起的改动和新增）');
     const strs = (v: unknown): string[] => (typeof v === 'string' ? [v] : v && typeof v === 'object' ? Object.values(v).flatMap(strs) : []);
     const descs = Object.values(W.D.skills).map((s) => s.desc);
-    expect(descs.length).toBe(16); // BACKLOG 85: 夺血, 炎魂阵, 剑气斩 (their effects come in 86–88); BACKLOG 90: 暴走; BACKLOG 91: 降灵; BACKLOG 92: 换剑
+    expect(descs.length).toBe(18); // BACKLOG 85: 夺血, 炎魂阵, 剑气斩 (their effects come in 86–88); BACKLOG 90: 暴走; BACKLOG 91: 降灵; BACKLOG 92: 换剑; BACKLOG 94: 鲜血链接, 断头台
     const frags = [...strs(TXT.tip), ...descs].flatMap((v) => v.split(/\{[^}]*\}/).map((x) => x.trim()).filter(Boolean));
     for (const f of frags) expect(sec.includes(f), f).toBe(true);
   });

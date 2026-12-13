@@ -82,6 +82,33 @@
     "multi": {"from": 0.04, "to": 0.28, "every": 0.04, "once": true, "box": [-10, 20, 16, 0, 44], "mult": 1.6, "knock": 60, "stun": 0.4},
     "bot": {"below": 0.3, "crowd": 3, "reach": 120}
   },
+  "bloodLink": {
+    "name": "鲜血链接", "desc": "把一道血线连到最近的敌人身上。", "school": "blood", "cat": "other", "from": {"ch2": "星塔"}, "lv": 25, "type": "phys", "ways": ["transfer"],
+    "mp": 30,
+    "cd": 20,
+    "dur": 0.45,
+    "cancel": 0.35,
+    "armor": false,
+    "inv": null,
+    "link": {"t": 0.15, "range": 200, "depth": 40, "time": 15, "share": 0.4},
+    "bot": {"range": 200}
+  },
+  "guillotine": {
+    "name": "断头台", "desc": "跃起，把剑竖着劈下去。", "school": "blood", "cat": "sword", "from": {"ch2": "审判庭地牢"}, "lv": 30, "type": "phys", "ways": ["direct", "cost"],
+    "hp": 0.08,
+    "mp": 0,
+    "cd": 9,
+    "dur": 0.8,
+    "cancel": 0.66,
+    "armor": [0, 0.55],
+    "inv": null,
+    "hop": 280,
+    "lunge": [0, 0.4, 100],
+    "exec": {"below": 0.5, "mult": 2},
+    "onKill": {"heal": 0.15, "reset": "drain"},
+    "slam": {"mult": 3.4, "range": 60, "depth": 22, "lift": 200, "heavy": true, "front": true},
+    "bot": {"below": 0.5, "near": 65, "reach": 105}
+  },
   "iceCircle": {
     "name": "冰魂阵", "desc": "在身前画一个冰阵。", "school": "rune", "cat": "circle", "from": {"level": 6}, "lv": 6, "type": "phys", "ways": ["direct"],
     "mp": 35,

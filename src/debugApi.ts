@@ -22,6 +22,7 @@ import { weaponLv } from './logic/gear';
 import { chargeNow } from './logic/draw';
 import { drainBuff } from './logic/drain';
 import { frenzyBuff } from './logic/frenzy';
+import { linkNow } from './logic/bloodLink';
 import { possessBuff } from './logic/possess';
 import { heroStats, type MainStat, type Stats } from './logic/heroStats';
 import { startGame, toTitle } from './ui/overlays';
@@ -97,6 +98,8 @@ function state() {
     // BACKLOG 88: buffs on the hero and their seconds left (夺血's strength: `drainStr`), null when off
     buffs: { drainStr: ((b) => (b ? { left: b.left, str: b.str } : null))(drainBuff()), frenzy: ((b) => (b ? { left: b.left, dmg: b.dmg, spd: b.aspd, def: b.def } : null))(frenzyBuff()),
       possess: ((b) => (b ? { kind: b.kind, left: b.left } : null))(possessBuff()) }, // BACKLOG 91
+    // BACKLOG 94: 鲜血链接's tie: the enemy's index in the entity list and seconds left, null when none
+    link: ((l) => (l ? { i: W.ents.indexOf(l.e), left: l.left } : null))(linkNow()),
     circles: circles.map((c) => ({ kind: c.kind, x: Math.round(c.x), y: Math.round(c.y), life: c.life })), // BACKLOG 47: 灵阵师's circles, oldest first
     // BACKLOG 37: the gate scene 「请帖」 (progress, the banner pole, the letter, everyone standing there with their facing)
     gate: game.gate ? { ...game.gate, ...gateCast() } : null,

@@ -12,6 +12,7 @@ import { aimDraw, chargeNow } from './draw';
 import { drawArt } from './blade';
 import { frenzyBuff } from './frenzy';
 import { castable, possessBuff } from './possess';
+import { tierOf } from './afflict';
 import type { SkillKey, WeaponId } from './data';
 import type { Hero, Mon } from './types';
 
@@ -56,6 +57,13 @@ export function branchPick(h: Hero): SkillKey | null {
       const around = W.ents.filter((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind) && Math.abs(e.x - h.x) <= fr && Math.abs(e.y - h.y) <= (skillSpec('frenzy')?.pull?.depth ?? 0));
       if (W.ents.some((e) => e.kind === 'boss' && !e.dead) || around.length >= (bot('frenzy', 'crowd') ?? Infinity)) return 'frenzy';
     }
+    // 鲜血链接 (BACKLOG 94, 修炼场 only): in 暴走, with a boss or an elite in front within reach
+    const lr = bot('bloodLink', 'range');
+    if (lr !== undefined && frenzyBuff() && ready(h, 'bloodLink') && inFront(h, 0, lr, skillSpec('bloodLink')?.link?.depth ?? 0).some((e) => tierOf(e) !== 'mob')) return 'bloodLink';
+    // 断头台 (BACKLOG 94, 修炼场 only): a target under half its HP `near`–`reach` px in front (65–105; it leaps about 60 px and strikes
+    // 0–60 px ahead of where it lands: one closer is leapt over, playtest 94)
+    const gn = bot('guillotine', 'near') ?? 0, gr = bot('guillotine', 'reach'), gb = bot('guillotine', 'below');
+    if (gr !== undefined && gb !== undefined && ready(h, 'guillotine') && inFront(h, gn, gr, skillSpec('guillotine')?.slam?.depth ?? 0).some((e) => e.hp / e.maxHp < gb)) return 'guillotine';
     // 饮血突进 when low, or into a crowd in front
     const reach = bot('bloodRush', 'reach'), below = bot('bloodRush', 'below');
     if (reach !== undefined && ready(h, 'bloodRush')) {

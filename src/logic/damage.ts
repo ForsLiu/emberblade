@@ -7,6 +7,7 @@ import { random } from './rng';
 import { heroStats } from './heroStats';
 import { defLeft, vulnOf } from './afflict';
 import { rageUp, lowHpMult } from './blood';
+import { execMult } from './guillotine';
 import { runeUp } from './rune';
 import { chainUp } from './saint';
 import { takesPassives } from './branch';
@@ -75,7 +76,8 @@ function typeOf(key: string | null | undefined): 'phys' | 'mag' {
 export function heroTerms(t: Mon, mult: number, key: string | null | undefined): DmgTerms {
   const type = typeOf(key), s = heroStats(), crit = random() < s.crit;
   // break (BACKLOG 86) takes a share off the target's defense
-  return { ...heroBase(mult * lowHpMult(key), type, heroUp(t, key)), crit: crit ? s.critDmg : 1, def: defOf(t, type === 'mag') * defLeft(t) };
+  // 断头台's `exec` (BACKLOG 94) is part of the skill multiplier, like 裂骨斩's HP lost
+  return { ...heroBase(mult * lowHpMult(key) * execMult(t, key), type, heroUp(t, key)), crit: crit ? s.critDmg : 1, def: defOf(t, type === 'mag') * defLeft(t) };
 }
 /** The hero's terms for a hit of `type` with multiplier `mult` and "deal more" `up`: no crit, no defense yet. */
 const heroBase = (mult: number, type: 'phys' | 'mag', up: number): DmgTerms => ({ mult, atk: heroAtkOf(type), main: heroMain(type), crit: 1, up, def: 0, lv: save.lv });

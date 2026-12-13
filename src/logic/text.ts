@@ -58,6 +58,8 @@ export const TextSchema = z.object({
     swapSlow: s, swapChain: s,
     /** 兵器精通 (BACKLOG 93): 光剑's 百分比掉血 on a 剑光 and its cap on an elite or boss; 拔刀术 and 剑气斩 go by the weapon in hand. */
     pct: s, pctCap: s,
+    /** 鲜血链接 (BACKLOG 94): the share moved onto the tied enemy, how long it holds; 断头台: × on a low target, the heal and 夺血 ready on a kill. */
+    linkShare: s, linkTime: s, execMult: s, killHeal: s, killReset: s,
   }),
   /** 被动的信息 (BACKLOG 89, docs/STORY.md M3.6 被动的信息): the second line, the last line, each passive's lines by its name ({百分比}, {秒} filled in order). */
   passive: z.object({ head: s, other: s, lines: z.record(s, z.array(s).min(1)) }),

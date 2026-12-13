@@ -20,6 +20,7 @@ import { frenzyOf } from './frenzy';
 import { possessOf } from './possess';
 import { holdMax } from './draw';
 import { artWeapon, chargeOf, cutOf, drawArt, slashWaves, weaponPct } from './blade';
+import { killHealOf } from './guillotine';
 import type { BranchId, MoveSpec, SkillKey, SkillSpec } from './data';
 
 /** One line of the box: `col` 'mp' (blue), 'hp' (red), 'dim' (small print), 'say' (the description). */
@@ -159,6 +160,10 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   if (s.circle) { push(fill(T.circle, { 秒: num(C.life) })); if (inBuff) push(fill(T.inBuff, { 百分比: num(inBuff * 100, 1) })); }
   if (s.detonate) push(T.detonate);
   if (s.panel) { push(T.swapSlow); push(T.swapChain); } // 换剑 (BACKLOG 92)
+  // 鲜血链接 and 断头台 (BACKLOG 94): from the same data and functions the fight reads (logic/bloodLink.ts, logic/guillotine.ts)
+  if (data.link) { push(fill(T.linkShare, { 百分比: num(data.link.share * 100, 1) })); push(fill(T.linkTime, { 秒: num(data.link.time, 1) })); }
+  if (data.exec) push(fill(T.execMult, { 倍数: num(data.exec.mult) }));
+  if (data.onKill) { push(fill(T.killHeal, { 数字: Math.round(killHealOf(data, h)) })); if (data.onKill.reset) push(T.killReset); }
   if (s.aspd) push(T.aspd);
   if (ch) { push(fill(T.charge, { 秒: num(holdMax(ch)) })); push(T.drawMore); if (ch.store) push(T.drawStore); }
   if (s.wave?.pierce === false) push(T.slashFirst);

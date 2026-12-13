@@ -5,6 +5,7 @@ import { game, save, W } from './state';
 import { resetDraw } from './draw';
 import { resetDrain } from './drain';
 import { resetFrenzy } from './frenzy';
+import { resetLink } from './bloodLink';
 import { resetPossess } from './possess';
 import { resetSwap } from './swap';
 import { afflict } from './afflict';
@@ -38,8 +39,8 @@ export const sheathFlash = (): boolean => game.atime < S.flash;
 /** A new run (each dungeon starts with `core.start`, 巨剑), 一键复位 or a new branch: that weapon in hand, no stacks, the 换剑 panel shut. */
 export function resetSaint(): void {
   Object.assign(S, { weapon: W.D.branches.saint.core?.start ?? 'great', chain: 0, born: [], last: null, lastT: -Infinity, at: {}, flash: -1 });
-  // 拔刀术 (BACKLOG 87), 夺血 (BACKLOG 88), 暴走 (BACKLOG 90), 降灵 (BACKLOG 91), 换剑 (BACKLOG 92) reset at the same moments, whatever the branch
-  resetDraw(); resetDrain(); resetFrenzy(); resetPossess(); resetSwap();
+  // 拔刀术 (BACKLOG 87), 夺血 (BACKLOG 88), 暴走 (BACKLOG 90), 降灵 (BACKLOG 91), 换剑 (BACKLOG 92), 鲜血链接 reset at the same moments, whatever the branch
+  resetDraw(); resetDrain(); resetFrenzy(); resetPossess(); resetSwap(); resetLink(); // 鲜血链接 (BACKLOG 94)
 }
 /** Puts weapon `id` in hand (换剑, logic/swap.ts): the sheaths flash. */
 export function setWeapon(id: WeaponId): void { S.weapon = id; S.flash = game.atime + 0.25; }
