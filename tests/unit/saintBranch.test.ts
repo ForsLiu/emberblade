@@ -14,7 +14,7 @@ import { fixSeed, overrideRandom } from '../../src/logic/rng';
 import { statusOf, moveArmor, inSpan } from '../../src/logic/status';
 import { runStats } from '../../src/logic/stats';
 import { has } from '../../src/logic/afflict';
-import { chainStacks, heroWeapon, setWeapon } from '../../src/logic/saint';
+import { chainStacks, heroWeapon, lastSkill, setWeapon } from '../../src/logic/saint';
 import { turnStart, wheelWeapon } from '../../src/logic/wheel';
 import { knows } from '../../src/logic/absorb';
 import { branchPick } from '../../src/logic/branchBot';
@@ -122,7 +122,8 @@ describe('轮斩', () => {
   it('the bot\'s "not the same skill twice" sees 轮斩 as one skill', () => {
     mon('skeleton', 340); cast('wheel'); through('wheel');
     const h = hero(); h.mp = h.maxMp; for (const k in h.cds) (h.cds as Record<string, number>)[k] = 0; h.cds.wheel = 0; h.state = 'idle';
-    expect(branchPick(h)).not.toBe('wheel');
+    expect(lastSkill()).toBe('wheel');
+    h.cds.swap = 99; expect(branchPick(h)).not.toBe('wheel');
   });
   it('霸体 0–1.0 s agrees with statusOf every step; no 无敌', () => {
     mon('skeleton', 600);
