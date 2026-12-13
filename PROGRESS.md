@@ -652,3 +652,9 @@
 - 怎么验证的：`npm run check` 通过；`npm run e2e` 全部通过（fullrun 三种屏幕各约 13 分钟并行：d Lv21、m_land Lv19、m_port Lv21，各因等级重打一次灰烬林）；`npm run balance -- playthrough --branch all` 通过（三派整章重打平均 1.00 次，打完黄铜大厅 19.94–20.60 级，估算首通 38.9–39.8 分钟）。截图 *_full_shop、*_full_forge 看过。reviewer 审查：第一轮不通过（PROGRESS、BACKLOG 没更新，SPEC 勾得比 e2e 跑完早），已补。
 - 玩家能看到的变化：没有（只加测试和文档）。
 - 遗留问题 / 下一步：默认做法见 Q83。fullrun 里为救芬恩、莉拉多去一趟发条矿场会多 1 级（两个屏幕停在 21，正好在上限）；多去两趟就会超过 21。下一步：里程碑切换（playtester 写 M3.5 报告，designer 规划 M3.6）。
+
+## 2026-12-13 · 里程碑切换：M3.5 完成，规划 M3.6
+- 做了什么：playtester 写了 M3.5 里程碑报告 `reports/M3.5-养成和伤害.md`（截图在 `reports/shots-M3.5/`，有条件通过），SPEC 里这一条勾上；designer 规划 M3.6：SPEC 追加“## M3.6 剑士照新设计重做”一节，BACKLOG 加任务 83–100，DECISIONS 记取舍，`docs/STORY.md` 加“M3.6 用的文案”，`docs/ART.md`、`docs/CLASS.md` 跟着补，QUESTIONS 加 Q84（规划的默认做法）、Q85（试玩里没排进任务的问题）；CLAUDE.md 的“当前阶段”和文案来源那一行改成 M3.6。
+- 怎么验证的：`npm run check` 通过（文档改动不影响读文档的测试）；playtester 试玩时跑的自动通关三种屏幕、`npm run balance -- playthrough --branch all` 都通过。reviewer 本地跑 `npm run e2e`：124 个通过，fullrun 3 个失败（电脑、竖屏结束时 Lv22 超过上限 21，横屏莉拉没点亮）。这个 PR 没改代码和测试，74 的 CI 和本地跑都是绿的，所以这是 74 的 fullrun 本身不稳定，排进 83 先修。reviewer 第一轮不通过（89 没写黄铜大厅 `firstExp` 2240、83 的旧存档样本和 SPEC 对不上、一键出售默认“全部”没去处），已改。
+- 玩家能看到的变化：没有（只改文档）。
+- 遗留问题 / 下一步：下一步做 83（技能按编号、14 格技能栏）。
