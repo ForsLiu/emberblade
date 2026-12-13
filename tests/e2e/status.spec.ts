@@ -98,8 +98,8 @@ async function run(page: Page, tag: string, tap: boolean): Promise<void> {
   // hero 坠星斩: red or yellow, and the other one a few frames later
   await page.evaluate(() => { window.__game.game.frozen = false; });
   await expect.poll(() => page.evaluate(() => window.__game.hero.state)).toBe('idle');
-  await page.evaluate(() => { const G = window.__game; G.hero.inv = 0; G.inp.buf = 'S'; G.inp.bufT = G.game.atime; });
-  await freezeHeroWhen(page, "h.mkey === 'S' && h.mt > 0.05 && h.inv <= 0");
+  await page.evaluate(() => { const G = window.__game; G.hero.inv = 0; G.inp.buf = 'meteor'; G.inp.bufT = G.game.atime; });
+  await freezeHeroWhen(page, "h.mkey === 'meteor' && h.mt > 0.05 && h.inv <= 0");
   await page.screenshot({ path: `${SHOTS}/${tag}_status_fallstar.png` });
   const first = await compare(page, 'hero'), c1 = armorColour(first);
   expectOutline(first, c1, S2, '坠星斩');

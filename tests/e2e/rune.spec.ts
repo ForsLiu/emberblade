@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { collectErrors, SHOTS, VIEWPORTS } from './helpers';
+import { collectErrors, pressSkill, SHOTS, VIEWPORTS } from './helpers';
 
 // BACKLOG 47: 灵阵师 in the 修炼场 (dev mode, `?dev&dojo&branch=rune`): the look (grey long coat, rune-lit left arm with a
 // chain, wisps), three 冰魂阵 circles on the ground (rune rings, ice signs, ghost faces; three HUD rings) laid
@@ -18,12 +18,12 @@ for (const [tag, vp] of [['d', VIEWPORTS.desktop], ['p', VIEWPORTS.portrait]] as
     await page.evaluate(() => window.__game.dojo.set({ lv: 20 })); // BACKLOG 72: the 修炼场 checks skill levels now (Q, W need Lv9)
     expect((await st(page)).branch).toBe('rune');
     await page.evaluate(() => { window.__game.dojo.set({ hero: { infMp: true, noCd: true } }); });
-    const key = async (k: 'Q' | 'W') => { if (tag === 'd') await page.keyboard.press('Key' + k); else await page.locator(`[data-a="${k}"]`).tap(); };
+    const key = (k: 'iceCircle' | 'requiem') => pressSkill(page, k, tag !== 'd'); // its slot on the bar (BACKLOG 83)
 
     // three 冰魂阵 with the real Q key / button: one on the post, one either side of it
     for (const [i, dx] of [-50, -110, 10].entries()) {
       await place(page, dx);
-      await key('Q');
+      await key('iceCircle');
       await expect.poll(async () => (await st(page)).circles).toBe(i + 1);
       await expect.poll(async () => (await st(page)).move).toBeNull();
     }
@@ -34,11 +34,11 @@ for (const [tag, vp] of [['d', VIEWPORTS.desktop], ['p', VIEWPORTS.portrait]] as
 
     // 镇魂斩: every circle blows up at once (pillars of light), then none is left
     await place(page, -40);
-    await key('W');
+    await key('requiem');
     await expect.poll(async () => (await st(page)).circles).toBe(0);
     await page.waitForTimeout(60);
     await page.screenshot({ path: `${SHOTS}/${tag}_rune_detonate.png` });
-    await expect.poll(() => page.evaluate(() => window.__game.dojo.stats().moves.W?.hits ?? 0)).toBeGreaterThan(1);
+    await expect.poll(() => page.evaluate(() => window.__game.dojo.stats().moves.requiem?.hits ?? 0)).toBeGreaterThan(1);
     expect(await page.evaluate(() => window.__game.dojo.stats().total)).toBeGreaterThan(dmg0);
     expect(await page.evaluate(() => window.__game.stats().branch.detonated)).toBe(1);
     expect(errors).toEqual([]);
@@ -57,7 +57,7 @@ test('d: 灵阵师 — eight 冰魂阵 with no cooldown all stay, then one 镇�
   await page.evaluate(() => { window.__game.dojo.set({ hero: { infMp: true, noCd: true } }); });
   for (let i = 0; i < 8; i++) {
     await place(page, -260 + i * 40);
-    await page.keyboard.press('KeyQ');
+    await pressSkill(page, 'iceCircle', false);
     await expect.poll(async () => (await st(page)).circles).toBe(i + 1);
     await expect.poll(async () => (await st(page)).move).toBeNull();
   }
@@ -66,7 +66,7 @@ test('d: 灵阵师 — eight 冰魂阵 with no cooldown all stay, then one 镇�
   await page.waitForTimeout(300);
   await page.screenshot({ path: `${SHOTS}/d_rune_eight.png` });
   await place(page, -40);
-  await page.keyboard.press('KeyW');
+  await pressSkill(page, 'requiem', false);
   await expect.poll(async () => (await st(page)).circles).toBe(0);
   await page.waitForTimeout(60);
   await page.screenshot({ path: `${SHOTS}/d_rune_eight_detonate.png` });

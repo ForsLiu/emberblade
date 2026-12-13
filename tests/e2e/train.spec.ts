@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { collectErrors, pickMaster, SHOTS, VIEWPORTS, walkTo } from './helpers';
+import { collectErrors, pickMaster, SHOTS, VIEWPORTS, walkTo, branchOnBar, pressSkill } from './helpers';
 
 // BACKLOG 49: 训练场「三位师父」(上). A save that cleared 灰烬林 with no master yet: 落星镇 shows the 训练场 button and 玛格
 // says town.masters; the real button goes in. Real arrow keys walk up to 乌尔夫, 莫甘 and 凯瑟琳 in turn: each speaks the
@@ -46,8 +46,9 @@ for (const [tag, vp] of [['d', VIEWPORTS.desktop], ['p', VIEWPORTS.portrait]] as
       await expect.poll(() => page.evaluate(() => window.__game.game.talk.map((b: { key: string }) => b.key))).toContain(`m3.${who}`);
       if (who === 'ulf') expect(await page.evaluate(() => window.__game.state().rage)).toBe(1);
       await page.evaluate(() => { window.__game.hero.face = 1; });
-      if (touch) await page.locator('[data-a="Q"]').tap(); else await page.keyboard.press('KeyQ');
-      await expect.poll(() => page.evaluate(() => window.__game.state().hero.move)).toBe('Q');
+      const id = (await branchOnBar(page))!; // the lent branch's first skill, on the bar while near (BACKLOG 83)
+      await pressSkill(page, id, touch);
+      await expect.poll(() => page.evaluate(() => window.__game.state().hero.move)).toBe(id);
       await page.waitForTimeout(220);
       await page.screenshot({ path: `${SHOTS}/${tag}_train_${who}.png` });
       await expect.poll(() => page.evaluate(() => window.__game.save.flags.seen)).toContain(`m3.${who}.why`);
@@ -62,8 +63,8 @@ for (const [tag, vp] of [['d', VIEWPORTS.desktop], ['p', VIEWPORTS.portrait]] as
     await expect(page.locator('#pkCards .pcard')).toHaveCount(3);
     if (!touch) {
       // the mouse on a skill name shows the same skill info as the skill bar (BACKLOG 77)
-      await page.hover('#pkCards [data-tip="Q@rune"]');
-      await expect.poll(() => page.evaluate(() => window.__game.tip.k)).toBe('Q');
+      await page.hover('#pkCards [data-tip="iceCircle@rune"]');
+      await expect.poll(() => page.evaluate(() => window.__game.tip.k)).toBe('iceCircle');
       await expect(page.locator('#skillTip')).toContainText('来源：拜师时莫甘教');
       await page.screenshot({ path: `${SHOTS}/${tag}_pick_tip.png` });
       await page.mouse.move(2, 2);

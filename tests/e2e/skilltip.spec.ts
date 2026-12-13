@@ -9,10 +9,10 @@ test('d: the mouse on a skill key shows its info at one fixed place (top right),
   const ctx = await browser.newContext({ viewport: VIEWPORTS.desktop, deviceScaleFactor: 2 }), page = await ctx.newPage();
   const errors = collectErrors(page, 'd ');
   await page.goto('./?dev&dojo&branch=blood');
-  await page.waitForFunction(() => !!window.__game?.game.dojo && !!window.__game.keyRects.Q);
+  await page.waitForFunction(() => !!window.__game?.game.dojo && !!window.__game.keyRects.cleave);
   await page.evaluate(() => window.__game.dojo.set({ lv: 20 })); // BACKLOG 72: the 修炼场 checks skill levels now (Q, W need Lv9)
   const spots: string[] = [];
-  for (const k of ['Q', 'W', 'A']) {
+  for (const k of ['cleave', 'bloodRush', 'rise']) {
     const r = await page.evaluate((key) => window.__game.keyRects[key], k);
     await page.mouse.move(r.x + r.w / 2, r.y + r.h / 2);
     await expect.poll(() => page.evaluate(() => window.__game.tip.k)).toBe(k);
@@ -21,7 +21,7 @@ test('d: the mouse on a skill key shows its info at one fixed place (top right),
     const info = await page.evaluate((key) => window.__game.skillInfo(key), k);
     await expect(tip.locator('b')).toHaveText(info.name);
     for (const l of info.lines) await expect(tip).toContainText(l.text);
-    if (k === 'Q') {
+    if (k === 'cleave') {
       // the HP cost in red, as on the key
       expect(await tip.locator('p.hp').evaluate((e) => getComputedStyle(e).color)).toBe('rgb(255, 90, 90)');
       // the fight does not stop: the game clock runs while the box is up
@@ -40,7 +40,7 @@ test('d: the mouse on a skill key shows its info at one fixed place (top right),
   await expect(page.locator('#skillTip')).toBeHidden();
   expect(await page.evaluate(() => window.__game.tip.k)).toBeNull();
   // the 修炼场 table: two skill rows, the box beside the panel at the same place
-  await page.evaluate(() => window.__game.dojo.run({ seq: ['Q', 'W', 'A'], seconds: 4, post: 'boss' }));
+  await page.evaluate(() => window.__game.dojo.run({ seq: ['cleave', 'bloodRush', 'rise'], seconds: 4, post: 'boss' }));
   const rows = page.locator('#dkMoves tbody tr[data-tip]');
   await expect.poll(() => rows.count()).toBeGreaterThanOrEqual(2);
   const at: string[] = [];
@@ -65,7 +65,7 @@ for (const [tag, vp] of [['l', VIEWPORTS.landscape], ['p', VIEWPORTS.portrait]] 
     await page.goto('./?dev&dojo&branch=blood');
     await page.waitForFunction(() => !!window.__game?.game.dojo);
     await page.evaluate(() => window.__game.dojo.set({ lv: 20 })); // BACKLOG 72: the 修炼场 checks skill levels now (Q, W need Lv9)
-    const q = page.locator('.b[data-a="Q"]');
+    const q = page.locator('.b[data-k="cleave"]');
     await expect(q).toBeVisible();
     if (tag === 'p') await page.tap('#bMenu'); // portrait folds the tools into 菜单
     await page.tap('#tools [data-act="pause"]');
@@ -86,11 +86,11 @@ for (const [tag, vp] of [['l', VIEWPORTS.landscape], ['p', VIEWPORTS.portrait]] 
     const box = (await q.boundingBox())!;
     const cdp = await ctx.newCDPSession(page), pt = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [pt] });
-    await expect.poll(() => page.evaluate(() => window.__game.tip.k), { timeout: 3000 }).toBe('Q');
+    await expect.poll(() => page.evaluate(() => window.__game.tip.k), { timeout: 3000 }).toBe('cleave');
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await expect(page.locator('#skillTip')).toBeVisible();
     await expect(page.locator('#skillTip b')).toHaveText('裂骨斩');
-    expect(await page.evaluate(() => window.__game.hero.cds.Q)).toBe(0); // paused: the press did not cast
+    expect(await page.evaluate(() => window.__game.hero.cds.cleave)).toBe(0); // paused: the press did not cast
     // BACKLOG 80: fixed at the top centre of the game view
     const c = await page.evaluate(() => { const b = window.__game.tip.box, v = window.__game.view; return { mid: b.x + b.w / 2, vmid: v.left + v.w * v.css / 2, y: b.y, top: v.topPx + v.top * v.css }; });
     expect(c.mid).toBeCloseTo(c.vmid, 0); expect(c.y).toBeCloseTo(c.top + 6, 0);
@@ -99,7 +99,7 @@ for (const [tag, vp] of [['l', VIEWPORTS.landscape], ['p', VIEWPORTS.portrait]] 
     await page.tap('#ovPause [data-act="resume"]');
     await expect(page.locator('#skillTip')).toBeHidden();
     await q.tap();
-    await expect.poll(() => page.evaluate(() => window.__game.hero.cds.Q)).toBeGreaterThan(0);
+    await expect.poll(() => page.evaluate(() => window.__game.hero.cds.cleave)).toBeGreaterThan(0);
     expect(await page.evaluate(() => window.__game.tip.k)).toBeNull();
     expect(errors).toEqual([]);
     await ctx.close();

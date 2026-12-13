@@ -144,9 +144,9 @@ for (const [tag, vp] of [['m_land', VIEWPORTS.landscape], ['m_port', VIEWPORTS.p
     expect(await page.evaluate(() => getComputedStyle(document.getElementById('pad')!).display)).not.toBe('none');
 
     for (let i = 0; i < 4; i++) { await page.tap('.b[data-a="atk"]'); await page.waitForTimeout(150); }
-    await page.tap('.b[data-a="F"]'); await page.waitForTimeout(400);
-    expect(await page.evaluate(() => window.__game.hero.cds.F), 'F skill used from its button').toBeGreaterThan(0);
-    await expect(page.locator('.b[data-a="F"] .t')).toContainText('弧光');
+    await page.tap('.b[data-k="arc"]'); await page.waitForTimeout(400);
+    expect(await page.evaluate(() => window.__game.hero.cds.arc), '弧光斩 used from its button').toBeGreaterThan(0);
+    await expect(page.locator('.b[data-k="arc"] .t')).toContainText('弧光');
 
     // joystick drag
     const [x0, y0] = await page.evaluate(() => {
@@ -169,8 +169,8 @@ for (const [tag, vp] of [['m_land', VIEWPORTS.landscape], ['m_port', VIEWPORTS.p
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await page.waitForTimeout(200);
     expect(await page.evaluate(() => window.__game.inp.joy.active), 'joystick released').toBe(false);
-    const cd = await page.evaluate(() => (document.querySelector('.b[data-k=F]') as HTMLElement).style.getPropertyValue('--cd'));
-    expect(cd, 'F button shows cooldown sweep').not.toBe('');
+    const cd = await page.evaluate(() => (document.querySelector('.b[data-k=arc]') as HTMLElement).style.getPropertyValue('--cd'));
+    expect(cd, '弧光斩 button shows cooldown sweep').not.toBe('');
 
     expect(errors).toEqual([]);
     await ctx.close();
