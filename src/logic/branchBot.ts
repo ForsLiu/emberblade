@@ -23,7 +23,7 @@ function inFront(h: Hero, lo: number, hi: number, depth: number): Mon[] {
 }
 /** 夺血 is ready and an enemy is in grab reach in front (the walking bot also grabs a boss to sit out a swing, BACKLOG 88). */
 export function drainNear(h: Hero): boolean {
-  const r = bot('drain', 'reach'); return r !== undefined && ready(h, 'drain') && inFront(h, -4, r, skillSpec('drain')?.grab?.box[2] ?? 14).length > 0;
+  const r = bot('drain', 'reach'); return r !== undefined && ready(h, 'drain') && inFront(h, 0, r, skillSpec('drain')?.grab?.box[2] ?? 14).length > 0;
 }
 /** Skill `k`'s bot number `f` (data/skills.json `bot`), or undefined. */
 const bot = (k: SkillKey, f: string): number | undefined => skillSpec(k)?.bot?.[f];

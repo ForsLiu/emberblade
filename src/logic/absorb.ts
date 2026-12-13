@@ -130,6 +130,12 @@ export function skillCast(k: SkillKey): void {
   save.fresh = save.fresh.filter((x) => x !== k); game.trialSlow = k;
 }
 
+/** A first cast that did nothing (夺血 catching nobody, BACKLOG 88) does not count: back into `fresh`, the slow motion kept for the next. */
+export function unCast(k: SkillKey): void {
+  if (game.trialSlow !== k) return;
+  game.trialSlow = null; if (!save.fresh.includes(k)) save.fresh.push(k);
+}
+
 /** Time scale from the first-cast slow motion (1 when off); ends when the hero leaves that move. */
 export function trialScale(): number {
   const k = game.trialSlow; if (!k) return 1;

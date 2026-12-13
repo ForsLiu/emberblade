@@ -134,6 +134,16 @@ describe('夺血 that catches nobody', () => {
   });
 });
 
+describe('夺血 just learned (playtest 88)', () => {
+  it('a first cast that catches nobody keeps it in fresh and the slow motion for a real catch', () => {
+    save.fresh = ['drain'];
+    cast(); steps(at(0.5)); // slowed to 0.4 while it is the first try: the reach comes later
+    expect(save.fresh).toContain('drain'); expect(game.trialSlow).toBeNull();
+    steps(at(2.5)); mon('skeleton', 124); cast(); steps(at(0.5));
+    expect(grabNow()).not.toBeNull(); expect(save.fresh).not.toContain('drain'); expect(game.trialSlow).toBe('drain');
+  });
+});
+
 describe('信仰 and the buff', () => {
   for (const fai of [0, 200]) {
     it(`信仰 ${fai}: time × (1 + 0.1 % × 信仰), strength × (1 + 0.05 % × 信仰)`, () => {

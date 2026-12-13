@@ -13,6 +13,7 @@ import { skillSpec } from './branch';
 import { cdOf } from './pace';
 import { statusOf } from './status';
 import { trialCd } from './train';
+import { unCast } from './absorb';
 import { branchTally } from './stats';
 import type { SkillKey, SkillSpec } from './data';
 import type { Hero, Mon } from './types';
@@ -91,6 +92,7 @@ export function drainMove(h: Hero, t: number): void {
     if (!m) {
       // nobody caught: the move stops short, only the short cooldown runs (训练场's cut applies too)
       h.move = { ...h.move, dur: g.whiff.dur, cancel: Math.min(h.move.cancel, g.whiff.dur) }; h.cds[k] = whiffCd(k, g);
+      unCast(k); // a whiff is not the first try: the trial post and the slow motion wait for a real catch (playtest 88)
       return;
     }
     G.m = m; G.lifted = liftable(m); G.dx = Math.max(g.minDx, Math.abs(m.x - h.x)); branchTally.drains++; sfx('heavy');
