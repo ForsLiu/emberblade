@@ -32,7 +32,7 @@ export function saintSword(w: WeaponId, t = 0): void {
     px(0, -1.5, 7, 3, '#2e2440'); px(7, -2, 3, 4, '#f0c09a'); px(9, -4.5, 2, 9, '#e0b04a');
     px(11, -2.5, 29, 5, STEEL); px(11, -2.5, 29, 1, STAR); px(11, 1.5, 29, 1, STEEL_DK); px(40, -1.5, 2, 3, STAR);
   } else if (w === 'tachi') tachi();
-  else if (w === 'dual') { g.save(); g.translate(-3, 3); g.rotate(0.35); short(); g.restore(); tachi(); }
+  else if (w === 'dual') { g.save(); g.translate(-2, 4); g.rotate(0.55); short(); g.restore(); tachi(); }
   else {
     const a = g.globalAlpha, f = 0.75 + 0.25 * Math.sin(t * 18);
     g.globalAlpha = a * 0.35 * f; px(7, -3, 22, 6, STAR); g.globalAlpha = a * 0.8; px(8, -1.5, 20, 3, '#ffe9b0'); g.globalAlpha = a;

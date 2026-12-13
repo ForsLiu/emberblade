@@ -60,7 +60,12 @@ for (const [tag, vp] of [['d', VIEWPORTS.desktop], ['p', VIEWPORTS.portrait]] as
         await expect.poll(() => page.evaluate(() => window.__game.state().hero.move)).toBeNull();
       }
       await pressSkill(page, id, touch);
-      await expect.poll(() => page.evaluate(() => window.__game.state().hero.move)).toBe(id);
+      if (who === 'katherine') {
+        // 凯瑟琳 lends 换剑 (BACKLOG 92): the panel opens; 光剑 picked for real (the D key, or a tap on its cell)
+        expect(id).toBe('swap'); await expect.poll(() => page.evaluate(() => window.__game.state().swapOpen)).toBe(true);
+        if (touch) await page.locator('#swapPad [data-w="light"]').tap(); else await page.keyboard.press('KeyD');
+        await expect.poll(() => page.evaluate(() => window.__game.state().weapon)).toBe('light');
+      } else await expect.poll(() => page.evaluate(() => window.__game.state().hero.move)).toBe(id);
       await page.waitForTimeout(220);
       await page.screenshot({ path: `${SHOTS}/${tag}_train_${who}.png` });
       // 乌尔夫 lends 暴走 (BACKLOG 90): the roar puts the buff on, and walking away takes it off again
@@ -113,7 +118,7 @@ for (const [tag, vp] of [['d', VIEWPORTS.desktop], ['p', VIEWPORTS.portrait]] as
     await expect(page.locator('#pkCards .pcard[data-branch="saint"]')).toContainText('被动：兵器精通、连斩心得');
     await page.screenshot({ path: `${SHOTS}/${tag}_pick_cards.png` });
     await expect(page.locator('#pkCards button[data-pick="blood"]')).toHaveText('拜乌尔夫为师');
-    await expect(page.locator('#pkCards .pcard[data-branch="saint"]')).toContainText('学会：裂空波');
+    await expect(page.locator('#pkCards .pcard[data-branch="saint"]')).toContainText('学会：换剑');
     if (touch) await page.tap('#pkBack'); else await page.click('#pkBack');
     await expect(page.locator('#ovPick')).not.toHaveClass(/show/);
     expect((await train(page)).picking).toBe(false);
