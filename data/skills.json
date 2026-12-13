@@ -56,8 +56,21 @@
     "hits": [{"t": 0.22, "box": [0, 58, 18, 0, 50], "mult": 3.4, "knock": 180, "stun": 0.6, "stop": 0.11, "shake": 4, "heavy": true, "status": "bleed"}],
     "bot": {"above": 0.35, "reach": 60}
   },
+  "frenzy": {
+    "name": "暴走", "desc": "一声怒吼，把身边的敌人拽过来。", "school": "blood", "cat": "other", "from": {"master": "ulf"}, "lv": 20, "type": "phys", "ways": ["direct", "cost"],
+    "hp": 0.05,
+    "mp": 0,
+    "cd": 30,
+    "dur": 0.6,
+    "cancel": 0.5,
+    "armor": true,
+    "inv": null,
+    "pull": {"t": 0.2, "range": 130, "depth": 40, "dist": 50, "stop": 20, "elite": 0.5, "boss": 0, "mult": 0.5, "stun": 0.5},
+    "buff": {"time": 20, "drain": 0.006, "tick": 0.5, "def": 0.3, "dmg": 0.2, "aspd": 0.15, "cspd": 0.15, "ms": 0.15},
+    "bot": {"above": 0.5, "crowd": 3, "range": 130}
+  },
   "bloodRush": {
-    "name": "饮血突进", "desc": "向前突进，冲过的敌人各挨一下。", "school": "blood", "cat": "sword", "from": {"master": "ulf"}, "lv": 20, "type": "phys", "ways": ["direct"],
+    "name": "饮血突进", "desc": "向前突进，冲过的敌人各挨一下。", "school": "blood", "cat": "sword", "from": {"ch2": "王道关"}, "lv": 20, "type": "phys", "ways": ["direct"],
     "mp": 30,
     "cd": 6,
     "dur": 0.45,

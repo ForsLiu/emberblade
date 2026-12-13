@@ -86,6 +86,7 @@ function addBranch(a: BranchStats, b: BranchStats): void {
   a.switches += b.switches; a.maxChain = Math.max(a.maxChain, b.maxChain);
   // BACKLOG 87: stored slashes add up; the mean charge is weighted by the draws
   a.stored += b.stored; a.drains += b.drains; // BACKLOG 88
+  a.frenzyT += b.frenzyT; a.rageDmg += b.rageDmg; // BACKLOG 90
    const n = a.draws.n + b.draws.n; a.draws.avg = n ? (a.draws.avg * a.draws.n + b.draws.avg * b.draws.n) / n : 0; a.draws.n = n;
   for (const k of Object.keys(a.blades) as (keyof BranchStats['blades'])[]) a.blades[k] += b.blades[k];
 }
@@ -94,7 +95,7 @@ function addBranch(a: BranchStats, b: BranchStats): void {
 function play(seed: number, d: number, tag: number, maxAttempts = 8): Row {
   const gold0 = save.gold, lv0 = save.lv + save.exp / need(save.lv), fallRooms: number[] = [];
   const ways: WayStats = { direct: 0, dot: 0, pct: 0, cost: 0, transfer: 0 }, direct: DirectStats = { hits: 0, crits: 0, sum: { mult: 0, atk: 0, main: 0, crit: 0, up: 0, def: 0 } };
-  const moves: Row['moves'] = {}, branch: BranchStats = { rageT: 0, healed: 0, hpSpent: 0, circles: 0, detonated: 0, ghostHits: 0, blades: { 大剑: 0, 弯刀: 0, 短剑: 0 }, switches: 0, maxChain: 0, stored: 0, draws: { n: 0, avg: 0 }, drains: 0 };
+  const moves: Row['moves'] = {}, branch: BranchStats = { rageT: 0, healed: 0, hpSpent: 0, circles: 0, detonated: 0, ghostHits: 0, blades: { 大剑: 0, 弯刀: 0, 短剑: 0 }, switches: 0, maxChain: 0, stored: 0, draws: { n: 0, avg: 0 }, drains: 0, frenzyT: 0, rageDmg: 0 };
   let attempts = 0, ticks = 0, dmg = 0, dealt = 0, last: Attempt | null = null;
   while (!last?.ok && attempts < maxAttempts) {
     attempts++;

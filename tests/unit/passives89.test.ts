@@ -129,16 +129,16 @@ describe('the skill info and the passive info', () => {
 });
 
 describe('old saves and the master\'s skill at Lv 20', () => {
-  it('M3.5 血刃 at Lv 13: the branch stays, 饮血突进 is known but greyed until Lv 20, 血怒 works', () => {
+  it('M3.5 血刃 at Lv 13: the branch stays, 暴走 is known but greyed until Lv 20, 血怒 works', () => {
     fresh('blood'); save.lv = 13; save.bar = []; fixSave();
     expect(save.branch).toBe('blood');
-    expect(learned('bloodRush')).toBe(true); expect(knows('bloodRush')).toBe(false);
-    expect(save.bar).toContain('bloodRush'); // on the bar, greyed
+    expect(learned('frenzy')).toBe(true); expect(knows('frenzy')).toBe(false);
+    expect(save.bar).toContain('frenzy'); // on the bar, greyed
     resetRun(); lowHp(); expect(heroUp(null, 'cleave')).toBeGreaterThan(0);
-    const h = hero(); h.state = 'idle'; h.move = null; h.mkey = null; h.mp = h.maxMp; press('bloodRush'); tick(STEP);
+    const h = hero(); h.state = 'idle'; h.move = null; h.mkey = null; h.mp = h.maxMp; press('frenzy'); tick(STEP);
     expect(h.mkey).toBeNull(); // does not cast below its level
-    save.lv = 20; expect(knows('bloodRush')).toBe(true);
-    for (const k of ['bloodRush', 'requiem', 'rift'] as SkillKey[]) expect(W.D.skills[k].lv, k).toBe(20);
+    save.lv = 20; expect(knows('frenzy')).toBe(true);
+    for (const k of ['frenzy', 'bloodRush', 'requiem', 'rift'] as SkillKey[]) expect(W.D.skills[k].lv, k).toBe(20);
   });
   it('a 整理 after a change of branch (修炼场 / 转职 share setBranch): the other branch\'s basic skills go to the skill page', () => {
     fresh(null); save.bar = [];

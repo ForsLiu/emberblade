@@ -62,7 +62,7 @@ describe('夺血 on a small monster', () => {
     steps(at(0.3));
     // let go: thrown forward, no longer held; the buff is on
     expect(m.held).toBe(0); expect(m.vx).toBeGreaterThan(0);
-    const b = drainBuff()!; expect(b.str).toBeCloseTo(BUFF().str * (1 + W.D.growth.faith.power * heroStats().fai), 9);
+    const b = drainBuff()!; expect(b.str).toBeCloseTo(BUFF().str! * (1 + W.D.growth.faith.power * heroStats().fai), 9);
     expect(b.time).toBeCloseTo(BUFF().time * (1 + W.D.growth.faith.time * heroStats().fai), 9);
     expect(heroMain()).toBeCloseTo(mainK(heroStats().str * (1 + b.str)), 9);
     steps(at(b.time - 1.4));
@@ -152,7 +152,7 @@ describe('信仰 and the buff', () => {
       mon('skeleton', 124); cast(); steps(at(1.4));
       const b = drainBuff()!, F = W.D.growth.faith;
       expect(b.time).toBeCloseTo(BUFF().time * (1 + F.time * fai), 9);
-      expect(b.str).toBeCloseTo(BUFF().str * (1 + F.power * fai), 9);
+      expect(b.str).toBeCloseTo(BUFF().str! * (1 + F.power * fai), 9);
       if (fai === 200) { expect(b.time).toBeCloseTo(14.4, 9); expect(b.str).toBeCloseTo(0.165, 9); }
     });
   }

@@ -1,0 +1,98 @@
+// 暴走 (BACKLOG 90, SPEC M3.6 7.): 血刃's signature skill. The hero pays HP (logic/blood.ts payHp, like any `hp` skill),
+// roars and drags the enemies around them in (an elite half as far, a boss not at all) for a light hit, in armor the
+// whole move. From the roar, for a while: HP runs out every `tick` s (down to 1, a 代价 counted as 暴走's), defense is
+// down, "deal more" and the three speeds are up. 信仰 lengthens it and makes the gains stronger (docs/GROWTH.md; the
+// drain and the defense cut only last longer). It is a buff, not a passive: it works for every skill (SPEC M3.6 6.).
+// Every number comes from data/skills.json `pull` and `buff`.
+import { fxRandom } from './rng';
+import { inert } from './consts';
+import { game, W, sfx } from './state';
+import { hitTarget } from './combat';
+import { faithPower, faithTime } from './damage';
+import { heroStats } from './heroStats';
+import { skillSpec } from './branch';
+import { statusOf } from './status';
+import { tierOf } from './afflict';
+import { payCost } from './ways';
+import { shake } from './fx';
+import { branchTally } from './stats';
+import type { SkillKey, SkillSpec } from './data';
+import type { Hero, Mon } from './types';
+
+const BLOOD = '#b3202a';
+const rnd = (a: number, b: number): number => a + fxRandom() * (b - a);
+
+/** What 暴走 gives at 信仰 `fai` (the fight, the HUD and the skill info read it). */
+export interface FrenzyBuff { time: number; dmg: number; aspd: number; cspd: number; ms: number; def: number; drain: number; tick: number }
+/** Skill data `s`'s 暴走 buff at 信仰 `fai`: time × faithTime; the gains × faithPower; the drain and defense cut as they are. */
+export function frenzyOf(s: Pick<SkillSpec, 'buff'> | undefined, fai = heroStats().fai): FrenzyBuff | null {
+  const b = s?.buff; if (!b || b.drain === undefined) return null;
+  const p = faithPower(fai);
+  return { time: faithTime(b.time, fai), dmg: (b.dmg ?? 0) * p, aspd: (b.aspd ?? 0) * p, cspd: (b.cspd ?? 0) * p, ms: (b.ms ?? 0) * p, def: b.def ?? 0, drain: b.drain, tick: b.tick ?? 0.5 };
+}
+
+/** The buff on now: what it gives, seconds left, time since the last drain tick; `cast`: the hero move whose roar has gone off. */
+const F = { on: null as FrenzyBuff | null, left: 0, acc: 0, cast: -1, k: '' as SkillKey };
+
+/** A new run, the 修炼场's 一键复位, a branch change, walking away from 乌尔夫 in the 训练场: no buff. */
+export function resetFrenzy(): void { Object.assign(F, { on: null, left: 0, acc: 0, cast: -1, k: '' }); }
+
+const live = (): FrenzyBuff | null => (F.left > 0 ? F.on : null);
+/** 暴走's "deal more" (added to 血怒's and the others', damage.heroUp). */
+export const frenzyUp = (): number => live()?.dmg ?? 0;
+/** 暴走's three speeds (added in pace.heroSpeeds). */
+export const frenzySpd = (): { aspd: number; cspd: number; ms: number } => { const f = live(); return { aspd: f?.aspd ?? 0, cspd: f?.cspd ?? 0, ms: f?.ms ?? 0 }; };
+/** The share of the hero's defense 暴走 takes off (damage.defOf). */
+export const frenzyDef = (): number => live()?.def ?? 0;
+/** The buff for state(), the HUD and the stats: seconds left and what it gives (null when off). */
+export const frenzyBuff = (): (FrenzyBuff & { left: number }) | null => { const f = live(); return f ? { ...f, left: F.left } : null; };
+
+/** HP one drain tick takes at the hero's max HP now. */
+export const frenzyTickHp = (h: Hero, f: Pick<FrenzyBuff, 'drain'>): number => h.maxHp * f.drain;
+
+/** Enemies the roar reaches: within `range` px ahead or behind, `depth` px of the row; not dead, props, or invincible. */
+function inReach(h: Hero, p: NonNullable<SkillSpec['pull']>): Mon[] {
+  return W.ents.filter((m) => !m.dead && !(inert(m.kind) && m.kind !== 'dummy') && statusOf(m) !== 'inv' && Math.abs(m.x - h.x) <= p.range && Math.abs(m.y - h.y) <= p.depth);
+}
+
+/** How far toward the hero enemy `m` is dragged: a mob in full, an elite × `elite`, a boss × `boss` (修炼场 posts by size; trial posts never). */
+const pullK = (m: Mon, p: NonNullable<SkillSpec['pull']>): number => {
+  if (m.kind === 'dummy') return 0;
+  const t = tierOf(m); return t === 'boss' ? p.boss : t === 'elite' ? p.elite : 1;
+};
+
+/** Per step of the hero's move `t` s in (logic/hero.ts moveStep): at `pull.t` the roar drags and hits, and the buff goes on. */
+export function frenzyMove(h: Hero, t: number): void {
+  const k = h.mkey as SkillKey | null, s = k ? skillSpec(k) : undefined, p = s?.pull; if (!s || !p || !k || F.cast === h.cast || t < p.t) return;
+  F.cast = h.cast; F.k = k;
+  for (const m of inReach(h, p)) {
+    const want = h.x + h.face * p.stop - m.x, step = Math.sign(want) * Math.min(Math.abs(want), p.dist * pullK(m, p));
+    m.x += step; m.vx = 0; m.vy = 0; // dragged, not walking or sliding on
+    hitTarget(h, m, { mult: p.mult, stun: p.stun, knock: 0 }, m.x, k);
+    for (let i = 0; i < 3; i++) W.parts.push({ t: 'ember', x: m.x + rnd(-4, 4), y: m.y, z: m.z + rnd(6, 20), vx: -Math.sign(step || m.x - h.x) * rnd(20, 50), vz: rnd(-5, 10), life: 0.3, max: 0.3, size: 2, col: BLOOD });
+  }
+  const b = frenzyOf(s); if (!b) return;
+  F.on = b; F.left = b.time; F.acc = 0; roar.at = game.atime; roar.x = h.x; roar.y = h.y; roar.r = p.range;
+  shake(3); sfx('heavy');
+}
+
+/** The roar's look (render/blood.ts): when (game time), where and how wide the ring that closes in starts. */
+const roar = { at: -Infinity, x: 0, y: 0, r: 0 };
+export const roarNow = (): { age: number; x: number; y: number; r: number } => ({ age: game.atime - roar.at, x: roar.x, y: roar.y, r: roar.r });
+
+/**
+ * Each frame: the buff runs down; every `tick` s it takes its HP (a 代价, never below 1, counted as 暴走's; none while a
+ * master lends the skill in the 训练场: no HP is paid there); blood-red steam rises off the hero (docs/ART.md 暴走).
+ */
+export function frenzyTick(h: Hero, dt: number): void {
+  const f = live(); if (!f) return;
+  const t = Math.min(dt, F.left); F.left -= dt; branchTally.frenzyT += t; F.acc += t;
+  while (F.acc >= f.tick - 1e-9) {
+    F.acc -= f.tick;
+    if (h.dead || game.train) continue;
+    const paid = payCost(h, frenzyTickHp(h, f)); branchTally.hpSpent += paid;
+    if (paid > 0) W.parts.push({ t: 'ember', x: h.x + rnd(-5, 5), y: h.y, z: rnd(18, 30), vx: rnd(-8, 8), vz: rnd(-30, -10), life: 0.5, max: 0.5, size: 2, col: BLOOD });
+  }
+  if (F.left <= 0) { F.on = null; F.left = 0; return; }
+  if (!h.dead && fxRandom() < 10 * dt) W.parts.push({ t: 'smoke', x: h.x + rnd(-7, 7), y: h.y + rnd(-2, 2), z: rnd(10, 30), vx: rnd(-4, 4), vz: rnd(20, 34), life: 0.8, max: 0.8, size: 2, col: BLOOD });
+}

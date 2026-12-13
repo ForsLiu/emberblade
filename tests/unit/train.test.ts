@@ -111,18 +111,18 @@ describe('the 训练场 comes after 灰烬林', () => {
 describe('trying a master', () => {
   it('near nobody: no master skill; near a master: their branch and skill, put in the first empty slot for a while, at any level; walking away takes them away again', () => {
     save.lv = 9; hero(); // trying comes long before Lv 20 (SPEC M3.6 5.)
-    expect(save.branch).toBeNull(); expect(knows('bloodRush')).toBe(false); expect(cast('bloodRush')).toBeNull();
+    expect(save.branch).toBeNull(); expect(knows('frenzy')).toBe(false); expect(cast('frenzy')).toBeNull();
     expect(knows('cleave')).toBe(true); // BACKLOG 85: the level taught it, whatever the branch
     const own = [...save.bar], empty = own.indexOf(null);
     standBy('ulf');
     expect(game.train!.near).toBe('ulf'); expect(save.branch).toBe('blood');
-    expect(knows('cleave')).toBe(true); expect(knows('bloodRush')).toBe(true);
-    expect(barNow()[empty]).toBe('bloodRush'); expect(barNow().filter((_k, i) => i !== empty)).toEqual(own.filter((_k, i) => i !== empty));
+    expect(knows('cleave')).toBe(true); expect(knows('frenzy')).toBe(true);
+    expect(barNow()[empty]).toBe('frenzy'); expect(barNow().filter((_k, i) => i !== empty)).toEqual(own.filter((_k, i) => i !== empty));
     expect(save.bar).toEqual(own); // the hero's own layout is untouched
     for (const k of ['requiem', 'rift'] as SkillKey[]) expect(knows(k), k).toBe(false); // the other masters'
     expect(cast('iceCircle')).toBe('iceCircle'); expect(barNow()).toContain('draw'); // the hero's own bar: still there
     Object.assign(hero(), { state: 'idle', move: null, mkey: null }); away();
-    expect(game.train!.near).toBeNull(); expect(save.branch).toBeNull(); expect(knows('bloodRush')).toBe(false);
+    expect(game.train!.near).toBeNull(); expect(save.branch).toBeNull(); expect(knows('frenzy')).toBe(false);
     expect(barNow()).toEqual(own);
     // a full bar: the lent skill sits over Alt for a while
     save.bar = own.map((k, i) => k ?? (['rise', 'arc', 'cleave', 'iceCircle', 'draw', 'meteor', 'spin'] as SkillKey[])[i % 7]);
@@ -142,9 +142,9 @@ describe('trying a master', () => {
   it('the skill a master lends costs no MP and no HP, and its cooldown is × 0.25; every other skill costs as usual', () => {
     standBy('ulf');
     const h = hero(), hp = h.hp; h.mp = 0;
-    expect(cast('bloodRush')).toBe('bloodRush');
+    expect(cast('frenzy')).toBe('frenzy');
     expect(h.mp).toBeLessThan(1); expect(h.hp).toBe(hp); // MP only regenerates
-    expect(h.cds.bloodRush).toBeCloseTo(skillSpec('bloodRush')!.cd * 0.25, 6);
+    expect(h.cds.frenzy).toBeCloseTo(skillSpec('frenzy')!.cd * 0.25, 6);
     run(1); standBy('morgan'); h.mp = 0;
     expect(cast('requiem')).toBe('requiem'); expect(h.cds.requiem).toBeCloseTo(skillSpec('requiem')!.cd * 0.25, 6);
     // base skills and the basic branch skills cost as usual (SPEC M3.6 5.: only the master's skill is lent)
@@ -170,10 +170,10 @@ describe('trying a master', () => {
     run(4); away(); standBy('ulf');
     expect(said()).not.toContain('m3.ulf'); // only the first time
     cast('cleave'); run(1); expect(said()).not.toContain('m3.ulf.why'); // not their skill (SPEC M3.6 5.)
-    cast('bloodRush'); run(0.1);
+    cast('frenzy'); run(0.1);
     expect(save.flags.seen).toContain('m3.ulf.why'); // on the cast, whether it hits the post or not
     expect(said().filter((k) => k === 'm3.ulf.why').length).toBeLessThanOrEqual(1);
-    run(6); cast('bloodRush'); run(1);
+    run(6); cast('frenzy'); run(1);
     expect(said()).not.toContain('m3.ulf.why'); // once
     // a base skill says nothing
     standBy('katherine'); run(5); cast('rise'); run(1);
@@ -187,8 +187,8 @@ describe('trying a master', () => {
     standBy('ulf'); expect(said()).toEqual(['m36.wait', 'm3.ulf']); // 乌尔夫's line queued behind it
     away(); expect(said()).toEqual(['m36.wait']); expect(save.flags.seen).not.toContain('m3.ulf');
     standBy('ulf'); expect(said()).toContain('m3.ulf'); // comes up again
-    cast('bloodRush'); run(0.05); expect(said()).toContain('m3.ulf.why');
-    // 饮血突进 carries the hero off: the line answering the cast still comes
+    cast('frenzy'); run(0.05); expect(said()).toContain('m3.ulf.why');
+    // walking away right after the cast (BACKLOG 89: 饮血突进 carried the hero off): the line answering it still comes
     Object.assign(hero(), { state: 'idle', move: null, mkey: null }); away();
     expect(said()).toContain('m3.ulf.why'); expect(save.flags.seen).toContain('m3.ulf.why');
   });

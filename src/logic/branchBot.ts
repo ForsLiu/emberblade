@@ -8,6 +8,7 @@ import { inBar } from './skillbar';
 import { circles, filledCircles } from './rune';
 import { lastSkill } from './saint';
 import { aimDraw, chargeNow } from './draw';
+import { frenzyBuff } from './frenzy';
 import type { SkillKey } from './data';
 import type { Hero, Mon } from './types';
 
@@ -35,9 +36,9 @@ const bot = (k: SkillKey, f: string): number | undefined => skillSpec(k)?.bot?.[
 export function branchPick(h: Hero): SkillKey | null {
   if (h.dead || !FREE.includes(h.state)) return null;
   const f = h.hp / h.maxHp;
-  // 裂骨斩 while HP is high (for 血刃 it pushes the hero into 血怒), when something stands in reach
-  const above = bot('cleave', 'above'), reach = bot('cleave', 'reach');
-  if (above !== undefined && reach !== undefined && f > above && ready(h, 'cleave') && inFront(h, -4, reach, 18).length) return 'cleave';
+  // 裂骨斩 while HP is high (for 血刃 it pushes the hero into 血怒; in 暴走 血刃 does not look at HP), when something stands in reach
+  const above = bot('cleave', 'above'), reach = bot('cleave', 'reach'), wild = save.branch === 'blood' && !!frenzyBuff();
+  if (above !== undefined && reach !== undefined && (f > above || wild) && ready(h, 'cleave') && inFront(h, -4, reach, 18).length) return 'cleave';
   // 夺血 (BACKLOG 88) when HP is low and an enemy is in grab reach, whatever the branch
   if (drainNear(h) && f < (bot('drain', 'below') ?? -1)) return 'drain';
   if (!save.branch) {
@@ -46,6 +47,12 @@ export function branchPick(h: Hero): SkillKey | null {
     return drawPick(h, (k) => ready(h, k)) ?? slashPick(h, (k) => ready(h, k));
   }
   if (save.branch === 'blood') {
+    // 暴走 (BACKLOG 90) while HP is high, in a boss room or with a crowd around (ahead or behind)
+    const fa = bot('frenzy', 'above'), fr = bot('frenzy', 'range') ?? 0;
+    if (fa !== undefined && f > fa && ready(h, 'frenzy')) {
+      const around = W.ents.filter((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind) && Math.abs(e.x - h.x) <= fr && Math.abs(e.y - h.y) <= (skillSpec('frenzy')?.pull?.depth ?? 40));
+      if (W.ents.some((e) => e.kind === 'boss' && !e.dead) || around.length >= (bot('frenzy', 'crowd') ?? Infinity)) return 'frenzy';
+    }
     // 饮血突进 when low, or into a crowd in front
     const reach = bot('bloodRush', 'reach'), below = bot('bloodRush', 'below');
     if (reach !== undefined && ready(h, 'bloodRush')) {

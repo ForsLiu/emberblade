@@ -13,6 +13,7 @@ import { statusOf, moveArmor } from '../../src/logic/status';
 import { runStats } from '../../src/logic/stats';
 import { rageSpd, lowHpMult, rageTier, rageUp } from '../../src/logic/blood';
 import { branchPick } from '../../src/logic/branchBot';
+import { tidyBar } from '../../src/logic/skillbar';
 import type { MonKind } from '../../src/logic/consts';
 import type { Mon } from '../../src/logic/types';
 
@@ -30,6 +31,11 @@ beforeEach(() => { fresh(); overrideRandom(() => 0.5); }); // no crit
 afterEach(() => { overrideRandom(null); fixSeed(null); });
 
 const hero = () => W.hero!;
+/**
+ * BACKLOG 90: 饮血突进 is a chapter-2 skill now (修炼场's 学会全部技能 only); these tests of how it works lend it as
+ * 乌尔夫's again and lay the bar out, so it is learned and on the bar like before.
+ */
+function lendRush(): void { W.D.skills.bloodRush.from = { master: 'ulf' }; tidyBar(); }
 const setHp = (f: number) => { hero().hp = hero().maxHp * f; };
 function mon(kind: MonKind, x: number, y = 222): Mon {
   const m = makeMon(kind, x, y); m.inv = 0; go(m, 'idle'); m.cd = 99; m.hp = m.maxHp = 1e7; W.ents.push(m); return m;
@@ -143,7 +149,7 @@ describe('裂骨斩 and 饮血突进', () => {
   });
 
   it('饮血突进 through 5 enemies hits each once and heals 5 × 3 % — no cap since BACKLOG 81 (饮血 aside)', () => {
-    W.D.branches.blood.core!.leech = 0; // only the dash's own healing
+    lendRush(); W.D.branches.blood.core!.leech = 0; // only the dash's own healing
     const h = hero(); setHp(0.3); h.inv = 99; // nothing hits back
     const ms = [118, 134, 150, 166, 182].map((x) => mon('slime', x));
     const hp = h.hp; cast('bloodRush'); for (let i = 0; i < 60; i++) tick(STEP);
@@ -156,6 +162,7 @@ describe('裂骨斩 and 饮血突进', () => {
 
 describe('霸体 windows', () => {
   for (const k of ['cleave', 'bloodRush'] as const) it(`${k}: statusOf follows its armor window, and a hit inside it does not stagger`, () => {
+    if (k === 'bloodRush') lendRush();
     const sk = W.D.skills[k], h = hero(); h.inv = 0; game.god = true;
     cast(k);
     let inside = 0, outside = 0;
@@ -185,7 +192,7 @@ describe('stats and the auto-fight rules', () => {
   });
 
   it('裂骨斩 above its `bot.above` HP with a foe in reach; 饮血突进 below its `bot.below` or into `bot.crowd` enemies in front', () => {
-    const h = hero(), B = W.D.skills.bloodRush.bot!; h.face = 1; mon('slime', 140);
+    lendRush(); const h = hero(), B = W.D.skills.bloodRush.bot!; h.face = 1; mon('slime', 140); h.cds.frenzy = 99; // 暴走 has its own test (frenzy.test)
     setHp(0.9); expect(branchPick(h)).toBe('cleave');
     setHp(B.below! - 0.05); expect(branchPick(h)).toBe('bloodRush');
     h.cds.bloodRush = 3; expect(branchPick(h)).toBeNull();

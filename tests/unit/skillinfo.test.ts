@@ -103,13 +103,13 @@ describe('skill info numbers (BACKLOG 77)', () => {
   it('训练场: trying a master’s skill shows it free with the trial cooldown, the numbers trySkill uses', () => {
     save.branch = 'blood'; resetRun(); const h = W.hero!;
     game.train = { near: 'ulf' } as never; // next to a master: the skill they teach is free, its cooldown cut (logic/train.ts; SPEC M3.6 5.)
-    const info = skillInfo('bloodRush')!;
+    const info = skillInfo('frenzy')!;
     expect([info.mp, info.hp]).toEqual([0, 0]);
     expect(info.lines.some((l) => l.text.startsWith('消耗'))).toBe(false);
     expect(skillInfo('cleave')!.hp).toBeGreaterThan(0); // the basic skills cost as usual
-    press('bloodRush'); for (let i = 0; i < 2; i++) tick(STEP);
-    expect(h.cds.bloodRush).toBeLessThanOrEqual(info.cd); expect(h.cds.bloodRush).toBeGreaterThan(info.cd - 3 * STEP); // set to it on the cast, then counting down
-    expect(info.cd).toBeLessThan(W.D.skills.bloodRush.cd!);
+    press('frenzy'); for (let i = 0; i < 2; i++) tick(STEP);
+    expect(h.cds.frenzy).toBeLessThanOrEqual(info.cd); expect(h.cds.frenzy).toBeGreaterThan(info.cd - 3 * STEP); // set to it on the cast, then counting down
+    expect(info.cd).toBeLessThan(W.D.skills.frenzy.cd!);
     game.train = null;
   });
 
@@ -141,7 +141,7 @@ describe('skill info words (docs/STORY.md M3.5 用的文案·技能信息, M3.6 
     const sec = part('### 技能信息\n') + part('### 技能信息（M3.6 起的改动和新增）');
     const strs = (v: unknown): string[] => (typeof v === 'string' ? [v] : v && typeof v === 'object' ? Object.values(v).flatMap(strs) : []);
     const descs = Object.values(W.D.skills).map((s) => s.desc);
-    expect(descs.length).toBe(13); // BACKLOG 85: 夺血, 炎魂阵, 剑气斩 (their effects come in 86–88)
+    expect(descs.length).toBe(14); // BACKLOG 85: 夺血, 炎魂阵, 剑气斩 (their effects come in 86–88); BACKLOG 90: 暴走
     const frags = [...strs(TXT.tip), ...descs].flatMap((v) => v.split(/\{[^}]*\}/).map((x) => x.trim()).filter(Boolean));
     for (const f of frags) expect(sec.includes(f), f).toBe(true);
   });

@@ -1,5 +1,5 @@
 {
-  "blood": { "name": "血刃", "master": "ulf", "line": "越残血越狠，打人回血", "col": "#b3202a", "sig": "bloodRush", "passives": ["血怒", "饮血"],
+  "blood": { "name": "血刃", "master": "ulf", "line": "越残血越狠，打人回血", "col": "#b3202a", "sig": "frenzy", "passives": ["血怒", "饮血"],
     "core": { "rage": [{ "below": 0.5, "dmg": 1.25, "spd": 0.08 }, { "below": 0.25, "dmg": 1.6, "spd": 0.15 }], "leech": 0.02, "leechCap": 0.06 } },
   "rune": { "name": "灵阵师", "master": "morgan", "line": "在地上布法阵、召亡灵", "col": "#bcd7ff", "sig": "requiem", "passives": ["法阵"],
     "core": { "ghost": { "name": "剑灵附体", "t": 0.28, "box": [0, 66, 18, 0, 50], "mult": 0.25, "knock": 60, "stun": 0.4 },

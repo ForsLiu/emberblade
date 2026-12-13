@@ -119,9 +119,9 @@ describe('save.branch', () => {
 });
 
 /** The two skills each branch's master teaches now (BACKLOG 83: still the M3 pair; 85 and 90–92 change the sources). */
-const PAIR = { blood: ['cleave', 'bloodRush'], rune: ['iceCircle', 'requiem'], saint: ['draw', 'rift'] } as const;
+const PAIR = { blood: ['cleave', 'frenzy'], rune: ['iceCircle', 'requiem'], saint: ['draw', 'rift'] } as const;
 /** BACKLOG 85: what the levels teach (3, 6, 9) whatever the branch, and what the masters still teach. */
-const LV = ['cleave', 'iceCircle', 'draw'], MASTER = ['bloodRush', 'requiem', 'rift'];
+const LV = ['cleave', 'iceCircle', 'draw'], MASTER = ['frenzy', 'requiem', 'rift'];
 
 describe('branch skills by id', () => {
   it('a new Lv1 save: only 挑天斩 and 弧光斩; the branch skills do nothing', () => {

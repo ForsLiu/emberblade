@@ -36,8 +36,8 @@ export const drainStrUp = (): number => (B.left > 0 ? B.str : 0);
 /** The buff for state() and the HUD: seconds left (null when off). */
 export const drainBuff = (): { left: number; str: number; time: number } | null => (B.left > 0 ? { ...B } : null);
 /** The buff skill data `s` gives at 信仰 `fai`: how long and how much (the skill info reads the same). */
-export const buffOf = (s: { buff?: { str: number; time: number } }, fai = heroStats().fai): { str: number; time: number } =>
-  s.buff ? { str: s.buff.str * faithPower(fai), time: faithTime(s.buff.time, fai) } : { str: 0, time: 0 };
+export const buffOf = (s: { buff?: { str?: number; time: number } }, fai = heroStats().fai): { str: number; time: number } =>
+  s.buff?.str ? { str: s.buff.str * faithPower(fai), time: faithTime(s.buff.time, fai) } : { str: 0, time: 0 };
 
 /** HP one mouthful heals at the hero's max HP now (the fight and the skill info read it). */
 export const sipHeal = (h: Hero, g: Grab): number => h.maxHp * g.heal;
