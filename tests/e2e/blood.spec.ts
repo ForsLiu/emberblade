@@ -14,7 +14,7 @@ for (const [tag, vp] of [['d', VIEWPORTS.desktop], ['p', VIEWPORTS.portrait]] as
     const errors = collectErrors(page, tag + ' ');
     await page.goto('./?dev&dojo&branch=blood');
     await page.waitForFunction(() => !!window.__game?.game.dojo);
-    await page.evaluate(() => window.__game.dojo.set({ lv: 20 })); // BACKLOG 72: the 修炼场 checks skill levels now (Q, W need Lv9)
+    await page.evaluate(() => window.__game.dojo.set({ lv: 20 })); // BACKLOG 72: the 修炼场 checks skill levels now (level-taught and master skills need their level)
     expect((await st(page)).branch).toBe('blood');
     await page.evaluate(() => { window.__game.dojo.set({ hero: { infMp: true, learnAll: true } }); }); // 饮血突进 is a chapter-2 skill since BACKLOG 90: 学会全部技能
 
@@ -29,7 +29,7 @@ for (const [tag, vp] of [['d', VIEWPORTS.desktop], ['p', VIEWPORTS.portrait]] as
     await page.waitForTimeout(700); // let the mist build up
     await page.screenshot({ path: `${SHOTS}/${tag}_blood_rage.png` });
 
-    // walk up to the post, then 裂骨斩 with the real Q key (desktop) or button (portrait)
+    // walk up to the post, then 裂骨斩 with its real key on the bar (desktop) or button (portrait)
     await page.evaluate(() => { const h = window.__game.hero, p = window.__game.ents[0]; h.x = p.x - 40; h.y = p.y; h.face = 1; });
     const dmg0 = await page.evaluate(() => window.__game.dojo.stats().total);
     await pressSkill(page, 'cleave', tag !== 'd'); // its slot on the bar (BACKLOG 83)

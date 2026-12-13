@@ -29,7 +29,7 @@ const HOLD_MS = 450;
 
 const tipEl = (): HTMLElement => $('skillTip');
 
-/** `data-tip` → the key and branch it names ("Q@rune"; no branch: the save's), or a passive ("pas:blood:血怒"). */
+/** `data-tip` → the key and branch it names ("iceCircle@rune"; no branch: the save's), or a passive ("pas:blood:血怒"). */
 function parse(v: string | undefined): { k: SkillKey; b?: BranchId | null; pas?: { b: BranchId; name: string } } | null {
   if (!v) return null;
   if (v.startsWith('pas:')) {

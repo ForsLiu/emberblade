@@ -131,7 +131,7 @@ describe('attack speed', () => {
       const base = ground(b, k, 0);
       expect(base, k).toBeGreaterThan(5);
       // a split frame lands the lunge's start and end on a finer grid of move time than whole frames: each edge up to half
-      // a frame of lunge, so at most one frame of it (瞬刃 at 1000 px/s: about 17 px of its 167)
+      // a frame of lunge, so at most one frame of it (a 1000 px/s dash: about 17 px of its 167)
       const R = skillSpec('draw')!, drawV = R.charge!.dist[0] / (R.release!.lunge[1] - R.release!.lunge[0]);
       const frame = (k === 'draw' ? drawV : (hero().move?.lunge ?? (k in W.D.moves ? W.D.moves[k as 'atk1'] : skillSpec(k as SkillKey))!.lunge!)[2]) * STEP;
       for (const all of [0.005, 3, 10]) expect(Math.abs(ground(b, k, all) - base), `${k} at +${all * 100}%`).toBeLessThanOrEqual(frame);

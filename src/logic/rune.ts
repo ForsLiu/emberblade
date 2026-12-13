@@ -2,8 +2,8 @@
 // left): it is laid in front of the hero, hits the enemies inside as it lands (起阵), puts its ailment on them every tick,
 // blinks out at the end (no cap on how many, BACKLOG 81). Anyone with a circle skill lays them (BACKLOG 86); only a
 // 灵阵师 deals more damage standing in any circle.
-// 镇魂斩 blows up every circle at once; 降灵 (logic/possess.ts) takes the last one in. 剑灵附体 left in BACKLOG 91 (M5 makes
-// it a set bonus). All numbers come from data/circles.json, data/skills.json and data/branches.json.
+// 镇魂斩 blows up every circle at once; 降灵 (logic/possess.ts) takes the last one in.
+// All numbers come from data/circles.json, data/skills.json and data/branches.json.
 import { ROOM, inert } from './consts';
 import { clamp } from './util';
 import { save, W } from './state';

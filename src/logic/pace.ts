@@ -63,7 +63,7 @@ export function realTime(key: string, d: Timed, t: number, sp: Speeds): number {
   return c / pre + Math.max(0, t - c) / post;
 }
 
-/** Skill range: 1 + range for a skill (A–F, Q–G); the attack chain, 后跳 and 前滚翻 stay 1. */
+/** Skill range: 1 + range for any skill; the attack chain, 后跳 and 前滚翻 stay 1. */
 export const rangeK = (key: string | null | undefined): number => (key && isSkillKey(key) ? 1 + Math.max(0, heroStats().range) : 1);
 
 /** A box `k` times as big: both front edges, the depth and the top (the bottom stays on the ground). */

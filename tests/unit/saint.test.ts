@@ -224,22 +224,22 @@ describe('the auto-fight rules', () => {
     expect(branchPick(h)).toBeNull();
     const m = mon('slime', 100 + 160);
     expect(branchPick(h)).toBe('rift'); // 160 px: farther than 120
-    h.cds.rift = 5; expect(branchPick(h)).toBe('draw'); // and in 60–200 for 瞬刃
+    h.cds.rift = 5; expect(branchPick(h)).toBe('draw'); // and in 60–200 for 拔刀术
     m.x = 100 + 40; expect(branchPick(h)).toBeNull(); // too close for both
     h.cds.rift = 0; [150, 170].forEach((x) => mon('slime', x)); expect(branchPick(h)).toBe('rift'); // three in its line
-    // just cast 瞬刃: not 瞬刃 again while 弧光斩 is ready
+    // just cast 拔刀术: not 拔刀术 again while 弧光斩 is ready
     h.inv = 99; for (const e of W.ents) e.x = 100 + 100; h.cds.rift = 5; cast('draw'); h.x = 100; h.cds.draw = 0; h.state = 'idle'; h.move = null;
     for (const e of W.ents) e.x = 100 + 100;
     expect(branchPick(h)).toBeNull();
     for (const k of ['rise', 'meteor', 'spin', 'arc', 'slash'] as const) h.cds[k] = 9; // 剑气斩 strikes since BACKLOG 87: another skill ready
     expect(branchPick(h)).toBe('draw');
-    // before 转职 the level teaches 瞬刃 and its rule holds (BACKLOG 85); 裂空波 is the master's: never
+    // before 转职 the level teaches 拔刀术 and its rule holds (BACKLOG 85); 裂空波 is the master's: never
     fresh(null); mon('slime', 260); const h0 = hero(); h0.face = 1; expect(branchPick(h0)).toBe('draw'); expect(rangedPick(h0)).toBe('draw');
     h0.cds.draw = 5; expect(branchPick(h0)).toBe('slash'); // 160 px: in 剑气斩's 120–420 (BACKLOG 87)
     h0.cds.slash = 5; expect(branchPick(h0)).toBeNull();
   });
 
-  it('the bots ask for a ranged branch skill while still closing in, only for 剑圣 (and 瞬刃 before 转职)', () => {
+  it('the bots ask for a ranged branch skill while still closing in, only for 剑圣 (and 拔刀术 before 转职)', () => {
     hero().face = 1; hero().cds.swap = 99; mon('slime', 100 + 160); expect(rangedPick(hero())).toBe('rift');
     fresh('blood'); hero().face = 1; mon('slime', 100 + 30); expect(branchPick(hero())).toBe('cleave'); expect(rangedPick(hero())).toBeNull();
   });

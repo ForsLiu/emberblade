@@ -1,4 +1,4 @@
-// BACKLOG 85: new ways to learn a skill — levels 3, 6 and 9 teach 裂骨斩, 冰魂阵 and 瞬刃 whatever the branch (the skill
+// BACKLOG 85: new ways to learn a skill — levels 3, 6 and 9 teach 裂骨斩, 冰魂阵 and 拔刀术 whatever the branch (the skill
 // card shows, nothing locks the hero); 灰烬林, 发条矿场 and 黄铜大厅's star cores teach 夺血, 炎魂阵 and 剑气斩 once those have an
 // effect (BACKLOG 86–88; here test data gives them one, as BACKLOG 44 did); a skill learned and not cast yet (`fresh`) slows
 // its first cast and puts up a training post by the door of every room cleared; learned at the result, the result lists it.
@@ -53,7 +53,7 @@ beforeEach(() => { results = 0; hooks.showResult = () => { results++; }; fresh()
 afterEach(() => { fixSeed(null); hooks.showResult = () => {}; });
 
 describe('learning by level', () => {
-  it('Lv3 裂骨斩, Lv6 冰魂阵, Lv9 瞬刃 before 转职: the card, the first empty slot, `fresh`; nothing locks the hero', () => {
+  it('Lv3 裂骨斩, Lv6 冰魂阵, Lv9 拔刀术 before 转职: the card, the first empty slot, `fresh`; nothing locks the hero', () => {
     const steps: [number, SkillKey][] = [[3, 'cleave'], [6, 'iceCircle'], [9, 'draw']];
     for (const [lv, k] of steps) {
       expect(learned(k), `${k} before Lv${lv}`).toBe(false);
@@ -138,7 +138,7 @@ describe('star cores', () => {
 });
 
 describe('learned at the result', () => {
-  it('the first-clear EXP that reaches Lv9 teaches 瞬刃 at the result: listed for the panel, no card; the next trip\'s first room has a post', () => {
+  it('the first-clear EXP that reaches Lv9 teaches 拔刀术 at the result: listed for the panel, no card; the next trip\'s first room has a post', () => {
     fresh({ lv: 8, cleared: 2, dungeon: 2 });
     const D = W.D.dungeons[2]; D.firstExp = need(8) + 5;
     const last = rooms().length - 1; skipToRoom(last);

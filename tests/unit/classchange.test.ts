@@ -33,7 +33,7 @@ describe('转职 in the test stage', () => {
     // Lv1: the levels have taught nothing yet (BACKLOG 85), the master's skill comes with the branch
     changeBranch('rune'); expect(learnedSkills()).toContain('possess'); expect(save.fresh).toContain('possess'); expect(save.bar.slice(0, 3)).toEqual(['rise', 'arc', 'possess']); expect(branchName()).toBe('灵阵师'); // 降灵 (BACKLOG 91) new: into `fresh` (BACKLOG 85)
     changeBranch('blood'); expect(learnedSkills()).toContain('frenzy'); expect(learnedSkills()).not.toContain('possess'); expect(save.bar.slice(0, 3)).toEqual(['rise', 'arc', 'frenzy']);
-    // Lv9: 裂骨斩, 冰魂阵, 瞬刃 are known whatever the branch; the 整理 puts only the hero's own on the bar
+    // Lv9: 裂骨斩, 冰魂阵, 拔刀术 are known whatever the branch; the 整理 puts only the hero's own on the bar
     save.lv = 9; changeBranch('saint'); expect(learnedSkills()).toEqual(expect.arrayContaining(['cleave', 'iceCircle', 'draw', 'swap']));
     expect(save.bar.slice(0, 4)).toEqual(['rise', 'arc', 'draw', 'swap']); // 凯瑟琳 teaches 换剑 (BACKLOG 92)
     changeBranch(null); expect(branchName()).toBe('剑士');

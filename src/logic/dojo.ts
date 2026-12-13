@@ -183,7 +183,7 @@ export function resetDojo(): void {
   h.hitDone.clear();
   for (const k in h.cds) h.cds[k as keyof Hero['cds']] = 0;
   for (const e of posts()) standUp(e);
-  W.projs = []; W.items = []; resetRune(); resetSaint(); // the circles go too (BACKLOG 47); 大剑 in hand, no stacks (BACKLOG 48)
+  W.projs = []; W.items = []; resetRune(); resetSaint(); // the circles go too (BACKLOG 47); 巨剑 in hand, no stacks (BACKLOG 48)
   Object.assign(game, { freeze: 0, slow: 0, combo: 0, comboT: 0, focus: null });
   resetFoes(); // the monsters and bosses put down come back on their spots (BACKLOG 55)
 }

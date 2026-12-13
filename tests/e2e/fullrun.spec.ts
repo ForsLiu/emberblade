@@ -17,13 +17,13 @@ import { collectErrors, cutInvitation, departTo, keepInvitation, leaveTrain, new
 // BACKLOG 59 — the M3 gate (SPEC “M3 验收·自动”, first item; built on the M2 gate of BACKLOG 39) as one continuous run per
 // screen: 选择角色 → 新建角色 → 起名 (a name that is not 诺瓦) → 选职业 (a 后续版本 card does nothing; 剑士) → opening lines →
 // 黑泥洼 → wear a dropped piece → 旧矿坑 (布鲁诺 lit) → forge once → reload, 继续 keeps everything → 灰烬林: fall once, 再来
-// starts from room 1 → clear it → 训练场 (real keys walk up to all three masters and hit the post with Q, the door opens
+// starts from room 1 → clear it → 训练场 (real keys walk up to all three masters and hit the post with the skill each lends, the door opens
 // 拜师; desktop picks 血刃, landscape 灵阵师, portrait 剑圣) → 发条矿场 (again if 芬恩 or 莉拉 is still in a cart) → 黄铜大厅
 // (desktop: walk into the seat first, read 《招牌》, go back, then fight) → 镇门「请帖」 (desktop cut, landscape keep, portrait
 // cut) → 第一章结尾 → credits → title; 0 console errors. At the end: the save's branch is this run's, all eight people lit
 // in the save, the per-dungeon `stats().lit` add up to 8, every `stats().maxLock` ≤ 3 s (训练场 and both star cores
-// included), each of the four skills was used at least once over the five dungeons, and over 发条矿场 and 黄铜大厅 the
-// branch skills Q and W were each used at least 3 times. E and R are not checked: their skills moved to M3.6 (Q53).
+// included), each of the four common skills was used at least once over the five dungeons, and the three basic skills
+// the levels teach were each used at least once before 拜师 (BACKLOG 100 rewrites this run for the M3.6 flow).
 // Every fight is played by the auto-fighter with the shipped numbers (guard on: HP stays at 50% or more); naming, the
 // class, the master, every scene change, equip, forge, retry, the seat, the letter and the ending go through real buttons
 // or real keys / taps.

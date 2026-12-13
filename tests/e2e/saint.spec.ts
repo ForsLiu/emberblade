@@ -72,7 +72,7 @@ test('d: 剑圣 — seven 连斩心得 stacks show six swords and ×7', async ({
   const errors = collectErrors(page, 'd ');
   await page.goto('./?dev&dojo&branch=saint');
   await page.waitForFunction(() => !!window.__game?.game.dojo);
-  await page.evaluate(() => window.__game.dojo.set({ lv: 20 })); // BACKLOG 72: the 修炼场 checks skill levels now (Q, W need Lv9)
+  await page.evaluate(() => window.__game.dojo.set({ lv: 20 })); // BACKLOG 72: the 修炼场 checks skill levels now (level-taught and master skills need their level)
   await page.evaluate(() => { window.__game.dojo.set({ hero: { infMp: true, noCd: true } }); });
   for (let i = 0; i < 7; i++) {
     await place(page, -70);

@@ -92,7 +92,7 @@ export function drawGash(p: GashFx, cam: number): void {
   px(-r, -1, r * 2, 2, STAR); g.globalAlpha = 0.4 * k; px(-r - 2, -2, r * 2 + 4, 4, STAR); g.restore(); g.globalAlpha = 1;
 }
 
-/** A 剑圣 wave: 裂空波 a white-gold arc as tall as a person; 弯刀's two small arcs; 短剑's quick narrow thrust; 剑气斩's thin line. */
+/** A 剑圣 wave: 裂空波 a white-gold arc as tall as a person; 剑气斩 by weapon (巨剑 wide, 太刀 needle, 光剑 beam, 双刀 two lines). */
 export function drawSaintWave(p: WaveProj, sx: number): boolean {
   if (!p.look) return false;
   const b = p.big ?? 1; g.save(); g.translate(sx, Math.round(p.y)); g.scale(p.face * b, b); g.translate(0, Math.round(p.y - p.z) - Math.round(p.y)); g.lineCap = 'round'; // grows from the ground (skill range, BACKLOG 67)
@@ -102,9 +102,6 @@ export function drawSaintWave(p: WaveProj, sx: number): boolean {
     g.strokeStyle = 'rgba(255,246,216,.35)'; g.lineWidth = 9; g.beginPath(); g.ellipse(-10, cy, 12, 22, 0, -1.3, 1.3); g.stroke();
     g.strokeStyle = STAR; g.lineWidth = 4; g.beginPath(); g.ellipse(-10, cy, 12, 21, 0, -1.25, 1.25); g.stroke();
     g.strokeStyle = '#ffe9b0'; g.lineWidth = 1.5; g.beginPath(); g.ellipse(-11, cy, 11, 19, 0, -1.15, 1.15); g.stroke();
-  } else if (p.look === 'small') {
-    g.strokeStyle = '#ffb347'; g.lineWidth = 3; g.beginPath(); g.arc(-4, 0, 9, -1.1, 1.1); g.stroke();
-    g.strokeStyle = '#fff3d6'; g.lineWidth = 1; g.beginPath(); g.arc(-4, 0, 8, -1, 1); g.stroke();
   } else if (p.look === 'wide') {
     // 巨剑's 剑气斩 (BACKLOG 93): about as tall as a person, broad and slow, a thick white-gold crescent with a glow
     const cy = -22;
@@ -117,11 +114,9 @@ export function drawSaintWave(p: WaveProj, sx: number): boolean {
   } else if (p.look === 'beam') {
     // 光剑's 剑气斩 and 拔刀术: a straight white-gold beam with a long fading tail
     g.globalAlpha = 0.25; px(-90, -4, 94, 8, STAR); g.globalAlpha = 0.6; px(-90, -2, 94, 4, STAR); g.globalAlpha = 1; px(-60, -1, 66, 2, '#ffe9b0'); px(4, -2, 3, 4, STAR);
-  } else if (p.look === 'line') {
-    // 剑气斩 (BACKLOG 87, docs/ART.md): a thin, straight white-gold line skimming the ground
-    g.globalAlpha = 0.35; px(-44, -3, 48, 6, STAR); g.globalAlpha = 1; px(-44, -1, 48, 2, STAR); px(2, -1.5, 3, 3, STAR);
   } else {
-    px(-16, -1, 18, 2, '#ffb347'); px(-6, -0.5, 10, 1, '#fff3d6'); px(3, -1, 2, 2, '#fff3d6');
+    // 'line', 剑气斩 (BACKLOG 87, docs/ART.md): a thin, straight white-gold line skimming the ground
+    g.globalAlpha = 0.35; px(-44, -3, 48, 6, STAR); g.globalAlpha = 1; px(-44, -1, 48, 2, STAR); px(2, -1.5, 3, 3, STAR);
   }
   g.restore(); return true;
 }
