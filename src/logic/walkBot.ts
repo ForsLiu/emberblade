@@ -17,7 +17,7 @@ import { inBar } from './skillbar';
 import { branchPick, rangedPick, randomSkills } from './branchBot';
 
 export const walkCfg = {
-  /** Chance to try an interrupt (A, S or the third chain hit) when a breakable wind-up starts with the hero in reach. */
+  /** Chance to try an interrupt (挑天斩, 坠星斩 or the third chain hit) when a breakable wind-up starts with the hero in reach. */
   interrupt: 0.5,
   /** Chance to stay and keep hitting when the boss recovers, instead of backing off to a safe distance. */
   greed: 0.5,

@@ -147,6 +147,15 @@ describe('sequence bot (BACKLOG 42)', () => {
     expect(o.moves.meteor).toBeUndefined(); expect(o.skipped).toBeGreaterThan(0); expect(o.moves.atk1.hits).toBeGreaterThan(0);
   });
 
+  it('skips a skill learned but off the skill bar (BACKLOG 83)', () => {
+    fixSeed(3); startDojo('town', false); save.bar = ['rise', ...Array(13).fill(null)];
+    let out: ReturnType<typeof dojoStats> | null = null;
+    startRun({ seq: ['arc', 'atk'], seconds: 3 }, (r) => { out = r; });
+    for (let i = 0; i < 12 * 60 && !out; i++) tick(STEP);
+    const o = out as unknown as ReturnType<typeof dojoStats>;
+    expect(o.moves.arc).toBeUndefined(); expect(o.skipped).toBeGreaterThan(0); expect(o.moves.atk1.hits).toBeGreaterThan(0);
+  });
+
   it('dash, air, back and wait steps are taken with real inputs', () => {
     const s = bot(5, ['dash', 'wait:0.3', 'air', 'back', 'atk'], 12, 'mob')!;
     for (const k of ['dash', 'air', 'atk1']) expect(s.moves[k]?.hits, k).toBeGreaterThan(0);

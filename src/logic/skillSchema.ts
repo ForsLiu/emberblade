@@ -16,6 +16,8 @@ export const SkillFrom = z.union([
   z.object({ master: z.string().min(1) }).strict(), z.object({ ch2: z.string().min(1) }).strict()]);
 export const Skill = SkillSpec.extend({
   school: z.enum(SCHOOLS), cat: z.enum(CATS), from: SkillFrom,
+  /** Every skill writes its 霸体 and 无敌 windows (docs/PILLARS.md 状态提示): false / null when it has none. */
+  armor: z.union([z.boolean(), z.tuple([num, num])]), inv: z.tuple([num, num]).nullable(),
   /** The bots' numbers for this skill (logic/branchBot.ts reads the ones it knows). */
   bot: z.record(z.string(), num).optional(),
   /**

@@ -84,12 +84,12 @@ describe('data/branches.json', () => {
     for (const [k, b] of Object.entries(B)) if (b.skill) expect(DEFAULT_DATA.skills[b.skill].from, k).toEqual({ core: k });
   });
 
-  it('every skill writes school, cat, from, cancel, mp, cd; a wrong school, from or boss skill is reported', () => {
+  it('every skill writes school, cat, from, cancel, mp, cd, armor and inv; a wrong school, from or boss skill is reported', () => {
     expect(dataIssues(clone(DEFAULT_DATA))).toEqual([]);
     const d = clone(DEFAULT_DATA) as unknown as { skills: Record<string, Record<string, unknown>>; bosses: Record<string, { skill: unknown }> };
-    delete d.skills.cleave.cancel; d.skills.iceCircle.school = 'pirate'; d.skills.rift.from = 'class';
+    delete d.skills.cleave.cancel; delete d.skills.cleave.armor; delete d.skills.cleave.inv; d.skills.iceCircle.school = 'pirate'; d.skills.rift.from = 'class';
     const issues = dataIssues(d).join('\n');
-    for (const p of ['skills.cleave.cancel', 'skills.iceCircle.school', 'skills.rift.from']) expect(issues).toContain(p);
+    for (const p of ['skills.cleave.cancel', 'skills.cleave.armor', 'skills.cleave.inv', 'skills.iceCircle.school', 'skills.rift.from']) expect(issues).toContain(p);
     // the cross checks run on data that is otherwise fine
     const e = clone(DEFAULT_DATA) as unknown as { bosses: Record<string, { skill: unknown }> }; e.bosses.hawk.skill = 'S';
     expect(dataIssues(e).join('\n')).toContain('bosses.hawk.skill');
