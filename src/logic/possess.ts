@@ -85,7 +85,7 @@ export function possessTick(h: Hero, dt: number): void {
   branchTally.possessT += Math.min(dt, P.left); P.left -= dt;
   if (P.left <= 0) { P.on = null; P.left = 0; return; }
   if (h.dead) return;
-  if (b.kind === 'plague' && fxRandom() < 4 * dt) W.parts.push({ t: 'smoke', x: h.x + rnd(-12, 12), y: h.y + rnd(-3, 3), z: rnd(6, 30), vx: rnd(-4, 4), vz: rnd(8, 16), life: 0.9, max: 0.9, size: 2, col: CIRCLE_COL.plague });
+  if (b.kind === 'plague' && fxRandom() < 4 * dt) W.parts.push({ t: 'ember', x: h.x + rnd(-14, 14), y: h.y + rnd(-3, 3), z: rnd(6, 34), vx: rnd(-4, 4), vz: rnd(6, 14), life: 1, max: 1, size: 2, col: CIRCLE_COL.plague });
   // 冰: cold mist curls off the sword; 炎: a swing trails sparks
   if (b.kind === 'ice' && fxRandom() < 5 * dt) W.parts.push({ t: 'smoke', x: h.x + h.face * rnd(6, 26), y: h.y, z: rnd(18, 28), vx: rnd(-6, 6), vz: rnd(-6, 4), life: 0.6, max: 0.6, size: 2, col: '#dfeaff' });
   if (b.kind === 'fire' && isSwordMove(h.mkey) && fxRandom() < 30 * dt) W.parts.push({ t: 'ember', x: h.x + h.face * rnd(8, 30), y: h.y, z: rnd(14, 34), vx: -h.face * rnd(10, 40), vz: rnd(10, 40), life: 0.35, max: 0.35, size: 1, col: CIRCLE_COL.fire });
