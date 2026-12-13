@@ -6,7 +6,7 @@
 import { ROOM } from './consts';
 import { game, save, W } from './state';
 import { dust } from './fx';
-import { hasEffect, learned } from './absorb';
+import { hasEffect, knows } from './absorb';
 import { skillIds, skillSpec } from './branch';
 import { inBar, placeNew } from './skillbar';
 import { recordLearn, type LearnHow } from './stats';
@@ -50,9 +50,9 @@ export function learnAtLevel(lv: number): void { for (const k of levelSkills(lv)
  */
 export function trialPost(make: (x: number, y: number) => Mon): void {
   const T = W.D.absorb.trial;
-  // only a skill that can be tried counts: learned and on the bar (another master's after a test-stage 转职, or one taken
+  // only a skill that can be tried counts: learned, its level reached and on the bar (another master's after a test-stage 转职, or one taken
   // off the bar, would otherwise stay in `fresh` and put a post up after every room)
-  if (!T.onClear || game.dojo || game.train || game.gate || !W.hero || !(save.fresh ?? []).some((k) => learned(k) && inBar(k))) return;
+  if (!T.onClear || game.dojo || game.train || game.gate || !W.hero || !(save.fresh ?? []).some((k) => knows(k) && inBar(k))) return;
   if (W.ents.some((e) => e.kind === 'dummy' && !e.dead)) return; // one post is enough (a star core's may stand already)
   const x = ROOM.w - DOOR_X - T.gap, y = (ROOM.top + ROOM.bot) / 2, e = make(x, y);
   e.face = -1; W.ents.push(e); dust(x, y, 12);
