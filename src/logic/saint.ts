@@ -30,8 +30,8 @@ type ChainKey = (typeof CHAIN)[number];
 export const heroWeapon = (): WeaponId | null => (isSaint() ? S.weapon : null);
 /** Weapon `id`'s data (the 剑圣 branch's, whoever holds it). */
 export const weaponSpec = (id: WeaponId): WeaponSpec | undefined => W.D.branches.saint.core?.weapons?.[id];
-/** The last skill cast (the bot's 连斩心得 rule). */
-export const lastSkill = (): string | null => S.last;
+/** The last skill cast (the bot's 连斩心得 rule; 轮斩's turns `wheel:兵器` count as 轮斩). */
+export const lastSkill = (): string | null => S.last?.split(':')[0] ?? null;
 /** 连斩心得 stacks now (0 for any other branch). */
 export const chainStacks = (): number => (isSaint() ? S.chain : 0);
 /** Until when (game time) a sheath flashes white-gold after the weapon changed (drawn in render/saint.ts). */

@@ -111,6 +111,19 @@ describe('轮斩', () => {
     expect(pct).toBeGreaterThan(0);
     expect(pct).toBe(Math.round((before - (before - m.hp - pct)) * W.D.branches.saint.core!.weapons!.light.pct!));
   });
+  it('with cast speed, the info\'s 霸体 end is when the fight\'s 霸体 ends (the turns count as 出手)', () => {
+    mon('skeleton', 600); setAttrs({ cspd: 0.5 });
+    const h = hero(), info = skillInfo('wheel')!.armor!;
+    cast('wheel'); let t = 0, end = 0;
+    through('wheel', () => { t += STEP; if (statusOf(h) === 'armor') end = t; });
+    expect(info[0]).toBe(0); expect(info[1]).toBeLessThan(1);
+    expect(Math.abs(end - info[1])).toBeLessThanOrEqual(STEP * 2);
+  });
+  it('the bot\'s "not the same skill twice" sees 轮斩 as one skill', () => {
+    mon('skeleton', 340); cast('wheel'); through('wheel');
+    const h = hero(); h.mp = h.maxMp; for (const k in h.cds) (h.cds as Record<string, number>)[k] = 0; h.cds.wheel = 0; h.state = 'idle';
+    expect(branchPick(h)).not.toBe('wheel');
+  });
   it('霸体 0–1.0 s agrees with statusOf every step; no 无敌', () => {
     mon('skeleton', 600);
     const h = hero(), s = SK().wheel!;
@@ -156,11 +169,12 @@ describe('流光连斩', () => {
 
 describe('裂空波', () => {
   it('passes through each enemy once', () => {
+    setWeapon('tachi'); // 裂空波 no longer puts a sword in hand (SPEC M3.6 10.)
     const ms = [mon('skeleton', 360), mon('skeleton', 420), mon('skeleton', 480)], got = ms.map(() => 0), hp = ms.map((m) => m.hp);
     cast('rift');
     for (let i = 0; i < 120; i++) { tick(STEP); ms.forEach((m, j) => { if (m.hp < hp[j]) got[j]++; hp[j] = m.hp; m.stun = 0; }); }
     expect(got).toEqual([1, 1, 1]);
-    expect(heroWeapon()).toBe('great');
+    expect(heroWeapon()).toBe('tachi');
   });
   it('interrupts a boss wind-up', () => {
     const b = mon('boss', 420); b.brkCd = 0; go(b, 'wind'); b.mv = Object.keys(W.D.bosses.hawk.attacks)[0];
