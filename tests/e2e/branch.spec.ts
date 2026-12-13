@@ -32,7 +32,7 @@ const rects = (page: Page, sel: string): Promise<(Rect & { k: string; text: stri
   .map((b) => { const r = b.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, k: b.dataset.k || b.dataset.a || b.id, text: b.querySelector('.t')?.firstChild?.nodeValue ?? '' }; }), sel);
 
 for (const [tag, vp] of [['l', VIEWPORTS.landscape], ['p', VIEWPORTS.portrait]] as const) {
-  test(`${tag}: ten skill buttons on the touch pad, clear of each other, the joystick, the menu and the boss bar`, async ({ browser }) => {
+  test(`${tag}: two pages of skill buttons on the touch pad, clear of each other, the joystick, the menu and the boss bar`, async ({ browser }) => {
     const { ctx, page } = await newMobilePage(browser, vp);
     const errors = collectErrors(page, `${tag} `);
     await openGame(page);
@@ -49,31 +49,46 @@ for (const [tag, vp] of [['l', VIEWPORTS.landscape], ['p', VIEWPORTS.portrait]] 
     await expect.poll(() => page.evaluate(() => !!window.__game.bossBar)).toBe(true);
     await page.evaluate(() => { window.__game.game.frozen = true; });
 
+    // two pages of 7 (BACKLOG 84): page 1 is A S D F G H Ctrl, page 2 Q W E R T Y Alt; empty slots are not drawn
+    const P1 = TEN.slice(0, 6), P2 = TEN.slice(6);
     const skills = await rects(page, '#btns .b[data-k]');
-    expect(skills.map((b) => b.k)).toEqual(TEN);
+    expect(skills.map((b) => b.k)).toEqual(P1);
     // names: the first two characters of the skills; the small label is the slot's key
-    expect(skills.slice(4).map((b) => b.text)).toEqual(['裂骨', '冰魂', '瞬刃', '饮血', '镇魂', '裂空']);
-    expect(await page.evaluate(() => [...document.querySelectorAll('#btns .b[data-k] small')].map((e) => e.textContent))).toEqual(['A', 'S', 'D', 'F', 'G', 'H', 'Q', 'W', 'E', 'R']);
-    const all = await rects(page, '#btns .b');
-    for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) expect(circlesMeet(all[i], all[j]), `${all[i].k} and ${all[j].k} overlap`).toBe(false);
-    for (const b of all) {
-      expect(b.x, `${b.k} on screen`).toBeGreaterThanOrEqual(0); expect(b.y, `${b.k} on screen`).toBeGreaterThanOrEqual(0);
-      expect(b.x + b.w, `${b.k} on screen`).toBeLessThanOrEqual(vp.width); expect(b.y + b.h, `${b.k} on screen`).toBeLessThanOrEqual(vp.height);
-    }
+    expect(skills.slice(4).map((b) => b.text)).toEqual(['裂骨', '冰魂']);
+    expect(await page.evaluate(() => [...document.querySelectorAll('#btns .b[data-k] small')].map((e) => e.textContent))).toEqual(['A', 'S', 'D', 'F', 'G', 'H']);
     const joy = (await page.evaluate(() => { const r = document.getElementById('joyBase')!.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; }));
     const bar: Rect = await page.evaluate(() => window.__game.bossBar);
     const tools = await rects(page, '#tools button, #dkToggle');
     expect(tools.length, 'the menu and the 修炼场 buttons are there').toBeGreaterThan(0);
-    for (const b of all) {
-      expect(overlap(b, joy), `${b.k} clear of the joystick`).toBe(false);
-      expect(overlap(b, bar), `${b.k} clear of the boss bar`).toBe(false);
-      for (const t of tools) expect(overlap(b, t), `${b.k} clear of ${t.k}`).toBe(false);
-    }
+    const clear = async (): Promise<void> => {
+      const all = await rects(page, '#btns .b');
+      for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) expect(circlesMeet(all[i], all[j]), `${all[i].k} and ${all[j].k} overlap`).toBe(false);
+      for (const b of all) {
+        expect(b.x, `${b.k} on screen`).toBeGreaterThanOrEqual(0); expect(b.y, `${b.k} on screen`).toBeGreaterThanOrEqual(0);
+        expect(b.x + b.w, `${b.k} on screen`).toBeLessThanOrEqual(vp.width); expect(b.y + b.h, `${b.k} on screen`).toBeLessThanOrEqual(vp.height);
+        expect(overlap(b, joy), `${b.k} clear of the joystick`).toBe(false);
+        expect(overlap(b, bar), `${b.k} clear of the boss bar`).toBe(false);
+        for (const t of tools) expect(overlap(b, t), `${b.k} clear of ${t.k}`).toBe(false);
+      }
+    };
+    // every one of the 7 places filled (the Ctrl slot too), so all of them are checked
+    await page.evaluate(() => { const b = window.__game.bar(); b[12] = 'rift'; b[9] = null; window.__game.bar(b); });
+    await expect.poll(() => rects(page, '#btns .b[data-k]').then((r) => r.length)).toBe(7);
+    await clear();
     await page.screenshot({ path: `${SHOTS}/${tag}_branch_pad.png` });
+    // 翻页: the second page
+    await page.evaluate(() => { const b = window.__game.bar(); b[9] = 'rift'; b[12] = null; b[10] = 'spin'; b[11] = 'arc'; b[13] = 'rise'; b[0] = null; b[2] = null; b[3] = null; window.__game.bar(b); });
+    await page.locator('#bFlip').tap();
+    await expect.poll(() => rects(page, '#btns .b[data-k]').then((r) => r.map((b) => b.k))).toEqual([...P2, 'spin', 'arc', 'rise']);
+    expect(await page.evaluate(() => [...document.querySelectorAll('#btns .b[data-k] small')].map((e) => e.textContent))).toEqual(['Q', 'W', 'E', 'R', 'T', 'Y', 'Alt']);
+    await clear();
+    await page.screenshot({ path: `${SHOTS}/${tag}_branch_pad2.png` });
+    await page.locator('#bFlip').tap();
+    await expect.poll(() => rects(page, '#btns .b[data-k]').then((r) => r.map((b) => b.k))).toEqual(['meteor', 'cleave', 'iceCircle']);
 
     // a real tap on 裂骨斩's button casts it
     await page.evaluate(() => { window.__game.game.frozen = false; });
-    const q = skills.find((b) => b.k === 'cleave')!;
+    const q = (await rects(page, '#btns .b[data-k]')).find((b) => b.k === 'cleave')!;
     await page.touchscreen.tap(q.x + q.w / 2, q.y + q.h / 2);
     await expect.poll(() => page.evaluate(() => window.__game.stats().moves.cleave?.uses ?? 0)).toBeGreaterThan(0);
     expect(errors).toEqual([]);
