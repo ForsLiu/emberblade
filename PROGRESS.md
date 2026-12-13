@@ -842,6 +842,6 @@
   - `npm run balance -- playthrough`：照 M3.6 新流程（灰烬林后不拜；黄铜大厅首通后 Lv20 拜这一派，不到就重打黄铜大厅；拜完重打发条矿场、黄铜大厅）。表里加了转职前六个基础技能的次数和伤害、拜师时的等级、本派技能伤害占比、各派核心统计。SPEC M3.6 验收“平衡”的各条写成断言，换掉 M3、M3.5 里按 Q、W 算的那几条（换了哪几条、为什么写在 `reports/15-balance.md`“M3.6”一节）。
   - 修炼场出招序列机器人：技能的 `bot` 同时有 `near` 和 `reach` 时（断头台），先站进那个距离再按（原来贴着放会跳过木桩）。
   - 两种自动战斗的规则对照 SPEC M3.6“12.”逐条核过，83–96 都已经做了，没改。
-- 怎么验证的：`npm run check` 929 个通过（新 `tests/unit/dojoSeq.test.ts`：三条序列都能解析、只用本派和通用技能、到 seqLv 都学会、本派技能都在里面；断头台从窗口里按下并打中，去掉 dojoRun 的改动会失败）。`npm run balance -- playthrough --branch all` 种子 1–20 通过；21–40 只有一条没过（血刃发条矿场血怒里的伤害 11.0%，见 Q101）。`npm run balance -- dojo` 1.10。全量 e2e 150 个里 148 个通过，失败的两个（`draw.spec` 竖屏、`layout.spec` 横屏）当时 playtester 同时在跑浏览器、机器负载高；master 上同样负载下 `draw.spec` 也会失败；没有负载时这两个文件重复 3 次全过。reviewer 第一轮不通过（缺 playtester 报告），补上后见 PR。playtester 报告 `reports/98-三派平衡试玩.md`：没有阻塞。
+- 怎么验证的：`npm run check` 929 个通过（新 `tests/unit/dojoSeq.test.ts`：三条序列都能解析、只用本派和通用技能、到 seqLv 都学会、本派技能都在里面；断头台从窗口里按下并打中，去掉 dojoRun 的改动会失败）。`npm run balance -- playthrough --branch all` 种子 1–20 通过；21–40 只有一条没过（血刃发条矿场血怒里的伤害 11.0%，见 Q101）。`npm run balance -- dojo` 1.10。全量 e2e 150 个里 148 个通过，失败的两个（`draw.spec` 竖屏、`layout.spec` 横屏）当时 playtester 同时在跑浏览器、机器负载高；master 上同样负载下 `draw.spec` 也会失败；没有负载时这两个文件重复 3 次全过。reviewer 第一轮不通过（缺 playtester 报告），第二轮不通过（Q101 第 8 条写在“回答：”下面），都已改。playtester 报告 `reports/98-三派平衡试玩.md`：没有阻塞。
 - 玩家能看到的变化：打完黄铜大厅首通多拿一点经验，几乎每次都正好到 20 级、能直接拜师。修炼场用 `?dev&dojo` 跑三派序列时，断头台会先退开再跳劈。
 - 遗留问题 / 下一步：Q101；试玩提的剑气斩转职前没处用、剑圣机器人几乎不拿巨剑、`cutInvitation` 帮手在高负载下偶发失败，留给 100 和以后。下一步做 99。
