@@ -99,6 +99,8 @@ describe('picking a master', () => {
     expect(game.mode).toBe('play'); expect(heroLocked()).toBe(true);
     expect(said()).toEqual(['m3.pick.ulf', 'm3.reply']);
     expect(game.card?.keys).toEqual(['bloodRush']);
+    expect(save.fresh).toEqual(['bloodRush']); // a new skill: first cast slowed, a post after each clear until cast (BACKLOG 85)
+    expect(runStats().learned.map((l) => [l.k, l.how])).toEqual([['bloodRush', 'master']]);
     const x = hero().x; keys.ArrowLeft = true; run(0.7); keys.ArrowLeft = false;
     expect(hero().x).toBe(x); // cannot move during the change of outfit
     run(0.2); expect(heroLocked()).toBe(false);

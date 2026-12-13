@@ -31,8 +31,8 @@ export function branchPick(h: Hero): SkillKey | null {
   if (h.dead || !FREE.includes(h.state)) return null;
   const f = h.hp / h.maxHp;
   // 裂骨斩 while HP is high (for 血刃 it pushes the hero into 血怒), when something stands in reach
-  const above = bot('cleave', 'above');
-  if (above !== undefined && f > above && ready(h, 'cleave') && inFront(h, -4, bot('cleave', 'reach') ?? 70, 18).length) return 'cleave';
+  const above = bot('cleave', 'above'), reach = bot('cleave', 'reach');
+  if (above !== undefined && reach !== undefined && f > above && ready(h, 'cleave') && inFront(h, -4, reach, 18).length) return 'cleave';
   if (!save.branch) {
     // before 转职: a circle at the target (the circle skills take turns), 瞬刃 at a target in dash reach (SPEC M3.6 12.)
     const ck = circlePick(h, null); if (ck) return ck;

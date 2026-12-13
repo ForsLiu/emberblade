@@ -30,7 +30,7 @@ describe('转职 in the test stage', () => {
   });
   it('the skills and the name follow (the same setBranch as the 修炼场)', () => {
     // Lv1: the levels have taught nothing yet (BACKLOG 85), the master's skill comes with the branch
-    changeBranch('rune'); expect(learnedSkills()).toContain('requiem'); expect(save.bar.slice(0, 3)).toEqual(['rise', 'arc', 'requiem']); expect(branchName()).toBe('灵阵师');
+    changeBranch('rune'); expect(learnedSkills()).toContain('requiem'); expect(save.fresh).toContain('requiem'); // new: into `fresh` (BACKLOG 85) expect(save.bar.slice(0, 3)).toEqual(['rise', 'arc', 'requiem']); expect(branchName()).toBe('灵阵师');
     changeBranch('blood'); expect(learnedSkills()).toContain('bloodRush'); expect(learnedSkills()).not.toContain('requiem'); expect(save.bar.slice(0, 3)).toEqual(['rise', 'arc', 'bloodRush']);
     // Lv9: 裂骨斩, 冰魂阵, 瞬刃 are known whatever the branch; the 整理 puts only the hero's own on the bar
     save.lv = 9; changeBranch('saint'); expect(learnedSkills()).toEqual(expect.arrayContaining(['cleave', 'iceCircle', 'draw', 'rift']));

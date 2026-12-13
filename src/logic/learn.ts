@@ -27,6 +27,16 @@ export function newSkill(k: SkillKey, how: LearnHow): void {
   if (!atResult) game.card = { key: k, t: 0, full };
 }
 
+/**
+ * Skills `ks` were learned from a master (the 训练场 拜师, the test stage's 转职; the 整理 has put them on the bar and the
+ * caller shows its own card): they join `fresh` like any new skill (SPEC M3.6 3.: every new skill gets a training post).
+ */
+export function masterSkills(ks: SkillKey[]): void {
+  if (game.dojo) return;
+  if (!Array.isArray(save.fresh)) save.fresh = [];
+  for (const k of ks) { if (!save.fresh.includes(k)) save.fresh.push(k); recordLearn(k, 'master', false); }
+}
+
 /** The skills level `lv` teaches (`from: { level }`; one with no effect yet teaches nothing). */
 export const levelSkills = (lv: number): SkillKey[] =>
   skillIds().filter((k) => { const s = skillSpec(k); return !!s && 'level' in s.from && s.from.level === lv && hasEffect(s); });

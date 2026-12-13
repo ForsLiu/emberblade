@@ -54,7 +54,7 @@
     "lunge": [0.04, 0.16, 120],
     "lowHp": 1.0,
     "hits": [{"t": 0.22, "box": [0, 58, 18, 0, 50], "mult": 3.4, "knock": 180, "stun": 0.6, "stop": 0.11, "shake": 4, "heavy": true}],
-    "bot": {"above": 0.35}
+    "bot": {"above": 0.35, "reach": 60}
   },
   "bloodRush": {
     "name": "饮血突进", "desc": "向前突进，冲过的敌人各挨一下。", "school": "blood", "cat": "sword", "from": {"master": "ulf"}, "lv": 9, "type": "phys", "ways": ["direct"],

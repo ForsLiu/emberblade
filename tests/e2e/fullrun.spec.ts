@@ -83,9 +83,18 @@ async function wearBest(page: Page, tap: boolean): Promise<string[]> {
 }
 
 /** A bag index that may be sold or broken: not worn, not locked, not 史诗 (none: -1). */
-const spare = (page: Page) => page.evaluate(() => {
+const spare = (page: Page, tier = -1) => page.evaluate((t) => {
   const s = window.__game.save, D = window.__game.D, worn = Object.values(s.worn);
-  return s.bag.findIndex((b: { id: number; lock?: boolean }, i: number) => !worn.includes(i) && !b.lock && D.equipment[b.id].tier < 4);
+  return s.bag.findIndex((b: { id: number; lock?: boolean }, i: number) => !worn.includes(i) && !b.lock && D.equipment[b.id].tier < 4 && (t < 0 || D.equipment[b.id].tier === t));
+}, tier);
+/**
+ * The tier with the most spare pieces (ties: the higher): the 材料 button pays with one grade only, so breaking pieces of
+ * mixed tiers can leave too few of every grade (the portrait run once broke all seven spares that way, BACKLOG 85).
+ */
+const spareTier = (page: Page) => page.evaluate(() => {
+  const s = window.__game.save, D = window.__game.D, worn = Object.values(s.worn), n = [0, 0, 0, 0];
+  s.bag.forEach((b: { id: number; lock?: boolean }, i: number) => { const t = D.equipment[b.id].tier; if (!worn.includes(i) && !b.lock && t < 4) n[t]++; });
+  return n.lastIndexOf(Math.max(...n));
 });
 
 /**
@@ -307,8 +316,9 @@ for (const { tag, vp, tap, seed, name, sit, letter, branch } of RUNS) {
     await press('#bForgePanel');
     await expect(page.locator('#ovForge')).toHaveClass(/show/);
     let broke = 0;
+    const tier = await spareTier(page);
     for (; broke < 20 && await page.locator('#bForgeMat').isDisabled(); broke++) {
-      const k = await spare(page);
+      const k = await spare(page, tier);
       expect(k, 'a spare piece to break').toBeGreaterThanOrEqual(0);
       await press('#fTabSmash');
       await press(`#smList button[data-smash="${k}"]`);

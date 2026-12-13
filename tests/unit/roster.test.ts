@@ -57,6 +57,19 @@ describe('old save', () => {
   });
 });
 
+describe('a save from BACKLOG 83–84 (a skill bar, no `fresh`)', () => {
+  it('loaded through useSlot: its layout stays, what the levels taught (BACKLOG 85) goes into the empty slots, `fresh` empty', () => {
+    const { fresh: _f, ...rest } = newSave();
+    roster.data.slots[0] = { ...rest, cleared: 2, lv: 7, started: true, bar: ['arc', null, 'rise', ...Array(10).fill(null), 'spin'] } as Save;
+    useSlot(0);
+    expect(save.bar).toEqual(['arc', 'meteor', 'rise', 'cleave', 'iceCircle', ...Array(8).fill(null), 'spin']);
+    expect(save.fresh).toEqual([]);
+    // one that has `fresh` keeps its bar as it is (a skill taken off stays off)
+    roster.data.slots[1] = { ...newSave(), cleared: 2, lv: 7, started: true, bar: ['arc', ...Array(13).fill(null)] };
+    useSlot(1); expect(save.bar).toEqual(['arc', ...Array(13).fill(null)]);
+  });
+});
+
 describe('characters', () => {
   it('two characters keep their own progress, bag, gold, flags and branch', () => {
     make(0, { name: '甲', gold: 50, cleared: 1, branch: 'blood', flags: { ...newSave().flags, rescued: { hock: true } } });

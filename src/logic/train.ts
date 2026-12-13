@@ -14,6 +14,7 @@ import { STORY, type Train } from './story';
 import { sayOnce } from './bubbles';
 import { banner, burst } from './fx';
 import { learned } from './absorb';
+import { masterSkills } from './learn';
 import { inp, releaseAll } from './input';
 import { TXT } from './text';
 import { ROOM } from './consts';
@@ -157,6 +158,7 @@ export function pickMaster(b: BranchId): boolean {
   sayOnce('m3.reply', h);
   const keys = branchLearned(b);
   if (keys.length) game.card = { key: keys[0], keys, t: 0 };
+  masterSkills(keys); // first cast slowed, a post after each clear until cast (BACKLOG 85)
   writeSave(); sfx('clear');
   return true;
 }
@@ -168,7 +170,9 @@ export function pickMaster(b: BranchId): boolean {
  */
 export function changeBranch(b: BranchId | null): boolean {
   if (!W.D.hero.test || game.dojo || game.train || save.branch === b) return false;
-  setBranch(b); resetRune(); resetBlood(); writeSave(); sfx('equip');
+  setBranch(b); resetRune(); resetBlood();
+  if (b) masterSkills(branchLearned(b)); // the master's skill is new: into `fresh` (BACKLOG 85)
+  writeSave(); sfx('equip');
   return true;
 }
 
