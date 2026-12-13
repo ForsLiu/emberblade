@@ -140,8 +140,9 @@ const DojoData = z.object({ start: num, maxPosts: z.number().int().min(1), gap: 
   // BACKLOG 55 放怪: put down `at` px in front of the hero, up to `max` at a time, `gap` px apart, kept `margin` px off the left and right walls
   foes: z.object({ at: num.min(0), max: z.number().int().min(1), gap: num.min(0), margin: z.tuple([num.min(0), num.min(0)]) }),
   hitBack: z.object({ every: num.positive(), near: num.positive(), atk: num.min(0), mob: AttackData, elite: AttackData, boss: AttackData }),
-  // BACKLOG 42 sequence bot: walk up to within `near` px of the post (standing `stand` px off it, within `depth` px of its row); a press not taken is pressed again after `repress` s
-  bot: z.object({ near: num.positive(), stand: num.min(0), depth: num.positive(), repress: num.positive() }) });
+  // BACKLOG 42 sequence bot: walk up to within `near` px of the post (standing `stand` px off it, within `depth` px of its row), a press not taken is pressed again after `repress` s; BACKLOG 98 `seq`: each branch's fixed sequence for `npm run balance -- dojo`, at hero level `seqLv`
+  bot: z.object({ near: num.positive(), stand: num.min(0), depth: num.positive(), repress: num.positive() }),
+  seq: z.object({ blood: z.string().min(1), rune: z.string().min(1), saint: z.string().min(1) }), seqLv: z.number().int().min(1) });
 /**
  * data/status.json (BACKLOG 45, 86): seven ailments. `elite` / `boss` multiply the time (slow: its strength), 0 = none; a
  * DoT deals `mult` × attack every `tick` s for `time` s; `vuln` adds to the hero's damage (poison). Slow: layers of `amt`

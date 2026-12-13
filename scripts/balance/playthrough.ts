@@ -1,8 +1,9 @@
 // BACKLOG 15 / 38 / 53: one headless first playthrough with the real game loop, shared by `npm run balance -- playthrough`.
 // A "player" = the walking bot (BACKLOG 23) with the HP guard OFF (real falls), who after each run wears the best piece
 // per slot and forges the worn weapon whenever the smithy is open (Bruno lit) and gold allows. A fall means 再来.
-// With a branch (BACKLOG 53): after 灰烬林 the player picks that master (as the 训练场 does), clears the last two
-// dungeons, then plays 发条矿场 and 黄铜大厅 once more (the replays measure how differently the branches play).
+// With a branch (BACKLOG 98, SPEC M3.6 12.): after 灰烬林 the player only visits the 训练场 (no 拜师); after the first clear
+// of 黄铜大厅 (`train.pick.after`) they pick that master once at level `train.pick.lv` (below it: 黄铜大厅 again until it is,
+// `pickGrind`), then play 发条矿场 and 黄铜大厅 once more (the replays measure how differently the branches play).
 // BACKLOG 61: from Lv 1; when the next dungeon's entry level is not reached yet, the player replays the highest one they
 // can enter until it is (`grind`, counted per dungeon in `lvReplays`).
 // BACKLOG 73 (SPEC M3.5 15.): after each run the player also sells the unworn 普通 pieces (once 蒂莉's stall is open), breaks
@@ -19,16 +20,16 @@ import { breakOne, canLet, EPIC, sellOne, shopOpen } from '../../src/logic/shop'
 import { lvFits } from '../../src/logic/heroStats';
 import { forgeOpen } from '../../src/logic/props';
 import { setBranch } from '../../src/logic/branch';
-import { trainData } from '../../src/logic/train';
+import { pickAfter, trainData } from '../../src/logic/train';
 import { unlocked } from '../../src/logic/rooms';
 import { runStats, type BranchStats, type DirectStats, type RunStats, type WayStats } from '../../src/logic/stats';
 import { need } from '../../src/logic/level';
 
 const MAX_TICKS = 60 * 900;
-/** The dungeon after which the player picks a master (灰烬林: `train.after` is its boss). */
-export const PICK_AFTER = DEFAULT_DATA.dungeons.findIndex((d) => d.boss === trainData().after);
-/** The dungeons played again after the clear: the two after the pick (发条矿场, 黄铜大厅). */
-export const REPLAY = DEFAULT_DATA.dungeons.map((_, i) => i).filter((i) => i > PICK_AFTER);
+/** The dungeon after which the 训练场 opens (灰烬林: `train.after` is its boss); no 拜师 there yet (SPEC M3.6 5.). */
+export const TRAIN_AFTER = DEFAULT_DATA.dungeons.findIndex((d) => d.boss === trainData().after);
+/** The dungeons played again after 拜师: the two after the 训练场 opens (发条矿场, 黄铜大厅). */
+export const REPLAY = DEFAULT_DATA.dungeons.map((_, i) => i).filter((i) => i > TRAIN_AFTER);
 
 /** Every slot: the highest item level the hero can wear, then the highest grade, then the most enhanced (SPEC M3.5 15.). */
 export function wearBest(): void {
@@ -119,15 +120,21 @@ function play(seed: number, d: number, tag: number, maxAttempts = 8): Row {
 
 /** Most replays for one entry level before giving up (the sim reports it, the checks fail). */
 const MAX_GRIND = 6;
+export interface Playthrough {
+  rows: Row[]; replays: Row[]; grind: Row[];
+  /** With a branch: 黄铜大厅 replayed to reach the 拜师 level, and the level (+ share of the bar) at 拜师 (NaN: never picked). */
+  pickGrind: Row[]; pickLv: number;
+}
 /**
  * The first clears (`rows`), the replays for entry levels (`grind`, in order) and, with a branch, the replays of
- * 发条矿场 and 黄铜大厅 (`replays`).
+ * 黄铜大厅 up to the 拜师 level (`pickGrind`) and of 发条矿场 and 黄铜大厅 after 拜师 (`replays`).
  */
-export function playthrough(seed: number, branch: BranchId | null = null): { rows: Row[]; replays: Row[]; grind: Row[] } {
+export function playthrough(seed: number, branch: BranchId | null = null): Playthrough {
   W.D = clone(DEFAULT_DATA); Object.assign(save, newSave());
   for (const k in inp.held) inp.held[k] = false;
   bot.guard = false; setBranch(null);
-  const rows: Row[] = [], replays: Row[] = [], grind: Row[] = [];
+  const rows: Row[] = [], replays: Row[] = [], grind: Row[] = [], pickGrind: Row[] = [];
+  let pickLv = NaN;
   for (let d = 0; d < W.D.dungeons.length; d++) {
     // below the entry level: replay the highest dungeon that can be entered until it is reached (BACKLOG 61)
     let n = 0;
@@ -139,9 +146,14 @@ export function playthrough(seed: number, branch: BranchId | null = null): { row
     const r = play(seed, d, 0); r.lvReplays = n; r.pre = pre; rows.push(r);
     if (!r.ok) break;
     bestGear();
-    if (branch && d === PICK_AFTER) setBranch(branch); // 拜师 in the 训练场
+    if (branch && d === pickAfter()) {
+      // 拜师 in the 训练场 at level `pick.lv`; below it, 黄铜大厅 again first (SPEC M3.6 5.)
+      let k = 0;
+      while (save.lv < trainData().pick.lv && k < MAX_GRIND) { k++; pickGrind.push(play(seed, d, 40 + k)); bestGear(); }
+      if (save.lv >= trainData().pick.lv) { pickLv = save.lv + save.exp / need(save.lv); setBranch(branch); }
+    }
   }
-  if (branch && rows.every((r) => r.ok)) for (const d of REPLAY) { replays.push(play(seed, d, 50)); bestGear(); }
+  if (branch && save.branch === branch) for (const d of REPLAY) { replays.push(play(seed, d, 50)); bestGear(); }
   bot.guard = true; fixSeed(null); setBranch(null);
-  return { rows, replays, grind };
+  return { rows, replays, grind, pickGrind, pickLv };
 }
