@@ -147,7 +147,7 @@ function dotHit(e: Mon, k: DotKind, f: FxEntry): void {
   e.burns = (e.burns ?? 0) + 1;
   if (e.burns < W.D.status.burn.breakAt) return;
   e.burns = 0;
-  if (afflict(e, 'break', f.src)) burst(e.x, e.y, e.z + e.h * 0.6, 8, '#b08d57', 90, 0.45, 2); // dark-gold shards (docs/ART.md 炎魂阵的破甲)
+  if (afflict(e, 'break', f.src)) burst(e.x, e.y, e.z + e.h * 0.6, 14, '#b08d57', 110, 0.7, 3); // dark-gold shards (docs/ART.md 炎魂阵的破甲)
 }
 
 /** Remaining seconds per ailment (state().monsters[].fx). */
