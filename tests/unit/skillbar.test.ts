@@ -98,7 +98,7 @@ describe('整理', () => {
 
   it('every 转职 lays the bar out again, the other branch\'s skills come off', () => {
     fresh({ cleared: 2 }); save.bar = [null, null, null, 'arc', 'rise', ...nulls(9)];
-    setBranch('rune'); expect(save.bar).toEqual(['rise', 'meteor', 'spin', 'arc', 'iceCircle', 'requiem', ...nulls(8)]);
+    setBranch('rune'); expect(save.bar).toEqual(['rise', 'meteor', 'spin', 'arc', 'iceCircle', 'possess', ...nulls(8)]); // 莫甘 teaches 降灵 (BACKLOG 91)
     setBranch('saint'); expect(save.bar).toEqual(['rise', 'meteor', 'spin', 'arc', 'draw', 'rift', ...nulls(8)]);
   });
 });

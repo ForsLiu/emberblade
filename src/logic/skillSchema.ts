@@ -15,6 +15,8 @@ export const SkillFrom = z.union([
   z.object({ start: z.literal(true) }).strict(), z.object({ level: z.number().int().min(1) }).strict(), z.object({ core: z.string().min(1) }).strict(),
   z.object({ master: z.string().min(1) }).strict(), z.object({ ch2: z.string().min(1) }).strict()]);
 export const Skill = SkillSpec.extend({
+  /** Physical or magic; a skill that hurts nobody (降灵, 换剑: `ways` empty) writes none (SPEC M3.6 数据改动). */
+  type: SkillSpec.shape.type.optional(),
   school: z.enum(SCHOOLS), cat: z.enum(CATS), from: SkillFrom,
   /** Every skill writes its 霸体 and 无敌 windows (docs/PILLARS.md 状态提示): false / null when it has none. */
   armor: z.union([z.boolean(), z.tuple([num, num])]), inv: z.tuple([num, num]).nullable(),
@@ -55,6 +57,14 @@ export const Skill = SkillSpec.extend({
     inv: z.tuple([num, num]), throw: z.object({ knock: num, stun: num }), whiff: z.object({ dur: num.positive(), cd: num.min(0) }),
     /** Each mouthful's hit (knockback, hit-stun, hit-stop); a lifted enemy's hit-stun kept at least `holdStun`; held at least `minDx` px in front. */
     sip: z.object(hitFields), holdStun: num.positive(), minDx: num.min(0) }).optional(),
+  /**
+   * 降灵 (BACKLOG 91, SPEC M3.6 8.): at `t` s it takes in the last circle still on the ground and gives `time` s of the
+   * buff for its kind (信仰 lengthens it and makes it stronger): 冰 `taken` less damage taken and `slowOnHit` slow layers
+   * per sword hit; 炎 attack speed +`aspd` and a burn per sword hit; 瘟 poison per sword hit and `mpOnHit` MP back.
+   */
+  absorb: z.object({ t: num, time: num.positive(),
+    ice: z.object({ taken: prob, slowOnHit: num.int().min(0) }).strict(), fire: z.object({ aspd: num.min(0), burnOnHit: z.boolean() }).strict(),
+    plague: z.object({ poisonOnHit: z.boolean(), mpOnHit: num.min(0) }).strict() }).strict().optional(),
   /**
    * 暴走 (BACKLOG 90, SPEC M3.6 7.): at `t` s every enemy within `range` px ahead or behind and `depth` px of the row is
    * pulled toward `stop` px in front of the hero, sliding there over `slide` s (at most `dist` px; an elite × `elite`, a boss × `boss`) and hit for `mult`

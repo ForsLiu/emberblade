@@ -22,6 +22,7 @@ import { weaponLv } from './logic/gear';
 import { chargeNow } from './logic/draw';
 import { drainBuff } from './logic/drain';
 import { frenzyBuff } from './logic/frenzy';
+import { possessBuff } from './logic/possess';
 import { heroStats, type MainStat, type Stats } from './logic/heroStats';
 import { startGame, toTitle } from './ui/overlays';
 import { sceneAct, toTown } from './ui/scenes';
@@ -92,7 +93,8 @@ function state() {
     // BACKLOG 87: 拔刀术 being charged (seconds held, 0–1 filled, slashes in the sheath), null when not charging
     charge: ((c) => (c ? { t: c.t, p: c.p, stored: c.stored } : null))(chargeNow()),
     // BACKLOG 88: buffs on the hero and their seconds left (夺血's strength: `drainStr`), null when off
-    buffs: { drainStr: ((b) => (b ? { left: b.left, str: b.str } : null))(drainBuff()), frenzy: ((b) => (b ? { left: b.left, dmg: b.dmg, spd: b.aspd, def: b.def } : null))(frenzyBuff()) },
+    buffs: { drainStr: ((b) => (b ? { left: b.left, str: b.str } : null))(drainBuff()), frenzy: ((b) => (b ? { left: b.left, dmg: b.dmg, spd: b.aspd, def: b.def } : null))(frenzyBuff()),
+      possess: ((b) => (b ? { kind: b.kind, left: b.left } : null))(possessBuff()) }, // BACKLOG 91
     circles: circles.map((c) => ({ kind: c.kind, x: Math.round(c.x), y: Math.round(c.y), life: c.life })), // BACKLOG 47: 灵阵师's circles, oldest first
     // BACKLOG 37: the gate scene 「请帖」 (progress, the banner pole, the letter, everyone standing there with their facing)
     gate: game.gate ? { ...game.gate, ...gateCast() } : null,

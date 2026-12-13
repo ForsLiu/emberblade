@@ -17,7 +17,7 @@ import type { Hero } from '../logic/types';
 import { heroLv, maxLv, need, skillLv } from '../logic/level';
 import { heroName } from '../logic/story';
 import { branchName, skillSpec } from '../logic/branch';
-import { drawCircleHud } from './rune';
+import { drawCircleHud, drawPossessHud } from './rune';
 import { drawChainHud } from './saint';
 import { drawBuffHud, drawFrenzyHud } from './blood';
 import { cdText } from '../logic/skillKey';
@@ -48,9 +48,9 @@ export function drawHUD(): void {
   // 剑圣: one sword per 连斩心得 stack (BACKLOG 48), ×N after six of them (BACKLOG 81)
   const swords = drawChainHud(112, 35.5); if (swords.more) T(fmt(TXT.hudCount, { count: swords.more }), swords.x, 35.5, 5, '#fff6d8', 'left', 800);
   // the hero's buffs (BACKLOG 88, docs/ART.md 主角身上的增益): right of the rings and swords
-  // 暴走 first (BACKLOG 90), then 夺血's strength; each icon with its whole seconds after it
+  // 暴走 first (BACKLOG 90), then 夺血's strength, then 降灵 (BACKLOG 91); each icon with its whole seconds after it
   let bx = Math.max(rings.x + (rings.more ? 14 : 0), swords.x + (swords.more ? 14 : 0)) + 6;
-  for (const icon of [drawFrenzyHud, drawBuffHud]) {
+  for (const icon of [drawFrenzyHud, drawBuffHud, drawPossessHud]) {
     const bs = icon(bx, 34); if (bs === null) continue;
     const txt = String(bs); T(txt, bx + 5, 34.5, 5, '#efe6d8', 'left', 800); bx += 9 + cx.measureText(txt).width / S + 3;
   }

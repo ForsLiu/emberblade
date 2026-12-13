@@ -6,6 +6,7 @@ import { isElite, statusOf } from './status';
 import { faithPower, faithTime, heroDot } from './damage';
 import { fixedHit } from './ways';
 import { burst } from './fx';
+import { branchTally } from './stats';
 import type { Ailment } from './data';
 import type { Mon } from './types';
 
@@ -58,6 +59,7 @@ export function afflict(e: Mon, k: Ailment, src: string, secs?: number): boolean
   if (old) { Object.assign(old, { time: old.age + time, src, per: tickDmg(e, k as DotKind, src), pow: faithPower(fai) }); return true; }
   (e.fx ??= {})[k] = { time, age: 0, n: 0, src, per: dot ? tickDmg(e, k, src) : 0, pow: faithPower(fai) };
   if (k === 'bind' && (e.z > 0 || e.state === 'air')) delete e.fx.bind;
+  if (k === 'freeze') branchTally.freezes++; else if (k === 'break') branchTally.breaks++; // BACKLOG 91
   return !!e.fx[k];
 }
 

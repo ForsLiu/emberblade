@@ -98,7 +98,7 @@ describe('the 拜师 panel', () => {
 
   it('the panel lists what each master teaches now (BACKLOG 85: not 裂骨斩, 冰魂阵, 瞬刃, which the levels teach)', () => {
     expect(pickSkills('blood')).toEqual(['暴走']);
-    expect(pickSkills('rune')).toEqual(['镇魂斩']);
+    expect(pickSkills('rune')).toEqual(['降灵']); // BACKLOG 91
     expect(pickSkills('saint')).toEqual(['裂空波']);
     expect(save.branch).toBeNull();
   });

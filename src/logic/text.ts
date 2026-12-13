@@ -41,7 +41,8 @@ export const TextSchema = z.object({
    */
   /** Skill info (BACKLOG 77, docs/STORY.md M3.5 用的文案·技能信息): line templates with Chinese {placeholders}, the part names, the touch hint. */
   tip: z.object({
-    head: s, common: s, phys: s, mag: s, fromStart: s, fromLevel: s, fromCore: s, fromMaster: s, one: s, many: s, note: s,
+    /** The head line (docs/STORY.md M3.6 技能信息): school · category · type; a skill that hurts nobody has no type. */
+    head: s, headNoType: s, cats: z.object({ sword: s, circle: s, other: s }), common: s, phys: s, mag: s, fromStart: s, fromLevel: s, fromCore: s, fromMaster: s, one: s, many: s, note: s,
     dot: s, dots: z.object({ bleed: s, burn: s, poison: s }), mp: s, hp: s, hpFloor: s, cd: s, armor: s, armorAll: s, inv: s, invAll: s,
     parts: z.object({ hit: s, hits: s, slam: s, slamWave: s, erupt: s, detonate: s, drain: s, roar: s }),
     lowHpMax: s, lowHpNow: s, heal: s, slowTick: s, slowLayer: s, freezeAt: s, breakAt: s, circle: s, inBuff: s, detonate: s, blade: s, bladeRule: s, bladeNow: s, touch: s, aspd: s,
@@ -51,6 +52,8 @@ export const TextSchema = z.object({
     drainHeal: s, drainStr: s, drainBoss: s, drainWhiff: s, invGrab: s, otherBranch: s,
     /** 暴走 (BACKLOG 90): the time and "deal more", the three speeds, the drain per second and the defense cut, the floor. */
     frenzyDmg: s, frenzySpd: s, frenzyDrain: s, frenzyFloor: s,
+    /** 降灵 (BACKLOG 91): how long the buff stays, one line per circle kind, none without a circle. */
+    possessTime: s, possessIce: s, possessFire: s, possessPlague: s, possessNeed: s,
   }),
   /** 被动的信息 (BACKLOG 89, docs/STORY.md M3.6 被动的信息): the second line, the last line, each passive's lines by its name ({百分比}, {秒} filled in order). */
   passive: z.object({ head: s, other: s, lines: z.record(s, z.array(s).min(1)) }),

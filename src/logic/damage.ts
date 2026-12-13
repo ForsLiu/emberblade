@@ -12,6 +12,7 @@ import { chainUp } from './saint';
 import { takesPassives } from './branch';
 import { drainStrUp } from './drain';
 import { frenzyDef, frenzyUp } from './frenzy';
+import { possessTaken } from './possess';
 import { bossOf } from './rooms';
 import { monHit } from './level';
 import type { Attacker, Mon } from './types';
@@ -87,9 +88,12 @@ export const plainDmg = (mult: number, type: 'phys' | 'mag', up: number): number
 /** Whether a monster attack is magic: a boss move with `mag`, or a projectile carrying it. */
 const isMag = (a: Attacker): boolean => a.mag ?? ('bid' in a && !!(a as Mon).bid ? !!bossOf(a as Mon).attacks[(a as Mon).mv]?.mag : false);
 
-/** A monster hit on the hero: monster attack, main 1, no crit, no "deal more", the hero's defense against the monster's level. */
+/**
+ * A monster hit on the hero: monster attack, main 1, no crit, no "deal more", the hero's defense against the monster's level;
+ * 降灵's 冰 (BACKLOG 91) takes its share off the multiplier.
+ */
 export function monTerms(a: Attacker, mult: number, t: { kind?: string; pdef?: number; mdef?: number } | null = W.hero): DmgTerms {
-  return { mult, atk: a.atk ?? 0, main: 1, crit: 1, up: 0, def: t ? defOf(t, isMag(a)) : 0, lv: a.lv ?? 1 };
+  return { mult: t?.kind === 'hero' ? mult * (1 - possessTaken()) : mult, atk: a.atk ?? 0, main: 1, crit: 1, up: 0, def: t ? defOf(t, isMag(a)) : 0, lv: a.lv ?? 1 };
 }
 
 const F = () => W.D.growth.faith;

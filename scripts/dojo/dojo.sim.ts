@@ -30,7 +30,7 @@ it('修炼场 sequence bot table', () => {
   for (let i = 0; i < seconds * 600 && !done; i++) tick(STEP);
   expect(done).toBe(true);
   const x = dojoExport(), gear = Object.values(x.gear).map((g) => g?.name ?? '-').join(' / ');
-  const T = TXT.dojo, name = (k: string): string => (isSkillKey(k) || k === 'ghost' ? moveName(k) : k);
+  const T = TXT.dojo, name = (k: string): string => (isSkillKey(k) ? moveName(k) : k);
   const lines = [
     `序列 \`${seq.join(',')}\`，木桩 ${post}，种子 ${seed}，跳过 ${x.skipped} 次`, '',
     '| 分支 | 等级 | 装备 | 时长(秒) | 总伤害 | 每秒伤害 | 最长连段 | 最大一击 |', '|---|---|---|---|---|---|---|---|',

@@ -16,6 +16,7 @@ import type { Hero, Mon } from './types';
 import { STEP } from './consts';
 import { heroSpeeds, topRate } from './pace';
 import { chargeNow, isCharge } from './draw';
+import { castable } from './possess';
 
 /** `draw:0.5` (BACKLOG 87): a skill held to charge (拔刀术) for that many seconds before it is let go. */
 export type SeqStep = 'atk' | 'dash' | 'air' | 'back' | SkillKey | `wait:${number}` | `${SkillKey}:${number}`;
@@ -111,7 +112,7 @@ export function runStep(dt: number): void {
   if (slot >= 0 || isSkillKey(s)) {
     // a skill not learned, below its level, off the bar (BACKLOG 83), cooling down or short of MP is skipped
     const k: SkillKey = sid ?? '', sk = skillSpec(k);
-    if (!sk || !knows(k) || !inBar(k) || (h.cds[k] ?? 0) > 0 || h.mp < sk.mp) { dojoSkip(); next(r); return; }
+    if (!sk || !knows(k) || !inBar(k) || (h.cds[k] ?? 0) > 0 || h.mp < sk.mp || !castable(k)) { dojoSkip(); next(r); return; } // 降灵 with no circle (BACKLOG 91)
     s = k;
   }
   if (Math.abs(p.x - h.x) > B().near || Math.abs(p.y - h.y) > B().depth) { if (FREE.includes(h.state)) r.phase = 'walk'; return; }
