@@ -15,8 +15,8 @@ test('d: skill bar — H casts the H slot, Shift+H the boxes, Ctrl casts its slo
   await page.goto('./?dev&dojo&branch=blood');
   await page.waitForFunction(() => !!window.__game?.game.dojo);
   await page.evaluate(() => { window.__game.dojo.set({ hero: { infMp: true, learnAll: true } }); });
-  // 整理: the four common skills, then the branch's two
-  expect(await page.evaluate(() => window.__game.bar())).toEqual(['rise', 'meteor', 'spin', 'arc', 'cleave', 'bloodRush', ...Array(8).fill(null)]);
+  // 整理: the four common skills, then the branch's three (夺血 since BACKLOG 88)
+  expect(await page.evaluate(() => window.__game.bar())).toEqual(['rise', 'meteor', 'spin', 'arc', 'cleave', 'drain', 'bloodRush', ...Array(7).fill(null)]);
 
   // Shift+H: the hit boxes, no skill
   await page.keyboard.down('Shift'); await page.keyboard.press('KeyH'); await page.keyboard.up('Shift');
