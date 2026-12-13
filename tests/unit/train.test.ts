@@ -119,7 +119,7 @@ describe('trying a master', () => {
     expect(knows('cleave')).toBe(true); expect(knows('frenzy')).toBe(true);
     expect(barNow()[empty]).toBe('frenzy'); expect(barNow().filter((_k, i) => i !== empty)).toEqual(own.filter((_k, i) => i !== empty));
     expect(save.bar).toEqual(own); // the hero's own layout is untouched
-    for (const k of ['requiem', 'rift'] as SkillKey[]) expect(knows(k), k).toBe(false); // the other masters'
+    for (const k of ['possess', 'rift'] as SkillKey[]) expect(knows(k), k).toBe(false); // the other masters'
     expect(cast('iceCircle')).toBe('iceCircle'); expect(barNow()).toContain('draw'); // the hero's own bar: still there
     Object.assign(hero(), { state: 'idle', move: null, mkey: null }); away();
     expect(game.train!.near).toBeNull(); expect(save.branch).toBeNull(); expect(knows('frenzy')).toBe(false);
@@ -127,7 +127,7 @@ describe('trying a master', () => {
     // a full bar: the lent skill sits over Alt for a while
     save.bar = own.map((k, i) => k ?? (['rise', 'arc', 'cleave', 'iceCircle', 'draw', 'meteor', 'spin'] as SkillKey[])[i % 7]);
     save.bar = save.bar.map((k, i, a) => (a.indexOf(k) === i ? k : null)); while (save.bar.includes(null)) save.bar[save.bar.indexOf(null)] = 'meteor';
-    standBy('morgan'); expect(barNow()[13]).toBe('requiem'); away(); expect(barNow()[13]).toBe(save.bar[13]);
+    standBy('morgan'); expect(barNow()[13]).toBe('possess'); away(); expect(barNow()[13]).toBe(save.bar[13]);
     standBy('katherine', -100); expect(save.branch).toBe('saint'); // within 110 px on the left side too
     standBy('katherine', -115); expect(save.branch).toBeNull();
   });
@@ -145,8 +145,9 @@ describe('trying a master', () => {
     expect(cast('frenzy')).toBe('frenzy');
     expect(h.mp).toBeLessThan(1); expect(h.hp).toBe(hp); // MP only regenerates
     expect(h.cds.frenzy).toBeCloseTo(skillSpec('frenzy')!.cd * 0.25, 6);
-    run(1); standBy('morgan'); h.mp = 0;
-    expect(cast('requiem')).toBe('requiem'); expect(h.cds.requiem).toBeCloseTo(skillSpec('requiem')!.cd * 0.25, 6);
+    // 降灵 (BACKLOG 91) takes a circle in: one is laid first (冰魂阵 costs as usual), then 降灵 is free
+    run(1); standBy('morgan'); h.mp = h.maxMp; cast('iceCircle'); run(0.5); h.mp = 0;
+    expect(cast('possess')).toBe('possess'); expect(h.cds.possess).toBeCloseTo(skillSpec('possess')!.cd * 0.25, 6);
     // base skills and the basic branch skills cost as usual (SPEC M3.6 5.: only the master's skill is lent)
     for (const k of ['rise', 'iceCircle'] as SkillKey[]) {
       h.mp = h.maxMp; h.state = 'idle'; h.move = null; h.mkey = null; run(1);

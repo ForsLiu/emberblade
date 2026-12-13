@@ -1,19 +1,20 @@
-// 灵阵师 (BACKLOG 47, SPEC M3 6.): circles on the ground and 剑灵附体. A circle is a thing of its own (kind, place, time
+// 灵阵师 (BACKLOG 47, SPEC M3 6.): circles on the ground. A circle is a thing of its own (kind, place, time
 // left): it is laid in front of the hero, hits the enemies inside as it lands (起阵), puts its ailment on them every tick,
 // blinks out at the end (no cap on how many, BACKLOG 81). Anyone with a circle skill lays them (BACKLOG 86); only a
 // 灵阵师 deals more damage standing in any circle.
-// 镇魂斩 blows up every circle at once. 剑灵附体 adds a ghost slash to 重劈. All numbers come from data/branches.json.
+// 镇魂斩 blows up every circle at once; 降灵 (logic/possess.ts) takes the last one in. 剑灵附体 left in BACKLOG 91 (M5 makes
+// it a set bonus). All numbers come from data/circles.json, data/skills.json and data/branches.json.
 import { ROOM, inert } from './consts';
 import { clamp } from './util';
-import { game, save, W } from './state';
-import { arcFx, burst, dbgBox } from './fx';
-import { boxHit, hitTarget } from './combat';
+import { save, W } from './state';
+import { burst } from './fx';
+import { hitTarget } from './combat';
 import { afflict } from './afflict';
 import { branchData, skillSpec } from './branch';
 import { branchTally } from './stats';
 import { inEllipse, type Ellipse } from './zones';
 import { bigOf } from './pace';
-import type { Ailment, SkillKey, SkillSpec, GhostSpec, HitSpec } from './data';
+import type { Ailment, SkillKey, SkillSpec, HitSpec } from './data';
 import type { Hero, Mon } from './types';
 
 export type CircleKind = NonNullable<SkillSpec['circle']>['kind'];
@@ -23,20 +24,16 @@ export interface Circle extends Ellipse { kind: CircleKind; life: number; max: n
 /** The circles in the room, oldest first. */
 export const circles: Circle[] = [];
 /** A new run, room or 一键复位: no circles. */
-export function resetRune(): void { circles.length = 0; ghost.until = -1; }
+export function resetRune(): void { circles.length = 0; }
 
 /** The circle shape (data/circles.json): the same for everyone (BACKLOG 86). */
 const core = () => W.D.circles;
 
 /** Moments of a move already done, kept in `hitDone` next to the hit indexes (which are 0 and up). */
-const LAID = -1, BLOWN = -2, GHOST = -3;
+const LAID = -1, BLOWN = -2;
 
 /** Enemies whose feet are inside ellipse `z`. */
 const inside = (z: Ellipse): Mon[] => W.ents.filter((e) => !e.dead && !inert(e.kind) && inEllipse(z, e.x, e.y));
-
-/** Until when (game time) the left-arm runes glow after 剑灵附体 (drawn in render/heroSprite.ts). */
-const ghost = { until: -1 };
-export const ghostFlare = (): boolean => game.atime < ghost.until;
 
 /** HUD (BACKLOG 81): how many rings to draw for the circles on the ground (at most `hud`), and the count to write after them when there are more (else 0). */
 export function circleHud(): { rings: number; more: number } {
@@ -73,22 +70,9 @@ function blowUp(h: Hero, k: SkillKey, d: HitSpec & { scale: number }): void {
   }
 }
 
-/** 剑灵附体: a ghost slash past the sword's reach, counted as `ghost`. */
-function ghostSlash(h: Hero, g: GhostSpec): void {
-  dbgBox(h, g.box, 0.16); ghost.until = game.atime + 0.3;
-  arcFx(h.x + h.face * 4, h.y, h.z + 22, h.face, 44, -2.3, 1.3, CIRCLE_COL.ice, 0.24, 4);
-  for (const m of W.ents) if (!m.dead && boxHit(h, g.box, m) && hitTarget(h, m, g, h.x, 'ghost')) branchTally.ghostHits++;
-}
-
-/** Per step of a hero move `t` s in: 剑灵附体 on 重劈, and a skill's circle or detonation at its moment. */
+/** Per step of a hero move `t` s in: a skill's circle or detonation at its moment. */
 export function runeMove(h: Hero, t: number): void {
   const k = h.mkey; if (!k) return;
-  if (k === 'atk3') {
-    if (save.branch !== 'rune') return;
-    const g = branchData()?.core?.ghost;
-    if (g && !h.hitDone.has(GHOST) && t >= g.t) { h.hitDone.add(GHOST); ghostSlash(h, g); }
-    return;
-  }
   const s = skillSpec(k);
   if (s?.circle && !h.hitDone.has(LAID) && t >= s.circle.t) { h.hitDone.add(LAID); lay(h, k, s.circle); }
   if (s?.detonate && !h.hitDone.has(BLOWN) && t >= s.detonate.t) { h.hitDone.add(BLOWN); blowUp(h, k, s.detonate); }
@@ -114,3 +98,6 @@ export function runeUp(): number {
 
 /** How many circles hold at least one enemy (the bot's 镇魂斩 rule). */
 export const filledCircles = (): number => circles.filter((c) => inside(c).length > 0).length;
+
+/** 降灵 (BACKLOG 91): the circle laid last that is still on the ground, taken off the ground (null when there is none). */
+export const takeLast = (): Circle | null => circles.pop() ?? null;

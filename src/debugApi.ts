@@ -22,6 +22,7 @@ import { weaponLv } from './logic/gear';
 import { chargeNow } from './logic/draw';
 import { drainBuff } from './logic/drain';
 import { frenzyBuff } from './logic/frenzy';
+import { possessBuff } from './logic/possess';
 import { heroStats, type MainStat, type Stats } from './logic/heroStats';
 import { startGame, toTitle } from './ui/overlays';
 import { sceneAct, toTown } from './ui/scenes';
@@ -92,7 +93,8 @@ function state() {
     // BACKLOG 87: 拔刀术 being charged (seconds held, 0–1 filled, slashes in the sheath), null when not charging
     charge: ((c) => (c ? { t: c.t, p: c.p, stored: c.stored } : null))(chargeNow()),
     // BACKLOG 88: buffs on the hero and their seconds left (夺血's strength: `drainStr`), null when off
-    buffs: { drainStr: ((b) => (b ? { left: b.left, str: b.str } : null))(drainBuff()), frenzy: ((b) => (b ? { left: b.left, dmg: b.dmg, spd: b.aspd, def: b.def } : null))(frenzyBuff()) },
+    buffs: { drainStr: ((b) => (b ? { left: b.left, str: b.str } : null))(drainBuff()), frenzy: ((b) => (b ? { left: b.left, dmg: b.dmg, spd: b.aspd, def: b.def } : null))(frenzyBuff()),
+      possess: ((b) => (b ? { kind: b.kind, left: b.left } : null))(possessBuff()) }, // BACKLOG 91
     circles: circles.map((c) => ({ kind: c.kind, x: Math.round(c.x), y: Math.round(c.y), life: c.life })), // BACKLOG 47: 灵阵师's circles, oldest first
     // BACKLOG 37: the gate scene 「请帖」 (progress, the banner pole, the letter, everyone standing there with their facing)
     gate: game.gate ? { ...game.gate, ...gateCast() } : null,
@@ -191,6 +193,11 @@ export function installDebugApi(win: { __game?: unknown }): void {
     dojo: {
       enter(opts: { learnAll?: boolean } = {}): void { enterDojo(!!opts.learnAll); },
       leave(): void { leaveDojo(); },
+      /** BACKLOG 91: puts a circle of `kind` straight on the ground at the hero's feet (瘟魂阵's skill comes in BACKLOG 95), for 降灵 to take in. */
+      circle(kind: 'ice' | 'fire' | 'plague'): void {
+        const h = W.hero, C = W.D.circles; if (!h) return;
+        circles.push({ kind, x: h.x, y: h.y, rx: C.rx, ry: C.ry, life: C.life, max: C.life, tick: C.tick, src: 'iceCircle', status: ({ ice: 'slow', fire: 'burn', plague: 'poison' } as const)[kind] });
+      },
       post(cfg: Partial<PostCfg> = {}): number { const id = addPost(cfg); syncDojo(); return id; },
       set(p: { sel?: number; post?: Partial<PostCfg>; hero?: Partial<DojoHero>; gear?: Partial<Record<Slot, number>>; wlv?: number; lv?: number; main?: Partial<Record<MainStat, number | null>>; attrs?: Partial<Stats>; clearAttrs?: boolean } = {}): void {
         if (p.sel !== undefined) selectPost(p.sel);

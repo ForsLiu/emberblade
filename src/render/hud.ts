@@ -17,7 +17,8 @@ import type { Hero } from '../logic/types';
 import { heroLv, maxLv, need, skillLv } from '../logic/level';
 import { heroName } from '../logic/story';
 import { branchName, skillSpec } from '../logic/branch';
-import { drawCircleHud } from './rune';
+import { drawCircleHud, drawPossessHud } from './rune';
+import { castable } from '../logic/possess';
 import { drawChainHud } from './saint';
 import { drawBuffHud, drawFrenzyHud } from './blood';
 import { cdText } from '../logic/skillKey';
@@ -48,9 +49,9 @@ export function drawHUD(): void {
   // 剑圣: one sword per 连斩心得 stack (BACKLOG 48), ×N after six of them (BACKLOG 81)
   const swords = drawChainHud(112, 35.5); if (swords.more) T(fmt(TXT.hudCount, { count: swords.more }), swords.x, 35.5, 5, '#fff6d8', 'left', 800);
   // the hero's buffs (BACKLOG 88, docs/ART.md 主角身上的增益): right of the rings and swords
-  // 暴走 first (BACKLOG 90), then 夺血's strength; each icon with its whole seconds after it
+  // 暴走 first (BACKLOG 90), then 夺血's strength, then 降灵 (BACKLOG 91); each icon with its whole seconds after it
   let bx = Math.max(rings.x + (rings.more ? 14 : 0), swords.x + (swords.more ? 14 : 0)) + 6;
-  for (const icon of [drawFrenzyHud, drawBuffHud]) {
+  for (const icon of [drawFrenzyHud, drawBuffHud, drawPossessHud]) {
     const bs = icon(bx, 34); if (bs === null) continue;
     const txt = String(bs); T(txt, bx + 5, 34.5, 5, '#efe6d8', 'left', 800); bx += 9 + cx.measureText(txt).width / S + 3;
   }
@@ -103,7 +104,8 @@ function skillCell(hero: Hero, i: number, k: SkillKey | null, x: number, y: numb
   const w = cellW(i), sk = k && learned(k) ? skillSpec(k) : undefined, label = W.D.skillbar.labels[i] ?? '';
   R(x, y, w, CELL, 'rgba(14,16,36,.86)');
   if (!k || !sk) { frame(x, y, w, '#3a3344'); return; }
-  const low = !lvPass(k), lack = low || hero.mp < sk.mp, cd = hero.cds[k] || 0;
+  // 降灵 with no circle out (BACKLOG 91) is dimmed like a skill short of MP
+  const low = !lvPass(k), lack = low || hero.mp < sk.mp || !castable(k), cd = hero.cds[k] || 0;
   hudInfo.keyRects[k] = { x: view.left + x * view.css, y: view.topPx + y * view.css, w: w * view.css, h: CELL * view.css }; // the skill info's hover (BACKLOG 77)
   frame(x, y, w, low ? '#3a3344' : lack ? '#7a3030' : '#8a7444');
   T(label, x + 1.5, y + 3.5, 3.8, low ? '#8f8296' : '#ffb347', 'left', 900);

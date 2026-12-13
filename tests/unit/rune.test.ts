@@ -1,5 +1,5 @@
 // BACKLOG 47 (SPEC M3 6.): 灵阵师 — circles (no cap since BACKLOG 81, each goes when its 10 s are up; 起阵 on landing; their ailment
-// every 0.5 s; ×1.15 damage while the hero stands in any of them, not stacking), 剑灵附体 (a ghost slash on 重劈 only),
+// every 0.5 s; ×1.15 damage while the hero stands in any of them, not stacking), no 剑灵附体 any more (BACKLOG 91),
 // 冰魂阵 (a slow layer per tick, five freeze: BACKLOG 86, tests/unit/ailments86.test.ts) and 镇魂斩 (blows up every circle; an enemy in two takes two).
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { STEP } from '../../src/logic/consts';
@@ -24,6 +24,8 @@ import type { Mon } from '../../src/logic/types';
 
 function fresh(branch: 'rune' | 'blood' | null = 'rune'): void {
   W.D = clone(DEFAULT_DATA);
+  // BACKLOG 91: 莫甘 teaches 降灵 now and 镇魂斩 comes from 王道关 (修炼场 only); these tests lend it back to 莫甘 to test it
+  W.D.skills.requiem.from = { master: 'morgan' };
   Object.assign(save, newSave(), { branch, cleared: 5, lv: 20 });
   Object.assign(game, { god: false, slowmo: false, frozen: false, stepN: 0, freeSkills: false, showBoxes: false, dungeon: 0 });
   for (const k in inp.held) inp.held[k] = false;
@@ -155,17 +157,13 @@ describe('镇魂斩', () => {
   });
 });
 
-describe('剑灵附体', () => {
-  it('only 重劈 adds the ghost slash (counted as `ghost`), and only for a 灵阵师', () => {
-    const chain = (): void => { mon('slime', 140); hero().inv = 99; inp.held.atk = true; for (let i = 0; i < 90; i++) tick(STEP); inp.held.atk = false; for (let i = 0; i < 30; i++) tick(STEP); };
-    chain();
+describe('剑灵附体 is gone (BACKLOG 91, SPEC M3.6 8.: M5 makes it a set bonus)', () => {
+  it('a 灵阵师 重劈 adds no ghost slash: no `ghost` move, only the chain own hits', () => {
+    mon('slime', 140); hero().inv = 99; inp.held.atk = true; for (let i = 0; i < 90; i++) tick(STEP); inp.held.atk = false; for (let i = 0; i < 30; i++) tick(STEP);
     const s = runStats();
     expect(s.moves.atk3?.uses).toBeGreaterThan(0);
-    expect(s.branch.ghostHits).toBe(s.moves.atk3.uses);
-    expect(s.moves.ghost.name).toBe('剑灵附体');
-    expect(s.moves.ghost.uses).toBe(0);
-    fresh('blood'); chain();
-    expect(runStats().branch.ghostHits).toBe(0); expect(runStats().moves.ghost).toBeUndefined();
+    expect(s.moves.ghost).toBeUndefined(); expect('ghostHits' in s.branch).toBe(false);
+    expect(JSON.stringify(W.D.branches)).not.toContain('ghost');
   });
 });
 

@@ -7,9 +7,10 @@ import { heroStats } from './heroStats';
 import { isSkillKey, takesPassives } from './branch';
 import { rageSpd } from './blood';
 import { frenzySpd } from './frenzy';
+import { possessAspd } from './possess';
 import type { Box, MoveSpec, WaveSpec } from './data';
 
-/** The attack chain (剑圣's swords swap the data, not the key; 剑灵附体 rides on 重劈): attack speed runs the whole move. */
+/** The attack chain (剑圣's swords swap the data, not the key): attack speed runs the whole move. */
 const ATTACKS = new Set(['atk1', 'atk2', 'atk3', 'dash', 'air']);
 export const isAttack = (k: string | null | undefined): boolean => !!k && ATTACKS.has(k);
 
@@ -20,7 +21,8 @@ export const isAttack = (k: string | null | undefined): boolean => !!k && ATTACK
 export interface Speeds { aspd: number; cspd: number; ms: number }
 export function heroSpeeds(key?: string | null): Speeds {
   const s = heroStats(), r = takesPassives(key) ? rageSpd() : 0, f = frenzySpd(); // 暴走 (BACKLOG 90): a buff, every move takes it
-  return { aspd: Math.max(0, s.aspd + r + f.aspd), cspd: Math.max(0, s.cspd + r + f.cspd), ms: Math.max(0, s.ms + f.ms) };
+  // 降灵's 炎 (BACKLOG 91): attack speed, a buff too
+  return { aspd: Math.max(0, s.aspd + r + f.aspd + possessAspd()), cspd: Math.max(0, s.cspd + r + f.cspd), ms: Math.max(0, s.ms + f.ms) };
 }
 
 /** A move as the clock reads it: maybe a branch skill's circle, cut, detonation or a sword's waves. */
@@ -61,7 +63,7 @@ export function realTime(key: string, d: Timed, t: number, sp: Speeds): number {
   return c / pre + Math.max(0, t - c) / post;
 }
 
-/** Skill range: 1 + range for a skill (A–F, Q–G); the attack chain, 剑灵附体, 后跳 and 前滚翻 stay 1. */
+/** Skill range: 1 + range for a skill (A–F, Q–G); the attack chain, 后跳 and 前滚翻 stay 1. */
 export const rangeK = (key: string | null | undefined): number => (key && isSkillKey(key) ? 1 + Math.max(0, heroStats().range) : 1);
 
 /** A box `k` times as big: both front edges, the depth and the top (the bottom stays on the ground). */

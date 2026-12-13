@@ -45,7 +45,7 @@ for (const [tag, vp] of [['d', VIEWPORTS.desktop], ['l', VIEWPORTS.landscape], [
     if (!tap) {
       // BACKLOG 80: skill names on different cards show their info at one place beside the panel, top edges lined up
       const spots: string[] = [];
-      for (const sel of ['#chCards [data-tip="requiem@rune"]', '#chCards [data-tip="rift@saint"]']) { // the master's skill (BACKLOG 85)
+      for (const sel of ['#chCards [data-tip="possess@rune"]', '#chCards [data-tip="rift@saint"]']) { // the master's skill (BACKLOG 85)
         await page.hover(sel);
         await expect.poll(() => page.evaluate(() => window.__game.tip.b)).toBe(sel.includes('rune') ? 'rune' : 'saint');
         const q = await page.evaluate(() => { const b = window.__game.tip.box, p = document.querySelector('#ovChange .panel')!.getBoundingClientRect(); return { b, top: p.top }; });
@@ -60,7 +60,7 @@ for (const [tag, vp] of [['d', VIEWPORTS.desktop], ['l', VIEWPORTS.landscape], [
     await press(page, '#chCards button[data-change="rune"]', tap);
     await expect(page.locator('#ovTown')).toHaveClass(/show/);
     await expect.poll(() => page.evaluate(() => window.__game.save.branch)).toBe('rune');
-    await expect(page.locator('#townNote')).toHaveText('学会：镇魂斩'); // BACKLOG 85: only what the master teaches (冰魂阵 is the level's)
+    await expect(page.locator('#townNote')).toHaveText("学会：降灵"); // BACKLOG 85: only what the master teaches (冰魂阵 is the level's); BACKLOG 91: 降灵
     await page.screenshot({ path: `${SHOTS}/${tag}_change_done.png` });
 
     // the 修炼场: 冰魂阵 on the bar (整理 after the change, BACKLOG 83)

@@ -1,6 +1,6 @@
 // Swordsman branch data (data/branches.json, SPEC M3 3.–7.) as zod schemas; logic/schema.ts puts it into the game data.
 import { z } from 'zod';
-import { num, prob, Box, hitFields, HitSpec, MeleeHit, WaveSpec, AIL } from './schemaBase';
+import { num, prob, HitSpec, MeleeHit, WaveSpec, AIL } from './schemaBase';
 
 export const BRANCH_IDS = ['blood', 'rune', 'saint'] as const;
 /** 剑圣's three swords (SPEC M3 7.); 大剑 is the base moves. */
@@ -14,11 +14,10 @@ export const CircleSkill = z.object({ t: num, kind: z.enum(['ice', 'fire', 'plag
  */
 export const RageTier = z.object({ below: prob, dmg: num.min(1), spd: num.min(0) });
 /**
- * 灵阵师 (BACKLOG 47): `ghost` is 剑灵附体, an extra hit `t` s into 重劈 (atk3); `circle` the shared circle rules — no cap on how many are
+ * 灵阵师 (BACKLOG 47; 剑灵附体 left in BACKLOG 91, M5 makes it a set bonus): `circle` the shared circle rules — no cap on how many are
  * out at once (docs/PILLARS.md 不设上限; the HUD draws at most `hud` rings, then ×N), laid `ahead` px in front, an ellipse `rx` × `ry`, lasting `life` s and blinking the last `blink` s, a status
  * tick every `tick` s, and `inBuff` more damage while the hero stands in any circle (not stacking).
  */
-export const GhostSpec = z.object({ name: z.string().min(1), t: num, box: Box, ...hitFields });
 /** data/circles.json (BACKLOG 83): the circle shape anyone's circle skill lays (it moved out of 灵阵师's core). */
 export const Circles = z.object({ hud: num.int().min(1), ahead: num, rx: num.positive(), ry: num.positive(), life: num.positive(), blink: num.min(0), tick: num.positive() });
 /**
@@ -29,7 +28,7 @@ export const Circles = z.object({ hud: num.int().min(1), ahead: num, rx: num.pos
 export const BladeMove = z.object({ dur: num, cancel: num, lunge: z.tuple([num, num, num]).optional(), hits: z.array(MeleeHit).min(1) });
 export const BladeSet = z.object({ atk1: BladeMove.optional(), atk2: BladeMove.optional(), atk3: BladeMove.optional(), dash: BladeMove.optional(), arc: z.object({ waves: z.array(WaveSpec).min(1) }).optional() });
 export const ChainCore = z.object({ gap: num.positive(), step: num.min(0), life: num.positive(), hud: num.int().min(1) });
-export const BranchCore = z.object({ rage: z.array(RageTier).optional(), leech: prob.optional(), leechCap: prob.optional(), ghost: GhostSpec.optional(), inBuff: num.min(0).optional(),
+export const BranchCore = z.object({ rage: z.array(RageTier).optional(), leech: prob.optional(), leechCap: prob.optional(), inBuff: num.min(0).optional(),
   chain: ChainCore.optional(), blades: z.object({ 大剑: BladeSet, 弯刀: BladeSet, 短剑: BladeSet }).optional() });
 /**
  * Auto-fight rules shared by a branch (SPEC M3 10.): 灵阵师 lays a circle while there are fewer than `circles` (the bot's own

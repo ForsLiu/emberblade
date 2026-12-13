@@ -25,6 +25,7 @@ import { inSpan } from './status';
 import { chargeStep, drawMove, drawTick, isCharge, startCharge } from './draw';
 import { drainMove, drainTick } from './drain';
 import { frenzyMove, frenzyTick } from './frenzy';
+import { castable, possessMove, possessTick } from './possess';
 
 export function startMove(e: Hero, d: MoveSpec | undefined, key: string): void {
   if (!d) return;
@@ -42,6 +43,7 @@ function evade(h: Hero, k: 'back' | 'roll'): void { inp.buf = null; h.backCd = W
 function trySkill(h: Hero, k: SkillKey): boolean {
   // a skill not learned yet, or not on the skill bar (BACKLOG 83), does nothing at all (no 冷却中 note either)
   const sk = skillSpec(k); inp.buf = null; if (!sk || !knows(k) || !inBar(k)) return false;
+  if (!castable(k)) return false; // 降灵 with no circle on the ground (BACKLOG 91): nothing at all, no MP, no cooldown
   if ((h.cds[k] ?? 0) > 0) { note(TXT.noteCooldown); return false; }
   const free = trialFree(k); // 训练场 (BACKLOG 49): trying a master's skill costs no MP and no HP, the cooldown is cut
   if (!free && h.mp < sk.mp) { note(TXT.noteNoMp); return false; }
@@ -113,7 +115,7 @@ function moveStep(e: Hero, d: MoveSpec, mdt: number): void {
   if (inSpan(d.inv, t)) e.inv = Math.max(e.inv, 0.03);
   if (d.hits) for (let i = 0; i < d.hits.length; i++) { const h = d.hits[i]; if (!e.hitDone.has(i) && t >= h.t) { e.hitDone.add(i); slashFx(e, e.mkey, h); bloodSlash(e, e.mkey, h); meleeHits(e, h, false); } }
   if (d.multi && t >= d.multi.from && t <= d.multi.to) { e.multiT -= mdt; if (e.multiT <= 0) { e.multiT = d.multi.every || 0.1; if (!d.multi.once) arcFx(e.x, e.y, e.z + 20, e.face, 30 * bigOf(e), 0, Math.PI * 2 - 0.3, '#ffcf8a', 0.14, 3); const n0 = e.once.size; meleeHits(e, d.multi, true, d.multi.once ? e.once : undefined); healHits(e, e.mkey!, e.once.size - n0); if (random() < 0.5) sfx('swing'); } }
-  runeMove(e, t); saintMove(e, t); drawMove(e, t); drainMove(e, t); frenzyMove(e, t); // 灵阵师 (BACKLOG 47): 剑灵附体, circles, 镇魂斩; 剑圣 (BACKLOG 48): a sword's waves; 拔刀术's cut (BACKLOG 87)
+  runeMove(e, t); saintMove(e, t); drawMove(e, t); drainMove(e, t); frenzyMove(e, t); possessMove(e, t); // 灵阵师 (BACKLOG 47): circles, 镇魂斩; 降灵 (BACKLOG 91); 剑圣 (BACKLOG 48): a sword's waves; 拔刀术's cut (BACKLOG 87)
   if (d.wave && !e.waved && t >= d.wave.t) { e.waved = true; spawnWaveP(e, d.wave); }
   if (d.slam && !e.slammed && t > 0.12 && e.z <= 0) { e.slammed = true; doSlam(e, d.slam); }
   if (t >= d.cancel) heroCancel(e);
@@ -126,7 +128,7 @@ export function updateHero(h: Hero, dt: number): void {
   h.anim += dt; if (h.flash > 0) h.flash -= dt; if (h.inv > 0) h.inv -= dt; if (h.backCd > 0) h.backCd -= dt;
   const cds = h.cds as Record<string, number>;
   for (const k in cds) if (cds[k] > 0) cds[k] = Math.max(0, cds[k] - dt);
-  h.st += dt; bloodTick(h, dt); saintTick(h, dt); drawTick(h, dt); drainTick(h, dt); frenzyTick(h, dt);
+  h.st += dt; bloodTick(h, dt); saintTick(h, dt); drawTick(h, dt); drainTick(h, dt); frenzyTick(h, dt); possessTick(h, dt);
   if (h.dead) { if (h.z <= 0) h.vx *= 0.85; h.vy = 0; return; }
   h.mp = Math.min(h.maxMp, h.mp + heroStats().mpRegen * dt);
   const H = W.D.hero;

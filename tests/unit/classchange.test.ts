@@ -31,20 +31,20 @@ describe('转职 in the test stage', () => {
   });
   it('the skills and the name follow (the same setBranch as the 修炼场)', () => {
     // Lv1: the levels have taught nothing yet (BACKLOG 85), the master's skill comes with the branch
-    changeBranch('rune'); expect(learnedSkills()).toContain('requiem'); expect(save.fresh).toContain('requiem'); expect(save.bar.slice(0, 3)).toEqual(['rise', 'arc', 'requiem']); expect(branchName()).toBe('灵阵师'); // 镇魂斩 new: into `fresh` (BACKLOG 85)
-    changeBranch('blood'); expect(learnedSkills()).toContain('frenzy'); expect(learnedSkills()).not.toContain('requiem'); expect(save.bar.slice(0, 3)).toEqual(['rise', 'arc', 'frenzy']);
+    changeBranch('rune'); expect(learnedSkills()).toContain('possess'); expect(save.fresh).toContain('possess'); expect(save.bar.slice(0, 3)).toEqual(['rise', 'arc', 'possess']); expect(branchName()).toBe('灵阵师'); // 降灵 (BACKLOG 91) new: into `fresh` (BACKLOG 85)
+    changeBranch('blood'); expect(learnedSkills()).toContain('frenzy'); expect(learnedSkills()).not.toContain('possess'); expect(save.bar.slice(0, 3)).toEqual(['rise', 'arc', 'frenzy']);
     // Lv9: 裂骨斩, 冰魂阵, 瞬刃 are known whatever the branch; the 整理 puts only the hero's own on the bar
     save.lv = 9; changeBranch('saint'); expect(learnedSkills()).toEqual(expect.arrayContaining(['cleave', 'iceCircle', 'draw', 'rift']));
     expect(save.bar.slice(0, 4)).toEqual(['rise', 'arc', 'draw', 'rift']);
     changeBranch(null); expect(branchName()).toBe('剑士');
   });
-  it('after 灵阵师 then 血刃, 镇魂斩 left in `fresh` puts up no post once 暴走 is cast (BACKLOG 85)', () => {
+  it('after 灵阵师 then 血刃, 降灵 left in `fresh` puts up no post once 暴走 is cast (BACKLOG 85, 91)', () => {
     changeBranch('rune'); changeBranch('blood');
-    expect(save.fresh).toEqual(['requiem', 'frenzy']);
+    expect(save.fresh).toEqual(['possess', 'frenzy']);
     save.lv = 20; resetRun(); game.dungeon = 0; skipToWave(99); // 暴走 needs Lv20 (SPEC M3.6 5.)
     expect(W.ents.filter((e) => e.kind === 'dummy')).toHaveLength(1); // 暴走 not tried yet
     const h = W.hero!; h.mp = h.maxMp; h.state = 'idle'; press('frenzy'); tick(1 / 60);
-    expect(save.fresh).toEqual(['requiem']);
+    expect(save.fresh).toEqual(['possess']);
     enterRoom(1); skipToWave(99);
     expect(W.ents.filter((e) => e.kind === 'dummy')).toHaveLength(0);
   });

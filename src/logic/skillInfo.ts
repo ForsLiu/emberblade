@@ -18,6 +18,7 @@ import { PEOPLE } from './story';
 import { trialCd, trialFree } from './train';
 import { buffOf, sipHeal, whiffCd } from './drain';
 import { frenzyOf } from './frenzy';
+import { possessOf } from './possess';
 import { holdMax } from './draw';
 import type { BranchId, MoveSpec, SkillKey, SkillSpec } from './data';
 
@@ -128,7 +129,9 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   const type = s.type ?? 'phys', up = mine ? heroUp(null, k) : 0, low = lowHpOf(s, h), dur = s.dur;
   const lines: InfoLine[] = [];
   const push = (text: string | null, col?: InfoLine['col']): void => { if (text) lines.push(col ? { text, col } : { text }); };
-  push(fill(T.head, { 派别: data.school === 'common' ? T.common : W.D.branches[data.school]?.name ?? '', 类型: T[type] }));
+  // school · category · type (docs/STORY.md M3.6 技能信息); a skill that hurts nobody (降灵, 换剑) has no type
+  const head = { 派别: data.school === 'common' ? T.common : W.D.branches[data.school]?.name ?? '', 类别: T.cats[data.cat], 类型: T[type] };
+  push(fill(data.type ? T.head : T.headNoType, head));
   push(fill(TXT.level.need, { 等级: s.lv }));
   push(fromLine(data));
   push(s.desc ?? null, 'say');
@@ -175,6 +178,15 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
     push(fill(T.frenzySpd, { 百分比: num(fz.aspd * 100, 1) }));
     push(fill(T.frenzyDrain, { 百分比: [num((fz.drain / fz.tick) * 100, 1), num(fz.def * 100, 1)] }));
     push(T.frenzyFloor);
+  }
+  // 降灵 (BACKLOG 91): the buff for each circle kind at the hero's 信仰 now, from the same function the fight uses (logic/possess.ts)
+  const ice = possessOf(data, 'ice'), fire = possessOf(data, 'fire'), plague = possessOf(data, 'plague');
+  if (ice && fire && plague) {
+    push(fill(T.possessTime, { 秒: num(ice.time, 1) }));
+    push(fill(T.possessIce, { 百分比: num(ice.taken * 100, 1) }));
+    push(fill(T.possessFire, { 百分比: num(fire.aspd * 100, 1) }));
+    push(fill(T.possessPlague, { 数字: num(plague.mp, 1) }));
+    push(T.possessNeed);
   }
   // costs, cooldown, 霸体 and 无敌
   // trying a master's skill in the 训练场 is free with a shorter cooldown (logic/hero.ts trySkill reads the same two functions)

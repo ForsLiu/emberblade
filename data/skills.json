@@ -93,8 +93,15 @@
     "circle": {"t": 0.16, "kind": "ice", "erupt": {"mult": 1.5, "knock": 30, "lift": 160, "stun": 0.4}, "status": "slow"},
     "bot": {"reach": 120}
   },
+  "possess": {
+    "name": "降灵", "desc": "把最后放下的法阵收到身上。", "school": "rune", "cat": "other", "from": {"master": "morgan"}, "lv": 20, "ways": [],
+    "mp": 10, "cd": 2, "dur": 0.35, "cancel": 0.25, "armor": false, "inv": null,
+    "absorb": {"t": 0.15, "time": 15,
+      "ice": {"taken": 0.2, "slowOnHit": 1}, "fire": {"aspd": 0.2, "burnOnHit": true}, "plague": {"poisonOnHit": true, "mpOnHit": 3}},
+    "bot": {"refresh": 3}
+  },
   "requiem": {
-    "name": "镇魂斩", "desc": "一剑斩下，引爆场上所有法阵。", "school": "rune", "cat": "sword", "from": {"master": "morgan"}, "lv": 20, "type": "phys", "ways": ["direct"],
+    "name": "镇魂斩", "desc": "一剑斩下，引爆场上所有法阵。", "school": "rune", "cat": "sword", "from": {"ch2": "王道关"}, "lv": 20, "type": "phys", "ways": ["direct"],
     "mp": 50,
     "cd": 10,
     "dur": 0.62,

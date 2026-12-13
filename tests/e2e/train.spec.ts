@@ -22,7 +22,7 @@ for (const [tag, vp] of [['d', VIEWPORTS.desktop], ['p', VIEWPORTS.portrait]] as
     await page.goto('./');
     await expect(page.locator('#ovTitle')).toHaveClass(/show/);
     await page.waitForFunction(() => !!window.__game);
-    await page.evaluate(() => { const G = window.__game; Object.assign(G.save, { cleared: 3, lv: 13, started: true, branch: null }); G.goto('town'); });
+    await page.evaluate(() => { const G = window.__game; Object.assign(G.save, { cleared: 3, lv: 13, started: true, branch: null }); G.bar('tidy'); G.goto('town'); }); // 整理: 冰魂阵 on the bar, as a Lv13 hero has it (降灵 takes a circle in, BACKLOG 91)
 
     // 落星镇: the 训练场 button and 玛格's line
     await expect(page.locator('#bTrain')).toBeVisible();
@@ -51,12 +51,22 @@ for (const [tag, vp] of [['d', VIEWPORTS.desktop], ['p', VIEWPORTS.portrait]] as
       await page.evaluate(() => { window.__game.hero.face = 1; });
       const id = (await lentOnBar(page))!; // the skill the master lends, on the bar while near (BACKLOG 89)
       expect(await page.evaluate(() => window.__game.save.bar)).not.toContain(id); // lent, not the hero's own layout
+      if (who === 'morgan') {
+        // 莫甘 lends 降灵 (BACKLOG 91): with no circle out it does nothing; a real 冰魂阵 first, then 降灵 takes it in
+        await pressSkill(page, id, touch); await page.waitForTimeout(150);
+        expect(await page.evaluate(() => window.__game.state().hero.move)).toBeNull();
+        await pressSkill(page, 'iceCircle', touch);
+        await expect.poll(() => page.evaluate(() => window.__game.state().circles.length)).toBe(1);
+        await expect.poll(() => page.evaluate(() => window.__game.state().hero.move)).toBeNull();
+      }
       await pressSkill(page, id, touch);
       await expect.poll(() => page.evaluate(() => window.__game.state().hero.move)).toBe(id);
       await page.waitForTimeout(220);
       await page.screenshot({ path: `${SHOTS}/${tag}_train_${who}.png` });
       // 乌尔夫 lends 暴走 (BACKLOG 90): the roar puts the buff on, and walking away takes it off again
       if (who === 'ulf') { expect(id).toBe('frenzy'); await expect.poll(() => page.evaluate(() => !!window.__game.state().buffs.frenzy)).toBe(true); }
+      if (who === 'morgan') { expect(id).toBe('possess'); await expect.poll(() => page.evaluate(() => window.__game.state().buffs.possess?.kind)).toBe('ice'); expect(await page.evaluate(() => window.__game.state().circles.length)).toBe(0); }
+      if (who === 'katherine') expect(await page.evaluate(() => window.__game.state().buffs.possess)).toBeNull(); // 莫甘's 降灵 went on walking away
       await expect.poll(() => page.evaluate(() => window.__game.save.flags.seen)).toContain(`m3.${who}.why`);
       await page.waitForTimeout(400);
     }
@@ -84,8 +94,8 @@ for (const [tag, vp] of [['d', VIEWPORTS.desktop], ['p', VIEWPORTS.portrait]] as
     await expect(page.locator('#pkCards .pcard')).toHaveCount(3);
     if (!touch) {
       // the mouse on a skill name shows the same skill info as the skill bar (BACKLOG 77)
-      await page.hover('#pkCards [data-tip="requiem@rune"]'); // BACKLOG 85: the cards list only what the master teaches
-      await expect.poll(() => page.evaluate(() => window.__game.tip.k)).toBe('requiem');
+      await page.hover('#pkCards [data-tip="possess@rune"]'); // BACKLOG 85: the cards list only what the master teaches (BACKLOG 91: 降灵)
+      await expect.poll(() => page.evaluate(() => window.__game.tip.k)).toBe('possess');
       await expect(page.locator('#skillTip')).toContainText('来源：拜师时莫甘教');
       await page.screenshot({ path: `${SHOTS}/${tag}_pick_tip.png` });
       // a passive name shows 被动的信息 (BACKLOG 89)

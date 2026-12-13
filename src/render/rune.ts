@@ -1,7 +1,9 @@
 // 灵阵师's floor and HUD looks (BACKLOG 47, docs/ART.md 剑士分支的技能特效): the circles (a ghost-blue rune ring, the
 // kind's sign in the middle, a see-through ghost face floating in it, blinking the last seconds), the pillars of light
-// 镇魂斩 sends up, and the small rings on the HUD (one per circle out).
-import { CIRCLE_COL, circleHud, circles, type Circle } from '../logic/rune';
+// 镇魂斩 sends up, and the small rings on the HUD (one per circle out). 降灵 (BACKLOG 91): the circle taken in and the
+// buff's HUD icon.
+import { CIRCLE_COL, circleHud, circles, type Circle, type CircleKind } from '../logic/rune';
+import { possessBuff, tookNow } from '../logic/possess';
 import { W, game, save } from '../logic/state';
 import { clamp } from '../logic/util';
 import type { PillarFx } from '../logic/types';
@@ -69,4 +71,45 @@ export function drawCircleHud(x0: number, y0: number): { more: number; x: number
     cx.lineWidth = Math.max(1, S * 0.6); cx.strokeStyle = INK; cx.stroke();
   }
   return { more, x: x0 + rings * 8 - 2 };
+}
+
+/**
+ * 降灵's take (BACKLOG 91, docs/ART.md 降灵): over the first 0.3 s the circle shrinks to a ball of light running along the
+ * floor into the hero's feet; then, for 0.4 s, its ghost face goes once around the hero and fades into them.
+ */
+export function drawTake(cam: number): void {
+  const a = tookNow(), h = W.hero, RUN = 0.3, ROUND = 0.4; if (!h || a.age < 0 || a.age > RUN + ROUND) return;
+  const col = CIRCLE_COL[a.kind];
+  if (a.age < RUN) {
+    const k = a.age / RUN, e = k * k, x = a.x + (h.x - a.x) * e - cam, y = a.y + (h.y - a.y) * e, r = 10 * (1 - k) + 3;
+    g.globalAlpha = 0.35; g.fillStyle = col; ellipse(x, y, r * 1.6, r * 0.6); g.fill();
+    g.globalAlpha = 0.9; ellipse(x, y - 2, r * 0.6, r * 0.5); g.fill();
+  } else {
+    const k = (a.age - RUN) / ROUND, ang = k * Math.PI * 2, x = h.x - cam + Math.cos(ang) * 16 * (1 - k * 0.5), y = h.y + 2 + Math.sin(ang) * 4 - 10 * k;
+    g.globalAlpha = 1 - k * 0.6; face(x, y, game.atime);
+  }
+  g.globalAlpha = 1;
+}
+
+/**
+ * The HUD icon for 降灵 (docs/ART.md 主角身上的增益): a 7×7 see-through small ghost face in the kind's colour with its
+ * sign (a snowflake, a flame, bubbles), night-blue edge, centred at (`x0`, `y0`); returns the whole seconds left, or null when off.
+ */
+export function drawPossessHud(x0: number, y0: number): number | null {
+  const b = possessBuff(); if (!b) return null;
+  const x = x0 * S, y = y0 * S, u = S, col = CIRCLE_COL[b.kind], NIGHT = '#141a33';
+  cx.globalAlpha = 0.8; cx.beginPath(); cx.arc(x, y - 0.8 * u, 3 * u, Math.PI, 0); cx.lineTo(x + 3 * u, y + 2.4 * u);
+  for (let i = 0; i < 3; i++) cx.lineTo(x + (2 - i * 2) * u, y + (i % 2 ? 3.4 : 2.4) * u);
+  cx.lineTo(x - 3 * u, y + 2.4 * u); cx.closePath(); cx.fillStyle = col; cx.fill();
+  cx.globalAlpha = 1; cx.lineWidth = Math.max(1, u * 0.6); cx.strokeStyle = NIGHT; cx.stroke();
+  cx.fillStyle = NIGHT; cx.fillRect(x - 1.8 * u, y - 1.2 * u, 0.9 * u, 1.2 * u); cx.fillRect(x + 0.9 * u, y - 1.2 * u, 0.9 * u, 1.2 * u);
+  kindMark(b.kind, x + 2.6 * u, y - 2.6 * u, u);
+  return Math.ceil(b.left);
+}
+/** The kind's small mark at the icon's corner: a snowflake, a flame, two bubbles (night-blue edged so it reads on the face). */
+function kindMark(kind: CircleKind, x: number, y: number, u: number): void {
+  cx.fillStyle = CIRCLE_COL[kind]; cx.strokeStyle = '#141a33'; cx.lineWidth = Math.max(1, u * 0.4);
+  if (kind === 'ice') { cx.beginPath(); for (let i = 0; i < 3; i++) { const a = (i * Math.PI) / 3; cx.moveTo(x - Math.cos(a) * 1.6 * u, y - Math.sin(a) * 1.6 * u); cx.lineTo(x + Math.cos(a) * 1.6 * u, y + Math.sin(a) * 1.6 * u); } cx.stroke(); cx.strokeStyle = CIRCLE_COL.ice; cx.lineWidth = Math.max(1, u * 0.25); cx.stroke(); }
+  else if (kind === 'fire') { cx.beginPath(); cx.moveTo(x, y - 1.8 * u); cx.quadraticCurveTo(x + 1.5 * u, y, x, y + 1.4 * u); cx.quadraticCurveTo(x - 1.5 * u, y, x, y - 1.8 * u); cx.fill(); cx.stroke(); }
+  else for (const [dx, dy, r] of [[-0.6, 0.4, 1], [0.9, -0.8, 0.7]] as const) { cx.beginPath(); cx.arc(x + dx * u, y + dy * u, r * u, 0, Math.PI * 2); cx.fill(); cx.stroke(); }
 }

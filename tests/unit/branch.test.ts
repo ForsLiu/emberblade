@@ -119,9 +119,9 @@ describe('save.branch', () => {
 });
 
 /** The two skills each branch's master teaches now (BACKLOG 83: still the M3 pair; 85 and 90–92 change the sources). */
-const PAIR = { blood: ['cleave', 'frenzy'], rune: ['iceCircle', 'requiem'], saint: ['draw', 'rift'] } as const;
+const PAIR = { blood: ['cleave', 'frenzy'], rune: ['iceCircle', 'possess'], saint: ['draw', 'rift'] } as const; // 降灵 (BACKLOG 91) after 冰魂阵 has laid a circle
 /** BACKLOG 85: what the levels teach (3, 6, 9) whatever the branch, and what the masters still teach. */
-const LV = ['cleave', 'iceCircle', 'draw'], MASTER = ['frenzy', 'requiem', 'rift'];
+const LV = ['cleave', 'iceCircle', 'draw'], MASTER = ['frenzy', 'possess', 'rift'];
 
 describe('branch skills by id', () => {
   it('a new Lv1 save: only 挑天斩 and 弧光斩; the branch skills do nothing', () => {
@@ -140,7 +140,8 @@ describe('branch skills by id', () => {
     for (const b of BRANCH_IDS) {
       fresh({ branch: b });
       expect(knownSkills().sort()).toEqual(['rise', 'arc', ...LV, PAIR[b][1]].sort());
-      for (const k of PAIR[b]) { expect(cast(k)).toBe(k); expect(W.hero!.cds[k]).toBe(skillSpec(k)!.cd); }
+      // 降灵 takes a circle in (BACKLOG 91): 冰魂阵's move is played out first so its circle is on the ground
+      for (const k of PAIR[b]) { if (k === 'possess') for (let i = 0; i < 30; i++) tick(STEP); expect(cast(k)).toBe(k); expect(W.hero!.cds[k]).toBe(skillSpec(k)!.cd); }
       for (const o of BRANCH_IDS) if (o !== b) for (const k of PAIR[o]) expect(cast(k), k).toBeNull();
     }
   });
@@ -157,7 +158,7 @@ describe('branch skills by id', () => {
     fixSeed(44); startDojo('title');
     expect(knows('meteor')).toBe(false);
     setHeroSw({ learnAll: true });
-    expect(knownSkills().sort()).toEqual(['rise', 'meteor', 'spin', 'arc', ...LV, 'drain', 'fireCircle', 'slash', 'requiem'].sort());
+    expect(knownSkills().sort()).toEqual(['rise', 'meteor', 'spin', 'arc', ...LV, 'drain', 'fireCircle', 'slash', 'possess', 'requiem'].sort()); // 镇魂斩 from 王道关 since BACKLOG 91: 修炼场 only
     expect(cast('meteor')).toBe('meteor');
     // not changed class: 学会全部技能 is the four common skills and the basic ones
     setBranch(null); expect(knownSkills()).toEqual(['rise', 'meteor', 'spin', 'arc', ...LV, 'drain', 'fireCircle', 'slash']); // 夺血 since BACKLOG 88

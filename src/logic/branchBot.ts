@@ -9,14 +9,15 @@ import { circles, filledCircles } from './rune';
 import { lastSkill } from './saint';
 import { aimDraw, chargeNow } from './draw';
 import { frenzyBuff } from './frenzy';
+import { castable, possessBuff } from './possess';
 import type { SkillKey } from './data';
 import type { Hero, Mon } from './types';
 
 const FREE = ['idle', 'walk', 'run', 'move'];
 
-/** Skill `k` can be cast now: learned, on the bar (SPEC M3.6 1.), off cooldown, enough mana (an HP cost never stops a cast). */
+/** Skill `k` can be cast now: learned, on the bar (SPEC M3.6 1.), off cooldown, enough mana (an HP cost never stops a cast), 降灵 with a circle out. */
 function ready(h: Hero, k: SkillKey): boolean {
-  const sk = skillSpec(k); return !!sk && knows(k) && inBar(k) && (h.cds[k] ?? 0) <= 0 && h.mp >= sk.mp;
+  const sk = skillSpec(k); return !!sk && knows(k) && inBar(k) && (h.cds[k] ?? 0) <= 0 && h.mp >= sk.mp && castable(k);
 }
 /** Living, fighting enemies from `lo` to `hi` px in front of the hero, within `depth` px of its row. */
 function inFront(h: Hero, lo: number, hi: number, depth: number): Mon[] {
@@ -64,6 +65,9 @@ export function branchPick(h: Hero): SkillKey | null {
     // 镇魂斩 when enough circles hold enemies, or there are many circles anyway
     if (circles.length && ready(h, 'requiem') && (filledCircles() >= (bot('requiem', 'filled') ?? Infinity) || circles.length >= (bot('requiem', 'any') ?? Infinity))) return 'requiem';
     const ck = circlePick(h, branchData()?.bot ?? null); if (ck) return ck;
+    // 降灵 (BACKLOG 91): with a circle out, when no 降灵 buff is on or it has under `refresh` s left
+    const pb = possessBuff();
+    if (ready(h, 'possess') && (!pb || pb.left < (bot('possess', 'refresh') ?? 0))) return 'possess';
   }
   if (save.branch === 'saint') {
     // 连斩心得: not the same branch skill twice running while another skill is ready
@@ -119,7 +123,7 @@ export function storePick(h: Hero): SkillKey | null {
 export const rangedPick = (h: Hero): SkillKey | null => (save.branch === 'saint' ? branchPick(h) : !save.branch ? drawPick(h, (k) => ready(h, k)) ?? slashPick(h, (k) => ready(h, k)) : null);
 /** Any skill `k` can be cast now: learned, on the bar, off cooldown, enough mana. */
 function skillOk(h: Hero, k: string): boolean {
-  const sk = skillSpec(k); return !!sk && knows(k) && inBar(k) && (h.cds[k] ?? 0) <= 0 && h.mp >= sk.mp;
+  const sk = skillSpec(k); return !!sk && knows(k) && inBar(k) && (h.cds[k] ?? 0) <= 0 && h.mp >= sk.mp && castable(k);
 }
 
 /** Skills the bots may also press at random: every learned 通用 one on the bar (the branch skills go by their rules). */

@@ -21,6 +21,7 @@ import { dojoRefill, postBreakable, postDown } from './dojo';
 import { afflict, has, onLaunch } from './afflict';
 import { leechHit } from './blood';
 import { pctHit } from './ways';
+import { possessHit, possessMp } from './possess';
 
 /** Where the hero stands at the start of every room. */
 export const START_X = 90, START_Y = 224;
@@ -83,8 +84,10 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   sfx(crit ? 'crit' : 'hit');
   if (fromHero && h.pct && !post && t.kind !== 'hero') pctHit(t as Mon, h.pct, key); // 百分比掉血 (BACKLOG 68)
   if (post) { t.hp = t.maxHp; return true; }
+  if (fromHero && t.kind !== 'hero') possessMp(key); // 降灵's 瘟: MP back on every sword hit, the killing one too (BACKLOG 91)
   if (t.hp <= 0) { t.hp = 0; if (t.kind === 'post') postDown(t, dir); else kill(t, dir); return true; }
   if (fromHero && h.status && t.kind !== 'hero') afflict(t as Mon, h.status, key); // 裂骨斩's bleed (BACKLOG 86)
+  if (fromHero && t.kind !== 'hero') possessHit(t as Mon, key); // 降灵's sword-hit effects (BACKLOG 91)
   if (t.kind === 'boss') {
     const M = bossOf(t);
     if (t.state === 'seated') wakeBoss(t); // striking a seated boss starts the fight (BACKLOG 34)
