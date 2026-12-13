@@ -27,6 +27,7 @@ import { hudInfo } from './render/hud';
 import { view } from './render/screen';
 import { knownSkills, learnedSkills } from './logic/absorb';
 import { barNow, BAR_N, tidyBar } from './logic/skillbar';
+import { dragInfo } from './ui/skillPage';
 import { cardInfo } from './render/absorb';
 import { setFlags } from './logic/flags';
 import { bubbleInfo } from './render/bubble';
@@ -127,6 +128,8 @@ export function installDebugApi(win: { __game?: unknown }): void {
      * BACKLOG 83: the skill bar in use; with `b` (14 skill ids or null), sets the save's bar first, or with 'tidy' lays it
      * out again (整理; the 修炼场 changes only its copy), and returns it. Throws on a wrong length or an unknown id.
      */
+    /** The skill being dragged in the skill page now (BACKLOG 84), or null. */
+    dragging: (): string | null => dragInfo.k,
     bar(b?: (string | null)[] | 'tidy'): (string | null)[] {
       if (b === 'tidy') tidyBar(); // 整理, e.g. after the debug interface changed first clears or the level
       else if (b) { if (b.length !== BAR_N || b.some((k) => k !== null && !isSkillKey(k))) throw new Error('bar: 14 skill ids or null'); save.bar = [...b]; }

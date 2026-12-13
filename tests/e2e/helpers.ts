@@ -169,7 +169,10 @@ const trainSt = (page: Page) => page.evaluate(() => window.__game.state().train)
 export async function pressSkill(page: Page, id: string, tap: boolean): Promise<void> {
   const code = await page.evaluate((k) => { const G = window.__game, i = G.bar().indexOf(k); return i < 0 ? null : G.D.skillbar.keys[i][0] as string; }, id);
   expect(code, `${id} on the skill bar`).not.toBeNull();
-  if (tap) await page.locator(`.b[data-k="${id}"]`).tap(); else await page.keyboard.press(code!);
+  if (!tap) { await page.keyboard.press(code!); return; }
+  // two pages of touch keys (BACKLOG 84): 翻页 first when the skill is on the other one
+  if (!(await page.locator(`.b[data-k="${id}"]`).count())) await page.locator('#bFlip').tap();
+  await page.locator(`.b[data-k="${id}"]`).tap();
 }
 /** The first branch skill on the skill bar now (near a master in the 训练场: the lent branch's), or null. */
 export const branchOnBar = (page: Page): Promise<string | null> => page.evaluate(() => { const G = window.__game; return G.bar().find((k: string | null) => !!k && G.D.skills[k].school !== 'common') ?? null; });
