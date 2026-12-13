@@ -143,17 +143,17 @@ const DojoData = z.object({ start: num, maxPosts: z.number().int().min(1), gap: 
   // BACKLOG 42 sequence bot: walk up to within `near` px of the post (standing `stand` px off it, within `depth` px of its row); a press not taken is pressed again after `repress` s
   bot: z.object({ near: num.positive(), stand: num.min(0), depth: num.positive(), repress: num.positive() }) });
 /**
- * data/status.json (BACKLOG 45, SPEC M3 4.): the seven ailments. `elite` / `boss` multiply the time (slow: its strength),
- * 0 = no effect; damage over time deals `mult` × the hero's attack every `tick` s for `time` s; `vuln` adds to the hero's
- * damage on the target; slow lasts `linger` s past its source and never
- * slows a monster's clock below `minClock` however much faith adds to its strength (BACKLOG 69); `icons` the most icons drawn over a head.
+ * data/status.json (BACKLOG 45, 86): seven ailments. `elite` / `boss` multiply the time (slow: its strength), 0 = none; a
+ * DoT deals `mult` × attack every `tick` s for `time` s; `vuln` adds to the hero's damage (poison). Slow: layers of `amt`
+ * lasting `life` s each, `freezeAt` freezes and clears them (a boss only clears), never below `minClock` (BACKLOG 69).
+ * Every `breakAt`-th burn tick puts on break: defenses ×(1 − `def`). `icons` the most icons drawn over a head.
  */
 const Tier = { elite: num.min(0).optional(), boss: num.min(0).optional() };
 const Dot = z.object({ time: num.positive(), tick: num.positive(), mult: num.min(0), vuln: num.min(0).optional(), ...Tier });
 export const StatusData = z.object({
-  slow: z.object({ amt: num.min(0).max(1), linger: num.positive(), minClock: num.positive().max(1), ...Tier }),
+  slow: z.object({ amt: num.min(0).max(1), life: num.positive(), freezeAt: z.number().int().min(1), minClock: num.positive().max(1), ...Tier }),
   freeze: z.object({ time: num.positive(), ...Tier }), bind: z.object({ time: num.positive(), ...Tier }),
-  bleed: Dot, burn: Dot, poison: Dot, break: z.object({ time: num.positive(), vuln: num.min(0), ...Tier }),
+  bleed: Dot, burn: Dot.extend({ breakAt: z.number().int().min(1) }), poison: Dot, break: z.object({ time: num.positive(), def: num.min(0).max(1), ...Tier }),
   icons: z.number().int().min(1),
 });
 /** `matWorth`: one material is worth this × sell[its grade] gold toward an enhance; `matMin[lv]`: the lowest material grade an enhance from +lv takes (BACKLOG 71). */

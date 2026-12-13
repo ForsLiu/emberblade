@@ -194,6 +194,6 @@ describe('stats and the auto-fight rules', () => {
     mon('slime', 190); expect(branchPick(h)).toBe('bloodRush');
     // before 转职 the level teaches 裂骨斩 and its rule holds (BACKLOG 85); 饮血突进 is the master's: never
     fresh(null); mon('slime', 140); const h0 = hero(); h0.face = 1; expect(branchPick(h0)).toBe('cleave');
-    h0.cds.cleave = 3; h0.cds.iceCircle = 3; h0.hp = Math.round(h0.maxHp * (B.below! - 0.05)); expect(branchPick(h0)).toBeNull();
+    h0.cds.cleave = 3; h0.cds.iceCircle = 3; h0.cds.fireCircle = 3; h0.hp = Math.round(h0.maxHp * (B.below! - 0.05)); expect(branchPick(h0)).toBeNull();
   });
 });

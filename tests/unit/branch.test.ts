@@ -146,9 +146,9 @@ describe('branch skills by id', () => {
 
   it('an old save (all five cleared) that picks a branch knows its master\'s skill at once', () => {
     fresh({ cleared: 5 });
-    expect(knownSkills()).toEqual(['rise', 'meteor', 'spin', 'arc', ...LV]);
+    expect(knownSkills()).toEqual(['rise', 'meteor', 'spin', 'arc', ...LV, 'fireCircle']); // 炎魂阵 from 发条矿场's star core (BACKLOG 86)
     setBranch('saint');
-    expect(knownSkills().sort()).toEqual(['rise', 'meteor', 'spin', 'arc', ...LV, 'rift'].sort());
+    expect(knownSkills().sort()).toEqual(['rise', 'meteor', 'spin', 'arc', ...LV, 'fireCircle', 'rift'].sort());
   });
 
   it('学会全部技能 in the 修炼场: the common four, the basic ones with an effect, and the branch\'s own', () => {
@@ -156,17 +156,17 @@ describe('branch skills by id', () => {
     fixSeed(44); startDojo('title');
     expect(knows('meteor')).toBe(false);
     setHeroSw({ learnAll: true });
-    expect(knownSkills().sort()).toEqual(['rise', 'meteor', 'spin', 'arc', ...LV, 'requiem'].sort());
+    expect(knownSkills().sort()).toEqual(['rise', 'meteor', 'spin', 'arc', ...LV, 'fireCircle', 'requiem'].sort());
     expect(cast('meteor')).toBe('meteor');
     // not changed class: 学会全部技能 is the four common skills and the basic ones
-    setBranch(null); expect(knownSkills()).toEqual(['rise', 'meteor', 'spin', 'arc', ...LV]);
+    setBranch(null); expect(knownSkills()).toEqual(['rise', 'meteor', 'spin', 'arc', ...LV, 'fireCircle']);
   });
 });
 
 describe('star cores', () => {
-  it('the first clears of 发条矿场 and 黄铜大厅 play no star core scene while 炎魂阵 and 剑气斩 have no effect (BACKLOG 86, 87)', () => {
+  it('the first clear of 黄铜大厅 plays no star core scene while 剑气斩 has no effect (BACKLOG 87); 发条矿场 teaches 炎魂阵 (BACKLOG 86)', () => {
     fresh({ branch: 'blood', cleared: 3, dungeon: 3 });
-    beatBoss(); expect(game.absorb).toBeNull();
+    beatBoss(); expect(game.absorb?.key ?? game.learned).toBe('fireCircle');
     fresh({ branch: 'saint', cleared: 4, dungeon: 4 });
     beatBoss(); expect(game.absorb).toBeNull();
   });

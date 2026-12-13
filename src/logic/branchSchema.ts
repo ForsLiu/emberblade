@@ -1,13 +1,12 @@
 // Swordsman branch data (data/branches.json, SPEC M3 3.–7.) as zod schemas; logic/schema.ts puts it into the game data.
 import { z } from 'zod';
-import { num, prob, Box, hitFields, HitSpec, MeleeHit, WaveSpec } from './schemaBase';
+import { num, prob, Box, hitFields, HitSpec, MeleeHit, WaveSpec, AIL } from './schemaBase';
 
 export const BRANCH_IDS = ['blood', 'rune', 'saint'] as const;
-/** The ailments of data/status.json (SPEC M3 4.); keep in step with its keys. */
 /** 剑圣's three swords (SPEC M3 7.); 大剑 is the base moves. */
 export const BLADES = ['大剑', '弯刀', '短剑'] as const;
-export const AIL = z.enum(['slow', 'freeze', 'bind', 'bleed', 'burn', 'poison', 'break']);
-export const CircleSkill = z.object({ t: num, kind: z.enum(['ice', 'fire', 'plague']), erupt: HitSpec, status: AIL, freeze: prob.optional() });
+export { AIL };
+export const CircleSkill = z.object({ t: num, kind: z.enum(['ice', 'fire', 'plague']), erupt: HitSpec, status: AIL });
 /**
  * A branch's core passives (SPEC M3 5.–7.), each branch writing its own. 血刃: `rage` tiers (below that share of max HP:
  * damage multiplier and `spd` added to attack speed and cast speed (BACKLOG 67); the lowest `below` that applies wins), `leech` (share of a skill hit's damage healed)

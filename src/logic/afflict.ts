@@ -5,6 +5,7 @@ import { heroStats } from './heroStats';
 import { isElite, statusOf } from './status';
 import { faithPower, faithTime, heroDot } from './damage';
 import { fixedHit } from './ways';
+import { burst } from './fx';
 import type { Ailment } from './data';
 import type { Mon } from './types';
 
@@ -14,7 +15,11 @@ import type { Mon } from './types';
  * 信仰 (BACKLOG 69, SPEC M3.5 6.): every ailment lasts longer (before the elite and boss multipliers) and slow, poison and
  * break hit harder; both are fixed as it goes on.
  */
-export interface FxEntry { time: number; age: number; n: number; src: string; per: number; /** 信仰's strength factor as it went on (slow, poison and break's "deal more"; BACKLOG 69) */ pow: number }
+export interface FxEntry {
+  time: number; age: number; n: number; src: string; per: number; /** 信仰's strength factor as it went on (slow, poison's "deal more", break's defense cut; BACKLOG 69) */ pow: number;
+  /** Slow only (BACKLOG 86): the age at which each layer drops, oldest first; the entry's `time` is the last of them. */
+  layers?: number[];
+}
 export type FxTable = Partial<Record<Ailment, FxEntry>>;
 
 export const AILMENTS: Ailment[] = ['slow', 'freeze', 'bind', 'bleed', 'burn', 'poison', 'break'];
@@ -31,25 +36,45 @@ export function tierOf(e: Mon): 'mob' | 'elite' | 'boss' {
 const tierMult = (e: Mon, k: Ailment): number => { const t = tierOf(e), c = W.D.status[k]; return t === 'mob' ? 1 : (t === 'elite' ? c.elite : c.boss) ?? 1; };
 
 /**
- * Puts ailment `k` on `e`, cast by hero move `src`; `secs` overrides the data time (slow: its `linger`). The same ailment
- * again only starts over (no stacking). Freeze and bind do nothing on a boss, or on an elite while it is armored.
- * Returns whether it took.
+ * Puts ailment `k` on `e`, cast by hero move `src`; `secs` overrides the data time (slow: one layer's `life`). The same
+ * ailment again only starts over; damage over time keeps its tick count and lasts `time` from now, and slow adds a layer
+ * (BACKLOG 86, addLayer). Freeze and bind do nothing on a
+ * boss, or on an elite while it is armored. Returns whether it took.
  */
 export function afflict(e: Mon, k: Ailment, src: string, secs?: number): boolean {
   if (e.dead || e.kind === 'dummy' || e.kind === 'prop') return false;
   const c = W.D.status[k], m = tierMult(e, k), fai = heroStats().fai;
-  let time = faithTime(secs ?? ('linger' in c ? c.linger : c.time), fai);
+  let time = faithTime(secs ?? ('life' in c ? c.life : c.time), fai);
+  if (k === 'slow') return m > 0 && addLayer(e, time, src, faithPower(fai));
   if (k === 'freeze' || k === 'bind') {
     if (m <= 0 || (tierOf(e) === 'elite' && statusOf(e) === 'armor')) return false;
     time *= m;
-  } else if (k === 'slow' && m <= 0) return false;
+  }
   const dot = isDot(k);
   // damage over time (BACKLOG 68, SPEC M3.5 4.): the elite and boss multiplier on its time; each tick is fixed now
   if (dot) time *= m;
+  // damage over time put on again (a circle every tick, BACKLOG 86) runs on from where it is, so its ticks keep coming
+  const old = dot ? e.fx?.[k] : undefined;
+  if (old) { Object.assign(old, { time: old.age + time, src, per: tickDmg(e, k as DotKind, src), pow: faithPower(fai) }); return true; }
   (e.fx ??= {})[k] = { time, age: 0, n: 0, src, per: dot ? tickDmg(e, k, src) : 0, pow: faithPower(fai) };
   if (k === 'bind' && (e.z > 0 || e.state === 'air')) delete e.fx.bind;
   return !!e.fx[k];
 }
+
+/**
+ * One more slow layer on `e` lasting `time` s (BACKLOG 86, SPEC M3.6 4.): each layer drops on its own; at `freezeAt`
+ * layers they all clear and the monster freezes (afflict 'freeze': a boss never, an armored elite not, an elite shorter).
+ */
+function addLayer(e: Mon, time: number, src: string, pow: number): boolean {
+  const S = W.D.status.slow, fx = (e.fx ??= {}), f = fx.slow;
+  const layers = f ? f.layers!.map((a) => a - f.age) : [];
+  layers.push(time);
+  if (layers.length >= S.freezeAt) { delete fx.slow; afflict(e, 'freeze', src); return true; }
+  fx.slow = { time: Math.max(...layers), age: 0, n: 0, src, per: 0, pow, layers };
+  return true;
+}
+/** How many slow layers `e` has (0 when not slowed). */
+export const slowLayers = (e: Mon): number => e.fx?.slow?.layers?.length ?? 0;
 
 export const has = (e: Mon, k: Ailment): boolean => !!e.fx?.[k];
 /** Freeze or bind: the monster does not walk or act and its clock stops. */
@@ -59,7 +84,7 @@ export const held = (e: Mon): boolean => has(e, 'freeze') || has(e, 'bind');
 export function clockK(e: Mon): number {
   if (held(e)) return 0;
   const S = W.D.status.slow, f = e.fx?.slow;
-  return f ? Math.max(S.minClock, 1 - S.amt * f.pow * tierMult(e, 'slow')) : 1;
+  return f ? Math.max(S.minClock, 1 - S.amt * slowLayers(e) * f.pow * tierMult(e, 'slow')) : 1;
 }
 
 /** States where a monster is reacting to hits (or spawning, dying) rather than acting: its clock runs at full speed there. */
@@ -70,11 +95,18 @@ export const aiK = (e: Mon): number => (reacting(e) ? 1 : clockK(e));
 /** The scale for its movement along the floor: a bound monster is not knocked back sideways either. */
 export const moveK = (e: Mon): number => (has(e, 'bind') ? 0 : aiK(e));
 
-/** Extra share of the hero's damage `e` takes (poison, break). */
+/** Extra share of the hero's damage `e` takes (poison). */
 export function vulnOf(e: Mon): number {
-  const S = W.D.status;
-  const p = e.fx?.poison, b = e.fx?.break;
-  return (p ? (S.poison.vuln ?? 0) * p.pow : 0) + (b ? S.break.vuln * b.pow : 0);
+  const p = e.fx?.poison;
+  return p ? (W.D.status.poison.vuln ?? 0) * p.pow : 0;
+}
+/**
+ * What is left of `e`'s defenses (BACKLOG 86, SPEC M3.6 数据改动 status.json): break takes `def` off (×(1 − def), 信仰
+ * makes it more, never below 0); 1 when not broken. damage.ts multiplies the target's defense by it.
+ */
+export function defLeft(e: { fx?: FxTable }): number {
+  const b = e.fx?.break;
+  return b ? Math.max(0, 1 - W.D.status.break.def * b.pow) : 1;
 }
 
 /** A launch frees a bound monster early. */
@@ -83,7 +115,7 @@ export function onLaunch(e: Mon): void { if (e.fx?.bind) delete e.fx.bind; }
 export const isDot = (k: Ailment): k is DotKind => (DOTS as readonly string[]).includes(k);
 /**
  * One tick of `k` from hero move `src` on `e` (null: no target, the skill info), as the hero is now (the one damage
- * module, BACKLOG 68): poison and break already on `e` count as "deal more".
+ * module, BACKLOG 68): poison already on `e` counts as "deal more" (damage over time ignores defense, so break does not count).
  */
 export const tickDmg = (e: Mon | null, k: DotKind, src: string | null): number => heroDot(e, W.D.status[k].mult, src);
 /** How many ticks `k` gets on a plain monster with the hero as they are now (the skill info). */
@@ -95,6 +127,7 @@ export function tickAilments(e: Mon, dt: number): void {
   for (const k of AILMENTS) {
     const f = e.fx[k]; if (!f) continue;
     f.age += dt;
+    if (f.layers) { const left = f.layers.filter((a) => a > f.age + EPS); if (left.length < f.layers.length) f.layers = left; if (!left.length) { delete e.fx[k]; continue; } }
     if (isDot(k)) {
       const tick = W.D.status[k as DotKind].tick, due = Math.min(Math.floor((f.age + EPS) / tick), Math.floor((f.time + EPS) / tick));
       while (f.n < due && !e.dead) { f.n++; dotHit(e, k as DotKind, f); }
@@ -104,8 +137,18 @@ export function tickAilments(e: Mon, dt: number): void {
   }
 }
 
-/** A damage-over-time tick: no hit-stop, stagger or combo; a small number in the ailment's colour; counted under its move; it can kill. */
-function dotHit(e: Mon, k: DotKind, f: FxEntry): void { fixedHit(e, f.per, 'dot', f.src, k); }
+/**
+ * A damage-over-time tick: no hit-stop, stagger or combo; a small number in the ailment's colour; counted under its move;
+ * it can kill. Every burn tick counts on the monster (BACKLOG 86): the `breakAt`-th puts on break and the count starts over.
+ */
+function dotHit(e: Mon, k: DotKind, f: FxEntry): void {
+  fixedHit(e, f.per, 'dot', f.src, k);
+  if (k !== 'burn' || e.dead) return;
+  e.burns = (e.burns ?? 0) + 1;
+  if (e.burns < W.D.status.burn.breakAt) return;
+  e.burns = 0;
+  if (afflict(e, 'break', f.src)) burst(e.x, e.y, e.z + e.h * 0.6, 8, '#b08d57', 90, 0.45, 2); // dark-gold shards (docs/ART.md 炎魂阵的破甲)
+}
 
 /** Remaining seconds per ailment (state().monsters[].fx). */
 export function fxLeft(e: Mon): Partial<Record<Ailment, number>> {

@@ -6,7 +6,9 @@ import { W, save } from './state';
 import { STEP } from './consts';
 import { fill, TXT } from './text';
 import { plainDmg, heroUp } from './damage';
-import { tickCount, tickDmg } from './afflict';
+import { tickCount, tickDmg, type DotKind } from './afflict';
+import { faithPower, faithTime } from './damage';
+import { heroStats } from './heroStats';
 import { hpCostOf, healOf, lowHpOf } from './blood';
 import { moveSpan } from './status';
 import { bladeMove, heroBlade } from './saint';
@@ -32,7 +34,7 @@ type Timed = { mult?: number; t: number };
 /** Skill data as the info reads it: a base skill or a branch skill, maybe with a sword's 弧光斩 waves. */
 type Spec = MoveSpec & {
   name: string; desc?: string; lv: number; mp?: number; cd?: number; hp?: number; lowHp?: number; heal?: number; from?: string;
-  circle?: { t: number; erupt: Hit; status: string; freeze?: number }; detonate?: Timed; cut?: Timed; blade?: string; waves?: Timed[];
+  circle?: { t: number; erupt: Hit; status: string }; detonate?: Timed; cut?: Timed; blade?: string; waves?: Timed[];
 };
 
 /** Up to `d` decimals, no trailing zeros (0.24, 2, 1.4). */
@@ -83,6 +85,26 @@ export function fromLine(s: SkillSpec): string | null {
   return null; // chapter 2 writes its own later
 }
 
+/**
+ * The lines for the ailment a skill puts on (BACKLOG 86, docs/STORY.md M3.6 技能信息): damage over time from a hit's or a
+ * circle's `status` (裂骨斩's bleed, 炎魂阵's burn and the break it builds to), 冰魂阵's slow layers and the freeze they
+ * build to. Numbers from data/status.json and the same faith functions as logic/afflict.ts.
+ */
+function ailmentLines(s: Spec, key: SkillKey | null): string[] {
+  const T = TXT.tip, S = W.D.status, out: string[] = [], fai = heroStats().fai, pow = faithPower(fai);
+  const sts = new Set([s.circle?.status, ...(s.hits ?? []).map((x) => (x as { status?: string }).status)].filter(Boolean) as string[]);
+  for (const st of sts) {
+    if (st === 'bleed' || st === 'burn' || st === 'poison') out.push(fill(T.dot, { 名称: T.dots[st], 数字: tickDmg(null, st as DotKind, key), 次数: tickCount(st as DotKind) }));
+    if (st === 'burn') out.push(fill(T.breakAt, { 次数: S.burn.breakAt, 百分比: num(Math.min(1, S.break.def * pow) * 100, 1) }));
+    if (st === 'slow') {
+      out.push(fill(T.slowTick, { 秒: num(W.D.circles.tick) }));
+      out.push(fill(T.slowLayer, { 百分比: num(S.slow.amt * pow * 100, 1), 秒: num(faithTime(S.slow.life, fai)) }));
+      out.push(fill(T.freezeAt, { 层数: S.slow.freezeAt }));
+    }
+  }
+  return out;
+}
+
 /** A 霸体 or 无敌 line: the whole move, or from–to seconds (real seconds at the hero's speeds, `w` from spanNow); null when none. */
 function spanLine(a: boolean | readonly [number, number] | null | undefined, w: [number, number] | null, tpl: string, all: string): string | null {
   if (!w) return null;
@@ -111,17 +133,12 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
     push(fill(p.n > 1 ? T.many : T.one, v));
   }
   if (parts.length) push(T.note, 'dim');
-  // damage over time a circle puts on the enemies inside (none of the skills now; the template waits for later tasks)
-  const st = s.circle?.status, dot = st === 'bleed' || st === 'burn' || st === 'poison' ? W.D.status[st] : null;
-  if (dot && (st === 'bleed' || st === 'burn' || st === 'poison')) push(fill(T.dot, { 名称: T.dots[st], 数字: tickDmg(null, st, mine ? k : null), 次数: tickCount(st) }));
   // special effects
   if (s.lowHp) { push(fill(T.lowHpMax, { 倍数: num(1 + s.lowHp) })); push(fill(T.lowHpNow, { 倍数: num(low) })); }
   if (s.heal) push(fill(T.heal, { 数字: Math.round(healOf(s, h)) }));
+  for (const line of ailmentLines(s, mine ? k : null)) push(line);
   const C = W.D.circles, inBuff = b ? W.D.branches[b]?.core?.inBuff : undefined;
-  if (s.circle) {
-    if (s.circle.freeze) push(fill(T.freeze, { 秒: num(C.tick), 百分比: num(s.circle.freeze * 100, 1) }));
-    push(fill(T.circle, { 秒: num(C.life) })); if (inBuff) push(fill(T.inBuff, { 百分比: num(inBuff * 100, 1) }));
-  }
+  if (s.circle) { push(fill(T.circle, { 秒: num(C.life) })); if (inBuff) push(fill(T.inBuff, { 百分比: num(inBuff * 100, 1) })); }
   if (s.detonate) push(T.detonate);
   if (s.blade) { push(fill(T.blade, { 剑名: s.blade })); push(T.bladeRule); }
   if (mine && s.waves && save.branch === 'saint') push(fill(T.bladeNow, { 剑名: heroBlade() }));

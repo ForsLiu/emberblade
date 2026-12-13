@@ -82,7 +82,7 @@ describe('整理', () => {
     old({ branch: 'blood', cleared: 3, lv: 13 });
     expect(save.bar).toEqual(['rise', 'meteor', 'spin', 'arc', 'cleave', 'bloodRush', ...nulls(8)]);
     old({ branch: null, cleared: 5, lv: 20 });
-    expect(save.bar).toEqual(['rise', 'meteor', 'spin', 'arc', 'cleave', 'iceCircle', 'draw', ...nulls(7)]); // before 转职: the basic ones the levels taught (BACKLOG 85)
+    expect(save.bar).toEqual(['rise', 'meteor', 'spin', 'arc', 'cleave', 'iceCircle', 'fireCircle', 'draw', ...nulls(6)]); // before 转职: the basic ones the levels and star cores taught (BACKLOG 85, 86)
     expect(save.fresh).toEqual([]);
     // a save from before BACKLOG 85 (a bar, no `fresh`): its layout stays, what the levels taught goes into the empty slots
     Object.assign(save, newSave(), { branch: null, cleared: 2, lv: 7, bar: ['arc', null, 'rise', ...nulls(10), 'spin'] }); delete (save as Partial<Save>).fresh; fixSave();

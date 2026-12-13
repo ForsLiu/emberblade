@@ -14,7 +14,7 @@ import { statusOf } from '../../src/logic/status';
 import { heroStats } from '../../src/logic/heroStats';
 import { runStats } from '../../src/logic/stats';
 import { hitChance } from '../../src/logic/damage';
-import { afflict, clockK, fxLeft, has, vulnOf } from '../../src/logic/afflict';
+import { afflict, clockK, defLeft, fxLeft, has, vulnOf } from '../../src/logic/afflict';
 import { TXT } from '../../src/logic/text';
 import type { MonKind } from '../../src/logic/consts';
 import type { Mon } from '../../src/logic/types';
@@ -112,7 +112,7 @@ describe('信仰 on the ailments the hero puts on', () => {
     const T = 1 + 0.001 * fai, P = 1 + 0.0005 * fai, S = W.D.status;
     const slime = mon('slime', 400), boss = mon('boss', 700);
     afflict(slime, 'slow', 'Q'); afflict(boss, 'slow', 'Q');
-    expect(fxLeft(slime).slow).toBeCloseTo(S.slow.linger * T, 2);
+    expect(fxLeft(slime).slow).toBeCloseTo(S.slow.life * T, 2);
     expect(clockK(slime)).toBeCloseTo(1 - S.slow.amt * P, 9);
     expect(clockK(boss)).toBeCloseTo(1 - S.slow.amt * P * (S.slow.boss ?? 1), 9); // a boss: half as much, as before
     const s2 = mon('slime', 420);
@@ -121,7 +121,8 @@ describe('信仰 on the ailments the hero puts on', () => {
     afflict(s3, 'bleed', 'Q'); expect(fxLeft(s3).bleed).toBeCloseTo(S.bleed.time * T, 2);
     afflict(s3, 'poison', 'Q'); afflict(s3, 'break', 'Q');
     expect(fxLeft(s3).break).toBeCloseTo(S.break.time * T, 2);
-    expect(vulnOf(s3)).toBeCloseTo(((S.poison.vuln ?? 0) + S.break.vuln) * P, 9);
+    expect(vulnOf(s3)).toBeCloseTo((S.poison.vuln ?? 0) * P, 9);
+    expect(defLeft(s3)).toBeCloseTo(Math.max(0, 1 - S.break.def * P), 9); // break cuts the defense more with faith (BACKLOG 86)
     // the boss still cannot be frozen or bound, however much faith
     expect(afflict(boss, 'freeze', 'Q')).toBe(false); expect(afflict(boss, 'bind', 'Q')).toBe(false);
     expect(has(boss, 'freeze')).toBe(false);
@@ -133,9 +134,9 @@ describe('信仰 on the ailments the hero puts on', () => {
   it('fixed as it goes on: changing 信仰 later does not change an ailment already on', () => {
     setFai(200);
     const m = mon('slime', 400); afflict(m, 'slow', 'Q'); afflict(m, 'break', 'Q');
-    const k = clockK(m), v = vulnOf(m);
+    const k = clockK(m), d = defLeft(m);
     setFai(0);
-    expect(clockK(m)).toBe(k); expect(vulnOf(m)).toBe(v);
+    expect(clockK(m)).toBe(k); expect(defLeft(m)).toBe(d);
   });
 
   it('slow never runs a monster\'s clock below slow.minClock, however much faith', () => {

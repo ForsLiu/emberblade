@@ -1,6 +1,6 @@
 // BACKLOG 47 (SPEC M3 6.): 灵阵师 — circles (no cap since BACKLOG 81, each goes when its 10 s are up; 起阵 on landing; their ailment
 // every 0.5 s; ×1.15 damage while the hero stands in any of them, not stacking), 剑灵附体 (a ghost slash on 重劈 only),
-// 冰魂阵 (slow, 8 % freeze chance per tick on the seeded stream) and 镇魂斩 (blows up every circle; an enemy in two takes two).
+// 冰魂阵 (a slow layer per tick, five freeze: BACKLOG 86, tests/unit/ailments86.test.ts) and 镇魂斩 (blows up every circle; an enemy in two takes two).
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { STEP } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA, type SkillKey } from '../../src/logic/data';
@@ -32,7 +32,7 @@ function fresh(branch: 'rune' | 'blood' | null = 'rune'): void {
   fixSeed(47); resetRun(); game.wave = 99; game.cleared = true;
   W.hero!.x = 100; W.hero!.y = 222;
 }
-beforeEach(() => { fresh(); overrideRandom(() => 0.5); }); // no crit, no freeze
+beforeEach(() => { fresh(); overrideRandom(() => 0.5); }); // no crit
 afterEach(() => { overrideRandom(null); fixSeed(null); });
 
 const hero = () => W.hero!;
@@ -104,7 +104,7 @@ describe('法阵', () => {
     fresh('blood'); expect(1 + runeUp()).toBe(1);
   });
 
-  it('冰魂阵 slows the enemies inside every 0.5 s; on a fixed seed a small monster freezes, a boss never does', () => {
+  it('冰魂阵 slows the enemies inside every 0.5 s; a small monster freezes, a boss never does', () => {
     overrideRandom(null); fixSeed(4747);
     const run = (kind: MonKind): { slow: boolean; froze: boolean } => {
       fresh(); fixSeed(4747); hero().inv = 99; hero().x = 60;
@@ -208,13 +208,14 @@ describe('the auto-fight rules', () => {
     expect(branchPick(h)).toBeNull(); // nobody in front
     mon('slime', 160); expect(branchPick(h)).toBe('iceCircle');
     cast('iceCircle'); expect(circles.length).toBe(1);
-    h.cds.iceCircle = 0; h.x = 100; expect(branchPick(h)).toBe('iceCircle'); // one circle, fewer than the bot's own number (`bot.circles`)
+    h.cds.iceCircle = 0; h.x = 100; expect(branchPick(h)).toBe('fireCircle'); // one circle, fewer than the bot's own number (`bot.circles`); the circle skills take turns (BACKLOG 86)
     h.x = 300; cast('iceCircle'); mon('slime', 350); h.x = 100; // two circles with an enemy each
     expect(branchPick(h)).toBe('requiem');
-    h.cds.requiem = 5; h.cds.iceCircle = 0; expect(branchPick(h)).toBe('iceCircle');
+    h.cds.requiem = 5; h.cds.iceCircle = 0; expect(branchPick(h)).toBe('fireCircle');
+    h.cds.fireCircle = 5; expect(branchPick(h)).toBe('iceCircle');
     // before 转职 the level teaches 冰魂阵 and it is laid at a target in reach (BACKLOG 85); 镇魂斩 is the master's: never
     fresh(null); mon('slime', 160); const h0 = hero(); h0.face = 1; h0.cds.cleave = 5; expect(branchPick(h0)).toBe('iceCircle');
-    cast('iceCircle'); h0.x = 300; cast('iceCircle'); mon('slime', 350); h0.x = 100; h0.cds.iceCircle = 5; h0.cds.draw = 5;
+    cast('iceCircle'); h0.x = 300; cast('iceCircle'); mon('slime', 350); h0.x = 100; h0.cds.iceCircle = 5; h0.cds.draw = 5; h0.cds.fireCircle = 5;
     expect(branchPick(h0)).toBeNull();
   });
 });

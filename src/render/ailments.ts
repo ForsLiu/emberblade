@@ -1,7 +1,7 @@
 // Ailments on a monster (BACKLOG 45, docs/ART.md 异常状态): a row of 7×7 icons over the head, particles on the body, a
 // translucent ice block, chains from the ground. None of it is an outline (docs/PILLARS.md 状态提示): no white, armor red or yellow.
 import { W, game } from '../logic/state';
-import { AILMENTS } from '../logic/afflict';
+import { AILMENTS, slowLayers } from '../logic/afflict';
 import { isElite, statusOf } from '../logic/status';
 import type { Ailment } from '../logic/data';
 import type { Mon } from '../logic/types';
@@ -21,13 +21,20 @@ const ICONS: Record<Ailment, string[]> = {
   break: ['##.##', '#.#.#', '##.##', '.#.#.', '..#..'],
 };
 
+/** 3×5 digits for the slow layer count (docs/ART.md 冰魂阵叠层: 1 to 4, small ghost-blue figures). */
+const DIGITS: Record<string, string[]> = {
+  1: ['.#.', '##.', '.#.', '.#.', '###'], 2: ['##.', '..#', '.#.', '#..', '###'], 3: ['##.', '..#', '.#.', '..#', '##.'],
+  4: ['#.#', '#.#', '###', '..#', '..#'], 5: ['###', '#..', '##.', '..#', '##.'], 6: ['.##', '#..', '###', '#.#', '###'],
+  7: ['###', '..#', '.#.', '.#.', '.#.'], 8: ['###', '#.#', '###', '#.#', '###'], 9: ['###', '#.#', '###', '..#', '##.'],
+};
+
 /** Stable 0–1 noise for particle `i` of a monster (no randomness drawn while rendering). */
 const hash = (i: number, s: number): number => { const v = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return v - Math.floor(v); };
 
-/** Under the sprite: slow's cold ring at the feet. */
+/** Under the sprite: slow's cold ring at the feet, thicker with more layers (BACKLOG 86). */
 export function drawAilUnder(e: Mon, sx: number, sy: number): void {
   if (!e.fx?.slow || e.dead) return;
-  const r = e.w * 0.7 + 4, a = 0.35 + 0.15 * Math.sin(e.anim * 4);
+  const n = slowLayers(e), r = e.w * 0.7 + 4 + n, a = Math.min(0.75, 0.2 + 0.1 * n + 0.1 * Math.sin(e.anim * 4));
   g.globalAlpha = a; g.fillStyle = AIL_COL.slow; g.beginPath(); g.ellipse(sx, sy + e.z, r, r * 0.3, 0, 0, Math.PI * 2); g.fill();
   g.globalAlpha = 1;
 }
@@ -81,5 +88,10 @@ function icons(e: Mon, sx: number, sy: number): void {
   on.forEach((k, i) => {
     const x = x0 + i * 8; px(x, y, 7, 7, ICON_EDGE);
     ICONS[k].forEach((row, r) => { for (let c = 0; c < 5; c++) if (row[c] === '#') px(x + 1 + c, y + 1 + r, 1, 1, AIL_COL[k]); });
+    const n = k === 'slow' ? slowLayers(e) : 0, d = DIGITS[String(n)];
+    if (d) { // the layer count at the icon's bottom right, on a 夜空蓝 patch
+      px(x + 4, y + 3, 5, 7, ICON_EDGE);
+      d.forEach((row, r) => { for (let c = 0; c < 3; c++) if (row[c] === '#') px(x + 5 + c, y + 4 + r, 1, 1, AIL_COL.slow); });
+    }
   });
 }

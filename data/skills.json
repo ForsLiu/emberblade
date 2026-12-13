@@ -43,7 +43,7 @@
     "wave": {"t": 0.12, "mult": 2.6, "speed": 300, "range": 320, "knock": 90, "stun": 0.5}
   },
   "cleave": {
-    "name": "裂骨斩", "desc": "一记用生命付的重劈。", "school": "blood", "cat": "sword", "from": {"level": 3}, "lv": 3, "type": "phys", "ways": ["direct", "cost"],
+    "name": "裂骨斩", "desc": "一记用生命付的重劈。", "school": "blood", "cat": "sword", "from": {"level": 3}, "lv": 3, "type": "phys", "ways": ["direct", "dot", "cost"],
     "hp": 0.1,
     "mp": 0,
     "cd": 5,
@@ -53,7 +53,7 @@
     "inv": null,
     "lunge": [0.04, 0.16, 120],
     "lowHp": 1.0,
-    "hits": [{"t": 0.22, "box": [0, 58, 18, 0, 50], "mult": 3.4, "knock": 180, "stun": 0.6, "stop": 0.11, "shake": 4, "heavy": true}],
+    "hits": [{"t": 0.22, "box": [0, 58, 18, 0, 50], "mult": 3.4, "knock": 180, "stun": 0.6, "stop": 0.11, "shake": 4, "heavy": true, "status": "bleed"}],
     "bot": {"above": 0.35, "reach": 60}
   },
   "bloodRush": {
@@ -70,14 +70,14 @@
     "bot": {"below": 0.3, "crowd": 3, "reach": 120}
   },
   "iceCircle": {
-    "name": "冰魂阵", "desc": "在身前画一个冰阵，阵里的敌人减速。", "school": "rune", "cat": "circle", "from": {"level": 6}, "lv": 6, "type": "phys", "ways": ["direct"],
+    "name": "冰魂阵", "desc": "在身前画一个冰阵。", "school": "rune", "cat": "circle", "from": {"level": 6}, "lv": 6, "type": "phys", "ways": ["direct"],
     "mp": 35,
     "cd": 5,
     "dur": 0.4,
     "cancel": 0.3,
     "armor": false,
     "inv": null,
-    "circle": {"t": 0.16, "kind": "ice", "erupt": {"mult": 1.5, "knock": 30, "lift": 160, "stun": 0.4}, "status": "slow", "freeze": 0.08},
+    "circle": {"t": 0.16, "kind": "ice", "erupt": {"mult": 1.5, "knock": 30, "lift": 160, "stun": 0.4}, "status": "slow"},
     "bot": {"reach": 120}
   },
   "requiem": {
@@ -125,6 +125,7 @@
   "fireCircle": {
     "name": "炎魂阵", "desc": "在身前画一个火阵。", "school": "rune", "cat": "circle", "from": {"core": "foreman"}, "lv": 13, "type": "phys", "ways": ["direct", "dot"],
     "mp": 35, "cd": 5, "dur": 0.4, "cancel": 0.3, "armor": false, "inv": null,
+    "circle": {"t": 0.16, "kind": "fire", "erupt": {"mult": 1.4, "knock": 80, "stun": 0.4}, "status": "burn"},
     "bot": {"reach": 120}
   },
   "slash": {

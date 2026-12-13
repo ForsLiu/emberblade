@@ -41,7 +41,7 @@ describe('damage numbers have at most 5 digits (SPEC M3.5 验收)', () => {
     let worst = 0;
     for (const branch of ['blood', 'rune', 'saint', null] as const) {
       const s = heroStats({ lv: LV, cls: 'swordsman', branch, gear });
-      const vuln = (D.status.poison.vuln ?? 0) * faithPower(s.fai) + D.status.break.vuln * faithPower(s.fai);
+      const vuln = (D.status.poison.vuln ?? 0) * faithPower(s.fai); // break cuts defense (BACKLOG 86): the hit below is on 0 defense anyway
       const up = rage + circle + chain + vuln;
       for (const [atk, main] of [[s.patk, s.str], [s.matk, s.int]]) {
         const n = directDmg({ mult: top, atk, main: mainK(main), crit: s.critDmg, up, def: 0, lv: LV });
