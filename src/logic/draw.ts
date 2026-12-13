@@ -82,7 +82,7 @@ export function chargeStep(h: Hero, dt: number): { move: DrawMove; k: SkillKey }
   if (up || D.over >= C.over) return { move: release(h, sk, C), k: D.k };
   if (D.p < 1) {
     D.p = Math.min(1, D.p + dt / fullTime(C));
-    if (D.p >= 1) { D.flash = game.atime + 0.12; sfx('skill'); } // full: the sheath flashes once (docs/ART.md 拔刀术)
+    if (D.p >= 1) { D.flash = game.atime + 0.2; sfx('skill'); } // full: the sheath flashes once (docs/ART.md 拔刀术)
   } else D.over += dt;
   return null;
 }

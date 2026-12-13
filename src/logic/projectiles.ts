@@ -133,7 +133,7 @@ export function updateProjs(dt: number): void {
         if (Math.abs(m.x - p.x) < 14 + m.w / 2 && Math.abs(m.y - p.y) < waveDepth(p) && m.z < waveTop(p)) {
           p.hit.add(m); hitTarget(W.hero!, m, p.h, p.x - p.face * 40, p.src, p.cast);
           // 剑气斩 (BACKLOG 87): gone at the first enemy, breaking into a few points of light
-          if (p.h.pierce === false) { p.dead = true; burst(p.x, p.y, p.z, 5, STAR, 70, 0.3, 1); break; }
+          if (p.h.pierce === false) { p.dead = true; burst(p.x, p.y, p.z, 10, STAR, 90, 0.35, 2); break; }
         }
       }
       if (p.t >= p.life || p.x < 4 || p.x > ROOM.w - 4) p.dead = true;
