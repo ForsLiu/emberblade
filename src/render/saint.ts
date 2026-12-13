@@ -1,6 +1,6 @@
 // 剑圣's looks (BACKLOG 48, docs/ART.md M3 落地 and 剑士分支的技能特效): the white-and-azure academy coat, the high ponytail,
 // the three swords (one in hand, the other two worn: 大剑 on the back, 弯刀 at the hip, 短剑 at the lower back) with a
-// white-gold edge, the sheath flash on a sword change; 瞬刃's white-gold line and gashes; the waves; five small HUD swords.
+// white-gold edge, the sheath flash on a sword change; 拔刀术's white-gold line and gashes; the waves; five small HUD swords.
 import { branchData } from '../logic/branch';
 import { chainStacks, heroBlade, sheathFlash } from '../logic/saint';
 import { save } from '../logic/state';
@@ -66,12 +66,12 @@ export function saintCoat(L: number, by: number): void {
   px(-6 + L * 0.5, -20 + by, 1, 8, IVORY_DK);
 }
 
-/** 瞬刃: the thin white-gold line the hero turns into, fading out. */
+/** 拔刀术: the thin white-gold line the hero turns into, fading out. */
 export function drawStreak(p: StreakFx, cam: number): void {
   const k = clamp(p.life / p.max, 0, 1), y = Math.round(p.y - p.z), lo = Math.min(p.x, p.x1) - cam, w = Math.abs(p.x1 - p.x);
   g.globalAlpha = 0.35 * k; px(lo, y - 2, w, 4, STAR); g.globalAlpha = k; px(lo, y - 0.5, w, 1, STAR); g.globalAlpha = 1;
 }
-/** 瞬刃's cut: a white-gold gash opening across the enemy. */
+/** 拔刀术's cut: a white-gold gash opening across the enemy. */
 export function drawGash(p: GashFx, cam: number): void {
   const k = clamp(p.life / p.max, 0, 1), x = Math.round(p.x - cam), y = Math.round(p.y - p.z), r = 9 + (1 - k) * 5;
   g.save(); g.translate(x, y); g.scale(p.face, 1); g.rotate(-0.5); g.globalAlpha = k;

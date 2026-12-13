@@ -81,12 +81,12 @@ function nearest(h: Hero, depth: number): { m: Mon | undefined; d: number } {
   return { m, d: m ? Math.abs(m.x - h.x) : Infinity };
 }
 /**
- * 拔刀术 (BACKLOG 87) at the nearest target in its row when it is from `bot.from` to `bot.to` px away, never a boss (Q55:
+ * 拔刀术 (BACKLOG 87) at the nearest target in its row when it is from `bot.from` to `bot.to` px away, a boss only when `bot.boss` is not 0 (Q55:
  * past a boss the hero stands on the wrong side to interrupt it); the charge is aimed so the dash ends `bot.over` px past it.
  */
 function drawPick(h: Hero, ok: (k: SkillKey) => boolean): SkillKey | null {
   const { m, d } = nearest(h, 24), lo = bot('draw', 'from'), hi = bot('draw', 'to');
-  if (!m || m.kind === 'boss' || !ok('draw') || lo === undefined || hi === undefined || d < lo || d > hi) return null;
+  if (!m || (m.kind === 'boss' && !bot('draw', 'boss')) || !ok('draw') || lo === undefined || hi === undefined || d < lo || d > hi) return null;
   aimDraw('draw', d + (bot('draw', 'over') ?? 0)); return 'draw';
 }
 /** 剑气斩 (BACKLOG 87) at the nearest target from `bot.from` to `bot.to` px away in its line (within the wave's depth). */

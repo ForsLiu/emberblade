@@ -20,6 +20,7 @@ import { runStats } from '../../src/logic/stats';
 import { skillInfo } from '../../src/logic/skillInfo';
 import { branchPick } from '../../src/logic/branchBot';
 import { setAttrs } from '../../src/logic/dojo';
+import { startRun } from '../../src/logic/dojoRun';
 import type { Mon, WaveProj } from '../../src/logic/types';
 
 function fresh(): void {
@@ -66,9 +67,8 @@ describe('拔刀术: the charge', () => {
   it('no charge, half and full: the multiplier and the dash grow linearly (2.6 → 5.2, 90 → 200 px)', () => {
     const none = shot(0), half = shot(30), full = shot(60);
     expect(none.mult).toBeCloseTo(C().mult[0], 1); expect(half.mult).toBeCloseTo((C().mult[0] + C().mult[1]) / 2, 1); expect(full.mult).toBeCloseTo(C().mult[1], 1);
-    // the lunge covers the length over its window, frame by frame: within one frame of lunge of the data's length
-    const frame = (k: number) => (C().dist[0] + (C().dist[1] - C().dist[0]) * k) / (SK().draw.release!.lunge[1] - SK().draw.release!.lunge[0]) * STEP;
-    for (const [s, k] of [[none, 0], [half, 0.5], [full, 1]] as const) expect(Math.abs(s.dist - (C().dist[0] + (C().dist[1] - C().dist[0]) * k)), `charge ${k}`).toBeLessThanOrEqual(frame(k) + 4);
+    // the lunge and the glide after it cover the data's length within 5 px (whole frames)
+    for (const [s, k] of [[none, 0], [half, 0.5], [full, 1]] as const) expect(Math.abs(s.dist - (C().dist[0] + (C().dist[1] - C().dist[0]) * k)), `charge ${k}`).toBeLessThanOrEqual(5);
     expect(half.dist - none.dist).toBeCloseTo((full.dist - none.dist) / 2, -0.5);
     expect(runStats().branch.draws.n).toBe(1);
   });
@@ -184,6 +184,13 @@ describe('skill info and the bots', () => {
     fresh(); const h2 = hero(); h2.face = 1; h2.cds.draw = 9; mon(100 + 300);
     expect(branchPick(h2)).toBe('slash');
     expect(m).toBeTruthy();
+  });
+
+  it('the 修炼场 sequence bot holds `draw:0.5` for half a second before letting go', () => {
+    startDojo('town', true); let out: unknown = null;
+    startRun({ seq: ['draw:0.5', 'wait:1'], seconds: 6 }, (r) => { out = r; });
+    for (let i = 0; i < 6 * 4 * 60 && !out; i++) tick(STEP);
+    const d = runStats().branch.draws; expect(d.n).toBeGreaterThanOrEqual(1); expect(d.avg).toBeCloseTo(0.5, 1);
   });
 
   it('data/ has no 瞬刃', () => {

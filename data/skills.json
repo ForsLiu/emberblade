@@ -103,7 +103,7 @@
     "inv": null,
     "charge": {"full": 1.0, "over": 0.6, "mult": [2.6, 5.2], "dist": [90, 200], "store": "slash", "storeGap": 0.06},
     "release": {"armor": false, "inv": [0.02, 0.16], "lunge": [0.02, 0.14], "cut": {"t": 0.26, "depth": 16, "knock": 80, "stun": 0.5}},
-    "bot": {"from": 60, "to": 200, "over": 20}
+    "bot": {"from": 60, "to": 200, "over": 20, "boss": 0}
   },
   "rift": {
     "name": "裂空波", "desc": "斩出一道又大又远的剑光。", "school": "saint", "cat": "sword", "from": {"master": "katherine"}, "lv": 9, "type": "phys", "ways": ["direct"],
