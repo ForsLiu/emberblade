@@ -31,7 +31,7 @@ const FREE = ['idle', 'walk', 'run'];
 const B = () => W.D.dojo.bot;
 
 type Phase = 'ready' | 'walk' | 'dash' | 'air' | 'press' | 'wait';
-interface Runner { seq: SeqStep[]; i: number; phase: Phase; pt: number; cast: number; act: Action; dir: number; hold: number; want: WeaponId | null; done?: (s: DojoStats) => void }
+interface Runner { seq: SeqStep[]; i: number; phase: Phase; pt: number; cast: number; act: Action; dir: number; hold: number; want: WeaponId | null; gap: [number, number] | null; done?: (s: DojoStats) => void }
 let run: Runner | null = null;
 
 /** Checks one sequence entry: a move name, a skill id of the data, a skill bar key name (BACKLOG 83: the skill in that slot when the step comes), `wait:seconds`, a charged skill held for seconds (`draw:0.5`), or 换剑 to a weapon (`swap:tachi`). */
@@ -55,7 +55,7 @@ export function startRun(o: RunOpts, done?: (s: DojoStats) => void): void {
   const seq = o.seq.map(parseStep); if (!seq.length || !(o.seconds > 0)) throw new Error('empty sequence or no time');
   clearPosts(); addPost({ size: o.post ?? 'mob' }); resetDojo();
   armTimer(o.seconds, true);
-  run = { seq, i: 0, phase: 'ready', pt: 0, cast: 0, act: 'atk', dir: 0, hold: 0, want: null, done };
+  run = { seq, i: 0, phase: 'ready', pt: 0, cast: 0, act: 'atk', dir: 0, hold: 0, want: null, gap: null, done };
 }
 /** Stops the bot (leaving the 修炼场 does too); the inputs it held are let go. */
 export function stopRun(): void { if (!run) return; inp.held[run.act] = false; run = null; inp.ax = 0; inp.ay = 0; inp.run = false; inp.buf = null; }
@@ -71,8 +71,10 @@ const ready = (h: Hero): boolean => {
   return h.mt >= h.move.cancel || (r > 1 && h.mt + STEP * r >= h.move.cancel);
 };
 const sign = (v: number): number => (v > 0 ? 1 : v < 0 ? -1 : 0);
+/** The hero is at the distance the step wants: within `near` of the post, or inside the skill's own window (`gap`). */
+const fits = (r: Runner, h: Hero, p: Mon): boolean => { const d = Math.abs(p.x - h.x); return r.gap ? d >= r.gap[0] && d <= r.gap[1] : d <= B().near; };
 
-function next(r: Runner): void { r.i++; r.phase = 'ready'; }
+function next(r: Runner): void { r.i++; r.phase = 'ready'; r.gap = null; }
 function pressNow(r: Runner, h: Hero, a: Action, dir: number, hold = 0): void { r.act = a; r.cast = h.cast; r.pt = 0; r.phase = 'press'; r.dir = dir; r.hold = hold; inp.ax = dir; inp.held[a] = hold > 0; press(a); }
 
 /** One step of the bot (updateDojo calls it before the hero moves). */
@@ -96,8 +98,9 @@ export function runStep(dt: number): void {
       return;
     case 'walk': {
       if (!FREE.includes(h.state)) return;
-      const { near, stand, depth } = B(), dx = p.x - dir * stand - h.x, dy = p.y - h.y;
-      if (Math.abs(p.x - h.x) <= near && Math.abs(dy) <= depth) { r.phase = 'ready'; break; }
+      // a skill cast from a distance (its `bot.near`–`bot.reach`, 断头台's leap; BACKLOG 98) stands in the middle of that window
+      const { depth } = B(), [lo, hi] = r.gap ?? [0, B().near], stand = r.gap ? (lo + hi) / 2 : B().stand, dx = p.x - dir * stand - h.x, dy = p.y - h.y;
+      if (fits(r, h, p) && Math.abs(dy) <= depth) { r.phase = 'ready'; break; }
       inp.ax = Math.abs(dx) > 2 ? sign(dx) : 0; inp.ay = Math.abs(dy) > depth / 2 ? sign(dy) : 0;
       return;
     }
@@ -121,9 +124,9 @@ export function runStep(dt: number): void {
     // a skill not learned, below its level, off the bar (BACKLOG 83), cooling down or short of MP is skipped
     const k: SkillKey = sid ?? '', sk = skillSpec(k);
     if (!sk || !knows(k) || !inBar(k) || (h.cds[k] ?? 0) > 0 || h.mp < sk.mp || !castable(k)) { dojoSkip(); next(r); return; } // 降灵 with no circle (BACKLOG 91)
-    s = k;
+    s = k; r.gap = sk.bot?.near !== undefined && sk.bot.reach !== undefined ? [sk.bot.near, sk.bot.reach] : null;
   }
-  if (Math.abs(p.x - h.x) > B().near || Math.abs(p.y - h.y) > B().depth) { if (FREE.includes(h.state)) r.phase = 'walk'; return; }
+  if (!fits(r, h, p) || Math.abs(p.y - h.y) > B().depth) { if (FREE.includes(h.state)) r.phase = 'walk'; return; }
   if (s === 'dash') { if (FREE.includes(h.state)) r.phase = 'dash'; return; }
   if (s === 'air') { r.phase = 'air'; r.pt = 0; inp.ax = dir; press('jump'); return; }
   if (r.want) aimSwap(r.want);
