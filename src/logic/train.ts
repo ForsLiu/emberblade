@@ -97,7 +97,8 @@ function leave(r: TrainRun): void {
   save.branch = r.real; resetRune(); resetSaint(); resetBlood(); syncHero();
   // lines of the master walked away from that have not come up yet are dropped (the next master speaks at once)
   // a dropped line never showed, so it is not 'seen': it can come up again next time (playtest 49)
-  const drop = game.talk.filter((b, i) => i > 0 && (b.ent as Mon).prop?.kind === 'master');
+  // why they came stays: it answers a cast, and the lent skill may itself carry the hero away (饮血突进 dashes off; BACKLOG 89)
+  const drop = game.talk.filter((b, i) => i > 0 && (b.ent as Mon).prop?.kind === 'master' && !b.key.endsWith('.why'));
   game.talk = game.talk.filter((b) => !drop.includes(b));
   for (const b of drop) save.flags.seen = save.flags.seen.filter((k) => k !== b.key);
   if (h) { h.hp = h.maxHp; for (const k of lent) h.cds[k] = 0; }

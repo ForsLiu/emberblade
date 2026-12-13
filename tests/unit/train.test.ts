@@ -182,13 +182,15 @@ describe('trying a master', () => {
     expect(save.flags.seen).toContain('m3.katherine.why');
   });
 
-  it('a line dropped on walking away before it showed is not seen: it comes up next time (playtest 49)', () => {
-    standBy('ulf'); cast('bloodRush'); run(0.05); // m3.ulf still up, m3.ulf.why queued behind it (饮血突进 dashes off: checked at once)
-    expect(said()).toEqual(['m3.ulf', 'm3.ulf.why']);
-    Object.assign(hero(), { state: 'idle', move: null, mkey: null }); away(); // a move in progress keeps the trial going
-    expect(save.flags.seen).not.toContain('m3.ulf.why');
-    standBy('ulf'); cast('bloodRush'); run(0.05);
-    expect(said()).toContain('m3.ulf.why');
+  it('a line dropped on walking away before it showed is not seen: it comes up next time (playtest 49); why they came is kept (BACKLOG 89)', () => {
+    game.train = null; save.flags.seen = []; startTrain(); // m36.wait up first
+    standBy('ulf'); expect(said()).toEqual(['m36.wait', 'm3.ulf']); // 乌尔夫's line queued behind it
+    away(); expect(said()).toEqual(['m36.wait']); expect(save.flags.seen).not.toContain('m3.ulf');
+    standBy('ulf'); expect(said()).toContain('m3.ulf'); // comes up again
+    cast('bloodRush'); run(0.05); expect(said()).toContain('m3.ulf.why');
+    // 饮血突进 carries the hero off: the line answering the cast still comes
+    Object.assign(hero(), { state: 'idle', move: null, mkey: null }); away();
+    expect(said()).toContain('m3.ulf.why'); expect(save.flags.seen).toContain('m3.ulf.why');
   });
 
   it('莫甘\'s circles go when walking away; 凯瑟琳\'s 瞬刃 leaves 弯刀 in hand, walking away puts 大剑 back', () => {
