@@ -49,10 +49,12 @@ export const Skill = SkillSpec.extend({
   /**
    * 夺血 (BACKLOG 88, SPEC M3.6 4.): at `t` s it grabs the nearest enemy in `box`; caught, it is lifted `lift` px (not a boss
    * or an armored elite), struck at each of `ticks` for `mult` (each heals `heal` of max HP), the hero is invincible over `inv`
-   * and lets go with `throw` at its end. Nobody caught: the move ends at `whiff.dur` and the cooldown is `whiff.cd`.
+   * and lets go with `throw` at its end; `sip` is each mouthful's hit. Nobody caught: the move ends at `whiff.dur` and the cooldown is `whiff.cd`.
    */
   grab: z.object({ t: num, box: z.tuple([num, num, num, num, num]), lift: num.min(0), ticks: z.array(num).min(1), mult: num.positive(), heal: prob,
-    inv: z.tuple([num, num]), throw: z.object({ knock: num, stun: num }), whiff: z.object({ dur: num.positive(), cd: num.min(0) }) }).optional(),
+    inv: z.tuple([num, num]), throw: z.object({ knock: num, stun: num }), whiff: z.object({ dur: num.positive(), cd: num.min(0) }),
+    /** Each mouthful's hit (knockback, hit-stun, hit-stop); a lifted enemy's hit-stun kept at least `holdStun`; held at least `minDx` px in front. */
+    sip: z.object(hitFields), holdStun: num.positive(), minDx: num.min(0) }).optional(),
   /** A buff on the hero once the skill is done (夺血: strength +`str` for `time` s; 信仰 lengthens and strengthens it, docs/GROWTH.md). */
   buff: z.object({ str: num.positive(), time: num.positive() }).optional(),
 });

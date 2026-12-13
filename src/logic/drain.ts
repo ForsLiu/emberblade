@@ -27,8 +27,8 @@ const B = { left: 0, str: 0, time: 0 };
 /** A new run, the 修炼场's 一键复位, a branch change: nothing held, no buff. */
 export function resetDrain(): void { letGo(false); Object.assign(G, { m: null, lifted: false, cast: -1, dx: 0, sips: 0, k: '', sipAt: -1 }); Object.assign(B, { left: 0, str: 0, time: 0 }); }
 
-/** Whether enemy `m` can be lifted: not a boss, not a 修炼场 post, not in its armor (an elite's wind-up). */
-const liftable = (m: Mon): boolean => m.kind !== 'boss' && m.kind !== 'post' && statusOf(m) !== 'armor';
+/** Whether enemy `m` can be lifted: not a boss, not a 修炼场 post or the trial post, not in its armor (an elite's wind-up). */
+const liftable = (m: Mon): boolean => m.kind !== 'boss' && m.kind !== 'post' && m.kind !== 'dummy' && statusOf(m) !== 'armor';
 
 /** The share strength is up by now (0 when the buff is off); damage.heroMain multiplies strength by 1 + this. */
 export const drainStrUp = (): number => (B.left > 0 ? B.str : 0);
@@ -38,17 +38,22 @@ export const drainBuff = (): { left: number; str: number; time: number } | null 
 export const buffOf = (s: { buff?: { str: number; time: number } }, fai = heroStats().fai): { str: number; time: number } =>
   s.buff ? { str: s.buff.str * faithPower(fai), time: faithTime(s.buff.time, fai) } : { str: 0, time: 0 };
 
+/** HP one mouthful heals at the hero's max HP now (the fight and the skill info read it). */
+export const sipHeal = (h: Hero, g: Grab): number => h.maxHp * g.heal;
+/** The cooldown after catching nobody (训练场's cut too; the fight and the skill info read it). */
+export const whiffCd = (k: SkillKey, g: Grab): number => cdOf(g.whiff.cd * trialCd(k));
+
 /** What render/blood.ts draws: the held enemy, lifted or not, and when the last mouthful was taken (game time). */
 export function grabNow(): { m: Mon; lifted: boolean; sips: number; sipAt: number } | null {
   return G.m && !G.m.dead && W.hero?.cast === G.cast && W.hero.mkey === G.k ? { m: G.m, lifted: G.lifted, sips: G.sips, sipAt: G.sipAt } : null;
 }
 
-/** The nearest enemy in the grab box in front of the hero (not dead, not a prop or a dummy, not invincible, not behind). */
+/** The nearest enemy in the grab box in front of the hero (not dead, not a prop, not invincible, not behind; the trial post counts). */
 function nearest(h: Hero, g: Grab): Mon | null {
   let best: Mon | null = null, bd = Infinity;
   for (const m of W.ents) {
     // in the box and not behind the hero (a body straddling the hero's x would otherwise be grabbed from behind)
-    if (m.dead || inert(m.kind) || statusOf(m) === 'inv' || !boxHit(h, g.box, m) || (m.x - h.x) * h.face < 0) continue;
+    if (m.dead || (inert(m.kind) && m.kind !== 'dummy') || statusOf(m) === 'inv' || !boxHit(h, g.box, m) || (m.x - h.x) * h.face < 0) continue;
     const d = Math.abs(m.x - h.x); if (d < bd) { bd = d; best = m; }
   }
   return best;
@@ -57,7 +62,7 @@ function nearest(h: Hero, g: Grab): Mon | null {
 /** Holds a lifted enemy where it was caught, `lift` px up (drawn), hit-stunned, not moving. */
 function hold(h: Hero, g: Grab): void {
   const m = G.m!; if (!G.lifted) return;
-  m.state = 'hurt'; m.stun = Math.max(m.stun, 0.2); m.vx = 0; m.vy = 0; m.x = h.x + h.face * G.dx; m.held = g.lift;
+  m.state = 'hurt'; m.stun = Math.max(m.stun, g.holdStun); m.vx = 0; m.vy = 0; m.x = h.x + h.face * G.dx; m.held = g.lift;
 }
 
 /** Lets the held enemy go; `toss`: thrown forward with the grab's `throw` (else it is only put down). */
@@ -85,10 +90,10 @@ export function drainMove(h: Hero, t: number): void {
     const m = nearest(h, g);
     if (!m) {
       // nobody caught: the move stops short, only the short cooldown runs (训练场's cut applies too)
-      h.move = { ...h.move, dur: g.whiff.dur, cancel: Math.min(h.move.cancel, g.whiff.dur) }; h.cds[k] = cdOf(g.whiff.cd * trialCd(k));
+      h.move = { ...h.move, dur: g.whiff.dur, cancel: Math.min(h.move.cancel, g.whiff.dur) }; h.cds[k] = whiffCd(k, g);
       return;
     }
-    G.m = m; G.lifted = liftable(m); G.dx = Math.max(14, Math.abs(m.x - h.x)); branchTally.drains++; sfx('heavy');
+    G.m = m; G.lifted = liftable(m); G.dx = Math.max(g.minDx, Math.abs(m.x - h.x)); branchTally.drains++; sfx('heavy');
   }
   const m = G.m; if (!m) return;
   if (m.dead || !W.ents.includes(m)) { letGo(false); buffUp(s); return; }
@@ -96,7 +101,7 @@ export function drainMove(h: Hero, t: number): void {
   hold(h, g);
   while (G.sips < g.ticks.length && t >= g.ticks[G.sips]) {
     G.sips++;
-    if (hitTarget(h, m, { mult: g.mult, knock: 1, stun: 0.3, stop: 0.04 }, h.x, k)) { healHero(h, h.maxHp * g.heal); G.sipAt = game.atime; }
+    if (hitTarget(h, m, { ...g.sip, mult: g.mult }, h.x, k)) { healHero(h, sipHeal(h, g)); G.sipAt = game.atime; }
     if (m.dead) { letGo(false); buffUp(s); return; }
     hold(h, g);
   }

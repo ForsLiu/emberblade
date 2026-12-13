@@ -16,7 +16,7 @@ import { cdOf, heroSpeeds, realTime } from './pace';
 import { skillSpec } from './branch';
 import { PEOPLE } from './story';
 import { trialCd, trialFree } from './train';
-import { buffOf } from './drain';
+import { buffOf, sipHeal, whiffCd } from './drain';
 import { holdMax } from './draw';
 import type { BranchId, MoveSpec, SkillKey, SkillSpec } from './data';
 
@@ -160,9 +160,9 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   const g = data.grab;
   if (g) {
     const bf = buffOf(data);
-    push(fill(T.drainHeal, { 数字: Math.round(h.maxHp * g.heal) }));
+    push(fill(T.drainHeal, { 数字: Math.round(sipHeal(h, g)) }));
     if (bf.time) push(fill(T.drainStr, { 百分比: num(bf.str * 100, 1), 秒: num(bf.time, 1) }));
-    push(T.drainBoss); push(fill(T.drainWhiff, { 秒: num(mine ? cdOf(g.whiff.cd * trialCd(k)) : g.whiff.cd, 1) }));
+    push(T.drainBoss); push(fill(T.drainWhiff, { 秒: num(mine ? whiffCd(k, g) : g.whiff.cd, 1) }));
   }
   // costs, cooldown, 霸体 and 无敌
   // trying a master's skill in the 训练场 is free with a shorter cooldown (logic/hero.ts trySkill reads the same two functions)

@@ -48,6 +48,14 @@ export function drawBloodTrail(h: Hero, sx: number, sy: number): void {
  */
 export function drawDrain(cam: number): void {
   const h = W.hero; if (!h) return;
+  // the left arm reaches out with a blood-red hand of light, caught or not (docs/ART.md 夺血: 主角伸出左手)
+  if (h.state === 'move' && h.mkey === 'drain') {
+    const reach = Math.min(1, h.mt / 0.12), ax = Math.round(h.x - cam + h.face * 3), ay = Math.round(h.y - h.z - 26), hx = ax + h.face * Math.round(4 + 10 * reach);
+    g.fillStyle = '#20141a'; g.fillRect(Math.min(ax, hx), ay, Math.abs(hx - ax) + 1, 2); // the sleeve-dark forearm
+    g.globalAlpha = 0.7; g.fillStyle = BLOOD; g.fillRect(hx - 2, ay - 2, 4, 5);
+    for (let i = 0; i < 3; i++) g.fillRect(hx + h.face * 2, ay - 2 + i * 2, h.face * 2, 1);
+    g.globalAlpha = 1;
+  }
   const G = grabNow();
   if (G) {
     const m = G.m, mx = Math.round(m.x - cam), my = Math.round(m.y - m.z - (m.held ?? 0)), top = my - m.h * 0.6;

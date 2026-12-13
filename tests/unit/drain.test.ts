@@ -102,6 +102,26 @@ describe('夺血 on a boss', () => {
   });
 });
 
+describe('夺血 on what cannot be lifted', () => {
+  it('an elite in its armored wind-up is not lifted but is drained all the same', () => {
+    const h = hero(), e = mon('golem', 128, 'wind'); e.st = -99; const hp0 = e.hp, per = sip();
+    expect(statusOf(e)).toBe('armor');
+    h.hp = Math.round(h.maxHp * 0.5); const hHp = h.hp;
+    cast(); steps(at(0.2));
+    expect(grabNow()?.m).toBe(e); expect(grabNow()?.lifted).toBe(false); expect(e.held ?? 0).toBe(0);
+    steps(at(1.0));
+    expect(hp0 - e.hp).toBe(3 * per); expect(h.hp - hHp).toBeCloseTo(3 * h.maxHp * G().heal, 6);
+  });
+  it('the trial post after a star core (BACKLOG 85) is caught, not lifted, and the hero heals', () => {
+    const h = hero(), d = makeMon('dummy', 124, 222); d.inv = 0; W.ents.push(d);
+    h.hp = Math.round(h.maxHp * 0.5); const hHp = h.hp;
+    cast(); steps(at(0.2));
+    expect(grabNow()?.m).toBe(d); expect(grabNow()?.lifted).toBe(false);
+    steps(at(1.2));
+    expect(h.hp - hHp).toBeCloseTo(3 * h.maxHp * G().heal, 6); expect(drainBuff()).not.toBeNull();
+  });
+});
+
 describe('夺血 that catches nobody', () => {
   it('stops at 0.35 s with a 2 s cooldown: no heal, no buff', () => {
     const h = hero(); h.hp = Math.round(h.maxHp * 0.5); const hHp = h.hp;
