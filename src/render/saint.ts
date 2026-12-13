@@ -113,7 +113,7 @@ export function drawSaintWave(p: WaveProj, sx: number): boolean {
     g.strokeStyle = '#ffe9b0'; g.lineWidth = 2; g.beginPath(); g.ellipse(-14, cy, 11, 21, 0, -1.15, 1.15); g.stroke();
   } else if (p.look === 'needle') {
     // 太刀's 剑气斩: a very thin line, the fastest and farthest
-    g.globalAlpha = 0.3; px(-70, -1.5, 72, 3, STAR); g.globalAlpha = 1; px(-70, -0.5, 72, 1, STAR); px(1, -1, 2, 2, STAR);
+    g.globalAlpha = 0.2; px(-70, -3, 72, 6, STAR); g.globalAlpha = 0.45; px(-70, -1.5, 72, 3, STAR); g.globalAlpha = 1; px(-70, -0.5, 72, 1.5, STAR); px(1, -1, 2, 2, STAR);
   } else if (p.look === 'beam') {
     // 光剑's 剑气斩 and 拔刀术: a straight white-gold beam with a long fading tail
     g.globalAlpha = 0.25; px(-90, -4, 94, 8, STAR); g.globalAlpha = 0.6; px(-90, -2, 94, 4, STAR); g.globalAlpha = 1; px(-60, -1, 66, 2, '#ffe9b0'); px(4, -2, 3, 4, STAR);

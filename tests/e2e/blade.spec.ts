@@ -42,7 +42,7 @@ test('d: 剑圣 — 拔刀术 and 剑气斩 with 巨剑, 太刀, 双刀 and 光�
     await lineUp(page, id === 'great' || id === 'light' ? 150 : 400);
     await page.keyboard.press(slashKey);
     await expect.poll(() => waves(page)).toContain(looks[id]);
-    if (id === 'dual') expect((await waves(page)).filter((l) => l === 'line').length).toBe(2);
+    if (id === 'dual') expect((await waves(page)).filter((l: string) => l === 'line').length).toBe(2);
     await page.waitForTimeout(id === 'great' ? 350 : 120);
     await page.screenshot({ path: `${SHOTS}/d_blade_${id}_slash.png` });
     await expect.poll(() => waves(page)).toEqual([]);

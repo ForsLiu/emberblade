@@ -141,7 +141,9 @@ export function updateProjs(dt: number): void {
     if (p.k === 'wave' || p.k === 'gwave') {
       p.x += p.vx * dt; if (p.k === 'wave' && p.vy) p.y += p.vy * dt;
       if (p.k === 'wave' && p.carried) carry(p, p.vx * dt);
-      if (p.k === 'wave' && random() < 0.7) W.parts.push({ t: 'ember', x: p.x - p.face * rnd(4, 14), y: p.y, z: p.z + rnd(-8, 8), vx: -p.face * 20, vz: rnd(-10, 10), life: 0.3, max: 0.3, size: 2, col: random() < 0.5 ? '#ffb347' : '#ffe2b0' });
+      // the 剑圣 weapons' white-gold waves (BACKLOG 93) shed star white-gold motes, not lamp-orange embers (docs/ART.md colours)
+      if (p.k === 'wave' && random() < 0.7) { const star = p.look === 'wide' || p.look === 'needle' || p.look === 'beam' || p.look === 'line';
+        W.parts.push({ t: 'ember', x: p.x - p.face * rnd(4, 14), y: p.y, z: p.z + rnd(-8, 8), vx: -p.face * 20, vz: rnd(-10, 10), life: 0.3, max: 0.3, size: 2, col: star ? (random() < 0.5 ? STAR : '#ffe9b0') : random() < 0.5 ? '#ffb347' : '#ffe2b0' }); }
       if (p.k === 'gwave' && random() < 0.6) W.parts.push({ t: 'spark', x: p.x + rnd(-4, 4), y: p.y, z: 0, vx: 0, vz: rnd(60, 140), life: 0.25, max: 0.25, size: 2, col: '#ffb347', g: 300 });
       for (const m of W.ents) {
         if (m.dead || p.hit.has(m)) continue;
