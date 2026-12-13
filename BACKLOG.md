@@ -487,3 +487,7 @@
   - e2e 总时长超过 CI 上限时照 39 的做法拆成并行用例，不删检查点。
   - 全部通过后，把 SPEC 里 M3.5 自动验收的各条勾上（人工验收不勾；playtester 报告那条留到里程碑切换的 PR 里勾）。
   - 验收：`npm run check`、`npm run e2e`、`npm run balance -- playthrough --branch all` 全部通过；SPEC 自动验收全部勾上；之后按 CLAUDE.md“里程碑切换”调用 playtester 写 `reports/M3.5-养成和伤害.md`。
+
+## M3.6 剑士照新设计重做：第一章、转职和技能栏
+
+（规划中：designer 按 ROADMAP 和 PILLARS 写任务。）
