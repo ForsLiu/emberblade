@@ -60,7 +60,7 @@ const nearest = (h: Hero): Mon | undefined => posts().reduce<Mon | undefined>((a
 const ready = (h: Hero): boolean => {
   if (FREE.includes(h.state)) return true;
   if (h.state !== 'move' || !h.move || h.z > 0) return false;
-  const r = topRate(h.mkey, h.move, heroSpeeds());
+  const r = topRate(h.mkey, h.move, heroSpeeds(h.mkey));
   return h.mt >= h.move.cancel || (r > 1 && h.mt + STEP * r >= h.move.cancel);
 };
 const sign = (v: number): number => (v > 0 ? 1 : v < 0 ? -1 : 0);
@@ -84,7 +84,7 @@ export function runStep(dt: number): void {
       // charging (拔刀术): let go once it was held long enough; the release is the new move
       if (h.state === 'charge') { const c = chargeNow(); if (!c || c.t >= r.hold - 1e-9) inp.held[r.act] = false; return; }
       // sped up, the press came a frame early (see ready): keep holding the way so the move still turns to the post
-      if (h.move && topRate(h.mkey, h.move, heroSpeeds()) > 1) inp.ax = r.dir;
+      if (h.move && topRate(h.mkey, h.move, heroSpeeds(h.mkey)) > 1) inp.ax = r.dir;
       r.pt += dt; if (r.pt > B().repress && ready(h)) { r.pt = 0; press(r.act); }
       return;
     case 'walk': {

@@ -6,7 +6,8 @@
 import type { BranchId, SkillKey } from '../logic/data';
 import { isBranchId, isSkillKey } from '../logic/branch';
 import { skillInfo, type SkillInfo } from '../logic/skillInfo';
-import { game } from '../logic/state';
+import { passiveInfo } from '../logic/passiveInfo';
+import { game, W } from '../logic/state';
 import { hudInfo } from '../render/hud';
 import { cardInfo } from '../render/absorb';
 import { cv, view } from '../render/screen';
@@ -14,23 +15,27 @@ import { $ } from './dom';
 import { tipPlace, type Box } from './tipPlace';
 import { ui } from './uiState';
 
-/** `r`: the panel the skill name is on (`panel`); unused for the others. */
-type Target = { k: SkillKey; b?: BranchId | null; r: Box; at: 'fight' | 'panel' | 'touch' };
+/** `r`: the panel the skill name is on (`panel`); unused for the others. `pas`: a branch's passive instead of a skill (BACKLOG 89). */
+type Target = { k: SkillKey; b?: BranchId | null; pas?: { b: BranchId; name: string }; r: Box; at: 'fight' | 'panel' | 'touch' };
 
 /** Where the mouse was last seen (CSS px); `on` false once it left the page. */
 const mouse = { x: 0, y: 0, on: false };
 /** The touch long press: its timer and the key it is on. */
 let hold: { timer: number; k: SkillKey } | null = null;
 /** What the box shows now (for tests too): the skill, its branch and the text it was built from. */
-export const tipInfo = { k: null as SkillKey | null, b: null as BranchId | null, sig: '', box: null as Box | null };
+export const tipInfo = { k: null as SkillKey | null, b: null as BranchId | null, pas: null as string | null, sig: '', box: null as Box | null };
 /** How long a touch has to stay on a skill key while paused (ms). */
 const HOLD_MS = 450;
 
 const tipEl = (): HTMLElement => $('skillTip');
 
-/** `data-tip` → the key and branch it names ("Q@rune"; no branch: the save's). */
-function parse(v: string | undefined): { k: SkillKey; b?: BranchId | null } | null {
+/** `data-tip` → the key and branch it names ("Q@rune"; no branch: the save's), or a passive ("pas:blood:血怒"). */
+function parse(v: string | undefined): { k: SkillKey; b?: BranchId | null; pas?: { b: BranchId; name: string } } | null {
   if (!v) return null;
+  if (v.startsWith('pas:')) {
+    const [, b, name] = v.split(':');
+    return isBranchId(b) && name ? { k: W.D.branches[b].sig as SkillKey, pas: { b, name } } : null;
+  }
   const [k, b] = v.split('@');
   if (!isSkillKey(k)) return null;
   return b && isBranchId(b) ? { k, b } : { k };
@@ -63,7 +68,7 @@ function place(t: Target, w: number, h: number): Box {
   return tipPlace({ kind: t.at, view: viewBox() }, w, h, win);
 }
 
-function render(info: SkillInfo): string {
+function render(info: Pick<SkillInfo, 'name' | 'lines'>): string {
   const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
   return '<b>' + esc(info.name) + '</b>' + info.lines.map((l) => '<p' + (l.col ? ' class="' + l.col + '"' : '') + '>' + esc(l.text) + '</p>').join('');
 }
@@ -71,15 +76,15 @@ function render(info: SkillInfo): string {
 /** Shows the info of target `t` (rebuilt only when its text changed), or hides the box for null. */
 function show(t: Target | null): void {
   const el = tipEl();
-  if (!t) { if (!el.hidden) el.hidden = true; tipInfo.k = null; tipInfo.b = null; tipInfo.sig = ''; tipInfo.box = null; return; }
-  const info = skillInfo(t.k, t.b === undefined ? undefined : t.b);
+  if (!t) { if (!el.hidden) el.hidden = true; tipInfo.k = null; tipInfo.b = null; tipInfo.pas = null; tipInfo.sig = ''; tipInfo.box = null; return; }
+  const info = t.pas ? passiveInfo(t.pas.b, t.pas.name) : skillInfo(t.k, t.b === undefined ? undefined : t.b);
   if (!info) { show(null); return; }
   const html = render(info);
   if (html !== tipInfo.sig) { el.innerHTML = html; tipInfo.sig = html; }
   el.hidden = false;
   const r = el.getBoundingClientRect(), b = place(t, r.width, r.height);
   el.style.left = Math.round(b.x) + 'px'; el.style.top = Math.round(b.y) + 'px';
-  tipInfo.k = t.k; tipInfo.b = t.b ?? null; tipInfo.box = b;
+  tipInfo.k = t.k; tipInfo.b = t.pas?.b ?? t.b ?? null; tipInfo.pas = t.pas?.name ?? null; tipInfo.box = b;
 }
 
 /** Each frame: follows the mouse (keys move and numbers change while it rests); a touch tip stays until the game resumes. */

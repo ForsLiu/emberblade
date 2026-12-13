@@ -41,7 +41,7 @@ describe('转职 in the test stage', () => {
   it('after 灵阵师 then 血刃, 镇魂斩 left in `fresh` puts up no post once 饮血突进 is cast (BACKLOG 85)', () => {
     changeBranch('rune'); changeBranch('blood');
     expect(save.fresh).toEqual(['requiem', 'bloodRush']);
-    save.lv = 9; resetRun(); game.dungeon = 0; skipToWave(99); // 饮血突进 needs Lv9
+    save.lv = 20; resetRun(); game.dungeon = 0; skipToWave(99); // 饮血突进 needs Lv20 (SPEC M3.6 5.)
     expect(W.ents.filter((e) => e.kind === 'dummy')).toHaveLength(1); // 饮血突进 not tried yet
     const h = W.hero!; h.mp = h.maxMp; h.state = 'idle'; press('bloodRush'); tick(1 / 60);
     expect(save.fresh).toEqual(['requiem']);

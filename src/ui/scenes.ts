@@ -10,7 +10,7 @@ import { ui } from './uiState';
 import { showOv, startGame } from './overlays';
 import { showBook, showForge, showShop, statVars } from './town';
 import { closePanel, openPanelHere } from './panels';
-import { needsLv, needsMaster, unlocked } from '../logic/rooms';
+import { needsLv, unlocked } from '../logic/rooms';
 import { dungeonLv, heroLv, maxLv, need } from '../logic/level';
 import { forgeOpen } from '../logic/props';
 import { shopOpen } from '../logic/shop';
@@ -94,17 +94,20 @@ function toSelect(): void {
   W.D.dungeons.forEach((d, i) => {
     const b = document.createElement('button'); b.textContent = d.name; b.dataset.dg = String(i);
     // 发条矿场 waits for a master (BACKLOG 49b; only that note when both hold), then the level (BACKLOG 61)
-    if (!unlocked(i)) { b.disabled = true; b.dataset.lock = i > save.cleared ? TXT.ui.locked : needsMaster(i) ? TXT.trainFirst : needsLv(i) ? fill(TXT.level.need, { 等级: dungeonLv(i) }) : TXT.ui.locked; }
+    if (!unlocked(i)) { b.disabled = true; b.dataset.lock = i > save.cleared ? TXT.ui.locked : needsLv(i) ? fill(TXT.level.need, { 等级: dungeonLv(i) }) : TXT.ui.locked; }
     if (i === last) b.className = 'pri'; // a locked 发条矿场 is not highlighted (playtest 49b)
     list.append(b);
   });
   menu('ovSelect', 'town');
 }
 
-/** 回落星镇 after the first clear of the last dungeon: not the menu but the gate scene 「请帖」 (BACKLOG 37). */
-function toGate(): void { startGate(); game.backdrop = 'demo'; document.body.dataset.bg = 'demo'; hideOv(); }
-/** 训练场 (BACKLOG 49): from 灰烬林's result, or the 落星镇 button, while no master has been picked. */
-function toTrain(): void { if (!needsTraining()) { toTown(); return; } startTrain(); game.backdrop = 'demo'; document.body.dataset.bg = 'demo'; hideOv(); }
+/** 回落星镇 after the first clear of the last dungeon: not the menu but the gate scene 「请帖」 (BACKLOG 37); also after 拜师 there (SPEC M3.6 5.). */
+export function toGate(): void { startGate(); game.backdrop = 'demo'; document.body.dataset.bg = 'demo'; hideOv(); }
+/**
+ * 训练场 (BACKLOG 49): from 灰烬林's first-clear result, or the 落星镇 button, while no master has been picked; from
+ * 黄铜大厅's first-clear result at Lv 20 (`then` 'gate': after 拜师 the door leads to the gate scene, SPEC M3.6 5.).
+ */
+function toTrain(then: 'town' | 'gate' = 'town'): void { if (!needsTraining()) { toTown(); return; } startTrain(then); game.backdrop = 'demo'; document.body.dataset.bg = 'demo'; hideOv(); }
 /** The gate scene is over (the save is finished by then): 第一章结尾, one line per click, then the credits. */
 export function toChapterEnd(): void { playStory(chapterEndLines(), toCredits, 'sky'); }
 
@@ -138,6 +141,7 @@ export function sceneAct(a: string): boolean {
     case 'shopPanel': if (shopOpen()) showShop(); return true;
     case 'gate': toGate(); return true;
     case 'train': toTrain(); return true;
+    case 'trainGate': toTrain('gate'); return true;
     case 'change': showChange(); return true; // BACKLOG 79
     default: return rosterAct(a);
   }

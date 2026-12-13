@@ -69,9 +69,12 @@ describe('townView: guide line (docs/STORY.md 落星镇指路)', () => {
     ['黑泥洼 cleared', () => { save.cleared = 1; }, 'town.d1', 'mag'],
     ['旧矿坑 cleared, 布鲁诺 lit', () => { save.cleared = 2; light(['hock', 'bruno']); }, 'town.d2', 'mag'],
     ['旧矿坑 cleared, 布鲁诺 not lit', () => { save.cleared = 2; light(['hock']); }, 'town.d2NoBruno', 'mag'],
-    // M3 (BACKLOG 49): after 灰烬林 and before picking a master, 玛格 sends the hero to the 训练场, ahead of every other line (old saves too)
+    // M3 (BACKLOG 49): after 灰烬林 and before picking a master, 玛格 sends the hero to the 训练场; M3.6 (BACKLOG 89): only until the first visit
     ['灰烬林 cleared, no master yet', () => { save.cleared = 3; }, 'town.masters', 'mag'],
-    ['old save: chapter over, no master yet', () => { save.cleared = 5; save.finished = true; }, 'town.masters', 'mag'],
+    ['灰烬林 cleared, been to the 训练场', () => { save.cleared = 3; save.flags.seen = ['m36.wait']; }, 'town.d3', 'mag'],
+    // after 黄铜大厅 with no master: 拜师 is next, ahead of town.done (old saves too)
+    ['old save: chapter over, no master yet, Lv 19', () => { save.cleared = 5; save.finished = true; save.lv = 19; }, 'town.lv', 'mag'],
+    ['old save: chapter over, no master yet, Lv 20', () => { save.cleared = 5; save.finished = true; save.lv = 20; }, 'town.pick', 'mag'],
     ['灰烬林 cleared', () => { save.cleared = 3; save.branch = 'blood'; }, 'town.d3', 'mag'],
     ['发条矿场 cleared', () => { save.cleared = 4; save.branch = 'rune'; }, 'town.d4', 'pip'],
     ['chapter over', () => { save.cleared = 5; save.finished = true; save.branch = 'saint'; }, 'town.done', 'mag'],

@@ -16,6 +16,19 @@ export const isBranchId = (v: unknown): v is BranchId => typeof v === 'string' &
 /** The branch a save should hold: its own when it is a known one, else null (not changed class yet; old saves). */
 export const fixBranch = (v: unknown): BranchId | null => (isBranchId(v) ? v : null);
 
+/**
+ * The one test of "does move `k` take the hero's branch passives" (SPEC M3.6 6.): the attack chain and anything that
+ * is not a skill, the four 通用 skills and the hero's own branch's skills do; another branch's skills (the basic ones a
+ * hero keeps after 转职) are cast as they are before 转职: no 血怒, 饮血, 法阵, 连斩心得 or sword. 血怒's damage and
+ * speeds, 饮血, the circle bonus, 连斩心得 and the swords all ask this; so does the skill info's line about it.
+ */
+export function takesPassives(k: string | null | undefined, b: BranchId | null = save.branch): boolean {
+  if (!k || !isSkillKey(k)) return true;
+  const s = W.D.skills[k].school; return s === 'common' || s === b;
+}
+/** Skill `k` is another branch's than branch `b`'s (default: the hero's; null before 转职: none is): it takes none of their passives. */
+export const otherBranchSkill = (k: string, b: BranchId | null = save.branch): boolean => !!b && !takesPassives(k, b);
+
 /** The current branch's data, or null before changing class. */
 export const branchData = (): BranchData | null => (save.branch ? W.D.branches[save.branch] ?? null : null);
 

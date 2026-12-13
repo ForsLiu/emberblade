@@ -50,8 +50,12 @@
     "m3.katherine.why": ["katherine", "我教了三十年，怎么把光逼到剑上。想看看星星自己怎么用。"],
     "m3.pick.ulf": ["ulf", "好。血别省着用。"],
     "m3.pick.morgan": ["morgan", "阵画圆了，它们就听你的。"],
-    "m3.pick.katherine": ["katherine", "三把剑，一把都别丢。"],
-    "m3.reply": ["hero", "教吧。我学得快。"]
+    "m3.pick.katherine": ["katherine", "四把剑，一把都别丢。"],
+    "m3.reply": ["hero", "教吧。我学得快。"],
+    "m36.wait": ["katherine", "先试。打完黄铜大厅，再来拜师。"],
+    "m36.ready": ["ulf", "鲍尔认输了？好。挑一个。"],
+    "town.pick": ["mag", "三个外乡人还在训练场等你。该挑一个了。"],
+    "town.lv": ["mag", "师父们嫌你火候不够。再去打一趟。"]
   },
   "gate": {
     "pole": { "x": 340, "y": 216, "w": 8, "h": 90 },
@@ -77,7 +81,9 @@
     "cd": 0.25,
     "hp": 0.45,
     "back": 70,
-    "lock": 0.8
+    "lock": 0.8,
+    "pick": { "after": "baul", "lv": 20 },
+    "sign": 960
   },
   "chapterEnd": ["那一夜，落星镇亮起了{人数}盏灯。", "第一章《落星边境》· 完"]
 }

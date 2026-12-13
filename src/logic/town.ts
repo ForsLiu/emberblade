@@ -3,7 +3,7 @@
 import type { Save } from './state';
 import { W } from './state';
 import { PEOPLE, storyLine } from './story';
-import { needsTraining } from './train';
+import { needsTraining, pickWaits, trainData } from './train';
 
 /** Always in town: 玛格 under the beacon tower, 皮普 at the guild door. */
 const RESIDENTS = ['mag', 'pip'] as const;
@@ -18,9 +18,14 @@ export interface TownView {
   guide: { key: string; who: string; text: string };
 }
 
+/** The hero has been in the 训练场 since M3.6 (its arrival line has been said). */
+const trained = (s: Save): boolean => s.flags.seen.includes('m36.wait') || s.flags.seen.includes('m36.ready');
+
 /** docs/STORY.md 落星镇指路: the newest step reached. */
 export function guideKey(s: Save): string {
-  if (needsTraining(s)) return 'town.masters'; // M3: before everything else, old saves too (BACKLOG 49)
+  // SPEC M3.6 5.: after 黄铜大厅 with no master yet, 拜师 is next (before town.done); the masters' call only until the first visit
+  if (pickWaits(s)) return s.lv >= trainData().pick.lv ? 'town.pick' : 'town.lv';
+  if (needsTraining(s) && !trained(s)) return 'town.masters';
   if (s.finished) return 'town.done';
   if (s.cleared >= 4) return 'town.d4';
   if (s.cleared >= 3) return 'town.d3';

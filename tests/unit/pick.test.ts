@@ -1,7 +1,8 @@
-// BACKLOG 49b: 转职「三位师父」(下). Walking into the 训练场 door with no master yet opens the 拜师 panel (mode 'pick');
-// 再试试 steps back; picking (after the confirm, ui/pick.ts) saves the branch, changes the outfit with 0.8 s locked, the
-// master and the hero speak, the skill card lists the branch's two skills; trying stops and the door leads to 落星镇. 发条矿场 is locked
-// until a master is picked. An old save (all five cleared, no branch) learns the master's skill (BACKLOG 85: the levels teach the basic ones).
+// BACKLOG 49b: 转职「三位师父」(下); BACKLOG 89 (SPEC M3.6 5.): 拜师 needs Lv 20 and 黄铜大厅 cleared. Then walking into the
+// 训练场 door with no master yet opens the 拜师 panel (mode 'pick'); 再试试 steps back; picking (after the confirm,
+// ui/pick.ts) saves the branch, tidies the skill bar, changes the outfit with 0.8 s locked, the master and the hero speak,
+// the skill card lists the master's skill; trying stops and the door leads on: to the gate scene after 黄铜大厅's first
+// clear, else to 落星镇. 发条矿场 only looks at the level. An old save (all five cleared, no branch) picks the same way.
 import { chargeNow } from '../../src/logic/draw';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { STEP, ROOM } from '../../src/logic/consts';
@@ -12,25 +13,25 @@ import { startTrain, tick } from '../../src/logic/flow';
 import { fixSeed } from '../../src/logic/rng';
 import { heroLocked, knows } from '../../src/logic/absorb';
 import { lookBranch } from '../../src/logic/branch';
-import { masterGate, needsMaster, unlocked } from '../../src/logic/rooms';
-import { pickBack, pickMaster, pickSkills, trainData } from '../../src/logic/train';
+import { unlocked } from '../../src/logic/rooms';
+import { canPick, pickBack, pickMaster, pickSkills, trainData } from '../../src/logic/train';
 import { guideKey } from '../../src/logic/town';
 import { runStats } from '../../src/logic/stats';
 import { TXT } from '../../src/logic/text';
 import type { Mon } from '../../src/logic/types';
 
-let written: string[] = [], picks = 0, done = 0;
-function fresh(cleared = 3, extra: Record<string, unknown> = {}): void {
+let written: string[] = [], picks = 0, done = 0, to: string[] = [];
+function fresh(cleared = 5, extra: Record<string, unknown> = {}, then: 'town' | 'gate' = 'town'): void {
   W.D = clone(DEFAULT_DATA); game.train = null; // the last test's yard must not put its branch back over the new save
   Object.assign(save, newSave(), { cleared, started: true, lv: 20 }, extra);
   Object.assign(game, { god: false, slowmo: false, frozen: false, stepN: 0, freeSkills: false, showBoxes: false, dungeon: 2, dojo: null });
   for (const k in inp.held) inp.held[k] = false;
   for (const k in keys) keys[k] = false;
   inp.ax = 0; inp.ay = 0; inp.run = false;
-  written = []; picks = 0; done = 0;
+  written = []; picks = 0; done = 0; to = [];
   hooks.writeSave = () => { written.push(JSON.stringify(save)); };
-  hooks.showPick = () => { picks++; }; hooks.trainDone = () => { done++; };
-  fixSeed(42); startTrain();
+  hooks.showPick = () => { picks++; }; hooks.trainDone = (t) => { done++; to.push(t); };
+  fixSeed(42); startTrain(then);
 }
 const run = (sec: number): void => { for (let t = 0; t < sec; t += STEP) tick(STEP); };
 const hero = () => W.hero!;
@@ -46,17 +47,33 @@ const said = (): string[] => game.talk.map((b) => b.key);
 
 beforeEach(() => fresh());
 
-describe('发条矿场 waits for a master', () => {
-  it('cleared 灰烬林 with no branch: 发条矿场 cannot be entered; with a branch it can', () => {
-    expect(W.D.dungeons[masterGate()].name).toBe('发条矿场');
-    Object.assign(save, { cleared: 3, branch: null });
-    expect(unlocked(3)).toBe(false); expect(needsMaster(3)).toBe(true);
-    expect([0, 1, 2].every(unlocked)).toBe(true);
-    save.branch = 'rune'; expect(unlocked(3)).toBe(true); expect(needsMaster(3)).toBe(false);
-    save.cleared = 2; expect(unlocked(3)).toBe(false); // not reached yet: the plain lock
+describe('发条矿场 only looks at the level (SPEC M3.6 5.)', () => {
+  it('cleared 灰烬林 with no branch: 发条矿场 opens at Lv 13, not before', () => {
+    expect(W.D.dungeons[3].name).toBe('发条矿场'); expect(W.D.dungeons[3].lv).toBe(13);
+    Object.assign(save, { cleared: 3, branch: null, lv: 13 });
+    expect(unlocked(3)).toBe(true); expect([0, 1, 2].every(unlocked)).toBe(true);
+    save.lv = 12; expect(unlocked(3)).toBe(false);
+    save.lv = 13; save.cleared = 2; expect(unlocked(3)).toBe(false); // not reached yet: the plain lock
+    expect((TXT as Record<string, unknown>).trainFirst).toBeUndefined(); // 先去训练场。 is gone
   });
-  it('the note on it is 先去训练场。 (docs/STORY.md M3 落星镇指路)', () => {
-    expect(TXT.trainFirst).toBe('先去训练场。');
+});
+
+describe('when 拜师 can happen (SPEC M3.6 5.)', () => {
+  it('Lv 20 and 黄铜大厅 (train.pick.after) cleared, no branch yet', () => {
+    expect(W.D.dungeons.findIndex((d) => d.boss === trainData().pick.after)).toBe(4); expect(trainData().pick.lv).toBe(20);
+    Object.assign(save, { cleared: 5, lv: 20, branch: null }); expect(canPick()).toBe(true);
+    save.lv = 19; expect(canPick()).toBe(false);
+    Object.assign(save, { cleared: 4, lv: 25 }); expect(canPick()).toBe(false);
+    Object.assign(save, { cleared: 5, branch: 'blood' }); expect(canPick()).toBe(false);
+  });
+  it('黄铜大厅 at Lv 20: 训练场 → 拜师 → the door leads to the gate scene', () => {
+    fresh(5, {}, 'gate'); walkIntoDoor(); expect(picks).toBe(1);
+    pickMaster('rune'); run(6); walkIntoDoor();
+    expect(to).toEqual(['gate']); expect(save.branch).toBe('rune');
+  });
+  it('from 落星镇 later: 拜师 → the door leads back to 落星镇', () => {
+    fresh(5, { finished: true }); walkIntoDoor(); pickMaster('blood'); run(6); walkIntoDoor();
+    expect(to).toEqual(['town']);
   });
 });
 
@@ -117,7 +134,7 @@ describe('picking a master', () => {
     walkIntoDoor();
     expect(done).toBe(1); expect(picks).toBe(1);
     expect(save.flags.seen).toContain('m3.reply'); expect(game.train).toBeNull(); expect(save.branch).toBe('saint');
-    expect(guideKey(save)).toBe('town.d3'); // 玛格: the mine
+    expect(guideKey(save)).toBe('town.d4'); // 玛格: the next step, no more 拜师 lines
   });
 
   it('walking straight into the door after picking waits there until 乌尔夫 and the hero have both spoken', () => {
@@ -138,15 +155,17 @@ describe('picking a master', () => {
     }
   });
 
-  it('picking while trying another master gives the picked branch, not the tried one', () => {
+  it('picking while trying another master gives the picked branch, not the tried one; the masters\' lines still up go (Q62)', () => {
     const m = master('ulf'); hero().x = m.x + 10; tick(STEP); expect(save.branch).toBe('blood');
+    expect(said()).toContain('m3.ulf');
     game.mode = 'pick'; // the panel opened (e.g. by a test) while still near 乌尔夫
     pickMaster('rune');
     expect(save.branch).toBe('rune'); expect(game.train!.near).toBeNull(); expect(hero().hp).toBe(hero().maxHp);
+    expect(said()).toEqual(['m3.pick.morgan', 'm3.reply']); // 乌尔夫's line and 乌尔夫's arrival line went
   });
 
   it('an old save (all five cleared, no branch) learns the master\'s skill; the other branches\' are off the bar and do not cast', () => {
-    fresh(5, { finished: true });
+    fresh(5, { finished: true }); save.bar = []; // never laid out: the 整理 decides
     walkIntoDoor(); pickMaster('blood'); run(1);
     expect(game.card?.keys).toEqual(['bloodRush']);
     for (const k of ['requiem', 'rift']) { expect(knows(k)).toBe(false); expect(cast(k)).toBeNull(); }

@@ -19,7 +19,7 @@ import { bloodSlash, bloodTick, healHits, payHp } from './blood';
 import { bigMove, bigOf, cdOf, clockRate, heroSpeeds, rangeK, topRate, type Speeds } from './pace';
 import { runeMove } from './rune';
 import { bladeMove, saintCast, saintMove, saintTick } from './saint';
-import { trialCd, trialFree } from './train';
+import { trainCast, trialCd, trialFree } from './train';
 import { heroStats } from './heroStats';
 import { inSpan } from './status';
 import { chargeStep, drawMove, drawTick, isCharge, startCharge } from './draw';
@@ -45,7 +45,7 @@ function trySkill(h: Hero, k: SkillKey): boolean {
   const free = trialFree(k); // 训练场 (BACKLOG 49): trying a master's skill costs no MP and no HP, the cooldown is cut
   if (!free && h.mp < sk.mp) { note(TXT.noteNoMp); return false; }
   if (!free) { h.mp -= sk.mp; payHp(h, k); }
-  h.cds[k] = cdOf(sk.cd * trialCd(k));
+  h.cds[k] = cdOf(sk.cd * trialCd(k)); trainCast(k); // the master tried says why they came (SPEC M3.6 5.)
   // 拔刀术 (BACKLOG 87): held, it charges first; logic/draw.ts lets it go as a move
   if (isCharge(k)) { startCharge(h, k); saintCast(h, k); sfx('skill'); return true; }
   startMove(h, sk, k); saintCast(h, k); skillCast(k); sfx('skill'); return true;
@@ -78,7 +78,7 @@ function heroCancel(h: Hero): void {
  */
 function runMove(e: Hero, dt: number): void {
   const d = e.move; if (!d) { endMove(e); return; }
-  const sp = heroSpeeds(), n = Math.max(1, Math.ceil(topRate(e.mkey, d, sp) - 1e-9));
+  const sp = heroSpeeds(e.mkey), n = Math.max(1, Math.ceil(topRate(e.mkey, d, sp) - 1e-9));
   if (n === 1) {
     // the unsplit frame: exactly the prototype's order (move clock, lunge speed or friction, then physics moves the hero)
     e.mt += dt * clockRate(e.mkey, d, e.mt, sp);

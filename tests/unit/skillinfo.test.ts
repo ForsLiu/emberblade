@@ -96,19 +96,20 @@ describe('skill info numbers (BACKLOG 77)', () => {
     expect(f.parts.map((p) => [p.mult, p.n])).toEqual([[1.5, 2]]);
     expect(f.lines.map((l) => l.text)).toContain('按手里的弯刀算。');
     save.branch = null; resetRun();
-    expect(skillInfo('requiem', 'rune')!.lines.map((l) => l.text).slice(0, 3)).toEqual(['灵阵师 · 物理', '需要 Lv 9', '来源：拜师时莫甘教']);
+    expect(skillInfo('requiem', 'rune')!.lines.map((l) => l.text).slice(0, 3)).toEqual(['灵阵师 · 物理', '需要 Lv 20', '来源：拜师时莫甘教']);
     expect(skillInfo('Q')).toBeNull(); // no such skill id (skills are known by id since BACKLOG 83)
   });
 
   it('训练场: trying a master’s skill shows it free with the trial cooldown, the numbers trySkill uses', () => {
     save.branch = 'blood'; resetRun(); const h = W.hero!;
-    game.train = { near: 'ulf' } as never; // next to a master: their skill is free, its cooldown cut (logic/train.ts)
-    const info = skillInfo('cleave')!;
+    game.train = { near: 'ulf' } as never; // next to a master: the skill they teach is free, its cooldown cut (logic/train.ts; SPEC M3.6 5.)
+    const info = skillInfo('bloodRush')!;
     expect([info.mp, info.hp]).toEqual([0, 0]);
     expect(info.lines.some((l) => l.text.startsWith('消耗'))).toBe(false);
-    press('cleave'); for (let i = 0; i < 2; i++) tick(STEP);
-    expect(h.cds.cleave).toBeLessThanOrEqual(info.cd); expect(h.cds.cleave).toBeGreaterThan(info.cd - 3 * STEP); // set to it on the cast, then counting down
-    expect(info.cd).toBeLessThan(W.D.skills.cleave.cd!);
+    expect(skillInfo('cleave')!.hp).toBeGreaterThan(0); // the basic skills cost as usual
+    press('bloodRush'); for (let i = 0; i < 2; i++) tick(STEP);
+    expect(h.cds.bloodRush).toBeLessThanOrEqual(info.cd); expect(h.cds.bloodRush).toBeGreaterThan(info.cd - 3 * STEP); // set to it on the cast, then counting down
+    expect(info.cd).toBeLessThan(W.D.skills.bloodRush.cd!);
     game.train = null;
   });
 

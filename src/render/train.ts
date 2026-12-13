@@ -4,10 +4,14 @@
 import { DARK_GOLD, ROOM, VW } from '../logic/consts';
 import { game, W } from '../logic/state';
 import { STORY } from '../logic/story';
+import { signUp } from '../logic/train';
+import { TXT } from '../logic/text';
 import { clamp } from '../logic/util';
 import type { Mon } from '../logic/types';
 import { g, px, ell, drawTo } from './gfx';
 import { drawDojoBG } from './dojo';
+import { view } from './screen';
+import { T } from './hud';
 
 const WOOD = '#6b4a2e', WOOD_L = '#8a6340', WOOD_D = '#4a321e', IRON = '#4a4a55';
 /** 乌尔夫: blood red tattoos, wolf pelt in stone-wall grey and deep indigo, wood-brown belts, red bandages. */
@@ -25,8 +29,30 @@ function door(cam: number): void {
   px(x - 20, y - 52, 40, 3, IRON); px(x - 20, y - 18, 40, 3, IRON); px(x + 12, y - 36, 3, 4, '#8a8a96');
 }
 
-/** The 训练场 backdrop: the yard (sky, rooftops, beacon tower, fence with lamps, weapon racks, sand) and the door. */
-export function drawTrainBG(cam: number): void { drawDojoBG(cam); door(cam); }
+/**
+ * The board by the door (SPEC M3.6 5., docs/STORY.md M3.6 转职): a small wooden board on a post at `train.sign`, with
+ * its words in small print over it (界面小字, not a bubble), right-aligned so they stay clear of the door. Only while
+ * 拜师 cannot happen yet.
+ */
+function sign(cam: number): void {
+  // the board itself always stands (background, docs/ART.md 训练场): about 16 × 12, wood brown, dark gold nails; only its words go once 拜师 can happen
+  const x = Math.round(STORY.train.sign - cam), y = ROOM.top + 4; if (x < -200 || x > VW + 60) return;
+  px(x - 1, y - 22, 3, 22, WOOD_D); px(x - 8, y - 30, 16, 12, WOOD); px(x - 8, y - 30, 16, 1, WOOD_L); px(x - 8, y - 19, 16, 1, WOOD_D);
+  for (let i = 0; i < 2; i++) px(x - 5, y - 26 + i * 3, 10 - i * 4, 1, '#2a2018'); // scratched lines on the board
+  px(x - 7, y - 29, 1, 1, DARK_GOLD); px(x + 6, y - 29, 1, 1, DARK_GOLD); px(x - 7, y - 21, 1, 1, DARK_GOLD); px(x + 6, y - 21, 1, 1, DARK_GOLD);
+}
+/**
+ * The board's words, in small print over the scene at screen resolution (like the bubbles, so they stay sharp on any
+ * screen), right-aligned to the board's right edge so they stay clear of the door.
+ */
+export function drawTrainSign(cam: number): void {
+  if (!signUp()) return;
+  const x = Math.round(STORY.train.sign - cam) - view.x0, y = view.top + ROOM.top + 4 - 38; if (x < -200 || x > view.w + 200) return;
+  T(TXT.trainSign, x + 8, y, Math.max(7, 9 / view.css), '#efe6d2', 'right', 700);
+}
+
+/** The 训练场 backdrop: the yard (sky, rooftops, beacon tower, fence with lamps, weapon racks, sand), the door and the board. */
+export function drawTrainBG(cam: number): void { drawDojoBG(cam); door(cam); sign(cam); }
 
 /** 乌尔夫 (about 42): wolf pelt with the head as a hood, red blood tattoos, white beard in two braids, arms crossed, the bandaged jagged greatsword on his back. */
 function ulf(x: number, y: number): void {
@@ -52,12 +78,15 @@ function ulf(x: number, y: number): void {
 
 /** 莫甘 (about 38): low grey hood with only a pale chin showing, the ghost-blue spirit lantern with a faint turning face, a bundle of old swords on the back. */
 function morgan(x: number, y: number): void {
-  // the bundle of old swords behind the back: hilts with cross-guards and pommels over the shoulder (playtest 49)
-  for (let i = 0; i < 3; i++) {
-    const sx = x - 9 + i * 5, sy = y - 54 + (i % 2) * 3;
-    px(sx - 1, sy, 4, 2, RUST_L); px(sx, sy + 2, 2, 6, WOOD_D); px(sx - 3, sy + 8, 8, 2, RUST_L); px(sx - 3, sy + 9, 8, 1, RUST);
-    px(sx, sy + 10, 2, 20, RUST); px(sx, sy + 10, 1, 20, RUST_L);
+  // the bundle of old swords strapped to the back, fanned over the shoulder: rusty blades with their tips up, cross-guards
+  // and hilts at the bottom, one strap across (Q62: the old bundle read as a rack, not as swords)
+  for (const [a, dx] of [[-0.42, -3], [-0.18, 0], [0.08, 3]] as const) {
+    g.save(); g.translate(x - 2 + dx, y - 18); g.rotate(a);
+    px(-1, -40, 3, 30, RUST); px(-1, -40, 1, 30, RUST_L); px(0, -42, 1, 2, RUST_L); // the blade and its tip
+    px(-4, -10, 9, 2, RUST_L); px(0, -8, 2, 7, WOOD_D); px(-1, -1, 4, 2, RUST); // guard, hilt, pommel
+    g.restore();
   }
+  px(x - 6, y - 32, 12, 2, WOOD_D);
   // the robe, mud on the hem
   g.fillStyle = ROBE; g.beginPath(); g.moveTo(x - 6, y - 30); g.lineTo(x + 6, y - 30); g.lineTo(x + 9, y); g.lineTo(x - 9, y); g.fill();
   px(x - 9, y - 3, 18, 3, MUD); px(x - 1, y - 26, 2, 24, ROBE_D);
@@ -86,7 +115,8 @@ function katherine(x: number, y: number): void {
   px(x + 3, y - 19, 4, 3, DARK_GOLD); px(x + 4, y - 22, 3, 7, IVORY); px(x + 4, y - 17, 2, 2, SKIN);
   // head, straight back; the high bun
   ell(x, y - 36, 4, 5, SKIN); px(x - 4, y - 41, 8, 3, SILVER); px(x - 4, y - 38, 2, 5, SILVER_D); px(x + 1, y - 36, 1, 1, '#1a1014');
-  ell(x - 1, y - 45, 3, 3, SILVER); px(x - 2, y - 46, 2, 1, SILVER_D);
+  // the bun sits right on the hair (Q62: there was a gap between them)
+  px(x - 2, y - 43, 4, 3, SILVER); ell(x - 1, y - 45, 3, 3, SILVER); px(x - 2, y - 46, 2, 1, SILVER_D);
 }
 
 const MASTERS: Record<string, (x: number, y: number) => void> = { ulf, morgan, katherine };

@@ -13,7 +13,7 @@ import { hpCostOf, healOf, lowHpOf } from './blood';
 import { moveSpan } from './status';
 import { bladeMove, heroBlade } from './saint';
 import { cdOf, heroSpeeds, realTime } from './pace';
-import { skillSpec } from './branch';
+import { otherBranchSkill, skillSpec } from './branch';
 import { PEOPLE } from './story';
 import { trialCd, trialFree } from './train';
 import { buffOf, sipHeal, whiffCd } from './drain';
@@ -130,6 +130,8 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   push(fill(TXT.level.need, { 等级: s.lv }));
   push(fromLine(data));
   push(s.desc ?? null, 'say');
+  // another branch's skill for a hero who has changed class: none of their passives (SPEC M3.6 6.)
+  if (otherBranchSkill(k, b)) push(T.otherBranch);
   const parts: InfoPart[] = partsOf(s).map(([p, mult, n]) => ({ part: T.parts[p], mult, n, dmg: plainDmg(mult * low, type, up) }));
   for (const p of parts) {
     const v = { 部分: p.part, 倍率: num(p.mult * 100, 1), 数字: p.dmg, 段数: p.n };
@@ -170,7 +172,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   if (mp) push(fill(T.mp, { 数字: mp }), 'mp');
   if (hp) { push(fill(T.hp, { 百分比: num((s.hp ?? 0) * 100, 1), 数字: hp }), 'hp'); push(T.hpFloor, 'dim'); }
   // the cooldown cut and the speeds (BACKLOG 67): the same functions as logic/hero.ts, for the hero's own branch
-  const cd = mine ? cdOf((s.cd ?? 0) * trialCd(k)) : s.cd ?? 0, sp = heroSpeeds();
+  const cd = mine ? cdOf((s.cd ?? 0) * trialCd(k)) : s.cd ?? 0, sp = heroSpeeds(k);
   const spanNow = (a: typeof s.armor | typeof s.inv): [number, number] | null => {
     const w = moveSpan(a, dur); return w && mine ? [realTime(k, s, w[0], sp), realTime(k, s, w[1], sp)] : w;
   };

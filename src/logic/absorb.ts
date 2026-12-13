@@ -23,9 +23,10 @@ export interface Absorb { key: SkillKey; t: number; on: boolean; x0: number; y0:
 
 /**
  * The hero's level is high enough for skill `k` (BACKLOG 61: below its `lv` it is not cast, its key is greyed, the bots
- * never press it). The 修炼场 looks at it too since its 设等级 (BACKLOG 72); only its 学会全部技能 switch lifts it.
+ * never press it). The 修炼场 looks at it too since its 设等级 (BACKLOG 72); only its 学会全部技能 switch lifts it. The
+ * skill a master lends in the 训练场 can be tried at any level (SPEC M3.6 5.: it needs Lv 20 once taught).
  */
-export const lvPass = (k: SkillKey): boolean => !!game.dojo?.hero.learnAll || lvOk(k);
+export const lvPass = (k: SkillKey): boolean => !!game.dojo?.hero.learnAll || lvOk(k) || (!!game.train?.near && 'master' in (skillSpec(k)?.from ?? {}));
 /** Skill `k` is known and the level is high enough for it. */
 export const knows = (k: SkillKey): boolean => learned(k) && lvPass(k);
 /**

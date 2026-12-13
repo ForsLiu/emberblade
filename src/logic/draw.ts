@@ -45,7 +45,7 @@ export function chargeNow(): { k: SkillKey; p: number; t: number; stored: number
   return { k: D.k, p: D.p, t: D.p * fullTime(C) + D.over, stored: D.stored, full: D.p >= 1, flash: game.atime < D.flash };
 }
 /** Seconds to fill the charge at the hero's cast speed: `full` ÷ (1 + 施放速度). */
-export const fullTime = (C: Charge): number => C.full / (1 + heroSpeeds().cspd);
+export const fullTime = (C: Charge): number => C.full / (1 + heroSpeeds('draw').cspd);
 /** The longest it can be held before it lets go by itself. */
 export const holdMax = (C: Charge): number => fullTime(C) + C.over;
 /** Linear from a to b by the charge `f` (0–1). */

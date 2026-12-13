@@ -22,7 +22,9 @@ export const TextSchema = z.object({
   /** The banner on entering 训练场 (docs/STORY.md M3 用的文案·落星镇指路). */
   bannerTrain: s,
   /** 拜师 panel, its confirm, and the note on 发条矿场 before picking (docs/STORY.md M3 用的文案·拜师面板, 落星镇指路). */
-  pickTitle: s, pickMaster: s, pickLearn: s, pickBtn: s, pickBack: s, pickConfirm: s, pickYes: s, pickNo: s, trainFirst: s,
+  pickTitle: s, pickMaster: s, pickLearn: s, pickPassives: s,
+  /** The board by the 训练场 door while 拜师 cannot happen yet (docs/STORY.md M3.6 转职「三位师父」). */
+  trainSign: s, pickBtn: s, pickBack: s, pickConfirm: s, pickYes: s, pickNo: s,
   /** The 拜师 confirm in the test stage, and 落星镇's 转职 panel (BACKLOG 79, docs/STORY.md M3.5 用的文案·转职界面). */
   pickConfirmTest: s,
   change: z.object({ title: s, line: s, btn: s, now: s, none: s, noneLine: s, noneBtn: s, noneNow: s }),
@@ -46,8 +48,10 @@ export const TextSchema = z.object({
     /** 拔刀术 and 剑气斩 (BACKLOG 87, docs/STORY.md M3.6 技能信息): the hold, damage by charge, 无敌 after the release, their rules. */
     charge: s, ranged: s, invAfter: s, drawMore: s, drawStore: s, slashFirst: s, slashStore: s,
     /** 夺血 (BACKLOG 88): heal per mouthful, the strength buff, bosses, the whiff's cooldown, 无敌 from catch to throw. */
-    drainHeal: s, drainStr: s, drainBoss: s, drainWhiff: s, invGrab: s,
+    drainHeal: s, drainStr: s, drainBoss: s, drainWhiff: s, invGrab: s, otherBranch: s,
   }),
+  /** 被动的信息 (BACKLOG 89, docs/STORY.md M3.6 被动的信息): the second line, the last line, each passive's lines by its name ({百分比}, {秒} filled in order). */
+  passive: z.object({ head: s, other: s, lines: z.record(s, z.array(s).min(1)) }),
   roster: z.object({ title: s, clsBranch: s, progress: s, progressDone: s, chapters: z.array(s).min(1), played: s, del: s, empty: s, full: s, delAsk: s, delYes: s, delNo: s }),
   /** Naming panel after 新游戏 (docs/STORY.md M2 用的文案·新游戏起名): title, the small print under the box, the button. */
   nameTitle: s, nameHint: s, nameOk: s,

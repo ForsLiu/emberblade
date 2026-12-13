@@ -9,6 +9,7 @@ import { PEOPLE } from '../logic/story';
 import { pickBack, pickKeys, pickMaster } from '../logic/train';
 import { drawMasterCard } from '../render/train';
 import { $ } from './dom';
+import { passiveLine } from './passiveLine';
 import { hideOv, showOv } from './overlays';
 
 const PW = 40, PH = 48;
@@ -41,7 +42,7 @@ export function branchCard(b: BranchId): HTMLElement | null {
   const txt = document.createElement('div'); txt.className = 'ptx';
   const nm = document.createElement('b'); nm.textContent = B.name; nm.style.color = B.col;
   const lines = [fmt(TXT.pickMaster, { name: masterName(b) }), B.line];
-  txt.append(nm, ...lines.map((l) => { const s = document.createElement('span'); s.textContent = l; return s; }), learnLine(b));
+  txt.append(nm, ...lines.map((l) => { const s = document.createElement('span'); s.textContent = l; return s; }), learnLine(b), passiveLine(b));
   card.append(cv, txt); return card;
 }
 

@@ -1,12 +1,15 @@
-// 训练场 (BACKLOG 49, SPEC M3 8., docs/STORY.md 转职「三位师父」): after the first clear of 灰烬林 the hero walks into the
-// guild's back yard instead of the menu: a room with no monsters, 乌尔夫, 莫甘 and 凯瑟琳 standing left of a training post
-// each, a wooden door on the right. Walking up to a master (within `near` px along the room) tries that branch: its Q and W
-// can be cast (cooldown × `cd`, no MP, no HP), its core passives work; trying 乌尔夫 drops the hero to `hp` of max HP so
-// 血怒 shows at once. Walking away puts everything back (full HP, circles gone, 大剑 in hand). The first time near a master
-// they say their line; the first time a trial skill hits their post, why they came. Walking into the door goes back to
-// 落星镇 (hooks.trainDone) once a master is picked; before that it opens the 拜师 panel (BACKLOG 49b: hooks.showPick, mode
-// 'pick'). Picking (after one confirm) saves the branch, changes the outfit (0.8 s locked), the master and the hero speak
-// and the skill card lists what was learned; trying stops (the hero now has their own branch).
+// 训练场 (BACKLOG 49, SPEC M3 8.; SPEC M3.6 5., BACKLOG 89): after the first clear of 灰烬林 the hero walks into the
+// guild's back yard: a room with no monsters, 乌尔夫, 莫甘 and 凯瑟琳 standing left of a training post each, a wooden door
+// on the right and, while 拜师 cannot happen yet, a board by the door that says when it can. Walking up to a master
+// (within `near` px along the room) tries that branch: the skill the master teaches is put in the first empty slot of the
+// skill bar for a while (over Alt when the bar is full) and can be cast whatever the level (cooldown × `cd`, no MP, no
+// HP); the branch's passives work; trying 乌尔夫 drops the hero to `hp` of max HP so 血怒 shows at once. Walking away
+// puts everything back (full HP, circles gone, the plain sword in hand). The first time near a master they say their
+// line; the first time their skill is cast beside them, why they came. 拜师 needs level `pick.lv` and the first clear of
+// the dungeon whose boss is `pick.after` (黄铜大厅): until then the door just leads back to 落星镇; after it the door opens
+// the 拜师 panel (hooks.showPick, mode 'pick'). Picking (after one confirm) saves the branch, tidies the skill bar,
+// changes the outfit (0.8 s locked), the master and the hero speak and the skill card says what was learned; the door
+// then leads on (`then`: the gate scene after 黄铜大厅's first clear, else 落星镇).
 // The trial branch is put in `save.branch` while near a master (everything that reads the branch just works), and is
 // never written: writeSave saves the branch the hero came in with (`real`).
 import { game, W, save, hooks, writeSave, sfx, type Save } from './state';
@@ -23,13 +26,16 @@ import { resetRune } from './rune';
 import { syncHero } from './heroStats';
 import { resetSaint } from './saint';
 import { resetBlood } from './blood';
-import { isBranchKey, setBranch, skillIds, skillSpec } from './branch';
+import { setBranch, skillIds, skillSpec } from './branch';
 import { tidyAfterChange } from './skillbar';
 import { BRANCH_IDS, type BranchId, type SkillKey } from './data';
 import type { Mon } from './types';
 
-/** The 训练场 in progress: the branch the hero came in with, the master being tried (people.json id) or null. */
-export interface TrainRun { real: BranchId | null; near: string | null; done: boolean; lock: number }
+/**
+ * The 训练场 in progress: the branch the hero came in with, the master being tried (people.json id) or null; where the
+ * door leads once a master is picked or 拜师 cannot happen yet (`then`).
+ */
+export interface TrainRun { real: BranchId | null; near: string | null; done: boolean; lock: number; then: 'town' | 'gate' }
 
 export const trainData = (): Train => STORY.train;
 
@@ -39,14 +45,24 @@ export const masterBranch = (who: string): BranchId | null => BRANCH_IDS.find((b
 /** Index into `dungeons` after whose first clear the 训练场 comes (灰烬林). */
 export const trainAfter = (): number => W.D.dungeons.findIndex((d) => d.boss === trainData().after);
 
-/** The save has cleared 灰烬林 and has no branch yet (old saves too): 落星镇 shows 训练场 and 玛格 sends the hero there. */
+/** The save has cleared 灰烬林 and has no branch yet (old saves too): 落星镇 shows the 训练场 button. */
 export const needsTraining = (s: Save = save): boolean => !s.branch && trainAfter() >= 0 && s.cleared > trainAfter();
 
-/** The run that just ended was 灰烬林 and no master has been picked yet: its result leads to the 训练场, not the menu. */
-export const trainNext = (): boolean => game.dungeon === trainAfter() && needsTraining();
+/** Index into `dungeons` whose first clear 拜师 needs (黄铜大厅). */
+export const pickAfter = (): number => W.D.dungeons.findIndex((d) => d.boss === trainData().pick.after);
+/** 黄铜大厅 has been cleared and no master picked: 玛格 says 拜师 is next (`town.pick` at the level, `town.lv` below it). */
+export const pickWaits = (s: Save = save): boolean => !s.branch && pickAfter() >= 0 && s.cleared > pickAfter();
+/** 拜师 can happen now (SPEC M3.6 5.): no branch yet, 黄铜大厅 cleared and level `pick.lv` reached. */
+export const canPick = (s: Save = save): boolean => pickWaits(s) && s.lv >= trainData().pick.lv;
 
-/** Builds the yard: a master and their post for each entry in `train.masters`; `make` builds a bare entity of a kind. */
-export function setupTrain(make: (kind: 'prop' | 'post', x: number, y: number) => Mon): TrainRun {
+/** The run whose result shows is 灰烬林's first clear: its 回落星镇 leads to the 训练场 (only that once; later from 落星镇). */
+export const trainNext = (): boolean => game.dungeon === trainAfter() && game.first && needsTraining();
+
+/**
+ * Builds the yard: a master and their post for each entry in `train.masters`; `make` builds a bare entity of a kind.
+ * On arriving, 凯瑟琳 says 拜师 has to wait (`m36.wait`), or 乌尔夫 that it is time (`m36.ready`); each once.
+ */
+export function setupTrain(make: (kind: 'prop' | 'post', x: number, y: number) => Mon, then: 'town' | 'gate' = 'town'): TrainRun {
   const T = trainData(), P = W.D.props.people;
   let id = 1;
   for (const [who, [x, y]] of Object.entries(T.masters)) {
@@ -56,9 +72,10 @@ export function setupTrain(make: (kind: 'prop' | 'post', x: number, y: number) =
     W.ents.push(m);
     W.ents.push(plainPost(make('post', x + T.post, y), id++, x + T.post, y));
   }
-  const run: TrainRun = { real: save.branch, near: null, done: false, lock: 0 };
+  const run: TrainRun = { real: save.branch, near: null, done: false, lock: 0, then };
   game.train = run;
   banner(TXT.bannerTrain);
+  if (!save.branch) { const [k, who] = canPick() ? ['m36.ready', 'ulf'] : ['m36.wait', 'katherine']; const m = masterEnt(who); if (m) sayOnce(k, m); }
   return run;
 }
 
@@ -71,22 +88,26 @@ export function nearMaster(x: number): string | null {
   return best;
 }
 
-/** Stops trying a master: back to the real branch, full HP, circles gone, 大剑 in hand, branch cooldowns cleared. */
+/** The skills master `b` teaches (from: master), whether learned or not: the ones trying lends and resets. */
+const masterKeys = (b: BranchId | null): SkillKey[] => skillIds().filter((k) => { const s = skillSpec(k); return !!s && s.school === b && 'master' in s.from; });
+
+/** Stops trying a master: back to the real branch, full HP, circles gone, the plain sword in hand, the lent skills' cooldowns cleared. */
 function leave(r: TrainRun): void {
-  const h = W.hero; r.near = null;
+  const h = W.hero, lent = masterKeys(save.branch); r.near = null;
   save.branch = r.real; resetRune(); resetSaint(); resetBlood(); syncHero();
   // lines of the master walked away from that have not come up yet are dropped (the next master speaks at once)
   // a dropped line never showed, so it is not 'seen': it can come up again next time (playtest 49)
-  const drop = game.talk.filter((b, i) => i > 0 && (b.ent as Mon).prop?.kind === 'master');
+  // why they came stays: it answers a cast, and the lent skill may itself carry the hero away (饮血突进 dashes off; BACKLOG 89)
+  const drop = game.talk.filter((b, i) => i > 0 && (b.ent as Mon).prop?.kind === 'master' && !b.key.endsWith('.why'));
   game.talk = game.talk.filter((b) => !drop.includes(b));
   for (const b of drop) save.flags.seen = save.flags.seen.filter((k) => k !== b.key);
-  if (h) { h.hp = h.maxHp; for (const k of skillIds()) if (isBranchKey(k)) h.cds[k] = 0; }
+  if (h) { h.hp = h.maxHp; for (const k of lent) h.cds[k] = 0; }
 }
 /** Starts trying master `who`: their branch in hand (乌尔夫: HP down to `hp`); their line the first time. */
 function enter(r: TrainRun, who: string): void {
   const b = masterBranch(who), h = W.hero; if (!b || !h) return;
   r.near = who; save.branch = b; resetSaint(); resetBlood(); syncHero();
-  for (const k of skillIds()) if (isBranchKey(k)) h.cds[k] = 0;
+  for (const k of masterKeys(b)) h.cds[k] = 0;
   if (b === 'blood') h.hp = Math.max(1, Math.round(h.maxHp * trainData().hp));
   const m = masterEnt(who); if (m) sayOnce(`m3.${who}`, m);
 }
@@ -101,10 +122,11 @@ export function updateTrain(dt = 0): void {
   const who = h.dead || r.real ? null : h.state === 'move' ? r.near : nearMaster(h.x);
   if (who !== r.near) { if (r.near) leave(r); if (who) enter(r, who); }
   if (h.x < ROOM.w - 60 || h.dead || r.lock > 0) return;
-  if (r.real) {
+  if (r.real || !canPick()) {
     // the master's and the hero's lines after picking are said before leaving (they are one-time lines; playtest 49b)
     if (game.talk.some((b) => b.key.startsWith('m3.pick.') || b.key === 'm3.reply')) return;
-    r.done = true; endTrain(); hooks.trainDone(); return;
+    // before 拜师 can happen the door just leads back to 落星镇 (SPEC M3.6 5.); after picking, on to where this visit leads
+    r.done = true; const then = r.real ? r.then : 'town'; endTrain(); hooks.trainDone(then); return;
   }
   // no master yet: the 拜师 panel; the run waits, held keys are let go (a key still down does not walk back into the door)
   if (r.near) leave(r);
@@ -148,8 +170,10 @@ export function pickMaster(b: BranchId): boolean {
   const r = game.train, h = W.hero, B = W.D.branches[b];
   if (!r || !h || r.real || game.mode !== 'pick' || !B) return false;
   if (r.near) leave(r);
+  // the masters' lines still up or waiting go (the one picked speaks next; Q62: another master's line stayed up)
+  game.talk = game.talk.filter((x) => (x.ent as Mon).prop?.kind !== 'master');
   r.real = b; save.branch = b; tidyAfterChange(); resetRune(); resetSaint(); resetBlood(); syncHero();
-  h.hp = h.maxHp; for (const k of skillIds()) if (isBranchKey(k)) h.cds[k] = 0;
+  h.hp = h.maxHp; for (const k of masterKeys(b)) h.cds[k] = 0;
   stepBack(h); game.mode = 'play'; r.lock = trainData().lock;
   burst(h.x, h.y, h.h * 0.5, 26, B.col, 140, 0.5, 2); burst(h.x, h.y, h.h * 0.5, 10, '#fff6d8', 90, 0.4, 2);
   h.flash = 0.2;
@@ -176,14 +200,14 @@ export function changeBranch(b: BranchId | null): boolean {
   return true;
 }
 
-/** A trial skill is free: no MP, no HP (the cooldown is cut to `cd`). True while near a master, for branch keys. */
-export const trialFree = (k: string): boolean => !!game.train?.near && isBranchKey(k);
+/** A trial skill is free: no MP, no HP (the cooldown is cut to `cd`). True while near a master, for the skill they teach. */
+export const trialFree = (k: string): boolean => !!game.train?.near && masterKeys(save.branch).includes(k as SkillKey);
 /** Cooldown factor for skill `k` (trial: `train.cd`, else 1). */
 export const trialCd = (k: string): number => (trialFree(k) ? trainData().cd : 1);
 
-/** The hero's move `key` hit a training post: the first trial-skill hit makes the master say why they came. */
-export function trainHit(key: string): void {
-  const who = game.train?.near; if (!who || !isBranchKey(key)) return;
+/** The hero cast skill `k`: the first time the master being tried sees their own skill cast, they say why they came (SPEC M3.6 5.). */
+export function trainCast(k: string): void {
+  const who = game.train?.near; if (!who || !trialFree(k)) return;
   const m = masterEnt(who); if (m) sayOnce(`m3.${who}.why`, m);
 }
 
@@ -194,11 +218,15 @@ export function endTrain(): void {
   save.branch = r.real; game.train = null; syncHero();
 }
 
+/** The board by the door (拜师：打完黄铜大厅，到 Lv 20) stands while 拜师 cannot happen yet. */
+export const signUp = (): boolean => !!game.train && !game.train.real && !canPick();
+
 /** Plain snapshot for window.__game.state().train. */
 export function trainInfo() {
   const r = game.train; if (!r) return null;
   return {
-    near: r.near, branch: save.branch, real: r.real, done: r.done, lock: r.lock, picking: game.mode === 'pick',
+    near: r.near, branch: save.branch, real: r.real, done: r.done, lock: r.lock, picking: game.mode === 'pick', then: r.then,
+    canPick: canPick(), sign: signUp(),
     masters: W.ents.filter((e) => e.prop?.kind === 'master').map((e) => ({ who: e.prop!.who, x: e.x, y: e.y, face: e.face })),
     posts: W.ents.filter((e) => e.kind === 'post').map((e) => ({ x: e.x, y: e.y, w: e.w, h: e.h })),
   };

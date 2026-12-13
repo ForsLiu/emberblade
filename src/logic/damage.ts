@@ -9,6 +9,7 @@ import { defLeft, vulnOf } from './afflict';
 import { rageUp, lowHpMult } from './blood';
 import { runeUp } from './rune';
 import { chainUp } from './saint';
+import { takesPassives } from './branch';
 import { drainStrUp } from './drain';
 import { bossOf } from './rooms';
 import { monHit } from './level';
@@ -55,7 +56,9 @@ const defOf = (t: { kind?: string; pdef?: number; mdef?: number }, mag: boolean)
 
 /** The hero's "deal more" sum against `t` with move `key`. */
 export function heroUp(t: Mon | null, key: string | null | undefined): number {
-  return (t ? vulnOf(t) : 0) + rageUp() + runeUp() + chainUp(key);
+  // 血怒, the circle bonus and 连斩心得 are passives: another branch's skills do not take them (SPEC M3.6 6.)
+  const own = takesPassives(key);
+  return (t ? vulnOf(t) : 0) + (own ? rageUp() + runeUp() + chainUp(key) : 0);
 }
 
 /** Physical or magic: the `type` of hero move `key` (the attack chain, skills, branch skills; anything else physical). */
