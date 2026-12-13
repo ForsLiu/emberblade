@@ -3,6 +3,7 @@
 import { rageTier } from '../logic/blood';
 import { drainBuff, grabNow } from '../logic/drain';
 import { frenzyBuff, roarNow } from '../logic/frenzy';
+import { linked, linkMotes, linkSnap, MOTE_T } from '../logic/bloodLink';
 import { skillSpec } from '../logic/branch';
 import { game } from '../logic/state';
 import { VH } from '../logic/consts';
@@ -23,9 +24,14 @@ export function drawRageVignette(x0: number, w: number): void {
   g.fillStyle = grd; g.fillRect(x0, 0, w, VH);
 }
 
-/** A jagged blood-red crack across the floor, fading out. */
+/** A jagged blood-red crack across the floor, fading out; a `seam` (断头台, BACKLOG 94) is a straight cut across the floor's depth. */
 export function drawCrack(p: CrackFx, cam: number): void {
   const k = clamp(p.life / p.max, 0, 1), x = Math.round(p.x - cam), y = Math.round(p.y);
+  if (p.seam) {
+    g.globalAlpha = k; g.fillStyle = '#20141a'; g.fillRect(x - 2, y - 9, 4, 18); // the dark of the cut
+    g.fillStyle = BLOOD; g.fillRect(x - 1, y - 10, 2, 20); g.fillRect(x - 2 * p.face, y - 3, 1, 6);
+    g.globalAlpha = 1; return;
+  }
   g.globalAlpha = k; g.strokeStyle = BLOOD; g.lineWidth = 2; g.beginPath();
   const pts: [number, number][] = [[-16, 1], [-9, -2], [-3, 2], [3, -1], [9, 3], [16, 0]];
   pts.forEach(([dx, dy], i) => (i ? g.lineTo(x + dx * p.face, y + dy) : g.moveTo(x + dx * p.face, y + dy))); g.stroke();
@@ -123,4 +129,34 @@ export function drawFrenzyHud(x0: number, y0: number): number | null {
   }
   cx.fillStyle = INK; cx.fillRect(x - 1.2 * u, y - 2.4 * u, 0.9 * u, 0.9 * u);
   return Math.ceil(b.left);
+}
+
+/** A point on 鲜血链接's line at `f` (0 hero, 1 enemy): the quadratic whose control point is `sag` px below the middle. */
+const onLine = (x0: number, y0: number, x1: number, y1: number, sag: number, f: number): [number, number] => {
+  const mx = (x0 + x1) / 2, my = (y0 + y1) / 2 + sag, u = 1 - f;
+  return [u * u * x0 + 2 * u * f * mx + f * f * x1, u * u * y0 + 2 * u * f * my + f * f * y1];
+};
+
+/**
+ * 鲜血链接 (BACKLOG 94, docs/ART.md): a 1 px blood-red line from the hero's chest to the tied enemy's, sagging a little and
+ * swaying; a blood-red mote runs along it at each 转嫁; when it snaps it breaks in the middle and the two halves fall.
+ */
+export function drawLink(cam: number): void {
+  const h = W.hero, e = linked();
+  if (h && e && !h.dead) {
+    const x0 = h.x - cam + h.face * 3, y0 = h.y - h.z - 24, x1 = e.x - cam, y1 = e.y - e.z - e.h * 0.55;
+    const sag = 6 + Math.sin(game.atime * 3) * 2;
+    g.strokeStyle = BLOOD; g.lineWidth = 1; g.globalAlpha = 0.9;
+    g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo((x0 + x1) / 2, (y0 + y1) / 2 + sag * 2, x1, y1); g.stroke();
+    g.fillStyle = '#e04a52';
+    for (const age of linkMotes()) { const [mx, my] = onLine(x0, y0, x1, y1, sag * 2, clamp(age / MOTE_T, 0, 1)); g.fillRect(Math.round(mx) - 1, Math.round(my) - 1, 3, 3); }
+    g.globalAlpha = 1;
+  }
+  const s = linkSnap(), L = 0.45; if (s.age < 0 || s.age > L) return;
+  // the two halves drop from the middle, fading
+  const k = s.age / L, x0 = s.x0 - cam, y0 = s.y0 - s.z0, x1 = s.x1 - cam, y1 = s.y1 - s.z1, mx = (x0 + x1) / 2, my = (y0 + y1) / 2, fall = 40 * k * k;
+  g.strokeStyle = BLOOD; g.lineWidth = 1; g.globalAlpha = 0.9 * (1 - k);
+  g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo((x0 + mx) / 2, (y0 + my) / 2 + fall * 0.5, mx - 3, my + fall); g.stroke();
+  g.beginPath(); g.moveTo(x1, y1); g.quadraticCurveTo((x1 + mx) / 2, (y1 + my) / 2 + fall * 0.5, mx + 3, my + fall); g.stroke();
+  g.globalAlpha = 1;
 }

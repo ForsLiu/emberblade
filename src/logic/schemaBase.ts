@@ -20,7 +20,9 @@ export const MultiSpec = z.object({ from: num, to: num, every: num, box: Box, on
 /** `depth` / `top`: how far off its row and how high it reaches (default 18 and 18 above itself; 裂空波, BACKLOG 48). */
 /** `pierce` false (剑气斩, BACKLOG 87): the wave is gone after the first enemy it hits. */
 export const WaveSpec = z.object({ t: num, speed: num, range: num, depth: num.positive().optional(), top: num.positive().optional(), pierce: z.boolean().optional(), ...hitFields });
-export const SlamSpec = z.object({ mult: num, range: num, depth: num, lift: num, heavy: z.boolean().optional(), wave: z.object({ mult: num, speed: num, range: num }).optional() });
+export const SlamSpec = z.object({ mult: num, range: num, depth: num, lift: num, heavy: z.boolean().optional(),
+  /** 断头台 (BACKLOG 94): only enemies from 0 to `range` px in front are struck. */
+  front: z.boolean().optional(), wave: z.object({ mult: num, speed: num, range: num }).optional() });
 /** A move or skill. Times are in seconds from the start of the move. */
 /** Physical or magic (BACKLOG 62, SPEC M3.5 3.): which attack and which defense the formula uses. */
 export const DMG_TYPE = z.enum(['phys', 'mag']);

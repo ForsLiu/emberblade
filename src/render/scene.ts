@@ -13,7 +13,7 @@ import { buf, g, px, ell, setTint } from './gfx';
 import { cv, cx, followView, view } from './screen';
 import { drawBG, drawDoor, vign } from './background';
 import { drawHero } from './heroSprite';
-import { drawBloodTrail, drawCrack, drawDrain, drawRageVignette, drawRoar } from './blood';
+import { drawBloodTrail, drawCrack, drawDrain, drawLink, drawRageVignette, drawRoar } from './blood';
 import { drawCircles, drawPillar, drawTake } from './rune';
 import { drawGash, drawSaintWave, drawStreak } from './saint';
 import { DRAW_MON } from './monsterSprites';
@@ -135,6 +135,7 @@ export function render(): void {
   const list: (Actor | Item | Proj)[] = (all as (Actor | Item | Proj)[]).concat(W.projs.filter((p) => p.k !== 'ring')).sort((a, b) => a.y - b.y);
   for (const o of list) { if ('isItem' in o) drawItem(o, cam); else if ('isProj' in o) drawProj(o, cam); else drawEnt(o, cam); }
   drawDrain(cam); // 夺血 (BACKLOG 88): the blood-red hand, the threads, the arm's glow
+  drawLink(cam); // 鲜血链接 (BACKLOG 94): the blood line, its motes, the snap
   drawBars(cam); drawShells(cam);
   for (const p of W.parts) if (p.t === 'pillar') drawPillar(p, cam); else if (p.t !== 'ringfx' && p.t !== 'crack') drawPart(p, cam);
   drawCore(cam);

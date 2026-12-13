@@ -22,6 +22,8 @@ import { afflict, has, onLaunch } from './afflict';
 import { leechHit } from './blood';
 import { pctHit } from './ways';
 import { possessHit, possessMp } from './possess';
+import { linkShare } from './bloodLink';
+import { killBonus } from './guillotine';
 import { HERO_STOP, weaponCrit } from './saint';
 
 /** Where the hero stands at the start of every room. */
@@ -71,13 +73,15 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   const post = t.kind === 'dummy', endless = t.kind === 'post' && t.post?.hp === null; // a 修炼场 post with unlimited HP counts the damage number (BACKLOG 41)
   const dmg = directDmg(terms); if (fromHero && !post) recordDmg(key, endless ? dmg : Math.min(dmg, Math.max(0, t.hp)), 'direct', terms);
   if (fromHero && !post && t.kind !== 'hero') { leechHit(t as Mon, key, dmg, cast ?? hero?.cast ?? 0); } // 饮血 (BACKLOG 46)
-  if (!endless) t.hp -= dmg; t.flash = 0.1; if (t === hero && game.god && t.hp < 1) t.hp = 1;
+  // 鲜血链接 (BACKLOG 94): while an enemy is tied, a share of a hit on the hero goes onto it; the hero loses only the rest
+  const lost = !fromHero && t === hero ? dmg - linkShare(dmg) : dmg;
+  if (!endless) t.hp -= lost; t.flash = 0.1; if (t === hero && game.god && t.hp < 1) t.hp = 1;
   if (t === hero && dojoRefill(hero)) { /* the 修炼场: no fall, the bar fills up again */ }
   const dir = t.x >= srcX ? 1 : -1;
-  addNum(t, dmg, fromHero ? (crit ? 'crit' : 'dmg') : 'hurt');
+  addNum(t, lost, fromHero ? (crit ? 'crit' : 'dmg') : 'hurt');
   if (fromHero) { game.combo++; game.comboT = 1.8; game.comboPop = 1; if (game.combo > game.stats.maxCombo) game.stats.maxCombo = game.combo; if (!post && !game.train) game.focus = t as Mon; } // the 训练场's posts get no HP bar (BACKLOG 49)
   else {
-    game.stats.dmgTaken += dmg; sfx('hurt');
+    game.stats.dmgTaken += lost; sfx('hurt');
     const tag = 'bid' in a ? moveTag(a as Mon) : a.tag; if (t === hero && tag) recordBossHit(tag);
   }
   stop(h.stop || (fromHero ? HERO_STOP : 0.08)); if (h.shake) shake(h.shake);
@@ -86,7 +90,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   if (fromHero && h.pct && !post && t.kind !== 'hero') pctHit(t as Mon, h.pct, key); // 百分比掉血 (BACKLOG 68)
   if (post) { t.hp = t.maxHp; return true; }
   if (fromHero && t.kind !== 'hero') possessMp(key); // 降灵's 瘟: MP back on every sword hit, the killing one too (BACKLOG 91)
-  if (t.hp <= 0) { t.hp = 0; if (t.kind === 'post') postDown(t, dir); else kill(t, dir); return true; }
+  if (t.hp <= 0) { t.hp = 0; if (fromHero && t.kind !== 'hero') killBonus(key); if (t.kind === 'post') postDown(t, dir); else kill(t, dir); return true; }
   if (fromHero && h.status && t.kind !== 'hero') afflict(t as Mon, h.status, key); // 裂骨斩's bleed (BACKLOG 86)
   if (fromHero && crit && t.kind !== 'hero') weaponCrit(t as Mon, key); // 太刀: a crit bleeds (BACKLOG 92)
   if (fromHero && t.kind !== 'hero') possessHit(t as Mon, key); // 降灵's sword-hit effects (BACKLOG 91)

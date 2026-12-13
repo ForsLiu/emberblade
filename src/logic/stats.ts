@@ -40,10 +40,10 @@ const tally: Tally = { lockT: 0, maxLock: 0, seed: 0, jumps: 0, uses: {}, dmg: {
  * BACKLOG 91 (logic/possess.ts): 降灵 casts by the circle kind taken, seconds a 降灵 buff was on, freezes and breaks put on.
  * BACKLOG 48, 92 (logic/saint.ts, logic/swap.ts): seconds each weapon was in hand, 换剑 picks, the most 连斩心得 stacks.
  */
-/** `frenzyT`, `rageDmg` (BACKLOG 90): seconds 暴走 was on; damage dealt (any way) while in either tier of 血怒. */
+/** `frenzyT`, `rageDmg` (BACKLOG 90): seconds 暴走 was on; damage dealt (any way) while in either tier of 血怒. `linked` (BACKLOG 94): HP 鲜血链接 moved onto the tied enemy. */
 /** `stored`, `draws` (BACKLOG 87): 剑气斩 pressed into 拔刀术's sheath; how many 拔刀术 were let go and their mean seconds held (any branch). */
-export interface BranchStats { rageT: number; healed: number; hpSpent: number; circles: number; detonated: number; possess: Record<CircleKind, number>; possessT: number; freezes: number; breaks: number; weapons: Record<WeaponId, number>; swaps: number; maxChain: number; stored: number; draws: { n: number; avg: number }; drains: number; frenzyT: number; rageDmg: number }
-const noBranch = (): BranchStats => ({ rageT: 0, healed: 0, hpSpent: 0, circles: 0, detonated: 0, possess: { ice: 0, fire: 0, plague: 0 }, possessT: 0, freezes: 0, breaks: 0, weapons: { great: 0, tachi: 0, dual: 0, light: 0 }, swaps: 0, maxChain: 0, stored: 0, draws: { n: 0, avg: 0 }, drains: 0, frenzyT: 0, rageDmg: 0 });
+export interface BranchStats { rageT: number; healed: number; hpSpent: number; circles: number; detonated: number; possess: Record<CircleKind, number>; possessT: number; freezes: number; breaks: number; weapons: Record<WeaponId, number>; swaps: number; maxChain: number; stored: number; draws: { n: number; avg: number }; drains: number; frenzyT: number; rageDmg: number; linked: number }
+const noBranch = (): BranchStats => ({ rageT: 0, healed: 0, hpSpent: 0, circles: 0, detonated: 0, possess: { ice: 0, fire: 0, plague: 0 }, possessT: 0, freezes: 0, breaks: 0, weapons: { great: 0, tachi: 0, dual: 0, light: 0 }, swaps: 0, maxChain: 0, stored: 0, draws: { n: 0, avg: 0 }, drains: 0, frenzyT: 0, rageDmg: 0, linked: 0 });
 export const branchTally: BranchStats = noBranch();
 /** Display name of move key `k` for stats().moves: a skill (a branch key: the current branch's), a move, or the key itself. */
 export const moveName = (k: string): string => (isSkillKey(k) ? skillSpec(k)?.name : (W.D.moves as Record<string, { name: string } | undefined>)[k]?.name) ?? k;
