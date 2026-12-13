@@ -151,10 +151,16 @@ describe('瘟魂阵', () => {
     const h = hero();
     play('plagueCircle'); play('possess');
     expect(possessBuff()!.kind).toBe('plague');
-    const m = mon('slime', 330); h.mp = 0;
-    play('spin');
+    const m = mon('slime', 330);
+    cast('spin'); tick(STEP); expect(h.mkey).toBe('spin'); h.mp = 0; // paid; now count only what comes back
+    // each sword hit gives exactly mpOnHit back on top of the natural regen (a step's regen is well under 1)
+    const P = W.D.skills.possess!.absorb!.plague.mpOnHit, gains: number[] = [];
+    for (let i = 0; i < at(W.D.skills.spin!.dur + 0.05); i++) { const before = h.mp; tick(STEP); gains.push(h.mp - before); }
+    const regen = Math.max(...gains.filter((g) => g < 1)), hits = gains.filter((g) => g > regen + 0.5);
     expect(has(m, 'poison')).toBe(true);
-    expect(h.mp).toBeGreaterThanOrEqual(W.D.skills.possess!.absorb!.plague.mpOnHit);
+    expect(regen).toBeLessThan(1);
+    expect(hits.length).toBeGreaterThan(0);
+    for (const g of hits) expect(g - regen).toBeCloseTo(P, 6);
   });
 });
 
@@ -174,6 +180,15 @@ describe('the three skills: 霸体, 无敌, learning, info and the bot', () => {
     }
     expect(W.D.skills.deathKnight!.armor).toBe(true); expect(W.D.skills.deathKnight!.inv).toBeNull();
     expect(W.D.skills.plagueCircle!.armor).toBe(false); expect(W.D.skills.plagueCircle!.inv).toBeNull();
+  });
+
+  it('data: the knight swings from inside its own box (stand within reach, lift within depth)', async () => {
+    const { Skill } = await import('../../src/logic/skillSchema');
+    expect(Skill.safeParse(W.D.skills.deathKnight).success).toBe(true);
+    const bad = clone(W.D.skills.deathKnight!); bad.summon!.stand = 60;
+    expect(Skill.safeParse(bad).success).toBe(false);
+    const deep = clone(W.D.skills.deathKnight!); deep.summon!.lift = 20;
+    expect(Skill.safeParse(deep).success).toBe(false);
   });
 
   it('only the 修炼场\'s 学会全部技能 teaches them: normal play does not', () => {

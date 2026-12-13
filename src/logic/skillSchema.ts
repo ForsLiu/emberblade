@@ -87,7 +87,10 @@ export const Skill = SkillSpec.extend({
    * It takes no hits, blocks nobody and has no outline.
    */
   summon: z.object({ t: num, life: num.positive(), speed: num.positive(), leash: num.positive(), sight: num.positive(), every: num.positive(), box: Box, ...hitFields,
-    third: z.object({ mult: num.positive(), lift: num.min(0) }).strict() }).strict().optional(),
+    /** It floats `trail` px behind the hero with nobody to strike; it swings from `stand` px beside its target and `lift` px up the row (so it is not inside the hero). */
+    trail: num.min(0), stand: num.min(0), lift: num.min(0),
+    third: z.object({ mult: num.positive(), lift: num.min(0) }).strict() }).strict()
+    .refine((s) => s.stand < s.box[1] && s.lift <= s.box[2], '亡灵骑士站的位置（stand、lift）要在它的判定（box 的射程和纵深）以内').optional(),
   /** 断头台 (BACKLOG 94): × `mult` on a target whose HP share is under `below`. */
   exec: z.object({ below: prob, mult: num.positive() }).strict().optional(),
   /** 断头台 (BACKLOG 94): felling an enemy with this skill heals `heal` of max HP and makes skill `reset`'s cooldown ready. */

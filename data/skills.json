@@ -147,7 +147,7 @@
     "cancel": 0.5,
     "armor": true,
     "inv": null,
-    "summon": {"t": 0.3, "life": 20, "speed": 120, "leash": 200, "sight": 160, "every": 1.1, "box": [0, 46, 16, 0, 48], "mult": 1.1, "knock": 70, "stun": 0.4, "third": {"mult": 1.6, "lift": 180}},
+    "summon": {"t": 0.3, "life": 20, "trail": 26, "stand": 30, "lift": 12, "speed": 120, "leash": 200, "sight": 160, "every": 1.1, "box": [0, 46, 16, 0, 48], "mult": 1.1, "knock": 70, "stun": 0.4, "third": {"mult": 1.6, "lift": 180}},
     "bot": {"sight": 160}
   },
   "plagueCircle": {

@@ -17,9 +17,6 @@ import type { Hero, Mon } from './types';
 type Summon = NonNullable<SkillSpec['summon']>;
 /** The knight's colour (docs/ART.md 亡灵骑士: 幽蓝白). */
 export const KNIGHT_COL = '#bcd7ff';
-/** How far behind the hero it floats with nobody to strike; how far from a target it stands to swing, and how far up the row
- * (so it does not stand inside the hero, who is often at the same spot; still within its box's depth). */
-const TRAIL = 26, STAND = 30, LIFT = 12;
 const rnd = (a: number, b: number): number => a + fxRandom() * (b - a);
 
 /** The knight now (`on` false: none): place, facing, seconds left, seconds to its next strike, strikes so far, game time of the last one. */
@@ -43,7 +40,7 @@ export function knightMove(h: Hero, t: number): void {
   const k = h.mkey as SkillKey | null, p = k ? skillSpec(k)?.summon : undefined; if (!p || !k || K.cast === h.cast || t < p.t) return;
   K.cast = h.cast; K.k = k; K.left = p.life; branchTally.summons++;
   if (K.on) return;
-  Object.assign(K, { on: true, x: clamp(h.x - h.face * TRAIL, 20, ROOM.w - 20), y: h.y, face: h.face, next: 0, n: 0, target: null });
+  Object.assign(K, { on: true, x: clamp(h.x - h.face * p.trail, 20, ROOM.w - 20), y: h.y, face: h.face, next: 0, n: 0, target: null });
   wisps(K.x, K.y, 8);
 }
 
@@ -61,7 +58,7 @@ export function knightTick(h: Hero, dt: number): void {
   const tg = targetOf(h, p); K.target = tg;
   // where it wants to stand: beside its target on the side it is on, or behind the hero
   const side = tg ? (Math.sign(K.x - tg.x) || -h.face) : 0;
-  const gx = tg ? tg.x + side * STAND : h.x - h.face * TRAIL, gy = tg ? tg.y - LIFT : h.y - LIFT;
+  const gx = tg ? tg.x + side * p.stand : h.x - h.face * p.trail, gy = (tg ? tg.y : h.y) - p.lift;
   const dx = gx - K.x, dy = gy - K.y, d = Math.hypot(dx, dy), step = p.speed * dt;
   if (d > 1) { const s = Math.min(1, step / d); K.x += dx * s; K.y += dy * s; }
   // a room change or a long dash: it is never farther than the leash (it drifts after the hero, not through walls)
