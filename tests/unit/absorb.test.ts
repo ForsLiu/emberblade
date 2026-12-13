@@ -46,7 +46,7 @@ function beatBoss(all = true): Mon {
   if (all) for (const m of W.ents) if (!m.dead && !inert(m.kind)) finish(m); // not the story props (灰烬林's lock pillar)
   return b;
 }
-/** What the levels teach by Lv20 whatever the branch (BACKLOG 85): 裂骨斩 at 3, 冰魂阵 at 6, 瞬刃 at 9. */
+/** What the levels teach by Lv20 whatever the branch (BACKLOG 85): 裂骨斩 at 3, 冰魂阵 at 6, 拔刀术 at 9. */
 const LV20 = ['cleave', 'iceCircle', 'draw'];
 const dummy = (): Mon | undefined => W.ents.find((e) => e.kind === 'dummy');
 

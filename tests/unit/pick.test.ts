@@ -96,7 +96,7 @@ describe('the 拜师 panel', () => {
     expect(written.every((s) => JSON.parse(s).branch === null)).toBe(true);
   });
 
-  it('the panel lists what each master teaches now (BACKLOG 85: not 裂骨斩, 冰魂阵, 瞬刃, which the levels teach)', () => {
+  it('the panel lists what each master teaches now (BACKLOG 85: not 裂骨斩, 冰魂阵, 拔刀术, which the levels teach)', () => {
     expect(pickSkills('blood')).toEqual(['暴走']);
     expect(pickSkills('rune')).toEqual(['降灵']); // BACKLOG 91
     expect(pickSkills('saint')).toEqual(['换剑']); // BACKLOG 92

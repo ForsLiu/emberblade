@@ -68,7 +68,7 @@ const leech = { cast: -1, got: 0 };
 /** A new run (logic/flow.ts resetRun) starts the 饮血 and 血祭 bookkeeping over (hero move numbers restart at 0). */
 export function resetBlood(): void { leech.cast = -1; leech.got = 0; flare.until = -1; }
 
-/** 饮血: a skill hit (A–F, Q–G; not the attack chain, not damage over time) heals `leech` of its damage, up to the cast's cap. */
+/** 饮血: a skill hit (any skill; not the attack chain, not damage over time) heals `leech` of its damage, up to the cast's cap. */
 export function leechHit(t: Mon, key: string, dmg: number, cast: number): void {
   if (skillSpec(key)?.heal) bloodSplash(t);
   const C = branchData()?.core, h = W.hero; if (!C?.leech || !h || h.dead || !isSkillKey(key) || !takesPassives(key)) return; // not another branch's (SPEC M3.6 6.)

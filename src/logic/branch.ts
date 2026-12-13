@@ -49,7 +49,7 @@ export function branchName(): string {
 
 /** Sets the branch (debug, the 修炼场 panel, 转职); the hero's branch cooldowns start over and the skill bar is tidied (SPEC M3.6 1.). */
 export function setBranch(b: BranchId | null): void {
-  save.branch = b; resetSaint(); syncHero(); // 剑圣 (BACKLOG 48): 大剑 in hand, no stacks; stats follow the branch (BACKLOG 63)
+  save.branch = b; resetSaint(); syncHero(); // 剑圣 (BACKLOG 48): 巨剑 in hand, no stacks; stats follow the branch (BACKLOG 63)
   const h = W.hero; if (h) for (const k of skillIds()) if (isBranchKey(k)) h.cds[k] = 0;
   if (game.learned && isBranchKey(game.learned)) game.learned = null;
   tidyAfterChange();

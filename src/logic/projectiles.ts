@@ -19,7 +19,7 @@ const srcKey = (e: object): string => (e === W.hero && W.hero.mkey) || 'other';
 /** The hero move number a projectile came from (a story prop counts one hit per move, BACKLOG 26). */
 const castOf = (e: object): number => (e === W.hero ? W.hero.cast : -1);
 
-/** `look` (BACKLOG 48): a 剑圣 sword's 弧光斩; a wave that reaches up (`top`, 裂空波) is drawn tall. */
+/** `look`: 剑气斩's by weapon (BACKLOG 93); a wave that reaches up (`top`, 裂空波) is drawn tall. */
 /** How far off its row and how high a wave reaches (data `depth` / `top`; the hitbox overlay draws the same). */
 /** Skill range (BACKLOG 67): both grow with the wave's `big` (the hero's move's range factor when it was made); so does its look. */
 export const waveDepth = (p: WaveProj): number => (p.h.depth ?? (p.k === 'wave' ? 18 : 22)) * (p.big ?? 1);

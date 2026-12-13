@@ -115,7 +115,7 @@ export function resetRun(keepTrip = false): void {
   endDojo(); stopRun(); endTrain(); // any new run leaves the 修炼场 and puts the save back (BACKLOG 41)
   W.ents = []; W.projs = []; W.parts = []; W.items = []; W.nums = [];
   resetStats(seedRun(), keepTrip);
-  W.hero = makeHero(); resetBlood(); resetRune(); resetSaint(); // each dungeon starts with 大剑 (BACKLOG 48)
+  W.hero = makeHero(); resetBlood(); resetRune(); resetSaint(); // each dungeon starts with 巨剑 (BACKLOG 92)
   // time and lastNote restart too: the note throttle (冷却中 / 魔力不足) decides whether a note pops up, and the note's
   // jitter draws from the game stream, so a leftover clock from menus or the last run would change the replay.
   // atime as well: the input buffer window compares against it, and float rounding at a large atime moves the window.

@@ -153,7 +153,7 @@ export function pickBack(): void {
 /** The skills of branch `b` its master teaches, known with `b` in the save (BACKLOG 83: by id; BACKLOG 85: not the ones a level or a star core teaches). */
 const branchLearned = (b: BranchId): SkillKey[] => skillIds().filter((k) => { const s = skillSpec(k); return s?.school === b && 'master' in s.from && learned(k); });
 
-/** Names of the skills a branch teaches now (Q, W; branch skills with no effect yet are not known), for the panel. */
+/** Names of the skills a branch teaches at 拜师 (the master's skills), for the panel. */
 export const pickSkills = (b: BranchId): string[] => pickKeys(b).map((x) => x.name);
 /** The keys and names of the skills picking branch `b` teaches (the 拜师 panel names each with its skill info, BACKLOG 77). */
 export const pickKeys = (b: BranchId): { k: SkillKey; name: string }[] => {

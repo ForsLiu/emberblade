@@ -14,7 +14,7 @@ export const CircleSkill = z.object({ t: num, kind: z.enum(['ice', 'fire', 'plag
  */
 export const RageTier = z.object({ below: prob, dmg: num.min(1), spd: num.min(0) });
 /**
- * 灵阵师 (BACKLOG 47; 剑灵附体 left in BACKLOG 91, M5 makes it a set bonus): `circle` the shared circle rules — no cap on how many are
+ * 灵阵师 (BACKLOG 47, 91): `circle` the shared circle rules — no cap on how many are
  * out at once (docs/PILLARS.md 不设上限; the HUD draws at most `hud` rings, then ×N), laid `ahead` px in front, an ellipse `rx` × `ry`, lasting `life` s and blinking the last `blink` s, a status
  * tick every `tick` s, and `inBuff` more damage while the hero stands in any circle (not stacking).
  */
