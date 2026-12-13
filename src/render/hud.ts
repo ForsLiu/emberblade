@@ -18,6 +18,7 @@ import { heroLv, maxLv, need, skillLv } from '../logic/level';
 import { heroName } from '../logic/story';
 import { branchName, skillSpec } from '../logic/branch';
 import { drawCircleHud, drawPossessHud } from './rune';
+import { castable } from '../logic/possess';
 import { drawChainHud } from './saint';
 import { drawBuffHud, drawFrenzyHud } from './blood';
 import { cdText } from '../logic/skillKey';
@@ -103,7 +104,8 @@ function skillCell(hero: Hero, i: number, k: SkillKey | null, x: number, y: numb
   const w = cellW(i), sk = k && learned(k) ? skillSpec(k) : undefined, label = W.D.skillbar.labels[i] ?? '';
   R(x, y, w, CELL, 'rgba(14,16,36,.86)');
   if (!k || !sk) { frame(x, y, w, '#3a3344'); return; }
-  const low = !lvPass(k), lack = low || hero.mp < sk.mp, cd = hero.cds[k] || 0;
+  // 降灵 with no circle out (BACKLOG 91) is dimmed like a skill short of MP
+  const low = !lvPass(k), lack = low || hero.mp < sk.mp || !castable(k), cd = hero.cds[k] || 0;
   hudInfo.keyRects[k] = { x: view.left + x * view.css, y: view.topPx + y * view.css, w: w * view.css, h: CELL * view.css }; // the skill info's hover (BACKLOG 77)
   frame(x, y, w, low ? '#3a3344' : lack ? '#7a3030' : '#8a7444');
   T(label, x + 1.5, y + 3.5, 3.8, low ? '#8f8296' : '#ffb347', 'left', 900);
