@@ -35,14 +35,14 @@ export function turnsMove(d: MoveSpec): MoveSpec {
   return { ...d, hits, ...(many ? { multi: { from: many.from!, to: many.to!, every: many.every!, ...turnHit(many) } } : {}), ...(lunge ? { lunge } : {}) };
 }
 
-/** Turns of the move running that have begun (by cast), so each is counted once. */
-const begun = { cast: -1, n: 0 };
+/** Turns of the move running that have begun (by hero and cast: a new room's hero counts casts from 0 again), so each is counted once. */
+const begun = { h: null as Hero | null, cast: -1, n: 0 };
 const turnsOf = (h: Hero): Turn[] | undefined => (h.mkey ? skillSpec(h.mkey)?.turns : undefined);
 
 /** Each step of a move with turns, before its hits: a turn that begins stacks 连斩心得 and shows its weapon's mark. */
 export function wheelStep(h: Hero, t: number): void {
   const ts = turnsOf(h); if (!ts) return;
-  if (begun.cast !== h.cast) { begun.cast = h.cast; begun.n = 0; }
+  if (begun.h !== h || begun.cast !== h.cast) { begun.h = h; begun.cast = h.cast; begun.n = 0; }
   while (begun.n < ts.length && t >= turnStart(ts[begun.n])) { const u = ts[begun.n++]; saintTurn(h.mkey!, u.weapon); turnFx(h, u); }
 }
 /** The weapon shown in hand during a move with turns (the turn under way), or null. */
