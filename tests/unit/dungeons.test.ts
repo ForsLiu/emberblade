@@ -13,6 +13,8 @@ import { fixSave } from '../../src/logic/gear';
 import { fixSeed } from '../../src/logic/rng';
 import { setBot } from '../../src/logic/bot';
 import { runStats } from '../../src/logic/stats';
+/** A long pure-compute simulation (no waiting): ~4 s on a GitHub runner, so vitest's 5 s default is too tight when the runner is slow (PR 101's CI). */
+const SIM_MS = 20000;
 
 beforeEach(() => {
   fixSeed(11);
@@ -90,7 +92,7 @@ describe('auto-fight', () => {
       for (const id of game.loot) expect(D[d].drops!.tiers).toContain(W.D.equipment[id].lv);
     }
     expect(save.cleared).toBe(D.length);
-  });
+  }, SIM_MS);
 });
 
 describe('replays', () => {

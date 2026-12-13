@@ -12,6 +12,8 @@ import { bossRing } from '../../src/logic/projectiles';
 import { hitTarget } from '../../src/logic/combat';
 import { bossFight, bossFights, dungeonOf, moveShares } from '../../scripts/balance/bossFights';
 import { withM1 } from './m1boss';
+/** A long pure-compute simulation (no waiting): ~4 s on a GitHub runner, so vitest's 5 s default is too tight when the runner is slow (PR 101's CI). */
+const SIM_MS = 20000;
 
 afterEach(() => { setBot(false, 'fast'); bot.guard = true; fixSeed(null); });
 
@@ -52,7 +54,7 @@ describe('walking bot', () => {
     const D = withM1(), r = moveShares('m1', bossFights('m1', 6, { data: D }), D);
     expect(r.find((m) => m.move === 'charge')!.share).toBeGreaterThanOrEqual(0.1);
     expect(r.find((m) => m.move === 'stomp')!.share).toBeGreaterThanOrEqual(0.1);
-  });
+  }, SIM_MS);
 
   // quick version of `npm run balance -- bosses`: 3 fights per boss, every move shows up at least once
   for (const bid of Object.keys(DEFAULT_DATA.bosses)) {
