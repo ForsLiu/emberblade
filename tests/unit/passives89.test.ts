@@ -143,6 +143,6 @@ describe('old saves and the master\'s skill at Lv 20', () => {
   it('a 整理 after a change of branch (修炼场 / 转职 share setBranch): the other branch\'s basic skills go to the skill page', () => {
     fresh(null); save.bar = [];
     setBranch('saint');
-    expect(save.bar.filter(Boolean)).toEqual(['rise', 'meteor', 'spin', 'arc', 'draw', 'slash', 'rift']);
+    expect(save.bar.filter(Boolean)).toEqual(['rise', 'meteor', 'spin', 'arc', 'draw', 'slash', 'swap']); // 换剑 (BACKLOG 92)
   });
 });

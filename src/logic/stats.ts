@@ -8,7 +8,7 @@ import { dojoBreak, dojoCost, dojoHit, termRow, TERM_KEYS, type TermKey } from '
 import { rageTier } from './blood';
 import type { DmgTerms } from './damage';
 import type { Mon } from './types';
-import type { Blade, Way } from './data';
+import type { WeaponId, Way } from './data';
 import type { CircleKind } from './rune';
 
 /** Stats key of the move a boss is doing: `bossId.moveKey` ('' for a non-boss or no move). */
@@ -38,12 +38,12 @@ const tally: Tally = { lockT: 0, maxLock: 0, seed: 0, jumps: 0, uses: {}, dmg: {
  * Branch counters. BACKLOG 46 (logic/blood.ts): seconds in 血怒, HP healed by 饮血 and 饮血突进, HP paid by 血祭.
  * BACKLOG 47 (logic/rune.ts): circles laid, detonations (镇魂斩 casts that blew up at least one circle).
  * BACKLOG 91 (logic/possess.ts): 降灵 casts by the circle kind taken, seconds a 降灵 buff was on, freezes and breaks put on.
- * BACKLOG 48 (logic/saint.ts): seconds each sword was in hand, sword changes, the most 连斩心得 stacks.
+ * BACKLOG 48, 92 (logic/saint.ts, logic/swap.ts): seconds each weapon was in hand, 换剑 picks, the most 连斩心得 stacks.
  */
 /** `frenzyT`, `rageDmg` (BACKLOG 90): seconds 暴走 was on; damage dealt (any way) while in either tier of 血怒. */
 /** `stored`, `draws` (BACKLOG 87): 剑气斩 pressed into 拔刀术's sheath; how many 拔刀术 were let go and their mean seconds held (any branch). */
-export interface BranchStats { rageT: number; healed: number; hpSpent: number; circles: number; detonated: number; possess: Record<CircleKind, number>; possessT: number; freezes: number; breaks: number; blades: Record<Blade, number>; switches: number; maxChain: number; stored: number; draws: { n: number; avg: number }; drains: number; frenzyT: number; rageDmg: number }
-const noBranch = (): BranchStats => ({ rageT: 0, healed: 0, hpSpent: 0, circles: 0, detonated: 0, possess: { ice: 0, fire: 0, plague: 0 }, possessT: 0, freezes: 0, breaks: 0, blades: { 大剑: 0, 弯刀: 0, 短剑: 0 }, switches: 0, maxChain: 0, stored: 0, draws: { n: 0, avg: 0 }, drains: 0, frenzyT: 0, rageDmg: 0 });
+export interface BranchStats { rageT: number; healed: number; hpSpent: number; circles: number; detonated: number; possess: Record<CircleKind, number>; possessT: number; freezes: number; breaks: number; weapons: Record<WeaponId, number>; swaps: number; maxChain: number; stored: number; draws: { n: number; avg: number }; drains: number; frenzyT: number; rageDmg: number }
+const noBranch = (): BranchStats => ({ rageT: 0, healed: 0, hpSpent: 0, circles: 0, detonated: 0, possess: { ice: 0, fire: 0, plague: 0 }, possessT: 0, freezes: 0, breaks: 0, weapons: { great: 0, tachi: 0, dual: 0, light: 0 }, swaps: 0, maxChain: 0, stored: 0, draws: { n: 0, avg: 0 }, drains: 0, frenzyT: 0, rageDmg: 0 });
 export const branchTally: BranchStats = noBranch();
 /** Display name of move key `k` for stats().moves: a skill (a branch key: the current branch's), a move, or the key itself. */
 export const moveName = (k: string): string => (isSkillKey(k) ? skillSpec(k)?.name : (W.D.moves as Record<string, { name: string } | undefined>)[k]?.name) ?? k;
@@ -149,7 +149,7 @@ export function runStats(): RunStats {
     moves[k] = { name: moveName(k), uses: tally.uses[k] || 0, dmg, share: total ? dmg / total : 0 };
   }
   const s = game.stats;
-  return { seed: tally.seed, time: s.t, dmgTaken: s.dmgTaken, deaths: trip.deaths, falls: trip.deaths, forgot: trip.forgot.map((i) => TXT.forgotten[i] ?? ''), tripLoot: [...trip.loot], lit: trip.litWho.length, litWho: [...trip.litWho], maxCombo: s.maxCombo, bossInterrupts: trip.bossInterrupts, dmgDealt: total, moves, drops: { ...tally.drops }, gold: s.gold, jumps: tally.jumps, maxLock: tally.maxLock, branch: { ...branchTally, blades: { ...branchTally.blades }, possess: { ...branchTally.possess }, draws: { ...branchTally.draws } },
+  return { seed: tally.seed, time: s.t, dmgTaken: s.dmgTaken, deaths: trip.deaths, falls: trip.deaths, forgot: trip.forgot.map((i) => TXT.forgotten[i] ?? ''), tripLoot: [...trip.loot], lit: trip.litWho.length, litWho: [...trip.litWho], maxCombo: s.maxCombo, bossInterrupts: trip.bossInterrupts, dmgDealt: total, moves, drops: { ...tally.drops }, gold: s.gold, jumps: tally.jumps, maxLock: tally.maxLock, branch: { ...branchTally, weapons: { ...branchTally.weapons }, possess: { ...branchTally.possess }, draws: { ...branchTally.draws } },
     lv: { start: trip.lv0, now: save.lv }, expGain: { kill: trip.expKill, first: trip.expFirst }, lvUps: trip.lvAt.length, lvAt: [...trip.lvAt], learned: trip.learned.map((l) => ({ ...l })), ways: { ...tally.ways }, dodged: tally.dodged, direct: { ...tally.direct, sum: { ...tally.direct.sum } },
     bossMoves: Object.fromEntries(Object.entries(tally.boss).map(([k, v]) => [k, { ...v }])) };
 }

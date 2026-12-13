@@ -1,10 +1,10 @@
 // Swordsman branch data (data/branches.json, SPEC M3 3.–7.) as zod schemas; logic/schema.ts puts it into the game data.
 import { z } from 'zod';
-import { num, prob, HitSpec, MeleeHit, WaveSpec, AIL } from './schemaBase';
+import { num, prob, HitSpec, MeleeHit, AIL } from './schemaBase';
 
 export const BRANCH_IDS = ['blood', 'rune', 'saint'] as const;
-/** 剑圣's three swords (SPEC M3 7.); 大剑 is the base moves. */
-export const BLADES = ['大剑', '弯刀', '短剑'] as const;
+/** 剑圣's four weapons (SPEC M3.6 9.): 巨剑 is the base moves changed by `atk`. */
+export const WEAPONS = ['great', 'tachi', 'dual', 'light'] as const;
 export { AIL };
 export const CircleSkill = z.object({ t: num, kind: z.enum(['ice', 'fire', 'plague']), erupt: HitSpec, status: AIL });
 /**
@@ -22,14 +22,20 @@ export const RageTier = z.object({ below: prob, dmg: num.min(1), spd: num.min(0)
 export const Circles = z.object({ hud: num.int().min(1), ahead: num, rx: num.positive(), ry: num.positive(), life: num.positive(), blink: num.min(0), tick: num.positive() });
 /**
  * 剑圣 (BACKLOG 48): `chain` is 连斩心得 — a skill unlike the last one, within `gap` s of its end, adds a stack (no cap, BACKLOG 81: each stack goes `life` s after it came; the HUD draws at most `hud` swords, then ×N),
- * each worth `step` more damage on skill hits; `blades` what the attack chain (atk1–3, dash) and 弧光斩 (`arc`, as `waves`) become
- * with that sword in hand; a move a sword leaves out stays the base one.
+ * each worth `step` more damage on skill hits. `weapons` (BACKLOG 92, SPEC M3.6 9.): what the attack chain (atk1–3, dash)
+ * becomes with that weapon in hand (a move a weapon leaves out is the base one, changed by `atk`: × `mult`, the box's reach ×
+ * `reach`, all its times × `time`, hit-stop + `stop`, every hit heavy); `dir` / `key` its cell and key on the 换剑 panel;
+ * `critStatus` put on a target the hero crits; `moveAtk` the share of walking speed the hero walks at in the attack chain.
+ * Each run starts with `start` in hand.
  */
-export const BladeMove = z.object({ dur: num, cancel: num, lunge: z.tuple([num, num, num]).optional(), hits: z.array(MeleeHit).min(1) });
-export const BladeSet = z.object({ atk1: BladeMove.optional(), atk2: BladeMove.optional(), atk3: BladeMove.optional(), dash: BladeMove.optional(), arc: z.object({ waves: z.array(WaveSpec).min(1) }).optional() });
+export const WeaponMove = z.object({ dur: num, cancel: num, lunge: z.tuple([num, num, num]).optional(), hits: z.array(MeleeHit).min(1) }).strict();
+export const Weapon = z.object({ name: z.string().min(1), dir: z.enum(['up', 'left', 'down', 'right']), key: z.string().min(1),
+  atk: z.object({ mult: num.positive(), reach: num.positive(), time: num.positive(), stop: num.min(0), heavy: z.boolean() }).strict().optional(),
+  atk1: WeaponMove.optional(), atk2: WeaponMove.optional(), atk3: WeaponMove.optional(), dash: WeaponMove.optional(),
+  critStatus: AIL.optional(), moveAtk: prob.optional() }).strict();
 export const ChainCore = z.object({ gap: num.positive(), step: num.min(0), life: num.positive(), hud: num.int().min(1) });
 export const BranchCore = z.object({ rage: z.array(RageTier).optional(), leech: prob.optional(), leechCap: prob.optional(), inBuff: num.min(0).optional(),
-  chain: ChainCore.optional(), blades: z.object({ 大剑: BladeSet, 弯刀: BladeSet, 短剑: BladeSet }).optional() });
+  chain: ChainCore.optional(), start: z.enum(WEAPONS).optional(), weapons: z.object({ great: Weapon, tachi: Weapon, dual: Weapon, light: Weapon }).strict().optional() });
 /**
  * Auto-fight rules shared by a branch (SPEC M3 10.): 灵阵师 lays a circle while there are fewer than `circles` (the bot's own
  * number, not a game cap) or the oldest has under `refresh` s left. Each skill's own numbers are its `bot` (data/skills.json).

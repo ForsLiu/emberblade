@@ -1,7 +1,8 @@
-// BACKLOG 48 (SPEC M3 7.): 剑圣 — 兵器精通 (the sword in hand changes the attack chain and 弧光斩; a 剑圣 skill draws its own
-// sword; every dungeon starts with 大剑), 连斩心得 (a different skill within 3 s adds a stack, at most 5, +8 % each on skill
-// hits, no cap since BACKLOG 81 — each stack goes 8 s after it came; the same skill twice neither adds nor clears; 3 s without a skill clears), 瞬刃 (an invincible 120 px dash, the
-// enemies passed through split open 0.26 s in) and 裂空波 (a wave across the screen, each enemy hit once, heavy).
+// BACKLOG 48, 92 (SPEC M3.6 9.): 剑圣 — 兵器精通 (the weapon in hand, picked with 换剑, changes the attack chain; every
+// dungeon starts with 巨剑; 换剑 itself: tests/unit/swap.test.ts), 连斩心得 (a different skill within 3 s adds a stack, +8 % each
+// on skill hits, no cap since BACKLOG 81 — each stack goes 8 s after it came; the same skill twice neither adds nor clears;
+// 3 s without a skill clears) and 裂空波 (a wave across the screen, each enemy hit once, heavy; since BACKLOG 92 a chapter-2
+// skill, lent to 凯瑟琳 here as the other tests lend theirs).
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { STEP } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA, type SkillKey } from '../../src/logic/data';
@@ -17,11 +18,11 @@ import { mainK } from '../../src/logic/damage';
 /** Attack × main-stat bonus now (BACKLOG 63). */
 const am = (): number => heroStats().patk * mainK(heroStats().str);
 
-import { chainStacks, chainUp, heroBlade } from '../../src/logic/saint';
+import { chainStacks, chainUp, heroWeapon, setWeapon } from '../../src/logic/saint';
+import { tidyBar } from '../../src/logic/skillbar';
 import { branchPick, rangedPick } from '../../src/logic/branchBot';
 import type { MonKind } from '../../src/logic/consts';
 import type { Mon, WaveProj } from '../../src/logic/types';
-import { hasEffect } from '../../src/logic/absorb';
 
 function fresh(branch: 'saint' | 'blood' | null = 'saint'): void {
   W.D = clone(DEFAULT_DATA);
@@ -32,6 +33,7 @@ function fresh(branch: 'saint' | 'blood' | null = 'saint'): void {
   inp.ax = 0; inp.ay = 0; inp.run = false;
   fixSeed(48); resetRun(); game.wave = 99; game.cleared = true;
   W.hero!.x = 100; W.hero!.y = 222;
+  W.D.skills.rift.from = { master: 'katherine' }; tidyBar(); // 裂空波 is a chapter-2 skill since BACKLOG 92: lent for these tests
 }
 beforeEach(() => { fresh(); overrideRandom(() => 0.5); }); // no crit
 afterEach(() => { overrideRandom(null); fixSeed(null); });
@@ -53,37 +55,60 @@ function swing() { const h = hero(); h.state = 'idle'; h.move = null; h.mkey = n
 const waves = (): WaveProj[] => W.projs.filter((p): p is WaveProj => p.k === 'wave');
 
 describe('兵器精通', () => {
-  it('after 瞬刃 横斩 is 弯刀\'s two cuts; after 裂空波 it is 大剑 again', () => {
-    expect(heroBlade()).toBe('大剑');
-    expect(swing().hits).toEqual(W.D.moves.atk1.hits);
-    hero().inv = 99; cast('draw');
-    expect(heroBlade()).toBe('弯刀');
-    const m = swing();
-    expect(m.hits).toEqual(CORE().blades!.弯刀.atk1!.hits); expect(m.hits!.length).toBe(2);
-    expect(m.dur).toBe(0.27); expect(m.name).toBe('横斩');
-    cast('rift', 50);
-    expect(heroBlade()).toBe('大剑');
-    expect(swing().hits).toEqual(W.D.moves.atk1.hits);
-    expect(runStats().branch.switches).toBe(2);
+  it('巨剑 is the base chain × 1.1, reaching 15 % farther, 10 % slower, more hit-stop, every hit heavy', () => {
+    expect(heroWeapon()).toBe('great');
+    const base = W.D.moves.atk1, m = swing(), A = CORE().weapons!.great.atk!;
+    expect(m.dur).toBeCloseTo(base.dur * 1.1, 9); expect(m.cancel).toBeCloseTo(base.cancel * 1.1, 9);
+    expect(m.lunge![0]).toBeCloseTo(base.lunge![0] * 1.1, 9); expect(m.lunge![2]).toBe(base.lunge![2]);
+    const h0 = base.hits![0], h1 = m.hits![0];
+    expect(h1.t).toBeCloseTo(h0.t * 1.1, 9); expect(h1.mult).toBeCloseTo((h0.mult ?? 1) * A.mult, 9);
+    expect(h1.box[1]).toBeCloseTo(h0.box[1] * 1.15, 9); expect(h1.box[2]).toBe(h0.box[2]);
+    expect(h1.stop).toBeCloseTo((h0.stop || 0.055) + 0.03, 9); expect(h1.heavy).toBe(true);
+    expect(m.name).toBe('横斩');
   });
 
-  it('弧光斩 throws two small waves with 弯刀, one with 大剑; base skills do not change the sword', () => {
-    cast('arc', 30); expect(waves().length).toBe(1); expect(waves()[0].look).toBeUndefined();
-    W.projs = []; hero().inv = 99; cast('draw'); W.projs = [];
-    cast('arc', 30);
-    expect(waves().length).toBe(2); expect(waves().every((p) => p.look === 'small')).toBe(true);
-    expect(heroBlade()).toBe('弯刀');
+  it('太刀, 双刀 and 光剑 use their own frame data for 横斩, 回斩, 重劈 and 冲刺斩; the air slash stays', () => {
+    for (const id of ['tachi', 'dual', 'light'] as const) {
+      setWeapon(id); const w = CORE().weapons![id];
+      const m = swing(); expect(m.hits).toEqual(w.atk1!.hits); expect(m.dur).toBe(w.atk1!.dur); expect(m.name).toBe('横斩');
+    }
+    expect(CORE().weapons!.dual.atk1!.hits.length).toBe(2); // 双刀: two cuts a swing
+    expect(CORE().weapons!.light.atk1!.hits[0].box[1]).toBeGreaterThan(W.D.moves.atk1.hits![0].box[1]); // 光剑 reaches farther
   });
 
-  it('each dungeon starts with 大剑; stats count the seconds held per sword', () => {
-    hero().inv = 99; cast('draw'); for (let i = 0; i < 60; i++) tick(STEP);
-    const s = runStats().branch.blades;
-    expect(s.弯刀).toBeGreaterThan(1); expect(s.大剑).toBeGreaterThan(0);
-    resetRun(); expect(heroBlade()).toBe('大剑'); expect(runStats().branch.blades.弯刀).toBe(0);
+  it('a 巨剑 横斩 interrupts a boss wind-up', () => {
+    const h = hero(); h.inv = 99; game.god = true;
+    const boss = makeMon('boss', 130, 222, 'hawk'); boss.inv = 0; boss.cd = 99; boss.brkCd = 0; go(boss, 'wind'); boss.mv = Object.keys(W.D.bosses.hawk.attacks)[0]; W.ents.push(boss); game.boss = boss;
+    swing(); for (let i = 0; i < 40 && boss.hp === boss.maxHp; i++) { boss.st = 0; boss.state = 'wind'; boss.vx = 0; tick(STEP); }
+    expect(boss.hp).toBeLessThan(boss.maxHp); expect(boss.state).toBe('interrupted');
   });
 
-  it('another branch always holds 大剑 and keeps the base moves', () => {
-    fresh('blood'); cast('draw'); expect(heroBlade()).toBe('大剑'); expect(swing().hits).toEqual(W.D.moves.atk1.hits);
+  it('太刀: a crit puts a bleed on the target, a hit that does not crit does not', () => {
+    setWeapon('tachi'); const m = mon('slime', 600), h = hero();
+    hitTarget(h, m, { mult: 1 }, h.x, 'atk1', ++h.cast); expect(m.fx?.bleed).toBeFalsy(); // no crit (random 0.5)
+    overrideRandom(() => 0); hitTarget(h, m, { mult: 1 }, h.x, 'atk1', ++h.cast); expect(m.fx?.bleed).toBeTruthy();
+    const n = mon('slime', 650); setWeapon('great'); hitTarget(h, n, { mult: 1 }, h.x, 'atk1', ++h.cast); expect(n.fx?.bleed).toBeFalsy();
+  });
+
+  it('双刀: the hero walks at half walking speed while swinging, the way held; standing still it lunges as before', () => {
+    setWeapon('dual'); const h = hero(); h.inv = 99;
+    swing(); keys.ArrowDown = true; const y0 = h.y;
+    for (let i = 0; i < 10; i++) tick(STEP);
+    keys.ArrowDown = false;
+    expect(h.mkey === 'atk1' || h.mkey === 'atk2').toBe(true);
+    expect(h.y - y0).toBeCloseTo(W.D.hero.depthWalk * 0.5 * 10 * STEP, 0); // walked down the row at half speed while cutting
+    const x0 = h.x; h.state = 'idle'; h.move = null; tick(STEP); swing(); for (let i = 0; i < 10; i++) tick(STEP);
+    expect(h.x).toBeGreaterThan(x0 + 5); // the lunge
+  });
+
+  it('each dungeon starts with 巨剑; stats count the seconds held per weapon', () => {
+    setWeapon('light'); for (let i = 0; i < 90; i++) tick(STEP);
+    expect(runStats().branch.weapons.light).toBeGreaterThan(1);
+    resetRun(); expect(heroWeapon()).toBe('great'); expect(runStats().branch.weapons.light).toBe(0);
+  });
+
+  it('another branch has no weapon and keeps the base moves', () => {
+    fresh('blood'); expect(heroWeapon()).toBeNull(); setWeapon('dual'); expect(swing().hits).toEqual(W.D.moves.atk1.hits);
   });
 });
 
@@ -195,7 +220,7 @@ describe('霸体 windows: a hit inside and outside (BACKLOG 59)', () => {
 
 describe('the auto-fight rules', () => {
   it('裂空波 at a far target, 拔刀术 at one in dash reach, never the same branch skill twice while another is ready', () => {
-    const h = hero(); h.face = 1;
+    const h = hero(); h.face = 1; h.cds.swap = 99; // 换剑's own rule: tests/unit/swap.test.ts
     expect(branchPick(h)).toBeNull();
     const m = mon('slime', 100 + 160);
     expect(branchPick(h)).toBe('rift'); // 160 px: farther than 120
@@ -215,18 +240,19 @@ describe('the auto-fight rules', () => {
   });
 
   it('the bots ask for a ranged branch skill while still closing in, only for 剑圣 (and 瞬刃 before 转职)', () => {
-    hero().face = 1; mon('slime', 100 + 160); expect(rangedPick(hero())).toBe('rift');
+    hero().face = 1; hero().cds.swap = 99; mon('slime', 100 + 160); expect(rangedPick(hero())).toBe('rift');
     fresh('blood'); hero().face = 1; mon('slime', 100 + 30); expect(branchPick(hero())).toBe('cleave'); expect(rangedPick(hero())).toBeNull();
   });
 });
 
 describe('data', () => {
-  it('`blade`, `charge` and `release` appear only in 剑圣 skills, and every 剑圣 skill with an effect but 剑气斩 draws a sword', () => {
+  it('`charge` and `release` appear only in 剑圣 skills; no skill draws a sword of its own any more (BACKLOG 92); no 大剑 or 弯刀 as a weapon', () => {
     for (const s of Object.values(W.D.skills)) {
-      if (s.school !== 'saint') { expect(s.blade, `${s.school} ${s.name}`).toBeUndefined(); expect(s.charge).toBeUndefined(); expect(s.release).toBeUndefined(); }
-      // 剑气斩 (BACKLOG 87, SPEC M3.6 4.) is a basic skill: before 转职 and for other branches it does not follow the sword in
-      // hand, and BACKLOG 92–93 replace the three swords with the four weapons; it draws none until then
-      else if (hasEffect(s) && s !== W.D.skills.slash) expect(s.blade, s.name).toBeDefined();
+      if (s.school !== 'saint') { expect(s.charge).toBeUndefined(); expect(s.release).toBeUndefined(); }
+      expect('blade' in s, s.name).toBe(false);
     }
+    const names = Object.values(CORE().weapons!).map((w) => w.name);
+    expect(names).toEqual(['巨剑', '太刀', '双刀', '光剑']);
+    expect(JSON.stringify(W.D.branches)).not.toMatch(/大剑|弯刀|blades/);
   });
 });

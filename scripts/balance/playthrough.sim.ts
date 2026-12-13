@@ -139,7 +139,7 @@ function checkReplays(res: Result): void {
   console.log('|---|---|---|---|---|---|---|---|---|---|');
   for (const d of REPLAY) {
     const rs = rp.filter((r) => r.d === d), f = (g: (r: Row) => number) => avgOf(rs, g).toFixed(1);
-    console.log(`| ${DEFAULT_DATA.dungeons[d].name} | ${f((r) => r.time)} | ${f((r) => r.falls)} | ${pct(avgOf(rs, branchShare))}（${pct(Math.min(...rs.map(branchShare)))}） | ${f((r) => r.branch.rageT)} | ${f((r) => r.branch.healed)} | ${f((r) => r.branch.circles)} | ${f((r) => r.branch.detonated)} | ${f((r) => r.branch.switches)} | ${f((r) => r.branch.maxChain)} |`);
+    console.log(`| ${DEFAULT_DATA.dungeons[d].name} | ${f((r) => r.time)} | ${f((r) => r.falls)} | ${pct(avgOf(rs, branchShare))}（${pct(Math.min(...rs.map(branchShare)))}） | ${f((r) => r.branch.rageT)} | ${f((r) => r.branch.healed)} | ${f((r) => r.branch.circles)} | ${f((r) => r.branch.detonated)} | ${f((r) => r.branch.swaps)} | ${f((r) => r.branch.maxChain)} |`);
   }
   const top = sources(rp), tot = top.reduce((a, x) => a + x[1], 0);
   console.log(`伤害来源：${top.slice(0, 6).map(([n, v]) => `${n} ${pct(v / tot)}`).join('，')}`);
@@ -152,7 +152,7 @@ function checkReplays(res: Result): void {
       expect.soft(avgOf(rs, (r) => r.branch.detonated), `${name}: ≥ 2 detonations`).toBeGreaterThanOrEqual(2);
     }
     if (b === 'saint') {
-      expect.soft(avgOf(rs, (r) => r.branch.switches), `${name}: ≥ 6 sword changes`).toBeGreaterThanOrEqual(6);
+      expect.soft(avgOf(rs, (r) => r.branch.swaps), `${name}: ≥ 6 换剑 (BACKLOG 92: the sword changes are 换剑 picks now)`).toBeGreaterThanOrEqual(6);
       expect.soft(avgOf(rs, (r) => r.branch.maxChain), `${name}: 连斩 ≥ 3`).toBeGreaterThanOrEqual(3);
     }
   }

@@ -17,7 +17,8 @@ import { knows } from '../../src/logic/absorb';
 import { branchName, lookBranch, skillSpec } from '../../src/logic/branch';
 import { rageTier } from '../../src/logic/blood';
 import { circles } from '../../src/logic/rune';
-import { heroBlade } from '../../src/logic/saint';
+import { heroWeapon } from '../../src/logic/saint';
+import { pickWeapon, swapOpen } from '../../src/logic/swap';
 import { guideKey } from '../../src/logic/town';
 import { masterBranch, needsTraining, trainAfter, trainData, trainNext } from '../../src/logic/train';
 import { barNow, tidyLayout } from '../../src/logic/skillbar';
@@ -119,7 +120,7 @@ describe('trying a master', () => {
     expect(knows('cleave')).toBe(true); expect(knows('frenzy')).toBe(true);
     expect(barNow()[empty]).toBe('frenzy'); expect(barNow().filter((_k, i) => i !== empty)).toEqual(own.filter((_k, i) => i !== empty));
     expect(save.bar).toEqual(own); // the hero's own layout is untouched
-    for (const k of ['possess', 'rift'] as SkillKey[]) expect(knows(k), k).toBe(false); // the other masters'
+    for (const k of ['possess', 'swap'] as SkillKey[]) expect(knows(k), k).toBe(false); // the other masters'
     expect(cast('iceCircle')).toBe('iceCircle'); expect(barNow()).toContain('draw'); // the hero's own bar: still there
     Object.assign(hero(), { state: 'idle', move: null, mkey: null }); away();
     expect(game.train!.near).toBeNull(); expect(save.branch).toBeNull(); expect(knows('frenzy')).toBe(false);
@@ -179,7 +180,7 @@ describe('trying a master', () => {
     // a base skill says nothing
     standBy('katherine'); run(5); cast('rise'); run(1);
     expect(said()).not.toContain('m3.katherine.why');
-    hero().face = -1; cast('rift'); run(0.1);
+    cast('swap'); expect(swapOpen()).toBe(true); run(0.1); // 换剑 hits nothing: the panel opening is the cast (BACKLOG 92)
     expect(save.flags.seen).toContain('m3.katherine.why');
   });
 
@@ -194,13 +195,13 @@ describe('trying a master', () => {
     expect(said()).toContain('m3.ulf.why'); expect(save.flags.seen).toContain('m3.ulf.why');
   });
 
-  it('莫甘\'s circles go when walking away; 凯瑟琳\'s 瞬刃 leaves 弯刀 in hand, walking away puts 大剑 back', () => {
+  it('莫甘\'s circles go when walking away; 凯瑟琳\'s 换剑 puts 光剑 in hand, walking away puts 巨剑 back', () => {
     standBy('morgan'); cast('iceCircle'); run(0.6);
     expect(circles.length).toBe(1);
     away(); expect(circles.length).toBe(0);
-    standBy('katherine', -100); cast('draw'); run(0.6); // 瞬刃 dashes 120 px: from the master's left it stays near her
-    expect(heroBlade()).toBe('弯刀'); expect(game.train!.near).toBe('katherine');
-    away(); expect(heroBlade()).toBe('大剑');
+    standBy('katherine'); cast('swap'); pickWeapon('light'); run(0.6); // 换剑 (BACKLOG 92)
+    expect(heroWeapon()).toBe('light'); expect(game.train!.near).toBe('katherine');
+    away(); expect(heroWeapon()).toBeNull(); standBy('katherine'); expect(heroWeapon()).toBe('great');
   });
 
   it('the branch tried is never written to the save', () => {

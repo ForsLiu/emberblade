@@ -138,6 +138,9 @@ body.touch:not(.portrait) .b.on{opacity:1}
 @media (max-width:899px),(pointer:coarse){#tune{width:min(340px,92vw)}}
 body.portrait #tune{top:calc(var(--stageH,220px) + 16px);left:0;width:auto;border-left:0;border-top:1px solid var(--line)}
 body.touch.tuning #pad{display:none}
+#swapPad{position:fixed;inset:0;z-index:6;pointer-events:none}
+#swapPad[hidden]{display:none}
+#swapPad button{position:absolute;pointer-events:auto;touch-action:none;background:transparent;border:0;border-radius:50%;padding:0;margin:0;cursor:pointer}
 body.touch #tune kbd{display:none}
 </style>
 <aside id="dojo" aria-label="修炼场" hidden></aside>
@@ -557,6 +560,7 @@ body.touch .keys .kb{display:none}
  <div class="row"><button class="pri" data-act="apply">应用并重新开始</button><button data-act="reset">恢复默认</button><button data-act="back">关闭</button></div>
 </div></div>
 
+<div id="swapPad" hidden><button data-w="great"></button><button data-w="tachi"></button><button data-w="dual"></button><button data-w="light"></button></div>
 <div id="skillTip" role="tooltip" hidden></div>
 <div id="skGhost" hidden></div>
 <style>

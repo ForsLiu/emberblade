@@ -2,6 +2,7 @@
 // clock faster, cast speed only the part before 出手, movement speed the walk and run; skill range makes the skill boxes and
 // effects bigger (the attack chain stays); cooldown cuts multiply. Hit-stop and the monsters' clocks never change, and at
 // +300 % or +1000 % no hit is skipped.
+import { setWeapon } from '../../src/logic/saint';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { STEP } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA, type BranchId, type Equip, type SkillKey } from '../../src/logic/data';
@@ -182,6 +183,12 @@ describe('movement speed', () => {
     expect(speed(0.5, false)).toEqual([H.walk * 1.5, H.depthWalk * 1.5]);
     expect(speed(0.5, true)[0]).toBeCloseTo(H.run * 1.5, 9);
     expect(speed(0, true)[0]).toBe(H.run);
+  });
+  it('+50 %: 剑圣 双刀 walks 1.5 times as fast while cutting too (BACKLOG 92)', () => {
+    const H = W.D.hero; fresh('saint', { ms: 0.5 }); setWeapon('dual');
+    const h = hero(); h.state = 'idle'; press('atk'); tick(STEP); expect(h.mkey).toBe('atk1');
+    inp.ax = 1; inp.ay = 1; updateHero(h, STEP);
+    expect(h.vx).toBeCloseTo(H.walk * 0.5 * 1.5, 9); expect(h.vy).toBeCloseTo(H.depthWalk * 0.5 * 1.5, 9);
   });
 });
 

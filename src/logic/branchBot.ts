@@ -6,11 +6,12 @@ import { knownSkills, knows } from './absorb';
 import { branchData, isBranchKey, skillIds, skillSpec } from './branch';
 import { inBar } from './skillbar';
 import { circles, filledCircles } from './rune';
-import { lastSkill } from './saint';
+import { heroWeapon, lastSkill } from './saint';
+import { aimSwap, sinceSwap } from './swap';
 import { aimDraw, chargeNow } from './draw';
 import { frenzyBuff } from './frenzy';
 import { castable, possessBuff } from './possess';
-import type { SkillKey } from './data';
+import type { SkillKey, WeaponId } from './data';
 import type { Hero, Mon } from './types';
 
 const FREE = ['idle', 'walk', 'run', 'move'];
@@ -70,6 +71,7 @@ export function branchPick(h: Hero): SkillKey | null {
     if (ready(h, 'possess') && (!pb || pb.left < (bot('possess', 'refresh') ?? 0))) return 'possess';
   }
   if (save.branch === 'saint') {
+    const sw = swapPick(h); if (sw) return sw;
     // 连斩心得: not the same branch skill twice running while another skill is ready
     const ok = (k: SkillKey) => ready(h, k) && (k !== lastSkill() || !knownSkills().some((o) => o !== k && skillOk(h, o)));
     const near = inFront(h, 0, Infinity, 24).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0], d = near ? Math.abs(near.x - h.x) : Infinity;
@@ -80,6 +82,20 @@ export function branchPick(h: Hero): SkillKey | null {
     return drawPick(h, ok) ?? slashPick(h, ok);
   }
   return null;
+}
+/**
+ * 换剑 (BACKLOG 92, SPEC M3.6 12.): at most every `bot.every` s; 巨剑 when a boss winds up within `bot.near` px, 双刀 with
+ * `bot.crowd` or more enemies within `bot.far` px in front, 光剑 when the nearest in front is farther than `bot.far`, else 太刀.
+ * The pick is handed to the panel (logic/swap.ts aimSwap); nothing when it is the weapon in hand.
+ */
+function swapPick(h: Hero): SkillKey | null {
+  const every = bot('swap', 'every'), far = bot('swap', 'far'), near = bot('swap', 'near'), crowd = bot('swap', 'crowd');
+  if (every === undefined || far === undefined || near === undefined || crowd === undefined || !ready(h, 'swap') || sinceSwap() < every) return null;
+  const { m, d } = nearest(h, 24); if (!m) return null;
+  const boss = W.ents.find((e) => e.kind === 'boss' && !e.dead && e.state === 'wind' && Math.abs(e.x - h.x) <= near && Math.abs(e.y - h.y) <= 24);
+  const pick: WeaponId = boss ? 'great' : inFront(h, 0, far, 24).length >= crowd ? 'dual' : d > far ? 'light' : 'tachi';
+  if (pick === heroWeapon()) return null;
+  aimSwap(pick); return 'swap';
 }
 /**
  * A circle at the target, the circle skills taking turns: when there is room for one more (`B.circles`, no limit without

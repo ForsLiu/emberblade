@@ -18,7 +18,8 @@ import { isSkillKey, skillSpec } from './branch';
 import { bloodSlash, bloodTick, healHits, payHp } from './blood';
 import { bigMove, bigOf, cdOf, clockRate, heroSpeeds, rangeK, topRate, type Speeds } from './pace';
 import { runeMove } from './rune';
-import { bladeMove, saintCast, saintMove, saintTick } from './saint';
+import { saintCast, saintTick, weaponMove, type WeaponMove } from './saint';
+import { closeSwap, openSwap, swapOpen } from './swap';
 import { trainCast, trialCd, trialFree } from './train';
 import { heroStats } from './heroStats';
 import { inSpan } from './status';
@@ -29,7 +30,7 @@ import { castable, possessMove, possessTick } from './possess';
 
 export function startMove(e: Hero, d: MoveSpec | undefined, key: string): void {
   if (!d) return;
-  if (e === W.hero) d = bigMove(bladeMove(key, d), rangeK(key)); // 剑圣 (BACKLOG 48): the sword in hand changes the attack chain and 弧光斩; skill range (BACKLOG 67)
+  if (e === W.hero) d = bigMove(weaponMove(key, d), rangeK(key)); // 剑圣 (BACKLOG 92): the weapon in hand changes the attack chain; skill range (BACKLOG 67)
   if (e === W.hero && key !== 'back' && inp.ax) e.face = inp.ax > 0 ? 1 : -1; // 前滚翻 turns too: it rolls the way held
   e.state = 'move'; e.move = d; e.mkey = key; e.mt = 0; e.hitDone = new Set(); e.multiT = 0; e.slammed = false; e.waved = false; e.cast++; e.once.clear();
   if (e === W.hero) { recordUse(key); hooks.moveStarted(key); }
@@ -48,6 +49,8 @@ function trySkill(h: Hero, k: SkillKey): boolean {
   const free = trialFree(k); // 训练场 (BACKLOG 49): trying a master's skill costs no MP and no HP, the cooldown is cut
   if (!free && h.mp < sk.mp) { note(TXT.noteNoMp); return false; }
   if (!free) { h.mp -= sk.mp; payHp(h, k); }
+  // 换剑 (BACKLOG 92): the panel opens; the cooldown starts only when a weapon is picked (logic/swap.ts)
+  if (sk.panel) { if (h.state === 'move') endMove(h); h.state = 'idle'; openSwap(h); trainCast(k); skillCast(k); return true; }
   h.cds[k] = cdOf(sk.cd * trialCd(k)); trainCast(k); // the master tried says why they came (SPEC M3.6 5.)
   // 拔刀术 (BACKLOG 87): held, it charges first; logic/draw.ts lets it go as a move
   if (isCharge(k)) { startCharge(h, k); saintCast(h, k); sfx('skill'); return true; }
@@ -92,7 +95,7 @@ function runMove(e: Hero, dt: number): void {
     // split: the floor movement runs on the move's clock too (lunge, then the glide slowing ×0.75 per frame of move time),
     // so the move covers the same ground, only sooner; and a cut or hit later in this frame sees where the hero is by then.
     // In the air without a lunge, the drift stays real time. A move that walks (旋刃) walks by the input, below.
-    const own = !d.move; let v = e.vx;
+    const own = !d.move && !walking(d); let v = e.vx;
     walkIn(e, d); // the input is the same all frame: turn and walk before the hits
     for (let i = 0; i < n && e.state === 'move' && e.move === d; i++) {
       const step = dt / n, mdt = step * clockRate(e.mkey, d, e.mt, sp);
@@ -107,15 +110,19 @@ function runMove(e: Hero, dt: number): void {
 }
 /** A move that walks (旋刃, data `move`) goes and turns the way held; any other bleeds off its depth speed. */
 function walkIn(e: Hero, d: MoveSpec): void {
-  if (d.move) { e.vx = inp.ax * d.move; e.vy = inp.ay * d.move * 0.7; if (inp.ax) e.face = inp.ax > 0 ? 1 : -1; } else e.vy *= 0.7;
+  if (d.move) { e.vx = inp.ax * d.move; e.vy = inp.ay * d.move * 0.7; if (inp.ax) e.face = inp.ax > 0 ? 1 : -1; }
+  else if (walking(d)) { const k = walkK(heroSpeeds()) * (d as WeaponMove).walk! / W.D.hero.walk; e.vx = inp.ax * W.D.hero.walk * k; e.vy = inp.ay * W.D.hero.depthWalk * k; } // 双刀 walks as it swings, the way it faces (BACKLOG 92)
+  else e.vy *= 0.7;
 }
+/** 双刀's attack chain (data `moveAtk`) with a direction held: the hero walks instead of gliding on the lunge. */
+const walking = (d: MoveSpec): boolean => !!(d as WeaponMove).walk && !!(inp.ax || inp.ay);
 /** One step of the move clock (`mdt` s of move time, already sped up): windows, hits, multi-hit ticks, effects, cancels, the end. */
 function moveStep(e: Hero, d: MoveSpec, mdt: number): void {
   const t = e.mt;
   if (inSpan(d.inv, t)) e.inv = Math.max(e.inv, 0.03);
   if (d.hits) for (let i = 0; i < d.hits.length; i++) { const h = d.hits[i]; if (!e.hitDone.has(i) && t >= h.t) { e.hitDone.add(i); slashFx(e, e.mkey, h); bloodSlash(e, e.mkey, h); meleeHits(e, h, false); } }
   if (d.multi && t >= d.multi.from && t <= d.multi.to) { e.multiT -= mdt; if (e.multiT <= 0) { e.multiT = d.multi.every || 0.1; if (!d.multi.once) arcFx(e.x, e.y, e.z + 20, e.face, 30 * bigOf(e), 0, Math.PI * 2 - 0.3, '#ffcf8a', 0.14, 3); const n0 = e.once.size; meleeHits(e, d.multi, true, d.multi.once ? e.once : undefined); healHits(e, e.mkey!, e.once.size - n0); if (random() < 0.5) sfx('swing'); } }
-  runeMove(e, t); saintMove(e, t); drawMove(e, t); drainMove(e, t); frenzyMove(e, t); possessMove(e, t); // 灵阵师 (BACKLOG 47): circles, 镇魂斩; 降灵 (BACKLOG 91); 剑圣 (BACKLOG 48): a sword's waves; 拔刀术's cut (BACKLOG 87)
+  runeMove(e, t); drawMove(e, t); drainMove(e, t); frenzyMove(e, t); possessMove(e, t); // 灵阵师 (BACKLOG 47): circles, 镇魂斩; 降灵 (BACKLOG 91); 拔刀术's cut (BACKLOG 87)
   if (d.wave && !e.waved && t >= d.wave.t) { e.waved = true; spawnWaveP(e, d.wave); }
   if (d.slam && !e.slammed && t > 0.12 && e.z <= 0) { e.slammed = true; doSlam(e, d.slam); }
   if (t >= d.cancel) heroCancel(e);
@@ -134,6 +141,11 @@ export function updateHero(h: Hero, dt: number): void {
   const H = W.D.hero;
   // the star core is flying in (BACKLOG 24): no input; a jump still comes down
   if (heroLocked()) { h.vx = 0; h.vy = 0; h.jvx = 0; h.jvy = 0; if (h.state !== 'jump' && h.state !== 'air') h.state = 'idle'; return; }
+  // the 换剑 panel (BACKLOG 92): the hero stands; any press is dropped, pressing 换剑 again shuts it; hit or knocked down, it shuts
+  if (swapOpen()) {
+    if (h.state !== 'idle' && h.state !== 'walk' && h.state !== 'run') closeSwap();
+    else { h.vx = 0; h.vy = 0; h.state = 'idle'; const b = inp.buf; inp.buf = null; if (b && isSkillKey(b) && skillSpec(b)?.panel) closeSwap(); return; }
+  }
   switch (h.state) {
     case 'idle': case 'walk': case 'run': {
       const k = walkK(heroSpeeds()), sp = (inp.run ? H.run : H.walk) * k;
