@@ -1,6 +1,6 @@
 // 亡骑召唤 (BACKLOG 95, SPEC M3.6 10. and M3 6.): a 灵阵师 skill (修炼场 only in M3.6). At `summon.t` s a 亡灵骑士 comes
 // beside the hero for `summon.life` s; casting again starts the time over (still one knight). It strikes only the enemy
-// the hero is fighting (`game.focus`) and only while that one is within `sight` px of the hero; with none it follows the
+// the hero is fighting (the one the hero last struck, combat.heroFoe — what the HP bar shows, `game.focus`, minus damage over time) and only while that one is within `sight` px of the hero; with none it follows the
 // hero and never goes looking for another. It stays within `leash` px of the hero. It is not an actor: it takes no hits,
 // blocks nobody and has no outline (docs/PILLARS.md: it never meets statusOf). Its strikes are the hero's (damage
 // module, stats) under 亡骑召唤. Every number comes from data/skills.json `summon`.
@@ -8,7 +8,7 @@ import { fxRandom } from './rng';
 import { inert, ROOM } from './consts';
 import { game, W } from './state';
 import { skillSpec } from './branch';
-import { boxHit, hitTarget } from './combat';
+import { boxHit, heroFoe, hitTarget } from './combat';
 import { branchTally } from './stats';
 import { clamp } from './util';
 import type { SkillKey, SkillSpec } from './data';
@@ -23,16 +23,16 @@ const rnd = (a: number, b: number): number => a + fxRandom() * (b - a);
 const K = { on: false, x: 0, y: 0, face: 1, left: 0, next: 0, n: 0, swungAt: -Infinity, k: '' as SkillKey, cast: -1, target: null as Mon | null };
 
 /** A new run, the 修炼场's 一键复位, a branch change: no knight. */
-export function resetKnight(): void { Object.assign(K, { on: false, left: 0, next: 0, n: 0, swungAt: -Infinity, k: '', cast: -1, target: null }); }
+export function resetKnight(): void { heroFoe.m = null; Object.assign(K, { on: false, left: 0, next: 0, n: 0, swungAt: -Infinity, k: '', cast: -1, target: null }); }
 
 /** The knight for state(), the render and tests (null when none): place, facing, seconds left, its target, seconds since its last strike. */
 export const knightNow = (): { x: number; y: number; face: number; left: number; target: Mon | null; swing: number; life: number } | null =>
   (K.on ? { x: K.x, y: K.y, face: K.face, left: K.left, target: K.target, swing: game.atime - K.swungAt, life: skillSpec(K.k)?.summon?.life ?? K.left } : null);
 
-/** The enemy it may strike: the hero's `game.focus`, living, fighting, within `sight` px of the hero; else null. */
+/** The enemy it may strike: the one the hero is fighting (last struck by the hero's own hits, `heroFoe`), living, fighting, within `sight` px of the hero; else null. */
 function targetOf(h: Hero, p: Summon): Mon | null {
-  const f = game.focus;
-  return f && !f.dead && f.hp > 0 && !inert(f.kind) && f.state !== 'spawn' && Math.abs(f.x - h.x) <= p.sight ? f : null;
+  const f = heroFoe.m;
+  return f && !f.dead && !f.remove && f.hp > 0 && !inert(f.kind) && f.state !== 'spawn' && Math.abs(f.x - h.x) <= p.sight ? f : null;
 }
 
 /** Per step of the hero's move `t` s in (logic/hero.ts moveStep): at `summon.t` the knight comes (or its time starts over). */

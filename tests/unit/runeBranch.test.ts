@@ -1,6 +1,6 @@
 // BACKLOG 95 (SPEC M3.6 10.): 灵阵师's branch skills after 转职, 修炼场 only in M3.6. 镇魂斩 as before (it blows up 炎魂阵
 // and 瘟魂阵 too; an enemy in N circles takes N blasts). 亡骑召唤 (SPEC M3 6.): a 亡灵骑士 for 20 s strikes only the enemy
-// the hero is fighting (`game.focus`) within 160 px of the hero, takes no hits, blocks nobody; casting again starts its
+// the hero is fighting (the one the hero last struck) within 160 px of the hero, takes no hits, blocks nobody; casting again starts its
 // time over. 瘟魂阵: a circle whose 起阵 barely hurts (× 0.3); the enemies in it are poisoned, still 3 s after they leave;
 // a poisoned enemy takes 15 % more from the hero (added to the other "deal more"); 降灵 takes it in for 瘟.
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
@@ -10,7 +10,7 @@ import { game, W, save, newSave } from '../../src/logic/state';
 import { inp, keys, press } from '../../src/logic/input';
 import { resetRun, startDojo, tick } from '../../src/logic/flow';
 import { endDojo, setHeroSw } from '../../src/logic/dojo';
-import { go, makeMon } from '../../src/logic/combat';
+import { go, heroFoe, hitTarget, makeMon } from '../../src/logic/combat';
 import { fixSeed, overrideRandom } from '../../src/logic/rng';
 import { statusOf, moveArmor, inSpan } from '../../src/logic/status';
 import { runStats } from '../../src/logic/stats';
@@ -53,6 +53,8 @@ function mon(kind: MonKind, x: number, y = 222): Mon {
   if (kind === 'boss') game.boss = m;
   return m;
 }
+/** Nothing between the hero and the monsters. */
+const h0 = (): void => { hero().x = 300; };
 function steps(n: number): void { for (let i = 0; i < n; i++) tick(STEP); }
 const at = (s: number): number => Math.round(s / STEP);
 function cast(k: SkillKey): void { const h = hero(); h.mp = h.maxMp; h.cds[k] = 0; h.state = 'idle'; h.move = null; h.mkey = null; h.face = 1; press(k); }
@@ -77,34 +79,45 @@ describe('镇魂斩 blows up all three kinds of circle', () => {
 });
 
 describe('亡骑召唤', () => {
-  it('a knight comes, strikes only game.focus every 1.1 s (every third one × 1.6) and goes after 20 s', () => {
+  it('a knight comes, strikes only the hero\'s target every 1.1 s (every third one × 1.6) and goes after 20 s', () => {
     const h = hero(), a = mon('slime', 360), b = mon('slime', 350, 230);
     play('deathKnight');
     expect(knightNow()).not.toBeNull();
     expect(runStats().branch.summons).toBe(1);
     // nobody fought yet: it strikes nobody
     steps(at(3)); expect(a.hp).toBe(a.maxHp); expect(b.hp).toBe(b.maxHp);
-    game.focus = a;
+    hitTarget(hero(), a, { mult: 0.01 }, 300, 'atk'); expect(heroFoe.m).toBe(a); // the hero strikes it
     const hits: number[] = []; let last = a.hp;
     for (let i = 0; i < at(4.5); i++) { tick(STEP); hold([a, b], [360, 350]); if (a.hp !== last) { hits.push(last - a.hp); last = a.hp; } }
     expect(hits.length).toBe(4); // 1.1 s apart: 0, 1.1, 2.2, 3.3
     expect(b.hp).toBe(b.maxHp); // never the other one, though it stands right there
     const one = Math.round(am() * S().mult!), third = Math.round(am() * S().third.mult);
     expect(hits).toEqual([one, one, third, one]);
-    expect(runStats().moves.deathKnight.dmg).toBe(a.maxHp - a.hp); // counted under 亡骑召唤
+    expect(runStats().moves.deathKnight.dmg).toBe(hits.reduce((x, y) => x + y, 0)); // counted under 亡骑召唤
     expect(h.x).toBe(300);
-    game.focus = null; // nothing to strike (no hit-stop) for the rest of its time
+    heroFoe.m = null; // nothing to strike (no hit-stop) for the rest of its time
     steps(at(knightNow()!.left - 0.2)); expect(knightNow()).not.toBeNull();
     steps(at(0.4)); expect(knightNow()).toBeNull();
   });
 
   it('a focus more than 160 px from the hero is not struck; it stays within 200 px of the hero', () => {
     const h = hero(), far = mon('slime', 300 + S().sight + 40);
-    play('deathKnight'); game.focus = far;
+    play('deathKnight'); heroFoe.m = far;
     for (let i = 0; i < at(4); i++) { tick(STEP); hold([far], [300 + S().sight + 40]); }
     expect(far.hp).toBe(far.maxHp);
     expect(knightNow()!.target).toBeNull();
     h.x = 900; steps(2); expect(Math.abs(knightNow()!.x - h.x)).toBeLessThanOrEqual(S().leash);
+  });
+
+  it('damage over time does not pull it off the hero\'s target (playtest 95: a 瘟魂阵\'s poison on another enemy)', () => {
+    const a = mon('slime', 360), b = mon('slime', 300 + W.D.circles.ahead + 200);
+    h0(); play('deathKnight');
+    hitTarget(hero(), a, { mult: 0.01 }, 300, 'atk');
+    b.fx = { poison: { time: 9, age: 0, n: 0, src: 'plagueCircle', per: 5, pow: 1 } };
+    for (let i = 0; i < at(3); i++) { tick(STEP); hold([a, b], [360, 300 + W.D.circles.ahead + 200]); }
+    expect(knightNow()!.target).toBe(a);
+    expect(b.hp).toBeLessThan(b.maxHp); // the poison ticked
+    expect(game.focus).toBe(b); // the HP bar may follow the ticks; the knight does not
   });
 
   it('casting again starts the time over (still one knight); it is no actor: no hits, no blocking, no outline', () => {

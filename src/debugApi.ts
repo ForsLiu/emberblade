@@ -203,10 +203,10 @@ export function installDebugApi(win: { __game?: unknown }): void {
     dojo: {
       enter(opts: { learnAll?: boolean } = {}): void { enterDojo(!!opts.learnAll); },
       leave(): void { leaveDojo(); },
-      /** BACKLOG 91: puts a circle of `kind` straight on the ground at the hero's feet (瘟魂阵's skill comes in BACKLOG 95), for 降灵 to take in. */
+      /** BACKLOG 91: puts a circle of `kind` straight on the ground at the hero's feet (the skill that lays that kind is its source, playtest 95), for 降灵 to take in. */
       circle(kind: 'ice' | 'fire' | 'plague'): void {
         const h = W.hero, C = W.D.circles; if (!h) return;
-        circles.push({ kind, x: h.x, y: h.y, rx: C.rx, ry: C.ry, life: C.life, max: C.life, tick: C.tick, src: 'iceCircle', status: ({ ice: 'slow', fire: 'burn', plague: 'poison' } as const)[kind] });
+        circles.push({ kind, x: h.x, y: h.y, rx: C.rx, ry: C.ry, life: C.life, max: C.life, tick: C.tick, src: ({ ice: 'iceCircle', fire: 'fireCircle', plague: 'plagueCircle' } as const)[kind], status: ({ ice: 'slow', fire: 'burn', plague: 'poison' } as const)[kind] });
       },
       post(cfg: Partial<PostCfg> = {}): number { const id = addPost(cfg); syncDojo(); return id; },
       set(p: { sel?: number; post?: Partial<PostCfg>; hero?: Partial<DojoHero>; gear?: Partial<Record<Slot, number>>; wlv?: number; lv?: number; main?: Partial<Record<MainStat, number | null>>; attrs?: Partial<Stats>; clearAttrs?: boolean } = {}): void {
