@@ -15,7 +15,7 @@ import { fixSeed } from '../../src/logic/rng';
 import { heroStats } from '../../src/logic/heroStats';
 import { runStats } from '../../src/logic/stats';
 import { afflict } from '../../src/logic/afflict';
-import { dotDmg, faithTime, heroAtkOf, heroMain, pctDmg } from '../../src/logic/damage';
+import { dotDmg, faithPower, faithTime, heroAtkOf, heroMain, pctDmg } from '../../src/logic/damage';
 import { deal, payCost, pctHit, transfer } from '../../src/logic/ways';
 import { payHp } from '../../src/logic/blood';
 import { numLook } from '../../src/render/numLook';
@@ -62,10 +62,12 @@ describe('damage over time', () => {
     expect(runStats().ways.direct).toBe(0);
   });
 
-  it('poison and break already on the target count as "deal more" when it goes on', () => {
+  it('poison already on the target counts as "deal more" when it goes on; break does not (it cuts defense, BACKLOG 86)', () => {
     const m = mon('skeleton'); afflict(m, 'break', 'Q');
     afflict(m, 'burn', 'Q');
-    expect(m.fx!.burn!.per).toBe(perNow('burn', S().break.vuln));
+    expect(m.fx!.burn!.per).toBe(perNow('burn'));
+    const p = mon('skeleton'); afflict(p, 'poison', 'Q'); afflict(p, 'burn', 'Q');
+    expect(p.fx!.burn!.per).toBe(perNow('burn', (S().poison.vuln ?? 0) * faithPower(heroStats().fai)));
   });
 
   it('faith 0 and 200, DoT power 0 and 50 %: each tick and the time follow the formula', () => {
@@ -174,10 +176,11 @@ describe('the data: `ways` matches the fields (SPEC M3.5 4.)', () => {
   it('hp ⇔ cost; a hit with pct ⇔ pct; bleed, burn or poison ⇔ dot; a hit with a multiplier ⇔ direct', () => {
     for (const s of all()) {
       const w = new Set(s.ways), hits = hitsOf(s);
-      if (!hits.length) continue; // 夺血, 炎魂阵, 剑气斩: their effect fields come in BACKLOG 86–88
+      if (!hits.length) continue; // 夺血, 剑气斩: their effect fields come in BACKLOG 87, 88
       expect(w.has('cost'), s.name).toBe(!!s.hp);
       expect(w.has('pct'), s.name).toBe(hits.some((h) => !!h.pct));
-      expect(w.has('dot'), s.name).toBe(['bleed', 'burn', 'poison'].includes(s.circle?.status ?? ''));
+      const sts = [s.circle?.status, ...(s.hits ?? []).map((h) => (h as { status?: string }).status)]; // 裂骨斩's hit bleeds (BACKLOG 86)
+      expect(w.has('dot'), s.name).toBe(sts.some((x) => ['bleed', 'burn', 'poison'].includes(x ?? '')));
       expect(w.has('direct'), s.name).toBe(hits.some((h) => (h.mult ?? 0) > 0));
       expect(w.has('transfer'), s.name).toBe(false); // nothing transfers before M3.6
     }

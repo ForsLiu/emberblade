@@ -5,7 +5,7 @@
 import { W, save } from './state';
 import { random } from './rng';
 import { heroStats } from './heroStats';
-import { vulnOf } from './afflict';
+import { defLeft, vulnOf } from './afflict';
 import { rageUp, lowHpMult } from './blood';
 import { runeUp } from './rune';
 import { chainUp } from './saint';
@@ -23,9 +23,9 @@ export interface DmgTerms {
   main: number;
   /** Crit damage when it crits, else 1. */
   crit: number;
-  /** Sum of every "deal N% more" (血怒, standing in a circle, 连斩心得, poison, break). */
+  /** Sum of every "deal N% more" (血怒, standing in a circle, 连斩心得, poison). */
   up: number;
-  /** The target's physical or magic defense, and the attacker's level. */
+  /** The target's physical or magic defense (after break), and the attacker's level. */
   def: number;
   lv: number;
 }
@@ -67,7 +67,8 @@ function typeOf(key: string | null | undefined): 'phys' | 'mag' {
 /** The terms of a hero hit with multiplier `mult` from move `key` on `t`; rolls the crit (seeded). */
 export function heroTerms(t: Mon, mult: number, key: string | null | undefined): DmgTerms {
   const type = typeOf(key), s = heroStats(), crit = random() < s.crit;
-  return { ...heroBase(mult * lowHpMult(key), type, heroUp(t, key)), crit: crit ? s.critDmg : 1, def: defOf(t, type === 'mag') };
+  // break (BACKLOG 86) takes a share off the target's defense
+  return { ...heroBase(mult * lowHpMult(key), type, heroUp(t, key)), crit: crit ? s.critDmg : 1, def: defOf(t, type === 'mag') * defLeft(t) };
 }
 /** The hero's terms for a hit of `type` with multiplier `mult` and "deal more" `up`: no crit, no defense yet. */
 const heroBase = (mult: number, type: 'phys' | 'mag', up: number): DmgTerms => ({ mult, atk: heroAtkOf(type), main: heroMain(type), crit: 1, up, def: 0, lv: save.lv });
@@ -95,7 +96,7 @@ export const dotDmg = (mult: number, atk: number, main: number, up: number, dotU
   Math.max(1, Math.round(mult * atk * main * (1 + up) * (1 + dotUp + F().power * fai)));
 /** How long an ailment the hero puts on lasts: its time × (1 + faith × fai) (the elite and boss multipliers go on after). */
 export const faithTime = (time: number, fai: number): number => time * (1 + F().time * fai);
-/** How much stronger the hero's ailments hit with `fai` 信仰: slow's strength, poison and break's "deal more" (BACKLOG 69). */
+/** How much stronger the hero's ailments hit with `fai` 信仰: slow's strength, poison's "deal more", break's defense cut (BACKLOG 69). */
 export const faithPower = (fai: number): number => 1 + F().power * fai;
 
 /**

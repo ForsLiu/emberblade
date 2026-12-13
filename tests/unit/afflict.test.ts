@@ -1,8 +1,8 @@
-// BACKLOG 45 (SPEC M3 4., data/status.json): seven ailments. Slow runs a monster's own clock slower (a boss half as
-// much); freeze and bind stop it (not on a boss, not on an armored elite, half as long on an elite); bind also stops
+// BACKLOG 45 (SPEC M3 4., data/status.json): seven ailments. Slow runs a monster's own clock slower, per layer since
+// BACKLOG 86 (a boss half as much); freeze and bind stop it (not on a boss, not on an armored elite, half as long on an elite); bind also stops
 // sideways knockback and a launch frees it; bleed / burn / poison tick damage every 0.5 s with no combo, hit-stop or
-// stagger, counted under the move that cast them; poison and break raise the hero's damage. The same ailment again only
-// starts over. statusOf never changes.
+// stagger, counted under the move that cast them; poison raises the hero's damage, break (BACKLOG 86) cuts the defense.
+// The same ailment again only starts over. statusOf never changes.
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { STEP } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA, type Ailment } from '../../src/logic/data';
@@ -15,7 +15,8 @@ import { statusOf } from '../../src/logic/status';
 import { heroStats } from '../../src/logic/heroStats';
 
 import { runStats } from '../../src/logic/stats';
-import { AILMENTS, afflict, clockK, fxLeft, has, vulnOf } from '../../src/logic/afflict';
+import { AILMENTS, afflict, clockK, defLeft, fxLeft, has, vulnOf } from '../../src/logic/afflict';
+import { defFactor } from '../../src/logic/damage';
 import { selPost, setPost } from '../../src/logic/dojo';
 import type { MonKind } from '../../src/logic/consts';
 import type { Mon } from '../../src/logic/types';
@@ -48,12 +49,14 @@ const perTick = (k: 'bleed' | 'burn' | 'poison', up = 0): number => {
 function strike(e: Mon, h: object): boolean { const hero = W.hero!; hero.cast++; return hitTarget(hero, e, h as never, hero.x); }
 
 describe('the table: each ailment on a small monster, an elite (armored or not) and a boss', () => {
-  it('slow: 40 % on small monsters and elites, half (20 %) on a boss (× the faith strength, BACKLOG 69)', () => {
-    const a = 0.4 * powK(), cases: [Mon, number][] = [[mon('slime'), 1 - a], [mon('golem'), 1 - a], [mon('golem', 400, 'wind'), 1 - a], [mon('boss', 700), 1 - a / 2]];
+  it('slow: 8 % a layer on small monsters and elites, half (4 %) on a boss (× the faith strength, BACKLOG 69, 86)', () => {
+    const a = 0.08 * powK(), cases: [Mon, number][] = [[mon('slime'), a], [mon('golem'), a], [mon('golem', 400, 'wind'), a], [mon('boss', 700), a / 2]];
     for (const [m, k] of cases) {
       expect(clockK(m)).toBe(1);
       expect(afflict(m, 'slow', 'Q')).toBe(true);
-      expect(clockK(m)).toBeCloseTo(k, 6);
+      expect(clockK(m)).toBeCloseTo(1 - k, 6);
+      afflict(m, 'slow', 'Q'); afflict(m, 'slow', 'Q');
+      expect(clockK(m)).toBeCloseTo(1 - 3 * k, 6);
     }
   });
 
@@ -83,31 +86,35 @@ describe('the table: each ailment on a small monster, an elite (armored or not) 
     }
   });
 
-  it('poison makes the hero deal 15 % more, break 20 % more, both 35 % (× the faith strength, BACKLOG 69)', () => {
+  it('poison makes the hero deal 15 % more (× the faith strength, BACKLOG 69); break takes half the defense off instead (BACKLOG 86)', () => {
     const m = mon('slime'); expect(vulnOf(m)).toBe(0);
     afflict(m, 'poison', 'Q'); expect(vulnOf(m)).toBeCloseTo(0.15 * powK(), 6);
-    afflict(m, 'break', 'Q'); expect(vulnOf(m)).toBeCloseTo(0.35 * powK(), 6);
+    afflict(m, 'break', 'Q'); expect(vulnOf(m)).toBeCloseTo(0.15 * powK(), 6);
+    expect(defLeft(m)).toBeCloseTo(Math.max(0, 1 - 0.5 * powK()), 9);
     // the same hit with the same rolls (a fresh run on the same seed) on a plain and a broken monster
+    let def = 0;
     const hitOnce = (broken: boolean): number => {
       fixSeed(7); resetRun(); game.wave = 99; W.hero!.x = 380;
-      const e = mon('skeleton', 400); e.hp = 1e6; if (broken) afflict(e, 'break', 'Q');
-      strike(e, { mult: 1 }); return 1e6 - e.hp;
+      const e = mon('skeleton', 400); e.hp = 1e6; def = e.pdef!; if (broken) afflict(e, 'break', 'Q');
+      strike(e, { mult: 100 }); return 1e6 - e.hp; // a big hit: rounding does not blur the ratio
     };
     const dA = hitOnce(false), dB = hitOnce(true);
-    expect(dB / dA).toBeCloseTo(1 + 0.2 * powK(), 1);
+    expect(def).toBeGreaterThan(0);
+    expect(dB / dA).toBeCloseTo(defFactor(def * (1 - 0.5 * powK()), save.lv) / defFactor(def, save.lv), 3);
   });
 });
 
 describe('what they do in play', () => {
-  it('slow makes a wind-up 1 / 0.6 as long; on a boss 1 / 0.8', () => {
-    const h = W.hero!; h.x = 380;
-    const sk = mon('skeleton', 400, 'wind'), A = W.D.monsters.skeleton.attacks.slash; afflict(sk, 'slow', 'Q', 99);
+  it('four slow layers make a wind-up 1 / (1 − 4 × 8 %) as long; on a boss half that slow', () => {
+    const h = W.hero!; h.x = 380, h.y = 160; // off the skeleton's row: its slash misses
+    const k = 1 - 4 * 0.08 * powK(), kb = 1 - 2 * 0.08 * powK();
+    const sk = mon('skeleton', 400, 'wind'), A = W.D.monsters.skeleton.attacks.slash; for (let i = 0; i < 4; i++) afflict(sk, 'slow', 'Q', 99);
     const t = run(5, () => sk.state !== 'wind');
-    expect(t).toBeGreaterThanOrEqual(A.wind / 0.6 - 2 * STEP); expect(t).toBeLessThan(A.wind / 0.6 + 3 * STEP);
+    expect(t).toBeGreaterThanOrEqual(A.wind / k - 2 * STEP); expect(t).toBeLessThan(A.wind / k + 3 * STEP);
     W.ents = [];
-    const b = mon('boss', 440, 'wind'); b.mv = 'thrust'; const B = W.D.bosses.hawk.attacks.thrust; afflict(b, 'slow', 'Q', 99);
+    const b = mon('boss', 440, 'wind'); b.mv = 'thrust'; const B = W.D.bosses.hawk.attacks.thrust; for (let i = 0; i < 4; i++) afflict(b, 'slow', 'Q', 99);
     const tb = run(5, () => b.state !== 'wind');
-    expect(tb).toBeGreaterThanOrEqual(B.wind / 0.8 - 2 * STEP); expect(tb).toBeLessThan(B.wind / 0.8 + 3 * STEP);
+    expect(tb).toBeGreaterThanOrEqual(B.wind / kb - 2 * STEP); expect(tb).toBeLessThan(B.wind / kb + 3 * STEP);
   });
 
   it('freeze: no walking or acting, the clock stops; hits still land and knock it flying; frozen again after landing until the time is up', () => {
@@ -150,7 +157,7 @@ describe('what they do in play', () => {
     }
   });
 
-  it('the same ailment again only starts over: no stacking', () => {
+  it('the same damage over time again only lasts longer from now: no stacking, its ticks keep coming', () => {
     const m = mon('skeleton', 800); m.hp = m.maxHp = 1e6;
     const c = S().bleed, per = perTick('bleed');
     afflict(m, 'bleed', 'Q'); run(2 + STEP / 2);

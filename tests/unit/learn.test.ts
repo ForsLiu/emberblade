@@ -127,8 +127,8 @@ describe('star cores', () => {
     expect(game.absorb).toBeNull(); expect(game.card).toBeNull();
   });
 
-  it('without an effect (the real data until BACKLOG 86–88): no scene, nothing learned', () => {
-    for (const [d, k] of CASES) {
+  it('without an effect (the real data until BACKLOG 87, 88): no scene, nothing learned', () => {
+    for (const [d, k] of CASES.filter(([, k]) => !W.D.skills[k].circle)) {
       fresh({ lv: 20, cleared: d, dungeon: d, branch: 'blood' });
       skipToRoom(rooms().length - 1); const b = game.boss!; for (let i = 0; i < 600 && b.state === 'spawn'; i++) tick(STEP);
       b.hp = 1; W.hero!.inv = 999; W.hero!.x = b.x - 40; W.hero!.y = b.y; hitTarget(W.hero!, b, { mult: 1 }, W.hero!.x); run(4);

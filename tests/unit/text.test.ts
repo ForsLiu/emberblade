@@ -207,4 +207,11 @@ describe('M3.6 words (BACKLOG 83, docs/STORY.md M3.6 用的文案)', () => {
     const keyLine = m36.split('\n').find((l) => l.includes('技能栏格子上的键名'))!;
     expect(keyLine).toContain(DEFAULT_DATA.skillbar.labels.join('、'));
   });
+  it('the slow-layer and break lines of the skill info (BACKLOG 86) are written in docs/STORY.md “M3.6 用的文案”; the freeze-chance line is gone', () => {
+    const story = fs.readFileSync('docs/STORY.md', 'utf8'), at = story.indexOf('## M3.6 用的文案');
+    const m36 = story.slice(at, story.indexOf('\n## ', at + 5));
+    const tip = JSON.parse(fs.readFileSync('data/text.json', 'utf8')).tip as Record<string, string>;
+    for (const k of ['slowTick', 'slowLayer', 'freezeAt', 'breakAt']) expect(m36.includes(tip[k]), k).toBe(true);
+    expect(tip.freeze).toBeUndefined();
+  });
 });

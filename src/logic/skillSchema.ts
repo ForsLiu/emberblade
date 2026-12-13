@@ -27,7 +27,7 @@ export const Skill = SkillSpec.extend({
   hp: prob.optional(), lowHp: num.min(0).optional(), heal: prob.optional(),
   /**
    * 灵阵师 (BACKLOG 47): `circle` lays a circle at `t` s (`kind` for its look, `erupt` the hit on enemies inside as it lands,
-   * `status` put on them every tick, `freeze` the chance per tick to freeze them too); `detonate` at `t` s blows up every
+   * `status` put on them every tick; BACKLOG 86 took 冰魂阵's freeze chance out: slow layers freeze instead); `detonate` at `t` s blows up every
    * circle (each hits the enemies inside its ellipse scaled by `scale`), then they are gone.
    */
   circle: CircleSkill.optional(), detonate: z.object({ t: num, scale: num.positive(), ...hitFields }).optional(),

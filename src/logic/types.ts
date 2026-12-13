@@ -79,6 +79,8 @@ export interface Mon extends ActorBase {
   foe?: FoeState;
   /** Ailments on it (BACKLOG 45, logic/afflict.ts). */
   fx?: FxTable;
+  /** Burn ticks counted toward the next break (BACKLOG 86). */
+  burns?: number;
 }
 
 /** A 修炼场 post's settings (BACKLOG 41, logic/dojo.ts): what the panel changes. `hp` null: unlimited HP. */

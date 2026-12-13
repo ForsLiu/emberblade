@@ -9,7 +9,10 @@ export const prob = num.min(0).max(1);
 export const Box = z.tuple([num, num, num, num, num]);
 /** `heavy`: a heavy hit (重击) pushes the boss farther and interrupts its wind-ups (BACKLOG 16). */
 /** `pct` (BACKLOG 68, SPEC M3.5 4.): besides the direct damage, take that share of the target's current HP (百分比掉血). */
-export const hitFields = { mult: opt, knock: opt, lift: opt, stun: opt, stop: opt, shake: opt, heavy: z.boolean().optional(), pct: num.min(0).max(1).optional() };
+/** The ailments of data/status.json (SPEC M3 4.); keep in step with its keys. */
+export const AIL = z.enum(['slow', 'freeze', 'bind', 'bleed', 'burn', 'poison', 'break']);
+/** `status` (BACKLOG 86): a hero hit that lands also puts that ailment on the target (裂骨斩's bleed). */
+export const hitFields = { mult: opt, knock: opt, lift: opt, stun: opt, stop: opt, shake: opt, heavy: z.boolean().optional(), pct: num.min(0).max(1).optional(), status: AIL.optional() };
 export const HitSpec = z.object(hitFields);
 export const MeleeHit = z.object({ t: num, box: Box, ...hitFields });
 /** `once`: each enemy is hit at most once per cast (饮血突进, BACKLOG 46). */
