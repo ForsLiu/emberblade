@@ -19,6 +19,8 @@ import { fill, TXT } from '../logic/text';
 import { cdText } from '../logic/skillKey';
 import { hpCost } from '../logic/blood';
 import { skillSpec } from '../logic/branch';
+import { pickWeapon, swapOpen, weaponAt } from '../logic/swap';
+import { installSwapPad, updateSwapPad } from './swapPad';
 
 type PadBtn = HTMLElement & { _v?: string; _c?: string; _no?: boolean };
 /** Joystick radius in CSS px. */
@@ -43,6 +45,8 @@ function onKeyDown(e: KeyboardEvent): void {
   if (c === 'KeyN' && game.mode === 'play') { stepFrame(); return; }
   if (!e.repeat && menuKey(c)) { e.preventDefault(); return; }
   if (e.repeat) return;
+  // the 换剑 panel (BACKLOG 92): while it is open W A S D and the arrow keys only pick a weapon
+  const wpn = game.mode === 'play' && swapOpen() ? weaponAt(c) : null; if (wpn) { pickWeapon(wpn); return; }
   keys[c] = true;
   if (c === 'ArrowLeft' || c === 'ArrowRight') arrowDown(c === 'ArrowLeft' ? -1 : 1, performance.now());
   const a = keyAction(c); if (a && game.mode === 'play') { inp.held[a] = true; press(a); }
@@ -113,12 +117,14 @@ export function installControls(): void {
   addEventListener('beforeunload', onLeave);
   installJoystick();
   installButtons();
+  installSwapPad();
   $('pad').addEventListener('contextmenu', (e) => e.preventDefault());
   addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch' && !ui.touchMode) { ui.touchMode = true; resize(); syncPlaying(); } }, true);
 }
 
 /** Cooldown sweep, seconds left and the no-MP frame on the touch skill buttons. */
 export function updatePad(): void {
+  updateSwapPad();
   const hero = W.hero;
   if (!ui.touchMode || !hero || game.mode !== 'play') return;
   // the shown page of the bar (`skillbar.pages`, BACKLOG 84): button p is slot pages[page][p]; an empty slot is not drawn

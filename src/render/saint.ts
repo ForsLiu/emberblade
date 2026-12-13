@@ -1,11 +1,11 @@
-// 剑圣's looks (BACKLOG 48, docs/ART.md M3 落地 and 剑士分支的技能特效): the white-and-azure academy coat, the high ponytail,
-// the three swords (one in hand, the other two worn: 大剑 on the back, 弯刀 at the hip, 短剑 at the lower back) with a
-// white-gold edge, the sheath flash on a sword change; 拔刀术's white-gold line and gashes; the waves; five small HUD swords.
+// 剑圣's looks (BACKLOG 48, 92; docs/ART.md 职业和分支 and 剑士分支的技能特效): the white-and-azure academy coat, the high
+// ponytail, the four weapons in hand and the swords worn (巨剑 on the back, 太刀 at the hip, 短剑 at the lower back) with a
+// white-gold edge, the sheath flash on a 换剑; 拔刀术's white-gold line and gashes; the waves; five small HUD swords.
 import { branchData } from '../logic/branch';
-import { chainStacks, heroBlade, sheathFlash } from '../logic/saint';
+import { chainStacks, heroWeapon, sheathFlash } from '../logic/saint';
 import { save } from '../logic/state';
 import { clamp } from '../logic/util';
-import type { Blade } from '../logic/data';
+import type { WeaponId } from '../logic/data';
 import type { GashFx, StreakFx, WaveProj } from '../logic/types';
 import { g, px } from './gfx';
 import { cx, S } from './screen';
@@ -13,39 +13,52 @@ import { cx, S } from './screen';
 /** Ivory, 星塔蓝 and a brighter blue for the coat; star white-gold only on the blade edges (docs/ART.md). */
 const IVORY = '#ece6d8', IVORY_DK = '#bdb6a6', AZURE = '#3a4a8a', AZURE_LT = '#5a72c8', STAR = '#fff6d8', STEEL = '#d9dee8', STEEL_DK = '#7d808c', INK = '#0b0d18';
 
-/** One of the three swords along +x from its hilt at the origin (the caller rotates): 大剑 ~30 px wide, 弯刀 ~22 px curved with a ring guard, 短剑 ~14 px thin. */
-export function saintSword(b: Blade): void {
+/** The 太刀 along +x from its hilt: ~24 px, single edge, only slightly curved, a small ring guard (docs/ART.md). */
+function tachi(): void {
   px(0, -1.5, 7, 3, '#2e2440');
-  if (b === '大剑') {
-    px(7, -2, 3, 4, '#f0c09a'); px(9, -4, 2, 8, '#e0b04a');
-    px(11, -2, 28, 4, STEEL); px(11, -2, 28, 1, STAR); px(11, 1, 28, 1, STEEL_DK); px(39, -1, 2, 2, STAR);
-  } else if (b === '弯刀') {
-    // a ring guard, then a single edge bending up into an arc
-    g.strokeStyle = '#e0b04a'; g.lineWidth = 1; g.beginPath(); g.arc(9, 0, 2, 0, Math.PI * 2); g.stroke();
-    for (let i = 0; i < 11; i++) { const x = 11 + i * 2, y = -Math.round((i * i) / 14); px(x, y - 1, 2, 3, STEEL); px(x, y + 1, 2, 1, STAR); }
-  } else {
-    px(7, -1.5, 2, 3, '#e0b04a'); px(9, -1, 14, 2, STEEL); px(9, -1, 14, 1, STAR); px(23, -0.5, 2, 1, STAR);
+  g.strokeStyle = '#e0b04a'; g.lineWidth = 1; g.beginPath(); g.arc(8.5, 0, 1.8, 0, Math.PI * 2); g.stroke();
+  for (let i = 0; i < 12; i++) { const x = 10 + i * 2, y = -Math.round((i * i) / 40); px(x, y - 1, 2, 2.5, STEEL); px(x, y + 1, 2, 1, STAR); }
+}
+/** The 短剑 along +x from its hilt: ~14 px, thin and straight. */
+function short(): void { px(0, -1.2, 6, 2.4, '#2e2440'); px(6, -1.5, 2, 3, '#e0b04a'); px(8, -1, 13, 2, STEEL); px(8, -1, 13, 1, STAR); px(21, -0.5, 2, 1, STAR); }
+
+/**
+ * The weapon in hand along +x from its hilt at the origin (the caller rotates; docs/ART.md 手里的四种兵器): 巨剑 a wide
+ * ~30 px blade; 太刀; 双刀 the 太刀 in front and the 短剑 a little behind it; 光剑 the 短剑 sheathed in a white-gold light
+ * blade a span longer (~26 px), its edge flickering (not pure white: that is the 无敌 outline).
+ */
+export function saintSword(w: WeaponId, t = 0): void {
+  if (w === 'great') {
+    px(0, -1.5, 7, 3, '#2e2440'); px(7, -2, 3, 4, '#f0c09a'); px(9, -4.5, 2, 9, '#e0b04a');
+    px(11, -2.5, 29, 5, STEEL); px(11, -2.5, 29, 1, STAR); px(11, 1.5, 29, 1, STEEL_DK); px(40, -1.5, 2, 3, STAR);
+  } else if (w === 'tachi') tachi();
+  else if (w === 'dual') { g.save(); g.translate(-3, 3); g.rotate(0.35); short(); g.restore(); tachi(); }
+  else {
+    const a = g.globalAlpha, f = 0.75 + 0.25 * Math.sin(t * 18);
+    g.globalAlpha = a * 0.35 * f; px(7, -3, 22, 6, STAR); g.globalAlpha = a * 0.8; px(8, -1.5, 20, 3, '#ffe9b0'); g.globalAlpha = a;
+    short(); px(21, -0.5, 7, 1, STAR);
   }
 }
 
+type Worn = 'great' | 'tachi' | 'short';
 /** A worn sword in its sheath along +x from the hilt (the caller rotates): grip, guard, then a dark scabbard, shorter than the bare blade. */
-function sheathed(b: Blade): void {
-  const len = b === '大剑' ? 22 : b === '弯刀' ? 14 : 9, w = b === '大剑' ? 4 : 3;
+function sheathed(b: Worn): void {
+  const len = b === 'great' ? 22 : b === 'tachi' ? 16 : 9, w = b === 'great' ? 4 : 3;
   px(-4, -1, 4, 2, '#2e2440'); px(0, -w / 2 - 1, 2, w + 2, '#e0b04a');
-  if (b === '弯刀') for (let i = 0; i < len; i += 2) px(2 + i, -1.5 + Math.round((i * i) / 60), 2, 3, AZURE);
+  if (b === 'tachi') for (let i = 0; i < len; i += 2) px(2 + i, -1.5 + Math.round((i * i) / 90), 2, 3, AZURE);
   else { px(2, -w / 2, len, w, AZURE); px(2, -w / 2, len, 1, AZURE_LT); }
   px(2 + len - 1, -w / 2, 2, w, '#e0b04a');
 }
 
-/** The two swords not in hand, sheathed on the body (drawn behind the torso), and a white-gold flash at the sheaths after a change. */
+/**
+ * The swords not in hand, sheathed on the body (drawn behind the torso; docs/ART.md): 巨剑 on the back, 太刀 at the hip,
+ * 短剑 at the lower back — 双刀 empties the hip and the lower back, 光剑 the lower back; a white-gold flash at the sheaths after a change.
+ */
 function worn(L: number, by: number): void {
-  const inHand = heroBlade(), lit = sheathFlash();
-  // 大剑 down the back, hilt over the shoulder
-  if (inHand !== '大剑') { g.save(); g.translate(-2 + L * 0.3, -33 + by); g.rotate(1.95); sheathed('大剑'); g.restore(); }
-  // 弯刀 at the hip, hanging down and back
-  if (inHand !== '弯刀') { g.save(); g.translate(3 + L * 0.5, -16 + by); g.rotate(2.35); sheathed('弯刀'); g.restore(); }
-  // 短剑 across the lower back, hilt to the front
-  if (inHand !== '短剑') { g.save(); g.translate(1 + L * 0.5, -14 + by); g.rotate(Math.PI - 0.15); sheathed('短剑'); g.restore(); }
+  const inHand = heroWeapon() ?? 'great', lit = sheathFlash();
+  if (inHand !== 'great') { g.save(); g.translate(-2 + L * 0.3, -33 + by); g.rotate(1.95); sheathed('great'); g.restore(); }
+  if (inHand !== 'tachi' && inHand !== 'dual') { g.save(); g.translate(3 + L * 0.5, -16 + by); g.rotate(2.35); sheathed('tachi'); g.restore(); }
+  if (inHand !== 'dual' && inHand !== 'light') { g.save(); g.translate(1 + L * 0.5, -14 + by); g.rotate(Math.PI - 0.15); sheathed('short'); g.restore(); }
   if (lit) { g.globalAlpha *= 0.85; px(-8 + L * 0.3, -18 + by, 12, 3, STAR); g.globalAlpha = Math.min(1, g.globalAlpha / 0.85); }
 }
 

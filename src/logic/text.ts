@@ -54,6 +54,8 @@ export const TextSchema = z.object({
     frenzyDmg: s, frenzySpd: s, frenzyDrain: s, frenzyFloor: s,
     /** 降灵 (BACKLOG 91): how long the buff stays, one line per circle kind, none without a circle. */
     possessTime: s, possessIce: s, possessFire: s, possessPlague: s, possessNeed: s,
+    /** 换剑 (BACKLOG 92): time slows while the panel is open; it counts for 连斩心得. */
+    swapSlow: s, swapChain: s,
   }),
   /** 被动的信息 (BACKLOG 89, docs/STORY.md M3.6 被动的信息): the second line, the last line, each passive's lines by its name ({百分比}, {秒} filled in order). */
   passive: z.object({ head: s, other: s, lines: z.record(s, z.array(s).min(1)) }),

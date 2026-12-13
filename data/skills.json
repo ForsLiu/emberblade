@@ -114,7 +114,6 @@
   },
   "draw": {
     "name": "拔刀术", "desc": "按住蓄力，松手拔刀冲过敌人。", "school": "saint", "cat": "sword", "from": {"level": 9}, "lv": 9, "type": "phys", "ways": ["direct"],
-    "blade": "弯刀",
     "mp": 30,
     "cd": 6,
     "dur": 0.5,
@@ -126,8 +125,7 @@
     "bot": {"from": 60, "to": 200, "over": 20, "boss": 0}
   },
   "rift": {
-    "name": "裂空波", "desc": "斩出一道又大又远的剑光。", "school": "saint", "cat": "sword", "from": {"master": "katherine"}, "lv": 20, "type": "phys", "ways": ["direct"],
-    "blade": "大剑",
+    "name": "裂空波", "desc": "斩出一道又大又远的剑光。", "school": "saint", "cat": "sword", "from": {"ch2": "王道关"}, "lv": 20, "type": "phys", "ways": ["direct"],
     "mp": 60,
     "cd": 11,
     "dur": 0.7,
@@ -136,6 +134,12 @@
     "inv": null,
     "wave": {"t": 0.32, "mult": 4.2, "speed": 560, "range": 480, "depth": 22, "top": 60, "knock": 140, "stun": 0.6, "heavy": true},
     "bot": {"far": 120, "crowd": 3}
+  },
+  "swap": {
+    "name": "换剑", "desc": "弹出四向面板，选一种兵器换上。", "school": "saint", "cat": "other", "from": {"master": "katherine"}, "lv": 20, "ways": [],
+    "mp": 0, "cd": 1, "dur": 0, "cancel": 0, "armor": false, "inv": null,
+    "panel": {"slow": 0.25, "open": 1.2},
+    "bot": {"every": 4, "near": 100, "crowd": 3, "far": 120}
   },
   "drain": {
     "name": "夺血", "desc": "抓住面前一个敌人，抽它的血。", "school": "blood", "cat": "other", "from": {"core": "harold"}, "lv": 9, "type": "phys", "ways": ["direct"],

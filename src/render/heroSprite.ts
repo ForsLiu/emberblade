@@ -4,7 +4,7 @@ import { bloodFlare, rageTier } from '../logic/blood';
 import { frenzyBuff } from '../logic/frenzy';
 import { possessBuff } from '../logic/possess';
 import type { CircleKind } from '../logic/rune';
-import { heroBlade } from '../logic/saint';
+import { heroWeapon } from '../logic/saint';
 import { lookBranch } from '../logic/branch';
 import { saintBack, saintCoat, saintSword } from './saint';
 import { clamp } from '../logic/util';
@@ -49,7 +49,7 @@ function leg(x: number, by: number, stride: number, c: string): void { px(x, -13
 type Blade = 'jagged' | 'rune' | 'saint' | null;
 function sword(x: number, y: number, a: number, look: Blade = null, aura: CircleKind | null = null): void {
   g.save(); g.translate(x, y); g.rotate(a);
-  if (look === 'saint') { saintSword(heroBlade()); bladeAura(aura); g.restore(); return; } // 剑圣: whichever of the three swords is in hand (BACKLOG 48)
+  if (look === 'saint') { saintSword(heroWeapon() ?? 'great', game.atime); bladeAura(aura); g.restore(); return; } // 剑圣: whichever of the four weapons is in hand (BACKLOG 92)
   px(0, -1.5, 8, 3, '#2e2440'); px(7, -2, 3, 4, '#f0c09a'); px(9, -4, 2, 8, '#e0b04a');
   if (look === 'jagged') {
     // 血刃's jagged greatsword (docs/ART.md M3 落地): a row of teeth on the back, a blood-red groove along the blade

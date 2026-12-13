@@ -3,9 +3,9 @@ import { z } from 'zod';
 import { MON_KINDS } from './consts';
 import { num, opt, prob, Box, HitSpec, MeleeHit, WaveSpec, SlamSpec, MoveSpec, WAYS } from './schemaBase';
 import { SLOTS, STAT_KEYS, ItemLv, Equip, EquipDrop } from './gearSchema';
-import { BRANCH_IDS, BLADES, Branch, BladeSet } from './branchSchema';
+import { BRANCH_IDS, WEAPONS, Branch, Weapon } from './branchSchema';
 import { Skill, SkillBar, Circles, SCHOOLS, skillChecks } from './skillSchema';
-export { BRANCH_IDS, BLADES } from './branchSchema';
+export { BRANCH_IDS, WEAPONS } from './branchSchema';
 export { SCHOOLS } from './skillSchema';
 
 /** HP, MP, attack, crit and the rest come from the level, the class and the gear (data/growth.json, logic/heroStats.ts). */
@@ -342,8 +342,8 @@ export type School = (typeof SCHOOLS)[number];
 export type BranchId = (typeof BRANCH_IDS)[number];
 export type SkillData = z.infer<typeof Skill>;
 export type BranchData = z.infer<typeof Branch>;
-export type Blade = (typeof BLADES)[number];
-export type BladeSet = z.infer<typeof BladeSet>;
+export type WeaponId = (typeof WEAPONS)[number];
+export type WeaponSpec = z.infer<typeof Weapon>;
 export type DojoSize = (typeof DOJO_SIZES)[number];
 export type DojoData = z.infer<typeof DojoData>;
 export type StatusData = z.infer<typeof StatusData>;

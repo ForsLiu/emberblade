@@ -2,7 +2,7 @@
 // shape (data/circles.json) as zod schemas; logic/schema.ts puts them into the game data.
 import { z } from 'zod';
 import { num, prob, hitFields, SkillSpec } from './schemaBase';
-import { BLADES, CircleSkill, Circles } from './branchSchema';
+import { CircleSkill, Circles } from './branchSchema';
 
 /** Who a skill belongs to: everyone (通用) or one branch (SPEC M3.6 数据改动). */
 export const SCHOOLS = ['common', 'blood', 'rune', 'saint'] as const;
@@ -33,8 +33,11 @@ export const Skill = SkillSpec.extend({
    * circle (each hits the enemies inside its ellipse scaled by `scale`), then they are gone.
    */
   circle: CircleSkill.optional(), detonate: z.object({ t: num, scale: num.positive(), ...hitFields }).optional(),
-  /** 剑圣 (BACKLOG 48): `blade` is the sword in hand once the skill is cast (兵器精通). */
-  blade: z.enum(BLADES).optional(),
+  /**
+   * 换剑 (BACKLOG 92, SPEC M3.6 9.): the four-way panel; while it is open game time runs at `slow`; it closes by itself
+   * after `open` s of real time.
+   */
+  panel: z.object({ slow: num.positive().max(1), open: num.positive() }).strict().optional(),
   /**
    * 拔刀术 (BACKLOG 87, SPEC M3.6 4.): held, it charges for `full` s (shorter with cast speed), lets go by itself `over` s
    * after it is full; the cut's multiplier and the dash go from the first to the second number of `mult` / `dist` with the

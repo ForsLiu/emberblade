@@ -47,7 +47,9 @@ import { dojoBranch, enterDojo, leave as leaveDojo, sync as syncDojo } from './u
 import { fixBranch, isSkillKey } from './logic/branch';
 import { rageTier } from './logic/blood';
 import { circles } from './logic/rune';
-import { chainStacks, heroBlade } from './logic/saint';
+import { chainStacks, heroWeapon, setWeapon } from './logic/saint';
+import { swapOpen } from './logic/swap';
+import { WEAPONS, type WeaponId } from './logic/data';
 import type { BranchId } from './logic/data';
 import { armTimer, clearDojoStats, dojoStats, type DojoStats } from './logic/dojoStats';
 import { startRun, type RunOpts } from './logic/dojoRun';
@@ -89,7 +91,7 @@ function state() {
     name: heroName(),
     // BACKLOG 43: the base class picked on 新游戏; BACKLOG 44: the branch (null before changing class)
     cls: save.cls, branch: save.branch, rage: rageTier(), // BACKLOG 46: 血怒 tier 0 / 1 / 2
-    blade: heroBlade(), chain: chainStacks(), // BACKLOG 48: 剑圣's sword in hand and 连斩心得 stacks
+    weapon: heroWeapon(), swapOpen: swapOpen(), chain: chainStacks(), // BACKLOG 92: 剑圣's weapon in hand (null for others), the 换剑 panel; BACKLOG 48: 连斩心得 stacks
     // BACKLOG 87: 拔刀术 being charged (seconds held, 0–1 filled, slashes in the sheath), null when not charging
     charge: ((c) => (c ? { t: c.t, p: c.p, stored: c.stored } : null))(chargeNow()),
     // BACKLOG 88: buffs on the hero and their seconds left (夺血's strength: `drainStr`), null when off
@@ -140,6 +142,8 @@ export function installDebugApi(win: { __game?: unknown }): void {
      */
     /** The skill being dragged in the skill page now (BACKLOG 84), or null. */
     dragging: (): string | null => dragInfo.k,
+    /** Test: puts weapon `id` (great, tachi, dual, light) in 剑圣's hand at once, no panel and no cooldown (BACKLOG 92). */
+    swap(id: WeaponId): void { if (!WEAPONS.includes(id)) throw new Error('swap: one of ' + WEAPONS.join(', ')); setWeapon(id); },
     bar(b?: (string | null)[] | 'tidy'): (string | null)[] {
       if (b === 'tidy') tidyBar(); // 整理, e.g. after the debug interface changed first clears or the level
       else if (b) { if (b.length !== BAR_N || b.some((k) => k !== null && !isSkillKey(k))) throw new Error('bar: 14 skill ids or null'); save.bar = [...b]; }

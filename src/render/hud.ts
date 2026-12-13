@@ -20,6 +20,7 @@ import { branchName, skillSpec } from '../logic/branch';
 import { drawCircleHud, drawPossessHud } from './rune';
 import { castable } from '../logic/possess';
 import { drawChainHud } from './saint';
+import { heroWeapon, weaponSpec } from '../logic/saint';
 import { drawBuffHud, drawFrenzyHud } from './blood';
 import { cdText } from '../logic/skillKey';
 import { hpCost } from '../logic/blood';
@@ -48,6 +49,7 @@ export function drawHUD(): void {
   const rings = drawCircleHud(114, 33); if (rings.more) T(fmt(TXT.hudCount, { count: rings.more }), rings.x, 35, 5, '#bcd7ff', 'left', 800);
   // 剑圣: one sword per 连斩心得 stack (BACKLOG 48), ×N after six of them (BACKLOG 81)
   const swords = drawChainHud(112, 35.5); if (swords.more) T(fmt(TXT.hudCount, { count: swords.more }), swords.x, 35.5, 5, '#fff6d8', 'left', 800);
+  const wp = heroWeapon(); if (wp) T(weaponSpec(wp)?.name ?? '', 109, 35.5, 5, '#fff6d8', 'right', 800); // the weapon in hand, left of the swords (BACKLOG 92)
   // the hero's buffs (BACKLOG 88, docs/ART.md 主角身上的增益): right of the rings and swords
   // 暴走 first (BACKLOG 90), then 夺血's strength, then 降灵 (BACKLOG 91); each icon with its whole seconds after it
   let bx = Math.max(rings.x + (rings.more ? 14 : 0), swords.x + (swords.more ? 14 : 0)) + 6;

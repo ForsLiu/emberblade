@@ -19,6 +19,7 @@ import { drawGash, drawSaintWave, drawStreak } from './saint';
 import { DRAW_MON } from './monsterSprites';
 import { drawEliteShield, drawRock } from './clockGolem';
 import { drawBanner, drawBossArrow, drawHUD, drawNums } from './hud';
+import { drawSwapDim, drawSwapPanel } from './swapPanel';
 import { drawDebug, drawFrameData } from './debug';
 import { drawOutline } from './outline';
 import { drawAilOver, drawAilUnder } from './ailments';
@@ -149,7 +150,8 @@ export function render(): void {
   cx.setTransform(1, 0, 0, 1, 0, 0); cx.imageSmoothingEnabled = false;
   if (top > 0) { cx.fillStyle = '#0b0810'; cx.fillRect(0, 0, cv.width, top); }
   cx.drawImage(buf, view.x0, 0, view.w, VH, 0, top, cv.width, cv.height - top);
+  drawSwapDim(); // 换剑 (BACKLOG 92): time is slow while its panel is open
   if (game.mode !== 'title') drawHUD();
   if (game.showBoxes && game.mode !== 'title') drawFrameData();
-  drawNums(); if (game.train) drawTrainSign(cam); drawBubble(cam); drawBanner(); drawCard(); drawBossArrow(); // the 训练场 board's words (BACKLOG 89)
+  drawNums(); if (game.train) drawTrainSign(cam); drawSwapPanel(cam); drawBubble(cam); drawBanner(); drawCard(); drawBossArrow(); // the 训练场 board's words (BACKLOG 89)
 }

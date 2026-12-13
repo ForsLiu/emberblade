@@ -1,7 +1,7 @@
 // Skill info (BACKLOG 77, docs/STORY.md M3.5 用的文案·技能信息): what the box shows for a skill, line by line. Every number
 // comes from the skill data and the functions the fight uses: damage from damage.plainDmg (the formula with no defense
-// and no crit), HP costs and heals from blood.ts, 霸体 and 无敌 windows from status.moveSpan, the sword's 弧光斩 from
-// saint.bladeMove. Text from data/text.json `tip`. ui/skillTip.ts places and draws it.
+// and no crit), HP costs and heals from blood.ts, 霸体 and 无敌 windows from status.moveSpan. Text from data/text.json
+// `tip`. ui/skillTip.ts places and draws it.
 import { W, save } from './state';
 import { STEP } from './consts';
 import { fill, TXT } from './text';
@@ -11,7 +11,6 @@ import { faithPower, faithTime } from './damage';
 import { heroStats } from './heroStats';
 import { hpCostOf, healOf, lowHpOf } from './blood';
 import { moveSpan } from './status';
-import { bladeMove, heroBlade } from './saint';
 import { cdOf, heroSpeeds, realTime } from './pace';
 import { otherBranchSkill, skillSpec } from './branch';
 import { PEOPLE } from './story';
@@ -35,10 +34,10 @@ export interface SkillInfo {
 
 type Hit = { mult?: number; t?: number };
 type Timed = { mult?: number; t: number };
-/** Skill data as the info reads it: a base skill or a branch skill, maybe with a sword's 弧光斩 waves. */
+/** Skill data as the info reads it. */
 type Spec = MoveSpec & {
   name: string; desc?: string; lv: number; mp?: number; cd?: number; hp?: number; lowHp?: number; heal?: number; from?: string;
-  circle?: { t: number; erupt: Hit; status: string }; detonate?: Timed; cut?: Timed; blade?: string; waves?: Timed[]; grab?: { mult: number; ticks: number[] }; pull?: { mult: number }; wave?: Timed & { pierce?: boolean };
+  circle?: { t: number; erupt: Hit; status: string }; detonate?: Timed; cut?: Timed; panel?: object; grab?: { mult: number; ticks: number[] }; pull?: { mult: number }; wave?: Timed & { pierce?: boolean };
 };
 
 /** Up to `d` decimals, no trailing zeros (0.24, 2, 1.4). */
@@ -61,7 +60,7 @@ const specOf = (k: SkillKey): Spec | undefined => (Object.hasOwn(W.D.skills, k) 
 /** The damage parts of `s` as [text key, multiplier, hits], in the order the move deals them. */
 function partsOf(s: Spec): [keyof typeof TXT.tip.parts, number, number][] {
   const out: [keyof typeof TXT.tip.parts, number, number][] = [];
-  // the same multipliers in a row count as one part with several hits (弯刀's two waves)
+  // the same multipliers in a row count as one part with several hits
   const add = (p: keyof typeof TXT.tip.parts, mult: number | undefined, n = 1): void => {
     if (!mult) return; const l = out[out.length - 1];
     if (l && l[0] === p && l[1] === mult) l[2] += n; else out.push([p, mult, n]);
@@ -70,7 +69,6 @@ function partsOf(s: Spec): [keyof typeof TXT.tip.parts, number, number][] {
   if (s.multi) add('hits', s.multi.mult, multiHits(s.multi));
   if (s.cut) add('hits', s.cut.mult);
   if (s.wave) add('hits', s.wave.mult);
-  for (const w of s.waves ?? []) add('hits', w.mult);
   if (s.slam) { add('slam', s.slam.mult); add('slamWave', s.slam.wave?.mult); }
   if (s.circle) add('erupt', s.circle.erupt.mult);
   if (s.detonate) add('detonate', s.detonate.mult);
@@ -124,8 +122,7 @@ function spanLine(a: boolean | readonly [number, number] | null | undefined, w: 
 export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillInfo | null {
   const h = W.hero, raw = specOf(k), data = skillSpec(k); if (!h || !raw || !data) return null;
   const T = TXT.tip, mine = b === save.branch;
-  // the sword in hand changes 剑圣's 弧光斩 (only for the branch the hero has)
-  const s = (mine ? bladeMove(k, raw) : raw) as Spec;
+  const s = raw as Spec;
   const type = s.type ?? 'phys', up = mine ? heroUp(null, k) : 0, low = lowHpOf(s, h), dur = s.dur;
   const lines: InfoLine[] = [];
   const push = (text: string | null, col?: InfoLine['col']): void => { if (text) lines.push(col ? { text, col } : { text }); };
@@ -157,8 +154,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   const C = W.D.circles, inBuff = b ? W.D.branches[b]?.core?.inBuff : undefined;
   if (s.circle) { push(fill(T.circle, { 秒: num(C.life) })); if (inBuff) push(fill(T.inBuff, { 百分比: num(inBuff * 100, 1) })); }
   if (s.detonate) push(T.detonate);
-  if (s.blade) { push(fill(T.blade, { 剑名: s.blade })); push(T.bladeRule); }
-  if (mine && s.waves && save.branch === 'saint') push(fill(T.bladeNow, { 剑名: heroBlade() }));
+  if (s.panel) { push(T.swapSlow); push(T.swapChain); } // 换剑 (BACKLOG 92)
   if (s.aspd) push(T.aspd);
   if (ch) { push(fill(T.charge, { 秒: num(holdMax(ch)) })); push(T.drawMore); if (ch.store) push(T.drawStore); }
   if (s.wave?.pierce === false) push(T.slashFirst);

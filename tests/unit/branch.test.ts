@@ -1,4 +1,5 @@
 // BACKLOG 44, 83: the branch framework — data/branches.json, save.branch, the branch skills by id and when each is known.
+import { pickWeapon, swapOpen } from '../../src/logic/swap';
 import { chargeNow } from '../../src/logic/draw';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -33,7 +34,7 @@ function fresh(o: { cleared?: number; dungeon?: number; branch?: 'blood' | 'rune
 /** Presses skill `k` with full MP and no cooldown; returns the move the hero is in one step later. */
 function cast(k: SkillKey): string | null {
   const h = W.hero!; h.mp = h.maxMp; h.cds[k] = 0; h.state = 'idle'; h.move = null; h.mkey = null;
-  press(k); tick(STEP); return h.mkey ?? chargeNow()?.k ?? null; // 拔刀术 charges first (BACKLOG 87)
+  press(k); tick(STEP); return h.mkey ?? chargeNow()?.k ?? (swapOpen() ? 'swap' : null); // 拔刀术 charges first (BACKLOG 87); 换剑 opens its panel (BACKLOG 92)
 }
 function finish(m: Mon): void {
   for (let i = 0; i < 600 && m.state === 'spawn'; i++) tick(STEP);
@@ -119,9 +120,9 @@ describe('save.branch', () => {
 });
 
 /** The two skills each branch's master teaches now (BACKLOG 83: still the M3 pair; 85 and 90–92 change the sources). */
-const PAIR = { blood: ['cleave', 'frenzy'], rune: ['iceCircle', 'possess'], saint: ['draw', 'rift'] } as const; // 降灵 (BACKLOG 91) after 冰魂阵 has laid a circle
+const PAIR = { blood: ['cleave', 'frenzy'], rune: ['iceCircle', 'possess'], saint: ['draw', 'swap'] } as const; // 降灵 (BACKLOG 91) after 冰魂阵 has laid a circle; 换剑 (BACKLOG 92) is 凯瑟琳's
 /** BACKLOG 85: what the levels teach (3, 6, 9) whatever the branch, and what the masters still teach. */
-const LV = ['cleave', 'iceCircle', 'draw'], MASTER = ['frenzy', 'possess', 'rift'];
+const LV = ['cleave', 'iceCircle', 'draw'], MASTER = ['frenzy', 'possess', 'swap'];
 
 describe('branch skills by id', () => {
   it('a new Lv1 save: only 挑天斩 and 弧光斩; the branch skills do nothing', () => {
@@ -141,7 +142,7 @@ describe('branch skills by id', () => {
       fresh({ branch: b });
       expect(knownSkills().sort()).toEqual(['rise', 'arc', ...LV, PAIR[b][1]].sort());
       // 降灵 takes a circle in (BACKLOG 91): 冰魂阵's move is played out first so its circle is on the ground
-      for (const k of PAIR[b]) { if (k === 'possess') for (let i = 0; i < 30; i++) tick(STEP); expect(cast(k)).toBe(k); expect(W.hero!.cds[k]).toBe(skillSpec(k)!.cd); }
+      for (const k of PAIR[b]) { if (k === 'possess') for (let i = 0; i < 30; i++) tick(STEP); expect(cast(k)).toBe(k); if (k === 'swap') pickWeapon('tachi'); expect(W.hero!.cds[k]).toBe(skillSpec(k)!.cd); } // 换剑's cooldown starts with the pick
       for (const o of BRANCH_IDS) if (o !== b) for (const k of PAIR[o]) expect(cast(k), k).toBeNull();
     }
   });
@@ -150,7 +151,7 @@ describe('branch skills by id', () => {
     fresh({ cleared: 5 });
     expect(knownSkills()).toEqual(['rise', 'meteor', 'spin', 'arc', ...LV, 'drain', 'fireCircle', 'slash']); // 夺血, 炎魂阵, 剑气斩 from 灰烬林's, 发条矿场's and 黄铜大厅's star cores (BACKLOG 86–88)
     setBranch('saint');
-    expect(knownSkills().sort()).toEqual(['rise', 'meteor', 'spin', 'arc', ...LV, 'drain', 'fireCircle', 'slash', 'rift'].sort());
+    expect(knownSkills().sort()).toEqual(['rise', 'meteor', 'spin', 'arc', ...LV, 'drain', 'fireCircle', 'slash', 'swap'].sort());
   });
 
   it('学会全部技能 in the 修炼场: the common four, the basic ones with an effect, and the branch\'s own', () => {

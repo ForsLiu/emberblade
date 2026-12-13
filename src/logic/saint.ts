@@ -1,44 +1,74 @@
-// 剑圣 (BACKLOG 48, SPEC M3 7.): 兵器精通 — the sword in hand (大剑 / 弯刀 / 短剑) changes the attack chain and 弧光斩, and
-// each 剑圣 skill draws its own sword; 连斩心得 — chaining different skills stacks extra skill damage. 拔刀术's cut is
-// logic/draw.ts (any branch). All numbers come from data/branches.json; other branches get none of this.
-import { game, save } from './state';
+// 剑圣 (BACKLOG 48, 92; SPEC M3.6 9.): 兵器精通 — the weapon in hand (巨剑 / 太刀 / 双刀 / 光剑, picked with 换剑, logic/swap.ts)
+// changes the attack chain, and 太刀 makes a crit bleed; 连斩心得 — chaining different skills stacks extra skill damage.
+// 拔刀术's cut is logic/draw.ts (any branch). All numbers come from data/branches.json; other branches get none of this.
+import { game, save, W } from './state';
 import { resetDraw } from './draw';
 import { resetDrain } from './drain';
 import { resetFrenzy } from './frenzy';
 import { resetPossess } from './possess';
-import { spawnWaveP } from './projectiles';
-import { branchData, isSkillKey, skillSpec, takesPassives } from './branch';
+import { resetSwap } from './swap';
+import { afflict } from './afflict';
+import { branchData, isSkillKey, takesPassives } from './branch';
 import { branchTally } from './stats';
-import type { Blade, MoveSpec, WaveSpec } from './data';
-import type { Hero } from './types';
+import type { MoveSpec, WeaponId, WeaponSpec } from './data';
+import type { Hero, Mon } from './types';
 
-/** A move with 弧光斩's waves swapped for a sword's (弯刀 two small ones, 短剑 one thrust). */
-export type BladeMove = MoveSpec & { waves?: WaveSpec[] };
+/** A move as the hero does it with a weapon: `walk` is how fast the hero may walk while it runs (双刀's attack chain). */
+export type WeaponMove = MoveSpec & { walk?: number };
 
-/** The sword in hand; the chain stacks (`born`: the game time each was added, BACKLOG 81), the last skill and when the last skill was still running. */
-const S = { blade: '大剑' as Blade, chain: 0, born: [] as number[], last: null as string | null, lastT: -Infinity, at: {} as Record<string, number>, flash: -1 };
+/** The weapon in hand; the chain stacks (`born`: the game time each was added, BACKLOG 81), the last skill and when the last skill was still running. */
+const S = { weapon: 'great' as WeaponId, chain: 0, born: [] as number[], last: null as string | null, lastT: -Infinity, at: {} as Record<string, number>, flash: -1 };
 
 const isSaint = () => save.branch === 'saint';
 const core = () => (isSaint() ? branchData()?.core : undefined);
+const CHAIN = ['atk1', 'atk2', 'atk3', 'dash'] as const;
+type ChainKey = (typeof CHAIN)[number];
 
-/** The sword in hand (大剑 for any other branch). */
-export const heroBlade = (): Blade => (isSaint() ? S.blade : '大剑');
+/** The weapon in hand (null for any other branch or before 转职). */
+export const heroWeapon = (): WeaponId | null => (isSaint() ? S.weapon : null);
+/** Weapon `id`'s data (the 剑圣 branch's, whoever holds it). */
+export const weaponSpec = (id: WeaponId): WeaponSpec | undefined => W.D.branches.saint.core?.weapons?.[id];
 /** The last skill cast (the bot's 连斩心得 rule). */
 export const lastSkill = (): string | null => S.last;
 /** 连斩心得 stacks now (0 for any other branch). */
 export const chainStacks = (): number => (isSaint() ? S.chain : 0);
-/** Until when (game time) a sheath flashes white-gold after the sword changed (drawn in render/saint.ts). */
+/** Until when (game time) a sheath flashes white-gold after the weapon changed (drawn in render/saint.ts). */
 export const sheathFlash = (): boolean => game.atime < S.flash;
 
-/** A new run (each dungeon starts with 大剑), 一键复位 or a new branch: 大剑 in hand, no stacks. */
-export function resetSaint(): void { Object.assign(S, { blade: '大剑', chain: 0, born: [], last: null, lastT: -Infinity, at: {}, flash: -1 }); resetDraw(); resetDrain(); resetFrenzy(); resetPossess(); } // 拔刀术 (BACKLOG 87), 夺血 (BACKLOG 88), 暴走 (BACKLOG 90) resets at the same moments, whatever the branch
+/** A new run (each dungeon starts with `core.start`, 巨剑), 一键复位 or a new branch: that weapon in hand, no stacks, the 换剑 panel shut. */
+export function resetSaint(): void {
+  Object.assign(S, { weapon: W.D.branches.saint.core?.start ?? 'great', chain: 0, born: [], last: null, lastT: -Infinity, at: {}, flash: -1 });
+  // 拔刀术 (BACKLOG 87), 夺血 (BACKLOG 88), 暴走 (BACKLOG 90), 降灵 (BACKLOG 91), 换剑 (BACKLOG 92) reset at the same moments, whatever the branch
+  resetDraw(); resetDrain(); resetFrenzy(); resetPossess(); resetSwap();
+}
+/** Puts weapon `id` in hand (换剑, logic/swap.ts): the sheaths flash. */
+export function setWeapon(id: WeaponId): void { S.weapon = id; S.flash = game.atime + 0.25; }
 
-/** Move `key` as the hero does it with the sword in hand: the attack chain and 弧光斩 take the sword's data. */
-export function bladeMove(key: string, d: MoveSpec): BladeMove {
-  const set = core()?.blades?.[S.blade]; if (!set || !takesPassives(key)) return d;
-  if (key === 'arc') return set.arc ? { ...d, wave: undefined, waves: set.arc.waves } : d;
-  const o = key === 'atk1' || key === 'atk2' || key === 'atk3' || key === 'dash' ? set[key] : undefined;
-  return o ? { ...d, ...o } : d;
+/**
+ * Move `key` as the hero does it with the weapon in hand (SPEC M3.6 9.): the weapon's own attack-chain move, or the base
+ * one changed by `atk` (巨剑: × mult, longer reach, slower, more hit-stop, every hit heavy); 双刀 may walk while it swings.
+ * The air slash and every skill stay as they are.
+ */
+export function weaponMove(key: string, d: MoveSpec): WeaponMove {
+  const w = core()?.weapons?.[S.weapon]; if (!w || !(CHAIN as readonly string[]).includes(key)) return d;
+  const own = w[key as ChainKey], a = w.atk;
+  let m: WeaponMove = own ? { ...d, ...own } : d;
+  if (!own && a) {
+    const k = a.time;
+    m = { ...m, dur: m.dur * k, cancel: m.cancel * k, lunge: m.lunge ? [m.lunge[0] * k, m.lunge[1] * k, m.lunge[2]] : undefined,
+      hits: m.hits?.map((h) => ({ ...h, t: h.t * k, mult: (h.mult ?? 1) * a.mult, box: [h.box[0], h.box[1] * a.reach, h.box[2], h.box[3], h.box[4]] as typeof h.box,
+        stop: (h.stop || HERO_STOP) + a.stop, heavy: a.heavy || h.heavy })) };
+  }
+  if (w.moveAtk) m = { ...m, walk: w.moveAtk * W.D.hero.walk };
+  return m;
+}
+/** The hit-stop a hero hit gets when its data writes none (logic/combat.ts). */
+export const HERO_STOP = 0.055;
+
+/** A crit from the hero (move `key`) on `t`: with a weapon that makes crits bleed (太刀), the target bleeds. */
+export function weaponCrit(t: Mon, key: string): void {
+  const st = core()?.weapons?.[S.weapon]?.critStatus;
+  if (st && takesPassives(key) && !t.dead) afflict(t, st, key);
 }
 
 /** 连斩心得 has no cap (BACKLOG 81): each stack goes on its own `life` s after it was added. */
@@ -47,15 +77,13 @@ function expire(life: number): void {
   S.chain = S.born.length;
 }
 
-/** A skill `k` was cast: 连斩心得 stacks (a different skill within `gap` s of the last), and a 剑圣 skill draws its sword. */
+/** A skill `k` was cast (换剑: when a weapon is picked): 连斩心得 stacks (a different skill within `gap` s of the last). */
 export function saintCast(_h: Hero, k: string): void {
-  const C = core(); if (!C?.chain || !isSkillKey(k) || !takesPassives(k)) return; // another branch's skill: no stack, no sword (SPEC M3.6 6.)
+  const C = core(); if (!C?.chain || !isSkillKey(k) || !takesPassives(k)) return; // another branch's skill: no stack (SPEC M3.6 6.)
   expire(C.chain.life);
   if (k !== S.last && (S.last === null || game.atime - S.lastT <= C.chain.gap)) { S.born.push(game.atime); S.chain = S.born.length; }
   S.last = k; S.lastT = game.atime; S.at[k] = S.chain;
   branchTally.maxChain = Math.max(branchTally.maxChain, S.chain);
-  const b = skillSpec(k)?.blade;
-  if (b && b !== S.blade) { S.blade = b; S.flash = game.atime + 0.25; branchTally.switches++; }
 }
 
 /** 连斩心得's "deal more" share on a hit from move `key`: skills only, by the stacks at that cast (the attack chain gets none). */
@@ -64,20 +92,10 @@ export function chainUp(key: string | null | undefined): number {
   return C.step * (S.at[key] ?? 0);
 }
 
-/** Moments of a move already done, kept in `hitDone` next to the hit indexes (rune.ts uses -1 to -3, draw.ts -10). */
-const WAVE0 = -20;
-
-/** Per step of a hero move `t` s in: a sword's 弧光斩 waves. */
-export function saintMove(h: Hero, t: number): void {
-  const k = h.mkey; if (!isSaint() || !k || !h.move) return;
-  const ws = (h.move as BladeMove).waves;
-  if (ws) ws.forEach((w, i) => { if (!h.hitDone.has(WAVE0 - i) && t >= w.t) { h.hitDone.add(WAVE0 - i); spawnWaveP(h, w, S.blade === '短剑' ? 'thrust' : 'small'); } });
-}
-
-/** Each step: the time held per sword (stats), and 连斩心得 runs out `gap` s after the last skill ended; each stack also goes `life` s after it came. */
+/** Each step: the time held per weapon (stats), and 连斩心得 runs out `gap` s after the last skill ended; each stack also goes `life` s after it came. */
 export function saintTick(h: Hero, dt: number): void {
   const C = core(); if (!C?.chain) return;
-  branchTally.blades[S.blade] += dt;
+  branchTally.weapons[S.weapon] += dt;
   if (h.mkey && isSkillKey(h.mkey) && takesPassives(h.mkey) && h.state === 'move') S.lastT = game.atime;
   else if (S.chain && game.atime - S.lastT > C.chain.gap) { S.chain = 0; S.born = []; S.last = null; S.at = {}; }
   expire(C.chain.life);

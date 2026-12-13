@@ -1,5 +1,6 @@
 // BACKLOG 77: the skill info. Its damage numbers are the damage function's on a target with no defense (no crit); its
 // cooldown, costs, 霸体 and 无敌 are the data's; 旋刃's hit count is what a post standing in it really takes.
+import { setWeapon } from '../../src/logic/saint';
 import { describe, it, expect, beforeEach } from 'vitest';
 import fs from 'node:fs';
 import { STEP } from '../../src/logic/consts';
@@ -87,14 +88,13 @@ describe('skill info numbers (BACKLOG 77)', () => {
     expect(s.lines.find((l) => l.text.startsWith('消耗魔力'))!.col).toBe('mp');
   });
 
-  it('拔刀术 shows its 无敌 after the release; 剑圣 with 弯刀 shows two waves on 弧光斩; another branch’s skill (拜师 panel) shows its master', () => {
+  it('拔刀术 shows its 无敌 after the release; 弧光斩 no longer follows the weapon in hand; another branch’s skill (拜师 panel) shows its master', () => {
     save.branch = 'saint'; resetRun();
     expect(skillInfo('draw')!.lines.map((l) => l.text)).toContain('无敌：出刀后 0.02–0.16 秒');
     expect(skillInfo('arc')!.parts.map((p) => p.n)).toEqual([1]);
-    W.hero!.cds.draw = 0; press('draw'); for (let i = 0; i < 60; i++) tick(STEP); // 拔刀术 puts the 弯刀 in hand (until BACKLOG 92)
+    setWeapon('dual'); // BACKLOG 92 (SPEC M3.6 9.): the weapons change the attack chain, not 弧光斩 (the M3 swords' waves are gone)
     const f = skillInfo('arc')!;
-    expect(f.parts.map((p) => [p.mult, p.n])).toEqual([[1.5, 2]]);
-    expect(f.lines.map((l) => l.text)).toContain('按手里的弯刀算。');
+    expect(f.parts.map((p) => [p.mult, p.n])).toEqual([[W.D.skills.arc.wave!.mult, 1]]);
     save.branch = null; resetRun();
     expect(skillInfo('possess', 'rune')!.lines.map((l) => l.text).slice(0, 3)).toEqual(['灵阵师 · 其他', '需要 Lv 20', '来源：拜师时莫甘教']); // 降灵 hurts nobody: no type (BACKLOG 91)
     expect(skillInfo('Q')).toBeNull(); // no such skill id (skills are known by id since BACKLOG 83)
@@ -141,7 +141,7 @@ describe('skill info words (docs/STORY.md M3.5 用的文案·技能信息, M3.6 
     const sec = part('### 技能信息\n') + part('### 技能信息（M3.6 起的改动和新增）');
     const strs = (v: unknown): string[] => (typeof v === 'string' ? [v] : v && typeof v === 'object' ? Object.values(v).flatMap(strs) : []);
     const descs = Object.values(W.D.skills).map((s) => s.desc);
-    expect(descs.length).toBe(15); // BACKLOG 85: 夺血, 炎魂阵, 剑气斩 (their effects come in 86–88); BACKLOG 90: 暴走; BACKLOG 91: 降灵
+    expect(descs.length).toBe(16); // BACKLOG 85: 夺血, 炎魂阵, 剑气斩 (their effects come in 86–88); BACKLOG 90: 暴走; BACKLOG 91: 降灵; BACKLOG 92: 换剑
     const frags = [...strs(TXT.tip), ...descs].flatMap((v) => v.split(/\{[^}]*\}/).map((x) => x.trim()).filter(Boolean));
     for (const f of frags) expect(sec.includes(f), f).toBe(true);
   });
