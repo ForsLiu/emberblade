@@ -2,7 +2,7 @@
 // crack 裂骨斩 leaves on the ground.
 import { rageTier } from '../logic/blood';
 import { VH } from '../logic/consts';
-import { save, W } from '../logic/state';
+import { W } from '../logic/state';
 import { clamp } from '../logic/util';
 import type { CrackFx, Hero } from '../logic/types';
 import { g } from './gfx';
@@ -30,7 +30,7 @@ export function drawCrack(p: CrackFx, cam: number): void {
 
 /** 饮血突进: the hero stretches into a blood-red afterimage while lunging; drawn before the hero and its status outline (not part of the body). */
 export function drawBloodTrail(h: Hero, sx: number, sy: number): void {
-  if (save.branch !== 'blood' || h.state !== 'move' || h.mkey !== 'W' || !h.move?.lunge || h.mt > h.move.lunge[1]) return;
+  if (h.state !== 'move' || h.mkey !== 'bloodRush' || !h.move?.lunge || h.mt > h.move.lunge[1]) return;
   const a0 = g.globalAlpha;
   for (let i = 3; i >= 1; i--) {
     const x = Math.round(sx - h.face * i * 8); g.globalAlpha = a0 * 0.12 * (4 - i); g.fillStyle = BLOOD;

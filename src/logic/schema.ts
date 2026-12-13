@@ -1,10 +1,12 @@
 // Shape of the game data (data/*.json and the in-game editor), as zod schemas, plus Chinese error messages.
 import { z } from 'zod';
 import { MON_KINDS } from './consts';
-import { num, opt, prob, Box, HitSpec, MeleeHit, WaveSpec, SlamSpec, MoveSpec, SkillSpec, WAYS } from './schemaBase';
+import { num, opt, prob, Box, HitSpec, MeleeHit, WaveSpec, SlamSpec, MoveSpec, WAYS } from './schemaBase';
 import { SLOTS, STAT_KEYS, ItemLv, Equip, EquipDrop } from './gearSchema';
-import { BRANCH_KEYS, BRANCH_IDS, BLADES, BranchSkill, GhostSpec, Branch, BladeSet } from './branchSchema';
-export { BRANCH_KEYS, BRANCH_FROM, BRANCH_IDS, BLADES } from './branchSchema';
+import { BRANCH_IDS, BLADES, GhostSpec, Branch, BladeSet } from './branchSchema';
+import { Skill, SkillBar, Circles, SCHOOLS, skillChecks } from './skillSchema';
+export { BRANCH_IDS, BLADES } from './branchSchema';
+export { SCHOOLS } from './skillSchema';
 
 /** HP, MP, attack, crit and the rest come from the level, the class and the gear (data/growth.json, logic/heroStats.ts). */
 const HeroData = z.object({ name: z.string(), walk: num, depthWalk: num, run: num, jump: num,
@@ -97,7 +99,7 @@ const BossData = z.object({
   push: num, pushHeavy: num, pushDecay: num, pushWall: num, brkStun: num, brkCd: num, rageSpeed: num, rageCd: num,
   armor: z.array(z.enum(BOSS_STATES)),
   card: z.boolean(), body: z.tuple([num, num]), weak: z.tuple([num, num]), parts: z.record(z.string(), num),
-  end: z.enum(['light', 'yield']), rescues: z.string().nullable(), skill: z.enum(['A', 'S', 'D', 'F', ...BRANCH_KEYS]).nullable(),
+  end: z.enum(['light', 'yield']), rescues: z.string().nullable(), skill: z.string().min(1).nullable(),
   captives: z.array(z.string()).optional(), seat: z.boolean().optional(),
   /** The person it lights up sits in its cockpit (大工头's 格林, BACKLOG 33): once lit, they climb down and walk out; the machine stays where it fell. */
   pilot: z.boolean().optional(),
@@ -270,7 +272,9 @@ const GrowthData = z.object({ maxLv: z.number().int().min(1),
 export const GameDataSchema = z.object({
   hero: HeroData,
   moves: z.object({ atk1: MoveSpec, atk2: MoveSpec, atk3: MoveSpec, dash: MoveSpec, air: MoveSpec, back: MoveSpec, roll: MoveSpec }),
-  skills: z.object({ A: SkillSpec, S: SkillSpec, D: SkillSpec, F: SkillSpec }),
+  skills: z.record(z.string(), Skill),
+  skillbar: SkillBar,
+  circles: Circles,
   monsters: z.object({ slime: withAttacks('bite'), skeleton: withAttacks('slash'), imp: withAttacks('throw', 'smash'),
     bandit: withAttacks('club'), gunner: withAttacks('shot', 'butt'), wolf: withAttacks('pounce'),
     clock: withAttacks('drill'), golem: withAttacks('slam', 'rock') }),
@@ -287,6 +291,7 @@ export const GameDataSchema = z.object({
   status: StatusData,
   growth: GrowthData,
 }).superRefine((d, ctx) => {
+  skillChecks(d, ctx); // star cores and the skill bar name skills that exist (BACKLOG 83)
   // Each dungeon names a boss that exists
   d.dungeons.forEach((g, i) => {
     if (!Object.hasOwn(d.bosses, g.boss)) ctx.addIssue({ code: 'custom', path: ['dungeons', i, 'boss'], message: `里的首领 ${JSON.stringify(g.boss)} 不存在（看 bosses 里的编号：${Object.keys(d.bosses).join('、')}）` });
@@ -318,7 +323,7 @@ export type MeleeHit = z.infer<typeof MeleeHit>;
 export type WaveSpec = z.infer<typeof WaveSpec>;
 export type SlamSpec = z.infer<typeof SlamSpec>;
 export type MoveSpec = z.infer<typeof MoveSpec>;
-export type SkillSpec = z.infer<typeof SkillSpec>;
+export type SkillSpec = z.infer<typeof Skill>;
 export type Way = (typeof WAYS)[number];
 export { WAYS };
 export type { Equip, Slot, StatKey, MainStat } from './gearSchema';
@@ -330,12 +335,11 @@ export type BossData = z.infer<typeof BossData>;
 export type BossAttack = z.infer<typeof BossAttack>;
 export type BossColors = NonNullable<BossData['colors']>;
 export type MoveKey = keyof GameData['moves'];
-/** The four base skills (A S D F); a skill key is one of them or a branch key (Q W E R T G). */
-export type BaseKey = keyof GameData['skills'];
-export type BranchKey = (typeof BRANCH_KEYS)[number];
-export type SkillKey = BaseKey | BranchKey;
+/** A skill id (a key of data/skills.json, BACKLOG 83): skills are known by id, not by the key they sit on. */
+export type SkillKey = string;
+export type School = (typeof SCHOOLS)[number];
 export type BranchId = (typeof BRANCH_IDS)[number];
-export type BranchSkill = z.infer<typeof BranchSkill>;
+export type SkillData = z.infer<typeof Skill>;
 export type BranchData = z.infer<typeof Branch>;
 export type GhostSpec = z.infer<typeof GhostSpec>;
 export type Blade = (typeof BLADES)[number];

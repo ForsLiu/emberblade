@@ -5,7 +5,8 @@ import { clone, DEFAULT_DATA } from '../../src/logic/data';
 import { game, W, save, newSave, hooks } from '../../src/logic/state';
 import { startDojo, startTrain } from '../../src/logic/flow';
 import { endDojo } from '../../src/logic/dojo';
-import { branchName, skillSpec } from '../../src/logic/branch';
+import { branchName } from '../../src/logic/branch';
+import { learnedSkills } from '../../src/logic/absorb';
 import { changeBranch, endTrain } from '../../src/logic/train';
 import { fixSeed } from '../../src/logic/rng';
 
@@ -28,8 +29,8 @@ describe('转职 in the test stage', () => {
     expect(written).toHaveLength(7);
   });
   it('the skills and the name follow (the same setBranch as the 修炼场)', () => {
-    changeBranch('rune'); expect(skillSpec('Q')?.name).toBe('冰魂阵'); expect(branchName()).toBe('灵阵师');
-    changeBranch('blood'); expect(skillSpec('Q')?.name).toBe('裂骨斩');
+    changeBranch('rune'); expect(learnedSkills()).toContain('iceCircle'); expect(save.bar.slice(0, 4)).toEqual(['rise', 'arc', 'iceCircle', 'requiem']); expect(branchName()).toBe('灵阵师');
+    changeBranch('blood'); expect(learnedSkills()).toContain('cleave'); expect(learnedSkills()).not.toContain('iceCircle'); expect(save.bar.slice(0, 4)).toEqual(['rise', 'arc', 'cleave', 'bloodRush']);
     changeBranch(null); expect(branchName()).toBe('剑士');
   });
   it('the same branch again changes nothing', () => {

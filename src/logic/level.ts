@@ -8,7 +8,7 @@ import { isElite } from './status';
 import { inert } from './consts';
 import { recordExp, recordLvUp } from './stats';
 import { lastRoom, dungeon } from './rooms';
-import { isBranchKey, branchSkill, skillSpec } from './branch';
+import { skillSpec } from './branch';
 import type { SkillKey } from './data';
 import type { Mon } from './types';
 
@@ -97,7 +97,7 @@ export const monHit = (lv: number): number => { const [a, b] = W.D.growth.mon.hi
 export const dungeonLv = (i: number): number => W.D.dungeons[i]?.lv ?? 1;
 /** The level a skill needs (0 when it has none). */
 export function skillLv(k: SkillKey): number {
-  const s = isBranchKey(k) ? branchSkill(k) : skillSpec(k);
+  const s = skillSpec(k);
   return s?.lv ?? 0;
 }
 /** The hero is high enough for skill `k`. */

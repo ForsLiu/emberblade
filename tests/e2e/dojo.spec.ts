@@ -131,7 +131,7 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['p', VIEWPORT
     await page.waitForFunction(() => !!window.__game);
     await expect(page.locator('#ovTitle')).not.toHaveClass(/show/);
     await expect.poll(() => dojo(page).then((d) => d?.from)).toBe('title');
-    expect(await page.evaluate(() => window.__game.state().skills)).toEqual(['A', 'S', 'D', 'F']);
+    expect(await page.evaluate(() => window.__game.state().skills)).toEqual(['rise', 'meteor', 'spin', 'arc']);
     if (mobile) await press(page, '#dkToggle', true);
     await press(page, '#dkLeave', mobile);
     await expect(page.locator('#ovTitle')).toHaveClass(/show/);
@@ -188,9 +188,9 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['p', VIEWPORT
     await expect(page.locator('#dojo [data-timer="10"]')).not.toHaveClass(/on/);
 
     // the sequence bot (real inputs) for 4 s of game time against a boss-size post
-    const r = await page.evaluate(() => window.__game.dojo.run({ seq: ['atk', 'atk', 'atk', 'A', 'F'], seconds: 4, post: 'boss' }));
+    const r = await page.evaluate(() => window.__game.dojo.run({ seq: ['atk', 'atk', 'atk', 'rise', 'arc'], seconds: 4, post: 'boss' }));
     expect(r.time).toBe(4); expect(r.timer.state).toBe('done');
-    expect(r.moves.atk3.hits).toBeGreaterThan(0); expect(r.moves.A.hits).toBeGreaterThan(0);
+    expect(r.moves.atk3.hits).toBeGreaterThan(0); expect(r.moves.rise.hits).toBeGreaterThan(0);
     expect((await page.evaluate(() => window.__game.state().dojo.posts)).map((p: { size: string }) => p.size)).toEqual(['boss']);
     await panelMatches();
     await page.locator('#dkMoves').scrollIntoViewIfNeeded();

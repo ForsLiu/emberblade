@@ -11,7 +11,6 @@ import { runeUp } from './rune';
 import { chainUp } from './saint';
 import { bossOf } from './rooms';
 import { monHit } from './level';
-import { branchSkill, isBranchKey } from './branch';
 import type { Attacker, Mon } from './types';
 
 /** Every term of one direct hit (SPEC M3.5 3.). */
@@ -61,8 +60,8 @@ export function heroUp(t: Mon | null, key: string | null | undefined): number {
 /** Physical or magic: the `type` of hero move `key` (the attack chain, skills, branch skills; anything else physical). */
 function typeOf(key: string | null | undefined): 'phys' | 'mag' {
   if (!key) return 'phys';
-  const D = W.D, b = isBranchKey(key) ? branchSkill(key) : undefined;
-  return (b ?? (D.skills as Record<string, { type?: 'phys' | 'mag' }>)[key] ?? (D.moves as Record<string, { type?: 'phys' | 'mag' }>)[key])?.type ?? 'phys';
+  const D = W.D;
+  return ((Object.hasOwn(D.skills, key) ? D.skills[key] : undefined) ?? (D.moves as Record<string, { type?: 'phys' | 'mag' }>)[key])?.type ?? 'phys';
 }
 
 /** The terms of a hero hit with multiplier `mult` from move `key` on `t`; rolls the crit (seeded). */

@@ -16,6 +16,7 @@ import { SLOTS, type AttackData, type Slot } from './data';
 import type { FoeState, Hero, Mon, PostCfg } from './types';
 import { resetRune } from './rune';
 import { resetSaint } from './saint';
+import { tidyBar } from './skillbar';
 import { foeInfo, resetFoes, setFoeMaker, type MonMaker } from './dojoFoes';
 
 /** The hero switches on the panel (主角). */
@@ -74,6 +75,7 @@ export function plainPost(e: Mon, id: number, x: number, y: number): Mon {
 export function setupDojo(from: 'title' | 'town', backup: string, make: MonMaker, learnAll = false): DojoRun {
   const run: DojoRun = { from, backup, sel: -1, next: 1, hero: { infMp: false, noCd: false, inv: false, learnAll }, falls: 0, foes: [], nextFoe: 1, attrs: {}, set: {} };
   game.dojo = run; game.cleared = true; // no waves, no clock, the door stays shut
+  if (learnAll) tidyBar(); // 学会全部技能 from the start: the copy's bar holds them (SPEC M3.6 1.)
   clearDojoStats(true);
   postMaker = (x, y) => make('post', x, y); setFoeMaker(make);
   addPost();
@@ -112,7 +114,12 @@ export function setPost(cfg: Partial<PostCfg>): void {
 }
 
 /** Changes the hero switches. */
-export function setHeroSw(p: Partial<DojoHero>): void { if (game.dojo) Object.assign(game.dojo.hero, p); }
+/** Sets the hero switches; turning 学会全部技能 on or off lays the (copied) skill bar out again (整理, SPEC M3.6 1.). */
+export function setHeroSw(p: Partial<DojoHero>): void {
+  if (!game.dojo) return;
+  const all = game.dojo.hero.learnAll; Object.assign(game.dojo.hero, p);
+  if (p.learnAll !== undefined && p.learnAll !== all) tidyBar();
+}
 /** Sets the stats the 修炼场 adds (BACKLOG 67; a key set to 0 is gone); max HP and MP follow. */
 export function setAttrs(p: Partial<Stats>): void {
   if (!game.dojo) return;

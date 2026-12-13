@@ -70,8 +70,8 @@ describe('checkData / dataIssues', () => {
     expect(checkData(edited({ hero: { walk: 'lots' } }))).toBe('hero.walk 应该是数字，现在是 "lots"');
     expect(checkData(edited({ hero: 5 }))).toBe('hero 应该是对象 { }，现在是 5');
     const d = clone(DEFAULT_DATA) as unknown as { skills: Record<string, Record<string, unknown>> };
-    delete d.skills.D.cd;
-    expect(checkData(d)).toBe('skills.D.cd 没有填，应该是数字');
+    delete d.skills.spin.cd;
+    expect(checkData(d)).toBe('skills.spin.cd 没有填，应该是数字');
     expect(checkData(edited({ monsters: { imp: { atk: null } } }))).toBe('monsters.imp.atk 应该是数字，现在是 null');
     expect(checkData(edited({ moves: { atk1: { hits: [{ t: 0.1, box: [1, 2, 3] }] } } }))).toBe('moves.atk1.hits[0].box 至少要有 5 项');
     expect(checkData(edited({ equipment: [] }))).toBe('equipment 至少要有 1 项');
@@ -81,9 +81,9 @@ describe('checkData / dataIssues', () => {
 
   it('reports several problems at once and keeps the editor message short', () => {
     const all = dataIssues({});
-    expect(all).toHaveLength(16); // one per data file (growth.json added in BACKLOG 61, status.json added in BACKLOG 45, branches.json added in BACKLOG 44, dojo.json added in BACKLOG 41, town.json added by BACKLOG 27)
+    expect(all).toHaveLength(18); // one per data file (skillbar.json and circles.json added in BACKLOG 83, growth.json added in BACKLOG 61, status.json added in BACKLOG 45, branches.json added in BACKLOG 44, dojo.json added in BACKLOG 41, town.json added by BACKLOG 27)
     expect(all[0]).toBe('hero 没有填，应该是对象 { }');
-    expect(checkData({})).toBe(all.slice(0, 3).join('；') + '；还有 13 处问题');
+    expect(checkData({})).toBe(all.slice(0, 3).join('；') + '；还有 15 处问题');
   });
 
   it('allows extra keys and keeps them in the data', () => {
@@ -95,11 +95,11 @@ describe('checkData / dataIssues', () => {
 
 describe('merge', () => {
   it('overrides nested fields and keeps their siblings', () => {
-    const d = edited({ hero: { walk: 4321 }, skills: { A: { cd: 1 } } });
+    const d = edited({ hero: { walk: 4321 }, skills: { rise: { cd: 1 } } });
     expect(d.hero.walk).toBe(4321);
     expect(d.hero.run).toBe(DEFAULT_DATA.hero.run);
-    expect(d.skills.A.cd).toBe(1);
-    expect(d.skills.A.hits).toEqual(DEFAULT_DATA.skills.A.hits);
+    expect(d.skills.rise.cd).toBe(1);
+    expect(d.skills.rise.hits).toEqual(DEFAULT_DATA.skills.rise.hits);
   });
 
   it('replaces arrays as a whole', () => {

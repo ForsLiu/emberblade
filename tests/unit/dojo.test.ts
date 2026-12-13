@@ -146,9 +146,9 @@ describe('hero switches', () => {
 
   it('无限魔力, 技能无冷却 and 学会全部技能', () => {
     const h = W.hero!; expect(knownSkills()).toHaveLength(2); // a new game: the two no boss teaches
-    setHeroSw({ learnAll: true }); expect(knownSkills()).toEqual(['A', 'S', 'D', 'F']);
-    h.mp = 0; h.cds.A = 5; run(STEP); expect(h.mp).toBeLessThan(h.maxMp);
-    setHeroSw({ infMp: true, noCd: true }); run(STEP); expect(h.mp).toBe(h.maxMp); expect(h.cds.A).toBe(0);
+    setHeroSw({ learnAll: true }); expect(knownSkills()).toEqual(['rise', 'meteor', 'spin', 'arc']);
+    h.mp = 0; h.cds.rise = 5; run(STEP); expect(h.mp).toBeLessThan(h.maxMp);
+    setHeroSw({ infMp: true, noCd: true }); run(STEP); expect(h.mp).toBe(h.maxMp); expect(h.cds.rise).toBe(0);
   });
 
   it('gear and enhance level change the copy only; leaving puts the save back as it was, never writing it', () => {
@@ -173,10 +173,10 @@ describe('hero switches', () => {
 
 describe('一键复位', () => {
   it('hero back at the start with full HP, MP and no cooldowns; posts on their spots; projectiles gone; info for the debug hook', () => {
-    const h = W.hero!; h.x = 500; h.hp = 10; h.mp = 3; h.cds.S = 4;
+    const h = W.hero!; h.x = 500; h.hp = 10; h.mp = 3; h.cds.meteor = 4;
     setPost({ juggle: true }); strike(post(), { mult: 1, lift: 300, knock: 200 }); run(0.2);
     resetDojo();
-    expect([h.x, h.hp, h.mp, h.cds.S]).toEqual([START_X, h.maxHp, h.maxMp, 0]);
+    expect([h.x, h.hp, h.mp, h.cds.meteor]).toEqual([START_X, h.maxHp, h.maxMp, 0]);
     expect(post().x).toBe(post().post!.hx); expect(post().z).toBe(0); expect(W.projs).toHaveLength(0);
     expect(dojoInfo()).toMatchObject({ from: 'town', falls: 0, posts: [{ size: 'mob', juggle: true, state: 'idle' }] });
   });

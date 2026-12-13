@@ -35,6 +35,7 @@ export interface Hero extends ActorBase {
   /** Indexes of the current move's hits that already fired. */
   hitDone: Set<number>;
   airAtk: boolean;
+  /** Cooldown left per skill id (every skill in data/skills.json; read missing ones as 0). */
   cds: Record<SkillKey, number>;
   backCd: number;
   /** Air drift speed while jumping. */

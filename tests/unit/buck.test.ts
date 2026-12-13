@@ -126,7 +126,7 @@ describe('巴克: first clear, he yields and runs off', () => {
     const b = beatBuck(), said: string[] = [];
     expect(b.end).toBe('yield');
     // the core was knocked out of the keg's hoop: it lies on the floor where he fell, waiting
-    expect(game.absorb).toMatchObject({ key: 'D', on: false, rest: true });
+    expect(game.absorb).toMatchObject({ key: 'spin', on: false, rest: true });
     const p0 = corePos()!; expect(p0.z).toBeLessThan(10);
     let fleeAt = -1, goneAt = -1, coreAt = -1, t = 0, lastX = b.x;
     run(16, () => {
@@ -142,7 +142,7 @@ describe('巴克: first clear, he yields and runs off', () => {
     expect(goneAt).toBeGreaterThan(fleeAt);
     expect(b.x).toBeGreaterThan(ROOM.w);
     expect(coreAt).toBeGreaterThanOrEqual(goneAt); // the core waits until he is gone
-    expect(game.card?.key ?? game.learned).toBe('D');
+    expect(game.card?.key ?? game.learned).toBe('spin');
     expect(save.flags.rescued.buck).toBeUndefined(); // he is not lit up: nobody rescued, nothing counted as lit
     expect(runStats().lit).toBe(0);
   });

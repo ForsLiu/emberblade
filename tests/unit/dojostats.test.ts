@@ -36,7 +36,7 @@ beforeEach(() => fresh());
 describe('damage stats (BACKLOG 42)', () => {
   it('a post with set HP: HP taken off = total = sum per move, the same numbers as stats().moves; the last hit counts what was left', () => {
     setPost({ hp: 1000 });
-    const p = post(), keysUsed = ['atk1', 'atk2', 'A', 'atk1', 'F'];
+    const p = post(), keysUsed = ['atk1', 'atk2', 'rise', 'atk1', 'arc'];
     let i = 0;
     while (!p.dead) { strike(p, keysUsed[i++ % keysUsed.length]); run(0.2); }
     const s = dojoStats();
@@ -93,18 +93,18 @@ describe('damage stats (BACKLOG 42)', () => {
   });
 
   it('导出 has the branch, gear, enhance level, time and every move', () => {
-    strike(post(), 'A'); run(0.3); strike(post(), 'atk1');
+    strike(post(), 'rise'); run(0.3); strike(post(), 'atk1');
     const e = dojoExport();
     expect(e).toMatchObject({ branch: null, lv: 0, total: expect.any(Number), dps: expect.any(Number), time: expect.any(Number), maxCombo: 2, interrupts: 0, skipped: 0 });
     expect(Object.keys(e.gear)).toEqual(['weapon', 'top', 'bottom', 'head', 'shoes', 'gloves', 'bracelet', 'necklace', 'ring']);
     expect(e.gear.weapon).toMatchObject({ id: expect.any(Number), name: expect.any(String) });
-    expect(Object.keys(e.moves).sort()).toEqual(['A', 'atk1']);
+    expect(Object.keys(e.moves).sort()).toEqual(['atk1', 'rise']);
     expect(JSON.parse(JSON.stringify(e))).toEqual(e);
   });
 });
 
 describe('sequence bot (BACKLOG 42)', () => {
-  const SEQ = ['atk', 'atk', 'atk', 'A', 'F', 'S', 'D'];
+  const SEQ = ['atk', 'atk', 'atk', 'rise', 'arc', 'meteor', 'spin'];
   function bot(seed: number, seq = SEQ, seconds = 20, size: 'mob' | 'elite' | 'boss' = 'boss') {
     fixSeed(seed); startDojo('town', true);
     let out: ReturnType<typeof dojoStats> | null = null;
@@ -115,8 +115,8 @@ describe('sequence bot (BACKLOG 42)', () => {
 
   it('checks the steps', () => {
     expect(parseStep('wait:1.5')).toBe('wait:1.5');
-    for (const s of ['atk', 'dash', 'air', 'back', 'A', 'F']) expect(parseStep(s)).toBe(s);
-    expect(parseStep('Q')).toBe('Q'); expect(() => parseStep('Y')).toThrow(); // Q–G are skill keys since BACKLOG 44
+    for (const s of ['atk', 'dash', 'air', 'back', 'rise', 'arc']) expect(parseStep(s)).toBe(s);
+    expect(parseStep('Q')).toBe('Q'); expect(parseStep('Alt')).toBe('Alt'); expect(parseStep('cleave')).toBe('cleave'); expect(() => parseStep('Z')).toThrow(); // skill ids and the 14 skill bar key names (BACKLOG 83)
     expect(() => parseStep('kick')).toThrow();
   });
 
@@ -124,7 +124,7 @@ describe('sequence bot (BACKLOG 42)', () => {
     const s = bot(7)!;
     expect(s).not.toBeNull(); expect(running()).toBe(false);
     expect(s.time).toBe(20); expect(s.timer.state).toBe('done');
-    for (const k of ['atk1', 'atk2', 'atk3', 'A', 'F', 'S', 'D']) expect(s.moves[k]?.hits, k).toBeGreaterThan(0);
+    for (const k of ['atk1', 'atk2', 'atk3', 'rise', 'arc', 'meteor', 'spin']) expect(s.moves[k]?.hits, k).toBeGreaterThan(0);
     expect(s.total).toBe(Object.values(s.moves).reduce((a, m) => a + m.dmg, 0));
     expect(s.dps).toBeCloseTo(s.total / 20, 9);
   });
@@ -135,16 +135,25 @@ describe('sequence bot (BACKLOG 42)', () => {
   });
 
   it('skips a skill still cooling down (counted) and one not learned', () => {
-    const s = bot(3, ['F', 'atk'], 6, 'mob')!; // F's cooldown is longer than one round of the sequence
+    const s = bot(3, ['arc', 'atk'], 6, 'mob')!; // 弧光斩's cooldown is longer than one round of the sequence
     expect(s.skipped).toBeGreaterThan(0);
-    expect(s.moves.F.hits).toBeGreaterThan(0); expect(s.moves.atk1.hits).toBeGreaterThan(0);
+    expect(s.moves.arc.hits).toBeGreaterThan(0); expect(s.moves.atk1.hits).toBeGreaterThan(0);
     fixSeed(3); startDojo('town', false); setHeroSw({ learnAll: false });
     let out: ReturnType<typeof dojoStats> | null = null;
-    startRun({ seq: ['S', 'atk'], seconds: 3 }, (r) => { out = r; });
+    startRun({ seq: ['meteor', 'atk'], seconds: 3 }, (r) => { out = r; });
     for (let i = 0; i < 12 * 60 && !out; i++) tick(STEP);
     const o = out as unknown as ReturnType<typeof dojoStats>;
     // 坠星斩 is taught by 老霍克, not cleared in this save
-    expect(o.moves.S).toBeUndefined(); expect(o.skipped).toBeGreaterThan(0); expect(o.moves.atk1.hits).toBeGreaterThan(0);
+    expect(o.moves.meteor).toBeUndefined(); expect(o.skipped).toBeGreaterThan(0); expect(o.moves.atk1.hits).toBeGreaterThan(0);
+  });
+
+  it('skips a skill learned but off the skill bar (BACKLOG 83)', () => {
+    fixSeed(3); startDojo('town', false); save.bar = ['rise', ...Array(13).fill(null)];
+    let out: ReturnType<typeof dojoStats> | null = null;
+    startRun({ seq: ['arc', 'atk'], seconds: 3 }, (r) => { out = r; });
+    for (let i = 0; i < 12 * 60 && !out; i++) tick(STEP);
+    const o = out as unknown as ReturnType<typeof dojoStats>;
+    expect(o.moves.arc).toBeUndefined(); expect(o.skipped).toBeGreaterThan(0); expect(o.moves.atk1.hits).toBeGreaterThan(0);
   });
 
   it('dash, air, back and wait steps are taken with real inputs', () => {

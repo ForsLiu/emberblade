@@ -6,7 +6,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { STEP } from '../../src/logic/consts';
 import { ARMOR_RED, ARMOR_YELLOW, INV_WHITE } from '../../src/logic/consts';
-import { clone, DEFAULT_DATA, BRANCH_IDS } from '../../src/logic/data';
+import { clone, DEFAULT_DATA } from '../../src/logic/data';
 import { game, W, save, newSave } from '../../src/logic/state';
 import { inp } from '../../src/logic/input';
 import { resetRun, tick } from '../../src/logic/flow';
@@ -136,8 +136,8 @@ describe('代价 and 转嫁', () => {
 
   it('裂骨斩 pays its `hp` share as 代价, the same number in ways.cost and branch.hpSpent', () => {
     save.branch = 'blood'; resetRun(); const h = W.hero!;
-    payHp(h, 'Q');
-    const st = runStats(); expect(st.ways.cost).toBe(Math.round(h.maxHp * W.D.branches.blood.skills.Q.hp!)); expect(st.branch.hpSpent).toBe(st.ways.cost);
+    payHp(h, 'cleave');
+    const st = runStats(); expect(st.ways.cost).toBe(Math.round(h.maxHp * W.D.skills.cleave.hp!)); expect(st.branch.hpSpent).toBe(st.ways.cost);
   });
 
   it('转嫁: a fixed number, no defense, no crit, no "deal more"', () => {
@@ -167,7 +167,6 @@ describe('the data: `ways` matches the fields (SPEC M3.5 4.)', () => {
     slam?: { mult: number }; circle?: { status: string; erupt: { mult?: number; pct?: number } }; detonate?: { mult?: number; pct?: number }; cut?: { mult?: number; pct?: number } };
   const all = (): S[] => [
     ...Object.values(W.D.moves as Record<string, S>), ...Object.values(W.D.skills as Record<string, S>),
-    ...BRANCH_IDS.flatMap((b) => Object.values(W.D.branches[b].skills as Record<string, S>).filter((s) => s.dur !== undefined)),
   ];
   const hitsOf = (s: S) => [...(s.hits ?? []), s.multi, s.wave, s.slam, s.circle?.erupt, s.detonate, s.cut].filter((x): x is { mult?: number; pct?: number } => !!x);
 

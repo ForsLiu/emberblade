@@ -10,7 +10,10 @@ import { bossOf, lastRoom, rooms } from '../logic/rooms';
 import { ui } from '../ui/uiState';
 import { cx, S, view } from './screen';
 import { $ } from '../ui/dom';
-import { learnedSkills, lvPass } from '../logic/absorb';
+import { learned, lvPass } from '../logic/absorb';
+import { barNow } from '../logic/skillbar';
+import type { SkillKey } from '../logic/data';
+import type { Hero } from '../logic/types';
 import { heroLv, maxLv, need, skillLv } from '../logic/level';
 import { heroName } from '../logic/story';
 import { branchName, skillSpec } from '../logic/branch';
@@ -63,25 +66,50 @@ export function drawHUD(): void {
   if (game.combo > 1) { const p = 1 + game.comboPop * 0.4; T(String(game.combo), view.w - 28, view.top + 96, 16 * p, '#ffd23f', 'right', 900); T(TXT.hudCombo, view.w - 26, view.top + 110, 6.5, '#ffb347', 'right', 800); }
   if (ui.touchMode) hudInfo.keyRects = {};
   else {
-    const ks = learnedSkills(), x0 = view.w / 2 - ks.length * 15.5 + 2, y0 = view.top + VH - 29;
     hudInfo.lvKeys = []; hudInfo.keys = {}; hudInfo.keyRects = {};
-    ks.forEach((k, i) => {
-      // only learned skills get a slot (BACKLOG 24); below the skill's level it is greyed with Lv in the corner (BACKLOG 61)
-      const sk = skillSpec(k); if (!sk) return; const x = x0 + i * 31, y = y0, low = !lvPass(k), lack = low || hero.mp < sk.mp, cd = hero.cds[k] || 0;
-      hudInfo.keyRects[k] = { x: view.left + x * view.css, y: view.topPx + y * view.css, w: 27 * view.css, h: 25 * view.css }; // the skill info's hover (BACKLOG 77)
-      R(x, y, 27, 25, 'rgba(11,8,16,.86)'); cx.strokeStyle = low ? '#3a3344' : lack ? '#7a3030' : '#5a4a6a'; cx.lineWidth = Math.max(1, S * 0.6); cx.strokeRect(x * S, y * S, 27 * S, 25 * S);
-      T(String(sk.name).slice(0, 3), x + 13.5, y + 11, 5.5, lack ? '#8f8296' : '#efe6d8', 'center', 800); T(k, x + 2.5, y + 4.5, 4.5, low ? '#8f8296' : '#ffb347', 'left', 900);
-      if (low) { T(fill(TXT.level.lv, { 等级: skillLv(k) }), x + 25, y + 21, 4.5, '#8f8296', 'right', 800); hudInfo.lvKeys.push(k); return; }
-      // the cost in the corner: MP in blue; a skill paid in HP shows the HP it takes in red instead of MP 0, both when it takes both (BACKLOG 76)
-      const hp = hpCost(hero, k), mpT = sk.mp || !hp ? String(sk.mp) : '', hpT = hp ? String(hp) : '';
-      if (mpT) T(mpT, x + 25, y + 21, 4.5, lack ? '#ff7a7a' : '#8ab4ff', 'right', 800);
-      if (hpT) T(hpT, mpT ? x + 2.5 : x + 25, y + 21, 4.5, HP_RED, mpT ? 'left' : 'right', 800);
-      const cdT = cdText(cd); hudInfo.keys[k] = { mp: mpT, hp: hpT, hpCol: hpT ? HP_RED : '', cd: cdT };
-      if (cd > 0) { const fr = clamp(cd / cdOf(sk.cd), 0, 1); R(x, y + 25 * (1 - fr), 27, 25 * fr, 'rgba(4,2,8,.7)'); T(cdT, x + 13.5, y + 13, 8, '#ffffff', 'center', 900); }
-    });
-    if (game.stats.t < 25) T(TXT.hudKeys, view.w / 2, view.top + VH - 36, 5, 'rgba(239,230,216,.78)', 'center', 700);
+    drawSkillBar(hero);
+    if (game.stats.t < 25) T(TXT.hudKeys, 7, view.top + VH - 8, 5, 'rgba(239,230,216,.78)', 'left', 700); // bottom left, clear of the skill bar (BACKLOG 83)
   }
 }
+
+/** Skill bar cells (docs/ART.md 技能栏): 20 px squares, Ctrl and Alt half as wide again, 2 px apart, 4 px off the bottom-right corner. */
+const CELL = 20, WIDE = 30, GAP = 2, EDGE = 4;
+const cellW = (i: number): number => (i >= 12 ? WIDE : CELL);
+
+/**
+ * The desktop skill bar (BACKLOG 83, docs/ART.md 技能栏): two rows of 7 at the bottom right (top Q W E R T Y Alt, bottom
+ * A S D F G H Ctrl). A cell shows its key top left, the first two characters of the skill's name in the middle, the cost
+ * bottom left and the cooldown seconds bottom right under a night-blue cover; an empty cell is only a frame; below the
+ * skill's level it is dimmed with Lv in the corner.
+ */
+function drawSkillBar(hero: Hero): void {
+  const B = W.D.skillbar, bar = barNow(), rowW = (r: number[]) => r.reduce((w, i) => w + cellW(i), 0) + GAP * (r.length - 1);
+  B.rows.forEach((row, ri) => {
+    let x = view.w - EDGE - rowW(row);
+    const y = view.top + VH - EDGE - CELL - (B.rows.length - 1 - ri) * (CELL + GAP);
+    for (const i of row) { skillCell(hero, i, bar[i] ?? null, x, y); x += cellW(i) + GAP; }
+  });
+}
+
+function skillCell(hero: Hero, i: number, k: SkillKey | null, x: number, y: number): void {
+  const w = cellW(i), sk = k && learned(k) ? skillSpec(k) : undefined, label = W.D.skillbar.labels[i] ?? '';
+  R(x, y, w, CELL, 'rgba(14,16,36,.86)');
+  if (!k || !sk) { frame(x, y, w, '#3a3344'); return; }
+  const low = !lvPass(k), lack = low || hero.mp < sk.mp, cd = hero.cds[k] || 0;
+  hudInfo.keyRects[k] = { x: view.left + x * view.css, y: view.topPx + y * view.css, w: w * view.css, h: CELL * view.css }; // the skill info's hover (BACKLOG 77)
+  frame(x, y, w, low ? '#3a3344' : lack ? '#7a3030' : '#8a7444');
+  T(label, x + 1.5, y + 3.5, 3.8, low ? '#8f8296' : '#ffb347', 'left', 900);
+  T(String(sk.name).slice(0, 2), x + w / 2, y + 10, 5.5, lack ? '#8f8296' : '#efe6d8', 'center', 800);
+  if (low) { T(fill(TXT.level.lv, { 等级: skillLv(k) }), x + w - 1.5, y + 17, 3.8, '#8f8296', 'right', 800); hudInfo.lvKeys.push(k); return; }
+  // the cost bottom left: MP in blue; a skill paid in HP shows the HP it takes in red instead of MP 0, both when it takes both (BACKLOG 76)
+  const hp = hpCost(hero, k), mpT = sk.mp || !hp ? String(sk.mp) : '', hpT = hp ? String(hp) : '';
+  if (mpT) T(mpT, x + 1.5, y + 17, 3.8, lack ? '#ff7a7a' : '#8ab4ff', 'left', 800);
+  if (hpT) T(hpT, mpT ? x + 1.5 + mpT.length * 2.4 + 1.5 : x + 1.5, y + 17, 3.8, HP_RED, 'left', 800);
+  const cdT = cdText(cd); hudInfo.keys[k] = { mp: mpT, hp: hpT, hpCol: hpT ? HP_RED : '', cd: cdT };
+  // the cooldown: a night-blue cover from the top, the seconds small in the bottom-right corner, clear of the name (Q62)
+  if (cd > 0) { const fr = clamp(cd / cdOf(sk.cd), 0, 1); R(x, y, w, CELL * fr, 'rgba(20,30,70,.62)'); T(cdT, x + w - 1.5, y + 17, 4.5, '#ffffff', 'right', 900); }
+}
+const frame = (x: number, y: number, w: number, col: string): void => { cx.strokeStyle = col; cx.lineWidth = Math.max(1, S * 0.5); cx.strokeRect(x * S, y * S, w * S, CELL * S); };
 
 /** HP costs on the skill keys (BACKLOG 76); the touch buttons use the same red in index.html. */
 const HP_RED = '#ff5a5a';

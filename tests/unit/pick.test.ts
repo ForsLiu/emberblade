@@ -1,7 +1,7 @@
 // BACKLOG 49b: 转职「三位师父」(下). Walking into the 训练场 door with no master yet opens the 拜师 panel (mode 'pick');
 // 再试试 steps back; picking (after the confirm, ui/pick.ts) saves the branch, changes the outfit with 0.8 s locked, the
-// master and the hero speak, the skill card lists Q and W; trying stops and the door leads to 落星镇. 发条矿场 is locked
-// until a master is picked. An old save (all five cleared, no branch) learns only Q and W (E, R are cancelled in M3).
+// master and the hero speak, the skill card lists the branch's two skills; trying stops and the door leads to 落星镇. 发条矿场 is locked
+// until a master is picked. An old save (all five cleared, no branch) learns only the branch's two skills.
 import { describe, it, expect, beforeEach } from 'vitest';
 import { STEP, ROOM } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA, type SkillKey } from '../../src/logic/data';
@@ -10,7 +10,7 @@ import { inp, keys, press } from '../../src/logic/input';
 import { startTrain, tick } from '../../src/logic/flow';
 import { fixSeed } from '../../src/logic/rng';
 import { heroLocked, knows } from '../../src/logic/absorb';
-import { lookBranch, skillSpec } from '../../src/logic/branch';
+import { lookBranch } from '../../src/logic/branch';
 import { masterGate, needsMaster, unlocked } from '../../src/logic/rooms';
 import { pickBack, pickMaster, pickSkills, trainData } from '../../src/logic/train';
 import { guideKey } from '../../src/logic/town';
@@ -98,13 +98,13 @@ describe('picking a master', () => {
     expect(lookBranch()).toBe('blood'); // the outfit changes now
     expect(game.mode).toBe('play'); expect(heroLocked()).toBe(true);
     expect(said()).toEqual(['m3.pick.ulf', 'm3.reply']);
-    expect(game.card?.keys).toEqual(['Q', 'W']);
+    expect(game.card?.keys).toEqual(['cleave', 'bloodRush']);
     const x = hero().x; keys.ArrowLeft = true; run(0.7); keys.ArrowLeft = false;
     expect(hero().x).toBe(x); // cannot move during the change of outfit
     run(0.2); expect(heroLocked()).toBe(false);
     expect(runStats().maxLock).toBeGreaterThan(0.7); expect(runStats().maxLock).toBeLessThanOrEqual(1);
-    expect(knows('Q')).toBe(true); expect(knows('W')).toBe(true);
-    expect(cast('Q')).toBe('Q');
+    expect(knows('cleave')).toBe(true); expect(knows('bloodRush')).toBe(true);
+    expect(cast('cleave')).toBe('cleave');
   });
 
   it('after picking nobody else can be tried, and the door leads to 落星镇 with the branch kept', () => {
@@ -142,14 +142,15 @@ describe('picking a master', () => {
     expect(save.branch).toBe('rune'); expect(game.train!.near).toBeNull(); expect(hero().hp).toBe(hero().maxHp);
   });
 
-  it('an old save (all five cleared, no branch) learns only Q and W: E and R do not cast', () => {
+  it('an old save (all five cleared, no branch) learns only the branch\'s two: the other branches\' do not cast', () => {
     fresh(5, { finished: true });
     walkIntoDoor(); pickMaster('blood'); run(1);
-    expect(game.card?.keys).toEqual(['Q', 'W']);
-    for (const k of ['E', 'R', 'T', 'G'] as const) { expect(knows(k)).toBe(false); expect(cast(k)).toBeNull(); }
-    expect(cast('W')).toBe('W');
-    // 大工头 and 鲍尔 still name E and R, which have no effect in M3: their first clears teach nothing
-    expect(W.D.bosses.foreman.skill).toBe('E'); expect(W.D.bosses.baul.skill).toBe('R');
-    expect(skillSpec('E')).toBeUndefined(); expect(skillSpec('R')).toBeUndefined();
+    expect(game.card?.keys).toEqual(['cleave', 'bloodRush']);
+    for (const k of ['iceCircle', 'requiem', 'draw', 'rift']) { expect(knows(k)).toBe(false); expect(cast(k)).toBeNull(); }
+    expect(cast('bloodRush')).toBe('bloodRush');
+    // the skill bar is laid out again (整理, BACKLOG 83): the four common skills, then the branch's two
+    expect(save.bar).toEqual(['rise', 'meteor', 'spin', 'arc', 'cleave', 'bloodRush', ...Array(8).fill(null)]);
+    // 大工头 and 鲍尔 teach nothing until BACKLOG 85
+    expect(W.D.bosses.foreman.skill).toBeNull(); expect(W.D.bosses.baul.skill).toBeNull();
   });
 });

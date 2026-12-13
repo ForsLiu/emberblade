@@ -67,7 +67,7 @@ describe('老霍克: first clear lights him up', () => {
     expect(who.slice(-2)).toEqual(['boss', 'hero']);
     expect(coreAt).toBeGreaterThan(litAt); // the core comes after the lines
     expect(leaveAt).toBeGreaterThan(coreAt);
-    expect(game.card?.key ?? game.learned).toBe('S');
+    expect(game.card?.key ?? game.learned).toBe('meteor');
     const x0 = b.x; run(1); expect(b.x).toBeGreaterThan(x0); // walking right
     run(30, () => { if (!W.ents.includes(b)) return; expect(b.end).toBe('leave'); });
     expect(W.ents.includes(b)).toBe(false); // out of the room and gone

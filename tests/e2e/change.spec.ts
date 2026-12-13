@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { collectErrors, openGame, pickMaster, SHOTS, VIEWPORTS } from './helpers';
+import { collectErrors, openGame, pickMaster, SHOTS, VIEWPORTS, pressSkill } from './helpers';
 
 // BACKLOG 79: the test stage (data/hero.json test). Without ?dev, 落星镇 shows 修炼场 and 转职. A save that cleared 灰烬林
 // picks 血刃 in the 训练场 with the real buttons (the confirm now says the test-stage line); back in 落星镇 the 修炼场
@@ -45,7 +45,7 @@ for (const [tag, vp] of [['d', VIEWPORTS.desktop], ['l', VIEWPORTS.landscape], [
     if (!tap) {
       // BACKLOG 80: skill names on different cards show their info at one place beside the panel, top edges lined up
       const spots: string[] = [];
-      for (const sel of ['#chCards [data-tip="Q@rune"]', '#chCards [data-tip="Q@saint"]']) {
+      for (const sel of ['#chCards [data-tip="iceCircle@rune"]', '#chCards [data-tip="draw@saint"]']) {
         await page.hover(sel);
         await expect.poll(() => page.evaluate(() => window.__game.tip.b)).toBe(sel.includes('rune') ? 'rune' : 'saint');
         const q = await page.evaluate(() => { const b = window.__game.tip.box, p = document.querySelector('#ovChange .panel')!.getBoundingClientRect(); return { b, top: p.top }; });
@@ -63,11 +63,11 @@ for (const [tag, vp] of [['d', VIEWPORTS.desktop], ['l', VIEWPORTS.landscape], [
     await expect(page.locator('#townNote')).toHaveText('学会：冰魂阵、镇魂斩');
     await page.screenshot({ path: `${SHOTS}/${tag}_change_done.png` });
 
-    // the 修炼场: Q is 冰魂阵
+    // the 修炼场: 冰魂阵 on the bar (整理 after the change, BACKLOG 83)
     await press(page, '#ovTown button[data-act="dojo"]', tap);
     await expect.poll(() => page.evaluate(() => window.__game.state().dojo?.from)).toBe('town');
     await page.waitForTimeout(300);
-    if (tap) await page.locator('[data-a="Q"]').tap(); else await page.keyboard.press('KeyQ');
+    await pressSkill(page, 'iceCircle', tap);
     await expect.poll(() => page.evaluate(() => window.__game.state().circles.length), { timeout: 5_000 }).toBeGreaterThan(0);
     await page.waitForTimeout(300);
     await page.screenshot({ path: `${SHOTS}/${tag}_change_dojo_rune.png` });

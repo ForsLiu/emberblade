@@ -42,7 +42,7 @@ export interface Game {
   loot: number[];
   lastNote: number;
   /** BACKLOG 24: the star core scene, the skill card on screen, the skill absorbed this run, its first cast still to come, that cast playing slowed. */
-  absorb: Absorb | null; card: { key: SkillKey; t: number; keys?: SkillKey[] } | null; learned: SkillKey | null; trial: SkillKey | null; trialSlow: SkillKey | null;
+  absorb: Absorb | null; card: { key: SkillKey; t: number; keys?: SkillKey[]; full?: boolean } | null; learned: SkillKey | null; trial: SkillKey | null; trialSlow: SkillKey | null;
   /** BACKLOG 25: speech bubbles, the first one on screen and the rest queued. */
   talk: Bubble[];
   /** BACKLOG 34: the hero's HP and MP on entering the current room (回到落座之前 puts them back). */
@@ -110,7 +110,9 @@ export interface Save { gold: number; bag: BagEntry[]; worn: Worn; cleared: numb
   /** Materials by grade (铁屑, 精铁, 星铁, 星晶, 星砂; BACKLOG 70), no cap. */
   mats: number[];
   /** 回购 (BACKLOG 70): the last pieces sold or broken down, newest first. */
-  buyback: Sold[] }
+  buyback: Sold[];
+  /** The 14-slot skill bar (BACKLOG 83, logic/skillbar.ts): a skill id or null per slot; empty on a fresh or old save until fixSave lays it out. */
+  bar: (SkillKey | null)[] }
 /**
  * A piece sold or broken down (BACKLOG 70): the bag entry as it was (enhance level, fails, lock), the bag index it left
  * from (buying it back puts it there again), and what it fetched: `gold` (sold, `n` 0), or `mat` (grade) × `n` materials (broken down, `gold` 0).
@@ -122,7 +124,7 @@ export interface Sold { e: BagEntry; at: number; gold: number; mat: number; n: n
  */
 export interface Flags { rescued: Record<string, true>; cage_broken: boolean; sat_down: boolean; invitation: 'cut' | 'kept' | null; seen: string[] }
 /** A fresh save: only 守灯人的旧剑, worn. */
-export const newSave = (): Save => ({ gold: 0, bag: [{ id: 0, lv: 0, fails: 0, new: false, lock: false }], worn: { ...noWorn(), weapon: 0 }, cleared: 0, best: '', mute: false, forgot: [], forgotLog: [], started: false, finished: false, name: '', cls: 'swordsman', branch: null, lv: 1, exp: 0, mats: [0, 0, 0, 0, 0], buyback: [], flags: { rescued: {}, cage_broken: false, sat_down: false, invitation: null, seen: [] } });
+export const newSave = (): Save => ({ gold: 0, bag: [{ id: 0, lv: 0, fails: 0, new: false, lock: false }], worn: { ...noWorn(), weapon: 0 }, cleared: 0, best: '', mute: false, forgot: [], forgotLog: [], started: false, finished: false, name: '', cls: 'swordsman', branch: null, lv: 1, exp: 0, mats: [0, 0, 0, 0, 0], buyback: [], bar: [], flags: { rescued: {}, cage_broken: false, sat_down: false, invitation: null, seen: [] } });
 export const save: Save = newSave();
 
 export type SfxName = 'lvup' | 'swing' | 'heavy' | 'hit' | 'crit' | 'hurt' | 'jump' | 'land' | 'skill' | 'boom' | 'slam' | 'coin' | 'pick' | 'equip' | 'clear' | 'fail' | 'roar' | 'brk';

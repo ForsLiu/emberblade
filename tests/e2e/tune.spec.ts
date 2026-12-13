@@ -41,13 +41,13 @@ test('desktop: tuning panel, debug tools, save / reset, editor rebuild', async (
   await openGame(page, '?dev');
   await enterDungeon(page);
   // 旋刃 (D) is used below: as if 黑泥洼 and 旧矿坑 were cleared (BACKLOG 24, skills unlock by first clears)
-  await page.evaluate(() => { window.__game.save.cleared = 2; window.__game.save.lv = 9; });
+  await page.evaluate(() => { window.__game.save.cleared = 2; window.__game.save.lv = 9; window.__game.bar('tidy'); }); // 整理 puts 旋刃 on D (BACKLOG 83)
   await expect.poll(() => ember(page, () => window.__game.game.mode)).toBe('play');
   await page.waitForTimeout(1200);
 
   const stageW = () => page.evaluate(() => document.getElementById('stage')!.getBoundingClientRect().width);
   const w0 = await stageW();
-  await page.keyboard.press('t');
+  await page.keyboard.press('Shift+KeyT'); // T is a skill key since BACKLOG 83
   await expect(page.locator('#tune')).toBeVisible();
   const st = await page.evaluate(() => ({
     hidden: (document.getElementById('tune') as HTMLElement).hidden,
@@ -94,14 +94,14 @@ test('desktop: tuning panel, debug tools, save / reset, editor rebuild', async (
 
   // move selector
   const subs = () => page.evaluate(() => [...document.querySelectorAll('#tMoveRows .ts')].map((x) => x.textContent));
-  await page.selectOption('#tMove', 'D');
+  await page.selectOption('#tMove', 'spin');
   expect(await subs(), 'D rows show multi-hit section').toContain('多段判定');
   await setSlider(page, '#tMoveRows', '多段间隔', 0.2);
-  expect(await ember(page, () => window.__game.D.skills.D.multi.every), 'multi interval slider writes data').toBeCloseTo(0.2, 9);
-  await page.selectOption('#tMove', 'S');
+  expect(await ember(page, () => window.__game.D.skills.spin.multi.every), 'multi interval slider writes data').toBeCloseTo(0.2, 9);
+  await page.selectOption('#tMove', 'meteor');
   expect(await subs(), 'S rows show slam').toContain('落地冲击');
   expect(await subs(), 'S rows show nested wave').toContain('弧光 / 冲击波');
-  expect(await page.evaluate(() => document.querySelector('#tMoveRows .tc input') !== null), 'armor checkbox present for S').toBe(true);
+  expect(await page.evaluate(() => document.querySelector('#tMoveRows .tc input') !== null), 'armor checkbox present for 坠星斩').toBe(true);
 
   // monster selector, live atk
   await page.selectOption('#tMon', 'slime');
@@ -115,7 +115,7 @@ test('desktop: tuning panel, debug tools, save / reset, editor rebuild', async (
   expect(await ember(page, () => window.__game.D.monsters.slime.speed), 'monster speed slider').toBe(100);
 
   // hitboxes, slow-mo, freeze, step
-  await page.keyboard.press('h'); await page.waitForTimeout(50);
+  await page.keyboard.press('Shift+KeyH'); await page.waitForTimeout(50);
   expect(await ember(page, () => window.__game.game.showBoxes), 'H toggles boxes').toBe(true);
   await expect(page.locator('#tBoxes'), 'H syncs checkbox').toBeChecked();
   await page.click('label:has(#tFree)'); await page.click('label:has(#tFollow)'); await page.click('label:has(#tSlow)');
@@ -132,7 +132,7 @@ test('desktop: tuning panel, debug tools, save / reset, editor rebuild', async (
   const t0 = await clocks(); await page.waitForTimeout(300);
   const t1 = await clocks();
   expect(t1, 'freeze stops time').toEqual(t0);
-  expect(await page.inputValue('#tMove'), 'follow switches selector to D').toBe('D');
+  expect(await page.inputValue('#tMove'), 'follow switches selector to 旋刃').toBe('spin');
   await page.screenshot({ path: `${SHOTS}/t_frozen.png` });
   await page.click('#tStep'); await page.waitForTimeout(120);
   const t2 = await clocks();
@@ -155,9 +155,9 @@ test('desktop: tuning panel, debug tools, save / reset, editor rebuild', async (
   expect(await ember(page, () => !window.__game.hero.dead && window.__game.hero.hp === window.__game.hero.maxHp),
     'god mode survives a lethal hit').toBe(true);
   await page.click('label:has(#tGod)');
-  await page.evaluate(() => { window.__game.hero.mp = 0; window.__game.hero.cds.A = 5; });
+  await page.evaluate(() => { window.__game.hero.mp = 0; window.__game.hero.cds.rise = 5; });
   await page.waitForTimeout(80);
-  expect(await ember(page, () => window.__game.hero.mp === window.__game.hero.maxMp && window.__game.hero.cds.A === 0),
+  expect(await ember(page, () => window.__game.hero.mp === window.__game.hero.maxMp && window.__game.hero.cds.rise === 0),
     'free skills refill MP and cooldowns').toBe(true);
 
   // save / copy / reset

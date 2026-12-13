@@ -15,7 +15,8 @@ afterEach(() => { delete (globalThis as { localStorage?: unknown }).localStorage
 
 /** A save from before BACKLOG 60, well into the game. */
 function oldSave(): Save {
-  return { ...newSave(), gold: 1234, bag: [{ id: 0, lv: 3, fails: 1 }, { id: 4, lv: 0, fails: 0 }], worn: { ...noWorn(), weapon: 0, top: 1 }, cleared: 3, best: 'A', mute: true,
+  const { bar: _, ...fresh } = newSave(); // no skill bar before BACKLOG 83
+  return { ...fresh as Save, gold: 1234, bag: [{ id: 0, lv: 3, fails: 1 }, { id: 4, lv: 0, fails: 0 }], worn: { ...noWorn(), weapon: 0, top: 1 }, cleared: 3, best: 'A', mute: true,
     forgot: [1, 4], forgotLog: [4, 1, 4], started: true, finished: false, name: '阿星', cls: 'swordsman', branch: 'rune',
     flags: { rescued: { hock: true, bruno: true, tilly: true, harold: true }, cage_broken: true, sat_down: false, invitation: null, seen: ['d1.hock', 'town.d3'] } };
 }
@@ -29,7 +30,8 @@ describe('old save', () => {
     expect(roster.cur).toBe(0);
     expect(roster.data.slots[0]).toEqual(old);
     // the live save is repaired: every old piece gets new and lock false (BACKLOG 66)
-    const fixed = { ...old, bag: old.bag.map((b) => ({ ...b, new: false, lock: false })) };
+    // and gets a skill bar (BACKLOG 83): 整理 lays out what a 灵阵师 with three first clears knows
+    const fixed = { ...old, bag: old.bag.map((b) => ({ ...b, new: false, lock: false })), bar: ['rise', 'meteor', 'spin', 'arc', 'iceCircle', 'requiem', ...Array(8).fill(null)] };
     expect({ ...save }).toEqual(fixed);
     expect(roster.data.slots.slice(1).every((s) => s === null)).toBe(true);
     expect(roster.data.mute).toBe(true);

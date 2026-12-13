@@ -1,10 +1,10 @@
 import { test, expect, type Page } from '@playwright/test';
 import { collectErrors, newMobilePage, openGame, SHOTS, VIEWPORTS } from './helpers';
 
-// BACKLOG 44: the touch pad with all ten skill keys. The branch skills have no effect data yet (BACKLOG 46–58), so the
-// test stores edited game data (the same way 修改数据 does) where every branch skill borrows 弧光斩's move under its own
-// name; then ?dev&dojo&learn=all&branch=blood shows A S D F and Q W E R T G. They must not overlap each other, stay on
-// screen and keep clear of the joystick, the menu buttons and the boss bar.
+// BACKLOG 44, 83: the touch pad with ten skill buttons (the most chapter 1 has; two pages of 7 come in BACKLOG 84). A
+// branch has six skills of its own in M3.6, two of them made by now, so the test stores edited game data (the same way
+// 修改数据 does) that counts the other branches' four as 血刃's; then ?dev&dojo&learn=all&branch=blood lays all ten on the bar.
+// They must not overlap each other, stay on screen and keep clear of the joystick, the menu buttons and the boss bar.
 
 type Rect = { x: number; y: number; w: number; h: number };
 const overlap = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
@@ -12,15 +12,12 @@ const overlap = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y 
 const circlesMeet = (a: Rect, b: Rect) => Math.hypot(a.x + a.w / 2 - b.x - b.w / 2, a.y + a.h / 2 - b.y - b.h / 2) < (a.w + b.w) / 2;
 const DATA_KEY = 'ember-trial-data';
 
-/** Every branch skill gets an effect (弧光斩's move); stored before the page loads. */
+/** The other branches' four skills count as 血刃's (stored before the page loads), so 血刃 has ten. */
 async function fakeBranchData(page: Page): Promise<void> {
   await page.evaluate((key) => {
-    const D = window.__game.D, out: Record<string, { skills: Record<string, unknown> }> = {};
-    for (const b of Object.keys(D.branches)) {
-      out[b] = { skills: {} };
-      for (const k of ['Q', 'W', 'E', 'R', 'T', 'G']) out[b].skills[k] = { ...JSON.parse(JSON.stringify(D.skills.F)), name: D.branches[b].skills[k].name, armor: false, inv: null };
-    }
-    localStorage.setItem(key, JSON.stringify({ branches: out }));
+    const out: Record<string, { school: string }> = {};
+    for (const k of ['iceCircle', 'requiem', 'draw', 'rift']) out[k] = { school: 'blood' };
+    localStorage.setItem(key, JSON.stringify({ skills: out }));
   }, DATA_KEY);
 }
 
@@ -45,16 +42,18 @@ for (const [tag, vp] of [['l', VIEWPORTS.landscape], ['p', VIEWPORTS.portrait]] 
     // the first touch turns on touch mode
     await page.touchscreen.tap(vp.width * 0.25, vp.height * 0.3);
     await expect.poll(() => page.evaluate(() => document.body.classList.contains('touch'))).toBe(true);
-    await expect.poll(() => page.evaluate(() => window.__game.state().skills)).toEqual(['A', 'S', 'D', 'F', 'Q', 'W', 'E', 'R', 'T', 'G']);
+    const TEN = ['rise', 'meteor', 'spin', 'arc', 'cleave', 'iceCircle', 'draw', 'bloodRush', 'requiem', 'rift'];
+    await expect.poll(() => page.evaluate(() => window.__game.state().bar.filter(Boolean))).toEqual(TEN);
     // a boss-size post in focus, so the boss bar is drawn; the game frozen so nothing moves
     await page.evaluate(() => { const E = window.__game; E.dojo.set({ post: { size: 'boss' } }); E.game.focus = E.ents.find((e: { kind: string }) => e.kind === 'post'); });
     await expect.poll(() => page.evaluate(() => !!window.__game.bossBar)).toBe(true);
     await page.evaluate(() => { window.__game.game.frozen = true; });
 
     const skills = await rects(page, '#btns .b[data-k]');
-    expect(skills.map((b) => b.k)).toEqual(['A', 'S', 'D', 'F', 'Q', 'W', 'E', 'R', 'T', 'G']);
-    // names: the first two characters of the branch's skills
-    expect(skills.slice(4).map((b) => b.text)).toEqual(['裂骨', '饮血', '狂吼', '血雾', '血誓', '断头']);
+    expect(skills.map((b) => b.k)).toEqual(TEN);
+    // names: the first two characters of the skills; the small label is the slot's key
+    expect(skills.slice(4).map((b) => b.text)).toEqual(['裂骨', '冰魂', '瞬刃', '饮血', '镇魂', '裂空']);
+    expect(await page.evaluate(() => [...document.querySelectorAll('#btns .b[data-k] small')].map((e) => e.textContent))).toEqual(['A', 'S', 'D', 'F', 'G', 'H', 'Q', 'W', 'E', 'R']);
     const all = await rects(page, '#btns .b');
     for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) expect(circlesMeet(all[i], all[j]), `${all[i].k} and ${all[j].k} overlap`).toBe(false);
     for (const b of all) {
@@ -72,35 +71,39 @@ for (const [tag, vp] of [['l', VIEWPORTS.landscape], ['p', VIEWPORTS.portrait]] 
     }
     await page.screenshot({ path: `${SHOTS}/${tag}_branch_pad.png` });
 
-    // a real tap on Q casts 裂骨斩's (borrowed) move
+    // a real tap on 裂骨斩's button casts it
     await page.evaluate(() => { window.__game.game.frozen = false; });
-    const q = skills.find((b) => b.k === 'Q')!;
+    const q = skills.find((b) => b.k === 'cleave')!;
     await page.touchscreen.tap(q.x + q.w / 2, q.y + q.h / 2);
-    await expect.poll(() => page.evaluate(() => window.__game.stats().moves.Q?.uses ?? 0)).toBeGreaterThan(0);
+    await expect.poll(() => page.evaluate(() => window.__game.stats().moves.cleave?.uses ?? 0)).toBeGreaterThan(0);
     expect(errors).toEqual([]);
     await ctx.close();
   });
 }
 
-test('d: the HUD writes the branch next to the name; T casts only when learned, else opens the tuning panel', async ({ page }) => {
+test('d: the HUD writes the branch next to the name; T casts what sits in its slot, Shift+T opens the tuning panel', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS.desktop);
   const errors = collectErrors(page, 'd ');
   await openGame(page);
-  await fakeBranchData(page);
   await openDojo(page, '?dev&dojo&learn=all&branch=saint');
-  await expect.poll(() => page.evaluate(() => window.__game.state().skills)).toContain('T');
+  await expect.poll(() => page.evaluate(() => window.__game.state().skills)).toContain('rift');
+  // BACKLOG 83: T is only a skill key (Q48's rule is gone): an empty T slot does nothing, 裂空波 put there casts
+  await page.keyboard.press('KeyT'); await page.waitForTimeout(150);
+  await expect(page.locator('#tune')).toBeHidden();
+  expect(await page.evaluate(() => window.__game.hero.mkey)).toBeNull();
+  await page.evaluate(() => { const b = window.__game.bar(); b[10] = 'rift'; b[b.indexOf('rift')] = null; window.__game.bar(b.map((k: string | null, i: number) => (i === 10 ? 'rift' : k))); });
   await page.keyboard.press('KeyT');
-  await expect.poll(() => page.evaluate(() => window.__game.stats().moves.T?.uses ?? 0)).toBeGreaterThan(0);
+  await expect.poll(() => page.evaluate(() => window.__game.stats().moves.rift?.uses ?? 0)).toBeGreaterThan(0);
   await expect(page.locator('#tune')).toBeHidden();
   await page.keyboard.press('Shift+KeyT');
   await expect(page.locator('#tune')).toBeVisible();
   await page.keyboard.press('Shift+KeyT');
   await expect(page.locator('#tune')).toBeHidden();
   await page.screenshot({ path: `${SHOTS}/d_branch_hud.png` });
-  // 没转职 from the panel: no branch keys, T opens the tuning panel again
+  // 没转职 from the panel: no branch skills; T still does not open the tuning panel
   await page.selectOption('#dkBranch', '');
-  await expect.poll(() => page.evaluate(() => window.__game.state().skills)).toEqual(['A', 'S', 'D', 'F']);
-  await page.keyboard.press('KeyT');
-  await expect(page.locator('#tune')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.__game.state().skills)).toEqual(['rise', 'meteor', 'spin', 'arc']);
+  await page.keyboard.press('KeyT'); await page.waitForTimeout(150);
+  await expect(page.locator('#tune')).toBeHidden();
   expect(errors).toEqual([]);
 });

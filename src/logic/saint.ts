@@ -6,9 +6,9 @@ import { game, save, W } from './state';
 import { burst } from './fx';
 import { hitTarget } from './combat';
 import { spawnWaveP } from './projectiles';
-import { branchData, branchSkill, isBranchKey, isSkillKey } from './branch';
+import { branchData, isBranchKey, isSkillKey, skillSpec } from './branch';
 import { branchTally } from './stats';
-import type { Blade, BranchSkill, MoveSpec, WaveSpec } from './data';
+import type { Blade, SkillSpec, MoveSpec, WaveSpec } from './data';
 import type { Hero } from './types';
 
 /** A move with 弧光斩's waves swapped for a sword's (弯刀 two small ones, 短剑 one thrust). */
@@ -36,7 +36,7 @@ export function resetSaint(): void { Object.assign(S, { blade: '大剑', chain: 
 /** Move `key` as the hero does it with the sword in hand: the attack chain and 弧光斩 take the sword's data. */
 export function bladeMove(key: string, d: MoveSpec): BladeMove {
   const set = core()?.blades?.[S.blade]; if (!set) return d;
-  if (key === 'F') return set.F ? { ...d, wave: undefined, waves: set.F.waves } : d;
+  if (key === 'arc') return set.arc ? { ...d, wave: undefined, waves: set.arc.waves } : d;
   const o = key === 'atk1' || key === 'atk2' || key === 'atk3' || key === 'dash' ? set[key] : undefined;
   return o ? { ...d, ...o } : d;
 }
@@ -54,9 +54,9 @@ export function saintCast(h: Hero, k: string): void {
   if (k !== S.last && (S.last === null || game.atime - S.lastT <= C.chain.gap)) { S.born.push(game.atime); S.chain = S.born.length; }
   S.last = k; S.lastT = game.atime; S.at[k] = S.chain;
   branchTally.maxChain = Math.max(branchTally.maxChain, S.chain);
-  const b = isBranchKey(k) ? branchSkill(k)?.blade : undefined;
+  const b = skillSpec(k)?.blade;
   if (b && b !== S.blade) { S.blade = b; S.flash = game.atime + 0.25; branchTally.switches++; }
-  if (k === 'Q') S.cutFrom = h.x;
+  if (skillSpec(k)?.cut) S.cutFrom = h.x;
 }
 
 /** 连斩心得's "deal more" share on a hit from move `key`: skills only, by the stacks at that cast (the attack chain gets none). */
@@ -66,7 +66,7 @@ export function chainUp(key: string | null | undefined): number {
 }
 
 /** 瞬刃's cut: every enemy between where the dash started and where the hero is now, within `depth` of the row. */
-function cutThrough(h: Hero, k: string, c: NonNullable<ReturnType<typeof branchSkill>>['cut'] & object): void {
+function cutThrough(h: Hero, k: string, c: NonNullable<SkillSpec['cut']>): void {
   const lo = Math.min(S.cutFrom, h.x), hi = Math.max(S.cutFrom, h.x);
   for (const m of W.ents) {
     if (m.dead || inert(m.kind) || Math.abs(m.y - h.y) > c.depth || m.x + m.w / 2 < lo || m.x - m.w / 2 > hi) continue;
@@ -86,7 +86,7 @@ export function saintMove(h: Hero, t: number): void {
   const ws = (h.move as BladeMove).waves;
   if (ws) ws.forEach((w, i) => { if (!h.hitDone.has(WAVE0 - i) && t >= w.t) { h.hitDone.add(WAVE0 - i); spawnWaveP(h, w, S.blade === '短剑' ? 'thrust' : 'small'); } });
   if (!isBranchKey(k)) return;
-  const c = (h.move as BranchSkill).cut; if (!c) return; // the move as cast: its cut's depth is at the skill range (BACKLOG 67)
+  const c = (h.move as SkillSpec).cut; if (!c) return; // the move as cast: its cut's depth is at the skill range (BACKLOG 67)
   const L = h.move.lunge;
   // the hero is a thin white-gold line while the dash lasts
   if (L && t >= L[0] && t <= L[1] + 0.02) W.parts.push({ t: 'streak', x: S.cutFrom, y: h.y, z: h.z + 22, x1: h.x, life: 0.18, max: 0.18, col: STAR });

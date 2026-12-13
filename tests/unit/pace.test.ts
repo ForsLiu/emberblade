@@ -73,17 +73,17 @@ describe('attack speed', () => {
   });
 
   it('旋刃 (aspd) runs on attack speed after 出手, 挑天斩 does not', () => {
-    const D = W.D.skills.D, A = W.D.skills.A;
+    const D = W.D.skills.spin, A = W.D.skills.rise;
     fresh(null, { aspd: 1 });
     const c = castAt(D); // 出手 at cast speed (none here), the rest at attack speed
-    expect(Math.abs(timeline('D').end - (c + (D.dur - c) / 2))).toBeLessThanOrEqual(STEP * 1.5);
-    expect(Math.abs(timeline('A').end - A.dur)).toBeLessThanOrEqual(STEP * 1.5);
+    expect(Math.abs(timeline('spin').end - (c + (D.dur - c) / 2))).toBeLessThanOrEqual(STEP * 1.5);
+    expect(Math.abs(timeline('rise').end - A.dur)).toBeLessThanOrEqual(STEP * 1.5);
   });
 
   it('a multi-hit skill lands as many ticks at +300 % and +1000 %', () => {
     const ticks = (aspd: number): number => {
-      fresh(null, { aspd }); const m = dummy(hero().x + 15); hero().inv = 99; begin('D'); let n = 0;
-      while (hero().mkey === 'D' && n < 600) { m.x = hero().x + 15; m.y = hero().y; m.z = 0; m.state = 'idle'; updateHero(hero(), STEP); n++; }
+      fresh(null, { aspd }); const m = dummy(hero().x + 15); hero().inv = 99; begin('spin'); let n = 0;
+      while (hero().mkey === 'spin' && n < 600) { m.x = hero().x + 15; m.y = hero().y; m.z = 0; m.state = 'idle'; updateHero(hero(), STEP); n++; }
       return m.maxHp - m.hp; // the same damage per tick at any speed
     };
     const base = ticks(0);
@@ -100,16 +100,16 @@ describe('attack speed', () => {
     };
     fresh(null, { aspd: 0.5, cspd: 0.5 });
     const foe = dummy(hero().x + 30); foe.atk = 1;
-    begin('D'); // 旋刃: armor the whole move
+    begin('spin'); // 旋刃: armor the whole move
     let frames = 0;
-    while (hero().mkey === 'D') { expect(struck(foe)).toEqual({ st: 'armor', hurt: false }); updateHero(hero(), STEP); frames++; }
-    expect(frames * STEP).toBeLessThan(W.D.skills.D.dur / 1.4);
+    while (hero().mkey === 'spin') { expect(struck(foe)).toEqual({ st: 'armor', hurt: false }); updateHero(hero(), STEP); frames++; }
+    expect(frames * STEP).toBeLessThan(W.D.skills.spin.dur / 1.4);
     // 裂骨斩's armor window [0, 0.24] at cast speed +50 % ends before 0.24 s of real time; inside: armor, after: a hit staggers
-    fresh('blood', { aspd: 0.5, cspd: 0.5 }); const foe2 = dummy(hero().x + 30); foe2.atk = 1; begin('Q');
-    const end = realTime('Q', W.D.branches.blood.skills.Q as never, 0.24, heroSpeeds());
+    fresh('blood', { aspd: 0.5, cspd: 0.5 }); const foe2 = dummy(hero().x + 30); foe2.atk = 1; begin('cleave');
+    const end = realTime('cleave', W.D.skills.cleave as never, 0.24, heroSpeeds());
     expect(end).toBeLessThan(0.24);
     let t = 0, inside = 0, after = 0;
-    while (hero().mkey === 'Q') {
+    while (hero().mkey === 'cleave') {
       updateHero(hero(), STEP); t += STEP;
       const r = struck(foe2);
       if (t < end - STEP) { expect(r).toEqual({ st: 'armor', hurt: false }); inside++; }
@@ -125,7 +125,7 @@ describe('attack speed', () => {
       for (let i = 0; i < 120; i++) tick(STEP);
       return hero().x - x0;
     };
-    for (const [b, k] of [[null, 'dash'], [null, 'atk1'], [null, 'S'], ['saint', 'Q'], ['blood', 'W']] as const) {
+    for (const [b, k] of [[null, 'dash'], [null, 'atk1'], [null, 'meteor'], ['saint', 'draw'], ['blood', 'bloodRush']] as const) {
       const base = ground(b, k, 0);
       expect(base, k).toBeGreaterThan(5);
       // a split frame lands the lunge's start and end on a finer grid of move time than whole frames: each edge up to half
@@ -139,12 +139,12 @@ describe('attack speed', () => {
 describe('旋刃 turned while spinning (prototype order)', () => {
   it('the frame the way held turns, the tick already strikes the new way (at any speed)', () => {
     for (const all of [0, 3]) {
-      fresh(null, { aspd: all, cspd: all }); hero().inv = 99; begin('D');
-      const box = W.D.skills.D.multi!.box, h = hero();
+      fresh(null, { aspd: all, cspd: all }); hero().inv = 99; begin('spin');
+      const box = W.D.skills.spin.multi!.box, h = hero();
       // just past the back edge when facing right, inside the front edge once facing left
       const m = dummy(h.x - box[1] - m0w() / 2 + 1); m.y = h.y;
       // run up to the frame whose clock reaches the first tick, and turn on that very frame
-      const from = W.D.skills.D.multi!.from, rate = 1 + all;
+      const from = W.D.skills.spin.multi!.from, rate = 1 + all;
       while (h.mt + STEP * rate < from - 1e-9) updateHero(h, STEP);
       expect(m.hp).toBe(m.maxHp);
       inp.ax = -1; updateHero(h, STEP); inp.ax = 0;
@@ -155,19 +155,19 @@ describe('旋刃 turned while spinning (prototype order)', () => {
 
 describe('cast speed', () => {
   it('+100 %: only the part before 出手 is shorter (挑天斩)', () => {
-    const A = W.D.skills.A, c = castAt(A);
+    const A = W.D.skills.rise, c = castAt(A);
     expect(c).toBe(A.hits![0].t);
-    fresh(null, { cspd: 1 }); const fast = timeline('A');
+    fresh(null, { cspd: 1 }); const fast = timeline('rise');
     expect(Math.abs(fast.hit - c / 2)).toBeLessThanOrEqual(STEP);
     expect(Math.abs(fast.end - (c / 2 + (A.dur - c)))).toBeLessThanOrEqual(STEP * 1.5);
     // the skill info's 霸体 / 无敌 seconds use the same clock
-    expect(realTime('A', A, A.dur, heroSpeeds())).toBeCloseTo(c / 2 + (A.dur - c), 9);
+    expect(realTime('rise', A, A.dur, heroSpeeds())).toBeCloseTo(c / 2 + (A.dur - c), 9);
   });
 
   it('坠星斩 jumps at once: cast speed does nothing to it', () => {
-    expect(castAt(W.D.skills.S)).toBe(0);
-    const base = timeline('S').end; fresh(null, { cspd: 1 });
-    expect(Math.abs(timeline('S').end - base)).toBeLessThanOrEqual(STEP);
+    expect(castAt(W.D.skills.meteor)).toBe(0);
+    const base = timeline('meteor').end; fresh(null, { cspd: 1 });
+    expect(Math.abs(timeline('meteor').end - base)).toBeLessThanOrEqual(STEP);
   });
 });
 
@@ -191,18 +191,18 @@ describe('skill range', () => {
     return m.hp < m.maxHp;
   }
   it('+100 %: 弧光斩 reaches twice as far; 横斩 stays', () => {
-    const F = W.D.skills.F.wave!, far = F.range * 1.5 + 16;
-    expect(reaches('F', far, 0)).toBe(false);
-    expect(reaches('F', far, 1)).toBe(true);
+    const F = W.D.skills.arc.wave!, far = F.range * 1.5 + 16;
+    expect(reaches('arc', far, 0)).toBe(false);
+    expect(reaches('arc', far, 1)).toBe(true);
     const box = W.D.moves.atk1.hits![0].box, out = box[1] + 16;
     expect(reaches('atk1', out, 0)).toBe(false);
     expect(reaches('atk1', out, 1)).toBe(false);
   });
   it('挑天斩 box: both ends, depth and top ×2; bottom and the lunge stay', () => {
-    fresh(null, { range: 1 }); begin('A');
-    const b0 = W.D.skills.A.hits![0].box, b = hero().move!.hits![0].box;
+    fresh(null, { range: 1 }); begin('rise');
+    const b0 = W.D.skills.rise.hits![0].box, b = hero().move!.hits![0].box;
     expect(b).toEqual([b0[0] * 2, b0[1] * 2, b0[2] * 2, b0[3], b0[4] * 2]);
-    expect(hero().move!.lunge).toEqual(W.D.skills.A.lunge);
+    expect(hero().move!.lunge).toEqual(W.D.skills.rise.lunge);
   });
 });
 
@@ -216,18 +216,18 @@ describe('cooldown cut', () => {
     };
     add('ring'); add('bracelet');
     expect(heroStats().cdr).toBeCloseTo(0.36, 9);
-    hero().cds.A = 0; hero().mp = hero().maxMp; hero().state = 'idle'; press('A'); tick(STEP);
-    expect(hero().cds.A).toBeCloseTo(W.D.skills.A.cd * 0.64, 6);
-    expect(skillInfo('A')!.cd).toBeCloseTo(W.D.skills.A.cd * 0.64, 9);
+    hero().cds.rise = 0; hero().mp = hero().maxMp; hero().state = 'idle'; press('rise'); tick(STEP);
+    expect(hero().cds.rise).toBeCloseTo(W.D.skills.rise.cd * 0.64, 6);
+    expect(skillInfo('rise')!.cd).toBeCloseTo(W.D.skills.rise.cd * 0.64, 9);
   });
 });
 
 describe('very fast: speeds and range +300 % and +1000 % for 60 s, every branch', () => {
   const SEQ: Record<string, string[]> = {
-    none: ['atk', 'atk', 'atk', 'A', 'F', 'S', 'D'],
-    blood: ['atk', 'atk', 'atk', 'Q', 'W', 'A', 'F', 'S', 'D'],
-    rune: ['Q', 'Q', 'atk', 'atk', 'atk', 'W', 'A', 'F', 'S', 'D'],
-    saint: ['Q', 'atk', 'W', 'atk', 'A', 'F', 'S', 'D'],
+    none: ['atk', 'atk', 'atk', 'rise', 'arc', 'meteor', 'spin'],
+    blood: ['atk', 'atk', 'atk', 'cleave', 'bloodRush', 'rise', 'arc', 'meteor', 'spin'],
+    rune: ['iceCircle', 'iceCircle', 'atk', 'atk', 'atk', 'requiem', 'rise', 'arc', 'meteor', 'spin'],
+    saint: ['draw', 'atk', 'rift', 'atk', 'rise', 'arc', 'meteor', 'spin'],
   };
   function bot(branch: BranchId | null, all: number): DojoStats {
     fresh(branch, { aspd: all, cspd: all, ms: all, range: all, crit: -10 }); setHeroSw({ noCd: true, infMp: true });
@@ -249,8 +249,8 @@ describe('very fast: speeds and range +300 % and +1000 % for 60 s, every branch'
         // the numbers follow the one damage formula: no crit, no buffs that depend on the run (circles, 连斩心得, 血怒 after 血祭)
         if (b === null) {
           const p = posts()[0];
-          for (const k of ['atk1', 'A']) {
-            const mult = (k === 'A' ? W.D.skills.A : W.D.moves.atk1).hits![0].mult!;
+          for (const k of ['atk1', 'rise']) {
+            const mult = (k === 'rise' ? W.D.skills.rise : W.D.moves.atk1).hits![0].mult!;
             expect(s.moves[k].dmg, k).toBe(s.moves[k].hits * directDmg(heroTerms(p, mult, k)));
           }
         }

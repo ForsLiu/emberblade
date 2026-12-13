@@ -23,9 +23,10 @@ import { collectErrors, cutInvitation, departTo, keepInvitation, newMobilePage, 
 // or real keys / taps.
 
 const EIGHT = ['hock', 'bruno', 'tilly', 'harold', 'finn', 'lyra', 'grin', 'toby'];
-const SKILLS = ['A', 'F', 'S', 'D']; // 挑天斩, 弧光斩, 坠星斩, 旋刃 (data/skills.json)
+const SKILLS = ['rise', 'arc', 'meteor', 'spin']; // 挑天斩, 弧光斩, 坠星斩, 旋刃 (data/skills.json; by id since BACKLOG 83)
 const MAX_LOCK = 3;
-const BRANCH_SKILLS = ['Q', 'W']; // each branch's two skills (data/branches.json); E, R, T, G do nothing in M3
+/** Each branch's two skills by id (BACKLOG 83: no longer fixed on Q and W; the bots find them on the bar). */
+const BRANCH_SKILLS: Record<string, string[]> = { blood: ['cleave', 'bloodRush'], rune: ['iceCircle', 'requiem'], saint: ['draw', 'rift'] };
 const BRANCH_MIN_USES = 3;
 const MAX_REPLAYS = 1; // per dungeon, for the level (SPEC M3.5 验收)
 const LV_END = [19, 21];
@@ -379,7 +380,7 @@ for (const { tag, vp, tap, seed, name, sit, letter, branch } of RUNS) {
     for (const k of SKILLS) expect(legs.reduce((n, l) => n + (l.uses[k] || 0), 0), `skill ${k} used`).toBeGreaterThanOrEqual(1);
     // the branch skills over the two dungeons after 拜师 (every visit to 发条矿场 counts)
     const late = legs.filter((l) => l.where.startsWith('发条矿场') || l.where === '黄铜大厅');
-    for (const k of BRANCH_SKILLS) {
+    for (const k of BRANCH_SKILLS[branch]) {
       const n = late.reduce((a, l) => a + (l.uses[k] || 0), 0);
       expect(n, `${branch} ${k} used over 发条矿场 and 黄铜大厅`).toBeGreaterThanOrEqual(BRANCH_MIN_USES);
     }

@@ -9,8 +9,9 @@ import { inp } from './input';
 import { burst, dust } from './fx';
 import { bossOf } from './rooms';
 import { bossSpeaking } from './bossEnd';
-import { branchSkill, isBranchKey, SKILL_KEYS, skillSpec } from './branch';
-import { lvOk } from './level';
+import { skillIds, skillSpec } from './branch';
+import { heroLv, lvOk } from './level';
+import { placeNew } from './skillbar';
 import type { SkillKey } from './data';
 import type { Hero, Mon, Pos } from './types';
 
@@ -28,36 +29,29 @@ export const lvPass = (k: SkillKey): boolean => !!game.dojo?.hero.learnAll || lv
 /** Skill `k` is known and the level is high enough for it. */
 export const knows = (k: SkillKey): boolean => learned(k) && lvPass(k);
 /**
- * Skill `k` is learned, whatever the level (the key shows, greyed while the level is too low). A base skill: no boss teaches it (挑天斩, 弧光斩), or the dungeon whose boss teaches it has been
- * cleared (the save keeps first clears in order), or it was absorbed in this run (the clear is saved at the door).
- * A branch skill (BACKLOG 44, SPEC M3 3.): never before changing class or while it has no effect fields yet; then by its
- * `from`: `class` at once, `foreman` / `baul` after the first clear of that boss's dungeon (or absorbed this run), `ch2`
- * not in M3. The 修炼场 switch 学会全部技能 knows them all (BACKLOG 41).
+ * Skill `k` is learned, whatever the level (BACKLOG 83: by its `from`). Another branch's skill: never (the 训练场 lends a
+ * master's branch by putting it in the save for a while). Then 开局 at once; a star core once the dungeon whose boss
+ * holds it has been cleared (the save keeps first clears in order) or it was absorbed in this run (the clear is saved at
+ * the door); a master's once that branch is picked; a level once it is reached; chapter 2 not yet. The 修炼场 switch
+ * 学会全部技能 knows them all (BACKLOG 41).
  */
 export function learned(k: SkillKey): boolean {
-  const D = W.D, all = !!game.dojo?.hero.learnAll;
-  if (isBranchKey(k)) {
-    const b = branchSkill(k); if (!b || !skillSpec(k)) return false;
-    if (all || b.from === 'class') return true;
-    if (b.from === 'ch2') return false;
-    const i = D.dungeons.findIndex((g) => g.boss === b.from);
-    return (i >= 0 && i < save.cleared) || game.learned === k;
-  }
-  if (all) return true;
-  let taught = false;
-  for (let i = 0; i < D.dungeons.length; i++) {
-    if (D.bosses[D.dungeons[i].boss]?.skill !== k) continue;
-    taught = true; if (i < save.cleared) return true;
-  }
-  return !taught || game.learned === k;
+  const s = skillSpec(k); if (!s) return false;
+  if (s.school !== 'common' && s.school !== save.branch) return false;
+  if (game.dojo?.hero.learnAll) return true;
+  const f = s.from;
+  if ('start' in f || 'master' in f) return true;
+  if ('level' in f) return heroLv() >= f.level;
+  if ('ch2' in f) return false;
+  const i = W.D.dungeons.findIndex((g) => g.boss === f.core);
+  return (i >= 0 && i < save.cleared) || game.learned === k;
 }
-export const knownSkills = (): SkillKey[] => SKILL_KEYS.filter(knows);
-/** Skills learned, usable or not (the HUD and the touch pad show a key for each). */
-export const learnedSkills = (): SkillKey[] => SKILL_KEYS.filter(learned);
+export const knownSkills = (): SkillKey[] => skillIds().filter(knows);
+/** Skills learned, usable or not (the skill bar and the touch pad show a key for each one on the bar). */
+export const learnedSkills = (): SkillKey[] => skillIds().filter(learned);
 
 /** A boss died: on the first clear of a boss that teaches a skill not yet known, the absorb scene is queued. */
 export function bossDown(e: Mon): void {
-  // a branch key plays only once the current branch's skill on it has its effect (BACKLOG 44): never before changing class
   const k = bossOf(e).skill;
   if (!k || !skillSpec(k) || game.dojo || game.dungeon < save.cleared || learned(k)) return; // none in the 修炼场 (BACKLOG 55)
   const weak = bossOf(e).weak, x0 = clamp(e.x + e.face * weak[0], 20, ROOM.w - 20);
@@ -96,7 +90,8 @@ export function updateAbsorb(dt: number, make: (x: number, y: number) => Mon): v
   const c = chest(h);
   burst(c.x, c.y, c.z, 14, '#fff6d8', 110, 0.4, 2); burst(c.x, c.y, c.z, 8, '#ffd36b', 80, 0.4, 2);
   h.flash = 0.18; // the hero lights up as the core sinks in
-  game.absorb = null; game.learned = a.key; game.trial = a.key; game.card = { key: a.key, t: 0 };
+  game.absorb = null; game.learned = a.key; game.trial = a.key;
+  game.card = { key: a.key, t: 0, full: !placeNew(a.key) }; // into the first empty slot; a full bar keeps it in the skill page (SPEC M3.6 1.)
   inp.buf = null; sfx('clear');
   spawnDummy(h, make);
 }

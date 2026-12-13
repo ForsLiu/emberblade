@@ -16,17 +16,17 @@ export function setupDemo(): void {
   W.ents = [a, b, c, d]; Object.assign(game, { camX: 0, boss: null, focus: null, banner: null, msgs: [], combo: 0, shake: 0, freeze: 0, slow: 0, flashT: 0, cleared: false, doorOpen: false }); game.demo = { step: 0, hit: false };
 }
 
-const SEQ = ['atk1', 'atk2', 'atk3', 'A'] as const;
+const SEQ = ['atk1', 'atk2', 'atk3', 'rise'] as const;
 export function titleTick(dt: number): void {
   const D = W.D, hero = W.hero!;
-  const k = SEQ[game.demo.step % SEQ.length], mv = k === 'A' ? D.skills.A : D.moves[k];
+  const k = SEQ[game.demo.step % SEQ.length], mv = k === 'rise' ? D.skills.rise : D.moves[k];
   if (hero.mkey !== k) { hero.state = 'move'; hero.move = mv; hero.mkey = k; hero.mt = 0; game.demo.hit = false; }
   hero.mt += dt; hero.anim += dt;
   const h0 = mv.hits && mv.hits[0], sk = W.ents[0];
   if (h0 && !game.demo.hit && hero.mt >= h0.t) {
     game.demo.hit = true; slashFx(hero, k, h0); sk.flash = 0.1; burst(sk.x, sk.y, sk.z + 22, 7, '#ffd9a0', 90, 0.3, 2);
     const c = random() < 0.25; addNum(sk, demoDmg(h0.mult || 1, c), c ? 'crit' : 'dmg');
-    if (k === 'A') { sk.state = 'air'; sk.vz = 250; }
+    if (k === 'rise') { sk.state = 'air'; sk.vz = 250; }
   }
   if (hero.mt >= mv.dur + 0.18) { game.demo.step++; hero.mkey = null; }
   for (const e of W.ents) { e.anim += dt; if (e.flash > 0) e.flash -= dt; }

@@ -175,9 +175,9 @@ test('desktop: dev tools only with ?dev', async ({ page }) => {
   await expect(page.locator('#bTune')).toBeHidden();
   await expect(page.locator('#ovTitle button[data-act="edit"]')).toBeHidden();
   await expect(page.locator('#ovHelp .kb')).toBeAttached();
-  await page.keyboard.press('t');
-  await expect(page.locator('#tune'), 'T still opens the tuning panel').toBeVisible();
-  await page.keyboard.press('t');
+  await page.keyboard.press('Shift+KeyT');
+  await expect(page.locator('#tune'), 'Shift+T still opens the tuning panel (BACKLOG 83)').toBeVisible();
+  await page.keyboard.press('Shift+KeyT');
   await openGame(page, '?dev');
   await expect(page.locator('#bTune')).toBeVisible();
   await expect(page.locator('#ovTitle button[data-act="edit"]')).toBeVisible();

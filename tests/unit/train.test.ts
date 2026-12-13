@@ -88,13 +88,13 @@ describe('the 训练场 comes after 灰烬林', () => {
 
 describe('trying a master', () => {
   it('near nobody: no Q, W; near a master: their branch, Q and W known; walking away takes them away again', () => {
-    expect(save.branch).toBeNull(); expect(knows('Q')).toBe(false); expect(cast('Q')).toBeNull();
+    expect(save.branch).toBeNull(); expect(knows('cleave')).toBe(false); expect(cast('cleave')).toBeNull();
     standBy('ulf');
     expect(game.train!.near).toBe('ulf'); expect(save.branch).toBe('blood');
-    expect(knows('Q')).toBe(true); expect(knows('W')).toBe(true);
-    for (const k of ['E', 'R', 'T', 'G'] as SkillKey[]) expect(knows(k), k).toBe(false);
+    expect(knows('cleave')).toBe(true); expect(knows('bloodRush')).toBe(true);
+    for (const k of ['iceCircle', 'requiem', 'draw', 'rift'] as SkillKey[]) expect(knows(k), k).toBe(false); // the other branches'
     away();
-    expect(game.train!.near).toBeNull(); expect(save.branch).toBeNull(); expect(knows('Q')).toBe(false);
+    expect(game.train!.near).toBeNull(); expect(save.branch).toBeNull(); expect(knows('cleave')).toBe(false);
     standBy('katherine', -100); expect(save.branch).toBe('saint'); // within 110 px on the left side too
     standBy('katherine', -115); expect(save.branch).toBeNull();
   });
@@ -109,14 +109,14 @@ describe('trying a master', () => {
   it('trial skills cost no MP and no HP, and their cooldown is × 0.25', () => {
     standBy('ulf');
     const h = hero(), hp = h.hp; h.mp = 0;
-    expect(cast('Q')).toBe('Q');
+    expect(cast('cleave')).toBe('cleave');
     expect(h.mp).toBeLessThan(1); expect(h.hp).toBe(hp); // MP only regenerates
-    expect(h.cds.Q).toBeCloseTo(skillSpec('Q')!.cd * 0.25, 6);
+    expect(h.cds.cleave).toBeCloseTo(skillSpec('cleave')!.cd * 0.25, 6);
     run(1); standBy('morgan'); h.mp = 0;
-    expect(cast('W')).toBe('W'); expect(h.cds.W).toBeCloseTo(skillSpec('W')!.cd * 0.25, 6);
+    expect(cast('requiem')).toBe('requiem'); expect(h.cds.requiem).toBeCloseTo(skillSpec('requiem')!.cd * 0.25, 6);
     // base skills cost as usual
     h.mp = h.maxMp; h.state = 'idle'; h.move = null; h.mkey = null; run(1);
-    const mp = h.mp; expect(cast('A')).toBe('A'); expect(h.mp).toBe(mp - skillSpec('A')!.mp); expect(h.cds.A).toBe(skillSpec('A')!.cd);
+    const mp = h.mp; expect(cast('rise')).toBe('rise'); expect(h.mp).toBe(mp - skillSpec('rise')!.mp); expect(h.cds.rise).toBe(skillSpec('rise')!.cd);
   });
 
   it('trying 乌尔夫 drops the hero to 45% HP (血怒 shows); walking away fills it up again', () => {
@@ -134,38 +134,38 @@ describe('trying a master', () => {
     expect(game.talk[0].ent).toBe(master('ulf'));
     run(4); away(); standBy('ulf');
     expect(said()).not.toContain('m3.ulf'); // only the first time
-    cast('Q'); run(1);
+    cast('cleave'); run(1);
     expect(save.flags.seen).toContain('m3.ulf.why');
     expect(said().filter((k) => k === 'm3.ulf.why').length).toBeLessThanOrEqual(1);
-    run(6); cast('Q'); run(1);
+    run(6); cast('cleave'); run(1);
     expect(said()).not.toContain('m3.ulf.why'); // once
     // a base skill on the post says nothing
-    standBy('katherine'); run(5); cast('A'); run(1);
+    standBy('katherine'); run(5); cast('rise'); run(1);
     expect(said()).not.toContain('m3.katherine.why');
-    cast('W'); run(1.5);
+    cast('rift'); run(1.5);
     expect(save.flags.seen).toContain('m3.katherine.why');
   });
 
   it('a line dropped on walking away before it showed is not seen: it comes up next time (playtest 49)', () => {
-    standBy('ulf'); cast('Q'); run(0.5); // m3.ulf still up, m3.ulf.why queued behind it
+    standBy('ulf'); cast('cleave'); run(0.5); // m3.ulf still up, m3.ulf.why queued behind it
     expect(said()).toEqual(['m3.ulf', 'm3.ulf.why']);
     Object.assign(hero(), { state: 'idle', move: null, mkey: null }); away(); // a move in progress keeps the trial going
     expect(save.flags.seen).not.toContain('m3.ulf.why');
-    standBy('ulf'); cast('Q'); run(0.5);
+    standBy('ulf'); cast('cleave'); run(0.5);
     expect(said()).toContain('m3.ulf.why');
   });
 
   it('莫甘\'s circles go when walking away; 凯瑟琳\'s 瞬刃 leaves 弯刀 in hand, walking away puts 大剑 back', () => {
-    standBy('morgan'); cast('Q'); run(0.6);
+    standBy('morgan'); cast('iceCircle'); run(0.6);
     expect(circles.length).toBe(1);
     away(); expect(circles.length).toBe(0);
-    standBy('katherine', -100); cast('Q'); run(0.6); // 瞬刃 dashes 120 px: from the master's left it stays near her
+    standBy('katherine', -100); cast('draw'); run(0.6); // 瞬刃 dashes 120 px: from the master's left it stays near her
     expect(heroBlade()).toBe('弯刀'); expect(game.train!.near).toBe('katherine');
     away(); expect(heroBlade()).toBe('大剑');
   });
 
   it('the branch tried is never written to the save', () => {
-    standBy('ulf'); cast('Q'); run(1);
+    standBy('ulf'); cast('cleave'); run(1);
     written = [];
     writeSave(); // the hook gets the save with the branch the hero came in with
     expect(JSON.parse(written[0]).branch).toBeNull();

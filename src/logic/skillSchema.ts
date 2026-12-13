@@ -1,0 +1,60 @@
+// Skills by id (data/skills.json, SPEC M3.6 1., BACKLOG 83), the 14-slot skill bar (data/skillbar.json) and the circle
+// shape (data/circles.json) as zod schemas; logic/schema.ts puts them into the game data.
+import { z } from 'zod';
+import { num, prob, hitFields, SkillSpec } from './schemaBase';
+import { BLADES, CircleSkill, Circles } from './branchSchema';
+
+/** Who a skill belongs to: everyone (通用) or one branch (SPEC M3.6 数据改动). */
+export const SCHOOLS = ['common', 'blood', 'rune', 'saint'] as const;
+export const CATS = ['sword', 'circle', 'other'] as const;
+/**
+ * How a skill is learned: at the start, on reaching a level (BACKLOG 85), from a boss's star core (the boss id), from a
+ * master (their id; the master teaches it when the branch is picked), or in chapter 2 (the dungeon name; 修炼场 only).
+ */
+export const SkillFrom = z.union([
+  z.object({ start: z.literal(true) }).strict(), z.object({ level: z.number().int().min(1) }).strict(), z.object({ core: z.string().min(1) }).strict(),
+  z.object({ master: z.string().min(1) }).strict(), z.object({ ch2: z.string().min(1) }).strict()]);
+export const Skill = SkillSpec.extend({
+  school: z.enum(SCHOOLS), cat: z.enum(CATS), from: SkillFrom,
+  /** Every skill writes its 霸体 and 无敌 windows (docs/PILLARS.md 状态提示): false / null when it has none. */
+  armor: z.union([z.boolean(), z.tuple([num, num])]), inv: z.tuple([num, num]).nullable(),
+  /** The bots' numbers for this skill (logic/branchBot.ts reads the ones it knows). */
+  bot: z.record(z.string(), num).optional(),
+  /**
+   * 血刃 (BACKLOG 46): `hp` costs that share of max HP instead of mana (血祭); `lowHp` multiplies the damage by
+   * (1 + lowHp × the share of HP lost); `heal` heals that share of max HP per enemy hit (every enemy, BACKLOG 81).
+   */
+  hp: prob.optional(), lowHp: num.min(0).optional(), heal: prob.optional(),
+  /**
+   * 灵阵师 (BACKLOG 47): `circle` lays a circle at `t` s (`kind` for its look, `erupt` the hit on enemies inside as it lands,
+   * `status` put on them every tick, `freeze` the chance per tick to freeze them too); `detonate` at `t` s blows up every
+   * circle (each hits the enemies inside its ellipse scaled by `scale`), then they are gone.
+   */
+  circle: CircleSkill.optional(), detonate: z.object({ t: num, scale: num.positive(), ...hitFields }).optional(),
+  /**
+   * 剑圣 (BACKLOG 48): `blade` is the sword in hand once the skill is cast (兵器精通); `cut` hits, `t` s in, every enemy the
+   * hero's lunge passed through, within `depth` px of the row (瞬刃).
+   */
+  blade: z.enum(BLADES).optional(), cut: z.object({ t: num, depth: num.positive(), ...hitFields }).optional(),
+});
+/**
+ * data/skillbar.json: the key codes of the 14 slots (A S D F G H Q W E R T Y Ctrl Alt), their labels, the desktop rows
+ * (top, bottom) and the phone pages as slot numbers, the default order a 整理 fills the slots in, and the long-press
+ * seconds that pick a skill up on a phone (BACKLOG 84).
+ */
+const Slots = z.array(z.number().int().min(0).max(13));
+export const SkillBar = z.object({ keys: z.array(z.array(z.string().min(1)).min(1)).length(14), labels: z.array(z.string().min(1)).length(14),
+  rows: z.array(Slots).length(2), pages: z.array(Slots).length(2), order: z.array(z.string().min(1)), hold: num.positive() });
+export { Circles };
+
+type Issue = { addIssue(i: { code: 'custom'; path: (string | number)[]; message: string }): void };
+/** A boss's star core teaches a skill that exists; the skill bar's default order names every skill, each once (BACKLOG 83). */
+export function skillChecks(d: { skills: Record<string, unknown>; bosses: Record<string, { skill: string | null }>; skillbar: { order: string[] } }, ctx: Issue): void {
+  for (const [k, b] of Object.entries(d.bosses)) if (b.skill && !Object.hasOwn(d.skills, b.skill)) ctx.addIssue({ code: 'custom', path: ['bosses', k, 'skill'], message: `的技能 ${JSON.stringify(b.skill)} 不存在（看 skills 里的编号）` });
+  const o = d.skillbar.order;
+  o.forEach((id, i) => {
+    if (!Object.hasOwn(d.skills, id)) ctx.addIssue({ code: 'custom', path: ['skillbar', 'order', i], message: `里的技能 ${JSON.stringify(id)} 不存在` });
+    else if (o.indexOf(id) !== i) ctx.addIssue({ code: 'custom', path: ['skillbar', 'order', i], message: `里的技能 ${JSON.stringify(id)} 写了两次` });
+  });
+  for (const id of Object.keys(d.skills)) if (!o.includes(id)) ctx.addIssue({ code: 'custom', path: ['skillbar', 'order'], message: `里少了技能 ${JSON.stringify(id)}` });
+}

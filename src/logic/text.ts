@@ -27,7 +27,7 @@ export const TextSchema = z.object({
   pickConfirmTest: s,
   change: z.object({ title: s, line: s, btn: s, now: s, none: s, noneLine: s, noneBtn: s, noneNow: s }),
   /** Skill card after absorbing a star core (docs/STORY.md M2 用的文案·吸收星核). */
-  skillLearned: s, skillTry: s, skillTryTouch: s,
+  skillLearned: s, skillTry: s, skillTryTouch: s, barFull: s, barTidy: s,
   noteCooldown: s, noteNoMp: s,
   /** Ending card 《招牌》 after sitting in 鲍尔's seat: title, text, the button back to before sitting (docs/STORY.md D5 黄铜大厅「上座」). */
   signTitle: s, signText: s, signBack: s,

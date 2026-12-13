@@ -35,20 +35,20 @@ for (const { tag, vp, tap } of [{ tag: 'd', vp: VIEWPORTS.desktop, tap: false },
     expect((await page.evaluate(() => window.__game.stats())).lvUps).toBeGreaterThanOrEqual(1);
 
     // 旋刃 (Lv 5) learned but the hero is Lv 3: its key is greyed with Lv 5 and pressing it casts nothing
-    await page.evaluate(() => { const G = window.__game; G.save.cleared = 2; G.level(3); G.goto('play', 0); G.game.god = true; });
+    await page.evaluate(() => { const G = window.__game; G.save.cleared = 2; G.level(3); G.bar('tidy'); G.goto('play', 0); G.game.god = true; });
     await expect.poll(async () => (await st(page)).mode).toBe('play');
     if (tap) {
-      const d = page.locator('.b[data-k="D"]');
+      const d = page.locator('.b[data-k="spin"]');
       await expect(d).toBeVisible();
       await expect(d).toHaveClass(/lvlock/);
       await expect(d).toHaveAttribute('data-lv', 'Lv 5');
       await d.tap();
     } else {
-      await expect.poll(() => page.evaluate(() => window.__game.hudLv.keys)).toEqual(['D']);
-      await page.keyboard.press('KeyD');
+      await expect.poll(() => page.evaluate(() => window.__game.hudLv.keys)).toEqual(['spin']);
+      await page.keyboard.press('KeyD'); // 整理 put 旋刃 on D (BACKLOG 83)
     }
     await page.waitForTimeout(150);
-    expect((await page.evaluate(() => window.__game.stats())).moves.D).toBeUndefined();
+    expect((await page.evaluate(() => window.__game.stats())).moves.spin).toBeUndefined();
     await page.screenshot({ path: `${SHOTS}/${tag}_lv_keys.png` });
 
     // 需要 Lv 5 on 旧矿坑 at Lv 4; at Lv 5 it opens

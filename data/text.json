@@ -71,6 +71,7 @@
   "change": { "title": "转职", "line": "测试阶段：随时可以换，不看等级和次数。", "btn": "换成{branch}", "now": "现在是这一派", "none": "没转职", "noneLine": "不拜师，只用剑士自己的技能。", "noneBtn": "换回没转职", "noneNow": "现在没转职" },
   "skillTry": "按 {key} 试试",
   "skillTryTouch": "点 {key} 试试",
+  "barFull": "技能栏满了，放进了技能页。", "barTidy": "别派的技能放进了技能页。",
   "noteCooldown": "冷却中",
   "noteNoMp": "魔力不足",
   "signTitle": "《招牌》",

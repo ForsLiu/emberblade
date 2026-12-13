@@ -70,11 +70,11 @@ describe('grey statues', () => {
 
   it('one move with many hits (旋刃) counts once; the same wave counts once', () => {
     save.cleared = 2; const s = atStatue(); clearAround();
-    const h = W.hero!; h.mp = h.maxMp; press('D'); run(1.2);
-    expect(h.mkey === 'D' || runStats().moves.D?.uses === 1).toBe(true);
+    const h = W.hero!; h.mp = h.maxMp; press('spin'); run(1.2);
+    expect(h.mkey === 'spin' || runStats().moves.spin?.uses === 1).toBe(true);
     expect(s.prop!.hits).toBe(1);
     // a sword wave (弧光斩) passing through counts one hit, for its own cast
-    Object.assign(h, { x: s.x - 80, face: 1, state: 'idle', move: null, mkey: null }); h.cds.F = 0; h.mp = h.maxMp; press('F'); run(1.2);
+    Object.assign(h, { x: s.x - 80, face: 1, state: 'idle', move: null, mkey: null }); h.cds.arc = 0; h.mp = h.maxMp; press('arc'); run(1.2);
     expect(s.prop!.hits).toBe(2);
   });
 

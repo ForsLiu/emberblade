@@ -25,7 +25,8 @@ import { trainInfo } from './logic/train';
 import { ui } from './ui/uiState';
 import { hudInfo } from './render/hud';
 import { view } from './render/screen';
-import { knownSkills } from './logic/absorb';
+import { knownSkills, learnedSkills } from './logic/absorb';
+import { barNow, BAR_N, tidyBar } from './logic/skillbar';
 import { cardInfo } from './render/absorb';
 import { setFlags } from './logic/flags';
 import { bubbleInfo } from './render/bubble';
@@ -37,7 +38,7 @@ import { bookView } from './logic/book';
 import { clearFoes, setFoes, spawnFoe } from './logic/dojoFoes';
 import { addPost, clearAttrs, dojoExport, dojoInfo, resetDojo, selectPost, setGear, setAttrs, setHeroLv, setHeroSw, setLv, setMain, setPost, type DojoHero } from './logic/dojo';
 import { dojoBranch, enterDojo, leave as leaveDojo, sync as syncDojo } from './ui/dojo';
-import { fixBranch } from './logic/branch';
+import { fixBranch, isSkillKey } from './logic/branch';
 import { rageTier } from './logic/blood';
 import { circles } from './logic/rune';
 import { chainStacks, heroBlade } from './logic/saint';
@@ -69,6 +70,8 @@ function state() {
     lv: heroLv(), exp: save.exp, need: need(heroLv()),
     // BACKLOG 24: skills learned; star core scene running; skill card lines on screen; the training post
     skills: knownSkills(), absorbing: !!game.absorb, card: cardInfo.lines ? [...cardInfo.lines] : null,
+    // BACKLOG 83: the 14-slot skill bar in use (skill ids or null) and every skill learned, usable or not
+    bar: [...barNow()], known: learnedSkills(),
     dummy: ((d) => (d ? { x: d.x, y: d.y, hp: d.hp, maxHp: d.maxHp } : null))(W.ents.find((e) => e.kind === 'dummy')),
     // BACKLOG 25: story flags; the speech bubble on screen (line key, speaker, text, box in CSS px, font size in CSS px) and how many wait
     flags: JSON.parse(JSON.stringify(save.flags)) as Flags, bubble: bubbleInfo.cur ? { ...bubbleInfo.cur } : null, bubblesQueued: Math.max(0, game.talk.length - 1),
@@ -120,6 +123,16 @@ export function installDebugApi(win: { __game?: unknown }): void {
     save, inp, hitTarget, startGame,
     /** Plain snapshot of the current state. */
     state,
+    /**
+     * BACKLOG 83: the skill bar in use; with `b` (14 skill ids or null), sets the save's bar first, or with 'tidy' lays it
+     * out again (整理; the 修炼场 changes only its copy), and returns it. Throws on a wrong length or an unknown id.
+     */
+    bar(b?: (string | null)[] | 'tidy'): (string | null)[] {
+      if (b === 'tidy') tidyBar(); // 整理, e.g. after the debug interface changed first clears or the level
+      else if (b) { if (b.length !== BAR_N || b.some((k) => k !== null && !isSkillKey(k))) throw new Error('bar: 14 skill ids or null'); save.bar = [...b]; }
+      if (b && !game.dojo) writeSave();
+      return [...barNow()];
+    },
     /** Jumps to a scene: 'title', 'town' (落星镇) or 'play' (a new run in dungeon `dungeon`, default the current one). */
     goto(scene: Scene, dungeon?: number): void {
       if (scene === 'title') toTitle(); else if (scene === 'town') toTown(); else if (scene === 'play') startGame(dungeon); else throw new Error('unknown scene: ' + String(scene));

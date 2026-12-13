@@ -10,11 +10,8 @@ import type { Hero } from '../logic/types';
 import { g, px } from './gfx';
 
 interface Pose { lean: number; bob: number; crouch: number; legA: number; legB: number; arm: number; rot: number; spin: boolean; speed: number; ball?: boolean }
-/** Sword arm angle [wind-up, follow-through] per move. */
-const SW: Record<string, [number, number]> = { Q: [-2.6, 1.3], W: [0.2, 0.2], atk1: [-1.7, 0.9], atk2: [1.3, -1.1], atk3: [-2.3, 1.3], dash: [0.05, 0.05], air: [-0.8, 1.9], A: [1.6, -1.95], F: [1.1, -0.7], S: [-2.4, 1.4], back: [1.3, 1.3], D: [0, 0] };
-
-/** 剑圣's own swings (BACKLOG 48): 瞬刃 a level thrust through the dash, 裂空波 a high wind-up brought down as the wave goes. */
-const SAINT_SW: Record<string, [number, number]> = { Q: [0.05, 0.05], W: [-2.5, 1.0] };
+/** Sword arm angle [wind-up, follow-through] per move (剑圣's 瞬刃 a level thrust through the dash, 裂空波 a high wind-up brought down as the wave goes, BACKLOG 48). */
+const SW: Record<string, [number, number]> = { cleave: [-2.6, 1.3], iceCircle: [-2.6, 1.3], bloodRush: [0.2, 0.2], requiem: [0.2, 0.2], draw: [0.05, 0.05], rift: [-2.5, 1.0], atk1: [-1.7, 0.9], atk2: [1.3, -1.1], atk3: [-2.3, 1.3], dash: [0.05, 0.05], air: [-0.8, 1.9], rise: [1.6, -1.95], arc: [1.1, -0.7], meteor: [-2.4, 1.4], back: [1.3, 1.3], spin: [0, 0] };
 
 function heroPose(h: Hero): Pose {
   const t = game.atime, p: Pose = { lean: 0, bob: 0, crouch: 0, legA: 0, legB: 0, arm: 0.95, rot: 0, spin: false, speed: Math.abs(h.vx) / 60 }, s = h.state;
@@ -24,15 +21,15 @@ function heroPose(h: Hero): Pose {
   else if (s === 'jump') { p.legA = 3; p.legB = -2; p.crouch = -1; p.arm = h.vz > 0 ? -0.5 : 0.5; }
   else if (s === 'move' && h.move) {
     const d = h.move, k = h.mkey, tt = h.mt;
-    const sw = (save.branch === 'saint' && SAINT_SW[k as string]) || SW[k as string] || [0.9, 0.9];
+    const sw = SW[k as string] || [0.9, 0.9];
     const ht = d.hits && d.hits[0] ? d.hits[0].t : d.wave ? d.wave.t : 0.1;
-    if (k === 'S') { p.arm = h.slammed ? sw[1] : sw[0]; p.crouch = h.slammed ? 3 : 0; }
+    if (k === 'meteor') { p.arm = h.slammed ? sw[1] : sw[0]; p.crouch = h.slammed ? 3 : 0; }
     else { const u = clamp((tt - (ht - 0.05)) / 0.09, 0, 1); p.arm = sw[0] + (sw[1] - sw[0]) * u; }
-    p.lean = k === 'dash' || (k === 'Q' && save.branch === 'saint') ? 5 : k === 'back' ? -4 : (k === 'atk3' && tt > ht) ? 3 : 2;
+    p.lean = k === 'dash' || k === 'draw' ? 5 : k === 'back' ? -4 : (k === 'atk3' && tt > ht) ? 3 : 2;
     if (k === 'atk3' && tt > ht && tt < ht + 0.2) p.crouch = 2;
     if (k === 'back') { p.legA = -3; p.legB = 3; }
     if (k === 'air') { p.legA = 3; p.legB = -2; }
-    if (k === 'D') p.spin = true;
+    if (k === 'spin') p.spin = true;
     // 前滚翻 (BACKLOG 75): tucked into a ball, one full forward turn over the move
     if (k === 'roll') { p.ball = true; p.rot = clamp(tt / d.dur, 0, 1) * Math.PI * 2; p.lean = 4; p.legA = 4; p.legB = 4; p.arm = 1.3; }
   }

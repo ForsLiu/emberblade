@@ -22,8 +22,9 @@ import { resetRune } from './rune';
 import { syncHero } from './heroStats';
 import { resetSaint } from './saint';
 import { resetBlood } from './blood';
-import { isBranchKey, setBranch, skillSpec } from './branch';
-import { BRANCH_IDS, BRANCH_KEYS, type BranchId, type BranchKey } from './data';
+import { isBranchKey, setBranch, skillIds, skillSpec } from './branch';
+import { tidyAfterChange } from './skillbar';
+import { BRANCH_IDS, type BranchId, type SkillKey } from './data';
 import type { Mon } from './types';
 
 /** The 训练场 in progress: the branch the hero came in with, the master being tried (people.json id) or null. */
@@ -78,13 +79,13 @@ function leave(r: TrainRun): void {
   const drop = game.talk.filter((b, i) => i > 0 && (b.ent as Mon).prop?.kind === 'master');
   game.talk = game.talk.filter((b) => !drop.includes(b));
   for (const b of drop) save.flags.seen = save.flags.seen.filter((k) => k !== b.key);
-  if (h) { h.hp = h.maxHp; for (const k of BRANCH_KEYS) h.cds[k] = 0; }
+  if (h) { h.hp = h.maxHp; for (const k of skillIds()) if (isBranchKey(k)) h.cds[k] = 0; }
 }
 /** Starts trying master `who`: their branch in hand (乌尔夫: HP down to `hp`); their line the first time. */
 function enter(r: TrainRun, who: string): void {
   const b = masterBranch(who), h = W.hero; if (!b || !h) return;
   r.near = who; save.branch = b; resetSaint(); resetBlood(); syncHero();
-  for (const k of BRANCH_KEYS) h.cds[k] = 0;
+  for (const k of skillIds()) if (isBranchKey(k)) h.cds[k] = 0;
   if (b === 'blood') h.hp = Math.max(1, Math.round(h.maxHp * trainData().hp));
   const m = masterEnt(who); if (m) sayOnce(`m3.${who}`, m);
 }
@@ -126,12 +127,15 @@ export function pickBack(): void {
   stepBack(h); game.mode = 'play';
 }
 
+/** The skills of branch `b` the hero knows with `b` in the save (BACKLOG 83: by id). */
+const branchLearned = (b: BranchId): SkillKey[] => skillIds().filter((k) => skillSpec(k)?.school === b && learned(k));
+
 /** Names of the skills a branch teaches now (Q, W; branch skills with no effect yet are not known), for the panel. */
 export const pickSkills = (b: BranchId): string[] => pickKeys(b).map((x) => x.name);
 /** The keys and names of the skills picking branch `b` teaches (the 拜师 panel names each with its skill info, BACKLOG 77). */
-export const pickKeys = (b: BranchId): { k: BranchKey; name: string }[] => {
+export const pickKeys = (b: BranchId): { k: SkillKey; name: string }[] => {
   const keep = save.branch; save.branch = b;
-  try { return BRANCH_KEYS.filter(learned).map((k) => ({ k, name: skillSpec(k)?.name ?? '' })); } finally { save.branch = keep; }
+  try { return branchLearned(b).map((k) => ({ k, name: skillSpec(k)?.name ?? '' })); } finally { save.branch = keep; }
 };
 
 /**
@@ -143,15 +147,15 @@ export function pickMaster(b: BranchId): boolean {
   const r = game.train, h = W.hero, B = W.D.branches[b];
   if (!r || !h || r.real || game.mode !== 'pick' || !B) return false;
   if (r.near) leave(r);
-  r.real = b; save.branch = b; resetRune(); resetSaint(); resetBlood(); syncHero();
-  h.hp = h.maxHp; for (const k of BRANCH_KEYS) h.cds[k] = 0;
+  r.real = b; save.branch = b; tidyAfterChange(); resetRune(); resetSaint(); resetBlood(); syncHero();
+  h.hp = h.maxHp; for (const k of skillIds()) if (isBranchKey(k)) h.cds[k] = 0;
   stepBack(h); game.mode = 'play'; r.lock = trainData().lock;
   burst(h.x, h.y, h.h * 0.5, 26, B.col, 140, 0.5, 2); burst(h.x, h.y, h.h * 0.5, 10, '#fff6d8', 90, 0.4, 2);
   h.flash = 0.2;
   const m = masterEnt(B.master);
   if (m) sayOnce(`m3.pick.${B.master}`, m);
   sayOnce('m3.reply', h);
-  const keys = BRANCH_KEYS.filter(learned);
+  const keys = branchLearned(b);
   if (keys.length) game.card = { key: keys[0], keys, t: 0 };
   writeSave(); sfx('clear');
   return true;

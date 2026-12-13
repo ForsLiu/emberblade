@@ -76,10 +76,10 @@ describe('hero', () => {
 
   it('skills cost MP and go on cooldown; a second press shows a note', () => {
     const h = W.hero!;
-    press('A'); tick(STEP);
-    expect([h.mkey, h.mp, h.cds.A]).toEqual(['A', 420 - 20, 3]);
+    press('rise'); tick(STEP);
+    expect([h.mkey, h.mp, h.cds.rise]).toEqual(['rise', 420 - 20, 3]);
     for (let i = 0; i < 40; i++) tick(STEP);
-    press('A'); tick(STEP);
+    press('rise'); tick(STEP);
     expect(W.nums.some((n) => n.v === '冷却中')).toBe(true);
   });
 });
@@ -125,7 +125,7 @@ describe('rooms', () => {
     expect(game.banner?.text).toBe('第 1 间');
     skipToWave(99);
     expect([game.cleared, game.doorOpen]).toEqual([true, true]);
-    const h = W.hero!; h.hp = 123; h.mp = 7; h.cds.A = 3;
+    const h = W.hero!; h.hp = 123; h.mp = 7; h.cds.rise = 3;
     dropItem('gold', 9, { x: 500, y: 230, z: 0 });
     const gold = save.gold;
     h.x = ROOM.w - 50; tick(STEP);
@@ -134,7 +134,7 @@ describe('rooms', () => {
     expect(save.gold).toBe(gold + 9);
     expect(h.hp).toBe(123);
     expect(h.mp).toBeGreaterThanOrEqual(7); expect(h.mp).toBeLessThan(8);
-    expect(h.cds.A).toBeGreaterThan(2.9);
+    expect(h.cds.rise).toBeGreaterThan(2.9);
     expect(h.x).toBeLessThan(100);
     // the first wave of the new room comes after the usual pause
     for (let i = 0; i < 80; i++) tick(STEP);

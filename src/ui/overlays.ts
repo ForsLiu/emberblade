@@ -27,7 +27,8 @@ import { skillSpec } from '../logic/branch';
 import { pickAct } from './pick';
 import { continueSlot } from '../logic/roster';
 
-export const skillBtns = [...document.querySelectorAll<HTMLElement>('.b[data-k]')];
+/** The touch skill buttons: the n-th one holds the n-th skill on the bar (BACKLOG 83; `data-k` is set to its id while shown). */
+export const skillBtns = [...document.querySelectorAll<HTMLElement>('.b[data-p]')];
 
 export function syncPlaying(): void { document.body.classList.toggle('playing', game.mode === 'play' && !ui.curOv); document.body.classList.toggle('paused', game.mode === 'pause' && ui.curOv === 'ovPause'); }
 export function showOv(id: string): void { if (id !== 'ovEquip' && id !== 'ovSkills') ui.panel = null; ui.curOv = id; document.querySelectorAll('.ov').forEach((o) => o.classList.toggle('show', o.id === id)); syncPlaying(); }
@@ -47,9 +48,8 @@ export function applyStaticText(): void {
   document.querySelectorAll<HTMLElement>('[data-t]').forEach((e) => { e.textContent = TXT.ui[e.dataset.t!] ?? ''; });
   syncSkillNames();
 }
-/** Touch skill buttons show the first two characters; the help page shows full names. */
+/** The help page shows full skill names (the touch buttons follow the bar in ui/controls.ts updatePad). */
 export function syncSkillNames(): void {
-  for (const b of skillBtns) { const sk = skillSpec(b.dataset.k as SkillKey); if (sk) b.querySelector('.t')!.firstChild!.nodeValue = String(sk.name).slice(0, 2); }
   document.querySelectorAll<HTMLElement>('[data-skill]').forEach((e) => { const sk = skillSpec(e.dataset.skill as SkillKey); if (sk) e.textContent = sk.name; });
 }
 

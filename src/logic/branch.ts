@@ -1,16 +1,16 @@
-// Swordsman branches (BACKLOG 44, SPEC M3 3.): which branch the save holds, the branch skills on Q W E R T G, and the
-// skill data a key stands for now (a base skill, or the current branch's skill once it has its effect fields).
+// Swordsman branches (BACKLOG 44, SPEC M3 3.): which branch the save holds, and skills by id (BACKLOG 83).
 import { game, W, save } from './state';
 import { CLASSES } from './classes';
 import { resetSaint } from './saint';
 import { syncHero } from './heroStats';
-import { BRANCH_IDS, BRANCH_KEYS, type BranchData, type BranchId, type BranchKey, type BranchSkill, type SkillKey, type SkillSpec } from './data';
+import { tidyAfterChange } from './skillbar';
+import { BRANCH_IDS, type BranchData, type BranchId, type SkillKey, type SkillSpec } from './data';
 
-/** Every skill key: the four base skills, then the branch keys in unlock order. */
-export const SKILL_KEYS: SkillKey[] = ['A', 'S', 'D', 'F', ...BRANCH_KEYS];
-
-export const isBranchKey = (k: string): k is BranchKey => (BRANCH_KEYS as readonly string[]).includes(k);
-export const isSkillKey = (k: string): k is SkillKey => (SKILL_KEYS as string[]).includes(k);
+/** Every skill id (data/skills.json, BACKLOG 83), in data order. */
+export const skillIds = (): SkillKey[] => Object.keys(W.D.skills);
+export const isSkillKey = (k: string): k is SkillKey => Object.hasOwn(W.D.skills, k);
+/** A branch skill: one of the three branches' own (not 通用). */
+export const isBranchKey = (k: string): boolean => isSkillKey(k) && W.D.skills[k].school !== 'common';
 export const isBranchId = (v: unknown): v is BranchId => typeof v === 'string' && (BRANCH_IDS as readonly string[]).includes(v);
 
 /** The branch a save should hold: its own when it is a known one, else null (not changed class yet; old saves). */
@@ -19,18 +19,8 @@ export const fixBranch = (v: unknown): BranchId | null => (isBranchId(v) ? v : n
 /** The current branch's data, or null before changing class. */
 export const branchData = (): BranchData | null => (save.branch ? W.D.branches[save.branch] ?? null : null);
 
-/** The current branch's entry for branch key `k` (name and `from`, maybe no effect yet), or undefined. */
-export const branchSkill = (k: BranchKey): BranchSkill | undefined => branchData()?.skills[k];
-
-/**
- * The skill data key `k` stands for now: a base skill, or the current branch's skill. A branch skill without its effect
- * fields yet (no `dur`; they come in BACKLOG 46–58) counts as missing: it is never known, shown or cast.
- */
-export function skillSpec(k: SkillKey): SkillSpec | undefined {
-  if (!isBranchKey(k)) return W.D.skills[k];
-  const s = branchSkill(k);
-  return s && s.dur !== undefined ? (s as SkillSpec) : undefined;
-}
+/** The data of skill `k`, or undefined when there is no such skill. */
+export const skillSpec = (k: SkillKey): SkillSpec | undefined => (isSkillKey(k) ? W.D.skills[k] : undefined);
 
 /**
  * The branch the hero looks like: the save's, except in the 训练场, where trying a master lends their skills and
@@ -44,9 +34,10 @@ export function branchName(): string {
   return (b ? W.D.branches[b]?.name : undefined) ?? (CLASSES.find((c) => c.id === save.cls) ?? CLASSES[0]).name;
 }
 
-/** Sets the branch (debug and the 修炼场 panel); the hero's branch cooldowns start over. */
+/** Sets the branch (debug, the 修炼场 panel, 转职); the hero's branch cooldowns start over and the skill bar is tidied (SPEC M3.6 1.). */
 export function setBranch(b: BranchId | null): void {
   save.branch = b; resetSaint(); syncHero(); // 剑圣 (BACKLOG 48): 大剑 in hand, no stacks; stats follow the branch (BACKLOG 63)
-  const h = W.hero; if (h) for (const k of BRANCH_KEYS) h.cds[k] = 0;
+  const h = W.hero; if (h) for (const k of skillIds()) if (isBranchKey(k)) h.cds[k] = 0;
   if (game.learned && isBranchKey(game.learned)) game.learned = null;
+  tidyAfterChange();
 }

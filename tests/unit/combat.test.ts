@@ -137,7 +137,7 @@ describe('hitTarget', () => {
   });
 
   it('launches, and each juggle hit lifts less', () => {
-    const m = ready('skeleton', 120), lift = DEFAULT_DATA.skills.A.hits![0];
+    const m = ready('skeleton', 120), lift = DEFAULT_DATA.skills.rise.hits![0];
     hitTarget(W.hero!, m, lift, 90);
     expect([m.state, m.juggle, m.vz, m.vx]).toEqual(['air', 1, 320, 35]);
     m.vz = 0; hitTarget(W.hero!, m, lift, 90);
@@ -215,8 +215,8 @@ describe('hitTarget', () => {
 
   it('heavy hits in the data: 重劈, 挑天斩, 坠星斩', () => {
     const D = DEFAULT_DATA;
-    expect([D.moves.atk3.hits![0].heavy, D.skills.A.hits![0].heavy, D.skills.S.slam!.heavy]).toEqual([true, true, true]);
-    expect([D.moves.atk1.hits![0].heavy, D.skills.F.wave!.heavy, D.skills.D.multi!.heavy]).toEqual([undefined, undefined, undefined]);
+    expect([D.moves.atk3.hits![0].heavy, D.skills.rise.hits![0].heavy, D.skills.meteor.slam!.heavy]).toEqual([true, true, true]);
+    expect([D.moves.atk1.hits![0].heavy, D.skills.arc.wave!.heavy, D.skills.spin.multi!.heavy]).toEqual([undefined, undefined, undefined]);
   });
 
   it('monster hits count as damage taken; god mode keeps 1 HP; a lethal hit starts game over', () => {

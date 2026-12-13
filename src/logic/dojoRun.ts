@@ -8,6 +8,7 @@ import { game, W } from './state';
 import { inp, press, type Action } from './input';
 import { knows } from './absorb';
 import { isSkillKey, skillSpec } from './branch';
+import { inBar, slotSkill } from './skillbar';
 import { addPost, clearPosts, posts, resetDojo } from './dojo';
 import { armTimer, dojoSkip, dojoStats, timerDone, type DojoStats } from './dojoStats';
 import type { DojoSize, SkillKey } from './data';
@@ -26,11 +27,11 @@ type Phase = 'ready' | 'walk' | 'dash' | 'air' | 'press' | 'wait';
 interface Runner { seq: SeqStep[]; i: number; phase: Phase; pt: number; cast: number; act: Action; dir: number; done?: (s: DojoStats) => void }
 let run: Runner | null = null;
 
-/** Checks one sequence entry: a move name, a skill key of the data, or `wait:seconds`. */
+/** Checks one sequence entry: a move name, a skill id of the data, a skill bar key name (BACKLOG 83: the skill in that slot when the step comes), or `wait:seconds`. */
 export function parseStep(s: string): SeqStep {
   const w = /^wait:(\d+(?:\.\d+)?)$/.exec(s);
   if (w) return `wait:${Number(w[1])}`;
-  if (s === 'atk' || s === 'dash' || s === 'air' || s === 'back' || isSkillKey(s)) return s as SeqStep;
+  if (s === 'atk' || s === 'dash' || s === 'air' || s === 'back' || isSkillKey(s) || W.D.skillbar.labels.includes(s)) return s as SeqStep;
   throw new Error('unknown sequence step: ' + s);
 }
 
@@ -70,7 +71,7 @@ export function runStep(dt: number): void {
   if (timerDone() || !game.dojo) { const done = r.done; stopRun(); done?.(dojoStats()); return; }
   inp.ax = 0; inp.ay = 0; inp.run = false;
   const p = nearest(h); if (!p) return;
-  const dir = p.x >= h.x ? 1 : -1, s = r.seq[r.i % r.seq.length];
+  const dir = p.x >= h.x ? 1 : -1; let s = r.seq[r.i % r.seq.length];
   switch (r.phase) {
     case 'wait': r.pt -= dt; if (r.pt <= 0) next(r); return;
     case 'press':
@@ -99,9 +100,12 @@ export function runStep(dt: number): void {
   }
   if (!ready(h)) return;
   if (s.startsWith('wait:')) { r.phase = 'wait'; r.pt = Number(s.slice(5)); return; }
-  if (isSkillKey(s)) {
-    const k: SkillKey = s, sk = skillSpec(k);
-    if (!sk || !knows(k) || h.cds[k] > 0 || h.mp < sk.mp) { dojoSkip(); next(r); return; }
+  const slot = W.D.skillbar.labels.indexOf(s), sid = slot >= 0 ? slotSkill(slot) : s;
+  if (slot >= 0 || isSkillKey(s)) {
+    // a skill not learned, below its level, off the bar (BACKLOG 83), cooling down or short of MP is skipped
+    const k: SkillKey = sid ?? '', sk = skillSpec(k);
+    if (!sk || !knows(k) || !inBar(k) || (h.cds[k] ?? 0) > 0 || h.mp < sk.mp) { dojoSkip(); next(r); return; }
+    s = k;
   }
   if (Math.abs(p.x - h.x) > B().near || Math.abs(p.y - h.y) > B().depth) { if (FREE.includes(h.state)) r.phase = 'walk'; return; }
   if (s === 'dash') { if (FREE.includes(h.state)) r.phase = 'dash'; return; }

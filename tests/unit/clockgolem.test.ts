@@ -113,7 +113,7 @@ describe('星骸魔像: elite super armor (SPEC M2 精英)', () => {
       const h = W.hero!; h.x = 300; h.y = 222; h.face = 1; h.mp = h.maxMp;
       const g = mon('golem', 330); g.hp = g.maxHp = 1e6; g.face = -1; go(g, 'wind'); g.mv = mv;
       run(0.2);
-      press('A');
+      press('rise');
       run(1, () => g.state !== 'wind');
       expect(g.state, mv).toBe('interrupted');
     }

@@ -17,7 +17,7 @@ import { TXT } from '../../src/logic/text';
 import { startRun } from '../../src/logic/dojoRun';
 
 const E = process.env;
-const branch = E.DOJO_BRANCH || 'none', seq = (E.DOJO_SEQ || 'atk,atk,atk,A,F,S,D').split(',').map((s) => s.trim()).filter(Boolean);
+const branch = E.DOJO_BRANCH || 'none', seq = (E.DOJO_SEQ || 'atk,atk,atk,rise,arc,meteor,spin').split(',').map((s) => s.trim()).filter(Boolean);
 const seconds = Number(E.DOJO_SECONDS || 60), post = (E.DOJO_POST || 'boss') as DojoSize, seed = Number(E.DOJO_SEED || 1), lv = Number(E.DOJO_LV || 0), level = Number(E.DOJO_LEVEL || 1);
 
 it('修炼场 sequence bot table', () => {

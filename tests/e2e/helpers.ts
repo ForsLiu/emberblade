@@ -163,8 +163,20 @@ export async function cutInvitation(page: Page): Promise<void> {
 const trainSt = (page: Page) => page.evaluate(() => window.__game.state().train);
 
 /**
- * 训练场 (BACKLOG 49b): real arrow keys walk up to 乌尔夫, 莫甘 and 凯瑟琳 in turn and one real Q (the touch button when
- * `tap`) hits each one's post; resolves once all three said why they came.
+ * Presses skill `id` where it sits on the skill bar now (BACKLOG 83: `__game.bar()`): its key, or its touch button when
+ * `tap` (the touch buttons carry the id they show in `data-k`).
+ */
+export async function pressSkill(page: Page, id: string, tap: boolean): Promise<void> {
+  const code = await page.evaluate((k) => { const G = window.__game, i = G.bar().indexOf(k); return i < 0 ? null : G.D.skillbar.keys[i][0] as string; }, id);
+  expect(code, `${id} on the skill bar`).not.toBeNull();
+  if (tap) await page.locator(`.b[data-k="${id}"]`).tap(); else await page.keyboard.press(code!);
+}
+/** The first branch skill on the skill bar now (near a master in the 训练场: the lent branch's), or null. */
+export const branchOnBar = (page: Page): Promise<string | null> => page.evaluate(() => { const G = window.__game; return G.bar().find((k: string | null) => !!k && G.D.skills[k].school !== 'common') ?? null; });
+
+/**
+ * 训练场 (BACKLOG 49b): real arrow keys walk up to 乌尔夫, 莫甘 and 凯瑟琳 in turn and that branch's first skill on the bar,
+ * pressed for real (the touch button when `tap`), hits each one's post; resolves once all three said why they came.
  */
 export async function tryMasters(page: Page, tap: boolean): Promise<void> {
   await expect.poll(async () => !!(await trainSt(page))).toBe(true);
@@ -173,7 +185,7 @@ export async function tryMasters(page: Page, tap: boolean): Promise<void> {
     await walkTo(page, m.x + 10, post.y);
     await expect.poll(async () => (await trainSt(page)).near).toBe(who);
     await page.evaluate(() => { window.__game.hero.face = 1; });
-    if (tap) await page.locator('[data-a="Q"]').tap(); else await page.keyboard.press('KeyQ');
+    await pressSkill(page, (await branchOnBar(page))!, tap);
     await expect.poll(() => page.evaluate(() => window.__game.save.flags.seen), { timeout: 10_000 }).toContain(`m3.${who}.why`);
   }
 }
