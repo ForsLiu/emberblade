@@ -160,7 +160,7 @@ describe('M3.5 interface words (BACKLOG 61, docs/STORY.md M3.5 用的文案)', (
 
 describe('M3.5 words, the rest (BACKLOG 74, SPEC M3.5 验收·文案测试)', () => {
   /** text.json keys added in M3.5 after BACKLOG 61/63: 闪避 (69), 装备面板 (66), 糖摊 and 分解 (70), 材料强化 (71), 转职 (79), 技能面板 (76/77). */
-  const M35_KEYS = ['dodge', 'bag', 'slotEmpty', 'itemLv', 'shop', 'smash', 'mats', 'mat', 'pay', 'change', 'pickConfirmTest', 'skillsPanel', 'hudKeys', 'ui.shop', 'ui.change', 'ui.skills'];
+  const M35_KEYS = ['dodge', 'bag', 'bagTitle', 'slotEmpty', 'itemLv', 'shop', 'smash', 'mats', 'mat', 'pay', 'change', 'pickConfirmTest', 'skillsPanel', 'hudKeys', 'ui.shop', 'ui.change', 'ui.skills'];
   it('every one of them is written in docs/STORY.md “M3.5 用的文案” (placeholders aside)', () => {
     const story = fs.readFileSync('docs/STORY.md', 'utf8'), at = story.indexOf('## M3.5 用的文案');
     const m35 = story.slice(at, story.indexOf('\n## ', at + 5));

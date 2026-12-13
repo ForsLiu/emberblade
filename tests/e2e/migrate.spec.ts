@@ -29,7 +29,7 @@ test('an M3 roster moves to M3.5: Lv13 with the old slots placed, into 发条矿
   // weapon → weapon, armor → top, trinket 玛格的灯笼坠 → necklace; every other slot empty
   expect(s.worn).toEqual({ weapon: 1, top: 5, bottom: -1, head: -1, shoes: -1, gloves: -1, bracelet: -1, necklace: 7, ring: -1 });
   expect(s.bag.map((b: { id: number; lv: number; fails: number }) => [b.id, b.lv, b.fails])).toEqual(BAG.map((b) => [b.id, b.lv, b.fails]));
-  await expect(page.locator('#townMeta')).toContainText('13');
+  expect(await page.evaluate(() => window.__game.state().lv)).toBe(13);
 
   // 发条矿场 (Lv13) opens with the real buttons, and the fight goes on: the auto-fighter clears the first room
   await departTo(page, 3);
