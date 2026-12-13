@@ -131,7 +131,7 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['p', VIEWPORT
     await page.waitForFunction(() => !!window.__game);
     await expect(page.locator('#ovTitle')).not.toHaveClass(/show/);
     await expect.poll(() => dojo(page).then((d) => d?.from)).toBe('title');
-    expect(await page.evaluate(() => window.__game.state().skills)).toEqual(['rise', 'meteor', 'spin', 'arc']);
+    expect(await page.evaluate(() => window.__game.state().skills)).toEqual(['rise', 'meteor', 'spin', 'arc', 'cleave', 'iceCircle', 'draw']); // and the basic ones the levels teach (BACKLOG 85)
     if (mobile) await press(page, '#dkToggle', true);
     await press(page, '#dkLeave', mobile);
     await expect(page.locator('#ovTitle')).toHaveClass(/show/);

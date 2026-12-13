@@ -73,6 +73,7 @@ describe('data/skillbar.json', () => {
 
 describe('整理', () => {
   it('a new character: A 挑天斩, S 弧光斩, the rest empty', () => {
+    fresh({ lv: 1 });
     expect(save.bar).toEqual(['rise', 'arc', ...nulls(12)]);
   });
 
@@ -81,7 +82,14 @@ describe('整理', () => {
     old({ branch: 'blood', cleared: 3, lv: 13 });
     expect(save.bar).toEqual(['rise', 'meteor', 'spin', 'arc', 'cleave', 'bloodRush', ...nulls(8)]);
     old({ branch: null, cleared: 5, lv: 20 });
-    expect(save.bar).toEqual(['rise', 'meteor', 'spin', 'arc', ...nulls(10)]);
+    expect(save.bar).toEqual(['rise', 'meteor', 'spin', 'arc', 'cleave', 'iceCircle', 'draw', ...nulls(7)]); // before 转职: the basic ones the levels taught (BACKLOG 85)
+    expect(save.fresh).toEqual([]);
+    // a save from before BACKLOG 85 (a bar, no `fresh`): its layout stays, what the levels taught goes into the empty slots
+    Object.assign(save, newSave(), { branch: null, cleared: 2, lv: 7, bar: ['arc', null, 'rise', ...nulls(10), 'spin'] }); delete (save as Partial<Save>).fresh; fixSave();
+    expect(save.bar).toEqual(['arc', 'meteor', 'rise', 'cleave', 'iceCircle', ...nulls(8), 'spin']); expect(save.fresh).toEqual([]);
+    // one with `fresh` keeps its bar as it is (a skill taken off stays off)
+    Object.assign(save, newSave(), { branch: null, cleared: 2, lv: 7, bar: ['arc', ...nulls(13)], fresh: ['cleave', 'kick', 'cleave'] }); fixSave();
+    expect(save.bar).toEqual(['arc', ...nulls(13)]); expect(save.fresh).toEqual(['cleave']);
     // junk is cleaned, a good bar kept as it is
     Object.assign(save, { bar: ['arc', 'kick', 'arc', ...nulls(11)] }); fixSave();
     expect(save.bar).toEqual(['arc', null, null, ...nulls(11)]);
@@ -145,10 +153,13 @@ describe('the skill page (BACKLOG 84)', () => {
     // from the list dropped outside the slots: nothing
     expect(dropSkill('cleave', -1, null)).toBe(false);
   });
-  it('a skill not learned cannot be dragged in (another branch\'s, before BACKLOG 85 teaches them)', () => {
+  it('a skill not learned cannot be dragged in (another master\'s); another branch\'s basic one the levels taught can (BACKLOG 85)', () => {
     fresh({ branch: 'blood', cleared: 5 });
     const before = [...save.bar];
-    expect(dropSkill('iceCircle', -1, 12)).toBe(false);
+    expect(dropSkill('requiem', -1, 12)).toBe(false);
+    expect(save.bar).toEqual(before);
+    expect(dropSkill('iceCircle', -1, 12)).toBe(true); expect(key('ControlLeft')).toBe('iceCircle');
+    save.bar = before;
     expect(save.bar).toEqual(before);
   });
 });

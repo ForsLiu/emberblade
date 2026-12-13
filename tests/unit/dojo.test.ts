@@ -146,7 +146,7 @@ describe('hero switches', () => {
 
   it('无限魔力, 技能无冷却 and 学会全部技能', () => {
     const h = W.hero!; expect(knownSkills()).toHaveLength(2); // a new game: the two no boss teaches
-    setHeroSw({ learnAll: true }); expect(knownSkills()).toEqual(['rise', 'meteor', 'spin', 'arc']);
+    setHeroSw({ learnAll: true }); expect(knownSkills()).toEqual(['rise', 'meteor', 'spin', 'arc', 'cleave', 'iceCircle', 'draw']); // and the basic ones the levels teach (BACKLOG 85)
     h.mp = 0; h.cds.rise = 5; run(STEP); expect(h.mp).toBeLessThan(h.maxMp);
     setHeroSw({ infMp: true, noCd: true }); run(STEP); expect(h.mp).toBe(h.maxMp); expect(h.cds.rise).toBe(0);
   });

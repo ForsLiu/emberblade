@@ -63,15 +63,15 @@ for (const [tag, vp] of [['d', VIEWPORTS.desktop], ['p', VIEWPORTS.portrait]] as
     await expect(page.locator('#pkCards .pcard')).toHaveCount(3);
     if (!touch) {
       // the mouse on a skill name shows the same skill info as the skill bar (BACKLOG 77)
-      await page.hover('#pkCards [data-tip="iceCircle@rune"]');
-      await expect.poll(() => page.evaluate(() => window.__game.tip.k)).toBe('iceCircle');
+      await page.hover('#pkCards [data-tip="requiem@rune"]'); // BACKLOG 85: the cards list only what the master teaches
+      await expect.poll(() => page.evaluate(() => window.__game.tip.k)).toBe('requiem');
       await expect(page.locator('#skillTip')).toContainText('来源：拜师时莫甘教');
       await page.screenshot({ path: `${SHOTS}/${tag}_pick_tip.png` });
       await page.mouse.move(2, 2);
       await expect(page.locator('#skillTip')).toBeHidden();
     }
     await expect(page.locator('#pkCards button[data-pick="blood"]')).toHaveText('拜乌尔夫为师');
-    await expect(page.locator('#pkCards .pcard[data-branch="saint"]')).toContainText('学会：瞬刃、裂空波');
+    await expect(page.locator('#pkCards .pcard[data-branch="saint"]')).toContainText('学会：裂空波');
     if (touch) await page.tap('#pkBack'); else await page.click('#pkBack');
     await expect(page.locator('#ovPick')).not.toHaveClass(/show/);
     expect((await train(page)).picking).toBe(false);

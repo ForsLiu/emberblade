@@ -11,8 +11,8 @@ import { bossOf } from './rooms';
 import { bossSpeaking } from './bossEnd';
 import { skillIds, skillSpec } from './branch';
 import { heroLv, lvOk } from './level';
-import { placeNew } from './skillbar';
-import type { SkillKey } from './data';
+import { newSkill } from './learn';
+import type { SkillKey, SkillSpec } from './data';
 import type { Hero, Mon, Pos } from './types';
 
 /**
@@ -29,23 +29,30 @@ export const lvPass = (k: SkillKey): boolean => !!game.dojo?.hero.learnAll || lv
 /** Skill `k` is known and the level is high enough for it. */
 export const knows = (k: SkillKey): boolean => learned(k) && lvPass(k);
 /**
- * Skill `k` is learned, whatever the level (BACKLOG 83: by its `from`). Another branch's skill: never (the 训练场 lends a
- * master's branch by putting it in the save for a while). Then 开局 at once; a star core once the dungeon whose boss
- * holds it has been cleared (the save keeps first clears in order) or it was absorbed in this run (the clear is saved at
- * the door); a master's once that branch is picked; a level once it is reached; chapter 2 not yet. The 修炼场 switch
- * 学会全部技能 knows them all (BACKLOG 41).
+ * Skill `k` is learned, whatever the level (BACKLOG 83: by its `from`; BACKLOG 85). 开局 at once; a level once it is
+ * reached; a star core once the dungeon whose boss holds it has been cleared (the save keeps first clears in order) or it
+ * was absorbed in this run (the clear is saved at the door) — these two whatever the branch. A master's once that branch
+ * is picked (the 训练场 lends a master's branch by putting it in the save for a while); chapter 2 not yet; another
+ * branch's master skill never. The 修炼场 switch 学会全部技能 knows them all (BACKLOG 41). A skill with no effect yet: never.
  */
 export function learned(k: SkillKey): boolean {
-  const s = skillSpec(k); if (!s) return false;
+  const s = skillSpec(k); if (!s || !hasEffect(s)) return false;
+  const f = s.from, all = !!game.dojo?.hero.learnAll;
+  if ('start' in f) return true;
+  // a level or a star core teaches it whatever the branch (SPEC M3.6 3.: no 转职 needed, any branch)
+  if ('level' in f) return all || heroLv() >= f.level;
+  if ('core' in f) {
+    const i = W.D.dungeons.findIndex((g) => g.boss === f.core);
+    return all || (i >= 0 && i < save.cleared) || game.learned === k;
+  }
   if (s.school !== 'common' && s.school !== save.branch) return false;
-  if (game.dojo?.hero.learnAll) return true;
-  const f = s.from;
-  if ('start' in f || 'master' in f) return true;
-  if ('level' in f) return heroLv() >= f.level;
-  if ('ch2' in f) return false;
-  const i = W.D.dungeons.findIndex((g) => g.boss === f.core);
-  return (i >= 0 && i < save.cleared) || game.learned === k;
+  return all || 'master' in f;
 }
+/**
+ * Skill `s` does something: a hit, a multi-hit, a wave, a slam, a circle, a detonation or a dash cut. Until its effect
+ * is made (BACKLOG 86–88: 夺血, 炎魂阵, 剑气斩) a skill is not learned, and its boss's star core is not absorbed (BACKLOG 44).
+ */
+export const hasEffect = (s: SkillSpec): boolean => !!(s.hits || s.multi || s.wave || s.slam || s.circle || s.detonate || s.cut);
 export const knownSkills = (): SkillKey[] => skillIds().filter(knows);
 /** Skills learned, usable or not (the skill bar and the touch pad show a key for each one on the bar). */
 export const learnedSkills = (): SkillKey[] => skillIds().filter(learned);
@@ -53,7 +60,8 @@ export const learnedSkills = (): SkillKey[] => skillIds().filter(learned);
 /** A boss died: on the first clear of a boss that teaches a skill not yet known, the absorb scene is queued. */
 export function bossDown(e: Mon): void {
   const k = bossOf(e).skill;
-  if (!k || !skillSpec(k) || game.dojo || game.dungeon < save.cleared || learned(k)) return; // none in the 修炼场 (BACKLOG 55)
+  const s = k ? skillSpec(k) : undefined;
+  if (!k || !s || !hasEffect(s) || game.dojo || game.dungeon < save.cleared || learned(k)) return; // none in the 修炼场 (BACKLOG 55)
   const weak = bossOf(e).weak, x0 = clamp(e.x + e.face * weak[0], 20, ROOM.w - 20);
   // a yielding boss runs off with his keg: the core drops out of its hoop onto the floor and waits there (BACKLOG 29)
   if (e.end === 'yield') { game.absorb = { key: k, t: 0, on: false, x0, y0: e.y, z0: W.D.absorb.rest, rest: true }; burst(x0, e.y, e.z + weak[1], 8, '#ffd36b', 70, 0.4, 2); return; }
@@ -90,8 +98,8 @@ export function updateAbsorb(dt: number, make: (x: number, y: number) => Mon): v
   const c = chest(h);
   burst(c.x, c.y, c.z, 14, '#fff6d8', 110, 0.4, 2); burst(c.x, c.y, c.z, 8, '#ffd36b', 80, 0.4, 2);
   h.flash = 0.18; // the hero lights up as the core sinks in
-  game.absorb = null; game.learned = a.key; game.trial = a.key;
-  game.card = { key: a.key, t: 0, full: !placeNew(a.key) }; // into the first empty slot; a full bar keeps it in the skill page (SPEC M3.6 1.)
+  game.absorb = null; game.learned = a.key;
+  newSkill(a.key, 'core'); // the skill card, the first empty slot, `fresh` (BACKLOG 85)
   inp.buf = null; sfx('clear');
   spawnDummy(h, make);
 }
@@ -113,8 +121,14 @@ export function corePos(): (Pos & { s: number }) | null {
   return { ...lerp(o, c, u * u), s: 1 - u * 0.7 };
 }
 
-/** A skill was cast: the first cast of the skill just learned plays in slow motion for the whole move. */
-export function skillCast(k: SkillKey): void { if (game.trial === k) { game.trial = null; game.trialSlow = k; } }
+/**
+ * A skill was cast: the first cast of a skill learned and not cast yet (`fresh`, BACKLOG 85) plays in slow motion for the
+ * whole move, and it leaves `fresh` (no more training posts for it). Not in the 修炼场 (its save is a copy).
+ */
+export function skillCast(k: SkillKey): void {
+  if (game.dojo || !save.fresh?.includes(k)) return;
+  save.fresh = save.fresh.filter((x) => x !== k); game.trialSlow = k;
+}
 
 /** Time scale from the first-cast slow motion (1 when off); ends when the hero leaves that move. */
 export function trialScale(): number {

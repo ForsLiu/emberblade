@@ -41,7 +41,8 @@ const snap = (page: Page) => page.evaluate(() => {
   };
 });
 
-interface Leg { where: string; lit: number; litWho: string[]; maxLock: number; lvUps: number; uses: Record<string, number> }
+/** `learned` (BACKLOG 85): each skill learned on this leg, `id@room` (1-based) or `id@结算`. */
+interface Leg { where: string; lit: number; litWho: string[]; maxLock: number; lvUps: number; uses: Record<string, number>; learned: string[] }
 
 /** Reads this run's stats at the result panel (or the gate): who was lit, the longest lock, the skill uses. */
 async function leg(page: Page, where: string): Promise<Leg> {
@@ -49,7 +50,8 @@ async function leg(page: Page, where: string): Promise<Leg> {
   const uses: Record<string, number> = {};
   for (const [k, m] of Object.entries(s.moves as Record<string, { uses: number }>)) uses[k] = m.uses;
   expect(s.maxLock, `${where}: maxLock ${s.maxLock}`).toBeLessThanOrEqual(MAX_LOCK);
-  return { where, lit: s.lit, litWho: s.litWho, maxLock: s.maxLock, lvUps: s.lvUps ?? 0, uses };
+  const learned = (s.learned as { k: string; room: number; result: boolean }[]).map((l) => `${l.k}@${l.result ? '结算' : l.room + 1}`);
+  return { where, lit: s.lit, litWho: s.litWho, maxLock: s.maxLock, lvUps: s.lvUps ?? 0, uses, learned };
 }
 
 /**
@@ -81,9 +83,18 @@ async function wearBest(page: Page, tap: boolean): Promise<string[]> {
 }
 
 /** A bag index that may be sold or broken: not worn, not locked, not 史诗 (none: -1). */
-const spare = (page: Page) => page.evaluate(() => {
+const spare = (page: Page, tier = -1) => page.evaluate((t) => {
   const s = window.__game.save, D = window.__game.D, worn = Object.values(s.worn);
-  return s.bag.findIndex((b: { id: number; lock?: boolean }, i: number) => !worn.includes(i) && !b.lock && D.equipment[b.id].tier < 4);
+  return s.bag.findIndex((b: { id: number; lock?: boolean }, i: number) => !worn.includes(i) && !b.lock && D.equipment[b.id].tier < 4 && (t < 0 || D.equipment[b.id].tier === t));
+}, tier);
+/**
+ * The tier with the most spare pieces (ties: the higher): the 材料 button pays with one grade only, so breaking pieces of
+ * mixed tiers can leave too few of every grade (the portrait run once broke all seven spares that way, BACKLOG 85).
+ */
+const spareTier = (page: Page) => page.evaluate(() => {
+  const s = window.__game.save, D = window.__game.D, worn = Object.values(s.worn), n = [0, 0, 0, 0];
+  s.bag.forEach((b: { id: number; lock?: boolean }, i: number) => { const t = D.equipment[b.id].tier; if (!worn.includes(i) && !b.lock && t < 4) n[t]++; });
+  return n.lastIndexOf(Math.max(...n));
 });
 
 /**
@@ -305,8 +316,9 @@ for (const { tag, vp, tap, seed, name, sit, letter, branch } of RUNS) {
     await press('#bForgePanel');
     await expect(page.locator('#ovForge')).toHaveClass(/show/);
     let broke = 0;
+    const tier = await spareTier(page);
     for (; broke < 20 && await page.locator('#bForgeMat').isDisabled(); broke++) {
-      const k = await spare(page);
+      const k = await spare(page, tier);
       expect(k, 'a spare piece to break').toBeGreaterThanOrEqual(0);
       await press('#fTabSmash');
       await press(`#smList button[data-smash="${k}"]`);
@@ -411,7 +423,7 @@ for (const { tag, vp, tap, seed, name, sit, letter, branch } of RUNS) {
     const worn = (await st(page)).worn as Record<string, number>;
     expect(Object.entries(worn).filter(([k, v]) => k !== 'weapon' && k !== 'top' && v >= 0).length, 'a slot other than weapon and top').toBeGreaterThan(0);
     console.log(`${tag} replays for levels: ${JSON.stringify(grind)}; Lv ${(await st(page)).lv}`);
-    console.log(`${tag} legs: ${JSON.stringify(legs.map((l) => ({ at: l.where, lit: l.litWho, lock: +l.maxLock.toFixed(2), lvUps: l.lvUps, uses: l.uses })))}`);
+    console.log(`${tag} legs: ${JSON.stringify(legs.map((l) => ({ at: l.where, lit: l.litWho, lock: +l.maxLock.toFixed(2), lvUps: l.lvUps, learned: l.learned, uses: l.uses })))}`);
     expect(errors).toEqual([]);
     await ctx.close();
   });

@@ -15,7 +15,7 @@ afterEach(() => { delete (globalThis as { localStorage?: unknown }).localStorage
 
 /** A save from before BACKLOG 60, well into the game. */
 function oldSave(): Save {
-  const { bar: _, ...fresh } = newSave(); // no skill bar before BACKLOG 83
+  const { bar: _, fresh: _f, ...fresh } = newSave(); // no skill bar before BACKLOG 83, nothing fresh before BACKLOG 85
   return { ...fresh as Save, gold: 1234, bag: [{ id: 0, lv: 3, fails: 1 }, { id: 4, lv: 0, fails: 0 }], worn: { ...noWorn(), weapon: 0, top: 1 }, cleared: 3, best: 'A', mute: true,
     forgot: [1, 4], forgotLog: [4, 1, 4], started: true, finished: false, name: '阿星', cls: 'swordsman', branch: 'rune',
     flags: { rescued: { hock: true, bruno: true, tilly: true, harold: true }, cage_broken: true, sat_down: false, invitation: null, seen: ['d1.hock', 'town.d3'] } };
@@ -30,8 +30,8 @@ describe('old save', () => {
     expect(roster.cur).toBe(0);
     expect(roster.data.slots[0]).toEqual(old);
     // the live save is repaired: every old piece gets new and lock false (BACKLOG 66)
-    // and gets a skill bar (BACKLOG 83): 整理 lays out what a 灵阵师 with three first clears knows
-    const fixed = { ...old, bag: old.bag.map((b) => ({ ...b, new: false, lock: false })), bar: ['rise', 'meteor', 'spin', 'arc', 'iceCircle', 'requiem', ...Array(8).fill(null)] };
+    // and gets a skill bar (BACKLOG 83): 整理 lays out what a Lv1 灵阵师 with three first clears knows (冰魂阵 waits for Lv6, BACKLOG 85)
+    const fixed = { ...old, bag: old.bag.map((b) => ({ ...b, new: false, lock: false })), bar: ['rise', 'meteor', 'spin', 'arc', 'requiem', ...Array(9).fill(null)], fresh: [] }; // BACKLOG 85: nothing new to try
     expect({ ...save }).toEqual(fixed);
     expect(roster.data.slots.slice(1).every((s) => s === null)).toBe(true);
     expect(roster.data.mute).toBe(true);
@@ -54,6 +54,19 @@ describe('old save', () => {
   it('once the roster is stored, the old key is not read again', () => {
     store[ROSTER_KEY] = JSON.stringify(emptyRoster()); store[OLD_SAVE_KEY] = JSON.stringify(oldSave());
     loadSave(); expect(roster.data.slots[0]).toBeNull();
+  });
+});
+
+describe('a save from BACKLOG 83–84 (a skill bar, no `fresh`)', () => {
+  it('loaded through useSlot: its layout stays, what the levels taught (BACKLOG 85) goes into the empty slots, `fresh` empty', () => {
+    const { fresh: _f, ...rest } = newSave();
+    roster.data.slots[0] = { ...rest, cleared: 2, lv: 7, started: true, bar: ['arc', null, 'rise', ...Array(10).fill(null), 'spin'] } as Save;
+    useSlot(0);
+    expect(save.bar).toEqual(['arc', 'meteor', 'rise', 'cleave', 'iceCircle', ...Array(8).fill(null), 'spin']);
+    expect(save.fresh).toEqual([]);
+    // one that has `fresh` keeps its bar as it is (a skill taken off stays off)
+    roster.data.slots[1] = { ...newSave(), cleared: 2, lv: 7, started: true, bar: ['arc', ...Array(13).fill(null)] };
+    useSlot(1); expect(save.bar).toEqual(['arc', ...Array(13).fill(null)]);
   });
 });
 

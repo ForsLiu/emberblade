@@ -16,6 +16,7 @@ import { bot, setBot, type BotStyle } from './logic/bot';
 import { fixedSeed, fixSeed, getSeed } from './logic/rng';
 import { runStats } from './logic/stats';
 import { gainExp, heroLv, need, setLevel } from './logic/level';
+import { levelSkills } from './logic/learn';
 import { heroName } from './logic/story';
 import { weaponLv } from './logic/gear';
 import { heroStats, type MainStat, type Stats } from './logic/heroStats';
@@ -26,7 +27,7 @@ import { ui } from './ui/uiState';
 import { hudInfo } from './render/hud';
 import { view } from './render/screen';
 import { knownSkills, learnedSkills } from './logic/absorb';
-import { barNow, BAR_N, tidyBar } from './logic/skillbar';
+import { barNow, BAR_N, placeNew, tidyBar } from './logic/skillbar';
 import { dragInfo } from './ui/skillPage';
 import { cardInfo } from './render/absorb';
 import { setFlags } from './logic/flags';
@@ -72,7 +73,7 @@ function state() {
     // BACKLOG 24: skills learned; star core scene running; skill card lines on screen; the training post
     skills: knownSkills(), absorbing: !!game.absorb, card: cardInfo.lines ? [...cardInfo.lines] : null,
     // BACKLOG 83: the 14-slot skill bar in use (skill ids or null) and every skill learned, usable or not
-    bar: [...barNow()], known: learnedSkills(),
+    bar: [...barNow()], known: learnedSkills(), fresh: [...(save.fresh ?? [])], // BACKLOG 85: learned, not cast yet
     dummy: ((d) => (d ? { x: d.x, y: d.y, hp: d.hp, maxHp: d.maxHp } : null))(W.ents.find((e) => e.kind === 'dummy')),
     // BACKLOG 25: story flags; the speech bubble on screen (line key, speaker, text, box in CSS px, font size in CSS px) and how many wait
     flags: JSON.parse(JSON.stringify(save.flags)) as Flags, bubble: bubbleInfo.cur ? { ...bubbleInfo.cur } : null, bubblesQueued: Math.max(0, game.talk.length - 1),
@@ -157,7 +158,8 @@ export function installDebugApi(win: { __game?: unknown }): void {
     /** BACKLOG 60: the live character's save as stored in localStorage (null when not stored). */
     stored(): Save | null { try { const r = JSON.parse(localStorage.getItem(ROSTER_KEY) || 'null'); return roster.cur === null ? null : r?.slots?.[roster.cur] ?? null; } catch { return null; } },
     /** BACKLOG 61: sets the hero's level (EXP 0) and saves (in the 修炼场 only the copy); returns it. */
-    level(n: number): number { const lv = setLevel(n); writeSave(); return lv; },
+    // BACKLOG 85: skills the levels passed teach go into empty slots (no skill card, no `fresh`: a debug jump, not a level up)
+    level(n: number): number { const lv0 = heroLv(), lv = setLevel(n); for (let L = lv0 + 1; L <= lv; L++) for (const k of levelSkills(L)) placeNew(k); writeSave(); return lv; },
     /** BACKLOG 61: adds EXP (levelling up as usual) and saves; returns the level. */
     exp(n: number): number { gainExp(n, 'kill'); writeSave(); return save.lv; },
     /** BACKLOG 63: puts a piece (by name) in the bag, not worn, and saves; returns its bag index (-1 for an unknown name). */

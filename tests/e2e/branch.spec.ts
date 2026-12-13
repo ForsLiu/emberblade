@@ -115,9 +115,9 @@ test('d: the HUD writes the branch next to the name; T casts what sits in its sl
   await page.keyboard.press('Shift+KeyT');
   await expect(page.locator('#tune')).toBeHidden();
   await page.screenshot({ path: `${SHOTS}/d_branch_hud.png` });
-  // 没转职 from the panel: no branch skills; T still does not open the tuning panel
+  // 没转职 from the panel: no master's skills, only the basic ones the levels teach (BACKLOG 85); T still does not open the tuning panel
   await page.selectOption('#dkBranch', '');
-  await expect.poll(() => page.evaluate(() => window.__game.state().skills)).toEqual(['rise', 'meteor', 'spin', 'arc']);
+  await expect.poll(() => page.evaluate(() => window.__game.state().skills)).toEqual(['rise', 'meteor', 'spin', 'arc', 'cleave', 'iceCircle', 'draw']);
   await page.keyboard.press('KeyT'); await page.waitForTimeout(150);
   await expect(page.locator('#tune')).toBeHidden();
   expect(errors).toEqual([]);

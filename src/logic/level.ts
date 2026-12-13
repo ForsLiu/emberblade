@@ -9,6 +9,7 @@ import { inert } from './consts';
 import { recordExp, recordLvUp } from './stats';
 import { lastRoom, dungeon } from './rooms';
 import { skillSpec } from './branch';
+import { learnAtLevel } from './learn';
 import type { SkillKey } from './data';
 import type { Mon } from './types';
 
@@ -43,7 +44,7 @@ export function gainExp(n: number, src: 'kill' | 'first'): number {
   recordExp(src, Math.round(n));
   save.exp = Math.max(0, Math.floor(save.exp) || 0) + Math.round(n);
   let ups = 0;
-  while (save.lv < maxLv() && save.exp >= need(save.lv)) { save.exp -= need(save.lv); save.lv++; ups++; levelUp(); }
+  while (save.lv < maxLv() && save.exp >= need(save.lv)) { save.exp -= need(save.lv); save.lv++; ups++; levelUp(); learnAtLevel(save.lv); }
   if (save.lv >= maxLv()) save.exp = 0;
   // gear in the bag that fits now and did not before (BACKLOG 63, SPEC M3.5 1.)
   if (ups && newlyWearable(before).length) msg(TXT.level.gear);

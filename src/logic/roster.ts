@@ -61,6 +61,8 @@ export function useSlot(i: number | null): void {
     const c = JSON.parse(JSON.stringify(s)) as Partial<Save>, o = save as { flags?: unknown; lv?: unknown; exp?: unknown };
     if (!('flags' in c)) delete o.flags;
     if (!('lv' in c)) { delete o.lv; delete o.exp; }
+    // and a save without `fresh` (before BACKLOG 85) must not keep the default one: fixBar then puts on what the new rules teach
+    if (!('fresh' in c)) delete (save as { fresh?: unknown }).fresh;
     Object.assign(save, c);
   }
   save.mute = roster.data.mute;

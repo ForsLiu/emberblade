@@ -16,7 +16,8 @@ import { SLOTS, type AttackData, type Slot } from './data';
 import type { FoeState, Hero, Mon, PostCfg } from './types';
 import { resetRune } from './rune';
 import { resetSaint } from './saint';
-import { tidyBar } from './skillbar';
+import { placeNew, tidyBar } from './skillbar';
+import { levelSkills } from './learn';
 import { foeInfo, resetFoes, setFoeMaker, type MonMaker } from './dojoFoes';
 
 /** The hero switches on the panel (主角). */
@@ -140,11 +141,14 @@ export function clearAttrs(): void { if (!game.dojo) return; game.dojo.attrs = {
 
 /**
  * Sets the hero's level on the save copy (BACKLOG 72; 1 to the cap, EXP 0): stats follow at once, HP and MP fill up, the
- * posts that follow the hero's level take the new one, the monsters put down are put down again.
+ * posts that follow the hero's level take the new one, the monsters put down are put down again. Going up, the skills
+ * the levels passed teach (BACKLOG 85) go into the copy's empty slots.
  */
 export function setHeroLv(lv: number): void {
   const h = W.hero; if (!game.dojo || !Number.isFinite(lv)) return;
+  const lv0 = heroLv();
   save.lv = clamp(Math.round(lv), 1, maxLv()); save.exp = 0;
+  for (let L = lv0 + 1; L <= save.lv; L++) for (const k of levelSkills(L)) placeNew(k);
   syncHero(); if (h) { h.hp = h.maxHp; h.mp = h.maxMp; }
   for (const e of posts()) if (e.post!.lv === null) { const hp = e.hp; shape(e); if (e.dead) e.hp = hp; }
   if (game.dojo.foes.length) resetFoes(); // the monsters put down come back at the new level (SPEC M3.5 14.)

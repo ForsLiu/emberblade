@@ -212,6 +212,9 @@ describe('the auto-fight rules', () => {
     h.x = 300; cast('iceCircle'); mon('slime', 350); h.x = 100; // two circles with an enemy each
     expect(branchPick(h)).toBe('requiem');
     h.cds.requiem = 5; h.cds.iceCircle = 0; expect(branchPick(h)).toBe('iceCircle');
-    fresh(null); mon('slime', 160); expect(branchPick(hero())).toBeNull();
+    // before 转职 the level teaches 冰魂阵 and it is laid at a target in reach (BACKLOG 85); 镇魂斩 is the master's: never
+    fresh(null); mon('slime', 160); const h0 = hero(); h0.face = 1; h0.cds.cleave = 5; expect(branchPick(h0)).toBe('iceCircle');
+    cast('iceCircle'); h0.x = 300; cast('iceCircle'); mon('slime', 350); h0.x = 100; h0.cds.iceCircle = 5; h0.cds.draw = 5;
+    expect(branchPick(h0)).toBeNull();
   });
 });

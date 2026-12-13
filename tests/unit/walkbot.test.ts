@@ -47,8 +47,9 @@ describe('walking bot', () => {
   });
 
   it('M1 shared moves: charge and stomp each take at least 10% of the wind-ups', () => {
-    // on the fixture boss that keeps them (every real boss has its own moves since BACKLOG 30; tests/unit/m1boss.ts)
-    const D = withM1(), r = moveShares('m1', bossFights('m1', 3, { data: D }), D);
+    // on the fixture boss that keeps them (every real boss has its own moves since BACKLOG 30; tests/unit/m1boss.ts);
+    // six fights, not three: since BACKLOG 85 the Lv9 hero also casts 裂骨斩, 冰魂阵 and 瞬刃, and three fights were too few (stomp 9.3%, nine give 12.9%)
+    const D = withM1(), r = moveShares('m1', bossFights('m1', 6, { data: D }), D);
     expect(r.find((m) => m.move === 'charge')!.share).toBeGreaterThanOrEqual(0.1);
     expect(r.find((m) => m.move === 'stomp')!.share).toBeGreaterThanOrEqual(0.1);
   });

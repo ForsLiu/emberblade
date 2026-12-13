@@ -16,8 +16,13 @@ export const moveTag = (e: Mon): string => (e.bid && e.mv ? `${e.bid}.${e.mv}` :
 export interface BossMoveStats { starts: number; hits: number; interrupts: number }
 /** Counted from leaving 落星镇 to the result; 再来 keeps them. `forgot`: text.forgotten indices, in fall order; `loot`: equipment ids. */
 /** BACKLOG 61: the level on leaving, EXP from kills and from first clears, and the game time (`stats.t`) of each level up. */
-interface Trip { deaths: number; bossInterrupts: number; litWho: string[]; forgot: number[]; loot: number[]; lv0: number; expKill: number; expFirst: number; lvAt: number[] }
-const newTrip = (): Trip => ({ deaths: 0, bossInterrupts: 0, litWho: [], forgot: [], loot: [], lv0: save.lv, expKill: 0, expFirst: 0, lvAt: [] });
+/** BACKLOG 85: the skills learned (id, how, the game time, the room, and whether at the result). */
+interface Trip { deaths: number; bossInterrupts: number; litWho: string[]; forgot: number[]; loot: number[]; lv0: number; expKill: number; expFirst: number; lvAt: number[]; learned: Learned[] }
+const newTrip = (): Trip => ({ deaths: 0, bossInterrupts: 0, litWho: [], forgot: [], loot: [], lv0: save.lv, expKill: 0, expFirst: 0, lvAt: [], learned: [] });
+/** How a skill was learned (BACKLOG 85). */
+export type LearnHow = 'level' | 'core' | 'master';
+/** One skill learned on this trip: `room` is the room index (0-based) in the dungeon, `result` true when learned at the result. */
+export interface Learned { k: string; how: LearnHow; t: number; room: number; result: boolean }
 let trip: Trip = newTrip();
 /** BACKLOG 68: HP taken off by each way (`cost`: the hero's own HP paid; the other four are on monsters and add up to dmgDealt). */
 export type WayStats = Record<Way, number>;
@@ -55,6 +60,8 @@ export function trackLock(locked: boolean, dt: number): void {
   if (!locked) { tally.lockT = 0; return; }
   tally.lockT += dt; tally.maxLock = Math.max(tally.maxLock, tally.lockT);
 }
+/** Skill `k` was learned (BACKLOG 85). */
+export function recordLearn(k: string, how: LearnHow, result: boolean): void { trip.learned.push({ k, how, t: game.stats.t, room: game.room, result }); }
 /** Person `who` was lit or freed (BACKLOG 26). */
 export function recordLit(who: string): void { trip.litWho.push(who); }
 /** A fall made the hero forget thing `i` (text.forgotten index). */
@@ -120,6 +127,8 @@ export interface RunStats {
   branch: BranchStats;
   /** BACKLOG 61 (since leaving 落星镇): the level on leaving and now; EXP from kills and from the first clear; levels gained and the run time of each. */
   lv: { start: number; now: number }; expGain: { kill: number; first: number }; lvUps: number; lvAt: number[];
+  /** BACKLOG 85 (since leaving 落星镇): the skills learned, in order. */
+  learned: Learned[];
   /** BACKLOG 68: HP by way; direct + dot + pct + transfer = dmgDealt, `cost` is the hero's own HP paid. */
   ways: WayStats;
   /** Monster hits the hero dodged (BACKLOG 69). */
@@ -136,6 +145,6 @@ export function runStats(): RunStats {
   }
   const s = game.stats;
   return { seed: tally.seed, time: s.t, dmgTaken: s.dmgTaken, deaths: trip.deaths, falls: trip.deaths, forgot: trip.forgot.map((i) => TXT.forgotten[i] ?? ''), tripLoot: [...trip.loot], lit: trip.litWho.length, litWho: [...trip.litWho], maxCombo: s.maxCombo, bossInterrupts: trip.bossInterrupts, dmgDealt: total, moves, drops: { ...tally.drops }, gold: s.gold, jumps: tally.jumps, maxLock: tally.maxLock, branch: { ...branchTally, blades: { ...branchTally.blades } },
-    lv: { start: trip.lv0, now: save.lv }, expGain: { kill: trip.expKill, first: trip.expFirst }, lvUps: trip.lvAt.length, lvAt: [...trip.lvAt], ways: { ...tally.ways }, dodged: tally.dodged, direct: { ...tally.direct, sum: { ...tally.direct.sum } },
+    lv: { start: trip.lv0, now: save.lv }, expGain: { kill: trip.expKill, first: trip.expFirst }, lvUps: trip.lvAt.length, lvAt: [...trip.lvAt], learned: trip.learned.map((l) => ({ ...l })), ways: { ...tally.ways }, dodged: tally.dodged, direct: { ...tally.direct, sum: { ...tally.direct.sum } },
     bossMoves: Object.fromEntries(Object.entries(tally.boss).map(([k, v]) => [k, { ...v }])) };
 }

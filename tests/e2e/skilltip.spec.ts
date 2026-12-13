@@ -9,8 +9,9 @@ test('d: the mouse on a skill key shows its info at one fixed place (top right),
   const ctx = await browser.newContext({ viewport: VIEWPORTS.desktop, deviceScaleFactor: 2 }), page = await ctx.newPage();
   const errors = collectErrors(page, 'd ');
   await page.goto('./?dev&dojo&branch=blood');
-  await page.waitForFunction(() => !!window.__game?.game.dojo && !!window.__game.keyRects.cleave);
-  await page.evaluate(() => window.__game.dojo.set({ lv: 20 })); // BACKLOG 72: the 修炼场 checks skill levels now (Q, W need Lv9)
+  await page.waitForFunction(() => !!window.__game?.game.dojo);
+  await page.evaluate(() => window.__game.dojo.set({ lv: 20 })); // BACKLOG 72: the 修炼场 checks skill levels now; BACKLOG 85: Lv3 teaches 裂骨斩
+  await page.waitForFunction(() => !!window.__game.keyRects.cleave);
   const spots: string[] = [];
   for (const k of ['cleave', 'bloodRush', 'rise']) {
     const r = await page.evaluate((key) => window.__game.keyRects[key], k);

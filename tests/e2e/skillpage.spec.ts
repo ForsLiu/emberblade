@@ -10,7 +10,7 @@ import { collectErrors, departTo, newMobilePage, openGame, press, SHOTS, VIEWPOR
 // two characters, Lv10 with 黑泥洼 and 旧矿坑 cleared: 挑天斩, 坠星斩, 旋刃, 弧光斩 on A S D F
 const flags = { rescued: { hock: true, bruno: true }, cage_broken: false, sat_down: false, invitation: null, seen: [] };
 const ONE = { gold: 0, bag: [{ id: 0, lv: 0, fails: 0 }], worn: { weapon: 0 }, cleared: 2, best: '', mute: false, forgot: [], forgotLog: [], started: true, finished: false,
-  name: '甲', cls: 'swordsman', branch: null, lv: 10, exp: 0, flags };
+  name: '甲', cls: 'swordsman', branch: null, lv: 2, exp: 0, flags }; // Lv2: no level has taught a skill yet (BACKLOG 85: Lv3 裂骨斩)
 const TWO = { ...ONE, name: '乙' };
 
 const bar = (page: Page): Promise<(string | null)[]> => page.evaluate(() => window.__game.save.bar);

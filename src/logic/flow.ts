@@ -24,6 +24,7 @@ import { resetStats, trackLock } from './stats';
 import { botStep } from './bot';
 import { updateProjs } from './projectiles';
 import { heroLocked, trialScale, updateAbsorb } from './absorb';
+import { trialPost } from './learn';
 import { sayOnce, speakerOf, updateBubbles } from './bubbles';
 import { spawnProps } from './props';
 import { afterScene } from './bossEnd';
@@ -63,7 +64,11 @@ export function skipToWave(n: number): void {
   Object.assign(game, { wave: Math.max(-1, Math.floor(n) - 1), waveDelay: 0, cleared: false, doorOpen: false });
   nextWave();
 }
-function roomClear(): void { game.cleared = true; game.doorOpen = true; banner(TXT.bannerClear); sfx('clear'); if (lastRoom()) writeSave(); }
+function roomClear(): void {
+  game.cleared = true; game.doorOpen = true; banner(TXT.bannerClear); sfx('clear');
+  trialPost((x, y) => makeMon('dummy', x, y)); // a skill learned and not cast yet: a training post by the door (BACKLOG 85)
+  if (lastRoom()) writeSave();
+}
 /** Loot still on the floor when the hero leaves a room is picked up, so nothing is lost at the door. */
 function collectLeftovers(): void { for (const it of W.items) if (!it.got) pickup(it); W.items = []; }
 /**
@@ -113,7 +118,7 @@ export function resetRun(keepTrip = false): void {
   // time and lastNote restart too: the note throttle (冷却中 / 魔力不足) decides whether a note pops up, and the note's
   // jitter draws from the game stream, so a leftover clock from menus or the last run would change the replay.
   // atime as well: the input buffer window compares against it, and float rounding at a large atime moves the window.
-  Object.assign(game, { mode: 'play', time: 0, atime: 0, lastNote: -1, freeze: 0, slow: 0, shake: 0, flashT: 0, camX: 0, room: 0, wave: -1, waveDelay: 0, cleared: false, doorOpen: false, overT: 0, combo: 0, comboT: 0, comboPop: 0, focus: null, boss: null, banner: null, msgs: [], stats: { t: 0, dmgTaken: 0, maxCombo: 0, gold: 0 }, loot: [], absorb: null, card: null, learned: null, trial: null, trialSlow: null, talk: [], roomStart: null, gate: null, train: null });
+  Object.assign(game, { mode: 'play', time: 0, atime: 0, lastNote: -1, freeze: 0, slow: 0, shake: 0, flashT: 0, camX: 0, room: 0, wave: -1, waveDelay: 0, cleared: false, doorOpen: false, overT: 0, combo: 0, comboT: 0, comboPop: 0, focus: null, boss: null, banner: null, msgs: [], stats: { t: 0, dmgTaken: 0, maxCombo: 0, gold: 0 }, loot: [], absorb: null, card: null, learned: null, trialSlow: null, talk: [], roomStart: null, gate: null, train: null });
   inp.buf = null; for (const k in inp.held) inp.held[k] = false;
 }
 /**

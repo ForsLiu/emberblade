@@ -122,10 +122,11 @@ const BossData = z.object({
  * Absorbing a star core (BACKLOG 24, docs/CLASS.md M2 怎么落地): `lock` s the hero cannot move while the core flies out
  * of the weak spot (`fly` s), circles the hero once (`orbit` s, radius `orbitR`) and sinks into the chest (the rest);
  * a core knocked out of a yielding boss lies `rest` px above the floor until the scene starts; the skill card shows for `card` s; the first cast of the new skill runs at `slow` speed; the training post (`dummy`:
- * body size, distance in front of the hero) stands in the boss room.
+ * body size, distance in front of the hero) stands in the boss room. `trial` (BACKLOG 85): on clearing a room while a
+ * skill is still untried (`fresh`), a training post stands `gap` px left of the door (`onClear` false turns it off).
  */
 const AbsorbData = z.object({ lock: num.min(0), fly: num.min(0), orbit: num.min(0), orbitR: num, rest: num.min(0), card: num.min(0), slow: num.min(0.05).max(1),
-  dummy: z.object({ w: num, h: num, gap: num }) }).refine((a) => a.fly + a.orbit <= a.lock, 'fly + orbit 不能超过 lock');
+  dummy: z.object({ w: num, h: num, gap: num }), trial: z.object({ onClear: z.boolean(), gap: num }) }).refine((a) => a.fly + a.orbit <= a.lock, 'fly + orbit 不能超过 lock');
 /**
  * 修炼场 (BACKLOG 41, SPEC M3 修炼场, dev mode only): the first post stands `start` px in front of the hero, at most
  * `maxPosts` posts, `gap` px apart; timed runs `timers` s (BACKLOG 42); a boss-size post's interrupt stun and cooldown
