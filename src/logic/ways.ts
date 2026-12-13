@@ -55,7 +55,8 @@ export function pctHit(e: Mon, pct: number, src: string): void {
 /** 代价 (BACKLOG 68): the hero pays `v` of their own HP, never below 1; a blood-red "-N" over the head. Returns what was paid. */
 export function payCost(h: Hero, v: number): number {
   if (h.hp <= 1) return 0;
-  const all = fixedDmg(v), moved = linkShare(all); // 鲜血链接 (BACKLOG 94): a share goes onto the tied enemy
+  // 鲜血链接 (BACKLOG 94): a share of what the hero really pays (never below 1 HP) goes onto the tied enemy
+  const all = Math.min(fixedDmg(v), Math.ceil(h.hp - 1)), moved = linkShare(all);
   const before = h.hp; h.hp = Math.max(1, h.hp - (all - moved));
   const paid = before - h.hp; recordCost(paid);
   if (paid > 0) addNum(h, '-' + Math.round(paid), 'cost');

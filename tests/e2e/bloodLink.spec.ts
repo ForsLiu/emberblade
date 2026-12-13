@@ -44,12 +44,14 @@ for (const [name, vp, tap] of [['d', VIEWPORTS.desktop, false], ['p', VIEWPORTS.
     await expect.poll(async () => (await st(page)).move).toBeNull();
 
     // 断头台 on the skeleton under half its HP: it falls; the line snaps
-    await page.evaluate(() => { const m = window.__game.ents.find((e: { kind: string; remove?: boolean }) => e.kind === 'skeleton' && !e.remove); m.hp = 1; });
+    await page.evaluate(() => { const m = window.__game.ents.find((e: { kind: string; remove?: boolean }) => e.kind === 'skeleton' && !e.remove); m.maxHp = 300; m.hp = 100; }); // under half; the 转嫁 from 断头台's HP cost (about 23) does not fell it, the slam does
     await place(page, 80);
     await pressSkill(page, 'guillotine', tap);
     await expect.poll(async () => (await st(page)).move, { intervals: [10] }).toBe('guillotine');
     await expect.poll(async () => (await foe(page))?.dead ?? true, { intervals: [10] }).toBe(true);
-    await page.waitForTimeout(60);
+    expect(await page.evaluate(() => window.__game.stats().moves.guillotine?.dmg ?? 0)).toBeGreaterThan(0); // the slam felled it
+    await expect.poll(() => page.evaluate(() => window.__game.hero.z), { intervals: [10] }).toBeLessThanOrEqual(0);
+    await page.waitForTimeout(60); // landed: the blood-red seam in front
     await page.screenshot({ path: `${SHOTS}/${name}_guillotine.png` });
     await expect.poll(async () => (await st(page)).link).toBeNull();
     expect(errors).toEqual([]);
