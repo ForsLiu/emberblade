@@ -13,7 +13,7 @@ test('desktop: manual controls, bot clears the room, forge, game over, data edit
   await expect(page).toHaveTitle('坠星');
   await expect(page.locator('#tLogo')).toHaveText('坠星');
   await expect(page.locator('#tSub')).toHaveText('长夜将至');
-  await expect(page.locator('#ovHelp [data-skill="A"]').first()).toHaveText('挑天斩');
+  await expect(page.locator('#ovHelp [data-skill="rise"]').first()).toHaveText('挑天斩');
 
   await enterDungeon(page);
   await expect.poll(() => page.evaluate(() => window.__game.game.mode)).toBe('play');
