@@ -107,7 +107,7 @@
     "exec": {"below": 0.5, "mult": 2},
     "onKill": {"heal": 0.15, "reset": "drain"},
     "slam": {"mult": 3.4, "range": 60, "depth": 22, "lift": 200, "heavy": true, "front": true},
-    "bot": {"below": 0.5, "reach": 60}
+    "bot": {"below": 0.5, "near": 65, "reach": 105}
   },
   "iceCircle": {
     "name": "冰魂阵", "desc": "在身前画一个冰阵。", "school": "rune", "cat": "circle", "from": {"level": 6}, "lv": 6, "type": "phys", "ways": ["direct"],

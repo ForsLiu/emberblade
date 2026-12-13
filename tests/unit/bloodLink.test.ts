@@ -160,6 +160,14 @@ describe('断头台', () => {
     expect(front.hp).toBeLessThan(front.maxHp);
   });
 
+  it('the bot\'s window (65–105 px in front) is where the slam lands on the target', () => {
+    for (const dx of [65, 85, 105]) {
+      fresh(); const m = mon('skeleton', 300 + dx);
+      cast('guillotine'); steps(at(G().dur));
+      expect(m.hp, String(dx)).toBeLessThan(m.maxHp);
+    }
+  });
+
   it('a kill heals 15 % of max HP and makes 夺血 ready', () => {
     W.D.branches.blood.core!.leech = 0; // 饮血 off: only the kill heals
     const m = mon('skeleton', 395); m.hp = 1;
@@ -232,7 +240,8 @@ describe('the three skills: 霸体, 无敌, learning, info and the bot', () => {
     steps(at(1)); h.cds.frenzy = 99; h.cds.cleave = 99;
     expect(branchPick(h)).toBe('bloodLink');
     h.cds.bloodLink = 99;
-    b.x = h.x + 40; b.hp = b.maxHp * 0.6; expect(branchPick(h)).not.toBe('guillotine');
+    b.x = h.x + 80; b.hp = b.maxHp * 0.6; expect(branchPick(h)).not.toBe('guillotine');
     b.hp = b.maxHp * 0.4; expect(branchPick(h)).toBe('guillotine');
+    b.x = h.x + 30; expect(branchPick(h)).not.toBe('guillotine'); // too close: it would leap over (playtest 94)
   });
 });
