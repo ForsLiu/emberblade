@@ -6,9 +6,9 @@
 import { ROOM } from './consts';
 import { game, save, W } from './state';
 import { dust } from './fx';
-import { hasEffect } from './absorb';
+import { hasEffect, learned } from './absorb';
 import { skillIds, skillSpec } from './branch';
-import { placeNew } from './skillbar';
+import { inBar, placeNew } from './skillbar';
 import { recordLearn, type LearnHow } from './stats';
 import type { SkillKey } from './data';
 import type { Mon } from './types';
@@ -45,12 +45,14 @@ export const levelSkills = (lv: number): SkillKey[] =>
 export function learnAtLevel(lv: number): void { for (const k of levelSkills(lv)) newSkill(k, 'level'); }
 
 /**
- * A room was cleared (not in the 修炼场, 训练场 or the gate scene): while `fresh` holds a skill not cast yet, a training
+ * A room was cleared (not in the 修炼场, 训练场 or the gate scene): while `fresh` holds a skill not cast yet (learned, on the bar), a training
  * post stands up `absorb.trial.gap` px left of the door (`make` is combat.makeMon('dummy'), passed in to keep imports one-way).
  */
 export function trialPost(make: (x: number, y: number) => Mon): void {
   const T = W.D.absorb.trial;
-  if (!T.onClear || game.dojo || game.train || game.gate || !save.fresh?.length || !W.hero) return;
+  // only a skill that can be tried counts: learned and on the bar (another master's after a test-stage 转职, or one taken
+  // off the bar, would otherwise stay in `fresh` and put a post up after every room)
+  if (!T.onClear || game.dojo || game.train || game.gate || !W.hero || !(save.fresh ?? []).some((k) => learned(k) && inBar(k))) return;
   if (W.ents.some((e) => e.kind === 'dummy' && !e.dead)) return; // one post is enough (a star core's may stand already)
   const x = ROOM.w - DOOR_X - T.gap, y = (ROOM.top + ROOM.bot) / 2, e = make(x, y);
   e.face = -1; W.ents.push(e); dust(x, y, 12);

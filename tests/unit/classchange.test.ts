@@ -3,7 +3,8 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { clone, DEFAULT_DATA } from '../../src/logic/data';
 import { game, W, save, newSave, hooks } from '../../src/logic/state';
-import { startDojo, startTrain } from '../../src/logic/flow';
+import { enterRoom, resetRun, skipToWave, startDojo, startTrain, tick } from '../../src/logic/flow';
+import { press } from '../../src/logic/input';
 import { endDojo } from '../../src/logic/dojo';
 import { branchName } from '../../src/logic/branch';
 import { learnedSkills } from '../../src/logic/absorb';
@@ -30,12 +31,22 @@ describe('转职 in the test stage', () => {
   });
   it('the skills and the name follow (the same setBranch as the 修炼场)', () => {
     // Lv1: the levels have taught nothing yet (BACKLOG 85), the master's skill comes with the branch
-    changeBranch('rune'); expect(learnedSkills()).toContain('requiem'); expect(save.fresh).toContain('requiem'); // new: into `fresh` (BACKLOG 85) expect(save.bar.slice(0, 3)).toEqual(['rise', 'arc', 'requiem']); expect(branchName()).toBe('灵阵师');
+    changeBranch('rune'); expect(learnedSkills()).toContain('requiem'); expect(save.fresh).toContain('requiem'); expect(save.bar.slice(0, 3)).toEqual(['rise', 'arc', 'requiem']); expect(branchName()).toBe('灵阵师'); // 镇魂斩 new: into `fresh` (BACKLOG 85)
     changeBranch('blood'); expect(learnedSkills()).toContain('bloodRush'); expect(learnedSkills()).not.toContain('requiem'); expect(save.bar.slice(0, 3)).toEqual(['rise', 'arc', 'bloodRush']);
     // Lv9: 裂骨斩, 冰魂阵, 瞬刃 are known whatever the branch; the 整理 puts only the hero's own on the bar
     save.lv = 9; changeBranch('saint'); expect(learnedSkills()).toEqual(expect.arrayContaining(['cleave', 'iceCircle', 'draw', 'rift']));
     expect(save.bar.slice(0, 4)).toEqual(['rise', 'arc', 'draw', 'rift']);
     changeBranch(null); expect(branchName()).toBe('剑士');
+  });
+  it('after 灵阵师 then 血刃, 镇魂斩 left in `fresh` puts up no post once 饮血突进 is cast (BACKLOG 85)', () => {
+    changeBranch('rune'); changeBranch('blood');
+    expect(save.fresh).toEqual(['requiem', 'bloodRush']);
+    save.lv = 9; resetRun(); game.dungeon = 0; skipToWave(99); // 饮血突进 needs Lv9
+    expect(W.ents.filter((e) => e.kind === 'dummy')).toHaveLength(1); // 饮血突进 not tried yet
+    const h = W.hero!; h.mp = h.maxMp; h.state = 'idle'; press('bloodRush'); tick(1 / 60);
+    expect(save.fresh).toEqual(['requiem']);
+    enterRoom(1); skipToWave(99);
+    expect(W.ents.filter((e) => e.kind === 'dummy')).toHaveLength(0);
   });
   it('the same branch again changes nothing', () => {
     changeBranch('saint'); written = [];
