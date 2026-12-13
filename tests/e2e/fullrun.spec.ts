@@ -1,8 +1,13 @@
 import { test, expect, type Page } from '@playwright/test';
 import { collectErrors, cutInvitation, departTo, keepInvitation, newMobilePage, openGame, pickMaster, SHOTS, wearFromBag, tryMasters, VIEWPORTS, walkTo } from './helpers';
 
-// BACKLOG 61: before each dungeon whose entry level is not reached yet, the real buttons replay the highest open one until
-// it is (logged per screen).
+// BACKLOG 74 — the M3.5 gate (SPEC “M3.5 验收·自动”, first item) on top of the M3 run below: below a dungeon's entry
+// level the real buttons replay the highest open one, at most once per dungeon; back in 落星镇 after every trip the real
+// equipment panel puts on the best piece per slot (highest 档位, then grade, then enhance; at least one slot other than
+// weapon and top gets worn); 旧矿坑 → lock a piece; after 灰烬林 蒂莉's stall sells one piece and buys it back (bag, gold
+// as before), the forge's 分解 tab breaks pieces until the 材料 button can pay and it pays one enhance; then a reload
+// keeps level, EXP, the nine slots, the bag (locks, enhance, fails), materials and 回购. At the end: Lv 19–21, all eight
+// lit, every leg's maxLock ≤ 3 s and the legs' lvUps add up to the level − 1.
 // BACKLOG 59 — the M3 gate (SPEC “M3 验收·自动”, first item; built on the M2 gate of BACKLOG 39) as one continuous run per
 // screen: 选择角色 → 新建角色 → 起名 (a name that is not 诺瓦) → 选职业 (a 后续版本 card does nothing; 剑士) → opening lines →
 // 黑泥洼 → wear a dropped piece → 旧矿坑 (布鲁诺 lit) → forge once → reload, 继续 keeps everything → 灰烬林: fall once, 再来
@@ -22,14 +27,20 @@ const SKILLS = ['A', 'F', 'S', 'D']; // 挑天斩, 弧光斩, 坠星斩, 旋刃 
 const MAX_LOCK = 3;
 const BRANCH_SKILLS = ['Q', 'W']; // each branch's two skills (data/branches.json); E, R, T, G do nothing in M3
 const BRANCH_MIN_USES = 3;
+const MAX_REPLAYS = 1; // per dungeon, for the level (SPEC M3.5 验收)
+const LV_END = [19, 21];
 
 const st = (page: Page) => page.evaluate(() => window.__game.state());
 const snap = (page: Page) => page.evaluate(() => {
   const G = window.__game, s = G.state();
-  return { cleared: G.save.cleared, gold: s.gold, bag: s.bag, lvs: s.lvs, worn: s.worn, name: s.name };
+  return {
+    cleared: G.save.cleared, gold: s.gold, name: s.name, lv: s.lv, exp: s.exp, worn: s.worn, mats: s.mats, buyback: s.buyback,
+    // the whole bag entries: id, enhance level, fails, lock
+    bag: JSON.parse(JSON.stringify(G.save.bag)).map((b: Record<string, unknown>) => ({ id: b.id, lv: b.lv, fails: b.fails, lock: !!b.lock })),
+  };
 });
 
-interface Leg { where: string; lit: number; litWho: string[]; maxLock: number; uses: Record<string, number> }
+interface Leg { where: string; lit: number; litWho: string[]; maxLock: number; lvUps: number; uses: Record<string, number> }
 
 /** Reads this run's stats at the result panel (or the gate): who was lit, the longest lock, the skill uses. */
 async function leg(page: Page, where: string): Promise<Leg> {
@@ -37,8 +48,42 @@ async function leg(page: Page, where: string): Promise<Leg> {
   const uses: Record<string, number> = {};
   for (const [k, m] of Object.entries(s.moves as Record<string, { uses: number }>)) uses[k] = m.uses;
   expect(s.maxLock, `${where}: maxLock ${s.maxLock}`).toBeLessThanOrEqual(MAX_LOCK);
-  return { where, lit: s.lit, litWho: s.litWho, maxLock: s.maxLock, uses };
+  return { where, lit: s.lit, litWho: s.litWho, maxLock: s.maxLock, lvUps: s.lvUps ?? 0, uses };
 }
+
+/**
+ * In 落星镇: the real equipment panel puts on, per slot, the best piece the level allows (highest 档位, then grade, then
+ * enhance level), if it beats the worn one. Returns the slots changed.
+ */
+async function wearBest(page: Page, tap: boolean): Promise<string[]> {
+  const picks: [string, number][] = await page.evaluate(() => {
+    const G = window.__game, s = G.save, D = G.D, lv = G.state().lv;
+    const key = (i: number) => { const b = s.bag[i], q = D.equipment[b.id]; return q.lv * 1000 + q.tier * 100 + b.lv; };
+    const out: [string, number][] = [];
+    for (const slot of Object.keys(s.worn)) {
+      let best = s.worn[slot] as number, bk = best >= 0 ? key(best) : -1;
+      s.bag.forEach((b: { id: number }, i: number) => { const q = D.equipment[b.id]; if (q.slot === slot && q.lv <= lv && key(i) > bk) { best = i; bk = key(i); } });
+      if (best !== s.worn[slot]) out.push([slot, best]);
+    }
+    return out;
+  });
+  if (!picks.length) return [];
+  await expect(page.locator('#ovTown')).toHaveClass(/show/);
+  await (tap ? page.tap('#ovTown button[data-act="equip"]') : page.click('#ovTown button[data-act="equip"]'));
+  await expect(page.locator('#ovEquip')).toHaveClass(/show/);
+  for (const [, i] of picks) await wearFromBag(page, i, tap);
+  const worn = (await st(page)).worn;
+  for (const [slot, i] of picks) expect(worn[slot], `${slot} worn`).toBe(i);
+  await (tap ? page.tap('#ovEquip button[data-act="panelBack"]') : page.click('#ovEquip button[data-act="panelBack"]'));
+  await expect(page.locator('#ovTown')).toHaveClass(/show/);
+  return picks.map(([slot]) => slot);
+}
+
+/** A bag index that may be sold or broken: not worn, not locked, not 史诗 (none: -1). */
+const spare = (page: Page) => page.evaluate(() => {
+  const s = window.__game.save, D = window.__game.D, worn = Object.values(s.worn);
+  return s.bag.findIndex((b: { id: number; lock?: boolean }, i: number) => !worn.includes(i) && !b.lock && D.equipment[b.id].tier < 4);
+});
 
 /**
  * Lets the auto-fighter play the current dungeon to the result panel (all rooms, boss included). `walk`: the walking bot
@@ -83,13 +128,13 @@ async function sitThenFight(page: Page, tag: string): Promise<void> {
 }
 
 /**
- * BACKLOG 61: below dungeon `i`'s entry level, the real 出发 button and the highlighted (highest open) dungeon replay it
- * until the level is reached; the locked one shows 需要 Lv. Returns the dungeons replayed, by name.
+ * BACKLOG 61 / 74: below dungeon `i`'s entry level, the real 出发 button and the highlighted (highest open) dungeon replay it
+ * (at most MAX_REPLAYS times, then the level must be reached); the locked one shows 需要 Lv. Returns the dungeons replayed, by name.
  */
 async function levelFor(page: Page, i: number, tap: boolean, legs: Leg[], shot: string): Promise<string[]> {
   const press = (sel: string) => (tap ? page.tap(sel) : page.click(sel));
   const need: number = await page.evaluate((d) => window.__game.D.dungeons[d].lv, i), done: string[] = [];
-  for (let n = 0; n < 3 && (await st(page)).lv < need; n++) {
+  for (let n = 0; n < MAX_REPLAYS && (await st(page)).lv < need; n++) {
     await expect(page.locator('#ovTown')).toHaveClass(/show/);
     await press('#ovTown button[data-act="depart"]');
     await expect(page.locator('#ovSelect')).toHaveClass(/show/);
@@ -106,8 +151,9 @@ async function levelFor(page: Page, i: number, tap: boolean, legs: Leg[], shot: 
     legs.push(await leg(page, `${where}（为等级重打）`)); done.push(where);
     await press('#rNext');
     await expect(page.locator('#ovTown')).toHaveClass(/show/);
+    await wearBest(page, tap);
   }
-  expect((await st(page)).lv, `Lv ${need} for dungeon ${i}`).toBeGreaterThanOrEqual(need);
+  expect((await st(page)).lv, `Lv ${need} for dungeon ${i} after at most ${MAX_REPLAYS} replay`).toBeGreaterThanOrEqual(need);
   return done;
 }
 
@@ -118,7 +164,7 @@ const RUNS = [
 ] as const;
 
 for (const { tag, vp, tap, seed, name, sit, letter, branch } of RUNS) {
-  test(`${tag}: M3 gate (${branch}) — name → five dungeons${sit ? ' (seat first)' : ''} → gate (${letter}) → chapter end → credits → title`, async ({ browser }) => {
+  test(`${tag}: M3.5 gate (${branch}) — name → five dungeons${sit ? ' (seat first)' : ''} → gate (${letter}) → chapter end → credits → title`, async ({ browser }) => {
     test.setTimeout(1_800_000);
     const { ctx, page } = tap ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
     const errors = collectErrors(page, `${tag} `);
@@ -173,6 +219,7 @@ for (const { tag, vp, tap, seed, name, sit, letter, branch } of RUNS) {
     expect(s1.stats).not.toEqual(s0.stats);
     await page.screenshot({ path: `${SHOTS}/${tag}_full_equip.png` });
     await press('#ovEquip button[data-act="panelBack"]');
+    await wearBest(page, tap);
 
     // the forge is not open yet: 布鲁诺 is still a grey statue in 旧矿坑 (BACKLOG 26)
     await expect(page.locator('#bForgePanel')).toBeDisabled();
@@ -189,6 +236,7 @@ for (const { tag, vp, tap, seed, name, sit, letter, branch } of RUNS) {
     await expect(page.locator('#rNext')).toHaveText('回落星镇');
     await press('#rNext');
     await expect(page.locator('#ovTown')).toHaveClass(/show/);
+    await wearBest(page, tap);
 
     // the forge is open now: forge the worn weapon once (gold from the debug hook if the runs did not bring enough)
     await expect(page.locator('#townNote')).toHaveText('');
@@ -200,17 +248,15 @@ for (const { tag, vp, tap, seed, name, sit, letter, branch } of RUNS) {
     expect((await st(page)).wlv).toBe(1);
     await press('#ovForge button[data-act="town"]');
 
-    // reload mid-game: 继续 brings back the name, unlocks, gold, bag, worn gear and forge levels
-    const before = await snap(page);
-    expect(before.cleared).toBe(2);
-    const townText = await page.locator('#townMeta').textContent();
-    await page.reload();
-    await expect(page.locator('#ovTitle')).toHaveClass(/show/);
-    await expect(page.locator('#tCont')).toBeVisible();
-    await press('#tCont');
-    await expect(page.locator('#ovTown')).toHaveClass(/show/);
-    await expect(page.locator('#townMeta')).toHaveText(townText!);
-    expect(await snap(page)).toEqual(before);
+    // lock a spare piece with the real 上锁 button (it stays locked through the reload below; nothing sells or breaks it)
+    const lockAt = await spare(page);
+    expect(lockAt, 'a spare piece to lock').toBeGreaterThanOrEqual(0);
+    await press('#ovTown button[data-act="equip"]');
+    await expect(page.locator('#ovEquip')).toHaveClass(/show/);
+    await press(`#eqBag button[data-bag="${lockAt}"]`);
+    await press('#eqLock');
+    await expect.poll(() => page.evaluate((k) => !!window.__game.save.bag[k].lock, lockAt)).toBe(true);
+    await press('#ovEquip button[data-act="panelBack"]');
 
     // 3) 灰烬林: fall in room 1 → 陨落 → 再来 starts again from room 1 with full HP
     await page.evaluate((n) => window.__game.seed(n), seed + 1);
@@ -236,6 +282,59 @@ for (const { tag, vp, tap, seed, name, sit, letter, branch } of RUNS) {
     await pickMaster(page, branch, tap, `${tag}_full`);
     legs.push(await leg(page, '训练场'));
     await expect(page.locator('#bTrain')).toBeHidden();
+    await wearBest(page, tap);
+
+    // 蒂莉's stall (lit in 灰烬林): sell a spare piece, buy it back — gold and bag exactly as before
+    const sell = await spare(page);
+    expect(sell, 'a spare piece to sell').toBeGreaterThanOrEqual(0);
+    const pre = await snap(page);
+    await press('#bShop');
+    await expect(page.locator('#ovShop')).toHaveClass(/show/);
+    await press(`#shList button[data-sell="${sell}"]`);
+    expect((await st(page)).bag.length).toBe(pre.bag.length - 1);
+    await press('#shTabBack');
+    await press('#shBuy button[data-buy="0"]');
+    const post = await snap(page);
+    expect([post.gold, post.bag, post.worn]).toEqual([pre.gold, pre.bag, pre.worn]);
+    await page.screenshot({ path: `${SHOTS}/${tag}_full_shop.png` });
+    await press('#ovShop button[data-act="town"]');
+    await expect(page.locator('#ovTown')).toHaveClass(/show/);
+
+    // the forge: break spare pieces on 分解 until the 材料 button can pay, then pay one enhance in materials (gold untouched)
+    await press('#bForgePanel');
+    await expect(page.locator('#ovForge')).toHaveClass(/show/);
+    let broke = 0;
+    for (; broke < 20 && await page.locator('#bForgeMat').isDisabled(); broke++) {
+      const k = await spare(page);
+      expect(k, 'a spare piece to break').toBeGreaterThanOrEqual(0);
+      await press('#fTabSmash');
+      await press(`#smList button[data-smash="${k}"]`);
+      await press('#fTabForge');
+    }
+    expect(broke, 'at least one piece broken').toBeGreaterThan(0);
+    const m0 = await st(page);
+    expect(m0.buyback.length).toBe(broke);
+    await press('#bForgeMat');
+    await expect(page.locator('#fMsg')).toHaveText(/强化成功|这一锤不算/);
+    const m1 = await st(page);
+    expect(m1.gold, 'paid in materials, not gold').toBe(m0.gold);
+    expect(m1.mats.reduce((a: number, b: number) => a + b, 0)).toBeLessThan(m0.mats.reduce((a: number, b: number) => a + b, 0));
+    await page.screenshot({ path: `${SHOTS}/${tag}_full_forge.png` });
+    await press('#ovForge button[data-act="town"]');
+
+    // reload mid-game: 继续 brings back the name, unlocks, gold, level, EXP, the nine slots, the bag (locks, enhance, fails),
+    // materials and 回购
+    const before = await snap(page);
+    expect(before.cleared).toBe(3);
+    expect([before.bag.some((b: { lock: boolean }) => b.lock), before.buyback.length > 0], 'a lock and 回购 to keep').toEqual([true, true]);
+    const townText = await page.locator('#townMeta').textContent();
+    await page.reload();
+    await expect(page.locator('#ovTitle')).toHaveClass(/show/);
+    await expect(page.locator('#tCont')).toBeVisible();
+    await press('#tCont');
+    await expect(page.locator('#ovTown')).toHaveClass(/show/);
+    await expect(page.locator('#townMeta')).toHaveText(townText!);
+    expect(await snap(page)).toEqual(before);
 
     // 4) 发条矿场, opened by 灰烬林 and the master: Lv 13 usually means one more 灰烬林 first (BACKLOG 61); cleared, 格林 lit
     grind.push(...await levelFor(page, 3, tap, legs, tag));
@@ -247,6 +346,7 @@ for (const { tag, vp, tap, seed, name, sit, letter, branch } of RUNS) {
     await expect(page.locator('#rNext')).toHaveText('回落星镇');
     await press('#rNext');
     await expect(page.locator('#ovTown')).toHaveClass(/show/);
+    await wearBest(page, tap);
     // 芬恩 and 莉拉 are let go only when 大工头's 冲压 is interrupted; the auto-fighter lands that by chance, and whoever is
     // still in a cart waits for the next visit (BACKLOG 33) — so go back in, like a player would, until both are out
     for (let n = 0; n < 3; n++) {
@@ -257,6 +357,7 @@ for (const { tag, vp, tap, seed, name, sit, letter, branch } of RUNS) {
       legs.push(await leg(page, '发条矿场（再去）'));
       await press('#rNext');
       await expect(page.locator('#ovTown')).toHaveClass(/show/);
+      await wearBest(page, tap);
     }
 
     // 5) 黄铜大厅, opened by 发条矿场: (desktop: the seat and 《招牌》 first) 鲍尔 struck awake and beaten, 托比 stays
@@ -301,8 +402,15 @@ for (const { tag, vp, tap, seed, name, sit, letter, branch } of RUNS) {
     const save = await page.evaluate(() => window.__game.save);
     expect([save.finished, save.flags.invitation, save.branch, save.cls]).toEqual([true, letter, branch, 'swordsman']);
     for (const who of EIGHT) expect(save.flags.rescued[who], `${who} lit in the save`).toBe(true);
+    // M3.5: the level at the end, every level-up counted in exactly one leg, a slot other than weapon and top worn
+    const lvEnd = (await st(page)).lv;
+    expect(lvEnd, `Lv at the end`).toBeGreaterThanOrEqual(LV_END[0]);
+    expect(lvEnd, `Lv at the end`).toBeLessThanOrEqual(LV_END[1]);
+    expect(legs.reduce((n, l) => n + l.lvUps, 0), JSON.stringify(legs.map((l) => [l.where, l.lvUps]))).toBe(lvEnd - 1);
+    const worn = (await st(page)).worn as Record<string, number>;
+    expect(Object.entries(worn).filter(([k, v]) => k !== 'weapon' && k !== 'top' && v >= 0).length, 'a slot other than weapon and top').toBeGreaterThan(0);
     console.log(`${tag} replays for levels: ${JSON.stringify(grind)}; Lv ${(await st(page)).lv}`);
-    console.log(`${tag} legs: ${JSON.stringify(legs.map((l) => ({ at: l.where, lit: l.litWho, lock: +l.maxLock.toFixed(2), uses: l.uses })))}`);
+    console.log(`${tag} legs: ${JSON.stringify(legs.map((l) => ({ at: l.where, lit: l.litWho, lock: +l.maxLock.toFixed(2), lvUps: l.lvUps, uses: l.uses })))}`);
     expect(errors).toEqual([]);
     await ctx.close();
   });
