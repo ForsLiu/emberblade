@@ -44,7 +44,7 @@ export const TextSchema = z.object({
     /** The head line (docs/STORY.md M3.6 技能信息): school · category · type; a skill that hurts nobody has no type. */
     head: s, headNoType: s, cats: z.object({ sword: s, circle: s, other: s }), common: s, phys: s, mag: s, fromStart: s, fromLevel: s, fromCore: s, fromMaster: s, one: s, many: s, note: s,
     dot: s, dots: z.object({ bleed: s, burn: s, poison: s }), mp: s, hp: s, hpFloor: s, cd: s, armor: s, armorAll: s, inv: s, invAll: s,
-    parts: z.object({ hit: s, hits: s, slam: s, slamWave: s, erupt: s, detonate: s, drain: s, roar: s }),
+    parts: z.object({ hit: s, hits: s, slam: s, slamWave: s, erupt: s, detonate: s, drain: s, roar: s, knight: s }),
     lowHpMax: s, lowHpNow: s, heal: s, slowTick: s, slowLayer: s, freezeAt: s, breakAt: s, circle: s, inBuff: s, detonate: s, blade: s, bladeRule: s, weaponNow: s, touch: s, aspd: s,
     /** 拔刀术 and 剑气斩 (BACKLOG 87, docs/STORY.md M3.6 技能信息): the hold, damage by charge, 无敌 after the release, their rules. */
     charge: s, ranged: s, invAfter: s, drawMore: s, drawStore: s, slashFirst: s, slashStore: s,
@@ -60,6 +60,8 @@ export const TextSchema = z.object({
     pct: s, pctCap: s,
     /** 鲜血链接 (BACKLOG 94): the share moved onto the tied enemy, how long it holds; 断头台: × on a low target, the heal and 夺血 ready on a kill. */
     linkShare: s, linkTime: s, execMult: s, killHeal: s, killReset: s,
+    /** 亡骑召唤 (BACKLOG 95): whom the knight strikes, how long it stays; 瘟魂阵: poison after leaving, the poisoned take more. */
+    knightFocus: s, knightTime: s, poisonAfter: s, poisonVuln: s,
   }),
   /** 被动的信息 (BACKLOG 89, docs/STORY.md M3.6 被动的信息): the second line, the last line, each passive's lines by its name ({百分比}, {秒} filled in order). */
   passive: z.object({ head: s, other: s, lines: z.record(s, z.array(s).min(1)) }),

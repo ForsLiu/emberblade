@@ -139,6 +139,28 @@
     "detonate": {"t": 0.2, "scale": 1.15, "mult": 2.6, "knock": 120, "lift": 220, "stun": 0.6, "heavy": true},
     "bot": {"filled": 2, "any": 3}
   },
+  "deathKnight": {
+    "name": "亡骑召唤", "desc": "召出一名亡灵骑士，跟着你打。", "school": "rune", "cat": "other", "from": {"ch2": "星塔"}, "lv": 25, "type": "phys", "ways": ["direct"],
+    "mp": 60,
+    "cd": 25,
+    "dur": 0.6,
+    "cancel": 0.5,
+    "armor": true,
+    "inv": null,
+    "summon": {"t": 0.3, "life": 20, "trail": 26, "stand": 30, "lift": 12, "speed": 120, "leash": 200, "sight": 160, "every": 1.1, "box": [0, 46, 16, 0, 48], "mult": 1.1, "knock": 70, "stun": 0.4, "third": {"mult": 1.6, "lift": 180}},
+    "bot": {"sight": 160}
+  },
+  "plagueCircle": {
+    "name": "瘟魂阵", "desc": "在身前画一个瘟魂阵。", "school": "rune", "cat": "circle", "from": {"ch2": "审判庭地牢"}, "lv": 30, "type": "phys", "ways": ["direct", "dot"],
+    "mp": 35,
+    "cd": 5,
+    "dur": 0.4,
+    "cancel": 0.3,
+    "armor": false,
+    "inv": null,
+    "circle": {"t": 0.16, "kind": "plague", "erupt": {"mult": 0.3, "knock": 20, "stun": 0.3}, "status": "poison"},
+    "bot": {"reach": 120}
+  },
   "draw": {
     "name": "拔刀术", "desc": "按住蓄力，松手拔刀冲过敌人。", "school": "saint", "cat": "sword", "from": {"level": 9}, "lv": 9, "type": "phys", "ways": ["direct"],
     "mp": 30,

@@ -21,7 +21,11 @@ function sign(c: Circle, x: number, y: number): void {
     g.beginPath(); for (let i = 0; i < 3; i++) { const a = (i * Math.PI) / 3; g.moveTo(x - Math.cos(a) * 9, y - Math.sin(a) * 3.5); g.lineTo(x + Math.cos(a) * 9, y + Math.sin(a) * 3.5); } g.stroke();
   } else if (c.kind === 'fire') {
     g.beginPath(); g.moveTo(x - 6, y + 2); g.quadraticCurveTo(x - 4, y - 4, x, y - 2); g.quadraticCurveTo(x + 4, y - 5, x + 6, y + 2); g.closePath(); g.fill();
-  } else { for (const [dx, dy, r] of [[-4, 0, 2], [2, -1, 1.5], [5, 1, 1]] as const) { ellipse(x + dx, y + dy, r, r * 0.7); g.fill(); } }
+  } else {
+    // 毒纹 (as big as the other two, playtest 95): a ring of poison bubbles round a big one, and a curling vine between them
+    g.beginPath(); g.moveTo(x - 9, y + 1); g.quadraticCurveTo(x - 5, y - 4, x, y); g.quadraticCurveTo(x + 5, y + 4, x + 9, y - 1); g.stroke();
+    for (const [dx, dy, r] of [[0, -1, 3], [-7, -2, 2], [6, -3, 1.8], [-3, 3, 1.5], [7, 2, 1.5], [-9, 2, 1]] as const) { ellipse(x + dx, y + dy, r, r * 0.7); g.fill(); }
+  }
 }
 
 /** A see-through ghost face floating over the circle, bobbing. */

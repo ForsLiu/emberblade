@@ -1,7 +1,7 @@
 // Skills by id (data/skills.json, SPEC M3.6 1., BACKLOG 83), the 14-slot skill bar (data/skillbar.json) and the circle
 // shape (data/circles.json) as zod schemas; logic/schema.ts puts them into the game data.
 import { z } from 'zod';
-import { num, prob, hitFields, SkillSpec } from './schemaBase';
+import { num, prob, hitFields, Box, SkillSpec } from './schemaBase';
 import { CircleSkill, Circles } from './branchSchema';
 
 /** Who a skill belongs to: everyone (通用) or one branch (SPEC M3.6 数据改动). */
@@ -80,6 +80,17 @@ export const Skill = SkillSpec.extend({
    * goes onto it as 转嫁 instead.
    */
   link: z.object({ t: num, range: num.positive(), depth: num.positive(), time: num.positive(), share: prob }).strict().optional(),
+  /**
+   * 亡骑召唤 (BACKLOG 95, SPEC M3 6.): at `t` s a 亡灵骑士 comes for `life` s (another cast starts the time over). It
+   * moves at `speed` px/s, stays within `leash` px of the hero, strikes only the enemy the hero is fighting (`game.focus`,
+   * when within `sight` px of the hero) every `every` s with `box` (every third strike: `third`'s multiplier and lift).
+   * It takes no hits, blocks nobody and has no outline.
+   */
+  summon: z.object({ t: num, life: num.positive(), speed: num.positive(), leash: num.positive(), sight: num.positive(), every: num.positive(), box: Box, ...hitFields,
+    /** It floats `trail` px behind the hero with nobody to strike; it swings from `stand` px beside its target and `lift` px up the row (so it is not inside the hero). */
+    trail: num.min(0), stand: num.min(0), lift: num.min(0),
+    third: z.object({ mult: num.positive(), lift: num.min(0) }).strict() }).strict()
+    .refine((s) => s.stand < s.box[1] && s.lift <= s.box[2], '亡灵骑士站的位置（stand、lift）要在它的判定（box 的射程和纵深）以内').optional(),
   /** 断头台 (BACKLOG 94): × `mult` on a target whose HP share is under `below`. */
   exec: z.object({ below: prob, mult: num.positive() }).strict().optional(),
   /** 断头台 (BACKLOG 94): felling an enemy with this skill heals `heal` of max HP and makes skill `reset`'s cooldown ready. */

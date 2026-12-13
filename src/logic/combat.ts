@@ -55,6 +55,12 @@ export function boxHit(a: Facing, box: Box, t: Actor): boolean {
 }
 
 /**
+ * The enemy the hero last struck with a hit of their own (亡骑召唤's knight follows it, BACKLOG 95): unlike `game.focus`,
+ * damage over time and 转嫁 never move it (playtest 95: a 瘟魂阵's poison ticks pulled the knight off the hero's target).
+ */
+export const heroFoe: { m: Mon | null } = { m: null };
+
+/**
  * Applies one hit from `a` to `t`; `srcX` decides the knockback direction; `src` is the hero move a projectile came from
  * (stats) and `cast` its move number (default: the hero's current move). Returns true if it landed.
  */
@@ -79,7 +85,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   if (t === hero && dojoRefill(hero)) { /* the 修炼场: no fall, the bar fills up again */ }
   const dir = t.x >= srcX ? 1 : -1;
   addNum(t, lost, fromHero ? (crit ? 'crit' : 'dmg') : 'hurt');
-  if (fromHero) { game.combo++; game.comboT = 1.8; game.comboPop = 1; if (game.combo > game.stats.maxCombo) game.stats.maxCombo = game.combo; if (!post && !game.train) game.focus = t as Mon; } // the 训练场's posts get no HP bar (BACKLOG 49)
+  if (fromHero) { game.combo++; game.comboT = 1.8; game.comboPop = 1; if (game.combo > game.stats.maxCombo) game.stats.maxCombo = game.combo; if (!post && !game.train) game.focus = heroFoe.m = t as Mon; } // the 训练场's posts get no HP bar (BACKLOG 49)
   else {
     game.stats.dmgTaken += lost; sfx('hurt');
     const tag = 'bid' in a ? moveTag(a as Mon) : a.tag; if (t === hero && tag) recordBossHit(tag);
