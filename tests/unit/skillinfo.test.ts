@@ -62,8 +62,8 @@ describe('skill info numbers (BACKLOG 77)', () => {
   it('cooldown, MP and HP costs, 霸体 and 无敌 are the data’s', () => {
     for (const [b, k] of KEYS) {
       save.branch = b; resetRun();
-      // 拔刀术 (BACKLOG 87): the windows are its release's
-      const d = W.D.skills[k], s = { ...d, ...(d.release ? { armor: d.release.armor, inv: d.release.inv } : {}) } as { cd: number; mp: number; dur: number; armor?: boolean | [number, number]; inv?: [number, number] | null };
+      // 拔刀术 (BACKLOG 87): the windows are its release's; 夺血 (BACKLOG 88): 无敌 from the catch to the throw
+      const d = W.D.skills[k], s = { ...d, ...(d.release ? { armor: d.release.armor, inv: d.release.inv } : {}), ...(d.grab ? { inv: d.grab.inv } : {}) } as { cd: number; mp: number; dur: number; armor?: boolean | [number, number]; inv?: [number, number] | null };
       const info = skillInfo(k)!;
       expect([info.cd, info.mp, info.hp], k).toEqual([s.cd, s.mp, hpCost(W.hero!, k)]);
       expect(info.armor, k).toEqual(s.armor === true ? [0, s.dur] : Array.isArray(s.armor) ? s.armor : null);

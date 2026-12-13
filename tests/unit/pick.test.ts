@@ -152,7 +152,7 @@ describe('picking a master', () => {
     for (const k of ['requiem', 'rift']) { expect(knows(k)).toBe(false); expect(cast(k)).toBeNull(); }
     for (const k of ['iceCircle', 'draw']) { expect(knows(k)).toBe(true); expect(cast(k)).toBeNull(); } // the levels taught them; not on the bar
     expect(cast('bloodRush')).toBe('bloodRush');
-    // the skill bar is laid out again (整理, BACKLOG 83): the four common skills, then the branch's two
-    expect(save.bar).toEqual(['rise', 'meteor', 'spin', 'arc', 'cleave', 'bloodRush', ...Array(8).fill(null)]);
+    // the skill bar is laid out again (整理, BACKLOG 83): the four common skills, then the branch's three (夺血 since BACKLOG 88)
+    expect(save.bar).toEqual(['rise', 'meteor', 'spin', 'arc', 'cleave', 'drain', 'bloodRush', ...Array(7).fill(null)]);
   });
 });

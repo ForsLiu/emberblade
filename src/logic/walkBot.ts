@@ -9,12 +9,13 @@ import { game, W } from './state';
 import { inp, press, type Action } from './input';
 import { random } from './rng';
 import { breakable } from './combat';
-import { bossMove, bossWarning } from './boss';
+import { bossMove, bossWarning, windLeft } from './boss';
+import { skillSpec } from './branch';
 import { blastZone, chargeLane, inEllipse, type Ellipse, type Lane } from './zones';
 import type { Hero, Mon } from './types';
 import { knows } from './absorb';
 import { inBar } from './skillbar';
-import { branchPick, rangedPick, randomSkills } from './branchBot';
+import { branchPick, drainNear, rangedPick, randomSkills } from './branchBot';
 
 export const walkCfg = {
   /** Chance to try an interrupt (挑天斩, 坠星斩 or the third chain hit) when a breakable wind-up starts with the hero in reach. */
@@ -144,6 +145,8 @@ function fightBoss(h: Hero, b: Mon): void {
     // facing the boss, otherwise run off
     const A = bossMove(b), danger = Math.max(100, A?.do === 'box' && A.box ? A.box[1] + h.w / 2 + 8 : 0);
     if (adx < danger) {
+      // 夺血 (BACKLOG 88): its catch-to-throw invincibility sits out a close swing about to land (SPEC M3.6 12.)
+      if (FREE.includes(h.state) && h.face === dir && A?.do === 'box' && windLeft(b) <= (skillSpec('drain')?.bot?.dodge ?? -1) && drainNear(h)) { act('drain', dir); return; }
       if (FREE.includes(h.state) && h.face === dir && h.backCd <= 0) { press('back'); return; }
       const away = h.x - dir * 120 < 30 || h.x - dir * 120 > ROOM.w - 30 ? dir : -dir;
       steer(away * 100, mem.row - h.y, true); return;

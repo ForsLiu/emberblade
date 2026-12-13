@@ -21,6 +21,10 @@ function ready(h: Hero, k: SkillKey): boolean {
 function inFront(h: Hero, lo: number, hi: number, depth: number): Mon[] {
   return W.ents.filter((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind) && Math.abs(e.y - h.y) <= depth && (e.x - h.x) * h.face >= lo && (e.x - h.x) * h.face <= hi);
 }
+/** 夺血 is ready and an enemy is in grab reach in front (the walking bot also grabs a boss to sit out a swing, BACKLOG 88). */
+export function drainNear(h: Hero): boolean {
+  const r = bot('drain', 'reach'); return r !== undefined && ready(h, 'drain') && inFront(h, -4, r, skillSpec('drain')?.grab?.box[2] ?? 14).length > 0;
+}
 /** Skill `k`'s bot number `f` (data/skills.json `bot`), or undefined. */
 const bot = (k: SkillKey, f: string): number | undefined => skillSpec(k)?.bot?.[f];
 
@@ -34,6 +38,8 @@ export function branchPick(h: Hero): SkillKey | null {
   // 裂骨斩 while HP is high (for 血刃 it pushes the hero into 血怒), when something stands in reach
   const above = bot('cleave', 'above'), reach = bot('cleave', 'reach');
   if (above !== undefined && reach !== undefined && f > above && ready(h, 'cleave') && inFront(h, -4, reach, 18).length) return 'cleave';
+  // 夺血 (BACKLOG 88) when HP is low and an enemy is in grab reach, whatever the branch
+  if (drainNear(h) && f < (bot('drain', 'below') ?? -1)) return 'drain';
   if (!save.branch) {
     // before 转职: a circle at the target (the circle skills take turns), 拔刀术 in dash reach, 剑气斩 farther (SPEC M3.6 12.)
     const ck = circlePick(h, null); if (ck) return ck;

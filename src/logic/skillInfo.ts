@@ -16,6 +16,7 @@ import { cdOf, heroSpeeds, realTime } from './pace';
 import { skillSpec } from './branch';
 import { PEOPLE } from './story';
 import { trialCd, trialFree } from './train';
+import { buffOf } from './drain';
 import { holdMax } from './draw';
 import type { BranchId, MoveSpec, SkillKey, SkillSpec } from './data';
 
@@ -35,7 +36,7 @@ type Timed = { mult?: number; t: number };
 /** Skill data as the info reads it: a base skill or a branch skill, maybe with a sword's 弧光斩 waves. */
 type Spec = MoveSpec & {
   name: string; desc?: string; lv: number; mp?: number; cd?: number; hp?: number; lowHp?: number; heal?: number; from?: string;
-  circle?: { t: number; erupt: Hit; status: string }; detonate?: Timed; cut?: Timed; blade?: string; waves?: Timed[]; wave?: Timed & { pierce?: boolean };
+  circle?: { t: number; erupt: Hit; status: string }; detonate?: Timed; cut?: Timed; blade?: string; waves?: Timed[]; grab?: { mult: number; ticks: number[] }; wave?: Timed & { pierce?: boolean };
 };
 
 /** Up to `d` decimals, no trailing zeros (0.24, 2, 1.4). */
@@ -71,6 +72,7 @@ function partsOf(s: Spec): [keyof typeof TXT.tip.parts, number, number][] {
   if (s.slam) { add('slam', s.slam.mult); add('slamWave', s.slam.wave?.mult); }
   if (s.circle) add('erupt', s.circle.erupt.mult);
   if (s.detonate) add('detonate', s.detonate.mult);
+  if (s.grab) add('drain', s.grab.mult, s.grab.ticks.length); // 夺血's mouthfuls (BACKLOG 88)
   // a skill with only one striking part calls it 伤害
   if (out.length === 1 && out[0][0] === 'hits') out[0][0] = 'hit';
   return out;
@@ -154,6 +156,14 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   if (ch) { push(fill(T.charge, { 秒: num(holdMax(ch)) })); push(T.drawMore); if (ch.store) push(T.drawStore); }
   if (s.wave?.pierce === false) push(T.slashFirst);
   if (Object.values(W.D.skills).some((o) => o.charge?.store === k)) push(T.slashStore);
+  // 夺血 (BACKLOG 88): the heal per mouthful, the strength buff (信仰 as logic/drain.ts), bosses, the short cooldown on a whiff
+  const g = data.grab;
+  if (g) {
+    const bf = buffOf(data);
+    push(fill(T.drainHeal, { 数字: Math.round(h.maxHp * g.heal) }));
+    if (bf.time) push(fill(T.drainStr, { 百分比: num(bf.str * 100, 1), 秒: num(bf.time, 1) }));
+    push(T.drainBoss); push(fill(T.drainWhiff, { 秒: num(mine ? cdOf(g.whiff.cd * trialCd(k)) : g.whiff.cd, 1) }));
+  }
   // costs, cooldown, 霸体 and 无敌
   // trying a master's skill in the 训练场 is free with a shorter cooldown (logic/hero.ts trySkill reads the same two functions)
   const free = mine && trialFree(k), mp = free ? 0 : s.mp ?? 0, hp = free ? 0 : hpCostOf(s, h);
@@ -168,9 +178,10 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   const relSpan = (a: typeof s.armor | typeof s.inv): [number, number] | null => {
     const w = moveSpan(a, dur), m = { ...s, cut: rel?.cut } as Spec; return w && mine ? [realTime(k, m, w[0], sp), realTime(k, m, w[1], sp)] : w;
   };
-  const armor = rel ? relSpan(rel.armor) : spanNow(s.armor), inv = rel ? relSpan(rel.inv) : spanNow(s.inv);
+  const armor = rel ? relSpan(rel.armor) : spanNow(s.armor), inv = rel ? relSpan(rel.inv) : g ? spanNow(g.inv) : spanNow(s.inv);
   if (cd) push(fill(T.cd, { 秒: num(cd, Number.isInteger(cd) ? 0 : 1) }));
   push(spanLine(rel ? rel.armor : s.armor, armor, T.armor, T.armorAll));
-  push(spanLine(rel ? rel.inv : s.inv, inv, rel ? T.invAfter : T.inv, T.invAll));
+  if (g) push(T.invGrab); // 夺血: invincible from the catch to the throw (only when something is caught)
+  else push(spanLine(rel ? rel.inv : s.inv, inv, rel ? T.invAfter : T.inv, T.invAll));
   return { name: s.name, lines, parts, mp, hp, cd, armor, inv };
 }

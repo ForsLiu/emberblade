@@ -46,6 +46,15 @@ export const Skill = SkillSpec.extend({
    */
   release: z.object({ armor: z.union([z.boolean(), z.tuple([num, num])]), inv: z.tuple([num, num]).nullable(), lunge: z.tuple([num, num]),
     cut: z.object({ t: num, depth: num.positive(), ...hitFields }) }).optional(),
+  /**
+   * 夺血 (BACKLOG 88, SPEC M3.6 4.): at `t` s it grabs the nearest enemy in `box`; caught, it is lifted `lift` px (not a boss
+   * or an armored elite), struck at each of `ticks` for `mult` (each heals `heal` of max HP), the hero is invincible over `inv`
+   * and lets go with `throw` at its end. Nobody caught: the move ends at `whiff.dur` and the cooldown is `whiff.cd`.
+   */
+  grab: z.object({ t: num, box: z.tuple([num, num, num, num, num]), lift: num.min(0), ticks: z.array(num).min(1), mult: num.positive(), heal: prob,
+    inv: z.tuple([num, num]), throw: z.object({ knock: num, stun: num }), whiff: z.object({ dur: num.positive(), cd: num.min(0) }) }).optional(),
+  /** A buff on the hero once the skill is done (夺血: strength +`str` for `time` s; 信仰 lengthens and strengthens it, docs/GROWTH.md). */
+  buff: z.object({ str: num.positive(), time: num.positive() }).optional(),
 });
 /**
  * data/skillbar.json: the key codes of the 14 slots (A S D F G H Q W E R T Y Ctrl Alt), their labels, the desktop rows

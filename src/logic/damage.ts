@@ -9,6 +9,7 @@ import { defLeft, vulnOf } from './afflict';
 import { rageUp, lowHpMult } from './blood';
 import { runeUp } from './rune';
 import { chainUp } from './saint';
+import { drainStrUp } from './drain';
 import { bossOf } from './rooms';
 import { monHit } from './level';
 import type { Attacker, Mon } from './types';
@@ -45,7 +46,7 @@ export function directDmg(x: DmgTerms): number {
 /** The hero's attack for a skill of `type`: physical or magic attack (logic/heroStats.ts). */
 export const heroAtkOf = (type: 'phys' | 'mag' = 'phys'): number => { const s = heroStats(); return type === 'mag' ? s.matk : s.patk; };
 /** The hero's main-stat bonus for a skill of `type`: strength for physical, intelligence for magic. */
-export const heroMain = (type: 'phys' | 'mag' = 'phys'): number => { const s = heroStats(); return mainK(type === 'mag' ? s.int : s.str); };
+export const heroMain = (type: 'phys' | 'mag' = 'phys'): number => { const s = heroStats(); return mainK(type === 'mag' ? s.int : s.str * (1 + drainStrUp())); }; // 夺血's strength (BACKLOG 88)
 /** A target's physical or magic defense: the hero's from heroStats(); a monster's from its level (BACKLOG 64; 0 when unset). */
 const defOf = (t: { kind?: string; pdef?: number; mdef?: number }, mag: boolean): number => {
   if (t.kind === 'hero') { const s = heroStats(); return mag ? s.mdef : s.pdef; }

@@ -77,6 +77,8 @@ export interface Mon extends ActorBase {
   post?: PostState;
   /** 修炼场 spawned monster or boss only (BACKLOG 55, logic/dojoFoes.ts). */
   foe?: FoeState;
+  /** Lifted this many px by 夺血 while held (BACKLOG 88, logic/drain.ts; drawn only); 0 or unset otherwise. */
+  held?: number;
   /** Ailments on it (BACKLOG 45, logic/afflict.ts). */
   fx?: FxTable;
   /** Burn ticks counted toward the next break (BACKLOG 86). */

@@ -38,8 +38,8 @@ export function lowHpOf(s: { lowHp?: number } | undefined, h: Hero | null = W.he
   return s?.lowHp && h ? 1 + s.lowHp * Math.max(0, 1 - h.hp / h.maxHp) : 1;
 }
 
-/** Heals the hero by `v` (never past max HP); counts it and pops a number when it is at least 1. */
-function heal(h: Hero, v: number): void {
+/** Heals the hero by `v` (never past max HP); counts it and pops a number when it is at least 1 (饮血, 夺血's mouthfuls). */
+export function healHero(h: Hero, v: number): void {
   const got = Math.min(v, h.maxHp - h.hp); if (got <= 0) return;
   h.hp += got; branchTally.healed += got;
   if (got >= 1) addNum(h, '+' + Math.round(got), 'heal');
@@ -74,7 +74,7 @@ export function leechHit(t: Mon, key: string, dmg: number, cast: number): void {
   const C = branchData()?.core, h = W.hero; if (!C?.leech || !h || h.dead || !isSkillKey(key)) return;
   if (leech.cast !== cast) { leech.cast = cast; leech.got = 0; }
   const v = Math.min(dmg * C.leech, h.maxHp * (C.leechCap ?? 1) - leech.got); if (v <= 0) return;
-  leech.got += v; heal(h, v);
+  leech.got += v; healHero(h, v);
   // blood-red motes fly from the struck enemy back to the hero's chest (docs/ART.md 饮血)
   const L = 0.3, z = t.z + t.h * 0.5;
   for (let i = 0; i < 3; i++) W.parts.push({ t: 'ember', x: t.x + rnd(-4, 4), y: t.y, z: z + rnd(-4, 4), vx: (h.x - t.x) / L, vy: (h.y - t.y) / L, vz: (h.z + 24 - z) / L, life: L, max: L, size: 2, col: BLOOD });
@@ -83,7 +83,7 @@ export function leechHit(t: Mon, key: string, dmg: number, cast: number): void {
 /** A `heal` skill (饮血突进) hit `fresh` new enemies: heal for each of them (no cap, BACKLOG 81). */
 export function healHits(h: Hero, k: string, fresh: number): void {
   const s = skillSpec(k); if (!s?.heal || fresh <= 0) return;
-  heal(h, healOf(s, h) * fresh);
+  healHero(h, healOf(s, h) * fresh);
 }
 /** HP a `heal` skill (饮血突进) gives back per enemy hit at the hero's max HP now (healHits; the skill info, BACKLOG 77). */
 export const healOf = (s: { heal?: number } | undefined, h: Hero): number => h.maxHp * (s?.heal ?? 0);

@@ -1,11 +1,14 @@
 // 血刃's screen and floor looks (BACKLOG 46, docs/ART.md 剑士分支的技能特效): the blood-red vignette of 血怒 and the bone
 // crack 裂骨斩 leaves on the ground.
 import { rageTier } from '../logic/blood';
+import { drainBuff, grabNow } from '../logic/drain';
+import { game } from '../logic/state';
 import { VH } from '../logic/consts';
 import { W } from '../logic/state';
 import { clamp } from '../logic/util';
 import type { CrackFx, Hero } from '../logic/types';
 import { g } from './gfx';
+import { cx, S } from './screen';
 
 const BLOOD = '#b3202a';
 
@@ -37,4 +40,46 @@ export function drawBloodTrail(h: Hero, sx: number, sy: number): void {
     g.fillRect(x - 3, sy - 37, 7, 8); g.fillRect(x - 5, sy - 28, 10, 15); g.fillRect(x - 4, sy - 13, 8, 12);
   }
   g.globalAlpha = a0;
+}
+
+/**
+ * 夺血 (BACKLOG 88, docs/ART.md 夺血): a blood-red hand of light closing on the one held; while held, three thin threads run
+ * from it to the hero's chest, flaring at each mouthful; while strength is up, a faint blood-red band round the sword arm.
+ */
+export function drawDrain(cam: number): void {
+  const h = W.hero; if (!h) return;
+  const G = grabNow();
+  if (G) {
+    const m = G.m, mx = Math.round(m.x - cam), my = Math.round(m.y - m.z - (m.held ?? 0)), top = my - m.h * 0.6;
+    const hx = Math.round(h.x - cam + h.face * 3), hy = Math.round(h.y - h.z - 24), flare = game.atime - G.sipAt < 0.15;
+    // the hand: a palm and four fingers wrapped round the enemy's middle
+    g.globalAlpha = 0.55; g.fillStyle = BLOOD;
+    g.fillRect(mx - h.face * 8 - 3, top - 4, 6, 9);
+    for (let i = 0; i < 4; i++) g.fillRect(mx - h.face * 4 + h.face * i * 3 - 1, top - 6 + i, 2, 2);
+    // the threads, brighter at a mouthful
+    g.globalAlpha = flare ? 0.95 : 0.5; g.strokeStyle = flare ? '#e04a52' : BLOOD; g.lineWidth = 1;
+    for (let i = -1; i <= 1; i++) {
+      const wob = Math.sin(game.atime * 9 + i * 2) * 3;
+      g.beginPath(); g.moveTo(mx, top + i * 3); g.quadraticCurveTo((mx + hx) / 2, (top + hy) / 2 + wob + i * 4, hx, hy + i); g.stroke();
+    }
+    g.globalAlpha = 1;
+  }
+  if (drainBuff() && !h.dead) {
+    const sx = Math.round(h.x - cam + h.face * 7), sy = Math.round(h.y - h.z - 24);
+    g.globalAlpha = 0.35 + 0.15 * Math.sin(game.atime * 5); g.strokeStyle = BLOOD; g.lineWidth = 1.5;
+    g.beginPath(); g.ellipse(sx, sy, 4, 2, 0, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1;
+  }
+}
+
+/** The HUD icon for 夺血's strength (docs/ART.md 主角身上的增益): a 7×7 blood-red drop with a small up arrow, night-blue edge,
+ * centred at (`x0`, `y0`); returns the whole seconds left to write after it, or null when the buff is off. */
+export function drawBuffHud(x0: number, y0: number): number | null {
+  const b = drainBuff(); if (!b) return null;
+  const x = x0 * S, y = y0 * S, INK = '#141a33';
+  cx.beginPath(); cx.moveTo(x, y - 3.5 * S); cx.quadraticCurveTo(x + 3 * S, y, x + 2.4 * S, y + 1.6 * S); cx.arc(x, y + 1.2 * S, 2.4 * S, 0.2, Math.PI - 0.2); cx.quadraticCurveTo(x - 3 * S, y, x, y - 3.5 * S);
+  cx.fillStyle = BLOOD; cx.fill(); cx.lineWidth = Math.max(1, S * 0.6); cx.strokeStyle = INK; cx.stroke();
+  // the arrow: a stem and a head, light on the drop
+  cx.fillStyle = '#f2c6c0'; cx.fillRect(x - 0.4 * S, y - 0.6 * S, 0.8 * S, 2.6 * S);
+  cx.beginPath(); cx.moveTo(x - 1.4 * S, y); cx.lineTo(x, y - 1.6 * S); cx.lineTo(x + 1.4 * S, y); cx.fill();
+  return Math.ceil(b.left);
 }

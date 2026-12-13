@@ -103,6 +103,8 @@ export const EXEC: Partial<Record<BossAttack['do'], Exec>> = {
 
 /** The move the boss is doing (wind-up or attack); undefined when none. */
 export const bossMove = (e: Mon): BossAttack | undefined => (e.mv ? bossOf(e).attacks[e.mv] : undefined);
+/** Seconds of the boss's wind-up still to go (Infinity when it is not winding up); the walking bot's 夺血 dodge reads it (BACKLOG 88). */
+export const windLeft = (e: Mon): number => { const A = bossMove(e); return e.state === 'wind' && A ? windOf(e, A) - e.st : Infinity; };
 
 /** A `marks` spot still to go off: its ground ellipse and how close it is (0 when the wind-up starts, 1 when it goes off). */
 export interface MarkWarning { z: Ellipse; k: number }

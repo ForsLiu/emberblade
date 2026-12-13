@@ -38,8 +38,8 @@ const tally: Tally = { lockT: 0, maxLock: 0, seed: 0, jumps: 0, uses: {}, dmg: {
  * BACKLOG 48 (logic/saint.ts): seconds each sword was in hand, sword changes, the most 连斩心得 stacks.
  */
 /** `stored`, `draws` (BACKLOG 87): 剑气斩 pressed into 拔刀术's sheath; how many 拔刀术 were let go and their mean seconds held (any branch). */
-export interface BranchStats { rageT: number; healed: number; hpSpent: number; circles: number; detonated: number; ghostHits: number; blades: Record<Blade, number>; switches: number; maxChain: number; stored: number; draws: { n: number; avg: number } }
-const noBranch = (): BranchStats => ({ rageT: 0, healed: 0, hpSpent: 0, circles: 0, detonated: 0, ghostHits: 0, blades: { 大剑: 0, 弯刀: 0, 短剑: 0 }, switches: 0, maxChain: 0, stored: 0, draws: { n: 0, avg: 0 } });
+export interface BranchStats { rageT: number; healed: number; hpSpent: number; circles: number; detonated: number; ghostHits: number; blades: Record<Blade, number>; switches: number; maxChain: number; stored: number; draws: { n: number; avg: number }; drains: number }
+const noBranch = (): BranchStats => ({ rageT: 0, healed: 0, hpSpent: 0, circles: 0, detonated: 0, ghostHits: 0, blades: { 大剑: 0, 弯刀: 0, 短剑: 0 }, switches: 0, maxChain: 0, stored: 0, draws: { n: 0, avg: 0 }, drains: 0 });
 export const branchTally: BranchStats = noBranch();
 /** Display name of move key `k` for stats().moves: a skill (a branch key: the current branch's), a move, or the key itself. */
 /** `ghost` is 灵阵师's 剑灵附体 (BACKLOG 47). */
