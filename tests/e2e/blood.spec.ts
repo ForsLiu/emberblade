@@ -16,7 +16,7 @@ for (const [tag, vp] of [['d', VIEWPORTS.desktop], ['p', VIEWPORTS.portrait]] as
     await page.waitForFunction(() => !!window.__game?.game.dojo);
     await page.evaluate(() => window.__game.dojo.set({ lv: 20 })); // BACKLOG 72: the 修炼场 checks skill levels now (Q, W need Lv9)
     expect((await st(page)).branch).toBe('blood');
-    await page.evaluate(() => { window.__game.dojo.set({ hero: { infMp: true } }); });
+    await page.evaluate(() => { window.__game.dojo.set({ hero: { infMp: true, learnAll: true } }); }); // 饮血突进 is a chapter-2 skill since BACKLOG 90: 学会全部技能
 
     // full HP: the 血刃 look, no rage
     await page.waitForTimeout(200);

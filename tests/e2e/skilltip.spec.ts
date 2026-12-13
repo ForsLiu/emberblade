@@ -13,7 +13,7 @@ test('d: the mouse on a skill key shows its info at one fixed place (top right),
   await page.evaluate(() => window.__game.dojo.set({ lv: 20 })); // BACKLOG 72: the 修炼场 checks skill levels now; BACKLOG 85: Lv3 teaches 裂骨斩
   await page.waitForFunction(() => !!window.__game.keyRects.cleave);
   const spots: string[] = [];
-  for (const k of ['cleave', 'bloodRush', 'rise']) {
+  for (const k of ['cleave', 'frenzy', 'rise']) { // 暴走 is 血刃's master skill since BACKLOG 90
     const r = await page.evaluate((key) => window.__game.keyRects[key], k);
     await page.mouse.move(r.x + r.w / 2, r.y + r.h / 2);
     await expect.poll(() => page.evaluate(() => window.__game.tip.k)).toBe(k);
@@ -41,7 +41,7 @@ test('d: the mouse on a skill key shows its info at one fixed place (top right),
   await expect(page.locator('#skillTip')).toBeHidden();
   expect(await page.evaluate(() => window.__game.tip.k)).toBeNull();
   // the 修炼场 table: two skill rows, the box beside the panel at the same place
-  await page.evaluate(() => window.__game.dojo.run({ seq: ['cleave', 'bloodRush', 'rise'], seconds: 4, post: 'boss' }));
+  await page.evaluate(() => window.__game.dojo.run({ seq: ['cleave', 'frenzy', 'rise'], seconds: 4, post: 'boss' }));
   const rows = page.locator('#dkMoves tbody tr[data-tip]');
   await expect.poll(() => rows.count()).toBeGreaterThanOrEqual(2);
   const at: string[] = [];

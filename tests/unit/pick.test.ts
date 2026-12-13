@@ -97,7 +97,7 @@ describe('the 拜师 panel', () => {
   });
 
   it('the panel lists what each master teaches now (BACKLOG 85: not 裂骨斩, 冰魂阵, 瞬刃, which the levels teach)', () => {
-    expect(pickSkills('blood')).toEqual(['饮血突进']);
+    expect(pickSkills('blood')).toEqual(['暴走']);
     expect(pickSkills('rune')).toEqual(['镇魂斩']);
     expect(pickSkills('saint')).toEqual(['裂空波']);
     expect(save.branch).toBeNull();
@@ -116,14 +116,14 @@ describe('picking a master', () => {
     expect(lookBranch()).toBe('blood'); // the outfit changes now
     expect(game.mode).toBe('play'); expect(heroLocked()).toBe(true);
     expect(said()).toEqual(['m3.pick.ulf', 'm3.reply']);
-    expect(game.card?.keys).toEqual(['bloodRush']);
-    expect(save.fresh).toEqual(['bloodRush']); // a new skill: first cast slowed, a post after each clear until cast (BACKLOG 85)
-    expect(runStats().learned.map((l) => [l.k, l.how])).toEqual([['bloodRush', 'master']]);
+    expect(game.card?.keys).toEqual(['frenzy']);
+    expect(save.fresh).toEqual(['frenzy']); // a new skill: first cast slowed, a post after each clear until cast (BACKLOG 85)
+    expect(runStats().learned.map((l) => [l.k, l.how])).toEqual([['frenzy', 'master']]);
     const x = hero().x; keys.ArrowLeft = true; run(0.7); keys.ArrowLeft = false;
     expect(hero().x).toBe(x); // cannot move during the change of outfit
     run(0.2); expect(heroLocked()).toBe(false);
     expect(runStats().maxLock).toBeGreaterThan(0.7); expect(runStats().maxLock).toBeLessThanOrEqual(1);
-    expect(knows('cleave')).toBe(true); expect(knows('bloodRush')).toBe(true);
+    expect(knows('cleave')).toBe(true); expect(knows('frenzy')).toBe(true);
     expect(cast('cleave')).toBe('cleave');
   });
 
@@ -167,11 +167,11 @@ describe('picking a master', () => {
   it('an old save (all five cleared, no branch) learns the master\'s skill; the other branches\' are off the bar and do not cast', () => {
     fresh(5, { finished: true }); save.bar = []; // never laid out: the 整理 decides
     walkIntoDoor(); pickMaster('blood'); run(1);
-    expect(game.card?.keys).toEqual(['bloodRush']);
+    expect(game.card?.keys).toEqual(['frenzy']);
     for (const k of ['requiem', 'rift']) { expect(knows(k)).toBe(false); expect(cast(k)).toBeNull(); }
     for (const k of ['iceCircle', 'draw']) { expect(knows(k)).toBe(true); expect(cast(k)).toBeNull(); } // the levels taught them; not on the bar
-    expect(cast('bloodRush')).toBe('bloodRush');
+    expect(cast('frenzy')).toBe('frenzy');
     // the skill bar is laid out again (整理, BACKLOG 83): the four common skills, then the branch's three (夺血 since BACKLOG 88)
-    expect(save.bar).toEqual(['rise', 'meteor', 'spin', 'arc', 'cleave', 'drain', 'bloodRush', ...Array(7).fill(null)]);
+    expect(save.bar).toEqual(['rise', 'meteor', 'spin', 'arc', 'cleave', 'drain', 'frenzy', ...Array(7).fill(null)]);
   });
 });

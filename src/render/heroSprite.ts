@@ -1,6 +1,7 @@
 // The hero sprite: an original pixel swordsman drawn in code, posed from the state machine.
-import { game, save } from '../logic/state';
+import { game, save, W } from '../logic/state';
 import { bloodFlare, rageTier } from '../logic/blood';
+import { frenzyBuff } from '../logic/frenzy';
 import { ghostFlare } from '../logic/rune';
 import { heroBlade } from '../logic/saint';
 import { lookBranch } from '../logic/branch';
@@ -13,7 +14,7 @@ import { drawCharge } from './draw';
 interface Pose { lean: number; bob: number; crouch: number; legA: number; legB: number; arm: number; rot: number; spin: boolean; speed: number; ball?: boolean }
 /** Sword arm angle [wind-up, follow-through] per move (剑圣's 拔刀术 a level thrust through the dash, 裂空波 a high wind-up brought down as the wave goes, BACKLOG 48). */
 // 夺血 (BACKLOG 88): no swing, the sword held back while the left hand reaches out (drawn in render/blood.ts)
-const SW: Record<string, [number, number]> = { drain: [1.3, 1.3], cleave: [-2.6, 1.3], iceCircle: [-2.6, 1.3], bloodRush: [0.2, 0.2], requiem: [0.2, 0.2], draw: [0.05, 0.05], rift: [-2.5, 1.0], atk1: [-1.7, 0.9], atk2: [1.3, -1.1], atk3: [-2.3, 1.3], dash: [0.05, 0.05], air: [-0.8, 1.9], rise: [1.6, -1.95], arc: [1.1, -0.7], meteor: [-2.4, 1.4], back: [1.3, 1.3], spin: [0, 0] };
+const SW: Record<string, [number, number]> = { frenzy: [0.6, 0.6], drain: [1.3, 1.3], cleave: [-2.6, 1.3], iceCircle: [-2.6, 1.3], bloodRush: [0.2, 0.2], requiem: [0.2, 0.2], draw: [0.05, 0.05], rift: [-2.5, 1.0], atk1: [-1.7, 0.9], atk2: [1.3, -1.1], atk3: [-2.3, 1.3], dash: [0.05, 0.05], air: [-0.8, 1.9], rise: [1.6, -1.95], arc: [1.1, -0.7], meteor: [-2.4, 1.4], back: [1.3, 1.3], spin: [0, 0] };
 
 function heroPose(h: Hero): Pose {
   const t = game.atime, p: Pose = { lean: 0, bob: 0, crouch: 0, legA: 0, legB: 0, arm: 0.95, rot: 0, spin: false, speed: Math.abs(h.vx) / 60 }, s = h.state;
@@ -27,7 +28,7 @@ function heroPose(h: Hero): Pose {
     const ht = d.hits && d.hits[0] ? d.hits[0].t : d.wave ? d.wave.t : 0.1;
     if (k === 'meteor') { p.arm = h.slammed ? sw[1] : sw[0]; p.crouch = h.slammed ? 3 : 0; }
     else { const u = clamp((tt - (ht - 0.05)) / 0.09, 0, 1); p.arm = sw[0] + (sw[1] - sw[0]) * u; }
-    p.lean = k === 'dash' || k === 'draw' ? 5 : k === 'back' ? -4 : (k === 'atk3' && tt > ht) ? 3 : 2;
+    p.lean = k === 'dash' || k === 'draw' ? 5 : k === 'back' ? -4 : k === 'frenzy' ? -3 : (k === 'atk3' && tt > ht) ? 3 : 2;
     if (k === 'atk3' && tt > ht && tt < ht + 0.2) p.crouch = 2;
     if (k === 'back') { p.legA = -3; p.legB = 3; }
     if (k === 'air') { p.legA = 3; p.legB = -2; }
@@ -115,9 +116,11 @@ export function drawHero(h: Hero, sx: number, sy: number): void {
   if (rune) { coatFront(L, by); runeArm(L, by, t); }
   if (saint) saintCoat(L, by);
   const hx = -3 + L, hy = -37 + by;
-  px(hx, hy, 8, 8, '#f0c09a'); px(hx, hy + 6, 8, 2, '#d39a74'); px(hx + 5, hy + 3, 1, 2, rage ? BLOOD : '#20141a');
+  // 暴走 (BACKLOG 90, docs/ART.md): the eyes are red the whole time, like 血怒's first tier
+  const red = Math.max(rage, h === W.hero && frenzyBuff() ? 1 : 0);
+  px(hx, hy, 8, 8, '#f0c09a'); px(hx, hy + 6, 8, 2, '#d39a74'); px(hx + 5, hy + 3, 1, 2, red ? BLOOD : '#20141a');
   // 血怒: the eyes glow blood red (docs/ART.md); the far eye shows as a second dot, brighter in the deeper tier
-  if (rage) { px(hx + 7, hy + 3, 1, 2, BLOOD); g.globalAlpha = rage > 1 ? 0.6 : 0.35; px(hx + 4, hy + 3, 1, 2, BLOOD); px(hx + 8, hy + 3, 1, 2, BLOOD); g.globalAlpha = 1; }
+  if (red) { px(hx + 7, hy + 3, 1, 2, BLOOD); g.globalAlpha = red > 1 ? 0.6 : 0.35; px(hx + 4, hy + 3, 1, 2, BLOOD); px(hx + 8, hy + 3, 1, 2, BLOOD); g.globalAlpha = 1; }
   px(hx - 1, hy - 2, 9, 3, '#e9e3da'); px(hx - 2, hy, 3, 5, '#e9e3da'); px(hx + 5, hy - 3, 3, 2, '#e9e3da'); px(hx + 1, hy - 4, 3, 2, '#e9e3da'); px(hx - 3, hy + 1, 2, 4, '#b9b0a6');
   px(hx - 1, hy + 8, 9, 3, '#ff6a2a');
   px(1 + L * 0.6, -29 + by, 6, 4, '#8a8f9c'); px(1 + L * 0.6, -29 + by, 6, 1, '#c9ced8');

@@ -2,6 +2,7 @@
 // crack 裂骨斩 leaves on the ground.
 import { rageTier } from '../logic/blood';
 import { drainBuff, grabNow } from '../logic/drain';
+import { frenzyBuff, roarNow } from '../logic/frenzy';
 import { skillSpec } from '../logic/branch';
 import { game } from '../logic/state';
 import { VH } from '../logic/consts';
@@ -90,5 +91,36 @@ export function drawBuffHud(x0: number, y0: number): number | null {
   // the arrow: a stem and a head, light on the drop
   cx.fillStyle = '#f2c6c0'; cx.fillRect(x - 0.4 * S, y - 0.6 * S, 0.8 * S, 2.6 * S);
   cx.beginPath(); cx.moveTo(x - 1.4 * S, y); cx.lineTo(x, y - 1.6 * S); cx.lineTo(x + 1.4 * S, y); cx.fill();
+  return Math.ceil(b.left);
+}
+
+/** 暴走's roar (BACKLOG 90, docs/ART.md 暴走): two blood-red rings on the floor closing in on the hero over 0.35 s. */
+export function drawRoar(cam: number): void {
+  const r = roarNow(), L = 0.35; if (r.age < 0 || r.age > L) return;
+  const k = r.age / L, x = Math.round(r.x - cam), y = Math.round(r.y);
+  g.strokeStyle = BLOOD; g.lineWidth = 2;
+  for (const off of [0, 0.25]) {
+    const q = Math.min(1, k + off), rad = r.r * (1 - q) + 14 * q;
+    g.globalAlpha = 0.7 * (1 - q); g.beginPath(); g.ellipse(x, y, rad, rad * 0.3, 0, 0, Math.PI * 2); g.stroke();
+  }
+  g.globalAlpha = 1;
+}
+
+/** The HUD icon for 暴走 (docs/ART.md 主角身上的增益): a 7×7 open blood-red wolf's maw, night-blue edge, centred at (`x0`, `y0`);
+ * returns the whole seconds left, or null when it is off. */
+export function drawFrenzyHud(x0: number, y0: number): number | null {
+  const b = frenzyBuff(); if (!b) return null;
+  const x = x0 * S, y = y0 * S, INK = '#141a33', u = S;
+  // the head and jaws in profile, open to the right: a full upper jaw with the skull behind it, a lower jaw hanging open
+  cx.beginPath(); cx.moveTo(x - 3.5 * u, y - 1.5 * u); cx.lineTo(x - 1.5 * u, y - 3.5 * u); cx.lineTo(x + 3.5 * u, y - 2.2 * u); cx.lineTo(x + 3.2 * u, y - 0.9 * u); cx.lineTo(x - 0.5 * u, y - 0.2 * u);
+  cx.lineTo(x + 3 * u, y + 2.2 * u); cx.lineTo(x + 2.2 * u, y + 3.5 * u); cx.lineTo(x - 2.5 * u, y + 2.4 * u); cx.lineTo(x - 3.5 * u, y + 0.6 * u); cx.closePath();
+  cx.fillStyle = BLOOD; cx.fill(); cx.lineWidth = Math.max(1, u * 0.6); cx.strokeStyle = INK; cx.stroke();
+  // fangs on both jaws pointing into the mouth, and the eye
+  cx.fillStyle = '#f2c6c0';
+  for (const tx of [0.8, 2.2]) {
+    cx.beginPath(); cx.moveTo(x + tx * u, y - 1.2 * u + tx * 0.1 * u); cx.lineTo(x + (tx + 0.7) * u, y - 1.3 * u); cx.lineTo(x + (tx + 0.3) * u, y - 0.2 * u); cx.fill();
+    cx.beginPath(); cx.moveTo(x + tx * u, y + 1.2 * u); cx.lineTo(x + (tx + 0.7) * u, y + 1.6 * u); cx.lineTo(x + (tx + 0.2) * u, y + 0.5 * u); cx.fill();
+  }
+  cx.fillStyle = INK; cx.fillRect(x - 1.2 * u, y - 2.4 * u, 0.9 * u, 0.9 * u);
   return Math.ceil(b.left);
 }

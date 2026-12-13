@@ -5,6 +5,7 @@ import { tierName, TXT } from './text';
 import { game, W, save } from './state';
 import { branchData, isSkillKey, skillSpec } from './branch';
 import { dojoBreak, dojoCost, dojoHit, termRow, TERM_KEYS, type TermKey } from './dojoStats';
+import { rageTier } from './blood';
 import type { DmgTerms } from './damage';
 import type { Mon } from './types';
 import type { Blade, Way } from './data';
@@ -37,9 +38,10 @@ const tally: Tally = { lockT: 0, maxLock: 0, seed: 0, jumps: 0, uses: {}, dmg: {
  * BACKLOG 47 (logic/rune.ts): circles laid, detonations (镇魂斩 casts that blew up at least one circle), 剑灵附体 hits.
  * BACKLOG 48 (logic/saint.ts): seconds each sword was in hand, sword changes, the most 连斩心得 stacks.
  */
+/** `frenzyT`, `rageDmg` (BACKLOG 90): seconds 暴走 was on; damage dealt (any way) while in either tier of 血怒. */
 /** `stored`, `draws` (BACKLOG 87): 剑气斩 pressed into 拔刀术's sheath; how many 拔刀术 were let go and their mean seconds held (any branch). */
-export interface BranchStats { rageT: number; healed: number; hpSpent: number; circles: number; detonated: number; ghostHits: number; blades: Record<Blade, number>; switches: number; maxChain: number; stored: number; draws: { n: number; avg: number }; drains: number }
-const noBranch = (): BranchStats => ({ rageT: 0, healed: 0, hpSpent: 0, circles: 0, detonated: 0, ghostHits: 0, blades: { 大剑: 0, 弯刀: 0, 短剑: 0 }, switches: 0, maxChain: 0, stored: 0, draws: { n: 0, avg: 0 }, drains: 0 });
+export interface BranchStats { rageT: number; healed: number; hpSpent: number; circles: number; detonated: number; ghostHits: number; blades: Record<Blade, number>; switches: number; maxChain: number; stored: number; draws: { n: number; avg: number }; drains: number; frenzyT: number; rageDmg: number }
+const noBranch = (): BranchStats => ({ rageT: 0, healed: 0, hpSpent: 0, circles: 0, detonated: 0, ghostHits: 0, blades: { 大剑: 0, 弯刀: 0, 短剑: 0 }, switches: 0, maxChain: 0, stored: 0, draws: { n: 0, avg: 0 }, drains: 0, frenzyT: 0, rageDmg: 0 });
 export const branchTally: BranchStats = noBranch();
 /** Display name of move key `k` for stats().moves: a skill (a branch key: the current branch's), a move, or the key itself. */
 /** `ghost` is 灵阵师's 剑灵附体 (BACKLOG 47). */
@@ -77,6 +79,7 @@ export function recordUse(key: string): void { tally.uses[key] = (tally.uses[key
 /** `terms`: a direct hit's formula terms (the 修炼场 averages them, BACKLOG 72). */
 export function recordDmg(key: string, hp: number, way: Exclude<Way, 'cost'> = 'direct', terms?: DmgTerms): void {
   tally.dmg[key] = (tally.dmg[key] || 0) + hp; tally.ways[way] += hp; dojoHit(key, hp, way, terms);
+  if (rageTier()) branchTally.rageDmg += hp;
   if (way === 'direct' && terms) { const d = tally.direct, r = termRow(terms); d.hits++; if (terms.crit > 1) d.crits++; for (const k of TERM_KEYS) d.sum[k] += r[k]; }
 }
 /** The hero dodged a monster hit (BACKLOG 69). */

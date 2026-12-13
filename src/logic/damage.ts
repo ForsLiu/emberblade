@@ -11,6 +11,7 @@ import { runeUp } from './rune';
 import { chainUp } from './saint';
 import { takesPassives } from './branch';
 import { drainStrUp } from './drain';
+import { frenzyDef, frenzyUp } from './frenzy';
 import { bossOf } from './rooms';
 import { monHit } from './level';
 import type { Attacker, Mon } from './types';
@@ -50,7 +51,7 @@ export const heroAtkOf = (type: 'phys' | 'mag' = 'phys'): number => { const s = 
 export const heroMain = (type: 'phys' | 'mag' = 'phys'): number => { const s = heroStats(); return mainK(type === 'mag' ? s.int : s.str * (1 + drainStrUp())); }; // 夺血's strength (BACKLOG 88)
 /** A target's physical or magic defense: the hero's from heroStats(); a monster's from its level (BACKLOG 64; 0 when unset). */
 const defOf = (t: { kind?: string; pdef?: number; mdef?: number }, mag: boolean): number => {
-  if (t.kind === 'hero') { const s = heroStats(); return mag ? s.mdef : s.pdef; }
+  if (t.kind === 'hero') { const s = heroStats(); return (mag ? s.mdef : s.pdef) * (1 - frenzyDef()); } // 暴走 lowers it (BACKLOG 90)
   return (mag ? t.mdef : t.pdef) ?? 0;
 };
 
@@ -58,7 +59,8 @@ const defOf = (t: { kind?: string; pdef?: number; mdef?: number }, mag: boolean)
 export function heroUp(t: Mon | null, key: string | null | undefined): number {
   // 血怒, the circle bonus and 连斩心得 are passives: another branch's skills do not take them (SPEC M3.6 6.)
   const own = takesPassives(key);
-  return (t ? vulnOf(t) : 0) + (own ? rageUp() + runeUp() + chainUp(key) : 0);
+  // 暴走 is a buff, not a passive: every skill takes it, added like the rest (BACKLOG 90)
+  return (t ? vulnOf(t) : 0) + (own ? rageUp() + runeUp() + chainUp(key) : 0) + frenzyUp();
 }
 
 /** Physical or magic: the `type` of hero move `key` (the attack chain, skills, branch skills; anything else physical). */
