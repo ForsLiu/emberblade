@@ -6,7 +6,7 @@ import { clamp } from './util';
 import { roomX } from './physics';
 import { STEP } from './consts';
 import { inp } from './input';
-import { arcFx, dust, note, slashFx } from './fx';
+import { dust, note, slashFx } from './fx';
 import { meleeHits } from './combat';
 import { doSlam } from './projectiles';
 import { fireWave } from './blade';
@@ -30,11 +30,12 @@ import { frenzyMove, frenzyTick } from './frenzy';
 import { linkMove, linkTick } from './bloodLink';
 import { knightMove, knightTick } from './knight';
 import { guillotineLand } from './guillotine';
+import { multiFx, turnsMove, wheelStep } from './wheel';
 import { castable, possessMove, possessTick } from './possess';
 
 export function startMove(e: Hero, d: MoveSpec | undefined, key: string): void {
   if (!d) return;
-  if (e === W.hero) d = bigMove(weaponMove(key, d), rangeK(key)); // 剑圣 (BACKLOG 92): the weapon in hand changes the attack chain; skill range (BACKLOG 67)
+  if (e === W.hero) d = bigMove(turnsMove(weaponMove(key, d)), rangeK(key)); // 剑圣 (BACKLOG 92): the weapon in hand changes the attack chain; 轮斩's turns (BACKLOG 96); skill range (BACKLOG 67)
   if (e === W.hero && key !== 'back' && inp.ax) e.face = inp.ax > 0 ? 1 : -1; // 前滚翻 turns too: it rolls the way held
   e.state = 'move'; e.move = d; e.mkey = key; e.mt = 0; e.hitDone = new Set(); e.multiT = 0; e.slammed = false; e.waved = false; e.cast++; e.once.clear();
   if (e === W.hero) { recordUse(key); hooks.moveStarted(key); }
@@ -124,8 +125,9 @@ const walking = (d: MoveSpec): boolean => !!(d as WeaponMove).walk && !!(inp.ax 
 function moveStep(e: Hero, d: MoveSpec, mdt: number): void {
   const t = e.mt;
   if (inSpan(d.inv, t)) e.inv = Math.max(e.inv, 0.03);
+  wheelStep(e, t); // 轮斩 (BACKLOG 96): a turn that begins stacks 连斩心得 before its hit
   if (d.hits) for (let i = 0; i < d.hits.length; i++) { const h = d.hits[i]; if (!e.hitDone.has(i) && t >= h.t) { e.hitDone.add(i); slashFx(e, e.mkey, h); bloodSlash(e, e.mkey, h); meleeHits(e, h, false); } }
-  if (d.multi && t >= d.multi.from && t <= d.multi.to) { e.multiT -= mdt; if (e.multiT <= 0) { e.multiT = d.multi.every || 0.1; if (!d.multi.once) arcFx(e.x, e.y, e.z + 20, e.face, 30 * bigOf(e), 0, Math.PI * 2 - 0.3, '#ffcf8a', 0.14, 3); const n0 = e.once.size; meleeHits(e, d.multi, true, d.multi.once ? e.once : undefined); healHits(e, e.mkey!, e.once.size - n0); if (random() < 0.5) sfx('swing'); } }
+  if (d.multi && t >= d.multi.from && t <= d.multi.to) { e.multiT -= mdt; if (e.multiT <= 0) { e.multiT = d.multi.every || 0.1; if (!d.multi.once) multiFx(e, 30 * bigOf(e)); const n0 = e.once.size; meleeHits(e, d.multi, true, d.multi.once ? e.once : undefined); healHits(e, e.mkey!, e.once.size - n0); if (random() < 0.5) sfx('swing'); } }
   runeMove(e, t); drawMove(e, t); drainMove(e, t); frenzyMove(e, t); possessMove(e, t); linkMove(e, t); knightMove(e, t); // 灵阵师 (BACKLOG 47): circles, 镇魂斩; 降灵 (BACKLOG 91); 拔刀术's cut (BACKLOG 87); 鲜血链接 (BACKLOG 94)
   if (d.wave && !e.waved && t >= d.wave.t) { e.waved = true; fireWave(e, e.mkey ?? '', d.wave); } // 剑气斩 as the weapon makes it, 光剑's 百分比掉血 (BACKLOG 93)
   if (d.slam && !e.slammed && t > 0.12 && e.z <= 0) { e.slammed = true; doSlam(e, d.slam); guillotineLand(e, e.mkey); }

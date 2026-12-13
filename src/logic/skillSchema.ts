@@ -2,7 +2,7 @@
 // shape (data/circles.json) as zod schemas; logic/schema.ts puts them into the game data.
 import { z } from 'zod';
 import { num, prob, hitFields, Box, SkillSpec } from './schemaBase';
-import { CircleSkill, Circles } from './branchSchema';
+import { CircleSkill, Circles, WEAPONS } from './branchSchema';
 
 /** Who a skill belongs to: everyone (通用) or one branch (SPEC M3.6 数据改动). */
 export const SCHOOLS = ['common', 'blood', 'rune', 'saint'] as const;
@@ -91,6 +91,15 @@ export const Skill = SkillSpec.extend({
     trail: num.min(0), stand: num.min(0), lift: num.min(0),
     third: z.object({ mult: num.positive(), lift: num.min(0) }).strict() }).strict()
     .refine((s) => s.stand < s.box[1] && s.lift <= s.box[2], '亡灵骑士站的位置（stand、lift）要在它的判定（box 的射程和纵深）以内').optional(),
+  /**
+   * 轮斩 (BACKLOG 96, SPEC M3.6 10.): one turn per weapon, in order: a single hit at `t` s, or `every` s from `from` to `to`
+   * (a multi-hit); the one turn with `lunge` moves the hero. Each turn counts as a different skill for 连斩心得 and carries
+   * its weapon's mark (data/branches.json: 太刀's `critStatus`, 光剑's `pct`); the weapon in hand stays as it was.
+   */
+  turns: z.array(z.object({ weapon: z.enum(WEAPONS), t: num.optional(), from: num.optional(), to: num.optional(), every: num.positive().optional(),
+    lunge: z.tuple([num, num, num]).optional(), box: Box, ...hitFields }).strict()
+    .refine((u) => (u.t !== undefined) !== (u.from !== undefined && u.to !== undefined && u.every !== undefined), '每一下写 t（一下），或者写 from、to、every（多段），二选一'))
+    .min(1).refine((ts) => ts.filter((u) => u.lunge).length <= 1, '最多一下带 lunge').optional(),
   /** 断头台 (BACKLOG 94): × `mult` on a target whose HP share is under `below`. */
   exec: z.object({ below: prob, mult: num.positive() }).strict().optional(),
   /** 断头台 (BACKLOG 94): felling an enemy with this skill heals `heal` of max HP and makes skill `reset`'s cooldown ready. */

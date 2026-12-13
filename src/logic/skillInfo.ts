@@ -20,6 +20,7 @@ import { frenzyOf } from './frenzy';
 import { possessOf } from './possess';
 import { holdMax } from './draw';
 import { artWeapon, chargeOf, cutOf, drawArt, slashWaves, weaponPct } from './blade';
+import { turnMarks, type Turn } from './wheel';
 import { killHealOf } from './guillotine';
 import type { BranchId, MoveSpec, SkillKey, SkillSpec } from './data';
 
@@ -39,7 +40,7 @@ type Timed = { mult?: number; t: number };
 /** Skill data as the info reads it. */
 type Spec = MoveSpec & {
   name: string; desc?: string; lv: number; mp?: number; cd?: number; hp?: number; lowHp?: number; heal?: number; from?: string;
-  circle?: { t: number; erupt: Hit; status: string }; detonate?: Timed; cut?: Timed; panel?: object; grab?: { mult: number; ticks: number[] }; pull?: { mult: number }; summon?: { mult?: number; third: { mult: number } }; wave?: Timed & { pierce?: boolean; n?: number };
+  circle?: { t: number; erupt: Hit; status: string }; detonate?: Timed; cut?: Timed; panel?: object; grab?: { mult: number; ticks: number[] }; pull?: { mult: number }; summon?: { mult?: number; third: { mult: number } }; turns?: Turn[]; wave?: Timed & { pierce?: boolean; n?: number };
 };
 
 /** Up to `d` decimals, no trailing zeros (0.24, 2, 1.4). */
@@ -67,8 +68,13 @@ function partsOf(s: Spec): [keyof typeof TXT.tip.parts, number, number][] {
     if (!mult) return; const l = out[out.length - 1];
     if (l && l[0] === p && l[1] === mult) l[2] += n; else out.push([p, mult, n]);
   };
-  for (const h of s.hits ?? []) add('hits', h.mult);
+  // a hit after a multi-hit's last cut is its 收尾 (流光连斩, BACKLOG 96)
+  const late = (h: { t: number }): boolean => !!s.multi && h.t > s.multi.to;
+  for (const h of s.hits ?? []) if (!late(h)) add('hits', h.mult);
   if (s.multi) add('hits', s.multi.mult, multiHits(s.multi));
+  for (const h of s.hits ?? []) if (late(h)) add('finish', h.mult);
+  // 轮斩 (BACKLOG 96): one part per weapon, 双刀's cuts counted as the fight deals them
+  for (const u of s.turns ?? []) add(u.weapon, u.mult, u.t === undefined ? multiHits({ from: u.from!, to: u.to!, every: u.every! }) : 1);
   if (s.cut) add('hits', s.cut.mult);
   if (s.wave) add('hits', s.wave.mult, s.wave.n ?? 1); // 双刀's 剑气斩 sends two (BACKLOG 93)
   if (s.slam) { add('slam', s.slam.mult); add('slamWave', s.slam.wave?.mult); }
@@ -99,7 +105,8 @@ export function fromLine(s: SkillSpec): string | null {
  */
 function ailmentLines(s: Spec, key: SkillKey | null): string[] {
   const T = TXT.tip, S = W.D.status, out: string[] = [], fai = heroStats().fai, pow = faithPower(fai);
-  const sts = new Set([s.circle?.status, ...(s.hits ?? []).map((x) => (x as { status?: string }).status)].filter(Boolean) as string[]);
+  // 轮斩's 太刀 turn: its crit bleeds (BACKLOG 96, logic/wheel.ts turnMarks)
+  const sts = new Set([s.circle?.status, ...(s.hits ?? []).map((x) => (x as { status?: string }).status), ...(s.turns ?? []).map((u) => turnMarks(u.weapon).critStatus)].filter(Boolean) as string[]);
   for (const st of sts) {
     if (st === 'bleed' || st === 'burn' || st === 'poison') out.push(fill(T.dot, { 名称: T.dots[st], 数字: tickDmg(null, st as DotKind, key), 次数: tickCount(st as DotKind) }));
     // 瘟魂阵 (BACKLOG 95): the poison runs on after leaving the circle; the poisoned take more from the hero (logic/afflict.ts vulnOf)
@@ -171,13 +178,16 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   if (data.exec) push(fill(T.execMult, { 倍数: num(data.exec.mult) }));
   if (data.onKill) { push(fill(T.killHeal, { 数字: Math.round(killHealOf(data, h)) })); if (data.onKill.reset) push(T.killReset); }
   if (data.summon) { push(T.knightFocus); push(fill(T.knightTime, { 秒: num(data.summon.life, 1) })); } // 亡骑召唤 (BACKLOG 95)
+  if (s.move && s.multi) push(T.flurryWalk); // 流光连斩 (BACKLOG 96)
+  if (s.turns) { push(T.wheelEach); push(T.wheelKeep); } // 轮斩 (BACKLOG 96)
   if (s.aspd) push(T.aspd);
   if (ch) { push(fill(T.charge, { 秒: num(holdMax(ch)) })); push(T.drawMore); if (ch.store) push(T.drawStore); }
   if (s.wave?.pierce === false) push(T.slashFirst);
   if (Object.values(W.D.skills).some((o) => o.charge?.store === k)) push(T.slashStore);
   // 兵器精通 (BACKLOG 93): 剑圣's own 拔刀术 and 剑气斩 go by the weapon in hand; 光剑 gives every 剑光 百分比掉血
   const wn = mine ? artWeapon(k) : null; if (wn) push(fill(T.weaponNow, { 兵器名: wn }));
-  const pct = mine && (s.wave || drawArt(k)?.beam) ? weaponPct(k) : 0;
+  // 轮斩's 光剑 turn carries it whatever is in hand (BACKLOG 96)
+  const pct = (mine && (s.wave || drawArt(k)?.beam) ? weaponPct(k) : 0) || Math.max(0, ...(s.turns ?? []).map((u) => turnMarks(u.weapon).pct ?? 0));
   if (pct) { push(fill(T.pct, { 百分比: num(pct * 100, 1) })); push(fill(T.pctCap, { 数字: Math.round(heroPctCap(k)) })); }
   // 夺血 (BACKLOG 88): the heal per mouthful, the strength buff (信仰 as logic/drain.ts), bosses, the short cooldown on a whiff
   const g = data.grab;

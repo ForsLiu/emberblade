@@ -18,6 +18,7 @@ import { afflict } from '../../src/logic/afflict';
 import { dotDmg, faithPower, faithTime, heroAtkOf, heroMain, pctDmg } from '../../src/logic/damage';
 import { deal, payCost, pctHit, transfer } from '../../src/logic/ways';
 import { payHp } from '../../src/logic/blood';
+import { turnMarks } from '../../src/logic/wheel';
 import { numLook } from '../../src/render/numLook';
 import type { MonKind } from '../../src/logic/consts';
 import type { Mon, NumKind } from '../../src/logic/types';
@@ -166,11 +167,14 @@ describe('stats().ways and __game.deal', () => {
 
 describe('the data: `ways` matches the fields (SPEC M3.5 4.)', () => {
   type S = { name: string; dur?: number; hp?: number; ways?: string[]; hits?: { mult?: number; pct?: number }[]; multi?: { mult?: number; pct?: number }; wave?: { mult?: number; pct?: number };
-    slam?: { mult: number }; circle?: { status: string; erupt: { mult?: number; pct?: number } }; detonate?: { mult?: number; pct?: number }; cut?: { mult?: number; pct?: number } };
+    slam?: { mult: number }; circle?: { status: string; erupt: { mult?: number; pct?: number } }; detonate?: { mult?: number; pct?: number }; cut?: { mult?: number; pct?: number };
+    turns?: { weapon: 'great' | 'tachi' | 'dual' | 'light'; mult?: number }[] };
   const all = (): S[] => [
     ...Object.values(W.D.moves as Record<string, S>), ...Object.values(W.D.skills as Record<string, S>),
   ];
-  const hitsOf = (s: S) => [...(s.hits ?? []), s.multi, s.wave, s.slam, s.circle?.erupt, s.detonate, s.cut].filter((x): x is { mult?: number; pct?: number } => !!x);
+  // 轮斩's turns (BACKLOG 96) carry their weapon's marks: 光剑 → pct, 太刀 → a crit bleeds (dot)
+  const turnHits = (s: S) => (s.turns ?? []).map((u) => ({ ...u, ...turnMarks(u.weapon) }));
+  const hitsOf = (s: S) => [...(s.hits ?? []), s.multi, s.wave, s.slam, s.circle?.erupt, s.detonate, s.cut, ...turnHits(s)].filter((x): x is { mult?: number; pct?: number } => !!x);
 
   it('every move and skill writes `ways`', () => { for (const s of all()) expect(s.ways, s.name).toBeDefined(); });
   it('hp ⇔ cost; a hit with pct ⇔ pct; bleed, burn or poison ⇔ dot; a hit with a multiplier ⇔ direct', () => {
@@ -179,7 +183,7 @@ describe('the data: `ways` matches the fields (SPEC M3.5 4.)', () => {
       if (!hits.length) continue; // 夺血, 剑气斩: their effect fields come in BACKLOG 87, 88
       expect(w.has('cost'), s.name).toBe(!!s.hp);
       expect(w.has('pct'), s.name).toBe(hits.some((h) => !!h.pct));
-      const sts = [s.circle?.status, ...(s.hits ?? []).map((h) => (h as { status?: string }).status)]; // 裂骨斩's hit bleeds (BACKLOG 86)
+      const sts = [s.circle?.status, ...(s.hits ?? []).map((h) => (h as { status?: string }).status), ...turnHits(s).map((h) => h.critStatus)]; // 裂骨斩's hit bleeds (BACKLOG 86)
       expect(w.has('dot'), s.name).toBe(sts.some((x) => ['bleed', 'burn', 'poison'].includes(x ?? '')));
       expect(w.has('direct'), s.name).toBe(hits.some((h) => (h.mult ?? 0) > 0));
       expect(w.has('transfer'), s.name).toBe(false); // nothing transfers before M3.6

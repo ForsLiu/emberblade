@@ -184,6 +184,36 @@
     "wave": {"t": 0.32, "mult": 4.2, "speed": 560, "range": 480, "depth": 22, "top": 60, "knock": 140, "stun": 0.6, "heavy": true},
     "bot": {"far": 120, "crowd": 3}
   },
+  "flurry": {
+    "name": "流光连斩", "desc": "边走边快速连斩。", "school": "saint", "cat": "sword", "from": {"ch2": "星塔"}, "lv": 25, "type": "phys", "ways": ["direct"],
+    "mp": 45,
+    "cd": 8,
+    "dur": 1.1,
+    "cancel": 1.0,
+    "armor": false,
+    "inv": null,
+    "move": 80,
+    "aspd": true,
+    "multi": {"from": 0.06, "to": 0.96, "every": 0.09, "box": [0, 46, 16, 0, 44], "mult": 0.55, "knock": 20, "lift": 40, "stun": 0.3},
+    "hits": [{"t": 1.0, "box": [0, 50, 16, 0, 46], "mult": 1.2, "knock": 140, "stun": 0.5}],
+    "bot": {"reach": 60, "crowd": 2}
+  },
+  "wheel": {
+    "name": "轮斩", "desc": "四种兵器轮着各斩一下。", "school": "saint", "cat": "sword", "from": {"ch2": "审判庭地牢"}, "lv": 30, "type": "phys", "ways": ["direct", "dot", "pct"],
+    "mp": 55,
+    "cd": 12,
+    "dur": 1.2,
+    "cancel": 1.1,
+    "armor": [0, 1.0],
+    "inv": null,
+    "turns": [
+      {"weapon": "great", "t": 0.12, "box": [0, 64, 22, 0, 56], "mult": 1.6, "knock": 160, "stun": 0.6, "stop": 0.1, "heavy": true},
+      {"weapon": "tachi", "t": 0.34, "lunge": [0.28, 0.36, 60], "box": [0, 70, 14, 0, 46], "mult": 1.4, "knock": 60, "stun": 0.4},
+      {"weapon": "dual", "from": 0.5, "to": 0.8, "every": 0.06, "box": [0, 46, 16, 0, 44], "mult": 0.35, "knock": 20, "stun": 0.3},
+      {"weapon": "light", "t": 0.9, "box": [0, 120, 10, 0, 46], "mult": 1.4, "knock": 120, "stun": 0.5}
+    ],
+    "bot": {"reach": 64}
+  },
   "swap": {
     "name": "换剑", "desc": "弹出四向面板，选一种兵器换上。", "school": "saint", "cat": "other", "from": {"master": "katherine"}, "lv": 20, "ways": [],
     "mp": 0, "cd": 1, "dur": 0, "cancel": 0, "armor": false, "inv": null,
