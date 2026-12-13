@@ -83,7 +83,7 @@ async function run(page: Page, tag: string, tap: boolean): Promise<void> {
   await enterDungeon(page, 0, tap);
   const S2 = await page.evaluate(() => { const s = (document.getElementById('cv') as HTMLCanvasElement).width / window.__game.view.w; return s * s; });
   // 坠星斩 (S) is used below: as if 黑泥洼 was cleared (BACKLOG 24, skills unlock by first clears)
-  await page.evaluate(() => { window.__game.game.god = true; window.__game.save.cleared = 1; window.__game.save.lv = 5; });
+  await page.evaluate(() => { window.__game.game.god = true; window.__game.save.cleared = 1; window.__game.save.lv = 5; window.__game.bar('tidy'); }); // 坠星斩 on the bar (BACKLOG 83)
   await expect.poll(() => page.evaluate(() => window.__game.ents.some((e: { state: string }) => e.state !== 'spawn')), { timeout: 15000 }).toBe(true);
   // keep the room's monsters out of the way
   await page.evaluate(() => { const G = window.__game; G.hero.x = 200; G.hero.y = 222; for (const e of G.ents) Object.assign(e, { x: 900, cd: 99, state: 'idle', inv: 0 }); });
