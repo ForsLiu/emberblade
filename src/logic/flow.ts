@@ -163,6 +163,8 @@ function showResult(): void {
   game.first = game.dungeon >= save.cleared;
   if (game.first) firstClear(); // first-clear EXP, once (BACKLOG 61)
   markCleared(); writeSave();
+  // the pickup lines of the leftovers picked up just now would sit under the result panel (Q62): its loot list names them
+  game.msgs.length = 0;
   hooks.showResult(r); sfx('clear');
 }
 function gameOver(): void { if (game.mode !== 'play') return; game.mode = 'over'; pickForgotten(); writeSave(); hooks.showGameOver(); }

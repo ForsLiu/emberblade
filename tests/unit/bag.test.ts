@@ -49,5 +49,18 @@ describe('picking up equipment', () => {
     expect(game.loot.length).toBe(dropped);
     expect(game.loot.length).toBeGreaterThanOrEqual(1); // the boss always drops one
     expect(ids()).toEqual([0, ...game.loot]);
+    // Q62 (BACKLOG 97): no pickup line left to hide under the result panel, whose loot list names every piece
+    expect(game.msgs).toEqual([]); expect(runStats().tripLoot).toEqual(game.loot);
+  });
+
+  it('gear left on the floor of the last room is picked up as the hero leaves: in the loot, no line under the panel (Q62)', () => {
+    nextWave(); setBot(true);
+    let left = false;
+    for (let i = 0; i < 60 * 600 && game.mode === 'play'; i++) {
+      if (!left && game.doorOpen && game.room === W.D.dungeons[game.dungeon].rooms.length - 1) { setBot(false); dropItem('eq', 3, W.hero!); left = true; W.hero!.x = 9999; }
+      tick(STEP);
+    }
+    expect(left).toBe(true); expect(game.mode).toBe('result');
+    expect(game.loot).toContain(3); expect(game.msgs).toEqual([]);
   });
 });

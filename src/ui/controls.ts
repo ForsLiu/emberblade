@@ -5,7 +5,7 @@ import { game, W } from '../logic/state';
 import { clamp } from '../logic/util';
 import { arrowDown, inp, keys, press, releaseAll, tap, type Action } from '../logic/input';
 import { Sfx } from '../audio';
-import { resize } from '../render/screen';
+import { resize, view } from '../render/screen';
 import { $ } from './dom';
 import { menuKey, toTown } from './scenes';
 import { panelKeyDown } from './panels';
@@ -126,7 +126,8 @@ export function installControls(): void {
 export function updatePad(): void {
   updateSwapPad();
   const hero = W.hero;
-  if (!ui.touchMode || !hero || game.mode !== 'play') return;
+  if (!ui.touchMode || !hero || game.mode !== 'play') { document.body.classList.remove('behind'); return; }
+  heroBehindPad(hero);
   // the shown page of the bar (`skillbar.pages`, BACKLOG 84): button p is slot pages[page][p]; an empty slot is not drawn
   const B = W.D.skillbar, bar = barNow(), page = B.pages[ui.padPage] ?? B.pages[0];
   const fl = $('bFlipT'), dots = $('bFlipDots'), dT = '•'.repeat(ui.padPage + 1);
@@ -150,4 +151,19 @@ export function updatePad(): void {
     const hpT = low ? '' : String(hpCost(hero, k) || ''); if ((b.dataset.hp || '') !== hpT) { if (hpT) b.dataset.hp = hpT; else delete b.dataset.hp; }
     const no = hero.mp < sk.mp || !castable(k); if (b._no !== no) { b._no = no; b.classList.toggle('nomp', no); }
   });
+}
+
+/**
+ * Landscape touch (Q62, BACKLOG 97): the skill keys sit over the right of the scene, and a dash to the room's right wall can
+ * leave the hero behind them. While the hero's body box (`w` × `h` above the feet) overlaps the key cluster, the keys fade further (CSS `body.behind`).
+ */
+function heroBehindPad(hero: { x: number; y: number; z: number; w: number; h: number }): void {
+  const land = !document.body.classList.contains('portrait');
+  let on = false;
+  if (land) {
+    const r = $('btns').getBoundingClientRect(), c = view.css;
+    const x = view.left + (hero.x - game.camX - view.x0) * c, y = view.topPx + (view.top + hero.y - hero.z) * c;
+    on = x + (hero.w / 2) * c > r.left && x - (hero.w / 2) * c < r.right && y > r.top && y - hero.h * c < r.bottom;
+  }
+  if (document.body.classList.contains('behind') !== on) document.body.classList.toggle('behind', on);
 }
