@@ -17,7 +17,8 @@ const nD = DEFAULT_DATA.dungeons.length;
 const mean = (xs: number[]): number => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : NaN);
 const avgOf = (xs: Row[], f: (r: Row) => number): number => mean(xs.map(f));
 const pct = (x: number): string => `${(x * 100).toFixed(1)}%`;
-const BRANCH_KEYS_NOW = ['Q', 'W'];
+/** The branch skills by id (BACKLOG 83; BACKLOG 98 replaces these checks with SPEC M3.6's). */
+const BRANCH_KEYS_NOW = Object.keys(DEFAULT_DATA.skills).filter((k) => DEFAULT_DATA.skills[k].school !== 'common');
 
 function branches(): (BranchId | null)[] {
   const b = E.BRANCH;
@@ -33,7 +34,7 @@ function sources(rows: Row[]): [string, number][] {
   for (const r of rows) for (const m of Object.values(r.moves)) by[m.name] = (by[m.name] || 0) + m.dmg;
   return Object.entries(by).sort((a, b) => b[1] - a[1]);
 }
-/** Share of all hero damage done by the branch skills (Q, W). */
+/** Share of all hero damage done by the branch skills. */
 const branchShare = (r: Row): number => (r.dmgDealt ? BRANCH_KEYS_NOW.reduce((a, k) => a + (r.moves[k]?.dmg ?? 0), 0) / r.dmgDealt : 0);
 
 /** `grind`: the replays for entry levels (BACKLOG 61). */
@@ -145,7 +146,7 @@ function checkReplays(res: Result): void {
   expect.soft(rp.length, `${B.name}: every seed replays both dungeons`).toBe(seeds.length * REPLAY.length);
   for (const d of REPLAY) {
     const rs = rp.filter((r) => r.d === d), name = `${B.name} ${DEFAULT_DATA.dungeons[d].name}`;
-    expect.soft(avgOf(rs, branchShare), `${name}: Q, W ≥ 15% of the damage`).toBeGreaterThanOrEqual(0.15);
+    expect.soft(avgOf(rs, branchShare), `${name}: branch skills ≥ 15% of the damage`).toBeGreaterThanOrEqual(0.15);
     if (b === 'rune') {
       expect.soft(avgOf(rs, (r) => r.branch.circles), `${name}: ≥ 8 circles`).toBeGreaterThanOrEqual(8);
       expect.soft(avgOf(rs, (r) => r.branch.detonated), `${name}: ≥ 2 detonations`).toBeGreaterThanOrEqual(2);

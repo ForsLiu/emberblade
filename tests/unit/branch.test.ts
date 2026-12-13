@@ -1,8 +1,8 @@
-// BACKLOG 44: the branch framework — data/branches.json, save.branch, the keys Q W E R T G and when each is known.
+// BACKLOG 44, 83: the branch framework — data/branches.json, save.branch, the branch skills by id and when each is known.
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { STEP, inert } from '../../src/logic/consts';
-import { BRANCH_IDS, BRANCH_KEYS, clone, DEFAULT_DATA, dataIssues, type GameData, type SkillKey } from '../../src/logic/data';
+import { BRANCH_IDS, clone, DEFAULT_DATA, dataIssues, type SkillKey } from '../../src/logic/data';
 import { game, W, save, newSave } from '../../src/logic/state';
 import { inp, keys, press, KEYMAP } from '../../src/logic/input';
 import { resetRun, skipToRoom, startDojo, tick } from '../../src/logic/flow';
@@ -19,22 +19,9 @@ import type { Mon } from '../../src/logic/types';
 
 const CLASS_MD = readFileSync(new URL('../../docs/CLASS.md', import.meta.url), 'utf8');
 
-/** Test data: every branch skill gets a simple effect (弧光斩's move under its own name), as later tasks will fill in. */
-function withEffects(d: GameData): GameData {
-  for (const b of BRANCH_IDS) for (const k of BRANCH_KEYS) {
-    const s = d.branches[b].skills[k];
-    d.branches[b].skills[k] = { ...clone(d.skills.F), name: s.name, from: s.from, armor: false, inv: null };
-  }
-  return d;
-}
-/** Test data: every branch skill without its effect fields (only `name`, `lv` and `from`), as before BACKLOG 46–58 filled them in. */
-function noEffects(d: GameData): GameData {
-  for (const b of BRANCH_IDS) for (const k of BRANCH_KEYS) { const s = d.branches[b].skills[k]; d.branches[b].skills[k] = { name: s.name, lv: s.lv, from: s.from }; }
-  return d;
-}
-function fresh(o: { cleared?: number; dungeon?: number; effects?: boolean; branch?: 'blood' | 'rune' | 'saint' | null } = {}): void {
+function fresh(o: { cleared?: number; dungeon?: number; branch?: 'blood' | 'rune' | 'saint' | null } = {}): void {
   endDojo();
-  W.D = o.effects === false ? noEffects(clone(DEFAULT_DATA)) : withEffects(clone(DEFAULT_DATA));
+  W.D = clone(DEFAULT_DATA);
   Object.assign(save, newSave(), { cleared: o.cleared ?? 0, branch: o.branch ?? null, lv: 20 });
   Object.assign(game, { god: false, slowmo: false, frozen: false, stepN: 0, freeSkills: false, showBoxes: false, dungeon: o.dungeon ?? 0 });
   for (const k in inp.held) inp.held[k] = false;
@@ -66,45 +53,51 @@ beforeEach(() => fresh());
 afterEach(() => { endDojo(); fixSeed(null); });
 
 describe('data/branches.json', () => {
-  it('three branches, each with exactly Q W E R T G learned class, class, foreman, baul, ch2, ch2', () => {
+  it('three branches, each with its master, the skill the master teaches (`sig`, a skill of its own) and its passives', () => {
     const B = DEFAULT_DATA.branches;
     expect(Object.keys(B)).toEqual([...BRANCH_IDS]);
     for (const b of BRANCH_IDS) {
-      expect(Object.keys(B[b].skills)).toEqual(['Q', 'W', 'E', 'R', 'T', 'G']);
-      expect(BRANCH_KEYS.map((k) => B[b].skills[k].from)).toEqual(['class', 'class', 'foreman', 'baul', 'ch2', 'ch2']);
+      const sig = DEFAULT_DATA.skills[B[b].sig];
+      expect(sig, B[b].sig).toBeTruthy();
+      expect(sig.school).toBe(b);
+      expect(sig.from).toEqual({ master: B[b].master });
+      expect(B[b].passives.length).toBeGreaterThan(0);
+      expect((B[b] as Record<string, unknown>).skills, 'skills moved to data/skills.json').toBeUndefined();
     }
   });
 
-  it('branch names, master names and skill names are all in docs/CLASS.md; masters are people', () => {
+  it('branch names, master names, passive names and skill names are all in docs/CLASS.md; masters are people', () => {
     const P = people as Record<string, { name: string }>;
     for (const b of Object.values(DEFAULT_DATA.branches)) {
       expect(CLASS_MD).toContain(b.name);
       expect(P[b.master], b.master).toBeTruthy();
       expect(CLASS_MD).toContain(P[b.master].name);
-      for (const k of BRANCH_KEYS) expect(CLASS_MD, b.skills[k].name).toContain(b.skills[k].name);
+      for (const n of b.passives) expect(CLASS_MD, n).toContain(n);
     }
+    for (const s of Object.values(DEFAULT_DATA.skills)) expect(CLASS_MD, s.name).toContain(s.name);
     expect([P.ulf.name, P.morgan.name, P.katherine.name]).toEqual(['乌尔夫', '莫甘', '凯瑟琳']);
   });
 
-  it('大工头 teaches E and 鲍尔 R (names and effects by branch)', () => {
-    expect([DEFAULT_DATA.bosses.foreman.skill, DEFAULT_DATA.bosses.baul.skill]).toEqual(['E', 'R']);
+  it('star cores teach by skill id: 老霍克 坠星斩, 巴克 旋刃; 大工头 and 鲍尔 none until BACKLOG 85', () => {
+    const B = DEFAULT_DATA.bosses;
+    expect([B.hawk.skill, B.buck.skill, B.harold.skill, B.foreman.skill, B.baul.skill]).toEqual(['meteor', 'spin', null, null, null]);
+    for (const [k, b] of Object.entries(B)) if (b.skill) expect(DEFAULT_DATA.skills[b.skill].from, k).toEqual({ core: k });
   });
 
-  it('a skill may lack its effect for now, but one with an effect must write cancel, mp, cd, armor and inv', () => {
+  it('every skill writes school, cat, from, cancel, mp, cd; a wrong school, from or boss skill is reported', () => {
     expect(dataIssues(clone(DEFAULT_DATA))).toEqual([]);
-    expect(dataIssues(withEffects(clone(DEFAULT_DATA)))).toEqual([]);
-    const d = withEffects(clone(DEFAULT_DATA)) as unknown as { branches: { blood: { skills: { Q: Record<string, unknown> } } } };
-    delete d.branches.blood.skills.Q.armor; delete d.branches.blood.skills.Q.inv;
+    const d = clone(DEFAULT_DATA) as unknown as { skills: Record<string, Record<string, unknown>>; bosses: Record<string, { skill: unknown }> };
+    delete d.skills.cleave.cancel; d.skills.iceCircle.school = 'pirate'; d.skills.rift.from = 'class';
     const issues = dataIssues(d).join('\n');
-    expect(issues).toContain('branches.blood.skills.Q.armor');
-    expect(issues).toContain('branches.blood.skills.Q.inv');
-    const bad = clone(DEFAULT_DATA) as unknown as { branches: { rune: { skills: { W: { from: string } } } } };
-    bad.branches.rune.skills.W.from = 'later';
-    expect(dataIssues(bad).join('\n')).toContain('branches.rune.skills.W.from');
+    for (const p of ['skills.cleave.cancel', 'skills.iceCircle.school', 'skills.rift.from']) expect(issues).toContain(p);
+    // the cross checks run on data that is otherwise fine
+    const e = clone(DEFAULT_DATA) as unknown as { bosses: Record<string, { skill: unknown }> }; e.bosses.hawk.skill = 'S';
+    expect(dataIssues(e).join('\n')).toContain('bosses.hawk.skill');
   });
 
-  it('KeyQ KeyW KeyE KeyR KeyT KeyG press Q–G', () => {
-    for (const k of BRANCH_KEYS) expect(KEYMAP['Key' + k]).toBe(k);
+  it('the skill keys are not fixed keys any more: KEYMAP has only the fixed actions', () => {
+    for (const c of ['KeyA', 'KeyS', 'KeyQ', 'KeyW', 'KeyT', 'KeyH', 'ControlLeft', 'AltLeft']) expect(KEYMAP[c], c).toBeUndefined();
+    expect(KEYMAP.KeyX).toBe('atk');
   });
 });
 
@@ -124,79 +117,64 @@ describe('save.branch', () => {
   });
 });
 
-describe('Q W E R T G', () => {
-  it('a new save: Q to G do nothing', () => {
-    expect(knownSkills()).toEqual(['A', 'F']);
-    for (const k of BRANCH_KEYS) { const mp = W.hero!.mp; expect(cast(k), k).toBeNull(); expect(W.hero!.mp).toBe(mp); }
+/** The two skills each branch's master teaches now (BACKLOG 83: still the M3 pair; 85 and 90–92 change the sources). */
+const PAIR = { blood: ['cleave', 'bloodRush'], rune: ['iceCircle', 'requiem'], saint: ['draw', 'rift'] } as const;
+
+describe('branch skills by id', () => {
+  it('a new save: only 挑天斩 and 弧光斩; the branch skills do nothing', () => {
+    expect(knownSkills()).toEqual(['rise', 'arc']);
+    for (const k of Object.values(PAIR).flat()) { const mp = W.hero!.mp; expect(cast(k), k).toBeNull(); expect(W.hero!.mp).toBe(mp); }
   });
 
-  it('with a branch and effects: Q and W cast at once; E, R, T, G do not yet', () => {
+  it('with a branch: its two skills cast at once, the other branches\' do not', () => {
     for (const b of BRANCH_IDS) {
       fresh({ branch: b });
-      expect(knownSkills()).toEqual(['A', 'F', 'Q', 'W']);
-      expect(cast('Q')).toBe('Q'); expect(cast('W')).toBe('W');
-      expect(W.hero!.cds.W).toBe(skillSpec('W')!.cd); // the cast takes the branch's own data
-      for (const k of ['E', 'R', 'T', 'G'] as const) expect(cast(k), k).toBeNull();
-      expect(skillSpec('Q')!.name).toBe(DEFAULT_DATA.branches[b].skills.Q.name);
+      expect(knownSkills()).toEqual(['rise', 'arc', ...PAIR[b]]);
+      for (const k of PAIR[b]) { expect(cast(k)).toBe(k); expect(W.hero!.cds[k]).toBe(skillSpec(k)!.cd); }
+      for (const o of BRANCH_IDS) if (o !== b) for (const k of PAIR[o]) expect(cast(k), k).toBeNull();
     }
   });
 
-  it('E after the first clear of 发条矿场, R after 黄铜大厅; T and G never in a dungeon', () => {
-    fresh({ branch: 'blood', cleared: 3 }); expect(cast('E')).toBeNull();
-    fresh({ branch: 'blood', cleared: 4 }); expect(cast('E')).toBe('E'); expect(cast('R')).toBeNull();
-    fresh({ branch: 'blood', cleared: 5 }); expect(cast('R')).toBe('R');
-    expect(knownSkills()).toEqual(['A', 'S', 'D', 'F', 'Q', 'W', 'E', 'R']);
-    for (const k of ['T', 'G'] as const) expect(cast(k), k).toBeNull();
-  });
-
-  it('an old save (all five cleared) that picks a branch knows Q, W, E and R at once', () => {
+  it('an old save (all five cleared) that picks a branch knows its two at once', () => {
     fresh({ cleared: 5 });
-    expect(knownSkills()).toEqual(['A', 'S', 'D', 'F']);
+    expect(knownSkills()).toEqual(['rise', 'meteor', 'spin', 'arc']);
     setBranch('saint');
-    expect(knownSkills()).toEqual(['A', 'S', 'D', 'F', 'Q', 'W', 'E', 'R']);
+    expect(knownSkills()).toEqual(['rise', 'meteor', 'spin', 'arc', 'draw', 'rift']);
   });
 
-  it('T and G only with 学会全部技能 in the 修炼场', () => {
-    fresh({ branch: 'rune', cleared: 5 });
+  it('学会全部技能 in the 修炼场: the common four and the branch\'s own', () => {
+    fresh({ branch: 'rune' });
     fixSeed(44); startDojo('title');
-    expect(knows('T')).toBe(false);
+    expect(knows('meteor')).toBe(false);
     setHeroSw({ learnAll: true });
-    expect(knownSkills()).toEqual(['A', 'S', 'D', 'F', 'Q', 'W', 'E', 'R', 'T', 'G']);
-    expect(cast('T')).toBe('T'); expect(cast('G')).toBe('G');
-    // not changed class: 学会全部技能 is the four base skills only
-    setBranch(null); expect(knownSkills()).toEqual(['A', 'S', 'D', 'F']);
-  });
-
-  it('a skill without its effect fields does nothing, even with 学会全部技能', () => {
-    fresh({ branch: 'blood', cleared: 5, effects: false });
-    for (const k of BRANCH_KEYS) expect(cast(k), k).toBeNull();
-    startDojo('title'); setHeroSw({ learnAll: true });
-    expect(knownSkills()).toEqual(['A', 'S', 'D', 'F']);
-    for (const k of BRANCH_KEYS) expect(cast(k), k).toBeNull();
+    expect(knownSkills()).toEqual(['rise', 'meteor', 'spin', 'arc', 'iceCircle', 'requiem']);
+    expect(cast('meteor')).toBe('meteor');
+    // not changed class: 学会全部技能 is the four common skills only
+    setBranch(null); expect(knownSkills()).toEqual(['rise', 'meteor', 'spin', 'arc']);
   });
 });
 
-describe('absorbing a branch skill', () => {
-  it('the first clear of 发条矿场 plays no star core scene while E has no effect (or before changing class)', () => {
-    fresh({ branch: 'blood', cleared: 3, dungeon: 3, effects: false });
+describe('star cores', () => {
+  it('the first clears of 发条矿场 and 黄铜大厅 play no star core scene (their cores teach nothing until BACKLOG 85)', () => {
+    fresh({ branch: 'blood', cleared: 3, dungeon: 3 });
     beatBoss(); expect(game.absorb).toBeNull();
-    fresh({ branch: null, cleared: 3, dungeon: 3 });
+    fresh({ branch: 'saint', cleared: 4, dungeon: 4 });
     beatBoss(); expect(game.absorb).toBeNull();
   });
 
-  it('with the effect, the first clear of 发条矿场 queues E (the branch skill)', () => {
-    fresh({ branch: 'saint', cleared: 3, dungeon: 3 });
-    beatBoss(); expect(game.absorb?.key).toBe('E');
+  it('the first clear of 黑泥洼 queues 坠星斩 by id', () => {
+    fresh({ cleared: 0, dungeon: 0 });
+    beatBoss(); expect(game.absorb?.key).toBe('meteor');
   });
 });
 
 describe('a branch skill with an armor window', () => {
   it('statusOf follows [start, end]', () => {
     fresh({ branch: 'blood' });
-    const q = W.D.branches.blood.skills.Q; q.armor = [0.05, 0.15]; q.dur = 0.4;
-    const h = W.hero!; h.mp = h.maxMp; press('Q');
+    const q = W.D.skills.cleave; q.armor = [0.05, 0.15]; q.dur = 0.4;
+    const h = W.hero!; h.mp = h.maxMp; press('cleave');
     const seen: [number, string | null][] = [];
-    for (let i = 0; i < 20; i++) { tick(STEP); if (h.mkey === 'Q') seen.push([h.mt, statusOf(h)]); }
+    for (let i = 0; i < 20; i++) { tick(STEP); if (h.mkey === 'cleave') seen.push([h.mt, statusOf(h)]); }
     expect(seen.length).toBeGreaterThan(10);
     for (const [t, s] of seen) expect(s, `t=${t.toFixed(3)}`).toBe(t >= 0.05 && t <= 0.15 ? 'armor' : null);
   });

@@ -3,8 +3,8 @@
 // from data/branches.json; a branch without a `core.rage` / `core.leech` simply gets none of this.
 import { fxRandom } from './rng';
 import { addNum, arcFx, burst } from './fx';
-import { game, save, W } from './state';
-import { branchData, branchSkill, isBranchKey, isSkillKey } from './branch';
+import { game, W } from './state';
+import { branchData, isSkillKey, skillSpec } from './branch';
 import { branchTally } from './stats';
 import { payCost } from './ways';
 import type { MeleeHit } from './data';
@@ -31,7 +31,7 @@ export function rageUp(): number { const r = rage(W.hero); return r ? r.dmg - 1 
 
 /** A `lowHp` skill's own multiplier from move `key` (裂骨斩: 1 + lowHp × share of HP lost); it is part of the skill multiplier. */
 export function lowHpMult(key: string | null | undefined): number {
-  return lowHpOf(key && isBranchKey(key) ? branchSkill(key) : undefined);
+  return lowHpOf(key ? skillSpec(key) : undefined);
 }
 /** The `lowHp` multiplier of skill data `s` at the hero's HP now; the hits (lowHpMult) and the skill info (BACKLOG 77) read it. */
 export function lowHpOf(s: { lowHp?: number } | undefined, h: Hero | null = W.hero): number {
@@ -47,7 +47,7 @@ function heal(h: Hero, v: number): void {
 
 /** HP a skill paid in HP takes at the hero's current max HP (0 for any other); the key, the info and the payment all read it (BACKLOG 76). */
 export function hpCost(h: Hero, k: string): number {
-  return hpCostOf(isBranchKey(k) ? branchSkill(k) : undefined, h);
+  return hpCostOf(skillSpec(k), h);
 }
 /** HP skill data `s` takes at the hero's current max HP (hpCost for a key of the current branch; the skill info for any branch). */
 export const hpCostOf = (s: { hp?: number } | undefined, h: Hero): number => (s?.hp ? Math.round(h.maxHp * s.hp) : 0);
@@ -70,7 +70,7 @@ export function resetBlood(): void { leech.cast = -1; leech.got = 0; flare.until
 
 /** 饮血: a skill hit (A–F, Q–G; not the attack chain, not damage over time) heals `leech` of its damage, up to the cast's cap. */
 export function leechHit(t: Mon, key: string, dmg: number, cast: number): void {
-  if (isBranchKey(key) && branchSkill(key)?.heal) bloodSplash(t);
+  if (skillSpec(key)?.heal) bloodSplash(t);
   const C = branchData()?.core, h = W.hero; if (!C?.leech || !h || h.dead || !isSkillKey(key)) return;
   if (leech.cast !== cast) { leech.cast = cast; leech.got = 0; }
   const v = Math.min(dmg * C.leech, h.maxHp * (C.leechCap ?? 1) - leech.got); if (v <= 0) return;
@@ -82,7 +82,7 @@ export function leechHit(t: Mon, key: string, dmg: number, cast: number): void {
 
 /** A `heal` skill (饮血突进) hit `fresh` new enemies: heal for each of them (no cap, BACKLOG 81). */
 export function healHits(h: Hero, k: string, fresh: number): void {
-  const s = isBranchKey(k) ? branchSkill(k) : undefined; if (!s?.heal || fresh <= 0) return;
+  const s = skillSpec(k); if (!s?.heal || fresh <= 0) return;
   heal(h, healOf(s, h) * fresh);
 }
 /** HP a `heal` skill (饮血突进) gives back per enemy hit at the hero's max HP now (healHits; the skill info, BACKLOG 77). */
@@ -102,7 +102,7 @@ function bloodSplash(t: Mon): void { burst(t.x, t.y, t.z + t.h * 0.5, 5, BLOOD, 
 
 /** 血刃's own look for a skill hit (docs/ART.md 剑士分支的技能特效): 裂骨斩 swings a blood-red arc and cracks the ground where it lands. */
 export function bloodSlash(h: Hero, k: string | null, hit: MeleeHit): void {
-  if (save.branch !== 'blood' || k !== 'Q') return;
+  if (k !== 'cleave') return;
   arcFx(h.x + h.face * 6, h.y, h.z + 22, h.face, 34, -2.4, 1.3, BLOOD, 0.22, 5);
   W.parts.push({ t: 'crack', x: h.x + h.face * (hit.box[1] - 10), y: h.y, z: 0, face: h.face, life: 0.9, max: 0.9, col: BLOOD });
 }

@@ -1,0 +1,8 @@
+{
+  "keys": [["KeyA"], ["KeyS"], ["KeyD"], ["KeyF"], ["KeyG"], ["KeyH"], ["KeyQ"], ["KeyW"], ["KeyE"], ["KeyR"], ["KeyT"], ["KeyY"], ["ControlLeft", "ControlRight"], ["AltLeft"]],
+  "labels": ["A", "S", "D", "F", "G", "H", "Q", "W", "E", "R", "T", "Y", "Ctrl", "Alt"],
+  "rows": [[6, 7, 8, 9, 10, 11, 13], [0, 1, 2, 3, 4, 5, 12]],
+  "pages": [[0, 1, 2, 3, 4, 5, 12], [6, 7, 8, 9, 10, 11, 13]],
+  "order": ["rise", "meteor", "spin", "arc", "cleave", "iceCircle", "draw", "bloodRush", "requiem", "rift"],
+  "hold": 0.4
+}

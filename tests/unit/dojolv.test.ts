@@ -92,10 +92,10 @@ describe('设等级 and 改属性 (BACKLOG 72)', () => {
 
   it('skills under their level are not known in the 修炼场 any more; 学会全部技能 lifts it', () => {
     fresh(5); // every boss cleared: every base skill learned
-    const lv = W.D.skills.D.lv; expect(lv).toBeGreaterThan(1);
-    expect(knows('D')).toBe(false);
-    setHeroLv(lv); expect(knows('D')).toBe(true);
-    setHeroLv(1); setHeroSw({ learnAll: true }); expect(knows('D')).toBe(true);
+    const lv = W.D.skills.spin.lv; expect(lv).toBeGreaterThan(1);
+    expect(knows('spin')).toBe(false);
+    setHeroLv(lv); expect(knows('spin')).toBe(true);
+    setHeroLv(1); setHeroSw({ learnAll: true }); expect(knows('spin')).toBe(true);
   });
 });
 
@@ -143,7 +143,7 @@ describe('damage stats by way and by term (BACKLOG 72)', () => {
     const go = (): ReturnType<typeof dojoStats> => {
       fresh(); fixSeed(9); setHeroLv(20); setMain({ str: 200 }); setAttrs({ aspd: 0.3 }); setHeroSw({ learnAll: true });
       let out: ReturnType<typeof dojoStats> | null = null;
-      startRun({ seq: ['atk', 'atk', 'atk', 'A', 'F', 'S', 'D'], seconds: 8, post: 'boss' }, (r) => { out = r; });
+      startRun({ seq: ['atk', 'atk', 'atk', 'rise', 'arc', 'meteor', 'spin'], seconds: 8, post: 'boss' }, (r) => { out = r; });
       for (let i = 0; i < 30 * 60 && !out; i++) tick(STEP);
       return out!;
     };

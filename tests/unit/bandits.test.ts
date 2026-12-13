@@ -50,7 +50,7 @@ describe('every small monster can be launched by 挑天斩 (SPEC M2: lm > 0)', (
       const h = W.hero!; h.x = 300; h.y = 222; h.face = 1; h.mp = h.maxMp;
       const m = mon(kind, 300 + 20 + DEFAULT_DATA.monsters[kind as 'slime'].body[0] / 2);
       m.hp = m.maxHp = 1e6;
-      press('A');
+      press('rise');
       let airborne = false;
       run(0.6, () => (airborne = m.state === 'air' && m.z > 0));
       expect(airborne, kind).toBe(true);

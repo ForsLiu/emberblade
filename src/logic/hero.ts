@@ -13,6 +13,7 @@ import { recordJump, recordUse } from './stats';
 import type { MoveSpec, SkillKey } from './data';
 import type { Hero } from './types';
 import { heroLocked, knows, skillCast } from './absorb';
+import { inBar } from './skillbar';
 import { isSkillKey, skillSpec } from './branch';
 import { bloodSlash, bloodTick, healHits, payHp } from './blood';
 import { bigMove, bigOf, cdOf, clockRate, heroSpeeds, rangeK, topRate, type Speeds } from './pace';
@@ -36,9 +37,9 @@ function doJump(h: Hero): void { const H = W.D.hero; h.state = 'jump'; h.move = 
 /** 后跳 and 前滚翻 (BACKLOG 75) share one cooldown, so alternating them is not endless invincibility. */
 function evade(h: Hero, k: 'back' | 'roll'): void { inp.buf = null; h.backCd = W.D.moves.back.cd ?? 0; startMove(h, W.D.moves[k], k); }
 function trySkill(h: Hero, k: SkillKey): boolean {
-  // a skill not learned yet does nothing at all (no 冷却中 note either); a branch key takes the current branch's skill (BACKLOG 44)
-  const sk = skillSpec(k); inp.buf = null; if (!sk || !knows(k)) return false;
-  if (h.cds[k] > 0) { note(TXT.noteCooldown); return false; }
+  // a skill not learned yet, or not on the skill bar (BACKLOG 83), does nothing at all (no 冷却中 note either)
+  const sk = skillSpec(k); inp.buf = null; if (!sk || !knows(k) || !inBar(k)) return false;
+  if ((h.cds[k] ?? 0) > 0) { note(TXT.noteCooldown); return false; }
   const free = trialFree(k); // 训练场 (BACKLOG 49): trying a master's skill costs no MP and no HP, the cooldown is cut
   if (!free && h.mp < sk.mp) { note(TXT.noteNoMp); return false; }
   if (!free) { h.mp -= sk.mp; payHp(h, k); }
@@ -57,8 +58,8 @@ function heroAct(h: Hero): boolean {
 function heroCancel(h: Hero): void {
   const D = W.D, b = inp.buf, fresh = !!b && game.atime - inp.bufT < 0.3, k = h.mkey;
   if (fresh && isSkillKey(b!) && b !== k && k !== 'back' && k !== 'roll') { if (trySkill(h, b as SkillKey)) return; }
-  if (fresh && (b === 'back' || b === 'roll') && !['back', 'roll', 'S', 'D'].includes(k!) && h.z <= 0 && h.backCd <= 0) { evade(h, b); return; }
-  if (fresh && b === 'jump' && h.z <= 0 && ['atk1', 'atk2', 'atk3', 'A', 'F'].includes(k!)) { inp.buf = null; doJump(h); return; }
+  if (fresh && (b === 'back' || b === 'roll') && !['back', 'roll', 'meteor', 'spin'].includes(k!) && h.z <= 0 && h.backCd <= 0) { evade(h, b); return; }
+  if (fresh && b === 'jump' && h.z <= 0 && ['atk1', 'atk2', 'atk3', 'rise', 'arc'].includes(k!)) { inp.buf = null; doJump(h); return; }
   const want = (fresh && b === 'atk') || (!fresh && inp.held.atk);
   if (want && h.z <= 0) {
     if (k === 'atk1') { inp.buf = null; startMove(h, D.moves.atk2, 'atk2'); sfx('swing'); }

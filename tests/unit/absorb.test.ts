@@ -53,8 +53,8 @@ afterEach(() => { fixSeed(null); setBot(false); });
 
 describe('learned skills', () => {
   it('a new save: S and D do nothing (no 冷却中 note), A and F work', () => {
-    expect(knownSkills()).toEqual(['A', 'F']);
-    for (const k of ['S', 'D'] as const) {
+    expect(knownSkills()).toEqual(['rise', 'arc']);
+    for (const k of ['meteor', 'spin'] as const) {
       const nums = W.nums.length, mp = W.hero!.mp;
       expect(cast(k)).toBeNull();
       expect(W.nums.length).toBe(nums);
@@ -62,25 +62,25 @@ describe('learned skills', () => {
       // still nothing while it would be cooling down
       W.hero!.cds[k] = 5; press(k); tick(STEP); expect(W.hero!.mkey).toBeNull(); expect(W.nums.length).toBe(nums);
     }
-    expect(cast('A')).toBe('A');
-    expect(cast('F')).toBe('F');
+    expect(cast('rise')).toBe('rise');
+    expect(cast('arc')).toBe('arc');
   });
 
   it('after the first clear of 黑泥洼 S works; after 旧矿坑 D works too', () => {
     fresh(1);
-    expect(knownSkills()).toEqual(['A', 'S', 'F']);
-    expect(cast('S')).toBe('S');
-    expect(cast('D')).toBeNull();
+    expect(knownSkills()).toEqual(['rise', 'meteor', 'arc']);
+    expect(cast('meteor')).toBe('meteor');
+    expect(cast('spin')).toBeNull();
     fresh(2);
-    expect(knownSkills()).toEqual(['A', 'S', 'D', 'F']);
-    expect(cast('D')).toBe('D');
+    expect(knownSkills()).toEqual(['rise', 'meteor', 'spin', 'arc']);
+    expect(cast('spin')).toBe('spin');
   });
 
   it('a skill cannot be cancelled into before it is learned either', () => {
     const h = W.hero!;
-    expect(cast('A')).toBe('A');
-    run(0.35); h.mp = h.maxMp; press('S'); tick(STEP);
-    expect(h.mkey).not.toBe('S');
+    expect(cast('rise')).toBe('rise');
+    run(0.35); h.mp = h.maxMp; press('meteor'); tick(STEP);
+    expect(h.mkey).not.toBe('meteor');
   });
 });
 
@@ -98,13 +98,13 @@ describe('absorbing the star core (first clear)', () => {
     }
     hold(0);
     expect(seenCore).toBe(true);
-    expect(game.card?.key).toBe('S');
+    expect(game.card?.key).toBe('meteor');
     expect(locked / 60).toBeGreaterThan(1.5);
     const s = runStats();
     expect(s.maxLock).toBeGreaterThan(1.55);
     expect(s.maxLock).toBeLessThanOrEqual(1.7);
     expect(s.maxLock).toBeLessThanOrEqual(3);
-    expect(knownSkills()).toContain('S');
+    expect(knownSkills()).toContain('meteor');
     expect(dummy()).toBeDefined();
     // the card fades after about 3 s and the hero moves meanwhile
     const x1 = h.x; hold(-1); run(1); hold(0); expect(h.x).toBeLessThan(x1); expect(game.card).not.toBeNull();
@@ -147,8 +147,8 @@ describe('absorbing the star core (first clear)', () => {
   it('the first cast of the new skill plays at 0.4 speed for the whole move, the second does not', () => {
     beatBoss();
     for (let i = 0; i < 600 && !game.card; i++) tick(STEP);
-    const ticksOf = (): number => { expect(cast('S')).toBe('S'); let n = 1; while (W.hero!.mkey === 'S' && n < 1000) { tick(STEP); n++; } return n; };
-    const first = ticksOf(), second = ticksOf(), dur = W.D.skills.S.dur;
+    const ticksOf = (): number => { expect(cast('meteor')).toBe('meteor'); let n = 1; while (W.hero!.mkey === 'meteor' && n < 1000) { tick(STEP); n++; } return n; };
+    const first = ticksOf(), second = ticksOf(), dur = W.D.skills.meteor.dur;
     expect(second / 60).toBeCloseTo(dur, 0);
     expect(first / second).toBeGreaterThan(2.2);
     expect(first / second).toBeLessThan(2.8);
@@ -167,23 +167,23 @@ describe('absorbing the star core (first clear)', () => {
     expect(game.absorb?.on).toBe(false); expect(runStats().maxLock).toBe(0);
     for (const m of left) finish(m);
     run(5); // since BACKLOG 28 the core also waits for 老霍克's lines and the hero's reply
-    expect(game.card?.key).toBe('S');
+    expect(game.card?.key).toBe('meteor');
   });
 
-  it('旧矿坑 teaches D; 灰烬林 teaches nothing', () => {
+  it('旧矿坑 teaches 旋刃; 灰烬林 teaches nothing', () => {
     fresh(1, 1); beatBoss(); run(12); // 巴克 yields, runs out of the room, then the core flies (BACKLOG 29)
-    expect(game.card?.key).toBe('D'); expect(knownSkills()).toEqual(['A', 'S', 'D', 'F']);
+    expect(game.card?.key).toBe('spin'); expect(knownSkills()).toEqual(['rise', 'meteor', 'spin', 'arc']);
     fresh(2, 2); beatBoss(); run(4);
     expect(game.absorb).toBeNull(); expect(dummy()).toBeUndefined();
   });
 });
 
 describe('bots only press learned skills', () => {
-  for (const style of ['fast', 'walk'] as const) it(`${style} bot never casts S or D on a new save`, () => {
+  for (const style of ['fast', 'walk'] as const) it(`${style} bot never casts 坠星斩 or 旋刃 on a new save`, () => {
     Object.assign(bot, { skillRate: 0.5 }); nextWave(); setBot(true, style);
     run(40);
     const m = runStats().moves;
-    expect((m.A?.uses ?? 0) + (m.F?.uses ?? 0)).toBeGreaterThan(0);
-    expect(m.S?.uses ?? 0).toBe(0); expect(m.D?.uses ?? 0).toBe(0);
+    expect((m.rise?.uses ?? 0) + (m.arc?.uses ?? 0)).toBeGreaterThan(0);
+    expect(m.meteor?.uses ?? 0).toBe(0); expect(m.spin?.uses ?? 0).toBe(0);
   });
 });

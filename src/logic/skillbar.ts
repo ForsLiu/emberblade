@@ -1,0 +1,77 @@
+// The 14-slot skill bar (SPEC M3.6 1., BACKLOG 83): which skill sits in which slot (the save's `bar`, one per character;
+// the 修炼场 changes only its copy), which key presses which slot, and the two ways it is filled: a new skill goes into the
+// first empty slot; a 整理 (new character, old save, every 转职) clears it and lays the learned skills out in the default order.
+import { game, save, W } from './state';
+import { learned } from './absorb';
+import { isSkillKey, skillSpec } from './branch';
+import { banner } from './fx';
+import { TXT } from './text';
+import { KEYMAP, type Action } from './input';
+import type { SkillKey } from './data';
+
+export const BAR_N = 14;
+export type Bar = (SkillKey | null)[];
+export const emptyBar = (): Bar => Array<SkillKey | null>(BAR_N).fill(null);
+
+/** A skill that a 整理 puts on the bar: learned, and 通用 or the hero's own branch (other branches' stay in the skill page). */
+function tidyFits(k: SkillKey): boolean {
+  const s = skillSpec(k); return !!s && learned(k) && (s.school === 'common' || s.school === save.branch);
+}
+
+/** The bar a 整理 makes now: the default order (`skillbar.order`), learned skills only, from the first slot. */
+export function tidyLayout(): Bar {
+  const b = emptyBar(); let i = 0;
+  for (const k of W.D.skillbar.order) if (i < BAR_N && tidyFits(k)) b[i++] = k;
+  return b;
+}
+
+/**
+ * 整理 (SPEC M3.6 1.): the save's bar is laid out again. True when a learned skill that was on the bar is no longer on
+ * it (then the screen says so once, docs/STORY.md M3.6 转职以后).
+ */
+export function tidyBar(): boolean {
+  const before = save.bar ?? [], b = tidyLayout();
+  save.bar = b;
+  return before.some((k) => !!k && learned(k) && !b.includes(k));
+}
+/** 整理 after a 转职: the screen says once when another branch's skills went to the skill page. */
+export function tidyAfterChange(): void { if (tidyBar()) banner(TXT.barTidy); }
+
+/** A skill just learned goes into the first empty slot. False when the bar is full (it is only in the skill page then). */
+export function placeNew(k: SkillKey): boolean {
+  if (save.bar?.length !== BAR_N) save.bar = tidyLayout();
+  if (save.bar.includes(k)) return true;
+  const i = save.bar.indexOf(null); if (i < 0) return false;
+  save.bar[i] = k; return true;
+}
+
+/** Old saves and anything broken: a bar of 14 known skill ids or empties, no doubles; a save without one gets a 整理. */
+export function fixBar(): void {
+  const b = save.bar as unknown;
+  if (!Array.isArray(b) || b.length !== BAR_N) { save.bar = emptyBar(); tidyBar(); return; }
+  const seen = new Set<string>();
+  save.bar = b.map((k) => (typeof k === 'string' && isSkillKey(k) && !seen.has(k) && seen.add(k) ? k : null));
+}
+
+/**
+ * The bar in use now: the save's; near a master in the 训练场 the lent branch's skills are tried, so it is the 整理 of
+ * the lent branch (the hero's own layout is untouched and comes back on walking away). A save that never went through
+ * fixSave (the tests, the debug interface) uses the 整理 of what it knows.
+ */
+export const barNow = (): Bar => (game.train?.near || save.bar?.length !== BAR_N ? tidyLayout() : save.bar);
+/** Skill `k` sits in a slot: only those can be cast, by a key or a bot (SPEC M3.6 1.). */
+export const inBar = (k: SkillKey): boolean => barNow().includes(k);
+/** The skill in slot `i`, or null. */
+export const slotSkill = (i: number): SkillKey | null => barNow()[i] ?? null;
+/** The slot a key code presses (both Ctrl keys are one slot; only the left Alt), or -1. */
+export const slotOfCode = (code: string): number => W.D.skillbar.keys.findIndex((ks) => ks.includes(code));
+/** The key label of the slot skill `k` sits in ('' when it is not on the bar). */
+export function keyLabel(k: SkillKey): string {
+  const i = barNow().indexOf(k); return i < 0 ? '' : W.D.skillbar.labels[i] ?? '';
+}
+/** The skill ids on the bar, in slot order. */
+export const barSkills = (): SkillKey[] => barNow().filter((k): k is SkillKey => !!k);
+/** What key code `c` does now: a fixed action (logic/input.ts KEYMAP), or the skill in the slot it presses (an empty slot: nothing). */
+export function keyAction(c: string): Action | null {
+  const s = slotOfCode(c); return s >= 0 ? slotSkill(s) : KEYMAP[c] ?? null;
+}

@@ -123,7 +123,6 @@ describe('data', () => {
     const D = DEFAULT_DATA, dmg = (m: { hits?: unknown; multi?: unknown; wave?: unknown; slam?: unknown }) => !!(m.hits || m.multi || m.wave || m.slam);
     for (const [k, m] of Object.entries(D.moves)) if (dmg(m)) expect(m.type, k).toBe('phys');
     for (const [k, m] of Object.entries(D.skills)) expect(m.type, k).toBe('phys');
-    for (const [b, B] of Object.entries(D.branches)) for (const [k, s] of Object.entries(B.skills)) if (s.dur) expect(s.type, `${b}.${k}`).toBe('phys');
     const mags = Object.entries(D.bosses).flatMap(([b, B]) => Object.entries(B.attacks).filter(([, a]) => a.mag).map(([k]) => `${b}.${k}`));
     expect(mags.sort()).toEqual(['harold.beam', 'harold.ring', 'hawk.fog']);
   });

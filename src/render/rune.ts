@@ -2,8 +2,7 @@
 // kind's sign in the middle, a see-through ghost face floating in it, blinking the last seconds), the pillars of light
 // 镇魂斩 sends up, and the small rings on the HUD (one per circle out).
 import { CIRCLE_COL, circleHud, circles, type Circle } from '../logic/rune';
-import { branchData } from '../logic/branch';
-import { game, save } from '../logic/state';
+import { W, game, save } from '../logic/state';
 import { clamp } from '../logic/util';
 import type { PillarFx } from '../logic/types';
 import { g } from './gfx';
@@ -34,7 +33,7 @@ function face(x: number, y: number, t: number): void {
 /** Every circle on the floor layer (drawn before the actors, so they stand over it). */
 export function drawCircles(cam: number): void {
   if (!circles.length) return;
-  const C = branchData()?.core?.circle, t = game.atime;
+  const C = W.D.circles, t = game.atime;
   for (const c of circles) {
     if (C && c.life < C.blink && Math.floor(c.life * 8) % 2 === 0) continue; // the last seconds blink
     const x = Math.round(c.x - cam), y = Math.round(c.y), born = clamp((c.max - c.life) / 0.2, 0, 1), rx = c.rx * born, ry = c.ry * born;
@@ -61,7 +60,7 @@ export function drawPillar(p: PillarFx, cam: number): void {
 /** HUD (BACKLOG 81): one small ghost-blue ring per circle on the ground, at most `hud` of them (only for a 灵阵师); returns
  * the count to write after the rings when there are more (else 0) and the x to write it at. */
 export function drawCircleHud(x0: number, y0: number): { more: number; x: number } {
-  if (save.branch !== 'rune' || !branchData()?.core?.circle) return { more: 0, x: x0 };
+  if (save.branch !== 'rune') return { more: 0, x: x0 };
   const { rings, more } = circleHud();
   for (let i = 0; i < rings; i++) {
     const x = (x0 + i * 8) * S, y = y0 * S;

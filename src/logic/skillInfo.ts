@@ -11,10 +11,10 @@ import { hpCostOf, healOf, lowHpOf } from './blood';
 import { moveSpan } from './status';
 import { bladeMove, heroBlade } from './saint';
 import { cdOf, heroSpeeds, realTime } from './pace';
-import { isBranchKey } from './branch';
+import { skillSpec } from './branch';
 import { PEOPLE } from './story';
 import { trialCd, trialFree } from './train';
-import type { BranchId, MoveSpec, SkillKey } from './data';
+import type { BranchId, MoveSpec, SkillKey, SkillSpec } from './data';
 
 /** One line of the box: `col` 'mp' (blue), 'hp' (red), 'dim' (small print), 'say' (the description). */
 export interface InfoLine { text: string; col?: 'mp' | 'hp' | 'dim' | 'say' }
@@ -49,12 +49,8 @@ export function multiHits(m: { from: number; to: number; every: number; once?: b
   return n;
 }
 
-/** The skill data key `k` stands for in branch `b`: a base skill, or that branch's skill once it has its effect. */
-function specOf(k: SkillKey, b: BranchId | null): Spec | undefined {
-  if (!isBranchKey(k)) return W.D.skills[k] as Spec;
-  const s = b ? W.D.branches[b]?.skills[k] : undefined;
-  return s && s.dur !== undefined ? (s as Spec) : undefined;
-}
+/** The data of skill `k` (BACKLOG 83: by id, whatever the branch). */
+const specOf = (k: SkillKey): Spec | undefined => (Object.hasOwn(W.D.skills, k) ? (W.D.skills[k] as unknown as Spec) : undefined);
 
 /** The damage parts of `s` as [text key, multiplier, hits], in the order the move deals them. */
 function partsOf(s: Spec): [keyof typeof TXT.tip.parts, number, number][] {
@@ -78,12 +74,12 @@ function partsOf(s: Spec): [keyof typeof TXT.tip.parts, number, number][] {
 }
 
 /** Where skill `k` comes from: 开局, a boss's star core, or the master on picking the branch. */
-function fromLine(k: SkillKey, s: Spec, b: BranchId | null): string | null {
-  const D = W.D, T = TXT.tip;
-  const coreOf = (boss: string): string | null => { const d = D.dungeons.find((x) => x.boss === boss); return d ? fill(T.fromCore, { 地下城: d.name }) : null; };
-  if (!isBranchKey(k)) { const d = D.dungeons.find((x) => D.bosses[x.boss]?.skill === k); return d ? coreOf(d.boss) : T.fromStart; }
-  if (s.from === 'class') { const m = b ? D.branches[b]?.master : undefined; return fill(T.fromMaster, { 师父名: (m && PEOPLE[m]?.name) || '' }); }
-  return s.from ? coreOf(s.from) : null;
+function fromLine(s: SkillSpec): string | null {
+  const D = W.D, T = TXT.tip, f = s.from;
+  if ('start' in f) return T.fromStart;
+  if ('master' in f) return fill(T.fromMaster, { 师父名: PEOPLE[f.master]?.name ?? '' });
+  if ('core' in f) { const d = D.dungeons.find((x) => x.boss === f.core); return d ? fill(T.fromCore, { 地下城: d.name }) : null; }
+  return null; // levels (BACKLOG 85) and chapter 2 write theirs later
 }
 
 /** A 霸体 or 无敌 line: the whole move, or from–to seconds (real seconds at the hero's speeds, `w` from spanNow); null when none. */
@@ -97,16 +93,16 @@ function spanLine(a: boolean | readonly [number, number] | null | undefined, w: 
  * key has no skill there or there is no hero.
  */
 export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillInfo | null {
-  const h = W.hero, raw = specOf(k, b); if (!h || !raw) return null;
+  const h = W.hero, raw = specOf(k), data = skillSpec(k); if (!h || !raw || !data) return null;
   const T = TXT.tip, mine = b === save.branch;
   // the sword in hand changes 剑圣's 弧光斩 (only for the branch the hero has)
   const s = (mine ? bladeMove(k, raw) : raw) as Spec;
   const type = s.type ?? 'phys', up = mine ? heroUp(null, k) : 0, low = lowHpOf(s, h), dur = s.dur;
   const lines: InfoLine[] = [];
   const push = (text: string | null, col?: InfoLine['col']): void => { if (text) lines.push(col ? { text, col } : { text }); };
-  push(fill(T.head, { 派别: isBranchKey(k) ? (b ? W.D.branches[b]?.name ?? '' : '') : T.common, 类型: T[type] }));
+  push(fill(T.head, { 派别: data.school === 'common' ? T.common : W.D.branches[data.school]?.name ?? '', 类型: T[type] }));
   push(fill(TXT.level.need, { 等级: s.lv }));
-  push(fromLine(k, s, b));
+  push(fromLine(data));
   push(s.desc ?? null, 'say');
   const parts: InfoPart[] = partsOf(s).map(([p, mult, n]) => ({ part: T.parts[p], mult, n, dmg: plainDmg(mult * low, type, up) }));
   for (const p of parts) {
@@ -120,10 +116,10 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   // special effects
   if (s.lowHp) { push(fill(T.lowHpMax, { 倍数: num(1 + s.lowHp) })); push(fill(T.lowHpNow, { 倍数: num(low) })); }
   if (s.heal) push(fill(T.heal, { 数字: Math.round(healOf(s, h)) }));
-  const C = b ? W.D.branches[b]?.core?.circle : undefined;
+  const C = W.D.circles, inBuff = b ? W.D.branches[b]?.core?.inBuff : undefined;
   if (s.circle) {
-    if (s.circle.freeze && C) push(fill(T.freeze, { 秒: num(C.tick), 百分比: num(s.circle.freeze * 100, 1) }));
-    if (C) { push(fill(T.circle, { 秒: num(C.life) })); if (C.inBuff) push(fill(T.inBuff, { 百分比: num(C.inBuff * 100, 1) })); }
+    if (s.circle.freeze) push(fill(T.freeze, { 秒: num(C.tick), 百分比: num(s.circle.freeze * 100, 1) }));
+    push(fill(T.circle, { 秒: num(C.life) })); if (inBuff) push(fill(T.inBuff, { 百分比: num(inBuff * 100, 1) }));
   }
   if (s.detonate) push(T.detonate);
   if (s.blade) { push(fill(T.blade, { 剑名: s.blade })); push(T.bladeRule); }

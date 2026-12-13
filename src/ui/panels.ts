@@ -7,6 +7,7 @@ import { releaseAll } from '../logic/input';
 import { closedMode, panelFrom, panelKey, panelMode, type PanelBack, type PanelId } from '../logic/panels';
 import { knows, learnedSkills } from '../logic/absorb';
 import { skillSpec } from '../logic/branch';
+import { keyLabel } from '../logic/skillbar';
 import { skillLv } from '../logic/level';
 import { fill, TXT } from '../logic/text';
 import { $ } from './dom';
@@ -34,7 +35,7 @@ function renderSkills(): void {
   for (const k of learnedSkills() as SkillKey[]) {
     const sk = skillSpec(k); if (!sk) continue;
     const nm = el('span', String(sk.name), 'tipName'); nm.dataset.tip = k;
-    const li = row(k, nm); list.append(li);
+    const li = row(keyLabel(k), nm); list.append(li);
     if (!knows(k)) { li.classList.add('low'); li.append(el('span', fill(TXT.level.lv, { 等级: skillLv(k) }), 'lv')); } // greyed, like the key
   }
   const fixed = $('skFixed'); fixed.textContent = '';

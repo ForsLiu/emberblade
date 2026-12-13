@@ -46,8 +46,8 @@ describe('statusOf', () => {
 
   it('坠星斩 and 旋刃 have super armor; 挑天斩 does not', () => {
     const h = hero();
-    for (const k of ['S', 'D'] as const) { startMove(h, W.D.skills[k], k); expect(statusOf(h), k).toBe('armor'); }
-    startMove(h, W.D.skills.A, 'A'); expect(statusOf(h)).toBe(null);
+    for (const k of ['meteor', 'spin'] as const) { startMove(h, W.D.skills[k], k); expect(statusOf(h), k).toBe('armor'); }
+    startMove(h, W.D.skills.rise, 'rise'); expect(statusOf(h)).toBe(null);
   });
 
   it('boss: wind-ups and attacks have super armor (data armor), recovery does not, for every boss', () => {
@@ -75,7 +75,7 @@ describe('statusOf', () => {
   });
 
   it('invincible and super armor at once is invincible', () => {
-    const h = hero(); startMove(h, W.D.skills.S, 'S'); h.inv = 0.5;
+    const h = hero(); startMove(h, W.D.skills.meteor, 'meteor'); h.inv = 0.5;
     expect(statusOf(h)).toBe('inv');
     const b = mon('boss', 'wind'); b.mv = 'swing'; b.inv = 0.5;
     expect(statusOf(b)).toBe('inv');
@@ -85,7 +85,7 @@ describe('statusOf', () => {
 /** Puts `a` into `want` the way the game does (small monsters get super armor through their data list). */
 function setStatus(a: Actor, want: Status): void {
   if (want === 'inv') { a.inv = 0.5; return; }
-  if (a.kind === 'hero') { if (want === 'armor') startMove(a, W.D.skills.S, 'S'); return; }
+  if (a.kind === 'hero') { if (want === 'armor') startMove(a, W.D.skills.meteor, 'meteor'); return; }
   if (want === 'armor') { if (a.kind === 'boss') { a.state = 'wind'; a.mv = 'swing'; } else W.D.monsters[a.kind as MobKind].armor = ['idle']; }
 }
 

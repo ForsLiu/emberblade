@@ -36,7 +36,7 @@ beforeEach(() => { fresh(); overrideRandom(() => 0.5); }); // no crit, no freeze
 afterEach(() => { overrideRandom(null); fixSeed(null); });
 
 const hero = () => W.hero!;
-const C = () => W.D.branches.rune.core!.circle!;
+const C = () => ({ ...W.D.circles, inBuff: W.D.branches.rune.core!.inBuff! });
 function mon(kind: MonKind, x: number, y = 222): Mon {
   // no defense (BACKLOG 64 gives monsters their level's): the tests compare skill multipliers
   const m = makeMon(kind, x, y); m.inv = 0; go(m, 'idle'); m.cd = 99; m.hp = m.maxHp = 1e7; m.pdef = m.mdef = 0; W.ents.push(m); return m;
@@ -55,7 +55,7 @@ describe('法阵', () => {
     let n = 0; const step = (k: number) => { for (let i = 0; i < k; i++) { tick(STEP); n++; } };
     for (let i = 0; i < 8; i++) {
       h.x = 100 + i * 60; xs.push(h.x + C().ahead);
-      h.mp = h.maxMp; h.cds.Q = 0; h.state = 'idle'; h.move = null; h.mkey = null; h.face = 1; press('Q');
+      h.mp = h.maxMp; h.cds.iceCircle = 0; h.state = 'idle'; h.move = null; h.mkey = null; h.face = 1; press('iceCircle');
       const before = circles.length; while (circles.length === before) step(1);
       laid.push(n); step(30);
     }
@@ -64,7 +64,7 @@ describe('法阵', () => {
     expect(circles.every((c) => c.kind === 'ice' && c.rx === 46 && c.ry === 16)).toBe(true);
     expect(circleHud()).toEqual({ rings: 6, more: 8 });
     expect(runStats().branch.circles).toBe(8);
-    expect(runStats().moves.Q.name).toBe('冰魂阵');
+    expect(runStats().moves.iceCircle.name).toBe('冰魂阵');
     // each one goes on its own, 10 s after it was laid, oldest first
     const gone: number[] = [];
     while (circles.length) { const b = circles.length; step(1); if (circles.length < b) gone.push(n); }
@@ -75,14 +75,14 @@ describe('法阵', () => {
 
   it('the HUD count is the number of circles on the ground', () => {
     const h = hero(); h.inv = 99;
-    for (let i = 0; i < 3; i++) { h.x = 100 + i * 80; cast('Q'); expect(circleHud()).toEqual({ rings: circles.length, more: 0 }); }
+    for (let i = 0; i < 3; i++) { h.x = 100 + i * 80; cast('iceCircle'); expect(circleHud()).toEqual({ rings: circles.length, more: 0 }); }
     expect(circles.length).toBe(3);
     fresh('blood'); expect(circleHud()).toEqual({ rings: 0, more: 0 });
   });
 
   it('起阵 strikes and launches an enemy standing in it; a circle lasts 10 s and goes', () => {
     const m = mon('slime', 150); hero().inv = 99;
-    cast('Q', 12);
+    cast('iceCircle', 12);
     expect(m.hp).toBeLessThan(m.maxHp);
     expect(m.state).toBe('air');
     for (let i = 0; i < 60 * 9.5; i++) tick(STEP);
@@ -94,9 +94,9 @@ describe('法阵', () => {
   it('standing in a circle: ×1.15 damage; in two overlapping circles still ×1.15', () => {
     const h = hero(), m = mon('slime', 300);
     const out = strike(m, 'atk1', 20); expect(1 + runeUp()).toBe(1);
-    cast('Q'); h.x = circles[0].x; expect(1 + runeUp()).toBeCloseTo(1.15, 9);
+    cast('iceCircle'); h.x = circles[0].x; expect(1 + runeUp()).toBeCloseTo(1.15, 9);
     const one = strike(m, 'atk1', 20);
-    h.x = 100; cast('Q'); h.x = circles[0].x + 10; expect(circles.length).toBe(2);
+    h.x = 100; cast('iceCircle'); h.x = circles[0].x + 10; expect(circles.length).toBe(2);
     expect(1 + runeUp()).toBeCloseTo(1.15, 9);
     const two = strike(m, 'atk1', 20);
     expect(one / out).toBeCloseTo(1.15, 2); expect(two).toBe(one);
@@ -108,7 +108,7 @@ describe('法阵', () => {
     overrideRandom(null); fixSeed(4747);
     const run = (kind: MonKind): { slow: boolean; froze: boolean } => {
       fresh(); fixSeed(4747); hero().inv = 99; hero().x = 60;
-      cast('Q', 12); const c = circles[0];
+      cast('iceCircle', 12); const c = circles[0];
       const m = mon(kind, c.x, c.y); if (kind === 'boss') { m.state = 'idle'; m.z = 0; }
       let slow = false, froze = false;
       for (let i = 0; i < 60 * 9; i++) { m.x = c.x; m.y = c.y; m.vx = 0; m.vy = 0; tick(STEP); if (has(m, 'slow')) slow = true; if (has(m, 'freeze')) froze = true; }
@@ -122,34 +122,34 @@ describe('法阵', () => {
 describe('镇魂斩', () => {
   it('blows up every circle: an enemy in two circles takes two blasts, then no circle is left', () => {
     const h = hero(); h.inv = 99;
-    cast('Q'); cast('Q'); // two circles on the same spot
-    h.x = 100 + C().ahead + 300; cast('Q'); // a third one far away
+    cast('iceCircle'); cast('iceCircle'); // two circles on the same spot
+    h.x = 100 + C().ahead + 300; cast('iceCircle'); // a third one far away
     const both = mon('slime', 150), alone = mon('slime', h.x + C().ahead);
     expect(circles.length).toBe(3);
     h.x = 600; h.y = 222; // the sword reaches neither; the hero stands in no circle
     const a = both.hp, b = alone.hp;
-    cast('W');
-    const blast = Math.round(am() * W.D.branches.rune.skills.W.detonate!.mult!);
+    cast('requiem');
+    const blast = Math.round(am() * W.D.skills.requiem.detonate!.mult!);
     expect(a - both.hp).toBe(2 * blast);
     expect(b - alone.hp).toBe(blast);
     expect(circles.length).toBe(0);
     expect(runStats().branch.detonated).toBe(1);
-    expect(runStats().moves.W.name).toBe('镇魂斩');
+    expect(runStats().moves.requiem.name).toBe('镇魂斩');
   });
 
   it('an enemy standing in 3 circles takes 3 blasts', () => {
     const h = hero(); h.inv = 99;
-    cast('Q'); cast('Q'); cast('Q'); // three circles on the same spot
+    cast('iceCircle'); cast('iceCircle'); cast('iceCircle'); // three circles on the same spot
     const m = mon('slime', 150); expect(circles.length).toBe(3);
     h.x = 600; h.y = 222; const a = m.hp;
-    cast('W');
-    expect(a - m.hp).toBe(3 * Math.round(am() * W.D.branches.rune.skills.W.detonate!.mult!));
+    cast('requiem');
+    expect(a - m.hp).toBe(3 * Math.round(am() * W.D.skills.requiem.detonate!.mult!));
     expect(circles.length).toBe(0);
   });
 
   it('with no circle out it is just a sword stroke (no detonation counted)', () => {
     const m = mon('slime', 140); hero().inv = 99;
-    cast('W');
+    cast('requiem');
     expect(m.hp).toBeLessThan(m.maxHp);
     expect(runStats().branch.detonated).toBe(0);
   });
@@ -170,8 +170,8 @@ describe('剑灵附体', () => {
 });
 
 describe('霸体 windows', () => {
-  for (const k of ['Q', 'W'] as const) it(`${k}: statusOf follows its armor window`, () => {
-    const sk = W.D.branches.rune.skills[k], h = hero(); h.inv = 0; game.god = true;
+  for (const k of ['iceCircle', 'requiem'] as const) it(`${k}: statusOf follows its armor window`, () => {
+    const sk = W.D.skills[k], h = hero(); h.inv = 0; game.god = true;
     h.mp = h.maxMp; h.cds[k] = 0; h.face = 1; press(k); tick(STEP);
     let inside = 0, outside = 0;
     for (let i = 0; i < 60 && h.mkey === k; i++) {
@@ -186,8 +186,8 @@ describe('霸体 windows', () => {
 });
 
 describe('霸体 windows: a hit inside and outside (BACKLOG 59)', () => {
-  for (const k of ['Q', 'W'] as const) it(`${k}: a plain monster hit gives what statusOf says — no stagger in 霸体, a stagger outside it`, () => {
-    const sk = W.D.branches.rune.skills[k], h = hero(), foe = { team: 1, atk: 10 }; game.god = true;
+  for (const k of ['iceCircle', 'requiem'] as const) it(`${k}: a plain monster hit gives what statusOf says — no stagger in 霸体, a stagger outside it`, () => {
+    const sk = W.D.skills[k], h = hero(), foe = { team: 1, atk: 10 }; game.god = true;
     // a landed hit can leave a hit-stop running: wait for the new cast to start
     const start = (): void => { cast(k, 0); for (let i = 0; i < 30 && h.mkey !== k; i++) tick(STEP); expect(h.mkey).toBe(k); };
     const hitNow = (): void => {
@@ -206,12 +206,12 @@ describe('the auto-fight rules', () => {
   it('lays a circle at a target in reach while there is room; 镇魂斩 when two circles hold enemies or three are out', () => {
     const h = hero(); h.face = 1;
     expect(branchPick(h)).toBeNull(); // nobody in front
-    mon('slime', 160); expect(branchPick(h)).toBe('Q');
-    cast('Q'); expect(circles.length).toBe(1);
-    h.cds.Q = 0; h.x = 100; expect(branchPick(h)).toBe('Q'); // one circle, fewer than the bot's own number (`bot.circles`)
-    h.x = 300; cast('Q'); mon('slime', 350); h.x = 100; // two circles with an enemy each
-    expect(branchPick(h)).toBe('W');
-    h.cds.W = 5; h.cds.Q = 0; expect(branchPick(h)).toBe('Q');
+    mon('slime', 160); expect(branchPick(h)).toBe('iceCircle');
+    cast('iceCircle'); expect(circles.length).toBe(1);
+    h.cds.iceCircle = 0; h.x = 100; expect(branchPick(h)).toBe('iceCircle'); // one circle, fewer than the bot's own number (`bot.circles`)
+    h.x = 300; cast('iceCircle'); mon('slime', 350); h.x = 100; // two circles with an enemy each
+    expect(branchPick(h)).toBe('requiem');
+    h.cds.requiem = 5; h.cds.iceCircle = 0; expect(branchPick(h)).toBe('iceCircle');
     fresh(null); mon('slime', 160); expect(branchPick(hero())).toBeNull();
   });
 });

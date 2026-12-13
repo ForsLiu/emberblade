@@ -9,24 +9,24 @@ import { game, save, W } from './state';
 import { arcFx, burst, dbgBox } from './fx';
 import { boxHit, hitTarget } from './combat';
 import { afflict } from './afflict';
-import { branchData, branchSkill, isBranchKey } from './branch';
+import { branchData, skillSpec } from './branch';
 import { branchTally } from './stats';
 import { inEllipse, type Ellipse } from './zones';
 import { bigOf } from './pace';
-import type { Ailment, BranchKey, BranchSkill, GhostSpec, HitSpec } from './data';
+import type { Ailment, SkillKey, SkillSpec, GhostSpec, HitSpec } from './data';
 import type { Hero, Mon } from './types';
 
-export type CircleKind = NonNullable<BranchSkill['circle']>['kind'];
+export type CircleKind = NonNullable<SkillSpec['circle']>['kind'];
 /** One circle on the ground: `life` s left of `max`, `tick` s to its next ailment tick; `src` the skill key that laid it (stats). */
-export interface Circle extends Ellipse { kind: CircleKind; life: number; max: number; tick: number; src: BranchKey; status: Ailment; freeze: number }
+export interface Circle extends Ellipse { kind: CircleKind; life: number; max: number; tick: number; src: SkillKey; status: Ailment; freeze: number }
 
 /** The circles in the room, oldest first. */
 export const circles: Circle[] = [];
 /** A new run, room or 一键复位: no circles. */
 export function resetRune(): void { circles.length = 0; ghost.until = -1; }
 
-/** The shared circle rules, or undefined when the hero is not a 灵阵师. */
-const core = () => (save.branch === 'rune' ? branchData()?.core?.circle : undefined);
+/** The circle shape (data/circles.json), or undefined when the hero is not a 灵阵师 (BACKLOG 86 opens circles to everyone). */
+const core = () => (save.branch === 'rune' ? W.D.circles : undefined);
 
 /** Moments of a move already done, kept in `hitDone` next to the hit indexes (which are 0 and up). */
 const LAID = -1, BLOWN = -2, GHOST = -3;
@@ -48,7 +48,7 @@ export function circleHud(): { rings: number; more: number } {
 export const CIRCLE_COL: Record<CircleKind, string> = { ice: '#bcd7ff', fire: '#ff8a2a', plague: '#b6e04a' };
 
 /** Lays circle `c` of skill `k` in front of the hero; no cap on how many are out (each goes when its time is up). */
-function lay(h: Hero, k: BranchKey, c: NonNullable<BranchSkill['circle']>): void {
+function lay(h: Hero, k: SkillKey, c: NonNullable<SkillSpec['circle']>): void {
   const C = core(); if (!C) return;
   // skill range (BACKLOG 67): the ellipse grows with the skill's range factor, and so do its ring and 镇魂斩's blast (scaled from it)
   const x = clamp(h.x + h.face * C.ahead, 20, ROOM.w - 20), y = clamp(h.y, ROOM.top, ROOM.bot), big = bigOf(h);
@@ -62,7 +62,7 @@ function lay(h: Hero, k: BranchKey, c: NonNullable<BranchSkill['circle']>): void
 }
 
 /** 镇魂斩: every circle hits the enemies in its ellipse (scaled by `scale`) once, sends up a pillar of light and breaks. */
-function blowUp(h: Hero, k: BranchKey, d: HitSpec & { scale: number }): void {
+function blowUp(h: Hero, k: SkillKey, d: HitSpec & { scale: number }): void {
   if (!circles.length) return;
   branchTally.detonated++;
   for (const c of circles.splice(0)) {
@@ -88,8 +88,7 @@ export function runeMove(h: Hero, t: number): void {
     if (g && !h.hitDone.has(GHOST) && t >= g.t) { h.hitDone.add(GHOST); ghostSlash(h, g); }
     return;
   }
-  if (!isBranchKey(k)) return;
-  const s = branchSkill(k);
+  const s = skillSpec(k);
   if (s?.circle && !h.hitDone.has(LAID) && t >= s.circle.t) { h.hitDone.add(LAID); lay(h, k, s.circle); }
   if (s?.detonate && !h.hitDone.has(BLOWN) && t >= s.detonate.t) { h.hitDone.add(BLOWN); blowUp(h, k, s.detonate); }
 }
@@ -112,8 +111,8 @@ export function runeTick(dt: number): void {
 
 /** The hero stands in any circle: their hits deal `inBuff` more ("deal more" share; several circles do not stack). */
 export function runeUp(): number {
-  const C = core(), h = W.hero; if (!C || !h) return 0;
-  return circles.some((c) => inEllipse(c, h.x, h.y)) ? C.inBuff : 0;
+  const up = save.branch === 'rune' ? branchData()?.core?.inBuff ?? 0 : 0, h = W.hero; if (!up || !h) return 0;
+  return circles.some((c) => inEllipse(c, h.x, h.y)) ? up : 0;
 }
 
 /** How many circles hold at least one enemy (the bot's 镇魂斩 rule). */

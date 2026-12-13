@@ -3,7 +3,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import fs from 'node:fs';
 import { STEP } from '../../src/logic/consts';
-import { clone, DEFAULT_DATA, BRANCH_IDS, type BranchId, type SkillKey } from '../../src/logic/data';
+import { clone, DEFAULT_DATA, type BranchId, type SkillKey } from '../../src/logic/data';
 import { game, W, save, newSave, hooks } from '../../src/logic/state';
 import { inp, keys, press } from '../../src/logic/input';
 import { startDojo, tick, resetRun } from '../../src/logic/flow';
@@ -35,7 +35,8 @@ const zeroPost = { kind: 'post', pdef: 0, mdef: 0, fx: {} } as unknown as Mon;
 /** The damage function on that target, crit taken out. */
 const real = (mult: number, k: string): number => directDmg({ ...heroTerms(zeroPost, mult, k), crit: 1 });
 
-const KEYS: [BranchId | null, SkillKey][] = [[null, 'A'], [null, 'S'], [null, 'D'], [null, 'F'], ...BRANCH_IDS.flatMap((b): [BranchId, SkillKey][] => [[b, 'Q'], [b, 'W']])];
+/** Every skill with the branch that has it (BACKLOG 83: skills by id). */
+const KEYS: [BranchId | null, SkillKey][] = Object.entries(DEFAULT_DATA.skills).map(([k, s]): [BranchId | null, SkillKey] => [s.school === 'common' ? null : s.school, k]);
 
 describe('skill info numbers (BACKLOG 77)', () => {
   it('every damage number is the damage function on a target with no defense, without crit', () => {
@@ -50,8 +51,8 @@ describe('skill info numbers (BACKLOG 77)', () => {
   it('裂骨斩 at low HP: the number follows the HP lost, the same as a hit', () => {
     save.branch = 'blood'; resetRun(); const h = W.hero!;
     h.hp = Math.round(h.maxHp * 0.3);
-    const info = skillInfo('Q')!;
-    expect(info.parts[0].dmg).toBe(real(info.parts[0].mult, 'Q'));
+    const info = skillInfo('cleave')!;
+    expect(info.parts[0].dmg).toBe(real(info.parts[0].mult, 'cleave'));
     expect(info.lines.map((l) => l.text)).toContain('现在是 ×1.7。');
     expect(info.lines.map((l) => l.text)).toContain('伤害随已损失的生命变高，最多 ×2。');
   });
@@ -59,7 +60,7 @@ describe('skill info numbers (BACKLOG 77)', () => {
   it('cooldown, MP and HP costs, 霸体 and 无敌 are the data’s', () => {
     for (const [b, k] of KEYS) {
       save.branch = b; resetRun();
-      const s = (b ? W.D.branches[b].skills[k as 'Q'] : W.D.skills[k as 'A']) as { cd: number; mp: number; dur: number; armor?: boolean | [number, number]; inv?: [number, number] | null };
+      const s = W.D.skills[k] as { cd: number; mp: number; dur: number; armor?: boolean | [number, number]; inv?: [number, number] | null };
       const info = skillInfo(k)!;
       expect([info.cd, info.mp, info.hp], k).toEqual([s.cd, s.mp, hpCost(W.hero!, k)]);
       expect(info.armor, k).toEqual(s.armor === true ? [0, s.dur] : Array.isArray(s.armor) ? s.armor : null);
@@ -69,58 +70,58 @@ describe('skill info numbers (BACKLOG 77)', () => {
 
   it('the lines: 裂骨斩 (the example in docs/STORY.md) and 坠星斩', () => {
     save.branch = 'blood'; resetRun(); const h = W.hero!;
-    const t = skillInfo('Q')!.lines.map((l) => l.text);
+    const t = skillInfo('cleave')!.lines.map((l) => l.text);
     expect(t.slice(0, 4)).toEqual(['血刃 · 物理', '需要 Lv 9', '来源：拜师时乌尔夫教', '一记用生命付的重劈。']);
-    const P = W.D.branches.blood.skills.Q.hp!;
+    const P = W.D.skills.cleave.hp!;
     expect(t).toContain(`消耗生命：最大生命的 ${Math.round(P * 100)}%（${Math.round(h.maxHp * P)}）`);
     expect(t).toContain('冷却：5 秒'); expect(t).toContain('霸体：0–0.24 秒'); expect(t).toContain('最多扣到剩 1 点。');
     save.branch = null; resetRun();
-    const s = skillInfo('S')!, st = s.lines.map((l) => l.text);
+    const s = skillInfo('meteor')!, st = s.lines.map((l) => l.text);
     expect(st.slice(0, 3)).toEqual(['通用 · 物理', '需要 Lv 1', '来源：黑泥洼首领的星核']);
     expect(s.parts.map((p) => [p.part, p.mult, p.n])).toEqual([['落地砸击', 3.6, 1], ['冲击波', 1.4, 1]]);
     expect(st).toContain('霸体：整个动作'); expect(st).toContain('消耗魔力：60');
-    expect(skillInfo('A')!.lines[2].text).toBe('来源：开局就会');
+    expect(skillInfo('rise')!.lines[2].text).toBe('来源：开局就会');
     expect(s.lines.find((l) => l.text.startsWith('消耗魔力'))!.col).toBe('mp');
   });
 
   it('瞬刃 shows its 无敌; 剑圣 with 弯刀 shows two waves on 弧光斩; another branch’s skill (拜师 panel) shows its master', () => {
     save.branch = 'saint'; resetRun();
-    expect(skillInfo('Q')!.lines.map((l) => l.text)).toContain('无敌：0.02–0.16 秒');
-    expect(skillInfo('F')!.parts.map((p) => p.n)).toEqual([1]);
-    W.hero!.cds.Q = 0; press('Q'); for (let i = 0; i < 60; i++) tick(STEP); // 瞬刃 puts the 弯刀 in hand
-    const f = skillInfo('F')!;
+    expect(skillInfo('draw')!.lines.map((l) => l.text)).toContain('无敌：0.02–0.16 秒');
+    expect(skillInfo('arc')!.parts.map((p) => p.n)).toEqual([1]);
+    W.hero!.cds.draw = 0; press('draw'); for (let i = 0; i < 60; i++) tick(STEP); // 瞬刃 puts the 弯刀 in hand
+    const f = skillInfo('arc')!;
     expect(f.parts.map((p) => [p.mult, p.n])).toEqual([[1.5, 2]]);
     expect(f.lines.map((l) => l.text)).toContain('按手里的弯刀算。');
     save.branch = null; resetRun();
-    expect(skillInfo('W', 'rune')!.lines.map((l) => l.text).slice(0, 3)).toEqual(['灵阵师 · 物理', '需要 Lv 9', '来源：拜师时莫甘教']);
-    expect(skillInfo('Q')).toBeNull(); // no branch: no branch skill
+    expect(skillInfo('requiem', 'rune')!.lines.map((l) => l.text).slice(0, 3)).toEqual(['灵阵师 · 物理', '需要 Lv 9', '来源：拜师时莫甘教']);
+    expect(skillInfo('Q')).toBeNull(); // no such skill id (skills are known by id since BACKLOG 83)
   });
 
   it('训练场: trying a master’s skill shows it free with the trial cooldown, the numbers trySkill uses', () => {
     save.branch = 'blood'; resetRun(); const h = W.hero!;
     game.train = { near: 'ulf' } as never; // next to a master: their skill is free, its cooldown cut (logic/train.ts)
-    const info = skillInfo('Q')!;
+    const info = skillInfo('cleave')!;
     expect([info.mp, info.hp]).toEqual([0, 0]);
     expect(info.lines.some((l) => l.text.startsWith('消耗'))).toBe(false);
-    press('Q'); for (let i = 0; i < 2; i++) tick(STEP);
-    expect(h.cds.Q).toBeLessThanOrEqual(info.cd); expect(h.cds.Q).toBeGreaterThan(info.cd - 3 * STEP); // set to it on the cast, then counting down
-    expect(info.cd).toBeLessThan(W.D.branches.blood.skills.Q.cd!);
+    press('cleave'); for (let i = 0; i < 2; i++) tick(STEP);
+    expect(h.cds.cleave).toBeLessThanOrEqual(info.cd); expect(h.cds.cleave).toBeGreaterThan(info.cd - 3 * STEP); // set to it on the cast, then counting down
+    expect(info.cd).toBeLessThan(W.D.skills.cleave.cd!);
     game.train = null;
   });
 
   it('旋刃: the hit count is what a post standing in it takes', () => {
     startDojo('town', true);
     const p = selPost()!, h = W.hero!; h.x = p.x - 10; h.y = p.y; h.face = 1;
-    const n = multiHits(W.D.skills.D.multi!);
-    expect(skillInfo('D')!.parts[0].n).toBe(n);
-    press('D'); for (let i = 0; i < 100; i++) tick(STEP);
-    expect(dojoStats().moves.D?.hits).toBe(n);
+    const n = multiHits(W.D.skills.spin.multi!);
+    expect(skillInfo('spin')!.parts[0].n).toBe(n);
+    press('spin'); for (let i = 0; i < 100; i++) tick(STEP);
+    expect(dojoStats().moves.spin?.hits).toBe(n);
   });
 
   it('damage over time (no skill has one yet): per tick and how many ticks', () => {
-    const c = W.D.branches.rune.skills.Q.circle!; c.status = 'burn';
+    const c = W.D.skills.iceCircle.circle!; c.status = 'burn';
     save.branch = 'rune'; resetRun();
-    const B = W.D.status.burn, line = skillInfo('Q')!.lines.find((l) => l.text.startsWith('灼烧'));
+    const B = W.D.status.burn, line = skillInfo('iceCircle')!.lines.find((l) => l.text.startsWith('灼烧'));
     // BACKLOG 68: the tick is the one damage module's (main-stat bonus, DoT power and faith); faith makes it last longer
     const s = heroStats(), F = W.D.growth.faith;
     const per = Math.max(1, Math.round(B.mult * heroAtkOf() * (1 + s.str / W.D.growth.dmg.mainDiv) * (1 + s.dotUp + F.power * s.fai)));
@@ -134,7 +135,7 @@ describe('skill info words (docs/STORY.md M3.5 用的文案·技能信息)', () 
     const sec = story.slice(at, story.indexOf('\n### ', at + 5));
     expect(at).toBeGreaterThan(0);
     const strs = (v: unknown): string[] => (typeof v === 'string' ? [v] : v && typeof v === 'object' ? Object.values(v).flatMap(strs) : []);
-    const descs = [...Object.values(W.D.skills).map((s) => s.desc), ...BRANCH_IDS.flatMap((b) => Object.values(W.D.branches[b].skills).flatMap((s) => (s.desc ? [s.desc] : [])))];
+    const descs = Object.values(W.D.skills).map((s) => s.desc);
     expect(descs.length).toBe(10);
     const frags = [...strs(TXT.tip), ...descs].flatMap((v) => v.split(/\{[^}]*\}/).map((x) => x.trim()).filter(Boolean));
     for (const f of frags) expect(sec.includes(f), f).toBe(true);

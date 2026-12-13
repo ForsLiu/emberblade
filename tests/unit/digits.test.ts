@@ -29,15 +29,15 @@ describe('damage numbers have at most 5 digits (SPEC M3.5 验收)', () => {
     // one made-up Lv50 史诗 per slot (the ring takes its 冷却缩减, which does not touch the number)
     for (const slot of SLOTS) D.equipment.push({ name: `Lv50 ${slot}`, slot, lv: LV, tier: EPIC, ...(slot === 'ring' ? { ring: 'cdr' } : {}), desc: '' } as (typeof D.equipment)[number]);
     const gear = SLOTS.map((slot, i) => ({ id: first + i, lv: slot === 'weapon' ? ENH : 0 }));
-    const top = Math.max(...mults(D.skills), ...mults(D.branches), ...mults(D.moves));
+    const top = Math.max(...mults(D.skills), ...mults(D.moves));
     expect(top).toBeGreaterThanOrEqual(4.2); // 裂空波; 裂骨斩 at almost no HP is its mult × 2
-    const B = D.branches as Record<string, { core: Record<string, unknown>; skills: Record<string, unknown> }>;
+    const B = D.branches as unknown as Record<string, { core: Record<string, unknown> }>;
     const rage = Math.max(...(B.blood.core.rage as { dmg: number }[]).map((r) => r.dmg)) - 1;
     // standing in a 灵阵师 circle (every circle's inBuff, the biggest)
     const circle = Math.max(0, ...[...JSON.stringify(B.rune).matchAll(/"inBuff":\s*([\d.]+)/g)].map((m) => Number(m[1])));
     expect(circle).toBeGreaterThan(0);
     // 连斩心得 has no cap (BACKLOG 81): one stack for each skill the 剑圣 has (the four base skills and the branch's own)
-    const chain = (B.saint.core.chain as { step: number }).step * (Object.keys(D.skills).length + Object.keys(B.saint.skills).length);
+    const chain = (B.saint.core.chain as { step: number }).step * Object.values(D.skills).filter((s) => s.school === 'common' || s.school === 'saint').length;
     let worst = 0;
     for (const branch of ['blood', 'rune', 'saint', null] as const) {
       const s = heroStats({ lv: LV, cls: 'swordsman', branch, gear });

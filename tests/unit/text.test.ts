@@ -45,7 +45,7 @@ describe('setting names in data/', () => {
 
   it('uses the new names from the setting', () => {
     expect(DEFAULT_DATA.hero.name).toBe('诺瓦');
-    expect(Object.values(DEFAULT_DATA.skills).map((s) => s.name)).toEqual(['挑天斩', '坠星斩', '旋刃', '弧光斩']);
+    expect(Object.values(DEFAULT_DATA.skills).map((s) => s.name)).toEqual(['挑天斩', '坠星斩', '旋刃', '弧光斩', '裂骨斩', '饮血突进', '冰魂阵', '镇魂斩', '瞬刃', '裂空波']);
     expect(Object.values(DEFAULT_DATA.monsters).map((m) => m.name)).toEqual(['夜泥怪', '骷髅兵', '炸弹小鬼', '劫匪喽啰', '火枪劫匪', '灰狼', '失控发条兵', '星骸魔像']);
     expect(Object.values(DEFAULT_DATA.bosses).map((m) => m.name)).toEqual(['老霍克', '“火桶”巴克', '铁笼匠哈罗德', '大工头', '“黄铜亲王”鲍尔']);
     expect(DEFAULT_DATA.equipment.slice(0, 16).map((e) => [e.name, tierName(e.tier)])).toEqual([
@@ -185,5 +185,17 @@ describe('M3.5 words, the rest (BACKLOG 74, SPEC M3.5 验收·文案测试)', ()
     const T = JSON.parse(fs.readFileSync('data/text.json', 'utf8')) as { mats: string[] };
     expect(rows).toHaveLength(5);
     expect(T.mats).toEqual(rows);
+  });
+});
+
+describe('M3.6 words (BACKLOG 83, docs/STORY.md M3.6 用的文案)', () => {
+  it('the skill bar words and key names are written in docs/STORY.md “M3.6 用的文案”', () => {
+    const story = fs.readFileSync('docs/STORY.md', 'utf8'), at = story.indexOf('## M3.6 用的文案');
+    const m36 = story.slice(at, story.indexOf('\n## ', at + 5));
+    expect(at).toBeGreaterThan(0);
+    const T = JSON.parse(fs.readFileSync('data/text.json', 'utf8')) as Record<string, string>;
+    for (const k of ['barFull', 'barTidy']) expect(m36.includes(T[k].replace(/。$/, '')), k).toBe(true);
+    const keyLine = m36.split('\n').find((l) => l.includes('技能栏格子上的键名'))!;
+    expect(keyLine).toContain(DEFAULT_DATA.skillbar.labels.join('、'));
   });
 });

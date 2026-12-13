@@ -13,6 +13,7 @@ import { bossMove, bossWarning } from './boss';
 import { blastZone, chargeLane, inEllipse, type Ellipse, type Lane } from './zones';
 import type { Hero, Mon } from './types';
 import { knows } from './absorb';
+import { inBar } from './skillbar';
 import { branchPick, rangedPick, randomSkills } from './branchBot';
 
 export const walkCfg = {
@@ -97,7 +98,7 @@ function attack(h: Hero, t: Mon): void {
   if (h.state === 'jump') { inp.ax = dir; if (!h.airAtk && h.vz < 60) press('atk'); return; }
   // a ranged branch skill on the way in (剑圣, SPEC M3 10.), when already facing the target in its row; not 瞬刃 at a boss:
   // the dash carries the hero past it, out of reach of the next wind-up (BACKLOG 49b: 剑圣 freed 芬恩 and 莉拉 7/20, now 16/20)
-  if (FREE.includes(h.state) && h.face === dir && Math.abs(dy) < DEPTH) { const bk = rangedPick(h); if (bk && !(bk === 'Q' && t.kind === 'boss')) { act(bk, dir); return; } }
+  if (FREE.includes(h.state) && h.face === dir && Math.abs(dy) < DEPTH) { const bk = rangedPick(h); if (bk && !(bk === 'draw' && t.kind === 'boss')) { act(bk, dir); return; } }
   if (adx > 120) { steer(dx, dy, true); if (Math.abs(dy) < DEPTH && adx < 150) act('atk', dir); return; }
   if (adx > REACH - 10 || Math.abs(dy) > DEPTH - 4) { steer(dx - dir * (REACH - 16), dy); if (adx < REACH && Math.abs(dy) < DEPTH) inp.held.atk = true; return; }
   if (FREE.includes(h.state) && h.face !== dir) inp.ax = dir;
@@ -107,10 +108,10 @@ function attack(h: Hero, t: Mon): void {
   if (random() < walkCfg.skillRate) { const ks = randomSkills(), k = ks[Math.floor(random() * ks.length)] as Action; act(k, dir); }
 }
 
-/** A heavy hit now: 挑天斩 (A) or 坠星斩 (S) when ready, otherwise keep the chain going to 重劈. */
+/** A heavy hit now: 挑天斩 or 坠星斩 when ready and on the bar, otherwise keep the chain going to 重劈. */
 function heavy(h: Hero, dir: number): void {
-  const sk = W.D.skills, ok = (k: 'A' | 'S'): boolean => !!sk[k] && knows(k) && h.cds[k] <= 0 && h.mp >= sk[k]!.mp;
-  if (ok('A')) act('A', dir); else if (ok('S')) act('S', dir); else { inp.ax = h.face === dir ? 0 : dir; inp.held.atk = true; }
+  const sk = W.D.skills, ok = (k: 'rise' | 'meteor'): boolean => !!sk[k] && knows(k) && inBar(k) && (h.cds[k] ?? 0) <= 0 && h.mp >= sk[k]!.mp;
+  if (ok('rise')) act('rise', dir); else if (ok('meteor')) act('meteor', dir); else { inp.ax = h.face === dir ? 0 : dir; inp.held.atk = true; }
 }
 
 /** Just inside the shortest `minReach` of the boss's throws (it cannot throw at a hero that close); Infinity when it has none. */
@@ -129,7 +130,9 @@ function fightBoss(h: Hero, b: Mon): void {
   if (b.state === 'wind' || b.state === 'act') mem.greedy = mem.greedy && b.state === 'wind' && mem.wind === b;
   mem.lastBossState = b.state;
   if (b.state === 'wind') {
-    if (mem.wind !== b || b.st < mem.windSt) { mem.wind = b; mem.tryBreak = random() < walkCfg.interrupt; }
+    // a wind-up that lets a captive go when interrupted (大工头's 冲压, BACKLOG 33) is always tried, like a player who knows;
+    // others by chance (BACKLOG 83: fullrun's extra trips to free 芬恩 and 莉拉 pushed the level over its range)
+    if (mem.wind !== b || b.st < mem.windSt) { mem.wind = b; mem.tryBreak = !!bossMove(b)?.frees || random() < walkCfg.interrupt; }
     mem.windSt = b.st;
     const inReach = adx < REACH + 8 && Math.abs(dy) < DEPTH + 4;
     if (inReach && breakable(b) && mem.tryBreak) { heavy(h, dir); return; }

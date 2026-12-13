@@ -41,7 +41,7 @@ const ARC: Record<string, [number, number]> = { atk1: [-1.5, 0.9], atk2: [1.2, -
 export function slashFx(e: Facing, k: string | null, h: MeleeHit | undefined): void {
   const a = ARC[k as string]; if (!a || !h || !h.box) return;
   const r = Math.max(18, (h.box[1] - h.box[0]) * 0.6);
-  arcFx(e.x + e.face * 6, e.y, e.z + 22, e.face, r, a[0], a[1], (k === 'atk3' || k === 'A') ? '#ffcf8a' : '#dff0ff', k === 'atk3' ? 0.2 : 0.15, k === 'atk3' ? 5 : 4);
+  arcFx(e.x + e.face * 6, e.y, e.z + 22, e.face, r, a[0], a[1], (k === 'atk3' || k === 'rise') ? '#ffcf8a' : '#dff0ff', k === 'atk3' ? 0.2 : 0.15, k === 'atk3' ? 5 : 4);
 }
 export function dissolve(e: Mon): void {
   const n = e.kind === 'boss' ? 40 : 14;

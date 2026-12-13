@@ -153,9 +153,9 @@ describe('what a level gates', () => {
   it('at Lv 3 旋刃 is learned but not cast; at Lv 5 it is', () => {
     fresh({ cleared: 2, lv: 20 });
     setLevel(3);
-    expect(learned('D')).toBe(true); expect(knows('D')).toBe(false);
-    expect(cast('D')).toBeNull();
-    setLevel(5); expect(cast('D')).toBe('D');
+    expect(learned('spin')).toBe(true); expect(knows('spin')).toBe(false);
+    expect(cast('spin')).toBeNull();
+    setLevel(5); expect(cast('spin')).toBe('spin');
   });
 
   it('both auto-fighters never press a skill above the level', () => {
@@ -164,8 +164,8 @@ describe('what a level gates', () => {
       setBot(true, style); nextWave();
       for (let i = 0; i < 60 * 20; i++) tick(STEP);
       const used = runStats().moves;
-      expect(used.D?.uses ?? 0, style).toBe(0);
-      expect((used.A?.uses ?? 0) + (used.S?.uses ?? 0) + (used.F?.uses ?? 0), style).toBeGreaterThan(0);
+      expect(used.spin?.uses ?? 0, style).toBe(0);
+      expect((used.rise?.uses ?? 0) + (used.meteor?.uses ?? 0) + (used.arc?.uses ?? 0), style).toBeGreaterThan(0);
       setBot(false);
     }
   });

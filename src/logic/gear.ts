@@ -5,6 +5,7 @@ import { cleanName } from './story';
 import { fixCls } from './classes';
 import { fixBranch } from './branch';
 import { fixLevel } from './level';
+import { fixBar } from './skillbar';
 import { random } from './rng';
 import { fmt, TXT } from './text';
 import { W, save, sfx, writeSave, noWorn, type BagEntry } from './state';
@@ -101,6 +102,7 @@ export function fixSave(): void {
   save.branch = fixBranch(save.branch); // saves from before BACKLOG 44 have no branch: not changed class yet
   fixShop(); // saves from before BACKLOG 70 have no materials and nothing to buy back
   fixLevel(save); // saves from before BACKLOG 61 have no level: one from their first clears, EXP 0
+  fixBar(); // fresh saves and saves from before BACKLOG 83 have no skill bar: 整理 lays out what they know
   // saves from before BACKLOG 12 have no flag: any progress counts as a started game
   save.finished = save.finished === true;
   save.started = save.started === true || save.finished || save.cleared > 0 || save.gold > 0 || save.bag.length > 1;
