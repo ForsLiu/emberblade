@@ -350,7 +350,7 @@ M1 的三个首领（老霍克、巴克、哈罗德）共用小样里首领的�
 
 **训练场（M3 的“三位师父”一场，也是修炼场的背景）**：冒险者公会后院的沙土场，一个能走能打、没有怪的房间。木栅栏围着；靠墙一排兵器架，架上有巨剑、太刀、短剑（M3.6 照新名字改）；地上三根木桩（师父各站一根的左边）；栅栏上挂着几盏灯（灯火橙）；栅栏后面是镇子的屋顶和长明灯塔；夜空有星星和天洞，没有月亮；最右边是回公会的木门。
 - M3.6 起：木门左边钉一块木牌（约 16×12，木褐底、暗金钉子），还不能拜师时牌子上方浮一行界面小字（`STORY.md`“M3.6 用的文案”），能拜师以后不写字。木牌是背景，打不坏，不挡路。
-- EN：`sandy training yard behind a guild hall at night, wooden fence, weapon racks holding greatswords curved blades and short swords, three straw training posts, lanterns hanging on the fence, rooftops and a tall beacon tower beyond, a wooden door on the right`
+- EN：`sandy training yard behind a guild hall at night, wooden fence, weapon racks holding greatswords katanas and short swords, three straw training posts, lanterns hanging on the fence, rooftops and a tall beacon tower beyond, a wooden door on the right`
 
 只在设定里出现的地方（以后的职业和地区用）：北境雪原（雪、狼、血誓部的帐篷）、剑冢（插满剑的古战场）、龙脊山（火山和龙巢）、鸦巢（下城区的地下迷宫）、灰林猎人小屋（林中木屋，挂满兽皮和陷阱）。
 
