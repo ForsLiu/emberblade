@@ -87,18 +87,18 @@ export function drawHUD(): void {
 const CELL = 20, WIDE = 30, GAP = 2, EDGE = 4;
 const cellW = (i: number): number => (i >= 12 ? WIDE : CELL);
 
-/**
- * The desktop skill bar (BACKLOG 83, docs/ART.md 技能栏): two rows of 7 at the bottom right (top Q W E R T Y Alt, bottom
- * A S D F G H Ctrl). A cell shows its key top left, the first two characters of the skill's name in the middle, the cost
- * bottom left and the cooldown seconds bottom right under a night-blue cover; an empty cell is only a frame; below the
- * skill's level it is dimmed with Lv in the corner.
- */
 /** The desktop skill bar's left edge and top in view px (the 训练场's skill card keeps clear of it, M4). */
 export function barBox(): { left: number; top: number } {
   const B = W.D.skillbar, rowW = (r: number[]) => r.reduce((w, i) => w + cellW(i), 0) + GAP * (r.length - 1);
   return { left: view.w - EDGE - Math.max(...B.rows.map(rowW)), top: view.top + VH - EDGE - CELL - (B.rows.length - 1) * (CELL + GAP) };
 }
 
+/**
+ * The desktop skill bar (BACKLOG 83, docs/ART.md 技能栏): two rows of 7 at the bottom right (top Q W E R T Y Alt, bottom
+ * A S D F G H Ctrl). A cell shows its key top left, the skill's bar name (`barName`: `abbr`, else the first two characters) in the middle, the cost
+ * bottom left and the cooldown seconds bottom right under a night-blue cover; an empty cell is only a frame; below the
+ * skill's level it is dimmed with Lv in the corner.
+ */
 function drawSkillBar(hero: Hero): void {
   const B = W.D.skillbar, bar = barNow(), rowW = (r: number[]) => r.reduce((w, i) => w + cellW(i), 0) + GAP * (r.length - 1);
   B.rows.forEach((row, ri) => {
