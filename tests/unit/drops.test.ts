@@ -1,4 +1,5 @@
-// BACKLOG 65: the rest of chapter one's equipment, and drops by item level and grade (SPEC M3.5 7., 9.).
+// BACKLOG 65: the rest of chapter one's equipment, and drops by item level and grade (SPEC M3.5 7., 9.). BACKLOG 105: chapter
+// two's 108 pieces (SPEC M4 3., docs/CLASS.md 第二章的装备) and their drop levels.
 import fs from 'node:fs';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { clone, DEFAULT_DATA, SLOTS, type StatKey } from '../../src/logic/data';
@@ -18,15 +19,18 @@ beforeEach(() => { fixSeed(65); W.D = clone(DEFAULT_DATA); Object.assign(save, n
 afterEach(() => { fixSeed(null); game.dojo = null; });
 
 /** The CLASS.md table rows: "| Lv5 | 高级 | 巡夜者长剑 | …" → { lv, tier, names by slot (ring text without its bracket) }. */
-function classTable(): { lv: number; tier: number; names: string[]; rings: string[] }[] {
-  const doc = fs.readFileSync('docs/CLASS.md', 'utf8'), at = doc.indexOf('### 第一章的装备（M3.5）'), sec = doc.slice(at, doc.indexOf('**材料**', at));
+function classTable(head = '### 第一章的装备（M3.5）', until = '**材料**'): { lv: number; tier: number; names: string[]; rings: string[] }[] {
+  const doc = fs.readFileSync('docs/CLASS.md', 'utf8'), at = doc.indexOf(head), sec = doc.slice(at, doc.indexOf(until, at));
+  expect(at, head).toBeGreaterThan(0);
   return sec.split('\n').filter((l) => /^\| Lv\d+ \|/.test(l)).map((l) => l.split('|').slice(1, -1).map((c) => c.trim())).filter((c) => c.length === 11)
     .map((c) => ({ lv: Number(c[0].slice(2)), tier: GRADES.indexOf(c[1]), names: c.slice(2).map((n) => n.replace(/（.*）$/, '')), rings: c.slice(2).map((n) => /（(.*)）$/.exec(n)?.[1] ?? '') }));
 }
 
 describe('chapter one equipment (SPEC M3.5 7., docs/CLASS.md 第一章的装备)', () => {
   it('is the whole table: 118 pieces, each tier and grade has all nine slots, the first ten keep their order', () => {
+    const E = DEFAULT_DATA.equipment.filter((e) => e.lv <= 20);
     expect(E).toHaveLength(118);
+    expect(DEFAULT_DATA.equipment.slice(0, 118)).toEqual(E); // chapter two's come after
     expect(E.slice(0, 10).map((e) => e.name)).toEqual(['守灯人的旧剑', '巡夜者长剑', '星铁大剑', '流星雨', '补丁皮甲', '巡夜者斗篷', '晨曦卫士胸甲', '玛格的灯笼坠', '矿工的幸运币', '星屑戒指']);
     expect(new Set(E.map((e) => e.name)).size).toBe(E.length);
     const ringKey: Record<string, string> = { 冷却缩减: 'cdr', 技能范围: 'range', 持续伤害强化: 'dotUp' };
@@ -48,7 +52,7 @@ describe('chapter one equipment (SPEC M3.5 7., docs/CLASS.md 第一章的装备)
 
   it('the fixed affixes are SPEC 7.\'s, the same for every piece of a tier and grade; plain has none', () => {
     const want: Record<string, Partial<Record<StatKey, number>>> = { '5-1': { agi: 2 }, '5-2': { str: 2 }, '10-1': { ms: 0.005 }, '10-2': { crit: 0.005 }, '15-1': { mpRegen: 0.3 }, '15-2': { aspd: 0.005 }, '20-1': { cdr: 0.005 }, '20-2': { dotUp: 0.01 } };
-    for (const e of E) {
+    for (const e of E.filter((q) => q.lv <= 20)) {
       if (e.name === '流星雨') { expect(e.affix).toEqual({ str: 10, crit: 0.03 }); continue; }
       expect(e.affix, e.name).toEqual(want[`${e.lv}-${e.tier}`]);
     }
@@ -71,10 +75,53 @@ describe('chapter one equipment (SPEC M3.5 7., docs/CLASS.md 第一章的装备)
   });
 });
 
+describe('chapter two equipment (SPEC M4 3., docs/CLASS.md 第二章的装备)', () => {
+  const E2 = E.filter((e) => e.lv > 20);
+  const ringKey: Record<string, string> = { 冷却缩减: 'cdr', 技能范围: 'range', 持续伤害强化: 'dotUp' };
+
+  it('is the whole table: 108 pieces, Lv25–40 plain, better and rare, nine slots each, names and rings as CLASS', () => {
+    expect(E2).toHaveLength(108);
+    expect(new Set(E.map((e) => e.name)).size).toBe(E.length);
+    const rows = classTable('### 第二章的装备（M4）', '### 套装和专属特效');
+    expect(rows).toHaveLength(12);
+    for (const r of rows) SLOTS.forEach((s, i) => {
+      const e = E2.find((q) => q.name === r.names[i]);
+      expect(e, r.names[i]).toBeDefined();
+      expect([e!.slot, e!.lv, e!.tier], r.names[i]).toEqual([s, r.lv, r.tier]);
+      expect(e!.ring, r.names[i]).toBe(s === 'ring' ? ringKey[r.rings[i]] : undefined);
+    });
+    for (const lv of [25, 30, 35, 40]) for (const tier of [0, 1, 2]) expect(E2.filter((e) => e.lv === lv && e.tier === tier).map((e) => e.slot).sort(), `Lv${lv} ${GRADES[tier]}`).toEqual([...SLOTS].sort());
+    expect(E2.filter((e) => e.tier > 2)).toEqual([]); // no 神器, no new 史诗 (M5)
+    expect(E2.some((e) => e.only !== undefined)).toBe(false);
+  });
+
+  it('each row uses its CLASS.md description', () => {
+    const doc = fs.readFileSync('docs/CLASS.md', 'utf8'), at = doc.indexOf('### 第二章的装备（M4）'), sec = doc.slice(at, doc.indexOf('### 套装和专属特效', at));
+    for (const e of E2) {
+      const row = sec.split('\n').find((l) => l.startsWith(`| Lv${e.lv} | ${GRADES[e.tier]} | `) && l.split('|').length === 5);
+      expect(row, e.name).toBe(`| Lv${e.lv} | ${GRADES[e.tier]} | ${e.desc} |`);
+    }
+  });
+
+  it('the fixed affixes are SPEC M4 3.\'s, the same for every piece of a tier and grade; plain has none', () => {
+    const want: Record<string, Partial<Record<StatKey, number>>> = { '25-1': { str: 4 }, '25-2': { range: 0.01 }, '30-1': { cspd: 0.005 }, '30-2': { critDmg: 0.03 }, '35-1': { fai: 4 }, '35-2': { aspd: 0.01 }, '40-1': { ms: 0.01 }, '40-2': { cdr: 0.01 } };
+    for (const e of E2) expect(e.affix, e.name).toEqual(want[`${e.lv}-${e.tier}`]);
+  });
+
+  it('a higher tier gives more: Lv35 稀有 beats Lv20 稀有 in every base stat of every slot', () => {
+    for (const slot of SLOTS) {
+      const a = E.find((e) => e.lv === 20 && e.tier === 2 && e.slot === slot)!, b = E.find((e) => e.lv === 35 && e.tier === 2 && e.slot === slot)!;
+      const sa = itemStats({ ...a, affix: undefined, ring: b.ring }) as Record<string, number>, sb = itemStats({ ...b, affix: undefined }) as Record<string, number>;
+      expect(Object.keys(sb).length, slot).toBeGreaterThan(0);
+      for (const k in sb) expect(sb[k], `${slot} ${k}`).toBeGreaterThan(sa[k]);
+    }
+  });
+});
+
 /** Grade weights after "no tier has it: one grade lower". */
-function folded(grades: number[], tiers: number[]): number[] {
+function folded(grades: number[], tiers: number[], where: string): number[] {
   const out = [0, 0, 0, 0, 0];
-  grades.forEach((w, g) => { let h = g; while (h > 0 && !E.some((e) => tiers.includes(e.lv) && e.tier === h)) h--; out[h] += w; });
+  grades.forEach((w, g) => { let h = g; while (h > 0 && !E.some((e) => tiers.includes(e.lv) && e.tier === h && (e.only ?? where) === where)) h--; out[h] += w; });
   const sum = out.reduce((a, b) => a + b, 0);
   return out.map((w) => w / sum);
 }
@@ -85,14 +132,34 @@ describe('drops by item level and grade (SPEC M3.5 9.)', () => {
     for (const d of DG) for (const who of ['mob', 'elite', 'boss'] as const) {
       const n = 2000, got = [0, 0, 0, 0, 0], tiers = d.drops!.tiers;
       for (let i = 0; i < n; i++) {
-        const id = pickPiece(E, tiers, R[who].grades, random);
+        const id = pickPiece(E, tiers, R[who].grades, random, d.name);
         expect(tiers).toContain(E[id].lv);
         got[E[id].tier]++;
         if (E[id].name === '流星雨') { expect(d.name).toBe('黄铜大厅'); expect(who).toBe('boss'); }
       }
-      const want = folded(R[who].grades, tiers);
+      const want = folded(R[who].grades, tiers, d.name);
       got.forEach((c, g) => expect(Math.abs(c / n - want[g]), `${d.name} ${who} ${GRADES[g]}`).toBeLessThan(0.03));
     }
+  });
+
+  it('chapter two (GROWTH 装备掉落, test levels until each dungeon is in the data): only its levels; 流星雨 never outside 黄铜大厅', () => {
+    const ch2: [string, number[]][] = [['王道关', [20, 25]], ['星塔', [25, 30]], ['审判庭地牢', [30, 35]], ['星阶', [35, 40]], ['观星台', [40]]];
+    for (const [name, tiers] of ch2) {
+      const got = new Set<string>();
+      for (let i = 0; i < 3000; i++) {
+        const e = E[pickPiece(E, tiers, R.boss.grades, random, name)];
+        expect(tiers, name).toContain(e.lv); expect(e.name).not.toBe('流星雨'); expect(e.tier).toBeLessThanOrEqual(2);
+        got.add(`${e.lv}-${e.tier}`);
+      }
+      expect(got.size, name).toBe(tiers.length * 2); // the boss: better and rare of each level
+    }
+    // 黄铜大厅's boss still drops it; a dungeon with Lv20 and no name drops no 流星雨 either
+    const epic = (where?: string): boolean => Array.from({ length: 400 }, () => E[pickPiece(E, [20], [0, 0, 0, 0, 1], random, where)].name).every((n) => n === '流星雨');
+    expect(epic('黄铜大厅')).toBe(true);
+    expect(E[pickPiece(E, [20], [0, 0, 0, 0, 1], random, '王道关')].tier).toBe(2);
+    expect(E[pickPiece(E, [20], [0, 0, 0, 0, 1], random)].tier).toBe(2);
+    // every `only` names a dungeon in the data
+    for (const e of E) if (e.only !== undefined) expect(DG.map((d) => d.name), e.name).toContain(e.only);
   });
 
   it('the weights are SPEC 9.\'s: a normal monster 12%, an elite 60%, a boss always two', () => {

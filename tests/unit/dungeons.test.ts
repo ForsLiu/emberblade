@@ -115,11 +115,11 @@ describe('replays', () => {
 describe('drop tables (BACKLOG 65; the distributions are in tests/unit/drops.test.ts)', () => {
   it('a dungeon without a table drops from every item level', () => {
     delete W.D.dungeons[0].drops; run(0);
-    expect(dropTiers()).toEqual([1, 5, 10, 15, 20]);
+    expect(dropTiers()).toEqual([1, 5, 10, 15, 20, 25, 30, 35, 40]);
     W.items = [];
     for (let n = 0; n < 40; n++) dropLoot(makeMon('boss', 100, 100));
     const lvs = new Set(W.items.filter((it) => it.k === 'eq').map((it) => W.D.equipment[it.v].lv));
-    expect([...lvs].every((lv) => [1, 5, 10, 15, 20].includes(lv))).toBe(true);
+    expect([...lvs].every((lv) => [1, 5, 10, 15, 20, 25, 30, 35, 40].includes(lv))).toBe(true);
     expect(lvs.size).toBeGreaterThan(2);
   });
 

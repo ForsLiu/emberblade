@@ -4,6 +4,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { clone, DEFAULT_DATA } from '../../src/logic/data';
 import { W, save, newSave, type BagEntry } from '../../src/logic/state';
 import { fixSave } from '../../src/logic/gear';
+import { bagOrder } from '../../src/logic/bag';
 import { breakOne, breakYield, bulk, bulkPick, buyBack, canBuy, sellOne, sellPrice, shopOpen, ALL } from '../../src/logic/shop';
 
 beforeEach(() => { W.D = clone(DEFAULT_DATA); Object.assign(save, newSave()); });
@@ -29,6 +30,14 @@ describe('prices and shares', () => {
     expect(breakYield(add(find(5, 1)))).toEqual({ mat: 1, n: 2 });
     expect(breakYield(add(find(10, 2)))).toEqual({ mat: 2, n: 3 });
     expect(breakYield(add(id('流星雨')))).toEqual({ mat: 4, n: 5 });
+  });
+  it('chapter two (BACKLOG 105): Lv25 普通 120, Lv30 高级 210, Lv40 稀有 450; breaking a Lv40 稀有 gives 9 星铁; 等级 sort puts it first', () => {
+    for (const [eq, gold] of [[find(25, 0), 120], [find(30, 1), 210], [find(40, 2), 450]]) { expect(eq).toBeGreaterThanOrEqual(0); expect(sellPrice(add(eq))).toBe(gold); }
+    expect(breakYield(add(find(35, 2)))).toEqual({ mat: 2, n: 8 });
+    expect(breakYield(add(find(40, 2)))).toEqual({ mat: 2, n: 9 });
+    save.bag = []; add(find(20, 2)); add(find(40, 1)); add(find(35, 2)); add(id('流星雨'));
+    expect(bagOrder('lv').map((i) => W.D.equipment[save.bag[i].id].lv)).toEqual([40, 35, 20, 20]);
+    expect(bagOrder('tier').map((i) => W.D.equipment[save.bag[i].id].name)).toEqual(['流星雨', W.D.equipment[find(35, 2)].name, W.D.equipment[find(20, 2)].name, W.D.equipment[find(40, 1)].name]);
   });
   it('selling pays gold; breaking adds materials', () => {
     const a = add(find(5, 1)); expect(sellOne(a)).toBe(true); expect(save.gold).toBe(60);
