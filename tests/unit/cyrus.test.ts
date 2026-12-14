@@ -149,7 +149,7 @@ describe('星弹 (orb)', () => {
       run(3, () => { h.x = 300; h.y = 222 + dy; h.vx = 0; h.vy = 0; return !W.projs.some((p) => p.k === 'orb') && b.state !== 'wind'; });
       expect(hurt(hp0), `dy ${dy.toFixed(1)}`).toBe(hit);
     }
-    const p = { x: 300, y: 222, A } as OrbProj, hw = 14;
+    const p = { x: 300, y: 222, A } as unknown as OrbProj, hw = 14;
     expect(orbTouches(p, 300 + 0.97 * (r + hw / 2), 222, 0, hw)).toBe(true);
     expect(orbTouches(p, 300 + 1.03 * (r + hw / 2), 222, 0, hw)).toBe(false);
   });
@@ -268,7 +268,7 @@ describe('落星镇 after 星塔 (SPEC M4 2., 6.)', () => {
     expect(guideKey(save)).toBe('town.d7'); expect([v.guide.key, v.guide.who]).toEqual(['town.d7', 'pip']);
     expect(v.people.map((p) => p.id)).toContain('amy'); expect(v.people.find((p) => p.id === 'amy')?.x).toBe(70);
     expect(v.people.map((p) => p.id)).not.toContain('mag');
-    save.flags.rescued.amy = false;
+    delete save.flags.rescued.amy;
     expect(townView(save).people.map((p) => p.id)).not.toContain('amy');
     Object.assign(save, { cleared: TOWER });
     expect(townView(save).people.map((p) => p.id)).toContain('mag'); expect(guideKey(save)).toBe('town.d6');

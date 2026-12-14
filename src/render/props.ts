@@ -1,4 +1,4 @@
-// Story props (BACKLOG 26, docs/ART.md 物件): grey statues of 布鲁诺 and 蒂莉 (the person's silhouette in statue grey,
+// Story props (BACKLOG 26, docs/ART.md 物件): grey statues of 布鲁诺, 蒂莉 and 艾米 (BACKLOG 109) (the person's silhouette in statue grey,
 // thin cold cyan veins, a faint dark-gold glow in the chest), lighting (特效·点亮: colour flows back from the side that was
 // hit, grey flakes fall), the lit person walking out, the brass lock pillar and the seat. `sx, sy` is the foot.
 import { DARK_GOLD, LAMP_ORANGE } from '../logic/consts';
@@ -57,12 +57,28 @@ function tilly(c: Pal, e: Mon, x: number, y: number, walk: boolean): void {
   px(x - 1, y - 17, 1, 1, c.toothL); px(x + 1, y - 17, 1, 1, c.toothL);
 }
 
+const AMY: Pal = { skin: '#e8b48c', hairD: '#6a4428', robe: '#3c4a8a', robeD: '#2a3466', cap: '#4a5aa0', capD: '#2e3a70', ink: '#1a1a2a', book: '#8a3a2a', bookL: '#d8c8a0', book2: '#3a6a4a', legs: '#2e2a3a' };
+
+/** 艾米 (32, docs/ART.md 人物): a girl in an apprentice's robe and a crooked pointed cap, hugging a stack of books, ink-stained sleeves. */
+function amy(c: Pal, e: Mon, x: number, y: number, walk: boolean): void {
+  const s = stride(e, walk);
+  px(x - 3, y - 6, 2, 6 + Math.min(0, s), c.legs); px(x + 1, y - 6, 2, 6 - Math.max(0, s), c.legs);
+  px(x - 5, y - 19, 10, 14, c.robe); px(x - 5, y - 7, 10, 2, c.robeD);
+  // the stack of books hugged to her chest, the sleeves around it with ink on the cuffs
+  px(x - 1, y - 17, 8, 3, c.book); px(x, y - 14, 7, 3, c.book2); px(x - 1, y - 11, 8, 3, c.book);
+  px(x - 1, y - 16, 8, 1, c.bookL); px(x, y - 13, 7, 1, c.bookL); px(x - 1, y - 10, 8, 1, c.bookL);
+  px(x - 3, y - 15, 4, 3, c.robeD); px(x + 6, y - 15, 2, 4, c.robeD); px(x - 3, y - 13, 2, 1, c.ink); px(x + 6, y - 12, 2, 1, c.ink);
+  ell(x, y - 23, 4, 4, c.skin); px(x - 4, y - 25, 2, 6, c.hairD); px(x + 2, y - 24, 2, 3, c.hairD); px(x + 1, y - 23, 1, 1, c.ink);
+  // the crooked pointed cap, tipped to one side
+  px(x - 5, y - 27, 10, 2, c.capD); px(x - 3, y - 30, 6, 3, c.cap); px(x - 1, y - 32, 4, 2, c.cap); px(x + 2, y - 33, 3, 1, c.cap);
+}
+
 /** Anyone else (a captive without a drawing yet): a plain silhouette. */
 function someone(c: Pal, e: Mon, x: number, y: number): void {
   px(x - 4, y - e.h, 8, e.h, c.body ?? STATUE_GREY);
 }
 
-const PEOPLE: Record<string, { pal: Pal; draw: (c: Pal, e: Mon, x: number, y: number, walk: boolean) => void }> = { bruno: { pal: BRUNO, draw: bruno }, tilly: { pal: TILLY, draw: tilly } };
+const PEOPLE: Record<string, { pal: Pal; draw: (c: Pal, e: Mon, x: number, y: number, walk: boolean) => void }> = { bruno: { pal: BRUNO, draw: bruno }, tilly: { pal: TILLY, draw: tilly }, amy: { pal: AMY, draw: amy } };
 
 /** 布鲁诺 or 蒂莉 alive and standing, foot at x, y, facing `face` (the 落星镇 picture, BACKLOG 27). */
 export function drawLitPerson(who: string, x: number, y: number, face: number): boolean {
