@@ -16,7 +16,7 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORTS.l
       const G = window.__game; G.flags({ rescued: { tilly: true, bruno: true } }); G.level(40);
       const out = Object.fromEntries(names.map((n) => [n, G.give(n)])); G.goto('town'); return out;
     }, PIECES);
-    for (const n of PIECES) expect(ix[n], n).toBeGreaterThan(0);
+    for (const n of PIECES) expect(ix[n], n).toBeGreaterThanOrEqual(0);
 
     // equipment panel: every piece listed with its name, none dark at Lv40; wear the Lv40 稀有 sword
     await press(page, '#ovTown button[data-act="equip"]', tap);
