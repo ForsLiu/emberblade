@@ -8,9 +8,12 @@ import { collectErrors, departTo, newMobilePage, openGame, press, SHOTS, VIEWPOR
 // 1. 王道关 (BACKLOG 107): 出发 → 王道关; the auto-fighter clears it; at 雷纳德's outstretched hand the desktop and
 //    portrait runs hold back, the landscape run strikes on; the first clear teaches this branch's Lv20 skill; once he
 //    falls the auto-fighter stops and real arrow keys walk the hero past him (d6.waited / d6.struck) into the door; the result's real button goes back to 落星镇 and 皮普 points to 星塔.
+// 2. 星塔 (BACKLOG 109): below Lv25, 王道关 once more by the real buttons; then 星塔: the auto-fighter lights 艾米 and
+//    interrupts 倒转; the first clear teaches this branch's Lv25 skill; back in 落星镇 艾米 stands at the guild door, 玛格 is away (town.d7).
 const FIXTURE = JSON.parse(fs.readFileSync('tests/fixtures/ch1end.json', 'utf8'));
 // SPEC M4 验收: desktop 灵阵师, landscape 剑圣, portrait 血刃 (the other way round from M3.6)
 const SKILL = { blood: 'bloodRush', rune: 'requiem', saint: 'rift' } as const;
+const SKILL2 = { blood: 'bloodLink', rune: 'deathKnight', saint: 'flurry' } as const; // 星塔 (BACKLOG 109)
 const MAX_LOCK = 3;
 
 const st = (page: Page) => page.evaluate(() => window.__game.state());
@@ -35,7 +38,7 @@ const recordLines = (page: Page) => page.evaluate(() => {
 const lines = (page: Page) => page.evaluate(() => (window as unknown as { __lines: string[] }).__lines);
 
 for (const [tag, vp, mobile, branch, strike] of [['d', VIEWPORTS.desktop, false, 'rune', false], ['l', VIEWPORTS.landscape, true, 'saint', true], ['p', VIEWPORTS.portrait, true, 'blood', false]] as const) {
-  test(`${tag}: chapter 2 from the 第一章结尾 save — 王道关 (${branch}, ${strike ? 'strikes' : 'holds back at'} the hand)`, async ({ browser }) => {
+  test(`${tag}: chapter 2 from the 第一章结尾 save — 王道关, 星塔 (${branch}, ${strike ? 'strikes' : 'holds back at'} the hand)`, async ({ browser }) => {
     test.setTimeout(600_000);
     const { ctx, page } = mobile ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
     const errors = collectErrors(page, `${tag} `);
@@ -82,6 +85,37 @@ for (const [tag, vp, mobile, branch, strike] of [['d', VIEWPORTS.desktop, false,
     await press(page, '#rNext', mobile);
     await expect(page.locator('#ovTown')).toHaveClass(/show/);
     await expect.poll(async () => (await st(page)).town?.guide.key).toBe('town.d6');
+
+    // 2. 星塔 (BACKLOG 109): Lv25 first; if not there yet, 王道关 again with the real buttons (once at most)
+    if ((await page.evaluate(() => window.__game.save.lv)) < 25) {
+      await departTo(page, 5, mobile);
+      await page.evaluate(() => window.__game.auto(true, { style: 'fast', story: true }));
+      await expect.poll(async () => (await st(page)).mode, { timeout: 300_000, intervals: [500] }).toBe('result');
+      await page.evaluate(() => window.__game.auto(false));
+      await press(page, '#rNext', mobile);
+      await expect(page.locator('#ovTown')).toHaveClass(/show/);
+    }
+    expect(await page.evaluate(() => window.__game.save.lv)).toBeGreaterThanOrEqual(25);
+    await departTo(page, 6, mobile);
+    expect((await st(page)).dungeon).toBe(6);
+    // every run lights 艾米 (the bot knocks on grey statues) and interrupts 倒转 when it can
+    await page.evaluate(() => window.__game.auto(true, { style: 'fast', story: true }));
+    await expect.poll(async () => (await st(page)).mode, { timeout: 300_000, intervals: [500] }).toBe('result');
+    await page.evaluate(() => window.__game.auto(false));
+    await page.screenshot({ path: `${SHOTS}/${tag}_full2_tower_result.png` });
+    const s2 = await page.evaluate(() => window.__game.stats()), save2 = await page.evaluate(() => window.__game.save);
+    expect(save2.cleared).toBe(7);
+    expect(save2.flags.rescued.amy).toBe(true);
+    expect((s2.learned as { k: string }[]).map((l) => l.k)).toContain(SKILL2[branch]);
+    expect(s2.maxLock, `maxLock ${s2.maxLock}`).toBeLessThanOrEqual(MAX_LOCK);
+    const said2 = await lines(page);
+    for (const k of ['d7.amy', 'd7.engine', 'd7.yield', 'd7.reply']) expect(said2, k).toContain(k);
+    await press(page, '#rNext', mobile);
+    await expect(page.locator('#ovTown')).toHaveClass(/show/);
+    await expect.poll(async () => (await st(page)).town?.guide.key).toBe('town.d7');
+    const folk = ((await st(page)).town?.people ?? []).map((p: { id: string }) => p.id);
+    expect(folk).toContain('amy'); expect(folk).not.toContain('mag');
+    await page.screenshot({ path: `${SHOTS}/${tag}_full2_tower_town.png` });
     expect(errors).toEqual([]);
     await ctx.close();
   });
