@@ -32,6 +32,8 @@ export const WAYS = ['direct', 'dot', 'pct', 'cost', 'transfer'] as const;
 export const WAY = z.enum(WAYS);
 export const moveFields = {
   name: z.string(), dur: num, cancel: num,
+  /** The skill bar's short name where the first two characters mislead (docs/STORY.md 技能栏上的简称); else the first two. */
+  abbr: z.string().min(1).max(2).optional(),
   /** Every move that deals damage writes it (tests/unit/damage.test.ts); 后跳 and the placeholders do not. */
   type: DMG_TYPE.optional(),
   /** How it takes HP off (BACKLOG 68): checked against its fields in tests/unit/ways.test.ts. */

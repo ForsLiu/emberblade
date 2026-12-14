@@ -7,7 +7,7 @@ import type { BranchId, SkillKey } from '../logic/data';
 import { BRANCH_IDS } from '../logic/data';
 import { game, save, W, writeSave } from '../logic/state';
 import { knows, learned } from '../logic/absorb';
-import { skillIds, skillSpec } from '../logic/branch';
+import { barName, skillIds, skillSpec } from '../logic/branch';
 import { barNow, dropSkill } from '../logic/skillbar';
 import { skillLv } from '../logic/level';
 import { fromLine } from '../logic/skillInfo';
@@ -29,7 +29,7 @@ function renderBar(): void {
     const d = el('div', '', 'skSlot'); d.dataset.slot = String(i);
     d.append(el('small', B.labels[i] ?? ''));
     if (on) {
-      const nm = el('span', String(sk.name).slice(0, 2)); nm.dataset.tip = k; d.append(nm);
+      const nm = el('span', barName(k)); nm.dataset.tip = k; d.append(nm);
       d.dataset.drag = k; if (!knows(k)) d.classList.add('lvlow');
     } else { d.classList.add('empty'); d.append(el('span', TXT.skillsPanel.empty)); }
     box.append(d);

@@ -16,7 +16,7 @@ import type { SkillKey } from '../logic/data';
 import type { Hero } from '../logic/types';
 import { heroLv, maxLv, need, skillLv } from '../logic/level';
 import { heroName } from '../logic/story';
-import { branchName, skillSpec } from '../logic/branch';
+import { barName, branchName, skillSpec } from '../logic/branch';
 import { drawCircleHud, drawPossessHud } from './rune';
 import { castable } from '../logic/possess';
 import { drawChainHud } from './saint';
@@ -93,6 +93,12 @@ const cellW = (i: number): number => (i >= 12 ? WIDE : CELL);
  * bottom left and the cooldown seconds bottom right under a night-blue cover; an empty cell is only a frame; below the
  * skill's level it is dimmed with Lv in the corner.
  */
+/** The desktop skill bar's left edge and top in view px (the 训练场's skill card keeps clear of it, M4). */
+export function barBox(): { left: number; top: number } {
+  const B = W.D.skillbar, rowW = (r: number[]) => r.reduce((w, i) => w + cellW(i), 0) + GAP * (r.length - 1);
+  return { left: view.w - EDGE - Math.max(...B.rows.map(rowW)), top: view.top + VH - EDGE - CELL - (B.rows.length - 1) * (CELL + GAP) };
+}
+
 function drawSkillBar(hero: Hero): void {
   const B = W.D.skillbar, bar = barNow(), rowW = (r: number[]) => r.reduce((w, i) => w + cellW(i), 0) + GAP * (r.length - 1);
   B.rows.forEach((row, ri) => {
@@ -111,7 +117,7 @@ function skillCell(hero: Hero, i: number, k: SkillKey | null, x: number, y: numb
   hudInfo.keyRects[k] = { x: view.left + x * view.css, y: view.topPx + y * view.css, w: w * view.css, h: CELL * view.css }; // the skill info's hover (BACKLOG 77)
   frame(x, y, w, low ? '#3a3344' : lack ? '#7a3030' : '#8a7444');
   T(label, x + 1.5, y + 3.5, 3.8, low ? '#8f8296' : '#ffb347', 'left', 900);
-  T(String(sk.name).slice(0, 2), x + w / 2, y + 10, 5.5, lack ? '#8f8296' : '#efe6d8', 'center', 800);
+  T(barName(k), x + w / 2, y + 10, 5.5, lack ? '#8f8296' : '#efe6d8', 'center', 800);
   if (low) { T(fill(TXT.level.lv, { 等级: skillLv(k) }), x + w - 1.5, y + 17, 3.8, '#8f8296', 'right', 800); hudInfo.lvKeys.push(k); return; }
   // the cost bottom left: MP in blue; a skill paid in HP shows the HP it takes in red instead of MP 0, both when it takes both (BACKLOG 76)
   const hp = hpCost(hero, k), mpT = sk.mp || !hp ? String(sk.mp) : '', hpT = hp ? String(hp) : '';

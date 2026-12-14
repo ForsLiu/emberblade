@@ -34,6 +34,8 @@ export const branchData = (): BranchData | null => (save.branch ? W.D.branches[s
 
 /** The data of skill `k`, or undefined when there is no such skill. */
 export const skillSpec = (k: SkillKey): SkillSpec | undefined => (isSkillKey(k) ? W.D.skills[k] : undefined);
+/** What the skill bar, the touch keys and the skill page's slots write (docs/STORY.md 技能栏上的简称): `abbr`, else the first two characters. */
+export const barName = (k: SkillKey): string => { const sk = skillSpec(k); return sk ? sk.abbr ?? String(sk.name).slice(0, 2) : ''; };
 
 /**
  * The branch the hero looks like: the save's, except in the 训练场, where trying a master lends their skills and

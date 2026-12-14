@@ -13,4 +13,6 @@ export const ui = {
   subReturn: 'ovTitle',
   /** The page of touch skill keys shown (`skillbar.pages`, BACKLOG 84). */
   padPage: 0,
+  /** The page shown before the 训练场 turned to a lent skill's page (M4), null when it did not; walking away turns back to it. */
+  padBack: null as number | null,
 };

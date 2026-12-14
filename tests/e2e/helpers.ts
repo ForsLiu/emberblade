@@ -224,7 +224,8 @@ export async function leaveTrain(page: Page, shot = ''): Promise<void> {
  * after the change of outfit real arrow keys walk into the door again: back to 落星镇, or on to the gate scene after
  * 黄铜大厅's first clear (`then` 'gate', BACKLOG 89). `shot`: screenshot name prefix.
  */
-export async function pickMaster(page: Page, branch: 'blood' | 'rune' | 'saint', tap: boolean, shot = '', then: 'town' | 'gate' = 'town'): Promise<void> {
+/** `beforeLeave` runs after the change of outfit, before walking out of the door (the gate starts a new run's stats, M4). */
+export async function pickMaster(page: Page, branch: 'blood' | 'rune' | 'saint', tap: boolean, shot = '', then: 'town' | 'gate' = 'town', beforeLeave?: () => Promise<void>): Promise<void> {
   const press = (sel: string) => (tap ? page.tap(sel) : page.click(sel));
   await expect.poll(async () => !!(await trainSt(page))).toBe(true);
   await page.keyboard.down('ArrowRight');
@@ -241,6 +242,7 @@ export async function pickMaster(page: Page, branch: 'blood' | 'rune' | 'saint',
   if (shot) { await page.waitForTimeout(350); await page.screenshot({ path: `${SHOTS}/${shot}_pick_change.png` }); }
   await expect.poll(async () => (await trainSt(page)).lock, { timeout: 5_000 }).toBe(0);
   if (shot) { await page.waitForTimeout(300); await page.screenshot({ path: `${SHOTS}/${shot}_pick_after.png` }); }
+  if (beforeLeave) await beforeLeave();
   await page.keyboard.down('ArrowRight');
   if (then === 'town') await expect(page.locator('#ovTown')).toHaveClass(/show/, { timeout: 30_000 });
   else await expect.poll(() => page.evaluate(() => !!window.__game.state().gate), { timeout: 30_000 }).toBe(true);

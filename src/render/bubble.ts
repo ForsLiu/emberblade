@@ -2,10 +2,11 @@
 // speaker's head, its tail pointing down at them; the hero's bubble has a starlight-gold border. Drawn at screen
 // resolution so the text stays sharp; the font is never smaller than MIN_CSS CSS px on any screen.
 import { DARK_GOLD, VH } from '../logic/consts';
-import { game } from '../logic/state';
+import { game, W } from '../logic/state';
 import { clamp } from '../logic/util';
 import { curBubble } from '../logic/bubbles';
 import { cx, S, view } from './screen';
+import { drawMasterMini } from './train';
 
 const FONT = '"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif';
 /** docs/ART.md: 深靛 fill; 星光金 border for the hero (the hero's mark); white text. */
@@ -16,7 +17,9 @@ const BASE = 7, MIN_CSS = 12.5, PAD = 4, TAIL = 5;
 const HEAD_GAP = 10;
 
 /** The bubble on screen (for tests): line key, speaker, text, box and font size in CSS px. */
-export const bubbleInfo = { cur: null as null | { key: string; who: string; text: string; x: number; y: number; w: number; h: number; fontCss: number } };
+export const bubbleInfo = { cur: null as null | { key: string; who: string; text: string; x: number; y: number; w: number; h: number; fontCss: number; side: -1 | 0 | 1 } };
+/** Off view (the 训练场, BACKLOG 102): the outward arrow's width, the likeness's side and the gaps between them, logical px. */
+const ARROW = 4, PIC = 12, GAP = 2;
 
 /** Splits the text into one line per sentence, then breaks lines wider than `maxW` (canvas px) between characters. */
 function wrap(text: string, maxW: number): string[] {
@@ -29,26 +32,45 @@ function wrap(text: string, maxW: number): string[] {
   return out;
 }
 
-/** Draws a bubble with `text` whose tail points at `ax, ay` (view coordinates); `a` is its opacity. */
-function drawBox(key: string, who: string, text: string, ax: number, ay: number, a: number): void {
+/**
+ * Draws a bubble with `text` whose tail points at `ax, ay` (view coordinates); `a` is its opacity. `side` −1 / 1: the
+ * speaker is off the left / right of the view (the 训练场): the box keeps to that edge, a small arrow points out past it
+ * and the speaker's 12 px likeness (`pic`) sits beside the arrow, in place of the tail.
+ */
+function drawBox(key: string, who: string, text: string, ax: number, ay: number, a: number, side: -1 | 0 | 1 = 0, pic = ''): void {
   const size = Math.max(BASE, MIN_CSS / view.css), fs = size * S;
   cx.font = '700 ' + fs + 'px ' + FONT; cx.textBaseline = 'middle'; cx.textAlign = 'left';
   const lines = wrap(text, Math.min(view.w - 16, 200) * S - PAD * 2 * S);
   const lh = size * 1.35, tw = Math.max(...lines.map((l) => cx.measureText(l).width)) / S;
   const w = tw + PAD * 2, h = lines.length * lh + PAD * 2;
-  const x = clamp(ax - w / 2, 3, view.w - 3 - w), y = clamp(ay - TAIL - h, view.top + 2, view.top + VH - h - 2);
+  const aside = ARROW + GAP + PIC + GAP + 2, y = clamp(ay - TAIL - h, view.top + 2, view.top + VH - h - 2);
+  const x = side < 0 ? 2 + aside : side > 0 ? view.w - 2 - aside - w : clamp(ax - w / 2, 3, view.w - 3 - w);
   const border = who === 'hero' ? STAR_GOLD : DARK_GOLD;
   cx.globalAlpha = a;
   const tx = clamp(ax, x + 5, x + w - 5), ty = y + h, tipY = Math.max(ty + 1, Math.min(ay, ty + TAIL));
   // border, then fill (the tail is a small triangle under the box)
   cx.fillStyle = border; cx.fillRect((x - 1) * S, (y - 1) * S, (w + 2) * S, (h + 2) * S);
-  cx.beginPath(); cx.moveTo((tx - 4) * S, ty * S); cx.lineTo(tx * S, (tipY + 1) * S); cx.lineTo((tx + 4) * S, ty * S); cx.closePath(); cx.fill();
+  if (!side) { cx.beginPath(); cx.moveTo((tx - 4) * S, ty * S); cx.lineTo(tx * S, (tipY + 1) * S); cx.lineTo((tx + 4) * S, ty * S); cx.closePath(); cx.fill(); }
+  else offView(side, side < 0 ? x - 1 : x + w + 1, y + h / 2, border, pic);
   cx.fillStyle = INDIGO; cx.fillRect(x * S, y * S, w * S, h * S);
-  cx.beginPath(); cx.moveTo((tx - 3) * S, (ty - 0.5) * S); cx.lineTo(tx * S, tipY * S); cx.lineTo((tx + 3) * S, (ty - 0.5) * S); cx.closePath(); cx.fill();
+  if (!side) { cx.beginPath(); cx.moveTo((tx - 3) * S, (ty - 0.5) * S); cx.lineTo(tx * S, tipY * S); cx.lineTo((tx + 3) * S, (ty - 0.5) * S); cx.closePath(); cx.fill(); }
   cx.fillStyle = TEXT;
   lines.forEach((l, i) => cx.fillText(l, (x + PAD) * S, (y + PAD + lh * (i + 0.5)) * S));
   cx.globalAlpha = 1;
-  bubbleInfo.cur = { key, who, text, x: view.left + x * view.css, y: view.topPx + y * view.css, w: w * view.css, h: h * view.css, fontCss: size * view.css };
+  bubbleInfo.cur = { key, who, text, x: view.left + x * view.css, y: view.topPx + y * view.css, w: w * view.css, h: h * view.css, fontCss: size * view.css, side };
+}
+
+/**
+ * Off-view bubble's side pieces, from the box's outer edge `ex` outward: the speaker's likeness in a small dark-gold framed
+ * square, then the arrow pointing off the view (both centred on `my`).
+ */
+function offView(side: -1 | 1, ex: number, my: number, col: string, pic: string): void {
+  const px0 = side < 0 ? ex - GAP - PIC : ex + GAP, py = Math.round(my - PIC / 2);
+  cx.fillStyle = col; cx.fillRect((px0 - 1) * S, (py - 1) * S, (PIC + 2) * S, (PIC + 2) * S);
+  cx.fillStyle = INDIGO; cx.fillRect(px0 * S, py * S, PIC * S, PIC * S);
+  if (pic) drawMasterMini(cx, pic, px0, py, PIC, S, side < 0 ? 1 : -1); // facing the box
+  const ax = side < 0 ? px0 - 1 - GAP : px0 + PIC + 1 + GAP, tip = ax + side * ARROW;
+  cx.fillStyle = col; cx.beginPath(); cx.moveTo(ax * S, (my - 3) * S); cx.lineTo(tip * S, my * S); cx.lineTo(ax * S, (my + 3) * S); cx.closePath(); cx.fill();
 }
 
 /** Draws the current bubble over its speaker; `cam` is the world camera used for this frame. */
@@ -58,7 +80,10 @@ export function drawBubble(cam: number): void {
   const e = b.ent;
   // anchor: just above the speaker's head, in view coordinates (the portrait view is cropped at x0, under a HUD strip)
   const ax = e.x - cam - view.x0, ay = view.top + e.y - e.z - e.h - HEAD_GAP;
-  drawBox(b.key, b.who, b.text, ax, ay, clamp(Math.min(b.t / 0.15, (b.dur - b.t) / 0.2), 0, 1));
+  // in the 训练场 a speaker off the view keeps their bubble at that edge with an arrow and their likeness (BACKLOG 102)
+  const side = game.train && e !== W.hero ? (ax < 0 ? -1 : ax > view.w ? 1 : 0) : 0;
+  const pic = side ? (e as { prop?: { who?: string } }).prop?.who ?? '' : '';
+  drawBox(b.key, b.who, b.text, ax, ay, clamp(Math.min(b.t / 0.15, (b.dur - b.t) / 0.2), 0, 1), side, pic);
 }
 
 /** The 落星镇 guide bubble (BACKLOG 27): stays up while the town is shown; `at` is the speaker's head in buffer px. */

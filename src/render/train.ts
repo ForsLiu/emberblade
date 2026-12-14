@@ -150,3 +150,15 @@ export function drawMasterCard(ctx: CanvasRenderingContext2D, who: string, w: nu
   ctx.clearRect(0, 0, w, h);
   const d = MASTERS[who]; if (d) drawTo(ctx, () => d(w / 2, h - 3));
 }
+
+/**
+ * A master's small likeness (BACKLOG 102, docs/ART.md: the 训练场's speaker out of view): head and shoulders at half size
+ * in a `size` × `size` box at `x, y` of `ctx`, whose scale is `k` canvas px a logical px, facing `face`. False for someone who is not a master.
+ */
+export function drawMasterMini(ctx: CanvasRenderingContext2D, who: string, x: number, y: number, size: number, k: number, face: 1 | -1): boolean {
+  const d = MASTERS[who]; if (!d) return false;
+  ctx.save(); ctx.beginPath(); ctx.rect(x * k, y * k, size * k, size * k); ctx.clip();
+  ctx.translate((x + size / 2) * k, (y + 26) * k); ctx.scale(face * k / 2, k / 2);
+  drawTo(ctx, () => d(0, 0)); ctx.restore();
+  return true;
+}

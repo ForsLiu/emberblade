@@ -10,7 +10,7 @@ import { collectErrors, cutInvitation, departTo, keepInvitation, leaveTrain, new
 // 拜师 panel); 发条矿场 opens with no branch; 黄铜大厅's first clear at Lv 20 leads to the 训练场 (乌尔夫: m36.ready), the
 // door opens 拜师, after picking the door leads to the gate scene. Below Lv 20 there the gate comes first, then one replay
 // of 黄铜大厅 with the real buttons and 拜师 from 落星镇's 训练场 button. Before 拜师 the three skills the levels teach (裂骨斩,
-// 冰魂阵, 拔刀术) were each used; 拜师 at Lv 20–21. The 训练场 leg counts in the maxLock checks as before.
+// 冰魂阵, 拔刀术) were each used; 拜师 at Lv 20–21. The 训练场 leg is read before its door and has the change of outfit in maxLock.
 // BACKLOG 74 — the M3.5 gate (SPEC “M3.5 验收·自动”, first item) on top of the M3 run below: below a dungeon's entry
 // level the real buttons replay the highest open one, at most once per dungeon; back in 落星镇 after every trip the real
 // equipment panel puts on the best piece per slot (highest 档位, then grade, then enhance; at least one slot other than
@@ -35,6 +35,8 @@ import { collectErrors, cutInvitation, departTo, keepInvitation, leaveTrain, new
 const EIGHT = ['hock', 'bruno', 'tilly', 'harold', 'finn', 'lyra', 'grin', 'toby'];
 const SKILLS = ['rise', 'arc', 'meteor', 'spin']; // 挑天斩, 弧光斩, 坠星斩, 旋刃 (data/skills.json; by id since BACKLOG 83)
 const MAX_LOCK = 3;
+/** The 训练场 leg after 拜师 has the 0.8 s change of outfit in its maxLock (`train.lock`; BACKLOG 102). */
+const PICK_LOCK = 0.7;
 /** The six basic branch skills (the levels' three, BACKLOG 85; the star cores' three, BACKLOG 86): each used before 拜师 (SPEC M3.6 验收). */
 const BASIC_SKILLS = ['cleave', 'iceCircle', 'draw', 'drain', 'fireCircle', 'slash'];
 /** Per branch: its two basic skills and the skill its master gives (data/skills.json `school`, `from.master`). */
@@ -59,8 +61,10 @@ const snap = (page: Page) => page.evaluate(() => {
 interface Leg { where: string; lit: number; litWho: string[]; maxLock: number; lvUps: number; uses: Record<string, number>; learned: string[] }
 
 /** Reads this run's stats at the result panel (or the gate): who was lit, the longest lock, the skill uses. */
-async function leg(page: Page, where: string): Promise<Leg> {
+async function leg(page: Page, where: string, minLock = 0): Promise<Leg> {
   const s = await page.evaluate(() => window.__game.stats());
+  // the 训练场 leg: the change of outfit (`train.lock` 0.8 s) is in it (BACKLOG 102)
+  if (minLock) expect(s.maxLock, `${where}: maxLock ${s.maxLock} has the change of outfit`).toBeGreaterThanOrEqual(minLock);
   const uses: Record<string, number> = {};
   for (const [k, m] of Object.entries(s.moves as Record<string, { uses: number }>)) uses[k] = m.uses;
   expect(s.maxLock, `${where}: maxLock ${s.maxLock}`).toBeLessThanOrEqual(MAX_LOCK);
@@ -447,8 +451,8 @@ for (const { tag, vp, tap, seed, name, sit, letter, branch } of RUNS) {
     let lvPick = lvAt5;
     if (lvAt5 >= 20) {
       await expect.poll(() => page.evaluate(() => window.__game.save.flags.seen), { timeout: 10_000 }).toContain('m36.ready');
-      await pickMaster(page, branch, tap, `${tag}_full`, 'gate');
-      legs.push(await leg(page, '训练场（拜师）'));
+      // read before the door: the gate starts a new run's stats (M3.6 this read the gate's and saw maxLock 0, BACKLOG 102)
+      await pickMaster(page, branch, tap, `${tag}_full`, 'gate', async () => { legs.push(await leg(page, '训练场（拜师）', PICK_LOCK)); });
     }
 
     // 镇门「请帖」: real keys walk up; real attacks cut the letter down, or a real jump under it keeps it
@@ -479,8 +483,7 @@ for (const { tag, vp, tap, seed, name, sit, letter, branch } of RUNS) {
       await expect(page.locator('#ovTown')).toHaveClass(/show/);
       lvPick = (await st(page)).lv;
       await press('#bTrain');
-      await pickMaster(page, branch, tap, `${tag}_full`, 'town');
-      legs.push(await leg(page, '训练场（拜师）'));
+      await pickMaster(page, branch, tap, `${tag}_full`, 'town', async () => { legs.push(await leg(page, '训练场（拜师）', PICK_LOCK)); });
       await expect(page.locator('#bTrain')).toBeHidden();
     }
     expect(lvPick, 'Lv at 拜师').toBeGreaterThanOrEqual(LV_PICK[0]);

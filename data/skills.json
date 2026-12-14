@@ -70,7 +70,7 @@
     "bot": {"above": 0.5, "crowd": 3, "range": 130}
   },
   "bloodRush": {
-    "name": "饮血突进", "desc": "向前突进，冲过的敌人各挨一下。", "school": "blood", "cat": "sword", "from": {"ch2": "王道关"}, "lv": 20, "type": "phys", "ways": ["direct"],
+    "name": "饮血突进", "abbr": "突进", "desc": "向前突进，冲过的敌人各挨一下。", "school": "blood", "cat": "sword", "from": {"ch2": "王道关"}, "lv": 20, "type": "phys", "ways": ["direct"],
     "mp": 30,
     "cd": 6,
     "dur": 0.45,
@@ -236,7 +236,7 @@
     "bot": {"reach": 120}
   },
   "slash": {
-    "name": "剑气斩", "desc": "斩出一道直线剑光，飞得比弧光斩远。", "school": "saint", "cat": "sword", "from": {"core": "baul"}, "lv": 17, "type": "phys", "ways": ["direct"],
+    "name": "剑气斩", "abbr": "气斩", "desc": "斩出一道直线剑光，飞得比弧光斩远。", "school": "saint", "cat": "sword", "from": {"core": "baul"}, "lv": 17, "type": "phys", "ways": ["direct"],
     "mp": 30, "cd": 4, "dur": 0.36, "cancel": 0.24, "armor": false, "inv": null,
     "wave": {"t": 0.1, "mult": 2.4, "speed": 520, "range": 420, "depth": 10, "top": 40, "knock": 70, "stun": 0.45, "pierce": false},
     "bot": {"from": 120, "to": 420}
