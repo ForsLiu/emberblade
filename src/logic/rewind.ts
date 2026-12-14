@@ -2,7 +2,7 @@
 // spot lit, a heavy hit interrupts it as usual); if it comes off he gets back all the HP he lost in the last `back` s
 // (only his HP and his look go back: he never moves, docs/PILLARS.md 怪物不逃跑). The first time it comes off on a first
 // clear he says his `rewindLine`. Interrupted, nothing comes back and the sand spills on the floor. It hurts no one.
-import { game, W, save } from './state';
+import { game, W, save, sfx } from './state';
 import { say } from './bubbles';
 import { burst } from './fx';
 import { rnd } from './util';
@@ -45,7 +45,7 @@ export function rewindNow(e: Mon, A: BossAttack): void {
   // what was recorded since then is no longer what he has: the history starts again from here
   e.hpLog = [[e.rwT ?? 0, e.hp]];
   for (let i = 0; i < 16; i++) W.parts.push({ t: 'spark', x: e.x + rnd(-12, 12), y: e.y, z: rnd(2, 30), vx: rnd(-20, 20), vz: rnd(60, 140), life: 0.6, max: 0.6, size: rnd(1, 3), col: i % 3 ? SAND_BLUE : SAND_VIOLET, g: -40 });
-  e.rewinds = (e.rewinds ?? 0) + 1;
+  e.rewinds = (e.rewinds ?? 0) + 1; sfx('skill');
   const line = bossOf(e).rewindLine;
   if (line && !e.rwSaid && !e.shade && !game.dojo && game.dungeon >= save.cleared) { e.rwSaid = true; say(line, e); }
 }

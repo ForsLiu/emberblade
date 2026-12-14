@@ -48,6 +48,7 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORT
       for (const m of G.ents) if (m.kind !== 'prop') { m.x = 1000; m.hp = 1e9; m.maxHp = 1e9; m.cd = 99; }
       h.x = s.x - 26; h.y = s.y; h.face = 1;
     });
+    await page.waitForTimeout(1500); // the room's name banner goes, for the picture
     await page.screenshot({ path: `${SHOTS}/${tag}_109_amy_grey.png` });
     await expect.poll(async () => { await attack(page, mobile); await page.waitForTimeout(350); return page.evaluate(() => !!window.__game.save.flags.rescued.amy); }, { timeout: 15_000 }).toBe(true);
     await expect.poll(() => bubbleKey(page), { timeout: 5000 }).toBe('d7.amy');
@@ -99,6 +100,8 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORT
     await expect.poll(() => page.evaluate(() => window.__game.state().skills.includes('bloodLink')), { timeout: 15_000 }).toBe(true);
     await page.waitForTimeout(3500); // the skill card goes
     expect(await page.evaluate(() => window.__game.game.boss.end)).toBe('sit');
+    await page.evaluate(() => { const G = window.__game, h = G.hero; h.x = G.game.boss.x - 70; }); // step aside for the picture
+    await page.waitForTimeout(100);
     await page.screenshot({ path: `${SHOTS}/${tag}_109_sit.png` });
 
     // through the door with the real key; the result's real button back to 落星镇
