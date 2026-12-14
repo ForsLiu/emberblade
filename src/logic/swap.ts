@@ -3,7 +3,7 @@
 // and the cooldown starts; it counts as a different skill for 连斩心得. Pressing 换剑 again, `panel.open` s of real time
 // without a pick, or picking the weapon in hand: the panel shuts, nothing changes, no cooldown.
 import { game, sfx, W } from './state';
-import { inp } from './input';
+import { BUF_T, inp } from './input';
 import { isSkillKey, skillSpec } from './branch';
 import { cdOf } from './pace';
 import { recordUse, branchTally } from './stats';
@@ -38,7 +38,7 @@ export function weaponAt(code: string): WeaponId | null {
 
 /** 换剑 is the fresh press in the input buffer: the hero is busy and the panel opens when the move lets it (logic/hero.ts). */
 function swapBuffered(): boolean {
-  const b = inp.buf; return !!b && isSkillKey(b) && !!skillSpec(b)?.panel && !!heroWeapon() && game.atime - inp.bufT < 0.3;
+  const b = inp.buf; return !!b && isSkillKey(b) && !!skillSpec(b)?.panel && !!heroWeapon() && game.atime - inp.bufT < BUF_T;
 }
 /**
  * A select key (W A S D or an arrow, ui/controls.ts) went down. With the panel open it picks; with 换剑 waiting in the input

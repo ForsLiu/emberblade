@@ -5,7 +5,7 @@
 // basic look); every number comes from data/skills.json `charge` and `release`.
 import { inert, STEP } from './consts';
 import { game, W, sfx } from './state';
-import { inp } from './input';
+import { BUF_T, inp } from './input';
 import { burst, note } from './fx';
 import { TXT } from './text';
 import { hitTarget } from './combat';
@@ -75,7 +75,7 @@ export function chargeStep(h: Hero, dt: number): { move: DrawMove; k: SkillKey }
   const sk = skillSpec(D.k), C = chargeOf(D.k); if (!sk || !C) { D.on = false; h.state = 'idle'; return null; }
   h.vx = 0; h.vy = 0; if (inp.ax) h.face = inp.ax > 0 ? 1 : -1;
   h.cds[D.k] = D.cd;
-  const b = inp.buf; if (C.store && b === C.store && game.atime - inp.bufT < 0.3) { inp.buf = null; store(h, C.store as SkillKey); }
+  const b = inp.buf; if (C.store && b === C.store && game.atime - inp.bufT < BUF_T) { inp.buf = null; store(h, C.store as SkillKey); }
   const up = D.goal === null ? !inp.held[D.k] : D.p >= D.goal;
   if (up || D.over >= C.over) return { move: release(h, sk, C), k: D.k };
   if (D.p < 1) {

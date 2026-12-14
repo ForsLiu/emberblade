@@ -5,7 +5,7 @@ import { game, W, sfx, hooks } from './state';
 import { clamp } from './util';
 import { roomX } from './physics';
 import { STEP } from './consts';
-import { inp } from './input';
+import { BUF_T, inp } from './input';
 import { dust, note, slashFx } from './fx';
 import { meleeHits } from './combat';
 import { doSlam } from './projectiles';
@@ -66,7 +66,7 @@ function trySkill(h: Hero, k: SkillKey): boolean {
 }
 /** Acts on a fresh buffered press while free (idle, walking or running). */
 function heroAct(h: Hero): boolean {
-  const b = inp.buf; if (!b || game.atime - inp.bufT > 0.3) return false;
+  const b = inp.buf; if (!b || game.atime - inp.bufT > BUF_T) return false;
   if (b === 'atk') { inp.buf = null; startAtk(h); return true; }
   if (b === 'jump') { inp.buf = null; doJump(h); return true; }
   if (b === 'back' || b === 'roll') { if (h.backCd > 0) return false; evade(h, b); return true; }
@@ -75,7 +75,7 @@ function heroAct(h: Hero): boolean {
 }
 /** Inside a move's cancel window: skills, back-step and jump cancel; attack continues the chain. */
 function heroCancel(h: Hero): void {
-  const D = W.D, b = inp.buf, fresh = !!b && game.atime - inp.bufT < 0.3, k = h.mkey;
+  const D = W.D, b = inp.buf, fresh = !!b && game.atime - inp.bufT < BUF_T, k = h.mkey;
   if (fresh && isSkillKey(b!) && b !== k && k !== 'back' && k !== 'roll') { if (trySkill(h, b as SkillKey)) return; }
   if (fresh && (b === 'back' || b === 'roll') && !['back', 'roll', 'meteor', 'spin'].includes(k!) && h.z <= 0 && h.backCd <= 0) { evade(h, b); return; }
   if (fresh && b === 'jump' && h.z <= 0 && ['atk1', 'atk2', 'atk3', 'rise', 'arc'].includes(k!)) { inp.buf = null; doJump(h); return; }
@@ -168,7 +168,7 @@ export function updateHero(h: Hero, dt: number): void {
     case 'jump': {
       if (inp.ax) { h.jvx = clamp(h.jvx + inp.ax * 300 * dt, -H.run, H.run); h.face = inp.ax > 0 ? 1 : -1; }
       h.vx = h.jvx; h.vy = h.jvy * 0.8;
-      const b = inp.buf; if (b === 'atk' && !h.airAtk && game.atime - inp.bufT < 0.3) { inp.buf = null; h.airAtk = true; startMove(h, W.D.moves.air, 'air'); sfx('swing'); }
+      const b = inp.buf; if (b === 'atk' && !h.airAtk && game.atime - inp.bufT < BUF_T) { inp.buf = null; h.airAtk = true; startMove(h, W.D.moves.air, 'air'); sfx('swing'); }
       break;
     }
     case 'move': runMove(h, dt); break;
