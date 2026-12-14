@@ -38,8 +38,8 @@ export function startMove(e: Hero, d: MoveSpec | undefined, key: string): void {
   if (e === W.hero) d = bigMove(turnsMove(weaponMove(key, d)), rangeK(key)); // 剑圣 (BACKLOG 92): the weapon in hand changes the attack chain; 轮斩's turns (BACKLOG 96); skill range (BACKLOG 67)
   if (e === W.hero && key !== 'back' && inp.ax) e.face = inp.ax > 0 ? 1 : -1; // 前滚翻 turns too: it rolls the way held
   // movement speed makes walking and running faster (docs/GROWTH.md), not the slide a move starts with: the speed carried
-  // in from a walk is the plain one (as a jump's), so at +1000 % a skill does not slide past the enemy in front (BACKLOG 100)
-  if (e === W.hero && e.z <= 0) { const k = walkK(heroSpeeds()); e.vx /= k; e.vy /= k; }
+  // in from a walk or run (not a move's leftover lunge) is the plain one (as a jump's), so at +1000 % a skill does not slide past the enemy in front (BACKLOG 100)
+  if (e === W.hero && e.z <= 0 && (e.state === 'idle' || e.state === 'walk' || e.state === 'run')) { const k = walkK(heroSpeeds()); e.vx /= k; e.vy /= k; }
   e.state = 'move'; e.move = d; e.mkey = key; e.mt = 0; e.hitDone = new Set(); e.multiT = 0; e.slammed = false; e.waved = false; e.cast++; e.once.clear();
   if (e === W.hero) { recordUse(key); hooks.moveStarted(key); }
   if (d.hop) e.vz = d.hop;
