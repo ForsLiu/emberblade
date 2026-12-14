@@ -3,6 +3,7 @@
 // target with no defense, with the biggest multiplier in the data (裂骨斩's lowHp at almost no HP included); and the
 // hardest boss hit on a hero with no defense. BACKLOG 100 (SPEC M3.6 验收 “三速、范围、伤害的上限”): the M3.6 skills too —
 // 断头台's ×2 on a low target, 拔刀术 at a full charge with the heaviest weapon — and 暴走's "deal more" and 夺血's strength.
+// BACKLOG 105: also with the real Lv40 and Lv30 稀有 +12 sets (chapter two's gear and its fixed affixes).
 import { describe, it, expect, beforeEach } from 'vitest';
 import { clone, DEFAULT_DATA, SLOTS } from '../../src/logic/data';
 import { W, save, newSave } from '../../src/logic/state';
@@ -32,6 +33,10 @@ describe('damage numbers have at most 5 digits (SPEC M3.5 验收)', () => {
     // one made-up Lv50 史诗 per slot (the ring takes its 冷却缩减, which does not touch the number)
     for (const slot of SLOTS) D.equipment.push({ name: `Lv50 ${slot}`, slot, lv: LV, tier: EPIC, ...(slot === 'ring' ? { ring: 'cdr' } : {}), desc: '' } as (typeof D.equipment)[number]);
     const gear = SLOTS.map((slot, i) => ({ id: first + i, lv: slot === 'weapon' ? ENH : 0 }));
+    // BACKLOG 105: the real top sets too — chapter two's Lv40 稀有 +12 (冷却缩减) and Lv30 稀有 +12 (暴击伤害 +3% each)
+    const real = (lv: number): { id: number; lv: number }[] => SLOTS.map((slot) => ({ id: D.equipment.findIndex((e) => e.lv === lv && e.tier === 2 && e.slot === slot), lv: slot === 'weapon' ? ENH : 0 }));
+    const sets = [gear, real(40), real(30)];
+    for (const g of sets.slice(1)) expect(g.every((x) => x.id >= 0 && x.id < first)).toBe(true);
     const B = D.branches as unknown as Record<string, { core: Record<string, unknown> }>;
     // M3.6 (BACKLOG 100): 断头台's `exec` multiplies its own multiplier on a target under half HP; 拔刀术's full charge
     // (`charge.mult` is a pair) times the weapon in hand's `draw.mult`; the weapons' own attack and 剑气斩 multipliers
@@ -48,8 +53,8 @@ describe('damage numbers have at most 5 digits (SPEC M3.5 验收)', () => {
     // 连斩心得 has no cap (BACKLOG 81): one stack for each skill the 剑圣 has (the four base skills and the branch's own)
     const chain = (B.saint.core.chain as { step: number }).step * Object.values(D.skills).filter((s) => s.school === 'common' || s.school === 'saint').length;
     let worst = 0;
-    for (const branch of ['blood', 'rune', 'saint', null] as const) {
-      const s = heroStats({ lv: LV, cls: 'swordsman', branch, gear });
+    for (const g of sets) for (const branch of ['blood', 'rune', 'saint', null] as const) {
+      const s = heroStats({ lv: LV, cls: 'swordsman', branch, gear: g });
       const vuln = (D.status.poison.vuln ?? 0) * faithPower(s.fai); // break cuts defense (BACKLOG 86): the hit below is on 0 defense anyway
       // 暴走 (BACKLOG 90): its "deal more" adds to 血怒's (SPEC M3.6 7.), stronger with 信仰; 夺血's strength (BACKLOG 88)
       const frenzy = frenzyOf(D.skills.frenzy, s.fai)!.dmg, str = 1 + buffOf(D.skills.drain, s.fai).str;

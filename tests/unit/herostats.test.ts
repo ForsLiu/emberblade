@@ -17,8 +17,8 @@ const LV1 = ['守灯人的旧剑', '补丁皮甲', '补丁皮裤', '旧毡帽', 
 
 beforeEach(() => { W.D = clone(DEFAULT_DATA); Object.assign(save, newSave()); game.dojo = null; game.train = null; });
 
-describe('equipment data (SPEC M3.5 7.)', () => {
-  it('the first ten keep their order and names; every piece is in docs/CLASS.md 第一章的装备', () => {
+describe('equipment data (SPEC M3.5 7., M4 3.)', () => {
+  it('the first ten keep their order and names; every piece is in docs/CLASS.md 第一章、第二章的装备', () => {
     expect(E.slice(0, 10).map((e) => e.name)).toEqual(['守灯人的旧剑', '巡夜者长剑', '星铁大剑', '流星雨', '补丁皮甲', '巡夜者斗篷', '晨曦卫士胸甲', '玛格的灯笼坠', '矿工的幸运币', '星屑戒指']);
     const doc = fs.readFileSync('docs/CLASS.md', 'utf8'), at = doc.indexOf('### 第一章的装备（M3.5）'), sec = doc.slice(at, doc.indexOf('\n## ', at));
     expect(at).toBeGreaterThan(0);
@@ -26,7 +26,7 @@ describe('equipment data (SPEC M3.5 7.)', () => {
   });
   it('slots, levels and grades as the table: Lv1 has all nine slots, plain', () => {
     expect(SLOTS.map((s) => E.filter((e) => e.lv === 1 && e.slot === s).map((e) => e.name))).toEqual(LV1.map((n) => [n]));
-    for (const e of E) { expect(SLOTS).toContain(e.slot); expect([1, 5, 10, 15, 20]).toContain(e.lv); expect(e.tier).toBeGreaterThanOrEqual(0); expect(e.tier).toBeLessThanOrEqual(4); }
+    for (const e of E) { expect(SLOTS).toContain(e.slot); expect([1, 5, 10, 15, 20, 25, 30, 35, 40]).toContain(e.lv); expect(e.tier).toBeGreaterThanOrEqual(0); expect(e.tier).toBeLessThanOrEqual(4); }
     expect(E.filter((e) => e.lv === 1).every((e) => e.tier === 0)).toBe(true);
     expect([E[id('玛格的灯笼坠')].slot, E[id('矿工的幸运币')].slot, E[id('星屑戒指')].slot]).toEqual(['necklace', 'bracelet', 'ring']);
     expect([E[id('星屑戒指')].ring, E[id('铜指环')].ring]).toEqual(['range', 'cdr']);
