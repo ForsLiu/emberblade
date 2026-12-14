@@ -13,7 +13,7 @@ import { collectErrors, departTo, newMobilePage, openGame, press, SHOTS, VIEWPOR
 // 3. 审判庭地牢 (BACKLOG 111): below Lv30, 星塔 once more by the real buttons; then 审判庭地牢: in the chapel (room 3) the
 //    auto-fighter is off; the desktop run walks up to the king with real arrow keys and lights him with three real attack
 //    presses, the portrait run walks past him with real arrow keys, the landscape run lets the auto-fighter knock on him; in the
-//    boss room the auto-fighter breaks 处刑斩 from behind, which lets 玛格 go; the first clear teaches this branch's Lv30
+//    boss room the walking auto-fighter breaks 处刑斩 from behind, which lets 玛格 go; the first clear teaches this branch's Lv30
 //    skill; back in 落星镇 玛格 is back under the beacon and the king (when lit) sits on the bench by it.
 const FIXTURE = JSON.parse(fs.readFileSync('tests/fixtures/ch1end.json', 'utf8'));
 // SPEC M4 验收: desktop 灵阵师, landscape 剑圣, portrait 血刃 (the other way round from M3.6)
@@ -161,8 +161,13 @@ for (const [tag, vp, mobile, branch, strike] of [['d', VIEWPORTS.desktop, false,
       await page.keyboard.down('ArrowRight');
       await expect.poll(() => page.evaluate(() => window.__game.game.room), { timeout: 30_000 }).toBe(3);
       await page.keyboard.up('ArrowRight');
-      await page.evaluate(() => window.__game.auto(true, { style: 'fast', story: true }));
     }
+    // the boss room: the walking bot (SPEC M4 自动战斗: it goes round behind him and breaks 处刑斩; the fast one, with this
+    // gear, often beat him before he swung it once)
+    await page.evaluate(() => new Promise<void>((done) => {
+      const G = window.__game, check = () => { if (G.game.room === 3) { G.auto(true, { style: 'walk', story: true }); done(); } else requestAnimationFrame(check); };
+      check();
+    }));
     await expect.poll(async () => (await st(page)).mode, { timeout: 360_000, intervals: [500] }).toBe('result');
     await page.evaluate(() => window.__game.auto(false));
     await page.screenshot({ path: `${SHOTS}/${tag}_full2_crypt_result.png` });
