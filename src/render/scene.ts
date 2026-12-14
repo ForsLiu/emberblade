@@ -33,6 +33,7 @@ import { drawDojoBG } from './dojo';
 import { drawPickRing, drawTrainBG, drawTrainSign } from './train';
 import { gateLook } from '../logic/gate';
 import { flyLift } from '../logic/fx';
+import { drawOrb } from './mobs5';
 import { ui } from '../ui/uiState';
 
 function drawEnt(e: Actor, cam: number): void {
@@ -68,6 +69,7 @@ function drawProj(p: Proj, cam: number): void {
   // a 火枪劫匪 bullet: an orange streak at muzzle height, trailing behind it
   else if (p.k === 'shot') { const sy = p.y - 21; px(p.vx > 0 ? sx - 10 : sx, sy, 10, 1, '#ffb347'); px(sx - 1, sy - 1, 2, 2, LAMP_ORANGE); }
   else if (p.k === 'cart') drawCartProj(p, sx);
+  else if (p.k === 'orb') drawOrb(p, sx);
   else if (p.k === 'bomb' && p.ball) drawBall(p, sx, Math.round(p.y - p.z));
   else if (p.k === 'bomb' && p.keg) drawKeg(p, sx, Math.round(p.y - p.z));
   else if (p.k === 'bomb' && p.rock) drawRock(p, sx, Math.round(p.y - p.z));
@@ -134,7 +136,7 @@ export function render(): void {
   drawFloorFx(cam); drawRoar(cam); drawTake(cam); // 暴走's roar (BACKLOG 90), 降灵's take (BACKLOG 91)
   const all: (Actor | Item)[] = W.ents.slice(); if (hero) all.push(hero); for (const it of W.items) all.push(it);
   for (const o of all) if (!('prop' in o && o.prop && (o.state === 'kept' || o.prop.kind === 'letter' && o.z > 0))) shadow(o, cam); // the letter: no shadow up on the pole, none once kept
-  for (const p of W.projs) if (p.k === 'bomb') shadow({ x: p.x, y: p.y, z: p.z, w: 8 }, cam);
+  for (const p of W.projs) if (p.k === 'bomb' || p.k === 'orb') shadow({ x: p.x, y: p.y, z: p.z, w: 8 }, cam); // the orb's shadow shows the row it flies along (BACKLOG 108)
   const list: (Actor | Item | Proj)[] = (all as (Actor | Item | Proj)[]).concat(W.projs.filter((p) => p.k !== 'ring')).sort((a, b) => a.y - b.y);
   for (const o of list) { if ('isItem' in o) drawItem(o, cam); else if ('isProj' in o) drawProj(o, cam); else drawEnt(o, cam); }
   drawKnight(cam); // 亡骑召唤's knight (BACKLOG 95): see-through, over the crowd

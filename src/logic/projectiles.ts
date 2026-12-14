@@ -10,6 +10,7 @@ import type { AttackData, BossAttack, SlamSpec, WaveSpec } from './data';
 import { blastZone, inEllipse, inLane, rollerPath, shotLane, smashX } from './zones';
 import { moveTag } from './stats';
 import { STAR } from './draw';
+import { updateOrb, updateRewind } from './mobs5';
 import { bigOf, bigWave } from './pace';
 import { isElite } from './status';
 import type { Actor, BombProj, CartProj, Facing, Mon, RingProj, ShotProj, WaveLook, WaveProj } from './types';
@@ -163,6 +164,8 @@ export function updateProjs(dt: number): void {
       if (p.z <= 0) { p.dead = true; explode(p); }
     } else if (p.k === 'shot') updateShot(p, dt);
     else if (p.k === 'cart') updateCart(p, dt);
+    else if (p.k === 'orb') updateOrb(p, dt);
+    else if (p.k === 'rewind') updateRewind(p);
     else if (p.k === 'ring') {
       const max = p.A.radius ?? 0; p.r = Math.min(max, p.r + (p.A.speed ?? 0) * dt);
       updateRing(p);

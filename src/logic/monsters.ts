@@ -1,4 +1,4 @@
-// Monster AI (slime, skeleton, imp; bandits and wolves in ./bandits, 失控发条兵 and 星骸魔像 in ./clockGolem, 夜蝠, 石像鬼 and 晨曦卫兵 in ./mobs4, bosses in ./boss), shared monster states and crowd separation.
+// Monster AI (slime, skeleton, imp; bandits and wolves in ./bandits, 失控发条兵 and 星骸魔像 in ./clockGolem, 夜蝠, 石像鬼 and 晨曦卫兵 in ./mobs4, 星塔傀儡 and 时之残影 in ./mobs5, bosses in ./boss), shared monster states and crowd separation.
 import { G, LAMP_ORANGE, type MobKind, type MonKind } from './consts';
 import { updateProp } from './props';
 import { W, sfx } from './state';
@@ -8,6 +8,7 @@ import { go, makeMon } from './combat';
 import { bandit, gunner, isLiving, lungeHit, swingStates, updateYield, wolf } from './bandits';
 import { clock, golem, scatterGears } from './clockGolem';
 import { bat, gargoyle, guard } from './mobs4';
+import { construct, echo } from './mobs5';
 import { smashBomb, throwBomb } from './projectiles';
 import { bossAI, pushBack } from './boss';
 import { updateFallen } from './bossEnd';
@@ -63,7 +64,7 @@ const AI: Record<MonKind, (e: Mon, dt: number) => void> = {
     else if (e.state === 'smash') { e.vx = 0; e.vy = 0; if (!e.hitDone && e.st >= S.wind) { e.hitDone = true; smashBomb(e, S); } if (e.st > S.wind + S.recover) { go(e, 'idle'); e.cd = cdOf(S); } }
     else go(e, 'idle');
   },
-  bandit, gunner, wolf, clock, golem, bat, gargoyle, guard,
+  bandit, gunner, wolf, clock, golem, bat, gargoyle, guard, construct, echo,
   boss: bossAI,
   /** The training post (BACKLOG 24) stands still and never hits back. */
   dummy() {},

@@ -25,6 +25,8 @@ export const AttackData = z.object({
   jitter: z.tuple([num, num]).optional(), speed: opt, time: opt, vz: opt, wall: opt, every: z.number().positive().optional(),
   /** A magic attack: the hero's magic defense applies (BACKLOG 62, SPEC M3.5 3.; default physical). */
   mag: z.boolean().optional(),
+  /** 时之残影's 倒放 (BACKLOG 108): the same box strikes again where the first strike was, this many s after it. */
+  again: opt,
 });
 export const MonsterData = z.object({ name: z.string(), hp: num, atk: num, speed: num, gold: z.tuple([num, num]),
   /** How close it walks up to the hero (px); imp: it walks only when farther than `walkFrom`. */

@@ -48,6 +48,7 @@ describe('attack data (BACKLOG 19)', () => {
       'bandit.club:melee', 'gunner.shot:line', 'gunner.butt:melee', 'wolf.pounce:melee',
       'clock.drill:melee', 'golem.slam:sweep', 'golem.rock:projectile',
       'bat.bite:melee', 'gargoyle.claw:melee', 'gargoyle.horn:line', 'guard.spear:melee', 'guard.shove:melee',
+      'construct.orb:projectile', 'construct.punch:melee', 'echo.rewind:melee',
       'hawk.sweep:sweep', 'hawk.thrust:melee', 'hawk.spin:sweep', 'hawk.fog:area',
       'buck.maul:sweep', 'buck.keg:projectile', 'buck.bigkeg:screen', 'buck.kegs3:projectile',
       'harold.punch:melee', 'harold.beam:line', 'harold.bars:area', 'harold.ring:screen',
@@ -83,8 +84,9 @@ describe('attack data (BACKLOG 19)', () => {
       const delay = a.delay ?? 0;
       if (a.kind === 'projectile') {
         expect(wind, `${n}: aim before release`).toBeGreaterThanOrEqual(MIN.projectile);
-        // a projectile that bursts on a landing area counts as 远程落点 from the moment it leaves the hand
-        if (a.radius) expect(delay, `${n}: release to blast`).toBeGreaterThanOrEqual(MIN.area);
+        // a projectile that bursts on a landing area counts as 远程落点 from the moment it leaves the hand; one flying
+        // straight along its row (`speed`, 星塔傀儡's orb, BACKLOG 108) is a plain 远程投射物
+        if (a.radius && !a.speed) expect(delay, `${n}: release to blast`).toBeGreaterThanOrEqual(MIN.area);
       } else if (a.kind === 'area') expect(wind + delay, `${n}: wind-up to blast`).toBeGreaterThanOrEqual(MIN.area);
       else expect(wind + delay, n).toBeGreaterThanOrEqual(MIN[a.kind]);
     }

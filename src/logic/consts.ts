@@ -29,8 +29,8 @@ export const ARMOR_RED = '#ff3b2f', ARMOR_YELLOW = '#ffd23f', INV_WHITE = '#ffff
  * 'dummy' is the training post (BACKLOG 24), 'prop' a story prop (BACKLOG 26), 'post' a 修炼场 post (BACKLOG 41, it can
  * hit back): never in a wave, so not in MON_KINDS.
  */
-export type MonKind = 'slime' | 'skeleton' | 'imp' | 'bandit' | 'gunner' | 'wolf' | 'clock' | 'golem' | 'bat' | 'gargoyle' | 'guard' | 'boss' | 'dummy' | 'prop' | 'post';
-export const MON_KINDS: MonKind[] = ['slime', 'skeleton', 'imp', 'bandit', 'gunner', 'wolf', 'clock', 'golem', 'bat', 'gargoyle', 'guard', 'boss'];
+export type MonKind = 'slime' | 'skeleton' | 'imp' | 'bandit' | 'gunner' | 'wolf' | 'clock' | 'golem' | 'bat' | 'gargoyle' | 'guard' | 'construct' | 'echo' | 'boss' | 'dummy' | 'prop' | 'post';
+export const MON_KINDS: MonKind[] = ['slime', 'skeleton', 'imp', 'bandit', 'gunner', 'wolf', 'clock', 'golem', 'bat', 'gargoyle', 'guard', 'construct', 'echo', 'boss'];
 /** The kinds in data/monsters.json (every boss is kind 'boss' with its own entry in data/bosses.json). */
 export type MobKind = Exclude<MonKind, 'boss' | 'dummy' | 'prop' | 'post'>;
 /** Not a foe: the training post and story props never fight, never count for clearing a room and never block anyone. */

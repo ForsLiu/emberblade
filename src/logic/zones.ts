@@ -75,3 +75,18 @@ export function hornPath(e: Mon, A: AttackData): { end: number; lane: Lane } {
   const end = clamp(e.cx + e.cdir * (A.reach ?? 0), ROOM_EDGE, ROOM.w - ROOM_EDGE), tip = end + e.cdir * (A.half ?? 0);
   return { end, lane: { x0: Math.min(e.cx, tip), x1: Math.max(e.cx, tip), y: e.y, depth: A.depth ?? 0 } };
 }
+
+/**
+ * 时之残影's 倒放 (BACKLOG 108): the floor strip under a melee box ([lo, hi] ahead of `a`, `box[2]` px either side of its
+ * row), left where the first strike landed. The warning drawn from the first strike to the second is this strip, and the
+ * second strike hits a hero standing inside it.
+ */
+export function boxLane(a: { x: number; y: number; face: number }, box: readonly number[]): Lane {
+  const lo = a.face > 0 ? a.x + box[0] : a.x - box[1], hi = a.face > 0 ? a.x + box[1] : a.x - box[0];
+  return { x0: lo, x1: hi, y: a.y, depth: box[2] };
+}
+
+/** Where a 星塔傀儡 orb (BACKLOG 108) leaves the crystal (its body edge ahead, `cdir`) and where it is gone: `reach` px out, or the wall. */
+export function orbPath(e: Mon, A: AttackData): { from: number; to: number } {
+  return { from: e.x + e.cdir * e.w / 2, to: clamp(e.x + e.cdir * (A.reach ?? 0), 0, ROOM.w) };
+}

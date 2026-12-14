@@ -25,6 +25,8 @@ function aimLine(L: Lane, cam: number, k: number): void {
 export function drawWarnings(cam: number): void {
   for (const p of W.projs) if (p.k === 'bomb') { const k = clamp(p.t / p.T, 0, 1); ellipse(blastZone(p.tx, p.ty, p.A), cam, 0.3 + 0.15 * k, 0.7 + 0.3 * k); }
   for (const p of W.projs) if (p.k === 'shot' || p.k === 'cart') aimLine(p.lane, cam, 1);
+  // 时之残影's 倒放 (BACKLOG 108): the first strike's box stays on the floor until the same spot is struck again
+  for (const p of W.projs) if (p.k === 'rewind') { aimLine(p.lane, cam, clamp(p.t / p.T, 0, 1)); g.globalAlpha = 0.8; g.strokeStyle = RED; g.lineWidth = 1; g.strokeRect(p.lane.x0 - cam + 0.5, p.lane.y - p.lane.depth + 0.5, p.lane.x1 - p.lane.x0 - 1, p.lane.depth * 2 - 1); g.globalAlpha = 1; }
   for (const e of W.ents) {
     // a 火枪劫匪's aim line from the moment it raises the gun (the direction is locked then) until it fires
     if (e.kind === 'gunner' && e.state === 'aim' && !e.hitDone && !e.dead) { const A = W.D.monsters.gunner.attacks.shot; aimLine(shotLane(e, A), cam, clamp(e.st / A.wind, 0, 1)); }
