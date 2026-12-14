@@ -60,13 +60,14 @@ describe('attack data (BACKLOG 19)', () => {
       'baul.volley:projectile', 'baul.ram:line', 'baul.barrage:screen',
       'reynard.shove:melee', 'reynard.charge:line', 'reynard.lamp:line', 'reynard.wall:line',
       'cyrus.orb:projectile', 'cyrus.hands:area', 'cyrus.rewind:self', 'cyrus.ring:screen',
+      'victor.cleave:sweep', 'victor.chain:line', 'victor.execute:screen', 'victor.dive:line', 'victor.burst:screen',
       'dojo.mob:melee', 'dojo.elite:melee', 'dojo.boss:sweep',
     ]);
   });
 
   it('every boss move has an executor (logic/boss.ts EXEC) and each dungeon names a boss in data/bosses.json', () => {
     for (const [id, name, a] of bossMoves()) expect(EXEC[a.do], `${id}.${name}: do ${a.do}`).toBeDefined();
-    expect(DEFAULT_DATA.dungeons.map((d) => d.boss)).toEqual(['hawk', 'buck', 'harold', 'foreman', 'baul', 'reynard', 'cyrus']);
+    expect(DEFAULT_DATA.dungeons.map((d) => d.boss)).toEqual(['hawk', 'buck', 'harold', 'foreman', 'baul', 'reynard', 'cyrus', 'victor']);
   });
 
   it('slowed (BACKLOG 45; the most layers short of freezing, BACKLOG 86) wind-ups only get longer and stay above the PILLARS minimum, on small monsters, elites and bosses', () => {
@@ -269,6 +270,8 @@ const EFFECT: Partial<Record<BossAttack['do'], (b: Mon) => boolean>> = {
   marks: (b) => b.mk.some((m) => m.done),
   // the cart leaves from behind the boss when the wind-up ends
   roller: () => W.projs.some((p) => p.k === 'cart'),
+  // 维克多's chain leaves his hand when the wind-up ends (BACKLOG 111)
+  chain: () => W.projs.some((p) => p.k === 'chain'),
 };
 
 describe('boss ground warnings come early enough (BACKLOG 22)', () => {
@@ -392,16 +395,18 @@ describe('boss moves match their art card (BACKLOG 22)', () => {
 
 describe('boss card rules (SPEC M2 验收·首领数据, BACKLOG 39)', () => {
   // 老霍克, 巴克 and 哈罗德 at least four moves, 大工头 and 鲍尔 at least three; each with one rage move and at least one sig
-  const MIN_MOVES: Record<string, number> = { hawk: 4, buck: 4, harold: 4, foreman: 3, baul: 3, reynard: 4, cyrus: 4 };
+  const MIN_MOVES: Record<string, number> = { hawk: 4, buck: 4, harold: 4, foreman: 3, baul: 3, reynard: 4, cyrus: 4, victor: 5 };
+  /** Rage-only moves: one each, 维克多 two (夜罚者's 夜翼俯冲 and 罪匣开, SPEC M4 7.). */
+  const RAGE_MOVES: Record<string, number> = { victor: 2 };
 
-  it('every boss: card, at least one signature move, enough moves, exactly one rage move', () => {
+  it('every boss: card, at least one signature move, enough moves, exactly one rage move (维克多 two)', () => {
     expect(Object.keys(DEFAULT_DATA.bosses).sort()).toEqual(Object.keys(MIN_MOVES).sort());
     for (const [id, b] of Object.entries(DEFAULT_DATA.bosses) as [string, BossData][]) {
       const moves = Object.values(b.attacks);
       expect(b.card, `${id} card`).toBe(true);
       expect(moves.filter((a) => a.sig).length, `${id} sig`).toBeGreaterThanOrEqual(1);
       expect(moves.length, `${id} moves`).toBeGreaterThanOrEqual(MIN_MOVES[id]);
-      expect(moves.filter((a) => a.rage).length, `${id} rage`).toBe(1);
+      expect(moves.filter((a) => a.rage).length, `${id} rage`).toBe(RAGE_MOVES[id] ?? 1);
     }
   });
 

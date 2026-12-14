@@ -8,7 +8,8 @@ import { W, sfx } from './state';
 import { banner, dbgBox, dust, shake } from './fx';
 import { boxHit, go, hitTarget, meleeHits } from './combat';
 import { bossRing, lobKegs, rollCart } from './projectiles';
-import { beamLane, chargeEnd, chargeLane, inLane, ringZone, rollerPath, type Ellipse, type Lane } from './zones';
+import { beamLane, chargeEnd, chargeLane, inLane, ringZone, rollerPath, shotLane, type Ellipse, type Lane } from './zones';
+import { executeFall, formStep, startExecute, startForm, throwBossChain } from './victor';
 import { markZone, marksAct, placeMarks } from './marks';
 import { bossOf } from './rooms';
 import { approach, cdOf } from './walk';
@@ -97,10 +98,15 @@ export const EXEC: Partial<Record<BossAttack['do'], Exec>> = {
   marks: {
     wind(e, A, w) {
       e.vx = 0; e.vy = 0;
-      if (!e.hitDone) { e.hitDone = true; e.mk = placeMarks(e, A); }
+      // 处刑斩 (BACKLOG 111): he turns where he stands, the open strip behind him is fixed; one blade fall for the whole floor
+      if (!e.hitDone) { e.hitDone = true; if (A.safeBack) { startExecute(e, A); e.mk = [{ x: e.x, y: e.y, at: A.delay ?? 0, done: false }]; } else e.mk = placeMarks(e, A); }
       if (e.st > w) go(e, 'act');
     },
-    act(e, A) { e.vx = 0; e.vy = 0; marksAct(e, A, () => recover(e, A)); },
+    act(e, A) {
+      e.vx = 0; e.vy = 0;
+      if (A.safeBack) { const m = e.mk[0]; if (m && !m.done && e.st >= m.at) { m.done = true; executeFall(e, A); } if (!m || m.done) recover(e, A); return; }
+      marksAct(e, A, () => recover(e, A));
+    },
   },
   /** A slow magic orb along its row (赛勒斯's 星弹, BACKLOG 109): the hand raised through the wind-up, then the orb flies (logic/mobs5.ts). */
   orb: {
@@ -109,6 +115,10 @@ export const EXEC: Partial<Record<BossAttack['do'], Exec>> = {
   /** 赛勒斯's 倒转 (BACKLOG 109): the hourglass turns through the wind-up; uninterrupted, the HP lost lately comes back (logic/rewind.ts). */
   rewind: {
     wind(e, A, w) { e.vx = 0; e.vy = 0; if (e.st > w) { rewindNow(e, A); recover(e, A); } },
+  },
+  /** 维克多's 锁链 (BACKLOG 111): the aim band drawn through the wind-up (`cdir`), then the chain flies along it (logic/victor.ts). */
+  chain: {
+    wind(e, A, w) { e.vx = 0; e.vy = 0; if (e.st > w) { throwBossChain(e, A); recover(e, A); } },
   },
 };
 
@@ -119,6 +129,8 @@ export const windLeft = (e: Mon): number => { const A = bossMove(e); return e.st
 
 /** A `marks` spot still to go off: its ground ellipse and how close it is (0 when the wind-up starts, 1 when it goes off). */
 export interface MarkWarning { z: Ellipse; k: number }
+/** A `safeBack` move (处刑斩, BACKLOG 111): the floor is hit everywhere but the open strip `safe` [x0, x1]; `k` as for a spot. */
+export interface FloorWarning { safe: [number, number]; k: number }
 
 /**
  * The ground warning a boss shows now (render/warnings.ts draws it): a charge's aim line through its wind-up, a beam's
@@ -127,9 +139,11 @@ export interface MarkWarning { z: Ellipse; k: number }
  * shock-ring reach through its wind-up, the spots of a `marks` move from the start of the wind-up until each goes off;
  * null when none. Shapes come from logic/zones.ts and logic/marks.ts, the same as the hit checks.
  */
-export function bossWarning(e: Mon): { lane: Lane; fire?: boolean } | { ring: Ellipse } | { marks: MarkWarning[] } | null {
+export function bossWarning(e: Mon): { lane: Lane; fire?: boolean } | { ring: Ellipse } | { marks: MarkWarning[] } | { floor: FloorWarning } | null {
   const A = bossMove(e);
   if (!A || e.dead) return null;
+  // 处刑斩 (BACKLOG 111): the whole floor but the open strip behind him, from the first frame of the wind-up until the blade falls
+  if (A.safeBack && e.safe && (e.state === 'wind' || (e.state === 'act' && e.mk.some((m) => !m.done)))) return { floor: { safe: e.safe, k: e.state === 'wind' ? Math.min(1, e.st / (windOf(e, A) || 1)) : 1 } };
   if (A.do === 'beam' && (e.state === 'wind' || e.state === 'act')) return { lane: beamLane(e, A), fire: e.state === 'act' };
   if (A.do === 'marks' && (e.state === 'wind' || e.state === 'act') && e.mk.length) {
     const w = windOf(e, A), since = e.state === 'wind' ? e.st : w + e.st;
@@ -138,6 +152,7 @@ export function bossWarning(e: Mon): { lane: Lane; fire?: boolean } | { ring: El
   }
   if (e.state !== 'wind') return null;
   if (A.do === 'dash') return { lane: chargeLane(e, A) };
+  if (A.do === 'chain') return { lane: shotLane(e, A) };
   if (A.do === 'ring') return { ring: ringZone(e.x, e.y, A) };
   if (A.do === 'roller') return { lane: rollerPath(e, A).lane };
   return null;
@@ -164,18 +179,19 @@ export function bossAI(e: Mon, dt: number): void {
   const h = W.hero!, dx = h.x - e.x, M = bossOf(e), rage = rageOn(e), sp = M.speed * (rage ? M.rageSpeed : 1);
   if (pauseStep(e)) return; // 雷纳德's outstretched hand (BACKLOG 107): no moves meanwhile
   // rage waits for a pause due at the same HP to be over (SPEC M4 5.: the hand first, then rage)
-  if (e.phase === 1 && e.hp < e.maxHp * 0.5 && !pauseDue(e)) { e.phase = 2; banner(fmt(TXT.bannerRage, { name: M.name })); sfx('roar'); shake(4); }
+  if (e.phase === 1 && e.hp < e.maxHp * 0.5 && !pauseDue(e)) { e.phase = 2; banner(fmt(TXT.bannerRage, { name: M.name })); sfx('roar'); shake(4); if (startForm(e)) return; } // 维克多 → 夜罚者 (BACKLOG 111)
   switch (e.state) {
     case 'idle': case 'walk': {
       if (e.foe && !e.foe.act) { e.vx = 0; e.vy = 0; e.state = 'idle'; break; } // 修炼场 行动 off (BACKLOG 55): stands and takes hits
       e.face = dx >= 0 ? 1 : -1;
       const k = e.cd <= 0 ? pickMove(e) : null;
-      if (k) { go(e, 'wind'); e.mv = k; recordBossStart(moveTag(e)); if (['dash', 'beam', 'roller', 'orb'].includes(M.attacks[k].do)) e.cdir = e.face; break; }
+      if (k) { go(e, 'wind'); e.mv = k; recordBossStart(moveTag(e)); if (['dash', 'beam', 'roller', 'orb', 'chain'].includes(M.attacks[k].do)) e.cdir = e.face; break; }
       approach(e, M.gap, sp); e.state = (e.vx || e.vy) ? 'walk' : 'idle'; break;
     }
     case 'wind': { const A = bossMove(e); if (!A) { go(e, 'idle'); break; } EXEC[A.do]!.wind(e, A, windOf(e, A), dt); break; }
     case 'act': { const A = bossMove(e), f = A && EXEC[A.do]?.act; if (!A || !f) { go(e, 'idle'); break; } f(e, A, dt); break; }
     case 'recover': e.vx *= 0.8; e.vy = 0; if (e.st > e.rec) { go(e, 'idle'); e.cd = e.atkCd * (rage ? M.rageCd : 1); } break;
+    case 'form': formStep(e); break; // 维克多 changing into 夜罚者 (BACKLOG 111): super armor, no moves
     case 'seated': e.vx = 0; e.vy = 0; e.face = dx >= 0 ? 1 : -1; break; // waits at the table until struck (logic/seat.ts)
     case 'flinch': e.vx *= 0.8; if (e.st > 0.2) go(e, 'idle'); break;
     case 'interrupted':

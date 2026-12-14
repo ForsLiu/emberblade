@@ -40,6 +40,7 @@ import { endTrain, setupTrain, trainData, updateTrain } from './train';
 
 export function nextWave(): void {
   const waves = roomWaves();
+  if (!waves.length && game.cleared) return; // a room with no waves is open from the start (BACKLOG 111)
   if (game.wave === -1) spawnProps((x, y) => makeMon('prop', x, y));
   game.wave++;
   if (game.wave >= waves.length) { roomClear(); return; }
@@ -87,6 +88,8 @@ export function enterRoom(n: number): void {
   Object.assign(h, { x: START_X, vx: 0, vy: 0, face: 1 });
   game.roomStart = { hp: h.hp, mp: h.mp };
   spawnProps((x, y) => makeMon('prop', x, y)); // the room's story props are there from the first frame
+  // a room with no waves (审判庭地牢's 礼拜堂, BACKLOG 111): its door is open from the start, with no banner, sound or post (no hint of any kind)
+  if (!roomWaves().length) Object.assign(game, { wave: 0, cleared: true, doorOpen: true });
 }
 /**
  * 回到落座之前 (BACKLOG 34, the button on 《招牌》): the boss room starts over, the hero at its entrance with the HP and MP

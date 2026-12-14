@@ -87,7 +87,12 @@ const Wave = z.array(WaveEntry).min(1);
 export const PROP_KINDS = ['statue', 'lock', 'seat', 'captive'] as const;
 /** Story flags a lock or a seat can set (state.ts Flags). */
 export const PROP_FLAGS = ['cage_broken', 'sat_down'] as const;
-const Prop = z.object({ room: num.int().min(0), kind: z.enum(PROP_KINDS), x: num, y: num.optional(), who: z.string().optional(), flag: z.enum(PROP_FLAGS).optional(), line: z.string().optional() })
+/**
+ * 审判庭地牢 (BACKLOG 111): a statue may sit on a `throne` (the king, drawn on it) and say several `lines` in order when lit;
+ * a captive may be bound on the `scaffold` (玛格, standing on its deck instead of sitting in a cart).
+ */
+const Prop = z.object({ room: num.int().min(0), kind: z.enum(PROP_KINDS), x: num, y: num.optional(), who: z.string().optional(), flag: z.enum(PROP_FLAGS).optional(), line: z.string().optional(),
+  lines: z.array(z.string()).min(1).optional(), throne: z.boolean().optional(), scaffold: z.boolean().optional() })
   .superRefine((p, ctx) => {
     if ((p.kind === 'statue' || p.kind === 'captive') && !p.who) ctx.addIssue({ code: 'custom', message: `的 ${p.kind} 要写 who（是谁）` });
     if ((p.kind === 'lock' || p.kind === 'seat') && !p.flag) ctx.addIssue({ code: 'custom', message: `的 ${p.kind} 要写 flag（记哪个旗标）` });
@@ -112,10 +117,13 @@ const PropsData = z.object({ hits: num.int().min(1), light: num.min(0), walk: nu
   /** A boss that stays (BACKLOG 107): within this many px of the room's right end the hero has walked past it. */
   passNear: num.min(0), sit: num.min(0), seatDepth: num.min(0), y: num, forge: z.string(), shop: z.string(),
   people: z.record(z.string(), z.tuple([num, num])), hop: num.min(0), hopUp: num.min(0), cartUp: num.min(0), cockpit: z.tuple([num, num]), lock: z.tuple([num, num]), seat: z.tuple([num, num]),
+  /** 审判庭地牢 (BACKLOG 111): the scaffold [w, h] (its deck `deck` px up, where the captive stands) and the king's throne [w, h]. */
+  scaffold: z.tuple([num, num]), deck: num.min(0), throne: z.tuple([num, num]),
   table: z.tuple([num, num]), host: num, wakeCd: num.min(0), behind: z.tuple([num, num]), sayNear: num.min(0), plan: z.tuple([num, num]), planNear: num.min(0) });
 const Dungeon = z.object({
   name: z.string(),
-  rooms: z.array(z.array(Wave).min(1)).min(1),
+  /** Each room's waves; a room may have none (审判庭地牢's 礼拜堂, BACKLOG 111: its door is open on entering), the last (boss) room may not. */
+  rooms: z.array(z.array(Wave)).min(1).refine((r) => !r.length || r[r.length - 1].length > 0, '的最后一间（首领房）要有波次'),
   props: z.array(Prop).optional(),
   /** x of the toppled iron cage drawn behind the boss room (灰烬林, BACKLOG 30). */
   cage: opt,

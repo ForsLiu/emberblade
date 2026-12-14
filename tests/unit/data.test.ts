@@ -50,7 +50,9 @@ describe('checkData / dataIssues', () => {
     expect(checkData(edited({ dungeons: [{ name: '黑泥洼', boss: 'hawk', lv: 1, firstExp: 0 }] }))).toBe('dungeons[0].rooms 没有填，应该是数组 [ ]');
     expect(checkData(edited({ dungeons: [{ name: '黑泥洼', lv: 1, firstExp: 0, rooms: [[[['slime', 1]]]] }] }))).toBe('dungeons[0].boss 没有填，应该是文字');
     expect(room([])).toBe('dungeons[0].rooms 至少要有 1 项');
-    expect(room([[]])).toBe('dungeons[0].rooms[0] 至少要有 1 项');
+    // a room may have no waves (审判庭地牢's 礼拜堂, BACKLOG 111), but not the last (boss) room
+    expect(room([[]])).toBe('dungeons[0].rooms 的最后一间（首领房）要有波次');
+    expect(room([[], [[['slime', 1]]]])).toBe('');
     expect(room([[[]]])).toBe('dungeons[0].rooms[0][0] 至少要有 1 项');
     expect(room([5])).toBe('dungeons[0].rooms[0] 应该是数组 [ ]，现在是 5');
     expect(room([[[['slime', 'two']]]])).toBe('dungeons[0].rooms[0][0][0][1] 应该是数字，现在是 "two"');
@@ -58,11 +60,13 @@ describe('checkData / dataIssues', () => {
     expect(room([[[['slime']]]])).toBe('dungeons[0].rooms[0][0][0] 至少要有 2 项');
   });
 
-  it('every shipped dungeon has 3 rooms, and only the last one has the boss (SPEC M1)', () => {
+  it('every shipped dungeon has 3 rooms, and only the last one has the boss (SPEC M1); 审判庭地牢 has 4, the third with no waves (SPEC M4 7.)', () => {
     for (const d of DEFAULT_DATA.dungeons) {
-      expect(d.rooms.length).toBe(3);
+      const four = d.name === '审判庭地牢';
+      expect(d.rooms.length).toBe(four ? 4 : 3);
       const boss = d.rooms.map((r) => r.some((w) => w.some(([k]) => k === 'boss')));
-      expect(boss).toEqual([false, false, true]);
+      expect(boss).toEqual(four ? [false, false, false, true] : [false, false, true]);
+      expect(d.rooms.map((r) => r.length === 0)).toEqual(four ? [false, false, true, false] : [false, false, false]);
     }
   });
 

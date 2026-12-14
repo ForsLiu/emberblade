@@ -45,6 +45,10 @@ const webVoice: Voice = {
         case 'tin': noise(t, 0.14, 2400, 1700, v, 'bandpass', 12); tone(t, 880, 860, 0.14, v * 0.3, 'square'); break;
         // 艾米 turning pages: a soft paper swish
         case 'page': noise(t, 0.16, 5200, 2400, v, 'bandpass', 2); break;
+        // 玛格 humming at night under the beacon: a soft sine tune
+        case 'hum': tone(t, hz || 392, hz || 392, 0.45, v, 'sine'); break;
+        // the king's evening prayer: a low held note
+        case 'chant': tone(t, hz || 147, (hz || 147) * 0.99, 1.2, v, 'sine'); tone(t, (hz || 147) * 1.5, (hz || 147) * 1.5, 1.0, v * 0.3, 'sine'); break;
         // 托比's drum at the town gate
         case 'drum': tone(t, hz || 110, 48, 0.28, v, 'sine'); noise(t, 0.1, 700, 120, v * 0.6, 'lowpass', 1); break;
       }

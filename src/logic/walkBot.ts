@@ -58,6 +58,8 @@ function zones(boss: Mon | undefined): Zone[] {
     const w = bossWarning(boss);
     if (w && 'lane' in w) out.push({ l: w.lane });
     else if (w && 'ring' in w) out.push({ e: w.ring });
+    // 处刑斩 (BACKLOG 111): the floor on both sides of the open strip, full depth (the way out runs along the room into the strip)
+    else if (w && 'floor' in w) { const [a, b] = w.floor.safe, y = (ROOM.top + ROOM.bot) / 2, depth = (ROOM.bot - ROOM.top) / 2 + 4; out.push({ l: { x0: -40, x1: a, y, depth } }, { l: { x0: b, x1: ROOM.w + 40, y, depth } }); }
     else if (w) for (const m of w.marks) out.push({ e: m.z });
     const A = bossMove(boss);
     if (A?.do === 'dash' && boss.state === 'act') out.push({ l: chargeLane(boss, A) });

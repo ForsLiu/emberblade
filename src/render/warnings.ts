@@ -1,7 +1,7 @@
 // Ground warnings for enemy attacks (BACKLOG 19). Every shape comes from logic/zones.ts, the same functions the hit checks
 // use, so what is drawn is exactly where the attack lands.
 import { W } from '../logic/state';
-import { WARN_RED as RED } from '../logic/consts';
+import { ROOM, ROOM_EDGE, WARN_RED as RED } from '../logic/consts';
 import { clamp } from '../logic/util';
 import { blastZone, shotLane, smashX, type Ellipse, type Lane } from '../logic/zones';
 import { g } from './gfx';
@@ -20,6 +20,16 @@ function ellipse(z: Ellipse, cam: number, fill: number, line: number, width = 1)
 function aimLine(L: Lane, cam: number, k: number): void {
   g.globalAlpha = 0.12 + 0.18 * k; g.fillStyle = RED; g.fillRect(L.x0 - cam, L.y - L.depth, L.x1 - L.x0, L.depth * 2);
   g.globalAlpha = 0.5 + 0.5 * k; g.fillRect(L.x0 - cam, L.y - 0.5, L.x1 - L.x0, 1); g.globalAlpha = 1;
+}
+
+/** The floor a 处刑斩 hits (logic/victor.ts executeFall: everything outside [x0, x1], full depth), brighter as the blade comes. */
+function floorWarning([a, b]: [number, number], k: number, cam: number): void {
+  const d = ROOM.bot - ROOM.top;
+  // a strip pushed against a wall stays open to the wall (no one can stand in the last ROOM_EDGE px; SPEC M4 7.)
+  if (a <= ROOM_EDGE) a = 0; if (b >= ROOM.w - ROOM_EDGE) b = ROOM.w;
+  g.globalAlpha = 0.14 + 0.24 * k; g.fillStyle = RED;
+  g.fillRect(-cam, ROOM.top, a, d); g.fillRect(b - cam, ROOM.top, ROOM.w - b, d);
+  g.globalAlpha = 0.6 + 0.4 * k; g.fillRect(a - cam - 1, ROOM.top, 2, d); g.fillRect(b - cam - 1, ROOM.top, 2, d); g.globalAlpha = 1;
 }
 
 /** Bomb blast areas (thrown: from release; slammed: from the wind-up start; until they go off), 火枪劫匪 aim lines (from the aim to the bullet's end), a boss's charge aim line (`dash`), a cart's strip (`roller`: from the wind-up until the cart hits the wall), a beam's strip (`beam`: red while aimed, the cold cyan beam while it fires), shock-ring reach (`ring`) and ground spots (`marks`). */
@@ -46,6 +56,8 @@ export function drawWarnings(cam: number): void {
       g.globalAlpha = 0.5 + 0.4 * k; g.fillRect(L.x0 - cam, L.y - 0.5, L.x1 - L.x0, 1);
       g.strokeStyle = RED; g.lineWidth = 1; g.strokeRect(L.x0 - cam + 0.5, L.y - L.depth + 0.5, L.x1 - L.x0 - 1, L.depth * 2 - 1); g.globalAlpha = 1;
     } else if (w && 'ring' in w) ellipse(w.ring, cam, blink ? 0.2 : 0.12, blink ? 1 : 0.6, 2);
+    // 处刑斩 (BACKLOG 111): the whole floor red but the open strip behind him, edged in a brighter line on both sides
+    else if (w && 'floor' in w) floorWarning(w.floor.safe, w.floor.k, cam);
     // `marks` spots: the exact circles from the start of the wind-up, brighter as each one's moment comes
     else if (w) for (const m of w.marks) ellipse(m.z, cam, 0.12 + 0.28 * m.k, 0.5 + 0.5 * m.k, m.k > 0.8 ? 2 : 1);
   }
