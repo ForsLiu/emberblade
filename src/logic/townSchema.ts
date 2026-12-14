@@ -7,7 +7,7 @@ import { num } from './schemaBase';
  * [from, to] x, walking speed and how much nearer the viewer his lane is, and the street depth the people stand at.
  */
 /** Voices the 落星镇 ambience can play (BACKLOG 35); the synthesis is in src/townAudio.ts. */
-export const TOWN_VOICES = ['block', 'anvil', 'bell', 'gear', 'lute', 'hand', 'tin', 'drum'] as const;
+export const TOWN_VOICES = ['block', 'anvil', 'bell', 'gear', 'lute', 'hand', 'tin', 'drum', 'page'] as const;
 /**
  * One ambience layer (people.json `town.sound` → this key): a voice played at `beats` (s) of every `every` s cycle,
  * the first cycle `at` s after the sound starts; `notes` are the pitches (Hz) per beat, `vol` the loudness.

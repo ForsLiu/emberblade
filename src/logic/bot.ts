@@ -5,7 +5,8 @@ import { greyStatues, propRules } from './props';
 import { game, W } from './state';
 import { inp, press, type Action } from './input';
 import { random } from './rng';
-import { resetWalkBot, walkStep } from './walkBot';
+import { heavy, mustBreak, resetWalkBot, walkStep } from './walkBot';
+import { breakable } from './combat';
 import { branchPick, rangedPick, randomSkills, storePick } from './branchBot';
 
 export const bot = {
@@ -59,6 +60,8 @@ export function botStep(): void {
     h.x = t.x - 30 * d; h.y = t.y;
   }
   inp.held.atk = true;
+  // 赛勒斯's 倒转 (BACKLOG 109): a heavy hit first, to interrupt it
+  if (free && t.kind === 'boss' && breakable(t) && mustBreak(t)) { heavy(h, h.face); return; }
   // a branch skill by its branch's rules (SPEC M3 10.), otherwise now and then a random learned one (BACKLOG 24)
   const bk = branchPick(h); if (bk) { press(bk); return; }
   if (random() < bot.skillRate) { const ks = randomSkills(); if (ks.length) press(ks[Math.floor(random() * ks.length)] as Action); }

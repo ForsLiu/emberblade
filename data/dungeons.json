@@ -84,5 +84,19 @@
       [[["gargoyle", 2], ["guard", 1]], [["guard", 3], ["bat", 3]], [["golem", 1], ["guard", 2]]],
       [[["boss", 1]]]
     ]
+  },
+  {
+    "name": "星塔",
+    "chapter": 2,
+    "boss": "cyrus",
+    "lv": 25,
+    "firstExp": 7500,
+    "drops": { "tiers": [25, 30] },
+    "props": [{ "room": 1, "kind": "statue", "who": "amy", "x": 640, "line": "d7.amy" }],
+    "rooms": [
+      [[["construct", 2], ["echo", 2]], [["construct", 3]], [["echo", 3], ["bat", 2]]],
+      [[["construct", 2], ["echo", 2]], [["golem", 1], ["construct", 1]], [["echo", 3], ["construct", 1]]],
+      [[["boss", 1]]]
+    ]
   }
 ]

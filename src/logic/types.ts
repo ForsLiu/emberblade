@@ -69,7 +69,7 @@ export interface Mon extends ActorBase {
   bid: string; mv: string;
   /** Boss only: the ground spots of its `marks` move (BACKLOG 28); empty otherwise. */
   mk: Mark[];
-  /** Boss only: a star shade (a dungeon already cleared, BACKLOG 28); after it falls, its end: 'kneel' → 'lit' → 'leave' (lit up), 'yield' → 'flee' (gives up and runs off, BACKLOG 29; 鲍尔 drives off on his throne, BACKLOG 34) or 'shatter'; '' the old dissolve. */
+  /** Boss only: a star shade (a dungeon already cleared, BACKLOG 28); after it falls, its end: 'kneel' → 'lit' → 'leave' (lit up), 'yield' → 'flee' (gives up and runs off, BACKLOG 29; 鲍尔 drives off on his throne, BACKLOG 34), 'bow' → 'stay' (雷纳德, BACKLOG 107), 'sit' (赛勒斯, BACKLOG 109) or 'shatter'; '' the old dissolve. */
   shade: boolean; end: string;
   /** Story prop only (kind 'prop', BACKLOG 26). */
   prop?: PropState;
@@ -90,6 +90,11 @@ export interface Mon extends ActorBase {
    * staying boss: the side the hero was on (0 once its pass line is said).
    */
   pn?: number; pz?: boolean; struck?: boolean; side?: number;
+  /**
+   * 赛勒斯's 倒转 (BACKLOG 109, logic/rewind.ts): its own clock and HP samples [t, hp] over the last seconds, rewinds that
+   * came off, the line said.
+   */
+  rwT?: number; hpLog?: [number, number][]; rewinds?: number; rwSaid?: boolean;
 }
 
 /** A 修炼场 post's settings (BACKLOG 41, logic/dojo.ts): what the panel changes. `hp` null: unlimited HP. */

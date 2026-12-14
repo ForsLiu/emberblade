@@ -11,6 +11,7 @@ import { bat, gargoyle, guard } from './mobs4';
 import { construct, echo } from './mobs5';
 import { smashBomb, throwBomb } from './projectiles';
 import { bossAI, pushBack } from './boss';
+import { trackHp } from './rewind';
 import { updateFallen } from './bossEnd';
 import { approach, cdOf } from './walk';
 import { updatePost } from './dojo';
@@ -82,7 +83,7 @@ export function updateMon(e: Mon, dt: number): void {
   e.anim += kdt; e.st += kdt; if (e.flash > 0) e.flash -= dt; if (e.inv > 0 && e.inv < 90) e.inv -= dt; if (e.cd > 0) e.cd -= kdt;
   if (e.brkCd > 0) e.brkCd -= dt;
   if (e.kind === 'post') { if (k > 0) updatePost(e, kdt); else { e.vx = 0; e.vy = 0; } return; } // a 修炼场 post runs its own states (BACKLOG 41)
-  if (e.kind === 'boss') pushBack(e, dt);
+  if (e.kind === 'boss') { pushBack(e, dt); if (!e.dead) trackHp(e, dt); }
   switch (e.state) {
     case 'spawn':
       e.vx = 0; e.vy = 0;

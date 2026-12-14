@@ -111,8 +111,11 @@ function attack(h: Hero, t: Mon): void {
   if (random() < walkCfg.skillRate) { const ks = randomSkills(), k = ks[Math.floor(random() * ks.length)] as Action; act(k, dir); }
 }
 
+/** A wind-up the bots always try to interrupt: one that lets a captive go (`frees`) or 赛勒斯's 倒转 (BACKLOG 109). */
+export const mustBreak = (b: Mon): boolean => { const A = bossMove(b); return !!A?.frees || A?.do === 'rewind'; };
+
 /** A heavy hit now: 挑天斩 or 坠星斩 when ready and on the bar, otherwise keep the chain going to 重劈. */
-function heavy(h: Hero, dir: number): void {
+export function heavy(h: Hero, dir: number): void {
   const sk = W.D.skills, ok = (k: 'rise' | 'meteor'): boolean => !!sk[k] && knows(k) && inBar(k) && (h.cds[k] ?? 0) <= 0 && h.mp >= sk[k]!.mp;
   if (ok('rise')) act('rise', dir); else if (ok('meteor')) act('meteor', dir); else { inp.ax = h.face === dir ? 0 : dir; inp.held.atk = true; }
 }
@@ -143,12 +146,13 @@ function fightBoss(h: Hero, b: Mon, story: boolean): void {
   if (b.state === 'wind') {
     // a wind-up that lets a captive go when interrupted (大工头's 冲压, BACKLOG 33) is always tried, like a player who knows;
     // others by chance (BACKLOG 83: fullrun's extra trips to free 芬恩 and 莉拉 pushed the level over its range)
-    if (mem.wind !== b || b.st < mem.windSt) { mem.wind = b; mem.tryBreak = !!bossMove(b)?.frees || random() < walkCfg.interrupt; }
+    // 赛勒斯's 倒转 (BACKLOG 109) is always tried too: left alone it winds back his wounds
+    if (mem.wind !== b || b.st < mem.windSt) { mem.wind = b; mem.tryBreak = mustBreak(b) || random() < walkCfg.interrupt; }
     mem.windSt = b.st;
     const inReach = adx < REACH + 8 && Math.abs(dy) < DEPTH + 4;
     if (inReach && breakable(b) && mem.tryBreak) { heavy(h, dir); return; }
     // a captive waits on this one: close in to strike it rather than back off
-    if (breakable(b) && bossMove(b)?.frees) { attack(h, b); return; }
+    if (breakable(b) && mustBreak(b)) { attack(h, b); return; }
     // a throw being wound up from afar lands where the hero stands when it leaves the hand: close in meanwhile (BACKLOG 29)
     if (adx >= 100 && bossMove(b)?.kind === 'projectile') { attack(h, b); return; }
     // too close to a wind-up (closer than 100 px, or than a long attack box reaches, BACKLOG 33): back-step away when
