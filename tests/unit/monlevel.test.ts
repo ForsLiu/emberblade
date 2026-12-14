@@ -61,8 +61,8 @@ describe('bosses', () => {
     for (const [i, d] of W.D.dungeons.entries()) {
       game.dungeon = i; resetRun();
       const B = W.D.bosses[d.boss], b = makeMon('boss', 300, 224);
-      // docs/GROWTH.md 等级和经验: chapter 1 the entry level + 3; 王道关 20 → 24 (BACKLOG 107)
-      expect(B.lv).toBe(d.chapter === 1 ? d.lv + 3 : ({ 王道关: 24 } as Record<string, number>)[d.name]);
+      // docs/GROWTH.md 等级和经验: chapter 1 the entry level + 3; 王道关 20 → 24 (BACKLOG 107), 星塔 25 → 29 (BACKLOG 109)
+      expect(B.lv).toBe(d.chapter === 1 ? d.lv + 3 : ({ 王道关: 24, 星塔: 29 } as Record<string, number>)[d.name]);
       expect([b.lv, b.maxHp, b.hp, b.atk, b.pdef, b.mdef, b.hit]).toEqual([B.lv, B.hp, B.hp, B.atk, monDef(B.lv), monDef(B.lv), monHit(B.lv)]);
     }
     W.D.bosses.hawk.def = 999; game.dungeon = 0; resetRun();

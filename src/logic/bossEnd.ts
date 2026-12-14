@@ -43,6 +43,8 @@ export function bossFell(e: Mon): void {
   else if (game.dungeon < save.cleared) e.end = '';
   else if (B.end === 'light') e.end = 'kneel';
   // 雷纳德 (BACKLOG 107): kneels with his shield down and says his line; the core flies out of his lamp; then he stands and stays
+  // 赛勒斯 (BACKLOG 109): sits down in his spilt sand and says his line, the hero answers; the core flies out of the broken engine; he stays sitting
+  else if (B.sit) { e.end = 'sit'; e.st = 0; dust(e.x - e.face * 20, e.y, 10); sayAll(e, B.endLines); }
   else if (B.stay) { e.end = 'bow'; e.st = 0; dust(e.x + e.face * 20, e.y, 8); sayAll(e, B.endLines); }
   else { e.end = 'yield'; e.st = 0; dust(e.x + e.face * 30, e.y, 8); sayAll(e, B.endLines); if (B.rescues) rescue(B.rescues); }
 }
@@ -68,7 +70,7 @@ function sayAll(e: Mon, keys: string[] | undefined): void {
 }
 
 /** A lit boss is still kneeling, or its lines (and the hero's reply) are still being said: the star core waits (logic/absorb.ts). */
-export const bossSpeaking = (): boolean => W.ents.some((e) => e.kind === 'boss' && (e.end === 'kneel' || e.end === 'yield' || e.end === 'flee' || (e.end === 'lit' && game.talk.length > 0) || (e.end === 'bow' && (e.st < W.D.props.bossKneel || talking(e)))));
+export const bossSpeaking = (): boolean => W.ents.some((e) => e.kind === 'boss' && (e.end === 'kneel' || e.end === 'yield' || e.end === 'flee' || (e.end === 'lit' && game.talk.length > 0) || (e.end === 'bow' && (e.st < W.D.props.bossKneel || talking(e))) || (e.end === 'sit' && (e.st < W.D.props.bossKneel || game.talk.length > 0))));
 
 const talking = (e: Mon): boolean => game.talk.some((b) => b.ent === e);
 
@@ -102,6 +104,7 @@ export function updateFallen(e: Mon, dt: number, make: (x: number, y: number) =>
     case 'flee': e.x += P.flee * dt; if (e.x > ROOM.w + e.w && !talking(e)) { e.remove = true; leftBehind(e, make); } return;
     // a staying boss (BACKLOG 107) gets up once its lines are said and the star core is in the hero, then stands there
     case 'bow': if (e.z <= 0 && e.st >= P.yieldKneel && !talking(e) && !game.absorb) { e.end = 'stay'; e.st = 0; } return;
+    case 'sit': { const h = W.hero; if (h) e.face = h.x >= e.x ? 1 : -1; return; } // sits where he fell, never gets up (BACKLOG 109)
     case 'stay': { const h = W.hero; if (h) e.face = h.x >= e.x ? 1 : -1; stayStep(e); return; }
     case 'shatter': if (e.st >= P.shatter) e.remove = true; return;
     default: if (e.z <= 0 && e.st > 1.8) { dissolve(e); e.remove = true; }

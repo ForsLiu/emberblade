@@ -88,5 +88,5 @@ export function boxLane(a: { x: number; y: number; face: number }, box: readonly
 
 /** Where a 星塔傀儡 orb (BACKLOG 108) leaves the crystal (its body edge ahead, `cdir`) and where it is gone: `reach` px out, or the wall. */
 export function orbPath(e: Mon, A: AttackData): { from: number; to: number } {
-  return { from: e.x + e.cdir * e.w / 2, to: clamp(e.x + e.cdir * (A.reach ?? 0), 0, ROOM.w) };
+  return { from: e.x + e.cdir * (A.muzzle?.[0] ?? e.w / 2), to: clamp(e.x + e.cdir * (A.reach ?? 0), 0, ROOM.w) };
 }

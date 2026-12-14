@@ -14,6 +14,8 @@ import { bossOf } from './rooms';
 import { approach, cdOf } from './walk';
 import { moveTag, recordBossStart } from './stats';
 import { pauseDue, pauseStep } from './bossPause';
+import { fireOrb } from './mobs5';
+import { rewindNow, rewindWorth, spillSand } from './rewind';
 import type { BossAttack } from './data';
 import type { Mon } from './types';
 
@@ -100,6 +102,14 @@ export const EXEC: Partial<Record<BossAttack['do'], Exec>> = {
     },
     act(e, A) { e.vx = 0; e.vy = 0; marksAct(e, A, () => recover(e, A)); },
   },
+  /** A slow magic orb along its row (赛勒斯's 星弹, BACKLOG 109): the hand raised through the wind-up, then the orb flies (logic/mobs5.ts). */
+  orb: {
+    wind(e, A, w) { e.vx = 0; e.vy = 0; if (e.st > w) { fireOrb(e, A); recover(e, A); } },
+  },
+  /** 赛勒斯's 倒转 (BACKLOG 109): the hourglass turns through the wind-up; uninterrupted, the HP lost lately comes back (logic/rewind.ts). */
+  rewind: {
+    wind(e, A, w) { e.vx = 0; e.vy = 0; if (e.st > w) { rewindNow(e, A); recover(e, A); } },
+  },
 };
 
 /** The move the boss is doing (wind-up or attack); undefined when none. */
@@ -142,7 +152,8 @@ function pickMove(e: Mon): string | null {
   // 修炼场 反复放 (BACKLOG 55): that move every time, in reach or not, in rage or not
   const rep = e.foe?.repeat; if (rep) return EXEC[bossOf(e).attacks[rep]?.do] ? rep : null;
   const h = W.hero!, adx = Math.abs(h.x - e.x), ady = Math.abs(h.y - e.y), rage = rageOn(e);
-  const can = Object.entries(bossOf(e).attacks).filter(([, A]) => EXEC[A.do] && (!A.rage || rage) && inReach(A, adx, ady));
+  // 倒转 only when there is something to wind back
+  const can = Object.entries(bossOf(e).attacks).filter(([, A]) => EXEC[A.do] && (!A.rage || rage) && inReach(A, adx, ady) && (A.do !== 'rewind' || rewindWorth(e, A)));
   if (can.length < 2) return can[0]?.[0] ?? null;
   let r = random() * can.reduce((s, [, A]) => s + A.weight, 0);
   for (const [k, A] of can) { r -= A.weight; if (r < 0) return k; }
@@ -159,7 +170,7 @@ export function bossAI(e: Mon, dt: number): void {
       if (e.foe && !e.foe.act) { e.vx = 0; e.vy = 0; e.state = 'idle'; break; } // 修炼场 行动 off (BACKLOG 55): stands and takes hits
       e.face = dx >= 0 ? 1 : -1;
       const k = e.cd <= 0 ? pickMove(e) : null;
-      if (k) { go(e, 'wind'); e.mv = k; recordBossStart(moveTag(e)); if (['dash', 'beam', 'roller'].includes(M.attacks[k].do)) e.cdir = e.face; break; }
+      if (k) { go(e, 'wind'); e.mv = k; recordBossStart(moveTag(e)); if (['dash', 'beam', 'roller', 'orb'].includes(M.attacks[k].do)) e.cdir = e.face; break; }
       approach(e, M.gap, sp); e.state = (e.vx || e.vy) ? 'walk' : 'idle'; break;
     }
     case 'wind': { const A = bossMove(e); if (!A) { go(e, 'idle'); break; } EXEC[A.do]!.wind(e, A, windOf(e, A), dt); break; }
@@ -167,7 +178,10 @@ export function bossAI(e: Mon, dt: number): void {
     case 'recover': e.vx *= 0.8; e.vy = 0; if (e.st > e.rec) { go(e, 'idle'); e.cd = e.atkCd * (rage ? M.rageCd : 1); } break;
     case 'seated': e.vx = 0; e.vy = 0; e.face = dx >= 0 ? 1 : -1; break; // waits at the table until struck (logic/seat.ts)
     case 'flinch': e.vx *= 0.8; if (e.st > 0.2) go(e, 'idle'); break;
-    case 'interrupted': e.vx = 0; e.vy = 0; if (e.st > M.brkStun) { go(e, 'idle'); e.cd = 0.3; } break;
+    case 'interrupted':
+      e.vx = 0; e.vy = 0;
+      if (!e.hitDone && bossMove(e)?.do === 'rewind') { e.hitDone = true; spillSand(e); } // the hourglass jams, its sand spills
+      if (e.st > M.brkStun) { go(e, 'idle'); e.cd = 0.3; } break;
     default: go(e, 'idle');
   }
 }

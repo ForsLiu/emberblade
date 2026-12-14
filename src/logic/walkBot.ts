@@ -32,6 +32,8 @@ export const walkCfg = {
   jumpRate: 0.012, skillRate: 0.02,
   /** How far it walks off a boss holding out its hand (雷纳德, BACKLOG 107) when it holds back (px). */
   holdOff: 200,
+  /** How far beyond an orb's radius it steps out of the orb's row (赛勒斯's 星弹, BACKLOG 109; px). */
+  orbMargin: 6,
 };
 
 const FREE = ['idle', 'walk', 'run'];
@@ -102,6 +104,9 @@ function attack(h: Hero, t: Mon): void {
   // a ranged branch skill on the way in (剑圣, SPEC M3 10.), when already facing the target in its row; not 拔刀术 at a boss:
   // the dash carries the hero past it, out of reach of the next wind-up (BACKLOG 49b: 剑圣 freed 芬恩 and 莉拉 7/20, now 16/20)
   if (FREE.includes(h.state) && h.face === dir && Math.abs(dy) < DEPTH) { const bk = rangedPick(h); if (bk && !(bk === 'draw' && t.kind === 'boss')) { act(bk, dir); return; } }
+  // a boss that shoots along its row (赛勒斯's 星弹, BACKLOG 109): walk in off that row, line up only once inside its shortest range
+  const off = t.kind === 'boss' ? offRow(t, adx) : 0;
+  if (off) { steer(dx, dy + off, adx > 120); return; }
   if (adx > 120) { steer(dx, dy, true); if (Math.abs(dy) < DEPTH && adx < 150) act('atk', dir); return; }
   if (adx > REACH - 10 || Math.abs(dy) > DEPTH - 4) { steer(dx - dir * (REACH - 16), dy); if (adx < REACH && Math.abs(dy) < DEPTH) inp.held.atk = true; return; }
   if (FREE.includes(h.state) && h.face !== dir) inp.ax = dir;
@@ -111,8 +116,11 @@ function attack(h: Hero, t: Mon): void {
   if (random() < walkCfg.skillRate) { const ks = randomSkills(), k = ks[Math.floor(random() * ks.length)] as Action; act(k, dir); }
 }
 
+/** A wind-up the bots always try to interrupt: one that lets a captive go (`frees`) or 赛勒斯's 倒转 (BACKLOG 109). */
+export const mustBreak = (b: Mon): boolean => { const A = bossMove(b); return !!A?.frees || A?.do === 'rewind'; };
+
 /** A heavy hit now: 挑天斩 or 坠星斩 when ready and on the bar, otherwise keep the chain going to 重劈. */
-function heavy(h: Hero, dir: number): void {
+export function heavy(h: Hero, dir: number): void {
   const sk = W.D.skills, ok = (k: 'rise' | 'meteor'): boolean => !!sk[k] && knows(k) && inBar(k) && (h.cds[k] ?? 0) <= 0 && h.mp >= sk[k]!.mp;
   if (ok('rise')) act('rise', dir); else if (ok('meteor')) act('meteor', dir); else { inp.ax = h.face === dir ? 0 : dir; inp.held.atk = true; }
 }
@@ -122,6 +130,30 @@ function throwInside(b: Mon): number {
   let r = Infinity;
   for (const A of Object.values(W.D.bosses[b.bid]?.attacks ?? {})) if (A.kind === 'projectile' && !A.rage && A.minReach) r = Math.min(r, A.minReach - walkCfg.insideMargin);
   return r;
+}
+
+/**
+ * 赛勒斯's 星弹 (BACKLOG 109): it flies along the row he stands in. While one is wound up, or flies toward the hero, the
+ * bot steps out of that row (up or down, whichever side the hero is already on, if there is room) by the orb's radius
+ * and a margin, like a player sidestepping it; true while it does.
+ */
+function offRow(b: Mon, adx: number): number {
+  const O = Object.values(W.D.bosses[b.bid]?.attacks ?? {}).find((A) => A.do === 'orb');
+  if (!O || adx < (O.minReach ?? 0) - walkCfg.orbMargin) return 0;
+  const need = (O.radius ?? 0) + walkCfg.orbMargin + 2, h = W.hero!;
+  return (h.y <= b.y && b.y - need > ROOM.top + 1) || b.y + need >= ROOM.bot - 1 ? -need : need;
+}
+
+function orbDodge(h: Hero, b: Mon): boolean {
+  const A = bossMove(b);
+  let row: number | null = null, r = 0;
+  if (b.state === 'wind' && A?.do === 'orb') { row = b.y; r = A.radius ?? 0; }
+  for (const p of W.projs) if (p.k === 'orb' && !p.dead && sign(h.x - p.x) === sign(p.vx)) { row = p.y; r = p.A.radius ?? 0; }
+  const need = r + walkCfg.orbMargin;
+  if (row === null || Math.abs(h.y - row) >= need) return false;
+  const upOk = row - need > ROOM.top + 1, downOk = row + need < ROOM.bot - 1, up = (h.y < row && upOk) || !downOk;
+  steer(0, (up ? row - need - 2 : row + need + 2) - h.y);
+  return true;
 }
 
 function fightBoss(h: Hero, b: Mon, story: boolean): void {
@@ -136,6 +168,7 @@ function fightBoss(h: Hero, b: Mon, story: boolean): void {
     if (Math.abs(d) < walkCfg.holdOff) steer((wall ? -dir : dir) * 100, 0, true);
     return;
   }
+  if (orbDodge(h, b)) return; // 星弹 (BACKLOG 109)
   const open = ['recover', 'flinch', 'interrupted'].includes(b.state);
   if (b.state === 'idle' && mem.lastBossState === 'recover' && adx < REACH + 20) mem.greedy = random() < walkCfg.greed;
   if (b.state === 'wind' || b.state === 'act') mem.greedy = mem.greedy && b.state === 'wind' && mem.wind === b;
@@ -143,12 +176,13 @@ function fightBoss(h: Hero, b: Mon, story: boolean): void {
   if (b.state === 'wind') {
     // a wind-up that lets a captive go when interrupted (大工头's 冲压, BACKLOG 33) is always tried, like a player who knows;
     // others by chance (BACKLOG 83: fullrun's extra trips to free 芬恩 and 莉拉 pushed the level over its range)
-    if (mem.wind !== b || b.st < mem.windSt) { mem.wind = b; mem.tryBreak = !!bossMove(b)?.frees || random() < walkCfg.interrupt; }
+    // 赛勒斯's 倒转 (BACKLOG 109) is always tried too: left alone it winds back his wounds
+    if (mem.wind !== b || b.st < mem.windSt) { mem.wind = b; mem.tryBreak = mustBreak(b) || random() < walkCfg.interrupt; }
     mem.windSt = b.st;
     const inReach = adx < REACH + 8 && Math.abs(dy) < DEPTH + 4;
     if (inReach && breakable(b) && mem.tryBreak) { heavy(h, dir); return; }
     // a captive waits on this one: close in to strike it rather than back off
-    if (breakable(b) && bossMove(b)?.frees) { attack(h, b); return; }
+    if (breakable(b) && mustBreak(b)) { attack(h, b); return; }
     // a throw being wound up from afar lands where the hero stands when it leaves the hand: close in meanwhile (BACKLOG 29)
     if (adx >= 100 && bossMove(b)?.kind === 'projectile') { attack(h, b); return; }
     // too close to a wind-up (closer than 100 px, or than a long attack box reaches, BACKLOG 33): back-step away when

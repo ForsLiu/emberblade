@@ -3,9 +3,10 @@ import { z } from 'zod';
 import { num, opt, prob, Box, HitSpec } from './schemaBase';
 /**
  * Attack categories from docs/PILLARS.md 怪物和首领的设计规则 (each has a minimum wind-up, checked by tests/unit/attacks.test.ts):
- * melee 近身单体, sweep 近身大范围, projectile 远程投射物, line 远程直线, area 远程落点, screen 全屏或接近全屏.
+ * melee 近身单体, sweep 近身大范围, projectile 远程投射物, line 远程直线, area 远程落点, screen 全屏或接近全屏; `self` (BACKLOG
+ * 109, SPEC M4 数据改动) is a boss move that hurts no one (赛勒斯's 倒转): no PILLARS minimum, it only has to write its `wind`.
  */
-export const ATTACK_KINDS = ['melee', 'sweep', 'projectile', 'line', 'area', 'screen'] as const;
+export const ATTACK_KINDS = ['melee', 'sweep', 'projectile', 'line', 'area', 'screen', 'self'] as const;
 /**
  * One monster attack (BACKLOG 19). Times in seconds, distances in px.
  * `wind`: from the start of the wind-up to the attack (release for thrown things); `rageWind`: the same in boss rage;
@@ -20,13 +21,15 @@ export const ATTACK_KINDS = ['melee', 'sweep', 'projectile', 'line', 'area', 'sc
 export const Color = z.string().regex(/^#[0-9a-fA-F]{6}$/, '应该是 #rrggbb 格式的颜色');
 export const AttackData = z.object({
   kind: z.enum(ATTACK_KINDS), wind: num, rageWind: opt, delay: opt, recover: num, rageRecover: opt, hitAt: opt, active: opt,
-  reach: opt, minReach: opt, depth: opt, cd: z.tuple([num, num]).optional(), hit: HitSpec,
+  reach: opt, minReach: opt, depth: opt, cd: z.tuple([num, num]).optional(), hit: HitSpec.default({}),
   box: Box.optional(), half: opt, hitDepth: opt, top: opt, radius: opt, band: opt, yScale: opt, dist: opt,
   jitter: z.tuple([num, num]).optional(), speed: opt, time: opt, vz: opt, wall: opt, every: z.number().positive().optional(),
   /** A magic attack: the hero's magic defense applies (BACKLOG 62, SPEC M3.5 3.; default physical). */
   mag: z.boolean().optional(),
   /** 时之残影's 倒放 (BACKLOG 108): the same box strikes again where the first strike was, this many s after it. */
   again: opt,
+  /** Where an orb leaves the hand (BACKLOG 109, 赛勒斯's 星弹): [px in front of the body's middle, px up]; default the body's front edge, 32 up (星塔傀儡's crystal). */
+  muzzle: z.tuple([num, num]).optional(),
 });
 export const MonsterData = z.object({ name: z.string(), hp: num, atk: num, speed: num, gold: z.tuple([num, num]),
   /** How close it walks up to the hero (px); imp: it walks only when farther than `walkFrom`. */
@@ -52,9 +55,10 @@ export const withAttacks = <K extends string>(...names: K[]) =>
   MonsterData.extend({ attacks: z.object(Object.fromEntries(names.map((n) => [n, AttackData])) as Record<K, typeof AttackData>) });
 /**
  * How a boss move is carried out (SPEC M2 数据改动): box attack box, dash charge, ring shock ring, lob thrown, marks a row
- * of spots on the ground, beam, roller. logic/boss.ts has an executor for each one in use.
+ * of spots on the ground, beam, roller, orb (a slow ball along its row, BACKLOG 109), rewind (赛勒斯 winds his own wounds
+ * back, BACKLOG 109). logic/boss.ts has an executor for each one in use.
  */
-export const BOSS_DO = ['box', 'dash', 'ring', 'lob', 'marks', 'beam', 'roller'] as const;
+export const BOSS_DO = ['box', 'dash', 'ring', 'lob', 'marks', 'beam', 'roller', 'orb', 'rewind'] as const;
 /** Boss AI states (logic/boss.ts); `armor` lists the ones with super armor. */
 export const BOSS_STATES = ['idle', 'walk', 'wind', 'act', 'recover', 'flinch', 'interrupted'] as const;
 /**
@@ -67,6 +71,10 @@ export const BossAttack = AttackData.extend({
   do: z.enum(BOSS_DO), part: z.string(), sig: z.boolean().optional(), rage: z.boolean().optional(), weight: num.positive(), freq: prob,
   count: opt, spread: opt, from: z.enum(['self', 'hero', 'floor']).optional(), marks: z.array(z.tuple([num, num])).optional(),
   step: opt, stagger: opt, safe: opt, safeW: opt, safeNear: opt, range: opt, frees: z.boolean().optional(), col: Color.optional(),
+  /** `rewind`: the HP lost in the last `back` s comes back when the wind-up ends uninterrupted. */
+  back: opt,
+}).superRefine((a, ctx) => {
+  if ((a.kind === 'self') !== (a.do === 'rewind')) ctx.addIssue({ code: 'custom', message: 'kind self 只给 do rewind 用' });
 });
 /**
  * One boss (data/bosses.json). HP and attack are its own (no level curve). Hits push it back by `push` /
@@ -101,6 +109,10 @@ export const BossData = z.object({
   pauses: z.array(z.object({ at: prob, time: num.positive(), grace: num.min(0).optional(), after: num.min(0), line: z.string(), pose: z.string().optional(), flag: z.literal('reynard_waited') }).strict()).optional(),
   /** After giving up and absorbing its star core it gets up and stays where it stands, never attacking (BACKLOG 107); `passLines` said when the hero walks past it. */
   stay: z.boolean().optional(),
+  /** After giving up it sits where it fell and never gets up (赛勒斯 in his spilt sand, BACKLOG 109); its `endLines` ('hero' ones over the hero), then the star core. */
+  sit: z.boolean().optional(),
+  /** Said the first time its `rewind` comes off on a first clear (BACKLOG 109: d7.rewind). */
+  rewindLine: z.string().optional(),
   passLines: z.object({ waited: z.string(), struck: z.string() }).strict().optional(),
   /** Bubble lines (data/story.json keys) said in order when it is lit up on a first clear; 'hero' lines over the hero (BACKLOG 28). */
   endLines: z.array(z.string()).optional(),
