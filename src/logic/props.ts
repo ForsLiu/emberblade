@@ -50,6 +50,8 @@ export function spawnProps(make: (x: number, y: number) => Mon): void {
 
 /** The story props in the room. */
 export const propsInRoom = (): Mon[] => W.ents.filter((e) => e.kind === 'prop');
+/** Someone just lit or freed in the room is still lighting up or speaking (the bots wait for them before the door, BACKLOG 111). */
+export const propSpeaking = (): boolean => propsInRoom().some((e) => e.state === 'lit' || game.talk.some((b) => b.ent === e));
 /** A grey statue still waiting to be lit (the bots knock on these after clearing a room). */
 export const greyStatues = (): Mon[] => propsInRoom().filter((e) => e.prop!.kind === 'statue' && e.state === 'idle');
 

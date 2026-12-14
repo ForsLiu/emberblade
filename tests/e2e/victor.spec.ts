@@ -80,7 +80,8 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORT
     await startMove(page, 'execute', -200);
     await freezeWhen(page, `e.state === 'wind' && e.mv === 'execute' && e.st > 0.9`);
     const safe = await page.evaluate(() => window.__game.game.boss.safe as [number, number]);
-    expect(safe).toEqual([410, 500]);
+    const bx = await page.evaluate(() => window.__game.game.boss.x as number);
+    expect(safe).toEqual([bx - 90, bx]); // he faces 玛格 (right): the strip is the 90 px behind him
     expect(await page.evaluate(() => window.__game.game.boss.face)).toBe(1);
     await page.evaluate(() => { const G = window.__game, b = G.game.boss, h = G.hero; h.x = b.x - 32; h.y = b.y; h.face = 1; });
     await page.screenshot({ path: `${SHOTS}/${tag}_111_execute.png` });

@@ -4,7 +4,7 @@
 // moves in to attack when the boss is recovering, flinching or interrupted. Small monsters are fought the same way.
 // All choices draw from the seeded game stream, so a fixed seed replays exactly.
 import { ROOM, inert } from './consts';
-import { greyStatues, propsInRoom } from './props';
+import { greyStatues, propSpeaking } from './props';
 import { game, W } from './state';
 import { inp, press, type Action } from './input';
 import { random } from './rng';
@@ -220,7 +220,7 @@ export function walkStep(h: Hero, story = true): void {
     const st = story ? greyStatues()[0] : undefined;
     if (st) { attack(h, st); return; }
     // someone just lit is still speaking (the king's two lines, BACKLOG 111): listen before walking on
-    if (propsInRoom().some((e) => e.state === 'lit' || game.talk.some((b) => b.ent === e))) return;
+    if (propSpeaking()) return;
     if (game.doorOpen) steer(ROOM.w - h.x, 222 - h.y, true); return;
   }
   const boss = alive.find((e) => e.kind === 'boss');

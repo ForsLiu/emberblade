@@ -249,6 +249,16 @@ describe('the chapel (room 3)', () => {
     const x = s.x; run(1); expect(s.x).toBeLessThan(x);
   });
 
+  for (const style of ['fast', 'walk'] as const) {
+    it(`${style} bot with story on: lights him and hears both his lines before the door`, () => {
+      setBot(true, style); bot.story = true; enterRoom(2);
+      const said: string[] = [];
+      for (let i = 0; i < 60 * 40 && game.room === 2; i++) { tick(STEP); for (const t of game.talk) if (!said.includes(t.key)) said.push(t.key); }
+      expect(game.room).toBe(3); expect(save.flags.rescued.king).toBe(true);
+      expect(said).toEqual(['d8.king', 'd8.sorry']);
+    });
+  }
+
   it('walking by is fine, and he is there again next time', () => {
     setBot(true, 'walk'); bot.story = false;
     enterRoom(2);

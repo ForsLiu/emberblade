@@ -1,7 +1,7 @@
 // Auto-fight bot (from prototype/tests/test_game.py): walks up to the nearest foe, holds attack, sometimes casts a
 // skill, and walks into the door once the room is clear. Runs inside the fixed step, so with a fixed seed it is replayable.
 import { ROOM, inert } from './consts';
-import { greyStatues, propRules } from './props';
+import { greyStatues, propRules, propSpeaking } from './props';
 import { game, W } from './state';
 import { inp, press, type Action } from './input';
 import { random } from './rng';
@@ -48,6 +48,7 @@ export function botStep(): void {
     const st = bot.story ? greyStatues()[0] : undefined;
     if (st) { inp.held.atk = false; if (free) { const d = st.x >= h.x ? 1 : -1; h.x = st.x - 26 * d; h.y = st.y; h.face = d; press('atk'); } return; }
     inp.held.atk = false;
+    if (propSpeaking()) return; // someone just lit is still speaking (the king, BACKLOG 111): listen first
     if (game.doorOpen && free) h.x = ROOM.w - 50;
     return;
   }
