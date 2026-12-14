@@ -54,9 +54,11 @@ export function drawConstruct(e: Mon, sx: number, sy: number): void {
   const hx = -5 + lean, hy = by - 9;
   ell(hx + 5, hy + 5, 6, 5, BRASS_D); ell(hx + 5, hy + 4, 5.5, 4.5, BRASS); px(hx + 1, hy + 2, 8, 1, BRASS_L);
   px(hx + 5, hy + 6, 5, 1, INK);
-  const cx = hx + 8, cy = hy + 2;
-  if (glow > 0.3 && !tintColor()) { const a0 = g.globalAlpha; g.globalAlpha = a0 * 0.45 * glow; ell(cx, cy, 2 + 5 * glow, 2 + 5 * glow, TOWER_L); g.globalAlpha = a0 * 0.6 * glow; ell(cx, cy, 1.5 + 3 * glow, 1.5 + 3 * glow, ARCANE); g.globalAlpha = a0; }
-  px(cx - 1, cy - 2, 3, 4, TOWER); px(cx - 1, cy - 2, 1, 2, glow > 0.6 ? ARCANE_L : TOWER_L);
+  // the forehead crystal: a diamond of 星塔蓝 set in a brass rim with a lit facet; the light it gathers sits above the visor
+  const cx = hx + 8, cy = hy + 1;
+  if (glow > 0.3 && !tintColor()) { const a0 = g.globalAlpha; g.globalAlpha = a0 * 0.45 * glow; ell(cx + 1, cy - 2, 2 + 5 * glow, 2 + 4 * glow, TOWER_L); g.globalAlpha = a0 * 0.6 * glow; ell(cx + 1, cy - 2, 1.5 + 3 * glow, 1.5 + 2.5 * glow, ARCANE); g.globalAlpha = a0; }
+  px(cx - 2, cy - 1, 6, 3, BRASS_DD); px(cx, cy - 3, 2, 7, BRASS_DD);
+  px(cx - 1, cy - 1, 4, 3, TOWER); px(cx, cy - 2, 2, 5, TOWER); px(cx, cy - 1, 1, 2, glow > 0.6 ? ARCANE_L : TOWER_L); px(cx + 1, cy, 1, 1, ARCANE);
   // the near arm and its brass fist
   fist(3 + lean, by + 8, reach);
   g.restore();
