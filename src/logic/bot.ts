@@ -60,7 +60,7 @@ export function botStep(): void {
     h.x = t.x - 30 * d; h.y = t.y;
   }
   inp.held.atk = true;
-  // 赛勒斯's 倒转 (BACKLOG 109): a heavy hit first, to interrupt it
+  // a wind-up worth interrupting (赛勒斯's 倒转, BACKLOG 109; also a `frees` one, 大工头's 冲压): a heavy hit first
   if (free && t.kind === 'boss' && breakable(t) && mustBreak(t)) { heavy(h, h.face); return; }
   // a branch skill by its branch's rules (SPEC M3 10.), otherwise now and then a random learned one (BACKLOG 24)
   const bk = branchPick(h); if (bk) { press(bk); return; }

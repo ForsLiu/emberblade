@@ -40,11 +40,11 @@ export function construct(e: Mon): void {
   } else swingStates(e, P, 'punch');
 }
 
-/** The orb leaves the crystal along the row the construct aimed at (`cdir`). */
+/** The orb leaves the crystal (or 赛勒斯's hand: `muzzle`) along the row it was aimed at (`cdir`). */
 export function fireOrb(e: Mon, A: AttackData): void {
-  const { from, to } = orbPath(e, A);
-  W.projs.push({ isProj: true, k: 'orb', x: from, y: e.y, z: ORB_Z, vx: e.cdir * (A.speed ?? 0), to, atk: e.atk, lv: e.lv, t: 0, A });
-  burst(from, e.y, ORB_Z, 5, ARCANE, 50, 0.25, 1); sfx('skill');
+  const { from, to } = orbPath(e, A), z = A.muzzle?.[1] ?? ORB_Z;
+  W.projs.push({ isProj: true, k: 'orb', x: from, y: e.y, z, vx: e.cdir * (A.speed ?? 0), to, atk: e.atk, lv: e.lv, t: 0, A });
+  burst(from, e.y, z, 5, ARCANE, 50, 0.25, 1); sfx('skill');
 }
 
 /** The orb touches a hero whose body (half its width) is within `radius` of it along the row, `radius` in depth and below `top`. */

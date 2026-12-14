@@ -72,7 +72,9 @@ export function bossDown(e: Mon): void {
   const weak = bossOf(e).weak, x0 = clamp(e.x + e.face * weak[0], 20, ROOM.w - 20);
   // a yielding boss runs off with his keg: the core drops out of its hoop onto the floor and waits there (BACKLOG 29)
   if (e.end === 'yield') { game.absorb = { key: k, t: 0, on: false, x0, y0: e.y, z0: W.D.absorb.rest, rest: true }; burst(x0, e.y, e.z + weak[1], 8, '#ffd36b', 70, 0.4, 2); return; }
-  game.absorb = { key: k, t: 0, on: false, x0, y0: e.y, z0: e.z + weak[1] - (e.end === 'kneel' || e.end === 'bow' || e.end === 'sit' ? W.D.props.kneelDrop : 0) }; // a kneeling boss's lamp is lower
+  // 赛勒斯 (BACKLOG 109): out of the cracked engine lying on the floor behind him
+  if (e.end === 'sit') { game.absorb = { key: k, t: 0, on: false, x0, y0: e.y, z0: W.D.absorb.rest }; return; }
+  game.absorb = { key: k, t: 0, on: false, x0, y0: e.y, z0: e.z + weak[1] - (e.end === 'kneel' || e.end === 'bow' ? W.D.props.kneelDrop : 0) }; // a kneeling boss's lamp is lower
 }
 
 /** The hero cannot act: the star core is flying in. */

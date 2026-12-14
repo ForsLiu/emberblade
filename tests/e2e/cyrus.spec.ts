@@ -74,7 +74,6 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORT
         expect(await page.evaluate(() => { const b = window.__game.game.boss; return b.hp === b.maxHp && b.rewinds === 1; })).toBe(true);
         await page.screenshot({ path: `${SHOTS}/${tag}_109_rewound.png` });
       }
-      await page.evaluate(() => { const G = window.__game; G.game.boss.state !== 'wind' || G.game.boss.mv; });
       await expect.poll(() => page.evaluate(() => ['recover', 'idle', 'walk'].includes(window.__game.game.boss.state)), { timeout: 8000 }).toBe(true);
       await idle(page);
     }

@@ -154,12 +154,14 @@ describe('星弹 (orb)', () => {
     expect(orbTouches(p, 300 + 1.03 * (r + hw / 2), 222, 0, hw)).toBe(false);
   });
 
-  it('the orb leaves when the wind-up ends, aimed the way he faced when it began', () => {
+  it('the orb leaves his hand (`muzzle`) when the wind-up ends, aimed the way he faced when it began', () => {
     const b = cyrus(560, 222, -1), h = W.hero!; h.x = 300; h.y = 222; game.god = true;
     start(b, 'orb');
     const t = run(2, () => W.projs.some((p) => p.k === 'orb'));
     expect(t).toBeGreaterThanOrEqual(C().attacks.orb.wind - STEP / 2);
     const o = W.projs.find((p) => p.k === 'orb') as OrbProj; expect(o.vx).toBeLessThan(0);
+    // from his raised palm, where render/cyrus.ts draws it (bosses.json `muzzle`)
+    const [mx, mz] = C().attacks.orb.muzzle!; expect(o.z).toBe(mz); expect(Math.abs(o.x - (b.x - mx))).toBeLessThanOrEqual(C().attacks.orb.speed! * STEP + 0.01); // at most one frame of flight
   });
 });
 

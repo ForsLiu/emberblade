@@ -90,7 +90,8 @@ function body(e: Mon, P: Pal, q: Pose): void {
   // the back arm calls the clock hands down; the front arm is raised for 星弹 (the orb gathers in his palm)
   if (q.call > 0) { px(-8, -46 + c - 8 * q.call, 3, 12, P.robeD); px(-8, -48 + c - 8 * q.call, 3, 3, P.skin); }
   else px(-9, -44 + c, 3, 16, P.robeD);
-  const ay = -42 + c - 6 * q.hand, reach = 8 + 12 * q.hand;
+  // raised, the palm is where the orb leaves (bosses.json orb `muzzle`: 24 ahead, 36 up)
+  const [mx, mz] = W2.attacks.orb.muzzle ?? [24, 36], ay = -42 + c + (42 - mz - 1) * q.hand, reach = 8 + (mx - 14) * q.hand;
   px(5, ay, reach, 3, P.robeD); px(5 + reach, ay - 1, 3, 4, P.skin);
   if (q.hand > 0 && !tinted()) { const a0 = g.globalAlpha; g.globalAlpha *= 0.4 + 0.6 * q.hand; ell(8 + reach + 3, ay + 1, 2 + 3 * q.hand, 2 + 3 * q.hand, TOWER); ell(8 + reach + 3, ay + 1, 1 + q.hand, 1 + q.hand, ARCANE); g.globalAlpha = a0; }
 }

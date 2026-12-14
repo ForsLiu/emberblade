@@ -43,9 +43,9 @@ const webVoice: Voice = {
         case 'hand': tone(t, hz || 240, (hz || 240) * 0.6, 0.16, v, 'sine'); noise(t, 0.05, 1600, 900, v * 0.6, 'bandpass', 1.5); break;
         // 格林 banging tin
         case 'tin': noise(t, 0.14, 2400, 1700, v, 'bandpass', 12); tone(t, 880, 860, 0.14, v * 0.3, 'square'); break;
-        // 托比's drum at the town gate
         // 艾米 turning pages: a soft paper swish
         case 'page': noise(t, 0.16, 5200, 2400, v, 'bandpass', 2); break;
+        // 托比's drum at the town gate
         case 'drum': tone(t, hz || 110, 48, 0.28, v, 'sine'); noise(t, 0.1, 700, 120, v * 0.6, 'lowpass', 1); break;
       }
     } catch { /* audio errors never break the game */ }

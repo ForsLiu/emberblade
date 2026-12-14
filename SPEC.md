@@ -1622,7 +1622,7 @@ BACKLOG 53 平衡后，分支的数值以 `data/branches.json` 为准（下面�
     "parts": { "手": 30, "沙漏引擎": 40, "天文钟": 0 }, "end": "yield", "sit": true, "skill": { "blood": "bloodLink", "rune": "deathKnight", "saint": "flurry" },
     "enter": "d7.engine", "endLines": ["d7.yield", "d7.reply"], "rewindLine": "d7.rewind",
     "attacks": {
-      "orb":    { "kind": "projectile", "do": "orb", "part": "手", "mag": true, "wind": 0.6, "rageWind": 0.5, "recover": 0.6, "minReach": 80, "reach": 420, "depth": 10, "speed": 180, "radius": 10, "top": 40, "weight": 6, "freq": 0.2, "hit": { "mult": 0.8, "knock": 100, "stun": 0.4 } },
+      "orb":    { "kind": "projectile", "do": "orb", "part": "手", "mag": true, "wind": 0.6, "rageWind": 0.5, "recover": 0.6, "minReach": 80, "reach": 420, "depth": 10, "speed": 180, "radius": 10, "top": 40, "muzzle": [24, 36], "weight": 6, "freq": 0.2, "hit": { "mult": 0.8, "knock": 100, "stun": 0.4 } },
       "hands":  { "kind": "area", "do": "marks", "part": "天文钟", "wind": 0.6, "rageWind": 0.5, "delay": 0.9, "from": "hero", "marks": [[0, 0], [-50, 0], [50, 0]], "radius": 18, "hitDepth": 12, "top": 60, "weight": 2, "freq": 0.15, "hit": { "mult": 1.0, "knock": 120, "stun": 0.5 } },
       "rewind": { "kind": "self", "do": "rewind", "part": "沙漏引擎", "sig": true, "wind": 1.2, "rageWind": 1.2, "recover": 0.6, "back": 6, "weight": 3, "freq": 0.2 },
       "ring":   { "kind": "screen", "do": "ring", "part": "沙漏引擎", "rage": true, "mag": true, "wind": 1.3, "rageWind": 1.3, "radius": 220, "speed": 220, "band": 9, "yScale": 2.6, "top": 8, "col": "#5a6cc0", "weight": 3, "freq": 0.06, "hit": { "mult": 0.9, "knock": 110, "lift": 180, "stun": 0.5 } } } },

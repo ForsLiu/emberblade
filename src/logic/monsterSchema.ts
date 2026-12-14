@@ -28,6 +28,8 @@ export const AttackData = z.object({
   mag: z.boolean().optional(),
   /** 时之残影's 倒放 (BACKLOG 108): the same box strikes again where the first strike was, this many s after it. */
   again: opt,
+  /** Where an orb leaves the hand (BACKLOG 109, 赛勒斯's 星弹): [px in front of the body's middle, px up]; default the body's front edge, 32 up (星塔傀儡's crystal). */
+  muzzle: z.tuple([num, num]).optional(),
 });
 export const MonsterData = z.object({ name: z.string(), hp: num, atk: num, speed: num, gold: z.tuple([num, num]),
   /** How close it walks up to the hero (px); imp: it walks only when farther than `walkFrom`. */
