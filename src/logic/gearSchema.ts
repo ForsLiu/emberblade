@@ -14,10 +14,11 @@ export const RING_STATS = ['cdr', 'range', 'dotUp'] as const;
 export const ItemLv = z.number().int().min(1).max(50).refine((v) => v === 1 || v % 5 === 0, '只能是 1 或 5 的倍数');
 /**
  * One piece (SPEC M3.5 7.): its slot, the level it needs (also its tier for the slot formula), grade `tier` 0–4, fixed
- * `affix` stats, and for a ring the one stat it gives (`ring`). Base stats are growth.json `slots` × the grade.
+ * `affix` stats, and for a ring the one stat it gives (`ring`). Base stats are growth.json `slots` × the grade. `only`: the
+ * one dungeon (by name) it drops in, wherever else its level drops (流星雨: 黄铜大厅, not 王道关, BACKLOG 105).
  */
 export const Equip = z.object({ name: z.string(), slot: z.enum(SLOTS), lv: ItemLv, tier: z.number().int().min(0).max(4),
-  affix: z.partialRecord(z.enum(STAT_KEYS), num).optional(), ring: z.enum(RING_STATS).optional(), desc: z.string().optional() })
+  affix: z.partialRecord(z.enum(STAT_KEYS), num).optional(), ring: z.enum(RING_STATS).optional(), only: z.string().optional(), desc: z.string().optional() })
   .refine((e) => (e.slot === 'ring') === (e.ring !== undefined), { message: '戒指要写 ring（cdr、range、dotUp 之一），别的部位不写', path: ['ring'] });
 /** Grade weights (普通、高级、稀有、神器、史诗), at least one above 0. */
 const Grades = z.array(num.min(0)).length(5).refine((g) => g.some((w) => w > 0), '至少要有一个品级的权重大于 0');

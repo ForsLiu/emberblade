@@ -6,7 +6,7 @@ import { game, W, save, sfx, writeSave } from './state';
 import { rnd, irnd, clamp } from './util';
 import { addNum, msg } from './fx';
 import { recordDrop, recordLoot } from './stats';
-import { bossOf, dropTiers } from './rooms';
+import { bossOf, dropTiers, dungeon } from './rooms';
 import { isElite } from './status';
 import type { GameData } from './data';
 import type { Item, Mon, Pos } from './types';
@@ -25,23 +25,25 @@ export function dropLoot(e: Mon): void {
   // normal monster one piece by chance
   const rule = D.drops.equip[e.kind === 'boss' ? 'boss' : isElite(e) ? 'elite' : 'mob'];
   const n2 = rule.count ?? (random() < (rule.chance ?? 0) ? 1 : 0);
-  for (let i = 0; i < n2; i++) { const id = pickPiece(D.equipment, dropTiers(), rule.grades, random); if (id >= 0) dropItem('eq', id, e); }
+  for (let i = 0; i < n2; i++) { const id = pickPiece(D.equipment, dropTiers(), rule.grades, random, dungeon().name); if (id >= 0) dropItem('eq', id, e); }
 }
 
 /**
  * One piece (SPEC M3.5 9.): a grade by `grades` weight, then one of `tiers` that has pieces of that grade, then one of
  * those pieces (one per slot, so every slot has the same chance); a grade no tier has falls to the one below. -1: none.
+ * A piece with `only` drops only in that dungeon (`where`, by name).
  */
-export function pickPiece(E: GameData['equipment'], tiers: readonly number[], grades: readonly number[], r: () => number): number {
+export function pickPiece(E: GameData['equipment'], tiers: readonly number[], grades: readonly number[], r: () => number, where?: string): number {
+  const here = (q: GameData['equipment'][number]): boolean => q.only === undefined || q.only === where;
   const sum = grades.reduce((a, w) => a + w, 0);
   let g = 0;
   for (let x = r() * sum; g < grades.length - 1 && (x -= grades[g]) >= 0;) g++;
   while (grades[g] === 0 && g > 0) g--; // r() landed past the last weight by rounding
   for (; g >= 0; g--) {
-    const has = tiers.filter((lv) => E.some((q) => q.lv === lv && q.tier === g));
+    const has = tiers.filter((lv) => E.some((q) => q.lv === lv && q.tier === g && here(q)));
     if (!has.length) continue;
     const lv = has[Math.min(has.length - 1, Math.floor(r() * has.length))];
-    const ids = E.flatMap((q, i) => (q.lv === lv && q.tier === g ? [i] : []));
+    const ids = E.flatMap((q, i) => (q.lv === lv && q.tier === g && here(q) ? [i] : []));
     return ids[Math.min(ids.length - 1, Math.floor(r() * ids.length))];
   }
   return -1;
