@@ -165,5 +165,5 @@ function skillOk(h: Hero, k: string): boolean {
 
 /** Skills the bots may also press at random: every learned 通用 one on the bar (the branch skills go by their rules). */
 export function randomSkills(): string[] {
-  return knownSkills().filter((k) => inBar(k) && !isBranchKey(k));
+  return knownSkills().filter((k) => inBar(k) && !isBranchKey(k) && !skillSpec(k)?.guard); // 格挡 is the walking bot's own rule (logic/guardBot.ts)
 }

@@ -1,0 +1,37 @@
+// 格挡 (BACKLOG 112, docs/ART.md 格挡): held, a line of white-gold light along the blade and a very faint white-gold arc in
+// front (only in front); a blocked hit makes the arc flare for a moment (the sparks and the slide come from logic/guard.ts).
+// 完美格挡: the blade flashes star white (the burst of white-gold shards is in logic/guard.ts) and, while the game is slowed,
+// the edges of the screen darken one step. The white outline of the first 0.2 s is render/outline.ts (status.statusOf).
+import { guardNow } from '../logic/guard';
+import { W } from '../logic/state';
+import { VH } from '../logic/consts';
+import { g, px } from './gfx';
+
+const STAR = '#fff6d8', GOLD = '#e8c872';
+/** How long a block's flare and a 完美格挡's blade flash last (game s). */
+const FLARE = 0.15;
+
+/** The sword hand (hero space, facing applied) and the blade's angle; drawn after the sword. */
+export function drawGuard(hx: number, hy: number, arm: number): void {
+  const G = guardNow(W.hero); if (!G.on && G.sincePerfect > FLARE) return;
+  const a = g.globalAlpha, flash = G.sincePerfect <= FLARE, flare = G.sinceBlock <= FLARE;
+  // the line of light along the blade (11 to 37 px out from the hand, as render/heroSprite.ts draws it)
+  g.save(); g.translate(hx, hy); g.rotate(arm);
+  g.globalAlpha = a * (flash ? 1 : 0.75); px(11, -2, 26, flash ? 4 : 1, STAR);
+  g.restore();
+  if (!G.on) { g.globalAlpha = a; return; }
+  // the arc in front: faint, brighter for a moment when a hit is blocked
+  const lw = g.lineWidth;
+  g.strokeStyle = flare ? STAR : GOLD; g.lineWidth = flare ? 2 : 1; g.globalAlpha = a * (flare ? 0.8 : 0.3);
+  g.beginPath(); g.ellipse(8, -20, 12, 20, 0, -Math.PI / 2.4, Math.PI / 2.4); g.stroke();
+  g.lineWidth = lw; g.globalAlpha = a;
+}
+
+/** 完美格挡's slow-down: the edges of the visible part of the buffer (`x0`, `w`) darken one step. */
+export function drawGuardSlow(x0: number, w: number): void {
+  if (!(guardNow(W.hero).slow > 0)) return;
+  const cx = x0 + w / 2, cy = VH / 2, r = Math.hypot(w, VH) / 2;
+  const grd = g.createRadialGradient(cx, cy, r * 0.55, cx, cy, r);
+  grd.addColorStop(0, 'rgba(10,10,20,0)'); grd.addColorStop(1, 'rgba(10,10,20,0.45)');
+  g.fillStyle = grd; g.fillRect(x0, 0, w, VH);
+}

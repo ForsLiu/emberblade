@@ -1,5 +1,6 @@
 // Run flow: rooms and waves, room clear and the door to the next room, result and game over, the per-step update, the title demo and the fixed-step tick.
 import { swapReal, swapScale } from './swap';
+import { guardReal, guardScale } from './guard';
 import { resetBlood } from './blood';
 import { resetRune, runeTick } from './rune';
 import { resetSaint } from './saint';
@@ -213,8 +214,8 @@ export function tick(dt: number): void {
   if (game.mode === 'title') { game.atime += dt; if (game.backdrop === 'demo') titleTick(dt); return; }
   if (game.mode !== 'play') return;
   if (game.frozen) { if (!(game.stepN > 0)) return; game.stepN--; }
-  swapReal(dt); // the 换剑 panel shuts on real time (BACKLOG 92)
-  const ts = (game.slowmo ? 0.25 : 1) * swapScale(); // and slows the game while it is open
+  swapReal(dt); guardReal(dt); // the 换剑 panel shuts on real time (BACKLOG 92); 完美格挡's slow-down runs out (BACKLOG 112)
+  const ts = (game.slowmo ? 0.25 : 1) * swapScale() * guardScale(); // and both slow the game while on
   if (game.freeze > 0) { game.freeze -= dt * ts; updateNums(dt * ts); return; }
   let w = dt * ts * trialScale(); if (game.slow > 0) { game.slow -= dt; w *= 0.35; }
   game.atime += w; // animation and input buffering follow game time: they stop for slow-mo, freeze and hit-stop

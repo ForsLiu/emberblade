@@ -15,7 +15,7 @@ export type Status = 'inv' | 'armor' | null;
 export function statusOf(e: Actor): Status {
   if (e.dead) return null;
   if (e.state === 'spawn' || e.inv > 0) return 'inv';
-  if (e.kind === 'hero') return game.dojo?.hero.inv ? 'inv' : e.state === 'move' && moveArmor(e.move?.armor, e.mt) ? 'armor' : null;
+  if (e.kind === 'hero') return game.dojo?.hero.inv || guardInv(e) ? 'inv' : e.state === 'move' && moveArmor(e.move?.armor, e.mt) ? 'armor' : null;
   if (inert(e.kind)) return null;
   if (e.kind === 'post') return e.post?.armor ? 'armor' : null; // a 修炼场 post: its 霸体 switch, the whole time (BACKLOG 41)
   const armor = e.kind === 'boss' ? bossOf(e).armor : W.D.monsters[e.kind].armor;
@@ -33,6 +33,12 @@ export const moveSpan = (a: boolean | readonly [number, number] | null | undefin
 export const inSpan = (a: boolean | readonly [number, number] | null | undefined, t: number): boolean => { const s = moveSpan(a, Infinity); return !!s && t >= s[0] && t <= s[1]; };
 /** A move's `armor` at `t` s into it: the whole move (true), none, or a [start, end] window (BACKLOG 44, data/branches.json). */
 export const moveArmor = (a: boolean | [number, number] | undefined, t: number): boolean => inSpan(a, t);
+
+/**
+ * 格挡's 完美格挡 window (BACKLOG 112): guarding and within the skill's `inv` (seconds from the press). The hero's
+ * invincibility above, the white outline and logic/guard.ts all read it here.
+ */
+export const guardInv = (e: { state: string; st: number }): boolean => e.state === 'guard' && inSpan(W.D.skills.guard?.inv, e.st);
 
 /** An elite monster (data `elite`, BACKLOG 32): armored only in its `armor` states, its armored wind-up can be interrupted. */
 export const isElite = (e: Actor): boolean => e.kind !== 'hero' && !noData(e.kind) && e.kind !== 'boss' && !!W.D.monsters[e.kind]?.elite;

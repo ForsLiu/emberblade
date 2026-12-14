@@ -95,15 +95,15 @@ function samples(k: SkillKey): { t: number; inside: boolean }[] {
   return out;
 }
 
-/** Skills that start a move (换剑 only opens its panel: no move, nothing to time). */
+/** Skills that start a move (换剑 only opens its panel: no move, nothing to time; 格挡 is held, tests/unit/guard.test.ts). */
 const MOVES = SKILLS.filter((k) => DEFAULT_DATA.skills[k].dur > 0);
 const WINDOWED = MOVES.filter((k) => { const w = windows(k); return !!(w.armor || w.inv); });
 
 describe('every skill writes 霸体 and 无敌 (SPEC M3.6 验收)', () => {
-  it('all 22 have `armor` and `inv`; the ones with a window are the ones looked at below', () => {
-    expect(SKILLS).toHaveLength(22);
+  it('all 23 have `armor` and `inv`; the ones with a window are the ones looked at below', () => {
+    expect(SKILLS).toHaveLength(23); // BACKLOG 112: 格挡
     for (const k of SKILLS) { const s = DEFAULT_DATA.skills[k]; expect(s.armor, k).toBeDefined(); expect(s.inv, k).toBeDefined(); }
-    expect(MOVES).toEqual(SKILLS.filter((k) => k !== 'swap'));
+    expect(MOVES).toEqual(SKILLS.filter((k) => k !== 'swap' && k !== 'guard')); // 格挡 is held, not a move: its window is in guard.test.ts
     // the skills with a window, each looked at inside and outside it
     expect([...WINDOWED].sort()).toEqual(['bloodRush', 'cleave', 'deathKnight', 'drain', 'draw', 'frenzy', 'guillotine', 'meteor', 'requiem', 'rift', 'spin', 'wheel']);
   });

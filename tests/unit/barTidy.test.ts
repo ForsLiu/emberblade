@@ -88,7 +88,7 @@ describe('整理 after every 转职, said once', () => {
     startDojo('town', true); run(0.5); expect(shown.size).toBe(0);
     setBranch('blood'); look();
     expect(save.bar).toEqual(tidyLayout());
-    expect(save.bar.filter(Boolean)).toEqual(['rise', 'meteor', 'spin', 'arc', 'cleave', 'drain', 'frenzy', 'bloodRush', 'bloodLink', 'guillotine']);
+    expect(save.bar.filter(Boolean)).toEqual(['rise', 'meteor', 'spin', 'arc', 'guard', 'cleave', 'drain', 'frenzy', 'bloodRush', 'bloodLink', 'guillotine']); // 格挡 (BACKLOG 112)
     expect(shown.size).toBe(1);
     run(3); expect(shown.size).toBe(1);
     endDojo(); run(1);

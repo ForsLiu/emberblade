@@ -139,10 +139,10 @@ describe('skill info words (docs/STORY.md M3.5 用的文案·技能信息, M3.6 
     const story = fs.readFileSync('docs/STORY.md', 'utf8'), part = (h: string): string => {
       const at = story.indexOf(h); expect(at, h).toBeGreaterThan(0); return story.slice(at, story.indexOf('\n### ', at + 5));
     };
-    const sec = part('### 技能信息\n') + part('### 技能信息（M3.6 起的改动和新增）');
+    const sec = part('### 技能信息\n') + part('### 技能信息（M3.6 起的改动和新增）') + part('### 格挡\n'); // 格挡 (BACKLOG 112): M4 用的文案
     const strs = (v: unknown): string[] => (typeof v === 'string' ? [v] : v && typeof v === 'object' ? Object.values(v).flatMap(strs) : []);
     const descs = Object.values(W.D.skills).map((s) => s.desc);
-    expect(descs.length).toBe(22); // BACKLOG 96: 流光连斩, 轮斩; BACKLOG 95: 亡骑召唤, 瘟魂阵; BACKLOG 85: 夺血, 炎魂阵, 剑气斩 (their effects come in 86–88); BACKLOG 90: 暴走; BACKLOG 91: 降灵; BACKLOG 92: 换剑; BACKLOG 94: 鲜血链接, 断头台
+    expect(descs.length).toBe(23); // BACKLOG 112: 格挡; BACKLOG 96: 流光连斩, 轮斩; BACKLOG 95: 亡骑召唤, 瘟魂阵; BACKLOG 85: 夺血, 炎魂阵, 剑气斩 (their effects come in 86–88); BACKLOG 90: 暴走; BACKLOG 91: 降灵; BACKLOG 92: 换剑; BACKLOG 94: 鲜血链接, 断头台
     const frags = [...strs(TXT.tip), ...descs].flatMap((v) => v.split(/\{[^}]*\}/).map((x) => x.trim()).filter(Boolean));
     for (const f of frags) expect(sec.includes(f), f).toBe(true);
   });

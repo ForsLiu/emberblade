@@ -16,6 +16,7 @@ import type { Hero, Mon } from './types';
 import { knows } from './absorb';
 import { inBar } from './skillbar';
 import { branchPick, drainNear, rangedPick, randomSkills } from './branchBot';
+import { guardBot, resetGuardBot } from './guardBot';
 
 export const walkCfg = {
   /** Chance to try an interrupt (挑天斩, 坠星斩 or the third chain hit) when a breakable wind-up starts with the hero in reach. */
@@ -41,7 +42,7 @@ const FREE = ['idle', 'walk', 'run'];
 const REACH = 46, DEPTH = 12;
 /** Per-run memory: the wind-up already decided on, greed until the boss acts again, current keep distance and row. */
 const mem = { wind: null as Mon | null, windSt: 0, tryBreak: false, greedy: false, lastBossState: '', keep: 160, row: 222, keepT: 0 };
-export function resetWalkBot(): void { Object.assign(mem, { wind: null, windSt: 0, tryBreak: false, greedy: false, lastBossState: '', keep: 160, row: 222, keepT: 0 }); }
+export function resetWalkBot(): void { resetGuardBot(); Object.assign(mem, { wind: null, windSt: 0, tryBreak: false, greedy: false, lastBossState: '', keep: 160, row: 222, keepT: 0 }); }
 
 const sign = (v: number): number => (v > 0 ? 1 : v < 0 ? -1 : 0);
 function steer(dx: number, dy: number, run = false): void {
@@ -215,6 +216,7 @@ function fightBoss(h: Hero, b: Mon, story: boolean): void {
 /** One step of the walking bot; `story`: knock grey statues lit once a room is clear (bot.story). */
 export function walkStep(h: Hero, story = true): void {
   inp.held.atk = false; inp.ax = 0; inp.ay = 0; inp.run = false;
+  if (guardBot(h)) return; // 格挡 a close attack about to land (BACKLOG 112)
   const alive = W.ents.filter((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind));
   if (!alive.length) {
     const st = story ? greyStatues()[0] : undefined;

@@ -16,6 +16,7 @@ import { buf, g, px, ell, setTint } from './gfx';
 import { cv, cx, followView, view } from './screen';
 import { drawBG, drawDoor, vign } from './background';
 import { drawHero } from './heroSprite';
+import { drawGuardSlow } from './guard';
 import { drawBloodTrail, drawCrack, drawDrain, drawLink, drawRageVignette, drawRoar } from './blood';
 import { drawCircles, drawPillar, drawTake } from './rune';
 import { drawKnight } from './knight';
@@ -157,6 +158,7 @@ export function render(): void {
   // a narrow (portrait) view crops the buffer around the hero; the HUD strip above the world stays dark
   const look = gateLook(); // the gate scene: a speaking townsperson stays in a narrow (portrait) view too (playtest 37)
   followView(look !== null ? look - cam : hero ? hero.x - cam : null);
+  drawGuardSlow(view.x0, view.w); // 完美格挡 (BACKLOG 112): the edges darken while the game is slowed
   drawRageVignette(view.x0, view.w); // 血怒 (BACKLOG 46): the rim of what is on screen, also in a cropped portrait view
   const top = Math.round(view.top * cv.width / view.w);
   cx.setTransform(1, 0, 0, 1, 0, 0); cx.imageSmoothingEnabled = false;

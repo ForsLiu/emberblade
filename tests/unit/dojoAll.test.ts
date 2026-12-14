@@ -21,7 +21,7 @@ import type { DojoStats } from '../../src/logic/dojoStats';
 
 const S = DEFAULT_DATA.skills, B = DEFAULT_DATA.skillbar;
 const seqOf = (b: BranchId): string[] => (DEFAULT_DATA.dojo.seq as Record<string, string>)[b].split(',').map((x) => x.trim());
-/** Branch `b`'s ten skills in the default order: the four common ones, then its own (basic, signature, chapter 2). */
+/** Branch `b`'s eleven skills in the default order: the four common ones and 格挡 (BACKLOG 112), then its own (basic, signature, chapter 2). */
 const tenOf = (b: BranchId): SkillKey[] => B.order.filter((k) => S[k].school === 'common' || S[k].school === b);
 /** The other branches' basic skills (a level's or a star core's): kept in the skill page. */
 /** Learned by a level or a chapter 1 star core (the chapter 2 cores teach by branch, SPEC M4 2.). */
@@ -46,22 +46,22 @@ afterEach(() => { endDojo(); fixSeed(null); });
 function slot(i: number): string | null {
   const h = W.hero!; h.mp = h.maxMp; for (const k in h.cds) h.cds[k] = 0; h.state = 'idle'; h.move = null; h.mkey = null; h.face = 1;
   const a = keyAction(B.keys[i][0]); if (a) press(a); tick(STEP);
-  const got = h.mkey ?? chargeNow()?.k ?? (swapOpen() ? 'swap' : null);
+  const got = h.mkey ?? chargeNow()?.k ?? (swapOpen() ? 'swap' : h.state === 'guard' ? 'guard' : null);
   if (swapOpen()) press('swap'); // shut the panel again
-  for (let i2 = 0; i2 < 120 && (h.mkey || chargeNow() || swapOpen()); i2++) tick(STEP); // play it out
+  for (let i2 = 0; i2 < 120 && (h.mkey || chargeNow() || swapOpen() || h.state === 'guard'); i2++) tick(STEP); // play it out
   return got;
 }
 
 describe('修炼场, 学会全部技能 (SPEC M3.6 验收)', () => {
   for (const b of BRANCH_IDS) {
-    it(`${b}: the ten skills on the bar by 整理, each casts from its key; the other branches' basic ones in the skill page`, () => {
+    it(`${b}: the eleven skills on the bar by 整理 (格挡 since BACKLOG 112), each casts from its key; the other branches' basic ones in the skill page`, () => {
       fresh(b);
       const ten = tenOf(b);
-      expect(ten).toHaveLength(10);
+      expect(ten).toHaveLength(11);
       expect(ten.filter((k) => S[k].school === b).map((k) => (basicFrom(k) ? 'basic' : 'master' in S[k].from ? 'sig' : 'ch2')).sort())
         .toEqual(['basic', 'basic', 'ch2', 'ch2', 'ch2', 'sig']);
       expect(DEFAULT_DATA.branches[b].sig).toBe(ten.find((k) => 'master' in S[k].from));
-      expect(save.bar).toEqual([...ten, ...Array(4).fill(null)]); expect(barNow()).toEqual(tidyLayout());
+      expect(save.bar).toEqual([...ten, ...Array(3).fill(null)]); expect(barNow()).toEqual(tidyLayout());
       // each one casts from its slot's key (降灵 takes the circle laid by the 冰魂阵 before it: 冰魂阵 is cast first)
       if (b === 'rune') expect(slot(ten.indexOf('iceCircle'))).toBe('iceCircle');
       ten.forEach((k, i) => expect(slot(i), `${k} on ${B.labels[i]}`).toBe(k));
@@ -69,12 +69,12 @@ describe('修炼场, 学会全部技能 (SPEC M3.6 验收)', () => {
       const others = othersBasic(b);
       expect(others).toHaveLength(4);
       for (const k of others) { expect(learned(k), k).toBe(true); expect(knows(k), k).toBe(true); expect(save.bar, k).not.toContain(k); }
-      // one dragged onto an empty slot (T) casts from it; another dragged over one of the ten (Ctrl) casts there and the
+      // one dragged onto an empty slot (Y) casts from it; another dragged over one of the ten (Ctrl) casts there and the
       // skill it pushed off goes to the skill page
-      const T = B.labels.indexOf('T'), C = B.labels.indexOf('Ctrl'), [o1, o2] = others;
-      expect(dropSkill(o1, -1, T)).toBe(true); expect(slot(T), `${o1} on T`).toBe(o1);
+      const Y = B.labels.indexOf('Y'), C = B.labels.indexOf('Ctrl'), [o1, o2] = others; // Y: T holds 格挡 since BACKLOG 112
+      expect(dropSkill(o1, -1, Y)).toBe(true); expect(slot(Y), `${o1} on Y`).toBe(o1);
       expect(dropSkill(o2, -1, C)).toBe(true); expect(slot(C), `${o2} on Ctrl`).toBe(o2);
-      expect(barNow().filter(Boolean)).toHaveLength(12);
+      expect(barNow().filter(Boolean)).toHaveLength(13);
     });
 
     it(`${b}: after its 修炼场 sequence the stats have a row for every skill of it`, () => {
