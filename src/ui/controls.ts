@@ -19,7 +19,7 @@ import { fill, TXT } from '../logic/text';
 import { cdText } from '../logic/skillKey';
 import { hpCost } from '../logic/blood';
 import { skillSpec } from '../logic/branch';
-import { pickWeapon, swapOpen, weaponAt } from '../logic/swap';
+import { selectKey } from '../logic/swap';
 import { installSwapPad, updateSwapPad } from './swapPad';
 
 type PadBtn = HTMLElement & { _v?: string; _c?: string; _no?: boolean };
@@ -45,8 +45,8 @@ function onKeyDown(e: KeyboardEvent): void {
   if (c === 'KeyN' && game.mode === 'play') { stepFrame(); return; }
   if (!e.repeat && menuKey(c)) { e.preventDefault(); return; }
   if (e.repeat) return;
-  // the 换剑 panel (BACKLOG 92): while it is open W A S D and the arrow keys only pick a weapon
-  const wpn = game.mode === 'play' && swapOpen() ? weaponAt(c) : null; if (wpn) { pickWeapon(wpn); return; }
+  // the 换剑 panel (BACKLOG 92): while it is open, or 换剑 waits in the input buffer (BACKLOG 101), W A S D and the arrow keys only pick a weapon
+  if (game.mode === 'play' && selectKey(c)) return;
   keys[c] = true;
   if (c === 'ArrowLeft' || c === 'ArrowRight') arrowDown(c === 'ArrowLeft' ? -1 : 1, performance.now());
   const a = keyAction(c); if (a && game.mode === 'play') { inp.held[a] = true; press(a); }

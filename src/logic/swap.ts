@@ -3,7 +3,8 @@
 // and the cooldown starts; it counts as a different skill for 连斩心得. Pressing 换剑 again, `panel.open` s of real time
 // without a pick, or picking the weapon in hand: the panel shuts, nothing changes, no cooldown.
 import { game, sfx, W } from './state';
-import { skillSpec } from './branch';
+import { inp } from './input';
+import { isSkillKey, skillSpec } from './branch';
 import { cdOf } from './pace';
 import { recordUse, branchTally } from './stats';
 import { heroWeapon, saintCast, setWeapon, weaponSpec } from './saint';
@@ -11,8 +12,11 @@ import { trialCd } from './train';
 import { WEAPONS, type WeaponId } from './data';
 import type { Hero } from './types';
 
-/** The panel: open, real seconds left before it shuts by itself, a weapon the bot asked for (picked as it opens), the game time of the last pick. */
-const P = { open: false, left: 0, want: null as WeaponId | null, at: -Infinity };
+/**
+ * The panel: open, real seconds left before it shuts by itself, a weapon the bot asked for (picked as it opens), the game
+ * time of the last pick, and a weapon a select key chose while 换剑 still waited in the input buffer (BACKLOG 101).
+ */
+const P = { open: false, left: 0, want: null as WeaponId | null, at: -Infinity, queued: null as WeaponId | null };
 
 /** The 换剑 panel is open. */
 export const swapOpen = (): boolean => P.open;
@@ -22,7 +26,7 @@ export { shut as closeSwap };
 /** Game time runs this fast (1 while the panel is shut). */
 export const swapScale = (): number => (P.open ? skillSpec('swap')?.panel?.slow ?? 1 : 1);
 /** A new run, 一键复位, a new branch: the panel shut and no pick yet. */
-export function resetSwap(): void { shut(); P.at = -Infinity; }
+export function resetSwap(): void { shut(); P.at = -Infinity; P.queued = null; }
 /** Seconds of game time since the last weapon was picked (the bot's `every`). */
 export const sinceSwap = (): number => game.atime - P.at;
 
@@ -32,11 +36,27 @@ export function weaponAt(code: string): WeaponId | null {
   return WEAPONS.find((id) => { const w = weaponSpec(id); return !!w && (w.key === code || w.dir === arrow[code]); }) ?? null;
 }
 
+/** 换剑 is the fresh press in the input buffer: the hero is busy and the panel opens when the move lets it (logic/hero.ts). */
+function swapBuffered(): boolean {
+  const b = inp.buf; return !!b && isSkillKey(b) && !!skillSpec(b)?.panel && !!heroWeapon() && game.atime - inp.bufT < 0.3;
+}
+/**
+ * A select key (W A S D or an arrow, ui/controls.ts) went down. With the panel open it picks; with 换剑 waiting in the input
+ * buffer (pressed during a move's recovery) it is kept as the pick, not pressed as a skill, so it does not push 换剑 out of the
+ * buffer (BACKLOG 101, SPEC M4 1.). False: no panel and no 换剑 waiting, the key is an ordinary key.
+ */
+export function selectKey(code: string): boolean {
+  const id = weaponAt(code); if (!id) return false;
+  if (P.open) { pickWeapon(id); return true; }
+  if (swapBuffered()) { P.queued = id; return true; }
+  return false;
+}
+
 /** 换剑 was cast (logic/hero.ts, already off cooldown): the panel opens; a weapon the bot asked for is picked at once. */
 export function openSwap(h: Hero): void {
   const sp = skillSpec('swap')?.panel; if (!sp || !heroWeapon()) return;
   P.open = true; P.left = sp.open; h.vx = 0; h.vy = 0; sfx('skill');
-  const want = P.want; P.want = null; if (want) pickWeapon(want);
+  const want = P.want ?? P.queued; P.want = null; P.queued = null; if (want) pickWeapon(want);
 }
 /** Weapon `id` picked on the open panel: it goes in hand (true), or the panel just shuts (same weapon, or not open). */
 export function pickWeapon(id: WeaponId): boolean {
@@ -47,6 +67,10 @@ export function pickWeapon(id: WeaponId): boolean {
   return true;
 }
 /** Each frame of real time `dt`: the panel shuts after `panel.open` s with nothing picked. */
-export function swapReal(dt: number): void { if (!P.open) P.want = null; else if ((P.left -= dt) <= 0) shut(); } // a bot pick not taken goes stale (the bots ask again every step)
+export function swapReal(dt: number): void {
+  if (P.open) { if ((P.left -= dt) <= 0) shut(); return; }
+  P.want = null; // a bot pick not taken goes stale (the bots ask again every step)
+  if (!swapBuffered()) P.queued = null; // a kept pick goes with the 换剑 it waited for (stale, replaced or turned down)
+}
 /** The bot's pick for the next 换剑 (logic/branchBot.ts). */
 export function aimSwap(id: WeaponId): void { P.want = id; }
