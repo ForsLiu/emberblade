@@ -245,6 +245,6 @@
     "name": "格挡", "desc": "按住挡正面的攻击。", "school": "common", "cat": "other", "from": {"lake": true}, "lv": 35, "ways": [],
     "mp": 0, "cd": 0.8, "dur": 0, "cancel": 0, "armor": false, "inv": [0, 0.2],
     "guard": {"perfect": 0.2, "take": 0.2, "push": 0.5, "stun": 0.12, "slow": {"scale": 0.3, "time": 0.4}, "cdFrom": "release"},
-    "bot": {"chance": 0.5, "lead": 0.1}
+    "bot": {"chance": 0.5, "lead": 0.1, "hold": 1.2}
   }
 }

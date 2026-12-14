@@ -46,8 +46,8 @@ for (const [tag, vp] of [['l', VIEWPORTS.landscape], ['p', VIEWPORTS.portrait]] 
     const TEN = ['rise', 'meteor', 'spin', 'arc', 'cleave', 'iceCircle', 'draw', 'bloodRush', 'requiem', 'rift'];
     // 整理 puts 夺血 in too since BACKLOG 88 (it has an effect now); take it off so the ten lay out in slots 0–9 as before
     // 暴走 too since BACKLOG 90 (血刃's master skill; 饮血突进 by 学会全部技能): taken off the same way
-    // 鲜血链接 and 断头台 too since BACKLOG 94 (学会全部技能)
-    await expect.poll(() => page.evaluate(() => window.__game.state().bar.filter(Boolean))).toEqual([...TEN.slice(0, 5), 'drain', ...TEN.slice(5, 7), 'frenzy', TEN[7], 'bloodLink', 'guillotine', ...TEN.slice(8)]);
+    // 鲜血链接 and 断头台 too since BACKLOG 94 (学会全部技能); 格挡 too since BACKLOG 112 (after the common four)
+    await expect.poll(() => page.evaluate(() => window.__game.state().bar.filter(Boolean))).toEqual([...TEN.slice(0, 4), 'guard', TEN[4], 'drain', ...TEN.slice(5, 7), 'frenzy', TEN[7], 'bloodLink', 'guillotine', ...TEN.slice(8)]);
     await page.evaluate((t) => { window.__game.bar([...t, null, null, null, null]); }, TEN);
     await expect.poll(() => page.evaluate(() => window.__game.state().bar.filter(Boolean))).toEqual(TEN);
     // a boss-size post in focus, so the boss bar is drawn; the game frozen so nothing moves
@@ -109,6 +109,8 @@ test('d: the HUD writes the branch next to the name; T casts what sits in its sl
   await openDojo(page, '?dev&dojo&learn=all&branch=saint');
   await expect.poll(() => page.evaluate(() => window.__game.state().skills)).toContain('rift');
   // BACKLOG 83: T is only a skill key (Q48's rule is gone): an empty T slot does nothing, 裂空波 put there casts
+  // (学会全部技能 fills T since 格挡 came onto the bar, BACKLOG 112: empty it first)
+  await page.evaluate(() => { const b = window.__game.bar(); b[10] = null; window.__game.bar(b); });
   await page.keyboard.press('KeyT'); await page.waitForTimeout(150);
   await expect(page.locator('#tune')).toBeHidden();
   expect(await page.evaluate(() => window.__game.hero.mkey)).toBeNull();
@@ -123,7 +125,7 @@ test('d: the HUD writes the branch next to the name; T casts what sits in its sl
   await page.screenshot({ path: `${SHOTS}/d_branch_hud.png` });
   // 没转职 from the panel: no master's skills, only the basic ones the levels teach (BACKLOG 85); T still does not open the tuning panel
   await page.selectOption('#dkBranch', '');
-  await expect.poll(() => page.evaluate(() => window.__game.state().skills)).toEqual(['rise', 'meteor', 'spin', 'arc', 'cleave', 'iceCircle', 'draw', 'drain', 'fireCircle', 'slash']); // 夺血, 炎魂阵, 剑气斩 have an effect since BACKLOG 86–88
+  await expect.poll(() => page.evaluate(() => window.__game.state().skills)).toEqual(['rise', 'meteor', 'spin', 'arc', 'cleave', 'iceCircle', 'draw', 'drain', 'fireCircle', 'slash', 'guard']); // 夺血, 炎魂阵, 剑气斩 have an effect since BACKLOG 86–88; 格挡 (BACKLOG 112)
   await page.keyboard.press('KeyT'); await page.waitForTimeout(150);
   await expect(page.locator('#tune')).toBeHidden();
   expect(errors).toEqual([]);

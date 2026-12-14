@@ -1,7 +1,8 @@
 // The walking bot's 格挡 (BACKLOG 112, SPEC M4 8.): when a close attack (a boss's, an elite's or a small monster's 近身单体
 // or 近身大范围) is about to land on the hero, the hero is inside its reach and has no other invincible way out at hand (a
 // boss's wind-up is otherwise back-stepped, so only with 后跳 cooling down), it presses 格挡 `bot.lead` s before the hit
-// with chance `bot.chance` (drawn once per wind-up, from the seeded stream), and holds it until that attack is over. The
+// with chance `bot.chance` (drawn once per wind-up, from the seeded stream), and holds it until that attack is over (at
+// most `bot.hold` s). The
 // fast bot never guards. Nothing is drawn from the stream unless 格挡 is learned and on the bar.
 import { inert } from './consts';
 import { W } from './state';
@@ -18,8 +19,6 @@ const FREE = ['idle', 'walk', 'run'];
 const CLOSE = ['melee', 'sweep'];
 /** States in which a monster is not attacking. */
 const REST = ['idle', 'walk', 'run', 'hop', 'recover', 'hurt', 'air', 'down', 'getup', 'dead', 'spawn', 'flinch', 'interrupted', 'yield'];
-/** Extra seconds it keeps holding after the attack frames start, at most (a hit that never comes). */
-const HOLD_MAX = 1.2;
 /** The wind-up decided on (its monster and how far in it was), the decision, and how long the guard has been held. */
 const mem = { foe: null as Mon | null, st: 0, yes: false, held: 0 };
 export function resetGuardBot(): void { Object.assign(mem, { foe: null, st: 0, yes: false, held: 0 }); }
@@ -48,7 +47,7 @@ export function guardBot(h: Hero): boolean {
     mem.held += 1 / 60;
     // each kind names its attack states its own way (slash, club, bite…): anything but resting or being hit counts (playtest 112)
     const f = mem.foe, busy = !!f && !f.dead && !REST.includes(f.state);
-    inp.held.guard = busy && mem.held < HOLD_MAX; if (f) inp.ax = f.x >= h.x ? 1 : -1;
+    inp.held.guard = busy && mem.held < (B.hold ?? 0); if (f) inp.ax = f.x >= h.x ? 1 : -1;
     return true;
   }
   inp.held.guard = false;

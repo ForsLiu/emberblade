@@ -13,6 +13,7 @@ import { swingStates } from './bandits';
 import { approach, cdOf, stepIn } from './walk';
 import { inLane, shotLane } from './zones';
 import { statusOf } from './status';
+import { guardBlocks } from './guard';
 import type { AttackData } from './data';
 import type { ChainProj, Mon } from './types';
 
@@ -75,7 +76,7 @@ export function updateChain(p: ChainProj, dt: number): void {
   dbgPush(Math.min(x0, p.x), Math.max(x0, p.x), L.y, L.depth, 0, 40, 1, 0.02);
   if (!p.hitHero && h && !h.dead && inLane(L, h.x, h.y) && h.x >= Math.min(x0, p.x) && h.x <= Math.max(x0, p.x)) {
     p.hitHero = true;
-    const moves = statusOf(h) === null;
+    const moves = statusOf(h) === null && !guardBlocks(h, p.owner.x); // a chain blocked by 格挡 slides the hero back, no drag (BACKLOG 112)
     if (hitTarget({ team: 1, atk: p.atk, lv: p.lv, mag: p.A.mag, tag: p.tag }, h, p.A.hit, p.owner.x) && moves && !h.dead) {
       // a boss's chain drags all the way to `pullTo` in front of it; the inquisitor's at most `pull` px
       h.vx = 0; p.drag = Math.min(p.A.pullTo !== undefined ? Infinity : p.A.pull ?? 0, chainGap(p, h.x, h.w)); p.x = h.x;

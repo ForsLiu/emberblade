@@ -202,6 +202,17 @@ describe('格挡 (BACKLOG 112)', () => {
     for (let i = 0; i < 40; i++) { guardBot(h); tick(STEP); expect(h.state).not.toBe('guard'); }
   });
 
+  it('a boss\'s close wind-up: no guard while 后跳 is ready (the bot back-steps it), a guard while 后跳 cools down', () => {
+    const [bid, key] = Object.entries(DEFAULT_DATA.bosses).flatMap(([b, B]) => Object.entries(B.attacks).filter(([, A]) => A.kind === 'melee' && A.box).map(([k]) => [b, k]))[0];
+    for (const backCd of [0, 5]) {
+      fresh(); overrideRandom(() => 0);
+      const h = hero(), A = DEFAULT_DATA.bosses[bid].attacks[key], m = makeMon('boss', h.x + 30, h.y, bid);
+      m.inv = 0; m.mv = key; go(m, 'wind'); m.face = -1; m.st = A.wind - 0.05; W.ents.push(m); h.backCd = backCd;
+      guardBot(h); tick(STEP);
+      expect(h.state === 'guard', `后跳 cooldown ${backCd}`).toBe(backCd > 0);
+    }
+  });
+
   it('the fast bot never presses it', () => {
     const h = hero(); foe(24); setBot(true, 'fast');
     for (let i = 0; i < 600; i++) { tick(STEP); expect(h.state).not.toBe('guard'); }
