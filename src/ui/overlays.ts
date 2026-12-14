@@ -7,7 +7,7 @@ import { curEquip, fixSave, weaponLv } from '../logic/gear';
 import { TIER_COL } from '../logic/consts';
 import { tierName } from '../logic/text';
 import { beforeSeat, nextWave, resetRun, startGate, startTrain } from '../logic/flow';
-import { canPick, endTrain } from '../logic/train';
+import { endTrain, resultNext } from '../logic/train';
 import { setupDemo } from '../logic/title';
 import { forgotLine } from '../logic/fall';
 import { fill, recapLines } from '../logic/recap';
@@ -19,7 +19,7 @@ import { $ } from './dom';
 import { ui } from './uiState';
 import { DATA_KEY } from './persist';
 import { dataReplaced, toggleTune } from './tune';
-import { toEndingNext, toTrainNext, sceneAct } from './scenes';
+import { sceneAct } from './scenes';
 import { forge, forgeMat, matNext } from './town';
 import { enterDojo } from './dojo';
 import { endDojo, resetDojo } from '../logic/dojo';
@@ -79,7 +79,7 @@ export function showResultPanel(rank: string): void {
   }
   $('rSign').textContent = TXT.resultSign;
   // 回落星镇 either way; after the first clear of the last dungeon it leads to the gate scene 「请帖」 first (BACKLOG 37)
-  const next = $('rNext'); next.dataset.act = toEndingNext() ? (canPick() ? 'trainGate' : 'gate') : toTrainNext() ? 'train' : 'town'; next.textContent = TXT.btnTown; // 灰烬林 → 训练场 (BACKLOG 49); 黄铜大厅 at Lv 20 → 训练场 → 镇门 (SPEC M3.6 5.)
+  const next = $('rNext'); next.dataset.act = resultNext(); next.textContent = TXT.btnTown; // 灰烬林 → 训练场 (BACKLOG 49); 黄铜大厅 at Lv 20 → 训练场 → 镇门 (SPEC M3.6 5.)
   const rows = [[TXT.resultTime, fmtTime(st.t)], [TXT.resultCombo, fmt(TXT.resultComboValue, { n: st.maxCombo })], [TXT.resultHurt, String(st.dmgTaken)], [TXT.resultGold, String(st.gold)]];
   const box = $('rStats'); box.textContent = '';
   for (const [a, b] of rows) { const d = document.createElement('div'), s1 = document.createElement('span'), s2 = document.createElement('b'); s1.textContent = a; s2.textContent = b; d.append(s1, s2); box.append(d); }

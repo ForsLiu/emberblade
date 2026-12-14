@@ -59,6 +59,14 @@ export const canPick = (s: Save = save): boolean => pickWaits(s) && s.lv >= trai
 export const trainNext = (): boolean => game.dungeon === trainAfter() && game.first && needsTraining();
 
 /**
+ * Where the result's 回落星镇 leads (ui/overlays.ts): after the first clear of the last dungeon (黄铜大厅) the gate scene,
+ * through the 训练场 first when 拜师 can happen now (SPEC M3.6 5.: Lv 20 → 训练场 → 拜师 → 镇门, Lv 19 → 镇门);
+ * after 灰烬林's first clear the 训练场 (BACKLOG 49); else 落星镇.
+ */
+export const resultNext = (): 'trainGate' | 'gate' | 'train' | 'town' =>
+  (game.dungeon >= W.D.dungeons.length - 1 && !save.finished ? (canPick() ? 'trainGate' : 'gate') : trainNext() ? 'train' : 'town');
+
+/**
  * Builds the yard: a master and their post for each entry in `train.masters`; `make` builds a bare entity of a kind.
  * On arriving, 凯瑟琳 says 拜师 has to wait (`m36.wait`), or 乌尔夫 that it is time (`m36.ready`); each once.
  */

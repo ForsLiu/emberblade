@@ -94,6 +94,9 @@ export function runStep(dt: number): void {
       if (h.state === 'charge') { const c = chargeNow(); if (!c || c.t >= r.hold - 1e-9) inp.held[r.act] = false; return; }
       // sped up, the press came a frame early (see ready): keep holding the way so the move still turns to the post
       if (h.move && topRate(h.mkey, h.move, heroSpeeds(h.mkey)) > 1) inp.ax = r.dir;
+      // 换剑's pick is asked again every step, as the branch bots do: a pick not taken by the end of a frame goes stale
+      // (swap.swapReal), and a press that came a frame early (sped up) opens the panel a frame later
+      if (r.want) aimSwap(r.want);
       r.pt += dt; if (r.pt > B().repress && ready(h)) { r.pt = 0; press(r.act); }
       return;
     case 'walk': {
