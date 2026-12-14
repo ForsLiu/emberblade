@@ -9,7 +9,7 @@ import { g, px, ell, tintColor } from './gfx';
 
 const BRASS = '#a07a3a', BRASS_L = '#c49a52', BRASS_D = '#6e5228', BRASS_DD = '#4a361c', RIVET = '#d8b46a';
 const TOWER = '#3a4a8a', TOWER_L = '#5a6cc0', ARCANE = '#9b6bff', ARCANE_L = '#c4a8ff', INK = '#0b0d18';
-const ROBE = '#6a48b8', ROBE_D = '#46307e', ROBE_L = '#8c6ad8', FACE = '#b8a2ee', STAFF = '#3a2a5e';
+const ROBE = '#6a48b8', ROBE_D = '#46307e', ROBE_L = '#8c6ad8', FACE = '#b8a2ee', STAFF = '#a58ae0';
 
 function knockRot(s: string): number { return s === 'air' ? -0.8 : s === 'down' || s === 'dead' ? -Math.PI / 2 : s === 'getup' ? -0.6 : 0; }
 /** A stroked path in colour `c` (tint-aware), `w` px wide. */
@@ -64,7 +64,7 @@ export function drawConstruct(e: Mon, sx: number, sy: number): void {
 
 /** The short staff from the hand at (0, 0), `a` radians from pointing straight ahead (negative raises it), with a violet gem. */
 function staff(a: number): void {
-  const L = 15, tx = Math.cos(a) * L, ty = Math.sin(a) * L;
+  const L = 17, tx = Math.cos(a) * L, ty = Math.sin(a) * L;
   line([[-Math.cos(a) * 3, -Math.sin(a) * 3], [tx, ty]], STAFF, 2);
   ell(tx, ty, 2, 2, ARCANE); px(Math.round(tx) - 1, Math.round(ty) - 1, 1, 1, ARCANE_L);
 }
