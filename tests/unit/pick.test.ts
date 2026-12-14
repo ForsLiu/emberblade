@@ -9,12 +9,13 @@ import { STEP, ROOM } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA, type SkillKey } from '../../src/logic/data';
 import { game, W, save, newSave, hooks } from '../../src/logic/state';
 import { inp, keys, press } from '../../src/logic/input';
-import { startTrain, tick } from '../../src/logic/flow';
+import { resetRun, skipToRoom, skipToWave, startTrain, tick } from '../../src/logic/flow';
 import { fixSeed } from '../../src/logic/rng';
 import { heroLocked, knows } from '../../src/logic/absorb';
 import { lookBranch } from '../../src/logic/branch';
-import { unlocked } from '../../src/logic/rooms';
-import { canPick, pickBack, pickMaster, pickSkills, trainData } from '../../src/logic/train';
+import { rooms, unlocked } from '../../src/logic/rooms';
+import { need } from '../../src/logic/level';
+import { canPick, pickBack, pickMaster, pickSkills, resultNext, trainData } from '../../src/logic/train';
 import { guideKey } from '../../src/logic/town';
 import { runStats } from '../../src/logic/stats';
 import { TXT } from '../../src/logic/text';
@@ -173,5 +174,52 @@ describe('picking a master', () => {
     expect(cast('frenzy')).toBe('frenzy');
     // the skill bar is laid out again (整理, BACKLOG 83): the four common skills, then the branch's three (夺血 since BACKLOG 88)
     expect(save.bar).toEqual(['rise', 'meteor', 'spin', 'arc', 'cleave', 'drain', 'frenzy', ...Array(7).fill(null)]);
+  });
+});
+
+describe('黄铜大厅\'s first clear: where the result leads (SPEC M3.6 5., BACKLOG 100)', () => {
+  /**
+   * Plays dungeon `d` (default 黄铜大厅; cleared up to it, no branch) at Lv `lv` with `exp` to its result: the last room
+   * emptied, walked into its door.
+   */
+  function clearBrass(lv: number, exp: number, extra: Record<string, unknown> = {}, d = 4): void {
+    W.D = clone(DEFAULT_DATA); game.train = null;
+    Object.assign(save, newSave(), { cleared: d, started: true, lv, exp, branch: null }, extra);
+    Object.assign(game, { god: true, slowmo: false, frozen: false, stepN: 0, freeSkills: false, showBoxes: false, dungeon: d, dojo: null });
+    hooks.writeSave = () => {}; hooks.showResult = () => {};
+    fixSeed(100); resetRun(); skipToRoom(rooms().length - 1);
+    W.ents = []; game.boss = null; skipToWave(99);
+    const h = hero(); for (let i = 0; i < 60 * 20 && game.mode === 'play'; i++) { h.x = ROOM.w - 40; tick(STEP); }
+    expect(game.mode).toBe('result');
+  }
+  const F = (): number => DEFAULT_DATA.dungeons[4].firstExp;
+
+  it('the first clear\'s EXP reaching Lv 20: 训练场 then 镇门 (trainGate); staying at Lv 19: straight to 镇门', () => {
+    expect(DEFAULT_DATA.dungeons[4].boss).toBe(trainData().pick.after);
+    expect(need(19)).toBeGreaterThan(F()); // Lv 19 with no EXP stays at 19
+    clearBrass(19, need(19) - F());
+    expect([save.lv, game.first, save.cleared]).toEqual([20, true, 5]);
+    expect(canPick()).toBe(true); expect(resultNext()).toBe('trainGate');
+    clearBrass(19, 0);
+    expect([save.lv, game.first, save.cleared]).toEqual([19, true, 5]);
+    expect(canPick()).toBe(false); expect(resultNext()).toBe('gate');
+  });
+
+  it('Lv 19 later: the chapter done, a replay at Lv 20 leads to 落星镇, whose 训练场 then picks; a branch already: 落星镇', () => {
+    clearBrass(20, 0, { cleared: 5, finished: true }); // a replay after the gate scene and the credits
+    expect(game.first).toBe(false); expect(resultNext()).toBe('town');
+    expect(canPick()).toBe(true); // 落星镇's 训练场 (pickWaits): 拜师 from there
+    fresh(5, { finished: true }); walkIntoDoor(); expect(picks).toBe(1); pickMaster('saint'); run(6); walkIntoDoor();
+    expect(to).toEqual(['town']); expect(save.branch).toBe('saint');
+    // an M3.5 save that picked its master long ago (a branch, all five cleared) never comes back here
+    clearBrass(20, 0, { cleared: 4, branch: 'blood' });
+    expect(game.first).toBe(true); expect(canPick()).toBe(false); expect(resultNext()).toBe('gate');
+  });
+
+  it('灰烬林\'s first clear with no branch: the 训练场 (whatever the level); a replay: 落星镇', () => {
+    clearBrass(9, 0, {}, 2); expect(game.first).toBe(true); expect(resultNext()).toBe('train');
+    clearBrass(25, 0, { cleared: 3 }, 2); expect(game.first).toBe(false); expect(resultNext()).toBe('town');
+    clearBrass(9, 0, { branch: 'rune' }, 2); expect(resultNext()).toBe('town'); // a master picked (an M3.5 save): no 训练场
+    clearBrass(13, 0, {}, 3); expect(resultNext()).toBe('town'); // 发条矿场: 落星镇
   });
 });

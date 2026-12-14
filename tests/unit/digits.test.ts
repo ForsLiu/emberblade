@@ -1,12 +1,15 @@
 // BACKLOG 74 (SPEC M3.5 验收 “伤害数字不超过 5 位”): the biggest number the game can show stays under 100000. A Lv50 hero in a
 // made-up Lv50 史诗 +12 set built from the slot formula, every "deal more" in the data switched on at once, a crit, on a
 // target with no defense, with the biggest multiplier in the data (裂骨斩's lowHp at almost no HP included); and the
-// hardest boss hit on a hero with no defense.
+// hardest boss hit on a hero with no defense. BACKLOG 100 (SPEC M3.6 验收 “三速、范围、伤害的上限”): the M3.6 skills too —
+// 断头台's ×2 on a low target, 拔刀术 at a full charge with the heaviest weapon — and 暴走's "deal more" and 夺血's strength.
 import { describe, it, expect, beforeEach } from 'vitest';
 import { clone, DEFAULT_DATA, SLOTS } from '../../src/logic/data';
 import { W, save, newSave } from '../../src/logic/state';
 import { heroStats } from '../../src/logic/heroStats';
 import { directDmg, mainK, monTerms, faithPower } from '../../src/logic/damage';
+import { frenzyOf } from '../../src/logic/frenzy';
+import { buffOf } from '../../src/logic/drain';
 
 const CAP = 100000;
 const LV = 50, ENH = 12, EPIC = 4;
@@ -29,9 +32,15 @@ describe('damage numbers have at most 5 digits (SPEC M3.5 验收)', () => {
     // one made-up Lv50 史诗 per slot (the ring takes its 冷却缩减, which does not touch the number)
     for (const slot of SLOTS) D.equipment.push({ name: `Lv50 ${slot}`, slot, lv: LV, tier: EPIC, ...(slot === 'ring' ? { ring: 'cdr' } : {}), desc: '' } as (typeof D.equipment)[number]);
     const gear = SLOTS.map((slot, i) => ({ id: first + i, lv: slot === 'weapon' ? ENH : 0 }));
-    const top = Math.max(...mults(D.skills), ...mults(D.moves));
-    expect(top).toBeGreaterThanOrEqual(4.2); // 裂空波; 裂骨斩 at almost no HP is its mult × 2
     const B = D.branches as unknown as Record<string, { core: Record<string, unknown> }>;
+    // M3.6 (BACKLOG 100): 断头台's `exec` multiplies its own multiplier on a target under half HP; 拔刀术's full charge
+    // (`charge.mult` is a pair) times the weapon in hand's `draw.mult`; the weapons' own attack and 剑气斩 multipliers
+    const weapons = B.saint.core.weapons as Record<string, { draw?: { mult?: number } }>;
+    const exec = Object.values(D.skills).filter((s) => s.exec).map((s) => Math.max(...mults({ ...s, exec: undefined })) * s.exec!.mult);
+    const drawFull = Object.values(D.skills).filter((s) => s.charge).map((s) => Math.max(...s.charge!.mult) * Math.max(1, ...Object.values(weapons).map((w) => w.draw?.mult ?? 1)));
+    expect(exec.length).toBeGreaterThan(0); expect(drawFull.length).toBeGreaterThan(0);
+    const top = Math.max(...mults(D.skills), ...mults(D.moves), ...mults(weapons), ...exec, ...drawFull);
+    expect(top).toBeGreaterThanOrEqual(4.2); // 裂空波; 裂骨斩 at almost no HP is its mult × 2
     const rage = Math.max(...(B.blood.core.rage as { dmg: number }[]).map((r) => r.dmg)) - 1;
     // standing in a 灵阵师 circle (every circle's inBuff, the biggest)
     const circle = Math.max(0, ...[...JSON.stringify(B.rune).matchAll(/"inBuff":\s*([\d.]+)/g)].map((m) => Number(m[1])));
@@ -42,8 +51,11 @@ describe('damage numbers have at most 5 digits (SPEC M3.5 验收)', () => {
     for (const branch of ['blood', 'rune', 'saint', null] as const) {
       const s = heroStats({ lv: LV, cls: 'swordsman', branch, gear });
       const vuln = (D.status.poison.vuln ?? 0) * faithPower(s.fai); // break cuts defense (BACKLOG 86): the hit below is on 0 defense anyway
-      const up = rage + circle + chain + vuln;
-      for (const [atk, main] of [[s.patk, s.str], [s.matk, s.int]]) {
+      // 暴走 (BACKLOG 90): its "deal more" adds to 血怒's (SPEC M3.6 7.), stronger with 信仰; 夺血's strength (BACKLOG 88)
+      const frenzy = frenzyOf(D.skills.frenzy, s.fai)!.dmg, str = 1 + buffOf(D.skills.drain, s.fai).str;
+      expect(frenzy).toBeGreaterThanOrEqual(D.skills.frenzy.buff!.dmg!); expect(D.skills.frenzy.buff!.dmg).toBeGreaterThan(0);
+      const up = rage + circle + chain + vuln + frenzy;
+      for (const [atk, main] of [[s.patk, s.str * str], [s.matk, s.int]]) {
         const n = directDmg({ mult: top, atk, main: mainK(main), crit: s.critDmg, up, def: 0, lv: LV });
         worst = Math.max(worst, n);
       }

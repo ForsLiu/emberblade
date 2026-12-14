@@ -154,4 +154,31 @@ describe('the one place', () => {
     // and the formula file does have it
     expect(readFileSync(join(dir, 'damage.ts'), 'utf8')).toMatch(/x\.mult \* x\.atk/);
   });
+
+  it('M3.6 (BACKLOG 100): only combat.ts and ways.ts take HP off; every new way to lose HP gets its number from damage.ts, directly or through them', () => {
+    const dir = join(__dirname, '../../src/logic'), src = (f: string): string => readFileSync(join(dir, f), 'utf8');
+    const imports = (f: string): Set<string> => new Set([...src(f).matchAll(/from '\.\/(\w+)'/g)].map((m) => m[1]));
+    // the two places that take HP off anyone: a hit (combat.ts) and the other ways (ways.ts: damage over time, 百分比, 转嫁, 代价)
+    const takesHp = /\.hp\s*-=|\.hp\s*=[^=;]*\.hp\s*-/;
+    expect(takesHp.test('t.hp -= lost') && takesHp.test('h.hp = Math.max(1, h.hp - (all - moved))')).toBe(true);
+    expect(readdirSync(dir).filter((f) => f.endsWith('.ts') && takesHp.test(src(f))).sort()).toEqual(['combat.ts', 'ways.ts']);
+    // what a module calls to take HP off, by the module that does it; each of those takes its number from damage.ts
+    const DEALS: Record<string, RegExp> = { combat: /\bhitTarget\(/, ways: /\b(fixedHit|transfer|pctHit|payCost)\(/, afflict: /\bafflict\(/ };
+    for (const m of Object.keys(DEALS)) expect(imports(`${m}.ts`), `${m}.ts`).toContain('damage');
+    // the M3.6 modules that make an enemy or the hero lose HP: 流血 (裂骨斩, 太刀), 灼烬 and 破甲 (炎魂阵), 中毒 (瘟魂阵), 百分比 (光剑),
+    // 转嫁 (鲜血链接), 抽血 (夺血), 暴走's drain and roar, 降灵's sword-hit ailments, 亡骑召唤's knight, 拔刀术's cut
+    const M36 = ['ways.ts', 'drain.ts', 'frenzy.ts', 'bloodLink.ts', 'knight.ts', 'possess.ts', 'draw.ts', 'rune.ts', 'saint.ts', 'blood.ts'];
+    const chains: string[] = [];
+    for (const f of M36) {
+      const im = imports(f), via = Object.keys(DEALS).filter((m) => im.has(m) && DEALS[m].test(src(f)));
+      expect(im.has('damage') || via.length > 0, `${f}: takes HP neither with damage.ts nor through ${Object.keys(DEALS).join(', ')}`).toBe(true);
+      chains.push(`${f}: ${[im.has('damage') ? 'damage' : '', ...via].filter(Boolean).join(' + ')}`);
+    }
+    expect(chains).toContain('bloodLink.ts: ways'); // 转嫁 goes through ways.transfer → damage.fixedDmg
+    expect(chains).toContain('knight.ts: combat'); // the knight's blows are hits
+    // 断头台 and 轮斩 hit as moves of the hero (hero.ts → combat.ts / projectiles.ts → combat.ts); 断头台's ×2 is read by damage.ts
+    for (const f of ['guillotine.ts', 'wheel.ts']) expect(Object.values(DEALS).some((re) => re.test(src(f))), f).toBe(false);
+    expect(imports('damage.ts')).toContain('guillotine');
+    expect(src('ways.ts')).toMatch(/fixedDmg\(|pctDmg\(/);
+  });
 });
