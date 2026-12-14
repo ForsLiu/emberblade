@@ -31,5 +31,7 @@ const LOOK: Record<NumKind, NumLook> = {
   dodge: { col: '#efe3c8', size: DIRECT, edge: '#232a4a', life: 0.5, dx: -10 },
   lvup: { col: '#ffd36b', size: 11 }, heal: { col: '#6dff9a', size: DIRECT }, mp: { col: '#7ab8ff', size: DIRECT },
   gold: { col: '#ffe066', size: DIRECT }, note: { col: '#efe6d8', size: SMALL }, brk: { col: '#fff6d8', size: 13 },
+  // 格挡 (BACKLOG 112, docs/ART.md 格挡): "格挡！" in star gold, as large as 打断！
+  guard: { col: '#e8c872', size: 13, edge: '#232a4a' },
 };
 export const numLook = (k: NumKind): NumLook => LOOK[k];

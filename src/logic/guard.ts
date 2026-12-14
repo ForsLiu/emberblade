@@ -69,7 +69,7 @@ export function guardPerfect(h: Hero): boolean {
   const z = h.z + h.h * 0.6, x = h.x + h.face * 10;
   burst(x, h.y, z, 16, STAR, 150, 0.4, 2); burst(x, h.y, z, 8, GOLD, 100, 0.35, 2);
   W.parts.push({ t: 'ringfx', x, y: h.y, z: 0, r: 4, vr: 220, life: 0.3, max: 0.3, col: STAR });
-  addNum(h, TXT.guardPerfect, 'brk'); shake(3); sfx('brk');
+  addNum(h, TXT.guardPerfect, 'guard'); shake(3); sfx('brk');
   return true;
 }
 

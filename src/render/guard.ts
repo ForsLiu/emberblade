@@ -32,6 +32,6 @@ export function drawGuardSlow(x0: number, w: number): void {
   if (!(guardNow(W.hero).slow > 0)) return;
   const cx = x0 + w / 2, cy = VH / 2, r = Math.hypot(w, VH) / 2;
   const grd = g.createRadialGradient(cx, cy, r * 0.55, cx, cy, r);
-  grd.addColorStop(0, 'rgba(10,10,20,0)'); grd.addColorStop(1, 'rgba(10,10,20,0.45)');
+  grd.addColorStop(0, 'rgba(10,10,20,0)'); grd.addColorStop(1, 'rgba(10,10,20,0.6)');
   g.fillStyle = grd; g.fillRect(x0, 0, w, VH);
 }

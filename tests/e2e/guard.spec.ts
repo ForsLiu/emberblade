@@ -1,0 +1,88 @@
+import { test, expect, type Page } from '@playwright/test';
+import { collectErrors, SHOTS, VIEWPORTS } from './helpers';
+
+// BACKLOG 112: 格挡 pressed for real (its key on the desktop, a finger on its touch key on the phones) while a 修炼场 post
+// hits back (`?dev&dojo`, Lv35, 学会全部技能): once just before the post's arm comes down (a 完美格挡: "格挡！", the
+// slow-down with the edges darkened, guard.perfect), once held from the start of its wind-up (a held block: the arc in
+// front, a short slide, guard.held). The game is frozen and stepped one frame at a time (the N key's stepper), so the
+// timing does not depend on the machine. The rules are in tests/unit/guard.test.ts; the screenshots are for looking at.
+
+/** Key code of skill `k`'s slot on the bar. */
+const codeOf = (page: Page, k: string) => page.evaluate((id) => { const G = window.__game, i = G.bar().indexOf(id); return G.D.skillbar.keys[i]?.[0] as string | undefined; }, k);
+/** The centre of the touch key for skill `k` (turning to its page first). */
+async function touchKey(page: Page, k: string): Promise<{ x: number; y: number }> {
+  if (!(await page.locator(`.b[data-k="${k}"]`).count())) await page.locator('#bFlip').tap();
+  const b = (await page.locator(`.b[data-k="${k}"]`).boundingBox())!;
+  return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+}
+/** Puts the hero 30 px left of the 还手 post, facing it, and lets the post swing as soon as it can. */
+const toPost = (page: Page) => page.evaluate(() => {
+  const G = window.__game, p = G.ents.find((e: { kind: string }) => e.kind === 'post') as { x: number; y: number; cd: number }, h = G.hero;
+  h.x = p.x - 30; h.y = p.y; h.face = 1; h.vx = 0; p.cd = 0;
+});
+const postNow = (page: Page) => page.evaluate(() => { const p = window.__game.ents.find((e: { kind: string }) => e.kind === 'post') as { state: string; st: number }; return { state: p.state, st: p.st }; });
+
+for (const [tag, vp] of [['d', VIEWPORTS.desktop], ['l', VIEWPORTS.landscape], ['p', VIEWPORTS.portrait]] as const) {
+  test(`${tag}: 格挡 — a 完美格挡 and a held block against the post's 还手`, async ({ browser }) => {
+    const mobile = tag !== 'd';
+    const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 2, hasTouch: mobile, isMobile: mobile }), page = await ctx.newPage();
+    const errors = collectErrors(page, tag + ' ');
+    await page.goto('./?dev&dojo');
+    await page.waitForFunction(() => !!window.__game?.game.dojo);
+    await page.evaluate(() => { const E = window.__game; E.dojo.set({ lv: 35, sel: E.state().dojo.posts[0].id, post: { hitBack: true }, hero: { learnAll: true, infMp: true } }); });
+    expect(await codeOf(page, 'guard'), '格挡 on the bar').toBeTruthy();
+    const wind: number = await page.evaluate(() => window.__game.D.dojo.hitBack.mob.wind);
+    const cdp = mobile ? await page.context().newCDPSession(page) : null;
+    const key = mobile ? { ...(await touchKey(page, 'guard')), id: 0 } : null, code = (await codeOf(page, 'guard'))!;
+    const down = async (): Promise<void> => { if (cdp) await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [key!] }); else await page.keyboard.down(code); };
+    const up = async (): Promise<void> => { if (cdp) await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); else await page.keyboard.up(code); };
+    const step = async (n = 1): Promise<void> => {
+      for (let i = 0; i < n; i++) { await page.evaluate(() => { window.__game.game.stepN = 1; }); await page.waitForFunction(() => window.__game.game.stepN === 0); }
+    };
+    const stepUntil = async (what: string, fn: () => boolean | Promise<boolean>): Promise<void> => {
+      for (let n = 0; n < 600; n++) { if (await fn()) return; await step(); }
+      throw new Error(`${what}: not within 600 frames`);
+    };
+    const guard = () => page.evaluate(() => window.__game.state().guard as { on: boolean; perfect: boolean; stun: number; slow: number });
+    const counts = () => page.evaluate(() => window.__game.stats().guard as { perfect: number; held: number });
+
+    // 完美格挡: pressed 0.1 s before the arm comes down
+    await page.evaluate(() => { window.__game.game.frozen = true; });
+    await toPost(page);
+    await stepUntil('the post winds up', async () => { const p = await postNow(page); return p.state === 'wind' && p.st >= wind - 0.1; });
+    await down(); await step();
+    expect((await guard()).perfect, 'in the 完美格挡 window').toBe(true);
+    await stepUntil('the 完美格挡', async () => (await counts()).perfect >= 1);
+    await up();
+    expect(await page.evaluate(() => window.__game.hero.state)).not.toBe('guard'); // free at once
+    expect((await guard()).slow).toBeGreaterThan(0);
+    await step(4); // "格挡！" rises a little, the shards spread
+    expect(await page.evaluate(() => window.__game.nums.some((n: { v: string }) => n.v === '格挡！'))).toBe(true);
+    await page.screenshot({ path: `${SHOTS}/${tag}_112_perfect.png` });
+    expect((await counts()).held).toBe(0);
+
+    // the cooldown runs out, then held from the start of the next wind-up: a block from in front
+    await page.evaluate(() => { window.__game.game.frozen = false; });
+    await page.waitForFunction(() => window.__game.hero.cds.guard <= 0 && window.__game.hero.state === 'idle');
+    await page.evaluate(() => { window.__game.game.frozen = true; });
+    await stepUntil('the post is back at rest', async () => (await postNow(page)).state === 'idle');
+    await toPost(page);
+    await stepUntil('the next wind-up', async () => (await postNow(page)).state === 'wind');
+    await down(); await step();
+    await stepUntil('past the window', async () => { const g = await guard(); return g.on && !g.perfect; });
+    const hp0: number = await page.evaluate(() => window.__game.hero.hp);
+    await stepUntil('the block', async () => (await counts()).held >= 1);
+    expect(await page.evaluate(() => window.__game.hero.state)).toBe('guard'); // not knocked down, still holding
+    expect((await counts()).perfect).toBe(1);
+    await step(2);
+    const hp1: number = await page.evaluate(() => window.__game.hero.hp);
+    expect(hp1).toBeLessThanOrEqual(hp0);
+    await page.screenshot({ path: `${SHOTS}/${tag}_112_held.png` });
+    await up(); await step(20);
+    expect(await page.evaluate(() => window.__game.hero.state)).not.toBe('guard');
+    await page.evaluate(() => { window.__game.game.frozen = false; });
+    await cdp?.detach();
+    expect(errors).toEqual([]);
+    await ctx.close();
+  });
+}
