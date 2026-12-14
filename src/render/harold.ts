@@ -126,11 +126,14 @@ export function drawHarold(e: Mon): void {
   body(e, palette(e), q);
 }
 
-/** The 调音光束 firing along the floor (render/warnings.ts calls this while `fire`): cold cyan, its edges night ink, flickering. */
-export function drawBeam(L: Lane, cam: number, t: number): void {
+/**
+ * A beam firing along the floor (render/warnings.ts calls this while `fire`), flickering: 哈罗德's 调音光束 cold cyan with
+ * night-ink edges; another colour (雷纳德's 圣灯照路 ivory, BACKLOG 107) gets dark-gold edges.
+ */
+export function drawBeam(L: Lane, cam: number, t: number, col = CYAN): void {
   const flick = 0.85 + 0.15 * Math.sin(t * 60), x = L.x0 - cam, w = L.x1 - L.x0;
-  g.globalAlpha = 0.55; g.fillStyle = INK; g.fillRect(x, L.y - L.depth, w, L.depth * 2);
-  g.globalAlpha = 0.75 * flick; g.fillStyle = CYAN; g.fillRect(x, L.y - L.depth + 2, w, L.depth * 2 - 4);
+  g.globalAlpha = 0.55; g.fillStyle = col === CYAN ? INK : DARK_GOLD; g.fillRect(x, L.y - L.depth, w, L.depth * 2);
+  g.globalAlpha = 0.75 * flick; g.fillStyle = col; g.fillRect(x, L.y - L.depth + 2, w, L.depth * 2 - 4);
   g.globalAlpha = flick; g.fillRect(x, L.y - 2, w, 4);
   g.globalAlpha = 1;
 }

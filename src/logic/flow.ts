@@ -29,6 +29,7 @@ import { trialPost } from './learn';
 import { sayOnce, speakerOf, updateBubbles } from './bubbles';
 import { spawnProps } from './props';
 import { afterScene } from './bossEnd';
+import { passWait } from './bossPause';
 import { seatBoss } from './seat';
 import { setBot } from './bot';
 import { gateData, gateLook, setupGate, updateGate } from './gate';
@@ -54,10 +55,11 @@ function spawnMon(type: string): void {
   const e = makeMon(kind, x, rnd(ROOM.top + 4, ROOM.bot - 4)); W.ents.push(e);
   for (let i = 0; i < 10; i++) W.parts.push({ t: 'smoke', x: x + rnd(-8, 8), y: e.y, z: rnd(0, 18), vx: rnd(-25, 25), vz: rnd(10, 40), life: 0.7, max: 0.7, size: rnd(3, 7), col: '#3a2450' });
 }
-/** The boss arrives: on a first clear its entrance line (bosses.json `enter`) is said once, over its speaker (莉拉 in her cart, BACKLOG 33). */
+/** The boss arrives: on a first clear its entrance line(s) (bosses.json `enter`) are said once, in order, each over its speaker (莉拉 in her cart, BACKLOG 33; 雷纳德 and the hero's reply, BACKLOG 107). */
 function bossEnters(e: Mon): void {
-  const k = W.D.bosses[e.bid]?.enter, s = k ? speakerOf(k, e) : null;
-  if (k && s && game.dungeon >= save.cleared) sayOnce(k, s);
+  const en = W.D.bosses[e.bid]?.enter;
+  if (!en || game.dungeon < save.cleared) return;
+  for (const k of typeof en === 'string' ? [en] : en) { const s = speakerOf(k, e); if (s) sayOnce(k, s); }
 }
 /** Debug: removes the current monsters and starts wave `n` (0-based); past the last wave clears the room. */
 export function skipToWave(n: number): void {
@@ -191,7 +193,7 @@ export function update(dt: number): void {
   updateAbsorb(dt, (x, y) => makeMon('dummy', x, y)); trackLock(heroLocked(), dt); updateBubbles(dt);
   const look = gateLook(), target = clamp(look !== null ? look - VW * 0.3 : hero.x - VW * 0.45 + hero.face * 24, 0, ROOM.w - VW); game.camX += (target - game.camX) * Math.min(1, dt * 5);
   if (!game.cleared && !hero.dead && !W.ents.some((e) => !e.dead && !inert(e.kind)) && !afterScene()) { game.waveDelay += dt; if (game.waveDelay > 1.1) { game.waveDelay = 0; nextWave(); } }
-  if (game.doorOpen && hero.x > ROOM.w - 62 && !hero.dead && !game.absorb) { if (lastRoom()) { collectLeftovers(); showResult(); } else enterRoom(game.room + 1); }
+  if (game.doorOpen && hero.x > ROOM.w - 62 && !hero.dead && !game.absorb && !passWait()) { if (lastRoom()) { collectLeftovers(); showResult(); } else enterRoom(game.room + 1); }
   if (hero.dead) { game.overT -= dt; if (game.overT <= 0) gameOver(); }
   if (game.god && !hero.dead) hero.hp = hero.maxHp;
   for (const m of game.msgs) m.t += dt; game.msgs = game.msgs.filter((m) => m.t < 3.2);

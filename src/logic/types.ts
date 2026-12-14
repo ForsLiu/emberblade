@@ -83,6 +83,11 @@ export interface Mon extends ActorBase {
   fx?: FxTable;
   /** Burn ticks counted toward the next break (BACKLOG 86). */
   burns?: number;
+  /**
+   * Boss pauses (BACKLOG 107, logic/bossPause.ts): how many are over, one is going on, the hero struck it during it; a
+   * staying boss: the side the hero was on (0 once its pass line is said).
+   */
+  pn?: number; pz?: boolean; struck?: boolean; side?: number;
 }
 
 /** A 修炼场 post's settings (BACKLOG 41, logic/dojo.ts): what the panel changes. `hp` null: unlimited HP. */

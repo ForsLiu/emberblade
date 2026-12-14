@@ -15,6 +15,7 @@ import type { Actor, Attacker, Facing, Hero, Mon } from './types';
 import { isElite, statusOf } from './status';
 import { bossDown } from './absorb';
 import { bossFell } from './bossEnd';
+import { struckWhilePausing } from './bossPause';
 import { freeNext, propHit } from './props';
 import { wakeBoss } from './seat';
 import { dojoRefill, postBreakable, postDown } from './dojo';
@@ -104,6 +105,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   if (t.kind === 'boss') {
     const M = bossOf(t);
     if (t.state === 'seated') wakeBoss(t); // striking a seated boss starts the fight (BACKLOG 34)
+    if (fromHero) struckWhilePausing(t); // 雷纳德's hand (BACKLOG 107): remembered
     t.kb = dir * (h.heavy ? M.pushHeavy : M.push);
     if (h.heavy && breakable(t)) interrupt(t);
     else if (status !== 'armor' && ['idle', 'walk', 'recover'].includes(t.state)) { go(t, 'flinch'); t.vx = dir * 20; t.cd = Math.max(t.cd, 0.5); }

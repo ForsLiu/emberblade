@@ -16,9 +16,9 @@ import { bubbleTime, countChars, PEOPLE, STORY, storyIssues, storyLine, type Sto
 const DOC = fs.readFileSync('docs/STORY.md', 'utf8');
 /** docs/STORY.md "M2 用的文案", "M3 用的文案" (BACKLOG 49) and "M3.6 用的文案" (BACKLOG 89), each up to the next level-2 heading; a key the later one writes again wins. */
 const section = (h: string): string => DOC.split('## ' + h)[1].split('\n## ')[0];
-/** "M4 用的文案" comes in with its tasks: 落星镇指路（第二章） with BACKLOG 104 (the events' tables with 107 onward). */
+/** "M4 用的文案" comes in with its tasks: 落星镇指路（第二章） with BACKLOG 104, D6 王道关「让路」 with BACKLOG 107 (the other events' tables with 109 onward). */
 const sub = (md: string, h: string): string => md.split('### ' + h)[1].split('\n### ')[0];
-const M2 = section('M2 用的文案') + '\n' + section('M3 用的文案') + '\n' + section('M3.6 用的文案') + '\n' + sub(section('M4 用的文案'), '落星镇指路（第二章）');
+const M2 = section('M2 用的文案') + '\n' + section('M3 用的文案') + '\n' + section('M3.6 用的文案') + '\n' + sub(section('M4 用的文案'), '落星镇指路（第二章）') + '\n' + sub(section('M4 用的文案'), 'D6 王道关「让路」');
 
 /** Keyed table rows of the M2 copy: key → [who, line]. */
 function docLines(md: string): Record<string, [string, string]> {
@@ -93,7 +93,7 @@ describe('story.json copy (docs/STORY.md M2 用的文案, M3 用的文案)', () 
 
   it('bosses: entrance lines are story keys, rescued people are in people.json', () => {
     for (const [id, b] of Object.entries(DEFAULT_DATA.bosses)) {
-      if (b.enter) expect(STORY.lines[b.enter], id).toBeTruthy();
+      for (const k of typeof b.enter === 'string' ? [b.enter] : b.enter ?? []) expect(STORY.lines[k], id).toBeTruthy();
       if (b.rescues) expect(PEOPLE[b.rescues], id).toBeTruthy();
     }
     expect(DEFAULT_DATA.bosses.hawk.enter).toBe('d1.patrol');

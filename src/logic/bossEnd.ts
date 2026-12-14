@@ -17,6 +17,7 @@ import { recordLit } from './stats';
 import { bossOf } from './rooms';
 import { STATUE_GREY, dropPlan, spawnPerson } from './props';
 import { seatData } from './seat';
+import { endPause, stayStep } from './bossPause';
 import type { Mon } from './types';
 
 /** Night ink and cold cyan shards, and the white-gold glint of the star core (docs/ART.md 星影). */
@@ -34,12 +35,15 @@ export function greyShare(e: Mon): number {
 /** A boss just fell: picks its end. A boss not yet drawn from its card keeps the old dissolve. */
 export function bossFell(e: Mon): void {
   const B = bossOf(e);
+  if (e.pz) { e.struck = true; endPause(e); } // fell during its pause: the last hit was a strike (BACKLOG 107)
   fizzle(e);
   if (game.dojo) { e.end = 'shatter'; shatter(e); return; } // put down in the 修炼场 (BACKLOG 55): no story, it breaks like a star shade
   if (!B.card) e.end = '';
   else if (e.shade) { e.end = 'shatter'; shatter(e); }
   else if (game.dungeon < save.cleared) e.end = '';
   else if (B.end === 'light') e.end = 'kneel';
+  // 雷纳德 (BACKLOG 107): kneels with his shield down and says his line; the core flies out of his lamp; then he stands and stays
+  else if (B.stay) { e.end = 'bow'; e.st = 0; dust(e.x + e.face * 20, e.y, 8); sayAll(e, B.endLines); }
   else { e.end = 'yield'; e.st = 0; dust(e.x + e.face * 30, e.y, 8); sayAll(e, B.endLines); if (B.rescues) rescue(B.rescues); }
 }
 
@@ -64,7 +68,7 @@ function sayAll(e: Mon, keys: string[] | undefined): void {
 }
 
 /** A lit boss is still kneeling, or its lines (and the hero's reply) are still being said: the star core waits (logic/absorb.ts). */
-export const bossSpeaking = (): boolean => W.ents.some((e) => e.kind === 'boss' && (e.end === 'kneel' || e.end === 'yield' || e.end === 'flee' || (e.end === 'lit' && game.talk.length > 0)));
+export const bossSpeaking = (): boolean => W.ents.some((e) => e.kind === 'boss' && (e.end === 'kneel' || e.end === 'yield' || e.end === 'flee' || (e.end === 'lit' && game.talk.length > 0) || (e.end === 'bow' && (e.st < W.D.props.bossKneel || talking(e)))));
 
 const talking = (e: Mon): boolean => game.talk.some((b) => b.ent === e);
 
@@ -96,6 +100,9 @@ export function updateFallen(e: Mon, dt: number, make: (x: number, y: number) =>
     // a yielding boss gets up once its lines are said and runs right, out of the room; it is gone once off screen and done talking
     case 'yield': if (e.z <= 0 && e.st >= P.yieldKneel && !talking(e)) { e.end = 'flee'; e.st = 0; e.face = 1; sayAll(e, bossOf(e).fleeLines); } return;
     case 'flee': e.x += P.flee * dt; if (e.x > ROOM.w + e.w && !talking(e)) { e.remove = true; leftBehind(e, make); } return;
+    // a staying boss (BACKLOG 107) gets up once its lines are said and the star core is in the hero, then stands there
+    case 'bow': if (e.z <= 0 && e.st >= P.yieldKneel && !talking(e) && !game.absorb) { e.end = 'stay'; e.st = 0; } return;
+    case 'stay': { const h = W.hero; if (h) e.face = h.x >= e.x ? 1 : -1; stayStep(e); return; }
     case 'shatter': if (e.st >= P.shatter) e.remove = true; return;
     default: if (e.z <= 0 && e.st > 1.8) { dissolve(e); e.remove = true; }
   }

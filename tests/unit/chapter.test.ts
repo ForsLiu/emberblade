@@ -22,6 +22,7 @@ import type { Mon } from '../../src/logic/types';
 /** Test data: the five chapter 1 dungeons, then 王道关 and 星阶 (and their bosses) as SPEC M4 writes them. */
 function ch2Data(): GameData {
   const D = clone(DEFAULT_DATA), hall = D.dungeons[4];
+  D.dungeons = D.dungeons.filter((d) => d.chapter === 1); // the real 王道关 (BACKLOG 107) gives way to the test one
   D.bosses.reynard = { ...clone(D.bosses.baul), name: '雷纳德', skill: { blood: 'bloodRush', rune: 'requiem', saint: 'rift' }, rescues: null, seat: undefined };
   D.bosses.selene = { ...clone(D.bosses.baul), name: '赛琳娜', skill: null, rescues: null, seat: undefined };
   const room = () => [...clone(hall.rooms.slice(0, -1)), [[['boss', 1]]]] as GameData['dungeons'][number]['rooms'];
@@ -56,11 +57,11 @@ describe('the test data', () => {
     const E = ch2Data(); (E.bosses.reynard.skill as Record<string, string>).blood = 'rift';
     expect(dataIssues(E).join('\n')).toMatch(/不是这一派的/);
   });
-  it('the real data: chapter 1 is the five dungeons; no chapter 2 group yet, so 第一章结尾 stays as before', () => {
+  it('the real data: chapter 1 is the five dungeons, then 王道关 (BACKLOG 107); at 第一章结尾 chapter 2 shows', () => {
     fresh(ch1End(), clone(DEFAULT_DATA));
-    expect(DEFAULT_DATA.dungeons.map((d) => d.chapter)).toEqual([1, 1, 1, 1, 1]);
-    expect(ch2Shown()).toBe(false); expect(chapterNow()).toBe(1); expect(guideKey(save)).toBe('town.done');
-    expect(cardLines(save, 0).progress).toBe('第一章 · 已通关');
+    expect(DEFAULT_DATA.dungeons.map((d) => d.chapter)).toEqual([1, 1, 1, 1, 1, 2]);
+    expect(ch2Shown()).toBe(true); expect(chapterNow()).toBe(2); expect(guideKey(save)).toBe('town.ch2');
+    expect(cardLines(save, 0).progress).toBe('第二章 · 打通 0/1 座');
   });
 });
 

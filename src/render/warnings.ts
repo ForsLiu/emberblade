@@ -34,7 +34,7 @@ export function drawWarnings(cam: number): void {
     if (e.kind === 'gargoyle') drawHornBand(e, cam); // 石像鬼's horn charge: the aim band from the start of the wind-up
     if (e.kind !== 'boss') continue;
     const w = bossWarning(e), blink = Math.floor(e.st * 10) % 2 === 0;
-    if (w && 'lane' in w && w.fire) drawBeam(w.lane, cam, e.st);
+    if (w && 'lane' in w && w.fire) drawBeam(w.lane, cam, e.st, bossMove(e)?.col);
     else if (w && 'lane' in w) {
       const L = w.lane, k = clamp(e.st / (bossMove(e)?.wind || 1), 0, 1);
       g.globalAlpha = 0.1 + 0.15 * k; g.fillStyle = RED; g.fillRect(L.x0 - cam, L.y - L.depth, L.x1 - L.x0, L.depth * 2);
