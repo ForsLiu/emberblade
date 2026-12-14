@@ -192,7 +192,7 @@
     "cancel": 1.0,
     "armor": false,
     "inv": null,
-    "move": 80,
+    "move": 80, "lockFace": true, "backSpeed": 0.5, "stopNear": 30,
     "aspd": true,
     "multi": {"from": 0.06, "to": 0.96, "every": 0.09, "box": [0, 46, 16, 0, 44], "mult": 0.55, "knock": 20, "lift": 40, "stun": 0.3},
     "hits": [{"t": 1.0, "box": [0, 50, 16, 0, 46], "mult": 1.2, "knock": 140, "stun": 0.5}],

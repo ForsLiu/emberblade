@@ -106,6 +106,20 @@ describe('the training post after a room is cleared', () => {
     expect(dummies()).toHaveLength(0);
   });
 
+  it('(BACKLOG 103) one post a room: 灰烬林\'s star core takes the door\'s place; 夺血 tried on it, the next room has none', () => {
+    fresh({ lv: 20, cleared: 2, dungeon: 2 }); save.fresh = ['cleave']; // a skill not tried yet: the door post goes up when the boss room is cleared
+    expect(hasEffect(W.D.skills.drain)).toBe(true);
+    beatBoss(); run(1);
+    expect(learned('drain')).toBe(true);
+    const d = dummies(); expect(d).toHaveLength(1);
+    expect(d[0].x).not.toBe(ROOM.w - 34 - W.D.absorb.trial.gap); // the star core's, in front of the hero
+    const h = W.hero!; game.card = null;
+    for (const k of ['drain', 'cleave'] as SkillKey[]) { h.x = d[0].x - 40; h.y = d[0].y; h.face = 1; h.mp = h.maxMp; h.cds[k] = 0; press(k); run(3); }
+    expect(save.fresh).toEqual([]);
+    resetRun(); skipToWave(99); expect(game.cleared).toBe(true);
+    expect(dummies()).toHaveLength(0);
+  });
+
   it('nothing fresh, no post', () => {
     skipToWave(99); expect(game.cleared).toBe(true); expect(dummies()).toHaveLength(0);
   });

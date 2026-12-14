@@ -148,7 +148,28 @@ describe('流光连斩', () => {
     keys.ArrowRight = false;
     expect(h.x).toBeGreaterThan(x0 + 40);
     const x1 = h.x; cast('flurry'); keys.ArrowLeft = true; through('flurry'); keys.ArrowLeft = false;
-    expect(h.x).toBeLessThan(x1 - 40); expect(h.face).toBe(-1);
+    expect(h.x).toBeLessThan(x1 - 20);
+  });
+  it('(BACKLOG 103) held backward it backs off at half the walk, still facing the way it was cast', () => {
+    const h = hero();
+    cast('flurry'); tick(STEP); const xa = h.x; keys.ArrowRight = true; through('flurry'); keys.ArrowRight = false; // the keys held once it runs
+    const fwd = h.x - xa, x1 = h.x;
+    cast('flurry'); tick(STEP); keys.ArrowLeft = true; through('flurry', () => { if (hero().mkey === 'flurry') expect(h.face).toBe(1); }); keys.ArrowLeft = false;
+    expect(fwd).toBeGreaterThan(40);
+    expect(x1 - h.x).toBeCloseTo(fwd * SK().flurry!.backSpeed!, 0);
+    expect(SK().flurry!.lockFace).toBe(true);
+  });
+  it('(BACKLOG 103) walking forward stops with an enemy within 30 px in front; one 60 px away it walks up to', () => {
+    const h = hero(), near = mon('dummy', h.x + 25), x0 = h.x;
+    let xs = 0; // where the move began (the frame it is pressed, the held key still walks the hero one frame)
+    keys.ArrowRight = true; cast('flurry'); through('flurry', () => { if (!xs) xs = h.x; }); keys.ArrowRight = false;
+    expect(xs - x0).toBeLessThan(2); expect(h.x).toBe(xs);
+    W.ents = W.ents.filter((e) => e !== near);
+    h.x = 300; const far = mon('dummy', 360);
+    keys.ArrowRight = true; cast('flurry'); through('flurry'); keys.ArrowRight = false;
+    expect(h.x).toBeGreaterThan(300 + 5);
+    expect(far.x - far.w / 2 - h.x).toBeLessThanOrEqual(SK().flurry!.stopNear! + 0.5);
+    expect(far.x - far.w / 2 - h.x).toBeGreaterThan(SK().flurry!.stopNear! - 3); // stops there, not walking through
   });
   it('cuts, then a harder 收尾; +50 % attack speed runs its clock 1.5× as fast, so the gap between cuts is 1 / 1.5 as long', () => {
     const m = mon('skeleton', 330);

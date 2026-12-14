@@ -47,6 +47,9 @@ export const moveFields = {
   /** 后跳 only: the cooldown 后跳 and 前滚翻 share (BACKLOG 75). */
   cd: opt,
   hop: opt, armor: z.union([z.boolean(), z.tuple([num, num])]).optional(), move: opt,
+  /** A move that walks (`move`, 流光连斩, BACKLOG 103): `lockFace` keeps the facing it was cast with, holding the other way walks back at
+   * `backSpeed` × `move` without turning, and walking forward stops while an enemy is within `stopNear` px in front. */
+  lockFace: z.boolean().optional(), backSpeed: opt, stopNear: opt,
   multi: MultiSpec.optional(), wave: WaveSpec.optional(), slam: SlamSpec.optional(),
   /** BACKLOG 67: the whole skill runs on attack speed like the attack chain (旋刃); others only use cast speed before 出手. */
   aspd: z.boolean().optional(),
