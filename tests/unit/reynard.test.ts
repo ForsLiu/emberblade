@@ -98,7 +98,7 @@ describe('the outstretched hand (pauses)', () => {
   it('a hit in those 3 s saves reynard_waited false; the hand comes once only', () => {
     const b = reynard(), h = W.hero!; h.x = b.x - 50; h.y = b.y;
     half(b); tick(STEP); expect(b.state).toBe('pause');
-    run(0.4); strike(b); // a combo still landing in the first 0.5 s (grace) does not count (QUESTIONS Q108)
+    run(0.4); strike(b); // a combo still landing in the first 0.5 s (grace) does not count (QUESTIONS Q109)
     run(0.6); strike(b); expect(b.state).toBe('pause'); // a hit after it does; it does not end the hand, nor make him flinch
     run(2.5, () => b.state !== 'pause');
     expect(save.flags.reynard_waited).toBe(false);
