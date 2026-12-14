@@ -68,7 +68,7 @@ describe('the data (SPEC M4 敌人总表, 数据改动)', () => {
       ['shove', 'box', '塔盾', 0.5, 0.45, false, false], ['charge', 'dash', '塔盾', 0.9, 0.85, false, false],
       ['lamp', 'beam', '圣灯', 1.1, 1.0, false, true], ['wall', 'dash', '塔盾', 0.9, 0.9, true, false]]);
     expect(B.skill).toEqual({ blood: 'bloodRush', rune: 'requiem', saint: 'rift' });
-    expect([B.enter, B.endLines, B.passLines, B.pauses]).toEqual([['d6.block', 'd6.reply'], ['d6.lose'], { waited: 'd6.waited', struck: 'd6.struck' }, [{ at: 0.5, time: 3, grace: 0.5, line: 'd6.hand', pose: 'hand', flag: 'reynard_waited' }]]);
+    expect([B.enter, B.endLines, B.passLines, B.pauses]).toEqual([['d6.block', 'd6.reply'], ['d6.lose'], { waited: 'd6.waited', struck: 'd6.struck' }, [{ at: 0.5, time: 3, grace: 0.5, after: 0.6, line: 'd6.hand', pose: 'hand', flag: 'reynard_waited' }]]);
   });
 
   it('entering the boss room on a first clear: d6.block, then the hero\'s d6.reply', () => {

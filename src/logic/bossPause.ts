@@ -55,7 +55,7 @@ export function endPause(e: Mon): void {
   e.pz = false;
   save.flags[p.flag] = !e.struck; writeSave();
   e.pn = (e.pn ?? 0) + 1;
-  if (!e.dead) { e.state = 'idle'; e.st = 0; e.cd = Math.max(e.cd, 0.6); }
+  if (!e.dead) { e.state = 'idle'; e.st = 0; e.cd = Math.max(e.cd, p.after); }
 }
 
 /** A staying boss (`stay`, standing after it gave up): the first time the hero crosses its spot, it says its pass line. */
@@ -64,14 +64,11 @@ export function stayStep(e: Mon): void {
   const side = h.x >= e.x ? 1 : -1;
   if (e.side === undefined) e.side = side;
   // he stands between the hero and the door: reaching the door is walking past him too
-  if (side === e.side && h.x < ROOM.w - DOOR_NEAR) return;
+  if (side === e.side && h.x < ROOM.w - W.D.props.passNear) return;
   e.side = 0; // said once
   const flag = bossOf(e).pauses?.[0]?.flag;
   say(flag && save.flags[flag] === true ? L.waited : L.struck, e);
 }
-
-/** How near the door (px from the room's right end) counts as walking past a staying boss. */
-const DOOR_NEAR = 80;
 
 /**
  * The door waits (logic/flow.ts) while a boss that stays has its pass line still to say or saying it, so the line is

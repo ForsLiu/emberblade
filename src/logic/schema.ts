@@ -108,7 +108,9 @@ const Prop = z.object({ room: num.int().min(0), kind: z.enum(PROP_KINDS), x: num
  * [from, to] px right of the seat, the seated boss waits `host` px right of it (struck awake, its first move comes `wakeCd` s later at the earliest), and the person it leaves behind steps out
  * from behind the table `behind` [px right of the hero (kept along the table), depth] and speaks once within `sayNear` px of the hero.
  */
-const PropsData = z.object({ hits: num.int().min(1), light: num.min(0), walk: num.min(1), bossKneel: num.min(0), kneelDrop: num.min(0), shatter: num.min(0), yieldKneel: num.min(0), flee: num.min(1), sit: num.min(0), seatDepth: num.min(0), y: num, forge: z.string(), shop: z.string(),
+const PropsData = z.object({ hits: num.int().min(1), light: num.min(0), walk: num.min(1), bossKneel: num.min(0), kneelDrop: num.min(0), shatter: num.min(0), yieldKneel: num.min(0), flee: num.min(1),
+  /** A boss that stays (BACKLOG 107): within this many px of the room's right end the hero has walked past it. */
+  passNear: num.min(0), sit: num.min(0), seatDepth: num.min(0), y: num, forge: z.string(), shop: z.string(),
   people: z.record(z.string(), z.tuple([num, num])), hop: num.min(0), hopUp: num.min(0), cartUp: num.min(0), cockpit: z.tuple([num, num]), lock: z.tuple([num, num]), seat: z.tuple([num, num]),
   table: z.tuple([num, num]), host: num, wakeCd: num.min(0), behind: z.tuple([num, num]), sayNear: num.min(0), plan: z.tuple([num, num]), planNear: num.min(0) });
 const Dungeon = z.object({

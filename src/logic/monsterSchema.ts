@@ -94,9 +94,9 @@ export const BossData = z.object({
    * Stops (BACKLOG 107, SPEC M4 5.): the first time its HP drops under `at` of the most it stands still `time` s (no
    * moves, no super armor, the weak spot dark) and says `line`; `pose` how it is drawn; `flag` (a boolean in the save's
    * flags) is set true when the hero never struck it in that time, false otherwise; hits in its first `grace` s (a
-   * combo already under way) do not count. Only on a first clear.
+   * combo already under way) do not count; after it, at least `after` s before its next move. Only on a first clear.
    */
-  pauses: z.array(z.object({ at: prob, time: num.positive(), grace: num.min(0).optional(), line: z.string(), pose: z.string().optional(), flag: z.literal('reynard_waited') }).strict()).optional(),
+  pauses: z.array(z.object({ at: prob, time: num.positive(), grace: num.min(0).optional(), after: num.min(0), line: z.string(), pose: z.string().optional(), flag: z.literal('reynard_waited') }).strict()).optional(),
   /** After giving up and absorbing its star core it gets up and stays where it stands, never attacking (BACKLOG 107); `passLines` said when the hero walks past it. */
   stay: z.boolean().optional(),
   passLines: z.object({ waited: z.string(), struck: z.string() }).strict().optional(),
