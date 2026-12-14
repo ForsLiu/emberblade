@@ -248,3 +248,51 @@ describe('M3.6 words (BACKLOG 83, docs/STORY.md M3.6 用的文案)', () => {
     expect(T.trainFirst).toBeUndefined();
   });
 });
+
+describe('every text.json string is written in docs/STORY.md (BACKLOG 100, SPEC M3.6 验收 “文案”)', () => {
+  const story = fs.readFileSync('docs/STORY.md', 'utf8'), at = story.indexOf('## M3.6 用的文案');
+  const m36 = story.slice(at, story.indexOf('\n## ', at + 5));
+  const T = JSON.parse(fs.readFileSync('data/text.json', 'utf8')) as Record<string, unknown>;
+  /** Each piece of each string between `{placeholders}`, with its path. */
+  const pieces = (v: unknown, path: string): [string, string][] => strings(v, path).flatMap(([p, x]) => x.split(/\{[^}]*\}/).map((f) => [p, f.trim()] as [string, string]).filter(([, f]) => !!f));
+  const get = (key: string): unknown => key.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], T);
+  /** What M3.6 added or rewrote in text.json (against M3.5's): the 训练场 board, the 拜师 card, the skill bar and page, the skill and passive info. */
+  const M36_KEYS = ['trainSign', 'pickPassives', 'barFull', 'barTidy', 'passive',
+    ...['line', 'lineTouch', 'line2', 'bar', 'learned', 'empty', 'notOnBar', 'passives', 'flip'].map((k) => `skillsPanel.${k}`),
+    ...['head', 'headNoType', 'cats', 'fromLevel', 'parts.drain', 'parts.roar', 'parts.knight', 'parts.finish', 'parts.great', 'parts.tachi', 'parts.dual', 'parts.light',
+      'slowTick', 'slowLayer', 'freezeAt', 'breakAt', 'weaponNow', 'charge', 'ranged', 'invAfter', 'drawMore', 'drawStore', 'slashFirst', 'slashStore',
+      'drainHeal', 'drainStr', 'drainBoss', 'drainWhiff', 'invGrab', 'otherBranch', 'frenzyDmg', 'frenzySpd', 'frenzyDrain', 'frenzyFloor',
+      'possessTime', 'possessIce', 'possessFire', 'possessPlague', 'possessNeed', 'swapSlow', 'pct', 'pctCap', 'swapChain', 'linkShare', 'linkTime',
+      'execMult', 'killHeal', 'killReset', 'knightFocus', 'knightTime', 'poisonAfter', 'poisonVuln', 'flurryWalk', 'wheelEach', 'wheelKeep'].map((k) => `tip.${k}`)];
+  /**
+   * Older interface words (M1, M2: the result panel, the forge, the HUD, the menus, the grade names) that were never written
+   * in docs/STORY.md's 文案 sections. Listed here so that no new string slips by; each still needs a home in the setting docs.
+   */
+  const OLDER = ['titleMeta: · 武器 +', 'titleMeta: · 最佳评价', 'resultGold: 获得金币', 'resultLoot: 本次获得的装备',
+    'resultLootNone: 这次没有捡到装备', 'forgeMax: 武器 +', 'forgeMax: ，已经强化到上限', 'forgeNext: 武器 +', 'forgeNext: → +', 'forgeNext: ，成功率', 'forgeNext: ，费用',
+    'forgeNext: 金币（现有', 'forgeOk: 强化成功！现在是 +', 'forgeOk: ，攻击加成', 'bagGet: 获得【', 'bagGet: ，放进背包', 'hudRoom: 间 ·', 'hudDoor: 向右走进传送门结算 →',
+    'hudDoorNext: 向右走进门，去下一间 →', 'bannerBoss: 首领来袭：', 'bannerRage: 狂暴了！', 'interrupt: 打断！', 'bannerBossDown: 被击败', 'bannerClear: 房间清理完毕！',
+    'noteCooldown: 冷却中', 'noteNoMp: 魔力不足', 'townMeta: · 物理攻击', 'townMeta: · 生命上限', 'townMeta: · 暴击率', 'townMeta: % · 背包', 'ui.depart: 出发',
+    'ui.title: 回标题', 'ui.restart: 重新开始', 'ui.toTitle: 返回标题', 'ui.locked: 未解锁'];
+
+  it('the M3.6 words are each written in “M3.6 用的文案” (placeholders aside)', () => {
+    expect(at).toBeGreaterThan(0);
+    const missing: string[] = [];
+    let n = 0;
+    for (const key of M36_KEYS) {
+      expect(get(key), key).toBeDefined();
+      for (const [p, f] of pieces(get(key), key)) { n++; if (!m36.includes(f)) missing.push(`${p}: ${f}`); }
+    }
+    expect(n).toBeGreaterThan(120);
+    expect(missing).toEqual([]);
+  });
+
+  it('a sweep over every string in text.json: each piece is somewhere in docs/STORY.md, but for the older words listed', () => {
+    const all = pieces(T, '');
+    expect(all.length).toBeGreaterThan(500);
+    const missing = all.filter(([, f]) => !story.includes(f)).map(([p, f]) => `${p.replace(/^\./, '')}: ${f}`);
+    expect(missing.filter((m) => !OLDER.includes(m))).toEqual([]);
+    // the list holds only what is still missing (one written into docs/STORY.md comes off it)
+    expect(OLDER.filter((m) => !missing.includes(m))).toEqual([]);
+  });
+});

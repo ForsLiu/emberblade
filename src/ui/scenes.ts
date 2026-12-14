@@ -16,7 +16,7 @@ import { forgeOpen } from '../logic/props';
 import { shopOpen } from '../logic/shop';
 import { cleanName, PEOPLE } from '../logic/story';
 import { startGate, startTrain } from '../logic/flow';
-import { endTrain, needsTraining, trainNext } from '../logic/train';
+import { endTrain, needsTraining } from '../logic/train';
 import { chapterEndLines } from '../logic/gate';
 import { hideOv } from './overlays';
 import { endDojo } from '../logic/dojo';
@@ -118,10 +118,6 @@ function toCredits(): void {
   menu('ovCredits', 'sky');
 }
 
-/** True when the run that just ended was the first clear of the last dungeon (its result leads to the gate scene). */
-export const toEndingNext = (): boolean => game.dungeon >= W.D.dungeons.length - 1 && !save.finished;
-/** 灰烬林's result leads to the 训练场 while no master has been picked (BACKLOG 49; logic/train.ts). */
-export const toTrainNext = trainNext;
 
 /** Scene actions for `data-act` buttons; returns false for actions that are not scene changes. */
 export function sceneAct(a: string): boolean {

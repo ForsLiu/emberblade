@@ -12,7 +12,7 @@ import { startDojo, tick } from '../../src/logic/flow';
 import { makeMon, go } from '../../src/logic/combat';
 import { startMove, updateHero } from '../../src/logic/hero';
 import { fixSeed, overrideRandom } from '../../src/logic/rng';
-import { posts, setAttrs, setHeroSw } from '../../src/logic/dojo';
+import { posts, setAttrs, setHeroLv, setHeroSw } from '../../src/logic/dojo';
 import { directDmg, heroTerms } from '../../src/logic/damage';
 import { hitTarget } from '../../src/logic/combat';
 import { setBranch, skillSpec } from '../../src/logic/branch';
@@ -232,16 +232,16 @@ describe('cooldown cut', () => {
 });
 
 describe('very fast: speeds and range +300 % and +1000 % for 60 s, every branch', () => {
-  const SEQ: Record<string, string[]> = {
-    none: ['atk', 'atk', 'atk', 'rise', 'arc', 'meteor', 'spin'],
-    blood: ['atk', 'atk', 'atk', 'cleave', 'bloodRush', 'rise', 'arc', 'meteor', 'spin'],
-    rune: ['iceCircle', 'iceCircle', 'atk', 'atk', 'atk', 'requiem', 'rise', 'arc', 'meteor', 'spin'],
-    saint: ['draw', 'atk', 'rift', 'atk', 'rise', 'arc', 'meteor', 'spin'],
-  };
+  // before 转职: the attack chain and the four common skills; the branches (BACKLOG 100, SPEC M3.6 验收 “三速、范围、伤害的
+  // 上限”): each its own 修炼场 sequence from data/dojo.json `seq` at `seqLv` with 学会全部技能 (换剑, 拔刀术's charge, every
+  // skill of the branch's three chapters), as `npm run balance -- dojo` plays it
+  const NONE = ['atk', 'atk', 'atk', 'rise', 'arc', 'meteor', 'spin'];
+  const seqOf = (b: BranchId): string[] => (W.D.dojo.seq as Record<string, string>)[b].split(',').map((x) => x.trim());
   function bot(branch: BranchId | null, all: number): DojoStats {
     fresh(branch, { aspd: all, cspd: all, ms: all, range: all, crit: -10 }); setHeroSw({ noCd: true, infMp: true });
+    if (branch) setHeroLv(W.D.dojo.seqLv);
     let out: DojoStats | null = null;
-    startRun({ seq: SEQ[branch ?? 'none'], seconds: 60, post: 'boss' }, (s) => { out = s; });
+    startRun({ seq: branch ? seqOf(branch) : NONE, seconds: 60, post: 'boss' }, (s) => { out = s; });
     for (let i = 0; i < 60 * 6 * 60 && !out; i++) tick(STEP);
     expect(out).not.toBeNull();
     return out!;
@@ -249,12 +249,20 @@ describe('very fast: speeds and range +300 % and +1000 % for 60 s, every branch'
   for (const b of [null, 'blood', 'rune', 'saint'] as const) {
     it(`${b ?? '没转职'}: no errors, as many hits per cast, the numbers add up`, () => {
       const base = bot(b, 0);
+      // every skill of the sequence dealt damage at 0 % (降灵 and 换剑 deal none: they only change what the others do)
+      if (b) for (const k of new Set(seqOf(b).map((x) => x.split(':')[0]))) if (k !== 'atk' && W.D.skills[k as SkillKey]?.ways.length) expect(base.moves[k]?.dmg ?? 0, `${b}: ${k}`).toBeGreaterThan(0);
       for (const all of [3, 10]) {
         const s = bot(b, all);
         expect(s.total).toBe(Object.values(s.moves).reduce((a, m) => a + m.dmg, 0));
         for (const [k, m] of Object.entries(base.moves)) expect(s.moves[k]?.hits ?? 0, `${k} at +${all * 100}%`).toBeGreaterThanOrEqual(m.hits);
         expect(s.total).toBeGreaterThan(base.total);
         expect(s.skipped).toBe(0);
+        // only direct hits count as hits, each with its formula terms; no crit at all; the ways add up to the total
+        // (代价 and 转嫁 share one way: 转嫁 is damage, 代价 is not)
+        expect(s.direct.hits).toBe(Object.values(s.moves).reduce((a, m) => a + m.hits, 0));
+        expect([s.direct.crits, s.direct.avg.crit]).toEqual([0, 1]);
+        const w = s.ways, three = w.direct.dmg + w.dot.dmg + w.pct.dmg;
+        expect(three).toBeLessThanOrEqual(s.total); expect(s.total).toBeLessThanOrEqual(three + w.other.dmg);
         // the numbers follow the one damage formula: no crit, no buffs that depend on the run (circles, 连斩心得, 血怒 after 血祭)
         if (b === null) {
           const p = posts()[0];

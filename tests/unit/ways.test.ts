@@ -168,7 +168,7 @@ describe('stats().ways and __game.deal', () => {
 describe('the data: `ways` matches the fields (SPEC M3.5 4.)', () => {
   type S = { name: string; dur?: number; hp?: number; ways?: string[]; hits?: { mult?: number; pct?: number }[]; multi?: { mult?: number; pct?: number }; wave?: { mult?: number; pct?: number };
     slam?: { mult: number }; circle?: { status: string; erupt: { mult?: number; pct?: number } }; detonate?: { mult?: number; pct?: number }; cut?: { mult?: number; pct?: number };
-    turns?: { weapon: 'great' | 'tachi' | 'dual' | 'light'; mult?: number }[] };
+    turns?: { weapon: 'great' | 'tachi' | 'dual' | 'light'; mult?: number }[]; link?: unknown };
   const all = (): S[] => [
     ...Object.values(W.D.moves as Record<string, S>), ...Object.values(W.D.skills as Record<string, S>),
   ];
@@ -177,16 +177,21 @@ describe('the data: `ways` matches the fields (SPEC M3.5 4.)', () => {
   const hitsOf = (s: S) => [...(s.hits ?? []), s.multi, s.wave, s.slam, s.circle?.erupt, s.detonate, s.cut, ...turnHits(s)].filter((x): x is { mult?: number; pct?: number } => !!x);
 
   it('every move and skill writes `ways`', () => { for (const s of all()) expect(s.ways, s.name).toBeDefined(); });
-  it('hp ⇔ cost; a hit with pct ⇔ pct; bleed, burn or poison ⇔ dot; a hit with a multiplier ⇔ direct', () => {
+  it('鲜血链接 is the one skill that 转嫁 (SPEC M3.6)', () => {
+    expect(Object.entries(W.D.skills).filter(([, s]) => s.ways.includes('transfer')).map(([k]) => k)).toEqual(['bloodLink']);
+    expect(all().filter((s) => s.link).map((s) => s.name)).toEqual(['鲜血链接']);
+  });
+  it('hp ⇔ cost; a hit with pct ⇔ pct; bleed, burn or poison ⇔ dot; a hit with a multiplier ⇔ direct; link ⇔ transfer', () => {
     for (const s of all()) {
       const w = new Set(s.ways), hits = hitsOf(s);
+      // 鲜血链接 (BACKLOG 94, SPEC M3.6 数据改动: `link` 就有 `transfer`): the only way to 转嫁, a skill with no hit of its own
+      expect(w.has('transfer'), s.name).toBe(!!s.link);
       if (!hits.length) continue; // 夺血, 剑气斩: their effect fields come in BACKLOG 87, 88
       expect(w.has('cost'), s.name).toBe(!!s.hp);
       expect(w.has('pct'), s.name).toBe(hits.some((h) => !!h.pct));
       const sts = [s.circle?.status, ...(s.hits ?? []).map((h) => (h as { status?: string }).status), ...turnHits(s).map((h) => h.critStatus)]; // 裂骨斩's hit bleeds (BACKLOG 86)
       expect(w.has('dot'), s.name).toBe(sts.some((x) => ['bleed', 'burn', 'poison'].includes(x ?? '')));
       expect(w.has('direct'), s.name).toBe(hits.some((h) => (h.mult ?? 0) > 0));
-      expect(w.has('transfer'), s.name).toBe(false); // nothing transfers before M3.6
     }
   });
 });
