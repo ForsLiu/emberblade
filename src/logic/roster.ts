@@ -8,6 +8,7 @@ import { fixBranch } from './branch';
 import { CLASSES } from './classes';
 import { fill, TXT } from './text';
 import { PEOPLE } from './story';
+import { chapterDungeons, clearedIn } from './chapter';
 
 /** What is stored: one save per slot (null = empty), when each was last played (ms), the last one played, global mute. */
 export interface Roster { slots: (Save | null)[]; at: number[]; last: number | null; mute: boolean }
@@ -102,11 +103,14 @@ export const firstEmpty = (): number => roster.data.slots.findIndex((_, i) => !f
 /** The card lines of a stored character (docs/STORY.md M3 用的文案·选择角色): class and branch (and the level, M3.5), progress, last played. */
 export function cardLines(s: Save, at: number): { name: string; cls: string; progress: string; played: string } {
   const R = TXT.roster, cls = (CLASSES.find((c) => c.id === s.cls) ?? CLASSES[0]).name, b = fixBranch(s.branch);
-  const bn = b ? W.D.branches[b]?.name : undefined, total = W.D.dungeons.length, ch = R.chapters[0];
+  const bn = b ? W.D.branches[b]?.name : undefined;
+  // SPEC M4 2.: chapter 1 until 第一章结尾 (then 已通关 while there is no chapter 2 yet); chapter 2's own count after it, 已通关 once beaten
+  const c = s.finished && chapterDungeons(2).length ? 2 : 1, ch = R.chapters[c - 1] ?? R.chapters[0], total = chapterDungeons(c).length;
+  const done = c === 2 ? s.beat === true : s.finished;
   return {
     name: s.name || PEOPLE.hero.name,
     cls: (bn ? fill(R.clsBranch, { 职业: cls, 分支: bn }) : cls) + fill(TXT.level.card, { 等级: savedLv(s) }), // · Lv (BACKLOG 61)
-    progress: s.finished ? fill(R.progressDone, { 章: ch }) : fill(R.progress, { 章: ch, 座: Math.min(total, Math.max(0, s.cleared | 0)), 共: total }),
+    progress: done ? fill(R.progressDone, { 章: ch }) : fill(R.progress, { 章: ch, 座: Math.min(total, clearedIn(c, { ...s, cleared: Math.max(0, s.cleared | 0) })), 共: total }),
     played: fill(R.played, { 时间: stamp(at) }),
   };
 }

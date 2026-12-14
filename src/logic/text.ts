@@ -73,6 +73,8 @@ export const TextSchema = z.object({
   /** Class panel after naming (docs/STORY.md M3 用的文案·新游戏选职业): title, what a closed card says, the button ({职业}). */
   classTitle: s, classLocked: s, classOk: s,
   townName: s, townMeta: s, selectTitle: s,
+  /** SPEC M4 2. (docs/STORY.md 选地下城（第二章）): the group headings, chapter 1 first; the notes on 王道关 and 星阶. */
+  select: z.object({ groups: z.array(s).min(2), needBranch: s, needAwake: s }),
   /** 皮普的本子 (docs/STORY.md M2 用的文案·界面): title, first line, the two column headings, what an empty column says. */
   bookTitle: s, bookLine: s, bookLit: s, bookForgot: s, bookEmpty: s,
   /** 装备 and 强化 panels in 落星镇 (BACKLOG 09). */

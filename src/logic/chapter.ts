@@ -1,0 +1,76 @@
+// Chapters (SPEC M4 2.): which dungeons belong to which chapter, what entering a chapter 2 dungeon needs on top of the
+// order and the level, the 落星镇 guide after 第一章结尾 (docs/STORY.md 落星镇指路（第二章）), who is away from town,
+// and the skill a star core teaches by branch. Pure: everything comes from the save and the data.
+import { W, save as liveSave, type Save } from './state';
+import { STORY } from './story';
+import { fill, TXT } from './text';
+import type { BossData, BranchId } from './data';
+
+/** Indices into `dungeons` of chapter `c`, in order. */
+export const chapterDungeons = (c: number): number[] => W.D.dungeons.flatMap((d, i) => (d.chapter === c ? [i] : []));
+/** Index of the last chapter 1 dungeon (黄铜大厅): its first clear leads to the gate scene. */
+export const lastCh1 = (): number => { const c = chapterDungeons(1); return c.length ? c[c.length - 1] : W.D.dungeons.length - 1; };
+/** The chapter 2 group is shown: 第一章结尾 seen and the data has chapter 2 dungeons. */
+export const ch2Shown = (s: Save = liveSave): boolean => s.finished && chapterDungeons(2).length > 0;
+/** The chapter the save is in (`state().chapter`): 2 once the chapter 2 group is shown, else 1. */
+export const chapterNow = (s: Save = liveSave): number => (ch2Shown(s) ? 2 : 1);
+
+/** The dungeon whose boss is `boss` has been cleared (the save keeps first clears in order); false when there is none. */
+export const bossCleared = (boss: string, s: Save = liveSave): boolean => {
+  const i = W.D.dungeons.findIndex((d) => d.boss === boss);
+  return i >= 0 && i < s.cleared;
+};
+
+/** What dungeon `i` still needs on top of order and level (SPEC M4 2.): 'ch1End', 'branch', 'awakened' or null. */
+export function unmetNeed(i: number, s: Save = liveSave): 'ch1End' | 'branch' | 'awakened' | null {
+  const n = W.D.dungeons[i]?.need;
+  if (!n) return null;
+  if (n.ch1End && !s.finished) return 'ch1End';
+  if (n.branch && !s.branch) return 'branch';
+  if (n.awakened && !s.flags.awakened) return 'awakened';
+  return null;
+}
+
+/**
+ * Why dungeon `i` is locked (docs/STORY.md 选地下城（第二章）): not its turn yet 未解锁; a master or 觉醒 missing (that note
+ * only, even when the level is short too); else the level.
+ */
+export function lockNote(i: number, s: Save = liveSave): string {
+  if (i > s.cleared) return TXT.ui.locked;
+  const n = unmetNeed(i, s);
+  if (n === 'branch') return TXT.select.needBranch;
+  if (n === 'awakened') return TXT.select.needAwake;
+  if (n) return TXT.ui.locked;
+  const lv = W.D.dungeons[i]?.lv ?? 1;
+  return s.lv < lv ? fill(TXT.level.need, { 等级: lv }) : TXT.ui.locked;
+}
+
+/** Cleared dungeons of chapter `c` (the card's 打通 {座}). */
+export const clearedIn = (c: number, s: Save = liveSave): number => chapterDungeons(c).filter((i) => i < s.cleared).length;
+
+/** The 落星镇 guide after 第一章结尾 with a master picked (null before that, or once 已通关: town.done). */
+export function guide2Key(s: Save): string | null {
+  if (!ch2Shown(s) || !s.branch || s.beat) return null;
+  for (const st of STORY.guide2.steps) {
+    if (st.after && !bossCleared(st.after, s)) continue;
+    if (st.awakened && !s.flags.awakened) continue;
+    if (st.missing && s.flags.rescued[st.missing]) continue;
+    if (st.below !== undefined && s.lv >= st.below) continue;
+    return st.key;
+  }
+  return null;
+}
+
+/** Person `who` is away from town (玛格 from 星塔's clear until she is rescued). */
+export const awayFromTown = (who: string, s: Save): boolean => {
+  const boss = STORY.guide2.away[who];
+  return !!boss && bossCleared(boss, s) && !s.flags.rescued[who];
+};
+
+/** The skill boss `b`'s star core teaches to branch `br` (a by-branch table needs a branch: none without one). */
+export function coreSkill(b: BossData | undefined, br: BranchId | null): string | null {
+  const k = b?.skill;
+  if (!k) return null;
+  if (typeof k === 'string') return k;
+  return br ? k[br] : null;
+}

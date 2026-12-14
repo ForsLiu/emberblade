@@ -210,6 +210,8 @@ body.portrait.dojoOpen #pad{display:none}
 .row button.pri{background:var(--ember);border-color:#ffb98a;color:#1c0c06;font-weight:800}
 .row button:disabled{opacity:.45;cursor:default}
 #dgList button[data-lock]::after{content:" · " attr(data-lock);font-size:.8em}
+#dgList .dgGroup{flex-basis:100%;margin:6px 0 -4px;color:#b08d57;font-size:14px;letter-spacing:1px}
+@media (max-height:460px){body:not(.portrait) #ovSelect{align-items:flex-start;padding-top:max(56px,env(safe-area-inset-top))}body:not(.portrait) #ovSelect .panel{padding:8px 14px}body:not(.portrait) #ovSelect h2{font-size:20px;margin-bottom:0}body:not(.portrait) #ovSelect .row{gap:6px 8px;margin-top:6px}body:not(.portrait) #dgList .dgGroup{margin:0 0 -2px;font-size:12px}}
 #ovTitle{align-items:flex-start;background:linear-gradient(rgba(9,6,13,.88),rgba(9,6,13,.5) 46%,rgba(9,6,13,0) 64%)}
 body.portrait #ovTitle{align-items:center;padding-top:calc(var(--stageH,220px) + 28px);background:linear-gradient(rgba(9,6,13,0) 28%,rgba(9,6,13,.92) 50%)}
 body.portrait #btns{transform:scale(1.12);transform-origin:100% 100%}

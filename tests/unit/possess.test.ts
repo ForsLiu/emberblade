@@ -162,7 +162,7 @@ describe('the circle passive and the data', () => {
     for (const f of fs.readdirSync('data').filter((n) => n.endsWith('.json'))) expect(fs.readFileSync(`data/${f}`, 'utf8'), f).not.toContain('剑灵附体');
     expect(W.D.branches.rune.sig).toBe('possess'); expect(W.D.branches.rune.core).toEqual({ inBuff: 0.15 });
     expect(W.D.skills.possess.from).toEqual({ master: 'morgan' }); expect(W.D.skills.possess.cat).toBe('other'); expect(W.D.skills.possess.type).toBeUndefined();
-    expect(W.D.skills.requiem.from).toEqual({ ch2: '王道关' }); expect(W.D.skills.requiem.lv).toBe(20);
+    expect(W.D.skills.requiem.from).toEqual({ core: 'reynard' }); expect(W.D.skills.requiem.lv).toBe(20);
   });
 });
 

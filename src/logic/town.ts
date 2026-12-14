@@ -4,6 +4,7 @@ import type { Save } from './state';
 import { W } from './state';
 import { PEOPLE, storyLine } from './story';
 import { needsTraining, pickWaits, trainData } from './train';
+import { awayFromTown, guide2Key } from './chapter';
 
 /** Always in town: 玛格 under the beacon tower, 皮普 at the guild door. */
 const RESIDENTS = ['mag', 'pip'] as const;
@@ -26,6 +27,7 @@ export function guideKey(s: Save): string {
   // SPEC M3.6 5.: after 黄铜大厅 with no master yet, 拜师 is next (before town.done); the masters' call only until the first visit
   if (pickWaits(s)) return s.lv >= trainData().pick.lv ? 'town.pick' : 'town.lv';
   if (needsTraining(s) && !trained(s)) return 'town.masters';
+  const g2 = guide2Key(s); if (g2) return g2; // SPEC M4 2.: after 第一章结尾 with a master picked
   if (s.finished) return 'town.done';
   if (s.cleared >= 4) return 'town.d4';
   if (s.cleared >= 3) return 'town.d3';
@@ -37,7 +39,8 @@ export function guideKey(s: Save): string {
 export function townView(s: Save): TownView {
   const T = W.D.town, rescued = s.flags.rescued;
   const people: TownPerson[] = [];
-  for (const id of RESIDENTS) { const t = PEOPLE[id]?.town; if (t) people.push({ id, x: t.x }); }
+  // 玛格 is away from 星塔's clear until she is rescued (SPEC M4 2.: the beacon tower stands empty)
+  for (const id of RESIDENTS) { const t = PEOPLE[id]?.town; if (t && !awayFromTown(id, s)) people.push({ id, x: t.x }); }
   let lit = 0;
   for (const [id, p] of Object.entries(PEOPLE)) {
     if (!rescued[id]) continue;

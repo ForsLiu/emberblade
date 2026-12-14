@@ -70,7 +70,7 @@
     "bot": {"above": 0.5, "crowd": 3, "range": 130}
   },
   "bloodRush": {
-    "name": "饮血突进", "abbr": "突进", "desc": "向前突进，冲过的敌人各挨一下。", "school": "blood", "cat": "sword", "from": {"ch2": "王道关"}, "lv": 20, "type": "phys", "ways": ["direct"],
+    "name": "饮血突进", "abbr": "突进", "desc": "向前突进，冲过的敌人各挨一下。", "school": "blood", "cat": "sword", "from": {"core": "reynard"}, "lv": 20, "type": "phys", "ways": ["direct"],
     "mp": 30,
     "cd": 6,
     "dur": 0.45,
@@ -83,7 +83,7 @@
     "bot": {"below": 0.3, "crowd": 3, "reach": 120}
   },
   "bloodLink": {
-    "name": "鲜血链接", "desc": "把一道血线连到最近的敌人身上。", "school": "blood", "cat": "other", "from": {"ch2": "星塔"}, "lv": 25, "type": "phys", "ways": ["transfer"],
+    "name": "鲜血链接", "desc": "把一道血线连到最近的敌人身上。", "school": "blood", "cat": "other", "from": {"core": "cyrus"}, "lv": 25, "type": "phys", "ways": ["transfer"],
     "mp": 30,
     "cd": 20,
     "dur": 0.45,
@@ -94,7 +94,7 @@
     "bot": {"range": 200}
   },
   "guillotine": {
-    "name": "断头台", "desc": "跃起，把剑竖着劈下去。", "school": "blood", "cat": "sword", "from": {"ch2": "审判庭地牢"}, "lv": 30, "type": "phys", "ways": ["direct", "cost"],
+    "name": "断头台", "desc": "跃起，把剑竖着劈下去。", "school": "blood", "cat": "sword", "from": {"core": "victor"}, "lv": 30, "type": "phys", "ways": ["direct", "cost"],
     "hp": 0.08,
     "mp": 0,
     "cd": 9,
@@ -128,7 +128,7 @@
     "bot": {"refresh": 3}
   },
   "requiem": {
-    "name": "镇魂斩", "desc": "一剑斩下，引爆场上所有法阵。", "school": "rune", "cat": "sword", "from": {"ch2": "王道关"}, "lv": 20, "type": "phys", "ways": ["direct"],
+    "name": "镇魂斩", "desc": "一剑斩下，引爆场上所有法阵。", "school": "rune", "cat": "sword", "from": {"core": "reynard"}, "lv": 20, "type": "phys", "ways": ["direct"],
     "mp": 50,
     "cd": 10,
     "dur": 0.62,
@@ -140,7 +140,7 @@
     "bot": {"filled": 2, "any": 3}
   },
   "deathKnight": {
-    "name": "亡骑召唤", "desc": "召出一名亡灵骑士，跟着你打。", "school": "rune", "cat": "other", "from": {"ch2": "星塔"}, "lv": 25, "type": "phys", "ways": ["direct"],
+    "name": "亡骑召唤", "desc": "召出一名亡灵骑士，跟着你打。", "school": "rune", "cat": "other", "from": {"core": "cyrus"}, "lv": 25, "type": "phys", "ways": ["direct"],
     "mp": 60,
     "cd": 25,
     "dur": 0.6,
@@ -151,7 +151,7 @@
     "bot": {"sight": 160}
   },
   "plagueCircle": {
-    "name": "瘟魂阵", "desc": "在身前画一个瘟魂阵。", "school": "rune", "cat": "circle", "from": {"ch2": "审判庭地牢"}, "lv": 30, "type": "phys", "ways": ["direct", "dot"],
+    "name": "瘟魂阵", "desc": "在身前画一个瘟魂阵。", "school": "rune", "cat": "circle", "from": {"core": "victor"}, "lv": 30, "type": "phys", "ways": ["direct", "dot"],
     "mp": 35,
     "cd": 5,
     "dur": 0.4,
@@ -174,7 +174,7 @@
     "bot": {"from": 60, "to": 200, "over": 20, "boss": 0}
   },
   "rift": {
-    "name": "裂空波", "desc": "斩出一道又大又远的剑光。", "school": "saint", "cat": "sword", "from": {"ch2": "王道关"}, "lv": 20, "type": "phys", "ways": ["direct"],
+    "name": "裂空波", "desc": "斩出一道又大又远的剑光。", "school": "saint", "cat": "sword", "from": {"core": "reynard"}, "lv": 20, "type": "phys", "ways": ["direct"],
     "mp": 60,
     "cd": 11,
     "dur": 0.7,
@@ -185,7 +185,7 @@
     "bot": {"far": 120, "crowd": 3}
   },
   "flurry": {
-    "name": "流光连斩", "desc": "边走边快速连斩。", "school": "saint", "cat": "sword", "from": {"ch2": "星塔"}, "lv": 25, "type": "phys", "ways": ["direct"],
+    "name": "流光连斩", "desc": "边走边快速连斩。", "school": "saint", "cat": "sword", "from": {"core": "cyrus"}, "lv": 25, "type": "phys", "ways": ["direct"],
     "mp": 45,
     "cd": 8,
     "dur": 1.1,
@@ -199,7 +199,7 @@
     "bot": {"reach": 60, "crowd": 2}
   },
   "wheel": {
-    "name": "轮斩", "desc": "四种兵器轮着各斩一下。", "school": "saint", "cat": "sword", "from": {"ch2": "审判庭地牢"}, "lv": 30, "type": "phys", "ways": ["direct", "dot", "pct"],
+    "name": "轮斩", "desc": "四种兵器轮着各斩一下。", "school": "saint", "cat": "sword", "from": {"core": "victor"}, "lv": 30, "type": "phys", "ways": ["direct", "dot", "pct"],
     "mp": 55,
     "cd": 12,
     "dur": 1.2,

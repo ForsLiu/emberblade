@@ -42,11 +42,22 @@ export const TrainSchema = z.object({
   /** SPEC M3.6 5.: 拜师 needs the first clear of the dungeon whose boss is `pick.after` and level `pick.lv`; the board by the door stands at x `sign`. */
   pick: z.object({ after: s, lv: z.number().int().positive() }), sign: pos,
 });
+/**
+ * 落星镇指路（第二章） (SPEC M4 2., docs/STORY.md): after 第一章结尾 with a master picked, the first step whose conditions
+ * all hold is the guide line, newest first: `after` the dungeon whose boss is that id cleared, `awakened`, `missing` that
+ * person not rescued yet, `below` the hero under that level. `away`: person → boss id; from that boss's dungeon's
+ * clear until the person is rescued they are not in town (玛格 after 星塔).
+ */
+export const Guide2Schema = z.object({
+  steps: z.array(z.object({ key: s, after: s.optional(), awakened: z.literal(true).optional(), missing: s.optional(), below: z.number().int().positive().optional() }).strict()).min(1),
+  away: z.record(s, s),
+});
 export const StorySchema = z.object({
   bubble: z.object({ min: z.number().positive(), perChar: z.number().positive() }),
   lines: z.record(s, z.tuple([s, s])),
   gate: GateSchema,
   train: TrainSchema,
+  guide2: Guide2Schema,
   /** docs/STORY.md 第一章结尾, one per click after the gate ({人数}: people lit). */
   chapterEnd: z.array(s).min(1),
 });
@@ -54,6 +65,7 @@ export type People = z.infer<typeof PeopleSchema>;
 export type Story = z.infer<typeof StorySchema>;
 export type Gate = z.infer<typeof GateSchema>;
 export type Train = z.infer<typeof TrainSchema>;
+export type Guide2 = z.infer<typeof Guide2Schema>;
 
 /** The bundled files, unchecked: main.ts validates them with `storyIssues` before starting. */
 export const PEOPLE = people as unknown as People;
@@ -68,6 +80,8 @@ export function storyIssues(st: unknown, pp: unknown): string[] {
   if (p.success && !p.data.hero) out.push('people.hero 没有填');
   if (p.success && q.success) for (const [k, [who]] of Object.entries(q.data.lines)) if (!p.data[who]) out.push(`story.lines.${k} 的说话人 ${who} 不在 people.json 里`);
   if (p.success && q.success) for (const who of Object.keys(q.data.gate.folk)) if (!p.data[who]) out.push(`story.gate.folk.${who} 不在 people.json 里`);
+  if (q.success) for (const st of q.data.guide2.steps) if (!q.data.lines[st.key]) out.push(`story.guide2 的 ${st.key} 在 lines 里没有`);
+  if (p.success && q.success) for (const who of [...Object.keys(q.data.guide2.away), ...q.data.guide2.steps.flatMap((st) => (st.missing ? [st.missing] : []))]) if (!p.data[who]) out.push(`story.guide2 的 ${who} 不在 people.json 里`);
   if (p.success && q.success) for (const who of Object.keys(q.data.train.masters)) if (!p.data[who]) out.push(`story.train.masters.${who} 不在 people.json 里`);
   return out;
 }

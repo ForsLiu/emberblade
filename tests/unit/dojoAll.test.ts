@@ -24,7 +24,9 @@ const seqOf = (b: BranchId): string[] => (DEFAULT_DATA.dojo.seq as Record<string
 /** Branch `b`'s ten skills in the default order: the four common ones, then its own (basic, signature, chapter 2). */
 const tenOf = (b: BranchId): SkillKey[] => B.order.filter((k) => S[k].school === 'common' || S[k].school === b);
 /** The other branches' basic skills (a level's or a star core's): kept in the skill page. */
-const othersBasic = (b: BranchId): SkillKey[] => B.order.filter((k) => S[k].school !== 'common' && S[k].school !== b && ('level' in S[k].from || 'core' in S[k].from));
+/** Learned by a level or a chapter 1 star core (the chapter 2 cores teach by branch, SPEC M4 2.). */
+const basicFrom = (k: SkillKey): boolean => { const f = S[k].from; return 'level' in f || ('core' in f && DEFAULT_DATA.dungeons.find((g) => g.boss === f.core)?.chapter === 1); };
+const othersBasic = (b: BranchId): SkillKey[] => B.order.filter((k) => S[k].school !== 'common' && S[k].school !== b && basicFrom(k));
 
 function fresh(b: BranchId): void {
   endDojo();
@@ -56,7 +58,7 @@ describe('修炼场, 学会全部技能 (SPEC M3.6 验收)', () => {
       fresh(b);
       const ten = tenOf(b);
       expect(ten).toHaveLength(10);
-      expect(ten.filter((k) => S[k].school === b).map((k) => ('level' in S[k].from || 'core' in S[k].from ? 'basic' : 'master' in S[k].from ? 'sig' : 'ch2')).sort())
+      expect(ten.filter((k) => S[k].school === b).map((k) => (basicFrom(k) ? 'basic' : 'master' in S[k].from ? 'sig' : 'ch2')).sort())
         .toEqual(['basic', 'basic', 'ch2', 'ch2', 'ch2', 'sig']);
       expect(DEFAULT_DATA.branches[b].sig).toBe(ten.find((k) => 'master' in S[k].from));
       expect(save.bar).toEqual([...ten, ...Array(4).fill(null)]); expect(barNow()).toEqual(tidyLayout());

@@ -4,6 +4,7 @@ import { game, W, save } from './state';
 import type { BossData, Dungeon, GameData } from './data';
 import { noData, type MonKind } from './consts';
 import type { Mon } from './types';
+import { unmetNeed } from './chapter';
 
 type Room = GameData['dungeons'][number]['rooms'][number];
 
@@ -28,6 +29,7 @@ export const dropTiers = (): number[] => dungeon().drops?.tiers ?? [...new Set(W
 /** Dungeon `i` can be entered: the first one always, each later one once the one before it has been cleared. */
 /** Locked only by level (BACKLOG 61): open in order, but the hero is below its entry level (SPEC M3.6 5.: no master needed). */
 export const needsLv = (i: number): boolean => save.lv < (W.D.dungeons[i]?.lv ?? 1);
-export const unlocked = (i: number): boolean => i <= save.cleared && !needsLv(i);
+/** Open: its turn has come, the level is high enough and its `need` holds (SPEC M4 2.: 第一章结尾, a master, 觉醒). */
+export const unlocked = (i: number): boolean => i <= save.cleared && !needsLv(i) && !unmetNeed(i);
 /** Records that the current dungeon was cleared, which unlocks the next one. */
 export function markCleared(): void { save.cleared = Math.min(W.D.dungeons.length, Math.max(save.cleared, game.dungeon + 1)); }
