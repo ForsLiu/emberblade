@@ -17,6 +17,9 @@ export const KEYMAP: Record<string, Action> = { KeyX: 'atk', KeyJ: 'atk', KeyC: 
 /** Double-tap run detection: last arrow press and the current run direction. */
 export const tap = { last: { dir: 0, t: 0 }, runDir: 0 };
 
+/** Seconds of game time a buffered press stays fresh (logic/hero.ts, and 换剑's kept pick in logic/swap.ts, BACKLOG 101). */
+export const BUF_T = 0.3;
+
 export function press(a: Action): void { inp.buf = a; inp.bufT = game.atime; }
 
 /** An arrow key went down at `now` ms; a second tap within 280 ms starts running that way. */

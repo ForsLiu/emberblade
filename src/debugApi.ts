@@ -32,6 +32,7 @@ import { trainInfo } from './logic/train';
 import { ui } from './ui/uiState';
 import { hudInfo } from './render/hud';
 import { view } from './render/screen';
+import { swapCells } from './render/swapPanel';
 import { knownSkills, learnedSkills } from './logic/absorb';
 import { barNow, BAR_N, placeNew, tidyBar } from './logic/skillbar';
 import { dragInfo } from './ui/skillPage';
@@ -150,6 +151,9 @@ export function installDebugApi(win: { __game?: unknown }): void {
     dragging: (): string | null => dragInfo.k,
     /** Test: puts weapon `id` (great, tachi, dual, light) in 剑圣's hand at once, no panel and no cooldown (BACKLOG 92). */
     swap(id: WeaponId): void { if (!WEAPONS.includes(id)) throw new Error('swap: one of ' + WEAPONS.join(', ')); setWeapon(id); },
+    /** The 换剑 panel's drawn cells in page CSS px (middle x, y and side; BACKLOG 101), [] when it is shut. */
+    swapCells: (): { id: WeaponId; x: number; y: number; s: number }[] =>
+      swapCells(Math.round(game.camX)).map((c) => ({ id: c.id, x: view.left + c.x * view.css, y: view.topPx + c.y * view.css, s: c.s * view.css })),
     bar(b?: (string | null)[] | 'tidy'): (string | null)[] {
       if (b === 'tidy') tidyBar(); // 整理, e.g. after the debug interface changed first clears or the level
       else if (b) { if (b.length !== BAR_N || b.some((k) => k !== null && !isSkillKey(k))) throw new Error('bar: 14 skill ids or null'); save.bar = [...b]; }

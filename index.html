@@ -87,11 +87,14 @@ body.portrait .b[data-p="3"]{right:0!important;bottom:190px!important}
 body.portrait .b[data-p="4"]{right:60px;bottom:190px}
 body.portrait .b[data-p="5"]{right:120px;bottom:190px}
 body.portrait .b[data-p="6"]{right:180px;bottom:190px}
-/* 翻页: a smaller deep indigo knob with a dark gold edge beside the attack button; dots top right say the page */
-#bFlip{right:126px;bottom:146px;width:40px;height:40px;background:rgba(27,24,48,.75);border-color:#b08d57}
+/* 翻页: a smaller deep indigo knob with a dark gold edge beside the attack button; dots top right say the page. The button
+   itself is a bigger see-through tap target round the knob, at least 44×44 CSS px after the landscape scale (BACKLOG 101). */
+#bFlip{right:120px;bottom:140px;width:52px;height:52px;background:none;border:0;border-radius:0;overflow:visible}
+#bFlip .knob{position:absolute;inset:6px;border-radius:50%;background:rgba(27,24,48,.75);border:2px solid #b08d57;display:grid;place-items:center;overflow:hidden}
 #bFlip .t{font-size:11px}
 #bFlip .dots{position:absolute;right:4px;top:2px;font-size:11px;line-height:1;color:#d9b36a;letter-spacing:-1px}
-body.portrait #bFlip{right:86px;bottom:80px}
+body.portrait #bFlip{right:84px;bottom:78px;width:44px;height:44px}
+body.portrait #bFlip .knob{inset:2px}
 /* landscape touch: buttons about 15% smaller and see-through until pressed, so the fight behind them shows */
 body.touch:not(.portrait) #btns{transform:scale(.85);transform-origin:100% 100%}
 body.touch:not(.portrait) .b{opacity:.35}
@@ -114,7 +117,7 @@ body.touch.behind:not(.portrait) .b:not(.on){opacity:.12}
   <button class="b bk" data-p="4" hidden><span class="cd"></span><span class="t">G<small>G</small></span><span class="n"></span></button>
   <button class="b bk" data-p="5" hidden><span class="cd"></span><span class="t">H<small>H</small></span><span class="n"></span></button>
   <button class="b bk" data-p="6" hidden><span class="cd"></span><span class="t">Ctrl<small>Ctrl</small></span><span class="n"></span></button>
-  <button class="b" id="bFlip"><span class="t" id="bFlipT"></span><span class="dots" id="bFlipDots"></span></button>
+  <button class="b" id="bFlip"><span class="knob"><span class="t" id="bFlipT"></span><span class="dots" id="bFlipDots"></span></span></button>
  </div>
 </div>
 
@@ -142,7 +145,7 @@ body.portrait #tune{top:calc(var(--stageH,220px) + 16px);left:0;width:auto;borde
 body.touch.tuning #pad{display:none}
 #swapPad{position:fixed;inset:0;z-index:6;pointer-events:none}
 #swapPad[hidden]{display:none}
-#swapPad button{position:absolute;pointer-events:auto;touch-action:none;background:transparent;border:0;border-radius:50%;padding:0;margin:0;cursor:pointer}
+#swapPad button{position:absolute;pointer-events:auto;touch-action:none;background:transparent;border:0;border-radius:0;padding:0;margin:0;cursor:pointer}
 body.touch #tune kbd{display:none}
 </style>
 <aside id="dojo" aria-label="修炼场" hidden></aside>
