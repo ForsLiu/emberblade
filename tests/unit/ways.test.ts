@@ -197,10 +197,13 @@ describe('how the numbers look (docs/ART.md 伤害数字的四种样子)', () =>
     for (const k of ['bleed', 'burn', 'poison'] as NumKind[]) { expect(numLook(k).size).toBeLessThan(dmg.size); expect(numLook(k).col).not.toBe(dmg.col); }
     expect(numLook('crit').size).toBeGreaterThan(dmg.size);
     expect(numLook('pct')).toEqual({ col: '#efe3c8', size: dmg.size, mark: 'diamond' });
-    expect(numLook('transfer')).toEqual({ col: '#b3202a', size: dmg.size });
-    expect(numLook('cost').col).toBe('#b3202a'); expect(numLook('cost').size).toBeLessThan(dmg.size);
+    // BACKLOG 99 (docs/ART.md 代价和转嫁, M3.6): the brighter blood red over a deep-indigo shadow
+    expect(numLook('transfer')).toEqual({ col: '#e04a52', size: dmg.size, shade: '#232a4a' });
+    expect(numLook('cost').col).toBe('#e04a52'); expect(numLook('cost').shade).toBe('#232a4a'); expect(numLook('cost').size).toBeLessThan(dmg.size);
+    // 闪避 (docs/ART.md, M3.6): as large as direct damage, 10 px left
+    expect(numLook('dodge').size).toBe(dmg.size); expect(numLook('dodge').dx).toBe(-10);
     // none of the new ways wears a status-outline colour
-    for (const k of ['bleed', 'burn', 'poison', 'pct', 'cost', 'transfer'] as NumKind[])
-      for (const c of [ARMOR_RED, ARMOR_YELLOW, INV_WHITE]) expect(numLook(k).col.toLowerCase(), k).not.toBe(c.toLowerCase());
+    for (const k of ['bleed', 'burn', 'poison', 'pct', 'cost', 'transfer', 'dodge'] as NumKind[])
+      for (const c of [ARMOR_RED, ARMOR_YELLOW, INV_WHITE]) for (const v of [numLook(k).col, numLook(k).shade]) if (v) expect(v.toLowerCase(), k).not.toBe(c.toLowerCase());
   });
 });

@@ -68,7 +68,7 @@ test('desktop: manual controls, bot clears the room, forge, game over, data edit
   await page.click('#rNext');
   await page.click('#ovTown button[data-act="forgePanel"]');
   await expect(page.locator('#ovForge')).toHaveClass(/show/);
-  await expect(page.locator('#fTitle')).toHaveText('强化');
+  await expect(page.locator('#fTitle')).toHaveText('铁匠铺');
   await expect(page.locator('#bForge')).toBeEnabled();
   const lv0 = await page.evaluate(() => window.__game.state().wlv);
   for (let i = 0; i < 6; i++) {

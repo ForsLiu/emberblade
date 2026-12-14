@@ -35,6 +35,10 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPO
       expect(r.y, `${sel} top`).toBeGreaterThanOrEqual(0);
       expect(r.y + r.height, `${sel} bottom`).toBeLessThanOrEqual(vp.height);
     }
+    // the 品级 filter starts on 普通 (BACKLOG 99); 全部 shows every piece
+    await expect(page.locator('#shTools select[data-f="tier"]')).toHaveValue('0');
+    await expect(page.locator('#shNoEpic')).toHaveText('史诗不会被一键卖掉。');
+    await page.locator('#shTools select[data-f="tier"]').selectOption('-1');
     // the worn weapon is listed but cannot be sold
     await expect(sellBtn(page, 0)).toBeDisabled();
     await expect(sellBtn(page, ix['巡夜者斗篷'])).toHaveText('卖 60 金币');
@@ -59,12 +63,28 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPO
     expect([s2.gold, s2.bag, s2.worn]).toEqual([s0.gold, s0.bag, s0.worn]);
     await expect(page.locator('#shBuy li.none')).toHaveText('还没有。');
 
-    // filter 普通 and sell them all: two go (the worn weapon stays)
+    // 史诗 are never in a bulk sale (BACKLOG 99): filtered to 史诗 the button has nothing, the piece's own button sells
+    const epicId = await page.evaluate(() => window.__game.D.equipment.findIndex((e: { name: string }) => e.name === '流星雨'));
     await press(page, '#shTabSell', tap);
+    await page.locator('#shTools select[data-f="tier"]').selectOption('4');
+    await expect(page.locator('#shAll')).toHaveText('卖掉筛出来的 0 件');
+    await expect(page.locator('#shAll')).toBeDisabled();
+    await expect(sellBtn(page, (await st(page)).bag.indexOf(epicId))).toBeEnabled();
+    // filter 普通 and sell them all: the first click only asks, the second sells two (the worn weapon stays)
     await page.locator('#shTools select[data-f="tier"]').selectOption('0');
     await expect(page.locator('#shAll')).toHaveText('卖掉筛出来的 2 件');
     await press(page, '#shAll', tap);
+    await expect(page.locator('#shAll')).toHaveText('真卖？再点一次卖 2 件');
+    expect((await st(page)).bag.length).toBe(s0.bag.length);
+    await page.screenshot({ path: `${SHOTS}/${tag}_shop99_ask.png` });
+    // changing the filter takes the question back
+    await page.locator('#shTools select[data-f="slot"]').selectOption('head');
+    await expect(page.locator('#shAll')).toHaveText('卖掉筛出来的 1 件');
+    await page.locator('#shTools select[data-f="slot"]').selectOption('all');
+    await press(page, '#shAll', tap);
+    await press(page, '#shAll', tap);
     const s3 = await st(page);
+    expect(s3.bag).toContain(epicId);
     expect(s3.gold).toBe(s0.gold + 40);
     expect(s3.bag.length).toBe(s0.bag.length - 2);
     expect(s3.buyback.length).toBe(2);
@@ -74,6 +94,9 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPO
     // the forge's 分解 tab: 流星雨 asks first, 留着 keeps it; 巡夜者斗篷 breaks into 精铁 ×2
     await press(page, '#bForgePanel', tap);
     await expect(page.locator('#ovForge')).toHaveClass(/show/);
+    await expect(page.locator('#fTitle')).toHaveText('铁匠铺');
+    await expect(page.locator('#fTabForge')).toHaveText('强化');
+    await page.screenshot({ path: `${SHOTS}/${tag}_forge99_title.png` });
     await press(page, '#fTabSmash', tap);
     await expect(page.locator('#smLine')).toHaveText('拆了也是好料。一锤就拆开！');
     await expect(page.locator('#smMats .mat')).toHaveCount(5);
