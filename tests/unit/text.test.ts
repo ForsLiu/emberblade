@@ -264,16 +264,8 @@ describe('every text.json string is written in docs/STORY.md (BACKLOG 100, SPEC 
       'drainHeal', 'drainStr', 'drainBoss', 'drainWhiff', 'invGrab', 'otherBranch', 'frenzyDmg', 'frenzySpd', 'frenzyDrain', 'frenzyFloor',
       'possessTime', 'possessIce', 'possessFire', 'possessPlague', 'possessNeed', 'swapSlow', 'pct', 'pctCap', 'swapChain', 'linkShare', 'linkTime',
       'execMult', 'killHeal', 'killReset', 'knightFocus', 'knightTime', 'poisonAfter', 'poisonVuln', 'flurryWalk', 'wheelEach', 'wheelKeep'].map((k) => `tip.${k}`)];
-  /**
-   * Older interface words (M1, M2: the result panel, the forge, the HUD, the menus, the grade names) that were never written
-   * in docs/STORY.md's 文案 sections. Listed here so that no new string slips by; each still needs a home in the setting docs.
-   */
-  const OLDER = ['titleMeta: · 武器 +', 'titleMeta: · 最佳评价', 'resultGold: 获得金币', 'resultLoot: 本次获得的装备',
-    'resultLootNone: 这次没有捡到装备', 'forgeMax: 武器 +', 'forgeMax: ，已经强化到上限', 'forgeNext: 武器 +', 'forgeNext: → +', 'forgeNext: ，成功率', 'forgeNext: ，费用',
-    'forgeNext: 金币（现有', 'forgeOk: 强化成功！现在是 +', 'forgeOk: ，攻击加成', 'bagGet: 获得【', 'bagGet: ，放进背包', 'hudRoom: 间 ·', 'hudDoor: 向右走进传送门结算 →',
-    'hudDoorNext: 向右走进门，去下一间 →', 'bannerBoss: 首领来袭：', 'bannerRage: 狂暴了！', 'interrupt: 打断！', 'bannerBossDown: 被击败', 'bannerClear: 房间清理完毕！',
-    'noteCooldown: 冷却中', 'noteNoMp: 魔力不足', 'townMeta: · 物理攻击', 'townMeta: · 生命上限', 'townMeta: · 暴击率', 'townMeta: % · 背包', 'ui.depart: 出发',
-    'ui.title: 回标题', 'ui.restart: 重新开始', 'ui.toTitle: 返回标题', 'ui.locked: 未解锁'];
+  /** Older interface words still not written in docs/STORY.md: none since the M4 plan wrote them in (Q102, 2026-12-14). */
+  const OLDER: string[] = [];
 
   it('the M3.6 words are each written in “M3.6 用的文案” (placeholders aside)', () => {
     expect(at).toBeGreaterThan(0);
@@ -287,7 +279,7 @@ describe('every text.json string is written in docs/STORY.md (BACKLOG 100, SPEC 
     expect(missing).toEqual([]);
   });
 
-  it('a sweep over every string in text.json: each piece is somewhere in docs/STORY.md, but for the older words listed', () => {
+  it('a sweep over every string in text.json: each piece is somewhere in docs/STORY.md', () => {
     const all = pieces(T, '');
     expect(all.length).toBeGreaterThan(500);
     const missing = all.filter(([, f]) => !story.includes(f)).map(([p, f]) => `${p.replace(/^\./, '')}: ${f}`);

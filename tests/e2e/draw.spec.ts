@@ -46,15 +46,32 @@ for (const [tag, vp] of [['d', VIEWPORTS.desktop], ['p', VIEWPORTS.portrait]] as
       await expect.poll(async () => (await charge(page))?.stored ?? 0).toBe(n);
     }
     expect((await charge(page))!.p).toBeLessThan(1); // still charging: not let go by the second finger
-    await expect.poll(async () => (await charge(page))?.p ?? 0).toBe(1);
+    // From here the game is frozen and stepped one frame at a time (the N key's stepper): a full charge lets go by itself
+    // `over` s later and the slashes fly well under a second, so polling at wall-clock times missed them on a loaded
+    // machine (one browser frame can run several game steps; the portrait run hung 2 in 10).
+    await page.evaluate(() => { window.__game.game.frozen = true; });
+    const stepUntil = async (what: string, fn: (a: number) => boolean, arg = 0): Promise<void> => {
+      for (let n = 0; n < 600; n++) {
+        if (await page.evaluate(fn, arg)) return;
+        await page.evaluate(() => { window.__game.game.stepN = 1; });
+        await page.waitForFunction(() => window.__game.game.stepN === 0);
+      }
+      throw new Error(`${what}: not within 600 frames`);
+    };
+    await stepUntil('full charge', () => (window.__game.state().charge?.p ?? 0) >= 1);
     await page.screenshot({ path: `${SHOTS}/${tag}_draw_full.png` });
+    // held on past full for half the time before it lets go by itself (data `charge.over`), then let go by hand
+    const tFull: number = await page.evaluate(() => window.__game.state().charge.t);
+    const over: number = await page.evaluate(() => window.__game.D.skills.draw.charge.over);
+    await stepUntil('held past full', (t) => window.__game.state().charge.t >= t, tFull + over / 2);
     // let go: the dash, then the slashes follow the cut
     if (cdp) await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     else await page.keyboard.up(drawKey);
-    await page.waitForFunction(() => { const h = window.__game.hero; return h.mkey === 'draw' && h.mt >= 0.08; });
+    await stepUntil('the dash', () => { const h = window.__game.hero; return h.mkey === 'draw' && h.mt >= 0.08; });
     await page.screenshot({ path: `${SHOTS}/${tag}_draw_dash.png` });
-    await page.waitForFunction(() => window.__game.projs.filter((p: { look?: string }) => p.look === 'line').length >= 1);
+    await stepUntil('the slashes', () => window.__game.projs.some((q: { look?: string }) => q.look === 'line'));
     await page.screenshot({ path: `${SHOTS}/${tag}_draw_slashes.png` });
+    await page.evaluate(() => { window.__game.game.frozen = false; });
     await expect.poll(() => page.evaluate(() => window.__game.dojo.stats().moves.draw?.hits ?? 0)).toBeGreaterThan(0);
     await expect.poll(() => page.evaluate(() => window.__game.dojo.stats().moves.slash?.hits ?? 0)).toBe(2);
     const b = await page.evaluate(() => window.__game.stats().branch);
