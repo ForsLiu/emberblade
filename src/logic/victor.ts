@@ -38,12 +38,12 @@ export function scaffoldX(): number | null {
 const bound = (): Mon | undefined => W.ents.find((c) => c.kind === 'prop' && c.prop?.kind === 'captive' && c.prop.scaffold && c.state === 'idle');
 
 /**
- * On entering the room with 玛格 still bound on the 刑台, the camera looks over at her for `LOOK` s and comes back (the
+ * On entering the room with 玛格 still bound on the 刑台, the camera looks over at her for a moment and comes back (the
  * controls stay with the player; playtest 111: she was off the first screen while 维克多 speaks of her).
  */
-const LOOK = 1.6;
 export const scaffoldLook = { t: 0 };
-export function startScaffoldLook(): void { scaffoldLook.t = bound() ? LOOK : 0; }
+/** props.json `scaffoldLook` s. */
+export function startScaffoldLook(): void { scaffoldLook.t = bound() ? W.D.props.scaffoldLook : 0; }
 /** The x the camera looks at now (null when it follows the hero); counts the look down by `dt`. */
 export function lookAt(dt: number): number | null {
   if (scaffoldLook.t <= 0) return null;

@@ -119,6 +119,8 @@ const PropsData = z.object({ hits: num.int().min(1), light: num.min(0), walk: nu
   people: z.record(z.string(), z.tuple([num, num])), hop: num.min(0), hopUp: num.min(0), cartUp: num.min(0), cockpit: z.tuple([num, num]), lock: z.tuple([num, num]), seat: z.tuple([num, num]),
   /** 审判庭地牢 (BACKLOG 111): the scaffold [w, h] (its deck `deck` px up, where the captive stands) and the king's throne [w, h]. */
   scaffold: z.tuple([num, num]), deck: num.min(0), throne: z.tuple([num, num]),
+  /** Seconds the camera looks over at someone bound on the scaffold on entering its room (BACKLOG 111 试玩). */
+  scaffoldLook: num.min(0),
   table: z.tuple([num, num]), host: num, wakeCd: num.min(0), behind: z.tuple([num, num]), sayNear: num.min(0), plan: z.tuple([num, num]), planNear: num.min(0) });
 const Dungeon = z.object({
   name: z.string(),

@@ -90,7 +90,6 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORT
     // the hero in the strip behind him, the camera on both (it follows the hero; frozen, it is set where it would settle)
     await page.evaluate(() => { const G = window.__game, b = G.game.boss, h = G.hero; h.x = b.x - 32; h.y = b.y; h.face = 1; G.game.camX = Math.max(0, h.x - 480 * 0.45 + 24); });
     await page.screenshot({ path: `${SHOTS}/${tag}_111_execute.png` });
-    // the red is drawn outside the strip and not inside it (pixels on the floor row in front and in the strip)
     await unfreeze(page);
     // held open until the real hits interrupt it (K8)
     await page.evaluate(() => {

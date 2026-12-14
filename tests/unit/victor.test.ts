@@ -178,6 +178,14 @@ describe('处刑斩 (execute): the open strip (SPEC M4 7. 贴墙时的安全区)
     expect(b.x).toBe(x);
   });
 
+  it('light hits through the wind-up push him back a little; the strip stays where it was set, he keeps facing, no interrupt', () => {
+    const b = victor(520, 222, 1), h = W.hero!; h.x = 300; h.y = 222; game.god = true;
+    start(b, 'execute'); tick(STEP);
+    const x0 = b.x, safe0 = [...b.safe!], f0 = b.face;
+    h.x = b.x - 30; for (let i = 0; i < 5; i++) { strike(b); run(0.15); } // each light hit's hit-stop, then a few frames of push
+    expect(b.x).not.toBe(x0); expect(b.safe).toEqual(safe0); expect(b.face).toBe(f0); expect(b.state).toBe('wind');
+  });
+
   it('no one bound (the 修炼场, 玛格 rescued, or let go this fight): he faces the hero', () => {
     save.flags.rescued.mag = true; const b0 = bossRoom(); expect(mag()).toBeUndefined();
     W.ents = W.ents.filter((e) => e !== b0);

@@ -23,6 +23,7 @@
   "scaffold": [60, 70],
   "throne": [28, 48],
   "deck": 22,
+  "scaffoldLook": 1.6,
   "table": [18, 220],
   "host": 262,
   "wakeCd": 0.6,
