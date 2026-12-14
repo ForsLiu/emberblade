@@ -151,9 +151,11 @@ export function drawGuard(e: Mon, sx: number, sy: number): void {
   g.save(); g.translate(sx, sy); g.scale(e.face, 1);
   if (e.dead && e.end === 'yield') {
     spear(-4, 20, -2); ell(-14, -5, 5, 5, GOLD_D); ell(-14, -5, 4, 4, IVORY);
-    px(-5, -7, 10, 7, IVORY_D); px(-6, -2, 6, 2, GOLD_D);
+    // folded legs: the back shin flat on the floor, the front thigh forward with its knee up
+    px(-9, -3, 10, 3, IVORY_D); px(-10, -2, 3, 2, GOLD_D); px(0, -8, 8, 4, IVORY); px(5, -8, 3, 8, IVORY_D); px(5, -1, 4, 1, GOLD_D);
     const { hx, hy } = guardBody(0, 0, 12);
-    px(hx - 3, hy - 6, 2, 12, IVORY_D); px(hx + 9, hy - 6, 2, 12, IVORY); px(hx - 4, hy - 8, 3, 3, IVORY); px(hx + 9, hy - 8, 3, 3, IVORY);
+    // hands up, open, beside the head (bent elbows, not raised straight up)
+    px(hx - 4, hy + 2, 3, 6, IVORY_D); px(hx - 4, hy - 2, 3, 4, IVORY); px(hx + 9, hy + 2, 3, 6, IVORY); px(hx + 9, hy - 2, 3, 4, IVORY);
     g.restore(); return;
   }
   const rot = e.dead ? -Math.PI / 2 : knockRot(s); if (rot) { g.translate(0, -6); g.rotate(rot); g.translate(0, 6); }
