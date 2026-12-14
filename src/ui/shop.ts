@@ -136,7 +136,7 @@ export function installShop(): void {
     let b: HTMLElement | null;
     if (hit('#shTabSell')) { view.shop = 'sell'; view.sure = false; }
     else if (hit('#shTabBack')) { view.shop = 'back'; view.sure = false; }
-    else if ((b = hit('[data-sell]'))) sellOne(Number(b.dataset.sell));
+    else if ((b = hit('[data-sell]'))) { sellOne(Number(b.dataset.sell)); view.sure = false; }
     else if ((b = hit('[data-buy]'))) buyBack(Number(b.dataset.buy));
     else if (hit('#shAll')) { if (view.sure) bulk(view.sf, false); view.sure = !view.sure; }
     else return;
