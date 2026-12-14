@@ -79,7 +79,7 @@ export interface Mon extends ActorBase {
   foe?: FoeState;
   /** Lifted this many px by 夺血 while held (BACKLOG 88, logic/drain.ts; drawn only); 0 or unset otherwise. */
   held?: number;
-  /** 时之残影 (BACKLOG 108): seconds of world time left in the pose of its second strike (logic/mobs5.ts rewindPose). */
+  /** 时之残影 (BACKLOG 108): seconds (its own clock) left in the pose of its second strike (logic/mobs5.ts rewindPose). */
   againPose?: number;
   /** Ailments on it (BACKLOG 45, logic/afflict.ts). */
   fx?: FxTable;
