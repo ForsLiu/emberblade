@@ -47,7 +47,7 @@ for (const [tag, vp] of [['l', VIEWPORTS.landscape], ['p', VIEWPORTS.portrait]] 
     // 整理 puts 夺血 in too since BACKLOG 88 (it has an effect now); take it off so the ten lay out in slots 0–9 as before
     // 暴走 too since BACKLOG 90 (血刃's master skill; 饮血突进 by 学会全部技能): taken off the same way
     // 鲜血链接 and 断头台 too since BACKLOG 94 (学会全部技能); 格挡 too since BACKLOG 112 (after the common four)
-    await expect.poll(() => page.evaluate(() => window.__game.state().bar.filter(Boolean))).toEqual([...TEN.slice(0, 4), 'guard', TEN[4], 'drain', ...TEN.slice(5, 7), 'frenzy', TEN[7], 'bloodLink', 'guillotine', ...TEN.slice(8)]);
+    await expect.poll(() => page.evaluate(() => window.__game.state().bar.filter(Boolean))).toEqual([...TEN.slice(0, 4), 'guard', TEN[4], 'drain', ...TEN.slice(5, 7), 'frenzy', TEN[7], 'bloodLink', 'guillotine', TEN[8]]); // the bar is full at 14: 裂空波 stays in the skill page
     await page.evaluate((t) => { window.__game.bar([...t, null, null, null, null]); }, TEN);
     await expect.poll(() => page.evaluate(() => window.__game.state().bar.filter(Boolean))).toEqual(TEN);
     // a boss-size post in focus, so the boss bar is drawn; the game frozen so nothing moves

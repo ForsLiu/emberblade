@@ -1079,7 +1079,7 @@
   - `mobs6.test` 加一条：锁链被格挡不拖人。
   - 因为多了第 23 个技能，下面这些旧测试改了数和列表：
     - 单元：armorAll、branch、barTidy、dojo、dojoAll、skillbar、skillinfo、text；
-    - e2e：branch、dojo、skillbar。
+    - e2e：branch、dojo、skillbar。横屏帮助页多两行后要滚动，`index.html` 把横屏的帮助页行距收紧了一点。
     - 改法：补 `guard`，键位顺延一格（G → H，T 换成 Y 或先清空）。没有放宽断言。
   - 新 e2e `guard.spec.ts`：三种屏幕，用真实按键或触点，在修炼场木桩还手时完美格挡、按住格挡各一次，逐帧步进。截图看过 `{d,l,p}_112_perfect`、`{d,l,p}_112_held`。
 - 审查和试玩：
