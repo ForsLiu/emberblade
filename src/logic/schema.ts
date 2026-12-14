@@ -59,6 +59,8 @@ const MonsterData = z.object({ name: z.string(), hp: num, atk: num, speed: num, 
   body: z.tuple([num, num]), km: num, lm: num.gt(0, '要大于 0（普通怪都能被浮空）'),
   /** A living person (星屑劫匪, BACKLOG 31): at 0 HP it does not crumble but kneels and gives up (props.json `yieldKneel` s), then goes in a puff of dust. */
   living: z.boolean().optional(),
+  /** Flies (夜蝠, BACKLOG 106): drawn this many px above its ground spot; every hit check treats it as a ground monster. */
+  fly: opt,
   /**
    * An elite (星骸魔像, BACKLOG 32): super armor only in its `armor` states (wind-up and attack); a heavy hit during the
    * armored wind-up interrupts it (`brkStun` s of hit-stun, then `brkCd` s before it can be interrupted again).
@@ -271,7 +273,8 @@ export const GameDataSchema = z.object({
   circles: Circles,
   monsters: z.object({ slime: withAttacks('bite'), skeleton: withAttacks('slash'), imp: withAttacks('throw', 'smash'),
     bandit: withAttacks('club'), gunner: withAttacks('shot', 'butt'), wolf: withAttacks('pounce'),
-    clock: withAttacks('drill'), golem: withAttacks('slam', 'rock') }),
+    clock: withAttacks('drill'), golem: withAttacks('slam', 'rock'),
+    bat: withAttacks('bite'), gargoyle: withAttacks('claw', 'horn'), guard: withAttacks('spear', 'shove') }),
   bosses: z.record(z.string(), BossData),
   drops: z.object({ hpPotion: prob, mpPotion: prob, equip: z.object({ mob: EquipDrop, elite: EquipDrop, boss: EquipDrop }) }),
   equipment: z.array(Equip).min(1).refine((a) => !a.length || a.some((e) => e.slot === 'weapon'), '里至少要有一件武器（slot 为 "weapon"）'),

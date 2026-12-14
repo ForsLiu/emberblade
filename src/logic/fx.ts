@@ -1,6 +1,7 @@
 // Feel and feedback: hit-stop, shake, banners, floating numbers, particles, hitbox recording.
 import { game, W, dbg } from './state';
-import { rnd, irnd } from './util';
+import { clamp, rnd, irnd } from './util';
+import { noData, type MobKind, type MonKind } from './consts';
 import type { Box, MeleeHit } from './data';
 import type { Facing, Mon, NumKind, Pos } from './types';
 
@@ -61,3 +62,22 @@ export function updateParts(dt: number): void {
   if (W.parts.length > 420) W.parts.splice(0, W.parts.length - 420);
 }
 export function updateNums(dt: number): void { for (const n of W.nums) n.t += dt; W.nums = W.nums.filter((n) => n.t < 0.95); }
+
+/**
+ * How high a flying monster (data `fly`, 夜蝠, BACKLOG 106) is drawn above its ground spot: the full height while it flies,
+ * on the floor while knocked down, rising as it gets up, sinking as it falls. Drawing and effects only: every hit check
+ * treats it as a ground monster (SPEC M4 4.).
+ */
+export function flyLift(e: { kind: MonKind | 'hero'; state: string; st: number }): number {
+  if (e.kind === 'hero' || e.kind === 'boss' || noData(e.kind)) return 0;
+  const f = W.D.monsters[e.kind as MobKind].fly ?? 0;
+  if (!f || e.state === 'down') return 0;
+  if (e.state === 'getup') return f * clamp(e.st / 0.3, 0, 1);
+  if (e.state === 'dead') return f * clamp(1 - e.st / 0.4, 0, 1);
+  return f;
+}
+
+/** docs/ART.md 石像鬼: stone chips knocked off a hit, grey grit falling to the floor. */
+export function stoneChips(e: Mon): void {
+  for (let i = 0; i < 6; i++) W.parts.push({ t: 'spark', x: e.x + rnd(-e.w / 3, e.w / 3), y: e.y, z: e.z + rnd(e.h * 0.3, e.h * 0.8), vx: rnd(-60, 60), vz: rnd(40, 110), life: rnd(0.5, 0.8), max: 0.8, size: irnd(1, 2) + 1, col: ['#6a6870', '#8a8890', '#4e4c56'][irnd(0, 2)], g: 520 });
+}

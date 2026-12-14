@@ -6,6 +6,8 @@ export const VW = 480, VH = 270;
 export const G = 980;
 /** Room width and the walkable depth band (y from top to bot). */
 export const ROOM = { w: 1040, top: 186, bot: 258 };
+/** How close to a wall an actor's centre can get (logic/physics.ts roomX). */
+export const ROOM_EDGE = 14;
 /** Fixed simulation step in seconds. */
 export const STEP = 1 / 60;
 
@@ -27,8 +29,8 @@ export const ARMOR_RED = '#ff3b2f', ARMOR_YELLOW = '#ffd23f', INV_WHITE = '#ffff
  * 'dummy' is the training post (BACKLOG 24), 'prop' a story prop (BACKLOG 26), 'post' a 修炼场 post (BACKLOG 41, it can
  * hit back): never in a wave, so not in MON_KINDS.
  */
-export type MonKind = 'slime' | 'skeleton' | 'imp' | 'bandit' | 'gunner' | 'wolf' | 'clock' | 'golem' | 'boss' | 'dummy' | 'prop' | 'post';
-export const MON_KINDS: MonKind[] = ['slime', 'skeleton', 'imp', 'bandit', 'gunner', 'wolf', 'clock', 'golem', 'boss'];
+export type MonKind = 'slime' | 'skeleton' | 'imp' | 'bandit' | 'gunner' | 'wolf' | 'clock' | 'golem' | 'bat' | 'gargoyle' | 'guard' | 'boss' | 'dummy' | 'prop' | 'post';
+export const MON_KINDS: MonKind[] = ['slime', 'skeleton', 'imp', 'bandit', 'gunner', 'wolf', 'clock', 'golem', 'bat', 'gargoyle', 'guard', 'boss'];
 /** The kinds in data/monsters.json (every boss is kind 'boss' with its own entry in data/bosses.json). */
 export type MobKind = Exclude<MonKind, 'boss' | 'dummy' | 'prop' | 'post'>;
 /** Not a foe: the training post and story props never fight, never count for clearing a room and never block anyone. */

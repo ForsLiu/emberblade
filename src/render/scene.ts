@@ -31,10 +31,11 @@ import { drawGateBG } from './gate';
 import { drawDojoBG } from './dojo';
 import { drawPickRing, drawTrainBG, drawTrainSign } from './train';
 import { gateLook } from '../logic/gate';
+import { flyLift } from '../logic/fx';
 import { ui } from '../ui/uiState';
 
 function drawEnt(e: Actor, cam: number): void {
-  const sx = Math.round(e.x - cam), sy = Math.round(e.y - e.z - (e.kind !== 'hero' ? e.held ?? 0 : 0)); // 夺血 lifts the one it holds (BACKLOG 88)
+  const sx = Math.round(e.x - cam), sy = Math.round(e.y - e.z - (e.kind !== 'hero' ? (e.held ?? 0) + flyLift(e) : 0)); // 夺血 lifts the one it holds (BACKLOG 88); 夜蝠 flies (BACKLOG 106)
   if (sx < -90 || sx > VW + 90) return;
   if (e.state === 'dead' && e.kind !== 'boss' && e.st > 0.35 && Math.floor(e.st * 16) % 2 === 0) return;
   const draw = (x: number, y: number) => { if (e.kind === 'hero') drawHero(e, x, y); else DRAW_MON[e.kind](e, x, y); };

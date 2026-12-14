@@ -8,6 +8,7 @@ import { g } from './gfx';
 import { drawBeam } from './harold';
 import { bossMove, bossWarning } from '../logic/boss';
 import { drawSlamCrack } from './clockGolem';
+import { drawHornBand } from './mobs4';
 
 function ellipse(z: Ellipse, cam: number, fill: number, line: number, width = 1): void {
   g.beginPath(); g.ellipse(z.x - cam, z.y, z.rx, z.ry, 0, 0, Math.PI * 2);
@@ -30,6 +31,7 @@ export function drawWarnings(cam: number): void {
     // an imp's slam shows its blast circle from the moment it raises the bomb (wind-up + fuse ≥ 0.9 s, PILLARS 远程落点)
     if (e.kind === 'imp' && e.state === 'smash' && !e.hitDone && !e.dead) { const A = W.D.monsters.imp.attacks.smash; ellipse(blastZone(smashX(e, A), e.y, A), cam, 0.3, 0.7); }
     if (e.kind === 'golem') drawSlamCrack(e, cam);
+    if (e.kind === 'gargoyle') drawHornBand(e, cam); // 石像鬼's horn charge: the aim band from the start of the wind-up
     if (e.kind !== 'boss') continue;
     const w = bossWarning(e), blink = Math.floor(e.st * 10) % 2 === 0;
     if (w && 'lane' in w && w.fire) drawBeam(w.lane, cam, e.st);

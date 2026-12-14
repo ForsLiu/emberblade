@@ -16,6 +16,8 @@ const FILES = [
   'src/render/ailments.ts', 'src/logic/afflict.ts',
   // the 训练场 masters wear none of the hero's starlight (BACKLOG 49, docs/ART.md 三位师父)
   'src/render/train.ts',
+  // M4 small monsters, part one (BACKLOG 106)
+  'src/render/mobs4.ts', 'src/logic/mobs4.ts',
 ];
 const BANNED = ['#ffd27a', '#ffd23f'];
 const STAR = ['#ffd36b', '#fff6d8'];

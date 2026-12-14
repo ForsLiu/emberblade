@@ -1,6 +1,6 @@
 // Attack areas shared by the hit checks and the ground warnings, so a warning always shows exactly where the attack
 // lands (docs/PILLARS.md: 预警画出来的范围，就是实际的判定范围; BACKLOG 19).
-import { ROOM } from './consts';
+import { ROOM, ROOM_EDGE } from './consts';
 import { clamp } from './util';
 import type { AttackData, BossAttack } from './data';
 import type { Mon } from './types';
@@ -63,4 +63,15 @@ export function rollerPath(e: Mon, A: BossAttack): { from: number; to: number; l
   const box = A.box ?? [0, 0, 0, 0, 0], half = Math.max(-box[0], box[1]);
   const from = clamp(e.x - e.cdir * e.w / 2, half, ROOM.w - half), to = e.cdir > 0 ? ROOM.w - half : half;
   return { from, to, lane: { x0: Math.min(from, to) - half, x1: Math.max(from, to) + half, y: e.y, depth: box[2] } };
+}
+
+/**
+ * 石像鬼's 角冲 (BACKLOG 106): it lowers its head and charges `reach` px straight ahead (`cdir`, locked with its start `cx`
+ * when the wind-up begins), stopping short of the wall. The horn leads its centre by `half` px; the strip on the floor runs
+ * from where it stood to where the horn tip ends up, `depth` px either side of its row. The aim band drawn from the start of
+ * the wind-up is this strip, and the charge hits a hero inside it once the horn tip has passed them.
+ */
+export function hornPath(e: Mon, A: AttackData): { end: number; lane: Lane } {
+  const end = clamp(e.cx + e.cdir * (A.reach ?? 0), ROOM_EDGE, ROOM.w - ROOM_EDGE), tip = end + e.cdir * (A.half ?? 0);
+  return { end, lane: { x0: Math.min(e.cx, tip), x1: Math.max(e.cx, tip), y: e.y, depth: A.depth ?? 0 } };
 }
