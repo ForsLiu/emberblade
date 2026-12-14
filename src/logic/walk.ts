@@ -10,8 +10,13 @@ import type { Mon } from './types';
  */
 export function approach(e: Mon, gap: number, sp: number): void {
   const h = W.hero!, dx = h.x - e.x, dy = h.y - e.y;
-  e.vx = Math.abs(dx) > gap + 3 ? Math.sign(dx) * sp : 0; e.vy = Math.abs(dy) > 2 ? Math.sign(dy) * sp * 0.6 : 0;
+  e.vx = Math.abs(dx) > gap + SLACK ? Math.sign(dx) * sp : 0; e.vy = Math.abs(dy) > 2 ? Math.sign(dy) * sp * 0.6 : 0;
 }
+
+/** How far past `gap` approach still holds its ground. */
+const SLACK = 3;
+/** Steps in until the melee attack `A` reaches the hero (its `reach` less approach's slack), never backing off (星塔傀儡, BACKLOG 108). */
+export const stepIn = (e: Mon, A: AttackData, sp: number): void => approach(e, (A.reach ?? 0) - SLACK - 1, sp);
 
 /** A cooldown drawn from the attack's `cd` range (0 without one). */
 export const cdOf = (A: AttackData): number => (A.cd ? rnd(A.cd[0], A.cd[1]) : 0);

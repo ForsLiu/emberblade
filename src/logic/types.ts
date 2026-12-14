@@ -79,6 +79,8 @@ export interface Mon extends ActorBase {
   foe?: FoeState;
   /** Lifted this many px by 夺血 while held (BACKLOG 88, logic/drain.ts; drawn only); 0 or unset otherwise. */
   held?: number;
+  /** 时之残影 (BACKLOG 108): seconds (its own clock) left in the pose of its second strike (logic/mobs5.ts rewindPose). */
+  againPose?: number;
   /** Ailments on it (BACKLOG 45, logic/afflict.ts). */
   fx?: FxTable;
   /** Burn ticks counted toward the next break (BACKLOG 86). */
@@ -136,7 +138,11 @@ export interface RingProj { isProj: true; k: 'ring'; x: number; y: number; r: nu
 export interface ShotProj { isProj: true; k: 'shot'; x: number; y: number; vx: number; lane: Lane; atk: number; lv: number; t: number; A: AttackData; hitHero: boolean; dead?: boolean }
 /** A boss `roller` cart (BACKLOG 33): it rolls from `x` at `vx` to `to` along `lane` (fixed when the wind-up started) and hits the hero once, only inside the lane. */
 export interface CartProj { isProj: true; k: 'cart'; x: number; y: number; vx: number; to: number; lane: Lane; atk: number; lv: number; t: number; A: BossAttack; tag: string; hitHero: boolean; dead?: boolean }
-export type Proj = WaveProj | BombProj | RingProj | ShotProj | CartProj;
+/** A 星塔傀儡 light orb (BACKLOG 108): a slow magic ball flying along its row from `x` at `vx` to `to`; it hits a hero it touches once and is gone. */
+export interface OrbProj { isProj: true; k: 'orb'; x: number; y: number; z: number; vx: number; to: number; atk: number; lv: number; t: number; A: AttackData; dead?: boolean }
+/** 时之残影's 倒放 (BACKLOG 108): the first strike's box left on the floor (`lane`); `T` s after it the same box strikes again, for `owner`. */
+export interface RewindProj { isProj: true; k: 'rewind'; x: number; y: number; face: number; lane: Lane; t: number; T: number; owner: Mon; A: AttackData; dead?: boolean }
+export type Proj = WaveProj | BombProj | RingProj | ShotProj | CartProj | OrbProj | RewindProj;
 
 export interface Item { isItem: true; k: 'gold' | 'hp' | 'mp' | 'eq'; v: number; x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; w: number; got?: boolean }
 

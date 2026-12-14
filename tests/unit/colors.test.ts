@@ -18,6 +18,8 @@ const FILES = [
   'src/render/train.ts',
   // M4 small monsters, part one (BACKLOG 106)
   'src/render/mobs4.ts', 'src/logic/mobs4.ts',
+  // part two (BACKLOG 108)
+  'src/render/mobs5.ts', 'src/logic/mobs5.ts',
 ];
 const BANNED = ['#ffd27a', '#ffd23f'];
 const STAR = ['#ffd36b', '#fff6d8'];
