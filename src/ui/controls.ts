@@ -18,8 +18,9 @@ import { skillLv } from '../logic/level';
 import { fill, TXT } from '../logic/text';
 import { cdText } from '../logic/skillKey';
 import { hpCost } from '../logic/blood';
-import { skillSpec } from '../logic/branch';
+import { barName, skillSpec } from '../logic/branch';
 import { selectKey } from '../logic/swap';
+import { trialPage } from '../logic/train';
 import { installSwapPad, updateSwapPad } from './swapPad';
 
 type PadBtn = HTMLElement & { _v?: string; _c?: string; _no?: boolean };
@@ -129,6 +130,7 @@ export function updatePad(): void {
   if (!ui.touchMode || !hero || game.mode !== 'play') { document.body.classList.remove('behind'); return; }
   heroBehindPad(hero);
   // the shown page of the bar (`skillbar.pages`, BACKLOG 84): button p is slot pages[page][p]; an empty slot is not drawn
+  trialFlip();
   const B = W.D.skillbar, bar = barNow(), page = B.pages[ui.padPage] ?? B.pages[0];
   const fl = $('bFlipT'), dots = $('bFlipDots'), dT = '•'.repeat(ui.padPage + 1);
   if (fl.textContent !== TXT.skillsPanel.flip) fl.textContent = TXT.skillsPanel.flip;
@@ -144,13 +146,20 @@ export function updatePad(): void {
     const low = !knows(k), lvT = low ? fill(TXT.level.lv, { 等级: skillLv(k) }) : '';
     if (b.dataset.lv !== lvT) { if (lvT) b.dataset.lv = lvT; else delete b.dataset.lv; b.classList.toggle('lvlock', low); }
     // the name follows the skill on the button (the 训练场 lends a branch while walking from master to master, BACKLOG 49)
-    const nm = String(sk.name).slice(0, 2), t = b.querySelector('.t')!.firstChild!; if (t.nodeValue !== nm) t.nodeValue = nm;
+    const nm = barName(k), t = b.querySelector('.t')!.firstChild!; if (t.nodeValue !== nm) t.nodeValue = nm;
     const cd = hero.cds[k] || 0, v = (sk.cd ? clamp(cd / cdOf(sk.cd), 0, 1) : 0).toFixed(2);
     const cdT = cdText(cd); if (b._v !== v || b._c !== cdT) { b._v = v; b._c = cdT; b.style.setProperty('--cd', v); b.querySelector('.n')!.textContent = cdT; }
     // a skill paid in HP shows the HP it takes in red (BACKLOG 76); below its level only Lv, like the desktop bar
     const hpT = low ? '' : String(hpCost(hero, k) || ''); if ((b.dataset.hp || '') !== hpT) { if (hpT) b.dataset.hp = hpT; else delete b.dataset.hp; }
     const no = hero.mp < sk.mp || !castable(k); if (b._no !== no) { b._no = no; b.classList.toggle('nomp', no); }
   });
+}
+
+/** In the 训练场 the keys turn to the page with the lent skill while a master is tried, and back when walking away (M4). */
+function trialFlip(): void {
+  const want = trialPage();
+  if (want !== null && ui.padBack === null) { if (want !== ui.padPage) { ui.padBack = ui.padPage; ui.padPage = want; } }
+  else if (want === null && ui.padBack !== null) { ui.padPage = ui.padBack; ui.padBack = null; }
 }
 
 /**

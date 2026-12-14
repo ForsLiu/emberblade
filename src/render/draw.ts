@@ -1,6 +1,7 @@
 // 拔刀术 charging (BACKLOG 87, docs/ART.md 拔刀术): at the sheath's mouth by the hip a point of white-gold light that grows
 // brighter as it charges and flashes once when full; the 剑气斩 pressed into the sheath are a row of small white-gold
-// notches along it (as many as there are, at most 6). Drawn in the hero's own space (facing already applied).
+// notches along it (as many as there are, at most 6). M4: a thin white-gold ring at the feet closes from a wide-open arc
+// into a full circle as it charges and flashes once when it closes. Drawn in the hero's own space (facing already applied).
 import { chargeNow, STAR } from '../logic/draw';
 import { g, px } from './gfx';
 
@@ -18,5 +19,16 @@ export function drawCharge(L: number, by: number): void {
   g.globalCompositeOperation = 'lighter'; g.globalAlpha = a * k * 0.5; px(x + 1 - r, y + 1 - r, r * 2, r * 2, STAR);
   g.globalAlpha = a * k * 0.35; px(x - r - 2, y, r * 2 + 6, 2, STAR); g.globalCompositeOperation = op;
   g.globalAlpha = a; px(x - 0.5, y - 0.5, 3, 3, STAR);
+  footRing(c.p, c.flash, a);
   g.globalAlpha = a;
+}
+
+/** Ring at the feet (docs/ART.md 拔刀术, M4): RX × RY; the gap, centred in front, shrinks from GAP0 of the circle to none at full. */
+const RX = 15, RY = 4.5, GAP0 = 0.75;
+function footRing(p: number, flash: boolean, a: number): void {
+  const gap = Math.PI * 2 * GAP0 * (1 - Math.min(1, p)), lw = g.lineWidth;
+  g.strokeStyle = STAR; g.lineWidth = flash ? 1.6 : 0.8; g.globalAlpha = a * (flash ? 1 : 0.45 + 0.45 * p);
+  g.beginPath(); g.ellipse(0, 0, RX, RY, 0, gap / 2, Math.PI * 2 - gap / 2); g.stroke();
+  if (flash) { g.globalAlpha = a * 0.35; g.lineWidth = 3; g.beginPath(); g.ellipse(0, 0, RX + 1, RY + 0.5, 0, 0, Math.PI * 2); g.stroke(); }
+  g.lineWidth = lw;
 }

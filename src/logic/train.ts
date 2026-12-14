@@ -27,7 +27,7 @@ import { syncHero } from './heroStats';
 import { resetSaint } from './saint';
 import { resetBlood } from './blood';
 import { setBranch, skillIds, skillSpec } from './branch';
-import { tidyAfterChange } from './skillbar';
+import { barNow, tidyAfterChange } from './skillbar';
 import { BRANCH_IDS, type BranchId, type SkillKey } from './data';
 import type { Mon } from './types';
 
@@ -210,6 +210,19 @@ export function changeBranch(b: BranchId | null): boolean {
 
 /** A trial skill is free: no MP, no HP (the cooldown is cut to `cd`). True while near a master, for the skill they teach. */
 export const trialFree = (k: string): boolean => !!game.train?.near && masterKeys(save.branch).includes(k as SkillKey);
+/**
+ * The page of touch skill keys (`skillbar.pages`) holding a skill the master being tried lends, null when no master is
+ * being tried or none of their skills is on the bar (M4: on touch the yard turns to that page and back, ui/controls.ts).
+ */
+export function trialPage(): number | null {
+  if (!game.train?.near) return null;
+  const bar = barNow(), pages = W.D.skillbar.pages;
+  for (const k of masterKeys(save.branch)) {
+    const s = bar.indexOf(k), p = s < 0 ? -1 : pages.findIndex((pg) => pg.includes(s));
+    if (p >= 0) return p;
+  }
+  return null;
+}
 /** Cooldown factor for skill `k` (trial: `train.cd`, else 1). */
 export const trialCd = (k: string): number => (trialFree(k) ? trainData().cd : 1);
 

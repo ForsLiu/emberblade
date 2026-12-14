@@ -55,7 +55,7 @@ export function syncSkillNames(): void {
 
 /** Starts a run in dungeon `dungeon` (default: the current one again); `retry` (再来, 重新开始) keeps the trip counters. */
 export function startGame(dungeon = game.dungeon, retry = false): void {
-  resetRun(retry); ui.padPage = 0; // every run starts on the first page of touch skill keys (BACKLOG 84)
+  resetRun(retry); ui.padPage = 0; ui.padBack = null; // every run starts on the first page of touch skill keys (BACKLOG 84)
   game.dungeon = clamp(dungeon | 0, 0, W.D.dungeons.length - 1);
   syncSkillNames();
   hideOv(); nextWave();

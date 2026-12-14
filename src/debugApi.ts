@@ -47,7 +47,7 @@ import { bookView } from './logic/book';
 import { clearFoes, setFoes, spawnFoe } from './logic/dojoFoes';
 import { addPost, clearAttrs, dojoExport, dojoInfo, resetDojo, selectPost, setGear, setAttrs, setHeroLv, setHeroSw, setLv, setMain, setPost, type DojoHero } from './logic/dojo';
 import { dojoBranch, enterDojo, leave as leaveDojo, sync as syncDojo } from './ui/dojo';
-import { fixBranch, isSkillKey } from './logic/branch';
+import { barName, fixBranch, isSkillKey } from './logic/branch';
 import { rageTier } from './logic/blood';
 import { circles } from './logic/rune';
 import { chainStacks, heroWeapon, setWeapon } from './logic/saint';
@@ -147,6 +147,10 @@ export function installDebugApi(win: { __game?: unknown }): void {
      * BACKLOG 83: the skill bar in use; with `b` (14 skill ids or null), sets the save's bar first, or with 'tidy' lays it
      * out again (整理; the 修炼场 changes only its copy), and returns it. Throws on a wrong length or an unknown id.
      */
+    /** The skill card's box in page CSS px (BACKLOG 102), null when it is not shown. */
+    cardRect: (): { x: number; y: number; w: number; h: number } | null => (cardInfo.rect ? { ...cardInfo.rect } : null),
+    /** What the skill bar, the touch keys and the skill page write for skill `k` (BACKLOG 102: `abbr`, else the first two characters). */
+    barName: (k: string): string => (isSkillKey(k) ? barName(k) : ''),
     /** The skill being dragged in the skill page now (BACKLOG 84), or null. */
     dragging: (): string | null => dragInfo.k,
     /** Test: puts weapon `id` (great, tachi, dual, light) in 剑圣's hand at once, no panel and no cooldown (BACKLOG 92). */

@@ -1,0 +1,44 @@
+// BACKLOG 102 (SPEC M4 1., docs/STORY.md 技能栏上的简称): the skill bar, the touch keys and the skill page write a skill's
+// `abbr` (剑气斩 “气斩”, 饮血突进 “突进”), else the first two characters of its name. In the 训练场 the page of touch keys
+// holding the skill the master being tried lends (null when nobody is tried).
+import { describe, it, expect, beforeEach } from 'vitest';
+import { clone, DEFAULT_DATA, type SkillKey } from '../../src/logic/data';
+import { game, W, save, newSave, hooks } from '../../src/logic/state';
+import { barName, skillIds } from '../../src/logic/branch';
+import { barNow } from '../../src/logic/skillbar';
+import { startTrain, tick } from '../../src/logic/flow';
+import { STEP } from '../../src/logic/consts';
+import { trialPage } from '../../src/logic/train';
+import { fixSeed } from '../../src/logic/rng';
+
+describe('barName', () => {
+  beforeEach(() => { W.D = clone(DEFAULT_DATA); });
+  it('slash and bloodRush use their abbr, every other skill the first two characters', () => {
+    expect(barName('slash')).toBe('气斩');
+    expect(barName('bloodRush')).toBe('突进');
+    for (const k of skillIds()) if (k !== 'slash' && k !== 'bloodRush') expect(barName(k), k).toBe(String(W.D.skills[k].name).slice(0, 2));
+  });
+  it('no short name reads “剑气” (the old name of 弧光斩)', () => {
+    for (const k of skillIds()) expect(barName(k), k).not.toBe('剑气');
+  });
+});
+
+describe('trialPage', () => {
+  beforeEach(() => {
+    W.D = clone(DEFAULT_DATA); game.train = null;
+    Object.assign(save, newSave(), { cleared: 3, started: true, lv: 13, branch: null });
+    hooks.writeSave = () => {}; fixSeed(1); startTrain('town');
+  });
+  it('null with no master tried; the page of the lent skill while one is', () => {
+    expect(trialPage()).toBeNull();
+    const m = W.ents.find((e) => e.prop?.kind === 'master' && e.prop.who === 'katherine')!, h = W.hero!;
+    h.x = m.x + 10; h.y = m.y + 20; for (let i = 0; i < 5; i++) tick(STEP);
+    expect(game.train!.near).toBe('katherine');
+    const lent = barNow().find((k) => !!k && 'master' in W.D.skills[k as SkillKey].from);
+    expect(lent).toBeTruthy();
+    const page = W.D.skillbar.pages.findIndex((p) => p.includes(barNow().indexOf(lent!)));
+    expect(page).toBeGreaterThanOrEqual(0); expect(trialPage()).toBe(page);
+    h.x = 60; for (let i = 0; i < 5; i++) tick(STEP);
+    expect(game.train!.near).toBeNull(); expect(trialPage()).toBeNull();
+  });
+});

@@ -12,7 +12,7 @@ import { keyLabel } from '../logic/skillbar';
 import { g, px, ell } from './gfx';
 import { ui } from '../ui/uiState';
 import { cx, view } from './screen';
-import { R, T } from './hud';
+import { barBox, R, T } from './hud';
 
 /** Starlight colors (docs/ART.md): the core is stardust, so it may wear them. */
 const STAR_GOLD = '#ffd36b', STAR_WHITE = '#fff6d8';
@@ -56,11 +56,13 @@ export function drawCard(): void {
   const lines: [string, string] = [fmt(TXT.skillLearned, { name }), c.full || !keys ? TXT.barFull : fmt(ui.touchMode ? TXT.skillTryTouch : TXT.skillTry, { key: keys })];
   cardInfo.lines = lines;
   // between the banner and the door hint; in the 训练场 low in the view, under the masters' bubbles (Q62: it covered them in portrait)
-  const w = 150, h = 34, x = view.w / 2 - w / 2, y = view.top + (game.train ? VH - h - 8 : VH * 0.39);
+  // on the desktop its right edge stays left of the skill bar (M4: after 拜师 it touched the bar's top-left slot)
+  const w = 150, h = 34, y = view.top + (game.train ? VH - h - 8 : VH * 0.39), bar = barBox();
+  const x = !ui.touchMode && y + h > bar.top ? Math.max(4, Math.min(view.w / 2 - w / 2, bar.left - 6 - w)) : view.w / 2 - w / 2;
   cardInfo.rect = { x: view.left + x * view.css, y: view.topPx + y * view.css, w: w * view.css, h: h * view.css }; cardInfo.keys = ks;
   cx.globalAlpha = a;
   R(x - 1, y - 1, w + 2, h + 2, DARK_GOLD); R(x, y, w, h, 'rgba(14,10,24,.92)');
-  T(lines[0], view.w / 2, y + 13, 12, '#efe6d8', 'center', 900);
-  T(lines[1], view.w / 2, y + 27, 7, '#ffb347', 'center', 800);
+  T(lines[0], x + w / 2, y + 13, 12, '#efe6d8', 'center', 900);
+  T(lines[1], x + w / 2, y + 27, 7, '#ffb347', 'center', 800);
   cx.globalAlpha = 1;
 }
