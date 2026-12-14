@@ -1044,7 +1044,7 @@
     - 落星镇。
   - 共用测试的清单加了维克多和第 8 座：attacks（发怒招维克多两个）、data、dungeons、chapter、drops、damage、monlevel、roster、squish、text、story（D8 表）、townsound。
   - 走位机器人 20 场：横斩 32.5%、锁链 16.5%、处刑斩 26.3%、夜翼俯冲 8.7%、罪匣开 16.0%，都过 `freq`。首领房平均 58 秒，陨落 10%。
-  - 新 e2e `victor.spec.ts` 三种屏幕都过，截图看过 `{d,l,p}_111_*`。fullrun2 三种屏幕：电脑、竖屏过了；横屏那次是浏览器崩溃（同时跑两个 Playwright 导致内存不足），全量 e2e 里再跑。
+  - 新 e2e `victor.spec.ts` 三种屏幕都过，截图看过 `{d,l,p}_111_*`、`{d,l,p}_full2_chapel`、`*_full2_crypt_*`。全量 e2e 185 个通过（34 分钟）。
 - 审查和试玩：
   - playtester 报告 `reports/111-审判庭地牢.md`，三条必须修都改了：礼拜堂串进来的横幅、处刑斩截图的构图、进门时看不到玛格。
   - reviewer 第一轮不通过，三点都改了：补挨打后退的测试、镜头秒数移进 data、删掉一条和代码对不上的注释。
