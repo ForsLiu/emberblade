@@ -3,7 +3,7 @@ import { fmt, TXT } from './text';
 import { FIXED_KM, inert, type MobKind, type MonKind } from './consts';
 import { game, W, save, sfx } from './state';
 import { rnd } from './util';
-import { addNum, banner, burst, dbgBox, shake, stop } from './fx';
+import { addNum, banner, burst, dbgBox, flyLift, shake, stop, stoneChips } from './fx';
 import { dropLoot } from './loot';
 import { heroStats } from './heroStats';
 import { directDmg, dodges, heroTerms, monTerms } from './damage';
@@ -91,7 +91,8 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
     const tag = 'bid' in a ? moveTag(a as Mon) : a.tag; if (t === hero && tag) recordBossHit(tag);
   }
   stop(h.stop || (fromHero ? HERO_STOP : 0.08)); if (h.shake) shake(h.shake);
-  burst(t.x, t.y, t.z + t.h * 0.55, crit ? 10 : 6, crit ? '#fff1a8' : (fromHero ? '#ffd9a0' : '#ff6b6b'), crit ? 120 : 90, 0.3, crit ? 3 : 2);
+  if (t.kind === 'gargoyle') stoneChips(t as Mon);
+  burst(t.x, t.y, t.z + flyLift(t) + t.h * 0.55, crit ? 10 : 6, crit ? '#fff1a8' : (fromHero ? '#ffd9a0' : '#ff6b6b'), crit ? 120 : 90, 0.3, crit ? 3 : 2);
   sfx(crit ? 'crit' : 'hit');
   if (fromHero && h.pct && !post && t.kind !== 'hero') pctHit(t as Mon, h.pct, key); // 百分比掉血 (BACKLOG 68)
   if (post) { t.hp = t.maxHp; return true; }

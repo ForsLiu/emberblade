@@ -1,5 +1,5 @@
 // Movement integration, gravity, room bounds and landing reactions.
-import { G, ROOM } from './consts';
+import { G, ROOM, ROOM_EDGE } from './consts';
 import { W, sfx } from './state';
 import { clamp } from './util';
 import { dust, shake } from './fx';
@@ -8,7 +8,7 @@ import { endMove } from './hero';
 import type { Actor, Mon } from './types';
 
 /** Keeps an x inside the room's walls. */
-export const roomX = (x: number): number => clamp(x, 14, ROOM.w - 14);
+export const roomX = (x: number): number => clamp(x, ROOM_EDGE, ROOM.w - ROOM_EDGE);
 
 /** `k` scales movement along the floor only (a slowed, frozen or bound monster, BACKLOG 45); height and gravity run at `dt`. */
 export function phys(e: Actor, dt: number, k = 1): void {
