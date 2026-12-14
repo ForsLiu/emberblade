@@ -13,6 +13,8 @@ import type { Mon, OrbProj, RewindProj } from './types';
 
 /** Orb and rewind sparks: 星塔蓝 with a touch of 奇术紫 (docs/ART.md: not starlight white). */
 const TOWER = '#5a6cc0', ARCANE = '#9b6bff';
+/** How long 时之残影 holds the pose of its second strike after it lands (drawing only). */
+const STRIKE_POSE = 0.12;
 /** How high the orb flies (the crystal on the construct's forehead). */
 const ORB_Z = 32;
 
@@ -62,7 +64,8 @@ export function updateOrb(p: OrbProj, dt: number): void {
 }
 
 /** 时之残影: walks up and knocks forward with the staff; the first strike leaves its box on the floor for the second. */
-export function echo(e: Mon): void {
+export function echo(e: Mon, dt: number): void {
+  if (e.againPose) e.againPose = Math.max(0, e.againPose - dt);
   const h = W.hero!, dx = h.x - e.x, dy = h.y - e.y, M = W.D.monsters.echo, A = M.attacks.rewind;
   if (e.state === 'idle' || e.state === 'walk') {
     e.face = dx >= 0 ? 1 : -1;
@@ -86,9 +89,20 @@ function leaveRewind(e: Mon, A: AttackData): void {
 export function updateRewind(p: RewindProj): void {
   if (p.owner.dead) { p.dead = true; return; }
   if (p.t < p.T) return;
-  p.dead = true; sfx('swing');
+  p.dead = true; sfx('swing'); p.owner.againPose = STRIKE_POSE;
   const h = W.hero, L = p.lane, box = p.A.box!;
   dbgPush(L.x0, L.x1, L.y, L.depth, box[3], box[4], 1, 0.16);
   const mid = (L.x0 + L.x1) / 2; burst(mid, L.y, 20, 8, ARCANE, 70, 0.3, 2);
   if (h && !h.dead && inLane(L, h.x, h.y) && h.z <= box[4]) hitTarget(p.owner, h, p.A.hit, p.x);
+}
+
+/**
+ * Where 时之残影 is in its 倒放, read from the same clock the second strike uses (its `rewind` warning's `t / T`), so the
+ * staff comes down on the frame the second strike lands, slowed or not: `back` 0 → 1 while it plays the move back in
+ * reverse, `strike` while it holds the second strike, null otherwise.
+ */
+export function rewindPose(e: Mon): { back: number } | { strike: true } | null {
+  const p = W.projs.find((q): q is RewindProj => q.k === 'rewind' && q.owner === e && !q.dead);
+  if (p) return { back: Math.min(1, p.t / p.T) };
+  return e.againPose ? { strike: true } : null;
 }

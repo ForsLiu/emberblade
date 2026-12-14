@@ -4,6 +4,7 @@
 // Also the orb in flight and the floor strip 倒放 strikes a second time.
 import { clamp } from '../logic/util';
 import { W } from '../logic/state';
+import { rewindPose } from '../logic/mobs5';
 import type { Mon, OrbProj } from '../logic/types';
 import { g, px, ell, tintColor } from './gfx';
 
@@ -95,9 +96,11 @@ export function drawEcho(e: Mon, sx: number, sy: number): void {
   if (s === 'wind') { const k = clamp(e.st / A.wind, 0, 1); a = -0.6 + (up + 0.6) * k; lean = -2 * k; }
   if (s === 'rewind') { a = down; lean = 3; ghosts = [up, (up + down) / 2]; }
   if (s === 'recover') {
-    if (e.st < again) { const k = e.st / again; a = down + (up - down) * k; lean = 3 - 5 * k; ghosts = [down, down + (up - down) * k * 0.5]; } // played back in reverse
-    else if (e.st < again + 0.12) { a = down; lean = 3; ghosts = [up]; } // the same spot struck again
-    else { const k = clamp((e.st - again - 0.12) / Math.max(0.01, A.recover - again - 0.12), 0, 1); a = down + (-0.6 - down) * k; lean = 3 * (1 - k); }
+    // the same clock as the second strike (logic/mobs5.ts rewindPose): played back in reverse, then the same spot struck again
+    const pose = rewindPose(e);
+    if (pose && 'back' in pose) { const k = pose.back; a = down + (up - down) * k; lean = 3 - 5 * k; ghosts = [down, down + (up - down) * k * 0.5]; }
+    else if (pose) { a = down; lean = 3; ghosts = [up]; }
+    else { const k = clamp((e.st - again) / Math.max(0.01, A.recover - again), 0, 1); a = down + (-0.6 - down) * k; lean = 3 * (1 - k); }
   }
   if (s === 'hurt') lean = -3;
   if (!tintColor()) {

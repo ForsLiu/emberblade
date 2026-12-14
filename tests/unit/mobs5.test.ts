@@ -11,6 +11,8 @@ import { resetRun, tick } from '../../src/logic/flow';
 import { go, hitTarget, makeMon } from '../../src/logic/combat';
 import { fixSeed } from '../../src/logic/rng';
 import { boxLane, orbPath } from '../../src/logic/zones';
+import { rewindPose } from '../../src/logic/mobs5';
+import { afflict, clockK } from '../../src/logic/afflict';
 import type { Mon, OrbProj, RewindProj } from '../../src/logic/types';
 
 beforeEach(() => {
@@ -158,6 +160,23 @@ describe('时之残影 倒放: the same spot struck again, only inside the warni
     expect((hits[1] - hits[0]) * STEP).toBeGreaterThanOrEqual(A().again! - STEP / 2); expect((hits[1] - hits[0]) * STEP).toBeLessThan(A().again! + 0.15);
     expect(m.x).toBeLessThan(300);
     expect(h.hp).toBeLessThan(hp0);
+  });
+
+  it('the staff comes down on the frame the second strike lands, slowed or not (one clock: rewindPose)', () => {
+    for (const slow of [false, true]) {
+      resetRun(); game.wave = 99;
+      const h = W.hero!; game.god = true;
+      const m = start(); m.hp = m.maxHp = 1e6;
+      run(1, () => W.projs.some((p) => p.k === 'rewind'));
+      if (slow) for (let i = 0; i < 4; i++) afflict(m, 'slow', 'Q');
+      if (slow) expect(clockK(m)).toBeLessThan(0.8);
+      void h;
+      const poses: string[] = [];
+      for (let i = 0; i < 60 && W.projs.some((p) => p.k === 'rewind'); i++) { tick(STEP); const p = rewindPose(m); poses.push(p ? ('back' in p ? 'back' : 'strike') : 'none'); }
+      // reverse playback all the way, then the strike pose on the very frame the warning is gone (the second strike)
+      expect(poses.slice(0, -1).every((p) => p === 'back'), `slow ${slow}`).toBe(true);
+      expect(poses.at(-1), `slow ${slow}`).toBe('strike');
+    }
   });
 
   it('killed before the second strike, the warning goes with it and nothing lands', () => {
