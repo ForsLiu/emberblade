@@ -58,11 +58,11 @@ export const withAttacks = <K extends string>(...names: K[]) =>
 /**
  * How a boss move is carried out (SPEC M2 数据改动): box attack box, dash charge, ring shock ring, lob thrown, marks a row
  * of spots on the ground, beam, roller, orb (a slow ball along its row, BACKLOG 109), rewind (赛勒斯 winds his own wounds
- * back, BACKLOG 109). logic/boss.ts has an executor for each one in use.
+ * back, BACKLOG 109), chain (维克多's 锁链 along its aim band, BACKLOG 111). logic/boss.ts has an executor for each one in use.
  */
-export const BOSS_DO = ['box', 'dash', 'ring', 'lob', 'marks', 'beam', 'roller', 'orb', 'rewind'] as const;
+export const BOSS_DO = ['box', 'dash', 'ring', 'lob', 'marks', 'beam', 'roller', 'orb', 'rewind', 'chain'] as const;
 /** Boss AI states (logic/boss.ts); `armor` lists the ones with super armor. */
-export const BOSS_STATES = ['idle', 'walk', 'wind', 'act', 'recover', 'flinch', 'interrupted'] as const;
+export const BOSS_STATES = ['idle', 'walk', 'wind', 'act', 'recover', 'flinch', 'interrupted', 'form'] as const;
 /**
  * A boss move: an attack plus `do` (executor), `part` (the body part or thing it is done with, docs/ART.md card), `sig`
  * signature move, `rage` only in rage, `weight` chance of being picked among the moves in reach, `freq` the least share of
@@ -75,6 +75,12 @@ export const BossAttack = AttackData.extend({
   step: opt, stagger: opt, safe: opt, safeW: opt, safeNear: opt, range: opt, frees: z.boolean().optional(), col: Color.optional(),
   /** `rewind`: the HP lost in the last `back` s comes back when the wind-up ends uninterrupted. */
   back: opt,
+  /**
+   * 维克多 (BACKLOG 111): `safeBack` a `floor` move leaves only this many px behind the boss open (the rest of the floor is
+   * hit); `faceProp` the boss turns, where it stands, to face the prop of that kind in the room (刑台) instead of the hero;
+   * `pullTo` a `chain` hit drags the hero to this many px in front of the boss's body.
+   */
+  safeBack: opt, faceProp: z.literal('captive').optional(), pullTo: opt,
 }).superRefine((a, ctx) => {
   if ((a.kind === 'self') !== (a.do === 'rewind')) ctx.addIssue({ code: 'custom', message: 'kind self 只给 do rewind 用' });
 });
@@ -113,6 +119,8 @@ export const BossData = z.object({
   stay: z.boolean().optional(),
   /** After giving up it sits where it fell and never gets up (赛勒斯 in his spilt sand, BACKLOG 109); its `endLines` ('hero' ones over the hero), then the star core. */
   sit: z.boolean().optional(),
+  /** Rage turns it into another form once (维克多 → 夜罚者, BACKLOG 111): `time` s of super armor (state 'form', no moves), then body [w, h]; `line` said then. */
+  form: z.object({ time: num.positive(), body: z.tuple([num, num]), line: z.string() }).strict().optional(),
   /** Said the first time its `rewind` comes off on a first clear (BACKLOG 109: d7.rewind). */
   rewindLine: z.string().optional(),
   passLines: z.object({ waited: z.string(), struck: z.string() }).strict().optional(),

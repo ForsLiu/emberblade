@@ -164,7 +164,7 @@
 | 格林 | 34 | 满脸油污、咧嘴笑的工头；护目镜推在额头上；腰上挂满扳手 | `grinning grease-smeared foreman, goggles pushed up on the forehead, belt full of wrenches` |
 | 托比 | 26 | 瘦小的男孩；头上扣一只铁桶当头盔；胸前挂一面比他还宽的鼓 | `skinny boy drummer wearing a small iron bucket as a helmet, a drum wider than himself strapped to his chest` |
 | 艾米 | 32 | 戴着歪掉的学徒帽的女孩；抱着一摞书；袖口上全是墨水 | `apprentice mage girl with a crooked cap, hugging a stack of books, ink-stained sleeves` |
-| 奥德里克国王 | 40 | 熄灭在王座上的老国王，王冠歪在一边，袍子褪成灰色 | `old king slumped on a throne, crown askew, robes faded grey, cold cyan veins, gothic sealed chapel` |
+| 奥德里克国王 | 40 | 熄灭在王座上的老国王，王冠歪在一边，袍子褪成灰色。点亮以后（落星镇，M4 起）：王冠照旧歪着（他不扶正）；长袍回到酒红 `#6e1a2a`，镶暗金边，袖口磨旧；佝着背坐在灯塔下的长凳上，膝上搭一条木褐色的旧毛毯（不用灰色，免得看成还没点亮） | `old king slumped on a throne, crown askew, robes faded grey, cold cyan veins, gothic sealed chapel` ／点亮以后：`frail old king with a crooked crown, worn wine-red robe with dull gold trim, a brown wool blanket on his knees, sitting hunched on a bench under a lighthouse at dusk` |
 
 **奥娜在镜湖（M4 幕间《觉醒》）**：站起来，双手拄着望远镜改的手杖，面朝主角，不出招。主角打她的时候她用手杖一格一挡，杖头的镜片一亮，把打来的光收进去，过 0.6 秒（前摇：手杖举起、镜片越来越亮）从杖头弹回一团光，贴着地面慢慢飞向主角（速度约 140，看得清、躲得开）。那团光是主角自己的光，用星光白金（主角的颜色）。她这一场不挨打：照 `PILLARS.md`“状态提示”画白色描边，主角一看就知道打不疼她。
 
@@ -281,7 +281,7 @@ M1 的三个首领（老霍克、巴克、哈罗德）共用小样里首领的�
 **维克多**（约 64）
 - 三点：光头带疤的大审判官，黑铁铠甲缠满锁链；背上的罪匣是弱点；一把行刑大剑。
 - 夜罚者形态（约 80）：墨黑色、有翼的骑士，冷青色的眼睛，罪匣敞开着。
-- M4（审判庭地牢首领）：活人。行刑大剑画出来约 76 像素（含手臂），锁链约 150 像素；罪匣在背上，缝里漏冷青光，是弱点（他转身时看得见）。化身夜罚者：罪匣打开，冷青色的长夜涌出来包住他，长出一对墨黑的翼（翼展约 64），0.8 秒，这段时间是霸体（红黄描边），不是无敌。首领房右边是刑台（见“物件”），玛格绑在上面。处刑斩：他转身面朝刑台，双手把行刑大剑举过头顶，背上的罪匣正对着身后，地上除了他背后那一块全铺满预警红；这一幕就是关键画面 K8。认输：单膝跪下，行刑大剑插在地上。
+- M4（审判庭地牢首领）：活人。行刑大剑画出来约 76 像素（含手臂），锁链约 150 像素；罪匣在背上，缝里漏冷青光，是弱点（他转身时看得见）。化身夜罚者：罪匣打开，冷青色的长夜涌出来包住他，长出一对墨黑的翼（翼展约 64），0.8 秒，这段时间是霸体（红黄描边），不是无敌。首领房右边是刑台（见“物件”），玛格绑在上面。处刑斩：他转身面朝刑台，双手把行刑大剑举过头顶，背上的罪匣正对着身后，地上除了他背后那一块全铺满预警红；这一幕就是关键画面 K8。刑台上没人时（修炼场、玛格走了以后）他面朝主角举剑，空出来的照样是他背后那一块；他贴着墙、背后不够 90 像素时，空出来的那一块贴着墙平移进来，盖住他背后剩下的那一截和脚下、身前一小段，宽度不变（`SPEC.md` M4“内容”7）。认输：单膝跪下，行刑大剑插在地上。
 - 招式：横斩（行刑大剑往身前横扫）、锁链（从手腕甩出长锁链，打中把人拽过来，地上先画瞄准带）、处刑斩（标志招式，可打断：举剑蓄很久，整片地面除了他背后都标出来）；夜罚者形态加：夜翼俯冲（展翼贴地往前冲，地上先画瞄准带）、罪匣开（罪匣往外喷一圈冷青的冲击环，跳起来能躲）。
 - EN：`grand inquisitor with a scarred bald head, black iron armor wrapped in chains, a glowing reliquary box on his back, executioner greatsword, gothic crypt` ／夜罚者：`ink-black winged armored avatar with cold cyan eyes and an open glowing reliquary`
 
@@ -408,8 +408,8 @@ M1 的三个首领（老霍克、巴克、哈罗德）共用小样里首领的�
 | 星核 | 约 8 | 一块棱角分明的大星屑，星光金，中心星光白 | 首领被打赢后从弱点里飞出来（吸收星核） | `large faceted star shard glowing white-gold` |
 | 木桩·精英（M3） | 约 48 | 比木桩粗一圈，两根木条手臂，腰上箍一圈铁 | 修炼场 | `thick wooden training post with two crossbar arms and an iron band` |
 | 木桩·首领（M3） | 约 66 | 一根粗木柱，横木双臂；胸口钉一枚暗金的铁结（弱点：还手的前摇时变成星光白闪烁） | 修炼场；首领体型的木桩 | `massive wooden training pillar with crossbar arms and an antique gold iron knot nailed to the chest` |
-| 刑台（M4） | 约 70 高、60 宽 | 一座黑铁高台，三级台阶；台上一根立柱，锁链把人绑在柱上；台边挂着两只小罪匣，缝里漏冷青光 | 审判庭地牢首领房的右边，玛格绑在上面（照“captive”：打断处刑斩就松开）；敌人打不到它，不挡路 | `black iron execution platform with three steps, a post with chains binding a person, two small reliquaries leaking cold cyan light` |
-| 王座上的国王（M4） | 约 48 高 | 一把褪色的高背王座，王座上坐着熄灭的奥德里克国王（灰像的画法：灰像灰、冷青细纹，胸口一点暗金微光，还温着）；王冠歪在一边 | 审判庭地牢第 3 间（封死的礼拜堂）的正中；敲三下点亮，没有任何提示 | `faded high-backed throne with a greyed-out old king slumped on it, crown askew, faint warm glow in the chest` |
+| 刑台（M4） | 约 70 高、60 宽 | 一座黑铁高台，三级台阶；台上一根立柱，锁链把人绑在柱上；台边挂着两只小罪匣，缝里漏冷青光 | 审判庭地牢首领房的右边，玛格绑在上面（照“captive”：打断处刑斩就松开）；敌人打不到它，不挡路。刑台是房间的摆设，玛格在不在都画：她松了绑走掉以后、重打时已经救回，台上只剩立柱，柱上垂着一截断开的锁链（2026-12-14 补） | `black iron execution platform with three steps, a post with chains binding a person, two small reliquaries leaking cold cyan light` ／空的：`empty black iron execution platform, a broken chain hanging from the post` |
+| 王座上的国王（M4） | 约 48 高、28 宽 | 一把褪色的高背王座，王座上坐着熄灭的奥德里克国王（灰像的画法：灰像灰、冷青细纹，胸口一点暗金微光，还温着）；王冠歪在一边 | 审判庭地牢第 3 间（封死的礼拜堂）的正中；敲三下点亮，没有任何提示。点亮时灰从王冠往下剥落，袍子回到酒红（见“落星镇的人”的国王），他站起来往左走出房间。王座是礼拜堂的摆设：国王走了以后、重打时已经点亮，都留着一把空王座，椅面上落着一层灰（2026-12-14 补） | `faded high-backed throne with a greyed-out old king slumped on it, crown askew, faint warm glow in the chest` ／空的：`empty faded high-backed throne covered in dust, sealed gothic chapel` |
 | 摘星杖（M4） | 约 72 | 一根细长的白木长杖，杖头是一只空的笼形宝珠（暗金，笼门敞着）；平放在地上时一头微微翘起 | 观星台首领打输以后落在他脚前；主角走过去碰到就拿起来 | `tall pale wooden staff topped with an empty open cage-shaped orb, lying on the floor` |
 | 弹回来的光（M4） | 约 10 | 一团贴着地面慢慢飞的星光白金光球，后面拖一截光尾 | 镜湖，奥娜用手杖弹回来；主角的光，所以可以用星光白金 | `slow glowing white-gold orb of light skimming over still water with a short trail` |
 

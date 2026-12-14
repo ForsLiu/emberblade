@@ -95,6 +95,8 @@ export interface Mon extends ActorBase {
    * came off, the line said.
    */
   rwT?: number; hpLog?: [number, number][]; rewinds?: number; rwSaid?: boolean;
+  /** 维克多 (BACKLOG 111, logic/victor.ts): changed into 夜罚者; the open strip [x0, x1] of the 处刑斩 under way. */
+  form?: boolean; safe?: [number, number];
 }
 
 /** A 修炼场 post's settings (BACKLOG 41, logic/dojo.ts): what the panel changes. `hp` null: unlimited HP. */
@@ -122,7 +124,9 @@ export interface Mark { x: number; y: number; at: number; done: boolean }
  */
 export interface PropState { kind: PropKind | 'plan' | 'pilot' | 'folk' | 'pole' | 'letter' | 'master'; who: string; flag: string; line: string; hits: number; casts: number[]; side: number; t: number;
   /** Lines still to say once the hero is within props.json `sayNear` px (托比, BACKLOG 34). */
-  queue?: string[] }
+  queue?: string[];
+  /** 审判庭地牢 (BACKLOG 111): lines said in order when lit (the king), sits on a throne, bound on the scaffold (玛格). */
+  lines?: string[]; throne?: boolean; scaffold?: boolean }
 
 export type Actor = Hero | Mon;
 
@@ -148,7 +152,7 @@ export interface OrbProj { isProj: true; k: 'orb'; x: number; y: number; z: numb
 /** 时之残影's 倒放 (BACKLOG 108): the first strike's box left on the floor (`lane`); `T` s after it the same box strikes again, for `owner`. */
 export interface RewindProj { isProj: true; k: 'rewind'; x: number; y: number; face: number; lane: Lane; t: number; T: number; owner: Mon; A: AttackData; dead?: boolean }
 /** 审判官's chain (BACKLOG 110): the tip runs from `from` at `vx` along `lane` (the aim band); after a hit it drags the hero `drag` px more toward `owner`. */
-export interface ChainProj { isProj: true; k: 'chain'; x: number; from: number; y: number; z: number; vx: number; lane: Lane; owner: Mon; atk: number; lv: number; t: number; A: AttackData; hitHero: boolean; drag: number; dead?: boolean }
+export interface ChainProj { isProj: true; k: 'chain'; x: number; from: number; y: number; z: number; vx: number; lane: Lane; owner: Mon; atk: number; lv: number; t: number; A: AttackData & { pullTo?: number }; hitHero: boolean; drag: number; dead?: boolean; /** a boss's chain (维克多, BACKLOG 111): its move, for stats().bossMoves */ tag?: string }
 export type Proj = WaveProj | BombProj | RingProj | ShotProj | CartProj | OrbProj | RewindProj | ChainProj;
 
 export interface Item { isItem: true; k: 'gold' | 'hp' | 'mp' | 'eq'; v: number; x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; w: number; got?: boolean }

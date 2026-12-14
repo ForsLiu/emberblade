@@ -10,6 +10,7 @@ import { g, px, ell } from './gfx';
 import { drawPlan } from './harold';
 import { drawGateProp } from './gate';
 import { drawMaster } from './train';
+import { drawThroneKing } from './king';
 
 /** Night cyan for the veins (docs/ART.md 冷青), brass (黄铜色). */
 const CYAN = '#5fd0e0', BRASS = '#c9a24a', BRASS_DARK = '#8a6a2a';
@@ -145,5 +146,6 @@ function seat(e: Mon, sx: number, sy: number): void {
 export function drawProp(e: Mon, sx: number, sy: number): void {
   const k = e.prop?.kind;
   if (drawGateProp(e, sx, sy) || drawMaster(e, sx, sy)) return;
+  if (e.prop?.throne) { drawThroneKing(e, sx, sy); return; } // 奥德里克国王 on his throne (BACKLOG 111)
   if (k === 'lock') lock(e, sx, sy); else if (k === 'seat') seat(e, sx, sy); else if (k === 'plan') drawPlan(sx, sy, e.state === 'idle'); else if (k) person(e, sx, sy);
 }

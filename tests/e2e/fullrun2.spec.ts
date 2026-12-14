@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import fs from 'node:fs';
-import { collectErrors, departTo, newMobilePage, openGame, press, SHOTS, VIEWPORTS } from './helpers';
+import { collectErrors, departTo, newMobilePage, openGame, press, SHOTS, VIEWPORTS, walkTo } from './helpers';
 
 // The chapter 2 run (BACKLOG 107 onward; the chapter 1 run stays in fullrun.spec.ts): from the 第一章结尾 save fixture
 // (tests/fixtures/ch1end.json: five first clears, Lv20, eight lit, Lv20 rares worn, a master), loaded the way a player
@@ -10,10 +10,16 @@ import { collectErrors, departTo, newMobilePage, openGame, press, SHOTS, VIEWPOR
 //    falls the auto-fighter stops and real arrow keys walk the hero past him (d6.waited / d6.struck) into the door; the result's real button goes back to 落星镇 and 皮普 points to 星塔.
 // 2. 星塔 (BACKLOG 109): below Lv25, 王道关 once more by the real buttons; then 星塔: the auto-fighter lights 艾米 and
 //    interrupts 倒转; the first clear teaches this branch's Lv25 skill; back in 落星镇 艾米 stands at the guild door, 玛格 is away (town.d7).
+// 3. 审判庭地牢 (BACKLOG 111): below Lv30, 星塔 once more by the real buttons; then 审判庭地牢: in the chapel (room 3) the
+//    auto-fighter is off; the desktop run walks up to the king with real arrow keys and lights him with three real attack
+//    presses, the portrait run walks past him with real arrow keys, the landscape run lets the auto-fighter knock on him; in the
+//    boss room the walking auto-fighter breaks 处刑斩 from behind, which lets 玛格 go; the first clear teaches this branch's Lv30
+//    skill; back in 落星镇 玛格 is back under the beacon and the king (when lit) sits on the bench by it.
 const FIXTURE = JSON.parse(fs.readFileSync('tests/fixtures/ch1end.json', 'utf8'));
 // SPEC M4 验收: desktop 灵阵师, landscape 剑圣, portrait 血刃 (the other way round from M3.6)
 const SKILL = { blood: 'bloodRush', rune: 'requiem', saint: 'rift' } as const;
 const SKILL2 = { blood: 'bloodLink', rune: 'deathKnight', saint: 'flurry' } as const; // 星塔 (BACKLOG 109)
+const SKILL3 = { blood: 'guillotine', rune: 'plagueCircle', saint: 'wheel' } as const; // 审判庭地牢 (BACKLOG 111)
 const MAX_LOCK = 3;
 
 const st = (page: Page) => page.evaluate(() => window.__game.state());
@@ -38,8 +44,8 @@ const recordLines = (page: Page) => page.evaluate(() => {
 const lines = (page: Page) => page.evaluate(() => (window as unknown as { __lines: string[] }).__lines);
 
 for (const [tag, vp, mobile, branch, strike] of [['d', VIEWPORTS.desktop, false, 'rune', false], ['l', VIEWPORTS.landscape, true, 'saint', true], ['p', VIEWPORTS.portrait, true, 'blood', false]] as const) {
-  test(`${tag}: chapter 2 from the 第一章结尾 save — 王道关, 星塔 (${branch}, ${strike ? 'strikes' : 'holds back at'} the hand)`, async ({ browser }) => {
-    test.setTimeout(600_000);
+  test(`${tag}: chapter 2 from the 第一章结尾 save — 王道关, 星塔, 审判庭地牢 (${branch}, ${strike ? 'strikes' : 'holds back at'} the hand)`, async ({ browser }) => {
+    test.setTimeout(900_000);
     const { ctx, page } = mobile ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
     const errors = collectErrors(page, `${tag} `);
     await fromFixture(page, branch, mobile);
@@ -116,6 +122,71 @@ for (const [tag, vp, mobile, branch, strike] of [['d', VIEWPORTS.desktop, false,
     const folk = ((await st(page)).town?.people ?? []).map((p: { id: string }) => p.id);
     expect(folk).toContain('amy'); expect(folk).not.toContain('mag');
     await page.screenshot({ path: `${SHOTS}/${tag}_full2_tower_town.png` });
+
+    // 3. 审判庭地牢 (BACKLOG 111): Lv30 first; if not there yet, 星塔 again with the real buttons (once at most)
+    if ((await page.evaluate(() => window.__game.save.lv)) < 30) {
+      await departTo(page, 6, mobile);
+      await page.evaluate(() => window.__game.auto(true, { style: 'fast', story: true }));
+      await expect.poll(async () => (await st(page)).mode, { timeout: 300_000, intervals: [500] }).toBe('result');
+      await page.evaluate(() => window.__game.auto(false));
+      await press(page, '#rNext', mobile);
+      await expect(page.locator('#ovTown')).toHaveClass(/show/);
+    }
+    expect(await page.evaluate(() => window.__game.save.lv)).toBeGreaterThanOrEqual(30);
+    await departTo(page, 7, mobile);
+    expect((await st(page)).dungeon).toBe(7);
+    const lightKing = tag !== 'p', byHand = tag === 'd';
+    // the auto-fighter clears the two rooms of monsters; it stops at the chapel's door (the desktop and portrait runs walk the chapel themselves)
+    await page.evaluate((s) => window.__game.auto(true, { style: 'fast', story: s }), lightKing);
+    if (byHand || !lightKing) {
+      await page.evaluate(() => new Promise<void>((done) => {
+        const G = window.__game, check = () => { if (G.game.room === 2) { G.auto(false); done(); } else requestAnimationFrame(check); };
+        check();
+      }));
+      // the chapel: the door is open from the start; no bubble, nothing pointing at him
+      expect(await page.evaluate(() => window.__game.game.doorOpen)).toBe(true);
+      await page.waitForTimeout(1500);
+      expect((await st(page)).bubble).toBeNull();
+      await page.screenshot({ path: `${SHOTS}/${tag}_full2_chapel.png` });
+      if (byHand) {
+        // walk up to him with real arrow keys and strike three times with the real attack key
+        const k = await page.evaluate(() => { const e = window.__game.ents.find((m: { kind: string; prop?: { who: string } }) => m.kind === 'prop' && m.prop?.who === 'king'); return { x: e.x as number, y: e.y as number }; });
+        await walkTo(page, k.x - 26, k.y, 4);
+        for (let i = 0; i < 6 && !(await page.evaluate(() => !!window.__game.save.flags.rescued.king)); i++) { await page.keyboard.press('KeyX'); await page.waitForTimeout(450); }
+        expect(await page.evaluate(() => !!window.__game.save.flags.rescued.king)).toBe(true);
+        await expect.poll(() => lines(page), { timeout: 10_000 }).toContain('d8.sorry');
+        await page.screenshot({ path: `${SHOTS}/${tag}_full2_king_lit.png` });
+      }
+      // on through the open door with real arrow keys
+      await page.keyboard.down('ArrowRight');
+      await expect.poll(() => page.evaluate(() => window.__game.game.room), { timeout: 30_000 }).toBe(3);
+      await page.keyboard.up('ArrowRight');
+    }
+    // the boss room: the walking bot (SPEC M4 自动战斗: it goes round behind him and breaks 处刑斩; the fast one, with this
+    // gear, often beat him before he swung it once)
+    await page.evaluate(() => new Promise<void>((done) => {
+      const G = window.__game, check = () => { if (G.game.room === 3) { G.auto(true, { style: 'walk', story: true }); done(); } else requestAnimationFrame(check); };
+      check();
+    }));
+    await expect.poll(async () => (await st(page)).mode, { timeout: 360_000, intervals: [500] }).toBe('result');
+    await page.evaluate(() => window.__game.auto(false));
+    await page.screenshot({ path: `${SHOTS}/${tag}_full2_crypt_result.png` });
+    const s3 = await page.evaluate(() => window.__game.stats()), save3 = await page.evaluate(() => window.__game.save);
+    expect(save3.cleared).toBe(8);
+    expect(save3.flags.rescued.mag).toBe(true);
+    expect(!!save3.flags.rescued.king).toBe(lightKing);
+    expect((s3.learned as { k: string }[]).map((l) => l.k)).toContain(SKILL3[branch]);
+    expect(s3.maxLock, `maxLock ${s3.maxLock}`).toBeLessThanOrEqual(MAX_LOCK);
+    const said3 = await lines(page);
+    for (const k of ['d8.rule', 'd8.mag', 'd8.yield', ...(lightKing ? ['d8.king', 'd8.sorry'] : [])]) expect(said3, k).toContain(k);
+    if (!lightKing) expect(said3).not.toContain('d8.king');
+    await press(page, '#rNext', mobile);
+    await expect(page.locator('#ovTown')).toHaveClass(/show/);
+    const lv3 = await page.evaluate(() => window.__game.save.lv);
+    await expect.poll(async () => (await st(page)).town?.guide.key).toBe(lv3 >= 35 ? 'town.d8' : 'town.d8Lv');
+    const folk3 = ((await st(page)).town?.people ?? []).map((p: { id: string }) => p.id);
+    expect(folk3).toContain('mag'); expect(folk3.includes('king')).toBe(lightKing);
+    await page.screenshot({ path: `${SHOTS}/${tag}_full2_crypt_town.png` });
     expect(errors).toEqual([]);
     await ctx.close();
   });

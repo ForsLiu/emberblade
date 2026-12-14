@@ -12,6 +12,7 @@ import { STATUE_GREY } from '../logic/props';
 import type { CartProj, Mon } from '../logic/types';
 import { g, px, ell, tinted } from './gfx';
 import { drawFolk } from './townPeople';
+import { drawBoundMag } from './crypt';
 
 const LIT = { brass: '#b8893a', brassL: '#e0b860', brassD: '#7e5c28', iron: '#3a3c44', ironL: '#7a7e88', ironD: '#24262c', glass: '#2a3a48' };
 /** A star shade (docs/ART.md 星影): one translucent deep indigo, the cyan rim is drawn by the caller. */
@@ -134,7 +135,7 @@ export function drawCaptiveCarts(cam: number): void {
   const D = W.D.dungeons[game.dungeon];
   if (!D || game.room !== D.rooms.length - 1) return;
   for (const p of D.props ?? []) {
-    if (p.kind !== 'captive' || p.room !== game.room) continue;
+    if (p.kind !== 'captive' || p.room !== game.room || p.scaffold) continue; // 玛格 on the 刑台 (render/crypt.ts)
     const x = Math.round(p.x - cam), y = Math.round(p.y ?? W.D.props.y);
     if (x < -40 || x > 520) continue;
     const held = W.ents.some((e) => e.kind === 'prop' && e.prop?.who === p.who && e.state === 'idle');
@@ -146,6 +147,7 @@ export function drawCaptiveCarts(cam: number): void {
 /** A captive (芬恩, 莉拉) or a pilot (格林) as a person: sitting in the cart (only above its rim), hopping out, or walking out. */
 export function drawCaptive(e: Mon, sx: number, sy: number): void {
   const who = e.prop!.who;
+  if (e.state === 'idle' && e.prop!.scaffold) { drawBoundMag(sx, sy); return; } // bound to the 刑台's post (BACKLOG 111)
   if (e.state === 'idle') {
     g.save(); g.beginPath(); g.rect(sx - 30, sy - 90, 60, 90 - 21); g.clip();
     drawFolk(who, sx, sy - W.D.props.cartUp, 1); g.restore();

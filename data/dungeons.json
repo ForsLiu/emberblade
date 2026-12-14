@@ -98,5 +98,23 @@
       [[["construct", 2], ["echo", 2]], [["golem", 1], ["construct", 1]], [["echo", 3], ["construct", 1]]],
       [[["boss", 1]]]
     ]
+  },
+  {
+    "name": "审判庭地牢",
+    "chapter": 2,
+    "boss": "victor",
+    "lv": 30,
+    "firstExp": 9000,
+    "drops": { "tiers": [30, 35] },
+    "props": [
+      { "room": 2, "kind": "statue", "who": "king", "x": 600, "throne": true, "lines": ["d8.king", "d8.sorry"] },
+      { "room": 3, "kind": "captive", "who": "mag", "x": 820, "scaffold": true, "line": "d8.mag" }
+    ],
+    "rooms": [
+      [[["inquisitor", 2], ["skeleton", 2]], [["inquisitor", 2], ["gargoyle", 1]], [["wraith", 1], ["skeleton", 2]]],
+      [[["inquisitor", 3], ["bat", 3]], [["wraith", 1], ["inquisitor", 1]], [["skeleton", 3], ["gargoyle", 2]]],
+      [],
+      [[["boss", 1]]]
+    ]
   }
 ]

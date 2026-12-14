@@ -139,6 +139,6 @@ describe('card lines (docs/STORY.md M3·选择角色)', () => {
     // a save from before BACKLOG 61 has no level: the card shows the one it will load with (from its first clears)
     const { lv: _lv, exp: _exp, ...pre } = oldSave();
     expect(cardLines(pre as Save, at).cls).toBe('剑士 · 灵阵师 · Lv 13');
-    expect(cardLines({ ...pre, branch: 'blood', cleared: 5, finished: true } as Save, at)).toMatchObject({ cls: '剑士 · 血刃 · Lv 20', progress: '第二章 · 打通 0/2 座' }); // 王道关, 星塔 in the data (BACKLOG 107, 109)
+    expect(cardLines({ ...pre, branch: 'blood', cleared: 5, finished: true } as Save, at)).toMatchObject({ cls: '剑士 · 血刃 · Lv 20', progress: '第二章 · 打通 0/3 座' }); // 王道关, 星塔, 审判庭地牢 in the data (BACKLOG 107, 109, 111)
   });
 });

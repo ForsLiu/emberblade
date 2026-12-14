@@ -42,13 +42,18 @@ export function spawnProps(make: (x: number, y: number) => Mon): void {
     if (p.room !== game.room || !pending(p)) continue;
     const e = make(p.x, p.y ?? W.D.props.y), [w, h] = body(p);
     Object.assign(e, { w, h, face: 1, state: 'idle', inv: 0 });
-    e.prop = { kind: p.kind, who: p.who ?? '', flag: p.flag ?? '', line: p.line ?? '', hits: 0, casts: [], side: -1, t: 0 };
+    e.prop = { kind: p.kind, who: p.who ?? '', flag: p.flag ?? '', line: p.line ?? '', hits: 0, casts: [], side: -1, t: 0, lines: p.lines, throne: p.throne, scaffold: p.scaffold };
+    if (p.scaffold) e.z = W.D.props.deck; // 玛格 bound on the 刑台's deck (BACKLOG 111)
     W.ents.push(e);
   }
 }
 
 /** The story props in the room. */
 export const propsInRoom = (): Mon[] => W.ents.filter((e) => e.kind === 'prop');
+/** Someone just lit or freed in the room is still lighting up or speaking (the bots wait for them before the door, BACKLOG 111). */
+export const propSpeaking = (): boolean => propsInRoom().some((e) => e.state === 'lit' || game.talk.some((b) => b.ent === e));
+/** A captive is still bound in the room (a `frees` wind-up would let them go). */
+export const captiveWaits = (): boolean => propsInRoom().some((e) => e.prop!.kind === 'captive' && e.state === 'idle');
 /** A grey statue still waiting to be lit (the bots knock on these after clearing a room). */
 export const greyStatues = (): Mon[] => propsInRoom().filter((e) => e.prop!.kind === 'statue' && e.state === 'idle');
 
@@ -147,11 +152,12 @@ export function updateProp(e: Mon, dt: number): void {
   // a freed captive hops out of its cart (its line was said when it was freed); a pilot climbs down from the cockpit
   if (e.state === 'lit' && (p.kind === 'captive' || p.kind === 'pilot')) {
     const T = p.kind === 'captive' ? P.hop : P.light, u = Math.min(1, e.st / (T || 1));
-    e.z = p.kind === 'captive' ? Math.sin(Math.PI * u) * P.hopUp + (1 - u) * P.cartUp : (1 - u) * p.t;
+    e.z = p.kind === 'captive' ? Math.sin(Math.PI * u) * P.hopUp + (1 - u) * (p.scaffold ? P.deck : P.cartUp) : (1 - u) * p.t;
     if (u >= 1) { e.z = 0; e.state = 'leave'; e.st = 0; e.face = -1; }
   } else if (e.state === 'lit' && e.st >= (p.kind === 'statue' ? P.light : 0)) {
     e.state = 'leave'; e.st = 0; e.face = -1;
     if (p.line) say(p.line, e);
+    for (const k of p.lines ?? []) say(k, e); // the king's two lines, in order (BACKLOG 111)
   } else if (e.state === 'leave') {
     // with lines still waiting (托比) it walks up to the hero first, so they are always said (BACKLOG 54), then leaves left
     e.face = p.queue?.length && h ? (h.x > e.x ? 1 : -1) : -1;

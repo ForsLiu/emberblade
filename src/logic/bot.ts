@@ -1,12 +1,13 @@
 // Auto-fight bot (from prototype/tests/test_game.py): walks up to the nearest foe, holds attack, sometimes casts a
 // skill, and walks into the door once the room is clear. Runs inside the fixed step, so with a fixed seed it is replayable.
 import { ROOM, inert } from './consts';
-import { greyStatues, propRules } from './props';
+import { captiveWaits, greyStatues, propRules, propSpeaking } from './props';
 import { game, W } from './state';
 import { inp, press, type Action } from './input';
 import { random } from './rng';
 import { heavy, mustBreak, resetWalkBot, walkStep } from './walkBot';
 import { breakable } from './combat';
+import { bossOf } from './rooms';
 import { branchPick, rangedPick, randomSkills, storePick } from './branchBot';
 
 export const bot = {
@@ -48,6 +49,7 @@ export function botStep(): void {
     const st = bot.story ? greyStatues()[0] : undefined;
     if (st) { inp.held.atk = false; if (free) { const d = st.x >= h.x ? 1 : -1; h.x = st.x - 26 * d; h.y = st.y; h.face = d; press('atk'); } return; }
     inp.held.atk = false;
+    if (propSpeaking()) return; // someone just lit is still speaking (the king, BACKLOG 111): listen first
     if (game.doorOpen && free) h.x = ROOM.w - 50;
     return;
   }
@@ -62,6 +64,10 @@ export function botStep(): void {
   inp.held.atk = true;
   // a wind-up worth interrupting (赛勒斯's 倒转, BACKLOG 109; also a `frees` one, 大工头's 冲压): a heavy hit first
   if (free && t.kind === 'boss' && breakable(t) && mustBreak(t)) { heavy(h, h.face); return; }
+  // with someone still bound, it keeps its interrupt for the wind-up that frees them (BACKLOG 111: interrupting 维克多's
+  // 横斩 put the cooldown on, and 处刑斩 came while it ran): no hits into another breakable wind-up meanwhile (only for a
+  // `frees` move as long as 处刑斩's, so 大工头's 冲压 and the chapter 1 balance stay as they were)
+  if (t.kind === 'boss' && breakable(t) && !mustBreak(t) && captiveWaits() && Object.values(bossOf(t).attacks).some((A) => A.frees && A.safeBack)) { inp.held.atk = false; return; }
   // a branch skill by its branch's rules (SPEC M3 10.), otherwise now and then a random learned one (BACKLOG 24)
   const bk = branchPick(h); if (bk) { press(bk); return; }
   if (random() < bot.skillRate) { const ks = randomSkills(); if (ks.length) press(ks[Math.floor(random() * ks.length)] as Action); }

@@ -51,8 +51,8 @@ function throwChain(e: Mon, A: AttackData): void {
   sfx('swing');
 }
 
-/** Where the chain drags the hero to: just in front of the inquisitor's body (the two bodies touching). */
-export const chainStop = (p: ChainProj, heroW: number): number => p.owner.x + Math.sign(p.vx) * (p.owner.w / 2 + heroW / 2);
+/** Where the chain drags the hero to: just in front of the inquisitor's body (the two bodies touching); a boss's chain (维克多, BACKLOG 111) to `pullTo` px in front of its body. */
+export const chainStop = (p: ChainProj, heroW: number): number => p.owner.x + Math.sign(p.vx) * (p.owner.w / 2 + (p.A.pullTo ?? heroW / 2));
 /** How far the hero still is from touching the inquisitor's front, toward it (0 when already touching or closer: never dragged in). */
 const chainGap = (p: ChainProj, hx: number, heroW: number): number => Math.max(0, Math.sign(p.vx) * (hx - chainStop(p, heroW)));
 
@@ -76,8 +76,9 @@ export function updateChain(p: ChainProj, dt: number): void {
   if (!p.hitHero && h && !h.dead && inLane(L, h.x, h.y) && h.x >= Math.min(x0, p.x) && h.x <= Math.max(x0, p.x)) {
     p.hitHero = true;
     const moves = statusOf(h) === null;
-    if (hitTarget({ team: 1, atk: p.atk, lv: p.lv, mag: p.A.mag }, h, p.A.hit, p.owner.x) && moves && !h.dead) {
-      h.vx = 0; p.drag = Math.min(p.A.pull ?? 0, chainGap(p, h.x, h.w)); p.x = h.x;
+    if (hitTarget({ team: 1, atk: p.atk, lv: p.lv, mag: p.A.mag, tag: p.tag }, h, p.A.hit, p.owner.x) && moves && !h.dead) {
+      // a boss's chain drags all the way to `pullTo` in front of it; the inquisitor's at most `pull` px
+      h.vx = 0; p.drag = Math.min(p.A.pullTo !== undefined ? Infinity : p.A.pull ?? 0, chainGap(p, h.x, h.w)); p.x = h.x;
       burst(h.x, h.y, CHAIN_Z, 6, IRON, 80, 0.25, 2);
       if (p.drag > 0) return;
     }

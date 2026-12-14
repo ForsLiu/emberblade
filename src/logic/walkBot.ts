@@ -4,7 +4,7 @@
 // moves in to attack when the boss is recovering, flinching or interrupted. Small monsters are fought the same way.
 // All choices draw from the seeded game stream, so a fixed seed replays exactly.
 import { ROOM, inert } from './consts';
-import { greyStatues } from './props';
+import { greyStatues, propSpeaking } from './props';
 import { game, W } from './state';
 import { inp, press, type Action } from './input';
 import { random } from './rng';
@@ -58,6 +58,8 @@ function zones(boss: Mon | undefined): Zone[] {
     const w = bossWarning(boss);
     if (w && 'lane' in w) out.push({ l: w.lane });
     else if (w && 'ring' in w) out.push({ e: w.ring });
+    // 处刑斩 (BACKLOG 111): the floor on both sides of the open strip, full depth (the way out runs along the room into the strip)
+    else if (w && 'floor' in w) { const [a, b] = w.floor.safe, y = (ROOM.top + ROOM.bot) / 2, depth = (ROOM.bot - ROOM.top) / 2 + 4; out.push({ l: { x0: -40, x1: a, y, depth } }, { l: { x0: b, x1: ROOM.w + 40, y, depth } }); }
     else if (w) for (const m of w.marks) out.push({ e: m.z });
     const A = bossMove(boss);
     if (A?.do === 'dash' && boss.state === 'act') out.push({ l: chargeLane(boss, A) });
@@ -217,6 +219,8 @@ export function walkStep(h: Hero, story = true): void {
   if (!alive.length) {
     const st = story ? greyStatues()[0] : undefined;
     if (st) { attack(h, st); return; }
+    // someone just lit is still speaking (the king's two lines, BACKLOG 111): listen before walking on
+    if (propSpeaking()) return;
     if (game.doorOpen) steer(ROOM.w - h.x, 222 - h.y, true); return;
   }
   const boss = alive.find((e) => e.kind === 'boss');
