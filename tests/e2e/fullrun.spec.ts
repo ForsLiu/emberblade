@@ -1,6 +1,10 @@
 import { test, expect, type Page } from '@playwright/test';
-import { collectErrors, cutInvitation, departTo, keepInvitation, leaveTrain, newMobilePage, openGame, pickMaster, SHOTS, wearFromBag, tryMasters, VIEWPORTS, walkTo } from './helpers';
+import { collectErrors, cutInvitation, departTo, keepInvitation, leaveTrain, newMobilePage, openGame, pickMaster, pressSkill, SHOTS, wearFromBag, tryMasters, VIEWPORTS, walkTo } from './helpers';
 
+// BACKLOG 100 — the M3.6 gate (SPEC “M3.6 验收·自动”, first item): in 黄铜大厅, once 剑气斩's star core is absorbed, the
+// real key (touch button) of its slot casts it at the training post; before 拜师 all six basic skills (裂骨斩, 冰魂阵,
+// 拔刀术, 夺血, 炎魂阵, 剑气斩) were used; after 拜师 (and after the credits) the real buttons play 黄铜大厅 once more: the
+// master's skill (暴走 / 降灵 / 换剑) used at least twice, the other branches' four basic skills neither on the bar nor used.
 // BACKLOG 89 — 拜师 moved to the end of chapter 1 (SPEC M3.6 5.): after 灰烬林 the 训练场 is for trying only (real keys walk
 // up to the three masters and cast the skill each lends; the board by the door is up; the door leads back to 落星镇, no
 // 拜师 panel); 发条矿场 opens with no branch; 黄铜大厅's first clear at Lv 20 leads to the 训练场 (乌尔夫: m36.ready), the
@@ -31,8 +35,12 @@ import { collectErrors, cutInvitation, departTo, keepInvitation, leaveTrain, new
 const EIGHT = ['hock', 'bruno', 'tilly', 'harold', 'finn', 'lyra', 'grin', 'toby'];
 const SKILLS = ['rise', 'arc', 'meteor', 'spin']; // 挑天斩, 弧光斩, 坠星斩, 旋刃 (data/skills.json; by id since BACKLOG 83)
 const MAX_LOCK = 3;
-/** The basic branch skills the levels teach (BACKLOG 85): each used before 拜师 (BACKLOG 89; the star cores' three are logged, BACKLOG 100 checks them). */
-const BASIC_SKILLS = ['cleave', 'iceCircle', 'draw'];
+/** The six basic branch skills (the levels' three, BACKLOG 85; the star cores' three, BACKLOG 86): each used before 拜师 (SPEC M3.6 验收). */
+const BASIC_SKILLS = ['cleave', 'iceCircle', 'draw', 'drain', 'fireCircle', 'slash'];
+/** Per branch: its two basic skills and the skill its master gives (data/skills.json `school`, `from.master`). */
+const OWN = { blood: { basic: ['cleave', 'drain'], sign: 'frenzy' }, rune: { basic: ['iceCircle', 'fireCircle'], sign: 'possess' }, saint: { basic: ['draw', 'slash'], sign: 'swap' } } as const;
+/** After 拜师, the one trip through 黄铜大厅 uses the master's skill at least this often (SPEC M3.6 验收). */
+const SIGN_USES = 2;
 const MAX_REPLAYS = 1; // per dungeon, for the level (SPEC M3.5 验收)
 /** The level at 拜师 (SPEC M3.6 验收: 20 to 21) and at the end. */
 const LV_PICK = [20, 21];
@@ -120,7 +128,7 @@ async function autoClear(page: Page, limit = 300_000, style: 'fast' | 'walk' = '
  * boss room and is switched off the moment the door opens; real arrow keys walk through the door and into the empty seat;
  * 《招牌》 shows, its real button goes back to before sitting; then the auto-fighter wakes 鲍尔 and fights.
  */
-async function sitThenFight(page: Page, tag: string): Promise<void> {
+async function sitThenFight(page: Page, tag: string, tap: boolean): Promise<void> {
   const boss = (await st(page)).rooms - 1;
   await page.evaluate((last) => new Promise<void>((done) => {
     const G = window.__game;
@@ -142,7 +150,37 @@ async function sitThenFight(page: Page, tag: string): Promise<void> {
   await page.click('#sgBack');
   await expect(page.locator('#ovSign')).not.toHaveClass(/show/);
   await expect.poll(() => page.evaluate(() => window.__game.game.boss?.state ?? null), { timeout: 10_000 }).toBe('seated');
-  await autoClear(page);
+  await coreThenSlash(page, tap);
+}
+
+/**
+ * 黄铜大厅's boss fight (SPEC M3.6 验收): the auto-fighter beats 鲍尔 and is switched off the moment 剑气斩's star core is
+ * absorbed and the training post stands; real arrow keys walk up to the post, the real key (touch button) of 剑气斩's
+ * slot casts it once (once the MP allows); then the auto-fighter walks out to the result panel.
+ */
+async function coreThenSlash(page: Page, tap: boolean, limit = 480_000): Promise<void> {
+  const last = (await st(page)).rooms - 1;
+  await page.evaluate((r) => new Promise<void>((done) => {
+    const G = window.__game;
+    G.auto(true, { style: 'fast' });
+    const check = () => {
+      const g = G.game, post = G.ents.find((e: any) => e.kind === 'dummy' && !e.dead);
+      if (g.room === r && post && !g.absorb && G.state().skills.includes('slash')) { G.auto(false); done(); } else requestAnimationFrame(check);
+    };
+    check();
+  }), last);
+  const post = (await st(page)).dummy;
+  const before: number = await page.evaluate(() => window.__game.stats().moves.slash?.uses ?? 0);
+  await walkTo(page, post.x - 120, post.y);
+  await page.evaluate(() => { window.__game.hero.face = 1; });
+  const cost: number = await page.evaluate(() => window.__game.D.skills.slash.mp);
+  await expect.poll(() => page.evaluate(() => window.__game.hero.mp), { timeout: 30_000 }).toBeGreaterThanOrEqual(cost);
+  await pressSkill(page, 'slash', tap);
+  await expect.poll(() => page.evaluate(() => window.__game.stats().moves.slash?.uses ?? 0), { timeout: 5_000 }).toBe(before + 1);
+  await page.evaluate(() => window.__game.auto(true, { style: 'fast' }));
+  await expect.poll(async () => (await st(page)).mode, { timeout: limit, intervals: [500] }).toBe('result');
+  await page.evaluate(() => window.__game.auto(false));
+  await expect(page.locator('#ovResult')).toHaveClass(/show/);
 }
 
 /**
@@ -182,7 +220,7 @@ const RUNS = [
 ] as const;
 
 for (const { tag, vp, tap, seed, name, sit, letter, branch } of RUNS) {
-  test(`${tag}: M3.5 gate (${branch}) — name → five dungeons${sit ? ' (seat first)' : ''} → gate (${letter}) → chapter end → credits → title`, async ({ browser }) => {
+  test(`${tag}: M3.6 gate (${branch}) — name → five dungeons${sit ? ' (seat first)' : ''} → gate (${letter}) → chapter end → credits → title`, async ({ browser }) => {
     test.setTimeout(1_800_000);
     const { ctx, page } = tap ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
     const errors = collectErrors(page, `${tag} `);
@@ -388,7 +426,7 @@ for (const { tag, vp, tap, seed, name, sit, letter, branch } of RUNS) {
     await departTo(page, 4, tap);
     // up to 8 min: this hero still wears the starting sword and one drop, and 鲍尔 has his own Lv20 numbers since BACKLOG 64
     // (headless, the fast bot at Lv18 in that gear takes 310–380 s here, 120–140 s in the best +0 gear; BACKLOG 74 adds real gear changes)
-    if (sit) await sitThenFight(page, tag); else await autoClear(page, 480_000);
+    if (sit) await sitThenFight(page, tag, tap); else await coreThenSlash(page, tap);
     legs.push(await leg(page, '黄铜大厅'));
     await expect(page.locator('#rLine')).toContainText('黄铜大厅');
     expect((await st(page)).flags.rescued.toby, '托比 rescued').toBe(true);
@@ -447,6 +485,26 @@ for (const { tag, vp, tap, seed, name, sit, letter, branch } of RUNS) {
     }
     expect(lvPick, 'Lv at 拜师').toBeGreaterThanOrEqual(LV_PICK[0]);
     expect(lvPick, 'Lv at 拜师').toBeLessThanOrEqual(LV_PICK[1]);
+
+    // after 拜师: one more 黄铜大厅 with the real buttons (继续 first when the credits ended the run at the title); the
+    // master's skill used at least twice, the other branches' four basic skills not at all (not on the bar after 拜师)
+    if (lvAt5 >= 20) {
+      await press('#tCont');
+      await expect(page.locator('#ovTown')).toHaveClass(/show/);
+    }
+    const others = BASIC_SKILLS.filter((k) => !(OWN[branch].basic as readonly string[]).includes(k));
+    const bar: (string | null)[] = await page.evaluate(() => window.__game.bar());
+    for (const k of others) expect(bar, `${k} not on the bar after 拜师`).not.toContain(k);
+    expect(bar).toContain(OWN[branch].sign);
+    await departTo(page, 4, tap);
+    await autoClear(page, 480_000);
+    const after = await leg(page, '黄铜大厅（拜师以后）');
+    legs.push(after);
+    expect(after.uses[OWN[branch].sign] || 0, `${OWN[branch].sign} after 拜师`).toBeGreaterThanOrEqual(SIGN_USES);
+    for (const k of others) expect(after.uses[k] || 0, `${k} (another branch's) after 拜师`).toBe(0);
+    await expect(page.locator('#rNext')).toHaveAttribute('data-act', 'town');
+    await press('#rNext');
+    await expect(page.locator('#ovTown')).toHaveClass(/show/);
     const save = await page.evaluate(() => window.__game.save);
     expect([save.finished, save.flags.invitation, save.branch, save.cls]).toEqual([true, letter, branch, 'swordsman']);
     for (const who of EIGHT) expect(save.flags.rescued[who], `${who} lit in the save`).toBe(true);
