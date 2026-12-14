@@ -84,7 +84,17 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORT
     const hp0 = await page.evaluate(() => window.__game.game.boss.hp);
     await startMove(page, 'rewind', 30);
     await page.evaluate(() => { const G = window.__game, b = G.game.boss, h = G.hero; h.x = b.x - 30; h.y = b.y; h.face = 1; });
-    await expect.poll(async () => { await attack(page, mobile); await page.waitForTimeout(120); return page.evaluate(() => { const b = window.__game.game.boss; if (b.state === 'wind' && b.st > 1.0) b.st = 0.2; return b.state; }); }, { timeout: 15_000, intervals: [50] }).toBe('interrupted');
+    // the wind-up is held open in the page (every frame) until the real hits interrupt it, so it never runs out between presses
+    await page.evaluate(() => {
+      const G = window.__game, hold = () => {
+        const b = G.game.boss; if (!b || b.state === 'interrupted') return;
+        if (b.state !== 'wind' || b.mv !== 'rewind') Object.assign(b, { state: 'wind', st: 0.2, mv: 'rewind', hitDone: false, jumped: false, mk: [], brkCd: 0 });
+        else if (b.st > 0.9) b.st = 0.2;
+        requestAnimationFrame(hold);
+      };
+      hold();
+    });
+    await expect.poll(async () => { await attack(page, mobile); await page.waitForTimeout(120); return page.evaluate(() => window.__game.game.boss.state); }, { timeout: 15_000, intervals: [50] }).toBe('interrupted');
     await page.waitForTimeout(150);
     await page.screenshot({ path: `${SHOTS}/${tag}_109_jammed.png` });
     expect(await page.evaluate(() => window.__game.game.boss.hp)).toBeLessThanOrEqual(hp0);
@@ -112,6 +122,8 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORT
     await expect(page.locator('#rNext')).toHaveAttribute('data-act', 'town');
     await press(page, '#rNext', mobile);
     await expect(page.locator('#ovTown')).toHaveClass(/show/);
+    // the town picture fills in its state when it is drawn: wait for it
+    await expect.poll(() => page.evaluate(() => window.__game.state().town?.guide.key ?? null)).toBe('town.d7');
     const town = await page.evaluate(() => window.__game.state().town);
     expect(town?.guide.key).toBe('town.d7'); expect(town?.guide.who).toBe('pip');
     const ids = town?.people.map((p: { id: string }) => p.id) ?? [];
