@@ -24,6 +24,8 @@ const FILES = [
   'src/render/cyrus.ts', 'src/logic/rewind.ts',
   // part three (BACKLOG 110)
   'src/render/mobs6.ts', 'src/logic/mobs6.ts',
+  // 维克多, his 刑台 and the crypt (BACKLOG 111)
+  'src/render/victor.ts', 'src/render/crypt.ts', 'src/logic/victor.ts',
 ];
 const BANNED = ['#ffd27a', '#ffd23f'];
 const STAR = ['#ffd36b', '#fff6d8'];
