@@ -53,6 +53,8 @@ function throwChain(e: Mon, A: AttackData): void {
 
 /** Where the chain drags the hero to: just in front of the inquisitor's body (the two bodies touching). */
 export const chainStop = (p: ChainProj, heroW: number): number => p.owner.x + Math.sign(p.vx) * (p.owner.w / 2 + heroW / 2);
+/** How far the hero still is from touching the inquisitor's front, toward it (0 when already touching or closer: never dragged in). */
+const chainGap = (p: ChainProj, hx: number, heroW: number): number => Math.max(0, Math.sign(p.vx) * (hx - chainStop(p, heroW)));
 
 /**
  * The chain tip runs out along the band to its end; a hero inside the band it passes is hit once (the same check as the
@@ -64,7 +66,7 @@ export function updateChain(p: ChainProj, dt: number): void {
   if (p.owner.dead) { p.dead = true; return; }
   if (p.drag > 0) {
     if (!h || h.dead) { p.dead = true; return; }
-    const step = Math.min(p.drag, sp * dt, Math.max(0, Math.abs(h.x - chainStop(p, h.w))));
+    const step = Math.min(p.drag, sp * dt, chainGap(p, h.x, h.w));
     h.x = clamp(h.x - Math.sign(p.vx) * step, 10, ROOM.w - 10); h.vx = 0; p.x = h.x; p.drag = step > 0 ? p.drag - step : 0;
     if (p.drag <= 0) p.dead = true;
     return;
@@ -75,7 +77,7 @@ export function updateChain(p: ChainProj, dt: number): void {
     p.hitHero = true;
     const moves = statusOf(h) === null;
     if (hitTarget({ team: 1, atk: p.atk, lv: p.lv, mag: p.A.mag }, h, p.A.hit, p.owner.x) && moves && !h.dead) {
-      h.vx = 0; p.drag = Math.min(p.A.pull ?? 0, Math.abs(h.x - chainStop(p, h.w))); p.x = h.x;
+      h.vx = 0; p.drag = Math.min(p.A.pull ?? 0, chainGap(p, h.x, h.w)); p.x = h.x;
       burst(h.x, h.y, CHAIN_Z, 6, IRON, 80, 0.25, 2);
       if (p.drag > 0) return;
     }

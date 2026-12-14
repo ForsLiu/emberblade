@@ -108,6 +108,18 @@ describe('审判官: the chain (aim band from the first frame, a hit drags the h
     expect(h.x).toBeCloseTo(300 + 8 + h.w / 2, 5);
   });
 
+  it('a hero already closer than touching (inside the band, by its body) is not dragged in at all', () => {
+    for (const x of [310, 312]) {
+      resetRun(); game.wave = 99;
+      const h = W.hero!, hp0 = h.hp;
+      start();
+      run(C().wind + 0.5, () => { if (!W.projs.some((p) => p.k === 'chain' && (p as ChainProj).hitHero)) pin(x, 222)(); return h.hp < hp0; });
+      expect(h.hp, `${x}`).toBeLessThan(hp0);
+      run(0.3, () => !W.projs.some((p) => p.k === 'chain'));
+      expect(h.x, `${x}`).toBeGreaterThanOrEqual(x - 1e-6);
+    }
+  });
+
   it('a dodged chain or one on an invincible hero drags nothing', () => {
     for (const how of ['dodge', 'inv'] as const) {
       resetRun(); game.wave = 99;
