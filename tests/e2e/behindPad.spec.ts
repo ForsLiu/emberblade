@@ -39,12 +39,12 @@ test('l: a dash to the right wall fades the touch keys over the hero, and only t
   await nearWall(page, 230);
   expect(await behind(page)).toBe(false); // 230 px from the wall the hero is still clear of them
   const A = { ...(await touchKey(page, 'draw')), id: 0 };
+  // held until the charge is full in game time (a wall-clock hold charged less on a loaded runner, CI on #105), then let go
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [A] });
-  await page.waitForTimeout(900);
+  await page.waitForFunction(() => (window.__game.state().charge?.p ?? 0) >= 1);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  await page.waitForFunction(() => window.__game.hero.mkey === null || window.__game.hero.mkey !== 'draw');
-  await page.waitForTimeout(600);
-  expect(await behind(page)).toBe(true);
+  await page.waitForFunction(() => !window.__game.state().charge && window.__game.hero.mkey !== 'draw');
+  await expect.poll(() => behind(page)).toBe(true);
   expect(await keyOpacity(page)).toBeLessThan(normal);
   await page.screenshot({ path: `${SHOTS}/l_behind_draw.png` });
 

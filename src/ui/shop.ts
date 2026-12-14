@@ -15,7 +15,9 @@ import { showOv } from './overlays';
 type ShopTab = 'sell' | 'back';
 type ForgeTab = 'forge' | 'smash';
 /** What each panel shows; the filters stay between openings. */
-const view: { shop: ShopTab; forge: ForgeTab; sf: ShopFilter; ff: ShopFilter; ask: number } = { shop: 'sell', forge: 'forge', sf: { tier: -1, slot: 'all' }, ff: { tier: -1, slot: 'all' }, ask: -1 };
+// The shop's 品级 filter starts on 普通 (BACKLOG 99: one click once sold 40 稀有); `sure` is the 一键出售 button
+// having been clicked once (docs/STORY.md M3.5 遗留的小修: the second click sells).
+const view: { shop: ShopTab; forge: ForgeTab; sf: ShopFilter; ff: ShopFilter; ask: number; sure: boolean } = { shop: 'sell', forge: 'forge', sf: { tier: 0, slot: 'all' }, ff: { tier: -1, slot: 'all' }, ask: -1, sure: false };
 
 const matText = (mat: number, n: number): string => fill(TXT.mat, { 材料名: TXT.mats[mat] ?? '', 数量: n });
 function portrait(id: string, who: string): void {
@@ -54,7 +56,7 @@ function row(i: number, label: string, attr: string): HTMLLIElement {
 
 // ---- 蒂莉的糖摊 ----
 
-export function showShop(): void { view.shop = 'sell'; renderShop(); showOv('ovShop'); }
+export function showShop(): void { view.shop = 'sell'; view.sure = false; renderShop(); showOv('ovShop'); }
 function renderShop(): void {
   portrait('shPic', W.D.props.shop);
   $('shTitle').textContent = TXT.shop.title; $('shLine').textContent = TXT.shop.line;
@@ -67,8 +69,10 @@ function renderShop(): void {
     const list = $('shList'), ix = listed(view.sf); list.textContent = '';
     for (const i of ix) list.append(row(i, fill(TXT.shop.sell, { 价钱: sellPrice(i) }), 'sell'));
     if (!ix.length) list.append(el('li', TXT.bag.empty, 'none'));
-    const n = bulkPick(view.sf, false).length, all = $<HTMLButtonElement>('shAll');
-    all.textContent = fill(TXT.shop.sellAll, { 件数: n }); all.disabled = !n;
+    const n = bulkPick(view.sf).length, all = $<HTMLButtonElement>('shAll');
+    if (!n) view.sure = false;
+    all.textContent = fill(view.sure ? TXT.shop.sellAllAsk : TXT.shop.sellAll, { 件数: n }); all.disabled = !n;
+    $('shNoEpic').textContent = TXT.shop.noEpic;
   } else {
     const list = $('shBuy'); list.textContent = '';
     save.buyback.forEach((s, k) => {
@@ -116,7 +120,7 @@ function renderSmash(): void {
   const list = $('smList'), ix = listed(view.ff); list.textContent = '';
   for (const i of ix) { const y = breakYield(i); list.append(row(i, fill(TXT.smash.one, { 材料名: TXT.mats[y.mat] ?? '', 数量: y.n }), 'smash')); }
   if (!ix.length) list.append(el('li', TXT.bag.empty, 'none'));
-  const n = bulkPick(view.ff, true).length, all = $<HTMLButtonElement>('smAll');
+  const n = bulkPick(view.ff).length, all = $<HTMLButtonElement>('smAll');
   all.textContent = fill(TXT.smash.all, { 件数: n }); all.disabled = !n;
   // the 史诗 confirm takes the place of the bulk button while it is up
   const ask = $('smAsk'); ask.hidden = view.ask < 0; $('smAllRow').hidden = view.ask >= 0;
@@ -125,16 +129,16 @@ function renderSmash(): void {
 
 export function installShop(): void {
   const setF = (f: ShopFilter, t: HTMLSelectElement): void => { if (t.dataset.f === 'tier') f.tier = Number(t.value); else f.slot = t.value as Slot | 'all'; t.blur(); };
-  $('ovShop').addEventListener('change', (e) => { const t = e.target as HTMLSelectElement; if (t.dataset.f) { setF(view.sf, t); renderShop(); } });
+  $('ovShop').addEventListener('change', (e) => { const t = e.target as HTMLSelectElement; if (t.dataset.f) { setF(view.sf, t); view.sure = false; renderShop(); } });
   $('ovForge').addEventListener('change', (e) => { const t = e.target as HTMLSelectElement; if (t.dataset.f) { setF(view.ff, t); renderSmash(); } });
   $('ovShop').addEventListener('click', (e) => {
     const t = e.target as Element, hit = (s: string): HTMLElement | null => t.closest<HTMLElement>(s);
     let b: HTMLElement | null;
-    if (hit('#shTabSell')) view.shop = 'sell';
-    else if (hit('#shTabBack')) view.shop = 'back';
-    else if ((b = hit('[data-sell]'))) sellOne(Number(b.dataset.sell));
+    if (hit('#shTabSell')) { view.shop = 'sell'; view.sure = false; }
+    else if (hit('#shTabBack')) { view.shop = 'back'; view.sure = false; }
+    else if ((b = hit('[data-sell]'))) { sellOne(Number(b.dataset.sell)); view.sure = false; }
     else if ((b = hit('[data-buy]'))) buyBack(Number(b.dataset.buy));
-    else if (hit('#shAll')) bulk(view.sf, false);
+    else if (hit('#shAll')) { if (view.sure) bulk(view.sf, false); view.sure = !view.sure; }
     else return;
     renderShop();
   });

@@ -29,13 +29,14 @@ export const canLet = (i: number): boolean => !!save.bag[i] && !isWorn(i) && !sa
 /** Whether breaking bag entry `i` needs the 史诗 confirm. */
 export const needsAsk = (i: number): boolean => equipOf(i)?.tier === EPIC;
 
-/** Bag indices `f` picks for a bulk sale (`smash`: a bulk break): never worn, locked or enhanced weapons; a break also leaves 史诗. */
-export function bulkPick(f: ShopFilter, smash: boolean): number[] {
+/** Bag indices `f` picks for a bulk sale or break: never worn, locked, enhanced weapons or 史诗. */
+export function bulkPick(f: ShopFilter): number[] {
   return save.bag.map((_, i) => i).filter((i) => {
     const b = save.bag[i], q = W.D.equipment[b.id];
     if (!q || !canLet(i) || (f.tier >= 0 && q.tier !== f.tier) || (f.slot !== 'all' && q.slot !== f.slot)) return false;
     if (q.slot === 'weapon' && b.lv > 0) return false;
-    return !(smash && q.tier === EPIC);
+    // 史诗 never go in a bulk sell or break (BACKLOG 70, 99); one at a time they still can
+    return q.tier !== EPIC;
   });
 }
 
@@ -78,7 +79,7 @@ export function breakOne(i: number, sure = false): boolean | 'ask' {
 /** 一键出售 / 一键分解 of what `f` picks (bulkPick). Returns how many went. */
 export function bulk(f: ShopFilter, smash: boolean): number {
   // from the back, so the indices still to go do not move
-  const ix = bulkPick(f, smash).reverse();
+  const ix = bulkPick(f).reverse();
   let n = 0; for (const i of ix) if (smash ? breakNow(i) : sellNow(i)) n++;
   if (n) { sfx(smash ? 'brk' : 'coin'); writeSave(); }
   return n;

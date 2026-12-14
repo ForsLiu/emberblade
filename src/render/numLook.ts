@@ -9,9 +9,10 @@ export const AIL_COL: Record<Ailment, string> = { slow: '#bcd7ff', freeze: '#bcd
 
 /**
  * `size` in logical px before the pop; `mark` 'diamond' puts a 3×3 starlight-gold diamond left of the number (百分比掉血);
- * `edge` the text's outline colour (default the near-black one); `life` s before it has faded out (default 0.95).
+ * `edge` the text's outline colour (default the near-black one); `life` s before it has faded out (default 0.95);
+ * `shade` a colour drawn 1 px right and down under the text (a shadow, not an outline); `dx` logical px it is moved sideways.
  */
-export interface NumLook { col: string; size: number; mark?: 'diamond'; edge?: string; life?: number }
+export interface NumLook { col: string; size: number; mark?: 'diamond'; edge?: string; life?: number; shade?: string; dx?: number }
 
 /** Direct damage's size; a damage-over-time tick is one size smaller, a crit one larger (docs/ART.md). */
 const DIRECT = 9, SMALL = 7;
@@ -22,10 +23,12 @@ const LOOK: Record<NumKind, NumLook> = {
   bleed: { col: AIL_COL.bleed, size: SMALL }, burn: { col: AIL_COL.burn, size: SMALL }, poison: { col: AIL_COL.poison, size: SMALL },
   // 百分比掉血: ivory, as large as direct damage, a starlight-gold diamond on its left
   pct: { col: '#efe3c8', size: DIRECT, mark: 'diamond' },
-  // 代价 (the hero's own HP, small "-N" over the hero) and 转嫁 (on the enemy, as large as direct damage): blood red
-  cost: { col: '#b3202a', size: SMALL }, transfer: { col: '#b3202a', size: DIRECT },
-  // 闪避 (BACKLOG 69): not a number; small ivory words outlined in deep indigo, floating up for 0.5 s
-  dodge: { col: '#efe3c8', size: SMALL, edge: '#232a4a', life: 0.5 },
+  // 代价 (the hero's own HP, small "-N" over the hero) and 转嫁 (on the enemy, as large as direct damage): the brighter
+  // blood red over a 1 px deep-indigo shadow (BACKLOG 99: the old #b3202a was lost on the dark rooms)
+  cost: { col: '#e04a52', size: SMALL, shade: '#232a4a' }, transfer: { col: '#e04a52', size: DIRECT, shade: '#232a4a' },
+  // 闪避 (BACKLOG 69, 99): not a number; ivory words outlined in deep indigo, as large as direct damage and 10 px left of
+  // the head so a number popping at the same time does not cover it, floating up for 0.5 s
+  dodge: { col: '#efe3c8', size: DIRECT, edge: '#232a4a', life: 0.5, dx: -10 },
   lvup: { col: '#ffd36b', size: 11 }, heal: { col: '#6dff9a', size: DIRECT }, mp: { col: '#7ab8ff', size: DIRECT },
   gold: { col: '#ffe066', size: DIRECT }, note: { col: '#efe6d8', size: SMALL }, brk: { col: '#fff6d8', size: 13 },
 };

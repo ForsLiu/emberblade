@@ -90,21 +90,27 @@ describe('what cannot go', () => {
     for (const i of [0, t, l]) { expect(sellOne(i)).toBe(false); expect(breakOne(i, true)).toBe(false); }
     expect(save.bag.length).toBe(3); expect(save.gold).toBe(0); expect(save.buyback).toEqual([]);
   });
-  it('the bulk buttons follow the filter and leave worn, locked and enhanced weapons; a bulk break also leaves 史诗', () => {
+  it('the bulk buttons follow the filter and leave worn, locked, enhanced weapons and 史诗 (a bulk sale too, BACKLOG 99)', () => {
     const top = add(find(1, 0, 'top')), lock = add(find(1, 0, 'head'), { lock: true }), enh = add(find(5, 0, 'weapon'), { lv: 1 });
     const plain = add(find(5, 0, 'weapon')), epic = add(id('流星雨')), rare = add(find(10, 2, 'gloves'));
     save.worn.top = top;
-    expect(bulkPick(ALL, false).sort()).toEqual([plain, epic, rare].sort());
-    expect(bulkPick(ALL, true).sort()).toEqual([plain, rare].sort());
-    expect(bulkPick({ tier: 2, slot: 'all' }, false)).toEqual([rare]);
-    expect(bulkPick({ tier: -1, slot: 'weapon' }, false).sort()).toEqual([plain, epic].sort());
-    expect(bulkPick({ tier: 0, slot: 'head' }, false)).toEqual([]);
+    expect(bulkPick(ALL).sort()).toEqual([plain, rare].sort());
+    expect(bulkPick({ tier: 2, slot: 'all' })).toEqual([rare]);
+    expect(bulkPick({ tier: -1, slot: 'weapon' })).toEqual([plain]);
+    expect(save.bag[epic]).toBeDefined(); expect(bulkPick({ tier: 4, slot: 'all' })).toEqual([]);
+    expect(bulkPick({ tier: 0, slot: 'head' })).toEqual([]);
     expect(lock).toBeGreaterThan(0); expect(enh).toBeGreaterThan(0);
     expect(bulk({ tier: 0, slot: 'all' }, false)).toBe(1);
     expect(save.buyback.length).toBe(1);
     expect(save.buyback[0]).toMatchObject({ e: { id: find(5, 0, 'weapon'), lv: 0 }, at: plain, gold: 20 * 2 });
     expect(save.gold).toBe(40);
     expect(save.bag.length).toBe(6);
+    expect(bulk(ALL, false)).toBe(1); expect(save.bag.some((b) => b.id === id('流星雨'))).toBe(true);
+  });
+  it('a 史诗 still sells on its own (and buys back at the same price)', () => {
+    const e = add(id('流星雨')), g = sellPrice(e);
+    expect(sellOne(e)).toBe(true); expect(save.gold).toBe(g);
+    expect(buyBack(0)).toBeGreaterThanOrEqual(0); expect(save.gold).toBe(0);
   });
   it('breaking a 史诗 asks first; with the confirm it goes', () => {
     const e = add(id('流星雨'));

@@ -78,7 +78,7 @@ export const TextSchema = z.object({
   /** 装备 and 强化 panels in 落星镇 (BACKLOG 09). */
   equipTitle: s, forgeTitle: s, slots: z.record(z.enum(SLOTS), s), slotEmpty: s, itemLv: s, bagTitle: s, wornTag: s,
   /** 蒂莉的糖摊 and the forge's 分解 tab (BACKLOG 70, docs/STORY.md M3.5 用的文案·蒂莉的糖摊, 铁匠铺（分解）); material names by grade. */
-  shop: z.object({ closed: s, title: s, line: s, sellTab: s, backTab: s, sell: s, sellAll: s, buyGold: s, buyMat: s, recent: s, empty: s }),
+  shop: z.object({ closed: s, title: s, line: s, sellTab: s, backTab: s, sell: s, sellAll: s, sellAllAsk: s, noEpic: s, buyGold: s, buyMat: s, recent: s, empty: s }),
   smash: z.object({ forgeTab: s, tab: s, line: s, one: s, all: s, ask: s, yes: s, no: s }),
   mats: z.array(s).length(5), mat: s,
   /** The forge's two pay buttons and the 品级不够 note (BACKLOG 71, docs/STORY.md M3.5 用的文案·强化用材料付). */

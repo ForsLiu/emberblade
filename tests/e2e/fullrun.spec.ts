@@ -309,6 +309,8 @@ for (const { tag, vp, tap, seed, name, sit, letter, branch } of RUNS) {
     const pre = await snap(page);
     await press('#bShop');
     await expect(page.locator('#ovShop')).toHaveClass(/show/);
+    // the 品级 filter starts on 普通 (BACKLOG 99): show 全部, the spare piece may be better than 普通
+    await page.locator('#shTools select[data-f="tier"]').selectOption('-1');
     await press(`#shList button[data-sell="${sell}"]`);
     expect((await st(page)).bag.length).toBe(pre.bag.length - 1);
     await press('#shTabBack');
