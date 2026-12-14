@@ -28,6 +28,7 @@ import { heroLocked, trialScale, updateAbsorb } from './absorb';
 import { trialPost } from './learn';
 import { sayOnce, speakerOf, updateBubbles } from './bubbles';
 import { spawnProps } from './props';
+import { lookAt, startScaffoldLook } from './victor';
 import { afterScene } from './bossEnd';
 import { passWait } from './bossPause';
 import { seatBoss } from './seat';
@@ -88,8 +89,10 @@ export function enterRoom(n: number): void {
   Object.assign(h, { x: START_X, vx: 0, vy: 0, face: 1 });
   game.roomStart = { hp: h.hp, mp: h.mp };
   spawnProps((x, y) => makeMon('prop', x, y)); // the room's story props are there from the first frame
-  // a room with no waves (审判庭地牢's 礼拜堂, BACKLOG 111): its door is open from the start, with no banner, sound or post (no hint of any kind)
-  if (!roomWaves().length) Object.assign(game, { wave: 0, cleared: true, doorOpen: true });
+  // a room with no waves (审判庭地牢's 礼拜堂, BACKLOG 111): its door is open from the start, with no banner (not even the last
+  // room's 清场 one still up), sound or post (no hint of any kind)
+  if (!roomWaves().length) Object.assign(game, { wave: 0, cleared: true, doorOpen: true, banner: null });
+  startScaffoldLook(); // 玛格 bound on the 刑台: the camera looks over at her first (BACKLOG 111)
 }
 /**
  * 回到落座之前 (BACKLOG 34, the button on 《招牌》): the boss room starts over, the hero at its entrance with the HP and MP
@@ -194,7 +197,7 @@ export function update(dt: number): void {
   W.ents = W.ents.filter((e) => !e.remove); W.projs = W.projs.filter((p) => !p.dead); W.items = W.items.filter((i) => !i.got);
   if (game.focus && game.focus.remove) game.focus = null;
   updateAbsorb(dt, (x, y) => makeMon('dummy', x, y)); trackLock(heroLocked(), dt); updateBubbles(dt);
-  const look = gateLook(), target = clamp(look !== null ? look - VW * 0.3 : hero.x - VW * 0.45 + hero.face * 24, 0, ROOM.w - VW); game.camX += (target - game.camX) * Math.min(1, dt * 5);
+  const look = gateLook() ?? lookAt(dt), target = clamp(look !== null ? look - VW * 0.3 : hero.x - VW * 0.45 + hero.face * 24, 0, ROOM.w - VW); game.camX += (target - game.camX) * Math.min(1, dt * 5);
   if (!game.cleared && !hero.dead && !W.ents.some((e) => !e.dead && !inert(e.kind)) && !afterScene()) { game.waveDelay += dt; if (game.waveDelay > 1.1) { game.waveDelay = 0; nextWave(); } }
   if (game.doorOpen && hero.x > ROOM.w - 62 && !hero.dead && !game.absorb && !passWait()) { if (lastRoom()) { collectLeftovers(); showResult(); } else enterRoom(game.room + 1); }
   if (hero.dead) { game.overT -= dt; if (game.overT <= 0) gameOver(); }

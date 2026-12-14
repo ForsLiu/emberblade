@@ -59,6 +59,10 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORT
     // the boss room: 一个上天，一个回家。; 玛格 on the 刑台
     await page.evaluate(() => window.__game.room(3));
     await expect.poll(() => bubbleKey(page), { timeout: 5000 }).toBe('d8.rule');
+    // the camera looks over at 玛格 on the 刑台 first (the controls stay with the player), then comes back
+    await page.waitForTimeout(700);
+    expect(await page.evaluate(() => window.__game.game.camX)).toBeGreaterThan(400);
+    await page.screenshot({ path: `${SHOTS}/${tag}_111_look.png` });
     await freezeWhen(page, `e.state !== 'spawn'`);
     await idle(page); await unfreeze(page);
     await page.evaluate(() => { const G = window.__game, b = G.game.boss; b.x = 500; G.hero.x = 380; G.hero.y = b.y; });
@@ -83,7 +87,8 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORT
     const bx = await page.evaluate(() => window.__game.game.boss.x as number);
     expect(safe).toEqual([bx - 90, bx]); // he faces 玛格 (right): the strip is the 90 px behind him
     expect(await page.evaluate(() => window.__game.game.boss.face)).toBe(1);
-    await page.evaluate(() => { const G = window.__game, b = G.game.boss, h = G.hero; h.x = b.x - 32; h.y = b.y; h.face = 1; });
+    // the hero in the strip behind him, the camera on both (it follows the hero; frozen, it is set where it would settle)
+    await page.evaluate(() => { const G = window.__game, b = G.game.boss, h = G.hero; h.x = b.x - 32; h.y = b.y; h.face = 1; G.game.camX = Math.max(0, h.x - 480 * 0.45 + 24); });
     await page.screenshot({ path: `${SHOTS}/${tag}_111_execute.png` });
     // the red is drawn outside the strip and not inside it (pixels on the floor row in front and in the strip)
     await unfreeze(page);
@@ -97,8 +102,10 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORT
       };
       hold();
     });
-    await expect.poll(async () => { await attack(page, mobile); await page.waitForTimeout(120); return page.evaluate(() => window.__game.game.boss.state); }, { timeout: 15_000, intervals: [50] }).toBe('interrupted');
+    // K8: the first real hit lands on the reliquary while the blade is up (taken just after it, before the interrupt)
+    await attack(page, mobile); await page.waitForTimeout(60);
     await page.screenshot({ path: `${SHOTS}/${tag}_111_k8.png` });
+    await expect.poll(async () => { await attack(page, mobile); await page.waitForTimeout(120); return page.evaluate(() => window.__game.game.boss.state); }, { timeout: 15_000, intervals: [50] }).toBe('interrupted');
     expect(await page.evaluate(() => !!window.__game.save.flags.rescued.mag)).toBe(true);
     await expect.poll(() => bubbleKey(page), { timeout: 8000 }).toBe('d8.mag');
     await page.waitForTimeout(800);
@@ -124,8 +131,10 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORT
     }
 
     // beaten: one real attack; he kneels (规矩是我守的。大主教不知道。), the core teaches this branch's Lv30 skill
-    await page.evaluate(() => { const G = window.__game, b = G.game.boss, h = G.hero; b.hp = 1; Object.assign(b, { state: 'idle', cd: 99 }); h.x = b.x - 30; h.y = b.y; h.face = 1; });
-    await expect.poll(async () => { await attack(page, mobile); return page.evaluate(() => window.__game.game.boss?.end ?? ''); }, { timeout: 10_000 }).toBe('yield');
+    // (the last 处刑斩 may have knocked the hero down and pushed him to a wall: both put back in the middle, the hero on its feet)
+    await expect.poll(() => page.evaluate(() => ['idle', 'walk', 'run'].includes(window.__game.hero.state)), { timeout: 8000 }).toBe(true);
+    await page.evaluate(() => { const G = window.__game, b = G.game.boss, h = G.hero; b.hp = 1; Object.assign(b, { state: 'idle', cd: 99, x: 500, kb: 0 }); h.x = 470; h.y = b.y; h.face = 1; });
+    await expect.poll(async () => { await attack(page, mobile); await page.waitForTimeout(80); return page.evaluate(() => window.__game.game.boss?.end ?? ''); }, { timeout: 10_000 }).toBe('yield');
     await expect.poll(() => bubbleKey(page), { timeout: 5000 }).toBe('d8.yield');
     await page.waitForTimeout(500);
     await page.screenshot({ path: `${SHOTS}/${tag}_111_yield.png` });
