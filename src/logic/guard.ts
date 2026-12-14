@@ -83,9 +83,9 @@ export const guardTake = (dmg: number): number => Math.round(dmg * (spec()?.take
 /** A blocked hit landed (`dir`: the way it pushes): guard stun, a short slide back (× `push`), sparks off the blade; no launch. */
 export function guardHit(h: Hero, hit: HitSpec, dir: number): void {
   const g = spec(); if (!g) return;
-  recordGuard(false); G.blockAt = game.atime; G.stun = g.stun;
+  recordGuard(false); G.blockAt = game.atime; G.stun = g.stun; h.flash = Math.min(h.flash, 0.03); // a short flicker, not the full hit flash (playtest 112)
   h.vx = dir * (hit.knock || 40) * (h.km || 1) * g.push; h.vy = 0;
-  burst(h.x + h.face * 12, h.y, h.z + h.h * 0.6, 6, GOLD, 110, 0.25, 2);
+  burst(h.x + h.face * 12, h.y, h.z + h.h * 0.6, 10, GOLD, 140, 0.3, 3); burst(h.x + h.face * 12, h.y, h.z + h.h * 0.6, 4, STAR, 100, 0.25, 2);
 }
 
 /** The game runs this fast (1 unless a 完美格挡's slow-down is on; logic/flow.ts). */

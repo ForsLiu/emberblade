@@ -16,6 +16,8 @@ import type { Hero, Mon } from './types';
 
 const FREE = ['idle', 'walk', 'run'];
 const CLOSE = ['melee', 'sweep'];
+/** States in which a monster is not attacking. */
+const REST = ['idle', 'walk', 'run', 'hop', 'recover', 'hurt', 'air', 'down', 'getup', 'dead', 'spawn', 'flinch', 'interrupted', 'yield'];
 /** Extra seconds it keeps holding after the attack frames start, at most (a hit that never comes). */
 const HOLD_MAX = 1.2;
 /** The wind-up decided on (its monster and how far in it was), the decision, and how long the guard has been held. */
@@ -44,7 +46,8 @@ export function guardBot(h: Hero): boolean {
   if (h.state === 'guard') {
     // hold on while the attack decided on is still winding up or striking
     mem.held += 1 / 60;
-    const f = mem.foe, busy = !!f && !f.dead && (f.state === 'wind' || f.state === 'act' || f.state === 'lunge' || f.state === 'swing');
+    // each kind names its attack states its own way (slash, club, bite…): anything but resting or being hit counts (playtest 112)
+    const f = mem.foe, busy = !!f && !f.dead && !REST.includes(f.state);
     inp.held.guard = busy && mem.held < HOLD_MAX; if (f) inp.ax = f.x >= h.x ? 1 : -1;
     return true;
   }

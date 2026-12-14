@@ -178,6 +178,24 @@ describe('格挡 (BACKLOG 112)', () => {
     expect(runStats().guard.perfect).toBe(1); // the bite came inside the window
   });
 
+  it('the walking bot holds through every small monster\'s close attack (playtest 112: each kind names its attack state its own way)', () => {
+    const kinds = Object.entries(DEFAULT_DATA.monsters).filter(([, m]) => Object.values(m.attacks).some((a) => a.kind === 'melee' || a.kind === 'sweep')).map(([k]) => k);
+    expect(kinds.length).toBeGreaterThanOrEqual(10);
+    const missed: string[] = [];
+    for (const kind of kinds) {
+      fresh(); overrideRandom(() => 0);
+      const h = hero(), m = makeMon(kind as 'slime', h.x + 24, h.y); m.inv = 0; W.ents.push(m); h.backCd = 0;
+      const A = Object.values(DEFAULT_DATA.monsters[kind as 'slime'].attacks).find((a) => a.kind === 'melee' || a.kind === 'sweep')!;
+      m.mv = Object.keys(DEFAULT_DATA.monsters[kind as 'slime'].attacks).find((k) => (DEFAULT_DATA.monsters[kind as 'slime'].attacks as Record<string, unknown>)[k] === A)!;
+      go(m, 'wind'); m.face = -1;
+      const hp = h.hp;
+      for (let i = 0; i < 150; i++) { guardBot(h); tick(STEP); }
+      const g = runStats().guard;
+      if (g.perfect + g.held === 0 && h.hp < hp) missed.push(kind);
+    }
+    expect(missed).toEqual([]);
+  });
+
   it('chance 0: it does not guard; nor against a boss while 后跳 is ready', () => {
     overrideRandom(() => 0.99);
     const h = hero(), m = foe(24); go(m, 'wind'); m.face = -1;
