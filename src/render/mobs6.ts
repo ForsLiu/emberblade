@@ -7,6 +7,7 @@ import { clamp } from '../logic/util';
 import { W } from '../logic/state';
 import { WARN_RED } from '../logic/consts';
 import { blastZone, shotLane } from '../logic/zones';
+import { statusOf } from '../logic/status';
 import type { BombProj, ChainProj, Mon } from '../logic/types';
 import { g, px, ell, tintColor } from './gfx';
 
@@ -66,29 +67,31 @@ export function drawInquisitor(e: Mon, sx: number, sy: number): void {
   }
   const rot = e.dead ? -Math.PI / 2 : knockRot(s); if (rot) { g.translate(0, -6); g.rotate(rot); g.translate(0, 6); }
   const stride = s === 'walk' ? Math.sin(e.anim * 7) * 4 : 0, chain = e.mv === 'chain';
-  let lean = 0, ma = 0.4;
+  let lean = 0, ma = -0.3;
   const aiming = s === 'aim' && !e.hitDone, thrown = s === 'aim' && e.hitDone;
-  if (s === 'wind' && !chain) { const k = clamp(e.st / B.wind, 0, 1); ma = 0.4 - 0.9 * k; lean = -2 * k; }
+  if (s === 'wind' && !chain) { const k = clamp(e.st / B.wind, 0, 1); ma = -0.3 - 0.6 * k; lean = -2 * k; }
   if (s === 'mace') { ma = 2.2; lean = 4; }
-  if (s === 'recover' && !chain) { ma = 0.4 + 1.8 * (1 - clamp(e.st / B.recover, 0, 1)); lean = 2; }
+  if (s === 'recover' && !chain) { ma = -0.3 + 2.5 * (1 - clamp(e.st / B.recover, 0, 1)); lean = 2; }
   if (aiming) lean = -1;
   if (thrown) lean = 3;
   if (s === 'hurt') lean = -3;
-  // the chain arm is on the far side: drawn first, behind the body
-  const ax = 2 + lean * 0.6, ay = -22;
-  px(ax, ay - 1, 4, 4, IRON_L);
+  // the mace in the left hand, at its side (head up beside the shoulder at rest)
+  mace(-6 + lean, -17, ma); px(-8 + lean, -19, 4, 4, IRON_L);
+  inqBody(stride, lean, 0);
+  // the chain hand in front of the body: the chain is the move, so it is never hidden
   if (aiming) {
-    // swinging the chain round overhead: a loop that spins faster as the throw nears
-    const k = clamp(e.st / C.wind, 0, 1), sp = e.st * (8 + 14 * k), r = 7 + 3 * k;
-    const cx = ax + 2, cy = ay - 14;
-    links(ax + 2, ay, cx + Math.cos(sp) * r, cy + Math.sin(sp) * r * 0.5);
-  } else if (!thrown) {
-    // hanging from the hand and dragging along the floor behind
-    links(ax + 2, ay + 2, ax + 3, -1); links(ax + 3, -1, ax - 14 - stride, 0);
+    // the arm raised, the chain swung round overhead in a ring that grows and spins faster as the throw nears
+    const k = clamp(e.st / C.wind, 0, 1), sp = e.st * (8 + 14 * k), r = 9 + 4 * k, hx = 3 + lean, hy = -34, cx = hx + 2, cy = hy - 8;
+    px(hx - 1, -24, 3, 10, IRON_L); px(hx - 1, hy - 1, 3, 3, SKIN);
+    const n = 12; for (let i = 0; i < n; i++) { const a = sp + i * Math.PI * 2 / n; px(cx + Math.cos(a) * r - 1, cy + Math.sin(a) * r * 0.45 - 1, 2, 2, i === 0 ? LINK_L : LINK); }
+    links(hx, hy, cx + Math.cos(sp) * r, cy + Math.sin(sp) * r * 0.45);
+    poly([[cx + Math.cos(sp) * r - 2, cy + Math.sin(sp) * r * 0.45 - 2], [cx + Math.cos(sp) * r + 3, cy + Math.sin(sp) * r * 0.45], [cx + Math.cos(sp) * r - 2, cy + Math.sin(sp) * r * 0.45 + 2]], LINK_L);
+  } else {
+    const hx = thrown ? 8 + lean : 4 + lean, hy = thrown ? -22 : -16;
+    px(hx - 2, hy - 1, 3, 3, SKIN);
+    // hanging from the hand and dragging a long way along the floor behind (none left in hand once thrown)
+    if (!thrown) { links(hx, hy, hx + 2, -1); links(hx + 2, -1, hx - 22 - stride, 0); }
   }
-  const { hx, hy } = inqBody(stride, lean, 0);
-  void hx; void hy;
-  mace(-2 + lean, -18, ma); px(-4 + lean, -20, 4, 4, IRON_L);
   g.restore();
 }
 
@@ -111,12 +114,18 @@ export function drawChainBand(e: Mon, cam: number): void {
 /** One shadow claw from the body at (x, y): `out` px forward, three ink talons. */
 function claw(x: number, y: number, out: number, up: number): void {
   poly([[x, y - 4], [x + out * 0.6, y - 4 - up * 0.6], [x + out, y - up], [x + out * 0.6, y + 3 - up * 0.4], [x, y + 4]], INK_L);
-  for (let i = -1; i <= 1; i++) poly([[x + out - 2, y - up + i * 3 - 1], [x + out + 6, y - up + i * 4], [x + out - 2, y - up + i * 3 + 1]], INK);
+  g.strokeStyle = tintColor() || CYAN; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y - 4); g.lineTo(x + out * 0.6, y - 4 - up * 0.6); g.lineTo(x + out, y - up); g.stroke();
+  // three talons fanned apart, cold cyan at the tips
+  for (let i = -1; i <= 1; i++) {
+    const tx = x + out + 8 - Math.abs(i) * 2, ty = y - up + i * 5 - 2;
+    poly([[x + out - 2, y - up + i * 2 - 1], [tx, ty], [x + out - 2, y - up + i * 2 + 2]], INK);
+    px(tx - 2, ty - 1, 3, 2, CYAN);
+  }
 }
 
 /**
  * 夜魇: a tall shapeless shadow, its edges wavering, ink dripping to the floor; one cold cyan eye. Claw: the shadow rears
- * and two claws grow out of it, then sweep forward. Pool: the eye narrows to a slit (the spot is marked under the hero).
+ * and two claws grow out of it, then sweep forward. Pool: the eye narrows (the spot is marked under the hero). The eye lights up while armored.
  */
 export function drawWraith(e: Mon, sx: number, sy: number): void {
   const s = e.state, M = W.D.monsters.wraith, C = M.attacks.claw, P = M.attacks.pool, pool = e.mv === 'pool';
@@ -127,7 +136,9 @@ export function drawWraith(e: Mon, sx: number, sy: number): void {
   if (s === 'wind' && !pool) { const k = clamp(e.st / C.wind, 0, 1); rear = 4 * k; lean = -3 * k; out = 8 * k; up = 10 * k; }
   if (s === 'act') { lean = 5; out = C.box![1] - 16; up = 0; }
   if (s === 'recover' && !pool) { const k = 1 - clamp(e.st / C.recover, 0, 1); lean = 5 * k; out = (C.box![1] - 16) * k; }
-  if (s === 'wind' && pool) eye = 1 - 0.8 * clamp(e.st / P.wind, 0, 1);
+  if (s === 'wind' && pool) eye = 1 - 0.6 * clamp(e.st / P.wind, 0, 1);
+  // the weak spot lights up while the armor is on (statusOf: the same check the hits use), so the window for a heavy hit shows
+  const lit = statusOf(e) === 'armor' && !e.dead;
   if (s === 'hurt') lean = -3;
   if (e.dead) g.globalAlpha = a0 * 0.6;
   // body: a wavering column of shadow, wider at the bottom, its hem breaking into drips
@@ -139,13 +150,13 @@ export function drawWraith(e: Mon, sx: number, sy: number): void {
   poly(pts, INK_M);
   poly([[-w0 + 4, 0], [lean - 4, top + 8], [lean + 6, top + 6], [w0 - 3, 0]], INK_L);
   // drips of ink at the hem
-  for (let i = 0; i < 4; i++) { const dx = -12 + i * 8, d = 2 + ((t * 2 + i * 0.37) % 1) * 4; px(dx, -1, 2, d, INK); }
+  for (let i = 0; i < 6; i++) { const dx = -13 + i * 5 + (i % 2), d = 3 + ((t * 1.5 + i * 0.37) % 1) * 8; px(dx, -2, 2, d, INK); px(dx, d - 2, 2, 1, INK_L); }
   // claws (wind-up and sweep)
   if (out > 0) { claw(4 + lean, -26 - rear * 0.5, out, up); claw(2 + lean, -16, out * 0.85, up * 0.6); }
   // the single cold cyan eye (narrowing to a slit for the ink pool)
   const ex = 3 + lean, ey = top + 12, eh = Math.max(1, Math.round(4 * eye));
-  if (!tintColor()) { g.globalAlpha = a0 * 0.35; ell(ex + 1, ey, 6, 4, CYAN); g.globalAlpha = e.dead ? a0 * 0.6 : a0; }
-  px(ex - 2, ey - eh / 2, 6, eh, CYAN); px(ex, ey - Math.min(eh, 2) / 2, 2, Math.min(eh, 2), CYAN_L);
+  if (!tintColor()) { const pulse = lit ? 0.6 + 0.3 * Math.sin(e.st * 30) : 0.35; g.globalAlpha = a0 * pulse; ell(ex + 1, ey, lit ? 9 : 6, lit ? 6 : 4, CYAN); g.globalAlpha = e.dead ? a0 * 0.6 : a0; }
+  px(ex - 2, ey - eh / 2, 6, eh, lit ? CYAN_L : CYAN); px(ex, ey - Math.min(eh, 2) / 2, 2, Math.min(eh, 2), CYAN_L);
   g.globalAlpha = a0;
   g.restore();
 }

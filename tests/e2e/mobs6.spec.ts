@@ -121,6 +121,14 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORT
     await unfreeze(page);
     await freezeWhen(page, 'inquisitor', "e.state === 'mace'");
     await shot(page, `${tag}_110_mace`);
+    // beaten (real attack key), it kneels and gives up
+    await page.evaluate(() => { const G = window.__game, e = G.ents.find((m: { foe?: object; remove?: boolean }) => m.foe && !m.remove)!; e.hp = 1; G.hero.face = 1; G.hero.x = e.x - 24; G.hero.y = e.y; G.game.frozen = false; });
+    for (let i = 0; i < 6; i++) {
+      await page.keyboard.press('x'); await page.waitForTimeout(120);
+      if (await page.evaluate(() => window.__game.ents.some((m: { kind: string; dead?: boolean }) => m.kind === 'inquisitor' && m.dead))) break;
+    }
+    await freezeWhen(page, 'inquisitor', "e.end === 'yield'");
+    await shot(page, `${tag}_110_inquisitor_yield`);
 
     // 夜魇: idle has no armor; the claw wind-up is armored (outline), then the sweep; the ink pool's circle, then the ink
     await only(page, 'wraith', 40, 99);
