@@ -30,6 +30,8 @@ export const AttackData = z.object({
   again: opt,
   /** Where an orb leaves the hand (BACKLOG 109, 赛勒斯's 星弹): [px in front of the body's middle, px up]; default the body's front edge, 32 up (星塔傀儡's crystal). */
   muzzle: z.tuple([num, num]).optional(),
+  /** 审判官's 锁链 (BACKLOG 110): a hit drags the hero this many px toward the front of its body (hit movement, no extra lock). */
+  pull: opt,
 });
 export const MonsterData = z.object({ name: z.string(), hp: num, atk: num, speed: num, gold: z.tuple([num, num]),
   /** How close it walks up to the hero (px); imp: it walks only when farther than `walkFrom`. */

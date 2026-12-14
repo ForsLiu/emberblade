@@ -83,5 +83,20 @@
     "attacks": {
       "rewind": { "kind": "melee", "wind": 0.5, "hitAt": 0.04, "active": 0.12, "again": 0.5, "recover": 0.7, "reach": 44, "depth": 12, "box": [0, 44, 12, 8, 34], "cd": [1.8, 2.6], "hit": { "mult": 0.8, "knock": 60, "stun": 0.35 } }
     }
+  },
+  "inquisitor": {
+    "name": "审判官", "hp": 110, "atk": 18, "speed": 42, "gold": [16, 26], "spawnInv": 0.6, "getupInv": 0.4, "gap": 120, "walkFrom": 150, "living": true, "body": [16, 40], "km": 1, "lm": 1,
+    "attacks": {
+      "chain": { "kind": "line", "wind": 0.85, "recover": 0.8, "minReach": 50, "reach": 150, "depth": 5, "half": 5, "speed": 600, "pull": 60, "cd": [2.6, 3.6], "hit": { "mult": 0.8, "knock": 0, "stun": 0.4 } },
+      "mace": { "kind": "melee", "wind": 0.45, "hitAt": 0.04, "active": 0.14, "recover": 0.5, "reach": 38, "depth": 12, "box": [0, 38, 12, 8, 36], "cd": [1.4, 2.2], "hit": { "mult": 1.0, "knock": 120, "stun": 0.4 } }
+    }
+  },
+  "wraith": {
+    "name": "夜魇", "hp": 520, "atk": 24, "speed": 34, "gold": [44, 64], "spawnInv": 0.6, "getupInv": 0.4, "gap": 50, "body": [30, 44], "km": 0.5, "lm": 0.6,
+    "elite": true, "armor": ["wind", "act"], "brkStun": 0.6, "brkCd": 4,
+    "attacks": {
+      "claw": { "kind": "sweep", "wind": 0.7, "hitAt": 0.05, "active": 0.22, "recover": 0.8, "reach": 64, "depth": 20, "box": [4, 64, 20, 0, 44], "cd": [1.6, 2.4], "hit": { "mult": 1.2, "knock": 150, "lift": 160, "stun": 0.5 } },
+      "pool": { "kind": "area", "wind": 0.6, "delay": 0.9, "active": 0.2, "recover": 0.6, "minReach": 60, "reach": 260, "radius": 30, "hitDepth": 12, "top": 20, "cd": [2.6, 3.4], "hit": { "mult": 1.0, "knock": 100, "stun": 0.45 } }
+    }
   }
 }

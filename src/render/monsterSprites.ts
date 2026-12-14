@@ -1,4 +1,4 @@
-// Monster sprites (slime, skeleton, imp, boss; bandits and wolves in ./bandits, 失控发条兵 and 星骸魔像 in ./clockGolem, 夜蝠, 石像鬼 and 晨曦卫兵 in ./mobs4, 星塔傀儡 and 时之残影 in ./mobs5), all drawn in code.
+// Monster sprites (slime, skeleton, imp, boss; bandits and wolves in ./bandits, 失控发条兵 and 星骸魔像 in ./clockGolem, 夜蝠, 石像鬼 and 晨曦卫兵 in ./mobs4, 星塔傀儡 and 时之残影 in ./mobs5, 审判官 and 夜魇 in ./mobs6), all drawn in code.
 import { LAMP_ORANGE, type MonKind } from '../logic/consts';
 import { game, W, dbg } from '../logic/state';
 import { clamp } from '../logic/util';
@@ -24,6 +24,7 @@ import { drawBandit, drawGunner, drawWolf } from './bandits';
 import { drawClock, drawGolem } from './clockGolem';
 import { drawBat, drawGargoyle, drawGuard } from './mobs4';
 import { drawConstruct, drawEcho } from './mobs5';
+import { drawInquisitor, drawWraith } from './mobs6';
 
 function drawSlime(e: Mon, sx: number, sy: number): void {
   let qx = 1, qy = 1;
@@ -144,4 +145,4 @@ function drawBoss(e: Mon, sx: number, sy: number): void {
 
 /** A story prop; captives and a pilot (BACKLOG 33) are drawn as people with render/foreman.ts. */
 const drawStoryProp = (e: Mon, sx: number, sy: number): void => { if (e.prop?.kind === 'captive' || e.prop?.kind === 'pilot') drawCaptive(e, sx, sy); else drawProp(e, sx, sy); };
-export const DRAW_MON: Record<MonKind, (e: Mon, sx: number, sy: number) => void> = { slime: drawSlime, skeleton: drawSkeleton, imp: drawImp, bandit: drawBandit, gunner: drawGunner, wolf: drawWolf, clock: drawClock, golem: drawGolem, bat: drawBat, gargoyle: drawGargoyle, guard: drawGuard, construct: drawConstruct, echo: drawEcho, boss: drawBoss, dummy: drawDummy, prop: drawStoryProp, post: drawPost };
+export const DRAW_MON: Record<MonKind, (e: Mon, sx: number, sy: number) => void> = { slime: drawSlime, skeleton: drawSkeleton, imp: drawImp, bandit: drawBandit, gunner: drawGunner, wolf: drawWolf, clock: drawClock, golem: drawGolem, bat: drawBat, gargoyle: drawGargoyle, guard: drawGuard, construct: drawConstruct, echo: drawEcho, inquisitor: drawInquisitor, wraith: drawWraith, boss: drawBoss, dummy: drawDummy, prop: drawStoryProp, post: drawPost };
