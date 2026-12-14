@@ -45,7 +45,7 @@ describe('data (SPEC M4 敌人总表, docs/ART.md 小怪)', () => {
       .toEqual(['melee', 'melee', 'line', 'melee', 'melee']);
     const S = M.guard.attacks.shove.hit, P = M.guard.attacks.spear.hit;
     expect(S.knock ?? 0).toBeGreaterThan(P.knock ?? 0);
-    expect(S.mult).toBeLessThan(P.mult);
+    expect(S.mult ?? 1).toBeLessThan(P.mult ?? 1);
     expect(M.gargoyle.attacks.horn.wind).toBeGreaterThanOrEqual(0.8); // 远程直线: from the band first drawn to the hit
   });
 });

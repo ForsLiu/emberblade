@@ -8,7 +8,7 @@ import { W } from '../logic/state';
 import { WARN_RED, DARK_GOLD } from '../logic/consts';
 import { hornPath } from '../logic/zones';
 import type { Mon } from '../logic/types';
-import { g, px, ell } from './gfx';
+import { g, px, ell, tintColor } from './gfx';
 
 const INK = '#0b0d18', BAT = '#1a1d2e', BAT_L = '#2c3150', CYAN = '#5fd0e0', CYAN_L = '#a8eef6', FANG = '#e8e2cf';
 const STONE = '#6a6870', STONE_D = '#4a4852', STONE_L = '#8a8890', STONE_DD = '#33323a';
@@ -17,11 +17,21 @@ const SHAFT = '#6b4a2f', SHAFT_L = '#8a6440', IRON = '#9aa0aa', IRON_D = '#5a5e6
 
 function knockRot(s: string): number { return s === 'air' ? -0.8 : s === 'down' || s === 'dead' ? -Math.PI / 2 : s === 'getup' ? -0.6 : 0; }
 
-/** One bat wing from the shoulder at (x, y): `lift` −1 (down) to 1 (up), `back` sweeps it behind the body; a cold cyan edge. */
-function wing(x: number, y: number, side: number, lift: number, back: number): void {
-  const tx = x + side * 10 - back * 4, ty = y - lift * 7, mx = x + side * 6 - back * 3, my = y - lift * 5 + 3;
-  g.fillStyle = BAT; g.beginPath(); g.moveTo(x, y - 1); g.lineTo(tx, ty); g.lineTo(mx, my); g.lineTo(x + side * 3, y + 3); g.closePath(); g.fill();
-  g.strokeStyle = CYAN; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y - 1); g.lineTo(tx, ty); g.lineTo(mx, my); g.stroke();
+/** A filled polygon in colour `c` (or the outline / hit-flash tint, like px and ell). */
+function poly(pts: number[][], c: string): void {
+  g.fillStyle = tintColor() || c; g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (const p of pts.slice(1)) g.lineTo(p[0], p[1]); g.closePath(); g.fill();
+}
+/** A stroked path in colour `c` (tint-aware), `w` px wide. */
+function line(pts: number[][], c: string, w = 1): void {
+  g.strokeStyle = tintColor() || c; g.lineWidth = w; g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (const p of pts.slice(1)) g.lineTo(p[0], p[1]); g.stroke();
+}
+
+/** One bat wing from the shoulder (0, −1) toward `side`: `lift` −1 (down) to 1 (up), `back` sweeps it behind; a scalloped black membrane with a cold cyan leading edge. */
+function wing(side: number, lift: number, back: number): void {
+  const wx = side * 5 - back * 3, wy = -1 - lift * 6, tx = side * 11 - back * 5, ty = 1 - lift * 4;
+  poly([[0, -1], [wx, wy], [tx, ty], [side * 8 - back * 4, 3 - lift * 2], [side * 6 - back * 3, 1 - lift], [side * 4 - back * 2, 3 - lift], [side * 1, 2]], BAT);
+  line([[wx, wy], [tx, ty]], CYAN);
+  line([[0, -1], [wx, wy]], BAT_L);
 }
 
 /**
@@ -32,76 +42,75 @@ export function drawBat(e: Mon, sx: number, sy: number): void {
   const s = e.state, A = W.D.monsters.bat.attacks.bite;
   g.save(); g.translate(sx, sy); g.scale(e.face, 1);
   if (s === 'down' || (e.dead && e.z <= 0 && e.st > 0.4)) { // flat on the floor, wings spread
-    wing(0, -2, 1, -0.2, 0); wing(0, -2, -1, -0.2, 0); ell(0, -2, 4, 2, INK); px(2, -3, 1, 1, CYAN); g.restore(); return;
+    g.translate(0, -2); wing(1, -0.1, 0); wing(-1, -0.1, 0); ell(0, 0, 4, 2, INK); px(3, -1, 1, 1, CYAN); g.restore(); return;
   }
   const rot = s === 'air' ? -0.9 : s === 'getup' ? -0.4 : s === 'hurt' ? -0.35 : e.dead ? -1.2 : 0;
-  let dx = 0, dy = 0, flap = Math.sin(e.anim * 22), back = 0, open = false;
-  if (s === 'wind') { const k = clamp(e.st / A.wind, 0, 1); dx = -3 * k; dy = -3 * k; flap = 0.9; back = 0.5 * k; }
-  if (s === 'bite') { const k = clamp(e.st / (A.active ?? 0.1), 0, 1); dx = 6 + 6 * k; dy = 10; flap = -0.4; back = 1; open = true; }
+  let dx = 0, dy = 0, flap = 0.3 + 0.7 * Math.sin(e.anim * 22), back = 0, open = false;
+  if (s === 'wind') { const k = clamp(e.st / A.wind, 0, 1); dx = -3 * k; dy = -3 * k; flap = 0.9; back = 0.6 * k; }
+  if (s === 'bite') { const k = clamp(e.st / (A.active ?? 0.1), 0, 1); dx = 6 + 6 * k; dy = 10; flap = 0.5; back = 1.2; open = true; }
   if (s === 'recover') { const k = clamp(e.st / A.recover, 0, 1); dx = 12 * (1 - k); dy = 10 * (1 - k); }
   g.translate(dx, dy - 4); if (rot) g.rotate(rot);
-  wing(-1, -1, -1, flap, back);
+  if (s === 'bite') g.rotate(0.35); // nose down in the swoop
+  wing(-1, flap, back);
   // body and head with two pointed ears
-  ell(0, 0, 4.5, 3.2, INK); ell(0, -0.5, 3.5, 2.4, BAT); px(-2, 1, 3, 1, BAT_L);
+  ell(0, 0, 4, 3, INK); ell(0, -0.5, 3, 2.2, BAT); px(-2, 1, 3, 1, BAT_L);
   ell(4, -1.5, 2.6, 2.4, INK); px(3, -5, 1, 3, INK); px(5, -5, 1, 3, INK);
-  px(5, -2, 1, 1, CYAN); if (!e.dead) px(5, -2, 1, 1, CYAN_L);
+  px(5, -2, 1, 1, e.dead ? CYAN : CYAN_L);
   if (open) { px(5, 0, 2, 1, '#3a0d14'); px(5, 1, 1, 1, FANG); px(6, 1, 1, 1, FANG); }
-  // little hooked feet
-  px(-1, 3, 1, 1, BAT_L); px(1, 3, 1, 1, BAT_L);
-  wing(1, -1, 1, flap, back);
+  px(-1, 3, 1, 1, BAT_L); px(1, 3, 1, 1, BAT_L); // little hooked feet
+  wing(1, flap, back);
   g.restore();
 }
 
-/** Cold cyan light in the stone's cracks (docs/ART.md 石像鬼). */
-function cracks(x: number, y: number, k: number): void {
-  const a = g.globalAlpha; g.globalAlpha = a * (0.7 + 0.3 * k);
-  px(x + 3, y + 4, 1, 4, CYAN); px(x + 4, y + 7, 3, 1, CYAN); px(x + 10, y + 2, 1, 3, CYAN); px(x + 9, y + 5, 1, 2, CYAN); px(x + 6, y + 12, 4, 1, CYAN);
-  g.globalAlpha = a;
-}
-
 /**
- * 石像鬼: a crouched stone beast, folded stone wings raised over its back, two long horns sweeping forward from the head.
- * Claw: the front claw rakes forward. Horn: it lowers its head, scraping, then charges horn first with its wings swept back.
+ * 石像鬼: a stone beast crouched like the statue it was on a church eave: big haunch, folded stone wings raised over its
+ * back, a tail, two long horns curling back from the head, cracks glowing cold cyan. Claw: the front claw rakes forward.
+ * Horn: it drops its head until the horns point ahead, then charges horn first with the wings swept back.
  */
 export function drawGargoyle(e: Mon, sx: number, sy: number): void {
   const s = e.state, M = W.D.monsters.gargoyle, horn = e.mv === 'horn', A = horn ? M.attacks.horn : M.attacks.claw;
   g.save(); g.translate(sx, sy); g.scale(e.face, 1);
   const rot = knockRot(s) * 0.8; if (rot) { g.translate(0, -8); g.rotate(rot); g.translate(0, 8); }
-  const stride = s === 'walk' ? Math.sin(e.anim * 7) * 3 : 0, k = s === 'wind' ? clamp(e.st / A.wind, 0, 1) : 0;
-  let lean = 0, crouch = 0, head = 0, arm = 0, wingBack = 0;
-  if (s === 'wind' && !horn) { arm = -6 * k; lean = -2 * k; }
-  if (s === 'claw') { arm = 18; lean = 4; }
-  if (s === 'recover' && !horn) { arm = 10; lean = 2; }
-  if (s === 'wind' && horn) { head = 7 * k; lean = 3 * k; crouch = 4 * k; wingBack = k; }
-  if (s === 'lunge') { head = 8; lean = 6; crouch = 4; wingBack = 1.4; }
-  if (s === 'recover' && horn) { head = 6 * (1 - clamp(e.st / A.recover, 0, 1)); lean = head * 0.6; crouch = head * 0.4; }
-  if (s === 'hurt') lean = -3;
-  // back leg, wings (behind the body), body, front leg
-  px(-9 + stride * 0.4, -9, 6, 9, STONE_D); px(-11 + stride * 0.4, -2, 8, 2, STONE_DD);
-  const bx = -10 + lean, by = -26 + crouch;
-  g.fillStyle = STONE_D; g.beginPath(); // stone wings, folded and raised; swept flat behind in the charge
-  g.moveTo(bx + 4, by + 4); g.lineTo(bx - 6 - wingBack * 6, by - 8 + wingBack * 10); g.lineTo(bx - 2 - wingBack * 6, by - 2 + wingBack * 8);
-  g.lineTo(bx - 10 - wingBack * 4, by + 2 + wingBack * 6); g.lineTo(bx - 3, by + 8); g.lineTo(bx - 8 - wingBack * 2, by + 12 + wingBack * 2); g.lineTo(bx + 6, by + 12); g.closePath(); g.fill();
-  px(bx - 5 - wingBack * 6, by - 7 + wingBack * 10, 2, 2, STONE_L);
-  // hunched torso
-  ell(bx + 10, by + 12, 11, 10, STONE_DD); ell(bx + 10, by + 11, 10, 9, STONE); ell(bx + 8, by + 6, 6, 3, STONE_L);
-  cracks(bx + 3, by + 4, s === 'lunge' || s === 'wind' ? 1 : 0);
-  px(3 - stride * 0.4, -10, 7, 10, STONE); px(2 - stride * 0.4, -2, 10, 2, STONE_D); px(9 - stride * 0.4, -2, 2, 2, STONE_L); // front leg and toe claws
-  // head (lowered for the horn) with long horns sweeping forward
-  const hx = bx + 16 + head * 0.7, hy = by - 4 + head;
-  px(hx, hy, 9, 8, STONE_D); px(hx + 1, hy, 7, 2, STONE_L); px(hx + 7, hy + 4, 4, 3, STONE_D);
-  px(hx + 5, hy + 2, 2, 2, INK); px(hx + 6, hy + 2, 1, 1, CYAN);
-  px(hx + 7, hy + 6, 3, 1, FANG);
-  g.strokeStyle = STONE_L; g.lineWidth = 2; g.beginPath(); // the horns: up and over, then forward (straight ahead in the charge)
-  const tip = head > 4 ? [hx + 22, hy + 2] : [hx + 14, hy - 8];
-  g.moveTo(hx + 2, hy + 1); g.quadraticCurveTo(hx + 4, hy - 8, tip[0], tip[1]); g.stroke();
-  g.strokeStyle = STONE; g.beginPath(); g.moveTo(hx + 1, hy + 2); g.quadraticCurveTo(hx, hy - 7, tip[0] - 5, tip[1] - 2); g.stroke();
+  const stride = s === 'walk' ? Math.sin(e.anim * 7) * 2 : 0, k = s === 'wind' ? clamp(e.st / A.wind, 0, 1) : 0;
+  let lean = 0, crouch = 0, nod = 0, arm = 0, wb = 0;
+  if (s === 'wind' && !horn) { arm = -5 * k; lean = -2 * k; }
+  if (s === 'claw') { arm = 22; lean = 4; }
+  if (s === 'recover' && !horn) { arm = 12; lean = 2; }
+  if (s === 'wind' && horn) { nod = 1.1 * k; lean = 3 * k; crouch = 4 * k; wb = 0.8 * k; }
+  if (s === 'lunge') { nod = 1.15; lean = 5; crouch = 4; wb = 1.2; }
+  if (s === 'recover' && horn) { const r = 1 - clamp(e.st / A.recover, 0, 1); nod = 1.1 * r; lean = 3 * r; crouch = 3 * r; wb = 0.8 * r; }
+  if (s === 'hurt') { lean = -3; nod = -0.3; }
+  // tail with an arrow tip
+  line([[-8, -7], [-14, -4], [-18, -6]], STONE_D, 2); poly([[-17, -9], [-22, -6], [-17, -4]], STONE_D);
+  // the far hind leg
+  px(-7 + stride, -8, 5, 8, STONE_DD); px(-8 + stride, -2, 7, 2, STONE_DD);
+  // stone wings, folded and raised behind the shoulders; swept back for the charge
+  g.save(); g.translate(lean - 3, -22 + crouch); g.rotate(-wb);
+  poly([[0, 0], [-5, -15], [-9, -12], [-13, -6], [-11, -3], [-15, 2], [-9, 1], [-7, 6], [2, 4]], STONE_D);
+  line([[0, 0], [-5, -15]], STONE_L); line([[-1, 0], [-11, -3]], STONE); line([[-1, 1], [-9, 1]], STONE);
+  px(-6, -8, 1, 3, CYAN); px(-7, -6, 2, 1, CYAN); // a crack in the wing
+  g.restore();
+  // haunch, torso, the near front leg
+  ell(-4, -8, 7, 7, STONE_D); ell(-4, -9, 6, 6, STONE);
+  const bx = lean * 0.6, by = -16 + crouch;
+  ell(bx, by, 9, 8, STONE_DD); ell(bx, by - 1, 8, 7, STONE); ell(bx - 2, by - 5, 5, 2, STONE_L);
+  // cold cyan in the cracks (brighter while it winds up and charges)
+  const a0 = g.globalAlpha; g.globalAlpha = a0 * (s === 'wind' || s === 'lunge' ? 1 : 0.8);
+  px(bx - 4, by - 3, 1, 4, CYAN); px(bx - 3, by, 3, 1, CYAN); px(bx + 3, by - 4, 1, 3, CYAN); px(bx + 2, by - 1, 1, 2, CYAN); px(bx - 2, by + 4, 4, 1, CYAN); px(-6, -9, 1, 3, CYAN);
+  g.globalAlpha = a0;
+  px(4 - stride, -10, 4, 10, STONE); px(3 - stride, -2, 8, 2, STONE_D); px(9 - stride, -2, 2, 1, STONE_L); px(9 - stride, -1, 1, 1, STONE_L);
+  // head on the neck: drops (nods) for the horn charge
+  g.save(); g.translate(bx + 6 + nod * 3, by - 6 + nod * 5); g.rotate(nod);
+  line([[0, -6], [-3, -12], [-1, -16], [3, -18]], STONE_D, 2); // the far horn
+  px(-1, -7, 9, 7, STONE_D); px(0, -7, 7, 2, STONE_L); px(6, -5, 5, 4, STONE); px(7, -1, 4, 2, STONE_D);
+  px(8, 0, 1, 1, FANG); px(10, 0, 1, 1, FANG); px(4, -5, 2, 1, INK); px(5, -5, 1, 1, CYAN);
+  line([[1, -6], [-2, -12], [0, -16], [5, -18]], STONE_L, 2); // the near horn: up, back and curling forward at the tip
+  g.restore();
   // the front arm and its stone claw
-  const ax = bx + 15, ay = by + 10;
-  px(ax, ay, 4 + Math.max(0, arm), 4, STONE_D);
-  const cx = ax + 4 + arm, cy = ay + (arm > 8 ? 1 : 3);
-  px(cx, cy - 1, 4, 5, STONE); px(cx + 4, cy - 2, 3, 1, STONE_L); px(cx + 4, cy + 1, 4, 1, STONE_L); px(cx + 4, cy + 3, 3, 1, STONE_L);
-  if (s === 'claw') { const a = g.globalAlpha; g.globalAlpha = a * 0.5; px(cx + 6, cy - 6, 2, 12, STONE_L); g.globalAlpha = a; }
+  const ax = bx + 4, ay = by + 1, cx = ax + 4 + arm, cy = ay + (arm > 8 ? 0 : 4);
+  line([[ax, ay], [cx, cy]], STONE_D, 3);
+  px(cx - 1, cy - 2, 4, 4, STONE); px(cx + 3, cy - 3, 3, 1, STONE_L); px(cx + 3, cy - 1, 4, 1, STONE_L); px(cx + 3, cy + 1, 3, 1, STONE_L);
+  if (s === 'claw') { g.globalAlpha = a0 * 0.45; px(cx + 6, cy - 7, 2, 12, STONE_L); g.globalAlpha = a0; }
   g.restore();
 }
 
@@ -129,7 +138,7 @@ function shield(x: number, y: number): void {
 /** A spear held level: wooden shaft from `x0` to `x1`, an iron head at the front. */
 function spear(x0: number, x1: number, y: number): void {
   px(x0, y, x1 - x0, 2, SHAFT); px(x0, y, x1 - x0, 1, SHAFT_L);
-  g.fillStyle = IRON; g.beginPath(); g.moveTo(x1, y - 2); g.lineTo(x1 + 7, y + 1); g.lineTo(x1, y + 4); g.closePath(); g.fill();
+  poly([[x1, y - 2], [x1 + 7, y + 1], [x1, y + 4]], IRON);
   px(x1, y, 1, 2, IRON_D); px(x1 - 2, y - 1, 2, 4, GOLD_D);
 }
 
