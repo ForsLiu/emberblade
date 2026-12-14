@@ -9,6 +9,7 @@ import { drawBeam } from './harold';
 import { bossMove, bossWarning } from '../logic/boss';
 import { drawSlamCrack } from './clockGolem';
 import { drawHornBand } from './mobs4';
+import { drawChainBand, drawInk } from './mobs6';
 
 function ellipse(z: Ellipse, cam: number, fill: number, line: number, width = 1): void {
   g.beginPath(); g.ellipse(z.x - cam, z.y, z.rx, z.ry, 0, 0, Math.PI * 2);
@@ -23,8 +24,9 @@ function aimLine(L: Lane, cam: number, k: number): void {
 
 /** Bomb blast areas (thrown: from release; slammed: from the wind-up start; until they go off), 火枪劫匪 aim lines (from the aim to the bullet's end), a boss's charge aim line (`dash`), a cart's strip (`roller`: from the wind-up until the cart hits the wall), a beam's strip (`beam`: red while aimed, the cold cyan beam while it fires), shock-ring reach (`ring`) and ground spots (`marks`). */
 export function drawWarnings(cam: number): void {
+  for (const p of W.projs) if (p.k === 'bomb' && p.pool) drawInk(p, cam); // 夜魇's ink pool (BACKLOG 110) wells up under its marked circle
   for (const p of W.projs) if (p.k === 'bomb') { const k = clamp(p.t / p.T, 0, 1); ellipse(blastZone(p.tx, p.ty, p.A), cam, 0.3 + 0.15 * k, 0.7 + 0.3 * k); }
-  for (const p of W.projs) if (p.k === 'shot' || p.k === 'cart') aimLine(p.lane, cam, 1);
+  for (const p of W.projs) if (p.k === 'shot' || p.k === 'cart' || p.k === 'chain' && !p.hitHero) aimLine(p.lane, cam, 1);
   // 时之残影's 倒放 (BACKLOG 108): the first strike's box stays on the floor until the same spot is struck again
   for (const p of W.projs) if (p.k === 'rewind') { aimLine(p.lane, cam, clamp(p.t / p.T, 0, 1)); g.globalAlpha = 0.8; g.strokeStyle = RED; g.lineWidth = 1; g.strokeRect(p.lane.x0 - cam + 0.5, p.lane.y - p.lane.depth + 0.5, p.lane.x1 - p.lane.x0 - 1, p.lane.depth * 2 - 1); g.globalAlpha = 1; }
   for (const e of W.ents) {
@@ -34,6 +36,7 @@ export function drawWarnings(cam: number): void {
     if (e.kind === 'imp' && e.state === 'smash' && !e.hitDone && !e.dead) { const A = W.D.monsters.imp.attacks.smash; ellipse(blastZone(smashX(e, A), e.y, A), cam, 0.3, 0.7); }
     if (e.kind === 'golem') drawSlamCrack(e, cam);
     if (e.kind === 'gargoyle') drawHornBand(e, cam); // 石像鬼's horn charge: the aim band from the start of the wind-up
+    if (e.kind === 'inquisitor') drawChainBand(e, cam); // 审判官's chain: the aim band from the start of the wind-up
     if (e.kind !== 'boss') continue;
     const w = bossWarning(e), blink = Math.floor(e.st * 10) % 2 === 0;
     if (w && 'lane' in w && w.fire) drawBeam(w.lane, cam, e.st, bossMove(e)?.col);

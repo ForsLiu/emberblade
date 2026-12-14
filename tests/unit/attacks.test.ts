@@ -52,6 +52,7 @@ describe('attack data (BACKLOG 19)', () => {
       'clock.drill:melee', 'golem.slam:sweep', 'golem.rock:projectile',
       'bat.bite:melee', 'gargoyle.claw:melee', 'gargoyle.horn:line', 'guard.spear:melee', 'guard.shove:melee',
       'construct.orb:projectile', 'construct.punch:melee', 'echo.rewind:melee',
+      'inquisitor.chain:line', 'inquisitor.mace:melee', 'wraith.claw:sweep', 'wraith.pool:area',
       'hawk.sweep:sweep', 'hawk.thrust:melee', 'hawk.spin:sweep', 'hawk.fog:area',
       'buck.maul:sweep', 'buck.keg:projectile', 'buck.bigkeg:screen', 'buck.kegs3:projectile',
       'harold.punch:melee', 'harold.beam:line', 'harold.bars:area', 'harold.ring:screen',

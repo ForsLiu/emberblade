@@ -22,6 +22,8 @@ const FILES = [
   'src/render/mobs5.ts', 'src/logic/mobs5.ts',
   // 赛勒斯 and his 倒转 (BACKLOG 109)
   'src/render/cyrus.ts', 'src/logic/rewind.ts',
+  // part three (BACKLOG 110)
+  'src/render/mobs6.ts', 'src/logic/mobs6.ts',
 ];
 const BANNED = ['#ffd27a', '#ffd23f'];
 const STAR = ['#ffd36b', '#fff6d8'];

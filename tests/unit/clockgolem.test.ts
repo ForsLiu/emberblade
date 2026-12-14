@@ -29,11 +29,11 @@ function mon(kind: MonKind, x: number, y = 222): Mon { const m = makeMon(kind, x
 const LIGHT = { mult: 1, knock: 60, stun: 0.3 }, LIFT = { mult: 1, knock: 60, lift: 200, stun: 0.3 }, HEAVY = { mult: 1, knock: 60, stun: 0.3, heavy: true };
 
 describe('data (BACKLOG 32, SPEC M2 新小怪)', () => {
-  it('names and bodies from docs/ART.md; only the golem is an elite, armored in its wind-up and attack', () => {
+  it('names and bodies from docs/ART.md; the golem is the M2 elite, armored in its wind-up and attack', () => {
     const M = DEFAULT_DATA.monsters;
     expect([M.clock.name, M.golem.name]).toEqual(['失控发条兵', '星骸魔像']);
     expect([M.clock.body, M.golem.body]).toEqual([[18, 30], [32, 48]]);
-    expect(Object.entries(M).filter(([, m]) => m.elite).map(([k]) => k)).toEqual(['golem']);
+    expect(Object.entries(M).filter(([, m]) => m.elite).map(([k]) => k)).toEqual(['golem', 'wraith']); // 夜魇 (BACKLOG 110): mobs6.test.ts
     expect(M.golem.armor).toEqual(['wind', 'act']);
     expect([M.golem.brkStun, M.golem.brkCd, M.golem.lm]).toEqual([0.6, 4, 0.6]);
     expect(M.clock.armor).toBeUndefined();

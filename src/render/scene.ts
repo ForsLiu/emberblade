@@ -35,6 +35,7 @@ import { drawPickRing, drawTrainBG, drawTrainSign } from './train';
 import { gateLook } from '../logic/gate';
 import { flyLift } from '../logic/fx';
 import { drawOrb } from './mobs5';
+import { drawChain } from './mobs6';
 import { ui } from '../ui/uiState';
 
 function drawEnt(e: Actor, cam: number): void {
@@ -71,6 +72,8 @@ function drawProj(p: Proj, cam: number): void {
   else if (p.k === 'shot') { const sy = p.y - 21; px(p.vx > 0 ? sx - 10 : sx, sy, 10, 1, '#ffb347'); px(sx - 1, sy - 1, 2, 2, LAMP_ORANGE); }
   else if (p.k === 'cart') drawCartProj(p, sx);
   else if (p.k === 'orb') drawOrb(p, sx);
+  else if (p.k === 'chain') drawChain(p, cam);
+  else if (p.k === 'bomb' && p.pool) { /* 夜魇's ink pool: drawn on the floor with the warnings (render/mobs6.ts drawInk) */ }
   else if (p.k === 'bomb' && p.ball) drawBall(p, sx, Math.round(p.y - p.z));
   else if (p.k === 'bomb' && p.keg) drawKeg(p, sx, Math.round(p.y - p.z));
   else if (p.k === 'bomb' && p.rock) drawRock(p, sx, Math.round(p.y - p.z));
