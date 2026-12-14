@@ -32,6 +32,8 @@ export const walkCfg = {
   jumpRate: 0.012, skillRate: 0.02,
   /** How far it walks off a boss holding out its hand (雷纳德, BACKLOG 107) when it holds back (px). */
   holdOff: 200,
+  /** How far beyond an orb's radius it steps out of the orb's row (赛勒斯's 星弹, BACKLOG 109; px). */
+  orbMargin: 6,
 };
 
 const FREE = ['idle', 'walk', 'run'];
@@ -102,6 +104,9 @@ function attack(h: Hero, t: Mon): void {
   // a ranged branch skill on the way in (剑圣, SPEC M3 10.), when already facing the target in its row; not 拔刀术 at a boss:
   // the dash carries the hero past it, out of reach of the next wind-up (BACKLOG 49b: 剑圣 freed 芬恩 and 莉拉 7/20, now 16/20)
   if (FREE.includes(h.state) && h.face === dir && Math.abs(dy) < DEPTH) { const bk = rangedPick(h); if (bk && !(bk === 'draw' && t.kind === 'boss')) { act(bk, dir); return; } }
+  // a boss that shoots along its row (赛勒斯's 星弹, BACKLOG 109): walk in off that row, line up only once inside its shortest range
+  const off = t.kind === 'boss' ? offRow(t, adx) : 0;
+  if (off) { steer(dx, dy + off, adx > 120); return; }
   if (adx > 120) { steer(dx, dy, true); if (Math.abs(dy) < DEPTH && adx < 150) act('atk', dir); return; }
   if (adx > REACH - 10 || Math.abs(dy) > DEPTH - 4) { steer(dx - dir * (REACH - 16), dy); if (adx < REACH && Math.abs(dy) < DEPTH) inp.held.atk = true; return; }
   if (FREE.includes(h.state) && h.face !== dir) inp.ax = dir;
@@ -127,6 +132,30 @@ function throwInside(b: Mon): number {
   return r;
 }
 
+/**
+ * 赛勒斯's 星弹 (BACKLOG 109): it flies along the row he stands in. While one is wound up, or flies toward the hero, the
+ * bot steps out of that row (up or down, whichever side the hero is already on, if there is room) by the orb's radius
+ * and a margin, like a player sidestepping it; true while it does.
+ */
+function offRow(b: Mon, adx: number): number {
+  const O = Object.values(W.D.bosses[b.bid]?.attacks ?? {}).find((A) => A.do === 'orb');
+  if (!O || adx < (O.minReach ?? 0) - walkCfg.orbMargin) return 0;
+  const need = (O.radius ?? 0) + walkCfg.orbMargin + 2, h = W.hero!;
+  return (h.y <= b.y && b.y - need > ROOM.top + 1) || b.y + need >= ROOM.bot - 1 ? -need : need;
+}
+
+function orbDodge(h: Hero, b: Mon): boolean {
+  const A = bossMove(b);
+  let row: number | null = null, r = 0;
+  if (b.state === 'wind' && A?.do === 'orb') { row = b.y; r = A.radius ?? 0; }
+  for (const p of W.projs) if (p.k === 'orb' && !p.dead && sign(h.x - p.x) === sign(p.vx)) { row = p.y; r = p.A.radius ?? 0; }
+  const need = r + walkCfg.orbMargin;
+  if (row === null || Math.abs(h.y - row) >= need) return false;
+  const upOk = row - need > ROOM.top + 1, downOk = row + need < ROOM.bot - 1, up = (h.y < row && upOk) || !downOk;
+  steer(0, (up ? row - need - 2 : row + need + 2) - h.y);
+  return true;
+}
+
 function fightBoss(h: Hero, b: Mon, story: boolean): void {
   const dx = b.x - h.x, dy = b.y - h.y, adx = Math.abs(dx), dir = sign(dx) || h.face;
   // a boss waiting seated at its table (鲍尔, BACKLOG 34) only fights once struck: walk up and strike it
@@ -139,6 +168,7 @@ function fightBoss(h: Hero, b: Mon, story: boolean): void {
     if (Math.abs(d) < walkCfg.holdOff) steer((wall ? -dir : dir) * 100, 0, true);
     return;
   }
+  if (orbDodge(h, b)) return; // 星弹 (BACKLOG 109)
   const open = ['recover', 'flinch', 'interrupted'].includes(b.state);
   if (b.state === 'idle' && mem.lastBossState === 'recover' && adx < REACH + 20) mem.greedy = random() < walkCfg.greed;
   if (b.state === 'wind' || b.state === 'act') mem.greedy = mem.greedy && b.state === 'wind' && mem.wind === b;
