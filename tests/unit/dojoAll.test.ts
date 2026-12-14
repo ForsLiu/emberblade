@@ -1,0 +1,96 @@
+// BACKLOG 100 (SPEC M3.6 验收 “修炼场”): with 学会全部技能 each branch's ten skills (the four common ones, its two basic ones,
+// its signature skill and its three chapter-2 skills) are on the bar laid out by 整理, and each casts from its key; the
+// other branches' four basic skills are in the skill page, and one dragged onto a slot casts from that key too; after
+// the branch's own 修炼场 sequence (data/dojo.json `seq`) the stats have a row for every skill of it.
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { STEP } from '../../src/logic/consts';
+import { BRANCH_IDS, clone, DEFAULT_DATA, type BranchId, type SkillKey } from '../../src/logic/data';
+import { game, W, save, newSave, hooks } from '../../src/logic/state';
+import { inp, keys, press } from '../../src/logic/input';
+import { startDojo, tick } from '../../src/logic/flow';
+import { fixSeed } from '../../src/logic/rng';
+import { setBranch, skillSpec } from '../../src/logic/branch';
+import { endDojo, setHeroLv, setHeroSw } from '../../src/logic/dojo';
+import { barNow, dropSkill, keyAction, tidyLayout } from '../../src/logic/skillbar';
+import { knows, learned } from '../../src/logic/absorb';
+import { chargeNow } from '../../src/logic/draw';
+import { swapOpen } from '../../src/logic/swap';
+import { startRun } from '../../src/logic/dojoRun';
+import { runStats } from '../../src/logic/stats';
+import type { DojoStats } from '../../src/logic/dojoStats';
+
+const S = DEFAULT_DATA.skills, B = DEFAULT_DATA.skillbar;
+const seqOf = (b: BranchId): string[] => (DEFAULT_DATA.dojo.seq as Record<string, string>)[b].split(',').map((x) => x.trim());
+/** Branch `b`'s ten skills in the default order: the four common ones, then its own (basic, signature, chapter 2). */
+const tenOf = (b: BranchId): SkillKey[] => B.order.filter((k) => S[k].school === 'common' || S[k].school === b);
+/** The other branches' basic skills (a level's or a star core's): kept in the skill page. */
+const othersBasic = (b: BranchId): SkillKey[] => B.order.filter((k) => S[k].school !== 'common' && S[k].school !== b && ('level' in S[k].from || 'core' in S[k].from));
+
+function fresh(b: BranchId): void {
+  endDojo();
+  W.D = clone(DEFAULT_DATA);
+  Object.assign(save, newSave(), { started: true, cleared: 5, lv: 20, branch: b });
+  Object.assign(game, { god: true, slowmo: false, frozen: false, stepN: 0, freeSkills: false, showBoxes: false, dungeon: 0 });
+  for (const k in inp.held) inp.held[k] = false;
+  for (const k in keys) keys[k] = false;
+  inp.ax = 0; inp.ay = 0; inp.run = false; inp.buf = null;
+  hooks.writeSave = () => {};
+  fixSeed(100); startDojo('town', true); setBranch(b);
+}
+beforeEach(() => fresh('blood'));
+afterEach(() => { endDojo(); fixSeed(null); });
+
+/** Presses the key of slot `i` as ui/controls.ts does (full MP, no cooldowns); what it started (a move, a charge, 换剑's panel). */
+function slot(i: number): string | null {
+  const h = W.hero!; h.mp = h.maxMp; for (const k in h.cds) h.cds[k] = 0; h.state = 'idle'; h.move = null; h.mkey = null; h.face = 1;
+  const a = keyAction(B.keys[i][0]); if (a) press(a); tick(STEP);
+  const got = h.mkey ?? chargeNow()?.k ?? (swapOpen() ? 'swap' : null);
+  if (swapOpen()) press('swap'); // shut the panel again
+  for (let i2 = 0; i2 < 120 && (h.mkey || chargeNow() || swapOpen()); i2++) tick(STEP); // play it out
+  return got;
+}
+
+describe('修炼场, 学会全部技能 (SPEC M3.6 验收)', () => {
+  for (const b of BRANCH_IDS) {
+    it(`${b}: the ten skills on the bar by 整理, each casts from its key; the other branches' basic ones in the skill page`, () => {
+      fresh(b);
+      const ten = tenOf(b);
+      expect(ten).toHaveLength(10);
+      expect(ten.filter((k) => S[k].school === b).map((k) => ('level' in S[k].from || 'core' in S[k].from ? 'basic' : 'master' in S[k].from ? 'sig' : 'ch2')).sort())
+        .toEqual(['basic', 'basic', 'ch2', 'ch2', 'ch2', 'sig']);
+      expect(DEFAULT_DATA.branches[b].sig).toBe(ten.find((k) => 'master' in S[k].from));
+      expect(save.bar).toEqual([...ten, ...Array(4).fill(null)]); expect(barNow()).toEqual(tidyLayout());
+      // each one casts from its slot's key (降灵 takes the circle laid by the 冰魂阵 before it: 冰魂阵 is cast first)
+      if (b === 'rune') expect(slot(ten.indexOf('iceCircle'))).toBe('iceCircle');
+      ten.forEach((k, i) => expect(slot(i), `${k} on ${B.labels[i]}`).toBe(k));
+      // the other branches' four basic ones: learned (学会全部技能 and the levels), not on the bar, not cast
+      const others = othersBasic(b);
+      expect(others).toHaveLength(4);
+      for (const k of others) { expect(learned(k), k).toBe(true); expect(knows(k), k).toBe(true); expect(save.bar, k).not.toContain(k); }
+      // one dragged onto an empty slot (T) casts from it; another dragged over one of the ten (Ctrl) casts there and the
+      // skill it pushed off goes to the skill page
+      const T = B.labels.indexOf('T'), C = B.labels.indexOf('Ctrl'), [o1, o2] = others;
+      expect(dropSkill(o1, -1, T)).toBe(true); expect(slot(T), `${o1} on T`).toBe(o1);
+      expect(dropSkill(o2, -1, C)).toBe(true); expect(slot(C), `${o2} on Ctrl`).toBe(o2);
+      expect(barNow().filter(Boolean)).toHaveLength(12);
+    });
+
+    it(`${b}: after its 修炼场 sequence the stats have a row for every skill of it`, () => {
+      fresh(b); setHeroLv(DEFAULT_DATA.dojo.seqLv); setHeroSw({ noCd: false, infMp: true });
+      const seq = seqOf(b), ids = [...new Set(seq.map((s) => s.split(':')[0]).filter((s): s is SkillKey => s in S))];
+      expect(ids.length).toBeGreaterThanOrEqual(10);
+      let out: DojoStats | null = null;
+      startRun({ seq, seconds: 60, post: 'boss' }, (s) => { out = s; });
+      for (let i = 0; i < 60 * 6 * 60 && !out; i++) tick(STEP); // the 修炼场 clock stops in hit-stop: as pace.test, room to spare
+      expect(out).not.toBeNull();
+      const used = runStats().moves;
+      for (const k of ids) {
+        // every skill was cast (降灵, 换剑 too); every one that hurts has a damage row in the 修炼场 stats
+        expect(used[k]?.uses ?? 0, `${b}: ${k} cast`).toBeGreaterThan(0);
+        if (skillSpec(k)!.ways.length) expect(out!.moves[k]?.dmg ?? 0, `${b}: ${k} damage row`).toBeGreaterThan(0);
+        else expect(out!.moves[k], `${b}: ${k} deals none`).toBeUndefined();
+      }
+      expect(out!.moves.atk1?.hits ?? 0).toBeGreaterThan(0);
+    });
+  }
+});
