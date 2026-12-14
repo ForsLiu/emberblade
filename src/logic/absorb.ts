@@ -79,8 +79,12 @@ function begin(a: Absorb, h: Hero): void {
   h.vx = 0; h.vy = 0; h.jvx = 0; h.jvy = 0;
 }
 
-/** The training post: stands `gap` px in front of the hero (inside the room, clear of the door). */
+/**
+ * The training post: stands `gap` px in front of the hero (inside the room, clear of the door). One post a room (BACKLOG
+ * 103): the star core's takes the place of the door's one (logic/learn.ts trialPost), which goes in a puff of dust.
+ */
 function spawnDummy(h: Hero, make: (x: number, y: number) => Mon): void {
+  for (let i = W.ents.length - 1; i >= 0; i--) { const m = W.ents[i]; if (m.kind === 'dummy' && !m.dead) { dust(m.x, m.y, 8); W.ents.splice(i, 1); if (game.focus === m) game.focus = null; } }
   const x = clamp(h.x + h.face * W.D.absorb.dummy.gap, 60, ROOM.w - 120), e = make(x, h.y);
   e.face = x > h.x ? -1 : 1; W.ents.push(e); dust(x, h.y, 12);
 }

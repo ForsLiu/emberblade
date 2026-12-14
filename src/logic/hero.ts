@@ -19,6 +19,7 @@ import { isSkillKey, skillSpec } from './branch';
 import { bloodSlash, bloodTick, healHits, payHp } from './blood';
 import { bigMove, bigOf, cdOf, clockRate, heroSpeeds, rangeK, topRate, type Speeds } from './pace';
 import { runeMove } from './rune';
+import { walkVx } from './wheel';
 import { saintCast, saintTick, weaponMove, type WeaponMove } from './saint';
 import { closeSwap, openSwap, swapOpen } from './swap';
 import { trainCast, trialCd, trialFree } from './train';
@@ -116,9 +117,9 @@ function runMove(e: Hero, dt: number): void {
     if (own) { e.vx = v; e.xDone = true; }
   }
 }
-/** A move that walks (旋刃, data `move`) goes and turns the way held; any other bleeds off its depth speed. */
+/** A move that walks (旋刃, 流光连斩: data `move`, logic/wheel.ts walkVx) goes and turns the way held (unless `lockFace`); any other bleeds off its depth speed. */
 function walkIn(e: Hero, d: MoveSpec): void {
-  if (d.move) { e.vx = inp.ax * d.move; e.vy = inp.ay * d.move * 0.7; if (inp.ax) e.face = inp.ax > 0 ? 1 : -1; }
+  if (d.move) { e.vx = walkVx(e, d, inp.ax); e.vy = inp.ay * d.move * 0.7; if (inp.ax && !d.lockFace) e.face = inp.ax > 0 ? 1 : -1; }
   else if (walking(d)) { const k = walkK(heroSpeeds()) * (d as WeaponMove).walk! / W.D.hero.walk; e.vx = inp.ax * W.D.hero.walk * k; e.vy = inp.ay * W.D.hero.depthWalk * k; } // 双刀 walks as it swings, the way it faces (BACKLOG 92)
   else e.vy *= 0.7;
 }

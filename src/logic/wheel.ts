@@ -77,3 +77,17 @@ export function multiFx(h: Hero, r: number): void {
   arcFx(h.x + h.face * 8, h.y, h.z + 22, h.face, r * 0.8, -1.1 * a, 0.9 * a, STAR, 0.14, 3);
   if (turnsOf(h)) arcFx(h.x + h.face * 10, h.y, h.z + 20, h.face, r * 0.6, 0.9 * a, -1.1 * a, STAR, 0.12, 2);
 }
+
+/**
+ * The floor speed along x of a move that walks (data `move`) with `ax` held. With `lockFace` (流光连斩, BACKLOG 103) the hero
+ * keeps facing the way it was cast: held backward it backs off at `backSpeed` × `move`; held forward it stops while an
+ * enemy (not a prop) stands within `stopNear` px in front, so it cuts what is there instead of walking through it.
+ */
+export function walkVx(e: Hero, d: MoveSpec, ax: number): number {
+  const v = ax * (d.move ?? 0); if (!d.lockFace || !ax) return v;
+  if (Math.sign(ax) !== e.face) return v * (d.backSpeed ?? 1);
+  return d.stopNear !== undefined && blockedAhead(e, d.stopNear, d.multi?.box[2] ?? 16) ? 0 : v;
+}
+/** An enemy whose near edge is at most `gap` px in front of the hero (within `depth` px across). */
+const blockedAhead = (e: Hero, gap: number, depth: number): boolean =>
+  W.ents.some((m) => !m.dead && m.kind !== 'prop' && Math.abs(m.y - e.y) <= depth && (m.x - e.x) * e.face >= 0 && (m.x - e.x) * e.face - m.w / 2 <= gap);

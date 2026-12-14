@@ -59,7 +59,8 @@ export function startBot(page: Page): Promise<void> {
       }
       window.__seen.rooms = Math.max(window.__seen.rooms, g.room + 1);
       window.__seen.maxCombo = Math.max(window.__seen.maxCombo, g.combo);
-      const alive = E.ents.filter((e: any) => !e.dead && e.state !== 'spawn');
+      // a training post or a story prop is not an enemy (logic/bot.ts skips them the same way, consts.inert)
+      const alive = E.ents.filter((e: any) => !e.dead && e.state !== 'spawn' && e.kind !== 'dummy' && e.kind !== 'prop');
       if (!alive.length) {
         E.inp.held.atk = false;
         if (g.doorOpen && ['idle', 'walk', 'run'].includes(h.state)) h.x = 1040 - 50;

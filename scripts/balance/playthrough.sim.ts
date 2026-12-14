@@ -175,12 +175,17 @@ function checkReplays(res: Result): void {
   const top = sources(rp), tot = top.reduce((a, x) => a + x[1], 0);
   console.log(`伤害来源：${top.slice(0, 6).map(([n, v]) => `${n} ${pct(v / tot)}`).join('，')}`);
   expect.soft(rp.length, `${B.name}: every seed picks and replays both dungeons`).toBe(seeds.length * REPLAY.length);
+  // 血怒 over both replays together (BACKLOG 103, Q101 1.): the second 发条矿场 is short and spends little time below half HP
+  if (b === 'blood') {
+    const rage = rp.reduce((a, r) => a + r.branch.rageDmg, 0) / Math.max(1, rp.reduce((a, r) => a + r.dmgDealt, 0));
+    console.log(`血怒里的伤害（两座合计）：${pct(rage)}`);
+    expect.soft(rage, `${B.name}: damage in 血怒 ≥ 15% over both replays`).toBeGreaterThanOrEqual(0.15);
+  }
   for (const d of REPLAY) {
     const rs = rp.filter((r) => r.d === d), name = `${B.name} ${DEFAULT_DATA.dungeons[d].name}`;
     expect.soft(avgOf(rs, own), `${name}: this branch's skills ≥ 20% of the damage`).toBeGreaterThanOrEqual(0.2);
     if (b === 'blood') {
       expect.soft(avgOf(rs, (r) => r.branch.hpSpent / r.maxHp), `${name}: HP paid ≥ 1 × max HP`).toBeGreaterThanOrEqual(1);
-      expect.soft(avgOf(rs, (r) => r.branch.rageDmg / Math.max(1, r.dmgDealt)), `${name}: damage in 血怒 ≥ 15%`).toBeGreaterThanOrEqual(0.15);
     }
     if (b === 'rune') {
       expect.soft(avgOf(rs, (r) => r.branch.circles), `${name}: ≥ 8 circles`).toBeGreaterThanOrEqual(8);
