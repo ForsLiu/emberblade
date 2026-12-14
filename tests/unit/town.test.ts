@@ -77,7 +77,8 @@ describe('townView: guide line (docs/STORY.md 落星镇指路)', () => {
     ['old save: chapter over, no master yet, Lv 20', () => { save.cleared = 5; save.finished = true; save.lv = 20; }, 'town.pick', 'mag'],
     ['灰烬林 cleared', () => { save.cleared = 3; save.branch = 'blood'; }, 'town.d3', 'mag'],
     ['发条矿场 cleared', () => { save.cleared = 4; save.branch = 'rune'; }, 'town.d4', 'pip'],
-    ['chapter over', () => { save.cleared = 5; save.finished = true; save.branch = 'saint'; }, 'town.done', 'mag'],
+    // chapter over with a master: 王道关 next (BACKLOG 107 puts it in the data; town.done comes back once chapter 2 is beaten)
+    ['chapter over', () => { save.cleared = 5; save.finished = true; save.branch = 'saint'; }, 'town.ch2', 'mag'],
   ];
   for (const [name, set, key, who] of cases) it(`${name}: ${key} over ${who}`, () => {
     set();

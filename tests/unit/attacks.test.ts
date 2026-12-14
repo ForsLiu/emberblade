@@ -53,13 +53,14 @@ describe('attack data (BACKLOG 19)', () => {
       'harold.punch:melee', 'harold.beam:line', 'harold.bars:area', 'harold.ring:screen',
       'foreman.stamp:sweep', 'foreman.cart:line', 'foreman.steam:sweep',
       'baul.volley:projectile', 'baul.ram:line', 'baul.barrage:screen',
+      'reynard.shove:melee', 'reynard.charge:line', 'reynard.lamp:line', 'reynard.wall:line',
       'dojo.mob:melee', 'dojo.elite:melee', 'dojo.boss:sweep',
     ]);
   });
 
   it('every boss move has an executor (logic/boss.ts EXEC) and each dungeon names a boss in data/bosses.json', () => {
     for (const [id, name, a] of bossMoves()) expect(EXEC[a.do], `${id}.${name}: do ${a.do}`).toBeDefined();
-    expect(DEFAULT_DATA.dungeons.map((d) => d.boss)).toEqual(['hawk', 'buck', 'harold', 'foreman', 'baul']);
+    expect(DEFAULT_DATA.dungeons.map((d) => d.boss)).toEqual(['hawk', 'buck', 'harold', 'foreman', 'baul', 'reynard']);
   });
 
   it('slowed (BACKLOG 45; the most layers short of freezing, BACKLOG 86) wind-ups only get longer and stay above the PILLARS minimum, on small monsters, elites and bosses', () => {
@@ -378,7 +379,7 @@ describe('boss moves match their art card (BACKLOG 22)', () => {
 
 describe('boss card rules (SPEC M2 验收·首领数据, BACKLOG 39)', () => {
   // 老霍克, 巴克 and 哈罗德 at least four moves, 大工头 and 鲍尔 at least three; each with one rage move and at least one sig
-  const MIN_MOVES: Record<string, number> = { hawk: 4, buck: 4, harold: 4, foreman: 3, baul: 3 };
+  const MIN_MOVES: Record<string, number> = { hawk: 4, buck: 4, harold: 4, foreman: 3, baul: 3, reynard: 4 };
 
   it('every boss: card, at least one signature move, enough moves, exactly one rage move', () => {
     expect(Object.keys(DEFAULT_DATA.bosses).sort()).toEqual(Object.keys(MIN_MOVES).sort());

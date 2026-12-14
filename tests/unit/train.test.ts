@@ -71,7 +71,7 @@ describe('the 训练场 comes after 灰烬林', () => {
     Object.assign(save, { cleared: 5, finished: true, lv: 19 }); expect(guideKey(save)).toBe('town.lv'); // before town.done
     save.lv = 20; expect(guideKey(save)).toBe('town.pick');
     save.flags.seen = []; expect(guideKey(save)).toBe('town.pick'); // before town.masters too
-    save.branch = 'rune'; expect(guideKey(save)).toBe('town.done');
+    save.branch = 'rune'; expect(guideKey(save)).toBe('town.ch2'); // 王道关 next (BACKLOG 107)
     Object.assign(save, { cleared: 2, finished: false, branch: null }); expect(guideKey(save)).not.toBe('town.masters');
     for (const k of ['town.pick', 'town.lv']) expect(STORY.lines[k]?.[0], k).toBe('mag');
   });

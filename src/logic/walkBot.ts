@@ -30,6 +30,8 @@ export const walkCfg = {
   insideMargin: 12,
   /** Per-step chances while attacking: jump for an air slash, cast a skill. */
   jumpRate: 0.012, skillRate: 0.02,
+  /** How far it walks off a boss holding out its hand (雷纳德, BACKLOG 107) when it holds back (px). */
+  holdOff: 200,
 };
 
 const FREE = ['idle', 'walk', 'run'];
@@ -122,10 +124,18 @@ function throwInside(b: Mon): number {
   return r;
 }
 
-function fightBoss(h: Hero, b: Mon): void {
+function fightBoss(h: Hero, b: Mon, story: boolean): void {
   const dx = b.x - h.x, dy = b.y - h.y, adx = Math.abs(dx), dir = sign(dx) || h.face;
   // a boss waiting seated at its table (鲍尔, BACKLOG 34) only fights once struck: walk up and strike it
   if (b.state === 'seated') { attack(h, b); return; }
+  // 雷纳德 holds out his hand (BACKLOG 107): the bot holds back and stands off a little (bot.story false: it strikes on)
+  if (b.state === 'pause') {
+    if (!story) { attack(h, b); return; }
+    // walk off (facing away), so a move still under way cannot reach him; against a wall, past him
+    const d = b.x - h.x, dir = -(sign(d) || 1), wall = h.x + dir * 40 < 30 || h.x + dir * 40 > ROOM.w - 30;
+    if (Math.abs(d) < walkCfg.holdOff) steer((wall ? -dir : dir) * 100, 0, true);
+    return;
+  }
   const open = ['recover', 'flinch', 'interrupted'].includes(b.state);
   if (b.state === 'idle' && mem.lastBossState === 'recover' && adx < REACH + 20) mem.greedy = random() < walkCfg.greed;
   if (b.state === 'wind' || b.state === 'act') mem.greedy = mem.greedy && b.state === 'wind' && mem.wind === b;
@@ -178,7 +188,7 @@ export function walkStep(h: Hero, story = true): void {
   const boss = alive.find((e) => e.kind === 'boss');
   if (ringJump(h)) return;
   for (const z of zones(boss)) if (inZone(z, h.x, h.y)) { const [ex, ey, run] = escape(z, h); inp.ax = ex; inp.ay = ey; inp.run = run && ex !== 0; return; }
-  if (boss) { fightBoss(h, boss); return; }
+  if (boss) { fightBoss(h, boss, story); return; }
   let t = alive[0];
   for (const e of alive) if (Math.abs(e.x - h.x) + Math.abs(e.y - h.y) < Math.abs(t.x - h.x) + Math.abs(t.y - h.y)) t = e;
   attack(h, t);

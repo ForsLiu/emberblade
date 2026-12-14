@@ -17,7 +17,8 @@ async function fakeBranchData(page: Page): Promise<void> {
   await page.evaluate((key) => {
     const out: Record<string, { school: string }> = {};
     for (const k of ['iceCircle', 'requiem', 'draw', 'rift']) out[k] = { school: 'blood' };
-    localStorage.setItem(key, JSON.stringify({ skills: out }));
+    // 雷纳德's star core teaches by branch (BACKLOG 107): with 镇魂斩 and 裂空波 made 血刃's, his table would not check out
+    localStorage.setItem(key, JSON.stringify({ skills: out, bosses: { reynard: { skill: null } } }));
   }, DATA_KEY);
 }
 

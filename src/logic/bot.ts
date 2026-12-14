@@ -22,11 +22,22 @@ export const bot = {
 export type BotStyle = 'fast' | 'walk';
 
 const FREE = ['idle', 'walk', 'run'];
+/** How far the fast bot stands off a boss holding out its hand (px). */
+const HOLD_OFF = 200;
 export function botStep(): void {
   const h = W.hero;
   propRules.count = !bot.on || bot.story; // a story-free bot never touches a statue, even by accident
   if (!bot.on || !h || h.dead) return;
   if (bot.guard && h.hp < h.maxHp * 0.5) h.hp = h.maxHp * 0.5;
+  // 雷纳德 holds out his hand (BACKLOG 107): the bot holds back (bot.story false: it strikes on); the fast bot steps
+  // well away facing off, so a move still under way (a 拔刀术 charge lets go by itself) cannot reach him
+  const held = bot.story ? W.ents.find((e) => e.kind === 'boss' && e.state === 'pause' && !e.dead) : undefined;
+  if (held) {
+    inp.held.atk = false; inp.ax = 0; inp.ay = 0; inp.run = false; inp.buf = null;
+    if (bot.style === 'fast') { const d = held.x - HOLD_OFF >= 30 ? -1 : 1; h.x = held.x + d * HOLD_OFF; h.face = d; }
+    else walkStep(h, true);
+    return;
+  }
   // 拔刀术 charging (BACKLOG 87): 剑气斩 into the sheath whenever it is ready; the charge lets go by the aim (logic/draw.ts)
   if (h.state === 'charge') { inp.held.atk = false; inp.ax = 0; inp.ay = 0; inp.run = false; const k = storePick(h); if (k) press(k); return; }
   if (bot.style === 'walk') { walkStep(h, bot.story); return; }

@@ -70,5 +70,19 @@
       [[["clock", 3], ["gunner", 1]], [["golem", 1], ["bandit", 2]], [["clock", 2], ["gunner", 2]]],
       [[["boss", 1]]]
     ]
+  },
+  {
+    "name": "王道关",
+    "chapter": 2,
+    "boss": "reynard",
+    "lv": 20,
+    "firstExp": 6000,
+    "drops": { "tiers": [20, 25] },
+    "need": { "ch1End": true, "branch": true },
+    "rooms": [
+      [[["guard", 2], ["bat", 3]], [["guard", 2], ["gargoyle", 1]], [["wolf", 3], ["bat", 2]]],
+      [[["gargoyle", 2], ["guard", 1]], [["guard", 3], ["bat", 3]], [["golem", 1], ["guard", 2]]],
+      [[["boss", 1]]]
+    ]
   }
 ]

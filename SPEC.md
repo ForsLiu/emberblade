@@ -1605,19 +1605,19 @@ BACKLOG 53 平衡后，分支的数值以 `data/branches.json` 为准（下面�
 }
 ```
 
-**`data/bosses.json`**：加五个（`card: true`，字段照第一章；`skill` 可以是按派别的表）。新字段：`pauses`（`[{ "at": 生命比例, "time": 秒, "line": 台词键, "flag" 或 "count": 旗标 }]`）、`stay`（认输以后站在原地不走，`passLines` 是主角走过去时说的）、`form`（发怒时变身：秒数、新体型、台词）、`enter` 可以写几句（按顺序）、`next`（招式：收招后直接接哪一招）、`safeBack`（`marks` 的 `from: floor`：只留背后多少像素）、`end: "staff"`（观星台：递杖）、`giveLines`（按 `augustine_heard` 选一句）。只写和第一章不同的部分，没写的照第一章的写法补（`push`、`pushDecay`、`rageSpeed`、`rageCd`、`gold` 这些）：
+**`data/bosses.json`**：加五个（`card: true`，字段照第一章；`skill` 可以是按派别的表）。（雷纳德那一行已照 BACKLOG 107 的走位机器人调过：`grace`、`after`、盾推 `cd`、盾冲和盾墙的 `weight`、盾冲和圣灯照路的 `minReach`，见 QUESTIONS Q109。）新字段：`pauses`（`[{ "at": 生命比例, "time": 秒, "line": 台词键, "flag" 或 "count": 旗标 }]`）、`stay`（认输以后站在原地不走，`passLines` 是主角走过去时说的）、`form`（发怒时变身：秒数、新体型、台词）、`enter` 可以写几句（按顺序）、`next`（招式：收招后直接接哪一招）、`safeBack`（`marks` 的 `from: floor`：只留背后多少像素）、`end: "staff"`（观星台：递杖）、`giveLines`（按 `augustine_heard` 选一句）。只写和第一章不同的部分，没写的照第一章的写法补（`push`、`pushDecay`、`rageSpeed`、`rageCd`、`gold` 这些）：
 
 ```json
 {
   "reynard": { "lv": 24, "name": "雷纳德", "hp": 5400, "atk": 120, "speed": 34, "gap": 60, "bars": 7, "body": [20, 62], "weak": [12, 30],
     "parts": { "塔盾": 44, "圣灯": 8 }, "end": "yield", "stay": true, "skill": { "blood": "bloodRush", "rune": "requiem", "saint": "rift" },
     "enter": ["d6.block", "d6.reply"], "endLines": ["d6.lose"], "passLines": { "waited": "d6.waited", "struck": "d6.struck" },
-    "pauses": [{ "at": 0.5, "time": 3, "line": "d6.hand", "pose": "hand", "flag": "reynard_waited" }],
+    "pauses": [{ "at": 0.5, "time": 3, "grace": 0.5, "after": 0.6, "line": "d6.hand", "pose": "hand", "flag": "reynard_waited" }],
     "attacks": {
-      "shove":  { "kind": "melee", "do": "box", "part": "塔盾", "wind": 0.5, "rageWind": 0.45, "hitAt": 0.04, "active": 0.16, "recover": 0.7, "reach": 44, "depth": 14, "box": [6, 44, 14, 8, 56], "weight": 4, "freq": 0.2, "hit": { "mult": 0.6, "knock": 260, "stun": 0.45 } },
-      "charge": { "kind": "line", "do": "dash", "part": "塔盾", "wind": 0.9, "rageWind": 0.85, "speed": 240, "time": 1.0, "minReach": 100, "depth": 30, "box": [0, 40, 16, 0, 56], "weight": 3, "freq": 0.15, "hit": { "mult": 0.9, "knock": 220, "stun": 0.5 } },
-      "lamp":   { "kind": "line", "do": "beam", "part": "圣灯", "sig": true, "mag": true, "wind": 1.1, "rageWind": 1.0, "active": 0.4, "minReach": 60, "range": 520, "half": 20, "depth": 20, "col": "#efe3c8", "weight": 3, "freq": 0.2, "hit": { "mult": 1.2, "knock": 320, "stun": 0.6 } },
-      "wall":   { "kind": "line", "do": "dash", "part": "塔盾", "rage": true, "wind": 0.9, "rageWind": 0.9, "speed": 110, "time": 1.6, "minReach": 60, "depth": 30, "box": [0, 44, 18, 0, 56], "weight": 3, "freq": 0.06, "hit": { "mult": 0.5, "knock": 300, "stun": 0.5 } } } },
+      "shove":  { "kind": "melee", "do": "box", "part": "塔盾", "wind": 0.5, "rageWind": 0.45, "hitAt": 0.04, "active": 0.16, "recover": 0.7, "reach": 44, "depth": 14, "box": [6, 44, 14, 8, 56], "weight": 4, "freq": 0.2, "cd": [1.0, 1.8], "hit": { "mult": 0.6, "knock": 260, "stun": 0.45 } },
+      "charge": { "kind": "line", "do": "dash", "part": "塔盾", "wind": 0.9, "rageWind": 0.85, "speed": 240, "time": 1.0, "minReach": 80, "depth": 30, "box": [0, 40, 16, 0, 56], "weight": 8, "freq": 0.15, "hit": { "mult": 0.9, "knock": 220, "stun": 0.5 } },
+      "lamp":   { "kind": "line", "do": "beam", "part": "圣灯", "sig": true, "mag": true, "wind": 1.1, "rageWind": 1.0, "active": 0.4, "minReach": 30, "range": 520, "half": 20, "depth": 20, "col": "#efe3c8", "weight": 3, "freq": 0.2, "hit": { "mult": 1.2, "knock": 320, "stun": 0.6 } },
+      "wall":   { "kind": "line", "do": "dash", "part": "塔盾", "rage": true, "wind": 0.9, "rageWind": 0.9, "speed": 110, "time": 1.6, "minReach": 60, "depth": 30, "box": [0, 44, 18, 0, 56], "weight": 6, "freq": 0.06, "hit": { "mult": 0.5, "knock": 300, "stun": 0.5 } } } },
   "cyrus": { "lv": 29, "name": "赛勒斯", "hp": 6600, "atk": 140, "speed": 30, "gap": 120, "bars": 8, "body": [20, 62], "weak": [-30, 44],
     "parts": { "手": 30, "沙漏引擎": 40, "天文钟": 0 }, "end": "yield", "skill": { "blood": "bloodLink", "rune": "deathKnight", "saint": "flurry" },
     "enter": "d7.engine", "endLines": ["d7.yield"], "afterLines": ["d7.reply"], "rewindLine": "d7.rewind",

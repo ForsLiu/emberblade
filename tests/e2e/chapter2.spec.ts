@@ -12,7 +12,7 @@ async function ch2Data(page: Page): Promise<void> {
     const copy = (name: string, boss: string, lv: number, need: object) => ({ ...JSON.parse(JSON.stringify(hall)), name, boss, lv, chapter: 2, need, props: undefined, cage: undefined });
     const boss = (name: string, skill: unknown) => ({ ...JSON.parse(JSON.stringify(D.bosses.baul)), name, skill, rescues: null, seat: undefined });
     localStorage.setItem(key, JSON.stringify({
-      dungeons: [...D.dungeons, copy('王道关', 'reynard', 20, { ch1End: true, branch: true }), copy('星阶', 'selene', 35, { awakened: true })],
+      dungeons: [...D.dungeons.filter((d: { chapter: number }) => d.chapter === 1), copy('王道关', 'reynard', 20, { ch1End: true, branch: true }), copy('星阶', 'selene', 35, { awakened: true })],
       bosses: { reynard: boss('雷纳德', { blood: 'bloodRush', rune: 'requiem', saint: 'rift' }), selene: boss('赛琳娜', null) },
     }));
   }, DATA_KEY);

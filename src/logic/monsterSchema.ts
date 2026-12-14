@@ -1,0 +1,115 @@
+// Shape of monster and boss data (data/monsters.json, data/bosses.json), split out of logic/schema.ts.
+import { z } from 'zod';
+import { num, opt, prob, Box, HitSpec } from './schemaBase';
+/**
+ * Attack categories from docs/PILLARS.md 怪物和首领的设计规则 (each has a minimum wind-up, checked by tests/unit/attacks.test.ts):
+ * melee 近身单体, sweep 近身大范围, projectile 远程投射物, line 远程直线, area 远程落点, screen 全屏或接近全屏.
+ */
+export const ATTACK_KINDS = ['melee', 'sweep', 'projectile', 'line', 'area', 'screen'] as const;
+/**
+ * One monster attack (BACKLOG 19). Times in seconds, distances in px.
+ * `wind`: from the start of the wind-up to the attack (release for thrown things); `rageWind`: the same in boss rage;
+ * `delay`: from release until it takes effect (bomb flight, fuse); `recover`/`rageRecover`: recovery after it;
+ * `hitAt`/`active`: when the hit fires and how long the attack state lasts; `reach`/`minReach`/`depth`: when the monster
+ * starts it (hero's horizontal distance below reach / at least minReach, depth difference below depth); `cd`: cooldown
+ * range afterwards. Shape: `box` (attack box), `half`/`hitDepth`/`top` (half width, depth and height of a body or blast
+ * check), `radius` (blast or ring), `band`/`yScale` (ring thickness and depth squash), `dist` (bomb set down this far in
+ * front), `jitter` (aim spread x, y), `speed`/`time`/`vz`/`wall` (dash or jump); `every`: a multi-hit attack hits again every
+ * `every` s from `hitAt` while the attack state lasts (失控发条兵's drill).
+ */
+export const Color = z.string().regex(/^#[0-9a-fA-F]{6}$/, '应该是 #rrggbb 格式的颜色');
+export const AttackData = z.object({
+  kind: z.enum(ATTACK_KINDS), wind: num, rageWind: opt, delay: opt, recover: num, rageRecover: opt, hitAt: opt, active: opt,
+  reach: opt, minReach: opt, depth: opt, cd: z.tuple([num, num]).optional(), hit: HitSpec,
+  box: Box.optional(), half: opt, hitDepth: opt, top: opt, radius: opt, band: opt, yScale: opt, dist: opt,
+  jitter: z.tuple([num, num]).optional(), speed: opt, time: opt, vz: opt, wall: opt, every: z.number().positive().optional(),
+  /** A magic attack: the hero's magic defense applies (BACKLOG 62, SPEC M3.5 3.; default physical). */
+  mag: z.boolean().optional(),
+});
+export const MonsterData = z.object({ name: z.string(), hp: num, atk: num, speed: num, gold: z.tuple([num, num]),
+  /** How close it walks up to the hero (px); imp: it walks only when farther than `walkFrom`. */
+  gap: opt, walkFrom: opt,
+  /**
+   * Status (docs/PILLARS.md 状态提示): spawn time, invincible throughout; invincibility after getting up; the AI states
+   * with super armor.
+   */
+  spawnInv: opt, getupInv: opt, armor: z.array(z.string()).optional(),
+  /** Body [width, height] and knockback / launch multipliers (Q3); every small monster can be launched (SPEC M2: lm > 0). */
+  body: z.tuple([num, num]), km: num, lm: num.gt(0, '要大于 0（普通怪都能被浮空）'),
+  /** A living person (星屑劫匪, BACKLOG 31): at 0 HP it does not crumble but kneels and gives up (props.json `yieldKneel` s), then goes in a puff of dust. */
+  living: z.boolean().optional(),
+  /** Flies (夜蝠, BACKLOG 106): drawn this many px above its ground spot; every hit check treats it as a ground monster. */
+  fly: opt,
+  /**
+   * An elite (星骸魔像, BACKLOG 32): super armor only in its `armor` states (wind-up and attack); a heavy hit during the
+   * armored wind-up interrupts it (`brkStun` s of hit-stun, then `brkCd` s before it can be interrupted again).
+   */
+  elite: z.boolean().optional(), brkStun: opt, brkCd: opt });
+/** Each kind's own attacks (the AI looks them up by name). */
+export const withAttacks = <K extends string>(...names: K[]) =>
+  MonsterData.extend({ attacks: z.object(Object.fromEntries(names.map((n) => [n, AttackData])) as Record<K, typeof AttackData>) });
+/**
+ * How a boss move is carried out (SPEC M2 数据改动): box attack box, dash charge, ring shock ring, lob thrown, marks a row
+ * of spots on the ground, beam, roller. logic/boss.ts has an executor for each one in use.
+ */
+export const BOSS_DO = ['box', 'dash', 'ring', 'lob', 'marks', 'beam', 'roller'] as const;
+/** Boss AI states (logic/boss.ts); `armor` lists the ones with super armor. */
+export const BOSS_STATES = ['idle', 'walk', 'wind', 'act', 'recover', 'flinch', 'interrupted'] as const;
+/**
+ * A boss move: an attack plus `do` (executor), `part` (the body part or thing it is done with, docs/ART.md card), `sig`
+ * signature move, `rage` only in rage, `weight` chance of being picked among the moves in reach, `freq` the least share of
+ * all its wind-ups the walking bot must see; the rest (count, spread, from, marks, step, stagger, safe, safeW, safeNear,
+ * range, frees) belong to the executors added with each boss; `col` the colour of a beam or shock ring (default fire red).
+ */
+export const BossAttack = AttackData.extend({
+  do: z.enum(BOSS_DO), part: z.string(), sig: z.boolean().optional(), rage: z.boolean().optional(), weight: num.positive(), freq: prob,
+  count: opt, spread: opt, from: z.enum(['self', 'hero', 'floor']).optional(), marks: z.array(z.tuple([num, num])).optional(),
+  step: opt, stagger: opt, safe: opt, safeW: opt, safeNear: opt, range: opt, frees: z.boolean().optional(), col: Color.optional(),
+});
+/**
+ * One boss (data/bosses.json). HP and attack are its own (no level curve). Hits push it back by `push` /
+ * `pushHeavy` (decaying by `pushDecay` per frame, never closer than `pushWall` to a wall); interrupt stun and cooldown
+ * `brkStun`/`brkCd` (s); rage multiplies speed and cooldowns. `card`: drawn from its docs/ART.md card (then every move's
+ * part is on the card, tests/unit/attacks.test.ts); `body` [width, height]; `weak` [offset forward, height] of the weak
+ * spot; `parts` part name → drawn length; `end` light (it is lit up) or yield (it gives up and leaves); `rescues` who the
+ * first clear lights up; `skill` the skill the first clear teaches; `captives`, `seat` (later bosses); `colors` palette.
+ */
+/** A star core's skill by branch (SPEC M4 2.: 王道关, 星塔, 审判庭地牢 teach this branch's one). */
+export const BranchSkill = z.object({ blood: z.string().min(1), rune: z.string().min(1), saint: z.string().min(1) }).strict();
+export const BossData = z.object({
+  /** Its level (BACKLOG 61, SPEC M3.5 1.: the dungeon's entry level + 3). */
+  lv: z.number().int().min(1),
+  /** HP and attack at its own level (BACKLOG 64); `def` overrides the level curve's physical and magic defense. */
+  name: z.string(), hp: num, atk: num, def: num.min(0).optional(), speed: num, gap: num, bars: num, gold: z.tuple([num, num]),
+  push: num, pushHeavy: num, pushDecay: num, pushWall: num, brkStun: num, brkCd: num, rageSpeed: num, rageCd: num,
+  armor: z.array(z.enum(BOSS_STATES)),
+  card: z.boolean(), body: z.tuple([num, num]), weak: z.tuple([num, num]), parts: z.record(z.string(), num),
+  end: z.enum(['light', 'yield']), rescues: z.string().nullable(), skill: z.union([z.string().min(1), BranchSkill]).nullable(),
+  captives: z.array(z.string()).optional(), seat: z.boolean().optional(),
+  /** The person it lights up sits in its cockpit (大工头's 格林, BACKLOG 33): once lit, they climb down and walk out; the machine stays where it fell. */
+  pilot: z.boolean().optional(),
+  /** Bubble line(s) (data/story.json keys) said once, in order, when the boss arrives on a first clear (BACKLOG 25; 雷纳德 says two, BACKLOG 107). */
+  enter: z.union([z.string(), z.array(z.string()).min(1)]).optional(),
+  /**
+   * Stops (BACKLOG 107, SPEC M4 5.): the first time its HP drops under `at` of the most it stands still `time` s (no
+   * moves, no super armor, the weak spot dark) and says `line`; `pose` how it is drawn; `flag` (a boolean in the save's
+   * flags) is set true when the hero never struck it in that time, false otherwise; hits in its first `grace` s (a
+   * combo already under way) do not count; after it, at least `after` s before its next move. Only on a first clear.
+   */
+  pauses: z.array(z.object({ at: prob, time: num.positive(), grace: num.min(0).optional(), after: num.min(0), line: z.string(), pose: z.string().optional(), flag: z.literal('reynard_waited') }).strict()).optional(),
+  /** After giving up and absorbing its star core it gets up and stays where it stands, never attacking (BACKLOG 107); `passLines` said when the hero walks past it. */
+  stay: z.boolean().optional(),
+  passLines: z.object({ waited: z.string(), struck: z.string() }).strict().optional(),
+  /** Bubble lines (data/story.json keys) said in order when it is lit up on a first clear; 'hero' lines over the hero (BACKLOG 28). */
+  endLines: z.array(z.string()).optional(),
+  /** Bubble lines said in order once a yielding boss gets up and runs out of the room (BACKLOG 29). */
+  fleeLines: z.array(z.string()).optional(),
+  /** Line said over the thing a lit boss leaves on the floor (哈罗德's 图纸) when the hero walks up to it (BACKLOG 30). */
+  dropLine: z.string().optional(),
+  /** A `seat` boss waits seated until the hero strikes it (BACKLOG 34, 鲍尔): the line it then says, [never sat in the seat, sat in it before]. */
+  wake: z.tuple([z.string(), z.string()]).optional(),
+  /** Lines said once a yielding boss is out of the room, by the person it `rescues` stepping out from behind the table (BACKLOG 34, 托比), 'hero' lines over the hero. */
+  afterLines: z.array(z.string()).optional(),
+  colors: z.object({ body: Color, light: Color, dark: Color, accent: Color }).optional(),
+  attacks: z.record(z.string(), BossAttack).refine((a) => Object.keys(a).length > 0, '至少要有一招'),
+});

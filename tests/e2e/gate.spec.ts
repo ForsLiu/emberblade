@@ -147,10 +147,10 @@ test('m_land: four lit — half turn away, a real jump keeps the letter', async 
   await ending(page, 'm_land', 4, seen, true);
   expect(seen.slice(-2)).toEqual(['gate.kept', 'gate.bye']);
   expect(await page.evaluate(() => window.__game.save.flags.invitation)).toBe('kept');
-  // 继续 after the chapter: 落星镇, 玛格 says town.done
+  // 继续 after the chapter: 落星镇, 玛格 points to 王道关 (town.ch2: with a master and 王道关 in the data, BACKLOG 107)
   await press(page, '#tCont', true);
   await expect(page.locator('#ovTown')).toHaveClass(/show/);
-  await expect.poll(async () => (await st(page)).town?.guide.key).toBe('town.done');
+  await expect.poll(async () => (await st(page)).town?.guide.key).toBe('town.ch2');
   expect(errors).toEqual([]);
   await ctx.close();
 });

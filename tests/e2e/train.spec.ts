@@ -137,7 +137,7 @@ for (const [tag, vp] of [['d', VIEWPORTS.desktop], ['p', VIEWPORTS.portrait]] as
     expect(await train(page)).toBeNull();
     expect(await page.evaluate(() => window.__game.stored().branch)).toBe(pick);
     await expect(page.locator('#bTrain')).toBeHidden();
-    await expect.poll(() => page.evaluate(() => window.__game.state().town?.guide.key)).toBe('town.done');
+    await expect.poll(() => page.evaluate(() => window.__game.state().town?.guide.key)).toBe('town.ch2'); // 王道关 next (BACKLOG 107)
     expect(errors).toEqual([]);
     await ctx.close();
   });
