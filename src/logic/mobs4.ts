@@ -32,7 +32,7 @@ export function gargoyle(e: Mon, dt: number): void {
     e.face = dx >= 0 ? 1 : -1;
     if (e.cd <= 0 && adx < (C.reach ?? 0) && Math.abs(dy) < (C.depth ?? 0)) { go(e, 'wind'); e.mv = 'claw'; e.vx = 0; e.vy = 0; }
     else if (e.cd <= 0 && adx >= (H.minReach ?? 0) && adx < (H.reach ?? 0) && Math.abs(dy) < (H.depth ?? 0)) { go(e, 'wind'); e.mv = 'horn'; e.cdir = e.face; e.cx = e.x; e.vx = 0; e.vy = 0; }
-    else { approach(e, Math.min(M.gap ?? 0, (C.reach ?? 0) - 4), M.speed); e.state = (e.vx || e.vy) ? 'walk' : 'idle'; }
+    else { approach(e, M.gap ?? 0, M.speed); e.state = (e.vx || e.vy) ? 'walk' : 'idle'; }
   } else if (e.mv === 'horn') hornStates(e, H, dt);
   else swingStates(e, C, 'claw');
 }

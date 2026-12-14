@@ -58,7 +58,7 @@
     }
   },
   "gargoyle": {
-    "name": "石像鬼", "hp": 120, "atk": 18, "speed": 46, "gold": [14, 24], "spawnInv": 0.6, "getupInv": 0.4, "gap": 40, "body": [24, 30], "km": 0.7, "lm": 0.8,
+    "name": "石像鬼", "hp": 120, "atk": 18, "speed": 46, "gold": [14, 24], "spawnInv": 0.6, "getupInv": 0.4, "gap": 36, "body": [24, 30], "km": 0.7, "lm": 0.8,
     "attacks": {
       "claw": { "kind": "melee", "wind": 0.45, "hitAt": 0.04, "active": 0.14, "recover": 0.5, "reach": 40, "depth": 12, "box": [0, 40, 12, 0, 30], "cd": [1.4, 2.2], "hit": { "mult": 1.0, "knock": 90, "stun": 0.4 } },
       "horn": { "kind": "line", "wind": 0.8, "recover": 0.8, "minReach": 60, "reach": 160, "depth": 12, "half": 8, "speed": 320, "cd": [2.4, 3.4], "hit": { "mult": 1.1, "knock": 150, "stun": 0.45 } }

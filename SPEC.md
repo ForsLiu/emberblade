@@ -1583,7 +1583,7 @@ BACKLOG 53 平衡后，分支的数值以 `data/branches.json` 为准（下面�
 {
   "bat":        { "name": "夜蝠", "hp": 30, "atk": 9, "speed": 80, "gold": [4, 8], "spawnInv": 0.6, "getupInv": 0.4, "gap": 24, "fly": 20, "body": [12, 8], "km": 1.3, "lm": 1.2,
                   "attacks": { "bite": { "kind": "melee", "wind": 0.4, "hitAt": 0.04, "active": 0.12, "recover": 0.5, "reach": 30, "depth": 10, "box": [0, 30, 10, 10, 24], "cd": [1.2, 2.0], "hit": { "mult": 0.8, "knock": 40, "stun": 0.3 } } } },
-  "gargoyle":   { "name": "石像鬼", "hp": 120, "atk": 18, "speed": 46, "gold": [14, 24], "spawnInv": 0.6, "getupInv": 0.4, "gap": 40, "body": [24, 30], "km": 0.7, "lm": 0.8,
+  "gargoyle":   { "name": "石像鬼", "hp": 120, "atk": 18, "speed": 46, "gold": [14, 24], "spawnInv": 0.6, "getupInv": 0.4, "gap": 36, "body": [24, 30], "km": 0.7, "lm": 0.8,
                   "attacks": { "claw": { "kind": "melee", "wind": 0.45, "hitAt": 0.04, "active": 0.14, "recover": 0.5, "reach": 40, "depth": 12, "box": [0, 40, 12, 0, 30], "cd": [1.4, 2.2], "hit": { "mult": 1.0, "knock": 90, "stun": 0.4 } },
                                "horn": { "kind": "line", "wind": 0.8, "recover": 0.8, "minReach": 60, "reach": 160, "depth": 12, "half": 8, "speed": 320, "cd": [2.4, 3.4], "hit": { "mult": 1.1, "knock": 150, "stun": 0.45 } } } },
   "guard":      { "name": "晨曦卫兵", "hp": 100, "atk": 16, "speed": 44, "gold": [14, 24], "spawnInv": 0.6, "getupInv": 0.4, "gap": 50, "living": true, "body": [16, 40], "km": 1, "lm": 1,
