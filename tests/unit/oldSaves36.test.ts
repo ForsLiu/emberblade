@@ -31,7 +31,7 @@ function m35(o: Partial<Save>): Save {
 /** The M3.5 roster: slot 1 a 血刃 Lv13 with three first clears, slot 2 no branch, all five cleared (the chapter done). */
 const ROSTER = {
   slots: [
-    m35({ name: '阿星', branch: 'blood', cleared: 3, lv: 13, exp: 40, flags: { rescued: { hock: true, bruno: true, tilly: true }, cage_broken: true, sat_down: false, invitation: null, seen: ['d1.hock'] } }),
+    m35({ name: '阿星', branch: 'blood', cleared: 3, lv: 13, exp: 40, flags: { rescued: { hock: true, bruno: true, tilly: true }, cage_broken: true, sat_down: false, invitation: null, seen: ['d1.hock'] } as unknown as Save['flags'] }), // M3.6: no M4 flags
     m35({ name: '小烬', branch: null, cleared: 5, lv: 20, exp: 0, finished: true, best: 'A' }),
     null, null, null, null,
   ],

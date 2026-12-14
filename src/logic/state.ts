@@ -99,6 +99,8 @@ export interface Save { gold: number; bag: BagEntry[]; worn: Worn; cleared: numb
   started: boolean;
   /** The ending has been seen (BACKLOG 13): the last dungeon's result goes back to 落星镇 from now on. */
   finished: boolean;
+  /** 已通关 (SPEC M4 2.): 观星台 cleared and the chapter 2 ending seen; M3.6 saves have none (not yet). */
+  beat: boolean;
   /** Story flags (BACKLOG 25). */
   flags: Flags;
   /** The name picked on 新游戏 (BACKLOG 36); '' means the default (people.json hero, 诺瓦). */
@@ -124,11 +126,16 @@ export interface Save { gold: number; bag: BagEntry[]; worn: Worn; cleared: numb
 export interface Sold { e: BagEntry; at: number; gold: number; mat: number; n: number }
 /**
  * docs/STORY.md 旗标一览: `rescued` people lit or freed (people.json ids), the D3 cage smashed, the D5 seat taken,
- * the invitation cut or kept, and the one-time lines already played (story.json keys).
+ * the invitation cut or kept, and the one-time lines already played (story.json keys). M4 (SPEC M4 2.): whether the hero
+ * held back during 雷纳德's three seconds (null: not fought yet), how many of the 大主教's questions were waited out (0–3),
+ * and the 镜湖 awakening.
  */
-export interface Flags { rescued: Record<string, true>; cage_broken: boolean; sat_down: boolean; invitation: 'cut' | 'kept' | null; seen: string[] }
+export interface Flags {
+  rescued: Record<string, true>; cage_broken: boolean; sat_down: boolean; invitation: 'cut' | 'kept' | null; seen: string[];
+  reynard_waited: boolean | null; augustine_heard: number; awakened: boolean;
+}
 /** A fresh save: only 守灯人的旧剑, worn. */
-export const newSave = (): Save => ({ gold: 0, bag: [{ id: 0, lv: 0, fails: 0, new: false, lock: false }], worn: { ...noWorn(), weapon: 0 }, cleared: 0, best: '', mute: false, forgot: [], forgotLog: [], started: false, finished: false, name: '', cls: 'swordsman', branch: null, lv: 1, exp: 0, mats: [0, 0, 0, 0, 0], buyback: [], bar: [], fresh: [], flags: { rescued: {}, cage_broken: false, sat_down: false, invitation: null, seen: [] } });
+export const newSave = (): Save => ({ gold: 0, bag: [{ id: 0, lv: 0, fails: 0, new: false, lock: false }], worn: { ...noWorn(), weapon: 0 }, cleared: 0, best: '', mute: false, forgot: [], forgotLog: [], started: false, finished: false, beat: false, name: '', cls: 'swordsman', branch: null, lv: 1, exp: 0, mats: [0, 0, 0, 0, 0], buyback: [], bar: [], fresh: [], flags: { rescued: {}, cage_broken: false, sat_down: false, invitation: null, seen: [], reynard_waited: null, augustine_heard: 0, awakened: false } });
 export const save: Save = newSave();
 
 export type SfxName = 'lvup' | 'swing' | 'heavy' | 'hit' | 'crit' | 'hurt' | 'jump' | 'land' | 'skill' | 'boom' | 'slam' | 'coin' | 'pick' | 'equip' | 'clear' | 'fail' | 'roar' | 'brk';

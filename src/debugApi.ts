@@ -58,6 +58,7 @@ import { armTimer, clearDojoStats, dojoStats, type DojoStats } from './logic/doj
 import { startRun, type RunOpts } from './logic/dojoRun';
 import { refreshStats } from './ui/dojoStats';
 import { tipInfo } from './ui/skillTip';
+import { chapterNow } from './logic/chapter';
 import { skillInfo } from './logic/skillInfo';
 import type { FoeCfg, PostCfg } from './logic/types';
 import type { Slot } from './logic/data';
@@ -73,6 +74,7 @@ function state() {
     // scene: id of the panel on top ('ovTitle', 'ovTown', 'ovSelect', 'ovName', 'ovClass', 'ovStory', 'ovResult', 'ovOver', 'ovCredits'); mode stays 'title' behind menus
     mode: game.mode, scene: ui.curOv, dungeon: game.dungeon, room: game.room, rooms: rooms().length, wave: game.wave, waves: roomWaves().length, cleared: game.cleared, doorOpen: game.doorOpen,
     seed: getSeed(), fixedSeed: fixedSeed(), bot: bot.on, botStyle: bot.style,
+    chapter: chapterNow(), beat: save.beat, // SPEC M4 2.
     hero: h ? { x: h.x, y: h.y, z: h.z, hp: h.hp, maxHp: h.maxHp, mp: h.mp, maxMp: h.maxMp, state: h.state, move: h.mkey, dead: !!h.dead } : null,
     // fx: ailments on it and their seconds left (BACKLOG 45)
     monsters: live().map((e) => ({ kind: e.kind, lv: e.lv, hp: e.hp, state: e.state, x: e.x, y: e.y, status: statusOf(e), fx: { ...fxLeft(e), ...(slowLayers(e) ? { slowN: slowLayers(e) } : {}), ...(e.burns ? { burnN: e.burns } : {}) } })),

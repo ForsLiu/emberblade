@@ -9,11 +9,11 @@ export const SCHOOLS = ['common', 'blood', 'rune', 'saint'] as const;
 export const CATS = ['sword', 'circle', 'other'] as const;
 /**
  * How a skill is learned: at the start, on reaching a level (BACKLOG 85), from a boss's star core (the boss id), from a
- * master (their id; the master teaches it when the branch is picked), or in chapter 2 (the dungeon name; 修炼场 only).
+ * master (their id; the master teaches it when the branch is picked). A chapter 2 core teaches by branch (SPEC M4 2.).
  */
 export const SkillFrom = z.union([
   z.object({ start: z.literal(true) }).strict(), z.object({ level: z.number().int().min(1) }).strict(), z.object({ core: z.string().min(1) }).strict(),
-  z.object({ master: z.string().min(1) }).strict(), z.object({ ch2: z.string().min(1) }).strict()]);
+  z.object({ master: z.string().min(1) }).strict()]);
 export const Skill = SkillSpec.extend({
   /** Physical or magic; a skill that hurts nobody (降灵, 换剑: `ways` empty) writes none (SPEC M3.6 数据改动). */
   type: SkillSpec.shape.type.optional(),
@@ -125,8 +125,13 @@ export { Circles };
 
 type Issue = { addIssue(i: { code: 'custom'; path: (string | number)[]; message: string }): void };
 /** A boss's star core teaches a skill that exists; the skill bar's default order names every skill, each once (BACKLOG 83). */
-export function skillChecks(d: { skills: Record<string, { charge?: { store?: string }; onKill?: { reset?: string } }>; bosses: Record<string, { skill: string | null }>; skillbar: { order: string[] } }, ctx: Issue): void {
-  for (const [k, b] of Object.entries(d.bosses)) if (b.skill && !Object.hasOwn(d.skills, b.skill)) ctx.addIssue({ code: 'custom', path: ['bosses', k, 'skill'], message: `的技能 ${JSON.stringify(b.skill)} 不存在（看 skills 里的编号）` });
+export function skillChecks(d: { skills: Record<string, { school: string; charge?: { store?: string }; onKill?: { reset?: string } }>; bosses: Record<string, { skill: string | Record<string, string> | null }>; skillbar: { order: string[] } }, ctx: Issue): void {
+  for (const [k, b] of Object.entries(d.bosses)) {
+    const ks = typeof b.skill === 'string' ? [b.skill] : Object.values(b.skill ?? {});
+    for (const s of ks) if (!Object.hasOwn(d.skills, s)) ctx.addIssue({ code: 'custom', path: ['bosses', k, 'skill'], message: `的技能 ${JSON.stringify(s)} 不存在（看 skills 里的编号）` });
+    // by branch (SPEC M4 2.): each entry is that branch's skill
+    if (b.skill && typeof b.skill === 'object') for (const [br, s] of Object.entries(b.skill)) if (d.skills[s] && d.skills[s].school !== br) ctx.addIssue({ code: 'custom', path: ['bosses', k, 'skill', br], message: `的技能 ${JSON.stringify(s)} 不是这一派的` });
+  }
   // 拔刀术 (BACKLOG 87): the skill pressed into the sheath exists and flies (a wave)
   for (const [k, sk] of Object.entries(d.skills)) { const st = sk.charge?.store; if (st && !(d.skills[st] as { wave?: unknown } | undefined)?.wave) ctx.addIssue({ code: 'custom', path: ['skills', k, 'charge', 'store'], message: `的技能 ${JSON.stringify(st)} 不存在或不是一道剑光` }); }
   // 断头台 (BACKLOG 94): the skill a kill makes ready exists

@@ -179,7 +179,7 @@ describe('暴走 on the bar, in the info and for the bot', () => {
     save.branch = 'blood'; tidyBar();
     expect(save.bar[6]).toBe('frenzy'); expect(keyLabel('frenzy')).toBe('Q');
     expect(W.D.branches.blood.sig).toBe('frenzy');
-    expect(W.D.skills.bloodRush.from).toEqual({ ch2: '王道关' }); expect(save.bar).not.toContain('bloodRush');
+    expect(W.D.skills.bloodRush.from).toEqual({ core: 'reynard' }); expect(save.bar).not.toContain('bloodRush');
   });
 
   it('the skill info: 怒吼, the buff lines, the HP cost and 霸体 for the whole move', () => {

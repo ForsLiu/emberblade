@@ -1,6 +1,7 @@
 [
   {
     "name": "黑泥洼",
+    "chapter": 1,
     "boss": "hawk",
     "lv": 1,
     "firstExp": 880,
@@ -13,6 +14,7 @@
   },
   {
     "name": "旧矿坑",
+    "chapter": 1,
     "boss": "buck",
     "lv": 5,
     "firstExp": 1830,
@@ -26,6 +28,7 @@
   },
   {
     "name": "灰烬林",
+    "chapter": 1,
     "boss": "harold",
     "lv": 9,
     "firstExp": 860,
@@ -40,6 +43,7 @@
   },
   {
     "name": "发条矿场",
+    "chapter": 1,
     "boss": "foreman",
     "lv": 13,
     "firstExp": 4320,
@@ -53,6 +57,7 @@
   },
   {
     "name": "黄铜大厅",
+    "chapter": 1,
     "boss": "baul",
     "lv": 17,
     "firstExp": 2400,

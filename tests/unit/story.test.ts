@@ -16,7 +16,9 @@ import { bubbleTime, countChars, PEOPLE, STORY, storyIssues, storyLine, type Sto
 const DOC = fs.readFileSync('docs/STORY.md', 'utf8');
 /** docs/STORY.md "M2 用的文案", "M3 用的文案" (BACKLOG 49) and "M3.6 用的文案" (BACKLOG 89), each up to the next level-2 heading; a key the later one writes again wins. */
 const section = (h: string): string => DOC.split('## ' + h)[1].split('\n## ')[0];
-const M2 = section('M2 用的文案') + '\n' + section('M3 用的文案') + '\n' + section('M3.6 用的文案');
+/** "M4 用的文案" comes in with its tasks: 落星镇指路（第二章） with BACKLOG 104 (the events' tables with 107 onward). */
+const sub = (md: string, h: string): string => md.split('### ' + h)[1].split('\n### ')[0];
+const M2 = section('M2 用的文案') + '\n' + section('M3 用的文案') + '\n' + section('M3.6 用的文案') + '\n' + sub(section('M4 用的文案'), '落星镇指路（第二章）');
 
 /** Keyed table rows of the M2 copy: key → [who, line]. */
 function docLines(md: string): Record<string, [string, string]> {
@@ -188,7 +190,7 @@ describe('story flags in the save', () => {
   afterEach(() => { delete (globalThis as { localStorage?: unknown }).localStorage; });
 
   it('a new save has empty flags', () => {
-    expect(newSave().flags).toEqual({ rescued: {}, cage_broken: false, sat_down: false, invitation: null, seen: [] });
+    expect(newSave().flags).toEqual({ rescued: {}, cage_broken: false, sat_down: false, invitation: null, seen: [], reynard_waited: null, augustine_heard: 0, awakened: false });
   });
 
   it('M1 saves get rescued from cleared', () => {
@@ -202,7 +204,12 @@ describe('story flags in the save', () => {
   it('saves with flags keep them (not re-derived); bad values are cleaned', () => {
     load({ cleared: 2, flags: { rescued: { hock: true } } }); expect(save.flags.rescued).toEqual({ hock: true });
     load({ cleared: 3, flags: { rescued: { tilly: true, ghost: true, bruno: 1 }, cage_broken: 'yes', sat_down: true, invitation: 'eat', seen: ['d1.patrol', 3, 'd1.patrol'] } });
-    expect(save.flags).toEqual({ rescued: { tilly: true }, cage_broken: false, sat_down: true, invitation: null, seen: ['d1.patrol'] });
+    expect(save.flags).toEqual({ rescued: { tilly: true }, cage_broken: false, sat_down: true, invitation: null, seen: ['d1.patrol'], reynard_waited: null, augustine_heard: 0, awakened: false });
+    // SPEC M4 2.: the chapter 2 flags; bad values are cleaned
+    load({ cleared: 5, finished: true, flags: { rescued: { amy: true, mag: true, king: true, selene: true }, reynard_waited: false, augustine_heard: 2, awakened: true } });
+    expect(save.flags).toMatchObject({ rescued: { amy: true, mag: true, king: true, selene: true }, reynard_waited: false, augustine_heard: 2, awakened: true });
+    load({ cleared: 5, flags: { reynard_waited: 'yes', augustine_heard: -4, awakened: 1 } });
+    expect(save.flags).toMatchObject({ reynard_waited: null, augustine_heard: 0, awakened: false });
   });
 
   it('setFlags merges rescued and replaces the rest', () => {

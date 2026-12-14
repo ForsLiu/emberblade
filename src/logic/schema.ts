@@ -5,6 +5,8 @@ import { num, opt, prob, Box, HitSpec, MeleeHit, WaveSpec, SlamSpec, MoveSpec, W
 import { SLOTS, STAT_KEYS, ItemLv, Equip, EquipDrop } from './gearSchema';
 import { BRANCH_IDS, WEAPONS, Branch, Weapon } from './branchSchema';
 import { Skill, SkillBar, Circles, SCHOOLS, skillChecks } from './skillSchema';
+import { TownData } from './townSchema';
+export { TOWN_VOICES } from './townSchema';
 export { BRANCH_IDS, WEAPONS } from './branchSchema';
 export { SCHOOLS } from './skillSchema';
 
@@ -91,6 +93,8 @@ const BossAttack = AttackData.extend({
  * spot; `parts` part name → drawn length; `end` light (it is lit up) or yield (it gives up and leaves); `rescues` who the
  * first clear lights up; `skill` the skill the first clear teaches; `captives`, `seat` (later bosses); `colors` palette.
  */
+/** A star core's skill by branch (SPEC M4 2.: 王道关, 星塔, 审判庭地牢 teach this branch's one). */
+const BranchSkill = z.object({ blood: z.string().min(1), rune: z.string().min(1), saint: z.string().min(1) }).strict();
 const BossData = z.object({
   /** Its level (BACKLOG 61, SPEC M3.5 1.: the dungeon's entry level + 3). */
   lv: z.number().int().min(1),
@@ -99,7 +103,7 @@ const BossData = z.object({
   push: num, pushHeavy: num, pushDecay: num, pushWall: num, brkStun: num, brkCd: num, rageSpeed: num, rageCd: num,
   armor: z.array(z.enum(BOSS_STATES)),
   card: z.boolean(), body: z.tuple([num, num]), weak: z.tuple([num, num]), parts: z.record(z.string(), num),
-  end: z.enum(['light', 'yield']), rescues: z.string().nullable(), skill: z.string().min(1).nullable(),
+  end: z.enum(['light', 'yield']), rescues: z.string().nullable(), skill: z.union([z.string().min(1), BranchSkill]).nullable(),
   captives: z.array(z.string()).optional(), seat: z.boolean().optional(),
   /** The person it lights up sits in its cockpit (大工头's 格林, BACKLOG 33): once lit, they climb down and walk out; the machine stays where it fell. */
   pilot: z.boolean().optional(),
@@ -205,21 +209,6 @@ const Prop = z.object({ room: num.int().min(0), kind: z.enum(PROP_KINDS), x: num
 const PropsData = z.object({ hits: num.int().min(1), light: num.min(0), walk: num.min(1), bossKneel: num.min(0), kneelDrop: num.min(0), shatter: num.min(0), yieldKneel: num.min(0), flee: num.min(1), sit: num.min(0), seatDepth: num.min(0), y: num, forge: z.string(), shop: z.string(),
   people: z.record(z.string(), z.tuple([num, num])), hop: num.min(0), hopUp: num.min(0), cartUp: num.min(0), cockpit: z.tuple([num, num]), lock: z.tuple([num, num]), seat: z.tuple([num, num]),
   table: z.tuple([num, num]), host: num, wakeCd: num.min(0), behind: z.tuple([num, num]), sayNear: num.min(0), plan: z.tuple([num, num]), planNear: num.min(0) });
-/**
- * 落星镇 picture (BACKLOG 27): window-light tiers as [lit people at least, share of windows lit], 老霍克's patrol
- * [from, to] x, walking speed and how much nearer the viewer his lane is, and the street depth the people stand at.
- */
-/** Voices the 落星镇 ambience can play (BACKLOG 35); the synthesis is in src/townAudio.ts. */
-export const TOWN_VOICES = ['block', 'anvil', 'bell', 'gear', 'lute', 'hand', 'tin', 'drum'] as const;
-/**
- * One ambience layer (people.json `town.sound` → this key): a voice played at `beats` (s) of every `every` s cycle,
- * the first cycle `at` s after the sound starts; `notes` are the pitches (Hz) per beat, `vol` the loudness.
- */
-const TownSound = z.object({ voice: z.enum(TOWN_VOICES), every: num.positive(), at: num.min(0), beats: z.array(num.min(0)).min(1),
-  notes: z.array(num.positive()).optional(), vol: num.positive().max(1) })
-  .refine((p) => p.beats.every((b) => b < p.every), '每拍都要在一圈之内（小于 every）');
-const TownData = z.object({ sounds: z.record(z.string(), TownSound), tiers: z.array(z.tuple([num.int().min(0), num.min(0).max(1)])).min(1)
-  .refine((t) => t[0]?.[0] === 0 && t.every((r, i) => i === 0 || r[0] > t[i - 1][0]), '要从 0 人开始、人数从小到大排'), patrol: z.tuple([num, num]), walk: num.min(0), y: num, lane: num });
 const Dungeon = z.object({
   name: z.string(),
   rooms: z.array(z.array(Wave).min(1)).min(1),
@@ -231,6 +220,9 @@ const Dungeon = z.object({
   lv: z.number().int().min(1), firstExp: num.min(0),
   /** The item levels this dungeon drops (SPEC M3.5 9.); missing (the data editor): every level there is. */
   drops: z.object({ tiers: z.array(ItemLv).min(1) }).optional(),
+  /** SPEC M4 2.: the chapter (1 or 2; the list keeps chapter 1 first) and what else entering needs: 第一章结尾 seen, a master picked, 觉醒. */
+  chapter: z.number().int().min(1).max(2).default(1),
+  need: z.object({ ch1End: z.literal(true).optional(), branch: z.literal(true).optional(), awakened: z.literal(true).optional() }).strict().optional(),
 });
 
 /**
@@ -296,6 +288,8 @@ export const GameDataSchema = z.object({
   skillChecks(d, ctx); // star cores and the skill bar name skills that exist (BACKLOG 83)
   // Each dungeon names a boss that exists
   d.dungeons.forEach((g, i) => {
+    // chapter 1 first, then chapter 2 (SPEC M4 2.: the select screen groups them in this order)
+    if (i > 0 && g.chapter < d.dungeons[i - 1].chapter) ctx.addIssue({ code: 'custom', path: ['dungeons', i, 'chapter'], message: '第一章的地下城要排在第二章前面' });
     if (!Object.hasOwn(d.bosses, g.boss)) ctx.addIssue({ code: 'custom', path: ['dungeons', i, 'boss'], message: `里的首领 ${JSON.stringify(g.boss)} 不存在（看 bosses 里的编号：${Object.keys(d.bosses).join('、')}）` });
   });
   // An elite has armored states with a wind-up among them, and its interrupt numbers

@@ -3,8 +3,8 @@
 import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-/** Skills and words the M3.6 design dropped (docs/CLASS.md 和旧设计的对照, SPEC M3.6 11.). */
-const GONE = ['狂吼', '血雾', '血誓', '缚灵锁', '瞬刃', '破甲刺', '剑雨', '回天斩', '剑灵附体', '先去训练场', '{剑名}', '手里的剑决定'];
+/** Skills and words the M3.6 design dropped (docs/CLASS.md 和旧设计的对照, SPEC M3.6 11.). The old line was 先去训练场。 (M4 brings 先去训练场拜师。 for 王道关). */
+const GONE = ['狂吼', '血雾', '血誓', '缚灵锁', '瞬刃', '破甲刺', '剑雨', '回天斩', '剑灵附体', '先去训练场。', '{剑名}', '手里的剑决定'];
 /** Keys the old design used: the per-skill sword, 剑圣's three swords, the 训练场 line, the sword lines of the skill info. */
 const GONE_KEYS = ['blade', 'blades', 'trainFirst', 'bladeRule', 'bladeNow'];
 

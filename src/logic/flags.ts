@@ -16,6 +16,9 @@ export function fixFlags(): void {
     if (o.rescued && typeof o.rescued === 'object') for (const [k, v] of Object.entries(o.rescued)) if (v === true && PEOPLE[k]) f.rescued[k] = true;
     f.cage_broken = o.cage_broken === true; f.sat_down = o.sat_down === true;
     f.invitation = o.invitation === 'cut' || o.invitation === 'kept' ? o.invitation : null;
+    f.reynard_waited = typeof o.reynard_waited === 'boolean' ? o.reynard_waited : null;
+    f.augustine_heard = typeof o.augustine_heard === 'number' && Number.isFinite(o.augustine_heard) ? Math.max(0, Math.floor(o.augustine_heard)) : 0;
+    f.awakened = o.awakened === true;
     if (Array.isArray(o.seen)) f.seen = [...new Set(o.seen.filter((k): k is string => typeof k === 'string'))];
   } else for (const ids of LEGACY_RESCUED.slice(0, save.cleared)) for (const id of ids) f.rescued[id] = true;
   save.flags = f;

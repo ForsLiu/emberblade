@@ -22,6 +22,8 @@ import type { Mon } from '../../src/logic/types';
 const CLASS_MD = readFileSync(new URL('../../docs/CLASS.md', import.meta.url), 'utf8');
 /** 拜师 needs this level (data/story.json `train.pick.lv`, SPEC M3.6 5.): the masters' skills need it too. */
 const STORY_PICK_LV = (JSON.parse(readFileSync(new URL('../../data/story.json', import.meta.url), 'utf8')) as { train: { pick: { lv: number } } }).train.pick.lv;
+/** SPEC M4 2.: the entry levels of 王道关, 星塔 and 审判庭地牢, whose bosses' star cores teach the branch skills. */
+const CH2_CORE_LV: Record<string, number> = { reynard: 20, cyrus: 25, victor: 30 };
 
 function fresh(o: { cleared?: number; dungeon?: number; branch?: 'blood' | 'rune' | 'saint' | null } = {}): void {
   endDojo();
@@ -85,7 +87,7 @@ describe('data/branches.json', () => {
   it('star cores teach by skill id: 老霍克 坠星斩, 巴克 旋刃, 哈罗德 夺血, 大工头 炎魂阵, 鲍尔 剑气斩 (BACKLOG 85)', () => {
     const B = DEFAULT_DATA.bosses;
     expect([B.hawk.skill, B.buck.skill, B.harold.skill, B.foreman.skill, B.baul.skill]).toEqual(['meteor', 'spin', 'drain', 'fireCircle', 'slash']);
-    for (const [k, b] of Object.entries(B)) if (b.skill) expect(DEFAULT_DATA.skills[b.skill].from, k).toEqual({ core: k });
+    for (const [k, b] of Object.entries(B)) for (const s of typeof b.skill === 'string' ? [b.skill] : Object.values(b.skill ?? {})) expect(DEFAULT_DATA.skills[s].from, k).toEqual({ core: k });
   });
 
   it('every skill writes school, cat, from, cancel, mp, cd, armor and inv; a wrong school, from or boss skill is reported', () => {
@@ -110,12 +112,14 @@ describe('data/branches.json', () => {
       if ('level' in f) { expect(lv, k).toBe(f.level); seen.level++; }
       if ('core' in f) {
         const g = D.dungeons.find((d) => d.boss === f.core);
-        expect(g, `${k}: ${String(f.core)} is a dungeon's boss`).toBeTruthy();
-        expect(lv, `${k} (${g!.name} Lv ${g!.lv})`).toBeLessThanOrEqual(g!.lv); seen.core++;
+        // SPEC M4 2.: the chapter 2 cores' bosses come with their dungeons (BACKLOG 107, 109, 111); until then their levels are SPEC's
+        if (!g) expect(lv, `${k}: ${String(f.core)} is a dungeon's boss or a chapter 2 one to come`).toBe(CH2_CORE_LV[String(f.core)]);
+        else expect(lv, `${k} (${g.name} Lv ${g.lv})`).toBeLessThanOrEqual(g.lv);
+        seen.core++;
       }
       if ('master' in f) { expect(lv, k).toBe(STORY_PICK_LV); seen.master++; }
     }
-    expect(seen).toEqual({ level: 3, core: 5, master: 3 });
+    expect(seen).toEqual({ level: 3, core: 14, master: 3 }); // M4: the nine branch skills come from chapter 2 star cores
   });
 
   it('the skill keys are not fixed keys any more: KEYMAP has only the fixed actions', () => {

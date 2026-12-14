@@ -18,7 +18,7 @@ function oldSave(): Save {
   const { bar: _, fresh: _f, ...fresh } = newSave(); // no skill bar before BACKLOG 83, nothing fresh before BACKLOG 85
   return { ...fresh as Save, gold: 1234, bag: [{ id: 0, lv: 3, fails: 1 }, { id: 4, lv: 0, fails: 0 }], worn: { ...noWorn(), weapon: 0, top: 1 }, cleared: 3, best: 'A', mute: true,
     forgot: [1, 4], forgotLog: [4, 1, 4], started: true, finished: false, name: '阿星', cls: 'swordsman', branch: 'rune',
-    flags: { rescued: { hock: true, bruno: true, tilly: true, harold: true }, cage_broken: true, sat_down: false, invitation: null, seen: ['d1.hock', 'town.d3'] } };
+    flags: { rescued: { hock: true, bruno: true, tilly: true, harold: true }, cage_broken: true, sat_down: false, invitation: null, seen: ['d1.hock', 'town.d3'] } as unknown as Save['flags'] }; // no M4 flags
 }
 /** Plays a new character in slot `i` up to 落星镇 with `edit` applied, and writes it. */
 function make(i: number, edit: Partial<Save>): void { newInSlot(i); Object.assign(save, edit, { started: true }); writeSaveToStorage(); }
@@ -31,7 +31,7 @@ describe('old save', () => {
     expect(roster.data.slots[0]).toEqual(old);
     // the live save is repaired: every old piece gets new and lock false (BACKLOG 66)
     // and gets a skill bar (BACKLOG 83): 整理 lays out what a Lv1 灵阵师 with three first clears knows (冰魂阵 waits for Lv6, BACKLOG 85)
-    const fixed = { ...old, bag: old.bag.map((b) => ({ ...b, new: false, lock: false })), bar: ['rise', 'meteor', 'spin', 'arc', 'possess', ...Array(9).fill(null)], fresh: [] }; // BACKLOG 85: nothing new to try; 莫甘 teaches 降灵 (BACKLOG 91)
+    const fixed = { ...old, bag: old.bag.map((b) => ({ ...b, new: false, lock: false })), bar: ['rise', 'meteor', 'spin', 'arc', 'possess', ...Array(9).fill(null)], fresh: [], flags: { ...old.flags, reynard_waited: null, augustine_heard: 0, awakened: false } }; // SPEC M4 2.: no chapter 2 flags means not done yet; BACKLOG 85: nothing new to try; 莫甘 teaches 降灵 (BACKLOG 91)
     expect({ ...save }).toEqual(fixed);
     expect(roster.data.slots.slice(1).every((s) => s === null)).toBe(true);
     expect(roster.data.mute).toBe(true);

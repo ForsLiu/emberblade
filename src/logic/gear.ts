@@ -105,6 +105,7 @@ export function fixSave(): void {
   fixBar(); // fresh saves and saves from before BACKLOG 83 have no skill bar: 整理 lays out what they know
   // saves from before BACKLOG 12 have no flag: any progress counts as a started game
   save.finished = save.finished === true;
+  save.beat = save.beat === true && save.finished; // M3.6 saves have none: not 已通关 (SPEC M4 2.)
   save.started = save.started === true || save.finished || save.cleared > 0 || save.gold > 0 || save.bag.length > 1;
 }
 

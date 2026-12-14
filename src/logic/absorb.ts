@@ -12,6 +12,7 @@ import { bossSpeaking } from './bossEnd';
 import { skillIds, skillSpec } from './branch';
 import { heroLv, lvOk } from './level';
 import { newSkill } from './learn';
+import { coreSkill } from './chapter';
 import type { SkillKey, SkillSpec } from './data';
 import type { Hero, Mon, Pos } from './types';
 
@@ -32,9 +33,9 @@ export const knows = (k: SkillKey): boolean => learned(k) && lvPass(k);
 /**
  * Skill `k` is learned, whatever the level (BACKLOG 83: by its `from`; BACKLOG 85). 开局 at once; a level once it is
  * reached; a star core once the dungeon whose boss holds it has been cleared (the save keeps first clears in order) or it
- * was absorbed in this run (the clear is saved at the door) — these two whatever the branch. A master's once that branch
- * is picked (the 训练场 lends a master's branch by putting it in the save for a while); chapter 2 not yet; another
- * branch's master skill never. The 修炼场 switch 学会全部技能 knows them all (BACKLOG 41). A skill with no effect yet: never.
+ * was absorbed in this run (the clear is saved at the door) — these two whatever the branch, except a chapter 2 core
+ * whose `skill` is by branch: only the current branch's (SPEC M4 2.). A master's once that branch is picked (the 训练场
+ * lends a master's branch by putting it in the save for a while); another branch's master skill never. The 修炼场 switch 学会全部技能 knows them all (BACKLOG 41). A skill with no effect yet: never.
  */
 export function learned(k: SkillKey): boolean {
   const s = skillSpec(k); if (!s || !hasEffect(s)) return false;
@@ -43,8 +44,13 @@ export function learned(k: SkillKey): boolean {
   // a level or a star core teaches it whatever the branch (SPEC M3.6 3.: no 转职 needed, any branch)
   if ('level' in f) return all || heroLv() >= f.level;
   if ('core' in f) {
+    // SPEC M4 2.: a chapter 2 core teaches this branch's skill (学会全部技能 too); after a test-stage 转职 the new branch's one
+    const B = W.D.bosses[f.core];
+    if (B && typeof B.skill === 'object' && B.skill && coreSkill(B, save.branch) !== k) return false;
+    if (s.school !== 'common' && !B && s.school !== save.branch) return false; // its boss is not in the data yet: this branch's only
+    if (all) return true;
     const i = W.D.dungeons.findIndex((g) => g.boss === f.core);
-    return all || (i >= 0 && i < save.cleared) || game.learned === k;
+    return (i >= 0 && i < save.cleared) || game.learned === k;
   }
   if (s.school !== 'common' && s.school !== save.branch) return false;
   return all || 'master' in f;
@@ -60,7 +66,7 @@ export const learnedSkills = (): SkillKey[] => skillIds().filter(learned);
 
 /** A boss died: on the first clear of a boss that teaches a skill not yet known, the absorb scene is queued. */
 export function bossDown(e: Mon): void {
-  const k = bossOf(e).skill;
+  const k = coreSkill(bossOf(e), save.branch) as SkillKey | null; // by branch in chapter 2 (SPEC M4 2.)
   const s = k ? skillSpec(k) : undefined;
   if (!k || !s || !hasEffect(s) || game.dojo || game.dungeon < save.cleared || learned(k)) return; // none in the 修炼场 (BACKLOG 55)
   const weak = bossOf(e).weak, x0 = clamp(e.x + e.face * weak[0], 20, ROOM.w - 20);

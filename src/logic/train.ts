@@ -30,6 +30,7 @@ import { setBranch, skillIds, skillSpec } from './branch';
 import { barNow, tidyAfterChange } from './skillbar';
 import { BRANCH_IDS, type BranchId, type SkillKey } from './data';
 import type { Mon } from './types';
+import { lastCh1 } from './chapter';
 
 /**
  * The 训练场 in progress: the branch the hero came in with, the master being tried (people.json id) or null; where the
@@ -64,7 +65,7 @@ export const trainNext = (): boolean => game.dungeon === trainAfter() && game.fi
  * after 灰烬林's first clear the 训练场 (BACKLOG 49); else 落星镇.
  */
 export const resultNext = (): 'trainGate' | 'gate' | 'train' | 'town' =>
-  (game.dungeon >= W.D.dungeons.length - 1 && !save.finished ? (canPick() ? 'trainGate' : 'gate') : trainNext() ? 'train' : 'town');
+  (game.dungeon === lastCh1() && !save.finished ? (canPick() ? 'trainGate' : 'gate') : trainNext() ? 'train' : 'town');
 
 /**
  * Builds the yard: a master and their post for each entry in `train.masters`; `make` builds a bare entity of a kind.

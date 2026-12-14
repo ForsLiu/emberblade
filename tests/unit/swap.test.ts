@@ -47,7 +47,7 @@ describe('换剑', () => {
     expect(W.D.branches.saint.sig).toBe('swap');
     expect(SW().from).toEqual({ master: 'katherine' });
     expect(barNow()).toContain('swap');
-    expect(W.D.skills.rift.from).toEqual({ ch2: '王道关' }); expect(W.D.skills.rift.lv).toBe(20);
+    expect(W.D.skills.rift.from).toEqual({ core: 'reynard' }); expect(W.D.skills.rift.lv).toBe(20);
   });
 
   it('the panel slows game time to 0.25 and holds the hero still; real time shuts it after 1.2 s, no cooldown', () => {

@@ -10,8 +10,9 @@ import { ui } from './uiState';
 import { showOv, startGame } from './overlays';
 import { showBook, showForge, showShop, statVars } from './town';
 import { closePanel, openPanelHere } from './panels';
-import { needsLv, unlocked } from '../logic/rooms';
-import { dungeonLv, heroLv, maxLv, need } from '../logic/level';
+import { unlocked } from '../logic/rooms';
+import { ch2Shown, chapterDungeons, lockNote } from '../logic/chapter';
+import { heroLv, maxLv, need } from '../logic/level';
 import { forgeOpen } from '../logic/props';
 import { shopOpen } from '../logic/shop';
 import { cleanName, PEOPLE } from '../logic/story';
@@ -91,13 +92,17 @@ function toSelect(): void {
   // the newest open one is highlighted
   // the highlight is on the newest one the hero can enter: below 发条矿场's level that is 灰烬林 again (BACKLOG 61)
   let last = -1; W.D.dungeons.forEach((_, i) => { if (unlocked(i)) last = i; });
-  W.D.dungeons.forEach((d, i) => {
-    const b = document.createElement('button'); b.textContent = d.name; b.dataset.dg = String(i);
-    // 发条矿场 waits for a master (BACKLOG 49b; only that note when both hold), then the level (BACKLOG 61)
-    if (!unlocked(i)) { b.disabled = true; b.dataset.lock = i > save.cleared ? TXT.ui.locked : needsLv(i) ? fill(TXT.level.need, { 等级: dungeonLv(i) }) : TXT.ui.locked; }
-    if (i === last) b.className = 'pri'; // a locked 发条矿场 is not highlighted (playtest 49b)
-    list.append(b);
-  });
+  // SPEC M4 2.: two groups under a heading each; the chapter 2 group only after 第一章结尾
+  const groups = ch2Shown() ? [1, 2] : [1];
+  for (const c of groups) {
+    if (groups.length > 1) { const h = document.createElement('p'); h.className = 'dgGroup'; h.textContent = TXT.select.groups[c - 1] ?? ''; list.append(h); }
+    for (const i of chapterDungeons(c)) {
+      const d = W.D.dungeons[i], b = document.createElement('button'); b.textContent = d.name; b.dataset.dg = String(i);
+      if (!unlocked(i)) { b.disabled = true; b.dataset.lock = lockNote(i); }
+      if (i === last) b.className = 'pri'; // a locked 发条矿场 is not highlighted (playtest 49b)
+      list.append(b);
+    }
+  }
   menu('ovSelect', 'town');
 }
 
