@@ -33,13 +33,16 @@ const attacks = (D: GameData = DEFAULT_DATA): [string, AttackData][] => [
   // the 修炼场 posts' arm sweeps (BACKLOG 41)
   ...(['mob', 'elite', 'boss'] as const).map((k) => [`dojo.${k}`, D.dojo.hitBack[k]] as [string, AttackData]),
 ];
+/** The attacks that hurt (not `self`, BACKLOG 109): the ones the PILLARS minimum applies to. */
+const hurting = (): [string, AttackData][] => attacks().filter(([, a]) => a.kind !== 'self');
 const bossMoves = (): [string, string, BossAttack][] =>
   Object.entries(DEFAULT_DATA.bosses).flatMap(([id, b]) => Object.entries(b.attacks).map(([name, a]) => [id, name, a] as [string, string, BossAttack]));
 
 describe('attack data (BACKLOG 19)', () => {
   it('the PILLARS table has all six categories', () => {
     expect(MIN).toEqual({ melee: 0.35, sweep: 0.6, projectile: 0.5, line: 0.8, area: 0.9, screen: 1.2 });
-    expect(Object.keys(MIN).sort()).toEqual([...ATTACK_KINDS].sort());
+    // `self` (赛勒斯's 倒转, BACKLOG 109) hurts no one: it is not in the table
+    expect(Object.keys(MIN).sort()).toEqual(ATTACK_KINDS.filter((k) => k !== 'self').sort());
   });
 
   it('every monster and boss attack is in the data, with a category', () => {
@@ -55,19 +58,20 @@ describe('attack data (BACKLOG 19)', () => {
       'foreman.stamp:sweep', 'foreman.cart:line', 'foreman.steam:sweep',
       'baul.volley:projectile', 'baul.ram:line', 'baul.barrage:screen',
       'reynard.shove:melee', 'reynard.charge:line', 'reynard.lamp:line', 'reynard.wall:line',
+      'cyrus.orb:projectile', 'cyrus.hands:area', 'cyrus.rewind:self', 'cyrus.ring:screen',
       'dojo.mob:melee', 'dojo.elite:melee', 'dojo.boss:sweep',
     ]);
   });
 
   it('every boss move has an executor (logic/boss.ts EXEC) and each dungeon names a boss in data/bosses.json', () => {
     for (const [id, name, a] of bossMoves()) expect(EXEC[a.do], `${id}.${name}: do ${a.do}`).toBeDefined();
-    expect(DEFAULT_DATA.dungeons.map((d) => d.boss)).toEqual(['hawk', 'buck', 'harold', 'foreman', 'baul', 'reynard']);
+    expect(DEFAULT_DATA.dungeons.map((d) => d.boss)).toEqual(['hawk', 'buck', 'harold', 'foreman', 'baul', 'reynard', 'cyrus']);
   });
 
   it('slowed (BACKLOG 45; the most layers short of freezing, BACKLOG 86) wind-ups only get longer and stay above the PILLARS minimum, on small monsters, elites and bosses', () => {
     const S = DEFAULT_DATA.status.slow, layers = S.freezeAt - 1;
     expect(layers).toBe(4);
-    for (const [n, a] of attacks()) {
+    for (const [n, a] of hurting()) {
       const tier = n.startsWith('dojo.') ? n.slice(5) : Object.hasOwn(DEFAULT_DATA.bosses, n.split('.')[0]) ? 'boss' : DEFAULT_DATA.monsters[n.split('.')[0] as 'golem'].elite ? 'elite' : 'mob';
       const k = Math.max(S.minClock, 1 - layers * S.amt * (tier === 'mob' ? 1 : (tier === 'boss' ? S.boss : S.elite) ?? 1));
       expect(k, n).toBeGreaterThan(0); expect(k, n).toBeLessThanOrEqual(1);
@@ -80,7 +84,7 @@ describe('attack data (BACKLOG 19)', () => {
   });
 
   it('wind-ups (rage ones too) are not below the PILLARS minimum for their category', () => {
-    for (const [n, a] of attacks()) for (const wind of [a.wind, a.rageWind ?? a.wind]) {
+    for (const [n, a] of hurting()) for (const wind of [a.wind, a.rageWind ?? a.wind]) {
       const delay = a.delay ?? 0;
       if (a.kind === 'projectile') {
         expect(wind, `${n}: aim before release`).toBeGreaterThanOrEqual(MIN.projectile);
@@ -90,6 +94,12 @@ describe('attack data (BACKLOG 19)', () => {
       } else if (a.kind === 'area') expect(wind + delay, `${n}: wind-up to blast`).toBeGreaterThanOrEqual(MIN.area);
       else expect(wind + delay, n).toBeGreaterThanOrEqual(MIN[a.kind]);
     }
+  });
+
+  it('a move that hurts no one (`self`, 赛勒斯\'s 倒转, BACKLOG 109): only a boss rewind, its wind-up written, no PILLARS minimum', () => {
+    const self = attacks().filter(([, a]) => a.kind === 'self');
+    expect(self.map(([n]) => n)).toEqual(['cyrus.rewind']);
+    for (const [n, a] of self) { expect(a.wind, n).toBeGreaterThan(0); expect((a as BossAttack).do, n).toBe('rewind'); }
   });
 
   it('the ones the feedback asked to fix', () => {
@@ -381,7 +391,7 @@ describe('boss moves match their art card (BACKLOG 22)', () => {
 
 describe('boss card rules (SPEC M2 验收·首领数据, BACKLOG 39)', () => {
   // 老霍克, 巴克 and 哈罗德 at least four moves, 大工头 and 鲍尔 at least three; each with one rage move and at least one sig
-  const MIN_MOVES: Record<string, number> = { hawk: 4, buck: 4, harold: 4, foreman: 3, baul: 3, reynard: 4 };
+  const MIN_MOVES: Record<string, number> = { hawk: 4, buck: 4, harold: 4, foreman: 3, baul: 3, reynard: 4, cyrus: 4 };
 
   it('every boss: card, at least one signature move, enough moves, exactly one rage move', () => {
     expect(Object.keys(DEFAULT_DATA.bosses).sort()).toEqual(Object.keys(MIN_MOVES).sort());

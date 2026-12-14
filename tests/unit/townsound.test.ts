@@ -45,7 +45,7 @@ describe('townLayers: one layer per person lit', () => {
   });
   it('every layer in people.json has a sound in town.json, with the voice for that person', () => {
     const S = DEFAULT_DATA.town.sounds;
-    const voices: Record<string, string> = { hock: 'block', bruno: 'anvil', tilly: 'bell', harold: 'gear', finn: 'lute', lyra: 'hand', grin: 'tin', toby: 'drum' };
+    const voices: Record<string, string> = { hock: 'block', bruno: 'anvil', tilly: 'bell', harold: 'gear', finn: 'lute', lyra: 'hand', grin: 'tin', toby: 'drum', amy: 'page' }; // 艾米 翻书 (BACKLOG 109)
     for (const [id, p] of Object.entries(PEOPLE)) if (p.town?.sound) expect(S[String(p.town.sound)]?.voice, id).toBe(voices[id]);
   });
   it('a beat outside its cycle or an unknown voice is a data error', () => {

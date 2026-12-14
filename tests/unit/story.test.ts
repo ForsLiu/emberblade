@@ -18,7 +18,7 @@ const DOC = fs.readFileSync('docs/STORY.md', 'utf8');
 const section = (h: string): string => DOC.split('## ' + h)[1].split('\n## ')[0];
 /** "M4 用的文案" comes in with its tasks: 落星镇指路（第二章） with BACKLOG 104, D6 王道关「让路」 with BACKLOG 107 (the other events' tables with 109 onward). */
 const sub = (md: string, h: string): string => md.split('### ' + h)[1].split('\n### ')[0];
-const M2 = section('M2 用的文案') + '\n' + section('M3 用的文案') + '\n' + section('M3.6 用的文案') + '\n' + sub(section('M4 用的文案'), '落星镇指路（第二章）') + '\n' + sub(section('M4 用的文案'), 'D6 王道关「让路」');
+const M2 = section('M2 用的文案') + '\n' + section('M3 用的文案') + '\n' + section('M3.6 用的文案') + '\n' + sub(section('M4 用的文案'), '落星镇指路（第二章）') + '\n' + sub(section('M4 用的文案'), 'D6 王道关「让路」') + '\n' + sub(section('M4 用的文案'), 'D7 星塔「倒转」');
 
 /** Keyed table rows of the M2 copy: key → [who, line]. */
 function docLines(md: string): Record<string, [string, string]> {

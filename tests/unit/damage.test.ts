@@ -125,7 +125,7 @@ describe('data', () => {
     // a skill that hurts nobody (降灵, BACKLOG 91: `ways` empty) writes no type (SPEC M3.6 数据改动)
     for (const [k, m] of Object.entries(D.skills)) expect(m.type, k).toBe(m.ways.length ? 'phys' : undefined);
     const mags = Object.entries(D.bosses).flatMap(([b, B]) => Object.entries(B.attacks).filter(([, a]) => a.mag).map(([k]) => `${b}.${k}`));
-    expect(mags.sort()).toEqual(['harold.beam', 'harold.ring', 'hawk.fog', 'reynard.lamp']); // 圣灯照路 (SPEC M4 敌人总表)
+    expect(mags.sort()).toEqual(['cyrus.orb', 'cyrus.ring', 'harold.beam', 'harold.ring', 'hawk.fog', 'reynard.lamp']); // 圣灯照路, 星弹, 星环 (SPEC M4 敌人总表)
   });
 });
 
