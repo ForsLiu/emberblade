@@ -205,7 +205,8 @@ for (const [tag, vp, mobile, branch, strike] of [['d', VIEWPORTS.desktop, false,
     if (lv3 < 35) {
       await expect(page.locator('#bLake')).toBeDisabled();
       await departTo(page, 7, mobile);
-      await page.evaluate(() => window.__game.auto(true, { style: 'fast', story: true }));
+      // the portrait run never lights the king, the replay through the chapel included (story-free there)
+      await page.evaluate((s) => window.__game.auto(true, { style: 'fast', story: s }), lightKing);
       await expect.poll(async () => (await st(page)).mode, { timeout: 360_000, intervals: [500] }).toBe('result');
       await page.evaluate(() => window.__game.auto(false));
       await press(page, '#rNext', mobile);
