@@ -60,7 +60,10 @@ export const Guide2Schema = z.object({
  */
 export const LakeSchema = z.object({
   start: n, ona: xy,
-  light: z.object({ wind: pos, speed: pos, dmg: z.number().gt(0).max(1), knock: z.number().min(0), every: pos }).strict(),
+  /** The orb leaves `from` px in front of her; it reaches the hero within `half` px past their half width, `depth` px of the row and below `top` px up; a hit that lands stuns `stun` s. */
+  light: z.object({ wind: pos, speed: pos, dmg: z.number().gt(0).max(1), knock: z.number().min(0), stun: z.number().min(0), every: pos, from: z.number().min(0), half: z.number().min(0), depth: pos, top: pos }).strict(),
+  /** The bots (SPEC M4 17.): 格挡 when her light is within `near` px; stand `off` px off her while she winds up; strike her from `strike` px. */
+  bot: z.object({ near: pos, off: pos, strike: pos }).strict(),
   show: z.number().positive().max(8), holdSlow: pos, post: pos, exit: pos, lv: z.number().int().positive(),
 }).strict();
 export const StorySchema = z.object({

@@ -13,7 +13,7 @@ import { hitTarget } from '../../src/logic/combat';
 import { fixSeed } from '../../src/logic/rng';
 import { statusOf } from '../../src/logic/status';
 import { lakeOpen, lakeShown, ona } from '../../src/logic/lake';
-import { awakeInfo, awakeKey } from '../../src/logic/awake';
+import { awakeInfo, awakeKey, awakeTime } from '../../src/logic/awake';
 import { learned, knows } from '../../src/logic/absorb';
 import { inBar } from '../../src/logic/skillbar';
 import { runStats } from '../../src/logic/stats';
@@ -115,6 +115,7 @@ describe('镜湖 (BACKLOG 113)', () => {
     run(1); expect(guardNow(h).slow).toBeGreaterThan(1);
     // the first press: the scene, `awakened` at once; no control for lake.show s
     h.state = 'idle'; press('commander'); tick(STEP);
+    const T = awakeTime(W.D.skills.commander!), t0 = game.time;
     expect(game.lake!.phase).toBe('show'); expect(save.flags.awakened).toBe(true); expect(guardNow(h).slow).toBe(0);
     expect(save.flags.seen).toContain('lake.awake'); expect(awakeInfo()?.id).toBe('commander');
     run(L.show + 0.2);
@@ -122,7 +123,7 @@ describe('镜湖 (BACKLOG 113)', () => {
     expect(runStats().maxLock).toBeGreaterThan(L.show - 0.1); expect(runStats().maxLock).toBeLessThanOrEqual(Math.min(8, L.show + 0.1));
     expect(L.show).toBeLessThanOrEqual(8);
     // the state goes on after the scene with the seconds it has left
-    expect(awakeInfo()!.left).toBeGreaterThan(0); expect(awakeInfo()!.left).toBeLessThan(awakeInfo()!.left + L.show);
+    expect(awakeInfo()!.left).toBeCloseTo(T - STEP - (game.time - t0), 1); expect(awakeInfo()!.left).toBeGreaterThan(T - L.show - 0.5);
     // a post by the water, lake.bye, the way out
     expect(W.ents.some((e) => e.kind === 'post' && Math.abs(e.x - (L.ona[0] - L.post)) < 1)).toBe(true);
     expect(save.flags.seen).toContain('lake.bye');

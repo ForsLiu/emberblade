@@ -20,8 +20,10 @@ export interface AwakeStats { opens: number; releases: number; time: number; rea
 
 const A: { cur: Awake | null; stats: AwakeStats } = { cur: null, stats: { opens: 0, releases: 0, time: 0, reacts: {} } };
 
-/** A new run (flow.resetRun) or the 修炼场's 一键复位: no state, the run's numbers from zero. */
+/** A new run (flow.resetRun): no state, the run's numbers from zero. */
 export function resetAwake(): void { A.cur = null; A.stats = { opens: 0, releases: 0, time: 0, reacts: {} }; }
+/** The 修炼场's 一键复位: no state; the numbers stay (like its other stats). */
+export function endAwake(): void { A.cur = null; }
 
 /** Skill `k` is a 觉醒技 (it has `awaken`). */
 export const isAwake = (k: string): boolean => !!skillSpec(k)?.awaken;

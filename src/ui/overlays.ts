@@ -1,4 +1,5 @@
 // Menus and panels: title, pause, result, game over, help, and the data editor.
+import { lakeOpen } from '../logic/lake';
 import { fmt, TXT } from '../logic/text';
 import { checkData, clone, DEFAULT_DATA, merge, type GameData, type SkillKey } from '../logic/data';
 import { game, W, save, writeSave } from '../logic/state';
@@ -125,7 +126,8 @@ export function act(a: string): void {
   switch (a) {
     case 'again': startGame(game.dungeon, true); break;
     // 重新开始 in the gate scene 「请帖」 starts the gate over, not the last dungeon (review 37)
-    case 'restart': if (game.gate) { startGate(); hideOv(); } else if (game.train) { startTrain(game.train.then); hideOv(); } else if (game.lake) { startLake(); hideOv(); } else if (game.dojo) { resetDojo(); game.mode = 'play'; hideOv(); } else startGame(game.dungeon, true); break;
+    // 重新开始 in the 镜湖 once awake: nothing to redo there, back to 落星镇 (review 113)
+    case 'restart': if (game.gate) { startGate(); hideOv(); } else if (game.train) { startTrain(game.train.then); hideOv(); } else if (game.lake) { if (lakeOpen()) { startLake(); hideOv(); } else sceneAct('town'); } else if (game.dojo) { resetDojo(); game.mode = 'play'; hideOv(); } else startGame(game.dungeon, true); break;
     case 'resume': resume(); break;
     case 'unsit': unsit(); break;
     case 'title': toTitle(); break;

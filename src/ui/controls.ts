@@ -149,8 +149,8 @@ export function updatePad(): void {
     // the name follows the skill on the button (the 训练场 lends a branch while walking from master to master, BACKLOG 49)
     const nm = barName(k), t = b.querySelector('.t')!.firstChild!; if (t.nodeValue !== nm) t.nodeValue = nm;
     const aw = awakeCell(k), unl = !!aw && !aw.dim; // 觉醒技 in its state, not released: the press is the 解放 (no cost, no cooldown shown)
-    const cd = unl ? 0 : hero.cds[k] || 0, v = (sk.cd ? clamp(cd / cdOf(sk.cd), 0, 1) : 0).toFixed(2);
-    const cdT = cdText(cd); if (b._v !== v || b._c !== cdT) { b._v = v; b._c = cdT; b.style.setProperty('--cd', v); b.querySelector('.n')!.textContent = cdT; }
+    const cd = aw ? 0 : hero.cds[k] || 0, v = (sk.cd ? clamp(cd / cdOf(sk.cd), 0, 1) : 0).toFixed(2);
+    const cdT = aw ? aw.left : cdText(cd); if (b._v !== v || b._c !== cdT) { b._v = v; b._c = cdT; b.style.setProperty('--cd', v); b.querySelector('.n')!.textContent = cdT; }
     // a skill paid in HP shows the HP it takes in red (BACKLOG 76); below its level only Lv, like the desktop bar
     const hpT = low || unl ? '' : String(hpCost(hero, k) || ''); if ((b.dataset.hp || '') !== hpT) { if (hpT) b.dataset.hp = hpT; else delete b.dataset.hp; }
     const no = !unl && (hero.mp < sk.mp || !castable(k)); if (b._no !== no) { b._no = no; b.classList.toggle('nomp', no); }

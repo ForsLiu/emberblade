@@ -98,7 +98,7 @@ export function updateLake(dt: number, make: (kind: 'post', x: number, y: number
 
 /** The orb leaves the cane's lens, aimed along the floor at where the hero stands. */
 function throwLight(r: LakeRun, o: Mon, h: Hero): void {
-  const L = lakeData().light, d = h.x >= o.x ? 1 : -1, x = o.x + d * 10, dist = Math.max(20, Math.abs(h.x - x));
+  const L = lakeData().light, d = h.x >= o.x ? 1 : -1, x = o.x + d * L.from, dist = Math.max(20, Math.abs(h.x - x));
   r.orb = { x, y: o.y, vx: d * L.speed, vy: (h.y - o.y) / (dist / L.speed), t: 0, passed: false };
   r.wind = -1; r.light = 0; r.since = 0; o.state = 'idle'; o.st = 0;
   burst(x, o.y, o.h * 0.95, 8, STAR, 90, 0.3, 2); sfx('skill');
@@ -108,7 +108,8 @@ function throwLight(r: LakeRun, o: Mon, h: Hero): void {
 function orbStep(r: LakeRun, o: Mon, h: Hero, dt: number): void {
   const b = r.orb!; b.t += dt; b.x += b.vx * dt; b.y = Math.max(ROOM.top, Math.min(ROOM.bot, b.y + b.vy * dt));
   if (b.x < 8 || b.x > ROOM.w - 8) { r.orb = null; return; }
-  if (b.passed || h.dead || h.z > 30 || Math.abs(b.x - h.x) > 6 + h.w / 2 || Math.abs(b.y - h.y) > 12) return;
+  const L = lakeData().light;
+  if (b.passed || h.dead || h.z > L.top || Math.abs(b.x - h.x) > L.half + h.w / 2 || Math.abs(b.y - h.y) > L.depth) return;
   const dir = Math.sign(b.vx) || 1;
   if (statusOf(h) === 'inv') {
     if (!guardInv(h)) { b.passed = true; return; }
@@ -117,11 +118,11 @@ function orbStep(r: LakeRun, o: Mon, h: Hero, dt: number): void {
     if (r.phase === 'fight') teach(r);
     return;
   }
-  const L = lakeData().light, block = guardBlocks(h, b.x - dir * 40), full = h.maxHp * L.dmg;
+  const block = guardBlocks(h, b.x - dir * 40), full = h.maxHp * L.dmg;
   heroFixed(h, block ? guardTake(full) : full); h.flash = 0.1; r.orb = null; shake(2); sfx('hurt');
   burst(h.x, h.y, h.h * 0.5, 8, STAR, 100, 0.3, 2);
   if (block) guardHit(h, { knock: L.knock } as HitSpec, dir);
-  else { Object.assign(h, { state: 'hurt', stun: 0.3, move: null, mkey: null, vx: dir * L.knock, vy: 0, st: 0 }); }
+  else { Object.assign(h, { state: 'hurt', stun: L.stun, move: null, mkey: null, vx: dir * L.knock, vy: 0, st: 0 }); }
   sayOnce('lake.back', o);
 }
 
@@ -158,8 +159,9 @@ function showStep(r: LakeRun, dt: number, make: (kind: 'post', x: number, y: num
 }
 
 /** The bots in the 镜湖 (SPEC M4 17.): strike 奥娜 once, step back, 格挡 when her light is within `near` px; press the 觉醒技; walk out. */
-export function lakeBot(h: Hero, near = 30): void {
+export function lakeBot(h: Hero): void {
   const r = game.lake, o = ona(); if (!r || !o) return;
+  const { near, off, strike } = lakeData().bot;
   inp.held.atk = false; inp.ay = 0; inp.run = false;
   if (r.phase === 'show') { inp.ax = 0; return; }
   if (r.phase === 'done') { inp.held.guard = false; inp.ax = 1; return; }
@@ -176,14 +178,14 @@ export function lakeBot(h: Hero, near = 30): void {
   }
   inp.held.guard = false;
   if (r.wind >= 0 || r.light > 0) {
-    // she is winding up: stand off at about 90 px
-    const dx = h.x - o.x, want = o.x - 90;
+    // she is winding up: stand off `off` px
+    const dx = h.x - o.x, want = o.x - off;
     inp.ax = Math.abs(h.x - want) > 6 ? Math.sign(want - h.x) : 0;
     if (!inp.ax && free) h.face = dx < 0 ? 1 : -1;
     return;
   }
   // walk up and strike her once
-  const want = o.x - 26;
+  const want = o.x - strike;
   if (Math.abs(h.x - want) > 6) { inp.ax = Math.sign(want - h.x); return; }
   inp.ax = 0; if (free) { h.face = 1; press('atk'); }
 }

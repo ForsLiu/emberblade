@@ -120,7 +120,7 @@ function skillCell(hero: Hero, i: number, k: SkillKey | null, x: number, y: numb
   // 觉醒技 in its state (BACKLOG 113): the branch colour for the frame; until released the press is the 解放 (no cost, no
   // cooldown: playtest 113), so none is shown; dimmed once released
   const aw = awakeCell(k), unl = !!aw && !aw.dim;
-  const low = !lvPass(k), lack = !unl && (low || hero.mp < sk.mp || !castable(k)), cd = unl ? 0 : hero.cds[k] || 0;
+  const low = !lvPass(k), lack = !unl && (low || hero.mp < sk.mp || !castable(k)), cd = aw ? 0 : hero.cds[k] || 0;
   hudInfo.keyRects[k] = { x: view.left + x * view.css, y: view.topPx + y * view.css, w: w * view.css, h: CELL * view.css }; // the skill info's hover (BACKLOG 77)
   frame(x, y, w, aw ? aw.col : low ? '#3a3344' : lack ? '#7a3030' : '#8a7444');
   T(label, x + 1.5, y + 3.5, 3.8, low ? '#8f8296' : '#ffb347', 'left', 900);
@@ -130,9 +130,10 @@ function skillCell(hero: Hero, i: number, k: SkillKey | null, x: number, y: numb
   const hp = unl ? 0 : hpCost(hero, k), mpT = unl ? '' : sk.mp || !hp ? String(sk.mp) : '', hpT = hp ? String(hp) : '';
   if (mpT) T(mpT, x + 1.5, y + 17, 3.8, lack ? '#ff7a7a' : '#8ab4ff', 'left', 800);
   if (hpT) T(hpT, mpT ? x + 1.5 + mpT.length * 2.4 + 1.5 : x + 1.5, y + 17, 3.8, HP_RED, 'left', 800);
-  const cdT = cdText(cd); hudInfo.keys[k] = { mp: mpT, hp: hpT, hpCol: hpT ? HP_RED : '', cd: cdT };
+  const cdT = aw ? aw.left : cdText(cd); hudInfo.keys[k] = { mp: mpT, hp: hpT, hpCol: hpT ? HP_RED : '', cd: cdT };
   // the cooldown: a night-blue cover from the top, the seconds small in the bottom-right corner, clear of the name (Q62)
   if (cd > 0) { const fr = clamp(cd / cdOf(sk.cd), 0, 1); R(x, y, w, CELL * fr, 'rgba(20,30,70,.62)'); T(cdT, x + w - 1.5, y + 17, 4.5, '#ffffff', 'right', 900); }
+  else if (aw) T(cdT, x + w - 1.5, y + 17, 4.5, '#ffffff', 'right', 900); // in its state: the seconds left, no cover (BACKLOG 113)
   if (aw?.dim) R(x, y, w, CELL, 'rgba(8,6,16,.55)');
 }
 const frame = (x: number, y: number, w: number, col: string): void => { cx.strokeStyle = col; cx.lineWidth = Math.max(1, S * 0.5); cx.strokeRect(x * S, y * S, w * S, CELL * S); };

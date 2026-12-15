@@ -117,7 +117,8 @@
   "lake": {
     "start": 60,
     "ona": [620, 222],
-    "light": { "wind": 0.6, "speed": 140, "dmg": 0.04, "knock": 120, "every": 1.5 },
+    "light": { "wind": 0.6, "speed": 140, "dmg": 0.04, "knock": 120, "stun": 0.3, "every": 1.5, "from": 10, "half": 6, "depth": 12, "top": 30 },
+    "bot": { "near": 30, "off": 90, "strike": 26 },
     "show": 3,
     "holdSlow": 3,
     "post": 70,

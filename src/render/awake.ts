@@ -43,8 +43,11 @@ export function drawAwakeHud(x0: number, y0: number): number | null {
   return Math.ceil(a.left);
 }
 
-/** The skill bar cell of 觉醒技 `k`: its frame colour in the state (null: the usual one) and whether it is dimmed (released). */
-export function awakeCell(k: string): { col: string; dim: boolean } | null {
+/**
+ * The skill bar cell of 觉醒技 `k` in its state (null: none, the usual cell): the frame colour, whether it is dimmed
+ * (released), and the state's whole seconds left, written where the cooldown goes (docs/STORY.md 觉醒技: 照常写觉醒剩下的秒数).
+ */
+export function awakeCell(k: string): { col: string; dim: boolean; left: string } | null {
   const a = awakeNow(); if (!a || a.key !== k) return null;
-  return { col: awakeCol(k), dim: a.released };
+  return { col: awakeCol(k), dim: a.released, left: String(Math.max(0, Math.ceil(a.left))) };
 }

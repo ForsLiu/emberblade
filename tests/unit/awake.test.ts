@@ -11,7 +11,7 @@ import { inp, keys, press } from '../../src/logic/input';
 import { startDojo, tick } from '../../src/logic/flow';
 import { hitTarget } from '../../src/logic/combat';
 import { fixSeed, overrideRandom } from '../../src/logic/rng';
-import { endDojo, setAttrs, setHeroLv, setHeroSw } from '../../src/logic/dojo';
+import { endDojo, resetDojo, setAttrs, setHeroLv, setHeroSw } from '../../src/logic/dojo';
 import { barName, setBranch } from '../../src/logic/branch';
 import { statusOf } from '../../src/logic/status';
 import { awakeInfo, awakeKey, awakeStats, awakeTime } from '../../src/logic/awake';
@@ -140,6 +140,14 @@ describe('the shared frame: cooldown and 信仰', () => {
     expect(lines).toContain(fill(TXT.tip.awakeUnleash, { 解放名: '血星坠' }));
     expect(lines).toContain(TXT.tip.awakeKeep); expect(lines).toContain(TXT.tip.awakeOnce);
     expect(lines).toContain(TXT.tip.fromLake);
+  });
+  it('一键复位 in the 修炼场 ends the state: the next press opens it again (review 113)', () => {
+    fresh('blood'); const h = hero();
+    press('bloodStar'); tick(STEP); while (h.mkey === 'bloodStar') tick(STEP);
+    expect(awakeInfo()).not.toBeNull();
+    resetDojo(); expect(awakeInfo()).toBeNull();
+    press('bloodStar'); tick(STEP);
+    expect(awakeStats().opens).toBe(2); expect(awakeInfo()!.released).toBe(false);
   });
   it('another branch\'s 觉醒技 is never learned', () => {
     fresh('blood');
