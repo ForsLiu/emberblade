@@ -11,6 +11,7 @@ import { hitTarget, makeMon } from '../../src/logic/combat';
 import { fixSeed } from '../../src/logic/rng';
 import { freeCaptive, propsInRoom } from '../../src/logic/props';
 import { rooms } from '../../src/logic/rooms';
+import { runStats } from '../../src/logic/stats';
 import type { Mon } from '../../src/logic/types';
 
 const TOWER = 6, CRYPT = 7, STAIRS = 8;
@@ -39,6 +40,8 @@ function sideBySide(ally: Mon, what: string, sec = 4): void {
   run(sec);
   expect(m.hp, `${what}: the monster lost nothing`).toBe(m.maxHp);
   expect(ally.hp, `${what}: took nothing`).toBe(hp0);
+  // the event locks the hero no more than 3 s (SPEC M4 验收“每个事件 maxLock ≤ 3”; star cores only)
+  expect(runStats().maxLock, `${what}: maxLock`).toBeLessThanOrEqual(3);
 }
 const knock = (e: Mon, cast: number): boolean => hitTarget(W.hero!, e, { mult: 1 } as never, W.hero!.x, undefined, cast);
 
