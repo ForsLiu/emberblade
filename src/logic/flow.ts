@@ -22,7 +22,7 @@ import { updateHero } from './hero';
 import { separate, updateMon } from './monsters';
 import { phys } from './physics';
 import { seedRun } from './rng';
-import { resetStats, trackLock } from './stats';
+import { recordComboEnd, resetStats, trackLock } from './stats';
 import { botStep } from './bot';
 import { updateProjs } from './projectiles';
 import { heroLocked, trialScale, updateAbsorb } from './absorb';
@@ -198,7 +198,7 @@ function gameOver(): void { if (game.mode !== 'play') return; game.mode = 'over'
 export function update(dt: number): void {
   const hero = W.hero!;
   if (!game.cleared) game.stats.t += dt;
-  if (game.comboT > 0) { game.comboT -= dt; if (game.comboT <= 0) game.combo = 0; }
+  if (game.comboT > 0) { game.comboT -= dt; if (game.comboT <= 0) { recordComboEnd(game.combo); game.combo = 0; } }
   if (game.comboPop > 0) game.comboPop = Math.max(0, game.comboPop - dt * 5);
   if (game.flashT > 0) game.flashT -= dt;
   if (game.freeSkills && hero) { hero.mp = hero.maxMp; const cds = hero.cds as Record<string, number>; for (const k in cds) cds[k] = 0; }

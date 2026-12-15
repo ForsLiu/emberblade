@@ -9,11 +9,13 @@ import { expect, it } from 'vitest';
 import { BRANCH_IDS, DEFAULT_DATA, type BranchId } from '../../src/logic/data';
 import { isBranchId } from '../../src/logic/branch';
 import { directDmg, monTerms } from '../../src/logic/damage';
-import { playthrough, REPLAY, type Row } from './playthrough';
+import { CH1, CH2, LAKE_AFTER, playthrough, REPLAY, type Row } from './playthrough';
+import { lakeData } from '../../src/logic/lake';
 
 const E = process.env;
 const seeds = (E.SEEDS || Array.from({ length: 20 }, (_, i) => i + 1).join(',')).split(',').map(Number);
-const nD = DEFAULT_DATA.dungeons.length;
+/** The chapter 1 checks (M3.5, M3.6) run over chapter 1's dungeons; chapter 2 has its own (BACKLOG 117). */
+const nD = CH1.length;
 const mean = (xs: number[]): number => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : NaN);
 const avgOf = (xs: Row[], f: (r: Row) => number): number => mean(xs.map(f));
 const pct = (x: number): string => `${(x * 100).toFixed(1)}%`;
@@ -34,7 +36,9 @@ function sources(rows: Row[]): [string, number][] {
 }
 
 /** `grind`: the replays for entry levels (BACKLOG 61); `pickGrind`: 黄铜大厅 again for the 拜师 level, `pickLv` per seed (BACKLOG 98). */
-interface Result { branch: BranchId | null; all: Row[]; replays: Row[]; grind: Row[]; pickGrind: Row[]; pickLv: number[] }
+interface Result { branch: BranchId | null; all: Row[]; replays: Row[]; grind: Row[]; pickGrind: Row[]; pickLv: number[];
+  /** BACKLOG 117: chapter 2's first clears, its entry-level replays, the replays before the 镜湖, the level there (per seed), the replay after it. */
+  rows2: Row[]; grind2: Row[]; lakeGrind: Row[]; lakeLv: number[]; after: Row[] }
 
 function firstTable(res: Result): void {
   const { branch, all } = res, label = branch ? DEFAULT_DATA.branches[branch].name : '不转职';
@@ -127,7 +131,8 @@ function checkFirst(res: Result): void {
 }
 
 /** The six base skills (SPEC M3.6: two per branch, learned by level or star core before 拜师). */
-const BASE = Object.keys(DEFAULT_DATA.skills).filter((k) => { const f = DEFAULT_DATA.skills[k].from; return DEFAULT_DATA.skills[k].school !== 'common' && ('level' in f || 'core' in f); });
+const CH1_BOSSES = CH1.map((i) => DEFAULT_DATA.dungeons[i].boss);
+const BASE = Object.keys(DEFAULT_DATA.skills).filter((k) => { const f = DEFAULT_DATA.skills[k].from; return DEFAULT_DATA.skills[k].school !== 'common' && ('level' in f || ('core' in f && CH1_BOSSES.includes(f.core))); });
 /** The base skills learned by a level (cleave, iceCircle, draw) or a star core before 黄铜大厅 (drain, fireCircle): each seed uses them (SPEC M3.6 验收·平衡). */
 const BASE_USED = BASE.filter((k) => { const f = DEFAULT_DATA.skills[k].from; return 'level' in f || ('core' in f && DEFAULT_DATA.dungeons.findIndex((d) => d.boss === f.core) < nD - 1); });
 const preRows = (res: Result, s?: number): Row[] => [...res.all, ...res.grind, ...res.pickGrind].filter((r) => s === undefined || r.seed === s);
@@ -222,21 +227,104 @@ const shellsOn = (n = 1, spread = 0, radius = Infinity): number => Array.from({ 
 function hurtTable(rs: Result[]): void {
   console.log('\n| 首领 | 最疼的一招 | 一次伤害 | ' + rs.map((r) => (r.branch ? DEFAULT_DATA.branches[r.branch].name : '不转职') + ' 最大生命 / 占比').join(' | ') + ' |');
   console.log('|---|---|---|' + rs.map(() => '---|').join(''));
-  for (let d = 0; d < nD; d++) {
+  for (let d = 0; d < DEFAULT_DATA.dungeons.length; d++) {
     const bid = DEFAULT_DATA.dungeons[d].boss, B = DEFAULT_DATA.bosses[bid];
+    if (!B) continue;
     const [move, dmg] = Object.entries(B.attacks).map(([k, a]) => [k, directDmg(monTerms({ team: 1, atk: B.atk, lv: B.lv, mag: a.mag }, a.hit?.mult ?? 1)) * shellsOn(a.count, a.spread, a.radius)] as const).sort((a, b) => b[1] - a[1])[0];
-    const cells = rs.map((r) => { const hp = avgOf(r.all.filter((x) => x.d === d), (x) => x.maxHp); return `${hp.toFixed(0)} / ${pct(dmg / hp)}${dmg / hp > 0.3 ? '（超过 30%）' : ''}`; });
+    const cells = rs.map((r) => { const hp = avgOf([...r.all, ...r.rows2].filter((x) => x.d === d), (x) => x.maxHp); return `${hp.toFixed(0)} / ${pct(dmg / hp)}${dmg / hp > 0.3 ? '（超过 30%）' : ''}`; });
     console.log(`| ${B.name} | ${move} | ${dmg.toFixed(0)} | ${cells.join(' | ')} |`);
   }
+}
+
+/** BACKLOG 117 (SPEC M4 17.): chapter 2 up to the 镜湖: levels around each first clear, replays, times, falls, boss rooms, interrupts. */
+function ch2Table(res: Result): void {
+  const B = DEFAULT_DATA.branches[res.branch!];
+  console.log(`\n${B.name}（第二章首通，到镜湖为止）：`);
+  console.log('| 地下城 | 进入等级 | 重打前等级 | 首通前等级 | 首通后等级（最低–最高） | 因等级重打（最多） | 单次通关(秒) | 含陨落(秒) | 陨落 | 首领房(秒) | 打断首领 | 没通关的种子 |');
+  console.log('|---|---|---|---|---|---|---|---|---|---|---|---|');
+  for (const d of CH2) {
+    const rs = res.rows2.filter((r) => r.d === d), won = rs.filter((r) => r.ok); if (!rs.length) continue;
+    const f = (xs: Row[], g: (r: Row) => number, k = 1) => avgOf(xs, g).toFixed(k), lvs = won.map((r) => r.lv);
+    console.log(`| ${DEFAULT_DATA.dungeons[d].name} | ${DEFAULT_DATA.dungeons[d].lv} | ${f(rs, (r) => r.pre.lv, 2)} | ${f(rs, (r) => r.lv0, 2)} | ${f(won, (r) => r.lv, 2)}（${Math.min(...lvs).toFixed(2)}–${Math.max(...lvs).toFixed(2)}） | ${f(rs, (r) => r.lvReplays)}（${Math.max(...rs.map((r) => r.lvReplays))}） | ${f(won, (r) => r.clearTime)} | ${f(rs, (r) => r.time)} | ${f(rs, (r) => r.falls, 2)} | ${f(won, (r) => r.bossTime)} | ${f(won, (r) => r.interrupts)} | ${rs.length - won.length} |`);
+  }
+  const lvs = res.lakeLv.filter(Number.isFinite), per = seeds.map((s) => res.grind2.filter((r) => r.seed === s).length + res.lakeGrind.filter((r) => r.seed === s).length);
+  console.log(`镜湖：为 Lv${lakeData().lv} 重打${DEFAULT_DATA.dungeons[LAKE_AFTER].name} ${res.lakeGrind.length} 次（${seeds.length} 个种子合计，最多 ${Math.max(0, ...seeds.map((s) => res.lakeGrind.filter((r) => r.seed === s).length))}）；觉醒时等级平均 ${mean(lvs).toFixed(2)}（${Math.min(...lvs).toFixed(2)}–${Math.max(...lvs).toFixed(2)}）；第二章因等级重打（含镜湖前）平均 ${mean(per).toFixed(2)} 次`);
+  const rows = [...res.rows2, ...res.grind2, ...res.lakeGrind, ...res.after], rage = rows.reduce((a, r) => a + r.branch.rageDmg, 0) / Math.max(1, rows.reduce((a, r) => a + r.dmgDealt, 0));
+  if (res.branch === 'blood') console.log(`血刃第二章（到这里为止）在血怒里打出的伤害：${pct(rage)}`);
+  const est = seeds.map((s) => { const xs = rows.filter((r) => r.seed === s); return xs.reduce((a, r) => a + r.time, 0) * 1.3 / 60 + xs.length + 3; });
+  console.log(`第二章到这里为止的估算时长（地下城时间 × 1.3 + 每趟 1 分钟 + 镜湖 3 分钟）：平均 ${mean(est).toFixed(1)} 分钟（${Math.min(...est).toFixed(1)}–${Math.max(...est).toFixed(1)}）`);
+}
+
+/** SPEC "M4 验收·平衡", the lines up to the 觉醒 (BACKLOG 117; 星阶 and 观星台's come with 118–120). */
+function checkCh2(res: Result): void {
+  const tag = DEFAULT_DATA.branches[res.branch!].name + ' ';
+  for (const s of seeds) {
+    for (const r of res.rows2.filter((x) => x.seed === s)) expect.soft(r.lvReplays, `${tag}seed ${s} ${r.dungeon}: at most 1 replay for its entry level`).toBeLessThanOrEqual(1);
+    expect.soft(res.lakeGrind.filter((r) => r.seed === s).length, `${tag}seed ${s}: at most 1 replay for the 镜湖's level`).toBeLessThanOrEqual(1);
+  }
+  const per = seeds.map((s) => res.grind2.filter((r) => r.seed === s).length + res.lakeGrind.filter((r) => r.seed === s).length);
+  expect.soft(mean(per), `${tag}chapter 2 replays for levels ≤ 2.5 per playthrough on average`).toBeLessThanOrEqual(2.5);
+  for (const d of CH2.filter((i) => i <= LAKE_AFTER)) {
+    const rs = res.rows2.filter((r) => r.d === d), won = rs.filter((r) => r.ok), name = tag + DEFAULT_DATA.dungeons[d].name;
+    expect.soft(won.length, `${name}: every seed clears it`).toBe(seeds.length);
+    expect.soft(avgOf(won, (r) => r.clearTime), `${name}: first clear ≤ 300 s on average`).toBeLessThanOrEqual(300);
+    expect.soft(avgOf(rs, (r) => r.falls), `${name}: falls ≤ 1.0 on average`).toBeLessThanOrEqual(1);
+  }
+  res.lakeLv.forEach((lv, i) => expect.soft(lv, `${tag}seed ${seeds[i]}: 觉醒 at Lv${lakeData().lv}`).toBeGreaterThanOrEqual(lakeData().lv));
+}
+
+/** Skill uses (every key of `skills.json`) as a distribution over the rows. */
+function useDist(rows: Row[], all = false): Record<string, number> {
+  const by: Record<string, number> = {};
+  for (const r of rows) for (const [k, m] of Object.entries(r.moves)) if ((all || DEFAULT_DATA.skills[k]) && m.uses) by[k] = (by[k] ?? 0) + m.uses;
+  const tot = Object.values(by).reduce((a, b) => a + b, 0);
+  return Object.fromEntries(Object.entries(by).map(([k, v]) => [k, v / Math.max(1, tot)]));
+}
+/** Total variation distance between two distributions. */
+const tvd = (p: Record<string, number>, q: Record<string, number>): number => [...new Set([...Object.keys(p), ...Object.keys(q)])].reduce((a, k) => a + Math.abs((p[k] ?? 0) - (q[k] ?? 0)), 0) / 2;
+const comboAvg = (rows: Row[]): number => { const n = rows.reduce((a, r) => a + r.combos.n, 0); return n ? rows.reduce((a, r) => a + r.combos.len, 0) / n : 0; };
+const awakeShare = (rows: Row[], b: BranchId): number => {
+  const k = Object.keys(DEFAULT_DATA.skills).find((x) => DEFAULT_DATA.skills[x].school === b && DEFAULT_DATA.skills[x].awaken)!;
+  return rows.reduce((a, r) => a + (r.moves[k]?.dmg ?? 0), 0) / Math.max(1, rows.reduce((a, r) => a + r.dmgDealt, 0));
+};
+const beforeRows = (res: Result): Row[] => res.rows2.filter((r) => r.d === LAKE_AFTER);
+
+/** BACKLOG 117: the dungeon before the 镜湖, first clear vs once more after the 觉醒: skill uses, chains, the 觉醒技's share, stats().awake. */
+function awakeTable(res: Result): void {
+  const b = res.branch!, pre = beforeRows(res), post = res.after, p = useDist(pre), q = useDist(post);
+  console.log(`\n${DEFAULT_DATA.branches[b].name}（${DEFAULT_DATA.dungeons[LAKE_AFTER].name}：首通 vs 觉醒后再打一次）：`);
+  console.log('| | 单次通关(秒) | 陨落 | 首领房(秒) | 平均连段长度 | 连段数 | 每秒直接命中 | 觉醒反应伤害占比 |\n|---|---|---|---|---|---|---|---|');
+  for (const [n, rs] of [['首通', pre], ['觉醒后', post]] as const) console.log(`| ${n} | ${avgOf(rs.filter((r) => r.ok), (r) => r.clearTime).toFixed(1)} | ${avgOf(rs, (r) => r.falls).toFixed(2)} | ${avgOf(rs.filter((r) => r.ok), (r) => r.bossTime).toFixed(1)} | ${comboAvg(rs).toFixed(2)} | ${avgOf(rs, (r) => r.combos.n).toFixed(1)} | ${(rs.reduce((a, r) => a + r.direct.hits, 0) / rs.reduce((a, r) => a + r.time, 0)).toFixed(2)} | ${pct(awakeShare(rs, b))} |`);
+  const ks = [...new Set([...Object.keys(p), ...Object.keys(q)])].sort((x, y) => (q[y] ?? 0) + (p[y] ?? 0) - (q[x] ?? 0) - (p[x] ?? 0));
+  console.log(`技能使用分布（首通 → 觉醒后）：${ks.map((k) => `${DEFAULT_DATA.skills[k].name} ${pct(p[k] ?? 0)} → ${pct(q[k] ?? 0)}`).join('，')}；总变差距离 ${tvd(p, q).toFixed(3)}（连普攻和跳跃一起算 ${tvd(useDist(pre, true), useDist(post, true)).toFixed(3)}）`);
+  const n = Math.max(1, post.length), aw = post.map((r) => r.awake), sum = (f: (a: Row['awake']) => number) => (aw.reduce((x, a) => x + f(a), 0) / n).toFixed(1);
+  console.log(`stats().awake（觉醒后那一趟，每个种子平均）：开启 ${sum((a) => a.opens)}，解放 ${sum((a) => a.releases)}，状态里 ${sum((a) => a.time)} 秒，血光 ${sum((a) => a.lights)}，血星坠的环 ${sum((a) => a.rings)}，魂爆 ${sum((a) => a.bursts)}，亡灵版本 ${sum((a) => a.echoes)}，冲锋命中 ${sum((a) => a.riders)}，飞剑 ${sum((a) => a.swords)}，万剑 ${sum((a) => a.volley)}`);
+  const top = sources(post), tot = top.reduce((a, x) => a + x[1], 0);
+  console.log(`觉醒后伤害来源：${top.slice(0, 6).map(([nm, v]) => `${nm} ${pct(v / tot)}`).join('，')}`);
+}
+/** SPEC "M4 验收·平衡" 觉醒前后: TV distance ≥ 0.25, mean chain length ≥ 15 % apart, the reactions ≥ 15 % of the damage after. */
+function checkAwake(res: Result): void {
+  const b = res.branch!, tag = DEFAULT_DATA.branches[b].name + ' ', pre = beforeRows(res), post = res.after;
+  expect.soft(post.length, `${tag}every seed replays ${DEFAULT_DATA.dungeons[LAKE_AFTER].name} after the 觉醒`).toBe(seeds.length);
+  expect.soft(tvd(useDist(pre), useDist(post)), `${tag}skill use distribution moves ≥ 0.25 (total variation)`).toBeGreaterThanOrEqual(0.25);
+  const c0 = comboAvg(pre), c1 = comboAvg(post);
+  expect.soft(Math.abs(c1 - c0) / c0, `${tag}mean chain length differs ≥ 15% (${c0.toFixed(2)} → ${c1.toFixed(2)})`).toBeGreaterThanOrEqual(0.15);
+  expect.soft(awakeShare(post, b), `${tag}the 觉醒 reactions ≥ 15% of the damage after`).toBeGreaterThanOrEqual(0.15);
+}
+/** Chapter 2 so far, per branch: the dungeon minutes (first clears, entry-level replays, the replays before the 镜湖; printed only, 120 checks 1.3 ×). */
+function crossCh2(rs: Result[]): void {
+  const t = rs.map((r) => mean(seeds.map((s) => [...r.rows2, ...r.grind2, ...r.lakeGrind].filter((x) => x.seed === s).reduce((a, x) => a + x.time, 0) / 60)));
+  console.log(`\n第二章到镜湖为止的地下城时间（分钟）：${rs.map((r, i) => `${DEFAULT_DATA.branches[r.branch!].name} ${t[i].toFixed(1)}`).join('，')}；最慢 / 最快 ${(Math.max(...t) / Math.min(...t)).toFixed(2)}`);
 }
 
 it('first playthrough table', () => {
   const results: Result[] = branches().map((branch) => {
     const runs = seeds.map((s) => playthrough(s, branch));
-    return { branch, all: runs.flatMap((r) => r.rows), replays: runs.flatMap((r) => r.replays), grind: runs.flatMap((r) => r.grind), pickGrind: runs.flatMap((r) => r.pickGrind), pickLv: runs.map((r) => r.pickLv) };
+    return { branch, all: runs.flatMap((r) => r.rows), replays: runs.flatMap((r) => r.replays), grind: runs.flatMap((r) => r.grind), pickGrind: runs.flatMap((r) => r.pickGrind), pickLv: runs.map((r) => r.pickLv),
+      rows2: runs.flatMap((r) => r.rows2), grind2: runs.flatMap((r) => r.grind2), lakeGrind: runs.flatMap((r) => r.lakeGrind), lakeLv: runs.map((r) => r.lakeLv), after: runs.flatMap((r) => r.after) };
   });
-  for (const r of results) { firstTable(r); growthTable(r); baseTable(r); if (r.branch) checkReplays(r); }
+  for (const r of results) { firstTable(r); growthTable(r); baseTable(r); if (r.branch) { checkReplays(r); ch2Table(r); awakeTable(r); } }
   hurtTable(results);
-  for (const r of results) { checkFirst(r); checkGrowth(r); checkBase(r); }
-  if (results.length > 1) checkCross(results);
+  for (const r of results) { checkFirst(r); checkGrowth(r); checkBase(r); if (r.branch) { checkCh2(r); checkAwake(r); } }
+  if (results.length > 1) { checkCross(results); crossCh2(results); }
 });

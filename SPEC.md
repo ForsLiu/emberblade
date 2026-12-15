@@ -1555,6 +1555,8 @@ BACKLOG 53 平衡后，分支的数值以 `data/branches.json` 为准（下面�
 
 ### 数据改动（初稿，数值以后用修炼场、调参面板和 BACKLOG 117、120 的平衡调）
 
+BACKLOG 117 平衡后，觉醒技的数以 `data/skills.json` 为准（上面技能总表和下面草稿里的旧数只是记录）：血星冷却 60 → 45、状态 20 → 30 秒，血光 1 + 20 × 付的生命比例 → 3 + 60 ×，机器人 `crowd` 4 → 1、`share` 1 → 0.5；魂爆 1.2 → 2.5；剑域状态 20 → 25 秒，飞剑 巨剑 / 太刀 / 双刀 / 光剑 0.6 / 0.4 / 0.3 / 0.35 → 1.0 / 0.7 / 0.5 / 0.55，`swapEvery` 2.5 → 1。`dojo.json` 加 `seqAwake`、`seqAwakeLv`（40）。理由和表见 `reports/15-balance.md`“M4 第一段”。
+
 **`data/dungeons.json`**：加 `chapter`（第一章五座写 1）和第二章五座（`need` 见“2.”）：
 
 ```json
