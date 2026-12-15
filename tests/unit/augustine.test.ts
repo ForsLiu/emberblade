@@ -14,7 +14,7 @@ import { game, W, save, newSave, hooks } from '../../src/logic/state';
 import { inp, keys, press } from '../../src/logic/input';
 import { resetRun, skipToRoom, tick } from '../../src/logic/flow';
 import { rooms } from '../../src/logic/rooms';
-import { breakable, go, hitTarget, makeMon } from '../../src/logic/combat';
+import { breakable, go, heroFoe, hitTarget, makeMon } from '../../src/logic/combat';
 import { bossWarning } from '../../src/logic/boss';
 import { statusOf } from '../../src/logic/status';
 import { fixSeed } from '../../src/logic/rng';
@@ -24,6 +24,7 @@ import { guideKey } from '../../src/logic/town';
 import { cardLines } from '../../src/logic/roster';
 import { pluckBox, pluckSpot } from '../../src/logic/pluck';
 import { staffOnFloor } from '../../src/logic/staff';
+import { knightMove, knightNow } from '../../src/logic/knight';
 import type { Mon } from '../../src/logic/types';
 
 const OBS = 9;
@@ -192,12 +193,13 @@ describe('the three questions (pauses)', () => {
     expect(save.flags.augustine_heard).toBe(1);
   });
   it('a knight summoned before the question keeps its summoning move: a roll in the question does not make its hits count (review 119)', () => {
-    fresh(); const b = bossRoom(), h = W.hero!; h.x = b.x - 160; h.y = b.y;
-    const summoned = h.cast; // logic/knight.ts hits with the cast that summoned it (K.cast)
-    hitTo(b, 0.75); run(1, () => b.state === 'pause'); run(1);
-    h.cast++; // a roll (a move of the hero's own) in the question, not at him
-    hitTarget(h, b, { mult: 0 }, h.x, 'deathKnight', summoned);
-    run(3, () => b.state !== 'pause');
+    fresh(); save.branch = 'rune'; const b = bossRoom(), h = W.hero!; h.x = b.x - 60; h.y = b.y;
+    h.cast++; h.mkey = 'deathKnight'; knightMove(h, 99); h.mkey = null; heroFoe.m = b; // summoned before the question
+    expect(knightNow()).not.toBeNull();
+    hitTo(b, 0.75); run(1, () => b.state === 'pause'); expect(b.state).toBe('pause');
+    run(0.6); h.cast++; // a roll (a move of the hero's own) in the question, not at him
+    const hp0 = b.hp; run(3, () => b.state !== 'pause');
+    expect(b.hp, 'the knight struck him in the question').toBeLessThan(hp0);
     expect(save.flags.augustine_heard).toBe(1);
   });
   it('a replay (a star shade) and the 修炼场 ask nothing', () => {
