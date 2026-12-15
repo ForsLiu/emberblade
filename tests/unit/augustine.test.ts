@@ -191,6 +191,15 @@ describe('the three questions (pauses)', () => {
     run(3, () => b.state !== 'pause');
     expect(save.flags.augustine_heard).toBe(1);
   });
+  it('a knight summoned before the question keeps its summoning move: a roll in the question does not make its hits count (review 119)', () => {
+    fresh(); const b = bossRoom(), h = W.hero!; h.x = b.x - 160; h.y = b.y;
+    const summoned = h.cast; // logic/knight.ts hits with the cast that summoned it (K.cast)
+    hitTo(b, 0.75); run(1, () => b.state === 'pause'); run(1);
+    h.cast++; // a roll (a move of the hero's own) in the question, not at him
+    hitTarget(h, b, { mult: 0 }, h.x, 'deathKnight', summoned);
+    run(3, () => b.state !== 'pause');
+    expect(save.flags.augustine_heard).toBe(1);
+  });
   it('a replay (a star shade) and the 修炼场 ask nothing', () => {
     fresh(OBS + 1); const b = bossRoom(); expect(b.shade).toBe(true);
     hitTo(b, 0.7); run(1); expect(b.state).not.toBe('pause');
