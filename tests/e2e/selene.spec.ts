@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import fs from 'node:fs';
-import { collectErrors, departTo, newMobilePage, openGame, press, SHOTS, VIEWPORTS } from './helpers';
+import { collectErrors, departTo, newMobilePage, openGame, press, SHOTS, VIEWPORTS, yellowUnderBossBar } from './helpers';
 
 // BACKLOG 118: 星阶 on a first clear (awakened), on the three screens. Room 1: a 晶甲虫's ram with its aim band, then its
 // crystal broken by a real heavy hit (the third chain hit): dazed. The boss room: 赛琳娜 on the crystal stairs (d9.guard);
@@ -70,6 +70,7 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORT
     await idle(page); await unfreeze(page);
     await page.waitForTimeout(300);
     await page.screenshot({ path: `${SHOTS}/${tag}_118_guard.png` });
+    expect(await yellowUnderBossBar(page), 'no break bar under her HP bar').toBe(0); // not a break gauge (不学的 1, the M2 check)
 
     // the wind-ups, frozen partway, each with the super-armor outline; 翼扫 straight after 突刺; 俯冲 with her up over the spot
     for (const [mv, dx, rage, cond] of [
@@ -104,6 +105,7 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORT
     await page.waitForTimeout(700);
     expect(await page.evaluate(() => window.__game.game.boss.state)).toBe('interrupted'); // still open after 0.7 s (2.0 s stun)
     await page.screenshot({ path: `${SHOTS}/${tag}_118_stunned.png` });
+    expect(await yellowUnderBossBar(page), 'still no break bar after the interrupt').toBe(0);
     await expect.poll(() => page.evaluate(() => window.__game.game.boss.state), { timeout: 5000 }).not.toBe('interrupted');
 
     // beaten: one real attack; lit (……轮到你上去了？), the hero answers (还没定。); a red dragon again, she walks out left

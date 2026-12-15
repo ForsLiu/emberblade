@@ -31,7 +31,8 @@ const windOf = (e: Mon, A: BossAttack): number => (rageOn(e) ? A.rageWind ?? A.w
 
 /** Ends a move: recovery time from the move, then its cooldown (drawn now, used after the recovery). */
 function recover(e: Mon, A: BossAttack): void {
-  e.vx = 0; go(e, 'recover'); e.rec = rageOn(e) ? A.rageRecover ?? A.recover : A.recover; e.atkCd = cdOf(A); e.nextMv = A.next ?? '';
+  // a `next` move's recovery is its own state 'chain' (BACKLOG 118): listed in the boss's `armor`, so the hand-over shows its outline
+  e.vx = 0; go(e, A.next ? 'chain' : 'recover'); e.rec = rageOn(e) ? A.rageRecover ?? A.recover : A.recover; e.atkCd = cdOf(A); e.nextMv = A.next ?? '';
 }
 
 /** Starts move `k`'s wind-up (its direction locked now for the moves aimed straight ahead). */
@@ -208,7 +209,7 @@ export function bossAI(e: Mon, dt: number): void {
     }
     case 'wind': { const A = bossMove(e); if (!A) { go(e, 'idle'); break; } EXEC[A.do]!.wind(e, A, windOf(e, A), dt); break; }
     case 'act': { const A = bossMove(e), f = A && EXEC[A.do]?.act; if (!A || !f) { go(e, 'idle'); break; } f(e, A, dt); break; }
-    case 'recover': {
+    case 'recover': case 'chain': {
       e.vx *= 0.8; e.vy = 0; if (e.st <= e.rec) break;
       // 赛琳娜's 突刺 → 翼扫 (BACKLOG 118, `next`): straight into the next move, no cooldown, no reach check
       const nx = e.nextMv; e.nextMv = '';

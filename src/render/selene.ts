@@ -54,7 +54,7 @@ function pose(e: Mon): Pose {
   if ((s === 'wind' || s === 'act') && mv === 'breath') { p.a = 0.12; p.hx = 12; p.crouch = 3; p.glow = s === 'act' ? 1 : k; }
   if (s === 'wind' && mv === 'dive') { p.spread = 0.4 + 0.6 * k; p.crouch = 6 * k; p.a = -0.9; }
   if (s === 'act' && mv === 'dive') { p.spread = 1; p.a = 0.9; p.hx = 8; p.glow = 1; }
-  if (s === 'recover') { p.a = -0.2; p.hx = 12; p.crouch = 1; }
+  if (s === 'recover' || s === 'chain') { p.a = -0.2; p.hx = 12; p.crouch = 1; }
   if (s === 'flinch') p.lean = -3;
   if (s === 'interrupted') { p.a = 1.1; p.hx = 6; p.spread = 0; p.crouch = 4; p.lean = Math.sin(e.st * 9) * 3 - 3; }
   if (s === 'dead') {

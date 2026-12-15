@@ -14,6 +14,7 @@ import { resetRun, skipToRoom, tick } from '../../src/logic/flow';
 import { rooms } from '../../src/logic/rooms';
 import { go, hitTarget, makeMon } from '../../src/logic/combat';
 import { bossWarning } from '../../src/logic/boss';
+import { statusOf } from '../../src/logic/status';
 import { fixSeed } from '../../src/logic/rng';
 import { runStats } from '../../src/logic/stats';
 import { setBot } from '../../src/logic/bot';
@@ -85,6 +86,8 @@ describe('the data (SPEC M4 敌人总表, 数据改动)', () => {
   it('a `next` naming no move of the boss is a data error', () => {
     const d = clone(DEFAULT_DATA); d.bosses.selene.attacks.thrust.next = 'nothing';
     expect(dataIssues(d).join()).toContain('next');
+    const self = clone(DEFAULT_DATA); self.bosses.selene.attacks.thrust.next = 'thrust'; expect(dataIssues(self).join()).toContain('next 不能接自己');
+    const bare = clone(DEFAULT_DATA); bare.bosses.selene.armor = ['wind', 'act']; expect(dataIssues(bare).join()).toContain('chain');
     expect(dataIssues(DEFAULT_DATA)).toEqual([]);
   });
   it('entering the boss room on a first clear: d9.guard', () => {
@@ -138,10 +141,12 @@ describe('突刺 → 翼扫 (next)', () => {
     expect([b.mv, b.state]).toEqual(['wing', 'wind']);
     expect(runStats().bossMoves['selene.wing']?.starts).toBe(1);
   });
-  it('a light hit in the 0.15 s between does not stop the chain; an interrupted 突刺 has no 翼扫', () => {
+  it('the 0.15 s between is super armor (outlined): a light hit lands but does not stop the chain; an interrupted 突刺 has no 翼扫', () => {
     const b = selene(), h = W.hero!; h.x = b.x - 60; h.y = b.y;
-    start(b, 'thrust'); run(1, () => b.state === 'recover');
-    strike(b); expect(b.state).toBe('recover');
+    start(b, 'thrust'); run(1, () => b.state === 'chain');
+    // the hand-over is its own state, armored in the data: the outline shows it, a light hit lands without a stagger
+    expect(statusOf(b)).toBe('armor'); expect(S().armor).toContain('chain');
+    const hp0 = b.hp; strike(b); expect(b.hp).toBeLessThan(hp0); expect(b.state).toBe('chain');
     run(0.3, () => b.state === 'wind'); expect(b.mv).toBe('wing');
     const c = selene(); W.hero!.x = c.x - 40; W.hero!.y = c.y; c.brkCd = 0;
     start(c, 'thrust'); hitTarget(W.hero!, c, heavyHit(), W.hero!.x);

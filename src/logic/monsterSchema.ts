@@ -64,7 +64,7 @@ export const withAttacks = <K extends string>(...names: K[]) =>
  */
 export const BOSS_DO = ['box', 'dash', 'ring', 'lob', 'marks', 'beam', 'roller', 'orb', 'rewind', 'chain'] as const;
 /** Boss AI states (logic/boss.ts); `armor` lists the ones with super armor. */
-export const BOSS_STATES = ['idle', 'walk', 'wind', 'act', 'recover', 'flinch', 'interrupted', 'form'] as const;
+export const BOSS_STATES = ['idle', 'walk', 'wind', 'act', 'recover', 'flinch', 'interrupted', 'form', 'chain'] as const;
 /**
  * A boss move: an attack plus `do` (executor), `part` (the body part or thing it is done with, docs/ART.md card), `sig`
  * signature move, `rage` only in rage, `weight` chance of being picked among the moves in reach, `freq` the least share of
@@ -148,5 +148,9 @@ export const BossData = z.object({
   colors: z.object({ body: Color, light: Color, dark: Color, accent: Color }).optional(),
   attacks: z.record(z.string(), BossAttack).refine((a) => Object.keys(a).length > 0, '至少要有一招'),
 }).superRefine((b, ctx) => {
-  for (const [k, A] of Object.entries(b.attacks)) if (A.next && (!b.attacks[A.next] || A.next === k)) ctx.addIssue({ code: 'custom', path: ['attacks', k, 'next'], message: `next 接的招式 "${A.next}" 不在这个首领的 attacks 里` });
+  for (const [k, A] of Object.entries(b.attacks)) {
+    if (A.next === k) ctx.addIssue({ code: 'custom', path: ['attacks', k, 'next'], message: 'next 不能接自己' });
+    else if (A.next && !b.attacks[A.next]) ctx.addIssue({ code: 'custom', path: ['attacks', k, 'next'], message: `next 接的招式 "${A.next}" 不在这个首领的 attacks 里` });
+    if (A.next && !b.armor.includes('chain')) ctx.addIssue({ code: 'custom', path: ['armor'], message: '有 next 的首领 armor 里要有 chain（连招的收招画霸体描边）' });
+  }
 });
