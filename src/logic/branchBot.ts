@@ -16,6 +16,7 @@ import { castable, possessBuff } from './possess';
 import { tierOf } from './afflict';
 import { mpCost } from './blood';
 import { knightNow } from './knight';
+import { fieldNow } from './swordField';
 import type { SkillKey, WeaponId } from './data';
 import type { Hero, Mon } from './types';
 
@@ -88,6 +89,7 @@ export function branchPick(h: Hero): SkillKey | null {
     if (ready(h, 'possess') && (!pb || pb.left < (bot('possess', 'refresh') ?? 0))) return 'possess';
   }
   if (save.branch === 'saint') {
+    const fk = fieldPick(h); if (fk) return fk; // 剑域 (BACKLOG 116)
     const sw = swapPick(h); if (sw) return sw;
     // 连斩心得: not the same branch skill twice running while another skill is ready
     const ok = (k: SkillKey) => ready(h, k) && (k !== lastSkill() || !knownSkills().some((o) => o !== k && skillOk(h, o)));
@@ -130,12 +132,27 @@ function lordPick(h: Hero): SkillKey | null {
   return circles.length || W.ents.some((e) => e.kind === 'boss' && !e.dead) ? k : null;
 }
 /**
+ * 剑域 (BACKLOG 116, SPEC M4 10. and 13.): opened when a boss is on screen or `bot.crowd` enemies are within `bot.near` px
+ * (the shared rule); released once the state sent `bot.swords` swords or under `bot.left` s are left.
+ */
+function fieldPick(h: Hero): SkillKey | null {
+  const k = awakeKey(), s = k ? skillSpec(k) : undefined, b = s?.bot; if (!k || !s?.awaken?.field || !b || !knows(k) || !inBar(k)) return null;
+  const a = awakeNow();
+  if (a?.key === k) return !a.released && (a.store >= (b.swords ?? Infinity) || a.left < (b.left ?? 0)) ? k : null;
+  if (a || !ready(h, k)) return null;
+  const boss = W.ents.some((e) => e.kind === 'boss' && !e.dead && e.x >= game.camX && e.x <= game.camX + VW);
+  const crowd = W.ents.filter((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind) && Math.hypot(e.x - h.x, e.y - h.y) <= (b.near ?? 0)).length >= (b.crowd ?? Infinity);
+  return boss || crowd ? k : null;
+}
+/**
  * 换剑 (BACKLOG 92, SPEC M3.6 12.): at most every `bot.every` s; 巨剑 when a boss winds up within `bot.near` px, 双刀 with
  * `bot.crowd` or more enemies within `bot.far` px in front, 光剑 when the nearest in front is farther than `bot.far`, else 太刀.
  * The pick is handed to the panel (logic/swap.ts aimSwap); nothing when it is the weapon in hand.
  */
 function swapPick(h: Hero): SkillKey | null {
-  const every = bot('swap', 'every'), far = bot('swap', 'far'), near = bot('swap', 'near'), crowd = bot('swap', 'crowd');
+  // 剑域 (BACKLOG 116): in its state every 换剑 sends swords, so the bot swaps more often (`bot.swapEvery` of the 觉醒技)
+  const fe = fieldNow() ? skillSpec(awakeNow()!.key)?.bot?.swapEvery : undefined;
+  const every = fe ?? bot('swap', 'every'), far = bot('swap', 'far'), near = bot('swap', 'near'), crowd = bot('swap', 'crowd');
   if (every === undefined || far === undefined || near === undefined || crowd === undefined || !ready(h, 'swap') || sinceSwap() < every) return null;
   const { m, d } = nearest(h, 24); if (!m) return null;
   const boss = W.ents.find((e) => e.kind === 'boss' && !e.dead && e.state === 'wind' && Math.abs(e.x - h.x) <= near && Math.abs(e.y - h.y) <= 24);

@@ -56,6 +56,18 @@ const Lord = z.object({ behind: num.min(0), /** 拔刀术's 亡灵版本 cuts at
  * of it once (× `mult`, thrown: `knock`, `lift`; a boss only pushed, by the boss rules).
  */
 const Charge = z.object({ rows: z.array(num).min(1), riders: num.int().positive(), gap: num.min(0), /** they start this far off screen and ride this far past the other edge */ margin: num.min(0), time: num.positive(), depth: num.positive(), ...hitFields, mult: num.positive() }).strict();
+/**
+ * 剑域 (BACKLOG 116, SPEC M4 13.): `delay` s after each hit the hero lands (not a sword's own), a flying sword strikes that
+ * enemy, as the weapon of that hit makes it (`swords`: × `mult` and its mark: 巨剑 heavy, 太刀 a crit bleeds, 光剑 百分比掉血),
+ * with `hit`'s knock, stun and hit-stop. 换剑: `swapVolley` swords of the new weapon at the nearest enemies; a 完美格挡:
+ * `guardVolley` at the one that struck. `ring`: how many small swords circle the hero (looks only).
+ */
+const SwordHit = z.object({ ...hitFields, mult: num.positive() }).strict();
+const Field = z.object({ delay: num.min(0), ring: num.int().positive(), hit: z.object(hitFields).strict(),
+  swords: z.object({ great: SwordHit, tachi: SwordHit, dual: SwordHit, light: SwordHit }).strict(),
+  swapVolley: num.int().min(0), guardVolley: num.int().min(0) }).strict();
+/** 万剑齐发 (BACKLOG 116): as many swords as the state sent (`store`) over `time` s; more than `bundle` in one frame go as bundles. */
+const Volley = z.object({ time: num.positive(), bundle: num.int().positive() }).strict();
 export const Skill = SkillSpec.extend({
   /** Physical or magic; a skill that hurts nobody (降灵, 换剑: `ways` empty) writes none (SPEC M3.6 数据改动). */
   type: SkillSpec.shape.type.optional(),
@@ -157,9 +169,9 @@ export const Skill = SkillSpec.extend({
    * `armor`, `inv`; `abbr` is what the bar cell writes meanwhile). The key is `unleash`, not SPEC's `release`: 拔刀术's
    * `release` (BACKLOG 87) has that name already (DECISIONS 2026-12-15).
    */
-  awaken: z.object({ time: num.positive(), star: Star.optional(), lord: Lord.optional() }).strict().optional(),
+  awaken: z.object({ time: num.positive(), star: Star.optional(), lord: Lord.optional(), field: Field.optional() }).strict().optional(),
   unleash: z.object({ name: z.string().min(1), abbr: z.string().min(1).max(2), dur: num.positive(), armor: z.union([z.boolean(), z.tuple([num, num])]), inv: z.tuple([num, num]).nullable(),
-    fall: StarFall.optional(), charge: Charge.optional() }).strict().optional(),
+    fall: StarFall.optional(), charge: Charge.optional(), volley: Volley.optional() }).strict().optional(),
   /** 断头台 (BACKLOG 94): × `mult` on a target whose HP share is under `below`. */
   exec: z.object({ below: prob, mult: num.positive() }).strict().optional(),
   /** 断头台 (BACKLOG 94): felling an enemy with this skill heals `heal` of max HP and makes skill `reset`'s cooldown ready. */

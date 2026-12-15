@@ -275,9 +275,15 @@
     "bot": {"crowd": 3, "bossLeft": 5}
   },
   "swordField": {
-    "name": "剑域", "desc": "身边浮起一圈剑光。", "school": "saint", "cat": "other", "from": {"awaken": true}, "lv": 35, "ways": [],
+    "name": "剑域", "desc": "身边浮起一圈剑光。", "school": "saint", "cat": "other", "from": {"awaken": true}, "lv": 35, "type": "phys", "ways": ["direct", "dot", "pct"],
     "mp": 100, "cd": 60, "dur": 0.64, "cancel": 0.5, "armor": false, "inv": [0, 0.6],
-    "awaken": {"time": 20},
-    "unleash": {"name": "万剑齐发", "abbr": "万剑", "dur": 1.0, "armor": [0, 1.0], "inv": null}
+    "awaken": {"time": 20,
+      "field": {"delay": 0.15, "ring": 8,
+                "hit": {"knock": 20, "stun": 0.25, "stop": 0},
+                "swords": {"great": {"mult": 0.6, "heavy": true}, "tachi": {"mult": 0.4, "critStatus": "bleed"}, "dual": {"mult": 0.3}, "light": {"mult": 0.35, "pct": 0.01}},
+                "swapVolley": 4, "guardVolley": 2}},
+    "unleash": {"name": "万剑齐发", "abbr": "万剑", "dur": 1.0, "armor": [0, 1.0], "inv": null,
+      "volley": {"time": 1.5, "bundle": 24}},
+    "bot": {"near": 200, "crowd": 3, "swords": 30, "left": 3, "swapEvery": 2.5}
   }
 }

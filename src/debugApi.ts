@@ -15,7 +15,7 @@ import { rooms, roomWaves } from './logic/rooms';
 import { bot, setBot, type BotStyle } from './logic/bot';
 import { fixedSeed, fixSeed, getSeed } from './logic/rng';
 import { runStats } from './logic/stats';
-import { awakeInfo, awakeKey, awakeStats } from './logic/awake';
+import { awakeInfo, awakeKey, awakeNow, awakeStats } from './logic/awake';
 import { lakeInfo } from './logic/lake';
 import { gainExp, heroLv, need, setLevel } from './logic/level';
 import { levelSkills } from './logic/learn';
@@ -186,6 +186,8 @@ export function installDebugApi(win: { __game?: unknown }): void {
     lake(): void { sceneAct('lake'); },
     /** Tests (BACKLOG 113): awake at once, as after the 镜湖: `awakened`, 格挡 and this branch's 觉醒技 on the bar; saved. */
     awaken(): boolean { save.flags.awakened = true; placeNew('guard'); const k = awakeKey(); if (k) placeNew(k); writeSave(); return true; },
+    /** Tests (BACKLOG 116): sets the 觉醒 state's store (剑域's swords sent, 血星's blood) and / or seconds left; false with no state on. */
+    awakeSet(v: { store?: number; left?: number }): boolean { const a = awakeNow(); if (!a) return false; if (v.store !== undefined) a.store = v.store; if (v.left !== undefined) a.left = v.left; return true; },
     /** Starts wave `n` (0-based) of the current room; past the last wave opens the door. */
     wave(n: number): void { if (game.mode !== 'play') startGame(); skipToWave(n); },
     /** Moves the hero into room `n` (0-based, clamped to the boss room) of the current dungeon and starts its first wave. */

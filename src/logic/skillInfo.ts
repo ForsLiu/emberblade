@@ -184,6 +184,15 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
     parts.push({ part: T.parts.bloodLight, mult: lm[0], n: 1, dmg: ld[0] }, { part: T.parts.bloodLight, mult: lm[1], n: 1, dmg: ld[1] });
     push(fill(T.ranged, { 部分: T.parts.bloodLight, 倍率: lm.map((m) => num(m * 100, 1)), 数字: ld }));
   }
+  // 剑域 (BACKLOG 116): a flying sword and each sword of 万剑齐发, from the lightest weapon's to the heaviest's (swordField.swordHit's data)
+  const fld = data.awaken?.field;
+  if (fld) {
+    const fm = Object.values(fld.swords).map((w) => w.mult), sm = [Math.min(...fm), Math.max(...fm)], sd = sm.map((m) => plainDmg(m, type, up));
+    for (const part of [T.parts.sword, T.parts.volley]) {
+      parts.push({ part, mult: sm[0], n: 1, dmg: sd[0] }, { part, mult: sm[1], n: 1, dmg: sd[1] });
+      push(fill(T.ranged, { 部分: part, 倍率: sm.map((m) => num(m * 100, 1)), 数字: sd }));
+    }
+  }
   if (parts.length) push(T.note, 'dim');
   // special effects
   if (s.lowHp) { push(fill(T.lowHpMax, { 倍数: num(1 + s.lowHp) })); push(fill(T.lowHpNow, { 倍数: num(low) })); }
@@ -248,6 +257,8 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   // 统领降临 (BACKLOG 115, docs/STORY.md 觉醒技): its own lines, from the data the fight reads (logic/commander.ts)
   const lord = data.awaken?.lord;
   if (lord) { push(T.lordSafe); push(T.lordCircle); push(T.lordSword); push(T.lordRequiem); push(T.lordPossess); push(fill(T.lordKnight, { 个数: lord.knights })); }
+  // 剑域 (BACKLOG 116, docs/STORY.md 觉醒技): its own lines, from the data the fight reads (logic/swordField.ts)
+  if (fld) { push(T.fieldEach); push(T.fieldWeapon); push(fill(T.fieldSwap, { 个数: fld.swapVolley })); push(T.fieldVolley); }
   // costs, cooldown, 霸体 and 无敌
   // trying a master's skill in the 训练场 is free with a shorter cooldown (logic/hero.ts trySkill reads the same two functions)
   // 血星 (BACKLOG 114): in its state a mana cost shows as HP (blood.ts mpCost, hpCost: what trySkill pays)

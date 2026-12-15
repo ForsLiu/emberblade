@@ -9,6 +9,7 @@ import { cdOf } from './pace';
 import { recordUse, branchTally } from './stats';
 import { heroWeapon, saintCast, setWeapon, weaponSpec } from './saint';
 import { trialCd } from './train';
+import { fieldSwap } from './swordField';
 import { WEAPONS, type WeaponId } from './data';
 import type { Hero } from './types';
 
@@ -64,6 +65,7 @@ export function pickWeapon(id: WeaponId): boolean {
   shut(); if (id === heroWeapon()) return false;
   setWeapon(id); P.at = game.atime; h.cds.swap = cdOf(sk.cd * trialCd('swap'));
   saintCast(h, 'swap'); recordUse('swap'); branchTally.swaps++; sfx('swing');
+  fieldSwap(h, id); // 剑域 (BACKLOG 116): swords of the new weapon
   return true;
 }
 /** Each frame of real time `dt`: the panel shuts after `panel.open` s with nothing picked. */
