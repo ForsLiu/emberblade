@@ -38,6 +38,24 @@ const StarFall = z.object({ ahead: num.min(0), depth: num.positive(),
   rings: z.object({ share: num.positive(), every: num.positive(), grow: num.min(0), mult: num.positive(), knock: num.min(0), stun: num.min(0) }).strict(),
   healPer: prob }).strict()
   .refine((f) => f.pull.time <= f.blast.t, '先拽完再炸开：pull.time 不能晚于 blast.t');
+/**
+ * 统领降临 (BACKLOG 115, SPEC M4 12.): 亡骑统领沃伦 follows `behind` px behind the hero. A circle laid: a 魂爆 on every enemy
+ * on screen (× `burst.mult`, with the circle's ailment; 冰 `burst.slow` layers). 镇魂斩: `redetonate.delay` s later every
+ * circle it blew goes off again (× `redetonate.mult` of 镇魂斩's). 亡骑召唤: `knights` more. The skills in `echo.skills`:
+ * `echo.delay` s after each of their hits, the same hit from where he is, boxes × `echo.scale`, × `echo.mult`. A 完美格挡:
+ * he strikes back (`riposte`).
+ */
+const Lord = z.object({ behind: num.min(0),
+  echo: z.object({ delay: num.min(0), scale: num.positive(), mult: num.positive(), skills: z.array(z.string().min(1)).min(1) }).strict(),
+  burst: z.object({ slow: num.int().min(0), ...hitFields, mult: num.positive() }).strict(),
+  redetonate: z.object({ delay: num.min(0), mult: num.positive() }).strict(),
+  knights: num.int().min(0), riposte: z.object({ ...hitFields, mult: num.positive() }).strict() }).strict();
+/**
+ * 全军冲锋 (BACKLOG 115, SPEC M4 12.): one row of `riders` ghost riders `gap` px apart at each of `rows` (px off the hero's
+ * row) rides from the screen edge behind the hero to the other in `time` s; each row strikes each enemy within `depth` px
+ * of it once (× `mult`, thrown: `knock`, `lift`; a boss only pushed, by the boss rules).
+ */
+const Charge = z.object({ rows: z.array(num).min(1), riders: num.int().positive(), gap: num.min(0), time: num.positive(), depth: num.positive(), ...hitFields, mult: num.positive() }).strict();
 export const Skill = SkillSpec.extend({
   /** Physical or magic; a skill that hurts nobody (降灵, 换剑: `ways` empty) writes none (SPEC M3.6 数据改动). */
   type: SkillSpec.shape.type.optional(),
@@ -138,9 +156,9 @@ export const Skill = SkillSpec.extend({
    * `armor`, `inv`; `abbr` is what the bar cell writes meanwhile). The key is `unleash`, not SPEC's `release`: 拔刀术's
    * `release` (BACKLOG 87) has that name already (DECISIONS 2026-12-15).
    */
-  awaken: z.object({ time: num.positive(), star: Star.optional() }).strict().optional(),
+  awaken: z.object({ time: num.positive(), star: Star.optional(), lord: Lord.optional() }).strict().optional(),
   unleash: z.object({ name: z.string().min(1), abbr: z.string().min(1).max(2), dur: num.positive(), armor: z.union([z.boolean(), z.tuple([num, num])]), inv: z.tuple([num, num]).nullable(),
-    fall: StarFall.optional() }).strict().optional(),
+    fall: StarFall.optional(), charge: Charge.optional() }).strict().optional(),
   /** 断头台 (BACKLOG 94): × `mult` on a target whose HP share is under `below`. */
   exec: z.object({ below: prob, mult: num.positive() }).strict().optional(),
   /** 断头台 (BACKLOG 94): felling an enemy with this skill heals `heal` of max HP and makes skill `reset`'s cooldown ready. */

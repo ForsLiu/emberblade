@@ -43,7 +43,8 @@ type Timed = { mult?: number; t: number };
 /** Skill data as the info reads it. */
 type Spec = MoveSpec & {
   name: string; desc?: string; lv: number; mp?: number; cd?: number; hp?: number; lowHp?: number; heal?: number; from?: string;
-  unleash?: { fall?: { pull: { mult: number; time: number; every: number }; blast: { mult: number }; rings: { mult: number } } };
+  unleash?: { fall?: { pull: { mult: number; time: number; every: number }; blast: { mult: number }; rings: { mult: number } }; charge?: { mult: number; rows: number[] } };
+  awaken?: { lord?: { burst: { mult: number }; riposte: { mult: number } } };
   circle?: { t: number; erupt: Hit; status: string }; detonate?: Timed; cut?: Timed; panel?: object; grab?: { mult: number; ticks: number[] }; pull?: { mult: number }; summon?: { mult?: number; third: { mult: number } }; turns?: Turn[]; wave?: Timed & { pierce?: boolean; n?: number };
 };
 
@@ -89,6 +90,9 @@ function partsOf(s: Spec): [keyof typeof TXT.tip.parts, number, number][] {
   if (s.summon) { add('knight', s.summon.mult); add('knight', s.summon.third.mult); } // 亡骑召唤's strikes and every third one (BACKLOG 95)
   // 血星坠 (BACKLOG 114): the mouthfuls while it drags, the burst, each ring (the 血光 has no fixed multiplier: its lines say how it goes)
   const fa = s.unleash?.fall; if (fa) { add('pull', fa.pull.mult, sipCount(fa)); add('blast', fa.blast.mult); add('ring', fa.rings.mult); }
+  // 统领降临 (BACKLOG 115): the 魂爆, his strike back after a 完美格挡, 全军冲锋 one hit a row (the 亡灵版本 are × the skill's own: the lines say so)
+  const lo = s.awaken?.lord; if (lo) { add('burst', lo.burst.mult); add('lord', lo.riposte.mult); }
+  const ch = s.unleash?.charge; if (ch) add('charge', ch.mult, ch.rows.length);
   // a skill with only one striking part calls it 伤害
   if (out.length === 1 && out[0][0] === 'hits') out[0][0] = 'hit';
   return out;
@@ -241,6 +245,9 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
     push(T.starHp); push(fill(T.starRate, { 数字: num(0.01 / st.mpToHp, 1) })); push(T.starLight); push(T.starMore);
     push(fill(T.starLeech, { 倍数: num(st.leechMul), 百分比: num(st.linkShare * 100, 1) })); push(fill(T.starRing, { 百分比: num(fall.rings.share * 100, 1) }));
   }
+  // 统领降临 (BACKLOG 115, docs/STORY.md 觉醒技): its own lines, from the data the fight reads (logic/commander.ts)
+  const lord = data.awaken?.lord;
+  if (lord) { push(T.lordSafe); push(T.lordCircle); push(T.lordSword); push(T.lordRequiem); push(T.lordPossess); push(fill(T.lordKnight, { 个数: lord.knights })); }
   // costs, cooldown, 霸体 and 无敌
   // trying a master's skill in the 训练场 is free with a shorter cooldown (logic/hero.ts trySkill reads the same two functions)
   // 血星 (BACKLOG 114): in its state a mana cost shows as HP (blood.ts mpCost, hpCost: what trySkill pays)

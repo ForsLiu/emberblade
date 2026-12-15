@@ -52,6 +52,9 @@ describe('damage numbers have at most 5 digits (SPEC M3.5 验收)', () => {
     const lights = Object.values(D.skills).filter((s) => !s.awaken).map((s) => lightMult(star, s.mp > 0 ? s.mp * star.mpToHp : s.hp ?? 0) * (s.exec?.mult ?? 1));
     expect(Math.max(...lights)).toBeGreaterThanOrEqual(lightMult(star, 0.1)); // at least the 10 % one (3 ×)
     expect(mults(D.skills)).toContain(fall.blast.mult);
+    // 统领降临 (BACKLOG 115): 全军冲锋 a row, the 魂爆, his strike back (the 亡灵版本 are × 0.6 of a skill: smaller than its own)
+    const lord = D.skills.commander!; for (const v of [lord.unleash!.charge!.mult, lord.awaken!.lord!.burst.mult, lord.awaken!.lord!.riposte.mult]) expect(mults(D.skills)).toContain(v);
+    expect(lord.awaken!.lord!.echo.mult).toBeLessThan(1);
     const top = Math.max(...mults(D.skills), ...mults(D.moves), ...mults(weapons), ...exec, ...drawFull, ...lights, fall.blast.mult);
     expect(top).toBeGreaterThanOrEqual(4.2); // 裂空波; 裂骨斩 at almost no HP is its mult × 2
     const rage = Math.max(...(B.blood.core.rage as { dmg: number }[]).map((r) => r.dmg)) - 1;

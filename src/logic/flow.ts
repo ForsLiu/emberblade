@@ -42,6 +42,7 @@ import { endTrain, setupTrain, trainData, updateTrain } from './train';
 import { endLake, lakeBot, lakeData, setupLake, updateLake } from './lake';
 import { awakeTick, resetAwake } from './awake';
 import { starTick } from './bloodStar';
+import { lordTick } from './commander';
 
 export function nextWave(): void {
   const waves = roomWaves();
@@ -202,7 +203,7 @@ export function update(dt: number): void {
   if (game.freeSkills && hero) { hero.mp = hero.maxMp; const cds = hero.cds as Record<string, number>; for (const k in cds) cds[k] = 0; }
   if (dbg.boxes.length) { for (const b of dbg.boxes) b.life -= dt; dbg.boxes = dbg.boxes.filter((b) => b.life > 0); }
   if (game.dojo) { dojoClock(dt); runStep(dt); } else if (game.lake) { if (bot.on && hero && !hero.dead) lakeBot(hero); } else if (!game.gate && !game.train) botStep(); // the 修炼场 has its own clock and sequence bot (BACKLOG 42)
-  updateHero(hero, dt); runeTick(dt); awakeTick(dt); starTick(dt); // 血星's 血光 and rings (BACKLOG 114)
+  updateHero(hero, dt); runeTick(dt); awakeTick(dt); starTick(dt); lordTick(dt); // 血星's 血光 and rings (BACKLOG 114); 统领降临 follows, echoes, charges (BACKLOG 115)
   for (const e of W.ents) updateMon(e, dt);
   separate();
   for (const e of W.ents) if (e.kind !== 'prop' && e.end !== 'leave' && e.end !== 'flee') phys(e, dt, moveK(e)); // props and a lit or yielding boss leaving move on their own (logic/props.ts, logic/bossEnd.ts)

@@ -7,6 +7,7 @@ import { resetDrain } from './drain';
 import { resetFrenzy } from './frenzy';
 import { resetLink } from './bloodLink';
 import { resetStar } from './bloodStar';
+import { resetLord } from './commander';
 import { resetKnight } from './knight';
 import { resetPossess } from './possess';
 import { resetSwap } from './swap';
@@ -43,7 +44,7 @@ export const sheathFlash = (): boolean => game.atime < S.flash;
 export function resetSaint(): void {
   Object.assign(S, { weapon: W.D.branches.saint.core?.start ?? 'great', chain: 0, born: [], last: null, lastT: -Infinity, at: {}, flash: -1 });
   // 拔刀术 (BACKLOG 87), 夺血 (BACKLOG 88), 暴走 (BACKLOG 90), 降灵 (BACKLOG 91), 换剑 (BACKLOG 92), 鲜血链接 reset at the same moments, whatever the branch
-  resetDraw(); resetDrain(); resetFrenzy(); resetPossess(); resetSwap(); resetLink(); resetKnight(); resetGuard(); resetStar(); // 血星 (BACKLOG 114); 鲜血链接 (BACKLOG 94), 亡骑召唤 (BACKLOG 95)
+  resetDraw(); resetDrain(); resetFrenzy(); resetPossess(); resetSwap(); resetLink(); resetKnight(); resetGuard(); resetStar(); resetLord(); // 统领降临 (BACKLOG 115); 血星 (BACKLOG 114); 鲜血链接 (BACKLOG 94), 亡骑召唤 (BACKLOG 95)
 }
 /** Puts weapon `id` in hand (换剑, logic/swap.ts): the sheaths flash. */
 export function setWeapon(id: WeaponId): void { S.weapon = id; S.flash = game.atime + 0.25; }

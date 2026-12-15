@@ -26,7 +26,7 @@ import { guardNow } from './logic/guard';
 import { drainBuff } from './logic/drain';
 import { frenzyBuff } from './logic/frenzy';
 import { linkNow } from './logic/bloodLink';
-import { knightNow } from './logic/knight';
+import { knightsAll } from './logic/knight';
 import { possessBuff } from './logic/possess';
 import { heroStats, type MainStat, type Stats } from './logic/heroStats';
 import { startGame, toTitle } from './ui/overlays';
@@ -112,7 +112,8 @@ function state() {
     // BACKLOG 94: 鲜血链接's tie: the enemy's index in the entity list and seconds left, null when none
     link: ((l) => (l ? { i: W.ents.indexOf(l.e), left: l.left } : null))(linkNow()),
     // BACKLOG 95: 亡骑召唤's knight (place, seconds left, its target's index in the entity list or -1), [] when none
-    summons: ((k) => (k ? [{ x: Math.round(k.x), y: Math.round(k.y), left: k.left, target: k.target ? W.ents.indexOf(k.target) : -1 }] : []))(knightNow()),
+    // BACKLOG 115: 统领降临's extra knights after it
+    summons: knightsAll().map((k) => ({ x: Math.round(k.x), y: Math.round(k.y), left: k.left, target: k.target ? W.ents.indexOf(k.target) : -1 })),
     circles: circles.map((c) => ({ kind: c.kind, x: Math.round(c.x), y: Math.round(c.y), life: c.life })), // BACKLOG 47: 灵阵师's circles, oldest first
     // BACKLOG 37: the gate scene 「请帖」 (progress, the banner pole, the letter, everyone standing there with their facing)
     gate: game.gate ? { ...game.gate, ...gateCast() } : null,
