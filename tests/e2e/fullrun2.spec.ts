@@ -19,7 +19,7 @@ import { collectErrors, departTo, newMobilePage, openGame, press, SHOTS, VIEWPOR
 // 4. 镜湖 (BACKLOG 113): below Lv35, 审判庭地牢 once more by the real buttons; then the real 镜湖 button: real keys strike
 //    奥娜, catch her light with a 完美格挡 and press the 觉醒技 (tests/e2e/lakeHand.ts); out on the right to 落星镇 (town.awake).
 // 5. 星阶 (BACKLOG 118): the real buttons; the bot waits for 赛琳娜's interrupts and lights her (d9.guard, d9.lit, d9.reply,
-//    rescued.selene, no star core, maxLock 0); back in 落星镇 she stands at the gate, her dragon on the arch (town.d9).
+//    rescued.selene, no star core, maxLock 0); back in 落星镇 she stands at the gate, her dragon asleep at her feet (town.d9).
 const FIXTURE = JSON.parse(fs.readFileSync('tests/fixtures/ch1end.json', 'utf8'));
 // SPEC M4 验收: desktop 灵阵师, landscape 剑圣, portrait 血刃 (the other way round from M3.6)
 const SKILL = { blood: 'bloodRush', rune: 'requiem', saint: 'rift' } as const;

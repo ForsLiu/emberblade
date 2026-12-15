@@ -145,6 +145,8 @@ export const BossData = z.object({
   afterLines: z.array(z.string()).optional(),
   /** A lit boss walks out of the room this way (default 1, to the right; 赛琳娜 −1, to the left with her dragon, BACKLOG 118). */
   leave: z.union([z.literal(1), z.literal(-1)]).optional(),
+  /** The least cooldown a flinch (a light hit while it is free) leaves before its next move (default 0.5 s; 赛琳娜 0, BACKLOG 118: light hits must not keep her from attacking). */
+  flinchCd: num.min(0).optional(),
   colors: z.object({ body: Color, light: Color, dark: Color, accent: Color }).optional(),
   attacks: z.record(z.string(), BossAttack).refine((a) => Object.keys(a).length > 0, '至少要有一招'),
 }).superRefine((b, ctx) => {

@@ -4,7 +4,7 @@
 // with `land`: she comes down on the spot under the hero). An interrupt stuns her 2.0 s and its cooldown is 3 s (the
 // others 0.6, 5): that is where this fight is won; there is no bar to fill. Beaten on a first clear she is lit (d9.lit,
 // the hero's d9.reply), rescued.selene, no star core, and walks out left with her dragon; 落星镇: at the gate, the dragon
-// on the arch, the snoring.
+// asleep at her feet, the snoring.
 import { describe, it, expect } from 'vitest';
 import { STEP, ROOM } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA, dataIssues } from '../../src/logic/data';
@@ -241,11 +241,11 @@ describe('the bots wait for the interrupt', () => {
 });
 
 describe('落星镇 after 星阶 (SPEC M4 14.)', () => {
-  it('town.d9 from 玛格; 赛琳娜 at the gate (x 470) with her dragon on the arch; the twelfth layer is the snoring', () => {
+  it('town.d9 from 玛格; 赛琳娜 at the gate (x 436) with her dragon asleep at her feet (x 428); the twelfth layer is the snoring', () => {
     fresh(STAIRS + 1); save.flags.rescued.selene = true;
     expect(guideKey(save)).toBe('town.d9');
     const v = townView(save), s = v.people.find((p) => p.id === 'selene');
-    expect(s).toEqual({ id: 'selene', x: 470, dragon: true });
+    expect(s).toEqual({ id: 'selene', x: 436, dragon: 428 });
     expect(townLayers(save.flags)).toContain(12);
     expect(DEFAULT_DATA.town.sounds['12'].voice).toBe('snore');
     delete save.flags.rescued.selene;

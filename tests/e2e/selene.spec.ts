@@ -7,7 +7,7 @@ import { collectErrors, departTo, newMobilePage, openGame, press, SHOTS, VIEWPOR
 // her wind-ups with the super-armor outline (龙息 with the dragon's eye lit, 翼扫 straight after 突刺, 螺旋冲, 俯冲 in rage
 // with her up in the air over the spot); an interrupt by a real heavy hit and the 2 s gap after it; beaten with a real
 // attack she is lit (d9.lit, the hero's d9.reply), her wings and lance a red dragon again, and walks out left; through
-// the door, the result's real button back to 落星镇: 赛琳娜 at the gate with her dragon on the arch, 玛格's town.d9.
+// the door, the result's real button back to 落星镇: 赛琳娜 at the gate with her dragon asleep at her feet, 玛格's town.d9.
 const BASE = JSON.parse(fs.readFileSync('tests/fixtures/ch1end.json', 'utf8'));
 const FIXTURE = { ...BASE, cleared: 8, lv: 35, exp: 0, flags: { ...BASE.flags, awakened: true, rescued: { ...BASE.flags.rescued, amy: true, mag: true, king: true } } };
 const bubbleKey = (page: Page) => page.evaluate(() => window.__game.state().bubble?.key ?? null);
@@ -58,7 +58,12 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORT
     await page.waitForTimeout(1500);
     // the crystal: real attack presses (the chain's third hit is heavy) until it breaks
     await page.evaluate(() => { const G = window.__game, h = G.hero, b = G.ents.find((e: { kind: string; x: number }) => e.kind === 'beetle' && e.x < 900); Object.assign(b, { state: 'idle', cd: 99 }); h.x = b.x - 26; h.y = b.y; h.face = 1; });
-    await expect.poll(async () => { await attack(page, mobile); await page.waitForTimeout(200); return page.evaluate(() => window.__game.state().monsters.some((m: { kind: string; crystal?: boolean }) => m.kind === 'beetle' && m.crystal === false)); }, { timeout: 15_000, intervals: [50] }).toBe(true);
+    // (the hits knock it back: the hero steps up to it again before each press, as a player would)
+    await expect.poll(async () => {
+      await page.evaluate(() => { const G = window.__game, h = G.hero, b = G.ents.find((e: { kind: string; x: number }) => e.kind === 'beetle' && e.x < 900); if (b && ['idle', 'walk', 'run'].includes(h.state)) { h.x = b.x - 26; h.y = b.y; h.face = 1; b.cd = 99; } });
+      await attack(page, mobile); await page.waitForTimeout(200);
+      return page.evaluate(() => window.__game.state().monsters.some((m: { kind: string; crystal?: boolean }) => m.kind === 'beetle' && m.crystal === false));
+    }, { timeout: 25_000, intervals: [50] }).toBe(true);
     await page.waitForTimeout(500);
     expect(await page.evaluate(() => window.__game.state().monsters.find((m: { kind: string; crystal?: boolean }) => m.kind === 'beetle' && m.crystal === false)?.daze ?? 0)).toBeGreaterThan(0);
     await page.screenshot({ path: `${SHOTS}/${tag}_118_beetle_dazed.png` });
@@ -139,10 +144,6 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORT
     expect(town?.dragon).toBe(true);
     await page.waitForTimeout(400);
     await page.screenshot({ path: `${SHOTS}/${tag}_118_town.png` });
-    // the menu panel sits over the gate: hide it for one picture of the dragon asleep on the arch
-    await page.addStyleTag({ content: '#ovTown > * { visibility: hidden !important; }' });
-    await page.waitForTimeout(200);
-    await page.screenshot({ path: `${SHOTS}/${tag}_118_gate.png` });
     expect(await page.evaluate(() => window.__game.save.cleared)).toBe(9);
     expect(errors).toEqual([]);
     await ctx.close();

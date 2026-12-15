@@ -146,7 +146,7 @@ export function drawDragon(x: number, y: number, step: number, land = 1, fresh =
   g.fillStyle = tintColor() ?? RED_D; g.beginPath(); g.moveTo(-12, -10); g.lineTo(-30, -4); g.lineTo(-28, -2); g.lineTo(-10, -6); g.fill();
   px(-8 + step, -8, 4, 8, RED_D); px(6 - step, -8, 4, 8, RED_D); px(-9 + step, -1, 6, 1, RED_D); px(5 - step, -1, 6, 1, RED_D);
   ell(0, -12, 13, 7, RED); ell(0, -9, 10, 3, BELLY);
-  px(9, -24, 5, 12, RED); ell(16, -25, 6, 4, RED); px(20, -25, 6, 3, RED_L); px(15, -27, 2, 1, '#1a0a0a'); px(14, -29, 4, 1, SCAR);
+  px(9, -24, 5, 12, RED); ell(16, -25, 6, 4, RED); px(20, -25, 6, 3, RED_L); px(15, -27, 2, 1, '#1a0a0a'); px(15, -31, 2, 6, SCAR);
   px(12, -30, 2, 3, RED_D); px(9, -29, 2, 3, RED_D);
   g.fillStyle = tintColor() ?? RED_L; g.beginPath(); g.moveTo(-4, -18); g.lineTo(-14, -30); g.lineTo(-10, -20); g.lineTo(4, -17); g.fill();
   if (fresh && !tinted()) { const a = g.globalAlpha; g.globalAlpha = a * 0.5; ell(0, -14, 18, 12, STAR); g.globalAlpha = a; }
@@ -158,14 +158,22 @@ export function drawTownSelene(x: number, y: number): void {
   g.save(); g.translate(x, y); body(null, LIT, { a: 0, hx: 10, spread: 0, sweep: 0, lean: 0, crouch: 0, stride: 0, kneel: false, salute: false, glow: 0 }, false, true); g.restore();
 }
 
-/** Her dragon asleep on the gate's arch (docs/ART.md 赛琳娜的龙): draped over the top, the tail hanging, the throat glowing with each breath. */
-export function drawGateDragon(x: number, y: number): void {
+/**
+ * Her dragon asleep on the street at her feet (docs/ART.md 赛琳娜的龙): curled, its middle at x, the head at the left end
+ * facing into town (the scar over its eye), the tail over the threshold on the right; the throat glows lamp orange with
+ * each snore (town.json sound 12's cycle).
+ */
+export function drawStreetDragon(x: number, y: number): void {
   const t = game.frozen ? 0 : game.atime, breath = (Math.sin(t * Math.PI * 2 / W.D.town.sounds['12'].every) + 1) / 2;
-  px(x - 22, y - 6, 44, 6, RED_D); ell(x, y - 7, 18, 6 + breath, RED); ell(x - 2, y - 4, 14, 2, BELLY);
-  px(x - 24, y - 4, 3, 20, RED_D); px(x - 25, y + 14, 4, 3, RED_D); // the tail hanging down
-  ell(x + 18, y - 5, 6, 4, RED); px(x + 20, y - 5, 6, 3, RED_L); px(x + 17, y - 7, 3, 1, '#1a0a0a'); px(x + 16, y - 9, 4, 1, SCAR);
-  g.fillStyle = tintColor() ?? RED_L; g.beginPath(); g.moveTo(x - 6, y - 10); g.lineTo(x - 16, y - 18); g.lineTo(x - 10, y - 9); g.fill();
-  const a = g.globalAlpha; g.globalAlpha = a * (0.25 + 0.5 * breath); ell(x + 13, y - 4, 3, 2, EMBER); g.globalAlpha = a;
+  g.globalAlpha = 0.32; ell(x, y, 22, 3, '#000'); g.globalAlpha = 1;
+  // the tail over the threshold (right), the curled body, a folded wing on top
+  g.fillStyle = tintColor() ?? RED_D; g.beginPath(); g.moveTo(x + 10, y - 4); g.lineTo(x + 22, y - 2); g.lineTo(x + 22, y); g.lineTo(x + 8, y); g.fill();
+  ell(x + 2, y - 6, 14, 6 + breath, RED); ell(x + 2, y - 3, 11, 2, BELLY);
+  g.fillStyle = tintColor() ?? RED_L; g.beginPath(); g.moveTo(x - 2, y - 10 - breath); g.lineTo(x + 10, y - 16 - breath); g.lineTo(x + 8, y - 8); g.fill();
+  // the head resting on the street at the left end: scar over the eye (closed), nostrils, the throat's ember glow
+  ell(x - 15, y - 4, 7, 4, RED); px(x - 22, y - 5, 4, 3, RED_L); px(x - 16, y - 7, 3, 1, '#1a0a0a'); px(x - 17, y - 10, 2, 5, SCAR); px(x - 23, y - 4, 1, 1, '#1a0a0a');
+  px(x - 12, y - 10, 2, 3, RED_D);
+  const a = g.globalAlpha; g.globalAlpha = a * (0.3 + 0.6 * breath); ell(x - 9, y - 2, 4, 2, EMBER); g.globalAlpha = a;
 }
 
 /** 星阶's floor of crystal and the land far below (docs/ART.md 第二章的房间): a sky hole bigger the further up. */

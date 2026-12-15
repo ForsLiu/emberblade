@@ -3,8 +3,8 @@
 import { game, save } from '../logic/state';
 import { patrolX, townView } from '../logic/town';
 import { W } from '../logic/state';
-import { GATE_TOP, drawSky, drawTown, windowCount } from './townScene';
-import { drawGateDragon } from './selene';
+import { drawSky, drawTown, windowCount } from './townScene';
+import { drawStreetDragon } from './selene';
 import { drawTownsfolk } from './townPeople';
 
 /** What the town picture shows (tests): people drawn with their x, the window tier and lit windows, the guide line and its speaker's x. */
@@ -20,7 +20,8 @@ export function drawBackdrop(): { x: number; y: number } | null {
   if (game.backdrop === 'sky') { drawSky(); townInfo.cur = null; return null; }
   const v = townView(save), y = W.D.town.y;
   drawTown(v.windows);
-  const dragon = v.people.some((p) => p.dragon); if (dragon) drawGateDragon(GATE_TOP.x, GATE_TOP.y); // 赛琳娜's dragon asleep on the gate (BACKLOG 118)
+  // 赛琳娜's dragon asleep on the street at her feet, drawn before the people (BACKLOG 118, docs/ART.md 赛琳娜的龙)
+  const dx = v.people.find((p) => p.dragon !== undefined)?.dragon, dragon = dx !== undefined; if (dragon) drawStreetDragon(dx, y);
   const drawn: { id: string; x: number }[] = [];
   // 老霍克 is drawn last so he walks in front of the people standing at the stalls
   for (const p of [...v.people].sort((a, b) => (a.patrol ? 1 : 0) - (b.patrol ? 1 : 0))) {
