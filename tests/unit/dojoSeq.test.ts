@@ -12,8 +12,9 @@ import { isSkillKey, setBranch, skillSpec } from '../../src/logic/branch';
 import { setHeroLv } from '../../src/logic/dojo';
 import { parseStep, startRun } from '../../src/logic/dojoRun';
 import type { DojoStats } from '../../src/logic/dojoStats';
+import { awakeStats } from '../../src/logic/awake';
 
-const seqOf = (b: string): string[] => (DEFAULT_DATA.dojo.seq as Record<string, string>)[b].split(',').map((s) => s.trim());
+const seqOf = (b: string, awake = false): string[] => (DEFAULT_DATA.dojo[awake ? 'seqAwake' : 'seq'] as Record<string, string>)[b].split(',').map((s) => s.trim());
 
 function fresh(): void {
   W.D = clone(DEFAULT_DATA);
@@ -57,5 +58,27 @@ describe('the branches\' 修炼场 sequences (BACKLOG 98)', () => {
     expect(at).toBeGreaterThanOrEqual(B.near - 4); // the cast frame already moved a step
     expect(at).toBeLessThanOrEqual(B.reach);
     expect(out!.moves.guillotine?.dmg ?? 0).toBeGreaterThan(0);
+  });
+
+  // BACKLOG 117 (SPEC M4 17.): `seqAwake` at `seqAwakeLv`: open the 觉醒技, a round in its state, the 解放
+  it('seqAwake: every step parses; this branch\'s or common skills learned by seqAwakeLv; every own skill and the 觉醒技 twice (open, 解放)', () => {
+    for (const b of BRANCH_IDS) {
+      const seq = seqOf(b, true), skills = seq.map((x) => x.split(':')[0]).filter(isSkillKey);
+      for (const x of seq) expect(() => parseStep(x), `${b}: ${x}`).not.toThrow();
+      for (const k of skills) { expect(['common', b], `${b}: ${k}`).toContain(skillSpec(k)!.school); expect(skillSpec(k)!.lv).toBeLessThanOrEqual(DEFAULT_DATA.dojo.seqAwakeLv); }
+      const own = Object.keys(DEFAULT_DATA.skills).filter((k) => DEFAULT_DATA.skills[k].school === b);
+      expect(own.filter((k) => !skills.includes(k)), `${b}: every own skill`).toEqual([]);
+      const ak = own.find((k) => DEFAULT_DATA.skills[k].awaken)!;
+      expect(seq.filter((x) => x === ak).length, `${b}: ${ak} opened and let go`).toBe(2);
+    }
+  });
+  it('the sequence bot opens a 觉醒技 and presses it again for the 解放 (its cooldown runs; no cost); a third press is skipped', () => {
+    setHeroLv(DEFAULT_DATA.dojo.seqAwakeLv); setBranch('saint');
+    let out: DojoStats | null = null;
+    startRun({ seq: ['swordField', 'atk', 'swordField', 'swordField', 'wait:1'], seconds: 6, post: 'boss' }, (r) => { out = r; });
+    for (let i = 0; i < 6 * 60 + 60 && !out; i++) tick(STEP);
+    expect(out).not.toBeNull();
+    expect(awakeStats()).toMatchObject({ opens: 1, releases: 1 });
+    expect(out!.skipped).toBeGreaterThan(0);
   });
 });
