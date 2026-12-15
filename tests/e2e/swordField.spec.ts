@@ -97,7 +97,7 @@ for (const [tag, vp] of [['d', VIEWPORTS.desktop], ['l', VIEWPORTS.landscape], [
     c0 = await counts(page);
     await pressSkill(page, 'swordField', mobile);
     await stepUntil(page, 'the 解放', async () => (await awake(page))?.released === true);
-    await step(page, 40);
+    await step(page, 43); // off a white-flash frame (review 116)
     await page.screenshot({ path: `${SHOTS}/${tag}_116_bundle.png` });
     await step(page, 80);
     expect((await counts(page)).volley - c0.volley).toBe(3000);
