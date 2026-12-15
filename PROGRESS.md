@@ -1264,6 +1264,7 @@
   - `npm run balance -- dojo` 通过（最高 / 最低 1.240）。
   - `npm run check` 全过。
   - e2e：`fullrun2.spec.ts` 三种屏幕通过（18.4 / 19.3 / 19.4 分钟；改数以后原来的 15 分钟上限三种屏幕都超时）；augustine、selene、reynard、cyrus、chapter2、commander、mobs4/5/6、victor、lake、dojo、gear105、branch、gate、train、guard、rune、skillbar、skilltip 共 59 条通过。没有改画面，没有新截图要看。
+  - 全量 `npm run e2e`：206 条全部通过，47.3 分钟（三条 fullrun2 18.0 / 19.7 / 19.5 分钟；原来的 CI 上限 45 分钟装不下，所以改成 70）。
 - 玩家能看到的变化：第二章更长、更耐打：王道关的小怪多了一倍，星塔、星阶、观星台的小怪和赛勒斯、赛琳娜、奥古斯丁都耐打得多；星阶、观星台的小怪少了，首通经验也少了，打完观星台大约 40 级。灵阵师觉醒后的全屏魂爆更疼。
 - 遗留问题 / 下一步：
   - 默认做法见 Q122（估算的算法、首通里近身招的比例、加血的幅度和怪物生命曲线、觉醒前后三条对别处很敏感、e2e 时长）。
