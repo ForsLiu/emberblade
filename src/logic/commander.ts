@@ -5,7 +5,8 @@
 // - 镇魂斩 (rune.ts blowUp): `redetonate.delay` s later every circle it blew goes off again (× `redetonate.mult`);
 // - 降灵 (possess.ts): he takes the same kind until the next one; his 魂爆 and 亡灵版本 then slow, burn or poison too;
 // - 亡骑召唤 (knight.ts): `knights` more knights;
-// - the skills in `echo.skills`: `echo.delay` s after each of their hits, the 亡灵版本: the same hit from where he is, the
+// - the skills in `echo.skills`: `echo.delay` s after each of their hits, the 亡灵版本 (裂骨斩's 血怒 low-HP factor as the
+//   hero's hit had it, review 115): the same hit from where he is, the
 //   way the hero faced, boxes × `echo.scale`, × `echo.mult` (裂骨斩's costs the hero nothing; 拔刀术's goes by the hero's
 //   charge, its cut being the one cut; 夺血's catches the enemy nearest the hero's catch, only the damage);
 // - a 完美格挡 (combat.ts): he strikes the enemy that struck (`riposte`).
@@ -21,10 +22,12 @@ import { afflict } from './afflict';
 import { awakeNow, awakeTally, recordReact, type Awake } from './awake';
 import { skillSpec } from './branch';
 import { inEllipse, type Ellipse } from './zones';
-import { spawnWaveP } from './projectiles';
+import { CIRCLE_COL } from './rune';
+import { SLAM_HIT, SLAM_WAVE, spawnWaveP } from './projectiles';
+import { lowHpMult } from './blood';
 import { bigOf } from './pace';
 import { statusOf } from './status';
-import { burst, shake } from './fx';
+import { shake } from './fx';
 import type { Ailment, Box, HitSpec, SkillKey, SkillSpec, SlamSpec, WaveSpec } from './data';
 import type { Hero, Mon, WaveLook } from './types';
 
@@ -89,7 +92,7 @@ const scaleBox = (b: Box, s: number): Box => [b[0] * s, b[1] * s, b[2] * s, b[3]
 /** A hit of the hero's move (`hits`, or a `multi` tick: `once` strikes each enemy once a cast): his bigger, later one. */
 export function echoBox(h: Hero, src: string | null, hit: HitSpec & { box: Box }, multi: boolean, once = false): void {
   const o = echoOf(src); if (!o) return;
-  const box = scaleBox(hit.box, o.echo.scale), spec = { ...hit, mult: (hit.mult ?? 1) * o.echo.mult, ...(multi ? { stop: 0.025 } : {}) };
+  const box = scaleBox(hit.box, o.echo.scale), spec = { ...hit, mult: (hit.mult ?? 1) * o.echo.mult * lowHpMult(src), ...(multi ? { stop: 0.025 } : {}) };
   const set = once ? onceOf.get(h.cast) ?? new Set<Mon>() : undefined; if (set) { onceOf.clear(); onceOf.set(h.cast, set); }
   echo(h, src!, o, (hh, x, y, face, k, cast) => {
     look.swings.push({ x, y, face, r: box[1], at: game.atime });
@@ -99,18 +102,18 @@ export function echoBox(h: Hero, src: string | null, hit: HitSpec & { box: Box }
 /** 坠星斩's landing: his slam around him (reach and depth × scale), and its shock waves. */
 export function echoSlam(h: Hero, src: string | null, s: SlamSpec): void {
   const o = echoOf(src); if (!o) return;
-  const r = s.range * o.echo.scale, d = s.depth * o.echo.scale, spec = { mult: s.mult * o.echo.mult, knock: 80, lift: s.lift, stun: 0.6, stop: 0.1, heavy: s.heavy };
+  const r = s.range * o.echo.scale, d = s.depth * o.echo.scale, spec = { ...SLAM_HIT, mult: s.mult * o.echo.mult * lowHpMult(src), lift: s.lift, heavy: s.heavy };
   echo(h, src!, o, (hh, x, y, face, k, cast) => {
     look.swings.push({ x, y, face, r, at: game.atime }); W.parts.push({ t: 'ringfx', x, y, z: 0, r: 6, vr: 300, life: 0.35, max: 0.35, col: LORD_COL }); shake(4);
     for (const m of W.ents) if (struckable(m) && Math.abs(m.x - x) < r && Math.abs(m.y - y) < d && m.z < 30) strike(hh, m, spec, x, k, cast, true);
-    if (s.wave) for (const dir of [-1, 1]) W.projs.push({ isProj: true, k: 'gwave', x: x + dir * 20, y, z: 0, vx: dir * s.wave.speed, face: dir, life: s.wave.range / s.wave.speed, h: { mult: s.wave.mult * o.echo.mult, knock: 70, lift: 150, stun: 0.5 }, hit: new Set(), t: 0, src: k, cast, big: o.echo.scale });
+    if (s.wave) for (const dir of [-1, 1]) W.projs.push({ isProj: true, k: 'gwave', x: x + dir * 20, y, z: 0, vx: dir * s.wave.speed, face: dir, life: s.wave.range / s.wave.speed, h: { ...SLAM_WAVE, mult: s.wave.mult * o.echo.mult * lowHpMult(src) }, hit: new Set(), t: 0, src: k, cast, big: o.echo.scale });
   });
 }
 /** A wave (弧光斩, 剑气斩, 光剑's 拔刀术 beam): his, taller and deeper, from where he is. */
 export function echoWave(h: Hero, src: string | null, w: WaveSpec & { depth?: number; top?: number }, look0?: WaveLook): void {
   const o = echoOf(src); if (!o) return;
   const big = bigOf(h), sc = o.echo.scale, lk = look0 ?? (w.pierce === false ? 'line' : undefined);
-  const spec = { ...w, mult: (w.mult ?? 1) * o.echo.mult, range: w.range * big, depth: (w.depth ?? 18) * big * sc, top: (w.top ?? 34) * big * sc };
+  const spec = { ...w, mult: (w.mult ?? 1) * o.echo.mult * lowHpMult(src), range: w.range * big, depth: (w.depth ?? 18) * big * sc, top: (w.top ?? 34) * big * sc };
   echo(h, src!, o, (_h, x, y, face, k) => { spawnWaveP({ x: x - face * 16, y, z: 0, face }, spec, lk, k); });
 }
 /**
@@ -119,8 +122,8 @@ export function echoWave(h: Hero, src: string | null, w: WaveSpec & { depth?: nu
  */
 export function echoCut(h: Hero, src: string | null, from: number, cut: HitSpec & { depth: number }): void {
   const o = echoOf(src); if (!o) return;
-  const face = h.face, x0 = from - face * o.behind, len = Math.max(Math.abs(h.x - from), 40) * o.echo.scale, depth = cut.depth * o.echo.scale;
-  const spec = { ...cut, mult: (cut.mult ?? 1) * o.echo.mult };
+  const face = h.face, x0 = from - face * o.behind, len = Math.max(Math.abs(h.x - from), o.cutMin) * o.echo.scale, depth = cut.depth * o.echo.scale;
+  const spec = { ...cut, mult: (cut.mult ?? 1) * o.echo.mult * lowHpMult(src) };
   echo(h, src!, o, (hh, x, y, _f, k, cast) => {
     look.swings.push({ x, y, face, r: 40, at: game.atime });
     W.parts.push({ t: 'streak', x: x0, y, z: 22, x1: x0 + face * len, life: 0.25, max: 0.25, col: LORD_COL });
@@ -130,7 +133,7 @@ export function echoCut(h: Hero, src: string | null, from: number, cut: HitSpec 
 /** A mouthful of 夺血 on `m`: he takes one from the enemy nearest it (not `m`; on screen), only the damage, no heal. */
 export function echoSip(h: Hero, src: string | null, m: Mon, sip: HitSpec): void {
   const o = echoOf(src); if (!o) return;
-  const spec = { ...sip, mult: (sip.mult ?? 1) * o.echo.mult };
+  const spec = { ...sip, mult: (sip.mult ?? 1) * o.echo.mult * lowHpMult(src) };
   echo(h, src!, o, (hh, x, _y, _f, k, cast) => {
     const t = W.ents.filter((e) => e !== m && struckable(e) && e.kind !== 'dummy' && onScreen(e)).sort((a, b) => Math.hypot(a.x - m.x, a.y - m.y) - Math.hypot(b.x - m.x, b.y - m.y))[0];
     if (!t) return;
@@ -142,16 +145,22 @@ export function echoSip(h: Hero, src: string | null, m: Mon, sip: HitSpec): void
 /** A circle of kind `kind` laid by skill `src` (its ailment `status`): the 魂爆, on every enemy on screen. */
 export function lordBurst(h: Hero, src: SkillKey, status: Ailment): void {
   const o = lordNow(); if (!o) return;
-  react(h, src); awakeTally().bursts++; L.raiseAt = look.flashAt = game.atime;
+  react(h, src); L.raiseAt = look.flashAt = game.atime;
   const k = key(), n = status === 'slow' ? o.burst.slow : 1;
+  let any = false;
   for (const m of W.ents.filter((e) => struckable(e) && onScreen(e))) {
-    if (!strike(h, m, o.burst, L.x, k, h.cast, true) || m.dead) continue;
+    if (!strike(h, m, o.burst, L.x, k, h.cast, true)) continue;
+    any = true;
+    // a soul flame of the circle's colour rises off each one struck (docs/ART.md 统领降临)
+    for (let i = 0; i < 12; i++) W.parts.push({ t: 'ember', x: m.x + rnd(-7, 7), y: m.y, z: m.z + rnd(4, m.h), vx: rnd(-8, 8), vz: rnd(30, 70), life: rnd(0.5, 0.9), max: 0.9, size: 3, col: burstCol(status) });
+    if (m.dead) continue;
     for (let i = 0; i < n; i++) afflict(m, status, k);
-    burst(m.x, m.y, m.z + m.h * 0.6, 6, burstCol(status), 60, 0.5, 2);
   }
+  if (any) awakeTally().bursts++; // a 魂爆 that struck nobody is not counted (playtest 115)
   sfx('heavy');
 }
-const burstCol = (s: Ailment): string => (s === 'slow' ? '#bcd7ff' : s === 'burn' ? '#ff8a2a' : '#b6e04a');
+/** The soul flame's colour: the circle's (rune.ts CIRCLE_COL, read when it is laid: the two files import each other). */
+const burstCol = (s: Ailment): string => CIRCLE_COL[s === 'slow' ? 'ice' : s === 'burn' ? 'fire' : 'plague'];
 
 /** 镇魂斩 blew circles `zones` (their blast ellipses) with `d`: he blows each again `redetonate.delay` s later. */
 export function lordRedetonate(h: Hero, src: SkillKey, zones: Ellipse[], d: HitSpec): void {
@@ -185,8 +194,8 @@ export function lordRiposte(a: object): void {
 export function lordMove(h: Hero, _t: number): void {
   const k = h.mkey as SkillKey | null, s = k ? skillSpec(k) : undefined, c = s?.unleash?.charge;
   if (!k || !c || h.move?.name !== s!.unleash!.name || C.cast === h.cast) return;
-  const dir = h.face, len = VW + 80;
-  Object.assign(C, { cast: h.cast, t: 0, on: true, k, dir, y: h.y, x0: dir > 0 ? game.camX - 40 : game.camX + VW + 40, len, hit: c.rows.map(() => new Set<Mon>()) });
+  const dir = h.face, len = VW + 2 * c.margin;
+  Object.assign(C, { cast: h.cast, t: 0, on: true, k, dir, y: h.y, x0: dir > 0 ? game.camX - c.margin : game.camX + VW + c.margin, len, hit: c.rows.map(() => new Set<Mon>()) });
   L.swingAt = game.atime; sfx('roar');
 }
 /** Where the lead rider of the charge is now (px), or null when none rides. */

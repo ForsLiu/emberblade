@@ -24,6 +24,7 @@ import { afflict, has, slowLayers } from '../../src/logic/afflict';
 import { circles } from '../../src/logic/rune';
 import { skillInfo } from '../../src/logic/skillInfo';
 import { barNow } from '../../src/logic/skillbar';
+import { lowHpOf } from '../../src/logic/blood';
 import { branchPick } from '../../src/logic/branchBot';
 import { fill, TXT } from '../../src/logic/text';
 import type { MonKind } from '../../src/logic/consts';
@@ -113,15 +114,20 @@ describe('统领降临: the reaction table (docs/CLASS.md), a test a row', () =>
     const m = mon('skeleton', 180); open(); cast('fireCircle');
     expect(m.fx?.burn?.src).toBe('commander');
   });
-  it('镇魂斩: 0.3 s later every circle it blew goes off again where it was, × 0.6 of its blow (two circles: two)', () => {
+  it('镇魂斩: 0.3 s later every circle it blew goes off again where it was, × 0.6 of its blow (two circles apart: one each)', () => {
     const h = hero(), C = W.D.circles, D = W.D.skills.requiem!.detonate!;
-    const m = mon('skeleton', C.ahead); open();
-    cast('iceCircle'); cast('iceCircle'); expect(circles.length).toBe(2);
-    const d0 = lordDmg();
-    start('requiem'); while (h.mt < D.t) tick(STEP);
+    const a = mon('skeleton', C.ahead), b = mon('skeleton', C.ahead + 200); open();
+    cast('iceCircle'); h.x += 200; cast('iceCircle'); h.x -= 200; expect(circles.length).toBe(2);
+    expect(Math.abs(circles[1].x - circles[0].x)).toBeCloseTo(200, 0);
+    const d0 = lordDmg(), at = circles.map((c) => [c.x, c.y]);
+    const hold = (): void => { [a, b].forEach((m, i) => { m.x = at[i][0]; m.y = at[i][1]; }); }; // they walk: each held on its circle
+    start('requiem'); while (h.mt < D.t) { hold(); tick(STEP); }
     expect(circles.length).toBe(0); const d1 = lordDmg(); expect(d1).toBe(d0); // not yet
-    steps(O.redetonate.delay - 0.02); expect(lordDmg()).toBe(d1);
-    steps(0.06); expect(lordDmg() - d1).toBe(2 * want(m, D.mult! * O.redetonate.mult));
+    for (let i = 0; i < Math.round((O.redetonate.delay - 0.02) / STEP); i++) { hold(); tick(STEP); }
+    expect(lordDmg()).toBe(d1); hold();
+    const ha = a.hp, hb = b.hp;
+    steps(0.06); expect(lordDmg() - d1).toBe(want(a, D.mult! * O.redetonate.mult) + want(b, D.mult! * O.redetonate.mult));
+    expect(ha - a.hp).toBe(want(a, D.mult! * O.redetonate.mult)); expect(hb - b.hp).toBe(want(b, D.mult! * O.redetonate.mult));
     expect(awakeStats().reacts.requiem).toBe(1);
   });
   it('镇魂斩 with no circle out: nothing for him to blow', () => {
@@ -140,6 +146,20 @@ describe('统领降临: the reaction table (docs/CLASS.md), a test a row', () =>
     expect(knightsAll().length).toBe(1 + O.knights);
     for (const k of knightsAll()) expect(k.left).toBeGreaterThan(19);
     expect(awakeStats().reacts.deathKnight).toBe(1);
+  });
+  it('亡骑召唤 twice in the state: still three; all start their time over (review 115)', () => {
+    const h = hero(); mon('skeleton', 60); open(); cast('deathKnight'); steps(5);
+    for (const k of knightsAll()) expect(k.left).toBeLessThan(16);
+    h.cds.deathKnight = 0; cast('deathKnight');
+    expect(knightsAll().length).toBe(1 + O.knights);
+    for (const k of knightsAll()) expect(k.left).toBeGreaterThan(19);
+  });
+  it('裂骨斩 at low HP: his 亡灵版本 takes the hero\'s 血怒 low-HP factor of that blow (review 115)', () => {
+    const h = hero(), m = mon('skeleton', 20); open(); onBar('cleave');
+    h.hp = MAX * 0.3; const e0 = awakeStats().echoes, d0 = lordDmg();
+    start('cleave'); const k = lowHpOf(W.D.skills.cleave, h); expect(k).toBeGreaterThan(1.5);
+    for (let i = 0; i < 100 && awakeStats().echoes === e0; i++) tick(STEP);
+    expect(lordDmg() - d0).toBe(want(m, W.D.skills.cleave!.hits![0].mult! * k * E));
   });
   it('亡骑召唤 outside the state: one knight, as before', () => { mon('skeleton', 60); cast('deathKnight'); expect(knightsAll().length).toBe(1); });
 
@@ -166,15 +186,17 @@ describe('统领降临: the reaction table (docs/CLASS.md), a test a row', () =>
       cast(k); steps(1);
       expect(lordDmg() - d0).toBeGreaterThan(0); expect(awakeStats().echoes - e0).toBeGreaterThan(0); expect(awakeStats().reacts[k]).toBe(1);
       const S2 = W.D.skills[k]!, first = S2.slam?.mult ?? S2.multi?.mult ?? S2.wave?.mult ?? 0;
-      expect((lordDmg() - d0) % want(m, first * E) === 0 || S2.slam !== undefined).toBe(true); // a slam's shock waves are their own multiplier
+      if (S2.slam) expect(lordDmg() - d0).toBeGreaterThanOrEqual(want(m, first * E)); // his slam, then maybe his shock waves (their own multiplier)
+      else expect((lordDmg() - d0) % want(m, first * E)).toBe(0);
     });
   }
   it('裂骨斩 (another branch\'s): his costs the hero no HP; it bleeds as the skill does', () => {
     const h = hero(), m = mon('skeleton', 20); open(); onBar('cleave');
     const cost = W.D.skills.cleave!.hp! * h.maxHp, hp0 = h.hp, d0 = lordDmg();
     const e0 = awakeStats().echoes;
-    cast('cleave'); for (let i = 0; i < 100 && awakeStats().echoes === e0; i++) tick(STEP);
-    expect(lordDmg() - d0).toBe(want(m, W.D.skills.cleave!.hits![0].mult! * E)); // his blow (its bleed ticks come later)
+    start('cleave'); const k = lowHpOf(W.D.skills.cleave, h); // paid 10 %: its 血怒 factor is a little over 1
+    for (let i = 0; i < 100 && awakeStats().echoes === e0; i++) tick(STEP);
+    expect(lordDmg() - d0).toBe(want(m, W.D.skills.cleave!.hits![0].mult! * k * E)); // his blow (its bleed ticks come later)
     steps(0.4); expect(hp0 - h.hp).toBeCloseTo(cost, 6);
     expect(m.fx?.bleed?.src).toBe('commander');
   });
@@ -241,10 +263,10 @@ describe('全军冲锋 (the 解放)', () => {
 });
 
 describe('统领降临: skill info', () => {
-  it('its own lines (docs/STORY.md 觉醒技) and parts: 魂爆, 统领 (回敬), 冲锋 × 3 rows', () => {
+  it('its own lines (docs/STORY.md 觉醒技) and parts: 魂爆, 统领 (回敬), 冲锋 (one hit a row)', () => {
     const t = skillInfo('commander')!.lines.map((l) => l.text), T = TXT.tip;
     for (const l of [T.lordSafe, T.lordCircle, T.lordSword, T.lordRequiem, T.lordPossess, fill(T.lordKnight, { 个数: 2 }), fill(T.awakeUnleash, { 解放名: '全军冲锋' })]) expect(t).toContain(l);
-    expect(skillInfo('commander')!.parts.map((p) => [p.part, p.mult, p.n])).toEqual([[T.parts.burst, 1.2, 1], [T.parts.lord, 1.5, 1], [T.parts.charge, 2, 3]]);
+    expect(skillInfo('commander')!.parts.map((p) => [p.part, p.mult, p.n])).toEqual([[T.parts.burst, 1.2, 1], [T.parts.lord, 1.5, 1], [T.parts.charge, 2, 1]]);
   });
 });
 

@@ -44,19 +44,20 @@ function targetOf(h: Hero, p: Summon): Mon | null {
 
 /**
  * Per step of the hero's move `t` s in (logic/hero.ts moveStep): at `summon.t` the knight comes (or its time starts over);
- * in 统领降临 (BACKLOG 115) `more` knights of its own come too, each for the full time.
+ * in 统领降临 (BACKLOG 115) he keeps `more` knights of his own out: the ones out start their time over, the rest come
+ * (slots 1 to `more`; never more than that, as the hero's own: review 115).
  */
 export function knightMove(h: Hero, t: number): void {
   const k = h.mkey as SkillKey | null, p = k ? skillSpec(k)?.summon : undefined; if (!p || !k || K.cast === h.cast || t < p.t) return;
   K.cast = h.cast; K.k = k; branchTally.summons++;
   const own = K.all.find((o) => o.slot === 0);
   if (own) own.left = p.life; else K.all.unshift(come(h, p, 0));
-  const more = lordKnights(k), top = Math.max(0, ...K.all.map((o) => o.slot));
-  for (let i = 1; i <= more; i++) K.all.push(come(h, p, top + i));
+  const more = lordKnights(k);
+  for (let i = 1; i <= more; i++) { const q = K.all.find((o) => o.slot === i); if (q) q.left = p.life; else K.all.push(come(h, p, i)); }
 }
-/** A knight comes behind the hero (an extra one `slot` × 14 px farther back). */
+/** A knight comes behind the hero (an extra one `slot` × `rank` px farther back). */
 function come(h: Hero, p: Summon, slot: number): Knight {
-  const q: Knight = { x: clamp(h.x - h.face * (p.trail + slot * 14), 20, ROOM.w - 20), y: h.y, face: h.face, left: p.life, life: p.life, next: 0, n: 0, swungAt: -Infinity, target: null, slot };
+  const q: Knight = { x: clamp(h.x - h.face * (p.trail + slot * p.rank), 20, ROOM.w - 20), y: h.y, face: h.face, left: p.life, life: p.life, next: 0, n: 0, swungAt: -Infinity, target: null, slot };
   wisps(q.x, q.y, 8); return q;
 }
 
@@ -79,7 +80,7 @@ function step(h: Hero, q: Knight, p: Summon, dt: number): void {
   const tg = targetOf(h, p); q.target = tg;
   // where it wants to stand: beside its target on the side it is on (统领降临's odd ones on the far side), or behind the hero
   const side = tg ? (Math.sign(q.x - tg.x) || -h.face) * (q.slot % 2 ? -1 : 1) : 0;
-  const gx = tg ? tg.x + side * p.stand : h.x - h.face * (p.trail + q.slot * 14), gy = (tg ? tg.y : h.y) - p.lift;
+  const gx = tg ? tg.x + side * p.stand : h.x - h.face * (p.trail + q.slot * p.rank), gy = (tg ? tg.y : h.y) - p.lift;
   const dx = gx - q.x, dy = gy - q.y, d = Math.hypot(dx, dy), sp = p.speed * dt;
   if (d > 1) { const s = Math.min(1, sp / d); q.x += dx * s; q.y += dy * s; }
   // a room change or a long dash: it is never farther than the leash (it drifts after the hero, not through walls)

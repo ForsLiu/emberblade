@@ -45,7 +45,7 @@ const StarFall = z.object({ ahead: num.min(0), depth: num.positive(),
  * `echo.delay` s after each of their hits, the same hit from where he is, boxes × `echo.scale`, × `echo.mult`. A 完美格挡:
  * he strikes back (`riposte`).
  */
-const Lord = z.object({ behind: num.min(0),
+const Lord = z.object({ behind: num.min(0), /** 拔刀术's 亡灵版本 cuts at least this long. */ cutMin: num.positive(),
   echo: z.object({ delay: num.min(0), scale: num.positive(), mult: num.positive(), skills: z.array(z.string().min(1)).min(1) }).strict(),
   burst: z.object({ slow: num.int().min(0), ...hitFields, mult: num.positive() }).strict(),
   redetonate: z.object({ delay: num.min(0), mult: num.positive() }).strict(),
@@ -55,7 +55,7 @@ const Lord = z.object({ behind: num.min(0),
  * row) rides from the screen edge behind the hero to the other in `time` s; each row strikes each enemy within `depth` px
  * of it once (× `mult`, thrown: `knock`, `lift`; a boss only pushed, by the boss rules).
  */
-const Charge = z.object({ rows: z.array(num).min(1), riders: num.int().positive(), gap: num.min(0), time: num.positive(), depth: num.positive(), ...hitFields, mult: num.positive() }).strict();
+const Charge = z.object({ rows: z.array(num).min(1), riders: num.int().positive(), gap: num.min(0), /** they start this far off screen and ride this far past the other edge */ margin: num.min(0), time: num.positive(), depth: num.positive(), ...hitFields, mult: num.positive() }).strict();
 export const Skill = SkillSpec.extend({
   /** Physical or magic; a skill that hurts nobody (降灵, 换剑: `ways` empty) writes none (SPEC M3.6 数据改动). */
   type: SkillSpec.shape.type.optional(),
@@ -139,6 +139,7 @@ export const Skill = SkillSpec.extend({
   summon: z.object({ t: num, life: num.positive(), speed: num.positive(), leash: num.positive(), sight: num.positive(), every: num.positive(), box: Box, ...hitFields,
     /** It floats `trail` px behind the hero with nobody to strike; it swings from `stand` px beside its target and `lift` px up the row (so it is not inside the hero). */
     trail: num.min(0), stand: num.min(0), lift: num.min(0),
+    /** 统领降临's extra knights (BACKLOG 115) float `rank` px farther back each. */ rank: num.min(0),
     third: z.object({ mult: num.positive(), lift: num.min(0) }).strict() }).strict()
     .refine((s) => s.stand < s.box[1] && s.lift <= s.box[2], '亡灵骑士站的位置（stand、lift）要在它的判定（box 的射程和纵深）以内').optional(),
   /**

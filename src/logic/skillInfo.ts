@@ -92,7 +92,7 @@ function partsOf(s: Spec): [keyof typeof TXT.tip.parts, number, number][] {
   const fa = s.unleash?.fall; if (fa) { add('pull', fa.pull.mult, sipCount(fa)); add('blast', fa.blast.mult); add('ring', fa.rings.mult); }
   // 统领降临 (BACKLOG 115): the 魂爆, his strike back after a 完美格挡, 全军冲锋 one hit a row (the 亡灵版本 are × the skill's own: the lines say so)
   const lo = s.awaken?.lord; if (lo) { add('burst', lo.burst.mult); add('lord', lo.riposte.mult); }
-  const ch = s.unleash?.charge; if (ch) add('charge', ch.mult, ch.rows.length);
+  const ch = s.unleash?.charge; if (ch) add('charge', ch.mult); // each row strikes once; one enemy is on one row, or two (review 115)
   // a skill with only one striking part calls it 伤害
   if (out.length === 1 && out[0][0] === 'hits') out[0][0] = 'hit';
   return out;

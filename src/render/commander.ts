@@ -12,7 +12,7 @@ import { VW, VH } from '../logic/consts';
 import { lordLook, LORD_COL } from '../logic/commander';
 import { g } from './gfx';
 
-const SHADE = '#2a3566', DEEP = '#141a33', PLUME = '#d8d6cc', EARTH = '#6b4a2f';
+const SHADE = '#2a3566', DEEP = '#141a33', PLUME = '#ecebe2', EARTH = '#7a5536';
 /** How long a swing and a raise show (s). */
 const SWING = 0.3, RAISE = 0.45;
 
@@ -23,14 +23,21 @@ function blob(x: number, y: number, rx: number, ry: number, col: string): void {
 function rider(x: number, y: number, f: number, a: number, big: number, arm: number, plume: boolean): void {
   const t = game.atime;
   g.save(); g.translate(Math.round(x), Math.round(y)); g.scale(f * big, big);
-  // the horse: mist where the legs would be, a long body, a neck and a head reaching forward
-  for (let i = 0; i < 5; i++) { g.globalAlpha = a * (0.12 + i * 0.04); blob(-18 + i * 9 + Math.sin(t * 3 + i) * 2, -4 - (i % 2) * 2, 7, 3, LORD_COL); }
+  // the horse: four legs that thin into wisps of mist trailing back, a short deep body, an arched neck, a head with ears and a muzzle
+  for (let i = 0; i < 4; i++) {
+    const lx = -12 + i * 8 + (i > 1 ? 4 : 0), sw = Math.sin(t * 6 + i * 1.7) * 2;
+    g.globalAlpha = a * 0.45; g.strokeStyle = LORD_COL; g.lineWidth = 3; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(lx, -14); g.quadraticCurveTo(lx + sw, -8, lx - 5 + sw, -2); g.stroke();
+    g.globalAlpha = a * 0.2; blob(lx - 7 + sw, -1, 4, 2, LORD_COL);
+  }
   g.globalAlpha = a * 0.55;
-  blob(0, -18, 24, 9, SHADE); blob(0, -19, 22, 8, LORD_COL);
-  g.beginPath(); g.moveTo(14, -24); g.lineTo(24, -38); g.lineTo(30, -36); g.lineTo(22, -20); g.closePath(); g.fillStyle = LORD_COL; g.fill(); // neck
-  rect(24, -40, 10, 5, LORD_COL); rect(31, -38, 2, 1, DEEP); // head, an empty eye
-  rect(19, -38, 3, 8, PLUME); // the mane, pale
-  g.globalAlpha = a * 0.3; blob(-22, -16, 5, 3, LORD_COL); // the tail fading
+  blob(0, -19, 18, 8, SHADE); blob(0, -20, 17, 7, LORD_COL);
+  g.beginPath(); g.moveTo(11, -24); g.quadraticCurveTo(16, -36, 22, -38); g.lineTo(25, -33); g.lineTo(17, -19); g.closePath(); g.fillStyle = LORD_COL; g.fill(); // neck
+  g.beginPath(); g.moveTo(20, -40); g.lineTo(31, -35); g.lineTo(32, -31); g.lineTo(26, -31); g.lineTo(20, -34); g.closePath(); g.fill(); // head down to the muzzle
+  rect(20, -43, 2, 4, LORD_COL); rect(23, -42, 2, 3, LORD_COL); // ears
+  rect(25, -37, 2, 1, DEEP); rect(30, -32, 1, 1, DEEP); // an empty eye, the nostril
+  g.globalAlpha = a * 0.8; rect(14, -37, 3, 12, PLUME); // the mane, pale
+  g.globalAlpha = a * 0.3; g.strokeStyle = LORD_COL; g.lineWidth = 3; g.beginPath(); g.moveTo(-17, -21); g.quadraticCurveTo(-24, -18, -27, -10 + Math.sin(t * 4) * 2); g.stroke(); // the tail fading
   // the knight: plates over a dark shade, sitting high
   g.globalAlpha = a * 0.65;
   rect(-8, -50, 16, 22, SHADE); rect(-7, -50, 14, 20, LORD_COL);
@@ -38,13 +45,13 @@ function rider(x: number, y: number, f: number, a: number, big: number, arm: num
   rect(-6, -62, 12, 12, LORD_COL); rect(-5, -57, 10, 2, DEEP); // closed helm, the slit
   const fl = Math.sin(t * 11) > 0 ? 1 : 0; g.globalAlpha = a; rect(-1, -58 - fl, 3, 2, '#ffffff'); // a soul flame inside
   if (plume) { // a long grey-white plume streaming back off the helm
-    g.globalAlpha = a * 0.8; g.strokeStyle = PLUME; g.lineWidth = 2; g.lineCap = 'round';
+    g.globalAlpha = a; g.strokeStyle = PLUME; g.lineWidth = 3; g.lineCap = 'round';
     g.beginPath(); g.moveTo(0, -63); g.quadraticCurveTo(-10, -70 + Math.sin(t * 4) * 2, -24, -64 + Math.sin(t * 5) * 3); g.stroke();
   }
   // the arm and the broad longsword (earth on its tip)
   g.globalAlpha = a * 0.75; rect(5, -46, 7, 3, LORD_COL);
   g.save(); g.translate(12, -45); g.rotate(arm);
-  rect(-1, -2, 3, 5, SHADE); rect(2, -4, 1, 9, LORD_COL); rect(3, -2, 22, 4, LORD_COL); rect(25, -2, 3, 4, EARTH);
+  rect(-1, -2, 3, 5, SHADE); rect(2, -4, 1, 9, LORD_COL); rect(3, -2, 22, 4, LORD_COL); rect(25, -2, 5, 5, EARTH);
   g.restore();
   g.restore(); g.globalAlpha = 1;
 }
@@ -76,5 +83,4 @@ export function drawCommander(cam: number): void {
   g.save(); g.beginPath(); g.rect(x - 60, foot - 90 * rise - 10, 120, 90 * rise + 20); g.clip();
   rider(x, foot + (1 - rise) * 40, at.face, 0.9, 1, arm, true);
   g.restore();
-  if (L.raise < RAISE) { g.globalAlpha = (1 - L.raise / RAISE) * 0.6; blob(x + at.face * 10, foot - 80, 10, 10, LORD_COL); g.globalAlpha = 1; }
 }

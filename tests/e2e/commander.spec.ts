@@ -81,6 +81,9 @@ for (const [tag, vp] of [['d', VIEWPORTS.desktop], ['l', VIEWPORTS.landscape], [
     await stepUntil(page, 'the riders strike', async () => (await counts(page)).riders > c0.riders);
     await step(page, 4);
     await page.screenshot({ path: `${SHOTS}/${tag}_115_charge.png` });
+    // mid-charge: a skeleton thrown into the air (playtest 115)
+    await stepUntil(page, 'one thrown', async () => page.evaluate(() => window.__game.ents.some((m: { foe?: object; z: number }) => m.foe && m.z > 20)), 90);
+    await page.screenshot({ path: `${SHOTS}/${tag}_115_throw.png` });
     await step(page, 90);
     expect((await counts(page)).riders - c0.riders, 'each skeleton on a row at least once').toBeGreaterThanOrEqual(4);
     const after = await awake(page);
