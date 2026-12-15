@@ -29,7 +29,7 @@ const HOLES: [number, number, number][] = [[60, 40, 7], [170, 22, 5], [290, 52, 
 
 export function drawLakeBG(cam: number): void {
   drawSky();
-  const rim = clamp(sceneT() / 1.2, 0, 1);
+  const rim = sceneRim();
   // the far water: the sky upside down, darker, broken by a few slow ripples
   g.save(); g.beginPath(); g.rect(0, HORIZON, VW, SHORE - HORIZON); g.clip();
   g.fillStyle = INK; g.fillRect(0, HORIZON, VW, SHORE - HORIZON);
@@ -124,8 +124,8 @@ export function drawLakeOrb(cam: number): void {
   ell(x, y, 4, 4, STAR); px(x - 1, y - 2, 2, 2, '#ffffff');
 }
 
-/** Seconds into the awakening scene (−1 when it is not on; past its end it holds at the end for the rims). */
-const sceneT = (): number => { const r = game.lake; return !r ? -1 : r.phase === 'show' ? r.show : r.phase === 'done' ? lakeData().show : -1; };
+/** How lit the rims of the reflected holes are: up over the scene's first 1.2 s, down over its last 0.8 s, none after (playtest 113). */
+const sceneRim = (): number => { const r = game.lake; return !r || r.phase !== 'show' ? 0 : clamp(Math.min(r.show / 1.2, (lakeData().show - r.show) / 0.8), 0, 1); };
 
 /** The scene in the world: a column of light from the hero's chest up into the sky, a four-pointed star behind them. */
 export function drawAwakeLight(cam: number): void {

@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import fs from 'node:fs';
+import { lakeByHand } from './lakeHand';
 import { collectErrors, departTo, newMobilePage, openGame, press, SHOTS, VIEWPORTS, walkTo } from './helpers';
 
 // The chapter 2 run (BACKLOG 107 onward; the chapter 1 run stays in fullrun.spec.ts): from the 第一章结尾 save fixture
@@ -15,11 +16,14 @@ import { collectErrors, departTo, newMobilePage, openGame, press, SHOTS, VIEWPOR
 //    presses, the portrait run walks past him with real arrow keys, the landscape run lets the auto-fighter knock on him; in the
 //    boss room the walking auto-fighter breaks 处刑斩 from behind, which lets 玛格 go; the first clear teaches this branch's Lv30
 //    skill; back in 落星镇 玛格 is back under the beacon and the king (when lit) sits on the bench by it.
+// 4. 镜湖 (BACKLOG 113): below Lv35, 审判庭地牢 once more by the real buttons; then the real 镜湖 button: real keys strike
+//    奥娜, catch her light with a 完美格挡 and press the 觉醒技 (tests/e2e/lakeHand.ts); out on the right to 落星镇 (town.awake).
 const FIXTURE = JSON.parse(fs.readFileSync('tests/fixtures/ch1end.json', 'utf8'));
 // SPEC M4 验收: desktop 灵阵师, landscape 剑圣, portrait 血刃 (the other way round from M3.6)
 const SKILL = { blood: 'bloodRush', rune: 'requiem', saint: 'rift' } as const;
 const SKILL2 = { blood: 'bloodLink', rune: 'deathKnight', saint: 'flurry' } as const; // 星塔 (BACKLOG 109)
 const SKILL3 = { blood: 'guillotine', rune: 'plagueCircle', saint: 'wheel' } as const; // 审判庭地牢 (BACKLOG 111)
+const AWAKE = { blood: 'bloodStar', rune: 'commander', saint: 'swordField' } as const; // 镜湖 (BACKLOG 113)
 const MAX_LOCK = 3;
 
 const st = (page: Page) => page.evaluate(() => window.__game.state());
@@ -44,7 +48,7 @@ const recordLines = (page: Page) => page.evaluate(() => {
 const lines = (page: Page) => page.evaluate(() => (window as unknown as { __lines: string[] }).__lines);
 
 for (const [tag, vp, mobile, branch, strike] of [['d', VIEWPORTS.desktop, false, 'rune', false], ['l', VIEWPORTS.landscape, true, 'saint', true], ['p', VIEWPORTS.portrait, true, 'blood', false]] as const) {
-  test(`${tag}: chapter 2 from the 第一章结尾 save — 王道关, 星塔, 审判庭地牢 (${branch}, ${strike ? 'strikes' : 'holds back at'} the hand)`, async ({ browser }) => {
+  test(`${tag}: chapter 2 from the 第一章结尾 save — 王道关, 星塔, 审判庭地牢, 镜湖 (${branch}, ${strike ? 'strikes' : 'holds back at'} the hand)`, async ({ browser }) => {
     test.setTimeout(900_000);
     const { ctx, page } = mobile ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
     const errors = collectErrors(page, `${tag} `);
@@ -187,6 +191,28 @@ for (const [tag, vp, mobile, branch, strike] of [['d', VIEWPORTS.desktop, false,
     const folk3 = ((await st(page)).town?.people ?? []).map((p: { id: string }) => p.id);
     expect(folk3).toContain('mag'); expect(folk3.includes('king')).toBe(lightKing);
     await page.screenshot({ path: `${SHOTS}/${tag}_full2_crypt_town.png` });
+
+    // 4. 镜湖 (BACKLOG 113): Lv35 first; if not there yet, 审判庭地牢 again with the real buttons (once at most)
+    if (lv3 < 35) {
+      await expect(page.locator('#bLake')).toBeDisabled();
+      await departTo(page, 7, mobile);
+      await page.evaluate(() => window.__game.auto(true, { style: 'fast', story: true }));
+      await expect.poll(async () => (await st(page)).mode, { timeout: 360_000, intervals: [500] }).toBe('result');
+      await page.evaluate(() => window.__game.auto(false));
+      await press(page, '#rNext', mobile);
+      await expect(page.locator('#ovTown')).toHaveClass(/show/);
+    }
+    expect(await page.evaluate(() => window.__game.save.lv)).toBeGreaterThanOrEqual(35);
+    await press(page, '#bLake', mobile);
+    await expect.poll(() => page.evaluate(() => window.__game.state().lake?.phase ?? null)).toBe('fight');
+    await lakeByHand(page, `${tag}_full2`, mobile, false);
+    const s4 = await page.evaluate(() => window.__game.stats()), save4 = await page.evaluate(() => window.__game.save);
+    expect(save4.flags.awakened).toBe(true);
+    expect(s4.guard.perfect).toBeGreaterThanOrEqual(1);
+    expect(s4.maxLock, `镜湖 maxLock ${s4.maxLock}`).toBeLessThanOrEqual(8);
+    expect(await page.evaluate(() => window.__game.bar())).toEqual(expect.arrayContaining(['guard', AWAKE[branch]]));
+    await expect(page.locator('#bLake')).toBeHidden();
+    await expect.poll(async () => (await st(page)).town?.guide.key).toBe('town.awake');
     expect(errors).toEqual([]);
     await ctx.close();
   });

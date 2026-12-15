@@ -64,7 +64,7 @@ export function drawHUD(): void {
   const eq = curEquip();
   T(fmt(TXT.hudGold, { gold: save.gold }), 7, 34, 5.5, '#ffd23f', 'left', 800);
   T('+' + weaponLv() + ' ' + eq.name, 7, 42, 5.5, TIER_COL[eq.tier] || '#ffffff', 'left', 800);
-  if (!game.gate && !game.dojo && !game.train) T(fmt(TXT.hudRoom, { room: game.room + 1, rooms: rooms().length, time: fmtTime(game.stats.t) }), 7, 50, 5, '#cbbfd6', 'left', 700);
+  if (!game.gate && !game.dojo && !game.train && !game.lake) T(fmt(TXT.hudRoom, { room: game.room + 1, rooms: rooms().length, time: fmtTime(game.stats.t) }), 7, 50, 5, '#cbbfd6', 'left', 700);
   let f = game.boss && !game.boss.remove ? game.boss : game.focus; if (f && (f.remove || f.end === 'lit' || f.end === 'leave')) f = null;
   hudInfo.bossBar = null;
   if (f) {
@@ -117,16 +117,17 @@ function skillCell(hero: Hero, i: number, k: SkillKey | null, x: number, y: numb
   R(x, y, w, CELL, 'rgba(14,16,36,.86)');
   if (!k || !sk) { frame(x, y, w, '#3a3344'); return; }
   // 降灵 with no circle out (BACKLOG 91) is dimmed like a skill short of MP
-  const low = !lvPass(k), lack = low || hero.mp < sk.mp || !castable(k), cd = hero.cds[k] || 0;
+  // 觉醒技 in its state (BACKLOG 113): the branch colour for the frame; until released the press is the 解放 (no cost, no
+  // cooldown: playtest 113), so none is shown; dimmed once released
+  const aw = awakeCell(k), unl = !!aw && !aw.dim;
+  const low = !lvPass(k), lack = !unl && (low || hero.mp < sk.mp || !castable(k)), cd = unl ? 0 : hero.cds[k] || 0;
   hudInfo.keyRects[k] = { x: view.left + x * view.css, y: view.topPx + y * view.css, w: w * view.css, h: CELL * view.css }; // the skill info's hover (BACKLOG 77)
-  // 觉醒技 in its state (BACKLOG 113): the branch colour for the frame, dimmed once released
-  const aw = awakeCell(k);
   frame(x, y, w, aw ? aw.col : low ? '#3a3344' : lack ? '#7a3030' : '#8a7444');
   T(label, x + 1.5, y + 3.5, 3.8, low ? '#8f8296' : '#ffb347', 'left', 900);
   T(barName(k), x + w / 2, y + 10, 5.5, lack ? '#8f8296' : '#efe6d8', 'center', 800);
   if (low) { T(fill(TXT.level.lv, { 等级: skillLv(k) }), x + w - 1.5, y + 17, 3.8, '#8f8296', 'right', 800); hudInfo.lvKeys.push(k); return; }
   // the cost bottom left: MP in blue; a skill paid in HP shows the HP it takes in red instead of MP 0, both when it takes both (BACKLOG 76)
-  const hp = hpCost(hero, k), mpT = sk.mp || !hp ? String(sk.mp) : '', hpT = hp ? String(hp) : '';
+  const hp = unl ? 0 : hpCost(hero, k), mpT = unl ? '' : sk.mp || !hp ? String(sk.mp) : '', hpT = hp ? String(hp) : '';
   if (mpT) T(mpT, x + 1.5, y + 17, 3.8, lack ? '#ff7a7a' : '#8ab4ff', 'left', 800);
   if (hpT) T(hpT, mpT ? x + 1.5 + mpT.length * 2.4 + 1.5 : x + 1.5, y + 17, 3.8, HP_RED, 'left', 800);
   const cdT = cdText(cd); hudInfo.keys[k] = { mp: mpT, hp: hpT, hpCol: hpT ? HP_RED : '', cd: cdT };
@@ -182,7 +183,7 @@ export function drawBanner(): void {
   cx.globalAlpha = 1;
   // the hint shows only when the door takes the hero: not while a star core is still to be absorbed (logic/flow.ts)
   // not in a room with no waves (审判庭地牢's 礼拜堂, BACKLOG 111: nothing on screen hints at anything there)
-  if (game.doorOpen && game.mode === 'play' && !game.absorb && roomWaves().length) { cx.globalAlpha = 0.55 + 0.45 * Math.sin(game.time * 5); T(lastRoom() ? TXT.hudDoor : TXT.hudDoorNext, view.w - 110, view.top + 150, 8, '#ffdcae', 'center', 800); cx.globalAlpha = 1; }
+  if (game.doorOpen && game.mode === 'play' && !game.absorb && !game.lake && roomWaves().length) { cx.globalAlpha = 0.55 + 0.45 * Math.sin(game.time * 5); T(lastRoom() ? TXT.hudDoor : TXT.hudDoorNext, view.w - 110, view.top + 150, 8, '#ffdcae', 'center', 800); cx.globalAlpha = 1; }
 }
 
 /** Last boss pointer drawn (view coordinates, dir 'l' | 'r' | 'd'), for tests; null when none. */
