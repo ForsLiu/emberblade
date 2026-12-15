@@ -1,7 +1,7 @@
 // BACKLOG 116 (SPEC M4 13., docs/CLASS.md 剑圣的觉醒技, 验收): 剑域. One test per row of the reaction table: every hit the
 // hero lands (普攻, each tick of 旋刃, another branch's 裂骨斩) sends a flying sword at the one struck 0.15 s later, as the
-// weapon of that hit (巨剑 0.6 heavy: it interrupts a wind-up by the interrupt cooldown; 太刀 0.4 a crit bleeds; 双刀 0.3;
-// 光剑 0.35 with 1 % 百分比掉血, capped on a boss); a bleed's ticks send none; a sword's own hit sends none; 换剑 sends 4,
+// weapon of that hit (BACKLOG 117 numbers: 巨剑 1.0 heavy: it interrupts a wind-up by the interrupt cooldown; 太刀 0.7 a crit bleeds;
+// 双刀 0.5; 光剑 0.55 with 1 % 百分比掉血, capped on a boss); a bleed's ticks send none; a sword's own hit sends none; 换剑 sends 4,
 // a 完美格挡 2; 拔刀术's cut and the 剑气斩 stored in its sheath each send one; 轮斩's four turns send four weapons; swords
 // add no 连斩心得 stack, opening adds one. 万剑齐发: as many as the store, at the least struck (a tie: the nearest), more than
 // 24 in a frame as bundles (one number, every sword's damage). The bots.
@@ -232,7 +232,7 @@ describe('剑域: info and bots (SPEC M4 13.)', () => {
   it('its own lines (docs/STORY.md 觉醒技) and parts: 飞剑 and 万剑 from the lightest weapon\'s to the heaviest\'s', () => {
     const t = skillInfo('swordField')!.lines.map((l) => l.text), T = TXT.tip;
     for (const l of [T.fieldEach, T.fieldWeapon, fill(T.fieldSwap, { 个数: 4 }), T.fieldVolley, fill(T.awakeUnleash, { 解放名: '万剑齐发' })]) expect(t).toContain(l);
-    expect(skillInfo('swordField')!.parts.map((p) => [p.part, p.mult])).toEqual([[T.parts.sword, 0.3], [T.parts.sword, 0.6], [T.parts.volley, 0.3], [T.parts.volley, 0.6]]);
+    expect(skillInfo('swordField')!.parts.map((p) => [p.part, p.mult])).toEqual([[T.parts.sword, 0.5], [T.parts.sword, 1], [T.parts.volley, 0.5], [T.parts.volley, 1]]); // BACKLOG 117 (draft 0.3 to 0.6)
   });
   it('open with a boss on screen, or 3 within 200 px (2 is not enough)', () => {
     const h = hero(); for (const k of Object.keys(h.cds)) if (k !== 'swordField') h.cds[k] = 99;
@@ -248,11 +248,21 @@ describe('剑域: info and bots (SPEC M4 13.)', () => {
     awakeNow()!.left = 2.9; expect(branchPick(h)).toBe('swordField');
     awakeNow()!.released = true; expect(branchPick(h)).toBeNull();
   });
-  it('in the state 换剑 comes every 2.5 s (4 s outside)', () => {
+  it('in the state 换剑 comes every 1 s (BACKLOG 117; 4 s outside)', () => {
     const h = hero(); mon('skeleton', 300); open();
     h.state = 'idle'; press('swap'); tick(STEP); pickWeapon('tachi'); // a swap just now
     for (const k of Object.keys(h.cds)) h.cds[k] = k === 'swap' ? 0 : 99;
-    steps(2.6); h.cds.swap = 0; h.state = 'idle'; expect(branchPick(h)).toBe('swap');
+    steps(0.8); h.cds.swap = 0; h.state = 'idle'; expect(branchPick(h)).toBeNull();
+    steps(0.3); h.cds.swap = 0; h.state = 'idle'; expect(branchPick(h)).toBe('swap');
     endAwake(); expect(branchPick(h)).toBeNull();
+  });
+  it('in the state the weapon that fits already in hand: 换剑 to the next one anyway (it sends swords; outside: no swap)', () => {
+    const h = hero(), m = mon('skeleton', 300);
+    const far = (): void => { m.x = h.x + 300; m.y = h.y; h.face = 1; h.cds.swap = 0; h.state = 'idle'; }; // the nearest is far: 光剑 fits
+    h.state = 'idle'; press('swap'); tick(STEP); pickWeapon('light'); expect(heroWeapon()).toBe('light');
+    for (const k of Object.keys(h.cds)) h.cds[k] = k === 'swap' ? 0 : 99;
+    steps(4.1); far(); expect(branchPick(h)).toBeNull(); // outside: the weapon that fits is in hand
+    open(); steps(1.1); for (const k of Object.keys(h.cds)) h.cds[k] = k === 'swap' ? 0 : 99;
+    far(); expect(branchPick(h)).toBe('swap');
   });
 });

@@ -18,6 +18,7 @@ import { mpCost } from './blood';
 import { knightNow } from './knight';
 import { fieldNow } from './swordField';
 import type { SkillKey, WeaponId } from './data';
+import { WEAPONS } from './data';
 import type { Hero, Mon } from './types';
 
 const FREE = ['idle', 'walk', 'run', 'move'];
@@ -56,11 +57,13 @@ export function branchPick(h: Hero): SkillKey | null {
   }
   if (save.branch === 'blood') {
     const sk = starPick(h, f); if (sk) return sk; // 血星 (BACKLOG 114)
+    // in 血星 every skill paid in HP drops a 血光 (SPEC M4 11.): 暴走 and 饮血突进 go out whenever something is there (BACKLOG 117)
+    const star = !!awakeNow()?.key && awakeNow()!.key === awakeKey();
     // 暴走 (BACKLOG 90) while HP is high, in a boss room or with a crowd around (ahead or behind)
     const fa = bot('frenzy', 'above'), fr = bot('frenzy', 'range') ?? 0;
     if (fa !== undefined && f > fa && ready(h, 'frenzy')) {
       const around = W.ents.filter((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind) && Math.abs(e.x - h.x) <= fr && Math.abs(e.y - h.y) <= (skillSpec('frenzy')?.pull?.depth ?? 0));
-      if (W.ents.some((e) => e.kind === 'boss' && !e.dead) || around.length >= (bot('frenzy', 'crowd') ?? Infinity)) return 'frenzy';
+      if (W.ents.some((e) => e.kind === 'boss' && !e.dead) || around.length >= ((star ? skillSpec(awakeKey()!)?.bot?.frenzyCrowd : undefined) ?? bot('frenzy', 'crowd') ?? Infinity)) return 'frenzy';
     }
     // 鲜血链接 (BACKLOG 94, 修炼场 only): in 暴走, with a boss or an elite in front within reach
     const lr = bot('bloodLink', 'range');
@@ -73,7 +76,7 @@ export function branchPick(h: Hero): SkillKey | null {
     const reach = bot('bloodRush', 'reach'), below = bot('bloodRush', 'below');
     if (reach !== undefined && ready(h, 'bloodRush')) {
       const n = inFront(h, 0, reach, 18).length;
-      if (n && ((below !== undefined && f < below) || n >= (bot('bloodRush', 'crowd') ?? Infinity))) return 'bloodRush';
+      if (n && (star || (below !== undefined && f < below) || n >= (bot('bloodRush', 'crowd') ?? Infinity))) return 'bloodRush';
     }
   }
   if (save.branch === 'rune') {
@@ -156,7 +159,9 @@ function swapPick(h: Hero): SkillKey | null {
   if (every === undefined || far === undefined || near === undefined || crowd === undefined || !ready(h, 'swap') || sinceSwap() < every) return null;
   const { m, d } = nearest(h, 24); if (!m) return null;
   const boss = W.ents.find((e) => e.kind === 'boss' && !e.dead && e.state === 'wind' && Math.abs(e.x - h.x) <= near && Math.abs(e.y - h.y) <= 24);
-  const pick: WeaponId = boss ? 'great' : inFront(h, 0, far, 24).length >= crowd ? 'dual' : d > far ? 'light' : 'tachi';
+  let pick: WeaponId = boss ? 'great' : inFront(h, 0, far, 24).length >= crowd ? 'dual' : d > far ? 'light' : 'tachi';
+  // in 剑域 the swap itself is the point (it sends swords, SPEC M4 13.): the weapon that fits is in hand, so the next one (BACKLOG 117)
+  if (fe !== undefined && pick === heroWeapon()) pick = WEAPONS[(WEAPONS.indexOf(pick) + 1) % WEAPONS.length];
   if (pick === heroWeapon()) return null;
   aimSwap(pick); return 'swap';
 }

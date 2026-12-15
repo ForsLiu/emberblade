@@ -266,7 +266,8 @@ describe('统领降临: skill info', () => {
   it('its own lines (docs/STORY.md 觉醒技) and parts: 魂爆, 统领 (回敬), 冲锋 (one hit a row)', () => {
     const t = skillInfo('commander')!.lines.map((l) => l.text), T = TXT.tip;
     for (const l of [T.lordSafe, T.lordCircle, T.lordSword, T.lordRequiem, T.lordPossess, fill(T.lordKnight, { 个数: 2 }), fill(T.awakeUnleash, { 解放名: '全军冲锋' })]) expect(t).toContain(l);
-    expect(skillInfo('commander')!.parts.map((p) => [p.part, p.mult, p.n])).toEqual([[T.parts.burst, 1.2, 1], [T.parts.lord, 1.5, 1], [T.parts.charge, 2, 1]]);
+    expect(skillInfo('commander')!.parts.map((p) => [p.part, p.mult, p.n])).toEqual([[T.parts.burst, 2.5, 1], // 魂爆 1.2 → 2.5 (BACKLOG 117)
+      [T.parts.lord, 1.5, 1], [T.parts.charge, 2, 1]]);
   });
 });
 

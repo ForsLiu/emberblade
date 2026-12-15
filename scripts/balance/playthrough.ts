@@ -8,6 +8,10 @@
 // can enter until it is (`grind`, counted per dungeon in `lvReplays`).
 // BACKLOG 73 (SPEC M3.5 15.): after each run the player also sells the unworn 普通 pieces (once 蒂莉's stall is open), breaks
 // the other unworn ones down (史诗 and locked ones stay; once the smithy is open) and forges with materials before gold.
+// BACKLOG 117 (SPEC M4 17.): with a branch, after the replays the 第一章结尾 is seen (`finished`) and 第二章 is played in
+// order (below an entry level: the highest dungeon that can be entered again, `grind2`); after the first clear of the
+// dungeon the 镜湖 follows (审判庭地牢) the player replays it up to the 镜湖's level (`lakeGrind`), takes the 镜湖
+// (格挡 and this branch's 觉醒技 learned, `awakened`) and plays that dungeon once more (`after`: compared with its first clear).
 import { STEP } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA, SLOTS, type BranchId } from '../../src/logic/data';
 import { game, W, save, newSave } from '../../src/logic/state';
@@ -24,12 +28,22 @@ import { pickAfter, trainData } from '../../src/logic/train';
 import { unlocked } from '../../src/logic/rooms';
 import { runStats, type BranchStats, type DirectStats, type RunStats, type WayStats } from '../../src/logic/stats';
 import { need } from '../../src/logic/level';
+import { lastCh1 } from '../../src/logic/chapter';
+import { lakeData } from '../../src/logic/lake';
+import { newSkill } from '../../src/logic/learn';
+import { awakeKey, awakeStats, type AwakeStats } from '../../src/logic/awake';
+import type { ComboStats } from '../../src/logic/stats';
 
 const MAX_TICKS = 60 * 900;
 /** The dungeon after which the 训练场 opens (灰烬林: `train.after` is its boss); no 拜师 there yet (SPEC M3.6 5.). */
 export const TRAIN_AFTER = DEFAULT_DATA.dungeons.findIndex((d) => d.boss === trainData().after);
-/** The dungeons played again after 拜师: the two after the 训练场 opens (发条矿场, 黄铜大厅). */
-export const REPLAY = DEFAULT_DATA.dungeons.map((_, i) => i).filter((i) => i > TRAIN_AFTER);
+/** Chapter 1's dungeons (黑泥洼 … 黄铜大厅) and chapter 2's, by index (BACKLOG 117). */
+export const CH1 = DEFAULT_DATA.dungeons.map((_, i) => i).filter((i) => DEFAULT_DATA.dungeons[i].chapter !== 2);
+export const CH2 = DEFAULT_DATA.dungeons.map((_, i) => i).filter((i) => DEFAULT_DATA.dungeons[i].chapter === 2);
+/** The dungeons played again after 拜师: the chapter 1 ones after the 训练场 opens (发条矿场, 黄铜大厅). */
+export const REPLAY = CH1.filter((i) => i > TRAIN_AFTER);
+/** The chapter 2 dungeon the 镜湖 follows: the last one before the first that needs `awakened` (审判庭地牢). */
+export const LAKE_AFTER = ((): number => { const n = CH2.findIndex((i) => DEFAULT_DATA.dungeons[i].need?.awakened); return n < 0 ? CH2[CH2.length - 1] : CH2[n - 1]; })();
 
 /** Every slot: the highest item level the hero can wear, then the highest grade, then the most enhanced (SPEC M3.5 15.). */
 export function wearBest(): void {
@@ -68,10 +82,12 @@ export interface Row {
   /** Summed over every attempt (BACKLOG 53): damage by move key and the branch counters. */
   moves: Record<string, { name: string; dmg: number; uses: number }>; dmgDealt: number; branch: BranchStats;
   /** BACKLOG 73: the level before this run; damage by way and direct-hit terms over every attempt; after the run, the worn pieces' average item level and grade and the weapon's enhance level. */
+  /** BACKLOG 117: chains of 2 hits or more over every attempt; stats().awake summed (`opens`, `releases`, …). */
+  combos: ComboStats; awake: AwakeStats;
   lv0: number; /** For a first clear: the level before its entry-level replays and their dungeon seconds. */ pre: { lv: number; time: number }; ways: WayStats; direct: DirectStats; gearLv: number; gearTier: number; enh: number;
 }
 
-interface Attempt { ok: boolean; ticks: number; boss: number; room: number; s: RunStats }
+interface Attempt { ok: boolean; ticks: number; boss: number; room: number; s: RunStats; awake: AwakeStats }
 
 function attempt(d: number, seed: number): Attempt {
   // every run gets its own seed: with one fixed seed a retry would replay the fall exactly
@@ -79,7 +95,7 @@ function attempt(d: number, seed: number): Attempt {
   let i = 0, boss = 0;
   for (; i < MAX_TICKS && game.mode === 'play'; i++) { tick(STEP); if (game.room === W.D.dungeons[d].rooms.length - 1) boss++; }
   setBot(false, 'fast');
-  return { ok: game.mode === 'result', ticks: i, boss, room: game.room, s: runStats() };
+  return { ok: game.mode === 'result', ticks: i, boss, room: game.room, s: runStats(), awake: awakeStats() };
 }
 
 function addBranch(a: BranchStats, b: BranchStats): void {
@@ -94,17 +110,27 @@ function addBranch(a: BranchStats, b: BranchStats): void {
   for (const k of Object.keys(a.weapons) as (keyof BranchStats['weapons'])[]) a.weapons[k] += b.weapons[k];
 }
 
+const noAwake = (): AwakeStats => ({ opens: 0, releases: 0, time: 0, reacts: {}, lights: 0, starMax: 0, rings: 0, bursts: 0, echoes: 0, riders: 0, swords: 0, volley: 0 });
+function addAwake(a: AwakeStats, b: AwakeStats): void {
+  for (const k of Object.keys(a) as (keyof AwakeStats)[]) {
+    if (k === 'reacts') for (const [r, n] of Object.entries(b.reacts)) a.reacts[r] = (a.reacts[r] ?? 0) + n;
+    else if (k === 'starMax') a.starMax = Math.max(a.starMax, b.starMax);
+    else a[k] += b[k];
+  }
+}
+
 /** Plays dungeon `d` until cleared (at most `maxAttempts` tries); `tag` keeps replay seeds apart from the first clear's. */
 function play(seed: number, d: number, tag: number, maxAttempts = 8): Row {
   const gold0 = save.gold, lv0 = save.lv + save.exp / need(save.lv), fallRooms: number[] = [];
   const ways: WayStats = { direct: 0, dot: 0, pct: 0, cost: 0, transfer: 0 }, direct: DirectStats = { hits: 0, crits: 0, sum: { mult: 0, atk: 0, main: 0, crit: 0, up: 0, def: 0 } };
   const moves: Row['moves'] = {}, branch: BranchStats = { rageT: 0, healed: 0, hpSpent: 0, circles: 0, detonated: 0, possess: { ice: 0, fire: 0, plague: 0 }, possessT: 0, freezes: 0, breaks: 0, weapons: { great: 0, tachi: 0, dual: 0, light: 0 }, swaps: 0, maxChain: 0, stored: 0, draws: { n: 0, avg: 0 }, drains: 0, frenzyT: 0, rageDmg: 0, linked: 0, summons: 0 };
   let attempts = 0, ticks = 0, dmg = 0, dealt = 0, last: Attempt | null = null;
+  const combos: ComboStats = { n: 0, len: 0 }, awake = noAwake();
   while (!last?.ok && attempts < maxAttempts) {
     attempts++;
     last = attempt(d, seed * 1000 + d * 100 + tag + attempts); ticks += last.ticks; dmg += last.s.dmgTaken; dealt += last.s.dmgDealt;
     for (const [k, m] of Object.entries(last.s.moves)) { const o = (moves[k] ??= { name: m.name, dmg: 0, uses: 0 }); o.dmg += m.dmg; o.uses += m.uses; }
-    addBranch(branch, last.s.branch);
+    addBranch(branch, last.s.branch); combos.n += last.s.combos.n; combos.len += last.s.combos.len; addAwake(awake, last.awake);
     for (const k of Object.keys(ways) as (keyof WayStats)[]) ways[k] += last.s.ways[k];
     direct.hits += last.s.direct.hits; direct.crits += last.s.direct.crits;
     for (const k of Object.keys(direct.sum) as (keyof DirectStats['sum'])[]) direct.sum[k] += last.s.direct.sum[k];
@@ -115,7 +141,7 @@ function play(seed: number, d: number, tag: number, maxAttempts = 8): Row {
   const gearLv = worn.reduce((a, q) => a + q.lv, 0) / Math.max(1, worn.length), gearTier = worn.reduce((a, q) => a + q.tier, 0) / Math.max(1, worn.length);
   return { seed, d, dungeon: W.D.dungeons[d].name, attempts, falls: fallRooms.length, fallRooms, time: ticks * STEP, clearTime: ok ? last!.ticks * STEP : NaN,
     bossTime: ok ? last!.boss * STEP : NaN, dmgTaken: dmg, interrupts: ok ? last!.s.bossInterrupts : 0, maxHp: W.hero!.maxHp, gold: save.gold - gold0, gear, ok,
-    lv: save.lv + save.exp / need(save.lv), lvReplays: 0, moves, dmgDealt: dealt, branch, lv0, pre: { lv: lv0, time: 0 }, ways, direct, gearLv, gearTier, enh: weaponLv() };
+    lv: save.lv + save.exp / need(save.lv), lvReplays: 0, moves, dmgDealt: dealt, branch, combos, awake, lv0, pre: { lv: lv0, time: 0 }, ways, direct, gearLv, gearTier, enh: weaponLv() };
 }
 
 /** Most replays for one entry level before giving up (the sim reports it, the checks fail). */
@@ -124,36 +150,61 @@ export interface Playthrough {
   rows: Row[]; replays: Row[]; grind: Row[];
   /** With a branch: 黄铜大厅 replayed to reach the 拜师 level, and the level (+ share of the bar) at 拜师 (NaN: never picked). */
   pickGrind: Row[]; pickLv: number;
+  /** BACKLOG 117, with a branch: chapter 2's first clears and the replays for their entry levels; the replays of the dungeon
+   * before the 镜湖 up to its level, the level at the 镜湖 (NaN: never), and that dungeon once more after it. */
+  rows2: Row[]; grind2: Row[]; lakeGrind: Row[]; lakeLv: number; after: Row[];
+}
+const lvNow = (): number => save.lv + save.exp / need(save.lv);
+/** A first clear of `d`: below its entry level, the highest dungeon that can be entered first, until it is (BACKLOG 61). */
+function firstClear(seed: number, d: number, grind: Row[]): Row {
+  let n = 0;
+  const pre = { lv: lvNow(), time: 0 };
+  while (save.lv < W.D.dungeons[d].lv && n < MAX_GRIND) {
+    const at = W.D.dungeons.map((_, i) => i).filter(unlocked).pop() ?? 0;
+    n++; const g = play(seed, at, 20 + n); grind.push(g); pre.time += g.time; bestGear();
+  }
+  const r = play(seed, d, 0); r.lvReplays = n; r.pre = pre;
+  return r;
 }
 /**
  * The first clears (`rows`), the replays for entry levels (`grind`, in order) and, with a branch, the replays of
- * 黄铜大厅 up to the 拜师 level (`pickGrind`) and of 发条矿场 and 黄铜大厅 after 拜师 (`replays`).
+ * 黄铜大厅 up to the 拜师 level (`pickGrind`) and of 发条矿场 and 黄铜大厅 after 拜师 (`replays`); then chapter 2 (BACKLOG 117).
  */
 export function playthrough(seed: number, branch: BranchId | null = null): Playthrough {
   W.D = clone(DEFAULT_DATA); Object.assign(save, newSave());
   for (const k in inp.held) inp.held[k] = false;
   bot.guard = false; setBranch(null);
   const rows: Row[] = [], replays: Row[] = [], grind: Row[] = [], pickGrind: Row[] = [];
-  let pickLv = NaN;
-  for (let d = 0; d < W.D.dungeons.length; d++) {
-    // below the entry level: replay the highest dungeon that can be entered until it is reached (BACKLOG 61)
-    let n = 0;
-    const pre = { lv: save.lv + save.exp / need(save.lv), time: 0 };
-    while (save.lv < W.D.dungeons[d].lv && n < MAX_GRIND) {
-      const at = W.D.dungeons.map((_, i) => i).filter(unlocked).pop() ?? 0;
-      n++; const g = play(seed, at, 20 + n); grind.push(g); pre.time += g.time; bestGear();
-    }
-    const r = play(seed, d, 0); r.lvReplays = n; r.pre = pre; rows.push(r);
-    if (!r.ok) break;
+  const out: Playthrough = { rows, replays, grind, pickGrind, pickLv: NaN, rows2: [], grind2: [], lakeGrind: [], lakeLv: NaN, after: [] };
+  let ok = true;
+  for (const d of CH1) {
+    const r = firstClear(seed, d, grind); rows.push(r);
+    if (!r.ok) { ok = false; break; }
     bestGear();
     if (branch && d === pickAfter()) {
       // 拜师 in the 训练场 at level `pick.lv`; below it, 黄铜大厅 again first (SPEC M3.6 5.)
       let k = 0;
       while (save.lv < trainData().pick.lv && k < MAX_GRIND) { k++; pickGrind.push(play(seed, d, 40 + k)); bestGear(); }
-      if (save.lv >= trainData().pick.lv) { pickLv = save.lv + save.exp / need(save.lv); setBranch(branch); }
+      if (save.lv >= trainData().pick.lv) { out.pickLv = lvNow(); setBranch(branch); }
     }
   }
-  if (branch && save.branch === branch) for (const d of REPLAY) { replays.push(play(seed, d, 50)); bestGear(); }
+  if (ok && branch && save.branch === branch) {
+    for (const d of REPLAY) { replays.push(play(seed, d, 50)); bestGear(); }
+    // 第一章结尾 (gate.ts): 第二章 opens
+    if (save.cleared > lastCh1()) save.finished = true;
+    for (const d of CH2) {
+      const r = firstClear(seed, d, out.grind2); out.rows2.push(r);
+      if (!r.ok) break;
+      bestGear();
+      if (d !== LAKE_AFTER) continue;
+      let k = 0;
+      while (save.lv < lakeData().lv && k < MAX_GRIND) { k++; out.lakeGrind.push(play(seed, d, 60 + k)); bestGear(); }
+      if (save.lv < lakeData().lv) break;
+      // the 镜湖 (lake.ts): 格挡 and this branch's 觉醒技 learned, `awakened`
+      out.lakeLv = lvNow(); newSkill('guard', 'lake'); const ak = awakeKey(); if (ak) newSkill(ak, 'lake'); save.flags.awakened = true;
+      out.after.push(play(seed, d, 70)); bestGear();
+    }
+  }
   bot.guard = true; fixSeed(null); setBranch(null);
-  return { rows, replays, grind, pickGrind, pickLv };
+  return out;
 }

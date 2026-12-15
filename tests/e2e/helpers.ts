@@ -152,9 +152,12 @@ export async function cutInvitation(page: Page): Promise<void> {
     await page.keyboard.down(k); await page.waitForTimeout(Math.abs(dx) > 40 ? 120 : 25); await page.keyboard.up(k);
     await page.waitForTimeout(30);
   }
-  await page.keyboard.down('ArrowRight'); await page.waitForTimeout(20); await page.keyboard.up('ArrowRight'); // face the pole
-  for (let i = 0; i < 6 && (await page.evaluate(() => window.__game.state().gate.choice)) === null; i++) {
-    await page.keyboard.press('KeyX');
+  // under CI load a short key press can fall between two frames (BACKLOG 116 / 117 CI: the portrait run's cut went
+  // missing): every swing first makes sure the hero faces the pole (a real key held until it does), and the swings go
+  // on until the letter is down
+  for (let i = 0; i < 20 && (await page.evaluate(() => window.__game.state().gate.choice)) === null; i++) {
+    for (let j = 0; j < 10 && (await page.evaluate(() => window.__game.hero.face)) !== 1; j++) { await page.keyboard.down('ArrowRight'); await page.waitForTimeout(40); await page.keyboard.up('ArrowRight'); }
+    await page.keyboard.down('KeyX'); await page.waitForTimeout(40); await page.keyboard.up('KeyX');
     await expect.poll(() => page.evaluate(() => window.__game.hero.state), { timeout: 3000 }).not.toBe('move');
     await page.waitForTimeout(120);
   }

@@ -1,9 +1,9 @@
 // BACKLOG 114 (SPEC M4 11., docs/CLASS.md 血刃的觉醒技, 验收): 血星. Opening pays 10 % of max HP into the star; in the state
 // every HP paid or lost, what 鲜血链接 moves and what the hero's bleeds take go into `store`; a mana cost is paid in HP (1 %
-// per 10); each skill paid in HP drops a 血光 0.25 s later on the enemy being fought (× 1 + 20 × the share paid; 断头台's
+// per 10); each skill paid in HP drops a 血光 0.25 s later on the enemy being fought (× 3 + 60 × the share paid after BACKLOG 117; 断头台's
 // on a target under half its HP × 2; nobody to hit: none). One test per row of the reaction table. 血星坠: the drag (a boss
 // stays, an elite half way), the rings by the store (1 + ⌊store ÷ half the max HP⌋), the store back to 0, the state goes on.
-// The bots: open over 40 % HP with a boss on screen, release at one share or under 3 s left.
+// The bots: open over 40 % HP with a boss on screen or an enemy near, release at half a share or under 3 s left (BACKLOG 117).
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { STEP } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA } from '../../src/logic/data';
@@ -80,18 +80,18 @@ const want = (m: Mon, mult: number): number => directDmg({ ...heroTerms(m, mult,
 
 describe('血星: data (SPEC M4 11.)', () => {
   it('the numbers', () => {
-    expect([S.hp, S.cd, S.awaken!.time]).toEqual([0.1, 60, 20]);
+    expect([S.hp, S.cd, S.awaken!.time]).toEqual([0.1, 45, 30]); // BACKLOG 117 balance (SPEC draft 60, 20)
     expect(ST).toMatchObject({ mpToHp: 0.001, drainHeal: 2, linkShare: 0.6, leechMul: 2, guardShare: 0.5, rushBleed: true });
-    expect(ST.light).toMatchObject({ delay: 0.25, base: 1, perSpent: 20, range: 300 });
+    expect(ST.light).toMatchObject({ delay: 0.25, base: 3, perSpent: 60, range: 300 }); // BACKLOG 117 (draft 1, 20)
     expect(F).toMatchObject({ ahead: 120, healPer: 0.04 });
     expect(F.pull).toMatchObject({ range: 220, time: 0.6, every: 0.2, mult: 0.6, heal: 0.01, elite: 0.5, boss: 0 });
     expect(F.blast).toMatchObject({ t: 0.8, r: 90, mult: 6 });
     expect(F.rings).toMatchObject({ share: 0.5, every: 0.25, grow: 60, mult: 1.5 });
     expect(S.unleash!.armor).toEqual([0, 1.4]); expect(S.ways).toEqual(['direct', 'cost']);
-    expect(S.bot).toMatchObject({ above: 0.4, near: 200, crowd: 4, share: 1, left: 3 });
+    expect(S.bot).toMatchObject({ above: 0.4, near: 200, crowd: 1, share: 0.5, left: 3, frenzyCrowd: 1 }); // BACKLOG 117 (draft crowd 4, share 1)
   });
-  it('血光 × 1 + 20 × the share paid: 2 % is 1.4, 5 % is 2, 10 % is 3', () => {
-    expect(lightMult(ST, 0.02)).toBeCloseTo(1.4, 9); expect(lightMult(ST, 0.05)).toBeCloseTo(2, 9); expect(lightMult(ST, 0.1)).toBeCloseTo(3, 9);
+  it('血光 × 3 + 60 × the share paid: 2 % is 4.2, 5 % is 6, 10 % is 9', () => {
+    expect(lightMult(ST, 0.02)).toBeCloseTo(4.2, 9); expect(lightMult(ST, 0.05)).toBeCloseTo(6, 9); expect(lightMult(ST, 0.1)).toBeCloseTo(9, 9);
   });
 });
 
@@ -111,7 +111,7 @@ describe('血星: the open and the store', () => {
 });
 
 describe('血星: the reaction table (docs/CLASS.md), one row each', () => {
-  it('挑天斩: paid in HP (2 %), no mana; a 血光 of × 1.4 falls 0.25 s later on the enemy being fought', () => {
+  it('挑天斩: paid in HP (2 %), no mana; a 血光 of × 4.2 falls 0.25 s later on the enemy being fought', () => {
     const h = hero(), m = mon('skeleton', 30); open(); game.focus = m;
     expect(mpCost('rise')).toBe(0); expect(hpCost(h, 'rise')).toBe(MAX * 0.02);
     const mp0 = h.mp, hp0 = h.hp, s0 = store(), l0 = awakeStats().lights;
@@ -119,7 +119,7 @@ describe('血星: the reaction table (docs/CLASS.md), one row each', () => {
     expect(h.mkey).toBe('rise'); expect(h.mp).toBeGreaterThanOrEqual(mp0); expect(hp0 - h.hp).toBe(MAX * 0.02); expect(store() - s0).toBe(MAX * 0.02);
     const d0 = lightDmg(); steps(0.15); expect(awakeStats().lights).toBe(l0); // not yet
     steps(0.3); expect(awakeStats().lights).toBe(l0 + 1);
-    expect(lightDmg() - d0).toBe(want(m, 1.4));
+    expect(lightDmg() - d0).toBe(want(m, lightMult(ST, 0.02)));
     expect(awakeStats().reacts.rise).toBe(1);
   });
   it('another branch\'s 冰魂阵 too: paid in HP (3.5 %), and its 血光 falls', () => {
@@ -303,17 +303,26 @@ describe('血星: the bots (SPEC M4 10. and 11.)', () => {
     h.hp = MAX * 0.4; expect(branchPick(h)).not.toBe('bloodStar');
     h.hp = MAX * 0.41; expect(branchPick(h)).toBe('bloodStar');
   });
-  it('open with 4 enemies within 200 px (3 is not enough)', () => {
+  it('open with an enemy within 200 px (one farther is not enough; BACKLOG 117: was 4)', () => {
     const h = hero(); h.cds.frenzy = 99; h.cds.cleave = 99; h.cds.bloodRush = 99; h.cds.guillotine = 99; h.cds.bloodLink = 99;
-    for (const dx of [-150, 150, 190]) mon('skeleton', dx);
+    mon('skeleton', 210);
     expect(branchPick(h)).not.toBe('bloodStar');
     mon('skeleton', -190); expect(branchPick(h)).toBe('bloodStar');
   });
-  it('release once the store holds one share (half the max HP) or under 3 s are left', () => {
+  it('in the state 饮血突进 goes into anything in front and 暴走 with one enemy near (BACKLOG 117: each drops a 血光); outside, by their own rules', () => {
+    const h = hero(); game.camX = 0; mon('skeleton', 60);
+    for (const k of Object.keys(h.cds)) h.cds[k] = 99;
+    h.cds.bloodRush = 0; h.hp = MAX * 0.9;
+    expect(branchPick(h)).toBeNull(); // HP high and one enemy: not outside the state
+    open(); h.state = 'idle'; h.hp = MAX * 0.9; awakeNow()!.store = 0;
+    expect(branchPick(h)).toBe('bloodRush');
+    h.cds.bloodRush = 99; h.cds.frenzy = 0; expect(branchPick(h)).toBe('frenzy');
+  });
+  it('release once the store holds half a share (a quarter of the max HP; BACKLOG 117: was one) or under 3 s are left', () => {
     const h = hero(); mon('boss', 100); open();
     for (const k of Object.keys(h.cds)) h.cds[k] = 99;
-    awakeNow()!.store = MAX * 0.49; expect(branchPick(h)).toBeNull();
-    awakeNow()!.store = MAX * 0.5; expect(branchPick(h)).toBe('bloodStar');
+    awakeNow()!.store = MAX * 0.24; expect(branchPick(h)).toBeNull();
+    awakeNow()!.store = MAX * 0.25; expect(branchPick(h)).toBe('bloodStar');
     awakeNow()!.store = 0; awakeNow()!.left = 2.9; expect(branchPick(h)).toBe('bloodStar');
     awakeNow()!.released = true; expect(branchPick(h)).toBeNull();
     expect(starNow()).not.toBeNull();

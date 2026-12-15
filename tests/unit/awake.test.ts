@@ -53,15 +53,15 @@ function struck(): { st: ReturnType<typeof statusOf>; landed: boolean; broke: bo
 }
 
 describe('觉醒技 data (BACKLOG 113)', () => {
-  it('three, one per branch: from the 镜湖, Lv 35, 60 s cooldown, the open invincible all along, the 解放 霸体 all along and not invincible', () => {
+  it('three, one per branch: from the 镜湖, Lv 35, 60 s cooldown (血星 45: BACKLOG 117), the open invincible all along, the 解放 霸体 all along and not invincible', () => {
     for (const [b, k] of Object.entries(AWAKE)) {
       const s = S[k]!;
-      expect(s.school).toBe(b); expect(s.from).toEqual({ awaken: true }); expect(s.lv).toBe(35); expect(s.cd).toBe(60); expect(s.cat).toBe('other');
+      expect(s.school).toBe(b); expect(s.from).toEqual({ awaken: true }); expect(s.lv).toBe(35); expect(s.cd).toBe(b === 'blood' ? 45 : 60); expect(s.cat).toBe('other');
       expect(s.inv).toEqual([0, 0.6]); expect(s.armor).toBe(false); expect(s.dur).toBeGreaterThan(0.6 + 0.03); // the open's 0.6 s and its lingering frame
       expect(s.unleash!.armor).toEqual([0, s.unleash!.dur]); expect(s.unleash!.inv).toBeNull();
       expect(awakeKey(b)).toBe(k);
     }
-    expect([S.bloodStar!.awaken!.time, S.commander!.awaken!.time, S.swordField!.awaken!.time]).toEqual([20, 25, 20]);
+    expect([S.bloodStar!.awaken!.time, S.commander!.awaken!.time, S.swordField!.awaken!.time]).toEqual([30, 25, 25]); // BACKLOG 117 balance (SPEC draft 20, 25, 20)
     expect([S.bloodStar!.hp, S.commander!.mp, S.swordField!.mp]).toEqual([0.1, 100, 100]);
     expect([S.bloodStar!.unleash!.name, S.commander!.unleash!.name, S.swordField!.unleash!.name]).toEqual(['血星坠', '全军冲锋', '万剑齐发']);
     expect([S.bloodStar!.unleash!.abbr, S.commander!.unleash!.abbr, S.swordField!.unleash!.abbr]).toEqual(['星坠', '全军', '万剑']);
@@ -80,7 +80,7 @@ for (const [label, attrs] of [['at base speed', {}], ['at +50 % attack and cast 
         fresh(b, attrs); const h = hero(), s = S[k]!, T = awakeTime(W.D.skills[k]!);
         expect(learned(k)).toBe(true);
         press(k); tick(STEP);
-        expect(h.mkey).toBe(k); expect(h.cds[k]).toBeCloseTo(cdOf(60), 5);
+        expect(h.mkey).toBe(k); expect(h.cds[k]).toBeCloseTo(cdOf(s.cd), 5);
         // 血星's price goes straight into its star (BACKLOG 114, SPEC M4 11.); the others start from 0
         expect(awakeInfo()).toMatchObject({ id: k, released: false, store: S[k]!.awaken!.star ? Math.round(h.maxHp * S[k]!.hp!) : 0 });
         expect(awakeInfo()!.left).toBeCloseTo(T - STEP, 5);
@@ -126,17 +126,18 @@ describe('the shared frame: cooldown and 信仰', () => {
     expect(awakeInfo()!.released).toBe(true); expect(awakeStats().opens).toBe(1); expect(h.move!.dur).toBe(S.commander!.unleash!.dur);
   });
   it('信仰 200 lengthens the state by 0.1 % each (time × 1.2), and only the time', () => {
+    const T0 = S.swordField!.awaken!.time; // 25 s after BACKLOG 117
     fresh('saint', { fai: 200 }); const h = hero(), fai = heroStats().fai;
-    expect(awakeTime(W.D.skills.swordField!, 200)).toBeCloseTo(24, 6); // 信仰 200 alone: 20 s × 1.2
+    expect(awakeTime(W.D.skills.swordField!, 200)).toBeCloseTo(T0 * 1.2, 6); // 信仰 200 alone: the time × 1.2
     expect(fai).toBeGreaterThanOrEqual(200); // the hero's own 信仰 plus the 200 set
-    const want = 20 * (1 + W.D.growth.faith.time * fai);
+    const want = T0 * (1 + W.D.growth.faith.time * fai);
     press('swordField'); tick(STEP);
     expect(awakeInfo()!.left).toBeCloseTo(want - STEP, 5);
     expect(h.mkey).toBe('swordField');
   });
   it('the skill info has the common lines with the state time this hero gets', () => {
     fresh('blood', { fai: 100 });
-    const lines = skillInfo('bloodStar')!.lines.map((l) => l.text), secs = 20 * (1 + W.D.growth.faith.time * heroStats().fai);
+    const lines = skillInfo('bloodStar')!.lines.map((l) => l.text), secs = S.bloodStar!.awaken!.time * (1 + W.D.growth.faith.time * heroStats().fai);
     expect(lines).toContain(fill(TXT.tip.awakeTime, { 秒: String(Math.round(secs * 10) / 10) }));
     expect(lines).toContain(fill(TXT.tip.awakeUnleash, { 解放名: '血星坠' }));
     expect(lines).toContain(TXT.tip.awakeKeep); expect(lines).toContain(TXT.tip.awakeOnce);

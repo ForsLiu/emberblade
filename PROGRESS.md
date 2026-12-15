@@ -1192,6 +1192,26 @@
   - 试玩数据：剑域状态里每秒伤害约 1.5–1.9 倍，飞剑占一半左右，双刀最强，留给 117 平衡。
   - 下一步做 117。
 
+## 2026-12-15 · 117 第一段的平衡：王道关到审判庭地牢、觉醒前后对比、修炼场的觉醒序列
+- 做了什么：
+  - 平衡模拟（`scripts/balance/playthrough.ts`）照 SPEC M4“17.”接到镜湖：第一章照 M3.6 → 拜师后两趟重打（改成紧跟拜师，`REPLAY` 只认第一章）→ 记 `finished` → 王道关、星塔、审判庭地牢（等级不够重打能进的最高一座）→ 不到 Lv35 再打审判庭地牢 → 镜湖（学格挡和觉醒技、`awakened`）→ 觉醒后再打一次审判庭地牢。`playthrough.sim.ts` 加第二章表、觉醒前后表（单次通关、连段、技能分布、觉醒反应占比、`stats().awake`）和 SPEC“M4 验收·平衡”到觉醒为止的断言；转职前基础技能表只认第一章的星核技能。
+  - `stats()` 加 `combos`、`comboAvg`（连击 2 下以上的连段，连击计时走完算一段）。
+  - `dojo.json` 加 `seqAwake`、`seqAwakeLv`（40）；序列机器人在觉醒状态里能按解放（之后再按跳过）；`npm run balance -- dojo` 加觉醒的表和断言（三派 1.25 倍以内、每派不低于同等级 `seq` 的 1.2 倍、开启和解放都有）。
+  - 调数（`data/skills.json`）：血星冷却 45、状态 30 秒、血光 3 + 60 ×、机器人 `crowd` 1、`share` 0.5、`frenzyCrowd` 1；魂爆 2.5；剑域状态 25 秒、飞剑 1.0 / 0.7 / 0.5 / 0.55、`swapEvery` 1。第二章地下城和首领的数没动。
+  - 机器人两条（DECISIONS）：剑域里合适的兵器在手上时换下一把；血星里饮血突进前面有人就放、暴走一个敌人就开。
+  - designer 同步了 `docs/CLASS.md` 三派觉醒技的数。
+- 怎么验证的：
+  - `npm run balance -- playthrough --branch all` 种子 1–20 全过；21–40 第二章和觉醒前后全过，只有第一章种子 30 打完黄铜大厅 21.15 级（拜师前，和这次无关，Q119 第 6 条）。`npm run balance -- dojo` 过（觉醒表最高 / 最低 1.240）。表见 `reports/15-balance.md`“M4 第一段”。
+  - `npm run check` 全过。改了的旧测试：awake、bloodStar、commander、swordField 里钉死 SPEC 初稿觉醒数的几条改成新数或读数据；血星机器人“4 个敌人才开”改成新的 1 个（照样测边界）；剑域换剑间隔改成 1 秒并多了“0.8 秒还不换”。新测试：`comboAvg.test`、dojoSeq 两条（`seqAwake` 的形状、序列机器人开启和解放）、bloodStar 一条和 swordField 一条（机器人在状态里的新规则）。
+  - 全量 e2e：200 个里 198 个通过；没过的两个都是超时（第一章 `fullrun` 电脑血刃、`game.spec` 数据编辑器），当时 playtester 和平衡模拟在同时跑，单独重跑见 PR。
+- 审查和试玩：
+  - reviewer 第一轮不通过：缺 playtester 报告（已补）；建议暴走人数进数据（做了）、CLASS.md 同步（designer 做了）。
+  - playtester 报告 `reports/117-觉醒前后.md`：没有必须修。剑圣像两种打法，血刃像“同一套加一个大招”，灵阵师像“同一套加一次清场”；同等级同装备下觉醒快约 20%，不算太强。建议（觉醒几乎一直开着、统领对首领没用、飞剑数字叠成柱子、连段长度这一条边缘）写进 Q119 第 7 条。
+- 玩家能看到的变化：觉醒更强、更久：血星 30 秒、45 秒一次，血光更疼；统领的魂爆更疼；剑域 25 秒，飞剑更疼。
+- 遗留问题 / 下一步：
+  - 默认做法见 Q119。
+  - 下一步做 118。
+
 ## 2026-12-15 · 118 第九座：星阶、晶甲虫、守阶人赛琳娜
 - 做了什么：
   - 数据：`monsters.json` 加晶甲虫（冲撞，`crystal: { stun: 1.5 }`）；`bosses.json` 加赛琳娜（Lv38、9600 / 185、`brkStun` 2.0、`brkCd` 3、`end: light`、`leave: -1`、`flinchCd: 0`、不给技能；突刺 `next: wing`、翼扫、螺旋冲、龙息、发怒俯冲 `land: 90`）；`dungeons.json` 加星阶（`need: { awakened: true }`）；`story.json` 加 d9.guard / lit / reply；`people.json` 赛琳娜 x 436、`dragon: 428`、`sound` 12；`town.json` 第 12 层“龙打呼噜”（新声音 `snore`）。
