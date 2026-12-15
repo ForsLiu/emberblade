@@ -24,6 +24,13 @@ const nextPause = (e: Mon): Pause | undefined => (pausesOn(e) ? bossOf(e).pauses
 /** Its HP is under the next pause's share: the pause is due (it starts as soon as the boss is free). */
 export const pauseDue = (e: Mon): boolean => { const p = nextPause(e); return !!p && e.hp < e.maxHp * p.at; };
 
+/**
+ * A boss with a pause still to come cannot fall yet (SPEC M4 15.: 一下打掉两档时，问话一句一句接着来 — no question is
+ * skipped, not even by a blow through the last share and the rest of its HP): its HP stops at 1 until its counted
+ * pauses (`count`, 奥古斯丁's questions, BACKLOG 119) are done. 雷纳德's one `flag` pause can still be skipped by falling (struck).
+ */
+export const pauseFloor = (e: Mon): void => { if (e.kind === 'boss' && e.hp < 1 && nextPause(e)?.count) e.hp = 1; };
+
 /** The boss is standing in a pause now. */
 export const pausing = (e: Mon): boolean => e.kind === 'boss' && e.state === 'pause' && !e.dead;
 

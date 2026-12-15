@@ -173,6 +173,16 @@ describe('the three questions (pauses)', () => {
     expect(lines).toEqual(['d10.q1', 'd10.q2']);
     expect(save.flags.augustine_heard).toBe(2);
   });
+  it('no question is skipped: a blow through the last share and all the HP leaves him at 1 until the third question is over', () => {
+    fresh(); const b = bossRoom(), h = W.hero!; h.x = b.x - 160; h.y = b.y;
+    hitTo(b, 0.75); run(1, () => b.state === 'pause'); run(3.5, () => b.state !== 'pause');
+    hitTo(b, 0.5); run(1, () => b.state === 'pause'); run(3.5, () => b.state !== 'pause');
+    b.hp = 300; strike(b, 50);
+    expect([!!b.dead, b.hp]).toEqual([false, 1]);
+    run(1, () => b.state === 'pause'); expect(said()).toContain('d10.q3');
+    run(3.5, () => b.state !== 'pause'); expect(save.flags.augustine_heard).toBe(3);
+    strike(b); expect(b.dead).toBe(true);
+  });
   it('a replay (a star shade) and the 修炼场 ask nothing', () => {
     fresh(OBS + 1); const b = bossRoom(); expect(b.shade).toBe(true);
     hitTo(b, 0.7); run(1); expect(b.state).not.toBe('pause');
