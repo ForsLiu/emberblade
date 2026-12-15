@@ -55,6 +55,8 @@ const struckable = (m: Mon): boolean => W.ents.includes(m) && !m.dead && !m.remo
 /** On screen now (万剑齐发's "画面里"). */
 const onScreen = (m: Mon): boolean => m.x >= game.camX && m.x <= game.camX + VW;
 
+/** The last time each enemy flashed white from a sword (looks only). */
+const lastFlash = new WeakMap<Mon, number>(), FLASH_GAP = 0.15;
 /** A sword of weapon `w` as a hit: the shared knock, stun and hit-stop, then that weapon's multiplier and mark. */
 export function swordHit(f: Field, w: WeaponId): HitSpec { return { ...f.hit, ...f.swords[w] }; }
 /** The weapon of the hit from hero move `key` now: 轮斩's turn under way, else the one in hand. */
@@ -68,7 +70,7 @@ function send(h: Hero, m: Mon, w: WeaponId, f: Field, k: SkillKey): void {
   const a = awakeNow(); if (a) a.store++;
   awakeTally().swords++;
   const ang = rnd(0, Math.PI * 2);
-  Q.push({ m, w, n: 1, left: f.delay, time: f.delay, fx: h.x + Math.cos(ang) * 16, fy: h.y + Math.sin(ang) * 5, fz: h.z + 26, k, cast: h.cast, volley: false });
+  Q.push({ m, w, n: 1, left: f.delay, time: f.delay, fx: h.x + Math.cos(ang) * 25, fy: h.y + Math.sin(ang) * 8, fz: h.z + rnd(18, 40), k, cast: h.cast, volley: false });
 }
 
 /**
@@ -105,7 +107,10 @@ export function fieldGuard(by: Attacker): void {
 function strike(h: Hero, q: Fly, f: Field): number {
   const spec = swordHit(f, q.w), before = q.n > 1 ? new Set(W.nums) : null;
   let hit = 0;
+  // the white flash at most once every `FLASH_GAP` s per enemy from swords, or it stays a white cut-out (playtest 116)
+  const f0 = q.m.flash, again = game.atime - (lastFlash.get(q.m) ?? -Infinity) < FLASH_GAP;
   for (let i = 0; i < q.n; i++) if (struckable(q.m) && hitTarget(h, q.m, spec, h.x, q.k, q.cast)) hit++;
+  if (hit) { if (again) q.m.flash = f0; else lastFlash.set(q.m, game.atime); }
   // a bundle: the hits' numbers become one (a crit among them shows as a crit), and so do their 百分比掉血
   if (before) for (const pct of [false, true]) {
     const mine = W.nums.filter((x) => !before.has(x) && x.ref === q.m && (pct ? x.kind === 'pct' : x.kind === 'dmg' || x.kind === 'crit'));

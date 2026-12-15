@@ -46,24 +46,33 @@ function skyRow(): void {
   const a = clamp(sv / 0.25, 0, 1) * clamp((time + 0.3 - sv) / 0.3, 0, 1), w = heroWeapon() ?? 'great', n = 14;
   for (let i = 0; i < n; i++) {
     const x = (i + 0.5) * (VW / n) + Math.sin(game.atime * 3 + i) * 3, lit = L.volley.on && (i + Math.floor(sv * 20)) % 3 === 0;
-    sword(x, 8 + (i % 2) * 6, Math.PI / 2, w, 0.55, a * (lit ? 0.9 : 0.4));
+    const y = 46 + (i % 2) * 8; // below the HUD bars
+    g.globalAlpha = a * (lit ? 0.5 : 0.25); g.strokeStyle = SWORD_COL; g.lineWidth = 4; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 24); g.stroke();
+    sword(x, y, Math.PI / 2, w, 0.7, a * (lit ? 1 : 0.6));
   }
-  g.globalAlpha = a * 0.1; g.fillStyle = SWORD_COL; g.fillRect(0, 0, VW, 30); g.globalAlpha = 1;
+  g.globalAlpha = a * 0.14; g.fillStyle = SWORD_COL; g.fillRect(0, 40, VW, 36); g.globalAlpha = 1;
 }
 
 /** Swords in flight from the ring (or the sky) to their target; a bundle as three swords side by side with a glow. */
 function flying(cam: number): void {
   for (const q of fieldLook().flying) {
     const p = clamp(1 - q.left / q.time, 0, 1), tx = q.m.x, ty = q.m.y - (q.m.z + q.m.h * 0.6);
-    const fx = q.fx, fy = q.fy - q.fz, x = fx + (tx - fx) * p - cam, y = fy + (ty - fy) * p, ang = Math.atan2(ty - fy, tx - fx);
-    // the trail behind it
-    g.globalAlpha = 0.35; g.strokeStyle = SWORD_COL; g.lineWidth = q.n > 1 ? 3 : 1;
-    g.beginPath(); g.moveTo(x - Math.cos(ang) * 14, y - Math.sin(ang) * 14); g.lineTo(x, y); g.stroke(); g.globalAlpha = 1;
-    const k = q.volley ? 0.6 : 0.5, back = 18 * k; // the hilt behind, the tip ahead
-    if (q.n > 1) {
-      g.globalAlpha = 0.25; g.fillStyle = SWORD_COL; g.beginPath(); g.ellipse(x - Math.cos(ang) * 8, y - Math.sin(ang) * 8, 16, 4, ang, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
-      for (const o of [-4, 0, 4]) sword(x - Math.cos(ang) * back - Math.sin(ang) * o, y - Math.sin(ang) * back + Math.cos(ang) * o, ang, q.w, k, 1);
-    } else sword(x - Math.cos(ang) * back, y - Math.sin(ang) * back, ang, q.w, k, 1);
+    // a sword from the ring rises in an arc before it darts down (each one its own way, so many hits read as many swords); 万剑齐发's fall straight
+    const fx = q.fx, fy = q.fy - q.fz, lift = q.volley ? 0 : 26 + ((q.cast * 7 + Math.round(q.fx)) % 3) * 8;
+    const at = (u: number): [number, number] => [fx + (tx - fx) * u, fy + (ty - fy) * u - lift * 4 * u * (1 - u)];
+    const [x0, y0] = at(p), [x1, y1] = at(Math.min(1, p + 0.08)), x = x0 - cam, y = y0, ang = Math.atan2(y1 - y0, x1 - x0 || 1e-6);
+    // a short bright white-gold trail behind it
+    const [bx, by] = at(Math.max(0, p - 0.25));
+    g.globalAlpha = 0.6; g.strokeStyle = SWORD_COL; g.lineWidth = q.n > 1 ? 3 : 2; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(bx - cam, by); g.lineTo(x, y); g.stroke(); g.globalAlpha = 1;
+    const k = q.volley ? 0.7 : 0.55, back = 18 * k; // the hilt behind, the tip ahead
+    const one = (ox: number): void => {
+      const hx = x - Math.cos(ang) * back - Math.sin(ang) * ox, hy = y - Math.sin(ang) * back + Math.cos(ang) * ox;
+      // the white-gold edge glow along the blade (docs/ART.md: the hero's white-gold)
+      g.globalAlpha = 0.45; g.strokeStyle = SWORD_COL; g.lineWidth = 3; g.beginPath(); g.moveTo(hx, hy); g.lineTo(hx + Math.cos(ang) * back * 2, hy + Math.sin(ang) * back * 2); g.stroke(); g.globalAlpha = 1;
+      sword(hx, hy, ang, q.w, k, 1);
+    };
+    if (q.n > 1) for (const o of [-5, 0, 5]) one(o); else one(0);
   }
 }
 
