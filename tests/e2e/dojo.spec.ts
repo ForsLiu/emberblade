@@ -272,3 +272,29 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['p', VIEWPORT
     await ctx.close();
   });
 }
+
+// BACKLOG 121 (SPEC M4 验收“修炼场”): after each branch's 觉醒 sequence and a 格挡, the stats table has a 格挡 row, the
+// 觉醒技's row and the 解放's own row under its name
+test('d: 修炼场 stats rows for 格挡, the 觉醒技 and its 解放', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: VIEWPORTS.desktop }), page = await ctx.newPage();
+  const errors = collectErrors(page, 'd ');
+  await page.goto('./?dev&dojo');
+  await page.waitForFunction(() => !!window.__game?.game.dojo);
+  await page.evaluate(() => window.__game.seed(42));
+  const AW = { blood: ['bloodStar', '血星', '血星坠'], rune: ['commander', '统领降临', '全军冲锋'], saint: ['swordField', '剑域', '万剑齐发'] } as const;
+  for (const [b, [k, name, unleash]] of Object.entries(AW)) {
+    await page.selectOption('#dkBranch', b);
+    await page.evaluate(() => { const G = window.__game; G.dojo.set({ lv: 40, hero: { learnAll: true, noCd: false, infMp: true } }); });
+    const seq = [...(await page.evaluate((x) => (window.__game.D.dojo.seqAwake as Record<string, string>)[x], b)).split(',').map((s: string) => s.trim()), 'guard'];
+    await page.evaluate((s) => window.__game.dojo.run({ seq: s, seconds: 60, post: 'boss' }), seq);
+    const rows = await page.locator('#dkMoves tbody tr').evaluateAll((trs) => trs.map((tr) => [(tr as HTMLElement).dataset.move, tr.children[0].textContent]));
+    const of = (m: string) => rows.find((r) => r[0] === m);
+    expect(of(k)?.[1], `${b}: ${name}`).toBe(name);
+    expect(of(`${k}.unleash`)?.[1], `${b}: ${unleash}`).toBe(unleash);
+    expect(of('guard')?.[1], `${b}: 格挡`).toBe('格挡');
+    await page.locator('#dkMoves').scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `${SHOTS}/d_121_dojo_rows_${b}.png` });
+  }
+  expect(errors).toEqual([]);
+  await ctx.close();
+});

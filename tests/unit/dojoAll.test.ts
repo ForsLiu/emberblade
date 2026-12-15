@@ -16,7 +16,7 @@ import { knows, learned } from '../../src/logic/absorb';
 import { chargeNow } from '../../src/logic/draw';
 import { swapOpen } from '../../src/logic/swap';
 import { startRun } from '../../src/logic/dojoRun';
-import { runStats } from '../../src/logic/stats';
+import { moveName, runStats } from '../../src/logic/stats';
 import type { DojoStats } from '../../src/logic/dojoStats';
 
 const S = DEFAULT_DATA.skills, B = DEFAULT_DATA.skillbar;
@@ -93,6 +93,26 @@ describe('修炼场, 学会全部技能 (SPEC M3.6 验收)', () => {
         else expect(out!.moves[k], `${b}: ${k} deals none`).toBeUndefined();
       }
       expect(out!.moves.atk1?.hits ?? 0).toBeGreaterThan(0);
+    });
+
+    it(`${b}: after its 觉醒 sequence (seqAwake) and 格挡, the stats have a row for 格挡, the 觉醒技 and its 解放 apart (SPEC M4 验收, BACKLOG 121)`, () => {
+      fresh(b); setHeroLv(DEFAULT_DATA.dojo.seqAwakeLv); setHeroSw({ noCd: false, infMp: true });
+      const seq = [...(DEFAULT_DATA.dojo.seqAwake as Record<string, string>)[b].split(',').map((x) => x.trim()), 'guard'];
+      const k = seq.find((x) => x in S && S[x as SkillKey].awaken) as SkillKey;
+      expect(k, `${b}: seqAwake has the 觉醒技`).toBeTruthy();
+      let out: DojoStats | null = null;
+      startRun({ seq, seconds: 60, post: 'boss' }, (s) => { out = s; });
+      for (let i = 0; i < 60 * 6 * 60 && !out; i++) tick(STEP);
+      expect(out).not.toBeNull();
+      const used = runStats().moves;
+      for (const r of ['guard', k, `${k}.unleash`]) expect(used[r]?.uses ?? 0, `${b}: ${r} used`).toBeGreaterThan(0);
+      // the 修炼场 table: 格挡 has its row (no damage of its own), the state and the 解放 each a damage row of their own
+      expect(out!.moves.guard, `${b}: 格挡 row`).toEqual({ hits: 0, dmg: 0, share: 0 });
+      expect(out!.moves[k]?.dmg ?? 0, `${b}: ${k} damage row`).toBeGreaterThan(0);
+      expect(out!.moves[`${k}.unleash`]?.dmg ?? 0, `${b}: ${k}.unleash damage row`).toBeGreaterThan(0);
+      // stats().moves keeps the 解放's damage under the 觉醒技 (the balance numbers read it there); the table splits it
+      expect(used[k].dmg).toBe(out!.moves[k].dmg + out!.moves[`${k}.unleash`].dmg);
+      expect(moveName(`${k}.unleash`)).toBe(S[k].unleash!.name);
     });
   }
 });

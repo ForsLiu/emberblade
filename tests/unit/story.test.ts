@@ -85,10 +85,16 @@ describe('story.json copy (docs/STORY.md M2 用的文案, M3 用的文案)', () 
   it('speakers exist in people.json with the names from the 人物 table; unknown speakers are reported', () => {
     expect(storyIssues(STORY, PEOPLE)).toEqual([]);
     expect(PEOPLE.hero.name).toBe(DEFAULT_DATA.hero.name);
-    for (const id of ['mag', 'pip', 'hock', 'bruno', 'tilly', 'harold', 'finn', 'lyra', 'grin', 'toby', 'buck', 'baul', 'reynard']) expect(DOC.split('## 人物')[1].split('\n## ')[0], id).toContain(PEOPLE[id].name.replace(/“.*”/, ''));
+    for (const id of ['mag', 'pip', 'hock', 'bruno', 'tilly', 'harold', 'finn', 'lyra', 'grin', 'toby', 'buck', 'baul', 'reynard', 'cyrus', 'victor', 'amy', 'king', 'selene', 'ona', 'augustine']) expect(DOC.split('## 人物')[1].split('\n## ')[0], id).toContain(PEOPLE[id].name.replace(/“.*”/, ''));
     const bad = clone(STORY); bad.lines['d1.patrol'] = ['nobody', '……三更天。灯，查过了。'];
     expect(storyIssues(bad, PEOPLE)).toEqual(['story.lines.d1.patrol 的说话人 nobody 不在 people.json 里']);
     expect(storyIssues({ ...STORY, bubble: {} }, PEOPLE).length).toBeGreaterThan(0);
+  });
+
+  it('every monster, boss and skill name is in the setting docs (SPEC M4 验收“文案”, BACKLOG 121)', () => {
+    const docs = ['WORLD', 'STORY', 'CLASS', 'ART'].map((f) => fs.readFileSync(`docs/${f}.md`, 'utf8')).join('\n');
+    const all = [...Object.values(DEFAULT_DATA.monsters), ...Object.values(DEFAULT_DATA.bosses), ...Object.values(DEFAULT_DATA.skills)].map((x) => x.name);
+    expect(all.filter((n) => !docs.includes(n))).toEqual([]);
   });
 
   it('bosses: entrance lines are story keys, rescued people are in people.json', () => {

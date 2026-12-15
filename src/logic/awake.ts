@@ -5,7 +5,7 @@
 // state it is the 解放 (`unleash`: its own move and 霸体, no cost, no cooldown), once a state; pressed again after that it
 // does nothing at all. The 解放 never ends the state early. BACKLOG 114–116 hang each branch's reactions and the 解放's
 // effect on this; until then the state has no reactions and the 解放 is an empty move.
-import { save } from './state';
+import { save, W } from './state';
 import { faithTime } from './damage';
 import { heroStats } from './heroStats';
 import { skillIds, skillSpec } from './branch';
@@ -24,10 +24,11 @@ export interface AwakeStats { opens: number; releases: number; time: number; rea
   /** 剑域 (BACKLOG 116): flying swords sent (换剑 and 完美格挡 too), 万剑齐发's swords sent. */ swords: number; volley: number }
 
 const zero = (): AwakeStats => ({ opens: 0, releases: 0, time: 0, reacts: {}, lights: 0, starMax: 0, rings: 0, bursts: 0, echoes: 0, riders: 0, swords: 0, volley: 0 });
-const A: { cur: Awake | null; stats: AwakeStats } = { cur: null, stats: zero() };
+/** `unleash`: the last 解放 (its 觉醒技 and the hero's move number), so the 修炼场 can give its damage a row of its own (BACKLOG 121). */
+const A: { cur: Awake | null; stats: AwakeStats; unleash: { k: SkillKey; cast: number } | null } = { cur: null, stats: zero(), unleash: null };
 
 /** A new run (flow.resetRun): no state, the run's numbers from zero. */
-export function resetAwake(): void { A.cur = null; A.stats = zero(); }
+export function resetAwake(): void { A.cur = null; A.stats = zero(); A.unleash = null; }
 /** The 修炼场's 一键复位: no state; the numbers stay (like its other stats). */
 export function endAwake(): void { A.cur = null; }
 
@@ -60,8 +61,15 @@ export function awakePress(k: SkillKey, start: (m: MoveSpec) => void): boolean |
   const s = skillSpec(k), m = s && unleashMove(s); if (!m) return false;
   cur.released = true; A.stats.releases++; recordUse(`${k}.unleash`);
   start(m);
+  const h = W.hero; A.unleash = h ? { k, cast: h.cast } : null;
   return true;
 }
+
+/**
+ * The 修炼场 row for hero move `key` with move number `cast` (SPEC M4 验收“修炼场”: 解放单独一行, BACKLOG 121): the 解放's
+ * hits (its move and what it sent out: 血浪, the charge, the volley) count as `觉醒技.unleash`; everything else as `key`.
+ */
+export const unleashRow = (key: string, cast: number | undefined): string => (A.unleash && key === A.unleash.k && cast === A.unleash.cast ? `${key}.unleash` : key);
 
 /** The open move has started (trySkill paid for it): the state begins now, `awaken.time` × 信仰. */
 export function awakeOpen(k: SkillKey): void {

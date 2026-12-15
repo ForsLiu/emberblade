@@ -32,6 +32,8 @@ export const AttackData = z.object({
   muzzle: z.tuple([num, num]).optional(),
   /** 审判官's 锁链 (BACKLOG 110): a hit drags the hero this many px toward the front of its body (hit movement, no extra lock). */
   pull: opt,
+  /** The body part it comes from, as on its docs/ART.md 小怪的招式 row (M4 monsters, BACKLOG 121; bosses require it). */
+  part: z.string().optional(),
 });
 export const MonsterData = z.object({ name: z.string(), hp: num, atk: num, speed: num, gold: z.tuple([num, num]),
   /** How close it walks up to the hero (px); imp: it walks only when farther than `walkFrom`. */
@@ -53,7 +55,9 @@ export const MonsterData = z.object({ name: z.string(), hp: num, atk: num, speed
    * An elite (星骸魔像, BACKLOG 32): super armor only in its `armor` states (wind-up and attack); a heavy hit during the
    * armored wind-up interrupts it (`brkStun` s of hit-stun, then `brkCd` s before it can be interrupted again).
    */
-  elite: z.boolean().optional(), brkStun: opt, brkCd: opt });
+  elite: z.boolean().optional(), brkStun: opt, brkCd: opt,
+  /** Drawn length (px) of each body part its moves use (M4 monsters, BACKLOG 121): a melee box reaches no farther. */
+  parts: z.record(z.string(), num).optional() });
 /** Each kind's own attacks (the AI looks them up by name). */
 export const withAttacks = <K extends string>(...names: K[]) =>
   MonsterData.extend({ attacks: z.object(Object.fromEntries(names.map((n) => [n, AttackData])) as Record<K, typeof AttackData>) });

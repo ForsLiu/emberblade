@@ -17,7 +17,7 @@ const WAYS: DojoWay[] = ['direct', 'dot', 'pct', 'other'];
 /** A term's average as the panel shows it: attack to 0.1, the factors to 3 places. */
 const fmtTerm = (k: (typeof TERM_KEYS)[number], v: number): string => (k === 'atk' ? v.toFixed(1) : v.toFixed(3));
 /** A move key as the table shows it: the skill's name, the key itself for the basic moves. */
-const label = (k: string): string => (isSkillKey(k) ? moveName(k) : k);
+const label = (k: string): string => (k.endsWith('.unleash') || isSkillKey(k) ? moveName(k) : k); // a 解放's own row by its name (BACKLOG 121)
 
 /** Copies the export JSON to the clipboard (when the browser allows it) and downloads it as a file. Returns the JSON. */
 export function exportStats(): string {

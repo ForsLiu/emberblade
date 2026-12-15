@@ -93,6 +93,7 @@ describe('the outstretched hand (pauses)', () => {
     expect(save.flags.reynard_waited).toBe(true);
     tick(STEP); expect(b.phase).toBe(2);
     expect(runStats().bossMoves).toEqual({});
+    expect(runStats().maxLock, 'the hand locks nobody (SPEC M4 验收, BACKLOG 121)').toBe(0);
   });
 
   it('a hit in those 3 s saves reynard_waited false; the hand comes once only', () => {

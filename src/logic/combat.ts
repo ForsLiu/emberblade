@@ -28,6 +28,7 @@ import { killBonus } from './guillotine';
 import { HERO_STOP, weaponCrit } from './saint';
 import { guardBlocks, guardHit, guardPerfect, guardTake } from './guard';
 import { starGuard, starHit, starStore } from './bloodStar';
+import { unleashRow } from './awake';
 import { lordRiposte } from './commander';
 import { fieldGuard, fieldHit } from './swordField';
 import { crackCrystal } from './beetle';
@@ -89,7 +90,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   const post = t.kind === 'dummy', endless = t.kind === 'post' && t.post?.hp === null; // a 修炼场 post with unlimited HP counts the damage number (BACKLOG 41)
   // 格挡 held (BACKLOG 112): a hit from in front takes only part of the number
   const block = !fromHero && t === hero && guardBlocks(hero, srcX);
-  const dmg = block ? guardTake(directDmg(terms)) : directDmg(terms); if (fromHero && !post) recordDmg(key, endless ? dmg : Math.min(dmg, Math.max(0, t.hp)), 'direct', terms);
+  const dmg = block ? guardTake(directDmg(terms)) : directDmg(terms); if (fromHero && !post) recordDmg(key, endless ? dmg : Math.min(dmg, Math.max(0, t.hp)), 'direct', terms, unleashRow(key, cast ?? hero?.cast));
   if (fromHero && !post && t.kind !== 'hero') { leechHit(t as Mon, key, dmg, cast ?? hero?.cast ?? 0); } // 饮血 (BACKLOG 46)
   // 鲜血链接 (BACKLOG 94): while an enemy is tied, a share of a hit on the hero goes onto it; the hero loses only the rest
   const lost = !fromHero && t === hero ? dmg - linkShare(dmg) : dmg;

@@ -286,5 +286,7 @@ describe('every text.json string is written in docs/STORY.md (BACKLOG 100, SPEC 
     expect(missing.filter((m) => !OLDER.includes(m))).toEqual([]);
     // the list holds only what is still missing (one written into docs/STORY.md comes off it)
     expect(OLDER.filter((m) => !missing.includes(m))).toEqual([]);
+    // SPEC M4 验收: the list is empty (BACKLOG 121)
+    expect(OLDER).toEqual([]);
   });
 });
