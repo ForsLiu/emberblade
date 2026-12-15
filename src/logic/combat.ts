@@ -29,6 +29,7 @@ import { HERO_STOP, weaponCrit } from './saint';
 import { guardBlocks, guardHit, guardPerfect, guardTake } from './guard';
 import { starGuard, starHit, starStore } from './bloodStar';
 import { lordRiposte } from './commander';
+import { fieldGuard, fieldHit } from './swordField';
 
 /** Where the hero stands at the start of every room. */
 export const START_X = 90, START_Y = 224;
@@ -78,7 +79,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   // 格挡 (BACKLOG 112): an enemy's hit reaching the hero in the 完美格挡 window misses, and that is the 完美格挡
   // 血星 (BACKLOG 114): a share of the hit it stopped (the formula's number) goes into the star
   // 统领降临 (BACKLOG 115): he strikes back at the one that struck
-  if (status === 'inv') { if (!fromHero && t === hero && guardPerfect(hero)) { starGuard(directDmg(monTerms(a, h.mult || 1, hero))); lordRiposte(a); } return false; }
+  if (status === 'inv') { if (!fromHero && t === hero && guardPerfect(hero)) { starGuard(directDmg(monTerms(a, h.mult || 1, hero))); lordRiposte(a); fieldGuard(a); } return false; }
   const key = src ?? hero?.mkey ?? 'other';
   // 闪避 (BACKLOG 69): a monster hit on the hero may miss; no damage, stagger or knockback; not a status (no outline)
   if (!fromHero && t === hero && dodges(a)) { recordDodge(); addNum(hero, TXT.dodge, 'dodge'); return false; }
@@ -102,11 +103,13 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
     game.stats.dmgTaken += lost; sfx('hurt');
     const tag = 'bid' in a ? moveTag(a as Mon) : a.tag; if (t === hero && tag) recordBossHit(tag);
   }
-  stop(h.stop || (fromHero ? HERO_STOP : 0.08)); if (h.shake) shake(h.shake);
+  // `stop: 0` is no hit-stop at all (剑域's swords, BACKLOG 116: they land nearly every frame); no `stop`: the default
+  stop(h.stop ?? (fromHero ? HERO_STOP : 0.08)); if (h.shake) shake(h.shake);
   if (t.kind === 'gargoyle') stoneChips(t as Mon);
   burst(t.x, t.y, t.z + flyLift(t) + t.h * 0.55, crit ? 10 : 6, crit ? '#fff1a8' : (fromHero ? '#ffd9a0' : '#ff6b6b'), crit ? 120 : 90, 0.3, crit ? 3 : 2);
   sfx(crit ? 'crit' : 'hit');
   if (fromHero && h.pct && !post && t.kind !== 'hero') pctHit(t as Mon, h.pct, key); // 百分比掉血 (BACKLOG 68)
+  if (fromHero && t.kind !== 'hero') fieldHit(t as Mon, key); // 剑域 (BACKLOG 116): a flying sword follows the hit
   if (post) { t.hp = t.maxHp; return true; }
   if (fromHero && t.kind !== 'hero') possessMp(key); // 降灵's 瘟: MP back on every sword hit, the killing one too (BACKLOG 91)
   if (t.hp <= 0) { t.hp = 0; if (fromHero && t.kind !== 'hero') killBonus(key); if (t.kind === 'post') postDown(t, dir); else kill(t, dir); return true; }
