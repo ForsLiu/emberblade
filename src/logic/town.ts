@@ -9,7 +9,7 @@ import { awayFromTown, guide2Key } from './chapter';
 /** Always in town: 玛格 under the beacon tower, 皮普 at the guild door. */
 const RESIDENTS = ['mag', 'pip'] as const;
 
-export interface TownPerson { id: string; x: number; patrol?: [number, number] }
+export interface TownPerson { id: string; x: number; patrol?: [number, number]; dragon?: boolean }
 export interface TownView {
   /** Who to draw (residents first, then the people lit so far, in people.json order); 老霍克 walks `patrol`. */
   people: TownPerson[];
@@ -46,7 +46,7 @@ export function townView(s: Save): TownView {
     if (!rescued[id]) continue;
     lit++;
     if (!p.town || (RESIDENTS as readonly string[]).includes(id)) continue;
-    people.push(id === 'hock' ? { id, x: p.town.x, patrol: T.patrol } : { id, x: p.town.x });
+    people.push(id === 'hock' ? { id, x: p.town.x, patrol: T.patrol } : p.dragon ? { id, x: p.town.x, dragon: true } : { id, x: p.town.x }); // 赛琳娜's dragon on the gate (BACKLOG 118)
   }
   let tier = 0;
   T.tiers.forEach(([min], i) => { if (lit >= min) tier = i; });

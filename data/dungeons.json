@@ -116,5 +116,19 @@
       [],
       [[["boss", 1]]]
     ]
+  },
+  {
+    "name": "星阶",
+    "chapter": 2,
+    "boss": "selene",
+    "lv": 35,
+    "firstExp": 9000,
+    "drops": { "tiers": [35, 40] },
+    "need": { "awakened": true },
+    "rooms": [
+      [[["beetle", 3], ["bat", 3]], [["gargoyle", 2], ["beetle", 2]], [["wraith", 1], ["beetle", 2]]],
+      [[["golem", 1], ["beetle", 2]], [["wraith", 1], ["gargoyle", 1]], [["beetle", 3], ["bat", 3]]],
+      [[["boss", 1]]]
+    ]
   }
 ]

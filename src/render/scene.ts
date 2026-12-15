@@ -9,6 +9,7 @@ import { drawBall, drawShells, drawTable } from './baul';
 import { drawPassGate } from './reynard';
 import { drawClockWall, drawFallingHands } from './cyrus';
 import { drawCrypt } from './crypt';
+import { drawStairs } from './selene';
 import { game, W } from '../logic/state';
 import { clamp, fxRnd } from '../logic/util';
 import type { Actor, Item, Part, Proj } from '../logic/types';
@@ -143,7 +144,7 @@ export function render(): void {
   else if (game.dojo) drawDojoBG(cam); // 修炼场 (BACKLOG 41): a sand yard, no door
   else if (game.train) drawTrainBG(cam); // 训练场 (BACKLOG 49): the same yard with the guild's door
   else if (game.lake) drawLakeBG(cam); // 镜湖 (BACKLOG 113)
-  else { drawBG(cam); drawCrypt(cam); drawPassGate(cam); drawClockWall(cam); drawCage(cam); drawCaptiveCarts(cam); drawTable(cam); drawDoor(cam); }
+  else { drawBG(cam); drawStairs(cam); drawCrypt(cam); drawPassGate(cam); drawClockWall(cam); drawCage(cam); drawCaptiveCarts(cam); drawTable(cam); drawDoor(cam); }
   drawFloorFx(cam); drawRipples(cam); drawRoar(cam); drawTake(cam); // 暴走's roar (BACKLOG 90), 降灵's take (BACKLOG 91)
   const all: (Actor | Item)[] = W.ents.slice(); if (hero) all.push(hero); for (const it of W.items) all.push(it);
   for (const o of all) if (!('prop' in o && o.prop && (o.state === 'kept' || o.prop.kind === 'letter' && o.z > 0))) shadow(o, cam); // the letter: no shadow up on the pole, none once kept

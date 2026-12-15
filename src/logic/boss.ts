@@ -31,7 +31,12 @@ const windOf = (e: Mon, A: BossAttack): number => (rageOn(e) ? A.rageWind ?? A.w
 
 /** Ends a move: recovery time from the move, then its cooldown (drawn now, used after the recovery). */
 function recover(e: Mon, A: BossAttack): void {
-  e.vx = 0; go(e, 'recover'); e.rec = rageOn(e) ? A.rageRecover ?? A.recover : A.recover; e.atkCd = cdOf(A);
+  e.vx = 0; go(e, 'recover'); e.rec = rageOn(e) ? A.rageRecover ?? A.recover : A.recover; e.atkCd = cdOf(A); e.nextMv = A.next ?? '';
+}
+
+/** Starts move `k`'s wind-up (its direction locked now for the moves aimed straight ahead). */
+function startMove(e: Mon, k: string): void {
+  go(e, 'wind'); e.mv = k; recordBossStart(moveTag(e)); if (['dash', 'beam', 'roller', 'orb', 'chain'].includes(bossOf(e).attacks[k].do)) e.cdir = e.face;
 }
 
 export const EXEC: Partial<Record<BossAttack['do'], Exec>> = {
@@ -104,6 +109,7 @@ export const EXEC: Partial<Record<BossAttack['do'], Exec>> = {
     },
     act(e, A) {
       e.vx = 0; e.vy = 0;
+      if (A.land) diveStep(e, A); // 赛琳娜's 俯冲 (BACKLOG 118): she comes down on the spot as it goes off
       if (A.safeBack) { const m = e.mk[0]; if (m && !m.done && e.st >= m.at) { m.done = true; executeFall(e, A); } if (!m || m.done) recover(e, A); return; }
       marksAct(e, A, () => recover(e, A));
     },
@@ -121,6 +127,18 @@ export const EXEC: Partial<Record<BossAttack['do'], Exec>> = {
     wind(e, A, w) { e.vx = 0; e.vy = 0; if (e.st > w) { throwBossChain(e, A); recover(e, A); } },
   },
 };
+
+/**
+ * A `land` move after its wind-up: the boss flies from where it stood up to `land` px and down onto the spot (an arc),
+ * touching the ground exactly when the spot goes off; out of reach of ground attacks meanwhile (it is up there).
+ */
+function diveStep(e: Mon, A: BossAttack): void {
+  const m = e.mk[0]; if (!m) return;
+  if (!e.dive) e.dive = [e.x, e.y];
+  const k = Math.min(1, e.st / (m.at || 1)), [x0, y0] = e.dive;
+  e.x = x0 + (m.x - x0) * k; e.y = y0 + (m.y - y0) * k; e.z = k >= 1 ? 0 : (A.land ?? 0) * Math.sin(Math.PI * k); e.vz = 0;
+  if (k >= 1) { e.dive = undefined; dust(e.x, e.y, 10); }
+}
 
 /** The move the boss is doing (wind-up or attack); undefined when none. */
 export const bossMove = (e: Mon): BossAttack | undefined => (e.mv ? bossOf(e).attacks[e.mv] : undefined);
@@ -185,17 +203,23 @@ export function bossAI(e: Mon, dt: number): void {
       if (e.foe && !e.foe.act) { e.vx = 0; e.vy = 0; e.state = 'idle'; break; } // 修炼场 行动 off (BACKLOG 55): stands and takes hits
       e.face = dx >= 0 ? 1 : -1;
       const k = e.cd <= 0 ? pickMove(e) : null;
-      if (k) { go(e, 'wind'); e.mv = k; recordBossStart(moveTag(e)); if (['dash', 'beam', 'roller', 'orb', 'chain'].includes(M.attacks[k].do)) e.cdir = e.face; break; }
+      if (k) { startMove(e, k); break; }
       approach(e, M.gap, sp); e.state = (e.vx || e.vy) ? 'walk' : 'idle'; break;
     }
     case 'wind': { const A = bossMove(e); if (!A) { go(e, 'idle'); break; } EXEC[A.do]!.wind(e, A, windOf(e, A), dt); break; }
     case 'act': { const A = bossMove(e), f = A && EXEC[A.do]?.act; if (!A || !f) { go(e, 'idle'); break; } f(e, A, dt); break; }
-    case 'recover': e.vx *= 0.8; e.vy = 0; if (e.st > e.rec) { go(e, 'idle'); e.cd = e.atkCd * (rage ? M.rageCd : 1); } break;
+    case 'recover': {
+      e.vx *= 0.8; e.vy = 0; if (e.st <= e.rec) break;
+      // 赛琳娜's 突刺 → 翼扫 (BACKLOG 118, `next`): straight into the next move, no cooldown, no reach check
+      const nx = e.nextMv; e.nextMv = '';
+      if (nx && M.attacks[nx] && !e.foe?.repeat) { e.face = dx >= 0 ? 1 : -1; startMove(e, nx); break; }
+      go(e, 'idle'); e.cd = e.atkCd * (rage ? M.rageCd : 1); break;
+    }
     case 'form': formStep(e); break; // 维克多 changing into 夜罚者 (BACKLOG 111): super armor, no moves
     case 'seated': e.vx = 0; e.vy = 0; e.face = dx >= 0 ? 1 : -1; break; // waits at the table until struck (logic/seat.ts)
     case 'flinch': e.vx *= 0.8; if (e.st > 0.2) go(e, 'idle'); break;
     case 'interrupted':
-      e.vx = 0; e.vy = 0;
+      e.vx = 0; e.vy = 0; e.nextMv = '';
       if (!e.hitDone && bossMove(e)?.do === 'rewind') { e.hitDone = true; spillSand(e); } // the hourglass jams, its sand spills
       if (e.st > M.brkStun) { go(e, 'idle'); e.cd = 0.3; } break;
     default: go(e, 'idle');

@@ -11,6 +11,7 @@ import { inp, press, type Action } from './input';
 import { random } from './rng';
 import { breakable } from './combat';
 import { bossMove, bossWarning, windLeft } from './boss';
+import { bossOf } from './rooms';
 import { skillSpec } from './branch';
 import { blastZone, chargeLane, inEllipse, type Ellipse, type Lane } from './zones';
 import type { Hero, Mon } from './types';
@@ -41,6 +42,8 @@ export const walkCfg = {
    * the bot stops hitting him except to interrupt that wind-up, so the fight does not end before he swings it once.
    */
   spare: 0.3,
+  /** A boss whose interrupt stun is at least this long (赛琳娜's 2.0 s, BACKLOG 118: the fight is won in those gaps): every wind-up in reach is tried. */
+  breakStun: 1.5,
 };
 
 const FREE = ['idle', 'walk', 'run'];
@@ -187,7 +190,7 @@ function fightBoss(h: Hero, b: Mon, story: boolean): void {
     // a wind-up that lets a captive go when interrupted (大工头's 冲压, BACKLOG 33) is always tried, like a player who knows;
     // others by chance (BACKLOG 83: fullrun's extra trips to free 芬恩 and 莉拉 pushed the level over its range)
     // 赛勒斯's 倒转 (BACKLOG 109) is always tried too: left alone it winds back his wounds
-    if (mem.wind !== b || b.st < mem.windSt) { mem.wind = b; mem.tryBreak = mustBreak(b) || (random() < walkCfg.interrupt && !spare); }
+    if (mem.wind !== b || b.st < mem.windSt) { mem.wind = b; mem.tryBreak = mustBreak(b) || bossOf(b).brkStun >= walkCfg.breakStun || (random() < walkCfg.interrupt && !spare); }
     mem.windSt = b.st;
     const inReach = adx < REACH + 8 && Math.abs(dy) < DEPTH + 4;
     if (inReach && breakable(b) && mem.tryBreak) { heavy(h, dir); return; }

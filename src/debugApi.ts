@@ -80,7 +80,7 @@ function state() {
     chapter: chapterNow(), beat: save.beat, // SPEC M4 2.
     hero: h ? { x: h.x, y: h.y, z: h.z, hp: h.hp, maxHp: h.maxHp, mp: h.mp, maxMp: h.maxMp, state: h.state, move: h.mkey, dead: !!h.dead } : null,
     // fx: ailments on it and their seconds left (BACKLOG 45)
-    monsters: live().map((e) => ({ kind: e.kind, lv: e.lv, hp: e.hp, state: e.state, x: e.x, y: e.y, face: e.face, form: !!e.form, status: statusOf(e), fx: { ...fxLeft(e), ...(slowLayers(e) ? { slowN: slowLayers(e) } : {}), ...(e.burns ? { burnN: e.burns } : {}) } })),
+    monsters: live().map((e) => ({ kind: e.kind, lv: e.lv, hp: e.hp, state: e.state, x: e.x, y: e.y, face: e.face, form: !!e.form, ...(e.kind === 'beetle' ? { crystal: !e.cracked, daze: e.daze ?? 0 } : {}), status: statusOf(e), fx: { ...fxLeft(e), ...(slowLayers(e) ? { slowN: slowLayers(e) } : {}), ...(e.burns ? { burnN: e.burns } : {}) } })),
     // bag: equipment ids owned (in bag order); lvs: their enhance levels; worn: bag index per slot (-1 empty); wlv: the worn weapon's enhance level; atk / maxHp / crit: stats with gear
     // BACKLOG 61: the hero's level, EXP into it and the EXP this level needs
     lv: heroLv(), exp: save.exp, need: need(heroLv()),

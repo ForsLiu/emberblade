@@ -49,6 +49,8 @@ const webVoice: Voice = {
         case 'hum': tone(t, hz || 392, hz || 392, 0.45, v, 'sine'); break;
         // the king's evening prayer: a low held note
         case 'chant': tone(t, hz || 147, (hz || 147) * 0.99, 1.2, v, 'sine'); tone(t, (hz || 147) * 1.5, (hz || 147) * 1.5, 1.0, v * 0.3, 'sine'); break;
+        // 赛琳娜's dragon snoring on the gate (BACKLOG 118): a very low breath that swells and falls
+        case 'snore': noise(t, 1.4, hz ? hz * 2.5 : 180, hz ? hz * 4.5 : 320, v, 'lowpass', 2); tone(t, hz || 70, (hz || 70) * 1.15, 1.2, v * 0.4, 'sine'); break;
         // 托比's drum at the town gate
         case 'drum': tone(t, hz || 110, 48, 0.28, v, 'sine'); noise(t, 0.1, 700, 120, v * 0.6, 'lowpass', 1); break;
       }

@@ -90,6 +90,12 @@ export interface Mon extends ActorBase {
    * staying boss: the side the hero was on (0 once its pass line is said).
    */
   pn?: number; pz?: boolean; struck?: boolean; side?: number;
+  /** 晶甲虫 (BACKLOG 118): its crystal is broken (once a beetle); seconds (real time) it is still dazed. */
+  cracked?: boolean; daze?: number;
+  /** Boss only (BACKLOG 118, `next`): the move it goes straight into once this recovery is over; '' or unset when none. */
+  nextMv?: string;
+  /** Boss only (BACKLOG 118, `land`): where it took off from for the dive under way. */
+  dive?: [number, number];
   /**
    * 赛勒斯's 倒转 (BACKLOG 109, logic/rewind.ts): its own clock and HP samples [t, hp] over the last seconds, rewinds that
    * came off, the line said.

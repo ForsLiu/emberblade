@@ -47,6 +47,8 @@ export const MonsterData = z.object({ name: z.string(), hp: num, atk: num, speed
   living: z.boolean().optional(),
   /** Flies (夜蝠, BACKLOG 106): drawn this many px above its ground spot; every hit check treats it as a ground monster. */
   fly: opt,
+  /** 晶甲虫's crystal (BACKLOG 118): the first heavy hit that lands breaks it and dazes the beetle `stun` s (it takes hits and can be launched meanwhile); once per beetle. */
+  crystal: z.object({ stun: num.positive() }).strict().optional(),
   /**
    * An elite (星骸魔像, BACKLOG 32): super armor only in its `armor` states (wind-up and attack); a heavy hit during the
    * armored wind-up interrupts it (`brkStun` s of hit-stun, then `brkCd` s before it can be interrupted again).
@@ -81,7 +83,14 @@ export const BossAttack = AttackData.extend({
    * `pullTo` a `chain` hit drags the hero to this many px in front of the boss's body.
    */
   safeBack: opt, faceProp: z.literal('captive').optional(), pullTo: opt,
+  /**
+   * 赛琳娜 (BACKLOG 118): `next` once this move's (short) recovery is over the boss goes straight into that move's wind-up,
+   * no cooldown and no reach check (突刺 → 翼扫); `land` a `marks` move with one spot: the boss flies up (this many px at
+   * the top) after the wind-up and comes down on the spot as it goes off (俯冲).
+   */
+  next: z.string().optional(), land: opt,
 }).superRefine((a, ctx) => {
+  if (a.land && (a.do !== 'marks' || a.from !== 'hero' || a.marks?.length !== 1)) ctx.addIssue({ code: 'custom', message: 'land 只给 do marks、from hero、只有一个落点的招式用' });
   if ((a.kind === 'self') !== (a.do === 'rewind')) ctx.addIssue({ code: 'custom', message: 'kind self 只给 do rewind 用' });
 });
 /**
@@ -134,6 +143,10 @@ export const BossData = z.object({
   wake: z.tuple([z.string(), z.string()]).optional(),
   /** Lines said once a yielding boss is out of the room, by the person it `rescues` stepping out from behind the table (BACKLOG 34, 托比), 'hero' lines over the hero. */
   afterLines: z.array(z.string()).optional(),
+  /** A lit boss walks out of the room this way (default 1, to the right; 赛琳娜 −1, to the left with her dragon, BACKLOG 118). */
+  leave: z.union([z.literal(1), z.literal(-1)]).optional(),
   colors: z.object({ body: Color, light: Color, dark: Color, accent: Color }).optional(),
   attacks: z.record(z.string(), BossAttack).refine((a) => Object.keys(a).length > 0, '至少要有一招'),
+}).superRefine((b, ctx) => {
+  for (const [k, A] of Object.entries(b.attacks)) if (A.next && (!b.attacks[A.next] || A.next === k)) ctx.addIssue({ code: 'custom', path: ['attacks', k, 'next'], message: `next 接的招式 "${A.next}" 不在这个首领的 attacks 里` });
 });

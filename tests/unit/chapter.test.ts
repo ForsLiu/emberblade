@@ -59,9 +59,9 @@ describe('the test data', () => {
   });
   it('the real data: chapter 1 is the five dungeons, then 王道关 (BACKLOG 107), 星塔 (BACKLOG 109) and 审判庭地牢 (BACKLOG 111); at 第一章结尾 chapter 2 shows', () => {
     fresh(ch1End(), clone(DEFAULT_DATA));
-    expect(DEFAULT_DATA.dungeons.map((d) => d.chapter)).toEqual([1, 1, 1, 1, 1, 2, 2, 2]); // 星塔 (BACKLOG 109), 审判庭地牢 (BACKLOG 111)
+    expect(DEFAULT_DATA.dungeons.map((d) => d.chapter)).toEqual([1, 1, 1, 1, 1, 2, 2, 2, 2]); // 星塔 (BACKLOG 109), 审判庭地牢 (BACKLOG 111), 星阶 (BACKLOG 118)
     expect(ch2Shown()).toBe(true); expect(chapterNow()).toBe(2); expect(guideKey(save)).toBe('town.ch2');
-    expect(cardLines(save, 0).progress).toBe('第二章 · 打通 0/3 座');
+    expect(cardLines(save, 0).progress).toBe('第二章 · 打通 0/4 座');
   });
 });
 

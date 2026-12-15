@@ -57,8 +57,8 @@ describe('setting names in data/', () => {
   it('uses the new names from the setting', () => {
     expect(DEFAULT_DATA.hero.name).toBe('诺瓦');
     expect(Object.values(DEFAULT_DATA.skills).map((s) => s.name)).toEqual(['挑天斩', '坠星斩', '旋刃', '弧光斩', '裂骨斩', '暴走', '饮血突进', '鲜血链接', '断头台', '冰魂阵', '降灵', '镇魂斩', '亡骑召唤', '瘟魂阵', '拔刀术', '裂空波', '流光连斩', '轮斩', '换剑', '夺血', '炎魂阵', '剑气斩', '格挡', '血星', '统领降临', '剑域']); // 换剑 (BACKLOG 92); 格挡 (BACKLOG 112); 觉醒技 (BACKLOG 113); 流光连斩, 轮斩 (BACKLOG 96)
-    expect(Object.values(DEFAULT_DATA.monsters).map((m) => m.name)).toEqual(['夜泥怪', '骷髅兵', '炸弹小鬼', '劫匪喽啰', '火枪劫匪', '灰狼', '失控发条兵', '星骸魔像', '夜蝠', '石像鬼', '晨曦卫兵', '星塔傀儡', '时之残影', '审判官', '夜魇']); // M4 (BACKLOG 106, 108, 110): docs/ART.md 小怪, SPEC M4 敌人总表
-    expect(Object.values(DEFAULT_DATA.bosses).map((m) => m.name)).toEqual(['老霍克', '“火桶”巴克', '铁笼匠哈罗德', '大工头', '“黄铜亲王”鲍尔', '雷纳德', '赛勒斯', '维克多']); // 雷纳德 (BACKLOG 107), 赛勒斯 (BACKLOG 109), 维克多 (BACKLOG 111)
+    expect(Object.values(DEFAULT_DATA.monsters).map((m) => m.name)).toEqual(['夜泥怪', '骷髅兵', '炸弹小鬼', '劫匪喽啰', '火枪劫匪', '灰狼', '失控发条兵', '星骸魔像', '夜蝠', '石像鬼', '晨曦卫兵', '星塔傀儡', '时之残影', '审判官', '夜魇', '晶甲虫']); // M4 (BACKLOG 106, 108, 110, 118): docs/ART.md 小怪, SPEC M4 敌人总表
+    expect(Object.values(DEFAULT_DATA.bosses).map((m) => m.name)).toEqual(['老霍克', '“火桶”巴克', '铁笼匠哈罗德', '大工头', '“黄铜亲王”鲍尔', '雷纳德', '赛勒斯', '维克多', '赛琳娜']); // 雷纳德 (BACKLOG 107), 赛勒斯 (BACKLOG 109), 维克多 (BACKLOG 111), 赛琳娜 (BACKLOG 118)
     expect(DEFAULT_DATA.equipment.slice(0, 16).map((e) => [e.name, tierName(e.tier)])).toEqual([
       ['守灯人的旧剑', '普通'], ['巡夜者长剑', '高级'], ['星铁大剑', '稀有'], ['流星雨', '史诗'],
       ['补丁皮甲', '普通'], ['巡夜者斗篷', '高级'], ['晨曦卫士胸甲', '稀有'],

@@ -38,7 +38,7 @@ export function gargoyle(e: Mon, dt: number): void {
 }
 
 /** The horn charge: still through the wind-up, then a run to the end of the band (the last step lands exactly on it). */
-function hornStates(e: Mon, A: AttackData, dt: number): void {
+export function hornStates(e: Mon, A: AttackData, dt: number): void {
   if (e.state === 'wind') { e.vx = 0; e.vy = 0; if (e.st > A.wind) { go(e, 'lunge'); sfx('swing'); } }
   else if (e.state === 'lunge') {
     const { end, lane } = hornPath(e, A);

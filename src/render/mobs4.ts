@@ -182,8 +182,10 @@ export function drawGuard(e: Mon, sx: number, sy: number): void {
  * first frame of the wind-up until the charge ends, brighter as it comes.
  */
 export function drawHornBand(e: Mon, cam: number): void {
-  if (e.kind !== 'gargoyle' || e.mv !== 'horn' || e.dead || !((e.state === 'wind') || (e.state === 'lunge' && !e.hitDone))) return;
-  const A = W.D.monsters.gargoyle.attacks.horn, L = hornPath(e, A).lane, k = e.state === 'wind' ? clamp(e.st / A.wind, 0, 1) : 1;
+  // 晶甲虫's ram (BACKLOG 118) runs the same way and shows the same band
+  const A = e.kind === 'gargoyle' && e.mv === 'horn' ? W.D.monsters.gargoyle.attacks.horn : e.kind === 'beetle' && e.mv === 'ram' ? W.D.monsters.beetle.attacks.ram : null;
+  if (!A || e.dead || !((e.state === 'wind') || (e.state === 'lunge' && !e.hitDone))) return;
+  const L = hornPath(e, A).lane, k = e.state === 'wind' ? clamp(e.st / A.wind, 0, 1) : 1;
   g.globalAlpha = 0.1 + 0.18 * k; g.fillStyle = WARN_RED; g.fillRect(L.x0 - cam, L.y - L.depth, L.x1 - L.x0, L.depth * 2);
   g.globalAlpha = 0.5 + 0.4 * k; g.fillRect(L.x0 - cam, L.y - 0.5, L.x1 - L.x0, 1);
   g.strokeStyle = WARN_RED; g.lineWidth = 1; g.strokeRect(L.x0 - cam + 0.5, L.y - L.depth + 0.5, L.x1 - L.x0 - 1, L.depth * 2 - 1); g.globalAlpha = 1;

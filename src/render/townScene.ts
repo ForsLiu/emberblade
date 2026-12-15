@@ -137,6 +137,9 @@ function drawTownLayer(): void {
   for (let i = WINDOWS.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [WINDOWS[i], WINDOWS[j]] = [WINDOWS[j], WINDOWS[i]]; }
 }
 
+/** The top of the town gate's arch (stone lintel), where 赛琳娜's dragon sleeps (BACKLOG 118). */
+export const GATE_TOP = { x: 460, y: STREET - 80 };
+
 /** Draws the static layers once (call again after a resize is not needed: the picture is in logical px). */
 export function prerenderTown(): void {
   for (const c of [skyC, townC]) { c.width = VW; c.height = VH; }

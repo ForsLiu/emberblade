@@ -15,6 +15,7 @@
     "8": { "voice": "drum", "every": 2.4, "at": 0.1, "beats": [0, 1.2, 1.5], "notes": [110, 110, 98], "vol": 0.1 },
     "9": { "voice": "page", "every": 5.6, "at": 2.7, "beats": [0, 0.18], "vol": 0.05 },
     "10": { "voice": "hum", "every": 7.2, "at": 3.6, "beats": [0, 0.5, 1.0, 1.6], "notes": [392, 440, 392, 330], "vol": 0.03 },
-    "11": { "voice": "chant", "every": 9.6, "at": 5.1, "beats": [0, 1.4], "notes": [147, 131], "vol": 0.04 }
+    "11": { "voice": "chant", "every": 9.6, "at": 5.1, "beats": [0, 1.4], "notes": [147, 131], "vol": 0.04 },
+    "12": { "voice": "snore", "every": 5.0, "at": 4.2, "beats": [0, 2.2], "notes": [70, 60], "vol": 0.06 }
   }
 }
