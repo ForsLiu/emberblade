@@ -89,8 +89,9 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORT
       if (mv !== 'dive') expect(await bossStatus(page), `${mv} wind-up has super armor`).toBe('armor');
       await page.screenshot({ path: `${SHOTS}/${tag}_118_${mv === 'thrust' ? 'wing' : mv}.png` });
       await unfreeze(page);
-      await expect.poll(() => page.evaluate(() => ['recover', 'idle', 'walk'].includes(window.__game.game.boss.state)), { timeout: 8000 }).toBe(true);
-      await idle(page);
+      // her gaps between moves are 0.2–0.4 s: caught in the page every frame (a poll can miss them), then held idle
+      await freezeWhen(page, `['recover', 'chain', 'idle', 'walk'].includes(e.state) && e.z === 0`);
+      await idle(page); await unfreeze(page);
     }
 
     // an interrupt by a real heavy hit (the third chain hit) into a held-open 突刺 wind-up: then the 2 s gap
