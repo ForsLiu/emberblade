@@ -38,9 +38,12 @@ function dropStaff(e: Mon, make: (x: number, y: number) => Mon): void {
   W.ents.push(p); dust(x, e.y, 8);
 }
 
-/** The hero touches the staff: standing on the ground over any part of it, within its `depth` row. */
+/**
+ * The hero touches the staff: on the ground over any part of it, within its `depth` row, and moving (walking onto it:
+ * a hero standing still where it dropped has not picked it up; one step does).
+ */
 export function touchesStaff(p: Mon): boolean {
-  const h = W.hero; if (!h || h.dead || h.z > 0) return false;
+  const h = W.hero; if (!h || h.dead || h.z > 0 || (h.vx === 0 && h.vy === 0)) return false;
   return Math.abs(h.x - p.x) < p.w / 2 + h.w / 2 && Math.abs(h.y - p.y) < W.D.props.staff.depth;
 }
 

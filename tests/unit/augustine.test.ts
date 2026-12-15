@@ -200,6 +200,14 @@ describe('the staff (end staff)', () => {
     expect(runStats().maxLock).toBe(0);
     expect(game.mode).not.toBe('result');
   });
+  it('a hero standing still where it drops takes nothing; one step onto it does', () => {
+    fresh(); const b = bossRoom(), h = W.hero!; h.x = b.x - 150; h.y = b.y; b.pn = 3;
+    b.hp = 1; strike(b); run(5, () => !!staffOnFloor());
+    const st = staffOnFloor()!; h.x = st.x; h.y = st.y; h.vx = 0; h.vy = 0;
+    run(2); expect(game.staff).toBeNull();
+    keys.ArrowLeft = true; run(0.2); keys.ArrowLeft = false;
+    expect(game.staff).toBe('taken');
+  });
   it('the door never opens while the staff waits', () => {
     fresh(); const b = bossRoom(), h = W.hero!; h.x = b.x - 150; h.y = b.y; b.pn = 3;
     b.hp = 1; strike(b);

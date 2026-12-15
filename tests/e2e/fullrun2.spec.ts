@@ -269,7 +269,8 @@ for (const [tag, vp, mobile, branch, strike] of [['d', VIEWPORTS.desktop, false,
     }, WAITS[tag]);
     await expect.poll(() => page.evaluate(() => window.__game.game.boss?.end ?? ''), { timeout: 360_000, intervals: [500] }).toBe('gave');
     await page.screenshot({ path: `${SHOTS}/${tag}_full2_obs_staff.png` });
-    // real arrow keys onto the staff
+    // real arrow keys onto the staff (standing on it as it drops takes nothing: the hero has to step onto it)
+    await expect.poll(() => page.evaluate(() => window.__game.ents.some((e: { prop?: { kind: string } }) => e.prop?.kind === 'staff')), { timeout: 5000 }).toBe(true);
     const sx = await page.evaluate(() => window.__game.ents.find((e: { prop?: { kind: string } }) => e.prop?.kind === 'staff').x as number);
     const key = sx > (await page.evaluate(() => window.__game.hero.x)) ? 'ArrowRight' : 'ArrowLeft';
     await page.keyboard.down(key);
@@ -279,7 +280,8 @@ for (const [tag, vp, mobile, branch, strike] of [['d', VIEWPORTS.desktop, false,
     expect(s6.maxLock, `观星台 maxLock ${s6.maxLock}`).toBe(0);
     const heard = WAITS[tag].filter(Boolean).length;
     const said6 = await lines(page);
-    for (const k of ['d10.cut', 'd10.look', 'd10.q1', 'd10.q2', 'd10.q3', heard === 3 ? 'd10.give3' : heard === 0 ? 'd10.give0' : 'd10.give']) expect(said6, k).toContain(k);
+    // the fixture kept the invitation: d10.kept
+    for (const k of [`d10.${FIXTURE.flags.invitation}`, 'd10.look', 'd10.q1', 'd10.q2', 'd10.q3', heard === 3 ? 'd10.give3' : heard === 0 ? 'd10.give0' : 'd10.give']) expect(said6, k).toContain(k);
     await expect(page.locator('#ovStory')).toHaveClass(/show/, { timeout: 15_000 });
     expect(await page.evaluate(() => window.__game.state().bubble?.key ?? null)).toBeNull();
     expect(await lines(page)).toContain('d10.take');

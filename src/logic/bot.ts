@@ -52,7 +52,7 @@ export function botStep(): void {
     inp.held.atk = false;
     if (propSpeaking()) return; // someone just lit is still speaking (the king, BACKLOG 111): listen first
     // 观星台 (BACKLOG 119): once 奥古斯丁 has said his line, onto the 摘星杖 he dropped
-    const sf = staffOnFloor(); if (sf || staffSpeaking()) { if (sf && free && !staffSpeaking()) { h.x = sf.x; h.y = sf.y; } return; }
+    const sf = staffOnFloor(); if (sf || staffSpeaking()) { inp.ax = 0; if (sf && free && !staffSpeaking()) { const d = sf.x >= h.x ? 1 : -1; if (Math.abs(sf.x - h.x) > 20) h.x = sf.x - 20 * d; h.y = sf.y; inp.ax = d; } return; } // it walks the last steps
     if (game.doorOpen && free) h.x = ROOM.w - 50;
     return;
   }
