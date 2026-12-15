@@ -96,6 +96,8 @@ export interface Mon extends ActorBase {
   nextMv?: string;
   /** Boss only (BACKLOG 118, `land`): where it took off from for the dive under way. */
   dive?: [number, number];
+  /** Boss only (BACKLOG 119, `do: pull`): px the hero has been dragged so far in the 摘星 under way. */
+  drug?: number;
   /**
    * 赛勒斯's 倒转 (BACKLOG 109, logic/rewind.ts): its own clock and HP samples [t, hp] over the last seconds, rewinds that
    * came off, the line said.
@@ -128,7 +130,7 @@ export interface Mark { x: number; y: number; at: number; done: boolean }
  * in the 训练场 (BACKLOG 49, logic/train.ts) a 'master' stands; at the gate (BACKLOG 37, logic/gate.ts) 'folk' stand (the paladins: 'leave'), the letter is 'idle', 'fall' or 'kept'; `t` the time in the seat
  * (a pilot: the height it climbs down from).
  */
-export interface PropState { kind: PropKind | 'plan' | 'pilot' | 'folk' | 'pole' | 'letter' | 'master' | 'ona'; who: string; flag: string; line: string; hits: number; casts: number[]; side: number; t: number;
+export interface PropState { kind: PropKind | 'plan' | 'pilot' | 'folk' | 'pole' | 'letter' | 'master' | 'ona' | 'staff'; who: string; flag: string; line: string; hits: number; casts: number[]; side: number; t: number;
   /** Lines still to say once the hero is within props.json `sayNear` px (托比, BACKLOG 34). */
   queue?: string[];
   /** 审判庭地牢 (BACKLOG 111): lines said in order when lit (the king), sits on a throne, bound on the scaffold (玛格). */

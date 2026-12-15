@@ -58,6 +58,8 @@ export interface Game {
   lake: LakeRun | null;
   /** The result showing now is a first clear (SPEC M3.6 5.: only 灰烬林's first clear leads to the 训练场). */
   first: boolean;
+  /** 观星台 (BACKLOG 119, logic/staff.ts): the 摘星杖 was picked up ('taken'), and its line is over and the chapter ends ('done'). */
+  staff: 'taken' | 'done' | null;
   /** Title screen attack demo. */
   demo: { step: number; hit: boolean };
   /** What is drawn behind the menus (BACKLOG 27): the title attack demo, the 落星镇 picture, or a quiet night sky. */
@@ -68,7 +70,7 @@ export interface Game {
   atime: number;
 }
 
-export const game: Game = { mode: 'title', time: 0, freeze: 0, slow: 0, shake: 0, flashT: 0, camX: 0, dungeon: 0, room: 0, wave: -1, waveDelay: 0, cleared: false, doorOpen: false, overT: 0, combo: 0, comboT: 0, comboPop: 0, focus: null, boss: null, banner: null, msgs: [], stats: { t: 0, dmgTaken: 0, maxCombo: 0, gold: 0 }, loot: [], lastNote: 0, absorb: null, card: null, learned: null, trialSlow: null, talk: [], roomStart: null, gate: null, dojo: null, train: null, lake: null, first: false, demo: { step: 0, hit: false }, backdrop: 'demo', showBoxes: false, slowmo: false, frozen: false, stepN: 0, god: false, freeSkills: false, followMove: false, lastMove: null, atime: 0 };
+export const game: Game = { mode: 'title', time: 0, freeze: 0, slow: 0, shake: 0, flashT: 0, camX: 0, dungeon: 0, room: 0, wave: -1, waveDelay: 0, cleared: false, doorOpen: false, overT: 0, combo: 0, comboT: 0, comboPop: 0, focus: null, boss: null, banner: null, msgs: [], stats: { t: 0, dmgTaken: 0, maxCombo: 0, gold: 0 }, loot: [], lastNote: 0, absorb: null, card: null, learned: null, trialSlow: null, talk: [], roomStart: null, gate: null, dojo: null, train: null, lake: null, first: false, staff: null, demo: { step: 0, hit: false }, backdrop: 'demo', showBoxes: false, slowmo: false, frozen: false, stepN: 0, god: false, freeSkills: false, followMove: false, lastMove: null, atime: 0 };
 
 /** The world: references that get replaced as a whole (new data, a new run, filtered lists). */
 export interface World { D: GameData; hero: Hero | null; ents: Mon[]; projs: Proj[]; parts: Part[]; items: Item[]; nums: Num[] }
@@ -159,6 +161,8 @@ export const hooks = {
   trainDone(_then: 'town' | 'gate'): void {},
   /** The hero walked out of the 镜湖 (BACKLOG 113): back to 落星镇. */
   lakeDone(): void {},
+  /** The 摘星杖 was taken and the hero's line is over (BACKLOG 119): 第二章结尾, the credits, the title. */
+  staffDone(): void {},
   /** The 拜师 panel (BACKLOG 49b). */
   showPick(): void {},
 };

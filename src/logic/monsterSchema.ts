@@ -60,9 +60,10 @@ export const withAttacks = <K extends string>(...names: K[]) =>
 /**
  * How a boss move is carried out (SPEC M2 数据改动): box attack box, dash charge, ring shock ring, lob thrown, marks a row
  * of spots on the ground, beam, roller, orb (a slow ball along its row, BACKLOG 109), rewind (赛勒斯 winds his own wounds
- * back, BACKLOG 109), chain (维克多's 锁链 along its aim band, BACKLOG 111). logic/boss.ts has an executor for each one in use.
+ * back, BACKLOG 109), chain (维克多's 锁链 along its aim band, BACKLOG 111), pull (奥古斯丁's 摘星: drags the hero in, then a blast
+ * in front, BACKLOG 119). logic/boss.ts has an executor for each one in use.
  */
-export const BOSS_DO = ['box', 'dash', 'ring', 'lob', 'marks', 'beam', 'roller', 'orb', 'rewind', 'chain'] as const;
+export const BOSS_DO = ['box', 'dash', 'ring', 'lob', 'marks', 'beam', 'roller', 'orb', 'rewind', 'chain', 'pull'] as const;
 /** Boss AI states (logic/boss.ts); `armor` lists the ones with super armor. */
 export const BOSS_STATES = ['idle', 'walk', 'wind', 'act', 'recover', 'flinch', 'interrupted', 'form', 'chain'] as const;
 /**
@@ -89,7 +90,14 @@ export const BossAttack = AttackData.extend({
    * the top) after the wind-up and comes down on the spot as it goes off (俯冲).
    */
   next: z.string().optional(), land: opt,
+  /**
+   * 奥古斯丁's 摘星 (BACKLOG 119, `do: pull`): after the wind-up the hero is dragged toward the spot `stop` px in front of
+   * the boss's body for `time` s, at most `max` px in all (not while in the air or invincible; the hero keeps the
+   * controls), then the `box` in front goes off once. (Named `drag`, not SPEC's `pull`: 审判官's `pull` is a number.)
+   */
+  drag: z.object({ time: num.positive(), max: num.positive(), stop: num.min(0) }).strict().optional(),
 }).superRefine((a, ctx) => {
+  if ((a.do === 'pull') !== !!a.drag || (a.do === 'pull' && !a.box)) ctx.addIssue({ code: 'custom', message: 'do pull 要写 drag 和 box，drag 只给 do pull 用' });
   if (a.land && (a.do !== 'marks' || a.from !== 'hero' || a.marks?.length !== 1)) ctx.addIssue({ code: 'custom', message: 'land 只给 do marks、from hero、只有一个落点的招式用' });
   if ((a.kind === 'self') !== (a.do === 'rewind')) ctx.addIssue({ code: 'custom', message: 'kind self 只给 do rewind 用' });
 });
@@ -111,19 +119,32 @@ export const BossData = z.object({
   push: num, pushHeavy: num, pushDecay: num, pushWall: num, brkStun: num, brkCd: num, rageSpeed: num, rageCd: num,
   armor: z.array(z.enum(BOSS_STATES)),
   card: z.boolean(), body: z.tuple([num, num]), weak: z.tuple([num, num]), parts: z.record(z.string(), num),
-  end: z.enum(['light', 'yield']), rescues: z.string().nullable(), skill: z.union([z.string().min(1), BranchSkill]).nullable(),
+  end: z.enum(['light', 'yield', 'staff']), rescues: z.string().nullable(), skill: z.union([z.string().min(1), BranchSkill]).nullable(),
   captives: z.array(z.string()).optional(), seat: z.boolean().optional(),
   /** The person it lights up sits in its cockpit (大工头's 格林, BACKLOG 33): once lit, they climb down and walk out; the machine stays where it fell. */
   pilot: z.boolean().optional(),
-  /** Bubble line(s) (data/story.json keys) said once, in order, when the boss arrives on a first clear (BACKLOG 25; 雷纳德 says two, BACKLOG 107). */
-  enter: z.union([z.string(), z.array(z.string()).min(1)]).optional(),
+  /**
+   * Bubble line(s) (data/story.json keys) said once, in order, when the boss arrives on a first clear (BACKLOG 25; 雷纳德
+   * says two, BACKLOG 107); or by the invitation cut or kept at the gate (奥古斯丁, BACKLOG 119).
+   */
+  enter: z.union([z.string(), z.array(z.string()).min(1), z.object({ cut: z.array(z.string()).min(1), kept: z.array(z.string()).min(1) }).strict()]).optional(),
   /**
    * Stops (BACKLOG 107, SPEC M4 5.): the first time its HP drops under `at` of the most it stands still `time` s (no
    * moves, no super armor, the weak spot dark) and says `line`; `pose` how it is drawn; `flag` (a boolean in the save's
    * flags) is set true when the hero never struck it in that time, false otherwise; hits in its first `grace` s (a
    * combo already under way) do not count; after it, at least `after` s before its next move. Only on a first clear.
+   * Instead of `flag`, `count` (a number in the save's flags, 奥古斯丁's three questions, BACKLOG 119) goes up by one for
+   * each pause the hero held back through.
    */
-  pauses: z.array(z.object({ at: prob, time: num.positive(), grace: num.min(0).optional(), after: num.min(0), line: z.string(), pose: z.string().optional(), flag: z.literal('reynard_waited') }).strict()).optional(),
+  pauses: z.array(z.object({ at: prob, time: num.positive(), grace: num.min(0).optional(), after: num.min(0), line: z.string(), pose: z.string().optional(),
+    flag: z.literal('reynard_waited').optional(), count: z.literal('augustine_heard').optional() }).strict()
+    .refine((p) => !!p.flag !== !!p.count, '要写 flag 或 count 其中一个')).optional(),
+  /**
+   * `end: staff` (奥古斯丁, BACKLOG 119): beaten on a first clear it holds out its staff and says the `giveLines` line picked
+   * by how many of its pauses the hero held back through (keys "0" to "3"); the staff drops at its feet; the hero walking
+   * onto it picks it up and says `takeLine`, then the chapter ends.
+   */
+  giveLines: z.record(z.string(), z.string()).optional(), takeLine: z.string().optional(),
   /** After giving up and absorbing its star core it gets up and stays where it stands, never attacking (BACKLOG 107); `passLines` said when the hero walks past it. */
   stay: z.boolean().optional(),
   /** After giving up it sits where it fell and never gets up (赛勒斯 in his spilt sand, BACKLOG 109); its `endLines` ('hero' ones over the hero), then the star core. */
@@ -150,6 +171,7 @@ export const BossData = z.object({
   colors: z.object({ body: Color, light: Color, dark: Color, accent: Color }).optional(),
   attacks: z.record(z.string(), BossAttack).refine((a) => Object.keys(a).length > 0, '至少要有一招'),
 }).superRefine((b, ctx) => {
+  if ((b.end === 'staff') !== (!!b.giveLines && !!b.takeLine)) ctx.addIssue({ code: 'custom', path: ['end'], message: 'end staff 要写 giveLines 和 takeLine，它们只给 end staff 用' });
   for (const [k, A] of Object.entries(b.attacks)) {
     if (A.next === k) ctx.addIssue({ code: 'custom', path: ['attacks', k, 'next'], message: 'next 不能接自己' });
     else if (A.next && !b.attacks[A.next]) ctx.addIssue({ code: 'custom', path: ['attacks', k, 'next'], message: `next 接的招式 "${A.next}" 不在这个首领的 attacks 里` });

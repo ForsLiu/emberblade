@@ -14,6 +14,7 @@ import { bossMove, bossWarning, windLeft } from './boss';
 import { bossOf } from './rooms';
 import { skillSpec } from './branch';
 import { blastZone, chargeLane, inEllipse, type Ellipse, type Lane } from './zones';
+import { staffOnFloor, staffSpeaking } from './staff';
 import type { Hero, Mon } from './types';
 import { knows } from './absorb';
 import { inBar } from './skillbar';
@@ -70,6 +71,7 @@ function zones(boss: Mon | undefined): Zone[] {
     else if (w && 'ring' in w) out.push({ e: w.ring });
     // 处刑斩 (BACKLOG 111): the floor on both sides of the open strip, full depth (the way out runs along the room into the strip)
     else if (w && 'floor' in w) { const [a, b] = w.floor.safe, y = (ROOM.top + ROOM.bot) / 2, depth = (ROOM.bot - ROOM.top) / 2 + 4; out.push({ l: { x0: -40, x1: a, y, depth } }, { l: { x0: b, x1: ROOM.w + 40, y, depth } }); }
+    else if (w && 'pull' in w) out.push({ l: w.pull.box }); // 摘星 (BACKLOG 119): keep out of the blast box (the drag pulls toward it)
     else if (w) for (const m of w.marks) out.push({ e: m.z });
     const A = bossMove(boss);
     if (A?.do === 'dash' && boss.state === 'act') out.push({ l: chargeLane(boss, A) });
@@ -236,6 +238,8 @@ export function walkStep(h: Hero, story = true): void {
     if (st) { attack(h, st); return; }
     // someone just lit is still speaking (the king's two lines, BACKLOG 111): listen before walking on
     if (propSpeaking()) return;
+    // 观星台 (BACKLOG 119): once 奥古斯丁 has said his line, walk onto the 摘星杖 he dropped
+    const sf = staffOnFloor(); if (sf || staffSpeaking()) { if (sf && !staffSpeaking()) steer(sf.x - h.x, sf.y - h.y); return; }
     if (game.doorOpen) steer(ROOM.w - h.x, 222 - h.y, true); return;
   }
   const boss = alive.find((e) => e.kind === 'boss');

@@ -17,7 +17,7 @@ import { installSkillTip, updateSkillTip } from './ui/skillTip';
 import { installSkillPage } from './ui/skillPage';
 import { showDataError } from './ui/dataError';
 import { installDebugApi } from './debugApi';
-import { installScenes, toChapterEnd, toGate, toTown } from './ui/scenes';
+import { installScenes, toChapterEnd, toChapterEnd2, toGate, toTown } from './ui/scenes';
 import { installPick, showPick } from './ui/pick';
 import { installTown } from './ui/town';
 import { enterDojo, installDojo, updateDojoPanel } from './ui/dojo';
@@ -39,6 +39,7 @@ function boot(): void {
   hooks.showGameOver = showGameOverPanel;
   hooks.showSign = showSignPanel;
   hooks.gateDone = toChapterEnd;
+  hooks.staffDone = toChapterEnd2;
   hooks.trainDone = (then) => (then === 'gate' ? toGate() : toTown());
   hooks.showPick = showPick;
   hooks.lakeDone = toTown;

@@ -20,6 +20,10 @@ import { collectErrors, departTo, newMobilePage, openGame, press, SHOTS, VIEWPOR
 //    奥娜, catch her light with a 完美格挡 and press the 觉醒技 (tests/e2e/lakeHand.ts); out on the right to 落星镇 (town.awake).
 // 5. 星阶 (BACKLOG 118): the real buttons; the bot waits for 赛琳娜's interrupts and lights her (d9.guard, d9.lit, d9.reply,
 //    rescued.selene, no star core, maxLock 0); back in 落星镇 she stands at the gate, her dragon asleep at her feet (town.d9).
+// 6. 观星台 (BACKLOG 119): the real buttons; the auto-fighter clears it; at 奥古斯丁's questions the desktop run waits
+//    through all three, the landscape run strikes at the second, the portrait run at every one (augustine_heard 3, 2, 0);
+//    once he falls the auto-fighter stops and real arrow keys walk the hero onto the 摘星杖 (d10.take); 第二章结尾 one line
+//    per real click, the credits, the real button back to the title, 继续 → 落星镇 says town.done (beat, cleared 10).
 const FIXTURE = JSON.parse(fs.readFileSync('tests/fixtures/ch1end.json', 'utf8'));
 // SPEC M4 验收: desktop 灵阵师, landscape 剑圣, portrait 血刃 (the other way round from M3.6)
 const SKILL = { blood: 'bloodRush', rune: 'requiem', saint: 'rift' } as const;
@@ -49,8 +53,11 @@ const recordLines = (page: Page) => page.evaluate(() => {
 });
 const lines = (page: Page) => page.evaluate(() => (window as unknown as { __lines: string[] }).__lines);
 
+/** Which of 奥古斯丁's three questions each screen waits through (SPEC M4 验收: 电脑三问都等、横屏第二问时打、竖屏一问也不等). */
+const WAITS = { d: [true, true, true], l: [true, false, true], p: [false, false, false] } as const;
+
 for (const [tag, vp, mobile, branch, strike] of [['d', VIEWPORTS.desktop, false, 'rune', false], ['l', VIEWPORTS.landscape, true, 'saint', true], ['p', VIEWPORTS.portrait, true, 'blood', false]] as const) {
-  test(`${tag}: chapter 2 from the 第一章结尾 save — 王道关, 星塔, 审判庭地牢, 镜湖, 星阶 (${branch}, ${strike ? 'strikes' : 'holds back at'} the hand)`, async ({ browser }) => {
+  test(`${tag}: chapter 2 from the 第一章结尾 save — 王道关, 星塔, 审判庭地牢, 镜湖, 星阶, 观星台 (${branch}, ${strike ? 'strikes' : 'holds back at'} the hand)`, async ({ browser }) => {
     test.setTimeout(900_000);
     const { ctx, page } = mobile ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
     const errors = collectErrors(page, `${tag} `);
@@ -235,6 +242,59 @@ for (const [tag, vp, mobile, branch, strike] of [['d', VIEWPORTS.desktop, false,
     expect(((await st(page)).town?.people ?? []).map((p: { id: string }) => p.id)).toContain('selene');
     expect((await st(page)).town?.dragon).toBe(true);
     await page.screenshot({ path: `${SHOTS}/${tag}_full2_stairs_town.png` });
+
+    // 6. 观星台 (BACKLOG 119): Lv38 first; if not there yet, 星阶 again with the real buttons (once at most)
+    if ((await page.evaluate(() => window.__game.save.lv)) < 38) {
+      await departTo(page, 8, mobile);
+      await page.evaluate(() => window.__game.auto(true, { style: 'fast', story: true }));
+      await expect.poll(async () => (await st(page)).mode, { timeout: 360_000, intervals: [500] }).toBe('result');
+      await page.evaluate(() => window.__game.auto(false));
+      await press(page, '#rNext', mobile);
+      await expect(page.locator('#ovTown')).toHaveClass(/show/);
+    }
+    expect(await page.evaluate(() => window.__game.save.lv)).toBeGreaterThanOrEqual(38);
+    // the auto-fighter; whether it holds back at each question is set as each one comes
+    await departTo(page, 9, mobile);
+    expect((await st(page)).dungeon).toBe(9);
+    await page.evaluate((w) => {
+      const G = window.__game; G.auto(true, { style: 'fast', story: w[0] });
+      let asked = -1;
+      const check = () => {
+        const b = G.game.boss;
+        if (b?.bid === 'augustine' && b.state === 'pause' && (b.pn ?? 0) !== asked) { asked = b.pn ?? 0; G.auto(true, { style: 'fast', story: w[asked] }); }
+        if (b?.bid === 'augustine' && b.dead) { G.auto(false); return; }
+        requestAnimationFrame(check);
+      };
+      check();
+    }, WAITS[tag]);
+    await expect.poll(() => page.evaluate(() => window.__game.game.boss?.end ?? ''), { timeout: 360_000, intervals: [500] }).toBe('gave');
+    await page.screenshot({ path: `${SHOTS}/${tag}_full2_obs_staff.png` });
+    // real arrow keys onto the staff
+    const sx = await page.evaluate(() => window.__game.ents.find((e: { prop?: { kind: string } }) => e.prop?.kind === 'staff').x as number);
+    const key = sx > (await page.evaluate(() => window.__game.hero.x)) ? 'ArrowRight' : 'ArrowLeft';
+    await page.keyboard.down(key);
+    await expect.poll(() => page.evaluate(() => window.__game.game.staff), { timeout: 20_000, intervals: [50] }).toBe('taken');
+    await page.keyboard.up(key);
+    const s6 = await page.evaluate(() => window.__game.stats());
+    expect(s6.maxLock, `观星台 maxLock ${s6.maxLock}`).toBe(0);
+    const heard = WAITS[tag].filter(Boolean).length;
+    const said6 = await lines(page);
+    for (const k of ['d10.cut', 'd10.look', 'd10.q1', 'd10.q2', 'd10.q3', heard === 3 ? 'd10.give3' : heard === 0 ? 'd10.give0' : 'd10.give']) expect(said6, k).toContain(k);
+    await expect(page.locator('#ovStory')).toHaveClass(/show/, { timeout: 15_000 });
+    expect(await page.evaluate(() => window.__game.state().bubble?.key ?? null)).toBeNull();
+    expect(await lines(page)).toContain('d10.take');
+    for (const t of ['摘星杖在你手里。头顶就是天洞。', '第二章《冬至》· 完']) { await expect(page.locator('#sLine')).toHaveText(t); await press(page, '#ovStory', mobile); }
+    await expect(page.locator('#ovCredits')).toHaveClass(/show/);
+    await page.screenshot({ path: `${SHOTS}/${tag}_full2_credits.png` });
+    await press(page, '#ovCredits button[data-act="title"]', mobile);
+    await expect(page.locator('#ovTitle')).toHaveClass(/show/);
+    await press(page, '#tCont', mobile);
+    await expect(page.locator('#ovTown')).toHaveClass(/show/);
+    await expect.poll(async () => (await st(page)).town?.guide.key).toBe('town.done');
+    const save6 = await page.evaluate(() => window.__game.save);
+    expect([save6.cleared, save6.beat, save6.flags.awakened, save6.flags.augustine_heard]).toEqual([10, true, true, heard]);
+    expect(Object.keys(save6.flags.rescued).length).toBe(tag === 'p' ? 11 : 12);
+    await page.screenshot({ path: `${SHOTS}/${tag}_full2_done_town.png` });
     expect(errors).toEqual([]);
     await ctx.close();
   });

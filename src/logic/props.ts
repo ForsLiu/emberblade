@@ -10,6 +10,7 @@ import { burst, dust, stop } from './fx';
 import { say, sayOnce, speakerOf } from './bubbles';
 import { recordLit } from './stats';
 import { bossSeated, seatOn, sitDown } from './seat';
+import { staffStep } from './staff';
 import type { PropData } from './data';
 import type { Mon } from './types';
 
@@ -145,6 +146,7 @@ export function updateProp(e: Mon, dt: number): void {
   const p = e.prop!, P = W.D.props, h = W.hero;
   if (p.kind === 'ona') { p.t += dt; return; } // 奥娜 (BACKLOG 113): logic/lake.ts moves her; `t` since the last blow on her cane
   if (p.kind === 'folk' || p.kind === 'pole' || p.kind === 'letter' || p.kind === 'master') return; // the gate's cast moves in logic/gate.ts, the 训练场's masters in logic/train.ts
+  if (p.kind === 'staff') { staffStep(e); return; } // the 摘星杖 (BACKLOG 119): picked up when the hero walks onto it
   if (p.kind === 'plan') {
     // along the room only: at any depth (playtest 30)
     if (e.state === 'idle' && h && !h.dead && Math.abs(h.x - e.x) < P.planNear) { e.state = 'read'; sayOnce(p.line, e); }

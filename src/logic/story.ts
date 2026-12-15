@@ -77,6 +77,8 @@ export const StorySchema = z.object({
   guide2: Guide2Schema,
   /** docs/STORY.md 第一章结尾, one per click after the gate ({人数}: people lit). */
   chapterEnd: z.array(s).min(1),
+  /** 第二章结尾 (BACKLOG 119): played one line per click after the hero picks up the 摘星杖, then the credits. */
+  chapterEnd2: z.array(s).min(1),
 });
 export type People = z.infer<typeof PeopleSchema>;
 export type Story = z.infer<typeof StorySchema>;

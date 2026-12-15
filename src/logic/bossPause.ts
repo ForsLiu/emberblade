@@ -1,7 +1,8 @@
 // A boss that stops to talk (BACKLOG 107, SPEC M4 5.: 雷纳德's outstretched hand) and a boss that stays where it gave up.
 // `pauses`: the first time its HP drops under a share of the most, it stands still for a while (state 'pause': no moves,
 // no super armor, the weak spot dark, it takes hits as usual) and says a line; whether the hero struck it meanwhile goes
-// into a save flag. Its rage waits until that pause is over. Only on a first clear (not a star shade, not the 修炼场).
+// into a save flag (or, 奥古斯丁's three questions, BACKLOG 119, adds one to a count). Several pauses due at once (one
+// blow through two shares) come one after another. Its rage waits until that pause is over. Only on a first clear (not a star shade, not the 修炼场).
 // `stay`: once it has given up and the star core is in the hero, it gets up and stands where it is, never attacking;
 // the first time the hero walks past it (crosses the spot it stands on) it says one of its `passLines`, by that flag.
 // The hero keeps the controls throughout.
@@ -53,7 +54,9 @@ export function struckWhilePausing(e: Mon): void { if (pausing(e) && e.st >= (ne
 export function endPause(e: Mon): void {
   const p = nextPause(e); if (!p || !e.pz) return;
   e.pz = false;
-  save.flags[p.flag] = !e.struck; writeSave();
+  if (p.flag) save.flags[p.flag] = !e.struck;
+  else if (p.count && !e.struck) save.flags[p.count] = (save.flags[p.count] ?? 0) + 1; // 奥古斯丁's questions heard (BACKLOG 119)
+  writeSave();
   e.pn = (e.pn ?? 0) + 1;
   if (!e.dead) { e.state = 'idle'; e.st = 0; e.cd = Math.max(e.cd, p.after); }
 }

@@ -31,6 +31,7 @@ import { sayOnce, speakerOf, updateBubbles } from './bubbles';
 import { spawnProps } from './props';
 import { lookAt, startScaffoldLook } from './victor';
 import { afterScene } from './bossEnd';
+import { markBeat, staffDone } from './staff';
 import { passWait } from './bossPause';
 import { seatBoss } from './seat';
 import { bot, setBot } from './bot';
@@ -63,11 +64,13 @@ function spawnMon(type: string): void {
   const e = makeMon(kind, x, rnd(ROOM.top + 4, ROOM.bot - 4)); W.ents.push(e);
   for (let i = 0; i < 10; i++) W.parts.push({ t: 'smoke', x: x + rnd(-8, 8), y: e.y, z: rnd(0, 18), vx: rnd(-25, 25), vz: rnd(10, 40), life: 0.7, max: 0.7, size: rnd(3, 7), col: '#3a2450' });
 }
-/** The boss arrives: on a first clear its entrance line(s) (bosses.json `enter`) are said once, in order, each over its speaker (莉拉 in her cart, BACKLOG 33; 雷纳德 and the hero's reply, BACKLOG 107). */
+/** The boss arrives: on a first clear its entrance line(s) (bosses.json `enter`) are said once, in order, each over its speaker (莉拉 in her cart, BACKLOG 33; 雷纳德 and the hero's reply, BACKLOG 107; 奥古斯丁's by the invitation, BACKLOG 119). */
 function bossEnters(e: Mon): void {
   const en = W.D.bosses[e.bid]?.enter;
   if (!en || game.dungeon < save.cleared) return;
-  for (const k of typeof en === 'string' ? [en] : en) { const s = speakerOf(k, e); if (s) sayOnce(k, s); }
+  // 奥古斯丁 (BACKLOG 119): by the invitation cut or kept at the gate
+  const ks = typeof en === 'string' ? [en] : Array.isArray(en) ? en : en[save.flags.invitation === 'cut' ? 'cut' : 'kept'];
+  for (const k of ks) { const s = speakerOf(k, e); if (s) sayOnce(k, s); }
 }
 /** Debug: removes the current monsters and starts wave `n` (0-based); past the last wave clears the room. */
 export function skipToWave(n: number): void {
@@ -133,7 +136,7 @@ export function resetRun(keepTrip = false): void {
   // time and lastNote restart too: the note throttle (冷却中 / 魔力不足) decides whether a note pops up, and the note's
   // jitter draws from the game stream, so a leftover clock from menus or the last run would change the replay.
   // atime as well: the input buffer window compares against it, and float rounding at a large atime moves the window.
-  Object.assign(game, { mode: 'play', time: 0, atime: 0, lastNote: -1, freeze: 0, slow: 0, shake: 0, flashT: 0, camX: 0, room: 0, wave: -1, waveDelay: 0, cleared: false, doorOpen: false, overT: 0, combo: 0, comboT: 0, comboPop: 0, focus: null, boss: null, banner: null, msgs: [], stats: { t: 0, dmgTaken: 0, maxCombo: 0, gold: 0 }, loot: [], absorb: null, card: null, learned: null, trialSlow: null, talk: [], roomStart: null, gate: null, train: null, lake: null, first: false });
+  Object.assign(game, { mode: 'play', time: 0, atime: 0, lastNote: -1, freeze: 0, slow: 0, shake: 0, flashT: 0, camX: 0, room: 0, wave: -1, waveDelay: 0, cleared: false, doorOpen: false, overT: 0, combo: 0, comboT: 0, comboPop: 0, focus: null, boss: null, banner: null, msgs: [], stats: { t: 0, dmgTaken: 0, maxCombo: 0, gold: 0 }, loot: [], absorb: null, card: null, learned: null, trialSlow: null, talk: [], roomStart: null, gate: null, train: null, lake: null, first: false, staff: null });
   inp.buf = null; for (const k in inp.held) inp.held[k] = false;
 }
 /**
@@ -193,6 +196,17 @@ function showResult(): void {
   game.msgs.length = 0;
   hooks.showResult(r); sfx('clear');
 }
+/**
+ * 观星台 (BACKLOG 119): the 摘星杖 taken and the hero's line said: the dungeon counts as cleared (first-clear EXP, the loot
+ * on the floor picked up, no result screen), the save is 已通关, and the chapter end plays (hooks.staffDone).
+ */
+function endChapter2(): void {
+  collectLeftovers();
+  game.first = game.dungeon >= save.cleared;
+  if (game.first) firstClear();
+  markCleared(); markBeat();
+  hooks.staffDone();
+}
 function gameOver(): void { if (game.mode !== 'play') return; game.mode = 'over'; pickForgotten(); writeSave(); hooks.showGameOver(); }
 
 export function update(dt: number): void {
@@ -217,6 +231,7 @@ export function update(dt: number): void {
   updateAbsorb(dt, (x, y) => makeMon('dummy', x, y)); trackLock(heroLocked(), dt); updateBubbles(dt);
   const look = gateLook() ?? lookAt(dt), target = clamp(look !== null ? look - VW * 0.3 : hero.x - VW * 0.45 + hero.face * 24, 0, ROOM.w - VW); game.camX += (target - game.camX) * Math.min(1, dt * 5);
   if (!game.cleared && !hero.dead && !W.ents.some((e) => !e.dead && !inert(e.kind)) && !afterScene()) { game.waveDelay += dt; if (game.waveDelay > 1.1) { game.waveDelay = 0; nextWave(); } }
+  if (staffDone()) endChapter2();
   if (game.doorOpen && hero.x > ROOM.w - 62 && !hero.dead && !game.absorb && !passWait()) { if (lastRoom()) { collectLeftovers(); showResult(); } else enterRoom(game.room + 1); }
   if (hero.dead) { game.overT -= dt; if (game.overT <= 0) gameOver(); }
   if (game.god && !hero.dead) hero.hp = hero.maxHp;

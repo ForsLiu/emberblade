@@ -9,6 +9,7 @@ import { breakAll, heavy, mustBreak, resetWalkBot, walkStep } from './walkBot';
 import { breakable } from './combat';
 import { bossOf } from './rooms';
 import { branchPick, rangedPick, randomSkills, storePick } from './branchBot';
+import { staffOnFloor, staffSpeaking } from './staff';
 
 export const bot = {
   on: false,
@@ -50,6 +51,8 @@ export function botStep(): void {
     if (st) { inp.held.atk = false; if (free) { const d = st.x >= h.x ? 1 : -1; h.x = st.x - 26 * d; h.y = st.y; h.face = d; press('atk'); } return; }
     inp.held.atk = false;
     if (propSpeaking()) return; // someone just lit is still speaking (the king, BACKLOG 111): listen first
+    // 观星台 (BACKLOG 119): once 奥古斯丁 has said his line, onto the 摘星杖 he dropped
+    const sf = staffOnFloor(); if (sf || staffSpeaking()) { if (sf && free && !staffSpeaking()) { h.x = sf.x; h.y = sf.y; } return; }
     if (game.doorOpen && free) h.x = ROOM.w - 50;
     return;
   }

@@ -130,5 +130,14 @@
       [[["golem", 1], ["beetle", 2]], [["wraith", 1], ["gargoyle", 1]], [["beetle", 3], ["bat", 3]]],
       [[["boss", 1]]]
     ]
+  },
+  {
+    "name": "观星台", "chapter": 2, "boss": "augustine", "lv": 38, "firstExp": 6000,
+    "drops": { "tiers": [40] },
+    "rooms": [
+      [[["guard", 2], ["inquisitor", 2]], [["wraith", 1], ["construct", 2]], [["beetle", 3], ["echo", 2]]],
+      [[["wraith", 1], ["guard", 2]], [["golem", 1], ["inquisitor", 2]], [["echo", 2], ["construct", 2], ["bat", 2]]],
+      [[["boss", 1]]]
+    ]
   }
 ]

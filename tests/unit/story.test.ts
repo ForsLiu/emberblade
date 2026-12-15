@@ -16,9 +16,9 @@ import { bubbleTime, countChars, PEOPLE, STORY, storyIssues, storyLine, type Sto
 const DOC = fs.readFileSync('docs/STORY.md', 'utf8');
 /** docs/STORY.md "M2 用的文案", "M3 用的文案" (BACKLOG 49) and "M3.6 用的文案" (BACKLOG 89), each up to the next level-2 heading; a key the later one writes again wins. */
 const section = (h: string): string => DOC.split('## ' + h)[1].split('\n## ')[0];
-/** "M4 用的文案" comes in with its tasks: 落星镇指路（第二章） with BACKLOG 104, D6 王道关「让路」 with BACKLOG 107, D7 星塔「倒转」 with 109, D8 审判庭地牢「刑台」 with BACKLOG 111, 幕间《觉醒》（镜湖） with BACKLOG 113, D9 星阶「守阶人」 with 118 (观星台's with 119). */
+/** "M4 用的文案" comes in with its tasks: 落星镇指路（第二章） with BACKLOG 104, D6 王道关「让路」 with BACKLOG 107, D7 星塔「倒转」 with 109, D8 审判庭地牢「刑台」 with BACKLOG 111, 幕间《觉醒》（镜湖） with BACKLOG 113, D9 星阶「守阶人」 with 118, D10 观星台「谁来决定」 with 119. */
 const sub = (md: string, h: string): string => md.split('### ' + h)[1].split('\n### ')[0];
-const M2 = section('M2 用的文案') + '\n' + section('M3 用的文案') + '\n' + section('M3.6 用的文案') + '\n' + sub(section('M4 用的文案'), '落星镇指路（第二章）') + '\n' + sub(section('M4 用的文案'), 'D6 王道关「让路」') + '\n' + sub(section('M4 用的文案'), 'D7 星塔「倒转」') + '\n' + sub(section('M4 用的文案'), 'D8 审判庭地牢「刑台」') + '\n' + sub(section('M4 用的文案'), '幕间《觉醒》（镜湖）') + '\n' + sub(section('M4 用的文案'), 'D9 星阶「守阶人」');
+const M2 = section('M2 用的文案') + '\n' + section('M3 用的文案') + '\n' + section('M3.6 用的文案') + '\n' + sub(section('M4 用的文案'), '落星镇指路（第二章）') + '\n' + sub(section('M4 用的文案'), 'D6 王道关「让路」') + '\n' + sub(section('M4 用的文案'), 'D7 星塔「倒转」') + '\n' + sub(section('M4 用的文案'), 'D8 审判庭地牢「刑台」') + '\n' + sub(section('M4 用的文案'), '幕间《觉醒》（镜湖）') + '\n' + sub(section('M4 用的文案'), 'D9 星阶「守阶人」') + '\n' + sub(section('M4 用的文案'), 'D10 观星台「谁来决定」');
 
 /** Keyed table rows of the M2 copy: key → [who, line]. */
 function docLines(md: string): Record<string, [string, string]> {
@@ -93,7 +93,9 @@ describe('story.json copy (docs/STORY.md M2 用的文案, M3 用的文案)', () 
 
   it('bosses: entrance lines are story keys, rescued people are in people.json', () => {
     for (const [id, b] of Object.entries(DEFAULT_DATA.bosses)) {
-      for (const k of typeof b.enter === 'string' ? [b.enter] : b.enter ?? []) expect(STORY.lines[k], id).toBeTruthy();
+      const en = b.enter, keys = typeof en === 'string' ? [en] : Array.isArray(en) ? en : en ? [...en.cut, ...en.kept] : []; // 奥古斯丁's by the invitation (BACKLOG 119)
+      for (const k of keys) expect(STORY.lines[k], id).toBeTruthy();
+      for (const k of [...Object.values(b.giveLines ?? {}), ...(b.takeLine ? [b.takeLine] : []), ...(b.pauses ?? []).map((p) => p.line)]) expect(STORY.lines[k], `${id} ${k}`).toBeTruthy();
       if (b.rescues) expect(PEOPLE[b.rescues], id).toBeTruthy();
     }
     expect(DEFAULT_DATA.bosses.hawk.enter).toBe('d1.patrol');
