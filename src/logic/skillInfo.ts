@@ -10,7 +10,9 @@ import { plainDmg, heroUp, heroPctCap } from './damage';
 import { tickCount, tickDmg, type DotKind } from './afflict';
 import { faithPower, faithTime } from './damage';
 import { heroStats } from './heroStats';
-import { hpCostOf, healOf, lowHpOf } from './blood';
+import { hpCost, hpCostOf, hpShare, healOf, lowHpOf, mpCost } from './blood';
+import { shareNow } from './bloodLink';
+import { lightMult } from './bloodStar';
 import { moveSpan } from './status';
 import { cdOf, heroSpeeds, realTime } from './pace';
 import { otherBranchSkill, skillSpec } from './branch';
@@ -41,6 +43,7 @@ type Timed = { mult?: number; t: number };
 /** Skill data as the info reads it. */
 type Spec = MoveSpec & {
   name: string; desc?: string; lv: number; mp?: number; cd?: number; hp?: number; lowHp?: number; heal?: number; from?: string;
+  unleash?: { fall?: { pull: { mult: number; time: number; every: number }; blast: { mult: number }; rings: { mult: number } } };
   circle?: { t: number; erupt: Hit; status: string }; detonate?: Timed; cut?: Timed; panel?: object; grab?: { mult: number; ticks: number[] }; pull?: { mult: number }; summon?: { mult?: number; third: { mult: number } }; turns?: Turn[]; wave?: Timed & { pierce?: boolean; n?: number };
 };
 
@@ -84,6 +87,8 @@ function partsOf(s: Spec): [keyof typeof TXT.tip.parts, number, number][] {
   if (s.grab) add('drain', s.grab.mult, s.grab.ticks.length); // 夺血's mouthfuls (BACKLOG 88)
   if (s.pull) add('roar', s.pull.mult); // 暴走's roar (BACKLOG 90)
   if (s.summon) { add('knight', s.summon.mult); add('knight', s.summon.third.mult); } // 亡骑召唤's strikes and every third one (BACKLOG 95)
+  // 血星坠 (BACKLOG 114): the mouthfuls while it drags, the burst, each ring (the 血光 has no fixed multiplier: its lines say how it goes)
+  const fa = s.unleash?.fall; if (fa) { add('pull', fa.pull.mult, Math.floor(fa.pull.time / fa.pull.every + 1e-6)); add('blast', fa.blast.mult); add('ring', fa.rings.mult); }
   // a skill with only one striking part calls it 伤害
   if (out.length === 1 && out[0][0] === 'hits') out[0][0] = 'hit';
   return out;
@@ -166,6 +171,14 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
     parts.push({ part: T.parts.hit, mult: cm[0].mult, n: cm[0].n, dmg: lo });
     push(fill(T.ranged, { 部分: T.parts.hit, 倍率: cm.map((c) => num(c.mult * 100, 1)), 数字: [lo, hi] }));
   }
+  // 血星 (BACKLOG 114): the 血光 from the cheapest payment to the dearest a skill makes in the state (bloodStar.lightMult, the fight's function)
+  const star = data.awaken?.star;
+  if (star) {
+    const shares = Object.values(W.D.skills).filter((o) => !o.awaken).map((o) => (o.mp > 0 ? o.mp * star.mpToHp : o.hp ?? 0)).filter((f) => f > 0);
+    const lm = [Math.min(...shares), Math.max(...shares)].map((f) => lightMult(star, f)), ld = lm.map((m) => plainDmg(m, type, up));
+    parts.push({ part: T.parts.bloodLight, mult: lm[0], n: 1, dmg: ld[0] }, { part: T.parts.bloodLight, mult: lm[1], n: 1, dmg: ld[1] });
+    push(fill(T.ranged, { 部分: T.parts.bloodLight, 倍率: lm.map((m) => num(m * 100, 1)), 数字: ld }));
+  }
   if (parts.length) push(T.note, 'dim');
   // special effects
   if (s.lowHp) { push(fill(T.lowHpMax, { 倍数: num(1 + s.lowHp) })); push(fill(T.lowHpNow, { 倍数: num(low) })); }
@@ -176,7 +189,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   if (s.detonate) push(T.detonate);
   if (s.panel) { push(T.swapSlow); push(T.swapChain); } // 换剑 (BACKLOG 92)
   // 鲜血链接 and 断头台 (BACKLOG 94): from the same data and functions the fight reads (logic/bloodLink.ts, logic/guillotine.ts)
-  if (data.link) { push(fill(T.linkShare, { 百分比: num(data.link.share * 100, 1) })); push(fill(T.linkTime, { 秒: num(data.link.time, 1) })); }
+  if (data.link) { push(fill(T.linkShare, { 百分比: num((mine ? shareNow(data.link) : data.link.share) * 100, 1) })); push(fill(T.linkTime, { 秒: num(data.link.time, 1) })); }
   if (data.exec) push(fill(T.execMult, { 倍数: num(data.exec.mult) }));
   if (data.onKill) { push(fill(T.killHeal, { 数字: Math.round(killHealOf(data, h)) })); if (data.onKill.reset) push(T.killReset); }
   if (data.summon) { push(T.knightFocus); push(fill(T.knightTime, { 秒: num(data.summon.life, 1) })); } // 亡骑召唤 (BACKLOG 95)
@@ -221,11 +234,18 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
     push(fill(T.awakeTime, { 秒: num(mine ? awakeTime(data) : data.awaken.time, 1) }));
     push(fill(T.awakeUnleash, { 解放名: data.unleash.name })); push(T.awakeKeep); push(T.awakeOnce);
   }
+  // 血星 (BACKLOG 114, docs/STORY.md 觉醒技): its own lines, from the data the fight reads (logic/bloodStar.ts, blood.ts)
+  const st = data.awaken?.star, fall = data.unleash?.fall;
+  if (st && fall) {
+    push(T.starHp); push(fill(T.starRate, { 数字: num(0.01 / st.mpToHp, 1) })); push(T.starLight); push(T.starMore);
+    push(fill(T.starLeech, { 倍数: num(st.leechMul), 百分比: num(st.linkShare * 100, 1) })); push(fill(T.starRing, { 百分比: num(fall.rings.share * 100, 1) }));
+  }
   // costs, cooldown, 霸体 and 无敌
   // trying a master's skill in the 训练场 is free with a shorter cooldown (logic/hero.ts trySkill reads the same two functions)
-  const free = mine && trialFree(k), mp = free ? 0 : s.mp ?? 0, hp = free ? 0 : hpCostOf(s, h);
+  // 血星 (BACKLOG 114): in its state a mana cost shows as HP (blood.ts mpCost, hpCost: what trySkill pays)
+  const free = mine && trialFree(k), mp = free ? 0 : mine ? mpCost(k) : s.mp ?? 0, hp = free ? 0 : mine ? hpCost(h, k) : hpCostOf(s, h);
   if (mp) push(fill(T.mp, { 数字: mp }), 'mp');
-  if (hp) { push(fill(T.hp, { 百分比: num((s.hp ?? 0) * 100, 1), 数字: hp }), 'hp'); push(T.hpFloor, 'dim'); }
+  if (hp) { push(fill(T.hp, { 百分比: num((mine ? hpShare(k) : s.hp ?? 0) * 100, 1), 数字: hp }), 'hp'); push(T.hpFloor, 'dim'); }
   // the cooldown cut and the speeds (BACKLOG 67): the same functions as logic/hero.ts, for the hero's own branch
   const cd = mine ? cdOf((s.cd ?? 0) * trialCd(k)) : s.cd ?? 0, sp = heroSpeeds(k);
   const spanNow = (a: typeof s.armor | typeof s.inv): [number, number] | null => {

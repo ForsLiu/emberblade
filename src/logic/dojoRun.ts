@@ -5,6 +5,7 @@
 // A press the hero cannot take yet (say a back-step during a skill that does not allow it) is pressed again until it is
 // taken. The numbers are the 修炼场 damage stats, with the timer started at once for the run's length.
 import { game, W } from './state';
+import { mpCost } from './blood';
 import { inp, press, type Action } from './input';
 import { knows } from './absorb';
 import { isSkillKey, skillSpec } from './branch';
@@ -126,7 +127,7 @@ export function runStep(dt: number): void {
   if (slot >= 0 || isSkillKey(s)) {
     // a skill not learned, below its level, off the bar (BACKLOG 83), cooling down or short of MP is skipped
     const k: SkillKey = sid ?? '', sk = skillSpec(k);
-    if (!sk || !knows(k) || !inBar(k) || (h.cds[k] ?? 0) > 0 || h.mp < sk.mp || !castable(k)) { dojoSkip(); next(r); return; } // 降灵 with no circle (BACKLOG 91)
+    if (!sk || !knows(k) || !inBar(k) || (h.cds[k] ?? 0) > 0 || h.mp < mpCost(k) || !castable(k)) { dojoSkip(); next(r); return; } // 降灵 with no circle (BACKLOG 91)
     s = k; r.gap = sk.bot?.near !== undefined && sk.bot.reach !== undefined ? [sk.bot.near, sk.bot.reach] : null;
   }
   if (!fits(r, h, p) || Math.abs(p.y - h.y) > B().depth) { if (FREE.includes(h.state)) r.phase = 'walk'; return; }

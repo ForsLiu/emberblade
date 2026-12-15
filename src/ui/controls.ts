@@ -18,7 +18,7 @@ import { barNow, keyAction } from '../logic/skillbar';
 import { skillLv } from '../logic/level';
 import { fill, TXT } from '../logic/text';
 import { cdText } from '../logic/skillKey';
-import { hpCost } from '../logic/blood';
+import { hpCost, mpCost } from '../logic/blood';
 import { barName, skillSpec } from '../logic/branch';
 import { selectKey } from '../logic/swap';
 import { trialPage } from '../logic/train';
@@ -153,7 +153,7 @@ export function updatePad(): void {
     const cdT = aw ? aw.left : cdText(cd); if (b._v !== v || b._c !== cdT) { b._v = v; b._c = cdT; b.style.setProperty('--cd', v); b.querySelector('.n')!.textContent = cdT; }
     // a skill paid in HP shows the HP it takes in red (BACKLOG 76); below its level only Lv, like the desktop bar
     const hpT = low || unl ? '' : String(hpCost(hero, k) || ''); if ((b.dataset.hp || '') !== hpT) { if (hpT) b.dataset.hp = hpT; else delete b.dataset.hp; }
-    const no = !unl && (hero.mp < sk.mp || !castable(k)); if (b._no !== no) { b._no = no; b.classList.toggle('nomp', no); }
+    const no = !unl && (hero.mp < mpCost(k) || !castable(k)); if (b._no !== no) { b._no = no; b.classList.toggle('nomp', no); } // 血星 (BACKLOG 114): paid in HP in its state
     // 觉醒技 in its state (BACKLOG 113): the branch colour round the key, dimmed once released
     const bc = aw ? aw.col : '', op = aw?.dim ? '0.5' : '';
     if (b.style.borderColor !== bc) b.style.borderColor = bc; if (b.style.opacity !== op) b.style.opacity = op;

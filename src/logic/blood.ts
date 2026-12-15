@@ -6,7 +6,8 @@ import { addNum, arcFx, burst } from './fx';
 import { game, W } from './state';
 import { branchData, isSkillKey, skillSpec, takesPassives } from './branch';
 import { branchTally } from './stats';
-import { payCost } from './ways';
+import { payCostAll } from './ways';
+import { starLight, starNow } from './bloodStar';
 import type { MeleeHit } from './data';
 import type { Hero, Mon } from './types';
 
@@ -45,16 +46,29 @@ export function healHero(h: Hero, v: number): void {
   if (got >= 1) addNum(h, '+' + Math.round(got), 'heal');
 }
 
-/** HP a skill paid in HP takes at the hero's current max HP (0 for any other); the key, the info and the payment all read it (BACKLOG 76). */
+/**
+ * The share of max HP skill `k` takes now: its `hp`; in 血星 (BACKLOG 114) a mana cost is paid in HP instead, `mpToHp`
+ * of max HP per point. The key, the skill info, the bots and the payment all read it.
+ */
+export function hpShare(k: string): number {
+  const s = skillSpec(k), st = starNow(); if (!s) return 0;
+  return st && s.mp > 0 ? s.mp * st.mpToHp : s.hp ?? 0;
+}
+/** HP skill `k` takes now at the hero's current max HP (0 for none); the key, the info and the payment all read it (BACKLOG 76). */
 export function hpCost(h: Hero, k: string): number {
-  return hpCostOf(skillSpec(k), h);
+  const f = hpShare(k); return f ? Math.round(h.maxHp * f) : 0;
+}
+/** Mana skill `k` takes now: its `mp`, none in 血星 (paid in HP instead, BACKLOG 114). */
+export function mpCost(k: string): number {
+  const s = skillSpec(k); return !s ? 0 : starNow() && s.mp > 0 ? 0 : s.mp;
 }
 /** HP skill data `s` takes at the hero's current max HP (hpCost for a key of the current branch; the skill info for any branch). */
 export const hpCostOf = (s: { hp?: number } | undefined, h: Hero): number => (s?.hp ? Math.round(h.maxHp * s.hp) : 0);
-/** 血祭: a skill with `hp` takes that share of max HP, never below 1; at 1 HP it is free. */
+/** 血祭: a skill with `hp` takes that share of max HP, never below 1; at 1 HP it is free. In 血星 it drops a 血光 (BACKLOG 114). */
 export function payHp(h: Hero, k: string): void {
   const cost = hpCost(h, k); if (!cost || h.hp <= 1) return;
-  branchTally.hpSpent += payCost(h, cost); flare.until = game.atime + 0.3; // 代价 (BACKLOG 68): a "-N" over the head
+  const r = payCostAll(h, cost); branchTally.hpSpent += r.paid; flare.until = game.atime + 0.3; // 代价 (BACKLOG 68): a "-N" over the head
+  starLight(h, k, r.all);
   // the bandage runes flare and a few blood-red drops float up (docs/ART.md 血祭)
   for (let i = 0; i < 6; i++) W.parts.push({ t: 'ember', x: h.x + rnd(-6, 6), y: h.y, z: rnd(14, 30), vx: rnd(-10, 10), vz: rnd(30, 60), life: 0.6, max: 0.6, size: 2, col: BLOOD });
 }
@@ -68,12 +82,16 @@ const leech = { cast: -1, got: 0 };
 /** A new run (logic/flow.ts resetRun) starts the 饮血 and 血祭 bookkeeping over (hero move numbers restart at 0). */
 export function resetBlood(): void { leech.cast = -1; leech.got = 0; flare.until = -1; }
 
+/** 饮血's share and cap multiplier now: 血星's `leechMul` in its state, else 1 (the fight and the skill info). */
+export const leechMul = (): number => starNow()?.leechMul ?? 1;
+
 /** 饮血: a skill hit (any skill; not the attack chain, not damage over time) heals `leech` of its damage, up to the cast's cap. */
 export function leechHit(t: Mon, key: string, dmg: number, cast: number): void {
   if (skillSpec(key)?.heal) bloodSplash(t);
   const C = branchData()?.core, h = W.hero; if (!C?.leech || !h || h.dead || !isSkillKey(key) || !takesPassives(key)) return; // not another branch's (SPEC M3.6 6.)
   if (leech.cast !== cast) { leech.cast = cast; leech.got = 0; }
-  const v = Math.min(dmg * C.leech, h.maxHp * (C.leechCap ?? 1) - leech.got); if (v <= 0) return;
+  const x = leechMul(); // 血星 (BACKLOG 114): the share and the cap × leechMul
+  const v = Math.min(dmg * C.leech * x, h.maxHp * (C.leechCap ?? 1) * x - leech.got); if (v <= 0) return;
   leech.got += v; healHero(h, v);
   // blood-red motes fly from the struck enemy back to the hero's chest (docs/ART.md 饮血)
   const L = 0.3, z = t.z + t.h * 0.5;

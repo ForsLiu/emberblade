@@ -27,6 +27,7 @@ import { linkShare } from './bloodLink';
 import { killBonus } from './guillotine';
 import { HERO_STOP, weaponCrit } from './saint';
 import { guardBlocks, guardHit, guardPerfect, guardTake } from './guard';
+import { starGuard, starHit, starStore } from './bloodStar';
 
 /** Where the hero stands at the start of every room. */
 export const START_X = 90, START_Y = 224;
@@ -61,6 +62,8 @@ export function boxHit(a: Facing, box: Box, t: Actor): boolean {
  * damage over time and 转嫁 never move it (playtest 95: a 瘟魂阵's poison ticks pulled the knight off the hero's target).
  */
 export const heroFoe: { m: Mon | null } = { m: null };
+/** The number the last hit that landed took (夺血's mouthfuls go into 血星 by it, BACKLOG 114). */
+export const lastHit = { dmg: 0 };
 
 /**
  * Applies one hit from `a` to `t`; `srcX` decides the knockback direction; `src` is the hero move a projectile came from
@@ -72,7 +75,8 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   if (t.kind === 'prop') return a.team === 0 && propHit(t, cast ?? W.hero?.cast ?? 0);
   const status = statusOf(t), hero = W.hero, fromHero = a.team === 0;
   // 格挡 (BACKLOG 112): an enemy's hit reaching the hero in the 完美格挡 window misses, and that is the 完美格挡
-  if (status === 'inv') { if (!fromHero && t === hero) guardPerfect(hero); return false; }
+  // 血星 (BACKLOG 114): a share of the hit it stopped (the formula's number) goes into the star
+  if (status === 'inv') { if (!fromHero && t === hero && guardPerfect(hero)) starGuard(directDmg(monTerms(a, h.mult || 1, hero))); return false; }
   const key = src ?? hero?.mkey ?? 'other';
   // 闪避 (BACKLOG 69): a monster hit on the hero may miss; no damage, stagger or knockback; not a status (no outline)
   if (!fromHero && t === hero && dodges(a)) { recordDodge(); addNum(hero, TXT.dodge, 'dodge'); return false; }
@@ -85,7 +89,9 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   if (fromHero && !post && t.kind !== 'hero') { leechHit(t as Mon, key, dmg, cast ?? hero?.cast ?? 0); } // 饮血 (BACKLOG 46)
   // 鲜血链接 (BACKLOG 94): while an enemy is tied, a share of a hit on the hero goes onto it; the hero loses only the rest
   const lost = !fromHero && t === hero ? dmg - linkShare(dmg) : dmg;
+  const hp0 = t.hp; lastHit.dmg = lost;
   if (!endless) t.hp -= lost; t.flash = 0.1; if (t === hero && game.god && t.hp < 1) t.hp = 1;
+  if (!fromHero && t === hero) starStore(Math.min(lost, Math.max(0, hp0))); // 血星 (BACKLOG 114): HP lost to a hit goes into the star
   if (t === hero && dojoRefill(hero)) { /* the 修炼场: no fall, the bar fills up again */ }
   const dir = t.x >= srcX ? 1 : -1;
   addNum(t, lost, fromHero ? (crit ? 'crit' : 'dmg') : 'hurt');
@@ -104,6 +110,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   if (t.hp <= 0) { t.hp = 0; if (fromHero && t.kind !== 'hero') killBonus(key); if (t.kind === 'post') postDown(t, dir); else kill(t, dir); return true; }
   if (block) { guardHit(hero!, h, dir); return true; } // no launch, no knockdown: guard stun and a short slide back
   if (fromHero && h.status && t.kind !== 'hero') afflict(t as Mon, h.status, key); // 裂骨斩's bleed (BACKLOG 86)
+  if (fromHero && t.kind !== 'hero') starHit(t as Mon, key); // 血星: 饮血突进 bleeds every enemy it passes (BACKLOG 114)
   if (fromHero && crit && t.kind !== 'hero') weaponCrit(t as Mon, key, h); // 太刀: a crit bleeds (BACKLOG 92); 轮斩's 太刀 turn (BACKLOG 96)
   if (fromHero && t.kind !== 'hero') possessHit(t as Mon, key); // 降灵's sword-hit effects (BACKLOG 91)
   if (t.kind === 'boss') {

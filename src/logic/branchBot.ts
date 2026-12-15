@@ -1,7 +1,8 @@
 // Auto-fight rules for branch skills (SPEC M3 10., BACKLOG 46–48): both bots ask `branchPick` each step and press what it
 // returns; the numbers are each skill's `bot` in data/skills.json. A skill is only picked when it is learned, on the bar, ready and paid for.
-import { inert } from './consts';
-import { save, W } from './state';
+import { inert, VW } from './consts';
+import { game, save, W } from './state';
+import { awakeKey, awakeNow } from './awake';
 import { knownSkills, knows } from './absorb';
 import { branchData, isBranchKey, skillIds, skillSpec } from './branch';
 import { inBar } from './skillbar';
@@ -13,6 +14,7 @@ import { drawArt } from './blade';
 import { frenzyBuff } from './frenzy';
 import { castable, possessBuff } from './possess';
 import { tierOf } from './afflict';
+import { mpCost } from './blood';
 import { knightNow } from './knight';
 import type { SkillKey, WeaponId } from './data';
 import type { Hero, Mon } from './types';
@@ -21,7 +23,7 @@ const FREE = ['idle', 'walk', 'run', 'move'];
 
 /** Skill `k` can be cast now: learned, on the bar (SPEC M3.6 1.), off cooldown, enough mana (an HP cost never stops a cast), 降灵 with a circle out. */
 function ready(h: Hero, k: SkillKey): boolean {
-  const sk = skillSpec(k); return !!sk && knows(k) && inBar(k) && (h.cds[k] ?? 0) <= 0 && h.mp >= sk.mp && castable(k);
+  const sk = skillSpec(k); return !!sk && knows(k) && inBar(k) && (h.cds[k] ?? 0) <= 0 && h.mp >= mpCost(k) && castable(k);
 }
 /** Living, fighting enemies from `lo` to `hi` px in front of the hero, within `depth` px of its row. */
 function inFront(h: Hero, lo: number, hi: number, depth: number): Mon[] {
@@ -52,6 +54,7 @@ export function branchPick(h: Hero): SkillKey | null {
     return drawPick(h, (k) => ready(h, k)) ?? slashPick(h, (k) => ready(h, k));
   }
   if (save.branch === 'blood') {
+    const sk = starPick(h, f); if (sk) return sk; // 血星 (BACKLOG 114)
     // 暴走 (BACKLOG 90) while HP is high, in a boss room or with a crowd around (ahead or behind)
     const fa = bot('frenzy', 'above'), fr = bot('frenzy', 'range') ?? 0;
     if (fa !== undefined && f > fa && ready(h, 'frenzy')) {
@@ -99,6 +102,19 @@ export function branchPick(h: Hero): SkillKey | null {
     return drawPick(h, ok) ?? slashPick(h, ok);
   }
   return null;
+}
+/**
+ * 血星 (BACKLOG 114, SPEC M4 10. and 11.): opened with HP over `bot.above` when a boss is on screen or `bot.crowd` enemies
+ * are within `bot.near` px; released once the store holds `bot.share` of 血星坠's shares or under `bot.left` s are left.
+ */
+function starPick(h: Hero, f: number): SkillKey | null {
+  const k = awakeKey(), s = k ? skillSpec(k) : undefined, b = s?.bot; if (!k || !s?.awaken?.star || !b || !knows(k) || !inBar(k)) return null;
+  const a = awakeNow();
+  if (a?.key === k) return !a.released && (a.store >= h.maxHp * (s.unleash?.fall?.rings.share ?? Infinity) * (b.share ?? Infinity) || a.left < (b.left ?? 0)) ? k : null;
+  if (a || !ready(h, k) || !(f > (b.above ?? Infinity))) return null;
+  const boss = W.ents.some((e) => e.kind === 'boss' && !e.dead && e.x >= game.camX && e.x <= game.camX + VW);
+  const crowd = W.ents.filter((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind) && Math.hypot(e.x - h.x, e.y - h.y) <= (b.near ?? 0)).length >= (b.crowd ?? Infinity);
+  return boss || crowd ? k : null;
 }
 /**
  * 换剑 (BACKLOG 92, SPEC M3.6 12.): at most every `bot.every` s; 巨剑 when a boss winds up within `bot.near` px, 双刀 with
@@ -160,7 +176,7 @@ export function storePick(h: Hero): SkillKey | null {
 export const rangedPick = (h: Hero): SkillKey | null => (save.branch === 'saint' ? branchPick(h) : !save.branch ? drawPick(h, (k) => ready(h, k)) ?? slashPick(h, (k) => ready(h, k)) : null);
 /** Any skill `k` can be cast now: learned, on the bar, off cooldown, enough mana. */
 function skillOk(h: Hero, k: string): boolean {
-  const sk = skillSpec(k); return !!sk && knows(k) && inBar(k) && (h.cds[k] ?? 0) <= 0 && h.mp >= sk.mp && castable(k);
+  const sk = skillSpec(k); return !!sk && knows(k) && inBar(k) && (h.cds[k] ?? 0) <= 0 && h.mp >= mpCost(k) && castable(k);
 }
 
 /** Skills the bots may also press at random: every learned 通用 one on the bar (the branch skills go by their rules). */

@@ -16,7 +16,8 @@ import type { Hero } from './types';
 import { heroLocked, knows, skillCast } from './absorb';
 import { inBar } from './skillbar';
 import { isSkillKey, skillSpec } from './branch';
-import { bloodSlash, bloodTick, healHits, payHp } from './blood';
+import { bloodSlash, bloodTick, healHits, mpCost, payHp } from './blood';
+import { starMove } from './bloodStar';
 import { bigMove, bigOf, cdOf, clockRate, heroSpeeds, rangeK, topRate, type Speeds } from './pace';
 import { runeMove } from './rune';
 import { walkVx } from './wheel';
@@ -60,8 +61,9 @@ function trySkill(h: Hero, k: SkillKey): boolean {
   const un = awakePress(k, (m) => { startMove(h, m, k); sfx('skill'); }); if (un !== null) return un;
   if ((h.cds[k] ?? 0) > 0) { note(TXT.noteCooldown); return false; }
   const free = trialFree(k); // 训练场 (BACKLOG 49): trying a master's skill costs no MP and no HP, the cooldown is cut
-  if (!free && h.mp < sk.mp) { note(TXT.noteNoMp); return false; }
-  if (!free) { h.mp -= sk.mp; payHp(h, k); }
+  // 血星 (BACKLOG 114): in its state a mana cost is paid in HP (blood.ts mpCost, hpCost)
+  const mp = mpCost(k); if (!free && h.mp < mp) { note(TXT.noteNoMp); return false; }
+  if (!free) { h.mp -= mp; payHp(h, k); }
   // 换剑 (BACKLOG 92): the panel opens; the cooldown starts only when a weapon is picked (logic/swap.ts)
   if (sk.panel) { if (h.state === 'move') endMove(h); h.state = 'idle'; openSwap(h); trainCast(k); skillCast(k); return true; }
   // 格挡 (BACKLOG 112): held on the ground; the cooldown starts when it is let go (logic/guard.ts)
@@ -140,7 +142,7 @@ function moveStep(e: Hero, d: MoveSpec, mdt: number): void {
   wheelStep(e, t); // 轮斩 (BACKLOG 96): a turn that begins stacks 连斩心得 before its hit
   if (d.hits) for (let i = 0; i < d.hits.length; i++) { const h = d.hits[i]; if (!e.hitDone.has(i) && t >= h.t) { e.hitDone.add(i); slashFx(e, e.mkey, h); bloodSlash(e, e.mkey, h); meleeHits(e, h, false); } }
   if (d.multi && t >= d.multi.from && t <= d.multi.to) { e.multiT -= mdt; if (e.multiT <= 0) { e.multiT = d.multi.every || 0.1; if (!d.multi.once) multiFx(e, 30 * bigOf(e)); const n0 = e.once.size; meleeHits(e, d.multi, true, d.multi.once ? e.once : undefined); healHits(e, e.mkey!, e.once.size - n0); if (random() < 0.5) sfx('swing'); } }
-  runeMove(e, t); drawMove(e, t); drainMove(e, t); frenzyMove(e, t); possessMove(e, t); linkMove(e, t); knightMove(e, t); // 灵阵师 (BACKLOG 47): circles, 镇魂斩; 降灵 (BACKLOG 91); 拔刀术's cut (BACKLOG 87); 鲜血链接 (BACKLOG 94)
+  runeMove(e, t); drawMove(e, t); drainMove(e, t); frenzyMove(e, t); possessMove(e, t); linkMove(e, t); knightMove(e, t); starMove(e, t); // 灵阵师 (BACKLOG 47): circles, 镇魂斩; 降灵 (BACKLOG 91); 拔刀术's cut (BACKLOG 87); 鲜血链接 (BACKLOG 94)
   if (d.wave && !e.waved && t >= d.wave.t) { e.waved = true; fireWave(e, e.mkey ?? '', d.wave); } // 剑气斩 as the weapon makes it, 光剑's 百分比掉血 (BACKLOG 93)
   if (d.slam && !e.slammed && t > 0.12 && e.z <= 0) { e.slammed = true; doSlam(e, d.slam); guillotineLand(e, e.mkey); }
   if (t >= d.cancel) heroCancel(e);

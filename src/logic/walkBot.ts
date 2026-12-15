@@ -4,6 +4,7 @@
 // moves in to attack when the boss is recovering, flinching or interrupted. Small monsters are fought the same way.
 // All choices draw from the seeded game stream, so a fixed seed replays exactly.
 import { ROOM, inert } from './consts';
+import { mpCost } from './blood';
 import { captiveWaits, greyStatues, propSpeaking } from './props';
 import { game, W } from './state';
 import { inp, press, type Action } from './input';
@@ -129,7 +130,7 @@ export const mustBreak = (b: Mon): boolean => { const A = bossMove(b); return !!
 
 /** A heavy hit now: 挑天斩 or 坠星斩 when ready and on the bar, otherwise keep the chain going to 重劈. */
 export function heavy(h: Hero, dir: number): void {
-  const sk = W.D.skills, ok = (k: 'rise' | 'meteor'): boolean => !!sk[k] && knows(k) && inBar(k) && (h.cds[k] ?? 0) <= 0 && h.mp >= sk[k]!.mp;
+  const sk = W.D.skills, ok = (k: 'rise' | 'meteor'): boolean => !!sk[k] && knows(k) && inBar(k) && (h.cds[k] ?? 0) <= 0 && h.mp >= mpCost(k);
   if (ok('rise')) act('rise', dir); else if (ok('meteor')) act('meteor', dir); else { inp.ax = h.face === dir ? 0 : dir; inp.held.atk = true; }
 }
 
