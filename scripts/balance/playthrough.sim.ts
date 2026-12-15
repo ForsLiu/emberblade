@@ -12,6 +12,7 @@ import { isBranchId } from '../../src/logic/branch';
 import { directDmg, monTerms } from '../../src/logic/damage';
 import { CH1, CH2, LAKE_AFTER, playthrough, REPLAY, type Row } from './playthrough';
 import { lakeData } from '../../src/logic/lake';
+import { bossFights, moveShares } from './bossFights';
 
 const E = process.env;
 const seeds = (E.SEEDS || Array.from({ length: 20 }, (_, i) => i + 1).join(',')).split(',').map(Number);
@@ -276,7 +277,7 @@ function ch2Table(res: Result): void {
   if (res.branch === 'blood') console.log(`血刃第二章在血怒里打出的伤害：${pct(rage2(res))}`);
   const est = estimate2(res), inside = seeds.map((s) => ch2Rows(res, s).reduce((a, r) => a + r.time, 0) / 60);
   console.log(`第二章地下城里合计平均 ${mean(inside).toFixed(1)} 分钟、${(ch2Rows(res).length / seeds.length).toFixed(1)} 趟；估算第二章首通（× 1.3 + 每趟 1 分钟 + 落星镇和剧情 ${TOWN_MIN} 分钟 + 镜湖 ${LAKE_MIN} 分钟）平均 ${mean(est).toFixed(1)} 分钟（${Math.min(...est).toFixed(1)}–${Math.max(...est).toFixed(1)}）`);
-  console.log('| 首领 | 招式 | 占前摇 | freq | 打中主角 | 被打断 |\n|---|---|---|---|---|---|');
+  console.log('第二章各趟里首领每招的比例（这一派的机器人；只记录，门槛照 freq 的定义看走位机器人的首领房 20 场）：\n| 首领 | 招式 | 占前摇 | freq | 打中主角 | 被打断 |\n|---|---|---|---|---|---|');
   for (const d of CH2) for (const m of bossShares(res, d)) console.log(`| ${DEFAULT_DATA.bosses[DEFAULT_DATA.dungeons[d].boss].name} | ${m.move} | ${pct(m.share)} | ${pct(m.freq)} | ${m.hits} | ${m.interrupts} |`);
 }
 
@@ -295,8 +296,6 @@ function checkCh2(res: Result): void {
     expect.soft(won.length, `${name}: every seed clears it`).toBe(seeds.length);
     expect.soft(avgOf(won, (r) => r.clearTime), `${name}: first clear ≤ 300 s on average`).toBeLessThanOrEqual(300);
     expect.soft(avgOf(rs, (r) => r.falls), `${name}: falls ≤ ${maxFalls} on average`).toBeLessThanOrEqual(maxFalls);
-    // each new boss's moves: share of its wind-ups ≥ `freq` over every run of its dungeon
-    for (const m of bossShares(res, d)) expect.soft(m.share, `${name}: ${DEFAULT_DATA.dungeons[d].boss}.${m.move} ≥ freq ${m.freq}`).toBeGreaterThanOrEqual(m.freq);
   }
   res.lakeLv.forEach((lv, i) => expect.soft(lv, `${tag}seed ${seeds[i]}: 觉醒 at Lv${lakeData().lv}`).toBeGreaterThanOrEqual(lakeData().lv));
   endLv(res).forEach((lv, i) => {
@@ -347,6 +346,23 @@ function checkAwake(res: Result): void {
   expect.soft(Math.abs(c1 - c0) / c0, `${tag}mean chain length differs ≥ 15% (${c0.toFixed(2)} → ${c1.toFixed(2)})`).toBeGreaterThanOrEqual(0.15);
   expect.soft(awakeShare(post, b), `${tag}the 觉醒 reactions ≥ 15% of the damage after`).toBeGreaterThanOrEqual(0.15);
 }
+/**
+ * SPEC M4 验收·平衡 "每个新首领每招比例不低于 freq", measured the way `freq` is defined (schema: the share of all wind-ups
+ * the walking bot sees; SPEC M2, BACKLOG 118/119): 20 boss-room fights of the walking bot (`npm run balance -- bosses`)
+ * per chapter 2 boss. The first clears above are printed alongside: there the branch bots fight from afar and the bosses'
+ * close moves come up less (QUESTIONS Q122).
+ */
+function checkBossFreq(): void {
+  console.log('\n第二章首领每招比例（走位机器人，首领房 20 场，`npm run balance -- bosses` 的做法）：\n| 首领 | 招式 | 占前摇 | freq |\n|---|---|---|---|');
+  for (const d of CH2) {
+    const bid = DEFAULT_DATA.dungeons[d].boss;
+    for (const m of moveShares(bid, bossFights(bid, 20, { guard: false }))) {
+      console.log(`| ${DEFAULT_DATA.bosses[bid].name} | ${m.move} | ${pct(m.share)} | ${pct(m.freq)} |`);
+      expect.soft(m.share, `${bid}.${m.move} ≥ freq ${m.freq} (walking bot, 20 boss-room fights)`).toBeGreaterThanOrEqual(m.freq);
+    }
+  }
+}
+
 /** Chapter 2 per branch: the dungeon minutes of every run; the slowest ≤ 1.3 × the fastest (SPEC M4 验收·平衡). */
 function crossCh2(rs: Result[]): void {
   const t = rs.map((r) => mean(seeds.map((s) => ch2Rows(r, s).reduce((a, x) => a + x.time, 0) / 60)));
@@ -364,4 +380,5 @@ it('first playthrough table', () => {
   hurtTable(results);
   for (const r of results) { checkFirst(r); checkGrowth(r); checkBase(r); if (r.branch) { checkCh2(r); checkAwake(r); } }
   if (results.length > 1) { checkCross(results); crossCh2(results); }
+  if (results.some((r) => r.branch)) checkBossFreq();
 });
