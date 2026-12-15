@@ -258,7 +258,7 @@
                "pull": {"range": 220, "time": 0.6, "every": 0.2, "mult": 0.6, "heal": 0.01, "elite": 0.5, "boss": 0, "stun": 0.3, "knock": 1},
                "blast": {"t": 0.8, "r": 90, "mult": 6, "knock": 180, "lift": 220, "stun": 0.6},
                "rings": {"share": 0.5, "every": 0.25, "grow": 60, "mult": 1.5, "knock": 160, "stun": 0.4}, "healPer": 0.04}},
-    "bot": {"above": 0.4, "near": 200, "crowd": 1, "share": 0.5, "left": 3}
+    "bot": {"above": 0.4, "near": 200, "crowd": 1, "share": 0.5, "left": 3, "frenzyCrowd": 1}
   },
   "commander": {
     "name": "统领降临", "desc": "亡骑统领在你身后现身。", "school": "rune", "cat": "other", "from": {"awaken": true}, "lv": 35, "type": "phys", "ways": ["direct", "dot"],

@@ -88,7 +88,7 @@ describe('血星: data (SPEC M4 11.)', () => {
     expect(F.blast).toMatchObject({ t: 0.8, r: 90, mult: 6 });
     expect(F.rings).toMatchObject({ share: 0.5, every: 0.25, grow: 60, mult: 1.5 });
     expect(S.unleash!.armor).toEqual([0, 1.4]); expect(S.ways).toEqual(['direct', 'cost']);
-    expect(S.bot).toMatchObject({ above: 0.4, near: 200, crowd: 1, share: 0.5, left: 3 }); // BACKLOG 117 (draft crowd 4, share 1)
+    expect(S.bot).toMatchObject({ above: 0.4, near: 200, crowd: 1, share: 0.5, left: 3, frenzyCrowd: 1 }); // BACKLOG 117 (draft crowd 4, share 1)
   });
   it('血光 × 3 + 60 × the share paid: 2 % is 4.2, 5 % is 6, 10 % is 9', () => {
     expect(lightMult(ST, 0.02)).toBeCloseTo(4.2, 9); expect(lightMult(ST, 0.05)).toBeCloseTo(6, 9); expect(lightMult(ST, 0.1)).toBeCloseTo(9, 9);

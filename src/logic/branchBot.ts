@@ -63,7 +63,7 @@ export function branchPick(h: Hero): SkillKey | null {
     const fa = bot('frenzy', 'above'), fr = bot('frenzy', 'range') ?? 0;
     if (fa !== undefined && f > fa && ready(h, 'frenzy')) {
       const around = W.ents.filter((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind) && Math.abs(e.x - h.x) <= fr && Math.abs(e.y - h.y) <= (skillSpec('frenzy')?.pull?.depth ?? 0));
-      if (W.ents.some((e) => e.kind === 'boss' && !e.dead) || around.length >= (star ? 1 : bot('frenzy', 'crowd') ?? Infinity)) return 'frenzy';
+      if (W.ents.some((e) => e.kind === 'boss' && !e.dead) || around.length >= ((star ? skillSpec(awakeKey()!)?.bot?.frenzyCrowd : undefined) ?? bot('frenzy', 'crowd') ?? Infinity)) return 'frenzy';
     }
     // 鲜血链接 (BACKLOG 94, 修炼场 only): in 暴走, with a boss or an elite in front within reach
     const lr = bot('bloodLink', 'range');
