@@ -262,6 +262,11 @@ function bossShares(res: Result, d: number): { move: string; share: number; freq
 /** BACKLOG 117 / 120 (SPEC M4 17.): chapter 2: levels around each first clear, replays, times, falls, boss rooms, interrupts. */
 function ch2Table(res: Result): void {
   const B = DEFAULT_DATA.branches[res.branch!];
+  if (E.ROWS) {
+    console.log(`\n${B.name}（第二章每一趟，照打的顺序）：\n| 种子 | 地下城 | 哪一趟 | 进入次数 | 陨落（第几间） | 用时含陨落(秒) | 之前等级 | 之后等级 |\n|---|---|---|---|---|---|---|---|`);
+    const kind = (r: Row): string => (res.rows2.includes(r) ? '首通' : res.grind2.includes(r) ? '因等级重打' : res.lakeGrind.includes(r) ? '镜湖前重打' : '觉醒后再打');
+    for (const s of seeds) for (const r of ch2Rows(res, s).sort((a, b) => a.lv0 - b.lv0)) console.log(`| ${s} | ${r.dungeon} | ${kind(r)} | ${r.attempts} | ${r.falls}${r.falls ? ` (${r.fallRooms.map((x) => x + 1).join(',')})` : ''} | ${r.time.toFixed(0)} | ${r.lv0.toFixed(2)} | ${r.lv.toFixed(2)} |`);
+  }
   console.log(`\n${B.name}（第二章首通）：`);
   console.log('| 地下城 | 进入等级 | 重打前等级 | 首通前等级 | 首通后等级（最低–最高） | 因等级重打（最多） | 单次通关(秒) | 含陨落(秒) | 陨落 | 首领房 / 其中在打(秒) | 打断首领 | 没通关的种子 |');
   console.log('|---|---|---|---|---|---|---|---|---|---|---|---|');

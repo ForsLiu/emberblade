@@ -238,8 +238,9 @@ export function walkStep(h: Hero, story = true): void {
     if (st) { attack(h, st); return; }
     // someone just lit is still speaking (the king's two lines, BACKLOG 111): listen before walking on
     if (propSpeaking()) return;
-    // 观星台 (BACKLOG 119): once 奥古斯丁 has said his line, walk onto the 摘星杖 he dropped
-    const sf = staffOnFloor(); if (sf || staffSpeaking()) { if (sf && !staffSpeaking()) steer(sf.x - h.x, sf.y - h.y); return; }
+    // 观星台 (BACKLOG 119): once 奥古斯丁 has said his line, walk onto the 摘星杖 he dropped; already standing on it, take
+    // a step anyway (BACKLOG 120: standing still on it does not pick it up, and the balance sim waited 900 s there)
+    const sf = staffOnFloor(); if (sf || staffSpeaking()) { if (sf && !staffSpeaking()) { steer(sf.x - h.x, sf.y - h.y); if (!inp.ax && !inp.ay) inp.ax = h.face || 1; } return; }
     if (game.doorOpen) steer(ROOM.w - h.x, 222 - h.y, true); return;
   }
   const boss = alive.find((e) => e.kind === 'boss');

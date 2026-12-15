@@ -263,6 +263,16 @@ describe('the staff (end staff)', () => {
       expect(ended, style).toBe(1);
     }
   });
+  it('a bot already standing on the staff when it drops still takes it (BACKLOG 120: the walking bot waited there for good)', () => {
+    for (const style of ['fast', 'walk'] as const) {
+      fresh(); const b = bossRoom(), h = W.hero!; h.x = b.x - 150; h.y = b.y; b.pn = 3; game.god = true;
+      let ended = 0; hooks.staffDone = () => { ended++; };
+      b.hp = 1; strike(b); run(5, () => !!staffOnFloor());
+      const st = staffOnFloor()!; h.x = st.x; h.y = st.y; h.vx = 0; h.vy = 0; h.state = 'idle';
+      setBot(true, style); run(30, () => ended > 0); setBot(false);
+      expect(ended, style).toBe(1);
+    }
+  });
 });
 
 describe('the bots and the questions', () => {
