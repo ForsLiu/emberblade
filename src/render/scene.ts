@@ -40,6 +40,7 @@ import { drawOrb } from './mobs5';
 import { drawChain } from './mobs6';
 import { ui } from '../ui/uiState';
 import { drawAwakeLight, drawAwakeTitle, drawLakeBG, drawLakeOrb, drawRipples } from './lake';
+import { drawAwakeFlash, drawBloodStar } from './bloodStar';
 
 function drawEnt(e: Actor, cam: number): void {
   const sx = Math.round(e.x - cam), sy = Math.round(e.y - e.z - (e.kind !== 'hero' ? (e.held ?? 0) + flyLift(e) : 0)); // 夺血 lifts the one it holds (BACKLOG 88); 夜蝠 flies (BACKLOG 106)
@@ -146,11 +147,13 @@ export function render(): void {
   for (const o of all) if (!('prop' in o && o.prop && (o.state === 'kept' || o.prop.kind === 'letter' && o.z > 0))) shadow(o, cam); // the letter: no shadow up on the pole, none once kept
   for (const p of W.projs) if (p.k === 'bomb' || p.k === 'orb') shadow({ x: p.x, y: p.y, z: p.z, w: 8 }, cam); // the orb's shadow shows the row it flies along (BACKLOG 108)
   const list: (Actor | Item | Proj)[] = (all as (Actor | Item | Proj)[]).concat(W.projs.filter((p) => p.k !== 'ring')).sort((a, b) => a.y - b.y);
+  drawAwakeFlash(cam); // opening a 觉醒技 (BACKLOG 114): the four-pointed star flashes behind the hero
   for (const o of list) { if ('isItem' in o) drawItem(o, cam); else if ('isProj' in o) drawProj(o, cam); else drawEnt(o, cam); }
   drawLakeOrb(cam); drawAwakeLight(cam); // 镜湖 (BACKLOG 113): 奥娜's light, the awakening's column of light
   drawKnight(cam); // 亡骑召唤's knight (BACKLOG 95): see-through, over the crowd
   drawDrain(cam); // 夺血 (BACKLOG 88): the blood-red hand, the threads, the arm's glow
   drawLink(cam); // 鲜血链接 (BACKLOG 94): the blood line, its motes, the snap
+  drawBloodStar(cam); // 血星 (BACKLOG 114): the star, 血光, 血星坠
   drawBars(cam); drawShells(cam); drawFallingHands(cam); // 时针 (BACKLOG 109)
   for (const p of W.parts) if (p.t === 'pillar') drawPillar(p, cam); else if (p.t !== 'ringfx' && p.t !== 'crack') drawPart(p, cam);
   drawCore(cam);

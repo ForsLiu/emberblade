@@ -15,13 +15,17 @@ import type { MoveSpec, SkillKey, SkillSpec } from './data';
 /** The state on: which 觉醒技, seconds left, the 解放 used, and the branch's store (血星's blood, 剑域's swords; 114–116). */
 export interface Awake { key: SkillKey; left: number; time: number; released: boolean; store: number }
 
-/** The run's numbers for stats().awake (SPEC M4 10.): opens, 解放, seconds in the state, reactions by skill. */
-export interface AwakeStats { opens: number; releases: number; time: number; reacts: Record<string, number> }
+/**
+ * The run's numbers for stats().awake (SPEC M4 10.): opens, 解放, seconds in the state, reactions by skill; 血星's (BACKLOG
+ * 114): 血光 that fell, the most blood the star held (as a share of max HP) and the rings of 血星坠.
+ */
+export interface AwakeStats { opens: number; releases: number; time: number; reacts: Record<string, number>; lights: number; starMax: number; rings: number }
 
-const A: { cur: Awake | null; stats: AwakeStats } = { cur: null, stats: { opens: 0, releases: 0, time: 0, reacts: {} } };
+const zero = (): AwakeStats => ({ opens: 0, releases: 0, time: 0, reacts: {}, lights: 0, starMax: 0, rings: 0 });
+const A: { cur: Awake | null; stats: AwakeStats } = { cur: null, stats: zero() };
 
 /** A new run (flow.resetRun): no state, the run's numbers from zero. */
-export function resetAwake(): void { A.cur = null; A.stats = { opens: 0, releases: 0, time: 0, reacts: {} }; }
+export function resetAwake(): void { A.cur = null; A.stats = zero(); }
 /** The 修炼场's 一键复位: no state; the numbers stay (like its other stats). */
 export function endAwake(): void { A.cur = null; }
 
@@ -74,6 +78,8 @@ export function awakeTick(dt: number): void {
 
 /** A skill reacted to the state (114–116 count it here: stats().awake.reacts). */
 export function recordReact(k: string): void { A.stats.reacts[k] = (A.stats.reacts[k] ?? 0) + 1; }
+/** The run's 觉醒 numbers to add to (血星's `lights`, `rings`, `starMax`: logic/bloodStar.ts). */
+export const awakeTally = (): AwakeStats => A.stats;
 
 /** Plain snapshot for window.__game.state().awake (SPEC M4 10.): `{ id, left, released, store }` or null. */
 export const awakeInfo = () => (A.cur ? { id: A.cur.key, left: A.cur.left, released: A.cur.released, store: A.cur.store } : null);

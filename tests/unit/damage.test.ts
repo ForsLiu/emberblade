@@ -163,7 +163,8 @@ describe('the one place', () => {
     expect(takesHp.test('t.hp -= lost') && takesHp.test('h.hp = Math.max(1, h.hp - (all - moved))')).toBe(true);
     expect(readdirSync(dir).filter((f) => f.endsWith('.ts') && takesHp.test(src(f))).sort()).toEqual(['combat.ts', 'ways.ts']);
     // what a module calls to take HP off, by the module that does it; each of those takes its number from damage.ts
-    const DEALS: Record<string, RegExp> = { combat: /\bhitTarget\(/, ways: /\b(fixedHit|transfer|pctHit|payCost)\(/, afflict: /\bafflict\(/ };
+    // (payCostAll, BACKLOG 114: payCost that also says the whole payment, for 血星's 血光)
+    const DEALS: Record<string, RegExp> = { combat: /\bhitTarget\(/, ways: /\b(fixedHit|transfer|pctHit|payCost|payCostAll)\(/, afflict: /\bafflict\(/ };
     for (const m of Object.keys(DEALS)) expect(imports(`${m}.ts`), `${m}.ts`).toContain('damage');
     // the M3.6 modules that make an enemy or the hero lose HP: 流血 (裂骨斩, 太刀), 灼烬 and 破甲 (炎魂阵), 中毒 (瘟魂阵), 百分比 (光剑),
     // 转嫁 (鲜血链接), 抽血 (夺血), 暴走's drain and roar, 降灵's sword-hit ailments, 亡骑召唤's knight, 拔刀术's cut

@@ -16,6 +16,28 @@ export const CATS = ['sword', 'circle', 'other'] as const;
 export const SkillFrom = z.union([
   z.object({ start: z.literal(true) }).strict(), z.object({ level: z.number().int().min(1) }).strict(), z.object({ core: z.string().min(1) }).strict(),
   z.object({ master: z.string().min(1) }).strict(), z.object({ lake: z.literal(true) }).strict(), z.object({ awaken: z.literal(true) }).strict()]);
+/**
+ * 血星 (BACKLOG 114, SPEC M4 11.): in its state a skill paid in mana is paid in HP instead (`mpToHp` of max HP per point,
+ * never below 1); each skill paid in HP drops a 血光 `light.delay` s later on the enemy being fought (else the nearest
+ * within `light.range` px in front; none: nothing): × (`base` + `perSpent` × the share of max HP paid). 夺血's mouthfuls heal
+ * × `drainHeal`; 鲜血链接 moves `linkShare`; 饮血's share and cap × `leechMul`; a 完美格挡 stores `guardShare` of the hit it
+ * stopped; 饮血突进 bleeds every enemy it passes (`rushBleed`).
+ */
+const Star = z.object({ mpToHp: num.positive(), light: z.object({ delay: num.min(0), base: num.positive(), perSpent: num.min(0), range: num.positive(), knock: num.min(0), stun: num.min(0) }).strict(),
+  drainHeal: num.positive(), linkShare: prob, leechMul: num.positive(), guardShare: prob, rushBleed: z.boolean() }).strict();
+/**
+ * 血星坠 (BACKLOG 114, SPEC M4 11.): the star falls `ahead` px in front; for `pull.time` s it drags the enemies within
+ * `pull.range` px (and `depth` px of the row) toward that spot (an elite × `elite`, a boss × `boss`), a mouthful every
+ * `pull.every` s (× `mult`, `heal` of max HP back); at `blast.t` it bursts (radius `r`); then rings of blood go out, one
+ * every `rings.every` s, each `grow` px wider: 1 + ⌊store ÷ (max HP × `rings.share`)⌋ of them. It heals `healPer` of max
+ * HP for each enemy the burst struck.
+ */
+const StarFall = z.object({ ahead: num.min(0), depth: num.positive(),
+  pull: z.object({ range: num.positive(), time: num.positive(), every: num.positive(), mult: num.positive(), heal: prob, elite: prob, boss: prob, stun: num.min(0), knock: num.min(0) }).strict(),
+  blast: z.object({ t: num.min(0), r: num.positive(), mult: num.positive(), knock: num.min(0), lift: num.min(0), stun: num.min(0) }).strict(),
+  rings: z.object({ share: num.positive(), every: num.positive(), grow: num.min(0), mult: num.positive(), knock: num.min(0), stun: num.min(0) }).strict(),
+  healPer: prob }).strict()
+  .refine((f) => f.pull.time <= f.blast.t, '先拽完再炸开：pull.time 不能晚于 blast.t');
 export const Skill = SkillSpec.extend({
   /** Physical or magic; a skill that hurts nobody (降灵, 换剑: `ways` empty) writes none (SPEC M3.6 数据改动). */
   type: SkillSpec.shape.type.optional(),
@@ -116,8 +138,9 @@ export const Skill = SkillSpec.extend({
    * `armor`, `inv`; `abbr` is what the bar cell writes meanwhile). The key is `unleash`, not SPEC's `release`: 拔刀术's
    * `release` (BACKLOG 87) has that name already (DECISIONS 2026-12-15).
    */
-  awaken: z.object({ time: num.positive() }).strict().optional(),
-  unleash: z.object({ name: z.string().min(1), abbr: z.string().min(1).max(2), dur: num.positive(), armor: z.union([z.boolean(), z.tuple([num, num])]), inv: z.tuple([num, num]).nullable() }).strict().optional(),
+  awaken: z.object({ time: num.positive(), star: Star.optional() }).strict().optional(),
+  unleash: z.object({ name: z.string().min(1), abbr: z.string().min(1).max(2), dur: num.positive(), armor: z.union([z.boolean(), z.tuple([num, num])]), inv: z.tuple([num, num]).nullable(),
+    fall: StarFall.optional() }).strict().optional(),
   /** 断头台 (BACKLOG 94): × `mult` on a target whose HP share is under `below`. */
   exec: z.object({ below: prob, mult: num.positive() }).strict().optional(),
   /** 断头台 (BACKLOG 94): felling an enemy with this skill heals `heal` of max HP and makes skill `reset`'s cooldown ready. */

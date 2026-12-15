@@ -5,7 +5,8 @@
 // comes from data/skills.json `grab` and `buff`.
 import { inert } from './consts';
 import { game, W, sfx } from './state';
-import { boxHit, hitTarget } from './combat';
+import { boxHit, hitTarget, lastHit } from './combat';
+import { starSip } from './bloodStar';
 import { faithPower, faithTime } from './damage';
 import { heroStats } from './heroStats';
 import { healHero } from './blood';
@@ -103,7 +104,8 @@ export function drainMove(h: Hero, t: number): void {
   hold(h, g);
   while (G.sips < g.ticks.length && t >= g.ticks[G.sips]) {
     G.sips++;
-    if (hitTarget(h, m, { ...g.sip, mult: g.mult }, h.x, k)) { healHero(h, sipHeal(h, g)); G.sipAt = game.atime; }
+    // 血星 (BACKLOG 114): the mouthful goes into the star and heals × drainHeal
+    if (hitTarget(h, m, { ...g.sip, mult: g.mult }, h.x, k)) { healHero(h, sipHeal(h, g) * starSip(k, lastHit.dmg)); G.sipAt = game.atime; }
     if (m.dead) { letGo(false); buffUp(s); return; }
     hold(h, g);
   }

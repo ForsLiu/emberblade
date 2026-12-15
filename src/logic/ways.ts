@@ -11,6 +11,7 @@ import { wakeBoss } from './seat';
 import { fixedDmg, heroPctCap, pctDmg } from './damage';
 import { tierOf } from './afflict';
 import { linkShare } from './bloodLink';
+import { starStore } from './bloodStar';
 import type { Way } from './data';
 import type { Hero, Mon, NumKind } from './types';
 
@@ -34,14 +35,15 @@ function settle(e: Mon): void {
 
 /**
  * Fixed damage on `e` that is not a hit (no hit-stop, stagger or combo): a damage-over-time tick (`kind` its ailment's
- * colour) or 转嫁. It can kill. Nothing while `e` is invincible.
+ * colour) or 转嫁. It can kill. Nothing while `e` is invincible. Returns the HP taken (血星 stores a bleed's, BACKLOG 114).
  */
-export function fixedHit(e: Mon, v: number, way: 'dot' | 'transfer' | 'direct', src: string, kind: NumKind): void {
-  if (e.dead || statusOf(e) === 'inv') return;
-  take(e, v, way, src, kind); settle(e);
+export function fixedHit(e: Mon, v: number, way: 'dot' | 'transfer' | 'direct', src: string, kind: NumKind): number {
+  if (e.dead || statusOf(e) === 'inv') return 0;
+  const got = take(e, v, way, src, kind); settle(e);
+  return got;
 }
 /** 转嫁 (BACKLOG 68; M3.6's 鲜血链接 uses it): a fixed `v` straight off `e`, no defense, no crit, no "deal more". */
-export const transfer = (e: Mon, v: number, src: string): void => fixedHit(e, fixedDmg(v), 'transfer', src, 'transfer');
+export const transfer = (e: Mon, v: number, src: string): void => { fixedHit(e, fixedDmg(v), 'transfer', src, 'transfer'); };
 
 /**
  * 百分比掉血 after a hit's direct damage (combat.hitTarget): `pct` of what `e` has left, capped on an elite or boss.
@@ -52,16 +54,22 @@ export function pctHit(e: Mon, pct: number, src: string): void {
   take(e, pctDmg(e.hp, pct, tierOf(e) === 'mob' ? null : heroPctCap(src)), 'pct', src, 'pct');
 }
 
-/** 代价 (BACKLOG 68): the hero pays `v` of their own HP, never below 1; a blood-red "-N" over the head. Returns what was paid. */
-export function payCost(h: Hero, v: number): number {
-  if (h.hp <= 1) return 0;
+/**
+ * 代价 (BACKLOG 68): the hero pays `v` of their own HP, never below 1; a blood-red "-N" over the head. Returns what the
+ * hero lost (`paid`) and the whole payment (`all`: with what 鲜血链接 moved onto the tied enemy).
+ */
+export function payCostAll(h: Hero, v: number): { paid: number; all: number } {
+  if (h.hp <= 1) return { paid: 0, all: 0 };
   // 鲜血链接 (BACKLOG 94): a share of what the hero really pays (never below 1 HP) goes onto the tied enemy
   const all = Math.min(fixedDmg(v), Math.ceil(h.hp - 1)), moved = linkShare(all);
   const before = h.hp; h.hp = Math.max(1, h.hp - (all - moved));
   const paid = before - h.hp; recordCost(paid);
   if (paid > 0) addNum(h, '-' + Math.round(paid), 'cost');
-  return paid;
+  starStore(paid); // 血星 (BACKLOG 114): what the hero pays goes into the star (what the link moved, in linkShare)
+  return { paid, all: paid + moved };
 }
+/** 代价: payCostAll, returning only what the hero lost. */
+export const payCost = (h: Hero, v: number): number => payCostAll(h, v).paid;
 
 /**
  * A fixed `v` on the hero that is not a monster's hit (镜湖: 奥娜's light, BACKLOG 113): never below 1 HP, the red number
@@ -71,6 +79,7 @@ export function heroFixed(h: Hero, v: number): number {
   if (h.hp <= 1) return 0;
   const before = h.hp; h.hp = Math.max(1, h.hp - fixedDmg(v));
   const lost = before - h.hp; game.stats.dmgTaken += lost; addNum(h, Math.round(lost), 'hurt');
+  starStore(lost); // 血星 (BACKLOG 114): HP lost to a hit goes into the star
   return lost;
 }
 

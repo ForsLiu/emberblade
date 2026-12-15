@@ -24,7 +24,7 @@ import { heroWeapon, weaponSpec } from '../logic/saint';
 import { drawBuffHud, drawFrenzyHud } from './blood';
 import { awakeCell, drawAwakeHud } from './awake';
 import { cdText } from '../logic/skillKey';
-import { hpCost } from '../logic/blood';
+import { hpCost, mpCost } from '../logic/blood';
 
 const FONT = '"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif';
 /** Outlined text at logical coordinates. */
@@ -120,14 +120,14 @@ function skillCell(hero: Hero, i: number, k: SkillKey | null, x: number, y: numb
   // 觉醒技 in its state (BACKLOG 113): the branch colour for the frame; until released the press is the 解放 (no cost, no
   // cooldown: playtest 113), so none is shown; dimmed once released
   const aw = awakeCell(k), unl = !!aw && !aw.dim;
-  const low = !lvPass(k), lack = !unl && (low || hero.mp < sk.mp || !castable(k)), cd = aw ? 0 : hero.cds[k] || 0;
+  const mp = mpCost(k), low = !lvPass(k), lack = !unl && (low || hero.mp < mp || !castable(k)), cd = aw ? 0 : hero.cds[k] || 0; // 血星 (BACKLOG 114): paid in HP in its state
   hudInfo.keyRects[k] = { x: view.left + x * view.css, y: view.topPx + y * view.css, w: w * view.css, h: CELL * view.css }; // the skill info's hover (BACKLOG 77)
   frame(x, y, w, aw ? aw.col : low ? '#3a3344' : lack ? '#7a3030' : '#8a7444');
   T(label, x + 1.5, y + 3.5, 3.8, low ? '#8f8296' : '#ffb347', 'left', 900);
   T(barName(k), x + w / 2, y + 10, 5.5, lack ? '#8f8296' : '#efe6d8', 'center', 800);
   if (low) { T(fill(TXT.level.lv, { 等级: skillLv(k) }), x + w - 1.5, y + 17, 3.8, '#8f8296', 'right', 800); hudInfo.lvKeys.push(k); return; }
   // the cost bottom left: MP in blue; a skill paid in HP shows the HP it takes in red instead of MP 0, both when it takes both (BACKLOG 76)
-  const hp = unl ? 0 : hpCost(hero, k), mpT = unl ? '' : sk.mp || !hp ? String(sk.mp) : '', hpT = hp ? String(hp) : '';
+  const hp = aw ? 0 : hpCost(hero, k), mpT = aw ? '' : mp || !hp ? String(mp) : '', hpT = hp ? String(hp) : '';
   if (mpT) T(mpT, x + 1.5, y + 17, 3.8, lack ? '#ff7a7a' : '#8ab4ff', 'left', 800);
   if (hpT) T(hpT, mpT ? x + 1.5 + mpT.length * 2.4 + 1.5 : x + 1.5, y + 17, 3.8, HP_RED, 'left', 800);
   const cdT = aw ? aw.left : cdText(cd); hudInfo.keys[k] = { mp: mpT, hp: hpT, hpCol: hpT ? HP_RED : '', cd: cdT };

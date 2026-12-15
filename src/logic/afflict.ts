@@ -5,6 +5,7 @@ import { heroStats } from './heroStats';
 import { isElite, statusOf } from './status';
 import { faithPower, faithTime, heroDot } from './damage';
 import { fixedHit } from './ways';
+import { starStore } from './bloodStar';
 import { burst } from './fx';
 import { branchTally } from './stats';
 import type { Ailment } from './data';
@@ -144,7 +145,8 @@ export function tickAilments(e: Mon, dt: number): void {
  * it can kill. Every burn tick counts on the monster (BACKLOG 86): the `breakAt`-th puts on break and the count starts over.
  */
 function dotHit(e: Mon, k: DotKind, f: FxEntry): void {
-  fixedHit(e, f.per, 'dot', f.src, k);
+  const got = fixedHit(e, f.per, 'dot', f.src, k);
+  if (k === 'bleed') starStore(got); // 血星 (BACKLOG 114): what the hero's bleeds take goes into the star
   if (k !== 'burn' || e.dead) return;
   e.burns = (e.burns ?? 0) + 1;
   if (e.burns < W.D.status.burn.breakAt) return;

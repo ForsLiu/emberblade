@@ -11,6 +11,8 @@ import { rangeK } from './pace';
 import { statusOf } from './status';
 import { transfer } from './ways';
 import { branchTally } from './stats';
+import { starNow, starStore } from './bloodStar';
+import { recordReact } from './awake';
 import type { SkillKey, SkillSpec } from './data';
 import type { Hero, Mon } from './types';
 
@@ -26,6 +28,9 @@ const motes: number[] = [];
 
 /** A new run, the 修炼场's 一键复位, a branch change: nothing tied. */
 export function resetLink(): void { Object.assign(L, { e: null, left: 0, k: '', cast: -1 }); snap.at = -Infinity; motes.length = 0; }
+
+/** The share of a loss the link moves now: `link.share`, 血星's `linkShare` in its state (BACKLOG 114; the skill info reads it too). */
+export const shareNow = (p: { share: number }): number => starNow()?.linkShare ?? p.share;
 
 /** The enemy tied now (null when none). */
 export const linked = (): Mon | null => (L.e && !L.e.dead && L.left > 0 ? L.e : null);
@@ -75,8 +80,9 @@ export function linkTick(dt: number): void {
  */
 export function linkShare(v: number): number {
   const e = linked(), p = skillSpec(L.k)?.link; if (!e || !p || v <= 0 || statusOf(e) === 'inv') return 0;
-  const part = Math.round(v * p.share); if (part < 1) return 0;
+  const part = Math.round(v * shareNow(p)); if (part < 1) return 0;
   transfer(e, part, L.k); branchTally.linked += part;
+  if (starNow()) { starStore(part); recordReact(L.k); } // 血星 (BACKLOG 114): what was moved goes into the star
   motes.push(game.atime);
   if (e.dead || e.hp <= 0) breakLink();
   return part;

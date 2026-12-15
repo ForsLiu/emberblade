@@ -4,6 +4,7 @@
 // the cut. A hit while charging breaks it: no cut, the sheath is emptied, the cooldown runs. Any branch can do this (the
 // basic look); every number comes from data/skills.json `charge` and `release`.
 import { inert, STEP } from './consts';
+import { mpCost, payHp } from './blood';
 import { game, W, sfx } from './state';
 import { BUF_T, inp } from './input';
 import { burst, note } from './fx';
@@ -89,8 +90,8 @@ export function chargeStep(h: Hero, dt: number): { move: DrawMove; k: SkillKey }
 function store(h: Hero, k: SkillKey): void {
   const s = skillSpec(k); if (!s || !knows(k) || !inBar(k)) return;
   if ((h.cds[k] ?? 0) > 0) { note(TXT.noteCooldown); return; }
-  if (h.mp < s.mp) { note(TXT.noteNoMp); return; }
-  h.mp -= s.mp; h.cds[k] = cdOf(s.cd); D.stored++; branchTally.stored++; recordUse(k); skillCast(k);
+  const mp = mpCost(k); if (h.mp < mp) { note(TXT.noteNoMp); return; } // 血星 (BACKLOG 114): paid in HP in its state
+  h.mp -= mp; payHp(h, k); h.cds[k] = cdOf(s.cd); D.stored++; branchTally.stored++; recordUse(k); skillCast(k);
   burst(h.x - h.face * 4, h.y, h.z + 16, 4, STAR, 40, 0.25, 1);
 }
 
