@@ -22,6 +22,7 @@ import { castable } from '../logic/possess';
 import { drawChainHud } from './saint';
 import { heroWeapon, weaponSpec } from '../logic/saint';
 import { drawBuffHud, drawFrenzyHud } from './blood';
+import { awakeCell, drawAwakeHud } from './awake';
 import { cdText } from '../logic/skillKey';
 import { hpCost } from '../logic/blood';
 
@@ -53,6 +54,9 @@ export function drawHUD(): void {
   // the hero's buffs (BACKLOG 88, docs/ART.md 主角身上的增益): right of the rings and swords
   // 暴走 first (BACKLOG 90), then 夺血's strength, then 降灵 (BACKLOG 91); each icon with its whole seconds after it
   let bx = Math.max(rings.x + (rings.more ? 14 : 0), swords.x + (swords.more ? 14 : 0)) + 6;
+  // the 觉醒 icon leftmost, a size bigger (BACKLOG 113)
+  const aw = drawAwakeHud(bx + 1, 34);
+  if (aw !== null) { const txt = String(aw); bx += 1; T(txt, bx + 6, 34.5, 5, '#efe6d8', 'left', 800); bx += 11 + cx.measureText(txt).width / S + 3; }
   for (const icon of [drawFrenzyHud, drawBuffHud, drawPossessHud]) {
     const bs = icon(bx, 34); if (bs === null) continue;
     const txt = String(bs); T(txt, bx + 5, 34.5, 5, '#efe6d8', 'left', 800); bx += 9 + cx.measureText(txt).width / S + 3;
@@ -115,7 +119,9 @@ function skillCell(hero: Hero, i: number, k: SkillKey | null, x: number, y: numb
   // 降灵 with no circle out (BACKLOG 91) is dimmed like a skill short of MP
   const low = !lvPass(k), lack = low || hero.mp < sk.mp || !castable(k), cd = hero.cds[k] || 0;
   hudInfo.keyRects[k] = { x: view.left + x * view.css, y: view.topPx + y * view.css, w: w * view.css, h: CELL * view.css }; // the skill info's hover (BACKLOG 77)
-  frame(x, y, w, low ? '#3a3344' : lack ? '#7a3030' : '#8a7444');
+  // 觉醒技 in its state (BACKLOG 113): the branch colour for the frame, dimmed once released
+  const aw = awakeCell(k);
+  frame(x, y, w, aw ? aw.col : low ? '#3a3344' : lack ? '#7a3030' : '#8a7444');
   T(label, x + 1.5, y + 3.5, 3.8, low ? '#8f8296' : '#ffb347', 'left', 900);
   T(barName(k), x + w / 2, y + 10, 5.5, lack ? '#8f8296' : '#efe6d8', 'center', 800);
   if (low) { T(fill(TXT.level.lv, { 等级: skillLv(k) }), x + w - 1.5, y + 17, 3.8, '#8f8296', 'right', 800); hudInfo.lvKeys.push(k); return; }
@@ -126,6 +132,7 @@ function skillCell(hero: Hero, i: number, k: SkillKey | null, x: number, y: numb
   const cdT = cdText(cd); hudInfo.keys[k] = { mp: mpT, hp: hpT, hpCol: hpT ? HP_RED : '', cd: cdT };
   // the cooldown: a night-blue cover from the top, the seconds small in the bottom-right corner, clear of the name (Q62)
   if (cd > 0) { const fr = clamp(cd / cdOf(sk.cd), 0, 1); R(x, y, w, CELL * fr, 'rgba(20,30,70,.62)'); T(cdT, x + w - 1.5, y + 17, 4.5, '#ffffff', 'right', 900); }
+  if (aw?.dim) R(x, y, w, CELL, 'rgba(8,6,16,.55)');
 }
 const frame = (x: number, y: number, w: number, col: string): void => { cx.strokeStyle = col; cx.lineWidth = Math.max(1, S * 0.5); cx.strokeRect(x * S, y * S, w * S, CELL * S); };
 

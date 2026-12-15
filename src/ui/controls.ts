@@ -1,4 +1,5 @@
 // Keyboard, joystick and touch-button listeners, plus the touch pad cooldown display.
+import { awakeCell } from '../render/awake';
 import { castable } from '../logic/possess';
 import { cdOf } from '../logic/pace';
 import { game, W } from '../logic/state';
@@ -152,6 +153,9 @@ export function updatePad(): void {
     // a skill paid in HP shows the HP it takes in red (BACKLOG 76); below its level only Lv, like the desktop bar
     const hpT = low ? '' : String(hpCost(hero, k) || ''); if ((b.dataset.hp || '') !== hpT) { if (hpT) b.dataset.hp = hpT; else delete b.dataset.hp; }
     const no = hero.mp < sk.mp || !castable(k); if (b._no !== no) { b._no = no; b.classList.toggle('nomp', no); }
+    // 觉醒技 in its state (BACKLOG 113): the branch colour round the key, dimmed once released
+    const aw = awakeCell(k), bc = aw ? aw.col : '', op = aw?.dim ? '0.5' : '';
+    if (b.style.borderColor !== bc) b.style.borderColor = bc; if (b.style.opacity !== op) b.style.opacity = op;
   });
 }
 

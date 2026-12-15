@@ -1,0 +1,50 @@
+// 觉醒 on the HUD (BACKLOG 113, docs/ART.md 主角身上的增益, 技能栏): the leftmost icon of the hero's buff row, a size
+// bigger (9×9), with the whole seconds left after it — 血星 a small blood-red star, 统领降临 a ghost blue-white helmet with
+// a plume, 剑域 a ring of small white-gold swords; while the 解放 is still to come, dots of the branch colour blink round
+// it. The skill bar cell of the 觉醒技 takes the branch colour for its frame in the state and dims once released.
+import { game, W } from '../logic/state';
+import { awakeNow } from '../logic/awake';
+import { skillSpec } from '../logic/branch';
+import { cx, S } from './screen';
+
+const INK = '#141a33';
+
+/** The branch colour of 觉醒技 `k` (data/branches.json `col`). */
+export const awakeCol = (k: string): string => W.D.branches[skillSpec(k)?.school as 'blood']?.col ?? '#fff6d8';
+
+/** The icon centred at (`x0`, `y0`); returns the whole seconds left, or null when no state is on. */
+export function drawAwakeHud(x0: number, y0: number): number | null {
+  const a = awakeNow(); if (!a) return null;
+  const x = x0 * S, y = y0 * S, u = S, col = awakeCol(a.key), school = skillSpec(a.key)?.school;
+  cx.lineWidth = Math.max(1, u * 0.6); cx.strokeStyle = INK; cx.fillStyle = col;
+  if (school === 'blood') {
+    cx.beginPath();
+    for (let i = 0; i < 10; i++) { const r = (i % 2 ? 1.9 : 4.4) * u, t = -Math.PI / 2 + (i * Math.PI) / 5; cx.lineTo(x + Math.cos(t) * r, y + Math.sin(t) * r); }
+    cx.closePath(); cx.fill(); cx.stroke();
+  } else if (school === 'rune') {
+    // the helmet: dome, cheek guards, the eye slit, the plume
+    cx.beginPath(); cx.arc(x, y + 0.5 * u, 3.6 * u, Math.PI, 0); cx.lineTo(x + 3.6 * u, y + 3.8 * u); cx.lineTo(x + 1.2 * u, y + 3.8 * u); cx.lineTo(x + 1.2 * u, y + 1.6 * u);
+    cx.lineTo(x - 1.2 * u, y + 1.6 * u); cx.lineTo(x - 1.2 * u, y + 3.8 * u); cx.lineTo(x - 3.6 * u, y + 3.8 * u); cx.closePath(); cx.fill(); cx.stroke();
+    cx.fillStyle = INK; cx.fillRect(x - 2.6 * u, y + 0.2 * u, 5.2 * u, 0.9 * u);
+    cx.fillStyle = col; cx.beginPath(); cx.moveTo(x - 0.6 * u, y - 3 * u); cx.quadraticCurveTo(x + 2 * u, y - 5.5 * u, x + 4.4 * u, y - 4 * u); cx.lineTo(x + 0.6 * u, y - 2.8 * u); cx.fill();
+  } else {
+    // eight small swords pointing out round a ring
+    for (let i = 0; i < 8; i++) {
+      const t = (i * Math.PI) / 4, c = Math.cos(t), s = Math.sin(t);
+      cx.beginPath(); cx.moveTo(x + c * 1.6 * u, y + s * 1.6 * u); cx.lineTo(x + c * 4.4 * u, y + s * 4.4 * u); cx.strokeStyle = INK; cx.lineWidth = 2 * u; cx.stroke();
+      cx.strokeStyle = col; cx.lineWidth = u; cx.stroke();
+    }
+  }
+  // the 解放 still to come: dots of the branch colour blink round it
+  if (!a.released && Math.floor(game.atime * 4) % 2 === 0) {
+    cx.fillStyle = col;
+    for (let i = 0; i < 6; i++) { const t = (i * Math.PI) / 3 + game.atime; cx.fillRect(x + Math.cos(t) * 6 * u - 0.5 * u, y + Math.sin(t) * 6 * u - 0.5 * u, u, u); }
+  }
+  return Math.ceil(a.left);
+}
+
+/** The skill bar cell of 觉醒技 `k`: its frame colour in the state (null: the usual one) and whether it is dimmed (released). */
+export function awakeCell(k: string): { col: string; dim: boolean } | null {
+  const a = awakeNow(); if (!a || a.key !== k) return null;
+  return { col: awakeCol(k), dim: a.released };
+}
