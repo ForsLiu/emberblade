@@ -49,15 +49,19 @@ export function pauseStep(e: Mon): boolean {
     return true;
   }
   if (!pauseDue(e) || !['idle', 'walk', 'recover', 'flinch', 'interrupted'].includes(e.state)) return false;
-  e.state = 'pause'; e.st = 0; e.vx = 0; e.vy = 0; e.mv = ''; e.struck = false; e.pz = true;
+  e.state = 'pause'; e.st = 0; e.vx = 0; e.vy = 0; e.mv = ''; e.struck = false; e.pz = true; e.pc = W.hero?.cast ?? 0;
   // a count starts over with the first pause of a fight (a first clear tried again after a fall counts afresh, review 119)
   if (p.count && (e.pn ?? 0) === 0) save.flags[p.count] = 0;
   say(p.line, e);
   return true;
 }
 
-/** The hero struck the boss: remembered while it pauses (logic/combat.ts hitTarget), after the pause's `grace` s (a combo already under way). */
-export function struckWhilePausing(e: Mon): void { if (pausing(e) && e.st >= (nextPause(e)?.grace ?? 0)) e.struck = true; }
+/**
+ * The hero struck the boss: remembered while it pauses (logic/combat.ts hitTarget), after the pause's `grace` s (a combo
+ * already under way), and only by a move the hero started in the pause (`cast`, Hero.cast): a knight, a circle or a
+ * lord already out keeps fighting on its own, and that is not the hero striking (CI 119: 灵阵师's 亡骑 counted).
+ */
+export function struckWhilePausing(e: Mon, cast: number): void { if (pausing(e) && e.st >= (nextPause(e)?.grace ?? 0) && cast > (e.pc ?? -1)) e.struck = true; }
 
 /** The pause ends (its time is up, or the boss fell during it): the flag says whether the hero held back. */
 export function endPause(e: Mon): void {

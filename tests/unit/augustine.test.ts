@@ -55,7 +55,8 @@ function augustine(x = 560, y = 222, face = -1, cleared = OBS + 1): Mon {
   const b = makeMon('boss', x, y, 'augustine'); b.state = 'idle'; b.inv = 0; b.cd = 99; b.face = face; W.ents.push(b); game.boss = b; W.hero!.inv = 0; return b;
 }
 function start(b: Mon, mv: string, rage = false): void { b.phase = rage ? 2 : 1; go(b, 'wind'); b.mv = mv; b.cdir = b.face; }
-const strike = (b: Mon, mult = 0.01): boolean => hitTarget(W.hero!, b, { mult }, W.hero!.x);
+/** The hero strikes him once with a move of their own (a new Hero.cast: only that counts in a question). */
+const strike = (b: Mon, mult = 0.01): boolean => { W.hero!.cast++; return hitTarget(W.hero!, b, { mult }, W.hero!.x); };
 /** Drops his HP to just under share `k` of the most with one hit. */
 const hitTo = (b: Mon, k: number): void => { b.hp = b.maxHp * k + 1; strike(b, 0); b.hp = b.maxHp * k - 1; };
 
@@ -182,6 +183,13 @@ describe('the three questions (pauses)', () => {
     run(1, () => b.state === 'pause'); expect(said()).toContain('d10.q3');
     run(3.5, () => b.state !== 'pause'); expect(save.flags.augustine_heard).toBe(3);
     strike(b); expect(b.dead).toBe(true);
+  });
+  it('a hit not from a move started in the question (a knight, a circle already out) is not striking (CI 119)', () => {
+    fresh(); const b = bossRoom(), h = W.hero!; h.x = b.x - 160; h.y = b.y;
+    hitTo(b, 0.75); run(1, () => b.state === 'pause'); run(1);
+    hitTarget(h, b, { mult: 0 }, h.x); // the same Hero.cast as when the question began
+    run(3, () => b.state !== 'pause');
+    expect(save.flags.augustine_heard).toBe(1);
   });
   it('a replay (a star shade) and the 修炼场 ask nothing', () => {
     fresh(OBS + 1); const b = bossRoom(); expect(b.shade).toBe(true);
