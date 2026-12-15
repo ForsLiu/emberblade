@@ -266,7 +266,7 @@ describe('统领降临: skill info', () => {
   it('its own lines (docs/STORY.md 觉醒技) and parts: 魂爆, 统领 (回敬), 冲锋 (one hit a row)', () => {
     const t = skillInfo('commander')!.lines.map((l) => l.text), T = TXT.tip;
     for (const l of [T.lordSafe, T.lordCircle, T.lordSword, T.lordRequiem, T.lordPossess, fill(T.lordKnight, { 个数: 2 }), fill(T.awakeUnleash, { 解放名: '全军冲锋' })]) expect(t).toContain(l);
-    expect(skillInfo('commander')!.parts.map((p) => [p.part, p.mult, p.n])).toEqual([[T.parts.burst, 2.5, 1], // 魂爆 1.2 → 2.5 (BACKLOG 117)
+    expect(skillInfo('commander')!.parts.map((p) => [p.part, p.mult, p.n])).toEqual([[T.parts.burst, 4.0, 1], // 魂爆 1.2 → 2.5 (BACKLOG 117) → 4.0 (BACKLOG 120)
       [T.parts.lord, 1.5, 1], [T.parts.charge, 2, 1]]);
   });
 });
@@ -281,15 +281,19 @@ describe('统领降临: the bots (SPEC M4 12.)', () => {
     circles.length = 0; expect(branchPick(h)).toBeNull();
     mon('boss', 600); expect(branchPick(h)).toBe('commander');
   });
-  it('release with 3 enemies on screen (2 is not enough), or a boss on screen with under 5 s left', () => {
-    const h = hero(); mon('skeleton', 100); mon('skeleton', -100); open(); game.camX = 60;
+  it('release with `bot.crowd` enemies on screen (one fewer is not enough), or a boss on screen with under `bot.bossLeft` s left', () => {
+    // BACKLOG 120: `crowd` 3 → 1 (the numbers come from the data now)
+    const { crowd = 3, bossLeft = 5 } = DEFAULT_DATA.skills.commander.bot ?? {}, xs = [100, -100, 150, -150, 200];
+    const h = hero(); for (let i = 0; i < crowd - 1; i++) mon('skeleton', xs[i]); open(); game.camX = 60;
     for (const k of Object.keys(h.cds)) h.cds[k] = 99;
     expect(branchPick(h)).toBeNull();
-    const third = mon('skeleton', 150); expect(branchPick(h)).toBe('commander');
-    W.ents.splice(W.ents.indexOf(third), 1); mon('boss', 120);
-    awakeNow()!.left = 5.1; expect(branchPick(h)).toBe('commander'); // three on screen again (the boss counts)
-    W.ents.splice(0, 1); expect(branchPick(h)).toBeNull();
-    awakeNow()!.left = 4.9; expect(branchPick(h)).toBe('commander');
+    const last = mon('skeleton', xs[crowd - 1]); expect(branchPick(h)).toBe('commander');
+    W.ents.splice(W.ents.indexOf(last), 1); mon('boss', 120);
+    if (crowd > 1) {
+      awakeNow()!.left = bossLeft + 0.1; expect(branchPick(h)).toBe('commander'); // a crowd again (the boss counts)
+      W.ents.splice(0, 1); expect(branchPick(h)).toBeNull();
+      awakeNow()!.left = bossLeft - 0.1; expect(branchPick(h)).toBe('commander');
+    } else expect(branchPick(h)).toBe('commander'); // with `crowd` 1 a boss on screen is already a crowd: the time rule never comes into it
     awakeNow()!.released = true; expect(branchPick(h)).toBeNull();
   });
 });

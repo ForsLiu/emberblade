@@ -13,6 +13,7 @@ import { fixSave } from '../../src/logic/gear';
 import { fixSeed } from '../../src/logic/rng';
 import { setBot } from '../../src/logic/bot';
 import { runStats } from '../../src/logic/stats';
+import { wearBest } from '../../scripts/balance/playthrough';
 /** A long pure-compute simulation (no waiting): ~4 s on a GitHub runner, so vitest's 5 s default is too tight when the runner is slow (PR 101's CI). */
 const SIM_MS = 20000;
 
@@ -84,8 +85,11 @@ describe('the dungeons (SPEC M1 内容, M2 发条矿场 since BACKLOG 33, 黄铜
 
 describe('auto-fight', () => {
   it('clears every dungeon from room 1 to the result, and the boss drops two pieces of its item levels', () => {
+    // BACKLOG 120: before each dungeon the hero puts on the best +0 piece per slot its level allows, as a player would (chapter 2's
+    // monsters and bosses have 3–5 × the HP now; in the starting gear 王道关 alone took 1060 s and 星阶 1580 s)
+    save.bag = W.D.equipment.map((_, id) => ({ id, lv: 0, fails: 0 }));
     for (let d = 0; d < D.length; d++) {
-      run(d); nextWave(); setBot(true);
+      wearBest(); run(d); nextWave(); setBot(true);
       for (let i = 0; i < 60 * 900 && game.mode === 'play' && !save.beat; i++) tick(STEP);
       // 观星台 (BACKLOG 119): no result screen; the bot walks onto the 摘星杖 and the chapter ends (the UI then plays it)
       if (W.D.dungeons[d].boss === 'augustine') { expect(save.beat, D[d].name).toBe(true); expect(game.staff).toBe('done'); } else expect(game.mode, D[d].name).toBe('result');

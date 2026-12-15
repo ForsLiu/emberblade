@@ -18,6 +18,7 @@ import { orbTouches } from '../../src/logic/mobs5';
 import { fixSeed } from '../../src/logic/rng';
 import { runStats } from '../../src/logic/stats';
 import { learned } from '../../src/logic/absorb';
+import { wearBest } from '../../scripts/balance/playthrough';
 import { setBot, bot } from '../../src/logic/bot';
 import { propsInRoom } from '../../src/logic/props';
 import { townView, guideKey } from '../../src/logic/town';
@@ -65,12 +66,12 @@ beforeEach(() => fresh());
 afterEach(() => { fixSeed(null); setBot(false); bot.story = true; });
 
 describe('the data (SPEC M4 敌人总表, 数据改动)', () => {
-  it('星塔 after 王道关, 赛勒斯 Lv29 6600 / 140, four moves from the hand, the clock and the hourglass engine', () => {
+  it('星塔 after 王道关, 赛勒斯 Lv29 11000 / 140 (BACKLOG 120), four moves from the hand, the clock and the hourglass engine', () => {
     const d = W.D.dungeons[TOWER], B = C();
     expect([d.name, d.chapter, d.boss, d.lv, d.firstExp, d.drops?.tiers, d.need]).toEqual(['星塔', 2, 'cyrus', 25, 7500, [25, 30], undefined]);
     expect(d.props).toEqual([{ room: 1, kind: 'statue', who: 'amy', x: 640, line: 'd7.amy' }]);
     expect(d.rooms.map((r) => r.length)).toEqual([3, 3, 1]);
-    expect([B.lv, B.hp, B.atk, B.card, B.end, B.sit, B.body, B.weak, B.parts]).toEqual([29, 6600, 140, true, 'yield', true, [20, 62], [-30, 44], { 手: 30, 沙漏引擎: 40, 天文钟: 0 }]);
+    expect([B.lv, B.hp, B.atk, B.card, B.end, B.sit, B.body, B.weak, B.parts]).toEqual([29, 11000, 140, true, 'yield', true, [20, 62], [-30, 44], { 手: 30, 沙漏引擎: 40, 天文钟: 0 }]);
     expect(Object.entries(B.attacks).map(([k, a]) => [k, a.kind, a.do, a.part, a.wind, a.rageWind, !!a.rage, !!a.sig])).toEqual([
       ['orb', 'projectile', 'orb', '手', 0.6, 0.5, false, false], ['hands', 'area', 'marks', '天文钟', 0.6, 0.5, false, false],
       ['rewind', 'self', 'rewind', '沙漏引擎', 1.2, 1.2, false, true], ['ring', 'screen', 'ring', '沙漏引擎', 1.3, 1.3, true, false]]);
@@ -254,6 +255,8 @@ describe('艾米 (room 2)', () => {
   });
 
   it('passing her by is fine (the room clears), and she is there again next time', () => {
+    // BACKLOG 120: in the best +0 gear its level allows (星塔's monsters have 3–4 × the HP now; in the starting gear room 1 took about 290 s)
+    save.bag = W.D.equipment.map((_, id) => ({ id, lv: 0, fails: 0 })); wearBest(); resetRun(); game.dungeon = TOWER;
     setBot(true, 'fast'); bot.story = false;
     skipToRoom(1);
     for (let i = 0; i < 60 * 180 && game.room === 1; i++) tick(STEP);

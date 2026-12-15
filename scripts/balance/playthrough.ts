@@ -32,7 +32,7 @@ import { lastCh1 } from '../../src/logic/chapter';
 import { lakeData } from '../../src/logic/lake';
 import { newSkill } from '../../src/logic/learn';
 import { awakeKey, awakeStats, type AwakeStats } from '../../src/logic/awake';
-import type { ComboStats } from '../../src/logic/stats';
+import type { BossMoveStats, ComboStats } from '../../src/logic/stats';
 
 const MAX_TICKS = 60 * 900;
 /** The dungeon after which the 训练场 opens (灰烬林: `train.after` is its boss); no 拜师 there yet (SPEC M3.6 5.). */
@@ -76,7 +76,8 @@ function bestGear(): void { wearBest(); clearBag(); forgeAll(); }
 
 export interface Row {
   seed: number; d: number; dungeon: string; attempts: number; falls: number; fallRooms: number[]; time: number; clearTime: number;
-  bossTime: number; dmgTaken: number; interrupts: number; maxHp: number; gold: number; gear: string; ok: boolean;
+  /** BACKLOG 120: of the boss room's seconds, those with the boss up and fighting (not yet beaten, not leaving or giving). */
+  bossTime: number; fightTime: number; dmgTaken: number; interrupts: number; maxHp: number; gold: number; gear: string; ok: boolean;
   /** BACKLOG 61: the level (+ the share of the bar) after this run; for a first clear, the replays needed for its entry level before it. */
   lv: number; lvReplays: number;
   /** Summed over every attempt (BACKLOG 53): damage by move key and the branch counters. */
@@ -84,18 +85,22 @@ export interface Row {
   /** BACKLOG 73: the level before this run; damage by way and direct-hit terms over every attempt; after the run, the worn pieces' average item level and grade and the weapon's enhance level. */
   /** BACKLOG 117: chains of 2 hits or more over every attempt; stats().awake summed (`opens`, `releases`, …). */
   combos: ComboStats; awake: AwakeStats;
+  /** BACKLOG 120: the boss's wind-ups by `bid.move` over every attempt (SPEC M4 验收·平衡: each move's share ≥ its `freq`). */
+  bossMoves: Record<string, BossMoveStats>;
   lv0: number; /** For a first clear: the level before its entry-level replays and their dungeon seconds. */ pre: { lv: number; time: number }; ways: WayStats; direct: DirectStats; gearLv: number; gearTier: number; enh: number;
 }
 
-interface Attempt { ok: boolean; ticks: number; boss: number; room: number; s: RunStats; awake: AwakeStats }
+interface Attempt { ok: boolean; ticks: number; boss: number; fight: number; room: number; s: RunStats; awake: AwakeStats }
 
 function attempt(d: number, seed: number): Attempt {
   // every run gets its own seed: with one fixed seed a retry would replay the fall exactly
   fixSeed(seed); resetRun(); game.dungeon = d; nextWave(); setBot(true, process.env.BOT === 'fast' ? 'fast' : 'walk');
-  let i = 0, boss = 0;
-  for (; i < MAX_TICKS && game.mode === 'play'; i++) { tick(STEP); if (game.room === W.D.dungeons[d].rooms.length - 1) boss++; }
+  let i = 0, boss = 0, fight = 0;
+  const fighting = (): boolean => W.ents.some((e) => e.kind === 'boss' && !e.dead && e.hp > 0 && !e.end);
+  // 观星台 (BACKLOG 119/120) has no result screen: the run is over once the 摘星杖 is taken and the chapter end begins (`staff: 'done'`)
+  for (; i < MAX_TICKS && game.mode === 'play' && game.staff !== 'done'; i++) { tick(STEP); if (game.room === W.D.dungeons[d].rooms.length - 1) { boss++; if (fighting()) fight++; } }
   setBot(false, 'fast');
-  return { ok: game.mode === 'result', ticks: i, boss, room: game.room, s: runStats(), awake: awakeStats() };
+  return { ok: game.mode === 'result' || game.staff === 'done', ticks: i, boss, fight, room: game.room, s: runStats(), awake: awakeStats() };
 }
 
 function addBranch(a: BranchStats, b: BranchStats): void {
@@ -125,11 +130,12 @@ function play(seed: number, d: number, tag: number, maxAttempts = 8): Row {
   const ways: WayStats = { direct: 0, dot: 0, pct: 0, cost: 0, transfer: 0 }, direct: DirectStats = { hits: 0, crits: 0, sum: { mult: 0, atk: 0, main: 0, crit: 0, up: 0, def: 0 } };
   const moves: Row['moves'] = {}, branch: BranchStats = { rageT: 0, healed: 0, hpSpent: 0, circles: 0, detonated: 0, possess: { ice: 0, fire: 0, plague: 0 }, possessT: 0, freezes: 0, breaks: 0, weapons: { great: 0, tachi: 0, dual: 0, light: 0 }, swaps: 0, maxChain: 0, stored: 0, draws: { n: 0, avg: 0 }, drains: 0, frenzyT: 0, rageDmg: 0, linked: 0, summons: 0 };
   let attempts = 0, ticks = 0, dmg = 0, dealt = 0, last: Attempt | null = null;
-  const combos: ComboStats = { n: 0, len: 0 }, awake = noAwake();
+  const combos: ComboStats = { n: 0, len: 0 }, awake = noAwake(), bossMoves: Row['bossMoves'] = {};
   while (!last?.ok && attempts < maxAttempts) {
     attempts++;
     last = attempt(d, seed * 1000 + d * 100 + tag + attempts); ticks += last.ticks; dmg += last.s.dmgTaken; dealt += last.s.dmgDealt;
     for (const [k, m] of Object.entries(last.s.moves)) { const o = (moves[k] ??= { name: m.name, dmg: 0, uses: 0 }); o.dmg += m.dmg; o.uses += m.uses; }
+    for (const [k, m] of Object.entries(last.s.bossMoves)) { const o = (bossMoves[k] ??= { starts: 0, hits: 0, interrupts: 0 }); o.starts += m.starts; o.hits += m.hits; o.interrupts += m.interrupts; }
     addBranch(branch, last.s.branch); combos.n += last.s.combos.n; combos.len += last.s.combos.len; addAwake(awake, last.awake);
     for (const k of Object.keys(ways) as (keyof WayStats)[]) ways[k] += last.s.ways[k];
     direct.hits += last.s.direct.hits; direct.crits += last.s.direct.crits;
@@ -140,8 +146,8 @@ function play(seed: number, d: number, tag: number, maxAttempts = 8): Row {
   const ok = !!last?.ok, worn = SLOTS.map((sl) => wornEntry(sl)).filter((b) => !!b).map((b) => W.D.equipment[b!.id]);
   const gearLv = worn.reduce((a, q) => a + q.lv, 0) / Math.max(1, worn.length), gearTier = worn.reduce((a, q) => a + q.tier, 0) / Math.max(1, worn.length);
   return { seed, d, dungeon: W.D.dungeons[d].name, attempts, falls: fallRooms.length, fallRooms, time: ticks * STEP, clearTime: ok ? last!.ticks * STEP : NaN,
-    bossTime: ok ? last!.boss * STEP : NaN, dmgTaken: dmg, interrupts: ok ? last!.s.bossInterrupts : 0, maxHp: W.hero!.maxHp, gold: save.gold - gold0, gear, ok,
-    lv: save.lv + save.exp / need(save.lv), lvReplays: 0, moves, dmgDealt: dealt, branch, combos, awake, lv0, pre: { lv: lv0, time: 0 }, ways, direct, gearLv, gearTier, enh: weaponLv() };
+    bossTime: ok ? last!.boss * STEP : NaN, fightTime: ok ? last!.fight * STEP : NaN, dmgTaken: dmg, interrupts: ok ? last!.s.bossInterrupts : 0, maxHp: W.hero!.maxHp, gold: save.gold - gold0, gear, ok,
+    lv: save.lv + save.exp / need(save.lv), lvReplays: 0, moves, dmgDealt: dealt, branch, combos, awake, bossMoves, lv0, pre: { lv: lv0, time: 0 }, ways, direct, gearLv, gearTier, enh: weaponLv() };
 }
 
 /** Most replays for one entry level before giving up (the sim reports it, the checks fail). */

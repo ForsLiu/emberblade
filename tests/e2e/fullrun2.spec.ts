@@ -58,7 +58,9 @@ const WAITS = { d: [true, true, true], l: [true, false, true], p: [false, false,
 
 for (const [tag, vp, mobile, branch, strike] of [['d', VIEWPORTS.desktop, false, 'rune', false], ['l', VIEWPORTS.landscape, true, 'saint', true], ['p', VIEWPORTS.portrait, true, 'blood', false]] as const) {
   test(`${tag}: chapter 2 from the 第一章结尾 save — 王道关, 星塔, 审判庭地牢, 镜湖, 星阶, 观星台 (${branch}, ${strike ? 'strikes' : 'holds back at'} the hand)`, async ({ browser }) => {
-    test.setTimeout(900_000);
+    // BACKLOG 120: chapter 2 is 45–90 min for a player now (SPEC M4 验收·平衡): the auto-fighter needs about 20–25 min of
+    // game time for it, played in real time here (was about 13), and each dungeon up to 5 min
+    test.setTimeout(2_100_000);
     const { ctx, page } = mobile ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
     const errors = collectErrors(page, `${tag} `);
     await fromFixture(page, branch, mobile);
@@ -69,7 +71,7 @@ for (const [tag, vp, mobile, branch, strike] of [['d', VIEWPORTS.desktop, false,
     await departTo(page, 5, mobile);
     expect((await st(page)).dungeon).toBe(5);
     await page.evaluate((s) => window.__game.auto(true, { style: 'fast', story: s }), !strike);
-    await expect.poll(() => page.evaluate(() => window.__game.game.boss?.state ?? null), { timeout: 240_000, intervals: [100] }).toBe('pause');
+    await expect.poll(() => page.evaluate(() => window.__game.game.boss?.state ?? null), { timeout: 480_000, intervals: [100] }).toBe('pause');
     await page.screenshot({ path: `${SHOTS}/${tag}_full2_hand.png` });
     // he falls: the auto-fighter stops at once; once he stands again the hero walks past him with real arrow keys
     await page.evaluate(() => new Promise<void>((done) => {
@@ -109,7 +111,7 @@ for (const [tag, vp, mobile, branch, strike] of [['d', VIEWPORTS.desktop, false,
     if ((await page.evaluate(() => window.__game.save.lv)) < 25) {
       await departTo(page, 5, mobile);
       await page.evaluate(() => window.__game.auto(true, { style: 'fast', story: true }));
-      await expect.poll(async () => (await st(page)).mode, { timeout: 300_000, intervals: [500] }).toBe('result');
+      await expect.poll(async () => (await st(page)).mode, { timeout: 600_000, intervals: [500] }).toBe('result');
       await page.evaluate(() => window.__game.auto(false));
       await press(page, '#rNext', mobile);
       await expect(page.locator('#ovTown')).toHaveClass(/show/);
@@ -119,7 +121,7 @@ for (const [tag, vp, mobile, branch, strike] of [['d', VIEWPORTS.desktop, false,
     expect((await st(page)).dungeon).toBe(6);
     // every run lights 艾米 (the bot knocks on grey statues) and interrupts 倒转 when it can
     await page.evaluate(() => window.__game.auto(true, { style: 'fast', story: true }));
-    await expect.poll(async () => (await st(page)).mode, { timeout: 300_000, intervals: [500] }).toBe('result');
+    await expect.poll(async () => (await st(page)).mode, { timeout: 600_000, intervals: [500] }).toBe('result');
     await page.evaluate(() => window.__game.auto(false));
     await page.screenshot({ path: `${SHOTS}/${tag}_full2_tower_result.png` });
     const s2 = await page.evaluate(() => window.__game.stats()), save2 = await page.evaluate(() => window.__game.save);
@@ -140,7 +142,7 @@ for (const [tag, vp, mobile, branch, strike] of [['d', VIEWPORTS.desktop, false,
     if ((await page.evaluate(() => window.__game.save.lv)) < 30) {
       await departTo(page, 6, mobile);
       await page.evaluate(() => window.__game.auto(true, { style: 'fast', story: true }));
-      await expect.poll(async () => (await st(page)).mode, { timeout: 300_000, intervals: [500] }).toBe('result');
+      await expect.poll(async () => (await st(page)).mode, { timeout: 600_000, intervals: [500] }).toBe('result');
       await page.evaluate(() => window.__game.auto(false));
       await press(page, '#rNext', mobile);
       await expect(page.locator('#ovTown')).toHaveClass(/show/);
@@ -181,7 +183,7 @@ for (const [tag, vp, mobile, branch, strike] of [['d', VIEWPORTS.desktop, false,
       const G = window.__game, check = () => { if (G.game.room === 3) { G.auto(true, { style: 'walk', story: true }); done(); } else requestAnimationFrame(check); };
       check();
     }));
-    await expect.poll(async () => (await st(page)).mode, { timeout: 360_000, intervals: [500] }).toBe('result');
+    await expect.poll(async () => (await st(page)).mode, { timeout: 600_000, intervals: [500] }).toBe('result');
     await page.evaluate(() => window.__game.auto(false));
     await page.screenshot({ path: `${SHOTS}/${tag}_full2_crypt_result.png` });
     const s3 = await page.evaluate(() => window.__game.stats()), save3 = await page.evaluate(() => window.__game.save);
@@ -207,7 +209,7 @@ for (const [tag, vp, mobile, branch, strike] of [['d', VIEWPORTS.desktop, false,
       await departTo(page, 7, mobile);
       // the portrait run never lights the king, the replay through the chapel included (story-free there)
       await page.evaluate((s) => window.__game.auto(true, { style: 'fast', story: s }), lightKing);
-      await expect.poll(async () => (await st(page)).mode, { timeout: 360_000, intervals: [500] }).toBe('result');
+      await expect.poll(async () => (await st(page)).mode, { timeout: 600_000, intervals: [500] }).toBe('result');
       await page.evaluate(() => window.__game.auto(false));
       await press(page, '#rNext', mobile);
       await expect(page.locator('#ovTown')).toHaveClass(/show/);
@@ -228,7 +230,7 @@ for (const [tag, vp, mobile, branch, strike] of [['d', VIEWPORTS.desktop, false,
     await departTo(page, 8, mobile);
     expect((await st(page)).dungeon).toBe(8);
     await page.evaluate(() => window.__game.auto(true, { style: 'fast', story: true }));
-    await expect.poll(async () => (await st(page)).mode, { timeout: 360_000, intervals: [500] }).toBe('result');
+    await expect.poll(async () => (await st(page)).mode, { timeout: 600_000, intervals: [500] }).toBe('result');
     await page.evaluate(() => window.__game.auto(false));
     await page.screenshot({ path: `${SHOTS}/${tag}_full2_stairs_result.png` });
     const s5 = await page.evaluate(() => window.__game.stats()), save5 = await page.evaluate(() => window.__game.save);
@@ -248,7 +250,7 @@ for (const [tag, vp, mobile, branch, strike] of [['d', VIEWPORTS.desktop, false,
     if ((await page.evaluate(() => window.__game.save.lv)) < 38) {
       await departTo(page, 8, mobile);
       await page.evaluate(() => window.__game.auto(true, { style: 'fast', story: true }));
-      await expect.poll(async () => (await st(page)).mode, { timeout: 360_000, intervals: [500] }).toBe('result');
+      await expect.poll(async () => (await st(page)).mode, { timeout: 600_000, intervals: [500] }).toBe('result');
       await page.evaluate(() => window.__game.auto(false));
       await press(page, '#rNext', mobile);
       await expect(page.locator('#ovTown')).toHaveClass(/show/);
@@ -262,7 +264,7 @@ for (const [tag, vp, mobile, branch, strike] of [['d', VIEWPORTS.desktop, false,
       const check = () => { const b = G.game.boss; if (b?.bid === 'augustine' && b.dead) { G.auto(false); return; } requestAnimationFrame(check); };
       check();
     }, WAITS[tag]);
-    await expect.poll(() => page.evaluate(() => window.__game.game.boss?.end ?? ''), { timeout: 360_000, intervals: [500] }).toBe('gave');
+    await expect.poll(() => page.evaluate(() => window.__game.game.boss?.end ?? ''), { timeout: 600_000, intervals: [500] }).toBe('gave');
     await page.screenshot({ path: `${SHOTS}/${tag}_full2_obs_staff.png` });
     // real arrow keys onto the staff (standing on it as it drops takes nothing: the hero has to step onto it)
     await expect.poll(() => page.evaluate(() => window.__game.ents.some((e: { prop?: { kind: string } }) => e.prop?.kind === 'staff')), { timeout: 5000 }).toBe(true);

@@ -62,11 +62,11 @@ const strike = (b: Mon, mult = 0.01): boolean => { W.hero!.cast++; return hitTar
 const hitTo = (b: Mon, k: number): void => { b.hp = b.maxHp * k + 1; strike(b, 0); b.hp = b.maxHp * k - 1; };
 
 describe('the data (SPEC M4 敌人总表, 数据改动)', () => {
-  it('观星台 after 星阶, Lv38; 奥古斯丁 Lv40 11000 / 195, end staff, no skill, nobody lit', () => {
+  it('观星台 after 星阶, Lv38; 奥古斯丁 Lv40 52000 / 195 (BACKLOG 120), end staff, no skill, nobody lit', () => {
     const d = DEFAULT_DATA.dungeons[OBS];
-    expect([d.name, d.chapter, d.boss, d.lv, d.firstExp, d.drops?.tiers]).toEqual(['观星台', 2, 'augustine', 38, 6000, [40]]);
+    expect([d.name, d.chapter, d.boss, d.lv, d.firstExp, d.drops?.tiers]).toEqual(['观星台', 2, 'augustine', 38, 0, [40]]);
     const B = DEFAULT_DATA.bosses.augustine;
-    expect([B.lv, B.hp, B.atk, B.end, B.rescues, B.skill, B.brkStun, B.brkCd]).toEqual([40, 11000, 195, 'staff', null, null, 0.6, 5]);
+    expect([B.lv, B.hp, B.atk, B.end, B.rescues, B.skill, B.brkStun, B.brkCd]).toEqual([40, 52000, 195, 'staff', null, null, 0.6, 5]);
     expect(Object.keys(B.attacks)).toEqual(['strike', 'rays', 'pluck', 'dawn']);
     expect(B.attacks.pluck).toMatchObject({ do: 'pull', sig: true, wind: 1.2, rageWind: 1.2, drag: { time: 0.6, max: 180, stop: 30 }, box: [0, 64, 20, 0, 60] });
     expect(B.pauses!.map((p) => [p.at, p.time, p.line, p.count])).toEqual([[0.75, 3, 'd10.q1', 'augustine_heard'], [0.5, 3, 'd10.q2', 'augustine_heard'], [0.25, 3, 'd10.q3', 'augustine_heard']]);
@@ -260,6 +260,16 @@ describe('the staff (end staff)', () => {
       let ended = 0; hooks.staffDone = () => { ended++; };
       b.hp = 1; strike(b); setBot(true, style);
       run(30, () => ended > 0); setBot(false);
+      expect(ended, style).toBe(1);
+    }
+  });
+  it('a bot already standing on the staff when it drops still takes it (BACKLOG 120: the walking bot waited there for good)', () => {
+    for (const style of ['fast', 'walk'] as const) {
+      fresh(); const b = bossRoom(), h = W.hero!; h.x = b.x - 150; h.y = b.y; b.pn = 3; game.god = true;
+      let ended = 0; hooks.staffDone = () => { ended++; };
+      b.hp = 1; strike(b); run(5, () => !!staffOnFloor());
+      const st = staffOnFloor()!; h.x = st.x; h.y = st.y; h.vx = 0; h.vy = 0; h.state = 'idle';
+      setBot(true, style); run(30, () => ended > 0); setBot(false);
       expect(ended, style).toBe(1);
     }
   });

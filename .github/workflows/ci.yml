@@ -19,8 +19,8 @@ jobs:
     if: github.event_name == 'push' || !contains(github.event.pull_request.title, '[WIP]')
     # pinned: on ubuntu-latest = 26.04 `playwright install --with-deps` cannot find its font packages (2026-12-10)
     runs-on: ubuntu-24.04
-    # five dungeons (BACKLOG 34): the three fullrun screens take about 12 min each
-    timeout-minutes: 45
+    # five dungeons (BACKLOG 34): the three fullrun screens take about 12 min each; chapter 2 (fullrun2, BACKLOG 120) about 25
+    timeout-minutes: 70
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
