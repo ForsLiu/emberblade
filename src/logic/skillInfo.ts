@@ -10,9 +10,9 @@ import { plainDmg, heroUp, heroPctCap } from './damage';
 import { tickCount, tickDmg, type DotKind } from './afflict';
 import { faithPower, faithTime } from './damage';
 import { heroStats } from './heroStats';
-import { hpCost, hpCostOf, hpShare, healOf, lowHpOf, mpCost } from './blood';
+import { hpCost, hpCostOf, hpShare, healOf, lowHpOf, mpCost, starShare } from './blood';
 import { shareNow } from './bloodLink';
-import { lightMult } from './bloodStar';
+import { lightMult, sipCount } from './bloodStar';
 import { moveSpan } from './status';
 import { cdOf, heroSpeeds, realTime } from './pace';
 import { otherBranchSkill, skillSpec } from './branch';
@@ -88,7 +88,7 @@ function partsOf(s: Spec): [keyof typeof TXT.tip.parts, number, number][] {
   if (s.pull) add('roar', s.pull.mult); // 暴走's roar (BACKLOG 90)
   if (s.summon) { add('knight', s.summon.mult); add('knight', s.summon.third.mult); } // 亡骑召唤's strikes and every third one (BACKLOG 95)
   // 血星坠 (BACKLOG 114): the mouthfuls while it drags, the burst, each ring (the 血光 has no fixed multiplier: its lines say how it goes)
-  const fa = s.unleash?.fall; if (fa) { add('pull', fa.pull.mult, Math.floor(fa.pull.time / fa.pull.every + 1e-6)); add('blast', fa.blast.mult); add('ring', fa.rings.mult); }
+  const fa = s.unleash?.fall; if (fa) { add('pull', fa.pull.mult, sipCount(fa)); add('blast', fa.blast.mult); add('ring', fa.rings.mult); }
   // a skill with only one striking part calls it 伤害
   if (out.length === 1 && out[0][0] === 'hits') out[0][0] = 'hit';
   return out;
@@ -175,7 +175,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   // state (bloodStar.lightMult, the fight's function)
   const star = data.awaken?.star;
   if (star) {
-    const shares = Object.values(W.D.skills).filter((o) => !o.awaken && (o.school === 'common' || o.school === data.school)).map((o) => (o.mp > 0 ? o.mp * star.mpToHp : o.hp ?? 0)).filter((f) => f > 0);
+    const shares = Object.values(W.D.skills).filter((o) => !o.awaken && (o.school === 'common' || o.school === data.school)).map((o) => starShare(o, star)).filter((f) => f > 0);
     const lm = [Math.min(...shares), Math.max(...shares)].map((f) => lightMult(star, f)), ld = lm.map((m) => plainDmg(m, type, up));
     parts.push({ part: T.parts.bloodLight, mult: lm[0], n: 1, dmg: ld[0] }, { part: T.parts.bloodLight, mult: lm[1], n: 1, dmg: ld[1] });
     push(fill(T.ranged, { 部分: T.parts.bloodLight, 倍率: lm.map((m) => num(m * 100, 1)), 数字: ld }));

@@ -255,7 +255,7 @@
                "drainHeal": 2, "linkShare": 0.6, "leechMul": 2, "guardShare": 0.5, "rushBleed": true}},
     "unleash": {"name": "血星坠", "abbr": "星坠", "dur": 1.4, "armor": [0, 1.4], "inv": null,
       "fall": {"ahead": 120, "depth": 40,
-               "pull": {"range": 220, "time": 0.6, "every": 0.2, "mult": 0.6, "heal": 0.01, "elite": 0.5, "boss": 0, "stun": 0.3},
+               "pull": {"range": 220, "time": 0.6, "every": 0.2, "mult": 0.6, "heal": 0.01, "elite": 0.5, "boss": 0, "stun": 0.3, "knock": 1},
                "blast": {"t": 0.8, "r": 90, "mult": 6, "knock": 180, "lift": 220, "stun": 0.6},
                "rings": {"share": 0.5, "every": 0.25, "grow": 60, "mult": 1.5, "knock": 160, "stun": 0.4}, "healPer": 0.04}},
     "bot": {"above": 0.4, "near": 200, "crowd": 4, "share": 1, "left": 3}

@@ -33,7 +33,7 @@ const Star = z.object({ mpToHp: num.positive(), light: z.object({ delay: num.min
  * HP for each enemy the burst struck.
  */
 const StarFall = z.object({ ahead: num.min(0), depth: num.positive(),
-  pull: z.object({ range: num.positive(), time: num.positive(), every: num.positive(), mult: num.positive(), heal: prob, elite: prob, boss: prob, stun: num.min(0) }).strict(),
+  pull: z.object({ range: num.positive(), time: num.positive(), every: num.positive(), mult: num.positive(), heal: prob, elite: prob, boss: prob, stun: num.min(0), knock: num.min(0) }).strict(),
   blast: z.object({ t: num.min(0), r: num.positive(), mult: num.positive(), knock: num.min(0), lift: num.min(0), stun: num.min(0) }).strict(),
   rings: z.object({ share: num.positive(), every: num.positive(), grow: num.min(0), mult: num.positive(), knock: num.min(0), stun: num.min(0) }).strict(),
   healPer: prob }).strict()

@@ -51,9 +51,10 @@ export function healHero(h: Hero, v: number): void {
  * of max HP per point. The key, the skill info, the bots and the payment all read it.
  */
 export function hpShare(k: string): number {
-  const s = skillSpec(k), st = starNow(); if (!s) return 0;
-  return st && s.mp > 0 ? s.mp * st.mpToHp : s.hp ?? 0;
+  const s = skillSpec(k); return s ? starShare(s, starNow()) : 0;
 }
+/** The share of max HP skill data `s` takes with 血星's data `st` on (null: off); hpShare and the skill info's 血光 range both read it. */
+export const starShare = (s: { mp: number; hp?: number }, st: { mpToHp: number } | null | undefined): number => (st && s.mp > 0 ? s.mp * st.mpToHp : s.hp ?? 0);
 /** HP skill `k` takes now at the hero's current max HP (0 for none); the key, the info and the payment all read it (BACKLOG 76). */
 export function hpCost(h: Hero, k: string): number {
   const f = hpShare(k); return f ? Math.round(h.maxHp * f) : 0;

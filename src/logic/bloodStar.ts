@@ -123,7 +123,7 @@ function begin(h: Hero, k: SkillKey, f: Fall, big: number): void {
 /** A mouthful: each dragged enemy takes × `pull.mult`; when any was struck, the hero gets `pull.heal` of max HP back. */
 function sip(h: Hero, f: Fall): void {
   let any = false;
-  for (const p of R.pulled) if (!p.m.dead && hitTarget(h, p.m, { mult: f.pull.mult, knock: 1, stun: f.pull.stun }, R.x, R.k)) any = true;
+  for (const p of R.pulled) if (!p.m.dead && hitTarget(h, p.m, { mult: f.pull.mult, knock: f.pull.knock, stun: f.pull.stun }, R.x, R.k)) any = true;
   if (any) healHero(h, h.maxHp * f.pull.heal);
 }
 
@@ -153,11 +153,15 @@ export function starMove(h: Hero, t: number): void {
   const big = rangeK(k);
   if (R.cast !== h.cast) begin(h, k, f, big);
   const P = f.pull, e = Math.min(1, t / P.time), ease = 1 - (1 - e) * (1 - e);
-  for (const p of R.pulled) if (!p.m.dead && p.k > 0) { p.m.x = p.fx + (R.x - p.fx) * p.k * ease; p.m.y = p.fy + (R.y - p.fy) * p.k * ease; p.m.vx = 0; p.m.vy = 0; }
-  const n = Math.floor(P.time / P.every + 1e-6);
+  // the drag holds them on the spot only until the burst: its knock and the rings' then throw them out (review 114)
+  if (!R.blasted) for (const p of R.pulled) if (!p.m.dead && p.k > 0) { p.m.x = p.fx + (R.x - p.fx) * p.k * ease; p.m.y = p.fy + (R.y - p.fy) * p.k * ease; p.m.vx = 0; p.m.vy = 0; }
+  const n = sipCount(f);
   while (R.sips < n && t >= (R.sips + 1) * P.every - 1e-9) { R.sips++; sip(h, f); }
   if (!R.blasted && t >= f.blast.t) blast(h, f, big);
 }
+
+/** How many mouthfuls 血星坠 takes while dragging (the move and the skill info both read it). */
+export const sipCount = (f: { pull: { time: number; every: number } }): number => Math.floor(f.pull.time / f.pull.every + 1e-6);
 
 /** 饮血突进 in 血星 (`rushBleed`): every enemy it passes bleeds (combat.hitTarget asks for each hit landed). */
 export function starHit(t: Mon, key: string): void {

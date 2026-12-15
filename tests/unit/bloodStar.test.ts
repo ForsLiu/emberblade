@@ -263,6 +263,20 @@ describe('血星坠 (the 解放)', () => {
   });
 });
 
+describe('血星坠: after the burst the drag lets go (review 114)', () => {
+  it('a mob dragged to the spot is thrown out by the burst and the rings: farther from the spot at the end of the move than at the burst', () => {
+    const h = hero(), P = h.x + F.ahead;
+    const mob = mon('skeleton', F.ahead + 100);
+    open(); awakeNow()!.store = MAX * 0.6; mob.maxHp = mob.hp = 1e9;
+    start('bloodStar');
+    while (h.mt < F.blast.t) tick(STEP);
+    const atBurst = Math.abs(mob.x - P);
+    expect(atBurst).toBeLessThan(3);
+    while (h.mkey === 'bloodStar') tick(STEP);
+    expect(Math.abs(mob.x - P)).toBeGreaterThan(atBurst + 20);
+  });
+});
+
 describe('血星: costs on the key and in the skill info', () => {
   it('in the state a mana skill shows its HP cost (red) and no mana; outside it as always', () => {
     const h = hero();
