@@ -200,6 +200,9 @@ describe('lit (light)', () => {
     expect(game.talk.map((t) => [t.key, t.ent === W.hero])).toEqual([['d9.lit', false], ['d9.reply', true]]);
     expect(save.flags.rescued.selene).toBe(true);
     expect(game.absorb).toBeFalsy();
+    // no star core holds the room: the door waits until the hero's reply is over
+    run(10, () => game.doorOpen || !game.talk.length); expect(game.doorOpen).toBe(false);
+    run(6, () => game.doorOpen); expect(game.talk.some((t) => t.key.startsWith('d9.'))).toBe(false);
     const x0 = b.x; run(12, () => !!b.remove);
     expect(b.remove).toBe(true); expect(b.x).toBeLessThan(x0);
     expect(runStats().maxLock).toBe(0);

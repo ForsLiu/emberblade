@@ -80,6 +80,9 @@ const talking = (e: Mon): boolean => game.talk.some((b) => b.ent === e);
  * queued or on screen.
  */
 export function afterScene(): boolean {
+  // a lit boss that teaches nothing (赛琳娜, BACKLOG 118): no star core holds the room, so it waits for her lines and the hero's reply
+  const lit = W.ents.find((e) => e.kind === 'boss' && !e.remove && bossOf(e).skill === null && ['kneel', 'lit', 'leave'].includes(e.end));
+  if (lit && (lit.end === 'kneel' || game.talk.some((b) => (bossOf(lit).endLines ?? []).includes(b.key)))) return true;
   const keys = new Set(Object.values(W.D.bosses).flatMap((B) => B.afterLines ?? []));
   if (!keys.size) return false;
   return game.talk.some((b) => keys.has(b.key))
