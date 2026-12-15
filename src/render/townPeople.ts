@@ -5,6 +5,7 @@ import { game } from '../logic/state';
 import { g, px, ell, drawTo } from './gfx';
 import { drawLitPerson } from './props';
 import { drawTownKing } from './king';
+import { drawTownSelene } from './selene';
 
 /** docs/ART.md palette: 围巾红, 黄铜, 星塔蓝, 木褐, 象牙白. */
 const SCARF = '#e8551f', BRASS = '#c9a24a', BRASS_D = '#8a6a2a', TOWER_BLUE = '#3a4a8a', WOOD = '#6b4a2f', IVORY = '#efe3c8';
@@ -117,7 +118,7 @@ function toby(x: number, y: number): void {
 }
 
 /** 奥德里克国王 (M4): on the bench under the beacon tower, keeping the lamp for 玛格 (render/king.ts). */
-const DRAW: Record<string, (x: number, y: number) => void> = { mag, pip, hock, harold, finn, lyra, grin, toby, king: drawTownKing };
+const DRAW: Record<string, (x: number, y: number) => void> = { mag, pip, hock, harold, finn, lyra, grin, toby, king: drawTownKing, selene: drawTownSelene };
 
 /** Draws one of the people drawn here (`id` in DRAW) with the foot at x, y, facing `face`, no shadow; false if there is no drawing. */
 export function drawFolk(id: string, x: number, y: number, face: number): boolean {

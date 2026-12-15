@@ -190,7 +190,7 @@ export const GameDataSchema = z.object({
     clock: withAttacks('drill'), golem: withAttacks('slam', 'rock'),
     bat: withAttacks('bite'), gargoyle: withAttacks('claw', 'horn'), guard: withAttacks('spear', 'shove'),
     construct: withAttacks('orb', 'punch'), echo: withAttacks('rewind'),
-    inquisitor: withAttacks('chain', 'mace'), wraith: withAttacks('claw', 'pool') }),
+    inquisitor: withAttacks('chain', 'mace'), wraith: withAttacks('claw', 'pool'), beetle: withAttacks('ram') }),
   bosses: z.record(z.string(), BossData),
   drops: z.object({ hpPotion: prob, mpPotion: prob, equip: z.object({ mob: EquipDrop, elite: EquipDrop, boss: EquipDrop }) }),
   equipment: z.array(Equip).min(1).refine((a) => !a.length || a.some((e) => e.slot === 'weapon'), '里至少要有一件武器（slot 为 "weapon"）'),

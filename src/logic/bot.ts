@@ -5,7 +5,7 @@ import { captiveWaits, greyStatues, propRules, propSpeaking } from './props';
 import { game, W } from './state';
 import { inp, press, type Action } from './input';
 import { random } from './rng';
-import { heavy, mustBreak, resetWalkBot, walkStep } from './walkBot';
+import { breakAll, heavy, mustBreak, resetWalkBot, walkStep } from './walkBot';
 import { breakable } from './combat';
 import { bossOf } from './rooms';
 import { branchPick, rangedPick, randomSkills, storePick } from './branchBot';
@@ -63,7 +63,7 @@ export function botStep(): void {
   }
   inp.held.atk = true;
   // a wind-up worth interrupting (赛勒斯's 倒转, BACKLOG 109; also a `frees` one, 大工头's 冲压): a heavy hit first
-  if (free && t.kind === 'boss' && breakable(t) && mustBreak(t)) { heavy(h, h.face); return; }
+  if (free && t.kind === 'boss' && breakable(t) && (mustBreak(t) || breakAll(t))) { heavy(h, h.face); return; } // 赛琳娜: every wind-up (BACKLOG 118)
   // with someone still bound, it keeps its interrupt for the wind-up that frees them (BACKLOG 111: interrupting 维克多's
   // 横斩 put the cooldown on, and 处刑斩 came while it ran): no hits into another breakable wind-up meanwhile (only for a
   // `frees` move as long as 处刑斩's, so 大工头's 冲压 and the chapter 1 balance stay as they were)

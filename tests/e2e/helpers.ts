@@ -252,3 +252,14 @@ export async function pickMaster(page: Page, branch: 'blood' | 'rune' | 'saint',
   else await expect.poll(() => page.evaluate(() => !!window.__game.state().gate), { timeout: 30_000 }).toBe(true);
   await page.keyboard.up('ArrowRight');
 }
+
+/** Counts pixels in the strip right under the boss bar, where the old yellow 破韧 bar used to be (bar rect from __game.bossBar, CSS px). */
+export function yellowUnderBossBar(page: Page): Promise<number> {
+  return page.evaluate(() => {
+    const cv = document.getElementById('cv') as HTMLCanvasElement, c = cv.getContext('2d')!, r = cv.getBoundingClientRect(), k = cv.width / r.width;
+    const bar = window.__game.bossBar, u = window.__game.view.css; if (!bar) return -1;
+    const d = c.getImageData(Math.round((bar.x - r.left + u) * k), Math.round((bar.y - r.top + bar.h + u) * k), Math.round((bar.w - 2 * u) * k), Math.round(4 * u * k)).data;
+    let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 230 && d[i + 1] > 190 && d[i + 2] < 90) n++;
+    return n;
+  });
+}

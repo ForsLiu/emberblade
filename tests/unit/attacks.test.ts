@@ -57,7 +57,7 @@ describe('attack data (BACKLOG 19)', () => {
       'clock.drill:melee', 'golem.slam:sweep', 'golem.rock:projectile',
       'bat.bite:melee', 'gargoyle.claw:melee', 'gargoyle.horn:line', 'guard.spear:melee', 'guard.shove:melee',
       'construct.orb:projectile', 'construct.punch:melee', 'echo.rewind:melee',
-      'inquisitor.chain:line', 'inquisitor.mace:melee', 'wraith.claw:sweep', 'wraith.pool:area',
+      'inquisitor.chain:line', 'inquisitor.mace:melee', 'wraith.claw:sweep', 'wraith.pool:area', 'beetle.ram:line',
       'hawk.sweep:sweep', 'hawk.thrust:melee', 'hawk.spin:sweep', 'hawk.fog:area',
       'buck.maul:sweep', 'buck.keg:projectile', 'buck.bigkeg:screen', 'buck.kegs3:projectile',
       'harold.punch:melee', 'harold.beam:line', 'harold.bars:area', 'harold.ring:screen',
@@ -66,13 +66,14 @@ describe('attack data (BACKLOG 19)', () => {
       'reynard.shove:melee', 'reynard.charge:line', 'reynard.lamp:line', 'reynard.wall:line',
       'cyrus.orb:projectile', 'cyrus.hands:area', 'cyrus.rewind:self', 'cyrus.ring:screen',
       'victor.cleave:sweep', 'victor.chain:line', 'victor.execute:screen', 'victor.dive:line', 'victor.burst:screen',
+      'selene.thrust:melee', 'selene.wing:sweep', 'selene.charge:line', 'selene.breath:line', 'selene.dive:area',
       'dojo.mob:melee', 'dojo.elite:melee', 'dojo.boss:sweep',
     ]);
   });
 
   it('every boss move has an executor (logic/boss.ts EXEC) and each dungeon names a boss in data/bosses.json', () => {
     for (const [id, name, a] of bossMoves()) expect(EXEC[a.do], `${id}.${name}: do ${a.do}`).toBeDefined();
-    expect(DEFAULT_DATA.dungeons.map((d) => d.boss)).toEqual(['hawk', 'buck', 'harold', 'foreman', 'baul', 'reynard', 'cyrus', 'victor']);
+    expect(DEFAULT_DATA.dungeons.map((d) => d.boss)).toEqual(['hawk', 'buck', 'harold', 'foreman', 'baul', 'reynard', 'cyrus', 'victor', 'selene']);
   });
 
   it('slowed (BACKLOG 45; the most layers short of freezing, BACKLOG 86) wind-ups only get longer and stay above the PILLARS minimum, on small monsters, elites and bosses', () => {
@@ -361,8 +362,9 @@ describe('marks: ground spots (BACKLOG 28)', () => {
 
 /** The card of boss `name` in docs/ART.md 首领: from its bold name line to the next bold name or heading. */
 function card(art: string, name: string): string {
-  const i = art.indexOf(`**${name}**`); if (i < 0) return '';
-  const rest = art.slice(i + name.length + 4), end = rest.search(/\n\*\*[^*\n]+\*\*（|\n## /);
+  // the card's title may put a title before the name (**守阶人赛琳娜**, BACKLOG 118)
+  const m = new RegExp(`\\*\\*[^*\\n]{0,6}${name}\\*\\*`).exec(art); if (!m) return '';
+  const rest = art.slice(m.index + m[0].length), end = rest.search(/\n\*\*[^*\n]+\*\*（|\n## /);
   return end < 0 ? rest : rest.slice(0, end);
 }
 /** What breaks docs/ART.md 首领's rule for a boss drawn from its card: parts on the card, attack boxes no longer than the part. */
@@ -400,7 +402,7 @@ describe('boss moves match their art card (BACKLOG 22)', () => {
 
 describe('boss card rules (SPEC M2 验收·首领数据, BACKLOG 39)', () => {
   // 老霍克, 巴克 and 哈罗德 at least four moves, 大工头 and 鲍尔 at least three; each with one rage move and at least one sig
-  const MIN_MOVES: Record<string, number> = { hawk: 4, buck: 4, harold: 4, foreman: 3, baul: 3, reynard: 4, cyrus: 4, victor: 5 };
+  const MIN_MOVES: Record<string, number> = { hawk: 4, buck: 4, harold: 4, foreman: 3, baul: 3, reynard: 4, cyrus: 4, victor: 5, selene: 5 };
   /** Rage-only moves: one each, 维克多 two (夜罚者's 夜翼俯冲 and 罪匣开, SPEC M4 7.). */
   const RAGE_MOVES: Record<string, number> = { victor: 2 };
 

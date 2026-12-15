@@ -1,4 +1,4 @@
-// Monster AI (slime, skeleton, imp; bandits and wolves in ./bandits, 失控发条兵 and 星骸魔像 in ./clockGolem, 夜蝠, 石像鬼 and 晨曦卫兵 in ./mobs4, 星塔傀儡 and 时之残影 in ./mobs5, 审判官 and 夜魇 in ./mobs6, bosses in ./boss), shared monster states and crowd separation.
+// Monster AI (slime, skeleton, imp; bandits and wolves in ./bandits, 失控发条兵 and 星骸魔像 in ./clockGolem, 夜蝠, 石像鬼 and 晨曦卫兵 in ./mobs4, 星塔傀儡 and 时之残影 in ./mobs5, 审判官 and 夜魇 in ./mobs6, 晶甲虫 in ./beetle, bosses in ./boss), shared monster states and crowd separation.
 import { G, LAMP_ORANGE, type MobKind, type MonKind } from './consts';
 import { updateProp } from './props';
 import { W, sfx } from './state';
@@ -10,6 +10,7 @@ import { clock, golem, scatterGears } from './clockGolem';
 import { bat, gargoyle, guard } from './mobs4';
 import { construct, echo } from './mobs5';
 import { inquisitor, wraith } from './mobs6';
+import { beetle, dazed } from './beetle';
 import { smashBomb, throwBomb } from './projectiles';
 import { bossAI, pushBack } from './boss';
 import { trackHp } from './rewind';
@@ -66,7 +67,7 @@ const AI: Record<MonKind, (e: Mon, dt: number) => void> = {
     else if (e.state === 'smash') { e.vx = 0; e.vy = 0; if (!e.hitDone && e.st >= S.wind) { e.hitDone = true; smashBomb(e, S); } if (e.st > S.wind + S.recover) { go(e, 'idle'); e.cd = cdOf(S); } }
     else go(e, 'idle');
   },
-  bandit, gunner, wolf, clock, golem, bat, gargoyle, guard, construct, echo, inquisitor, wraith,
+  bandit, gunner, wolf, clock, golem, bat, gargoyle, guard, construct, echo, inquisitor, wraith, beetle,
   boss: bossAI,
   /** The training post (BACKLOG 24) stands still and never hits back. */
   dummy() {},
@@ -83,6 +84,7 @@ export function updateMon(e: Mon, dt: number): void {
   const k = aiK(e), kdt = dt * k;
   e.anim += kdt; e.st += kdt; if (e.flash > 0) e.flash -= dt; if (e.inv > 0 && e.inv < 90) e.inv -= dt; if (e.cd > 0) e.cd -= kdt;
   if (e.brkCd > 0) e.brkCd -= dt;
+  if (e.daze) e.daze = Math.max(0, e.daze - dt); // 晶甲虫's daze runs in real time, through its hit reactions too (BACKLOG 118)
   if (e.kind === 'post') { if (k > 0) updatePost(e, kdt); else { e.vx = 0; e.vy = 0; } return; } // a 修炼场 post runs its own states (BACKLOG 41)
   if (e.kind === 'boss') { pushBack(e, dt); if (!e.dead) trackHp(e, dt); }
   switch (e.state) {
@@ -102,6 +104,7 @@ export function updateMon(e: Mon, dt: number): void {
       if (isLiving(e)) { updateYield(e); return; }
       e.vx *= 0.9; e.vy = 0; if (e.z <= 0 && e.st > 0.75) { if (e.kind === 'clock') scatterGears(e); else dissolve(e); e.remove = true; } return;
   }
+  if (dazed(e)) { e.vx = 0; e.vy = 0; if (e.state !== 'idle') go(e, 'idle'); return; } // 晶甲虫's broken crystal (BACKLOG 118): stands dazed, takes hits
   if (!hero || hero.dead) { e.vx *= 0.8; e.vy = 0; return; }
   if (k <= 0) { e.vx = 0; e.vy = 0; return; } // frozen or bound: stands still, does not act
   // 修炼场 放怪 with 行动 off (BACKLOG 55): stands and takes hits, never walks or attacks; a move under way when it was

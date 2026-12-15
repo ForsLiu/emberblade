@@ -18,6 +18,8 @@ import { collectErrors, departTo, newMobilePage, openGame, press, SHOTS, VIEWPOR
 //    skill; back in 落星镇 玛格 is back under the beacon and the king (when lit) sits on the bench by it.
 // 4. 镜湖 (BACKLOG 113): below Lv35, 审判庭地牢 once more by the real buttons; then the real 镜湖 button: real keys strike
 //    奥娜, catch her light with a 完美格挡 and press the 觉醒技 (tests/e2e/lakeHand.ts); out on the right to 落星镇 (town.awake).
+// 5. 星阶 (BACKLOG 118): the real buttons; the bot waits for 赛琳娜's interrupts and lights her (d9.guard, d9.lit, d9.reply,
+//    rescued.selene, no star core, maxLock 0); back in 落星镇 she stands at the gate, her dragon asleep at her feet (town.d9).
 const FIXTURE = JSON.parse(fs.readFileSync('tests/fixtures/ch1end.json', 'utf8'));
 // SPEC M4 验收: desktop 灵阵师, landscape 剑圣, portrait 血刃 (the other way round from M3.6)
 const SKILL = { blood: 'bloodRush', rune: 'requiem', saint: 'rift' } as const;
@@ -48,7 +50,7 @@ const recordLines = (page: Page) => page.evaluate(() => {
 const lines = (page: Page) => page.evaluate(() => (window as unknown as { __lines: string[] }).__lines);
 
 for (const [tag, vp, mobile, branch, strike] of [['d', VIEWPORTS.desktop, false, 'rune', false], ['l', VIEWPORTS.landscape, true, 'saint', true], ['p', VIEWPORTS.portrait, true, 'blood', false]] as const) {
-  test(`${tag}: chapter 2 from the 第一章结尾 save — 王道关, 星塔, 审判庭地牢, 镜湖 (${branch}, ${strike ? 'strikes' : 'holds back at'} the hand)`, async ({ browser }) => {
+  test(`${tag}: chapter 2 from the 第一章结尾 save — 王道关, 星塔, 审判庭地牢, 镜湖, 星阶 (${branch}, ${strike ? 'strikes' : 'holds back at'} the hand)`, async ({ browser }) => {
     test.setTimeout(900_000);
     const { ctx, page } = mobile ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
     const errors = collectErrors(page, `${tag} `);
@@ -213,6 +215,26 @@ for (const [tag, vp, mobile, branch, strike] of [['d', VIEWPORTS.desktop, false,
     expect(await page.evaluate(() => window.__game.bar())).toEqual(expect.arrayContaining(['guard', AWAKE[branch]]));
     await expect(page.locator('#bLake')).toBeHidden();
     await expect.poll(async () => (await st(page)).town?.guide.key).toBe('town.awake');
+
+    // 5. 星阶 (BACKLOG 118): awakened, the real buttons; the bot waits for each interrupt and lights 赛琳娜 (no star core)
+    await departTo(page, 8, mobile);
+    expect((await st(page)).dungeon).toBe(8);
+    await page.evaluate(() => window.__game.auto(true, { style: 'fast', story: true }));
+    await expect.poll(async () => (await st(page)).mode, { timeout: 360_000, intervals: [500] }).toBe('result');
+    await page.evaluate(() => window.__game.auto(false));
+    await page.screenshot({ path: `${SHOTS}/${tag}_full2_stairs_result.png` });
+    const s5 = await page.evaluate(() => window.__game.stats()), save5 = await page.evaluate(() => window.__game.save);
+    expect(save5.cleared).toBe(9);
+    expect(save5.flags.rescued.selene).toBe(true);
+    expect(s5.maxLock, `星阶 maxLock ${s5.maxLock}`).toBe(0);
+    const said5 = await lines(page);
+    for (const k of ['d9.guard', 'd9.lit', 'd9.reply']) expect(said5, k).toContain(k);
+    await press(page, '#rNext', mobile);
+    await expect(page.locator('#ovTown')).toHaveClass(/show/);
+    await expect.poll(async () => (await st(page)).town?.guide.key).toBe('town.d9');
+    expect(((await st(page)).town?.people ?? []).map((p: { id: string }) => p.id)).toContain('selene');
+    expect((await st(page)).town?.dragon).toBe(true);
+    await page.screenshot({ path: `${SHOTS}/${tag}_full2_stairs_town.png` });
     expect(errors).toEqual([]);
     await ctx.close();
   });

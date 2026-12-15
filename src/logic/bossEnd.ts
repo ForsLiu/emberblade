@@ -80,6 +80,9 @@ const talking = (e: Mon): boolean => game.talk.some((b) => b.ent === e);
  * queued or on screen.
  */
 export function afterScene(): boolean {
+  // a lit boss that teaches nothing (赛琳娜, BACKLOG 118): no star core holds the room, so it waits for her lines and the hero's reply
+  const lit = W.ents.find((e) => e.kind === 'boss' && !e.remove && bossOf(e).skill === null && ['kneel', 'lit', 'leave'].includes(e.end));
+  if (lit && (lit.end === 'kneel' || game.talk.some((b) => (bossOf(lit).endLines ?? []).includes(b.key)))) return true;
   const keys = new Set(Object.values(W.D.bosses).flatMap((B) => B.afterLines ?? []));
   if (!keys.size) return false;
   return game.talk.some((b) => keys.has(b.key))
@@ -96,9 +99,9 @@ export function updateFallen(e: Mon, dt: number, make: (x: number, y: number) =>
       // a machine whose pilot climbed out stays where it fell (BACKLOG 33)
       if (bossOf(e).pilot) return;
       // it gets up once its lines are said and the star core is in the hero
-      if (e.st >= P.light && !game.absorb && !game.talk.some((b) => b.ent === e)) { e.end = 'leave'; e.st = 0; e.face = 1; }
+      if (e.st >= P.light && !game.absorb && !game.talk.some((b) => b.ent === e)) { e.end = 'leave'; e.st = 0; e.face = bossOf(e).leave ?? 1; }
       return;
-    case 'leave': e.x += P.walk * dt; if (e.x > ROOM.w + e.w) e.remove = true; return;
+    case 'leave': e.x += e.face * P.walk * dt; if (e.x > ROOM.w + e.w || e.x < -e.w) e.remove = true; return; // 赛琳娜 walks out left (BACKLOG 118)
     // a yielding boss gets up once its lines are said and runs right, out of the room; it is gone once off screen and done talking
     case 'yield': if (e.z <= 0 && e.st >= P.yieldKneel && !talking(e)) { e.end = 'flee'; e.st = 0; e.face = 1; sayAll(e, bossOf(e).fleeLines); } return;
     case 'flee': e.x += P.flee * dt; if (e.x > ROOM.w + e.w && !talking(e)) { e.remove = true; leftBehind(e, make); } return;

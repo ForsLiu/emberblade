@@ -1,22 +1,10 @@
 import { test, expect, type Page } from '@playwright/test';
 import { collectErrors, newMobilePage, openGame, press, SHOTS, VIEWPORTS } from './helpers';
 
-// BACKLOG 104 (SPEC M4 2.): after 第一章结尾 the dungeon list has two groups, each under its heading. The chapter 2
-// dungeons come with their own tasks, so the test stores edited game data (the way 修改数据 does) with 王道关 (needs a
-// master) and 星阶 (needs 觉醒), copies of 黄铜大厅. Saves: 第一章结尾 without a master, with one, and after 王道关.
-const DATA_KEY = 'ember-trial-data';
-
-async function ch2Data(page: Page): Promise<void> {
-  await page.evaluate((key) => {
-    const D = window.__game.D, hall = D.dungeons[4];
-    const copy = (name: string, boss: string, lv: number, need: object) => ({ ...JSON.parse(JSON.stringify(hall)), name, boss, lv, chapter: 2, need, props: undefined, cage: undefined });
-    const boss = (name: string, skill: unknown) => ({ ...JSON.parse(JSON.stringify(D.bosses.baul)), name, skill, rescues: null, seat: undefined });
-    localStorage.setItem(key, JSON.stringify({
-      dungeons: [...D.dungeons.filter((d: { chapter: number }) => d.chapter === 1), copy('王道关', 'reynard', 20, { ch1End: true, branch: true }), copy('星阶', 'selene', 35, { awakened: true })],
-      bosses: { reynard: boss('雷纳德', { blood: 'bloodRush', rune: 'requiem', saint: 'rift' }), selene: boss('赛琳娜', null) },
-    }));
-  }, DATA_KEY);
-}
+// BACKLOG 104 (SPEC M4 2.): after 第一章结尾 the dungeon list has two groups, each under its heading. 王道关 (needs a
+// master) and 星阶 (needs 觉醒) are the real dungeons since BACKLOG 107 and 118 (until then the test stored edited data
+// with copies of 黄铜大厅). Saves: 第一章结尾 without a master, with one, and later on.
+const STAIRS = 8;
 
 /** Puts the save at 第一章结尾 (`o` on top), goes to 落星镇 and opens 出发. */
 async function select(page: Page, o: object, tap: boolean): Promise<void> {
@@ -32,9 +20,7 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORT
     const { ctx, page } = mobile ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
     const errors = collectErrors(page, `${tag} `);
     await openGame(page);
-    await ch2Data(page);
-    await openGame(page); // the stored data is read on start
-    expect(await page.evaluate(() => window.__game.D.dungeons.map((d: { chapter: number }) => d.chapter))).toEqual([1, 1, 1, 1, 1, 2, 2]);
+    expect(await page.evaluate(() => window.__game.D.dungeons.map((d: { chapter: number }) => d.chapter))).toEqual([1, 1, 1, 1, 1, 2, 2, 2, 2]);
 
     // before 第一章结尾 there is one list, no headings, no chapter 2
     await select(page, { finished: false }, mobile);
@@ -45,10 +31,10 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORT
     // 第一章结尾, no master: two headings; 王道关 says 先去训练场拜师。 (not the level), 星阶 未解锁
     await select(page, { branch: null }, mobile);
     await expect(page.locator('#dgList .dgGroup')).toHaveText(['第一章《落星边境》', '第二章《冬至》']);
-    await expect(page.locator('#dgList button')).toHaveCount(7);
+    await expect(page.locator('#dgList button')).toHaveCount(9);
     await expect(page.locator('#dgList button[data-dg="5"]')).toBeDisabled();
     expect(await lockOf(page, 5)).toBe('先去训练场拜师。');
-    expect(await lockOf(page, 6)).toBe('未解锁');
+    expect(await lockOf(page, STAIRS)).toBe('未解锁');
     expect(await page.evaluate(() => window.__game.state().chapter)).toBe(2);
     await page.screenshot({ path: `${SHOTS}/${tag}_104_select_nomaster.png` });
     await press(page, '#ovSelect button[data-act="town"]', mobile);
@@ -58,8 +44,8 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORT
     await expect(page.locator('#dgList button[data-dg="5"]')).toBeEnabled();
     await expect(page.locator('#dgList button[data-dg="5"]')).toHaveClass(/pri/);
     await press(page, '#ovSelect button[data-act="town"]', mobile);
-    await select(page, { cleared: 6, lv: 25 }, mobile);
-    expect(await lockOf(page, 6)).toBe('先去镜湖。');
+    await select(page, { cleared: STAIRS, lv: 25 }, mobile);
+    expect(await lockOf(page, STAIRS)).toBe('先去镜湖。');
     await page.screenshot({ path: `${SHOTS}/${tag}_104_select_lake.png` });
     // the taller list (two headings) stays clear of the corner buttons (pause, sound, full screen)
     const panel = (await page.locator('#ovSelect .panel').boundingBox())!;
