@@ -131,6 +131,9 @@ function attack(h: Hero, t: Mon): void {
 /** A wind-up the bots always try to interrupt: one that lets a captive go (`frees`) or 赛勒斯's 倒转 (BACKLOG 109). */
 export const mustBreak = (b: Mon): boolean => { const A = bossMove(b); return !!A?.frees || A?.do === 'rewind'; };
 
+/** A boss stunned long by an interrupt (赛琳娜, BACKLOG 118): the bots try to interrupt each of its wind-ups in reach, then strike through the stun. */
+export const breakAll = (b: Mon): boolean => b.kind === 'boss' && bossOf(b).brkStun >= walkCfg.breakStun;
+
 /** A heavy hit now: 挑天斩 or 坠星斩 when ready and on the bar, otherwise keep the chain going to 重劈. */
 export function heavy(h: Hero, dir: number): void {
   const sk = W.D.skills, ok = (k: 'rise' | 'meteor'): boolean => !!sk[k] && knows(k) && inBar(k) && (h.cds[k] ?? 0) <= 0 && h.mp >= mpCost(k);
@@ -190,7 +193,7 @@ function fightBoss(h: Hero, b: Mon, story: boolean): void {
     // a wind-up that lets a captive go when interrupted (大工头's 冲压, BACKLOG 33) is always tried, like a player who knows;
     // others by chance (BACKLOG 83: fullrun's extra trips to free 芬恩 and 莉拉 pushed the level over its range)
     // 赛勒斯's 倒转 (BACKLOG 109) is always tried too: left alone it winds back his wounds
-    if (mem.wind !== b || b.st < mem.windSt) { mem.wind = b; mem.tryBreak = mustBreak(b) || bossOf(b).brkStun >= walkCfg.breakStun || (random() < walkCfg.interrupt && !spare); }
+    if (mem.wind !== b || b.st < mem.windSt) { mem.wind = b; mem.tryBreak = mustBreak(b) || breakAll(b) || (random() < walkCfg.interrupt && !spare); }
     mem.windSt = b.st;
     const inReach = adx < REACH + 8 && Math.abs(dy) < DEPTH + 4;
     if (inReach && breakable(b) && mem.tryBreak) { heavy(h, dir); return; }
