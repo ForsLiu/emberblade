@@ -102,7 +102,7 @@
   "beetle": {
     "name": "晶甲虫", "hp": 90, "atk": 16, "speed": 40, "gold": [12, 20], "spawnInv": 0.6, "getupInv": 0.4, "gap": 60, "body": [22, 14], "km": 0.7, "lm": 0.9, "crystal": { "stun": 1.5 },
     "attacks": {
-      "ram": { "kind": "line", "wind": 0.8, "recover": 0.9, "minReach": 50, "reach": 110, "depth": 10, "half": 7, "speed": 300, "cd": [2.2, 3.2], "hit": { "mult": 1.0, "knock": 140, "stun": 0.45 } }
+      "ram": { "kind": "line", "wind": 0.8, "recover": 0.9, "minReach": 0, "reach": 110, "depth": 10, "half": 7, "speed": 300, "cd": [2.2, 3.2], "hit": { "mult": 1.0, "knock": 140, "stun": 0.45 } }
     }
   }
 }

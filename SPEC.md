@@ -1517,7 +1517,7 @@ BACKLOG 53 平衡后，分支的数值以 `data/branches.json` 为准（下面�
 | | | | 短锤（短锤） | 近身单体 | 0.45 | 0–38，纵深 12 | 1.0，120 | 无 |
 | 夜魇（`wraith`，精英） | 30×44 | 520 / 24 / 34 | 影爪（影爪） | 近身大范围 | 0.7 | 0–64，纵深 20 | 1.2，150 | 前摇和出手霸体 |
 | | | | 墨潭（地上冒出的墨） | 远程落点 | 0.6 + 0.9 | 主角脚下，半径 30 | 1.0，100 | 前摇霸体 |
-| 晶甲虫（`beetle`） | 22×14 | 90 / 16 / 40 | 冲撞（甲壳） | 远程直线 | 0.8（地上瞄准带） | 冲 110，纵深 10 | 1.0，140 | 无；结晶被重击打中晕 1.5 秒（一次） |
+| 晶甲虫（`beetle`） | 22×14 | 90 / 16 / 40 | 冲撞（甲壳） | 远程直线 | 0.8（地上瞄准带） | 冲 110（贴身也冲，BACKLOG 118 审查），纵深 10 | 1.0，140 | 无；结晶被重击打中晕 1.5 秒（一次） |
 
 **首领**（`card: true`；`part` 是 `ART.md` 这张卡上出现过的词，`parts` 写画出来的长度，近身判定框不超过它）
 
@@ -1612,7 +1612,7 @@ BACKLOG 53 平衡后，分支的数值以 `data/branches.json` 为准（下面�
                   "attacks": { "claw": { "kind": "sweep", "wind": 0.7, "hitAt": 0.05, "active": 0.22, "recover": 0.8, "reach": 64, "depth": 20, "box": [4, 64, 20, 0, 44], "cd": [1.6, 2.4], "hit": { "mult": 1.2, "knock": 150, "lift": 160, "stun": 0.5 } },
                                "pool": { "kind": "area", "wind": 0.6, "delay": 0.9, "active": 0.2, "recover": 0.6, "minReach": 60, "reach": 260, "radius": 30, "hitDepth": 12, "top": 20, "cd": [2.6, 3.4], "hit": { "mult": 1.0, "knock": 100, "stun": 0.45 } } } },
   "beetle":     { "name": "晶甲虫", "hp": 90, "atk": 16, "speed": 40, "gold": [12, 20], "spawnInv": 0.6, "getupInv": 0.4, "gap": 60, "body": [22, 14], "km": 0.7, "lm": 0.9, "crystal": { "stun": 1.5 },
-                  "attacks": { "ram": { "kind": "line", "wind": 0.8, "recover": 0.9, "minReach": 50, "reach": 110, "depth": 10, "half": 7, "speed": 300, "cd": [2.2, 3.2], "hit": { "mult": 1.0, "knock": 140, "stun": 0.45 } } } }
+                  "attacks": { "ram": { "kind": "line", "wind": 0.8, "recover": 0.9, "minReach": 0, "reach": 110, "depth": 10, "half": 7, "speed": 300, "cd": [2.2, 3.2], "hit": { "mult": 1.0, "knock": 140, "stun": 0.45 } } } }
 }
 ```
 

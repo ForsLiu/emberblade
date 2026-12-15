@@ -2,7 +2,7 @@
 // `minReach` to `reach` away and lined up in depth it lowers its head and rams along an aim band drawn on the floor from
 // the start of the wind-up (the same run as 石像鬼's horn charge, logic/mobs4.ts). The first heavy hit that lands breaks
 // its crystal: the beetle is dazed `crystal.stun` s (it still takes hits, can be launched and knocked down, but does not
-// act); once per beetle. It never backs off: too close to ram, it just faces the hero.
+// act); once per beetle. It never backs off: a hero right up against it gets rammed too (`minReach` 0, BACKLOG 118 review).
 import { W, sfx } from './state';
 import { rnd } from './util';
 import { burst } from './fx';
@@ -19,7 +19,8 @@ export function beetle(e: Mon, dt: number): void {
   if (e.state === 'idle' || e.state === 'walk') {
     e.face = dx >= 0 ? 1 : -1;
     if (e.cd <= 0 && adx >= (R.minReach ?? 0) && adx < (R.reach ?? 0) && Math.abs(dy) < (R.depth ?? 0)) { go(e, 'wind'); e.mv = 'ram'; e.cdir = e.face; e.cx = e.x; e.vx = 0; e.vy = 0; }
-    else if (adx < (R.minReach ?? 0)) { e.vx = 0; e.vy = Math.abs(dy) > (R.depth ?? 0) - 2 ? Math.sign(dy) * M.speed * 0.5 : 0; e.state = e.vy ? 'walk' : 'idle'; }
+    // close up and out of its row: it lines up in depth (never backs off), then rams from where it stands
+    else if (adx < (R.reach ?? 0)) { e.vx = 0; e.vy = Math.abs(dy) > (R.depth ?? 0) - 2 ? Math.sign(dy) * M.speed * 0.5 : 0; e.state = e.vy ? 'walk' : 'idle'; }
     else { approach(e, M.gap ?? 0, M.speed); e.state = (e.vx || e.vy) ? 'walk' : 'idle'; }
   } else hornStates(e, R, dt);
 }

@@ -15,7 +15,7 @@ import { rooms } from '../../src/logic/rooms';
 import { go, hitTarget, makeMon } from '../../src/logic/combat';
 import { bossWarning } from '../../src/logic/boss';
 import { statusOf } from '../../src/logic/status';
-import { fixSeed } from '../../src/logic/rng';
+import { fixSeed, overrideRandom } from '../../src/logic/rng';
 import { runStats } from '../../src/logic/stats';
 import { setBot } from '../../src/logic/bot';
 import { townView, guideKey } from '../../src/logic/town';
@@ -107,10 +107,12 @@ describe('晶甲虫 (beetle)', () => {
       expect(h.hp < hp0, `dy ${dy}`).toBe(hit);
     }
   });
-  it('too close to ram, it stands its ground (never backs off)', () => {
-    const e = beetle(400, 222), h = W.hero!; h.x = 380; h.y = 222; e.cd = 0;
-    const x0 = e.x; run(1.5, () => { h.x = e.x - 20; h.y = e.y; });
-    expect(e.x).toBeCloseTo(x0, 0); expect(e.mv).not.toBe('ram');
+  it('right up against the hero it still rams (`minReach` 0) and never backs off', () => {
+    const e = beetle(400, 222), h = W.hero!; h.x = 388; h.y = 222; e.cd = 0;
+    const x0 = e.x, hp0 = h.hp; let back = false;
+    run(2.5, () => { if (e.face * (e.x - x0) < -0.5) back = true; return e.state === 'recover'; });
+    expect(back).toBe(false); expect(h.hp).toBeLessThan(hp0);
+    expect(runStats().dmgTaken).toBeGreaterThan(0);
   });
   it('the first heavy hit breaks the crystal: dazed 1.5 s, no moves; a second heavy hit does not daze it again; light hits never break it', () => {
     const e = beetle(400, 222), h = W.hero!; h.x = 300; h.y = 222; e.hp = e.maxHp = 1e6;
@@ -152,6 +154,37 @@ describe('突刺 → 翼扫 (next)', () => {
     start(c, 'thrust'); hitTarget(W.hero!, c, heavyHit(), W.hero!.x);
     expect(c.state).toBe('interrupted');
     run(2.1); expect(c.mv === 'wing' && c.state === 'wind').toBe(false);
+  });
+});
+
+describe('light hits do not lock her (flinchCd 0, playtest 118)', () => {
+  /** The hero 36 px off, a light hit every 0.25 s (about a real chain's pace); seconds until she starts a move. */
+  function firstMove(flinchCd: number | undefined): number {
+    const b = selene(), h = W.hero!; h.x = b.x - 36; h.y = b.y; b.hp = b.maxHp = 1e6; b.cd = 0.3; game.god = true;
+    if (flinchCd === undefined) delete (W.D.bosses.selene as { flinchCd?: number }).flinchCd; else W.D.bosses.selene.flinchCd = flinchCd;
+    let t = 0;
+    while (t < 6 && b.state !== 'wind') { if (Math.round(t / STEP) % 15 === 0) strike(b); tick(STEP); t += STEP; h.x = b.x - 36; h.y = b.y; }
+    return t;
+  }
+  it('pelted with light hits up close she still starts a move within 1 s; with the old 0.5 s floor she does not', () => {
+    expect(firstMove(0)).toBeLessThan(1);
+    expect(firstMove(0.5)).toBeGreaterThan(1);
+  });
+  it('a boss without flinchCd keeps the 0.5 s cooldown after a flinch', () => {
+    fresh(); resetRun(); game.wave = 99;
+    const b = makeMon('boss', 500, 222, 'victor'); b.state = 'idle'; b.cd = 0; b.inv = 0; W.ents.push(b); game.boss = b;
+    expect(W.D.bosses.victor.flinchCd).toBeUndefined();
+    W.hero!.x = 460; W.hero!.y = 222; hitTarget(W.hero!, b, { mult: 0.01 }, W.hero!.x);
+    expect(b.state).toBe('flinch'); expect(b.cd).toBe(0.5);
+  });
+  it('at 40 px 龙息 can be picked (minReach 30), not only 突刺 and 翼扫', () => {
+    expect(S().attacks.breath.minReach).toBe(30);
+    const seen = new Set<string>();
+    for (let i = 0; i < 40; i++) {
+      const b = selene(); const h = W.hero!; h.x = b.x - 40; h.y = b.y; b.cd = 0;
+      overrideRandom(() => (i + 0.5) / 40); tick(STEP); overrideRandom(null); seen.add(b.state + ':' + b.mv);
+    }
+    expect([...seen]).toContain('wind:breath');
   });
 });
 
