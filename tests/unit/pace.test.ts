@@ -274,4 +274,33 @@ describe('very fast: speeds and range +300 % and +1000 % for 60 s, every branch'
       }
     });
   }
+  // SPEC M4 验收“三速、范围、伤害的上限” (BACKLOG 121): each branch's `seqAwake` (open the 觉醒技, a round in its state, the
+  // 解放) at `seqAwakeLv`, as `npm run balance -- dojo` plays it
+  const awakeSeq = (b: BranchId): string[] => (W.D.dojo.seqAwake as Record<string, string>)[b].split(',').map((x) => x.trim());
+  function awakeBot(b: BranchId, all: number): DojoStats {
+    fresh(b, { aspd: all, cspd: all, ms: all, range: all, crit: -10 }); setHeroSw({ noCd: true, infMp: true });
+    setHeroLv(W.D.dojo.seqAwakeLv);
+    let out: DojoStats | null = null;
+    startRun({ seq: awakeSeq(b), seconds: 60, post: 'boss' }, (s) => { out = s; });
+    for (let i = 0; i < 60 * 6 * 60 && !out; i++) tick(STEP);
+    expect(out).not.toBeNull();
+    return out!;
+  }
+  for (const b of ['blood', 'rune', 'saint'] as const) {
+    it(`${b} seqAwake: no errors, as many hits per cast, the numbers add up`, () => {
+      const base = awakeBot(b, 0);
+      const k = awakeSeq(b).find((x) => W.D.skills[x as SkillKey]?.awaken);
+      expect(k, `${b}: the sequence has its 觉醒技`).toBeTruthy();
+      expect(base.moves[k!]?.dmg ?? 0, `${b}: ${k} dealt damage`).toBeGreaterThan(0);
+      for (const all of [3, 10]) {
+        const s = awakeBot(b, all);
+        expect(s.total).toBe(Object.values(s.moves).reduce((a, m) => a + m.dmg, 0));
+        for (const [key, m] of Object.entries(base.moves)) expect(s.moves[key]?.hits ?? 0, `${b}: ${key} at +${all * 100}%`).toBeGreaterThanOrEqual(m.hits);
+        expect(s.total).toBeGreaterThan(base.total);
+        // no `skipped` check here: faster, the sequence comes round again inside one state, and a 觉醒技 pressed after its
+        // 解放 is skipped by design (dojoRun / awake.awakePress); the hits per move above cover every other step
+        expect(s.direct.hits).toBe(Object.values(s.moves).reduce((a, m) => a + m.hits, 0));
+      }
+    });
+  }
 });

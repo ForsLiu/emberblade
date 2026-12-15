@@ -9,7 +9,7 @@ import { clone, DEFAULT_DATA, type BranchId, type SkillKey } from '../../src/log
 import { game, W, save, newSave, hooks } from '../../src/logic/state';
 import { inp, keys, press } from '../../src/logic/input';
 import { startDojo, tick } from '../../src/logic/flow';
-import { hitTarget } from '../../src/logic/combat';
+import { hitTarget, makeMon } from '../../src/logic/combat';
 import { fixSeed, overrideRandom } from '../../src/logic/rng';
 import { endDojo, resetDojo, setAttrs, setHeroLv, setHeroSw } from '../../src/logic/dojo';
 import { barName, setBranch } from '../../src/logic/branch';
@@ -101,6 +101,10 @@ for (const [label, attrs] of [['at base speed', {}], ['at +50 % attack and cast 
         while (h.mt < s.unleash!.dur / 2) tick(STEP);
         r = struck(); expect(r).toEqual({ st: 'armor', landed: true, broke: false });
         while (h.mkey === k) tick(STEP);
+        // after the 解放 is over (BACKLOG 121): nothing, a hit lands and staggers
+        run(0.05); expect(statusOf(h)).toBeNull();
+        r = struck(); expect(r).toMatchObject({ st: null, landed: true });
+        h.state = 'idle'; h.move = null; h.mkey = null;
         // the state was not cut short: its seconds kept running from where they were
         const spent = before - awakeInfo()!.left; expect(spent).toBeGreaterThan(0); expect(awakeInfo()!.left).toBeGreaterThan(0);
         // a second 解放: nothing at all (no move, no note)
@@ -116,6 +120,29 @@ for (const [label, attrs] of [['at base speed', {}], ['at +50 % attack and cast 
     }
   });
 }
+
+describe('after the 解放 the reactions go on (SPEC M4 验收“觉醒”: 解放以后反应照有, BACKLOG 121)', () => {
+  for (const [b, k] of Object.entries(AWAKE) as [BranchId, SkillKey][]) {
+    it(`${k}: after 解放, the branch's skills still react in the state`, () => {
+      fresh(b); const h = hero();
+      const post = makeMon('skeleton', h.x + 40, h.y); post.maxHp = post.hp = 1e9; post.cd = 99; W.ents.push(post);
+      press(k); tick(STEP); while (h.mkey === k) tick(STEP);
+      h.state = 'idle'; h.move = null; h.mkey = null;
+      press(k); tick(STEP); expect(awakeInfo()!.released).toBe(true);
+      while (h.mkey === k) tick(STEP);
+      const sum = () => Object.values(awakeStats().reacts).reduce((a, n) => a + n, 0), r0 = sum();
+      const mine = (Object.keys(S) as SkillKey[]).filter((x) => S[x]!.school === b && !S[x]!.awaken);
+      for (const x of mine) {
+        if (!awakeInfo()) break;
+        Object.assign(h, { state: 'idle', move: null, mkey: null, x: post.x - 40, y: post.y, face: 1 }); h.cds[x] = 0;
+        press(x); tick(STEP);
+        for (let i = 0; i < 240 && h.mkey; i++) tick(STEP);
+      }
+      expect(awakeInfo(), `${k}: still in the state`).not.toBeNull();
+      expect(sum(), `${k}: reactions after 解放`).toBeGreaterThan(r0);
+    });
+  }
+});
 
 describe('the shared frame: cooldown and 信仰', () => {
   it('the cooldown ready while the state is still on: the press is the 解放, not a new open', () => {

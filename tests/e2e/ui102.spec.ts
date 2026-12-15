@@ -31,7 +31,20 @@ const meets = (a: Box, b: Box): boolean => a.x < b.x + b.width && b.x < a.x + a.
 const watchCanvas = (page: Page) => page.addInitScript(() => {
   const w = window as unknown as { canvasText: Set<string> }; w.canvasText = new Set();
   const f = CanvasRenderingContext2D.prototype.fillText;
-  CanvasRenderingContext2D.prototype.fillText = function (t: string, ...r: [number, number, number?]) { w.canvasText.add(String(t)); return f.call(this, t, ...r); };
+  // BACKLOG 121: each text's box in canvas px with the time it was drawn (the desktop skill bar is drawn on the canvas)
+  const v = window as unknown as { canvasBoxes: { t: string; at: number; x0: number; x1: number; y0: number; y1: number }[] }; v.canvasBoxes = [];
+  CanvasRenderingContext2D.prototype.fillText = function (t: string, ...r: [number, number, number?]) {
+    w.canvasText.add(String(t));
+    const m = this.measureText(String(t)), [x, y] = r, wd = m.width, x0 = this.textAlign === 'center' ? x - wd / 2 : this.textAlign === 'right' || this.textAlign === 'end' ? x - wd : x;
+    v.canvasBoxes.push({ t: String(t), at: performance.now(), x0, x1: x0 + wd, y0: y - m.actualBoundingBoxAscent, y1: y + m.actualBoundingBoxDescent });
+    if (v.canvasBoxes.length > 4000) v.canvasBoxes.splice(0, 2000);
+    return f.call(this, t, ...r);
+  };
+});
+/** The text boxes of the last frame drawn (those within 6 ms of the last one). */
+const lastFrame = (page: Page) => page.evaluate(() => {
+  const b = (window as unknown as { canvasBoxes: { t: string; at: number; x0: number; x1: number; y0: number; y1: number }[] }).canvasBoxes, end = b[b.length - 1].at;
+  return b.filter((x) => x.at >= end - 6);
 });
 /** “剑气” anywhere but inside the full name 剑气斩 (docs/STORY.md 技能栏上的简称). */
 const bare = (s: string): boolean => s.replace(/剑气斩/g, '').includes('剑气');
@@ -83,6 +96,22 @@ for (const [tag, vp] of [['d', VIEWPORTS.desktop], ['l', VIEWPORTS.landscape], [
       expect(bare(await page.locator('#btns').innerText())).toBe(false);
     }
     await page.screenshot({ path: `${SHOTS}/${tag}_102_cooldown.png` });
+    if (!touch) {
+      // SPEC M4 验收 (BACKLOG 121): on the desktop bar each cooldown number's box meets no other text (the skill's name, its key)
+      const hk = await page.evaluate(() => window.__game.hudKeys) as Record<string, { cd: string }>;
+      const frame = await lastFrame(page);
+      for (const k of ['slash', 'draw', 'spin']) {
+        const cd = hk[k]?.cd; expect(cd, `${k} cooling down`).toBeTruthy();
+        const nm = await page.evaluate((x) => window.__game.barName(x), k);
+        const mine = frame.filter((b) => b.t === cd); expect(mine.length, `${k}: ${cd} drawn`).toBeGreaterThan(0);
+        expect(frame.some((b) => b.t === nm), `${k}: name ${nm} drawn`).toBe(true);
+        for (const c of mine) for (const o of frame) {
+          if (o === c || o.t === cd) continue;
+          const hit = c.x0 < o.x1 && o.x0 < c.x1 && c.y0 < o.y1 && o.y0 < c.y1;
+          expect(hit, `${k}'s seconds ${cd} ${JSON.stringify(c)} over “${o.t}” ${JSON.stringify(o)}`).toBe(false);
+        }
+      }
+    }
     if (!touch) {
       // 拔刀术's ring at the feet (docs/ART.md 拔刀术, M4): held on its real key, mid-charge and full
       const code = await page.evaluate(() => { const G = window.__game, i = G.bar().indexOf('draw'); G.hero.cds.draw = 0; G.hero.mp = G.hero.maxMp; return G.D.skillbar.keys[i][0] as string; });

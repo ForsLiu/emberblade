@@ -403,6 +403,35 @@ describe('boss moves match their art card (BACKLOG 22)', () => {
   });
 });
 
+describe('the M4 monsters\' moves match their art row (SPEC M4 验收 新小怪, BACKLOG 121)', () => {
+  const art = fs.readFileSync('docs/ART.md', 'utf8');
+  const table = art.slice(art.indexOf('### 小怪的招式'), art.indexOf('## 场景'));
+  const M4 = ['bat', 'gargoyle', 'guard', 'construct', 'echo', 'inquisitor', 'wraith', 'beetle'];
+  /** The 招式 cell of `name`'s M4 row, or ''. */
+  const row = (name: string): string => new RegExp(`\\n\\| ${name}（M4[^）]*） \\| ([^|]*) \\|`).exec(table)?.[1] ?? '';
+  /** What breaks the rule: each move's part on its row, a melee / sweep box no longer than the part. */
+  function problems(id: string, D = DEFAULT_DATA): string[] {
+    const m = D.monsters[id as keyof typeof D.monsters], said = [...row(m.name).matchAll(/（([^）]*)）/g)].map((x) => x[1]), out: string[] = [];
+    if (!said.length) return [`no M4 row for ${m.name}`];
+    for (const [k, a] of Object.entries(m.attacks) as [string, AttackData][]) {
+      if (!a.part) { out.push(`${k}: no part`); continue; }
+      if (!said.some((p) => p.includes(a.part!))) out.push(`${k}: part ${a.part} is not on the row`);
+      const len = m.parts?.[a.part];
+      if (len === undefined) out.push(`${k}: no drawn length for ${a.part}`);
+      else if (a.box && (a.kind === 'melee' || a.kind === 'sweep')) { const far = Math.max(Math.abs(a.box[0]), Math.abs(a.box[1])); if (far > len) out.push(`${k}: box reaches ${far} > ${a.part} ${len}`); }
+    }
+    return out;
+  }
+  it('the eight new monsters', () => {
+    for (const id of M4) expect(problems(id), id).toEqual([]);
+  });
+  it('the check catches a part not on the row, a missing length and a box longer than the part (made-up data)', () => {
+    const D = clone(DEFAULT_DATA), g = D.monsters.guard;
+    g.attacks.spear.part = '锤子'; expect(problems('guard', D)).toEqual(['spear: part 锤子 is not on the row', 'spear: no drawn length for 锤子']);
+    g.attacks.spear.part = '长枪'; g.attacks.spear.box = [0, 80, 10, 10, 36]; expect(problems('guard', D)).toEqual(['spear: box reaches 80 > 长枪 56']);
+  });
+});
+
 describe('boss card rules (SPEC M2 验收·首领数据, BACKLOG 39)', () => {
   // 老霍克, 巴克 and 哈罗德 at least four moves, 大工头 and 鲍尔 at least three; each with one rage move and at least one sig
   const MIN_MOVES: Record<string, number> = { hawk: 4, buck: 4, harold: 4, foreman: 3, baul: 3, reynard: 4, cyrus: 4, victor: 5, selene: 5, augustine: 4 };

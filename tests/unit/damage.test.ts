@@ -181,5 +181,14 @@ describe('the one place', () => {
     for (const f of ['guillotine.ts', 'wheel.ts']) expect(Object.values(DEALS).some((re) => re.test(src(f))), f).toBe(false);
     expect(imports('damage.ts')).toContain('guillotine');
     expect(src('ways.ts')).toMatch(/fixedDmg\(|pctDmg\(/);
+    // M4 (SPEC M4 验收“源码检查扩到新模块”, BACKLOG 121): 血星 and 血星坠 (血光, 血浪), 统领降临 and 全军冲锋 (魂爆, 冲锋),
+    // 剑域 and 万剑齐发 (飞剑), 维克多's 锁链 and 处刑斩, 奥古斯丁's 摘星, the shared 觉醒 frame (血星's price)
+    const M4 = ['bloodStar.ts', 'commander.ts', 'swordField.ts', 'victor.ts', 'pluck.ts', 'awake.ts'];
+    for (const f of M4) {
+      const im = imports(f), via = Object.keys(DEALS).filter((m) => im.has(m) && DEALS[m].test(src(f)));
+      expect(im.has('damage') || via.length > 0, `${f}: takes HP neither with damage.ts nor through ${Object.keys(DEALS).join(', ')}`).toBe(true);
+    }
+    // 格挡's 20 % goes through a hit (combat.ts reads it), not a module of its own
+    expect(takesHp.test(src('guard.ts'))).toBe(false);
   });
 });

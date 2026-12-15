@@ -94,5 +94,20 @@ describe('修炼场, 学会全部技能 (SPEC M3.6 验收)', () => {
       }
       expect(out!.moves.atk1?.hits ?? 0).toBeGreaterThan(0);
     });
+
+    it(`${b}: after its 觉醒 sequence (seqAwake) and 格挡, the stats have a row for 格挡, the 觉醒技 and its 解放 apart (SPEC M4 验收, BACKLOG 121)`, () => {
+      fresh(b); setHeroLv(DEFAULT_DATA.dojo.seqAwakeLv); setHeroSw({ noCd: false, infMp: true });
+      const seq = [...(DEFAULT_DATA.dojo.seqAwake as Record<string, string>)[b].split(',').map((x) => x.trim()), 'guard'];
+      const k = seq.find((x) => x in S && S[x as SkillKey].awaken) as SkillKey;
+      expect(k, `${b}: seqAwake has the 觉醒技`).toBeTruthy();
+      let out: DojoStats | null = null;
+      startRun({ seq, seconds: 60, post: 'boss' }, (s) => { out = s; });
+      for (let i = 0; i < 60 * 6 * 60 && !out; i++) tick(STEP);
+      expect(out).not.toBeNull();
+      const used = runStats().moves;
+      for (const r of ['guard', k, `${k}.unleash`]) expect(used[r]?.uses ?? 0, `${b}: a row for ${r}`).toBeGreaterThan(0);
+      // the state and its 解放 hurt: the 觉醒技's damage row in the 修炼场 table
+      expect(out!.moves[k]?.dmg ?? 0, `${b}: ${k} damage row`).toBeGreaterThan(0);
+    });
   }
 });

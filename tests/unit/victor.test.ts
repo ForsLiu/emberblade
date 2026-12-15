@@ -162,6 +162,17 @@ describe('处刑斩 (execute): the open strip (SPEC M4 7. 贴墙时的安全区)
     }
   });
 
+  it('the far end of the strip at 0.97 / 1.03 of `safeBack` behind him: no hit inside, a hit outside (SPEC M4 验收 新执行器, BACKLOG 121)', () => {
+    for (const [scale, hit] of [[0.97, false], [1.03, true]] as const) {
+      fresh(); game.dojo = null; const x = 520, b = victor(x, 222, 1), h = W.hero!;
+      h.x = x + 200; h.y = 222; start(b, 'execute'); tick(STEP);
+      const hx = x - A().safeBack! * scale;
+      h.x = hx; h.maxHp = 1e9; h.hp = 1e9;
+      run(2.2, () => { h.x = hx; h.y = 222; return b.state === 'recover'; });
+      expect(h.hp < 1e9, `${scale} × safeBack`).toBe(hit);
+    }
+  });
+
   it('the warning is the whole floor but the strip, from the first frame of the wind-up; jumping above `top` or invincibility also keeps the hero safe', () => {
     const b = victor(520, 222, 1), h = W.hero!; h.x = 800; h.y = 222;
     start(b, 'execute'); tick(STEP);

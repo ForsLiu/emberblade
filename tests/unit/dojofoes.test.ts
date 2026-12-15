@@ -188,3 +188,27 @@ describe('interrupts count (BACKLOG 55)', () => {
     expect(b.state).toBe('interrupted'); expect(dojoStats().interrupts).toBe(n0 + 2);
   });
 });
+
+describe('the five chapter 2 bosses (SPEC M4 验收“修炼场”, BACKLOG 121)', () => {
+  const NEW = ['reynard', 'cyrus', 'victor', 'selene', 'augustine'];
+  for (const k of NEW) {
+    it(`${k}: puts down and acts; no 伸手 or 问话 (no pause, no line, no flag) down to its last HP`, () => {
+      expect(W.D.bosses[k], k).toBeTruthy();
+      const flags0 = JSON.stringify(save.flags);
+      expect(spawnFoe(k)).toBeGreaterThan(0);
+      const e = foe();
+      expect(game.boss).toBe(e);
+      run(3); // it acts as usual
+      // down through every pause share, a blow at a time
+      for (const p of W.D.bosses[k].pauses ?? []) {
+        e.hp = Math.ceil(e.maxHp * p.at) + 1; strike(e);
+        run(0.5, () => e.state === 'pause');
+        expect(e.state, `${k}: no pause at ${p.at}`).not.toBe('pause');
+      }
+      e.hp = 2; strike(e); strike(e); run(1);
+      expect(e.state).not.toBe('pause');
+      expect(game.talk, `${k}: no line`).toEqual([]);
+      expect(JSON.stringify(save.flags)).toBe(flags0);
+    });
+  }
+});
