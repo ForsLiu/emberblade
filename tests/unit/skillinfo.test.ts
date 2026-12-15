@@ -44,7 +44,6 @@ describe('skill info numbers (BACKLOG 77)', () => {
   it('every damage number is the damage function on a target with no defense, without crit', () => {
     for (const [b, k] of KEYS) {
       if (!hasEffect(W.D.skills[k]) || !W.D.skills[k].ways.length) continue; // 夺血, 炎魂阵, 剑气斩 strike nothing before BACKLOG 86–88; 降灵 hurts nobody (BACKLOG 91)
-      if (W.D.skills[k].ways.every((w) => w === 'transfer' || w === 'cost')) continue; // 血星 (BACKLOG 113) only costs until BACKLOG 114 adds its 血光
       if (W.D.skills[k].ways.every((w) => w === 'transfer')) continue; // 鲜血链接 (BACKLOG 94) only moves HP: no damage part (docs/STORY.md: 不写倍率)
       save.branch = b; resetRun();
       const info = skillInfo(k)!; expect(info, k).toBeTruthy();
