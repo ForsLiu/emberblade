@@ -2,7 +2,7 @@
 // lower body fades into mist, one spirit flame in its empty helm and a longsword broken halfway. It floats bobbing beside
 // the hero; a strike drags a ghost-blue arc behind the broken blade. It takes no hits, so it never gets an outline.
 // Colours: ghost blue and night-indigo shade only (no cold cyan, no star white-gold).
-import { knightNow, KNIGHT_COL } from '../logic/knight';
+import { knightsAll, KNIGHT_COL } from '../logic/knight';
 import { game } from '../logic/state';
 import { clamp } from '../logic/util';
 import { g } from './gfx';
@@ -13,8 +13,9 @@ const SWING = 0.22;
 
 function rect(x: number, y: number, w: number, h: number, col: string): void { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), w, h); }
 
-export function drawKnight(cam: number): void {
-  const k = knightNow(); if (!k) return;
+/** Every knight out: the hero's own and 统领降临's extra ones (BACKLOG 115), drawn alike. */
+export function drawKnight(cam: number): void { for (const k of knightsAll()) drawOne(k, cam); }
+function drawOne(k: ReturnType<typeof knightsAll>[number], cam: number): void {
   const t = game.atime, f = k.face, bob = Math.sin(t * 3) * 1.5;
   const x = Math.round(k.x - cam), foot = Math.round(k.y - 6 + bob); // it floats a little above the ground
   // coming in and the last second: fades

@@ -14,6 +14,7 @@ import { branchData, skillSpec } from './branch';
 import { branchTally } from './stats';
 import { inEllipse, type Ellipse } from './zones';
 import { bigOf } from './pace';
+import { lordBurst, lordRedetonate } from './commander';
 import type { Ailment, SkillKey, SkillSpec, HitSpec } from './data';
 import type { Hero, Mon } from './types';
 
@@ -56,18 +57,21 @@ function lay(h: Hero, k: SkillKey, c: NonNullable<SkillSpec['circle']>): void {
   W.parts.push({ t: 'ringfx', x, y, z: 0, r: z.rx * 0.5, vr: 120 * big, life: 0.3, max: 0.3, col });
   burst(x, y, 4, 8, col, 50, 0.4, 2);
   for (const e of inside(z)) hitTarget(h, e, c.erupt, x, k);
+  lordBurst(h, k, c.status); // 统领降临 (BACKLOG 115): the 魂爆 as it is laid
 }
 
 /** 镇魂斩: every circle hits the enemies in its ellipse (scaled by `scale`) once, sends up a pillar of light and breaks. */
 function blowUp(h: Hero, k: SkillKey, d: HitSpec & { scale: number }): void {
   if (!circles.length) return;
   branchTally.detonated++;
+  const zones: Ellipse[] = [];
   for (const c of circles.splice(0)) {
-    const z = { x: c.x, y: c.y, rx: c.rx * d.scale, ry: c.ry * d.scale };
+    const z = { x: c.x, y: c.y, rx: c.rx * d.scale, ry: c.ry * d.scale }; zones.push(z);
     W.parts.push({ t: 'pillar', x: c.x, y: c.y, z: 0, w: c.rx * 0.6, life: 0.45, max: 0.45, col: CIRCLE_COL.ice });
     burst(c.x, c.y, 10, 12, CIRCLE_COL.ice, 120, 0.5, 2);
     for (const e of inside(z)) hitTarget(h, e, d, c.x, k);
   }
+  lordRedetonate(h, k, zones, d); // 统领降临 (BACKLOG 115): he blows them all again
 }
 
 /** Per step of a hero move `t` s in: a skill's circle or detonation at its moment. */

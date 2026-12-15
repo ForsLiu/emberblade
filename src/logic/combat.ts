@@ -28,6 +28,7 @@ import { killBonus } from './guillotine';
 import { HERO_STOP, weaponCrit } from './saint';
 import { guardBlocks, guardHit, guardPerfect, guardTake } from './guard';
 import { starGuard, starHit, starStore } from './bloodStar';
+import { lordRiposte } from './commander';
 
 /** Where the hero stands at the start of every room. */
 export const START_X = 90, START_Y = 224;
@@ -76,7 +77,8 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   const status = statusOf(t), hero = W.hero, fromHero = a.team === 0;
   // 格挡 (BACKLOG 112): an enemy's hit reaching the hero in the 完美格挡 window misses, and that is the 完美格挡
   // 血星 (BACKLOG 114): a share of the hit it stopped (the formula's number) goes into the star
-  if (status === 'inv') { if (!fromHero && t === hero && guardPerfect(hero)) starGuard(directDmg(monTerms(a, h.mult || 1, hero))); return false; }
+  // 统领降临 (BACKLOG 115): he strikes back at the one that struck
+  if (status === 'inv') { if (!fromHero && t === hero && guardPerfect(hero)) { starGuard(directDmg(monTerms(a, h.mult || 1, hero))); lordRiposte(a); } return false; }
   const key = src ?? hero?.mkey ?? 'other';
   // 闪避 (BACKLOG 69): a monster hit on the hero may miss; no damage, stagger or knockback; not a status (no outline)
   if (!fromHero && t === hero && dodges(a)) { recordDodge(); addNum(hero, TXT.dodge, 'dodge'); return false; }

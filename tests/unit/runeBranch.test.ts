@@ -224,7 +224,7 @@ describe('the three skills: 霸体, 无敌, learning, info and the bot', () => {
 
   it('the bot calls the knight when an enemy is near and none is out; 瘟魂阵 takes its turn with the other circles', () => {
     const h = hero();
-    for (const k of ['cleave', 'drain', 'requiem', 'possess', 'iceCircle', 'fireCircle', 'plagueCircle'] as SkillKey[]) h.cds[k] = 99;
+    for (const k of ['cleave', 'drain', 'requiem', 'possess', 'iceCircle', 'fireCircle', 'plagueCircle', 'commander'] as SkillKey[]) h.cds[k] = 99; // 统领降临 (BACKLOG 115) opens first once a circle is out
     expect(branchPick(h)).toBeNull(); // nobody near
     const m = mon('slime', 300 - 100); // behind, within sight
     expect(branchPick(h)).toBe('deathKnight');

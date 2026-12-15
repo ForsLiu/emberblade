@@ -15,6 +15,7 @@ import { isSkillKey, skillSpec } from './branch';
 import { takeLast, CIRCLE_COL, circles, type CircleKind } from './rune';
 import { branchTally } from './stats';
 import { burst } from './fx';
+import { lordPossess } from './commander';
 import type { SkillKey, SkillSpec } from './data';
 import type { Hero, Mon } from './types';
 
@@ -73,7 +74,7 @@ export function possessMove(h: Hero, t: number): void {
   P.cast = h.cast;
   const c = takeLast(); if (!c) return; // it ran out in the meantime: nothing to take
   const b = possessOf(s, c.kind); if (!b) return;
-  P.on = b; P.left = b.time; branchTally.possess[c.kind]++;
+  P.on = b; P.left = b.time; branchTally.possess[c.kind]++; lordPossess(c.kind); // 统领降临 (BACKLOG 115): he takes the same kind
   Object.assign(took, { at: game.atime, x: c.x, y: c.y, kind: c.kind });
   burst(h.x, h.y, 20, 10, CIRCLE_COL[c.kind], 60, 0.5, 2); sfx('skill');
 }

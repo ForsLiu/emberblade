@@ -35,6 +35,8 @@ export function spawnWaveP(e: Facing, w0: WaveSpec, look?: WaveLook, src?: strin
   if (!low && lk !== 'wide') arcFx(e.x + e.face * 6, e.y, e.z + 22, e.face, (lk === 'tall' ? 34 : 24) * big, 1.0, -0.7, '#ffcf8a');
   sfx('skill');
 }
+/** A ground slam's own hit and its shock waves' (坠星斩; 统领降临's 亡灵版本 of it reads the same, BACKLOG 115). */
+export const SLAM_HIT = { knock: 80, stun: 0.6, stop: 0.1 }, SLAM_WAVE = { knock: 70, lift: 150, stun: 0.5 };
 /** A ground slam; `s` is already at the hero's skill range (logic/pace.ts bigMove), the ring and shock waves grow with it. */
 export function doSlam(e: Actor, s: SlamSpec): void {
   const big = bigOf(e);
@@ -43,8 +45,8 @@ export function doSlam(e: Actor, s: SlamSpec): void {
   if (!s.front) W.parts.push({ t: 'ringfx', x: e.x, y: e.y, z: 0, r: 6, vr: 260 * big, life: 0.35, max: 0.35, col: '#ffb347' });
   const lo = s.front && e.face < 0 ? e.x - s.range : s.front ? e.x : e.x - s.range, hi = s.front && e.face > 0 ? e.x + s.range : s.front ? e.x : e.x + s.range;
   dbgPush(lo, hi, e.y, s.depth, 0, 30, 0, 0.25);
-  for (const m of W.ents) if (!m.dead && m.x >= lo && m.x <= hi && Math.abs(m.x - e.x) < s.range && Math.abs(m.y - e.y) < s.depth && m.z < 30) hitTarget(e, m, { mult: s.mult, knock: 80, lift: s.lift, stun: 0.6, stop: 0.1, heavy: s.heavy }, e.x);
-  if (s.wave) for (const d of [-1, 1]) W.projs.push({ isProj: true, k: 'gwave', x: e.x + d * 20, y: e.y, z: 0, vx: d * s.wave.speed, face: d, life: s.wave.range / s.wave.speed, h: { mult: s.wave.mult, knock: 70, lift: 150, stun: 0.5 }, hit: new Set(), t: 0, src: srcKey(e), cast: castOf(e), big });
+  for (const m of W.ents) if (!m.dead && m.x >= lo && m.x <= hi && Math.abs(m.x - e.x) < s.range && Math.abs(m.y - e.y) < s.depth && m.z < 30) hitTarget(e, m, { ...SLAM_HIT, mult: s.mult, lift: s.lift, heavy: s.heavy }, e.x);
+  if (s.wave) for (const d of [-1, 1]) W.projs.push({ isProj: true, k: 'gwave', x: e.x + d * 20, y: e.y, z: 0, vx: d * s.wave.speed, face: d, life: s.wave.range / s.wave.speed, h: { ...SLAM_WAVE, mult: s.wave.mult }, hit: new Set(), t: 0, src: srcKey(e), cast: castOf(e), big });
 }
 /** Imp throw: the bomb flies `delay` s to a spot near the hero; its blast area shows on the ground from the moment it leaves the hand. */
 export function throwBomb(e: Mon, A: AttackData): void {

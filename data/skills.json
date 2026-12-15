@@ -147,7 +147,7 @@
     "cancel": 0.5,
     "armor": true,
     "inv": null,
-    "summon": {"t": 0.3, "life": 20, "trail": 26, "stand": 30, "lift": 12, "speed": 120, "leash": 200, "sight": 160, "every": 1.1, "box": [0, 46, 16, 0, 48], "mult": 1.1, "knock": 70, "stun": 0.4, "third": {"mult": 1.6, "lift": 180}},
+    "summon": {"t": 0.3, "life": 20, "trail": 26, "rank": 14, "stand": 30, "lift": 12, "speed": 120, "leash": 200, "sight": 160, "every": 1.1, "box": [0, 46, 16, 0, 48], "mult": 1.1, "knock": 70, "stun": 0.4, "third": {"mult": 1.6, "lift": 180}},
     "bot": {"sight": 160}
   },
   "plagueCircle": {
@@ -261,10 +261,18 @@
     "bot": {"above": 0.4, "near": 200, "crowd": 4, "share": 1, "left": 3}
   },
   "commander": {
-    "name": "统领降临", "desc": "亡骑统领在你身后现身。", "school": "rune", "cat": "other", "from": {"awaken": true}, "lv": 35, "ways": [],
+    "name": "统领降临", "desc": "亡骑统领在你身后现身。", "school": "rune", "cat": "other", "from": {"awaken": true}, "lv": 35, "type": "phys", "ways": ["direct", "dot"],
     "mp": 100, "cd": 60, "dur": 0.64, "cancel": 0.5, "armor": false, "inv": [0, 0.6],
-    "awaken": {"time": 25},
-    "unleash": {"name": "全军冲锋", "abbr": "全军", "dur": 0.8, "armor": [0, 0.8], "inv": null}
+    "awaken": {"time": 25,
+      "lord": {"behind": 40, "cutMin": 40,
+               "echo": {"delay": 0.2, "scale": 1.5, "mult": 0.6, "skills": ["rise", "meteor", "spin", "arc", "cleave", "drain", "draw", "slash"]},
+               "burst": {"mult": 1.2, "slow": 2, "knock": 30, "stun": 0.4},
+               "redetonate": {"delay": 0.3, "mult": 0.6},
+               "knights": 2,
+               "riposte": {"mult": 1.5, "knock": 120, "stun": 0.5}}},
+    "unleash": {"name": "全军冲锋", "abbr": "全军", "dur": 0.8, "armor": [0, 0.8], "inv": null,
+      "charge": {"rows": [-16, 0, 16], "riders": 4, "gap": 38, "margin": 40, "time": 1.2, "depth": 14, "mult": 2.0, "knock": 200, "lift": 240, "stun": 0.6}},
+    "bot": {"crowd": 3, "bossLeft": 5}
   },
   "swordField": {
     "name": "剑域", "desc": "身边浮起一圈剑光。", "school": "saint", "cat": "other", "from": {"awaken": true}, "lv": 35, "ways": [],

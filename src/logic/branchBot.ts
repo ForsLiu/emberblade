@@ -76,6 +76,7 @@ export function branchPick(h: Hero): SkillKey | null {
     }
   }
   if (save.branch === 'rune') {
+    const lk = lordPick(h); if (lk) return lk; // 统领降临 (BACKLOG 115)
     // 镇魂斩 when enough circles hold enemies, or there are many circles anyway
     if (circles.length && ready(h, 'requiem') && (filledCircles() >= (bot('requiem', 'filled') ?? Infinity) || circles.length >= (bot('requiem', 'any') ?? Infinity))) return 'requiem';
     // 亡骑召唤 (BACKLOG 95, 修炼场 only): no knight out and an enemy within `sight` px (either side)
@@ -115,6 +116,18 @@ function starPick(h: Hero, f: number): SkillKey | null {
   const boss = W.ents.some((e) => e.kind === 'boss' && !e.dead && e.x >= game.camX && e.x <= game.camX + VW);
   const crowd = W.ents.filter((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind) && Math.hypot(e.x - h.x, e.y - h.y) <= (b.near ?? 0)).length >= (b.crowd ?? Infinity);
   return boss || crowd ? k : null;
+}
+/**
+ * 统领降临 (BACKLOG 115, SPEC M4 10. and 12.): opened once a circle is out or in a boss room (as the shared rule: a boss on
+ * screen or a crowd near); released with `bot.crowd` enemies on screen, or a boss on screen and under `bot.bossLeft` s left.
+ */
+function lordPick(h: Hero): SkillKey | null {
+  const k = awakeKey(), s = k ? skillSpec(k) : undefined, b = s?.bot; if (!k || !s?.awaken?.lord || !b || !knows(k) || !inBar(k)) return null;
+  const a = awakeNow(), seen = W.ents.filter((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind) && e.x >= game.camX && e.x <= game.camX + VW);
+  const boss = seen.some((e) => e.kind === 'boss');
+  if (a?.key === k) return !a.released && (seen.length >= (b.crowd ?? Infinity) || (boss && a.left < (b.bossLeft ?? 0))) ? k : null;
+  if (a || !ready(h, k)) return null;
+  return circles.length || W.ents.some((e) => e.kind === 'boss' && !e.dead) ? k : null;
 }
 /**
  * 换剑 (BACKLOG 92, SPEC M3.6 12.): at most every `bot.every` s; 巨剑 when a boss winds up within `bot.near` px, 双刀 with

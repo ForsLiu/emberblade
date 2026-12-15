@@ -5,6 +5,7 @@
 // basic look); every number comes from data/skills.json `charge` and `release`.
 import { inert, STEP } from './consts';
 import { mpCost, payHp } from './blood';
+import { echoCut, echoWave } from './commander';
 import { game, W, sfx } from './state';
 import { BUF_T, inp } from './input';
 import { burst, note } from './fx';
@@ -133,12 +134,14 @@ export function drawMove(h: Hero, t: number): void {
   if (L && t >= L[0] && t <= L[1] + 0.02) W.parts.push({ t: 'streak', x: D.from, y: h.y, z: h.z + 22, x1: h.x, life: 0.18, max: 0.18, col: STAR });
   if (d.beam && R && !h.hitDone.has(BEAM) && t >= R.lunge[0]) {
     h.hitDone.add(BEAM); const b = d.beam;
-    fireWave(h, k, { t: 0, mult: b.mult, speed: b.speed, range: b.range, depth: b.depth, knock: c.knock, stun: c.stun, pierce: true }, 'beam');
+    const bw = { t: 0, mult: b.mult, speed: b.speed, range: b.range, depth: b.depth, knock: c.knock, stun: c.stun, pierce: true };
+    fireWave(h, k, bw, 'beam'); echoWave(h, k, bw, 'beam'); // 统领降临 (BACKLOG 115): his beam too
   }
   for (let i = 0; i < c.n; i++) {
     if (h.hitDone.has(CUT - i) || t < c.t + i * c.every) continue;
     h.hitDone.add(CUT - i);
     if (i === 0) { cutSet = d.beam ? [] : passed(h, c.depth); D.fly = D.flyQueued; D.flyQueued = 0; D.flyT = 0; }
+    if (!d.beam) echoCut(h, k, D.from, c); // 统领降临 (BACKLOG 115): his cut, at this charge
     for (const m of cutSet) {
       if (m.dead) continue;
       // the white-gold gash opens across the enemy (docs/ART.md 拔刀术): 巨剑's wider, 双刀's crossing one way then the other

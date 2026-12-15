@@ -11,6 +11,7 @@ import { skillSpec } from './branch';
 import { boxHit, heroFoe, hitTarget } from './combat';
 import { branchTally } from './stats';
 import { clamp } from './util';
+import { lordKnights } from './commander';
 import type { SkillKey, SkillSpec } from './data';
 import type { Hero, Mon } from './types';
 
@@ -19,15 +20,21 @@ type Summon = NonNullable<SkillSpec['summon']>;
 export const KNIGHT_COL = '#bcd7ff';
 const rnd = (a: number, b: number): number => a + fxRandom() * (b - a);
 
-/** The knight now (`on` false: none): place, facing, seconds left, seconds to its next strike, strikes so far, game time of the last one. */
-const K = { on: false, x: 0, y: 0, face: 1, left: 0, next: 0, n: 0, swungAt: -Infinity, k: '' as SkillKey, cast: -1, target: null as Mon | null };
+/** One knight: place, facing, seconds left, seconds to its next strike, strikes so far, game time of the last one; `slot` 0 is
+ * the hero's own, 1 and up 统领降临's extra ones (BACKLOG 115), each floating a little farther behind. */
+interface Knight { x: number; y: number; face: number; left: number; life: number; next: number; n: number; swungAt: number; target: Mon | null; slot: number }
+/** The knights out (the hero's own first when there is one), the skill they came from, the last hero move that summoned. */
+const K = { all: [] as Knight[], k: '' as SkillKey, cast: -1 };
 
 /** A new run, the 修炼场's 一键复位, a branch change: no knight. */
-export function resetKnight(): void { heroFoe.m = null; Object.assign(K, { on: false, left: 0, next: 0, n: 0, swungAt: -Infinity, k: '', cast: -1, target: null }); }
+export function resetKnight(): void { heroFoe.m = null; Object.assign(K, { all: [], k: '', cast: -1 }); }
 
-/** The knight for state(), the render and tests (null when none): place, facing, seconds left, its target, seconds since its last strike. */
-export const knightNow = (): { x: number; y: number; face: number; left: number; target: Mon | null; swing: number; life: number } | null =>
-  (K.on ? { x: K.x, y: K.y, face: K.face, left: K.left, target: K.target, swing: game.atime - K.swungAt, life: skillSpec(K.k)?.summon?.life ?? K.left } : null);
+const snap = (q: Knight): { x: number; y: number; face: number; left: number; target: Mon | null; swing: number; life: number } =>
+  ({ x: q.x, y: q.y, face: q.face, left: q.left, target: q.target, swing: game.atime - q.swungAt, life: q.life });
+/** The hero's own knight for state(), the render and tests (null when none): place, facing, seconds left, its target, seconds since its last strike. */
+export const knightNow = (): ReturnType<typeof snap> | null => { const q = K.all.find((o) => o.slot === 0); return q ? snap(q) : null; };
+/** Every knight out, the hero's own and 统领降临's (BACKLOG 115). */
+export const knightsAll = (): ReturnType<typeof snap>[] => K.all.map(snap);
 
 /** The enemy it may strike: the one the hero is fighting (last struck by the hero's own hits, `heroFoe`), living, fighting, within `sight` px of the hero; else null. */
 function targetOf(h: Hero, p: Summon): Mon | null {
@@ -35,13 +42,23 @@ function targetOf(h: Hero, p: Summon): Mon | null {
   return f && !f.dead && !f.remove && f.hp > 0 && !inert(f.kind) && f.state !== 'spawn' && Math.abs(f.x - h.x) <= p.sight ? f : null;
 }
 
-/** Per step of the hero's move `t` s in (logic/hero.ts moveStep): at `summon.t` the knight comes (or its time starts over). */
+/**
+ * Per step of the hero's move `t` s in (logic/hero.ts moveStep): at `summon.t` the knight comes (or its time starts over);
+ * in 统领降临 (BACKLOG 115) he keeps `more` knights of his own out: the ones out start their time over, the rest come
+ * (slots 1 to `more`; never more than that, as the hero's own: review 115).
+ */
 export function knightMove(h: Hero, t: number): void {
   const k = h.mkey as SkillKey | null, p = k ? skillSpec(k)?.summon : undefined; if (!p || !k || K.cast === h.cast || t < p.t) return;
-  K.cast = h.cast; K.k = k; K.left = p.life; branchTally.summons++;
-  if (K.on) return;
-  Object.assign(K, { on: true, x: clamp(h.x - h.face * p.trail, 20, ROOM.w - 20), y: h.y, face: h.face, next: 0, n: 0, target: null });
-  wisps(K.x, K.y, 8);
+  K.cast = h.cast; K.k = k; branchTally.summons++;
+  const own = K.all.find((o) => o.slot === 0);
+  if (own) own.left = p.life; else K.all.unshift(come(h, p, 0));
+  const more = lordKnights(k);
+  for (let i = 1; i <= more; i++) { const q = K.all.find((o) => o.slot === i); if (q) q.left = p.life; else K.all.push(come(h, p, i)); }
+}
+/** A knight comes behind the hero (an extra one `slot` × `rank` px farther back). */
+function come(h: Hero, p: Summon, slot: number): Knight {
+  const q: Knight = { x: clamp(h.x - h.face * (p.trail + slot * p.rank), 20, ROOM.w - 20), y: h.y, face: h.face, left: p.life, life: p.life, next: 0, n: 0, swungAt: -Infinity, target: null, slot };
+  wisps(q.x, q.y, 8); return q;
 }
 
 /** Spirit flames rising where the knight comes or goes. */
@@ -49,24 +66,29 @@ function wisps(x: number, y: number, n: number): void {
   for (let i = 0; i < n; i++) W.parts.push({ t: 'ember', x: x + rnd(-8, 8), y, z: rnd(8, 40), vx: rnd(-12, 12), vz: rnd(20, 50), life: rnd(0.5, 0.9), max: 0.9, size: 2, col: KNIGHT_COL });
 }
 
-/** Each step (game time): it runs down, moves toward its target or behind the hero, keeps within the leash and strikes. */
+/** Each step (game time): they run down, move toward the target or behind the hero, keep within the leash and strike. */
 export function knightTick(h: Hero, dt: number): void {
-  if (!K.on) return;
+  if (!K.all.length) return;
   const p = skillSpec(K.k)?.summon; if (!p) { resetKnight(); return; }
-  K.left -= dt; K.next -= dt;
-  if (K.left <= 0 || h.dead) { wisps(K.x, K.y, 10); resetKnight(); return; }
-  const tg = targetOf(h, p); K.target = tg;
-  // where it wants to stand: beside its target on the side it is on, or behind the hero
-  const side = tg ? (Math.sign(K.x - tg.x) || -h.face) : 0;
-  const gx = tg ? tg.x + side * p.stand : h.x - h.face * p.trail, gy = (tg ? tg.y : h.y) - p.lift;
-  const dx = gx - K.x, dy = gy - K.y, d = Math.hypot(dx, dy), step = p.speed * dt;
-  if (d > 1) { const s = Math.min(1, step / d); K.x += dx * s; K.y += dy * s; }
+  for (const q of K.all.slice()) {
+    q.left -= dt; q.next -= dt;
+    if (q.left <= 0 || h.dead) { wisps(q.x, q.y, 10); K.all.splice(K.all.indexOf(q), 1); continue; }
+    step(h, q, p, dt);
+  }
+}
+function step(h: Hero, q: Knight, p: Summon, dt: number): void {
+  const tg = targetOf(h, p); q.target = tg;
+  // where it wants to stand: beside its target on the side it is on (统领降临's odd ones on the far side), or behind the hero
+  const side = tg ? (Math.sign(q.x - tg.x) || -h.face) * (q.slot % 2 ? -1 : 1) : 0;
+  const gx = tg ? tg.x + side * p.stand : h.x - h.face * (p.trail + q.slot * p.rank), gy = (tg ? tg.y : h.y) - p.lift;
+  const dx = gx - q.x, dy = gy - q.y, d = Math.hypot(dx, dy), sp = p.speed * dt;
+  if (d > 1) { const s = Math.min(1, sp / d); q.x += dx * s; q.y += dy * s; }
   // a room change or a long dash: it is never farther than the leash (it drifts after the hero, not through walls)
-  K.x = clamp(K.x, h.x - p.leash, h.x + p.leash); K.x = clamp(K.x, 20, ROOM.w - 20); K.y = clamp(K.y, ROOM.top, ROOM.bot);
-  K.face = tg ? (tg.x >= K.x ? 1 : -1) : h.face;
-  if (!tg || K.next > 0 || !boxHit({ x: K.x, y: K.y, z: 0, face: K.face }, p.box, tg)) return;
+  q.x = clamp(q.x, h.x - p.leash, h.x + p.leash); q.x = clamp(q.x, 20, ROOM.w - 20); q.y = clamp(q.y, ROOM.top, ROOM.bot);
+  q.face = tg ? (tg.x >= q.x ? 1 : -1) : h.face;
+  if (!tg || q.next > 0 || !boxHit({ x: q.x, y: q.y, z: 0, face: q.face }, p.box, tg)) return;
   // a strike: every third one sweeps and lifts
-  K.n++; K.next = p.every; K.swungAt = game.atime;
-  const third = K.n % 3 === 0;
-  hitTarget(h, tg, third ? { ...p, mult: p.third.mult, lift: p.third.lift } : p, K.x, K.k);
+  q.n++; q.next = p.every; q.swungAt = game.atime;
+  const third = q.n % 3 === 0;
+  hitTarget(h, tg, third ? { ...p, mult: p.third.mult, lift: p.third.lift } : p, q.x, K.k);
 }

@@ -7,6 +7,7 @@ import { inert } from './consts';
 import { game, W, sfx } from './state';
 import { boxHit, hitTarget, lastHit } from './combat';
 import { starSip } from './bloodStar';
+import { echoSip } from './commander';
 import { faithPower, faithTime } from './damage';
 import { heroStats } from './heroStats';
 import { healHero } from './blood';
@@ -106,6 +107,7 @@ export function drainMove(h: Hero, t: number): void {
     G.sips++;
     // 血星 (BACKLOG 114): the mouthful goes into the star and heals × drainHeal
     if (hitTarget(h, m, { ...g.sip, mult: g.mult }, h.x, k)) { healHero(h, sipHeal(h, g) * starSip(k, lastHit.dmg)); G.sipAt = game.atime; }
+    echoSip(h, k, m, { ...g.sip, mult: g.mult }); // 统领降临 (BACKLOG 115): he takes a mouthful from the enemy nearest this one
     if (m.dead) { letGo(false); buffUp(s); return; }
     hold(h, g);
   }

@@ -19,9 +19,10 @@ export interface Awake { key: SkillKey; left: number; time: number; released: bo
  * The run's numbers for stats().awake (SPEC M4 10.): opens, 解放, seconds in the state, reactions by skill; 血星's (BACKLOG
  * 114): 血光 that fell, the most blood the star held (as a share of max HP) and the rings of 血星坠.
  */
-export interface AwakeStats { opens: number; releases: number; time: number; reacts: Record<string, number>; lights: number; starMax: number; rings: number }
+export interface AwakeStats { opens: number; releases: number; time: number; reacts: Record<string, number>; lights: number; starMax: number; rings: number;
+  /** 统领降临 (BACKLOG 115): 魂爆 set off, 亡灵版本 he made, 全军冲锋 hits landed. */ bursts: number; echoes: number; riders: number }
 
-const zero = (): AwakeStats => ({ opens: 0, releases: 0, time: 0, reacts: {}, lights: 0, starMax: 0, rings: 0 });
+const zero = (): AwakeStats => ({ opens: 0, releases: 0, time: 0, reacts: {}, lights: 0, starMax: 0, rings: 0, bursts: 0, echoes: 0, riders: 0 });
 const A: { cur: Awake | null; stats: AwakeStats } = { cur: null, stats: zero() };
 
 /** A new run (flow.resetRun): no state, the run's numbers from zero. */
