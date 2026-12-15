@@ -64,19 +64,19 @@ function beetle(x = 400, y = 222): Mon {
 }
 
 describe('the data (SPEC M4 敌人总表, 数据改动)', () => {
-  it('星阶 after 审判庭地牢, Lv35, only once awakened; 赛琳娜 Lv38 9600 / 185, interrupt stun 2.0 s and cooldown 3 s', () => {
+  it('星阶 after 审判庭地牢, Lv35, only once awakened; 赛琳娜 Lv38 34000 / 185 (BACKLOG 120), interrupt stun 2.0 s and cooldown 3 s', () => {
     const d = DEFAULT_DATA.dungeons[STAIRS];
     expect([d.name, d.chapter, d.boss, d.lv, d.need]).toEqual(['星阶', 2, 'selene', 35, { awakened: true }]);
     expect(d.rooms.flat(2).map(([k]) => k).filter((k) => k !== 'boss')).toContain('beetle');
     const B = DEFAULT_DATA.bosses.selene;
-    expect([B.lv, B.hp, B.atk, B.brkStun, B.brkCd, B.end, B.rescues, B.skill, B.leave]).toEqual([38, 9600, 185, 2.0, 3, 'light', 'selene', null, -1]);
+    expect([B.lv, B.hp, B.atk, B.brkStun, B.brkCd, B.end, B.rescues, B.skill, B.leave]).toEqual([38, 34000, 185, 2.0, 3, 'light', 'selene', null, -1]);
     expect(Object.keys(B.attacks)).toEqual(['thrust', 'wing', 'charge', 'breath', 'dive']);
     expect(B.attacks.thrust.next).toBe('wing');
     for (const A of Object.values(B.attacks)) { expect(A.recover).toBeGreaterThanOrEqual(0.15); expect(A.recover).toBeLessThanOrEqual(0.25); expect(A.cd).toEqual([0.2, 0.4]); }
     // the others keep 0.6 and 5
     for (const [id, o] of Object.entries(DEFAULT_DATA.bosses)) if (id !== 'selene') expect([o.brkStun, o.brkCd], id).toEqual([0.6, 5]);
     const M = DEFAULT_DATA.monsters.beetle;
-    expect([M.name, M.hp, M.atk, M.crystal]).toEqual(['晶甲虫', 90, 16, { stun: 1.5 }]);
+    expect([M.name, M.hp, M.atk, M.crystal]).toEqual(['晶甲虫', 950, 16, { stun: 1.5 }]);
   });
   it('without 觉醒 星阶 stays shut (先去镜湖), whatever the level', () => {
     fresh(STAIRS); save.flags.awakened = false; save.lv = 40;

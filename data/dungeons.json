@@ -76,12 +76,12 @@
     "chapter": 2,
     "boss": "reynard",
     "lv": 20,
-    "firstExp": 6000,
+    "firstExp": 2750,
     "drops": { "tiers": [20, 25] },
     "need": { "ch1End": true, "branch": true },
     "rooms": [
-      [[["guard", 2], ["bat", 3]], [["guard", 2], ["gargoyle", 1]], [["wolf", 3], ["bat", 2]]],
-      [[["gargoyle", 2], ["guard", 1]], [["guard", 3], ["bat", 3]], [["golem", 1], ["guard", 2]]],
+      [[["guard", 4], ["bat", 4], ["gargoyle", 2]], [["guard", 4], ["gargoyle", 3]], [["wolf", 4], ["guard", 3], ["bat", 3]]],
+      [[["gargoyle", 4], ["guard", 3]], [["guard", 5], ["bat", 4], ["gargoyle", 2]], [["golem", 1], ["guard", 4], ["bat", 3]]],
       [[["boss", 1]]]
     ]
   },
@@ -94,7 +94,7 @@
     "drops": { "tiers": [25, 30] },
     "props": [{ "room": 1, "kind": "statue", "who": "amy", "x": 640, "line": "d7.amy" }],
     "rooms": [
-      [[["construct", 2], ["echo", 2]], [["construct", 3]], [["echo", 3], ["bat", 2]]],
+      [[["construct", 2], ["echo", 2]], [["construct", 3]], [["echo", 4], ["construct", 1]]],
       [[["construct", 2], ["echo", 2]], [["golem", 1], ["construct", 1]], [["echo", 3], ["construct", 1]]],
       [[["boss", 1]]]
     ]
@@ -104,7 +104,7 @@
     "chapter": 2,
     "boss": "victor",
     "lv": 30,
-    "firstExp": 9000,
+    "firstExp": 7500,
     "drops": { "tiers": [30, 35] },
     "props": [
       { "room": 2, "kind": "statue", "who": "king", "x": 600, "throne": true, "lines": ["d8.king", "d8.sorry"] },
@@ -122,21 +122,21 @@
     "chapter": 2,
     "boss": "selene",
     "lv": 35,
-    "firstExp": 9000,
+    "firstExp": 1500,
     "drops": { "tiers": [35, 40] },
     "need": { "awakened": true },
     "rooms": [
-      [[["beetle", 3], ["bat", 3]], [["gargoyle", 2], ["beetle", 2]], [["wraith", 1], ["beetle", 2]]],
-      [[["golem", 1], ["beetle", 2]], [["wraith", 1], ["gargoyle", 1]], [["beetle", 3], ["bat", 3]]],
+      [[["beetle", 2]], [["gargoyle", 1], ["beetle", 1]], [["beetle", 2]]],
+      [[["beetle", 2]], [["gargoyle", 2]], [["beetle", 2]]],
       [[["boss", 1]]]
     ]
   },
   {
-    "name": "观星台", "chapter": 2, "boss": "augustine", "lv": 38, "firstExp": 6000,
+    "name": "观星台", "chapter": 2, "boss": "augustine", "lv": 38, "firstExp": 0,
     "drops": { "tiers": [40] },
     "rooms": [
-      [[["guard", 2], ["inquisitor", 2]], [["wraith", 1], ["construct", 2]], [["beetle", 3], ["echo", 2]]],
-      [[["wraith", 1], ["guard", 2]], [["golem", 1], ["inquisitor", 2]], [["echo", 2], ["construct", 2], ["bat", 2]]],
+      [[["guard", 1], ["inquisitor", 1]], [["wraith", 1]], [["echo", 1], ["beetle", 1], ["bat", 1]]],
+      [[["construct", 1], ["guard", 1]], [["golem", 1]], [["echo", 1], ["bat", 1]]],
       [[["boss", 1]]]
     ]
   }

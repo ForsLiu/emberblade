@@ -65,7 +65,7 @@ afterEach(() => { fixSeed(null); setBot(false); bot.story = true; });
 describe('the data (SPEC M4 敌人总表, 数据改动)', () => {
   it('审判庭地牢 after 星塔: four rooms, the third with no waves; the king on his throne in room 3, 玛格 on the scaffold in room 4', () => {
     const d = W.D.dungeons[CRYPT], B = V();
-    expect([d.name, d.chapter, d.boss, d.lv, d.firstExp, d.drops?.tiers, d.need]).toEqual(['审判庭地牢', 2, 'victor', 30, 9000, [30, 35], undefined]);
+    expect([d.name, d.chapter, d.boss, d.lv, d.firstExp, d.drops?.tiers, d.need]).toEqual(['审判庭地牢', 2, 'victor', 30, 7500, [30, 35], undefined]);
     expect(d.rooms.map((r) => r.length)).toEqual([3, 3, 0, 1]);
     expect(d.props).toEqual([
       { room: 2, kind: 'statue', who: 'king', x: 600, throne: true, lines: ['d8.king', 'd8.sorry'] },

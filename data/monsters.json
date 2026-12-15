@@ -65,21 +65,21 @@
     }
   },
   "guard": {
-    "name": "晨曦卫兵", "hp": 100, "atk": 16, "speed": 44, "gold": [14, 24], "spawnInv": 0.6, "getupInv": 0.4, "gap": 50, "living": true, "body": [16, 40], "km": 1, "lm": 1,
+    "name": "晨曦卫兵", "hp": 800, "atk": 16, "speed": 44, "gold": [14, 24], "spawnInv": 0.6, "getupInv": 0.4, "gap": 50, "living": true, "body": [16, 40], "km": 1, "lm": 1,
     "attacks": {
       "spear": { "kind": "melee", "wind": 0.45, "hitAt": 0.04, "active": 0.14, "recover": 0.5, "reach": 56, "depth": 10, "box": [0, 56, 10, 10, 36], "cd": [1.4, 2.2], "hit": { "mult": 1.0, "knock": 90, "stun": 0.4 } },
       "shove": { "kind": "melee", "wind": 0.4, "hitAt": 0.04, "active": 0.12, "recover": 0.5, "reach": 30, "depth": 12, "box": [0, 30, 12, 8, 34], "cd": [1.8, 2.6], "hit": { "mult": 0.5, "knock": 220, "stun": 0.4 } }
     }
   },
   "construct": {
-    "name": "星塔傀儡", "hp": 130, "atk": 17, "speed": 36, "gold": [14, 24], "spawnInv": 0.6, "getupInv": 0.4, "gap": 140, "walkFrom": 160, "body": [20, 40], "km": 0.8, "lm": 0.9,
+    "name": "星塔傀儡", "hp": 450, "atk": 17, "speed": 36, "gold": [14, 24], "spawnInv": 0.6, "getupInv": 0.4, "gap": 140, "walkFrom": 160, "body": [20, 40], "km": 0.8, "lm": 0.9,
     "attacks": {
       "orb": { "kind": "projectile", "mag": true, "wind": 0.6, "recover": 0.7, "minReach": 60, "reach": 320, "speed": 160, "radius": 8, "top": 30, "cd": [2.2, 3.2], "hit": { "mult": 0.9, "knock": 100, "stun": 0.4 } },
       "punch": { "kind": "melee", "wind": 0.45, "hitAt": 0.04, "active": 0.14, "recover": 0.5, "reach": 40, "depth": 12, "box": [0, 40, 12, 8, 36], "cd": [1.4, 2.2], "hit": { "mult": 1.0, "knock": 110, "stun": 0.4 } }
     }
   },
   "echo": {
-    "name": "时之残影", "hp": 70, "atk": 18, "speed": 52, "gold": [10, 18], "spawnInv": 0.6, "getupInv": 0.4, "gap": 40, "body": [16, 38], "km": 1.2, "lm": 1.1,
+    "name": "时之残影", "hp": 290, "atk": 18, "speed": 52, "gold": [10, 18], "spawnInv": 0.6, "getupInv": 0.4, "gap": 40, "body": [16, 38], "km": 1.2, "lm": 1.1,
     "attacks": {
       "rewind": { "kind": "melee", "wind": 0.5, "hitAt": 0.04, "active": 0.12, "again": 0.5, "recover": 0.7, "reach": 44, "depth": 12, "box": [0, 44, 12, 8, 34], "cd": [1.8, 2.6], "hit": { "mult": 0.8, "knock": 60, "stun": 0.35 } }
     }
@@ -100,7 +100,7 @@
     }
   },
   "beetle": {
-    "name": "晶甲虫", "hp": 90, "atk": 16, "speed": 40, "gold": [12, 20], "spawnInv": 0.6, "getupInv": 0.4, "gap": 60, "body": [22, 14], "km": 0.7, "lm": 0.9, "crystal": { "stun": 1.5 },
+    "name": "晶甲虫", "hp": 950, "atk": 16, "speed": 40, "gold": [12, 20], "spawnInv": 0.6, "getupInv": 0.4, "gap": 60, "body": [22, 14], "km": 0.7, "lm": 0.9, "crystal": { "stun": 1.5 },
     "attacks": {
       "ram": { "kind": "line", "wind": 0.8, "recover": 0.9, "minReach": 0, "reach": 110, "depth": 10, "half": 7, "speed": 300, "cd": [2.2, 3.2], "hit": { "mult": 1.0, "knock": 140, "stun": 0.45 } }
     }
