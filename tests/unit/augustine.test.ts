@@ -249,6 +249,17 @@ describe('the bots and the questions', () => {
   });
 });
 
+describe('bot.asks (the e2e runs pick their questions)', () => {
+  it('asks [true, false, true]: holds back at the first and third, strikes at the second → 2', () => {
+    fresh(); const b = bossRoom(), h = W.hero!; h.x = b.x - 60; h.y = b.y; game.god = true;
+    bot.asks = [true, false, true]; setBot(true, 'fast');
+    const got: number[] = [];
+    for (const k of [0.75, 0.5, 0.25]) { hitTo(b, k); run(5, () => b.state === 'pause'); expect(b.state).toBe('pause'); run(3.5, () => b.state !== 'pause'); got.push(save.flags.augustine_heard); }
+    setBot(false); bot.asks = null;
+    expect(got).toEqual([1, 1, 2]);
+  });
+});
+
 describe('after 观星台 (SPEC M4 15.)', () => {
   it('落星镇 says town.done; the card says 第二章 · 已通关', () => {
     fresh(OBS + 1); save.beat = true;

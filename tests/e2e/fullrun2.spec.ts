@@ -257,14 +257,8 @@ for (const [tag, vp, mobile, branch, strike] of [['d', VIEWPORTS.desktop, false,
     await departTo(page, 9, mobile);
     expect((await st(page)).dungeon).toBe(9);
     await page.evaluate((w) => {
-      const G = window.__game; G.auto(true, { style: 'fast', story: w[0] });
-      let asked = -1;
-      const check = () => {
-        const b = G.game.boss;
-        if (b?.bid === 'augustine' && b.state === 'pause' && (b.pn ?? 0) !== asked) { asked = b.pn ?? 0; G.auto(true, { style: 'fast', story: w[asked] }); }
-        if (b?.bid === 'augustine' && b.dead) { G.auto(false); return; }
-        requestAnimationFrame(check);
-      };
+      const G = window.__game; G.auto(true, { style: 'fast', story: true, asks: [...w] });
+      const check = () => { const b = G.game.boss; if (b?.bid === 'augustine' && b.dead) { G.auto(false); return; } requestAnimationFrame(check); };
       check();
     }, WAITS[tag]);
     await expect.poll(() => page.evaluate(() => window.__game.game.boss?.end ?? ''), { timeout: 360_000, intervals: [500] }).toBe('gave');
@@ -295,7 +289,7 @@ for (const [tag, vp, mobile, branch, strike] of [['d', VIEWPORTS.desktop, false,
     await expect.poll(async () => (await st(page)).town?.guide.key).toBe('town.done');
     const save6 = await page.evaluate(() => window.__game.save);
     expect([save6.cleared, save6.beat, save6.flags.awakened, save6.flags.augustine_heard]).toEqual([10, true, true, heard]);
-    expect(Object.keys(save6.flags.rescued).length).toBe(tag === 'p' ? 11 : 12);
+    expect(Object.keys(save6.flags.rescued).sort(), 'twelve lit (portrait: not the king)').toEqual(['amy', 'bruno', 'finn', 'grin', 'harold', 'hock', 'king', 'lyra', 'mag', 'selene', 'tilly', 'toby'].filter((k) => tag !== 'p' || k !== 'king'));
     await page.screenshot({ path: `${SHOTS}/${tag}_full2_done_town.png` });
     expect(errors).toEqual([]);
     await ctx.close();

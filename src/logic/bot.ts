@@ -21,7 +21,13 @@ export const bot = {
   style: 'fast' as BotStyle,
   /** Knock grey statues lit after clearing a room (BACKLOG 26); false walks past them (to test that the story is optional). */
   story: true,
+  /** Per pause of a boss (奥古斯丁's questions, BACKLOG 119): hold back through pause i or not; unset ones follow `story`. */
+  asks: null as boolean[] | null,
 };
+/** The bot holds back through this boss's pause now. */
+// once a strike in it has counted (`struck`), the bot steps back too: striking on would only carry the boss into its next
+// pause with a long move still under way (奥古斯丁's questions one after another, BACKLOG 119)
+export const holdsBack = (e: { pn?: number; struck?: boolean }): boolean => !!e.struck || (bot.asks?.[e.pn ?? 0] ?? bot.story);
 export type BotStyle = 'fast' | 'walk';
 
 const FREE = ['idle', 'walk', 'run'];
@@ -34,7 +40,7 @@ export function botStep(): void {
   if (bot.guard && h.hp < h.maxHp * 0.5) h.hp = h.maxHp * 0.5;
   // 雷纳德 holds out his hand (BACKLOG 107): the bot holds back (bot.story false: it strikes on); the fast bot steps
   // well away facing off, so a move still under way (a 拔刀术 charge lets go by itself) cannot reach him
-  const held = bot.story ? W.ents.find((e) => e.kind === 'boss' && e.state === 'pause' && !e.dead) : undefined;
+  const held = W.ents.find((e) => e.kind === 'boss' && e.state === 'pause' && !e.dead && holdsBack(e));
   if (held) {
     inp.held.atk = false; inp.ax = 0; inp.ay = 0; inp.run = false; inp.buf = null;
     if (bot.style === 'fast') { const d = held.x - HOLD_OFF >= 30 ? -1 : 1; h.x = held.x + d * HOLD_OFF; h.face = d; }
@@ -43,7 +49,7 @@ export function botStep(): void {
   }
   // 拔刀术 charging (BACKLOG 87): 剑气斩 into the sheath whenever it is ready; the charge lets go by the aim (logic/draw.ts)
   if (h.state === 'charge') { inp.held.atk = false; inp.ax = 0; inp.ay = 0; inp.run = false; const k = storePick(h); if (k) press(k); return; }
-  if (bot.style === 'walk') { walkStep(h, bot.story); return; }
+  if (bot.style === 'walk') { const pb = W.ents.find((e) => e.kind === 'boss' && e.state === 'pause' && !e.dead); walkStep(h, pb ? holdsBack(pb) : bot.story); return; }
   const alive = W.ents.filter((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind)), free = FREE.includes(h.state);
   if (!alive.length) {
     // room clear: light the grey statues first (one attack press per hit, so each counts), then the door
