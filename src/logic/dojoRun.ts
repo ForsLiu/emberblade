@@ -21,6 +21,7 @@ import { castable } from './possess';
 import { aimSwap } from './swap';
 import { heroWeapon } from './saint';
 import { WEAPONS, type WeaponId } from './data';
+import { awakeNow, awakeOn } from './awake';
 
 /** `draw:0.5` (BACKLOG 87): a skill held to charge (拔刀术) for that many seconds before it is let go. */
 /** `swap:tachi` (BACKLOG 92): 换剑, picking that weapon on the panel. */
@@ -127,7 +128,9 @@ export function runStep(dt: number): void {
   if (slot >= 0 || isSkillKey(s)) {
     // a skill not learned, below its level, off the bar (BACKLOG 83), cooling down or short of MP is skipped
     const k: SkillKey = sid ?? '', sk = skillSpec(k);
-    if (!sk || !knows(k) || !inBar(k) || (h.cds[k] ?? 0) > 0 || h.mp < mpCost(k) || !castable(k)) { dojoSkip(); next(r); return; } // 降灵 with no circle (BACKLOG 91)
+    // a 觉醒技 in its state (BACKLOG 117): the 解放 once (no cost or cooldown), skipped after it (awake.awakePress)
+    const inState = awakeOn(k), cool = inState ? !!awakeNow()?.released : (h.cds[k] ?? 0) > 0 || h.mp < mpCost(k);
+    if (!sk || !knows(k) || !inBar(k) || cool || !castable(k)) { dojoSkip(); next(r); return; } // 降灵 with no circle (BACKLOG 91)
     s = k; r.gap = sk.bot?.near !== undefined && sk.bot.reach !== undefined ? [sk.bot.near, sk.bot.reach] : null;
   }
   if (!fits(r, h, p) || Math.abs(p.y - h.y) > B().depth) { if (FREE.includes(h.state)) r.phase = 'walk'; return; }

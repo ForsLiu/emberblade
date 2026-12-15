@@ -245,20 +245,20 @@
     "name": "格挡", "desc": "按住挡正面的攻击。", "school": "common", "cat": "other", "from": {"lake": true}, "lv": 35, "ways": [],
     "mp": 0, "cd": 0.8, "dur": 0, "cancel": 0, "armor": false, "inv": [0, 0.2],
     "guard": {"perfect": 0.2, "take": 0.2, "push": 0.5, "stun": 0.12, "slow": {"scale": 0.3, "time": 0.4}, "cdFrom": "release"},
-    "bot": {"chance": 0.5, "lead": 0.1, "hold": 1.2}
+    "bot": {"chance": 1, "lead": 0.1, "hold": 1.2}
   },
   "bloodStar": {
     "name": "血星", "desc": "头顶凝出一颗血星。", "school": "blood", "cat": "other", "from": {"awaken": true}, "lv": 35, "type": "phys", "ways": ["direct", "cost"],
-    "hp": 0.1, "mp": 0, "cd": 60, "dur": 0.64, "cancel": 0.5, "armor": false, "inv": [0, 0.6],
-    "awaken": {"time": 20,
-      "star": {"mpToHp": 0.001, "light": {"delay": 0.25, "base": 1, "perSpent": 20, "range": 300, "knock": 10, "stun": 0.3},
+    "hp": 0.1, "mp": 0, "cd": 45, "dur": 0.64, "cancel": 0.5, "armor": false, "inv": [0, 0.6],
+    "awaken": {"time": 30,
+      "star": {"mpToHp": 0.001, "light": {"delay": 0.25, "base": 3, "perSpent": 60, "range": 300, "knock": 10, "stun": 0.3},
                "drainHeal": 2, "linkShare": 0.6, "leechMul": 2, "guardShare": 0.5, "rushBleed": true}},
     "unleash": {"name": "血星坠", "abbr": "星坠", "dur": 1.4, "armor": [0, 1.4], "inv": null,
       "fall": {"ahead": 120, "depth": 40,
                "pull": {"range": 220, "time": 0.6, "every": 0.2, "mult": 0.6, "heal": 0.01, "elite": 0.5, "boss": 0, "stun": 0.3, "knock": 1},
                "blast": {"t": 0.8, "r": 90, "mult": 6, "knock": 180, "lift": 220, "stun": 0.6},
                "rings": {"share": 0.5, "every": 0.25, "grow": 60, "mult": 1.5, "knock": 160, "stun": 0.4}, "healPer": 0.04}},
-    "bot": {"above": 0.4, "near": 200, "crowd": 4, "share": 1, "left": 3}
+    "bot": {"above": 0.4, "near": 200, "crowd": 1, "share": 0.5, "left": 3}
   },
   "commander": {
     "name": "统领降临", "desc": "亡骑统领在你身后现身。", "school": "rune", "cat": "other", "from": {"awaken": true}, "lv": 35, "type": "phys", "ways": ["direct", "dot"],
@@ -266,7 +266,7 @@
     "awaken": {"time": 25,
       "lord": {"behind": 40, "cutMin": 40,
                "echo": {"delay": 0.2, "scale": 1.5, "mult": 0.6, "skills": ["rise", "meteor", "spin", "arc", "cleave", "drain", "draw", "slash"]},
-               "burst": {"mult": 1.2, "slow": 2, "knock": 30, "stun": 0.4},
+               "burst": {"mult": 2.5, "slow": 2, "knock": 30, "stun": 0.4},
                "redetonate": {"delay": 0.3, "mult": 0.6},
                "knights": 2,
                "riposte": {"mult": 1.5, "knock": 120, "stun": 0.5}}},
@@ -277,13 +277,13 @@
   "swordField": {
     "name": "剑域", "desc": "身边浮起一圈剑光。", "school": "saint", "cat": "other", "from": {"awaken": true}, "lv": 35, "type": "phys", "ways": ["direct", "dot", "pct"],
     "mp": 100, "cd": 60, "dur": 0.64, "cancel": 0.5, "armor": false, "inv": [0, 0.6],
-    "awaken": {"time": 20,
+    "awaken": {"time": 25,
       "field": {"delay": 0.15, "ring": 8,
                 "hit": {"knock": 20, "stun": 0.25, "stop": 0},
-                "swords": {"great": {"mult": 0.6, "heavy": true}, "tachi": {"mult": 0.4, "critStatus": "bleed"}, "dual": {"mult": 0.3}, "light": {"mult": 0.35, "pct": 0.01}},
+                "swords": {"great": {"mult": 1.0, "heavy": true}, "tachi": {"mult": 0.7, "critStatus": "bleed"}, "dual": {"mult": 0.5}, "light": {"mult": 0.55, "pct": 0.01}},
                 "swapVolley": 4, "guardVolley": 2}},
     "unleash": {"name": "万剑齐发", "abbr": "万剑", "dur": 1.0, "armor": [0, 1.0], "inv": null,
       "volley": {"time": 1.5, "bundle": 24}},
-    "bot": {"near": 200, "crowd": 3, "swords": 30, "left": 3, "swapEvery": 2.5}
+    "bot": {"near": 200, "crowd": 3, "swords": 30, "left": 3, "swapEvery": 1}
   }
 }
