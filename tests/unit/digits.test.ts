@@ -4,6 +4,8 @@
 // hardest boss hit on a hero with no defense. BACKLOG 100 (SPEC M3.6 验收 “三速、范围、伤害的上限”): the M3.6 skills too —
 // 断头台's ×2 on a low target, 拔刀术 at a full charge with the heaviest weapon — and 暴走's "deal more" and 夺血's strength.
 // BACKLOG 105: also with the real Lv40 and Lv30 稀有 +12 sets (chapter two's gear and its fixed affixes).
+// BACKLOG 114 (SPEC M4 技能总表): 血星's 血光 at the dearest payment in the state (断头台's × 2 on a low target included) and
+// 血星坠's burst.
 import { describe, it, expect, beforeEach } from 'vitest';
 import { clone, DEFAULT_DATA, SLOTS } from '../../src/logic/data';
 import { W, save, newSave } from '../../src/logic/state';
@@ -11,6 +13,7 @@ import { heroStats } from '../../src/logic/heroStats';
 import { directDmg, mainK, monTerms, faithPower } from '../../src/logic/damage';
 import { frenzyOf } from '../../src/logic/frenzy';
 import { buffOf } from '../../src/logic/drain';
+import { lightMult } from '../../src/logic/bloodStar';
 
 const CAP = 100000;
 const LV = 50, ENH = 12, EPIC = 4;
@@ -44,7 +47,12 @@ describe('damage numbers have at most 5 digits (SPEC M3.5 验收)', () => {
     const exec = Object.values(D.skills).filter((s) => s.exec).map((s) => Math.max(...mults({ ...s, exec: undefined })) * s.exec!.mult);
     const drawFull = Object.values(D.skills).filter((s) => s.charge).map((s) => Math.max(...s.charge!.mult) * Math.max(1, ...Object.values(weapons).map((w) => w.draw?.mult ?? 1)));
     expect(exec.length).toBeGreaterThan(0); expect(drawFull.length).toBeGreaterThan(0);
-    const top = Math.max(...mults(D.skills), ...mults(D.moves), ...mults(weapons), ...exec, ...drawFull);
+    // 血星 (BACKLOG 114): a 血光 for every skill paid in HP in the state (a mana cost turned into HP), × its own `exec`; the burst
+    const star = D.skills.bloodStar!.awaken!.star!, fall = D.skills.bloodStar!.unleash!.fall!;
+    const lights = Object.values(D.skills).filter((s) => !s.awaken).map((s) => lightMult(star, s.mp > 0 ? s.mp * star.mpToHp : s.hp ?? 0) * (s.exec?.mult ?? 1));
+    expect(Math.max(...lights)).toBeGreaterThanOrEqual(lightMult(star, 0.1)); // at least the 10 % one (3 ×)
+    expect(mults(D.skills)).toContain(fall.blast.mult);
+    const top = Math.max(...mults(D.skills), ...mults(D.moves), ...mults(weapons), ...exec, ...drawFull, ...lights, fall.blast.mult);
     expect(top).toBeGreaterThanOrEqual(4.2); // 裂空波; 裂骨斩 at almost no HP is its mult × 2
     const rage = Math.max(...(B.blood.core.rage as { dmg: number }[]).map((r) => r.dmg)) - 1;
     // standing in a 灵阵师 circle (every circle's inBuff, the biggest)

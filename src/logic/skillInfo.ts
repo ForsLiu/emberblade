@@ -171,10 +171,11 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
     parts.push({ part: T.parts.hit, mult: cm[0].mult, n: cm[0].n, dmg: lo });
     push(fill(T.ranged, { 部分: T.parts.hit, 倍率: cm.map((c) => num(c.mult * 100, 1)), 数字: [lo, hi] }));
   }
-  // 血星 (BACKLOG 114): the 血光 from the cheapest payment to the dearest a skill makes in the state (bloodStar.lightMult, the fight's function)
+  // 血星 (BACKLOG 114): the 血光 from the cheapest payment to the dearest one of the 通用 or this branch's skills makes in the
+  // state (bloodStar.lightMult, the fight's function)
   const star = data.awaken?.star;
   if (star) {
-    const shares = Object.values(W.D.skills).filter((o) => !o.awaken).map((o) => (o.mp > 0 ? o.mp * star.mpToHp : o.hp ?? 0)).filter((f) => f > 0);
+    const shares = Object.values(W.D.skills).filter((o) => !o.awaken && (o.school === 'common' || o.school === data.school)).map((o) => (o.mp > 0 ? o.mp * star.mpToHp : o.hp ?? 0)).filter((f) => f > 0);
     const lm = [Math.min(...shares), Math.max(...shares)].map((f) => lightMult(star, f)), ld = lm.map((m) => plainDmg(m, type, up));
     parts.push({ part: T.parts.bloodLight, mult: lm[0], n: 1, dmg: ld[0] }, { part: T.parts.bloodLight, mult: lm[1], n: 1, dmg: ld[1] });
     push(fill(T.ranged, { 部分: T.parts.bloodLight, 倍率: lm.map((m) => num(m * 100, 1)), 数字: ld }));

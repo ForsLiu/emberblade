@@ -1,0 +1,307 @@
+// BACKLOG 114 (SPEC M4 11., docs/CLASS.md 血刃的觉醒技, 验收): 血星. Opening pays 10 % of max HP into the star; in the state
+// every HP paid or lost, what 鲜血链接 moves and what the hero's bleeds take go into `store`; a mana cost is paid in HP (1 %
+// per 10); each skill paid in HP drops a 血光 0.25 s later on the enemy being fought (× 1 + 20 × the share paid; 断头台's
+// on a target under half its HP × 2; nobody to hit: none). One test per row of the reaction table. 血星坠: the drag (a boss
+// stays, an elite half way), the rings by the store (1 + ⌊store ÷ half the max HP⌋), the store back to 0, the state goes on.
+// The bots: open over 40 % HP with a boss on screen, release at one share or under 3 s left.
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { STEP } from '../../src/logic/consts';
+import { clone, DEFAULT_DATA } from '../../src/logic/data';
+import { game, W, save, newSave, hooks } from '../../src/logic/state';
+import { inp, keys, press } from '../../src/logic/input';
+import { startDojo, tick } from '../../src/logic/flow';
+import { go, hitTarget, makeMon } from '../../src/logic/combat';
+import { fixSeed, overrideRandom } from '../../src/logic/rng';
+import { endDojo, setHeroLv, setHeroSw } from '../../src/logic/dojo';
+import { setBranch } from '../../src/logic/branch';
+import { awakeInfo, awakeNow, awakeStats } from '../../src/logic/awake';
+import { lightMult, starLight, starNow } from '../../src/logic/bloodStar';
+import { hpCost, leechHit, mpCost } from '../../src/logic/blood';
+import { directDmg, heroTerms, monTerms } from '../../src/logic/damage';
+import { runStats } from '../../src/logic/stats';
+import { linked } from '../../src/logic/bloodLink';
+import { has } from '../../src/logic/afflict';
+import { skillInfo } from '../../src/logic/skillInfo';
+import { branchPick } from '../../src/logic/branchBot';
+import { fill, TXT } from '../../src/logic/text';
+import type { MonKind } from '../../src/logic/consts';
+import type { SkillKey } from '../../src/logic/data';
+import type { Mon } from '../../src/logic/types';
+
+const S = DEFAULT_DATA.skills.bloodStar!, ST = S.awaken!.star!, F = S.unleash!.fall!;
+const MAX = 1e6;
+const hero = () => W.hero!;
+
+function fresh(): void {
+  endDojo();
+  W.D = clone(DEFAULT_DATA);
+  W.D.growth.dodge.min = 1; // every monster hit lands
+  Object.assign(save, newSave(), { started: true, cleared: 8, lv: 40 });
+  Object.assign(game, { god: false, slowmo: false, frozen: false, stepN: 0, freeSkills: false, showBoxes: false, dungeon: 0 });
+  for (const k in inp.held) inp.held[k] = false;
+  for (const k in keys) keys[k] = false;
+  inp.ax = 0; inp.ay = 0; inp.run = false; inp.buf = null;
+  hooks.writeSave = () => {};
+  fixSeed(114); startDojo('town', true); setBranch('blood');
+  W.ents = [];
+  setHeroLv(40); setHeroSw({ learnAll: true });
+  const h = hero(); h.x = 300; h.y = 222; h.face = 1; h.inv = 0; h.hp = h.maxHp = MAX; h.mp = h.maxMp;
+  for (const k in h.cds) h.cds[k] = 0;
+}
+beforeEach(() => { overrideRandom(() => 0.5); fresh(); }); // no crit, no dodge
+afterEach(() => { overrideRandom(null); fixSeed(null); endDojo(); });
+
+const steps = (sec: number): void => { for (let i = 0; i < Math.round(sec / STEP); i++) tick(STEP); };
+/** A still monster `dx` px in front of the hero with 1e7 HP and no defense. */
+function mon(kind: MonKind, dx: number, dy = 0): Mon {
+  const h = hero(), m = makeMon(kind, h.x + dx, h.y + dy, kind === 'boss' ? 'hawk' : undefined);
+  m.inv = 0; go(m, 'idle'); m.cd = 99; m.hp = m.maxHp = 1e7; m.pdef = m.mdef = 0; W.ents.push(m);
+  if (kind === 'boss') game.boss = m;
+  return m;
+}
+/** Presses skill `k` from standing, facing right, and steps until its move is over. */
+function cast(k: SkillKey): void {
+  start(k);
+  for (let i = 0; i < 300 && hero().mkey === k; i++) tick(STEP);
+}
+/** Presses skill `k` from standing, facing right, and steps until its move has started (past any hit-stop). */
+function start(k: SkillKey): void {
+  const h = hero(); h.state = 'idle'; h.move = null; h.mkey = null; h.face = 1; h.cds[k] = 0;
+  press(k); for (let i = 0; i < 30 && h.mkey !== k; i++) tick(STEP);
+  expect(h.mkey, k).toBe(k);
+}
+/** Opens 血星 (pays 10 %) and steps past the open. */
+function open(): void { cast('bloodStar'); expect(awakeInfo()?.id).toBe('bloodStar'); }
+const store = (): number => awakeNow()!.store;
+/** The hits 血光 took so far (counted under the 觉醒技). */
+const lightDmg = (): number => runStats().moves.bloodStar?.dmg ?? 0;
+/** What one hit of `mult` from 血星 on `m` comes to (no crit), the one damage formula. */
+const want = (m: Mon, mult: number): number => directDmg({ ...heroTerms(m, mult, 'bloodStar'), crit: 1 });
+
+describe('血星: data (SPEC M4 11.)', () => {
+  it('the numbers', () => {
+    expect([S.hp, S.cd, S.awaken!.time]).toEqual([0.1, 60, 20]);
+    expect(ST).toMatchObject({ mpToHp: 0.001, drainHeal: 2, linkShare: 0.6, leechMul: 2, guardShare: 0.5, rushBleed: true });
+    expect(ST.light).toMatchObject({ delay: 0.25, base: 1, perSpent: 20, range: 300 });
+    expect(F).toMatchObject({ ahead: 120, healPer: 0.04 });
+    expect(F.pull).toMatchObject({ range: 220, time: 0.6, every: 0.2, mult: 0.6, heal: 0.01, elite: 0.5, boss: 0 });
+    expect(F.blast).toMatchObject({ t: 0.8, r: 90, mult: 6 });
+    expect(F.rings).toMatchObject({ share: 0.5, every: 0.25, grow: 60, mult: 1.5 });
+    expect(S.unleash!.armor).toEqual([0, 1.4]); expect(S.ways).toEqual(['direct', 'cost']);
+    expect(S.bot).toMatchObject({ above: 0.4, near: 200, crowd: 4, share: 1, left: 3 });
+  });
+  it('血光 × 1 + 20 × the share paid: 2 % is 1.4, 5 % is 2, 10 % is 3', () => {
+    expect(lightMult(ST, 0.02)).toBeCloseTo(1.4, 9); expect(lightMult(ST, 0.05)).toBeCloseTo(2, 9); expect(lightMult(ST, 0.1)).toBeCloseTo(3, 9);
+  });
+});
+
+describe('血星: the open and the store', () => {
+  it('opening pays 10 % of max HP, all into the star; outside the state nothing is stored', () => {
+    const h = hero(); mon('skeleton', 300);
+    hitTarget({ team: 1, atk: 100, lv: 1 }, h, { mult: 1, knock: 10, stun: 0.1 }, h.x - 10); // before: no star to fill
+    const hp0 = h.hp; open();
+    expect(hp0 - h.hp).toBe(MAX * 0.1); expect(store()).toBe(MAX * 0.1);
+    expect(awakeStats().starMax).toBeCloseTo(0.1, 9);
+  });
+  it('a monster hit: the HP lost goes into the star', () => {
+    const h = hero(), m = mon('skeleton', 300); open();
+    const s0 = store(), hp0 = h.hp; hitTarget(m, h, { mult: 1, knock: 10, stun: 0.1 }, m.x);
+    expect(hp0 - h.hp).toBeGreaterThan(0); expect(store() - s0).toBe(hp0 - h.hp);
+  });
+});
+
+describe('血星: the reaction table (docs/CLASS.md), one row each', () => {
+  it('挑天斩: paid in HP (2 %), no mana; a 血光 of × 1.4 falls 0.25 s later on the enemy being fought', () => {
+    const h = hero(), m = mon('skeleton', 30); open(); game.focus = m;
+    expect(mpCost('rise')).toBe(0); expect(hpCost(h, 'rise')).toBe(MAX * 0.02);
+    const mp0 = h.mp, hp0 = h.hp, s0 = store(), l0 = awakeStats().lights;
+    h.state = 'idle'; press('rise'); tick(STEP);
+    expect(h.mkey).toBe('rise'); expect(h.mp).toBeGreaterThanOrEqual(mp0); expect(hp0 - h.hp).toBe(MAX * 0.02); expect(store() - s0).toBe(MAX * 0.02);
+    const d0 = lightDmg(); steps(0.15); expect(awakeStats().lights).toBe(l0); // not yet
+    steps(0.3); expect(awakeStats().lights).toBe(l0 + 1);
+    expect(lightDmg() - d0).toBe(want(m, 1.4));
+    expect(awakeStats().reacts.rise).toBe(1);
+  });
+  it('another branch\'s 冰魂阵 too: paid in HP (3.5 %), and its 血光 falls', () => {
+    const h = hero(), m = mon('skeleton', 60); open(); game.focus = m;
+    const i = save.bar.findIndex((k) => !k); save.bar[i] = 'iceCircle';
+    const mp0 = h.mp, hp0 = h.hp, l0 = awakeStats().lights;
+    start('iceCircle'); expect(h.mp).toBeGreaterThanOrEqual(mp0); expect(hp0 - h.hp).toBe(MAX * 0.035);
+    steps(0.5);
+    expect(awakeStats().lights).toBe(l0 + 1); expect(awakeStats().reacts.iceCircle).toBe(1);
+  });
+  it('裂骨斩: its 血光 falls, and what its bleed takes goes into the star', () => {
+    const m = mon('skeleton', 30); open(); game.focus = m;
+    cast('cleave'); steps(0.3);
+    expect(has(m, 'bleed')).toBe(true); expect(awakeStats().reacts.cleave).toBe(1);
+    const s0 = store(), dot0 = runStats().ways.dot;
+    steps(3);
+    expect(runStats().ways.dot - dot0).toBeGreaterThan(0); expect(store() - s0).toBe(runStats().ways.dot - dot0);
+  });
+  it('夺血: paid in HP (2.5 %); the three mouthfuls go into the star and each heals × 2', () => {
+    W.D.branches.blood.core!.leech = 0; // 饮血 aside, to count only the mouthfuls
+    const h = hero(), m = mon('skeleton', 20); open(); game.focus = m;
+    h.hp = MAX * 0.5; const hp0 = h.hp, s0 = store(), d0 = runStats().moves.drain?.dmg ?? 0;
+    cast('drain');
+    const sips = (runStats().moves.drain?.dmg ?? 0) - d0, g = W.D.skills.drain!.grab!;
+    expect(sips).toBeGreaterThan(0);
+    expect(store() - s0).toBe(MAX * 0.025 + sips);
+    expect(h.hp - hp0).toBeCloseTo(-MAX * 0.025 + g.ticks.length * MAX * g.heal * 2, 6);
+    expect(awakeStats().reacts.drain).toBe(g.ticks.length + 1); // three mouthfuls and its 血光
+  });
+  it('暴走: its 血光 falls, and every HP its drain takes goes into the star', () => {
+    W.D.branches.blood.core!.leech = 0;
+    const h = hero(), m = mon('skeleton', 40); open(); game.focus = m;
+    const hp0 = h.hp, s0 = store(), l0 = awakeStats().lights;
+    cast('frenzy'); steps(2);
+    expect(awakeStats().lights).toBe(l0 + 1);
+    expect(hp0 - h.hp).toBeGreaterThan(MAX * 0.05); // the price and the drain
+    expect(store() - s0).toBeCloseTo(hp0 - h.hp, 6);
+  });
+  it('饮血突进: paid in HP; every enemy it passes bleeds (outside the state: none)', () => {
+    const ms = [40, 70, 100].map((dx) => mon('skeleton', dx));
+    cast('bloodRush'); expect(ms.some((m) => has(m, 'bleed'))).toBe(false);
+    fresh(); const ns = [40, 70, 100].map((dx) => mon('skeleton', dx)); open(); game.focus = ns[0];
+    const hp0 = hero().hp; start('bloodRush');
+    expect(hp0 - hero().hp).toBe(MAX * 0.03);
+    for (let i = 0; i < 60 && hero().mkey === 'bloodRush'; i++) tick(STEP);
+    for (const m of ns) expect(has(m, 'bleed'), `${m.x}`).toBe(true);
+  });
+  it('鲜血链接: paid in HP; it moves 60 % instead of 40 %, and what it moves goes into the star', () => {
+    const h = hero(), m = mon('skeleton', 60); open(); game.focus = m;
+    cast('bloodLink'); expect(linked()).toBe(m);
+    const hp0 = h.hp, s0 = store(), t0 = runStats().ways.transfer;
+    const a = mon('skeleton', -30); hitTarget(a, h, { mult: 1, knock: 10, stun: 0.1 }, a.x);
+    const lost = hp0 - h.hp, moved = runStats().ways.transfer - t0;
+    expect(moved).toBe(Math.round((lost + moved) * 0.6)); expect(store() - s0).toBe(lost + moved);
+    expect(skillInfo('bloodLink')!.lines.map((l) => l.text)).toContain(fill(TXT.tip.linkShare, { 百分比: '60' }));
+  });
+  it('断头台: its 血光 is × 2 on a target under half its HP (49 %), not on one over (51 %)', () => {
+    const h = hero(), m = mon('skeleton', 200); open(); game.focus = m;
+    const share = W.D.skills.guillotine!.hp!, mult = lightMult(ST, share);
+    m.hp = m.maxHp * 0.49; let d0 = lightDmg();
+    starLight(h, 'guillotine', MAX * share); steps(0.3);
+    expect(lightDmg() - d0).toBe(want(m, mult * 2));
+    m.hp = m.maxHp * 0.51; d0 = lightDmg();
+    starLight(h, 'guillotine', MAX * share); steps(0.3);
+    expect(lightDmg() - d0).toBe(want(m, mult));
+  });
+  it('格挡: half the hit a 完美格挡 stops (the formula\'s number) goes into the star', () => {
+    const h = hero(), m = mon('slime', 30); open();
+    inp.held.guard = true; h.state = 'idle'; h.move = null; h.mkey = null; press('guard'); tick(STEP);
+    while (h.st < 0.1) tick(STEP);
+    const s0 = store(), hit = { mult: 1, knock: 60, stun: 0.3 }, full = directDmg(monTerms(m, 1, h));
+    expect(hitTarget(m, h, hit, m.x)).toBe(false); // the 完美格挡
+    expect(store() - s0).toBe(full * 0.5); expect(awakeStats().reacts.guard).toBe(1);
+    inp.held.guard = false;
+  });
+  it('饮血: the share and the cap per cast are both × 2', () => {
+    const h = hero(), m = mon('skeleton', 300), C = W.D.branches.blood.core!;
+    h.hp = MAX * 0.2; let hp0 = h.hp;
+    leechHit(m, 'rise', 1000, 901); expect(h.hp - hp0).toBeCloseTo(1000 * C.leech!, 6);
+    open(); h.hp = MAX * 0.2; hp0 = h.hp;
+    leechHit(m, 'rise', 1000, 902); expect(h.hp - hp0).toBeCloseTo(1000 * C.leech! * 2, 6);
+    hp0 = h.hp; leechHit(m, 'rise', 1e9, 903); expect(h.hp - hp0).toBeCloseTo(MAX * C.leechCap! * 2, 6);
+  });
+  it('普攻: as before: no cost, no 血光, nothing stored', () => {
+    const h = hero(), m = mon('skeleton', 30); open(); game.focus = m;
+    const hp0 = h.hp, mp0 = h.mp, s0 = store(), l0 = awakeStats().lights, d0 = runStats().moves.atk1?.dmg ?? 0;
+    h.state = 'idle'; press('atk'); tick(STEP); expect(h.mkey).toBe('atk1');
+    steps(0.6);
+    expect(h.hp).toBe(hp0); expect(h.mp).toBeGreaterThanOrEqual(mp0); expect(store()).toBe(s0); expect(awakeStats().lights).toBe(l0);
+    expect((runStats().moves.atk1?.dmg ?? 0) - d0).toBeGreaterThan(0);
+  });
+});
+
+describe('血光: where it falls', () => {
+  it('nobody being fought and nobody within 300 px in front: no 血光', () => {
+    const h = hero(); mon('skeleton', -60); mon('skeleton', 340); open(); game.focus = null;
+    const l0 = awakeStats().lights, d0 = lightDmg();
+    starLight(h, 'rise', MAX * 0.02); steps(0.4);
+    expect(awakeStats().lights).toBe(l0); expect(lightDmg()).toBe(d0);
+  });
+  it('nobody being fought: the nearest in front within 300 px takes it', () => {
+    const h = hero(), far = mon('skeleton', 250), near = mon('skeleton', 120); mon('skeleton', -40); open(); game.focus = null;
+    const a = near.hp, b = far.hp; starLight(h, 'rise', MAX * 0.02); steps(0.4);
+    expect(near.hp).toBeLessThan(a); expect(far.hp).toBe(b);
+  });
+});
+
+describe('血星坠 (the 解放)', () => {
+  /** Opens, sets the store to `share` × max HP, releases, and steps until the last ring has gone out. */
+  function release(share: number): number {
+    fresh(); mon('skeleton', F.ahead + 20); open();
+    awakeNow()!.store = MAX * share;
+    const r0 = awakeStats().rings;
+    cast('bloodStar'); steps(2);
+    return awakeStats().rings - r0;
+  }
+  it('rings: 1 + ⌊store ÷ (max HP × 0.5)⌋ (store 0, 0.49, 0.5, 1.6 of max HP)', () => {
+    expect([0, 0.49, 0.5, 1.6].map(release)).toEqual([1, 1, 2, 4]);
+  });
+  it('drags a mob all the way, an elite half way, a boss not at all; sips three times; bursts; the state goes on with the store at 0', () => {
+    W.D.branches.blood.core!.leech = 0;
+    const h = hero(), P = h.x + F.ahead;
+    const mob = mon('skeleton', F.ahead + 100), elite = mon('golem', F.ahead - 100), boss = mon('boss', F.ahead + 150);
+    open(); awakeNow()!.store = MAX * 0.6;
+    const left0 = awakeNow()!.left, x0 = { elite: elite.x, boss: boss.x };
+    h.hp = MAX * 0.5; const hp0 = h.hp;
+    start('bloodStar');
+    expect(h.move!.dur).toBe(S.unleash!.dur); expect(awakeInfo()!.released).toBe(true);
+    while (h.mt < F.pull.time + 0.05) tick(STEP);
+    expect(Math.abs(mob.x - P)).toBeLessThan(3);
+    expect(Math.abs(elite.x - (x0.elite + (P - x0.elite) * F.pull.elite))).toBeLessThan(3);
+    expect(Math.abs(boss.x - x0.boss)).toBeLessThan(3);
+    for (const m of [mob, elite, boss]) expect(m.hp, m.kind).toBeLessThan(m.maxHp); // the mouthfuls struck all three (the boss too: only not moved)
+    while (h.mkey === 'bloodStar') tick(STEP);
+    expect(awakeInfo()!.store).toBe(0);
+    expect(awakeInfo()!.left).toBeGreaterThan(0); expect(awakeInfo()!.left).toBeLessThan(left0);
+    // healed: 1 % a mouthful and 4 % for each enemy the burst struck (the mob and the elite at the spot, at least)
+    expect(h.hp - hp0).toBeGreaterThanOrEqual(MAX * (3 * F.pull.heal + 2 * F.healPer) - 1);
+    // the state goes on to its time, and a second press does nothing
+    h.state = 'idle'; press('bloodStar'); tick(STEP); expect(h.mkey).toBeNull();
+  });
+});
+
+describe('血星: costs on the key and in the skill info', () => {
+  it('in the state a mana skill shows its HP cost (red) and no mana; outside it as always', () => {
+    const h = hero();
+    let info = skillInfo('rise')!; expect([info.mp, info.hp]).toEqual([20, 0]);
+    open();
+    info = skillInfo('rise')!; expect([info.mp, info.hp]).toEqual([0, MAX * 0.02]);
+    expect(info.lines.find((l) => l.col === 'hp')!.text).toBe(fill(TXT.tip.hp, { 百分比: '2', 数字: MAX * 0.02 }));
+    expect(info.lines.some((l) => l.col === 'mp')).toBe(false);
+    expect(hpCost(h, 'cleave')).toBe(MAX * 0.1); expect(mpCost('cleave')).toBe(0); // paid in HP anyway
+  });
+  it('血星\'s own lines (docs/STORY.md 觉醒技) and its parts', () => {
+    const t = skillInfo('bloodStar')!.lines.map((l) => l.text), T = TXT.tip;
+    for (const l of [T.starHp, fill(T.starRate, { 数字: '10' }), T.starLight, T.starMore, fill(T.starLeech, { 倍数: '2', 百分比: '60' }), fill(T.starRing, { 百分比: '50' })]) expect(t).toContain(l);
+    const parts = skillInfo('bloodStar')!.parts.map((p) => [p.part, p.mult, p.n]);
+    expect(parts).toEqual([[T.parts.pull, 0.6, 3], [T.parts.blast, 6, 1], [T.parts.ring, 1.5, 1], [T.parts.bloodLight, lightMult(ST, 0.02), 1], [T.parts.bloodLight, lightMult(ST, 0.1), 1]]);
+  });
+});
+
+describe('血星: the bots (SPEC M4 10. and 11.)', () => {
+  it('open with HP over 40 % and a boss on screen; not at 40 % or under, not with nothing around', () => {
+    const h = hero(); game.camX = 0;
+    expect(branchPick(h)).not.toBe('bloodStar'); // nothing around
+    mon('boss', 100);
+    h.hp = MAX * 0.4; expect(branchPick(h)).not.toBe('bloodStar');
+    h.hp = MAX * 0.41; expect(branchPick(h)).toBe('bloodStar');
+  });
+  it('open with 4 enemies within 200 px (3 is not enough)', () => {
+    const h = hero(); h.cds.frenzy = 99; h.cds.cleave = 99; h.cds.bloodRush = 99; h.cds.guillotine = 99; h.cds.bloodLink = 99;
+    for (const dx of [-150, 150, 190]) mon('skeleton', dx);
+    expect(branchPick(h)).not.toBe('bloodStar');
+    mon('skeleton', -190); expect(branchPick(h)).toBe('bloodStar');
+  });
+  it('release once the store holds one share (half the max HP) or under 3 s are left', () => {
+    const h = hero(); mon('boss', 100); open();
+    for (const k of Object.keys(h.cds)) h.cds[k] = 99;
+    awakeNow()!.store = MAX * 0.49; expect(branchPick(h)).toBeNull();
+    awakeNow()!.store = MAX * 0.5; expect(branchPick(h)).toBe('bloodStar');
+    awakeNow()!.store = 0; awakeNow()!.left = 2.9; expect(branchPick(h)).toBe('bloodStar');
+    awakeNow()!.released = true; expect(branchPick(h)).toBeNull();
+    expect(starNow()).not.toBeNull();
+  });
+});

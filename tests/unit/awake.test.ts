@@ -81,7 +81,8 @@ for (const [label, attrs] of [['at base speed', {}], ['at +50 % attack and cast 
         expect(learned(k)).toBe(true);
         press(k); tick(STEP);
         expect(h.mkey).toBe(k); expect(h.cds[k]).toBeCloseTo(cdOf(60), 5);
-        expect(awakeInfo()).toMatchObject({ id: k, released: false, store: 0 });
+        // 血星's price goes straight into its star (BACKLOG 114, SPEC M4 11.); the others start from 0
+        expect(awakeInfo()).toMatchObject({ id: k, released: false, store: S[k]!.awaken!.star ? Math.round(h.maxHp * S[k]!.hp!) : 0 });
         expect(awakeInfo()!.left).toBeCloseTo(T - STEP, 5);
         // inside the open: invincible, a hit misses
         while (h.mt < 0.3) tick(STEP);

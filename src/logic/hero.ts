@@ -17,7 +17,7 @@ import { heroLocked, knows, skillCast } from './absorb';
 import { inBar } from './skillbar';
 import { isSkillKey, skillSpec } from './branch';
 import { bloodSlash, bloodTick, healHits, mpCost, payHp } from './blood';
-import { starMove } from './bloodStar';
+import { starMove, starStore } from './bloodStar';
 import { bigMove, bigOf, cdOf, clockRate, heroSpeeds, rangeK, topRate, type Speeds } from './pace';
 import { runeMove } from './rune';
 import { walkVx } from './wheel';
@@ -63,7 +63,7 @@ function trySkill(h: Hero, k: SkillKey): boolean {
   const free = trialFree(k); // 训练场 (BACKLOG 49): trying a master's skill costs no MP and no HP, the cooldown is cut
   // 血星 (BACKLOG 114): in its state a mana cost is paid in HP (blood.ts mpCost, hpCost)
   const mp = mpCost(k); if (!free && h.mp < mp) { note(TXT.noteNoMp); return false; }
-  if (!free) { h.mp -= mp; payHp(h, k); }
+  const paid = free ? 0 : payHp(h, k); if (!free) h.mp -= mp;
   // 换剑 (BACKLOG 92): the panel opens; the cooldown starts only when a weapon is picked (logic/swap.ts)
   if (sk.panel) { if (h.state === 'move') endMove(h); h.state = 'idle'; openSwap(h); trainCast(k); skillCast(k); return true; }
   // 格挡 (BACKLOG 112): held on the ground; the cooldown starts when it is let go (logic/guard.ts)
@@ -72,7 +72,7 @@ function trySkill(h: Hero, k: SkillKey): boolean {
   // 拔刀术 (BACKLOG 87): held, it charges first; logic/draw.ts lets it go as a move
   if (isCharge(k)) { startCharge(h, k); saintCast(h, k); sfx('skill'); return true; }
   startMove(h, sk, k); saintCast(h, k); skillCast(k); sfx('skill');
-  if (sk.awaken) awakeOpen(k); // the state starts with the open move (BACKLOG 113)
+  if (sk.awaken) { awakeOpen(k); starStore(paid); } // the state starts with the open move (BACKLOG 113); 血星's price goes into the star (BACKLOG 114)
   return true;
 }
 /** Acts on a fresh buffered press while free (idle, walking or running). */

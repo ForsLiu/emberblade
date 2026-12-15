@@ -64,13 +64,17 @@ export function mpCost(k: string): number {
 }
 /** HP skill data `s` takes at the hero's current max HP (hpCost for a key of the current branch; the skill info for any branch). */
 export const hpCostOf = (s: { hp?: number } | undefined, h: Hero): number => (s?.hp ? Math.round(h.maxHp * s.hp) : 0);
-/** 血祭: a skill with `hp` takes that share of max HP, never below 1; at 1 HP it is free. In 血星 it drops a 血光 (BACKLOG 114). */
-export function payHp(h: Hero, k: string): void {
-  const cost = hpCost(h, k); if (!cost || h.hp <= 1) return;
+/**
+ * 血祭: a skill with `hp` takes that share of max HP, never below 1; at 1 HP it is free. In 血星 it drops a 血光 (BACKLOG
+ * 114). Returns the whole payment (with what 鲜血链接 moved).
+ */
+export function payHp(h: Hero, k: string): number {
+  const cost = hpCost(h, k); if (!cost || h.hp <= 1) return 0;
   const r = payCostAll(h, cost); branchTally.hpSpent += r.paid; flare.until = game.atime + 0.3; // 代价 (BACKLOG 68): a "-N" over the head
   starLight(h, k, r.all);
   // the bandage runes flare and a few blood-red drops float up (docs/ART.md 血祭)
   for (let i = 0; i < 6; i++) W.parts.push({ t: 'ember', x: h.x + rnd(-6, 6), y: h.y, z: rnd(14, 30), vx: rnd(-10, 10), vz: rnd(30, 60), life: 0.6, max: 0.6, size: 2, col: BLOOD });
+  return r.all;
 }
 
 /** Until when (game time) the bandage runes flare after 血祭 paid HP (drawn in render/heroSprite.ts). */
