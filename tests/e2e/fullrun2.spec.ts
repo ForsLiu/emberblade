@@ -34,6 +34,17 @@ const MAX_LOCK = 3;
 
 const st = (page: Page) => page.evaluate(() => window.__game.state());
 
+/** One trip's numbers (BACKLOG 121): where, the levels gained on it, the longest lock, the 觉醒 opens and 解放. */
+interface Leg { where: string; lvUps: number; maxLock: number; opens: number; releases: number }
+/** Reads this trip's stats (at its result, or after the lake / the staff) and checks its maxLock (镜湖 ≤ 8, the rest ≤ 3). */
+async function leg(page: Page, legs: Leg[], where: string, max = MAX_LOCK): Promise<Leg> {
+  const s = await page.evaluate(() => window.__game.stats());
+  expect(s.maxLock, `${where}: maxLock ${s.maxLock}`).toBeLessThanOrEqual(max);
+  const l = { where, lvUps: s.lvUps ?? 0, maxLock: s.maxLock, opens: s.awake.opens, releases: s.awake.releases };
+  legs.push(l);
+  return l;
+}
+
 /** Loads the fixture (with this run's branch) as the only character, opens the game and goes on with 继续. */
 async function fromFixture(page: Page, branch: keyof typeof SKILL, tap: boolean): Promise<void> {
   await page.goto('./');
@@ -66,6 +77,7 @@ for (const [tag, vp, mobile, branch, strike] of [['d', VIEWPORTS.desktop, false,
     await fromFixture(page, branch, mobile);
     await expect.poll(async () => (await st(page)).town?.guide.key).toBe('town.ch2');
     await recordLines(page);
+    const lv0 = await page.evaluate(() => window.__game.save.lv), legs: Leg[] = [];
 
     // 1. 王道关 by the real buttons; the auto-fighter plays it to the result
     await departTo(page, 5, mobile);
@@ -97,7 +109,7 @@ for (const [tag, vp, mobile, branch, strike] of [['d', VIEWPORTS.desktop, false,
     expect(save.cleared).toBe(6);
     expect(save.flags.reynard_waited).toBe(!strike);
     expect((s.learned as { k: string }[]).map((l) => l.k)).toContain(SKILL[branch]);
-    expect(s.maxLock, `maxLock ${s.maxLock}`).toBeLessThanOrEqual(MAX_LOCK);
+    await leg(page, legs, '王道关');
     const said = await lines(page);
     for (const k of ['d6.block', 'd6.reply', 'd6.hand', 'd6.lose', strike ? 'd6.struck' : 'd6.waited']) expect(said, k).toContain(k);
     expect(said).not.toContain(strike ? 'd6.waited' : 'd6.struck');
@@ -113,6 +125,7 @@ for (const [tag, vp, mobile, branch, strike] of [['d', VIEWPORTS.desktop, false,
       await page.evaluate(() => window.__game.auto(true, { style: 'fast', story: true }));
       await expect.poll(async () => (await st(page)).mode, { timeout: 600_000, intervals: [500] }).toBe('result');
       await page.evaluate(() => window.__game.auto(false));
+      await leg(page, legs, 'replay');
       await press(page, '#rNext', mobile);
       await expect(page.locator('#ovTown')).toHaveClass(/show/);
     }
@@ -128,7 +141,7 @@ for (const [tag, vp, mobile, branch, strike] of [['d', VIEWPORTS.desktop, false,
     expect(save2.cleared).toBe(7);
     expect(save2.flags.rescued.amy).toBe(true);
     expect((s2.learned as { k: string }[]).map((l) => l.k)).toContain(SKILL2[branch]);
-    expect(s2.maxLock, `maxLock ${s2.maxLock}`).toBeLessThanOrEqual(MAX_LOCK);
+    await leg(page, legs, '星塔');
     const said2 = await lines(page);
     for (const k of ['d7.amy', 'd7.engine', 'd7.yield', 'd7.reply']) expect(said2, k).toContain(k);
     await press(page, '#rNext', mobile);
@@ -144,6 +157,7 @@ for (const [tag, vp, mobile, branch, strike] of [['d', VIEWPORTS.desktop, false,
       await page.evaluate(() => window.__game.auto(true, { style: 'fast', story: true }));
       await expect.poll(async () => (await st(page)).mode, { timeout: 600_000, intervals: [500] }).toBe('result');
       await page.evaluate(() => window.__game.auto(false));
+      await leg(page, legs, 'replay');
       await press(page, '#rNext', mobile);
       await expect(page.locator('#ovTown')).toHaveClass(/show/);
     }
@@ -191,7 +205,7 @@ for (const [tag, vp, mobile, branch, strike] of [['d', VIEWPORTS.desktop, false,
     expect(save3.flags.rescued.mag).toBe(true);
     expect(!!save3.flags.rescued.king).toBe(lightKing);
     expect((s3.learned as { k: string }[]).map((l) => l.k)).toContain(SKILL3[branch]);
-    expect(s3.maxLock, `maxLock ${s3.maxLock}`).toBeLessThanOrEqual(MAX_LOCK);
+    await leg(page, legs, '审判庭地牢');
     const said3 = await lines(page);
     for (const k of ['d8.rule', 'd8.mag', 'd8.yield', ...(lightKing ? ['d8.king', 'd8.sorry'] : [])]) expect(said3, k).toContain(k);
     if (!lightKing) expect(said3).not.toContain('d8.king');
@@ -211,6 +225,7 @@ for (const [tag, vp, mobile, branch, strike] of [['d', VIEWPORTS.desktop, false,
       await page.evaluate((s) => window.__game.auto(true, { style: 'fast', story: s }), lightKing);
       await expect.poll(async () => (await st(page)).mode, { timeout: 600_000, intervals: [500] }).toBe('result');
       await page.evaluate(() => window.__game.auto(false));
+      await leg(page, legs, 'replay');
       await press(page, '#rNext', mobile);
       await expect(page.locator('#ovTown')).toHaveClass(/show/);
     }
@@ -221,7 +236,7 @@ for (const [tag, vp, mobile, branch, strike] of [['d', VIEWPORTS.desktop, false,
     const s4 = await page.evaluate(() => window.__game.stats()), save4 = await page.evaluate(() => window.__game.save);
     expect(save4.flags.awakened).toBe(true);
     expect(s4.guard.perfect).toBeGreaterThanOrEqual(1);
-    expect(s4.maxLock, `镜湖 maxLock ${s4.maxLock}`).toBeLessThanOrEqual(8);
+    await leg(page, legs, '镜湖', 8);
     expect(await page.evaluate(() => window.__game.bar())).toEqual(expect.arrayContaining(['guard', AWAKE[branch]]));
     await expect(page.locator('#bLake')).toBeHidden();
     await expect.poll(async () => (await st(page)).town?.guide.key).toBe('town.awake');
@@ -237,6 +252,9 @@ for (const [tag, vp, mobile, branch, strike] of [['d', VIEWPORTS.desktop, false,
     expect(save5.cleared).toBe(9);
     expect(save5.flags.rescued.selene).toBe(true);
     expect(s5.maxLock, `星阶 maxLock ${s5.maxLock}`).toBe(0);
+    // SPEC M4 验收: 星阶 and 观星台 each opened the state and let it loose at least once
+    const l5 = await leg(page, legs, '星阶');
+    expect([l5.opens, l5.releases].map((n) => n >= 1), `星阶 觉醒 ${l5.opens} / 解放 ${l5.releases}`).toEqual([true, true]);
     const said5 = await lines(page);
     for (const k of ['d9.guard', 'd9.lit', 'd9.reply']) expect(said5, k).toContain(k);
     await press(page, '#rNext', mobile);
@@ -252,6 +270,7 @@ for (const [tag, vp, mobile, branch, strike] of [['d', VIEWPORTS.desktop, false,
       await page.evaluate(() => window.__game.auto(true, { style: 'fast', story: true }));
       await expect.poll(async () => (await st(page)).mode, { timeout: 600_000, intervals: [500] }).toBe('result');
       await page.evaluate(() => window.__game.auto(false));
+      await leg(page, legs, 'replay');
       await press(page, '#rNext', mobile);
       await expect(page.locator('#ovTown')).toHaveClass(/show/);
     }
@@ -282,6 +301,9 @@ for (const [tag, vp, mobile, branch, strike] of [['d', VIEWPORTS.desktop, false,
     await expect(page.locator('#ovStory')).toHaveClass(/show/, { timeout: 15_000 });
     expect(await page.evaluate(() => window.__game.state().bubble?.key ?? null)).toBeNull();
     expect(await lines(page)).toContain('d10.take');
+    // the first clear's exp is in once the take line is over
+    const l6 = await leg(page, legs, '观星台');
+    expect([l6.opens, l6.releases].map((n) => n >= 1), `观星台 觉醒 ${l6.opens} / 解放 ${l6.releases}`).toEqual([true, true]);
     for (const t of ['摘星杖在你手里。头顶就是天洞。', '第二章《冬至》· 完']) { await expect(page.locator('#sLine')).toHaveText(t); await press(page, '#ovStory', mobile); }
     await expect(page.locator('#ovCredits')).toHaveClass(/show/);
     await page.screenshot({ path: `${SHOTS}/${tag}_full2_credits.png` });
@@ -294,6 +316,15 @@ for (const [tag, vp, mobile, branch, strike] of [['d', VIEWPORTS.desktop, false,
     expect([save6.cleared, save6.beat, save6.flags.awakened, save6.flags.augustine_heard]).toEqual([10, true, true, heard]);
     expect(Object.keys(save6.flags.rescued).sort(), 'twelve lit (portrait: not the king)').toEqual(['amy', 'bruno', 'finn', 'grin', 'harold', 'hock', 'king', 'lyra', 'mag', 'selene', 'tilly', 'toby'].filter((k) => tag !== 'p' || k !== 'king'));
     await page.screenshot({ path: `${SHOTS}/${tag}_full2_done_town.png` });
+    // SPEC M4 验收 at the end: the three branch skills, 格挡 and the 觉醒技 learned and on the bar; the legs' levels add
+    // up; Lv39–41
+    const lvEnd = save6.lv;
+    console.log(`${tag} legs: ${JSON.stringify(legs)}`);
+    expect(legs.reduce((n, l) => n + l.lvUps, 0), JSON.stringify(legs.map((l) => [l.where, l.lvUps]))).toBe(lvEnd - lv0);
+    expect(lvEnd).toBeGreaterThanOrEqual(39); expect(lvEnd).toBeLessThanOrEqual(41);
+    const want = [SKILL[branch], SKILL2[branch], SKILL3[branch], 'guard', AWAKE[branch]];
+    expect((await st(page)).known, 'learned').toEqual(expect.arrayContaining(want));
+    expect(await page.evaluate(() => window.__game.bar())).toEqual(expect.arrayContaining(want));
     expect(errors).toEqual([]);
     await ctx.close();
   });
