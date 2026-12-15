@@ -104,6 +104,9 @@ body.portrait #bFlip .knob{inset:2px}
 body.touch:not(.portrait) #btns{transform:scale(.85);transform-origin:100% 100%}
 body.touch:not(.portrait) .b{opacity:.35}
 body.touch:not(.portrait) .b.on{opacity:1}
+/* a 觉醒技 already released in its state (BACKLOG 113/114): dimmer than the others on every screen */
+.b.spent{opacity:.5}
+body.touch:not(.portrait) .b.spent:not(.on){opacity:.15}
 /* the hero behind the keys (a dash to the right wall, Q62): fainter still, a pressed key stays lit */
 body.touch.behind:not(.portrait) .b:not(.on){opacity:.12}
 </style>

@@ -78,6 +78,18 @@ for (const [tag, vp] of [['d', VIEWPORTS.desktop], ['l', VIEWPORTS.landscape], [
     await page.screenshot({ path: `${SHOTS}/${tag}_114_blast.png` });
     await step(page, 15);
     await page.screenshot({ path: `${SHOTS}/${tag}_114_wave.png` });
+    // released: the key is dimmer than the other keys on every screen and shows no cost (playtest 114: landscape had it brighter)
+    if (mobile) {
+      const key = page.locator('.b[data-k="bloodStar"]');
+      await expect(key).toHaveClass(/spent/);
+      await expect(key).not.toHaveAttribute('data-hp', /.+/);
+      const [mine, other] = await page.evaluate(() => {
+        const op = (e: Element | null) => (e ? Number(getComputedStyle(e).opacity) : NaN);
+        return [op(document.querySelector('.b[data-k="bloodStar"]')), op(document.querySelector('.b[data-k]:not([data-k="bloodStar"]):not(.on):not([hidden])'))];
+      });
+      expect(mine).toBeLessThan(other);
+    }
+    if (!mobile) { const c = await page.evaluate(() => window.__game.hudKeys.bloodStar); expect([c.mp, c.hp]).toEqual(['', '']); }
     await step(page, 60);
     const after = await awake(page);
     expect(after, 'the state runs on').not.toBeNull(); expect(after!.left).toBeGreaterThan(0);

@@ -127,7 +127,7 @@ function skillCell(hero: Hero, i: number, k: SkillKey | null, x: number, y: numb
   T(barName(k), x + w / 2, y + 10, 5.5, lack ? '#8f8296' : '#efe6d8', 'center', 800);
   if (low) { T(fill(TXT.level.lv, { 等级: skillLv(k) }), x + w - 1.5, y + 17, 3.8, '#8f8296', 'right', 800); hudInfo.lvKeys.push(k); return; }
   // the cost bottom left: MP in blue; a skill paid in HP shows the HP it takes in red instead of MP 0, both when it takes both (BACKLOG 76)
-  const hp = unl ? 0 : hpCost(hero, k), mpT = unl ? '' : mp || !hp ? String(mp) : '', hpT = hp ? String(hp) : '';
+  const hp = aw ? 0 : hpCost(hero, k), mpT = aw ? '' : mp || !hp ? String(mp) : '', hpT = hp ? String(hp) : '';
   if (mpT) T(mpT, x + 1.5, y + 17, 3.8, lack ? '#ff7a7a' : '#8ab4ff', 'left', 800);
   if (hpT) T(hpT, mpT ? x + 1.5 + mpT.length * 2.4 + 1.5 : x + 1.5, y + 17, 3.8, HP_RED, 'left', 800);
   const cdT = aw ? aw.left : cdText(cd); hudInfo.keys[k] = { mp: mpT, hp: hpT, hpCol: hpT ? HP_RED : '', cd: cdT };
