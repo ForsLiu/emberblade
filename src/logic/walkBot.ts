@@ -4,7 +4,7 @@
 // moves in to attack when the boss is recovering, flinching or interrupted. Small monsters are fought the same way.
 // All choices draw from the seeded game stream, so a fixed seed replays exactly.
 import { ROOM, inert } from './consts';
-import { greyStatues, propSpeaking } from './props';
+import { captiveWaits, greyStatues, propSpeaking } from './props';
 import { game, W } from './state';
 import { inp, press, type Action } from './input';
 import { random } from './rng';
@@ -35,6 +35,11 @@ export const walkCfg = {
   holdOff: 200,
   /** How far beyond an orb's radius it steps out of the orb's row (赛勒斯's 星弹, BACKLOG 109; px). */
   orbMargin: 6,
+  /**
+   * Story on, someone still bound on a 刑台 (维克多's 处刑斩 lets 玛格 go, BACKLOG 111): below this share of the boss's HP
+   * the bot stops hitting him except to interrupt that wind-up, so the fight does not end before he swings it once.
+   */
+  spare: 0.3,
 };
 
 const FREE = ['idle', 'walk', 'run'];
@@ -172,6 +177,7 @@ function fightBoss(h: Hero, b: Mon, story: boolean): void {
     return;
   }
   if (orbDodge(h, b)) return; // 星弹 (BACKLOG 109)
+  const spare = story && b.hp < b.maxHp * walkCfg.spare && captiveWaits() && Object.values(W.D.bosses[b.bid]?.attacks ?? {}).some((A) => A.frees && A.safeBack);
   const open = ['recover', 'flinch', 'interrupted'].includes(b.state);
   if (b.state === 'idle' && mem.lastBossState === 'recover' && adx < REACH + 20) mem.greedy = random() < walkCfg.greed;
   if (b.state === 'wind' || b.state === 'act') mem.greedy = mem.greedy && b.state === 'wind' && mem.wind === b;
@@ -180,7 +186,7 @@ function fightBoss(h: Hero, b: Mon, story: boolean): void {
     // a wind-up that lets a captive go when interrupted (大工头's 冲压, BACKLOG 33) is always tried, like a player who knows;
     // others by chance (BACKLOG 83: fullrun's extra trips to free 芬恩 and 莉拉 pushed the level over its range)
     // 赛勒斯's 倒转 (BACKLOG 109) is always tried too: left alone it winds back his wounds
-    if (mem.wind !== b || b.st < mem.windSt) { mem.wind = b; mem.tryBreak = mustBreak(b) || random() < walkCfg.interrupt; }
+    if (mem.wind !== b || b.st < mem.windSt) { mem.wind = b; mem.tryBreak = mustBreak(b) || (random() < walkCfg.interrupt && !spare); }
     mem.windSt = b.st;
     const inReach = adx < REACH + 8 && Math.abs(dy) < DEPTH + 4;
     if (inReach && breakable(b) && mem.tryBreak) { heavy(h, dir); return; }
@@ -199,7 +205,7 @@ function fightBoss(h: Hero, b: Mon, story: boolean): void {
       steer(away * 100, mem.row - h.y, true); return;
     }
   } else mem.wind = null;
-  if (open || mem.greedy) { attack(h, b); return; }
+  if ((open || mem.greedy) && !spare) { attack(h, b); return; }
   // keep a safe distance, drawn afresh every few seconds; past the boss when a wall is behind
   mem.keepT -= 1 / 60;
   if (mem.keepT <= 0) {

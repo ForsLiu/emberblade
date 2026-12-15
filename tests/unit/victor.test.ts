@@ -19,6 +19,7 @@ import { fixSeed } from '../../src/logic/rng';
 import { runStats } from '../../src/logic/stats';
 import { learned } from '../../src/logic/absorb';
 import { setBot, bot } from '../../src/logic/bot';
+import { walkCfg } from '../../src/logic/walkBot';
 import { propsInRoom } from '../../src/logic/props';
 import { townView, guideKey } from '../../src/logic/town';
 import { townLayers } from '../../src/logic/townSound';
@@ -312,6 +313,29 @@ describe('the walking bot breaks 处刑斩 from behind', () => {
       setBot(false);
     }
     expect(broke, `${broke}/6, hit ${hit}`).toBeGreaterThanOrEqual(4);
+  });
+});
+
+describe('the walking bot spares him while 玛格 is bound (BACKLOG 113 CI: he sometimes fell before 处刑斩 was broken)', () => {
+  it('below walkCfg.spare of his HP, after a 处刑斩 it could not break, it waits for the next one: 玛格 is let go before he falls', () => {
+    const out: string[] = [];
+    for (const x of [200, 420, 700, 950]) {
+      fresh(); const b = bossRoom(), h = W.hero!; h.maxHp = 1e9; h.hp = 1e9; h.x = x;
+      b.hp = Math.floor(b.maxHp * 0.25); expect(0.25).toBeLessThan(walkCfg.spare);
+      b.brkCd = 3; // the first 处刑斩 cannot be broken (the bot missed it): the fight goes on to the next one
+      setBot(true, 'walk'); bot.story = true;
+      run(120, () => !!save.flags.rescued.mag || b.dead);
+      out.push(`${x}: ${save.flags.rescued.mag ? 'freed' : b.dead ? 'fell' : 'neither'}`);
+      setBot(false);
+    }
+    expect(out.join(', ')).toBe('200: freed, 420: freed, 700: freed, 950: freed');
+  });
+  it('with 玛格 rescued it fights on as before', () => {
+    fresh(); save.flags.rescued.mag = true; const b = bossRoom(), h = W.hero!; h.maxHp = 1e9; h.hp = 1e9;
+    b.hp = Math.floor(b.maxHp * 0.1); const hp0 = b.hp;
+    setBot(true, 'walk'); bot.story = true;
+    run(30, () => b.dead); setBot(false);
+    expect(b.hp).toBeLessThan(hp0);
   });
 });
 
