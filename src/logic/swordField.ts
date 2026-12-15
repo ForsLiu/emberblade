@@ -51,7 +51,7 @@ export function resetField(): void {
 }
 
 /** Enemies a sword can strike: living, fighting, not a prop, not invincible (the trial post too). */
-const struckable = (m: Mon): boolean => !m.dead && !m.remove && !(inert(m.kind) && m.kind !== 'dummy') && m.state !== 'spawn' && statusOf(m) !== 'inv';
+const struckable = (m: Mon): boolean => W.ents.includes(m) && !m.dead && !m.remove && !(inert(m.kind) && m.kind !== 'dummy') && m.state !== 'spawn' && statusOf(m) !== 'inv';
 /** On screen now (万剑齐发's "画面里"). */
 const onScreen = (m: Mon): boolean => m.x >= game.camX && m.x <= game.camX + VW;
 
@@ -76,7 +76,7 @@ function send(h: Hero, m: Mon, w: WeaponId, f: Field, k: SkillKey): void {
  * hit was a sword's own. Counted under `key` in stats().awake.reacts.
  */
 export function fieldHit(t: Mon, key: string): void {
-  const f = fieldNow(), a = awakeNow(), h = W.hero; if (!f || !a || !h || h.dead || key === a.key) return;
+  const f = fieldNow(), a = awakeNow(), h = W.hero; if (!f || !a || !h || h.dead || key === a.key || !struckable(t)) return;
   send(h, t, weaponOf(h, key), f, a.key); recordReact(key);
 }
 

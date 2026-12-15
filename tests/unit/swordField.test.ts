@@ -214,6 +214,15 @@ describe('万剑齐发 (the 解放)', () => {
     expect(a0 - a.hp + (b0 - b.hp)).toBe(n * one);
     expect(W.nums.some((x) => x.ref === a && Number(x.v) > one)).toBe(true); // a bundle's one number is the sum
   });
+  it('光剑 in hand: every sword of 万剑齐发 on a boss takes the 0.35 hit and a capped 百分比掉血 (bundles too)', () => {
+    for (const n of [6, 3000]) {
+      fresh(); const b = mon('boss', 60); b.hp = b.maxHp = 1e12; open(); setWeapon('light'); awakeNow()!.store = n;
+      const one = want(b, F.swords.light.mult), cap = pctDmg(1e12, 0.01, heroPctCap('swordField'));
+      expect(cap).toBeLessThan(1e12 * 0.01);
+      const b0 = b.hp; start('swordField'); watch(V.time + 0.4);
+      expect(awakeStats().volley).toBe(n); expect(b0 - b.hp).toBe(n * (one + cap));
+    }
+  });
   it('no enemy on screen: its swords go nowhere (nothing strikes)', () => {
     mon('skeleton', 900); open(); awakeNow()!.store = 5; start('swordField'); steps(2); expect(awakeStats().volley).toBe(0);
   });
