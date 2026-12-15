@@ -31,10 +31,12 @@ export function bossFight(bid: string, seed: number, opts: FightOpts = {}): Figh
   fixSeed(seed); resetRun(); game.dungeon = dungeonOf(bid, D); skipToRoom(W.D.dungeons[game.dungeon].rooms.length - 1); setBot(true, 'walk');
   const max = Math.round((opts.maxTime ?? 240) / STEP);
   let i = 0;
-  for (; i < max && game.mode === 'play' && !game.cleared && !W.hero!.dead; i++) tick(STEP);
+  // 奥古斯丁 (BACKLOG 119) never clears the room by himself: beaten, he holds out his staff (end 'give')
+  const gave = (): boolean => game.boss?.end === 'give';
+  for (; i < max && game.mode === 'play' && !game.cleared && !gave() && !W.hero!.dead; i++) tick(STEP);
   const s = runStats(), moves: Record<string, BossMoveStats> = {};
   for (const [k, v] of Object.entries(s.bossMoves)) if (k.startsWith(bid + '.')) moves[k.slice(bid.length + 1)] = v;
-  const r = { seed, won: game.cleared, fell: !!W.hero!.dead, time: i * STEP, interrupts: s.bossInterrupts, backs: s.moves.back?.uses ?? 0, jumps: s.jumps, dmgTaken: s.dmgTaken, moves };
+  const r = { seed, won: game.cleared || gave(), fell: !!W.hero!.dead, time: i * STEP, interrupts: s.bossInterrupts, backs: s.moves.back?.uses ?? 0, jumps: s.jumps, dmgTaken: s.dmgTaken, moves };
   setBot(false, 'fast'); bot.guard = guard; fixSeed(null);
   return r;
 }

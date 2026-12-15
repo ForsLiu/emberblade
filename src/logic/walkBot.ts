@@ -244,6 +244,8 @@ export function walkStep(h: Hero, story = true): void {
   }
   const boss = alive.find((e) => e.kind === 'boss');
   if (ringJump(h)) return;
+  // 摘星 (BACKLOG 119): in the air the cage cannot drag the hero in, so jump just as the wind-up ends
+  if (boss && bossMove(boss)?.do === 'pull' && windLeft(boss) < 0.1 && FREE.includes(h.state)) { press('jump'); return; }
   for (const z of zones(boss)) if (inZone(z, h.x, h.y)) { const [ex, ey, run] = escape(z, h); inp.ax = ex; inp.ay = ey; inp.run = run && ex !== 0; return; }
   if (boss) { fightBoss(h, boss, story); return; }
   let t = alive[0];

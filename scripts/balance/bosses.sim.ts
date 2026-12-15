@@ -1,6 +1,6 @@
 // BACKLOG 23 boss mode: every boss room fought N times (BOSS_RUNS, default 20) by the walking bot, HP guard off.
 // Prints each move's share of all wind-ups, interrupts, room time and fall rate; a share under the move's `freq` fails.
-// Run: npm run balance -- bosses
+// Run: npm run balance -- bosses (`--boss augustine` for one boss)
 import { it, expect } from 'vitest';
 import { bossFights, moveShares, type FightResult } from './bossFights';
 import { DEFAULT_DATA } from '../../src/logic/data';
@@ -10,7 +10,7 @@ it('boss move table (walking bot)', () => {
   console.log('| 首领 | 招式 | 占前摇 | freq | 打中主角 | 被打断 |');
   console.log('|---|---|---|---|---|---|');
   const sum: string[] = [];
-  for (const bid of Object.keys(DEFAULT_DATA.bosses)) {
+  for (const bid of Object.keys(DEFAULT_DATA.bosses).filter((b) => !process.env.BOSS || b === process.env.BOSS)) {
     const fights: FightResult[] = bossFights(bid, n, { guard: false });
     const rows = moveShares(bid, fights);
     for (const r of rows) {
