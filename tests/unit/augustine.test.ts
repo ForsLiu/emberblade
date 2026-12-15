@@ -14,7 +14,7 @@ import { game, W, save, newSave, hooks } from '../../src/logic/state';
 import { inp, keys, press } from '../../src/logic/input';
 import { resetRun, skipToRoom, tick } from '../../src/logic/flow';
 import { rooms } from '../../src/logic/rooms';
-import { go, hitTarget, makeMon } from '../../src/logic/combat';
+import { breakable, go, hitTarget, makeMon } from '../../src/logic/combat';
 import { bossWarning } from '../../src/logic/boss';
 import { statusOf } from '../../src/logic/status';
 import { fixSeed } from '../../src/logic/rng';
@@ -141,7 +141,7 @@ describe('the three questions (pauses)', () => {
     fresh(); const b = bossRoom(), h = W.hero!; h.x = b.x - 160; h.y = b.y; b.cd = 0;
     hitTo(b, 0.75); run(0.5, () => b.state === 'pause');
     expect(b.state).toBe('pause'); expect(said()).toContain('d10.q1');
-    expect(statusOf(b)).toBeNull();
+    expect(statusOf(b)).toBeNull(); expect(breakable(b)).toBe(false);
     let moved = false; const t = run(3.5, () => { if (b.state === 'wind') moved = true; return b.state !== 'pause'; });
     expect(moved).toBe(false); expect(t).toBeGreaterThan(2.9); expect(t).toBeLessThan(3.1);
     expect(save.flags.augustine_heard).toBe(1);
@@ -156,6 +156,14 @@ describe('the three questions (pauses)', () => {
       }
       expect(save.flags.augustine_heard, waits.join()).toBe(waits.filter(Boolean).length);
     }
+  });
+  it('a first clear tried again after a fall counts afresh: all three waited, then all three struck → 0 and d10.give0', () => {
+    for (const [i, wait] of [true, false].entries()) {
+      fresh(); if (i) save.flags.augustine_heard = 3; const b = bossRoom(), h = W.hero!; h.x = b.x - 160; h.y = b.y;
+      for (const k of [0.75, 0.5, 0.25]) { hitTo(b, k); run(1, () => b.state === 'pause'); run(1); if (!wait) strike(b, 0); run(3, () => b.state !== 'pause'); }
+      expect(save.flags.augustine_heard).toBe(wait ? 3 : 0);
+    }
+    const b = game.boss!; b.hp = 1; game.talk = []; strike(b); expect(said()).toEqual(['d10.give0']);
   });
   it('one blow through two shares: the two questions one after another', () => {
     fresh(); const b = bossRoom(), h = W.hero!; h.x = b.x - 160; h.y = b.y;

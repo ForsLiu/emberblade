@@ -17,7 +17,7 @@ export function fixFlags(): void {
     f.cage_broken = o.cage_broken === true; f.sat_down = o.sat_down === true;
     f.invitation = o.invitation === 'cut' || o.invitation === 'kept' ? o.invitation : null;
     f.reynard_waited = typeof o.reynard_waited === 'boolean' ? o.reynard_waited : null;
-    f.augustine_heard = typeof o.augustine_heard === 'number' && Number.isFinite(o.augustine_heard) ? Math.max(0, Math.floor(o.augustine_heard)) : 0;
+    f.augustine_heard = typeof o.augustine_heard === 'number' && Number.isFinite(o.augustine_heard) ? Math.min(3, Math.max(0, Math.floor(o.augustine_heard))) : 0; // 0 to 3 (three questions)
     f.awakened = o.awakened === true;
     if (Array.isArray(o.seen)) f.seen = [...new Set(o.seen.filter((k): k is string => typeof k === 'string'))];
   } else for (const ids of LEGACY_RESCUED.slice(0, save.cleared)) for (const id of ids) f.rescued[id] = true;
