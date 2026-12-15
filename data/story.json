@@ -51,6 +51,10 @@
     "d8.mag": ["mag", "我自己会走。你打你的。"],
     "d8.full": ["victor", "罪匣满了。"],
     "d8.yield": ["victor", "规矩是我守的。大主教不知道。"],
+    "lake.ona": ["ona", "你一直把光藏着打人。"],
+    "lake.back": ["ona", "那是你自己的光。接住它。"],
+    "lake.awake": ["hero", "他们说我是那颗星。那就亮给他们看。"],
+    "lake.bye": ["ona", "去吧。星阶上有人等你。"],
     "gate.reynard": ["reynard", "请跟我走，路上没人敢动你。"],
     "gate.letter": ["letter", "冬至之夜，请回到天上。"],
     "gate.mag": ["mag", "{名字}的事，{名字}自己定。"],
@@ -109,6 +113,17 @@
     "lock": 0.8,
     "pick": { "after": "baul", "lv": 20 },
     "sign": 960
+  },
+  "lake": {
+    "start": 60,
+    "ona": [620, 222],
+    "light": { "wind": 0.6, "speed": 140, "dmg": 0.04, "knock": 120, "stun": 0.3, "every": 1.5, "from": 10, "half": 6, "depth": 12, "top": 30 },
+    "bot": { "near": 30, "off": 90, "strike": 26 },
+    "show": 3,
+    "holdSlow": 3,
+    "post": 70,
+    "exit": 940,
+    "lv": 35
   },
   "guide2": {
     "steps": [

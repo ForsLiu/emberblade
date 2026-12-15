@@ -39,7 +39,8 @@ describe('the branches\' 修炼场 sequences (BACKLOG 98)', () => {
       }
       expect(skills).toContain(DEFAULT_DATA.branches[b].sig);
       // every skill of this branch (two base, the signature and three 第二章 ones) is in it
-      const own = Object.keys(DEFAULT_DATA.skills).filter((k) => DEFAULT_DATA.skills[k].school === b);
+      // (the 觉醒技 has its own sequence, `seqAwake`: SPEC M4 17., BACKLOG 117)
+      const own = Object.keys(DEFAULT_DATA.skills).filter((k) => DEFAULT_DATA.skills[k].school === b && !DEFAULT_DATA.skills[k].awaken);
       expect(own.filter((k) => !skills.includes(k)), `${b}: every own skill in the sequence`).toEqual([]);
     }
   });

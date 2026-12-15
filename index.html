@@ -209,7 +209,7 @@ body.portrait.dojoOpen #pad{display:none}
 .row button{min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:#261d31;cursor:pointer;font-size:16px}
 .row button.pri{background:var(--ember);border-color:#ffb98a;color:#1c0c06;font-weight:800}
 .row button:disabled{opacity:.45;cursor:default}
-#dgList button[data-lock]::after{content:" · " attr(data-lock);font-size:.8em}
+#dgList button[data-lock]::after,#bLake[data-lock]::after{content:" · " attr(data-lock);font-size:.8em}
 #dgList .dgGroup{flex-basis:100%;margin:6px 0 -4px;color:#b08d57;font-size:14px;letter-spacing:1px}
 @media (max-height:460px){body:not(.portrait) #ovSelect{align-items:flex-start;padding-top:max(56px,env(safe-area-inset-top))}body:not(.portrait) #ovSelect .panel{padding:8px 14px}body:not(.portrait) #ovSelect h2{font-size:20px;margin-bottom:0}body:not(.portrait) #ovSelect .row{gap:6px 8px;margin-top:6px}body:not(.portrait) #dgList .dgGroup{margin:0 0 -2px;font-size:12px}}
 #ovTitle{align-items:flex-start;background:linear-gradient(rgba(9,6,13,.88),rgba(9,6,13,.5) 46%,rgba(9,6,13,0) 64%)}
@@ -481,7 +481,7 @@ body.touch .keys .kb{display:none}
  <p class="note pnote">把手机横过来，画面会更大。</p>
 </div></div>
 <div class="ov" id="ovStory" data-act="storyNext"><div class="panel story"><p id="sLine"></p><p class="note" id="sHint"></p></div></div>
-<div class="ov" id="ovTown"><div class="panel" style="text-align:center"><h2><span id="townName"></span> <span id="townLv"></span></h2><p class="small" id="townMeta"></p><div class="row"><button class="pri" data-act="depart" data-t="depart"></button><button data-act="equip" data-t="equip"></button><button data-act="skills" data-t="skills" id="bSkills"></button><button id="bForgePanel" data-act="forgePanel" data-t="forge"></button><button id="bShop" data-act="shopPanel" data-t="shop"></button><button id="bTrain" data-act="train" data-t="train" hidden></button><button data-act="book" data-t="book"></button><button data-act="change" data-t="change" id="bChange"></button><button data-act="help" data-t="help"></button><button data-act="dojo" id="bDojo"></button><button data-act="title" data-t="title"></button></div><p class="small"><span id="townNote" role="status"></span> <span id="shopNote"></span></p></div></div>
+<div class="ov" id="ovTown"><div class="panel" style="text-align:center"><h2><span id="townName"></span> <span id="townLv"></span></h2><p class="small" id="townMeta"></p><div class="row"><button class="pri" data-act="depart" data-t="depart"></button><button data-act="equip" data-t="equip"></button><button data-act="skills" data-t="skills" id="bSkills"></button><button id="bForgePanel" data-act="forgePanel" data-t="forge"></button><button id="bShop" data-act="shopPanel" data-t="shop"></button><button id="bTrain" data-act="train" data-t="train" hidden></button><button id="bLake" data-act="lake" data-t="lake" hidden></button><button data-act="book" data-t="book"></button><button data-act="change" data-t="change" id="bChange"></button><button data-act="help" data-t="help"></button><button data-act="dojo" id="bDojo"></button><button data-act="title" data-t="title"></button></div><p class="small"><span id="townNote" role="status"></span> <span id="shopNote"></span></p></div></div>
 <div class="ov" id="ovName"><div class="panel" style="text-align:center"><h2 id="nmTitle"></h2><input id="nmInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-labelledby="nmTitle"><p class="small" id="nmHint"></p><div class="row"><button class="pri" id="nmOk" data-act="nameOk"></button></div></div></div>
 <div class="ov" id="ovClass"><div class="panel" style="text-align:center"><h2 id="clsTitle"></h2><div id="clsCards"></div><div class="row"><button class="pri" id="clsOk" data-act="classOk"></button></div></div></div>
 <div class="ov" id="ovRoster"><div class="panel" style="text-align:center"><h2 id="rsTitle"></h2><div id="rsCards"></div><p class="small" id="rsFull"></p><div class="row"><button data-act="title" data-t="back"></button></div></div></div>
@@ -550,6 +550,7 @@ body.touch .keys .kb{display:none}
   <li><kbd>Z</kbd> 后跳，起跳的一瞬间无敌；前滚翻和后跳共用冷却</li>
   <li><kbd>A</kbd>–<kbd>H</kbd>、<kbd>Q</kbd>–<kbd>Y</kbd>、<kbd>Ctrl</kbd>、<kbd>Alt</kbd> 放技能；按 <kbd>K</kbd> 打开技能页换位置</li>
   <li data-t="helpGuard"></li>
+  <li data-t="helpAwake"></li>
   <li>全屏时按到 Ctrl+W 也不会关掉页面。</li>
   <li><kbd>I</kbd> 装备，<kbd>K</kbd> 技能；在地下城里打开时游戏暂停，再按一次或按 <kbd>Esc</kbd> 关上</li>
   <li><kbd>P</kbd> 暂停，<kbd>M</kbd> 静音</li>
@@ -560,7 +561,8 @@ body.touch .keys .kb{display:none}
   <li>技能键上的暗色扇形是冷却，红框表示魔力不够</li>
   <li>暂停菜单里能打开装备和技能</li>
   <li>技能键分两页，点“翻页”换页。</li>
-  <li data-t="helpGuard"></li></ul>
+  <li data-t="helpGuard"></li>
+  <li data-t="helpAwake"></li></ul>
   <h3 style="margin-top:12px">技巧</h3><ul>
   <li>普攻出手后可以马上接技能，取消收招硬直</li>
   <li><span data-skill="rise"></span>把敌人挑飞后可以继续追打，越打飞得越低</li>

@@ -21,7 +21,7 @@ import type { DojoStats } from '../../src/logic/dojoStats';
 
 const S = DEFAULT_DATA.skills, B = DEFAULT_DATA.skillbar;
 const seqOf = (b: BranchId): string[] => (DEFAULT_DATA.dojo.seq as Record<string, string>)[b].split(',').map((x) => x.trim());
-/** Branch `b`'s eleven skills in the default order: the four common ones and 格挡 (BACKLOG 112), then its own (basic, signature, chapter 2). */
+/** Branch `b`'s twelve skills in the default order: the four common ones and 格挡 (BACKLOG 112), then its own (basic, signature, chapter 2, 觉醒技 since BACKLOG 113). */
 const tenOf = (b: BranchId): SkillKey[] => B.order.filter((k) => S[k].school === 'common' || S[k].school === b);
 /** The other branches' basic skills (a level's or a star core's): kept in the skill page. */
 /** Learned by a level or a chapter 1 star core (the chapter 2 cores teach by branch, SPEC M4 2.). */
@@ -54,14 +54,14 @@ function slot(i: number): string | null {
 
 describe('修炼场, 学会全部技能 (SPEC M3.6 验收)', () => {
   for (const b of BRANCH_IDS) {
-    it(`${b}: the eleven skills on the bar by 整理 (格挡 since BACKLOG 112), each casts from its key; the other branches' basic ones in the skill page`, () => {
+    it(`${b}: the twelve skills on the bar by 整理 (格挡 since BACKLOG 112, the 觉醒技 since 113), each casts from its key; the other branches' basic ones in the skill page`, () => {
       fresh(b);
       const ten = tenOf(b);
-      expect(ten).toHaveLength(11);
-      expect(ten.filter((k) => S[k].school === b).map((k) => (basicFrom(k) ? 'basic' : 'master' in S[k].from ? 'sig' : 'ch2')).sort())
-        .toEqual(['basic', 'basic', 'ch2', 'ch2', 'ch2', 'sig']);
+      expect(ten).toHaveLength(12);
+      expect(ten.filter((k) => S[k].school === b).map((k) => (basicFrom(k) ? 'basic' : 'master' in S[k].from ? 'sig' : 'awaken' in S[k].from ? 'awake' : 'ch2')).sort())
+        .toEqual(['awake', 'basic', 'basic', 'ch2', 'ch2', 'ch2', 'sig']);
       expect(DEFAULT_DATA.branches[b].sig).toBe(ten.find((k) => 'master' in S[k].from));
-      expect(save.bar).toEqual([...ten, ...Array(3).fill(null)]); expect(barNow()).toEqual(tidyLayout());
+      expect(save.bar).toEqual([...ten, ...Array(2).fill(null)]); expect(barNow()).toEqual(tidyLayout());
       // each one casts from its slot's key (降灵 takes the circle laid by the 冰魂阵 before it: 冰魂阵 is cast first)
       if (b === 'rune') expect(slot(ten.indexOf('iceCircle'))).toBe('iceCircle');
       ten.forEach((k, i) => expect(slot(i), `${k} on ${B.labels[i]}`).toBe(k));
@@ -69,11 +69,11 @@ describe('修炼场, 学会全部技能 (SPEC M3.6 验收)', () => {
       const others = othersBasic(b);
       expect(others).toHaveLength(4);
       for (const k of others) { expect(learned(k), k).toBe(true); expect(knows(k), k).toBe(true); expect(save.bar, k).not.toContain(k); }
-      // one dragged onto an empty slot (Y) casts from it; another dragged over one of the ten (Ctrl) casts there and the
-      // skill it pushed off goes to the skill page
-      const Y = B.labels.indexOf('Y'), C = B.labels.indexOf('Ctrl'), [o1, o2] = others; // Y: T holds 格挡 since BACKLOG 112
-      expect(dropSkill(o1, -1, Y)).toBe(true); expect(slot(Y), `${o1} on Y`).toBe(o1);
-      expect(dropSkill(o2, -1, C)).toBe(true); expect(slot(C), `${o2} on Ctrl`).toBe(o2);
+      // one dragged onto an empty slot (Ctrl) casts from it; another dragged over one of the twelve (Y) casts there and the
+      // skill it pushed off goes to the skill page (Y holds the 觉醒技 since BACKLOG 113, so Ctrl is the first empty one)
+      const Y = B.labels.indexOf('Y'), C = B.labels.indexOf('Ctrl'), [o1, o2] = others;
+      expect(dropSkill(o1, -1, C)).toBe(true); expect(slot(C), `${o1} on Ctrl`).toBe(o1);
+      expect(dropSkill(o2, -1, Y)).toBe(true); expect(slot(Y), `${o2} on Y`).toBe(o2);
       expect(barNow().filter(Boolean)).toHaveLength(13);
     });
 

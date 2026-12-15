@@ -3,6 +3,7 @@
 // hit them; they never block anyone or the door. What was not done stays for the next visit (it lives in the save flags).
 // A lock pillar only gives once the room is clear (哈罗德's cage: after the fight, never by a stray swing in it, BACKLOG 30).
 // The blueprint a lit boss leaves on the floor plays its line once the hero walks up to it.
+import { onaHit } from './lake';
 import { game, W, save, sfx, writeSave } from './state';
 import { rnd } from './util';
 import { burst, dust, stop } from './fx';
@@ -63,6 +64,7 @@ export const greyStatues = (): Mon[] => propsInRoom().filter((e) => e.prop!.kind
  */
 export function propHit(e: Mon, cast: number): boolean {
   const p = e.prop, h = W.hero;
+  if (p?.kind === 'ona') { onaHit(e, cast); return false; } // 镜湖 (BACKLOG 113): she is invincible; a hit is a light taken in
   if (!p || !propRules.count || e.state !== 'idle' || (p.kind !== 'statue' && p.kind !== 'lock' && p.kind !== 'pole') || p.casts.includes(cast)) return false;
   if (p.kind === 'lock' && !game.doorOpen) return false; // the gate's banner pole (BACKLOG 37) counts at once: there is no fight
   p.casts.push(cast); p.hits++; p.side = h && h.x < e.x ? -1 : 1;
@@ -141,6 +143,7 @@ export function dropPlan(make: (x: number, y: number) => Mon, x: number, y: numb
 /** One step of a prop: the lit person stands, speaks and walks out to the left; the seat counts the hero standing in it; the blueprint speaks once the hero is near. */
 export function updateProp(e: Mon, dt: number): void {
   const p = e.prop!, P = W.D.props, h = W.hero;
+  if (p.kind === 'ona') { p.t += dt; return; } // 奥娜 (BACKLOG 113): logic/lake.ts moves her; `t` since the last blow on her cane
   if (p.kind === 'folk' || p.kind === 'pole' || p.kind === 'letter' || p.kind === 'master') return; // the gate's cast moves in logic/gate.ts, the 训练场's masters in logic/train.ts
   if (p.kind === 'plan') {
     // along the room only: at any depth (playtest 30)

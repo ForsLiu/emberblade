@@ -14,6 +14,7 @@ import { fixSeed } from '../../src/logic/rng';
 import { blastZone, chargeLane, inEllipse, ringZone, smashX } from '../../src/logic/zones';
 import type { Mon } from '../../src/logic/types';
 import { M1_BOSS, withM1 } from './m1boss';
+import { STORY } from '../../src/logic/story';
 
 /** The minimum wind-up per category, read from the table in docs/PILLARS.md (怪物和首领的设计规则). */
 function pillarsMinimums(): Record<AttackKind, number> {
@@ -43,6 +44,10 @@ describe('attack data (BACKLOG 19)', () => {
     expect(MIN).toEqual({ melee: 0.35, sweep: 0.6, projectile: 0.5, line: 0.8, area: 0.9, screen: 1.2 });
     // `self` (赛勒斯's 倒转, BACKLOG 109) hurts no one: it is not in the table
     expect(Object.keys(MIN).sort()).toEqual(ATTACK_KINDS.filter((k) => k !== 'self').sort());
+  });
+
+  it("奥娜's light in the 镜湖 (BACKLOG 113, M4 规划的审查建议): a projectile, its wind-up no shorter than the projectile minimum", () => {
+    expect(STORY.lake.light.wind).toBeGreaterThanOrEqual(MIN.projectile);
   });
 
   it('every monster and boss attack is in the data, with a category', () => {

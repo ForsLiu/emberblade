@@ -44,6 +44,7 @@ describe('skill info numbers (BACKLOG 77)', () => {
   it('every damage number is the damage function on a target with no defense, without crit', () => {
     for (const [b, k] of KEYS) {
       if (!hasEffect(W.D.skills[k]) || !W.D.skills[k].ways.length) continue; // 夺血, 炎魂阵, 剑气斩 strike nothing before BACKLOG 86–88; 降灵 hurts nobody (BACKLOG 91)
+      if (W.D.skills[k].ways.every((w) => w === 'transfer' || w === 'cost')) continue; // 血星 (BACKLOG 113) only costs until BACKLOG 114 adds its 血光
       if (W.D.skills[k].ways.every((w) => w === 'transfer')) continue; // 鲜血链接 (BACKLOG 94) only moves HP: no damage part (docs/STORY.md: 不写倍率)
       save.branch = b; resetRun();
       const info = skillInfo(k)!; expect(info, k).toBeTruthy();
@@ -139,10 +140,10 @@ describe('skill info words (docs/STORY.md M3.5 用的文案·技能信息, M3.6 
     const story = fs.readFileSync('docs/STORY.md', 'utf8'), part = (h: string): string => {
       const at = story.indexOf(h); expect(at, h).toBeGreaterThan(0); return story.slice(at, story.indexOf('\n### ', at + 5));
     };
-    const sec = part('### 技能信息\n') + part('### 技能信息（M3.6 起的改动和新增）') + part('### 格挡\n'); // 格挡 (BACKLOG 112): M4 用的文案
+    const sec = part('### 技能信息\n') + part('### 技能信息（M3.6 起的改动和新增）') + part('### 格挡\n') + part('### 觉醒技\n'); // 格挡 (BACKLOG 112), 觉醒技 (BACKLOG 113): M4 用的文案
     const strs = (v: unknown): string[] => (typeof v === 'string' ? [v] : v && typeof v === 'object' ? Object.values(v).flatMap(strs) : []);
     const descs = Object.values(W.D.skills).map((s) => s.desc);
-    expect(descs.length).toBe(23); // BACKLOG 112: 格挡; BACKLOG 96: 流光连斩, 轮斩; BACKLOG 95: 亡骑召唤, 瘟魂阵; BACKLOG 85: 夺血, 炎魂阵, 剑气斩 (their effects come in 86–88); BACKLOG 90: 暴走; BACKLOG 91: 降灵; BACKLOG 92: 换剑; BACKLOG 94: 鲜血链接, 断头台
+    expect(descs.length).toBe(26); // BACKLOG 113: 血星, 统领降临, 剑域; BACKLOG 112: 格挡; BACKLOG 96: 流光连斩, 轮斩; BACKLOG 95: 亡骑召唤, 瘟魂阵; BACKLOG 85: 夺血, 炎魂阵, 剑气斩 (their effects come in 86–88); BACKLOG 90: 暴走; BACKLOG 91: 降灵; BACKLOG 92: 换剑; BACKLOG 94: 鲜血链接, 断头台
     const frags = [...strs(TXT.tip), ...descs].flatMap((v) => v.split(/\{[^}]*\}/).map((x) => x.trim()).filter(Boolean));
     for (const f of frags) expect(sec.includes(f), f).toBe(true);
   });

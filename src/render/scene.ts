@@ -39,6 +39,7 @@ import { flyLift } from '../logic/fx';
 import { drawOrb } from './mobs5';
 import { drawChain } from './mobs6';
 import { ui } from '../ui/uiState';
+import { drawAwakeLight, drawAwakeTitle, drawLakeBG, drawLakeOrb, drawRipples } from './lake';
 
 function drawEnt(e: Actor, cam: number): void {
   const sx = Math.round(e.x - cam), sy = Math.round(e.y - e.z - (e.kind !== 'hero' ? (e.held ?? 0) + flyLift(e) : 0)); // 夺血 lifts the one it holds (BACKLOG 88); 夜蝠 flies (BACKLOG 106)
@@ -138,13 +139,15 @@ export function render(): void {
   if (game.gate) drawGateBG(cam); // 镇门「请帖」 (BACKLOG 37): outside the town, no dungeon wall and no door
   else if (game.dojo) drawDojoBG(cam); // 修炼场 (BACKLOG 41): a sand yard, no door
   else if (game.train) drawTrainBG(cam); // 训练场 (BACKLOG 49): the same yard with the guild's door
+  else if (game.lake) drawLakeBG(cam); // 镜湖 (BACKLOG 113)
   else { drawBG(cam); drawCrypt(cam); drawPassGate(cam); drawClockWall(cam); drawCage(cam); drawCaptiveCarts(cam); drawTable(cam); drawDoor(cam); }
-  drawFloorFx(cam); drawRoar(cam); drawTake(cam); // 暴走's roar (BACKLOG 90), 降灵's take (BACKLOG 91)
+  drawFloorFx(cam); drawRipples(cam); drawRoar(cam); drawTake(cam); // 暴走's roar (BACKLOG 90), 降灵's take (BACKLOG 91)
   const all: (Actor | Item)[] = W.ents.slice(); if (hero) all.push(hero); for (const it of W.items) all.push(it);
   for (const o of all) if (!('prop' in o && o.prop && (o.state === 'kept' || o.prop.kind === 'letter' && o.z > 0))) shadow(o, cam); // the letter: no shadow up on the pole, none once kept
   for (const p of W.projs) if (p.k === 'bomb' || p.k === 'orb') shadow({ x: p.x, y: p.y, z: p.z, w: 8 }, cam); // the orb's shadow shows the row it flies along (BACKLOG 108)
   const list: (Actor | Item | Proj)[] = (all as (Actor | Item | Proj)[]).concat(W.projs.filter((p) => p.k !== 'ring')).sort((a, b) => a.y - b.y);
   for (const o of list) { if ('isItem' in o) drawItem(o, cam); else if ('isProj' in o) drawProj(o, cam); else drawEnt(o, cam); }
+  drawLakeOrb(cam); drawAwakeLight(cam); // 镜湖 (BACKLOG 113): 奥娜's light, the awakening's column of light
   drawKnight(cam); // 亡骑召唤's knight (BACKLOG 95): see-through, over the crowd
   drawDrain(cam); // 夺血 (BACKLOG 88): the blood-red hand, the threads, the arm's glow
   drawLink(cam); // 鲜血链接 (BACKLOG 94): the blood line, its motes, the snap
@@ -167,5 +170,5 @@ export function render(): void {
   drawSwapDim(); // 换剑 (BACKLOG 92): time is slow while its panel is open
   if (game.mode !== 'title') drawHUD();
   if (game.showBoxes && game.mode !== 'title') drawFrameData();
-  drawNums(); if (game.train) drawTrainSign(cam); drawSwapPanel(cam); drawBubble(cam); drawBanner(); drawCard(); drawBossArrow(); // the 训练场 board's words (BACKLOG 89)
+  drawNums(); if (game.train) drawTrainSign(cam); drawSwapPanel(cam); drawBubble(cam); drawBanner(); drawAwakeTitle(); drawCard(); drawBossArrow(); // the 训练场 board's words (BACKLOG 89)
 }

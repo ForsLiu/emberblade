@@ -16,7 +16,8 @@ import { heroLv, maxLv, need } from '../logic/level';
 import { forgeOpen } from '../logic/props';
 import { shopOpen } from '../logic/shop';
 import { cleanName, PEOPLE } from '../logic/story';
-import { startGate, startTrain } from '../logic/flow';
+import { startGate, startLake, startTrain } from '../logic/flow';
+import { endLake, lakeData, lakeOpen, lakeShown } from '../logic/lake';
 import { endTrain, needsTraining } from '../logic/train';
 import { chapterEndLines } from '../logic/gate';
 import { hideOv } from './overlays';
@@ -70,6 +71,7 @@ function playSlot(i: number | null): void {
 export function toTown(): void {
   endDojo(); // leaving the 修炼场 any way puts the real save back first (BACKLOG 41)
   endTrain(); // and the 训练场 the branch the hero came in with (BACKLOG 49)
+  endLake();
   save.started = true; writeSave();
   $('townName').textContent = TXT.townName;
   // the hero's level and EXP bar (BACKLOG 61): the replay before 发条矿场 is decided here
@@ -82,6 +84,9 @@ export function toTown(): void {
   $<HTMLButtonElement>('bForgePanel').disabled = !open; $<HTMLButtonElement>('bShop').disabled = !shop;
   $('townNote').textContent = open ? '' : TXT.forgeClosed; $('shopNote').textContent = shop ? '' : TXT.shop.closed;
   $('bTrain').hidden = !needsTraining(); // 训练场: only before picking a master (BACKLOG 49)
+  // 镜湖 (BACKLOG 113): 玛格 back and not awake yet; greyed below Lv 35 with the level it needs
+  const lake = $<HTMLButtonElement>('bLake'); lake.hidden = !lakeShown(); lake.disabled = !lakeOpen();
+  if (lakeShown() && !lakeOpen()) lake.dataset.lock = fill(TXT.level.need, { 等级: lakeData().lv }); else delete lake.dataset.lock;
   menu('ovTown', 'town');
 }
 
@@ -113,6 +118,8 @@ export function toGate(): void { startGate(); game.backdrop = 'demo'; document.b
  * 黄铜大厅's first-clear result at Lv 20 (`then` 'gate': after 拜师 the door leads to the gate scene, SPEC M3.6 5.).
  */
 function toTrain(then: 'town' | 'gate' = 'town'): void { if (!needsTraining()) { toTown(); return; } startTrain(then); game.backdrop = 'demo'; document.body.dataset.bg = 'demo'; hideOv(); }
+/** 镜湖 (BACKLOG 113): from the 落星镇 button, at Lv 35 with 玛格 back and not awake yet. */
+function toLake(): void { if (!lakeOpen()) { toTown(); return; } startLake(); game.backdrop = 'demo'; document.body.dataset.bg = 'demo'; hideOv(); }
 /** The gate scene is over (the save is finished by then): 第一章结尾, one line per click, then the credits. */
 export function toChapterEnd(): void { playStory(chapterEndLines(), toCredits, 'sky'); }
 
@@ -143,6 +150,7 @@ export function sceneAct(a: string): boolean {
     case 'gate': toGate(); return true;
     case 'train': toTrain(); return true;
     case 'trainGate': toTrain('gate'); return true;
+    case 'lake': toLake(); return true;
     case 'change': showChange(); return true; // BACKLOG 79
     default: return rosterAct(a);
   }

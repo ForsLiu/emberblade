@@ -22,7 +22,7 @@ export interface BossMoveStats { starts: number; hits: number; interrupts: numbe
 interface Trip { deaths: number; bossInterrupts: number; litWho: string[]; forgot: number[]; loot: number[]; lv0: number; expKill: number; expFirst: number; lvAt: number[]; learned: Learned[] }
 const newTrip = (): Trip => ({ deaths: 0, bossInterrupts: 0, litWho: [], forgot: [], loot: [], lv0: save.lv, expKill: 0, expFirst: 0, lvAt: [], learned: [] });
 /** How a skill was learned (BACKLOG 85). */
-export type LearnHow = 'level' | 'core' | 'master';
+export type LearnHow = 'level' | 'core' | 'master' | 'lake';
 /** One skill learned on this trip: `room` is the room index (0-based) in the dungeon, `result` true when learned at the result. */
 export interface Learned { k: string; how: LearnHow; t: number; room: number; result: boolean }
 let trip: Trip = newTrip();

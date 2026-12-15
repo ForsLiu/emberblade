@@ -41,7 +41,9 @@ export function learned(k: SkillKey): boolean {
   const s = skillSpec(k); if (!s || !hasEffect(s)) return false;
   const f = s.from, all = !!game.dojo?.hero.learnAll;
   if ('start' in f) return true;
-  if ('lake' in f) return all; // 格挡 (BACKLOG 112): the 镜湖 teaches it in BACKLOG 113; until then 学会全部技能 only
+  // 格挡: entering the 镜湖 teaches it, kept once awake (BACKLOG 113); this branch's 觉醒技: the 镜湖's first 完美格挡
+  if ('lake' in f) return all || save.flags.awakened || !!game.lake;
+  if ('awaken' in f) return s.school === save.branch && (all || save.flags.awakened || (!!game.lake && game.lake.phase !== 'fight'));
   // a level or a star core teaches it whatever the branch (SPEC M3.6 3.: no 转职 needed, any branch)
   if ('level' in f) return all || heroLv() >= f.level;
   if ('core' in f) {
@@ -60,7 +62,7 @@ export function learned(k: SkillKey): boolean {
  * Skill `s` does something: a hit, a multi-hit, a wave, a slam, a circle, a detonation or a dash cut. Until its effect
  * is made (BACKLOG 86–88: 夺血, 炎魂阵, 剑气斩) a skill is not learned, and its boss's star core is not absorbed (BACKLOG 44).
  */
-export const hasEffect = (s: SkillSpec): boolean => !!(s.hits || s.multi || s.wave || s.slam || s.circle || s.detonate || s.charge || s.grab || s.pull || s.absorb || s.panel || s.link || s.summon || s.turns || s.guard);
+export const hasEffect = (s: SkillSpec): boolean => !!(s.hits || s.multi || s.wave || s.slam || s.circle || s.detonate || s.charge || s.grab || s.pull || s.absorb || s.panel || s.link || s.summon || s.turns || s.guard || s.awaken);
 export const knownSkills = (): SkillKey[] => skillIds().filter(knows);
 /** Skills learned, usable or not (the skill bar and the touch pad show a key for each one on the bar). */
 export const learnedSkills = (): SkillKey[] => skillIds().filter(learned);
@@ -80,7 +82,7 @@ export function bossDown(e: Mon): void {
 
 /** The hero cannot act: the star core is flying in. */
 /** The hero cannot act: the star core is flying in, or the 0.8 s change of outfit after picking a master (BACKLOG 49b). */
-export const heroLocked = (): boolean => !!game.absorb?.on || (game.train?.lock ?? 0) > 0;
+export const heroLocked = (): boolean => !!game.absorb?.on || (game.train?.lock ?? 0) > 0 || game.lake?.phase === 'show'; // 镜湖's awakening scene (BACKLOG 113)
 
 function begin(a: Absorb, h: Hero): void {
   a.on = true; a.t = 0;

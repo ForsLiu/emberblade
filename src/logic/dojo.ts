@@ -4,6 +4,7 @@
 // Posts come in three sizes (docs/ART.md 木桩), with unlimited or set HP (at 0 they topple until 一键复位), super armor
 // (the same statusOf as everyone), 浮空倒地 (launched and knocked down like a small monster, then they walk home) and
 // 还手 (an arm sweep every few seconds while the hero is near; the boss-size one shows its weak spot and can be interrupted).
+import { endAwake } from './awake';
 import { game, W, save, sfx } from './state';
 import { clamp } from './util';
 import { dust } from './fx';
@@ -186,6 +187,7 @@ export function resetDojo(): void {
   W.projs = []; W.items = []; resetRune(); resetSaint(); // the circles go too (BACKLOG 47); 巨剑 in hand, no stacks (BACKLOG 48)
   Object.assign(game, { freeze: 0, slow: 0, combo: 0, comboT: 0, focus: null });
   resetFoes(); // the monsters and bosses put down come back on their spots (BACKLOG 55)
+  endAwake(); // no 觉醒 state: the next press opens it again (BACKLOG 113)
 }
 
 /** The hero's HP ran out in the 修炼场: it fills up again (no fall), counted. Returns true when it did. */

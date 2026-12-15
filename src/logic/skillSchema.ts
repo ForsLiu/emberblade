@@ -10,11 +10,12 @@ export const CATS = ['sword', 'circle', 'other'] as const;
 /**
  * How a skill is learned: at the start, on reaching a level (BACKLOG 85), from a boss's star core (the boss id), from a
  * master (their id; the master teaches it when the branch is picked). A chapter 2 core teaches by branch (SPEC M4 2.).
- * `lake`: the 镜湖 teaches it (格挡, SPEC M4 8.; BACKLOG 113 hooks the 镜湖 up, until then only 学会全部技能 knows it).
+ * `lake`: the 镜湖 teaches it on entering (格挡, SPEC M4 8., BACKLOG 113); `awaken`: the 镜湖's first 完美格挡 teaches it
+ * (this branch's 觉醒技, SPEC M4 9.).
  */
 export const SkillFrom = z.union([
   z.object({ start: z.literal(true) }).strict(), z.object({ level: z.number().int().min(1) }).strict(), z.object({ core: z.string().min(1) }).strict(),
-  z.object({ master: z.string().min(1) }).strict(), z.object({ lake: z.literal(true) }).strict()]);
+  z.object({ master: z.string().min(1) }).strict(), z.object({ lake: z.literal(true) }).strict(), z.object({ awaken: z.literal(true) }).strict()]);
 export const Skill = SkillSpec.extend({
   /** Physical or magic; a skill that hurts nobody (降灵, 换剑: `ways` empty) writes none (SPEC M3.6 数据改动). */
   type: SkillSpec.shape.type.optional(),
@@ -109,6 +110,14 @@ export const Skill = SkillSpec.extend({
     lunge: z.tuple([num, num, num]).optional(), box: Box, ...hitFields }).strict()
     .refine((u) => (u.t !== undefined) !== (u.from !== undefined && u.to !== undefined && u.every !== undefined), '每一下写 t（一下），或者写 from、to、every（多段），二选一'))
     .min(1).refine((ts) => ts.filter((u) => u.lunge).length <= 1, '最多一下带 lunge').optional(),
+  /**
+   * 觉醒技 (BACKLOG 113, SPEC M4 10.): pressed outside its state it opens it (the move itself: `dur`, `inv`); the state
+   * lasts `awaken.time` s (信仰 lengthens it). Pressed in the state it is the 解放 `unleash` (once a state; its own `dur`,
+   * `armor`, `inv`; `abbr` is what the bar cell writes meanwhile). The key is `unleash`, not SPEC's `release`: 拔刀术's
+   * `release` (BACKLOG 87) has that name already (DECISIONS 2026-12-15).
+   */
+  awaken: z.object({ time: num.positive() }).strict().optional(),
+  unleash: z.object({ name: z.string().min(1), abbr: z.string().min(1).max(2), dur: num.positive(), armor: z.union([z.boolean(), z.tuple([num, num])]), inv: z.tuple([num, num]).nullable() }).strict().optional(),
   /** 断头台 (BACKLOG 94): × `mult` on a target whose HP share is under `below`. */
   exec: z.object({ below: prob, mult: num.positive() }).strict().optional(),
   /** 断头台 (BACKLOG 94): felling an enemy with this skill heals `heal` of max HP and makes skill `reset`'s cooldown ready. */
