@@ -300,6 +300,10 @@ describe('very fast: speeds and range +300 % and +1000 % for 60 s, every branch'
         // no `skipped` check here: faster, the sequence comes round again inside one state, and a 觉醒技 pressed after its
         // 解放 is skipped by design (dojoRun / awake.awakePress); the hits per move above cover every other step
         expect(s.direct.hits).toBe(Object.values(s.moves).reduce((a, m) => a + m.hits, 0));
+        // no crit; the ways add up to the total (血光, 魂爆 and the swords' ailments go through ways)
+        expect([s.direct.crits, s.direct.avg.crit]).toEqual([0, 1]);
+        const w = s.ways, three = w.direct.dmg + w.dot.dmg + w.pct.dmg;
+        expect(three).toBeLessThanOrEqual(s.total); expect(s.total).toBeLessThanOrEqual(three + w.other.dmg);
       }
     });
   }

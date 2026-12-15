@@ -98,6 +98,9 @@ for (const [tag, vp] of [['d', VIEWPORTS.desktop], ['l', VIEWPORTS.landscape], [
     await page.screenshot({ path: `${SHOTS}/${tag}_102_cooldown.png` });
     if (!touch) {
       // SPEC M4 验收 (BACKLOG 121): on the desktop bar each cooldown number's box meets no other text (the skill's name, its key)
+      // the numbers and the boxes from the same frame: frozen first, then one more frame drawn (no 0.5 s tick in between)
+      await page.evaluate(() => { window.__game.game.frozen = true; });
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
       const hk = await page.evaluate(() => window.__game.hudKeys) as Record<string, { cd: string }>;
       const frame = await lastFrame(page);
       for (const k of ['slash', 'draw', 'spin']) {
@@ -111,6 +114,7 @@ for (const [tag, vp] of [['d', VIEWPORTS.desktop], ['l', VIEWPORTS.landscape], [
           expect(hit, `${k}'s seconds ${cd} ${JSON.stringify(c)} over “${o.t}” ${JSON.stringify(o)}`).toBe(false);
         }
       }
+      await page.evaluate(() => { window.__game.game.frozen = false; });
     }
     if (!touch) {
       // 拔刀术's ring at the feet (docs/ART.md 拔刀术, M4): held on its real key, mid-charge and full

@@ -16,7 +16,7 @@ import { knows, learned } from '../../src/logic/absorb';
 import { chargeNow } from '../../src/logic/draw';
 import { swapOpen } from '../../src/logic/swap';
 import { startRun } from '../../src/logic/dojoRun';
-import { runStats } from '../../src/logic/stats';
+import { moveName, runStats } from '../../src/logic/stats';
 import type { DojoStats } from '../../src/logic/dojoStats';
 
 const S = DEFAULT_DATA.skills, B = DEFAULT_DATA.skillbar;
@@ -105,9 +105,14 @@ describe('修炼场, 学会全部技能 (SPEC M3.6 验收)', () => {
       for (let i = 0; i < 60 * 6 * 60 && !out; i++) tick(STEP);
       expect(out).not.toBeNull();
       const used = runStats().moves;
-      for (const r of ['guard', k, `${k}.unleash`]) expect(used[r]?.uses ?? 0, `${b}: a row for ${r}`).toBeGreaterThan(0);
-      // the state and its 解放 hurt: the 觉醒技's damage row in the 修炼场 table
+      for (const r of ['guard', k, `${k}.unleash`]) expect(used[r]?.uses ?? 0, `${b}: ${r} used`).toBeGreaterThan(0);
+      // the 修炼场 table: 格挡 has its row (no damage of its own), the state and the 解放 each a damage row of their own
+      expect(out!.moves.guard, `${b}: 格挡 row`).toEqual({ hits: 0, dmg: 0, share: 0 });
       expect(out!.moves[k]?.dmg ?? 0, `${b}: ${k} damage row`).toBeGreaterThan(0);
+      expect(out!.moves[`${k}.unleash`]?.dmg ?? 0, `${b}: ${k}.unleash damage row`).toBeGreaterThan(0);
+      // stats().moves keeps the 解放's damage under the 觉醒技 (the balance numbers read it there); the table splits it
+      expect(used[k].dmg).toBe(out!.moves[k].dmg + out!.moves[`${k}.unleash`].dmg);
+      expect(moveName(`${k}.unleash`)).toBe(S[k].unleash!.name);
     });
   }
 });

@@ -46,7 +46,7 @@ export interface BranchStats { rageT: number; healed: number; hpSpent: number; c
 const noBranch = (): BranchStats => ({ rageT: 0, healed: 0, hpSpent: 0, circles: 0, detonated: 0, possess: { ice: 0, fire: 0, plague: 0 }, possessT: 0, freezes: 0, breaks: 0, weapons: { great: 0, tachi: 0, dual: 0, light: 0 }, swaps: 0, maxChain: 0, stored: 0, draws: { n: 0, avg: 0 }, drains: 0, frenzyT: 0, rageDmg: 0, linked: 0, summons: 0 });
 export const branchTally: BranchStats = noBranch();
 /** Display name of move key `k` for stats().moves: a skill (a branch key: the current branch's), a move, or the key itself. */
-export const moveName = (k: string): string => (isSkillKey(k) ? skillSpec(k)?.name : (W.D.moves as Record<string, { name: string } | undefined>)[k]?.name) ?? k;
+export const moveName = (k: string): string => (k.endsWith('.unleash') ? skillSpec(k.slice(0, -8))?.unleash?.name : isSkillKey(k) ? skillSpec(k)?.name : (W.D.moves as Record<string, { name: string } | undefined>)[k]?.name) ?? k;
 
 /** Clears the per-attempt counters; the trip counters too unless `keepTrip` (再来 after a fall, 重新开始). */
 export function resetStats(seed: number, keepTrip = false): void {
@@ -78,8 +78,9 @@ export function recordJump(): void { tally.jumps++; }
 export function recordUse(key: string): void { tally.uses[key] = (tally.uses[key] || 0) + 1; }
 /** The hero's move `key` took `hp` off a monster by `way` (in the 修炼场 the damage stats count it too, BACKLOG 42). */
 /** `terms`: a direct hit's formula terms (the 修炼场 averages them, BACKLOG 72). */
-export function recordDmg(key: string, hp: number, way: Exclude<Way, 'cost'> = 'direct', terms?: DmgTerms): void {
-  tally.dmg[key] = (tally.dmg[key] || 0) + hp; tally.ways[way] += hp; dojoHit(key, hp, way, terms);
+/** `row`: the 修炼场 row when it is not `key` (a 解放's hits, BACKLOG 121); stats().moves keeps them under `key`. */
+export function recordDmg(key: string, hp: number, way: Exclude<Way, 'cost'> = 'direct', terms?: DmgTerms, row = key): void {
+  tally.dmg[key] = (tally.dmg[key] || 0) + hp; tally.ways[way] += hp; dojoHit(row, hp, way, terms);
   if (rageTier()) branchTally.rageDmg += hp;
   if (way === 'direct' && terms) { const d = tally.direct, r = termRow(terms); d.hits++; if (terms.crit > 1) d.crits++; for (const k of TERM_KEYS) d.sum[k] += r[k]; }
 }

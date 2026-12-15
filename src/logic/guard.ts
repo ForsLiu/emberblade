@@ -13,6 +13,7 @@ import { skillSpec } from './branch';
 import { cdOf } from './pace';
 import { guardInv } from './status';
 import { recordGuard, recordUse } from './stats';
+import { dojoRow } from './dojoStats';
 import { trialCd } from './train';
 import type { HitSpec } from './data';
 import type { Hero } from './types';
@@ -38,7 +39,7 @@ export const isGuard = (k: string): boolean => !!skillSpec(k)?.guard;
 /** trySkill let 格挡 go: the hero stops and holds the sword across (the cooldown waits for the release). */
 export function startGuard(h: Hero): void {
   h.state = 'guard'; h.st = 0; h.move = null; h.mkey = null; h.vx = 0; h.vy = 0; if (inp.ax) h.face = inp.ax > 0 ? 1 : -1;
-  G.on = true; G.stun = 0; recordUse('guard'); sfx('skill');
+  G.on = true; G.stun = 0; recordUse('guard'); dojoRow('guard'); sfx('skill');
 }
 
 /** The guard is over (let go, a 完美格挡, or a hit from behind changed the state): the cooldown starts now. */
