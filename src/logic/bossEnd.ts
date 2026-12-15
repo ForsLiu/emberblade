@@ -18,6 +18,7 @@ import { bossOf } from './rooms';
 import { STATUE_GREY, dropPlan, spawnPerson } from './props';
 import { seatData } from './seat';
 import { endPause, stayStep } from './bossPause';
+import { giveStaff, giveStep, staffScene } from './staff';
 import type { Mon } from './types';
 
 /** Night ink and cold cyan shards, and the white-gold glint of the star core (docs/ART.md 星影). */
@@ -42,6 +43,7 @@ export function bossFell(e: Mon): void {
   else if (e.shade) { e.end = 'shatter'; shatter(e); }
   else if (game.dungeon < save.cleared) e.end = '';
   else if (B.end === 'light') e.end = 'kneel';
+  else if (B.end === 'staff') giveStaff(e); // 奥古斯丁 (BACKLOG 119): does not kneel; holds out the 摘星杖 (logic/staff.ts)
   // 雷纳德 (BACKLOG 107): kneels with his shield down and says his line; the core flies out of his lamp; then he stands and stays
   // 赛勒斯 (BACKLOG 109): sits down in his spilt sand and says his line, the hero answers; the core flies out of the broken engine; he stays sitting
   else if (B.sit) { e.end = 'sit'; e.st = 0; dust(e.x - e.face * 20, e.y, 10); sayAll(e, B.endLines); }
@@ -80,6 +82,7 @@ const talking = (e: Mon): boolean => game.talk.some((b) => b.ent === e);
  * queued or on screen.
  */
 export function afterScene(): boolean {
+  if (staffScene()) return true; // 观星台 (BACKLOG 119): no door until the staff is taken and the chapter ends
   // a lit boss that teaches nothing (赛琳娜, BACKLOG 118): no star core holds the room, so it waits for her lines and the hero's reply
   const lit = W.ents.find((e) => e.kind === 'boss' && !e.remove && bossOf(e).skill === null && ['kneel', 'lit', 'leave'].includes(e.end));
   if (lit && (lit.end === 'kneel' || game.talk.some((b) => (bossOf(lit).endLines ?? []).includes(b.key)))) return true;
@@ -109,6 +112,7 @@ export function updateFallen(e: Mon, dt: number, make: (x: number, y: number) =>
     case 'bow': if (e.z <= 0 && e.st >= P.yieldKneel && !talking(e) && !game.absorb) { e.end = 'stay'; e.st = 0; } return;
     case 'sit': { const h = W.hero; if (h) e.face = h.x >= e.x ? 1 : -1; return; } // sits where he fell, never gets up (BACKLOG 109)
     case 'stay': { const h = W.hero; if (h) e.face = h.x >= e.x ? 1 : -1; stayStep(e); return; }
+    case 'give': case 'gave': giveStep(e, make); return; // 奥古斯丁 (BACKLOG 119): holds the staff out, it drops, he stands
     case 'shatter': if (e.st >= P.shatter) e.remove = true; return;
     default: if (e.z <= 0 && e.st > 1.8) { dissolve(e); e.remove = true; }
   }

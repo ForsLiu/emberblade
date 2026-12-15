@@ -6,6 +6,7 @@ import { addNum } from './fx';
 import { recordCost, recordDmg } from './stats';
 import { statusOf } from './status';
 import { kill } from './combat';
+import { pauseFloor } from './bossPause';
 import { postDown } from './dojo';
 import { wakeBoss } from './seat';
 import { fixedDmg, heroPctCap, pctDmg } from './damage';
@@ -23,7 +24,7 @@ function take(e: Mon, v: number, way: Exclude<Way, 'cost'>, src: string, kind: N
   if (e.state === 'seated') wakeBoss(e); // like any hit, damage wakes a seated boss (BACKLOG 34)
   const got = endless(e) ? v : Math.min(v, Math.max(0, e.hp));
   if (e.kind !== 'dummy') recordDmg(src, got, way);
-  if (!endless(e) && e.kind !== 'dummy') e.hp -= v;
+  if (!endless(e) && e.kind !== 'dummy') { e.hp -= v; pauseFloor(e); }
   addNum(e, v, kind);
   return got;
 }

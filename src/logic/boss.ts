@@ -17,6 +17,7 @@ import { moveTag, recordBossStart } from './stats';
 import { pauseDue, pauseStep } from './bossPause';
 import { fireOrb } from './mobs5';
 import { rewindNow, rewindWorth, spillSand } from './rewind';
+import { orbFloor, pluckAct, pluckBox, pluckWind } from './pluck';
 import type { BossAttack } from './data';
 import type { Mon } from './types';
 
@@ -37,7 +38,7 @@ function recover(e: Mon, A: BossAttack): void {
 
 /** Starts move `k`'s wind-up (its direction locked now for the moves aimed straight ahead). */
 function startMove(e: Mon, k: string): void {
-  go(e, 'wind'); e.mv = k; recordBossStart(moveTag(e)); if (['dash', 'beam', 'roller', 'orb', 'chain'].includes(bossOf(e).attacks[k].do)) e.cdir = e.face;
+  go(e, 'wind'); e.mv = k; recordBossStart(moveTag(e)); if (['dash', 'beam', 'roller', 'orb', 'chain', 'pull'].includes(bossOf(e).attacks[k].do)) e.cdir = e.face;
 }
 
 export const EXEC: Partial<Record<BossAttack['do'], Exec>> = {
@@ -127,6 +128,11 @@ export const EXEC: Partial<Record<BossAttack['do'], Exec>> = {
   chain: {
     wind(e, A, w) { e.vx = 0; e.vy = 0; if (e.st > w) { throwBossChain(e, A); recover(e, A); } },
   },
+  /** 奥古斯丁's 摘星 (BACKLOG 119): the aim band from the hero to the orb and the blast box through the wind-up; then the drag and the blast (logic/pluck.ts). */
+  pull: {
+    wind: pluckWind,
+    act(e, A, dt) { pluckAct(e, A, dt, () => recover(e, A)); },
+  },
 };
 
 /**
@@ -150,6 +156,8 @@ export const windLeft = (e: Mon): number => { const A = bossMove(e); return e.st
 export interface MarkWarning { z: Ellipse; k: number }
 /** A `safeBack` move (处刑斩, BACKLOG 111): the floor is hit everywhere but the open strip `safe` [x0, x1]; `k` as for a spot. */
 export interface FloorWarning { safe: [number, number]; k: number }
+/** 摘星 (BACKLOG 119): the band over the floor from the hero (`from`) to the orb (`to`) while it pulls, and the blast `box`; `k` as for a spot. */
+export interface PullWarning { from: { x: number; y: number } | null; to: { x: number; y: number }; box: Lane; k: number }
 
 /**
  * The ground warning a boss shows now (render/warnings.ts draws it): a charge's aim line through its wind-up, a beam's
@@ -158,12 +166,17 @@ export interface FloorWarning { safe: [number, number]; k: number }
  * shock-ring reach through its wind-up, the spots of a `marks` move from the start of the wind-up until each goes off;
  * null when none. Shapes come from logic/zones.ts and logic/marks.ts, the same as the hit checks.
  */
-export function bossWarning(e: Mon): { lane: Lane; fire?: boolean } | { ring: Ellipse } | { marks: MarkWarning[] } | { floor: FloorWarning } | null {
+export function bossWarning(e: Mon): { lane: Lane; fire?: boolean } | { ring: Ellipse } | { marks: MarkWarning[] } | { floor: FloorWarning } | { pull: PullWarning } | null {
   const A = bossMove(e);
   if (!A || e.dead) return null;
   // 处刑斩 (BACKLOG 111): the whole floor but the open strip behind him, from the first frame of the wind-up until the blade falls
   if (A.safeBack && e.safe && (e.state === 'wind' || (e.state === 'act' && e.mk.some((m) => !m.done)))) return { floor: { safe: e.safe, k: e.state === 'wind' ? Math.min(1, e.st / (windOf(e, A) || 1)) : 1 } };
   if (A.do === 'beam' && (e.state === 'wind' || e.state === 'act')) return { lane: beamLane(e, A), fire: e.state === 'act' };
+  // 摘星 (BACKLOG 119): the band from the hero to the orb through the wind-up and the drag, the blast box until it goes off
+  if (A.do === 'pull' && (e.state === 'wind' || e.state === 'act')) {
+    const w = windOf(e, A), h = W.hero, drag = A.drag!.time, since = e.state === 'wind' ? e.st : w + e.st;
+    return { pull: { from: h && (e.state === 'wind' || e.st <= drag) ? { x: h.x, y: h.y } : null, to: orbFloor(e), box: pluckBox(e, A), k: Math.min(1, since / (w + drag || 1)) } };
+  }
   if (A.do === 'marks' && (e.state === 'wind' || e.state === 'act') && e.mk.length) {
     const w = windOf(e, A), since = e.state === 'wind' ? e.st : w + e.st;
     const marks = e.mk.filter((m) => !m.done).map((m) => ({ z: markZone(m, A), k: Math.min(1, since / (w + m.at || 1)) }));

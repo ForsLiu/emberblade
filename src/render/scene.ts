@@ -10,6 +10,7 @@ import { drawPassGate } from './reynard';
 import { drawClockWall, drawFallingHands } from './cyrus';
 import { drawCrypt } from './crypt';
 import { drawStairs } from './selene';
+import { drawObservatory } from './augustine';
 import { game, W } from '../logic/state';
 import { clamp, fxRnd } from '../logic/util';
 import type { Actor, Item, Part, Proj } from '../logic/types';
@@ -144,10 +145,10 @@ export function render(): void {
   else if (game.dojo) drawDojoBG(cam); // 修炼场 (BACKLOG 41): a sand yard, no door
   else if (game.train) drawTrainBG(cam); // 训练场 (BACKLOG 49): the same yard with the guild's door
   else if (game.lake) drawLakeBG(cam); // 镜湖 (BACKLOG 113)
-  else { drawBG(cam); drawStairs(cam); drawCrypt(cam); drawPassGate(cam); drawClockWall(cam); drawCage(cam); drawCaptiveCarts(cam); drawTable(cam); drawDoor(cam); }
+  else { drawBG(cam); drawStairs(cam); drawObservatory(cam); drawCrypt(cam); drawPassGate(cam); drawClockWall(cam); drawCage(cam); drawCaptiveCarts(cam); drawTable(cam); drawDoor(cam); }
   drawFloorFx(cam); drawRipples(cam); drawRoar(cam); drawTake(cam); // 暴走's roar (BACKLOG 90), 降灵's take (BACKLOG 91)
   const all: (Actor | Item)[] = W.ents.slice(); if (hero) all.push(hero); for (const it of W.items) all.push(it);
-  for (const o of all) if (!('prop' in o && o.prop && (o.state === 'kept' || o.prop.kind === 'letter' && o.z > 0))) shadow(o, cam); // the letter: no shadow up on the pole, none once kept
+  for (const o of all) if (!('prop' in o && o.prop && (o.state === 'kept' || o.prop.kind === 'letter' && o.z > 0 || o.prop.kind === 'staff'))) shadow(o, cam); // the 摘星杖 lies flat on the floor: no shadow (BACKLOG 119) // the letter: no shadow up on the pole, none once kept
   for (const p of W.projs) if (p.k === 'bomb' || p.k === 'orb') shadow({ x: p.x, y: p.y, z: p.z, w: 8 }, cam); // the orb's shadow shows the row it flies along (BACKLOG 108)
   const list: (Actor | Item | Proj)[] = (all as (Actor | Item | Proj)[]).concat(W.projs.filter((p) => p.k !== 'ring')).sort((a, b) => a.y - b.y);
   drawAwakeFlash(cam); // opening a 觉醒技 (BACKLOG 114): the four-pointed star flashes behind the hero

@@ -209,8 +209,8 @@ export function installDebugApi(win: { __game?: unknown }): void {
     give(name: string): number { const id = W.D.equipment.findIndex((e) => e.name === name); if (id < 0) return -1; save.bag.push({ id, lv: 0, fails: 0, new: true, lock: false }); writeSave(); return save.bag.length - 1; },
     addGold(n: number): number { save.gold = Math.max(0, save.gold + Math.round(n)); writeSave(); return save.gold; },
     /** Auto-fight on or off. `guard` (default true) keeps HP at 50% or more; `style` 'walk' plays with real inputs (BACKLOG 23); `story` false walks past grey statues (BACKLOG 26). */
-    auto(on = true, opts: { guard?: boolean; skillRate?: number; style?: BotStyle; story?: boolean } = {}): void {
-      bot.story = opts.story ?? true;
+    auto(on = true, opts: { guard?: boolean; skillRate?: number; style?: BotStyle; story?: boolean; asks?: boolean[] } = {}): void {
+      bot.story = opts.story ?? true; bot.asks = opts.asks ?? null; // `asks`: hold back through 奥古斯丁's question i or not (BACKLOG 119)
       if (opts.guard !== undefined) bot.guard = opts.guard;
       if (opts.skillRate !== undefined) bot.skillRate = opts.skillRate;
       setBot(on, opts.style ?? 'fast');

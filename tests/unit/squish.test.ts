@@ -44,7 +44,7 @@ describe('the data is × 0.2', () => {
     // the M4 kinds came after the squish, with numbers already on this scale (SPEC M4 敌人总表, BACKLOG 106)
     const M4 = ['bat', 'gargoyle', 'guard', 'construct', 'echo', 'inquisitor', 'wraith', 'beetle'];
     expect(Object.keys(D.monsters).filter((k) => !M4.includes(k)).sort()).toEqual(Object.keys(BEFORE.monsters).sort());
-    expect(Object.keys(D.bosses).filter((k) => !['reynard', 'cyrus', 'victor', 'selene'].includes(k)).sort()).toEqual(Object.keys(BEFORE.bosses).sort()); // 雷纳德 (BACKLOG 107), 赛勒斯 (BACKLOG 109), 维克多 (BACKLOG 111) and 赛琳娜 (BACKLOG 118) came after the squish
+    expect(Object.keys(D.bosses).filter((k) => !['reynard', 'cyrus', 'victor', 'selene', 'augustine'].includes(k)).sort()).toEqual(Object.keys(BEFORE.bosses).sort()); // 雷纳德 (BACKLOG 107), 赛勒斯 (BACKLOG 109), 维克多 (BACKLOG 111) and 赛琳娜 (BACKLOG 118) came after the squish
     for (const [k, [hp, atk]] of Object.entries(BEFORE.monsters)) expect([D.monsters[k as 'slime'].hp, D.monsters[k as 'slime'].atk], k).toEqual([r(hp), r(atk)]);
     for (const [k, [hp, atk]] of Object.entries(BEFORE.bosses)) expect([D.bosses[k].hp, D.bosses[k].atk], k).toEqual([TUNED[k]?.hp ?? r(hp), r(atk)]);
   });

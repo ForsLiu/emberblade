@@ -20,7 +20,7 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORT
     const { ctx, page } = mobile ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
     const errors = collectErrors(page, `${tag} `);
     await openGame(page);
-    expect(await page.evaluate(() => window.__game.D.dungeons.map((d: { chapter: number }) => d.chapter))).toEqual([1, 1, 1, 1, 1, 2, 2, 2, 2]);
+    expect(await page.evaluate(() => window.__game.D.dungeons.map((d: { chapter: number }) => d.chapter))).toEqual([1, 1, 1, 1, 1, 2, 2, 2, 2, 2]); // 观星台 (BACKLOG 119)
 
     // before 第一章结尾 there is one list, no headings, no chapter 2
     await select(page, { finished: false }, mobile);
@@ -31,10 +31,11 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORT
     // 第一章结尾, no master: two headings; 王道关 says 先去训练场拜师。 (not the level), 星阶 未解锁
     await select(page, { branch: null }, mobile);
     await expect(page.locator('#dgList .dgGroup')).toHaveText(['第一章《落星边境》', '第二章《冬至》']);
-    await expect(page.locator('#dgList button')).toHaveCount(9);
+    await expect(page.locator('#dgList button')).toHaveCount(10);
     await expect(page.locator('#dgList button[data-dg="5"]')).toBeDisabled();
     expect(await lockOf(page, 5)).toBe('先去训练场拜师。');
     expect(await lockOf(page, STAIRS)).toBe('未解锁');
+    expect(await lockOf(page, STAIRS + 1)).toBe('未解锁'); // 观星台 (BACKLOG 119)
     expect(await page.evaluate(() => window.__game.state().chapter)).toBe(2);
     await page.screenshot({ path: `${SHOTS}/${tag}_104_select_nomaster.png` });
     await press(page, '#ovSelect button[data-act="town"]', mobile);

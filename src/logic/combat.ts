@@ -15,7 +15,7 @@ import type { Actor, Attacker, Facing, Hero, Mon } from './types';
 import { isElite, statusOf } from './status';
 import { bossDown } from './absorb';
 import { bossFell } from './bossEnd';
-import { struckWhilePausing } from './bossPause';
+import { pauseFloor, struckWhilePausing } from './bossPause';
 import { freeNext, propHit } from './props';
 import { wakeBoss } from './seat';
 import { dojoRefill, postBreakable, postDown } from './dojo';
@@ -94,7 +94,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   // 鲜血链接 (BACKLOG 94): while an enemy is tied, a share of a hit on the hero goes onto it; the hero loses only the rest
   const lost = !fromHero && t === hero ? dmg - linkShare(dmg) : dmg;
   const hp0 = t.hp; lastHit.dmg = lost;
-  if (!endless) t.hp -= lost; t.flash = 0.1; if (t === hero && game.god && t.hp < 1) t.hp = 1;
+  if (!endless) { t.hp -= lost; if (t.kind === 'boss') pauseFloor(t as Mon); } t.flash = 0.1; if (t === hero && game.god && t.hp < 1) t.hp = 1;
   if (!fromHero && t === hero) starStore(Math.min(lost, Math.max(0, hp0))); // 血星 (BACKLOG 114): HP lost to a hit goes into the star
   if (t === hero && dojoRefill(hero)) { /* the 修炼场: no fall, the bar fills up again */ }
   const dir = t.x >= srcX ? 1 : -1;
@@ -123,7 +123,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   if (t.kind === 'boss') {
     const M = bossOf(t);
     if (t.state === 'seated') wakeBoss(t); // striking a seated boss starts the fight (BACKLOG 34)
-    if (fromHero) struckWhilePausing(t); // 雷纳德's hand (BACKLOG 107): remembered
+    if (fromHero) struckWhilePausing(t, cast ?? hero?.cast ?? 0); // 雷纳德's hand (BACKLOG 107): remembered
     t.kb = dir * (h.heavy ? M.pushHeavy : M.push);
     if (h.heavy && breakable(t)) interrupt(t);
     else if (status !== 'armor' && ['idle', 'walk', 'recover'].includes(t.state)) { go(t, 'flinch'); t.vx = dir * 20; t.cd = Math.max(t.cd, M.flinchCd ?? 0.5); } // 赛琳娜 (BACKLOG 118): `flinchCd` 0, a flinch does not hold her next move back

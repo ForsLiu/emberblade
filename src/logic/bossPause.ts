@@ -1,7 +1,8 @@
 // A boss that stops to talk (BACKLOG 107, SPEC M4 5.: 雷纳德's outstretched hand) and a boss that stays where it gave up.
 // `pauses`: the first time its HP drops under a share of the most, it stands still for a while (state 'pause': no moves,
 // no super armor, the weak spot dark, it takes hits as usual) and says a line; whether the hero struck it meanwhile goes
-// into a save flag. Its rage waits until that pause is over. Only on a first clear (not a star shade, not the 修炼场).
+// into a save flag (or, 奥古斯丁's three questions, BACKLOG 119, adds one to a count). Several pauses due at once (one
+// blow through two shares) come one after another. Its rage waits until that pause is over. Only on a first clear (not a star shade, not the 修炼场).
 // `stay`: once it has given up and the star core is in the hero, it gets up and stands where it is, never attacking;
 // the first time the hero walks past it (crosses the spot it stands on) it says one of its `passLines`, by that flag.
 // The hero keeps the controls throughout.
@@ -23,6 +24,13 @@ const nextPause = (e: Mon): Pause | undefined => (pausesOn(e) ? bossOf(e).pauses
 /** Its HP is under the next pause's share: the pause is due (it starts as soon as the boss is free). */
 export const pauseDue = (e: Mon): boolean => { const p = nextPause(e); return !!p && e.hp < e.maxHp * p.at; };
 
+/**
+ * A boss with a pause still to come cannot fall yet (SPEC M4 15.: 一下打掉两档时，问话一句一句接着来 — no question is
+ * skipped, not even by a blow through the last share and the rest of its HP): its HP stops at 1 until its counted
+ * pauses (`count`, 奥古斯丁's questions, BACKLOG 119) are done. 雷纳德's one `flag` pause can still be skipped by falling (struck).
+ */
+export const pauseFloor = (e: Mon): void => { if (e.kind === 'boss' && e.hp < 1 && nextPause(e)?.count) e.hp = 1; };
+
 /** The boss is standing in a pause now. */
 export const pausing = (e: Mon): boolean => e.kind === 'boss' && e.state === 'pause' && !e.dead;
 
@@ -41,19 +49,27 @@ export function pauseStep(e: Mon): boolean {
     return true;
   }
   if (!pauseDue(e) || !['idle', 'walk', 'recover', 'flinch', 'interrupted'].includes(e.state)) return false;
-  e.state = 'pause'; e.st = 0; e.vx = 0; e.vy = 0; e.mv = ''; e.struck = false; e.pz = true;
+  e.state = 'pause'; e.st = 0; e.vx = 0; e.vy = 0; e.mv = ''; e.struck = false; e.pz = true; e.pc = W.hero?.cast ?? 0;
+  // a count starts over with the first pause of a fight (a first clear tried again after a fall counts afresh, review 119)
+  if (p.count && (e.pn ?? 0) === 0) save.flags[p.count] = 0;
   say(p.line, e);
   return true;
 }
 
-/** The hero struck the boss: remembered while it pauses (logic/combat.ts hitTarget), after the pause's `grace` s (a combo already under way). */
-export function struckWhilePausing(e: Mon): void { if (pausing(e) && e.st >= (nextPause(e)?.grace ?? 0)) e.struck = true; }
+/**
+ * The hero struck the boss: remembered while it pauses (logic/combat.ts hitTarget), after the pause's `grace` s (a combo
+ * already under way), and only by a move the hero started in the pause (`cast`, Hero.cast): a knight, a circle or a
+ * lord already out keeps fighting on its own, and that is not the hero striking (CI 119: 灵阵师's 亡骑 counted).
+ */
+export function struckWhilePausing(e: Mon, cast: number): void { if (pausing(e) && e.st >= (nextPause(e)?.grace ?? 0) && cast > (e.pc ?? -1)) e.struck = true; }
 
 /** The pause ends (its time is up, or the boss fell during it): the flag says whether the hero held back. */
 export function endPause(e: Mon): void {
   const p = nextPause(e); if (!p || !e.pz) return;
   e.pz = false;
-  save.flags[p.flag] = !e.struck; writeSave();
+  if (p.flag) save.flags[p.flag] = !e.struck;
+  else if (p.count && !e.struck) save.flags[p.count] = (save.flags[p.count] ?? 0) + 1; // 奥古斯丁's questions heard (BACKLOG 119)
+  writeSave();
   e.pn = (e.pn ?? 0) + 1;
   if (!e.dead) { e.state = 'idle'; e.st = 0; e.cd = Math.max(e.cd, p.after); }
 }

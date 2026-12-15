@@ -30,8 +30,8 @@ const D = DEFAULT_DATA.dungeons;
 
 describe('the dungeons (SPEC M1 内容, M2 发条矿场 since BACKLOG 33, 黄铜大厅 since BACKLOG 34)', () => {
   it('are 黑泥洼, 旧矿坑, 灰烬林, 发条矿场, 黄铜大厅 with bosses 老霍克, “火桶”巴克, 铁笼匠哈罗德, 大工头, “黄铜亲王”鲍尔, then 王道关 with 雷纳德 (BACKLOG 107), 星塔 with 赛勒斯 (BACKLOG 109) and 审判庭地牢 with 维克多 (BACKLOG 111)', () => {
-    expect(D.map((d) => d.name)).toEqual(['黑泥洼', '旧矿坑', '灰烬林', '发条矿场', '黄铜大厅', '王道关', '星塔', '审判庭地牢', '星阶']); // 星阶 with 赛琳娜 (BACKLOG 118)
-    expect(D.map((d) => DEFAULT_DATA.bosses[d.boss].name)).toEqual(['老霍克', '“火桶”巴克', '铁笼匠哈罗德', '大工头', '“黄铜亲王”鲍尔', '雷纳德', '赛勒斯', '维克多', '赛琳娜']);
+    expect(D.map((d) => d.name)).toEqual(['黑泥洼', '旧矿坑', '灰烬林', '发条矿场', '黄铜大厅', '王道关', '星塔', '审判庭地牢', '星阶', '观星台']); // 星阶 with 赛琳娜 (BACKLOG 118), 观星台 with 奥古斯丁 (BACKLOG 119)
+    expect(D.map((d) => DEFAULT_DATA.bosses[d.boss].name)).toEqual(['老霍克', '“火桶”巴克', '铁笼匠哈罗德', '大工头', '“黄铜亲王”鲍尔', '雷纳德', '赛勒斯', '维克多', '赛琳娜', '奥古斯丁']);
     D.forEach((_, i) => { run(i); expect(monName('boss')).toBe(DEFAULT_DATA.bosses[D[i].boss].name); expect(makeMon('boss', 100, 100).bid).toBe(D[i].boss); });
     expect(monName('slime')).toBe('夜泥怪');
   });
@@ -86,8 +86,9 @@ describe('auto-fight', () => {
   it('clears every dungeon from room 1 to the result, and the boss drops two pieces of its item levels', () => {
     for (let d = 0; d < D.length; d++) {
       run(d); nextWave(); setBot(true);
-      for (let i = 0; i < 60 * 900 && game.mode === 'play'; i++) tick(STEP);
-      expect(game.mode, D[d].name).toBe('result');
+      for (let i = 0; i < 60 * 900 && game.mode === 'play' && !save.beat; i++) tick(STEP);
+      // 观星台 (BACKLOG 119): no result screen; the bot walks onto the 摘星杖 and the chapter ends (the UI then plays it)
+      if (W.D.dungeons[d].boss === 'augustine') { expect(save.beat, D[d].name).toBe(true); expect(game.staff).toBe('done'); } else expect(game.mode, D[d].name).toBe('result');
       expect(game.loot.length, D[d].name).toBeGreaterThanOrEqual(2);
       for (const id of game.loot) expect(D[d].drops!.tiers).toContain(W.D.equipment[id].lv);
     }
@@ -132,7 +133,7 @@ describe('drop tables (BACKLOG 65; the distributions are in tests/unit/drops.tes
     expect(m).toContain('dungeons[0].lv 不能小于 1');
     expect(m).toContain('bosses.harold.colors.body');
     const nb = clone(DEFAULT_DATA); nb.dungeons[2].boss = 'nobody';
-    expect(dataIssues(nb)).toEqual(['dungeons[2].boss 里的首领 "nobody" 不存在（看 bosses 里的编号：hawk、buck、harold、foreman、baul、reynard、cyrus、victor、selene）']);
+    expect(dataIssues(nb)).toEqual(['dungeons[2].boss 里的首领 "nobody" 不存在（看 bosses 里的编号：hawk、buck、harold、foreman、baul、reynard、cyrus、victor、selene、augustine）']);
   });
 });
 
@@ -162,7 +163,7 @@ describe('unlocking in order', () => {
   });
 
   it('fixSave repairs the progress of old or broken saves', () => {
-    for (const [v, want] of [[undefined, 0], [-2, 0], [1.7, 1], [10, 9], ['2', 2], [null, 0]] as [unknown, number][]) {
+    for (const [v, want] of [[undefined, 0], [-2, 0], [1.7, 1], [11, 10], ['2', 2], [null, 0]] as [unknown, number][]) {
       Object.assign(save, newSave(), { cleared: v });
       fixSave();
       expect(save.cleared).toBe(want);

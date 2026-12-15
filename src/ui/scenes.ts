@@ -15,7 +15,7 @@ import { ch2Shown, chapterDungeons, lockNote } from '../logic/chapter';
 import { heroLv, maxLv, need } from '../logic/level';
 import { forgeOpen } from '../logic/props';
 import { shopOpen } from '../logic/shop';
-import { cleanName, PEOPLE } from '../logic/story';
+import { cleanName, PEOPLE, STORY } from '../logic/story';
 import { startGate, startLake, startTrain } from '../logic/flow';
 import { endLake, lakeData, lakeOpen, lakeShown } from '../logic/lake';
 import { endTrain, needsTraining } from '../logic/train';
@@ -122,6 +122,8 @@ function toTrain(then: 'town' | 'gate' = 'town'): void { if (!needsTraining()) {
 function toLake(): void { if (!lakeOpen()) { toTown(); return; } startLake(); game.backdrop = 'demo'; document.body.dataset.bg = 'demo'; hideOv(); }
 /** The gate scene is over (the save is finished by then): 第一章结尾, one line per click, then the credits. */
 export function toChapterEnd(): void { playStory(chapterEndLines(), toCredits, 'sky'); }
+/** The 摘星杖 is taken (BACKLOG 119; the save is 已通关 by then): 第二章结尾, one line per click, then the credits. */
+export function toChapterEnd2(): void { playStory(STORY.chapterEnd2, toCredits, 'sky'); }
 
 function toCredits(): void {
   $('crTitle').textContent = TXT.creditsTitle;

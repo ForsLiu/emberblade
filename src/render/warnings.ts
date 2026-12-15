@@ -6,7 +6,7 @@ import { clamp } from '../logic/util';
 import { blastZone, shotLane, smashX, type Ellipse, type Lane } from '../logic/zones';
 import { g } from './gfx';
 import { drawBeam } from './harold';
-import { bossMove, bossWarning } from '../logic/boss';
+import { bossMove, bossWarning, type PullWarning } from '../logic/boss';
 import { drawSlamCrack } from './clockGolem';
 import { drawHornBand } from './mobs4';
 import { drawChainBand, drawInk } from './mobs6';
@@ -30,6 +30,19 @@ function floorWarning([a, b]: [number, number], k: number, cam: number): void {
   g.globalAlpha = 0.14 + 0.24 * k; g.fillStyle = RED;
   g.fillRect(-cam, ROOM.top, a, d); g.fillRect(b - cam, ROOM.top, ROOM.w - b, d);
   g.globalAlpha = 0.6 + 0.4 * k; g.fillRect(a - cam - 1, ROOM.top, 2, d); g.fillRect(b - cam - 1, ROOM.top, 2, d); g.globalAlpha = 1;
+}
+
+/** 摘星's warning: a red band over the floor from the hero to the orb (while it can pull), the blast box edged, brighter as it comes. */
+function pullWarning(w: PullWarning, cam: number): void {
+  const L = w.box, k = w.k;
+  if (w.from) {
+    const { from: a, to: b } = w, len = Math.hypot(b.x - a.x, b.y - a.y) || 1, nx = -(b.y - a.y) / len * 6, ny = (b.x - a.x) / len * 6;
+    g.globalAlpha = 0.12 + 0.18 * k; g.fillStyle = RED; g.beginPath();
+    g.moveTo(a.x - cam + nx, a.y + ny); g.lineTo(b.x - cam + nx, b.y + ny); g.lineTo(b.x - cam - nx, b.y - ny); g.lineTo(a.x - cam - nx, a.y - ny); g.closePath(); g.fill();
+    g.globalAlpha = 0.5 + 0.5 * k; g.strokeStyle = RED; g.lineWidth = 1; g.beginPath(); g.moveTo(a.x - cam, a.y); g.lineTo(b.x - cam, b.y); g.stroke();
+  }
+  g.globalAlpha = 0.14 + 0.24 * k; g.fillStyle = RED; g.fillRect(L.x0 - cam, L.y - L.depth, L.x1 - L.x0, L.depth * 2);
+  g.globalAlpha = 0.6 + 0.4 * k; g.strokeStyle = RED; g.lineWidth = k > 0.8 ? 2 : 1; g.strokeRect(L.x0 - cam + 0.5, L.y - L.depth + 0.5, L.x1 - L.x0 - 1, L.depth * 2 - 1); g.globalAlpha = 1;
 }
 
 /** Bomb blast areas (thrown: from release; slammed: from the wind-up start; until they go off), 火枪劫匪 aim lines (from the aim to the bullet's end), a boss's charge aim line (`dash`), a cart's strip (`roller`: from the wind-up until the cart hits the wall), a beam's strip (`beam`: red while aimed, the cold cyan beam while it fires), shock-ring reach (`ring`) and ground spots (`marks`). */
@@ -58,6 +71,8 @@ export function drawWarnings(cam: number): void {
     } else if (w && 'ring' in w) ellipse(w.ring, cam, blink ? 0.2 : 0.12, blink ? 1 : 0.6, 2);
     // 处刑斩 (BACKLOG 111): the whole floor red but the open strip behind him, edged in a brighter line on both sides
     else if (w && 'floor' in w) floorWarning(w.floor.safe, w.floor.k, cam);
+    // 摘星 (BACKLOG 119): the band from the hero to the orb while it pulls, and the blast box in front of him (both logic/pluck.ts)
+    else if (w && 'pull' in w) pullWarning(w.pull, cam);
     // `marks` spots: the exact circles from the start of the wind-up, brighter as each one's moment comes
     else if (w) for (const m of w.marks) ellipse(m.z, cam, 0.12 + 0.28 * m.k, 0.5 + 0.5 * m.k, m.k > 0.8 ? 2 : 1);
   }

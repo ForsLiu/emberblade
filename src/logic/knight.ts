@@ -90,5 +90,5 @@ function step(h: Hero, q: Knight, p: Summon, dt: number): void {
   // a strike: every third one sweeps and lifts
   q.n++; q.next = p.every; q.swungAt = game.atime;
   const third = q.n % 3 === 0;
-  hitTarget(h, tg, third ? { ...p, mult: p.third.mult, lift: p.third.lift } : p, q.x, K.k);
+  hitTarget(h, tg, third ? { ...p, mult: p.third.mult, lift: p.third.lift } : p, q.x, K.k, K.cast); // the summoning move (a question counts only moves started in it, BACKLOG 119)
 }

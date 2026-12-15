@@ -48,7 +48,7 @@ function reynard(x = 560, y = 222, face = -1): Mon {
 }
 function start(b: Mon, mv: string, rage = false): void { b.phase = rage ? 2 : 1; go(b, 'wind'); b.mv = mv; b.cdir = b.face; }
 /** The hero strikes him once (a light hit). */
-const strike = (b: Mon): boolean => hitTarget(W.hero!, b, { mult: 0.01 }, W.hero!.x);
+const strike = (b: Mon): boolean => { W.hero!.cast++; return hitTarget(W.hero!, b, { mult: 0.01 }, W.hero!.x); }; // a move of the hero's own (a new Hero.cast)
 /** Brings his HP just under half: the hand is due. */
 const half = (b: Mon): void => { b.hp = b.maxHp * 0.49; };
 const keyed = (k: string): boolean => game.talk.some((t) => t.key === k);
