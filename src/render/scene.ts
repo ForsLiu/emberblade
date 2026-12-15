@@ -41,6 +41,7 @@ import { drawChain } from './mobs6';
 import { ui } from '../ui/uiState';
 import { drawAwakeLight, drawAwakeTitle, drawLakeBG, drawLakeOrb, drawRipples } from './lake';
 import { drawAwakeFlash, drawBloodStar } from './bloodStar';
+import { drawCommander } from './commander';
 
 function drawEnt(e: Actor, cam: number): void {
   const sx = Math.round(e.x - cam), sy = Math.round(e.y - e.z - (e.kind !== 'hero' ? (e.held ?? 0) + flyLift(e) : 0)); // 夺血 lifts the one it holds (BACKLOG 88); 夜蝠 flies (BACKLOG 106)
@@ -154,6 +155,7 @@ export function render(): void {
   drawDrain(cam); // 夺血 (BACKLOG 88): the blood-red hand, the threads, the arm's glow
   drawLink(cam); // 鲜血链接 (BACKLOG 94): the blood line, its motes, the snap
   drawBloodStar(cam); // 血星 (BACKLOG 114): the star, 血光, 血星坠
+  drawCommander(cam); // 统领降临 (BACKLOG 115): 亡骑统领沃伦, his swings, the 魂爆's flash, 全军冲锋
   drawBars(cam); drawShells(cam); drawFallingHands(cam); // 时针 (BACKLOG 109)
   for (const p of W.parts) if (p.t === 'pillar') drawPillar(p, cam); else if (p.t !== 'ringfx' && p.t !== 'crack') drawPart(p, cam);
   drawCore(cam);
