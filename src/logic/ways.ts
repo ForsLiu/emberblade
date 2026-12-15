@@ -63,6 +63,17 @@ export function payCost(h: Hero, v: number): number {
   return paid;
 }
 
+/**
+ * A fixed `v` on the hero that is not a monster's hit (镜湖: 奥娜's light, BACKLOG 113): never below 1 HP, the red number
+ * over the head, counted as damage taken. Returns what was taken.
+ */
+export function heroFixed(h: Hero, v: number): number {
+  if (h.hp <= 1) return 0;
+  const before = h.hp; h.hp = Math.max(1, h.hp - fixedDmg(v));
+  const lost = before - h.hp; game.stats.dmgTaken += lost; addNum(h, Math.round(lost), 'hurt');
+  return lost;
+}
+
 /** `__game.deal(i, way, v)`: `v` by `way` on monster `e` (pct: `v` is the share; cost: the hero pays `v`). */
 export function deal(e: Mon | undefined, way: Way, v: number): boolean {
   const h = W.hero;

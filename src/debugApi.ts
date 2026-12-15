@@ -15,6 +15,8 @@ import { rooms, roomWaves } from './logic/rooms';
 import { bot, setBot, type BotStyle } from './logic/bot';
 import { fixedSeed, fixSeed, getSeed } from './logic/rng';
 import { runStats } from './logic/stats';
+import { awakeInfo, awakeKey, awakeStats } from './logic/awake';
+import { lakeInfo } from './logic/lake';
 import { gainExp, heroLv, need, setLevel } from './logic/level';
 import { levelSkills } from './logic/learn';
 import { heroName } from './logic/story';
@@ -102,6 +104,8 @@ function state() {
     charge: ((c) => (c ? { t: c.t, p: c.p, stored: c.stored } : null))(chargeNow()),
     /** 格挡 (BACKLOG 112): guarding, in the 完美格挡 window, guard stun and slow-down left, seconds since the last 完美格挡 and block. */
     guard: guardNow(W.hero),
+    /** 觉醒 (BACKLOG 113, SPEC M4 10.): `{ id, left, released, store }` while the state is on, else null; the 镜湖 in progress. */
+    awake: awakeInfo(), lake: lakeInfo(),
     // BACKLOG 88: buffs on the hero and their seconds left (夺血's strength: `drainStr`), null when off
     buffs: { drainStr: ((b) => (b ? { left: b.left, str: b.str } : null))(drainBuff()), frenzy: ((b) => (b ? { left: b.left, dmg: b.dmg, spd: b.aspd, def: b.def } : null))(frenzyBuff()),
       possess: ((b) => (b ? { kind: b.kind, left: b.left } : null))(possessBuff()) }, // BACKLOG 91
@@ -177,6 +181,10 @@ export function installDebugApi(win: { __game?: unknown }): void {
     gate(): void { sceneAct('gate'); },
     /** Debug: walks into the 训练场 (BACKLOG 49) with the current save (needs 灰烬林 cleared and no branch, else 落星镇). */
     train(): void { sceneAct('train'); },
+    /** Debug: walks into the 镜湖 (BACKLOG 113) with the current save (needs 玛格 back, not awake, Lv 35; else 落星镇). */
+    lake(): void { sceneAct('lake'); },
+    /** Tests (BACKLOG 113): awake at once, as after the 镜湖: `awakened`, 格挡 and this branch's 觉醒技 on the bar; saved. */
+    awaken(): boolean { save.flags.awakened = true; placeNew('guard'); const k = awakeKey(); if (k) placeNew(k); writeSave(); return true; },
     /** Starts wave `n` (0-based) of the current room; past the last wave opens the door. */
     wave(n: number): void { if (game.mode !== 'play') startGame(); skipToWave(n); },
     /** Moves the hero into room `n` (0-based, clamped to the boss room) of the current dungeon and starts its first wave. */
@@ -252,6 +260,7 @@ export function installDebugApi(win: { __game?: unknown }): void {
     /** BACKLOG 68: `v` by `way` on state().monsters[i] (pct: `v` is the share of its HP; cost: the hero pays `v`), for the four numbers. */
     deal(i: number, way: Way, v: number): boolean { return deal(live()[i], way, v); },
     /** Statistics of the current run. */
-    stats: runStats,
+    /** Run stats; `awake` (BACKLOG 113): opens, 解放, seconds in the state, reactions by skill. */
+    stats: () => ({ ...runStats(), awake: awakeStats() }),
   };
 }

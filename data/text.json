@@ -66,6 +66,8 @@
   "guardPerfect": "格挡！",
   "bannerBossDown": "{name} 被击败",
   "bannerTrain": "训练场",
+  "bannerLake": "镜湖",
+  "awakeTitle": "觉醒 · {觉醒技名}",
   "trainSign": "拜师：打完黄铜大厅，到 Lv 20", "pickTitle": "拜师", "pickMaster": "师父：{name}", "pickLearn": "学会：{skills}", "pickPassives": "被动：{passives}", "pickBtn": "拜{name}为师", "pickBack": "再试试",
   "pickConfirm": "转职以后不能再换。", "pickConfirmTest": "测试阶段：随时可以在落星镇的「转职」里换。", "pickYes": "就这样", "pickNo": "再想想", "bannerClear": "房间清理完毕！",
   "skillLearned": "学会：{name}",
@@ -168,7 +170,7 @@
     "poisonVuln": "中毒的敌人受到你的伤害 +{百分比}%。",
     "flurryWalk": "能用方向键往前后走。",
     "wheelEach": "每一下都算一个不同的技能。",
-    "guardPerfect": "刚按下的 {秒} 秒是完美格挡，不掉血。", "guardSlow": "完美格挡时，时间慢下来一瞬。", "guardTake": "按住时，正面挨打只掉 {百分比}% 的血。", "guardBack": "背后挨打照常。", "guardCd": "松开以后 {秒} 秒才能再挡。", "wheelKeep": "斩完手里还是原来的兵器。"},
+    "guardPerfect": "刚按下的 {秒} 秒是完美格挡，不掉血。", "guardSlow": "完美格挡时，时间慢下来一瞬。", "guardTake": "按住时，正面挨打只掉 {百分比}% 的血。", "guardBack": "背后挨打照常。", "guardCd": "松开以后 {秒} 秒才能再挡。", "awakeTime": "觉醒留 {秒} 秒。", "awakeUnleash": "觉醒里再按一次：解放「{解放名}」。", "awakeKeep": "解放不会让觉醒提前结束。", "awakeOnce": "一次觉醒只能解放一次。", "wheelKeep": "斩完手里还是原来的兵器。"},
   "passive": {
     "head": "{派别} · 被动",
     "other": "别派的基础技能不吃这个被动。",
@@ -286,6 +288,7 @@
     "locked": "未解锁",
     "cont": "继续",
     "book": "皮普的本子", "train": "训练场", "change": "转职", "skills": "技能",
-    "helpGuard": "格挡：按住挡正面的攻击，刚按下的一瞬是完美格挡。"
+    "helpGuard": "格挡：按住挡正面的攻击，刚按下的一瞬是完美格挡。",
+    "helpAwake": "觉醒以后再按一次觉醒技，就是解放。", "lake": "镜湖"
   }
 }

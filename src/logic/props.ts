@@ -3,6 +3,7 @@
 // hit them; they never block anyone or the door. What was not done stays for the next visit (it lives in the save flags).
 // A lock pillar only gives once the room is clear (哈罗德's cage: after the fight, never by a stray swing in it, BACKLOG 30).
 // The blueprint a lit boss leaves on the floor plays its line once the hero walks up to it.
+import { onaHit } from './lake';
 import { game, W, save, sfx, writeSave } from './state';
 import { rnd } from './util';
 import { burst, dust, stop } from './fx';
@@ -63,6 +64,7 @@ export const greyStatues = (): Mon[] => propsInRoom().filter((e) => e.prop!.kind
  */
 export function propHit(e: Mon, cast: number): boolean {
   const p = e.prop, h = W.hero;
+  if (p?.kind === 'ona') { onaHit(e, cast); return false; } // 镜湖 (BACKLOG 113): she is invincible; a hit is a light taken in
   if (!p || !propRules.count || e.state !== 'idle' || (p.kind !== 'statue' && p.kind !== 'lock' && p.kind !== 'pole') || p.casts.includes(cast)) return false;
   if (p.kind === 'lock' && !game.doorOpen) return false; // the gate's banner pole (BACKLOG 37) counts at once: there is no fight
   p.casts.push(cast); p.hits++; p.side = h && h.x < e.x ? -1 : 1;

@@ -246,5 +246,23 @@
     "mp": 0, "cd": 0.8, "dur": 0, "cancel": 0, "armor": false, "inv": [0, 0.2],
     "guard": {"perfect": 0.2, "take": 0.2, "push": 0.5, "stun": 0.12, "slow": {"scale": 0.3, "time": 0.4}, "cdFrom": "release"},
     "bot": {"chance": 0.5, "lead": 0.1, "hold": 1.2}
+  },
+  "bloodStar": {
+    "name": "血星", "desc": "头顶凝出一颗血星。", "school": "blood", "cat": "other", "from": {"awaken": true}, "lv": 35, "type": "phys", "ways": ["cost"],
+    "hp": 0.1, "mp": 0, "cd": 60, "dur": 0.64, "cancel": 0.5, "armor": false, "inv": [0, 0.6],
+    "awaken": {"time": 20},
+    "unleash": {"name": "血星坠", "abbr": "星坠", "dur": 1.4, "armor": [0, 1.4], "inv": null}
+  },
+  "commander": {
+    "name": "统领降临", "desc": "亡骑统领在你身后现身。", "school": "rune", "cat": "other", "from": {"awaken": true}, "lv": 35, "ways": [],
+    "mp": 100, "cd": 60, "dur": 0.64, "cancel": 0.5, "armor": false, "inv": [0, 0.6],
+    "awaken": {"time": 25},
+    "unleash": {"name": "全军冲锋", "abbr": "全军", "dur": 0.8, "armor": [0, 0.8], "inv": null}
+  },
+  "swordField": {
+    "name": "剑域", "desc": "身边浮起一圈剑光。", "school": "saint", "cat": "other", "from": {"awaken": true}, "lv": 35, "ways": [],
+    "mp": 100, "cd": 60, "dur": 0.64, "cancel": 0.5, "armor": false, "inv": [0, 0.6],
+    "awaken": {"time": 20},
+    "unleash": {"name": "万剑齐发", "abbr": "万剑", "dur": 1.0, "armor": [0, 1.0], "inv": null}
   }
 }

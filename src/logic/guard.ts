@@ -90,6 +90,10 @@ export function guardHit(h: Hero, hit: HitSpec, dir: number): void {
 
 /** The game runs this fast (1 unless a 完美格挡's slow-down is on; logic/flow.ts). */
 export const guardScale = (): number => (G.slow > 0 ? spec()?.slow.scale ?? 1 : 1);
+/** 镜湖 (BACKLOG 113): the first 完美格挡 there keeps the slow-down up to `sec` s of real time (until the 觉醒技 is pressed). */
+export function holdGuardSlow(sec: number): void { G.slow = Math.max(G.slow, sec); }
+/** The 觉醒技 was pressed: the held slow-down ends. */
+export function endGuardSlow(): void { G.slow = 0; }
 /** Each frame of real time `dt`: the slow-down runs out. */
 export function guardReal(dt: number): void { if (G.slow > 0) G.slow = Math.max(0, G.slow - dt); }
 

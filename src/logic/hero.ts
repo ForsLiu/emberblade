@@ -34,6 +34,7 @@ import { guillotineLand } from './guillotine';
 import { multiFx, turnsMove, wheelStep } from './wheel';
 import { castable, possessMove, possessTick } from './possess';
 import { guardStep, guardTick, startGuard } from './guard';
+import { awakeOpen, awakePress } from './awake';
 
 export function startMove(e: Hero, d: MoveSpec | undefined, key: string): void {
   if (!d) return;
@@ -55,6 +56,8 @@ function trySkill(h: Hero, k: SkillKey): boolean {
   // a skill not learned yet, or not on the skill bar (BACKLOG 83), does nothing at all (no 冷却中 note either)
   const sk = skillSpec(k); inp.buf = null; if (!sk || !knows(k) || !inBar(k)) return false;
   if (!castable(k)) return false; // 降灵 with no circle on the ground (BACKLOG 91): nothing at all, no MP, no cooldown
+  // 觉醒技 (BACKLOG 113): in its state the press is the 解放, once, whatever the cooldown; after that nothing at all
+  const un = awakePress(k, (m) => { startMove(h, m, k); sfx('skill'); }); if (un !== null) return un;
   if ((h.cds[k] ?? 0) > 0) { note(TXT.noteCooldown); return false; }
   const free = trialFree(k); // 训练场 (BACKLOG 49): trying a master's skill costs no MP and no HP, the cooldown is cut
   if (!free && h.mp < sk.mp) { note(TXT.noteNoMp); return false; }
@@ -66,7 +69,9 @@ function trySkill(h: Hero, k: SkillKey): boolean {
   h.cds[k] = cdOf(sk.cd * trialCd(k)); trainCast(k); // the master tried says why they came (SPEC M3.6 5.)
   // 拔刀术 (BACKLOG 87): held, it charges first; logic/draw.ts lets it go as a move
   if (isCharge(k)) { startCharge(h, k); saintCast(h, k); sfx('skill'); return true; }
-  startMove(h, sk, k); saintCast(h, k); skillCast(k); sfx('skill'); return true;
+  startMove(h, sk, k); saintCast(h, k); skillCast(k); sfx('skill');
+  if (sk.awaken) awakeOpen(k); // the state starts with the open move (BACKLOG 113)
+  return true;
 }
 /** Acts on a fresh buffered press while free (idle, walking or running). */
 function heroAct(h: Hero): boolean {

@@ -21,6 +21,8 @@ export const TextSchema = z.object({
   bannerRoom: s, bannerWave: s, bannerBoss: s, bannerRage: s, interrupt: s, dodge: s, /** 格挡 (BACKLOG 112): over the hero on a 完美格挡. */ guardPerfect: s, bannerBossDown: s, bannerClear: s,
   /** The banner on entering 训练场 (docs/STORY.md M3 用的文案·落星镇指路). */
   bannerTrain: s,
+  /** 镜湖 (BACKLOG 113, docs/STORY.md M4 用的文案): its banner, and the big words of the first awakening ({觉醒技名}). */
+  bannerLake: s, awakeTitle: s,
   /** 拜师 panel, its confirm, and the note on 发条矿场 before picking (docs/STORY.md M3 用的文案·拜师面板, 落星镇指路). */
   pickTitle: s, pickMaster: s, pickLearn: s, pickPassives: s,
   /** The board by the 训练场 door while 拜师 cannot happen yet (docs/STORY.md M3.6 转职「三位师父」). */
@@ -66,6 +68,8 @@ export const TextSchema = z.object({
     flurryWalk: s, wheelEach: s, wheelKeep: s,
     /** 格挡 (BACKLOG 112, docs/STORY.md 格挡): the 完美格挡 window, the slow-down, the share taken in front, behind, the cooldown from letting go. */
     guardPerfect: s, guardSlow: s, guardTake: s, guardBack: s, guardCd: s,
+    /** 觉醒技 (BACKLOG 113, docs/STORY.md M4 觉醒技): the common lines. */
+    awakeTime: s, awakeUnleash: s, awakeKeep: s, awakeOnce: s,
   }),
   /** 被动的信息 (BACKLOG 89, docs/STORY.md M3.6 被动的信息): the second line, the last line, each passive's lines by its name ({百分比}, {秒} filled in order). */
   passive: z.object({ head: s, other: s, lines: z.record(s, z.array(s).min(1)) }),

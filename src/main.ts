@@ -41,6 +41,7 @@ function boot(): void {
   hooks.gateDone = toChapterEnd;
   hooks.trainDone = (then) => (then === 'gate' ? toGate() : toTown());
   hooks.showPick = showPick;
+  hooks.lakeDone = toTown;
   applyStaticText();
   installTune();
   installControls();

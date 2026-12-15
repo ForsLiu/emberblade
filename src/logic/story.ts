@@ -52,11 +52,23 @@ export const Guide2Schema = z.object({
   steps: z.array(z.object({ key: s, after: s.optional(), awakened: z.literal(true).optional(), missing: s.optional(), below: z.number().int().positive().optional() }).strict()).min(1),
   away: z.record(s, s),
 });
+/**
+ * 镜湖 (BACKLOG 113, SPEC M4 9.): where the hero starts; where 奥娜 stands ([x, y]); her light (`wind` s of wind-up, `speed`
+ * px/s along the floor, `dmg` of max HP as a fixed number (down to 1 at most), `knock` px/s, at least `every` s between
+ * two); the first awakening's scene (`show` s, no control); the first 完美格挡's slow-down kept up to `holdSlow` s of real
+ * time; the training post `post` px left of her once awake; past x `exit` the hero leaves; the 落星镇 button needs Lv `lv`.
+ */
+export const LakeSchema = z.object({
+  start: n, ona: xy,
+  light: z.object({ wind: pos, speed: pos, dmg: z.number().gt(0).max(1), knock: z.number().min(0), every: pos }).strict(),
+  show: z.number().positive().max(8), holdSlow: pos, post: pos, exit: pos, lv: z.number().int().positive(),
+}).strict();
 export const StorySchema = z.object({
   bubble: z.object({ min: z.number().positive(), perChar: z.number().positive() }),
   lines: z.record(s, z.tuple([s, s])),
   gate: GateSchema,
   train: TrainSchema,
+  lake: LakeSchema,
   guide2: Guide2Schema,
   /** docs/STORY.md 第一章结尾, one per click after the gate ({人数}: people lit). */
   chapterEnd: z.array(s).min(1),
@@ -65,6 +77,7 @@ export type People = z.infer<typeof PeopleSchema>;
 export type Story = z.infer<typeof StorySchema>;
 export type Gate = z.infer<typeof GateSchema>;
 export type Train = z.infer<typeof TrainSchema>;
+export type Lake = z.infer<typeof LakeSchema>;
 export type Guide2 = z.infer<typeof Guide2Schema>;
 
 /** The bundled files, unchecked: main.ts validates them with `storyIssues` before starting. */

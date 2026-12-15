@@ -2,6 +2,7 @@
 // comes from the skill data and the functions the fight uses: damage from damage.plainDmg (the formula with no defense
 // and no crit), HP costs and heals from blood.ts, 霸体 and 无敌 windows from status.moveSpan. Text from data/text.json
 // `tip`. ui/skillTip.ts places and draws it.
+import { awakeTime } from './awake';
 import { W, save } from './state';
 import { STEP } from './consts';
 import { fill, TXT } from './text';
@@ -95,7 +96,7 @@ export function fromLine(s: SkillSpec): string | null {
   if ('master' in f) return fill(T.fromMaster, { 师父名: PEOPLE[f.master]?.name ?? '' });
   if ('core' in f) { const d = D.dungeons.find((x) => x.boss === f.core); return d ? fill(T.fromCore, { 地下城: d.name }) : null; }
   if ('level' in f) return fill(T.fromLevel, { 等级: f.level });
-  if ('lake' in f) return T.fromLake; // 格挡 (BACKLOG 112): 幕间《觉醒》
+  if ('lake' in f || 'awaken' in f) return T.fromLake; // 格挡 (BACKLOG 112), the 觉醒技 (BACKLOG 113): 幕间《觉醒》
   return null;
 }
 
@@ -214,6 +215,11 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
     push(fill(T.possessFire, { 百分比: num(fire.aspd * 100, 1) }));
     push(fill(T.possessPlague, { 数字: num(plague.mp, 1) }));
     push(T.possessNeed);
+  }
+  // 觉醒技 (BACKLOG 113, docs/STORY.md 觉醒技): the common lines; the state's time as awake.ts opens it (信仰 lengthens it)
+  if (data.awaken && data.unleash) {
+    push(fill(T.awakeTime, { 秒: num(mine ? awakeTime(data) : data.awaken.time, 1) }));
+    push(fill(T.awakeUnleash, { 解放名: data.unleash.name })); push(T.awakeKeep); push(T.awakeOnce);
   }
   // costs, cooldown, 霸体 and 无敌
   // trying a master's skill in the 训练场 is free with a shorter cooldown (logic/hero.ts trySkill reads the same two functions)
