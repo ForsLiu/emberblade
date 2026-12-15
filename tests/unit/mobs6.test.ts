@@ -3,6 +3,7 @@
 // and claw swing, a light hit does not stop it, a heavy one interrupts, launchable out of armor) and its ink pool.
 // Categories, wind-up minimums, `noretreat` and the 挑天斩 launch cover them through the shared tests (attacks.test.ts,
 // noretreat.test.ts, bandits.test.ts), which walk every kind in data/monsters.json.
+import { startGuard } from '../../src/logic/guard';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { STEP, type MonKind } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA } from '../../src/logic/data';
@@ -97,6 +98,17 @@ describe('审判官: the chain (aim band from the first frame, a hit drags the h
     run(1, () => h.state !== 'hurt');
     expect(h.state).not.toBe('hurt');
     expect(runStats().maxLock).toBe(0);
+  });
+
+  it('格挡 held (BACKLOG 112): a chain from in front is blocked (20 %, guard.held), not a drag: the hero slides back', () => {
+    const h = W.hero!; h.x = 430; h.y = 222; h.face = -1;
+    startGuard(h); h.st = 0.5; inp.held.guard = true;
+    start();
+    run(C().wind + 0.5, () => runStats().guard.held > 0 || (h.state === 'guard' ? (h.st = Math.max(h.st, 0.5), false) : false));
+    expect(runStats().guard.held).toBe(1);
+    run(0.4, () => !W.projs.some((p) => p.k === 'chain'));
+    expect(h.x).toBeGreaterThanOrEqual(430); expect(h.state).toBe('guard');
+    inp.held.guard = false;
   });
 
   it('never dragged past the front of its body: a hero closer than `pull` ends up touching it', () => {

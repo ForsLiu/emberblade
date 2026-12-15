@@ -10,10 +10,11 @@ export const CATS = ['sword', 'circle', 'other'] as const;
 /**
  * How a skill is learned: at the start, on reaching a level (BACKLOG 85), from a boss's star core (the boss id), from a
  * master (their id; the master teaches it when the branch is picked). A chapter 2 core teaches by branch (SPEC M4 2.).
+ * `lake`: the 镜湖 teaches it (格挡, SPEC M4 8.; BACKLOG 113 hooks the 镜湖 up, until then only 学会全部技能 knows it).
  */
 export const SkillFrom = z.union([
   z.object({ start: z.literal(true) }).strict(), z.object({ level: z.number().int().min(1) }).strict(), z.object({ core: z.string().min(1) }).strict(),
-  z.object({ master: z.string().min(1) }).strict()]);
+  z.object({ master: z.string().min(1) }).strict(), z.object({ lake: z.literal(true) }).strict()]);
 export const Skill = SkillSpec.extend({
   /** Physical or magic; a skill that hurts nobody (降灵, 换剑: `ways` empty) writes none (SPEC M3.6 数据改动). */
   type: SkillSpec.shape.type.optional(),
@@ -38,6 +39,14 @@ export const Skill = SkillSpec.extend({
    * after `open` s of real time.
    */
   panel: z.object({ slow: num.positive().max(1), open: num.positive() }).strict().optional(),
+  /**
+   * 格挡 (BACKLOG 112, SPEC M4 8.): held, the hero holds the sword across. The first `perfect` s (the skill's `inv`) a hit
+   * that lands is a 完美格挡: no damage, `slow.time` s of real time at `slow.scale`, the guard ends at once. After that, a
+   * hit from in front takes `take` of the damage, `stun` s of guard stun and `push` × the knockback, no launch; from
+   * behind, as usual. The cooldown starts when it is let go (or a 完美格挡 ends it): `cdFrom` 'release'.
+   */
+  guard: z.object({ perfect: num.positive(), take: prob, push: num.min(0), stun: num.min(0), slow: z.object({ scale: num.positive().max(1), time: num.positive() }).strict(),
+    cdFrom: z.literal('release') }).strict().optional(),
   /**
    * 拔刀术 (BACKLOG 87, SPEC M3.6 4.): held, it charges for `full` s (shorter with cast speed), lets go by itself `over` s
    * after it is full; the cut's multiplier and the dash go from the first to the second number of `mult` / `dist` with the

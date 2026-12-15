@@ -76,5 +76,5 @@ export function botStep(): void {
 export function setBot(on: boolean, style?: BotStyle): void {
   if (style) bot.style = style;
   bot.on = on; resetWalkBot(); propRules.count = !on || bot.story;
-  if (!on) { inp.held.atk = false; inp.ax = 0; inp.ay = 0; inp.run = false; }
+  if (!on) { inp.held.atk = false; inp.held.guard = false; inp.ax = 0; inp.ay = 0; inp.run = false; }
 }

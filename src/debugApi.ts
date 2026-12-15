@@ -20,6 +20,7 @@ import { levelSkills } from './logic/learn';
 import { heroName } from './logic/story';
 import { weaponLv } from './logic/gear';
 import { chargeNow } from './logic/draw';
+import { guardNow } from './logic/guard';
 import { drainBuff } from './logic/drain';
 import { frenzyBuff } from './logic/frenzy';
 import { linkNow } from './logic/bloodLink';
@@ -99,6 +100,8 @@ function state() {
     weapon: heroWeapon(), swapOpen: swapOpen(), chain: chainStacks(), // BACKLOG 92: 剑圣's weapon in hand (null for others), the 换剑 panel; BACKLOG 48: 连斩心得 stacks
     // BACKLOG 87: 拔刀术 being charged (seconds held, 0–1 filled, slashes in the sheath), null when not charging
     charge: ((c) => (c ? { t: c.t, p: c.p, stored: c.stored } : null))(chargeNow()),
+    /** 格挡 (BACKLOG 112): guarding, in the 完美格挡 window, guard stun and slow-down left, seconds since the last 完美格挡 and block. */
+    guard: guardNow(W.hero),
     // BACKLOG 88: buffs on the hero and their seconds left (夺血's strength: `drainStr`), null when off
     buffs: { drainStr: ((b) => (b ? { left: b.left, str: b.str } : null))(drainBuff()), frenzy: ((b) => (b ? { left: b.left, dmg: b.dmg, spd: b.aspd, def: b.def } : null))(frenzyBuff()),
       possess: ((b) => (b ? { kind: b.kind, left: b.left } : null))(possessBuff()) }, // BACKLOG 91

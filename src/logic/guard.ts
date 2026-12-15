@@ -1,0 +1,99 @@
+// 格挡 (BACKLOG 112, SPEC M4 8., docs/CLASS.md 格挡怎么用): every class has it. Held, the hero holds the sword across
+// and cannot walk, only turn. The first moments (the skill's `inv`, white outline from status.statusOf) are the 完美格挡
+// window: a hit that lands then (it misses, the hero is invincible) is a 完美格挡: no damage, "格挡！", a short slow-down
+// of the whole game, and the guard ends at once so the next move can start. After the window, a hit from in front (the
+// attacker on the side the hero faces) takes only `take` of the damage, `push` × the knockback and a short guard stun, no
+// launch, no knockdown; a hit from behind lands as usual. Not 霸体 and not 无敌 after the window: no outline (PILLARS 状态提示).
+// The cooldown starts when it is let go, or when a 完美格挡 or a hit ends it. Numbers in data/skills.json `guard`.
+import { game, W, sfx } from './state';
+import { inp } from './input';
+import { addNum, burst, shake } from './fx';
+import { TXT } from './text';
+import { skillSpec } from './branch';
+import { cdOf } from './pace';
+import { guardInv } from './status';
+import { recordGuard, recordUse } from './stats';
+import { trialCd } from './train';
+import type { HitSpec } from './data';
+import type { Hero } from './types';
+
+/** The hero's star white-gold (docs/ART.md 格挡). */
+const STAR = '#fff6d8', GOLD = '#e8c872';
+
+/**
+ * `on`: guarding (the hero's state is 'guard'); `stun`: guard stun left (game s); `slow`: real seconds of the 完美格挡
+ * slow-down left; `perfectAt` / `blockAt`: game time of the last 完美格挡 and the last held block (the drawing).
+ */
+const G = { on: false, stun: 0, slow: 0, perfectAt: -Infinity, blockAt: -Infinity };
+
+/** A new run, room, branch or 一键复位: not guarding, no slow-down. */
+export function resetGuard(): void { Object.assign(G, { on: false, stun: 0, slow: 0, perfectAt: -Infinity, blockAt: -Infinity }); }
+
+/** The guard numbers (data/skills.json `guard.guard`), or undefined with no such skill. */
+const spec = (): NonNullable<NonNullable<ReturnType<typeof skillSpec>>['guard']> | undefined => skillSpec('guard')?.guard;
+/** Skill `k` is held to guard (格挡). */
+export const isGuard = (k: string): boolean => !!skillSpec(k)?.guard;
+
+
+/** trySkill let 格挡 go: the hero stops and holds the sword across (the cooldown waits for the release). */
+export function startGuard(h: Hero): void {
+  h.state = 'guard'; h.st = 0; h.move = null; h.mkey = null; h.vx = 0; h.vy = 0; if (inp.ax) h.face = inp.ax > 0 ? 1 : -1;
+  G.on = true; G.stun = 0; recordUse('guard'); sfx('skill');
+}
+
+/** The guard is over (let go, a 完美格挡, or a hit from behind changed the state): the cooldown starts now. */
+function finish(h: Hero): void {
+  G.on = false; G.stun = 0;
+  const sk = skillSpec('guard'); if (sk) h.cds.guard = cdOf(sk.cd * trialCd('guard'));
+}
+
+/** Each hero frame, before the state machine: a guard ended by anything but its own step (a hit from behind) still starts the cooldown. */
+export function guardTick(h: Hero): void { if (G.on && h.state !== 'guard') finish(h); }
+
+/** One frame of guarding: no walking, turn with the arrows; slide back through a guard stun; let go (after the stun) ends it. */
+export function guardStep(h: Hero, dt: number): void {
+  h.vy = 0; if (inp.ax) h.face = inp.ax > 0 ? 1 : -1;
+  if (G.stun > 0) { G.stun = Math.max(0, G.stun - dt); h.vx *= 0.86; return; }
+  h.vx = 0;
+  if (!inp.held.guard) { h.state = 'idle'; h.st = 0; finish(h); }
+}
+
+/**
+ * A hit from an enemy reached the hero while invincible (combat.hitTarget). In the 完美格挡 window it is a 完美格挡: no
+ * damage (it missed), "格挡！", the slow-down, the guard ends and the hero is free at once. Returns true when it was one.
+ */
+export function guardPerfect(h: Hero): boolean {
+  const g = spec(); if (!g || !guardInv(h)) return false;
+  recordGuard(true); G.perfectAt = game.atime; G.slow = g.slow.time;
+  h.state = 'idle'; h.st = 0; h.vx = 0; finish(h);
+  const z = h.z + h.h * 0.6, x = h.x + h.face * 10;
+  burst(x, h.y, z, 16, STAR, 150, 0.4, 2); burst(x, h.y, z, 8, GOLD, 100, 0.35, 2);
+  W.parts.push({ t: 'ringfx', x, y: h.y, z: 0, r: 4, vr: 220, life: 0.3, max: 0.3, col: STAR });
+  addNum(h, TXT.guardPerfect, 'guard'); shake(3); sfx('brk');
+  return true;
+}
+
+/** A hit from an enemy at `srcX` is blocked by the held guard: guarding past the window, the attacker in front. */
+export function guardBlocks(h: Hero, srcX: number): boolean {
+  return G.on && h.state === 'guard' && !guardInv(h) && (srcX - h.x) * h.face >= 0;
+}
+/** The HP a blocked hit takes off: `take` of `dmg` (the one damage formula's number). */
+export const guardTake = (dmg: number): number => Math.round(dmg * (spec()?.take ?? 1));
+
+/** A blocked hit landed (`dir`: the way it pushes): guard stun, a short slide back (× `push`), sparks off the blade; no launch. */
+export function guardHit(h: Hero, hit: HitSpec, dir: number): void {
+  const g = spec(); if (!g) return;
+  recordGuard(false); G.blockAt = game.atime; G.stun = g.stun; h.flash = Math.min(h.flash, 0.03); // a short flicker, not the full hit flash (playtest 112)
+  h.vx = dir * (hit.knock || 40) * (h.km || 1) * g.push; h.vy = 0;
+  burst(h.x + h.face * 12, h.y, h.z + h.h * 0.6, 10, GOLD, 140, 0.3, 3); burst(h.x + h.face * 12, h.y, h.z + h.h * 0.6, 4, STAR, 100, 0.25, 2);
+}
+
+/** The game runs this fast (1 unless a 完美格挡's slow-down is on; logic/flow.ts). */
+export const guardScale = (): number => (G.slow > 0 ? spec()?.slow.scale ?? 1 : 1);
+/** Each frame of real time `dt`: the slow-down runs out. */
+export function guardReal(dt: number): void { if (G.slow > 0) G.slow = Math.max(0, G.slow - dt); }
+
+/** For state() and the drawing: guarding, in the window, guard stun left, slow-down left, seconds since the last 完美格挡 and block. */
+export function guardNow(h: Hero | null): { on: boolean; perfect: boolean; stun: number; slow: number; sincePerfect: number; sinceBlock: number } {
+  return { on: !!h && G.on && h.state === 'guard', perfect: !!h && guardInv(h), stun: G.stun, slow: G.slow, sincePerfect: game.atime - G.perfectAt, sinceBlock: game.atime - G.blockAt };
+}

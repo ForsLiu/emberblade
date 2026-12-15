@@ -199,7 +199,7 @@ describe('stats by skill id', () => {
     startDojo('title'); setHeroSw({ learnAll: true });
     expect(barNow()).toEqual(tidyLayout());
     // 拔刀术 (BACKLOG 87): held to a full charge, the dash reaches the post
-    inp.held.draw = true; expect(key('KeyG')).toBe('draw'); for (let i = 0; i < 70; i++) tick(STEP);
+    inp.held.draw = true; expect(key('KeyH')).toBe('draw'); for (let i = 0; i < 70; i++) tick(STEP); // H: 格挡 takes G after the common four since BACKLOG 112
     inp.held.draw = false; for (let i = 0; i < 40; i++) tick(STEP);
     expect(Object.keys(dojoStats().moves)).toContain('draw');
   });

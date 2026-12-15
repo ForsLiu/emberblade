@@ -33,6 +33,7 @@ import { knightMove, knightTick } from './knight';
 import { guillotineLand } from './guillotine';
 import { multiFx, turnsMove, wheelStep } from './wheel';
 import { castable, possessMove, possessTick } from './possess';
+import { guardStep, guardTick, startGuard } from './guard';
 
 export function startMove(e: Hero, d: MoveSpec | undefined, key: string): void {
   if (!d) return;
@@ -60,6 +61,8 @@ function trySkill(h: Hero, k: SkillKey): boolean {
   if (!free) { h.mp -= sk.mp; payHp(h, k); }
   // 换剑 (BACKLOG 92): the panel opens; the cooldown starts only when a weapon is picked (logic/swap.ts)
   if (sk.panel) { if (h.state === 'move') endMove(h); h.state = 'idle'; openSwap(h); trainCast(k); skillCast(k); return true; }
+  // 格挡 (BACKLOG 112): held on the ground; the cooldown starts when it is let go (logic/guard.ts)
+  if (sk.guard) { if (h.z > 0) return false; if (h.state === 'move') endMove(h); startGuard(h); trainCast(k); skillCast(k); return true; }
   h.cds[k] = cdOf(sk.cd * trialCd(k)); trainCast(k); // the master tried says why they came (SPEC M3.6 5.)
   // 拔刀术 (BACKLOG 87): held, it charges first; logic/draw.ts lets it go as a move
   if (isCharge(k)) { startCharge(h, k); saintCast(h, k); sfx('skill'); return true; }
@@ -145,7 +148,7 @@ export function updateHero(h: Hero, dt: number): void {
   h.anim += dt; if (h.flash > 0) h.flash -= dt; if (h.inv > 0) h.inv -= dt; if (h.backCd > 0) h.backCd -= dt;
   const cds = h.cds as Record<string, number>;
   for (const k in cds) if (cds[k] > 0) cds[k] = Math.max(0, cds[k] - dt);
-  h.st += dt; bloodTick(h, dt); saintTick(h, dt); drawTick(h, dt); drainTick(h, dt); frenzyTick(h, dt); possessTick(h, dt); linkTick(dt); knightTick(h, dt);
+  h.st += dt; bloodTick(h, dt); saintTick(h, dt); drawTick(h, dt); drainTick(h, dt); frenzyTick(h, dt); possessTick(h, dt); linkTick(dt); knightTick(h, dt); guardTick(h);
   if (h.dead) { if (h.z <= 0) h.vx *= 0.85; h.vy = 0; return; }
   h.mp = Math.min(h.maxMp, h.mp + heroStats().mpRegen * dt);
   const H = W.D.hero;
@@ -173,6 +176,7 @@ export function updateHero(h: Hero, dt: number): void {
       break;
     }
     case 'move': runMove(h, dt); break;
+    case 'guard': guardStep(h, dt); break; // 格挡 held (BACKLOG 112)
     case 'charge': { const r = chargeStep(h, dt); if (r) startMove(h, r.move, r.k); break; } // 拔刀术 held (BACKLOG 87)
     case 'hurt': h.vx *= 0.86; h.vy = 0; h.stun -= dt; if (h.stun <= 0) { h.state = 'idle'; h.juggle = 0; } break;
     case 'air': break;

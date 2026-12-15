@@ -12,6 +12,7 @@ import { clamp } from '../logic/util';
 import type { Hero } from '../logic/types';
 import { g, px } from './gfx';
 import { drawCharge } from './draw';
+import { drawGuard } from './guard';
 
 interface Pose { lean: number; bob: number; crouch: number; legA: number; legB: number; arm: number; rot: number; spin: boolean; speed: number; ball?: boolean }
 /** Sword arm angle [wind-up, follow-through] per move (剑圣's 拔刀术 a level thrust through the dash, 裂空波 a high wind-up brought down as the wave goes, BACKLOG 48). */
@@ -41,6 +42,8 @@ function heroPose(h: Hero): Pose {
   }
   // 拔刀术 charging (BACKLOG 87, docs/ART.md): low, the sword hand down at the hilt by the hip
   else if (s === 'charge') { p.crouch = 3; p.lean = 1; p.arm = 2.75; p.legA = 3; p.legB = -3; }
+  // 格挡 (BACKLOG 112, docs/ART.md 格挡): the sword held across in front, a little crouched; leaning back as a block slides
+  else if (s === 'guard') { p.crouch = 2; p.lean = Math.abs(h.vx) > 5 ? -2 : 0; p.arm = -0.35; p.legA = 3; p.legB = -3; }
   else if (s === 'hurt') { p.lean = -3; p.arm = 1.7; }
   else if (s === 'air') { p.rot = -0.6 - clamp(-h.vz / 400, -0.6, 0.9); p.arm = 2.2; }
   else if (s === 'down' || s === 'dead') { p.rot = -Math.PI / 2; p.arm = 0.2; }
@@ -147,5 +150,6 @@ export function drawHero(h: Hero, sx: number, sy: number): void {
   else sword(3 + L * 0.6, -26 + by, p.arm, blade, aura);
   if (rune) wisps(t, by, false);
   if (h.state === 'charge') drawCharge(L, by);
+  if (h === W.hero) drawGuard(3 + L * 0.6, -26 + by, p.arm); // 格挡 (BACKLOG 112)
   g.restore();
 }

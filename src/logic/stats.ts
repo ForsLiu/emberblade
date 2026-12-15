@@ -29,11 +29,11 @@ let trip: Trip = newTrip();
 /** BACKLOG 68: HP taken off by each way (`cost`: the hero's own HP paid; the other four are on monsters and add up to dmgDealt). */
 export type WayStats = Record<Way, number>;
 const noWays = (): WayStats => ({ direct: 0, dot: 0, pct: 0, cost: 0, transfer: 0 });
-interface Tally { lockT: number; maxLock: number; seed: number; jumps: number; uses: Record<string, number>; dmg: Record<string, number>; drops: Record<string, number>; boss: Record<string, BossMoveStats>; ways: WayStats; dodged: number; direct: DirectStats }
+interface Tally { lockT: number; maxLock: number; seed: number; jumps: number; uses: Record<string, number>; dmg: Record<string, number>; drops: Record<string, number>; boss: Record<string, BossMoveStats>; ways: WayStats; dodged: number; direct: DirectStats; guard: GuardStats }
 /** BACKLOG 73: direct hits with formula terms, the crits among them and the sums of their terms (dojoStats.termRow). */
 export interface DirectStats { hits: number; crits: number; sum: Record<TermKey, number> }
 const noDirect = (): DirectStats => ({ hits: 0, crits: 0, sum: Object.fromEntries(TERM_KEYS.map((k) => [k, 0])) as Record<TermKey, number> });
-const tally: Tally = { lockT: 0, maxLock: 0, seed: 0, jumps: 0, uses: {}, dmg: {}, drops: {}, boss: {}, ways: noWays(), dodged: 0, direct: noDirect() };
+const tally: Tally = { lockT: 0, maxLock: 0, seed: 0, jumps: 0, uses: {}, dmg: {}, drops: {}, boss: {}, ways: noWays(), dodged: 0, direct: noDirect(), guard: { perfect: 0, held: 0 } };
 /**
  * Branch counters. BACKLOG 46 (logic/blood.ts): seconds in 血怒, HP healed by 饮血 and 饮血突进, HP paid by 血祭.
  * BACKLOG 47 (logic/rune.ts): circles laid, detonations (镇魂斩 casts that blew up at least one circle).
@@ -50,7 +50,7 @@ export const moveName = (k: string): string => (isSkillKey(k) ? skillSpec(k)?.na
 
 /** Clears the per-attempt counters; the trip counters too unless `keepTrip` (再来 after a fall, 重新开始). */
 export function resetStats(seed: number, keepTrip = false): void {
-  Object.assign(tally, { lockT: 0, maxLock: 0, seed, jumps: 0, uses: {}, dmg: {}, drops: {}, boss: {}, ways: noWays(), dodged: 0, direct: noDirect() });
+  Object.assign(tally, { lockT: 0, maxLock: 0, seed, jumps: 0, uses: {}, dmg: {}, drops: {}, boss: {}, ways: noWays(), dodged: 0, direct: noDirect(), guard: { perfect: 0, held: 0 } });
   Object.assign(branchTally, noBranch());
   if (!keepTrip) trip = newTrip();
 }
@@ -83,6 +83,10 @@ export function recordDmg(key: string, hp: number, way: Exclude<Way, 'cost'> = '
   if (rageTier()) branchTally.rageDmg += hp;
   if (way === 'direct' && terms) { const d = tally.direct, r = termRow(terms); d.hits++; if (terms.crit > 1) d.crits++; for (const k of TERM_KEYS) d.sum[k] += r[k]; }
 }
+/** 格挡 (BACKLOG 112): 完美格挡 (a hit in the first window) and hits blocked from in front while held. */
+export interface GuardStats { perfect: number; held: number }
+/** A 完美格挡 (`perfect`) or a held block. */
+export function recordGuard(perfect: boolean): void { tally.guard[perfect ? 'perfect' : 'held']++; }
 /** The hero dodged a monster hit (BACKLOG 69). */
 export function recordDodge(): void { tally.dodged++; }
 /** The hero paid `hp` of their own for a skill (代价, BACKLOG 68): not damage dealt, only `ways.cost`. */
@@ -138,6 +142,8 @@ export interface RunStats {
   ways: WayStats;
   /** Monster hits the hero dodged (BACKLOG 69). */
   dodged: number;
+  /** 格挡 (BACKLOG 112): 完美格挡 and held blocks. */
+  guard: GuardStats;
   /** BACKLOG 73: the hero's direct hits and the sums of their formula terms (the balance report averages them). */
   direct: DirectStats;
 }
@@ -150,6 +156,6 @@ export function runStats(): RunStats {
   }
   const s = game.stats;
   return { seed: tally.seed, time: s.t, dmgTaken: s.dmgTaken, deaths: trip.deaths, falls: trip.deaths, forgot: trip.forgot.map((i) => TXT.forgotten[i] ?? ''), tripLoot: [...trip.loot], lit: trip.litWho.length, litWho: [...trip.litWho], maxCombo: s.maxCombo, bossInterrupts: trip.bossInterrupts, dmgDealt: total, moves, drops: { ...tally.drops }, gold: s.gold, jumps: tally.jumps, maxLock: tally.maxLock, branch: { ...branchTally, weapons: { ...branchTally.weapons }, possess: { ...branchTally.possess }, draws: { ...branchTally.draws } },
-    lv: { start: trip.lv0, now: save.lv }, expGain: { kill: trip.expKill, first: trip.expFirst }, lvUps: trip.lvAt.length, lvAt: [...trip.lvAt], learned: trip.learned.map((l) => ({ ...l })), ways: { ...tally.ways }, dodged: tally.dodged, direct: { ...tally.direct, sum: { ...tally.direct.sum } },
+    lv: { start: trip.lv0, now: save.lv }, expGain: { kill: trip.expKill, first: trip.expFirst }, lvUps: trip.lvAt.length, lvAt: [...trip.lvAt], learned: trip.learned.map((l) => ({ ...l })), ways: { ...tally.ways }, dodged: tally.dodged, guard: { ...tally.guard }, direct: { ...tally.direct, sum: { ...tally.direct.sum } },
     bossMoves: Object.fromEntries(Object.entries(tally.boss).map(([k, v]) => [k, { ...v }])) };
 }

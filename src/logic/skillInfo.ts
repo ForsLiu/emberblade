@@ -95,7 +95,8 @@ export function fromLine(s: SkillSpec): string | null {
   if ('master' in f) return fill(T.fromMaster, { 师父名: PEOPLE[f.master]?.name ?? '' });
   if ('core' in f) { const d = D.dungeons.find((x) => x.boss === f.core); return d ? fill(T.fromCore, { 地下城: d.name }) : null; }
   if ('level' in f) return fill(T.fromLevel, { 等级: f.level });
-  return null; // chapter 2 writes its own later
+  if ('lake' in f) return T.fromLake; // 格挡 (BACKLOG 112): 幕间《觉醒》
+  return null;
 }
 
 /**
@@ -228,7 +229,12 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   const relSpan = (a: typeof s.armor | typeof s.inv): [number, number] | null => {
     const w = moveSpan(a, dur), m = { ...s, cut: rel?.cut } as Spec; return w && mine ? [realTime(k, m, w[0], sp), realTime(k, m, w[1], sp)] : w;
   };
-  const armor = rel ? relSpan(rel.armor) : spanNow(s.armor), inv = rel ? relSpan(rel.inv) : g ? spanNow(g.inv) : spanNow(s.inv);
+  // 格挡 (BACKLOG 112): its 完美格挡 window is plain seconds from the press, at any speed (status.guardInv reads the same `inv`)
+  const gd = data.guard, armor = rel ? relSpan(rel.armor) : spanNow(s.armor), inv = rel ? relSpan(rel.inv) : g ? spanNow(g.inv) : gd ? moveSpan(s.inv, dur) : spanNow(s.inv);
+  if (gd && inv) {
+    push(fill(T.guardPerfect, { 秒: num(inv[1] - inv[0], 1) })); push(T.guardSlow);
+    push(fill(T.guardTake, { 百分比: num(gd.take * 100, 1) })); push(T.guardBack); push(fill(T.guardCd, { 秒: num(cd, 1) }));
+  }
   if (cd) push(fill(T.cd, { 秒: num(cd, Number.isInteger(cd) ? 0 : 1) }));
   push(spanLine(rel ? rel.armor : s.armor, armor, T.armor, T.armorAll));
   if (g) push(T.invGrab); // 夺血: invincible from the catch to the throw (only when something is caught)
