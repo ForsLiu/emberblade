@@ -45,6 +45,10 @@ export const Sfx = {
         case 'clear': [392, 523, 659, 784, 1046].forEach((f, i) => this.tone(f, f * 1.01, 0.18, 0.12, 'square', i * 0.09)); break;
         case 'fail': this.tone(300, 120, 0.4, 0.18, 'sawtooth'); break;
         case 'ding': this.tone(2093, 2093, 0.35, 0.14, 'sine'); this.tone(3136, 3136, 0.22, 0.06, 'sine', 0.01); break; // 完美格挡 (SPEC M5 1a)
+        // 史诗 lands (SPEC M5 5.): a 星鸣, two high sines (~1320 and ~1980 Hz) with a 1.2 s tail and a little twinkling noise on top
+        case 'star': this.tone(1320, 1320, 1.2, 0.12, 'sine'); this.tone(1980, 1980, 1.2, 0.08, 'sine', 0.02); [0, 0.12, 0.27].forEach((d) => this.tone(3960, 3960, 0.1, 0.025, 'sine', d)); this.noise(0.5, 7000, 5000, 0.04, 'highpass'); break;
+        // 神器 lands: a lighter bell
+        case 'bell': this.tone(1568, 1568, 0.6, 0.07, 'sine'); this.tone(2352, 2352, 0.35, 0.03, 'sine', 0.01); break;
         case 'roar': this.noise(0.7, 400, 90, 0.45, 'lowpass', 2); this.tone(110, 70, 0.6, 0.22, 'sawtooth'); break;
       }
     } catch { /* audio errors never break the game */ }

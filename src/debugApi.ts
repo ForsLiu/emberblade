@@ -1,6 +1,7 @@
 // window.__game: debug and test hook (read state, jump around, add gold, auto-fight, seeds, run stats).
 import { diffOpenAll } from './logic/difficulty';
 import { setPity, type PitySave } from './logic/pity';
+import { holdEpic, pillarsNow, slowmoNow } from './logic/dropShow';
 import { setsNow } from './logic/sets';
 import { pad } from './ui/controls';
 import { cam } from './logic/camera';
@@ -86,6 +87,7 @@ function state() {
     diff: game.diff, diffOpen: diffOpenAll(), // SPEC M5 2.: this run's difficulty, the highest open on each dungeon
     pity: { ...save.pity }, // SPEC M5 4.: the 史诗保底 count of each difficulty
     sets: setsNow(), // BACKLOG 128: each set worn, the pieces that count and the count it works at
+    slowmo: slowmoNow(), pillars: pillarsNow(), // BACKLOG 130: the 史诗 slow-down (real s left, factor, how many played); the pillars standing
     hero: h ? { x: h.x, y: h.y, z: h.z, hp: h.hp, maxHp: h.maxHp, mp: h.mp, maxMp: h.maxMp, state: h.state, move: h.mkey, dead: !!h.dead } : null,
     // fx: ailments on it and their seconds left (BACKLOG 45)
     monsters: live().map((e) => ({ kind: e.kind, lv: e.lv, hp: e.hp, state: e.state, x: e.x, y: e.y, face: e.face, form: !!e.form, ...(e.kind === 'beetle' ? { crystal: !e.cracked, daze: e.daze ?? 0 } : {}), status: statusOf(e), fx: { ...fxLeft(e), ...(slowLayers(e) ? { slowN: slowLayers(e) } : {}), ...(e.burns ? { burnN: e.burns } : {}) } })),
@@ -192,6 +194,8 @@ export function installDebugApi(win: { __game?: unknown }): void {
     diff(id: DiffId): DiffId { if (!DIFF_IDS.includes(id)) throw new Error('diff: normal, adventure or king'); setDiffTab(id); return save.diff.cur; },
     /** Tests (SPEC M5 4.): sets the 史诗保底 counts given (`{ king: 3 }`), saves, returns all three. */
     pity(p: Partial<PitySave>): PitySave { const out = setPity(p); writeSave(); return out; },
+    /** Tests (BACKLOG 130): the next 史诗 to land freezes the game on that step (game.frozen; once). */
+    holdEpic(): void { holdEpic.on = true; },
     /** Debug: steps out into the gate scene 「请帖」 (BACKLOG 37) with the current save. */
     gate(): void { sceneAct('gate'); },
     /** Debug: walks into the 训练场 (BACKLOG 49) with the current save (needs 灰烬林 cleared and no branch, else 落星镇). */

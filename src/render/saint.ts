@@ -8,35 +8,40 @@ import { clamp } from '../logic/util';
 import type { WeaponId } from '../logic/data';
 import type { GashFx, StreakFx, WaveProj } from '../logic/types';
 import { g, px } from './gfx';
+import { drawEpicBlade, epicTint } from './epicBlade';
 import { cx, S } from './screen';
 
 /** Ivory, 星塔蓝 and a brighter blue for the coat; star white-gold only on the blade edges (docs/ART.md). */
 const IVORY = '#ece6d8', IVORY_DK = '#bdb6a6', AZURE = '#3a4a8a', AZURE_LT = '#5a72c8', STAR = '#fff6d8', STEEL = '#d9dee8', STEEL_DK = '#7d808c', INK = '#0b0d18';
 
 /** The 太刀 along +x from its hilt: ~24 px, single edge, only slightly curved, a small ring guard (docs/ART.md). */
-function tachi(): void {
+function tachi(tint: Tint | null = null): void {
   px(0, -1.5, 7, 3, '#2e2440');
   g.strokeStyle = '#e0b04a'; g.lineWidth = 1; g.beginPath(); g.arc(8.5, 0, 1.8, 0, Math.PI * 2); g.stroke();
-  for (let i = 0; i < 12; i++) { const x = 10 + i * 2, y = -Math.round((i * i) / 40); px(x, y - 1, 2, 2.5, STEEL); px(x, y + 1, 2, 1, STAR); }
+  for (let i = 0; i < 12; i++) { const x = 10 + i * 2, y = -Math.round((i * i) / 40); px(x, y - 1, 2, 2.5, tint?.blade ?? STEEL); px(x, y + 1, 2, 1, STAR); if (tint && i % 4 === 2) px(x, y - 1, 1, 1, tint.light); }
 }
+/** A 史诗 in 剑圣's hand on the 太刀, 双刀 or 光剑 (BACKLOG 130): its blade colour and its light along the blade. */
+type Tint = { blade: string; light: string };
 /** The 短剑 along +x from its hilt: ~14 px, thin and straight. */
-function short(): void { px(0, -1.2, 6, 2.4, '#2e2440'); px(6, -1.5, 2, 3, '#e0b04a'); px(8, -1, 13, 2, STEEL); px(8, -1, 13, 1, STAR); px(21, -0.5, 2, 1, STAR); }
+function short(tint: Tint | null = null): void { px(0, -1.2, 6, 2.4, '#2e2440'); px(6, -1.5, 2, 3, '#e0b04a'); px(8, -1, 13, 2, tint?.blade ?? STEEL); px(8, -1, 13, 1, STAR); px(21, -0.5, 2, 1, STAR); if (tint) { px(12, 0, 1, 1, tint.light); px(17, 0, 1, 1, tint.light); } }
 
 /**
  * The weapon in hand along +x from its hilt at the origin (the caller rotates; docs/ART.md 手里的四种兵器): 巨剑 a wide
  * ~30 px blade; 太刀; 双刀 the 太刀 in front and the 短剑 a little behind it; 光剑 the 短剑 sheathed in a white-gold light
  * blade a span longer (~26 px), its edge flickering (not pure white: that is the 无敌 outline).
  */
-export function saintSword(w: WeaponId, t = 0): void {
-  if (w === 'great') {
+export function saintSword(w: WeaponId, t = 0, epic: string | null = null, swing = false): void {
+  const tint = epic ? epicTint(epic) : null;
+  if (w === 'great' && epic && drawEpicBlade(epic, t, swing)) { /* a 史诗 in hand (BACKLOG 130) */ }
+  else if (w === 'great') {
     px(0, -1.5, 7, 3, '#2e2440'); px(7, -2, 3, 4, '#f0c09a'); px(9, -4.5, 2, 9, '#e0b04a');
     px(11, -2.5, 29, 5, STEEL); px(11, -2.5, 29, 1, STAR); px(11, 1.5, 29, 1, STEEL_DK); px(40, -1.5, 2, 3, STAR);
-  } else if (w === 'tachi') tachi();
-  else if (w === 'dual') { g.save(); g.translate(-2, 4); g.rotate(0.55); short(); g.restore(); tachi(); }
+  } else if (w === 'tachi') tachi(tint);
+  else if (w === 'dual') { g.save(); g.translate(-2, 4); g.rotate(0.55); short(tint); g.restore(); tachi(tint); }
   else {
     const a = g.globalAlpha, f = 0.75 + 0.25 * Math.sin(t * 18);
     g.globalAlpha = a * 0.35 * f; px(7, -3, 22, 6, STAR); g.globalAlpha = a * 0.8; px(8, -1.5, 20, 3, '#ffe9b0'); g.globalAlpha = a;
-    short(); px(21, -0.5, 7, 1, STAR);
+    short(tint); px(21, -0.5, 7, 1, STAR);
   }
 }
 

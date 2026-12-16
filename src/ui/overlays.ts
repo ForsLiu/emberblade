@@ -1,4 +1,5 @@
 // Menus and panels: title, pause, result, game over, help, and the data editor.
+import { lootMark } from '../logic/dropShow';
 import { diffLabel, startDiff } from '../logic/difficulty';
 import { lakeOpen } from '../logic/lake';
 import { fmt, TXT } from '../logic/text';
@@ -103,7 +104,9 @@ function renderLoot(ids: readonly number[]): void {
   const box = $('rLoot'); box.textContent = '';
   for (const id of ids) {
     const q = W.D.equipment[id]; if (!q) continue;
-    const li = document.createElement('li'); li.textContent = fmt(TXT.lootItem, { tier: tierName(q.tier), name: q.name }); li.style.color = TIER_COL[q.tier] ?? ''; box.append(li);
+    const li = document.createElement('li'); li.textContent = fmt(TXT.lootItem, { tier: tierName(q.tier), name: q.name }); li.style.color = TIER_COL[q.tier] ?? '';
+    li.className = lootMark(q.tier); // BACKLOG 130 (docs/ART.md 结算的掉落): a 史诗's gold frame and star; 神器 in pink
+    box.append(li);
   }
   if (!box.childElementCount) { const li = document.createElement('li'); li.className = 'none'; li.textContent = TXT.resultLootNone; box.append(li); }
 }

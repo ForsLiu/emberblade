@@ -167,7 +167,7 @@ export interface RewindProj { isProj: true; k: 'rewind'; x: number; y: number; f
 export interface ChainProj { isProj: true; k: 'chain'; x: number; from: number; y: number; z: number; vx: number; lane: Lane; owner: Mon; atk: number; lv: number; t: number; A: AttackData & { pullTo?: number }; hitHero: boolean; drag: number; dead?: boolean; /** a boss's chain (维克多, BACKLOG 111): its move, for stats().bossMoves */ tag?: string }
 export type Proj = WaveProj | BombProj | RingProj | ShotProj | CartProj | OrbProj | RewindProj | ChainProj;
 
-export interface Item { isItem: true; k: 'gold' | 'hp' | 'mp' | 'eq'; v: number; x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; w: number; got?: boolean }
+export interface Item { isItem: true; k: 'gold' | 'hp' | 'mp' | 'eq'; v: number; x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; w: number; got?: boolean; batch?: number; shown?: boolean } // batch / shown: 掉落演出 (logic/dropShow.ts)
 
 interface PartBase extends Pos { life: number; max: number; col: string }
 /** `fl` the height it lands and bounces at (玛格's chain on the 刑台's deck, SPEC M5 1d); the floor otherwise. */

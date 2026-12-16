@@ -67,7 +67,7 @@ const ICONS: Record<Slot, (gem: string) => void> = {
  * the blade colour, the crossguard and one feature of the card (`hi`: a few pixels along the blade, `ring`: the 回旋's rings).
  */
 const STAR_W = '#fff6d8', STAR_G = '#ffd36b', WINE = '#6e1a2a', BLOOD = '#b3202a', GHOST = '#bcd7ff', NIGHT = '#1c2034';
-const EPIC: Record<string, { blade: string; edge: string; guard: string; hi?: string; ring?: string }> = {
+export const EPIC_LOOK: Record<string, { blade: string; edge: string; guard: string; hi?: string; ring?: string }> = {
   meteorRain: { blade: INDIGO, edge: '#3a4470', guard: STAR_W, hi: STAR_G },
   thunder: { blade: STONE, edge: IVORY, guard: GOLD, hi: STAR_W },
   orbit: { blade: IVORY, edge: '#d8ccb0', guard: GOLD, ring: STAR_G },
@@ -80,7 +80,7 @@ const EPIC: Record<string, { blade: string; edge: string; guard: string; hi?: st
   swordCase: { blade: IVORY, edge: GOLD, guard: GOLD, hi: STAR_W },
 };
 function epicIcon(fx: string): boolean {
-  const L = EPIC[fx]; if (!L) return false;
+  const L = EPIC_LOOK[fx]; if (!L) return false;
   for (let k = 0; k < 7; k++) { px(4 + k, 6 - k, 2, 2, INK); px(4 + k, 6 - k, 1, 1, L.blade); px(5 + k, 6 - k, 1, 1, L.edge); }
   if (L.hi) { px(6, 4, 1, 1, L.hi); px(8, 2, 1, 1, L.hi); px(10, 0, 1, 1, L.hi); }
   if (L.ring) { px(5, 3, 1, 1, L.ring); px(7, 5, 1, 1, L.ring); px(8, 1, 1, 1, L.ring); px(10, 3, 1, 1, L.ring); }
