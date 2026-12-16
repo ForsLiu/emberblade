@@ -37,7 +37,7 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPO
     }
     // the 品级 filter starts on 普通 (BACKLOG 99); 全部 shows every piece
     await expect(page.locator('#shTools select[data-f="tier"]')).toHaveValue('0');
-    await expect(page.locator('#shNoEpic')).toHaveText('史诗不会被一键卖掉。');
+    await expect(page.locator('#shNoEpic')).toHaveText('神器和史诗不会被一键卖掉。'); // M5 (BACKLOG 128, docs/STORY.md 糖摊和铁匠铺（M5）) replaced M3.6's 史诗不会被一键卖掉。
     await page.locator('#shTools select[data-f="tier"]').selectOption('-1');
     // the worn weapon is listed but cannot be sold
     await expect(sellBtn(page, 0)).toBeDisabled();
