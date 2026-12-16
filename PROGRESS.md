@@ -1282,3 +1282,9 @@
 - 怎么验证的：`npm run check` 全过；`npx playwright test fullrun2` 三种屏幕全过（18–20 分钟，等级 40）；其余 e2e 全过；`npm run balance -- playthrough --branch all`、`npm run balance -- dojo` 全过。
 - 玩家能看到的变化：无（测试和数据里的部位名）。
 - 遗留问题 / 下一步：默认做法见 Q123。下一步：里程碑切换（playtester 写 `reports/M4-第二章和觉醒.md`，designer 规划 M5）。
+
+## 2026-12-16 · M4 → M5 里程碑切换
+- 做了什么：playtester 写了 M4 里程碑报告 `reports/M4-第二章和觉醒.md`（截图 `reports/shots-M4/`，没有阻塞；三屏三分支整章 0 错误、Lv40。建议：赛琳娜站桩就能赢、“只靠打断”没成立；灵阵师觉醒前后差别小；落星镇有两三层环境声听不见；格挡没提示、按住太强；手机觉醒技在第二页；第二章长度不均；e2e 全量约 47 分钟贴近 CI 上限等），SPEC M4 的报告那一条勾上。designer 按 ROADMAP“M5 装备改变玩法”规划：SPEC 追加 M5 一节（神器就是套装件、十把史诗、三档难度、掉落和史诗保底、史诗掉落演出、金币和强化价钱、装备界面、互斥表、验收），BACKLOG 加 122–141（先修 M4 试玩遗留：e2e 提速、格挡和镜湖提示、手机解放键和落星镇小毛病），DECISIONS 记取舍，QUESTIONS 加 Q124–Q127 的默认做法；CLASS、GROWTH（方向一段没动）、ART 补了 M5 要用的名字、规则和美术卡；STORY 加“M5 用的文案”；CLAUDE.md 当前阶段改成 M5。
+- 怎么验证的：`npm run check` 1387 条全过。没改游戏代码和数据，全量 e2e 交给 CI。reviewer 第一轮不通过（CLASS 格挡两成和 M5 的五成对不上、ART 两处用了灰像灰、`gearFx` 形态伤害可能记两遍、剑术院斩回缺霸体无敌区间），改完第二轮通过。
+- 玩家能看到的变化：没有。
+- 遗留问题 / 下一步：Q124–Q127。下一步做 122（e2e 提速）。
