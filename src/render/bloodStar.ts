@@ -9,11 +9,15 @@ import { clamp } from '../logic/util';
 import { starLook, starNow } from '../logic/bloodStar';
 import { awakeNow, isAwake } from '../logic/awake';
 import { skillSpec } from '../logic/branch';
+import { starShares } from '../logic/bloodStar';
+import { fill, TXT } from '../logic/text';
 import { g } from './gfx';
 
 /** How long a 完美格挡's blood line and the star's swell last (game s). */
 const GUARD_T = 0.35;
-const BLOOD = '#b3202a', LIGHT = '#e04a52', WINE = '#6e1a2a', PALE = '#f2c6c0', STAR = '#fff6d8';
+/** At most this many share dots are drawn (docs/ART.md 血星 M5). */
+const DOTS = 6;
+const BLOOD = '#b3202a', LIGHT = '#e04a52', WINE = '#6e1a2a', NIGHT = '#140a10', PALE = '#f2c6c0', STAR = '#fff6d8';
 
 /** A star of `n` points of radius `r` (inner `r × k`) at (`x`, `y`), turned by `a`. */
 function starPath(x: number, y: number, r: number, k: number, a: number, n = 5): void {
@@ -33,6 +37,22 @@ function bloodStar(x: number, y: number, d: number): void {
     g.fillStyle = BLOOD; g.fillRect(Math.round(x + (ph ? 2 : -2)), Math.round(y + r * 0.6 + k * 14), 1, 2);
   }
   g.globalAlpha = 1;
+}
+
+/**
+ * SPEC M5 1b (docs/ART.md 血星 M5): a row of 2×2 blood-red dots under the star, 1 px apart, one for each share stored
+ * (血星坠's extra rings); past 6 only 6 are drawn and "×{份数}" is written to the right; gone once 血星坠 has fallen.
+ */
+function shareDots(x: number, y: number, store: number): void {
+  const P = skillSpec(awakeNow()?.key ?? '')?.unleash?.fall; if (!P) return;
+  const n = starShares(store, P); if (n <= 0) return;
+  const shown = Math.min(n, DOTS), w = shown * 3 - 1, x0 = Math.round(x - w / 2), yy = Math.round(y);
+  const label = n > DOTS ? fill(TXT.tip.starShares, { 份数: n }) : '';
+  g.font = 'bold 8px sans-serif'; const tw = label ? Math.ceil(g.measureText(label).width) + 2 : 0;
+  // a dark strip behind, so the dots read over the hero's hair and the fence (playtest 123)
+  g.globalAlpha = 0.75; g.fillStyle = NIGHT; g.fillRect(x0 - 1, yy - 1, w + 2 + tw, label ? 8 : 4); g.globalAlpha = 1;
+  g.fillStyle = LIGHT; for (let i = 0; i < shown; i++) g.fillRect(x0 + i * 3, yy, 2, 2);
+  if (label) { g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(label, x0 + w + 2, yy + 3); }
 }
 
 /** Over the hero's head, or on its way to where 血星坠 falls; the drag, the burst and the rings; the 血光. */
@@ -65,6 +85,7 @@ export function drawBloodStar(cam: number): void {
         g.strokeStyle = LIGHT; g.lineWidth = 1; g.stroke(); g.globalAlpha = 1;
       }
       bloodStar(hx, hy, d + (gk >= 0 && gk < 1 ? 8 * Math.sin(Math.PI * gk) : 0));
+      shareDots(hx, hy + d / 2 + 2, L.store);
     }
   }
   // the burst: a blood-red light on the spot, swelling and fading

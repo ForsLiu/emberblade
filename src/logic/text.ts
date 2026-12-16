@@ -62,7 +62,7 @@ export const TextSchema = z.object({
     /** 换剑 (BACKLOG 92): time slows while the panel is open; it counts for 连斩心得. */
     swapSlow: s, swapChain: s,
     /** 血星 (BACKLOG 114, docs/STORY.md 觉醒技): mana paid in HP, the rate, the 血光, 饮血 and 鲜血链接 in it, the share a ring takes. */
-    starHp: s, starRate: s, starLight: s, starMore: s, starLeech: s, starRing: s,
+    starHp: s, starRate: s, starLight: s, starMore: s, starLeech: s, starNoLeech: s, starShares: s, starRing: s,
     /** 统领降临 (BACKLOG 115, docs/STORY.md 觉醒技): he takes no hits; what he does for circles, swords, 镇魂斩, 降灵, 亡骑召唤. */
     lordSafe: s, lordCircle: s, lordSword: s, lordRequiem: s, lordPossess: s, lordKnight: s,
     /** 剑域 (BACKLOG 116, docs/STORY.md 觉醒技): a sword after every hit, by the weapon in hand; 换剑's volley; 万剑齐发. */

@@ -7,7 +7,8 @@ import { game, W } from './state';
 import { branchData, isSkillKey, skillSpec, takesPassives } from './branch';
 import { branchTally } from './stats';
 import { payCostAll } from './ways';
-import { starLight, starNow } from './bloodStar';
+import { starLight, starNoLeech, starNow } from './bloodStar';
+import { awakeTally } from './awake';
 import type { MeleeHit } from './data';
 import type { Hero, Mon } from './types';
 
@@ -90,10 +91,13 @@ export function resetBlood(): void { leech.cast = -1; leech.got = 0; flare.until
 /** 饮血's share and cap multiplier now: 血星's `leechMul` in its state, else 1 (the fight and the skill info). */
 export const leechMul = (): number => starNow()?.leechMul ?? 1;
 
-/** 饮血: a skill hit (any skill; not the attack chain, not damage over time) heals `leech` of its damage, up to the cast's cap. */
+/**
+ * 饮血: a skill hit (any skill; not the attack chain, not damage over time) heals `leech` of its damage, up to the cast's cap;
+ * not the 血星's own 血光 and 血星坠 (`noLeech`, SPEC M5 1b: the star strikes them, not a skill).
+ */
 export function leechHit(t: Mon, key: string, dmg: number, cast: number): void {
   if (skillSpec(key)?.heal) bloodSplash(t);
-  const C = branchData()?.core, h = W.hero; if (!C?.leech || !h || h.dead || !isSkillKey(key) || !takesPassives(key)) return; // not another branch's (SPEC M3.6 6.)
+  const C = branchData()?.core, h = W.hero; if (!C?.leech || !h || h.dead || !isSkillKey(key) || !takesPassives(key) || starNoLeech()) return; // not another branch's (SPEC M3.6 6.)
   if (leech.cast !== cast) { leech.cast = cast; leech.got = 0; }
   const x = leechMul(); // 血星 (BACKLOG 114): the share and the cap × leechMul
   const v = Math.min(dmg * C.leech * x, h.maxHp * (C.leechCap ?? 1) * x - leech.got); if (v <= 0) return;
@@ -114,7 +118,7 @@ export const healOf = (s: { heal?: number } | undefined, h: Hero): number => h.m
 /** Each step: counts the time in rage (stats) and lets blood-red mist rise around the hero, thicker in the deeper tier. */
 export function bloodTick(h: Hero, dt: number): void {
   const tier = rageTier(h); if (!tier) return;
-  branchTally.rageT += dt;
+  branchTally.rageT += dt; if (starNow()) awakeTally().starRageT += dt; // SPEC M5 1b: 血怒 inside 血星's state
   if (fxRandom() < (tier === 1 ? 6 : 16) * dt) {
     W.parts.push({ t: 'smoke', x: h.x + rnd(-9, 9), y: h.y + rnd(-2, 2), z: rnd(2, 26), vx: rnd(-6, 6), vz: rnd(14, 28), life: 0.9, max: 0.9, size: 2, col: fxRandom() < 0.5 ? BLOOD : WINE });
   }

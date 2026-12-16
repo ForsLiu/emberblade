@@ -117,7 +117,7 @@ function addBranch(a: BranchStats, b: BranchStats): void {
   for (const k of Object.keys(a.weapons) as (keyof BranchStats['weapons'])[]) a.weapons[k] += b.weapons[k];
 }
 
-const noAwake = (): AwakeStats => ({ opens: 0, releases: 0, time: 0, reacts: {}, lights: 0, starMax: 0, rings: 0, bursts: 0, echoes: 0, riders: 0, swords: 0, volley: 0 });
+const noAwake = (): AwakeStats => ({ opens: 0, releases: 0, time: 0, reacts: {}, lights: 0, starMax: 0, rings: 0, bursts: 0, echoes: 0, riders: 0, swords: 0, volley: 0, starRageT: 0 });
 function addAwake(a: AwakeStats, b: AwakeStats): void {
   for (const k of Object.keys(a) as (keyof AwakeStats)[]) {
     if (k === 'reacts') for (const [r, n] of Object.entries(b.reacts)) a.reacts[r] = (a.reacts[r] ?? 0) + n;
