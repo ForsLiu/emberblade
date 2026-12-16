@@ -1,4 +1,5 @@
 // What the hero owns and wears (BACKLOG 09, 63): the bag, the nine slots, and weapon enhancing. Stats: logic/heroStats.ts.
+import { fixDiff } from './difficulty';
 import { fixForgot } from './fall';
 import { fixFlags } from './flags';
 import { cleanName } from './story';
@@ -100,6 +101,7 @@ export function fixSave(): void {
   save.name = cleanName(save.name);
   save.cls = fixCls(save.cls); // saves from before BACKLOG 43 have no class: 剑士
   save.branch = fixBranch(save.branch); // saves from before BACKLOG 44 have no branch: not changed class yet
+  fixDiff(); // M4 saves have no difficulty: 普通, nothing cleared on 冒险 or 王者 (SPEC M5 2.)
   fixShop(); // saves from before BACKLOG 70 have no materials and nothing to buy back
   fixLevel(save); // saves from before BACKLOG 61 have no level: one from their first clears, EXP 0
   fixBar(); // fresh saves and saves from before BACKLOG 83 have no skill bar: 整理 lays out what they know
@@ -115,8 +117,10 @@ export function forgeRate(lv: number, fails: number): number {
   const E = W.D.enhance;
   return Math.min(1, Math.round((E.rates[Math.min(lv, E.rates.length - 1)] + fails * E.pity) * 1e6) / 1e6);
 }
-/** Gold for enhancing from +lv to +lv+1: cost × (lv + 1). */
-export const goldCost = (lv: number): number => Math.round(W.D.enhance.cost * (lv + 1));
+/** The level the worn weapon needs (its item level; 0 without one): the enhance price goes up with it (SPEC M5 2., Q40). */
+export const weaponNeed = (): number => { const b = wornEntry('weapon'); return (b && W.D.equipment[b.id]?.lv) || 0; };
+/** Gold for enhancing from +lv to +lv+1: cost × (lv + 1) × (1 + lvCost × the weapon's level). */
+export const goldCost = (lv: number, need = weaponNeed()): number => { const E = W.D.enhance; return Math.round(E.cost * (lv + 1) * (1 + E.lvCost * need)); };
 /** Rate and cost of enhancing the worn weapon one level. */
 export function forgeInfo(): ForgeInfo {
   const E = W.D.enhance, lv = weaponLv(), fails = wornEntry('weapon')?.fails ?? 0;

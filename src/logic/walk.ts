@@ -1,6 +1,7 @@
 // Movement and cooldown helpers shared by the monster and boss AIs.
 import { W } from './state';
 import { rnd } from './util';
+import { runDiff } from './difficulty';
 import type { AttackData } from './data';
 import type { Mon } from './types';
 
@@ -18,5 +19,5 @@ const SLACK = 3;
 /** Steps in until the melee attack `A` reaches the hero (its `reach` less approach's slack), never backing off (星塔傀儡, BACKLOG 108). */
 export const stepIn = (e: Mon, A: AttackData, sp: number): void => approach(e, (A.reach ?? 0) - SLACK - 1, sp);
 
-/** A cooldown drawn from the attack's `cd` range (0 without one). */
-export const cdOf = (A: AttackData): number => (A.cd ? rnd(A.cd[0], A.cd[1]) : 0);
+/** A cooldown drawn from the attack's `cd` range (0 without one), × the run's difficulty `cd` (王者 0.85, SPEC M5 2.). */
+export const cdOf = (A: AttackData): number => (A.cd ? rnd(A.cd[0], A.cd[1]) * runDiff().cd : 0);

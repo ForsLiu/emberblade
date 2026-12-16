@@ -1,4 +1,6 @@
 // Menu scenes around the fights: opening lines, 落星镇, dungeon select, the gate 「请帖」, the chapter end and the credits (BACKLOG 06, 37).
+import { diffSpec, diffTabsShown, dungeonNote, pickDiff } from '../logic/difficulty';
+import { DIFF_IDS, type DiffId } from '../logic/data';
 import { installChange, showChange } from './change';
 import { game, W, save, writeSave, type Backdrop } from '../logic/state';
 import { continueSlot, newInSlot, roster, useSlot } from '../logic/roster';
@@ -11,7 +13,7 @@ import { showOv, startGame } from './overlays';
 import { showBook, showForge, showShop, statVars } from './town';
 import { closePanel, openPanelHere } from './panels';
 import { unlocked } from '../logic/rooms';
-import { ch2Shown, chapterDungeons, lockNote } from '../logic/chapter';
+import { ch2Shown, chapterDungeons } from '../logic/chapter';
 import { heroLv, maxLv, need } from '../logic/level';
 import { forgeOpen } from '../logic/props';
 import { shopOpen } from '../logic/shop';
@@ -90,20 +92,41 @@ export function toTown(): void {
   menu('ovTown', 'town');
 }
 
+/** The 难度 tab row (SPEC M5 2., docs/ART.md 界面·难度): shown once the first dungeon is first-cleared; the picked tab is kept in the save. */
+function diffTabs(): void {
+  const row = $('dgDiff'), tabs = $('dgTabs'); row.hidden = !diffTabsShown(); tabs.textContent = '';
+  $('dgDiffT').textContent = TXT.select.diff;
+  if (row.hidden) return;
+  for (const d of DIFF_IDS) {
+    const b = document.createElement('button'); b.textContent = diffSpec(d).name; b.dataset.diff = d;
+    if (save.diff.cur === d) b.className = 'on';
+    tabs.append(b);
+  }
+}
+/** Picks tab `d` and redraws the select screen when it is up (the tab buttons, `__game.diff`). */
+export function setDiffTab(d: DiffId): void {
+  pickDiff(d); writeSave();
+  if (ui.curOv === 'ovSelect') toSelect();
+}
+
 function toSelect(): void {
   $('selTitle').textContent = TXT.selectTitle;
+  diffTabs();
+  const dd = diffTabsShown() ? save.diff.cur : 'normal';
   const list = $('dgList'); list.textContent = '';
   // Locked dungeons are disabled and marked (the mark is CSS ::after, so the button text stays the name);
   // the newest open one is highlighted
   // the highlight is on the newest one the hero can enter: below 发条矿场's level that is 灰烬林 again (BACKLOG 61)
-  let last = -1; W.D.dungeons.forEach((_, i) => { if (unlocked(i)) last = i; });
+  // on 冒险 and 王者 a dungeon not open on that tab is greyed with 先用普通打通。 / 先用冒险打通。, before any other note (SPEC M5 2.)
+  const can = (i: number): boolean => dungeonNote(i, dd) === null;
+  let last = -1; W.D.dungeons.forEach((_, i) => { if (can(i)) last = i; });
   // SPEC M4 2.: two groups under a heading each; the chapter 2 group only after 第一章结尾
   const groups = ch2Shown() ? [1, 2] : [1];
   for (const c of groups) {
     if (groups.length > 1) { const h = document.createElement('p'); h.className = 'dgGroup'; h.textContent = TXT.select.groups[c - 1] ?? ''; list.append(h); }
     for (const i of chapterDungeons(c)) {
       const d = W.D.dungeons[i], b = document.createElement('button'); b.textContent = d.name; b.dataset.dg = String(i);
-      if (!unlocked(i)) { b.disabled = true; b.dataset.lock = lockNote(i); }
+      const note = dungeonNote(i, dd); if (note !== null) { b.disabled = true; b.dataset.lock = note; }
       if (i === last) b.className = 'pri'; // a locked 发条矿场 is not highlighted (playtest 49b)
       list.append(b);
     }
@@ -180,5 +203,9 @@ export function installScenes(): void {
   $('dgList').addEventListener('click', (e) => {
     const b = (e.target as Element).closest<HTMLElement>('[data-dg]');
     if (b && unlocked(Number(b.dataset.dg))) startGame(Number(b.dataset.dg));
+  });
+  $('dgTabs').addEventListener('click', (e) => {
+    const b = (e.target as Element).closest<HTMLElement>('[data-diff]');
+    if (b) setDiffTab(b.dataset.diff as DiffId);
   });
 }
