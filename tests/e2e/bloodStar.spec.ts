@@ -64,6 +64,13 @@ for (const [tag, vp] of [['d', VIEWPORTS.desktop], ['l', VIEWPORTS.landscape], [
     expect(before!.store, 'over one share (half the max HP)').toBeGreaterThanOrEqual(max * 0.5);
     await step(page, 30);
     await page.screenshot({ path: `${SHOTS}/${tag}_114_star.png` }); // the star grown over the head, the steam
+    // BACKLOG 123 (docs/ART.md 血星 M5): the share dots under the star (one per half max HP stored); past 6, six and "×{份数}"
+    for (const n of [3, 8]) {
+      expect(await page.evaluate((x) => { const G = window.__game; return G.awakeSet({ store: G.hero.maxHp * 0.5 * x + 1 }); }, n)).toBe(true);
+      await step(page);
+      await page.screenshot({ path: `${SHOTS}/${tag}_123_dots${n}.png` });
+    }
+    await page.evaluate((v) => window.__game.awakeSet({ store: v }), before!.store);
 
     // 血星坠: the drag, the burst, the rings
     const r0 = (await counts(page)).rings;

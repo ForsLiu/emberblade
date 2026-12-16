@@ -21,9 +21,10 @@ export interface Awake { key: SkillKey; left: number; time: number; released: bo
  */
 export interface AwakeStats { opens: number; releases: number; time: number; reacts: Record<string, number>; lights: number; starMax: number; rings: number;
   /** 统领降临 (BACKLOG 115): 魂爆 set off, 亡灵版本 he made, 全军冲锋 hits landed. */ bursts: number; echoes: number; riders: number;
-  /** 剑域 (BACKLOG 116): flying swords sent (换剑 and 完美格挡 too), 万剑齐发's swords sent. */ swords: number; volley: number }
+  /** 剑域 (BACKLOG 116): flying swords sent (换剑 and 完美格挡 too), 万剑齐发's swords sent. */ swords: number; volley: number;
+  /** 血星 (SPEC M5 1b): seconds of 血怒 inside its state (the balance run's 残血 share). */ starRageT: number }
 
-const zero = (): AwakeStats => ({ opens: 0, releases: 0, time: 0, reacts: {}, lights: 0, starMax: 0, rings: 0, bursts: 0, echoes: 0, riders: 0, swords: 0, volley: 0 });
+const zero = (): AwakeStats => ({ opens: 0, releases: 0, time: 0, reacts: {}, lights: 0, starMax: 0, rings: 0, bursts: 0, echoes: 0, riders: 0, swords: 0, volley: 0, starRageT: 0 });
 /** `unleash`: the last 解放 (its 觉醒技 and the hero's move number), so the 修炼场 can give its damage a row of its own (BACKLOG 121). */
 const A: { cur: Awake | null; stats: AwakeStats; unleash: { k: SkillKey; cast: number } | null } = { cur: null, stats: zero(), unleash: null };
 

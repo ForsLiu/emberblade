@@ -352,7 +352,18 @@ function checkAwake(res: Result): void {
   const c0 = comboAvg(pre), c1 = comboAvg(post);
   expect.soft(Math.abs(c1 - c0) / c0, `${tag}mean chain length differs ≥ 15% (${c0.toFixed(2)} → ${c1.toFixed(2)})`).toBeGreaterThanOrEqual(0.15);
   expect.soft(awakeShare(post, b), `${tag}the 觉醒 reactions ≥ 15% of the damage after`).toBeGreaterThanOrEqual(0.15);
+  if (b === 'blood') { // SPEC M5 1b: 血刃's 残血 still shows in 血星 (血怒 seconds in the state, 血怒's share of the damage)
+    const { inState, rageDmg } = residue(post);
+    console.log(`${tag}觉醒后那一趟${DEFAULT_DATA.dungeons[LAKE_AFTER].name}：血星状态里处在血怒 ${pct(inState)}（${mean(post.map((r) => r.awake.starRageT)).toFixed(1)} / ${mean(post.map((r) => r.awake.time)).toFixed(1)} 秒），血怒里打出的伤害 ${pct(rageDmg)}`);
+    expect.soft(inState, `${tag}血怒 ≥ 15% of the seconds in 血星`).toBeGreaterThanOrEqual(0.15);
+    expect.soft(rageDmg, `${tag}damage in 血怒 ≥ 10% of that trip`).toBeGreaterThanOrEqual(0.1);
+  }
 }
+/** SPEC M5 1b: over the trips `rows`, seconds of 血怒 in 血星 ÷ seconds in 血星, and damage dealt in 血怒 ÷ all damage dealt. */
+const residue = (rows: Row[]): { inState: number; rageDmg: number } => ({
+  inState: rows.reduce((a, r) => a + r.awake.starRageT, 0) / Math.max(1e-9, rows.reduce((a, r) => a + r.awake.time, 0)),
+  rageDmg: rows.reduce((a, r) => a + r.branch.rageDmg, 0) / Math.max(1, rows.reduce((a, r) => a + r.dmgDealt, 0)),
+});
 /**
  * SPEC M4 验收·平衡 "每个新首领每招比例不低于 freq", measured the way `freq` is defined (schema: the share of all wind-ups
  * the walking bot sees; SPEC M2, BACKLOG 118/119): 20 boss-room fights of the walking bot (`npm run balance -- bosses`)

@@ -20,11 +20,12 @@ export const SkillFrom = z.union([
  * 血星 (BACKLOG 114, SPEC M4 11.): in its state a skill paid in mana is paid in HP instead (`mpToHp` of max HP per point,
  * never below 1); each skill paid in HP drops a 血光 `light.delay` s later on the enemy being fought (else the nearest
  * within `light.range` px in front; none: nothing): × (`base` + `perSpent` × the share of max HP paid). 夺血's mouthfuls heal
- * × `drainHeal`; 鲜血链接 moves `linkShare`; 饮血's share and cap × `leechMul`; a 完美格挡 stores `guardShare` of the hit it
+ * × `drainHeal`; 鲜血链接 moves `linkShare`; 饮血's share and cap × `leechMul`, and the star's own hits listed in `noLeech`
+ * (`light`: 血光; `fall`: 血星坠's drag, burst and rings) heal nothing by 饮血 (SPEC M5 1b); a 完美格挡 stores `guardShare` of the hit it
  * stopped; 饮血突进 bleeds every enemy it passes (`rushBleed`).
  */
 const Star = z.object({ mpToHp: num.positive(), light: z.object({ delay: num.min(0), base: num.positive(), perSpent: num.min(0), range: num.positive(), knock: num.min(0), stun: num.min(0) }).strict(),
-  drainHeal: num.positive(), linkShare: prob, leechMul: num.positive(), guardShare: prob, rushBleed: z.boolean() }).strict();
+  drainHeal: num.positive(), linkShare: prob, leechMul: num.positive(), noLeech: z.array(z.enum(['light', 'fall'])), guardShare: prob, rushBleed: z.boolean() }).strict();
 /**
  * 血星坠 (BACKLOG 114, SPEC M4 11.): the star falls `ahead` px in front; for `pull.time` s it drags the enemies within
  * `pull.range` px (and `depth` px of the row) toward that spot (an elite × `elite`, a boss × `boss`), a mouthful every
