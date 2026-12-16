@@ -12,6 +12,8 @@ import { collectErrors, newMobilePage, openGame, press, SHOTS, VIEWPORTS } from 
 // 2. 史诗保底 (BACKLOG 129): `__game.pity({ king: 3 })` → the line under the tabs says 史诗保底：下一趟必出 → 王者 星阶 (the
 //    auto-fighter, god mode so a fall cannot end the leg early) → the boss's first piece is a 史诗 of this branch,
 //    stats().epics counts it as the 保底's, `pity.king` is back to 0 and the line says 还差 3 趟.
+// 3. 掉落演出 (BACKLOG 130): in that 王者 run the 史诗 lands with its gold pillar and the game slowed (shot of that frame);
+//    the result's 史诗 row has the gold frame and star.
 const FIXTURE = JSON.parse(fs.readFileSync('tests/fixtures/ch2end.json', 'utf8'));
 const STAIRS = 8;
 
@@ -102,7 +104,19 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'saint'
     await press(page, `#dgList button[data-dg="${STAIRS}"]`, mobile);
     await expect.poll(async () => (await st(page)).mode).toBe('play');
     expect((await st(page)).diff).toBe('king');
+    // leg 3 (BACKLOG 130): the frame the 史诗 lands in is held (the game frozen the step its slow-down starts) for the shot
+    await page.evaluate(() => {
+      const G = window.__game, hold = () => { if (G.state().slowmo.n > 0) { G.game.frozen = true; return; } if (G.game.mode === 'play') requestAnimationFrame(hold); };
+      hold();
+    });
     await page.evaluate(() => { window.__game.game.god = true; window.__game.auto(true, { style: 'fast' }); });
+    await expect.poll(async () => { const s = await st(page); return s.slowmo.n > 0 || s.mode !== 'play'; }, { timeout: 780_000, intervals: [500] }).toBe(true);
+    const sm = await st(page);
+    expect(sm.slowmo.n, 'a 史诗 landed and slowed the game').toBe(1);
+    expect(sm.slowmo.scale).toBe(0.3);
+    expect(sm.pillars.some((p: { tier: number }) => p.tier === 4), 'its gold pillar stands').toBe(true);
+    await page.screenshot({ path: `${SHOTS}/${tag}_130_pillar.png` });
+    await page.evaluate(() => { window.__game.game.frozen = false; });
     await expect.poll(async () => (await st(page)).mode, { timeout: 780_000, intervals: [500] }).toBe('result');
     await page.evaluate(() => { window.__game.auto(false); window.__game.game.god = false; });
     await expect(page.locator('#ovResult')).toHaveClass(/show/);
@@ -114,6 +128,11 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'saint'
     expect(got.length).toBeGreaterThanOrEqual(1);
     for (const b of got) expect(['', branch]).toContain(b); // a branch's own only for this branch
     await page.screenshot({ path: `${SHOTS}/${tag}_129_result.png` });
+    // the result marks the 史诗 row (gold frame and star), 神器 rows in pink (BACKLOG 130)
+    await expect(page.locator('#rLoot li.epic').first()).toBeVisible();
+    expect(await page.locator('#rLoot li.epic').count()).toBe(got.length);
+    await page.locator('#rLoot li.epic').first().scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `${SHOTS}/${tag}_130_result.png` });
     await press(page, '#rNext', mobile);
     await expect(page.locator('#ovTown')).toHaveClass(/show/);
     await press(page, '#ovTown button[data-act="depart"]', mobile);

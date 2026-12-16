@@ -106,6 +106,7 @@ export function updateItems(dt: number): void {
     if (!hero || hero.dead || it.t < 0.35) continue;
     const dx = hero.x - it.x, dy = hero.y - it.y, dist = Math.hypot(dx, dy * 1.5);
     if (game.cleared || (it.k === 'gold' && dist < 46)) { const sp = game.cleared ? 260 : 160; it.x += Math.sign(dx) * Math.min(Math.abs(dx), sp * dt); it.y += Math.sign(dy) * Math.min(Math.abs(dy), sp * dt * 0.7); }
-    if (Math.abs(dx) < 12 && Math.abs(dy) < 9 && it.z < 10) pickup(it);
+    // a 史诗 or 神器 is picked up only once it has landed, so its pillar always stands for a moment (BACKLOG 130)
+    if (Math.abs(dx) < 12 && Math.abs(dy) < 9 && it.z < 10 && (it.shown || !it.batch)) pickup(it);
   }
 }

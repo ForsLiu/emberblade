@@ -100,6 +100,20 @@ describe('a 史诗 lands', () => {
   });
 });
 
+describe('walking over it', () => {
+  it('a 史诗 or 神器 in the air is not picked up; once landed it is', () => {
+    for (const id of [EPIC, SET]) {
+      W.items = []; resetDropShow();
+      dropItem('eq', id, { x: W.hero!.x, y: W.hero!.y, z: 0 });
+      const it = W.items[0];
+      let caughtInAir = false;
+      for (let i = 0; i < 120 && !it.got; i++) { tick(STEP); if (it.got && !it.shown) caughtInAir = true; Object.assign(W.hero!, { x: it.x, y: it.y }); }
+      expect(caughtInAir).toBe(false);
+      expect(it.got).toBe(true); expect(it.shown).toBe(true);
+    }
+  });
+});
+
 describe('a 神器 lands', () => {
   it('a thin pink pillar and a bell, no slow-down; lower grades nothing new', () => {
     dropFar(SET); stepUntil(() => pillarsNow().length > 0);
