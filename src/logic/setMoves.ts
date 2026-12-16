@@ -115,7 +115,8 @@ function ashDot(x: number, y: number, z: number, to?: Hero): void {
 function ring(h: Hero, st: Stomp, i: number): void {
   const big = rangeK(h.mkey), rg = st.rings[Math.min(i, st.rings.length - 1)], r = rg.r * big, k = h.mkey ?? '';
   R.push({ x: h.x, y: h.y, r, depth: r * st.depth, age: 0, grow: st.grow, mult: rg.mult, st, hit: new Set(), k, cast: h.cast });
-  W.parts.push({ t: 'ringfx', x: h.x, y: h.y, z: 0, r: 6, vr: (r - 6) / st.grow, life: st.grow, max: st.grow, col: STAR });
+  // a doubled edge, a step brighter than 坠星斩's own shock wave (docs/ART.md)
+  for (const [r0, c] of [[6, STAR], [2, '#ffe9b0']] as const) W.parts.push({ t: 'ringfx', x: h.x, y: h.y, z: 0, r: r0, vr: (r - 6) / st.grow, life: st.grow + 0.08, max: st.grow + 0.08, col: c });
   shake(5); sfx('slam');
   echoRing(h, k, r, st.depth, ringHit(st, rg.mult));
 }
