@@ -246,7 +246,7 @@
     "mp": 0, "cd": 0.8, "dur": 0, "cancel": 0, "armor": false, "inv": [0, 0.2],
     "guard": {"perfect": 0.2, "take": 0.2, "push": 0.5, "stun": 0.12, "slow": {"scale": 0.3, "time": 0.4}, "cdFrom": "release",
               "breakBy": ["back", "roll", "atk", "skill"]},
-    "bot": {"chance": 0.5, "bossChance": 0.4, "lead": 0.1, "hold": 1.2}
+    "bot": {"chance": 0.5, "bossChance": 0.4, "lead": 0.05, "hold": 1.2}
   },
   "bloodStar": {
     "name": "血星", "desc": "头顶凝出一颗血星。", "school": "blood", "cat": "other", "from": {"awaken": true}, "lv": 35, "type": "phys", "ways": ["direct", "cost"],
