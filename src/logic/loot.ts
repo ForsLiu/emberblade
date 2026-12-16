@@ -6,7 +6,8 @@ import { fmt, tierName, TXT } from './text';
 import { game, W, save, sfx, writeSave } from './state';
 import { rnd, irnd, clamp } from './util';
 import { addNum, msg } from './fx';
-import { recordDrop, recordLoot } from './stats';
+import { recordDrop, recordEpic, recordLoot } from './stats';
+import { pityDue } from './pity';
 import { bossOf, dropTiers, dungeon } from './rooms';
 import { isElite } from './status';
 import type { GameData } from './data';
@@ -23,10 +24,33 @@ export function dropLoot(e: Mon): void {
   if (random() < (D.drops.hpPotion || 0)) dropItem('hp', 0, e);
   if (random() < (D.drops.mpPotion || 0)) dropItem('mp', 0, e);
   // Equipment by item level and grade (BACKLOG 65, SPEC M3.5 9.): the boss always drops `count` pieces, an elite or a
-  // normal monster one piece by chance
-  const rule = D.drops.equip[e.kind === 'boss' ? 'boss' : isElite(e) ? 'elite' : 'mob'];
+  // normal monster one piece by chance; the table is the run's difficulty's (SPEC M5 4.), and so is the 高一档 chance
+  const boss = e.kind === 'boss', rule = D.drops.equip[game.diff][boss ? 'boss' : isElite(e) ? 'elite' : 'mob'];
   const n2 = rule.count ?? (random() < (rule.chance ?? 0) ? 1 : 0);
-  for (let i = 0; i < n2; i++) { const id = pickPiece(D.equipment, dropTiers(), rule.grades, random, dungeon().name, save.branch); if (id >= 0) dropItem('eq', id, e); }
+  const opt: PickOpt = { up: runDiff().tierUp, own: (name) => save.bag.some((b) => D.equipment[b.id]?.name === name) };
+  for (let i = 0; i < n2; i++) {
+    // 史诗保底: the boss's first piece is a 史诗 once the count has reached `pity` (its grade not rolled; level and piece as usual)
+    const forced = boss && i === 0 && pityDue();
+    const id = pickPiece(D.equipment, dropTiers(), forced ? EPIC_ONLY : rule.grades, random, dungeon().name, save.branch, opt);
+    if (id < 0) continue;
+    if (D.equipment[id].tier === EPIC) recordEpic(forced);
+    dropItem('eq', id, e);
+  }
+}
+
+/** The grade of a 史诗, and the weights that give only that. */
+const EPIC = 4, EPIC_ONLY = [0, 0, 0, 0, 1];
+/**
+ * SPEC M5 4.: `up` the 高一档 chance (the piece comes from the next item level up when that level has its grade);
+ * `own(name)` a 神器 or 史诗 of that name is in the bag or worn (those not had are picked first).
+ */
+export interface PickOpt { up?: number; own?: (name: string) => boolean }
+
+/** The next item level above `lv` that any equipment has (undefined: none, e.g. Lv40 → Lv45). */
+function nextLv(E: GameData['equipment'], lv: number): number | undefined {
+  let n: number | undefined;
+  for (const q of E) if (q.lv > lv && (n === undefined || q.lv < n)) n = q.lv;
+  return n;
 }
 
 /**
@@ -34,9 +58,12 @@ export function dropLoot(e: Mon): void {
  * those pieces (one per slot, so every slot has the same chance); a grade no tier has falls to the one below. -1: none.
  * A piece with `only` drops only in that dungeon (`where`, by name). A branch's own piece (`branch`, SPEC M5 4.) drops
  * only for a hero of that branch (`branch`; none before 转职); a grade left with nothing falls to the one below.
+ * SPEC M5 4.: with `opt.up` the level moves one up by that chance when the level above has the grade (no draw when 0);
+ * a 神器 or 史诗 comes from those not `opt.own`ed first, from all of them when every one is had.
  */
-export function pickPiece(E: GameData['equipment'], tiers: readonly number[], grades: readonly number[], r: () => number, where?: string, branch: string | null = null): number {
+export function pickPiece(E: GameData['equipment'], tiers: readonly number[], grades: readonly number[], r: () => number, where?: string, branch: string | null = null, opt: PickOpt = {}): number {
   const here = (q: GameData['equipment'][number]): boolean => (q.only === undefined || q.only === where) && (q.branch === undefined || q.branch === branch);
+  const at = (lv: number, g: number): number[] => E.flatMap((q, i) => (q.lv === lv && q.tier === g && here(q) ? [i] : []));
   const sum = grades.reduce((a, w) => a + w, 0);
   let g = 0;
   for (let x = r() * sum; g < grades.length - 1 && (x -= grades[g]) >= 0;) g++;
@@ -44,8 +71,9 @@ export function pickPiece(E: GameData['equipment'], tiers: readonly number[], gr
   for (; g >= 0; g--) {
     const has = tiers.filter((lv) => E.some((q) => q.lv === lv && q.tier === g && here(q)));
     if (!has.length) continue;
-    const lv = has[Math.min(has.length - 1, Math.floor(r() * has.length))];
-    const ids = E.flatMap((q, i) => (q.lv === lv && q.tier === g && here(q) ? [i] : []));
+    let lv = has[Math.min(has.length - 1, Math.floor(r() * has.length))], ids = at(lv, g);
+    if (opt.up && r() < opt.up) { const up = nextLv(E, lv), there = up === undefined ? [] : at(up, g); if (there.length) { lv = up!; ids = there; } }
+    if (g >= 3 && opt.own) { const fresh = ids.filter((i) => !opt.own!(E[i].name)); if (fresh.length) ids = fresh; }
     return ids[Math.min(ids.length - 1, Math.floor(r() * ids.length))];
   }
   return -1;

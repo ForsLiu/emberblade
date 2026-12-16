@@ -130,7 +130,9 @@ export interface Save { gold: number; bag: BagEntry[]; worn: Worn; cleared: numb
    * Difficulty (SPEC M5 2.): `cur` the tab picked on the select screen (kept for next time); `won[i]` 1 once dungeon i
    * has been cleared on 冒险, 2 on 王者 (a first clear is always 普通: `cleared` keeps those). M4 saves have none (fixDiff).
    */
-  diff: DiffSave }
+  diff: DiffSave;
+  /** 史诗保底 (SPEC M5 4., logic/pity.ts): per difficulty, runs in a row that could drop a 史诗 and dropped none. M4 saves: 0 (fixPity). */
+  pity: Record<DiffId, number> }
 /** The difficulty part of the save (SPEC M5 2.). */
 export interface DiffSave { cur: DiffId; won: Record<string, 1 | 2> }
 /**
@@ -149,7 +151,7 @@ export interface Flags {
   reynard_waited: boolean | null; augustine_heard: number; awakened: boolean;
 }
 /** A fresh save: only 守灯人的旧剑, worn. */
-export const newSave = (): Save => ({ gold: 0, bag: [{ id: 0, lv: 0, fails: 0, new: false, lock: false }], worn: { ...noWorn(), weapon: 0 }, cleared: 0, best: '', mute: false, forgot: [], forgotLog: [], started: false, finished: false, beat: false, name: '', cls: 'swordsman', branch: null, lv: 1, exp: 0, mats: [0, 0, 0, 0, 0], buyback: [], bar: [], fresh: [], diff: { cur: 'normal', won: {} }, flags: { rescued: {}, cage_broken: false, sat_down: false, invitation: null, seen: [], reynard_waited: null, augustine_heard: 0, awakened: false } });
+export const newSave = (): Save => ({ gold: 0, bag: [{ id: 0, lv: 0, fails: 0, new: false, lock: false }], worn: { ...noWorn(), weapon: 0 }, cleared: 0, best: '', mute: false, forgot: [], forgotLog: [], started: false, finished: false, beat: false, name: '', cls: 'swordsman', branch: null, lv: 1, exp: 0, mats: [0, 0, 0, 0, 0], buyback: [], bar: [], fresh: [], diff: { cur: 'normal', won: {} }, pity: { normal: 0, adventure: 0, king: 0 }, flags: { rescued: {}, cage_broken: false, sat_down: false, invitation: null, seen: [], reynard_waited: null, augustine_heard: 0, awakened: false } });
 export const save: Save = newSave();
 
 export type SfxName = 'lvup' | 'swing' | 'heavy' | 'hit' | 'crit' | 'hurt' | 'jump' | 'land' | 'skill' | 'boom' | 'slam' | 'coin' | 'pick' | 'equip' | 'clear' | 'fail' | 'roar' | 'brk' | 'ding';
