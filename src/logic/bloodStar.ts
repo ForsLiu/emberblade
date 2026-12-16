@@ -32,14 +32,17 @@ const rnd = (a: number, b: number): number => a + fxRandom() * (b - a);
 /** 血星's data while its state is on (null in no state, or in another branch's). */
 export function starNow(): Star | null { const a = awakeNow(); return a ? skillSpec(a.key)?.awaken?.star ?? null : null; }
 
-/** Which of the star's own hits is landing now (`light`, `fall`), for 饮血 to skip those in `noLeech` (SPEC M5 1b). */
-let part: 'light' | 'fall' | null = null;
+/** Which of the star's own hits is landing now (`light`, `fall`) and whose 觉醒技 it is, for 饮血 to skip those in `noLeech` (SPEC M5 1b). */
+let part: { p: 'light' | 'fall'; k: string } | null = null;
 /** One hit of the star's own (血光 or 血星坠): the same hitTarget, with `part` set while it lands. */
 function starStrike(p: 'light' | 'fall', ...args: Parameters<typeof hitTarget>): boolean {
-  part = p; try { return hitTarget(...args); } finally { part = null; }
+  part = { p, k: args[4] ?? '' }; try { return hitTarget(...args); } finally { part = null; }
 }
-/** Is the hit landing now one of the star's own that 饮血 skips (`noLeech`)? logic/blood.ts leechHit asks. */
-export const starNoLeech = (): boolean => !!part && !!starNow()?.noLeech.includes(part);
+/**
+ * Is the hit landing now one of the star's own that 饮血 skips (`noLeech`)? logic/blood.ts leechHit asks. By the 觉醒技's
+ * data, not by the state: a 血光 or ring that lands after the state is over is still the star's (review 123).
+ */
+export const starNoLeech = (): boolean => !!part && !!skillSpec(part.k)?.awaken?.star?.noLeech.includes(part.p);
 
 /** Blood into the star (`v` HP; nothing outside its state); the run's `starMax` keeps the most it held. */
 export function starStore(v: number): void {

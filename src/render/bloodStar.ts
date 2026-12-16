@@ -48,11 +48,13 @@ function shareDots(x: number, y: number, store: number): void {
   const n = starShares(store, P); if (n <= 0) return;
   const shown = Math.min(n, DOTS), w = shown * 3 - 1, x0 = Math.round(x - w / 2), yy = Math.round(y);
   const label = n > DOTS ? fill(TXT.tip.starShares, { 份数: n }) : '';
-  g.font = 'bold 8px sans-serif'; const tw = label ? Math.ceil(g.measureText(label).width) + 2 : 0;
-  // a dark strip behind, so the dots read over the hero's hair and the fence (playtest 123)
-  g.globalAlpha = 0.75; g.fillStyle = NIGHT; g.fillRect(x0 - 1, yy - 1, w + 2 + tw, label ? 8 : 4); g.globalAlpha = 1;
+  // each dot ringed in night ink, so it reads over the hero's hair and the fence without hiding the head (playtest 123)
+  g.fillStyle = NIGHT; for (let i = 0; i < shown; i++) g.fillRect(x0 + i * 3 - 1, yy - 1, 4, 4);
   g.fillStyle = LIGHT; for (let i = 0; i < shown; i++) g.fillRect(x0 + i * 3, yy, 2, 2);
-  if (label) { g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(label, x0 + w + 2, yy + 3); }
+  if (label) {
+    g.font = 'bold 10px sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.lineWidth = 2; g.strokeStyle = NIGHT;
+    g.strokeText(label, x0 + w + 3, yy + 1); g.fillText(label, x0 + w + 3, yy + 1);
+  }
 }
 
 /** Over the hero's head, or on its way to where 血星坠 falls; the drag, the burst and the rings; the 血光. */

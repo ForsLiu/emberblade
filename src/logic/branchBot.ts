@@ -111,14 +111,14 @@ export function branchPick(h: Hero): SkillKey | null {
   }
   return null;
 }
-/**
- * 血星 (BACKLOG 114, SPEC M4 10. and 11.): opened with HP over `bot.above` when a boss is on screen or `bot.crowd` enemies
- * are within `bot.near` px; released once the store holds `bot.share` of 血星坠's shares or under `bot.left` s are left.
- */
 /** In 血星's state: the HP share under which the bot grabs with 夺血 (`bot.drainBelow` of the 觉醒技), else undefined. */
 function starDrainBelow(): number | undefined {
   const a = awakeNow(); return a && a.key === awakeKey() ? skillSpec(a.key)?.bot?.drainBelow : undefined;
 }
+/**
+ * 血星 (BACKLOG 114, SPEC M4 10. and 11.): opened with HP over `bot.above` when a boss is on screen or `bot.crowd` enemies
+ * are within `bot.near` px; released once the store holds `bot.share` of 血星坠's shares or under `bot.left` s are left.
+ */
 function starPick(h: Hero, f: number): SkillKey | null {
   const k = awakeKey(), s = k ? skillSpec(k) : undefined, b = s?.bot; if (!k || !s?.awaken?.star || !b || !knows(k) || !inBar(k)) return null;
   const a = awakeNow();

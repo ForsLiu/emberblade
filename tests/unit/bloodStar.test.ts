@@ -351,6 +351,20 @@ describe('血星: 血光 and 血星坠 do not trigger 饮血 (SPEC M5 1b)', () =
     expect(lightDmg()).toBeGreaterThan(d0); expect(mob.hp).toBeLessThan(mob.maxHp);
     expect(h.hp - hp0).toBeCloseTo(MAX * (sipCount(F) * F.pull.heal + F.healPer), 3);
   });
+  it('a 血光 that lands after the state is over still heals nothing (review 123: it is the star\'s, whatever the state)', () => {
+    const h = hero(), m = mon('skeleton', 60); open(); game.focus = m;
+    h.hp = MAX * 0.2; const hp0 = h.hp, d0 = lightDmg();
+    starLight(h, 'rise', MAX * 0.02); awakeNow()!.left = 0.05; steps(0.3);
+    expect(awakeNow()).toBeNull(); expect(lightDmg()).toBeGreaterThan(d0); expect(h.hp).toBe(hp0);
+  });
+  it('血星坠 cast with 0.3 s of the state left: the burst and rings land after it, and only the written heals come back', () => {
+    const h = hero(); mon('skeleton', F.ahead + 60);
+    open(); awakeNow()!.store = MAX * 1.2; awakeNow()!.left = 0.3;
+    h.hp = MAX * 0.2; const hp0 = h.hp, r0 = awakeStats().rings;
+    cast('bloodStar'); steps(2);
+    expect(awakeNow()).toBeNull(); expect(awakeStats().rings - r0).toBe(3);
+    expect(h.hp - hp0).toBeCloseTo(MAX * (sipCount(F) * F.pull.heal + F.healPer), 3);
+  });
   it('outside the state 饮血 is the base share and cap (× 1)', () => {
     const h = hero(), m = mon('skeleton', 300), C = W.D.branches.blood.core!;
     h.hp = MAX * 0.2; const hp0 = h.hp; leechHit(m, 'rise', 1e9, 904);
