@@ -1,8 +1,8 @@
 // The walking bot's 格挡 (BACKLOG 112, SPEC M4 8.): when a close attack (a boss's, an elite's or a small monster's 近身单体
-// or 近身大范围) is about to land on the hero, the hero is inside its reach and has no other invincible way out at hand (a
-// boss's wind-up is otherwise back-stepped, so only with 后跳 cooling down), it presses 格挡 `bot.lead` s before the hit
+// or 近身大范围) is about to land on the hero and the hero is inside its reach, it presses 格挡 `bot.lead` s before the hit
 // with chance `bot.chance` (drawn once per wind-up, from the seeded stream), and holds it until that attack is over (at
-// most `bot.hold` s). The
+// most `bot.hold` s). A boss's wind-up while 后跳 is at hand takes `bot.bossChance` instead (SPEC M5 1a): guarded, the
+// bot stands and waits for the moment (an interrupt it tries comes first); not, the walking bot back-steps it as before. The
 // fast bot never guards. Nothing is drawn from the stream unless 格挡 is learned and on the bar.
 import { inert } from './consts';
 import { W } from './state';
@@ -38,6 +38,9 @@ function inReach(e: Mon, A: Near, h: Hero): boolean {
   return Math.abs(h.x - e.x) <= (A.reach ?? A.half ?? 40) + h.w / 2 && Math.abs(h.y - e.y) <= (A.depth ?? A.hitDepth ?? 14);
 }
 
+/** The bot has decided to guard boss `b`'s wind-up under way: logic/walkBot.ts does not back-step it, it stands. */
+export const guardWaits = (b: Mon): boolean => mem.foe === b && mem.yes && b.state === 'wind';
+
 /** One step of the walking bot's guard: true while it guards (the rest of the bot waits). */
 export function guardBot(h: Hero): boolean {
   const sk = skillSpec('guard'), B = sk?.bot;
@@ -55,10 +58,12 @@ export function guardBot(h: Hero): boolean {
   for (const e of W.ents) {
     if (e.dead || inert(e.kind)) continue;
     const w = closeWind(e); if (!w || !inReach(e, w.A, h)) continue;
-    if (e.kind === 'boss' && h.backCd <= 0) continue; // 后跳 is at hand: the bot back-steps a boss's wind-up instead
-    if (mem.foe !== e || e.st < mem.st) { mem.foe = e; mem.yes = random() < (B.chance ?? 0); }
+    // a boss's wind-up with 后跳 at hand: guarded with chance `bossChance`, else back-stepped as before (SPEC M5 1a)
+    const back = e.kind === 'boss' && h.backCd <= 0;
+    if (mem.foe !== e || e.st < mem.st) { mem.foe = e; mem.yes = random() < ((back ? B.bossChance : B.chance) ?? 0); }
     mem.st = e.st;
-    if (!mem.yes || w.left > (B.lead ?? 0)) continue;
+    if (!mem.yes) continue;
+    if (w.left > (B.lead ?? 0)) continue; // a boss's: the walking bot stands and waits for it rather than back-step (guardWaits)
     inp.ax = e.x >= h.x ? 1 : -1; press('guard'); inp.held.guard = true; mem.held = 0;
     return true;
   }

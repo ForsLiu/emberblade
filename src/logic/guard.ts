@@ -15,6 +15,7 @@ import { guardInv } from './status';
 import { recordGuard, recordUse } from './stats';
 import { dojoRow } from './dojoStats';
 import { trialCd } from './train';
+import { awakeNow } from './awake';
 import type { HitSpec } from './data';
 import type { Hero } from './types';
 
@@ -25,10 +26,12 @@ const STAR = '#fff6d8', GOLD = '#e8c872';
  * `on`: guarding (the hero's state is 'guard'); `stun`: guard stun left (game s); `slow`: real seconds of the 完美格挡
  * slow-down left; `perfectAt` / `blockAt`: game time of the last 完美格挡 and the last held block (the drawing).
  */
-const G = { on: false, stun: 0, slow: 0, perfectAt: -Infinity, blockAt: -Infinity };
+const G = { on: false, stun: 0, slow: 0, perfectAt: -Infinity, blockAt: -Infinity, flash: 0 };
+/** 完美格挡 (docs/ART.md 格挡, M5): the whole screen flashes star white for this long (real s: 2 frames); the shards twice as many and as far. */
+const FLASH = 2 / 60, SHARDS = 2;
 
 /** A new run, room, branch or 一键复位: not guarding, no slow-down. */
-export function resetGuard(): void { Object.assign(G, { on: false, stun: 0, slow: 0, perfectAt: -Infinity, blockAt: -Infinity }); }
+export function resetGuard(): void { Object.assign(G, { on: false, stun: 0, slow: 0, perfectAt: -Infinity, blockAt: -Infinity, flash: 0 }); }
 
 /** The guard numbers (data/skills.json `guard.guard`), or undefined with no such skill. */
 const spec = (): NonNullable<NonNullable<ReturnType<typeof skillSpec>>['guard']> | undefined => skillSpec('guard')?.guard;
@@ -46,6 +49,16 @@ export function startGuard(h: Hero): void {
 function finish(h: Hero): void {
   G.on = false; G.stun = 0;
   const sk = skillSpec('guard'); if (sk) h.cds.guard = cdOf(sk.cd * trialCd('guard'));
+}
+
+/**
+ * SPEC M5 1a: guarding (not in a guard stun), is the buffered press `b` one of `breakBy` (后跳 / 前滚翻, 普攻, a skill other
+ * than 格挡 itself)? Then logic/hero.ts tries that move from the guard; if it starts, `guardTick` ends the guard at once.
+ */
+export function guardBreaks(h: Hero, b: string | null, isSkill: boolean): boolean {
+  const g = spec(); if (!g || !b || !G.on || h.state !== 'guard' || G.stun > 0) return false;
+  const way = b === 'back' || b === 'roll' || b === 'atk' ? b : isSkill && !isGuard(b) ? 'skill' : null;
+  return !!way && g.breakBy.includes(way);
 }
 
 /** Each hero frame, before the state machine: a guard ended by anything but its own step (a hit from behind) still starts the cooldown. */
@@ -67,10 +80,13 @@ export function guardPerfect(h: Hero): boolean {
   const g = spec(); if (!g || !guardInv(h)) return false;
   recordGuard(true); G.perfectAt = game.atime; G.slow = g.slow.time;
   h.state = 'idle'; h.st = 0; h.vx = 0; finish(h);
-  const z = h.z + h.h * 0.6, x = h.x + h.face * 10;
-  burst(x, h.y, z, 16, STAR, 150, 0.4, 2); burst(x, h.y, z, 8, GOLD, 100, 0.35, 2);
-  W.parts.push({ t: 'ringfx', x, y: h.y, z: 0, r: 4, vr: 220, life: 0.3, max: 0.3, col: STAR });
-  addNum(h, TXT.guardPerfect, 'guard'); shake(3); sfx('brk');
+  const z = h.z + h.h * 0.6, x = h.x + h.face * 10, k = SHARDS;
+  burst(x, h.y, z, 16 * k, STAR, 150 * k, 0.4, 2); burst(x, h.y, z, 8 * k, GOLD, 100 * k, 0.35, 2);
+  W.parts.push({ t: 'ringfx', x, y: h.y, z: 0, r: 4 * k, vr: 220 * k, life: 0.3, max: 0.3, col: STAR });
+  G.flash = FLASH;
+  // awake, "格挡！" takes the branch's colour (血红, 幽蓝白, 星光白); the reactions themselves are bigger in their own modules
+  const a = awakeNow(), col = a ? W.D.branches[skillSpec(a.key)?.school as 'blood']?.col : undefined;
+  addNum(h, TXT.guardPerfect, 'guard', col); shake(3); sfx('brk'); sfx('ding');
   return true;
 }
 
@@ -96,9 +112,9 @@ export function holdGuardSlow(sec: number): void { G.slow = Math.max(G.slow, sec
 /** The 觉醒技 was pressed: the held slow-down ends. */
 export function endGuardSlow(): void { G.slow = 0; }
 /** Each frame of real time `dt`: the slow-down runs out. */
-export function guardReal(dt: number): void { if (G.slow > 0) G.slow = Math.max(0, G.slow - dt); }
+export function guardReal(dt: number): void { if (G.slow > 0) G.slow = Math.max(0, G.slow - dt); if (G.flash > 0) G.flash = Math.max(0, G.flash - dt); }
 
 /** For state() and the drawing: guarding, in the window, guard stun left, slow-down left, seconds since the last 完美格挡 and block. */
-export function guardNow(h: Hero | null): { on: boolean; perfect: boolean; stun: number; slow: number; sincePerfect: number; sinceBlock: number } {
-  return { on: !!h && G.on && h.state === 'guard', perfect: !!h && guardInv(h), stun: G.stun, slow: G.slow, sincePerfect: game.atime - G.perfectAt, sinceBlock: game.atime - G.blockAt };
+export function guardNow(h: Hero | null): { on: boolean; perfect: boolean; stun: number; slow: number; flash: number; sincePerfect: number; sinceBlock: number } {
+  return { on: !!h && G.on && h.state === 'guard', perfect: !!h && guardInv(h), stun: G.stun, slow: G.slow, flash: G.flash, sincePerfect: game.atime - G.perfectAt, sinceBlock: game.atime - G.blockAt };
 }

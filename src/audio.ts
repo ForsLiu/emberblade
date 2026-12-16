@@ -44,6 +44,7 @@ export const Sfx = {
         case 'equip': [523, 659, 784, 1046].forEach((f, i) => this.tone(f, f, 0.12, 0.1, 'triangle', i * 0.07)); break;
         case 'clear': [392, 523, 659, 784, 1046].forEach((f, i) => this.tone(f, f * 1.01, 0.18, 0.12, 'square', i * 0.09)); break;
         case 'fail': this.tone(300, 120, 0.4, 0.18, 'sawtooth'); break;
+        case 'ding': this.tone(2093, 2093, 0.35, 0.14, 'sine'); this.tone(3136, 3136, 0.22, 0.06, 'sine', 0.01); break; // 完美格挡 (SPEC M5 1a)
         case 'roar': this.noise(0.7, 400, 90, 0.45, 'lowpass', 2); this.tone(110, 70, 0.6, 0.22, 'sawtooth'); break;
       }
     } catch { /* audio errors never break the game */ }

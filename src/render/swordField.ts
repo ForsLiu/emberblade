@@ -61,8 +61,8 @@ function flying(cam: number): void {
     const fx = q.fx, fy = q.fy - q.fz, lift = q.volley ? 0 : 26 + ((q.cast * 7 + Math.round(q.fx)) % 3) * 8;
     const at = (u: number): [number, number] => [fx + (tx - fx) * u, fy + (ty - fy) * u - lift * 4 * u * (1 - u)];
     const [x0, y0] = at(p), [x1, y1] = at(Math.min(1, p + 0.08)), x = x0 - cam, y = y0, ang = Math.atan2(y1 - y0, x1 - x0 || 1e-6);
-    // a short bright white-gold trail behind it
-    const [bx, by] = at(Math.max(0, p - 0.25));
+    // a short bright white-gold trail behind it (a 完美格挡's swords: twice as long, SPEC M5 1a)
+    const [bx, by] = at(Math.max(0, p - (q.long ? 0.5 : 0.25)));
     g.globalAlpha = 0.6; g.strokeStyle = SWORD_COL; g.lineWidth = q.n > 1 ? 3 : 2; g.lineCap = 'round';
     g.beginPath(); g.moveTo(bx - cam, by); g.lineTo(x, y); g.stroke(); g.globalAlpha = 1;
     const k = q.volley ? 0.7 : 0.55, back = 18 * k; // the hilt behind, the tip ahead

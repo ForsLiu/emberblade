@@ -9,7 +9,7 @@
 import { game } from '../logic/state';
 import { clamp } from '../logic/util';
 import { VW, VH } from '../logic/consts';
-import { lordLook, LORD_COL } from '../logic/commander';
+import { BIG_HOLD, BIG_R, lordLook, LORD_COL } from '../logic/commander';
 import { g } from './gfx';
 
 const SHADE = '#2a3566', DEEP = '#141a33', PLUME = '#ecebe2', EARTH = '#7a5536';
@@ -62,10 +62,11 @@ export function drawCommander(cam: number): void {
   if (L.flash < 0.25) { g.globalAlpha = (1 - L.flash / 0.25) * 0.28; g.fillStyle = LORD_COL; g.fillRect(0, 0, VW, VH); g.globalAlpha = 1; }
   for (const b of L.blows) { const k = (t - b.at) / 0.5; g.globalAlpha = (1 - k) * 0.8; g.strokeStyle = LORD_COL; g.lineWidth = 2; g.beginPath(); g.ellipse(b.x - cam, b.y, b.r * (0.6 + k * 0.6), b.r * 0.3 * (0.6 + k * 0.6), 0, 0, Math.PI * 2); g.stroke(); }
   for (const s of L.swings) {
-    const k = (t - s.at) / 0.4, r = clamp(s.r * 0.7, 26, 90);
-    g.globalAlpha = (1 - k) * 0.85; g.strokeStyle = LORD_COL; g.lineWidth = 5 * (1 - k) + 1; g.lineCap = 'round';
+    // a 完美格挡's riposte: a size bigger, and it stays 0.15 s before it fades (SPEC M5 1a)
+    const age = t - s.at, k = clamp((age - (s.big ? BIG_HOLD : 0)) / 0.4, 0, 1), sw = Math.min(1, (age / 0.4) * 3), big = s.big ? BIG_R : 1, r = clamp(s.r * 0.7, 26, 90) * big;
+    g.globalAlpha = (1 - k) * 0.85; g.strokeStyle = LORD_COL; g.lineWidth = (5 * (1 - k) + 1) * big; g.lineCap = 'round';
     g.save(); g.translate(Math.round(s.x - cam), Math.round(s.y)); g.scale(s.face, 1);
-    g.beginPath(); g.arc(10, -40, r, -1.3, -1.3 + 2.4 * Math.min(1, k * 3)); g.stroke(); g.restore();
+    g.beginPath(); g.arc(10, -40 * big, r, -1.3, -1.3 + 2.4 * sw); g.stroke(); g.restore();
   }
   g.globalAlpha = 1;
   const C = L.charge;

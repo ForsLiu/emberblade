@@ -46,12 +46,14 @@ const Q: (Light | Ring)[] = [];
 /** 血星坠 under way: the hero move it belongs to, where the star falls, the enemies being dragged, mouthfuls, the burst. */
 const R = { cast: -1, k: '' as SkillKey, x: 0, y: 0, at: -Infinity, store0: 0, sips: 0, blasted: false, pulled: [] as { m: Mon; fx: number; fy: number; k: number }[] };
 /** What render/bloodStar.ts draws: the 血光 that fell, the burst and the rings (game time each one happened). */
-const look = { lights: [] as { x: number; y: number; top: number; share: number; at: number }[], blast: { x: 0, y: 0, r: 0, at: -Infinity }, waves: [] as { x: number; y: number; r: number; at: number }[] };
+const look = { lights: [] as { x: number; y: number; top: number; share: number; at: number }[], blast: { x: 0, y: 0, r: 0, at: -Infinity }, waves: [] as { x: number; y: number; r: number; at: number }[],
+  /** The last 完美格挡's blood line (SPEC M5 1a): from the enemy that struck into the star, which swells (game time). */
+  guard: { m: null as Mon | null, at: -Infinity } };
 
 /** A new run, the 修炼场's 一键复位, a branch change: nothing falling, no 血星坠 under way. */
 export function resetStar(): void {
   Q.length = 0; Object.assign(R, { cast: -1, k: '', at: -Infinity, sips: 0, blasted: false, pulled: [] });
-  look.lights.length = 0; look.waves.length = 0; look.blast.at = -Infinity;
+  look.lights.length = 0; look.waves.length = 0; look.blast.at = -Infinity; look.guard.m = null; look.guard.at = -Infinity;
 }
 
 /**
@@ -174,15 +176,18 @@ export function starSip(k: string, dmg: number): number {
   starStore(dmg); recordReact(k); return st.drainHeal;
 }
 /** A 完美格挡 stopped a hit of `dmg` (the formula's number) in 血星: `guardShare` of it into the star. */
-export function starGuard(dmg: number): void { const st = starNow(); if (!st) return; starStore(dmg * st.guardShare); recordReact('guard'); }
+export function starGuard(dmg: number, by?: object): void {
+  const st = starNow(); if (!st) return; starStore(dmg * st.guardShare); recordReact('guard');
+  const m = W.ents.find((e) => e === by); look.guard.m = m ?? null; look.guard.at = game.atime;
+}
 
 /** For render/bloodStar.ts: the store as a share of max HP, 血星坠 under way (its spot, seconds in, who is dragged), the 血光, burst and rings. */
-export function starLook(): { store: number; fall: { x: number; y: number; t: number; pulled: Mon[]; blasted: boolean } | null; lights: typeof look.lights; blast: typeof look.blast; waves: typeof look.waves } {
+export function starLook(): { store: number; fall: { x: number; y: number; t: number; pulled: Mon[]; blasted: boolean } | null; lights: typeof look.lights; blast: typeof look.blast; waves: typeof look.waves; guard: typeof look.guard } {
   const a = awakeNow(), h = W.hero, on = !!starNow() && !!h;
   const under = !!h && h.cast === R.cast && h.mkey === R.k && h.state === 'move';
   return {
     store: on && a ? a.store / h!.maxHp : 0,
     fall: under ? { x: R.x, y: R.y, t: game.atime - R.at, pulled: R.pulled.filter((p) => !p.m.dead).map((p) => p.m), blasted: R.blasted } : null,
-    lights: look.lights, blast: look.blast, waves: look.waves,
+    lights: look.lights, blast: look.blast, waves: look.waves, guard: look.guard,
   };
 }

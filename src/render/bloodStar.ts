@@ -11,6 +11,8 @@ import { awakeNow, isAwake } from '../logic/awake';
 import { skillSpec } from '../logic/branch';
 import { g } from './gfx';
 
+/** How long a 完美格挡's blood line and the star's swell last (game s). */
+const GUARD_T = 0.35;
 const BLOOD = '#b3202a', LIGHT = '#e04a52', WINE = '#6e1a2a', PALE = '#f2c6c0', STAR = '#fff6d8';
 
 /** A star of `n` points of radius `r` (inner `r × k`) at (`x`, `y`), turned by `a`. */
@@ -54,7 +56,16 @@ export function drawBloodStar(cam: number): void {
         g.globalAlpha = 1;
       }
       bloodStar(x, y, Math.max(d, 18) + 6 * k);
-    } else bloodStar(hx, hy, d);
+    } else {
+      // 完美格挡 (SPEC M5 1a, docs/ART.md 格挡): a blood line from the enemy that struck into the star, which swells
+      const gk = (game.atime - L.guard.at) / GUARD_T, m = L.guard.m;
+      if (gk >= 0 && gk < 1 && m && !m.dead) {
+        const mx = m.x - cam, my = m.y - m.z - m.h * 0.55;
+        g.globalAlpha = 0.9 * (1 - gk); g.strokeStyle = BLOOD; g.lineWidth = 3; g.beginPath(); g.moveTo(mx, my); g.quadraticCurveTo((mx + hx) / 2, (my + hy) / 2 - 10, hx, hy); g.stroke();
+        g.strokeStyle = LIGHT; g.lineWidth = 1; g.stroke(); g.globalAlpha = 1;
+      }
+      bloodStar(hx, hy, d + (gk >= 0 && gk < 1 ? 8 * Math.sin(Math.PI * gk) : 0));
+    }
   }
   // the burst: a blood-red light on the spot, swelling and fading
   const b = L.blast, ba = game.atime - b.at;

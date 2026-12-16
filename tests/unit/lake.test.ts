@@ -108,7 +108,7 @@ describe('镜湖 (BACKLOG 113)', () => {
     inp.held.guard = true; press('guard');
     run(1, () => game.lake!.phase !== 'fight');
     inp.held.guard = false;
-    expect(runStats().guard.perfect).toBe(1); expect(game.lake!.phase).toBe('taught');
+    expect(runStats().guard.perfect).toBe(1); expect(game.lake!.phase).toBe('taught'); expect(game.lake!.blocks).toBe(0); // a 完美格挡 is not a held block (lake.early)
     expect(knows('commander')).toBe(true); expect(inBar('commander')).toBe(true); expect(game.card?.key).toBe('commander');
     expect(save.flags.awakened).toBe(false);
     // the slow-down is held (up to holdSlow s of real time), not the usual 0.4 s
@@ -130,6 +130,23 @@ describe('镜湖 (BACKLOG 113)', () => {
     expect(lakeShown()).toBe(false);
     h.x = L.exit - 20; keys.ArrowRight = true; run(2, () => left > 0); keys.ArrowRight = false;
     expect(left).toBe(1);
+  });
+
+  it('lake.early (BACKLOG 122): the second held block of her light (not a 完美格挡) before the 觉醒技, once', () => {
+    expect(L.early).toBe(2);
+    startLake(); const h = hero();
+    const said = (): number => save.flags.seen.filter((k) => k === 'lake.early').length;
+    /** Her next light blocked with the guard held from well before it comes (past the 完美格挡 window when it lands). */
+    const block = (): void => {
+      expect(strike()).toBe(1); stand(100); expect(orbAt(90)).toBe(true);
+      inp.held.guard = true; press('guard'); const n = runStats().guard.held;
+      run(2, () => runStats().guard.held > n); inp.held.guard = false; run(1.2);
+      expect(runStats().guard.held).toBe(n + 1); expect(runStats().guard.perfect).toBe(0);
+    };
+    block(); expect(said()).toBe(0);
+    block(); expect(said()).toBe(1); expect(game.talk.some((t) => t.key === 'lake.early')).toBe(true);
+    block(); expect(said()).toBe(1);
+    expect(game.lake!.phase).toBe('fight'); expect(h.dead).toBeFalsy();
   });
 
   it('before the awakening the way out is shut; the 觉醒技 learned is not `awakened`', () => {
