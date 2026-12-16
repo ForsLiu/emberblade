@@ -1,4 +1,6 @@
 // window.__game: debug and test hook (read state, jump around, add gold, auto-fight, seeds, run stats).
+import { pad } from './ui/controls';
+import { cam } from './logic/camera';
 import { letterWobble } from './logic/gate';
 import { game, W, dbg, save, writeSave } from './logic/state';
 import { roster } from './logic/roster';
@@ -97,6 +99,8 @@ function state() {
     townSound: { layers: townLayers(save.flags), playing: townSound.playing, notes: townSound.notes }, book: bookView(save), forgotLog: [...save.forgotLog],
     // BACKLOG 36: the hero's name (the saved one, or 诺瓦)
     name: heroName(),
+    // SPEC M5 1d: the joystick's opacity, the camera's nudge (px) and the camera's left edge
+    pad: pad.a, camShift: cam.shift, camX: game.camX,
     // BACKLOG 43: the base class picked on 新游戏; BACKLOG 44: the branch (null before changing class)
     cls: save.cls, branch: save.branch, rage: rageTier(), // BACKLOG 46: 血怒 tier 0 / 1 / 2
     weapon: heroWeapon(), swapOpen: swapOpen(), chain: chainStacks(), // BACKLOG 92: 剑圣's weapon in hand (null for others), the 换剑 panel; BACKLOG 48: 连斩心得 stacks

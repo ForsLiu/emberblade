@@ -157,6 +157,8 @@ export const BossData = z.object({
   form: z.object({ time: num.positive(), body: z.tuple([num, num]), line: z.string() }).strict().optional(),
   /** Said the first time its `rewind` comes off on a first clear (BACKLOG 109: d7.rewind). */
   rewindLine: z.string().optional(),
+  /** On a first clear, the hero says `line` once when it starts its `winds`-th move of the fight and has not been interrupted yet (赛琳娜, SPEC M5 1d: d9.hint). */
+  hint: z.object({ line: z.string(), winds: num.int().min(1) }).strict().optional(),
   passLines: z.object({ waited: z.string(), struck: z.string() }).strict().optional(),
   /** Bubble lines (data/story.json keys) said in order when it is lit up on a first clear; 'hero' lines over the hero (BACKLOG 28). */
   endLines: z.array(z.string()).optional(),

@@ -1,4 +1,5 @@
 // Draws one frame: backdrop, shadows, depth-sorted actors / items / projectiles, particles, then the HUD on top.
+import { cam as camNudge } from '../logic/camera';
 import { LAMP_ORANGE, TIER_COL, VW, VH, noData } from '../logic/consts';
 import { drawWarnings } from './warnings';
 import { drawFog } from './hawk';
@@ -14,7 +15,7 @@ import { drawObservatory } from './augustine';
 import { game, W } from '../logic/state';
 import { clamp, fxRnd } from '../logic/util';
 import type { Actor, Item, Part, Proj } from '../logic/types';
-import { buf, g, px, ell, setTint } from './gfx';
+import { buf, g, px, ell, setTint, drawTo } from './gfx';
 import { cv, cx, followView, view } from './screen';
 import { drawBG, drawDoor, vign } from './background';
 import { drawHero } from './heroSprite';
@@ -59,6 +60,16 @@ function drawEnt(e: Actor, cam: number): void {
   draw(sx, sy);
   setTint(null); g.globalAlpha = 1;
   if (e.kind !== 'hero') { drawEliteShield(e, sx, sy); drawAilOver(e, sx, sy); }
+}
+/**
+ * A speaker's small likeness for a bubble whose speaker is off the view (SPEC M5 1d, docs/ART.md 界面·画面外的人说话):
+ * the actor drawn at half size into the `size` px box at x, y of `ctx` (`k` canvas px a logical px), the head at the top.
+ */
+function actorMini(ctx: CanvasRenderingContext2D, e: Actor, x: number, y: number, size: number, k: number): void {
+  ctx.save(); ctx.beginPath(); ctx.rect(x * k, y * k, size * k, size * k); ctx.clip();
+  ctx.translate((x + size / 2) * k, (y + 1) * k); ctx.scale(k / 2, k / 2); ctx.translate(0, e.h);
+  drawTo(ctx, () => { if (e.kind === 'hero') drawHero(e, 0, 0); else DRAW_MON[e.kind](e, 0, 0); });
+  ctx.restore();
 }
 function drawItem(it: Item, cam: number): void {
   const sx = Math.round(it.x - cam), sy = Math.round(it.y - it.z - (it.z <= 0 ? Math.sin(game.atime * 4 + it.x) * 1 : 0));
@@ -169,7 +180,7 @@ export function render(): void {
   if (game.flashT > 0) { g.fillStyle = 'rgba(255,236,214,' + Math.min(0.75, game.flashT * 1.5) + ')'; g.fillRect(0, 0, VW, VH); }
   // a narrow (portrait) view crops the buffer around the hero; the HUD strip above the world stays dark
   const look = gateLook(); // the gate scene: a speaking townsperson stays in a narrow (portrait) view too (playtest 37)
-  followView(look !== null ? look - cam : hero ? hero.x - cam : null);
+  followView(look !== null ? look - cam : hero ? hero.x - cam + camNudge.shift : null); // a boss's signature wind-up, 玛格 let go (SPEC M5 1d)
   drawGuardSlow(view.x0, view.w); // 完美格挡 (BACKLOG 112): the edges darken while the game is slowed
   drawRageVignette(view.x0, view.w); // 血怒 (BACKLOG 46): the rim of what is on screen, also in a cropped portrait view
   const top = Math.round(view.top * cv.width / view.w);
@@ -179,5 +190,5 @@ export function render(): void {
   drawSwapDim(); // 换剑 (BACKLOG 92): time is slow while its panel is open
   if (game.mode !== 'title') drawHUD();
   if (game.showBoxes && game.mode !== 'title') drawFrameData();
-  drawNums(); if (game.train) drawTrainSign(cam); drawSwapPanel(cam); drawBubble(cam); drawBanner(); drawAwakeTitle(); drawCard(); drawBossArrow(); // the 训练场 board's words (BACKLOG 89)
+  drawNums(); if (game.train) drawTrainSign(cam); drawSwapPanel(cam); drawBubble(cam, actorMini); drawBanner(); drawAwakeTitle(); drawCard(); drawBossArrow(); // the 训练场 board's words (BACKLOG 89)
 }

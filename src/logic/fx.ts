@@ -55,7 +55,7 @@ export function updateParts(dt: number): void {
     if (p.t === 'arc' || p.t === 'crack' || p.t === 'pillar' || p.t === 'streak' || p.t === 'gash') continue;
     if (p.t === 'ringfx') { p.r += p.vr * dt; continue; }
     p.x += (p.vx || 0) * dt; p.y += (p.vy || 0) * dt; p.z += (p.vz || 0) * dt;
-    if (p.g) { p.vz -= p.g * dt; if (p.z < 0) { p.z = 0; p.vz *= -0.3; p.vx *= 0.6; } }
+    if (p.g) { const fl = p.fl ?? 0; p.vz -= p.g * dt; if (p.z < fl) { p.z = fl; p.vz *= -0.3; p.vx *= 0.6; } }
     if (p.t === 'smoke') p.size += dt * 8;
   }
   W.parts = W.parts.filter((p) => p.life > 0);

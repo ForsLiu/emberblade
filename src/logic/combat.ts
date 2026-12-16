@@ -32,6 +32,7 @@ import { unleashRow } from './awake';
 import { lordRiposte } from './commander';
 import { fieldGuard, fieldHit } from './swordField';
 import { crackCrystal } from './beetle';
+import { hintOnBreak } from './bossHint';
 
 /** Where the hero stands at the start of every room. */
 export const START_X = 90, START_Y = 224;
@@ -156,7 +157,7 @@ function interrupt(t: Mon): void {
   const boss = t.kind === 'boss', tag = boss ? moveTag(t) : ''; if (tag) recordBossInterrupt(tag); recordBreak();
   // a move marked `frees` (大工头's 冲压, BACKLOG 33): interrupting it lets the next captive go
   if (boss && bossOf(t).attacks[t.mv]?.frees) freeNext(bossOf(t).captives ?? []);
-  go(t, 'interrupted'); t.vx = 0; t.vy = 0; t.brkCd = boss ? bossOf(t).brkCd : t.kind === 'post' ? W.D.dojo.brkCd : W.D.monsters[t.kind as 'golem'].brkCd ?? 0; if (boss) recordInterrupt();
+  go(t, 'interrupted'); t.vx = 0; t.vy = 0; t.brkCd = boss ? bossOf(t).brkCd : t.kind === 'post' ? W.D.dojo.brkCd : W.D.monsters[t.kind as 'golem'].brkCd ?? 0; if (boss) { recordInterrupt(); hintOnBreak(t); }
   const z = t.z + t.h * 0.6;
   burst(t.x, t.y, z, 18, '#fff6d8', 160, 0.45, 3); burst(t.x, t.y, z, 10, '#e8c872', 110, 0.4, 2);
   W.parts.push({ t: 'ringfx', x: t.x, y: t.y, z: 0, r: 6, vr: 300, life: 0.3, max: 0.3, col: '#fff6d8' });

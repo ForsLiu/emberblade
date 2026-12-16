@@ -18,6 +18,7 @@ import { pauseDue, pauseStep } from './bossPause';
 import { fireOrb } from './mobs5';
 import { rewindNow, rewindWorth, spillSand } from './rewind';
 import { orbFloor, pluckAct, pluckBox, pluckWind } from './pluck';
+import { hintOnStart } from './bossHint';
 import type { BossAttack } from './data';
 import type { Mon } from './types';
 
@@ -38,7 +39,7 @@ function recover(e: Mon, A: BossAttack): void {
 
 /** Starts move `k`'s wind-up (its direction locked now for the moves aimed straight ahead). */
 function startMove(e: Mon, k: string): void {
-  go(e, 'wind'); e.mv = k; recordBossStart(moveTag(e)); if (['dash', 'beam', 'roller', 'orb', 'chain', 'pull'].includes(bossOf(e).attacks[k].do)) e.cdir = e.face;
+  go(e, 'wind'); e.mv = k; recordBossStart(moveTag(e)); hintOnStart(e); if (['dash', 'beam', 'roller', 'orb', 'chain', 'pull'].includes(bossOf(e).attacks[k].do)) e.cdir = e.face;
 }
 
 export const EXEC: Partial<Record<BossAttack['do'], Exec>> = {

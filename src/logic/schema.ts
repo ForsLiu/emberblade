@@ -181,6 +181,13 @@ const GrowthData = z.object({ maxLv: z.number().int().min(1),
   slots: z.record(z.enum(SLOTS), z.partialRecord(z.enum(STAT_KEYS), z.tuple([num, num]))) });
 
 /** Unknown extra keys are allowed (and kept), like before. */
+/**
+ * data/view.json (SPEC M5 1d, docs/ART.md 界面·镜头、虚拟摇杆、技能卡): the camera keeps the hero `camEdge` px inside the
+ * view (and the boss's body with `camPad` px either side, for the weapon and shield drawn past it), moves over in `camIn` s and back in `camOut` s, looks at the 刑台 `camFree` s when 玛格 is let go; the joystick
+ * drops to `padFade` opacity over a boss, elite or warning and comes back in `padBack` s; a skill card fades in over `cardIn` s of real time.
+ */
+const ViewData = z.object({ camEdge: num.min(0), camPad: num.min(0), camIn: num.positive(), camOut: num.positive(), camFree: num.min(0), padFade: prob, padBack: num.positive(), cardIn: num.positive() });
+
 export const GameDataSchema = z.object({
   hero: HeroData,
   moves: z.object({ atk1: MoveSpec, atk2: MoveSpec, atk3: MoveSpec, dash: MoveSpec, air: MoveSpec, back: MoveSpec, roll: MoveSpec }),
@@ -205,6 +212,7 @@ export const GameDataSchema = z.object({
   branches: z.object({ blood: Branch, rune: Branch, saint: Branch }),
   status: StatusData,
   growth: GrowthData,
+  view: ViewData,
 }).superRefine((d, ctx) => {
   skillChecks(d, ctx); // star cores and the skill bar name skills that exist (BACKLOG 83)
   // Each dungeon names a boss that exists
