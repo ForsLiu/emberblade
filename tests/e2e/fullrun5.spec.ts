@@ -35,7 +35,7 @@ const tab = (page: Page, d: string) => page.locator(`#dgTabs button[data-diff="$
 // SPEC M5 验收: desktop 剑圣, landscape 血刃, portrait 灵阵师 (the other way round from M4)
 for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'saint'], ['l', VIEWPORTS.landscape, true, 'blood'], ['p', VIEWPORTS.portrait, true, 'rune']] as const) {
   test(`${tag}: M5 from the 已通关 save — 难度 tabs, 冒险 星阶, 王者 opens (${branch})`, async ({ browser }) => {
-    test.setTimeout(900_000);
+    test.setTimeout(1_700_000); // two 星阶 runs (冒险, then 王者 for the 保底), each polled up to 780 s
     const { ctx, page } = mobile ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
     const errors = collectErrors(page, `${tag} `);
     await fromFixture(page, branch, mobile);
@@ -92,7 +92,7 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'saint'
     await stairs(page).scrollIntoViewIfNeeded(); // the phones' list scrolls: show 星阶 in the shot
     await page.screenshot({ path: `${SHOTS}/${tag}_127_king_open.png` });
 
-    // 4. 史诗保底 (BACKLOG 129): the count at 3 on 王者 → the line says the next run gives one → 王者 星阶 → a 史诗 from the boss
+    // 4. (leg 2, BACKLOG 129) 史诗保底: the count at 3 on 王者 → the line says the next run gives one → 王者 星阶 → a 史诗 from the boss
     await expect(page.locator('#dgPity')).toBeVisible();
     await page.evaluate(() => { window.__game.pity({ king: 3 }); window.__game.diff('king'); });
     await expect(page.locator('#dgPity')).toHaveText('史诗保底：下一趟必出');

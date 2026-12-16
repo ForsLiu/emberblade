@@ -5,10 +5,12 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { STEP, ROOM } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA, type DiffId } from '../../src/logic/data';
-import { game, W, save, newSave } from '../../src/logic/state';
-import { enterRoom, resetRun, tick } from '../../src/logic/flow';
+import { game, W, save, newSave, hooks } from '../../src/logic/state';
+import { keys } from '../../src/logic/input';
+import { staffOnFloor } from '../../src/logic/staff';
+import { enterRoom, resetRun, skipToRoom, tick } from '../../src/logic/flow';
 import { rooms } from '../../src/logic/rooms';
-import { makeMon } from '../../src/logic/combat';
+import { hitTarget, makeMon } from '../../src/logic/combat';
 import { dropLoot, pickPiece, pickup } from '../../src/logic/loot';
 import { fixSeed, random } from '../../src/logic/rng';
 import { runStats } from '../../src/logic/stats';
@@ -233,5 +235,33 @@ describe('史诗保底 (SPEC M5 4.)', () => {
     expect(pityLine('normal')).toBe('史诗保底：还差 1 趟');
     expect(pityLine('adventure')).toBe('史诗保底：下一趟必出');
     expect(pityLine('king')).toBe('史诗保底：下一趟必出');
+  });
+
+  it('观星台: taking the staff ends the run too (its first clear is 普通): none adds one, the 保底 gives this branch\'s own and clears it', () => {
+    const up = (pity: number): string[] => {
+      W.D = clone(DEFAULT_DATA);
+      Object.assign(save, newSave(), { cleared: TOP, branch: 'saint', lv: 38, finished: true, started: true });
+      Object.assign(save.flags, { awakened: true, invitation: 'cut' }); save.pity.normal = pity;
+      for (const k in keys) keys[k] = false;
+      fixSeed(129); resetRun(); game.dungeon = TOP; noEpics();
+      let ended = 0; hooks.staffDone = () => { ended++; };
+      skipToRoom(rooms().length - 1);
+      const b = game.boss!, h = W.hero!;
+      for (let i = 0; i < 600 && b.state === 'spawn'; i++) tick(STEP);
+      h.x = b.x - 150; h.y = b.y; b.pn = 3; b.hp = 1; h.cast++; hitTarget(h, b, { mult: 0.01 }, h.x);
+      expect(b.dead).toBe(true);
+      const eq = W.items.filter((it) => it.k === 'eq').map((it) => E[it.v]);
+      let t = 0; while (t < 10 && !staffOnFloor()) { tick(STEP); t += STEP; }
+      const st = staffOnFloor()!; expect(st).toBeTruthy();
+      keys[st.x > h.x ? 'ArrowRight' : 'ArrowLeft'] = true;
+      for (t = 0; t < 20 && !ended; t += STEP) tick(STEP);
+      keys.ArrowRight = false; keys.ArrowLeft = false; hooks.staffDone = () => {};
+      expect(ended).toBe(1); expect(save.beat).toBe(true);
+      return eq.filter((q) => q.tier === 4).map((q) => `${q.name}:${q.branch}`);
+    };
+    expect(up(2)).toEqual([]); expect(save.pity.normal).toBe(3);
+    const got = up(5);
+    expect(got).toHaveLength(1); expect(['千刃:saint', '剑匣:saint']).toContain(got[0]);
+    expect(save.pity.normal).toBe(0);
   });
 });

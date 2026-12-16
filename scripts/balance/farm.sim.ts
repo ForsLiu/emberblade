@@ -34,19 +34,20 @@ const share4 = (g: readonly number[]): number => g[EPIC] / g.reduce((a, b) => a 
 
 /**
  * The Markov chain over the 保底 count (SPEC M5 4.): q the chance a run drops at least one 史诗 on its own, e its mean
- * 史诗 on its own, b the boss's first piece's share of e. States 0..pity−1 drop naturally; state `pity` gives the first piece
- * as a 史诗 and the rest naturally; every state with a 史诗 goes back to 0. Mean 史诗 per run over the stationary states.
+ * 史诗 on its own, b the chance the boss's first piece is a 史诗, P0 the chance no monster or elite dropped one before the
+ * boss fell. States 0..pity−1 drop naturally; state `pity` turns the boss's first piece into a 史诗 only when none dropped
+ * before it (e + P0 × (1 − b)); every state with a 史诗 goes back to 0. Mean 史诗 per run over the stationary states.
  */
 function markov(i: number, d: DiffId, p: number): number {
-  const T = DEFAULT_DATA.drops.equip[d], each: number[] = [];
+  const T = DEFAULT_DATA.drops.equip[d], each: number[] = [], before: number[] = [];
   for (const [k, n] of roster(i)) {
     const elite = k !== 'boss' && !!DEFAULT_DATA.monsters[k as keyof typeof DEFAULT_DATA.monsters]?.elite;
     const r = k === 'boss' ? T.boss : elite ? T.elite : T.mob;
-    for (let j = 0; j < n; j++) for (let c = 0; c < (r.count ?? 1); c++) each.push((r.count === undefined ? r.chance ?? 0 : 1) * share4(r.grades));
+    for (let j = 0; j < n; j++) for (let c = 0; c < (r.count ?? 1); c++) { const x = (r.count === undefined ? r.chance ?? 0 : 1) * share4(r.grades); each.push(x); if (k !== 'boss') before.push(x); }
   }
-  const e = each.reduce((a, b) => a + b, 0), q = 1 - each.reduce((a, b) => a * (1 - b), 1), b = share4(T.boss.grades);
+  const e = each.reduce((a, b) => a + b, 0), q = 1 - each.reduce((a, b) => a * (1 - b), 1), b = share4(T.boss.grades), p0 = before.reduce((a, c) => a * (1 - c), 1);
   const pi = Array.from({ length: p + 1 }, (_, k) => (1 - q) ** k), z = pi.reduce((a, c) => a + c, 0);
-  return pi.reduce((s, w, k) => s + (w / z) * (k < p ? e : 1 + e - b), 0);
+  return pi.reduce((s, w, k) => s + (w / z) * (k < p ? e : e + p0 * (1 - b)), 0);
 }
 
 function farm(i: number, d: DiffId, branch: BranchId): Row {
