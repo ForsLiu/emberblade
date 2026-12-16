@@ -1,5 +1,5 @@
 // Run flow: rooms and waves, room clear and the door to the next room, result and game over, the per-step update, the title demo and the fixed-step tick.
-import { cam, camStep, resetCam } from './camera';
+import { cam, camStep, followAim, resetCam } from './camera';
 import { swapReal, swapScale } from './swap';
 import { guardReal, guardScale } from './guard';
 import { resetBlood } from './blood';
@@ -231,7 +231,7 @@ export function update(dt: number): void {
   if (game.focus && game.focus.remove) game.focus = null;
   updateAbsorb(dt, (x, y) => makeMon('dummy', x, y)); trackLock(heroLocked(), dt); updateBubbles(dt);
   camStep(dt); // a boss's signature wind-up, 玛格 let go (SPEC M5 1d): the camera moves over
-  const look = gateLook() ?? lookAt(dt), target = clamp(look !== null ? look - VW * 0.3 : hero.x - VW * 0.45 + hero.face * 24 + cam.shift, 0, ROOM.w - VW); game.camX += (target - game.camX) * Math.min(1, dt * 5);
+  const look = gateLook() ?? lookAt(dt), target = clamp(look !== null ? look - VW * 0.3 : followAim(hero) + cam.shift, 0, ROOM.w - VW); game.camX += (target - game.camX) * Math.min(1, dt * 5);
   if (!game.cleared && !hero.dead && !W.ents.some((e) => !e.dead && !inert(e.kind)) && !afterScene()) { game.waveDelay += dt; if (game.waveDelay > 1.1) { game.waveDelay = 0; nextWave(); } }
   if (staffDone()) endChapter2();
   if (game.doorOpen && hero.x > ROOM.w - 62 && !hero.dead && !game.absorb && !passWait()) { if (lastRoom()) { collectLeftovers(); showResult(); } else enterRoom(game.room + 1); }

@@ -6,7 +6,8 @@ import { clone, DEFAULT_DATA } from '../../src/logic/data';
 import { game, W, save, newSave } from '../../src/logic/state';
 import { resetRun, skipToRoom, tick } from '../../src/logic/flow';
 import { rooms } from '../../src/logic/rooms';
-import { go } from '../../src/logic/combat';
+import { go, hitTarget } from '../../src/logic/combat';
+import { cardAlpha } from '../../src/logic/absorb';
 import { fixSeed, overrideRandom } from '../../src/logic/rng';
 import { endDojo } from '../../src/logic/dojo';
 import { runStats } from '../../src/logic/stats';
@@ -149,9 +150,42 @@ describe('赛琳娜 d9.hint (SPEC M5 1d)', () => {
     for (let i = 0; i < 10; i++) hintOnStart(b);
     expect(said()).toBe(0);
   });
+  it('wired to the fight: her own moves (her AI, the hero in front of her) count, the 6th says it', () => {
+    const b = bossRoom('selene'); game.talk = [];
+    for (let i = 0; i < 120 / STEP && (b.winds ?? 0) < 6; i++) tick(STEP);
+    expect(b.winds).toBe(6);
+    expect(save.flags.seen).toContain('d9.hint'); // queued over the hero at her 6th move (it may have shown and gone by now)
+  });
+  it('wired to the fight: a real heavy hit on her wind-up stops it', () => {
+    const b = bossRoom('selene'); game.talk = [];
+    for (let i = 0; i < 60 / STEP && b.state !== 'wind'; i++) tick(STEP);
+    expect(b.state).toBe('wind');
+    b.brkCd = 0;
+    hitTarget(W.hero!, b, { dmg: 1, heavy: true, knock: 0, lift: 0, stun: 0.1 } as never, W.hero!.x);
+    expect(b.state).toBe('interrupted');
+    expect(b.broke).toBe(true);
+    for (let i = 0; i < 120 / STEP && (b.winds ?? 0) < 8; i++) tick(STEP);
+    expect(b.winds).toBeGreaterThanOrEqual(6);
+    expect(save.flags.seen).not.toContain('d9.hint');
+  });
   it('other bosses have no hint', () => {
     const b = bossRoom('victor'); game.talk = [];
     for (let i = 0; i < 10; i++) hintOnStart(b);
     expect(game.talk.some((t) => t.key === 'd9.hint')).toBe(false);
+  });
+});
+
+describe('the skill card fades in on real time (SPEC M5 1d)', () => {
+  it('fully shown after cardIn s of real time, in slow motion too, while its game time is still short of it', () => {
+    bossRoom('victor', 10); const lock0 = runStats().maxLock;
+    game.slowmo = true; game.card = { key: 'spin', t: 0 } as never;
+    for (let i = 0; i < Math.round(W.D.view.cardIn / STEP); i++) tick(STEP);
+    const c = game.card!;
+    expect(c.t).toBeLessThan(W.D.view.cardIn);
+    expect(cardAlpha(c)).toBeCloseTo(1, 5);
+    expect(cardAlpha({ t: 0, rt: W.D.view.cardIn / 2 })).toBeCloseTo(0.5);
+    expect(cardAlpha({ t: W.D.absorb.card - 0.3, rt: 9 })).toBeCloseTo(0.5);
+    game.slowmo = false;
+    expect(runStats().maxLock).toBe(lock0);
   });
 });

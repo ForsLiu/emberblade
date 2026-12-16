@@ -158,3 +158,11 @@ export function trialScale(): number {
   if (W.hero?.mkey !== k) { game.trialSlow = null; return 1; }
   return W.D.absorb.slow;
 }
+
+/**
+ * The learned-skill card's opacity: it fades in over view.json `cardIn` s of real time (`rt`, also in slow motion,
+ * SPEC M5 1d) and out over its last 0.6 s of game time.
+ */
+export function cardAlpha(c: { t: number; rt?: number }): number {
+  return clamp(Math.min((c.rt ?? 0) / W.D.view.cardIn, (W.D.absorb.card - c.t) / 0.6), 0, 1);
+}

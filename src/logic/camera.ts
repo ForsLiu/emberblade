@@ -32,10 +32,13 @@ export function aimShift(heroX: number, l: number, r: number, vl: number, vw: nu
   return lo > hi ? (lo + hi) / 2 : clamp(want, lo, hi);
 }
 
+/** Where the landscape camera's left edge aims when it follows the hero (a little ahead of where the hero faces), before the room's ends. */
+export const followAim = (h: { x: number; face: number }): number => h.x - VW * 0.45 + h.face * 24;
+
 /** The left edge (world x) of the view when it just follows the hero: the landscape camera's aim, or a portrait crop centred on the hero. */
 export function baseLeft(): number {
   const h = W.hero; if (!h) return game.camX;
-  const camAim = clamp(h.x - VW * 0.45 + h.face * 24, 0, ROOM.w - VW);
+  const camAim = clamp(followAim(h), 0, ROOM.w - VW);
   return cam.viewW >= VW ? camAim : clamp(h.x - cam.viewW / 2, 0, ROOM.w - cam.viewW);
 }
 
