@@ -2,6 +2,7 @@
 // how a piece compares with the one worn in its slot. Pure save logic; the panel is ui/equip.ts.
 import { W, save, writeSave } from './state';
 import { heroStats, fromSave, lvFits, type Stats } from './heroStats';
+import { ownPiece } from './sets';
 import { SLOTS, STAT_KEYS, type Slot, type StatKey } from './data';
 
 export const SORTS = ['slot', 'tier', 'lv'] as const;
@@ -18,7 +19,7 @@ export const isWorn = (i: number): boolean => SLOTS.some((s) => save.worn[s] ===
  * (the piece's level).
  */
 export function canWear(i: number, lv?: number): boolean {
-  const b = save.bag[i], q = b && W.D.equipment[b.id]; if (!q || isWorn(i) || !lvFits(q, lv)) return false;
+  const b = save.bag[i], q = b && W.D.equipment[b.id]; if (!q || isWorn(i) || !lvFits(q, lv) || !ownPiece(q)) return false; // another branch's own: 穿不上 (SPEC M5 3.)
   const w = save.bag[save.worn[q.slot]], wq = w && W.D.equipment[w.id];
   return !wq || wq.slot !== q.slot || wq.lv <= q.lv;
 }

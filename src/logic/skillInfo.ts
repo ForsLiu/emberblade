@@ -16,6 +16,7 @@ import { lightMult, sipCount } from './bloodStar';
 import { moveSpan } from './status';
 import { heroSpeeds, realTime } from './pace';
 import { skillCd } from './sets';
+import { gearSkillLines } from './gearInfo';
 import { otherBranchSkill, skillSpec } from './branch';
 import { PEOPLE } from './story';
 import { trialFree } from './train';
@@ -266,6 +267,8 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
     const sw = fld.swords; if (sw.great.heavy) push(T.fieldGreat); if (sw.tachi.critStatus) push(T.fieldTachi);
     if (sw.light.pct) push(fill(T.fieldLight, { 百分比: num(sw.light.pct * 100, 1) }));
   }
+  // 神器 and 史诗 (BACKLOG 128, docs/STORY.md 技能信息（M5 新增）): the set or 史诗 that changes it, last of its effects
+  if (mine) for (const l of gearSkillLines(k)) push(l);
   // costs, cooldown, 霸体 and 无敌
   // trying a master's skill in the 训练场 is free with a shorter cooldown (logic/hero.ts trySkill reads the same two functions)
   // 血星 (BACKLOG 114): in its state a mana cost shows as HP (blood.ts mpCost, hpCost: what trySkill pays)

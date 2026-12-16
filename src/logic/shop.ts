@@ -6,8 +6,8 @@ import { dropBag } from './gear';
 import { isWorn } from './bag';
 import { SLOTS, type Slot } from './data';
 
-/** The grade of 史诗 (breaking one asks first; 一键分解 leaves them). */
-export const EPIC = 4;
+/** The grades of 神器 and 史诗 (breaking one asks first; 一键出售 and 一键分解 leave them, SPEC M5 3.). */
+export const SET_PIECE = 3, EPIC = 4;
 /** Which pieces 一键出售 / 一键分解 look at: one grade or all (-1), one slot or all. */
 export interface ShopFilter { tier: number; slot: Slot | 'all' }
 export const ALL: ShopFilter = { tier: -1, slot: 'all' };
@@ -26,17 +26,17 @@ export function breakYield(i: number): { mat: number; n: number } { const q = eq
 
 /** A piece that may leave the bag: it exists, it is not worn (so never the last weapon) and not locked. */
 export const canLet = (i: number): boolean => !!save.bag[i] && !isWorn(i) && !save.bag[i].lock;
-/** Whether breaking bag entry `i` needs the 史诗 confirm. */
-export const needsAsk = (i: number): boolean => equipOf(i)?.tier === EPIC;
+/** Whether breaking bag entry `i` needs the confirm: a 神器 or a 史诗 (`askOf` says which words). */
+export const needsAsk = (i: number): boolean => (equipOf(i)?.tier ?? 0) >= SET_PIECE;
 
-/** Bag indices `f` picks for a bulk sale or break: never worn, locked, enhanced weapons or 史诗. */
+/** Bag indices `f` picks for a bulk sale or break: never worn, locked, enhanced weapons, 神器 or 史诗. */
 export function bulkPick(f: ShopFilter): number[] {
   return save.bag.map((_, i) => i).filter((i) => {
     const b = save.bag[i], q = W.D.equipment[b.id];
     if (!q || !canLet(i) || (f.tier >= 0 && q.tier !== f.tier) || (f.slot !== 'all' && q.slot !== f.slot)) return false;
     if (q.slot === 'weapon' && b.lv > 0) return false;
-    // 史诗 never go in a bulk sell or break (BACKLOG 70, 99); one at a time they still can
-    return q.tier !== EPIC;
+    // 神器 and 史诗 never go in a bulk sell or break (BACKLOG 70, 99, 128); one at a time they still can
+    return q.tier < SET_PIECE;
   });
 }
 
@@ -67,7 +67,7 @@ export function sellOne(i: number): boolean {
   sfx('coin'); writeSave(); return true;
 }
 /**
- * Breaks bag entry `i` down into materials. A 史诗 only with `sure` (the 这是史诗。真拆？ confirm): without it,
+ * Breaks bag entry `i` down into materials. A 神器 or 史诗 only with `sure` (这是神器。/ 这是史诗。真拆？): without it,
  * 'ask' and nothing happens. False for a worn, locked or missing piece.
  */
 export function breakOne(i: number, sure = false): boolean | 'ask' {

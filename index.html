@@ -272,6 +272,10 @@ body.portrait .pnote{display:block}
 .eqDetail .ds{color:#8a7f96;font-size:12px}
 .eqDetail .cmp{display:flex;flex-wrap:wrap;gap:0 10px;margin-top:3px;font-size:12px}
 .cmp .up{color:#3fcf6e}.cmp .down{color:#c0505f}
+.gearFx{margin-top:3px;font-size:12px;line-height:1.35}.gearFx .on{color:#efe6d8}.gearFx .dim{color:#6f6578}.gearFx.off{opacity:.55}
+.gearFx i.mark{display:inline-block;width:6px;height:6px;margin-right:4px;vertical-align:1px}
+.gearFx i.star{display:inline-block;width:7px;height:7px;margin-right:4px;background:#ffd23f;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)}
+.gearFx .offNote{color:#c0505f}.eqDetail .note{color:#ff6b6b;font-size:12px}.eqDetail small.only{font-size:11px}
 .eqDetail .acts{display:flex;gap:8px;margin-top:6px}
 .eqDetail .acts button,.bagTools button{min-height:34px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:#261d31;cursor:pointer;font-size:14px}
 .eqDetail .acts button:disabled{opacity:.5;cursor:default}
@@ -513,10 +517,10 @@ body.touch .keys .kb{display:none}
 <div class="ov" id="ovForge"><div class="panel trade">
  <div class="tHead"><canvas id="fPic" class="who"></canvas><h2 id="fTitle"></h2></div>
  <div class="tabs" role="tablist"><button id="fTabForge" role="tab"></button><button id="fTabSmash" role="tab"></button></div>
- <div class="forge" id="fForgePane"><p id="fInfo"></p><div class="mats" id="fMats"></div><div class="row" id="fPay" style="justify-content:flex-start;margin-top:10px"><button id="bForge" data-act="forge"></button><span class="pay"><button id="bForgeMat" data-act="forgeMat"></button><button id="bMatNext" class="arrow" data-act="matNext"></button></span></div><p class="small" id="fMatNote"></p><p id="fMsg" role="status"></p></div>
+ <div class="forge" id="fForgePane"><p class="say" id="fLine" hidden></p><p id="fInfo"></p><div class="mats" id="fMats"></div><div class="row" id="fPay" style="justify-content:flex-start;margin-top:10px"><button id="bForge" data-act="forge"></button><span class="pay"><button id="bForgeMat" data-act="forgeMat"></button><button id="bMatNext" class="arrow" data-act="matNext"></button></span></div><p class="small" id="fMatNote"></p><p id="fMsg" role="status"></p></div>
  <div class="tPane" id="fSmashPane" hidden><p class="say" id="smLine"></p><div class="mats" id="smMats"></div><div class="bagTools" id="smTools"></div><ul class="bag" id="smList"></ul>
   <div class="ask" id="smAsk" hidden><p id="smAskT"></p><div class="row"><button id="smYes"></button><button class="pri" id="smNo"></button></div></div>
-  <div class="row" id="smAllRow"><button id="smAll"></button></div></div>
+  <div class="row" id="smAllRow"><button id="smAll"></button></div><p class="small" id="smNoEpic"></p></div>
  <div class="row"><button class="pri" data-act="town" data-t="back"></button></div>
 </div></div>
 <div class="ov" id="ovShop"><div class="panel trade">

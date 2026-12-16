@@ -3,6 +3,8 @@ import { save } from '../logic/state';
 import { fill, fmt, TXT } from '../logic/text';
 import { curEquip, forgeInfo, forgeOnce, matWorthOf, matDefault, matEnough, matMin, weaponLv } from '../logic/gear';
 import { bookView } from '../logic/book';
+import { epicWorn } from '../logic/sets';
+import { storyLine } from '../logic/story';
 import { $ } from './dom';
 import { showOv } from './overlays';
 import { installEquip } from './equip';
@@ -23,6 +25,8 @@ export function showForge(): void { $('fMsg').textContent = ''; matPick = null; 
 function renderForge(m?: string): void {
   const f = forgeInfo(), eq = curEquip(), lv = weaponLv();
   $('fTitle').textContent = TXT.forgeTitle;
+  // M5 (docs/STORY.md 落星镇里会提到装备的两句): 布鲁诺 on a 史诗 in the forge
+  const ep = epicWorn() ? storyLine('forge.epic')?.text ?? '' : ''; $('fLine').textContent = ep; $('fLine').hidden = !ep;
   $('fInfo').textContent = f.max ? fmt(TXT.forgeMax, { lv, weapon: eq.name }) : fmt(TXT.forgeNext, { lv, weapon: eq.name, next: lv + 1, rate: Math.round((f.rate ?? 0) * 100), fails: !f.max && f.fails > 0 ? fmt(TXT.forgeFails, { n: f.fails }) : '', cost: f.cost ?? 0, gold: save.gold });
   // at the top there is nothing to pay: the pay row goes, the M2 line stays
   $('fPay').hidden = !!f.max; $('fMats').hidden = !!f.max; matRow($('fMats'));

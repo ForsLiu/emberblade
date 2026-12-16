@@ -59,3 +59,18 @@ export function setCd(k: string, cd: number): number {
 }
 /** The cooldown skill `k` (base `cd` s) goes on when cast: sets, then the 训练场 trial's, then the cooldown cut. */
 export const skillCd = (k: string, cd: number): number => cdOf(setCd(k, cd) * trialCd(k));
+
+/** 糖摊's first line (docs/STORY.md 落星镇里会提到装备的两句): the hero wears a whole armor set, all five pieces counting. */
+export function fullArmorSet(): boolean {
+  return Object.entries(setCounts()).some(([id, n]) => W.D.sets[id]?.kind === 'armor' && n >= SET_TIERS.armor[SET_TIERS.armor.length - 1]);
+}
+/** The forge's 强化 line: the worn weapon is a 史诗 (any 史诗, its effect working or not). */
+export const epicWorn = (): boolean => { const b = save.bag[save.worn.weapon]; return !!b && W.D.equipment[b.id]?.tier === 4; };
+
+let names: { src: object; set: Set<string> } | null = null;
+/** Whether `key` (a hit's stats key) is a set's or a 史诗's name: that hit is 跟出来的伤害 (logic/extraHit.ts). */
+export function isExtra(key: string | null | undefined): boolean {
+  if (!key) return false;
+  if (names?.src !== W.D) names = { src: W.D, set: new Set([...Object.values(W.D.sets).map((s) => s.name), ...W.D.equipment.filter((q) => q.fx).map((q) => q.name)]) };
+  return names.set.has(key);
+}

@@ -43,9 +43,10 @@ export const SetData = z.object({ name: z.string().min(1), kind: z.enum(['armor'
   });
 /**
  * One 史诗's effect (data/epics.json): `on` the player action it hangs on (收招, 蓄满, 打断成功, 打中带来的回血, 放阵, 降灵,
- * 换剑后第一招), `skip` the skills whose 收招 does not count. The rest are its own numbers (BACKLOG 133–137).
+ * 换剑后第一招), `skip` the skills whose 收招 does not count, `skills` the skills it changes itself (their skill info gets
+ * its line: 雷鸣's 拔刀术, 饿狼's 夺血, 千刃's 剑光). The rest are its own numbers (BACKLOG 133–137).
  */
-export const EpicData = z.looseObject({ on: z.enum(['end', 'charged', 'break', 'heal', 'circle', 'possess', 'swap']).optional(), skip: z.array(z.string()).optional() });
+export const EpicData = z.looseObject({ on: z.enum(['end', 'charged', 'break', 'heal', 'circle', 'possess', 'swap']).optional(), skip: z.array(z.string()).optional(), skills: z.array(z.string()).optional() });
 /** Grade weights (普通、高级、稀有、神器、史诗), at least one above 0. */
 const Grades = z.array(num.min(0)).length(5).refine((g) => g.some((w) => w > 0), '至少要有一个品级的权重大于 0');
 /**
@@ -69,7 +70,7 @@ type Issue = z.RefinementCtx;
  * a 神器 is a set piece and a set piece a 神器, each set has one piece per set slot of its kind; every `fx` is in
  * epics.json and is a weapon of grade 史诗.
  */
-export function gearChecks(d: { equipment: Equip[]; sets: Record<string, SetData>; epics: Record<string, EpicData> }, ctx: Issue): void {
+export function gearChecks(d: { equipment: Equip[]; sets: Record<string, SetData>; epics: Record<string, EpicData>; skills: Record<string, unknown> }, ctx: Issue): void {
   if (!d.equipment.length) return; // already reported
   const by = new Map<string, string[]>();
   d.equipment.forEach((q, i) => {
@@ -87,7 +88,10 @@ export function gearChecks(d: { equipment: Equip[]; sets: Record<string, SetData
       if (q.tier !== 4 || q.slot !== 'weapon') ctx.addIssue({ code: 'custom', path: at('fx'), message: '只有史诗武器（tier 4、weapon）写 fx' });
     }
   });
+  for (const [k, e] of Object.entries(d.epics)) for (const sk of [...(e.skip ?? []), ...(e.skills ?? [])])
+    if (!Object.hasOwn(d.skills, sk)) ctx.addIssue({ code: 'custom', path: ['epics', k], message: `技能 ${JSON.stringify(sk)} 不在 skills 里` });
   for (const [k, s] of Object.entries(d.sets)) {
+    if (!Object.hasOwn(d.skills, s.skill)) ctx.addIssue({ code: 'custom', path: ['sets', k, 'skill'], message: `技能 ${JSON.stringify(s.skill)} 不在 skills 里` });
     const want = [...SET_SLOTS[s.kind]].sort().join(), have = [...(by.get(k) ?? [])].sort().join();
     if (want !== have) ctx.addIssue({ code: 'custom', path: ['sets', k], message: `要正好一件一个部位：${SET_SLOTS[s.kind].join('、')}` });
   }

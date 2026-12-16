@@ -9,6 +9,7 @@ import { heroStats, itemStats, lvFits, type Stats } from '../logic/heroStats';
 import { MAIN_STATS, SLOTS, STAT_KEYS, type Equip, type Slot, type StatKey } from '../logic/data';
 import { bagOrder, canWear, compareWear, FILTERS, isWorn, seeBag, setLock, SORTS, type BagFilter, type BagSort } from '../logic/bag';
 import { drawGearIcon, ICON } from '../render/gearIcons';
+import { cannotWear, gearInfo } from '../logic/gearInfo';
 import { drawClassCard, CW, CH } from '../render/classCards';
 import { $ } from './dom';
 import { showOv } from './overlays';
@@ -39,14 +40,37 @@ export function el<K extends keyof HTMLElementTagNameMap>(tag: K, text: string, 
 /** A piece's icon (`q` null: an empty slot's frame), with its 档位 written in the corner. */
 export function icon(q: Equip | null, lock = false): HTMLElement {
   const box = el('span', '', 'gi'), cv = document.createElement('canvas'); cv.width = cv.height = ICON;
-  const ctx = cv.getContext('2d'); if (ctx) drawGearIcon(ctx, q?.slot ?? 'weapon', q ? q.tier : -1, { ring: q?.ring, lock });
+  // M5 (docs/ART.md 神器): the set's mark, the branch's dot, a 史诗's own look
+  const mark = q?.set ? W.D.sets[q.set]?.mark : undefined, dot = q?.branch ? W.D.branches[q.branch]?.col : undefined;
+  const ctx = cv.getContext('2d'); if (ctx) drawGearIcon(ctx, q?.slot ?? 'weapon', q ? q.tier : -1, { ring: q?.ring, lock, mark, dot, fx: q?.fx });
   box.append(cv); if (q) box.append(el('small', String(q.lv)));
   if (lock) box.dataset.lock = '1';
   return box;
 }
 
+/**
+ * The 神器 / 史诗 block under a piece (docs/ART.md 装备信息（M5 起）, logic/gearInfo.ts): after the name, "{分支名}专属" in
+ * the branch colour; the set's lines with its mark (the ones not working dimmed), a 史诗's effect after a gold star; for a
+ * piece of another branch, "别派专属，特效不生效。" and the whole block dimmed. The bag, the slots and the 修炼场 share it.
+ */
+export function gearBlock(box: HTMLElement, q: Equip, nm: HTMLElement): void {
+  const g = gearInfo(q);
+  if (g.only) { const o = el('small', ' ' + g.only.text, 'only'); o.style.color = g.only.col; nm.append(o); }
+  if (!g.lines.length && !g.off) return;
+  const blk = el('div', '', 'gearFx'); blk.classList.toggle('off', !!g.off);
+  for (const l of g.lines) {
+    const row = el('div', '', l.on ? 'on' : 'dim');
+    if (l.mark) { const m = el('i', '', 'mark'); m.style.background = l.mark; row.append(m); }
+    if (l.star) row.append(el('i', '', 'star'));
+    row.append(el('span', l.text)); blk.append(row);
+  }
+  if (g.off) blk.append(el('div', g.off, 'offNote'));
+  box.append(blk);
+}
+
 /** Panel state kept while it is open (and between openings, apart from the 新 marks). */
-const view: { sort: BagSort; filter: BagFilter; sel: number; fresh: Set<number>; fold: boolean } = { sort: 'slot', filter: 'all', sel: -1, fresh: new Set(), fold: true };
+// `note`: the 穿不上 note for a branch's own piece (docs/STORY.md 装备信息), until another piece is picked
+const view: { sort: BagSort; filter: BagFilter; sel: number; fresh: Set<number>; fold: boolean; note: string } = { sort: 'slot', filter: 'all', sel: -1, fresh: new Set(), fold: true, note: '' };
 
 /** Opens the panel: every piece counts as seen from now on, but this time the 新 marks still show. */
 export function showEquip(): void {
@@ -121,7 +145,9 @@ function renderDetail(): void {
   const b = save.bag[view.sel], q = b && W.D.equipment[b.id]; box.hidden = !q; if (!q) return;
   const worn = isWorn(view.sel), fits = lvFits(q);
   const nm = el('b', itemName(q, b.lv), 'nm'); nm.style.color = TIER_COL[q.tier] ?? ''; box.append(nm);
+  if (view.note) box.append(el('div', view.note, 'note'));
   box.append(el('div', `${TXT.slots[q.slot]} · ${bonusText(q)}`, 'bn'));
+  gearBlock(box, q, nm);
   if (q.desc) box.append(el('div', q.desc, 'ds'));
   if (!worn) {
     const d = compareWear(view.sel), cmp = el('div', '', 'cmp');
@@ -150,10 +176,10 @@ export function installEquip(): void {
   $('ovEquip').addEventListener('click', (e) => {
     const t = e.target as Element, hit = <T extends HTMLElement>(s: string): T | null => t.closest<T>(s);
     let b: HTMLElement | null;
-    if ((b = hit('[data-bag]')) || (b = hit('#eqSlots [data-i]'))) { const i = Number(b.dataset.bag ?? b.dataset.i); view.sel = i; renderEquip(); return; }
+    if ((b = hit('[data-bag]')) || (b = hit('#eqSlots [data-i]'))) { const i = Number(b.dataset.bag ?? b.dataset.i); view.sel = i; view.note = ''; renderEquip(); return; }
     if ((b = hit('[data-sort]'))) { view.sort = b.dataset.sort as BagSort; renderEquip(); return; }
     if (hit('[data-fold]')) { view.fold = !view.fold; renderStats(); return; }
-    if (hit('#eqWear')) { if (wear(view.sel)) renderEquip(); return; }
+    if (hit('#eqWear')) { const x = save.bag[view.sel], no = x ? cannotWear(W.D.equipment[x.id]) : null; if (no) { view.note = no; renderEquip(); } else if (wear(view.sel)) renderEquip(); return; }
     if ((b = hit('[data-unwear]'))) { if (unwear(b.dataset.unwear as Slot)) renderEquip(); return; }
     if (hit('#eqLock')) { const x = save.bag[view.sel]; if (x && setLock(view.sel, !x.lock)) renderEquip(); }
   });

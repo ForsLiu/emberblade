@@ -1,0 +1,98 @@
+// The words for 神器 and 史诗 (BACKLOG 128, docs/STORY.md M5 用的文案·装备信息, 套装的效果, 史诗的效果, 技能信息): each set's
+// effect at a piece count and each 史诗's, with their numbers from data/sets.json and data/epics.json; the block under a
+// piece in the equipment info; and the skill info's line. Pure (no DOM): ui/equip.ts and logic/skillInfo.ts show them.
+import { W, save } from './state';
+import { fill, TXT } from './text';
+import { heroStats } from './heroStats';
+import { epicNow, ownPiece, setCounts, setOn, tierOf } from './sets';
+import { SET_TIERS, type Equip } from './data';
+
+const r1 = (v: number): number => Math.round(v * 10) / 10;
+const pct = (v: number): number => r1(v * 100);
+type Vars = Record<string, number>;
+type Loose = Record<string, unknown>;
+const obj = (v: unknown): Loose => (v && typeof v === 'object' ? (v as Loose) : {});
+const n = (v: unknown): number => (typeof v === 'number' ? v : 0);
+
+/**
+ * The numbers in set `id`'s words at piece count `c` (docs/STORY.md 套装的效果: the cell's {百分比}, {秒}, {数字}, {个数}),
+ * all from its bonus: a cooldown multiplier is "-{百分比}%", a size multiplier "+{百分比}%".
+ */
+export function setVars(id: string, c: number): Vars {
+  const b = obj(W.D.sets[id]?.bonus[String(c) as '2']);
+  switch (`${id}.${c}`) {
+    case 'nightwatch.3': return { 百分比: pct(n(b.waveRange) - 1) };
+    case 'ash.3': return { 百分比: pct(n(b.box) - 1) };
+    case 'bloodOath.2': return { 秒: n(b.cd) };
+    case 'bloodOath.3': { const st = obj(b.stack); return { 百分比: pct(n(st.per)), 秒: r1((W.D.skills.frenzy?.buff?.time ?? 0) * n(st.life)) }; }
+    case 'wolfFang.2': return { 数字: Math.round(heroStats().hp * n(obj(b.sip).pct)) };
+    case 'wolfFang.3': return { 个数: n(b.links), 百分比: pct(n(b.solo)) };
+    case 'gravekeeper.3': return { 百分比: pct(n(b.size) - 1), 秒: n(b.life) };
+    case 'swordTomb.2': return { 百分比: pct(1 - n(b.requiemCd)) };
+    case 'swordTomb.3': return { 百分比: pct(n(b.next)) };
+    case 'academy.2': return { 百分比: pct(1 - n(b.charge)) };
+    case 'whiteCrown.2': return { 百分比: pct(n(b.first)) };
+    case 'whiteCrown.3': return { 秒: n(b.keep) };
+    default: return typeof b.cd === 'number' ? { 百分比: pct(1 - b.cd) } : {};
+  }
+}
+/** Set `id`'s effect at piece count `c`, its sentences in one line ('' when the text has none). */
+export const setEffect = (id: string, c: number): string => (TXT.gear.sets[id]?.[String(c) as '2'] ?? []).map((t) => fill(t, setVars(id, c))).join('');
+
+/** The numbers in 史诗 `fx`'s words (docs/STORY.md 史诗的效果), from data/epics.json. */
+export function epicVars(fx: string): Vars {
+  const e = obj(W.D.epics[fx]);
+  switch (fx) {
+    case 'meteorRain': return { 个数: n(e.n) };
+    case 'flaw': return { 百分比: pct(1 - n(e.atk)) };
+    case 'bloodDrinker': return { 次数: n(e.every) };
+    case 'hungryWolf': return { 个数: n(e.grab) };
+    case 'requiemBlade': return { 秒: n(e.life) };
+    case 'swordCase': return { 个数: n(e.awake) };
+    default: return {};
+  }
+}
+/** 史诗 `fx`'s effect, its sentences in one line. */
+export const epicEffect = (fx: string): string => (TXT.gear.epics[fx] ?? []).map((t) => fill(t, epicVars(fx))).join('');
+
+/** One line of the equipment info's 神器 / 史诗 block: `on` false is drawn dimmed; `mark` the set's colour at its start. */
+export interface GearLine { text: string; on: boolean; mark?: string; star?: boolean }
+/** What the equipment info shows for piece `q` besides its stats (docs/ART.md 装备信息（M5 起）). */
+export interface GearInfo { only: { text: string; col: string } | null; off: string | null; lines: GearLine[] }
+
+/**
+ * Piece `q`'s 神器 / 史诗 block, with the hero's worn counts: the set's name and pieces worn (that count), then a line per
+ * piece count (working ones lit); a 史诗's effect; a branch's own: "{分支名}专属" after the grade, and for a piece of
+ * another branch (worn since a test-stage 转职) "别派专属，特效不生效。" with everything dimmed.
+ */
+export function gearInfo(q: Equip): GearInfo {
+  const T = TXT.gear, br = q.branch ? W.D.branches[q.branch] : null, mine = ownPiece(q), lines: GearLine[] = [];
+  if (q.set) {
+    const s = W.D.sets[q.set], c = setCounts()[q.set] ?? 0, on = mine ? tierOf(q.set, c) : 0;
+    if (s) {
+      lines.push({ text: fill(T.setHead, { 套装名: s.name, 件数: c, 总件数: SET_TIERS[s.kind].at(-1) ?? 0 }), on: mine, mark: s.mark });
+      for (const k of SET_TIERS[s.kind]) lines.push({ text: fill(T.setRow, { 件数: k, 效果: setEffect(q.set, k) }), on: k <= on, mark: s.mark });
+    }
+  }
+  if (q.fx) lines.push({ text: fill(T.fx, { 效果: epicEffect(q.fx) }), on: mine, star: true });
+  return { only: br ? { text: fill(T.only, { 分支名: br.name }), col: br.col } : null, off: br && !mine ? T.off : null, lines };
+}
+
+/** The 穿上 note for a branch's own piece the hero cannot wear ("{分支名}专属，穿不上。"), or null when it fits the branch. */
+export const cannotWear = (q: Equip): string | null => (q.branch && !ownPiece(q) ? fill(TXT.gear.cannot, { 分支名: W.D.branches[q.branch]?.name ?? '' }) : null);
+
+/**
+ * The skill info's last lines for skill `k` (docs/STORY.md 技能信息（M5 新增）): for a set that changes it and works now,
+ * 「{套装名}」{件数} 件：{效果} at its highest working count; for the worn 史诗 that changes it (epics.json `skills`),
+ * 「{装备名}」：{效果}. The numbers it changes (cooldown…) already show changed: they come from the fight's functions.
+ */
+export function gearSkillLines(k: string): string[] {
+  const out: string[] = [];
+  for (const [id, s] of Object.entries(W.D.sets)) {
+    if (s.skill !== k) continue;
+    const on = setOn(id); if (on) out.push(fill(TXT.gear.skillSet, { 套装名: s.name, 件数: on, 效果: setEffect(id, on) }));
+  }
+  const fx = epicNow(), e = fx ? W.D.epics[fx] : null, wb = save.bag[save.worn.weapon];
+  if (fx && e?.skills?.includes(k) && wb) out.push(fill(TXT.gear.skillEpic, { 装备名: W.D.equipment[wb.id].name, 效果: epicEffect(fx) }));
+  return out;
+}
