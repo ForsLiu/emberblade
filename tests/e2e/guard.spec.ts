@@ -11,7 +11,15 @@ import { collectErrors, SHOTS, VIEWPORTS } from './helpers';
 const codeOf = (page: Page, k: string) => page.evaluate((id) => { const G = window.__game, i = G.bar().indexOf(id); return G.D.skillbar.keys[i]?.[0] as string | undefined; }, k);
 /** The centre of the touch key for skill `k` (turning to its page first). */
 async function touchKey(page: Page, k: string): Promise<{ x: number; y: number }> {
-  if (!(await page.locator(`.b[data-k="${k}"]`).count())) await page.locator('#bFlip').tap();
+  // wait for the pad to show the bar (learnAll lands on the next drawn frame), or the count below can be 0 on the page the
+  // key is on and the flip takes it away; after a flip, wait for the key itself (the boxes are only right once it is drawn)
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  await page.waitForFunction(() => !!document.querySelector('.b[data-p][data-k]'));
+  if (!(await page.locator(`.b[data-k="${k}"]`).count())) {
+    const old = await page.evaluate(() => document.querySelector<HTMLElement>('.b[data-p][data-k]')!.dataset.k);
+    await page.locator('#bFlip').tap();
+    await page.waitForFunction((o) => document.querySelector<HTMLElement>('.b[data-p][data-k]')?.dataset.k !== o, old);
+  }
   const b = (await page.locator(`.b[data-k="${k}"]`).boundingBox())!;
   return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
 }
