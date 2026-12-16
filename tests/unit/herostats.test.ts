@@ -22,7 +22,8 @@ describe('equipment data (SPEC M3.5 7., M4 3.)', () => {
     expect(E.slice(0, 10).map((e) => e.name)).toEqual(['守灯人的旧剑', '巡夜者长剑', '星铁大剑', '流星雨', '补丁皮甲', '巡夜者斗篷', '晨曦卫士胸甲', '玛格的灯笼坠', '矿工的幸运币', '星屑戒指']);
     const doc = fs.readFileSync('docs/CLASS.md', 'utf8'), at = doc.indexOf('### 第一章的装备（M3.5）'), sec = doc.slice(at, doc.indexOf('\n## ', at));
     expect(at).toBeGreaterThan(0);
-    for (const e of E) expect(sec.includes(e.name), e.name).toBe(true);
+    // M5's 神器 and 史诗 (BACKLOG 128): the branches' own are in their 专属装备, so anywhere in CLASS.md
+    for (const e of E) expect((e.set || e.fx ? doc : sec).includes(e.name), e.name).toBe(true);
   });
   it('slots, levels and grades as the table: Lv1 has all nine slots, plain', () => {
     expect(SLOTS.map((s) => E.filter((e) => e.lv === 1 && e.slot === s).map((e) => e.name))).toEqual(LV1.map((n) => [n]));

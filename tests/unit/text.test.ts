@@ -173,7 +173,7 @@ describe('M3.5 interface words (BACKLOG 61, docs/STORY.md M3.5 用的文案)', (
 describe('M3.5 words, the rest (BACKLOG 74, SPEC M3.5 验收·文案测试)', () => {
   /** text.json keys added in M3.5 after BACKLOG 61/63: 闪避 (69), 装备面板 (66), 糖摊 and 分解 (70), 材料强化 (71), 转职 (79), 技能面板 (76/77). */
   /** Keys under them added in M3.6 (BACKLOG 99): written in “M3.6 用的文案”, tested there. */
-  const M36_LATER = ['shop.sellAllAsk', 'shop.noEpic'];
+  const M36_LATER = ['shop.sellAllAsk', 'shop.noEpic', 'smash.askSet', 'smash.noEpic']; // the last two: M5 (BACKLOG 128), tested with the M5 words
   const M35_KEYS = ['dodge', 'bag', 'bagTitle', 'slotEmpty', 'itemLv', 'shop', 'smash', 'mats', 'mat', 'pay', 'change', 'pickConfirmTest', 'hudKeys', 'ui.shop', 'ui.change', 'ui.skills'];
   it('every one of them is written in docs/STORY.md “M3.5 用的文案” (placeholders aside)', () => {
     const story = fs.readFileSync('docs/STORY.md', 'utf8'), at = story.indexOf('## M3.5 用的文案');
@@ -210,7 +210,8 @@ describe('M3.6 words (BACKLOG 83, docs/STORY.md M3.6 用的文案)', () => {
     expect(at).toBeGreaterThan(story.indexOf('## M3.6 用的文案'));
     const T = JSON.parse(fs.readFileSync('data/text.json', 'utf8')) as { forgeTitle: string; shop: Record<string, string> };
     expect(T.forgeTitle).toBe('铁匠铺');
-    for (const v of [T.forgeTitle, T.shop.noEpic, T.shop.sellAllAsk])
+    // shop.noEpic was M3.6's 史诗不会被一键卖掉。 until M5 put 神器 in it (BACKLOG 128: tested with the M5 words)
+    for (const v of [T.forgeTitle, T.shop.sellAllAsk])
       for (const frag of v.split(/\{[^}]*\}/).map((x) => x.trim()).filter(Boolean)) expect(sec.includes(frag), frag).toBe(true);
   });
   it('the skill bar words and key names are written in docs/STORY.md “M3.6 用的文案”', () => {

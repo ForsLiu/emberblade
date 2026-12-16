@@ -1,0 +1,61 @@
+// 神器 and 史诗 (SPEC M5 3., docs/CLASS.md 套装和专属特效的规则): how many pieces of each set the hero wears, which piece
+// counts work, the worn 史诗's effect, a branch's own pieces, and the one cooldown function sets change. The fight, the
+// skill info, the equipment info and the 修炼场 all read these.
+import { W, save } from './state';
+import { lvFits, wornGear } from './heroStats';
+import { cdOf } from './pace';
+import { trialCd } from './train';
+import { SET_TIERS, type BranchId, type Equip } from './data';
+
+/** Whether piece `q` works for branch `b` (default: the hero's): not a branch's own, or that branch's. */
+export const ownPiece = (q: Equip, b: BranchId | null = save.branch): boolean => q.branch === undefined || q.branch === b;
+/**
+ * Pieces of each set among `gear` (default: what the hero wears) that count: of the hero's level (`lv`) and their branch
+ * (`b`). A piece of another branch, worn since a test-stage 转职, still gives its stats (heroStats) but no set count.
+ */
+export function setCounts(gear: readonly { id: number }[] = wornGear(), lv?: number, b: BranchId | null = save.branch): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const g of gear) { const q = W.D.equipment[g.id]; if (q?.set && lvFits(q, lv) && ownPiece(q, b)) out[q.set] = (out[q.set] ?? 0) + 1; }
+  return out;
+}
+/** The piece count set `id` works at with `n` pieces: the highest of 2, 3, 5 (首饰套 2, 3) not above `n`; 0 below 2. */
+export function tierOf(id: string, n: number): number {
+  const s = W.D.sets[id]; let t = 0; if (!s) return 0;
+  for (const c of SET_TIERS[s.kind]) if (n >= c) t = c;
+  return t;
+}
+/** The working count of set `id` now (0: none). */
+export const setOn = (id: string, counts: Record<string, number> = setCounts()): number => tierOf(id, counts[id] ?? 0);
+/** What set `id` gives now: every working count's bonus up to the highest, merged (a higher count's field wins). */
+export function setBonus(id: string, counts?: Record<string, number>): Record<string, unknown> {
+  const s = W.D.sets[id], on = setOn(id, counts), out: Record<string, unknown> = {}; if (!s || !on) return out;
+  for (const c of SET_TIERS[s.kind]) if (c <= on) Object.assign(out, s.bonus[String(c) as '2']);
+  return out;
+}
+/** state().sets: every set the hero wears a piece of, with the pieces that count (`n`) and the count it works at (`on`). */
+export function setsNow(): Record<string, { n: number; on: number }> {
+  const c = setCounts(), out: Record<string, { n: number; on: number }> = {};
+  for (const [id, n] of Object.entries(c)) out[id] = { n, on: tierOf(id, n) };
+  return out;
+}
+
+/** The worn weapon's 史诗 effect (epics.json id) when it works: its own branch, of the hero's level; else null. */
+export function epicNow(): string | null {
+  const b = save.bag[save.worn.weapon], q = b && W.D.equipment[b.id];
+  return q?.fx && q.slot === 'weapon' && lvFits(q) && ownPiece(q) ? q.fx : null;
+}
+
+/**
+ * Skill `k`'s cooldown `cd` after the sets that change it (a working count's `cd`, on the set whose `skill` is `k`): up
+ * to 1 a multiplier (巡夜者 2 件 ×0.75), above 1 the cooldown in seconds (血誓部 2 件 16). Before the cooldown cut
+ * (pace.cdOf): the fight and the skill info both go through skillCd.
+ */
+export function setCd(k: string, cd: number): number {
+  for (const [id, s] of Object.entries(W.D.sets)) {
+    if (s.skill !== k) continue;
+    const v = setBonus(id).cd; if (typeof v === 'number') cd = v <= 1 ? cd * v : v;
+  }
+  return cd;
+}
+/** The cooldown skill `k` (base `cd` s) goes on when cast: sets, then the 训练场 trial's, then the cooldown cut. */
+export const skillCd = (k: string, cd: number): number => cdOf(setCd(k, cd) * trialCd(k));
