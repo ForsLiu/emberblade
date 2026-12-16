@@ -22,7 +22,7 @@ export function drawSetFloor(cam: number): void {
   }
   for (const b of burstsNow(BURST_LIFE)) {
     const k = b.age / BURST_LIFE; g.globalAlpha = 1 - k; g.strokeStyle = BRASS; g.lineWidth = 2;
-    g.beginPath(); g.ellipse(b.x - cam, b.y, b.r * (0.4 + 0.6 * k), b.r * (0.4 + 0.6 * k), 0, 0, Math.PI * 2); g.stroke(); // as far as it strikes: a round on the floor, depth as wide g.globalAlpha = 1;
+    g.beginPath(); g.ellipse(b.x - cam, b.y, b.r * (0.4 + 0.6 * k), b.r * (0.4 + 0.6 * k), 0, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1; // as far as it strikes: a round on the floor, depth as wide
   }
 }
 
