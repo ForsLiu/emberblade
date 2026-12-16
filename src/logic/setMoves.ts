@@ -1,0 +1,158 @@
+// The 通用防具套 that change a skill's own move (BACKLOG 131, SPEC M5 6. and 套装总表, docs/CLASS.md 剑士的通用防具套):
+// - 巡夜者 (坠星斩): 3 件 the shock waves reach × `waveRange`; 5 件 after the landing, up to `stomp.times` more presses of
+//   the key within `stomp.within` s: a stomp (a new move, 霸体 by data) whose ring grows to `rings[i].r` over `grow` s and
+//   strikes each enemy in it once (× `rings[i].mult`, thrown outward). No mana; the cooldown stays the first one's.
+// - 灰烬 (旋刃): 3 件 its hit box × `box` (both edges and the depth); 5 件 it walks at the hero's walk, and when it ends by
+//   itself a finisher follows (a new move, 霸体 by data): the enemies around are pulled in front (an elite part way, a
+//   boss not at all), then one cut.
+// These are the skill itself (改技能本身的): its key, its stats, 剑域's swords, 统领's 亡灵版本, 饮血 and 连斩心得 as usual;
+// 技能范围 grows them. Cooldowns (2 件) go through sets.ts skillCd. Every number comes from data/sets.json.
+import { fxRandom } from './rng';
+import { inert } from './consts';
+import { W, sfx } from './state';
+import { hitTarget } from './combat';
+import { arcFx, shake } from './fx';
+import { STAR } from './draw';
+import { tierOf } from './afflict';
+import { echoRing } from './commander';
+import { heroSpeeds, rangeK } from './pace';
+import { statusOf } from './status';
+import { skillBonus } from './sets';
+import type { Box, Finish, MoveSpec, Stomp } from './data';
+import type { Hero, Mon } from './types';
+
+/** A move a set added: which one (a stomp and its ring number, or the finisher). */
+export type SetFx = { kind: 'stomp'; i: number } | { kind: 'finish' };
+export type SetMove = MoveSpec & { setFx?: SetFx };
+
+/** 灰烬's ash: ivory and 石墙灰 (docs/ART.md 套装和史诗的特效). */
+const ASH = ['#efe3c8', '#4a4a5a'];
+/** Looks only: the fx stream, so they never change a seeded run. */
+const rnd = (a: number, b: number): number => a + fxRandom() * (b - a);
+
+/** Skill `k`'s 巡夜者 5 件 stomp data while it works, else null. */
+export const stompOf = (k: string | null | undefined): Stomp | null => (k ? (skillBonus(k).stomp as Stomp | undefined) ?? null : null);
+/** Skill `k`'s 灰烬 5 件 finisher data while it works, else null. */
+export const finishOf = (k: string | null | undefined): Finish | null => (k ? (skillBonus(k).finish as Finish | undefined) ?? null : null);
+/** Which set move `d` is (null: the skill's own). */
+export const setFxOf = (d: MoveSpec | null | undefined): SetFx | null => (d as SetMove | null)?.setFx ?? null;
+
+/** The stomp window: the skill it follows, seconds left, presses so far. */
+const N = { k: '', left: 0, n: 0 };
+/** A growing ring: where, its full radius and depth, the hit, who it struck, the skill and cast it counts under. */
+interface Ring { x: number; y: number; r: number; depth: number; age: number; grow: number; mult: number; st: Stomp; hit: Set<Mon>; k: string; cast: number }
+const R: Ring[] = [];
+/** The finisher's pull: its cast, and each enemy pulled (from where, how far: 1 all the way). */
+const P = { cast: -1, to: { x: 0, y: 0 }, cut: false, pulled: [] as { m: Mon; fx: number; fy: number; k: number }[] };
+
+/** A new run, the 修炼场's 一键复位, a branch change: no window, no ring, no pull. */
+export function resetSetMoves(): void { Object.assign(N, { k: '', left: 0, n: 0 }); R.length = 0; Object.assign(P, { cast: -1, cut: false, pulled: [] }); }
+
+/**
+ * Skill `key`'s own move as the sets change it (logic/hero.ts startMove, before 技能范围): 巡夜者 3 件's shock-wave reach,
+ * 灰烬 3 件's box, 灰烬 5 件's walk (the hero's walk at their movement speed). A set's own move is left alone.
+ */
+export function setMove(key: string, d: MoveSpec): MoveSpec {
+  if (setFxOf(d)) return d;
+  const b = skillBonus(key), wr = b.waveRange as number | undefined, bx = b.box as number | undefined, wk = b.walk as number | undefined;
+  if (wr && d.slam?.wave) d = { ...d, slam: { ...d.slam, wave: { ...d.slam.wave, range: d.slam.wave.range * wr } } };
+  if (bx && d.multi) { const m = d.multi.box; d = { ...d, multi: { ...d.multi, box: [m[0] * bx, m[1] * bx, m[2] * bx, m[3], m[4]] as Box } }; }
+  if (wk && d.move) d = { ...d, move: W.D.hero.walk * wk * (1 + heroSpeeds().ms) };
+  return d;
+}
+
+/** The slam of skill `k` landed (logic/hero.ts moveStep): with 巡夜者 5 件 the stomp window opens. */
+export function slamLanded(k: string | null): void {
+  const st = stompOf(k); if (!st || !k) return;
+  Object.assign(N, { k, left: st.within, n: 0 });
+}
+/** Presses of skill `k` that would stomp now: the window is open for it and presses are left. */
+export const stompsLeft = (k: string): number => { const st = stompOf(k); return st && N.k === k && N.left > 0 ? Math.max(0, st.times - N.n) : 0; };
+
+/** Skill `k` pressed: a stomp when its window is open (on the ground); the move to start, else null. No mana, no cooldown. */
+export function followPress(h: Hero, k: string): SetMove | null {
+  const st = stompOf(k); if (!st || h.z > 0 || !stompsLeft(k)) return null;
+  const i = N.n++;
+  return { dur: st.dur, cancel: st.cancel, armor: st.armor ?? undefined, inv: st.inv, setFx: { kind: 'stomp', i } } as SetMove;
+}
+
+/** The move that follows skill `k`'s own when it ends by itself (灰烬 5 件's finisher), else null. */
+export function afterMove(h: Hero): SetMove | null {
+  const k = h.mkey, f = finishOf(k); if (!f || setFxOf(h.move)) return null;
+  return { dur: f.dur, cancel: f.dur, armor: f.armor ?? undefined, inv: f.inv, hits: [{ t: f.pull.time, box: f.box, mult: f.mult, knock: f.knock, stun: f.stun }], setFx: { kind: 'finish' } } as SetMove;
+}
+
+/** Enemies a set move can strike or pull: living, fighting, not invincible (props are struck by the ring as by a slam). */
+const fighting = (m: Mon): boolean => !m.dead && !m.remove && !inert(m.kind) && m.state !== 'spawn' && statusOf(m) !== 'inv';
+/** How far toward the hero `m` is pulled: a mob all the way, an elite × `elite`, a boss × `boss` (a 修炼场 post by its size; the trial post not at all). */
+function pullK(m: Mon, f: Finish): number { if (m.kind === 'dummy') return 0; const t = tierOf(m); return t === 'boss' ? f.pull.boss : t === 'elite' ? f.pull.elite : 1; }
+
+/** Per step of a set move `t` s in (logic/hero.ts moveStep): the stomp's ring, the finisher's pull; 灰烬's ash under 旋刃. */
+export function setMoveStep(h: Hero, t: number): void {
+  const fx = setFxOf(h.move), k = h.mkey;
+  if (!fx) { if (k && finishOf(k) && h.move?.multi && fxRandom() < 0.6) ashDot(h.x + rnd(-10, 10), h.y + rnd(-3, 3), 0); return; }
+  if (fx.kind === 'stomp') { const st = stompOf(k); if (st && !h.slammed && t >= st.at) { h.slammed = true; ring(h, st, fx.i); } return; }
+  const f = finishOf(k); if (!f) return;
+  const big = rangeK(k);
+  if (P.cast !== h.cast) {
+    Object.assign(P, { cast: h.cast, cut: false, to: { x: h.x + h.face * f.pull.to, y: h.y } });
+    P.pulled = W.ents.filter((m) => fighting(m) && Math.abs(m.x - h.x) <= f.pull.range * big && Math.abs(m.y - h.y) <= f.pull.depth * big).map((m) => ({ m, fx: m.x, fy: m.y, k: pullK(m, f) }));
+    for (let i = 0; i < 14; i++) { const a = rnd(0, Math.PI * 2), r = f.pull.range * big; ashDot(h.x + Math.cos(a) * r, h.y + Math.sin(a) * f.pull.depth * big, 0, h); }
+    sfx('skill');
+  }
+  const e = Math.min(1, t / f.pull.time), ease = 1 - (1 - e) * (1 - e);
+  for (const p of P.pulled) if (!p.m.dead && p.k > 0 && e <= 1 && !P.cut) { p.m.x = p.fx + (P.to.x - p.fx) * p.k * ease; p.m.y = p.fy + (P.to.y - p.fy) * p.k * ease; p.m.vx = 0; p.m.vy = 0; }
+  if (!P.cut && t >= f.pull.time) { P.cut = true; arcFx(h.x + h.face * 6, h.y, h.z + 22, h.face, (f.box[1] - f.box[0]) * 0.6 * big, -2.3, 1.3, '#efe3c8', 0.22, 7); shake(4); sfx('heavy'); }
+}
+
+/** One fleck of ash (looks only); `to`: it curls in toward the hero. */
+function ashDot(x: number, y: number, z: number, to?: Hero): void {
+  const vx = to ? (to.x - x) * 4 : rnd(-12, 12);
+  W.parts.push({ t: 'spark', x, y, z: z + rnd(0, 4), vx, vy: 0, vz: rnd(8, 24), life: to ? 0.25 : 0.45, max: 0.45, size: 2, col: ASH[fxRandom() < 0.6 ? 0 : 1], g: 40 });
+}
+
+/** The stomp's ring `i` from where the hero stands (grows with 技能范围); 统领 answers with his own. */
+function ring(h: Hero, st: Stomp, i: number): void {
+  const big = rangeK(h.mkey), rg = st.rings[Math.min(i, st.rings.length - 1)], r = rg.r * big, k = h.mkey ?? '';
+  R.push({ x: h.x, y: h.y, r, depth: r * st.depth, age: 0, grow: st.grow, mult: rg.mult, st, hit: new Set(), k, cast: h.cast });
+  W.parts.push({ t: 'ringfx', x: h.x, y: h.y, z: 0, r: 6, vr: (r - 6) / st.grow, life: st.grow, max: st.grow, col: STAR });
+  shake(5); sfx('slam');
+  echoRing(h, k, r, st.depth, ringHit(st, rg.mult));
+}
+/** A ring's hit: thrown outward (the knock goes away from the centre), lifted, staggered. */
+export const ringHit = (st: Stomp, mult: number): { mult: number; knock: number; lift: number; stun: number } => ({ mult, knock: st.knock, lift: st.lift, stun: st.stun });
+/** Whether (x, y) is inside an ellipse of radius `r` and depth `d` around (cx, cy). */
+export const inRing = (cx: number, cy: number, r: number, d: number, x: number, y: number): boolean => ((x - cx) / r) ** 2 + ((y - cy) / d) ** 2 <= 1 + 1e-9;
+
+/** Each step: the rings grow and strike each enemy they reach once; a ring at its full size scatters into stardust. */
+export function setTick(dt: number): void {
+  if (N.left > 0) N.left = Math.max(0, N.left - dt);
+  const h = W.hero; if (!h) { R.length = 0; return; }
+  for (const q of R.slice()) {
+    q.age += dt;
+    const r = q.r * Math.min(1, q.age / q.grow), d = q.depth * Math.min(1, q.age / q.grow);
+    for (const m of W.ents) if (!q.hit.has(m) && (m.kind === 'prop' || fighting(m)) && m.z < 30 && r > 0 && inRing(q.x, q.y, r, d, m.x, m.y) && hitTarget(h, m, ringHit(q.st, q.mult), q.x, q.k, q.cast)) q.hit.add(m);
+    if (q.age >= q.grow - 1e-9) {
+      R.splice(R.indexOf(q), 1);
+      for (let i = 0; i < 18; i++) { const a = (i / 18) * Math.PI * 2; W.parts.push({ t: 'spark', x: q.x + Math.cos(a) * q.r, y: q.y + Math.sin(a) * q.depth, z: 2, vx: Math.cos(a) * 20, vy: 0, vz: rnd(20, 50), life: 0.4, max: 0.4, size: 2, col: STAR, g: 60 }); }
+    }
+  }
+}
+/** What the tests and the hitbox overlay read: the rings growing now (centre, radius and depth so far). */
+export const ringsNow = (): { x: number; y: number; r: number; depth: number }[] => R.map((q) => ({ x: q.x, y: q.y, r: q.r * Math.min(1, q.age / q.grow), depth: q.depth * Math.min(1, q.age / q.grow) }));
+
+/** The bots (SPEC M5 11.): with 巡夜者 5 件, after the landing they press the key again `bot.presses` times. */
+export function stompPick(h: Hero): string | null {
+  const k = N.k, st = stompOf(k); if (!st || h.z > 0 || !stompsLeft(k)) return null;
+  return N.n < st.bot.presses ? k : null;
+}
+
+/** The damage parts the sets add to skill `k`'s info now (docs/STORY.md M5 技能信息): each stomp's ring, the finisher's cut. */
+export function setParts(k: string): ['ring1' | 'ring2' | 'finish', number][] {
+  const st = stompOf(k), f = finishOf(k), out: ['ring1' | 'ring2' | 'finish', number][] = [];
+  if (st) st.rings.slice(0, st.times).forEach((r, i) => out.push([i ? 'ring2' : 'ring1', r.mult]));
+  if (f) out.push(['finish', f.mult]);
+  return out;
+}
+/** The finisher's pull now (tests): each enemy pulled and how far toward the spot (1 all the way). */
+export const pulledNow = (): { m: Mon; k: number }[] => P.pulled.map((p) => ({ m: p.m, k: p.k }));

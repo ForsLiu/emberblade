@@ -10,6 +10,7 @@ import { breakable } from './combat';
 import { bossOf } from './rooms';
 import { branchPick, rangedPick, randomSkills, storePick } from './branchBot';
 import { staffOnFloor, staffSpeaking } from './staff';
+import { stompPick } from './setMoves';
 
 export const bot = {
   on: false,
@@ -78,6 +79,7 @@ export function botStep(): void {
   // `frees` move as long as 处刑斩's, so 大工头's 冲压 and the chapter 1 balance stay as they were)
   if (t.kind === 'boss' && breakable(t) && !mustBreak(t) && captiveWaits() && Object.values(bossOf(t).attacks).some((A) => A.frees && A.safeBack)) { inp.held.atk = false; return; }
   // a branch skill by its branch's rules (SPEC M3 10.), otherwise now and then a random learned one (BACKLOG 24)
+  const sp = stompPick(h); if (sp) { press(sp as Action); return; } // 巡夜者 5 件's stomps (BACKLOG 131)
   const bk = branchPick(h); if (bk) { press(bk); return; }
   if (random() < bot.skillRate) { const ks = randomSkills(); if (ks.length) press(ks[Math.floor(random() * ks.length)] as Action); }
 }

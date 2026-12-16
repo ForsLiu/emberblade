@@ -15,6 +15,7 @@ import { drawCharge } from './draw';
 import { drawGuard } from './guard';
 import { drawEpicBlade } from './epicBlade';
 import { epicHeld } from '../logic/sets';
+import { setFxOf } from '../logic/setMoves';
 
 interface Pose { lean: number; bob: number; crouch: number; legA: number; legB: number; arm: number; rot: number; spin: boolean; speed: number; ball?: boolean }
 /** Sword arm angle [wind-up, follow-through] per move (剑圣's 拔刀术 a level thrust through the dash, 裂空波 a high wind-up brought down as the wave goes, BACKLOG 48). */
@@ -29,7 +30,8 @@ function heroPose(h: Hero): Pose {
   else if (s === 'jump') { p.legA = 3; p.legB = -2; p.crouch = -1; p.arm = h.vz > 0 ? -0.5 : 0.5; }
   else if (s === 'move' && h.move) {
     const d = h.move, k = h.mkey, tt = h.mt;
-    const sw = SW[k as string] || [0.9, 0.9];
+    const fin = setFxOf(d)?.kind === 'finish'; // 灰烬 5 件's finisher (BACKLOG 131): one cut, not a turn
+    const sw = SW[fin ? 'atk3' : (k as string)] || [0.9, 0.9];
     const ht = (k ? wheelTurnT(h) : null) ?? (d.hits && d.hits[0] ? d.hits[0].t : d.wave ? d.wave.t : 0.1); // 轮斩: each turn swings anew (BACKLOG 96)
     if (k === 'meteor') { p.arm = h.slammed ? sw[1] : sw[0]; p.crouch = h.slammed ? 3 : 0; }
     else { const u = clamp((tt - (ht - 0.05)) / 0.09, 0, 1); p.arm = sw[0] + (sw[1] - sw[0]) * u; }
@@ -37,7 +39,7 @@ function heroPose(h: Hero): Pose {
     if (k === 'atk3' && tt > ht && tt < ht + 0.2) p.crouch = 2;
     if (k === 'back') { p.legA = -3; p.legB = 3; }
     if (k === 'air') { p.legA = 3; p.legB = -2; }
-    if (k === 'spin') p.spin = true;
+    if (k === 'spin' && !fin) p.spin = true;
     if (k === 'flurry') p.arm = 0.9 + Math.sin(tt * 45) * 1.5; // 流光连斩: the sword flashing back and forth (BACKLOG 96)
     // 前滚翻 (BACKLOG 75): tucked into a ball, one full forward turn over the move
     if (k === 'roll') { p.ball = true; p.rot = clamp(tt / d.dur, 0, 1) * Math.PI * 2; p.lean = 4; p.legA = 4; p.legB = 4; p.arm = 1.3; }

@@ -1,7 +1,7 @@
 {
   "nightwatch":  { "name": "巡夜者", "kind": "armor", "lv": 5,  "skill": "meteor", "mark": "#e8551f",
     "bonus": { "2": { "cd": 0.75 }, "3": { "waveRange": 1.5 },
-               "5": { "extra": { "window": 0.8, "times": 2, "dur": 0.3, "cancel": 0.24, "armor": [0, 0.3], "inv": null,
+               "5": { "stomp": { "within": 0.8, "times": 2, "dur": 0.3, "cancel": 0.24, "armor": [0, 0.3], "inv": null, "at": 0.08, "bot": { "presses": 2 },
                                  "rings": [{ "r": 110, "mult": 2.0 }, { "r": 150, "mult": 2.6 }], "grow": 0.2, "depth": 0.35, "knock": 120, "lift": 180, "stun": 0.5 } } } },
   "ash":         { "name": "灰烬", "kind": "armor", "lv": 10, "skill": "spin", "mark": "#4a4a5a",
     "bonus": { "2": { "cd": 0.8 }, "3": { "box": 1.25 },

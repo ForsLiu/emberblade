@@ -32,6 +32,12 @@ export function setBonus(id: string, counts?: Record<string, number>): Record<st
   for (const c of SET_TIERS[s.kind]) if (c <= on) Object.assign(out, s.bonus[String(c) as '2']);
   return out;
 }
+/** What the sets that change skill `k` give now (the sets whose `skill` is `k`, merged): BACKLOG 131–137 read their fields here. */
+export function skillBonus(k: string, counts?: Record<string, number>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [id, s] of Object.entries(W.D.sets)) if (s.skill === k) Object.assign(out, setBonus(id, counts));
+  return out;
+}
 /** state().sets: every set the hero wears a piece of, with the pieces that count (`n`) and the count it works at (`on`). */
 export function setsNow(): Record<string, { n: number; on: number }> {
   const c = setCounts(), out: Record<string, { n: number; on: number }> = {};
