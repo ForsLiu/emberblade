@@ -39,15 +39,25 @@ test('d: 修炼场 — the ten 史诗 in the hero\'s hand; 剑圣\'s 太刀 and 
     const fx = await page.evaluate((n) => window.__game.D.equipment.find((q: { name: string }) => q.name === n).fx as string, name);
     await closeUp(page, `${SHOTS}/d_130_hand_${fx}.png`);
   }
-  // 剑圣: the 太刀 with 千刃, the 光剑 with 剑匣 (the weapon's own shape, the 史诗's blade colour and light)
-  for (const [name, w] of [['千刃', 'tachi'], ['剑匣', 'light']] as const) {
+  // 剑圣: the 太刀 and the 光剑 with his own 千刃 and 剑匣 (ivory blades), and with 流星雨 (deep indigo) and 饮血者 (wine red, worn
+  // by 剑圣 for its look only) so the blade colour plainly changes (the weapon's own shape, the 史诗's blade colour and light)
+  for (const [name, w] of [['千刃', 'tachi'], ['剑匣', 'light'], ['流星雨', 'tachi'], ['饮血者', 'light']] as const) {
     await wear(name, 'saint');
     await page.evaluate((x) => { window.__game.swap(x); }, w);
     expect((await page.evaluate(() => window.__game.state())).weapon).toBe(w);
     await page.waitForTimeout(150);
     await page.evaluate(() => { window.__game.game.frozen = true; });
-    await closeUp(page, `${SHOTS}/d_130_hand_saint_${w}.png`);
+    await closeUp(page, `${SHOTS}/d_130_hand_saint_${w}_${name}.png`);
   }
+  // a 神器 on the floor: its thin pink pillar once landed (SPEC M5 验收)
+  await page.evaluate(() => {
+    const G = window.__game; G.game.frozen = false; G.hero.x = 200;
+    const id = G.D.equipment.findIndex((q: { tier: number; branch?: string }) => q.tier === 3 && !q.branch);
+    G.items.push({ isItem: true, k: 'eq', v: id, x: 420, y: G.hero.y, z: 20, vx: 0, vy: 0, vz: 0, t: 0, w: 6, batch: 1 });
+  });
+  await expect.poll(async () => (await page.evaluate(() => window.__game.state().pillars)).map((p: { tier: number }) => p.tier)).toEqual([3]);
+  await page.evaluate(() => { window.__game.game.frozen = true; });
+  await page.screenshot({ path: `${SHOTS}/d_130_set_pillar.png` });
   await page.evaluate(() => { window.__game.game.frozen = false; });
   expect(errors).toEqual([]);
   await ctx.close();

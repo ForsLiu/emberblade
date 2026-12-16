@@ -101,7 +101,7 @@ export function updateItems(dt: number): void {
   const hero = W.hero;
   for (const it of W.items) {
     it.t += dt;
-    const ready = it.shown || !it.batch; // a 史诗 or 神器: landed on an earlier step (BACKLOG 130)
+    const ready = it.shown || it.batch === undefined; // a 史诗 or 神器: landed on an earlier step (BACKLOG 130)
     if (it.z > 0 || it.vz > 0) { it.vz -= G * dt; it.z += it.vz * dt; it.x += it.vx * dt; if (it.z <= 0) { it.z = 0; landed(it); if (it.vz < -80) { it.vz = -it.vz * 0.35; it.z = 0.01; } else it.vz = 0; it.vx *= 0.5; } }
     it.x = clamp(it.x, 14, ROOM.w - 14);
     if (!hero || hero.dead || it.t < 0.35) continue;

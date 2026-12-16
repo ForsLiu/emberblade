@@ -37,10 +37,10 @@ const LOOKS: Record<string, (t: number, swing: boolean) => void> = {
   orbit: (t) => {
     hilt(GRIP, GOLD); blade(29, 3, EPIC_LOOK.orbit.blade, '#ffffff');
     g.strokeStyle = STAR_G; g.lineWidth = 1;
-    for (let i = 0; i < 3; i++) { const x = 17 + i * 8, rx = 0.8 + 1.2 * Math.abs(Math.sin(t * 3 + i * 2.1)); g.beginPath(); g.ellipse(x, 0, rx, 4, 0, 0, Math.PI * 2); g.stroke(); }
+    for (let i = 0; i < 3; i++) { const x = 16 + i * 8, rx = 1 + 1.5 * Math.abs(Math.sin(t * 3 + i * 2.1)), dy = Math.sin(t * 2 + i * 2) * 0.8; g.beginPath(); g.ellipse(x, dy, rx, 5.5, 0, 0, Math.PI * 2); g.stroke(); } // floating clear of the blade
   },
   // near black, no shine at all, a wine-red grip (its one flash comes with 破绽's own effect)
-  flaw: () => { hilt(WINE, '#2a3050'); blade(28, 5, EPIC_LOOK.flaw.blade, EPIC_LOOK.flaw.blade); },
+  flaw: () => { px(-2, -2, 10, 4, WINE); px(-2, -2, 10, 1, '#8a2a3a'); px(7, -2, 3, 4, SKIN); px(9, -4, 2, 8, '#2a3050'); blade(28, 5, EPIC_LOOK.flaw.blade, EPIC_LOOK.flaw.blade); },
   // wine red, a blood groove where the blood runs slowly down
   bloodDrinker: (t) => {
     hilt(GRIP, GOLD); blade(28, 5, EPIC_LOOK.bloodDrinker.blade, '#8a2a3a'); px(12, 0, 25, 1, '#4a0f1a');
@@ -67,13 +67,14 @@ const LOOKS: Record<string, (t: number, swing: boolean) => void> = {
   // many thin ivory blades laid one over another with dark-gold rivets; they fan apart as it swings and close again
   thousand: (_t, swing) => {
     hilt(GRIP, GOLD);
-    for (let i = 0; i < 4; i++) { g.save(); g.rotate((i - 1.5) * (swing ? 0.07 : 0.012)); px(11, -2.5 + i * 1.25, 28 - i, 1.5, i % 2 ? '#d8ccb0' : IVORY); g.restore(); }
-    for (const x of [15, 23, 31]) px(x, -0.5, 1, 1, GOLD);
+    // four thin blades, each a little shorter, with a dark seam between them and stepped points
+    for (let i = 0; i < 4; i++) { g.save(); g.rotate((i - 1.5) * (swing ? 0.08 : 0.02)); const len = 30 - i * 3; px(11, -3 + i * 1.6, len, 1.3, i % 2 ? '#d8ccb0' : IVORY); px(11 + len, -3 + i * 1.6, 2, 1, '#ffffff'); px(11, -1.7 + i * 1.6, len, 0.4, '#5a5048'); g.restore(); }
+    for (const x of [14, 21, 28]) px(x, -1, 2, 2, GOLD);
   },
   // a thick box of a blade, dark-gold trim, a slit along its side with the white-gold point of a second blade in it
   swordCase: () => {
-    hilt(GRIP, GOLD); px(11, -3.5, 27, 7, IVORY); px(11, -3.5, 27, 1, GOLD); px(11, 2.5, 27, 1, GOLD); px(38, -3.5, 1, 7, GOLD);
-    px(15, 0, 20, 1, '#2a2430'); px(31, 0, 4, 1, STAR_W);
+    hilt(GRIP, GOLD); px(11, -4, 28, 8, GOLD); px(12, -3, 26, 6, IVORY); // the box with its dark-gold trim
+    px(14, -1, 22, 2, '#2a2430'); px(27, -1, 9, 2, STAR_W); px(35, -0.5, 2, 1, '#ffffff'); // the slit, the hidden blade's point in it
   },
 };
 

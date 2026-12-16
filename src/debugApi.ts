@@ -193,9 +193,9 @@ export function installDebugApi(win: { __game?: unknown }): void {
     /** Tests (SPEC M5 2.): picks the select screen's 难度 tab `id` (kept in the save; redraws the screen when it is up). */
     diff(id: DiffId): DiffId { if (!DIFF_IDS.includes(id)) throw new Error('diff: normal, adventure or king'); setDiffTab(id); return save.diff.cur; },
     /** Tests (SPEC M5 4.): sets the 史诗保底 counts given (`{ king: 3 }`), saves, returns all three. */
+    pity(p: Partial<PitySave>): PitySave { const out = setPity(p); writeSave(); return out; },
     /** Tests (BACKLOG 130): the next 史诗 to land freezes the game on that step (game.frozen; once). */
     holdEpic(): void { holdEpic.on = true; },
-    pity(p: Partial<PitySave>): PitySave { const out = setPity(p); writeSave(); return out; },
     /** Debug: steps out into the gate scene 「请帖」 (BACKLOG 37) with the current save. */
     gate(): void { sceneAct('gate'); },
     /** Debug: walks into the 训练场 (BACKLOG 49) with the current save (needs 灰烬林 cleared and no branch, else 落星镇). */
