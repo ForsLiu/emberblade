@@ -46,7 +46,8 @@ for (const [name, vp, tap] of [['d', VIEWPORTS.desktop, false], ['p', VIEWPORTS.
     for (const i of [0, 1]) {
       await pressSkill(page, 'meteor', tap);
       await expect.poll(async () => (await setFx(page))?.i, { timeout: 2000, intervals: [10] }).toBe(i);
-      await page.waitForTimeout(90);
+      // the ring starts 0.08 s into the stomp and grows for 0.2 s: freeze once it is well out (by game time, not a guess)
+      await expect.poll(() => page.evaluate(() => { const h = window.__game.hero; if (h.mt >= 0.2) window.__game.game.frozen = true; return h.mt >= 0.2 || !h.move?.setFx; }), { timeout: 2000, intervals: [5] }).toBe(true);
       await freeze(page, true);
       await page.screenshot({ path: `${SHOTS}/${name}_131_ring${i + 1}.png` });
       await freeze(page, false);

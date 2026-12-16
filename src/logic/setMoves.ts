@@ -25,8 +25,8 @@ import type { Hero, Mon } from './types';
 export type SetFx = { kind: 'stomp'; i: number } | { kind: 'finish' };
 export type SetMove = MoveSpec & { setFx?: SetFx };
 
-/** 灰烬's ash: ivory and 石墙灰 (docs/ART.md 套装和史诗的特效). */
-const ASH = ['#efe3c8', '#4a4a5a'];
+/** 灰烬's ash: ivory and a light 石墙灰 (docs/ART.md 套装和史诗的特效; the dark grey vanished on the floor, playtest 131). */
+const ASH = ['#efe3c8', '#b9b6b0'];
 /** Looks only: the fx stream, so they never change a seeded run. */
 const rnd = (a: number, b: number): number => a + fxRandom() * (b - a);
 
@@ -43,10 +43,12 @@ const N = { k: '', left: 0, n: 0 };
 interface Ring { x: number; y: number; r: number; depth: number; age: number; grow: number; mult: number; st: Stomp; hit: Set<Mon>; k: string; cast: number }
 const R: Ring[] = [];
 /** The finisher's pull: its cast, and each enemy pulled (from where, how far: 1 all the way). */
-const P = { cast: -1, to: { x: 0, y: 0 }, cut: false, pulled: [] as { m: Mon; fx: number; fy: number; k: number }[] };
+const P = { cast: -1, to: { x: 0, y: 0 }, cut: false, pulled: [] as { m: Mon; fx: number; fy: number; k: number }[], spots: [] as number[] };
+/** How far off the row a pulled enemy may land (px, looks: well inside the cut's depth). */
+const SPREAD = 6;
 
 /** A new run, the 修炼场's 一键复位, a branch change: no window, no ring, no pull. */
-export function resetSetMoves(): void { Object.assign(N, { k: '', left: 0, n: 0 }); R.length = 0; Object.assign(P, { cast: -1, cut: false, pulled: [] }); }
+export function resetSetMoves(): void { Object.assign(N, { k: '', left: 0, n: 0 }); R.length = 0; Object.assign(P, { cast: -1, cut: false, pulled: [], spots: [] }); }
 
 /**
  * Skill `key`'s own move as the sets change it (logic/hero.ts startMove, before 技能范围): 巡夜者 3 件's shock-wave reach,
@@ -90,33 +92,34 @@ function pullK(m: Mon, f: Finish): number { if (m.kind === 'dummy') return 0; co
 /** Per step of a set move `t` s in (logic/hero.ts moveStep): the stomp's ring, the finisher's pull; 灰烬's ash under 旋刃. */
 export function setMoveStep(h: Hero, t: number): void {
   const fx = setFxOf(h.move), k = h.mkey;
-  if (!fx) { if (k && finishOf(k) && h.move?.multi && fxRandom() < 0.6) ashDot(h.x + rnd(-10, 10), h.y + rnd(-3, 3), 0); return; }
+  if (!fx) { if (k && finishOf(k) && h.move?.multi) for (let i = 0; i < 2; i++) ashDot(h.x + rnd(-12, 12), h.y + rnd(-4, 4), 0); return; }
   if (fx.kind === 'stomp') { const st = stompOf(k); if (st && !h.slammed && t >= st.at) { h.slammed = true; ring(h, st, fx.i); } return; }
   const f = finishOf(k); if (!f) return;
   const big = rangeK(k);
   if (P.cast !== h.cast) {
     Object.assign(P, { cast: h.cast, cut: false, to: { x: h.x + h.face * f.pull.to, y: h.y } });
     P.pulled = W.ents.filter((m) => fighting(m) && Math.abs(m.x - h.x) <= f.pull.range * big && Math.abs(m.y - h.y) <= f.pull.depth * big).map((m) => ({ m, fx: m.x, fy: m.y, k: pullK(m, f) }));
-    for (let i = 0; i < 14; i++) { const a = rnd(0, Math.PI * 2), r = f.pull.range * big; ashDot(h.x + Math.cos(a) * r, h.y + Math.sin(a) * f.pull.depth * big, 0, h); }
+    // each one lands a little off the others on the depth axis (not one heap on one spot, playtest 131), by where it came from
+    P.spots = P.pulled.map((p) => P.to.y + Math.sign(p.fy - h.y) * Math.min(SPREAD, Math.abs(p.fy - h.y)));
+    for (let i = 0; i < 28; i++) { const a = rnd(0, Math.PI * 2), r = f.pull.range * big; ashDot(h.x + Math.cos(a) * r, h.y + Math.sin(a) * f.pull.depth * big, 0, h); }
     sfx('skill');
   }
   const e = Math.min(1, t / f.pull.time), ease = 1 - (1 - e) * (1 - e);
-  for (const p of P.pulled) if (!p.m.dead && p.k > 0 && e <= 1 && !P.cut) { p.m.x = p.fx + (P.to.x - p.fx) * p.k * ease; p.m.y = p.fy + (P.to.y - p.fy) * p.k * ease; p.m.vx = 0; p.m.vy = 0; }
+  P.pulled.forEach((p, i) => { if (p.m.dead || p.k <= 0 || P.cut) return; p.m.x = p.fx + (P.to.x - p.fx) * p.k * ease; p.m.y = p.fy + ((P.spots[i] ?? P.to.y) - p.fy) * p.k * ease; p.m.vx = 0; p.m.vy = 0; });
   if (!P.cut && t >= f.pull.time) { P.cut = true; arcFx(h.x + h.face * 6, h.y, h.z + 22, h.face, (f.box[1] - f.box[0]) * 0.6 * big, -2.3, 1.3, '#efe3c8', 0.22, 7); shake(4); sfx('heavy'); }
 }
 
 /** One fleck of ash (looks only); `to`: it curls in toward the hero. */
 function ashDot(x: number, y: number, z: number, to?: Hero): void {
   const vx = to ? (to.x - x) * 4 : rnd(-12, 12);
-  W.parts.push({ t: 'spark', x, y, z: z + rnd(0, 4), vx, vy: 0, vz: rnd(8, 24), life: to ? 0.25 : 0.45, max: 0.45, size: 2, col: ASH[fxRandom() < 0.6 ? 0 : 1], g: 40 });
+  W.parts.push({ t: 'spark', x, y, z: z + rnd(0, 4), vx, vy: 0, vz: rnd(8, 24), life: to ? 0.25 : 0.9, max: 0.9, size: 3, col: ASH[fxRandom() < 0.6 ? 0 : 1], g: 30 });
 }
 
 /** The stomp's ring `i` from where the hero stands (grows with 技能范围); 统领 answers with his own. */
 function ring(h: Hero, st: Stomp, i: number): void {
   const big = rangeK(h.mkey), rg = st.rings[Math.min(i, st.rings.length - 1)], r = rg.r * big, k = h.mkey ?? '';
   R.push({ x: h.x, y: h.y, r, depth: r * st.depth, age: 0, grow: st.grow, mult: rg.mult, st, hit: new Set(), k, cast: h.cast });
-  // a doubled edge, a step brighter than 坠星斩's own shock wave (docs/ART.md)
-  for (const [r0, c] of [[6, STAR], [2, '#ffe9b0']] as const) W.parts.push({ t: 'ringfx', x: h.x, y: h.y, z: 0, r: r0, vr: (r - 6) / st.grow, life: st.grow + 0.08, max: st.grow + 0.08, col: c });
+  // drawn by render/scene.ts from ringsNow() (solid while it grows); it scatters into stardust at its full size
   shake(5); sfx('slam');
   echoRing(h, k, r, st.depth, ringHit(st, rg.mult));
 }
