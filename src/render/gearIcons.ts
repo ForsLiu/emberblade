@@ -62,15 +62,47 @@ const ICONS: Record<Slot, (gem: string) => void> = {
 };
 
 /** Draws a piece's icon on `ctx` (cleared first): grade border (`tier` < 0: an empty slot, only a thin 暗金 frame), the slot picture, a lock. */
-export function drawGearIcon(ctx: CanvasRenderingContext2D, slot: Slot, tier: number, opts: { ring?: string; lock?: boolean } = {}): void {
+/**
+ * 史诗 weapons (docs/ART.md 神器（套装的件）, 剑士的史诗武器): its own card shrunk to 12×12, the same diagonal greatsword with
+ * the blade colour, the crossguard and one feature of the card (`hi`: a few pixels along the blade, `ring`: the 回旋's rings).
+ */
+const STAR_W = '#fff6d8', STAR_G = '#ffd36b', WINE = '#6e1a2a', BLOOD = '#b3202a', GHOST = '#bcd7ff', NIGHT = '#1c2034';
+const EPIC: Record<string, { blade: string; edge: string; guard: string; hi?: string; ring?: string }> = {
+  meteorRain: { blade: INDIGO, edge: '#3a4470', guard: STAR_W, hi: STAR_G },
+  thunder: { blade: STONE, edge: IVORY, guard: GOLD, hi: STAR_W },
+  orbit: { blade: IVORY, edge: '#d8ccb0', guard: GOLD, ring: STAR_G },
+  flaw: { blade: NIGHT, edge: '#2a3050', guard: WINE },
+  bloodDrinker: { blade: WINE, edge: BLOOD, guard: GOLD, hi: BLOOD },
+  hungryWolf: { blade: STONE, edge: IVORY, guard: IVORY, hi: '#9a9aa8' },
+  requiemBlade: { blade: INDIGO, edge: '#3a4470', guard: GOLD, hi: GHOST },
+  sleepless: { blade: STONE, edge: '#6a6a7a', guard: GHOST, hi: WOOD },
+  thousand: { blade: IVORY, edge: '#d8ccb0', guard: GOLD, hi: GOLD },
+  swordCase: { blade: IVORY, edge: GOLD, guard: GOLD, hi: STAR_W },
+};
+function epicIcon(fx: string): boolean {
+  const L = EPIC[fx]; if (!L) return false;
+  for (let k = 0; k < 7; k++) { px(4 + k, 6 - k, 2, 2, INK); px(4 + k, 6 - k, 1, 1, L.blade); px(5 + k, 6 - k, 1, 1, L.edge); }
+  if (L.hi) { px(6, 4, 1, 1, L.hi); px(8, 2, 1, 1, L.hi); px(10, 0, 1, 1, L.hi); }
+  if (L.ring) { px(5, 3, 1, 1, L.ring); px(7, 5, 1, 1, L.ring); px(8, 1, 1, 1, L.ring); px(10, 3, 1, 1, L.ring); }
+  px(2, 6, 1, 1, INK); px(3, 5, 1, 1, L.guard); px(4, 8, 1, 1, L.guard); px(5, 9, 1, 1, INK); px(2, 5, 1, 1, L.guard); px(5, 8, 1, 1, L.guard);
+  px(1, 9, 2, 2, INK); px(2, 8, 1, 1, WOOD); px(1, 10, 1, 1, WOOD); px(3, 7, 1, 1, WOOD);
+  return true;
+}
+/** Extras on a piece's icon (M5): `mark` the set's colour (a 3×3 square bottom left; `hollow` for an accessory set), `dot` the branch colour (2×2 top right), `fx` a 史诗's look. */
+export interface IconOpts { ring?: string; lock?: boolean; mark?: string; hollow?: boolean; dot?: string; fx?: string }
+export function drawGearIcon(ctx: CanvasRenderingContext2D, slot: Slot, tier: number, opts: IconOpts = {}): void {
   ctx.clearRect(0, 0, ICON, ICON);
   drawTo(ctx, () => {
     const edge = tier < 0 ? GOLD : TIER_COL[tier] ?? TIER_COL[0];
     px(0, 0, ICON, 1, edge); px(0, ICON - 1, ICON, 1, edge); px(0, 0, 1, ICON, edge); px(ICON - 1, 0, 1, ICON, edge);
     if (tier < 0) return;
     px(1, 1, 12, 12, '#1a1422');
-    ctx.save(); ctx.translate(1, 1); ICONS[slot](GEM[opts.ring ?? ''] ?? IVORY); ctx.restore();
+    ctx.save(); ctx.translate(1, 1); if (!(opts.fx && epicIcon(opts.fx))) ICONS[slot](GEM[opts.ring ?? ''] ?? IVORY); ctx.restore();
     if (opts.lock) { px(1, 3, 4, 3, GOLD); px(1, 1, 1, 2, GOLD); px(4, 1, 1, 2, GOLD); px(2, 1, 2, 1, GOLD); px(2, 4, 2, 1, INK); }
+    // 灰烬's mark gets one ivory ash pixel (ART: 石墙灰加 1 像素象牙白的灰点)
+    // 防具套: a solid square; 首饰套: a hollow ring (3×3 less the middle, ART 神器)
+    if (opts.mark) { px(1, 10, 3, 3, opts.mark); if (opts.hollow) px(2, 11, 1, 1, '#1a1422'); else if (opts.mark.toLowerCase() === STONE) px(2, 11, 1, 1, IVORY); }
+    if (opts.dot) px(11, 1, 2, 2, opts.dot);
   });
 }
 

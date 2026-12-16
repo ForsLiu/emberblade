@@ -2,7 +2,7 @@
 import { z } from 'zod';
 import { MON_KINDS } from './consts';
 import { num, opt, prob, Box, HitSpec, MeleeHit, WaveSpec, SlamSpec, MoveSpec, WAYS } from './schemaBase';
-import { SLOTS, STAT_KEYS, ItemLv, Equip, EquipDrop } from './gearSchema';
+import { SLOTS, STAT_KEYS, ItemLv, Equip, EquipDrop, SetData, EpicData, gearChecks } from './gearSchema';
 import { BRANCH_IDS, WEAPONS, Branch, Weapon } from './branchSchema';
 import { Skill, SkillBar, Circles, SCHOOLS, skillChecks } from './skillSchema';
 import { TownData } from './townSchema';
@@ -229,7 +229,10 @@ export const GameDataSchema = z.object({
   growth: GrowthData,
   view: ViewData,
   difficulty: DifficultyData,
+  sets: z.record(z.string(), SetData),
+  epics: z.record(z.string(), EpicData),
 }).superRefine((d, ctx) => {
+  gearChecks(d, ctx); // 神器 and 史诗 name sets and effects that exist (BACKLOG 128)
   skillChecks(d, ctx); // star cores and the skill bar name skills that exist (BACKLOG 83)
   // Each dungeon names a boss that exists
   d.dungeons.forEach((g, i) => {
@@ -255,7 +258,7 @@ export const GameDataSchema = z.object({
   }));
 });
 
-export { SLOTS, MAIN_STATS, STAT_KEYS, RING_STATS } from './gearSchema';
+export { SLOTS, MAIN_STATS, STAT_KEYS, RING_STATS, SET_SLOTS, SET_TIERS } from './gearSchema';
 export type Box = z.infer<typeof Box>;
 export type HitSpec = z.infer<typeof HitSpec>;
 export type AttackData = z.infer<typeof AttackData>;
@@ -267,7 +270,7 @@ export type MoveSpec = z.infer<typeof MoveSpec>;
 export type SkillSpec = z.infer<typeof Skill>;
 export type Way = (typeof WAYS)[number];
 export { WAYS };
-export type { Equip, Slot, StatKey, MainStat } from './gearSchema';
+export type { Equip, Slot, StatKey, MainStat, SetData, EpicData, SetKind } from './gearSchema';
 export type GameData = z.infer<typeof GameDataSchema>;
 export type Dungeon = z.infer<typeof Dungeon>;
 export type PropData = z.infer<typeof Prop>;

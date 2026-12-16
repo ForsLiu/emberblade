@@ -11,6 +11,7 @@ import { random } from './rng';
 import { fmt, TXT } from './text';
 import { W, save, sfx, writeSave, noWorn, type BagEntry } from './state';
 import { lvFits, syncHero } from './heroStats';
+import { ownPiece } from './sets';
 import { clamp } from './util';
 import { forgeOpen } from './props';
 import { fixShop } from './shop';
@@ -30,9 +31,12 @@ export const curEquip = (): Equip => wornEquip('weapon') ?? NONE;
 /** Enhance level of the worn weapon. */
 export const weaponLv = (): number => wornEntry('weapon')?.lv ?? 0;
 
-/** Wears bag entry `i` in its own slot. False for an invalid index, or a piece that needs a higher level. */
+/**
+ * Wears bag entry `i` in its own slot. False for an invalid index, a piece that needs a higher level, or another
+ * branch's own piece (SPEC M5 3.: the panel says 穿不上).
+ */
 export function wear(i: number): boolean {
-  const b = save.bag[i], q = b && W.D.equipment[b.id]; if (!q || !lvFits(q)) return false;
+  const b = save.bag[i], q = b && W.D.equipment[b.id]; if (!q || !lvFits(q) || !ownPiece(q)) return false;
   save.worn[q.slot] = i; sfx('equip'); syncHero(); writeSave();
   return true;
 }

@@ -34,6 +34,7 @@ import { lordRiposte } from './commander';
 import { fieldGuard, fieldHit } from './swordField';
 import { crackCrystal } from './beetle';
 import { hintOnBreak } from './bossHint';
+import { isExtra } from './sets';
 
 /** Where the hero stands at the start of every room. */
 export const START_X = 90, START_Y = 224;
@@ -86,6 +87,8 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   // 统领降临 (BACKLOG 115): he strikes back at the one that struck
   if (status === 'inv') { if (!fromHero && t === hero && guardPerfect(hero)) { starGuard(directDmg(monTerms(a, h.mult || 1, hero)), a); lordRiposte(a); fieldGuard(a); } return false; }
   const key = src ?? hero?.mkey ?? 'other';
+  // 跟出来的伤害 (BACKLOG 128): a set's or 史诗's hit takes the formula but brings none of the reactions below
+  const extra = fromHero && isExtra(key);
   // 闪避 (BACKLOG 69): a monster hit on the hero may miss; no damage, stagger or knockback; not a status (no outline)
   if (!fromHero && t === hero && dodges(a)) { recordDodge(); addNum(hero, TXT.dodge, 'dodge'); return false; }
   // the number comes from the one damage formula (BACKLOG 62): poison, 血怒, a circle and 连斩心得 add up as "deal more"
@@ -94,7 +97,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   // 格挡 held (BACKLOG 112): a hit from in front takes only part of the number
   const block = !fromHero && t === hero && guardBlocks(hero, srcX);
   const dmg = block ? guardTake(directDmg(terms)) : directDmg(terms); if (fromHero && !post) recordDmg(key, endless ? dmg : Math.min(dmg, Math.max(0, t.hp)), 'direct', terms, unleashRow(key, cast ?? hero?.cast));
-  if (fromHero && !post && t.kind !== 'hero') { leechHit(t as Mon, key, dmg, cast ?? hero?.cast ?? 0); } // 饮血 (BACKLOG 46)
+  if (fromHero && !extra && !post && t.kind !== 'hero') { leechHit(t as Mon, key, dmg, cast ?? hero?.cast ?? 0); } // 饮血 (BACKLOG 46)
   // 鲜血链接 (BACKLOG 94): while an enemy is tied, a share of a hit on the hero goes onto it; the hero loses only the rest
   const lost = !fromHero && t === hero ? dmg - linkShare(dmg) : dmg;
   const hp0 = t.hp; lastHit.dmg = lost;
@@ -114,27 +117,27 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   burst(t.x, t.y, t.z + flyLift(t) + t.h * 0.55, crit ? 10 : 6, crit ? '#fff1a8' : (fromHero ? '#ffd9a0' : '#ff6b6b'), crit ? 120 : 90, 0.3, crit ? 3 : 2);
   sfx(crit ? 'crit' : 'hit');
   if (fromHero && h.pct && !post && t.kind !== 'hero') pctHit(t as Mon, h.pct, key); // 百分比掉血 (BACKLOG 68)
-  if (fromHero && t.kind !== 'hero') fieldHit(t as Mon, key); // 剑域 (BACKLOG 116): a flying sword follows the hit
+  if (fromHero && !extra && t.kind !== 'hero') fieldHit(t as Mon, key); // 剑域 (BACKLOG 116): a flying sword follows the hit
   if (post) { t.hp = t.maxHp; return true; }
-  if (fromHero && t.kind !== 'hero') possessMp(key); // 降灵's 瘟: MP back on every sword hit, the killing one too (BACKLOG 91)
-  if (t.hp <= 0) { t.hp = 0; if (fromHero && t.kind !== 'hero') killBonus(key); if (t.kind === 'post') postDown(t, dir); else kill(t, dir); return true; }
+  if (fromHero && !extra && t.kind !== 'hero') possessMp(key); // 降灵's 瘟: MP back on every sword hit, the killing one too (BACKLOG 91)
+  if (t.hp <= 0) { t.hp = 0; if (fromHero && !extra && t.kind !== 'hero') killBonus(key); if (t.kind === 'post') postDown(t, dir); else kill(t, dir); return true; }
   if (block) { guardHit(hero!, h, dir); return true; } // no launch, no knockdown: guard stun and a short slide back
   if (fromHero && h.heavy && t.kind === 'beetle') crackCrystal(t as Mon); // 晶甲虫 (BACKLOG 118): the first heavy hit breaks its crystal
   if (fromHero && h.status && t.kind !== 'hero') afflict(t as Mon, h.status, key); // 裂骨斩's bleed (BACKLOG 86)
-  if (fromHero && t.kind !== 'hero') starHit(t as Mon, key); // 血星: 饮血突进 bleeds every enemy it passes (BACKLOG 114)
-  if (fromHero && crit && t.kind !== 'hero') weaponCrit(t as Mon, key, h); // 太刀: a crit bleeds (BACKLOG 92); 轮斩's 太刀 turn (BACKLOG 96)
-  if (fromHero && t.kind !== 'hero') possessHit(t as Mon, key); // 降灵's sword-hit effects (BACKLOG 91)
+  if (fromHero && !extra && t.kind !== 'hero') starHit(t as Mon, key); // 血星: 饮血突进 bleeds every enemy it passes (BACKLOG 114)
+  if (fromHero && !extra && crit && t.kind !== 'hero') weaponCrit(t as Mon, key, h); // 太刀: a crit bleeds (BACKLOG 92); 轮斩's 太刀 turn (BACKLOG 96)
+  if (fromHero && !extra && t.kind !== 'hero') possessHit(t as Mon, key); // 降灵's sword-hit effects (BACKLOG 91)
   if (t.kind === 'boss') {
     const M = bossOf(t);
     if (t.state === 'seated') wakeBoss(t); // striking a seated boss starts the fight (BACKLOG 34)
     if (fromHero) struckWhilePausing(t, cast ?? hero?.cast ?? 0); // 雷纳德's hand (BACKLOG 107): remembered
     t.kb = dir * (h.heavy ? M.pushHeavy : M.push);
-    if (h.heavy && breakable(t)) interrupt(t);
+    if (h.heavy && !extra && breakable(t)) interrupt(t);
     else if (status !== 'armor' && ['idle', 'walk', 'recover'].includes(t.state)) { go(t, 'flinch'); t.vx = dir * 20; t.cd = Math.max(t.cd, M.flinchCd ?? 0.5); } // 赛琳娜 (BACKLOG 118): `flinchCd` 0, a flinch does not hold her next move back
     return true;
   }
   // an elite (BACKLOG 32): a heavy hit on its armored wind-up interrupts it; otherwise its armor holds
-  if (h.heavy && t.kind !== 'hero' && breakable(t as Mon)) { interrupt(t as Mon); return true; }
+  if (h.heavy && !extra && t.kind !== 'hero' && breakable(t as Mon)) { interrupt(t as Mon); return true; }
   if (status === 'armor') return true;
   t.move = null; t.mkey = null;
   const km = t.km || 1, lm = t.lm === undefined ? 1 : t.lm;

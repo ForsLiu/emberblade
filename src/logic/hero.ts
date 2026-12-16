@@ -20,12 +20,13 @@ import { bloodSlash, bloodTick, healHits, mpCost, payHp } from './blood';
 import { starMove, starStore } from './bloodStar';
 import { echoBox, echoSlam, echoWave, lordMove } from './commander';
 import { fieldMove } from './swordField';
-import { bigMove, bigOf, cdOf, clockRate, heroSpeeds, rangeK, topRate, type Speeds } from './pace';
+import { bigMove, bigOf, clockRate, heroSpeeds, rangeK, topRate, type Speeds } from './pace';
+import { skillCd } from './sets';
 import { runeMove } from './rune';
 import { walkVx } from './wheel';
 import { saintCast, saintTick, weaponMove, type WeaponMove } from './saint';
 import { closeSwap, openSwap, swapOpen } from './swap';
-import { trainCast, trialCd, trialFree } from './train';
+import { trainCast, trialFree } from './train';
 import { heroStats } from './heroStats';
 import { inSpan } from './status';
 import { chargeStep, drawMove, drawTick, isCharge, startCharge } from './draw';
@@ -70,7 +71,7 @@ function trySkill(h: Hero, k: SkillKey): boolean {
   if (sk.panel) { if (h.state === 'move') endMove(h); h.state = 'idle'; openSwap(h); trainCast(k); skillCast(k); return true; }
   // 格挡 (BACKLOG 112): held on the ground; the cooldown starts when it is let go (logic/guard.ts)
   if (sk.guard) { if (h.z > 0) return false; if (h.state === 'move') endMove(h); startGuard(h); trainCast(k); skillCast(k); return true; }
-  h.cds[k] = cdOf(sk.cd * trialCd(k)); trainCast(k); // the master tried says why they came (SPEC M3.6 5.)
+  h.cds[k] = skillCd(k, sk.cd); trainCast(k); // the master tried says why they came (SPEC M3.6 5.)
   // 拔刀术 (BACKLOG 87): held, it charges first; logic/draw.ts lets it go as a move
   if (isCharge(k)) { startCharge(h, k); saintCast(h, k); sfx('skill'); return true; }
   startMove(h, sk, k); saintCast(h, k); skillCast(k); sfx('skill');

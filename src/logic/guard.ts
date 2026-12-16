@@ -10,11 +10,10 @@ import { inp } from './input';
 import { addNum, burst, shake } from './fx';
 import { TXT } from './text';
 import { skillSpec } from './branch';
-import { cdOf } from './pace';
+import { skillCd } from './sets';
 import { guardInv } from './status';
 import { recordGuard, recordUse } from './stats';
 import { dojoRow } from './dojoStats';
-import { trialCd } from './train';
 import { awakeNow } from './awake';
 import type { HitSpec } from './data';
 import type { Hero } from './types';
@@ -48,7 +47,7 @@ export function startGuard(h: Hero): void {
 /** The guard is over (let go, a 完美格挡, or a hit from behind changed the state): the cooldown starts now. */
 function finish(h: Hero): void {
   G.on = false; G.stun = 0;
-  const sk = skillSpec('guard'); if (sk) h.cds.guard = cdOf(sk.cd * trialCd('guard'));
+  const sk = skillSpec('guard'); if (sk) h.cds.guard = skillCd('guard', sk.cd);
 }
 
 /**

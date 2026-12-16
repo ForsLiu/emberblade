@@ -14,10 +14,12 @@ import { hpCost, hpCostOf, hpShare, healOf, lowHpOf, mpCost, starShare } from '.
 import { shareNow } from './bloodLink';
 import { lightMult, sipCount } from './bloodStar';
 import { moveSpan } from './status';
-import { cdOf, heroSpeeds, realTime } from './pace';
+import { heroSpeeds, realTime } from './pace';
+import { skillCd } from './sets';
+import { gearSkillLines } from './gearInfo';
 import { otherBranchSkill, skillSpec } from './branch';
 import { PEOPLE } from './story';
-import { trialCd, trialFree } from './train';
+import { trialFree } from './train';
 import { buffOf, sipHeal, whiffCd } from './drain';
 import { frenzyOf } from './frenzy';
 import { possessOf } from './possess';
@@ -265,6 +267,8 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
     const sw = fld.swords; if (sw.great.heavy) push(T.fieldGreat); if (sw.tachi.critStatus) push(T.fieldTachi);
     if (sw.light.pct) push(fill(T.fieldLight, { 百分比: num(sw.light.pct * 100, 1) }));
   }
+  // 神器 and 史诗 (BACKLOG 128, docs/STORY.md 技能信息（M5 新增）): the set or 史诗 that changes it, last of its effects
+  if (mine) for (const l of gearSkillLines(k)) push(l);
   // costs, cooldown, 霸体 and 无敌
   // trying a master's skill in the 训练场 is free with a shorter cooldown (logic/hero.ts trySkill reads the same two functions)
   // 血星 (BACKLOG 114): in its state a mana cost shows as HP (blood.ts mpCost, hpCost: what trySkill pays)
@@ -272,7 +276,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   if (mp) push(fill(T.mp, { 数字: mp }), 'mp');
   if (hp) { push(fill(T.hp, { 百分比: num((mine ? hpShare(k) : s.hp ?? 0) * 100, 1), 数字: hp }), 'hp'); push(T.hpFloor, 'dim'); }
   // the cooldown cut and the speeds (BACKLOG 67): the same functions as logic/hero.ts, for the hero's own branch
-  const cd = mine ? cdOf((s.cd ?? 0) * trialCd(k)) : s.cd ?? 0, sp = heroSpeeds(k);
+  const cd = mine ? skillCd(k, s.cd ?? 0) : s.cd ?? 0, sp = heroSpeeds(k);
   const spanNow = (a: typeof s.armor | typeof s.inv): [number, number] | null => {
     const w = moveSpan(a, dur); return w && mine ? [realTime(k, s, w[0], sp), realTime(k, s, w[1], sp)] : w;
   };

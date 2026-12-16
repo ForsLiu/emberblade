@@ -5,7 +5,9 @@ import { TIER_COL } from '../logic/consts';
 import { fill, fmt, TXT } from '../logic/text';
 import { SLOTS, type Slot } from '../logic/data';
 import { bagOrder, isWorn } from '../logic/bag';
-import { breakOne, breakYield, bulk, bulkPick, buyBack, canBuy, canLet, sellOne, sellPrice, type ShopFilter } from '../logic/shop';
+import { breakOne, breakYield, bulk, bulkPick, buyBack, canBuy, canLet, sellOne, sellPrice, SET_PIECE, type ShopFilter } from '../logic/shop';
+import { fullArmorSet } from '../logic/sets';
+import { storyLine } from '../logic/story';
 import { drawPortrait, PIC_W, PIC_H } from '../render/townPeople';
 import { drawMatIcon, MAT } from '../render/gearIcons';
 import { el, icon, itemName } from './equip';
@@ -59,7 +61,9 @@ function row(i: number, label: string, attr: string): HTMLLIElement {
 export function showShop(): void { view.shop = 'sell'; view.sure = false; renderShop(); showOv('ovShop'); }
 function renderShop(): void {
   portrait('shPic', W.D.props.shop);
-  $('shTitle').textContent = TXT.shop.title; $('shLine').textContent = TXT.shop.line;
+  $('shTitle').textContent = TXT.shop.title;
+  // M5 (docs/STORY.md 落星镇里会提到装备的两句): a whole armor set worn, 蒂莉 says so instead
+  $('shLine').textContent = fullArmorSet() ? storyLine('shop.set')?.text ?? TXT.shop.line : TXT.shop.line;
   $('shTabSell').textContent = TXT.shop.sellTab; $('shTabBack').textContent = TXT.shop.backTab;
   for (const [t, id] of [['sell', 'shTabSell'], ['back', 'shTabBack']] as const) { $(id).classList.toggle('on', view.shop === t); $(id).setAttribute('aria-selected', String(view.shop === t)); }
   $('shSell').hidden = view.shop !== 'sell'; $('shBack').hidden = view.shop !== 'back';
@@ -124,7 +128,9 @@ function renderSmash(): void {
   all.textContent = fill(TXT.smash.all, { 件数: n }); all.disabled = !n;
   // the 史诗 confirm takes the place of the bulk button while it is up
   const ask = $('smAsk'); ask.hidden = view.ask < 0; $('smAllRow').hidden = view.ask >= 0;
-  $('smAskT').textContent = TXT.smash.ask; $('smYes').textContent = TXT.smash.yes; $('smNo').textContent = TXT.smash.no;
+  $('smNoEpic').textContent = TXT.smash.noEpic;
+  const aq = save.bag[view.ask], at = aq ? W.D.equipment[aq.id]?.tier : -1;
+  $('smAskT').textContent = at === SET_PIECE ? TXT.smash.askSet : TXT.smash.ask; $('smYes').textContent = TXT.smash.yes; $('smNo').textContent = TXT.smash.no;
 }
 
 export function installShop(): void {

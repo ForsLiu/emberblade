@@ -6,6 +6,12 @@ import { describe, expect, it } from 'vitest';
 /** Skills and words the M3.6 design dropped (docs/CLASS.md 和旧设计的对照, SPEC M3.6 11.). The old line was 先去训练场。 (M4 brings 先去训练场拜师。 for 王道关). */
 const GONE = ['狂吼', '血雾', '血誓', '缚灵锁', '瞬刃', '破甲刺', '剑雨', '回天斩', '剑灵附体', '先去训练场。', '{剑名}', '手里的剑决定'];
 /** Keys the old design used: the per-skill sword, 剑圣's three swords, the 训练场 line, the sword lines of the skill info. */
+/**
+ * A new name that holds an old one (BACKLOG 128, like 剑气斩 in text.test, BACKLOG 85): the set 血誓部 is the faction's
+ * name (docs/WORLD.md 势力表, 北境血誓部), not the old skill 血誓. Taken out of a string before looking; nothing else is.
+ */
+const KEEP = ['血誓部'];
+const bare = (s: string): string => KEEP.reduce((a, k) => a.split(k).join(''), s);
 const GONE_KEYS = ['blade', 'blades', 'trainFirst', 'bladeRule', 'bladeNow'];
 
 const files = fs.readdirSync('data').filter((f) => f.endsWith('.json'));
@@ -26,8 +32,14 @@ describe('the old design is gone from data/ (BACKLOG 97)', () => {
   });
 
   it('no dropped skill name or old line in any string', () => {
-    const found = all.filter((x) => !x.key && GONE.some((g) => x.s.includes(g))).map((x) => `${x.path}: ${x.s}`);
+    const found = all.filter((x) => !x.key && GONE.some((g) => bare(x.s).includes(g))).map((x) => `${x.path}: ${x.s}`);
     expect(found).toEqual([]);
+  });
+
+  it('lets 血誓部 through and still finds 血誓 on its own (BACKLOG 128)', () => {
+    expect(GONE.filter((g) => bare('血誓部的骨盔').includes(g))).toEqual([]);
+    expect(GONE.filter((g) => bare('血誓的代价').includes(g))).toEqual(['血誓']);
+    expect(GONE.filter((g) => bare('血誓部的血誓').includes(g))).toEqual(['血誓']);
   });
 
   it('no old key anywhere', () => {

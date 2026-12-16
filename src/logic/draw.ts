@@ -16,6 +16,7 @@ import { knows, skillCast } from './absorb';
 import { inBar } from './skillbar';
 import { skillSpec } from './branch';
 import { cdOf, heroSpeeds } from './pace';
+import { setCd } from './sets';
 import { branchTally, recordUse } from './stats';
 import type { MoveSpec, SkillKey, SkillSpec } from './data';
 import type { Hero, Mon } from './types';
@@ -92,7 +93,7 @@ function store(h: Hero, k: SkillKey): void {
   const s = skillSpec(k); if (!s || !knows(k) || !inBar(k)) return;
   if ((h.cds[k] ?? 0) > 0) { note(TXT.noteCooldown); return; }
   const mp = mpCost(k); if (h.mp < mp) { note(TXT.noteNoMp); return; } // 血星 (BACKLOG 114): paid in HP in its state
-  h.mp -= mp; payHp(h, k); h.cds[k] = cdOf(s.cd); D.stored++; branchTally.stored++; recordUse(k); skillCast(k);
+  h.mp -= mp; payHp(h, k); h.cds[k] = cdOf(setCd(k, s.cd)); D.stored++; branchTally.stored++; recordUse(k); skillCast(k);
   burst(h.x - h.face * 4, h.y, h.z + 16, 4, STAR, 40, 0.25, 1);
 }
 

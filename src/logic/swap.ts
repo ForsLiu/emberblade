@@ -5,10 +5,9 @@
 import { game, sfx, W } from './state';
 import { BUF_T, inp } from './input';
 import { isSkillKey, skillSpec } from './branch';
-import { cdOf } from './pace';
+import { skillCd } from './sets';
 import { recordUse, branchTally } from './stats';
 import { heroWeapon, saintCast, setWeapon, weaponSpec } from './saint';
-import { trialCd } from './train';
 import { fieldSwap } from './swordField';
 import { WEAPONS, type WeaponId } from './data';
 import type { Hero } from './types';
@@ -63,7 +62,7 @@ export function openSwap(h: Hero): void {
 export function pickWeapon(id: WeaponId): boolean {
   const h = W.hero, sk = skillSpec('swap'); if (!P.open || !h || !sk) return false;
   shut(); if (id === heroWeapon()) return false;
-  setWeapon(id); P.at = game.atime; h.cds.swap = cdOf(sk.cd * trialCd('swap'));
+  setWeapon(id); P.at = game.atime; h.cds.swap = skillCd('swap', sk.cd);
   saintCast(h, 'swap'); recordUse('swap'); branchTally.swaps++; sfx('swing');
   fieldSwap(h, id); // 剑域 (BACKLOG 116): swords of the new weapon
   return true;

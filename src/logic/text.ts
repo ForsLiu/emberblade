@@ -96,7 +96,14 @@ export const TextSchema = z.object({
   equipTitle: s, forgeTitle: s, slots: z.record(z.enum(SLOTS), s), slotEmpty: s, itemLv: s, bagTitle: s, wornTag: s,
   /** 蒂莉的糖摊 and the forge's 分解 tab (BACKLOG 70, docs/STORY.md M3.5 用的文案·蒂莉的糖摊, 铁匠铺（分解）); material names by grade. */
   shop: z.object({ closed: s, title: s, line: s, sellTab: s, backTab: s, sell: s, sellAll: s, sellAllAsk: s, noEpic: s, buyGold: s, buyMat: s, recent: s, empty: s }),
-  smash: z.object({ forgeTab: s, tab: s, line: s, one: s, all: s, ask: s, yes: s, no: s }),
+  smash: z.object({ forgeTab: s, tab: s, line: s, one: s, all: s, ask: s, askSet: s, noEpic: s, yes: s, no: s }),
+  /**
+   * 神器 and 史诗 (BACKLOG 128, docs/STORY.md M5 用的文案·装备信息, 套装的效果, 史诗的效果, 技能信息): the equipment info's
+   * lines, the 穿不上 note, the skill info's line, and each set's effect by piece count (sets.json ids) and each 史诗's
+   * (epics.json ids), as the sentences of a cell.
+   */
+  gear: z.object({ setHead: s, setRow: s, fx: s, only: s, cannot: s, off: s, skillSet: s, skillEpic: s,
+    sets: z.record(s, z.partialRecord(z.enum(['2', '3', '5']), z.array(s).min(1))), epics: z.record(s, z.array(s).min(1)) }),
   mats: z.array(s).length(5), mat: s,
   /** The forge's two pay buttons and the 品级不够 note (BACKLOG 71, docs/STORY.md M3.5 用的文案·强化用材料付). */
   pay: z.object({ gold: s, mat: s, low: s }),

@@ -1,0 +1,12 @@
+{
+  "meteorRain":   { "on": "end", "skip": ["guard", "swap"], "n": 5, "from": 60, "to": 200, "depth": 20, "time": 0.5, "r": 22, "mult": 0.6, "lift": 80, "stun": 0.3 },
+  "thunder":      { "on": "charged", "skills": ["draw"], "range": 200, "depth": 40, "mult": 3.0, "stun": 0.5, "mark": { "time": 8, "lift": 260 } },
+  "orbit":        { "on": "end", "skip": ["guard", "swap"], "r": 46, "depth": 16, "laps": 3, "lap": 0.5, "mult": 0.5, "knock": 30, "stun": 0.25 },
+  "flaw":         { "atk": 0.7, "on": "break", "mult": 10, "ring": { "r": 140, "mult": 3.0, "knock": 160, "stun": 0.5 } },
+  "bloodDrinker": { "on": "heal", "every": 3, "r": 90, "mult": 2.0, "knock": 120, "stun": 0.4 },
+  "hungryWolf":   { "skills": ["drain"], "grab": 3, "depth": 2 },
+  "requiemBlade": { "on": "circle", "life": 5, "every": 0.8, "box": [0, 30, 12, 0, 26], "mult": 0.6, "knock": 30, "stun": 0.3 },
+  "sleepless":    { "keep": true, "on": "possess", "slash": 0.6, "pop": 0.4 },
+  "thousand":     { "skills": ["arc", "slash", "rift", "draw"], "split": 3, "drift": 0.2, "mult": 0.6 },
+  "swordCase":    { "on": "swap", "n": 1, "awake": 3 }
+}
