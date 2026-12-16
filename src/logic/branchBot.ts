@@ -94,8 +94,9 @@ export function branchPick(h: Hero): SkillKey | null {
   if (save.branch === 'saint') {
     const fk = fieldPick(h); if (fk) return fk; // 剑域 (BACKLOG 116)
     const sw = swapPick(h); if (sw) return sw;
+    const hold = fieldHold(h);
     // 连斩心得: not the same branch skill twice running while another skill is ready
-    const ok = (k: SkillKey) => ready(h, k) && (k !== lastSkill() || !knownSkills().some((o) => o !== k && skillOk(h, o)));
+    const ok = (k: SkillKey) => ready(h, k) && (!hold || mpCost(k) <= 0) && (k !== lastSkill() || !knownSkills().some((o) => o !== k && skillOk(h, o)));
     const near = inFront(h, 0, Infinity, 24).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0], d = near ? Math.abs(near.x - h.x) : Infinity;
     // 轮斩 (BACKLOG 96, 修炼场 only) whenever ready with an enemy in its first turn's reach; 流光连斩 into `crowd` or more within `reach` px
     const wr = bot('wheel', 'reach'), fr = bot('flurry', 'reach');
@@ -216,5 +217,14 @@ function skillOk(h: Hero, k: string): boolean {
 
 /** Skills the bots may also press at random: every learned 通用 one on the bar (the branch skills go by their rules). */
 export function randomSkills(): string[] {
-  return knownSkills().filter((k) => inBar(k) && !isBranchKey(k) && !skillSpec(k)?.guard); // 格挡 is the walking bot's own rule (logic/guardBot.ts)
+  const hold = !!W.hero && fieldHold(W.hero); // saving mana for 剑域: only the free ones
+  return knownSkills().filter((k) => inBar(k) && !isBranchKey(k) && !skillSpec(k)?.guard && (!hold || mpCost(k) <= 0)); // 格挡 is the walking bot's own rule (logic/guardBot.ts)
+}
+/**
+ * 剑圣 (M4 playtest; CI of #131: a whole 星阶 without 剑域): 剑域 is learned, on the bar and off cooldown, not on, but the
+ * mana is short; the bot then spends no mana on anything else until it can open.
+ */
+export function fieldHold(h: Hero): boolean {
+  if (save.branch !== 'saint') return false;
+  const k = awakeKey(); return !!k && !!skillSpec(k)?.awaken?.field && !awakeNow() && knows(k) && inBar(k) && (h.cds[k] ?? 0) <= 0 && h.mp < mpCost(k);
 }

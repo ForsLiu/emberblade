@@ -1282,3 +1282,10 @@
 - 怎么验证的：`npm run check` 全过；`npx playwright test fullrun2` 三种屏幕全过（18–20 分钟，等级 40）；其余 e2e 全过；`npm run balance -- playthrough --branch all`、`npm run balance -- dojo` 全过。
 - 玩家能看到的变化：无（测试和数据里的部位名）。
 - 遗留问题 / 下一步：默认做法见 Q123。下一步：里程碑切换（playtester 写 `reports/M4-第二章和觉醒.md`，designer 规划 M5）。
+
+## 2026-12-16 · M4 完成，规划 M5
+- 做了什么：M4 的任务（104–121）全部完成、SPEC 自动验收全部通过，按“里程碑切换”：playtester 写了 `reports/M4-第二章和觉醒.md`（三种屏幕各一派从第一章结尾的存档真点打到制作人员名单，没有必须修的问题）；designer 规划了 M5“装备改变玩法”：SPEC 追加 M5 一节，BACKLOG 追加 122–140（先收 M4 报告的格挡、血刃觉醒残血、“直奔王道关”平衡口径和画面小修，再做三档难度、神器和史诗、史诗保底和光柱星鸣、四套通用防具套、四把通用史诗、三派专属，最后平衡和门槛 140），DECISIONS 记录取舍，CLASS / STORY（“M5 用的文案”）/ ART / GROWTH（掉落规则）补了 M5 的名字和文案；CLAUDE.md 的“当前阶段”和文案来源那一行改成 M5。SPEC 里 M4 的 playtester 那条勾上，人工验收不勾。
+- 怎么验证的：`npm run check` 通过（只改文档）；reviewer 审查。
+- 玩家能看到的变化：无。
+- CI 第一次：121 新加的 `fullrun2` 断言“星阶里觉醒开过”在横屏剑圣上没过（一整趟星阶没开剑域：魔力总被别的技能花掉，试玩报告也提过）。改成剑圣机器人在剑域冷却好了、魔力不够时不再往别的技能上花魔力（`branchBot.fieldHold`），`npm run check`、两个平衡命令照旧通过。
+- 遗留问题 / 下一步：Q124 列了 M5 的 15 条默认做法；下一步做 122。
