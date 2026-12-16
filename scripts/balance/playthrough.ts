@@ -8,7 +8,7 @@
 // can enter until it is (`grind`, counted per dungeon in `lvReplays`).
 // BACKLOG 73 (SPEC M3.5 15.): after each run the player also sells the unworn 普通 pieces (once 蒂莉's stall is open), breaks
 // the other unworn ones down (史诗 and locked ones stay; once the smithy is open) and forges with materials before gold.
-// BACKLOG 117 (SPEC M4 17.): with a branch, after the replays the 第一章结尾 is seen (`finished`) and 第二章 is played in
+// BACKLOG 117 (SPEC M4 17.): with a branch, after the replays (BACKLOG 124: played on a copy of the save) the 第一章结尾 is seen (`finished`) and 第二章 is played in
 // order (below an entry level: the highest dungeon that can be entered again, `grind2`); after the first clear of the
 // dungeon the 镜湖 follows (审判庭地牢) the player replays it up to the 镜湖's level (`lakeGrind`), takes the 镜湖
 // (格挡 and this branch's 觉醒技 learned, `awakened`) and plays that dungeon once more (`after`: compared with its first clear).
@@ -197,7 +197,12 @@ export function playthrough(seed: number, branch: BranchId | null = null): Playt
     }
   }
   if (ok && branch && save.branch === branch) {
+    // BACKLOG 124 (SPEC M5 1c): the replays after 拜师 run on a copy of the save (only the M3.6 血刃 check reads them):
+    // their experience, drops and levels do not carry over; chapter 2 starts right after 拜师, like `tests/fixtures/ch1end.json`
+    const kept = JSON.stringify(save);
     for (const d of REPLAY) { replays.push(play(seed, d, 50)); bestGear(); }
+    for (const k of Object.keys(save)) delete (save as unknown as Record<string, unknown>)[k];
+    Object.assign(save, JSON.parse(kept));
     // 第一章结尾 (gate.ts): 第二章 opens
     if (save.cleared > lastCh1()) save.finished = true;
     for (const d of CH2) {

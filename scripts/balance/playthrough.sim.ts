@@ -293,6 +293,8 @@ function checkCh2(res: Result): void {
     for (const r of res.rows2.filter((x) => x.seed === s)) expect.soft(r.lvReplays, `${tag}seed ${s} ${r.dungeon}: at most 1 replay for its entry level`).toBeLessThanOrEqual(1);
     expect.soft(res.lakeGrind.filter((r) => r.seed === s).length, `${tag}seed ${s}: at most 1 replay for the 镜湖's level`).toBeLessThanOrEqual(1);
   }
+  // BACKLOG 124 (SPEC M5 1c): the replays after 拜师 run on a copy of the save, so chapter 2 starts at the 拜师 level
+  seeds.forEach((s, i) => { const r = res.rows2.find((x) => x.seed === s && x.d === CH2[0]); if (r) expect.soft(r.pre.lv, `${tag}seed ${s}: ${r.dungeon} starts at the 拜师 level`).toBeCloseTo(res.pickLv[i], 9); });
   const per = seeds.map((s) => res.grind2.filter((r) => r.seed === s).length + res.lakeGrind.filter((r) => r.seed === s).length);
   expect.soft(mean(per), `${tag}chapter 2 replays for levels ≤ 2.5 per playthrough on average`).toBeLessThanOrEqual(2.5);
   for (const d of CH2) {
