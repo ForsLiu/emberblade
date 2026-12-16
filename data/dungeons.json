@@ -76,7 +76,7 @@
     "chapter": 2,
     "boss": "reynard",
     "lv": 20,
-    "firstExp": 2750,
+    "firstExp": 10750,
     "drops": { "tiers": [20, 25] },
     "need": { "ch1End": true, "branch": true },
     "rooms": [

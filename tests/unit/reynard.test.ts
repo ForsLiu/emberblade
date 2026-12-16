@@ -61,7 +61,7 @@ afterEach(() => { fixSeed(null); setBot(false); bot.story = true; });
 describe('the data (SPEC M4 敌人总表, 数据改动)', () => {
   it('王道关 after 黄铜大厅, 雷纳德 Lv24 5400 / 120, four moves from the shield and the lantern, the hand at half, staying after he gives up', () => {
     const d = W.D.dungeons[KING], B = R();
-    expect([d.name, d.chapter, d.boss, d.lv, d.firstExp, d.drops?.tiers, d.need]).toEqual(['王道关', 2, 'reynard', 20, 2750, [20, 25], { ch1End: true, branch: true }]);
+    expect([d.name, d.chapter, d.boss, d.lv, d.firstExp, d.drops?.tiers, d.need]).toEqual(['王道关', 2, 'reynard', 20, 10750, [20, 25], { ch1End: true, branch: true }]);
     expect(d.rooms.map((r) => r.length)).toEqual([3, 3, 1]);
     expect([B.lv, B.hp, B.atk, B.card, B.end, B.stay, B.body, B.weak, B.parts]).toEqual([24, 5400, 120, true, 'yield', true, [20, 62], [12, 30], { 塔盾: 44, 圣灯: 8 }]);
     expect(Object.entries(B.attacks).map(([k, a]) => [k, a.do, a.part, a.wind, a.rageWind, !!a.rage, !!a.sig])).toEqual([
