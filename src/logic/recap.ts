@@ -16,7 +16,7 @@ export const fill = (tpl: string, vars: Record<string, string | number>): string
 
 export type RecapStats = Pick<RunStats, 'time' | 'litWho' | 'bossInterrupts' | 'falls' | 'forgot' | 'tripLoot' | 'maxCombo' | 'dmgTaken'> & Partial<Pick<RunStats, 'lv' | 'lvUps'>>;
 /** Who and where: the hero's name, the dungeon's name and its boss's name. */
-export interface RecapPlace { name: string; dungeon: string; boss: string }
+export interface RecapPlace { name: string; dungeon: string; boss: string; /** 冒险 or 王者 (docs/STORY.md 结算（M5）); empty or absent on 普通 */ diff?: string }
 
 /** The best piece picked up: highest tier, the first one picked up among equals; null when nothing was. */
 export function bestLoot(ids: readonly number[]): { tier: number; name: string } | null {
@@ -31,7 +31,7 @@ export const aleMugs = (dmgTaken: number): number => Math.max(1, Math.floor(dmgT
 /** The recap sentences (without the closing ——皮普 记). */
 export function recapLines(st: RecapStats, at: RecapPlace): string[] {
   const L = TXT.resultLines, join = (a: string[]): string => a.join(TXT.resultJoin);
-  const out = [fill(L.enter, { 名字: at.name, 地下城名: at.dungeon, 用时: fmtTime(st.time) })];
+  const out = [fill(at.diff ? L.enterDiff : L.enter, { 名字: at.name, 地下城名: at.dungeon, 用时: fmtTime(st.time), 难度: at.diff ?? '' })];
   if (st.litWho.length) out.push(fill(L.lit, { 人名: join(st.litWho.map((w) => PEOPLE[w]?.name ?? w)) }));
   if (st.lvUps && st.lv) out.push(fill(L.lv, { 等级: st.lv.now })); // only when this trip went up a level (BACKLOG 61)
   out.push(st.bossInterrupts > 0 ? fill(L.broke, { 首领名: at.boss, 次数: st.bossInterrupts }) : L.noBreak);

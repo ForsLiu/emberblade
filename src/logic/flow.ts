@@ -46,6 +46,7 @@ import { awakeTick, resetAwake } from './awake';
 import { starTick } from './bloodStar';
 import { lordTick } from './commander';
 import { fieldTick } from './swordField';
+import { markDiffWon } from './difficulty';
 
 export function nextWave(): void {
   const waves = roomWaves();
@@ -137,7 +138,7 @@ export function resetRun(keepTrip = false): void {
   // time and lastNote restart too: the note throttle (冷却中 / 魔力不足) decides whether a note pops up, and the note's
   // jitter draws from the game stream, so a leftover clock from menus or the last run would change the replay.
   // atime as well: the input buffer window compares against it, and float rounding at a large atime moves the window.
-  Object.assign(game, { mode: 'play', time: 0, atime: 0, lastNote: -1, freeze: 0, slow: 0, shake: 0, flashT: 0, camX: 0, room: 0, wave: -1, waveDelay: 0, cleared: false, doorOpen: false, overT: 0, combo: 0, comboT: 0, comboPop: 0, focus: null, boss: null, banner: null, msgs: [], stats: { t: 0, dmgTaken: 0, maxCombo: 0, gold: 0 }, loot: [], absorb: null, card: null, learned: null, trialSlow: null, talk: [], roomStart: null, gate: null, train: null, lake: null, first: false, staff: null });
+  Object.assign(game, { mode: 'play', time: 0, atime: 0, lastNote: -1, freeze: 0, slow: 0, shake: 0, flashT: 0, camX: 0, room: 0, wave: -1, waveDelay: 0, cleared: false, doorOpen: false, overT: 0, combo: 0, comboT: 0, comboPop: 0, focus: null, boss: null, banner: null, msgs: [], stats: { t: 0, dmgTaken: 0, maxCombo: 0, gold: 0 }, loot: [], absorb: null, card: null, learned: null, trialSlow: null, talk: [], roomStart: null, gate: null, train: null, lake: null, first: false, diff: 'normal', staff: null });
   inp.buf = null; for (const k in inp.held) inp.held[k] = false; resetCam();
 }
 /**
@@ -192,7 +193,7 @@ function showResult(): void {
   if (!save.best || order.indexOf(r) > order.indexOf(save.best)) save.best = r;
   game.first = game.dungeon >= save.cleared;
   if (game.first) firstClear(); // first-clear EXP, once (BACKLOG 61)
-  markCleared(); writeSave();
+  markCleared(); markDiffWon(); writeSave(); // a 冒险 clear opens 王者 here (SPEC M5 2.)
   // the pickup lines of the leftovers picked up just now would sit under the result panel (Q62): its loot list names them
   game.msgs.length = 0;
   hooks.showResult(r); sfx('clear');
@@ -205,7 +206,7 @@ function endChapter2(): void {
   collectLeftovers();
   game.first = game.dungeon >= save.cleared;
   if (game.first) firstClear();
-  markCleared(); markBeat();
+  markCleared(); markDiffWon(); markBeat();
   hooks.staffDone();
 }
 function gameOver(): void { if (game.mode !== 'play') return; game.mode = 'over'; pickForgotten(); writeSave(); hooks.showGameOver(); }

@@ -28,7 +28,10 @@ afterEach(() => { fixSeed(null); });
 
 describe('recap text', () => {
   it('every sentence and the signature are word for word from docs/STORY.md 结算模板', () => {
-    expect(Object.values(TXT.resultLines).sort()).toEqual(TEMPLATE.filter((t) => t !== '——皮普 记').sort());
+    // enterDiff is docs/STORY.md 结算（M5）'s first sentence for 冒险 and 王者 (tests/unit/difficulty.test.ts)
+    const { enterDiff, ...lines } = TXT.resultLines;
+    expect(STORY_MD.split('### 结算（M5）')[1].split('\n### ')[0]).toContain(enterDiff);
+    expect(Object.values(lines).sort()).toEqual(TEMPLATE.filter((t) => t !== '——皮普 记').sort());
     expect(TEMPLATE).toContain(TXT.resultSign);
   });
 });

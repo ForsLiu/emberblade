@@ -1,4 +1,5 @@
 // HUD drawn at screen resolution on top of the scaled pixel buffer: bars, gold, wave, combo, skill slots, numbers, banners.
+import { diffLabel } from '../logic/difficulty';
 import { cdOf } from '../logic/pace';
 import { numLook } from './numLook';
 import { fill, fmt, TXT } from '../logic/text';
@@ -64,7 +65,7 @@ export function drawHUD(): void {
   const eq = curEquip();
   T(fmt(TXT.hudGold, { gold: save.gold }), 7, 34, 5.5, '#ffd23f', 'left', 800);
   T('+' + weaponLv() + ' ' + eq.name, 7, 42, 5.5, TIER_COL[eq.tier] || '#ffffff', 'left', 800);
-  if (!game.gate && !game.dojo && !game.train && !game.lake) T(fmt(TXT.hudRoom, { room: game.room + 1, rooms: rooms().length, time: fmtTime(game.stats.t) }), 7, 50, 5, '#cbbfd6', 'left', 700);
+  if (!game.gate && !game.dojo && !game.train && !game.lake) T(fmt(TXT.hudRoom, { room: game.room + 1, rooms: rooms().length, time: fmtTime(game.stats.t) }) + (diffLabel() ? fill(TXT.hudDiff, { 难度: diffLabel() }) : ''), 7, 50, 5, '#cbbfd6', 'left', 700);
   let f = game.boss && !game.boss.remove ? game.boss : game.focus; if (f && (f.remove || f.end === 'lit' || f.end === 'leave')) f = null;
   hudInfo.bossBar = null;
   if (f) {

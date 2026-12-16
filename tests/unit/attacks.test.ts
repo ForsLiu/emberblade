@@ -3,7 +3,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import fs from 'node:fs';
 import { G, STEP } from '../../src/logic/consts';
-import { ATTACK_KINDS, clone, DEFAULT_DATA, type AttackData, type AttackKind, type BossAttack, type BossData, type GameData } from '../../src/logic/data';
+import { ATTACK_KINDS, DIFF_IDS, clone, DEFAULT_DATA, type AttackData, type AttackKind, type BossAttack, type BossData, type GameData } from '../../src/logic/data';
 import { bossWarning, EXEC } from '../../src/logic/boss';
 import { game, W, save, newSave } from '../../src/logic/state';
 import { inp } from '../../src/logic/input';
@@ -177,6 +177,30 @@ describe('wind-up timing in play', () => {
       const t = run(3, () => b.state !== 'wind');
       expect(t, `${mv} rage=${rage}`).toBeGreaterThanOrEqual((rage ? a.rageWind ?? a.wind : a.wind) - STEP / 2);
       W.ents = [];
+    }
+  });
+});
+
+describe('wind-ups on every difficulty (BACKLOG 127, SPEC M5 2.: 前摇一律不变)', () => {
+  it('stomp, charge and swing (rage too), small monsters slowed to the most layers: the same wind-up on 普通, 冒险 and 王者, above the PILLARS minimum', () => {
+    const A = SHARED(), S = DEFAULT_DATA.status.slow, layers = S.freezeAt - 1;
+    for (const d of DIFF_IDS) {
+      for (const [mv, a] of [['stomp', A.stomp], ['charge', A.charge], ['swing', A.swing]] as const) for (const rage of [false, true]) {
+        resetRun(); game.wave = 99; game.diff = d;
+        const h = W.hero!; h.x = 470; h.y = 222;
+        const b = boss(520, 222); b.phase = rage ? 2 : 1; if (rage) b.hp = 1000; start(b, mv);
+        const t = run(3, () => b.state !== 'wind'), wind = rage ? a.rageWind ?? a.wind : a.wind;
+        expect(t, `${d} ${mv} rage=${rage}`).toBeGreaterThanOrEqual(wind - STEP / 2);
+        expect(t, `${d} ${mv} rage=${rage}`).toBeLessThan(wind + 0.1);
+      }
+      // what the slowed check above reads is the data, and no difficulty changes it
+      for (const [n, a] of hurting()) for (const wind of [a.wind, a.rageWind ?? a.wind]) {
+        const tier = n.startsWith('dojo.') ? n.slice(5) : Object.hasOwn(DEFAULT_DATA.bosses, n.split('.')[0]) ? 'boss' : DEFAULT_DATA.monsters[n.split('.')[0] as 'golem'].elite ? 'elite' : 'mob';
+        const k = Math.max(S.minClock, 1 - layers * S.amt * (tier === 'mob' ? 1 : (tier === 'boss' ? S.boss : S.elite) ?? 1));
+        const need = a.kind === 'projectile' ? MIN.projectile : MIN[a.kind] - (a.delay ?? 0);
+        expect(wind / k, `${d} ${n}`).toBeGreaterThanOrEqual(need);
+      }
+      expect(W.D.monsters).toEqual(withM1().monsters); expect(W.D.bosses).toEqual(withM1().bosses);
     }
   });
 });

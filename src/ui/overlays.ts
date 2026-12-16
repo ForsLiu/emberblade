@@ -1,4 +1,5 @@
 // Menus and panels: title, pause, result, game over, help, and the data editor.
+import { diffLabel, startDiff } from '../logic/difficulty';
 import { lakeOpen } from '../logic/lake';
 import { fmt, TXT } from '../logic/text';
 import { checkData, clone, DEFAULT_DATA, merge, type GameData, type SkillKey } from '../logic/data';
@@ -56,8 +57,11 @@ export function syncSkillNames(): void {
 
 /** Starts a run in dungeon `dungeon` (default: the current one again); `retry` (再来, 重新开始) keeps the trip counters. */
 export function startGame(dungeon = game.dungeon, retry = false): void {
+  const diff = game.diff;
   resetRun(retry); ui.padPage = 0; ui.padBack = null; // every run starts on the first page of touch skill keys (BACKLOG 84)
   game.dungeon = clamp(dungeon | 0, 0, W.D.dungeons.length - 1);
+  // the difficulty (SPEC M5 2.): a fresh run plays the picked tab when it is open here; 再来 and 重新开始 keep this run's
+  game.diff = retry ? diff : startDiff(game.dungeon);
   syncSkillNames();
   hideOv(); nextWave();
 }
@@ -67,7 +71,7 @@ export function showResultPanel(rank: string): void {
   $('rRank').textContent = rank;
   $('rTitle').textContent = TXT.resultTitle;
   // 皮普's recap (BACKLOG 36): the first sentence keeps its place under the rank, the rest follow it
-  const [first, ...more] = recapLines(runStats(), { name: heroName(), dungeon: W.D.dungeons[game.dungeon]?.name ?? '', boss: monName('boss') });
+  const [first, ...more] = recapLines(runStats(), { name: heroName(), dungeon: W.D.dungeons[game.dungeon]?.name ?? '', boss: monName('boss'), diff: diffLabel() });
   $('rLine').textContent = first ?? '';
   const rc = $('rRecap'); rc.textContent = '';
   for (const t of more) { const p = document.createElement('p'); p.textContent = t; rc.append(p); }

@@ -1,4 +1,5 @@
 // window.__game: debug and test hook (read state, jump around, add gold, auto-fight, seeds, run stats).
+import { diffOpenAll } from './logic/difficulty';
 import { pad } from './ui/controls';
 import { cam } from './logic/camera';
 import { letterWobble } from './logic/gate';
@@ -32,7 +33,7 @@ import { knightsAll } from './logic/knight';
 import { possessBuff } from './logic/possess';
 import { heroStats, type MainStat, type Stats } from './logic/heroStats';
 import { startGame, toTitle } from './ui/overlays';
-import { sceneAct, toTown } from './ui/scenes';
+import { sceneAct, setDiffTab, toTown } from './ui/scenes';
 import { trainInfo } from './logic/train';
 import { ui } from './ui/uiState';
 import { hudInfo } from './render/hud';
@@ -57,7 +58,7 @@ import { rageTier } from './logic/blood';
 import { circles } from './logic/rune';
 import { chainStacks, heroWeapon, setWeapon } from './logic/saint';
 import { swapOpen } from './logic/swap';
-import { WEAPONS, type WeaponId } from './logic/data';
+import { DIFF_IDS, WEAPONS, type DiffId, type WeaponId } from './logic/data';
 import type { BranchId } from './logic/data';
 import { armTimer, clearDojoStats, dojoStats, type DojoStats } from './logic/dojoStats';
 import { startRun, type RunOpts } from './logic/dojoRun';
@@ -80,6 +81,7 @@ function state() {
     mode: game.mode, scene: ui.curOv, dungeon: game.dungeon, room: game.room, rooms: rooms().length, wave: game.wave, waves: roomWaves().length, cleared: game.cleared, doorOpen: game.doorOpen,
     seed: getSeed(), fixedSeed: fixedSeed(), bot: bot.on, botStyle: bot.style,
     chapter: chapterNow(), beat: save.beat, // SPEC M4 2.
+    diff: game.diff, diffOpen: diffOpenAll(), // SPEC M5 2.: this run's difficulty, the highest open on each dungeon
     hero: h ? { x: h.x, y: h.y, z: h.z, hp: h.hp, maxHp: h.maxHp, mp: h.mp, maxMp: h.maxMp, state: h.state, move: h.mkey, dead: !!h.dead } : null,
     // fx: ailments on it and their seconds left (BACKLOG 45)
     monsters: live().map((e) => ({ kind: e.kind, lv: e.lv, hp: e.hp, state: e.state, x: e.x, y: e.y, face: e.face, form: !!e.form, ...(e.kind === 'beetle' ? { crystal: !e.cracked, daze: e.daze ?? 0 } : {}), status: statusOf(e), fx: { ...fxLeft(e), ...(slowLayers(e) ? { slowN: slowLayers(e) } : {}), ...(e.burns ? { burnN: e.burns } : {}) } })),
@@ -182,6 +184,8 @@ export function installDebugApi(win: { __game?: unknown }): void {
     goto(scene: Scene, dungeon?: number): void {
       if (scene === 'title') toTitle(); else if (scene === 'town') toTown(); else if (scene === 'play') startGame(dungeon); else throw new Error('unknown scene: ' + String(scene));
     },
+    /** Tests (SPEC M5 2.): picks the select screen's 难度 tab `id` (kept in the save; redraws the screen when it is up). */
+    diff(id: DiffId): DiffId { if (!DIFF_IDS.includes(id)) throw new Error('diff: normal, adventure or king'); setDiffTab(id); return save.diff.cur; },
     /** Debug: steps out into the gate scene 「请帖」 (BACKLOG 37) with the current save. */
     gate(): void { sceneAct('gate'); },
     /** Debug: walks into the 训练场 (BACKLOG 49) with the current save (needs 灰烬林 cleared and no branch, else 落星镇). */

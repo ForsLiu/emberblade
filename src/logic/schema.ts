@@ -65,8 +65,8 @@ export const StatusData = z.object({
   bleed: Dot, burn: Dot.extend({ breakAt: z.number().int().min(1) }), poison: Dot, break: z.object({ time: num.positive(), def: num.min(0).max(1), ...Tier }),
   icons: z.number().int().min(1),
 });
-/** `matWorth`: one material is worth this × sell[its grade] gold toward an enhance; `matMin[lv]`: the lowest material grade an enhance from +lv takes (BACKLOG 71). */
-const EnhanceData = z.object({ cost: num, rates: z.array(prob).min(1), pity: prob, max: num, matWorth: num.positive(), matMin: z.array(num.int().max(4)) })
+/** `lvCost`: the gold price × (1 + lvCost × the weapon's level) (SPEC M5 2.). `matWorth`: one material is worth this × sell[its grade] gold toward an enhance; `matMin[lv]`: the lowest material grade an enhance from +lv takes (BACKLOG 71). */
+const EnhanceData = z.object({ cost: num, lvCost: num.min(0), rates: z.array(prob).min(1), pity: prob, max: num, matWorth: num.positive(), matMin: z.array(num.int().max(4)) })
   .refine((e) => e.matMin.length === e.max, { message: 'matMin needs one grade per enhance level (length = max)' })
   .refine((e) => e.matMin.every((t, i) => i === 0 || t >= e.matMin[i - 1]), { message: 'matMin never goes down' });
 
@@ -189,6 +189,20 @@ const GrowthData = z.object({ maxLv: z.number().int().min(1),
  */
 const ViewData = z.object({ camEdge: num.min(0), camPad: num.min(0), camIn: num.positive(), camOut: num.positive(), camFree: num.min(0), padFade: prob, padBack: num.positive(), cardIn: num.positive(), mergeGap: num.positive() });
 
+/**
+ * data/difficulty.json (SPEC M5 2., docs/CLASS.md 难度): per difficulty its tab name, the monsters' and bosses' level
+ * bonus and HP, attack and next-move-gap multipliers (wind-ups, warnings, hit boxes and armor never change), gold ×,
+ * the 高一档 chance and the 史诗保底 count (BACKLOG 129), and which difficulty must clear a dungeon before this one opens there.
+ */
+const DIFF_IDS = ['normal', 'adventure', 'king'] as const;
+const DiffSpec = z.object({ name: z.string().min(1), lv: num.int().min(0), hp: num.positive(), atk: num.positive(), cd: num.positive().max(1), gold: num.positive(), tierUp: prob, pity: num.int().min(1), need: z.enum(DIFF_IDS).optional() });
+const DifficultyData = z.object({ normal: DiffSpec, adventure: DiffSpec, king: DiffSpec }).superRefine((d, ctx) => {
+  DIFF_IDS.forEach((k, i) => {
+    const want = i ? DIFF_IDS[i - 1] : undefined;
+    if (d[k].need !== want) ctx.addIssue({ code: 'custom', path: [k, 'need'], message: want ? `要写 "${want}"（先用上一档打通）` : '普通不要写 need' });
+  });
+});
+
 export const GameDataSchema = z.object({
   hero: HeroData,
   moves: z.object({ atk1: MoveSpec, atk2: MoveSpec, atk3: MoveSpec, dash: MoveSpec, air: MoveSpec, back: MoveSpec, roll: MoveSpec }),
@@ -214,6 +228,7 @@ export const GameDataSchema = z.object({
   status: StatusData,
   growth: GrowthData,
   view: ViewData,
+  difficulty: DifficultyData,
 }).superRefine((d, ctx) => {
   skillChecks(d, ctx); // star cores and the skill bar name skills that exist (BACKLOG 83)
   // Each dungeon names a boss that exists
@@ -258,6 +273,9 @@ export type Dungeon = z.infer<typeof Dungeon>;
 export type PropData = z.infer<typeof Prop>;
 export type PropKind = (typeof PROP_KINDS)[number];
 export type BossData = z.infer<typeof BossData>;
+export type DiffId = (typeof DIFF_IDS)[number];
+export type DiffSpec = z.infer<typeof DiffSpec>;
+export { DIFF_IDS };
 export type BossAttack = z.infer<typeof BossAttack>;
 export type BossColors = NonNullable<BossData['colors']>;
 export type MoveKey = keyof GameData['moves'];

@@ -17,7 +17,7 @@ export const TextSchema = z.object({
   /** Next to the greyed 强化 button until 布鲁诺 is lit (docs/STORY.md 界面（M2 新增）). */
   forgeClosed: s,
   bagGet: s,
-  hudGold: s, hudRoom: s, hudCount: s, hudCombo: s, hudCrit: s, hudTimes: s, hudKeys: s, hudDoor: s, hudDoorNext: s,
+  hudGold: s, hudRoom: s, hudDiff: s, hudCount: s, hudCombo: s, hudCrit: s, hudTimes: s, hudKeys: s, hudDoor: s, hudDoorNext: s,
   bannerRoom: s, bannerWave: s, bannerBoss: s, bannerRage: s, interrupt: s, dodge: s, /** 格挡 (BACKLOG 112): over the hero on a 完美格挡. */ guardPerfect: s, bannerBossDown: s, bannerClear: s,
   /** The banner on entering 训练场 (docs/STORY.md M3 用的文案·落星镇指路). */
   bannerTrain: s,
@@ -89,7 +89,7 @@ export const TextSchema = z.object({
   classTitle: s, classLocked: s, classOk: s,
   townName: s, townMeta: s, selectTitle: s,
   /** SPEC M4 2. (docs/STORY.md 选地下城（第二章）): the group headings, chapter 1 first; the notes on 王道关 and 星阶. */
-  select: z.object({ groups: z.array(s).min(2), needBranch: s, needAwake: s }),
+  select: z.object({ groups: z.array(s).min(2), needBranch: s, needAwake: s, diff: s, needDiff: z.object({ adventure: s, king: s }) }),
   /** 皮普的本子 (docs/STORY.md M2 用的文案·界面): title, first line, the two column headings, what an empty column says. */
   bookTitle: s, bookLine: s, bookLit: s, bookForgot: s, bookEmpty: s,
   /** 装备 and 强化 panels in 落星镇 (BACKLOG 09). */
@@ -112,7 +112,7 @@ export const TextSchema = z.object({
    * Recap sentences (docs/STORY.md 结算模板, word for word, with its Chinese {placeholders}); `resultJoin` joins several
    * names or forgotten things in one sentence.
    */
-  resultLines: z.object({ enter: s, lit: s, broke: s, noBreak: s, fell: s, noFall: s, gear: s, combo: s, ale: s, lv: s }), resultJoin: s,
+  resultLines: z.object({ enter: s, enterDiff: s, lit: s, broke: s, noBreak: s, fell: s, noFall: s, gear: s, combo: s, ale: s, lv: s }), resultJoin: s,
   /**
    * Levels (BACKLOG 61, docs/STORY.md M3.5 用的文案·等级和经验; Chinese {placeholders}, filled with `fill`): next to the name,
    * on monster and boss bars, after the class on a 选择角色 card, a locked dungeon or skill key, over the hero on a level up.

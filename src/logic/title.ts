@@ -7,6 +7,7 @@ import { makeHero, makeMon } from './combat';
 import { demoDmg } from './damage';
 
 export function setupDemo(): void {
+  game.diff = 'normal'; // the menus' backdrop is no dungeon run (BACKLOG 127)
   W.ents = []; W.projs = []; W.parts = []; W.items = []; W.nums = [];
   const hero = makeHero(); W.hero = hero; hero.x = 168; hero.y = 228;
   const a = makeMon('skeleton', 212, 226); a.state = 'hurt'; a.stun = 1e9; a.inv = 0; a.face = -1;

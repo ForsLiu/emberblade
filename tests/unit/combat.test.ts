@@ -46,8 +46,9 @@ describe('attack power and forging', () => {
   });
 
   it('forgeInfo follows the rate table and cost per level', () => {
-    expect(forgeInfo()).toEqual({ rate: 1, cost: 150, fails: 0 });
-    lv(5); expect(forgeInfo()).toEqual({ rate: 0.7, cost: 900, fails: 0 });
+    // × (1 + 0.05 × the weapon's level) since SPEC M5 2. (守灯人的旧剑 is Lv1: 150 × 1.05, 900 × 1.05)
+    expect(forgeInfo()).toEqual({ rate: 1, cost: 158, fails: 0 });
+    lv(5); expect(forgeInfo()).toEqual({ rate: 0.7, cost: 945, fails: 0 });
     lv(12); expect(forgeInfo()).toEqual({ max: true });
   });
 
@@ -58,7 +59,7 @@ describe('attack power and forging', () => {
 
     save.gold = 1000;
     expect(forgeOnce()).toBe('强化成功！现在是 +1，攻击加成 7%');
-    expect([lv(), save.gold]).toEqual([1, 850]);
+    expect([lv(), save.gold]).toEqual([1, 842]); // 158 (SPEC M5 2.)
 
     overrideRandom(() => 0.95);
     lv(3); save.gold = 1000;
@@ -67,7 +68,7 @@ describe('attack power and forging', () => {
 
     lv(5); save.gold = 1000;
     expect(forgeOnce()).toBe('这一锤不算！炉子给你记着数呢。');
-    expect([lv(), save.gold]).toEqual([5, 100]);
+    expect([lv(), save.gold]).toEqual([5, 55]); // 945 (SPEC M5 2.)
   });
 
   it('200 enhance clicks never lower the level', () => {

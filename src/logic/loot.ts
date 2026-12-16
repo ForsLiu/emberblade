@@ -1,4 +1,5 @@
 // Drops and pickups (gold, potions, equipment into the bag).
+import { runDiff } from './difficulty';
 import { random } from './rng';
 import { G, ROOM, TIER_COL, type MobKind } from './consts';
 import { fmt, tierName, TXT } from './text';
@@ -17,7 +18,7 @@ export function dropItem(k: Item['k'], v: number, e: Pos): void {
 }
 export function dropLoot(e: Mon): void {
   if (game.dojo) return; // nothing drops in the 修炼场 (BACKLOG 41)
-  const D = W.D, gold = (e.kind === 'boss' ? bossOf(e) : D.monsters[e.kind as MobKind]).gold, gv = irnd(gold[0], gold[1]), n = e.kind === 'boss' ? 8 : Math.min(3, 1 + Math.floor(gv / 10));
+  const D = W.D, gold = (e.kind === 'boss' ? bossOf(e) : D.monsters[e.kind as MobKind]).gold, gv = Math.round(irnd(gold[0], gold[1]) * runDiff().gold), n = e.kind === 'boss' ? 8 : Math.min(3, 1 + Math.floor(gv / 10));
   for (let i = 0; i < n; i++) dropItem('gold', Math.max(1, Math.ceil(gv / n)), e);
   if (random() < (D.drops.hpPotion || 0)) dropItem('hp', 0, e);
   if (random() < (D.drops.mpPotion || 0)) dropItem('mp', 0, e);
