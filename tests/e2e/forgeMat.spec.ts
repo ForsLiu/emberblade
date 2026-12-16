@@ -21,8 +21,9 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_port', VIEWPO
     await press(page, '#bForgePanel', tap);
     await expect(page.locator('#ovForge')).toHaveClass(/show/);
 
-    // nothing to pay with yet: 付 150 金币 and the 材料 button (铁屑 ×4, off)
-    await expect(page.locator('#bForge')).toHaveText('付 150 金币');
+    // nothing to pay with yet: 付 158 金币 and the 材料 button (铁屑 ×4, off); since BACKLOG 127 the price is × (1 + 0.05 × the
+    // weapon's level): 守灯人的旧剑 is Lv1, so 150 → 158 and 750 → 788 (精铁 13 → 14, 铁屑 19 → 20; the rest round the same)
+    await expect(page.locator('#bForge')).toHaveText('付 158 金币');
     await expect(page.locator('#bForgeMat')).toHaveText('付 铁屑 ×4');
     await expect(page.locator('#bForgeMat')).toBeDisabled();
     await expect(page.locator('#fMatNote')).toHaveText('');
@@ -52,9 +53,9 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_port', VIEWPO
     // a +4 weapon: 铁屑 cannot pay; the arrow walks 精铁 → 星铁 → 星晶 → 星砂 → 铁屑
     await page.evaluate(() => { const G = window.__game; G.save.bag[G.save.worn.weapon].lv = 4; G.goto('town'); });
     await press(page, '#bForgePanel', tap);
-    await expect(page.locator('#bForge')).toHaveText('付 750 金币');
-    await expect(page.locator('#bForgeMat')).toHaveText('付 精铁 ×13');
-    for (const want of ['付 星铁 ×8', '付 星晶 ×5', '付 星砂 ×3', '付 铁屑 ×19']) {
+    await expect(page.locator('#bForge')).toHaveText('付 788 金币');
+    await expect(page.locator('#bForgeMat')).toHaveText('付 精铁 ×14');
+    for (const want of ['付 星铁 ×8', '付 星晶 ×5', '付 星砂 ×3', '付 铁屑 ×20']) {
       await press(page, '#bMatNext', tap);
       await expect(page.locator('#bForgeMat')).toHaveText(want);
     }
