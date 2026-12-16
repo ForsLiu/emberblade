@@ -101,12 +101,13 @@ export function updateItems(dt: number): void {
   const hero = W.hero;
   for (const it of W.items) {
     it.t += dt;
+    const ready = it.shown || !it.batch; // a 史诗 or 神器: landed on an earlier step (BACKLOG 130)
     if (it.z > 0 || it.vz > 0) { it.vz -= G * dt; it.z += it.vz * dt; it.x += it.vx * dt; if (it.z <= 0) { it.z = 0; landed(it); if (it.vz < -80) { it.vz = -it.vz * 0.35; it.z = 0.01; } else it.vz = 0; it.vx *= 0.5; } }
     it.x = clamp(it.x, 14, ROOM.w - 14);
     if (!hero || hero.dead || it.t < 0.35) continue;
     const dx = hero.x - it.x, dy = hero.y - it.y, dist = Math.hypot(dx, dy * 1.5);
     if (game.cleared || (it.k === 'gold' && dist < 46)) { const sp = game.cleared ? 260 : 160; it.x += Math.sign(dx) * Math.min(Math.abs(dx), sp * dt); it.y += Math.sign(dy) * Math.min(Math.abs(dy), sp * dt * 0.7); }
     // a 史诗 or 神器 is picked up only once it has landed, so its pillar always stands for a moment (BACKLOG 130)
-    if (Math.abs(dx) < 12 && Math.abs(dy) < 9 && it.z < 10 && (it.shown || !it.batch)) pickup(it);
+    if (Math.abs(dx) < 12 && Math.abs(dy) < 9 && it.z < 10 && ready) pickup(it);
   }
 }

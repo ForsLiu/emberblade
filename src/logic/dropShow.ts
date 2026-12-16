@@ -9,6 +9,8 @@ import type { Item } from './types';
 /** The grades with a show: 神器 3, 史诗 4. */
 export const SET_TIER = 3, EPIC_TIER = 4;
 const show = { left: 0, n: 0, batch: NaN };
+/** Tests (`__game.holdEpic`): freeze the game on the very step a 史诗's slow-down starts, so that frame can be looked at. */
+export const holdEpic = { on: false };
 
 /** A new run or room (and tests): no slow-down running. `n` (how many slow-downs played) is kept until `all`. */
 export function resetDropShow(all = false): void { show.left = 0; show.batch = NaN; if (all) show.n = 0; }
@@ -27,6 +29,7 @@ export function landed(it: Item): void {
   sfx('star');
   if (it.batch === show.batch) return; // another 史诗 of this drop already slowed the game
   show.batch = it.batch ?? NaN; show.left = W.D.view.slowEpic.time; show.n++;
+  if (holdEpic.on) { holdEpic.on = false; game.frozen = true; }
 }
 
 /** Each step of real time `dt`: the slow-down runs out on real time (like 完美格挡's, logic/guard.ts guardReal). */

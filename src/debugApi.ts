@@ -1,7 +1,7 @@
 // window.__game: debug and test hook (read state, jump around, add gold, auto-fight, seeds, run stats).
 import { diffOpenAll } from './logic/difficulty';
 import { setPity, type PitySave } from './logic/pity';
-import { pillarsNow, slowmoNow } from './logic/dropShow';
+import { holdEpic, pillarsNow, slowmoNow } from './logic/dropShow';
 import { setsNow } from './logic/sets';
 import { pad } from './ui/controls';
 import { cam } from './logic/camera';
@@ -193,6 +193,8 @@ export function installDebugApi(win: { __game?: unknown }): void {
     /** Tests (SPEC M5 2.): picks the select screen's 难度 tab `id` (kept in the save; redraws the screen when it is up). */
     diff(id: DiffId): DiffId { if (!DIFF_IDS.includes(id)) throw new Error('diff: normal, adventure or king'); setDiffTab(id); return save.diff.cur; },
     /** Tests (SPEC M5 4.): sets the 史诗保底 counts given (`{ king: 3 }`), saves, returns all three. */
+    /** Tests (BACKLOG 130): the next 史诗 to land freezes the game on that step (game.frozen; once). */
+    holdEpic(): void { holdEpic.on = true; },
     pity(p: Partial<PitySave>): PitySave { const out = setPity(p); writeSave(); return out; },
     /** Debug: steps out into the gate scene 「请帖」 (BACKLOG 37) with the current save. */
     gate(): void { sceneAct('gate'); },

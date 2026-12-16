@@ -105,12 +105,9 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'saint'
     await expect.poll(async () => (await st(page)).mode).toBe('play');
     expect((await st(page)).diff).toBe('king');
     // leg 3 (BACKLOG 130): the frame the 史诗 lands in is held (the game frozen the step its slow-down starts) for the shot
-    await page.evaluate(() => {
-      const G = window.__game, hold = () => { if (G.state().slowmo.n > 0) { G.game.frozen = true; return; } if (G.game.mode === 'play') requestAnimationFrame(hold); };
-      hold();
-    });
+    await page.evaluate(() => { window.__game.holdEpic(); });
     await page.evaluate(() => { window.__game.game.god = true; window.__game.auto(true, { style: 'fast' }); });
-    await expect.poll(async () => { const s = await st(page); return s.slowmo.n > 0 || s.mode !== 'play'; }, { timeout: 780_000, intervals: [500] }).toBe(true);
+    await expect.poll(async () => { const s = await st(page), fz = await page.evaluate(() => window.__game.game.frozen as boolean); return (s.slowmo.n > 0 && fz) || s.mode !== 'play'; }, { timeout: 780_000, intervals: [500] }).toBe(true);
     const sm = await st(page);
     expect(sm.slowmo.n, 'a 史诗 landed and slowed the game').toBe(1);
     expect(sm.slowmo.scale).toBe(0.3);
