@@ -178,7 +178,7 @@ describe('赛琳娜 d9.hint (SPEC M5 1d)', () => {
 describe('the skill card fades in on real time (SPEC M5 1d)', () => {
   it('fully shown after cardIn s of real time, in slow motion too, while its game time is still short of it', () => {
     bossRoom('victor', 10); const lock0 = runStats().maxLock;
-    game.slowmo = true; game.card = { key: 'spin', t: 0 } as never;
+    game.slowmo = true; game.card = { key: 'spin' as NonNullable<typeof game.card>['key'], t: 0 };
     for (let i = 0; i < Math.round(W.D.view.cardIn / STEP); i++) tick(STEP);
     const c = game.card!;
     expect(c.t).toBeLessThan(W.D.view.cardIn);

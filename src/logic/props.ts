@@ -17,7 +17,7 @@ import type { PropData } from './data';
 import type { Mon } from './types';
 
 /** 松绑's chain (docs/ART.md 特效·松绑): black iron, two shades. */
-const CHAIN_IRON = '#3a3640', CHAIN_DARK = '#1c1a22';
+const CHAIN_IRON = '#6a6672', CHAIN_DARK = '#3a3640';
 
 /** Grey-statue grey and the white-gold sparks of lighting (docs/ART.md 灰像灰, 特效·点亮). */
 export const STATUE_GREY = '#8d8f99';
@@ -122,8 +122,8 @@ export function freeCaptive(e: Mon): boolean {
  */
 function unchain(e: Mon): void {
   const z = e.z, top = e.z + e.h * 0.6;
-  for (let i = 0; i < 4; i++) W.parts.push({ t: 'dust', x: e.x + fxRnd(-6, 6), y: e.y + fxRnd(-2, 2), z: top - i * 4, vx: fxRnd(-50, 50), vz: fxRnd(30, 90), life: 1.4, max: 1.4, size: 3, col: i % 2 ? CHAIN_IRON : CHAIN_DARK, g: 420, fl: z });
-  for (let i = 0; i < 8; i++) W.parts.push({ t: 'spark', x: e.x + fxRnd(-4, 4), y: e.y, z: top, vx: fxRnd(-90, 90), vz: fxRnd(40, 140), life: 0.45, max: 0.45, size: 1, col: LAMP_ORANGE, g: 500, fl: z });
+  for (let i = 0; i < 4; i++) W.parts.push({ t: 'dust', x: e.x + fxRnd(-6, 6), y: e.y + fxRnd(-2, 2), z: top - i * 4, vx: fxRnd(-50, 50), vz: fxRnd(30, 90), life: 2.2, max: 2.2, size: 4, col: i % 2 ? CHAIN_IRON : CHAIN_DARK, g: 420, fl: z });
+  for (let i = 0; i < 8; i++) W.parts.push({ t: 'spark', x: e.x + fxRnd(-4, 4), y: e.y, z: top, vx: fxRnd(-90, 90), vz: fxRnd(40, 140), life: 0.8, max: 0.8, size: 2, col: LAMP_ORANGE, g: 500, fl: z });
   lookAtFree(e.x);
 }
 
