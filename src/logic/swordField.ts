@@ -37,7 +37,7 @@ export function fieldNow(): Field | null { const a = awakeNow(); return a ? skil
  * A sword (or a bundle of `n`) in flight: `left` of `time` s before it strikes `m`; from where (`fx`, `fz`: the hero's
  * ring, or the top of the screen for 万剑齐发), the weapon, the 觉醒技's key and the cast its damage counts under.
  */
-export interface Fly { m: Mon; w: WeaponId; n: number; left: number; time: number; fx: number; fy: number; fz: number; k: SkillKey; cast: number; volley: boolean }
+export interface Fly { m: Mon; w: WeaponId; n: number; left: number; time: number; fx: number; fy: number; fz: number; k: SkillKey; cast: number; volley: boolean; long?: boolean }
 const Q: Fly[] = [];
 /** 万剑齐发 under way: the hero move it came from, how many, sent so far, seconds in, how often each enemy was aimed at. */
 const V = { cast: -1, on: false, k: '' as SkillKey, n: 0, sent: 0, t: 0, aimed: new Map<Mon, number>() };
@@ -66,11 +66,11 @@ function weaponOf(h: Hero, key: string): WeaponId {
 }
 
 /** Sends one sword of weapon `w` at `m` from the hero's ring: counted in the store and stats().awake.swords. */
-function send(h: Hero, m: Mon, w: WeaponId, f: Field, k: SkillKey): void {
+function send(h: Hero, m: Mon, w: WeaponId, f: Field, k: SkillKey, long = false): void {
   const a = awakeNow(); if (a) a.store++;
   awakeTally().swords++;
   const ang = rnd(0, Math.PI * 2);
-  Q.push({ m, w, n: 1, left: f.delay, time: f.delay, fx: h.x + Math.cos(ang) * 25, fy: h.y + Math.sin(ang) * 8, fz: h.z + rnd(18, 40), k, cast: h.cast, volley: false });
+  Q.push({ m, w, n: 1, left: f.delay, time: f.delay, fx: h.x + Math.cos(ang) * 25, fy: h.y + Math.sin(ang) * 8, fz: h.z + rnd(18, 40), k, cast: h.cast, volley: false, ...(long ? { long } : {}) });
 }
 
 /**
@@ -96,7 +96,7 @@ export function fieldSwap(h: Hero, w: WeaponId): void {
 export function fieldGuard(by: Attacker): void {
   const f = fieldNow(), a = awakeNow(), h = W.hero, m = by as Mon;
   if (!f || !a || !h || !W.ents.includes(m) || !struckable(m)) return; // a projectile's owner is not known: no swords
-  for (let i = 0; i < f.guardVolley; i++) send(h, m, heroWeapon() ?? 'great', f, a.key);
+  for (let i = 0; i < f.guardVolley; i++) send(h, m, heroWeapon() ?? 'great', f, a.key, true); // twice the trail (SPEC M5 1a)
   recordReact('guard');
 }
 

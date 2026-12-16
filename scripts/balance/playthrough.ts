@@ -87,6 +87,8 @@ export interface Row {
   combos: ComboStats; awake: AwakeStats;
   /** BACKLOG 120: the boss's wind-ups by `bid.move` over every attempt (SPEC M4 验收·平衡: each move's share ≥ its `freq`). */
   bossMoves: Record<string, BossMoveStats>;
+  /** BACKLOG 122: 格挡 over every attempt (完美格挡 and held blocks). */
+  guard: { perfect: number; held: number };
   lv0: number; /** For a first clear: the level before its entry-level replays and their dungeon seconds. */ pre: { lv: number; time: number }; ways: WayStats; direct: DirectStats; gearLv: number; gearTier: number; enh: number;
 }
 
@@ -130,13 +132,13 @@ function play(seed: number, d: number, tag: number, maxAttempts = 8): Row {
   const ways: WayStats = { direct: 0, dot: 0, pct: 0, cost: 0, transfer: 0 }, direct: DirectStats = { hits: 0, crits: 0, sum: { mult: 0, atk: 0, main: 0, crit: 0, up: 0, def: 0 } };
   const moves: Row['moves'] = {}, branch: BranchStats = { rageT: 0, healed: 0, hpSpent: 0, circles: 0, detonated: 0, possess: { ice: 0, fire: 0, plague: 0 }, possessT: 0, freezes: 0, breaks: 0, weapons: { great: 0, tachi: 0, dual: 0, light: 0 }, swaps: 0, maxChain: 0, stored: 0, draws: { n: 0, avg: 0 }, drains: 0, frenzyT: 0, rageDmg: 0, linked: 0, summons: 0 };
   let attempts = 0, ticks = 0, dmg = 0, dealt = 0, last: Attempt | null = null;
-  const combos: ComboStats = { n: 0, len: 0 }, awake = noAwake(), bossMoves: Row['bossMoves'] = {};
+  const combos: ComboStats = { n: 0, len: 0 }, awake = noAwake(), bossMoves: Row['bossMoves'] = {}, guard = { perfect: 0, held: 0 };
   while (!last?.ok && attempts < maxAttempts) {
     attempts++;
     last = attempt(d, seed * 1000 + d * 100 + tag + attempts); ticks += last.ticks; dmg += last.s.dmgTaken; dealt += last.s.dmgDealt;
     for (const [k, m] of Object.entries(last.s.moves)) { const o = (moves[k] ??= { name: m.name, dmg: 0, uses: 0 }); o.dmg += m.dmg; o.uses += m.uses; }
     for (const [k, m] of Object.entries(last.s.bossMoves)) { const o = (bossMoves[k] ??= { starts: 0, hits: 0, interrupts: 0 }); o.starts += m.starts; o.hits += m.hits; o.interrupts += m.interrupts; }
-    addBranch(branch, last.s.branch); combos.n += last.s.combos.n; combos.len += last.s.combos.len; addAwake(awake, last.awake);
+    addBranch(branch, last.s.branch); combos.n += last.s.combos.n; combos.len += last.s.combos.len; addAwake(awake, last.awake); guard.perfect += last.s.guard.perfect; guard.held += last.s.guard.held;
     for (const k of Object.keys(ways) as (keyof WayStats)[]) ways[k] += last.s.ways[k];
     direct.hits += last.s.direct.hits; direct.crits += last.s.direct.crits;
     for (const k of Object.keys(direct.sum) as (keyof DirectStats['sum'])[]) direct.sum[k] += last.s.direct.sum[k];
@@ -147,7 +149,7 @@ function play(seed: number, d: number, tag: number, maxAttempts = 8): Row {
   const gearLv = worn.reduce((a, q) => a + q.lv, 0) / Math.max(1, worn.length), gearTier = worn.reduce((a, q) => a + q.tier, 0) / Math.max(1, worn.length);
   return { seed, d, dungeon: W.D.dungeons[d].name, attempts, falls: fallRooms.length, fallRooms, time: ticks * STEP, clearTime: ok ? last!.ticks * STEP : NaN,
     bossTime: ok ? last!.boss * STEP : NaN, fightTime: ok ? last!.fight * STEP : NaN, dmgTaken: dmg, interrupts: ok ? last!.s.bossInterrupts : 0, maxHp: W.hero!.maxHp, gold: save.gold - gold0, gear, ok,
-    lv: save.lv + save.exp / need(save.lv), lvReplays: 0, moves, dmgDealt: dealt, branch, combos, awake, bossMoves, lv0, pre: { lv: lv0, time: 0 }, ways, direct, gearLv, gearTier, enh: weaponLv() };
+    lv: save.lv + save.exp / need(save.lv), lvReplays: 0, moves, dmgDealt: dealt, branch, combos, awake, bossMoves, guard, lv0, pre: { lv: lv0, time: 0 }, ways, direct, gearLv, gearTier, enh: weaponLv() };
 }
 
 /** Most replays for one entry level before giving up (the sim reports it, the checks fail). */

@@ -36,7 +36,7 @@ import { knightMove, knightTick } from './knight';
 import { guillotineLand } from './guillotine';
 import { multiFx, turnsMove, wheelStep } from './wheel';
 import { castable, possessMove, possessTick } from './possess';
-import { guardStep, guardTick, startGuard } from './guard';
+import { guardBreaks, guardStep, guardTick, startGuard } from './guard';
 import { awakeOpen, awakePress } from './awake';
 
 export function startMove(e: Hero, d: MoveSpec | undefined, key: string): void {
@@ -185,7 +185,11 @@ export function updateHero(h: Hero, dt: number): void {
       break;
     }
     case 'move': runMove(h, dt); break;
-    case 'guard': guardStep(h, dt); break; // 格挡 held (BACKLOG 112)
+    case 'guard': { // 格挡 held (BACKLOG 112); a 后跳, 前滚翻, 普攻 or skill pressed starts at once and ends it (SPEC M5 1a)
+      const b = inp.buf, fresh = !!b && game.atime - inp.bufT <= BUF_T;
+      if (fresh && guardBreaks(h, b, isSkillKey(b!)) && heroAct(h) && h.state !== 'guard') { guardTick(h); break; }
+      guardStep(h, dt); break;
+    }
     case 'charge': { const r = chargeStep(h, dt); if (r) startMove(h, r.move, r.k); break; } // 拔刀术 held (BACKLOG 87)
     case 'hurt': h.vx *= 0.86; h.vy = 0; h.stun -= dt; if (h.stun <= 0) { h.state = 'idle'; h.juggle = 0; } break;
     case 'air': break;

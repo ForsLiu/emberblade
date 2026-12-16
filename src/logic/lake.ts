@@ -39,6 +39,8 @@ export interface LakeRun {
   phase: 'fight' | 'taught' | 'show' | 'done'; light: number; wind: number; since: number;
   orb: { x: number; y: number; vx: number; vy: number; t: number; passed: boolean } | null;
   show: number; key: SkillKey | null; out: boolean;
+  /** Held blocks (not 完美格挡) of her light before the 觉醒技 is learned: at `lake.early` she says `lake.early` (SPEC M5 1a). */
+  blocks: number;
 }
 
 export const lakeData = (): Lake => STORY.lake;
@@ -61,7 +63,7 @@ export function setupLake(make: (kind: 'prop' | 'post', x: number, y: number) =>
   Object.assign(o, { w, h, face: -1, state: 'idle', inv: Infinity });
   o.prop = { kind: 'ona', who: 'ona', flag: '', line: '', hits: 0, casts: [], side: -1, t: 0 };
   W.ents.push(o);
-  const run: LakeRun = { phase: 'fight', light: 0, wind: -1, since: L.light.every, orb: null, show: 0, key: null, out: false };
+  const run: LakeRun = { phase: 'fight', light: 0, wind: -1, since: L.light.every, orb: null, show: 0, key: null, out: false, blocks: 0 };
   game.lake = run;
   banner(TXT.bannerLake);
   newSkill('guard', 'lake');
@@ -121,7 +123,7 @@ function orbStep(r: LakeRun, o: Mon, h: Hero, dt: number): void {
   const block = guardBlocks(h, b.x - dir * 40), full = h.maxHp * L.dmg;
   heroFixed(h, block ? guardTake(full) : full); h.flash = 0.1; r.orb = null; shake(2); sfx('hurt');
   burst(h.x, h.y, h.h * 0.5, 8, STAR, 100, 0.3, 2);
-  if (block) guardHit(h, { knock: L.knock } as HitSpec, dir);
+  if (block) { guardHit(h, { knock: L.knock } as HitSpec, dir); if (r.phase === 'fight' && ++r.blocks === lakeData().early) sayOnce('lake.early', o); }
   else { Object.assign(h, { state: 'hurt', stun: L.stun, move: null, mkey: null, vx: dir * L.knock, vy: 0, st: 0 }); }
   sayOnce('lake.back', o);
 }

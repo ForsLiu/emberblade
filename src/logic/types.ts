@@ -185,7 +185,8 @@ export type Part = Mote | ArcFx | RingFx | CrackFx | PillarFx | StreakFx | GashF
 /** `lvup`: 升级 over the hero (BACKLOG 61). */
 export type NumKind = 'lvup' | 'dmg' | 'crit' | 'hurt' | 'heal' | 'mp' | 'gold' | 'note' | 'brk' | 'bleed' | 'burn' | 'poison' | 'pct' | 'cost' | 'transfer' | 'dodge' | 'guard';
 /** Floating number or note; `ref` is the entity it pops from. */
-export interface Num extends Pos { v: string; kind: NumKind; t: number; ref: object }
+/** `col`: a colour in place of the kind's own ("格挡！" in the branch's colour while awake, SPEC M5 1a). */
+export interface Num extends Pos { v: string; kind: NumKind; t: number; ref: object; col?: string }
 
 /** A recorded attack box for the hitbox overlay. */
 export interface DbgBox { lo: number; hi: number; y: number; depth: number; z0: number; z1: number; team: number; life: number; max: number }

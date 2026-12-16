@@ -66,6 +66,7 @@
     "d10.take": ["hero", "这一次，我自己决定。"],
     "lake.ona": ["ona", "你一直把光藏着打人。"],
     "lake.back": ["ona", "那是你自己的光。接住它。"],
+    "lake.early": ["ona", "光还没到，你就举起来了。"],
     "lake.awake": ["hero", "他们说我是那颗星。那就亮给他们看。"],
     "lake.bye": ["ona", "去吧。星阶上有人等你。"],
     "gate.reynard": ["reynard", "请跟我走，路上没人敢动你。"],
@@ -134,6 +135,7 @@
     "bot": { "near": 30, "off": 90, "strike": 26 },
     "show": 3,
     "holdSlow": 3,
+    "early": 2,
     "post": 70,
     "exit": 940,
     "lv": 35

@@ -29,7 +29,10 @@ export function drawGuard(hx: number, hy: number, arm: number): void {
 
 /** 完美格挡's slow-down: the edges of the visible part of the buffer (`x0`, `w`) darken one step. */
 export function drawGuardSlow(x0: number, w: number): void {
-  if (!(guardNow(W.hero).slow > 0)) return;
+  const G = guardNow(W.hero);
+  // the whole screen flashes star white at two tenths for 2 frames (docs/ART.md 格挡, M5)
+  if (G.flash > 0) { const a = g.globalAlpha; g.globalAlpha = 0.2; g.fillStyle = STAR; g.fillRect(x0, 0, w, VH); g.globalAlpha = a; }
+  if (!(G.slow > 0)) return;
   const cx = x0 + w / 2, cy = VH / 2, r = Math.hypot(w, VH) / 2;
   const grd = g.createRadialGradient(cx, cy, r * 0.55, cx, cy, r);
   grd.addColorStop(0, 'rgba(10,10,20,0)'); grd.addColorStop(1, 'rgba(10,10,20,0.6)');

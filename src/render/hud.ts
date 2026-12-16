@@ -161,7 +161,7 @@ export function drawNums(): void {
     const L = numLook(n.kind), life = L.life ?? 0.95, a = 1 - clamp((n.t - (life - 0.4)) / 0.4, 0, 1); if (a <= 0) continue; cx.globalAlpha = a;
     const size = L.size * (n.t < 0.08 ? 1.35 : 1), yy = view.top + n.y - n.z - 8 - n.t * 30, xx = n.x - game.camX - view.x0 + (L.dx ?? 0);
     if (L.shade) T(n.v, xx + 1, yy + 1, size, L.shade, 'center', 900, 'rgba(0,0,0,0)');
-    T(n.v, xx, yy, size, L.col, 'center', 900, L.edge);
+    T(n.v, xx, yy, size, n.col ?? L.col, 'center', 900, L.edge);
     if (L.mark === 'diamond') { const w = cx.measureText(n.v).width / S; diamond(xx - w / 2 - 3, yy); }
     if (n.kind === 'crit' && n.t < 0.5) T(TXT.hudCrit, xx, yy - 12, 6, '#ffd9a0', 'center', 800);
   }

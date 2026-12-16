@@ -96,10 +96,12 @@ export const Skill = SkillSpec.extend({
    * 格挡 (BACKLOG 112, SPEC M4 8.): held, the hero holds the sword across. The first `perfect` s (the skill's `inv`) a hit
    * that lands is a 完美格挡: no damage, `slow.time` s of real time at `slow.scale`, the guard ends at once. After that, a
    * hit from in front takes `take` of the damage, `stun` s of guard stun and `push` × the knockback, no launch; from
-   * behind, as usual. The cooldown starts when it is let go (or a 完美格挡 ends it): `cdFrom` 'release'.
+   * behind, as usual. The cooldown starts when it is let go (or a 完美格挡 ends it): `cdFrom` 'release'. While held (not
+   * in a guard stun), a press of one of `breakBy` (后跳, 前滚翻, 普攻, a skill on the bar) ends it and that move starts in the
+   * same frame, the cooldown from then (SPEC M5 1a).
    */
   guard: z.object({ perfect: num.positive(), take: prob, push: num.min(0), stun: num.min(0), slow: z.object({ scale: num.positive().max(1), time: num.positive() }).strict(),
-    cdFrom: z.literal('release') }).strict().optional(),
+    cdFrom: z.literal('release'), breakBy: z.array(z.enum(['back', 'roll', 'atk', 'skill'])) }).strict().optional(),
   /**
    * 拔刀术 (BACKLOG 87, SPEC M3.6 4.): held, it charges for `full` s (shorter with cast speed), lets go by itself `over` s
    * after it is full; the cut's multiplier and the dash go from the first to the second number of `mult` / `dist` with the

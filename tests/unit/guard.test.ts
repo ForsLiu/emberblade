@@ -7,7 +7,8 @@ import { STEP } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA } from '../../src/logic/data';
 import { game, W, save, newSave, hooks } from '../../src/logic/state';
 import { inp, keys, press } from '../../src/logic/input';
-import { startDojo, tick } from '../../src/logic/flow';
+import { resetRun, skipToRoom, startDojo, tick } from '../../src/logic/flow';
+import { rooms } from '../../src/logic/rooms';
 import { go, hitTarget, makeMon } from '../../src/logic/combat';
 import { fixSeed, overrideRandom } from '../../src/logic/rng';
 import { endDojo, setAttrs, setHeroLv, setHeroSw } from '../../src/logic/dojo';
@@ -19,7 +20,7 @@ import { knows, learned } from '../../src/logic/absorb';
 import { inBar } from '../../src/logic/skillbar';
 import { skillInfo } from '../../src/logic/skillInfo';
 import { setBot } from '../../src/logic/bot';
-import { guardBot } from '../../src/logic/guardBot';
+import { guardBot, guardWaits, resetGuardBot } from '../../src/logic/guardBot';
 import type { Stats } from '../../src/logic/heroStats';
 import type { HitSpec } from '../../src/logic/data';
 import type { Mon } from '../../src/logic/types';
@@ -202,19 +203,104 @@ describe('格挡 (BACKLOG 112)', () => {
     for (let i = 0; i < 40; i++) { guardBot(h); tick(STEP); expect(h.state).not.toBe('guard'); }
   });
 
-  it('a boss\'s close wind-up: no guard while 后跳 is ready (the bot back-steps it), a guard while 后跳 cools down', () => {
-    const [bid, key] = Object.entries(DEFAULT_DATA.bosses).flatMap(([b, B]) => Object.entries(B.attacks).filter(([, A]) => A.kind === 'melee' && A.box).map(([k]) => [b, k]))[0];
-    for (const backCd of [0, 5]) {
-      fresh(); overrideRandom(() => 0);
-      const h = hero(), A = DEFAULT_DATA.bosses[bid].attacks[key], m = makeMon('boss', h.x + 30, h.y, bid);
-      m.inv = 0; m.mv = key; go(m, 'wind'); m.face = -1; m.st = A.wind - 0.05; W.ents.push(m); h.backCd = backCd;
-      guardBot(h); tick(STEP);
-      expect(h.state === 'guard', `后跳 cooldown ${backCd}`).toBe(backCd > 0);
-    }
-  });
-
   it('the fast bot never presses it', () => {
     const h = hero(); foe(24); setBot(true, 'fast');
     for (let i = 0; i < 600; i++) { tick(STEP); expect(h.state).not.toBe('guard'); }
+  });
+});
+
+// SPEC M5 1a (BACKLOG 122): held (the 完美格挡 window too), a press of 后跳, 前滚翻, 普攻 or a skill ends the guard and that
+// move starts on the same frame, the cooldown from then; not in the 0.12 s guard stun after a block.
+describe('格挡: broken by a move (BACKLOG 122)', () => {
+  it('data: breakBy is 后跳, 前滚翻, 普攻, skills; the walking bot\'s bossChance 0.4', () => {
+    expect(G.guard!.breakBy).toEqual(['back', 'roll', 'atk', 'skill']);
+    expect(G.bot!.bossChance).toBe(0.4);
+  });
+
+  const MOVES: [string, (s: { state: string; mkey: string | null }) => boolean][] = [
+    ['back', (s) => s.state === 'move' && s.mkey === 'back'], ['roll', (s) => s.state === 'move' && s.mkey === 'roll'],
+    ['atk', (s) => s.state === 'move' && s.mkey === 'atk1'], ['rise', (s) => s.state === 'move' && s.mkey === 'rise'],
+  ];
+  for (const t of [0.1, 0.3]) for (const [b, ok] of MOVES) {
+    it(`${t} s in (${t < G.guard!.perfect ? 'the 完美格挡 window' : 'held'}): ${b} starts on the same frame, the guard is over, its cooldown from then`, () => {
+      const h = hero(); h.backCd = 0; guardTo(t); expect(guardNow(h).perfect).toBe(t < G.guard!.perfect);
+      press(b as 'atk'); tick(STEP);
+      expect(ok(h), `${h.state} ${h.mkey}`).toBe(true); expect(guardNow(h).on).toBe(false); expect(statusOf(h) === 'inv' && h.state === 'guard').toBe(false);
+      expect(h.cds.guard).toBeCloseTo(G.cd, 9); // the full cooldown, starting this frame
+      expect(inp.held.guard).toBe(true); // still held down: it does not come back by itself
+      tick(STEP); expect(h.state).not.toBe('guard');
+    });
+  }
+
+  it('a skill on cooldown, or 后跳 cooling down, does not break it (the guard stays up)', () => {
+    const h = hero(); h.cds.rise = 5; h.backCd = 5; guardTo(0.3);
+    press('rise'); tick(STEP); expect(h.state).toBe('guard');
+    press('back'); tick(STEP); expect(h.state).toBe('guard');
+    press('jump'); tick(STEP); expect(h.state).toBe('guard'); // 跳 is not in breakBy
+  });
+
+  it('in the guard stun after a block nothing comes out; after it, it does', () => {
+    const h = hero(), m = foe(30); h.backCd = 0; guardTo(0.3);
+    hitTarget(m, h, HIT, m.x); expect(guardNow(h).stun).toBeGreaterThan(0);
+    for (let i = 0; i < 4 && guardNow(h).stun > 0; i++) { press('roll'); tick(STEP); expect(h.state).toBe('guard'); }
+    for (let i = 0; i < 30 && guardNow(h).stun > 0; i++) tick(STEP);
+    inp.buf = null; tick(STEP);
+    press('roll'); tick(STEP); expect(h.mkey).toBe('roll');
+  });
+});
+
+describe('the walking bot and a boss (BACKLOG 122)', () => {
+  it('a boss\'s close wind-up with 后跳 ready: guarded with bossChance (0.45 > 0.4: back-step, 0: guard); 后跳 cooling: chance', () => {
+    const [bid, key] = Object.entries(DEFAULT_DATA.bosses).flatMap(([b, B]) => Object.entries(B.attacks).filter(([, A]) => A.kind === 'melee' && A.box).map(([k]) => [b, k]))[0];
+    for (const [r, backCd, want] of [[0.45, 0, false], [0, 0, true], [0.45, 5, true], [0.6, 5, false]] as const) {
+      fresh(); resetGuardBot(); overrideRandom(() => r);
+      const h = hero(), A = DEFAULT_DATA.bosses[bid].attacks[key], m = makeMon('boss', h.x + 30, h.y, bid);
+      m.inv = 0; m.mv = key; go(m, 'wind'); m.face = -1; m.st = A.wind - 0.05; W.ents.push(m); h.backCd = backCd;
+      guardBot(h); tick(STEP);
+      expect(h.state === 'guard', `draw ${r}, 后跳 cooldown ${backCd}`).toBe(want);
+    }
+  });
+
+  it('decided to guard, it waits for the moment (guardWaits) rather than pressing early', () => {
+    const [bid, key] = Object.entries(DEFAULT_DATA.bosses).flatMap(([b, B]) => Object.entries(B.attacks).filter(([, A]) => A.kind === 'melee' && A.box).map(([k]) => [b, k]))[0];
+    resetGuardBot(); overrideRandom(() => 0);
+    const h = hero(), m = makeMon('boss', h.x + 30, h.y, bid);
+    m.inv = 0; m.mv = key; go(m, 'wind'); m.face = -1; m.st = 0; W.ents.push(m); h.backCd = 0;
+    expect(guardBot(h)).toBe(false); expect(guardWaits(m)).toBe(true); expect(h.state).not.toBe('guard');
+  });
+
+  it('the decision is for that wind-up only: a later wind-up of another kind (not close) is not waited for', () => {
+    const [bid, key, far] = Object.entries(DEFAULT_DATA.bosses).flatMap(([b, B]) => {
+      const close = Object.entries(B.attacks).find(([, A]) => A.kind === 'melee' && A.box), other = Object.entries(B.attacks).find(([, A]) => A.kind !== 'melee' && A.kind !== 'sweep');
+      return close && other ? [[b, close[0], other[0]]] : [];
+    })[0];
+    resetGuardBot(); overrideRandom(() => 0);
+    const h = hero(), m = makeMon('boss', h.x + 30, h.y, bid);
+    m.inv = 0; m.mv = key; go(m, 'wind'); m.face = -1; m.st = 0; W.ents.push(m); h.backCd = 0;
+    guardBot(h); expect(guardWaits(m)).toBe(true);
+    go(m, 'idle'); guardBot(h); expect(guardWaits(m)).toBe(false);
+    m.mv = far; go(m, 'wind'); m.st = 0; guardBot(h); expect(guardWaits(m)).toBe(false);
+  });
+});
+
+describe('the walking bot in a boss room: bossChance 0 and 0.4 (BACKLOG 122)', () => {
+  /** 审判庭地牢's boss room after the awakening (格挡 learned and on the bar), the walking bot for `sec` s, god on. */
+  function bossFight(bossChance: number, sec: number): { perfect: number; held: number } {
+    endDojo(); overrideRandom(null); W.D = clone(DEFAULT_DATA); W.D.skills.guard!.bot!.bossChance = bossChance;
+    Object.assign(save, newSave(), { started: true, finished: true, cleared: 9, lv: 36, branch: 'blood' });
+    save.flags.rescued = { mag: true }; save.flags.awakened = true;
+    const D = W.D.dungeons.findIndex((d) => d.boss === 'victor');
+    Object.assign(game, { god: true, slowmo: false, frozen: false, stepN: 0, freeSkills: false, showBoxes: false, dungeon: D, dojo: null, train: null });
+    fixSeed(122); resetRun(); game.dungeon = D; skipToRoom(rooms().length - 1);
+    expect(knows('guard') && inBar('guard')).toBe(true);
+    const b = game.boss!; for (let i = 0; i < 600 && b.state === 'spawn'; i++) tick(STEP);
+    b.hp = b.maxHp = 1e9; setBot(true, 'walk');
+    for (let i = 0; i < sec / STEP; i++) tick(STEP);
+    setBot(false);
+    return runStats().guard;
+  }
+  it('with 0 it guards the boss only while 后跳 cools down; with 0.4 more often', () => {
+    const none = bossFight(0, 60), some = bossFight(0.4, 60);
+    expect(some.perfect + some.held, `0: ${JSON.stringify(none)}, 0.4: ${JSON.stringify(some)}`).toBeGreaterThan(none.perfect + none.held);
   });
 });

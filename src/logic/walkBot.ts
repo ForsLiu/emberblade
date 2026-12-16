@@ -19,7 +19,7 @@ import type { Hero, Mon } from './types';
 import { knows } from './absorb';
 import { inBar } from './skillbar';
 import { branchPick, drainNear, rangedPick, randomSkills } from './branchBot';
-import { guardBot, resetGuardBot } from './guardBot';
+import { guardBot, guardWaits, resetGuardBot } from './guardBot';
 
 export const walkCfg = {
   /** Chance to try an interrupt (挑天斩, 坠星斩 or the third chain hit) when a breakable wind-up starts with the hero in reach. */
@@ -209,6 +209,7 @@ function fightBoss(h: Hero, b: Mon, story: boolean): void {
     if (adx < danger) {
       // 夺血 (BACKLOG 88): its catch-to-throw invincibility sits out a close swing about to land (SPEC M3.6 12.)
       if (FREE.includes(h.state) && h.face === dir && A?.do === 'box' && windLeft(b) <= (skillSpec('drain')?.bot?.dodge ?? -1) && drainNear(h)) { act('drain', dir); return; }
+      if (FREE.includes(h.state) && guardWaits(b)) return; // 格挡 decided (SPEC M5 1a): stand for it
       if (FREE.includes(h.state) && h.face === dir && h.backCd <= 0) { press('back'); return; }
       const away = h.x - dir * 120 < 30 || h.x - dir * 120 > ROOM.w - 30 ? dir : -dir;
       steer(away * 100, mem.row - h.y, true); return;

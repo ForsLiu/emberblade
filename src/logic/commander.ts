@@ -49,8 +49,10 @@ const L = { x: 0, y: 0, face: 1, state: null as Awake | null, kind: null as Kind
 const Q: { left: number; run: (h: Hero) => void }[] = [];
 /** 全军冲锋 riding: the hero move it came from, seconds in, which way, the hero's row, where the riders start, who each row struck. */
 const C = { cast: -1, t: 0, on: false, k: '' as SkillKey, dir: 1, y: 0, x0: 0, len: 0, hit: [] as Set<Mon>[] };
+/** A 完美格挡's riposte swing (docs/ART.md 格挡, M5): drawn a size bigger and held this long before it fades (game s). */
+export const BIG_HOLD = 0.15, BIG_R = 1.35;
 /** What render/commander.ts draws: his big ghost-blue swings, the second blows (game time each one happened). */
-const look = { swings: [] as { x: number; y: number; face: number; r: number; at: number }[], blows: [] as { x: number; y: number; r: number; at: number }[], flashAt: -Infinity };
+const look = { swings: [] as { x: number; y: number; face: number; r: number; at: number; big?: boolean }[], blows: [] as { x: number; y: number; r: number; at: number }[], flashAt: -Infinity };
 /** The `once` hits of one hero move's 亡灵版本 (旋刃 strikes each enemy once a tick, like the hero's). */
 const onceOf = new Map<number, Set<Mon>>();
 
@@ -186,7 +188,7 @@ export function lordKnights(k: string): number { const o = lordNow(); if (!o || 
 export function lordRiposte(a: object): void {
   const o = lordNow(), h = W.hero; if (!o || !h) return;
   const m = W.ents.find((e) => e === a); if (!m || !struckable(m)) return;
-  L.swingAt = game.atime; look.swings.push({ x: L.x, y: L.y, face: m.x >= L.x ? 1 : -1, r: Math.abs(m.x - L.x), at: game.atime });
+  L.swingAt = game.atime; look.swings.push({ x: L.x, y: L.y, face: m.x >= L.x ? 1 : -1, r: Math.abs(m.x - L.x), at: game.atime, big: true }); // a size bigger, held 0.15 s (SPEC M5 1a)
   strike(h, m, o.riposte, L.x, key(), h.cast, false); recordReact('guard');
 }
 
@@ -224,7 +226,7 @@ export function lordTick(dt: number): void {
     });
     if (C.t >= c.time) C.on = false;
   }
-  while (look.swings.length && game.atime - look.swings[0].at > 0.4) look.swings.shift();
+  for (let i = look.swings.length - 1; i >= 0; i--) if (game.atime - look.swings[i].at > 0.4 + (look.swings[i].big ? BIG_HOLD : 0)) look.swings.splice(i, 1);
   while (look.blows.length && game.atime - look.blows[0].at > 0.5) look.blows.shift();
 }
 

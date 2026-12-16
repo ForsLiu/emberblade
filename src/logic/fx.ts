@@ -21,9 +21,9 @@ export function dbgBox(a: Facing & { team: number }, box: Box, life?: number): v
 export function banner(t: string): void { game.banner = { text: t, t: 0 }; }
 export function msg(t: string, c?: string): void { game.msgs.push({ text: t, col: c || '#efe6d8', t: 0 }); if (game.msgs.length > 4) game.msgs.shift(); }
 
-export function addNum(o: Pos & { h?: number }, v: string | number, kind: NumKind): void {
+export function addNum(o: Pos & { h?: number }, v: string | number, kind: NumKind, col?: string): void {
   let k = 0; for (const n of W.nums) if (n.ref === o && n.t < 0.3) k++;
-  W.nums.push({ x: o.x + rnd(-8, 8), y: o.y, z: o.z + (o.h || 20) + (k % 5) * 9, v: String(v), kind, t: 0, ref: o }); if (W.nums.length > 70) W.nums.shift();
+  W.nums.push({ x: o.x + rnd(-8, 8), y: o.y, z: o.z + (o.h || 20) + (k % 5) * 9, v: String(v), kind, t: 0, ref: o, ...(col ? { col } : {}) }); if (W.nums.length > 70) W.nums.shift();
 }
 /** Short text over the hero ("冷却中"), at most every 0.6 s. */
 export function note(t: string): void { if (game.time - game.lastNote < 0.6) return; game.lastNote = game.time; addNum(W.hero!, t, 'note'); }
