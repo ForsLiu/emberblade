@@ -25,8 +25,8 @@ import type { Hero, Mon } from './types';
 export type SetFx = { kind: 'stomp'; i: number } | { kind: 'finish' };
 export type SetMove = MoveSpec & { setFx?: SetFx };
 
-/** 灰烬's ash: ivory and a light 石墙灰 (docs/ART.md 套装和史诗的特效; the dark grey vanished on the floor, playtest 131). */
-const ASH = ['#efe3c8', '#b9b6b0'];
+/** 灰烬's ash: ivory and 石墙灰 (docs/ART.md 套装和史诗的特效); mostly ivory, bigger and longer-lived flecks so it reads on the floor (playtest 131). */
+const ASH = ['#efe3c8', '#4a4a5a'];
 /** Looks only: the fx stream, so they never change a seeded run. */
 const rnd = (a: number, b: number): number => a + fxRandom() * (b - a);
 
@@ -112,7 +112,7 @@ export function setMoveStep(h: Hero, t: number): void {
 /** One fleck of ash (looks only); `to`: it curls in toward the hero. */
 function ashDot(x: number, y: number, z: number, to?: Hero): void {
   const vx = to ? (to.x - x) * 4 : rnd(-12, 12);
-  W.parts.push({ t: 'spark', x, y, z: z + rnd(0, 4), vx, vy: 0, vz: rnd(8, 24), life: to ? 0.25 : 0.9, max: 0.9, size: 3, col: ASH[fxRandom() < 0.6 ? 0 : 1], g: 30 });
+  W.parts.push({ t: 'spark', x, y, z: z + rnd(0, 4), vx, vy: 0, vz: rnd(8, 24), life: to ? 0.25 : 0.9, max: 0.9, size: 3, col: ASH[fxRandom() < 0.75 ? 0 : 1], g: 30 });
 }
 
 /** The stomp's ring `i` from where the hero stands (grows with 技能范围); 统领 answers with his own. */

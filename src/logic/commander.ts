@@ -120,7 +120,7 @@ export function echoRing(h: Hero, src: string | null, r0: number, depth: number,
   const o = echoOf(src); if (!o) return;
   const r = r0 * o.echo.scale, d = r * depth, spec = { ...hit, mult: (hit.mult ?? 1) * o.echo.mult * lowHpMult(src) };
   echo(h, src!, o, (hh, x, y, face, k, cast) => {
-    look.swings.push({ x, y, face, r, at: game.atime }); W.parts.push({ t: 'ringfx', x, y, z: 0, r: 6, vr: 400, life: 0.3, max: 0.3, col: LORD_COL }); shake(4);
+    look.swings.push({ x, y, face, r, at: game.atime }); W.parts.push({ t: 'ringfx', x, y, z: 0, r: 6, vr: (r - 6) / 0.3, life: 0.3, max: 0.3, col: LORD_COL }); shake(4); // drawn out to the radius it strikes
     for (const m of W.ents) if (struckable(m) && m.z < 30 && ((m.x - x) / r) ** 2 + ((m.y - y) / d) ** 2 <= 1) strike(hh, m, spec, x, k, cast, true);
   });
 }
