@@ -90,8 +90,10 @@ function drawProj(p: Proj, cam: number): void {
   if (p.k === 'wave' && drawSaintWave(p, sx)) { /* 剑圣's waves (BACKLOG 48) */ }
   else if (p.k === 'wave') {
     const b = p.big ?? 1; g.save(); g.translate(sx, Math.round(p.y)); g.scale(p.face * b, b); g.translate(0, Math.round(p.y - p.z) - Math.round(p.y)); g.lineCap = 'round'; // grows from the ground (skill range, BACKLOG 67)
-    g.strokeStyle = 'rgba(255,122,42,.5)'; g.lineWidth = 7; g.beginPath(); g.arc(-6, 0, 14, -1.2, 1.2); g.stroke();
-    g.strokeStyle = '#ffb347'; g.lineWidth = 4; g.beginPath(); g.arc(-6, 0, 14, -1.15, 1.15); g.stroke();
+    // 黄铜 5 件's three waves are white-gold (docs/ART.md 套装和史诗的特效, BACKLOG 132); the plain 弧光斩 lamp-orange
+    const wg = !!p.burst && !p.merge;
+    g.strokeStyle = wg ? 'rgba(255,233,176,.5)' : 'rgba(255,122,42,.5)'; g.lineWidth = 7; g.beginPath(); g.arc(-6, 0, 14, -1.2, 1.2); g.stroke();
+    g.strokeStyle = wg ? STAR_WG : '#ffb347'; g.lineWidth = 4; g.beginPath(); g.arc(-6, 0, 14, -1.15, 1.15); g.stroke();
     g.strokeStyle = '#fff3d6'; g.lineWidth = 1.5; g.beginPath(); g.arc(-6, 0, 13, -1.05, 1.05); g.stroke(); g.restore();
   }
   else if (p.k === 'gwave') { const h = (8 + Math.sin(p.t * 40) * 3) * (p.big ?? 1); for (let i = 0; i < 3; i++) px(sx - 4 + i * 3, p.y - h - i * 2, 2, h + i * 2, i === 1 ? '#fff3c4' : '#ff8a3d'); }

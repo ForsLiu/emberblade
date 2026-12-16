@@ -18,7 +18,7 @@ export function drawSetFloor(cam: number): void {
   if (p) {
     const k = clamp((game.atime - p.at) / p.rise, 0, 1);
     if (k < 1) { const r = p.range + (p.w / 2 - p.range) * k, d = p.rangeD + (p.depth - p.rangeD) * k; g.globalAlpha = 0.5 + 0.4 * k; g.strokeStyle = STAR_WG; g.lineWidth = 2; g.beginPath(); g.ellipse(p.x - cam, p.y, Math.max(1, r), Math.max(1, d), 0, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1; }
-    g.globalAlpha = 0.35; g.fillStyle = STAR_WG; g.beginPath(); g.ellipse(p.x - cam, p.y, p.w / 2, p.depth, 0, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
+    g.globalAlpha = 0.25; g.fillStyle = STAR_WG; g.beginPath(); g.ellipse(p.x - cam, p.y, p.w / 2, p.depth * 0.5, 0, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1; // its foot: flat on the floor
   }
   for (const b of burstsNow(BURST_LIFE)) {
     const k = b.age / BURST_LIFE; g.globalAlpha = 1 - k; g.strokeStyle = BRASS; g.lineWidth = 2;
@@ -39,7 +39,7 @@ export function drawSetForms(cam: number): void {
   if (p) {
     const t = game.atime - p.at, up = clamp(t / p.rise, 0, 1), lit = p.hitAt > -Infinity ? clamp(1 - (game.atime - p.hitAt) / 0.3, 0, 1) : 0;
     const x = p.x - cam, hgt = p.top * up, w = p.w * (0.7 + 0.3 * up) + lit * 6;
-    g.globalAlpha = 0.45 + 0.35 * lit; g.fillStyle = STAR_WG; g.fillRect(Math.round(x - w / 2), Math.round(p.y - hgt), Math.round(w), Math.round(hgt));
+    g.globalAlpha = 0.35 + 0.4 * lit; g.fillStyle = STAR_WG; g.fillRect(Math.round(x - w / 2), Math.round(p.y - hgt), Math.round(w), Math.round(hgt));
     g.globalAlpha = 0.8; g.fillStyle = STAR_PALE; g.fillRect(Math.round(x - w / 6), Math.round(p.y - hgt), Math.max(2, Math.round(w / 3)), Math.round(hgt));
     g.globalAlpha = 1; g.fillStyle = STAR_PALE; g.fillRect(Math.round(x - w / 2), Math.round(p.y - hgt), Math.round(w), 2); // its top edge
     g.globalAlpha = 1;
