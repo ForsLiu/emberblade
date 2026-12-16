@@ -1,4 +1,5 @@
 // Run flow: rooms and waves, room clear and the door to the next room, result and game over, the per-step update, the title demo and the fixed-step tick.
+import { cam, camStep, resetCam } from './camera';
 import { swapReal, swapScale } from './swap';
 import { guardReal, guardScale } from './guard';
 import { resetBlood } from './blood';
@@ -93,7 +94,7 @@ export function enterRoom(n: number): void {
   collectLeftovers();
   W.ents = []; W.projs = []; W.parts = []; resetRune();
   game.room = clamp(Math.floor(n), 0, rooms().length - 1);
-  Object.assign(game, { wave: -1, waveDelay: 0, cleared: false, doorOpen: false, focus: null, boss: null, camX: 0 });
+  Object.assign(game, { wave: -1, waveDelay: 0, cleared: false, doorOpen: false, focus: null, boss: null, camX: 0 }); resetCam();
   const h = W.hero!;
   Object.assign(h, { x: START_X, vx: 0, vy: 0, face: 1 });
   game.roomStart = { hp: h.hp, mp: h.mp };
@@ -137,7 +138,7 @@ export function resetRun(keepTrip = false): void {
   // jitter draws from the game stream, so a leftover clock from menus or the last run would change the replay.
   // atime as well: the input buffer window compares against it, and float rounding at a large atime moves the window.
   Object.assign(game, { mode: 'play', time: 0, atime: 0, lastNote: -1, freeze: 0, slow: 0, shake: 0, flashT: 0, camX: 0, room: 0, wave: -1, waveDelay: 0, cleared: false, doorOpen: false, overT: 0, combo: 0, comboT: 0, comboPop: 0, focus: null, boss: null, banner: null, msgs: [], stats: { t: 0, dmgTaken: 0, maxCombo: 0, gold: 0 }, loot: [], absorb: null, card: null, learned: null, trialSlow: null, talk: [], roomStart: null, gate: null, train: null, lake: null, first: false, staff: null });
-  inp.buf = null; for (const k in inp.held) inp.held[k] = false;
+  inp.buf = null; for (const k in inp.held) inp.held[k] = false; resetCam();
 }
 /**
  * 镇门「请帖」 (BACKLOG 37): a fresh room outside 落星镇's gate with the cast and no monsters (the room counts as clear, so
@@ -229,7 +230,8 @@ export function update(dt: number): void {
   W.ents = W.ents.filter((e) => !e.remove); W.projs = W.projs.filter((p) => !p.dead); W.items = W.items.filter((i) => !i.got);
   if (game.focus && game.focus.remove) game.focus = null;
   updateAbsorb(dt, (x, y) => makeMon('dummy', x, y)); trackLock(heroLocked(), dt); updateBubbles(dt);
-  const look = gateLook() ?? lookAt(dt), target = clamp(look !== null ? look - VW * 0.3 : hero.x - VW * 0.45 + hero.face * 24, 0, ROOM.w - VW); game.camX += (target - game.camX) * Math.min(1, dt * 5);
+  camStep(dt); // a boss's signature wind-up, 玛格 let go (SPEC M5 1d): the camera moves over
+  const look = gateLook() ?? lookAt(dt), target = clamp(look !== null ? look - VW * 0.3 : hero.x - VW * 0.45 + hero.face * 24 + cam.shift, 0, ROOM.w - VW); game.camX += (target - game.camX) * Math.min(1, dt * 5);
   if (!game.cleared && !hero.dead && !W.ents.some((e) => !e.dead && !inert(e.kind)) && !afterScene()) { game.waveDelay += dt; if (game.waveDelay > 1.1) { game.waveDelay = 0; nextWave(); } }
   if (staffDone()) endChapter2();
   if (game.doorOpen && hero.x > ROOM.w - 62 && !hero.dead && !game.absorb && !passWait()) { if (lastRoom()) { collectLeftovers(); showResult(); } else enterRoom(game.room + 1); }
@@ -246,7 +248,7 @@ export function tick(dt: number): void {
   if (game.mode === 'title') { game.atime += dt; if (game.backdrop === 'demo') titleTick(dt); return; }
   if (game.mode !== 'play') return;
   if (game.frozen) { if (!(game.stepN > 0)) return; game.stepN--; }
-  swapReal(dt); guardReal(dt); // the 换剑 panel shuts on real time (BACKLOG 92); 完美格挡's slow-down runs out (BACKLOG 112)
+  swapReal(dt); guardReal(dt); if (game.card) game.card.rt = (game.card.rt ?? 0) + dt; // the skill card fades in on real time (SPEC M5 1d); the 换剑 panel shuts on real time (BACKLOG 92); 完美格挡's slow-down runs out (BACKLOG 112)
   const ts = (game.slowmo ? 0.25 : 1) * swapScale() * guardScale(); // and both slow the game while on
   if (game.freeze > 0) { game.freeze -= dt * ts; updateNums(dt * ts); return; }
   let w = dt * ts * trialScale(); if (game.slow > 0) { game.slow -= dt; w *= 0.35; }

@@ -105,6 +105,8 @@ export interface Mon extends ActorBase {
    * came off, the line said.
    */
   rwT?: number; hpLog?: [number, number][]; rewinds?: number; rwSaid?: boolean;
+  /** Boss only (SPEC M5 1d, logic/bossHint.ts): moves started this fight, and whether it has been interrupted yet. */
+  winds?: number; broke?: boolean;
   /** 维克多 (BACKLOG 111, logic/victor.ts): changed into 夜罚者; the open strip [x0, x1] of the 处刑斩 under way. */
   form?: boolean; safe?: [number, number];
 }
@@ -168,7 +170,8 @@ export type Proj = WaveProj | BombProj | RingProj | ShotProj | CartProj | OrbPro
 export interface Item { isItem: true; k: 'gold' | 'hp' | 'mp' | 'eq'; v: number; x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; w: number; got?: boolean }
 
 interface PartBase extends Pos { life: number; max: number; col: string }
-export interface Mote extends PartBase { t: 'spark' | 'dust' | 'ember' | 'smoke'; vx: number; vy?: number; vz: number; size: number; g?: number }
+/** `fl` the height it lands and bounces at (玛格's chain on the 刑台's deck, SPEC M5 1d); the floor otherwise. */
+export interface Mote extends PartBase { t: 'spark' | 'dust' | 'ember' | 'smoke'; vx: number; vy?: number; vz: number; size: number; g?: number; fl?: number }
 export interface ArcFx extends PartBase { t: 'arc'; face: number; r: number; a0: number; a1: number; w: number }
 export interface RingFx extends PartBase { t: 'ringfx'; r: number; vr: number }
 /** A blood-red bone crack on the ground where 裂骨斩 lands (BACKLOG 46); drawn on the floor layer. */

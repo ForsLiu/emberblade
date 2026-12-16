@@ -1,4 +1,5 @@
 // Keyboard, joystick and touch-button listeners, plus the touch pad cooldown display.
+import { circleHits, dangerRects, padAlpha } from '../logic/padFade';
 import { awakeCell } from '../render/awake';
 import { castable } from '../logic/possess';
 import { cdOf } from '../logic/pace';
@@ -130,6 +131,7 @@ export function updatePad(): void {
   const hero = W.hero;
   if (!ui.touchMode || !hero || game.mode !== 'play') { document.body.classList.remove('behind'); return; }
   heroBehindPad(hero);
+  padStepAside();
   // the shown page of the bar (`skillbar.pages`, BACKLOG 84): button p is slot pages[page][p]; an empty slot is not drawn
   trialFlip();
   const B = W.D.skillbar, bar = barNow(), page = B.pages[ui.padPage] ?? B.pages[0];
@@ -159,6 +161,20 @@ export function updatePad(): void {
     const bc = aw ? aw.col : '', spent = !!aw?.dim;
     if (b.style.borderColor !== bc) b.style.borderColor = bc; if (b.classList.contains('spent') !== spent) b.classList.toggle('spent', spent);
   });
+}
+
+/** Joystick opacity now and the real time it was last set (ms). */
+export const pad = { a: 1, t: 0 };
+/**
+ * The joystick fades while its circle lies over a boss, an elite or a boss's ground warning (SPEC M5 1d, logic/padFade.ts);
+ * the circle is turned into buffer px (x along the room, y down the screen) to compare.
+ */
+function padStepAside(): void {
+  const now = performance.now(), dt = pad.t ? Math.min(0.1, (now - pad.t) / 1000) : 0; pad.t = now;
+  const r = $('joyBase').getBoundingClientRect(), c = view.css;
+  const circ = { x: (r.left + r.width / 2 - view.left) / c + view.x0 + game.camX, y: (r.top + r.height / 2 - view.topPx) / c - view.top, r: r.width / 2 / c };
+  const a = padAlpha(pad.a, dangerRects().some((b) => circleHits(circ, b)), dt);
+  if (a !== pad.a) { pad.a = a; $('joyBase').style.opacity = a < 1 ? a.toFixed(2) : ''; }
 }
 
 /** In the 训练场 the keys turn to the page with the lent skill while a master is tried, and back when walking away (M4). */

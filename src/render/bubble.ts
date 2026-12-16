@@ -7,6 +7,7 @@ import { clamp } from '../logic/util';
 import { curBubble } from '../logic/bubbles';
 import { cx, S, view } from './screen';
 import { drawMasterMini } from './train';
+import type { Actor } from '../logic/types';
 
 const FONT = '"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif';
 /** docs/ART.md: 深靛 fill; 星光金 border for the hero (the hero's mark); white text. */
@@ -37,7 +38,7 @@ function wrap(text: string, maxW: number): string[] {
  * speaker is off the left / right of the view (the 训练场): the box keeps to that edge, a small arrow points out past it
  * and the speaker's 12 px likeness (`pic`) sits beside the arrow, in place of the tail.
  */
-function drawBox(key: string, who: string, text: string, ax: number, ay: number, a: number, side: -1 | 0 | 1 = 0, pic = ''): void {
+function drawBox(key: string, who: string, text: string, ax: number, ay: number, a: number, side: -1 | 0 | 1 = 0, pic?: Mini): void {
   const size = Math.max(BASE, MIN_CSS / view.css), fs = size * S;
   cx.font = '700 ' + fs + 'px ' + FONT; cx.textBaseline = 'middle'; cx.textAlign = 'left';
   const lines = wrap(text, Math.min(view.w - 16, 200) * S - PAD * 2 * S);
@@ -64,25 +65,34 @@ function drawBox(key: string, who: string, text: string, ax: number, ay: number,
  * Off-view bubble's side pieces, from the box's outer edge `ex` outward: the speaker's likeness in a small dark-gold framed
  * square, then the arrow pointing off the view (both centred on `my`).
  */
-function offView(side: -1 | 1, ex: number, my: number, col: string, pic: string): void {
+function offView(side: -1 | 1, ex: number, my: number, col: string, pic?: Mini): void {
   const px0 = side < 0 ? ex - GAP - PIC : ex + GAP, py = Math.round(my - PIC / 2);
   cx.fillStyle = col; cx.fillRect((px0 - 1) * S, (py - 1) * S, (PIC + 2) * S, (PIC + 2) * S);
   cx.fillStyle = INDIGO; cx.fillRect(px0 * S, py * S, PIC * S, PIC * S);
-  if (pic) drawMasterMini(cx, pic, px0, py, PIC, S, side < 0 ? 1 : -1); // facing the box
+  pic?.(px0, py, PIC, side < 0 ? 1 : -1); // facing the box
   const ax = side < 0 ? px0 - 1 - GAP : px0 + PIC + 1 + GAP, tip = ax + side * ARROW;
   cx.fillStyle = col; cx.beginPath(); cx.moveTo(ax * S, (my - 3) * S); cx.lineTo(tip * S, my * S); cx.lineTo(ax * S, (my + 3) * S); cx.closePath(); cx.fill();
 }
 
-/** Draws the current bubble over its speaker; `cam` is the world camera used for this frame. */
-export function drawBubble(cam: number): void {
+/** Draws a speaker's small likeness into the `size` px box at x, y (logical px of the screen canvas), facing `face`. */
+type Mini = (x: number, y: number, size: number, face: 1 | -1) => void;
+/** Draws `e`'s likeness (head and shoulders, half size) into a box of the screen canvas; render/scene.ts supplies it. */
+export type ActorMini = (ctx: CanvasRenderingContext2D, e: Actor, x: number, y: number, size: number, k: number) => void;
+
+/**
+ * Draws the current bubble over its speaker; `cam` is the world camera used for this frame. A speaker off the view
+ * (BACKLOG 102 in the 训练场, SPEC M5 1d everywhere) keeps the bubble at that edge with an arrow and their likeness
+ * (a master's own small picture, anyone else drawn by `mini`).
+ */
+export function drawBubble(cam: number, mini?: ActorMini): void {
   const b = curBubble(); bubbleInfo.cur = null;
   if (!b || game.mode !== 'play') return;
   const e = b.ent;
   // anchor: just above the speaker's head, in view coordinates (the portrait view is cropped at x0, under a HUD strip)
   const ax = e.x - cam - view.x0, ay = view.top + e.y - e.z - e.h - HEAD_GAP;
-  // in the 训练场 a speaker off the view keeps their bubble at that edge with an arrow and their likeness (BACKLOG 102)
-  const side = game.train && e !== W.hero ? (ax < 0 ? -1 : ax > view.w ? 1 : 0) : 0;
-  const pic = side ? (e as { prop?: { who?: string } }).prop?.who ?? '' : '';
+  const side = e !== W.hero ? (ax < 0 ? -1 : ax > view.w ? 1 : 0) : 0;
+  const who = (e as { prop?: { who?: string } }).prop?.who ?? '';
+  const pic: Mini | undefined = !side ? undefined : (x, y, size, face) => { if (!drawMasterMini(cx, who, x, y, size, S, face)) mini?.(cx, e, x, y, size, S); };
   drawBox(b.key, b.who, b.text, ax, ay, clamp(Math.min(b.t / 0.15, (b.dur - b.t) / 0.2), 0, 1), side, pic);
 }
 

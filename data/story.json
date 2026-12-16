@@ -54,6 +54,7 @@
     "d9.guard": ["selene", "……台阶，守着。谁也不许上。"],
     "d9.lit": ["selene", "……轮到你上去了？"],
     "d9.reply": ["hero", "还没定。"],
+    "d9.hint": ["hero", "她从不收招。那就趁她抬手。"],
     "d10.cut": ["augustine", "请帖砍了，你还是来了。"],
     "d10.kept": ["augustine", "你把请帖收着。我很高兴。"],
     "d10.look": ["augustine", "我不逼你。我只请你看。"],

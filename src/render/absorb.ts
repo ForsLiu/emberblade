@@ -48,7 +48,7 @@ export const cardInfo = {
 export function drawCard(): void {
   const c = game.card; cardInfo.lines = null; cardInfo.rect = null;
   if (!c || game.mode !== 'play') return;
-  const sk = skillSpec(c.key), dur = W.D.absorb.card, a = clamp(Math.min(c.t / 0.2, (dur - c.t) / 0.6), 0, 1);
+  const sk = skillSpec(c.key), dur = W.D.absorb.card, a = clamp(Math.min((c.rt ?? 0) / W.D.view.cardIn, (dur - c.t) / 0.6), 0, 1); // fades in on real time, also in slow motion (SPEC M5 1d)
   // after picking a master the card lists every skill learned, joined with 、 (docs/STORY.md 拜师面板; BACKLOG 49b)
   const ks = c.keys ?? [c.key], name = c.keys ? ks.map((k) => skillSpec(k)?.name ?? '').join('、') : sk?.name ?? '';
   // the key is the slot it sits in on the bar (BACKLOG 83); a full bar left it in the skill page

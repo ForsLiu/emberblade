@@ -1,0 +1,9 @@
+{
+  "camEdge": 60,
+  "camIn": 0.4,
+  "camOut": 0.6,
+  "camFree": 1.2,
+  "padFade": 0.3,
+  "padBack": 0.2,
+  "cardIn": 0.2
+}

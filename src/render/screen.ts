@@ -4,6 +4,7 @@
 import { VW, VH } from '../logic/consts';
 import { $ } from '../ui/dom';
 import { ui } from '../ui/uiState';
+import { cam } from '../logic/camera';
 
 export const stage = $('stage'), cv = $<HTMLCanvasElement>('cv'), cx = cv.getContext('2d')!;
 /** Canvas pixels per logical pixel. */
@@ -32,6 +33,7 @@ export function resize(): void {
   const left = Math.floor((iw - tw - cw) / 2), topPx = portrait ? 0 : Math.floor((ih - ch) / 2);
   stage.style.width = cw + 'px'; stage.style.height = ch + 'px'; stage.style.left = left + 'px'; stage.style.top = portrait ? '' : topPx + 'px';
   Object.assign(view, { w: vw, top, x0: 0, css: cw / vw, left, topPx: portrait ? stage.getBoundingClientRect().top : topPx });
+  cam.viewW = vw; // the camera's nudge keeps the hero inside what is shown (logic/camera.ts)
   document.documentElement.style.setProperty('--tuneW', tw + 'px');
   document.documentElement.style.setProperty('--dojoR', tuneW + 'px');
   document.documentElement.style.setProperty('--toolsR', (ui.tuneOpen && !portrait ? (tw || Math.round($('tune').getBoundingClientRect().width)) : dojoW) + 'px');

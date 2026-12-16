@@ -43,7 +43,7 @@ export interface Game {
   loot: number[];
   lastNote: number;
   /** BACKLOG 24: the star core scene, the skill card on screen, the skill absorbed this run, its first cast still to come, that cast playing slowed. */
-  absorb: Absorb | null; card: { key: SkillKey; t: number; keys?: SkillKey[]; full?: boolean } | null; learned: SkillKey | null; trialSlow: SkillKey | null;
+  absorb: Absorb | null; card: { key: SkillKey; t: number; keys?: SkillKey[]; full?: boolean; /** real seconds shown (the fade-in, SPEC M5 1d) */ rt?: number } | null; learned: SkillKey | null; trialSlow: SkillKey | null;
   /** BACKLOG 25: speech bubbles, the first one on screen and the rest queued. */
   talk: Bubble[];
   /** BACKLOG 34: the hero's HP and MP on entering the current room (回到落座之前 puts them back). */
