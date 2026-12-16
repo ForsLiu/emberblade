@@ -39,11 +39,12 @@ function inReach(e: Mon, A: Near, h: Hero): boolean {
 }
 
 /** The bot has decided to guard boss `b`'s wind-up under way: logic/walkBot.ts does not back-step it, it stands. */
-export const guardWaits = (b: Mon): boolean => mem.foe === b && mem.yes && b.state === 'wind';
+export const guardWaits = (b: Mon): boolean => mem.foe === b && mem.yes && !!closeWind(b) && b.st >= mem.st; // that same close wind-up, not a later one
 
 /** One step of the walking bot's guard: true while it guards (the rest of the bot waits). */
 export function guardBot(h: Hero): boolean {
   const sk = skillSpec('guard'), B = sk?.bot;
+  if (mem.foe && (mem.foe.dead || mem.foe.state !== 'wind')) mem.yes = false; // the wind-up decided on is over: no stale decision
   if (!sk?.guard || !B || !knows('guard') || !inBar('guard')) return false;
   if (h.state === 'guard') {
     // hold on while the attack decided on is still winding up or striking

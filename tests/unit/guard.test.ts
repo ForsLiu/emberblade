@@ -268,6 +268,19 @@ describe('the walking bot and a boss (BACKLOG 122)', () => {
     m.inv = 0; m.mv = key; go(m, 'wind'); m.face = -1; m.st = 0; W.ents.push(m); h.backCd = 0;
     expect(guardBot(h)).toBe(false); expect(guardWaits(m)).toBe(true); expect(h.state).not.toBe('guard');
   });
+
+  it('the decision is for that wind-up only: a later wind-up of another kind (not close) is not waited for', () => {
+    const [bid, key, far] = Object.entries(DEFAULT_DATA.bosses).flatMap(([b, B]) => {
+      const close = Object.entries(B.attacks).find(([, A]) => A.kind === 'melee' && A.box), other = Object.entries(B.attacks).find(([, A]) => A.kind !== 'melee' && A.kind !== 'sweep');
+      return close && other ? [[b, close[0], other[0]]] : [];
+    })[0];
+    resetGuardBot(); overrideRandom(() => 0);
+    const h = hero(), m = makeMon('boss', h.x + 30, h.y, bid);
+    m.inv = 0; m.mv = key; go(m, 'wind'); m.face = -1; m.st = 0; W.ents.push(m); h.backCd = 0;
+    guardBot(h); expect(guardWaits(m)).toBe(true);
+    go(m, 'idle'); guardBot(h); expect(guardWaits(m)).toBe(false);
+    m.mv = far; go(m, 'wind'); m.st = 0; guardBot(h); expect(guardWaits(m)).toBe(false);
+  });
 });
 
 describe('the walking bot in a boss room: bossChance 0 and 0.4 (BACKLOG 122)', () => {
