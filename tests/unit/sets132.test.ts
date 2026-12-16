@@ -124,6 +124,14 @@ describe('黄铜 (弧光斩)', () => {
       expect(ms.map(hits)).toEqual([2, 1, 1, 0]);
       const [a, b] = dmgs(ms[0]); expect(b / a).toBeCloseTo(1.6 / (2.6 * 0.8), 2);
     });
+    it('facing left too: the one struck is thrown on the way the wave flew, not back at the hero', () => {
+      for (const face of [1, -1]) {
+        fresh(); put(...BRASS); const h = hero(); h.face = face; const m = mon(face * 150); m.km = 1;
+        arcOut(); for (let i = 0; i < 60 && m.hp === m.maxHp; i++) tick(STEP);
+        expect(m.hp).toBeLessThan(m.maxHp);
+        expect(Math.sign(m.vx)).toBe(face);
+      }
+    });
     it('the burst grows with 技能范围 (+50%: 0.97 × 60 in)', () => {
       put(...BRASS); setAttrs({ range: 0.5 }); const h = hero(), x = h.x + 16 + 250;
       const at: [number, number][] = [[x, h.y], [x + 0.97 * 60, h.y]], ms = foes(at);

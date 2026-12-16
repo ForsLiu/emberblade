@@ -130,7 +130,7 @@ export function echoWave(h: Hero, src: string | null, w: WaveSpec & { depth?: nu
   const o = echoOf(src); if (!o) return;
   const big = bigOf(h), sc = o.echo.scale, lk = look0 ?? (w.pierce === false ? 'line' : undefined), m = o.echo.mult * lowHpMult(src);
   const spec = { ...w, mult: (w.mult ?? 1) * m, range: w.range * big, depth: (w.depth ?? 18) * big * sc, top: (w.top ?? 34) * big * sc };
-  const ex = fan ? { vy: fan.vy * sc, burst: { ...fan.burst, r: fan.burst.r * big * sc, mult: fan.burst.mult * m } } : {};
+  const ex = fan ? { vy: fan.vy * sc, burst: { ...fan.burst, r: fan.burst.r * big * sc, top: fan.burst.top * big * sc, mult: fan.burst.mult * m } } : {};
   echo(h, src!, o, (_h, x, y, face, k) => { spawnWaveP({ x: x - face * 16, y, z: 0, face }, spec, lk, k, { merge: SRC, ...ex }); });
 }
 /**

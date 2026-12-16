@@ -149,12 +149,13 @@ function carry(p: WaveProj, dx: number): void {
  * is struck once (thrown outward from the spot: the one struck); no 百分比掉血. The skill's own hit: its key and cast.
  */
 function waveBurst(p: WaveProj, m: Mon): void {
-  const b = p.burst!, r = b.r * (p.big ?? 1), x = m.x, y = m.y, spec = { mult: b.mult, knock: b.knock, stun: b.stun };
+  const b = p.burst!, k = p.big ?? 1, r = b.r * k, top = b.top * k, x = m.x, y = m.y, spec = { mult: b.mult, knock: b.knock, stun: b.stun };
   shake(3); sfx('boom'); noteBurst(x, y, p.z, r);
-  dbgPush(x - r, x + r, y, r, 0, 40, 0, 0.25);
+  dbgPush(x - r, x + r, y, r, 0, top, 0, 0.25);
   for (const t of W.ents) {
-    if (t.dead || t.remove || t.state === 'spawn' || statusOf(t) === 'inv' || t.z >= 40 || Math.hypot(t.x - x, t.y - y) > r + 1e-9) continue;
-    const hit = (): boolean => hitTarget(W.hero!, t, spec, x, p.src, p.cast);
+    if (t.dead || t.remove || t.state === 'spawn' || statusOf(t) === 'inv' || t.z >= top || Math.hypot(t.x - x, t.y - y) > r + 1e-9) continue;
+    // the one struck is thrown on the way the wave flew (from behind it, as the wave's own hit); the rest outward from it
+    const hit = (): boolean => hitTarget(W.hero!, t, spec, t === m ? p.x - p.face * 40 : x, p.src, p.cast);
     if (p.merge) mergedFrom(p.merge, hit); else hit();
   }
 }

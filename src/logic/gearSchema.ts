@@ -43,7 +43,7 @@ export const Stomp = z.object({ within: pos, times: z.number().int().min(1), dur
 export const Finish = z.object({ pull: z.object({ range: pos, depth: pos, to: num.min(0), time: pos, elite: num.min(0).max(1), boss: num.min(0).max(1) }),
   dur: pos, armor: span, inv: span, box: Box, mult: pos, knock: num, stun: num.min(0) }).refine((f) => f.pull.time < f.dur, { message: 'pull.time 要小于 dur' });
 /** 黄铜 5 件 (BACKLOG 132): `n` waves, the outer ones drifting `drift` px off the row per px flown, each × `mult`, bursting at the first enemy. */
-export const Burst = z.object({ r: pos, mult: pos, knock: num, stun: num.min(0) });
+export const Burst = z.object({ r: pos, top: pos, mult: pos, knock: num, stun: num.min(0) });
 export const Fan = z.object({ n: z.number().int().min(1).refine((n) => n % 2 === 1, { message: 'n 要是单数（中间一道直飞）' }), drift: num.min(0), mult: pos, burst: Burst });
 /** 晨曦 5 件 (BACKLOG 132): a pillar `at` px ahead, `w` wide and ±`depth` deep, rising over `rise` s while it pulls, then one hit. */
 export const Pillar = z.object({ at: num.min(0), w: pos, depth: pos, top: pos, rise: pos, pull: z.object({ range: pos, depth: pos, time: pos, elite: num.min(0).max(1), boss: num.min(0).max(1) }),
