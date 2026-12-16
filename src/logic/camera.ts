@@ -60,8 +60,8 @@ export function camStep(dt: number): void {
   const vl = baseLeft(), vw = cam.viewW, e = sigWind();
   if (e && (!cam.sig || cam.sig.e !== e || cam.sig.mv !== e.mv)) cam.sig = { e, mv: e.mv, on: halfOut(e.x - e.w / 2, e.x + e.w / 2, vl, vw) };
   if (!e) cam.sig = null;
-  if (cam.free > 0) { cam.free -= dt; head(Math.round(aimShift(h.x, cam.freeX - 16, cam.freeX + 16, vl, vw, V.camEdge)), V.camIn); }
-  else if (e && cam.sig?.on) head(Math.round(aimShift(h.x, e.x - e.w / 2, e.x + e.w / 2, vl, vw, V.camEdge)), V.camIn);
+  if (cam.free > 0) { cam.free -= dt; head(Math.round(aimShift(h.x, cam.freeX - V.camPad, cam.freeX + V.camPad, vl, vw, V.camEdge)), V.camIn); }
+  else if (e && cam.sig?.on) head(Math.round(aimShift(h.x, e.x - e.w / 2 - V.camPad, e.x + e.w / 2 + V.camPad, vl, vw, V.camEdge)), V.camIn);
   else head(0, V.camOut);
   const step = cam.span / cam.dur * dt, d = cam.goal - cam.shift;
   cam.shift = Math.abs(d) <= step ? cam.goal : cam.shift + Math.sign(d) * step;

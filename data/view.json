@@ -1,5 +1,6 @@
 {
   "camEdge": 60,
+  "camPad": 24,
   "camIn": 0.4,
   "camOut": 0.6,
   "camFree": 1.2,

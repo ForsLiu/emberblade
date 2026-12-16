@@ -61,9 +61,9 @@ describe('the camera target (SPEC M5 1d)', () => {
     const lock0 = runStats().maxLock;
     go(b, 'wind'); b.mv = 'execute'; b.st = 0;
     for (let i = 0; i < 0.5 / STEP; i++) { tick(STEP); b.state = 'wind'; b.st = 0.1; b.x = 464; h.x = 300; h.vx = 0; }
-    const vl = baseLeft() + cam.shift;
-    expect(b.x - b.w / 2).toBeGreaterThanOrEqual(vl - 0.5);
-    expect(b.x + b.w / 2).toBeLessThanOrEqual(vl + 320 + 0.5);
+    const vl = baseLeft() + cam.shift, pad = W.D.view.camPad;
+    expect(b.x - b.w / 2 - pad).toBeGreaterThanOrEqual(vl - 0.5);
+    expect(b.x + b.w / 2 + pad).toBeLessThanOrEqual(vl + 320 + 0.5);
     expect(h.x - vl).toBeGreaterThanOrEqual(60);
     expect(vl + 320 - h.x).toBeGreaterThanOrEqual(60);
     expect(runStats().maxLock).toBe(lock0);
