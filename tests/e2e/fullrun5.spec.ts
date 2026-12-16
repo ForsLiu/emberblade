@@ -51,10 +51,12 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'saint'
     await expect(tab(page, 'king')).toHaveClass(/on/);
     await expect(stairs(page)).toBeDisabled();
     await expect(stairs(page)).toHaveAttribute('data-lock', '先用冒险打通。');
+    await stairs(page).scrollIntoViewIfNeeded(); // the phones' list scrolls: show 星阶 in the shot
     await page.screenshot({ path: `${SHOTS}/${tag}_127_king_locked.png` });
     await press(page, '#dgTabs button[data-diff="adventure"]', mobile);
     await expect(tab(page, 'adventure')).toHaveClass(/on/);
     await expect(stairs(page)).toBeEnabled();
+    await stairs(page).scrollIntoViewIfNeeded(); // the phones' list scrolls: show 星阶 in the shot
     await page.screenshot({ path: `${SHOTS}/${tag}_127_tabs.png` });
     expect(await page.evaluate(() => window.__game.save.diff.cur)).toBe('adventure'); // kept for next time
 
@@ -84,6 +86,7 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'saint'
     await expect(stairs(page)).toBeEnabled();
     await expect(page.locator(`#dgList button[data-dg="${STAIRS + 1}"]`)).toHaveAttribute('data-lock', '先用冒险打通。');
     expect((await st(page)).diffOpen[STAIRS]).toBe('king');
+    await stairs(page).scrollIntoViewIfNeeded(); // the phones' list scrolls: show 星阶 in the shot
     await page.screenshot({ path: `${SHOTS}/${tag}_127_king_open.png` });
 
     expect(errors).toEqual([]);
