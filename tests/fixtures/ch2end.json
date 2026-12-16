@@ -1,0 +1,129 @@
+{
+ "gold": 60000,
+ "bag": [
+  {
+   "id": 217,
+   "lv": 8,
+   "fails": 0,
+   "new": false,
+   "lock": false
+  },
+  {
+   "id": 218,
+   "lv": 0,
+   "fails": 0,
+   "new": false,
+   "lock": false
+  },
+  {
+   "id": 219,
+   "lv": 0,
+   "fails": 0,
+   "new": false,
+   "lock": false
+  },
+  {
+   "id": 220,
+   "lv": 0,
+   "fails": 0,
+   "new": false,
+   "lock": false
+  },
+  {
+   "id": 221,
+   "lv": 0,
+   "fails": 0,
+   "new": false,
+   "lock": false
+  },
+  {
+   "id": 222,
+   "lv": 0,
+   "fails": 0,
+   "new": false,
+   "lock": false
+  },
+  {
+   "id": 223,
+   "lv": 0,
+   "fails": 0,
+   "new": false,
+   "lock": false
+  },
+  {
+   "id": 224,
+   "lv": 0,
+   "fails": 0,
+   "new": false,
+   "lock": false
+  },
+  {
+   "id": 225,
+   "lv": 0,
+   "fails": 0,
+   "new": false,
+   "lock": false
+  }
+ ],
+ "worn": {
+  "weapon": 0,
+  "top": 1,
+  "bottom": 2,
+  "head": 3,
+  "shoes": 4,
+  "gloves": 5,
+  "bracelet": 6,
+  "necklace": 7,
+  "ring": 8
+ },
+ "cleared": 10,
+ "best": "",
+ "mute": false,
+ "forgot": [],
+ "forgotLog": [],
+ "started": true,
+ "finished": true,
+ "beat": true,
+ "name": "诺瓦",
+ "cls": "swordsman",
+ "branch": "blood",
+ "lv": 40,
+ "exp": 0,
+ "mats": [
+  20,
+  16,
+  12,
+  6,
+  0
+ ],
+ "buyback": [],
+ "bar": [],
+ "fresh": [],
+ "flags": {
+  "rescued": {
+   "hock": true,
+   "bruno": true,
+   "tilly": true,
+   "harold": true,
+   "finn": true,
+   "lyra": true,
+   "grin": true,
+   "toby": true,
+   "amy": true,
+   "mag": true,
+   "king": true,
+   "selene": true
+  },
+  "cage_broken": true,
+  "sat_down": false,
+  "invitation": "kept",
+  "seen": [],
+  "reynard_waited": true,
+  "augustine_heard": 3,
+  "awakened": true
+ },
+ "diff": {
+  "cur": "normal",
+  "won": {}
+ }
+}
