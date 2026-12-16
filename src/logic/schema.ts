@@ -184,9 +184,10 @@ const GrowthData = z.object({ maxLv: z.number().int().min(1),
 /**
  * data/view.json (SPEC M5 1d, docs/ART.md 界面·镜头、虚拟摇杆、技能卡): the camera keeps the hero `camEdge` px inside the
  * view (and the boss's body with `camPad` px either side, for the weapon and shield drawn past it), moves over in `camIn` s and back in `camOut` s, looks at the 刑台 `camFree` s when 玛格 is let go; the joystick
- * drops to `padFade` opacity over a boss, elite or warning and comes back in `padBack` s; a skill card fades in over `cardIn` s of real time.
+ * drops to `padFade` opacity over a boss, elite or warning and comes back in `padBack` s; a skill card fades in over `cardIn` s of real time;
+ * a many-hit source's hits on one enemy within `mergeGap` s show as one number (BACKLOG 126, docs/ART.md 合并的数字).
  */
-const ViewData = z.object({ camEdge: num.min(0), camPad: num.min(0), camIn: num.positive(), camOut: num.positive(), camFree: num.min(0), padFade: prob, padBack: num.positive(), cardIn: num.positive() });
+const ViewData = z.object({ camEdge: num.min(0), camPad: num.min(0), camIn: num.positive(), camOut: num.positive(), camFree: num.min(0), padFade: prob, padBack: num.positive(), cardIn: num.positive(), mergeGap: num.positive() });
 
 export const GameDataSchema = z.object({
   hero: HeroData,

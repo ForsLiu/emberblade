@@ -14,6 +14,7 @@ import { fxRandom } from './rng';
 import { inert, VW } from './consts';
 import { game, W, sfx } from './state';
 import { hitTarget } from './combat';
+import { mergedFrom } from './numMerge';
 import { awakeNow, awakeTally, recordReact } from './awake';
 import { skillSpec } from './branch';
 import { heroWeapon } from './saint';
@@ -57,6 +58,8 @@ const onScreen = (m: Mon): boolean => m.x >= game.camX && m.x <= game.camX + VW;
 
 /** The last time each enemy flashed white from a sword (looks only). */
 const lastFlash = new WeakMap<Mon, number>(), FLASH_GAP = 0.15;
+/** The swords' numbers merge under this source (BACKLOG 126, docs/ART.md 合并的数字). */
+export const SRC = 'field';
 /** A sword of weapon `w` as a hit: the shared knock, stun and hit-stop, then that weapon's multiplier and mark. */
 export function swordHit(f: Field, w: WeaponId): HitSpec { return { ...f.hit, ...f.swords[w] }; }
 /** The weapon of the hit from hero move `key` now: 轮斩's turn under way, else the one in hand. */
@@ -109,15 +112,17 @@ function strike(h: Hero, q: Fly, f: Field): number {
   let hit = 0;
   // the white flash at most once every `FLASH_GAP` s per enemy from swords, or it stays a white cut-out (playtest 116)
   const f0 = q.m.flash, again = game.atime - (lastFlash.get(q.m) ?? -Infinity) < FLASH_GAP;
-  for (let i = 0; i < q.n; i++) if (struckable(q.m) && hitTarget(h, q.m, spec, h.x, q.k, q.cast)) hit++;
+  // 合并的数字 (BACKLOG 126): the swords' direct damage on one enemy shows as one number with "×{次数}"
+  mergedFrom(SRC, () => { for (let i = 0; i < q.n; i++) if (struckable(q.m) && hitTarget(h, q.m, spec, h.x, q.k, q.cast)) hit++; });
   if (hit) { if (again) q.m.flash = f0; else lastFlash.set(q.m, game.atime); }
-  // a bundle: the hits' numbers become one (a crit among them shows as a crit), and so do their 百分比掉血
-  if (before) for (const pct of [false, true]) {
-    const mine = W.nums.filter((x) => !before.has(x) && x.ref === q.m && (pct ? x.kind === 'pct' : x.kind === 'dmg' || x.kind === 'crit'));
-    if (mine.length < 2) continue;
-    const sum = mine.reduce((s, x) => s + Number(x.v), 0), crit = mine.some((x) => x.kind === 'crit');
-    for (const x of mine.slice(1)) W.nums.splice(W.nums.indexOf(x), 1);
-    Object.assign(mine[0], { v: String(sum), kind: pct ? 'pct' : crit ? 'crit' : 'dmg' });
+  // a bundle's 百分比掉血 numbers become one too
+  if (before) {
+    const mine = W.nums.filter((x) => !before.has(x) && x.ref === q.m && x.kind === 'pct');
+    if (mine.length > 1) {
+      const sum = mine.reduce((s, x) => s + Number(x.v), 0);
+      for (const x of mine.slice(1)) W.nums.splice(W.nums.indexOf(x), 1);
+      mine[0].v = String(sum);
+    }
   }
   if (hit) {
     look.stabs.push({ x: q.m.x, y: q.m.y, z: q.m.z + q.m.h * 0.6, w: q.w, n: q.n, at: game.atime });

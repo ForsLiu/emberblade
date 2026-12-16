@@ -94,6 +94,7 @@ describe('亡骑召唤', () => {
     const one = Math.round(am() * S().mult!), third = Math.round(am() * S().third.mult);
     expect(hits).toEqual([one, one, third, one]);
     expect(runStats().moves.deathKnight.dmg).toBe(hits.reduce((x, y) => x + y, 0)); // counted under 亡骑召唤
+    expect(W.nums.some((n) => n.ref === a && n.src === 'knight')).toBe(true); // 合并的数字 (BACKLOG 126): its numbers merge under its source (1.1 s apart: one hit each)
     expect(h.x).toBe(300);
     heroFoe.m = null; // nothing to strike (no hit-stop) for the rest of its time
     steps(at(knightNow()!.left - 0.2)); expect(knightNow()).not.toBeNull();

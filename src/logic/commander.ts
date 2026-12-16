@@ -18,6 +18,7 @@ import { inert, ROOM, VW } from './consts';
 import { clamp } from './util';
 import { game, W, sfx } from './state';
 import { boxHit, hitTarget } from './combat';
+import { mergedFrom } from './numMerge';
 import { afflict } from './afflict';
 import { awakeNow, awakeTally, recordReact, type Awake } from './awake';
 import { skillSpec } from './branch';
@@ -52,6 +53,8 @@ const C = { cast: -1, t: 0, on: false, k: '' as SkillKey, dir: 1, y: 0, x0: 0, l
 /** A 完美格挡's riposte swing (docs/ART.md 格挡, M5): drawn a size bigger and held this long before it fades (game s). */
 export const BIG_HOLD = 0.15, BIG_R = 1.35;
 /** What render/commander.ts draws: his big ghost-blue swings, the second blows (game time each one happened). */
+/** His numbers merge under this source (BACKLOG 126, docs/ART.md 合并的数字). */
+export const SRC = 'lord';
 const look = { swings: [] as { x: number; y: number; face: number; r: number; at: number; big?: boolean }[], blows: [] as { x: number; y: number; r: number; at: number }[], flashAt: -Infinity };
 /** The `once` hits of one hero move's 亡灵版本 (旋刃 strikes each enemy once a tick, like the hero's). */
 const onceOf = new Map<number, Set<Mon>>();
@@ -71,7 +74,8 @@ const key = (): SkillKey => awakeNow()?.key ?? 'commander';
 
 /** One of his hits on `m` (the hero's damage, his place for the knockback); `carry`: his 降灵 kind goes on too. */
 function strike(h: Hero, m: Mon, spec: HitSpec, x: number, k: SkillKey, cast: number, carry: boolean): boolean {
-  if (!hitTarget(h, m, spec, x, k, cast)) return false;
+  // 合并的数字 (BACKLOG 126): his 魂爆, 亡灵版本, 回敬 and re-blown circles on one enemy show as one number
+  if (!mergedFrom(SRC, () => hitTarget(h, m, spec, x, k, cast))) return false;
   if (carry && !m.dead && L.kind) afflict(m, L.kind === 'ice' ? 'slow' : L.kind === 'fire' ? 'burn' : 'poison', k);
   return true;
 }
@@ -221,7 +225,7 @@ export function lordTick(dt: number): void {
     c.rows.forEach((dy, i) => {
       for (const m of W.ents) {
         if (C.hit[i].has(m) || !struckable(m) || Math.abs(m.y - (C.y + dy)) > c.depth || (m.x - x) * C.dir > 0 || (m.x - C.x0) * C.dir < 0) continue;
-        C.hit[i].add(m); if (strike(h, m, c, x - C.dir * 40, k, C.cast, false)) awakeTally().riders++;
+        C.hit[i].add(m); if (hitTarget(h, m, c, x - C.dir * 40, k, C.cast)) awakeTally().riders++; // the hero's own 解放: a number a hit
       }
     });
     if (C.t >= c.time) C.on = false;

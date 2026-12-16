@@ -156,12 +156,16 @@ function expBar(x: number, y: number, w: number): void {
 }
 
 export function drawNums(): void {
-  for (const n of W.nums) {
+  // merged numbers (BACKLOG 126) last, over the single hits that pop around them
+  for (const n of [...W.nums.filter((x) => (x.n ?? 1) < 2), ...W.nums.filter((x) => (x.n ?? 1) >= 2)]) {
     // colour, size, mark, outline and how long it lasts by kind: one function (render/numLook.ts, BACKLOG 68, 69)
     const L = numLook(n.kind), life = L.life ?? 0.95, a = 1 - clamp((n.t - (life - 0.4)) / 0.4, 0, 1); if (a <= 0) continue; cx.globalAlpha = a;
-    const size = L.size * (n.t < 0.08 ? 1.35 : 1), yy = view.top + n.y - n.z - 8 - n.t * 30, xx = n.x - game.camX - view.x0 + (L.dx ?? 0);
+    // it pops when it comes up, and again each time a hit merges into it (BACKLOG 126)
+    const size = L.size * (n.t - (n.pop ?? 0) < 0.08 ? 1.35 : 1), yy = view.top + n.y - n.z - 8 - n.t * 30, xx = n.x - game.camX - view.x0 + (L.dx ?? 0);
     if (L.shade) T(n.v, xx + 1, yy + 1, size, L.shade, 'center', 900, 'rgba(0,0,0,0)');
     T(n.v, xx, yy, size, n.col ?? L.col, 'center', 900, L.edge);
+    // 合并的数字 (BACKLOG 126, docs/ART.md): "×{次数}" right of it, one size smaller, the same colour
+    if ((n.n ?? 1) > 1) { const w = cx.measureText(n.v).width / S; T(fill(TXT.hudTimes, { 次数: n.n! }), xx + w / 2 + 1, yy + 1, size * 0.75, n.col ?? L.col, 'left', 900, L.edge); }
     if (L.mark === 'diamond') { const w = cx.measureText(n.v).width / S; diamond(xx - w / 2 - 3, yy); }
     if (n.kind === 'crit' && n.t < 0.5) T(TXT.hudCrit, xx, yy - 12, 6, '#ffd9a0', 'center', 800);
   }

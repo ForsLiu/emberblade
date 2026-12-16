@@ -100,6 +100,7 @@ describe('统领降临: the reaction table (docs/CLASS.md), a test a row', () =>
       expect(awakeStats().bursts - b0).toBe(1); expect(lordDmg() - d0).toBe(w); expect(awakeStats().reacts[k]).toBe(1);
       for (const m of [near, far]) expect(has(m, st), `${k} ${st}`).toBe(true);
       if (st === 'slow') expect(slowLayers(near)).toBe(O.burst.slow);
+      expect(W.nums.some((n) => n.ref === near && n.src === 'lord')).toBe(true); // 合并的数字 (BACKLOG 126): his numbers merge under his source
       expect(off.hp).toBe(off.maxHp); expect(has(off, st)).toBe(false);
     });
   }
@@ -250,6 +251,7 @@ describe('全军冲锋 (the 解放)', () => {
     for (let i = 0; i < Math.round((CH.time + 0.2) / STEP); i++) { [one, two, none].forEach((m, j) => { m.y = hero().y + [0, 8, 40][j]; }); tick(STEP); }
     expect(awakeStats().riders - r0).toBe(3);
     expect(one.maxHp - one.hp).toBe(want(one, CH.mult)); expect(two.maxHp - two.hp).toBe(2 * want(two, CH.mult)); expect(none.hp).toBe(none.maxHp);
+    expect(W.nums.filter((n) => n.ref === two && n.kind === 'dmg').map((n) => n.src)).toEqual([undefined, undefined]); // the hero's own 解放: a number a hit (BACKLOG 126)
     expect(awakeInfo()!.left).toBeGreaterThan(0); expect(awakeInfo()!.left).toBeLessThan(left0);
     expect(lordLook().at).not.toBeNull(); // he stays to the end
   });

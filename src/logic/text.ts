@@ -17,7 +17,7 @@ export const TextSchema = z.object({
   /** Next to the greyed 强化 button until 布鲁诺 is lit (docs/STORY.md 界面（M2 新增）). */
   forgeClosed: s,
   bagGet: s,
-  hudGold: s, hudRoom: s, hudCount: s, hudCombo: s, hudCrit: s, hudKeys: s, hudDoor: s, hudDoorNext: s,
+  hudGold: s, hudRoom: s, hudCount: s, hudCombo: s, hudCrit: s, hudTimes: s, hudKeys: s, hudDoor: s, hudDoorNext: s,
   bannerRoom: s, bannerWave: s, bannerBoss: s, bannerRage: s, interrupt: s, dodge: s, /** 格挡 (BACKLOG 112): over the hero on a 完美格挡. */ guardPerfect: s, bannerBossDown: s, bannerClear: s,
   /** The banner on entering 训练场 (docs/STORY.md M3 用的文案·落星镇指路). */
   bannerTrain: s,
@@ -62,11 +62,11 @@ export const TextSchema = z.object({
     /** 换剑 (BACKLOG 92): time slows while the panel is open; it counts for 连斩心得. */
     swapSlow: s, swapChain: s,
     /** 血星 (BACKLOG 114, docs/STORY.md 觉醒技): mana paid in HP, the rate, the 血光, 饮血 and 鲜血链接 in it, the share a ring takes. */
-    starHp: s, starRate: s, starLight: s, starMore: s, starLeech: s, starNoLeech: s, starShares: s, starRing: s,
+    starHp: s, starRate: s, starLight: s, starMore: s, starLeech: s, starNoLeech: s, starGuard: s, starShares: s, starRing: s,
     /** 统领降临 (BACKLOG 115, docs/STORY.md 觉醒技): he takes no hits; what he does for circles, swords, 镇魂斩, 降灵, 亡骑召唤. */
-    lordSafe: s, lordCircle: s, lordSword: s, lordRequiem: s, lordPossess: s, lordKnight: s,
+    lordSafe: s, lordCircle: s, lordSword: s, lordRequiem: s, lordPossess: s, lordKnight: s, lordRiposte: s,
     /** 剑域 (BACKLOG 116, docs/STORY.md 觉醒技): a sword after every hit, by the weapon in hand; 换剑's volley; 万剑齐发. */
-    fieldEach: s, fieldWeapon: s, fieldSwap: s, fieldVolley: s,
+    fieldEach: s, fieldWeapon: s, fieldSwap: s, fieldVolley: s, fieldGuard: s, fieldGreat: s, fieldTachi: s, fieldLight: s,
     /** 兵器精通 (BACKLOG 93): 光剑's 百分比掉血 on a 剑光 and its cap on an elite or boss; 拔刀术 and 剑气斩 go by the weapon in hand. */
     pct: s, pctCap: s,
     /** 鲜血链接 (BACKLOG 94): the share moved onto the tied enemy, how long it holds; 断头台: × on a low target, the heal and 夺血 ready on a kill. */
@@ -78,7 +78,7 @@ export const TextSchema = z.object({
     /** 格挡 (BACKLOG 112, docs/STORY.md 格挡): the 完美格挡 window, the slow-down, the share taken in front, behind, the cooldown from letting go. */
     guardPerfect: s, guardSlow: s, guardTake: s, guardBack: s, guardCd: s,
     /** 觉醒技 (BACKLOG 113, docs/STORY.md M4 觉醒技): the common lines. */
-    awakeTime: s, awakeUnleash: s, awakeKeep: s, awakeOnce: s,
+    awakeTime: s, awakeUnleash: s, awakeKeep: s, awakeOnce: s, unleashArmor: s,
   }),
   /** 被动的信息 (BACKLOG 89, docs/STORY.md M3.6 被动的信息): the second line, the last line, each passive's lines by its name ({百分比}, {秒} filled in order). */
   passive: z.object({ head: s, other: s, lines: z.record(s, z.array(s).min(1)) }),

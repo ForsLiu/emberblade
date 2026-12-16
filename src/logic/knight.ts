@@ -9,6 +9,7 @@ import { inert, ROOM } from './consts';
 import { game, W } from './state';
 import { skillSpec } from './branch';
 import { boxHit, heroFoe, hitTarget } from './combat';
+import { mergedFrom } from './numMerge';
 import { branchTally } from './stats';
 import { clamp } from './util';
 import { lordKnights } from './commander';
@@ -18,6 +19,8 @@ import type { Hero, Mon } from './types';
 type Summon = NonNullable<SkillSpec['summon']>;
 /** The knight's colour (docs/ART.md 亡灵骑士: 幽蓝白). */
 export const KNIGHT_COL = '#bcd7ff';
+/** The knights' numbers merge under this source (BACKLOG 126, docs/ART.md 合并的数字). */
+export const SRC = 'knight';
 const rnd = (a: number, b: number): number => a + fxRandom() * (b - a);
 
 /** One knight: place, facing, seconds left, seconds to its next strike, strikes so far, game time of the last one; `slot` 0 is
@@ -90,5 +93,6 @@ function step(h: Hero, q: Knight, p: Summon, dt: number): void {
   // a strike: every third one sweeps and lifts
   q.n++; q.next = p.every; q.swungAt = game.atime;
   const third = q.n % 3 === 0;
-  hitTarget(h, tg, third ? { ...p, mult: p.third.mult, lift: p.third.lift } : p, q.x, K.k, K.cast); // the summoning move (a question counts only moves started in it, BACKLOG 119)
+  // 合并的数字 (BACKLOG 126): the knights' strikes on one enemy show as one number
+  mergedFrom(SRC, () => hitTarget(h, tg, third ? { ...p, mult: p.third.mult, lift: p.third.lift } : p, q.x, K.k, K.cast)); // the summoning move (a question counts only moves started in it, BACKLOG 119)
 }
