@@ -148,7 +148,7 @@ export type Actor = Hero | Mon;
 /** `hit`: its 命中 against the hero's evade (BACKLOG 69; a monster's own, else from its level). */
 export interface Attacker { team: number; atk?: number; tag?: string; lv?: number; mag?: boolean; hit?: number }
 
-export interface WaveProj { isProj: true; k: 'wave' | 'gwave'; x: number; y: number; z: number; vx: number; face: number; life: number; h: HitSpec & { depth?: number; top?: number; pierce?: boolean }; hit: Set<Actor>; t: number; dead?: boolean; src: string; cast: number; /** 剑圣's looks: 裂空波 tall; 剑气斩 by weapon (BACKLOG 93) */ look?: WaveLook; /** skill range factor (BACKLOG 67): depth, height and look */ big?: number; /** 双刀's crossing waves (BACKLOG 93): px/s off the row */ vy?: number; /** 巨剑's 剑气斩 (BACKLOG 93): the share of its travel an elite / a boss is carried (a small monster all of it), and who it carries */ push?: { elite: number; boss: number }; carried?: Set<Mon> }
+export interface WaveProj { isProj: true; k: 'wave' | 'gwave'; x: number; y: number; z: number; vx: number; face: number; life: number; h: HitSpec & { depth?: number; top?: number; pierce?: boolean }; hit: Set<Actor>; t: number; dead?: boolean; src: string; cast: number; /** 剑圣's looks: 裂空波 tall; 剑气斩 by weapon (BACKLOG 93) */ look?: WaveLook; /** skill range factor (BACKLOG 67): depth, height and look */ big?: number; /** 双刀's crossing waves (BACKLOG 93): px/s off the row */ vy?: number; /** 巨剑's 剑气斩 (BACKLOG 93): the share of its travel an elite / a boss is carried (a small monster all of it), and who it carries */ push?: { elite: number; boss: number }; carried?: Set<Mon>; /** 合并的数字 (BACKLOG 126): the source its hits merge under (the 统领's waves) */ merge?: string }
 /** `line` (BACKLOG 87): 剑气斩's thin straight line along the ground. */
 export type WaveLook = 'tall' | 'line' | 'wide' | 'needle' | 'beam';
 /** A thrown bomb flies for `T` s; a `fuse` bomb (slammed down by an imp) sits on the ground and goes off after `T` s. */
@@ -189,7 +189,8 @@ export type Part = Mote | ArcFx | RingFx | CrackFx | PillarFx | StreakFx | GashF
 export type NumKind = 'lvup' | 'dmg' | 'crit' | 'hurt' | 'heal' | 'mp' | 'gold' | 'note' | 'brk' | 'bleed' | 'burn' | 'poison' | 'pct' | 'cost' | 'transfer' | 'dodge' | 'guard';
 /** Floating number or note; `ref` is the entity it pops from. */
 /** `col`: a colour in place of the kind's own ("格挡！" in the branch's colour while awake, SPEC M5 1a). */
-export interface Num extends Pos { v: string; kind: NumKind; t: number; ref: object; col?: string }
+/** 合并的数字 (BACKLOG 126): `src` the source it merges under, `n` how many hits, `at` the game time of the last one, `pop` its `t` then. */
+export interface Num extends Pos { v: string; kind: NumKind; t: number; ref: object; col?: string; src?: string; n?: number; at?: number; pop?: number }
 
 /** A recorded attack box for the hitbox overlay. */
 export interface DbgBox { lo: number; hi: number; y: number; depth: number; z0: number; z1: number; team: number; life: number; max: number }

@@ -103,6 +103,9 @@ describe('剑域: the open and a sword after each hit (SPEC M4 13.)', () => {
   it('旋刃: each tick that lands sends one (many ticks, many swords)', () => {
     const m = mon('skeleton', 10); open(); cast('spin');
     expect(swords()).toBeGreaterThanOrEqual(2); expect(swords()).toBe(awakeStats().reacts.spin); expect(m.hp).toBeLessThan(m.maxHp);
+    // 合并的数字 (BACKLOG 126): the swords' numbers on it merge ("×{次数}"); 旋刃's own ticks keep a number each
+    const fromSwords = W.nums.filter((n) => n.ref === m && n.src === 'field');
+    expect(fromSwords.some((n) => (n.n ?? 1) >= 2)).toBe(true); expect(W.nums.some((n) => n.ref === m && !n.src && n.kind === 'dmg')).toBe(true);
   });
   it('another branch\'s 裂骨斩 sends one too', () => {
     mon('skeleton', 20); open(); onBar('cleave'); cast('cleave');

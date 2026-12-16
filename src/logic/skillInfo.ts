@@ -252,13 +252,19 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   const st = data.awaken?.star, fall = data.unleash?.fall;
   if (st && fall) {
     push(T.starHp); push(fill(T.starRate, { 数字: num(0.01 / st.mpToHp, 1) })); push(T.starLight); push(T.starMore);
-    push(fill(T.starLeech, { 倍数: num(st.leechMul), 百分比: num(st.linkShare * 100, 1) })); if (st.noLeech.length) push(T.starNoLeech); push(fill(T.starRing, { 百分比: num(fall.rings.share * 100, 1) }));
+    push(fill(T.starLeech, { 倍数: num(st.leechMul), 百分比: num(st.linkShare * 100, 1) })); if (st.noLeech.length) push(T.starNoLeech); if (st.guardShare) push(T.starGuard); push(fill(T.starRing, { 百分比: num(fall.rings.share * 100, 1) }));
   }
   // 统领降临 (BACKLOG 115, docs/STORY.md 觉醒技): its own lines, from the data the fight reads (logic/commander.ts)
   const lord = data.awaken?.lord;
-  if (lord) { push(T.lordSafe); push(T.lordCircle); push(T.lordSword); push(T.lordRequiem); push(T.lordPossess); push(fill(T.lordKnight, { 个数: lord.knights })); }
+  if (lord) { push(T.lordSafe); push(T.lordCircle); push(T.lordSword); push(T.lordRequiem); push(T.lordPossess); push(fill(T.lordKnight, { 个数: lord.knights })); push(T.lordRiposte); }
   // 剑域 (BACKLOG 116, docs/STORY.md 觉醒技): its own lines, from the data the fight reads (logic/swordField.ts)
-  if (fld) { push(T.fieldEach); push(T.fieldWeapon); push(fill(T.fieldSwap, { 个数: fld.swapVolley })); push(T.fieldVolley); }
+  if (fld) {
+    push(T.fieldEach); push(T.fieldWeapon); push(fill(T.fieldSwap, { 个数: fld.swapVolley })); push(T.fieldVolley);
+    // BACKLOG 126 (docs/STORY.md M5 技能信息·觉醒技补的几行): the 完美格挡 volley and what each weapon's swords carry
+    push(fill(T.fieldGuard, { 个数: fld.guardVolley }));
+    const sw = fld.swords; if (sw.great.heavy) push(T.fieldGreat); if (sw.tachi.critStatus) push(T.fieldTachi);
+    if (sw.light.pct) push(fill(T.fieldLight, { 百分比: num(sw.light.pct * 100, 1) }));
+  }
   // costs, cooldown, 霸体 and 无敌
   // trying a master's skill in the 训练场 is free with a shorter cooldown (logic/hero.ts trySkill reads the same two functions)
   // 血星 (BACKLOG 114): in its state a mana cost shows as HP (blood.ts mpCost, hpCost: what trySkill pays)
@@ -282,6 +288,8 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   }
   if (cd) push(fill(T.cd, { 秒: num(cd, Number.isInteger(cd) ? 0 : 1) }));
   push(spanLine(rel ? rel.armor : s.armor, armor, T.armor, T.armorAll));
+  // the 解放's 霸体 (BACKLOG 126): the whole move (a data test keeps every 解放's window the whole move)
+  if (data.unleash?.armor) push(T.unleashArmor);
   if (g) push(T.invGrab); // 夺血: invincible from the catch to the throw (only when something is caught)
   else push(spanLine(rel ? rel.inv : s.inv, inv, rel ? T.invAfter : T.inv, T.invAll));
   return { name: s.name, lines, parts, mp, hp, cd, armor, inv };

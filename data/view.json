@@ -6,5 +6,6 @@
   "camFree": 1.2,
   "padFade": 0.3,
   "padBack": 0.2,
-  "cardIn": 0.2
+  "cardIn": 0.2,
+  "mergeGap": 0.25
 }

@@ -1,0 +1,36 @@
+// 合并的数字 (BACKLOG 126, SPEC M5 1e, docs/ART.md 合并的数字): a source that lands many hits (剑域's swords, the 统领,
+// 亡灵骑士; later the sets' and epics' follow-up hits) does not pop a number per hit on an enemy. A hit from the same
+// source on the same enemy within data/view.json `mergeGap` s of the last one adds to that number instead, which pops
+// again and shows "×{次数}"; one crit among them draws the whole number as a crit. Drawing only: stats() and the 修炼场
+// stats still count hit by hit (combat.ts recordDmg runs before the number is made). The hero's own moves never merge.
+import type { Num, NumKind } from './types';
+
+/** The source whose hits merge their numbers while it runs, or null (the hero's own moves: one number a hit). */
+let cur: string | null = null;
+
+/** Runs `f` with direct-damage numbers merged under source `src` (nested calls: the inner source wins while it runs). */
+export function mergedFrom<T>(src: string, f: () => T): T {
+  const o = cur; cur = src;
+  try { return f(); } finally { cur = o; }
+}
+/** The merging source now (fx.addNum reads it). */
+export const mergeSrc = (): string | null => cur;
+
+/** Only direct damage merges; damage over time, 百分比掉血, 代价 and 转嫁 keep their own numbers (docs/ART.md). */
+export const merges = (kind: NumKind): boolean => kind === 'dmg' || kind === 'crit';
+
+/**
+ * Adds a direct hit of `v` from source `src` on `ref` to the number it merges into among `nums`, at game time `now`:
+ * the last number from that source on that enemy, if it took a hit no more than `gap` s ago. Returns false (nothing
+ * changed) when there is none: the caller pops a new one.
+ */
+export function mergeInto(nums: Num[], ref: object, v: number, kind: NumKind, src: string, now: number, gap: number): boolean {
+  let n: Num | undefined;
+  for (let i = nums.length - 1; i >= 0 && !n; i--) { const x = nums[i]; if (x.ref === ref && x.src === src && merges(x.kind)) n = x; }
+  if (!n || n.at === undefined || now - n.at > gap + 1e-9) return false;
+  n.v = String(Number(n.v) + v); n.n = (n.n ?? 1) + 1; n.at = now;
+  if (kind === 'crit') n.kind = 'crit';
+  // it pops again and stays up while the hits keep coming (drawNums: the pop is the first 0.08 s after `pop`)
+  n.t = Math.min(n.t, 0.3); n.pop = n.t;
+  return true;
+}
