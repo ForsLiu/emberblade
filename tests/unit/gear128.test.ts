@@ -14,12 +14,13 @@ import { go, hitTarget, makeMon } from '../../src/logic/combat';
 import { fixSeed, overrideRandom } from '../../src/logic/rng';
 import { endDojo, setAttrs, setHeroLv, setHeroSw } from '../../src/logic/dojo';
 import { setBranch } from '../../src/logic/branch';
-import { heroStats } from '../../src/logic/heroStats';
+import { heroStats, itemStats } from '../../src/logic/heroStats';
+import { chainStacks, chainUp } from '../../src/logic/saint';
 import { heroUp } from '../../src/logic/damage';
 import { wear } from '../../src/logic/gear';
 import { canWear } from '../../src/logic/bag';
 import { epicNow, epicWorn, fullArmorSet, setBonus, setCd, setCounts, setOn, setsNow, skillCd, tierOf } from '../../src/logic/sets';
-import { extraBig, extraHit, isExtra } from '../../src/logic/extraHit';
+import { extraAround, extraBig, extraHit, isExtra } from '../../src/logic/extraHit';
 import { cannotWear, epicEffect, gearInfo, gearSkillLines, setEffect } from '../../src/logic/gearInfo';
 import { breakOne, bulkPick, ALL } from '../../src/logic/shop';
 import { awakeInfo } from '../../src/logic/awake';
@@ -177,10 +178,15 @@ describe('set piece counts and tiers', () => {
   it('a branch\'s own pieces count only for that branch; another branch\'s still give their stats', () => {
     put('剑术院的练剑服', '剑术院的长裤');
     expect(setOn('academy')).toBe(2);
-    const agi0 = heroStats().agi;
     setBranch('blood');
     expect(setOn('academy')).toBe(0);
-    expect(heroStats().agi).toBeGreaterThan(0); expect(heroStats().agi).toBeLessThanOrEqual(agi0); // stats count (the branch's own growth aside)
+    // the two pieces' agility still counts in full: with them minus without them = both pieces' agility
+    const withThem = heroStats().agi, top = save.worn.top, bottom = save.worn.bottom;
+    const want = [top, bottom].reduce((a, i) => a + (itemStats(W.D.equipment[save.bag[i].id]).agi ?? 0), 0);
+    expect(want).toBeGreaterThanOrEqual(28); // 14 + 14 fixed, plus their base agility if any
+    save.worn.top = -1; save.worn.bottom = -1;
+    expect(withThem - heroStats().agi).toBeCloseTo(want, 6);
+    save.worn.top = top; save.worn.bottom = bottom;
     const i = save.worn.top, q = W.D.equipment[save.bag[i].id];
     expect(gearInfo(q).off).toBe(TXT.gear.off);
   });
@@ -224,11 +230,29 @@ describe('跟出来的伤害 (SPEC M5 3.: the common rules)', () => {
     extraHit(m, HIT, hero().x, '回旋');
     expect(W.nums.some((n) => n.ref === m && n.kind === 'crit')).toBe(true);
   });
-  it('takes 增伤 like any move (血怒 here), but no 连斩心得 (it is no skill)', () => {
+  it('takes 增伤 like any move (血怒 here)', () => {
     fresh('blood'); const m = mon(40), h = hero();
     h.hp = h.maxHp * 0.1;
     expect(heroUp(m, '饮血者')).toBeGreaterThan(0);
     expect(heroUp(m, '饮血者')).toBe(heroUp(m, 'atk1'));
+  });
+  it('no 连斩心得 (剑圣): an extra hit adds no stack and takes none; a skill (the control) does', () => {
+    const m = mon(40);
+    cast('arc'); const n = chainStacks(); expect(n).toBeGreaterThan(0); // the control: a skill stacks it
+    expect(heroUp(m, 'arc')).toBeGreaterThan(heroUp(m, '流星雨')); // the arc takes its stacks, the extra hit none
+    expect(heroUp(m, '流星雨')).toBe(heroUp(m, 'atk1'));
+    extraHit(m, HIT, hero().x, '流星雨'); tick(STEP);
+    expect(chainStacks()).toBe(n);
+    expect(chainUp('流星雨')).toBe(0);
+  });
+  it('no 统领 version (统领降临): a skill (the control) brings his echo, an extra hit none', () => {
+    fresh('rune'); cast('commander'); expect(awakeInfo()?.id).toBe('commander'); steps(0.3);
+    const m = mon(40), lordNums = (): number => W.nums.filter((x) => x.src === 'lord').length;
+    W.nums = [];
+    for (let i = 0; i < 5; i++) { extraHit(m, HIT, hero().x, '镇魂'); steps(0.3); }
+    expect(lordNums()).toBe(0);
+    cast('rise'); steps(0.6);
+    expect(lordNums()).toBeGreaterThan(0);
   });
   it('no 饮血 (血刃): the HP stays', () => {
     fresh('blood'); const m = mon(40), h = hero(); h.hp = h.maxHp * 0.5; const hp = h.hp;
@@ -248,9 +272,14 @@ describe('跟出来的伤害 (SPEC M5 3.: the common rules)', () => {
     extraHit(b, { ...HIT, heavy: true }, hero().x, '破绽');
     expect(b.state).toBe('wind');
   });
-  it('its reach grows with 技能范围', () => {
-    expect(extraBig()).toBe(1 + Math.max(0, heroStats().range));
-    setAttrs({ range: 0.5 }); expect(extraBig()).toBeCloseTo(1 + heroStats().range, 9); expect(extraBig()).toBeGreaterThanOrEqual(1.5);
+  it('its reach grows with 技能范围: at 1.2 × the radius, out with none, in with +50%', () => {
+    expect(heroStats().range).toBe(0);
+    const h = hero(), m = mon(60 * 1.2), hp0 = m.hp;
+    expect(extraAround(h.x, h.y, 60, 20, HIT, '回旋')).toEqual([]);
+    expect(m.hp).toBe(hp0);
+    setAttrs({ range: 0.5 }); expect(extraBig()).toBeCloseTo(1.5, 9);
+    expect(extraAround(h.x, h.y, 60, 20, HIT, '回旋')).toEqual([m]);
+    expect(m.hp).toBeLessThan(hp0);
   });
 });
 

@@ -41,8 +41,8 @@ export function el<K extends keyof HTMLElementTagNameMap>(tag: K, text: string, 
 export function icon(q: Equip | null, lock = false): HTMLElement {
   const box = el('span', '', 'gi'), cv = document.createElement('canvas'); cv.width = cv.height = ICON;
   // M5 (docs/ART.md 神器): the set's mark, the branch's dot, a 史诗's own look
-  const mark = q?.set ? W.D.sets[q.set]?.mark : undefined, dot = q?.branch ? W.D.branches[q.branch]?.col : undefined;
-  const ctx = cv.getContext('2d'); if (ctx) drawGearIcon(ctx, q?.slot ?? 'weapon', q ? q.tier : -1, { ring: q?.ring, lock, mark, dot, fx: q?.fx });
+  const st = q?.set ? W.D.sets[q.set] : undefined, mark = st?.mark, hollow = st?.kind === 'acc', dot = q?.branch ? W.D.branches[q.branch]?.col : undefined;
+  const ctx = cv.getContext('2d'); if (ctx) drawGearIcon(ctx, q?.slot ?? 'weapon', q ? q.tier : -1, { ring: q?.ring, lock, mark, hollow, dot, fx: q?.fx });
   box.append(cv); if (q) box.append(el('small', String(q.lv)));
   if (lock) box.dataset.lock = '1';
   return box;
@@ -51,16 +51,17 @@ export function icon(q: Equip | null, lock = false): HTMLElement {
 /**
  * The 神器 / 史诗 block under a piece (docs/ART.md 装备信息（M5 起）, logic/gearInfo.ts): after the name, "{分支名}专属" in
  * the branch colour; the set's lines with its mark (the ones not working dimmed), a 史诗's effect after a gold star; for a
- * piece of another branch, "别派专属，特效不生效。" and the whole block dimmed. The bag, the slots and the 修炼场 share it.
+ * piece of another branch, "别派专属，特效不生效。" and the whole piece dimmed. The bag and the slots share it.
  */
 export function gearBlock(box: HTMLElement, q: Equip, nm: HTMLElement): void {
   const g = gearInfo(q);
   if (g.only) { const o = el('small', ' ' + g.only.text, 'only'); o.style.color = g.only.col; nm.append(o); }
+  box.classList.toggle('offPiece', !!g.off); // ART: another branch's own piece, dimmed whole
   if (!g.lines.length && !g.off) return;
   const blk = el('div', '', 'gearFx'); blk.classList.toggle('off', !!g.off);
   for (const l of g.lines) {
     const row = el('div', '', l.on ? 'on' : 'dim');
-    if (l.mark) { const m = el('i', '', 'mark'); m.style.background = l.mark; row.append(m); }
+    if (l.mark) { const m = el('i', '', l.ring ? 'mark ring' : 'mark'); if (l.ring) m.style.borderColor = l.mark; else m.style.background = l.mark; row.append(m); }
     if (l.star) row.append(el('i', '', 'star'));
     row.append(el('span', l.text)); blk.append(row);
   }

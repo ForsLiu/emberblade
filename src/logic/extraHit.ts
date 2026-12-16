@@ -23,3 +23,13 @@ export function extraHit(t: Mon, h: HitSpec, srcX: number, name: string): boolea
   if (ok) recordGear(name, Math.max(0, hp0 - Math.max(0, t.hp)));
   return ok;
 }
+
+/**
+ * Extra hits of `name` on every enemy around (`x`, `y`): within `r` px either side and `depth` px of row, both × extraBig()
+ * (技能范围). Story props are left alone. Returns the enemies it struck. The sets' and 史诗's area effects use this.
+ */
+export function extraAround(x: number, y: number, r: number, depth: number, h: HitSpec, name: string): Mon[] {
+  const big = extraBig(), out: Mon[] = [];
+  for (const m of W.ents) if (!m.dead && m.kind !== 'prop' && Math.abs(m.x - x) <= r * big && Math.abs(m.y - y) <= depth * big && extraHit(m, h, x, name)) out.push(m);
+  return out;
+}

@@ -88,8 +88,8 @@ function epicIcon(fx: string): boolean {
   px(1, 9, 2, 2, INK); px(2, 8, 1, 1, WOOD); px(1, 10, 1, 1, WOOD); px(3, 7, 1, 1, WOOD);
   return true;
 }
-/** Extras on a piece's icon (M5): `mark` the set's colour (a 3×3 square bottom left), `dot` the branch colour (2×2 top right), `fx` a 史诗's look. */
-export interface IconOpts { ring?: string; lock?: boolean; mark?: string; dot?: string; fx?: string }
+/** Extras on a piece's icon (M5): `mark` the set's colour (a 3×3 square bottom left; `hollow` for an accessory set), `dot` the branch colour (2×2 top right), `fx` a 史诗's look. */
+export interface IconOpts { ring?: string; lock?: boolean; mark?: string; hollow?: boolean; dot?: string; fx?: string }
 export function drawGearIcon(ctx: CanvasRenderingContext2D, slot: Slot, tier: number, opts: IconOpts = {}): void {
   ctx.clearRect(0, 0, ICON, ICON);
   drawTo(ctx, () => {
@@ -100,7 +100,8 @@ export function drawGearIcon(ctx: CanvasRenderingContext2D, slot: Slot, tier: nu
     ctx.save(); ctx.translate(1, 1); if (!(opts.fx && epicIcon(opts.fx))) ICONS[slot](GEM[opts.ring ?? ''] ?? IVORY); ctx.restore();
     if (opts.lock) { px(1, 3, 4, 3, GOLD); px(1, 1, 1, 2, GOLD); px(4, 1, 1, 2, GOLD); px(2, 1, 2, 1, GOLD); px(2, 4, 2, 1, INK); }
     // 灰烬's mark gets one ivory ash pixel (ART: 石墙灰加 1 像素象牙白的灰点)
-    if (opts.mark) { px(1, 10, 3, 3, opts.mark); if (opts.mark.toLowerCase() === STONE) px(2, 11, 1, 1, IVORY); }
+    // 防具套: a solid square; 首饰套: a hollow ring (3×3 less the middle, ART 神器)
+    if (opts.mark) { px(1, 10, 3, 3, opts.mark); if (opts.hollow) px(2, 11, 1, 1, '#1a1422'); else if (opts.mark.toLowerCase() === STONE) px(2, 11, 1, 1, IVORY); }
     if (opts.dot) px(11, 1, 2, 2, opts.dot);
   });
 }

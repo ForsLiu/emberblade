@@ -55,8 +55,8 @@ export function epicVars(fx: string): Vars {
 /** 史诗 `fx`'s effect, its sentences in one line. */
 export const epicEffect = (fx: string): string => (TXT.gear.epics[fx] ?? []).map((t) => fill(t, epicVars(fx))).join('');
 
-/** One line of the equipment info's 神器 / 史诗 block: `on` false is drawn dimmed; `mark` the set's colour at its start. */
-export interface GearLine { text: string; on: boolean; mark?: string; star?: boolean }
+/** One line of the equipment info's 神器 / 史诗 block: `on` false is drawn dimmed; `mark` the set's colour at its start (`ring`: an accessory set's hollow mark). */
+export interface GearLine { text: string; on: boolean; mark?: string; ring?: boolean; star?: boolean }
 /** What the equipment info shows for piece `q` besides its stats (docs/ART.md 装备信息（M5 起）). */
 export interface GearInfo { only: { text: string; col: string } | null; off: string | null; lines: GearLine[] }
 
@@ -70,8 +70,8 @@ export function gearInfo(q: Equip): GearInfo {
   if (q.set) {
     const s = W.D.sets[q.set], c = setCounts()[q.set] ?? 0, on = mine ? tierOf(q.set, c) : 0;
     if (s) {
-      lines.push({ text: fill(T.setHead, { 套装名: s.name, 件数: c, 总件数: SET_TIERS[s.kind].at(-1) ?? 0 }), on: mine, mark: s.mark });
-      for (const k of SET_TIERS[s.kind]) lines.push({ text: fill(T.setRow, { 件数: k, 效果: setEffect(q.set, k) }), on: k <= on, mark: s.mark });
+      lines.push({ text: fill(T.setHead, { 套装名: s.name, 件数: c, 总件数: SET_TIERS[s.kind].at(-1) ?? 0 }), on: mine, mark: s.mark, ...(s.kind === 'acc' ? { ring: true } : {}) });
+      for (const k of SET_TIERS[s.kind]) lines.push({ text: fill(T.setRow, { 件数: k, 效果: setEffect(q.set, k) }), on: k <= on, mark: s.mark, ...(s.kind === 'acc' ? { ring: true } : {}) });
     }
   }
   if (q.fx) lines.push({ text: fill(T.fx, { 效果: epicEffect(q.fx) }), on: mine, star: true });
