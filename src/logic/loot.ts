@@ -8,6 +8,7 @@ import { rnd, irnd, clamp } from './util';
 import { addNum, msg } from './fx';
 import { recordDrop, recordEpic, recordLoot } from './stats';
 import { pityDue } from './pity';
+import { landed, markDrop } from './dropShow';
 import { bossOf, dropTiers, dungeon } from './rooms';
 import { isElite } from './status';
 import type { GameData } from './data';
@@ -16,6 +17,7 @@ import type { Item, Mon, Pos } from './types';
 export function dropItem(k: Item['k'], v: number, e: Pos): void {
   if (k === 'eq') { const q = W.D.equipment[v]; if (q) recordDrop(q.lv, q.tier); }
   W.items.push({ isItem: true, k, v, x: e.x + rnd(-6, 6), y: clamp(e.y + rnd(-8, 8), ROOM.top, ROOM.bot), z: Math.max(8, e.z + 10), vx: rnd(-50, 50), vy: 0, vz: rnd(140, 210), t: 0, w: 6 });
+  markDrop(W.items[W.items.length - 1]);
 }
 export function dropLoot(e: Mon): void {
   if (game.dojo) return; // nothing drops in the 修炼场 (BACKLOG 41)
@@ -81,6 +83,7 @@ export function pickPiece(E: GameData['equipment'], tiers: readonly number[], gr
 
 export function pickup(it: Item): void {
   const hero = W.hero!;
+  landed(it); // a 史诗 or 神器 caught before it touched the floor still gets its show (SPEC M5 5.)
   it.got = true;
   if (it.k === 'gold') { save.gold += it.v; game.stats.gold += it.v; sfx('coin'); addNum(hero, '+' + it.v, 'gold'); }
   else if (it.k === 'hp') { const v = Math.round(hero.maxHp * 0.3); hero.hp = Math.min(hero.maxHp, hero.hp + v); addNum(hero, '+' + v, 'heal'); sfx('pick'); }
@@ -98,7 +101,7 @@ export function updateItems(dt: number): void {
   const hero = W.hero;
   for (const it of W.items) {
     it.t += dt;
-    if (it.z > 0 || it.vz > 0) { it.vz -= G * dt; it.z += it.vz * dt; it.x += it.vx * dt; if (it.z <= 0) { it.z = 0; if (it.vz < -80) { it.vz = -it.vz * 0.35; it.z = 0.01; } else it.vz = 0; it.vx *= 0.5; } }
+    if (it.z > 0 || it.vz > 0) { it.vz -= G * dt; it.z += it.vz * dt; it.x += it.vx * dt; if (it.z <= 0) { it.z = 0; landed(it); if (it.vz < -80) { it.vz = -it.vz * 0.35; it.z = 0.01; } else it.vz = 0; it.vx *= 0.5; } }
     it.x = clamp(it.x, 14, ROOM.w - 14);
     if (!hero || hero.dead || it.t < 0.35) continue;
     const dx = hero.x - it.x, dy = hero.y - it.y, dist = Math.hypot(dx, dy * 1.5);

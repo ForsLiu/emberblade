@@ -13,6 +13,8 @@ import type { Hero } from '../logic/types';
 import { g, px } from './gfx';
 import { drawCharge } from './draw';
 import { drawGuard } from './guard';
+import { drawEpicBlade } from './epicBlade';
+import { epicHeld } from '../logic/sets';
 
 interface Pose { lean: number; bob: number; crouch: number; legA: number; legB: number; arm: number; rot: number; spin: boolean; speed: number; ball?: boolean }
 /** Sword arm angle [wind-up, follow-through] per move (剑圣's 拔刀术 a level thrust through the dash, 裂空波 a high wind-up brought down as the wave goes, BACKLOG 48). */
@@ -52,10 +54,11 @@ function heroPose(h: Hero): Pose {
 }
 function leg(x: number, by: number, stride: number, c: string): void { px(x, -13 + by * 0.5, 4, 7, c); px(x + stride * 0.35, -7, 4, 6, c); px(x + stride * 0.35 - 1, -2, 6, 2, '#5a3a2a'); }
 type Blade = 'jagged' | 'rune' | 'saint' | null;
-function sword(x: number, y: number, a: number, look: Blade = null, aura: CircleKind | null = null): void {
+function sword(x: number, y: number, a: number, look: Blade = null, aura: CircleKind | null = null, epic: string | null = null, swing = false): void {
   g.save(); g.translate(x, y); g.rotate(a);
-  if (look === 'saint') { saintSword((W.hero && wheelWeapon(W.hero)) ?? heroWeapon() ?? 'great', game.atime); // 轮斩 (BACKLOG 96): the turn's weapon
+  if (look === 'saint') { saintSword((W.hero && wheelWeapon(W.hero)) ?? heroWeapon() ?? 'great', game.atime, epic, swing); // 轮斩 (BACKLOG 96): the turn's weapon
     bladeAura(aura); g.restore(); return; } // 剑圣: whichever of the four weapons is in hand (BACKLOG 92)
+  if (epic && drawEpicBlade(epic, game.atime, swing)) { bladeAura(aura); g.restore(); return; } // the worn 史诗 (BACKLOG 130)
   px(0, -1.5, 8, 3, '#2e2440'); px(7, -2, 3, 4, '#f0c09a'); px(9, -4, 2, 8, '#e0b04a');
   if (look === 'jagged') {
     // 血刃's jagged greatsword (docs/ART.md M3 落地): a row of teeth on the back, a blood-red groove along the blade
@@ -146,8 +149,9 @@ export function drawHero(h: Hero, sx: number, sy: number): void {
   // 降灵 (BACKLOG 91): 冰 frosts the sword arm over; the blade's flames or frost are drawn with the sword
   const aura = h === W.hero ? possessBuff()?.kind ?? null : null;
   if (aura === 'ice') { const a = g.globalAlpha; g.globalAlpha = a * 0.6; px(2 + L * 0.6, -27 + by, 5, 8, '#dfeaff'); g.globalAlpha = a; }
-  if (p.spin) { const a = t * 22; g.globalAlpha *= 0.35; sword(3 + L * 0.6, -26 + by, a - 0.9, blade); sword(3 + L * 0.6, -26 + by, a - 0.45, blade); g.globalAlpha = Math.min(1, g.globalAlpha / 0.35); sword(3 + L * 0.6, -26 + by, a, blade, aura); }
-  else sword(3 + L * 0.6, -26 + by, p.arm, blade, aura);
+  const ep = h === W.hero ? epicHeld() : null, sw = h.state === 'move'; // the worn 史诗 in hand (BACKLOG 130, docs/ART.md 拿在手里)
+  if (p.spin) { const a = t * 22; g.globalAlpha *= 0.35; sword(3 + L * 0.6, -26 + by, a - 0.9, blade, null, ep, sw); sword(3 + L * 0.6, -26 + by, a - 0.45, blade, null, ep, sw); g.globalAlpha = Math.min(1, g.globalAlpha / 0.35); sword(3 + L * 0.6, -26 + by, a, blade, aura, ep, sw); }
+  else sword(3 + L * 0.6, -26 + by, p.arm, blade, aura, ep, sw);
   if (rune) wisps(t, by, false);
   if (h.state === 'charge') drawCharge(L, by);
   if (h === W.hero) drawGuard(3 + L * 0.6, -26 + by, p.arm); // 格挡 (BACKLOG 112)

@@ -7,5 +7,6 @@
   "padFade": 0.3,
   "padBack": 0.2,
   "cardIn": 0.2,
-  "mergeGap": 0.25
+  "mergeGap": 0.25,
+  "slowEpic": { "scale": 0.3, "time": 0.3 }
 }

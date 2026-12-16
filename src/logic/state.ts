@@ -154,7 +154,7 @@ export interface Flags {
 export const newSave = (): Save => ({ gold: 0, bag: [{ id: 0, lv: 0, fails: 0, new: false, lock: false }], worn: { ...noWorn(), weapon: 0 }, cleared: 0, best: '', mute: false, forgot: [], forgotLog: [], started: false, finished: false, beat: false, name: '', cls: 'swordsman', branch: null, lv: 1, exp: 0, mats: [0, 0, 0, 0, 0], buyback: [], bar: [], fresh: [], diff: { cur: 'normal', won: {} }, pity: { normal: 0, adventure: 0, king: 0 }, flags: { rescued: {}, cage_broken: false, sat_down: false, invitation: null, seen: [], reynard_waited: null, augustine_heard: 0, awakened: false } });
 export const save: Save = newSave();
 
-export type SfxName = 'lvup' | 'swing' | 'heavy' | 'hit' | 'crit' | 'hurt' | 'jump' | 'land' | 'skill' | 'boom' | 'slam' | 'coin' | 'pick' | 'equip' | 'clear' | 'fail' | 'roar' | 'brk' | 'ding';
+export type SfxName = 'lvup' | 'swing' | 'heavy' | 'hit' | 'crit' | 'hurt' | 'jump' | 'land' | 'skill' | 'boom' | 'slam' | 'coin' | 'pick' | 'equip' | 'clear' | 'fail' | 'roar' | 'brk' | 'ding' | 'star' | 'bell';
 
 /** Side effects outside the simulation. No-ops by default so the logic runs in Node; main.ts wires the real ones. */
 export const hooks = {

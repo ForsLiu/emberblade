@@ -19,6 +19,7 @@ import { buf, g, px, ell, setTint, drawTo } from './gfx';
 import { cv, cx, followView, view } from './screen';
 import { drawBG, drawDoor, vign } from './background';
 import { drawHero } from './heroSprite';
+import { drawDropPillar } from './dropShow';
 import { drawGuardSlow } from './guard';
 import { drawBloodTrail, drawCrack, drawDrain, drawLink, drawRageVignette, drawRoar } from './blood';
 import { drawCircles, drawPillar, drawTake } from './rune';
@@ -75,7 +76,9 @@ function drawItem(it: Item, cam: number): void {
   const sx = Math.round(it.x - cam), sy = Math.round(it.y - it.z - (it.z <= 0 ? Math.sin(game.atime * 4 + it.x) * 1 : 0));
   if (it.k === 'gold') { px(sx - 2, sy - 4, 4, 4, '#c98a12'); px(sx - 2, sy - 4, 3, 3, '#ffd23f'); if (Math.floor(game.atime * 3 + it.x) % 5 === 0) px(sx - 1, sy - 5, 1, 1, '#ffffff'); }
   else if (it.k === 'hp' || it.k === 'mp') { px(sx - 1, sy - 9, 2, 2, '#c9c2b0'); px(sx - 3, sy - 7, 6, 6, it.k === 'hp' ? '#e8443a' : '#3a7ae8'); px(sx - 2, sy - 6, 2, 2, '#ffffff'); }
-  else { const q = W.D.equipment[it.v] || { tier: 0 }, c = TIER_COL[q.tier] || '#ffffff'; g.globalAlpha = 0.35 + 0.15 * Math.sin(game.atime * 5); px(sx - 2, sy - 40, 4, 40, c); g.globalAlpha = 1; g.save(); g.translate(sx, sy - 4); g.rotate(-0.8); px(-6, -1, 12, 2, '#d9dee8'); px(-8, -2, 3, 4, c); g.restore(); }
+  else { const q = W.D.equipment[it.v] || { tier: 0 }, c = TIER_COL[q.tier] || '#ffffff';
+    if (q.tier >= 3) { if (it.shown) drawDropPillar(q.tier, Math.round(it.x - cam), Math.round(it.y), it.x); } // 史诗 and 神器: their pillar once landed (BACKLOG 130)
+    else { g.globalAlpha = 0.35 + 0.15 * Math.sin(game.atime * 5); px(sx - 2, sy - 40, 4, 40, c); g.globalAlpha = 1; } g.save(); g.translate(sx, sy - 4); g.rotate(-0.8); px(-6, -1, 12, 2, '#d9dee8'); px(-8, -2, 3, 4, c); g.restore(); }
 }
 function drawProj(p: Proj, cam: number): void {
   const sx = Math.round(p.x - cam);

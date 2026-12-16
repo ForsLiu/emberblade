@@ -66,6 +66,8 @@ export function fullArmorSet(): boolean {
 }
 /** The forge's 强化 line: the worn weapon is a 史诗 (any 史诗, its effect working or not). */
 export const epicWorn = (): boolean => { const b = save.bag[save.worn.weapon]; return !!b && W.D.equipment[b.id]?.tier === 4; };
+/** The worn 史诗 weapon's `fx` (its look; BACKLOG 130: drawn in the hero's hand whether its effect works or not), else null. */
+export const epicHeld = (): string | null => { const b = save.bag[save.worn.weapon], q = b && W.D.equipment[b.id]; return q && q.tier === 4 && q.slot === 'weapon' ? q.fx ?? null : null; };
 
 let names: { src: object; set: Set<string> } | null = null;
 /** Whether `key` (a hit's stats key) is a set's or a 史诗's name: that hit is 跟出来的伤害 (logic/extraHit.ts). */

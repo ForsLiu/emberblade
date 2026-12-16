@@ -48,6 +48,7 @@ import { lordTick } from './commander';
 import { fieldTick } from './swordField';
 import { markDiffWon } from './difficulty';
 import { endPity } from './pity';
+import { dropShowReal, dropShowScale, resetDropShow } from './dropShow';
 
 export function nextWave(): void {
   const waves = roomWaves();
@@ -94,7 +95,7 @@ function collectLeftovers(): void { for (const it of W.items) if (!it.got) picku
  */
 export function enterRoom(n: number): void {
   collectLeftovers();
-  W.ents = []; W.projs = []; W.parts = []; resetRune();
+  W.ents = []; W.projs = []; W.parts = []; resetRune(); resetDropShow();
   game.room = clamp(Math.floor(n), 0, rooms().length - 1);
   Object.assign(game, { wave: -1, waveDelay: 0, cleared: false, doorOpen: false, focus: null, boss: null, camX: 0 }); resetCam();
   const h = W.hero!;
@@ -251,9 +252,10 @@ export function tick(dt: number): void {
   if (game.mode !== 'play') return;
   if (game.frozen) { if (!(game.stepN > 0)) return; game.stepN--; }
   swapReal(dt); guardReal(dt); if (game.card) game.card.rt = (game.card.rt ?? 0) + dt; // the skill card fades in on real time (SPEC M5 1d); the 换剑 panel shuts on real time (BACKLOG 92); 完美格挡's slow-down runs out (BACKLOG 112)
+  dropShowReal(dt); // a 史诗's slow-down runs out on real time (SPEC M5 5.)
   const ts = (game.slowmo ? 0.25 : 1) * swapScale() * guardScale(); // and both slow the game while on
   if (game.freeze > 0) { game.freeze -= dt * ts; updateNums(dt * ts); return; }
-  let w = dt * ts * trialScale(); if (game.slow > 0) { game.slow -= dt; w *= 0.35; }
+  let w = dt * ts * trialScale(), k = dropShowScale(); if (game.slow > 0) { game.slow -= dt; k = Math.min(k, 0.35); } w *= k; // a boss down and a 史诗 landing: the slower one, not both
   game.atime += w; // animation and input buffering follow game time: they stop for slow-mo, freeze and hit-stop
   update(w);
 }

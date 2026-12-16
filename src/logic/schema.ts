@@ -187,7 +187,8 @@ const GrowthData = z.object({ maxLv: z.number().int().min(1),
  * drops to `padFade` opacity over a boss, elite or warning and comes back in `padBack` s; a skill card fades in over `cardIn` s of real time;
  * a many-hit source's hits on one enemy within `mergeGap` s show as one number (BACKLOG 126, docs/ART.md 合并的数字).
  */
-const ViewData = z.object({ camEdge: num.min(0), camPad: num.min(0), camIn: num.positive(), camOut: num.positive(), camFree: num.min(0), padFade: prob, padBack: num.positive(), cardIn: num.positive(), mergeGap: num.positive() });
+const ViewData = z.object({ camEdge: num.min(0), camPad: num.min(0), camIn: num.positive(), camOut: num.positive(), camFree: num.min(0), padFade: prob, padBack: num.positive(), cardIn: num.positive(), mergeGap: num.positive(),
+  slowEpic: z.object({ scale: num.positive().max(1), time: num.positive() }).strict() }); // a 史诗 landing (SPEC M5 5.): the game at `scale` for `time` s of real time
 
 /**
  * data/difficulty.json (SPEC M5 2., docs/CLASS.md 难度): per difficulty its tab name, the monsters' and bosses' level
