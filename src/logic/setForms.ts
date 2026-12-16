@@ -66,13 +66,13 @@ function pullK(m: Mon, p: Pillar): number { if (m.kind === 'dummy') return 0; co
 const SPREAD = 6;
 
 /** The pillar now: its cast, where it stands (x, y), its size at the move's range, when it began and struck, who it drags. */
-const P = { cast: -1, x: 0, y: 0, w: 0, depth: 0, top: 0, range: 0, rangeD: 0, rise: 0, at: -Infinity, hitAt: -Infinity, struck: false,
+const P = { cast: -1, endAt: Infinity, x: 0, y: 0, w: 0, depth: 0, top: 0, range: 0, rangeD: 0, rise: 0, at: -Infinity, hitAt: -Infinity, struck: false,
   dragged: [] as { m: Mon; fx: number; fy: number; tx: number; ty: number; k: number }[] };
 /** Bursts (looks: render/setForms.ts): where and when (game time), how big. */
 const B: { x: number; y: number; z: number; r: number; at: number }[] = [];
 
 /** A new run, the 修炼场's 一键复位, a branch change: no pillar, no bursts. */
-export function resetForms(): void { Object.assign(P, { cast: -1, at: -Infinity, hitAt: -Infinity, struck: false, dragged: [] }); B.length = 0; }
+export function resetForms(): void { Object.assign(P, { cast: -1, endAt: Infinity, at: -Infinity, hitAt: -Infinity, struck: false, dragged: [] }); B.length = 0; }
 
 /** Per step of the hero's move `t` s in (logic/setMoves.ts setMoveStep): a pillar move rises and drags. */
 export function pillarStep(h: Hero, t: number): void {
@@ -80,7 +80,7 @@ export function pillarStep(h: Hero, t: number): void {
   const big = rangeK(h.mkey);
   if (P.cast !== h.cast) {
     const x = h.x + h.face * p.at * big, hw = (p.w / 2) * big;
-    Object.assign(P, { cast: h.cast, x, y: h.y, w: p.w * big, depth: p.depth * big, top: p.top * big, range: p.pull.range * big, rangeD: p.pull.depth * big, rise: p.rise, at: game.atime, hitAt: -Infinity, struck: false });
+    Object.assign(P, { cast: h.cast, endAt: Infinity, x, y: h.y, w: p.w * big, depth: p.depth * big, top: p.top * big, range: p.pull.range * big, rangeD: p.pull.depth * big, rise: p.rise, at: game.atime, hitAt: -Infinity, struck: false });
     P.dragged = W.ents.filter((m) => fighting(m) && Math.abs(m.x - x) <= P.range && Math.abs(m.y - h.y) <= P.rangeD).map((m) => {
       const dx = m.x - x, dy = m.y - h.y;
       return { m, fx: m.x, fy: m.y, tx: Math.abs(dx) > hw ? x + Math.sign(dx) * hw : m.x, ty: h.y + Math.sign(dy) * Math.min(SPREAD, Math.abs(dy)), k: pullK(m, p) };
@@ -91,10 +91,18 @@ export function pillarStep(h: Hero, t: number): void {
   for (const d of P.dragged) { if (d.m.dead || d.k <= 0 || P.struck) continue; d.m.x = d.fx + (d.tx - d.fx) * d.k * ease; d.m.y = d.fy + (d.ty - d.fy) * d.k * ease; d.m.vx = 0; d.m.vy = 0; }
   if (!P.struck && t >= p.rise) { P.struck = true; P.hitAt = game.atime; sfx('heavy'); }
 }
-/** What render/setForms.ts draws and the tests read: the pillar of the move now (null when none). */
-export function pillarNow(): { x: number; y: number; w: number; depth: number; top: number; range: number; rangeD: number; rise: number; at: number; hitAt: number } | null {
-  const h = W.hero; if (!h || P.cast !== h.cast || !isPillar(h.move)) return null;
-  return { x: P.x, y: P.y, w: P.w, depth: P.depth, top: P.top, range: P.range, rangeD: P.rangeD, rise: P.rise, at: P.at, hitAt: P.hitAt };
+/** How long the pillar fades once its move ends or is cancelled (looks, s; playtest 132: it no longer snaps off). */
+export const PILLAR_FADE = 0.2;
+/** Each step (logic/setMoves.ts setTick): the moment the pillar's move ends or is cancelled, it starts to fade. */
+export function formsTick(): void {
+  const h = W.hero;
+  if (P.cast >= 0 && P.endAt === Infinity && !(h && P.cast === h.cast && isPillar(h.move))) P.endAt = game.atime;
+}
+/** What render/setForms.ts draws and the tests read: the pillar of the move now, or fading after it (`fade` 1 → 0); null when none. */
+export function pillarNow(): { x: number; y: number; w: number; depth: number; top: number; range: number; rangeD: number; rise: number; at: number; hitAt: number; fade: number } | null {
+  if (P.cast < 0) return null;
+  const fade = P.endAt === Infinity ? 1 : 1 - (game.atime - P.endAt) / PILLAR_FADE; if (fade <= 0) return null;
+  return { x: P.x, y: P.y, w: P.w, depth: P.depth, top: P.top, range: P.range, rangeD: P.rangeD, rise: P.rise, at: P.at, hitAt: P.hitAt, fade: Math.min(1, fade) };
 }
 /** The enemies the pillar drags (tests): each one and how far toward the edge (1 all the way). */
 export const draggedNow = (): { m: Mon; k: number }[] => P.dragged.map((d) => ({ m: d.m, k: d.k }));

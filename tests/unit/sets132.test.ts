@@ -15,7 +15,7 @@ import { endDojo, setAttrs, setHeroLv, setHeroSw } from '../../src/logic/dojo';
 import { setBranch } from '../../src/logic/branch';
 import { setWeapon } from '../../src/logic/saint';
 import { setsNow, skillCd } from '../../src/logic/sets';
-import { draggedNow, isPillar, pillarNow } from '../../src/logic/setForms';
+import { draggedNow, isPillar, pillarNow, PILLAR_FADE } from '../../src/logic/setForms';
 import { waveDepth } from '../../src/logic/projectiles';
 import { awakeInfo } from '../../src/logic/awake';
 import { fieldLook } from '../../src/logic/swordField';
@@ -199,6 +199,15 @@ describe('晨曦 (挑天斩)', () => {
       b.brkCd = 0; go(b, 'wind'); b.mv = Object.keys(W.D.bosses.hawk.attacks)[0];
       start('rise'); for (let i = 0; i < 12 && b.state === 'wind'; i++) { b.st = 0; tick(STEP); }
       expect(b.state).toBe('interrupted');
+    });
+    it('cancelled (or over), the pillar fades for 0.2 s instead of snapping off', () => {
+      put(...DAWN); const h = hero(); mon(40 + 100);
+      start('rise'); for (let i = 0; i < 4; i++) tick(STEP); // inside the drag
+      press('back'); for (let i = 0; i < 40 && h.mkey === 'rise'; i++) tick(STEP); // cancelled once it can be (0.3 s)
+      expect(h.mkey).not.toBe('rise');
+      const p = pillarNow(); expect(p).not.toBeNull(); expect(p!.fade).toBeGreaterThan(0.8);
+      for (let i = 0; i < Math.round(PILLAR_FADE / STEP) + 2; i++) tick(STEP);
+      expect(pillarNow()).toBeNull();
     });
     it('is the skill itself: one use, its damage under 挑天斩', () => {
       put(...DAWN); const m = mon(40);

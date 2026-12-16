@@ -18,7 +18,7 @@ import { echoRing } from './commander';
 import { heroSpeeds, rangeK } from './pace';
 import { statusOf } from './status';
 import { skillBonus } from './sets';
-import { formMove, pillarStep, fanOf, pillarOf, resetForms } from './setForms';
+import { formMove, formsTick, pillarStep, fanOf, pillarOf, resetForms } from './setForms';
 import type { Box, Finish, MoveSpec, Stomp } from './data';
 import type { Hero, Mon } from './types';
 
@@ -131,6 +131,7 @@ export const inRing = (cx: number, cy: number, r: number, d: number, x: number, 
 
 /** Each step: the rings grow and strike each enemy they reach once; a ring at its full size scatters into stardust. */
 export function setTick(dt: number): void {
+  formsTick(); // 晨曦 5 件's pillar fades once its move is over (BACKLOG 132)
   if (N.left > 0) N.left = Math.max(0, N.left - dt);
   const h = W.hero; if (!h) { R.length = 0; return; }
   for (const q of R.slice()) {
