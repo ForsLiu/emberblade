@@ -112,7 +112,7 @@ export function echoSlam(h: Hero, src: string | null, s: SlamSpec): void {
   echo(h, src!, o, (hh, x, y, face, k, cast) => {
     look.swings.push({ x, y, face, r, at: game.atime }); W.parts.push({ t: 'ringfx', x, y, z: 0, r: 6, vr: 300, life: 0.35, max: 0.35, col: LORD_COL }); shake(4);
     for (const m of W.ents) if (struckable(m) && Math.abs(m.x - x) < r && Math.abs(m.y - y) < d && m.z < 30) strike(hh, m, spec, x, k, cast, true);
-    if (s.wave) for (const dir of [-1, 1]) W.projs.push({ isProj: true, k: 'gwave', x: x + dir * 20, y, z: 0, vx: dir * s.wave.speed, face: dir, life: s.wave.range / s.wave.speed, h: { ...SLAM_WAVE, mult: s.wave.mult * o.echo.mult * lowHpMult(src) }, hit: new Set(), t: 0, src: k, cast, big: o.echo.scale });
+    if (s.wave) for (const dir of [-1, 1]) W.projs.push({ isProj: true, k: 'gwave', x: x + dir * 20, y, z: 0, vx: dir * s.wave.speed, face: dir, life: s.wave.range / s.wave.speed, h: { ...SLAM_WAVE, mult: s.wave.mult * o.echo.mult * lowHpMult(src) }, hit: new Set(), t: 0, src: k, cast, big: o.echo.scale, merge: SRC });
   });
 }
 /** A wave (弧光斩, 剑气斩, 光剑's 拔刀术 beam): his, taller and deeper, from where he is. */
@@ -120,7 +120,7 @@ export function echoWave(h: Hero, src: string | null, w: WaveSpec & { depth?: nu
   const o = echoOf(src); if (!o) return;
   const big = bigOf(h), sc = o.echo.scale, lk = look0 ?? (w.pierce === false ? 'line' : undefined);
   const spec = { ...w, mult: (w.mult ?? 1) * o.echo.mult * lowHpMult(src), range: w.range * big, depth: (w.depth ?? 18) * big * sc, top: (w.top ?? 34) * big * sc };
-  echo(h, src!, o, (_h, x, y, face, k) => { spawnWaveP({ x: x - face * 16, y, z: 0, face }, spec, lk, k); });
+  echo(h, src!, o, (_h, x, y, face, k) => { spawnWaveP({ x: x - face * 16, y, z: 0, face }, spec, lk, k, { merge: SRC }); });
 }
 /**
  * 拔刀术's cut (at its charge: `cut.mult`) over the dash from `from` to where the hero is: he dashes along behind, so his

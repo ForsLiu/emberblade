@@ -191,6 +191,18 @@ describe('统领降临: the reaction table (docs/CLASS.md), a test a row', () =>
       else expect((lordDmg() - d0) % want(m, first * E)).toBe(0);
     });
   }
+  it('合并的数字 (BACKLOG 126): his waves merge too — 坠星斩\'s slam and its shock wave on one enemy: one number ×2; 弧光斩\'s wave: his number', () => {
+    const m = mon('skeleton', 10); open(); const e0 = awakeStats().echoes; cast('meteor');
+    for (let i = 0; i < 200 && awakeStats().echoes === e0; i++) tick(STEP);
+    steps(0.2); // his slam, then his shock waves reach it (numbers live under 1 s)
+    const mine = W.nums.filter((n) => n.ref === m && n.src === 'lord');
+    expect(mine.length).toBe(1); expect(mine[0].n).toBe(2);
+    fresh(); const a = mon('skeleton', 60); open(); const e1 = awakeStats().echoes; cast('arc');
+    for (let i = 0; i < 200 && awakeStats().echoes === e1; i++) tick(STEP);
+    steps(0.3);
+    expect(W.nums.some((n) => n.ref === a && n.src === 'lord')).toBe(true);
+    expect(W.nums.some((n) => n.ref === a && !n.src && n.kind === 'dmg')).toBe(true); // the hero's own wave: its own number
+  });
   it('裂骨斩 (another branch\'s): his costs the hero no HP; it bleeds as the skill does', () => {
     const h = hero(), m = mon('skeleton', 20); open(); onBar('cleave');
     const cost = W.D.skills.cleave!.hp! * h.maxHp, hp0 = h.hp, d0 = lordDmg();
