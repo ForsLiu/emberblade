@@ -1,6 +1,7 @@
 // Equipment data (SPEC M3.5 7., 9.): the nine slots, stat keys, one piece, and how monsters drop pieces.
 import { z } from 'zod';
 import { num, prob } from './schemaBase';
+import { BRANCH_IDS } from './branchSchema';
 
 /** The nine equipment slots (SPEC M3.5 7., docs/GROWTH.md 九个装备栏位); the weapon slot is never empty. */
 export const SLOTS = ['weapon', 'top', 'bottom', 'head', 'shoes', 'gloves', 'bracelet', 'necklace', 'ring'] as const;
@@ -15,11 +16,36 @@ export const ItemLv = z.number().int().min(1).max(50).refine((v) => v === 1 || v
 /**
  * One piece (SPEC M3.5 7.): its slot, the level it needs (also its tier for the slot formula), grade `tier` 0–4, fixed
  * `affix` stats, and for a ring the one stat it gives (`ring`). Base stats are growth.json `slots` × the grade. `only`: the
- * one dungeon (by name) it drops in, wherever else its level drops (流星雨: 黄铜大厅, not 王道关, BACKLOG 105).
+ * one dungeon (by name) it drops in, wherever else its level drops (BACKLOG 105; nobody uses it since M5, still read).
+ * M5 (SPEC M5 3.): `set` the set a 神器 belongs to (data/sets.json), `fx` a 史诗's effect (data/epics.json), `branch`
+ * the one branch that can wear it.
  */
 export const Equip = z.object({ name: z.string(), slot: z.enum(SLOTS), lv: ItemLv, tier: z.number().int().min(0).max(4),
-  affix: z.partialRecord(z.enum(STAT_KEYS), num).optional(), ring: z.enum(RING_STATS).optional(), only: z.string().optional(), desc: z.string().optional() })
+  affix: z.partialRecord(z.enum(STAT_KEYS), num).optional(), ring: z.enum(RING_STATS).optional(), only: z.string().optional(), desc: z.string().optional(),
+  set: z.string().optional(), fx: z.string().optional(), branch: z.enum(BRANCH_IDS).optional() })
   .refine((e) => (e.slot === 'ring') === (e.ring !== undefined), { message: '戒指要写 ring（cdr、range、dotUp 之一），别的部位不写', path: ['ring'] });
+/** Set slots (docs/CLASS.md 套装和专属特效的规则): five armor pieces, or three accessories; the weapon is never in a set. */
+export const SET_SLOTS = { armor: ['top', 'bottom', 'head', 'shoes', 'gloves'], acc: ['bracelet', 'necklace', 'ring'] } as const;
+/** The piece counts a set of each kind works at (2, 3, 5 armor pieces; 2, 3 accessories). */
+export const SET_TIERS = { armor: [2, 3, 5], acc: [2, 3] } as const;
+/**
+ * One set (data/sets.json, SPEC M5 数据改动): its name, kind, item level, the branch it belongs to, the skill it mostly
+ * changes (skill info), the mark colour of its pieces' icons, and what each piece count gives. Only `cd` (a cooldown
+ * multiplier, or with 血誓部 the cooldown in seconds) is read by the base (BACKLOG 128); each set's effect is wired up
+ * in BACKLOG 131–137, which tighten their own fields.
+ */
+const Bonus = z.looseObject({ cd: num.min(0).optional() });
+export const SetData = z.object({ name: z.string().min(1), kind: z.enum(['armor', 'acc']), lv: ItemLv, branch: z.enum(BRANCH_IDS).optional(), skill: z.string().min(1),
+  mark: z.string().regex(/^#[0-9a-f]{6}$/i), bonus: z.partialRecord(z.enum(['2', '3', '5']), Bonus) })
+  .superRefine((s, ctx) => {
+    const want = SET_TIERS[s.kind].map(String), have = Object.keys(s.bonus).sort();
+    if (have.join() !== want.join()) ctx.addIssue({ code: 'custom', path: ['bonus'], message: `要按件数写 ${want.join('、')}（${s.kind === 'armor' ? '防具套' : '首饰套'}）` });
+  });
+/**
+ * One 史诗's effect (data/epics.json): `on` the player action it hangs on (收招, 蓄满, 打断成功, 打中带来的回血, 放阵, 降灵,
+ * 换剑后第一招), `skip` the skills whose 收招 does not count. The rest are its own numbers (BACKLOG 133–137).
+ */
+export const EpicData = z.looseObject({ on: z.enum(['end', 'charged', 'break', 'heal', 'circle', 'possess', 'swap']).optional(), skip: z.array(z.string()).optional() });
 /** Grade weights (普通、高级、稀有、神器、史诗), at least one above 0. */
 const Grades = z.array(num.min(0)).length(5).refine((g) => g.some((w) => w > 0), '至少要有一个品级的权重大于 0');
 /**
@@ -33,3 +59,36 @@ export type Equip = z.infer<typeof Equip>;
 export type Slot = (typeof SLOTS)[number];
 export type StatKey = (typeof STAT_KEYS)[number];
 export type MainStat = (typeof MAIN_STATS)[number];
+export type SetData = z.infer<typeof SetData>;
+export type EpicData = z.infer<typeof EpicData>;
+export type SetKind = SetData['kind'];
+
+type Issue = z.RefinementCtx;
+/**
+ * 神器 and 史诗 checks across files (SPEC M5 数据改动): every `set` is in sets.json with the set's item level and branch,
+ * a 神器 is a set piece and a set piece a 神器, each set has one piece per set slot of its kind; every `fx` is in
+ * epics.json and is a weapon of grade 史诗.
+ */
+export function gearChecks(d: { equipment: Equip[]; sets: Record<string, SetData>; epics: Record<string, EpicData> }, ctx: Issue): void {
+  if (!d.equipment.length) return; // already reported
+  const by = new Map<string, string[]>();
+  d.equipment.forEach((q, i) => {
+    const at = (k: string): (string | number)[] => ['equipment', i, k];
+    if ((q.tier === 3) !== (q.set !== undefined)) ctx.addIssue({ code: 'custom', path: at('set'), message: '神器（tier 3）就是套装的件：要写 set；别的品级不写' });
+    if (q.set !== undefined) {
+      const s = d.sets[q.set];
+      if (!s || !Object.hasOwn(d.sets, q.set)) { ctx.addIssue({ code: 'custom', path: at('set'), message: `套装 ${JSON.stringify(q.set)} 不在 sets 里（${Object.keys(d.sets).join('、')}）` }); return; }
+      if (q.lv !== s.lv) ctx.addIssue({ code: 'custom', path: at('lv'), message: `要和套装的档位一样（Lv${s.lv}）` });
+      if (q.branch !== s.branch) ctx.addIssue({ code: 'custom', path: at('branch'), message: `要和套装的 branch 一样（${s.branch ?? '不写'}）` });
+      by.set(q.set, [...(by.get(q.set) ?? []), q.slot]);
+    }
+    if (q.fx !== undefined) {
+      if (!Object.hasOwn(d.epics, q.fx)) ctx.addIssue({ code: 'custom', path: at('fx'), message: `特效 ${JSON.stringify(q.fx)} 不在 epics 里（${Object.keys(d.epics).join('、')}）` });
+      if (q.tier !== 4 || q.slot !== 'weapon') ctx.addIssue({ code: 'custom', path: at('fx'), message: '只有史诗武器（tier 4、weapon）写 fx' });
+    }
+  });
+  for (const [k, s] of Object.entries(d.sets)) {
+    const want = [...SET_SLOTS[s.kind]].sort().join(), have = [...(by.get(k) ?? [])].sort().join();
+    if (want !== have) ctx.addIssue({ code: 'custom', path: ['sets', k], message: `要正好一件一个部位：${SET_SLOTS[s.kind].join('、')}` });
+  }
+}
