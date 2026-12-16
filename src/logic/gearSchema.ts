@@ -42,8 +42,18 @@ export const Stomp = z.object({ within: pos, times: z.number().int().min(1), dur
 /** 灰烬 5 件 (BACKLOG 131): when 旋刃 ends, a pull (`pull.time` s) and then one cut (`box`, at `pull.time`). */
 export const Finish = z.object({ pull: z.object({ range: pos, depth: pos, to: num.min(0), time: pos, elite: num.min(0).max(1), boss: num.min(0).max(1) }),
   dur: pos, armor: span, inv: span, box: Box, mult: pos, knock: num, stun: num.min(0) }).refine((f) => f.pull.time < f.dur, { message: 'pull.time 要小于 dur' });
-/** `waveRange`, `box`: the skill's shock-wave reach and hit box × it (BACKLOG 131); `walk`: the skill walks at × the hero's walk. */
-const Bonus = z.looseObject({ cd: num.min(0).optional(), waveRange: pos.optional(), box: pos.optional(), walk: pos.optional(), stomp: Stomp.optional(), finish: Finish.optional() });
+/** 黄铜 5 件 (BACKLOG 132): `n` waves, the outer ones drifting `drift` px off the row per px flown, each × `mult`, bursting at the first enemy. */
+export const Burst = z.object({ r: pos, mult: pos, knock: num, stun: num.min(0) });
+export const Fan = z.object({ n: z.number().int().min(1).refine((n) => n % 2 === 1, { message: 'n 要是单数（中间一道直飞）' }), drift: num.min(0), mult: pos, burst: Burst });
+/** 晨曦 5 件 (BACKLOG 132): a pillar `at` px ahead, `w` wide and ±`depth` deep, rising over `rise` s while it pulls, then one hit. */
+export const Pillar = z.object({ at: num.min(0), w: pos, depth: pos, top: pos, rise: pos, pull: z.object({ range: pos, depth: pos, time: pos, elite: num.min(0).max(1), boss: num.min(0).max(1) }),
+  mult: pos, lift: num, stun: num.min(0), heavy: z.boolean() }).refine((p) => p.pull.time <= p.rise + 1e-9, { message: 'pull.time 不超过 rise（先拽后挑）' });
+/**
+ * `waveRange`, `box`: the skill's shock-wave reach and hit box × it (BACKLOG 131); `walk`: the skill walks at × the hero's walk.
+ * `range`, `depth`: its wave's reach and depth × it; `reach`: its hits reach forward × it (BACKLOG 132).
+ */
+const Bonus = z.looseObject({ cd: num.min(0).optional(), waveRange: pos.optional(), box: pos.optional(), walk: pos.optional(), stomp: Stomp.optional(), finish: Finish.optional(),
+  range: pos.optional(), depth: pos.optional(), reach: pos.optional(), fan: Fan.optional(), pillar: Pillar.optional() });
 export const SetData = z.object({ name: z.string().min(1), kind: z.enum(['armor', 'acc']), lv: ItemLv, branch: z.enum(BRANCH_IDS).optional(), skill: z.string().min(1),
   mark: z.string().regex(/^#[0-9a-f]{6}$/i), bonus: z.partialRecord(z.enum(['2', '3', '5']), Bonus) })
   .superRefine((s, ctx) => {
@@ -72,6 +82,9 @@ export type MainStat = (typeof MAIN_STATS)[number];
 export type SetData = z.infer<typeof SetData>;
 export type Stomp = z.infer<typeof Stomp>;
 export type Finish = z.infer<typeof Finish>;
+export type Fan = z.infer<typeof Fan>;
+export type Burst = z.infer<typeof Burst>;
+export type Pillar = z.infer<typeof Pillar>;
 export type EpicData = z.infer<typeof EpicData>;
 export type SetKind = SetData['kind'];
 

@@ -8,7 +8,8 @@ import { W } from './state';
 import { skillSpec, takesPassives } from './branch';
 import { heroWeapon, weaponSpec } from './saint';
 import { spawnWaveP } from './projectiles';
-import type { SkillSpec, WaveSpec, WeaponSpec } from './data';
+import { fanWaves } from './setForms';
+import type { Burst, SkillSpec, WaveSpec, WeaponSpec } from './data';
 import type { Facing, WaveLook } from './types';
 
 type Charge = NonNullable<SkillSpec['charge']>;
@@ -60,10 +61,11 @@ export function weaponPct(key: string | null | undefined): number {
 }
 
 /** One wave to send: its numbers, its look, and how it moves off its row (双刀's two crossing waves) and carries enemies (巨剑). */
-export interface WaveOut { w: WaveSpec; look?: WaveLook; dy?: number; vy?: number; push?: SlashArt['push'] }
-/** The waves 剑气斩 `k` sends with the weapon in hand (the basic one when none changes it). */
+/** `burst` (黄铜 5 件, BACKLOG 132): it bursts at the first enemy it hits and ends there. */
+export interface WaveOut { w: WaveSpec; look?: WaveLook; dy?: number; vy?: number; push?: SlashArt['push']; burst?: Burst }
+/** The waves 剑气斩 `k` sends with the weapon in hand (the basic one when none changes it); 黄铜 5 件's fan for 弧光斩. */
 export function slashWaves(k: string, w0: WaveSpec): WaveOut[] {
-  const a = slashArt(k); if (!a) return [{ w: w0 }];
+  const a = slashArt(k); if (!a) return fanWaves(k, w0) ?? [{ w: w0 }];
   const w: WaveSpec = { ...w0, mult: a.mult, speed: a.speed ?? w0.speed, range: a.edge ? ROOM.w : a.range ?? w0.range, depth: a.depth ?? w0.depth, top: a.top ?? w0.top,
     pierce: a.pierce ?? w0.pierce, ...(a.heavy ? { heavy: true } : {}) };
   if (a.twin && a.cross) {
@@ -80,6 +82,6 @@ export function fireWave(e: Facing, k: string, w0: WaveSpec, look?: WaveLook, sr
   const pct = weaponPct(src ?? k);
   for (const o of slashWaves(k, w0)) {
     const w = pct && !o.w.pct ? { ...o.w, pct } : o.w;
-    spawnWaveP(e, w, o.look ?? look, src, { dy: o.dy, vy: o.vy, push: o.push });
+    spawnWaveP(e, w, o.look ?? look, src, { dy: o.dy, vy: o.vy, push: o.push, burst: o.burst });
   }
 }

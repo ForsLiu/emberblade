@@ -39,6 +39,7 @@ import { multiFx, turnsMove, wheelStep } from './wheel';
 import { castable, possessMove, possessTick } from './possess';
 import { guardBreaks, guardStep, guardTick, startGuard } from './guard';
 import { awakeOpen, awakePress } from './awake';
+import { fanWaves } from './setForms';
 import { afterMove, followPress, setFxOf, setMove, setMoveStep, slamLanded } from './setMoves';
 
 /** `follow`: a move a set added after the skill's own (BACKLOG 131): not another use of the skill. */
@@ -151,7 +152,7 @@ function moveStep(e: Hero, d: MoveSpec, mdt: number): void {
   if (d.hits) for (let i = 0; i < d.hits.length; i++) { const h = d.hits[i]; if (!e.hitDone.has(i) && t >= h.t) { e.hitDone.add(i); slashFx(e, e.mkey, h); bloodSlash(e, e.mkey, h); meleeHits(e, h, false); echoBox(e, e.mkey, h, false); } }
   if (d.multi && t >= d.multi.from && t <= d.multi.to) { e.multiT -= mdt; if (e.multiT <= 0) { e.multiT = d.multi.every || 0.1; if (!d.multi.once) multiFx(e, 30 * bigOf(e)); const n0 = e.once.size; meleeHits(e, d.multi, true, d.multi.once ? e.once : undefined); healHits(e, e.mkey!, e.once.size - n0); echoBox(e, e.mkey, d.multi, true, !!d.multi.once); if (random() < 0.5) sfx('swing'); } }
   setMoveStep(e, t); runeMove(e, t); drawMove(e, t); drainMove(e, t); frenzyMove(e, t); possessMove(e, t); linkMove(e, t); knightMove(e, t); starMove(e, t); lordMove(e, t); fieldMove(e, t); // 统领降临's 全军冲锋 (BACKLOG 115); 灵阵师 (BACKLOG 47): circles, 镇魂斩; 降灵 (BACKLOG 91); 拔刀术's cut (BACKLOG 87); 鲜血链接 (BACKLOG 94)
-  if (d.wave && !e.waved && t >= d.wave.t) { e.waved = true; fireWave(e, e.mkey ?? '', d.wave); echoWave(e, e.mkey, d.wave); } // 剑气斩 as the weapon makes it, 光剑's 百分比掉血 (BACKLOG 93)
+  if (d.wave && !e.waved && t >= d.wave.t) { e.waved = true; fireWave(e, e.mkey ?? '', d.wave); const fw = fanWaves(e.mkey ?? '', d.wave); if (fw) for (const o of fw) echoWave(e, e.mkey, o.w, undefined, o); else echoWave(e, e.mkey, d.wave); } // 黄铜 5 件: his fan too (BACKLOG 132) // 剑气斩 as the weapon makes it, 光剑's 百分比掉血 (BACKLOG 93)
   if (d.slam && !e.slammed && t > 0.12 && e.z <= 0) { e.slammed = true; doSlam(e, d.slam); guillotineLand(e, e.mkey); slamLanded(e.mkey); echoSlam(e, e.mkey, d.slam); } // 统领降临's 亡灵版本 (BACKLOG 115) after each hit, wave and slam
   if (t >= d.cancel) heroCancel(e);
   if (e.state === 'move' && e.move === d && t >= d.dur) { const k = e.mkey!, f = afterMove(e); endMove(e); if (f) startMove(e, f, k, true); } // 灰烬 5 件's finisher (BACKLOG 131)

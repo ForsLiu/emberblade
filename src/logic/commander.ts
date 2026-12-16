@@ -29,7 +29,7 @@ import { lowHpMult } from './blood';
 import { bigOf } from './pace';
 import { statusOf } from './status';
 import { shake } from './fx';
-import type { Ailment, Box, HitSpec, SkillKey, SkillSpec, SlamSpec, WaveSpec } from './data';
+import type { Ailment, Box, Burst, HitSpec, SkillKey, SkillSpec, SlamSpec, WaveSpec } from './data';
 import type { Hero, Mon, WaveLook } from './types';
 
 export type Lord = NonNullable<NonNullable<SkillSpec['awaken']>['lord']>;
@@ -125,11 +125,13 @@ export function echoRing(h: Hero, src: string | null, r0: number, depth: number,
   });
 }
 /** A wave (弧光斩, 剑气斩, 光剑's 拔刀术 beam): his, taller and deeper, from where he is. */
-export function echoWave(h: Hero, src: string | null, w: WaveSpec & { depth?: number; top?: number }, look0?: WaveLook): void {
+/** `fan` (黄铜 5 件, BACKLOG 132): this wave of the fan drifts `vy` px/s (× scale) and bursts (radius × scale, × his mult). */
+export function echoWave(h: Hero, src: string | null, w: WaveSpec & { depth?: number; top?: number }, look0?: WaveLook, fan?: { vy: number; burst: Burst }): void {
   const o = echoOf(src); if (!o) return;
-  const big = bigOf(h), sc = o.echo.scale, lk = look0 ?? (w.pierce === false ? 'line' : undefined);
-  const spec = { ...w, mult: (w.mult ?? 1) * o.echo.mult * lowHpMult(src), range: w.range * big, depth: (w.depth ?? 18) * big * sc, top: (w.top ?? 34) * big * sc };
-  echo(h, src!, o, (_h, x, y, face, k) => { spawnWaveP({ x: x - face * 16, y, z: 0, face }, spec, lk, k, { merge: SRC }); });
+  const big = bigOf(h), sc = o.echo.scale, lk = look0 ?? (w.pierce === false ? 'line' : undefined), m = o.echo.mult * lowHpMult(src);
+  const spec = { ...w, mult: (w.mult ?? 1) * m, range: w.range * big, depth: (w.depth ?? 18) * big * sc, top: (w.top ?? 34) * big * sc };
+  const ex = fan ? { vy: fan.vy * sc, burst: { ...fan.burst, r: fan.burst.r * big * sc, mult: fan.burst.mult * m } } : {};
+  echo(h, src!, o, (_h, x, y, face, k) => { spawnWaveP({ x: x - face * 16, y, z: 0, face }, spec, lk, k, { merge: SRC, ...ex }); });
 }
 /**
  * 拔刀术's cut (at its charge: `cut.mult`) over the dash from `from` to where the hero is: he dashes along behind, so his
