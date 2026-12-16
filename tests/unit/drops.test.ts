@@ -12,7 +12,7 @@ import { fixSeed, random } from '../../src/logic/rng';
 import { runStats } from '../../src/logic/stats';
 import type { MonKind } from '../../src/logic/consts';
 
-const E = DEFAULT_DATA.equipment, G = DEFAULT_DATA.growth, DG = DEFAULT_DATA.dungeons, R = DEFAULT_DATA.drops.equip;
+const E = DEFAULT_DATA.equipment, G = DEFAULT_DATA.growth, DG = DEFAULT_DATA.dungeons, R = DEFAULT_DATA.drops.equip.normal; // 普通's table (SPEC M5 4.: one per difficulty)
 const GRADES = ['普通', '高级', '稀有', '神器', '史诗'];
 
 beforeEach(() => { fixSeed(65); W.D = clone(DEFAULT_DATA); Object.assign(save, newSave()); game.dojo = null; game.train = null; });
@@ -151,7 +151,7 @@ describe('drops by item level and grade (SPEC M3.5 9.)', () => {
       const got = new Set<string>();
       for (let i = 0; i < 3000; i++) {
         const e = E[pickPiece(E, tiers, R.boss.grades, random, name)];
-        expect(tiers, name).toContain(e.lv); expect(e.tier === 4 ? !!e.fx : e.tier <= 2, e.name).toBe(true);
+        expect(tiers, name).toContain(e.lv); expect(e.tier === 4 ? !!e.fx : e.tier <= 3, e.name).toBe(true); // M5: 神器 too
         if (e.tier <= 2) got.add(`${e.lv}-${e.tier}`);
       }
       expect(got.size, name).toBe(tiers.length * 2); // the boss: better and rare of each level
@@ -165,8 +165,12 @@ describe('drops by item level and grade (SPEC M3.5 9.)', () => {
     for (const e of E) if (e.only !== undefined) expect(DG.map((d) => d.name), e.name).toContain(e.only);
   });
 
-  it('the weights are SPEC 9.\'s: a normal monster 12%, an elite 60%, a boss always two', () => {
-    expect(R).toEqual({ mob: { chance: 0.12, grades: [70, 27, 3, 0, 0] }, elite: { chance: 0.6, grades: [30, 55, 15, 0, 0] }, boss: { count: 2, grades: [0, 55, 42, 0, 3] } });
+  it('the weights are SPEC M5 4.\'s (M3.5 9.\'s table plus 神器 for 普通): a normal monster 12%, an elite 60%, a boss always two', () => {
+    // M5 changed the table (SPEC M5 数据改动 drops.json): one per difficulty, 神器 in every one, 王者's boss drops three
+    expect(DEFAULT_DATA.drops.equip).toEqual({
+      normal: { mob: { chance: 0.12, grades: [70, 27, 3, 0, 0] }, elite: { chance: 0.6, grades: [30, 50, 15, 5, 0] }, boss: { count: 2, grades: [0, 45, 35, 17, 3] } },
+      adventure: { mob: { chance: 0.15, grades: [55, 35, 9, 1, 0] }, elite: { chance: 0.7, grades: [15, 45, 30, 9, 1] }, boss: { count: 2, grades: [0, 30, 40, 25, 5] } },
+      king: { mob: { chance: 0.18, grades: [40, 40, 17, 3, 0] }, elite: { chance: 0.8, grades: [5, 35, 40, 18, 2] }, boss: { count: 3, grades: [0, 15, 40, 39, 6] } } });
   });
 
   it('黑泥洼: Lv1 has only plain pieces, so a better or rare grade comes from Lv5; every slot comes up', () => {
@@ -196,7 +200,7 @@ describe('drops by item level and grade (SPEC M3.5 9.)', () => {
   });
 
   it('nothing drops in the 修炼场', () => {
-    W.D.drops.equip.mob.chance = 1;
+    W.D.drops.equip.normal.mob.chance = 1;
     startDojo('town'); W.items = [];
     for (let i = 0; i < 20; i++) { dropLoot(makeMon('slime', 100, 100)); dropLoot(makeMon('boss', 100, 100)); }
     expect(W.items).toEqual([]);

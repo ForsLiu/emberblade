@@ -1,5 +1,6 @@
 // Menu scenes around the fights: opening lines, 落星镇, dungeon select, the gate 「请帖」, the chapter end and the credits (BACKLOG 06, 37).
 import { diffSpec, diffTabsShown, dungeonNote, pickDiff } from '../logic/difficulty';
+import { pityLine } from '../logic/pity';
 import { DIFF_IDS, type DiffId } from '../logic/data';
 import { installChange, showChange } from './change';
 import { game, W, save, writeSave, type Backdrop } from '../logic/state';
@@ -94,7 +95,7 @@ export function toTown(): void {
 
 /** The 难度 tab row (SPEC M5 2., docs/ART.md 界面·难度): shown once the first dungeon is first-cleared; the picked tab is kept in the save. */
 function diffTabs(): void {
-  const row = $('dgDiff'), tabs = $('dgTabs'); row.hidden = !diffTabsShown(); tabs.textContent = '';
+  const row = $('dgDiff'), tabs = $('dgTabs'); row.hidden = !diffTabsShown(); tabs.textContent = ''; $('dgPity').hidden = row.hidden;
   $('dgDiffT').textContent = TXT.select.diff;
   if (row.hidden) return;
   for (const d of DIFF_IDS) {
@@ -102,6 +103,7 @@ function diffTabs(): void {
     if (save.diff.cur === d) b.className = 'on';
     tabs.append(b);
   }
+  const p = $('dgPity'); p.hidden = false; p.textContent = pityLine(save.diff.cur); // docs/STORY.md 难度（选地下城）
 }
 /** Picks tab `d` and redraws the select screen when it is up (the tab buttons, `__game.diff`). */
 export function setDiffTab(d: DiffId): void {

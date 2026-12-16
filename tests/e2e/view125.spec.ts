@@ -27,6 +27,20 @@ async function open(browser: import('@playwright/test').Browser, vp: { width: nu
   await press(page, '#tCont', mobile);
   return { ctx, page };
 }
+/** Waits until the camera has settled where it follows the hero: the game's own clock has run 1.2 s (not the wall clock — a slow
+ *  CI frame rate runs fewer steps in the same time) and camX has then stayed within half a px for 0.3 s of game time. */
+async function settle(page: Page): Promise<void> {
+  await page.evaluate(() => new Promise<void>((done) => {
+    const G = window.__game, t0 = G.game.time as number;
+    let x = NaN, since = t0;
+    const check = () => {
+      const t = G.game.time as number, c = G.game.camX as number;
+      if (Math.abs(c - x) >= 0.5) { x = c; since = t; }
+      if (t - t0 >= 1.2 && t - since >= 0.3) done(); else requestAnimationFrame(check);
+    };
+    check();
+  }));
+}
 /** What is on screen in world px: [left, right] (the camera as drawn, a portrait view's crop added), the hero's and an actor's x. */
 const shown = (page: Page) => page.evaluate(() => {
   const G = window.__game, v = G.view, l = Math.round(G.game.camX) + v.x0;
@@ -44,7 +58,7 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['p', VIEWPORT
     await idle(page); await unfreeze(page);
     // the hero at 300 facing right, the camera settled; he stands just past the right edge of what shows
     await page.evaluate(() => { const G = window.__game, h = G.hero, b = G.game.boss; h.x = 300; h.face = 1; h.y = b.y; b.x = 640; });
-    await page.waitForTimeout(1200);
+    await settle(page);
     const s0 = await shown(page);
     const w = await page.evaluate(() => (window.__game.game.boss.w as number) + 2 * (window.__game.D.view.camPad as number)); // his body and what is drawn past it
     await page.evaluate((x) => { const G = window.__game, b = G.game.boss, h = G.hero; h.x = 300; h.vx = 0; b.x = x; b.face = 1; Object.assign(b, { state: 'wind', st: 0, mv: 'execute', hitDone: false, jumped: false, mk: [], cdir: 1, brkCd: 0 }); }, s0.r + 2);
@@ -63,7 +77,7 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['p', VIEWPORT
 
     // 玛格 on the 刑台 at 820, just off the view: real hits interrupt 处刑斩 and let her go; she is on screen after the push
     await page.evaluate(() => { const G = window.__game, b = G.game.boss, h = G.hero; b.x = 680; b.face = 1; h.x = 648; h.y = b.y; h.face = 1; });
-    await page.waitForTimeout(1200);
+    await settle(page);
     await page.evaluate(() => {
       const G = window.__game, hold = () => {
         const b = G.game.boss; if (!b || b.state === 'interrupted') return;

@@ -47,6 +47,7 @@ import { starTick } from './bloodStar';
 import { lordTick } from './commander';
 import { fieldTick } from './swordField';
 import { markDiffWon } from './difficulty';
+import { endPity } from './pity';
 
 export function nextWave(): void {
   const waves = roomWaves();
@@ -193,7 +194,7 @@ function showResult(): void {
   if (!save.best || order.indexOf(r) > order.indexOf(save.best)) save.best = r;
   game.first = game.dungeon >= save.cleared;
   if (game.first) firstClear(); // first-clear EXP, once (BACKLOG 61)
-  markCleared(); markDiffWon(); writeSave(); // a 冒险 clear opens 王者 here (SPEC M5 2.)
+  markCleared(); markDiffWon(); endPity(); writeSave(); // a 冒险 clear opens 王者 here (SPEC M5 2.)
   // the pickup lines of the leftovers picked up just now would sit under the result panel (Q62): its loot list names them
   game.msgs.length = 0;
   hooks.showResult(r); sfx('clear');
@@ -206,7 +207,7 @@ function endChapter2(): void {
   collectLeftovers();
   game.first = game.dungeon >= save.cleared;
   if (game.first) firstClear();
-  markCleared(); markDiffWon(); markBeat();
+  markCleared(); markDiffWon(); endPity(); markBeat();
   hooks.staffDone();
 }
 function gameOver(): void { if (game.mode !== 'play') return; game.mode = 'over'; pickForgotten(); writeSave(); hooks.showGameOver(); }

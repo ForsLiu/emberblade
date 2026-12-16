@@ -195,6 +195,8 @@ const ViewData = z.object({ camEdge: num.min(0), camPad: num.min(0), camIn: num.
  * the 高一档 chance and the 史诗保底 count (BACKLOG 129), and which difficulty must clear a dungeon before this one opens there.
  */
 const DIFF_IDS = ['normal', 'adventure', 'king'] as const;
+/** One difficulty's drop table (SPEC M5 4.): a normal monster, an elite and a boss. */
+const DropTable = z.object({ mob: EquipDrop, elite: EquipDrop, boss: EquipDrop });
 const DiffSpec = z.object({ name: z.string().min(1), lv: num.int().min(0), hp: num.positive(), atk: num.positive(), cd: num.positive().max(1), gold: num.positive(), tierUp: prob, pity: num.int().min(1), need: z.enum(DIFF_IDS).optional() });
 const DifficultyData = z.object({ normal: DiffSpec, adventure: DiffSpec, king: DiffSpec }).superRefine((d, ctx) => {
   DIFF_IDS.forEach((k, i) => {
@@ -216,7 +218,7 @@ export const GameDataSchema = z.object({
     construct: withAttacks('orb', 'punch'), echo: withAttacks('rewind'),
     inquisitor: withAttacks('chain', 'mace'), wraith: withAttacks('claw', 'pool'), beetle: withAttacks('ram') }),
   bosses: z.record(z.string(), BossData),
-  drops: z.object({ hpPotion: prob, mpPotion: prob, equip: z.object({ mob: EquipDrop, elite: EquipDrop, boss: EquipDrop }) }),
+  drops: z.object({ hpPotion: prob, mpPotion: prob, equip: z.object({ normal: DropTable, adventure: DropTable, king: DropTable }) }),
   equipment: z.array(Equip).min(1).refine((a) => !a.length || a.some((e) => e.slot === 'weapon'), '里至少要有一件武器（slot 为 "weapon"）'),
   enhance: EnhanceData,
   dungeons: z.array(Dungeon).min(1),

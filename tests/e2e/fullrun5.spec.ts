@@ -9,6 +9,9 @@ import { collectErrors, newMobilePage, openGame, press, SHOTS, VIEWPORTS } from 
 // 1. 难度 (BACKLOG 127): 出发 → the select screen shows the 难度 tabs; on 冒险 星阶 can be picked, on 王者 it says
 //    先用冒险打通。 → 冒险 星阶 (the auto-fighter; the HUD says 冒险) → the result's first sentence has （冒险） → back in
 //    落星镇, 出发 → on 王者 星阶 can be picked now.
+// 2. 史诗保底 (BACKLOG 129): `__game.pity({ king: 3 })` → the line under the tabs says 史诗保底：下一趟必出 → 王者 星阶 (the
+//    auto-fighter, god mode so a fall cannot end the leg early) → the boss's first piece is a 史诗 of this branch,
+//    stats().epics counts it as the 保底's, `pity.king` is back to 0 and the line says 还差 3 趟.
 const FIXTURE = JSON.parse(fs.readFileSync('tests/fixtures/ch2end.json', 'utf8'));
 const STAIRS = 8;
 
@@ -32,7 +35,7 @@ const tab = (page: Page, d: string) => page.locator(`#dgTabs button[data-diff="$
 // SPEC M5 验收: desktop 剑圣, landscape 血刃, portrait 灵阵师 (the other way round from M4)
 for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'saint'], ['l', VIEWPORTS.landscape, true, 'blood'], ['p', VIEWPORTS.portrait, true, 'rune']] as const) {
   test(`${tag}: M5 from the 已通关 save — 难度 tabs, 冒险 星阶, 王者 opens (${branch})`, async ({ browser }) => {
-    test.setTimeout(900_000);
+    test.setTimeout(1_700_000); // two 星阶 runs (冒险, then 王者 for the 保底), each polled up to 780 s
     const { ctx, page } = mobile ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
     const errors = collectErrors(page, `${tag} `);
     await fromFixture(page, branch, mobile);
@@ -88,6 +91,33 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'saint'
     expect((await st(page)).diffOpen[STAIRS]).toBe('king');
     await stairs(page).scrollIntoViewIfNeeded(); // the phones' list scrolls: show 星阶 in the shot
     await page.screenshot({ path: `${SHOTS}/${tag}_127_king_open.png` });
+
+    // 4. (leg 2, BACKLOG 129) 史诗保底: the count at 3 on 王者 → the line says the next run gives one → 王者 星阶 → a 史诗 from the boss
+    await expect(page.locator('#dgPity')).toBeVisible();
+    await page.evaluate(() => { window.__game.pity({ king: 3 }); window.__game.diff('king'); });
+    await expect(page.locator('#dgPity')).toHaveText('史诗保底：下一趟必出');
+    await page.locator('#dgPity').scrollIntoViewIfNeeded(); // the phones' list scrolls: show the line in the shot
+    await page.screenshot({ path: `${SHOTS}/${tag}_129_pity_due.png` });
+    const bag0 = (await page.evaluate(() => window.__game.save.bag.length));
+    await press(page, `#dgList button[data-dg="${STAIRS}"]`, mobile);
+    await expect.poll(async () => (await st(page)).mode).toBe('play');
+    expect((await st(page)).diff).toBe('king');
+    await page.evaluate(() => { window.__game.game.god = true; window.__game.auto(true, { style: 'fast' }); });
+    await expect.poll(async () => (await st(page)).mode, { timeout: 780_000, intervals: [500] }).toBe('result');
+    await page.evaluate(() => { window.__game.auto(false); window.__game.game.god = false; });
+    await expect(page.locator('#ovResult')).toHaveClass(/show/);
+    const ep = await page.evaluate(() => window.__game.stats().epics);
+    expect(ep.pity).toBe(1);
+    expect(ep.drops).toBeGreaterThanOrEqual(1);
+    expect((await st(page)).pity.king).toBe(0);
+    const got = await page.evaluate((n) => { const G = window.__game; return G.save.bag.slice(n).map((b: { id: number }) => G.D.equipment[b.id] as { tier: number; branch?: string }).filter((q: { tier: number }) => q.tier === 4).map((q: { branch?: string }) => q.branch ?? ''); }, bag0);
+    expect(got.length).toBeGreaterThanOrEqual(1);
+    for (const b of got) expect(['', branch]).toContain(b); // a branch's own only for this branch
+    await page.screenshot({ path: `${SHOTS}/${tag}_129_result.png` });
+    await press(page, '#rNext', mobile);
+    await expect(page.locator('#ovTown')).toHaveClass(/show/);
+    await press(page, '#ovTown button[data-act="depart"]', mobile);
+    await expect(page.locator('#dgPity')).toHaveText('史诗保底：还差 3 趟');
 
     expect(errors).toEqual([]);
     await ctx.close();
