@@ -345,6 +345,8 @@ function awakeTable(res: Result): void {
 /** SPEC "M4 验收·平衡" 觉醒前后: TV distance ≥ 0.25, mean chain length ≥ 15 % apart, the reactions ≥ 15 % of the damage after. */
 function checkAwake(res: Result): void {
   const b = res.branch!, tag = DEFAULT_DATA.branches[b].name + ' ', pre = beforeRows(res), post = res.after;
+  // BACKLOG 122: 完美格挡 in that trip (BACKLOG 139 asserts ≥ 1 per trip); recorded here
+  console.log(`${tag}觉醒后那一趟${DEFAULT_DATA.dungeons[LAKE_AFTER].name}的完美格挡：${post.map((r) => r.guard.perfect).join(' ')}（平均 ${mean(post.map((r) => r.guard.perfect)).toFixed(2)}，格挡住 ${mean(post.map((r) => r.guard.held)).toFixed(2)}）`);
   expect.soft(post.length, `${tag}every seed replays ${DEFAULT_DATA.dungeons[LAKE_AFTER].name} after the 觉醒`).toBe(seeds.length);
   expect.soft(tvd(useDist(pre), useDist(post)), `${tag}skill use distribution moves ≥ 0.25 (total variation)`).toBeGreaterThanOrEqual(0.25);
   const c0 = comboAvg(pre), c1 = comboAvg(post);
