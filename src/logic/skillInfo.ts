@@ -252,7 +252,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   const st = data.awaken?.star, fall = data.unleash?.fall;
   if (st && fall) {
     push(T.starHp); push(fill(T.starRate, { 数字: num(0.01 / st.mpToHp, 1) })); push(T.starLight); push(T.starMore);
-    push(fill(T.starLeech, { 倍数: num(st.leechMul), 百分比: num(st.linkShare * 100, 1) })); push(fill(T.starRing, { 百分比: num(fall.rings.share * 100, 1) }));
+    push(fill(T.starLeech, { 倍数: num(st.leechMul), 百分比: num(st.linkShare * 100, 1) })); if (st.noLeech.length) push(T.starNoLeech); push(fill(T.starRing, { 百分比: num(fall.rings.share * 100, 1) }));
   }
   // 统领降临 (BACKLOG 115, docs/STORY.md 觉醒技): its own lines, from the data the fight reads (logic/commander.ts)
   const lord = data.awaken?.lord;

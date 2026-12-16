@@ -15,7 +15,7 @@ import { fixSeed, overrideRandom } from '../../src/logic/rng';
 import { endDojo, setHeroLv, setHeroSw } from '../../src/logic/dojo';
 import { setBranch } from '../../src/logic/branch';
 import { awakeInfo, awakeNow, awakeStats } from '../../src/logic/awake';
-import { lightMult, starLight, starNow } from '../../src/logic/bloodStar';
+import { lightMult, sipCount, starLight, starNow, starShares } from '../../src/logic/bloodStar';
 import { hpCost, leechHit, mpCost } from '../../src/logic/blood';
 import { directDmg, heroTerms, monTerms } from '../../src/logic/damage';
 import { runStats } from '../../src/logic/stats';
@@ -81,7 +81,7 @@ const want = (m: Mon, mult: number): number => directDmg({ ...heroTerms(m, mult,
 describe('血星: data (SPEC M4 11.)', () => {
   it('the numbers', () => {
     expect([S.hp, S.cd, S.awaken!.time]).toEqual([0.1, 45, 30]); // BACKLOG 117 balance (SPEC draft 60, 20)
-    expect(ST).toMatchObject({ mpToHp: 0.001, drainHeal: 2, linkShare: 0.6, leechMul: 2, guardShare: 0.5, rushBleed: true });
+    expect(ST).toMatchObject({ mpToHp: 0.001, drainHeal: 2, linkShare: 0.6, leechMul: 1.5, noLeech: ['light', 'fall'], guardShare: 0.5, rushBleed: true }); // SPEC M5 1b: leechMul 2 → 1.5
     expect(ST.light).toMatchObject({ delay: 0.25, base: 3, perSpent: 60, range: 300 }); // BACKLOG 117 (draft 1, 20)
     expect(F).toMatchObject({ ahead: 120, healPer: 0.04 });
     expect(F.pull).toMatchObject({ range: 220, time: 0.6, every: 0.2, mult: 0.6, heal: 0.01, elite: 0.5, boss: 0 });
@@ -195,13 +195,13 @@ describe('血星: the reaction table (docs/CLASS.md), one row each', () => {
     expect(store() - s0).toBe(full * 0.5); expect(awakeStats().reacts.guard).toBe(1);
     inp.held.guard = false;
   });
-  it('饮血: the share and the cap per cast are both × 2', () => {
+  it('饮血: the share and the cap per cast are both × leechMul (1.5 since SPEC M5 1b)', () => {
     const h = hero(), m = mon('skeleton', 300), C = W.D.branches.blood.core!;
     h.hp = MAX * 0.2; let hp0 = h.hp;
     leechHit(m, 'rise', 1000, 901); expect(h.hp - hp0).toBeCloseTo(1000 * C.leech!, 6);
     open(); h.hp = MAX * 0.2; hp0 = h.hp;
-    leechHit(m, 'rise', 1000, 902); expect(h.hp - hp0).toBeCloseTo(1000 * C.leech! * 2, 6);
-    hp0 = h.hp; leechHit(m, 'rise', 1e9, 903); expect(h.hp - hp0).toBeCloseTo(MAX * C.leechCap! * 2, 6);
+    leechHit(m, 'rise', 1000, 902); expect(h.hp - hp0).toBeCloseTo(1000 * C.leech! * ST.leechMul, 6);
+    hp0 = h.hp; leechHit(m, 'rise', 1e9, 903); expect(h.hp - hp0).toBeCloseTo(MAX * C.leechCap! * ST.leechMul, 6);
   });
   it('普攻: as before: no cost, no 血光, nothing stored', () => {
     const h = hero(), m = mon('skeleton', 30); open(); game.focus = m;
@@ -289,7 +289,7 @@ describe('血星: costs on the key and in the skill info', () => {
   });
   it('血星\'s own lines (docs/STORY.md 觉醒技) and its parts', () => {
     const t = skillInfo('bloodStar')!.lines.map((l) => l.text), T = TXT.tip;
-    for (const l of [T.starHp, fill(T.starRate, { 数字: '10' }), T.starLight, T.starMore, fill(T.starLeech, { 倍数: '2', 百分比: '60' }), fill(T.starRing, { 百分比: '50' })]) expect(t).toContain(l);
+    for (const l of [T.starHp, fill(T.starRate, { 数字: '10' }), T.starLight, T.starMore, fill(T.starLeech, { 倍数: '1.5', 百分比: '60' }), T.starNoLeech, fill(T.starRing, { 百分比: '50' })]) expect(t).toContain(l);
     const parts = skillInfo('bloodStar')!.parts.map((p) => [p.part, p.mult, p.n]);
     expect(parts).toEqual([[T.parts.pull, 0.6, 3], [T.parts.blast, 6, 1], [T.parts.ring, 1.5, 1], [T.parts.bloodLight, lightMult(ST, 0.02), 1], [T.parts.bloodLight, lightMult(ST, 0.1), 1]]);
   });
@@ -326,5 +326,67 @@ describe('血星: the bots (SPEC M4 10. and 11.)', () => {
     awakeNow()!.store = 0; awakeNow()!.left = 2.9; expect(branchPick(h)).toBe('bloodStar');
     awakeNow()!.released = true; expect(branchPick(h)).toBeNull();
     expect(starNow()).not.toBeNull();
+  });
+});
+
+// BACKLOG 123 (SPEC M5 1b, docs/CLASS.md 血刃的觉醒技 M5): 血光 and 血星坠 (the drag's mouthfuls, the burst, every ring) are the
+// star's hits, not a skill's: no 饮血. 血星坠's own heals (1 % a mouthful, 4 % for each enemy the burst strikes) stay.
+describe('血星: 血光 and 血星坠 do not trigger 饮血 (SPEC M5 1b)', () => {
+  it('a 血光 that lands heals nothing; with `noLeech` empty the same 血光 does (饮血 × leechMul)', () => {
+    const h = hero(), m = mon('skeleton', 60); open(); game.focus = m;
+    h.hp = MAX * 0.2; let hp0 = h.hp, d0 = lightDmg();
+    starLight(h, 'rise', MAX * 0.02); steps(0.3);
+    expect(lightDmg()).toBeGreaterThan(d0); expect(h.hp).toBe(hp0);
+    W.D.skills.bloodStar!.awaken!.star!.noLeech = []; // the control: the same 血光 as a skill hit
+    hp0 = h.hp; d0 = lightDmg(); h.cast += 1;
+    starLight(h, 'rise', MAX * 0.02); steps(0.3);
+    expect(h.hp - hp0).toBeCloseTo((lightDmg() - d0) * W.D.branches.blood.core!.leech! * ST.leechMul, 6);
+  });
+  it('血星坠: the drag, the burst and the rings heal only what it says (3 mouthfuls × 1 %, 4 % for the one enemy burst)', () => {
+    const h = hero(), mob = mon('skeleton', F.ahead + 60);
+    open(); awakeNow()!.store = MAX * 1.2; // three rings
+    h.hp = MAX * 0.2; const hp0 = h.hp, r0 = awakeStats().rings, d0 = lightDmg();
+    cast('bloodStar'); steps(2);
+    expect(awakeStats().rings - r0).toBe(3);
+    expect(lightDmg()).toBeGreaterThan(d0); expect(mob.hp).toBeLessThan(mob.maxHp);
+    expect(h.hp - hp0).toBeCloseTo(MAX * (sipCount(F) * F.pull.heal + F.healPer), 3);
+  });
+  it('a 血光 that lands after the state is over still heals nothing (review 123: it is the star\'s, whatever the state)', () => {
+    const h = hero(), m = mon('skeleton', 60); open(); game.focus = m;
+    h.hp = MAX * 0.2; const hp0 = h.hp, d0 = lightDmg();
+    starLight(h, 'rise', MAX * 0.02); awakeNow()!.left = 0.05; steps(0.3);
+    expect(awakeNow()).toBeNull(); expect(lightDmg()).toBeGreaterThan(d0); expect(h.hp).toBe(hp0);
+  });
+  it('血星坠 cast with 0.3 s of the state left: the burst and rings land after it, and only the written heals come back', () => {
+    const h = hero(); mon('skeleton', F.ahead + 60);
+    open(); awakeNow()!.store = MAX * 1.2; awakeNow()!.left = 0.3;
+    h.hp = MAX * 0.2; const hp0 = h.hp, r0 = awakeStats().rings;
+    cast('bloodStar'); steps(2);
+    expect(awakeNow()).toBeNull(); expect(awakeStats().rings - r0).toBe(3);
+    expect(h.hp - hp0).toBeCloseTo(MAX * (sipCount(F) * F.pull.heal + F.healPer), 3);
+  });
+  it('outside the state 饮血 is the base share and cap (× 1)', () => {
+    const h = hero(), m = mon('skeleton', 300), C = W.D.branches.blood.core!;
+    h.hp = MAX * 0.2; const hp0 = h.hp; leechHit(m, 'rise', 1e9, 904);
+    expect(h.hp - hp0).toBeCloseTo(MAX * C.leechCap!, 6);
+  });
+});
+
+describe('血星: the share dots (SPEC M5 1b, docs/ART.md 血星 M5)', () => {
+  it('dots = ⌊store ÷ half the max HP⌋ (store 0, 0.49, 0.5, 1.6 of max HP: 0, 0, 1, 3); 血星坠 sends one more ring than dots', () => {
+    expect([0, 0.49, 0.5, 1.6].map((x) => starShares(x, F))).toEqual([0, 0, 1, 3]);
+    expect(F.rings.share).toBe(0.5);
+  });
+});
+
+describe('血星: the bot keeps to 残血 (SPEC M5 1b)', () => {
+  it('in the state 夺血 is grabbed only under `bot.drainBelow` (25 %) of HP; outside it under 夺血\'s own `below` (60 %)', () => {
+    const h = hero(), D = DEFAULT_DATA.skills;
+    expect(D.bloodStar!.bot!.drainBelow).toBe(0.25); expect(D.drain!.bot!.below).toBe(0.6);
+    mon('skeleton', 20);
+    const pick = (f: number): SkillKey | null => { h.hp = MAX * f; h.state = 'idle'; for (const k in h.cds) h.cds[k] = 99; h.cds.drain = 0; return branchPick(h); };
+    expect(pick(0.5)).toBe('drain');
+    open(); h.mp = h.maxMp;
+    expect(pick(0.5)).not.toBe('drain'); expect(pick(0.24)).toBe('drain');
   });
 });

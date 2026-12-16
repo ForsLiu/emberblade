@@ -48,8 +48,9 @@ export function branchPick(h: Hero): SkillKey | null {
   // 裂骨斩 while HP is high (for 血刃 it pushes the hero into 血怒; in 暴走 血刃 does not look at HP), when something stands in reach
   const above = bot('cleave', 'above'), reach = bot('cleave', 'reach'), wild = save.branch === 'blood' && !!frenzyBuff();
   if (above !== undefined && reach !== undefined && (f > above || wild) && ready(h, 'cleave') && inFront(h, -4, reach, 18).length) return 'cleave';
-  // 夺血 (BACKLOG 88) when HP is low and an enemy is in grab reach, whatever the branch
-  if (drainNear(h) && f < (bot('drain', 'below') ?? -1)) return 'drain';
+  // 夺血 (BACKLOG 88) when HP is low and an enemy is in grab reach, whatever the branch; in 血星 only deep in 残血
+  // (its `bot.drainBelow`, SPEC M5 1b: the round is spend HP, fight in 血怒, and 血星坠's heal closes it)
+  if (drainNear(h) && f < (starDrainBelow() ?? bot('drain', 'below') ?? -1)) return 'drain';
   if (!save.branch) {
     // before 转职: a circle at the target (the circle skills take turns), 拔刀术 in dash reach, 剑气斩 farther (SPEC M3.6 12.)
     const ck = circlePick(h, null); if (ck) return ck;
@@ -109,6 +110,10 @@ export function branchPick(h: Hero): SkillKey | null {
     return drawPick(h, ok) ?? slashPick(h, ok);
   }
   return null;
+}
+/** In 血星's state: the HP share under which the bot grabs with 夺血 (`bot.drainBelow` of the 觉醒技), else undefined. */
+function starDrainBelow(): number | undefined {
+  const a = awakeNow(); return a && a.key === awakeKey() ? skillSpec(a.key)?.bot?.drainBelow : undefined;
 }
 /**
  * 血星 (BACKLOG 114, SPEC M4 10. and 11.): opened with HP over `bot.above` when a boss is on screen or `bot.crowd` enemies

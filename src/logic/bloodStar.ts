@@ -32,6 +32,18 @@ const rnd = (a: number, b: number): number => a + fxRandom() * (b - a);
 /** 血星's data while its state is on (null in no state, or in another branch's). */
 export function starNow(): Star | null { const a = awakeNow(); return a ? skillSpec(a.key)?.awaken?.star ?? null : null; }
 
+/** Which of the star's own hits is landing now (`light`, `fall`) and whose 觉醒技 it is, for 饮血 to skip those in `noLeech` (SPEC M5 1b). */
+let part: { p: 'light' | 'fall'; k: string } | null = null;
+/** One hit of the star's own (血光 or 血星坠): the same hitTarget, with `part` set while it lands. */
+function starStrike(p: 'light' | 'fall', ...args: Parameters<typeof hitTarget>): boolean {
+  part = { p, k: args[4] ?? '' }; try { return hitTarget(...args); } finally { part = null; }
+}
+/**
+ * Is the hit landing now one of the star's own that 饮血 skips (`noLeech`)? logic/blood.ts leechHit asks. By the 觉醒技's
+ * data, not by the state: a 血光 or ring that lands after the state is over is still the star's (review 123).
+ */
+export const starNoLeech = (): boolean => !!part && !!skillSpec(part.k)?.awaken?.star?.noLeech.includes(part.p);
+
 /** Blood into the star (`v` HP; nothing outside its state); the run's `starMax` keeps the most it held. */
 export function starStore(v: number): void {
   const a = awakeNow(), h = W.hero; if (!a || !(v > 0) || !starNow()) return;
@@ -85,7 +97,7 @@ function fall(h: Hero, q: Light): void {
   const st = skillSpec(q.k)?.awaken?.star; if (!st || h.dead) return;
   const t = lightTarget(h, st.light.range); if (!t) return;
   const s = skillSpec(q.src), mult = lightMult(st, q.share) * execOf(s, t.hp, t.maxHp);
-  if (!hitTarget(h, t, { mult, knock: st.light.knock, stun: st.light.stun }, h.x, q.k, q.cast)) return;
+  if (!starStrike('light', h, t, { mult, knock: st.light.knock, stun: st.light.stun }, h.x, q.k, q.cast)) return;
   awakeTally().lights++; recordReact(q.src);
   look.lights.push({ x: t.x, y: t.y, top: t.z + t.h, share: q.share, at: game.atime });
   for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; W.parts.push({ t: 'ember', x: t.x, y: t.y, z: 2, vx: Math.cos(a) * rnd(30, 60), vy: Math.sin(a) * rnd(8, 16), vz: rnd(20, 50), life: 0.4, max: 0.4, size: 2, col: BLOOD }); }
@@ -94,7 +106,7 @@ function fall(h: Hero, q: Light): void {
 /** A ring of 血星坠 goes out: every enemy within it takes the hit, knocked outward from where the star fell. */
 function ring(h: Hero, q: Ring): void {
   const f = skillSpec(q.k)?.unleash?.fall; if (!f || h.dead) return;
-  for (const m of around(q.x, q.y, q.r, q.depth)) hitTarget(h, m, { mult: f.rings.mult, knock: f.rings.knock, stun: f.rings.stun }, q.x, q.k, q.cast);
+  for (const m of around(q.x, q.y, q.r, q.depth)) starStrike('fall', h, m, { mult: f.rings.mult, knock: f.rings.knock, stun: f.rings.stun }, q.x, q.k, q.cast);
   look.waves.push({ x: q.x, y: q.y, r: q.r, at: game.atime }); sfx('hit');
 }
 
@@ -125,7 +137,7 @@ function begin(h: Hero, k: SkillKey, f: Fall, big: number): void {
 /** A mouthful: each dragged enemy takes × `pull.mult`; when any was struck, the hero gets `pull.heal` of max HP back. */
 function sip(h: Hero, f: Fall): void {
   let any = false;
-  for (const p of R.pulled) if (!p.m.dead && hitTarget(h, p.m, { mult: f.pull.mult, knock: f.pull.knock, stun: f.pull.stun }, R.x, R.k)) any = true;
+  for (const p of R.pulled) if (!p.m.dead && starStrike('fall', h, p.m, { mult: f.pull.mult, knock: f.pull.knock, stun: f.pull.stun }, R.x, R.k)) any = true;
   if (any) healHero(h, h.maxHp * f.pull.heal);
 }
 
@@ -136,11 +148,11 @@ function sip(h: Hero, f: Fall): void {
  */
 function blast(h: Hero, f: Fall, big: number): void {
   R.blasted = true;
-  const a = awakeNow(), mine = a?.key === R.k, store = mine ? a.store : R.store0, n = 1 + Math.floor(store / (h.maxHp * f.rings.share) + 1e-9);
+  const a = awakeNow(), mine = a?.key === R.k, store = mine ? a.store : R.store0, n = 1 + starShares(store / h.maxHp, f);
   if (mine) a.store = 0;
   const B = f.blast, r = B.r * big, depth = f.depth * big;
   let hit = 0;
-  for (const m of around(R.x, R.y, r, depth)) if (hitTarget(h, m, { mult: B.mult, knock: B.knock, lift: B.lift, stun: B.stun }, R.x, R.k)) hit++;
+  for (const m of around(R.x, R.y, r, depth)) if (starStrike('fall', h, m, { mult: B.mult, knock: B.knock, lift: B.lift, stun: B.stun }, R.x, R.k)) hit++;
   healHero(h, h.maxHp * f.healPer * hit);
   for (let i = 1; i <= n; i++) Q.push({ t: 'ring', left: f.rings.every * i, x: R.x, y: R.y, r: (B.r + f.rings.grow * i) * big, depth, k: R.k, cast: h.cast });
   awakeTally().rings += n;
@@ -161,6 +173,9 @@ export function starMove(h: Hero, t: number): void {
   while (R.sips < n && t >= (R.sips + 1) * P.every - 1e-9) { R.sips++; sip(h, f); }
   if (!R.blasted && t >= f.blast.t) blast(h, f, big);
 }
+
+/** Shares stored (SPEC M5 1b, the small blood dots under the star): ⌊store ÷ `rings.share` of max HP⌋, `store` as a share of max HP; 血星坠 sends 1 + this many rings. */
+export const starShares = (store: number, f: { rings: { share: number } }): number => Math.floor(store / f.rings.share + 1e-9);
 
 /** How many mouthfuls 血星坠 takes while dragging (the move and the skill info both read it). */
 export const sipCount = (f: { pull: { time: number; every: number } }): number => Math.floor(f.pull.time / f.pull.every + 1e-6);
