@@ -17,8 +17,8 @@ export function tombWrap(): void {
   const a = g.globalAlpha, t = game.atime;
   for (let i = 0; i < n; i++) {
     const x = 16 + i * 7, fl = Math.sin(t * 14 + i * 2);
-    g.globalAlpha = a * 0.75; g.strokeStyle = GHOST; g.lineWidth = 1; g.beginPath(); g.ellipse(x, 0, 2, 4.5, 0, 0, Math.PI * 2); g.stroke();
-    g.globalAlpha = a; px(x + (fl > 0 ? 1 : -1), -6 - (fl > 0.5 ? 1 : 0), 1, 2, GHOST); px(x, -5, 1, 1, '#ffffff');
+    g.globalAlpha = a * 0.85; g.strokeStyle = GHOST; g.lineWidth = 2; g.beginPath(); g.ellipse(x, 0, 2.5, 5, 0, 0, Math.PI * 2); g.stroke();
+    g.globalAlpha = a; px(x - 1 + (fl > 0 ? 1 : 0), -8 - (fl > 0.5 ? 1 : 0), 2, 3, GHOST); px(x, -6, 1, 1, '#ffffff'); // playtest 136: thicker rings, bigger flames
   }
   g.globalAlpha = a;
 }
@@ -55,7 +55,7 @@ export function drawRequiem(cam: number): void {
     g.save(); g.translate(x, 0); g.scale(q.face, 1);
     // mist joining it to the ground
     for (let i = 0; i < 3; i++) { g.globalAlpha = a * (0.2 + i * 0.07); g.fillStyle = GHOST; g.beginPath(); g.ellipse(Math.sin(t * 3 + i) * 1.5, foot - 1 - i * 2, 4 - i, 2, 0, 0, Math.PI * 2); g.fill(); }
-    g.globalAlpha = a * 0.6;
+    g.globalAlpha = a * 0.75; // playtest 136: a touch more solid
     // upper body: ribs over a dark shade, one shoulder plate
     px(-3, top + 7, 7, 7, SHADE); px(-3, top + 7, 6, 6, GHOST); px(-2, top + 9, 4, 1, SHADE); px(-2, top + 11, 4, 1, SHADE); px(3, top + 6, 3, 2, GHOST);
     // helm with a slit and a soul flame inside

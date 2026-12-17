@@ -13,7 +13,7 @@ import { faithPower, faithTime } from './damage';
 import { heroStats } from './heroStats';
 import { isSkillKey, skillSpec } from './branch';
 import { CIRCLE_COL, circles, type CircleKind } from './rune';
-import { graveBlast, possessAll, resetTomb, takeCircles, tombStack } from './runeSets';
+import { graveBlast, possessAll, resetTomb, takeCircles, tombOn, tombStack } from './runeSets';
 import { resetSleepless, sleeplessPossess } from './runeEpics';
 import { branchTally } from './stats';
 import { burst } from './fx';
@@ -91,7 +91,7 @@ export function possessMove(h: Hero, t: number): void {
   const cs = takeCircles();
   for (const c of cs) { branchTally.possess[c.kind]++; graveBlast(c); }
   took.at = game.atime; took.all = cs.map((c) => ({ x: c.x, y: c.y, kind: c.kind }));
-  burst(h.x, h.y, 20, 10, CIRCLE_COL[cs[cs.length - 1].kind], 60, 0.5, 2); sfx('skill');
+  burst(h.x, h.y, 20, 10, tombOn() ? '#bcd7ff' : CIRCLE_COL[cs[cs.length - 1].kind], 60, 0.5, 2); sfx('skill'); // 剑冢 3 件: no buff, so not the circle's colour (playtest 136)
   if (tombStack(cs.length)) return; // 剑冢 3 件: no buff, stacks instead
   if (!possessAll()) P.on = [];
   for (const c of cs) {
