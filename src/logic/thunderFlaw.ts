@@ -2,7 +2,7 @@
 // - 雷鸣: the moment 拔刀术's charge fills (logic/draw.ts), the nearest enemy within `range` px in front (±`depth` of the
 //   row, both × 技能范围) takes a bolt and wears 雷印 for `mark.time` s: the next hit of the hero's own (the attack chain or a
 //   skill; never a 跟出来的伤害) launches it (`mark.lift`), whatever its weight; a boss (or a boss-size 修炼场 post), which no
-//   hit launches, takes that hit as a 重击 instead, so its wind-up can be interrupted. Used once, it is gone.
+//   hit launches, takes that hit as a 重击 instead (a 修炼场 post with 浮空倒地 off keeps its setting), so its wind-up can be interrupted. Used once, it is gone.
 // - 破绽: the attack chain deals × `atk` (combat's one formula, logic/damage.ts heroTerms); when a wind-up is interrupted
 //   (logic/combat.ts interrupt: a boss's, an elite's armored one, a boss-size post's; by any heavy hit that may interrupt,
 //   剑域's 巨剑 swords and a 雷印 hit included; the boss's interrupt cooldown holds as ever), the one interrupted takes a
@@ -61,7 +61,10 @@ export const marked = (m: Mon): boolean => (marks.get(m) ?? -1) > game.atime;
 export function takeMark(t: Mon): { lift: number } | { heavy: true } | null {
   if (!marked(t)) { marks.delete(t); return null; }
   marks.delete(t);
-  return t.kind === 'boss' || t.kind === 'post' ? { heavy: true } : { lift: (W.D.epics.thunder as Thunder).mark.lift };
+  if (t.kind === 'boss' || (t.kind === 'post' && t.post?.size === 'boss')) return { heavy: true };
+  // a 修炼场 post with 浮空倒地 off keeps its setting: the mark is used, the hit stays as it is
+  if (t.kind === 'post' && !t.post?.juggle) return null;
+  return { lift: (W.D.epics.thunder as Thunder).mark.lift };
 }
 
 /** The attack chain's multiplier with 破绽 worn (logic/damage.ts heroTerms): × `atk`; anything else × 1. */

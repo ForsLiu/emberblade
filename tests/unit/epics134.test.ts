@@ -12,7 +12,7 @@ import { inp, keys, press } from '../../src/logic/input';
 import { startDojo, tick } from '../../src/logic/flow';
 import { go, hitTarget, makeMon } from '../../src/logic/combat';
 import { fixSeed, overrideRandom } from '../../src/logic/rng';
-import { endDojo, setHeroLv, setHeroSw, setAttrs } from '../../src/logic/dojo';
+import { endDojo, setHeroLv, setHeroSw, setAttrs, addPost } from '../../src/logic/dojo';
 import { setBranch } from '../../src/logic/branch';
 import { setWeapon } from '../../src/logic/saint';
 import { chargeNow, fullTime } from '../../src/logic/draw';
@@ -60,8 +60,9 @@ function mon(dx: number, dy = 0, kind: 'skeleton' | 'golem' | 'boss' = 'skeleton
 const steps = (sec: number): void => { for (let i = 0; i < Math.round(sec / STEP); i++) tick(STEP); };
 /** Holds 拔刀术 from now until `f` of the charge (1: full) and lets go; the enemies stay put meanwhile. */
 function charge(f: number, ms: Mon[] = []): void {
-  const at = ms.map((m) => [m.x, m.y]);
-  inp.held.draw = true; press('draw'); tick(STEP);
+  const at = ms.map((m) => [m.x, m.y]); hero().cds.draw = 0;
+  // (a hit just before holds the game in its hit-stop for a few steps: the press waits in the buffer)
+  inp.held.draw = true; press('draw'); for (let i = 0; i < 30 && hero().state !== 'charge'; i++) tick(STEP);
   expect(hero().state).toBe('charge');
   const C = chargeOf('draw')!, n = Math.ceil((f * fullTime(C)) / STEP) + (f >= 1 ? 1 : -2);
   for (let i = 0; i < n; i++) { tick(STEP); ms.forEach((m, j) => { m.x = at[j][0]; m.y = at[j][1]; m.vx = 0; m.vy = 0; }); }
@@ -139,6 +140,21 @@ describe('雷鸣 (蓄满)', () => {
     hit(b, 'atk1'); expect(b.state).toBe('interrupted'); expect(marked(b)).toBe(false);
     // without the mark the same light hit does not
     const c = mon(100, 0, 'boss'); windUp(c); hit(c, 'atk1'); expect(c.state).toBe('wind');
+  });
+  it('修炼场 posts: a mob-size post with 浮空倒地 on is launched, one with it off stays (its setting), a boss-size one takes a 重击', () => {
+    const h = hero();
+    const post = (size: 'mob' | 'boss', juggle: boolean): Mon => {
+      const id = addPost({ size, juggle, hp: null }); const p = W.ents.find((m) => m.kind === 'post' && m.post?.id === id)!;
+      h.face = 1; p.x = h.x + 100; p.y = h.y; p.inv = 0; go(p, 'idle'); return p;
+    };
+    for (const [size, juggle, want] of [['mob', true, 'air'], ['mob', false, 'hurt']] as const) {
+      W.ents = W.ents.filter((m) => m.kind !== 'post'); const p = post(size, juggle);
+      charge(1, [p]); letGoAway(); expect(marked(p), `${size} ${juggle}`).toBe(true);
+      go(p, 'idle'); p.z = 0; p.vz = 0; hit(p, 'atk1'); expect(p.state, `${size} ${juggle}`).toBe(want); expect(marked(p)).toBe(false);
+    }
+    W.ents = W.ents.filter((m) => m.kind !== 'post'); const b = post('boss', false);
+    charge(1, [b]); letGoAway(); expect(marked(b)).toBe(true);
+    b.brkCd = 0; go(b, 'wind'); b.st = 0; hit(b, 'atk1'); expect(b.state).toBe('interrupted');
   });
   it('跟出来的: in 剑域 the bolt sends no flying sword', () => {
     const h = hero(); h.cds.swordField = 0; press('swordField'); for (let i = 0; i < 200 && (h.state === 'move' || !awakeInfo()); i++) tick(STEP);
