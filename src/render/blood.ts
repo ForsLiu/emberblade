@@ -70,9 +70,12 @@ export function drawDrain(cam: number): void {
     const mx = Math.round(m.x - cam), my = Math.round(m.y - m.z - (m.held ?? 0)), top = my - m.h * 0.6;
     const hx = Math.round(h.x - cam + h.face * 3), hy = Math.round(h.y - h.z - 24), flare = game.atime - G!.sipAt < 0.15;
     // the hand: a palm and four fingers wrapped round the enemy's middle
-    g.globalAlpha = 0.55; g.fillStyle = BLOOD;
-    g.fillRect(mx - h.face * 8 - 3, top - 4, 6, 9);
-    for (let i = 0; i < 4; i++) g.fillRect(mx - h.face * 4 + h.face * i * 3 - 1, top - 6 + i, 2, 2);
+    // a bit bigger and brighter than one hand used to be, so three of them read apart (playtest 135)
+    g.globalAlpha = 0.8; g.fillStyle = BLOOD;
+    g.fillRect(mx - h.face * 9 - 4, top - 5, 8, 11);
+    g.fillStyle = '#e04a52'; g.fillRect(mx - h.face * 9 - 4, top - 5, 8, 2);
+    g.fillStyle = BLOOD;
+    for (let i = 0; i < 4; i++) g.fillRect(mx - h.face * 4 + h.face * i * 3 - 1, top - 7 + i, 2, 3);
     // the threads, brighter at a mouthful
     g.globalAlpha = flare ? 0.95 : 0.5; g.strokeStyle = flare ? '#e04a52' : BLOOD; g.lineWidth = 1;
     for (let i = -1; i <= 1; i++) {

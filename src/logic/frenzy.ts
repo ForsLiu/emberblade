@@ -151,5 +151,6 @@ export function frenzyTick(h: Hero, dt: number): void {
   // 血誓部 5 件 (docs/ART.md): the tied enemies whose defense goes down with the hero's steam a little too
   for (const m of linkedAll()) if (linkDefCut(m) > 0 && fxRandom() < 5 * dt) W.parts.push({ t: 'smoke', x: m.x + rnd(-5, 5), y: m.y + rnd(-2, 2), z: m.z + rnd(8, m.h), vx: rnd(-4, 4), vz: rnd(18, 30), life: 0.7, max: 0.7, size: 2, col: BLOOD });
   // thicker by a step for each layer (docs/ART.md 血誓部)
-  if (!h.dead && fxRandom() < 10 * F.layers.length * dt) W.parts.push({ t: 'smoke', x: h.x + rnd(-7, 7), y: h.y + rnd(-2, 2), z: rnd(10, 30), vx: rnd(-4, 4), vz: rnd(20, 34), life: 0.8, max: 0.8, size: 2, col: BLOOD });
+  // (a step thicker, not twice as thick, and kept below the head: playtest 135 saw it hide the hair at three layers)
+  if (!h.dead && fxRandom() < 10 * (1 + 0.5 * (F.layers.length - 1)) * dt) W.parts.push({ t: 'smoke', x: h.x + rnd(-7, 7), y: h.y + rnd(-2, 2), z: rnd(10, F.layers.length > 1 ? 22 : 30), vx: rnd(-4, 4), vz: rnd(20, 34), life: 0.8, max: 0.8, size: 2, col: BLOOD });
 }
