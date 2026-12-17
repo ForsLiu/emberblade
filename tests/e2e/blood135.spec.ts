@@ -64,7 +64,7 @@ for (const [name, vp, tap] of [['d', VIEWPORTS.desktop, false], ['p', VIEWPORTS.
     await freeze(page, false);
 
     // 夺血 with 饿狼: three caught, three hands
-    await placeFoes(page, [[20, 0], [24, 20], [28, -20]]);
+    await placeFoes(page, [[14, 0], [24, 26], [34, -26]]); // spread over the box (twice as deep with 饿狼) so the three hands show apart
     await pressSkill(page, 'drain', tap);
     await expect.poll(async () => (await st(page)).hero.move, { timeout: 3000 }).toBe('drain');
     await page.waitForTimeout(350);

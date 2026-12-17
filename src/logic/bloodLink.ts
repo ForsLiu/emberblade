@@ -45,8 +45,12 @@ export function shareNow(p: { share: number }, n = 1): number {
   return n === 1 && solo !== undefined ? Math.max(base, solo) : base;
 }
 
+/** How many one cast ties: 1, or 狼牙 3 件's `links` (the skill info's share reads it). */
+export const linksOf = (): number => fang().links ?? 1;
+/** Whether tied enemy `e` is still there: not fallen, not taken out of the room (the 修炼场's 全部清掉, a level change). */
+const there = (e: Mon): boolean => !e.dead && e.hp > 0 && !e.remove && W.ents.includes(e);
 /** The enemies tied now, oldest line first ([] when none). */
-export const linkedAll = (): Mon[] => (L.left > 0 ? L.es.filter((e) => !e.dead) : []);
+export const linkedAll = (): Mon[] => (L.left > 0 ? L.es.filter(there) : []);
 /** The enemy tied now (the first line's; null when none). */
 export const linked = (): Mon | null => linkedAll()[0] ?? null;
 /** The tie for state() and the HUD: the (first) enemy, every one tied and seconds left. */
@@ -100,7 +104,7 @@ export function linkTick(dt: number): void {
   while (motes.length && game.atime - motes[0].at > MOTE_T) motes.shift();
   if (!L.es.length) return;
   L.left -= dt;
-  for (const e of [...L.es]) if (e.dead || e.hp <= 0) breakOne(e);
+  for (const e of [...L.es]) if (!there(e)) breakOne(e);
   if (L.left <= 0) { breakAll(); return; }
   if (!L.es.length) return;
   const sp = fang().sip, h = W.hero; if (!sp || !h || h.dead) return;

@@ -26,6 +26,10 @@ import { heroTerms } from '../../src/logic/damage';
 import { runStats } from '../../src/logic/stats';
 import { gearSkillLines } from '../../src/logic/gearInfo';
 import { skillInfo } from '../../src/logic/skillInfo';
+import { resetDojo } from '../../src/logic/dojo';
+import { dropItem, pickup } from '../../src/logic/loot';
+import { gainExp } from '../../src/logic/level';
+import { TXT, fill } from '../../src/logic/text';
 import type { MonKind } from '../../src/logic/consts';
 import type { Mon } from '../../src/logic/types';
 
@@ -110,6 +114,8 @@ describe('血誓部 (暴走)', () => {
     expect(f.def).toBeCloseTo(b.def * 1.4, 9); expect(f.drain).toBeCloseTo(b.drain * 1.4, 9);
     expect(frenzyTickHp(hero(), f)).toBeCloseTo(MAX * b.drain * 1.4, 6);
     if (b.dmg === 0.2) expect(f.dmg).toBeCloseTo(0.28, 9);
+    // the skill info writes one layer's time (the fight's function) and one layer's gains
+    expect(skillInfo('frenzy')!.lines.map((l) => l.text).join('\n')).toContain(fill(TXT.tip.frenzyDmg, { 秒: String(Number(layerTime(b.time).toFixed(1))), 百分比: String(Number((b.dmg * 100).toFixed(1))) }));
   });
   it('3 件: a layer whose time is up falls off and the effect goes down with it; the last one ends 暴走', () => {
     put(...OATH.slice(0, 3)); mon('skeleton', 40);
@@ -155,6 +161,21 @@ describe('狼牙 (鲜血链接)', () => {
       expect(runStats().gear['狼牙'].dmg).toBeCloseTo(MAX * 0.02, 0);
       steps(20); const after = m.hp; steps(2); expect(m.hp).toBe(after); // the 15 s are over: no more sips
     }
+  });
+  it('the enemies taken out of the room (修炼场 全部清掉): the lines snap, no more sips', () => {
+    put(...FANG); mon('skeleton', 40); mon('skeleton', 80);
+    cast('bloodLink'); expect(linkedAll()).toHaveLength(2);
+    for (const m of W.ents) m.remove = true; // what 全部清掉 (dojoFoes.clearFoes) does to the ones it put down
+    tick(STEP);
+    expect(linkedAll()).toEqual([]);
+    const g = runStats().gear['狼牙']?.n ?? 0, h0 = hero().hp; steps(2.05);
+    expect(runStats().gear['狼牙']?.n ?? 0).toBe(g); expect(hero().hp).toBeLessThanOrEqual(h0);
+    expect(linkShare(1000)).toBe(0);
+  });
+  it('the skill info\'s share: 40 % with 3 件 (three lines), 60 % shown on the set\'s line', () => {
+    put(...FANG);
+    const want = fill(TXT.tip.linkShare, { 百分比: String(W.D.skills.bloodLink!.link!.share * 100) });
+    expect(skillInfo('bloodLink')!.lines.map((l) => l.text).join('\n')).toContain(want);
   });
   it('1 件: no sip', () => {
     put(FANG[0]); const m = mon('skeleton', 60); cast('bloodLink');
@@ -216,6 +237,15 @@ describe('饮血者', () => {
     expect(h.hp).toBeGreaterThan(MAX / 2);
     expect(drinkerNow().n).toBe(0);
     healHero(h, 10, false); expect(drinkerNow().n).toBe(0);
+  });
+  it('a potion and a level up do not count; 一键复位 starts the count over', () => {
+    const h = hero(); h.hp = MAX / 2;
+    healHero(h, 10); healHero(h, 10); expect(drinkerNow().n).toBe(2);
+    dropItem('hp', 0, h); pickup(W.items[W.items.length - 1]);
+    gainExp(1e7, 'kill');
+    expect(drinkerNow().n).toBe(2);
+    resetDojo(); expect(drinkerNow().n).toBe(0);
+    healHero(hero(), 10); healHero(hero(), 10); expect(drinkerNow().bursts).toBe(0);
   });
   it('another weapon: no count', () => {
     fresh(); const h = hero(); healHero(h, 10); healHero(h, 10); healHero(h, 10);
