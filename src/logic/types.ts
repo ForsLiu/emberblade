@@ -178,7 +178,7 @@ export interface RingFx extends PartBase { t: 'ringfx'; r: number; vr: number }
 /** `seam` (断头台, BACKLOG 94): a straight seam across the floor's depth instead of the jagged crack. */
 export interface CrackFx extends PartBase { t: 'crack'; face: number; seam?: boolean }
 /** A pillar of light shooting up from a circle 镇魂斩 blows up (BACKLOG 47); `w` its width at the start. */
-export interface PillarFx extends PartBase { t: 'pillar'; w: number }
+export interface PillarFx extends PartBase { t: 'pillar'; w: number; /** height × this (守墓人 2 件's is half, BACKLOG 136) */ tall?: number }
 /** 剑圣 (BACKLOG 48): 拔刀术's white-gold line from where the dash started (`x`) to the hero (`x1`), and the gash it leaves on an enemy. */
 export interface StreakFx extends PartBase { t: 'streak'; x1: number }
 export interface GashFx extends PartBase { t: 'gash'; face: number; /** 巨剑 a wider gash, 双刀 crossing ones (BACKLOG 93) */ wide?: number; tilt?: number }

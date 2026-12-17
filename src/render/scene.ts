@@ -24,6 +24,7 @@ import { drawGuardSlow } from './guard';
 import { drawBloodTrail, drawCrack, drawDrain, drawLink, drawRageVignette, drawRoar } from './blood';
 import { drawCircles, drawPillar, drawTake } from './rune';
 import { drawKnight } from './knight';
+import { drawRequiem, drawTombSlashes } from './runeGear';
 import { drawGash, drawSaintWave, drawStreak } from './saint';
 import { DRAW_MON } from './monsterSprites';
 import { drawEliteShield, drawRock } from './clockGolem';
@@ -182,7 +183,7 @@ export function render(): void {
   drawAwakeFlash(cam); // opening a 觉醒技 (BACKLOG 114): the four-pointed star flashes behind the hero
   for (const o of list) { if ('isItem' in o) drawItem(o, cam); else if ('isProj' in o) drawProj(o, cam); else drawEnt(o, cam); }
   drawLakeOrb(cam); drawAwakeLight(cam); // 镜湖 (BACKLOG 113): 奥娜's light, the awakening's column of light
-  drawKnight(cam); // 亡骑召唤's knight (BACKLOG 95): see-through, over the crowd
+  drawKnight(cam); drawRequiem(cam); drawTombSlashes(cam); // 亡骑召唤's knight (BACKLOG 95): see-through, over the crowd; 镇魂's small ghosts, 剑冢's ghost slashes (BACKLOG 136)
   drawDrain(cam); // 夺血 (BACKLOG 88): the blood-red hand, the threads, the arm's glow
   drawLink(cam); // 鲜血链接 (BACKLOG 94): the blood line, its motes, the snap
   drawBloodStar(cam); // 血星 (BACKLOG 114): the star, 血光, 血星坠

@@ -4,7 +4,7 @@ import { inert, VW } from './consts';
 import { game, save, W } from './state';
 import { awakeKey, awakeNow } from './awake';
 import { knownSkills, knows } from './absorb';
-import { branchData, isBranchKey, skillIds, skillSpec } from './branch';
+import { branchData, isBranchKey, isSkillKey, skillIds, skillSpec } from './branch';
 import { inBar } from './skillbar';
 import { circles, filledCircles } from './rune';
 import { heroWeapon, lastSkill } from './saint';
@@ -15,6 +15,7 @@ import { frenzyBuff } from './frenzy';
 import { grabReach } from './drain';
 import { setBonus } from './sets';
 import { castable, possessBuff } from './possess';
+import { tombStacks } from './runeSets';
 import { tierOf } from './afflict';
 import { mpCost } from './blood';
 import { knightNow } from './knight';
@@ -95,9 +96,13 @@ export function branchPick(h: Hero): SkillKey | null {
     const ks = bot('deathKnight', 'sight');
     if (ks !== undefined && !knightNow() && ready(h, 'deathKnight') && inFront(h, -ks, ks, ks).length) return 'deathKnight';
     const ck = circlePick(h, branchData()?.bot ?? null); if (ck) return ck;
-    // 降灵 (BACKLOG 91): with a circle out, when no 降灵 buff is on or it has under `refresh` s left
-    const pb = possessBuff();
-    if (ready(h, 'possess') && (!pb || pb.left < (bot('possess', 'refresh') ?? 0))) return 'possess';
+    // 剑冢 3 件 (BACKLOG 136, SPEC M5 11.): with stacks waiting, the next skill is a sword skill with an enemy in reach
+    const tb = setBonus('swordTomb').bot as { reach?: number; sword?: string[] } | undefined;
+    if (tb?.sword && tombStacks() > 0) { const sk = tb.sword.find((k) => isSkillKey(k) && ready(h, k as SkillKey) && inFront(h, -4, tb.reach ?? 0, 24).length); if (sk) return sk as SkillKey; }
+    // 降灵 (BACKLOG 91): with a circle out, when no 降灵 buff is on or it has under `refresh` s left; 守墓人 5 件 with
+    // `bot.circles` circles out (it takes them all); 剑冢 3 件 (no buff) whenever no stacks are waiting
+    const pb = possessBuff(), gk = (setBonus('gravekeeper').bot as { circles?: number } | undefined)?.circles ?? 1;
+    if (ready(h, 'possess') && circles.length >= gk && (tb?.sword ? tombStacks() === 0 : !pb || pb.left < (bot('possess', 'refresh') ?? 0))) return 'possess';
   }
   if (save.branch === 'saint') {
     const fk = fieldPick(h); if (fk) return fk; // 剑域 (BACKLOG 116)

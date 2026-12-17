@@ -16,6 +16,7 @@ import { drainStrUp } from './drain';
 import { frenzyDef, frenzyUp, linkDefCut } from './frenzy';
 import { possessTaken } from './possess';
 import { bossOf } from './rooms';
+import { tombMult } from './runeSets';
 import { monHit } from './level';
 import type { Attacker, Mon } from './types';
 
@@ -74,11 +75,11 @@ function typeOf(key: string | null | undefined): 'phys' | 'mag' {
 }
 
 /** The terms of a hero hit with multiplier `mult` from move `key` on `t`; rolls the crit (seeded). */
-export function heroTerms(t: Mon, mult: number, key: string | null | undefined): DmgTerms {
+export function heroTerms(t: Mon, mult: number, key: string | null | undefined, cast?: number): DmgTerms {
   const type = typeOf(key), s = heroStats(), crit = random() < s.crit;
   // break (BACKLOG 86) takes a share off the target's defense
   // 断头台's `exec` (BACKLOG 94) is part of the skill multiplier, like 裂骨斩's HP lost
-  return { ...heroBase(mult * lowHpMult(key) * execMult(t, key) * flawAtk(key), type, heroUp(t, key)), crit: crit ? s.critDmg : 1, def: defOf(t, type === 'mag') * defLeft(t) };
+  return { ...heroBase(mult * lowHpMult(key) * execMult(t, key) * flawAtk(key) * tombMult(key, cast), type, heroUp(t, key)), crit: crit ? s.critDmg : 1, def: defOf(t, type === 'mag') * defLeft(t) };
 }
 /** The hero's terms for a hit of `type` with multiplier `mult` and "deal more" `up`: no crit, no defense yet. */
 const heroBase = (mult: number, type: 'phys' | 'mag', up: number): DmgTerms => ({ mult, atk: heroAtkOf(type), main: heroMain(type), crit: 1, up, def: 0, lv: save.lv });

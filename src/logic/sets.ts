@@ -58,8 +58,10 @@ export function epicNow(): string | null {
  */
 export function setCd(k: string, cd: number): number {
   for (const [id, s] of Object.entries(W.D.sets)) {
+    const b = setBonus(id), other = (b.cds as Record<string, number> | undefined)?.[k]; // a set that changes another skill's cooldown (剑冢 2 件: 镇魂斩, BACKLOG 136)
+    if (typeof other === 'number') cd *= other;
     if (s.skill !== k) continue;
-    const v = setBonus(id).cd; if (typeof v === 'number') cd = v <= 1 ? cd * v : v;
+    const v = b.cd; if (typeof v === 'number') cd = v <= 1 ? cd * v : v;
   }
   return cd;
 }

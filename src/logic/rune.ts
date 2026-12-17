@@ -15,6 +15,8 @@ import { branchTally } from './stats';
 import { inEllipse, type Ellipse } from './zones';
 import { bigOf } from './pace';
 import { lordBurst, lordRedetonate } from './commander';
+import { graveSize } from './runeSets';
+import { requiemRise, resetRequiem } from './runeEpics';
 import type { Ailment, SkillKey, SkillSpec, HitSpec } from './data';
 import type { Hero, Mon } from './types';
 
@@ -25,7 +27,7 @@ export interface Circle extends Ellipse { kind: CircleKind; life: number; max: n
 /** The circles in the room, oldest first. */
 export const circles: Circle[] = [];
 /** A new run, room or 一键复位: no circles. */
-export function resetRune(): void { circles.length = 0; }
+export function resetRune(): void { circles.length = 0; resetRequiem(); } // 镇魂's ghosts go with them (BACKLOG 136)
 
 /** The circle shape (data/circles.json): the same for everyone (BACKLOG 86). */
 const core = () => W.D.circles;
@@ -34,7 +36,7 @@ const core = () => W.D.circles;
 const LAID = -1, BLOWN = -2;
 
 /** Enemies whose feet are inside ellipse `z`. */
-const inside = (z: Ellipse): Mon[] => W.ents.filter((e) => !e.dead && !inert(e.kind) && inEllipse(z, e.x, e.y));
+export const insideOf = (z: Ellipse): Mon[] => W.ents.filter((e) => !e.dead && !inert(e.kind) && inEllipse(z, e.x, e.y));
 
 /** HUD (BACKLOG 81): how many rings to draw for the circles on the ground (at most `hud`), and the count to write after them when there are more (else 0). */
 export function circleHud(): { rings: number; more: number } {
@@ -49,15 +51,17 @@ export const CIRCLE_COL: Record<CircleKind, string> = { ice: '#bcd7ff', fire: '#
 function lay(h: Hero, k: SkillKey, c: NonNullable<SkillSpec['circle']>): void {
   const C = core();
   // skill range (BACKLOG 67): the ellipse grows with the skill's range factor, and so do its ring and 镇魂斩's blast (scaled from it)
-  const x = clamp(h.x + h.face * C.ahead, 20, ROOM.w - 20), y = clamp(h.y, ROOM.top, ROOM.bot), big = bigOf(h);
-  const z: Circle = { kind: c.kind, x, y, rx: C.rx * big, ry: C.ry * big, life: C.life, max: C.life, tick: C.tick, src: k, status: c.status };
+  // 守墓人 3 件 (BACKLOG 136): bigger and longer, whoever's circle skill it is (the hero laid it)
+  const g = graveSize(), x = clamp(h.x + h.face * C.ahead, 20, ROOM.w - 20), y = clamp(h.y, ROOM.top, ROOM.bot), big = bigOf(h) * g.size, life = g.life ?? C.life;
+  const z: Circle = { kind: c.kind, x, y, rx: C.rx * big, ry: C.ry * big, life, max: life, tick: C.tick, src: k, status: c.status };
   circles.push(z); branchTally.circles++;
   // 起阵: the ring sends up a ring of light in its colour, and strikes whoever stands in it
   const col = CIRCLE_COL[c.kind];
   W.parts.push({ t: 'ringfx', x, y, z: 0, r: z.rx * 0.5, vr: 120 * big, life: 0.3, max: 0.3, col });
   burst(x, y, 4, 8, col, 50, 0.4, 2);
-  for (const e of inside(z)) hitTarget(h, e, c.erupt, x, k);
+  for (const e of insideOf(z)) hitTarget(h, e, c.erupt, x, k);
   lordBurst(h, k, c.status); // 统领降临 (BACKLOG 115): the 魂爆 as it is laid
+  requiemRise(z); // 镇魂 (BACKLOG 136): a small ghost stands up in it
 }
 
 /** 镇魂斩: every circle hits the enemies in its ellipse (scaled by `scale`) once, sends up a pillar of light and breaks. */
@@ -69,7 +73,7 @@ function blowUp(h: Hero, k: SkillKey, d: HitSpec & { scale: number }): void {
     const z = { x: c.x, y: c.y, rx: c.rx * d.scale, ry: c.ry * d.scale }; zones.push(z);
     W.parts.push({ t: 'pillar', x: c.x, y: c.y, z: 0, w: c.rx * 0.6, life: 0.45, max: 0.45, col: CIRCLE_COL.ice });
     burst(c.x, c.y, 10, 12, CIRCLE_COL.ice, 120, 0.5, 2);
-    for (const e of inside(z)) hitTarget(h, e, d, c.x, k);
+    for (const e of insideOf(z)) hitTarget(h, e, d, c.x, k);
   }
   lordRedetonate(h, k, zones, d); // 统领降临 (BACKLOG 115): he blows them all again
 }
@@ -89,7 +93,7 @@ export function runeTick(dt: number): void {
     c.life -= dt; c.tick -= dt;
     if (c.tick > 0) continue;
     c.tick += C.tick;
-    for (const e of inside(c)) afflict(e, c.status, c.src);
+    for (const e of insideOf(c)) afflict(e, c.status, c.src);
   }
   for (let i = circles.length - 1; i >= 0; i--) if (circles[i].life <= 0) circles.splice(i, 1);
 }
@@ -101,7 +105,7 @@ export function runeUp(): number {
 }
 
 /** How many circles hold at least one enemy (the bot's 镇魂斩 rule). */
-export const filledCircles = (): number => circles.filter((c) => inside(c).length > 0).length;
+export const filledCircles = (): number => circles.filter((c) => insideOf(c).length > 0).length;
 
 /** 降灵 (BACKLOG 91): the circle laid last that is still on the ground, taken off the ground (null when there is none). */
 export const takeLast = (): Circle | null => circles.pop() ?? null;

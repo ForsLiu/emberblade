@@ -13,6 +13,7 @@ import { mergedFrom } from './numMerge';
 import { branchTally } from './stats';
 import { clamp } from './util';
 import { lordKnights } from './commander';
+import { sleeplessKeep } from './runeEpics';
 import type { SkillKey, SkillSpec } from './data';
 import type { Hero, Mon } from './types';
 
@@ -39,6 +40,10 @@ export const knightNow = (): ReturnType<typeof snap> | null => { const q = K.all
 /** Every knight out, the hero's own and 统领降临's (BACKLOG 115). */
 export const knightsAll = (): ReturnType<typeof snap>[] => K.all.map(snap);
 
+/** 不眠 (BACKLOG 136): every knight out lifts its broken sword and cuts down now; their places and facings. */
+export function knightsCut(): { x: number; y: number; face: number }[] {
+  return K.all.map((q) => { q.swungAt = game.atime; return { x: q.x, y: q.y, face: q.face }; });
+}
 /** The enemy it may strike: the one the hero is fighting (last struck by the hero's own hits, `heroFoe`), living, fighting, within `sight` px of the hero; else null. */
 function targetOf(h: Hero, p: Summon): Mon | null {
   const f = heroFoe.m;
@@ -74,7 +79,8 @@ export function knightTick(h: Hero, dt: number): void {
   if (!K.all.length) return;
   const p = skillSpec(K.k)?.summon; if (!p) { resetKnight(); return; }
   for (const q of K.all.slice()) {
-    q.left -= dt; q.next -= dt;
+    if (!sleeplessKeep()) q.left -= dt; // 不眠 (BACKLOG 136): it stays until the run ends or the hero falls
+    q.next -= dt;
     if (q.left <= 0 || h.dead) { wisps(q.x, q.y, 10); K.all.splice(K.all.indexOf(q), 1); continue; }
     step(h, q, p, dt);
   }
