@@ -179,6 +179,7 @@ export function drawMove(h: Hero, t: number): void {
       // 剑术院 5 件: the cut and the cut back slant opposite ways, crossing in an X (docs/ART.md)
       const x = backOf(k) && c.n === 1 ? (d.back ? 0.6 : -0.6) : 0;
       W.parts.push({ t: 'gash', x: m.x, y: m.y, z: m.z + m.h * 0.55, face: h.face, life: 0.3, max: 0.3, col: STAR, ...(c.heavy ? { wide: 1.6 } : {}), ...(c.n > 1 ? { tilt: i % 2 ? 0.6 : -0.6 } : x ? { tilt: x } : {}) });
+      if (d.back && x) W.parts.push({ t: 'gash', x: m.x, y: m.y, z: m.z + m.h * 0.55, face: h.face, life: 0.3, max: 0.3, col: STAR, ...(c.heavy ? { wide: 1.6 } : {}), tilt: -x }); // the first cut's line again: the X
       burst(m.x, m.y, m.z + m.h * 0.55, c.n > 1 ? 4 : 8, STAR, 110, 0.35, 2);
       hitTarget(h, m, c, D.from, k);
     }
