@@ -40,8 +40,9 @@ export function gearSwap(from: WeaponId | null, to: WeaponId): void {
 }
 /** The hero started move `key` (logic/hero.ts startMove, not a set's follow-up): the first after a swap is the next move. */
 export function gearMoveStart(h: Hero, key: string): void {
+  if (key === 'back' || key === 'roll') return; // 后跳, 前滚翻 are no move of this kind (a broken charge's next move waits too)
   if (S.charging) { S.charging = false; S.cast = h.cast; return; } // the release of the charge that was the next move
-  if (!S.pending || key === 'back' || key === 'roll') return;
+  if (!S.pending) return;
   S.pending = false; S.cast = h.cast;
 }
 /** A charge skill (拔刀术) began as the next move after a swap (logic/hero.ts trySkill): its charge and its release are that move. */

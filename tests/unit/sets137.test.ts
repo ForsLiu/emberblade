@@ -207,6 +207,15 @@ describe('白冠', () => {
     finish(); start('atk', true); expect(saintGearNow().first).toBe(false);
   });
 
+  it('2 件: a charge broken off, then 前滚翻: the roll is not the next move, the attack after it is', () => {
+    put(...CROWN.slice(0, 2)); swap('tachi'); const h = hero();
+    idle(); h.cds.draw = 0; inp.held.draw = true; press('draw'); for (let i = 0; i < 30 && h.state !== 'charge'; i++) tick(STEP);
+    expect(saintGearNow().first).toBe(true);
+    inp.held.draw = false; idle(); tick(STEP); // broken off, no cut
+    h.backCd = 0; press('roll'); tick(STEP); expect(h.mkey).toBe('roll'); expect(saintGearNow().first).toBe(false); finish();
+    start('atk', true); expect(saintGearNow().first).toBe(true);
+  });
+
   it('2 件: 后跳 and 前滚翻 are not the next move; a skill is (cast speed too)', () => {
     put(...CROWN.slice(0, 2)); swap('tachi');
     idle(); hero().backCd = 0; press('roll'); tick(STEP); expect(hero().mkey).toBe('roll'); expect(saintGearNow().pending).toBe(true); finish();
