@@ -27,7 +27,7 @@ import { frenzyOf, layerTime } from './frenzy';
 import { possessOf } from './possess';
 import { graveSize } from './runeSets';
 import { backOf, holdMax } from './draw';
-import { crownFast } from './saintGear';
+import { crownFast, thousandOf } from './saintGear';
 import { artWeapon, chargeOf, cutOf, drawArt, slashWaves, weaponPct } from './blade';
 import { turnMarks, type Turn } from './wheel';
 import { killHealOf } from './guillotine';
@@ -179,7 +179,9 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   // with the weapon in hand (BACKLOG 93): 太刀's quicker charge, 巨剑's harder cut, 双刀's cuts (each one's share), as logic/draw.ts releases it
   const ch = mine ? chargeOf(k) : data.charge, rel = data.release;
   if (ch && rel) {
-    const cm = ch.mult.map((m) => (mine ? cutOf(k, rel.cut, m) : { mult: m, n: 1 })), [lo, hi] = cm.map((c) => plainDmg(c.mult * low, type, up));
+    // 千刃 (BACKLOG 137): 光剑's beam goes out as `split`, each × `mult` (saintGear.thousandSplit, as fireWave sends it)
+    const th = mine && drawArt(k)?.beam ? thousandOf(k) : null;
+    const cm = ch.mult.map((m) => (mine ? cutOf(k, rel.cut, m) : { mult: m, n: 1 })).map((c) => (th ? { ...c, mult: c.mult * th.mult, n: th.split } : c)), [lo, hi] = cm.map((c) => plainDmg(c.mult * low, type, up));
     parts.push({ part: T.parts.hit, mult: cm[0].mult, n: cm[0].n, dmg: lo });
     push(fill(T.ranged, { 部分: T.parts.hit, 倍率: cm.map((c) => num(c.mult * 100, 1)), 数字: [lo, hi] }));
     // 剑术院 5 件 (BACKLOG 137): the cut back, at the same charge (logic/draw.ts backPress repeats the release's cut)

@@ -13,7 +13,6 @@ type Saint = { pending: boolean; first: boolean; cased: boolean; kept: string | 
 const saint = (page: Page): Promise<Saint> => page.evaluate(() => (window.__game.state().epics as { saint: Saint }).saint);
 const move = (page: Page): Promise<string | null> => page.evaluate(() => window.__game.state().hero.move as string | null);
 const freeze = (page: Page, on: boolean) => page.evaluate((f) => { window.__game.game.frozen = f; }, on);
-const waves = (page: Page): Promise<number> => page.evaluate(() => window.__game.projs.filter((p: { k: string }) => p.k === 'wave').length);
 
 /** Wears `weapon` and `names` as 剑圣 Lv40 with 巨剑 in hand, the bar set, and puts down skeletons `dx` px in front, standing still. */
 async function setUp(page: Page, weapon: string, names: string[], dx: number[]): Promise<void> {
@@ -105,7 +104,6 @@ for (const [name, vp, tap] of [['d', VIEWPORTS.desktop, false], ['p', VIEWPORTS.
     await page.screenshot({ path: `${SHOTS}/${name}_137_case.png` });
     await freeze(page, false);
     await expect.poll(() => page.evaluate(() => window.__game.stats().gear['剑匣']?.n ?? 0), { timeout: 3000 }).toBe(1);
-    expect(await waves(page)).toBeGreaterThanOrEqual(0);
     expect(errors).toEqual([]);
     await ctx.close();
   });

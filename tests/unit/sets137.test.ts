@@ -22,7 +22,7 @@ import { pickWeapon, swapOpen } from '../../src/logic/swap';
 import { statusOf } from '../../src/logic/status';
 import { has } from '../../src/logic/afflict';
 import { fieldLook } from '../../src/logic/swordField';
-import { awakeInfo, awakeNow } from '../../src/logic/awake';
+import { awakeInfo, awakeNow, awakeStats } from '../../src/logic/awake';
 import { keptHit, keptWeapon, saintGearNow } from '../../src/logic/saintGear';
 import { heroSpeeds } from '../../src/logic/pace';
 import { runStats } from '../../src/logic/stats';
@@ -140,12 +140,18 @@ describe('剑术院', () => {
     expect(backNow()).toBeNull(); press('draw'); tick(STEP); expect(isBack(h.move)).toBe(false);
   });
 
-  it('5 件: past the window nothing; the bot presses it once', () => {
+  it('5 件: the window is 0.6 s from the cut: just inside it cuts back, just past nothing; the bot presses it once', () => {
     put(...ACADEMY); mon('skeleton', 120); const h = hero(); draw();
     for (let i = 0; i < 100 && !backNow(); i++) tick(STEP);
+    expect(backNow()!.left).toBeGreaterThan(BACK.within - 2 * STEP); expect(backNow()!.left).toBeLessThanOrEqual(BACK.within);
     expect(backPick(h)).toBe('draw');
-    steps(BACK.within + 0.3); expect(backNow()).toBeNull(); expect(backPick(h)).toBeNull(); // (the window waits out hit-stop)
-    idle(); press('draw'); tick(STEP); expect(isBack(h.move)).toBe(false);
+    for (let i = 0; i < 200 && backNow()!.left > 0.05; i++) tick(STEP);
+    expect(backNow()).not.toBeNull(); finish(); press('draw'); tick(STEP); expect(isBack(h.move)).toBe(true);
+    fresh(); put(...ACADEMY); mon('skeleton', 120); const h2 = hero(); draw();
+    for (let i = 0; i < 100 && !backNow(); i++) tick(STEP);
+    for (let i = 0; i < 200 && backNow(); i++) tick(STEP);
+    expect(backNow()).toBeNull(); expect(backPick(h2)).toBeNull();
+    idle(); press('draw'); tick(STEP); expect(isBack(h2.move)).toBe(false);
   });
 
   for (const aspd of [0, 0.5]) it(`5 件: the cut back is invincible ${BACK.inv![0]}–${BACK.inv![1]} s of its clock as statusOf says (攻速 +${aspd * 100}%)`, () => {
@@ -218,13 +224,16 @@ describe('白冠', () => {
     steps(4.9); expect(keptWeapon()).toBe('tachi'); steps(0.2); expect(keptWeapon()).toBeNull();
   });
 
-  it('3 件 巨剑 kept: a hit interrupts an elite armored wind-up', () => {
-    put(...CROWN); swap('dual');
-    const e = mon('golem', 30); expect(W.D.monsters.golem).toBeTruthy();
-    const h = hero(); hitTarget(h, e, { mult: 1, knock: 0, stun: 0.1 }, h.x, 'atk1', ++h.cast);
-    expect(keptHit({ mult: 1 }, 'atk1').heavy).toBe(true);
+  it('3 件 巨剑 kept: a plain hit interrupts a boss wind-up; without 3 件 it does not', () => {
+    const tryIt = (): string => {
+      const b = mon('boss', 40), h = hero(); b.brkCd = 0; go(b, 'wind'); b.mv = Object.keys(W.D.bosses.hawk.attacks)[0]; b.st = 0;
+      hitTarget(h, b, { mult: 1, knock: 0, stun: 0.1 }, h.x, 'atk1', ++h.cast); return b.state;
+    };
+    put(...CROWN); swap('dual'); expect(keptWeapon()).toBe('great');
+    expect(tryIt()).toBe('interrupted');
+    fresh(); put(...CROWN.slice(0, 2)); swap('dual'); expect(tryIt()).toBe('wind');
     // 剑域's swords keep their own mark
-    expect(keptHit({ mult: 1 }, 'swordField').heavy).toBeUndefined();
+    fresh(); put(...CROWN); swap('dual'); expect(keptHit({ mult: 1 }, 'swordField').heavy).toBeUndefined();
   });
 
   it('3 件 太刀 kept: a crit bleeds with 双刀 in hand', () => {
@@ -288,6 +297,12 @@ describe('千刃', () => {
     fresh(); expect(slashWaves(k, w0)[0].w.mult! * TH.mult).toBeCloseTo(out[1].w.mult!, 9);
   });
 
+  it('光剑\'s 拔刀术 info: the beam in three, × 0.6 each', () => {
+    swap('light'); const p0 = skillInfo('draw')!.parts.find((p) => p.part === TXT.tip.parts.hit)!;
+    wear(); const p1 = skillInfo('draw')!.parts.find((p) => p.part === TXT.tip.parts.hit)!;
+    expect(p1.n).toBe(TH.split); expect(p1.mult).toBeCloseTo(p0.mult * TH.mult, 9);
+  });
+
   it('光剑\'s 拔刀术 beam and the sheath\'s slashes go out as three; 光剑\'s 百分比掉血 on each', () => {
     wear(); swap('light'); draw(1); for (let i = 0; i < 60 && waves().length < 6; i++) tick(STEP);
     const ws = waves(); expect(ws.length).toBe(6); // the beam's three and the stored slash's three
@@ -319,7 +334,8 @@ describe('剑匣', () => {
     // the hit's own 剑域 sword, and 剑匣's three
     const fromCase = fieldLook().flying.filter((q) => q.k === '剑匣').length + gearN('剑匣');
     expect(fromCase).toBe(CASE.awake);
-    expect(awakeNow()!.store - s0).toBeGreaterThanOrEqual(CASE.awake + 1);
+    // the store: 剑匣's three and one 剑域 sword per hit of the move
+    expect(awakeNow()!.store - s0).toBe(CASE.awake + (awakeStats().reacts.atk1 ?? 0));
   });
 });
 
