@@ -288,8 +288,8 @@ export function installDebugApi(win: { __game?: unknown }): void {
   };
 }
 
-/** 雷鸣 and 破绽 (BACKLOG 134) for state(): the marked enemies (kind, where, s left), the bolts struck, the 破绽 count. */
-function thunderFlawView(): { marks: { kind: string; x: number; y: number; left: number }[]; bolts: number; flaws: number } {
+/** 雷鸣 and 破绽 (BACKLOG 134) for state(): the marked enemies (kind, where, s left), each bolt's age (s), the 破绽 count and s since the last. */
+function thunderFlawView(): { marks: { kind: string; x: number; y: number; left: number }[]; bolts: number[]; flaws: number; flare: number } {
   const n = thunderFlawNow();
-  return { marks: n.marks.map(({ m, left }) => ({ kind: m.kind, x: m.x, y: m.y, left })), bolts: n.bolts.length, flaws: n.flaws };
+  return { marks: n.marks.map(({ m, left }) => ({ kind: m.kind, x: m.x, y: m.y, left })), bolts: n.bolts.map((b) => b.age), flaws: n.flaws, flare: n.flare };
 }

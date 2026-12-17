@@ -20,7 +20,7 @@ const LINK_COL = '#b3202a';
 /** 雷印's ivory (docs/ART.md 异常状态). */
 const MARK_COL = IVORY;
 const ICONS: Record<Icon, string[]> = {
-  mark: ['...#.', '..#..', '.####', '..#..', '.#...'], // 雷印 (BACKLOG 134): a small zigzag bolt
+  mark: ['..##.', '.##..', '#####', '..##.', '.##..'], // 雷印 (BACKLOG 134): a small zigzag bolt
   link: ['..#..', '.###.', '..#..', '.#.#.', '..#..'],
   slow: ['..#..', '..#..', '#.#.#', '.###.', '..#..'],
   freeze: ['#.#.#', '.###.', '##.##', '.###.', '#.#.#'],
