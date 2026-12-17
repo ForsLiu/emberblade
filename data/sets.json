@@ -23,7 +23,7 @@
   "swordTomb":   { "name": "剑冢", "kind": "acc", "lv": 40, "branch": "rune", "skill": "possess", "mark": "#bcd7ff",
     "bonus": { "2": { "ghost": { "delay": 0.1, "reach": 1.5, "mult": 1.2, "knock": 60, "stun": 0.3, "box": [0, 54, 17, 0, 46] }, "cds": { "requiem": 0.7 } }, "3": { "noBuff": true, "next": 0.4, "max": 3, "bot": { "reach": 110, "sword": ["requiem", "meteor", "arc", "rise", "spin"] } } } },
   "academy":     { "name": "剑术院", "kind": "armor", "lv": 40, "branch": "saint", "skill": "draw", "mark": "#fff6d8",
-    "bonus": { "2": { "charge": 0.6 }, "3": { "store": 2 }, "5": { "back": { "window": 0.6, "dur": 0.5, "inv": [0.02, 0.16] } } } },
+    "bonus": { "2": { "charge": 0.6 }, "3": { "store": 2 }, "5": { "back": { "within": 0.6, "dur": 0.5, "cancel": 0.4, "armor": null, "inv": [0.02, 0.16], "bot": { "presses": 1 } } } } },
   "whiteCrown":  { "name": "白冠", "kind": "acc", "lv": 40, "branch": "saint", "skill": "swap", "mark": "#fff6d8",
     "bonus": { "2": { "cd": 0, "first": 0.5 }, "3": { "keep": 5, "dual": { "delay": 0.06, "mult": 0.4 } } } }
 }

@@ -50,7 +50,7 @@ export const TextSchema = z.object({
       /** 血星 and 血星坠 (BACKLOG 114, docs/STORY.md 觉醒技) */ bloodLight: s, pull: s, blast: s, ring: s,
       /** 统领降临 and 全军冲锋 (BACKLOG 115) */ lord: s, burst: s, charge: s,
       /** 剑域 and 万剑齐发 (BACKLOG 116) */ sword: s, volley: s,
-      /** 巡夜者 5 件's rings (BACKLOG 131, docs/STORY.md M5 技能信息) */ ring1: s, ring2: s, /** 晨曦 5 件 (BACKLOG 132) */ pillar: s }),
+      /** 巡夜者 5 件's rings (BACKLOG 131, docs/STORY.md M5 技能信息) */ ring1: s, ring2: s, /** 晨曦 5 件 (BACKLOG 132) */ pillar: s, /** 剑术院 5 件 (BACKLOG 137) */ back: s }),
     lowHpMax: s, lowHpNow: s, heal: s, slowTick: s, slowLayer: s, freezeAt: s, breakAt: s, circle: s, inBuff: s, detonate: s, weaponNow: s, touch: s, aspd: s,
     /** 拔刀术 and 剑气斩 (BACKLOG 87, docs/STORY.md M3.6 技能信息): the hold, damage by charge, 无敌 after the release, their rules. */
     charge: s, ranged: s, invAfter: s, drawMore: s, drawStore: s, slashFirst: s, slashStore: s,
@@ -67,7 +67,7 @@ export const TextSchema = z.object({
     /** 统领降临 (BACKLOG 115, docs/STORY.md 觉醒技): he takes no hits; what he does for circles, swords, 镇魂斩, 降灵, 亡骑召唤. */
     lordSafe: s, lordCircle: s, lordSword: s, lordRequiem: s, lordPossess: s, lordKnight: s, lordRiposte: s,
     /** 剑域 (BACKLOG 116, docs/STORY.md 觉醒技): a sword after every hit, by the weapon in hand; 换剑's volley; 万剑齐发. */
-    fieldEach: s, fieldWeapon: s, fieldSwap: s, fieldVolley: s, fieldGuard: s, fieldGreat: s, fieldTachi: s, fieldLight: s,
+    fieldEach: s, fieldWeapon: s, fieldSwap: s, fieldVolley: s, fieldGuard: s, fieldGreat: s, fieldTachi: s, fieldLight: s, /** 白冠 2 件 (BACKLOG 137) */ fieldSwapGap: s,
     /** 兵器精通 (BACKLOG 93): 光剑's 百分比掉血 on a 剑光 and its cap on an elite or boss; 拔刀术 and 剑气斩 go by the weapon in hand. */
     pct: s, pctCap: s,
     /** 鲜血链接 (BACKLOG 94): the share moved onto the tied enemy, how long it holds; 断头台: × on a low target, the heal and 夺血 ready on a kill. */

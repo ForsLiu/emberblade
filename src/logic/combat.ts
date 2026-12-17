@@ -36,6 +36,7 @@ import { fieldGuard, fieldHit } from './swordField';
 import { crackCrystal } from './beetle';
 import { hintOnBreak } from './bossHint';
 import { isExtra } from './sets';
+import { gearHit, keptHit } from './saintGear';
 
 /** Where the hero stands at the start of every room. */
 export const START_X = 90, START_Y = 224;
@@ -95,6 +96,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   // 雷印 (BACKLOG 134, 雷鸣): the hero's own next hit launches it, or on a boss is a 重击
   const mark = fromHero && !extra && t.kind !== 'hero' ? takeMark(t as Mon) : null;
   if (mark) h = { ...h, ...mark };
+  if (a === hero && !extra && t.kind !== 'hero') h = keptHit(h, key); // 白冠 3 件 with 巨剑 kept: every hit heavy (BACKLOG 137)
   // the number comes from the one damage formula (BACKLOG 62): poison, 血怒, a circle and 连斩心得 add up as "deal more"
   const terms = fromHero ? heroTerms(t as Mon, h.mult || 1, key, cast ?? hero?.cast) : monTerms(a, h.mult || 1, t), crit = terms.crit > 1;
   const post = t.kind === 'dummy', endless = t.kind === 'post' && t.post?.hp === null; // a 修炼场 post with unlimited HP counts the damage number (BACKLOG 41)
@@ -122,6 +124,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   sfx(crit ? 'crit' : 'hit');
   if (fromHero && h.pct && !post && t.kind !== 'hero') pctHit(t as Mon, h.pct, key); // 百分比掉血 (BACKLOG 68)
   if (fromHero && !extra && t.kind !== 'hero') fieldHit(t as Mon, key); // 剑域 (BACKLOG 116): a flying sword follows the hit
+  if (a === hero && !extra && t.kind !== 'hero') gearHit(hero, t as Mon, h, srcX, key, cast ?? hero.cast); // 白冠 3 件's 双刀, 剑匣 (BACKLOG 137)
   if (post) { t.hp = t.maxHp; return true; }
   if (fromHero && !extra && t.kind !== 'hero') possessMp(key); // 降灵's 瘟: MP back on every sword hit, the killing one too (BACKLOG 91)
   if (t.hp <= 0) { t.hp = 0; if (fromHero && !extra && t.kind !== 'hero') killBonus(key); if (t.kind === 'post') postDown(t, dir); else kill(t, dir); return true; }

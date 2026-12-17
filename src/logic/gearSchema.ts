@@ -69,7 +69,15 @@ const BloodBonus = { recast: z.boolean().optional(), stack: Stack.optional(), li
 const RuneBonus = { pop: z.object({ mult: pos, knock: num, lift: num.min(0), stun: num.min(0) }).optional(), size: pos.optional(), life: pos.optional(), all: z.boolean().optional(),
   ghost: z.object({ delay: num.min(0), reach: pos, mult: pos, knock: num, stun: num.min(0), box: Box }).optional(), cds: z.record(z.string(), pos.max(1)).optional(),
   noBuff: z.boolean().optional(), next: pos.optional(), max: z.number().int().min(1).optional() };
-const Bonus = z.looseObject({ ...BloodBonus, ...RuneBonus, cd: num.min(0).optional(), waveRange: pos.optional(), box: pos.optional(), walk: pos.optional(), stomp: Stomp.optional(), finish: Finish.optional(),
+/**
+ * `charge` (拔刀术's charge time × it), `store` (slashes a press puts in the sheath), `back` (剑术院 2, 3, 5 件: a cut back
+ * along the way within `window` s of the cut, a `dur` s move with its 霸体 and 无敌 windows; `bot.presses`); `first` (换剑's
+ * next move: attack and cast speed + it), `keep`, `dual` (白冠 2, 3 件: the last weapon's mark stays `keep` s; 双刀's second
+ * cut `delay` s later × `mult`) (BACKLOG 137).
+ */
+export const Back = z.object({ within: pos, dur: pos, cancel: pos, armor: span, inv: span, bot: z.object({ presses: z.number().int().min(0) }) }).refine((b) => b.cancel <= b.dur, { message: 'cancel 不超过 dur' });
+const SaintBonus = { charge: pos.optional(), store: z.number().int().min(1).optional(), back: Back.optional(), first: num.min(0).optional(), keep: pos.optional(), dual: z.object({ delay: pos, mult: pos }).optional() };
+const Bonus = z.looseObject({ ...BloodBonus, ...RuneBonus, ...SaintBonus, cd: num.min(0).optional(), waveRange: pos.optional(), box: pos.optional(), walk: pos.optional(), stomp: Stomp.optional(), finish: Finish.optional(),
   range: pos.optional(), depth: pos.optional(), reach: pos.optional(), fan: Fan.optional(), pillar: Pillar.optional() });
 export const SetData = z.object({ name: z.string().min(1), kind: z.enum(['armor', 'acc']), lv: ItemLv, branch: z.enum(BRANCH_IDS).optional(), skill: z.string().min(1),
   mark: z.string().regex(/^#[0-9a-f]{6}$/i), bonus: z.partialRecord(z.enum(['2', '3', '5']), Bonus) })
@@ -98,6 +106,10 @@ export const Drinker = EpicData.extend({ on: z.literal('heal'), every: z.number(
 export const Wolf = EpicData.extend({ skills: z.array(z.string()).min(1), grab: z.number().int().min(1), depth: pos, bot: z.object({ crowd: z.number().int().min(1) }) });
 /** 镇魂 (BACKLOG 136): a small ghost a circle laid, `life` s, striking the hero's foe every `every` s with `box`. */
 export const Requiem = EpicData.extend({ on: z.literal('circle'), life: pos, every: pos, box: Box, mult: pos, knock: num, stun: num.min(0), sight: pos, speed: pos, stand: pos });
+/** 千刃 (BACKLOG 137): a wave of one of `skills` goes out as `split` waves, the outer ones drifting `drift` px off the row per px flown, each × `mult`. */
+export const Thousand = EpicData.extend({ skills: z.array(z.string()).min(1), split: z.number().int().min(1).refine((n) => n % 2 === 1, { message: 'split 要是单数（中间一道直飞）' }), drift: num.min(0), mult: pos });
+/** 剑匣 (BACKLOG 137): the first hit of the first move after 换剑 brings `n` flying swords (`awake` in 剑域). */
+export const SwordCase = EpicData.extend({ on: z.literal('swap'), n: z.number().int().min(1), awake: z.number().int().min(1) });
 /** 不眠 (BACKLOG 136): knights stay (`keep`); at each 降灵 each knight's 镇魂斩 cut × `slash` and every circle blown again × `pop` (not broken). */
 export const Sleepless = EpicData.extend({ on: z.literal('possess'), keep: z.literal(true), slash: pos, pop: pos });
 /** Grade weights (普通、高级、稀有、神器、史诗), at least one above 0. */
@@ -128,6 +140,9 @@ export type Drinker = z.infer<typeof Drinker>;
 export type Wolf = z.infer<typeof Wolf>;
 export type Requiem = z.infer<typeof Requiem>;
 export type Sleepless = z.infer<typeof Sleepless>;
+export type Thousand = z.infer<typeof Thousand>;
+export type SwordCase = z.infer<typeof SwordCase>;
+export type Back = z.infer<typeof Back>;
 export type SetKind = SetData['kind'];
 
 type Issue = z.RefinementCtx;

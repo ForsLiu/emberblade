@@ -9,6 +9,8 @@ import { skillSpec, takesPassives } from './branch';
 import { heroWeapon, weaponSpec } from './saint';
 import { spawnWaveP } from './projectiles';
 import { fanWaves } from './setForms';
+import { skillBonus } from './sets';
+import { thousandSplit, keptWeapon } from './saintGear';
 import type { Burst, SkillSpec, WaveSpec, WeaponSpec } from './data';
 import type { Facing, WaveLook } from './types';
 
@@ -33,9 +35,13 @@ export function artWeapon(k: string): string | null {
   const w = heroWeapon(); return w && (drawArt(k) || slashArt(k)) ? weaponSpec(w)?.name ?? null : null;
 }
 
-/** Skill `k`'s charge with the weapon in hand: 太刀 fills it in `charge` × the time and dashes `dist` × as far. */
+/**
+ * Skill `k`'s charge with the weapon in hand: 太刀 fills it in `charge` × the time and dashes `dist` × as far; 剑术院 2 件
+ * (BACKLOG 137) fills it in its `charge` × the time on top.
+ */
 export function chargeOf(k: string): Charge | undefined {
-  const C = skillSpec(k)?.charge, a = drawArt(k); if (!C || !a) return C;
+  const C0 = skillSpec(k)?.charge, q = skillBonus(k).charge, a = drawArt(k);
+  const C = C0 && typeof q === 'number' ? { ...C0, full: C0.full * q } : C0; if (!C || !a) return C;
   const d = a.dist ?? 1;
   return { ...C, full: C.full * (a.charge ?? 1), dist: [C.dist[0] * d, C.dist[1] * d] };
 }
@@ -57,15 +63,19 @@ export function beamOf(k: string, f: number, mult: number): Beam | null {
 /** 光剑 in hand: the 百分比掉血 share on the waves of skill `key` (0 for another branch's skill or another weapon). */
 export function weaponPct(key: string | null | undefined): number {
   const w = heroWeapon(); if (!w || !key || !takesPassives(key)) return 0;
-  return weaponSpec(w)?.pct ?? 0;
+  // 白冠 3 件 (BACKLOG 137): 光剑 put away a moment ago still gives the 剑光 its 百分比掉血
+  return weaponSpec(w)?.pct || (keptWeapon() === 'light' ? weaponSpec('light')?.pct ?? 0 : 0);
 }
 
 /** One wave to send: its numbers, its look, and how it moves off its row (双刀's two crossing waves) and carries enemies (巨剑). */
 /** `burst` (黄铜 5 件, BACKLOG 132): it bursts at the first enemy it hits and ends there. */
 export interface WaveOut { w: WaveSpec; look?: WaveLook; dy?: number; vy?: number; push?: SlashArt['push']; burst?: Burst }
-/** The waves 剑气斩 `k` sends with the weapon in hand (the basic one when none changes it); 黄铜 5 件's fan for 弧光斩. */
+/**
+ * The waves 剑气斩 `k` sends with the weapon in hand (the basic one when none changes it); 黄铜 5 件's fan for 弧光斩; 千刃
+ * (BACKLOG 137) splits a single wave in three (not a fan, not 双刀's crossing two: one move splits once).
+ */
 export function slashWaves(k: string, w0: WaveSpec): WaveOut[] {
-  const a = slashArt(k); if (!a) return fanWaves(k, w0) ?? [{ w: w0 }];
+  const a = slashArt(k); if (!a) return fanWaves(k, w0) ?? thousandSplit(k, [{ w: w0 }]);
   const w: WaveSpec = { ...w0, mult: a.mult, speed: a.speed ?? w0.speed, range: a.edge ? ROOM.w : a.range ?? w0.range, depth: a.depth ?? w0.depth, top: a.top ?? w0.top,
     pierce: a.pierce ?? w0.pierce, ...(a.heavy ? { heavy: true } : {}) };
   if (a.twin && a.cross) {
@@ -73,7 +83,7 @@ export function slashWaves(k: string, w0: WaveSpec): WaveOut[] {
     const half = a.twin / 2, vy = half / (a.cross / w.speed);
     return [{ w, look: 'line', dy: -half, vy }, { w, look: 'line', dy: half, vy: -vy }];
   }
-  return [{ w, look: a.push ? 'wide' : a.edge ? 'beam' : 'needle', ...(a.push ? { push: a.push } : {}) }];
+  return thousandSplit(k, [{ w, look: a.push ? 'wide' : a.edge ? 'beam' : 'needle', ...(a.push ? { push: a.push } : {}) }]);
 }
 
 /** Hero `e` sends skill `k`'s wave `w0` (as skill `src` when it is not the move running: the sheath's slashes). */

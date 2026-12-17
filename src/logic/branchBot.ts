@@ -9,6 +9,7 @@ import { inBar } from './skillbar';
 import { circles, filledCircles } from './rune';
 import { heroWeapon, lastSkill } from './saint';
 import { aimSwap, sinceSwap } from './swap';
+import { crownFast } from './saintGear';
 import { aimDraw, chargeNow } from './draw';
 import { drawArt } from './blade';
 import { frenzyBuff } from './frenzy';
@@ -172,13 +173,14 @@ function fieldPick(h: Hero): SkillKey | null {
  */
 function swapPick(h: Hero): SkillKey | null {
   // 剑域 (BACKLOG 116): in its state every 换剑 sends swords, so the bot swaps more often (`bot.swapEvery` of the 觉醒技)
-  const fe = fieldNow() ? skillSpec(awakeNow()!.key)?.bot?.swapEvery : undefined;
+  // 白冠 2 件 (BACKLOG 137, SPEC M5 11.): 换剑 is free and its next move quick, so outside 剑域 too
+  const fe = fieldNow() ? skillSpec(awakeNow()!.key)?.bot?.swapEvery : crownFast() ? Object.values(W.D.skills).find((s) => s.awaken?.field)?.bot?.swapEvery : undefined;
   const every = fe ?? bot('swap', 'every'), far = bot('swap', 'far'), near = bot('swap', 'near'), crowd = bot('swap', 'crowd');
   if (every === undefined || far === undefined || near === undefined || crowd === undefined || !ready(h, 'swap') || sinceSwap() < every) return null;
   const { m, d } = nearest(h, 24); if (!m) return null;
   const boss = W.ents.find((e) => e.kind === 'boss' && !e.dead && e.state === 'wind' && Math.abs(e.x - h.x) <= near && Math.abs(e.y - h.y) <= 24);
   let pick: WeaponId = boss ? 'great' : inFront(h, 0, far, 24).length >= crowd ? 'dual' : d > far ? 'light' : 'tachi';
-  // in 剑域 the swap itself is the point (it sends swords, SPEC M4 13.): the weapon that fits is in hand, so the next one (BACKLOG 117)
+  // in 剑域 (and with 白冠 2 件) the swap itself is the point (it sends swords, SPEC M4 13.): the weapon that fits is in hand, so the next one (BACKLOG 117)
   if (fe !== undefined && pick === heroWeapon()) pick = WEAPONS[(WEAPONS.indexOf(pick) + 1) % WEAPONS.length];
   if (pick === heroWeapon()) return null;
   aimSwap(pick); return 'swap';

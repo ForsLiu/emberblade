@@ -26,7 +26,8 @@ import { buffOf, sipHeal, whiffCd } from './drain';
 import { frenzyOf, layerTime } from './frenzy';
 import { possessOf } from './possess';
 import { graveSize } from './runeSets';
-import { holdMax } from './draw';
+import { backOf, holdMax } from './draw';
+import { crownFast, thousandOf } from './saintGear';
 import { artWeapon, chargeOf, cutOf, drawArt, slashWaves, weaponPct } from './blade';
 import { turnMarks, type Turn } from './wheel';
 import { killHealOf } from './guillotine';
@@ -178,9 +179,13 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   // with the weapon in hand (BACKLOG 93): 太刀's quicker charge, 巨剑's harder cut, 双刀's cuts (each one's share), as logic/draw.ts releases it
   const ch = mine ? chargeOf(k) : data.charge, rel = data.release;
   if (ch && rel) {
-    const cm = ch.mult.map((m) => (mine ? cutOf(k, rel.cut, m) : { mult: m, n: 1 })), [lo, hi] = cm.map((c) => plainDmg(c.mult * low, type, up));
+    // 千刃 (BACKLOG 137): 光剑's beam goes out as `split`, each × `mult` (saintGear.thousandSplit, as fireWave sends it)
+    const th = mine && drawArt(k)?.beam ? thousandOf(k) : null;
+    const cm = ch.mult.map((m) => (mine ? cutOf(k, rel.cut, m) : { mult: m, n: 1 })).map((c) => (th ? { ...c, mult: c.mult * th.mult, n: th.split } : c)), [lo, hi] = cm.map((c) => plainDmg(c.mult * low, type, up));
     parts.push({ part: T.parts.hit, mult: cm[0].mult, n: cm[0].n, dmg: lo });
     push(fill(T.ranged, { 部分: T.parts.hit, 倍率: cm.map((c) => num(c.mult * 100, 1)), 数字: [lo, hi] }));
+    // 剑术院 5 件 (BACKLOG 137): the cut back, at the same charge (logic/draw.ts backPress repeats the release's cut)
+    if (mine && backOf(k)) { parts.push({ part: T.parts.back, mult: cm[0].mult, n: cm[0].n, dmg: lo }); push(fill(T.ranged, { 部分: T.parts.back, 倍率: cm.map((c) => num(c.mult * 100, 1)), 数字: [lo, hi] })); }
   }
   // 血星 (BACKLOG 114): the 血光 from the cheapest payment to the dearest one of the 通用 or this branch's skills makes in the
   // state (bloodStar.lightMult, the fight's function)
@@ -272,6 +277,8 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
     push(fill(T.fieldGuard, { 个数: fld.guardVolley }));
     const sw = fld.swords; if (sw.great.heavy) push(T.fieldGreat); if (sw.tachi.critStatus) push(T.fieldTachi);
     if (sw.light.pct) push(fill(T.fieldLight, { 百分比: num(sw.light.pct * 100, 1) }));
+    // 白冠 2 件 (BACKLOG 137, docs/STORY.md M5 技能信息): 换剑 has no cooldown, its swords come at most every `swapGap` s
+    if (mine && crownFast() && fld.swapGap) push(fill(T.fieldSwapGap, { 秒: num(fld.swapGap, 1) }));
   }
   // 神器 and 史诗 (BACKLOG 128, docs/STORY.md 技能信息（M5 新增）): the set or 史诗 that changes it, last of its effects
   if (mine) for (const l of gearSkillLines(k)) push(l);

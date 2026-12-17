@@ -15,11 +15,13 @@ import { inert, VW } from './consts';
 import { game, W, sfx } from './state';
 import { hitTarget } from './combat';
 import { mergedFrom } from './numMerge';
+import { extraHit } from './extraHit';
 import { awakeNow, awakeTally, recordReact } from './awake';
 import { skillSpec } from './branch';
 import { heroWeapon } from './saint';
 import { wheelWeapon } from './wheel';
 import { statusOf } from './status';
+import { crownFast } from './saintGear';
 import type { HitSpec, SkillKey, SkillSpec, WeaponId } from './data';
 import type { Attacker, Hero, Mon } from './types';
 
@@ -38,17 +40,18 @@ export function fieldNow(): Field | null { const a = awakeNow(); return a ? skil
  * A sword (or a bundle of `n`) in flight: `left` of `time` s before it strikes `m`; from where (`fx`, `fz`: the hero's
  * ring, or the top of the screen for 万剑齐发), the weapon, the 觉醒技's key and the cast its damage counts under.
  */
-export interface Fly { m: Mon; w: WeaponId; n: number; left: number; time: number; fx: number; fy: number; fz: number; k: SkillKey; cast: number; volley: boolean; long?: boolean }
+/** `f`: the sword table it strikes by when `k` is no 觉醒技 (剑匣's swords, BACKLOG 137). */
+export interface Fly { m: Mon; w: WeaponId; n: number; left: number; time: number; fx: number; fy: number; fz: number; k: string; cast: number; volley: boolean; long?: boolean; f?: Field }
 const Q: Fly[] = [];
 /** 万剑齐发 under way: the hero move it came from, how many, sent so far, seconds in, how often each enemy was aimed at. */
 const V = { cast: -1, on: false, k: '' as SkillKey, n: 0, sent: 0, t: 0, aimed: new Map<Mon, number>() };
 /** What render/swordField.ts draws: where swords struck (game time), when 万剑齐发 began. */
-const look = { stabs: [] as { x: number; y: number; z: number; w: WeaponId; n: number; at: number }[], volleyAt: -Infinity };
+const look = { stabs: [] as { x: number; y: number; z: number; w: WeaponId; n: number; at: number }[], volleyAt: -Infinity, swapAt: -Infinity };
 
 /** A new run, the 修炼场's 一键复位, a branch change: nothing in flight, no 万剑齐发. */
 export function resetField(): void {
   Q.length = 0; Object.assign(V, { cast: -1, on: false, n: 0, sent: 0, t: 0, aimed: new Map() });
-  look.stabs.length = 0; look.volleyAt = -Infinity;
+  look.stabs.length = 0; look.volleyAt = -Infinity; look.swapAt = -Infinity;
 }
 
 /** Enemies a sword can strike: living, fighting, not a prop, not invincible (the trial post too). */
@@ -68,12 +71,21 @@ function weaponOf(h: Hero, key: string): WeaponId {
   return turn ?? heroWeapon() ?? 'great';
 }
 
-/** Sends one sword of weapon `w` at `m` from the hero's ring: counted in the store and stats().awake.swords. */
-function send(h: Hero, m: Mon, w: WeaponId, f: Field, k: SkillKey, long = false): void {
-  const a = awakeNow(); if (a) a.store++;
-  awakeTally().swords++;
+/** Sends one sword of weapon `w` at `m` from the hero's ring: counted in the store and stats().awake.swords (`own`: 剑匣's, under its name). */
+function send(h: Hero, m: Mon, w: WeaponId, f: Field, k: string, long = false, own = false): void {
+  const a = awakeNow(); if (a && fieldNow()) { a.store++; awakeTally().swords++; }
   const ang = rnd(0, Math.PI * 2);
-  Q.push({ m, w, n: 1, left: f.delay, time: f.delay, fx: h.x + Math.cos(ang) * 25, fy: h.y + Math.sin(ang) * 8, fz: h.z + rnd(18, 40), k, cast: h.cast, volley: false, ...(long ? { long } : {}) });
+  Q.push({ m, w, n: 1, left: f.delay, time: f.delay, fx: h.x + Math.cos(ang) * 25, fy: h.y + Math.sin(ang) * 8, fz: h.z + rnd(18, 40), k, cast: h.cast, volley: false, ...(long ? { long } : {}), ...(own ? { f } : {}) });
+}
+/** 剑域's sword table (in its state or not: 剑匣's swords strike by it). */
+const anyField = (): Field | null => fieldNow() ?? Object.values(W.D.skills).find((s) => s.awaken?.field)?.awaken?.field ?? null;
+/**
+ * 剑匣 (BACKLOG 137): `n` swords of weapon `w` at `m`, their damage under `key` (跟出来的: no swords follow them); in 剑域
+ * they count in its store (万剑齐发 sends them again).
+ */
+export function caseSwords(h: Hero, m: Mon, w: WeaponId, n: number, key: string): void {
+  const f = anyField(); if (!f || !struckable(m)) return;
+  for (let i = 0; i < n; i++) send(h, m, w, f, key, false, true);
 }
 
 /**
@@ -92,6 +104,9 @@ const nearestAll = (h: Hero): Mon[] => W.ents.filter((m) => struckable(m) && onS
 export function fieldSwap(h: Hero, w: WeaponId): void {
   const f = fieldNow(), a = awakeNow(); if (!f || !a) return;
   const ms = nearestAll(h); if (!ms.length) return;
+  // with 白冠 2 件 (换剑 free of cooldown) at most once every `swapGap` s (BACKLOG 137; DECISIONS 2026-12-17)
+  if (crownFast() && game.atime - look.swapAt < f.swapGap - 1e-9) return;
+  look.swapAt = game.atime;
   for (let i = 0; i < f.swapVolley; i++) send(h, ms[i % ms.length], w, f, a.key);
   recordReact('swap');
 }
@@ -113,7 +128,9 @@ function strike(h: Hero, q: Fly, f: Field): number {
   // the white flash at most once every `FLASH_GAP` s per enemy from swords, or it stays a white cut-out (playtest 116)
   const f0 = q.m.flash, again = game.atime - (lastFlash.get(q.m) ?? -Infinity) < FLASH_GAP;
   // 合并的数字 (BACKLOG 126): the swords' direct damage on one enemy shows as one number with "×{次数}"
-  mergedFrom(SRC, () => { for (let i = 0; i < q.n; i++) if (struckable(q.m) && hitTarget(h, q.m, spec, h.x, q.k, q.cast)) hit++; });
+  // 剑匣's (BACKLOG 137) are 跟出来的: counted and merged under its name
+  if (q.f) { if (struckable(q.m) && extraHit(q.m, spec, h.x, q.k)) hit++; }
+  else mergedFrom(SRC, () => { for (let i = 0; i < q.n; i++) if (struckable(q.m) && hitTarget(h, q.m, spec, h.x, q.k, q.cast)) hit++; });
   if (hit) { if (again) q.m.flash = f0; else lastFlash.set(q.m, game.atime); }
   // a bundle's 百分比掉血 numbers become one too
   if (before) {
@@ -168,7 +185,7 @@ export function fieldTick(dt: number): void {
   for (const q of Q.slice()) {
     q.left -= dt; if (q.left > 1e-9) continue;
     Q.splice(Q.indexOf(q), 1);
-    const f = skillSpec(q.k)?.awaken?.field;
+    const f = q.f ?? skillSpec(q.k)?.awaken?.field;
     if (f && !h.dead && strike(h, q, f)) sfx('hit');
   }
   while (look.stabs.length && game.atime - look.stabs[0].at > 0.35) look.stabs.shift();

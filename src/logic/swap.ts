@@ -9,6 +9,7 @@ import { skillCd } from './sets';
 import { recordUse, branchTally } from './stats';
 import { heroWeapon, saintCast, setWeapon, weaponSpec } from './saint';
 import { fieldSwap } from './swordField';
+import { gearSwap } from './saintGear';
 import { WEAPONS, type WeaponId } from './data';
 import type { Hero } from './types';
 
@@ -61,8 +62,8 @@ export function openSwap(h: Hero): void {
 /** Weapon `id` picked on the open panel: it goes in hand (true), or the panel just shuts (same weapon, or not open). */
 export function pickWeapon(id: WeaponId): boolean {
   const h = W.hero, sk = skillSpec('swap'); if (!P.open || !h || !sk) return false;
-  shut(); if (id === heroWeapon()) return false;
-  setWeapon(id); P.at = game.atime; h.cds.swap = skillCd('swap', sk.cd);
+  shut(); const from = heroWeapon(); if (id === from) return false;
+  setWeapon(id); gearSwap(from, id); P.at = game.atime; h.cds.swap = skillCd('swap', sk.cd); // 白冠, 剑匣 (BACKLOG 137): the next move, the weapon put away
   saintCast(h, 'swap'); recordUse('swap'); branchTally.swaps++; sfx('swing');
   fieldSwap(h, id); // 剑域 (BACKLOG 116): swords of the new weapon
   return true;
