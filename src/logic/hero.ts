@@ -41,6 +41,7 @@ import { guardBreaks, guardStep, guardTick, startGuard } from './guard';
 import { awakeOpen, awakePress } from './awake';
 import { fanWaves } from './setForms';
 import { afterMove, followPress, setFxOf, setMove, setMoveStep, slamLanded } from './setMoves';
+import { epicCast } from './epics';
 
 /** `follow`: a move a set added after the skill's own (BACKLOG 131): not another use of the skill. */
 export function startMove(e: Hero, d: MoveSpec | undefined, key: string, follow = false): void {
@@ -51,7 +52,7 @@ export function startMove(e: Hero, d: MoveSpec | undefined, key: string, follow 
   // in from a walk is the plain one (as a jump's), so at +1000 % a skill does not slide past the enemy in front (BACKLOG 100)
   if (e === W.hero && e.z <= 0) { const k = walkK(heroSpeeds()); e.vx /= k; e.vy /= k; }
   e.state = 'move'; e.move = d; e.mkey = key; e.mt = 0; e.hitDone = new Set(); e.multiT = 0; e.slammed = false; e.waved = false; e.cast++; e.once.clear();
-  if (e === W.hero && !follow) { recordUse(key); hooks.moveStarted(key); }
+  if (e === W.hero && !follow) { recordUse(key); hooks.moveStarted(key); epicCast(key); } // a cast that 收招s (BACKLOG 133)
   if (d.hop) e.vz = d.hop;
 }
 export function endMove(e: Hero): void { e.move = null; e.mkey = null; e.st = 0; if (e.z > 0) { e.state = 'jump'; e.airAtk = true; e.jvx = e.vx; e.jvy = 0; } else e.state = 'idle'; }
@@ -78,7 +79,7 @@ function trySkill(h: Hero, k: SkillKey): boolean {
   if (sk.guard) { if (h.z > 0) return false; if (h.state === 'move') endMove(h); startGuard(h); trainCast(k); skillCast(k); return true; }
   h.cds[k] = skillCd(k, sk.cd); trainCast(k); // the master tried says why they came (SPEC M3.6 5.)
   // 拔刀术 (BACKLOG 87): held, it charges first; logic/draw.ts lets it go as a move
-  if (isCharge(k)) { startCharge(h, k); saintCast(h, k); sfx('skill'); return true; }
+  if (isCharge(k)) { startCharge(h, k); epicCast(k, true); saintCast(h, k); sfx('skill'); return true; }
   startMove(h, sk, k); saintCast(h, k); skillCast(k); sfx('skill');
   if (sk.awaken) { awakeOpen(k); starStore(paid); } // the state starts with the open move (BACKLOG 113); 血星's price goes into the star (BACKLOG 114)
   return true;

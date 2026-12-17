@@ -49,6 +49,7 @@ import { drawCommander } from './commander';
 import { drawSwordField } from './swordField';
 import { ringsNow } from '../logic/setMoves';
 import { drawSetFloor, drawSetForms } from './setForms';
+import { drawEpicFloor, drawEpicFx } from './epicFx';
 
 /** The hero's star white-gold (docs/ART.md 颜色). */
 const STAR_WG = '#ffe9b0';
@@ -121,6 +122,7 @@ function drawFloorFx(cam: number): void {
   // 巡夜者 5 件's stomp rings (BACKLOG 131, docs/ART.md): solid while they grow, a thick white-gold edge with a pale inner line
   for (const q of ringsNow()) { const x = q.x - cam; g.strokeStyle = STAR_WG; g.lineWidth = 4; g.beginPath(); g.ellipse(x, q.y, q.r, q.depth, 0, 0, Math.PI * 2); g.stroke(); g.strokeStyle = '#fffbe8'; g.lineWidth = 1; g.beginPath(); g.ellipse(x, q.y, Math.max(1, q.r - 4), Math.max(1, q.depth - 2), 0, 0, Math.PI * 2); g.stroke(); }
   drawSetFloor(cam); // 晨曦 5 件's closing ring, 黄铜 5 件's bursts (BACKLOG 132)
+  drawEpicFloor(cam); // 流星雨's ground flashes (BACKLOG 133)
   for (const p of W.parts) if (p.t === 'ringfx') { g.globalAlpha = clamp(p.life / p.max, 0, 1); g.strokeStyle = p.col; g.lineWidth = 2; g.beginPath(); g.ellipse(p.x - cam, p.y, p.r, p.r * 0.32, 0, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1; }
 }
 function drawPart(p: Part, cam: number): void {
@@ -185,6 +187,7 @@ export function render(): void {
   drawCommander(cam); // 统领降临 (BACKLOG 115): 亡骑统领沃伦, his swings, the 魂爆's flash, 全军冲锋
   drawSwordField(cam); // 剑域 (BACKLOG 116): the ring, flying swords, 万剑齐发
   drawSetForms(cam); // 晨曦 5 件's pillar, 黄铜 5 件's cog shards (BACKLOG 132)
+  drawEpicFx(cam); // 流星雨's swords, 回旋's blades (BACKLOG 133)
   drawBars(cam); drawShells(cam); drawFallingHands(cam); // 时针 (BACKLOG 109)
   for (const p of W.parts) if (p.t === 'pillar') drawPillar(p, cam); else if (p.t !== 'ringfx' && p.t !== 'crack') drawPart(p, cam);
   drawCore(cam);
