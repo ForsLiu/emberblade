@@ -4,6 +4,7 @@
 // buff's HUD icon.
 import { CIRCLE_COL, circleHud, circles, type Circle, type CircleKind } from '../logic/rune';
 import { possessBuff, tookNow } from '../logic/possess';
+import { tombStacks } from '../logic/runeSets';
 import { W, game, save } from '../logic/state';
 import { clamp } from '../logic/util';
 import type { PillarFx } from '../logic/types';
@@ -83,24 +84,30 @@ export function drawCircleHud(x0: number, y0: number): { more: number; x: number
  */
 export function drawTake(cam: number): void {
   const a = tookNow(), h = W.hero, RUN = 0.3, ROUND = 0.4; if (!h || a.age < 0 || a.age > RUN + ROUND) return;
-  const col = CIRCLE_COL[a.kind];
-  if (a.age < RUN) {
-    const k = a.age / RUN, e = k * k, x = a.x + (h.x - a.x) * e - cam, y = a.y + (h.y - a.y) * e, r = 10 * (1 - k) + 3;
-    g.globalAlpha = 0.35; g.fillStyle = col; ellipse(x, y, r * 1.6, r * 0.6); g.fill();
-    g.globalAlpha = 0.9; ellipse(x, y - 2, r * 0.6, r * 0.5); g.fill();
-  } else {
+  // 剑冢 3 件 (BACKLOG 136, docs/ART.md): no possession look (the soul fire goes onto the sword instead)
+  if (a.all.length && tombStacks() > 0 && !possessBuff()) { if (a.age < RUN) for (const c of a.all) ball(c, h.x, h.y, a.age / RUN, cam); g.globalAlpha = 1; return; }
+  // 守墓人 5 件: every circle runs in at once (a ball each)
+  if (a.age < RUN) for (const c of a.all) ball(c, h.x, h.y, a.age / RUN, cam);
+  else {
     const k = (a.age - RUN) / ROUND, ang = k * Math.PI * 2, x = h.x - cam + Math.cos(ang) * 16 * (1 - k * 0.5), y = h.y + 2 + Math.sin(ang) * 4 - 10 * k;
     g.globalAlpha = 1 - k * 0.6; face(x, y, game.atime);
   }
   g.globalAlpha = 1;
+}
+/** A taken circle shrunk to a ball of light, `k` (0–1) of the way along the floor to the hero's feet at (`hx`, `hy`). */
+function ball(c: { x: number; y: number; kind: CircleKind }, hx: number, hy: number, k: number, cam: number): void {
+  const e = k * k, x = c.x + (hx - c.x) * e - cam, y = c.y + (hy - c.y) * e, r = 10 * (1 - k) + 3;
+  g.fillStyle = CIRCLE_COL[c.kind];
+  g.globalAlpha = 0.35; ellipse(x, y, r * 1.6, r * 0.6); g.fill();
+  g.globalAlpha = 0.9; ellipse(x, y - 2, r * 0.6, r * 0.5); g.fill();
 }
 
 /**
  * The HUD icon for 降灵 (docs/ART.md 主角身上的增益): a 7×7 see-through small ghost face in the kind's colour with its
  * sign (a snowflake, a flame, bubbles), night-blue edge, centred at (`x0`, `y0`); returns the whole seconds left, or null when off.
  */
-export function drawPossessHud(x0: number, y0: number): number | null {
-  const b = possessBuff(); if (!b) return null;
+export function drawPossessHud(x0: number, y0: number, b: { kind: CircleKind; left: number } | null = possessBuff()): number | null {
+  if (!b) return null;
   const x = x0 * S, y = y0 * S, u = S, col = CIRCLE_COL[b.kind], NIGHT = '#141a33';
   cx.globalAlpha = 0.8; cx.beginPath(); cx.arc(x, y - 0.8 * u, 3 * u, Math.PI, 0); cx.lineTo(x + 3 * u, y + 2.4 * u);
   for (let i = 0; i < 3; i++) cx.lineTo(x + (2 - i * 2) * u, y + (i % 2 ? 3.4 : 2.4) * u);

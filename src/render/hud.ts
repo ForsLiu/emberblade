@@ -24,6 +24,8 @@ import { drawChainHud } from './saint';
 import { heroWeapon, weaponSpec } from '../logic/saint';
 import { drawBuffHud, drawFrenzyHud } from './blood';
 import { frenzyStacks } from '../logic/frenzy';
+import { possessBuffs } from '../logic/possess';
+import { drawTombHud } from './runeGear';
 import { awakeCell, drawAwakeHud } from './awake';
 import { cdText } from '../logic/skillKey';
 import { hpCost, mpCost } from '../logic/blood';
@@ -59,13 +61,17 @@ export function drawHUD(): void {
   // the 觉醒 icon leftmost, a size bigger (BACKLOG 113)
   const aw = drawAwakeHud(bx + 1, 34);
   if (aw !== null) { const txt = String(aw); bx += 1; T(txt, bx + 6, 34.5, 5, '#efe6d8', 'left', 800); bx += 11 + cx.measureText(txt).width / S + 3; }
-  for (const icon of [drawFrenzyHud, drawBuffHud, drawPossessHud]) {
+  // 守墓人 5 件 (BACKLOG 136): one 降灵 icon a kind on
+  const icons: ((x: number, y: number) => number | null)[] = [drawFrenzyHud, drawBuffHud, ...possessBuffs().map((b) => (x: number, y: number) => drawPossessHud(x, y, b))];
+  for (const icon of icons) {
     const bs = icon(bx, 34); if (bs === null) continue;
     // 血誓部 3 件 (BACKLOG 135, docs/ART.md): 暴走's layers in small blood-red "×N" right of the maw, the seconds after it
     const n = icon === drawFrenzyHud ? frenzyStacks() : 0;
     if (n > 1) { const lt = fmt(TXT.hudCount, { count: n }); T(lt, bx + 5, 34.5, 4.5, '#e04a52', 'left', 800); bx += cx.measureText(lt).width / S + 1; }
     const txt = String(bs); T(txt, bx + 5, 34.5, 5, '#efe6d8', 'left', 800); bx += 9 + cx.measureText(txt).width / S + 3;
   }
+  // 剑冢 3 件 (BACKLOG 136, docs/ART.md): a soul flame with its stacks in small ghost-blue "×N" (no seconds: they wait for a sword skill)
+  const tn = drawTombHud(bx, 34); if (tn !== null) T(fmt(TXT.hudCount, { count: tn }), bx + 5, 34.5, 5, '#bcd7ff', 'left', 800);
   const eq = curEquip();
   T(fmt(TXT.hudGold, { gold: save.gold }), 7, 34, 5.5, '#ffd23f', 'left', 800);
   T('+' + weaponLv() + ' ' + eq.name, 7, 42, 5.5, TIER_COL[eq.tier] || '#ffffff', 'left', 800);
