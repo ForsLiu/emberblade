@@ -8,6 +8,7 @@
 // 血星坠's burst.
 // BACKLOG 134 (SPEC M5): the 史诗 and sets' own hits (破绽's 重创, 雷鸣's bolt and the rest of epics.json and sets.json).
 // BACKLOG 135 (SPEC M5 验收): 暴走 stacked by 血誓部 3 件 (the layers one layer's time holds at this gear's cooldown cut).
+// BACKLOG 136: a sword skill with 剑冢 3 件's three stacks (守墓人 2 件's blast is in sets.json's multipliers).
 import { describe, it, expect, beforeEach } from 'vitest';
 import { clone, DEFAULT_DATA, SLOTS } from '../../src/logic/data';
 import { W, save, newSave } from '../../src/logic/state';
@@ -62,7 +63,9 @@ describe('damage numbers have at most 5 digits (SPEC M3.5 验收)', () => {
     // M5 (BACKLOG 134, SPEC M5 史诗总表 伤害 5 位数): every 史诗's and set's own hits — 破绽's 重创 (× 10), 雷鸣's bolt, the sets' rings and pillars
     const gearTop = Math.max(...mults(D.epics), ...mults(D.sets));
     expect(mults(D.epics)).toContain((D.epics.flaw as { mult: number }).mult); expect(mults(D.epics)).toContain((D.epics.thunder as { mult: number }).mult);
-    const top = Math.max(...mults(D.skills), ...mults(D.moves), ...mults(weapons), ...exec, ...drawFull, ...lights, fall.blast.mult, gearTop);
+    // 剑冢 3 件 (BACKLOG 136): a sword skill after three circles taken (one of each kind: 守墓人 5 件's "一口气吸光") × (1 + next × 3)
+    const tomb = Math.max(...Object.values(D.skills).filter((k) => k.cat === 'sword').map((k) => Math.max(0, ...mults(k)))) * (1 + D.sets.swordTomb.bonus['3']!.next! * 3);
+    const top = Math.max(...mults(D.skills), ...mults(D.moves), ...mults(weapons), ...exec, ...drawFull, ...lights, fall.blast.mult, gearTop, tomb);
     expect(top).toBeGreaterThanOrEqual(4.2); // 裂空波; 裂骨斩 at almost no HP is its mult × 2
     const rage = Math.max(...(B.blood.core.rage as { dmg: number }[]).map((r) => r.dmg)) - 1;
     // standing in a 灵阵师 circle (every circle's inBuff, the biggest)
