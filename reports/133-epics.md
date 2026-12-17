@@ -1,7 +1,7 @@
 # BACKLOG 133 试玩报告：通用史诗（上）流星雨、回旋
 
 分支 `claude/133-epics-a`。试玩环境：修炼场（`./?dev&dojo`，Lv40，学会全部技能），三个分支（血刃、灵阵师、剑圣）各跑一遍。
-单元测试 `tests/unit/epics133.test.ts` 21 条全过；`tests/e2e/epics133.spec.ts` 电脑和手机竖屏两条全过，0 个控制台错误。
+单元测试 `tests/unit/epics133.test.ts` 22 条全过（审查后补了一条“每个技能”的循环测试）；`tests/e2e/epics133.spec.ts` 电脑和手机竖屏两条全过，0 个控制台错误。
 
 ## 结论：最严重的 3 个问题
 
@@ -138,3 +138,8 @@
 
 - 截图：`test-results/shots/d_133_rain.png`、`d_133_orbit.png`、`p_133_rain.png`、`p_133_orbit.png`（重新生成：`npx playwright test tests/e2e/epics133.spec.ts`）。
 - 对照数据用的临时脚本在会话草稿目录里，没有进仓库。
+
+## 处理（开发者补记）
+
+- 问题 2（剑雨画面太弱）：已改——斜度加大、拖尾加长加亮、剑尖一颗星、落地 10 颗星屑、地上的圈加粗并填色；重拍 `{d,p}_133_rain.png` 看过。
+- 问题 1、3（落点从 60 起、回旋击退把小怪推出圈）：是 SPEC 史诗总表的数，照 SPEC M5“11.”留给 138 调 `epics.json`，记在 `QUESTIONS.md` Q135 第 7 条。
