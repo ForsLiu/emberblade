@@ -12,6 +12,8 @@ import { aimSwap, sinceSwap } from './swap';
 import { aimDraw, chargeNow } from './draw';
 import { drawArt } from './blade';
 import { frenzyBuff } from './frenzy';
+import { grabReach } from './drain';
+import { setBonus } from './sets';
 import { castable, possessBuff } from './possess';
 import { tierOf } from './afflict';
 import { mpCost } from './blood';
@@ -33,7 +35,9 @@ function inFront(h: Hero, lo: number, hi: number, depth: number): Mon[] {
 }
 /** 夺血 is ready and an enemy is in grab reach in front (the walking bot also grabs a boss to sit out a swing, BACKLOG 88). */
 export function drainNear(h: Hero): boolean {
-  const r = bot('drain', 'reach'); return r !== undefined && ready(h, 'drain') && inFront(h, 0, r, skillSpec('drain')?.grab?.box[2] ?? 14).length > 0;
+  // 饿狼 (BACKLOG 135, SPEC M5 11.): its box is deeper, and the bot waits for `bot.crowd` enemies in it
+  const r = bot('drain', 'reach'), g = grabReach('drain'), crowd = g.n > 1 ? W.D.epics.hungryWolf?.bot.crowd ?? 1 : 1;
+  return r !== undefined && ready(h, 'drain') && inFront(h, 0, r, (skillSpec('drain')?.grab?.box[2] ?? 14) * g.depth).length >= crowd;
 }
 /** Skill `k`'s bot number `f` (data/skills.json `bot`), or undefined. */
 const bot = (k: SkillKey, f: string): number | undefined => skillSpec(k)?.bot?.[f];
@@ -62,8 +66,11 @@ export function branchPick(h: Hero): SkillKey | null {
     const star = !!awakeNow()?.key && awakeNow()!.key === awakeKey();
     // 暴走 (BACKLOG 90) while HP is high, in a boss room or with a crowd around (ahead or behind)
     const fa = bot('frenzy', 'above'), fr = bot('frenzy', 'range') ?? 0;
+    const around = W.ents.filter((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind) && Math.abs(e.x - h.x) <= fr && Math.abs(e.y - h.y) <= (skillSpec('frenzy')?.pull?.depth ?? 0));
+    // 血誓部 2 件 (BACKLOG 135, SPEC M5 11.): in 暴走, again as soon as it is ready with `bot.crowd` around (whatever the HP)
+    const again = (setBonus('bloodOath').bot as { crowd: number } | undefined)?.crowd;
+    if (again !== undefined && frenzyBuff() && ready(h, 'frenzy') && around.length >= again) return 'frenzy';
     if (fa !== undefined && f > fa && ready(h, 'frenzy')) {
-      const around = W.ents.filter((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind) && Math.abs(e.x - h.x) <= fr && Math.abs(e.y - h.y) <= (skillSpec('frenzy')?.pull?.depth ?? 0));
       if (W.ents.some((e) => e.kind === 'boss' && !e.dead) || around.length >= ((star ? skillSpec(awakeKey()!)?.bot?.frenzyCrowd : undefined) ?? bot('frenzy', 'crowd') ?? Infinity)) return 'frenzy';
     }
     // 鲜血链接 (BACKLOG 94, 修炼场 only): in 暴走, with a boss or an elite in front within reach

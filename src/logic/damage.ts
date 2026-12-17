@@ -13,7 +13,7 @@ import { runeUp } from './rune';
 import { chainUp } from './saint';
 import { takesPassives } from './branch';
 import { drainStrUp } from './drain';
-import { frenzyDef, frenzyUp } from './frenzy';
+import { frenzyDef, frenzyUp, linkDefCut } from './frenzy';
 import { possessTaken } from './possess';
 import { bossOf } from './rooms';
 import { monHit } from './level';
@@ -55,7 +55,7 @@ export const heroMain = (type: 'phys' | 'mag' = 'phys'): number => { const s = h
 /** A target's physical or magic defense: the hero's from heroStats(); a monster's from its level (BACKLOG 64; 0 when unset). */
 const defOf = (t: { kind?: string; pdef?: number; mdef?: number }, mag: boolean): number => {
   if (t.kind === 'hero') { const s = heroStats(); return (mag ? s.mdef : s.pdef) * (1 - frenzyDef()); } // 暴走 lowers it (BACKLOG 90)
-  return (mag ? t.mdef : t.pdef) ?? 0;
+  return ((mag ? t.mdef : t.pdef) ?? 0) * (1 - linkDefCut(t)); // 血誓部 5 件 (BACKLOG 135): a tied enemy's goes down with the hero's
 };
 
 /** The hero's "deal more" sum against `t` with move `key`. */

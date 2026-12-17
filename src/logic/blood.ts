@@ -9,6 +9,7 @@ import { branchTally } from './stats';
 import { payCostAll } from './ways';
 import { starLight, starNoLeech, starNow } from './bloodStar';
 import { awakeTally } from './awake';
+import { drinkerHeal, resetDrinker } from './drinker';
 import type { MeleeHit } from './data';
 import type { Hero, Mon } from './types';
 
@@ -40,8 +41,12 @@ export function lowHpOf(s: { lowHp?: number } | undefined, h: Hero | null = W.he
   return s?.lowHp && h ? 1 + s.lowHp * Math.max(0, 1 - h.hp / h.maxHp) : 1;
 }
 
-/** Heals the hero by `v` (never past max HP); counts it and pops a number when it is at least 1 (饮血, 夺血's mouthfuls). */
-export function healHero(h: Hero, v: number): void {
+/**
+ * Heals the hero by `v` (never past max HP); counts it and pops a number when it is at least 1 (饮血, 夺血's mouthfuls).
+ * `hit`: HP a hit brought back (every caller but 狼牙's sip; potions and a level up never come here): 饮血者 counts it.
+ */
+export function healHero(h: Hero, v: number, hit = true): void {
+  if (hit && v > 0) drinkerHeal(h); // 饮血者 (BACKLOG 135): every third one bursts
   const got = Math.min(v, h.maxHp - h.hp); if (got <= 0) return;
   h.hp += got; branchTally.healed += got;
   if (got >= 1) addNum(h, '+' + Math.round(got), 'heal');
@@ -86,7 +91,7 @@ export const bloodFlare = (): boolean => game.atime < flare.until;
 /** 饮血 so far in one cast: the cast number and what it healed (one cast heals at most `leechCap` of max HP). */
 const leech = { cast: -1, got: 0 };
 /** A new run (logic/flow.ts resetRun) starts the 饮血 and 血祭 bookkeeping over (hero move numbers restart at 0). */
-export function resetBlood(): void { leech.cast = -1; leech.got = 0; flare.until = -1; }
+export function resetBlood(): void { leech.cast = -1; leech.got = 0; flare.until = -1; resetDrinker(); } // 饮血者's count too (BACKLOG 135)
 
 /** 饮血's share and cap multiplier now: 血星's `leechMul` in its state, else 1 (the fight and the skill info). */
 export const leechMul = (): number => starNow()?.leechMul ?? 1;

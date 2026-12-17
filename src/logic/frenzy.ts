@@ -17,6 +17,8 @@ import { tierOf } from './afflict';
 import { payCost } from './ways';
 import { shake } from './fx';
 import { branchTally } from './stats';
+import { setBonus } from './sets';
+import { linkedAll } from './bloodLink';
 import type { SkillKey, SkillSpec } from './data';
 import type { Hero, Mon } from './types';
 
@@ -32,14 +34,26 @@ export function frenzyOf(s: Pick<SkillSpec, 'buff'> | undefined, fai = heroStats
   return { time: faithTime(b.time, fai), dmg: (b.dmg ?? 0) * p, aspd: (b.aspd ?? 0) * p, cspd: (b.cspd ?? 0) * p, ms: (b.ms ?? 0) * p, def: b.def ?? 0, drain: b.drain, tick: b.tick! }; // the schema wants `tick` with `drain`
 }
 
-/** The buff on now: what it gives, seconds left, time since the last drain tick; `cast`: the hero move whose roar has gone off. */
-const F = { on: null as FrenzyBuff | null, left: 0, acc: 0, cast: -1, k: '' as SkillKey };
+/**
+ * The buff on now: what one layer gives, the layers' seconds left (血誓部 3 件 stacks them, BACKLOG 135; else one), time
+ * since the last drain tick; `cast`: the hero move whose roar has gone off.
+ */
+const F = { on: null as FrenzyBuff | null, layers: [] as number[], acc: 0, cast: -1, k: '' as SkillKey };
 
 /** Enemies being dragged in: from where to where, seconds so far and how long the slide takes. */
 const slides: { m: Mon; from: number; to: number; t: number; dur: number }[] = [];
 
 /** A new run, the 修炼场's 一键复位, a branch change, walking away from 乌尔夫 in the 训练场: no buff, nobody dragged. */
-export function resetFrenzy(): void { Object.assign(F, { on: null, left: 0, acc: 0, cast: -1, k: '' }); slides.length = 0; }
+export function resetFrenzy(): void { Object.assign(F, { on: null, layers: [], acc: 0, cast: -1, k: '' }); slides.length = 0; }
+
+/** 血誓部 (BACKLOG 135, data/sets.json `bloodOath`): 3 件's stacking (`per` more effect per extra layer, each layer `life` × as long), or null. */
+const stackOf = (): { per: number; life: number } | null => (setBonus('bloodOath').stack as { per: number; life: number } | undefined) ?? null;
+/** The layers on now (0: off). */
+export const frenzyStacks = (): number => (F.on ? F.layers.length : 0);
+/** What the layers multiply 暴走's gains, drain and defense cut by: 1 + per × (layers − 1) (1 without 血誓部 3 件). */
+export const stackK = (n = frenzyStacks()): number => 1 + (stackOf()?.per ?? 0) * Math.max(0, n - 1);
+/** One layer's time for a buff of `time` s: × `life` with 血誓部 3 件 (the skill info reads it too). */
+export const layerTime = (time: number): number => time * (stackOf()?.life ?? 1);
 
 /** Each frame: the dragged enemies slide on toward where the roar pulls them (eased out), held in place while they do. */
 function slideStep(dt: number): void {
@@ -51,7 +65,13 @@ function slideStep(dt: number): void {
   }
 }
 
-const live = (): FrenzyBuff | null => (F.left > 0 ? F.on : null);
+/** The buff on now with its layers counted in (null when off). */
+function live(): FrenzyBuff | null {
+  const f = F.on; if (!f || !F.layers.length) return null;
+  const k = stackK(); return k === 1 ? f : { ...f, dmg: f.dmg * k, aspd: f.aspd * k, cspd: f.cspd * k, ms: f.ms * k, def: f.def * k, drain: f.drain * k };
+}
+/** Seconds until 暴走 ends: the longest layer's. */
+const leftNow = (): number => Math.max(0, ...F.layers);
 /** 暴走's "deal more" (added to 血怒's and the others', damage.heroUp). */
 export const frenzyUp = (): number => live()?.dmg ?? 0;
 /** 暴走's three speeds (added in pace.heroSpeeds). */
@@ -59,7 +79,15 @@ export const frenzySpd = (): { aspd: number; cspd: number; ms: number } => { con
 /** The share of the hero's defense 暴走 takes off (damage.defOf). */
 export const frenzyDef = (): number => live()?.def ?? 0;
 /** The buff for state(), the HUD and the stats: seconds left and what it gives (null when off). */
-export const frenzyBuff = (): (FrenzyBuff & { left: number }) | null => { const f = live(); return f ? { ...f, left: F.left } : null; };
+export const frenzyBuff = (): (FrenzyBuff & { left: number; n: number }) | null => { const f = live(); return f ? { ...f, left: leftNow(), n: F.layers.length } : null; };
+/**
+ * 血誓部 5 件 (BACKLOG 135): the share of enemy `m`'s defense 暴走 takes off while 鲜血链接 ties it: as much as the hero's
+ * own cut now (layers counted), at most all of it; 0 without the set, out of 暴走 or untied. damage.defOf reads it.
+ */
+export function linkDefCut(m: object): number {
+  const d = frenzyDef(); if (!d || !setBonus('bloodOath').linkDef) return 0;
+  return linkedAll().includes(m as Mon) ? Math.min(1, d) : 0;
+}
 
 /** HP one drain tick takes at the hero's max HP now. */
 export const frenzyTickHp = (h: Hero, f: Pick<FrenzyBuff, 'drain'>): number => h.maxHp * f.drain;
@@ -92,7 +120,10 @@ export function frenzyMove(h: Hero, t: number): void {
     for (let i = 0; i < 3; i++) W.parts.push({ t: 'ember', x: m.x + rnd(-4, 4), y: m.y, z: m.z + rnd(6, 20), vx: -Math.sign(step || m.x - h.x) * rnd(20, 50), vz: rnd(-5, 10), life: 0.3, max: 0.3, size: 2, col: BLOOD });
   }
   const b = frenzyOf(s); if (!b) return;
-  F.on = b; F.left = b.time; F.acc = 0; roar.at = game.atime; roar.x = h.x; roar.y = h.y; roar.r = p.range * big;
+  // 暴走 already on: with 血誓部 3 件 one more layer, each on its own time; else the time starts over (血誓部 2 件 alone, BACKLOG 135)
+  const t0 = layerTime(b.time), more = !!live() && !!stackOf();
+  if (!live()) F.acc = 0;
+  F.on = b; F.layers = more ? [...F.layers, t0] : [t0]; roar.at = game.atime; roar.x = h.x; roar.y = h.y; roar.r = p.range * big;
   shake(3); sfx('heavy');
 }
 
@@ -107,13 +138,18 @@ export const roarNow = (): { age: number; x: number; y: number; r: number } => (
 export function frenzyTick(h: Hero, dt: number): void {
   if (slides.length) slideStep(dt);
   const f = live(); if (!f) return;
-  const t = Math.min(dt, F.left); F.left -= dt; branchTally.frenzyT += t; F.acc += t;
+  const t = Math.min(dt, leftNow()); branchTally.frenzyT += t; F.acc += t;
+  F.layers = F.layers.map((v) => v - dt);
   while (F.acc >= f.tick - 1e-9) {
     F.acc -= f.tick;
     if (h.dead || game.train) continue;
     const paid = payCost(h, frenzyTickHp(h, f)); branchTally.hpSpent += paid;
     if (paid > 0) W.parts.push({ t: 'ember', x: h.x + rnd(-5, 5), y: h.y, z: rnd(18, 30), vx: rnd(-8, 8), vz: rnd(-30, -10), life: 0.5, max: 0.5, size: 2, col: BLOOD });
   }
-  if (F.left <= 0) { F.on = null; F.left = 0; return; }
-  if (!h.dead && fxRandom() < 10 * dt) W.parts.push({ t: 'smoke', x: h.x + rnd(-7, 7), y: h.y + rnd(-2, 2), z: rnd(10, 30), vx: rnd(-4, 4), vz: rnd(20, 34), life: 0.8, max: 0.8, size: 2, col: BLOOD });
+  F.layers = F.layers.filter((v) => v > 0); // a layer whose time is up falls off; the last one ends it
+  if (!F.layers.length) { F.on = null; return; }
+  // 血誓部 5 件 (docs/ART.md): the tied enemies whose defense goes down with the hero's steam a little too
+  for (const m of linkedAll()) if (linkDefCut(m) > 0 && fxRandom() < 5 * dt) W.parts.push({ t: 'smoke', x: m.x + rnd(-5, 5), y: m.y + rnd(-2, 2), z: m.z + rnd(8, m.h), vx: rnd(-4, 4), vz: rnd(18, 30), life: 0.7, max: 0.7, size: 2, col: BLOOD });
+  // thicker by a step for each layer (docs/ART.md 血誓部)
+  if (!h.dead && fxRandom() < 10 * F.layers.length * dt) W.parts.push({ t: 'smoke', x: h.x + rnd(-7, 7), y: h.y + rnd(-2, 2), z: rnd(10, 30), vx: rnd(-4, 4), vz: rnd(20, 34), life: 0.8, max: 0.8, size: 2, col: BLOOD });
 }

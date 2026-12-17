@@ -44,7 +44,7 @@ export function fixedHit(e: Mon, v: number, way: 'dot' | 'transfer' | 'direct', 
   return got;
 }
 /** 转嫁 (BACKLOG 68; M3.6's 鲜血链接 uses it): a fixed `v` straight off `e`, no defense, no crit, no "deal more". */
-export const transfer = (e: Mon, v: number, src: string): void => { fixedHit(e, fixedDmg(v), 'transfer', src, 'transfer'); };
+export const transfer = (e: Mon, v: number, src: string): number => fixedHit(e, fixedDmg(v), 'transfer', src, 'transfer'); // the HP taken (狼牙's sip heals that much, BACKLOG 135)
 
 /**
  * 百分比掉血 after a hit's direct damage (combat.hitTarget): `pct` of what `e` has left, capped on an elite or boss.
