@@ -7,6 +7,7 @@
 // BACKLOG 114 (SPEC M4 技能总表): 血星's 血光 at the dearest payment in the state (断头台's × 2 on a low target included) and
 // 血星坠's burst.
 // BACKLOG 134 (SPEC M5): the 史诗 and sets' own hits (破绽's 重创, 雷鸣's bolt and the rest of epics.json and sets.json).
+// BACKLOG 135 (SPEC M5 验收): 暴走 stacked by 血誓部 3 件 (the layers one layer's time holds at this gear's cooldown cut).
 import { describe, it, expect, beforeEach } from 'vitest';
 import { clone, DEFAULT_DATA, SLOTS } from '../../src/logic/data';
 import { W, save, newSave } from '../../src/logic/state';
@@ -74,7 +75,11 @@ describe('damage numbers have at most 5 digits (SPEC M3.5 验收)', () => {
       const s = heroStats({ lv: LV, cls: 'swordsman', branch, gear: g });
       const vuln = (D.status.poison.vuln ?? 0) * faithPower(s.fai); // break cuts defense (BACKLOG 86): the hit below is on 0 defense anyway
       // 暴走 (BACKLOG 90): its "deal more" adds to 血怒's (SPEC M3.6 7.), stronger with 信仰; 夺血's strength (BACKLOG 88)
-      const frenzy = frenzyOf(D.skills.frenzy, s.fai)!.dmg, str = 1 + buffOf(D.skills.drain, s.fai).str;
+      // 血誓部 3 件 (BACKLOG 135): as many layers as 2 件's cooldown, after this gear's cooldown cut, fits in one layer's time
+      const fz = frenzyOf(D.skills.frenzy, s.fai)!, oath = D.sets.bloodOath.bonus, st = oath['3']!.stack!;
+      const layers = 1 + Math.floor((fz.time * st.life) / (oath['2']!.cd! * (1 - s.cdr)));
+      expect(layers).toBeGreaterThanOrEqual(2);
+      const frenzy = fz.dmg * (1 + st.per * (layers - 1)), str = 1 + buffOf(D.skills.drain, s.fai).str;
       expect(frenzy).toBeGreaterThanOrEqual(D.skills.frenzy.buff!.dmg!); expect(D.skills.frenzy.buff!.dmg).toBeGreaterThan(0);
       const up = rage + circle + chain + vuln + frenzy;
       for (const [atk, main] of [[s.patk, s.str * str], [s.matk, s.int]]) {
