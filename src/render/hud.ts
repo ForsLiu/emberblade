@@ -23,6 +23,7 @@ import { castable } from '../logic/possess';
 import { drawChainHud } from './saint';
 import { heroWeapon, weaponSpec } from '../logic/saint';
 import { drawBuffHud, drawFrenzyHud } from './blood';
+import { frenzyStacks } from '../logic/frenzy';
 import { awakeCell, drawAwakeHud } from './awake';
 import { cdText } from '../logic/skillKey';
 import { hpCost, mpCost } from '../logic/blood';
@@ -60,6 +61,9 @@ export function drawHUD(): void {
   if (aw !== null) { const txt = String(aw); bx += 1; T(txt, bx + 6, 34.5, 5, '#efe6d8', 'left', 800); bx += 11 + cx.measureText(txt).width / S + 3; }
   for (const icon of [drawFrenzyHud, drawBuffHud, drawPossessHud]) {
     const bs = icon(bx, 34); if (bs === null) continue;
+    // 血誓部 3 件 (BACKLOG 135, docs/ART.md): 暴走's layers in small blood-red "×N" right of the maw, the seconds after it
+    const n = icon === drawFrenzyHud ? frenzyStacks() : 0;
+    if (n > 1) { const lt = fmt(TXT.hudCount, { count: n }); T(lt, bx + 5, 34.5, 4.5, '#e04a52', 'left', 800); bx += cx.measureText(lt).width / S + 1; }
     const txt = String(bs); T(txt, bx + 5, 34.5, 5, '#efe6d8', 'left', 800); bx += 9 + cx.measureText(txt).width / S + 3;
   }
   const eq = curEquip();

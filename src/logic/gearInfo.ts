@@ -4,6 +4,7 @@
 import { W, save } from './state';
 import { fill, TXT } from './text';
 import { heroStats } from './heroStats';
+import { frenzyOf } from './frenzy';
 import { epicNow, ownPiece, setCounts, setOn, tierOf } from './sets';
 import { SET_TIERS, type Equip } from './data';
 
@@ -24,7 +25,7 @@ export function setVars(id: string, c: number): Vars {
     case 'nightwatch.3': return { 百分比: pct(n(b.waveRange) - 1) };
     case 'ash.3': return { 百分比: pct(n(b.box) - 1) };
     case 'bloodOath.2': return { 秒: n(b.cd) };
-    case 'bloodOath.3': { const st = obj(b.stack); return { 百分比: pct(n(st.per)), 秒: r1((W.D.skills.frenzy?.buff?.time ?? 0) * n(st.life)) }; }
+    case 'bloodOath.3': { const st = obj(b.stack); return { 百分比: pct(n(st.per)), 秒: r1((frenzyOf(W.D.skills.frenzy)?.time ?? 0) * n(st.life)) }; } // one layer at 信仰 now (frenzy.layerTime)
     case 'wolfFang.2': return { 数字: Math.round(heroStats().hp * n(obj(b.sip).pct)) };
     case 'wolfFang.3': return { 个数: n(b.links), 百分比: pct(n(b.solo)) };
     case 'gravekeeper.3': return { 百分比: pct(n(b.size) - 1), 秒: n(b.life) };

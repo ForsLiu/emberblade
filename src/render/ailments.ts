@@ -3,7 +3,8 @@
 import { W, game } from '../logic/state';
 import { AILMENTS, slowLayers } from '../logic/afflict';
 import { isElite, statusOf } from '../logic/status';
-import { linked } from '../logic/bloodLink';
+import { linkedAll } from '../logic/bloodLink';
+import { linkDefCut } from '../logic/frenzy';
 import { marked } from '../logic/thunderFlaw';
 import { IVORY } from './thunderFx';
 import type { Ailment } from '../logic/data';
@@ -52,7 +53,7 @@ export function drawAilUnder(e: Mon, sx: number, sy: number): void {
 /** Over the sprite: ice block, chains, particles and the icon row. */
 export function drawAilOver(e: Mon, sx: number, sy: number): void {
   // 鲜血链接 (BACKLOG 94): a tied enemy shows its icon in the row even with no ailment
-  if (e.dead || (!e.fx && linked() !== e && !marked(e))) return;
+  if (e.dead || (!e.fx && !linkedAll().includes(e) && !marked(e))) return;
   const fx = e.fx ?? {};
   const w = e.w + 6, h = e.h + 4, t = game.atime;
   if (fx.freeze) {
@@ -101,9 +102,12 @@ function motes(e: Mon, sx: number, sy: number, t: number): void {
 }
 
 function icons(e: Mon, sx: number, sy: number): void {
-  const fx = e.fx ?? {}, max = W.D.status.icons, tied = linked() === e, mk = marked(e), extra = (tied ? 1 : 0) + (mk ? 1 : 0);
-  // the 鲜血链接 icon (BACKLOG 94) always shows while tied: it takes the last place in the row
+  const fx = e.fx ?? {}, max = W.D.status.icons, tied = linkedAll().includes(e), mk = marked(e);
+  // 血誓部 5 件 (BACKLOG 135, docs/ART.md): a tied enemy whose defense 暴走 cuts shows the broken shield too
+  const cut = tied && !fx.break && linkDefCut(e) > 0, extra = (tied ? 1 : 0) + (mk ? 1 : 0) + (cut ? 1 : 0);
+  // the 鲜血链接 icon (BACKLOG 94) always shows while tied: it takes the last place in the row (the shield the one before)
   const on: Icon[] = AILMENTS.filter((k) => fx[k]).sort((a, b) => (fx[b]!.time - fx[b]!.age) - (fx[a]!.time - fx[a]!.age)).slice(0, Math.max(0, max - extra));
+  if (cut) on.push('break');
   if (tied) on.push('link');
   if (mk) on.push('mark'); // 雷印 (BACKLOG 134) always shows while it lasts: it takes a place at the end of the row
   if (!on.length) return;

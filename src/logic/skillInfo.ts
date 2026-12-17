@@ -11,7 +11,7 @@ import { tickCount, tickDmg, type DotKind } from './afflict';
 import { faithPower, faithTime } from './damage';
 import { heroStats } from './heroStats';
 import { hpCost, hpCostOf, hpShare, healOf, lowHpOf, mpCost, starShare } from './blood';
-import { shareNow } from './bloodLink';
+import { linksOf, shareNow } from './bloodLink';
 import { lightMult, sipCount } from './bloodStar';
 import { moveSpan } from './status';
 import { heroSpeeds, realTime } from './pace';
@@ -23,7 +23,7 @@ import { otherBranchSkill, skillSpec } from './branch';
 import { PEOPLE } from './story';
 import { trialFree } from './train';
 import { buffOf, sipHeal, whiffCd } from './drain';
-import { frenzyOf } from './frenzy';
+import { frenzyOf, layerTime } from './frenzy';
 import { possessOf } from './possess';
 import { holdMax } from './draw';
 import { artWeapon, chargeOf, cutOf, drawArt, slashWaves, weaponPct } from './blade';
@@ -209,7 +209,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   if (s.detonate) push(T.detonate);
   if (s.panel) { push(T.swapSlow); push(T.swapChain); } // 换剑 (BACKLOG 92)
   // 鲜血链接 and 断头台 (BACKLOG 94): from the same data and functions the fight reads (logic/bloodLink.ts, logic/guillotine.ts)
-  if (data.link) { push(fill(T.linkShare, { 百分比: num((mine ? shareNow(data.link) : data.link.share) * 100, 1) })); push(fill(T.linkTime, { 秒: num(data.link.time, 1) })); }
+  if (data.link) { push(fill(T.linkShare, { 百分比: num((mine ? shareNow(data.link, linksOf()) : data.link.share) * 100, 1) })); push(fill(T.linkTime, { 秒: num(data.link.time, 1) })); }
   if (data.exec) push(fill(T.execMult, { 倍数: num(data.exec.mult) }));
   if (data.onKill) { push(fill(T.killHeal, { 数字: Math.round(killHealOf(data, h)) })); if (data.onKill.reset) push(T.killReset); }
   if (data.summon) { push(T.knightFocus); push(fill(T.knightTime, { 秒: num(data.summon.life, 1) })); } // 亡骑召唤 (BACKLOG 95)
@@ -235,7 +235,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   // 暴走 (BACKLOG 90): the buff at the hero's 信仰 now, from the same function the fight uses (logic/frenzy.ts)
   const fz = frenzyOf(data);
   if (fz) {
-    push(fill(T.frenzyDmg, { 秒: num(fz.time, 1), 百分比: num(fz.dmg * 100, 1) }));
+    push(fill(T.frenzyDmg, { 秒: num(mine ? layerTime(fz.time) : fz.time, 1), 百分比: num(fz.dmg * 100, 1) }));
     push(fill(T.frenzySpd, { 百分比: num(fz.aspd * 100, 1) }));
     push(fill(T.frenzyDrain, { 百分比: [num((fz.drain / fz.tick) * 100, 1), num(fz.def * 100, 1)] }));
     push(T.frenzyFloor);

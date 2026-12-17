@@ -3,7 +3,7 @@
 import { rageTier } from '../logic/blood';
 import { drainBuff, grabNow } from '../logic/drain';
 import { frenzyBuff, roarNow } from '../logic/frenzy';
-import { linked, linkMotes, linkSnap, MOTE_T } from '../logic/bloodLink';
+import { linkedAll, linkMotes, linkSnap, MOTE_T } from '../logic/bloodLink';
 import { skillSpec } from '../logic/branch';
 import { game } from '../logic/state';
 import { VH } from '../logic/consts';
@@ -65,13 +65,17 @@ export function drawDrain(cam: number): void {
     g.globalAlpha = 1;
   }
   const G = grabNow();
-  if (G) {
-    const m = G.m, mx = Math.round(m.x - cam), my = Math.round(m.y - m.z - (m.held ?? 0)), top = my - m.h * 0.6;
-    const hx = Math.round(h.x - cam + h.face * 3), hy = Math.round(h.y - h.z - 24), flare = game.atime - G.sipAt < 0.15;
+  // 饿狼 (BACKLOG 135, docs/ART.md): the hand splits into one for each enemy caught, their threads all running into the chest
+  for (const { m } of G?.ms ?? []) {
+    const mx = Math.round(m.x - cam), my = Math.round(m.y - m.z - (m.held ?? 0)), top = my - m.h * 0.6;
+    const hx = Math.round(h.x - cam + h.face * 3), hy = Math.round(h.y - h.z - 24), flare = game.atime - G!.sipAt < 0.15;
     // the hand: a palm and four fingers wrapped round the enemy's middle
-    g.globalAlpha = 0.55; g.fillStyle = BLOOD;
-    g.fillRect(mx - h.face * 8 - 3, top - 4, 6, 9);
-    for (let i = 0; i < 4; i++) g.fillRect(mx - h.face * 4 + h.face * i * 3 - 1, top - 6 + i, 2, 2);
+    // a bit bigger and brighter than one hand used to be, so three of them read apart (playtest 135)
+    g.globalAlpha = 0.8; g.fillStyle = BLOOD;
+    g.fillRect(mx - h.face * 9 - 4, top - 5, 8, 11);
+    g.fillStyle = '#e04a52'; g.fillRect(mx - h.face * 9 - 4, top - 5, 8, 2);
+    g.fillStyle = BLOOD;
+    for (let i = 0; i < 4; i++) g.fillRect(mx - h.face * 4 + h.face * i * 3 - 1, top - 7 + i, 2, 3);
     // the threads, brighter at a mouthful
     g.globalAlpha = flare ? 0.95 : 0.5; g.strokeStyle = flare ? '#e04a52' : BLOOD; g.lineWidth = 1;
     for (let i = -1; i <= 1; i++) {
@@ -142,16 +146,21 @@ const onLine = (x0: number, y0: number, x1: number, y1: number, sag: number, f: 
  * swaying; a blood-red mote runs along it at each 转嫁; when it snaps it breaks in the middle and the two halves fall.
  */
 export function drawLink(cam: number): void {
-  const h = W.hero, e = linked();
-  if (h && e && !h.dead) {
+  const h = W.hero, motes = linkMotes();
+  // 狼牙 3 件 (BACKLOG 135): a line to each enemy tied; 狼牙 2 件's sips run back along it, enemy to chest
+  if (h && !h.dead) linkedAll().forEach((e, i) => {
     const x0 = h.x - cam + h.face * 3, y0 = h.y - h.z - 24, x1 = e.x - cam, y1 = e.y - e.z - e.h * 0.55;
-    const sag = 6 + Math.sin(game.atime * 3) * 2;
+    const sag = 6 + Math.sin(game.atime * 3 + i * 1.7) * 2;
     g.strokeStyle = BLOOD; g.lineWidth = 1; g.globalAlpha = 0.9;
     g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo((x0 + x1) / 2, (y0 + y1) / 2 + sag * 2, x1, y1); g.stroke();
     g.fillStyle = '#e04a52';
-    for (const age of linkMotes()) { const [mx, my] = onLine(x0, y0, x1, y1, sag * 2, clamp(age / MOTE_T, 0, 1)); g.fillRect(Math.round(mx) - 1, Math.round(my) - 1, 3, 3); }
+    for (const m of motes) {
+      if (m.e !== e) continue;
+      const f = clamp(m.age / MOTE_T, 0, 1), [mx, my] = onLine(x0, y0, x1, y1, sag * 2, m.back ? 1 - f : f), z = m.back ? 4 : 3;
+      g.fillRect(Math.round(mx) - (z >> 1), Math.round(my) - (z >> 1), z, z);
+    }
     g.globalAlpha = 1;
-  }
+  });
   const s = linkSnap(), L = 0.45; if (s.age < 0 || s.age > L) return;
   // the two halves drop from the middle, fading
   const k = s.age / L, x0 = s.x0 - cam, y0 = s.y0 - s.z0, x1 = s.x1 - cam, y1 = s.y1 - s.z1, mx = (x0 + x1) / 2, my = (y0 + y1) / 2, fall = 40 * k * k;

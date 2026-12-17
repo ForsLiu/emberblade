@@ -50,6 +50,7 @@ import { drawSwordField } from './swordField';
 import { ringsNow } from '../logic/setMoves';
 import { drawSetFloor, drawSetForms } from './setForms';
 import { drawEpicFloor, drawEpicFx } from './epicFx';
+import { drawDrinkerRing } from './bloodGear';
 
 /** The hero's star white-gold (docs/ART.md 颜色). */
 const STAR_WG = '#ffe9b0';
@@ -123,6 +124,7 @@ function drawFloorFx(cam: number): void {
   for (const q of ringsNow()) { const x = q.x - cam; g.strokeStyle = STAR_WG; g.lineWidth = 4; g.beginPath(); g.ellipse(x, q.y, q.r, q.depth, 0, 0, Math.PI * 2); g.stroke(); g.strokeStyle = '#fffbe8'; g.lineWidth = 1; g.beginPath(); g.ellipse(x, q.y, Math.max(1, q.r - 4), Math.max(1, q.depth - 2), 0, 0, Math.PI * 2); g.stroke(); }
   drawSetFloor(cam); // 晨曦 5 件's closing ring, 黄铜 5 件's bursts (BACKLOG 132)
   drawEpicFloor(cam); // 流星雨's ground flashes (BACKLOG 133)
+  drawDrinkerRing(cam); // 饮血者's ring of blood (BACKLOG 135)
   for (const p of W.parts) if (p.t === 'ringfx') { g.globalAlpha = clamp(p.life / p.max, 0, 1); g.strokeStyle = p.col; g.lineWidth = 2; g.beginPath(); g.ellipse(p.x - cam, p.y, p.r, p.r * 0.32, 0, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1; }
 }
 function drawPart(p: Part, cam: number): void {
