@@ -100,7 +100,7 @@ describe('剑术院', () => {
   it('data: back has its windows and bot presses; swapGap in 剑域; 千刃 and 剑匣 are checked', () => {
     expect(BACK.within).toBe(0.6); expect(BACK.dur).toBe(0.5); expect(BACK.armor).toBeNull(); expect(BACK.inv).toEqual([0.02, 0.16]);
     expect(DEFAULT_DATA.skills.swordField!.awaken!.field!.swapGap).toBe(1);
-    expect(TH.split).toBe(3); expect(TH.mult).toBe(0.6); expect(CASE.n).toBe(1); expect(CASE.awake).toBe(3);
+    expect(TH.split).toBe(3); expect(TH.mult).toBe(0.4); // BACKLOG 138: 0.6 → 0.4 (修炼场 equipment table) expect(CASE.n).toBe(1); expect(CASE.awake).toBe(3);
   });
 
   it('2 件: the charge fills in × 0.6 (太刀 × 0.5 on top); 1 件 not', () => {

@@ -7,6 +7,7 @@ import { clone, DEFAULT_DATA, type BranchId, type Slot } from '../../src/logic/d
 import { W, save, newSave, hooks } from '../../src/logic/state';
 import { botPicks, botWear } from '../../src/logic/botGear';
 import { setsNow } from '../../src/logic/sets';
+import { drawWant } from '../../src/logic/branchBot';
 
 const id = (name: string): number => { const i = W.D.equipment.findIndex((q) => q.name === name); expect(i, name).toBeGreaterThanOrEqual(0); return i; };
 function bag(...names: (string | [string, number])[]): void {
@@ -57,5 +58,12 @@ describe('bots wear: 史诗, the fullest set, the rest as before (SPEC M5 11.)',
     botWear();
     expect(setsNow()).toMatchObject({ academy: { n: 5, on: 5 }, whiteCrown: { n: 3, on: 3 } });
     expect(W.D.equipment[save.bag[save.worn.weapon].id].name).toBe('剑匣');
+  });
+  it('雷鸣 in hand: the bots charge 拔刀术 full (epics.json `thunder.bot.full`); without it, just past the target', () => {
+    fresh('saint'); bag('阶晶钢大剑', '雷鸣'); save.worn.weapon = 0;
+    const plain = drawWant(60);
+    expect(plain).toBe(60 + (W.D.skills.draw.bot as { over?: number }).over!);
+    save.worn.weapon = 1; expect(drawWant(60)).toBe(Infinity);
+    W.D.epics.thunder.bot!.full = false; expect(drawWant(60)).toBe(plain);
   });
 });

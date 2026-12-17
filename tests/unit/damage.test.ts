@@ -188,6 +188,16 @@ describe('the one place', () => {
       const im = imports(f), via = Object.keys(DEALS).filter((m) => im.has(m) && DEALS[m].test(src(f)));
       expect(im.has('damage') || via.length > 0, `${f}: takes HP neither with damage.ts nor through ${Object.keys(DEALS).join(', ')}`).toBe(true);
     }
+    // M5 (SPEC M5 验收“源码检查扩到新模块”, BACKLOG 138): the sets' and 史诗's 跟出来的伤害 go through extraHit.ts, which is a
+    // combat.ts hit; 流星雨 and 回旋 (epics.ts), 雷鸣 and 破绽, 饮血者's ring, 镇魂 and 不眠, 守墓人 and 剑冢, 白冠's second cut,
+    // 巡夜者's stomps and 灰烬's finisher (setMoves.ts); 晨曦's pillar and 黄铜's fan are the skill's own hits and waves (setForms.ts takes no HP)
+    const M5DEALS: Record<string, RegExp> = { ...DEALS, extraHit: /\bextra(Hit|Around)\(/ };
+    expect(imports('extraHit.ts')).toContain('combat'); expect(DEALS.combat.test(src('extraHit.ts'))).toBe(true);
+    for (const f of ['epics.ts', 'thunderFlaw.ts', 'drinker.ts', 'runeEpics.ts', 'runeSets.ts', 'saintGear.ts', 'setMoves.ts']) {
+      const im = imports(f), via = Object.keys(M5DEALS).filter((m) => im.has(m) && M5DEALS[m].test(src(f)));
+      expect(im.has('damage') || via.length > 0, `${f}: takes HP neither with damage.ts nor through ${Object.keys(M5DEALS).join(', ')}`).toBe(true);
+    }
+    expect(Object.values(M5DEALS).some((re) => re.test(src('setForms.ts'))), 'setForms.ts').toBe(false);
     // 格挡's 20 % goes through a hit (combat.ts reads it), not a module of its own
     expect(takesHp.test(src('guard.ts'))).toBe(false);
   });

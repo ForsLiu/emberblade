@@ -30,14 +30,16 @@ export const isPillar = (d: MoveSpec | null | undefined): boolean => !!(d as Pil
 /**
  * Skill `key`'s own move as 黄铜 3 件 and 晨曦 3、5 件 change it (logic/setMoves.ts setMove, before 技能范围): the wave's
  * reach and depth, the hits' forward reach; the pillar takes the place of the hits (and of the step forward: it stands
- * where it rises), its hit `rise` s in, the move as long as before.
+ * where it rises), its hit `rise` s in, the move as long as before. 技能范围 widens the pillar around the same spot (`at` px
+ * ahead, BACKLOG 138: scaling the spot too put it past a boss standing close, who is never dragged): the box is laid out
+ * so that startMove's × 技能范围 lands it there.
  */
 export function formMove(key: string, d: MoveSpec): MoveSpec {
   const b = skillBonus(key), rg = b.range as number | undefined, dp = b.depth as number | undefined, rc = b.reach as number | undefined, p = b.pillar as Pillar | undefined;
   if ((rg || dp) && d.wave) d = { ...d, wave: { ...d.wave, range: d.wave.range * (rg ?? 1), depth: (d.wave.depth ?? WAVE_DEPTH) * (dp ?? 1) } };
   if (rc && d.hits) d = { ...d, hits: d.hits.map((h) => ({ ...h, box: [h.box[0], h.box[1] * rc, h.box[2], h.box[3], h.box[4]] as Box })) };
   if (p && d.hits?.length) {
-    const h0 = d.hits[0], box: Box = [p.at - p.w / 2, p.at + p.w / 2, p.depth, 0, p.top];
+    const h0 = d.hits[0], k = rangeK(key), box: Box = [p.at / k - p.w / 2, p.at / k + p.w / 2, p.depth, 0, p.top];
     d = { ...d, lunge: undefined, hits: [{ t: p.rise, box, mult: p.mult, knock: h0.knock, lift: p.lift, stun: p.stun, stop: h0.stop, heavy: p.heavy }], pil: true } as PillarMove;
   }
   return d;
@@ -79,7 +81,7 @@ export function pillarStep(h: Hero, t: number): void {
   const p = pillarOf(h.mkey); if (!p || !isPillar(h.move)) return;
   const big = rangeK(h.mkey);
   if (P.cast !== h.cast) {
-    const x = h.x + h.face * p.at * big, hw = (p.w / 2) * big;
+    const x = h.x + h.face * p.at, hw = (p.w / 2) * big; // the spot stays, the pillar widens (see formMove)
     Object.assign(P, { cast: h.cast, endAt: Infinity, x, y: h.y, w: p.w * big, depth: p.depth * big, top: p.top * big, range: p.pull.range * big, rangeD: p.pull.depth * big, rise: p.rise, at: game.atime, hitAt: -Infinity, struck: false });
     P.dragged = W.ents.filter((m) => fighting(m) && Math.abs(m.x - x) <= P.range && Math.abs(m.y - h.y) <= P.rangeD).map((m) => {
       const dx = m.x - x, dy = m.y - h.y;
