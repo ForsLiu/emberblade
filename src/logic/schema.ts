@@ -273,7 +273,7 @@ export type MoveSpec = z.infer<typeof MoveSpec>;
 export type SkillSpec = z.infer<typeof Skill>;
 export type Way = (typeof WAYS)[number];
 export { WAYS };
-export type { Equip, Slot, StatKey, MainStat, SetData, EpicData, SetKind } from './gearSchema';
+export type { Equip, Slot, StatKey, MainStat, SetData, EpicData, SetKind, Stomp, Finish } from './gearSchema';
 export type GameData = z.infer<typeof GameDataSchema>;
 export type Dungeon = z.infer<typeof Dungeon>;
 export type PropData = z.infer<typeof Prop>;

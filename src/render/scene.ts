@@ -47,6 +47,10 @@ import { drawAwakeLight, drawAwakeTitle, drawLakeBG, drawLakeOrb, drawRipples } 
 import { drawAwakeFlash, drawBloodStar } from './bloodStar';
 import { drawCommander } from './commander';
 import { drawSwordField } from './swordField';
+import { ringsNow } from '../logic/setMoves';
+
+/** The hero's star white-gold (docs/ART.md 颜色). */
+const STAR_WG = '#ffe9b0';
 
 function drawEnt(e: Actor, cam: number): void {
   const sx = Math.round(e.x - cam), sy = Math.round(e.y - e.z - (e.kind !== 'hero' ? (e.held ?? 0) + flyLift(e) : 0)); // 夺血 lifts the one it holds (BACKLOG 88); 夜蝠 flies (BACKLOG 106)
@@ -111,6 +115,8 @@ function drawFloorFx(cam: number): void {
   drawCircles(cam); // 灵阵师's circles (BACKLOG 47)
   drawPickRing(cam); // picking a master (BACKLOG 49b)
   for (const p of W.parts) if (p.t === 'crack') drawCrack(p, cam);
+  // 巡夜者 5 件's stomp rings (BACKLOG 131, docs/ART.md): solid while they grow, a thick white-gold edge with a pale inner line
+  for (const q of ringsNow()) { const x = q.x - cam; g.strokeStyle = STAR_WG; g.lineWidth = 4; g.beginPath(); g.ellipse(x, q.y, q.r, q.depth, 0, 0, Math.PI * 2); g.stroke(); g.strokeStyle = '#fffbe8'; g.lineWidth = 1; g.beginPath(); g.ellipse(x, q.y, Math.max(1, q.r - 4), Math.max(1, q.depth - 2), 0, 0, Math.PI * 2); g.stroke(); }
   for (const p of W.parts) if (p.t === 'ringfx') { g.globalAlpha = clamp(p.life / p.max, 0, 1); g.strokeStyle = p.col; g.lineWidth = 2; g.beginPath(); g.ellipse(p.x - cam, p.y, p.r, p.r * 0.32, 0, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1; }
 }
 function drawPart(p: Part, cam: number): void {

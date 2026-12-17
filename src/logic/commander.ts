@@ -115,6 +115,15 @@ export function echoSlam(h: Hero, src: string | null, s: SlamSpec): void {
     if (s.wave) for (const dir of [-1, 1]) W.projs.push({ isProj: true, k: 'gwave', x: x + dir * 20, y, z: 0, vx: dir * s.wave.speed, face: dir, life: s.wave.range / s.wave.speed, h: { ...SLAM_WAVE, mult: s.wave.mult * o.echo.mult * lowHpMult(src) }, hit: new Set(), t: 0, src: k, cast, big: o.echo.scale, merge: SRC });
   });
 }
+/** 巡夜者 5 件's stomp ring (BACKLOG 131): his, around him (radius × scale, depth × `depth` of it), at once. */
+export function echoRing(h: Hero, src: string | null, r0: number, depth: number, hit: HitSpec): void {
+  const o = echoOf(src); if (!o) return;
+  const r = r0 * o.echo.scale, d = r * depth, spec = { ...hit, mult: (hit.mult ?? 1) * o.echo.mult * lowHpMult(src) };
+  echo(h, src!, o, (hh, x, y, face, k, cast) => {
+    look.swings.push({ x, y, face, r, at: game.atime }); W.parts.push({ t: 'ringfx', x, y, z: 0, r: 6, vr: (r - 6) / 0.3, life: 0.3, max: 0.3, col: LORD_COL }); shake(4); // drawn out to the radius it strikes
+    for (const m of W.ents) if (struckable(m) && m.z < 30 && ((m.x - x) / r) ** 2 + ((m.y - y) / d) ** 2 <= 1) strike(hh, m, spec, x, k, cast, true);
+  });
+}
 /** A wave (弧光斩, 剑气斩, 光剑's 拔刀术 beam): his, taller and deeper, from where he is. */
 export function echoWave(h: Hero, src: string | null, w: WaveSpec & { depth?: number; top?: number }, look0?: WaveLook): void {
   const o = echoOf(src); if (!o) return;

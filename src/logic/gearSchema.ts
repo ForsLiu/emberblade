@@ -1,6 +1,6 @@
 // Equipment data (SPEC M3.5 7., 9.): the nine slots, stat keys, one piece, and how monsters drop pieces.
 import { z } from 'zod';
-import { num, prob } from './schemaBase';
+import { num, prob, Box } from './schemaBase';
 import { BRANCH_IDS } from './branchSchema';
 
 /** The nine equipment slots (SPEC M3.5 7., docs/GROWTH.md 九个装备栏位); the weapon slot is never empty. */
@@ -34,7 +34,16 @@ export const SET_TIERS = { armor: [2, 3, 5], acc: [2, 3] } as const;
  * multiplier, or with 血誓部 the cooldown in seconds) is read by the base (BACKLOG 128); each set's effect is wired up
  * in BACKLOG 131–137, which tighten their own fields.
  */
-const Bonus = z.looseObject({ cd: num.min(0).optional() });
+const pos = num.positive(), span = z.tuple([num.min(0), num.min(0)]).nullable();
+/** 巡夜者 5 件 (BACKLOG 131): after 坠星斩 lands, up to `times` stomps within `within` s, each a ring growing to `rings[i].r` over `grow` s from `at` s in. */
+export const Stomp = z.object({ within: pos, times: z.number().int().min(1), dur: pos, cancel: pos, armor: span, inv: span, at: num.min(0), bot: z.object({ presses: z.number().int().min(0) }),
+  rings: z.array(z.object({ r: pos, mult: pos })).min(1), grow: pos, depth: pos, knock: num, lift: num, stun: num.min(0) })
+  .refine((s) => s.rings.length >= s.times, { message: '每一下要有一圈（rings 至少 times 个）' }).refine((s) => s.at + s.grow <= s.dur + 1e-9 && s.cancel <= s.dur, { message: 'at + grow、cancel 不超过 dur' });
+/** 灰烬 5 件 (BACKLOG 131): when 旋刃 ends, a pull (`pull.time` s) and then one cut (`box`, at `pull.time`). */
+export const Finish = z.object({ pull: z.object({ range: pos, depth: pos, to: num.min(0), time: pos, elite: num.min(0).max(1), boss: num.min(0).max(1) }),
+  dur: pos, armor: span, inv: span, box: Box, mult: pos, knock: num, stun: num.min(0) }).refine((f) => f.pull.time < f.dur, { message: 'pull.time 要小于 dur' });
+/** `waveRange`, `box`: the skill's shock-wave reach and hit box × it (BACKLOG 131); `walk`: the skill walks at × the hero's walk. */
+const Bonus = z.looseObject({ cd: num.min(0).optional(), waveRange: pos.optional(), box: pos.optional(), walk: pos.optional(), stomp: Stomp.optional(), finish: Finish.optional() });
 export const SetData = z.object({ name: z.string().min(1), kind: z.enum(['armor', 'acc']), lv: ItemLv, branch: z.enum(BRANCH_IDS).optional(), skill: z.string().min(1),
   mark: z.string().regex(/^#[0-9a-f]{6}$/i), bonus: z.partialRecord(z.enum(['2', '3', '5']), Bonus) })
   .superRefine((s, ctx) => {
@@ -61,6 +70,8 @@ export type Slot = (typeof SLOTS)[number];
 export type StatKey = (typeof STAT_KEYS)[number];
 export type MainStat = (typeof MAIN_STATS)[number];
 export type SetData = z.infer<typeof SetData>;
+export type Stomp = z.infer<typeof Stomp>;
+export type Finish = z.infer<typeof Finish>;
 export type EpicData = z.infer<typeof EpicData>;
 export type SetKind = SetData['kind'];
 

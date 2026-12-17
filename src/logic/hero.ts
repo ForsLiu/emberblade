@@ -39,16 +39,18 @@ import { multiFx, turnsMove, wheelStep } from './wheel';
 import { castable, possessMove, possessTick } from './possess';
 import { guardBreaks, guardStep, guardTick, startGuard } from './guard';
 import { awakeOpen, awakePress } from './awake';
+import { afterMove, followPress, setFxOf, setMove, setMoveStep, slamLanded } from './setMoves';
 
-export function startMove(e: Hero, d: MoveSpec | undefined, key: string): void {
+/** `follow`: a move a set added after the skill's own (BACKLOG 131): not another use of the skill. */
+export function startMove(e: Hero, d: MoveSpec | undefined, key: string, follow = false): void {
   if (!d) return;
-  if (e === W.hero) d = bigMove(turnsMove(weaponMove(key, d)), rangeK(key)); // 剑圣 (BACKLOG 92): the weapon in hand changes the attack chain; 轮斩's turns (BACKLOG 96); skill range (BACKLOG 67)
+  if (e === W.hero) d = bigMove(turnsMove(weaponMove(key, setMove(key, d))), rangeK(key)); // the sets' changes to the skill's own move (BACKLOG 131) // 剑圣 (BACKLOG 92): the weapon in hand changes the attack chain; 轮斩's turns (BACKLOG 96); skill range (BACKLOG 67)
   if (e === W.hero && key !== 'back' && inp.ax) e.face = inp.ax > 0 ? 1 : -1; // 前滚翻 turns too: it rolls the way held
   // movement speed makes walking and running faster (docs/GROWTH.md), not the slide a move starts with: the speed carried
   // in from a walk is the plain one (as a jump's), so at +1000 % a skill does not slide past the enemy in front (BACKLOG 100)
   if (e === W.hero && e.z <= 0) { const k = walkK(heroSpeeds()); e.vx /= k; e.vy /= k; }
   e.state = 'move'; e.move = d; e.mkey = key; e.mt = 0; e.hitDone = new Set(); e.multiT = 0; e.slammed = false; e.waved = false; e.cast++; e.once.clear();
-  if (e === W.hero) { recordUse(key); hooks.moveStarted(key); }
+  if (e === W.hero && !follow) { recordUse(key); hooks.moveStarted(key); }
   if (d.hop) e.vz = d.hop;
 }
 export function endMove(e: Hero): void { e.move = null; e.mkey = null; e.st = 0; if (e.z > 0) { e.state = 'jump'; e.airAtk = true; e.jvx = e.vx; e.jvy = 0; } else e.state = 'idle'; }
@@ -60,6 +62,8 @@ function trySkill(h: Hero, k: SkillKey): boolean {
   // a skill not learned yet, or not on the skill bar (BACKLOG 83), does nothing at all (no 冷却中 note either)
   const sk = skillSpec(k); inp.buf = null; if (!sk || !knows(k) || !inBar(k)) return false;
   if (!castable(k)) return false; // 降灵 with no circle on the ground (BACKLOG 91): nothing at all, no MP, no cooldown
+  // 巡夜者 5 件 (BACKLOG 131): pressed again after the landing, a stomp: no mana, the cooldown stays the first one's
+  const f = followPress(h, k); if (f) { startMove(h, f, k, true); sfx('heavy'); return true; }
   // 觉醒技 (BACKLOG 113): in its state the press is the 解放, once, whatever the cooldown; after that nothing at all
   const un = awakePress(k, (m) => { startMove(h, m, k); sfx('skill'); }); if (un !== null) return un;
   if ((h.cds[k] ?? 0) > 0) { note(TXT.noteCooldown); return false; }
@@ -91,7 +95,8 @@ function heroAct(h: Hero): boolean {
 function heroCancel(h: Hero): void {
   const D = W.D, b = inp.buf, fresh = !!b && game.atime - inp.bufT < BUF_T, k = h.mkey;
   if (fresh && isSkillKey(b!) && b !== k && k !== 'back' && k !== 'roll') { if (trySkill(h, b as SkillKey)) return; }
-  if (fresh && (b === 'back' || b === 'roll') && !['back', 'roll', 'meteor', 'spin'].includes(k!) && h.z <= 0 && h.backCd <= 0) { evade(h, b); return; }
+  if (fresh && b === k && isSkillKey(b!)) { const f = followPress(h, b); if (f) { inp.buf = null; startMove(h, f, b, true); sfx('heavy'); return; } } // the next stomp (BACKLOG 131)
+  if (fresh && (b === 'back' || b === 'roll') && (!['back', 'roll', 'meteor', 'spin'].includes(k!) || setFxOf(h.move)) && h.z <= 0 && h.backCd <= 0) { evade(h, b); return; }
   if (fresh && b === 'jump' && h.z <= 0 && ['atk1', 'atk2', 'atk3', 'rise', 'arc'].includes(k!)) { inp.buf = null; doJump(h); return; }
   const want = (fresh && b === 'atk') || (!fresh && inp.held.atk);
   if (want && h.z <= 0) {
@@ -145,11 +150,11 @@ function moveStep(e: Hero, d: MoveSpec, mdt: number): void {
   wheelStep(e, t); // 轮斩 (BACKLOG 96): a turn that begins stacks 连斩心得 before its hit
   if (d.hits) for (let i = 0; i < d.hits.length; i++) { const h = d.hits[i]; if (!e.hitDone.has(i) && t >= h.t) { e.hitDone.add(i); slashFx(e, e.mkey, h); bloodSlash(e, e.mkey, h); meleeHits(e, h, false); echoBox(e, e.mkey, h, false); } }
   if (d.multi && t >= d.multi.from && t <= d.multi.to) { e.multiT -= mdt; if (e.multiT <= 0) { e.multiT = d.multi.every || 0.1; if (!d.multi.once) multiFx(e, 30 * bigOf(e)); const n0 = e.once.size; meleeHits(e, d.multi, true, d.multi.once ? e.once : undefined); healHits(e, e.mkey!, e.once.size - n0); echoBox(e, e.mkey, d.multi, true, !!d.multi.once); if (random() < 0.5) sfx('swing'); } }
-  runeMove(e, t); drawMove(e, t); drainMove(e, t); frenzyMove(e, t); possessMove(e, t); linkMove(e, t); knightMove(e, t); starMove(e, t); lordMove(e, t); fieldMove(e, t); // 统领降临's 全军冲锋 (BACKLOG 115); 灵阵师 (BACKLOG 47): circles, 镇魂斩; 降灵 (BACKLOG 91); 拔刀术's cut (BACKLOG 87); 鲜血链接 (BACKLOG 94)
+  setMoveStep(e, t); runeMove(e, t); drawMove(e, t); drainMove(e, t); frenzyMove(e, t); possessMove(e, t); linkMove(e, t); knightMove(e, t); starMove(e, t); lordMove(e, t); fieldMove(e, t); // 统领降临's 全军冲锋 (BACKLOG 115); 灵阵师 (BACKLOG 47): circles, 镇魂斩; 降灵 (BACKLOG 91); 拔刀术's cut (BACKLOG 87); 鲜血链接 (BACKLOG 94)
   if (d.wave && !e.waved && t >= d.wave.t) { e.waved = true; fireWave(e, e.mkey ?? '', d.wave); echoWave(e, e.mkey, d.wave); } // 剑气斩 as the weapon makes it, 光剑's 百分比掉血 (BACKLOG 93)
-  if (d.slam && !e.slammed && t > 0.12 && e.z <= 0) { e.slammed = true; doSlam(e, d.slam); guillotineLand(e, e.mkey); echoSlam(e, e.mkey, d.slam); } // 统领降临's 亡灵版本 (BACKLOG 115) after each hit, wave and slam
+  if (d.slam && !e.slammed && t > 0.12 && e.z <= 0) { e.slammed = true; doSlam(e, d.slam); guillotineLand(e, e.mkey); slamLanded(e.mkey); echoSlam(e, e.mkey, d.slam); } // 统领降临's 亡灵版本 (BACKLOG 115) after each hit, wave and slam
   if (t >= d.cancel) heroCancel(e);
-  if (e.state === 'move' && e.move === d && t >= d.dur) endMove(e);
+  if (e.state === 'move' && e.move === d && t >= d.dur) { const k = e.mkey!, f = afterMove(e); endMove(e); if (f) startMove(e, f, k, true); } // 灰烬 5 件's finisher (BACKLOG 131)
 }
 /** Walking and running speed at movement speed `sp.ms` (BACKLOG 67); jumping stays as it is. */
 const walkK = (sp: Speeds): number => 1 + sp.ms;

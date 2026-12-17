@@ -16,6 +16,7 @@ import { lightMult, sipCount } from './bloodStar';
 import { moveSpan } from './status';
 import { heroSpeeds, realTime } from './pace';
 import { skillCd } from './sets';
+import { setParts } from './setMoves';
 import { gearSkillLines } from './gearInfo';
 import { otherBranchSkill, skillSpec } from './branch';
 import { PEOPLE } from './story';
@@ -164,7 +165,8 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   push(s.desc ?? null, 'say');
   // another branch's skill for a hero who has changed class: none of their passives (SPEC M3.6 6.)
   if (otherBranchSkill(k, b)) push(T.otherBranch);
-  const parts: InfoPart[] = partsOf(s).map(([p, mult, n]) => ({ part: T.parts[p], mult, n, dmg: plainDmg(mult * low, type, up) }));
+  // the parts a set adds (BACKLOG 131: 巡夜者's rings, 灰烬's 收尾), from the data the fight reads (logic/setMoves.ts)
+  const parts: InfoPart[] = [...partsOf(s), ...(mine ? setParts(k).map(([p, m]): [keyof typeof T.parts, number, number] => [p, m, 1]) : [])].map(([p, mult, n]) => ({ part: T.parts[p], mult, n, dmg: plainDmg(mult * low, type, up) }));
   for (const p of parts) {
     const v = { 部分: p.part, 倍率: num(p.mult * 100, 1), 数字: p.dmg, 段数: p.n };
     push(fill(p.n > 1 ? T.many : T.one, v));
