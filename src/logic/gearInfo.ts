@@ -29,7 +29,7 @@ export function setVars(id: string, c: number): Vars {
     case 'wolfFang.2': return { 数字: Math.round(heroStats().hp * n(obj(b.sip).pct)) };
     case 'wolfFang.3': return { 个数: n(b.links), 百分比: pct(n(b.solo)) };
     case 'gravekeeper.3': return { 百分比: pct(n(b.size) - 1), 秒: n(b.life) };
-    case 'swordTomb.2': return { 百分比: pct(1 - n(b.requiemCd)) };
+    case 'swordTomb.2': return { 百分比: pct(1 - n((b.cds as Record<string, unknown> | undefined)?.requiem)) };
     case 'swordTomb.3': return { 百分比: pct(n(b.next)) };
     case 'academy.2': return { 百分比: pct(1 - n(b.charge)) };
     case 'whiteCrown.2': return { 百分比: pct(n(b.first)) };

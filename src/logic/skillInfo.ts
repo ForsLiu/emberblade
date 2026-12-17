@@ -25,6 +25,7 @@ import { trialFree } from './train';
 import { buffOf, sipHeal, whiffCd } from './drain';
 import { frenzyOf, layerTime } from './frenzy';
 import { possessOf } from './possess';
+import { graveSize } from './runeSets';
 import { holdMax } from './draw';
 import { artWeapon, chargeOf, cutOf, drawArt, slashWaves, weaponPct } from './blade';
 import { turnMarks, type Turn } from './wheel';
@@ -205,7 +206,8 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   if (s.heal) push(fill(T.heal, { 数字: Math.round(healOf(s, h)) }));
   for (const line of ailmentLines(s, mine ? k : null)) push(line);
   const C = W.D.circles, inBuff = b ? W.D.branches[b]?.core?.inBuff : undefined;
-  if (s.circle) { push(fill(T.circle, { 秒: num(C.life) })); if (inBuff) push(fill(T.inBuff, { 百分比: num(inBuff * 100, 1) })); }
+  // 守墓人 3 件 (BACKLOG 136): its circles last longer
+  if (s.circle) { push(fill(T.circle, { 秒: num((mine ? graveSize().life : undefined) ?? C.life) })); if (inBuff) push(fill(T.inBuff, { 百分比: num(inBuff * 100, 1) })); }
   if (s.detonate) push(T.detonate);
   if (s.panel) { push(T.swapSlow); push(T.swapChain); } // 换剑 (BACKLOG 92)
   // 鲜血链接 and 断头台 (BACKLOG 94): from the same data and functions the fight reads (logic/bloodLink.ts, logic/guillotine.ts)

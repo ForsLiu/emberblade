@@ -96,7 +96,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   const mark = fromHero && !extra && t.kind !== 'hero' ? takeMark(t as Mon) : null;
   if (mark) h = { ...h, ...mark };
   // the number comes from the one damage formula (BACKLOG 62): poison, 血怒, a circle and 连斩心得 add up as "deal more"
-  const terms = fromHero ? heroTerms(t as Mon, h.mult || 1, key) : monTerms(a, h.mult || 1, t), crit = terms.crit > 1;
+  const terms = fromHero ? heroTerms(t as Mon, h.mult || 1, key, cast ?? hero?.cast) : monTerms(a, h.mult || 1, t), crit = terms.crit > 1;
   const post = t.kind === 'dummy', endless = t.kind === 'post' && t.post?.hp === null; // a 修炼场 post with unlimited HP counts the damage number (BACKLOG 41)
   // 格挡 held (BACKLOG 112): a hit from in front takes only part of the number
   const block = !fromHero && t === hero && guardBlocks(hero, srcX);

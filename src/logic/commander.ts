@@ -45,7 +45,7 @@ const rnd = (a: number, b: number): number => a + fxRandom() * (b - a);
 export function lordNow(): Lord | null { const a = awakeNow(); return a ? skillSpec(a.key)?.awaken?.lord ?? null : null; }
 
 /** Where he is, the state he came with (a new one: he rises again, no 降灵 kind), the kind he carries, the looks' clocks. */
-const L = { x: 0, y: 0, face: 1, state: null as Awake | null, kind: null as Kind | null, raiseAt: -Infinity, swingAt: -Infinity, leftAt: -Infinity, lx: 0, ly: 0, reacted: -1 };
+const L = { x: 0, y: 0, face: 1, state: null as Awake | null, kinds: [] as Kind[], raiseAt: -Infinity, swingAt: -Infinity, leftAt: -Infinity, lx: 0, ly: 0, reacted: -1 };
 /** Things waiting to happen (seconds left): his 亡灵版本, the second blow of 镇魂斩. */
 const Q: { left: number; run: (h: Hero) => void }[] = [];
 /** 全军冲锋 riding: the hero move it came from, seconds in, which way, the hero's row, where the riders start, who each row struck. */
@@ -61,7 +61,7 @@ const onceOf = new Map<number, Set<Mon>>();
 
 /** A new run, the 修炼场's 一键复位, a branch change: no 统领, nothing waiting, no charge. */
 export function resetLord(): void {
-  Q.length = 0; onceOf.clear(); Object.assign(L, { state: null, kind: null, raiseAt: -Infinity, swingAt: -Infinity, reacted: -1 }); Object.assign(C, { cast: -1, on: false, hit: [] });
+  Q.length = 0; onceOf.clear(); Object.assign(L, { state: null, kinds: [], raiseAt: -Infinity, swingAt: -Infinity, reacted: -1 }); Object.assign(C, { cast: -1, on: false, hit: [] });
   look.swings.length = 0; look.blows.length = 0; look.flashAt = -Infinity;
 }
 
@@ -76,7 +76,7 @@ const key = (): SkillKey => awakeNow()?.key ?? 'commander';
 function strike(h: Hero, m: Mon, spec: HitSpec, x: number, k: SkillKey, cast: number, carry: boolean): boolean {
   // 合并的数字 (BACKLOG 126): his 魂爆, 亡灵版本, 回敬 and re-blown circles on one enemy show as one number
   if (!mergedFrom(SRC, () => hitTarget(h, m, spec, x, k, cast))) return false;
-  if (carry && !m.dead && L.kind) afflict(m, L.kind === 'ice' ? 'slow' : L.kind === 'fire' ? 'burn' : 'poison', k);
+  if (carry) for (const kd of L.kinds) if (!m.dead) afflict(m, kd === 'ice' ? 'slow' : kd === 'fire' ? 'burn' : 'poison', k);
   return true;
 }
 /** A reaction from hero skill `src` (once a cast): counted in stats().awake.reacts. */
@@ -195,8 +195,8 @@ export function lordRedetonate(h: Hero, src: SkillKey, zones: Ellipse[], d: HitS
   } });
 }
 
-/** 降灵 took a circle of `kind`: he carries the same until the next one. */
-export function lordPossess(kind: Kind): void { if (!lordNow()) return; L.kind = kind; recordReact('possess'); }
+/** 降灵 took circles: he carries the hero's buff kinds now (守墓人 5 件: all of them, BACKLOG 136) until the next one. */
+export function lordPossess(kinds: Kind[]): void { if (!lordNow()) return; L.kinds = kinds.slice(); recordReact('possess'); }
 /** 亡骑召唤 by skill `k`: how many more knights come (0 out of the state). */
 export function lordKnights(k: string): number { const o = lordNow(); if (!o || !o.knights) return 0; recordReact(k); return o.knights; }
 /** A 完美格挡 stopped a hit from `a`: he strikes it back. */
@@ -222,7 +222,7 @@ const leadX = (c: Charge): number | null => (C.on ? C.x0 + C.dir * C.len * Math.
 export function lordTick(dt: number): void {
   const h = W.hero; if (!h) return;
   const a = awakeNow(), o = lordNow();
-  if (o && a && L.state !== a) { Object.assign(L, { state: a, kind: null, x: clamp(h.x - h.face * o.behind, 20, ROOM.w - 20), y: h.y, face: h.face }); }
+  if (o && a && L.state !== a) { Object.assign(L, { state: a, kinds: [], x: clamp(h.x - h.face * o.behind, 20, ROOM.w - 20), y: h.y, face: h.face }); }
   if (!o && L.state) { L.state = null; L.leftAt = game.atime; L.lx = L.x; L.ly = L.y; for (let i = 0; i < 16; i++) W.parts.push({ t: 'ember', x: L.x + rnd(-14, 14), y: L.y, z: rnd(10, 60), vx: rnd(-10, 10), vz: rnd(30, 70), life: rnd(0.8, 1.4), max: 1.4, size: 2, col: LORD_COL }); }
   if (o) {
     const gx = clamp(h.x - h.face * o.behind, 20, ROOM.w - 20), k = Math.min(1, dt * 8);
@@ -247,13 +247,13 @@ export function lordTick(dt: number): void {
 
 /** For render/commander.ts: where he is (null when gone), the state's seconds in, his clocks, the charge, the swings. */
 export function lordLook(): {
-  at: { x: number; y: number; face: number; age: number; kind: Kind | null } | null; gone: { x: number; y: number; age: number };
+  at: { x: number; y: number; face: number; age: number; kind: Kind | null; kinds: Kind[] } | null; gone: { x: number; y: number; age: number };
   raise: number; swing: number; flash: number; charge: { lead: number; dir: number; y: number; rows: number[]; riders: number; gap: number } | null;
   swings: typeof look.swings; blows: typeof look.blows;
 } {
   const a = awakeNow(), on = !!lordNow() && !!a && L.state === a, c = skillSpec(C.k)?.unleash?.charge;
   return {
-    at: on ? { x: L.x, y: L.y, face: L.face, age: a!.time - a!.left, kind: L.kind } : null, gone: { x: L.lx, y: L.ly, age: game.atime - L.leftAt },
+    at: on ? { x: L.x, y: L.y, face: L.face, age: a!.time - a!.left, kind: L.kinds[L.kinds.length - 1] ?? null, kinds: L.kinds } : null, gone: { x: L.lx, y: L.ly, age: game.atime - L.leftAt },
     raise: game.atime - L.raiseAt, swing: game.atime - L.swingAt, flash: game.atime - look.flashAt,
     charge: C.on && c ? { lead: leadX(c)!, dir: C.dir, y: C.y, rows: c.rows, riders: c.riders, gap: c.gap } : null,
     swings: look.swings, blows: look.blows,

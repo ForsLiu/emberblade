@@ -57,7 +57,7 @@ export function drawCircles(cam: number): void {
 
 /** A pillar of ghost-blue light shooting up from a blown-up circle, narrowing as it fades. */
 export function drawPillar(p: PillarFx, cam: number): void {
-  const k = clamp(p.life / p.max, 0, 1), w = p.w * k, x = p.x - cam, top = p.y - 120 * Math.min(1, (1 - k) * 4 + 0.3);
+  const k = clamp(p.life / p.max, 0, 1), w = p.w * k, x = p.x - cam, top = p.y - 120 * (p.tall ?? 1) * Math.min(1, (1 - k) * 4 + 0.3);
   g.globalAlpha = 0.5 * k; g.fillStyle = p.col; g.fillRect(x - w / 2, top, w, p.y - top);
   g.globalAlpha = 0.9 * k; g.fillRect(x - w / 6, top, w / 3, p.y - top);
   g.globalAlpha = 1;
