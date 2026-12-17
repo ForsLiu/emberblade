@@ -14,7 +14,7 @@ import { aimDraw, chargeNow } from './draw';
 import { drawArt } from './blade';
 import { frenzyBuff } from './frenzy';
 import { grabReach } from './drain';
-import { setBonus } from './sets';
+import { epicHeld, setBonus } from './sets';
 import { castable, possessBuff } from './possess';
 import { tombStacks } from './runeSets';
 import { tierOf } from './afflict';
@@ -212,7 +212,8 @@ function drawPick(h: Hero, ok: (k: SkillKey) => boolean): SkillKey | null {
   if (beam) { if (!m || !ok('draw') || d > beam.range[1]) return null; aimDraw('draw', Infinity); return 'draw'; }
   const lo = bot('draw', 'from'), hi = (bot('draw', 'to') ?? NaN) * (a?.dist ?? 1);
   if (!m || (m.kind === 'boss' && !bot('draw', 'boss')) || !ok('draw') || lo === undefined || !(hi >= 0) || d < lo || d > hi) return null;
-  aimDraw('draw', d + (bot('draw', 'over') ?? 0)); return 'draw';
+  // 雷鸣 in hand (SPEC M5 11., epics.json `thunder.bot.full`): charged full, so the bolt falls
+  aimDraw('draw', epicHeld() === 'thunder' && W.D.epics.thunder?.bot?.full ? Infinity : d + (bot('draw', 'over') ?? 0)); return 'draw';
 }
 /** 剑气斩 (BACKLOG 87) at the nearest target from `bot.from` to `bot.to` px away in its line (within the wave's depth). */
 function slashPick(h: Hero, ok: (k: SkillKey) => boolean): SkillKey | null {

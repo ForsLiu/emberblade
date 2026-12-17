@@ -19,9 +19,9 @@ import { inp } from '../../src/logic/input';
 import { nextWave, resetRun, tick } from '../../src/logic/flow';
 import { bot, setBot } from '../../src/logic/bot';
 import { fixSeed } from '../../src/logic/rng';
-import { forgeOnce, matDefault, matEnough, wear, weaponLv, wornEntry } from '../../src/logic/gear';
+import { forgeOnce, matDefault, matEnough, weaponLv, wornEntry } from '../../src/logic/gear';
 import { breakOne, canLet, EPIC, sellOne, shopOpen } from '../../src/logic/shop';
-import { lvFits } from '../../src/logic/heroStats';
+import { botWear } from '../../src/logic/botGear';
 import { forgeOpen } from '../../src/logic/props';
 import { setBranch } from '../../src/logic/branch';
 import { pickAfter, trainData } from '../../src/logic/train';
@@ -45,18 +45,8 @@ export const REPLAY = CH1.filter((i) => i > TRAIN_AFTER);
 /** The chapter 2 dungeon the 镜湖 follows: the last one before the first that needs `awakened` (审判庭地牢). */
 export const LAKE_AFTER = ((): number => { const n = CH2.findIndex((i) => DEFAULT_DATA.dungeons[i].need?.awakened); return n < 0 ? CH2[CH2.length - 1] : CH2[n - 1]; })();
 
-/** Every slot: the highest item level the hero can wear, then the highest grade, then the most enhanced (SPEC M3.5 15.). */
-export function wearBest(): void {
-  for (const slot of SLOTS) {
-    let best = -1, score = -1;
-    save.bag.forEach((b, i) => {
-      const q = W.D.equipment[b.id]; if (q.slot !== slot || !lvFits(q)) return;
-      const s = q.lv * 100 + q.tier * 20 + b.lv;
-      if (s > score) { score = s; best = i; }
-    });
-    if (best >= 0 && save.worn[slot] !== best) wear(best);
-  }
-}
+/** Every slot by the bots' rule (SPEC M5 11., logic/botGear): a 史诗 weapon, the set with the most pieces, the rest by item level, grade, enhance level (SPEC M3.5 15.). */
+export const wearBest = (): void => botWear();
 /** Unworn pieces: 普通 sold (蒂莉's stall open), the rest broken down (smithy open); 史诗 and locked ones stay. */
 function clearBag(): void {
   for (let i = save.bag.length - 1; i >= 0; i--) {
