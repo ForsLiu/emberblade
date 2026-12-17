@@ -73,8 +73,8 @@ function rain(h: Hero, R: Rain): void {
 }
 function spin(h: Hero, O: Orbit): void {
   const big = extraBig();
-  // several at once start apart (docs/ART.md: 各自错开)
-  B.push({ age: 0, a0: (h.face > 0 ? 0 : Math.PI) + B.length * ((Math.PI * 2) / 3), dir: h.face, r: O.r * big, depth: O.depth * big, hit: new Map(), x: h.x, y: h.y });
+  // several at once start `apart` degrees apart (docs/ART.md: 各自错开)
+  B.push({ age: 0, a0: (h.face > 0 ? 0 : Math.PI) + B.length * ((O.apart * Math.PI) / 180), dir: h.face, r: O.r * big, depth: O.depth * big, hit: new Map(), x: h.x, y: h.y });
   sfx('swing');
 }
 
@@ -120,12 +120,12 @@ export function epicTick(dt: number): void {
 const bladeAngle = (b: Blade, O: Orbit): number => b.a0 + b.dir * ((Math.PI * 2 * b.age) / O.lap);
 
 /** What the tests, the renderer and state().epics read: the 流星雨 swords (when each lands, s since), the 回旋 blades going round. */
-export function epicsNow(): { ends: number; rain: { x: number; y: number; at: number; age: number; r: number; face: number }[]; orbit: { x: number; y: number; a: number; r: number; depth: number; age: number; lap: number }[] } {
+export function epicsNow(): { ends: number; rain: { x: number; y: number; at: number; age: number; r: number; face: number }[]; orbit: { x: number; y: number; a: number; r: number; depth: number; age: number; lap: number; laps: number }[] } {
   const O = W.D.epics.orbit as Orbit;
   return {
     ends,
     rain: S.flatMap((q) => q.swords.map((s) => ({ x: s.x, y: s.y, at: s.at, age: q.age, r: q.r, face: q.face }))),
-    orbit: B.map((b) => ({ x: b.x, y: b.y, a: bladeAngle(b, O), r: b.r, depth: b.depth, age: b.age, lap: O.lap })),
+    orbit: B.map((b) => ({ x: b.x, y: b.y, a: bladeAngle(b, O), r: b.r, depth: b.depth, age: b.age, lap: O.lap, laps: O.laps })),
   };
 }
 /** Whether a cast is waiting to 收招 (tests). */

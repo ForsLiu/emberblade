@@ -37,7 +37,7 @@ for (const [name, vp, tap] of [['d', VIEWPORTS.desktop, false], ['p', VIEWPORTS.
     test.setTimeout(90_000);
     const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 2, hasTouch: tap, isMobile: tap }), page = await ctx.newPage();
     const errors = collectErrors(page, name + ' ');
-    await page.goto('./?dev&dojo');
+    await page.goto('./?dev&dojo&seed=133'); // the swords' depth offsets are random: a fixed seed
     await page.waitForFunction(() => !!window.__game?.game.dojo);
 
     // 流星雨: 挑天斩 by the real key; when it ends the swords fall from 60 to 200 px in front

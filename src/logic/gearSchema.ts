@@ -69,8 +69,8 @@ export const EpicData = z.looseObject({ on: z.enum(['end', 'charged', 'break', '
 /** 流星雨 (BACKLOG 133): `n` swords landing one by one over `time` s, from `from` to `to` px in front and within ±`depth` of the row; each strikes a round of radius `r`. */
 export const Rain = EpicData.extend({ on: z.literal('end'), n: z.number().int().min(1), from: num.min(0), to: pos, depth: num.min(0), time: pos, r: pos, mult: pos, lift: num.min(0), stun: num.min(0) })
   .refine((e) => e.from <= e.to, { message: 'from 不大于 to（从近到远）' });
-/** 回旋 (BACKLOG 133): a blade going round the hero `laps` times (an ellipse of radius `r` and depth `depth`, `lap` s a lap), each lap striking each enemy it passes once. */
-export const Orbit = EpicData.extend({ on: z.literal('end'), r: pos, depth: pos, laps: z.number().int().min(1), lap: pos, mult: pos, knock: num, stun: num.min(0) });
+/** 回旋 (BACKLOG 133): a blade going round the hero `laps` times (several at once start `apart` degrees from each other) (an ellipse of radius `r` and depth `depth`, `lap` s a lap), each lap striking each enemy it passes once. */
+export const Orbit = EpicData.extend({ on: z.literal('end'), apart: num.min(0).max(360), r: pos, depth: pos, laps: z.number().int().min(1), lap: pos, mult: pos, knock: num, stun: num.min(0) });
 /** Grade weights (普通、高级、稀有、神器、史诗), at least one above 0. */
 const Grades = z.array(num.min(0)).length(5).refine((g) => g.some((w) => w > 0), '至少要有一个品级的权重大于 0');
 /**

@@ -15,12 +15,12 @@ const FALL = 0.16, UP = 150, SIDE = 46;
 /** How long a landed sword stands, and its ring flashes (s). */
 const STICK = 0.08, FLASH = 0.25;
 
-/** On the floor: each landed sword's small ring of light (as wide as it strikes). */
+/** On the floor: each landed sword's small ring of light (as wide and as deep as it strikes: a round on the floor). */
 export function drawEpicFloor(cam: number): void {
   for (const s of epicsNow().rain) {
     const k = (s.age - s.at) / FLASH; if (k < 0 || k > 1) continue;
     g.globalAlpha = 1 - k; g.strokeStyle = STAR_WG; g.lineWidth = 2;
-    g.beginPath(); g.ellipse(s.x - cam, s.y, Math.max(1, s.r * (0.5 + 0.5 * k)), Math.max(1, s.r * (0.5 + 0.5 * k) * 0.45), 0, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.ellipse(s.x - cam, s.y, Math.max(1, s.r * (0.5 + 0.5 * k)), Math.max(1, s.r * (0.5 + 0.5 * k)), 0, 0, Math.PI * 2); g.stroke();
   }
   g.globalAlpha = 1;
 }
@@ -53,7 +53,7 @@ export function drawEpicFx(cam: number): void {
   }
   const h = W.hero; if (!h) return;
   for (const b of E.orbit) {
-    const cx = b.x - cam, cy = b.y - (h.z + 16), span = 0.5, fade = clamp((b.lap * 3 - b.age) / 0.15, 0, 1);
+    const cx = b.x - cam, cy = b.y - (h.z + 16), span = 0.5, fade = clamp((b.lap * b.laps - b.age) / 0.15, 0, 1);
     g.save(); g.lineCap = 'round';
     const arc = (w: number, col: string, a: number): void => { g.globalAlpha = a * fade; g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.ellipse(cx, cy, b.r, b.depth, 0, b.a - span, b.a + span); g.stroke(); };
     arc(6, 'rgba(255,233,176,0.35)', 1); arc(3, STAR_WG, 0.95); arc(1, CORE, 1);

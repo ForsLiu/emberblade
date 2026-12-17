@@ -16,6 +16,7 @@ import { epicsNow, castWaiting } from '../../src/logic/epics';
 import { awakeInfo } from '../../src/logic/awake';
 import { fieldLook } from '../../src/logic/swordField';
 import { swapOpen } from '../../src/logic/swap';
+import { barNow } from '../../src/logic/skillbar';
 import { runStats } from '../../src/logic/stats';
 import { GameDataSchema as DataSchema } from '../../src/logic/schema';
 import type { Mon } from '../../src/logic/types';
@@ -90,6 +91,24 @@ describe('收招', () => {
     const h = hero(); start('meteor'); tick(STEP);
     h.state = 'hurt'; h.move = null; h.mkey = null; h.stun = 0.3; tick(STEP);
     expect(showers()).toBe(1);
+  });
+  it('every skill on each branch\'s bar (but 格挡, 换剑): one each, in the step the hero is free of it', () => {
+    for (const b of ['blood', 'rune', 'saint'] as BranchId[]) {
+      fresh(b); const h = hero(), keysOn = barNow().filter((k): k is SkillKey => !!k && k !== 'guard' && k !== 'swap');
+      expect(keysOn.length, b).toBeGreaterThan(4);
+      for (const k of keysOn) {
+        for (let i = 0; i < 600 && h.state !== 'idle'; i++) tick(STEP);
+        steps(0.1); for (const c in h.cds) h.cds[c] = 0; h.mp = h.maxMp; h.hp = h.maxHp;
+        if (k === 'possess') { start('iceCircle'); settle(); steps(0.2); h.cds.iceCircle = 0; }
+        const n0 = showers();
+        if (k === 'draw') { inp.held.draw = true; press('draw'); tick(STEP); steps(0.2); inp.held.draw = false; }
+        else press(k);
+        let busy = false, i = 0;
+        for (; i < 900; i++) { tick(STEP); const on = (h.state === 'move' && h.mkey === k) || h.state === 'charge'; if (on) busy = true; else if (busy) break; }
+        expect(busy, `${b} ${k}`).toBe(true);
+        expect(showers() - n0, `${b} ${k}`).toBe(1);
+      }
+    }
   });
   it('a 普攻, a jump, a 后跳: none', () => {
     press('atk'); steps(0.6); press('jump'); steps(0.8); press('back'); steps(0.8);
@@ -202,8 +221,12 @@ describe('回旋', () => {
     const h = hero(); start('rise'); settle(); h.x += 100; tick(STEP);
     expect(epicsNow().orbit[0].x).toBe(h.x);
   });
-  it('流星雨 worn instead: no blade; 回旋 worn: no rain', () => {
+  it('回旋 worn: no rain; 流星雨 worn: no blade; neither worn (回旋 in the bag): none', () => {
     start('rise'); settle(); tick(STEP);
     expect(epicsNow().rain).toHaveLength(0); expect(epicsNow().orbit).toHaveLength(1);
+    fresh('saint', '流星雨'); start('rise'); settle(); tick(STEP);
+    expect(epicsNow().rain).toHaveLength(RAIN.n); expect(epicsNow().orbit).toHaveLength(0);
+    fresh('saint', null); save.bag.push({ id: id('回旋'), lv: 0, fails: 0, new: false, lock: false });
+    start('rise'); settle(); steps(0.2); expect(epicsNow().orbit).toHaveLength(0); expect(epicsNow().ends).toBe(0);
   });
 });
