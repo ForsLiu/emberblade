@@ -166,6 +166,12 @@ describe('剑冢 (重劈, 剑术, 降灵)', () => {
     fresh(); put(...TOMB.slice(0, 2)); cast('iceCircle'); cast('possess');
     expect(possessBuff()?.kind).toBe('ice'); expect(tombStacks()).toBe(0);
   });
+  it('3 件: at most `max` (3) stacks, however many circles are taken', () => {
+    put(...GRAVE, ...TOMB);
+    for (let i = 0; i < 2; i++) { cast('iceCircle'); cast('fireCircle'); cast('plagueCircle'); }
+    cast('possess'); expect(tombStacks()).toBe(3);
+    cast('iceCircle'); cast('possess'); expect(tombStacks()).toBe(3);
+  });
   it('3 件: the attack chain and 降灵 do not use the stacks; any sword skill does (挑天斩)', () => {
     put(...TOMB); mon('skeleton', 30);
     cast('iceCircle'); cast('possess'); cast('fireCircle'); cast('possess');
@@ -218,6 +224,14 @@ describe('不眠', () => {
     steps(25); expect(knightsAll().length).toBe(1);
     hero().cds.deathKnight = 0; cast('deathKnight'); expect(knightsAll().length).toBe(1);
     enterRoom(0); tick(STEP); expect(knightsAll().length).toBe(1);
+  });
+  it('with 统领降临\'s knights too: never more than 3, kept after the state ends, still 3 after casting both again', () => {
+    put('不眠'); cast('commander'); expect(awakeInfo()?.id).toBe('commander'); steps(0.3);
+    cast('deathKnight'); expect(knightsAll().length).toBe(3);
+    steps(30); expect(awakeInfo()).toBeNull(); expect(knightsAll().length).toBe(3);
+    const h = hero(); h.cds.commander = 0; h.cds.deathKnight = 0;
+    cast('commander'); steps(0.3); cast('deathKnight'); expect(knightsAll().length).toBe(3);
+    h.cds.deathKnight = 0; cast('deathKnight'); expect(knightsAll().length).toBe(3);
   });
   it('without it the knight goes after 20 s', () => {
     cast('deathKnight'); steps(21); expect(knightsAll().length).toBe(0);

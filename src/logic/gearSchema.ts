@@ -63,12 +63,12 @@ export const Sip = z.object({ every: pos, pct: z.number().positive().max(1) });
 const BloodBonus = { recast: z.boolean().optional(), stack: Stack.optional(), linkDef: z.boolean().optional(), bot: z.object({ crowd: z.number().int().min(1).optional(), circles: z.number().int().min(1).optional(), reach: pos.optional(), sword: z.array(z.string()).min(1).optional() }).optional(),
   sip: Sip.optional(), links: z.number().int().min(1).optional(), solo: z.number().positive().max(1).optional() };
 /**
- * `pop`, `size`, `life`, `all` (守墓人 2, 3, 5 件); `ghost`, `cds` (another skill's cooldown × it), `noBuff`, `next`
+ * `pop`, `size`, `life`, `all` (守墓人 2, 3, 5 件); `ghost`, `cds` (another skill's cooldown × it), `noBuff`, `next`, `max` (the most stacks: the 5-digit cap, PILLARS)
  * (剑冢 2, 3 件) (BACKLOG 136).
  */
 const RuneBonus = { pop: z.object({ mult: pos, knock: num, lift: num.min(0), stun: num.min(0) }).optional(), size: pos.optional(), life: pos.optional(), all: z.boolean().optional(),
   ghost: z.object({ delay: num.min(0), reach: pos, mult: pos, knock: num, stun: num.min(0), box: Box }).optional(), cds: z.record(z.string(), pos.max(1)).optional(),
-  noBuff: z.boolean().optional(), next: pos.optional() };
+  noBuff: z.boolean().optional(), next: pos.optional(), max: z.number().int().min(1).optional() };
 const Bonus = z.looseObject({ ...BloodBonus, ...RuneBonus, cd: num.min(0).optional(), waveRange: pos.optional(), box: pos.optional(), walk: pos.optional(), stomp: Stomp.optional(), finish: Finish.optional(),
   range: pos.optional(), depth: pos.optional(), reach: pos.optional(), fan: Fan.optional(), pillar: Pillar.optional() });
 export const SetData = z.object({ name: z.string().min(1), kind: z.enum(['armor', 'acc']), lv: ItemLv, branch: z.enum(BRANCH_IDS).optional(), skill: z.string().min(1),

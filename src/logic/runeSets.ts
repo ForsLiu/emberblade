@@ -48,8 +48,8 @@ export function resetTomb(): void { Object.assign(T, { n: 0, use: null, due: [],
 
 /** 剑冢 3 件: `n` circles were taken; true when the set takes them as stacks (and 降灵 then gives no buff). */
 export function tombStack(n: number): boolean {
-  if (!setBonus(TOMB).noBuff) return false;
-  T.n += n; return true;
+  const b = setBonus(TOMB); if (!b.noBuff) return false;
+  T.n = Math.min(typeof b.max === 'number' ? b.max : Infinity, T.n + n); return true; // at most `max` (damage stays 5 digits, PILLARS)
 }
 /** 剑冢 3 件 is on: 降灵 gives no buff (its take is drawn ghost blue, not in the circles' colours). */
 export const tombOn = (): boolean => !!setBonus(TOMB).noBuff;
