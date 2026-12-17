@@ -62,7 +62,7 @@ for (const [name, vp, tap] of [['d', VIEWPORTS.desktop, false], ['p', VIEWPORTS.
     await setUp(page, '千刃', [...ACADEMY, ...CROWN], [260, 300]);
     await pressSkill(page, 'arc', tap);
     await expect.poll(() => page.evaluate(() => { const ok = window.__game.projs.filter((p: { k: string }) => p.k === 'wave').length === 3; if (ok) window.__game.game.frozen = true; return ok; }), { timeout: 3000, intervals: [5] }).toBe(true);
-    await freeze(page, false); await page.waitForTimeout(150); await freeze(page, true);
+    await freeze(page, false); await page.waitForTimeout(320); await freeze(page, true); // the outer two part from 250 ms on
     await page.screenshot({ path: `${SHOTS}/${name}_137_thousand.png` });
     await freeze(page, false);
     await idle(page);

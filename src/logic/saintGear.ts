@@ -25,26 +25,29 @@ const crown = (): Crown => skillBonus('swap') as Crown;
  * A weapon was picked and its next move has not started (`pending`); that move's cast (-1: none yet) and whether 剑匣 has
  * struck from it; the weapon put away and until when (game time) it keeps its mark.
  */
-const S = { pending: false, cast: -1, cased: false, prev: null as WeaponId | null, until: -Infinity, at: -Infinity };
+const S = { pending: false, charging: false, cast: -1, cased: false, prev: null as WeaponId | null, until: -Infinity, at: -Infinity };
 /** 双刀's second cuts waiting: on whom, the hit, from where, the move's key and cast, seconds left. */
 const E: { m: Mon; h: HitSpec; x: number; k: string; cast: number; left: number }[] = [];
 let echoing = false;
 
 /** A new run, the 修炼场's 一键复位, a branch change: no next move waiting, no mark kept, no second cuts. */
-export function resetSaintGear(): void { Object.assign(S, { pending: false, cast: -1, cased: false, prev: null, until: -Infinity, at: -Infinity }); E.length = 0; }
+export function resetSaintGear(): void { Object.assign(S, { pending: false, charging: false, cast: -1, cased: false, prev: null, until: -Infinity, at: -Infinity }); E.length = 0; }
 
 /** 换剑 put weapon `to` in hand in place of `from` (logic/swap.ts pickWeapon). */
 export function gearSwap(from: WeaponId | null, to: WeaponId): void {
-  Object.assign(S, { pending: true, cast: -1, cased: false });
+  Object.assign(S, { pending: true, charging: false, cast: -1, cased: false });
   const c = crown(); if (c.keep && from && from !== to) Object.assign(S, { prev: from, until: game.atime + c.keep, at: game.atime });
 }
 /** The hero started move `key` (logic/hero.ts startMove, not a set's follow-up): the first after a swap is the next move. */
 export function gearMoveStart(h: Hero, key: string): void {
+  if (S.charging) { S.charging = false; S.cast = h.cast; return; } // the release of the charge that was the next move
   if (!S.pending || key === 'back' || key === 'roll') return;
   S.pending = false; S.cast = h.cast;
 }
-/** Whether the hero is in the next move after a swap now. */
-const inFirst = (): boolean => { const h = W.hero; return !!h && S.cast >= 0 && h.cast === S.cast && h.state === 'move'; };
+/** A charge skill (拔刀术) began as the next move after a swap (logic/hero.ts trySkill): its charge and its release are that move. */
+export function gearChargeStart(): void { if (S.pending) { S.pending = false; S.charging = true; } }
+/** Whether the hero is in the next move after a swap now (its charge included). */
+const inFirst = (): boolean => { const h = W.hero; return !!h && ((S.charging && h.state === 'charge') || (S.cast >= 0 && h.cast === S.cast && h.state === 'move')); };
 /** 白冠 2 件 works (the bots swap as often as in 剑域, SPEC M5 11.). */
 export const crownFast = (): boolean => crown().first !== undefined;
 /** 白冠 2 件: the attack and cast speed the next move after a swap gets (0 otherwise; logic/pace.ts heroSpeeds). */

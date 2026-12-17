@@ -30,7 +30,7 @@ import { trainCast, trialFree } from './train';
 import { heroStats } from './heroStats';
 import { inSpan } from './status';
 import { backPress, chargeStep, drawMove, drawTick, isCharge, startCharge, type DrawMove } from './draw';
-import { gearMoveStart } from './saintGear';
+import { gearChargeStart, gearMoveStart } from './saintGear';
 import { drainMove, drainTick } from './drain';
 import { frenzyMove, frenzyTick } from './frenzy';
 import { linkMove, linkTick } from './bloodLink';
@@ -85,7 +85,7 @@ function trySkill(h: Hero, k: SkillKey): boolean {
   if (sk.guard) { if (h.z > 0) return false; if (h.state === 'move') endMove(h); startGuard(h); trainCast(k); skillCast(k); return true; }
   h.cds[k] = skillCd(k, sk.cd); trainCast(k); // the master tried says why they came (SPEC M3.6 5.)
   // 拔刀术 (BACKLOG 87): held, it charges first; logic/draw.ts lets it go as a move
-  if (isCharge(k)) { startCharge(h, k); epicCast(k, true); saintCast(h, k); sfx('skill'); return true; }
+  if (isCharge(k)) { gearChargeStart(); startCharge(h, k); epicCast(k, true); saintCast(h, k); sfx('skill'); return true; }
   startMove(h, sk, k); saintCast(h, k); skillCast(k); sfx('skill');
   if (sk.awaken) { awakeOpen(k); starStore(paid); } // the state starts with the open move (BACKLOG 113); 血星's price goes into the star (BACKLOG 114)
   return true;

@@ -190,6 +190,17 @@ describe('白冠', () => {
     start('atk'); expect(heroSpeeds('atk1').aspd).toBeCloseTo(base, 6);
   });
 
+  it('2 件: 拔刀术 as the next move charges at cast speed + 0.5 too', () => {
+    put(...CROWN.slice(0, 2)); const plain = fullTime(chargeOf('draw')!);
+    swap('tachi');
+    const h = hero(); idle(); h.cds.draw = 0; inp.held.draw = true; press('draw'); for (let i = 0; i < 30 && h.state !== 'charge'; i++) tick(STEP);
+    expect(saintGearNow().first).toBe(true);
+    const cs = heroSpeeds('draw').cspd; expect(fullTime(chargeOf('draw')!)).toBeCloseTo(chargeOf('draw')!.full / (1 + cs), 9);
+    expect(fullTime(chargeOf('draw')!)).toBeLessThan(plain);
+    inp.held.draw = false; for (let i = 0; i < 10 && h.mkey !== 'draw'; i++) tick(STEP); expect(saintGearNow().first).toBe(true);
+    finish(); start('atk', true); expect(saintGearNow().first).toBe(false);
+  });
+
   it('2 件: 后跳 and 前滚翻 are not the next move; a skill is (cast speed too)', () => {
     put(...CROWN.slice(0, 2)); swap('tachi');
     idle(); hero().backCd = 0; press('roll'); tick(STEP); expect(hero().mkey).toBe('roll'); expect(saintGearNow().pending).toBe(true); finish();
