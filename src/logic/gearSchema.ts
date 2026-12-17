@@ -71,6 +71,10 @@ export const Rain = EpicData.extend({ on: z.literal('end'), n: z.number().int().
   .refine((e) => e.from <= e.to, { message: 'from 不大于 to（从近到远）' });
 /** 回旋 (BACKLOG 133): a blade going round the hero `laps` times (several at once start `apart` degrees from each other) (an ellipse of radius `r` and depth `depth`, `lap` s a lap), each lap striking each enemy it passes once. */
 export const Orbit = EpicData.extend({ on: z.literal('end'), apart: num.min(0).max(360), r: pos, depth: pos, laps: z.number().int().min(1), lap: pos, mult: pos, knock: num, stun: num.min(0) });
+/** 雷鸣 (BACKLOG 134): at a full charge of one of `skills`, a bolt (`mult`, `stun`) on the nearest enemy within `range` px in front and ±`depth` of the row; 雷印 for `mark.time` s, its next hit launching `mark.lift`. */
+export const Thunder = EpicData.extend({ on: z.literal('charged'), skills: z.array(z.string()).min(1), range: pos, depth: pos, mult: pos, stun: num.min(0), mark: z.object({ time: pos, lift: pos }) });
+/** 破绽 (BACKLOG 134): the attack chain × `atk`; an interrupt brings a `mult` hit (`stun`; its gash drawn `gash` s) and a `ring` (radius `r`, depth `depth`) on the others. */
+export const Flaw = EpicData.extend({ on: z.literal('break'), atk: pos.max(1), mult: pos, stun: num.min(0), gash: pos, ring: z.object({ r: pos, depth: pos, mult: pos, knock: num.min(0), stun: num.min(0) }) });
 /** Grade weights (普通、高级、稀有、神器、史诗), at least one above 0. */
 const Grades = z.array(num.min(0)).length(5).refine((g) => g.some((w) => w > 0), '至少要有一个品级的权重大于 0');
 /**
@@ -93,6 +97,8 @@ export type Pillar = z.infer<typeof Pillar>;
 export type EpicData = z.infer<typeof EpicData>;
 export type Rain = z.infer<typeof Rain>;
 export type Orbit = z.infer<typeof Orbit>;
+export type Thunder = z.infer<typeof Thunder>;
+export type Flaw = z.infer<typeof Flaw>;
 export type SetKind = SetData['kind'];
 
 type Issue = z.RefinementCtx;

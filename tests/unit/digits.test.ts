@@ -6,6 +6,7 @@
 // BACKLOG 105: also with the real Lv40 and Lv30 稀有 +12 sets (chapter two's gear and its fixed affixes).
 // BACKLOG 114 (SPEC M4 技能总表): 血星's 血光 at the dearest payment in the state (断头台's × 2 on a low target included) and
 // 血星坠's burst.
+// BACKLOG 134 (SPEC M5): the 史诗 and sets' own hits (破绽's 重创, 雷鸣's bolt and the rest of epics.json and sets.json).
 import { describe, it, expect, beforeEach } from 'vitest';
 import { clone, DEFAULT_DATA, SLOTS } from '../../src/logic/data';
 import { W, save, newSave } from '../../src/logic/state';
@@ -57,7 +58,10 @@ describe('damage numbers have at most 5 digits (SPEC M3.5 验收)', () => {
     expect(lord.awaken!.lord!.echo.mult).toBeLessThan(1);
     // 剑域 (BACKLOG 116): each weapon's flying sword (万剑齐发's swords are the same ones, one hit each; a bundle is one number of many hits)
     const field = D.skills.swordField!.awaken!.field!; for (const w of Object.values(field.swords)) expect(mults(D.skills)).toContain(w.mult);
-    const top = Math.max(...mults(D.skills), ...mults(D.moves), ...mults(weapons), ...exec, ...drawFull, ...lights, fall.blast.mult);
+    // M5 (BACKLOG 134, SPEC M5 史诗总表 伤害 5 位数): every 史诗's and set's own hits — 破绽's 重创 (× 10), 雷鸣's bolt, the sets' rings and pillars
+    const gearTop = Math.max(...mults(D.epics), ...mults(D.sets));
+    expect(mults(D.epics)).toContain((D.epics.flaw as { mult: number }).mult); expect(mults(D.epics)).toContain((D.epics.thunder as { mult: number }).mult);
+    const top = Math.max(...mults(D.skills), ...mults(D.moves), ...mults(weapons), ...exec, ...drawFull, ...lights, fall.blast.mult, gearTop);
     expect(top).toBeGreaterThanOrEqual(4.2); // 裂空波; 裂骨斩 at almost no HP is its mult × 2
     const rage = Math.max(...(B.blood.core.rage as { dmg: number }[]).map((r) => r.dmg)) - 1;
     // standing in a 灵阵师 circle (every circle's inBuff, the biggest)

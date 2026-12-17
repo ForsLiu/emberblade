@@ -1,4 +1,5 @@
 // Combat core: spawning actors, hit detection and hit reactions (damage, hitstun, launch and juggle, boss push and interrupt).
+import { takeMark, flawBreak } from './thunderFlaw';
 import { diffMon } from './difficulty';
 import { fmt, TXT } from './text';
 import { FIXED_KM, inert, type MobKind, type MonKind } from './consts';
@@ -91,6 +92,9 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   const extra = fromHero && isExtra(key);
   // 闪避 (BACKLOG 69): a monster hit on the hero may miss; no damage, stagger or knockback; not a status (no outline)
   if (!fromHero && t === hero && dodges(a)) { recordDodge(); addNum(hero, TXT.dodge, 'dodge'); return false; }
+  // 雷印 (BACKLOG 134, 雷鸣): the hero's own next hit launches it, or on a boss is a 重击
+  const mark = fromHero && !extra && t.kind !== 'hero' ? takeMark(t as Mon) : null;
+  if (mark) h = { ...h, ...mark };
   // the number comes from the one damage formula (BACKLOG 62): poison, 血怒, a circle and 连斩心得 add up as "deal more"
   const terms = fromHero ? heroTerms(t as Mon, h.mult || 1, key) : monTerms(a, h.mult || 1, t), crit = terms.crit > 1;
   const post = t.kind === 'dummy', endless = t.kind === 'post' && t.post?.hp === null; // a 修炼场 post with unlimited HP counts the damage number (BACKLOG 41)
@@ -141,7 +145,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   if (status === 'armor') return true;
   t.move = null; t.mkey = null;
   const km = t.km || 1, lm = t.lm === undefined ? 1 : t.lm;
-  if ((h.lift && lm > 0 && (t.state !== 'down' || t.juggle < 6)) || t.z > 0 || t.state === 'air') {
+  if ((h.lift && lm > 0 && (t.state !== 'down' || t.juggle < 6)) || (mark && 'lift' in mark) || t.z > 0 || t.state === 'air') {
     t.juggle = (t.juggle || 0) + 1;
     const decay = Math.pow(0.8, t.juggle - 1);
     t.state = 'air'; t.st = 0; if (t.kind !== 'hero') onLaunch(t); // a launch breaks a bind (BACKLOG 45)
@@ -160,6 +164,7 @@ export function breakable(e: Mon): boolean { return postBreakable(e) || ((e.kind
 /** Interrupts a boss or elite wind-up (a `frees` move lets a captive go): short hit-stun, cooldown before the next interrupt, a white-gold burst and "打断！". */
 function interrupt(t: Mon): void {
   const boss = t.kind === 'boss', tag = boss ? moveTag(t) : ''; if (tag) recordBossInterrupt(tag); recordBreak();
+  flawBreak(t); if (t.dead) return; // 破绽 (BACKLOG 134): the 重创 and the ring, while it is still in its wind-up
   // a move marked `frees` (大工头's 冲压, BACKLOG 33): interrupting it lets the next captive go
   if (boss && bossOf(t).attacks[t.mv]?.frees) freeNext(bossOf(t).captives ?? []);
   go(t, 'interrupted'); t.vx = 0; t.vy = 0; t.brkCd = boss ? bossOf(t).brkCd : t.kind === 'post' ? W.D.dojo.brkCd : W.D.monsters[t.kind as 'golem'].brkCd ?? 0; if (boss) { recordInterrupt(); hintOnBreak(t); }

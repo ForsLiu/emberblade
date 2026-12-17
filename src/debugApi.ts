@@ -3,6 +3,7 @@ import { diffOpenAll } from './logic/difficulty';
 import { setPity, type PitySave } from './logic/pity';
 import { holdEpic, pillarsNow, slowmoNow } from './logic/dropShow';
 import { epicsNow } from './logic/epics';
+import { thunderFlawNow } from './logic/thunderFlaw';
 import { setsNow } from './logic/sets';
 import { pad } from './ui/controls';
 import { cam } from './logic/camera';
@@ -88,7 +89,7 @@ function state() {
     diff: game.diff, diffOpen: diffOpenAll(), // SPEC M5 2.: this run's difficulty, the highest open on each dungeon
     pity: { ...save.pity }, // SPEC M5 4.: the 史诗保底 count of each difficulty
     sets: setsNow(), // BACKLOG 128: each set worn, the pieces that count and the count it works at
-    slowmo: slowmoNow(), pillars: pillarsNow(), epics: epicsNow(), // BACKLOG 133: 流星雨's swords, 回旋's blades // BACKLOG 130: the 史诗 slow-down (real s left, factor, how many played); the pillars standing
+    slowmo: slowmoNow(), pillars: pillarsNow(), epics: { ...epicsNow(), ...thunderFlawView() }, // BACKLOG 134: 雷印 (on whom, s left), bolts, 破绽s // BACKLOG 133: 流星雨's swords, 回旋's blades // BACKLOG 130: the 史诗 slow-down (real s left, factor, how many played); the pillars standing
     hero: h ? { x: h.x, y: h.y, z: h.z, hp: h.hp, maxHp: h.maxHp, mp: h.mp, maxMp: h.maxMp, state: h.state, move: h.mkey, dead: !!h.dead } : null,
     // fx: ailments on it and their seconds left (BACKLOG 45)
     monsters: live().map((e) => ({ kind: e.kind, lv: e.lv, hp: e.hp, state: e.state, x: e.x, y: e.y, face: e.face, form: !!e.form, ...(e.kind === 'beetle' ? { crystal: !e.cracked, daze: e.daze ?? 0 } : {}), status: statusOf(e), fx: { ...fxLeft(e), ...(slowLayers(e) ? { slowN: slowLayers(e) } : {}), ...(e.burns ? { burnN: e.burns } : {}) } })),
@@ -285,4 +286,10 @@ export function installDebugApi(win: { __game?: unknown }): void {
     /** Run stats; `awake` (BACKLOG 113): opens, 解放, seconds in the state, reactions by skill. */
     stats: () => ({ ...runStats(), awake: awakeStats() }),
   };
+}
+
+/** 雷鸣 and 破绽 (BACKLOG 134) for state(): the marked enemies (kind, where, s left), each bolt's age (s), the 破绽 count and s since the last. */
+function thunderFlawView(): { marks: { kind: string; x: number; y: number; left: number }[]; bolts: number[]; flaws: number; flare: number } {
+  const n = thunderFlawNow();
+  return { marks: n.marks.map(({ m, left }) => ({ kind: m.kind, x: m.x, y: m.y, left })), bolts: n.bolts.map((b) => b.age), flaws: n.flaws, flare: n.flare };
 }

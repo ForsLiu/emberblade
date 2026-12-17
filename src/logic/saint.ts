@@ -1,6 +1,7 @@
 // 剑圣 (BACKLOG 48, 92; SPEC M3.6 9.): 兵器精通 — the weapon in hand (巨剑 / 太刀 / 双刀 / 光剑, picked with 换剑, logic/swap.ts)
 // changes the attack chain, and 太刀 makes a crit bleed; 连斩心得 — chaining different skills stacks extra skill damage.
 // 拔刀术's cut is logic/draw.ts (any branch). All numbers come from data/branches.json; other branches get none of this.
+import { resetThunderFlaw } from './thunderFlaw';
 import { game, save, W } from './state';
 import { resetDraw } from './draw';
 import { resetDrain } from './drain';
@@ -47,7 +48,7 @@ export const sheathFlash = (): boolean => game.atime < S.flash;
 export function resetSaint(): void {
   Object.assign(S, { weapon: W.D.branches.saint.core?.start ?? 'great', chain: 0, born: [], last: null, lastT: -Infinity, at: {}, flash: -1 });
   // 拔刀术 (BACKLOG 87), 夺血 (BACKLOG 88), 暴走 (BACKLOG 90), 降灵 (BACKLOG 91), 换剑 (BACKLOG 92), 鲜血链接 reset at the same moments, whatever the branch
-  resetDraw(); resetDrain(); resetFrenzy(); resetPossess(); resetSwap(); resetLink(); resetKnight(); resetGuard(); resetStar(); resetLord(); resetField(); resetSetMoves(); resetEpics(); // 剑域 (BACKLOG 116); 统领降临 (BACKLOG 115); 血星 (BACKLOG 114); 鲜血链接 (BACKLOG 94), 亡骑召唤 (BACKLOG 95)
+  resetDraw(); resetDrain(); resetFrenzy(); resetPossess(); resetSwap(); resetLink(); resetKnight(); resetGuard(); resetStar(); resetLord(); resetField(); resetSetMoves(); resetEpics(); resetThunderFlaw(); // 剑域 (BACKLOG 116); 统领降临 (BACKLOG 115); 血星 (BACKLOG 114); 鲜血链接 (BACKLOG 94), 亡骑召唤 (BACKLOG 95)
 }
 /** Puts weapon `id` in hand (换剑, logic/swap.ts): the sheaths flash. */
 export function setWeapon(id: WeaponId): void { S.weapon = id; S.flash = game.atime + 0.25; }

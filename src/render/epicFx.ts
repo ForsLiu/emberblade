@@ -7,6 +7,7 @@ import { W } from '../logic/state';
 import { clamp } from '../logic/util';
 import { epicsNow } from '../logic/epics';
 import { g } from './gfx';
+import { drawThunderFx } from './thunderFx';
 
 /** The hero's white-gold (docs/ART.md 剑士分支的技能特效) and its pale core. */
 const STAR_WG = '#ffe9b0', CORE = '#fffbe8';
@@ -48,6 +49,7 @@ function sword(x: number, y: number, dx: number, dy: number, tail: number, a: nu
 
 /** Over the crowd: 流星雨's falling and landed swords; 回旋's blades going round. */
 export function drawEpicFx(cam: number): void {
+  drawThunderFx(cam); // 雷鸣's bolts (BACKLOG 134)
   const E = epicsNow();
   for (const s of E.rain) {
     const t = s.age - (s.at - FALL); if (t < 0 || s.age > s.at + STICK) continue;
