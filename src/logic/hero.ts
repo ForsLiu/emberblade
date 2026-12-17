@@ -29,7 +29,8 @@ import { closeSwap, openSwap, swapOpen } from './swap';
 import { trainCast, trialFree } from './train';
 import { heroStats } from './heroStats';
 import { inSpan } from './status';
-import { chargeStep, drawMove, drawTick, isCharge, startCharge } from './draw';
+import { backPress, chargeStep, drawMove, drawTick, isCharge, startCharge, type DrawMove } from './draw';
+import { gearMoveStart } from './saintGear';
 import { drainMove, drainTick } from './drain';
 import { frenzyMove, frenzyTick } from './frenzy';
 import { linkMove, linkTick } from './bloodLink';
@@ -50,11 +51,12 @@ export function startMove(e: Hero, d: MoveSpec | undefined, key: string, follow 
   if (!d) return;
   if (e === W.hero) d = bigMove(turnsMove(weaponMove(key, setMove(key, d))), rangeK(key)); // the sets' changes to the skill's own move (BACKLOG 131) // 剑圣 (BACKLOG 92): the weapon in hand changes the attack chain; 轮斩's turns (BACKLOG 96); skill range (BACKLOG 67)
   if (e === W.hero && key !== 'back' && inp.ax) e.face = inp.ax > 0 ? 1 : -1; // 前滚翻 turns too: it rolls the way held
+  const ft = (d as DrawMove).faceTo; if (e === W.hero && ft) e.face = ft; // 剑术院 5 件's cut back turns round (BACKLOG 137)
   // movement speed makes walking and running faster (docs/GROWTH.md), not the slide a move starts with: the speed carried
   // in from a walk is the plain one (as a jump's), so at +1000 % a skill does not slide past the enemy in front (BACKLOG 100)
   if (e === W.hero && e.z <= 0) { const k = walkK(heroSpeeds()); e.vx /= k; e.vy /= k; }
   e.state = 'move'; e.move = d; e.mkey = key; e.mt = 0; e.hitDone = new Set(); e.multiT = 0; e.slammed = false; e.waved = false; e.cast++; e.once.clear();
-  if (e === W.hero && !follow) { recordUse(key); hooks.moveStarted(key); epicCast(key); tombCast(key, e.cast); } // 剑冢 3 件's stacks go into a sword skill (BACKLOG 136) // a cast that 收招s (BACKLOG 133)
+  if (e === W.hero && !follow) { recordUse(key); hooks.moveStarted(key); epicCast(key); tombCast(key, e.cast); gearMoveStart(e, key); } // 换剑's next move (BACKLOG 137) // 剑冢 3 件's stacks go into a sword skill (BACKLOG 136) // a cast that 收招s (BACKLOG 133)
   if (d.hop) e.vz = d.hop;
 }
 export function endMove(e: Hero): void { e.move = null; e.mkey = null; e.st = 0; if (e.z > 0) { e.state = 'jump'; e.airAtk = true; e.jvx = e.vx; e.jvy = 0; } else e.state = 'idle'; }
@@ -62,12 +64,14 @@ function startAtk(h: Hero): void { if (h.state === 'run') startMove(h, W.D.moves
 function doJump(h: Hero): void { const H = W.D.hero; h.state = 'jump'; h.move = null; h.mkey = null; h.vz = H.jump; h.airAtk = false; h.jvx = inp.ax * (inp.run ? H.run : H.walk); h.jvy = inp.ay * H.depthWalk; recordJump(); sfx('jump'); }
 /** 后跳 and 前滚翻 (BACKLOG 75) share one cooldown, so alternating them is not endless invincibility. */
 function evade(h: Hero, k: 'back' | 'roll'): void { inp.buf = null; h.backCd = W.D.moves.back.cd ?? 0; startMove(h, W.D.moves[k], k); }
+/** The key pressed again: 巡夜者 5 件's stomp (BACKLOG 131) or 剑术院 5 件's cut back (BACKLOG 137), else null. */
+const again = (h: Hero, k: string): MoveSpec | null => followPress(h, k) ?? backPress(h, k);
 function trySkill(h: Hero, k: SkillKey): boolean {
   // a skill not learned yet, or not on the skill bar (BACKLOG 83), does nothing at all (no 冷却中 note either)
   const sk = skillSpec(k); inp.buf = null; if (!sk || !knows(k) || !inBar(k)) return false;
   if (!castable(k)) return false; // 降灵 with no circle on the ground (BACKLOG 91): nothing at all, no MP, no cooldown
   // 巡夜者 5 件 (BACKLOG 131): pressed again after the landing, a stomp: no mana, the cooldown stays the first one's
-  const f = followPress(h, k); if (f) { startMove(h, f, k, true); sfx('heavy'); return true; }
+  const f = again(h, k); if (f) { startMove(h, f, k, true); sfx('heavy'); return true; }
   // 觉醒技 (BACKLOG 113): in its state the press is the 解放, once, whatever the cooldown; after that nothing at all
   const un = awakePress(k, (m) => { startMove(h, m, k); sfx('skill'); }); if (un !== null) return un;
   if ((h.cds[k] ?? 0) > 0) { note(TXT.noteCooldown); return false; }
@@ -99,7 +103,7 @@ function heroAct(h: Hero): boolean {
 function heroCancel(h: Hero): void {
   const D = W.D, b = inp.buf, fresh = !!b && game.atime - inp.bufT < BUF_T, k = h.mkey;
   if (fresh && isSkillKey(b!) && b !== k && k !== 'back' && k !== 'roll') { if (trySkill(h, b as SkillKey)) return; }
-  if (fresh && b === k && isSkillKey(b!)) { const f = followPress(h, b); if (f) { inp.buf = null; startMove(h, f, b, true); sfx('heavy'); return; } } // the next stomp (BACKLOG 131)
+  if (fresh && b === k && isSkillKey(b!)) { const f = again(h, b); if (f) { inp.buf = null; startMove(h, f, b, true); sfx('heavy'); return; } } // the next stomp (BACKLOG 131)
   if (fresh && (b === 'back' || b === 'roll') && (!['back', 'roll', 'meteor', 'spin'].includes(k!) || setFxOf(h.move)) && h.z <= 0 && h.backCd <= 0) { evade(h, b); return; }
   if (fresh && b === 'jump' && h.z <= 0 && ['atk1', 'atk2', 'atk3', 'rise', 'arc'].includes(k!)) { inp.buf = null; doJump(h); return; }
   const want = (fresh && b === 'atk') || (!fresh && inp.held.atk);

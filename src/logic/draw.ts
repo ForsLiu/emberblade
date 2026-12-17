@@ -17,9 +17,9 @@ import { knows, skillCast } from './absorb';
 import { inBar } from './skillbar';
 import { skillSpec } from './branch';
 import { cdOf, heroSpeeds } from './pace';
-import { setCd } from './sets';
+import { setCd, skillBonus } from './sets';
 import { branchTally, recordUse } from './stats';
-import type { MoveSpec, SkillKey, SkillSpec } from './data';
+import type { Back, MoveSpec, SkillKey, SkillSpec } from './data';
 import type { Hero, Mon } from './types';
 
 /** The hero's star white-gold: 拔刀术's line and gashes, 剑气斩 breaking up (docs/ART.md). */
@@ -27,7 +27,7 @@ export const STAR = '#fff6d8';
 type Charge = NonNullable<SkillSpec['charge']>;
 /** The released move: the skill's timing with the release's windows, a lunge at the charged speed and the charged cut
  * (BACKLOG 93: as the weapon in hand makes it; 光剑 shoots a `beam` and does not dash). */
-export type DrawMove = MoveSpec & { cut: ArtCut; beam?: Beam };
+export type DrawMove = MoveSpec & { cut: ArtCut; beam?: Beam; back?: true; faceTo?: 1 | -1 };
 
 /**
  * The charge (`on`, skill `k`, `p` 0–1 filled, `over` s held since full, `stored` slashes in the sheath, `goal` the
@@ -39,7 +39,31 @@ const D = { on: false, k: '' as SkillKey, p: 0, over: 0, stored: 0, goal: null a
 let wish: { f: number; at: number } | null = null;
 
 /** A new run, room, branch or 一键复位: nothing charging, nothing in the sheath. */
-export function resetDraw(): void { Object.assign(D, { on: false, k: '', p: 0, over: 0, stored: 0, goal: null, cd: 0, from: 0, flyQueued: 0, fly: 0, flyT: 0, src: '', flash: -1 }); wish = null; cutSet = []; }
+export function resetDraw(): void { Object.assign(D, { on: false, k: '', p: 0, over: 0, stored: 0, goal: null, cd: 0, from: 0, flyQueued: 0, fly: 0, flyT: 0, src: '', flash: -1 }); wish = null; cutSet = []; Object.assign(B, { left: 0, k: '', n: 0, move: null, face: 1 }); }
+
+/**
+ * 剑术院 5 件 (BACKLOG 137): after the cut, `back.within` s to press the key again and cut back along the way. The last
+ * release as it was made (before 技能范围: startMove adds it again), which way it went, presses used.
+ */
+const B = { left: 0, k: '' as SkillKey | '', n: 0, move: null as DrawMove | null, face: 1 as 1 | -1 };
+/** Skill `k`'s 剑术院 5 件 cut back while it works, else null. */
+export const backOf = (k: string | null | undefined): Back | null => (k ? (skillBonus(k).back as Back | undefined) ?? null : null);
+/** The cut-back window now (render: the faint afterimage; tests): seconds left of `within`. */
+export const backNow = (): { left: number; within: number } | null => { const b = backOf(B.k); return b && B.left > 0 && B.n < 1 ? { left: B.left, within: b.within } : null; };
+/**
+ * Skill `k` pressed again within the window: the cut back (the same dash length and cut as the release, `back.dur` s, its
+ * own 霸体 and 无敌 from data), turned the other way, no mana, the sheath's slashes not again; 光剑 shoots its beam the
+ * other way. Null when there is none to do.
+ */
+export function backPress(h: Hero, k: string): DrawMove | null {
+  const b = backOf(k); if (!b || B.k !== k || B.left <= 0 || B.n >= 1 || !B.move || h.z > 0) return null;
+  B.n++; B.left = 0; D.from = h.x; D.flyQueued = 0;
+  return { ...B.move, dur: b.dur, cancel: b.cancel, armor: b.armor ?? undefined, inv: b.inv, back: true, faceTo: (-B.face) as 1 | -1 } as DrawMove;
+}
+/** The bots (SPEC M5 11.): with 剑术院 5 件, once the cut is out they press the key again `bot.presses` times. */
+export function backPick(h: Hero): SkillKey | null { const b = backOf(B.k); return b && B.k && B.left > 0 && B.n < b.bot.presses && h.z <= 0 ? (B.k as SkillKey) : null; }
+/** Whether move `d` is a cut back. */
+export const isBack = (d: MoveSpec | null | undefined): boolean => !!(d as DrawMove | null)?.back;
 
 /** Skill `k` is held to charge (拔刀术). */
 export const isCharge = (k: string): boolean => !!skillSpec(k)?.charge;
@@ -67,7 +91,7 @@ export function aimDraw(k: SkillKey, want: number): void {
 export function startCharge(h: Hero, k: SkillKey): void {
   h.state = 'charge'; h.st = 0; h.move = null; h.mkey = null; h.vx = 0; h.vy = 0;
   const goal = wish && game.atime - wish.at < 0.1 ? wish.f : null; wish = null;
-  Object.assign(D, { on: true, k, p: 0, over: 0, stored: 0, goal, cd: h.cds[k] ?? 0 });
+  Object.assign(D, { on: true, k, p: 0, over: 0, stored: 0, goal, cd: h.cds[k] ?? 0 }); B.left = 0;
 }
 
 /**
@@ -94,7 +118,9 @@ function store(h: Hero, k: SkillKey): void {
   const s = skillSpec(k); if (!s || !knows(k) || !inBar(k)) return;
   if ((h.cds[k] ?? 0) > 0) { note(TXT.noteCooldown); return; }
   const mp = mpCost(k); if (h.mp < mp) { note(TXT.noteNoMp); return; } // 血星 (BACKLOG 114): paid in HP in its state
-  h.mp -= mp; payHp(h, k); h.cds[k] = cdOf(setCd(k, s.cd)); D.stored++; branchTally.stored++; recordUse(k); skillCast(k);
+  // 剑术院 3 件 (BACKLOG 137): one press puts `store` slashes in the sheath (paid and cooling down once)
+  const n = (skillBonus(D.k).store as number | undefined) ?? 1;
+  h.mp -= mp; payHp(h, k); h.cds[k] = cdOf(setCd(k, s.cd)); D.stored += n; branchTally.stored += n; recordUse(k); skillCast(k);
   burst(h.x - h.face * 4, h.y, h.z + 16, 4, STAR, 40, 0.25, 1);
 }
 
@@ -108,12 +134,14 @@ function release(h: Hero, sk: SkillSpec, C: Charge): DrawMove {
   D.on = false; D.from = h.x; D.fly = 0; D.src = (C.store ?? '') as SkillKey;
   D.flyQueued = D.stored; D.stored = 0;
   skillCast(D.k);
+  Object.assign(B, { left: 0, k: D.k, n: 0, move: mv, face: h.face });
   return mv;
 }
 
 /** Each frame: a charge that ended without a release (a hit, a fall) drops the sheath; stored slashes fly out one by one. */
 export function drawTick(h: Hero, dt: number): void {
   if (D.on && h.state !== 'charge') { D.on = false; D.stored = 0; }
+  if (B.left > 0) B.left = Math.max(0, B.left - dt);
   if (D.fly > 0) {
     D.flyT -= dt;
     // each flies as the weapon in hand makes 剑气斩 (BACKLOG 93: 巨剑's push too, 光剑's 百分比掉血 too)
@@ -142,12 +170,15 @@ export function drawMove(h: Hero, t: number): void {
   for (let i = 0; i < c.n; i++) {
     if (h.hitDone.has(CUT - i) || t < c.t + i * c.every) continue;
     h.hitDone.add(CUT - i);
-    if (i === 0) { cutSet = d.beam ? [] : passed(h, c.depth); D.fly = D.flyQueued; D.flyQueued = 0; D.flyT = 0; }
+    // the cut back (剑术院 5 件) brings no slashes and opens no window; the release's first cut opens it
+    if (i === 0) { cutSet = d.beam ? [] : passed(h, c.depth); if (!d.back) { D.fly = D.flyQueued; D.flyQueued = 0; D.flyT = 0; const b = backOf(k); if (b && B.k === k) B.left = b.within; } }
     if (!d.beam) echoCut(h, k, D.from, c); // 统领降临 (BACKLOG 115): his cut, at this charge
     for (const m of cutSet) {
       if (m.dead) continue;
       // the white-gold gash opens across the enemy (docs/ART.md 拔刀术): 巨剑's wider, 双刀's crossing one way then the other
-      W.parts.push({ t: 'gash', x: m.x, y: m.y, z: m.z + m.h * 0.55, face: h.face, life: 0.3, max: 0.3, col: STAR, ...(c.heavy ? { wide: 1.6 } : {}), ...(c.n > 1 ? { tilt: i % 2 ? 0.6 : -0.6 } : {}) });
+      // 剑术院 5 件: the cut and the cut back slant opposite ways, crossing in an X (docs/ART.md)
+      const x = backOf(k) && c.n === 1 ? (d.back ? 0.6 : -0.6) : 0;
+      W.parts.push({ t: 'gash', x: m.x, y: m.y, z: m.z + m.h * 0.55, face: h.face, life: 0.3, max: 0.3, col: STAR, ...(c.heavy ? { wide: 1.6 } : {}), ...(c.n > 1 ? { tilt: i % 2 ? 0.6 : -0.6 } : x ? { tilt: x } : {}) });
       burst(m.x, m.y, m.z + m.h * 0.55, c.n > 1 ? 4 : 8, STAR, 110, 0.35, 2);
       hitTarget(h, m, c, D.from, k);
     }

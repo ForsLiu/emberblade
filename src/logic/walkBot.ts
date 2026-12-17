@@ -20,6 +20,7 @@ import { knows } from './absorb';
 import { inBar } from './skillbar';
 import { branchPick, drainNear, rangedPick, randomSkills } from './branchBot';
 import { stompPick } from './setMoves';
+import { backPick } from './draw';
 import { guardBot, guardWaits, resetGuardBot } from './guardBot';
 
 export const walkCfg = {
@@ -127,7 +128,7 @@ function attack(h: Hero, t: Mon): void {
   if (FREE.includes(h.state) && h.face !== dir) inp.ax = dir;
   inp.held.atk = true;
   if (FREE.includes(h.state) && random() < walkCfg.jumpRate) { act('jump', dir); return; }
-  const sp = stompPick(h); if (sp) { act(sp as Action, dir); return; } // 巡夜者 5 件's stomps (BACKLOG 131)
+  const sp = stompPick(h) ?? backPick(h); if (sp) { act(sp as Action, dir); return; } // 巡夜者 5 件's stomps (BACKLOG 131), 剑术院 5 件's cut back (BACKLOG 137)
   const bk = branchPick(h); if (bk) { act(bk, dir); return; } // a branch skill by its branch's rules (SPEC M3 10.)
   if (random() < walkCfg.skillRate) { const ks = randomSkills(), k = ks[Math.floor(random() * ks.length)] as Action; act(k, dir); }
 }

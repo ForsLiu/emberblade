@@ -61,12 +61,13 @@ const Charge = z.object({ rows: z.array(num).min(1), riders: num.int().positive(
  * 剑域 (BACKLOG 116, SPEC M4 13.): `delay` s after each hit the hero lands (not a sword's own), a flying sword strikes that
  * enemy, as the weapon of that hit makes it (`swords`: × `mult` and its mark: 巨剑 heavy, 太刀 a crit bleeds, 光剑 百分比掉血),
  * with `hit`'s knock, stun and hit-stop. 换剑: `swapVolley` swords of the new weapon at the nearest enemies; a 完美格挡:
- * `guardVolley` at the one that struck. `ring`: how many small swords circle the hero (looks only).
+ * `guardVolley` at the one that struck. `ring`: how many small swords circle the hero (looks only). `swapGap`: a 换剑's
+ * swords at most once every that many s (白冠 2 件 makes 换剑 free of cooldown, BACKLOG 137).
  */
 const SwordHit = z.object({ ...hitFields, mult: num.positive() }).strict();
 const Field = z.object({ delay: num.min(0), ring: num.int().positive(), hit: z.object(hitFields).strict(),
   swords: z.object({ great: SwordHit, tachi: SwordHit, dual: SwordHit, light: SwordHit }).strict(),
-  swapVolley: num.int().min(0), guardVolley: num.int().min(0) }).strict();
+  swapVolley: num.int().min(0), guardVolley: num.int().min(0), swapGap: num.min(0) }).strict();
 /** 万剑齐发 (BACKLOG 116): as many swords as the state sent (`store`) over `time` s; more than `bundle` in one frame go as bundles. */
 const Volley = z.object({ time: num.positive(), bundle: num.int().positive() }).strict();
 export const Skill = SkillSpec.extend({

@@ -282,7 +282,7 @@
       "field": {"delay": 0.15, "ring": 8,
                 "hit": {"knock": 20, "stun": 0.25, "stop": 0},
                 "swords": {"great": {"mult": 1.0, "heavy": true}, "tachi": {"mult": 0.7, "critStatus": "bleed"}, "dual": {"mult": 0.5}, "light": {"mult": 0.55, "pct": 0.01}},
-                "swapVolley": 4, "guardVolley": 2}},
+                "swapVolley": 4, "guardVolley": 2, "swapGap": 1}},
     "unleash": {"name": "万剑齐发", "abbr": "万剑", "dur": 1.0, "armor": [0, 1.0], "inv": null,
       "volley": {"time": 1.5, "bundle": 24}},
     "bot": {"near": 200, "crowd": 3, "swords": 30, "left": 3, "swapEvery": 1}
