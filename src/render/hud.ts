@@ -1,4 +1,5 @@
 // HUD drawn at screen resolution on top of the scaled pixel buffer: bars, gold, wave, combo, skill slots, numbers, banners.
+import { keptNow } from '../logic/saintGear';
 import { diffLabel } from '../logic/difficulty';
 import { cdOf } from '../logic/pace';
 import { numLook } from './numLook';
@@ -54,7 +55,13 @@ export function drawHUD(): void {
   const rings = drawCircleHud(114, 33); if (rings.more) T(fmt(TXT.hudCount, { count: rings.more }), rings.x, 35, 5, '#bcd7ff', 'left', 800);
   // 剑圣: one sword per 连斩心得 stack (BACKLOG 48), ×N after six of them (BACKLOG 81)
   const swords = drawChainHud(112, 35.5); if (swords.more) T(fmt(TXT.hudCount, { count: swords.more }), swords.x, 35.5, 5, '#fff6d8', 'left', 800);
-  const wp = heroWeapon(); if (wp) T(weaponSpec(wp)?.name ?? '', 109, 35.5, 5, '#fff6d8', 'right', 800); // the weapon in hand, left of the swords (BACKLOG 92)
+  // the weapon in hand, left of the swords (BACKLOG 92); 白冠 3 件 (BACKLOG 137, docs/ART.md): the one put away after it, a size smaller, fading
+  const wp = heroWeapon(), kp = keptNow();
+  if (wp) {
+    let wx = 109;
+    if (kp) { const kn = weaponSpec(kp.w)?.name ?? ''; cx.globalAlpha = clamp(kp.left / 1, 0.35, 1) * 0.8; T(kn, wx, 35.8, 4, '#cbbfd6', 'right', 700); cx.globalAlpha = 1; wx -= cx.measureText(kn).width / S + 2; }
+    T(weaponSpec(wp)?.name ?? '', wx, 35.5, 5, '#fff6d8', 'right', 800);
+  }
   // the hero's buffs (BACKLOG 88, docs/ART.md 主角身上的增益): right of the rings and swords
   // 暴走 first (BACKLOG 90), then 夺血's strength, then 降灵 (BACKLOG 91); each icon with its whole seconds after it
   let bx = Math.max(rings.x + (rings.more ? 14 : 0), swords.x + (swords.more ? 14 : 0)) + 6;

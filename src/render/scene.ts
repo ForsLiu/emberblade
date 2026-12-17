@@ -48,6 +48,7 @@ import { drawAwakeLight, drawAwakeTitle, drawLakeBG, drawLakeOrb, drawRipples } 
 import { drawAwakeFlash, drawBloodStar } from './bloodStar';
 import { drawCommander } from './commander';
 import { drawSwordField } from './swordField';
+import { drawSaintGear } from './saintGear';
 import { ringsNow } from '../logic/setMoves';
 import { drawSetFloor, drawSetForms } from './setForms';
 import { drawEpicFloor, drawEpicFx } from './epicFx';
@@ -189,6 +190,7 @@ export function render(): void {
   drawBloodStar(cam); // 血星 (BACKLOG 114): the star, 血光, 血星坠
   drawCommander(cam); // 统领降临 (BACKLOG 115): 亡骑统领沃伦, his swings, the 魂爆's flash, 全军冲锋
   drawSwordField(cam); // 剑域 (BACKLOG 116): the ring, flying swords, 万剑齐发
+  drawSaintGear(cam); // 剑术院 5 件's afterimage (BACKLOG 137)
   drawSetForms(cam); // 晨曦 5 件's pillar, 黄铜 5 件's cog shards (BACKLOG 132)
   drawEpicFx(cam); // 流星雨's swords, 回旋's blades (BACKLOG 133)
   drawBars(cam); drawShells(cam); drawFallingHands(cam); // 时针 (BACKLOG 109)

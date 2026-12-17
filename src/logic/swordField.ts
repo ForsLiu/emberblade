@@ -15,6 +15,7 @@ import { inert, VW } from './consts';
 import { game, W, sfx } from './state';
 import { hitTarget } from './combat';
 import { mergedFrom } from './numMerge';
+import { extraHit } from './extraHit';
 import { awakeNow, awakeTally, recordReact } from './awake';
 import { skillSpec } from './branch';
 import { heroWeapon } from './saint';
@@ -127,7 +128,9 @@ function strike(h: Hero, q: Fly, f: Field): number {
   // the white flash at most once every `FLASH_GAP` s per enemy from swords, or it stays a white cut-out (playtest 116)
   const f0 = q.m.flash, again = game.atime - (lastFlash.get(q.m) ?? -Infinity) < FLASH_GAP;
   // 合并的数字 (BACKLOG 126): the swords' direct damage on one enemy shows as one number with "×{次数}"
-  mergedFrom(SRC, () => { for (let i = 0; i < q.n; i++) if (struckable(q.m) && hitTarget(h, q.m, spec, h.x, q.k, q.cast)) hit++; });
+  // 剑匣's (BACKLOG 137) are 跟出来的: counted and merged under its name
+  if (q.f) { if (struckable(q.m) && extraHit(q.m, spec, h.x, q.k)) hit++; }
+  else mergedFrom(SRC, () => { for (let i = 0; i < q.n; i++) if (struckable(q.m) && hitTarget(h, q.m, spec, h.x, q.k, q.cast)) hit++; });
   if (hit) { if (again) q.m.flash = f0; else lastFlash.set(q.m, game.atime); }
   // a bundle's 百分比掉血 numbers become one too
   if (before) {

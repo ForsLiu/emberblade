@@ -59,7 +59,7 @@ export function keptNow(): { w: WeaponId; left: number; keep: number; at: number
 /** A hit of the hero's own that takes a kept mark: not a set's or 史诗's (callers check), not 剑域's swords. */
 const takesMark = (key: string): boolean => !skillSpec(key)?.awaken?.field;
 /** 白冠 3 件 with 巨剑 kept: the hero's hit `h` from move `key` is heavy (logic/combat.ts hitTarget, before it lands). */
-export function keptHit<T extends HitSpec>(h: T, key: string): T { return keptWeapon() === 'great' && takesMark(key) && !h.heavy ? { ...h, heavy: true } : h; }
+export function keptHit(h: HitSpec, key: string): HitSpec { return keptWeapon() === 'great' && takesMark(key) && !h.heavy ? { ...h, heavy: true } : h; }
 /** 白冠 3 件 with 太刀 kept: the bleed a crit brings (saint.weaponCrit), else undefined. */
 export const keptCrit = (key: string): 'bleed' | undefined => (keptWeapon() === 'tachi' && takesMark(key) ? W.D.branches.saint.core?.weapons?.tachi?.critStatus as 'bleed' | undefined : undefined);
 
