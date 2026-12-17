@@ -50,7 +50,7 @@ export const TextSchema = z.object({
       /** 血星 and 血星坠 (BACKLOG 114, docs/STORY.md 觉醒技) */ bloodLight: s, pull: s, blast: s, ring: s,
       /** 统领降临 and 全军冲锋 (BACKLOG 115) */ lord: s, burst: s, charge: s,
       /** 剑域 and 万剑齐发 (BACKLOG 116) */ sword: s, volley: s,
-      /** 巡夜者 5 件's rings (BACKLOG 131, docs/STORY.md M5 技能信息) */ ring1: s, ring2: s }),
+      /** 巡夜者 5 件's rings (BACKLOG 131, docs/STORY.md M5 技能信息) */ ring1: s, ring2: s, /** 晨曦 5 件 (BACKLOG 132) */ pillar: s }),
     lowHpMax: s, lowHpNow: s, heal: s, slowTick: s, slowLayer: s, freezeAt: s, breakAt: s, circle: s, inBuff: s, detonate: s, weaponNow: s, touch: s, aspd: s,
     /** 拔刀术 and 剑气斩 (BACKLOG 87, docs/STORY.md M3.6 技能信息): the hold, damage by charge, 无敌 after the release, their rules. */
     charge: s, ranged: s, invAfter: s, drawMore: s, drawStore: s, slashFirst: s, slashStore: s,

@@ -18,6 +18,7 @@ import { echoRing } from './commander';
 import { heroSpeeds, rangeK } from './pace';
 import { statusOf } from './status';
 import { skillBonus } from './sets';
+import { formMove, formsTick, pillarStep, fanOf, pillarOf, resetForms } from './setForms';
 import type { Box, Finish, MoveSpec, Stomp } from './data';
 import type { Hero, Mon } from './types';
 
@@ -48,7 +49,7 @@ const P = { cast: -1, to: { x: 0, y: 0 }, cut: false, pulled: [] as { m: Mon; fx
 const SPREAD = 6;
 
 /** A new run, the 修炼场's 一键复位, a branch change: no window, no ring, no pull. */
-export function resetSetMoves(): void { Object.assign(N, { k: '', left: 0, n: 0 }); R.length = 0; Object.assign(P, { cast: -1, cut: false, pulled: [], spots: [] }); }
+export function resetSetMoves(): void { Object.assign(N, { k: '', left: 0, n: 0 }); R.length = 0; Object.assign(P, { cast: -1, cut: false, pulled: [], spots: [] }); resetForms(); }
 
 /**
  * Skill `key`'s own move as the sets change it (logic/hero.ts startMove, before 技能范围): 巡夜者 3 件's shock-wave reach,
@@ -60,7 +61,7 @@ export function setMove(key: string, d: MoveSpec): MoveSpec {
   if (wr && d.slam?.wave) d = { ...d, slam: { ...d.slam, wave: { ...d.slam.wave, range: d.slam.wave.range * wr } } };
   if (bx && d.multi) { const m = d.multi.box; d = { ...d, multi: { ...d.multi, box: [m[0] * bx, m[1] * bx, m[2] * bx, m[3], m[4]] as Box } }; }
   if (wk && d.move) d = { ...d, move: W.D.hero.walk * wk * (1 + heroSpeeds().ms) };
-  return d;
+  return formMove(key, d); // 黄铜, 晨曦 (BACKLOG 132)
 }
 
 /** The slam of skill `k` landed (logic/hero.ts moveStep): with 巡夜者 5 件 the stomp window opens. */
@@ -92,7 +93,7 @@ function pullK(m: Mon, f: Finish): number { if (m.kind === 'dummy') return 0; co
 /** Per step of a set move `t` s in (logic/hero.ts moveStep): the stomp's ring, the finisher's pull; 灰烬's ash under 旋刃. */
 export function setMoveStep(h: Hero, t: number): void {
   const fx = setFxOf(h.move), k = h.mkey;
-  if (!fx) { if (k && finishOf(k) && h.move?.multi) for (let i = 0; i < 2; i++) ashDot(h.x + rnd(-12, 12), h.y + rnd(-4, 4), 0); return; }
+  if (!fx) { pillarStep(h, t); if (k && finishOf(k) && h.move?.multi) for (let i = 0; i < 2; i++) ashDot(h.x + rnd(-12, 12), h.y + rnd(-4, 4), 0); return; }
   if (fx.kind === 'stomp') { const st = stompOf(k); if (st && !h.slammed && t >= st.at) { h.slammed = true; ring(h, st, fx.i); } return; }
   const f = finishOf(k); if (!f) return;
   const big = rangeK(k);
@@ -130,6 +131,7 @@ export const inRing = (cx: number, cy: number, r: number, d: number, x: number, 
 
 /** Each step: the rings grow and strike each enemy they reach once; a ring at its full size scatters into stardust. */
 export function setTick(dt: number): void {
+  formsTick(); // 晨曦 5 件's pillar fades once its move is over (BACKLOG 132)
   if (N.left > 0) N.left = Math.max(0, N.left - dt);
   const h = W.hero; if (!h) { R.length = 0; return; }
   for (const q of R.slice()) {
@@ -151,11 +153,13 @@ export function stompPick(h: Hero): string | null {
   return N.n < st.bot.presses ? k : null;
 }
 
-/** The damage parts the sets add to skill `k`'s info now (docs/STORY.md M5 技能信息): each stomp's ring, the finisher's cut. */
-export function setParts(k: string): ['ring1' | 'ring2' | 'finish', number][] {
-  const st = stompOf(k), f = finishOf(k), out: ['ring1' | 'ring2' | 'finish', number][] = [];
+/** The damage parts the sets add to skill `k`'s info now (docs/STORY.md M5 技能信息): each stomp's ring, the finisher's cut, the bursts, the pillar. */
+export function setParts(k: string): ['ring1' | 'ring2' | 'finish' | 'blast' | 'pillar', number][] {
+  const st = stompOf(k), f = finishOf(k), fan = fanOf(k), pil = pillarOf(k), out: ['ring1' | 'ring2' | 'finish' | 'blast' | 'pillar', number][] = [];
   if (st) st.rings.slice(0, st.times).forEach((r, i) => out.push([i ? 'ring2' : 'ring1', r.mult]));
   if (f) out.push(['finish', f.mult]);
+  if (fan) out.push(['blast', fan.burst.mult]); // 黄铜 5 件 (BACKLOG 132): each wave's burst
+  if (pil) out.push(['pillar', pil.mult]); // 晨曦 5 件: the pillar, in place of the hit (logic/skillInfo.ts drops it)
   return out;
 }
 /** The finisher's pull now (tests): each enemy pulled and how far toward the spot (1 all the way). */

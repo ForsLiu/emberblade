@@ -7,14 +7,15 @@ import { W, sfx } from './state';
 import { rnd, clamp } from './util';
 import { arcFx, burst, dbgPush, dust, shake, stop } from './fx';
 import { hitTarget } from './combat';
-import type { AttackData, BossAttack, SlamSpec, WaveSpec } from './data';
+import type { AttackData, BossAttack, Burst, SlamSpec, WaveSpec } from './data';
+import { noteBurst } from './setForms';
 import { blastZone, inEllipse, inLane, rollerPath, shotLane, smashX } from './zones';
 import { moveTag } from './stats';
 import { STAR } from './draw';
 import { updateOrb, updateRewind } from './mobs5';
 import { inkSplash, updateChain } from './mobs6';
 import { bigOf, bigWave } from './pace';
-import { isElite } from './status';
+import { isElite, statusOf } from './status';
 import type { Actor, BombProj, CartProj, Facing, Mon, RingProj, ShotProj, WaveLook, WaveProj } from './types';
 
 /** The hero move that spawned a projectile, for damage stats. */
@@ -29,10 +30,10 @@ export const waveDepth = (p: WaveProj): number => (p.h.depth ?? (p.k === 'wave' 
 export const waveTop = (p: WaveProj): number => (p.h.top ?? (p.k === 'wave' ? 16 + 18 : 14)) * (p.big ?? 1);
 /** `src` (BACKLOG 87): the skill it counts as when it is not the move running (剑气斩 flying out of 拔刀术's sheath). */
 /** `o` (BACKLOG 93): `dy` px off the row it starts on and `vy` px/s it drifts (双刀); `push` carries the enemies it hits (巨剑). */
-export function spawnWaveP(e: Facing, w0: WaveSpec, look?: WaveLook, src?: string, o: { dy?: number; vy?: number; push?: { elite: number; boss: number }; merge?: string } = {}): void {
+export function spawnWaveP(e: Facing, w0: WaveSpec, look?: WaveLook, src?: string, o: { dy?: number; vy?: number; push?: { elite: number; boss: number }; merge?: string; burst?: Burst } = {}): void {
   const lk = look ?? (w0.pierce === false ? 'line' : w0.top ? 'tall' : undefined), big = bigOf(e), w = bigWave(w0, big), low = lk === 'line' || lk === 'needle' || lk === 'beam';
   W.projs.push({ isProj: true, k: 'wave', x: e.x + e.face * 16, y: e.y + (o.dy ?? 0), z: low ? 8 : 16, vx: e.face * w.speed, face: e.face, life: w.range / w.speed, h: w, hit: new Set(), t: 0, src: src ?? srcKey(e), cast: castOf(e), big,
-    ...(lk ? { look: lk } : {}), ...(o.vy ? { vy: o.vy } : {}), ...(o.push ? { push: o.push, carried: new Set<Mon>() } : {}), ...(o.merge ? { merge: o.merge } : {}) });
+    ...(lk ? { look: lk } : {}), ...(o.vy ? { vy: o.vy } : {}), ...(o.push ? { push: o.push, carried: new Set<Mon>() } : {}), ...(o.merge ? { merge: o.merge } : {}), ...(o.burst ? { burst: o.burst } : {}) });
   if (!low && lk !== 'wide') arcFx(e.x + e.face * 6, e.y, e.z + 22, e.face, (lk === 'tall' ? 34 : 24) * big, 1.0, -0.7, '#ffcf8a');
   sfx('skill');
 }
@@ -143,6 +144,21 @@ function carry(p: WaveProj, dx: number): void {
     if (k > 0) m.x = clamp(m.x + dx * k, 20, ROOM.w - 20);
   }
 }
+/**
+ * 黄铜 5 件's burst (BACKLOG 132): around the spot wave `p` struck `m` (radius × the wave's range factor), every enemy in it
+ * is struck once (thrown outward from the spot: the one struck); no 百分比掉血. The skill's own hit: its key and cast.
+ */
+function waveBurst(p: WaveProj, m: Mon): void {
+  const b = p.burst!, k = p.big ?? 1, r = b.r * k, top = b.top * k, x = m.x, y = m.y, spec = { mult: b.mult, knock: b.knock, stun: b.stun };
+  shake(3); sfx('boom'); noteBurst(x, y, p.z, r);
+  dbgPush(x - r, x + r, y, r, 0, top, 0, 0.25);
+  for (const t of W.ents) {
+    if (t.dead || t.remove || t.state === 'spawn' || statusOf(t) === 'inv' || t.z >= top || Math.hypot(t.x - x, t.y - y) > r + 1e-9) continue;
+    // the one struck is thrown on the way the wave flew (from behind it, as the wave's own hit); the rest outward from it
+    const hit = (): boolean => hitTarget(W.hero!, t, spec, t === m ? p.x - p.face * 40 : x, p.src, p.cast);
+    if (p.merge) mergedFrom(p.merge, hit); else hit();
+  }
+}
 export function updateProjs(dt: number): void {
   for (const p of W.projs) {
     p.t += dt;
@@ -150,7 +166,7 @@ export function updateProjs(dt: number): void {
       p.x += p.vx * dt; if (p.k === 'wave' && p.vy) p.y += p.vy * dt;
       if (p.k === 'wave' && p.carried) carry(p, p.vx * dt);
       // the 剑圣 weapons' white-gold waves (BACKLOG 93) shed star white-gold motes, not lamp-orange embers (docs/ART.md colours)
-      if (p.k === 'wave' && random() < 0.7) { const star = p.look === 'wide' || p.look === 'needle' || p.look === 'beam' || p.look === 'line';
+      if (p.k === 'wave' && random() < 0.7) { const star = p.look === 'wide' || p.look === 'needle' || p.look === 'beam' || p.look === 'line' || (!!p.burst && !p.merge); // 黄铜 5 件's white-gold waves too (playtest 132)
         W.parts.push({ t: 'ember', x: p.x - p.face * rnd(4, 14), y: p.y, z: p.z + rnd(-8, 8), vx: -p.face * 20, vz: rnd(-10, 10), life: 0.3, max: 0.3, size: 2, col: star ? (random() < 0.5 ? STAR : '#ffe9b0') : random() < 0.5 ? '#ffb347' : '#ffe2b0' }); }
       if (p.k === 'gwave' && random() < 0.6) W.parts.push({ t: 'spark', x: p.x + rnd(-4, 4), y: p.y, z: 0, vx: 0, vz: rnd(60, 140), life: 0.25, max: 0.25, size: 2, col: '#ffb347', g: 300 });
       for (const m of W.ents) {
@@ -161,6 +177,8 @@ export function updateProjs(dt: number): void {
           if ((p.merge ? mergedFrom(p.merge, hit) : hit()) && p.carried) p.carried.add(m);
           // 剑气斩 (BACKLOG 87): gone at the first enemy, breaking into a few points of light
           if (p.h.pierce === false) { p.dead = true; burst(p.x, p.y, p.z, 10, STAR, 90, 0.35, 2); break; }
+          // 黄铜 5 件 (BACKLOG 132): it bursts around where it struck and ends there
+          if (p.burst) { p.dead = true; waveBurst(p, m); break; }
         }
       }
       if (p.t >= p.life || p.x < 4 || p.x > ROOM.w - 4) p.dead = true;
