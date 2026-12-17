@@ -76,8 +76,9 @@ export function flawBreak(t: Mon): void {
   const F = W.D.epics.flaw as Flaw, R = F.ring, big = extraBig();
   flare = game.atime; flaws++;
   // the long thick white-gold gash across it (docs/ART.md 破绽: it stays 0.2 s), then the white-gold ring
-  W.parts.push({ t: 'gash', x: t.x, y: t.y, z: t.z + t.h * 0.55, face: h.face, life: F.gash, max: F.gash, col: STAR, wide: 2.6 });
-  W.parts.push({ t: 'ringfx', x: t.x, y: t.y, z: 0, r: 10, vr: (R.r * big) / 0.25, life: 0.25, max: 0.25, col: STAR });
+  W.parts.push({ t: 'gash', x: t.x, y: t.y, z: t.z + t.h * 0.55, face: h.face, life: F.gash, max: F.gash, col: STAR, wide: 3.4 });
+  // two rings a few px apart from the first frame, so it reads as one thick bright ring (playtest 134: one was faint)
+  for (const r0 of [24, 30]) W.parts.push({ t: 'ringfx', x: t.x, y: t.y, z: 0, r: r0, vr: (R.r * big - r0) / 0.25, life: 0.25, max: 0.25, col: STAR });
   const others = W.ents.filter((m) => m !== t && !m.dead && m.kind !== 'prop' && inRing(t.x, t.y, R.r * big, R.depth * big, m.x, m.y));
   const kb = t.kb; extraHit(t, { mult: F.mult, knock: 0, stun: F.stun }, h.x, name); t.kb = kb; // a boss keeps the 重击's push
   for (const m of others) extraHit(m, { mult: R.mult, knock: R.knock, stun: R.stun }, t.x, name);
