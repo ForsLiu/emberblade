@@ -68,8 +68,8 @@ for (const [name, vp, tap] of [['d', VIEWPORTS.desktop, false], ['p', VIEWPORTS.
     if (!tap) await page.keyboard.up('ArrowRight');
     await expect.poll(async () => (await setFx(page))?.kind, { timeout: 3000, intervals: [10] }).toBe('finish');
     await expect.poll(() => setFx(page), { timeout: 2000 }).toBeNull();
-    // standing: one 100 px behind (out of 旋刃's box, inside the pull), one 200 px in front (out of both)
-    await setUp(page, 'ash', [-100, 200]);
+    // standing: one 80 px behind (out of 旋刃's box, inside the pull's 90 px, BACKLOG 138), one 200 px in front (out of both)
+    await setUp(page, 'ash', [-80, 200]);
     await pressSkill(page, 'spin', tap);
     await expect.poll(async () => (await setFx(page))?.kind, { timeout: 3000, intervals: [10] }).toBe('finish');
     await page.waitForTimeout(80);

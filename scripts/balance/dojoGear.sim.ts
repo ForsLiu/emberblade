@@ -31,7 +31,7 @@ interface Out { dps: number; total: number; moves: Record<string, { dmg: number 
 
 function run(b: BranchId, seqKey: SeqKey, g: Gear): Out {
   W.D = clone(DEFAULT_DATA); Object.assign(save, newSave(), { started: true }); hooks.writeSave = () => {};
-  fixSeed(1); startDojo('title', true); setHeroLv(G.lv); setBranch(b);
+  fixSeed(Number(process.env.SEED ?? 1)); startDojo('title', true); setHeroLv(G.lv); setBranch(b);
   for (const slot of SLOTS) setGear(slot, rare(slot, G.lv));
   setGear('weapon', g.weapon ?? rare('weapon', g.weaponLv ?? G.lv));
   for (const i of g.pieces ?? []) setGear(EQ[i].slot, i);

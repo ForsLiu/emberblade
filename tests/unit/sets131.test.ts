@@ -279,6 +279,6 @@ describe('the skill info', () => {
   });
   it('灰烬 5 件: part 收尾 240%', () => {
     put(...ASH);
-    expect(skillInfo('spin')!.parts.map((x) => [x.part, x.mult])).toContainEqual(['收尾', 2.4]);
+    expect(skillInfo('spin')!.parts.map((x) => [x.part, x.mult])).toContainEqual(['收尾', (DEFAULT_DATA.sets.ash.bonus['5'] as { finish: { mult: number } }).finish.mult]);
   });
 });

@@ -27,7 +27,7 @@ import type { Mon, WaveProj } from '../../src/logic/types';
 const SK = DEFAULT_DATA.skills;
 const BRASS = ['黄铜铆钉甲', '黄铜齿轮护腿', '黄铜护目盔', '黄铜弹簧靴', '黄铜发条手甲'];
 const DAWN = ['晨曦祷甲', '晨曦圣纹护腿', '晨曦冠盔', '晨曦朝圣靴', '晨曦执灯手套'];
-/** 晨曦 5 件's pillar multiplier (data/sets.json; 2.6 → 2.2 in BACKLOG 138's 修炼场 equipment table). */
+/** 晨曦 5 件's pillar multiplier (data/sets.json; 2.6 → 2.1 in BACKLOG 138's 修炼场 equipment table). */
 const SETS_DAWN_MULT = (): number => (DEFAULT_DATA.sets.dawn.bonus['5'] as { pillar: { mult: number } }).pillar.mult;
 const hero = () => W.hero!;
 const id = (name: string): number => { const i = W.D.equipment.findIndex((q) => q.name === name); expect(i, name).toBeGreaterThanOrEqual(0); return i; };
