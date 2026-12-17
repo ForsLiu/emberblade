@@ -10,7 +10,6 @@
 // Both are 跟出来的伤害 (logic/extraHit.ts): their reach grows with 技能范围. Every number comes from data/epics.json.
 import { W, sfx } from './state';
 import { random, fxRandom } from './rng';
-import { burst } from './fx';
 import { STAR } from './draw';
 import { skillSpec } from './branch';
 import { epicNow } from './sets';
@@ -78,6 +77,10 @@ function spin(h: Hero, O: Orbit): void {
   sfx('swing');
 }
 
+/** A landed sword scatters into stardust (looks only: the fx random stream, so a seeded run never changes). */
+function stardust(x: number, y: number): void {
+  for (let i = 0; i < 10; i++) { const a = fxRandom() * Math.PI * 2, v = 25 + fxRandom() * 50; W.parts.push({ t: 'spark', x, y, z: 2, vx: Math.cos(a) * v, vy: 0, vz: Math.abs(Math.sin(a)) * v + 30, life: 0.45, max: 0.45, size: i % 3 ? 2 : 3, col: i % 3 ? STAR : '#ffe9b0', g: 200 }); }
+}
 /** Enemies an effect may strike: living, not story props. */
 const foes = (): Mon[] => W.ents.filter((m) => !m.dead && m.kind !== 'prop');
 
@@ -92,7 +95,7 @@ export function epicTick(dt: number): void {
     for (const s of q.swords) if (!s.done && q.age >= s.at - 1e-9) {
       s.done = true;
       if (e?.fx === 'meteorRain') { const R = W.D.epics.meteorRain as Rain; for (const m of foes()) if (inRing(s.x, s.y, q.r, q.r, m.x, m.y)) extraHit(m, { mult: R.mult, lift: R.lift, stun: R.stun }, s.x, e.name); }
-      burst(s.x, s.y, 2, 8, STAR, 60, 0.35, 2); sfx('hit');
+      stardust(s.x, s.y); sfx('hit');
     }
     if (q.swords.every((s) => s.done) && q.age >= q.swords[q.swords.length - 1].at + AFTER) S.splice(S.indexOf(q), 1);
   }

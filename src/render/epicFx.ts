@@ -11,7 +11,7 @@ import { g } from './gfx';
 /** The hero's white-gold (docs/ART.md 剑士分支的技能特效) and its pale core. */
 const STAR_WG = '#ffe9b0', CORE = '#fffbe8';
 /** How long a sword falls (s), and from how far up and to the side (px). */
-const FALL = 0.16, UP = 150, SIDE = 46;
+const FALL = 0.16, UP = 150, SIDE = 70;
 /** How long a landed sword stands, and its ring flashes (s). */
 const STICK = 0.08, FLASH = 0.25;
 
@@ -19,8 +19,10 @@ const STICK = 0.08, FLASH = 0.25;
 export function drawEpicFloor(cam: number): void {
   for (const s of epicsNow().rain) {
     const k = (s.age - s.at) / FLASH; if (k < 0 || k > 1) continue;
-    g.globalAlpha = 1 - k; g.strokeStyle = STAR_WG; g.lineWidth = 2;
-    g.beginPath(); g.ellipse(s.x - cam, s.y, Math.max(1, s.r * (0.5 + 0.5 * k)), Math.max(1, s.r * (0.5 + 0.5 * k)), 0, 0, Math.PI * 2); g.stroke();
+    const r = Math.max(1, s.r * (0.5 + 0.5 * k));
+    // a faint fill and a bright edge, so it reads on the brown floor (playtest 133)
+    g.globalAlpha = 0.25 * (1 - k); g.fillStyle = STAR_WG; g.beginPath(); g.ellipse(s.x - cam, s.y, r, r, 0, 0, Math.PI * 2); g.fill();
+    g.globalAlpha = 1 - k; g.strokeStyle = CORE; g.lineWidth = 3; g.stroke();
   }
   g.globalAlpha = 1;
 }
@@ -31,14 +33,16 @@ function sword(x: number, y: number, dx: number, dy: number, tail: number, a: nu
   g.globalAlpha = a; g.lineCap = 'round';
   if (tail > 0) {
     const gr = g.createLinearGradient(x, y, x - ux * (L + tail), y - uy * (L + tail));
-    gr.addColorStop(0, 'rgba(255,233,176,0.7)'); gr.addColorStop(1, 'rgba(255,233,176,0)');
-    g.strokeStyle = gr; g.lineWidth = 3; g.beginPath(); g.moveTo(x - ux * L, y - uy * L); g.lineTo(x - ux * (L + tail), y - uy * (L + tail)); g.stroke();
+    gr.addColorStop(0, 'rgba(255,251,232,1)'); gr.addColorStop(1, 'rgba(255,233,176,0)');
+    g.strokeStyle = gr; g.lineWidth = 4; g.beginPath(); g.moveTo(x - ux * L, y - uy * L); g.lineTo(x - ux * (L + tail), y - uy * (L + tail)); g.stroke();
   }
   g.strokeStyle = STAR_WG; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x - ux * L, y - uy * L); g.stroke();
   g.strokeStyle = CORE; g.lineWidth = 1; g.beginPath(); g.moveTo(x - ux * 2, y - uy * 2); g.lineTo(x - ux * (L - 2), y - uy * (L - 2)); g.stroke();
   const gx = x - ux * L, gy = y - uy * L; // the guard across the blade, the grip beyond it
   g.strokeStyle = STAR_WG; g.lineWidth = 2; g.beginPath(); g.moveTo(gx - uy * 4, gy + ux * 4); g.lineTo(gx + uy * 4, gy - ux * 4); g.stroke();
   g.beginPath(); g.moveTo(gx, gy); g.lineTo(gx - ux * 4, gy - uy * 4); g.stroke();
+  // the tip glints like a star (playtest 133: it should read as a falling star, not a little cross)
+  g.fillStyle = CORE; g.fillRect(Math.round(x - 2), Math.round(y - 2), 4, 4); g.fillStyle = STAR_WG; g.fillRect(Math.round(x - 4), Math.round(y - 0.5), 8, 1); g.fillRect(Math.round(x - 0.5), Math.round(y - 4), 1, 8);
   g.globalAlpha = 1; g.lineCap = 'butt';
 }
 
@@ -49,7 +53,7 @@ export function drawEpicFx(cam: number): void {
     const t = s.age - (s.at - FALL); if (t < 0 || s.age > s.at + STICK) continue;
     const dx = -s.face * SIDE, k = clamp(t / FALL, 0, 1), x = s.x - cam + dx * (1 - k), y = s.y - UP * (1 - k);
     // falling it trails a short tail; landed it stands slanted in the floor, its tip a little under
-    sword(x, y + (k >= 1 ? 3 : 0), -dx, UP, k < 1 ? 22 : 0, 1);
+    sword(x, y + (k >= 1 ? 3 : 0), -dx, UP, k < 1 ? 40 : 0, 1);
   }
   const h = W.hero; if (!h) return;
   for (const b of E.orbit) {

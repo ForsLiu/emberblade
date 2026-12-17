@@ -7,7 +7,7 @@ import { collectErrors, pressSkill, SHOTS, VIEWPORTS } from './helpers';
 // tests/unit/epics133.test.ts; the screenshots are for looking at.
 
 const foes = (page: Page): Promise<{ hp: number; maxHp: number; state: string }[]> => page.evaluate(() => window.__game.ents.filter((m: { foe?: object; remove?: boolean }) => m.foe && !m.remove).map((m: { hp: number; maxHp: number; state: string }) => ({ hp: m.hp, maxHp: m.maxHp, state: m.state })));
-type Epics = { ends: number; rain: { at: number; age: number }[]; orbit: { a: number }[] };
+type Epics = { ends: number; rain: { x: number; y: number; at: number; age: number }[]; orbit: { a: number }[] };
 const epics = (page: Page): Promise<Epics> => page.evaluate(() => window.__game.state().epics as Epics);
 
 /** Wears the 史诗 named `name` and puts down skeletons at `dx` px from the hero, standing still. */
@@ -41,10 +41,15 @@ for (const [name, vp, tap] of [['d', VIEWPORTS.desktop, false], ['p', VIEWPORTS.
     await page.waitForFunction(() => !!window.__game?.game.dojo);
 
     // 流星雨: 挑天斩 by the real key; when it ends the swords fall from 60 to 200 px in front
-    await setUp(page, '流星雨', [100, 150, 190]);
+    await setUp(page, '流星雨', [-60, -90, -120]); // out of 挑天斩's reach; moved under the swords below
     const n0 = (await epics(page)).ends;
     await pressSkill(page, 'rise', tap);
     await expect.poll(async () => (await epics(page)).ends, { timeout: 3000, intervals: [10] }).toBe(n0 + 1);
+    // the skeletons onto the last three swords' spots before those land (each sword's depth is random, ±20)
+    await page.evaluate(() => {
+      const G = window.__game, sw = (G.state().epics as { rain: { x: number; y: number }[] }).rain.slice(-3), fs = G.ents.filter((m: { foe?: object; remove?: boolean }) => m.foe && !m.remove);
+      fs.forEach((m: { x: number; y: number; vx: number; vy: number }, i: number) => { m.x = sw[i].x; m.y = sw[i].y; m.vx = 0; m.vy = 0; });
+    });
     // the third sword falling, the first two landed (their rings flashing)
     await freezeWhen(page, 'rain');
     await page.screenshot({ path: `${SHOTS}/${name}_133_rain.png` });
