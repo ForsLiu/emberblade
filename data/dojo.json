@@ -16,6 +16,24 @@
     "saint": "swordField,draw:1,slash,swap:tachi,atk,atk,atk,draw:0.5,swap:dual,flurry,swap:light,slash,rift,wheel,swap:great,meteor,rise,spin,arc,swordField"
   },
   "seqAwakeLv": 40,
+  "seqDraw": {
+    "blood": "draw:2,atk,atk,atk,cleave,draw:2,atk,atk,atk,bloodRush",
+    "rune":  "draw:2,atk,atk,atk,iceCircle,draw:2,atk,atk,atk,requiem",
+    "saint": "draw:2,atk,atk,atk,slash,draw:2,atk,atk,atk,flurry"
+  },
+  "seqBreak": {
+    "blood": "wind,rise,atk,atk,atk,wind,cleave,atk,atk,atk",
+    "rune":  "wind,rise,atk,atk,atk,wind,requiem,atk,atk,atk",
+    "saint": "wind,rise,atk,atk,atk,wind,rift,atk,atk,atk"
+  },
+  "seqCrowd": {
+    "blood": "frenzy,cleave,bloodLink,atk,atk,atk,cleave,bloodRush,drain,rise,meteor,spin,arc",
+    "rune":  "iceCircle,fireCircle,plagueCircle,possess,atk,atk,atk,requiem,deathKnight,iceCircle,possess,spin,meteor,rise,arc",
+    "saint": "draw:1,slash,swap:tachi,atk,atk,atk,draw:0.5,swap:dual,flurry,swap:light,slash,rift,wheel,swap:great,meteor,rise,spin,arc"
+  },
+  "gear": { "lv": 40, "plus": 8, "seconds": 60, "crowd": 5, "buffSets": ["bloodOath"],
+    "epics": { "meteorRain": "seq", "thunder": "seqDraw", "orbit": "seq", "flaw": "seqBreak", "bloodDrinker": "seq", "hungryWolf": "seqCrowd",
+               "requiemBlade": "seq", "sleepless": "seq", "thousand": "seq", "swordCase": "seq" } },
   "hitBack": { "every": 2.5, "near": 60, "atk": 10,
     "mob":   { "kind": "melee", "wind": 0.6, "hitAt": 0.04, "active": 0.15, "recover": 0.5, "box": [0, 40, 14, 0, 40], "hit": { "mult": 1, "knock": 100, "stun": 0.4 } },
     "elite": { "kind": "melee", "wind": 0.6, "hitAt": 0.04, "active": 0.15, "recover": 0.5, "box": [0, 52, 16, 0, 48], "hit": { "mult": 1, "knock": 110, "stun": 0.45 } },

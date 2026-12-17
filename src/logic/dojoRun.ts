@@ -10,13 +10,14 @@ import { inp, press, type Action } from './input';
 import { knows } from './absorb';
 import { isSkillKey, skillSpec } from './branch';
 import { inBar, slotSkill } from './skillbar';
-import { addPost, clearPosts, posts, resetDojo } from './dojo';
+import { addPost, clearPosts, postBreakable, posts, resetDojo } from './dojo';
 import { armTimer, dojoSkip, dojoStats, timerDone, type DojoStats } from './dojoStats';
 import type { DojoSize, SkillKey } from './data';
 import type { Hero, Mon } from './types';
 import { STEP } from './consts';
 import { heroSpeeds, topRate } from './pace';
-import { chargeNow, isCharge } from './draw';
+import { backPick, chargeNow, isCharge } from './draw';
+import { endsInFinish, stompPick } from './setMoves';
 import { castable } from './possess';
 import { aimSwap } from './swap';
 import { heroWeapon } from './saint';
@@ -25,8 +26,10 @@ import { awakeNow, awakeOn } from './awake';
 
 /** `draw:0.5` (BACKLOG 87): a skill held to charge (拔刀术) for that many seconds before it is let go. */
 /** `swap:tachi` (BACKLOG 92): 换剑, picking that weapon on the panel. */
-export type SeqStep = 'atk' | 'dash' | 'air' | 'back' | SkillKey | `wait:${number}` | `${SkillKey}:${number}` | `${SkillKey}:${WeaponId}`;
-export interface RunOpts { seq: string[]; seconds: number; post?: DojoSize }
+/** `wind` (BACKLOG 138, `seqBreak`): wait until the nearest post is in a wind-up that can be interrupted, then go on. */
+export type SeqStep = 'atk' | 'dash' | 'air' | 'back' | 'wind' | SkillKey | `wait:${number}` | `${SkillKey}:${number}` | `${SkillKey}:${WeaponId}`;
+/** `posts`: how many posts of that size side by side (default 1; `seqCrowd`, BACKLOG 138); `hitBack`: the posts swing back (`seqBreak`: wind-ups to interrupt). */
+export interface RunOpts { seq: string[]; seconds: number; post?: DojoSize; posts?: number; hitBack?: boolean }
 
 const FREE = ['idle', 'walk', 'run'];
 /** Walk-up distances and the re-press delay (data/dojo.json `bot`). */
@@ -44,7 +47,7 @@ export function parseStep(s: string): SeqStep {
   if (c && isCharge(c[1])) return `${c[1]}:${Number(c[2])}`;
   const sw = /^([A-Za-z]+):([a-z]+)$/.exec(s);
   if (sw && skillSpec(sw[1])?.panel && (WEAPONS as readonly string[]).includes(sw[2])) return s as SeqStep;
-  if (s === 'atk' || s === 'dash' || s === 'air' || s === 'back' || isSkillKey(s) || W.D.skillbar.labels.includes(s)) return s as SeqStep;
+  if (s === 'atk' || s === 'wind' || s === 'dash' || s === 'air' || s === 'back' || isSkillKey(s) || W.D.skillbar.labels.includes(s)) return s as SeqStep;
   throw new Error('unknown sequence step: ' + s);
 }
 
@@ -55,7 +58,7 @@ export function parseStep(s: string): SeqStep {
 export function startRun(o: RunOpts, done?: (s: DojoStats) => void): void {
   if (!game.dojo) throw new Error('not in the 修炼场');
   const seq = o.seq.map(parseStep); if (!seq.length || !(o.seconds > 0)) throw new Error('empty sequence or no time');
-  clearPosts(); addPost({ size: o.post ?? 'mob' }); resetDojo();
+  clearPosts(); for (let n = 0; n < Math.max(1, o.posts ?? 1); n++) addPost({ size: o.post ?? 'mob', hitBack: !!o.hitBack }); resetDojo();
   armTimer(o.seconds, true);
   run = { seq, i: 0, phase: 'ready', pt: 0, cast: 0, act: 'atk', dir: 0, hold: 0, want: null, gap: null, done };
 }
@@ -68,7 +71,7 @@ const nearest = (h: Hero): Mon | undefined => posts().reduce<Mon | undefined>((a
 // sped up (BACKLOG 67): a whole cancel window can pass inside one frame, so press when the next frame reaches it
 const ready = (h: Hero): boolean => {
   if (FREE.includes(h.state)) return true;
-  if (h.state !== 'move' || !h.move || h.z > 0) return false;
+  if (h.state !== 'move' || !h.move || h.z > 0 || endsInFinish(h)) return false;
   const r = topRate(h.mkey, h.move, heroSpeeds(h.mkey));
   return h.mt >= h.move.cancel || (r > 1 && h.mt + STEP * r >= h.move.cancel);
 };
@@ -119,6 +122,8 @@ export function runStep(dt: number): void {
       return;
     case 'ready': break;
   }
+  // the sets' follow-ups (SPEC M5 11., their `bot.presses`): 巡夜者 5 件's stomps after the landing, 剑术院 5 件's cut back
+  const sp = stompPick(h) ?? backPick(h); if (sp) { press(sp as Action); return; }
   if (!ready(h)) return;
   if (s.startsWith('wait:')) { r.phase = 'wait'; r.pt = Number(s.slice(5)); return; }
   let hold = 0; const hs = /^(.+):([\d.]+)$/.exec(s); if (hs) { s = hs[1] as SeqStep; hold = Number(hs[2]); }
@@ -134,6 +139,7 @@ export function runStep(dt: number): void {
     s = k; r.gap = sk.bot?.near !== undefined && sk.bot.reach !== undefined ? [sk.bot.near, sk.bot.reach] : null;
   }
   if (!fits(r, h, p) || Math.abs(p.y - h.y) > B().depth) { if (FREE.includes(h.state)) r.phase = 'walk'; return; }
+  if (s === 'wind') { if (postBreakable(p)) next(r); return; } // close enough to make it swing: wait for the wind-up
   if (s === 'dash') { if (FREE.includes(h.state)) r.phase = 'dash'; return; }
   if (s === 'air') { r.phase = 'air'; r.pt = 0; inp.ax = dir; press('jump'); return; }
   if (r.want) aimSwap(r.want);
