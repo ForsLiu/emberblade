@@ -27,6 +27,8 @@ import type { Mon, WaveProj } from '../../src/logic/types';
 const SK = DEFAULT_DATA.skills;
 const BRASS = ['黄铜铆钉甲', '黄铜齿轮护腿', '黄铜护目盔', '黄铜弹簧靴', '黄铜发条手甲'];
 const DAWN = ['晨曦祷甲', '晨曦圣纹护腿', '晨曦冠盔', '晨曦朝圣靴', '晨曦执灯手套'];
+/** 晨曦 5 件's pillar multiplier (data/sets.json; 2.6 → 2.1 in BACKLOG 138's 修炼场 equipment table). */
+const SETS_DAWN_MULT = (): number => (DEFAULT_DATA.sets.dawn.bonus['5'] as { pillar: { mult: number } }).pillar.mult;
 const hero = () => W.hero!;
 const id = (name: string): number => { const i = W.D.equipment.findIndex((q) => q.name === name); expect(i, name).toBeGreaterThanOrEqual(0); return i; };
 function put(...names: string[]): void {
@@ -179,7 +181,14 @@ describe('晨曦 (挑天斩)', () => {
       fresh(); put(...DAWN); const h = hero(); start('rise'); tick(STEP);
       expect(isPillar(h.move)).toBe(true); expect(h.move!.dur).toBe(SK.rise.dur);
       const p = pillarNow()!; expect(p.x).toBeCloseTo(h.x + 40, 6); expect(p.w).toBe(56); expect(p.depth).toBe(24);
-      expect(h.move!.hits).toEqual([expect.objectContaining({ t: 0.15, box: [12, 68, 24, 0, 90], mult: 2.6, lift: 340, heavy: true })]);
+      expect(h.move!.hits).toEqual([expect.objectContaining({ t: 0.15, box: [12, 68, 24, 0, 90], mult: SETS_DAWN_MULT(), lift: 340, heavy: true })]);
+    });
+    it('技能范围 widens it around the same spot, 40 px ahead (BACKLOG 138): what is drawn is what hits', () => {
+      fresh(); setAttrs({ range: 3 }); put(...DAWN); const h = hero(); start('rise'); tick(STEP);
+      const p = pillarNow()!, w = 56 * 4;
+      expect(p.x).toBeCloseTo(h.x + 40, 6); expect(p.w).toBeCloseTo(w, 6);
+      const box = h.move!.hits![0].box;
+      expect(box[0]).toBeCloseTo(40 - w / 2, 6); expect(box[1]).toBeCloseTo(40 + w / 2, 6); expect(box[2]).toBeCloseTo(p.depth, 6);
     });
     it('drags the enemies around it to its edge (a mob all the way, an elite half, a boss not at all; not past 110), then lifts them', () => {
       put(...DAWN); const h = hero();
@@ -234,10 +243,10 @@ describe('the skill info', () => {
     expect(p).toContainEqual(['炸开', 1.6, 1]);
     expect(gearSkillLines('arc').join()).toContain('「黄铜」5 件');
   });
-  it('晨曦 5 件: 光柱 260% in place of the hit', () => {
+  it('晨曦 5 件: 光柱 (its data multiplier) in place of the hit', () => {
     put(...DAWN);
     const p = skillInfo('rise')!.parts.map((x) => [x.part, x.mult]);
-    expect(p).toEqual([['光柱', 2.6]]);
+    expect(p).toEqual([['光柱', SETS_DAWN_MULT()]]);
     fresh(); expect(skillInfo('rise')!.parts.map((x) => [x.part, x.mult])).toEqual([['伤害', 2.2]]);
   });
 });

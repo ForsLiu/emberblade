@@ -41,6 +41,7 @@ const AbsorbData = z.object({ lock: num.min(0), fly: num.min(0), orbit: num.min(
  * px a post swings its arm every `every` s for `atk` attack, one attack per size (they are checked like monster attacks).
  */
 export const DOJO_SIZES = ['mob', 'elite', 'boss'] as const;
+const Seqs = z.object({ blood: z.string().min(1), rune: z.string().min(1), saint: z.string().min(1) });
 const DojoData = z.object({ start: num, maxPosts: z.number().int().min(1), gap: num.min(0), timers: z.array(num.positive()).min(1), brkStun: num.min(0), brkCd: num.min(0),
   sizes: z.object({ mob: z.tuple([num, num]), elite: z.tuple([num, num]), boss: z.tuple([num, num]) }), weak: z.tuple([num, num]), walk: num.positive(), hp: num.int().min(1),
   // BACKLOG 55 放怪: put down `at` px in front of the hero, up to `max` at a time, `gap` px apart, kept `margin` px off the left and right walls
@@ -50,7 +51,14 @@ const DojoData = z.object({ start: num, maxPosts: z.number().int().min(1), gap: 
   bot: z.object({ near: num.positive(), stand: num.min(0), depth: num.positive(), repress: num.positive() }),
   seq: z.object({ blood: z.string().min(1), rune: z.string().min(1), saint: z.string().min(1) }), seqLv: z.number().int().min(1),
   // BACKLOG 117 `seqAwake`: each branch's sequence after the 镜湖 (open the 觉醒技, a round in its state, the 解放), at `seqAwakeLv`
-  seqAwake: z.object({ blood: z.string().min(1), rune: z.string().min(1), saint: z.string().min(1) }), seqAwakeLv: z.number().int().min(1) });
+  seqAwake: z.object({ blood: z.string().min(1), rune: z.string().min(1), saint: z.string().min(1) }), seqAwakeLv: z.number().int().min(1),
+  // BACKLOG 138 (SPEC M5 11.): `seqDraw` (拔刀术 charged full, for 雷鸣 and 剑术院), `seqBreak` (`wind` waits for the post's wind-up,
+  // then a 重击 into it, for 破绽), `seqCrowd` (on `gear.crowd` small posts, for the 5 件 sets and 饿狼); `gear`: the
+  // hero level, the weapon's enhance level and the seconds of the equipment table, the base (同档稀有) and which sequence
+  // each 史诗 runs (a 通用 one on every branch, a branch's own on that branch); `buffSets`: 5 件 sets whose
+  // skill's own hits do not change (血誓部: 暴走 lowers the tied enemies' defense), left out of the per-cast check
+  seqDraw: Seqs, seqBreak: Seqs, seqCrowd: Seqs,
+  gear: z.object({ lv: z.number().int().min(1), plus: z.number().int().min(0), seconds: num.positive(), crowd: z.number().int().min(2), buffSets: z.array(z.string()), epics: z.record(z.string(), z.enum(['seq', 'seqAwake', 'seqDraw', 'seqBreak', 'seqCrowd'])) }) });
 /**
  * data/status.json (BACKLOG 45, 86): seven ailments. `elite` / `boss` multiply the time (slow: its strength), 0 = none; a
  * DoT deals `mult` × attack every `tick` s for `time` s; `vuln` adds to the hero's damage (poison). Slow: layers of `amt`

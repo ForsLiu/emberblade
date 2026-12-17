@@ -221,7 +221,7 @@ describe('灰烬 (旋刃)', () => {
   it('5 件: when it ends, the finisher pulls (a mob to 30 px in front, an elite half way, a boss not at all) and cuts', () => {
     put(...ASH); const h = hero();
     start('spin');
-    const mob = mon(100), elite = mon(-100, 'golem'), boss = mon(110, 'boss', 10), far = mon(200);
+    const mob = mon(80), elite = mon(-80, 'golem'), boss = mon(85, 'boss', 10), far = mon(200); // inside the pull's range (90, BACKLOG 138)
     const ms = [mob, elite, boss, far], at = ms.map((m): [number, number] => [m.x, m.y]);
     for (let i = 0; i < 400 && !setFxOf(h.move); i++) { pin(ms, at); tick(STEP); }
     pin(ms, at); for (const m of ms) m.km = 0;
@@ -279,6 +279,6 @@ describe('the skill info', () => {
   });
   it('灰烬 5 件: part 收尾 240%', () => {
     put(...ASH);
-    expect(skillInfo('spin')!.parts.map((x) => [x.part, x.mult])).toContainEqual(['收尾', 2.4]);
+    expect(skillInfo('spin')!.parts.map((x) => [x.part, x.mult])).toContainEqual(['收尾', (DEFAULT_DATA.sets.ash.bonus['5'] as { finish: { mult: number } }).finish.mult]);
   });
 });

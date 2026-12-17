@@ -1,0 +1,79 @@
+// BACKLOG 138, SPEC M5 验收“三速、范围、伤害的上限”: each branch on its `seqAwake` in its own two sets (防具套 5 件, 首饰套
+// 3 件) and each of its own two 史诗, then with each of the four 通用 防具套 5 件 in place of its own and each of the four 通用 史诗 in place
+// of its own (paired: the i-th set with the i-th 史诗), at speeds and 技能范围 +300 % and +1000 % for 60 s (no cooldowns,
+// unlimited mana, as the M3.6 and M4 checks in pace.test.ts): no errors, no move landing fewer hits than at 0 %, and the
+// numbers add up (the total is the sum of the moves, the hits are the direct hits, the ways add up, no crit). One exception:
+// 剑圣's 万剑齐发 with 白冠 (see below).
+import { describe, it, expect } from 'vitest';
+import { STEP } from '../../src/logic/consts';
+import { clone, DEFAULT_DATA, SLOTS, type BranchId, type Equip, type Slot } from '../../src/logic/data';
+import { game, W, save, newSave, hooks } from '../../src/logic/state';
+import { inp, keys } from '../../src/logic/input';
+import { startDojo, tick } from '../../src/logic/flow';
+import { fixSeed } from '../../src/logic/rng';
+import { setAttrs, setGear, setHeroLv, setHeroSw, setLv } from '../../src/logic/dojo';
+import { setBranch } from '../../src/logic/branch';
+import { setsNow, epicNow } from '../../src/logic/sets';
+import { startRun } from '../../src/logic/dojoRun';
+import type { DojoStats } from '../../src/logic/dojoStats';
+
+const EQ = DEFAULT_DATA.equipment as Equip[], G = DEFAULT_DATA.dojo.gear;
+const ids = (f: (q: Equip) => boolean): number[] => EQ.map((q, i) => (f(q) ? i : -1)).filter((i) => i >= 0);
+const setIds = (set: string): number[] => ids((q) => q.set === set);
+const rare = (slot: Slot): number => ids((q) => q.slot === slot && q.tier === 2 && q.lv === G.lv)[0];
+const GEN_SETS = Object.keys(DEFAULT_DATA.sets).filter((k) => DEFAULT_DATA.sets[k].kind === 'armor' && !DEFAULT_DATA.sets[k].branch);
+const GEN_EPICS = ids((q) => q.tier === 4 && !q.branch);
+const seqOf = (b: BranchId): string[] => (DEFAULT_DATA.dojo.seqAwake as Record<string, string>)[b].split(',').map((x) => x.trim());
+
+function bot(b: BranchId, gear: number[], all: number): DojoStats {
+  W.D = clone(DEFAULT_DATA);
+  Object.assign(save, newSave(), { started: true, branch: b, cleared: 5, lv: 20 });
+  Object.assign(game, { god: false, slowmo: false, frozen: false, stepN: 0, freeSkills: false, showBoxes: false, dungeon: 0 });
+  for (const k in inp.held) inp.held[k] = false;
+  for (const k in keys) keys[k] = false;
+  inp.ax = 0; inp.ay = 0; inp.run = false; inp.buf = null; hooks.writeSave = () => {};
+  fixSeed(67); startDojo('town', true); setBranch(b); setHeroLv(G.lv);
+  for (const slot of SLOTS) setGear(slot, rare(slot));
+  for (const i of gear) setGear(EQ[i].slot, i);
+  setLv(G.plus);
+  setAttrs({ aspd: all, cspd: all, ms: all, range: all, crit: -10 }); setHeroSw({ noCd: true, infMp: true });
+  let out: DojoStats | null = null;
+  startRun({ seq: seqOf(b), seconds: 60, post: 'boss' }, (s) => { out = s; });
+  for (let i = 0; i < 60 * 6 * 60 && !out; i++) tick(STEP);
+  expect(out).not.toBeNull();
+  return out!;
+}
+
+describe('M5 gear, very fast: speeds and range +300 % and +1000 % for 60 s, every branch (SPEC M5 验收)', () => {
+  expect(GEN_SETS).toHaveLength(4); expect(GEN_EPICS).toHaveLength(4);
+  for (const b of ['blood', 'rune', 'saint'] as const) {
+    const ownSets = Object.keys(DEFAULT_DATA.sets).filter((k) => DEFAULT_DATA.sets[k].branch === b);
+    const ownArmor = ownSets.find((k) => DEFAULT_DATA.sets[k].kind === 'armor')!, ownAcc = ownSets.find((k) => DEFAULT_DATA.sets[k].kind === 'acc')!;
+    const kits: [string, number[]][] = ids((q) => q.tier === 4 && q.branch === b).map((e) => [`${b}: own sets and ${EQ[e].name}`, [...setIds(ownArmor), ...setIds(ownAcc), e]]);
+    GEN_SETS.forEach((s, i) => kits.push([`${b}: ${DEFAULT_DATA.sets[s].name} 5 件 and ${EQ[GEN_EPICS[i]].name}`, [...setIds(s), ...setIds(ownAcc), GEN_EPICS[i]]]));
+    for (const [name, gear] of kits) {
+      it(`${name}: no errors, as many hits per move, the numbers add up`, () => {
+        const base = bot(b, gear, 0);
+        // the kit is on: the armor set at 5, the accessory set at 3, the 史诗 working
+        const sets = setsNow(), armor = gear.map((i) => EQ[i].set).find((s) => s && DEFAULT_DATA.sets[s].kind === 'armor')!;
+        expect(sets[armor]?.on, `${name}: armor set`).toBe(5); expect(sets[ownAcc]?.on, `${name}: 首饰套`).toBe(3);
+        expect(epicNow(), `${name}: 史诗`).toBe(EQ[gear[gear.length - 1]].fx);
+        for (const all of [3, 10]) {
+          const s = bot(b, gear, all);
+          expect(s.total).toBe(Object.values(s.moves).reduce((a, m) => a + m.dmg, 0));
+          for (const [k, m] of Object.entries(base.moves)) {
+            // 万剑齐发 sends what the state stored: with 白冠 2 件 the 换剑 volley is held to once every `swapGap` s of game time
+            // (SPEC M5 10.), so faster, the sequence lets go sooner with a sword or two fewer stored (QUESTIONS Q140)
+            if (k === 'swordField.unleash' && b === 'saint') { expect(s.moves[k]?.hits ?? 0, `${name}: ${k} at +${all * 100}%`).toBeGreaterThanOrEqual(Math.floor(m.hits * 0.9)); continue; }
+            expect(s.moves[k]?.hits ?? 0, `${name}: ${k} at +${all * 100}%`).toBeGreaterThanOrEqual(m.hits);
+          }
+          expect(s.total).toBeGreaterThan(base.total);
+          expect(s.direct.hits).toBe(Object.values(s.moves).reduce((a, m) => a + m.hits, 0));
+          expect([s.direct.crits, s.direct.avg.crit]).toEqual([0, 1]);
+          const w = s.ways, three = w.direct.dmg + w.dot.dmg + w.pct.dmg;
+          expect(three).toBeLessThanOrEqual(s.total); expect(s.total).toBeLessThanOrEqual(three + w.other.dmg);
+        }
+      });
+    }
+  }
+});

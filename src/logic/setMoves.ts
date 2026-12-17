@@ -79,6 +79,8 @@ export function followPress(h: Hero, k: string): SetMove | null {
   return { dur: st.dur, cancel: st.cancel, armor: st.armor ?? undefined, inv: st.inv, setFx: { kind: 'stomp', i } } as SetMove;
 }
 
+/** The hero's move is a skill that ends in 灰烬 5 件's finisher (the bots let it end by itself instead of cancelling it, BACKLOG 138). */
+export const endsInFinish = (h: Hero): boolean => !!h.move && !!finishOf(h.mkey) && !setFxOf(h.move);
 /** The move that follows skill `k`'s own when it ends by itself (灰烬 5 件's finisher), else null. */
 export function afterMove(h: Hero): SetMove | null {
   const k = h.mkey, f = finishOf(k); if (!f || setFxOf(h.move)) return null;
