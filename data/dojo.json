@@ -32,7 +32,7 @@
     "saint": "draw:1,slash,swap:tachi,atk,atk,atk,draw:0.5,swap:dual,flurry,swap:light,slash,rift,wheel,swap:great,meteor,rise,spin,arc"
   },
   "gear": { "lv": 40, "plus": 8, "seconds": 60, "crowd": 5, "buffSets": ["bloodOath"],
-    "epics": { "meteorRain": "seq", "thunder": "seqDraw", "orbit": "seq", "flaw": "seqBreak", "bloodDrinker": "seq", "hungryWolf": "seqCrowd",
+    "epics": { "meteorRain": "seqCrowd", "thunder": "seqDraw", "orbit": "seq", "flaw": "seqBreak", "bloodDrinker": "seq", "hungryWolf": "seqCrowd",
                "requiemBlade": "seq", "sleepless": "seq", "thousand": "seq", "swordCase": "seq" } },
   "hitBack": { "every": 2.5, "near": 60, "atk": 10,
     "mob":   { "kind": "melee", "wind": 0.6, "hitAt": 0.04, "active": 0.15, "recover": 0.5, "box": [0, 40, 14, 0, 40], "hit": { "mult": 1, "knock": 100, "stun": 0.4 } },

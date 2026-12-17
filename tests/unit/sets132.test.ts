@@ -183,6 +183,13 @@ describe('晨曦 (挑天斩)', () => {
       const p = pillarNow()!; expect(p.x).toBeCloseTo(h.x + 40, 6); expect(p.w).toBe(56); expect(p.depth).toBe(24);
       expect(h.move!.hits).toEqual([expect.objectContaining({ t: 0.15, box: [12, 68, 24, 0, 90], mult: SETS_DAWN_MULT(), lift: 340, heavy: true })]);
     });
+    it('技能范围 widens it around the same spot, 40 px ahead (BACKLOG 138): what is drawn is what hits', () => {
+      fresh(); setAttrs({ range: 3 }); put(...DAWN); const h = hero(); start('rise'); tick(STEP);
+      const p = pillarNow()!, w = 56 * 4;
+      expect(p.x).toBeCloseTo(h.x + 40, 6); expect(p.w).toBeCloseTo(w, 6);
+      const box = h.move!.hits![0].box;
+      expect(box[0]).toBeCloseTo(40 - w / 2, 6); expect(box[1]).toBeCloseTo(40 + w / 2, 6); expect(box[2]).toBeCloseTo(p.depth, 6);
+    });
     it('drags the enemies around it to its edge (a mob all the way, an elite half, a boss not at all; not past 110), then lifts them', () => {
       put(...DAWN); const h = hero();
       const mob = mon(40 + 100); mob.lm = 1; const elite = mon(40 - 90, 'golem'), boss = mon(40 + 105, 'boss', 10), far = mon(40 + 130);

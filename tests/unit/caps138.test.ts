@@ -1,5 +1,5 @@
 // BACKLOG 138, SPEC M5 验收“三速、范围、伤害的上限”: each branch on its `seqAwake` in its own two sets (防具套 5 件, 首饰套
-// 3 件) and its own 史诗, then with each of the four 通用 防具套 5 件 in place of its own and each of the four 通用 史诗 in place
+// 3 件) and each of its own two 史诗, then with each of the four 通用 防具套 5 件 in place of its own and each of the four 通用 史诗 in place
 // of its own (paired: the i-th set with the i-th 史诗), at speeds and 技能范围 +300 % and +1000 % for 60 s (no cooldowns,
 // unlimited mana, as the M3.6 and M4 checks in pace.test.ts): no errors, no move landing fewer hits than at 0 %, and the
 // numbers add up (the total is the sum of the moves, the hits are the direct hits, the ways add up, no crit). One exception:
@@ -49,8 +49,7 @@ describe('M5 gear, very fast: speeds and range +300 % and +1000 % for 60 s, ever
   for (const b of ['blood', 'rune', 'saint'] as const) {
     const ownSets = Object.keys(DEFAULT_DATA.sets).filter((k) => DEFAULT_DATA.sets[k].branch === b);
     const ownArmor = ownSets.find((k) => DEFAULT_DATA.sets[k].kind === 'armor')!, ownAcc = ownSets.find((k) => DEFAULT_DATA.sets[k].kind === 'acc')!;
-    const ownEpic = ids((q) => q.tier === 4 && q.branch === b)[0];
-    const kits: [string, number[]][] = [[`${b}: own sets and ${EQ[ownEpic].name}`, [...setIds(ownArmor), ...setIds(ownAcc), ownEpic]]];
+    const kits: [string, number[]][] = ids((q) => q.tier === 4 && q.branch === b).map((e) => [`${b}: own sets and ${EQ[e].name}`, [...setIds(ownArmor), ...setIds(ownAcc), e]]);
     GEN_SETS.forEach((s, i) => kits.push([`${b}: ${DEFAULT_DATA.sets[s].name} 5 件 and ${EQ[GEN_EPICS[i]].name}`, [...setIds(s), ...setIds(ownAcc), GEN_EPICS[i]]]));
     for (const [name, gear] of kits) {
       it(`${name}: no errors, as many hits per move, the numbers add up`, () => {

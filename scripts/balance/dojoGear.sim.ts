@@ -5,8 +5,8 @@
 // Checks: each 史诗 on its sequence (`gear.epics`; a 通用 one on every branch, a branch's own on that branch) deals 15 % to
 // 80 % more per second than its base; each 5 件 防具 set (on `seqCrowd`): its skill's mean damage per cast (the skill's own
 // and what the set adds under its name) at least 1.3 × with 3 pieces, the whole sequence at most 1.6 × per second without
-// the set; each branch in its own two sets (5 + 3) and one of its own 史诗 on `seqAwake` (each branch's stronger one side by
-// side, and each branch's weaker one): the highest at most 1.25 × the lowest.
+// the set; each branch in its own two sets (5 + 3) and either of its own 史诗 on `seqAwake` (all six side by side): the highest
+// at most 1.25 × the lowest.
 import { expect, it } from 'vitest';
 import { STEP } from '../../src/logic/consts';
 import { BRANCH_IDS, clone, DEFAULT_DATA, SET_SLOTS, SLOTS, type BranchId, type Equip, type Slot } from '../../src/logic/data';
@@ -100,10 +100,7 @@ it('装备的平衡: each branch in its own two sets and one of its own 史诗 o
       rows.push({ b, name: EQ[i].name, dps: r.dps });
     }
   }
-  // whichever of its own two 史诗 each branch wears: the best of each branch side by side, and the worst
-  for (const pick of [Math.max, Math.min]) {
-    const per = BRANCH_IDS.map((b) => pick(...rows.filter((r) => r.b === b).map((r) => r.dps))), hi = Math.max(...per), lo = Math.min(...per), what = pick === Math.max ? '各派较强的一把' : '各派较弱的一把';
-    console.log(`${what}：最高 / 最低 ${(hi / lo).toFixed(3)}`);
-    expect.soft(hi / lo, `seqAwake in the own gear (${what}): highest ≤ 1.25 × lowest`).toBeLessThanOrEqual(1.25);
-  }
+  const hi = Math.max(...rows.map((r) => r.dps)), lo = Math.min(...rows.map((r) => r.dps));
+  console.log(`六种放在一起：最高 / 最低 ${(hi / lo).toFixed(3)}`);
+  expect.soft(hi / lo, 'seqAwake in the own gear: highest ≤ 1.25 × lowest over all six').toBeLessThanOrEqual(1.25);
 });
