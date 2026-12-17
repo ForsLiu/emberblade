@@ -4,6 +4,8 @@ import { W, game } from '../logic/state';
 import { AILMENTS, slowLayers } from '../logic/afflict';
 import { isElite, statusOf } from '../logic/status';
 import { linked } from '../logic/bloodLink';
+import { marked } from '../logic/thunderFlaw';
+import { IVORY } from './thunderFx';
 import type { Ailment } from '../logic/data';
 import type { Mon } from '../logic/types';
 import { g, px } from './gfx';
@@ -13,9 +15,12 @@ export { AIL_COL };
 /** Icon outline: 夜空蓝, the deep night blue. */
 const ICON_EDGE = '#141a2e';
 /** An icon in the row over the head: an ailment, or 鲜血链接's tie (BACKLOG 94, docs/ART.md: a drop of blood hung on a chain link). */
-type Icon = Ailment | 'link';
+type Icon = Ailment | 'link' | 'mark';
 const LINK_COL = '#b3202a';
+/** 雷印's ivory (docs/ART.md 异常状态). */
+const MARK_COL = IVORY;
 const ICONS: Record<Icon, string[]> = {
+  mark: ['...#.', '..#..', '.####', '..#..', '.#...'], // 雷印 (BACKLOG 134): a small zigzag bolt
   link: ['..#..', '.###.', '..#..', '.#.#.', '..#..'],
   slow: ['..#..', '..#..', '#.#.#', '.###.', '..#..'],
   freeze: ['#.#.#', '.###.', '##.##', '.###.', '#.#.#'],
@@ -47,7 +52,7 @@ export function drawAilUnder(e: Mon, sx: number, sy: number): void {
 /** Over the sprite: ice block, chains, particles and the icon row. */
 export function drawAilOver(e: Mon, sx: number, sy: number): void {
   // 鲜血链接 (BACKLOG 94): a tied enemy shows its icon in the row even with no ailment
-  if (e.dead || (!e.fx && linked() !== e)) return;
+  if (e.dead || (!e.fx && linked() !== e && !marked(e))) return;
   const fx = e.fx ?? {};
   const w = e.w + 6, h = e.h + 4, t = game.atime;
   if (fx.freeze) {
@@ -66,8 +71,16 @@ export function drawAilOver(e: Mon, sx: number, sy: number): void {
     }
     px(sx - e.w / 2 - 1, legY - 1, e.w + 2, 3, ICON_EDGE); px(sx - e.w / 2, legY, e.w, 1, AIL_COL.bind);
   }
+  if (marked(e)) markArc(e, sx, sy, t);
   motes(e, sx, sy, t);
   icons(e, sx, sy);
+}
+
+/** 雷印 (BACKLOG 134): now and then a 1 px arc crawls over the body, in the mark's ivory. */
+function markArc(e: Mon, sx: number, sy: number, t: number): void {
+  const f = Math.floor(t * 8); if (f % 3) return;
+  const x = sx + (hash(f, 3) - 0.5) * e.w, y = sy - e.h * (0.3 + 0.5 * hash(f, 5));
+  for (let i = 0; i < 4; i++) px(x + i, y + (i % 2 ? 1 : 0) - (i > 1 ? 1 : 0), 1, 1, MARK_COL);
 }
 
 function motes(e: Mon, sx: number, sy: number, t: number): void {
@@ -88,10 +101,11 @@ function motes(e: Mon, sx: number, sy: number, t: number): void {
 }
 
 function icons(e: Mon, sx: number, sy: number): void {
-  const fx = e.fx ?? {}, max = W.D.status.icons, tied = linked() === e;
+  const fx = e.fx ?? {}, max = W.D.status.icons, tied = linked() === e, mk = marked(e), extra = (tied ? 1 : 0) + (mk ? 1 : 0);
   // the 鲜血链接 icon (BACKLOG 94) always shows while tied: it takes the last place in the row
-  const on: Icon[] = AILMENTS.filter((k) => fx[k]).sort((a, b) => (fx[b]!.time - fx[b]!.age) - (fx[a]!.time - fx[a]!.age)).slice(0, tied ? max - 1 : max);
+  const on: Icon[] = AILMENTS.filter((k) => fx[k]).sort((a, b) => (fx[b]!.time - fx[b]!.age) - (fx[a]!.time - fx[a]!.age)).slice(0, Math.max(0, max - extra));
   if (tied) on.push('link');
+  if (mk) on.push('mark'); // 雷印 (BACKLOG 134) always shows while it lasts: it takes a place at the end of the row
   if (!on.length) return;
   // slow's layer count (BACKLOG 86) hangs off the icon's bottom right corner: that icon takes 3 px more room
   const digit = (k: Icon) => (k === 'slow' ? DIGITS[String(slowLayers(e))] : undefined), wide = (k: Icon) => (digit(k) ? 11 : 8);
@@ -99,7 +113,7 @@ function icons(e: Mon, sx: number, sy: number): void {
   let x = Math.round(sx - (on.reduce((n, k) => n + wide(k), 0) - 1) / 2);
   for (const k of on) {
     px(x, y, 7, 7, ICON_EDGE);
-    ICONS[k].forEach((row, r) => { for (let c = 0; c < 5; c++) if (row[c] === '#') px(x + 1 + c, y + 1 + r, 1, 1, k === 'link' ? LINK_COL : AIL_COL[k]); });
+    ICONS[k].forEach((row, r) => { for (let c = 0; c < 5; c++) if (row[c] === '#') px(x + 1 + c, y + 1 + r, 1, 1, k === 'link' ? LINK_COL : k === 'mark' ? MARK_COL : AIL_COL[k]); });
     const d = digit(k);
     if (d) { // a 夜空蓝 patch with the small ghost-blue figure
       px(x + 6, y + 3, 5, 7, ICON_EDGE);

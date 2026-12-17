@@ -1,4 +1,5 @@
 // Run flow: rooms and waves, room clear and the door to the next room, result and game over, the per-step update, the title demo and the fixed-step tick.
+import { resetThunderFlaw } from './thunderFlaw';
 import { cam, camStep, followAim, resetCam } from './camera';
 import { swapReal, swapScale } from './swap';
 import { guardReal, guardScale } from './guard';
@@ -97,7 +98,7 @@ function collectLeftovers(): void { for (const it of W.items) if (!it.got) picku
  */
 export function enterRoom(n: number): void {
   collectLeftovers();
-  W.ents = []; W.projs = []; W.parts = []; resetRune(); resetDropShow(); resetEpics();
+  W.ents = []; W.projs = []; W.parts = []; resetRune(); resetDropShow(); resetEpics(); resetThunderFlaw();
   game.room = clamp(Math.floor(n), 0, rooms().length - 1);
   Object.assign(game, { wave: -1, waveDelay: 0, cleared: false, doorOpen: false, focus: null, boss: null, camX: 0 }); resetCam();
   const h = W.hero!;

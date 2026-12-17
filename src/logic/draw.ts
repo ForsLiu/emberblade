@@ -3,6 +3,7 @@
 // While charging, 剑气斩 can be pressed into the sheath (paid and cooling down as usual); those fly out one by one after
 // the cut. A hit while charging breaks it: no cut, the sheath is emptied, the cooldown runs. Any branch can do this (the
 // basic look); every number comes from data/skills.json `charge` and `release`.
+import { thunderFull } from './thunderFlaw';
 import { inert, STEP } from './consts';
 import { mpCost, payHp } from './blood';
 import { echoCut, echoWave } from './commander';
@@ -83,7 +84,7 @@ export function chargeStep(h: Hero, dt: number): { move: DrawMove; k: SkillKey }
   if (up || D.over >= C.over) return { move: release(h, sk, C), k: D.k };
   if (D.p < 1) {
     D.p = Math.min(1, D.p + dt / fullTime(C));
-    if (D.p >= 1) { D.flash = game.atime + 0.2; sfx('skill'); } // full: the sheath flashes once (docs/ART.md 拔刀术)
+    if (D.p >= 1) { D.flash = game.atime + 0.2; sfx('skill'); thunderFull(h, D.k); } // full: the sheath flashes once (docs/ART.md 拔刀术); 雷鸣's bolt (BACKLOG 134)
   } else D.over += dt;
   return null;
 }

@@ -2,6 +2,7 @@
 // only decides whether a hit lands and how the target reacts; the hero's hits, monster hits on the hero, damage-over-time
 // ticks and the title demo all take their numbers from here. No random spread: the same inputs (and the same seed for
 // the crit roll) give the same number.
+import { flawAtk } from './thunderFlaw';
 import { W, save } from './state';
 import { random } from './rng';
 import { heroStats } from './heroStats';
@@ -77,7 +78,7 @@ export function heroTerms(t: Mon, mult: number, key: string | null | undefined):
   const type = typeOf(key), s = heroStats(), crit = random() < s.crit;
   // break (BACKLOG 86) takes a share off the target's defense
   // 断头台's `exec` (BACKLOG 94) is part of the skill multiplier, like 裂骨斩's HP lost
-  return { ...heroBase(mult * lowHpMult(key) * execMult(t, key), type, heroUp(t, key)), crit: crit ? s.critDmg : 1, def: defOf(t, type === 'mag') * defLeft(t) };
+  return { ...heroBase(mult * lowHpMult(key) * execMult(t, key) * flawAtk(key), type, heroUp(t, key)), crit: crit ? s.critDmg : 1, def: defOf(t, type === 'mag') * defLeft(t) };
 }
 /** The hero's terms for a hit of `type` with multiplier `mult` and "deal more" `up`: no crit, no defense yet. */
 const heroBase = (mult: number, type: 'phys' | 'mag', up: number): DmgTerms => ({ mult, atk: heroAtkOf(type), main: heroMain(type), crit: 1, up, def: 0, lv: save.lv });

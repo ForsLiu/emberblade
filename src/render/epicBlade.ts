@@ -4,6 +4,10 @@
 // 双刀 or 光剑 keeps that weapon's shape with the blade in this 史诗's colour and its light (render/saint.ts).
 import { g, px } from './gfx';
 import { EPIC_LOOK } from './gearIcons';
+import { thunderFlawNow } from '../logic/thunderFlaw';
+
+/** How long 破绽's black blade flares when an interrupt lands (s). */
+const FLARE = 0.15;
 
 const STAR_W = '#fff6d8', STAR_G = '#ffd36b', GOLD = '#b08d57', IVORY = '#efe3c8', STONE = '#4a4a5a', WOOD = '#6b4a2f';
 const WINE = '#6e1a2a', BLOOD = '#b3202a', GHOST = '#bcd7ff', GRIP = '#2e2440', SKIN = '#f0c09a';
@@ -40,7 +44,11 @@ const LOOKS: Record<string, (t: number, swing: boolean) => void> = {
     for (let i = 0; i < 3; i++) { const x = 16 + i * 8, rx = 1 + 1.5 * Math.abs(Math.sin(t * 3 + i * 2.1)), dy = Math.sin(t * 2 + i * 2) * 0.8; g.beginPath(); g.ellipse(x, dy, rx, 5.5, 0, 0, Math.PI * 2); g.stroke(); } // floating clear of the blade
   },
   // near black, no shine at all, a wine-red grip (its one flash comes with 破绽's own effect)
-  flaw: () => { px(-2, -2, 10, 4, WINE); px(-2, -2, 10, 1, '#8a2a3a'); px(7, -2, 3, 4, SKIN); px(9, -4, 2, 8, '#2a3050'); blade(28, 5, EPIC_LOOK.flaw.blade, EPIC_LOOK.flaw.blade); },
+  flaw: () => {
+    px(-2, -2, 10, 4, WINE); px(-2, -2, 10, 1, '#8a2a3a'); px(7, -2, 3, 4, SKIN); px(9, -4, 2, 8, '#2a3050'); blade(28, 5, EPIC_LOOK.flaw.blade, EPIC_LOOK.flaw.blade);
+    // BACKLOG 134: an interrupt flares the whole blade star white for a single instant
+    const f = thunderFlawNow().flare; if (f >= 0 && f < FLARE) { g.globalAlpha = 1 - f / FLARE; blade(28, 5, STAR_W, '#ffffff'); px(9, -4, 2, 8, STAR_W); g.globalAlpha = 1; }
+  },
   // wine red, a blood groove where the blood runs slowly down
   bloodDrinker: (t) => {
     hilt(GRIP, GOLD); blade(28, 5, EPIC_LOOK.bloodDrinker.blade, '#8a2a3a'); px(12, 0, 25, 1, '#4a0f1a');
