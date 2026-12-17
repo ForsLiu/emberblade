@@ -45,7 +45,7 @@ export function drinkerHeal(h: Hero): void {
   sfx('heavy'); shake(2);
 }
 
-/** state().epics.drinker and the tests: heals counted, rings burst. */
-export const drinkerNow = (): { n: number; bursts: number } => ({ ...D });
+/** state().epics.drinker and the tests: heals counted, rings burst, the last ring's age. */
+export const drinkerNow = (): { n: number; bursts: number; age: number } => ({ ...D, age: game.atime - ring.at }); // `age`: s since the last ring
 /** The last ring for render/bloodGear.ts (its age in s of game time). */
 export const drinkerRing = (): typeof ring & { age: number } => ({ ...ring, age: game.atime - ring.at });

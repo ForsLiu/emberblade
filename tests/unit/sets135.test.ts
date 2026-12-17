@@ -219,7 +219,7 @@ describe('饮血者', () => {
   });
   it('another weapon: no count', () => {
     fresh(); const h = hero(); healHero(h, 10); healHero(h, 10); healHero(h, 10);
-    expect(drinkerNow()).toEqual({ n: 0, bursts: 0 });
+    expect(drinkerNow()).toMatchObject({ n: 0, bursts: 0 });
   });
 });
 
