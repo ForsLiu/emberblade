@@ -73,7 +73,7 @@ describe('M5 gear, very fast: speeds and range +300 % and +1000 % for 60 s, ever
           const w = s.ways, three = w.direct.dmg + w.dot.dmg + w.pct.dmg;
           expect(three).toBeLessThanOrEqual(s.total); expect(s.total).toBeLessThanOrEqual(three + w.other.dmg);
         }
-      });
+      }, 20_000); // three 60 s fights each: at ~5 s on a CI runner the default 5 s budget is too tight (BACKLOG 140)
     }
   }
 });

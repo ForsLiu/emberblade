@@ -29,6 +29,9 @@ export function giveStep(e: Mon, make: (x: number, y: number) => Mon): void {
   if (e.end === 'give' && e.z <= 0 && e.st >= W.D.props.staff.hold) { e.end = 'gave'; e.st = 0; dropStaff(e, make); }
 }
 
+/** Debug (window.__game.holdStaff, BACKLOG 140): freeze the game the step the staff drops, so a test walks onto it itself. */
+export const holdStaff = { on: false };
+
 /** The staff on the floor at its feet, on the hero's side, lying along the room. */
 function dropStaff(e: Mon, make: (x: number, y: number) => Mon): void {
   const S = W.D.props.staff, x = clamp(e.x + e.face * (e.w / 2 + S.len / 2 + 4), S.len / 2 + 10, ROOM.w - S.len / 2 - 70);
@@ -36,6 +39,7 @@ function dropStaff(e: Mon, make: (x: number, y: number) => Mon): void {
   Object.assign(p, { w: S.len, h: 6, face: e.face, state: 'idle', inv: 0 });
   p.prop = { kind: 'staff', who: e.bid, flag: '', line: bossOf(e).takeLine ?? '', hits: 0, casts: [], side: -1, t: 0 };
   W.ents.push(p); dust(x, e.y, 8);
+  if (holdStaff.on) { holdStaff.on = false; game.frozen = true; }
 }
 
 /**

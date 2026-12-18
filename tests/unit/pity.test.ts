@@ -151,7 +151,8 @@ describe('史诗保底 (SPEC M5 4.)', () => {
       const got = bossDrop();
       expect(E[got[0]].name, d).toBe('流星雨');
       expect(got.slice(1).every((id) => E[id].tier < 4)).toBe(true); // only the first
-      expect(runStats().epics).toEqual({ drops: 1, pity: 1 });
+      expect(runStats().epics).toEqual({ drops: 1, pity: 1, boss: got.length }); // boss: the pieces it dropped (BACKLOG 140)
+      expect(got.length).toBe(d === 'king' ? 3 : W.D.drops.equip[d].boss.count);
       expect(pityDue()).toBe(false);
     }
   });
@@ -164,7 +165,7 @@ describe('史诗保底 (SPEC M5 4.)', () => {
 
   it('a run that already dropped a 史诗 is not forced again; a run with no boss drop leaves stats alone', () => {
     fresh(); onRun(BRASS); W.D.drops.equip.normal.boss.grades = [0, 0, 0, 0, 1];
-    bossDrop(); expect(runStats().epics).toEqual({ drops: 2, pity: 0 });
+    const n = bossDrop().length; expect(runStats().epics).toEqual({ drops: 2, pity: 0, boss: n });
     save.pity.normal = 9; expect(pityDue()).toBe(false);
     noEpics(); expect(bossDrop().some((id) => E[id].tier === 4)).toBe(false);
   });

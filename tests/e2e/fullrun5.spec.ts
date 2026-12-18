@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import fs from 'node:fs';
-import { collectErrors, newMobilePage, openGame, press, SHOTS, VIEWPORTS } from './helpers';
+import { collectErrors, newMobilePage, openGame, press, SHOTS, VIEWPORTS, wearFromBag } from './helpers';
 
 // The M5 run (SPEC M5 验收 e2e M5 刷图): from the 已通关 save fixture (tests/fixtures/ch2end.json: beat, Lv40, twelve lit,
 // awakened, the Lv40 rares worn, chapter 2's five dungeons cleared on 普通 and none on 冒险; the branch set per screen),
@@ -14,8 +14,16 @@ import { collectErrors, newMobilePage, openGame, press, SHOTS, VIEWPORTS } from 
 //    stats().epics counts it as the 保底's, `pity.king` is back to 0 and the line says 还差 3 趟.
 // 3. 掉落演出 (BACKLOG 130): in that 王者 run the 史诗 lands with its gold pillar and the game slowed (shot of that frame);
 //    the result's 史诗 row has the gold frame and star.
+// 4. (BACKLOG 140, the rest of SPEC M5 验收 e2e) in that slow-down real arrow keys still walk the hero and stats().maxLock
+//    does not grow; the boss dropped 3 pieces → 落星镇: the real equipment panel wears that 史诗; `__game.give` this
+//    branch's 防具套 5 pieces and 首饰套 3, worn with real taps; the info says （5/5） and （3/3） with every count lit → the
+//    糖摊's first line is shop.set, the forge's 强化 tab's is forge.epic → 王者 星阶 again (the auto-fighter): stats().gear
+//    shows the 史诗's effect, the 防具套's 5-piece one and the 首饰套's 3-piece one each went off → back to 落星镇.
 const FIXTURE = JSON.parse(fs.readFileSync('tests/fixtures/ch2end.json', 'utf8'));
 const STAIRS = 8;
+const LINES = JSON.parse(fs.readFileSync('data/story.json', 'utf8')).lines as Record<string, [string, string]>;
+// each branch's own sets (SPEC M5 验收: 这一派的防具套 5 件、首饰套 3 件)
+const SETS = { saint: ['academy', 'whiteCrown'], blood: ['bloodOath', 'wolfFang'], rune: ['gravekeeper', 'swordTomb'] } as const;
 
 const st = (page: Page) => page.evaluate(() => window.__game.state());
 
@@ -37,7 +45,7 @@ const tab = (page: Page, d: string) => page.locator(`#dgTabs button[data-diff="$
 // SPEC M5 验收: desktop 剑圣, landscape 血刃, portrait 灵阵师 (the other way round from M4)
 for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'saint'], ['l', VIEWPORTS.landscape, true, 'blood'], ['p', VIEWPORTS.portrait, true, 'rune']] as const) {
   test(`${tag}: M5 from the 已通关 save — 难度 tabs, 冒险 星阶, 王者 opens (${branch})`, async ({ browser }) => {
-    test.setTimeout(1_700_000); // two 星阶 runs (冒险, then 王者 for the 保底), each polled up to 780 s
+    test.setTimeout(2_500_000); // three 星阶 runs (冒险, 王者 for the 保底, 王者 in the new gear), each polled up to 780 s
     const { ctx, page } = mobile ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
     const errors = collectErrors(page, `${tag} `);
     await fromFixture(page, branch, mobile);
@@ -114,11 +122,35 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'saint'
     expect(sm.slowmo.scale).toBe(0.3);
     expect(sm.pillars.some((p: { tier: number }) => p.tier === 4), 'its gold pillar stands').toBe(true);
     await page.screenshot({ path: `${SHOTS}/${tag}_130_pillar.png` });
+    // leg 4 (BACKLOG 140): in the slow-down real arrow keys still walk the hero, and the longest lock does not grow
+    const lock0 = (await page.evaluate(() => window.__game.stats())).maxLock;
+    await page.evaluate(() => {
+      const G = window.__game, w = window as unknown as { __slowWalk: number; __slowFree: number }, x0 = G.hero.x as number; G.auto(false); w.__slowWalk = 0; w.__slowFree = 0;
+      const look = () => {
+        const s = G.state(), on = s.slowmo.left > 0 && !G.game.frozen;
+        if (on && !G.hero.move && G.hero.z <= 0) w.__slowFree++; // frames the hero stood free (a move it was in when the 史诗 landed has to end first)
+        if (on && Math.abs(G.hero.x - x0) > 1) w.__slowWalk = Math.abs(G.hero.x - x0);
+        if (s.slowmo.left > 0 || G.game.frozen) requestAnimationFrame(look);
+      };
+      look();
+    });
+    const toPillar = await page.evaluate(() => { const G = window.__game, p = G.state().pillars.find((q: { tier: number }) => q.tier === 4); return p && p.x < G.hero.x ? 'ArrowLeft' : 'ArrowRight'; });
+    await page.keyboard.down(toPillar);
     await page.evaluate(() => { window.__game.game.frozen = false; });
+    await expect.poll(async () => (await st(page)).slowmo.left, { timeout: 5000, intervals: [20] }).toBe(0);
+    await page.keyboard.up(toPillar);
+    // the slow-down is 0.3 s of real time (0.09 s of game time): the hero still in a move from before the 史诗 landed cannot walk
+    // in it, and that says nothing about the slow-down (dropShow.test covers that case); a hero standing free for a few frames must walk
+    const slow = await page.evaluate(() => { const w = window as unknown as { __slowWalk: number; __slowFree: number }; return { walk: w.__slowWalk, free: w.__slowFree }; });
+    if (slow.free >= 4) expect(slow.walk, `the hero walked in the slow-down (${JSON.stringify(slow)})`).toBeGreaterThan(1);
+    else test.info().annotations.push({ type: 'slow-walk', description: `the hero was in a move all through the slow-down (${JSON.stringify(slow)})` });
+    expect((await page.evaluate(() => window.__game.stats())).maxLock, 'the slow-down locks nothing').toBe(lock0);
+    await page.evaluate(() => window.__game.auto(true, { style: 'fast' }));
     await expect.poll(async () => (await st(page)).mode, { timeout: 780_000, intervals: [500] }).toBe('result');
     await page.evaluate(() => { window.__game.auto(false); window.__game.game.god = false; });
     await expect(page.locator('#ovResult')).toHaveClass(/show/);
     const ep = await page.evaluate(() => window.__game.stats().epics);
+    expect(ep.boss, 'the 王者 boss drops 3 pieces').toBe(3);
     expect(ep.pity).toBe(1);
     expect(ep.drops).toBeGreaterThanOrEqual(1);
     expect((await st(page)).pity.king).toBe(0);
@@ -135,6 +167,69 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'saint'
     await expect(page.locator('#ovTown')).toHaveClass(/show/);
     await press(page, '#ovTown button[data-act="depart"]', mobile);
     await expect(page.locator('#dgPity')).toHaveText('史诗保底：还差 3 趟');
+    await press(page, '#ovSelect button[data-act="town"]', mobile);
+    await expect(page.locator('#ovTown')).toHaveClass(/show/);
+
+    // 5. (leg 4) the equipment panel: wear the 史诗 that dropped with real taps; then this branch's two sets
+    const epic = await page.evaluate((n) => { const G = window.__game; const i = G.save.bag.findIndex((b: { id: number }, j: number) => j >= n && G.D.equipment[b.id].tier === 4); return { i, name: G.D.equipment[G.save.bag[i].id].name as string }; }, bag0);
+    const [armor, acc] = SETS[branch];
+    const sets = await page.evaluate(([a, c]) => {
+      const G = window.__game, E = G.D.equipment as { name: string; set?: string }[];
+      const one = (id: string) => ({ name: G.D.sets[id].name as string, ix: E.filter((q) => q.set === id).map((q) => G.give(q.name) as number) });
+      return { armor: one(a), acc: one(c) };
+    }, [armor, acc] as const);
+    expect(sets.armor.ix).toHaveLength(5);
+    expect(sets.acc.ix).toHaveLength(3);
+    await page.evaluate(() => window.__game.goto('town')); // the town panel picks up the new pieces
+    await expect(page.locator('#ovTown')).toHaveClass(/show/);
+    await press(page, '#ovTown button[data-act="equip"]', mobile);
+    await expect(page.locator('#ovEquip')).toHaveClass(/show/);
+    await wearFromBag(page, epic.i, mobile);
+    for (const i of [...sets.armor.ix, ...sets.acc.ix]) await wearFromBag(page, i, mobile);
+    expect((await st(page)).sets).toEqual({ [armor]: { n: 5, on: 5 }, [acc]: { n: 3, on: 3 } });
+    for (const [s, n] of [[sets.armor, 5], [sets.acc, 3]] as const) {
+      await press(page, `#eqBag button[data-bag="${s.ix[0]}"]`, mobile);
+      const fx = page.locator('#eqDetail .gearFx');
+      await expect(fx.locator('div').first()).toHaveText(`套装：${s.name}（${n}/${n}）`);
+      await expect(fx.locator('div')).toHaveCount(n === 5 ? 4 : 3); // the head line and every count's line
+      await expect(fx.locator('div.dim')).toHaveCount(0); // all lit
+      await page.screenshot({ path: `${SHOTS}/${tag}_140_set${n}.png` });
+    }
+    await press(page, `#eqBag button[data-bag="${epic.i}"]`, mobile);
+    await expect(page.locator('#eqDetail .gearFx')).toContainText('特效：');
+    await page.screenshot({ path: `${SHOTS}/${tag}_140_epic.png` });
+    await press(page, '#ovEquip button[data-act="panelBack"]', mobile);
+    await expect(page.locator('#ovTown')).toHaveClass(/show/);
+
+    // 6. the 糖摊's first line is shop.set, the forge's 强化 tab's is forge.epic
+    const say = { shop: LINES['shop.set'][1], forge: LINES['forge.epic'][1] };
+    await press(page, '#bShop', mobile);
+    await expect(page.locator('#ovShop')).toHaveClass(/show/);
+    await expect(page.locator('#shLine')).toHaveText(say.shop);
+    await press(page, '#ovShop button[data-act="town"]', mobile);
+    await press(page, '#bForgePanel', mobile);
+    await expect(page.locator('#ovForge')).toHaveClass(/show/);
+    await expect(page.locator('#fLine')).toHaveText(say.forge);
+    await page.screenshot({ path: `${SHOTS}/${tag}_140_forge.png` });
+    await press(page, '#ovForge button[data-act="town"]', mobile);
+    await expect(page.locator('#ovTown')).toHaveClass(/show/);
+
+    // 7. 王者 星阶 again in the new gear (the auto-fighter): the 史诗, the 防具套's 5 pieces and the 首饰套's 3 each went off
+    await press(page, '#ovTown button[data-act="depart"]', mobile);
+    await expect(page.locator('#ovSelect')).toHaveClass(/show/);
+    await press(page, '#dgTabs button[data-diff="king"]', mobile);
+    await press(page, `#dgList button[data-dg="${STAIRS}"]`, mobile);
+    await expect.poll(async () => (await st(page)).mode).toBe('play');
+    expect((await st(page)).diff).toBe('king');
+    expect((await st(page)).worn.weapon).toBe(epic.i);
+    await page.evaluate(() => { window.__game.game.god = true; window.__game.auto(true, { style: 'fast' }); });
+    await expect.poll(async () => (await st(page)).mode, { timeout: 780_000, intervals: [500] }).toBe('result');
+    await page.evaluate(() => { window.__game.auto(false); window.__game.game.god = false; });
+    const gear = await page.evaluate(() => window.__game.stats().gear) as Record<string, { n: number }>;
+    for (const k of [epic.name, `${sets.armor.name}（5 件）`, `${sets.acc.name}（3 件）`]) expect(gear[k]?.n ?? 0, `${k} went off (${JSON.stringify(gear)})`).toBeGreaterThanOrEqual(1);
+    await page.screenshot({ path: `${SHOTS}/${tag}_140_result.png` });
+    await press(page, '#rNext', mobile);
+    await expect(page.locator('#ovTown')).toHaveClass(/show/);
 
     expect(errors).toEqual([]);
     await ctx.close();

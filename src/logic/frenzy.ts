@@ -16,7 +16,7 @@ import { statusOf } from './status';
 import { tierOf } from './afflict';
 import { payCost } from './ways';
 import { shake } from './fx';
-import { branchTally } from './stats';
+import { branchTally, recordSetFx } from './stats';
 import { setBonus } from './sets';
 import { linkedAll } from './bloodLink';
 import type { SkillKey, SkillSpec } from './data';
@@ -44,7 +44,9 @@ const F = { on: null as FrenzyBuff | null, layers: [] as number[], acc: 0, cast:
 const slides: { m: Mon; from: number; to: number; t: number; dur: number }[] = [];
 
 /** A new run, the 修炼场's 一键复位, a branch change, walking away from 乌尔夫 in the 训练场: no buff, nobody dragged. */
-export function resetFrenzy(): void { Object.assign(F, { on: null, layers: [], acc: 0, cast: -1, k: '' }); slides.length = 0; }
+export function resetFrenzy(): void { Object.assign(F, { on: null, layers: [], acc: 0, cast: -1, k: '' }); slides.length = 0; defCut = new WeakSet(); }
+/** 血誓部 5 件: the tied enemies whose defense has gone down (stats().gear counts each once, BACKLOG 140). */
+let defCut = new WeakSet<object>();
 
 /** 血誓部 (BACKLOG 135, data/sets.json `bloodOath`): 3 件's stacking (`per` more effect per extra layer, each layer `life` × as long), or null. */
 const stackOf = (): { per: number; life: number } | null => (setBonus('bloodOath').stack as { per: number; life: number } | undefined) ?? null;
@@ -149,6 +151,7 @@ export function frenzyTick(h: Hero, dt: number): void {
   F.layers = F.layers.filter((v) => v > 0); // a layer whose time is up falls off; the last one ends it
   if (!F.layers.length) { F.on = null; return; }
   // 血誓部 5 件 (docs/ART.md): the tied enemies whose defense goes down with the hero's steam a little too
+  for (const m of linkedAll()) if (linkDefCut(m) > 0 && !defCut.has(m)) { defCut.add(m); recordSetFx('bloodOath', 5); }
   for (const m of linkedAll()) if (linkDefCut(m) > 0 && fxRandom() < 5 * dt) W.parts.push({ t: 'smoke', x: m.x + rnd(-5, 5), y: m.y + rnd(-2, 2), z: m.z + rnd(8, m.h), vx: rnd(-4, 4), vz: rnd(18, 30), life: 0.7, max: 0.7, size: 2, col: BLOOD });
   // thicker by a step for each layer (docs/ART.md 血誓部)
   // (a step thicker, not twice as thick, and kept below the head: playtest 135 saw it hide the hair at three layers)

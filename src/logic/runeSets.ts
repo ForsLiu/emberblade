@@ -6,6 +6,7 @@
 //   3 件: 降灵 gives no buff (over 降灵's own and 守墓人 5 件's; 统领 carries none); each circle taken is a stack, and the
 //   next sword skill cast deals × (1 + `next` × stacks), all of them used at once.
 // Every number comes from data/sets.json.
+import { recordSetFx } from './stats';
 import { game, W } from './state';
 import { setBonus } from './sets';
 import { circles, insideOf, type Circle } from './rune';
@@ -61,7 +62,7 @@ const swordSkill = (k: string | null | undefined): boolean => !!k && isSkillKey(
 export function tombCast(k: string, cast: number): void {
   const b = setBonus(TOMB), next = typeof b.next === 'number' ? b.next : 0;
   if (!b.noBuff || !T.n || !swordSkill(k)) return;
-  T.use = { key: k, cast, mult: 1 + next * T.n }; T.n = 0;
+  T.use = { key: k, cast, mult: 1 + next * T.n }; T.n = 0; recordSetFx(TOMB, 3);
   const h = W.hero; if (!h) return;
   // the soul fire flies off along the cut (docs/ART.md 剑冢 3 件; playtest 136: a long ghost-blue streak, not just sparks)
   burst(h.x + h.face * 20, h.y, 22, 16, GHOST_COL, 160, 0.4, 2);

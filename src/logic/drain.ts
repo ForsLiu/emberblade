@@ -18,7 +18,7 @@ import { cdOf } from './pace';
 import { statusOf } from './status';
 import { trialCd } from './train';
 import { unCast } from './absorb';
-import { branchTally } from './stats';
+import { branchTally, recordEpicFx } from './stats';
 import { epicNow } from './sets';
 import type { SkillKey, SkillSpec } from './data';
 import type { Hero, Mon } from './types';
@@ -115,6 +115,7 @@ export function drainMove(h: Hero, t: number): void {
       return;
     }
     G.ms = got.map((m) => ({ m, lifted: liftable(m), dx: Math.max(g.minDx, Math.abs(m.x - h.x)) })); G.n = got.length; branchTally.drains++; sfx('heavy');
+    if (got.length > 1 && wolf(k)) recordEpicFx(W.D.equipment.find((q) => q.fx === 'hungryWolf')?.name ?? 'hungryWolf');
   }
   if (!G.ms.length) return;
   // one that fell (or left the room) is let go; all gone: the grab is over

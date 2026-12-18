@@ -2,6 +2,7 @@
 import { diffOpenAll } from './logic/difficulty';
 import { setPity, type PitySave } from './logic/pity';
 import { holdEpic, pillarsNow, slowmoNow } from './logic/dropShow';
+import { holdStaff } from './logic/staff';
 import { epicsNow } from './logic/epics';
 import { thunderFlawNow } from './logic/thunderFlaw';
 import { setsNow } from './logic/sets';
@@ -203,6 +204,8 @@ export function installDebugApi(win: { __game?: unknown }): void {
     pity(p: Partial<PitySave>): PitySave { const out = setPity(p); writeSave(); return out; },
     /** Tests (BACKLOG 130): the next 史诗 to land freezes the game on that step (game.frozen; once). */
     holdEpic(): void { holdEpic.on = true; },
+    /** BACKLOG 140: freeze the game the step 奥古斯丁's staff drops (fullrun2 walks onto it with real keys). */
+    holdStaff(): void { holdStaff.on = true; },
     /** Debug: steps out into the gate scene 「请帖」 (BACKLOG 37) with the current save. */
     gate(): void { sceneAct('gate'); },
     /** Debug: walks into the 训练场 (BACKLOG 49) with the current save (needs 灰烬林 cleared and no branch, else 落星镇). */

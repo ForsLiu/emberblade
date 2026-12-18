@@ -9,6 +9,7 @@
 //   × `mult` (logic/blade.ts slashWaves: the fight and the skill info read the same).
 // Every number comes from data/sets.json (the sets whose skill is 换剑) and data/epics.json.
 import { game, W } from './state';
+import { recordEpicFx, recordSetFx } from './stats';
 import { skillBonus, epicNow } from './sets';
 import { skillSpec } from './branch';
 import { heroWeapon } from './saint';
@@ -36,7 +37,7 @@ export function resetSaintGear(): void { Object.assign(S, { pending: false, char
 /** 换剑 put weapon `to` in hand in place of `from` (logic/swap.ts pickWeapon). */
 export function gearSwap(from: WeaponId | null, to: WeaponId): void {
   Object.assign(S, { pending: true, charging: false, cast: -1, cased: false });
-  const c = crown(); if (c.keep && from && from !== to) Object.assign(S, { prev: from, until: game.atime + c.keep, at: game.atime });
+  const c = crown(); if (c.keep && from && from !== to) { Object.assign(S, { prev: from, until: game.atime + c.keep, at: game.atime }); recordSetFx('whiteCrown', 3); }
 }
 /** The hero started move `key` (logic/hero.ts startMove, not a set's follow-up): the first after a swap is the next move. */
 export function gearMoveStart(h: Hero, key: string): void {
@@ -95,9 +96,10 @@ export function thousandOf(k: string): Thousand | null {
   const e = W.D.epics.thousand as Thousand | undefined; return e && epicNow() === 'thousand' && e.skills.includes(k) ? e : null;
 }
 type Out = { w: { mult?: number; speed: number }; vy?: number };
-/** 千刃: a single wave of skill `k` split in `split` (else the waves as they are: none, a fan, 双刀's two). */
-export function thousandSplit<O extends Out>(k: string, outs: O[]): O[] {
+/** 千刃: a single wave of skill `k` split in `split` (else the waves as they are: none, a fan, 双刀's two). `fired`: really sent (stats().gear counts it). */
+export function thousandSplit<O extends Out>(k: string, outs: O[], fired = false): O[] {
   const e = thousandOf(k); if (!e || outs.length !== 1) return outs;
+  if (fired) recordEpicFx(W.D.equipment.find((q) => q.fx === 'thousand')?.name ?? 'thousand');
   const o = outs[0];
   return Array.from({ length: e.split }, (_, i) => { const off = i - (e.split - 1) / 2; return { ...o, w: { ...o.w, mult: (o.w.mult ?? 1) * e.mult }, vy: (o.vy ?? 0) + off * e.drift * o.w.speed }; });
 }
