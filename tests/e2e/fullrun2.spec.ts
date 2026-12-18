@@ -279,17 +279,18 @@ for (const [tag, vp, mobile, branch, strike] of [['d', VIEWPORTS.desktop, false,
     await departTo(page, 9, mobile);
     expect((await st(page)).dungeon).toBe(9);
     await page.evaluate((w) => {
-      const G = window.__game; G.auto(true, { style: 'fast', story: true, asks: [...w] });
+      const G = window.__game; G.holdStaff(); G.auto(true, { style: 'fast', story: true, asks: [...w] }); // the game stops the step the staff drops (BACKLOG 140: a hero still sliding took it before the keys did)
       const check = () => { const b = G.game.boss; if (b?.bid === 'augustine' && b.dead) { G.auto(false); return; } requestAnimationFrame(check); };
       check();
     }, WAITS[tag]);
     await expect.poll(() => page.evaluate(() => window.__game.game.boss?.end ?? ''), { timeout: 600_000, intervals: [500] }).toBe('gave');
     await page.screenshot({ path: `${SHOTS}/${tag}_full2_obs_staff.png` });
     // real arrow keys onto the staff (standing on it as it drops takes nothing: the hero has to step onto it)
-    await expect.poll(() => page.evaluate(() => window.__game.ents.some((e: { prop?: { kind: string } }) => e.prop?.kind === 'staff')), { timeout: 5000 }).toBe(true);
+    await expect.poll(() => page.evaluate(() => window.__game.game.frozen && window.__game.ents.some((e: { prop?: { kind: string } }) => e.prop?.kind === 'staff')), { timeout: 5000 }).toBe(true);
     const sx = await page.evaluate(() => window.__game.ents.find((e: { prop?: { kind: string } }) => e.prop?.kind === 'staff').x as number);
     const key = sx > (await page.evaluate(() => window.__game.hero.x)) ? 'ArrowRight' : 'ArrowLeft';
     await page.keyboard.down(key);
+    await page.evaluate(() => { window.__game.game.frozen = false; });
     await expect.poll(() => page.evaluate(() => window.__game.game.staff), { timeout: 20_000, intervals: [50] }).toBe('taken');
     await page.keyboard.up(key);
     const s6 = await page.evaluate(() => window.__game.stats());
