@@ -214,9 +214,9 @@ describe('格挡 (BACKLOG 112)', () => {
 // SPEC M5 1a (BACKLOG 122): held (the 完美格挡 window too), a press of 后跳, 前滚翻, 普攻 or a skill ends the guard and that
 // move starts on the same frame, the cooldown from then; not in the 0.12 s guard stun after a block.
 describe('格挡: broken by a move (BACKLOG 122)', () => {
-  it('data: breakBy is 后跳, 前滚翻, 普攻, skills; the walking bot\'s chances are shares (SPEC M5 1a started bossChance at 0.4, BACKLOG 139 tuned it)', () => {
+  it('data: breakBy is 后跳, 前滚翻, 普攻, skills; the walking bot\'s chances as tuned in BACKLOG 139 (SPEC M5 1a started at 0.5 / 0.4)', () => {
     expect(G.guard!.breakBy).toEqual(['back', 'roll', 'atk', 'skill']);
-    for (const c of [G.bot!.bossChance, G.bot!.chance]) { expect(c).toBeGreaterThan(0); expect(c).toBeLessThanOrEqual(1); }
+    expect([G.bot!.chance, G.bot!.bossChance, G.bot!.lead]).toEqual([1, 1, 0.15]); // BACKLOG 139 tuned (SPEC M5 1a: 0.5, 0.4, 0.05)
   });
 
   const MOVES: [string, (s: { state: string; mkey: string | null }) => boolean][] = [
