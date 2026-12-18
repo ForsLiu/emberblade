@@ -76,12 +76,12 @@
     "chapter": 2,
     "boss": "reynard",
     "lv": 20,
-    "firstExp": 10750,
+    "firstExp": 18500,
     "drops": { "tiers": [20, 25] },
     "need": { "ch1End": true, "branch": true },
     "rooms": [
-      [[["guard", 4], ["bat", 4], ["gargoyle", 2]], [["guard", 4], ["gargoyle", 3]], [["wolf", 4], ["guard", 3], ["bat", 3]]],
-      [[["gargoyle", 4], ["guard", 3]], [["guard", 5], ["bat", 4], ["gargoyle", 2]], [["golem", 1], ["guard", 4], ["bat", 3]]],
+      [[["guard", 2], ["bat", 3]], [["guard", 2], ["gargoyle", 1]], [["wolf", 3], ["bat", 2]]],
+      [[["gargoyle", 2], ["guard", 1]], [["guard", 3], ["bat", 3]], [["golem", 1], ["guard", 2]]],
       [[["boss", 1]]]
     ]
   },
@@ -90,7 +90,7 @@
     "chapter": 2,
     "boss": "cyrus",
     "lv": 25,
-    "firstExp": 7500,
+    "firstExp": 4000,
     "drops": { "tiers": [25, 30] },
     "props": [{ "room": 1, "kind": "statue", "who": "amy", "x": 640, "line": "d7.amy" }],
     "rooms": [
@@ -122,7 +122,7 @@
     "chapter": 2,
     "boss": "selene",
     "lv": 35,
-    "firstExp": 1500,
+    "firstExp": 800,
     "drops": { "tiers": [35, 40] },
     "need": { "awakened": true },
     "rooms": [
