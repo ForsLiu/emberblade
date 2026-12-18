@@ -45,4 +45,4 @@
 
 截图（test-results/）：139_town.png、139_adv_select.png、139_adv_combat.png、139_adv_boss_windup0.png、139_adv_boss_interrupt.png、139_adv_result.png、139_king1_*.png、139_kingpity_select.png、139_kingpity_pillar.png、139_kingpity_result.png。
 
-数据来源：`/tmp/claude-0/-home-user-emberblade/ebae25fd-8782-5385-be9e-32404e992877/scratchpad/g_farm.txt`（20 趟 farm 表和 2 万趟大表）；真实界面三趟的脚本为 scratchpad 里的 pt.cjs，控制台 0 个错误。
+数据来源：`npm run balance -- farm`（20 趟刷图表和 2 万趟掉落表，见 `reports/15-balance.md`“M5（整章和刷图）”和“M5 掉落”）；真实界面三趟是临时脚本（没进仓库），控制台 0 个错误。

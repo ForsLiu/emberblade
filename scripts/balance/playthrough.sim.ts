@@ -5,6 +5,7 @@
 // With a branch, SPEC M3.6's "三派玩法明显不同" is checked on the replays of 发条矿场 and 黄铜大厅 after 拜师; with
 // `--branch all` also the cross-branch checks (top three damage sources differ pairwise; slowest branch ≤ 1.3 × the fastest there).
 // BACKLOG 120 (SPEC M4 验收·平衡): chapter 2 through 星阶 and 观星台, every line of it asserted (checkCh2, checkAwake, crossCh2).
+// BACKLOG 139 (SPEC M5 验收·平衡): the M5 lines on top (playthroughM5.ts: 史诗 by 观星台, 完美格挡, 剑域 opens).
 // Run: npm run balance -- playthrough [--branch blood|rune|saint|all] [--seeds 1,2,3] (default seeds 1–20; BOT=fast for the old auto-fighter; ROWS=1 for every row)
 import { expect, it } from 'vitest';
 import { BRANCH_IDS, DEFAULT_DATA, type BranchId } from '../../src/logic/data';
@@ -330,7 +331,7 @@ function awakeTable(res: Result): void {
 /** SPEC "M4 验收·平衡" 觉醒前后: TV distance ≥ 0.25, mean chain length ≥ 15 % apart, the reactions ≥ 15 % of the damage after. */
 function checkAwake(res: Result): void {
   const b = res.branch!, tag = DEFAULT_DATA.branches[b].name + ' ', pre = beforeRows(res), post = res.after;
-  // BACKLOG 122: 完美格挡 in that trip (BACKLOG 139 asserts ≥ 1 per trip); recorded here
+  // BACKLOG 122: 完美格挡 in that trip, recorded here (BACKLOG 139: the three-branch average ≥ 1, playthroughM5.ts)
   console.log(`${tag}觉醒后那一趟${DEFAULT_DATA.dungeons[LAKE_AFTER].name}的完美格挡：${post.map((r) => r.guard.perfect).join(' ')}（平均 ${mean(post.map((r) => r.guard.perfect)).toFixed(2)}，格挡住 ${mean(post.map((r) => r.guard.held)).toFixed(2)}）`);
   expect.soft(post.length, `${tag}every seed replays ${DEFAULT_DATA.dungeons[LAKE_AFTER].name} after the 觉醒`).toBe(seeds.length);
   expect.soft(tvd(useDist(pre), useDist(post)), `${tag}skill use distribution moves ≥ 0.25 (total variation)`).toBeGreaterThanOrEqual(0.25);
