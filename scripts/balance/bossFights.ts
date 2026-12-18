@@ -1,13 +1,14 @@
 // Boss-room fights with the walking bot (BACKLOG 23), shared by `npm run balance -- bosses` and the quick unit test.
 import { STEP } from '../../src/logic/consts';
-import { clone, DEFAULT_DATA, type GameData } from '../../src/logic/data';
+import { clone, DEFAULT_DATA, type BranchId, type GameData } from '../../src/logic/data';
+import { directDmg, monTerms } from '../../src/logic/damage';
 import { game, W, save, newSave } from '../../src/logic/state';
 import { inp } from '../../src/logic/input';
 import { resetRun, skipToRoom, tick } from '../../src/logic/flow';
 import { bot, setBot } from '../../src/logic/bot';
 import { fixSeed } from '../../src/logic/rng';
 import { runStats, type BossMoveStats } from '../../src/logic/stats';
-import { wearBest } from './playthrough';
+import { wearBest, type Row } from './playthrough';
 
 export interface FightResult { seed: number; won: boolean; fell: boolean; time: number; interrupts: number; backs: number; jumps: number; dmgTaken: number; moves: Record<string, BossMoveStats> }
 
@@ -52,4 +53,21 @@ export function moveShares(bid: string, fights: FightResult[], D: GameData = DEF
   const atk = D.bosses[bid].attacks, tot = (k: string, f: keyof BossMoveStats) => fights.reduce((a, x) => a + (x.moves[k]?.[f] ?? 0), 0);
   const all = Object.keys(atk).reduce((a, k) => a + tot(k, 'starts'), 0);
   return Object.keys(atk).map((k) => ({ move: k, share: all ? tot(k, 'starts') / all : 0, freq: atk[k].freq, starts: tot(k, 'starts'), hits: tot(k, 'hits'), interrupts: tot(k, 'interrupts') }));
+}
+
+/**
+ * Each boss's hardest move taken standing still (one hit by the damage formula × shells whose circle covers the hero) against the
+ * hero's average max HP after clearing that dungeon, per branch (BACKLOG 53; M2 report: 鲍尔 双炮齐射 25 %).
+ */
+const shellsOn = (n = 1, spread = 0, radius = Infinity): number => Array.from({ length: n }, (_, i) => Math.abs((i - (n - 1) / 2) * spread)).filter((x) => x < radius).length;
+export function hurtTable(rs: { branch: BranchId | null; rows: Row[] }[]): void {
+  console.log('\n| 首领 | 最疼的一招 | 一次伤害 | ' + rs.map((r) => (r.branch ? DEFAULT_DATA.branches[r.branch].name : '不转职') + ' 最大生命 / 占比').join(' | ') + ' |');
+  console.log('|---|---|---|' + rs.map(() => '---|').join(''));
+  for (let d = 0; d < DEFAULT_DATA.dungeons.length; d++) {
+    const bid = DEFAULT_DATA.dungeons[d].boss, B = DEFAULT_DATA.bosses[bid];
+    if (!B) continue;
+    const [move, dmg] = Object.entries(B.attacks).map(([k, a]) => [k, directDmg(monTerms({ team: 1, atk: B.atk, lv: B.lv, mag: a.mag }, a.hit?.mult ?? 1)) * shellsOn(a.count, a.spread, a.radius)] as const).sort((a, b) => b[1] - a[1])[0];
+    const cells = rs.map((r) => { const xs = r.rows.filter((x) => x.d === d), hp = xs.reduce((a, x) => a + x.maxHp, 0) / xs.length; return `${hp.toFixed(0)} / ${`${((dmg / hp) * 100).toFixed(1)}%`}${dmg / hp > 0.3 ? '（超过 30%）' : ''}`; });
+    console.log(`| ${B.name} | ${move} | ${dmg.toFixed(0)} | ${cells.join(' | ')} |`);
+  }
 }

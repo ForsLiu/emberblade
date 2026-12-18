@@ -46,6 +46,7 @@ describe('attack power and forging', () => {
   });
 
   it('forgeInfo follows the rate table and cost per level', () => {
+    W.D.enhance.cost = 150; // the SPEC example price (data/enhance.json tuned to 140 in BACKLOG 139)
     // × (1 + 0.05 × the weapon's level) since SPEC M5 2. (守灯人的旧剑 is Lv1: 150 × 1.05, 900 × 1.05)
     expect(forgeInfo()).toEqual({ rate: 1, cost: 158, fails: 0 });
     lv(5); expect(forgeInfo()).toEqual({ rate: 0.7, cost: 945, fails: 0 });
@@ -53,6 +54,7 @@ describe('attack power and forging', () => {
   });
 
   it('forgeOnce spends gold and succeeds or fails without losing a level', () => {
+    W.D.enhance.cost = 150; // the SPEC example price (data tuned in BACKLOG 139)
     save.gold = 100;
     expect(forgeOnce()).toBeNull();
     expect(save.gold).toBe(100);

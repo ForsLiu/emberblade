@@ -26,6 +26,8 @@ import type { HitSpec } from '../../src/logic/data';
 import type { Mon } from '../../src/logic/types';
 
 const G = DEFAULT_DATA.skills.guard!;
+/** The mechanism tests draw against SPEC M5 1a's example chances (0.5, a boss 0.4); the data's are tuned by the balance (BACKLOG 139). */
+const exampleChances = (): void => { Object.assign(W.D.skills.guard!.bot!, { chance: 0.5, bossChance: 0.4 }); };
 const hero = () => W.hero!;
 
 function fresh(attrs: Partial<Stats> = {}): void {
@@ -198,7 +200,7 @@ describe('格挡 (BACKLOG 112)', () => {
   });
 
   it('chance 0: it does not guard; nor against a boss while 后跳 is ready', () => {
-    overrideRandom(() => 0.99);
+    overrideRandom(() => 0.99); exampleChances();
     const h = hero(), m = foe(24); go(m, 'wind'); m.face = -1;
     for (let i = 0; i < 40; i++) { guardBot(h); tick(STEP); expect(h.state).not.toBe('guard'); }
   });
@@ -212,9 +214,9 @@ describe('格挡 (BACKLOG 112)', () => {
 // SPEC M5 1a (BACKLOG 122): held (the 完美格挡 window too), a press of 后跳, 前滚翻, 普攻 or a skill ends the guard and that
 // move starts on the same frame, the cooldown from then; not in the 0.12 s guard stun after a block.
 describe('格挡: broken by a move (BACKLOG 122)', () => {
-  it('data: breakBy is 后跳, 前滚翻, 普攻, skills; the walking bot\'s bossChance 0.4', () => {
+  it('data: breakBy is 后跳, 前滚翻, 普攻, skills; the walking bot\'s chances as tuned in BACKLOG 139 (SPEC M5 1a started at 0.5 / 0.4)', () => {
     expect(G.guard!.breakBy).toEqual(['back', 'roll', 'atk', 'skill']);
-    expect(G.bot!.bossChance).toBe(0.4);
+    expect([G.bot!.chance, G.bot!.bossChance, G.bot!.lead]).toEqual([1, 1, 0.15]); // BACKLOG 139 tuned (SPEC M5 1a: 0.5, 0.4, 0.05)
   });
 
   const MOVES: [string, (s: { state: string; mkey: string | null }) => boolean][] = [
@@ -253,7 +255,7 @@ describe('the walking bot and a boss (BACKLOG 122)', () => {
   it('a boss\'s close wind-up with 后跳 ready: guarded with bossChance (0.45 > 0.4: back-step, 0: guard); 后跳 cooling: chance', () => {
     const [bid, key] = Object.entries(DEFAULT_DATA.bosses).flatMap(([b, B]) => Object.entries(B.attacks).filter(([, A]) => A.kind === 'melee' && A.box).map(([k]) => [b, k]))[0];
     for (const [r, backCd, want] of [[0.45, 0, false], [0, 0, true], [0.45, 5, true], [0.6, 5, false]] as const) {
-      fresh(); resetGuardBot(); overrideRandom(() => r);
+      fresh(); resetGuardBot(); overrideRandom(() => r); exampleChances();
       const h = hero(), A = DEFAULT_DATA.bosses[bid].attacks[key], m = makeMon('boss', h.x + 30, h.y, bid);
       m.inv = 0; m.mv = key; go(m, 'wind'); m.face = -1; m.st = A.wind - 0.05; W.ents.push(m); h.backCd = backCd;
       guardBot(h); tick(STEP);

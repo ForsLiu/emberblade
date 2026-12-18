@@ -204,9 +204,10 @@ describe('the enhance price (SPEC M5 2., Q40)', () => {
     expect(W.D.enhance.lvCost).toBe(0.05);
     for (const [id, need] of [[0, 1], [109, 20], [217, 40]] as const) {
       wear(id); expect(W.D.equipment[id].lv).toBe(need);
-      for (let lv = 0; lv < 12; lv++) expect(goldCost(lv), `Lv${need} +${lv}`).toBe(Math.round(150 * (lv + 1) * (1 + 0.05 * need)));
+      for (let lv = 0; lv < 12; lv++) expect(goldCost(lv), `Lv${need} +${lv}`).toBe(Math.round(W.D.enhance.cost * (lv + 1) * (1 + 0.05 * need)));
     }
-    wear(217); expect([goldCost(0), goldCost(11)]).toEqual([450, 5400]);
+    expect(W.D.enhance.cost).toBe(140); // BACKLOG 139 (SPEC example 150)
+    wear(217); expect([goldCost(0), goldCost(11)]).toEqual([420, 5040]); // at 150: 450, 5400
   });
   it('the rates and the pity are as before; 200 presses on a Lv40 weapon never lose a level', () => {
     fresh(); save.flags.rescued.bruno = true; wear(217);

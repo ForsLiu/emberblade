@@ -12,7 +12,7 @@ const setLv = (lv: number): void => { wornEntry('weapon')!.lv = lv; };
 
 // the M3.5 examples are prices before the weapon's level counted (SPEC M5 2. lvCost; tests/unit/difficulty.test.ts checks
 // it): with lvCost 0 they hold as written, and the rule "shares cover the gold price" is checked against goldCost either way
-beforeEach(() => { W.D = clone(DEFAULT_DATA); W.D.enhance.lvCost = 0; Object.assign(save, newSave()); save.flags.rescued.bruno = true; overrideRandom(() => 0.5); });
+beforeEach(() => { W.D = clone(DEFAULT_DATA); W.D.enhance.lvCost = 0; W.D.enhance.cost = 150; /* the SPEC examples' price (data tuned in BACKLOG 139) */ Object.assign(save, newSave()); save.flags.rescued.bruno = true; overrideRandom(() => 0.5); });
 afterEach(() => { overrideRandom(null); });
 
 describe('how many materials an enhance takes', () => {

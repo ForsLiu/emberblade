@@ -5,14 +5,15 @@
 // With a branch, SPEC M3.6's "三派玩法明显不同" is checked on the replays of 发条矿场 and 黄铜大厅 after 拜师; with
 // `--branch all` also the cross-branch checks (top three damage sources differ pairwise; slowest branch ≤ 1.3 × the fastest there).
 // BACKLOG 120 (SPEC M4 验收·平衡): chapter 2 through 星阶 and 观星台, every line of it asserted (checkCh2, checkAwake, crossCh2).
+// BACKLOG 139 (SPEC M5 验收·平衡): the M5 lines on top (playthroughM5.ts: 史诗 by 观星台, 完美格挡, 剑域 opens).
 // Run: npm run balance -- playthrough [--branch blood|rune|saint|all] [--seeds 1,2,3] (default seeds 1–20; BOT=fast for the old auto-fighter; ROWS=1 for every row)
 import { expect, it } from 'vitest';
 import { BRANCH_IDS, DEFAULT_DATA, type BranchId } from '../../src/logic/data';
 import { isBranchId } from '../../src/logic/branch';
-import { directDmg, monTerms } from '../../src/logic/damage';
 import { CH1, CH2, LAKE_AFTER, playthrough, REPLAY, type Row } from './playthrough';
 import { lakeData } from '../../src/logic/lake';
-import { bossFights, moveShares } from './bossFights';
+import { bossFights, hurtTable, moveShares } from './bossFights';
+import { checkM5, m5Table } from './playthroughM5';
 
 const E = process.env;
 const seeds = (E.SEEDS || Array.from({ length: 20 }, (_, i) => i + 1).join(',')).split(',').map(Number);
@@ -221,23 +222,6 @@ function checkCross(rs: Result[]): void {
   }
 }
 
-/**
- * Each boss's hardest move taken standing still (one hit by the damage formula × shells whose circle covers the hero) against the
- * hero's average max HP after clearing that dungeon, per branch (BACKLOG 53; M2 report: 鲍尔 双炮齐射 25 %).
- */
-const shellsOn = (n = 1, spread = 0, radius = Infinity): number => Array.from({ length: n }, (_, i) => Math.abs((i - (n - 1) / 2) * spread)).filter((x) => x < radius).length;
-function hurtTable(rs: Result[]): void {
-  console.log('\n| 首领 | 最疼的一招 | 一次伤害 | ' + rs.map((r) => (r.branch ? DEFAULT_DATA.branches[r.branch].name : '不转职') + ' 最大生命 / 占比').join(' | ') + ' |');
-  console.log('|---|---|---|' + rs.map(() => '---|').join(''));
-  for (let d = 0; d < DEFAULT_DATA.dungeons.length; d++) {
-    const bid = DEFAULT_DATA.dungeons[d].boss, B = DEFAULT_DATA.bosses[bid];
-    if (!B) continue;
-    const [move, dmg] = Object.entries(B.attacks).map(([k, a]) => [k, directDmg(monTerms({ team: 1, atk: B.atk, lv: B.lv, mag: a.mag }, a.hit?.mult ?? 1)) * shellsOn(a.count, a.spread, a.radius)] as const).sort((a, b) => b[1] - a[1])[0];
-    const cells = rs.map((r) => { const hp = avgOf([...r.all, ...r.rows2].filter((x) => x.d === d), (x) => x.maxHp); return `${hp.toFixed(0)} / ${pct(dmg / hp)}${dmg / hp > 0.3 ? '（超过 30%）' : ''}`; });
-    console.log(`| ${B.name} | ${move} | ${dmg.toFixed(0)} | ${cells.join(' | ')} |`);
-  }
-}
-
 /** BACKLOG 117 / 120 (SPEC M4 17.): every chapter 2 run of a seed: first clears, entry-level replays, the replays before the 镜湖, the one after it. */
 const ch2Rows = (res: Result, s?: number): Row[] => [...res.rows2, ...res.grind2, ...res.lakeGrind, ...res.after].filter((r) => s === undefined || r.seed === s);
 /**
@@ -347,7 +331,7 @@ function awakeTable(res: Result): void {
 /** SPEC "M4 验收·平衡" 觉醒前后: TV distance ≥ 0.25, mean chain length ≥ 15 % apart, the reactions ≥ 15 % of the damage after. */
 function checkAwake(res: Result): void {
   const b = res.branch!, tag = DEFAULT_DATA.branches[b].name + ' ', pre = beforeRows(res), post = res.after;
-  // BACKLOG 122: 完美格挡 in that trip (BACKLOG 139 asserts ≥ 1 per trip); recorded here
+  // BACKLOG 122: 完美格挡 in that trip, recorded here (BACKLOG 139: the three-branch average ≥ 1, playthroughM5.ts)
   console.log(`${tag}觉醒后那一趟${DEFAULT_DATA.dungeons[LAKE_AFTER].name}的完美格挡：${post.map((r) => r.guard.perfect).join(' ')}（平均 ${mean(post.map((r) => r.guard.perfect)).toFixed(2)}，格挡住 ${mean(post.map((r) => r.guard.held)).toFixed(2)}）`);
   expect.soft(post.length, `${tag}every seed replays ${DEFAULT_DATA.dungeons[LAKE_AFTER].name} after the 觉醒`).toBe(seeds.length);
   expect.soft(tvd(useDist(pre), useDist(post)), `${tag}skill use distribution moves ≥ 0.25 (total variation)`).toBeGreaterThanOrEqual(0.25);
@@ -397,8 +381,10 @@ it('first playthrough table', () => {
       rows2: runs.flatMap((r) => r.rows2), grind2: runs.flatMap((r) => r.grind2), lakeGrind: runs.flatMap((r) => r.lakeGrind), lakeLv: runs.map((r) => r.lakeLv), after: runs.flatMap((r) => r.after) };
   });
   for (const r of results) { firstTable(r); growthTable(r); baseTable(r); if (r.branch) { checkReplays(r); ch2Table(r); awakeTable(r); } }
-  hurtTable(results);
+  hurtTable(results.map((r) => ({ branch: r.branch, rows: [...r.all, ...r.rows2] })));
+  m5Table(results, seeds);
   for (const r of results) { checkFirst(r); checkGrowth(r); checkBase(r); if (r.branch) { checkCh2(r); checkAwake(r); } }
   if (results.length > 1) { checkCross(results); crossCh2(results); }
+  checkM5(results, seeds); // BACKLOG 139
   if (results.some((r) => r.branch)) checkBossFreq();
 });
