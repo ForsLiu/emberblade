@@ -18,7 +18,7 @@ import { inBar } from './skillbar';
 import { skillSpec } from './branch';
 import { cdOf, heroSpeeds } from './pace';
 import { setCd, skillBonus } from './sets';
-import { branchTally, recordUse } from './stats';
+import { branchTally, recordSetFx, recordUse } from './stats';
 import type { Back, MoveSpec, SkillKey, SkillSpec } from './data';
 import type { Hero, Mon } from './types';
 
@@ -57,7 +57,7 @@ export const backNow = (): { left: number; within: number } | null => { const b 
  */
 export function backPress(h: Hero, k: string): DrawMove | null {
   const b = backOf(k); if (!b || B.k !== k || B.left <= 0 || B.n >= 1 || !B.move || h.z > 0) return null;
-  B.n++; B.left = 0; D.from = h.x; D.flyQueued = 0;
+  B.n++; B.left = 0; D.from = h.x; D.flyQueued = 0; recordSetFx('academy', 5);
   return { ...B.move, dur: b.dur, cancel: b.cancel, armor: b.armor ?? undefined, inv: b.inv, back: true, faceTo: (-B.face) as 1 | -1 } as DrawMove;
 }
 /** The bots (SPEC M5 11.): with 剑术院 5 件, once the cut is out they press the key again `bot.presses` times. */

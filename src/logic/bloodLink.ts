@@ -12,7 +12,7 @@ import { skillSpec } from './branch';
 import { rangeK } from './pace';
 import { statusOf } from './status';
 import { transfer } from './ways';
-import { branchTally, recordGear } from './stats';
+import { branchTally, recordGear, recordSetFx } from './stats';
 import { starNow, starStore } from './bloodStar';
 import { recordReact } from './awake';
 import { setBonus } from './sets';
@@ -89,6 +89,7 @@ export function linkMove(h: Hero, t: number): void {
   L.es = near; L.left = p.time; L.k = k; motes.length = 0;
   sfx('hit');
   for (const m of near) tieFx(m);
+  if (fang().links) recordSetFx('wolfFang', 3);
 }
 /** A few blood-red drops where a line ties on. */
 function tieFx(near: Mon): void {

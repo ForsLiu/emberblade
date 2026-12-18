@@ -6,7 +6,7 @@ import { fmt, tierName, TXT } from './text';
 import { game, W, save, sfx, writeSave } from './state';
 import { rnd, irnd, clamp } from './util';
 import { addNum, msg } from './fx';
-import { recordDrop, recordEpic, recordLoot } from './stats';
+import { recordBossLoot, recordDrop, recordEpic, recordLoot } from './stats';
 import { pityDue } from './pity';
 import { landed, markDrop } from './dropShow';
 import { bossOf, dropTiers, dungeon } from './rooms';
@@ -30,14 +30,16 @@ export function dropLoot(e: Mon): void {
   const boss = e.kind === 'boss', rule = D.drops.equip[game.diff][boss ? 'boss' : isElite(e) ? 'elite' : 'mob'];
   const n2 = rule.count ?? (random() < (rule.chance ?? 0) ? 1 : 0);
   const opt: PickOpt = { up: runDiff().tierUp, own: (name) => save.bag.some((b) => D.equipment[b.id]?.name === name) };
+  let got = 0;
   for (let i = 0; i < n2; i++) {
     // 史诗保底: the boss's first piece is a 史诗 once the count has reached `pity` (its grade not rolled; level and piece as usual)
     const forced = boss && i === 0 && pityDue();
     const id = pickPiece(D.equipment, dropTiers(), forced ? EPIC_ONLY : rule.grades, random, dungeon().name, save.branch, opt);
     if (id < 0) continue;
     if (D.equipment[id].tier === EPIC) recordEpic(forced);
-    dropItem('eq', id, e);
+    dropItem('eq', id, e); got++;
   }
+  if (boss) recordBossLoot(got);
 }
 
 /** The grade of a 史诗, and the weights that give only that. */

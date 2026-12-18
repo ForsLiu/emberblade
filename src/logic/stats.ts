@@ -33,7 +33,7 @@ interface Tally { lockT: number; maxLock: number; seed: number; combos: ComboSta
 /** BACKLOG 73: direct hits with formula terms, the crits among them and the sums of their terms (dojoStats.termRow). */
 export interface DirectStats { hits: number; crits: number; sum: Record<TermKey, number> }
 const noDirect = (): DirectStats => ({ hits: 0, crits: 0, sum: Object.fromEntries(TERM_KEYS.map((k) => [k, 0])) as Record<TermKey, number> });
-const tally: Tally = { lockT: 0, maxLock: 0, seed: 0, combos: { n: 0, len: 0 }, jumps: 0, uses: {}, dmg: {}, drops: {}, boss: {}, ways: noWays(), dodged: 0, direct: noDirect(), guard: { perfect: 0, held: 0 }, gear: {}, epics: { drops: 0, pity: 0 } };
+const tally: Tally = { lockT: 0, maxLock: 0, seed: 0, combos: { n: 0, len: 0 }, jumps: 0, uses: {}, dmg: {}, drops: {}, boss: {}, ways: noWays(), dodged: 0, direct: noDirect(), guard: { perfect: 0, held: 0 }, gear: {}, epics: { drops: 0, pity: 0, boss: 0 } };
 /**
  * Branch counters. BACKLOG 46 (logic/blood.ts): seconds in 血怒, HP healed by 饮血 and 饮血突进, HP paid by 血祭.
  * BACKLOG 47 (logic/rune.ts): circles laid, detonations (镇魂斩 casts that blew up at least one circle).
@@ -50,7 +50,7 @@ export const moveName = (k: string): string => (k.endsWith('.unleash') ? skillSp
 
 /** Clears the per-attempt counters; the trip counters too unless `keepTrip` (再来 after a fall, 重新开始). */
 export function resetStats(seed: number, keepTrip = false): void {
-  Object.assign(tally, { lockT: 0, maxLock: 0, seed, combos: { n: 0, len: 0 }, jumps: 0, uses: {}, dmg: {}, drops: {}, boss: {}, ways: noWays(), dodged: 0, direct: noDirect(), guard: { perfect: 0, held: 0 }, gear: {}, epics: { drops: 0, pity: 0 } });
+  Object.assign(tally, { lockT: 0, maxLock: 0, seed, combos: { n: 0, len: 0 }, jumps: 0, uses: {}, dmg: {}, drops: {}, boss: {}, ways: noWays(), dodged: 0, direct: noDirect(), guard: { perfect: 0, held: 0 }, gear: {}, epics: { drops: 0, pity: 0, boss: 0 } });
   Object.assign(branchTally, noBranch());
   if (!keepTrip) trip = newTrip();
 }
@@ -88,6 +88,10 @@ export function recordDmg(key: string, hp: number, way: Exclude<Way, 'cost'> = '
 export interface GearStats { n: number; dmg: number }
 /** 跟出来的伤害 (logic/extraHit.ts): one hit of set or 史诗 `name` (its damage itself goes through recordDmg under that name). */
 export function recordGear(name: string, hp: number): void { const g = (tally.gear[name] ??= { n: 0, dmg: 0 }); g.n++; g.dmg += hp; }
+/** BACKLOG 140 (SPEC M5 验收 e2e): a 史诗's effect that is no extra hit went off (千刃's split, 饿狼's catch), under its name. */
+export function recordEpicFx(name: string): void { recordGear(name, 0); }
+/** BACKLOG 140: set `id`'s `n`-piece effect went off, under `{set name}（n 件）` (stats().gear, no HP). */
+export function recordSetFx(id: string, n: number): void { const s = W.D.sets[id]; if (s) recordGear(`${s.name}（${n} 件）`, 0); }
 /** 格挡 (BACKLOG 112): 完美格挡 (a hit in the first window) and hits blocked from in front while held. */
 export interface GuardStats { perfect: number; held: number }
 /** A 完美格挡 (`perfect`) or a held block. */
@@ -114,10 +118,12 @@ export function recordLvUp(): void { trip.lvAt.push(Math.round(game.stats.t * 10
 export function recordInterrupt(): void { trip.bossInterrupts++; }
 /** An equipment item of `tier` dropped. */
 /** An equipment drop, counted by item level and grade: "Lv5 高级" (BACKLOG 65). */
-/** SPEC M5 4. (stats().epics): 史诗 dropped this run, and how many of them the 保底 gave. */
-export interface EpicStats { drops: number; pity: number }
+/** SPEC M5 4. (stats().epics): 史诗 dropped this run, and how many of them the 保底 gave; `boss`: pieces the last boss dropped (BACKLOG 140). */
+export interface EpicStats { drops: number; pity: number; boss: number }
 /** A 史诗 dropped (`pity`: the 保底 gave it). */
 export function recordEpic(pity: boolean): void { tally.epics.drops++; if (pity) tally.epics.pity++; }
+/** A boss dropped `n` pieces of equipment. */
+export function recordBossLoot(n: number): void { tally.epics.boss = n; }
 /** This run's 史诗 so far. */
 export const epicTally = (): EpicStats => ({ ...tally.epics });
 export function recordDrop(lv: number, tier: number): void { const k = `Lv${lv} ${tierName(tier) || tier}`; tally.drops[k] = (tally.drops[k] || 0) + 1; }

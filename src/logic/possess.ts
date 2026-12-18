@@ -15,7 +15,7 @@ import { isSkillKey, skillSpec } from './branch';
 import { CIRCLE_COL, circles, type CircleKind } from './rune';
 import { graveBlast, possessAll, resetTomb, takeCircles, tombOn, tombStack } from './runeSets';
 import { resetSleepless, sleeplessPossess } from './runeEpics';
-import { branchTally } from './stats';
+import { branchTally, recordSetFx } from './stats';
 import { burst } from './fx';
 import { lordPossess } from './commander';
 import type { SkillKey, SkillSpec } from './data';
@@ -89,6 +89,7 @@ export function possessMove(h: Hero, t: number): void {
   if (!circles.length) return; // it ran out in the meantime: nothing to take
   sleeplessPossess(); // 不眠: each knight's small 镇魂斩, every circle blown once more (BACKLOG 136)
   const cs = takeCircles();
+  if (possessAll()) recordSetFx('gravekeeper', 5); // every circle at once (BACKLOG 140: stats().gear)
   for (const c of cs) { branchTally.possess[c.kind]++; graveBlast(c); }
   took.at = game.atime; took.all = cs.map((c) => ({ x: c.x, y: c.y, kind: c.kind }));
   burst(h.x, h.y, 20, 10, tombOn() ? '#bcd7ff' : CIRCLE_COL[cs[cs.length - 1].kind], 60, 0.5, 2); sfx('skill'); // 剑冢 3 件: no buff, so not the circle's colour (playtest 136)
