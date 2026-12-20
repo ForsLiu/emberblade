@@ -2,7 +2,7 @@
 import { keptNow } from '../logic/saintGear';
 import { diffLabel } from '../logic/difficulty';
 import { cdOf } from '../logic/pace';
-import { numLookOf, numRise } from './numLook';
+import { critLabelDy, numLookOf, numRise } from './numLook';
 import { fill, fmt, TXT } from '../logic/text';
 import { DARK_GOLD, TIER_COL, VH, type MobKind } from '../logic/consts';
 import { game, W, save } from '../logic/state';
@@ -193,7 +193,7 @@ export function drawNums(): void {
     if ((n.n ?? 1) > 1) { const w = cx.measureText(n.v).width / S; T(fill(TXT.hudTimes, { 次数: n.n! }), xx + w / 2 + 1, yy + 1, size * 0.75, n.col ?? L.col, 'left', 900, L.edge); }
     if (L.mark === 'diamond') { const w = cx.measureText(n.v).width / S; diamond(xx - w / 2 - 3, yy); }
     if (L.gash) { const w = cx.measureText(n.v).width / S; gashMark(xx - w / 2 - 2, yy, L.gash); } // 破绽's 重创 (BACKLOG 145)
-    if (n.kind === 'crit' && n.t < 0.5) T(TXT.hudCrit, xx, yy - 12, 6, '#ffd9a0', 'center', 800);
+    if (n.kind === 'crit' && n.t < 0.5) T(TXT.hudCrit, xx, yy + critLabelDy(n, size), 6, '#ffd9a0', 'center', 800);
   }
   cx.globalAlpha = 1;
 }

@@ -2170,7 +2170,7 @@ BACKLOG 120 平衡后，第二章的生命、波次和首通经验以 `data/` �
 - 饿狼：夺血抓到首领时，“抓到几个”按 `hungryWolf.boss`（2）算（力量提高 × 2），单打首领也有用；回血照旧一口一口。
 - 雷鸣给别派：三派都会拔刀术（CLASS“雷鸣现在只认拔刀术……三派都会”），血刃、灵阵师的走位机器人和修炼场序列在雷鸣在手时也拔刀术蓄满再放（`thunder.bot.full` 三派都认；`dojo.json` 的 `gear.epics` 里雷鸣给血刃、灵阵师用带拔刀术的序列）。
 - 守墓人 5 件加剑冢 3 件（“一口气吸光、全压在一剑上”）单打不比只穿 2 件弱：剑冢 3 件每层 +0.4 → 调到让它过（`swordTomb.bonus.3.next`，`digits.test` 照旧管最大一下）。145 做下来（AI 代定，Q149）：5 位数的上限只容得下 `next` ≤ 0.66，追平要约 2.0，`next` 取 0.6（最大一下 89980），修炼场 `seq` 单打 5 + 3 是 2 + 2 的 0.83（原来 0.80）；验收改成“≥ 0.82 倍、比 0.4 时强”。追平排进 158（Q149 复核，AI 代定）：不改剑冢 3 件的做法，`digits.test` 的剑冢一项只算灵阵师够得着的增伤（站阵、中毒易伤、夺血的力量、暴击，不叠血刃的血怒、暴走和剑圣的连斩心得），再把 `next` 调到 5 + 3 ≥ 2 + 2（模拟约 2.0：1.02 倍，灵阵师最大一下约 87500，三派专属表 1.12）。
-- 破绽的重创用 `ART.md` 伤害数字“重创（M5.5）”的样子，“打断！”让 12 像素。
+- 破绽的重创用 `ART.md` 伤害数字“重创（M5.5）”的样子，“打断！”让 18 像素（审查时 12 和放大的暴击数字碰上，DECISIONS），暴击的“暴击”小字挪到数字下面。
 - 只调 `epics.json`、`sets.json` 的这几个数和 `bot`、`dojo.json`；M5 装备表照旧要过。
 
 **2. 冒险、王者的下限：穿齐装备也有压力**（Q141 第 7 条；服务要学的 7）
@@ -2369,7 +2369,7 @@ BACKLOG 120 平衡后，第二章的生命、波次和首通经验以 `data/` �
 
 **`data/skills.json`**：`bloodLink.bot` 加 `"frenzy": 2, "boss": 1`（1 表示开）；`guard` 的技能信息加一行（`text.json`）。
 
-**`data/epics.json`**：`meteorRain.from` 60 → 35；`thousand.mult` 0.3 → 0.34；`hungryWolf` 加 `"boss": 2`、`bot.below` 1（145：拿着饿狼时机器人身前有首领或 `crowd` 个就夺血，不看血量，Q146）；`thunder.bot.full` 三派都读；`flaw.num`（重创的数字：`scale` 1.5、`mark` 6、`hold` 0.6、`brkUp` 12）。
+**`data/epics.json`**：`meteorRain.from` 60 → 35；`thousand.mult` 0.3 → 0.34；`hungryWolf` 加 `"boss": 2`、`bot.below` 1（145：拿着饿狼时机器人身前有首领或 `crowd` 个就夺血，不看血量，Q146）；`thunder.bot.full` 三派都读；`flaw.num`（重创的数字：`scale` 1.5、`mark` 6、`hold` 0.6、`brkUp` 18）。
 
 **`data/dojo.json`**：`gear.epics` 里雷鸣给血刃、灵阵师用带拔刀术蓄满的序列；加 `farm.guard`（`{ "chance": 0.5, "bossChance": 0.4 }`）；加 `boons`（每团残光用哪条序列：`seqCrowd` 为主，回锋用会还手的木桩，碎星用 `seqBreak`，蓄锋、剑鸣用剑圣的 `seqDraw`）。
 

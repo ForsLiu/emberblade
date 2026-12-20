@@ -23,7 +23,7 @@ import { thunderFlawNow } from '../../src/logic/thunderFlaw';
 import { inBar } from '../../src/logic/skillbar';
 import { awakeInfo } from '../../src/logic/awake';
 import { runStats } from '../../src/logic/stats';
-import { numLook, numLookOf, numRise } from '../../src/render/numLook';
+import { critLabelDy, numLook, numLookOf, numRise } from '../../src/render/numLook';
 import { GameDataSchema as DataSchema } from '../../src/logic/schema';
 import type { MonKind } from '../../src/logic/consts';
 import type { Mon, Num } from '../../src/logic/types';
@@ -78,7 +78,7 @@ const gearN = (name: string): number => runStats().gear[name]?.n ?? 0;
 describe('the data (SPEC M5.5 1e)', () => {
   it('流星雨 from 35, 千刃 × 0.34, 饿狼 a boss as 2 and its bots at any HP, 破绽\'s number; the schema checks them', () => {
     expect(RAIN.from).toBe(35); expect(TH.mult).toBe(0.34); expect(WOLF.boss).toBe(2); expect(WOLF.bot.below).toBe(1);
-    expect(F.num).toEqual({ scale: 1.5, mark: 6, hold: 0.6, brkUp: 12 });
+    expect(F.num).toEqual({ scale: 1.5, mark: 6, hold: 0.6, brkUp: 18 });
     expect(DataSchema.safeParse(DEFAULT_DATA).success).toBe(true);
     for (const [k, f] of [['hungryWolf', 'boss'], ['flaw', 'num']] as const) {
       const bad = clone(DEFAULT_DATA) as unknown as { epics: Record<string, Record<string, unknown>> }; delete bad.epics[k][f];
@@ -234,11 +234,21 @@ describe('破绽\'s 重创: its own number', () => {
     for (const t of [0, 0.3, F.num.hold]) expect(numRise({ ...gash, t })).toBe(0);
     expect(numRise({ ...gash, t: F.num.hold + 0.5 })).toBeCloseTo(numRise({ ...gash, gash: undefined, t: 0.5 }), 9);
   });
-  it('"打断！" 12 px above it, and never closer while both show', () => {
+  it('"打断！" 18 px above it, and never closer while both show', () => {
     const { gash, brk } = breakIt();
     expect(brk.z - gash.z).toBeCloseTo(F.num.brkUp, 9);
     const life = Math.min(numLookOf(gash).life!, numLookOf(brk).life ?? 0.95);
     for (let t = 0; t <= life; t += 0.05) expect(brk.z + numRise({ ...brk, t }) - (gash.z + numRise({ ...gash, t }))).toBeGreaterThanOrEqual(F.num.brkUp - 1e-9);
+    // on screen: the 重创 (crit or not, its 暴击 label too) and "打断！" never overlap while both show (boxes from their sizes)
+    for (const g of [gash, (overrideRandom(() => 0), breakIt().gash)]) {
+      overrideRandom(() => 0.5);
+      const gs = numLookOf(g).size, bs = numLookOf(brk).size, lab = g.kind === 'crit' ? critLabelDy(g, gs) : 0;
+      for (let t = 0; t <= life; t += 0.05) {
+        const gy = -(g.z + numRise({ ...g, t })), by = -(brk.z + numRise({ ...brk, t }));
+        const gTop = Math.min(gy - gs / 2, gy + lab - 3), bBot = by + bs / 2;
+        expect(bBot, `t ${t.toFixed(2)} ${g.kind}`).toBeLessThan(gTop);
+      }
+    }
     // without a 重创 the interrupt's words stack as before
     fresh('saint'); const b = mon('boss', 60); b.brkCd = 0; go(b, 'wind'); b.mv = Object.keys(W.D.bosses.hawk.attacks)[0]; b.st = 0;
     const h = hero(); W.nums = []; hitTarget(h, b, { mult: 1, knock: 0, stun: 0.1, heavy: true }, h.x, 'atk3', ++h.cast);

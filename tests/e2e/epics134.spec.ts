@@ -1,5 +1,9 @@
 import { test, expect, type Page } from '@playwright/test';
+import fs from 'node:fs';
 import { collectErrors, SHOTS, VIEWPORTS } from './helpers';
+
+// "打断！" over a 重创 steps this far up (data/epics.json flaw.num.brkUp, docs/ART.md 重创)
+const BRK_UP: number = JSON.parse(fs.readFileSync('data/epics.json', 'utf8')).flaw.num.brkUp;
 
 // BACKLOG 134 (SPEC M5 7., docs/ART.md 套装和史诗的特效、异常状态): in the 修炼场, 雷鸣 worn: 拔刀术 held by the real key (its
 // touch button held on a phone) until the charge fills: an ivory bolt drops onto the nearest skeleton, which wears the 雷印
@@ -89,7 +93,7 @@ for (const [name, vp, tap] of [['d', VIEWPORTS.desktop, false], ['p', VIEWPORTS.
     });
     const gash = nums.find((n) => n.gash), brk = nums.find((n) => n.kind === 'brk');
     expect(gash, '重创 number').toBeTruthy(); expect(brk, '打断！').toBeTruthy();
-    expect(brk!.z - gash!.z).toBeCloseTo(12, 6);
+    expect(brk!.z - gash!.z).toBeCloseTo(BRK_UP, 6);
     // 0.35 s on: the 重创 still where it came up, "打断！" floating on above it (frozen there for the shot)
     await freeze(page, false);
     await expect.poll(() => page.evaluate(() => {
