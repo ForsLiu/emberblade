@@ -47,7 +47,7 @@ export function numLookOf(n: Num): NumLook {
   const L = LOOK[n.kind]; if (!n.gash) return L;
   const G = (W.D.epics.flaw as Flaw).num; return { ...L, size: L.size * G.scale, life: (L.life ?? 0.95) + G.hold, gash: G.mark };
 }
-/** How far number `n` has floated up (logical px): a 重创's holds still for `hold` s first. */
 /** Where "暴击" sits off a number's middle (logical px): 12 above it, but under a 重创 ("打断！" takes the room above it, docs/ART.md 重创). */
 export const critLabelDy = (n: Num, size: number): number => (n.gash ? size / 2 + 4 : -12);
+/** How far number `n` has floated up (logical px): a 重创's holds still for `hold` s first. */
 export const numRise = (n: Num): number => Math.max(0, n.t - (n.gash ? (W.D.epics.flaw as Flaw).num.hold : 0)) * RISE;
