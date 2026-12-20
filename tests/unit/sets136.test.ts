@@ -153,13 +153,13 @@ describe('剑冢 (重劈, 剑术, 降灵)', () => {
     expect(skillInfo('requiem')!.cd).toBeCloseTo(base * 0.7, 6);
     fresh(); put(TOMB[0]); expect(skillCd('requiem', W.D.skills.requiem.cd)).toBeCloseTo(base, 6);
   });
-  it('3 件: 降灵 gives no buff; three circles taken make the next sword skill × 2.2; it uses them all; 2 件 the buff as ever', () => {
+  it('3 件: 降灵 gives no buff; three circles taken make the next sword skill × (1 + 3 × next); it uses them all; 2 件 the buff as ever', () => {
     put(...TOMB); const m = mon('skeleton', 30);
     cast('requiem'); const d0 = dmgOf('requiem');
     for (let i = 0; i < 3; i++) { cast('iceCircle'); cast('possess'); }
     expect(possessBuff()).toBeNull(); expect(tombStacks()).toBe(3);
     hero().cds.requiem = 0; cast('requiem'); const d1 = dmgOf('requiem') - d0;
-    expect(d1 / d0).toBeCloseTo(2.2, 2); // whole numbers
+    expect(Math.abs(d1 - d0 * (1 + 3 * (W.D.sets.swordTomb.bonus['3']!.next as number)))).toBeLessThanOrEqual(1); // whole numbers (next 0.4 → 0.6 in BACKLOG 145)
     expect(tombStacks()).toBe(0);
     hero().cds.requiem = 0; cast('requiem'); expect(dmgOf('requiem') - d0 - d1).toBe(d0);
     expect(m.hp).toBeLessThan(m.maxHp);

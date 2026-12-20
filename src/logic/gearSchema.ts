@@ -98,12 +98,18 @@ export const Rain = EpicData.extend({ on: z.literal('end'), n: z.number().int().
 export const Orbit = EpicData.extend({ on: z.literal('end'), apart: num.min(0).max(360), r: pos, depth: pos, laps: z.number().int().min(1), lap: pos, mult: pos, knock: num, stun: num.min(0) });
 /** 雷鸣 (BACKLOG 134; `bot.full`: the bots charge 拔刀术 full with it in hand, BACKLOG 138): at a full charge of one of `skills`, a bolt (`mult`, `stun`) on the nearest enemy within `range` px in front and ±`depth` of the row; 雷印 for `mark.time` s, its next hit launching `mark.lift`. */
 export const Thunder = EpicData.extend({ on: z.literal('charged'), skills: z.array(z.string()).min(1), range: pos, depth: pos, mult: pos, stun: num.min(0), mark: z.object({ time: pos, lift: pos }), bot: z.object({ full: z.boolean() }).optional() });
-/** 破绽 (BACKLOG 134): the attack chain × `atk`; an interrupt brings a `mult` hit (`stun`; its gash drawn `gash` s) and a `ring` (radius `r`, depth `depth`) on the others. */
-export const Flaw = EpicData.extend({ on: z.literal('break'), atk: pos.max(1), mult: pos, stun: num.min(0), gash: pos, ring: z.object({ r: pos, depth: pos, mult: pos, knock: num.min(0), stun: num.min(0) }) });
+/**
+ * 破绽 (BACKLOG 134): the attack chain × `atk`; an interrupt brings a `mult` hit (`stun`; its gash drawn `gash` s) and a `ring` (radius `r`, depth `depth`) on the others.
+ * `num` (BACKLOG 145, docs/ART.md 伤害数字 重创): the 重创's number × `scale`, a `mark` px slanted gash on its left, held `hold` s before it floats; "打断！" `brkUp` px higher.
+ */
+export const Flaw = EpicData.extend({ on: z.literal('break'), atk: pos.max(1), mult: pos, stun: num.min(0), gash: pos, num: z.object({ scale: pos, mark: pos, hold: num.min(0), brkUp: num.min(0) }).strict(), ring: z.object({ r: pos, depth: pos, mult: pos, knock: num.min(0), stun: num.min(0) }) });
 /** 饮血者 (BACKLOG 135): every `every`-th heal a hit brings, a ring of radius `r` and depth `depth` around the hero. */
 export const Drinker = EpicData.extend({ on: z.literal('heal'), every: z.number().int().min(1), r: pos, depth: pos, mult: pos, knock: num, stun: num.min(0) });
-/** 饿狼 (BACKLOG 135): 夺血 grabs the nearest `grab` in its box, its depth × `depth`; the bot casts it with `bot.crowd` or more in reach. */
-export const Wolf = EpicData.extend({ skills: z.array(z.string()).min(1), grab: z.number().int().min(1), depth: pos, bot: z.object({ crowd: z.number().int().min(1) }) });
+/**
+ * 饿狼 (BACKLOG 135): 夺血 grabs the nearest `grab` in its box, its depth × `depth`; a boss caught counts as `boss` (BACKLOG 145).
+ * The bots cast it with `bot.crowd` or more in reach (so counted) under `bot.below` of max HP (1: whatever the HP, BACKLOG 145).
+ */
+export const Wolf = EpicData.extend({ skills: z.array(z.string()).min(1), grab: z.number().int().min(1), depth: pos, boss: z.number().int().min(1), bot: z.object({ crowd: z.number().int().min(1), below: pos.max(1) }) });
 /** 镇魂 (BACKLOG 136): a small ghost a circle laid, `life` s, striking the hero's foe every `every` s with `box`. */
 export const Requiem = EpicData.extend({ on: z.literal('circle'), life: pos, every: pos, box: Box, mult: pos, knock: num, stun: num.min(0), sight: pos, speed: pos, stand: pos });
 /** 千刃 (BACKLOG 137): a wave of one of `skills` goes out as `split` waves, the outer ones drifting `drift` px off the row per px flown, each × `mult`. */

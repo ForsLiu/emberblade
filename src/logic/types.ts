@@ -190,7 +190,8 @@ export type NumKind = 'lvup' | 'dmg' | 'crit' | 'hurt' | 'heal' | 'mp' | 'gold' 
 /** Floating number or note; `ref` is the entity it pops from. */
 /** `col`: a colour in place of the kind's own ("格挡！" in the branch's colour while awake, SPEC M5 1a). */
 /** 合并的数字 (BACKLOG 126): `src` the source it merges under, `n` how many hits, `at` the game time of the last one, `pop` its `t` then. */
-export interface Num extends Pos { v: string; kind: NumKind; t: number; ref: object; col?: string; src?: string; n?: number; at?: number; pop?: number }
+/** `gash`: 破绽's 重创 (BACKLOG 145, docs/ART.md 伤害数字 重创): larger, held before it floats, a gash on its left. */
+export interface Num extends Pos { v: string; kind: NumKind; t: number; ref: object; col?: string; src?: string; n?: number; at?: number; pop?: number; gash?: true }
 
 /** A recorded attack box for the hitbox overlay. */
 export interface DbgBox { lo: number; hi: number; y: number; depth: number; z0: number; z1: number; team: number; life: number; max: number }
