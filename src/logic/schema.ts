@@ -196,11 +196,11 @@ const GrowthData = z.object({ maxLv: z.number().int().min(1),
  * a many-hit source's hits on one enemy within `mergeGap` s show as one number (BACKLOG 126, docs/ART.md 合并的数字).
  */
 const ViewData = z.object({ camEdge: num.min(0), camPad: num.min(0), camIn: num.positive(), camOut: num.positive(), camFree: num.min(0), padFade: prob, padBack: num.positive(), cardIn: num.positive(), mergeGap: num.positive(),
-  slowEpic: z.object({ scale: num.positive().max(1), time: num.positive() }).strict(),
+  slowEpic: z.object({ scale: num.positive().max(1), time: num.positive() }).strict(), // a 史诗 landing (SPEC M5 5.): the game at `scale` for `time` s of real time
   // BACKLOG 141 (SPEC M5.5 1a): a set's or 史诗's name tag at most once per `gap` s a source, fading over `life` s, at
   // most `max` up at once; a cell lights `chipFlash` s when its effect goes off (at most once per `chipGap` s); under `narrow` px of view width the cells drop their names
   fxTag: z.object({ gap: num.positive(), life: num.positive(), max: z.number().int().min(1) }).strict(), chipFlash: num.positive(), chipGap: num.min(0), narrow: num.positive(),
-  goldDots: z.array(z.string()) }); // sets whose empty dots are a dark gold ring (灰烬, docs/ART.md) // a 史诗 landing (SPEC M5 5.): the game at `scale` for `time` s of real time
+  goldDots: z.array(z.string()) }); // sets whose empty dots are a dark gold ring (灰烬, docs/ART.md)
 
 /**
  * data/difficulty.json (SPEC M5 2., docs/CLASS.md 难度): per difficulty its tab name, the monsters' and bosses' level
