@@ -4,6 +4,7 @@
 // the walking bot with the HP guard OFF (real falls; a fall means 再来, counted) plays 星阶 and 观星台 on 冒险 and 王者,
 // FARM_TRIPS times each (default 20, fixed seeds). Nothing it picks up is worn: the bag goes back after every trip; the
 // 保底 count carries on from trip to trip (save.pity, per 难度).
+// BACKLOG 144 (Q147): 王者 星阶, 血誓部 5 件 ≥ 2.0 and 狼牙 3 件 ≥ 1.5 a minute, 剑术院 5 件's cut back ≥ half the 拔刀术 casts.
 // Checks: 王者 ≤ 300 s per trip on average (falls included), 冒险 ≤ 240 s, falls ≤ 1.0 per trip on average. Recorded:
 // 史诗 and 神器 per trip, how often the 保底 gave the 史诗. Prints the table for reports/15-balance.md "M5（整章和刷图）".
 import { expect, it } from 'vitest';
@@ -26,6 +27,8 @@ const DIFFS: DiffId[] = ['adventure', 'king'];
 /** SPEC M5 验收·平衡: the mean seconds per trip, falls included. */
 const MAX_TIME: Partial<Record<DiffId, number>> = { adventure: 240, king: 300 };
 const MAX_FALLS = 1;
+/** BACKLOG 144 (Q147): per minute of the trips, 王者 星阶 in full gear; 'half' = at least half the 拔刀术 casts. */
+const FX_MIN: Record<BranchId, Record<string, number | 'half'>> = { blood: { '血誓部（5 件）': 2.0, '狼牙（3 件）': 1.5 }, rune: {}, saint: { '剑术院（5 件）': 'half' } };
 const BR: Record<BranchId, string> = { blood: '血刃', rune: '灵阵师', saint: '剑圣' };
 const mean = (xs: number[]): number => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
 
@@ -60,6 +63,7 @@ it('farm: Lv40 trips on 冒险 and 王者 (SPEC M5 验收·平衡)', () => {
       }
       cells.push(c);
     }
+    console.log(b, JSON.stringify((globalThis as any).__dbg)); (globalThis as any).__dbg = {};
     bot.guard = true; fixSeed(null); setBranch(null);
   }
   console.log(`\n刷图（Lv40，走位机器人，不保血；同档稀有 + 本派专属两套 + 专属史诗；每格 ${TRIPS} 趟，固定种子）`);
@@ -74,6 +78,17 @@ it('farm: Lv40 trips on 冒险 and 王者 (SPEC M5 验收·平衡)', () => {
     if (won.length !== r.length) bad.push(`${tag}: ${r.length - won.length} 趟没打通`);
     if (time > MAX_TIME[c.diff]!) bad.push(`${tag}: 每趟 ${time.toFixed(1)} 秒 > ${MAX_TIME[c.diff]}`);
     if (falls > MAX_FALLS) bad.push(`${tag}: 陨落 ${falls.toFixed(2)} > ${MAX_FALLS}`);
+  }
+  // BACKLOG 144 (SPEC M5.5 1d., Q147): 王者 星阶 in full gear, the exclusive sets go off in a real fight; per minute over the
+  // trips (sum of counts ÷ sum of seconds, falls included), 剑术院's cut back against the 拔刀术 casts
+  console.log('\n专属套装在真实战斗里（王者星阶，满装）\n| 派 | 效果 | 每趟次数 | 每分钟 | 拔刀术施放/趟 |\n|---|---|---|---|---|');
+  for (const c of cells.filter((x) => x.diff === 'king' && DEFAULT_DATA.dungeons[x.d].name === '星阶')) {
+    for (const [name, min] of Object.entries(FX_MIN[c.b])) {
+      const n = mean(c.rows.map((x) => x.fx[name] ?? 0)), draws = mean(c.rows.map((x) => x.moves.draw?.uses ?? 0));
+      const perMin = (c.rows.reduce((a, x) => a + (x.fx[name] ?? 0), 0) / Math.max(1e-9, c.rows.reduce((a, x) => a + x.time, 0))) * 60;
+      console.log(`| ${BR[c.b]} | ${name} | ${n.toFixed(2)} | ${perMin.toFixed(2)} | ${draws.toFixed(2)} |`);
+      if (min === 'half' ? n < draws / 2 : perMin < min) bad.push(`${BR[c.b]} 王者星阶: ${name} ${min === 'half' ? `每趟 ${n.toFixed(2)} < 拔刀术的一半 ${(draws / 2).toFixed(2)}` : `每分钟 ${perMin.toFixed(2)} < ${min}`}`);
+    }
   }
   if (bad.length) console.log('\x1b[31m' + bad.join('\n') + '\x1b[0m');
   expect(bad).toEqual([]);

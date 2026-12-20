@@ -60,8 +60,10 @@ export function backPress(h: Hero, k: string): DrawMove | null {
   B.n++; B.left = 0; D.from = h.x; D.flyQueued = 0; recordSetFx('academy', 5);
   return { ...B.move, dur: b.dur, cancel: b.cancel, armor: b.armor ?? undefined, inv: b.inv, back: true, faceTo: (-B.face) as 1 | -1 } as DrawMove;
 }
-/** The bots (SPEC M5 11.): with 剑术院 5 件, once the cut is out they press the key again `bot.presses` times. */
-export function backPick(h: Hero): SkillKey | null { const b = backOf(B.k); return b && B.k && B.left > 0 && B.n < b.bot.presses && h.z <= 0 ? (B.k as SkillKey) : null; }
+/** The bots (SPEC M5 11., M5.5 1d.): with 剑术院 5 件, `bot.at` s after the cut they press the key again (`bot.presses` times). */
+export function backPick(h: Hero): SkillKey | null {
+  const b = backOf(B.k); return b && B.k && B.left > 0 && b.within - B.left >= b.bot.at - 1e-9 && B.n < b.bot.presses && h.z <= 0 ? (B.k as SkillKey) : null;
+}
 /** Whether move `d` is a cut back. */
 export const isBack = (d: MoveSpec | null | undefined): boolean => !!(d as DrawMove | null)?.back;
 

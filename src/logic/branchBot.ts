@@ -75,9 +75,7 @@ export function branchPick(h: Hero): SkillKey | null {
     if (fa !== undefined && f > fa && ready(h, 'frenzy')) {
       if (W.ents.some((e) => e.kind === 'boss' && !e.dead) || around.length >= ((star ? skillSpec(awakeKey()!)?.bot?.frenzyCrowd : undefined) ?? bot('frenzy', 'crowd') ?? Infinity)) return 'frenzy';
     }
-    // 鲜血链接 (BACKLOG 94, 修炼场 only): in 暴走, with a boss or an elite in front within reach
-    const lr = bot('bloodLink', 'range');
-    if (lr !== undefined && frenzyBuff() && ready(h, 'bloodLink') && inFront(h, 0, lr, skillSpec('bloodLink')?.link?.depth ?? 0).some((e) => tierOf(e) !== 'mob')) return 'bloodLink';
+    const lk = linkPick(h); if (lk) return lk; // 鲜血链接 (BACKLOG 94, 144)
     // 断头台 (BACKLOG 94, 修炼场 only): a target under half its HP `near`–`reach` px in front (65–105; it leaps about 60 px and strikes
     // 0–60 px ahead of where it lands: one closer is leapt over, playtest 94)
     const gn = bot('guillotine', 'near') ?? 0, gr = bot('guillotine', 'reach'), gb = bot('guillotine', 'below');
@@ -123,6 +121,18 @@ export function branchPick(h: Hero): SkillKey | null {
     return drawPick(h, ok) ?? slashPick(h, ok);
   }
   return null;
+}
+/**
+ * 鲜血链接 (BACKLOG 94; SPEC M5.5 1d., BACKLOG 144): in 暴走, with something in front within reach that is a boss or an
+ * elite, or `bot.frenzy` enemies or more, or anything at all while a boss is in the room (`bot.boss`). The walking bot asks
+ * on the way in too (rangedPick): the line reaches 200 px, and waiting until it stands in reach of a sword wasted the cooldown.
+ */
+function linkPick(h: Hero): SkillKey | null {
+  const lr = bot('bloodLink', 'range');
+  if (lr === undefined || !frenzyBuff() || !ready(h, 'bloodLink')) return null;
+  const fr = inFront(h, 0, lr, skillSpec('bloodLink')?.link?.depth ?? 0), lb = bot('bloodLink', 'boss');
+  const go = fr.some((e) => tierOf(e) !== 'mob') || fr.length >= (bot('bloodLink', 'frenzy') ?? Infinity) || (fr.length > 0 && !!lb && W.ents.some((e) => e.kind === 'boss' && !e.dead));
+  return go ? 'bloodLink' : null;
 }
 /** In 血星's state: the HP share under which the bot grabs with 夺血 (`bot.drainBelow` of the 觉醒技), else undefined. */
 function starDrainBelow(): number | undefined {
@@ -230,7 +240,7 @@ export function storePick(h: Hero): SkillKey | null {
  * A branch skill to cast from a distance, while the bots are still closing in (剑圣's 裂空波, 拔刀术 and 剑气斩 are ranged by rule;
  * the other branches' rules want the hero next to the target, so they only ask `branchPick` up close).
  */
-export const rangedPick = (h: Hero): SkillKey | null => (save.branch === 'saint' ? branchPick(h) : !save.branch ? drawPick(h, (k) => ready(h, k)) ?? slashPick(h, (k) => ready(h, k)) : null);
+export const rangedPick = (h: Hero): SkillKey | null => (save.branch === 'saint' ? branchPick(h) : save.branch === 'blood' ? (FREE.includes(h.state) ? linkPick(h) : null) : !save.branch ? drawPick(h, (k) => ready(h, k)) ?? slashPick(h, (k) => ready(h, k)) : null);
 /** Any skill `k` can be cast now: learned, on the bar, off cooldown, enough mana. */
 function skillOk(h: Hero, k: string): boolean {
   const sk = skillSpec(k); return !!sk && knows(k) && inBar(k) && (h.cds[k] ?? 0) <= 0 && h.mp >= mpCost(k) && castable(k);

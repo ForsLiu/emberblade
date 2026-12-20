@@ -91,7 +91,7 @@
     "armor": false,
     "inv": null,
     "link": {"t": 0.15, "range": 200, "depth": 40, "time": 15, "share": 0.4},
-    "bot": {"range": 200}
+    "bot": {"range": 200, "frenzy": 2, "boss": 1}
   },
   "guillotine": {
     "name": "断头台", "desc": "跃起，把剑竖着劈下去。", "school": "blood", "cat": "sword", "from": {"core": "victor"}, "lv": 30, "type": "phys", "ways": ["direct", "cost"],
