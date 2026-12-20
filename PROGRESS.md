@@ -1503,3 +1503,8 @@
 - 怎么验证的：`npm run check` 全过；`npm run balance -- playthrough --branch all`（种子 1–20）、`dojo`、`farm` 全过（血怒秒数 6.9%、血怒伤害 12.5%，修炼场 M4 1.293、M5 专属 1.244，完美格挡三派平均 1.28），记进 `reports/15-balance.md`“M5 门槛照 Q141 改”。全量 e2e 本地跑（结果见 PR）。
 - 玩家能看到的变化：没有。
 - 遗留问题 / 下一步：M5 自动验收只剩 playtester 的里程碑报告，下一步做 M5 → M5.5 的里程碑切换。
+## 2026-12-20 · 反馈：不等项目主人（feedback/2026-12-20-no-waiting.md）
+- 做了什么：照反馈在 `DECISIONS.md` 末尾加“不等人”一行；反馈文件移到 `feedback/done/`。`CLAUDE.md` 和 designer 的说明项目主人已改好，没动。不加 BACKLOG 项。
+- 怎么验证的：只改文档；`npm run check` 通过。
+- 玩家能看到的变化：没有。
+- 遗留问题 / 下一步：Q141 的 PR（#151）合并后做 M5 → M5.5 里程碑切换。
