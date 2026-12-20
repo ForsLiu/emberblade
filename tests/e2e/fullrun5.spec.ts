@@ -245,24 +245,13 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'saint'
     await page.evaluate(() => { window.__game.game.god = true; window.__game.auto(true, { style: 'fast' }); });
     await expect.poll(async () => (await st(page)).mode, { timeout: 780_000, intervals: [500] }).toBe('result');
     await page.evaluate(() => { window.__game.auto(false); window.__game.game.god = false; });
-    let gear = await page.evaluate(() => window.__game.stats().gear) as Record<string, { n: number }>;
-    // Until BACKLOG 145 (饿狼 grabs the boss as two): the auto-fighter often finds no two enemies in reach for 饿狼 in a whole
-    // 王者 星阶, so when the 保底 gave 饿狼 and it did not go off, play the run once more with the real buttons (QUESTIONS Q145).
-    if (epic.name === '饿狼' && !(gear[epic.name]?.n)) {
-      test.info().annotations.push({ type: 'hungry-wolf', description: `饿狼 did not go off in one run (${JSON.stringify(gear)}): once more` });
-      await press(page, '#rNext', mobile);
-      await expect(page.locator('#ovTown')).toHaveClass(/show/);
-      await press(page, '#ovTown button[data-act="depart"]', mobile);
-      await press(page, '#dgTabs button[data-diff="king"]', mobile);
-      await press(page, `#dgList button[data-dg="${STAIRS}"]`, mobile);
-      await expect.poll(async () => (await st(page)).mode).toBe('play');
-      await page.evaluate(() => { window.__game.game.god = true; window.__game.auto(true, { style: 'fast' }); });
-      await expect.poll(async () => (await st(page)).mode, { timeout: 780_000, intervals: [500] }).toBe('result');
-      await page.evaluate(() => { window.__game.auto(false); window.__game.game.god = false; });
-      const more = await page.evaluate(() => window.__game.stats().gear) as Record<string, { n: number }>;
-      for (const k of new Set([...Object.keys(gear), ...Object.keys(more)])) gear = { ...gear, [k]: { n: (gear[k]?.n ?? 0) + (more[k]?.n ?? 0) } }; // both runs together
-    }
-    for (const k of [epic.name, `${sets.armor.name}（5 件）`, `${sets.acc.name}（3 件）`]) expect(gear[k]?.n ?? 0, `${k} went off (${JSON.stringify(gear)})`).toBeGreaterThanOrEqual(1);
+    const gear = await page.evaluate(() => window.__game.stats().gear) as Record<string, { n: number }>;
+    // Until BACKLOG 145 (饿狼 grabs the boss as two): this auto-fighter (god mode, `fast`: it stands next to one foe) all but
+    // never has two enemies in 夺血's reach, so 饿狼's effect cannot show here; blood135.spec.ts checks it with real keys and
+    // three foes placed, gate140.test.ts its count (QUESTIONS Q145, DECISIONS). 145 puts 饿狼 back in this list.
+    const wolfLater = epic.name === '饿狼';
+    if (wolfLater) test.info().annotations.push({ type: 'hungry-wolf', description: `饿狼 checked in blood135 until BACKLOG 145 (${JSON.stringify(gear)})` });
+    for (const k of [...(wolfLater ? [] : [epic.name]), `${sets.armor.name}（5 件）`, `${sets.acc.name}（3 件）`]) expect(gear[k]?.n ?? 0, `${k} went off (${JSON.stringify(gear)})`).toBeGreaterThanOrEqual(1);
     await checkPityLine(page);
     await page.screenshot({ path: `${SHOTS}/${tag}_140_result.png` });
     await press(page, '#rNext', mobile);
