@@ -5,7 +5,7 @@ import { collectErrors, SHOTS, VIEWPORTS } from './helpers';
 // touch button held on a phone) until the charge fills: an ivory bolt drops onto the nearest skeleton, which wears the 雷印
 // icon. 破绽 worn: a boss in its wind-up, 挑天斩 (heavy) by the real key interrupts it: the long white-gold gash on it, the
 // ring and the skeleton beside it knocked away. The numbers are checked in tests/unit/epics134.test.ts; the screenshots are
-// for looking at.
+// for looking at. BACKLOG 145: the 重创's own number and "打断！" above it (shot 0.35 s on).
 
 type TF = { marks: { kind: string; left: number }[]; bolts: number[]; flaws: number; flare: number };
 const tf = (page: Page): Promise<TF> => page.evaluate(() => window.__game.state().epics as TF);
@@ -81,6 +81,21 @@ for (const [name, vp, tap] of [['d', VIEWPORTS.desktop, false], ['p', VIEWPORTS.
     }
     s = await tf(page); expect(s.flaws).toBe(1); expect(s.flare).toBeLessThan(0.1);
     await page.screenshot({ path: `${SHOTS}/${name}_134_flaw.png` });
+    // BACKLOG 145 (docs/ART.md 伤害数字 重创): the 重创's own number (× 1.5, the gash on its left, held 0.6 s); "打断！" 12 px above it
+    type N = { kind: string; z: number; gash?: boolean; t: number; ref: object };
+    const nums = await page.evaluate(() => {
+      const G = window.__game, b = G.ents.find((m: { kind: string; remove?: boolean }) => m.kind === 'boss' && !m.remove);
+      return (G.nums as N[]).filter((n) => n.ref === b).map((n) => ({ kind: n.kind, z: n.z, gash: !!n.gash, t: n.t }));
+    });
+    const gash = nums.find((n) => n.gash), brk = nums.find((n) => n.kind === 'brk');
+    expect(gash, '重创 number').toBeTruthy(); expect(brk, '打断！').toBeTruthy();
+    expect(brk!.z - gash!.z).toBeCloseTo(12, 6);
+    // 0.35 s on: the 重创 still where it came up, "打断！" floating on above it (frozen there for the shot)
+    await freeze(page, false);
+    await expect.poll(() => page.evaluate(() => {
+      const G = window.__game, n = (G.nums as N[]).find((x) => x.gash), ok = !n || n.t >= 0.35; if (ok) G.game.frozen = true; return ok && !!n;
+    }), { timeout: 3000, intervals: [5] }).toBe(true);
+    await page.screenshot({ path: `${SHOTS}/${name}_145_gash.png` });
     await freeze(page, false);
     expect((await page.evaluate(() => window.__game.stats().gear['破绽']?.n)) ?? 0).toBeGreaterThanOrEqual(2); // the 重创 and the skeleton in the ring
     expect(errors).toEqual([]);
