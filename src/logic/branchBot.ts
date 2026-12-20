@@ -18,6 +18,7 @@ import { epicHeld, setBonus } from './sets';
 import { castable, possessBuff } from './possess';
 import { tombStacks } from './runeSets';
 import { tierOf } from './afflict';
+import { linksOf } from './bloodLink';
 import { mpCost } from './blood';
 import { knightNow } from './knight';
 import { fieldNow } from './swordField';
@@ -124,8 +125,9 @@ export function branchPick(h: Hero): SkillKey | null {
 }
 /**
  * 鲜血链接 (BACKLOG 94; SPEC M5.5 1d., BACKLOG 144): in 暴走, with something in front within reach that is a boss or an
- * elite, or `bot.frenzy` enemies or more, or anything at all while a boss is in the room (`bot.boss`). The walking bot asks
- * on the way in too (rangedPick): the line reaches 200 px, and waiting until it stands in reach of a sword wasted the cooldown.
+ * elite, or `bot.frenzy` enemies or more, or anything at all while a boss is in the room (`bot.boss`). With 狼牙 3 件 on, the walking bot also asks on the way in
+ * (rangedPick; the line reaches 200 px): the set only shows while linked. Not without it: that moved the chapter 2 levels
+ * (血刃 seed 19 ended 观星台 at Lv41.6 > 41).
  */
 function linkPick(h: Hero): SkillKey | null {
   const lr = bot('bloodLink', 'range');
@@ -240,7 +242,7 @@ export function storePick(h: Hero): SkillKey | null {
  * A branch skill to cast from a distance, while the bots are still closing in (剑圣's 裂空波, 拔刀术 and 剑气斩 are ranged by rule;
  * the other branches' rules want the hero next to the target, so they only ask `branchPick` up close).
  */
-export const rangedPick = (h: Hero): SkillKey | null => (save.branch === 'saint' ? branchPick(h) : save.branch === 'blood' ? (FREE.includes(h.state) ? linkPick(h) : null) : !save.branch ? drawPick(h, (k) => ready(h, k)) ?? slashPick(h, (k) => ready(h, k)) : null);
+export const rangedPick = (h: Hero): SkillKey | null => (save.branch === 'saint' ? branchPick(h) : save.branch === 'blood' ? (linksOf() > 1 && FREE.includes(h.state) ? linkPick(h) : null) : !save.branch ? drawPick(h, (k) => ready(h, k)) ?? slashPick(h, (k) => ready(h, k)) : null);
 /** Any skill `k` can be cast now: learned, on the bar, off cooldown, enough mana. */
 function skillOk(h: Hero, k: string): boolean {
   const sk = skillSpec(k); return !!sk && knows(k) && inBar(k) && (h.cds[k] ?? 0) <= 0 && h.mp >= mpCost(k) && castable(k);

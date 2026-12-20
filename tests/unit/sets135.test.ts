@@ -340,8 +340,9 @@ describe('the bot', () => {
     expect(branchPick(hero())).toBe('bloodLink');
     fresh(); mon('skeleton', 60); mon('skeleton', 120); ready(); // not in 暴走
     expect(branchPick(hero())).not.toBe('bloodLink');
-    expect(rangedPick(hero())).toBeNull();
-    frenzy(); ready(); expect(rangedPick(hero())).toBe('bloodLink'); // on the way in (the walking bot), too
+    // on the way in (the walking bot's rangedPick) only with 狼牙 3 件: the chapter's levels stay as they were without it
+    frenzy(); ready(); expect(rangedPick(hero())).toBeNull();
+    put(...FANG); ready(); expect(rangedPick(hero())).toBe('bloodLink');
   });
   it('饿狼: 夺血 only with 2 or more in front', () => {
     put('饿狼'); const h = hero(); h.hp = MAX * 0.1;
