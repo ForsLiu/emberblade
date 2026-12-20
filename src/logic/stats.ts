@@ -136,7 +136,10 @@ export interface RunStats {
   seed: number;
   /** Seconds of play in the room (stops when the room is cleared). */
   time: number;
-  dmgTaken: number; deaths: number; maxCombo: number; bossInterrupts: number;
+  dmgTaken: number;
+  /** BACKLOG 146 (SPEC M5.5 2.): HP enemies took off this run (the same number as dmgTaken: the hero's own costs and what 鲜血链接 moved are not in it); the lowest HP / max HP this run (0–1). */
+  hurt: number; lowHp: number;
+  deaths: number; maxCombo: number; bossInterrupts: number;
   /** Hero falls (陨落) since leaving 落星镇 (再来 keeps them): the same count as deaths, under the setting's name. */
   falls: number;
   /** Things forgotten at those falls (text.forgotten), in order. */
@@ -187,7 +190,7 @@ export function runStats(): RunStats {
     moves[k] = { name: moveName(k), uses: tally.uses[k] || 0, dmg, share: total ? dmg / total : 0 };
   }
   const s = game.stats, combos = combosNow();
-  return { combos, comboAvg: combos.n ? combos.len / combos.n : 0, seed: tally.seed, time: s.t, dmgTaken: s.dmgTaken, deaths: trip.deaths, falls: trip.deaths, forgot: trip.forgot.map((i) => TXT.forgotten[i] ?? ''), tripLoot: [...trip.loot], lit: trip.litWho.length, litWho: [...trip.litWho], maxCombo: s.maxCombo, bossInterrupts: trip.bossInterrupts, dmgDealt: total, moves, drops: { ...tally.drops }, gold: s.gold, jumps: tally.jumps, maxLock: tally.maxLock, branch: { ...branchTally, weapons: { ...branchTally.weapons }, possess: { ...branchTally.possess }, draws: { ...branchTally.draws } },
+  return { combos, comboAvg: combos.n ? combos.len / combos.n : 0, seed: tally.seed, time: s.t, dmgTaken: s.dmgTaken, hurt: s.dmgTaken, lowHp: s.low, deaths: trip.deaths, falls: trip.deaths, forgot: trip.forgot.map((i) => TXT.forgotten[i] ?? ''), tripLoot: [...trip.loot], lit: trip.litWho.length, litWho: [...trip.litWho], maxCombo: s.maxCombo, bossInterrupts: trip.bossInterrupts, dmgDealt: total, moves, drops: { ...tally.drops }, gold: s.gold, jumps: tally.jumps, maxLock: tally.maxLock, branch: { ...branchTally, weapons: { ...branchTally.weapons }, possess: { ...branchTally.possess }, draws: { ...branchTally.draws } },
     lv: { start: trip.lv0, now: save.lv }, expGain: { kill: trip.expKill, first: trip.expFirst }, lvUps: trip.lvAt.length, lvAt: [...trip.lvAt], learned: trip.learned.map((l) => ({ ...l })), ways: { ...tally.ways }, dodged: tally.dodged, guard: { ...tally.guard }, gear: Object.fromEntries(Object.entries(tally.gear).map(([k, v]) => [k, { ...v }])), epics: { ...tally.epics }, direct: { ...tally.direct, sum: { ...tally.direct.sum } },
     bossMoves: Object.fromEntries(Object.entries(tally.boss).map(([k, v]) => [k, { ...v }])) };
 }

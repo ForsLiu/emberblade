@@ -34,6 +34,7 @@
   "gear": { "lv": 40, "plus": 8, "seconds": 60, "crowd": 5, "buffSets": ["bloodOath"],
     "epics": { "meteorRain": "seqCrowd", "thunder": "seqDraw", "orbit": "seq", "flaw": "seqBreak", "bloodDrinker": "seq", "hungryWolf": "seqCrowd",
                "requiemBlade": "seq", "sleepless": "seq", "thousand": "seq", "swordCase": "seq" } },
+  "farm": { "guard": { "chance": 0.5, "bossChance": 0.4 } },
   "hitBack": { "every": 2.5, "near": 60, "atk": 10,
     "mob":   { "kind": "melee", "wind": 0.6, "hitAt": 0.04, "active": 0.15, "recover": 0.5, "box": [0, 40, 14, 0, 40], "hit": { "mult": 1, "knock": 100, "stun": 0.4 } },
     "elite": { "kind": "melee", "wind": 0.6, "hitAt": 0.04, "active": 0.15, "recover": 0.5, "box": [0, 52, 16, 0, 48], "hit": { "mult": 1, "knock": 110, "stun": 0.45 } },

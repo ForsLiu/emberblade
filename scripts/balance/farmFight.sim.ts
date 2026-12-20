@@ -5,6 +5,11 @@
 // FARM_TRIPS times each (default 20, fixed seeds). Nothing it picks up is worn: the bag goes back after every trip; the
 // 保底 count carries on from trip to trip (save.pity, per 难度).
 // BACKLOG 144 (Q147): 王者 星阶, 血誓部 5 件 ≥ 2.0 and 狼牙 3 件 ≥ 1.5 a minute, 剑术院 5 件's cut back ≥ half the 拔刀术 casts.
+// BACKLOG 146 (SPEC M5.5 2., Q151): two outfits, 满装 (as above) and 稀有 (ch2end.json as it is), and 格挡 like a person
+// (`dojo.json` `farm.guard`). 挨打 = stats().hurt ÷ max HP per trip; each 难度's floor is measured on the outfit that comes to farm
+// it, per branch over both dungeons and over the three: 稀有冒险 ≥ 0.30 each and ≥ 0.40 on average, 满装王者 ≥ 0.25 each and ≥ 0.45.
+// 稀有王者 only has to stay sane: its 单次通关 ≤ 300 s and ≤ 3 falls a trip (not cleared and the time with falls printed only).
+// 最低血线 (stats().lowHp, a fall 0) printed only; so are 血刃's 血怒 seconds in 血星.
 // Checks: 王者 ≤ 300 s per trip on average (falls included), 冒险 ≤ 240 s, falls ≤ 1.0 per trip on average. Recorded:
 // 史诗 and 神器 per trip, how often the 保底 gave the 史诗. Prints the table for reports/15-balance.md "M5（整章和刷图）".
 import { expect, it } from 'vitest';
@@ -27,17 +32,30 @@ const DIFFS: DiffId[] = ['adventure', 'king'];
 /** SPEC M5 验收·平衡: the mean seconds per trip, falls included. */
 const MAX_TIME: Partial<Record<DiffId, number>> = { adventure: 240, king: 300 };
 const MAX_FALLS = 1;
+/** BACKLOG 146 (SPEC M5.5 2.): the outfits, the falls allowed, the 挨打 floor and the 最低血线 check (a share of trips at or below a line). */
+type Outfit = 'full' | 'rare';
+const OUTFITS: Outfit[] = ['full', 'rare'];
+const OUT_NAME: Record<Outfit, string> = { full: '满装', rare: '稀有' };
+const FALLS: Record<Outfit, Partial<Record<DiffId, number>>> = { full: { adventure: MAX_FALLS, king: MAX_FALLS }, rare: { adventure: 0.5, king: 3 } };
+/** Q151: the floor of 挨打 per 难度, on the outfit that comes to farm it: per branch (both dungeons' trips) and the three branches' mean. */
+const HURT_MIN: Partial<Record<DiffId, { o: Outfit; each: number; mean: number }>> = { adventure: { o: 'rare', each: 0.3, mean: 0.4 }, king: { o: 'full', each: 0.25, mean: 0.45 } };
+/** 最低血线: printed only (the trips at or below this line). */
+const LOW_LINE = 0.35;
+/** 稀有王者 (Q151): only these are checked: the mean seconds of the cleared runs and the falls. */
+const sane = (o: Outfit, diff: DiffId): boolean => o === 'rare' && diff === 'king';
 /** BACKLOG 144 (Q147): per minute of the trips, 王者 星阶 in full gear; 'half' = at least half the 拔刀术 casts. */
 const FX_MIN: Record<BranchId, Record<string, number | 'half'>> = { blood: { '血誓部（5 件）': 2.0, '狼牙（3 件）': 1.5 }, rune: {}, saint: { '剑术院（5 件）': 'half' } };
 const BR: Record<BranchId, string> = { blood: '血刃', rune: '灵阵师', saint: '剑圣' };
 const mean = (xs: number[]): number => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
 
-/** The 已通关 save as branch `b`, its own sets and 史诗 in the bag and dressed by the bots' rule; returns what is worn. */
-function dress(b: BranchId): string {
+/** The 已通关 save as branch `b`; 满装: its own sets and 史诗 in the bag and dressed by the bots' rule. Returns what is worn. */
+function dress(b: BranchId, o: Outfit): string {
   W.D = clone(DEFAULT_DATA);
   for (const k of Object.keys(save)) delete (save as unknown as Record<string, unknown>)[k];
   Object.assign(save, newSave(), clone(FIXTURE));
   fixSave(); setBranch(b);
+  Object.assign(W.D.skills.guard!.bot!, DEFAULT_DATA.dojo.farm.guard); // BACKLOG 146: 格挡 like a person
+  if (o === 'rare') return '同档稀有';
   const plus = save.bag[save.worn.weapon]?.lv ?? 0;
   const own = EQ.map((q, i) => ((q.tier === 4 && q.branch === b) || (q.set && DEFAULT_DATA.sets[q.set]?.branch === b) ? i : -1)).filter((i) => i >= 0);
   for (const id of own) save.bag.push({ id, lv: EQ[id].slot === 'weapon' ? plus : 0, fails: 0, new: false, lock: false });
@@ -45,43 +63,61 @@ function dress(b: BranchId): string {
   return Object.values(save.worn).filter((i) => i >= 0).map((i) => EQ[save.bag[i].id]).filter((q) => q.tier >= 3).map((q) => q.name).join('、');
 }
 
-interface Cell { b: BranchId; d: number; diff: DiffId; rows: Row[] }
+interface Cell { b: BranchId; o: Outfit; d: number; diff: DiffId; rows: Row[] }
 
 it('farm: Lv40 trips on 冒险 and 王者 (SPEC M5 验收·平衡)', () => {
   hooks.writeSave = () => {};
   const cells: Cell[] = [], worn: Record<string, string> = {};
-  for (const b of BRANCH_IDS) {
-    worn[b] = dress(b);
+  for (const b of BRANCH_IDS) for (const o of OUTFITS) {
+    worn[b + o] = dress(b, o);
     for (const k in inp.held) inp.held[k] = false;
     bot.guard = false;
-    const n0 = save.bag.length;
+    const n0 = save.bag.length, lv0 = save.lv, exp0 = save.exp; // BACKLOG 146 (playtest): every trip at the save's level (Lv40), no climbing to 50
     for (const d of DUNGEONS) for (const diff of DIFFS) {
-      const c: Cell = { b, d, diff, rows: [] };
+      const c: Cell = { b, o, d, diff, rows: [] };
       for (let t = 0; t < TRIPS; t++) {
         c.rows.push(play(t + 1, d, 80 + DIFFS.indexOf(diff), { diff, regear: false }));
         save.bag.length = n0; // nothing picked up is kept (the worn pieces sit below n0)
+        Object.assign(save, { lv: lv0, exp: exp0 });
       }
       cells.push(c);
     }
     bot.guard = true; fixSeed(null); setBranch(null);
   }
-  console.log(`\n刷图（Lv40，走位机器人，不保血；同档稀有 + 本派专属两套 + 专属史诗；每格 ${TRIPS} 趟，固定种子）`);
-  for (const b of BRANCH_IDS) console.log(`${BR[b]}穿着：${worn[b]}`);
-  console.log('| 派 | 地下城 | 难度 | 每趟(秒，含陨落) | 单次通关(秒) | 陨落/趟 | 没打通 | 史诗/趟 | 其中保底给的 | 神器/趟 | 保底触发（趟） |\n|---|---|---|---|---|---|---|---|---|---|---|');
-  const bad: string[] = [];
+  const { chance, bossChance } = DEFAULT_DATA.dojo.farm.guard;
+  console.log(`\n刷图（Lv40，走位机器人，不保血，格挡 ${chance} / 首领 ${bossChance}；满装 = 同档稀有 + 本派专属两套 + 专属史诗，稀有 = 同档稀有；每格 ${TRIPS} 趟，固定种子）`);
+  for (const b of BRANCH_IDS) console.log(`${BR[b]}满装穿着：${worn[b + 'full']}`);
+  console.log('| 派 | 装备 | 地下城 | 难度 | 每趟(秒，含陨落) | 单次通关(秒) | 陨落/趟 | 没打通 | 挨打 / 最大生命 | 最低血线（平均） | 最低血线 ≤ 35% 的趟 | 史诗/趟 | 其中保底给的 | 神器/趟 | 保底触发（趟） |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|');
+  const bad: string[] = [], pct = (x: number): string => `${(x * 100).toFixed(0)}%`;
   for (const c of cells) {
     const name = DEFAULT_DATA.dungeons[c.d].name, dn = DEFAULT_DATA.difficulty[c.diff].name, r = c.rows, won = r.filter((x) => x.ok);
     const time = mean(r.map((x) => x.time)), falls = mean(r.map((x) => x.falls)), epics = mean(r.map((x) => x.loot.epics)), pity = r.filter((x) => x.loot.pity > 0).length;
-    console.log(`| ${BR[c.b]} | ${name} | ${dn} | ${time.toFixed(1)} | ${mean(won.map((x) => x.clearTime)).toFixed(1)} | ${falls.toFixed(2)} | ${r.length - won.length} | ${epics.toFixed(2)} | ${mean(r.map((x) => x.loot.pity)).toFixed(2)} | ${mean(r.map((x) => x.loot.artifacts)).toFixed(2)} | ${pity} / ${r.length} |`);
-    const tag = `${BR[c.b]} ${name} ${dn}`;
-    if (won.length !== r.length) bad.push(`${tag}: ${r.length - won.length} 趟没打通`);
-    if (time > MAX_TIME[c.diff]!) bad.push(`${tag}: 每趟 ${time.toFixed(1)} 秒 > ${MAX_TIME[c.diff]}`);
-    if (falls > MAX_FALLS) bad.push(`${tag}: 陨落 ${falls.toFixed(2)} > ${MAX_FALLS}`);
+    const hurt = mean(r.map((x) => x.dmgTaken / x.maxHp)), low = mean(r.map((x) => x.lowHp)), lowN = r.filter((x) => x.lowHp <= LOW_LINE).length;
+    console.log(`| ${BR[c.b]} | ${OUT_NAME[c.o]} | ${name} | ${dn} | ${time.toFixed(1)} | ${mean(won.map((x) => x.clearTime)).toFixed(1)} | ${falls.toFixed(2)} | ${r.length - won.length} | ${pct(hurt)} | ${pct(low)} | ${lowN} / ${r.length} | ${epics.toFixed(2)} | ${mean(r.map((x) => x.loot.pity)).toFixed(2)} | ${mean(r.map((x) => x.loot.artifacts)).toFixed(2)} | ${pity} / ${r.length} |`);
+    const tag = `${BR[c.b]} ${OUT_NAME[c.o]} ${name} ${dn}`;
+    const clear = mean(won.map((x) => x.clearTime));
+    if (won.length !== r.length && !sane(c.o, c.diff)) bad.push(`${tag}: ${r.length - won.length} 趟没打通`);
+    if (sane(c.o, c.diff) ? !(clear <= MAX_TIME[c.diff]!) : time > MAX_TIME[c.diff]!) bad.push(`${tag}: ${sane(c.o, c.diff) ? `单次通关 ${clear.toFixed(1)}` : `每趟 ${time.toFixed(1)}`} 秒 > ${MAX_TIME[c.diff]}`);
+    if (falls > FALLS[c.o][c.diff]!) bad.push(`${tag}: 陨落 ${falls.toFixed(2)} > ${FALLS[c.o][c.diff]}`);
+  }
+  // Q151: 挨打 per branch over both dungeons, and the three branches' mean, on the outfit each 难度 is measured with
+  console.log('\n挨打 / 最大生命（每派两座合起来；冒险量稀有、王者量满装）\n| 难度 | 装备 | 血刃 | 灵阵师 | 剑圣 | 三派平均 | 门槛（每派 / 平均） |\n|---|---|---|---|---|---|---|');
+  for (const diff of DIFFS) {
+    const H = HURT_MIN[diff]!, per = BRANCH_IDS.map((b) => mean(cells.filter((c) => c.b === b && c.o === H.o && c.diff === diff).flatMap((c) => c.rows.map((x) => x.dmgTaken / x.maxHp)))), avg = mean(per);
+    console.log(`| ${DEFAULT_DATA.difficulty[diff].name} | ${OUT_NAME[H.o]} | ${per.map(pct).join(' | ')} | ${pct(avg)} | ${pct(H.each)} / ${pct(H.mean)} |`);
+    BRANCH_IDS.forEach((b, i) => { if (per[i] < H.each) bad.push(`${BR[b]} ${OUT_NAME[H.o]}${DEFAULT_DATA.difficulty[diff].name}: 挨打 ${(per[i] * 100).toFixed(1)}% < ${pct(H.each)}`); });
+    if (avg < H.mean) bad.push(`${OUT_NAME[H.o]}${DEFAULT_DATA.difficulty[diff].name}: 三派平均挨打 ${(avg * 100).toFixed(1)}% < ${pct(H.mean)}`);
+  }
+  // Q141 4.: 血刃's 血怒 seconds in 血星, the playthrough's way (awake.starRageT ÷ awake.time), printed only
+  console.log('\n血刃：血星状态里处在血怒（只打印，和 playthrough 同一个口径）\n| 装备 | 地下城 | 难度 | 血怒(秒) / 血星(秒) | 占比 |\n|---|---|---|---|---|');
+  for (const c of cells.filter((x) => x.b === 'blood')) {
+    const inRage = c.rows.reduce((a, x) => a + x.awake.starRageT, 0), inStar = c.rows.reduce((a, x) => a + x.awake.time, 0);
+    console.log(`| ${OUT_NAME[c.o]} | ${DEFAULT_DATA.dungeons[c.d].name} | ${DEFAULT_DATA.difficulty[c.diff].name} | ${(inRage / TRIPS).toFixed(1)} / ${(inStar / TRIPS).toFixed(1)} | ${pct(inRage / Math.max(1e-9, inStar))} |`);
   }
   // BACKLOG 144 (SPEC M5.5 1d., Q147): 王者 星阶 in full gear, the exclusive sets go off in a real fight; per minute over the
   // trips (sum of counts ÷ sum of seconds, falls included), 剑术院's cut back against the 拔刀术 casts
   console.log('\n专属套装在真实战斗里（王者星阶，满装）\n| 派 | 效果 | 每趟次数 | 每分钟 | 拔刀术施放/趟 |\n|---|---|---|---|---|');
-  for (const c of cells.filter((x) => x.diff === 'king' && DEFAULT_DATA.dungeons[x.d].name === '星阶')) {
+  for (const c of cells.filter((x) => x.o === 'full' && x.diff === 'king' && DEFAULT_DATA.dungeons[x.d].name === '星阶')) {
     for (const [name, min] of Object.entries(FX_MIN[c.b])) {
       const n = mean(c.rows.map((x) => x.fx[name] ?? 0)), draws = mean(c.rows.map((x) => x.moves.draw?.uses ?? 0));
       const perMin = (c.rows.reduce((a, x) => a + (x.fx[name] ?? 0), 0) / Math.max(1e-9, c.rows.reduce((a, x) => a + x.time, 0))) * 60;

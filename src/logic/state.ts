@@ -38,7 +38,7 @@ export interface Game {
   focus: Mon | null; boss: Mon | null;
   banner: { text: string; t: number } | null;
   msgs: { text: string; col: string; t: number }[];
-  stats: { t: number; dmgTaken: number; maxCombo: number; gold: number };
+  stats: { t: number; dmgTaken: number; maxCombo: number; gold: number; /** BACKLOG 146: the lowest HP / max HP this run. */ low: number };
   /** Equipment picked up in this run (indices into `equipment`, in pickup order); the result screen lists them. */
   loot: number[];
   lastNote: number;
@@ -72,7 +72,7 @@ export interface Game {
   atime: number;
 }
 
-export const game: Game = { mode: 'title', time: 0, freeze: 0, slow: 0, shake: 0, flashT: 0, camX: 0, dungeon: 0, room: 0, wave: -1, waveDelay: 0, cleared: false, doorOpen: false, overT: 0, combo: 0, comboT: 0, comboPop: 0, focus: null, boss: null, banner: null, msgs: [], stats: { t: 0, dmgTaken: 0, maxCombo: 0, gold: 0 }, loot: [], lastNote: 0, absorb: null, card: null, learned: null, trialSlow: null, talk: [], roomStart: null, gate: null, dojo: null, train: null, lake: null, first: false, diff: 'normal', staff: null, demo: { step: 0, hit: false }, backdrop: 'demo', showBoxes: false, slowmo: false, frozen: false, stepN: 0, god: false, freeSkills: false, followMove: false, lastMove: null, atime: 0 };
+export const game: Game = { mode: 'title', time: 0, freeze: 0, slow: 0, shake: 0, flashT: 0, camX: 0, dungeon: 0, room: 0, wave: -1, waveDelay: 0, cleared: false, doorOpen: false, overT: 0, combo: 0, comboT: 0, comboPop: 0, focus: null, boss: null, banner: null, msgs: [], stats: { t: 0, dmgTaken: 0, maxCombo: 0, gold: 0, low: 1 }, loot: [], lastNote: 0, absorb: null, card: null, learned: null, trialSlow: null, talk: [], roomStart: null, gate: null, dojo: null, train: null, lake: null, first: false, diff: 'normal', staff: null, demo: { step: 0, hit: false }, backdrop: 'demo', showBoxes: false, slowmo: false, frozen: false, stepN: 0, god: false, freeSkills: false, followMove: false, lastMove: null, atime: 0 };
 
 /** The world: references that get replaced as a whole (new data, a new run, filtered lists). */
 export interface World { D: GameData; hero: Hero | null; ents: Mon[]; projs: Proj[]; parts: Part[]; items: Item[]; nums: Num[] }
