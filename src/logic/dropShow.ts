@@ -15,8 +15,11 @@ const show = { left: 0, n: 0, batch: NaN, since: Infinity };
 /** The 史诗金 rings spreading on the floor where a 史诗 landed: `left` real s of `view.epicRing.time`. */
 export interface EpicRing { x: number; y: number; left: number }
 const rings: EpicRing[] = [];
-/** Tests (`__game.holdEpic`): freeze the game on the very step a 史诗's slow-down starts, so that frame can be looked at. */
-export const holdEpic = { on: false };
+/**
+ * Tests (`__game.holdEpic`): freeze the game on the very step a 史诗's slow-down starts, so that frame can be looked at;
+ * `ring` > 0 (`__game.holdRing(k)`): freeze it again once a landing ring has spread that far (0–1), for a shot of the ring.
+ */
+export const holdEpic = { on: false, ring: 0 };
 
 /** A new run or room (and tests): no slow-down running. `n` (how many slow-downs played) is kept until `all`. */
 export function resetDropShow(all = false): void { show.left = 0; show.batch = NaN; show.since = Infinity; rings.length = 0; if (all) show.n = 0; }
@@ -45,7 +48,10 @@ export function dropShowReal(dt: number): void {
   if (show.left > 0) show.left = Math.max(0, show.left - dt); else show.since += dt;
   for (const r of rings) r.left -= dt;
   for (let i = rings.length - 1; i >= 0; i--) if (rings[i].left <= 0) rings.splice(i, 1);
+  if (holdEpic.ring > 0 && rings.some((r) => ringK(r) >= holdEpic.ring)) { holdEpic.ring = 0; game.frozen = true; }
 }
+/** How far a ring has spread (0 as it lands, 1 at radius `view.epicRing.r`). */
+export const ringK = (r: EpicRing): number => 1 - r.left / W.D.view.epicRing.time;
 /** The rings spreading now (the renderer: radius `view.epicRing.r` × how far through). */
 export const epicRings = (): readonly EpicRing[] => rings;
 /**

@@ -207,6 +207,7 @@ export function installDebugApi(win: { __game?: unknown }): void {
     pity(p: Partial<PitySave>): PitySave { const out = setPity(p); writeSave(); return out; },
     /** Tests (BACKLOG 130): the next 史诗 to land freezes the game on that step (game.frozen; once). */
     holdEpic(): void { holdEpic.on = true; },
+    holdRing(k = 0.5): void { holdEpic.ring = k; }, // BACKLOG 142: freeze once a 史诗's landing ring has spread this far
     /** BACKLOG 140: freeze the game the step 奥古斯丁's staff drops (fullrun2 walks onto it with real keys). */
     holdStaff(): void { holdStaff.on = true; },
     /** Debug: steps out into the gate scene 「请帖」 (BACKLOG 37) with the current save. */

@@ -5,7 +5,7 @@
 // of the view's height, no star. Sizes: data/view.json `pillar`, `epicRing`. Both stand until the piece is picked up.
 import { VH } from '../logic/consts';
 import { game, W } from '../logic/state';
-import { epicRings, pillarSize } from '../logic/dropShow';
+import { epicRings, pillarSize, ringK } from '../logic/dropShow';
 import { g, px } from './gfx';
 
 const EPIC_GOLD = '#ffd23f', STAR_GOLD = '#ffd36b', SET_PINK = '#ff7ab8';
@@ -21,7 +21,7 @@ export function drawDropPillar(tier: number, sx: number, sy: number, seed: numbe
   const t = game.atime, pulse = 0.85 + 0.15 * Math.sin(t * 4 + seed);
   const P = pillarSize(tier);
   if (tier === 4) {
-    column(sx, sy, P.w, sy, '255,210,63', 0.55 * pulse); column(sx, sy, P.core, sy, '255,246,216', 0.75 * pulse); // the star-white core
+    column(sx, sy, P.w, sy, '255,210,63', 0.7 * pulse); column(sx, sy, P.core, sy, '255,246,216', 0.75 * pulse); // the star-white core
     // the four-pointed star's shadow near the top (`star` px from point to point / 2)
     const r = P.star / 1.6, top = 6 + P.star; g.globalAlpha = 0.6 * pulse; g.fillStyle = EPIC_GOLD;
     g.beginPath(); g.moveTo(sx, top - r * 1.6); g.lineTo(sx + r * 0.4, top - r * 0.4); g.lineTo(sx + r * 1.6, top); g.lineTo(sx + r * 0.4, top + r * 0.4);
@@ -39,7 +39,7 @@ export function drawDropPillar(tier: number, sx: number, sy: number, seed: numbe
 export function drawEpicRings(cam: number): void {
   const R = W.D.view.epicRing, lw = g.lineWidth;
   for (const q of epicRings()) {
-    const k = 1 - q.left / R.time, r = 4 + (R.r - 4) * k;
+    const k = ringK(q), r = 4 + (R.r - 4) * k;
     g.globalAlpha = 0.85 * (1 - k); g.strokeStyle = EPIC_GOLD; g.lineWidth = 2;
     g.beginPath(); g.ellipse(Math.round(q.x - cam), Math.round(q.y), r, r * 0.36, 0, 0, Math.PI * 2); g.stroke();
   }

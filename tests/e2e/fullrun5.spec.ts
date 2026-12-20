@@ -148,6 +148,11 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'saint'
     });
     const toPillar = await page.evaluate(() => { const G = window.__game, p = G.state().pillars.find((q: { tier: number }) => q.tier === 4); return p && p.x < G.hero.x ? 'ArrowLeft' : 'ArrowRight'; });
     await page.keyboard.down(toPillar);
+    // BACKLOG 142: the landing ring half spread (frozen there for the shot, then on)
+    await page.evaluate(() => { window.__game.holdRing(0.5); window.__game.game.frozen = false; });
+    await expect.poll(() => page.evaluate(() => window.__game.game.frozen as boolean), { timeout: 5000, intervals: [20] }).toBe(true);
+    expect((await st(page)).epicShow.rings, 'the ring is still spreading').toBe(1);
+    await page.screenshot({ path: `${SHOTS}/${tag}_142_ring.png` });
     await page.evaluate(() => { window.__game.game.frozen = false; });
     await expect.poll(async () => (await st(page)).slowmo.left, { timeout: 5000, intervals: [20] }).toBe(0);
     await page.keyboard.up(toPillar);

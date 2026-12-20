@@ -13,7 +13,7 @@ import { dropItem } from '../../src/logic/loot';
 import { fixSeed } from '../../src/logic/rng';
 import { recordEpic } from '../../src/logic/stats';
 import { rooms } from '../../src/logic/rooms';
-import { epicShowNow, pillarSize, pillarsNow, resetDropShow, slowmoNow, yieldAlpha } from '../../src/logic/dropShow';
+import { epicShowNow, holdEpic, pillarSize, pillarsNow, resetDropShow, slowmoNow, yieldAlpha } from '../../src/logic/dropShow';
 import { guardNow, resetGuard } from '../../src/logic/guard';
 import { resultPityLine } from '../../src/logic/pity';
 
@@ -58,6 +58,12 @@ describe('the landing (docs/ART.md 史诗掉落 M5.5)', () => {
     expect(epicShowNow().rings).toBe(1);
     let real = 0; while (epicShowNow().rings > 0) { tick(STEP); real += STEP; }
     expect(real).toBeCloseTo(0.3, 1);
+  });
+
+  it('`holdRing` (tests) freezes the game once the ring is half spread', () => {
+    holdEpic.ring = 0.5; dropFar(EPIC); stepUntil(() => game.frozen);
+    expect(epicShowNow().rings).toBe(1); expect(holdEpic.ring).toBe(0);
+    game.frozen = false;
   });
 
   it('a 神器 has no flash, no ring and nothing steps back', () => {
