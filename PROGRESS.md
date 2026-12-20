@@ -1505,7 +1505,7 @@
 - 遗留问题 / 下一步：M5 自动验收只剩 playtester 的里程碑报告，下一步做 M5 → M5.5 的里程碑切换。
 
 ## 2026-12-20 · M5 → M5.5 里程碑切换：M5 试玩报告和 M5.5 计划
-- 做了什么：playtester 写 M5 里程碑报告 `reports/M5.md`（三种屏幕各一派，从 `ch2end.json` 打冒险、王者星阶、保底、穿装备、糖摊、铁匠铺，截图 `test-results/M5_*.png`）；SPEC M5 自动验收最后一条勾上。designer 规划 M5.5“刷图模式：百星井（巡井、捞星、探底）”：SPEC 追加一节，BACKLOG 141–158，DECISIONS 记取舍，WORLD、STORY（“M5.5 用的文案”）、ART、CLASS、GROWTH 补设定，CLAUDE.md“当前阶段”改成 M5.5；默认做法写进 Q143。
+- 做了什么：playtester 写 M5 里程碑报告 `reports/M5-装备改变玩法.md`（三种屏幕各一派，从 `ch2end.json` 打冒险、王者星阶、保底、穿装备、糖摊、铁匠铺，截图 `test-results/M5_*.png`）；SPEC M5 自动验收最后一条勾上。designer 规划 M5.5“刷图模式：百星井（巡井、捞星、探底）”：SPEC 追加一节，BACKLOG 141–159，DECISIONS 记取舍，WORLD、STORY（“M5.5 用的文案”）、ART、CLASS、GROWTH 补设定，CLAUDE.md“当前阶段”改成 M5.5；默认做法写进 Q143。
 - 怎么验证的：只改文档；`npm run check` 通过。
 - 玩家能看到的变化：没有（M5 可以试玩：https://forsliu.github.io/emberblade/）。
 - 遗留问题 / 下一步：M5 试玩报告的主要问题（史诗掉落不够显眼、竖屏松绑时玛格不在画面里、血刃套装在真实战斗里不显、血星里血怒占比两个口径对不上）排进了 141–145。下一步做 141。
