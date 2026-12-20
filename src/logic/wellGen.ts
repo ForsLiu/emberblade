@@ -12,6 +12,7 @@
 // Each floor has its own random stream for the build and one for the drops (`wellRng`), apart from the game stream.
 import { makeRng } from './rng';
 import { pickPiece, type PickOpt } from './loot';
+import { curveAt } from './level';
 import type { GameData, DiffId } from './data';
 
 export type WellMode = 'rogue' | 'dig' | 'abyss';
@@ -77,8 +78,11 @@ const step = <T>(t: readonly (readonly [number, T])[], d: number): T => { let v 
 /** 混怪 chance on floor `d`: 0 before `mix.from`, then `per` × (d − 1), at most `max`. */
 export const mixAt = (d: number, D: GameData): number => { const M = D.well.mix; return d < M.from ? 0 : Math.min(M.max, M.per * (d - 1)); };
 
-/** The item levels a monster of level `lv` drops (docs/GROWTH.md 装备掉落 规则): the nearest level not below it, and the next one too when it is on one. */
-export function tiersFor(lv: number, D: GameData, cap = 50): number[] {
+/**
+ * The item levels a monster of level `lv` drops (docs/GROWTH.md 装备掉落 规则): the nearest level not below it, and the next
+ * one too when it is on one; none above the well's top level (`deep.lv.max`, Lv50).
+ */
+export function tiersFor(lv: number, D: GameData, cap = D.well.deep.lv.max): number[] {
   const lvs = [...new Set(D.equipment.map((e) => e.lv))].filter((l) => l <= cap).sort((a, b) => a - b);
   const i = lvs.findIndex((l) => l >= lv);
   if (i < 0) return [lvs[lvs.length - 1]];
@@ -102,14 +106,9 @@ export function wellLevel(mode: WellMode, d: number, startLv: number, D: GameDat
   };
 }
 
-/** The monster growth curve's HP and attack factors at level `lv` (logic/level.ts monCurve's). */
-function curve(lv: number, D: GameData): { hp: number; atk: number } {
-  const M = D.growth.mon, L = Math.max(1, lv) - 1;
-  return { hp: M.hp[0] + M.hp[1] * L, atk: M.atk[0] + M.atk[1] * L };
-}
 /** Boss `id` at a floor: its HP and attack from its own level to the floor's on the growth curve, times the floor's multipliers. */
 export function wellBoss(id: string, L: WellLevel, D: GameData): WellBoss {
-  const B = D.bosses[id], a = curve(B.lv, D), b = curve(L.lv, D);
+  const B = D.bosses[id], a = curveAt(D.growth.mon, B.lv), b = curveAt(D.growth.mon, L.lv);
   return { id, lv: L.lv, hp: Math.round(B.hp * (b.hp / a.hp) * L.hp), atk: Math.round(B.atk * (b.atk / a.atk) * L.atk) };
 }
 
@@ -161,7 +160,8 @@ export function wellFloor(mode: WellMode, seed: number, d: number, ctx: WellCtx,
     const wave = (home ?? [['boss', 1]]).map((g) => [...g] as Group);
     rooms.push({ kind: 'boss', dg: b.dg, bleed: bleedOf(b.dg, d, pool, D, r), waves: [wave], boss: wellBoss(b.id, level, D), story: false });
   } else {
-    const dg = pick(pool.rooms, r).dg, elites = mode !== 'rogue' && d >= Wd.deep.eliteMore ? 2 : 1, mobs = 2 + (r() < 0.5 ? 1 : 0);
+    const X = Wd.elite, dg = pick(pool.rooms, r).dg, elites = mode !== 'rogue' && d >= Wd.deep.eliteMore ? X.more : X.n;
+    const mobs = X.mobs[0] + Math.floor(r() * (X.mobs[1] - X.mobs[0] + 1));
     const wave: Group[] = [];
     const add = (k: string): void => { const g = wave.find(([x]) => x === k); if (g) g[1]++; else wave.push([k, 1]); };
     for (let i = 0; i < elites; i++) add(pool.elites.length ? pick(pool.elites, r) : pick(pool.mobs, r));

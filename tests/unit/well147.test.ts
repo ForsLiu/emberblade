@@ -25,6 +25,8 @@ describe('data/well.json (SPEC M5.5 数据改动)', () => {
     expect(bad((d) => { d.well.bot.boons.blood[0] = 'nope'; }).join()).toContain('well');
     expect(bad((d) => { d.well.rogue.lv.pop(); }).join()).toContain('well');
     expect(bad((d) => { d.well.deep.tiers[0][0] = 2; }).join()).toContain('well');
+    expect(bad((d) => { d.well.elite.mobs = [3, 2]; }).join()).toContain('well');
+    expect(D.well.elite).toEqual({ n: 1, more: 2, mobs: [2, 3] }); // SPEC M5.5 3. 精英房: 1 elite (2 from floor 6), 2 to 3 small ones
     expect(D.drops.equip.dig).toEqual({ mob: { chance: 0.2, grades: [30, 40, 22, 6, 2] }, elite: { chance: 0.85, grades: [0, 25, 40, 28, 7] }, boss: { count: 3, grades: [0, 5, 35, 45, 15] } });
     expect(D.drops.equip.digDeep).toEqual({ mob: { chance: 0.22, grades: [25, 40, 25, 7, 3] }, elite: { chance: 0.9, grades: [0, 15, 40, 33, 12] }, boss: { count: 3, grades: [0, 0, 30, 45, 25] } });
   });
@@ -93,8 +95,8 @@ describe('floors from a seed (SPEC M5.5 3. 种子)', () => {
       if (!boss) {
         const w = f.rooms[2].waves; expect(w.length).toBe(1);
         const el = w[0].filter(([k]) => isElite(k)).reduce((a, [, n]) => a + n, 0), mobs = w[0].filter(([k]) => !isElite(k)).reduce((a, [, n]) => a + n, 0);
-        expect(el, `${mode} ${d}`).toBe(mode !== 'rogue' && d >= 6 ? 2 : 1);
-        expect(mobs).toBeGreaterThanOrEqual(2); expect(mobs).toBeLessThanOrEqual(3);
+        expect(el, `${mode} ${d}`).toBe(mode !== 'rogue' && d >= D.well.deep.eliteMore ? D.well.elite.more : D.well.elite.n);
+        expect(mobs).toBeGreaterThanOrEqual(D.well.elite.mobs[0]); expect(mobs).toBeLessThanOrEqual(D.well.elite.mobs[1]);
       }
     }
     // the two monster rooms come from different pool rooms (with no mixing, floor 1, their waves are their rooms' first two)
@@ -109,7 +111,7 @@ describe('floors from a seed (SPEC M5.5 3. 种子)', () => {
   it('混怪: mix(d) by SPEC; small for small, elite for elite; counts kept', () => {
     expect([1, 2, 3, 5, 8, 20].map((d) => mixAt(d, D))).toEqual([0, 0.12, 0.24, 0.48, 0.8, 0.8].map((v) => expect.closeTo(v, 9)));
     const p = wellPool({ cleared: 10 }, D);
-    let groups = 0, swapped = 0;
+    let groups = 0, swapped = 0, want = 0;
     for (let s = 1; s <= 400; s++) {
       const f = wellFloor('abyss', s, 5, all(), D);
       for (const r of f.rooms.slice(0, 2)) {
@@ -117,13 +119,14 @@ describe('floors from a seed (SPEC M5.5 3. 种子)', () => {
         expect(home).toBeDefined();
         r.waves.forEach((wv, i) => wv.forEach(([k], j) => {
           const k0 = home[i][j][0]; groups++;
+          want += mixAt(5, D) * (1 - 1 / (isElite(k0) ? p.elites : p.mobs).length); // the swap may land on the same kind
           if (k !== k0) swapped++;
           expect(isElite(k), `${k0} → ${k}`).toBe(isElite(k0));
         }));
       }
     }
-    // the swap picks any pool monster of the kind, the same one included: the share changed sits a bit under 0.48
-    expect(swapped / groups).toBeGreaterThan(0.3); expect(swapped / groups).toBeLessThan(0.5);
+    // floor 5: mix 0.48, the swap picks any pool monster of the kind (the same one included)
+    expect(Math.abs(swapped - want) / groups, `${swapped} of ${groups}, want ${want.toFixed(0)}`).toBeLessThan(0.03);
     for (let s = 1; s <= 50; s++) { const f = wellFloor('dig', s, 1, all(), D); expect(f.rooms.slice(0, 2).every((r) => p.rooms.some((q) => q.dg === r.dg && JSON.stringify(DG[q.dg].rooms[q.room].slice(0, 2)) === JSON.stringify(r.waves)))).toBe(true); }
   });
 
@@ -158,6 +161,9 @@ describe('levels and multipliers (百星井每层的数)', () => {
     expect(L.map((l) => l.drops)).toEqual(['normal', 'normal', 'adventure', 'adventure', 'king']);
     expect(L[4].hp).toBe(D.difficulty.adventure.hp); expect(L[4].atk).toBe(D.difficulty.adventure.atk); expect(L[0].cd).toBe(1);
     expect(L[4].tierUp).toBe(D.difficulty.king.tierUp); expect(L[0].exp).toBe(D.well.rogue.exp);
+    expect(L.map((l) => l.gold)).toEqual(L.map((l) => D.difficulty[l.diff].gold));
+    expect(wellLevel('dig', 4, 0, D).gold).toBe(D.difficulty.king.gold); expect(wellLevel('abyss', 2, 0, D).gold).toBe(D.difficulty.adventure.gold);
+    expect(wellLevel('dig', 4, 0, D).exp).toBe(D.well.deep.exp);
     // its item levels follow the monsters' level by docs/GROWTH.md's rule
     expect(tiersFor(22, D)).toEqual([25]); expect(tiersFor(20, D)).toEqual([20, 25]); expect(tiersFor(40, D)).toEqual([40]); expect(tiersFor(1, D)).toEqual([1, 5]);
     expect(L.map((l) => l.tiers)).toEqual([[25], [25], [25], [25], [25]]);

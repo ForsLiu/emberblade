@@ -86,8 +86,13 @@ export function mobLv(): number {
 
 /** A small monster's or elite's HP and attack at level `lv` from its monsters.json numbers (BACKLOG 64, SPEC M3.5 8.). */
 export function monCurve(base: { hp: number; atk: number }, lv: number): { hp: number; atk: number } {
-  const M = W.D.growth.mon, L = Math.max(1, lv) - 1;
-  return { hp: Math.round(base.hp * (M.hp[0] + M.hp[1] * L)), atk: Math.round(base.atk * (M.atk[0] + M.atk[1] * L)) };
+  const c = curveAt(W.D.growth.mon, lv);
+  return { hp: Math.round(base.hp * c.hp), atk: Math.round(base.atk * c.atk) };
+}
+/** The monster growth curve's HP and attack factors at level `lv` (growth.json `mon`); 百星井 scales bosses with it too (logic/wellGen.ts). */
+export function curveAt(M: { hp: number[]; atk: number[] }, lv: number): { hp: number; atk: number } {
+  const L = Math.max(1, lv) - 1;
+  return { hp: M.hp[0] + M.hp[1] * L, atk: M.atk[0] + M.atk[1] * L };
 }
 /** Physical and magic defense of a monster (or boss, or 修炼场 post) of level `lv`. */
 export const monDef = (lv: number): number => W.D.growth.mon.def * Math.max(1, lv);

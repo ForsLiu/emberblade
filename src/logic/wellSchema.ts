@@ -16,6 +16,8 @@ const Boon = z.object({ name: z.string().min(1), on: z.string().min(1), glyph: z
 export const WellData = z.object({
   rooms: pos, waves: pos, bleed: pos, pity: pos,
   mix: z.object({ from: pos, per: prob, max: prob }).strict(),
+  /** The elite room: `n` elites (`more` from 捞星's and 探底's floor `deep.eliteMore`), and between `mobs[0]` and `mobs[1]` small monsters. */
+  elite: z.object({ n: pos, more: pos, mobs: z.tuple([int.min(0), int.min(0)]).refine(([a, b]) => a <= b, '前一个不能比后一个大') }).strict(),
   rogue: z.object({
     need: z.literal('branch'), floors: pos,
     lv: z.array(int.min(0)), diff: z.array(z.string()), drops: z.array(z.string()),

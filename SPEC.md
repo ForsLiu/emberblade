@@ -2299,6 +2299,7 @@ BACKLOG 120 平衡后，第二章的生命、波次和首通经验以 `data/` �
 {
   "rooms": 3, "waves": 2, "bleed": 4, "pity": 4,
   "mix": { "from": 2, "per": 0.12, "max": 0.8 },
+  "elite": { "n": 1, "more": 2, "mobs": [2, 3] },
   "rogue": {
     "need": "branch", "floors": 5,
     "lv": [0, 0, 1, 1, 2],
