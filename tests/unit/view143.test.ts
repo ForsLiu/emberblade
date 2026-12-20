@@ -48,3 +48,74 @@ describe('a speech bubble moves down off the combo count', () => {
     expect(dodgeDown({ ...over, h: 200 }, [c], bottom)).toBe(bottom - 200);
   });
 });
+
+// ---- 玛格 let go on the 刑台 (Q145 AI 代答): real distances, every screen, measured on what is drawn ----
+import { STEP, VW } from '../../src/logic/consts';
+import { game, save, newSave } from '../../src/logic/state';
+import { resetRun, skipToRoom, tick } from '../../src/logic/flow';
+import { rooms } from '../../src/logic/rooms';
+import { hitTarget, go } from '../../src/logic/combat';
+import { fixSeed, overrideRandom } from '../../src/logic/rng';
+import { endDojo } from '../../src/logic/dojo';
+import { runStats } from '../../src/logic/stats';
+import { cam, resetCam, shownLeft } from '../../src/logic/camera';
+import type { Mon } from '../../src/logic/types';
+
+/** 维克多's room, the hero at `hx` with him right beside it (as the walking bot fights him), 玛格 bound by the post at 820. */
+function setUp(hx: number, viewW: number): { b: Mon; m: Mon } {
+  endDojo(); overrideRandom(() => 0.5); W.D = clone(DEFAULT_DATA); resetCam(); cam.viewW = viewW;
+  const D = W.D.dungeons.findIndex((d) => d.boss === 'victor');
+  Object.assign(save, newSave(), { started: true, cleared: D, lv: 30, branch: 'blood' });
+  Object.assign(game, { god: true, slowmo: false, frozen: false, stepN: 0, freeSkills: false, showBoxes: false, dungeon: D, dojo: null, train: null });
+  fixSeed(143); resetRun(); game.dungeon = D; skipToRoom(rooms().length - 1);
+  const b = game.boss!; for (let i = 0; i < 600 && b.state === 'spawn'; i++) tick(STEP);
+  const h = W.hero!, m = W.ents.find((e) => e.kind === 'prop' && e.prop?.scaffold)!;
+  h.x = hx; h.y = b.y; h.face = 1; b.x = hx + 30; b.face = -1; b.brkCd = 0; go(b, 'idle'); b.cd = 99;
+  for (let i = 0; i < 120; i++) { tick(STEP); h.x = hx; b.x = hx + 30; b.cd = 99; } // the camera settles on the hero
+  return { b, m };
+}
+
+/** Interrupts 处刑斩 with a real heavy hit, then steps the game: each frame's time since the release, what is drawn, 玛格, the hero, his state. */
+function release(hx: number, viewW: number, secs: number) {
+  const { b, m } = setUp(hx, viewW), h = W.hero!, post = m.x, lock0 = runStats().maxLock;
+  go(b, 'wind'); b.mv = 'execute'; b.st = 0.5; b.brkCd = 0;
+  hitTarget(h, b, W.D.moves.atk3.hits![0], h.x);
+  expect(b.state).toBe('interrupted'); expect(m.state).toBe('lit');
+  const frames: { t: number; l: number; mag: number; hero: number; wind: boolean }[] = [];
+  const t0 = game.atime; // game time: the interrupt's hit-stop does not count
+  for (let i = 0; i < secs / STEP; i++) {
+    tick(STEP); h.vx = 0; const t = game.atime - t0;
+    frames.push({ t, l: shownLeft(), mag: m.x, hero: h.x, wind: b.state === 'wind' });
+  }
+  return { frames, post, lock0, h };
+}
+
+describe('玛格 let go: the camera shows her first (SPEC M5.5 1c, Q145)', () => {
+  const pad = (): number => W.D.view.camPad;
+  for (const vw of [320, VW]) for (const hx of [137, 177, 368]) {
+    it(`${vw === VW ? 'desktop' : 'portrait'} ${vw}, the hero at ${hx}: she and the post in view within 0.3 s for ≥ 0.35 s; the hero back by 0.9 s and inside 24 px when he next winds up`, () => {
+      const { frames, post, lock0 } = release(hx, vw, 3);
+      const inView = (f: typeof frames[0]): boolean => Math.min(f.mag, post) - pad() >= f.l - 0.5 && Math.max(f.mag, post) + pad() <= f.l + vw + 0.5;
+      const first = frames.find(inView)!;
+      expect(first, 'she comes into view').toBeTruthy();
+      expect(first.t).toBeLessThanOrEqual(0.3 + 1e-9);
+      let run = 0, best = 0; for (const f of frames) { run = inView(f) ? run + STEP : 0; best = Math.max(best, run); }
+      expect(best).toBeGreaterThanOrEqual(0.35 - 1e-9);
+      expect(frames.find((f) => Math.abs(f.t - 0.6) < STEP / 2 && inView(f)), 'still in view at 0.6 s as she walks').toBeTruthy();
+      const out = frames.filter((f) => f.hero < f.l || f.hero > f.l + vw);
+      for (const f of out) expect(f.t).toBeLessThanOrEqual(0.9 + 1e-9);
+      const w = frames.find((f) => f.wind);
+      expect(w, 'he winds up again').toBeTruthy();
+      expect(w!.hero - w!.l).toBeGreaterThanOrEqual(24); expect(w!.l + vw - w!.hero).toBeGreaterThanOrEqual(24);
+      expect(runStats().maxLock).toBe(lock0);
+      process.stderr.write(`[143] view ${vw} hero ${hx}: she in view at ${first.t.toFixed(2)} s for ${best.toFixed(2)} s, hero off view ${(out.length * STEP).toFixed(2)} s, next wind-up at ${w!.t.toFixed(2)} s\n`);
+    });
+  }
+  for (const vw of [320, VW]) it(`${vw === VW ? 'desktop' : 'portrait'}: the hero near the 刑台 (640) stays in view all along`, () => {
+    const { frames } = release(640, vw, 1.5);
+    for (const f of frames) { expect(f.hero).toBeGreaterThanOrEqual(f.l); expect(f.hero).toBeLessThanOrEqual(f.l + vw); }
+  });
+  it('the signature wind-up nudge keeps its 60 px (view125), and the data has the M5.5 numbers', () => {
+    expect([W.D.view.camEdge, W.D.view.camFree, W.D.view.camFreeIn, W.D.view.camFreeOut]).toEqual([60, 0.65, 0.25, 0.25]);
+  });
+});
