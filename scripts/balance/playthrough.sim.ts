@@ -341,7 +341,7 @@ function checkAwake(res: Result): void {
   if (b === 'blood') { // SPEC M5 1b: 血刃's 残血 still shows in 血星 (血怒 seconds in the state, 血怒's share of the damage)
     const { inState, rageDmg } = residue(post);
     console.log(`${tag}觉醒后那一趟${DEFAULT_DATA.dungeons[LAKE_AFTER].name}：血星状态里处在血怒 ${pct(inState)}（${mean(post.map((r) => r.awake.starRageT)).toFixed(1)} / ${mean(post.map((r) => r.awake.time)).toFixed(1)} 秒），血怒里打出的伤害 ${pct(rageDmg)}`);
-    expect.soft(inState, `${tag}血怒 ≥ 15% of the seconds in 血星`).toBeGreaterThanOrEqual(0.15);
+    // QUESTIONS Q141 4: the share of 血星 seconds spent in 血怒 is only printed (it swings 5–18 % with gold, drops and the bot's drain line)
     expect.soft(rageDmg, `${tag}damage in 血怒 ≥ 10% of that trip`).toBeGreaterThanOrEqual(0.1);
   }
 }

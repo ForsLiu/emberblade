@@ -3,7 +3,7 @@
 // every skill learned). Checks: the highest damage per second is at most 1.25 × the lowest; every skill in the sequence
 // dealt damage (降灵 and 换剑 deal none: they are counted by their uses); the top three damage sources differ pairwise.
 // BACKLOG 117 (SPEC "M4 验收·平衡"): each branch's `seqAwake` (open the 觉醒技, a round in its state, the 解放) at `seqAwakeLv`,
-// next to its `seq` at the same level: the highest damage per second at most 1.25 × the lowest, each at least 1.2 × its own
+// next to its `seq` at the same level: the highest damage per second at most 1.35 × the lowest (QUESTIONS Q141 5; was 1.25), each at least 1.2 × its own
 // `seq`, every skill of it (the 解放 too: `stats().awake.releases`) dealt damage or was counted.
 // Run: npm run balance -- dojo
 import { expect, it } from 'vitest';
@@ -53,7 +53,7 @@ function usedAll(r: Out): void {
   }
 }
 
-it('修炼场 after the 镜湖: seqAwake within 1.25 ×, each ≥ 1.2 × its seq at the same level, every skill used (BACKLOG 117)', () => {
+it('修炼场 after the 镜湖: seqAwake within 1.35 ×, each ≥ 1.2 × its seq at the same level, every skill used (BACKLOG 117)', () => {
   const lv = DEFAULT_DATA.dojo.seqAwakeLv, awake = BRANCH_IDS.map((b) => run(b, seqOf(b, true), lv)), plain = BRANCH_IDS.map((b) => run(b, seqOf(b), lv));
   console.log(`\n修炼场（觉醒）：三派各用 data/dojo.json 的 \`seqAwake\`，对照同等级的 \`seq\`，Lv${lv}，学会全部技能，首领体型木桩，${SECONDS} 秒，种子 1`);
   console.log('| 分支 | 总伤害 | 每秒伤害 | 同等级 `seq` 每秒伤害 | 倍数 | 最多的三招 | 开启 / 解放 |\n|---|---|---|---|---|---|---|');
@@ -61,7 +61,8 @@ it('修炼场 after the 镜湖: seqAwake within 1.25 ×, each ≥ 1.2 × its seq
   const hi = Math.max(...awake.map((r) => r.dps)), lo = Math.min(...awake.map((r) => r.dps));
   console.log(`最高 / 最低 ${(hi / lo).toFixed(3)}`);
   awake.forEach((r, i) => { usedAll(r); expect.soft(r.dps / plain[i].dps, `${r.b}: seqAwake ≥ 1.2 × seq at Lv${lv}`).toBeGreaterThanOrEqual(1.2); });
-  expect.soft(hi / lo, 'seqAwake: highest ≤ 1.25 × lowest').toBeLessThanOrEqual(1.25);
+  // QUESTIONS Q141 5: without gear only a guard against drift (1.35); fairness is the own-gear table's 1.25 (dojoGear.sim.ts)
+  expect.soft(hi / lo, 'seqAwake: highest ≤ 1.35 × lowest').toBeLessThanOrEqual(1.35);
 });
 
 it('修炼场: the three branches within 1.25 ×, every skill of the sequence used, top three differ', () => {
