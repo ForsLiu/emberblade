@@ -72,12 +72,13 @@ it('farm: Lv40 trips on 冒险 and 王者 (SPEC M5 验收·平衡)', () => {
     worn[b + o] = dress(b, o);
     for (const k in inp.held) inp.held[k] = false;
     bot.guard = false;
-    const n0 = save.bag.length;
+    const n0 = save.bag.length, lv0 = save.lv, exp0 = save.exp; // BACKLOG 146 (playtest): every trip at the save's level (Lv40), no climbing to 50
     for (const d of DUNGEONS) for (const diff of DIFFS) {
       const c: Cell = { b, o, d, diff, rows: [] };
       for (let t = 0; t < TRIPS; t++) {
         c.rows.push(play(t + 1, d, 80 + DIFFS.indexOf(diff), { diff, regear: false }));
         save.bag.length = n0; // nothing picked up is kept (the worn pieces sit below n0)
+        Object.assign(save, { lv: lv0, exp: exp0 });
       }
       cells.push(c);
     }

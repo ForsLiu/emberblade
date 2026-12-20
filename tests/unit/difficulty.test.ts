@@ -102,7 +102,7 @@ describe('monsters and bosses on each difficulty', () => {
       }
     }
     const B = W.D.bosses[W.D.dungeons[2].boss], k = spawn('king', 'boss');
-    expect([k.lv, k.maxHp]).toEqual([B.lv + 4, Math.round(B.hp * 2.6)]); // bosses.json's HP, × hp (Q151: 2.2 → 2.6)
+    expect([k.lv, k.maxHp]).toEqual([B.lv + 4, Math.round(B.hp * 2.4)]); // bosses.json's HP, × hp (Q151: 2.2 → 2.4)
   });
 
   it('王者: the gap between moves × 0.75 (Q151: 0.85 → 0.75) (冒险 and 普通 unchanged); props and the training post never change', () => {
