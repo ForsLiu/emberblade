@@ -131,7 +131,8 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'saint'
     expect(sm.slowmo.n, 'a 史诗 landed and slowed the game, once').toBe(slow0 + 1);
     expect(sm.slowmo.scale).toBe(0.2); // M5.5 (BACKLOG 142): 0.3 → 0.2
     expect(sm.pillars.some((p: { tier: number }) => p.tier === 4), 'its gold pillar stands').toBe(true);
-    expect(sm.epicShow, 'the ring spreads, the words step back (BACKLOG 142)').toEqual({ rings: 1, yieldA: 0.3 });
+    expect(sm.epicShow.rings, 'the ring spreads (one per 史诗 landed: the 王者 boss can drop two) (BACKLOG 142)').toBeGreaterThanOrEqual(1);
+    expect(sm.epicShow.yieldA, 'the words step back').toBe(0.3);
     expect(sm.guard.flash, 'the whole screen flashes').toBeGreaterThan(0);
     await page.screenshot({ path: `${SHOTS}/${tag}_142_landing.png` });
     // leg 4 (BACKLOG 140): in the slow-down real arrow keys still walk the hero, and the longest lock does not grow
@@ -140,7 +141,7 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'saint'
       const G = window.__game, w = window as unknown as { __slowWalk: number; __slowFree: number }, x0 = G.hero.x as number; G.auto(false); w.__slowWalk = 0; w.__slowFree = 0;
       const look = () => {
         const s = G.state(), on = s.slowmo.left > 0 && !G.game.frozen;
-        if (on && !G.hero.move && G.hero.z <= 0) w.__slowFree++; // frames the hero stood free (a move it was in when the 史诗 landed has to end first)
+        if (on && ['idle', 'walk', 'run'].includes(G.hero.state) && G.hero.z <= 0 && !G.game.absorb?.on) w.__slowFree++; // frames the hero stood free to walk (a move, guard or the star core's absorb it was in when the 史诗 landed has to end first)
         if (on && Math.abs(G.hero.x - x0) > 1) w.__slowWalk = Math.abs(G.hero.x - x0);
         if (s.slowmo.left > 0 || G.game.frozen) requestAnimationFrame(look);
       };
@@ -151,7 +152,7 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'saint'
     // BACKLOG 142: the landing ring half spread (frozen there for the shot, then on)
     await page.evaluate(() => { window.__game.holdRing(0.5); window.__game.game.frozen = false; });
     await expect.poll(() => page.evaluate(() => window.__game.game.frozen as boolean), { timeout: 5000, intervals: [20] }).toBe(true);
-    expect((await st(page)).epicShow.rings, 'the ring is still spreading').toBe(1);
+    expect((await st(page)).epicShow.rings, 'the ring is still spreading').toBeGreaterThanOrEqual(1);
     await page.screenshot({ path: `${SHOTS}/${tag}_142_ring.png` });
     await page.evaluate(() => { window.__game.game.frozen = false; });
     await expect.poll(async () => (await st(page)).slowmo.left, { timeout: 5000, intervals: [20] }).toBe(0);
@@ -244,7 +245,23 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'saint'
     await page.evaluate(() => { window.__game.game.god = true; window.__game.auto(true, { style: 'fast' }); });
     await expect.poll(async () => (await st(page)).mode, { timeout: 780_000, intervals: [500] }).toBe('result');
     await page.evaluate(() => { window.__game.auto(false); window.__game.game.god = false; });
-    const gear = await page.evaluate(() => window.__game.stats().gear) as Record<string, { n: number }>;
+    let gear = await page.evaluate(() => window.__game.stats().gear) as Record<string, { n: number }>;
+    // Until BACKLOG 145 (饿狼 grabs the boss as two): the auto-fighter often finds no two enemies in reach for 饿狼 in a whole
+    // 王者 星阶, so when the 保底 gave 饿狼 and it did not go off, play the run once more with the real buttons (QUESTIONS Q145).
+    if (epic.name === '饿狼' && !(gear[epic.name]?.n)) {
+      test.info().annotations.push({ type: 'hungry-wolf', description: `饿狼 did not go off in one run (${JSON.stringify(gear)}): once more` });
+      await press(page, '#rNext', mobile);
+      await expect(page.locator('#ovTown')).toHaveClass(/show/);
+      await press(page, '#ovTown button[data-act="depart"]', mobile);
+      await press(page, '#dgTabs button[data-diff="king"]', mobile);
+      await press(page, `#dgList button[data-dg="${STAIRS}"]`, mobile);
+      await expect.poll(async () => (await st(page)).mode).toBe('play');
+      await page.evaluate(() => { window.__game.game.god = true; window.__game.auto(true, { style: 'fast' }); });
+      await expect.poll(async () => (await st(page)).mode, { timeout: 780_000, intervals: [500] }).toBe('result');
+      await page.evaluate(() => { window.__game.auto(false); window.__game.game.god = false; });
+      const more = await page.evaluate(() => window.__game.stats().gear) as Record<string, { n: number }>;
+      for (const k of new Set([...Object.keys(gear), ...Object.keys(more)])) gear = { ...gear, [k]: { n: (gear[k]?.n ?? 0) + (more[k]?.n ?? 0) } }; // both runs together
+    }
     for (const k of [epic.name, `${sets.armor.name}（5 件）`, `${sets.acc.name}（3 件）`]) expect(gear[k]?.n ?? 0, `${k} went off (${JSON.stringify(gear)})`).toBeGreaterThanOrEqual(1);
     await checkPityLine(page);
     await page.screenshot({ path: `${SHOTS}/${tag}_140_result.png` });
