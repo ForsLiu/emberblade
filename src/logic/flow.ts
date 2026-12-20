@@ -1,6 +1,6 @@
 // Run flow: rooms and waves, room clear and the door to the next room, result and game over, the per-step update, the title demo and the fixed-step tick.
 import { resetThunderFlaw } from './thunderFlaw';
-import { cam, camStep, followAim, resetCam } from './camera';
+import { cam, camStep, followAim, lookingFree, resetCam } from './camera';
 import { swapReal, swapScale } from './swap';
 import { guardReal, guardScale } from './guard';
 import { resetBlood } from './blood';
@@ -239,7 +239,10 @@ export function update(dt: number): void {
   if (game.focus && game.focus.remove) game.focus = null;
   updateAbsorb(dt, (x, y) => makeMon('dummy', x, y)); trackLock(heroLocked(), dt); updateBubbles(dt);
   camStep(dt); // a boss's signature wind-up, 玛格 let go (SPEC M5 1d): the camera moves over
-  const look = gateLook() ?? lookAt(dt), target = clamp(look !== null ? look - VW * 0.3 : followAim(hero) + cam.shift, 0, ROOM.w - VW); game.camX += (target - game.camX) * Math.min(1, dt * 5);
+  // the nudge is measured from the view as it follows the hero within the room's ends; looking at 玛格 let go the view is
+  // drawn right where the nudge is, no easing on top (SPEC M5.5 1c, Q145)
+  const look = gateLook() ?? lookAt(dt), target = clamp(look !== null ? look - VW * 0.3 : clamp(followAim(hero), 0, ROOM.w - VW) + cam.shift, 0, ROOM.w - VW);
+  game.camX = look === null && lookingFree() ? target : game.camX + (target - game.camX) * Math.min(1, dt * 5);
   if (!game.cleared && !hero.dead && !W.ents.some((e) => !e.dead && !inert(e.kind)) && !afterScene()) { game.waveDelay += dt; if (game.waveDelay > 1.1) { game.waveDelay = 0; nextWave(); } }
   if (staffDone()) endChapter2();
   if (game.doorOpen && hero.x > ROOM.w - 62 && !hero.dead && !game.absorb && !passWait()) { if (lastRoom()) { collectLeftovers(); showResult(); } else enterRoom(game.room + 1); }

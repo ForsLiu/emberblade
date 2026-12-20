@@ -1,5 +1,5 @@
 // Draws one frame: backdrop, shadows, depth-sorted actors / items / projectiles, particles, then the HUD on top.
-import { cam as camNudge } from '../logic/camera';
+import { baseLeft, cam as camNudge } from '../logic/camera';
 import { LAMP_ORANGE, TIER_COL, VW, VH, noData } from '../logic/consts';
 import { drawWarnings } from './warnings';
 import { drawFog } from './hawk';
@@ -203,7 +203,7 @@ export function render(): void {
   if (game.flashT > 0) { g.fillStyle = 'rgba(255,236,214,' + Math.min(0.75, game.flashT * 1.5) + ')'; g.fillRect(0, 0, VW, VH); }
   // a narrow (portrait) view crops the buffer around the hero; the HUD strip above the world stays dark
   const look = gateLook(); // the gate scene: a speaking townsperson stays in a narrow (portrait) view too (playtest 37)
-  followView(look !== null ? look - cam : hero ? hero.x - cam + camNudge.shift : null); // a boss's signature wind-up, 玛格 let go (SPEC M5 1d)
+  followView(look !== null ? look - cam : hero ? baseLeft() + camNudge.shift + view.w / 2 - cam : null); // the view the nudge aims at (logic/camera.ts): a boss's signature wind-up, 玛格 let go (SPEC M5 1d, M5.5 1c)
   drawGuardSlow(view.x0, view.w); // 完美格挡 (BACKLOG 112): the edges darken while the game is slowed
   drawRageVignette(view.x0, view.w); // 血怒 (BACKLOG 46): the rim of what is on screen, also in a cropped portrait view
   const top = Math.round(view.top * cv.width / view.w);

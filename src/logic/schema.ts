@@ -191,16 +191,17 @@ const GrowthData = z.object({ maxLv: z.number().int().min(1),
 /** Unknown extra keys are allowed (and kept), like before. */
 /**
  * data/view.json (SPEC M5 1d, docs/ART.md 界面·镜头、虚拟摇杆、技能卡): the camera keeps the hero `camEdge` px inside the
- * view (and the boss's body with `camPad` px either side, for the weapon and shield drawn past it), moves over in `camIn` s and back in `camOut` s, looks at the 刑台 `camFree` s when 玛格 is let go; the joystick
+ * view (and the boss's body with `camPad` px either side, for the weapon and shield drawn past it), moves over in `camIn` s and back in `camOut` s, looks at 玛格 let go on the 刑台 (moving over in `camFreeIn` s, until `camFree` s after, back in `camFreeOut` s, SPEC M5.5 1c); the joystick
  * drops to `padFade` opacity over a boss, elite or warning and comes back in `padBack` s; a skill card fades in over `cardIn` s of real time;
  * a many-hit source's hits on one enemy within `mergeGap` s show as one number (BACKLOG 126, docs/ART.md 合并的数字).
  */
-const ViewData = z.object({ camEdge: num.min(0), camPad: num.min(0), camIn: num.positive(), camOut: num.positive(), camFree: num.min(0), padFade: prob, padBack: num.positive(), cardIn: num.positive(), mergeGap: num.positive(),
+const ViewData = z.object({ camEdge: num.min(0), camPad: num.min(0), camIn: num.positive(), camOut: num.positive(), camFree: num.min(0), camFreeIn: num.positive(), camFreeOut: num.positive(), padFade: prob, padBack: num.positive(), cardIn: num.positive(), mergeGap: num.positive(),
   slowEpic: z.object({ scale: num.positive().max(1), time: num.positive() }).strict(), // a 史诗 landing (SPEC M5 5.): the game at `scale` for `time` s of real time
   // BACKLOG 141 (SPEC M5.5 1a): a set's or 史诗's name tag at most once per `gap` s a source, fading over `life` s, at
   // most `max` up at once; a cell lights `chipFlash` s when its effect goes off (at most once per `chipGap` s); under `narrow` px of view width the cells drop their names
   fxTag: z.object({ gap: num.positive(), life: num.positive(), max: z.number().int().min(1) }).strict(), chipFlash: num.positive(), chipGap: num.min(0), narrow: num.positive(),
-  goldDots: z.array(z.string()) }); // sets whose empty dots are a dark gold ring (灰烬, docs/ART.md)
+  goldDots: z.array(z.string()), // sets whose empty dots are a dark gold ring (灰烬, docs/ART.md)
+  bannerY: prob }); // BACKLOG 143 (SPEC M5.5 1c): the banners' middle line, as a share of the scene's height from its top
 
 /**
  * data/difficulty.json (SPEC M5 2., docs/CLASS.md 难度): per difficulty its tab name, the monsters' and bosses' level

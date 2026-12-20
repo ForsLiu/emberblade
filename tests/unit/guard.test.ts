@@ -160,11 +160,18 @@ describe('格挡 (BACKLOG 112)', () => {
     expect(lines).toContain('完美格挡时，时间慢下来一瞬。');
     expect(lines).toContain('按住时，正面挨打只掉 20% 的血。');
     expect(lines).toContain('背后挨打照常。');
+    expect(lines).toContain('举着时能直接翻滚、后跳、出招。'); // BACKLOG 143: shown while `breakBy` lists any way out
     // the cooldown it writes is the one letting go starts (the same function)
     const h = hero(); guardTo(0.3); inp.held.guard = false; tick(STEP);
     expect(h.cds.guard).toBeCloseTo(info.cd, 9);
     expect(lines).toContain(`松开以后 ${info.cd} 秒才能再挡。`); expect(info.cd).toBe(0.8);
     expect(lines).toContain('无敌：0–0.2 秒');
+  });
+
+  it('skill info (BACKLOG 143): the line about breaking out shows while `breakBy` lists a way out, from the same data', () => {
+    expect(skillInfo('guard')!.lines.map((l) => l.text)).toContain('举着时能直接翻滚、后跳、出招。');
+    W.D.skills.guard.guard!.breakBy = [];
+    expect(skillInfo('guard')!.lines.map((l) => l.text)).not.toContain('举着时能直接翻滚、后跳、出招。');
   });
 
   it('the walking bot guards a close attack about to land (chance 1 here), and lets go after it', () => {

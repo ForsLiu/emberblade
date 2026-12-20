@@ -7,6 +7,8 @@ import { clamp } from '../logic/util';
 import { curBubble } from '../logic/bubbles';
 import { cx, S, view } from './screen';
 import { drawMasterMini } from './train';
+import { hudInfo } from './hud';
+import { bannerBox, dodgeDown } from '../logic/hudDodge';
 import type { Actor } from '../logic/types';
 
 const FONT = '"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif';
@@ -44,8 +46,9 @@ function drawBox(key: string, who: string, text: string, ax: number, ay: number,
   const lines = wrap(text, Math.min(view.w - 16, 200) * S - PAD * 2 * S);
   const lh = size * 1.35, tw = Math.max(...lines.map((l) => cx.measureText(l).width)) / S;
   const w = tw + PAD * 2, h = lines.length * lh + PAD * 2;
-  const aside = ARROW + GAP + PIC + GAP + 2, y = clamp(ay - TAIL - h, view.top + 2, view.top + VH - h - 2);
+  const aside = ARROW + GAP + PIC + GAP + 2, y0 = clamp(ay - TAIL - h, view.top + 2, view.top + VH - h - 2);
   const x = side < 0 ? 2 + aside : side > 0 ? view.w - 2 - aside - w : clamp(ax - w / 2, 3, view.w - 3 - w);
+  const y = dodgeDown({ x: x - 1, y: y0 - 1, w: w + 2, h: h + 2 }, [hudInfo.combo, game.banner ? bannerBox(view.w, view.top) : null], view.top + VH - 1) + 1; // off the combo count and the banner (BACKLOG 143)
   const border = who === 'hero' ? STAR_GOLD : DARK_GOLD;
   cx.globalAlpha = a;
   const tx = clamp(ax, x + 5, x + w - 5), ty = y + h, tipY = Math.max(ty + 1, Math.min(ay, ty + TAIL));
