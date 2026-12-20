@@ -1504,6 +1504,12 @@
 - 玩家能看到的变化：没有。
 - 遗留问题 / 下一步：M5 自动验收只剩 playtester 的里程碑报告，下一步做 M5 → M5.5 的里程碑切换。
 
+## 2026-12-20 · 反馈：不等项目主人（feedback/2026-12-20-no-waiting.md）
+- 做了什么：照反馈在 `DECISIONS.md` 末尾加“不等人”一行；反馈文件移到 `feedback/done/`。`CLAUDE.md` 和 designer 的说明项目主人已改好，没动。不加 BACKLOG 项。
+- 怎么验证的：只改文档；`npm run check` 通过。
+- 玩家能看到的变化：没有。
+- 遗留问题 / 下一步：Q141 的 PR（#151）已合并，接着做 M5 → M5.5 里程碑切换。
+
 ## 2026-12-20 · M5 → M5.5 里程碑切换：M5 试玩报告和 M5.5 计划
 - 做了什么：playtester 写 M5 里程碑报告 `reports/M5-装备改变玩法.md`（三种屏幕各一派，从 `ch2end.json` 打冒险、王者星阶、保底、穿装备、糖摊、铁匠铺，截图 `test-results/M5_*.png`）；SPEC M5 自动验收最后一条勾上。designer 规划 M5.5“刷图模式：百星井（巡井、捞星、探底）”：SPEC 追加一节，BACKLOG 141–159，DECISIONS 记取舍，WORLD、STORY（“M5.5 用的文案”）、ART、CLASS、GROWTH 补设定，CLAUDE.md“当前阶段”改成 M5.5；默认做法写进 Q143。
 - 怎么验证的：只改文档；`npm run check` 通过。
