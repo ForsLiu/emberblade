@@ -190,7 +190,7 @@ describe('wind-ups on every difficulty (BACKLOG 127, SPEC M5 2.: 前摇一律不
     const deep = wellLevel('abyss', 200, 50, DEFAULT_DATA), king0 = { ...W.D.difficulty.king };
     const realHp: Record<string, number> = {}; // a real boss (the M1 fixture has no level, so no multiplier touches it)
     expect(deep.diff).toBe('king'); expect(deep.hp).toBeGreaterThan(king0.hp * 10);
-    for (const pass of [...DIFF_IDS, 'well'] as const) {
+    try { for (const pass of [...DIFF_IDS, 'well'] as const) {
       const d = pass === 'well' ? 'king' : pass;
       W.D.difficulty.king = pass === 'well' ? { ...king0, hp: deep.hp, atk: deep.atk, cd: deep.cd } : { ...king0 };
       resetRun(); game.diff = d; realHp[pass] = makeMon('boss', 100, 222, 'selene').maxHp;
@@ -211,7 +211,7 @@ describe('wind-ups on every difficulty (BACKLOG 127, SPEC M5 2.: 前摇一律不
       }
       expect(W.D.monsters).toEqual(withM1().monsters); expect(W.D.bosses).toEqual(withM1().bosses);
     }
-    W.D.difficulty.king = king0;
+    } finally { W.D.difficulty.king = king0; }
     expect(realHp.well, 'the deepest floor\'s numbers were on').toBeGreaterThan(realHp.king * 10);
     // every floor down to the deepest plays one of the three difficulties' gaps between moves (HP and attack grow, nothing else)
     for (const mode of WELL_MODES) for (let dd = 1; dd <= 200; dd++) {
