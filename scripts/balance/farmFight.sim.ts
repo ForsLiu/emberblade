@@ -5,9 +5,11 @@
 // FARM_TRIPS times each (default 20, fixed seeds). Nothing it picks up is worn: the bag goes back after every trip; the
 // 保底 count carries on from trip to trip (save.pity, per 难度).
 // BACKLOG 144 (Q147): 王者 星阶, 血誓部 5 件 ≥ 2.0 and 狼牙 3 件 ≥ 1.5 a minute, 剑术院 5 件's cut back ≥ half the 拔刀术 casts.
-// BACKLOG 146 (SPEC M5.5 2.): two outfits, 满装 (as above) and 稀有 (ch2end.json as it is), and 格挡 like a person (`dojo.json`
-// `farm.guard`). 挨打 (stats().hurt ÷ max HP) and 最低血线 (stats().lowHp, a fall 0) per trip: 满装冒险 mean 挨打 ≥ 40%, 满装王者
-// ≥ 80% with a quarter of the trips' 最低血线 ≤ 35%; falls 稀有王者 ≤ 1.0, 稀有冒险 ≤ 0.5. 血刃's 血怒 seconds in 血星 printed only.
+// BACKLOG 146 (SPEC M5.5 2., Q151): two outfits, 满装 (as above) and 稀有 (ch2end.json as it is), and 格挡 like a person
+// (`dojo.json` `farm.guard`). 挨打 = stats().hurt ÷ max HP per trip; each 难度's floor is measured on the outfit that comes to farm
+// it, per branch over both dungeons and over the three: 稀有冒险 ≥ 0.30 each and ≥ 0.40 on average, 满装王者 ≥ 0.25 each and ≥ 0.45.
+// 稀有王者 only has to stay sane: its 单次通关 ≤ 300 s and ≤ 3 falls a trip (not cleared and the time with falls printed only).
+// 最低血线 (stats().lowHp, a fall 0) printed only; so are 血刃's 血怒 seconds in 血星.
 // Checks: 王者 ≤ 300 s per trip on average (falls included), 冒险 ≤ 240 s, falls ≤ 1.0 per trip on average. Recorded:
 // 史诗 and 神器 per trip, how often the 保底 gave the 史诗. Prints the table for reports/15-balance.md "M5（整章和刷图）".
 import { expect, it } from 'vitest';
@@ -23,7 +25,6 @@ import { inp } from '../../src/logic/input';
 import { play, type Row } from './playthrough';
 
 const TRIPS = Number(process.env.FARM_TRIPS || 20);
-if (process.env.DIFF_PATCH) for (const [k, v] of Object.entries(JSON.parse(process.env.DIFF_PATCH) as Record<string, object>)) Object.assign((DEFAULT_DATA.difficulty as Record<string, object>)[k], v); // TEMP exploration
 const FIXTURE = JSON.parse(fs.readFileSync('tests/fixtures/ch2end.json', 'utf8')) as Record<string, unknown>;
 const EQ = DEFAULT_DATA.equipment as Equip[];
 const DUNGEONS = ['星阶', '观星台'].map((n) => DEFAULT_DATA.dungeons.findIndex((d) => d.name === n));
@@ -35,9 +36,13 @@ const MAX_FALLS = 1;
 type Outfit = 'full' | 'rare';
 const OUTFITS: Outfit[] = ['full', 'rare'];
 const OUT_NAME: Record<Outfit, string> = { full: '满装', rare: '稀有' };
-const FALLS: Record<Outfit, Partial<Record<DiffId, number>>> = { full: { adventure: MAX_FALLS, king: MAX_FALLS }, rare: { adventure: 0.5, king: 1 } };
-const HURT_MIN: Partial<Record<DiffId, number>> = { adventure: 0.4, king: 0.8 };
-const LOW = { line: 0.35, share: 0.25 };
+const FALLS: Record<Outfit, Partial<Record<DiffId, number>>> = { full: { adventure: MAX_FALLS, king: MAX_FALLS }, rare: { adventure: 0.5, king: 3 } };
+/** Q151: the floor of 挨打 per 难度, on the outfit that comes to farm it: per branch (both dungeons' trips) and the three branches' mean. */
+const HURT_MIN: Partial<Record<DiffId, { o: Outfit; each: number; mean: number }>> = { adventure: { o: 'rare', each: 0.3, mean: 0.4 }, king: { o: 'full', each: 0.25, mean: 0.45 } };
+/** 最低血线: printed only (the trips at or below this line). */
+const LOW_LINE = 0.35;
+/** 稀有王者 (Q151): only these are checked: the mean seconds of the cleared runs and the falls. */
+const sane = (o: Outfit, diff: DiffId): boolean => o === 'rare' && diff === 'king';
 /** BACKLOG 144 (Q147): per minute of the trips, 王者 星阶 in full gear; 'half' = at least half the 拔刀术 casts. */
 const FX_MIN: Record<BranchId, Record<string, number | 'half'>> = { blood: { '血誓部（5 件）': 2.0, '狼牙（3 件）': 1.5 }, rune: {}, saint: { '剑术院（5 件）': 'half' } };
 const BR: Record<BranchId, string> = { blood: '血刃', rune: '灵阵师', saint: '剑圣' };
@@ -86,14 +91,21 @@ it('farm: Lv40 trips on 冒险 and 王者 (SPEC M5 验收·平衡)', () => {
   for (const c of cells) {
     const name = DEFAULT_DATA.dungeons[c.d].name, dn = DEFAULT_DATA.difficulty[c.diff].name, r = c.rows, won = r.filter((x) => x.ok);
     const time = mean(r.map((x) => x.time)), falls = mean(r.map((x) => x.falls)), epics = mean(r.map((x) => x.loot.epics)), pity = r.filter((x) => x.loot.pity > 0).length;
-    const hurt = mean(r.map((x) => x.dmgTaken / x.maxHp)), low = mean(r.map((x) => x.lowHp)), lowN = r.filter((x) => x.lowHp <= LOW.line).length;
+    const hurt = mean(r.map((x) => x.dmgTaken / x.maxHp)), low = mean(r.map((x) => x.lowHp)), lowN = r.filter((x) => x.lowHp <= LOW_LINE).length;
     console.log(`| ${BR[c.b]} | ${OUT_NAME[c.o]} | ${name} | ${dn} | ${time.toFixed(1)} | ${mean(won.map((x) => x.clearTime)).toFixed(1)} | ${falls.toFixed(2)} | ${r.length - won.length} | ${pct(hurt)} | ${pct(low)} | ${lowN} / ${r.length} | ${epics.toFixed(2)} | ${mean(r.map((x) => x.loot.pity)).toFixed(2)} | ${mean(r.map((x) => x.loot.artifacts)).toFixed(2)} | ${pity} / ${r.length} |`);
     const tag = `${BR[c.b]} ${OUT_NAME[c.o]} ${name} ${dn}`;
-    if (won.length !== r.length) bad.push(`${tag}: ${r.length - won.length} 趟没打通`);
-    if (time > MAX_TIME[c.diff]!) bad.push(`${tag}: 每趟 ${time.toFixed(1)} 秒 > ${MAX_TIME[c.diff]}`);
+    const clear = mean(won.map((x) => x.clearTime));
+    if (won.length !== r.length && !sane(c.o, c.diff)) bad.push(`${tag}: ${r.length - won.length} 趟没打通`);
+    if (sane(c.o, c.diff) ? !(clear <= MAX_TIME[c.diff]!) : time > MAX_TIME[c.diff]!) bad.push(`${tag}: ${sane(c.o, c.diff) ? `单次通关 ${clear.toFixed(1)}` : `每趟 ${time.toFixed(1)}`} 秒 > ${MAX_TIME[c.diff]}`);
     if (falls > FALLS[c.o][c.diff]!) bad.push(`${tag}: 陨落 ${falls.toFixed(2)} > ${FALLS[c.o][c.diff]}`);
-    if (c.o === 'full' && hurt < HURT_MIN[c.diff]!) bad.push(`${tag}: 挨打 ${pct(hurt)} < ${pct(HURT_MIN[c.diff]!)}`);
-    if (c.o === 'full' && c.diff === 'king' && lowN < r.length * LOW.share) bad.push(`${tag}: 最低血线 ≤ ${pct(LOW.line)} 的只有 ${lowN} / ${r.length} 趟`);
+  }
+  // Q151: 挨打 per branch over both dungeons, and the three branches' mean, on the outfit each 难度 is measured with
+  console.log('\n挨打 / 最大生命（每派两座合起来；冒险量稀有、王者量满装）\n| 难度 | 装备 | 血刃 | 灵阵师 | 剑圣 | 三派平均 | 门槛（每派 / 平均） |\n|---|---|---|---|---|---|---|');
+  for (const diff of DIFFS) {
+    const H = HURT_MIN[diff]!, per = BRANCH_IDS.map((b) => mean(cells.filter((c) => c.b === b && c.o === H.o && c.diff === diff).flatMap((c) => c.rows.map((x) => x.dmgTaken / x.maxHp)))), avg = mean(per);
+    console.log(`| ${DEFAULT_DATA.difficulty[diff].name} | ${OUT_NAME[H.o]} | ${per.map(pct).join(' | ')} | ${pct(avg)} | ${pct(H.each)} / ${pct(H.mean)} |`);
+    BRANCH_IDS.forEach((b, i) => { if (per[i] < H.each) bad.push(`${BR[b]} ${OUT_NAME[H.o]}${DEFAULT_DATA.difficulty[diff].name}: 挨打 ${(per[i] * 100).toFixed(1)}% < ${pct(H.each)}`); });
+    if (avg < H.mean) bad.push(`${OUT_NAME[H.o]}${DEFAULT_DATA.difficulty[diff].name}: 三派平均挨打 ${(avg * 100).toFixed(1)}% < ${pct(H.mean)}`);
   }
   // Q141 4.: 血刃's 血怒 seconds in 血星, the playthrough's way (awake.starRageT ÷ awake.time), printed only
   console.log('\n血刃：血星状态里处在血怒（只打印，和 playthrough 同一个口径）\n| 装备 | 地下城 | 难度 | 血怒(秒) / 血星(秒) | 占比 |\n|---|---|---|---|---|');

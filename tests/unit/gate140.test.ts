@@ -4,7 +4,7 @@
 // - 套装总表 test points: 巡夜者 3 件's wave range (0.97 / 1.03 of 255, and of 170 with 2 件), 灰烬 3 件's box edges, 晨曦 3 件's
 //   reach; 血誓部 3 件's layers in frenzyBuff().n (what state().buffs.frenzy.n reads).
 // - 史诗 not worn: no 剑匣 sword after 换剑; without 千刃 光剑's 拔刀术 beam and the sheath's slash go out one each.
-// - 难度: 王者's gap between moves × 0.85 for a boss and an elite in play; no story line on a 冒险 / 王者 replay.
+// - 难度: 王者's gap between moves × `king.cd` (0.75, Q151) for a boss and an elite in play; no story line on a 冒险 / 王者 replay.
 // - 修炼场: all 53 M5 pieces can be put on through the 修炼场's gear setter and take effect; follow-up damage gets a row under
 //   its own name in dojoStats().moves.
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
@@ -282,7 +282,7 @@ function onRun(i: number, d: DiffId, cleared = DEFAULT_DATA.dungeons.length): vo
   fixSeed(140); resetRun(); game.dungeon = i; game.diff = d;
 }
 
-describe('难度: 王者\'s gap between moves × 0.85 for a boss and an elite, in play', () => {
+describe('难度: 王者\'s gap between moves × king.cd for a boss and an elite, in play', () => {
   beforeEach(() => overrideRandom(() => 0.5));
   /** Runs `e` from its wind-up on move `mv` until it is idle again, and returns the cooldown it set there. */
   function gapAfter(e: Mon, mv: string): number {
@@ -290,7 +290,7 @@ describe('难度: 王者\'s gap between moves × 0.85 for a boss and an elite, i
     for (let i = 0; i < 600; i++) { tick(STEP); if (e.state === 'idle') return e.cd; }
     throw new Error('never idle again');
   }
-  it('a boss (老霍克\'s 横扫) and an elite (石像傀儡\'s 砸地): 冒险 as 普通, 王者 × 0.85', () => {
+  it('a boss (老霍克\'s 横扫) and an elite (石像傀儡\'s 砸地): 冒险 as 普通, 王者 × king.cd', () => {
     const gaps: Record<string, number[]> = { boss: [], elite: [] };
     for (const d of ['normal', 'adventure', 'king'] as const) {
       onRun(2, d); game.wave = 99; const h = hero(); h.x = 150; h.y = 222;
@@ -306,7 +306,7 @@ describe('难度: 王者\'s gap between moves × 0.85 for a boss and an elite, i
       expect(gaps[k][1], k).toBeCloseTo(gaps[k][0], 9);
       expect(gaps[k][2], k).toBeCloseTo(gaps[k][0] * W.D.difficulty.king.cd, 9);
     }
-    expect(W.D.difficulty.king.cd).toBe(0.85);
+    expect(W.D.difficulty.king.cd).toBe(0.75); // Q151: 0.85 → 0.75
   });
 });
 

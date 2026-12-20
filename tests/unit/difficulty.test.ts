@@ -1,6 +1,6 @@
 // BACKLOG 127 (SPEC M5 2., docs/CLASS.md 难度): 普通, 冒险 and 王者. 冒险 opens on a dungeon once it is first-cleared, 王者
 // once it is cleared on 冒险, each dungeon on its own; the select screen's notes (先用普通打通。 / 先用冒险打通。 before any
-// other); monsters and bosses: level +, HP and attack ×, 王者's gap between moves × 0.85, wind-ups, warnings, hit boxes
+// other); monsters and bosses: level +, HP and attack ×, 王者's gap between moves × 0.75 (Q151; was 0.85), wind-ups, warnings, hit boxes
 // and armor unchanged; gold ×; first-clear EXP and the story only on the (普通) first clear; 玛格 can still be freed on a
 // 冒险 replay; M4 saves load as 普通 with nothing cleared on 冒险; the enhance price × (1 + lvCost × the weapon's level).
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
@@ -102,15 +102,15 @@ describe('monsters and bosses on each difficulty', () => {
       }
     }
     const B = W.D.bosses[W.D.dungeons[2].boss], k = spawn('king', 'boss');
-    expect([k.lv, k.maxHp]).toEqual([B.lv + 4, Math.round(B.hp * 2.2)]); // bosses.json's HP, × hp
+    expect([k.lv, k.maxHp]).toEqual([B.lv + 4, Math.round(B.hp * 2.6)]); // bosses.json's HP, × hp (Q151: 2.2 → 2.6)
   });
 
-  it('王者: the gap between moves × 0.85 (冒险 and 普通 unchanged); props and the training post never change', () => {
+  it('王者: the gap between moves × 0.75 (Q151: 0.85 → 0.75) (冒险 and 普通 unchanged); props and the training post never change', () => {
     overrideRandom(() => 0.5);
     const A = W.D.monsters.slime.attacks.bite, mid = (A.cd![0] + A.cd![1]) / 2;
     onRun(2, 'normal'); expect(cdOf(A)).toBeCloseTo(mid, 9);
     onRun(2, 'adventure'); expect(cdOf(A)).toBeCloseTo(mid, 9);
-    onRun(2, 'king'); expect(cdOf(A)).toBeCloseTo(mid * 0.85, 9);
+    onRun(2, 'king'); expect(cdOf(A)).toBeCloseTo(mid * 0.75, 9);
     const p = makeMon('prop', 300, 222), dm = makeMon('dummy', 300, 222);
     expect([p.lv, dm.lv]).toEqual([0, 0]);
   });

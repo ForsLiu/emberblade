@@ -1,5 +1,5 @@
 {
   "normal": { "name": "普通", "lv": 0, "hp": 1, "atk": 1, "cd": 1, "gold": 1, "tierUp": 0, "pity": 5 },
-  "adventure": { "name": "冒险", "lv": 2, "hp": 1.5, "atk": 1.25, "cd": 1, "gold": 1.5, "tierUp": 0.1, "pity": 4, "need": "normal" },
-  "king": { "name": "王者", "lv": 4, "hp": 2.2, "atk": 1.5, "cd": 0.85, "gold": 2, "tierUp": 0.25, "pity": 3, "need": "adventure" }
+  "adventure": { "name": "冒险", "lv": 2, "hp": 1.8, "atk": 1.6, "cd": 1, "gold": 1.5, "tierUp": 0.1, "pity": 4, "need": "normal" },
+  "king": { "name": "王者", "lv": 4, "hp": 2.6, "atk": 3.2, "cd": 0.75, "gold": 2, "tierUp": 0.25, "pity": 3, "need": "adventure" }
 }
