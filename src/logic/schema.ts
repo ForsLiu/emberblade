@@ -58,7 +58,9 @@ const DojoData = z.object({ start: num, maxPosts: z.number().int().min(1), gap: 
   // each 史诗 runs (a 通用 one on every branch, a branch's own on that branch); `buffSets`: 5 件 sets whose
   // skill's own hits do not change (血誓部: 暴走 lowers the tied enemies' defense), left out of the per-cast check
   seqDraw: Seqs, seqBreak: Seqs, seqCrowd: Seqs,
-  gear: z.object({ lv: z.number().int().min(1), plus: z.number().int().min(0), seconds: num.positive(), crowd: z.number().int().min(2), buffSets: z.array(z.string()), epics: z.record(z.string(), z.enum(['seq', 'seqAwake', 'seqDraw', 'seqBreak', 'seqCrowd'])) }) });
+  gear: z.object({ lv: z.number().int().min(1), plus: z.number().int().min(0), seconds: num.positive(), crowd: z.number().int().min(2), buffSets: z.array(z.string()), epics: z.record(z.string(), z.enum(['seq', 'seqAwake', 'seqDraw', 'seqBreak', 'seqCrowd'])) }),
+  // BACKLOG 146 (SPEC M5.5 2.): `npm run balance -- farm` part two guards like a person (`skills.guard.bot`'s chances, not 1 / 1)
+  farm: z.object({ guard: z.object({ chance: num.min(0).max(1), bossChance: num.min(0).max(1) }) }) });
 /**
  * data/status.json (BACKLOG 45, 86): seven ailments. `elite` / `boss` multiply the time (slow: its strength), 0 = none; a
  * DoT deals `mult` × attack every `tick` s for `time` s; `vuln` adds to the hero's damage (poison). Slow: layers of `amt`
