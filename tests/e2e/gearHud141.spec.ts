@@ -54,9 +54,9 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'saint'
 
     // three cells: the armor set 5/5 with 2, 3, 5 lit; the accessory set 3/3 with 2, 3 lit; the 史诗, none dimmed
     expect((await st(page)).gearHud).toEqual([
-      { id: armor, n: 5, lit: [2, 3, 5], dim: false, at: null },
-      { id: acc, n: 3, lit: [2, 3], dim: false, at: null },
-      { id: 'epic', n: 0, lit: [], dim: false, at: null },
+      { id: armor, n: 5, lit: [2, 3, 5], dim: false, at: null, flashAt: null },
+      { id: acc, n: 3, lit: [2, 3], dim: false, at: null, flashAt: null },
+      { id: 'epic', n: 0, lit: [], dim: false, at: null, flashAt: null },
     ]);
     await expect.poll(() => page.evaluate(() => window.__game.gearRow.length)).toBe(3);
     await page.screenshot({ path: `${SHOTS}/${tag}_141_row.png` });
@@ -70,6 +70,7 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'saint'
     expect(fired.tags.length, JSON.stringify(fired)).toBeGreaterThanOrEqual(1);
     const lit = fired.hud.filter((c: { at: number | null }) => c.at !== null);
     expect(lit.length).toBeGreaterThanOrEqual(1);
+    for (const c of lit) expect(c.flashAt, 'a cell that went off has flashed').not.toBeNull();
     // one tag per source within the gap: the tags up are from distinct sources
     expect(new Set(fired.tags.map((t: { text: string }) => t.text)).size).toBe(fired.tags.length);
     await page.evaluate(() => { window.__game.game.frozen = false; });

@@ -113,6 +113,17 @@ describe('going off: the flash and the name tag', () => {
     expect(gearTags()[0]).toMatchObject({ text: fill(TXT.gear.tagEpic, { 装备名: '千刃' }), star: true });
     game.atime = 1 + life + 0.01; expect(gearTags()).toEqual([]);
   });
+  it('a cell flashes at most once per view.chipGap s (going off still counted each time)', () => {
+    const cg = DEFAULT_DATA.view.chipGap, c = () => gearCells().find((x) => x.id === 'academy')!;
+    game.atime = 20; recordSetFx('academy', 5); game.atime = 20 + cg / 2; recordSetFx('academy', 5);
+    expect(c().at).toBe(20 + cg / 2); expect(c().flashAt).toBe(20); expect(runStats().gear['剑术院（5 件）'].n).toBe(2);
+    game.atime = 20 + cg + 0.01; recordSetFx('academy', 5); expect(c().flashAt).toBe(20 + cg + 0.01);
+  });
+  it('at most view.fxTag.max tags up at once: the newest pushes the oldest out', () => {
+    const max = DEFAULT_DATA.view.fxTag.max;
+    game.atime = 30; recordSetFx('academy', 5); recordSetFx('whiteCrown', 3); recordEpicFx('千刃');
+    expect(gearTags().length).toBe(Math.min(3, max)); expect(gearTags().at(-1)!.star).toBe(true);
+  });
   it('a name not of a set or a 史诗 lights nothing', () => {
     game.atime = 1; gearWentOff('atk1'); expect(gearTags()).toEqual([]);
   });
@@ -125,6 +136,13 @@ describe('conveniences are not going off', () => {
     press('meteor'); for (let i = 0; i < 240; i++) tick(STEP);
     expect(runStats().moves.meteor?.uses).toBeGreaterThan(0);
     expect(gearHudNow()[0]).toMatchObject({ id: 'nightwatch', at: null }); expect(gearTags()).toEqual([]);
+  });
+});
+
+describe('dots', () => {
+  it('only 灰烬 (a stone-grey mark) gets the dark gold empty dots', () => {
+    expect(DEFAULT_DATA.view.goldDots).toEqual(['ash']);
+    for (const id of DEFAULT_DATA.view.goldDots) expect(SETS[id]).toBeDefined();
   });
 });
 

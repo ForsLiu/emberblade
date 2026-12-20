@@ -23,16 +23,15 @@ function mark(x: number, y: number, col: string, ring?: boolean): void {
   if (!ring) { R(x - 0.5, y - 0.5, 8, 8, '#0b0810'); R(x, y, 7, 7, col); return; }
   cx.beginPath(); cx.arc((x + 3.5) * S, (y + 3.5) * S, 2.6 * S, 0, Math.PI * 2); cx.lineWidth = 1.6 * S; cx.strokeStyle = col; cx.stroke();
 }
-/** One piece-count dot: filled in the set's colour when lit; else a hollow deep-indigo dot (dark gold for a dark mark). */
-function dot(x: number, y: number, col: string, lit: boolean): void {
+/**
+ * One piece-count dot: filled in the set's colour when lit; else a hollow deep-indigo dot, or for a set listed in
+ * view.goldDots (灰烬: a stone-grey mark the indigo would vanish against, docs/ART.md) a thin, dim dark gold ring.
+ */
+function dot(x: number, y: number, col: string, lit: boolean, gold: boolean): void {
   cx.beginPath(); cx.arc(x * S, y * S, 1.3 * S, 0, Math.PI * 2);
   if (lit) { cx.fillStyle = col; cx.fill(); return; }
-  cx.lineWidth = Math.max(1, 0.6 * S); cx.strokeStyle = darkMark(col) ? DARK_GOLD : DOT_OFF; cx.stroke();
-}
-/** A mark too dark to show a deep-indigo dot beside it (灰烬's stone grey): its empty dots get a thin dark gold ring. */
-function darkMark(col: string): boolean {
-  const n = parseInt(col.slice(1), 16); if (!Number.isFinite(n) || col.length !== 7) return false;
-  return ((n >> 16) & 255) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11 < 90;
+  if (gold) { const a = cx.globalAlpha; cx.globalAlpha = a * 0.6; cx.lineWidth = Math.max(1, 0.45 * S); cx.strokeStyle = DARK_GOLD; cx.stroke(); cx.globalAlpha = a; return; }
+  cx.lineWidth = Math.max(1, 0.6 * S); cx.strokeStyle = DOT_OFF; cx.stroke();
 }
 
 /** The gear row from (x, y) top-left, left to right; returns the right edge. Narrow views (portrait) drop the names. */
@@ -42,7 +41,7 @@ export function drawGearRow(x: number, y: number): number {
   return x;
 }
 function drawCell(c: GearCell, x: number, y: number, narrow: boolean): number {
-  const H = 11, size = 4.5;
+  const H = 11, size = narrow ? 5.5 : 4.5; // portrait: a size up (playtest 141)
   const text = cellLabel(c, narrow);
   cx.font = `800 ${Math.max(9, Math.round(size * S))}px sans-serif`; // width estimate before drawing (T sets the real font)
   const lead = c.kind === 'epic' ? 7 : 9, tw = text ? cx.measureText(text).width / S : 0, w = Math.ceil(lead + tw + (text ? 3 : 0));
@@ -51,11 +50,16 @@ function drawCell(c: GearCell, x: number, y: number, narrow: boolean): number {
   if (c.kind === 'epic') star(x + 3.5, y + H / 2, 2.6, EPIC_GOLD);
   else {
     mark(x + 1, y + 1, c.mark ?? IVORY, c.ring);
-    c.tiers.forEach((t, i) => dot(x + 2.5 + i * 3.6 + (c.ring ? 0.5 : 0), y + 9.6, c.mark ?? IVORY, c.lit.includes(t)));
+    const gold = W.D.view.goldDots.includes(c.id);
+    c.tiers.forEach((t, i) => dot(x + 2.5 + i * 3.6 + (c.ring ? 0.5 : 0), y + 9.6, c.mark ?? IVORY, c.lit.includes(t), gold));
   }
   if (text) T(text, x + lead, y + (c.kind === 'epic' ? H / 2 : 4.6), size, IVORY, 'left', 800);
   cx.globalAlpha = 1;
-  const f = cellFlash(c); if (f > 0) { cx.globalAlpha = f * 0.7; R(x, y, w, H, STARLIGHT); cx.globalAlpha = 1; }
+  const f = cellFlash(c);
+  if (f > 0) { // starlight over the cell and round its edge (the edge shows on a starlight-marked set too)
+    cx.globalAlpha = f * 0.45; R(x, y, w, H, STARLIGHT); cx.globalAlpha = f;
+    R(x - 1, y - 1, w + 2, 1, STARLIGHT); R(x - 1, y + H, w + 2, 1, STARLIGHT); R(x - 1, y, 1, H, STARLIGHT); R(x + w, y, 1, H, STARLIGHT); cx.globalAlpha = 1;
+  }
   gearRowInfo.cells.push({ id: c.id, x: view.left + x * view.css, y: view.topPx + y * view.css, w: w * view.css, h: H * view.css });
   return w;
 }
@@ -68,7 +72,7 @@ export function drawGearTags(): void {
     const t = game.atime - g.at, a = 1 - clamp((t - life * 0.5) / (life * 0.5), 0, 1); if (a <= 0) return;
     const x = h.x - game.camX - view.x0 - 12, y = view.top + h.y - h.z - 50 - t * 10 - (tags.length - 1 - i) * 8;
     cx.globalAlpha = a;
-    T(g.text, x, y, 5, IVORY, 'right', 800);
+    T(g.text, x, y, view.w < W.D.view.narrow ? 6 : 5, IVORY, 'right', 800);
     const w = cx.measureText(g.text).width / S;
     if (g.star) star(x - w - 4, y, 2.4, EPIC_GOLD); else if (g.mark) mark(x - w - 8, y - 3.5, g.mark, g.ring);
   });

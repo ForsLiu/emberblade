@@ -20,15 +20,15 @@ export interface GearCell {
   dim: boolean;
   /** The set's mark colour (`ring`: an accessory set's hollow mark). */
   mark?: string; ring?: boolean;
-  /** Game time (game.atime) of its last going off, -1 if not this run. */
-  at: number;
+  /** Game time (game.atime) of its last going off, -1 if not this run; `flashAt` of its last flash (at most one per view.chipGap s). */
+  at: number; flashAt: number;
 }
 /** A name tag over the hero (docs/STORY.md 战斗里的套装和史诗): its text, the mark or star before it, when it came. */
 export interface GearTag { text: string; mark?: string; ring?: boolean; star?: boolean; at: number }
 
-const fx = { at: new Map<string, number>(), tagAt: new Map<string, number>(), tags: [] as GearTag[] };
+const fx = { at: new Map<string, number>(), flashAt: new Map<string, number>(), tagAt: new Map<string, number>(), tags: [] as GearTag[] };
 /** A new run (flow.ts startRun): no cell has gone off, no tag is up. */
-export function resetGearHud(): void { fx.at.clear(); fx.tagAt.clear(); fx.tags.length = 0; }
+export function resetGearHud(): void { fx.at.clear(); fx.flashAt.clear(); fx.tagAt.clear(); fx.tags.length = 0; }
 
 /** Worn pieces of each set, whatever their level or branch: a set with only 1 is not drawn. */
 function wornOf(): Record<string, number> {
@@ -49,10 +49,10 @@ export function gearCells(): GearCell[] {
     }
     if (!best) continue;
     const s = W.D.sets[best], n = counts[best] ?? 0, on = tierOf(best, n), tiers = [...SET_TIERS[kind]];
-    out.push({ id: best, kind, name: s.name, n, total: tiers.at(-1) ?? 0, tiers, lit: tiers.filter((t) => t <= on), dim: on === 0, mark: s.mark, ...(kind === 'acc' ? { ring: true } : {}), at: fx.at.get(best) ?? -1 });
+    out.push({ id: best, kind, name: s.name, n, total: tiers.at(-1) ?? 0, tiers, lit: tiers.filter((t) => t <= on), dim: on === 0, mark: s.mark, ...(kind === 'acc' ? { ring: true } : {}), at: fx.at.get(best) ?? -1, flashAt: fx.flashAt.get(best) ?? -1 });
   }
   const b = save.bag[save.worn.weapon], q = b && W.D.equipment[b.id];
-  if (q && q.slot === 'weapon' && q.tier === 4) out.push({ id: 'epic', kind: 'epic', name: q.name, n: 0, total: 0, tiers: [], lit: [], dim: !epicNow(), at: fx.at.get('epic') ?? -1 });
+  if (q && q.slot === 'weapon' && q.tier === 4) out.push({ id: 'epic', kind: 'epic', name: q.name, n: 0, total: 0, tiers: [], lit: [], dim: !epicNow(), at: fx.at.get('epic') ?? -1, flashAt: fx.flashAt.get('epic') ?? -1 });
   return out;
 }
 
@@ -63,15 +63,17 @@ export function gearSource(name: string): string | null {
 }
 
 /**
- * stats().gear recorded `name` going off (logic/stats.ts recordGear): its cell lights `view.chipFlash` s, and when the
+ * stats().gear recorded `name` going off (logic/stats.ts recordGear): its cell lights `view.chipFlash` s (once per `view.chipGap` s), and when the
  * source's last tag is `view.fxTag.gap` s back or more (or none this run), a name tag comes over the hero.
  */
 export function gearWentOff(name: string): void {
   const src = gearSource(name); if (!src) return;
   const now = game.atime, last = fx.tagAt.get(src);
   fx.at.set(src, now);
+  const fl = fx.flashAt.get(src); if (fl === undefined || now < fl || now - fl >= W.D.view.chipGap) fx.flashAt.set(src, now);
   if (last !== undefined && now >= last && now - last < W.D.view.fxTag.gap) return;
   fx.tagAt.set(src, now);
+  while (fx.tags.length >= W.D.view.fxTag.max) fx.tags.shift(); // at most fxTag.max up at once: the newest pushes the oldest out
   if (src === 'epic') {
     const b = save.bag[save.worn.weapon], q = b && W.D.equipment[b.id];
     fx.tags.push({ text: fill(TXT.gear.tagEpic, { 装备名: q && q.name === name ? q.name : name }), star: true, at: now });
@@ -89,12 +91,12 @@ export function gearTags(): GearTag[] {
 }
 /** How lit cell `c` is now: 1 right when it went off, down to 0 over view.chipFlash s. */
 export function cellFlash(c: GearCell): number {
-  if (c.at < 0 || game.atime < c.at) return 0;
-  return Math.max(0, 1 - (game.atime - c.at) / W.D.view.chipFlash);
+  if (c.flashAt < 0 || game.atime < c.flashAt) return 0;
+  return Math.max(0, 1 - (game.atime - c.flashAt) / W.D.view.chipFlash);
 }
-/** state().gearHud: each cell's id, pieces counted, counts lit, dimmed, last going off (null if not this run). */
-export function gearHudNow(): { id: string; n: number; lit: number[]; dim: boolean; at: number | null }[] {
-  return gearCells().map((c) => ({ id: c.id, n: c.n, lit: c.lit, dim: c.dim, at: c.at < 0 ? null : c.at }));
+/** state().gearHud: each cell's id, pieces counted, counts lit, dimmed, last going off and last flash (null if not this run). */
+export function gearHudNow(): { id: string; n: number; lit: number[]; dim: boolean; at: number | null; flashAt: number | null }[] {
+  return gearCells().map((c) => ({ id: c.id, n: c.n, lit: c.lit, dim: c.dim, at: c.at < 0 ? null : c.at, flashAt: c.flashAt < 0 ? null : c.flashAt }));
 }
 /**
  * The text of cell `c` (docs/STORY.md 战斗里的套装和史诗): "{套装名} {件数}/{总件数}" or the 史诗's name; on a `narrow`
@@ -102,5 +104,5 @@ export function gearHudNow(): { id: string; n: number; lit: number[]; dim: boole
  */
 export function cellLabel(c: GearCell, narrow: boolean): string {
   if (c.kind === 'epic') return narrow ? '' : fill(TXT.gear.hudEpic, { 装备名: c.name });
-  return narrow ? `${c.n}/${c.total}` : fill(TXT.gear.hudSet, { 套装名: c.name, 件数: c.n, 总件数: c.total });
+  return narrow ? `${c.n}/${c.total}` /* numbers only: portrait drops the name (docs/ART.md) */ : fill(TXT.gear.hudSet, { 套装名: c.name, 件数: c.n, 总件数: c.total });
 }

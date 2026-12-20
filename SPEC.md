@@ -2144,7 +2144,7 @@ BACKLOG 120 平衡后，第二章的生命、波次和首通经验以 `data/` �
 
 *1a. 战斗里看得出套装和史诗*（Q141 第 8 条，ROADMAP M5.5 第一项；服务要学的 4、5、6）
 - HUD 加“装备一排”：照 `ART.md` 界面“战斗里的装备一排”。最多三格（防具套、首饰套、史诗武器），套装格写“{套装名} {件数}/{总件数}”和每一档一个小点（亮着的档填记号色），史诗格写装备名；只穿 1 件的套装不画；别派专属、等级不够的整格压暗。件数、亮着的档和装备面板“套装那一块”用同一个函数（M5 的套装件数函数），不另算。
-- 触发提示：套装和史诗的效果每触发一次（就是 `stats().gear` 记一次的那些：跟出来的伤害打中、5 件的新动作、M5 140 加的“效果触发”条目），这一格亮一下；同一个来源 `view.fxTag.gap`（3 秒）里第一次触发时，主角头顶偏左飘一行名字条（`STORY.md`“战斗里的套装和史诗”），`fxTag.life`（0.8 秒）淡出，画在伤害数字下面一层。2、3 件的冷却、范围这类便利不算“触发”。
+- 触发提示：套装和史诗的效果每触发一次（就是 `stats().gear` 记一次的那些：跟出来的伤害打中、5 件的新动作、M5 140 加的“效果触发”条目），这一格亮一下（同一格每 `view.chipGap` 0.5 秒最多亮一次）；同一个来源 `view.fxTag.gap`（8 秒，141 试玩后从 3 秒改）里第一次触发时，主角头顶偏左飘一行名字条（`STORY.md`“战斗里的套装和史诗”），`fxTag.life`（0.8 秒）淡出，同时最多 `fxTag.max`（2）条、新的顶掉旧的，画在伤害数字下面一层。2、3 件的冷却、范围这类便利不算“触发”。
 - 窄屏（画面宽不到 `view.narrow` 400）三格放不下时只画记号、件数、小点和史诗星。
 - `state().gearHud`（每格：编号、件数、亮着的档、压没压暗、上一次触发的时间）。
 
@@ -2363,7 +2363,7 @@ BACKLOG 120 平衡后，第二章的生命、波次和首通经验以 `data/` �
 
 **`data/growth.json`**：`exp` 加 `"late": { "from": 40, "mul": 8 }`。
 
-**`data/view.json`**：加 `"fxTag": { "gap": 3, "life": 0.8 }`、`"chipFlash": 0.15`、`"narrow": 400`、`"epicFlash": { "frames": 2, "alpha": 0.2 }`、`"epicRing": { "r": 30, "time": 0.3 }`、`"yield": { "alpha": 0.3, "back": 0.2 }`、`"camEdgeFree": 24`、`"bannerY": 0.25`、`"wellDrop": 0.6`；`slowEpic.scale` 0.3 → 0.2（`time` 不动）。
+**`data/view.json`**：加 `"fxTag": { "gap": 8, "life": 0.8, "max": 2 }`、`"chipFlash": 0.15`、`"chipGap": 0.5`、`"narrow": 400`、`"goldDots": ["ash"]`、`"epicFlash": { "frames": 2, "alpha": 0.2 }`、`"epicRing": { "r": 30, "time": 0.3 }`、`"yield": { "alpha": 0.3, "back": 0.2 }`、`"camEdgeFree": 24`、`"bannerY": 0.25`、`"wellDrop": 0.6`；`slowEpic.scale` 0.3 → 0.2（`time` 不动）。
 
 **`data/sets.json`**：`bloodOath.bonus.2.cd` 16 → 12；`academy.bonus.5.back.bot` 加 `"at": 0.15`；`swordTomb.bonus.3.next` 145 调。
 
