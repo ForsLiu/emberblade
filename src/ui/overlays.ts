@@ -1,5 +1,6 @@
 // Menus and panels: title, pause, result, game over, help, and the data editor.
 import { lootMark } from '../logic/dropShow';
+import { resultPityLine } from '../logic/pity';
 import { diffLabel, startDiff } from '../logic/difficulty';
 import { lakeOpen } from '../logic/lake';
 import { fmt, TXT } from '../logic/text';
@@ -89,7 +90,9 @@ export function showResultPanel(rank: string): void {
   const rows = [[TXT.resultTime, fmtTime(st.t)], [TXT.resultCombo, fmt(TXT.resultComboValue, { n: st.maxCombo })], [TXT.resultHurt, String(st.dmgTaken)], [TXT.resultGold, String(st.gold)]];
   const box = $('rStats'); box.textContent = '';
   for (const [a, b] of rows) { const d = document.createElement('div'), s1 = document.createElement('span'), s2 = document.createElement('b'); s1.textContent = a; s2.textContent = b; d.append(s1, s2); box.append(d); }
-  renderLoot(runStats().tripLoot); showOv('ovResult');
+  renderLoot(runStats().tripLoot);
+  const pl = $('rPity'), line = resultPityLine(); pl.textContent = line; pl.hidden = !line; // SPEC M5.5 1b: 史诗保底 under the loot
+  showOv('ovResult');
 }
 /** 陨落: 你陨落了。 and the thing forgotten this time (picked when the run ended, the last entry of save.forgot). */
 export function showGameOverPanel(): void { $('oTitle').textContent = TXT.fallTitle; $('oForgot').textContent = forgotLine(save.forgot[save.forgot.length - 1] ?? 0); showOv('ovOver'); }

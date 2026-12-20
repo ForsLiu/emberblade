@@ -15,7 +15,8 @@ import { $ } from '../ui/dom';
 import { learned, lvPass } from '../logic/absorb';
 import { barNow } from '../logic/skillbar';
 import type { SkillKey } from '../logic/data';
-import type { Hero } from '../logic/types';
+import type { Hero, Num } from '../logic/types';
+import { yieldAlpha } from '../logic/dropShow';
 import { heroLv, maxLv, need, skillLv } from '../logic/level';
 import { heroName } from '../logic/story';
 import { barName, branchName, skillSpec } from '../logic/branch';
@@ -183,7 +184,7 @@ export function drawNums(): void {
   // merged numbers (BACKLOG 126) last, over the single hits that pop around them
   for (const n of [...W.nums.filter((x) => (x.n ?? 1) < 2), ...W.nums.filter((x) => (x.n ?? 1) >= 2)]) {
     // colour, size, mark, outline and how long it lasts by kind: one function (render/numLook.ts, BACKLOG 68, 69)
-    const L = numLook(n.kind), life = L.life ?? 0.95, a = 1 - clamp((n.t - (life - 0.4)) / 0.4, 0, 1); if (a <= 0) continue; cx.globalAlpha = a;
+    const L = numLook(n.kind), life = L.life ?? 0.95, a = (1 - clamp((n.t - (life - 0.4)) / 0.4, 0, 1)) * yieldOf(n); if (a <= 0) continue; cx.globalAlpha = a;
     // it pops when it comes up, and again each time a hit merges into it (BACKLOG 126)
     const size = L.size * (n.t - (n.pop ?? 0) < 0.08 ? 1.35 : 1), yy = view.top + n.y - n.z - 8 - n.t * 30, xx = n.x - game.camX - view.x0 + (L.dx ?? 0);
     if (L.shade) T(n.v, xx + 1, yy + 1, size, L.shade, 'center', 900, 'rgba(0,0,0,0)');
@@ -196,6 +197,9 @@ export function drawNums(): void {
   cx.globalAlpha = 1;
 }
 
+/** SPEC M5.5 1b: merged numbers and 升级 step back while a 史诗's slow-down runs (logic/dropShow.ts yieldAlpha); the rest as they are. */
+const yieldOf = (n: Num): number => ((n.n ?? 1) >= 2 || n.kind === 'lvup' ? yieldAlpha() : 1);
+
 /** The 3×3 starlight-gold diamond left of a 百分比掉血 number (docs/ART.md), centred on (x, y). */
 function diamond(x: number, y: number): void { R(x - 0.5, y - 1.5, 1, 3, STAR_GOLD); R(x - 1.5, y - 0.5, 3, 1, STAR_GOLD); }
 
@@ -204,7 +208,7 @@ export function drawBanner(): void {
   if (game.banner) {
     // a quarter of the way down the scene in every view, clear of "打断！" on the boss (BACKLOG 143, logic/hudDodge.ts)
     const b = game.banner, a = b.t < 0.2 ? b.t / 0.2 : b.t > 1.7 ? 1 - (b.t - 1.7) / 0.5 : 1, sc = b.t < 0.2 ? 1.3 - b.t * 1.5 : 1, by = bannerMid(view.top);
-    cx.globalAlpha = clamp(a, 0, 1); T(b.text, view.w / 2, by, 16 * sc, '#ffdcae', 'center', 900); cx.globalAlpha = 1;
+    cx.globalAlpha = clamp(a, 0, 1) * yieldAlpha(); T(b.text, view.w / 2, by, 16 * sc, '#ffdcae', 'center', 900); cx.globalAlpha = 1; // steps back for a 史诗 (SPEC M5.5 1b)
     hudInfo.banner = { y: view.topPx + (by - 11) * view.css, h: 22 * view.css };
   }
   game.msgs.forEach((m, i) => { cx.globalAlpha = clamp(m.t > 2.6 ? 1 - (m.t - 2.6) / 0.6 : 1, 0, 1); T(m.text, view.w / 2, view.top + (game.boss ? 40 : 30) + i * 11, 7, m.col, 'center', 800); });

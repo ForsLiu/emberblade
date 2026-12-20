@@ -215,7 +215,7 @@ body.portrait.dojoOpen #pad{display:none}
 #dgList button[data-lock]::after,#bLake[data-lock]::after{content:" · " attr(data-lock);font-size:.8em}
 #dgDiff{display:flex;align-items:center;justify-content:center;gap:6px;margin:2px 0 0;font-size:13px;color:#b08d57}
 #dgTabs{display:flex;gap:6px}
-#dgPity{margin:2px 0 0;font:12px system-ui,sans-serif;color:rgba(239,230,216,.78)}
+#dgPity,#rPity{margin:2px 0 0;font:12px system-ui,sans-serif;color:rgba(239,230,216,.78)}
 #dgTabs button{min-height:30px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:#261d31;cursor:pointer;font-size:14px;color:rgba(239,230,216,.62)}
 #dgTabs button.on{color:#ffd36b;border-color:#b08d57;box-shadow:inset 0 -2px 0 #b08d57}
 #dgList .dgGroup{flex-basis:100%;margin:6px 0 -4px;color:#b08d57;font-size:14px;letter-spacing:1px}
@@ -459,9 +459,9 @@ body.touch .keys .kb{display:none}
  /* the result with 皮普's recap (BACKLOG 36): rank and recap on the left, numbers and loot on the right */
  #ovResult .panel{width:min(860px,100%);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:18px;align-content:start}
  #ovResult :is(h2,.rank,#rLine,.recap){grid-column:1}
- #ovResult :is(.stats,.lootT,.loot,#rSign){grid-column:2}
+ #ovResult :is(.stats,.lootT,.loot,#rPity,#rSign){grid-column:2}
  #ovResult h2{grid-row:1}#ovResult .rank{grid-row:2}#ovResult #rLine{grid-row:3}#ovResult .recap{grid-row:4/span 3}
- #ovResult .stats{grid-row:1/span 2;align-self:end}#ovResult .lootT{grid-row:3}#ovResult .loot{grid-row:4}#ovResult #rSign{grid-row:5}
+ #ovResult .stats{grid-row:1/span 2;align-self:end}#ovResult .lootT{grid-row:3}#ovResult .loot{grid-row:4}#ovResult #rPity{grid-row:5}#ovResult #rSign{grid-row:6}
  #ovResult .row{grid-column:1/-1;grid-row:7}
  #ovResult .recap{font-size:14px;line-height:1.45}
  .keys{gap:6px 22px}
@@ -548,6 +548,7 @@ body.touch .keys .kb{display:none}
  <div class="recap" id="rRecap"></div>
  <div class="stats" id="rStats"></div>
  <h3 id="rLootTitle" class="lootT"></h3><ul class="loot" id="rLoot"></ul>
+ <p id="rPity" hidden></p>
  <p class="small" id="rSign" style="text-align:right;margin:8px 0 0"></p>
  <div class="row"><button class="pri" id="rNext" data-act="town"></button></div>
 </div></div>

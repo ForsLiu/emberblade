@@ -20,7 +20,7 @@ import { cv, cx, followView, view } from './screen';
 import { drawBG, drawDoor, vign } from './background';
 import { drawHero } from './heroSprite';
 import { drawGearTags } from './gearHud';
-import { drawDropPillar } from './dropShow';
+import { drawDropPillar, drawEpicRings } from './dropShow';
 import { drawGuardSlow } from './guard';
 import { drawBloodTrail, drawCrack, drawDrain, drawLink, drawRageVignette, drawRoar } from './blood';
 import { drawCircles, drawPillar, drawTake } from './rune';
@@ -177,7 +177,7 @@ export function render(): void {
   else if (game.train) drawTrainBG(cam); // 训练场 (BACKLOG 49): the same yard with the guild's door
   else if (game.lake) drawLakeBG(cam); // 镜湖 (BACKLOG 113)
   else { drawBG(cam); drawStairs(cam); drawObservatory(cam); drawCrypt(cam); drawPassGate(cam); drawClockWall(cam); drawCage(cam); drawCaptiveCarts(cam); drawTable(cam); drawDoor(cam); }
-  drawFloorFx(cam); drawRipples(cam); drawRoar(cam); drawTake(cam); // 暴走's roar (BACKLOG 90), 降灵's take (BACKLOG 91)
+  drawFloorFx(cam); drawEpicRings(cam); drawRipples(cam); drawRoar(cam); drawTake(cam); // 暴走's roar (BACKLOG 90), 降灵's take (BACKLOG 91)
   const all: (Actor | Item)[] = W.ents.slice(); if (hero) all.push(hero); for (const it of W.items) all.push(it);
   for (const o of all) if (!('prop' in o && o.prop && (o.state === 'kept' || o.prop.kind === 'letter' && o.z > 0 || o.prop.kind === 'staff'))) shadow(o, cam); // the 摘星杖 lies flat on the floor: no shadow (BACKLOG 119) // the letter: no shadow up on the pole, none once kept
   for (const p of W.projs) if (p.k === 'bomb' || p.k === 'orb') shadow({ x: p.x, y: p.y, z: p.z, w: 8 }, cam); // the orb's shadow shows the row it flies along (BACKLOG 108)

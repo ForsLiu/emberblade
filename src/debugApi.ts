@@ -1,7 +1,7 @@
 // window.__game: debug and test hook (read state, jump around, add gold, auto-fight, seeds, run stats).
 import { diffOpenAll } from './logic/difficulty';
 import { setPity, type PitySave } from './logic/pity';
-import { holdEpic, pillarsNow, slowmoNow } from './logic/dropShow';
+import { epicShowNow, holdEpic, pillarsNow, slowmoNow } from './logic/dropShow';
 import { holdStaff } from './logic/staff';
 import { epicsNow } from './logic/epics';
 import { thunderFlawNow } from './logic/thunderFlaw';
@@ -98,7 +98,7 @@ function state() {
     pity: { ...save.pity }, // SPEC M5 4.: the 史诗保底 count of each difficulty
     gearHud: gearHudNow(), // BACKLOG 141: the HUD's gear row (cell id, pieces counted, counts lit, dimmed, last going off)
     sets: setsNow(), // BACKLOG 128: each set worn, the pieces that count and the count it works at
-    slowmo: slowmoNow(), pillars: pillarsNow(), epics: { ...epicsNow(), ...thunderFlawView(), drinker: drinkerNow(), requiem: requiemNow().all.map((q) => ({ x: Math.round(q.x), y: Math.round(q.y), left: q.left })), saint: { ...saintGearNow(), back: backNow()?.left ?? 0 } }, // BACKLOG 137: 换剑's next move, 白冠's kept mark, 剑术院's cut-back window // BACKLOG 136: 镇魂's small ghosts // BACKLOG 135: 饮血者's heals counted and rings // BACKLOG 134: 雷印 (on whom, s left), bolts, 破绽s // BACKLOG 133: 流星雨's swords, 回旋's blades // BACKLOG 130: the 史诗 slow-down (real s left, factor, how many played); the pillars standing
+    slowmo: slowmoNow(), epicShow: epicShowNow(), pillars: pillarsNow(), epics: { ...epicsNow(), ...thunderFlawView(), drinker: drinkerNow(), requiem: requiemNow().all.map((q) => ({ x: Math.round(q.x), y: Math.round(q.y), left: q.left })), saint: { ...saintGearNow(), back: backNow()?.left ?? 0 } }, // BACKLOG 137: 换剑's next move, 白冠's kept mark, 剑术院's cut-back window // BACKLOG 136: 镇魂's small ghosts // BACKLOG 135: 饮血者's heals counted and rings // BACKLOG 134: 雷印 (on whom, s left), bolts, 破绽s // BACKLOG 133: 流星雨's swords, 回旋's blades // BACKLOG 130: the 史诗 slow-down (real s left, factor, how many played); the pillars standing
     hero: h ? { x: h.x, y: h.y, z: h.z, hp: h.hp, maxHp: h.maxHp, mp: h.mp, maxMp: h.maxMp, state: h.state, move: h.mkey, dead: !!h.dead } : null,
     // fx: ailments on it and their seconds left (BACKLOG 45)
     monsters: live().map((e) => ({ kind: e.kind, lv: e.lv, hp: e.hp, state: e.state, x: e.x, y: e.y, face: e.face, form: !!e.form, ...(e.kind === 'beetle' ? { crystal: !e.cracked, daze: e.daze ?? 0 } : {}), status: statusOf(e), fx: { ...fxLeft(e), ...(slowLayers(e) ? { slowN: slowLayers(e) } : {}), ...(e.burns ? { burnN: e.burns } : {}) } })),
