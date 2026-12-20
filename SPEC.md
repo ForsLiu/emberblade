@@ -2367,7 +2367,7 @@ BACKLOG 120 平衡后，第二章的生命、波次和首通经验以 `data/` �
 
 **`data/sets.json`**：`bloodOath.bonus.2.cd` 16 → 11；`academy.bonus.5.back.bot` 加 `"at": 0.12`；`swordTomb.bonus.3.next` 145 调。
 
-**`data/skills.json`**：`bloodLink.bot` 加 `"frenzy": 2, "boss": true`；`guard` 的技能信息加一行（`text.json`）。
+**`data/skills.json`**：`bloodLink.bot` 加 `"frenzy": 2, "boss": 1`（1 表示开）；`guard` 的技能信息加一行（`text.json`）。
 
 **`data/epics.json`**：`meteorRain.from` 60 → 35；`thousand.mult` 0.3 → 0.34；`hungryWolf` 加 `"boss": 2`；`thunder.bot.full` 三派都读。
 

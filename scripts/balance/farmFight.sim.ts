@@ -63,7 +63,6 @@ it('farm: Lv40 trips on 冒险 and 王者 (SPEC M5 验收·平衡)', () => {
       }
       cells.push(c);
     }
-    console.log(b, JSON.stringify((globalThis as any).__dbg)); (globalThis as any).__dbg = {};
     bot.guard = true; fixSeed(null); setBranch(null);
   }
   console.log(`\n刷图（Lv40，走位机器人，不保血；同档稀有 + 本派专属两套 + 专属史诗；每格 ${TRIPS} 趟，固定种子）`);
