@@ -1,0 +1,54 @@
+{
+  "rooms": 3, "waves": 2, "bleed": 4, "pity": 4,
+  "mix": { "from": 2, "per": 0.12, "max": 0.8 },
+  "rogue": {
+    "need": "branch", "floors": 5,
+    "lv": [0, 0, 1, 1, 2],
+    "diff": ["normal", "normal", "adventure", "adventure", "adventure"],
+    "drops": ["normal", "normal", "adventure", "adventure", "king"],
+    "boss": [3, 5], "boonAfter": [1, 2, 3, 4], "offer": 3, "exp": 0.4
+  },
+  "deep": {
+    "need": "beat",
+    "lv": { "base": 40, "per": 1, "max": 50 },
+    "diff": [[1, "adventure"], [4, "king"]],
+    "grow": { "from": 4, "hp": 0.12, "atk": 0.05 },
+    "tiers": [[1, 40], [4, 45], [8, 50]],
+    "bossEvery": 3, "eliteMore": 6, "exp": 1
+  },
+  "dig": {
+    "drops": [[1, "king"], [4, "dig"], [7, "digDeep"]], "tierUp": 0.25,
+    "fog": { "start": 200, "per": 10, "min": 70, "warn": 30, "engulf": 0.6, "reform": 1.4 },
+    "lamp": 1,
+    "mats": { "elite": [{ "from": 4, "grade": 3, "n": 1 }], "boss": [{ "from": 1, "grade": 3, "n": 2 }, { "from": 6, "grade": 4, "n": 1 }] }
+  },
+  "abyss": {
+    "drops": [[1, "adventure"], [4, "king"]], "start": 10,
+    "chest": { "every": 5, "hits": 3, "grade": 2, "bigEvery": 10, "bigGrade": 3, "mats": { "grade": 3, "n": 2 } }
+  },
+  "bot": {
+    "dig": { "maxFloor": 9, "leaveHp": 0.4, "leaveFog": 0.6 },
+    "abyss": { "maxFloor": 40 },
+    "boons": {
+      "blood": ["bleedOut", "dashChain", "burst", "bloodDebt", "beads", "riposte", "starTail", "chaseLight", "shatter", "heavyLand"],
+      "rune":  ["circleEye", "circleBack", "burst", "beads", "dashChain", "riposte", "starTail", "chaseLight", "shatter", "heavyLand"],
+      "saint": ["edgeHold", "swordCall", "dashChain", "burst", "beads", "riposte", "starTail", "chaseLight", "shatter", "heavyLand"]
+    }
+  },
+  "boons": {
+    "starTail":   { "name": "星尾", "on": "evade", "glyph": "tail", "delay": 0.5, "r": 50, "mult": 1.6, "lift": 120, "stun": 0.4 },
+    "chaseLight": { "name": "追光", "on": "atk3", "glyph": "arrow", "range": 160, "speed": 480, "mult": 1.2, "knock": 120, "stun": 0.4 },
+    "burst":      { "name": "迸光", "on": "kill", "glyph": "rays", "r": 60, "mult": 1.0, "knock": 100, "stun": 0.4 },
+    "heavyLand":  { "name": "重落", "on": "land", "glyph": "down", "fall": 30, "r": 70, "mult": 1.4, "lift": 140, "stun": 0.4, "air": 1.5 },
+    "riposte":    { "name": "回锋", "on": "perfect", "need": "guard", "glyph": "shield", "range": 220, "mult": 3.0, "knock": 80, "stun": 0.5 },
+    "shatter":    { "name": "碎星", "on": "break", "glyph": "crack", "time": 4, "rate": 2 },
+    "dashChain":  { "name": "连冲", "on": "dash", "glyph": "chevrons", "window": 0.4, "times": 2, "mult": 0.8, "armor": null, "inv": null },
+    "beads":      { "name": "连珠", "on": "combo", "glyph": "dots", "every": 30, "r": 90, "mult": 2.5, "lift": 160, "stun": 0.5 },
+    "bleedOut":   { "name": "放血", "branch": "blood", "need": "frenzy", "on": "frenzy", "glyph": "drop", "to": 0.3, "per": 0.5 },
+    "bloodDebt":  { "name": "血债", "branch": "blood", "need": "bloodLink", "on": "unlink", "glyph": "link", "mul": 1.0, "r": 80 },
+    "circleBack": { "name": "回阵", "branch": "rune", "need": "possess", "on": "possess", "glyph": "loop", "delay": 2 },
+    "circleEye":  { "name": "阵眼", "branch": "rune", "on": "circle", "glyph": "eye", "mult": 1.5, "lift": 160, "stun": 0.4 },
+    "swordCall":  { "name": "剑鸣", "branch": "saint", "need": "swap", "on": "swap", "glyph": "slashes", "mult": 0.6, "gap": 1, "dual": 0.5 },
+    "edgeHold":   { "name": "蓄锋", "branch": "saint", "need": "draw", "on": "overcharge", "glyph": "sheath", "over": 1.6, "every": 0.5, "mult": 0.3, "range": 200 }
+  }
+}

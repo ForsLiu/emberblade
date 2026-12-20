@@ -1,6 +1,7 @@
 // BACKLOG 19: every monster attack lives in data/monsters.json with its category; wind-ups meet the docs/PILLARS.md
 // minimum table; the ground warnings (logic/zones.ts, drawn by render/warnings.ts) are exactly where the attacks hit.
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { wellLevel, WELL_MODES } from '../../src/logic/wellGen';
 import fs from 'node:fs';
 import { G, STEP } from '../../src/logic/consts';
 import { ATTACK_KINDS, DIFF_IDS, clone, DEFAULT_DATA, type AttackData, type AttackKind, type BossAttack, type BossData, type GameData } from '../../src/logic/data';
@@ -201,6 +202,12 @@ describe('wind-ups on every difficulty (BACKLOG 127, SPEC M5 2.: 前摇一律不
         expect(wind / k, `${d} ${n}`).toBeGreaterThanOrEqual(need);
       }
       expect(W.D.monsters).toEqual(withM1().monsters); expect(W.D.bosses).toEqual(withM1().bosses);
+    }
+    // 百星井 (BACKLOG 147, SPEC M5.5 3.): every floor down to the deepest plays one of these difficulties (its gap between
+    // moves is that difficulty's; HP and attack grow, nothing else), so the checks above cover the well's deepest floor too
+    for (const mode of WELL_MODES) for (let dd = 1; dd <= 200; dd++) {
+      const L = wellLevel(mode, dd, 50, DEFAULT_DATA);
+      expect(DIFF_IDS, `${mode} ${dd}`).toContain(L.diff); expect(L.cd).toBe(DEFAULT_DATA.difficulty[L.diff].cd);
     }
   });
 });

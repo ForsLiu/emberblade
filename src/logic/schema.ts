@@ -6,6 +6,7 @@ import { SLOTS, STAT_KEYS, ItemLv, Equip, EquipDrop, SetData, EpicData, Rain, Or
 import { BRANCH_IDS, WEAPONS, Branch, Weapon } from './branchSchema';
 import { Skill, SkillBar, Circles, SCHOOLS, skillChecks } from './skillSchema';
 import { TownData } from './townSchema';
+import { WellData, wellChecks } from './wellSchema';
 import { ATTACK_KINDS, AttackData, BossAttack, BossData, withAttacks } from './monsterSchema';
 export { ATTACK_KINDS, BOSS_DO, BOSS_STATES } from './monsterSchema';
 export { TOWN_VOICES } from './townSchema';
@@ -238,7 +239,7 @@ export const GameDataSchema = z.object({
     construct: withAttacks('orb', 'punch'), echo: withAttacks('rewind'),
     inquisitor: withAttacks('chain', 'mace'), wraith: withAttacks('claw', 'pool'), beetle: withAttacks('ram') }),
   bosses: z.record(z.string(), BossData),
-  drops: z.object({ hpPotion: prob, mpPotion: prob, equip: z.object({ normal: DropTable, adventure: DropTable, king: DropTable }) }),
+  drops: z.object({ hpPotion: prob, mpPotion: prob, equip: z.object({ normal: DropTable, adventure: DropTable, king: DropTable, dig: DropTable, digDeep: DropTable }) }), // dig, digDeep: 捞星 (SPEC M5.5 数据改动)
   equipment: z.array(Equip).min(1).refine((a) => !a.length || a.some((e) => e.slot === 'weapon'), '里至少要有一件武器（slot 为 "weapon"）'),
   enhance: EnhanceData,
   dungeons: z.array(Dungeon).min(1),
@@ -253,8 +254,10 @@ export const GameDataSchema = z.object({
   difficulty: DifficultyData,
   sets: z.record(z.string(), SetData),
   epics: z.object({ meteorRain: Rain, orbit: Orbit, thunder: Thunder, flaw: Flaw, bloodDrinker: Drinker, hungryWolf: Wolf, requiemBlade: Requiem, sleepless: Sleepless, thousand: Thousand, swordCase: SwordCase }).catchall(EpicData), // each has its own fields checked (BACKLOG 133–137)
+  well: WellData, // 百星井 (SPEC M5.5 3., BACKLOG 147)
 }).superRefine((d, ctx) => {
   gearChecks(d, ctx); // 神器 and 史诗 name sets and effects that exist (BACKLOG 128)
+  wellChecks(d, ctx); // 百星井's difficulties, drop tables, skills and branches exist (BACKLOG 147)
   skillChecks(d, ctx); // star cores and the skill bar name skills that exist (BACKLOG 83)
   // Each dungeon names a boss that exists
   d.dungeons.forEach((g, i) => {
