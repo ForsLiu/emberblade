@@ -8,5 +8,8 @@
   "padBack": 0.2,
   "cardIn": 0.2,
   "mergeGap": 0.25,
-  "slowEpic": { "scale": 0.3, "time": 0.3 }
+  "slowEpic": { "scale": 0.3, "time": 0.3 },
+  "fxTag": { "gap": 3, "life": 0.8 },
+  "chipFlash": 0.15,
+  "narrow": 400
 }

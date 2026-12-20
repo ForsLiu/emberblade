@@ -196,7 +196,10 @@ const GrowthData = z.object({ maxLv: z.number().int().min(1),
  * a many-hit source's hits on one enemy within `mergeGap` s show as one number (BACKLOG 126, docs/ART.md 合并的数字).
  */
 const ViewData = z.object({ camEdge: num.min(0), camPad: num.min(0), camIn: num.positive(), camOut: num.positive(), camFree: num.min(0), padFade: prob, padBack: num.positive(), cardIn: num.positive(), mergeGap: num.positive(),
-  slowEpic: z.object({ scale: num.positive().max(1), time: num.positive() }).strict() }); // a 史诗 landing (SPEC M5 5.): the game at `scale` for `time` s of real time
+  slowEpic: z.object({ scale: num.positive().max(1), time: num.positive() }).strict(),
+  // BACKLOG 141 (SPEC M5.5 1a): a set's or 史诗's name tag at most once per `gap` s a source, fading over `life` s; a cell
+  // lights `chipFlash` s when its effect goes off; under `narrow` px of view width the cells drop their names
+  fxTag: z.object({ gap: num.positive(), life: num.positive() }).strict(), chipFlash: num.positive(), narrow: num.positive() }); // a 史诗 landing (SPEC M5 5.): the game at `scale` for `time` s of real time
 
 /**
  * data/difficulty.json (SPEC M5 2., docs/CLASS.md 难度): per difficulty its tab name, the monsters' and bosses' level

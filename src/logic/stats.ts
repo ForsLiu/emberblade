@@ -7,6 +7,7 @@ import { isSkillKey, skillSpec } from './branch';
 import { dojoBreak, dojoCost, dojoHit, termRow, TERM_KEYS, type TermKey } from './dojoStats';
 import { rageTier } from './blood';
 import type { DmgTerms } from './damage';
+import { gearWentOff } from './gearHud';
 import type { Mon } from './types';
 import type { WeaponId, Way } from './data';
 import type { CircleKind } from './rune';
@@ -87,7 +88,8 @@ export function recordDmg(key: string, hp: number, way: Exclude<Way, 'cost'> = '
 /** A 神器 set's or 史诗's effect (BACKLOG 128, stats().gear): hits landed and the HP they took, under its name. */
 export interface GearStats { n: number; dmg: number }
 /** 跟出来的伤害 (logic/extraHit.ts): one hit of set or 史诗 `name` (its damage itself goes through recordDmg under that name). */
-export function recordGear(name: string, hp: number): void { const g = (tally.gear[name] ??= { n: 0, dmg: 0 }); g.n++; g.dmg += hp; }
+/** Each one also lights its cell of the HUD's gear row (BACKLOG 141, logic/gearHud.ts). */
+export function recordGear(name: string, hp: number): void { const g = (tally.gear[name] ??= { n: 0, dmg: 0 }); g.n++; g.dmg += hp; gearWentOff(name); }
 /** BACKLOG 140 (SPEC M5 验收 e2e): a 史诗's effect that is no extra hit went off (千刃's split, 饿狼's catch), under its name. */
 export function recordEpicFx(name: string): void { recordGear(name, 0); }
 /** BACKLOG 140: set `id`'s `n`-piece effect went off, under `{set name}（n 件）` (stats().gear, no HP). */

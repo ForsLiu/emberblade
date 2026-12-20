@@ -53,6 +53,7 @@ import { epicTick, resetEpics } from './epics';
 import { markDiffWon } from './difficulty';
 import { endPity } from './pity';
 import { dropShowReal, dropShowScale, resetDropShow } from './dropShow';
+import { resetGearHud } from './gearHud';
 
 export function nextWave(): void {
   const waves = roomWaves();
@@ -145,7 +146,7 @@ export function resetRun(keepTrip = false): void {
   // jitter draws from the game stream, so a leftover clock from menus or the last run would change the replay.
   // atime as well: the input buffer window compares against it, and float rounding at a large atime moves the window.
   Object.assign(game, { mode: 'play', time: 0, atime: 0, lastNote: -1, freeze: 0, slow: 0, shake: 0, flashT: 0, camX: 0, room: 0, wave: -1, waveDelay: 0, cleared: false, doorOpen: false, overT: 0, combo: 0, comboT: 0, comboPop: 0, focus: null, boss: null, banner: null, msgs: [], stats: { t: 0, dmgTaken: 0, maxCombo: 0, gold: 0 }, loot: [], absorb: null, card: null, learned: null, trialSlow: null, talk: [], roomStart: null, gate: null, train: null, lake: null, first: false, diff: 'normal', staff: null });
-  inp.buf = null; for (const k in inp.held) inp.held[k] = false; resetCam();
+  inp.buf = null; for (const k in inp.held) inp.held[k] = false; resetCam(); resetGearHud();
 }
 /**
  * 镇门「请帖」 (BACKLOG 37): a fresh room outside 落星镇's gate with the cast and no monsters (the room counts as clear, so

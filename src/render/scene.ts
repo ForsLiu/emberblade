@@ -19,6 +19,7 @@ import { buf, g, px, ell, setTint, drawTo } from './gfx';
 import { cv, cx, followView, view } from './screen';
 import { drawBG, drawDoor, vign } from './background';
 import { drawHero } from './heroSprite';
+import { drawGearTags } from './gearHud';
 import { drawDropPillar } from './dropShow';
 import { drawGuardSlow } from './guard';
 import { drawBloodTrail, drawCrack, drawDrain, drawLink, drawRageVignette, drawRoar } from './blood';
@@ -212,5 +213,5 @@ export function render(): void {
   drawSwapDim(); // 换剑 (BACKLOG 92): time is slow while its panel is open
   if (game.mode !== 'title') drawHUD();
   if (game.showBoxes && game.mode !== 'title') drawFrameData();
-  drawNums(); if (game.train) drawTrainSign(cam); drawSwapPanel(cam); drawBubble(cam, actorMini); drawBanner(); drawAwakeTitle(); drawCard(); drawBossArrow(); // the 训练场 board's words (BACKLOG 89)
+  drawGearTags(); drawNums(); if (game.train) drawTrainSign(cam); drawSwapPanel(cam); drawBubble(cam, actorMini); drawBanner(); drawAwakeTitle(); drawCard(); drawBossArrow(); // the 训练场 board's words (BACKLOG 89)
 }

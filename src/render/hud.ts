@@ -30,6 +30,7 @@ import { drawTombHud } from './runeGear';
 import { awakeCell, drawAwakeHud } from './awake';
 import { cdText } from '../logic/skillKey';
 import { hpCost, mpCost } from '../logic/blood';
+import { drawGearRow } from './gearHud';
 
 const FONT = '"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif';
 /** Outlined text at logical coordinates. */
@@ -51,6 +52,7 @@ export function drawHUD(): void {
   bar(30, 14, 112, 6, hero.hp / hero.maxHp, '#d83a3a', '#ff8a7a'); T(Math.ceil(hero.hp) + ' / ' + hero.maxHp, 145, 17, 5, '#ffd6d0', 'left', 700);
   bar(30, 22, 112, 3, hero.mp / hero.maxMp, '#3a6ad8', '#9cc2ff'); T(Math.floor(hero.mp) + ' / ' + hero.maxMp, 145, 23.5, 5, '#cfe0ff', 'left', 700);
   expBar(30, 26.5, 112);
+  hudInfo.bars = { x: view.left + 29 * view.css, y: view.topPx + 13 * view.css, w: 160 * view.css, h: 17 * view.css };
   // 灵阵师: one ring per circle on the ground (BACKLOG 47), ×N after six of them (BACKLOG 81)
   const rings = drawCircleHud(114, 33); if (rings.more) T(fmt(TXT.hudCount, { count: rings.more }), rings.x, 35, 5, '#bcd7ff', 'left', 800);
   // 剑圣: one sword per 连斩心得 stack (BACKLOG 48), ×N after six of them (BACKLOG 81)
@@ -82,6 +84,8 @@ export function drawHUD(): void {
   const eq = curEquip();
   T(fmt(TXT.hudGold, { gold: save.gold }), 7, 34, 5.5, '#ffd23f', 'left', 800);
   T('+' + weaponLv() + ' ' + eq.name, 7, 42, 5.5, TIER_COL[eq.tier] || '#ffffff', 'left', 800);
+  // BACKLOG 141 (docs/ART.md 战斗里的装备一排): under the buffs, clear of the weapon's name on its left
+  const wn = cx.measureText('+' + weaponLv() + ' ' + eq.name).width / S; drawGearRow(Math.max(112, 7 + wn + 6), 39);
   if (!game.gate && !game.dojo && !game.train && !game.lake) T(fmt(TXT.hudRoom, { room: game.room + 1, rooms: rooms().length, time: fmtTime(game.stats.t) }) + (diffLabel() ? fill(TXT.hudDiff, { 难度: diffLabel() }) : ''), 7, 50, 5, '#cbbfd6', 'left', 700);
   let f = game.boss && !game.boss.remove ? game.boss : game.focus; if (f && (f.remove || f.end === 'lit' || f.end === 'leave')) f = null;
   hudInfo.bossBar = null;
@@ -214,6 +218,8 @@ export const hudInfo = {
   bossArrow: null as { x: number; y: number; dir: 'l' | 'r' | 'd' } | null,
   /** The top bar (boss or focused monster) in CSS px, null when none was drawn. */
   bossBar: null as { x: number; y: number; w: number; h: number } | null,
+  /** BACKLOG 141: the hero's HP, MP and EXP bars with their numbers, in CSS px (the gear row keeps clear of them). */
+  bars: null as { x: number; y: number; w: number; h: number } | null,
   /** The banner text's band (top and height in CSS px, full width), null when none was drawn. */
   banner: null as { y: number; h: number } | null,
   /** BACKLOG 61: the EXP bar's fill (0–1), the level it last showed and when it last filled up; the skill keys greyed for their level. */
