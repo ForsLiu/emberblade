@@ -29,6 +29,7 @@ import { possessBuffs } from '../logic/possess';
 import { drawTombHud } from './runeGear';
 import { awakeCell, drawAwakeHud } from './awake';
 import { cdText } from '../logic/skillKey';
+import { bannerMid, comboBox, NUM_R, NUM_Y, WORD_R, WORD_SIZE, WORD_Y, type Box } from '../logic/hudDodge';
 import { hpCost, mpCost } from '../logic/blood';
 import { drawGearRow } from './gearHud';
 
@@ -100,7 +101,8 @@ export function drawHUD(): void {
       T(fill(TXT.level.bar, { 等级: f.lv, 名字: bossOf(f).name }), bx + 3, by + 3.5, 5.5, '#ffffff', 'left', 800); T('×' + layer, bx + bw - 3, by + 3.5, 6, '#ffd23f', 'right', 900);
     } else { bar(bx, by, bw, 6, f.hp / f.maxHp, '#d83a3a', '#ff8a7a'); T(f.kind === 'post' ? TXT.dojo.post : fill(TXT.level.bar, { 等级: f.lv, 名字: D.monsters[f.kind as MobKind].name }), bx + 3, by + 3, 5, '#ffffff', 'left', 800); }
   }
-  if (game.combo > 1) { const p = 1 + game.comboPop * 0.4; T(String(game.combo), view.w - 28, view.top + 96, 16 * p, '#ffd23f', 'right', 900); T(TXT.hudCombo, view.w - 26, view.top + 110, 6.5, '#ffb347', 'right', 800); }
+  hudInfo.combo = game.combo > 1 ? comboBox(view.w, view.top, game.combo) : null; // a speech bubble moves down off it (render/bubble.ts, BACKLOG 143)
+  if (game.combo > 1) { const p = 1 + game.comboPop * 0.4; T(String(game.combo), view.w - NUM_R, view.top + NUM_Y, 16 * p, '#ffd23f', 'right', 900); T(TXT.hudCombo, view.w - WORD_R, view.top + WORD_Y, WORD_SIZE, '#ffb347', 'right', 800); }
   if (ui.touchMode) hudInfo.keyRects = {};
   else {
     hudInfo.lvKeys = []; hudInfo.keys = {}; hudInfo.keyRects = {};
@@ -200,9 +202,8 @@ function diamond(x: number, y: number): void { R(x - 0.5, y - 1.5, 1, 3, STAR_GO
 export function drawBanner(): void {
   hudInfo.banner = null;
   if (game.banner) {
-    // portrait: the narrow view puts the boss's speech bubble where the banner would be, so the banner goes to the
-    // bottom edge of the scene there (BACKLOG 54)
-    const b = game.banner, a = b.t < 0.2 ? b.t / 0.2 : b.t > 1.7 ? 1 - (b.t - 1.7) / 0.5 : 1, sc = b.t < 0.2 ? 1.3 - b.t * 1.5 : 1, by = view.top ? view.top + VH - 18 : 96;
+    // a quarter of the way down the scene in every view, clear of "打断！" on the boss (BACKLOG 143, logic/hudDodge.ts)
+    const b = game.banner, a = b.t < 0.2 ? b.t / 0.2 : b.t > 1.7 ? 1 - (b.t - 1.7) / 0.5 : 1, sc = b.t < 0.2 ? 1.3 - b.t * 1.5 : 1, by = bannerMid(view.top);
     cx.globalAlpha = clamp(a, 0, 1); T(b.text, view.w / 2, by, 16 * sc, '#ffdcae', 'center', 900); cx.globalAlpha = 1;
     hudInfo.banner = { y: view.topPx + (by - 11) * view.css, h: 22 * view.css };
   }
@@ -220,6 +221,8 @@ export const hudInfo = {
   bossBar: null as { x: number; y: number; w: number; h: number } | null,
   /** BACKLOG 141: the hero's HP, MP and EXP bars with their numbers, in CSS px (the gear row keeps clear of them). */
   bars: null as { x: number; y: number; w: number; h: number } | null,
+  /** BACKLOG 143: the combo count's box in logical px of the screen canvas (logic/hudDodge.ts comboBox), null when not shown. */
+  combo: null as Box | null,
   /** The banner text's band (top and height in CSS px, full width), null when none was drawn. */
   banner: null as { y: number; h: number } | null,
   /** BACKLOG 61: the EXP bar's fill (0–1), the level it last showed and when it last filled up; the skill keys greyed for their level. */

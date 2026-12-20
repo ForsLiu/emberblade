@@ -124,7 +124,7 @@ function unchain(e: Mon): void {
   const z = e.z, top = e.z + e.h * 0.6;
   for (let i = 0; i < 4; i++) W.parts.push({ t: 'dust', x: e.x + fxRnd(-6, 6), y: e.y + fxRnd(-2, 2), z: top - i * 4, vx: fxRnd(-50, 50), vz: fxRnd(30, 90), life: 2.2, max: 2.2, size: 4, col: i % 2 ? CHAIN_IRON : CHAIN_DARK, g: 420, fl: z });
   for (let i = 0; i < 8; i++) W.parts.push({ t: 'spark', x: e.x + fxRnd(-4, 4), y: e.y, z: top, vx: fxRnd(-90, 90), vz: fxRnd(40, 140), life: 0.8, max: 0.8, size: 2, col: LAMP_ORANGE, g: 500, fl: z });
-  lookAtFree(e.x);
+  lookAtFree(e.x, e);
 }
 
 /** Frees the next captive still in its cart, in the boss's `captives` order (芬恩 before 莉拉); false when none is left. */

@@ -80,14 +80,16 @@ describe('the camera target (SPEC M5 1d)', () => {
     for (let i = 0; i < 20; i++) { tick(STEP); b.state = 'wind'; b.st = 0.1; h.x = 300; b.x = 464; }
     expect(cam.shift).toBe(0);
   });
-  it('玛格 let go on the 刑台: the camera looks over for camFree s, then comes back', () => {
+  it('玛格 let go on the 刑台: the camera looks over until camFree s, then comes back over camFreeOut s', () => {
+    // M5.5 (Q145): 玛格 wins over the hero's 60 px (tests/unit/view143.test.ts has the real distances)
     const b = bossRoom('victor', 10); cam.viewW = 320; b.x = 200; b.state = 'idle';
     const h = W.hero!; h.x = 160;
     lookAtFree(560);
     for (let i = 0; i < 0.5 / STEP; i++) { tick(STEP); h.x = 160; b.x = 200; b.state = 'idle'; }
     expect(cam.shift).toBeGreaterThan(0);
-    const vl = baseLeft() + cam.shift; expect(h.x - vl).toBeGreaterThanOrEqual(60 - 0.5);
-    for (let i = 0; i < (W.D.view.camFree + W.D.view.camOut) / STEP; i++) { tick(STEP); h.x = 160; b.x = 200; b.state = 'idle'; }
+    const vl = baseLeft() + cam.shift, pad = W.D.view.camPad;
+    expect(560 + pad).toBeLessThanOrEqual(vl + 320 + 0.5); expect(560 - pad).toBeGreaterThanOrEqual(vl - 0.5);
+    for (let i = 0; i < (W.D.view.camFree + W.D.view.camFreeOut) / STEP; i++) { tick(STEP); h.x = 160; b.x = 200; b.state = 'idle'; }
     expect(cam.shift).toBe(0);
   });
   it('freeing 玛格 on the 刑台 starts the look and drops the chain', () => {

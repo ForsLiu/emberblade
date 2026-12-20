@@ -77,7 +77,7 @@ export const TextSchema = z.object({
     /** 流光连斩 (BACKLOG 96): it walks; 轮斩: each turn a different skill, the weapon in hand kept. */
     flurryWalk: s, wheelEach: s, wheelKeep: s,
     /** 格挡 (BACKLOG 112, docs/STORY.md 格挡): the 完美格挡 window, the slow-down, the share taken in front, behind, the cooldown from letting go. */
-    guardPerfect: s, guardSlow: s, guardTake: s, guardBack: s, guardCd: s,
+    guardPerfect: s, guardSlow: s, guardTake: s, guardBack: s, guardBreak: s, guardCd: s,
     /** 觉醒技 (BACKLOG 113, docs/STORY.md M4 觉醒技): the common lines. */
     awakeTime: s, awakeUnleash: s, awakeKeep: s, awakeOnce: s, unleashArmor: s,
   }),

@@ -1,20 +1,26 @@
 // Camera nudges (SPEC M5 1d, docs/ART.md 界面·镜头): when a boss starts the wind-up of its signature move (`sig`) with
 // more than half of it off the view, the camera moves over (data/view.json `camIn` s) so the whole boss shows, keeping
 // the hero at least `camEdge` px inside the view (the hero wins when both do not fit); after the wind-up it goes back
-// (`camOut` s). When 玛格 is let go on the 刑台 it looks over at her for `camFree` s. Nothing here locks the controls.
-// The nudge is a world-px offset `cam.shift` added to where the camera follows the hero (logic/flow.ts) and to the centre
-// of a cropped portrait view (render/scene.ts); `cam.viewW` is the view's width in logical px (render/screen.ts sets it).
+// (`camOut` s). When 玛格 is let go on the 刑台 (SPEC M5.5 1c, QUESTIONS Q145) 玛格 wins on every screen: over `camFreeIn` s
+// the view moves just enough for her and the 刑台's post (`camPad` px either side) to show, the hero off it for a moment
+// if both do not fit; it follows her where she walks until `camFree` s after the release, then comes back over
+// `camFreeOut` s. Nothing here locks the controls. The nudge is a world-px offset `cam.shift` added to where the camera
+// follows the hero (logic/flow.ts, which skips its easing while 玛格 is looked at) and to the centre of a cropped portrait
+// view (render/scene.ts); `cam.viewW` is the view's width in logical px (render/screen.ts sets it).
 import { ROOM, VW } from './consts';
 import { game, W } from './state';
 import { bossOf } from './rooms';
 import { clamp } from './util';
 import type { Mon } from './types';
 
-/** `shift` px now, `goal` px it heads for, `span` px it set out to cover over `dur` s; `sig` the wind-up being watched; `free` s left looking at x `freeX`. */
-export const cam = { viewW: VW, shift: 0, goal: 0, span: 0, dur: 1, sig: null as null | { e: Mon; mv: string; on: boolean }, free: 0, freeX: 0 };
+/**
+ * `shift` px now, `goal` px it heads for, `span` px it set out to cover over `dur` s; `sig` the wind-up being watched;
+ * `free` s left looking at 玛格 (`freeE`, let go by the post at `freeX`), then `back` s left coming back from her.
+ */
+export const cam = { viewW: VW, shift: 0, goal: 0, span: 0, dur: 1, sig: null as null | { e: Mon; mv: string; on: boolean }, free: 0, freeX: 0, freeE: null as Mon | null, back: 0 };
 
 /** Resets the nudge (a new room or run). */
-export function resetCam(): void { Object.assign(cam, { shift: 0, goal: 0, span: 0, dur: 1, sig: null, free: 0, freeX: 0 }); }
+export function resetCam(): void { Object.assign(cam, { shift: 0, goal: 0, span: 0, dur: 1, sig: null, free: 0, freeX: 0, freeE: null, back: 0 }); }
 
 /** More than half of [l, r] lies outside the view [vl, vl + vw]. */
 export function halfOut(l: number, r: number, vl: number, vw: number): boolean {
@@ -42,6 +48,11 @@ export function baseLeft(): number {
   return cam.viewW >= VW ? camAim : clamp(h.x - cam.viewW / 2, 0, ROOM.w - cam.viewW);
 }
 
+/** The left edge (world x) of what is drawn now: the camera's view, or the portrait crop of it (render/scene.ts followView aims at baseLeft() + shift). */
+export function shownLeft(): number {
+  return cam.viewW >= VW ? game.camX : game.camX + clamp(Math.round(baseLeft() + cam.shift - game.camX), 0, VW - cam.viewW);
+}
+
 /** Heads for `goal` px over `dur` s: the speed is set when a phase starts (moving over, going back) or the goal changes side. */
 function head(goal: number, dur: number): void {
   if (dur !== cam.dur || Math.sign(goal) !== Math.sign(cam.goal)) { cam.dur = dur; cam.span = Math.max(1, Math.abs(goal - cam.shift)); }
@@ -54,8 +65,17 @@ function sigWind(): Mon | null {
   return e && !e.dead && e.state === 'wind' && bossOf(e).attacks[e.mv]?.sig ? e : null;
 }
 
-/** 玛格 is let go on the 刑台 at x (logic/props.ts freeCaptive): look over at her. */
-export function lookAtFree(x: number): void { cam.free = W.D.view.camFree; cam.freeX = x; }
+/** 玛格 (`e`) is let go on the 刑台 by its post at x (logic/props.ts freeCaptive): look over at her. */
+export function lookAtFree(x: number, e: Mon | null = null): void { cam.free = W.D.view.camFree; cam.freeX = x; cam.freeE = e; cam.back = 0; }
+
+/** The camera is looking at 玛格 let go, or coming back from her (logic/flow.ts draws the view right where the nudge is, no easing). */
+export const lookingFree = (): boolean => cam.free > 0 || cam.back > 0;
+
+/** How far (px) to move the view [vl, vl + vw] so [l, r] is wholly inside, the least move; the hero is not kept (Q145). */
+export function spanShift(l: number, r: number, vl: number, vw: number): number {
+  if (r - l > vw) return (l + r) / 2 - (vl + vw / 2);
+  return r > vl + vw ? r - (vl + vw) : l < vl ? l - vl : 0;
+}
 
 /** One step of game time: picks where the nudge heads and moves `cam.shift` toward it. */
 export function camStep(dt: number): void {
@@ -63,7 +83,11 @@ export function camStep(dt: number): void {
   const vl = baseLeft(), vw = cam.viewW, e = sigWind();
   if (e && (!cam.sig || cam.sig.e !== e || cam.sig.mv !== e.mv)) cam.sig = { e, mv: e.mv, on: halfOut(e.x - e.w / 2, e.x + e.w / 2, vl, vw) };
   if (!e) cam.sig = null;
-  if (cam.free > 0) { cam.free -= dt; head(Math.round(aimShift(h.x, cam.freeX - V.camPad, cam.freeX + V.camPad, vl, vw, V.camEdge)), V.camIn); }
+  if (cam.free > 0) {
+    cam.free -= dt; if (cam.free <= 0) cam.back = V.camFreeOut;
+    const m = cam.freeE && W.ents.includes(cam.freeE) ? cam.freeE.x : cam.freeX;
+    head(Math.round(spanShift(Math.min(m, cam.freeX) - V.camPad, Math.max(m, cam.freeX) + V.camPad, vl, vw)), V.camFreeIn);
+  } else if (cam.back > 0) { cam.back -= dt; head(0, V.camFreeOut); }
   else if (e && cam.sig?.on) head(Math.round(aimShift(h.x, e.x - e.w / 2 - V.camPad, e.x + e.w / 2 + V.camPad, vl, vw, V.camEdge)), V.camIn);
   else head(0, V.camOut);
   const step = cam.span / cam.dur * dt, d = cam.goal - cam.shift;
