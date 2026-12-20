@@ -13,5 +13,6 @@
   "chipFlash": 0.15,
   "chipGap": 0.5,
   "narrow": 400,
-  "goldDots": ["ash"]
+  "goldDots": ["ash"],
+  "bannerY": 0.25
 }

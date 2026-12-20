@@ -200,7 +200,8 @@ const ViewData = z.object({ camEdge: num.min(0), camPad: num.min(0), camIn: num.
   // BACKLOG 141 (SPEC M5.5 1a): a set's or 史诗's name tag at most once per `gap` s a source, fading over `life` s, at
   // most `max` up at once; a cell lights `chipFlash` s when its effect goes off (at most once per `chipGap` s); under `narrow` px of view width the cells drop their names
   fxTag: z.object({ gap: num.positive(), life: num.positive(), max: z.number().int().min(1) }).strict(), chipFlash: num.positive(), chipGap: num.min(0), narrow: num.positive(),
-  goldDots: z.array(z.string()) }); // sets whose empty dots are a dark gold ring (灰烬, docs/ART.md)
+  goldDots: z.array(z.string()), // sets whose empty dots are a dark gold ring (灰烬, docs/ART.md)
+  bannerY: prob }); // BACKLOG 143 (SPEC M5.5 1c): the banners' middle line, as a share of the scene's height from its top
 
 /**
  * data/difficulty.json (SPEC M5 2., docs/CLASS.md 难度): per difficulty its tab name, the monsters' and bosses' level

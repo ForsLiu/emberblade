@@ -301,7 +301,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   const gd = data.guard, armor = rel ? relSpan(rel.armor) : spanNow(s.armor), inv = rel ? relSpan(rel.inv) : g ? spanNow(g.inv) : gd ? moveSpan(s.inv, dur) : spanNow(s.inv);
   if (gd && inv) {
     push(fill(T.guardPerfect, { 秒: num(inv[1] - inv[0], 1) })); push(T.guardSlow);
-    push(fill(T.guardTake, { 百分比: num(gd.take * 100, 1) })); push(T.guardBack); push(fill(T.guardCd, { 秒: num(cd, 1) }));
+    push(fill(T.guardTake, { 百分比: num(gd.take * 100, 1) })); push(T.guardBack); if (gd.breakBy.length) push(T.guardBreak); push(fill(T.guardCd, { 秒: num(cd, 1) }));
   }
   if (cd) push(fill(T.cd, { 秒: num(cd, Number.isInteger(cd) ? 0 : 1) }));
   push(spanLine(rel ? rel.armor : s.armor, armor, T.armor, T.armorAll));

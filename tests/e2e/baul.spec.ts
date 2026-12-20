@@ -62,7 +62,7 @@ async function run(page: Page, tag: string, tap: boolean): Promise<string[]> {
   await expect.poll(() => page.evaluate(() => window.__game.game.boss?.state ?? null), { timeout: 10000 }).toBe('seated');
   await expect.poll(() => bubbleKey(page), { timeout: 5000 }).toBe('d5.offer');
   if (tag === 'p') {
-    // portrait: the boss banner sits at the bottom of the scene, clear of 鲍尔's bubble (BACKLOG 54)
+    // portrait: the boss banner sits a quarter of the way down (BACKLOG 143); 鲍尔's bubble keeps clear of it (BACKLOG 54)
     const r = await page.evaluate(() => ({ banner: window.__game.bannerBox, bubble: window.__game.state().bubble }));
     expect(r.banner).not.toBeNull();
     expect(r.banner!.y >= r.bubble!.y + r.bubble!.h || r.banner!.y + r.banner!.h <= r.bubble!.y).toBe(true);
