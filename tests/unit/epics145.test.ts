@@ -21,6 +21,7 @@ import { botWear } from '../../src/logic/botGear';
 import { chargeNow } from '../../src/logic/draw';
 import { thunderFlawNow } from '../../src/logic/thunderFlaw';
 import { inBar } from '../../src/logic/skillbar';
+import { awakeInfo } from '../../src/logic/awake';
 import { runStats } from '../../src/logic/stats';
 import { numLook, numLookOf, numRise } from '../../src/render/numLook';
 import { GameDataSchema as DataSchema } from '../../src/logic/schema';
@@ -142,6 +143,9 @@ describe('饿狼: a boss counts as two', () => {
     fresh('blood'); put('饿狼'); mon('skeleton', 20); ready(); expect(branchPick(hero())).not.toBe('drain');
     mon('skeleton', 24); ready(); expect(branchPick(hero())).toBe('drain');
     fresh('blood'); mon('boss', 20); ready(); expect(branchPick(hero())).not.toBe('drain');
+    // in 血星 too (over its own 残血 rule: Q150 3.)
+    fresh('blood'); put('饿狼'); start('bloodStar'); settle(); expect(awakeInfo()?.id).toBe('bloodStar');
+    mon('boss', 20); ready(); expect(branchPick(hero())).toBe('drain');
   });
 });
 

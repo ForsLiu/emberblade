@@ -45,13 +45,13 @@ export function drainNear(h: Hero): boolean {
 }
 /**
  * 饿狼 in hand (BACKLOG 145, Q146): with its crowd in reach (drainNear) the bots grab at or under `bot.below` of max HP (1:
- * whatever the HP: the strength × caught is the point, not the heal); undefined without it.
+ * whatever the HP: the strength × caught is the point, not the heal), in 血星 too; undefined without it.
  */
 const wolfBelow = (): number | undefined => (grabReach('drain').n > 1 ? W.D.epics.hungryWolf?.bot.below : undefined);
-/** Whether the bots grab with 夺血 at HP share `f`: in 血星 only deep in 残血 (its own rule first), with 饿狼 at or under its `below`, else under `drain.bot.below`. */
+/** Whether the bots grab with 夺血 at HP share `f`: with 饿狼 at or under its `below`; in 血星 only deep in 残血; else under `drain.bot.below`. */
 function drainLow(f: number): boolean {
-  const sb = starDrainBelow(), wb = wolfBelow();
-  return sb !== undefined ? f < sb : wb !== undefined ? f <= wb : f < (bot('drain', 'below') ?? -1);
+  const wb = wolfBelow(), sb = starDrainBelow();
+  return wb !== undefined ? f <= wb : sb !== undefined ? f < sb : f < (bot('drain', 'below') ?? -1);
 }
 /** Skill `k`'s bot number `f` (data/skills.json `bot`), or undefined. */
 const bot = (k: SkillKey, f: string): number | undefined => skillSpec(k)?.bot?.[f];
