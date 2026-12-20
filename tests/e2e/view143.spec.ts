@@ -7,11 +7,13 @@ import { collectErrors, departTo, newMobilePage, openGame, press, SHOTS, VIEWPOR
 // be off it), about 0.9 s later the hero and 维克多 are back on screen; portrait and desktop. 赛琳娜 going into rage on
 // the same hit that interrupts her: "狂暴了！" (a quarter of the way down) and "打断！" (over her) do not overlap.
 // Screenshots `{tag}_143_*`; the coordinates are printed for the PR.
+/** A fixed seed (CLAUDE.md): with it the walking bot fights 维克多 away from the 刑台 on both screens. */
+const SEED = 143;
 const BASE = JSON.parse(fs.readFileSync('tests/fixtures/ch1end.json', 'utf8'));
 
-async function open(browser: import('@playwright/test').Browser, vp: { width: number; height: number }, mobile: boolean, save: unknown) {
+async function open(browser: import('@playwright/test').Browser, vp: { width: number; height: number }, mobile: boolean, save: unknown, seed = SEED) {
   const { ctx, page } = mobile ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
-  await page.goto('./');
+  await page.goto(`./?seed=${seed}`);
   await page.evaluate((s) => { localStorage.clear(); localStorage.setItem('ember-trial-roster', JSON.stringify({ slots: [s, null, null, null, null, null], at: [1, 0, 0, 0, 0, 0], last: 0, mute: true })); }, save);
   await openGame(page);
   await press(page, '#tCont', mobile);

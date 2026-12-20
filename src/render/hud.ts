@@ -29,7 +29,7 @@ import { possessBuffs } from '../logic/possess';
 import { drawTombHud } from './runeGear';
 import { awakeCell, drawAwakeHud } from './awake';
 import { cdText } from '../logic/skillKey';
-import { bannerMid, comboBox, type Box } from '../logic/hudDodge';
+import { bannerMid, comboBox, NUM_R, NUM_Y, WORD_R, WORD_SIZE, WORD_Y, type Box } from '../logic/hudDodge';
 import { hpCost, mpCost } from '../logic/blood';
 import { drawGearRow } from './gearHud';
 
@@ -102,7 +102,7 @@ export function drawHUD(): void {
     } else { bar(bx, by, bw, 6, f.hp / f.maxHp, '#d83a3a', '#ff8a7a'); T(f.kind === 'post' ? TXT.dojo.post : fill(TXT.level.bar, { 等级: f.lv, 名字: D.monsters[f.kind as MobKind].name }), bx + 3, by + 3, 5, '#ffffff', 'left', 800); }
   }
   hudInfo.combo = game.combo > 1 ? comboBox(view.w, view.top, game.combo) : null; // a speech bubble moves down off it (render/bubble.ts, BACKLOG 143)
-  if (game.combo > 1) { const p = 1 + game.comboPop * 0.4; T(String(game.combo), view.w - 28, view.top + 96, 16 * p, '#ffd23f', 'right', 900); T(TXT.hudCombo, view.w - 26, view.top + 110, 6.5, '#ffb347', 'right', 800); }
+  if (game.combo > 1) { const p = 1 + game.comboPop * 0.4; T(String(game.combo), view.w - NUM_R, view.top + NUM_Y, 16 * p, '#ffd23f', 'right', 900); T(TXT.hudCombo, view.w - WORD_R, view.top + WORD_Y, WORD_SIZE, '#ffb347', 'right', 800); }
   if (ui.touchMode) hudInfo.keyRects = {};
   else {
     hudInfo.lvKeys = []; hudInfo.keys = {}; hudInfo.keyRects = {};

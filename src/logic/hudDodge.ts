@@ -13,8 +13,9 @@ export const bannerMid = (top: number): number => top + VH * W.D.view.bannerY;
 
 /** Largest the combo number grows while it pops (render/hud.ts draws it at 16 × (1 + pop × 0.4), pop ≤ 1). */
 const COMBO_MAX = 16 * 1.4;
-/** Right edge of the number and of the word under it, the word's line and size; width of one digit as a share of the size. */
-const NUM_R = 28, WORD_R = 26, NUM_Y = 96, WORD_Y = 110, WORD_SIZE = 6.5, DIGIT = 0.62;
+/** Right edge of the number and of the word under it (from the view's right), their lines and the word's size: render/hud.ts draws the combo count with these; width of one digit as a share of the size. */
+export const NUM_R = 28, WORD_R = 26, NUM_Y = 96, WORD_Y = 110, WORD_SIZE = 6.5;
+const DIGIT = 0.62;
 
 /** Where the combo count (number and the word under it) is drawn in a view `w` wide under a `top` px strip; its largest size, so a bubble does not jump while it pops. */
 export function comboBox(w: number, top: number, combo: number): Box {
