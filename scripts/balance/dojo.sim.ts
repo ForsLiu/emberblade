@@ -3,7 +3,7 @@
 // every skill learned). Checks: the highest damage per second is at most 1.25 × the lowest; every skill in the sequence
 // dealt damage (降灵 and 换剑 deal none: they are counted by their uses); the top three damage sources differ pairwise.
 // BACKLOG 117 (SPEC "M4 验收·平衡"): each branch's `seqAwake` (open the 觉醒技, a round in its state, the 解放) at `seqAwakeLv`,
-// next to its `seq` at the same level: the highest damage per second at most 1.25 × the lowest, each at least 1.2 × its own
+// next to its `seq` at the same level: the highest damage per second at most 1.35 × the lowest (QUESTIONS Q141 5; was 1.25), each at least 1.2 × its own
 // `seq`, every skill of it (the 解放 too: `stats().awake.releases`) dealt damage or was counted.
 // Run: npm run balance -- dojo
 import { expect, it } from 'vitest';
