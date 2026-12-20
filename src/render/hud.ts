@@ -2,7 +2,7 @@
 import { keptNow } from '../logic/saintGear';
 import { diffLabel } from '../logic/difficulty';
 import { cdOf } from '../logic/pace';
-import { numLook } from './numLook';
+import { critLabelDy, numLookOf, numRise } from './numLook';
 import { fill, fmt, TXT } from '../logic/text';
 import { DARK_GOLD, TIER_COL, VH, type MobKind } from '../logic/consts';
 import { game, W, save } from '../logic/state';
@@ -184,17 +184,28 @@ export function drawNums(): void {
   // merged numbers (BACKLOG 126) last, over the single hits that pop around them
   for (const n of [...W.nums.filter((x) => (x.n ?? 1) < 2), ...W.nums.filter((x) => (x.n ?? 1) >= 2)]) {
     // colour, size, mark, outline and how long it lasts by kind: one function (render/numLook.ts, BACKLOG 68, 69)
-    const L = numLook(n.kind), life = L.life ?? 0.95, a = (1 - clamp((n.t - (life - 0.4)) / 0.4, 0, 1)) * yieldOf(n); if (a <= 0) continue; cx.globalAlpha = a;
+    const L = numLookOf(n), life = L.life ?? 0.95, a = (1 - clamp((n.t - (life - 0.4)) / 0.4, 0, 1)) * yieldOf(n); if (a <= 0) continue; cx.globalAlpha = a;
     // it pops when it comes up, and again each time a hit merges into it (BACKLOG 126)
-    const size = L.size * (n.t - (n.pop ?? 0) < 0.08 ? 1.35 : 1), yy = view.top + n.y - n.z - 8 - n.t * 30, xx = n.x - game.camX - view.x0 + (L.dx ?? 0);
+    const size = L.size * (n.t - (n.pop ?? 0) < 0.08 ? 1.35 : 1), yy = view.top + n.y - n.z - 8 - numRise(n), xx = n.x - game.camX - view.x0 + (L.dx ?? 0);
     if (L.shade) T(n.v, xx + 1, yy + 1, size, L.shade, 'center', 900, 'rgba(0,0,0,0)');
     T(n.v, xx, yy, size, n.col ?? L.col, 'center', 900, L.edge);
     // 合并的数字 (BACKLOG 126, docs/ART.md): "×{次数}" right of it, one size smaller, the same colour
     if ((n.n ?? 1) > 1) { const w = cx.measureText(n.v).width / S; T(fill(TXT.hudTimes, { 次数: n.n! }), xx + w / 2 + 1, yy + 1, size * 0.75, n.col ?? L.col, 'left', 900, L.edge); }
     if (L.mark === 'diamond') { const w = cx.measureText(n.v).width / S; diamond(xx - w / 2 - 3, yy); }
-    if (n.kind === 'crit' && n.t < 0.5) T(TXT.hudCrit, xx, yy - 12, 6, '#ffd9a0', 'center', 800);
+    if (L.gash) { const w = cx.measureText(n.v).width / S; gashMark(xx - w / 2 - 2, yy, L.gash); } // 破绽's 重创 (BACKLOG 145)
+    if (n.kind === 'crit' && n.t < 0.5) T(TXT.hudCrit, xx, yy + critLabelDy(n, size), 6, '#ffd9a0', 'center', 800);
   }
   cx.globalAlpha = 1;
+}
+
+/**
+ * The slanted white-gold gash left of a 重创's number (docs/ART.md 伤害数字 重创), `len` px long, its top right end at the
+ * number's left edge `x` (logical px) and a little above its middle `y`: a 2 px stroke in 星光白金 over a dark edge.
+ */
+function gashMark(x: number, y: number, len: number): void {
+  const d = len / Math.SQRT2, x0 = x - d, y0 = y + d / 2, x1 = x, y1 = y - d / 2;
+  cx.lineCap = 'round';
+  for (const [w, c] of [[3.2, 'rgba(8,5,12,.92)'], [1.6, '#fff6d8']] as const) { cx.lineWidth = w * S; cx.strokeStyle = c; cx.beginPath(); cx.moveTo(x0 * S, y0 * S); cx.lineTo(x1 * S, y1 * S); cx.stroke(); }
 }
 
 /** SPEC M5.5 1b: merged numbers and 升级 step back while a 史诗's slow-down runs (logic/dropShow.ts yieldAlpha); the rest as they are. */

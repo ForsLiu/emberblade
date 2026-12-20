@@ -16,6 +16,15 @@ export function mergedFrom<T>(src: string, f: () => T): T {
 /** The merging source now (fx.addNum reads it). */
 export const mergeSrc = (): string | null => cur;
 
+let gash = false;
+/** 破绽's 重创 (BACKLOG 145, docs/ART.md 伤害数字 重创): the number `f` pops is a 重创's (its own look, never merged). */
+export function gashFrom<T>(f: () => T): T {
+  const o = gash; gash = true;
+  try { return f(); } finally { gash = o; }
+}
+/** A 重创 is being dealt now (fx.addNum reads it). */
+export const gashNow = (): boolean => gash;
+
 /** Only direct damage merges; damage over time, 百分比掉血, 代价 and 转嫁 keep their own numbers (docs/ART.md). */
 export const merges = (kind: NumKind): boolean => kind === 'dmg' || kind === 'crit';
 

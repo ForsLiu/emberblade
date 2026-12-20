@@ -1,8 +1,9 @@
 // How a number over a head looks (BACKLOG 68, docs/ART.md 伤害数字的四种样子): the one function that picks its colour,
 // size and mark from what kind of number it is, so the four ways of taking HP off read apart at a glance. None of these
 // is a status-outline colour (docs/PILLARS.md 状态提示).
-import type { NumKind } from '../logic/types';
-import type { Ailment } from '../logic/data';
+import { W } from '../logic/state';
+import type { Num, NumKind } from '../logic/types';
+import type { Ailment, Flaw } from '../logic/data';
 
 /** docs/ART.md 异常状态 colours: the icons and particles (render/ailments.ts) and the damage-over-time numbers. */
 export const AIL_COL: Record<Ailment, string> = { slow: '#bcd7ff', freeze: '#bcd7ff', bind: '#bcd7ff', bleed: '#b3202a', burn: '#ff8a2a', poison: '#b6e04a', break: '#b08d57' };
@@ -12,7 +13,8 @@ export const AIL_COL: Record<Ailment, string> = { slow: '#bcd7ff', freeze: '#bcd
  * `edge` the text's outline colour (default the near-black one); `life` s before it has faded out (default 0.95);
  * `shade` a colour drawn 1 px right and down under the text (a shadow, not an outline); `dx` logical px it is moved sideways.
  */
-export interface NumLook { col: string; size: number; mark?: 'diamond'; edge?: string; life?: number; shade?: string; dx?: number }
+/** `gash`: the length in logical px of the slanted white-gold gash on the number's left (破绽's 重创). */
+export interface NumLook { col: string; size: number; mark?: 'diamond'; edge?: string; life?: number; shade?: string; dx?: number; gash?: number }
 
 /** Direct damage's size; a damage-over-time tick is one size smaller, a crit one larger (docs/ART.md). */
 const DIRECT = 9, SMALL = 7;
@@ -35,3 +37,17 @@ const LOOK: Record<NumKind, NumLook> = {
   guard: { col: '#e8c872', size: 13, edge: '#232a4a' },
 };
 export const numLook = (k: NumKind): NumLook => LOOK[k];
+/** How fast a number floats up, logical px a second. */
+const RISE = 30;
+/**
+ * Number `n`'s look: its kind's, and for 破绽's 重创 (BACKLOG 145, docs/ART.md 伤害数字 重创; data/epics.json `flaw.num`)
+ * that look (a crit's orange stays) × `scale`, the gash `mark` px long, alive `hold` s longer.
+ */
+export function numLookOf(n: Num): NumLook {
+  const L = LOOK[n.kind]; if (!n.gash) return L;
+  const G = (W.D.epics.flaw as Flaw).num; return { ...L, size: L.size * G.scale, life: (L.life ?? 0.95) + G.hold, gash: G.mark };
+}
+/** Where "暴击" sits off a number's middle (logical px): 12 above it, but under a 重创 ("打断！" takes the room above it, docs/ART.md 重创). */
+export const critLabelDy = (n: Num, size: number): number => (n.gash ? size / 2 + 4 : -12);
+/** How far number `n` has floated up (logical px): a 重创's holds still for `hold` s first. */
+export const numRise = (n: Num): number => Math.max(0, n.t - (n.gash ? (W.D.epics.flaw as Flaw).num.hold : 0)) * RISE;

@@ -4,7 +4,8 @@
 // docs/GROWTH.md). Nobody caught: the move stops short and only a short cooldown runs. Any branch can do this; every number
 // comes from data/skills.json `grab` and `buff`.
 // 饿狼 (BACKLOG 135, data/epics.json `hungryWolf`): one grab catches the nearest `grab` in the box (its depth × `depth`);
-// each mouthful strikes and heals for each, and the strength buff is × how many were caught.
+// each mouthful strikes and heals for each, and the strength buff is × how many were caught, a boss counting as `boss`
+// (BACKLOG 145, SPEC M5.5 1e: a lone boss is worth grabbing too).
 import { inert } from './consts';
 import { game, W, sfx } from './state';
 import { boxHit, hitTarget, lastHit } from './combat';
@@ -20,14 +21,14 @@ import { trialCd } from './train';
 import { unCast } from './absorb';
 import { branchTally, recordEpicFx } from './stats';
 import { epicNow } from './sets';
-import type { SkillKey, SkillSpec } from './data';
+import type { SkillKey, SkillSpec, Wolf } from './data';
 import type { Hero, Mon } from './types';
 
 export type Grab = NonNullable<SkillSpec['grab']>;
 
 /** One enemy held: whether it is lifted, its x offset from the hero. */
 interface Held { m: Mon; lifted: boolean; dx: number }
-/** The grab now: the enemies held ([] none), how many were caught, the hero move number it belongs to, mouthfuls taken. */
+/** The grab now: the enemies held ([] none), how many were caught (饿狼: a boss as `boss`), the hero move number it belongs to, mouthfuls taken. */
 const G = { ms: [] as Held[], n: 0, cast: -1, sips: 0, k: '' as SkillKey, sipAt: -1 };
 /** 夺血's strength buff: seconds left, the share it adds (after 信仰), the seconds it started with. */
 const B = { left: 0, str: 0, time: 0 };
@@ -36,11 +37,15 @@ const B = { left: 0, str: 0, time: 0 };
 export function resetDrain(): void { letGo(false); Object.assign(G, { ms: [], n: 0, cast: -1, sips: 0, k: '', sipAt: -1 }); Object.assign(B, { left: 0, str: 0, time: 0 }); }
 
 /** 饿狼's data when it is the worn 史诗 and changes skill `k` (null otherwise). */
-const wolf = (k: string): { grab: number; depth: number } | null => {
+const wolf = (k: string): Wolf | null => {
   const e = epicNow() === 'hungryWolf' ? W.D.epics.hungryWolf : undefined; return e && e.skills.includes(k) ? e : null;
 };
 /** How many one grab of skill `k` catches (1; 饿狼 `grab`) and its box's depth × (1; 饿狼 `depth`); the bot reads it too. */
 export const grabReach = (k: string): { n: number; depth: number } => { const w = wolf(k); return { n: w?.grab ?? 1, depth: w?.depth ?? 1 }; };
+/** A boss, or a boss-size 修炼场 post (the trial's stand-in for one, as 雷鸣's 雷印 reads it). */
+const bossLike = (m: Mon): boolean => m.kind === 'boss' || (m.kind === 'post' && m.post?.size === 'boss');
+/** How many enemies `ms` count as for skill `k`'s grab: one each; with 饿狼 a boss counts `boss` (BACKLOG 145). The bot reads it too. */
+export const grabCount = (k: string, ms: Mon[]): number => { const w = wolf(k); return ms.reduce((n, m) => n + (w && bossLike(m) ? w.boss : 1), 0); };
 
 /** Whether enemy `m` can be lifted: not a boss, not a 修炼场 post or the trial post, not in its armor (an elite's wind-up). */
 const liftable = (m: Mon): boolean => m.kind !== 'boss' && m.kind !== 'post' && m.kind !== 'dummy' && statusOf(m) !== 'armor';
@@ -114,8 +119,8 @@ export function drainMove(h: Hero, t: number): void {
       unCast(k); // a whiff is not the first try: the trial post and the slow motion wait for a real catch (playtest 88)
       return;
     }
-    G.ms = got.map((m) => ({ m, lifted: liftable(m), dx: Math.max(g.minDx, Math.abs(m.x - h.x)) })); G.n = got.length; branchTally.drains++; sfx('heavy');
-    if (got.length > 1 && wolf(k)) recordEpicFx(W.D.equipment.find((q) => q.fx === 'hungryWolf')?.name ?? 'hungryWolf');
+    G.ms = got.map((m) => ({ m, lifted: liftable(m), dx: Math.max(g.minDx, Math.abs(m.x - h.x)) })); G.n = grabCount(k, got); branchTally.drains++; sfx('heavy');
+    if (G.n > 1 && wolf(k)) recordEpicFx(W.D.equipment.find((q) => q.fx === 'hungryWolf')?.name ?? 'hungryWolf');
   }
   if (!G.ms.length) return;
   // one that fell (or left the room) is let go; all gone: the grab is over

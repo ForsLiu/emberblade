@@ -5,7 +5,10 @@
 import { W, save } from './state';
 import { SET_SLOTS, SLOTS, type Equip, type Slot } from './data';
 import { lvFits } from './heroStats';
-import { ownPiece } from './sets';
+import { epicNow, ownPiece } from './sets';
+import { isSkillKey } from './branch';
+import { learned } from './absorb';
+import { placeNew } from './skillbar';
 import { wear } from './gear';
 import { EPIC as EPIC_TIER, SET_PIECE as ARTIFACT } from './shop';
 
@@ -47,7 +50,17 @@ export function botPicks(): Partial<Record<Slot, number>> {
   }
   return out;
 }
-/** Puts on what botPicks chose (through the real `wear`). */
+/** Puts on what botPicks chose (through the real `wear`), then the skills the 史诗 works through on the bar (botBar). */
 export function botWear(): void {
   for (const [slot, i] of Object.entries(botPicks()) as [Slot, number][]) if (save.worn[slot] !== i) wear(i);
+  botBar();
+}
+/**
+ * The skills the worn 史诗 works through (its `skills`: 雷鸣's 拔刀术, 饿狼's 夺血, 千刃's 剑光) go into empty slots of the
+ * bar when learned and not there yet, as a player wearing it would drag them (BACKLOG 145: 拔刀术 is 剑圣's on the bar,
+ * but 血刃 and 灵阵师 know it too, docs/CLASS.md 雷鸣).
+ */
+export function botBar(): void {
+  const fx = epicNow(), e = fx ? (W.D.epics[fx] as { skills?: string[] } | undefined) : undefined;
+  for (const k of e?.skills ?? []) if (isSkillKey(k) && learned(k)) placeNew(k);
 }
