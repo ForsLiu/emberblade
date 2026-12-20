@@ -1,5 +1,5 @@
 // BACKLOG 130 (SPEC M5 5., docs/ART.md 特效“史诗掉落”“神器掉落”、结算的掉落): a 史诗 landing raises a gold pillar, plays a
-// 星鸣 and slows the game to 0.3× for 0.3 s of real time (the hero still moves; stats().maxLock does not move); several
+// 星鸣 and slows the game to 0.2× (M5.5) for 0.3 s of real time (the hero still moves; stats().maxLock does not move); several
 // 史诗 dropped at once slow it once; a 神器 gets a thin pink pillar and a bell, no slow-down; the pillars stay until the
 // piece is picked up; the result marks 史诗 and 神器 rows.
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
@@ -38,17 +38,17 @@ function dropFar(...ids: number[]): void {
 function stepUntil(f: () => boolean, max = 300): number { for (let i = 0; i < max; i++) { if (f()) return i; tick(STEP); } throw new Error('never'); }
 
 describe('a 史诗 lands', () => {
-  it('a gold pillar where it lies, a 星鸣, and the game at 0.3× for 0.3 s of real time', () => {
-    expect(W.D.view.slowEpic).toEqual({ scale: 0.3, time: 0.3 });
+  it('a gold pillar where it lies, a 星鸣, and the game at 0.2× (M5.5, was 0.3×) for 0.3 s of real time', () => {
+    expect(W.D.view.slowEpic).toEqual({ scale: 0.2, time: 0.3 });
     dropFar(EPIC);
     expect(pillarsNow()).toEqual([]); // not before it touches the floor
     stepUntil(() => pillarsNow().length > 0);
     const it = W.items[0], p = pillarsNow()[0];
     expect(p).toEqual({ id: EPIC, tier: 4, x: it.x, y: it.y });
     expect(sounds).toContain('star');
-    const s = slowmoNow(); expect(s.n).toBe(1); expect(s.scale).toBe(0.3); expect(s.left).toBeGreaterThan(0.28);
-    // game time runs at 0.3× while it lasts, then back to 1×
-    const a0 = game.atime; tick(STEP); expect(game.atime - a0).toBeCloseTo(STEP * 0.3, 6);
+    const s = slowmoNow(); expect(s.n).toBe(1); expect(s.scale).toBe(0.2); expect(s.left).toBeGreaterThan(0.28);
+    // game time runs at 0.2× while it lasts, then back to 1×
+    const a0 = game.atime; tick(STEP); expect(game.atime - a0).toBeCloseTo(STEP * 0.2, 6);
     let real = STEP; while (slowmoNow().left > 0) { tick(STEP); real += STEP; }
     expect(real).toBeCloseTo(0.3 + STEP, 2); // counted on real time
     const a1 = game.atime; tick(STEP); expect(game.atime - a1).toBeCloseTo(STEP, 6);
@@ -81,7 +81,7 @@ describe('a 史诗 lands', () => {
   it('with the boss-down slow-down running the slower of the two counts, not both', () => {
     dropFar(EPIC); stepUntil(() => slowmoNow().left > 0);
     game.slow = 1; const a0 = game.atime; tick(STEP);
-    expect(game.atime - a0).toBeCloseTo(STEP * 0.3, 6);
+    expect(game.atime - a0).toBeCloseTo(STEP * 0.2, 6);
   });
 
   it('the pillar follows the piece and is gone once it is picked up; caught before landing it still shows', () => {

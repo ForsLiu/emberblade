@@ -50,3 +50,9 @@ export function setPity(p: Partial<Record<DiffId, number>>, s: Save = liveSave):
   for (const d of DIFF_IDS) { const n = p[d]; if (typeof n === 'number' && Number.isInteger(n) && n >= 0) s.pity[d] = n; }
   return { ...s.pity };
 }
+
+/**
+ * The result's line under the loot (SPEC M5.5 1b, docs/ART.md 结算): a run that could drop a 史诗 and dropped none shows
+ * how many runs are left on its difficulty (counted after endPity); '' for a run with a 史诗, or one that cannot drop one.
+ */
+export const resultPityLine = (s: Save = liveSave): string => (epicHere(s) && epicTally().drops === 0 ? pityLine(game.diff, s) : '');
