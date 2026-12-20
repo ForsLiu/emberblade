@@ -75,7 +75,7 @@ const RuneBonus = { pop: z.object({ mult: pos, knock: num, lift: num.min(0), stu
  * next move: attack and cast speed + it), `keep`, `dual` (白冠 2, 3 件: the last weapon's mark stays `keep` s; 双刀's second
  * cut `delay` s later × `mult`) (BACKLOG 137).
  */
-export const Back = z.object({ within: pos, dur: pos, cancel: pos, armor: span, inv: span, bot: z.object({ presses: z.number().int().min(0) }) }).refine((b) => b.cancel <= b.dur, { message: 'cancel 不超过 dur' });
+export const Back = z.object({ within: pos, dur: pos, cancel: pos, armor: span, inv: span, bot: z.object({ presses: z.number().int().min(0), at: num.min(0) }) }).refine((b) => b.cancel <= b.dur, { message: 'cancel 不超过 dur' });
 const SaintBonus = { charge: pos.optional(), store: z.number().int().min(1).optional(), back: Back.optional(), first: num.min(0).optional(), keep: pos.optional(), dual: z.object({ delay: pos, mult: pos }).optional() };
 const Bonus = z.looseObject({ ...BloodBonus, ...RuneBonus, ...SaintBonus, cd: num.min(0).optional(), waveRange: pos.optional(), box: pos.optional(), walk: pos.optional(), stomp: Stomp.optional(), finish: Finish.optional(),
   range: pos.optional(), depth: pos.optional(), reach: pos.optional(), fan: Fan.optional(), pillar: Pillar.optional() });

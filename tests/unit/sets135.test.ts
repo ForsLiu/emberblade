@@ -21,7 +21,7 @@ import { healHero } from '../../src/logic/blood';
 import { drinkerNow } from '../../src/logic/drinker';
 import { payCost } from '../../src/logic/ways';
 import { awakeInfo } from '../../src/logic/awake';
-import { branchPick, drainNear } from '../../src/logic/branchBot';
+import { branchPick, drainNear, rangedPick } from '../../src/logic/branchBot';
 import { heroTerms } from '../../src/logic/damage';
 import { runStats } from '../../src/logic/stats';
 import { gearSkillLines } from '../../src/logic/gearInfo';
@@ -83,11 +83,12 @@ const frenzy = (): void => cast('frenzy');
 const base = () => frenzyOf(W.D.skills.frenzy)!;
 
 describe('血誓部 (暴走)', () => {
-  it('2 件: the cooldown 30 → 16 s (in the fight and the skill info); 1 件 none', () => {
+  it('2 件: the cooldown 30 → 11 s (BACKLOG 144; in the fight and the skill info); 1 件 none', () => {
     put(OATH[0]); expect(setsNow().bloodOath).toEqual({ n: 1, on: 0 });
     expect(skillCd('frenzy', 30)).toBeCloseTo(skillCd('cleave', 30), 9); // just the cooldown cut, like any skill
     put(OATH[1]); expect(setsNow().bloodOath.on).toBe(2);
-    expect(skillCd('frenzy', 30)).toBeCloseTo(skillCd('cleave', 16), 9);
+    expect(W.D.sets.bloodOath.bonus['2']!.cd).toBe(11);
+    expect(skillCd('frenzy', 30)).toBeCloseTo(skillCd('cleave', 11), 9);
     mon('skeleton', 40); frenzy();
     expect(hero().cds.frenzy).toBeGreaterThan(skillCd('frenzy', 30) - 1);
     expect(skillInfo('frenzy')!.cd).toBeCloseTo(skillCd('frenzy', 30), 9);
@@ -116,6 +117,15 @@ describe('血誓部 (暴走)', () => {
     if (b.dmg === 0.2) expect(f.dmg).toBeCloseTo(0.28, 9);
     // the skill info writes one layer's time (the fight's function) and one layer's gains
     expect(skillInfo('frenzy')!.lines.map((l) => l.text).join('\n')).toContain(fill(TXT.tip.frenzyDmg, { 秒: String(Number(layerTime(b.time).toFixed(1))), 百分比: String(Number((b.dmg * 100).toFixed(1))) }));
+  });
+  it('3 件 (BACKLOG 144): cast again each time the 11 s cooldown is up (the cooldown really waited), three layers stand at once', () => {
+    put(...OATH.slice(0, 3)); mon('skeleton', 40); const h = hero();
+    for (let n = 1; n <= 3; n++) {
+      if (n > 1) { for (let i = 0; i < 60 * 30 && (h.cds.frenzy ?? 0) > 0; i++) { still(); tick(STEP); } }
+      start('frenzy'); expect(h.cds.frenzy).toBeGreaterThan(10); for (let i = 0; i < 300 && h.mkey === 'frenzy'; i++) { still(); tick(STEP); }
+      expect(frenzyStacks(), `cast ${n}`).toBe(n);
+    }
+    expect(skillCd('frenzy', 30) * 2).toBeLessThan(layerTime(base().time)); // two cooldowns fit in one layer's 24 s
   });
   it('3 件: a layer whose time is up falls off and the effect goes down with it; the last one ends 暴走', () => {
     put(...OATH.slice(0, 3)); mon('skeleton', 40);
@@ -318,6 +328,21 @@ describe('the bot', () => {
     expect(branchPick(hero())).toBe('frenzy');
     fresh(); mon('skeleton', 40); frenzy(); ready();
     expect(branchPick(hero())).not.toBe('frenzy');
+  });
+  it('鲜血链接 (BACKLOG 144): in 暴走 with 2 or more in front, or 1 while a boss is in the room; 1 mob alone or out of 暴走 not', () => {
+    const lk = W.D.skills.bloodLink.bot!;
+    expect(lk.frenzy).toBe(2); expect(lk.boss).toBe(1);
+    const ready = (): void => { const h = hero(); for (const k in h.cds) h.cds[k] = 99; h.cds.bloodLink = 0; h.state = 'idle'; h.face = 1; };
+    mon('skeleton', 60); frenzy(); ready();
+    expect(branchPick(hero())).not.toBe('bloodLink');
+    mon('skeleton', 120); ready(); expect(branchPick(hero())).toBe('bloodLink');
+    fresh(); mon('skeleton', 60); mon('boss', -300); frenzy(); ready(); // the boss behind, out of the line's reach
+    expect(branchPick(hero())).toBe('bloodLink');
+    fresh(); mon('skeleton', 60); mon('skeleton', 120); ready(); // not in 暴走
+    expect(branchPick(hero())).not.toBe('bloodLink');
+    // on the way in (the walking bot's rangedPick) only with 狼牙 3 件: the chapter's levels stay as they were without it
+    frenzy(); ready(); expect(rangedPick(hero())).toBeNull();
+    put(...FANG); ready(); expect(rangedPick(hero())).toBe('bloodLink');
   });
   it('饿狼: 夺血 only with 2 or more in front', () => {
     put('饿狼'); const h = hero(); h.hp = MAX * 0.1;

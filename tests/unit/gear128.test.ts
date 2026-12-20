@@ -328,7 +328,7 @@ describe('the equipment info (docs/STORY.md 装备信息, docs/ART.md)', () => {
     expect(g.lines[0].mark).toBe(SETS.nightwatch.mark); expect(g.only).toBeNull(); expect(g.off).toBeNull();
   });
   it('the numbers come from the data: 血誓部, 狼牙, 守墓人, 剑冢, 剑术院, 白冠, and the 史诗', () => {
-    expect(setEffect('bloodOath', 2)).toBe('暴走冷却 16 秒，暴走时能再开。');
+    expect(setEffect('bloodOath', 2)).toBe('暴走冷却 11 秒，暴走时能再开。');
     expect(setEffect('bloodOath', 3)).toBe(`暴走时再开，多叠一层。每层效果 +20%，各留 ${Number((frenzyOf(DEFAULT_DATA.skills.frenzy)!.time * 1.2).toFixed(1))} 秒。`); // one layer at the hero's 信仰 (BACKLOG 135: the fight's time)
     expect(setEffect('wolfFang', 2)).toBe(`链着时，每秒从每个敌人抽 ${Math.round(heroStats().hp * 0.01)} 血。`);
     expect(setEffect('wolfFang', 3)).toBe('鲜血链接一次连 3 个。只连一个时，转走 60%。');

@@ -140,10 +140,14 @@ describe('剑术院', () => {
     expect(backNow()).toBeNull(); press('draw'); tick(STEP); expect(isBack(h.move)).toBe(false);
   });
 
-  it('5 件: the window is 0.6 s from the cut: just inside it cuts back, just past nothing; the bot presses it once', () => {
+  it('5 件: the window is 0.6 s from the cut: just inside it cuts back, just past nothing; the bot presses it once, bot.at s after the cut', () => {
     put(...ACADEMY); mon('skeleton', 120); const h = hero(); draw();
     for (let i = 0; i < 100 && !backNow(); i++) tick(STEP);
     expect(backNow()!.left).toBeGreaterThan(BACK.within - 2 * STEP); expect(backNow()!.left).toBeLessThanOrEqual(BACK.within);
+    expect(BACK.bot.at).toBe(0.12); expect(BACK.bot.at).toBeLessThan(BACK.within);
+    // BACKLOG 144: not at the cut, `bot.at` s after it (still inside the window)
+    expect(backPick(h)).toBeNull();
+    for (let i = 0; i < 100 && BACK.within - backNow()!.left < BACK.bot.at - 1e-9; i++) { expect(backPick(h)).toBeNull(); tick(STEP); }
     expect(backPick(h)).toBe('draw');
     for (let i = 0; i < 200 && backNow()!.left > 0.05; i++) tick(STEP);
     expect(backNow()).not.toBeNull(); finish(); press('draw'); tick(STEP); expect(isBack(h.move)).toBe(true);

@@ -117,6 +117,9 @@ function ringJump(h: Hero): boolean {
 function attack(h: Hero, t: Mon): void {
   const dx = t.x - h.x, dy = t.y - h.y, dir = sign(dx) || h.face, adx = Math.abs(dx);
   if (h.state === 'jump') { inp.ax = dir; if (!h.airAtk && h.vz < 60) press('atk'); return; }
+  // 剑术院 5 件's cut back (BACKLOG 137, 144): pressed `bot.at` s after the cut wherever the target is now; the dash has
+  // usually carried the hero past it, and the walk-up below used to return first (M5 playtest: 2 cut backs in 6–7 draws)
+  const bp = backPick(h); if (bp) { act(bp as Action, dir); return; }
   // a ranged branch skill on the way in (剑圣, SPEC M3 10.), when already facing the target in its row; not 拔刀术 at a boss:
   // the dash carries the hero past it, out of reach of the next wind-up (BACKLOG 49b: 剑圣 freed 芬恩 and 莉拉 7/20, now 16/20)
   if (FREE.includes(h.state) && h.face === dir && Math.abs(dy) < DEPTH) { const bk = rangedPick(h); if (bk && !(bk === 'draw' && t.kind === 'boss')) { act(bk, dir); return; } }
@@ -128,7 +131,7 @@ function attack(h: Hero, t: Mon): void {
   if (FREE.includes(h.state) && h.face !== dir) inp.ax = dir;
   inp.held.atk = true;
   if (FREE.includes(h.state) && random() < walkCfg.jumpRate) { act('jump', dir); return; }
-  const sp = stompPick(h) ?? backPick(h); if (sp) { act(sp as Action, dir); return; } // 巡夜者 5 件's stomps (BACKLOG 131), 剑术院 5 件's cut back (BACKLOG 137)
+  const sp = stompPick(h); if (sp) { act(sp as Action, dir); return; } // 巡夜者 5 件's stomps (BACKLOG 131)
   const bk = branchPick(h); if (bk) { act(bk, dir); return; } // a branch skill by its branch's rules (SPEC M3 10.)
   if (random() < walkCfg.skillRate) { const ks = randomSkills(), k = ks[Math.floor(random() * ks.length)] as Action; act(k, dir); }
 }
