@@ -48,6 +48,8 @@ import { sceneAct, setDiffTab, toTown } from './ui/scenes';
 import { trainInfo } from './logic/train';
 import { ui } from './ui/uiState';
 import { hudInfo } from './render/hud';
+import { gearRowInfo } from './render/gearHud';
+import { gearHudNow, gearTags } from './logic/gearHud';
 import { view } from './render/screen';
 import { swapCells } from './render/swapPanel';
 import { knownSkills, learnedSkills } from './logic/absorb';
@@ -94,6 +96,7 @@ function state() {
     chapter: chapterNow(), beat: save.beat, // SPEC M4 2.
     diff: game.diff, diffOpen: diffOpenAll(), // SPEC M5 2.: this run's difficulty, the highest open on each dungeon
     pity: { ...save.pity }, // SPEC M5 4.: the 史诗保底 count of each difficulty
+    gearHud: gearHudNow(), // BACKLOG 141: the HUD's gear row (cell id, pieces counted, counts lit, dimmed, last going off)
     sets: setsNow(), // BACKLOG 128: each set worn, the pieces that count and the count it works at
     slowmo: slowmoNow(), pillars: pillarsNow(), epics: { ...epicsNow(), ...thunderFlawView(), drinker: drinkerNow(), requiem: requiemNow().all.map((q) => ({ x: Math.round(q.x), y: Math.round(q.y), left: q.left })), saint: { ...saintGearNow(), back: backNow()?.left ?? 0 } }, // BACKLOG 137: 换剑's next move, 白冠's kept mark, 剑术院's cut-back window // BACKLOG 136: 镇魂's small ghosts // BACKLOG 135: 饮血者's heals counted and rings // BACKLOG 134: 雷印 (on whom, s left), bolts, 破绽s // BACKLOG 133: 流星雨's swords, 回旋's blades // BACKLOG 130: the 史诗 slow-down (real s left, factor, how many played); the pillars standing
     hero: h ? { x: h.x, y: h.y, z: h.z, hp: h.hp, maxHp: h.maxHp, mp: h.mp, maxMp: h.maxMp, state: h.state, move: h.mkey, dead: !!h.dead } : null,
@@ -161,7 +164,7 @@ function gateCast() {
 export function installDebugApi(win: { __game?: unknown }): void {
   win.__game = {
     // live references (the e2e tests poke at these)
-    get game() { return game; }, get bossArrow() { return hudInfo.bossArrow; }, get bossBar() { return hudInfo.bossBar; }, get bannerBox() { return hudInfo.banner; },
+    get game() { return game; }, get bossArrow() { return hudInfo.bossArrow; }, get bossBar() { return hudInfo.bossBar; }, get hudBars() { return hudInfo.bars && { ...hudInfo.bars }; }, get gearRow() { return gearRowInfo.cells.map((c) => ({ ...c })); }, get gearTags() { return gearTags().map((g) => ({ ...g })); }, get bannerBox() { return hudInfo.banner; },
     /** BACKLOG 61: the EXP bar's fill as drawn and the skill keys greyed for their level (keyboard HUD). */
     get hudLv() { return { exp: hudInfo.exp, keys: [...hudInfo.lvKeys] }; },
     /** BACKLOG 76: what each desktop skill key shows (MP cost, HP cost, cooldown). */
