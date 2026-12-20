@@ -29,6 +29,9 @@ const G = { on: false, stun: 0, slow: 0, perfectAt: -Infinity, blockAt: -Infinit
 /** 完美格挡 (docs/ART.md 格挡, M5): the whole screen flashes star white for this long (real s: 2 frames); the shards twice as many and as far. */
 const FLASH = 2 / 60, SHARDS = 2;
 
+/** The whole screen flashes star white for `t` real s (完美格挡; a 史诗 landing calls it too, SPEC M5.5 1b). */
+export function screenFlash(t = FLASH): void { G.flash = Math.max(G.flash, t); }
+
 /** A new run, room, branch or 一键复位: not guarding, no slow-down. */
 export function resetGuard(): void { Object.assign(G, { on: false, stun: 0, slow: 0, perfectAt: -Infinity, blockAt: -Infinity, flash: 0 }); }
 
@@ -82,7 +85,7 @@ export function guardPerfect(h: Hero): boolean {
   const z = h.z + h.h * 0.6, x = h.x + h.face * 10, k = SHARDS;
   burst(x, h.y, z, 16 * k, STAR, 150 * k, 0.4, 2); burst(x, h.y, z, 8 * k, GOLD, 100 * k, 0.35, 2);
   W.parts.push({ t: 'ringfx', x, y: h.y, z: 0, r: 4 * k, vr: 220 * k, life: 0.3, max: 0.3, col: STAR });
-  G.flash = FLASH;
+  screenFlash();
   // awake, "格挡！" takes the branch's colour (血红, 幽蓝白, 星光白); the reactions themselves are bigger in their own modules
   const a = awakeNow(), col = a ? W.D.branches[skillSpec(a.key)?.school as 'blood']?.col : undefined;
   addNum(h, TXT.guardPerfect, 'guard', col); shake(3); sfx('brk'); sfx('ding');

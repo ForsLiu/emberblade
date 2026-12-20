@@ -19,6 +19,9 @@ import { collectErrors, newMobilePage, openGame, press, SHOTS, VIEWPORTS, wearFr
 //    branch's 防具套 5 pieces and 首饰套 3, worn with real taps; the info says （5/5） and （3/3） with every count lit → the
 //    糖摊's first line is shop.set, the forge's 强化 tab's is forge.epic → 王者 星阶 again (the auto-fighter): stats().gear
 //    shows the 史诗's effect, the 防具套's 5-piece one and the 首饰套's 3-piece one each went off → back to 落星镇.
+// 5. (BACKLOG 142, SPEC M5.5 1b) the 史诗 lands at 0.2×: on the held frame the whole screen flashes, a ring spreads on the
+//    floor and the banner / merged numbers / 升级 are at 0.3 (shot), and a shot just after the 0.3 s; every result says the
+//    史诗保底 line under the loot when the run dropped no 史诗 (the 保底 run, which did, says none).
 const FIXTURE = JSON.parse(fs.readFileSync('tests/fixtures/ch2end.json', 'utf8'));
 const STAIRS = 8;
 const LINES = JSON.parse(fs.readFileSync('data/story.json', 'utf8')).lines as Record<string, [string, string]>;
@@ -26,6 +29,12 @@ const LINES = JSON.parse(fs.readFileSync('data/story.json', 'utf8')).lines as Re
 const SETS = { saint: ['academy', 'whiteCrown'], blood: ['bloodOath', 'wolfFang'], rune: ['gravekeeper', 'swordTomb'] } as const;
 
 const st = (page: Page) => page.evaluate(() => window.__game.state());
+/** BACKLOG 142: the result's 史诗保底 line — this run's difficulty's runs left when it dropped no 史诗 (星阶 can drop one), else none. */
+async function checkPityLine(page: Page): Promise<void> {
+  const r = await page.evaluate(() => { const G = window.__game, d = G.state().diff as 'normal'; return { drops: G.stats().epics.drops as number, left: Math.max(0, G.D.difficulty[d].pity - G.save.pity[d]) }; });
+  if (r.drops > 0) await expect(page.locator('#rPity')).toBeHidden();
+  else await expect(page.locator('#rPity')).toHaveText(r.left ? `史诗保底：还差 ${r.left} 趟` : '史诗保底：下一趟必出');
+}
 
 /** Loads the fixture (with this run's branch) as the only character, opens the game and goes on with 继续. */
 async function fromFixture(page: Page, branch: string, tap: boolean): Promise<void> {
@@ -86,6 +95,7 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'saint'
     await page.evaluate(() => window.__game.auto(false));
     await expect(page.locator('#ovResult')).toHaveClass(/show/);
     await expect(page.locator('#rLine')).toContainText('星阶（冒险）');
+    await checkPityLine(page);
     await page.screenshot({ path: `${SHOTS}/${tag}_127_result.png` });
     expect((await page.evaluate(() => window.__game.save.diff.won))[STAIRS]).toBe(1);
 
@@ -119,16 +129,19 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'saint'
     await expect.poll(async () => { const s = await st(page), fz = await page.evaluate(() => window.__game.game.frozen as boolean); return (s.slowmo.n > slow0 && fz) || s.mode !== 'play'; }, { timeout: 780_000, intervals: [500] }).toBe(true);
     const sm = await st(page);
     expect(sm.slowmo.n, 'a 史诗 landed and slowed the game, once').toBe(slow0 + 1);
-    expect(sm.slowmo.scale).toBe(0.3);
+    expect(sm.slowmo.scale).toBe(0.2); // M5.5 (BACKLOG 142): 0.3 → 0.2
     expect(sm.pillars.some((p: { tier: number }) => p.tier === 4), 'its gold pillar stands').toBe(true);
-    await page.screenshot({ path: `${SHOTS}/${tag}_130_pillar.png` });
+    expect(sm.epicShow.rings, 'the ring spreads (one per 史诗 landed: the 王者 boss can drop two) (BACKLOG 142)').toBeGreaterThanOrEqual(1);
+    expect(sm.epicShow.yieldA, 'the words step back').toBe(0.3);
+    expect(sm.guard.flash, 'the whole screen flashes').toBeGreaterThan(0);
+    await page.screenshot({ path: `${SHOTS}/${tag}_142_landing.png` });
     // leg 4 (BACKLOG 140): in the slow-down real arrow keys still walk the hero, and the longest lock does not grow
     const lock0 = (await page.evaluate(() => window.__game.stats())).maxLock;
     await page.evaluate(() => {
       const G = window.__game, w = window as unknown as { __slowWalk: number; __slowFree: number }, x0 = G.hero.x as number; G.auto(false); w.__slowWalk = 0; w.__slowFree = 0;
       const look = () => {
         const s = G.state(), on = s.slowmo.left > 0 && !G.game.frozen;
-        if (on && !G.hero.move && G.hero.z <= 0) w.__slowFree++; // frames the hero stood free (a move it was in when the 史诗 landed has to end first)
+        if (on && ['idle', 'walk', 'run'].includes(G.hero.state) && G.hero.z <= 0 && !G.game.absorb?.on) w.__slowFree++; // frames the hero stood free to walk (a move, guard or the star core's absorb it was in when the 史诗 landed has to end first)
         if (on && Math.abs(G.hero.x - x0) > 1) w.__slowWalk = Math.abs(G.hero.x - x0);
         if (s.slowmo.left > 0 || G.game.frozen) requestAnimationFrame(look);
       };
@@ -136,9 +149,15 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'saint'
     });
     const toPillar = await page.evaluate(() => { const G = window.__game, p = G.state().pillars.find((q: { tier: number }) => q.tier === 4); return p && p.x < G.hero.x ? 'ArrowLeft' : 'ArrowRight'; });
     await page.keyboard.down(toPillar);
+    // BACKLOG 142: the landing ring half spread (frozen there for the shot, then on)
+    await page.evaluate(() => { window.__game.holdRing(0.5); window.__game.game.frozen = false; });
+    await expect.poll(() => page.evaluate(() => window.__game.game.frozen as boolean), { timeout: 5000, intervals: [20] }).toBe(true);
+    expect((await st(page)).epicShow.rings, 'the ring is still spreading').toBeGreaterThanOrEqual(1);
+    await page.screenshot({ path: `${SHOTS}/${tag}_142_ring.png` });
     await page.evaluate(() => { window.__game.game.frozen = false; });
     await expect.poll(async () => (await st(page)).slowmo.left, { timeout: 5000, intervals: [20] }).toBe(0);
     await page.keyboard.up(toPillar);
+    await page.screenshot({ path: `${SHOTS}/${tag}_142_after.png` }); // 0.3 s on: the pillar stands, the words coming back
     // the slow-down is 0.3 s of real time (0.09 s of game time): the hero still in a move from before the 史诗 landed cannot walk
     // in it, and that says nothing about the slow-down (dropShow.test covers that case); a hero standing free for a few frames must walk
     const slow = await page.evaluate(() => { const w = window as unknown as { __slowWalk: number; __slowFree: number }; return { walk: w.__slowWalk, free: w.__slowFree }; });
@@ -163,6 +182,7 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'saint'
     expect(await page.locator('#rLoot li.epic').count()).toBe(got.length);
     await page.locator('#rLoot li.epic').first().scrollIntoViewIfNeeded();
     await page.screenshot({ path: `${SHOTS}/${tag}_130_result.png` });
+    await expect(page.locator('#rPity'), 'a 史诗 dropped: no 史诗保底 line').toBeHidden();
     await press(page, '#rNext', mobile);
     await expect(page.locator('#ovTown')).toHaveClass(/show/);
     await press(page, '#ovTown button[data-act="depart"]', mobile);
@@ -226,7 +246,13 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'saint'
     await expect.poll(async () => (await st(page)).mode, { timeout: 780_000, intervals: [500] }).toBe('result');
     await page.evaluate(() => { window.__game.auto(false); window.__game.game.god = false; });
     const gear = await page.evaluate(() => window.__game.stats().gear) as Record<string, { n: number }>;
-    for (const k of [epic.name, `${sets.armor.name}（5 件）`, `${sets.acc.name}（3 件）`]) expect(gear[k]?.n ?? 0, `${k} went off (${JSON.stringify(gear)})`).toBeGreaterThanOrEqual(1);
+    // Until BACKLOG 145 (饿狼 grabs the boss as two): this auto-fighter (god mode, `fast`: it stands next to one foe) all but
+    // never has two enemies in 夺血's reach, so 饿狼's effect cannot show here; blood135.spec.ts checks it with real keys and
+    // three foes placed, gate140.test.ts its count (QUESTIONS Q146, DECISIONS). 145 puts 饿狼 back in this list.
+    const wolfLater = epic.name === '饿狼';
+    if (wolfLater) test.info().annotations.push({ type: 'hungry-wolf', description: `饿狼 checked in blood135 until BACKLOG 145 (${JSON.stringify(gear)})` });
+    for (const k of [...(wolfLater ? [] : [epic.name]), `${sets.armor.name}（5 件）`, `${sets.acc.name}（3 件）`]) expect(gear[k]?.n ?? 0, `${k} went off (${JSON.stringify(gear)})`).toBeGreaterThanOrEqual(1);
+    await checkPityLine(page);
     await page.screenshot({ path: `${SHOTS}/${tag}_140_result.png` });
     await press(page, '#rNext', mobile);
     await expect(page.locator('#ovTown')).toHaveClass(/show/);

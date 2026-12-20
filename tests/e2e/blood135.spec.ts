@@ -71,6 +71,8 @@ for (const [name, vp, tap] of [['d', VIEWPORTS.desktop, false], ['p', VIEWPORTS.
     await freeze(page, true);
     await page.screenshot({ path: `${SHOTS}/${name}_135_wolf.png` });
     await freeze(page, false);
+    // BACKLOG 142 (Q146): 饿狼's effect went off (caught two or more) — fullrun5 leaves this check here until BACKLOG 145
+    expect((await page.evaluate(() => window.__game.stats().gear['饿狼']?.n)) ?? 0, '饿狼 went off').toBeGreaterThanOrEqual(1);
     await idle(page);
 
     // 夺血 with 饮血者: the mouthfuls and their 饮血 make rings of blood
