@@ -13,7 +13,7 @@ import { crownFast } from './saintGear';
 import { aimDraw, chargeNow } from './draw';
 import { drawArt } from './blade';
 import { frenzyBuff } from './frenzy';
-import { grabReach } from './drain';
+import { grabCount, grabReach } from './drain';
 import { epicHeld, setBonus } from './sets';
 import { castable, possessBuff } from './possess';
 import { tombStacks } from './runeSets';
@@ -38,9 +38,20 @@ function inFront(h: Hero, lo: number, hi: number, depth: number): Mon[] {
 }
 /** 夺血 is ready and an enemy is in grab reach in front (the walking bot also grabs a boss to sit out a swing, BACKLOG 88). */
 export function drainNear(h: Hero): boolean {
-  // 饿狼 (BACKLOG 135, SPEC M5 11.): its box is deeper, and the bot waits for `bot.crowd` enemies in it
+  // 饿狼 (BACKLOG 135, SPEC M5 11.): its box is deeper, and the bot waits for `bot.crowd` enemies in it, a boss counting
+  // as `boss` (BACKLOG 145: a boss alone is enough)
   const r = bot('drain', 'reach'), g = grabReach('drain'), crowd = g.n > 1 ? W.D.epics.hungryWolf?.bot.crowd ?? 1 : 1;
-  return r !== undefined && ready(h, 'drain') && inFront(h, 0, r, (skillSpec('drain')?.grab?.box[2] ?? 14) * g.depth).length >= crowd;
+  return r !== undefined && ready(h, 'drain') && grabCount('drain', inFront(h, 0, r, (skillSpec('drain')?.grab?.box[2] ?? 14) * g.depth)) >= crowd;
+}
+/**
+ * 饿狼 in hand (BACKLOG 145, Q146): with its crowd in reach (drainNear) the bots grab at or under `bot.below` of max HP (1:
+ * whatever the HP: the strength × caught is the point, not the heal), in 血星 too; undefined without it.
+ */
+const wolfBelow = (): number | undefined => (grabReach('drain').n > 1 ? W.D.epics.hungryWolf?.bot.below : undefined);
+/** Whether the bots grab with 夺血 at HP share `f`: with 饿狼 at or under its `below`; in 血星 only deep in 残血; else under `drain.bot.below`. */
+function drainLow(f: number): boolean {
+  const wb = wolfBelow(), sb = starDrainBelow();
+  return wb !== undefined ? f <= wb : sb !== undefined ? f < sb : f < (bot('drain', 'below') ?? -1);
 }
 /** Skill `k`'s bot number `f` (data/skills.json `bot`), or undefined. */
 const bot = (k: SkillKey, f: string): number | undefined => skillSpec(k)?.bot?.[f];
@@ -57,7 +68,7 @@ export function branchPick(h: Hero): SkillKey | null {
   if (above !== undefined && reach !== undefined && (f > above || wild) && ready(h, 'cleave') && inFront(h, -4, reach, 18).length) return 'cleave';
   // 夺血 (BACKLOG 88) when HP is low and an enemy is in grab reach, whatever the branch; in 血星 only deep in 残血
   // (its `bot.drainBelow`, SPEC M5 1b: the round is spend HP, fight in 血怒, and 血星坠's heal closes it)
-  if (drainNear(h) && f < (starDrainBelow() ?? bot('drain', 'below') ?? -1)) return 'drain';
+  if (drainNear(h) && drainLow(f)) return 'drain';
   if (!save.branch) {
     // before 转职: a circle at the target (the circle skills take turns), 拔刀术 in dash reach, 剑气斩 farther (SPEC M3.6 12.)
     const ck = circlePick(h, null); if (ck) return ck;
@@ -104,6 +115,8 @@ export function branchPick(h: Hero): SkillKey | null {
     const pb = possessBuff(), gk = (setBonus('gravekeeper').bot as { circles?: number } | undefined)?.circles ?? 1;
     if (ready(h, 'possess') && circles.length >= gk && (tb?.sword ? tombStacks() === 0 : !pb || pb.left < (bot('possess', 'refresh') ?? 0))) return 'possess';
   }
+  // 雷鸣 in hand (BACKLOG 145, SPEC M5.5 1e): 血刃 and 灵阵师 too, after their own rules, charge 拔刀术 full at a target in its reach
+  if (save.branch !== 'saint') return thunderDraw(h);
   if (save.branch === 'saint') {
     const fk = fieldPick(h); if (fk) return fk; // 剑域 (BACKLOG 116)
     const sw = swapPick(h); if (sw) return sw;
@@ -226,8 +239,12 @@ function drawPick(h: Hero, ok: (k: SkillKey) => boolean): SkillKey | null {
   if (!m || (m.kind === 'boss' && !bot('draw', 'boss')) || !ok('draw') || lo === undefined || !(hi >= 0) || d < lo || d > hi) return null;
   aimDraw('draw', drawWant(d)); return 'draw';
 }
-/** How far the bots aim 拔刀术's dash at a target `d` px off: `bot.over` past it; with 雷鸣 in hand charged full, so the bolt falls (SPEC M5 11., epics.json `thunder.bot.full`). */
-export const drawWant = (d: number): number => (epicHeld() === 'thunder' && W.D.epics.thunder?.bot?.full ? Infinity : d + (bot('draw', 'over') ?? 0));
+/** 雷鸣 in hand with `bot.full` (SPEC M5 11., M5.5 1e): every branch's bots charge 拔刀术 full, so the bolt falls. */
+const thunderBot = (): boolean => epicHeld() === 'thunder' && !!W.D.epics.thunder?.bot?.full;
+/** 血刃 and 灵阵师 (BACKLOG 145): 拔刀术 by its rule (drawPick) only with 雷鸣 in hand; it is not their own skill otherwise. */
+const thunderDraw = (h: Hero): SkillKey | null => (thunderBot() ? drawPick(h, (k) => ready(h, k)) : null);
+/** How far the bots aim 拔刀术's dash at a target `d` px off: `bot.over` past it; with 雷鸣 in hand charged full (epics.json `thunder.bot.full`). */
+export const drawWant = (d: number): number => (thunderBot() ? Infinity : d + (bot('draw', 'over') ?? 0));
 /** 剑气斩 (BACKLOG 87) at the nearest target from `bot.from` to `bot.to` px away in its line (within the wave's depth). */
 function slashPick(h: Hero, ok: (k: SkillKey) => boolean): SkillKey | null {
   const w = skillSpec('slash')?.wave, { m, d } = nearest(h, w?.depth ?? 10), lo = bot('slash', 'from'), hi = bot('slash', 'to');
@@ -240,9 +257,15 @@ export function storePick(h: Hero): SkillKey | null {
 }
 /**
  * A branch skill to cast from a distance, while the bots are still closing in (剑圣's 裂空波, 拔刀术 and 剑气斩 are ranged by rule;
- * the other branches' rules want the hero next to the target, so they only ask `branchPick` up close).
+ * the other branches' rules want the hero next to the target, so they only ask `branchPick` up close: 血刃's 鲜血链接 with
+ * 狼牙 3 件 on, and 血刃's and 灵阵师's 拔刀术 with 雷鸣 in hand, BACKLOG 145).
  */
-export const rangedPick = (h: Hero): SkillKey | null => (save.branch === 'saint' ? branchPick(h) : save.branch === 'blood' ? (linksOf() > 1 && FREE.includes(h.state) ? linkPick(h) : null) : !save.branch ? drawPick(h, (k) => ready(h, k)) ?? slashPick(h, (k) => ready(h, k)) : null);
+export function rangedPick(h: Hero): SkillKey | null {
+  if (save.branch === 'saint') return branchPick(h);
+  if (!save.branch) return drawPick(h, (k) => ready(h, k)) ?? slashPick(h, (k) => ready(h, k));
+  if (!FREE.includes(h.state)) return null;
+  return (save.branch === 'blood' && linksOf() > 1 ? linkPick(h) : null) ?? thunderDraw(h);
+}
 /** Any skill `k` can be cast now: learned, on the bar, off cooldown, enough mana. */
 function skillOk(h: Hero, k: string): boolean {
   const sk = skillSpec(k); return !!sk && knows(k) && inBar(k) && (h.cds[k] ?? 0) <= 0 && h.mp >= mpCost(k) && castable(k);

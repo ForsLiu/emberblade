@@ -12,6 +12,7 @@ import { W, game, sfx } from './state';
 import { epicNow } from './sets';
 import { isAttack } from './pace';
 import { extraBig, extraHit } from './extraHit';
+import { gashFrom } from './numMerge';
 import { inRing } from './setMoves';
 import { STAR } from './draw';
 import { shake } from './fx';
@@ -83,7 +84,8 @@ export function flawBreak(t: Mon): void {
   // two rings a few px apart from the first frame, so it reads as one thick bright ring (playtest 134: one was faint)
   for (const r0 of [24, 30]) W.parts.push({ t: 'ringfx', x: t.x, y: t.y, z: 0, r: r0, vr: (R.r * big - r0) / 0.25, life: 0.25, max: 0.25, col: STAR });
   const others = W.ents.filter((m) => m !== t && !m.dead && m.kind !== 'prop' && inRing(t.x, t.y, R.r * big, R.depth * big, m.x, m.y));
-  const kb = t.kb; extraHit(t, { mult: F.mult, knock: 0, stun: F.stun }, h.x, name); t.kb = kb; // a boss keeps the 重击's push
+  // a boss keeps the 重击's push; the number is the 重创's own (docs/ART.md 伤害数字 重创, BACKLOG 145)
+  const kb = t.kb; gashFrom(() => extraHit(t, { mult: F.mult, knock: 0, stun: F.stun }, h.x, name)); t.kb = kb;
   for (const m of others) extraHit(m, { mult: R.mult, knock: R.knock, stun: R.stun }, t.x, name);
   shake(6); sfx('crit');
 }

@@ -1,6 +1,6 @@
 // BACKLOG 133 (SPEC M5 7. and 史诗总表): 流星雨 and 回旋, the 史诗 that hang on 收招. Each skill's 收招 brings one (also when
 // cancelled, also 觉醒技's open and 解放; 拔刀术's charge and cut are one cast); 格挡 and 换剑 none; not worn, none. 流星雨's five
-// swords: where (60 to 200 px in front, near to far, 0.1 s apart) and their round (0.97 r struck, 1.03 r not). 回旋: three
+// swords: where (35 to 200 px in front since BACKLOG 145, near to far, 0.1 s apart) and their round (0.97 r struck, 1.03 r not). 回旋: three
 // laps, each enemy once a lap, two blades at once. Both are 跟出来的伤害: no 剑域 sword, no 统领 version, no 饮血.
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { STEP } from '../../src/logic/consts';
@@ -22,6 +22,8 @@ import { GameDataSchema as DataSchema } from '../../src/logic/schema';
 import type { Mon } from '../../src/logic/types';
 
 const RAIN = DEFAULT_DATA.epics.meteorRain as { n: number; from: number; to: number; time: number; r: number; mult: number };
+/** The gap between two swords and where the third lands, px in front (BACKLOG 145: from 35, not 60). */
+const GAP = (RAIN.to - RAIN.from) / (RAIN.n - 1), THIRD = RAIN.from + 2 * GAP;
 const ORBIT = DEFAULT_DATA.epics.orbit as { r: number; depth: number; laps: number; lap: number };
 const hero = () => W.hero!;
 const id = (name: string): number => { const i = W.D.equipment.findIndex((q) => q.name === name); expect(i, name).toBeGreaterThanOrEqual(0); return i; };
@@ -134,7 +136,7 @@ describe('收招', () => {
 });
 
 describe('流星雨', () => {
-  it('five swords 60 to 200 px in front, near to far, one each 0.1 s', () => {
+  it('five swords `from` (35) to 200 px in front, near to far, one each 0.1 s', () => {
     const h = hero(); start('rise'); settle();
     const x0 = h.x, sw = epicsNow().rain;
     expect(sw).toHaveLength(RAIN.n);
@@ -150,23 +152,24 @@ describe('流星雨', () => {
     for (const s of epicsNow().rain) expect(s.y).toBeCloseTo(hero().y + 20, 3);
   });
   it('each sword strikes its round: 0.97 r off the row struck, 1.03 r not; under 流星雨\'s name', () => {
-    start('rise'); settle(); // the third sword lands 130 px in front
-    const a = mon(130, RAIN.r * 0.97), b = mon(130, -RAIN.r * 1.03);
+    start('rise'); settle(); // the third sword (BACKLOG 145: 117.5 px in front since 流星雨 falls from 35)
+    const a = mon(THIRD, RAIN.r * 0.97), b = mon(THIRD, -RAIN.r * 1.03);
     W.nums = []; held(0.6, [a, b]);
     expect(a.hp).toBeLessThan(a.maxHp); expect(b.hp).toBe(b.maxHp);
     expect(gearHits('流星雨')).toBe(1);
     expect(runStats().gear['流星雨'].dmg).toBe(a.maxHp - a.hp);
   });
-  it('an enemy between two swords (35 px apart) is struck by both', () => {
+  it('an enemy between two swords (41.25 px apart, under two rounds) is struck by both', () => {
     const h = hero(); start('rise'); settle();
-    const m = mon(95 + 17.5); held(0.6, [m]);
+    expect(GAP).toBeLessThan(2 * RAIN.r);
+    const m = mon(RAIN.from + GAP * 1.5); held(0.6, [m]);
     expect(gearHits('流星雨')).toBe(2);
     void h;
   });
   it('the round grows with 技能范围 (+50%: 1.03 r struck)', () => {
     setAttrs({ range: 0.5 } as never);
     start('rise'); settle();
-    const m = mon(130, RAIN.r * 1.03); held(0.6, [m]);
+    const m = mon(THIRD, RAIN.r * 1.03); held(0.6, [m]);
     expect(gearHits('流星雨')).toBe(1);
   });
   it('跟出来的: in 剑域 no flying swords from it', () => {

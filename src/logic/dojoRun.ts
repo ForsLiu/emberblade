@@ -96,7 +96,9 @@ export function runStep(dt: number): void {
       // taken: a new move started (a jump for 'air' is followed up in its own phase)
       if (h.cast !== r.cast || (r.want && heroWeapon() === r.want)) { inp.held[r.act] = false; next(r); return; } // 换剑 starts no move: done once the weapon is in hand
       // charging (拔刀术): let go once it was held long enough; the release is the new move
-      if (h.state === 'charge') { const c = chargeNow(); if (!c || c.t >= r.hold - 1e-9) inp.held[r.act] = false; return; }
+      // (BACKLOG 145) it turns to the post while charging, as a player holding the arrow would: a charge begun in the cancel
+      // window of a move that carried the hero past the post (血刃's 饮血突进, 灵阵师's 镇魂斩) faced away and cut the air
+      if (h.state === 'charge') { inp.ax = dir; const c = chargeNow(); if (!c || c.t >= r.hold - 1e-9) inp.held[r.act] = false; return; }
       // sped up, the press came a frame early (see ready): keep holding the way so the move still turns to the post
       if (h.move && topRate(h.mkey, h.move, heroSpeeds(h.mkey)) > 1) inp.ax = r.dir;
       // 换剑's pick is asked again every step, as the branch bots do: a pick not taken by the end of a frame goes stale
