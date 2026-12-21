@@ -13,6 +13,8 @@ import { collectErrors, newMobilePage, openGame, press, SHOTS, VIEWPORTS, walkTo
 // 2. 结算 and 陨落 (BACKLOG 149): the result's first line is the well's, 皮普 writes 巡完了五层。, every piece dropped on
 //    the run is in the bag; the desktop run goes down 巡井 again and falls on floor 1 (HP to 0 by the debug API): the 陨落
 //    panel has only 回落星镇 and names the thing forgotten, then the run's result (巡到第 1 层。) and 落星镇. Shots of both.
+// 3. 残光 (BACKLOG 152): floor 1 cleared, three shards and well.boon; real keys walk to one, its card, a real attack takes
+//    it in; the HUD's mark and the pause menu's 这一趟的残光; the result says 吸了1团残光。. Shots of the card, HUD, pause menu.
 const FIXTURE = JSON.parse(fs.readFileSync('tests/fixtures/ch1end.json', 'utf8'));
 const LINES = JSON.parse(fs.readFileSync('data/story.json', 'utf8')).lines as Record<string, [string, string]>;
 const GEAR = JSON.parse(fs.readFileSync('data/well.json', 'utf8')).gear as { lampX: number; lampY: number; shaftX: number };
@@ -37,6 +39,30 @@ async function clearFloor(page: Page): Promise<void> {
   await page.evaluate(() => { window.__game.game.god = true; window.__game.auto(true, { style: 'fast' }); });
   await expect.poll(async () => { const w = await well(page); return !!w && (w.lit || w.cage); }, { timeout: 240_000, intervals: [500] }).toBe(true);
   await page.evaluate(() => { window.__game.auto(false); for (const k in window.__game.inp.held) window.__game.inp.held[k] = false; });
+}
+
+type Shard = { id: string; x: number; y: number; state: string };
+/**
+ * BACKLOG 152: floor 1 cleared, three 残光 are up and the hero says well.boon; real arrow keys walk up to the middle one,
+ * its card shows, the real attack key (touch: the 攻击 button) takes it in: state().well.boons has it, the others sink.
+ */
+async function takeBoon(page: Page, tag: string, tap: boolean): Promise<void> {
+  const ups = (): Promise<Shard[]> => page.evaluate(() => (window.__game.state().well as { shards: Shard[] }).shards);
+  expect((await ups()).map((s) => s.state)).toEqual(['idle', 'idle', 'idle']);
+  expect(await page.evaluate(() => window.__game.save.flags.seen.includes('well.boon'))).toBe(true);
+  await expect.poll(() => page.evaluate(() => window.__game.state().bubble?.text ?? '')).toBe(LINES['well.boon'][1]);
+  const mid = (await ups())[1];
+  await walkTo(page, mid.x - 24, mid.y, 4);
+  await page.evaluate(() => { window.__game.hero.face = 1; });
+  await expect.poll(() => page.evaluate(() => (window.__game.state().well as { card: string | null }).card)).toBe(mid.id);
+  await page.screenshot({ path: `${SHOTS}/${tag}_152_card.png` });
+  for (let i = 0; i < 4 && !(await page.evaluate(() => (window.__game.state().well as { boons: string[] }).boons.length)); i++) {
+    if (tap) await page.tap('.b[data-a="atk"]'); else { await page.keyboard.down('KeyX'); await page.waitForTimeout(40); await page.keyboard.up('KeyX'); }
+    await page.waitForTimeout(400);
+  }
+  expect(await page.evaluate(() => (window.__game.state().well as { boons: string[] }).boons)).toEqual([mid.id]);
+  await expect.poll(async () => (await ups()).length, { timeout: 5_000 }).toBe(0); // taken in, the other two sunk
+  await page.screenshot({ path: `${SHOTS}/${tag}_152_hud.png` });
 }
 
 // SPEC M5.5 验收: desktop 血刃, landscape 灵阵师, portrait 剑圣
@@ -80,6 +106,7 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'
       expect([w.d, w.lit, w.cage]).toEqual([d, d === 5, d < 5]);
       if (d < 5) {
         if (d === 1) { await page.waitForTimeout(300); await page.screenshot({ path: `${SHOTS}/${tag}_148_shaft.png` }); }
+        if (d === 1) await takeBoon(page, tag, mobile);
         // real arrow keys: right until the cage takes the hero down
         await page.keyboard.down('ArrowRight');
         await expect.poll(async () => (await well(page))!.d, { timeout: 30_000, intervals: [100] }).toBe(d + 1);
@@ -87,6 +114,14 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'
         await expect.poll(() => page.evaluate(() => window.__game.game.banner?.text ?? '')).toBe(`第 ${d + 1} 层`);
       }
     }
+    // the HUD's row of marks and the pause menu's 这一趟的残光 (BACKLOG 152)
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#ovPause')).toHaveClass(/show/);
+    await expect(page.locator('#pBoonsT')).toHaveText('这一趟的残光');
+    await expect(page.locator('#pBoonList .pbRow')).toHaveCount(1);
+    await page.screenshot({ path: `${SHOTS}/${tag}_152_pause.png` });
+    await page.keyboard.press('Escape');
+    await expect.poll(() => page.evaluate(() => window.__game.game.mode)).toBe('play');
     // 3. floor 5: the lamp is lit; standing in its light 1 s goes home through the result panel
     await walkTo(page, GEAR.lampX, GEAR.lampY, 10);
     await page.screenshot({ path: `${SHOTS}/${tag}_148_lamp.png` });
@@ -96,6 +131,7 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'
     // 4. (BACKLOG 149) the well's result: its first line, 巡完了五层。, everything dropped is in the bag
     await expect(page.locator('#rLine')).toHaveText(/^.+下了百星井（巡井），.+后归来。$/);
     await expect(page.locator('#rRecap')).toContainText('巡完了五层。');
+    await expect(page.locator('#rRecap')).toContainText('吸了1团残光。'); // BACKLOG 152
     const run = await page.evaluate(() => ({ loot: window.__game.stats().tripLoot as number[], bag: window.__game.state().bag as number[], rows: window.__game.stats().well as { d: number; end: string }[] }));
     for (const id of run.loot) expect(run.bag).toContain(id);
     expect(run.rows.map((r) => [r.d, r.end])).toEqual([[1, 'down'], [2, 'down'], [3, 'down'], [4, 'down'], [5, 'home']]);

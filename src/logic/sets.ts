@@ -78,9 +78,9 @@ export const epicWorn = (): boolean => { const b = save.bag[save.worn.weapon]; r
 export const epicHeld = (): string | null => { const b = save.bag[save.worn.weapon], q = b && W.D.equipment[b.id]; return q && q.tier === 4 && q.slot === 'weapon' ? q.fx ?? null : null; };
 
 let names: { src: object; set: Set<string> } | null = null;
-/** Whether `key` (a hit's stats key) is a set's or a 史诗's name: that hit is 跟出来的伤害 (logic/extraHit.ts). */
+/** Whether `key` (a hit's stats key) is a set's, a 史诗's or a 残光's name: that hit is 跟出来的伤害 (logic/extraHit.ts). */
 export function isExtra(key: string | null | undefined): boolean {
   if (!key) return false;
-  if (names?.src !== W.D) names = { src: W.D, set: new Set([...Object.values(W.D.sets).map((s) => s.name), ...W.D.equipment.filter((q) => q.fx).map((q) => q.name)]) };
+  if (names?.src !== W.D) names = { src: W.D, set: new Set([...Object.values(W.D.sets).map((s) => s.name), ...W.D.equipment.filter((q) => q.fx).map((q) => q.name), ...Object.values(W.D.well.boons).map((b) => b.name)]) }; // 残光 (BACKLOG 152)
   return names.set.has(key);
 }

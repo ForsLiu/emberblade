@@ -1,7 +1,7 @@
 // 百星井's records of a run (BACKLOG 149, SPEC M5.5 4., docs/STORY.md 结算（百星井）, 陨落和被夜雾吞没): how a run ends
 // (home through the lamp, a fall, leaving from the pause menu), 皮普's lines for it, the well's own 史诗保底 (`pity.well`:
 // 星影 bosses in a row that could drop a 史诗 and dropped none; at `well.pity` the next such boss's first piece is a 史诗),
-// and `stats().well`, one row per floor. The 捞星 bag and its lines (155) and 残光's line (152) come later.
+// and `stats().well`, one row per floor. The 捞星 bag and its lines come with 155.
 import { game, W, save as liveSave, type Save } from './state';
 import { wellEpicCan } from './wellGen';
 import { epicTally } from './stats';
@@ -84,7 +84,8 @@ function abyssLine(r: WellRun, s: Save): string {
  */
 export function wellRecap(st: RecapStats, place: RecapPlace, r: WellRun, s: Save = liveSave): string[] {
   const first = fill(TXT.well.enter, { 名字: place.name, 模式: TXT.well.modes[r.mode], 用时: fmtTime(st.time) });
-  const own = r.mode === 'rogue' ? [rogueLine(r)] : r.mode === 'abyss' ? [abyssLine(r, s)] : []; // 捞星's bag line: BACKLOG 155
+  const boon = r.boons.length ? [fill(TXT.well.boons, { 个数: r.boons.length })] : []; // 吸了{个数}团残光。 (BACKLOG 152)
+  const own = r.mode === 'rogue' ? [rogueLine(r), ...boon] : r.mode === 'abyss' ? [abyssLine(r, s)] : []; // 捞星's bag line: BACKLOG 155
   return [first, ...own, ...recapLines(st, place).slice(1)].slice(0, 5);
 }
 /** The result's 史诗保底 line for a well run: only when it met a counted boss and dropped no 史诗 (the well's own count). */

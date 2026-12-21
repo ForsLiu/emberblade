@@ -4,6 +4,7 @@
 // Posts come in three sizes (docs/ART.md 木桩), with unlimited or set HP (at 0 they topple until 一键复位), super armor
 // (the same statusOf as everyone), 浮空倒地 (launched and knocked down like a small monster, then they walk home) and
 // 还手 (an arm sweep every few seconds while the hero is near; the boss-size one shows its weak spot and can be interrupted).
+import { boons } from './boons';
 import { endAwake } from './awake';
 import { game, W, save, sfx } from './state';
 import { clamp } from './util';
@@ -254,7 +255,7 @@ export function endDojo(): 'title' | 'town' | null {
   const s = save as unknown as Record<string, unknown>;
   for (const k of Object.keys(s)) delete s[k];
   Object.assign(s, JSON.parse(run.backup));
-  game.dojo = null; postMaker = null; setFoeMaker(null);
+  game.dojo = null; postMaker = null; setFoeMaker(null); boons.dojo = []; // 残光 ticked on (BACKLOG 152) go with the 修炼场
   W.ents = []; W.projs = []; W.items = []; game.focus = null; game.boss = null;
   return run.from;
 }

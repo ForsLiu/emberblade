@@ -1,4 +1,6 @@
 // Menus and panels: title, pause, result, game over, help, and the data editor.
+import { boonLines, boonsOn } from '../logic/boons';
+import { boonMark } from '../render/boons';
 import { lootMark } from '../logic/dropShow';
 import { resultPityLine } from '../logic/pity';
 import { diffLabel, startDiff } from '../logic/difficulty';
@@ -40,7 +42,18 @@ export const skillBtns = [...document.querySelectorAll<HTMLElement>('.b[data-p]'
 export function syncPlaying(): void { document.body.classList.toggle('playing', game.mode === 'play' && !ui.curOv); document.body.classList.toggle('paused', game.mode === 'pause' && ui.curOv === 'ovPause'); }
 export function showOv(id: string): void { if (id !== 'ovEquip' && id !== 'ovSkills') ui.panel = null; ui.curOv = id; document.querySelectorAll('.ov').forEach((o) => o.classList.toggle('show', o.id === id)); syncPlaying(); }
 export function hideOv(): void { ui.panel = null; ui.curOv = null; document.querySelectorAll('.ov').forEach((o) => o.classList.remove('show')); syncPlaying(); }
-export function togglePause(): void { if (game.mode === 'play') { game.mode = 'pause'; showOv('ovPause'); } else if (game.mode === 'pause' && ui.curOv === 'ovPause') resume(); }
+export function togglePause(): void { if (game.mode === 'play') { game.mode = 'pause'; syncPauseBoons(); showOv('ovPause'); } else if (game.mode === 'pause' && ui.curOv === 'ovPause') resume(); }
+/** The pause menu's column 这一趟的残光 (BACKLOG 152, docs/ART.md 界面·残光一排): one row per boon taken this run (mark, name, effect); hidden with none. */
+function syncPauseBoons(): void {
+  const on = game.well ? boonsOn() : [], list = $('pBoonList');
+  $('pBoons').hidden = !on.length; $('pBoonsT').textContent = TXT.well.boonTitle; list.textContent = '';
+  for (const id of on) {
+    const row = document.createElement('div'); row.className = 'pbRow'; row.dataset.boon = id;
+    const name = document.createElement('b'); name.textContent = W.D.well.boons[id]?.name ?? '';
+    const fx = document.createElement('span'); fx.textContent = boonLines(id).join('');
+    row.append(boonMark(id), name, fx); list.append(row);
+  }
+}
 function resume(): void { if (game.mode === 'pause') { game.mode = 'play'; hideOv(); } }
 export function toTitle(): void { endDojo(); endTrain(); game.mode = 'title'; game.backdrop = 'demo'; document.body.dataset.bg = 'demo'; setupDemo(); $('tMeta').textContent = fmt(TXT.titleMeta, { gold: save.gold, lv: weaponLv(), weapon: curEquip().name, best: save.best || '—' });
   const c = continueSlot() !== null; $('tCont').hidden = !c; $('tCont').classList.toggle('pri', c); $('tNew').classList.toggle('pri', !c);

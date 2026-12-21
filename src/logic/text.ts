@@ -134,7 +134,7 @@ export const TextSchema = z.object({
     // BACKLOG 42: 伤害统计; `timers` labels each data/dojo.json timer length (seconds as the key)
     stats: s, total: s, dps: s, timer: s, timers: z.record(z.string(), s), move: s, hits: s, dmg: s, share: s, maxCombo: s, maxHit: s, interrupts: s, zero: s, export: s,
     // BACKLOG 72 (STORY M3.5 修炼场): the hero's level and 改属性, the post's level, the four ways and the direct-hit terms
-    heroLv: s, attrs: s, clearAttrs: s, setTo: s, addTo: s, postLv: s, ways: z.object({ direct: s, dot: s, pct: s, other: s }),
+    heroLv: s, attrs: s, clearAttrs: s, boons: s, setTo: s, addTo: s, postLv: s, ways: z.object({ direct: s, dot: s, pct: s, other: s }),
     terms: z.object({ mult: s, atk: s, main: s, crit: s, up: s, def: s }), avg: s, crits: s }),
   /**
    * 百星井 (BACKLOG 148, docs/STORY.md M5.5 用的文案·百星井（落星镇）, 井里的 HUD 和提示; Chinese {placeholders}, `fill`): the
@@ -144,7 +144,9 @@ export const TextSchema = z.object({
   well: z.object({ btn: s, title: s, go: s, lockDeep: s, best: s, modes: z.object({ rogue: s, dig: s, abyss: s }), subs: z.object({ rogue: s, dig: s, abyss: s }),
     banner: s, hud: s, down: s, lampDig: s, lampHome: s,
     /** BACKLOG 149 (docs/STORY.md 结算（百星井）): the first sentence, 巡井 all five floors / the floor it ended on, 探底 the floor reached / the new record. */
-    enter: s, rogueAll: s, rogueTo: s, abyssTo: s, abyssBest: s }),
+    enter: s, rogueAll: s, rogueTo: s, abyssTo: s, abyssBest: s,
+    /** BACKLOG 152 (docs/STORY.md 残光): 吸了{个数}团残光。, the card's last line, the pause menu's column title, each boon's effect lines (`{秒}` and the like filled from well.json). */
+    boons: s, boonTake: s, boonTitle: s, boonFx: z.record(z.string(), z.array(s).min(1).max(2)) }),
   /** Credits as [role, name] rows. */
   creditsTitle: s, credits: z.array(z.tuple([s, s])).min(1),
 });

@@ -56,6 +56,8 @@ import { dropShowReal, dropShowScale, resetDropShow } from './dropShow';
 import { resetGearHud } from './gearHud';
 import { floorBanner, floorCleared, lastRoomStep, newWell, toFloor, wellRoom } from './well';
 import { wellEnded } from './wellEnd';
+import { clearBoonTally, offerBoons } from './boons';
+import { boonTick, resetBoonFx } from './boonHits';
 import type { WellMode } from './wellGen';
 
 export function nextWave(): void {
@@ -96,7 +98,7 @@ function roomClear(): void {
   // 百星井's last room (BACKLOG 148): no door; the 井灯 lights and the 井口's cage comes down instead (logic/well.ts)
   const wellEnd = !!game.well && lastRoom();
   game.cleared = true; game.doorOpen = !wellEnd; banner(TXT.bannerClear); sfx('clear');
-  if (wellEnd) floorCleared(game.well!);
+  if (wellEnd) { floorCleared(game.well!); offerBoons(game.well!, (x, y) => makeMon('prop', x, y)); } // 巡井 floors 1–4: three 残光 (BACKLOG 152)
   trialPost((x, y) => makeMon('dummy', x, y)); // a skill learned and not cast yet: a training post by the door (BACKLOG 85)
   if (lastRoom()) writeSave();
 }
@@ -108,7 +110,7 @@ function collectLeftovers(): void { for (const it of W.items) if (!it.got) picku
  */
 export function enterRoom(n: number): void {
   collectLeftovers();
-  W.ents = []; W.projs = []; W.parts = []; resetRune(); resetDropShow(); resetEpics(); resetThunderFlaw();
+  W.ents = []; W.projs = []; W.parts = []; resetRune(); resetDropShow(); resetEpics(); resetThunderFlaw(); resetBoonFx();
   game.room = clamp(Math.floor(n), 0, rooms().length - 1);
   if (game.well) game.dungeon = wellRoom().dg; // 百星井: the dungeon this room was taken from (its look, its boss)
   Object.assign(game, { wave: -1, waveDelay: 0, cleared: false, doorOpen: false, focus: null, boss: null, camX: 0 }); resetCam();
@@ -150,7 +152,7 @@ export function resetRun(keepTrip = false): void {
   endDojo(); stopRun(); endTrain(); endLake(); resetAwake(); // any new run leaves the 修炼场 and puts the save back (BACKLOG 41)
   W.ents = []; W.projs = []; W.parts = []; W.items = []; W.nums = [];
   resetStats(seedRun(), keepTrip);
-  W.hero = makeHero(); resetBlood(); resetRune(); resetSaint(); // each dungeon starts with 巨剑 (BACKLOG 92)
+  W.hero = makeHero(); resetBlood(); resetRune(); resetSaint(); resetBoonFx(); // each dungeon starts with 巨剑 (BACKLOG 92); a new hero's moves count from 0 (残光's one light per 重劈)
   // time and lastNote restart too: the note throttle (冷却中 / 魔力不足) decides whether a note pops up, and the note's
   // jitter draws from the game stream, so a leftover clock from menus or the last run would change the replay.
   // atime as well: the input buffer window compares against it, and float rounding at a large atime moves the window.
@@ -201,6 +203,7 @@ export function startDojo(from: 'title' | 'town', learnAll = false): void {
   endDojo(); // entering again from inside starts from the real save
   const backup = JSON.stringify(save);
   resetRun(); setBot(false);
+  clearBoonTally(); // 残光's counts start over in the 修炼场 (BACKLOG 152)
   setupDojo(from, backup, makeMon, learnAll);
 }
 /**
@@ -263,7 +266,7 @@ export function update(dt: number): void {
   if (game.freeSkills && hero) { hero.mp = hero.maxMp; const cds = hero.cds as Record<string, number>; for (const k in cds) cds[k] = 0; }
   if (dbg.boxes.length) { for (const b of dbg.boxes) b.life -= dt; dbg.boxes = dbg.boxes.filter((b) => b.life > 0); }
   if (game.dojo) { dojoClock(dt); runStep(dt); } else if (game.lake) { if (bot.on && hero && !hero.dead) lakeBot(hero); } else if (!game.gate && !game.train) botStep(); // the 修炼场 has its own clock and sequence bot (BACKLOG 42)
-  updateHero(hero, dt); runeTick(dt); awakeTick(dt); starTick(dt); lordTick(dt); fieldTick(dt); saintGearTick(dt); setTick(dt); epicTick(dt); // 剑域's swords (BACKLOG 116); 血星's 血光 and rings (BACKLOG 114); 统领降临 follows, echoes, charges (BACKLOG 115)
+  updateHero(hero, dt); runeTick(dt); awakeTick(dt); starTick(dt); lordTick(dt); fieldTick(dt); saintGearTick(dt); setTick(dt); epicTick(dt); boonTick(dt); // 剑域's swords (BACKLOG 116); 血星's 血光 and rings (BACKLOG 114); 统领降临 follows, echoes, charges (BACKLOG 115)
   for (const e of W.ents) updateMon(e, dt);
   separate();
   for (const e of W.ents) if (e.kind !== 'prop' && e.end !== 'leave' && e.end !== 'flee') phys(e, dt, moveK(e)); // props and a lit or yielding boss leaving move on their own (logic/props.ts, logic/bossEnd.ts)

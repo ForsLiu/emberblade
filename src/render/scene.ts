@@ -7,6 +7,7 @@ import { drawKeg } from './buck';
 import { drawBars, drawCage } from './harold';
 import { drawWellDark, drawWellGear, drawWellLines } from './well';
 import { drawWellBG } from './wellBG';
+import { drawBoonCard, drawBoonFx } from './boons';
 import { lastRoom } from '../logic/rooms';
 import { drawCaptiveCarts, drawCartProj } from './foreman';
 import { drawBall, drawShells, drawTable } from './baul';
@@ -202,6 +203,7 @@ export function render(): void {
   drawSaintGear(cam); // 剑术院 5 件's afterimage (BACKLOG 137)
   drawSetForms(cam); // 晨曦 5 件's pillar, 黄铜 5 件's cog shards (BACKLOG 132)
   drawEpicFx(cam); // 流星雨's swords, 回旋's blades (BACKLOG 133)
+  drawBoonFx(cam); // 残光 (BACKLOG 152)
   drawBars(cam); drawShells(cam); drawFallingHands(cam); // 时针 (BACKLOG 109)
   for (const p of W.parts) if (p.t === 'pillar') drawPillar(p, cam); else if (p.t !== 'ringfx' && p.t !== 'crack') drawPart(p, cam);
   drawCore(cam);
@@ -220,7 +222,7 @@ export function render(): void {
   cx.drawImage(buf, view.x0, 0, view.w, VH, 0, top, cv.width, cv.height - top);
   drawSwapDim(); // 换剑 (BACKLOG 92): time is slow while its panel is open
   if (game.mode !== 'title') drawHUD();
-  drawWellLines(cam);
+  drawWellLines(cam); drawBoonCard(cam); // 残光's card (BACKLOG 152)
   if (game.showBoxes && game.mode !== 'title') drawFrameData();
   drawGearTags(); drawNums(); if (game.train) drawTrainSign(cam); drawSwapPanel(cam); drawBubble(cam, actorMini); drawBanner(); drawAwakeTitle(); drawCard(); drawBossArrow(); // the 训练场 board's words (BACKLOG 89)
 }

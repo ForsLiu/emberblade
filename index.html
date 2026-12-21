@@ -406,6 +406,9 @@ body.portrait[data-bg=town] .trade .bag{flex:1 1 auto}
 #wlRows{display:flex;flex-direction:column;gap:6px;margin:6px 0}
 .wlRow{display:flex;align-items:center;gap:10px;padding:4px 8px;border-radius:10px;border:1px solid var(--line);background:#261d31;text-align:left}
 .wlRow.lock{opacity:.5}
+#pBoons{margin-top:10px;text-align:left;max-width:420px;margin-left:auto;margin-right:auto}#pBoons h3{font-size:14px;margin:0 0 6px;color:#e8c872}
+.pbRow{display:flex;align-items:center;gap:8px;padding:2px 0;font-size:13px}.pbRow b{color:#e8c872;flex:none}.pbRow span{color:#efe6d8}
+.pbRow canvas{width:14px;height:14px;flex:none;image-rendering:pixelated}
 .wlRow canvas{width:24px;height:24px;flex:none;image-rendering:pixelated}
 .wlRow .wlText{flex:1 1 auto;min-width:0}
 .wlRow .wlText b{display:block;color:#ffd9a0}
@@ -558,7 +561,7 @@ body.touch .keys .kb{display:none}
  <div class="book"><div><h3 id="bkLitT"></h3><ol id="bkLit"></ol></div><div><h3 id="bkForgotT"></h3><ol id="bkForgot"></ol></div></div>
  <div class="row"><button class="pri" data-act="town" data-t="back"></button></div>
 </div></div>
-<div class="ov" id="ovPause"><div class="panel" style="text-align:center"><h2 data-t="pause"></h2><div class="row"><button class="pri" data-act="resume" data-t="resume"></button><button data-act="equip" data-t="equip" id="pEquip"></button><button data-act="skills" data-t="skills" id="pSkills"></button><button data-act="restart" data-t="restart"></button><button data-act="help" data-t="help"></button><button data-act="edit">修改数据</button><button data-act="title" data-t="toTitle"></button></div></div></div>
+<div class="ov" id="ovPause"><div class="panel" style="text-align:center"><h2 data-t="pause"></h2><div class="row"><button class="pri" data-act="resume" data-t="resume"></button><button data-act="equip" data-t="equip" id="pEquip"></button><button data-act="skills" data-t="skills" id="pSkills"></button><button data-act="restart" data-t="restart"></button><button data-act="help" data-t="help"></button><button data-act="edit">修改数据</button><button data-act="title" data-t="toTitle"></button></div><div id="pBoons" hidden><h3 id="pBoonsT"></h3><div id="pBoonList"></div></div></div></div>
 <div class="ov" id="ovResult"><div class="panel">
  <h2 id="rTitle" style="text-align:center"></h2>
  <div class="rank" id="rRank">S</div>

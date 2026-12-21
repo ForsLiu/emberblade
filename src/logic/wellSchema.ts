@@ -20,7 +20,9 @@ export const WellData = z.object({
    * 井口's centre x and width, how long the cage sinks with the screen dark (≤ 0.6 s, SPEC M5.5 4.), and how near the hero is for the lamp's line to show. Standing in the
    * light `dig.lamp` seconds goes home.
    */
-  gear: z.object({ lampX: num.min(0), lampY: num.min(0), lampR: num.positive(), shaftX: num.min(0), shaftW: num.positive(), sink: num.positive().max(0.6), near: num.min(0) }).strict(),
+  gear: z.object({ lampX: num.min(0), lampY: num.min(0), lampR: num.positive(), shaftX: num.min(0), shaftW: num.positive(), sink: num.positive().max(0.6), near: num.min(0),
+    /** BACKLOG 152: the 残光 shards' middle x, gap, height; how near the hero is for a card; how long the untaken sink. */
+    boonX: num.min(0), boonGap: num.positive(), boonZ: num.min(0), boonNear: num.positive(), boonSink: num.positive() }).strict(),
   mix: z.object({ from: pos, per: prob, max: prob }).strict(),
   /**
    * The well's look (BACKLOG 150, docs/ART.md 场景·百星井): the floors that still see the sky (≤ `sky`), the star-dust stage
@@ -64,7 +66,15 @@ export const WellData = z.object({
     abyss: z.object({ maxFloor: pos }).strict(),
     boons: z.record(z.string(), z.array(z.string())),
   }).strict(),
-  boons: z.record(z.string(), Boon),
+  /** BACKLOG 152: a 残光 ring's depth is its radius × this (like the sets' 跟出来的 rings). */
+  boonDepth: num.positive(),
+  boons: z.object({
+    // BACKLOG 152: the four done so far are checked field by field (SPEC M5.5 残光总表); the rest come with 153, 154
+    starTail: Boon.extend({ delay: num.positive(), r: num.positive(), mult: num.positive(), lift: num.min(0), stun: num.min(0) }),
+    chaseLight: Boon.extend({ range: num.positive(), speed: num.positive(), depth: num.positive(), mult: num.positive(), knock: num.min(0), stun: num.min(0) }),
+    burst: Boon.extend({ r: num.positive(), mult: num.positive(), knock: num.min(0), stun: num.min(0) }),
+    heavyLand: Boon.extend({ fall: num.positive(), r: num.positive(), mult: num.positive(), lift: num.min(0), stun: num.min(0), air: num.positive() }),
+  }).catchall(Boon),
 }).strict();
 export type WellData = z.infer<typeof WellData>;
 
