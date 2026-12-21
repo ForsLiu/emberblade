@@ -315,7 +315,7 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'
 //    a record of 12 the panel has 从第 11 层下 → floor 5 (`__game.well({ start: 5 })`): the 旧矿灯's chest, real attacks
 //    knock it three times, it opens: one piece 稀有 or better and 2 星晶. Shots of the HUD, the panel, the start buttons,
 //    the chest shut and open.
-type Abyss = { d: number; lit: boolean; cage: boolean; best: number; chest: { x: number; y: number; hits: number; state: string; got: number | null } | null };
+type Abyss = { d: number; lv: number; start: number; lit: boolean; cage: boolean; best: number; chest: { x: number; y: number; hits: number; state: string; got: number | null } | null };
 const abyss = (page: Page) => page.evaluate(() => window.__game.state().well as Abyss);
 const CHEST = JSON.parse(fs.readFileSync('data/well.json', 'utf8')).abyss.chest as { mats: { grade: number; n: number } };
 for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'], ['l', VIEWPORTS.landscape, true, 'rune'], ['p', VIEWPORTS.portrait, true, 'saint']] as const) {
@@ -335,8 +335,11 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'
     await expect.poll(() => page.evaluate(() => window.__game.game.mode)).toBe('play');
     expect(await abyss(page)).toMatchObject({ d: 1, best: 0 });
 
-    // 2. floors 1–3: each cleared counts (the record), real arrow keys into the 井口
+    // 2. floors 1–3: each cleared counts (the record), real arrow keys into the 井口; floor 2's monsters are a level above floor 1's
+    const lvs: number[] = [];
     for (let d = 1; d <= 3; d++) {
+      const mon = await page.evaluate(() => { const m = window.__game.ents.find((e: { kind: string; dead?: boolean }) => e.kind !== 'prop' && e.kind !== 'hero' && !e.dead) as { lv: number } | undefined; return m?.lv ?? -1; });
+      lvs.push(mon >= 0 ? mon : (await abyss(page)).lv);
       await clearFloor(page);
       expect(await abyss(page)).toMatchObject({ d, lit: true, cage: true, best: d });
       if (d < 3) {
@@ -345,6 +348,7 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'
         await page.keyboard.up('ArrowRight');
       }
     }
+    expect(lvs[1]).toBeGreaterThan(lvs[0]);
     await page.waitForTimeout(300);
     await page.screenshot({ path: `${SHOTS}/${tag}_156_hud.png` });
 
@@ -367,7 +371,13 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'
     const sb = await page.locator('.wlRow[data-mode="abyss"] .wlStarts button').boundingBox();
     expect(sb!.height).toBeGreaterThanOrEqual(44);
     await page.screenshot({ path: `${SHOTS}/${tag}_156_starts.png` });
-    await press(page, '#ovWell [data-act="town"]', mobile);
+    // the button really starts on floor 11; back by the pause menu's 回落星镇 (探底: nothing to lose, no question; straight to 落星镇)
+    await press(page, '.wlRow[data-mode="abyss"] .wlStarts button', mobile);
+    await expect.poll(() => page.evaluate(() => window.__game.game.mode)).toBe('play');
+    expect(await abyss(page)).toMatchObject({ d: 11, start: 11 });
+    await page.keyboard.press('Escape');
+    await press(page, '#ovPause [data-act="restart"]', mobile);
+    await expect(page.locator('#ovTown')).toHaveClass(/show/);
     await page.evaluate(() => { window.__game.save.well.best = 3; });
 
     // 4. floor 5's 旧矿灯: cleared, real attacks knock the chest three times; one piece 稀有 or better, 2 星晶

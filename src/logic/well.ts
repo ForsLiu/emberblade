@@ -166,7 +166,7 @@ export function wellNow(r: WellRun | null = game.well): Record<string, unknown> 
   if (!r) return null;
   const L = r.floor.level;
   return {
-    mode: r.mode, seed: r.seed, d: r.d, room: game.room, rooms: r.floor.rooms.length, kind: wellRoom(r).kind,
+    mode: r.mode, seed: r.seed, d: r.d, start: r.start, room: game.room, rooms: r.floor.rooms.length, kind: wellRoom(r).kind,
     lv: L.lv, diff: L.diff, hp: L.hp, atk: L.atk, cd: L.cd, tiers: [...L.tiers], drops: L.drops,
     lit: r.lit, stand: r.stand, cage: r.cage, sink: r.sink, short: r.short, best: liveSave.well.best, pity: liveSave.pity.well, end: r.end,
     boons: [...r.boons], // 残光 (152)
