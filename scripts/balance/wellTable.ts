@@ -65,13 +65,13 @@ export function boonTable(cells: WellCell[]): string {
 }
 
 const inside = (bad: string[], what: string, x: number, lo: number, hi: number): void => { if (!(x >= lo && x <= hi)) bad.push(`${what} ${f(x, 2)}，要 ${lo}–${hi}`); };
-/** 巡井: a finished run (all floors, home by the lamp) 10 to 20 estimated minutes per branch (its three moments together), falls ≤ 1.0; every 残光 offered, every one taken did something. */
+/** 巡井: a finished run (all floors, home by the lamp) 10 to 20 estimated minutes per branch (its three moments together), at most half the runs fall; every 残光 offered, every one taken did something. */
 export function rogueChecks(cells: WellCell[]): string[] {
   const bad: string[] = [], all = cells.flatMap((c) => c.outs);
   for (const b of new Set(cells.map((c) => c.branch))) {
     const o = cells.filter((c) => c.branch === b).flatMap((c) => c.outs);
     inside(bad, `${BR(b)} 巡完的一趟估算（分钟）`, mean(o.filter((x) => x.end === 'home').map(estimate)), 10, 20);
-    inside(bad, `${BR(b)} 巡井陨落/趟`, o.filter((x) => x.end === 'fall').length / o.length, 0, 1);
+    inside(bad, `${BR(b)} 巡井陨落率`, o.filter((x) => x.end === 'fall').length / o.length, 0, 0.5); // a fall ends the run: at most one each
   }
   for (const [id, B] of Object.entries(DEFAULT_DATA.well.boons)) {
     if (!all.some((x) => x.offered.some((ids) => ids.includes(id)))) bad.push(`${B.name}：一次也没抽到`);

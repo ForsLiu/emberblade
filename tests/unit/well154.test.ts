@@ -289,6 +289,14 @@ describe('蓄锋 (edgeHold)', () => {
   });
 });
 
+describe('dojo.json gear.boons and gear.gaps (BACKLOG 158)', () => {
+  it('every 残光 has its sequence, nothing else does; the gaps name 史诗 of the table', () => {
+    const G = DEFAULT_DATA.dojo.gear;
+    expect(Object.keys(G.boons).sort()).toEqual(Object.keys(DEFAULT_DATA.well.boons).sort());
+    for (const k of Object.keys(G.gaps)) expect(Object.keys(G.epics), k).toContain(k);
+  });
+});
+
 describe('the bots with 蓄锋 (BACKLOG 158)', () => {
   /** The bot picks 拔刀术 at an enemy 120 px off and it is played out: 蓄锋's lights sent. */
   const lights = (on: string[]): number => {
