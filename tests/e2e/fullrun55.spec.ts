@@ -10,6 +10,9 @@ import { collectErrors, newMobilePage, openGame, press, SHOTS, VIEWPORTS, walkTo
 //    auto-fighter, then real arrow keys walk into the 井口 four times (banners 第 2 层 … 第 5 层) → on floor 5 the hero
 //    walks into the lit 井灯's light → the result panel → back to 落星镇. Shots of the panel, the HUD, the floor's end
 //    (lamp, 井口 and its cage) and the lit lamp.
+// 2. 结算 and 陨落 (BACKLOG 149): the result's first line is the well's, 皮普 writes 巡完了五层。, every piece dropped on
+//    the run is in the bag; the desktop run goes down 巡井 again and falls on floor 1 (HP to 0 by the debug API): the 陨落
+//    panel has only 回落星镇 and names the thing forgotten, then the run's result (巡到第 1 层。) and 落星镇. Shots of both.
 const FIXTURE = JSON.parse(fs.readFileSync('tests/fixtures/ch1end.json', 'utf8'));
 const LINES = JSON.parse(fs.readFileSync('data/story.json', 'utf8')).lines as Record<string, [string, string]>;
 const GEAR = JSON.parse(fs.readFileSync('data/well.json', 'utf8')).gear as { lampX: number; lampY: number; shaftX: number };
@@ -89,9 +92,42 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'
     await page.screenshot({ path: `${SHOTS}/${tag}_148_lamp.png` });
     await expect(page.locator('#ovResult')).toHaveClass(/show/, { timeout: 10_000 });
     await page.evaluate(() => { window.__game.game.god = false; });
+
+    // 4. (BACKLOG 149) the well's result: its first line, 巡完了五层。, everything dropped is in the bag
+    await expect(page.locator('#rLine')).toHaveText(/^.+下了百星井（巡井），.+后归来。$/);
+    await expect(page.locator('#rRecap')).toContainText('巡完了五层。');
+    const run = await page.evaluate(() => ({ loot: window.__game.stats().tripLoot as number[], bag: window.__game.state().bag as number[], rows: window.__game.stats().well as { d: number; end: string }[] }));
+    for (const id of run.loot) expect(run.bag).toContain(id);
+    expect(run.rows.map((r) => [r.d, r.end])).toEqual([[1, 'down'], [2, 'down'], [3, 'down'], [4, 'down'], [5, 'home']]);
+    await page.screenshot({ path: `${SHOTS}/${tag}_149_result.png` });
     await press(page, '#rNext', mobile);
     await expect(page.locator('#ovTown')).toHaveClass(/show/);
     expect((await st(page)).well).toBeNull();
+
+    if (tag === 'd') {
+      // 5. another 巡井, a fall on floor 1: only 回落星镇 on the 陨落 panel, the thing forgotten named, then the result
+      const forgot: number = await page.evaluate(() => window.__game.save.forgot.length);
+      await press(page, '#bWell', mobile);
+      await press(page, '.wlRow[data-mode="rogue"] button', mobile);
+      await expect.poll(() => page.evaluate(() => window.__game.game.mode)).toBe('play');
+      await page.waitForTimeout(400);
+      await page.evaluate(() => { const E = window.__game; E.game.god = false; E.hitTarget({ team: 1, atk: 999999, hit: 999999 }, E.hero, { mult: 1, knock: 100, lift: 200, stun: 1 }, E.hero.x - 10); });
+      await expect(page.locator('#ovOver')).toHaveClass(/show/, { timeout: 6_000 });
+      await expect(page.locator('#oTitle')).toHaveText('你陨落了。');
+      await expect(page.locator('#oForgot')).toHaveText(/^这次你忘了：.+。$/);
+      await expect(page.locator('#ovOver button:visible')).toHaveText(['回落星镇']);
+      expect(await page.evaluate(() => window.__game.stats().falls)).toBe(1);
+      expect(await page.evaluate(() => window.__game.save.forgot.length)).toBe(forgot + 1);
+      await page.screenshot({ path: `${SHOTS}/${tag}_149_fall.png` });
+      await press(page, '#ovOver button:visible', mobile);
+      await expect(page.locator('#ovResult')).toHaveClass(/show/);
+      await expect(page.locator('#rRecap')).toContainText('巡到第 1 层。');
+      await expect(page.locator('#rRecap')).toContainText(/陨落1次/);
+      await page.screenshot({ path: `${SHOTS}/${tag}_149_fallResult.png` });
+      await press(page, '#rNext', mobile);
+      await expect(page.locator('#ovTown')).toHaveClass(/show/);
+      expect(await page.evaluate(() => window.__game.stats().well.map((r: { end: string }) => r.end))).toEqual(['fall']);
+    }
 
     expect(errors).toEqual([]);
     await ctx.close();
