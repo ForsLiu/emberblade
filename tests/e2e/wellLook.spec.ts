@@ -17,7 +17,8 @@ const well = (page: Page) => page.evaluate(() => window.__game.state().well as {
 async function down(page: Page, start: number, short = false): Promise<void> {
   await page.evaluate(([d, s]) => window.__game.well({ mode: 'abyss', seed: 150, start: d, short: s }), [start, short] as const);
   await expect.poll(() => page.evaluate(() => window.__game.game.mode)).toBe('play');
-  await page.waitForTimeout(1400); // past the monsters' spawn (their white status outline), the banner still up
+  // past the monsters' spawn (their white status outline) while the floor's banner is still up
+  await page.waitForFunction(() => { const G = window.__game; return G.game.time > 0.3 && G.ents.length > 0 && G.ents.every((e: { state: string }) => e.state !== 'spawn'); }, null, { timeout: 10_000 });
 }
 
 for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORTS.landscape, true], ['p', VIEWPORTS.portrait, true]] as const) {
@@ -43,7 +44,12 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORT
       expect(L.fog).toBeLessThanOrEqual(12);
       expect(L.bleed !== null).toBe(d >= LOOK.fog.from); // ten dungeons cleared: another always bleeds in from floor 4
       expect(L.floorMix).toBe(d >= LOOK.floor);
-      if (L.bleed !== null) expect(L.bleed).not.toBe(L.dg);
+      if (L.bleed !== null) {
+        expect(L.bleed).not.toBe(L.dg);
+        // the seam between the two dungeons is on screen (a portrait view shows only part of the buffer)
+        const s = await page.evaluate(() => window.__game.wellDrawn);
+        expect(s.seam).not.toBeNull(); expect(s.seam).toBeGreaterThan(s.x0); expect(s.seam).toBeLessThan(s.x0 + s.w);
+      }
       await page.screenshot({ path: `${SHOTS}/${tag}_150_floor${d}.png` });
       await page.evaluate(() => window.__game.goto('town'));
       await expect(page.locator('#ovTown')).toHaveClass(/show/);
@@ -73,8 +79,8 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORT
     await page.screenshot({ path: `${SHOTS}/${tag}_150_end.png` });
     // the 井口 at the far right with its cage down: the hero set just short of it, the camera catching up
     await page.evaluate((x) => { const G = window.__game; G.hero.x = x; G.game.frozen = false; }, GEAR.shaftX - 80);
-    await page.waitForTimeout(900);
-    await page.evaluate(() => { window.__game.game.frozen = true; });
+    // the camera caught up: the 井口 on screen
+    await page.waitForFunction((x) => { const G = window.__game.game; const sx = x - G.camX; return sx > 40 && sx < 440 && (G.frozen = true); }, GEAR.shaftX, { timeout: 10_000 });
     const w = (await well(page))!;
     expect([w.d, w.cage]).toEqual([bossFloor, true]);
     await page.screenshot({ path: `${SHOTS}/${tag}_150_shaft.png` });

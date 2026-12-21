@@ -21,6 +21,9 @@ const FAR = 0.3, MID = 0.6;
 const farC = document.createElement('canvas');
 let farKey = -1;
 
+/** Tests: the last frame's seam and visible columns (buffer px), null when nothing bled in. */
+export const wellDrawn = { seam: null as number | null, x0: 0, w: VW };
+
 /** The look of the room now (null outside the well). */
 export const lookNow = (): WellLook | null => (game.well ? wellLook(game.well.floor, game.room, W.D) : null);
 
@@ -102,8 +105,8 @@ function shape(s: WellShape, x: number, base: number, i: number): void {
   g.globalAlpha = 1;
 }
 
-/** Where the two dungeons meet on screen: near the middle, sliding with the middle ground as the camera moves (on screen at every camera). */
-const seamAt = (cam: number): number => Math.round(VW / 2 + ((ROOM.w - VW) / 2 - cam) * MID * 0.5);
+/** Where the two dungeons meet: near the middle of what is on screen (a portrait view shows only part of the buffer), sliding a little as the camera moves; on screen at every camera. */
+export const seamAt = (cam: number): number => Math.round(view.x0 + view.w / 2 + ((ROOM.w - VW) / 2 - cam) * MID * 0.5 * view.w / VW);
 
 /** The screen columns [a, b) the other dungeon takes (null: none), and where the middle ground's crack is. */
 function bleedSpan(L: WellLook, seam: number): [number, number] | null {
@@ -122,6 +125,7 @@ export function drawWellBG(cam: number, back: () => void): void {
   farWall(L); g.drawImage(farC, -Math.round(cam * FAR), 0);
   if (L.sky) sky(cam);
   const seam = seamAt(cam), span = bleedSpan(L, seam);
+  Object.assign(wellDrawn, { seam: span ? seam : null, x0: view.x0, w: view.w });
   g.save(); g.beginPath();
   if (span) { const [a, b] = L.side === 'l' ? [seam, VW] : [0, seam]; g.rect(a, Lk.mid, b - a, VH - Lk.mid); g.rect(span[0], ground, span[1] - span[0], VH - ground); }
   else g.rect(0, Lk.mid, VW, VH - Lk.mid);
@@ -176,16 +180,18 @@ function sides(L: WellLook, ground: number): void {
 function fog(L: WellLook): void {
   if (!(L.fog > 0)) return;
   const top = VH - L.fog, t = game.atime;
-  // a soft upper edge (twice as tall as the fog, fading out), then the fog itself, darkest at the bottom
-  const gr = g.createLinearGradient(0, top - L.fog, 0, VH);
-  gr.addColorStop(0, 'rgba(11,13,24,0)'); gr.addColorStop(0.4, 'rgba(20,40,56,.45)'); gr.addColorStop(0.6, 'rgba(11,13,24,.8)'); gr.addColorStop(1, 'rgba(11,13,24,.97)');
-  g.fillStyle = gr; g.fillRect(0, top - L.fog, VW, L.fog * 2);
-  // slow drifting billows along the top, a cold cyan rim on them
+  // all of it inside the band (docs/ART.md: at most 12 px): fading in at the top, darkest at the bottom
+  const gr = g.createLinearGradient(0, top, 0, VH);
+  gr.addColorStop(0, 'rgba(20,40,56,.35)'); gr.addColorStop(0.4, 'rgba(11,13,24,.75)'); gr.addColorStop(1, 'rgba(11,13,24,.97)');
+  g.fillStyle = gr; g.fillRect(0, top, VW, L.fog);
+  // slow drifting billows inside the band, a cold cyan rim on their tops
+  g.save(); g.beginPath(); g.rect(0, top, VW, L.fog); g.clip();
   for (let i = 0; i < 9; i++) {
-    const bx = ((i * 61 + t * (6 + (i % 3) * 3)) % (VW + 80)) - 40, by = top + 1 + Math.sin(t * 0.7 + i) * 1.5, rx = 22 + (i % 4) * 8, ry = Math.max(2, L.fog * 0.45);
-    g.globalAlpha = 0.55; ell(bx, by, rx, ry, INK); g.globalAlpha = 0.22; g.strokeStyle = CYAN; g.lineWidth = 1; g.beginPath(); g.ellipse(bx, by, rx, ry, 0, Math.PI * 1.05, Math.PI * 1.95); g.stroke();
+    const bx = ((i * 61 + t * (6 + (i % 3) * 3)) % (VW + 80)) - 40, ry = Math.max(2, L.fog * 0.45), by = top + ry + 1 + Math.sin(t * 0.7 + i), rx = 22 + (i % 4) * 8;
+    g.globalAlpha = 0.5; ell(bx, by, rx, ry, INK); g.globalAlpha = 0.3; g.strokeStyle = CYAN; g.lineWidth = 1; g.beginPath(); g.ellipse(bx, by, rx, ry, 0, Math.PI * 1.05, Math.PI * 1.95); g.stroke();
   }
-  g.globalAlpha = 0.4;
-  for (let x = 0; x < VW; x += 2) px(x, Math.round(top + Math.sin(x * 0.07 + t * 0.8) * 1.5), 2, 1, CYAN);
+  g.restore();
+  g.globalAlpha = 0.45;
+  for (let x = 0; x < VW; x += 2) px(x, Math.round(top + 1.5 + Math.sin(x * 0.07 + t * 0.8) * 1.5), 2, 1, CYAN);
   g.globalAlpha = 1;
 }

@@ -8,6 +8,7 @@ import { wellFloor, wellPool, type WellCtx, type WellMode } from '../../src/logi
 import { wellLook, lookKey } from '../../src/logic/wellLook';
 import { game } from '../../src/logic/state';
 import { propRoom } from '../../src/logic/rooms';
+import { seatData, tableData } from '../../src/logic/seat';
 
 const D = DEFAULT_DATA, L = D.well.look;
 const ctx = (cleared = 10): WellCtx => ({ pool: wellPool({ cleared }, D), lv: 40 });
@@ -64,5 +65,16 @@ describe('百星井 look (BACKLOG 150)', () => {
     expect(wellLook(f, i, D).dg).toBe(f.rooms[i].dg);
     const prev = game.well;
     try { game.well = { floor: f } as never; expect(propRoom()).toBe(-1); } finally { game.well = prev; }
+  });
+
+  it('黄铜大厅\'s 星影 room keeps the long table (scenery) without the seat (a story prop)', () => {
+    const dg = D.dungeons.findIndex((g) => g.boss === 'baul'), f = floor('abyss', 4, 3);
+    const room = f.rooms.length - 1, g = { ...f, rooms: f.rooms.map((r, i) => (i === room ? { ...r, kind: 'boss' as const, dg } : { ...r, kind: 'mob' as const })) };
+    const prev = { well: game.well, dungeon: game.dungeon, room: game.room };
+    try {
+      Object.assign(game, { well: { floor: g }, dungeon: dg, room });
+      expect(seatData()).toBeUndefined(); expect(tableData()).toBeDefined();
+      game.room = 0; expect(tableData()).toBeUndefined(); // not in the floor's other rooms
+    } finally { Object.assign(game, prev); }
   });
 });
