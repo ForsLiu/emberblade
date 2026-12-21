@@ -131,7 +131,7 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'
     await page.keyboard.press('Escape');
     await expect.poll(() => page.evaluate(() => window.__game.game.mode)).toBe('play');
     // 3. floor 5: the lamp is lit; standing in its light 1 s goes home through the result panel
-    await walkTo(page, GEAR.lampX, GEAR.lampY, 10);
+    await toLamp(page);
     await page.screenshot({ path: `${SHOTS}/${tag}_148_lamp.png` });
     await expect(page.locator('#ovResult')).toHaveClass(/show/, { timeout: 10_000 });
     await page.evaluate(() => { window.__game.game.god = false; });
@@ -183,6 +183,10 @@ const dig = (page: Page) => page.evaluate(() => window.__game.state().well as Di
 /** The backpack (each entry as saved), the worn gear and the materials. */
 const kept = (page: Page) => page.evaluate(() => { const s = window.__game.save; return JSON.stringify({ bag: s.bag, worn: s.worn, mats: s.mats }); });
 
+/** Walks to the lit lamp; a second in its light goes home, so the result may come up on the light's rim, before the walk's own tolerance: that counts as there. */
+async function toLamp(page: Page): Promise<void> {
+  await walkTo(page, GEAR.lampX, GEAR.lampY, 10).catch(async (e) => { if (!(await page.locator('#ovResult').evaluate((el) => el.classList.contains('show')))) throw e; });
+}
 /** BACKLOG 155: 捞星 from 落星镇's real 百星井 and 下井 buttons (short floors). */
 async function digDown(page: Page, tap: boolean): Promise<void> {
   await press(page, '#bWell', tap);
@@ -250,7 +254,7 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'
     await page.evaluate(() => window.__game.fog(60));
 
     // 3. the lamp: home with the bag (从第 2 层带出来{件数}件东西。), its pieces in the backpack, the materials added
-    await walkTo(page, GEAR.lampX, GEAR.lampY, 10);
+    await toLamp(page);
     await expect(page.locator('#ovResult')).toHaveClass(/show/, { timeout: 10_000 });
     bag = (await dig(page)).bag; // with what was still on the floor, picked up on the way out
     expect(bag.gone).toBe('home');
@@ -355,8 +359,8 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'
     await page.waitForTimeout(300);
     await page.screenshot({ path: `${SHOTS}/${tag}_156_hud.png` });
 
-    // 3. home by the lamp: 下到了第 3 层。; the panel's 最深：第 3 层 (the result may come up on the light's rim, before the walk's tolerance)
-    await walkTo(page, GEAR.lampX, GEAR.lampY, 10).catch(async (e) => { if (!(await page.locator('#ovResult').evaluate((el) => el.classList.contains('show')))) throw e; });
+    // 3. home by the lamp: 下到了第 3 层。; the panel's 最深：第 3 层
+    await toLamp(page);
     await expect(page.locator('#ovResult')).toHaveClass(/show/, { timeout: 10_000 });
     await expect(page.locator('#rLine')).toHaveText(/^.+下了百星井（探底），.+后归来。$/);
     await expect(page.locator('#rRecap')).toContainText('下到了第 3 层。');
