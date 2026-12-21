@@ -195,7 +195,7 @@ export function drawStairs(cam: number): void {
   for (let i = 0; i < 5; i++) px(hx - hr * 0.6 + i * hr * 0.3, 18 + hr * 0.38, 1, 6 + (i % 3) * 4, '#141a3a');
   // the land far below: a dark band with scattered lamp lights (fire is lamp orange)
   px(0, top - 30, VW, 30, '#141220');
-  for (let i = 0; i < 14; i++) { const lx = ((i * 97 + 31) % 560) - (par % 560); px(lx < -10 ? lx + 560 : lx, top - 22 + (i * 7) % 18, 1, 1, '#ff9a3a'); }
+  if (!game.well) for (let i = 0; i < 14; i++) { const lx = ((i * 97 + 31) % 560) - (par % 560); px(lx < -10 ? lx + 560 : lx, top - 22 + (i * 7) % 18, 1, 1, '#ff9a3a'); }
   // the crystal stairs rising in a spiral, step by step, behind the floor
   for (let i = 0; i < 9; i++) {
     const sx = i * 70 + 20 - (par * 1.5) % 70, sy = top - 8 - i * 10;

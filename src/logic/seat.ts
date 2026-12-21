@@ -4,13 +4,15 @@
 // in the empty seat (the 'seat' prop, logic/props.ts) while it still waits is sitting down: the ending card 《招牌》 shows
 // (hooks.showSign); its button goes back to before sitting (flow.beforeSeat). On a replay there is no seat and the
 // boss (a star shade) drops in and fights like any other.
-import { propRoom } from './rooms';
+import { bossRoom, propRoom } from './rooms';
 import { game, W, save, hooks, writeSave } from './state';
 import { say } from './bubbles';
 import type { Mon } from './types';
 
 /** The seat in the current room (dungeons.json props), or undefined. */
 export const seatData = () => W.D.dungeons[game.dungeon]?.props?.find((p) => p.kind === 'seat' && p.room === propRoom());
+/** Where the long table stands: the seat's place, also in 百星井's 星影 boss room (the table is scenery; the seat is not, BACKLOG 150). */
+export const tableData = () => (game.well ? (bossRoom() ? W.D.dungeons[game.dungeon]?.props?.find((p) => p.kind === 'seat') : undefined) : seatData());
 
 /** The seat and its boss are there: a first clear of a dungeon with a seat. */
 export const seatOn = (): boolean => game.dungeon >= save.cleared;

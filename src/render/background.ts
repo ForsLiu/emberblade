@@ -68,10 +68,11 @@ export function prerender(): void {
 
 /** Last flame size per torch. */
 const flicker: number[] = [];
-export function drawBG(cam: number): void {
+/** The wall, its torches (not in 百星井: fire there only on the 井灯, docs/ART.md) and the floor. */
+export function drawBG(cam: number, torches = true): void {
   const wx = Math.round(cam * PAR);
   g.drawImage(wallC, -wx, 0);
-  TORCH.forEach((tx, i) => {
+  if (torches) TORCH.forEach((tx, i) => {
     const x = tx - wx; if (x < -50 || x > VW + 50) return;
     // the flames hold still while the game is frozen (frame-by-frame inspection, status-outline e2e)
     if (!game.frozen) flicker[i] = fxRandom();
