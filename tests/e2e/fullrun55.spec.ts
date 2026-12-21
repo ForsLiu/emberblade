@@ -244,6 +244,9 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'
     await page.evaluate(() => window.__game.fog(14));
     await page.waitForTimeout(300);
     await page.screenshot({ path: `${SHOTS}/${tag}_155_fogRise.png` });
+    await page.evaluate(() => window.__game.fog(9)); // the last 10 s: the HUD's seconds bigger (BACKLOG 158)
+    await page.waitForTimeout(100);
+    await page.screenshot({ path: `${SHOTS}/${tag}_158_fogLast.png` });
     await page.evaluate(() => window.__game.fog(60));
 
     // 3. the lamp: home with the bag (从第 2 层带出来{件数}件东西。), its pieces in the backpack, the materials added

@@ -18,7 +18,7 @@ describe('data/well.json (SPEC M5.5 数据改动)', () => {
     expect(dataIssues(D)).toEqual([]);
     const bad = (f: (d: GameData) => void): string[] => { const d = clone(D); f(d); return dataIssues(d); };
     expect(bad((d) => { d.well.rogue.diff[0] = 'hard'; }).join()).toContain('well');
-    expect(bad((d) => { d.well.deep.diff[1][1] = 'hard'; }).join()).toContain('well');
+    expect(bad((d) => { d.well.deep.diff[0][1] = 'hard'; }).join()).toContain('well');
     expect(bad((d) => { d.well.dig.drops[1][1] = 'nope'; }).join()).toContain('well');
     expect(bad((d) => { d.well.boons.riposte.need = 'nope'; }).join()).toContain('well');
     expect(bad((d) => { d.well.boons.bleedOut.branch = 'nope'; }).join()).toContain('well');

@@ -41,7 +41,7 @@ export function drawDigHud(x: number, y: number): void {
   const a = i >= 0 ? text.slice(0, i + 1) : text, b = i >= 0 ? text.slice(i + 1) : '';
   const hop = r.fog <= 10 && r.fog > 0 && (r.fog % 1) > 0.82 ? -1 : 0; // the last 10 s: a small hop as each second turns
   const size = r.fog <= 10 ? 8 : 5; // BACKLOG 158: and bigger, to be read in a fight
-  T(a, x, y + hop, size, CYAN, 'left', 800);
+  T(a, x, y + hop + (size > 5 ? 2 : 0), size, CYAN, 'left', 800);
   let bx = x + cx.measureText(a).width / S + 1;
   bag(R, bx, y - 4.5, 1); bx += 11;
   T(b, bx, y, 5, IVORY, 'left', 700);
