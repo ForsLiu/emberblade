@@ -74,10 +74,10 @@ export function boonTick(dt: number): void {
   }
   if (boonFx.lights.length) {
     const b = B('chaseLight'), big = extraBig(), far = b.range * big;
-    for (const l of boonFx.lights) {
-      const x0 = l.x + l.face * l.went, step = Math.min(b.speed * dt, far - l.went); l.went += step;
+    for (const l of boonFx.lights) { // as it leaves, one whose body overlaps the hero's is struck too, even a little behind (the 重劈 struck it: BACKLOG 159)
+      const x0 = l.x + l.face * l.went, start = l.went === 0, step = Math.min(b.speed * dt, far - l.went); l.went += step;
       const x1 = l.x + l.face * l.went, lo = Math.min(x0, x1), hi = Math.max(x0, x1);
-      for (const m of W.ents) if (!m.dead && m.kind !== 'prop' && !l.hit.has(m) && m.x >= lo && m.x <= hi && Math.abs(m.y - l.y) <= b.depth * big) { l.hit.add(m); boonHit('chaseLight', m, spec(b), x1 - l.face); }
+      for (const m of W.ents) if (!m.dead && m.kind !== 'prop' && !l.hit.has(m) && ((m.x >= lo && m.x <= hi) || (start && Math.abs(m.x - l.x) <= (m.w + (h?.w ?? 0)) / 2)) && Math.abs(m.y - l.y) <= b.depth * big) { l.hit.add(m); boonHit('chaseLight', m, spec(b), x1 - l.face); }
     }
     boonFx.lights = boonFx.lights.filter((l) => l.went < far - 1e-6);
   }

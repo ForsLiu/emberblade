@@ -9,7 +9,7 @@ import { fixSeed } from '../../src/logic/rng';
 import { rating, resetRun, skipToWave, startWell, tick } from '../../src/logic/flow';
 import { rooms } from '../../src/logic/rooms';
 import { comboShown } from '../../src/logic/hudDodge';
-import { wellFloorsDone } from '../../src/logic/wellEnd';
+import { rated, wellEnded, wellFloorsDone } from '../../src/logic/wellEnd';
 
 const CH2 = JSON.parse(fs.readFileSync('tests/fixtures/ch2end.json', 'utf8')) as Record<string, unknown>;
 const DT = 1 / 60, G = DEFAULT_DATA.well.gear;
@@ -44,9 +44,15 @@ describe('百星井: the rating per floor', () => {
     resetRun(); expect(game.well).toBeNull();
     Object.assign(game.stats, { t: 300, dmgTaken: W.hero!.maxHp * 2.5, maxCombo: 0 }); expect(rating()).toBe('C');
   });
-  it('a run lost before any floor was cleared is one floor', () => {
-    startWell('dig', 5, 1, true);
-    Object.assign(game.stats, { t: 200, dmgTaken: 0, maxCombo: 0 }); expect(rating()).toBe('C');
+  it('only a run home by the lamp is rated: not a bag lost early, not a fall deep down; a dungeon always', () => {
+    expect(rated(null)).toBe(true);
+    startWell('rogue', 5, 1, true); clear(); expect(rated(game.well)).toBe(false);
+    for (let d = 1; d < 5; d++) down();
+    wellEnded(game.well!, 'fall'); expect(rated(game.well)).toBe(false);
+    startWell('dig', 5, 1, true); game.well!.fog = 0.01; for (let i = 0; i < 180 && game.mode === 'play'; i++) tick(DT);
+    expect(game.well!.end).toBe('fog'); expect(rated(game.well)).toBe(false);
+    startWell('dig', 5, 1, true); clear(); standAt(G.lampX, G.lampY); for (let i = 0; i < 180 && game.mode === 'play'; i++) tick(DT);
+    expect(game.well!.end).toBe('home'); expect(rated(game.well)).toBe(true);
   });
 });
 

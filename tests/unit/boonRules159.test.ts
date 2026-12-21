@@ -16,7 +16,7 @@ import { startRun } from '../../src/logic/dojoRun';
 import { dojoStats, type DojoStats } from '../../src/logic/dojoStats';
 import { runStats } from '../../src/logic/stats';
 import { boons } from '../../src/logic/boons';
-import { boonHit } from '../../src/logic/boonHits';
+import { boonHeavy, boonHit } from '../../src/logic/boonHits';
 import { boonDebt } from '../../src/logic/boonBranch';
 import { cdRate } from '../../src/logic/boonMoves';
 import { chainStacks } from '../../src/logic/saint';
@@ -66,25 +66,23 @@ beforeEach(() => overrideRandom(() => 0.5));
 afterEach(() => { overrideRandom(null); fixSeed(null); endDojo(); boons.dojo = []; game.mode = 'title'; hooks.writeSave = () => {}; });
 
 describe('four 残光, very fast: speeds and range +300 % and +1000 % for 60 s, every branch', () => {
-  /** The branch's 觉醒 sequence at `all` in the Lv40 稀有 set (as caps138.test.ts), four 残光 on. */
-  function bot(b: BranchId, on: string[], all: number): DojoStats {
+  /** The branch's 觉醒 sequence at `all` in the Lv40 稀有 set (as caps138.test.ts; 拔刀术 held past full for 蓄锋), four 残光 on. */
+  function bot(b: BranchId, on: string[], all: number, seq = (DEFAULT_DATA.dojo.seqAwake as Record<string, string>)[b].replace(/draw:[\d.]+/g, `draw:${G.boons.edgeHold.hold}`), noCd = true): DojoStats {
     base(); overrideRandom(null);
     Object.assign(save, newSave(), { started: true, branch: b, cleared: 5, lv: 20 });
     fixSeed(67); startDojo('town', true); setBranch(b); setHeroLv(G.lv);
     for (const slot of SLOTS) setGear(slot, EQ.findIndex((q) => q.slot === slot && q.tier === 2 && q.lv === G.lv));
-    setLv(G.plus); setAttrs({ aspd: all, cspd: all, ms: all, range: all, crit: -10 }); setHeroSw({ noCd: true, infMp: true });
+    setLv(G.plus); setAttrs({ aspd: all, cspd: all, ms: all, range: all, crit: -10 }); setHeroSw({ noCd, infMp: true });
     let out: DojoStats | null = null;
-    startRun({ seq: (DEFAULT_DATA.dojo.seqAwake as Record<string, string>)[b].split(',').map((x) => x.trim()), seconds: 60, post: 'boss' }, (s) => { out = s; });
+    startRun({ seq: seq.split(',').map((x) => x.trim()), seconds: 60, post: 'boss' }, (s) => { out = s; });
     boons.dojo = [...on]; boons.tally = {};
     for (let i = 0; i < 60 * 6 * 60 && !out; i++) tick(STEP);
     expect(out).not.toBeNull(); return out!;
   }
-  // a run takes four: a branch's own two with two shared ones that its sequence sets off
-  for (const b of BRANCHES) it(`${b}: no errors, as many hits per move, the numbers add up`, () => {
-    const on = [...ALL.filter((id) => (WB[id] as { branch?: string }).branch === b), 'chaseLight', 'beads']; expect(on).toHaveLength(4);
-    const slow = bot(b, on, 0), went = on.filter((id) => tally(id) > 0); expect(went).toContain('beads');
+  function check(b: BranchId, on: string[], must: string[], seq?: string, noCd?: boolean): void {
+    const slow = bot(b, on, 0, seq, noCd); for (const id of must) expect(tally(id), `${id} at +0%`).toBeGreaterThan(0);
     for (const all of [3, 10]) {
-      const s = bot(b, on, all);
+      const s = bot(b, on, all, seq, noCd); for (const id of must) expect(tally(id), `${id} at +${all * 100}%`).toBeGreaterThan(0);
       expect(s.total).toBe(Object.values(s.moves).reduce((a, m) => a + m.dmg, 0));
       for (const [k, m] of Object.entries(slow.moves)) {
         const low = k === 'swordField.unleash' && b === 'saint' ? Math.floor(m.hits * 0.9) : m.hits; // Q140, Q155: the 万剑齐发 exception of caps138.test.ts
@@ -92,7 +90,12 @@ describe('four 残光, very fast: speeds and range +300 % and +1000 % for 60 s, 
       }
       expect(s.total).toBeGreaterThan(slow.total);
     }
-  }, 30_000);
+  }
+  // a run takes four: a branch's own two with two shared ones that its sequence sets off
+  const four = (b: BranchId): string[] => { const on = [...ALL.filter((id) => (WB[id] as { branch?: string }).branch === b), 'chaseLight', 'beads']; expect(on).toHaveLength(4); return on; };
+  // 血债 has its own case: with no cooldowns the sequence ties a new line before the old one runs out, so none ever snaps
+  for (const b of BRANCHES) it(`${b}: no errors, as many hits per move, the numbers add up`, () => check(b, four(b), four(b).filter((id) => id !== 'bloodDebt')), 30_000);
+  it('blood, cooldowns on: 鲜血链接 runs out and 血债 goes off', () => check('blood', four('blood'), ['bloodDebt'], 'bloodLink,cleave,atk,atk,atk', false), 30_000);
 });
 
 describe('a 残光’s hit chains nothing', () => {
@@ -128,6 +131,13 @@ describe('a 残光’s hit chains nothing', () => {
     boonDebt(m, 5000); expect(m.dead).toBe(true); const hp = near.hp; run(0.3);
     expect(tally('burst')).toBe(0); expect(near.hp).toBe(hp);
   });
+});
+
+it('追光: an enemy overlapping the hero, its middle a little behind, is struck as the light leaves; one clear behind is not', () => {
+  for (const [dx, hit] of [[-6, true], [-60, false]] as const) {
+    fresh('saint', ['chaseLight']); const h = hero(), m = mon(dx); boonHeavy(h); run(0.5);
+    expect(tally('chaseLight')).toBe(1); expect(m.hp < m.maxHp, `${dx}`).toBe(hit);
+  }
 });
 
 describe('迸光', () => {

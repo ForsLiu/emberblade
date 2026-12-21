@@ -14,7 +14,7 @@ import { TIER_COL } from '../logic/consts';
 import { tierName } from '../logic/text';
 import { beforeSeat, nextWave, resetRun, startGate, startLake, startTrain, startWell, rating } from '../logic/flow';
 import type { WellMode } from '../logic/wellGen';
-import { wellRecap, wellResultPity } from '../logic/wellEnd';
+import { rated, wellRecap, wellResultPity } from '../logic/wellEnd';
 import { wellPityLine } from '../logic/well';
 import { endTrain, resultNext } from '../logic/train';
 import { setupDemo } from '../logic/title';
@@ -95,7 +95,7 @@ export function startWellRun(mode: WellMode, seed?: number, start = 1, short = f
 
 export function showResultPanel(rank: string): void {
   const st = game.stats;
-  $('rRank').textContent = rank;
+  $('rRank').textContent = rank; $('rRank').hidden = !rated(game.well);
   $('rTitle').textContent = TXT.resultTitle;
   // 皮普's recap (BACKLOG 36): the first sentence keeps its place under the rank, the rest follow it
   const place = { name: heroName(), dungeon: W.D.dungeons[game.dungeon]?.name ?? '', boss: monName('boss'), diff: diffLabel() }, wr = game.well;

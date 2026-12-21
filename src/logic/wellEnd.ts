@@ -43,6 +43,8 @@ export function wellEnded(r: WellRun, how: Exclude<WellEndHow, 'down'>, s: Save 
 }
 /** Floors cleared on the run: left by the 井口 or the lamp (the result's rating goes by these, BACKLOG 159). */
 export const wellFloorsDone = (): number => rows.filter((r) => r.end === 'down' || r.end === 'home').length;
+/** The result shows a rating: any dungeon, and a well run that came home by the lamp; one that ended in a fall or the 夜雾 has none (BACKLOG 159). */
+export const rated = (r: WellRun | null): boolean => !r || r.end === 'home';
 /** A monster fell on this floor (EXP-giving kills: not posts or props). */
 export function wellKill(): void { const r = open(); if (r) r.kills++; }
 /** Equipment of `tier` dropped on this floor. */

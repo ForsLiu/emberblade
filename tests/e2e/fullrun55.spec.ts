@@ -166,6 +166,7 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'
       await page.keyboard.press('Enter'); // the keyboard's way out of the panel (it must not skip the result)
       await expect(page.locator('#ovResult')).toHaveClass(/show/);
       await expect(page.locator('#rRecap')).toContainText('巡到第 1 层。');
+      await expect(page.locator('#rRank')).toBeHidden();
       await expect(page.locator('#rRecap')).toContainText(/陨落1次/);
       await page.screenshot({ path: `${SHOTS}/${tag}_149_fallResult.png` });
       await press(page, '#rNext', mobile);
@@ -197,9 +198,9 @@ async function digDown(page: Page, tap: boolean): Promise<void> {
   const w = await dig(page);
   expect(w).toMatchObject({ d: 1, end: null }); expect(w.fog).toBeGreaterThan(198); expect(w.fog).toBeLessThanOrEqual(200); // floor 1: 200 s, already counting
 }
-/** One 稀有 piece put into the run's bag: what the auto-fighter picked up by the time it stops varies with the frame rate, sometimes nothing (BACKLOG 159). */
+/** One 稀有 piece and two 星晶 put into the run's bag: what the auto-fighter picked up by the time it stops varies with the frame rate, sometimes nothing (BACKLOG 159). */
 async function inBag(page: Page): Promise<void> {
-  await page.evaluate(() => { const G = window.__game; G.game.well.bag.push((G.D.equipment as { tier: number }[]).findIndex((q) => q.tier === 2)); });
+  await page.evaluate(() => { const G = window.__game; G.game.well.bag.push((G.D.equipment as { tier: number }[]).findIndex((q) => q.tier === 2)); G.game.well.mats[3] += 2; });
   expect((await dig(page)).bag.n).toBeGreaterThan(0);
 }
 /** Freezes the game while `cond` holds on the run (engulf seconds left), shoots, and lets it go on. */
@@ -217,6 +218,7 @@ async function lostHome(page: Page, tap: boolean, d: number, shot: string): Prom
   await expect(page.locator('#rRecap')).toContainText(`袋子丢在了第 ${d} 层。`);
   await expect(page.locator('#rLoot li.bagLost')).toHaveText(`袋子丢在了第 ${d} 层。`);
   await expect(page.locator('#rLoot')).toHaveClass(/lost/);
+  await expect(page.locator('#rRank')).toBeHidden(); // no rating for a run that did not come home (BACKLOG 159)
   await page.screenshot({ path: shot });
   await press(page, '#rNext', tap);
   await expect(page.locator('#ovTown')).toHaveClass(/show/);
@@ -257,12 +259,14 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'
     await page.waitForTimeout(100);
     await page.screenshot({ path: `${SHOTS}/${tag}_158_fogLast.png` });
     await page.evaluate(() => window.__game.fog(60));
+    await inBag(page); // so that what comes home below is never an empty bag
 
     // 3. the lamp: home with the bag (从第 2 层带出来{件数}件东西。), its pieces in the backpack, the materials added
     await toLamp(page);
     await expect(page.locator('#ovResult')).toHaveClass(/show/, { timeout: 10_000 });
     bag = (await dig(page)).bag; // with what was still on the floor, picked up on the way out
-    expect(bag.gone).toBe('home');
+    expect(bag.gone).toBe('home'); expect(bag.eq.length).toBeGreaterThan(0); expect(bag.mats[3]).toBeGreaterThanOrEqual(2);
+    await expect(page.locator('#rRank')).toBeVisible();
     await expect(page.locator('#rRecap')).toContainText(`从第 2 层带出来${bag.n}件东西。`);
     await expect(page.locator('#rLootTitle canvas.bagPic')).toHaveCount(1);
     const after = JSON.parse(await kept(page)) as { bag: { id: number; new: boolean }[]; mats: number[] }, was = JSON.parse(before) as { bag: unknown[]; mats: number[] };
