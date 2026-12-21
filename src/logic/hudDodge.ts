@@ -3,7 +3,7 @@
 // on the boss; a speech bubble that would cover the HUD's combo count moves down below it. Pure geometry in logical px
 // of the screen canvas, so the render code and the tests use the same numbers.
 import { VH } from './consts';
-import { W } from './state';
+import { game, W } from './state';
 
 /** A box in logical px: left, top, width, height. */
 export type Box = { x: number; y: number; w: number; h: number };
@@ -23,6 +23,9 @@ export function comboBox(w: number, top: number, combo: number): Box {
   const y0 = top + NUM_Y - COMBO_MAX / 2 - 1, y1 = top + WORD_Y + WORD_SIZE / 2 + 2;
   return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
 }
+
+/** The combo count is shown: 2 hits or more, and not while 百星井's cage sinks or once a run there is over (the 夜雾's show, BACKLOG 159). */
+export const comboShown = (): boolean => game.combo > 1 && !(game.well && (game.well.sink > 0 || game.well.end));
 
 /** The two boxes overlap. */
 export const overlaps = (a: Box, b: Box): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;

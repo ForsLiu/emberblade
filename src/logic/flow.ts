@@ -55,7 +55,7 @@ import { endPity } from './pity';
 import { dropShowReal, dropShowScale, resetDropShow } from './dropShow';
 import { resetGearHud } from './gearHud';
 import { floorBanner, floorCleared, lastRoomStep, newWell, toFloor, wellRoom } from './well';
-import { wellEnded } from './wellEnd';
+import { wellEnded, wellFloorsDone } from './wellEnd';
 import { clearBoonTally, offerBoons } from './boons';
 import { placeChest } from './abyss';
 import { boonTick, resetBoonFx } from './boonHits';
@@ -142,9 +142,10 @@ export function beforeSeat(): void {
 }
 /** Debug: jumps to room `n` and starts its first wave at once. */
 export function skipToRoom(n: number): void { enterRoom(n); nextWave(); }
+/** The result's rating: speed, damage taken, combo. In 百星井 time and damage count per floor cleared (BACKLOG 159: a whole run was always C). */
 export function rating(): string {
-  const s = game.stats, lost = s.dmgTaken / (W.hero ? W.hero.maxHp : 1);
-  const sc = 100 - Math.max(0, s.t - 70) * 0.5 - lost * 40 + Math.min(25, s.maxCombo * 0.6);
+  const s = game.stats, n = game.well ? Math.max(1, wellFloorsDone()) : 1, t = s.t / n, lost = s.dmgTaken / n / (W.hero ? W.hero.maxHp : 1);
+  const sc = 100 - Math.max(0, t - 70) * 0.5 - lost * 40 + Math.min(25, s.maxCombo * 0.6);
   return sc >= 95 ? 'SSS' : sc >= 85 ? 'SS' : sc >= 75 ? 'S' : sc >= 60 ? 'A' : sc >= 45 ? 'B' : 'C';
 }
 

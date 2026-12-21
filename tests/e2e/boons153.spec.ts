@@ -20,8 +20,14 @@ for (const [tag, vp] of [['d', VIEWPORTS.desktop]] as const) { // the 修炼场 
     await page.waitForFunction(() => !!window.__game?.game.dojo);
     await page.evaluate(() => {
       const G = window.__game; G.dojo.set({ lv: 40, sel: G.state().dojo.posts[0].id, post: { hitBack: true }, hero: { learnAll: true, infMp: true } });
-      for (const id of ['riposte', 'shatter', 'dashChain', 'beads']) G.boon(id);
     });
+    // ticked by the panel's real boxes (BACKLOG 159): off to begin with, on, off again, on
+    const on = () => page.evaluate(() => Object.keys(window.__game.stats().boons));
+    expect(await on()).toEqual([]);
+    for (const id of ['riposte', 'shatter', 'dashChain', 'beads']) await page.locator(`#dkBoon_${id}`).click();
+    expect(await on()).toEqual(['riposte', 'shatter', 'dashChain', 'beads']);
+    await page.locator('#dkBoon_beads').click(); expect(await on()).toEqual(['riposte', 'shatter', 'dashChain']);
+    await page.locator('#dkBoon_beads').click(); expect(await on()).toEqual(['riposte', 'shatter', 'dashChain', 'beads']);
     const step = async (n = 1): Promise<void> => {
       for (let i = 0; i < n; i++) { await page.evaluate(() => { window.__game.game.stepN = 1; }); await page.waitForFunction(() => window.__game.game.stepN === 0); }
     };

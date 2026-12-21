@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import fs from 'node:fs';
-import { collectErrors, newMobilePage, openGame, press, SHOTS, VIEWPORTS, walkTo } from './helpers';
+import { collectErrors, newMobilePage, openGame, press, SHOTS, VIEWPORTS, walkTo, wearFromBag } from './helpers';
 
 // The M5.5 run (SPEC M5.5 验收 e2e): from the 第一章结尾 save fixture (tests/fixtures/ch1end.json: Lv20, chapter 1 cleared,
 // a master picked; the branch set per screen), loaded the way a player would (the roster in storage, 继续 on the title);
@@ -197,6 +197,11 @@ async function digDown(page: Page, tap: boolean): Promise<void> {
   const w = await dig(page);
   expect(w).toMatchObject({ d: 1, end: null }); expect(w.fog).toBeGreaterThan(198); expect(w.fog).toBeLessThanOrEqual(200); // floor 1: 200 s, already counting
 }
+/** One 稀有 piece put into the run's bag: what the auto-fighter picked up by the time it stops varies with the frame rate, sometimes nothing (BACKLOG 159). */
+async function inBag(page: Page): Promise<void> {
+  await page.evaluate(() => { const G = window.__game; G.game.well.bag.push((G.D.equipment as { tier: number }[]).findIndex((q) => q.tier === 2)); });
+  expect((await dig(page)).bag.n).toBeGreaterThan(0);
+}
 /** Freezes the game while `cond` holds on the run (engulf seconds left), shoots, and lets it go on. */
 async function shootAt(page: Page, left: number, path: string): Promise<void> {
   await expect.poll(async () => { const w = await dig(page); return w.engulf > 0 && w.engulf <= left; }, { timeout: 5_000, intervals: [16] }).toBe(true);
@@ -273,7 +278,7 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'
     const before2 = await kept(page), forgot = await page.evaluate(() => window.__game.save.forgot.length);
     await digDown(page, mobile);
     await clearFloor(page);
-    expect((await dig(page)).bag.n).toBeGreaterThan(0); // the seed fills the bag on floor 1: the confirm and the item-by-item check below must have something to lose
+    await inBag(page); // the confirm and the item-by-item check below must have something to lose
     await page.keyboard.press('Escape');
     await expect(page.locator('#ovPause [data-act="restart"]')).toHaveText('回落星镇');
     await press(page, '#ovPause [data-act="restart"]', mobile);
@@ -285,6 +290,7 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'
     await page.keyboard.press('Escape');
     await expect.poll(() => page.evaluate(() => window.__game.game.mode)).toBe('play');
     await page.evaluate(() => { window.__game.game.god = false; window.__game.fog(3); });
+    await page.evaluate(() => { window.__game.game.combo = 67; window.__game.game.comboT = 99; });
     await shootAt(page, 1.75, `${SHOTS}/${tag}_155_engulf.png`);
     await shootAt(page, 0.9, `${SHOTS}/${tag}_155_mouth.png`);
     await expect(page.locator('#ovOver')).toHaveClass(/show/, { timeout: 5_000 });
@@ -301,7 +307,7 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'
       // 5. one more, a fall on floor 1 with something in the bag: the 陨落 panel says the bag stays in the well
       await digDown(page, mobile);
       await clearFloor(page);
-      expect((await dig(page)).bag.n).toBeGreaterThan(0);
+      await inBag(page);
       await page.evaluate(() => { const E = window.__game; E.game.god = false; E.hitTarget({ team: 1, atk: 999999, hit: 999999 }, E.hero, { mult: 1, knock: 100, lift: 200, stun: 1 }, E.hero.x - 10); });
       await expect(page.locator('#ovOver')).toHaveClass(/show/, { timeout: 6_000 });
       await expect(page.locator('#oTitle')).toHaveText('你陨落了。');
@@ -309,6 +315,15 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'
       await expect(page.locator('#oBag')).toHaveText('袋子留在了井里。');
       await page.screenshot({ path: `${SHOTS}/${tag}_155_fall.png` });
       await lostHome(page, mobile, 1, `${SHOTS}/${tag}_155_fallResult.png`);
+      expect(await kept(page)).toBe(before2);
+
+      // 6. (BACKLOG 159) the pause menu's 回落星镇 and 走: straight to 落星镇, only the run's bag lost
+      await digDown(page, mobile); await inBag(page);
+      await page.keyboard.press('Escape');
+      await press(page, '#ovPause [data-act="restart"]', mobile);
+      await expect(page.locator('#ovWellQuit')).toHaveClass(/show/);
+      await press(page, '#wqGo', mobile);
+      await expect(page.locator('#ovTown')).toHaveClass(/show/);
       expect(await kept(page)).toBe(before2);
     }
 
@@ -322,6 +337,17 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'
 //    a record of 12 the panel has 从第 11 层下 → floor 5 (`__game.well({ start: 5 })`): the 旧矿灯's chest, real attacks
 //    knock it three times, it opens: one piece 稀有 or better and 2 星晶. Shots of the HUD, the panel, the start buttons,
 //    the chest shut and open.
+/** BACKLOG 159: the open result with 30 pieces in its loot list: 回落星镇 is in full view inside the panel without scrolling. */
+async function longLoot(page: Page, tag: string): Promise<void> {
+  await page.evaluate(() => {
+    const ul = document.getElementById('rLoot')!, li = [...ul.children].find((e) => e.className !== 'none') ?? ul.appendChild(Object.assign(document.createElement('li'), { textContent: '圣钢手套' }));
+    while (ul.children.length < 30) ul.append(li.cloneNode(true));
+  });
+  const [b, p] = [await page.locator('#rNext').boundingBox(), await page.locator('#ovResult .panel').boundingBox()], h = page.viewportSize()!.height;
+  await page.screenshot({ path: `${SHOTS}/${tag}_159_longLoot.png` });
+  expect(await page.locator('#ovResult .panel').evaluate((e) => e.scrollTop)).toBe(0);
+  expect(b!.y + b!.height).toBeLessThanOrEqual(Math.min(p!.y + p!.height, h));
+}
 type Abyss = { d: number; lv: number; start: number; lit: boolean; cage: boolean; best: number; chest: { x: number; y: number; hits: number; state: string; got: number | null } | null };
 const abyss = (page: Page) => page.evaluate(() => window.__game.state().well as Abyss);
 const CHEST = JSON.parse(fs.readFileSync('data/well.json', 'utf8')).abyss.chest as { mats: { grade: number; n: number } };
@@ -364,6 +390,7 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'
     await expect(page.locator('#ovResult')).toHaveClass(/show/, { timeout: 10_000 });
     await expect(page.locator('#rLine')).toHaveText(/^.+下了百星井（探底），.+后归来。$/);
     await expect(page.locator('#rRecap')).toContainText('下到了第 3 层。');
+    await longLoot(page, tag);
     await press(page, '#rNext', mobile);
     await expect(page.locator('#ovTown')).toHaveClass(/show/);
     expect((await st(page)).wellSave.best).toBe(3);
@@ -408,6 +435,91 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'
     expect(await page.evaluate(() => window.__game.save.mats[3])).toBe(mats[CHEST.mats.grade] + CHEST.mats.n);
     await page.waitForTimeout(500);
     await page.screenshot({ path: `${SHOTS}/${tag}_156_open.png` });
+
+    expect(errors).toEqual([]);
+    await ctx.close();
+  });
+}
+
+// 6. 战斗里的装备一排 (BACKLOG 141, moved here from gearHud141.spec.ts in 159 with SPEC's branches; its own test per screen,
+//    from tests/fixtures/ch2end.json): `__game.give` this branch's 防具套 5 pieces, 首饰套 3 and one own 史诗, worn with the
+//    real equipment panel → 普通 星阶: three HUD cells with the right counts and lit counts; the auto-fighter fights until an
+//    effect goes off: that cell lights, a name tag comes up, the same source gives no second one in the next 3 s; the
+//    cells stay clear of the HP bars, the skill keys (desktop) or touch buttons, and the boss bar.
+const STAIRS = 8;
+const SETS = { saint: ['academy', 'whiteCrown'], blood: ['bloodOath', 'wolfFang'], rune: ['gravekeeper', 'swordTomb'] } as const;
+type Box = { x: number; y: number; w: number; h: number };
+const overlap = (a: Box, b: Box): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'], ['l', VIEWPORTS.landscape, true, 'rune'], ['p', VIEWPORTS.portrait, true, 'saint']] as const) {
+  test(`${tag}: M5.5 the gear row in a fight from the 第二章结尾 save — three cells, a flash and a name tag (${branch})`, async ({ browser }) => {
+    test.setTimeout(600_000);
+    const { ctx, page } = mobile ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
+    const errors = collectErrors(page, `${tag} `);
+    await fromFixture(page, branch, mobile, CH2);
+    const [armor, acc] = SETS[branch];
+    const got = await page.evaluate(([a, c, b]) => {
+      const G = window.__game, E = G.D.equipment as { name: string; set?: string; tier: number; slot: string; branch?: string }[];
+      const one = (id: string) => E.filter((q) => q.set === id).map((q) => G.give(q.name) as number);
+      const epic = E.find((q) => q.tier === 4 && q.slot === 'weapon' && q.branch === b)!;
+      return { armor: one(a), acc: one(c), epic: G.give(epic.name) as number, name: epic.name };
+    }, [armor, acc, branch] as const);
+    await page.evaluate(() => window.__game.goto('town'));
+    await expect(page.locator('#ovTown')).toHaveClass(/show/);
+    await press(page, '#ovTown button[data-act="equip"]', mobile);
+    await expect(page.locator('#ovEquip')).toHaveClass(/show/);
+    for (const i of [got.epic, ...got.armor, ...got.acc]) await wearFromBag(page, i, mobile);
+    await press(page, '#ovEquip button[data-act="panelBack"]', mobile);
+    await expect(page.locator('#ovTown')).toHaveClass(/show/);
+
+    await press(page, '#ovTown button[data-act="depart"]', mobile);
+    await expect(page.locator('#ovSelect')).toHaveClass(/show/);
+    await press(page, '#dgTabs button[data-diff="normal"]', mobile);
+    await press(page, `#dgList button[data-dg="${STAIRS}"]`, mobile);
+    await expect.poll(async () => (await st(page)).mode).toBe('play');
+
+    // three cells: the armor set 5/5 with 2, 3, 5 lit; the accessory set 3/3 with 2, 3 lit; the 史诗, none dimmed
+    expect((await st(page)).gearHud).toEqual([
+      { id: armor, n: 5, lit: [2, 3, 5], dim: false, at: null, flashAt: null },
+      { id: acc, n: 3, lit: [2, 3], dim: false, at: null, flashAt: null },
+      { id: 'epic', n: 0, lit: [], dim: false, at: null, flashAt: null },
+    ]);
+    await expect.poll(() => page.evaluate(() => window.__game.gearRow.length)).toBe(3);
+    await page.screenshot({ path: `${SHOTS}/${tag}_141_row.png` });
+
+    // fight until one goes off: its cell lit, a name tag up
+    await page.evaluate(() => { window.__game.game.god = true; window.__game.auto(true, { style: 'fast' }); });
+    await expect.poll(async () => (await st(page)).gearHud.some((c: { at: number | null }) => c.at !== null), { timeout: 300_000, intervals: [100] }).toBe(true);
+    await page.evaluate(() => { window.__game.game.frozen = true; });
+    const fired = await page.evaluate(() => ({ hud: window.__game.state().gearHud, tags: window.__game.gearTags, atime: window.__game.game.atime }));
+    await page.screenshot({ path: `${SHOTS}/${tag}_141_fired.png` });
+    expect(fired.tags.length, JSON.stringify(fired)).toBeGreaterThanOrEqual(1);
+    const lit = fired.hud.filter((c: { at: number | null }) => c.at !== null);
+    expect(lit.length).toBeGreaterThanOrEqual(1);
+    for (const c of lit) expect(c.flashAt, 'a cell that went off has flashed').not.toBeNull();
+    // one tag per source within the gap: the tags up are from distinct sources
+    expect(new Set(fired.tags.map((t: { text: string }) => t.text)).size).toBe(fired.tags.length);
+    // and in the 3 s of game time that follow no source gives a second one (view.fxTag.gap)
+    const again = await page.evaluate((from) => new Promise<string[]>((done) => {
+      const G = window.__game, at = new Map<string, number>(), twice: string[] = [];
+      const look = (): void => {
+        for (const t of G.gearTags as { text: string; at: number }[]) { if (at.has(t.text) && at.get(t.text) !== t.at && t.at <= from + 3) twice.push(t.text); if (!at.has(t.text)) at.set(t.text, t.at); }
+        if (G.game.atime > from + 3) done(twice); else requestAnimationFrame(look);
+      };
+      look(); G.game.frozen = false;
+    }), fired.atime);
+    expect(again).toEqual([]);
+
+    // the cells stay clear of the HP bars, the skill keys / touch buttons and the boss bar (checked through the run)
+    const clearOf = async (): Promise<void> => {
+      const r = await page.evaluate(() => ({ row: window.__game.gearRow, bars: window.__game.hudBars, boss: window.__game.bossBar, keys: Object.values(window.__game.keyRects) }));
+      const touch = mobile ? await page.locator('.b[data-a]').evaluateAll((els) => els.filter((e) => (e as HTMLElement).offsetParent).map((e) => { const b = e.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height }; })) : [];
+      expect(r.row.length).toBe(3);
+      for (const c of r.row) for (const o of [r.bars, r.boss, ...r.keys, ...touch]) if (o && o.w > 0) expect(overlap(c, o), `${JSON.stringify(c)} vs ${JSON.stringify(o)}`).toBe(false);
+    };
+    await clearOf();
+    await expect.poll(async () => (await st(page)).mode !== 'play' || !!(await page.evaluate(() => window.__game.bossBar)), { timeout: 300_000, intervals: [250] }).toBe(true);
+    if ((await st(page)).mode === 'play') { await clearOf(); await page.screenshot({ path: `${SHOTS}/${tag}_141_boss.png` }); }
+    await page.evaluate(() => { window.__game.auto(false); window.__game.game.god = false; });
 
     expect(errors).toEqual([]);
     await ctx.close();

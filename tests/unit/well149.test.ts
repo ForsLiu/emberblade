@@ -149,6 +149,16 @@ describe('saving each floor', () => {
     expect(save.well.runs).toBe(1);
   });
 
+  it('every floor entered saves once more than clearing the last one did, down to floor 5 (BACKLOG 159)', () => {
+    load(CH1); startWell('rogue', 5, 1, true);
+    for (let d = 1; d < 5; d++) {
+      const r = game.well!; game.room = rooms().length - 1; game.wave = -1; skipToWave(99); steps(2);
+      standAt(G.shaftX); for (let i = 0; i < 120 && !(r.sink > 0); i++) tick(DT);
+      const n = saved.length; for (let i = 0; i < 120 && r.d === d; i++) tick(DT);
+      expect(r.d).toBe(d + 1); expect(saved.length).toBe(n + 1);
+    }
+  });
+
   it('`pity.well` is saved and read back; an M5 save reads 0; bad values 0', () => {
     load(CH2); save.pity.well = 3;
     const back = JSON.parse(JSON.stringify(save)) as Record<string, unknown>;

@@ -25,6 +25,7 @@ it('well: 巡井 from three moments (SPEC M5.5 9.)', () => {
     const p = playthrough(SNAP_SEED, b, { snap: (d) => { for (const m of MOMENTS) if (m.d === d) snaps[m.key] = JSON.stringify(save); } });
     snaps.pick = p.ch2Save;
     for (const m of MOMENTS) {
+      expect.soft(snaps[m.key], `${b} ${m.name}: seed ${SNAP_SEED}'s run reached this moment`).toBeTruthy(); // else its 20 runs are missing
       if (!snaps[m.key]) { lvs.push(`${DEFAULT_DATA.branches[b].name} ${m.name}：种子 ${SNAP_SEED} 的整章没走到这一刻`); continue; }
       const c: WellCell = { label: m.name, branch: b, outs: [] };
       for (let k = 0; k < RUNS; k++) { W.D = clone(DEFAULT_DATA); loadSave(snaps[m.key]); setBranch(b); c.outs.push(wellRun('rogue', 1001 + k)); }

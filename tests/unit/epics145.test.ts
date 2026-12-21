@@ -14,6 +14,7 @@ import { fixSeed, overrideRandom } from '../../src/logic/rng';
 import { addPost, dojoExport, endDojo, setGear, setHeroLv, setHeroSw, setLv } from '../../src/logic/dojo';
 import { startRun } from '../../src/logic/dojoRun';
 import { setBranch } from '../../src/logic/branch';
+import { setWeapon } from '../../src/logic/saint';
 import { epicsNow } from '../../src/logic/epics';
 import { buffOf, drainBuff, grabNow } from '../../src/logic/drain';
 import { branchPick, rangedPick } from '../../src/logic/branchBot';
@@ -110,6 +111,17 @@ describe('千刃: one boss, three waves', () => {
     const one = onBoss(k, false), three = onBoss(k, true);
     expect(one).toBeGreaterThan(0);
     expect(three / one).toBeGreaterThanOrEqual(1);
+  });
+  it('draw (BACKLOG 159: 光剑 in hand, held to full, its light split): ≥ 1.0 × one unsplit', () => {
+    const cut = (split: boolean): number => {
+      fresh(); put('千刃'); if (!split) W.D.epics.thousand.skills = [];
+      setWeapon('light'); const b = mon('boss', 100); homes.clear();
+      inp.held.draw = true; press('draw'); for (let i = 0; i < 300 && !chargeNow()?.full; i++) { still(); tick(STEP); }
+      expect(chargeNow()?.full).toBe(true); inp.held.draw = false; tick(STEP); settle(); steps(1.5);
+      if (split) expect(gearN('千刃')).toBeGreaterThan(0);
+      return b.maxHp - b.hp;
+    };
+    const one = cut(false), three = cut(true); expect(one).toBeGreaterThan(0); expect(three / one).toBeGreaterThanOrEqual(1);
   });
 });
 

@@ -41,6 +41,8 @@ export function wellEnded(r: WellRun, how: Exclude<WellEndHow, 'down'>, s: Save 
   r.end = how; close(how);
   if (digging(r)) { if (how === 'home') bagHome(r, s); else bagLost(r, s); } // 捞星's bag (BACKLOG 155)
 }
+/** Floors cleared on the run: left by the 井口 or the lamp (the result's rating goes by these, BACKLOG 159). */
+export const wellFloorsDone = (): number => rows.filter((r) => r.end === 'down' || r.end === 'home').length;
 /** A monster fell on this floor (EXP-giving kills: not posts or props). */
 export function wellKill(): void { const r = open(); if (r) r.kills++; }
 /** Equipment of `tier` dropped on this floor. */

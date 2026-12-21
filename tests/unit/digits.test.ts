@@ -113,6 +113,13 @@ describe('damage numbers have at most 5 digits (SPEC M3.5 验收)', () => {
     expect(worstBleed, `biggest hero hit with 放血 ${worstBleed}`).toBeLessThan(CAP);
   });
 
+  it('血债 (BACKLOG 159; not a hit: what a 鲜血链接 line moved × `mul`): even a whole max HP lost every second the line holds stays under 100000', () => {
+    const D = W.D, L = D.skills.bloodLink.link!, debt = D.well.boons.bloodDebt as unknown as { mul: number }; let hp = 0;
+    for (const lv of [40, 45, 50]) hp = Math.max(hp, heroStats({ lv: LV, cls: 'swordsman', branch: 'blood', gear: SLOTS.map((slot) => ({ id: D.equipment.findIndex((e) => e.lv === lv && e.tier === 2 && e.slot === slot), lv: 0 })) }).hp);
+    expect(hp).toBeGreaterThan(1000); const most = hp * L.time * L.share * debt.mul;
+    console.log(`biggest 血债: ${Math.round(most)}`); expect(most).toBeLessThan(CAP);
+  });
+
   it('the hardest boss hit on a hero with no defense is under 100000 too', () => {
     const D = W.D;
     let worst = 0;

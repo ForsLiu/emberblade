@@ -6,12 +6,15 @@
 // - Narrow views (portrait) drop the names.
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { STEP } from '../../src/logic/consts';
-import { clone, DEFAULT_DATA, SET_TIERS, type BranchId } from '../../src/logic/data';
+import { clone, DEFAULT_DATA, SET_TIERS, type BranchId, type SkillKey } from '../../src/logic/data';
 import { game, W, save, newSave, hooks } from '../../src/logic/state';
 import { inp, keys, press } from '../../src/logic/input';
 import { startDojo, tick } from '../../src/logic/flow';
+import { go, makeMon } from '../../src/logic/combat';
 import { fixSeed } from '../../src/logic/rng';
 import { endDojo, setHeroLv, setHeroSw } from '../../src/logic/dojo';
+import { pickWeapon, swapOpen } from '../../src/logic/swap';
+import { heroWeapon } from '../../src/logic/saint';
 import { setBranch } from '../../src/logic/branch';
 import { gearInfo } from '../../src/logic/gearInfo';
 import { cellLabel, cellFlash, gearCells, gearHudNow, gearTags, gearWentOff, resetGearHud } from '../../src/logic/gearHud';
@@ -136,6 +139,18 @@ describe('conveniences are not going off', () => {
     press('meteor'); for (let i = 0; i < 240; i++) tick(STEP);
     expect(runStats().moves.meteor?.uses).toBeGreaterThan(0);
     expect(gearHudNow()[0]).toMatchObject({ id: 'nightwatch', at: null }); expect(gearTags()).toEqual([]);
+  });
+  // every other set whose first tiers only cut a cooldown or charge, or widen a skill's reach (data/sets.json; BACKLOG 159)
+  for (const [id, k] of [['nightwatch', 3], ['ash', 3], ['brass', 3], ['dawn', 3], ['bloodOath', 2], ['academy', 2], ['whiteCrown', 2]] as const) it(`${SETS[id].name} × ${k} through one ${SETS[id].skill}`, () => {
+    fresh(SETS[id].branch ?? 'saint'); wear(piecesOf(id).slice(0, k)); const sk = SETS[id].skill as SkillKey;
+    const h = W.hero!; h.hp = h.maxHp = 1e6; h.mp = h.maxMp = 1e5; h.cds[sk] = 0;
+    const m = makeMon('skeleton', h.x + 40, h.y); m.hp = m.maxHp = 1e9; m.inv = 0; go(m, 'idle'); m.cd = 99; W.ents.push(m);
+    if (sk === 'draw') inp.held.draw = true;
+    press(sk); if (sk === 'swap') { for (let i = 0; i < 60 && !swapOpen(); i++) tick(STEP); pickWeapon('tachi'); tick(STEP); expect(heroWeapon()).toBe('tachi'); } // 2 件: no cooldown of its own
+    for (let i = 0; i < 60; i++) tick(STEP);
+    inp.held.draw = false; for (let i = 0; i < 180; i++) tick(STEP);
+    if (sk !== 'swap') expect(h.cds[sk] > 0 || (runStats().moves[sk]?.uses ?? 0) > 0, 'the skill went off').toBe(true);
+    expect(gearHudNow()[0]).toMatchObject({ id, at: null }); expect(gearTags()).toEqual([]);
   });
 });
 
