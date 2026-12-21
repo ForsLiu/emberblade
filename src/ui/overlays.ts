@@ -152,7 +152,7 @@ export function act(a: string): void {
   if (a === 'pause' || a === 'fs' || a === 'tune') setMenu(false);
   if (sceneAct(a) || pickAct(a)) return;
   switch (a) {
-    case 'again': if (game.well) sceneAct('town'); else startGame(game.dungeon, true); break; // 百星井: no 再来 (docs/STORY.md 陨落和被夜雾吞没)
+    case 'again': if (game.well) act('wellOut'); else startGame(game.dungeon, true); break; // 百星井: no 再来 (docs/STORY.md 陨落和被夜雾吞没); Enter on the 陨落 panel goes the way 回落星镇 does
     // 重新开始 in the gate scene 「请帖」 starts the gate over, not the last dungeon (review 37)
     // 重新开始 in the 镜湖 once awake: nothing to redo there, back to 落星镇 (review 113)
     case 'restart': if (game.gate) { startGate(); hideOv(); } else if (game.train) { startTrain(game.train.then); hideOv(); } else if (game.lake) { if (lakeOpen()) { startLake(); hideOv(); } else sceneAct('town'); } else if (game.dojo) { resetDojo(); game.mode = 'play'; hideOv(); } else if (game.well) sceneAct('town'); else startGame(game.dungeon, true); break;

@@ -110,7 +110,7 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'
       await press(page, '#bWell', mobile);
       await press(page, '.wlRow[data-mode="rogue"] button', mobile);
       await expect.poll(() => page.evaluate(() => window.__game.game.mode)).toBe('play');
-      await page.waitForTimeout(400);
+      await expect.poll(async () => (await st(page)).monsters.length, { timeout: 10_000 }).toBeGreaterThan(0); // the first wave is out
       await page.evaluate(() => { const E = window.__game; E.game.god = false; E.hitTarget({ team: 1, atk: 999999, hit: 999999 }, E.hero, { mult: 1, knock: 100, lift: 200, stun: 1 }, E.hero.x - 10); });
       await expect(page.locator('#ovOver')).toHaveClass(/show/, { timeout: 6_000 });
       await expect(page.locator('#oTitle')).toHaveText('你陨落了。');
@@ -119,7 +119,7 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'
       expect(await page.evaluate(() => window.__game.stats().falls)).toBe(1);
       expect(await page.evaluate(() => window.__game.save.forgot.length)).toBe(forgot + 1);
       await page.screenshot({ path: `${SHOTS}/${tag}_149_fall.png` });
-      await press(page, '#ovOver button:visible', mobile);
+      await page.keyboard.press('Enter'); // the keyboard's way out of the panel (it must not skip the result)
       await expect(page.locator('#ovResult')).toHaveClass(/show/);
       await expect(page.locator('#rRecap')).toContainText('巡到第 1 层。');
       await expect(page.locator('#rRecap')).toContainText(/陨落1次/);
