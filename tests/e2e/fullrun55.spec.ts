@@ -49,6 +49,16 @@ async function clearFloor(page: Page): Promise<void> {
   await page.evaluate(() => { window.__game.auto(false); for (const k in window.__game.inp.held) window.__game.inp.held[k] = false; });
 }
 
+/** Touch: a finger drags the real joystick to the right and stays there; the returned function lifts it. */
+async function joyRight(page: Page): Promise<() => Promise<void>> {
+  const cdp = await page.context().newCDPSession(page);
+  const [x, y] = await page.evaluate(() => { const r = document.getElementById('joy')!.getBoundingClientRect(); return [r.left + r.width * 0.4, r.top + r.height * 0.6]; });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+  for (let i = 1; i < 8; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + i * 9, y }] }); await page.waitForTimeout(30); }
+  expect(await page.evaluate(() => window.__game.inp.joy.active)).toBe(true);
+  return async () => { await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await cdp.detach(); };
+}
+
 type Shard = { id: string; x: number; y: number; state: string };
 /**
  * BACKLOG 152: floor 1 cleared, three 残光 are up and the hero says well.boon; real arrow keys walk up to the middle one,
@@ -100,7 +110,8 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'
     await page.screenshot({ path: `${SHOTS}/${tag}_148_panel.png` });
 
     // 2. 巡井 by the real 下井 button (short floors for the test)
-    await page.evaluate(() => window.__game.wellShort(true));
+    await page.evaluate(() => { window.__game.wellShort(true); window.__game.seed(5); }); // the run's seed (its floors and drops, BACKLOG 159)
+    const bagBefore: number[] = (await st(page)).bag;
     await press(page, '.wlRow[data-mode="rogue"] button', mobile);
     await expect.poll(() => page.evaluate(() => window.__game.game.mode)).toBe('play');
     expect(await well(page)).toMatchObject({ mode: 'rogue', d: 1 });
@@ -109,16 +120,17 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'
     await page.screenshot({ path: `${SHOTS}/${tag}_148_hud.png` });
 
     for (let d = 1; d <= 5; d++) {
+      expect(await page.evaluate(() => window.__game.state().well.kind), `floor ${d}'s third room`).toBe(d === 3 || d === 5 ? 'boss' : 'elite'); // 第 3、5 层是星影首领
       await clearFloor(page);
       const w = (await well(page))!;
       expect([w.d, w.lit, w.cage]).toEqual([d, d === 5, d < 5]);
       if (d < 5) {
         if (d === 1) { await page.waitForTimeout(300); await page.screenshot({ path: `${SHOTS}/${tag}_148_shaft.png` }); }
         if (d === 1) await takeBoon(page, tag, mobile);
-        // real arrow keys: right until the cage takes the hero down
-        await page.keyboard.down('ArrowRight');
+        // right until the cage takes the hero down: real arrow keys; on the phones the first time by the real joystick (BACKLOG 159)
+        const stop = mobile && d === 1 ? await joyRight(page) : await (async () => { await page.keyboard.down('ArrowRight'); return () => page.keyboard.up('ArrowRight'); })();
         await expect.poll(async () => (await well(page))!.d, { timeout: 30_000, intervals: [100] }).toBe(d + 1);
-        await page.keyboard.up('ArrowRight');
+        await stop();
         await expect.poll(() => page.evaluate(() => window.__game.game.banner?.text ?? '')).toBe(`第 ${d + 1} 层`);
       }
     }
@@ -140,8 +152,12 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'
     await expect(page.locator('#rLine')).toHaveText(/^.+下了百星井（巡井），.+后归来。$/);
     await expect(page.locator('#rRecap')).toContainText('巡完了五层。');
     await expect(page.locator('#rRecap')).toContainText('吸了1团残光。'); // BACKLOG 152
-    const run = await page.evaluate(() => ({ loot: window.__game.stats().tripLoot as number[], bag: window.__game.state().bag as number[], rows: window.__game.stats().well as { d: number; end: string }[] }));
-    for (const id of run.loot) expect(run.bag).toContain(id);
+    const run = await page.evaluate(() => ({ loot: window.__game.stats().tripLoot as number[], bag: window.__game.state().bag as number[], rows: window.__game.stats().well as { d: number; end: string; drops: Record<string, number> }[] }));
+    // every piece that dropped (counted as it fell, per floor) was picked up, and each is in the bag: the bag grew by exactly these
+    expect(run.loot.length).toBeGreaterThan(0);
+    expect(run.loot).toHaveLength(run.rows.reduce((a, r) => a + Object.values(r.drops).reduce((x, n) => x + n, 0), 0));
+    const sorted = (xs: number[]): number[] => [...xs].sort((a, b) => a - b);
+    expect(sorted(run.bag)).toEqual(sorted([...bagBefore, ...run.loot]));
     expect(run.rows.map((r) => [r.d, r.end])).toEqual([[1, 'down'], [2, 'down'], [3, 'down'], [4, 'down'], [5, 'home']]);
     await page.screenshot({ path: `${SHOTS}/${tag}_149_result.png` });
     await resultFits(page, `${SHOTS}/${tag}_159_resultFull.png`);
@@ -259,6 +275,7 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'
     expect((await dig(page)).fog).toBeGreaterThan(189); // floor 2's 夜雾: 190 s
     await clearFloor(page);
     let bag = (await dig(page)).bag;
+    expect(bag.eq.length, 'the seed fills the bag: something to bring home').toBeGreaterThan(0);
     expect(bag.n).toBe(bag.eq.length + bag.mats.reduce((a, n) => a + n, 0));
     expect(await kept(page)).toBe(before); // nothing of the bag in the backpack yet
     await page.screenshot({ path: `${SHOTS}/${tag}_155_hud.png` });

@@ -128,3 +128,36 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['p', VIEWPORT
     await ctx.close();
   });
 }
+
+const LINE = JSON.parse(fs.readFileSync('data/story.json', 'utf8')).lines['well.boon'][1] as string;
+// BACKLOG 159 (SPEC M5.5 验收“气泡不压连击数”): the hero by the view's right edge says a line with a 24 combo up, jumping so the
+// bubble would come up right on the count: the drawn bubble keeps off the drawn count.
+for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['p', VIEWPORTS.portrait, true]] as const) {
+  test(`${tag}: a speech bubble keeps off the combo count`, async ({ browser }) => {
+    const { ctx, page } = await open(browser, vp, mobile, { ...BASE, cleared: 7, lv: 30, exp: 0 });
+    const errors = collectErrors(page, `${tag} `);
+    await departTo(page, 0, mobile);
+    await page.evaluate(() => { window.__game.auto(false); window.__game.game.god = true; window.__game.game.frozen = true; });
+    const seen: { dodged: boolean; hit: boolean }[] = [];
+    for (const z of [0, 20, 40, 60, 80, 100]) {
+      const r = await page.evaluate(async ([up, text]) => {
+        const G = window.__game, v = G.view, h = G.hero;
+        G.game.combo = 24; G.game.comboT = 5; G.game.banner = null;
+        h.x = Math.round(G.game.camX) + v.x0 + v.w - 30; h.z = up;
+        G.game.talk = [{ key: 'well.boon', who: 'hero', text, ent: h, t: 0.5, dur: 3 }];
+        await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(ok))));
+        const b = G.state().bubble, c = G.comboBox;
+        return { b, c };
+      }, [z, LINE] as const);
+      expect(r.b, `bubble at z ${z}`).not.toBeNull(); expect(r.c).not.toBeNull();
+      const b = r.b!, c = r.c!;
+      const hit = b.x < c.x + c.w && c.x < b.x + b.w && b.y < c.y + c.h && c.y < b.y + b.h;
+      expect(hit, `z ${z}: ${JSON.stringify(r)}`).toBe(false);
+      seen.push({ dodged: b.x < c.x + c.w && c.x < b.x + b.w && b.y >= c.y + c.h - 1 && b.y <= c.y + c.h + 6, hit });
+    }
+    expect(seen.some((s) => s.dodged), 'at some height it had to move down off the count').toBe(true);
+    await page.screenshot({ path: `${SHOTS}/${tag}_159_bubble.png` });
+    expect(errors).toEqual([]);
+    await ctx.close();
+  });
+}

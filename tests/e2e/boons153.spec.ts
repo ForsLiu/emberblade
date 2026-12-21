@@ -20,8 +20,13 @@ for (const [tag, vp] of [['d', VIEWPORTS.desktop]] as const) { // the 修炼场 
     await page.waitForFunction(() => !!window.__game?.game.dojo);
     await page.evaluate(() => {
       const G = window.__game; G.dojo.set({ lv: 40, sel: G.state().dojo.posts[0].id, post: { hitBack: true }, hero: { learnAll: true, infMp: true } });
-      for (const id of ['riposte', 'shatter', 'dashChain', 'beads']) G.boon(id);
     });
+    // the 修炼场 panel's real checkboxes (BACKLOG 159): on, and off again
+    const ticked = () => page.evaluate(() => [...document.querySelectorAll<HTMLInputElement>('[id^=dkBoon_]')].filter((b) => b.checked).map((b) => b.id.slice(7)));
+    expect(await page.locator('[id^=dkBoon_]').count()).toBe(14);
+    for (const id of ['riposte', 'shatter', 'dashChain', 'beads', 'burst']) await page.locator(`#dkBoon_${id}`).click();
+    await page.locator('#dkBoon_burst').click();
+    expect((await ticked()).sort()).toEqual(['beads', 'dashChain', 'riposte', 'shatter']);
     const step = async (n = 1): Promise<void> => {
       for (let i = 0; i < n; i++) { await page.evaluate(() => { window.__game.game.stepN = 1; }); await page.waitForFunction(() => window.__game.game.stepN === 0); }
     };
