@@ -1,0 +1,127 @@
+// 捞星 (BACKLOG 155, docs/ART.md 特效“夜雾（捞星，M5.5）”, 界面“下井的 HUD”“结算（百星井）”): the bag's small picture
+// (a bulging canvas bag, 木褐, a 围巾红 cord round its neck, a little 星光金 showing at the mouth), the HUD's 夜雾 line
+// (cold cyan seconds that hop gently in the last 10, the bag and its count), the 夜雾 rising from the bottom edge over its
+// last `warn` seconds (up to half the screen, a cold cyan rim, what is inside it greyed), and the engulfing show: the fog
+// over the whole screen, the cage's rope coming down round the hero's waist and pulling them up and out, the bag slipping
+// down into the fog with a string of grey bubbles; then the 井口: the hero drops out of the cage under its lamp and lands
+// on one knee, the red scarf swaying. No sparks and no re-forming (being engulfed is not a 重燃).
+import { VW, VH, ROOM } from '../logic/consts';
+import { game, W } from '../logic/state';
+import { fill, TXT } from '../logic/text';
+import { bagSize, digging, engulfAt, fogRise } from '../logic/dig';
+import type { Hero } from '../logic/types';
+import { g, px, ell } from './gfx';
+import { drawHero } from './heroSprite';
+import { cx, S } from './screen';
+import { R, T } from './hud';
+
+const INK = '#0b0d18', CYAN = '#5fd0e0', IVORY = '#efe6d8', LAMP = '#e8902a', LAMP_L = '#ffc46b', IRON = '#2a2630', IRON_L = '#4a4452', BRASS = '#b08d57', ROPE = '#8a6a44';
+
+/** The bag, 9×9: [x, y, w, h, colour]. */
+const BAG: readonly [number, number, number, number, string][] = [
+  [4, 0, 1, 1, '#ffd36b'], [3, 1, 3, 1, '#5e4428'], [4, 1, 1, 1, '#ffd36b'], [2, 2, 5, 1, '#c0392b'], [7, 2, 1, 1, '#c0392b'],
+  [1, 3, 7, 6, '#8a6a44'], [0, 4, 9, 4, '#8a6a44'], [2, 4, 2, 2, '#a88458'], [1, 8, 7, 1, '#5e4428'], [0, 7, 1, 1, '#5e4428'], [8, 7, 1, 1, '#5e4428'],
+];
+/** The bag drawn with `rect(x, y, w, h, colour)` at (x, y), each of its pixels `k` units. */
+function bag(rect: (x: number, y: number, w: number, h: number, c: string) => void, x: number, y: number, k = 1): void {
+  for (const [bx, by, w, h, c] of BAG) rect(x + bx * k, y + by * k, w * k, h * k, c);
+}
+/** The bag as a small DOM canvas (the result's loot column title). */
+export function bagCanvas(): HTMLCanvasElement {
+  const cv = document.createElement('canvas'); cv.width = 9; cv.height = 9; cv.className = 'bagPic';
+  const c = cv.getContext('2d');
+  if (c) bag((x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x, y, w, h); }, 0, 0);
+  return cv;
+}
+
+/** HUD (logical units, under the 第 {room}/{rooms} 间 line at `y`): 夜雾 {秒}、 in cold cyan, the bag, 袋子 {件数}. */
+export function drawDigHud(x: number, y: number): void {
+  const r = game.well; if (!digging(r) || r.end) return;
+  const s = Math.ceil(r.fog - 1e-9), text = fill(TXT.well.digHud, { 秒: s, 件数: bagSize(r) }), i = text.indexOf('、');
+  const a = i >= 0 ? text.slice(0, i + 1) : text, b = i >= 0 ? text.slice(i + 1) : '';
+  const hop = r.fog <= 10 && r.fog > 0 && (r.fog % 1) > 0.82 ? -1 : 0; // the last 10 s: a small hop as each second turns
+  T(a, x, y + hop, 5, CYAN, 'left', 800);
+  let bx = x + cx.measureText(a).width / S + 1;
+  bag(R, bx, y - 4.5, 1); bx += 11;
+  T(b, bx, y, 5, IVORY, 'left', 700);
+}
+
+/** The rising fog's top edge on the buffer (VH: none). */
+function fogTop(): number {
+  const r = game.well; if (!digging(r)) return VH;
+  const at = engulfAt(r);
+  if (at !== null) { const k = Math.min(1, at / (W.D.well.dig.fog.engulf * 0.5)); const t0 = VH - fogRise(r) * VH / 2; return t0 + (-12 - t0) * k; }
+  if (r.end) return VH;
+  return VH - fogRise(r) * VH / 2;
+}
+
+/** World layer, over everyone: the 夜雾 rising (its last `warn` seconds) and, while engulfed, the show. */
+export function drawDigFog(cam: number): void {
+  const r = game.well; if (!digging(r)) return;
+  const at = engulfAt(r), F = W.D.well.dig.fog;
+  if (at !== null && at >= F.engulf) { drawMouth(cam, at - F.engulf); return; }
+  if (at === null && r.end === 'fog') { drawMouth(cam, F.reform); return; } // behind the 夜雾 panel and the result: still at the 井口
+  const top = fogTop(); if (top >= VH - 0.5) return;
+  const t = game.atime, h = VH - top;
+  // grey what is inside it, then the ink of the fog (see-through: the fight in it still shows)
+  g.save(); g.globalCompositeOperation = 'saturation'; g.fillStyle = '#808080'; g.fillRect(0, top, VW, h); g.restore();
+  const gr = g.createLinearGradient(0, top, 0, VH);
+  gr.addColorStop(0, 'rgba(20,40,56,.35)'); gr.addColorStop(Math.min(1, 24 / Math.max(24, h)), 'rgba(11,13,24,.6)'); gr.addColorStop(1, 'rgba(11,13,24,.85)');
+  g.fillStyle = gr; g.fillRect(0, top, VW, h);
+  // slow billows along the rim and a cold cyan edge that ripples
+  for (let i = 0; i < 10; i++) {
+    const bx = ((i * 53 + t * (8 + (i % 3) * 4)) % (VW + 80)) - 40, by = top + 4 + Math.sin(t * 0.9 + i) * 2, rx = 20 + (i % 4) * 7;
+    g.globalAlpha = 0.45; ell(bx, by, rx, 6, INK);
+  }
+  g.globalAlpha = 0.85;
+  for (let x = 0; x < VW; x += 2) px(x, Math.round(top + Math.sin(x * 0.06 + t * 1.4) * 2), 2, 1, CYAN);
+  g.globalAlpha = 1;
+  if (at !== null) { g.fillStyle = `rgba(11,13,24,${(0.45 * Math.min(1, at / (F.engulf * 0.5))).toFixed(3)})`; g.fillRect(0, Math.max(0, top), VW, VH); drawPull(cam, at); } // engulfed: the fog thickens over everything
+}
+
+/** The engulfing show's first part (fog over the screen): the rope round the waist, the pull, the bag sinking with bubbles. */
+function drawPull(cam: number, at: number): void {
+  const h = W.hero; if (!h) return;
+  const F = W.D.well.dig.fog, half = F.engulf * 0.5, sx = Math.round(h.x - cam), feet = Math.round(h.y - h.z);
+  const ropeK = Math.min(1, at / half), waist = feet - 16, ropeEnd = Math.round(-4 + (waist + 4) * ropeK);
+  // the hero shows through the fog, the rope comes down to the waist and wraps it
+  g.globalAlpha = 0.8; drawHero(h as Hero, sx, feet); g.globalAlpha = 1;
+  px(sx - 1, 0, 2, Math.max(0, ropeEnd), ROPE);
+  if (ropeK >= 1) { px(sx - 6, waist - 1, 12, 2, ROPE); px(sx - 6, waist - 1, 12, 1, '#a88458'); }
+  // the bag slips from the hand as the pull starts, sinking into the fog with grey bubbles
+  const fall = Math.max(0, at - half);
+  if (fall > 0) {
+    const by = Math.round(h.y - 12 + fall * fall * 600), a = Math.max(0, 1 - fall / half);
+    g.globalAlpha = a; bag(px, sx + 6, by, 1); g.globalAlpha = 1;
+    for (let i = 0; i < 4; i++) { const u = fall * 3 - i * 0.25; if (u <= 0 || u > 1) continue; g.globalAlpha = 0.6 * (1 - u); ell(sx + 10 + (i % 2) * 3, h.y - u * 26, 1.5 + i * 0.4, 1.5 + i * 0.4, '#8a8f9c'); }
+    g.globalAlpha = 1;
+  }
+}
+
+/** The show's second part: the 井口 under its lamp; the hero drops out of the cage and lands on one knee. */
+function drawMouth(cam: number, t: number): void {
+  const h = W.hero; if (!h) return;
+  const cxp = Math.round(h.x - cam), fy = Math.round((ROOM.top + ROOM.bot) / 2) + 20;
+  g.fillStyle = INK; g.fillRect(0, 0, VW, VH);
+  // the ground at the 井口 and the timber frame of the hole behind
+  px(0, fy, VW, VH - fy, '#1a1422'); px(0, fy, VW, 1, '#2a2133');
+  px(cxp - 70, fy - 70, 4, 70, '#3e2a1a'); px(cxp - 34, fy - 70, 4, 70, '#3e2a1a'); px(cxp - 72, fy - 72, 44, 4, '#6b4a2f');
+  // the lamp: an iron post, a caged lantern, a pool of warm light round the landing spot
+  const lx = cxp + 26;
+  g.save(); g.translate(cxp + 4, fy + 4); g.scale(1, 0.4);
+  const pool = g.createRadialGradient(0, 0, 2, 0, 0, 46); pool.addColorStop(0, 'rgba(255,196,107,.6)'); pool.addColorStop(0.6, 'rgba(232,144,42,.25)'); pool.addColorStop(1, 'rgba(232,144,42,0)');
+  g.fillStyle = pool; g.beginPath(); g.arc(0, 0, 46, 0, Math.PI * 2); g.fill(); g.restore();
+  px(lx - 2, fy - 50, 4, 50, IRON); px(lx - 1, fy - 50, 1, 50, IRON_L); px(lx - 2, fy - 52, 14, 3, IRON);
+  px(lx + 7, fy - 46, 8, 9, IRON); px(lx + 8, fy - 45, 6, 7, LAMP); px(lx + 9, fy - 44, 4, 4, LAMP_L);
+  g.globalAlpha = 0.25; ell(lx + 11, fy - 41, 16, 14, LAMP); g.globalAlpha = 1;
+  // the cage hanging on its rope above the landing spot, the hero dropping out of it
+  const cageY = fy - 86; px(cxp - 1, 0, 2, cageY, ROPE); px(cxp - 13, cageY, 26, 24, BRASS); px(cxp - 11, cageY + 2, 22, 20, '#1a1422'); for (let i = 0; i < 4; i++) px(cxp - 9 + i * 6, cageY + 2, 2, 20, IRON_L);
+  const drop = 0.25, k = Math.min(1, t / drop), y = Math.round(cageY + 22 + (fy - cageY - 22) * k * k);
+  const pose = { ...(h as Hero), state: t < drop ? 'air' : 'charge', vz: -200, face: 1 } as Hero;
+  drawHero(pose, cxp, y);
+  if (t >= drop && t < drop + 0.25) for (let i = 0; i < 6; i++) { g.globalAlpha = 0.5 * (1 - (t - drop) / 0.25); ell(cxp - 10 + i * 4, fy - 1, 2, 1, '#6a6a7a'); } // a puff of dust as the knee lands
+  g.globalAlpha = 1;
+  // a little of the 夜雾 still along the bottom
+  const gr = g.createLinearGradient(0, VH - 14, 0, VH); gr.addColorStop(0, 'rgba(11,13,24,0)'); gr.addColorStop(1, 'rgba(11,13,24,.9)');
+  g.fillStyle = gr; g.fillRect(0, VH - 14, VW, 14);
+}

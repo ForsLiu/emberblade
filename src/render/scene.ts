@@ -6,6 +6,7 @@ import { drawFog } from './hawk';
 import { drawKeg } from './buck';
 import { drawBars, drawCage } from './harold';
 import { drawWellDark, drawWellGear, drawWellLines } from './well';
+import { drawDigFog } from './digFx';
 import { drawWellBG } from './wellBG';
 import { drawBoonCard, drawBoonFx, drawDashTrail } from './boons';
 import { lastRoom } from '../logic/rooms';
@@ -207,6 +208,7 @@ export function render(): void {
   drawBars(cam); drawShells(cam); drawFallingHands(cam); // 时针 (BACKLOG 109)
   for (const p of W.parts) if (p.t === 'pillar') drawPillar(p, cam); else if (p.t !== 'ringfx' && p.t !== 'crack') drawPart(p, cam);
   drawCore(cam);
+  drawDigFog(cam); // 捞星's 夜雾 rising, and being engulfed (BACKLOG 155)
   if (game.showBoxes) drawDebug(cam);
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.drawImage(vign, 0, 0);

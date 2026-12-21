@@ -1,7 +1,8 @@
 // 百星井's records of a run (BACKLOG 149, SPEC M5.5 4., docs/STORY.md 结算（百星井）, 陨落和被夜雾吞没): how a run ends
 // (home through the lamp, a fall, leaving from the pause menu), 皮普's lines for it, the well's own 史诗保底 (`pity.well`:
 // 星影 bosses in a row that could drop a 史诗 and dropped none; at `well.pity` the next such boss's first piece is a 史诗),
-// and `stats().well`, one row per floor. The 捞星 bag and its lines come with 155.
+// and `stats().well`, one row per floor. 捞星's bag (BACKLOG 155, logic/dig.ts) is settled here as the run ends: home
+// brings it out, any other end loses it.
 import { game, W, save as liveSave, type Save } from './state';
 import { wellEpicCan } from './wellGen';
 import { epicTally } from './stats';
@@ -9,9 +10,10 @@ import { recapLines, type RecapPlace, type RecapStats } from './recap';
 import { fill, TXT, tierName } from './text';
 import { fmtTime } from './util';
 import type { WellRun } from './well';
+import { bagHome, bagLost, digging } from './dig';
 
-/** How a floor (and the run, on its last one) ended: down the 井口, home through the lamp, a fall, or 回落星镇 from the pause menu. */
-export type WellEndHow = 'down' | 'home' | 'fall' | 'quit';
+/** How a floor (and the run, on its last one) ended: down the 井口, home through the lamp, a fall, 回落星镇 from the pause menu, or (捞星) engulfed by the 夜雾. */
+export type WellEndHow = 'down' | 'home' | 'fall' | 'quit' | 'fog';
 /** One floor of `stats().well`: game seconds fought, kills, HP enemies took, equipment dropped by grade name, 史诗, materials (155), how it ended (null: still on it). */
 export interface WellFloorStats { d: number; time: number; kills: number; hurt: number; drops: Record<string, number>; epics: number; mats: number; end: WellEndHow | null }
 
@@ -34,9 +36,10 @@ export function floorLog(r: WellRun): void {
   at = { t: game.stats.t, hurt: game.stats.dmgTaken };
 }
 /** The run ended (`how`: home, a fall, or 回落星镇 from the pause menu); a run already ended keeps its first way out. */
-export function wellEnded(r: WellRun, how: Exclude<WellEndHow, 'down'>): void {
+export function wellEnded(r: WellRun, how: Exclude<WellEndHow, 'down'>, s: Save = liveSave): void {
   if (r.end) return;
   r.end = how; close(how);
+  if (digging(r)) { if (how === 'home') bagHome(r, s); else bagLost(r, s); } // 捞星's bag (BACKLOG 155)
 }
 /** A monster fell on this floor (EXP-giving kills: not posts or props). */
 export function wellKill(): void { const r = open(); if (r) r.kills++; }
@@ -46,6 +49,8 @@ export function wellDrop(r: WellRun, tier: number): void {
   if (tier === EPIC) { r.epicSince++; if (row) row.epics++; }
 }
 const EPIC = 4;
+/** Materials (`n` in all) dropped on this floor (捞星, BACKLOG 155). */
+export function wellMats(n: number): void { const row = open(); if (row) row.mats += n; }
 /** `stats().well`: one row per floor of the run now or the last one (the open row with its numbers so far). */
 export function wellStats(): WellFloorStats[] {
   return rows.map((r) => (r.end === null ? { ...r, drops: { ...r.drops }, time: Math.round((game.stats.t - at.t) * 100) / 100, hurt: game.stats.dmgTaken - at.hurt } : { ...r, drops: { ...r.drops } }));
@@ -78,6 +83,10 @@ function rogueLine(r: WellRun): string {
 function abyssLine(r: WellRun, s: Save): string {
   return r.best0 > 0 && s.well.best > r.best0 ? fill(TXT.well.abyssBest, { 层数: s.well.best - r.best0 }) : fill(TXT.well.abyssTo, { 层数: r.d });
 }
+/** 捞星's line (BACKLOG 155): what came out from which floor, or the floor the bag was lost on. */
+export function digLine(r: WellRun): string {
+  return r.bagGone === 'lost' ? fill(TXT.well.digLost, { 层数: r.d }) : fill(TXT.well.digOut, { 层数: r.d, 件数: r.bagOut });
+}
 /**
  * 皮普's lines for run `r` (docs/STORY.md 结算（百星井）): the well's first sentence, the way down's own line, then the
  * usual ones (level, interrupts, falls, gear, combo, ale; 点亮 and 首通 never happen here), five at most.
@@ -85,10 +94,15 @@ function abyssLine(r: WellRun, s: Save): string {
 export function wellRecap(st: RecapStats, place: RecapPlace, r: WellRun, s: Save = liveSave): string[] {
   const first = fill(TXT.well.enter, { 名字: place.name, 模式: TXT.well.modes[r.mode], 用时: fmtTime(st.time) });
   const boon = r.boons.length ? [fill(TXT.well.boons, { 个数: r.boons.length })] : []; // 吸了{个数}团残光。 (BACKLOG 152)
-  const own = r.mode === 'rogue' ? [rogueLine(r), ...boon] : r.mode === 'abyss' ? [abyssLine(r, s)] : []; // 捞星's bag line: BACKLOG 155
-  return [first, ...own, ...recapLines(st, place).slice(1)].slice(0, 5);
+  const own = r.mode === 'rogue' ? [rogueLine(r), ...boon] : r.mode === 'abyss' ? [abyssLine(r, s)] : [digLine(r)];
+  const lost = r.bagGone === 'lost'; // 捞星: nothing came home, so no 带回一件…… either (BACKLOG 155)
+  return [first, ...own, ...recapLines(lost ? { ...st, tripLoot: [] } : st, place).slice(1)].slice(0, 5);
 }
-/** The result's 史诗保底 line for a well run: only when it met a counted boss and dropped no 史诗 (the well's own count). */
+/**
+ * The result's 史诗保底 line for a well run: only when it met a counted boss and dropped no 史诗 (the well's own count), or
+ * (捞星, BACKLOG 155) when a bag with a 史诗 was lost and the count went back.
+ */
 export function wellResultPity(r: WellRun, line: () => string): string {
-  return r.epicBosses > 0 && epicTally().drops === 0 ? line() : '';
+  const lostEpic = r.bagGone === 'lost' && r.bag.some((id) => W.D.equipment[id]?.tier === EPIC);
+  return lostEpic || (r.epicBosses > 0 && epicTally().drops === 0) ? line() : '';
 }

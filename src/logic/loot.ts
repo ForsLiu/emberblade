@@ -14,7 +14,8 @@ import { isElite } from './status';
 import type { GameData } from './data';
 import type { Item, Mon, Pos } from './types';
 import { wellLoot } from './well';
-import { bossCounted, wellDrop, wellPityDue } from './wellEnd';
+import { bossCounted, wellDrop, wellMats, wellPityDue } from './wellEnd';
+import { bagMats, bagPiece, digging, digMats } from './dig';
 
 export function dropItem(k: Item['k'], v: number, e: Pos): void {
   if (k === 'eq') { const q = W.D.equipment[v]; if (q) recordDrop(q.lv, q.tier); }
@@ -36,6 +37,7 @@ export function dropLoot(e: Mon): void {
     const r = game.well, forced = boss && wellPityDue(r), ids = wellLoot(r, who, forced);
     ids.forEach((id, i) => { const t = D.equipment[id].tier; if (t === EPIC) recordEpic(forced && i === 0); wellDrop(r, t); dropItem('eq', id, e); });
     if (boss) { recordBossLoot(ids.length); bossCounted(r); }
+    if (digging(r)) wellMats(bagMats(r, digMats(r.d, who))); // 捞星's materials, straight into the bag (BACKLOG 155)
     return;
   }
   const n2 = rule.count ?? (random() < (rule.chance ?? 0) ? 1 : 0);
@@ -108,6 +110,8 @@ export function pickup(it: Item): void {
   else if (it.k === 'eq') {
     // Into the bag; wearing it is done in 落星镇
     const q = W.D.equipment[it.v]; if (!q) return;
+    // 捞星 (BACKLOG 155): into the run's bag, not the backpack (no 放进背包 line: the HUD's 袋子 count goes up)
+    if (digging(game.well)) { if (!game.well.end) { bagPiece(game.well, it.v); game.loot.push(it.v); recordLoot(it.v); sfx('equip'); } return; }
     save.bag.push({ id: it.v, lv: 0, fails: 0, new: true, lock: false }); game.loot.push(it.v); recordLoot(it.v);
     msg(fmt(TXT.bagGet, { tier: tierName(q.tier), name: q.name }), TIER_COL[q.tier]); sfx('equip');
     writeSave();

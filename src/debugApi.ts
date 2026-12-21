@@ -224,8 +224,8 @@ export function installDebugApi(win: { __game?: unknown }): void {
     },
     /** Tests: the panel's real 下井 buttons start `short` runs (each floor only its third room) while on. */
     wellShort(on = true): void { wellTest.short = on; },
-    /** Tests: 捞星's 夜雾 seconds left (BACKLOG 155 gives it a meaning; until then it does nothing). */
-    fog(_s: number): void {},
+    /** Tests (BACKLOG 155): sets 捞星's 夜雾 seconds left on this floor (game time; 0 engulfs on the next step). */
+    fog(s: number): void { const r = game.well; if (!r || r.mode !== 'dig') throw new Error('fog: only on a 捞星 run'); if (!r.end && !(r.engulf > 0)) r.fog = Math.max(0, s); },
     /** Tests (BACKLOG 152): takes 残光 `id` at once (in a run down the well; in the 修炼场 it ticks it on). */
     boon(id: string): void { if (!W.D.well.boons[id]) throw new Error(`boon: no 残光 ${id}`); if (game.well) takeBoon(id); else if (game.dojo && !boons.dojo.includes(id)) boons.dojo.push(id); },
     /** Tests (BACKLOG 130): the next 史诗 to land freezes the game on that step (game.frozen; once). */

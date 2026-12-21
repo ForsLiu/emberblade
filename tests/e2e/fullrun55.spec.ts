@@ -15,7 +15,15 @@ import { collectErrors, newMobilePage, openGame, press, SHOTS, VIEWPORTS, walkTo
 //    panel has only 回落星镇 and names the thing forgotten, then the run's result (巡到第 1 层。) and 落星镇. Shots of both.
 // 3. 残光 (BACKLOG 152): floor 1 cleared, three shards and well.boon; real keys walk to one, its card, a real attack takes
 //    it in; the HUD's mark and the pause menu's 这一趟的残光; the result says 吸了1团残光。. Shots of the card, HUD, pause menu.
+// 4. 捞星 (BACKLOG 155, its own test per screen, from tests/fixtures/ch2end.json): the panel's first line is well.deep → 捞星
+//    by the real 下井 button → floor 1 cleared, into the 井口 → floor 2 cleared: the HUD's 夜雾 and bag, the fog rising
+//    (`__game.fog`) → the lamp: 从第 2 层带出来{件数}件东西。, the bag's pieces in the backpack, the materials added → 捞星
+//    again, the pause menu's 回落星镇 asks first (留下) → `__game.fog(3)`: engulfed, 夜雾漫上来了。 / 袋子留在了井里。 →
+//    回落星镇 through the result (袋子丢在了第 1 层。): backpack, materials and the worn gear as before, piece by piece. The
+//    desktop one also falls (HP to 0): the 陨落 panel with 袋子留在了井里。, the same check. Shots of the HUD, the fog
+//    rising, the engulfing show, the 夜雾 panel and both results.
 const FIXTURE = JSON.parse(fs.readFileSync('tests/fixtures/ch1end.json', 'utf8'));
+const CH2 = JSON.parse(fs.readFileSync('tests/fixtures/ch2end.json', 'utf8'));
 const LINES = JSON.parse(fs.readFileSync('data/story.json', 'utf8')).lines as Record<string, [string, string]>;
 const GEAR = JSON.parse(fs.readFileSync('data/well.json', 'utf8')).gear as { lampX: number; lampY: number; shaftX: number };
 
@@ -23,12 +31,12 @@ const st = (page: Page) => page.evaluate(() => window.__game.state());
 const well = (page: Page) => page.evaluate(() => window.__game.state().well as { d: number; lit: boolean; cage: boolean; sink: number; mode: string } | null);
 
 /** Loads the fixture (with this run's branch) as the only character, opens the game and goes on with 继续. */
-async function fromFixture(page: Page, branch: string, tap: boolean): Promise<void> {
+async function fromFixture(page: Page, branch: string, tap: boolean, fixture: unknown = FIXTURE): Promise<void> {
   await page.goto('./');
   await page.evaluate((s) => {
     localStorage.clear();
     localStorage.setItem('ember-trial-roster', JSON.stringify({ slots: [s, null, null, null, null, null], at: [1, 0, 0, 0, 0, 0], last: 0, mute: true }));
-  }, { ...FIXTURE, branch });
+  }, { ...(fixture as object), branch });
   await openGame(page);
   await press(page, '#tCont', tap);
   await expect(page.locator('#ovTown')).toHaveClass(/show/);
@@ -163,6 +171,138 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'
       await press(page, '#rNext', mobile);
       await expect(page.locator('#ovTown')).toHaveClass(/show/);
       expect(await page.evaluate(() => window.__game.stats().well.map((r: { end: string }) => r.end))).toEqual(['fall']);
+    }
+
+    expect(errors).toEqual([]);
+    await ctx.close();
+  });
+}
+
+type Dig = { d: number; lit: boolean; cage: boolean; end: string | null; fog: number; engulf: number; bag: { eq: number[]; mats: number[]; n: number; gone: string | null } };
+const dig = (page: Page) => page.evaluate(() => window.__game.state().well as Dig);
+/** The backpack (each entry as saved), the worn gear and the materials. */
+const kept = (page: Page) => page.evaluate(() => { const s = window.__game.save; return JSON.stringify({ bag: s.bag, worn: s.worn, mats: s.mats }); });
+
+/** BACKLOG 155: 捞星 from 落星镇's real 百星井 and 下井 buttons (short floors). */
+async function digDown(page: Page, tap: boolean): Promise<void> {
+  await press(page, '#bWell', tap);
+  await expect(page.locator('#ovWell')).toHaveClass(/show/);
+  await page.evaluate(() => window.__game.wellShort(true));
+  await press(page, '.wlRow[data-mode="dig"] button', tap);
+  await expect.poll(() => page.evaluate(() => window.__game.game.mode)).toBe('play');
+  const w = await dig(page);
+  expect(w).toMatchObject({ d: 1, end: null }); expect(w.fog).toBeGreaterThan(198); expect(w.fog).toBeLessThanOrEqual(200); // floor 1: 200 s, already counting
+}
+/** Freezes the game while `cond` holds on the run (engulf seconds left), shoots, and lets it go on. */
+async function shootAt(page: Page, left: number, path: string): Promise<void> {
+  await expect.poll(async () => { const w = await dig(page); return w.engulf > 0 && w.engulf <= left; }, { timeout: 5_000, intervals: [16] }).toBe(true);
+  await page.evaluate(() => { window.__game.game.frozen = true; });
+  await page.screenshot({ path });
+  await page.evaluate(() => { window.__game.game.frozen = false; });
+}
+/** Leaves the 陨落 / 夜雾 panel by its only button, through the result (袋子丢在了第 {d} 层。), back to 落星镇. */
+async function lostHome(page: Page, tap: boolean, d: number, shot: string): Promise<void> {
+  await expect(page.locator('#ovOver button:visible')).toHaveText(['回落星镇']);
+  await press(page, '#ovOver button[data-t="town"]', tap);
+  await expect(page.locator('#ovResult')).toHaveClass(/show/);
+  await expect(page.locator('#rRecap')).toContainText(`袋子丢在了第 ${d} 层。`);
+  await expect(page.locator('#rLoot li.bagLost')).toHaveText(`袋子丢在了第 ${d} 层。`);
+  await expect(page.locator('#rLoot')).toHaveClass(/lost/);
+  await page.screenshot({ path: shot });
+  await press(page, '#rNext', tap);
+  await expect(page.locator('#ovTown')).toHaveClass(/show/);
+}
+
+for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'], ['l', VIEWPORTS.landscape, true, 'rune'], ['p', VIEWPORTS.portrait, true, 'saint']] as const) {
+  test(`${tag}: M5.5 捞星 from the 第二章结尾 save — the bag home by the lamp, lost to the 夜雾${tag === 'd' ? ' and a fall' : ''} (${branch})`, async ({ browser }) => {
+    test.setTimeout(1_200_000);
+    const { ctx, page } = mobile ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
+    const errors = collectErrors(page, `${tag} `);
+    await fromFixture(page, branch, mobile, CH2);
+    await page.evaluate(() => window.__game.seed(5)); // the run's seed (its floors and drops)
+
+    // 1. the panel's first line is well.deep; 捞星 by the real 下井 button
+    await press(page, '#bWell', mobile);
+    await expect(page.locator('#wlLine')).toHaveText(LINES['well.deep'][1]);
+    await press(page, '#ovWell [data-act="town"]', mobile);
+    await expect(page.locator('#ovTown')).toHaveClass(/show/);
+    const before = await kept(page);
+    await digDown(page, mobile);
+
+    // 2. floor 1 cleared, into the 井口; floor 2 cleared
+    await clearFloor(page);
+    await page.keyboard.down('ArrowRight');
+    await expect.poll(async () => (await dig(page)).d, { timeout: 30_000, intervals: [100] }).toBe(2);
+    await page.keyboard.up('ArrowRight');
+    expect((await dig(page)).fog).toBeGreaterThan(189); // floor 2's 夜雾: 190 s
+    await clearFloor(page);
+    let bag = (await dig(page)).bag;
+    expect(bag.n).toBe(bag.eq.length + bag.mats.reduce((a, n) => a + n, 0));
+    expect(await kept(page)).toBe(before); // nothing of the bag in the backpack yet
+    await page.screenshot({ path: `${SHOTS}/${tag}_155_hud.png` });
+    // the fog's last seconds: rising from the bottom edge
+    await page.evaluate(() => window.__game.fog(14));
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: `${SHOTS}/${tag}_155_fogRise.png` });
+    await page.evaluate(() => window.__game.fog(60));
+
+    // 3. the lamp: home with the bag (从第 2 层带出来{件数}件东西。), its pieces in the backpack, the materials added
+    await walkTo(page, GEAR.lampX, GEAR.lampY, 10);
+    await expect(page.locator('#ovResult')).toHaveClass(/show/, { timeout: 10_000 });
+    bag = (await dig(page)).bag; // with what was still on the floor, picked up on the way out
+    expect(bag.gone).toBe('home');
+    await expect(page.locator('#rRecap')).toContainText(`从第 2 层带出来${bag.n}件东西。`);
+    await expect(page.locator('#rLootTitle canvas.bagPic')).toHaveCount(1);
+    const after = JSON.parse(await kept(page)) as { bag: { id: number; new: boolean }[]; mats: number[] }, was = JSON.parse(before) as { bag: unknown[]; mats: number[] };
+    expect(after.bag.slice(0, was.bag.length)).toEqual(was.bag);
+    expect(after.bag.slice(was.bag.length).map((b) => b.id)).toEqual(bag.eq);
+    expect(after.mats).toEqual(was.mats.map((n, g) => n + bag.mats[g]));
+    expect((await st(page)).wellSave.dig).toBe(2);
+    await page.screenshot({ path: `${SHOTS}/${tag}_155_resultOut.png` });
+    await press(page, '#rNext', mobile);
+    await expect(page.locator('#ovTown')).toHaveClass(/show/);
+
+    // 4. 捞星 again: floor 1 cleared; the pause menu's 回落星镇 asks first (留下); the 夜雾 at 3 s engulfs
+    const before2 = await kept(page), forgot = await page.evaluate(() => window.__game.save.forgot.length);
+    await digDown(page, mobile);
+    await clearFloor(page);
+    expect((await dig(page)).bag.n).toBeGreaterThan(0); // the seed fills the bag on floor 1: the confirm and the item-by-item check below must have something to lose
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#ovPause [data-act="restart"]')).toHaveText('回落星镇');
+    await press(page, '#ovPause [data-act="restart"]', mobile);
+    await expect(page.locator('#ovWellQuit')).toHaveClass(/show/);
+    await expect(page.locator('#wqText')).toHaveText('袋子会留在井里。真走？');
+    await expect(page.locator('#ovWellQuit button')).toHaveText(['走', '留下']);
+    await press(page, '#wqStay', mobile);
+    await expect(page.locator('#ovPause')).toHaveClass(/show/);
+    await page.keyboard.press('Escape');
+    await expect.poll(() => page.evaluate(() => window.__game.game.mode)).toBe('play');
+    await page.evaluate(() => { window.__game.game.god = false; window.__game.fog(3); });
+    await shootAt(page, 1.75, `${SHOTS}/${tag}_155_engulf.png`);
+    await shootAt(page, 0.9, `${SHOTS}/${tag}_155_mouth.png`);
+    await expect(page.locator('#ovOver')).toHaveClass(/show/, { timeout: 5_000 });
+    await expect(page.locator('#oTitle')).toHaveText('夜雾漫上来了。');
+    await expect(page.locator('#oBag')).toHaveText('袋子留在了井里。');
+    await expect(page.locator('#oForgot')).toBeHidden();
+    expect(await page.evaluate(() => window.__game.stats().falls)).toBe(0);
+    expect(await page.evaluate(() => window.__game.save.forgot.length)).toBe(forgot);
+    await page.screenshot({ path: `${SHOTS}/${tag}_155_fogPanel.png` });
+    await lostHome(page, mobile, 1, `${SHOTS}/${tag}_155_resultLost.png`);
+    expect(await kept(page)).toBe(before2);
+
+    if (tag === 'd') {
+      // 5. one more, a fall on floor 1 with something in the bag: the 陨落 panel says the bag stays in the well
+      await digDown(page, mobile);
+      await clearFloor(page);
+      expect((await dig(page)).bag.n).toBeGreaterThan(0);
+      await page.evaluate(() => { const E = window.__game; E.game.god = false; E.hitTarget({ team: 1, atk: 999999, hit: 999999 }, E.hero, { mult: 1, knock: 100, lift: 200, stun: 1 }, E.hero.x - 10); });
+      await expect(page.locator('#ovOver')).toHaveClass(/show/, { timeout: 6_000 });
+      await expect(page.locator('#oTitle')).toHaveText('你陨落了。');
+      await expect(page.locator('#oForgot')).toHaveText(/^这次你忘了：.+。$/);
+      await expect(page.locator('#oBag')).toHaveText('袋子留在了井里。');
+      await page.screenshot({ path: `${SHOTS}/${tag}_155_fall.png` });
+      await lostHome(page, mobile, 1, `${SHOTS}/${tag}_155_fallResult.png`);
+      expect(await kept(page)).toBe(before2);
     }
 
     expect(errors).toEqual([]);

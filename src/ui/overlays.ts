@@ -35,6 +35,7 @@ import { endDojo, resetDojo } from '../logic/dojo';
 import { skillSpec } from '../logic/branch';
 import { pickAct } from './pick';
 import { continueSlot } from '../logic/roster';
+import { askBag, digOverPanel, digResult, quitTo } from './dig';
 
 /** The touch skill buttons: the n-th one holds the n-th skill on the bar (BACKLOG 83; `data-k` is set to its id while shown). */
 export const skillBtns = [...document.querySelectorAll<HTMLElement>('.b[data-p]')];
@@ -42,7 +43,9 @@ export const skillBtns = [...document.querySelectorAll<HTMLElement>('.b[data-p]'
 export function syncPlaying(): void { document.body.classList.toggle('playing', game.mode === 'play' && !ui.curOv); document.body.classList.toggle('paused', game.mode === 'pause' && ui.curOv === 'ovPause'); }
 export function showOv(id: string): void { if (id !== 'ovEquip' && id !== 'ovSkills') ui.panel = null; ui.curOv = id; document.querySelectorAll('.ov').forEach((o) => o.classList.toggle('show', o.id === id)); syncPlaying(); }
 export function hideOv(): void { ui.panel = null; ui.curOv = null; document.querySelectorAll('.ov').forEach((o) => o.classList.remove('show')); syncPlaying(); }
-export function togglePause(): void { if (game.mode === 'play') { game.mode = 'pause'; syncPauseBoons(); showOv('ovPause'); } else if (game.mode === 'pause' && ui.curOv === 'ovPause') resume(); }
+export function togglePause(): void { if (game.mode === 'play') { game.mode = 'pause'; syncPauseBoons(); syncPauseOut(); showOv('ovPause'); } else if (game.mode === 'pause' && ui.curOv === 'ovPause') resume(); }
+/** In 百星井 the pause menu's 重新开始 goes back to 落星镇, and says so (回落星镇; BACKLOG 155, docs/STORY.md 陨落和被夜雾吞没). */
+function syncPauseOut(): void { const b = $('ovPause').querySelector<HTMLElement>('[data-act="restart"]'); if (b) b.textContent = game.well ? TXT.ui.town : TXT.ui.restart; }
 /** The pause menu's column 这一趟的残光 (BACKLOG 152, docs/ART.md 界面·残光一排): one row per boon taken this run (mark, name, effect); hidden with none. */
 function syncPauseBoons(): void {
   const on = game.well ? boonsOn() : [], list = $('pBoonList');
@@ -113,7 +116,7 @@ export function showResultPanel(rank: string): void {
   const rows = [[TXT.resultTime, fmtTime(st.t)], [TXT.resultCombo, fmt(TXT.resultComboValue, { n: st.maxCombo })], [TXT.resultHurt, String(st.dmgTaken)], [TXT.resultGold, String(st.gold)]];
   const box = $('rStats'); box.textContent = '';
   for (const [a, b] of rows) { const d = document.createElement('div'), s1 = document.createElement('span'), s2 = document.createElement('b'); s1.textContent = a; s2.textContent = b; d.append(s1, s2); box.append(d); }
-  renderLoot(runStats().tripLoot);
+  renderLoot(runStats().tripLoot); digResult(wr); // 捞星: the bag's picture, or the lost bag (BACKLOG 155)
   const pl = $('rPity'), line = wr ? wellResultPity(wr, () => wellPityLine()) : resultPityLine(); pl.textContent = line; pl.hidden = !line; // SPEC M5.5 1b: 史诗保底 under the loot
   showOv('ovResult');
 }
@@ -123,6 +126,7 @@ export function showResultPanel(rank: string): void {
  */
 export function showGameOverPanel(): void {
   $('oTitle').textContent = TXT.fallTitle; $('oForgot').textContent = forgotLine(save.forgot[save.forgot.length - 1] ?? 0);
+  digOverPanel(); // 捞星 (BACKLOG 155): 袋子留在了井里。; engulfed by the 夜雾: its own title, nothing forgotten
   const again = $('ovOver').querySelector<HTMLElement>('[data-t="again"]')!, home = $('ovOver').querySelector<HTMLElement>('[data-t="town"]')!;
   again.hidden = !!game.well; home.dataset.act = game.well ? 'wellOut' : 'town';
   showOv('ovOver');
@@ -168,11 +172,13 @@ export function act(a: string): void {
     case 'again': if (game.well) act('wellOut'); else startGame(game.dungeon, true); break; // 百星井: no 再来 (docs/STORY.md 陨落和被夜雾吞没); Enter on the 陨落 panel goes the way 回落星镇 does
     // 重新开始 in the gate scene 「请帖」 starts the gate over, not the last dungeon (review 37)
     // 重新开始 in the 镜湖 once awake: nothing to redo there, back to 落星镇 (review 113)
-    case 'restart': if (game.gate) { startGate(); hideOv(); } else if (game.train) { startTrain(game.train.then); hideOv(); } else if (game.lake) { if (lakeOpen()) { startLake(); hideOv(); } else sceneAct('town'); } else if (game.dojo) { resetDojo(); game.mode = 'play'; hideOv(); } else if (game.well) sceneAct('town'); else startGame(game.dungeon, true); break;
+    case 'quitGo': if (quitTo() === 'title') toTitle(); else sceneAct('town'); break; // 捞星's bag left in the well (BACKLOG 155)
+    case 'quitStay': if (game.mode === 'pause') showOv('ovPause'); break;
+    case 'restart': if (game.well && askBag('town', showOv)) break; if (game.gate) { startGate(); hideOv(); } else if (game.train) { startTrain(game.train.then); hideOv(); } else if (game.lake) { if (lakeOpen()) { startLake(); hideOv(); } else sceneAct('town'); } else if (game.dojo) { resetDojo(); game.mode = 'play'; hideOv(); } else if (game.well) sceneAct('town'); else startGame(game.dungeon, true); break;
     case 'resume': resume(); break;
     case 'wellOut': if (game.well && game.mode === 'over') { game.mode = 'result'; showResultPanel(rating()); } break; // 百星井's fall: 皮普's lines, then 回落星镇
     case 'unsit': unsit(); break;
-    case 'title': toTitle(); break;
+    case 'title': if (!askBag('title', showOv)) toTitle(); break;
     case 'help': openSub('ovHelp'); break;
     case 'edit': openEditor(); break;
     case 'back': showOv(ui.subReturn); break;

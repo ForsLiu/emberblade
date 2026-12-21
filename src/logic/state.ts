@@ -190,8 +190,17 @@ export const sfx = (n: SfxName): void => hooks.sfx(n);
  */
 export const writeSave = (): void => {
   if (game.dojo) return;
+  // 捞星 (BACKLOG 155, SPEC M5.5 4.): the bag is never saved, so closing the page mid-run loses it — and a lost bag that held
+  // a 史诗 sets the well's 史诗保底 back to `well.pity`: the save written while such a bag is out already says so
+  const w = game.well, p = save.pity.well;
+  const held = !!w && w.mode === 'dig' && !w.bagGone && w.bag.some((id) => W.D.equipment[id]?.tier === 4);
+  if (held) save.pity.well = Math.max(p, W.D.well.pity);
+  try { writeBranch(); } finally { save.pity.well = p; }
+};
+/** The 训练场 (BACKLOG 49): the save keeps the branch the hero came in with. */
+function writeBranch(): void {
   const r = game.train, b = save.branch;
   if (!r || b === r.real) { hooks.writeSave(); return; }
   save.branch = r.real;
   try { hooks.writeSave(); } finally { save.branch = b; }
-};
+}

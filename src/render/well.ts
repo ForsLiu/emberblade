@@ -62,7 +62,7 @@ export function drawWellGear(cam: number): void {
 
 /** Screen layer: the lines over the lamp and the 井口, and the dark while the cage sinks. */
 export function drawWellLines(cam: number): void {
-  const r = game.well; if (!r || !lastRoom() || game.mode !== 'play') return;
+  const r = game.well; if (!r || !lastRoom() || game.mode !== 'play' || r.end || r.engulf > 0) return; // engulfed (捞星, BACKLOG 155): no lines over the show
   const G = W.D.well.gear, hero = W.hero, size = Math.max(7, 9 / view.css), y = view.top + ROOM.top - 58;
   if (r.lit && hero && Math.abs(hero.x - G.lampX) < G.near) T(lampLine(r), Math.round(G.lampX - cam) - view.x0, y, size, '#ffc46b', 'center', 700);
   // the 井口 off to the right still has its line on screen, at the right edge (the way to go)

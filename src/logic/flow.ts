@@ -59,6 +59,7 @@ import { wellEnded } from './wellEnd';
 import { clearBoonTally, offerBoons } from './boons';
 import { boonTick, resetBoonFx } from './boonHits';
 import { boonMoveTick, resetBoonMoves } from './boonMoves';
+import { engulfTime, fogStep } from './dig';
 import { boonBranchTick, resetBoonBranch } from './boonBranch';
 import type { WellMode } from './wellGen';
 
@@ -256,10 +257,30 @@ function endChapter2(): void {
 /** 陨落: a thing forgotten, saved; in 百星井 the run is over (BACKLOG 149: what was picked up stays in the bag). */
 function gameOver(): void { if (game.mode !== 'play') return; game.mode = 'over'; pickForgotten(); if (game.well) wellEnded(game.well, 'fall'); writeSave(); hooks.showGameOver(); }
 
+/** 捞星: the 夜雾 reached 0 — the run ends (not a fall: nothing forgotten, no fall counted), the bag is lost, the show starts. */
+function engulfStart(r: NonNullable<typeof game.well>): void {
+  wellEnded(r, 'fog'); writeSave();
+  const h = W.hero!; Object.assign(h, { state: 'hurt', move: null, mkey: null, vx: 0, vy: 0, vz: 0, stun: 0 });
+  W.projs = []; W.nums = []; game.msgs.length = 0; game.banner = null; inp.buf = null;
+}
+/** The show: the fog over the screen and the rope pulling the hero up out of it, then dropped at the 井口's lamp; then the panel. */
+function engulfStep(r: NonNullable<typeof game.well>, dt: number): void {
+  trackLock(true, dt);
+  r.engulf = Math.max(0, r.engulf - dt);
+  const F = W.D.well.dig.fog, at = engulfTime() - r.engulf, h = W.hero!;
+  // the rope takes hold half-way through the fog closing in, then pulls the hero up and out of the screen
+  h.z = at < F.engulf ? Math.max(0, (at - F.engulf * 0.5) / (F.engulf * 0.5)) ** 2 * 320 : 0;
+  if (r.engulf > 1e-6) return;
+  r.engulf = 0; game.mode = 'over'; writeSave(); hooks.showGameOver();
+}
+
 export function update(dt: number): void {
   const hero = W.hero!;
   // the 井口's cage sinking (BACKLOG 148): the screen dark, nothing moves, the hero cannot act (≤ 0.6 s, counted in maxLock)
   if (game.well && game.well.sink > 0) { trackLock(true, dt); game.well.sink -= dt; if (game.well.sink <= 0) nextFloor(); return; }
+  // 捞星's 夜雾 (BACKLOG 155): the countdown in game time; at 0 the engulfing show (≤ 2 s, nothing moves, counted in maxLock)
+  if (game.well && game.well.engulf > 0) { engulfStep(game.well, dt); return; }
+  if (game.well && hero && !hero.dead && fogStep(game.well, dt)) { engulfStart(game.well); return; }
   if (!game.cleared) game.stats.t += dt;
   if (hero && hero.maxHp > 0) game.stats.low = Math.min(game.stats.low, Math.max(0, hero.hp) / hero.maxHp); // BACKLOG 146: 最低血线
   if (game.comboT > 0) { game.comboT -= dt; if (game.comboT <= 0) { recordComboEnd(game.combo); game.combo = 0; } }

@@ -243,6 +243,9 @@ body.portrait .pnote{display:block}
 .lootT{margin:4px 0 4px;font-size:14px;color:#d8c9b8}
 .loot{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-wrap:wrap;gap:4px 14px;max-height:30vh;overflow:auto}
 .loot li.none{color:#8a7f96}
+.lootT .bagPic{width:18px;height:18px;image-rendering:pixelated;vertical-align:-3px;margin-right:6px}
+.loot.lost li{opacity:.4}.loot.lost li.bagLost{opacity:1;color:#8a7f96;flex-basis:100%}.lootT.lost{opacity:.55}
+#oBag{color:#8a7f96}
 .loot li.epic{border:1px solid #ffd23f;padding:0 5px 0 4px;border-radius:2px}
 .loot li.epic::before{content:'';display:inline-block;width:5px;height:5px;margin-right:4px;vertical-align:1px;background:#ffd36b;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)}
 .forge{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#130f19}
@@ -579,7 +582,8 @@ body.touch .keys .kb{display:none}
 <div class="ov" id="ovChange"><div class="panel" style="text-align:center"><h2 id="chTitle"></h2><p class="small" id="chLine"></p><div id="chCards" class="pcards"></div><div class="row"><button data-act="town" data-t="back"></button></div></div></div>
 <div class="ov" id="ovPickOk"><div class="panel" style="text-align:center"><p id="pkText"></p><div class="row"><button class="pri" id="pkYes" data-act="pickYes"></button><button id="pkNo" data-act="pickNo"></button></div></div></div>
 <div class="ov" id="ovSign"><div class="panel" style="text-align:center"><h2 id="sgTitle"></h2><p id="sgText"></p><div class="row"><button class="pri" id="sgBack" data-act="unsit"></button></div></div></div>
-<div class="ov" id="ovOver"><div class="panel" style="text-align:center"><h2 id="oTitle" class="big"></h2><p id="oForgot"></p><div class="row"><button class="pri" data-act="again" data-t="again"></button><button data-act="town" data-t="town"></button></div></div></div>
+<div class="ov" id="ovOver"><div class="panel" style="text-align:center"><h2 id="oTitle" class="big"></h2><p id="oForgot"></p><p id="oBag" hidden></p><div class="row"><button class="pri" data-act="again" data-t="again"></button><button data-act="town" data-t="town"></button></div></div></div>
+<div class="ov" id="ovWellQuit"><div class="panel" style="text-align:center"><p id="wqText"></p><div class="row"><button id="wqGo" data-act="quitGo"></button><button class="pri" id="wqStay" data-act="quitStay"></button></div></div></div>
 <div class="ov" id="ovHelp"><div class="panel" style="width:min(700px,100%)"><h2 data-t="help"></h2><div class="keys">
  <div class="kb"><h3>键盘</h3><ul>
   <li><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> 移动，连按两下 <kbd>←</kbd> 或 <kbd>→</kbd> 奔跑</li>
