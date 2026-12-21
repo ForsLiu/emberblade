@@ -41,6 +41,7 @@
       "saint": ["edgeHold", "swordCall", "dashChain", "burst", "beads", "riposte", "starTail", "chaseLight", "shatter", "heavyLand"]
     }
   },
+  "boonDepth": 0.35,
   "boons": {
     "starTail":   { "name": "星尾", "on": "evade", "glyph": "tail", "delay": 0.5, "r": 50, "mult": 1.6, "lift": 120, "stun": 0.4 },
     "chaseLight": { "name": "追光", "on": "atk3", "glyph": "arrow", "range": 160, "speed": 480, "depth": 30, "mult": 1.2, "knock": 120, "stun": 0.4 },

@@ -56,7 +56,7 @@ import { dropShowReal, dropShowScale, resetDropShow } from './dropShow';
 import { resetGearHud } from './gearHud';
 import { floorBanner, floorCleared, lastRoomStep, newWell, toFloor, wellRoom } from './well';
 import { wellEnded } from './wellEnd';
-import { offerBoons } from './boons';
+import { clearBoonTally, offerBoons } from './boons';
 import { boonTick, resetBoonFx } from './boonHits';
 import type { WellMode } from './wellGen';
 
@@ -152,7 +152,7 @@ export function resetRun(keepTrip = false): void {
   endDojo(); stopRun(); endTrain(); endLake(); resetAwake(); // any new run leaves the 修炼场 and puts the save back (BACKLOG 41)
   W.ents = []; W.projs = []; W.parts = []; W.items = []; W.nums = [];
   resetStats(seedRun(), keepTrip);
-  W.hero = makeHero(); resetBlood(); resetRune(); resetSaint(); // each dungeon starts with 巨剑 (BACKLOG 92)
+  W.hero = makeHero(); resetBlood(); resetRune(); resetSaint(); resetBoonFx(); // each dungeon starts with 巨剑 (BACKLOG 92); a new hero's moves count from 0 (残光's one light per 重劈)
   // time and lastNote restart too: the note throttle (冷却中 / 魔力不足) decides whether a note pops up, and the note's
   // jitter draws from the game stream, so a leftover clock from menus or the last run would change the replay.
   // atime as well: the input buffer window compares against it, and float rounding at a large atime moves the window.
@@ -203,6 +203,7 @@ export function startDojo(from: 'title' | 'town', learnAll = false): void {
   endDojo(); // entering again from inside starts from the real save
   const backup = JSON.stringify(save);
   resetRun(); setBot(false);
+  clearBoonTally(); // 残光's counts start over in the 修炼场 (BACKLOG 152)
   setupDojo(from, backup, makeMon, learnAll);
 }
 /**

@@ -21,10 +21,10 @@ export function boonHit(id: string, t: Mon, h: HitSpec, srcX: number): boolean {
   if (ok) boonDmg(id, Math.max(0, hp0 - Math.max(0, t.hp)));
   return ok;
 }
-/** Boon `id`'s ring at (x, y): every enemy within its radius (× 技能范围) along the room and radius × 0.35 of depth. */
+/** Boon `id`'s ring at (x, y): every enemy within its radius (× 技能范围) along the room and radius × `boonDepth` of depth. */
 export function boonRing(id: string, x: number, y: number, h: HitSpec, r: number): Mon[] {
   const big = extraBig(), out: Mon[] = [];
-  for (const m of W.ents) if (!m.dead && m.kind !== 'prop' && Math.abs(m.x - x) <= r * big && Math.abs(m.y - y) <= r * 0.35 * big && boonHit(id, m, h, x)) out.push(m);
+  for (const m of W.ents) if (!m.dead && m.kind !== 'prop' && Math.abs(m.x - x) <= r * big && Math.abs(m.y - y) <= r * W.D.well.boonDepth * big && boonHit(id, m, h, x)) out.push(m);
   return out;
 }
 /** The hit a boon's numbers make (`mult`, `lift`, `knock`, `stun`; `k` × mult). */

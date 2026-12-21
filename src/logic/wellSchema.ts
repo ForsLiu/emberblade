@@ -66,6 +66,8 @@ export const WellData = z.object({
     abyss: z.object({ maxFloor: pos }).strict(),
     boons: z.record(z.string(), z.array(z.string())),
   }).strict(),
+  /** BACKLOG 152: a 残光 ring's depth is its radius × this (like the sets' 跟出来的 rings). */
+  boonDepth: num.positive(),
   boons: z.object({
     // BACKLOG 152: the four done so far are checked field by field (SPEC M5.5 残光总表); the rest come with 153, 154
     starTail: Boon.extend({ delay: num.positive(), r: num.positive(), mult: num.positive(), lift: num.min(0), stun: num.min(0) }),

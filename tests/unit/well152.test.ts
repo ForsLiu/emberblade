@@ -18,6 +18,7 @@ import { go, hitTarget, makeMon } from '../../src/logic/combat';
 import { rooms } from '../../src/logic/rooms';
 import { endDojo, setHeroLv, setHeroSw } from '../../src/logic/dojo';
 import { setBranch } from '../../src/logic/branch';
+import { setWeapon } from '../../src/logic/saint';
 import { runStats } from '../../src/logic/stats';
 import { BOONS_READY, boonFits, boonLines, boonPool, boons, boonsOn, drawOffer, nearShard, shards, takeBoon } from '../../src/logic/boons';
 import { boonFx, boonHit } from '../../src/logic/boonHits';
@@ -187,7 +188,7 @@ describe('星尾 (starTail)', () => {
   for (const k of ['back', 'roll'] as const) it(`a ${k} leaves a star where it set off; ${ST.delay} s later it bursts: 0.97 of the radius in, 1.03 out`, () => {
     fresh();
     const h = hero(), x0 = h.x, r = ST.r * extraBig();
-    const inn = mon(r * 0.97), out = mon(-r * 1.03), deep = mon(0, r * 0.35 * extraBig() * 1.05);
+    const inn = mon(r * 0.97), out = mon(-r * 1.03), deep = mon(0, ST.r * DEFAULT_DATA.well.boonDepth * extraBig() * 1.05);
     press(k); tick(STEP);
     expect(h.mkey).toBe(k);
     expect(boonFx.stars).toHaveLength(1); expect(boonFx.stars[0].x).toBe(x0);
@@ -214,6 +215,18 @@ describe('追光 (chaseLight)', () => {
     fresh(); chain(); expect(tally('chaseLight').n).toBe(0); expect(boonFx.lights).toHaveLength(0);
     fresh(); const near = mon(50); chain(); // the chain's lunges carry the hero ~40 px on
     expect(hurt(near)).toBe(true); expect(tally('chaseLight').n).toBe(1);
+  });
+  it('a 重劈 of three hits (双刀) sends one light; the next 重劈 another', () => {
+    fresh(); setWeapon('dual'); const h = hero();
+    expect((DEFAULT_DATA.branches.saint.core as unknown as { weapons: Record<string, { atk3: { hits: unknown[] } }> }).weapons.dual.atk3.hits.length).toBeGreaterThan(1);
+    const m = mon(50); let landed = 0;
+    inp.held.atk = true;
+    for (let i = 0; i < 200 && h.mkey !== 'atk3'; i++) { still(); tick(STEP); }
+    const cast = h.cast; inp.held.atk = false;
+    for (let i = 0; i < 200 && h.mkey === 'atk3' && h.cast === cast; i++) { const hp = m.hp; still(); tick(STEP); if (m.hp < hp) landed++; }
+    expect(landed).toBeGreaterThan(1); // more than one of its hits struck
+    expect(tally('chaseLight').n).toBe(1);
+    settle(); h.x = m.x - 50; h.face = 1; chain(); expect(tally('chaseLight').n).toBe(2); // back in front of it (the chain walks on)
   });
   it('it flies 160 px (× 技能范围), through enemies, each struck once', () => {
     fresh(); const h = hero(), far = CL.range * extraBig();
