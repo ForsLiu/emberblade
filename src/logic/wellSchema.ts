@@ -22,6 +22,18 @@ export const WellData = z.object({
    */
   gear: z.object({ lampX: num.min(0), lampY: num.min(0), lampR: num.positive(), shaftX: num.min(0), shaftW: num.positive(), sink: num.positive().max(0.6), near: num.min(0) }).strict(),
   mix: z.object({ from: pos, per: prob, max: prob }).strict(),
+  /**
+   * The well's look (BACKLOG 150, docs/ART.md 场景·百星井): the floors that still see the sky (≤ `sky`), the star-dust stage
+   * per floor (`dust`: 0 a few dots, 1 thin lines, 2 glowing veins), the side walls' width, the 夜雾 along the bottom from
+   * floor `fog.from` (`px` thick, `per` more a floor, ≤ `max` ≤ 12), the floor where the ground is pieced from two dungeons
+   * too (`floor`), the top of the middle ground (`mid`: above it the shaft's far wall), and each boss's dungeon silhouette.
+   */
+  look: z.object({
+    sky: int.min(0), dust: steps(int.min(0).max(2)), wall: pos,
+    fog: z.object({ from: pos, px: num.min(0), per: num.min(0), max: num.min(0).max(12) }).strict(),
+    floor: pos, mid: int.min(0),
+    shapes: z.record(z.string(), z.enum(['trees', 'timber', 'bones', 'gears', 'pillars', 'gate', 'spire', 'arches', 'crystal', 'frames'])),
+  }).strict(),
   /** The elite room: `n` elites (`more` from 捞星's and 探底's floor `deep.eliteMore`), and between `mobs[0]` and `mobs[1]` small monsters. */
   elite: z.object({ n: pos, more: pos, mobs: z.tuple([int.min(0), int.min(0)]).refine(([a, b]) => a <= b, '前一个不能比后一个大') }).strict(),
   rogue: z.object({
@@ -57,9 +69,9 @@ export const WellData = z.object({
 export type WellData = z.infer<typeof WellData>;
 
 /** What `wellChecks` reads from the rest of the data. */
-interface Others { difficulty: Record<string, unknown>; drops: { equip: Record<string, unknown> }; skills: Record<string, unknown>; branches: Record<string, unknown>; well: WellData }
+interface Others { dungeons: { boss: string }[]; bosses: Record<string, unknown>; difficulty: Record<string, unknown>; drops: { equip: Record<string, unknown> }; skills: Record<string, unknown>; branches: Record<string, unknown>; well: WellData }
 
-/** Names in well.json that must exist elsewhere: difficulties, drop tables, skills (`need`), branches, the bots' 残光. */
+/** Names in well.json that must exist elsewhere: difficulties, drop tables, skills (`need`), branches, the bots' 残光; every dungeon's silhouette (`look.shapes`, by its boss). */
 export function wellChecks(d: Others, ctx: z.RefinementCtx): void {
   const W = d.well, bad = (path: (string | number)[], message: string): void => ctx.addIssue({ code: 'custom', path: ['well', ...path], message });
   const diffs = Object.keys(d.difficulty), tables = Object.keys(d.drops.equip);
@@ -74,6 +86,7 @@ export function wellChecks(d: Others, ctx: z.RefinementCtx): void {
     if (b.need !== undefined && !Object.hasOwn(d.skills, b.need)) bad(['boons', k, 'need'], `里的技能 ${JSON.stringify(b.need)} 不存在（看 skills）`);
     if (b.branch !== undefined && !Object.hasOwn(d.branches, b.branch)) bad(['boons', k, 'branch'], `里的分支 ${JSON.stringify(b.branch)} 不存在（看 branches）`);
   }
+  d.dungeons.forEach((g, i) => { if (Object.hasOwn(d.bosses, g.boss) && !Object.hasOwn(W.look.shapes, g.boss)) bad(['look', 'shapes'], `少了第 ${i + 1} 座地下城（首领 ${g.boss}）的剪影`); });
   for (const [br, list] of Object.entries(W.bot.boons)) {
     if (!Object.hasOwn(d.branches, br)) bad(['bot', 'boons', br], '不是 branches 里的分支');
     list.forEach((k, i) => { if (!Object.hasOwn(W.boons, k)) bad(['bot', 'boons', br, i], `里的残光 ${JSON.stringify(k)} 不在 boons 里`); });

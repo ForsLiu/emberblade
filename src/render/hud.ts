@@ -34,6 +34,7 @@ import { cdText } from '../logic/skillKey';
 import { bannerMid, comboBox, NUM_R, NUM_Y, WORD_R, WORD_SIZE, WORD_Y, type Box } from '../logic/hudDodge';
 import { hpCost, mpCost } from '../logic/blood';
 import { drawGearRow } from './gearHud';
+import { floorLine } from './wellBG';
 
 const FONT = '"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif';
 /** Outlined text at logical coordinates. */
@@ -220,7 +221,7 @@ export function drawBanner(): void {
   if (game.banner) {
     // a quarter of the way down the scene in every view, clear of "打断！" on the boss (BACKLOG 143, logic/hudDodge.ts)
     const b = game.banner, a = b.t < 0.2 ? b.t / 0.2 : b.t > 1.7 ? 1 - (b.t - 1.7) / 0.5 : 1, sc = b.t < 0.2 ? 1.3 - b.t * 1.5 : 1, by = bannerMid(view.top);
-    cx.globalAlpha = clamp(a, 0, 1) * yieldAlpha(); T(b.text, view.w / 2, by, 16 * sc, '#ffdcae', 'center', 900); cx.globalAlpha = 1; // steps back for a 史诗 (SPEC M5.5 1b)
+    cx.globalAlpha = clamp(a, 0, 1) * yieldAlpha(); T(b.text, view.w / 2, by, 16 * sc, '#ffdcae', 'center', 900); if (floorLine(b.text)) R(view.w / 2 - 36, by + 8, 72, 0.6, '#5fd0e0'); cx.globalAlpha = 1; // steps back for a 史诗 (SPEC M5.5 1b)
     hudInfo.banner = { y: view.topPx + (by - 11) * view.css, h: 22 * view.css };
   }
   game.msgs.forEach((m, i) => { cx.globalAlpha = clamp(m.t > 2.6 ? 1 - (m.t - 2.6) / 0.6 : 1, 0, 1); T(m.text, view.w / 2, view.top + (game.boss ? 40 : 30) + i * 11, 7, m.col, 'center', 800); });
