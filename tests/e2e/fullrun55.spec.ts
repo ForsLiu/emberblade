@@ -348,8 +348,8 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'
     await page.waitForTimeout(300);
     await page.screenshot({ path: `${SHOTS}/${tag}_156_hud.png` });
 
-    // 3. home by the lamp: 下到了第 3 层。; the panel's 最深：第 3 层
-    await walkTo(page, GEAR.lampX, GEAR.lampY, 10);
+    // 3. home by the lamp: 下到了第 3 层。; the panel's 最深：第 3 层 (the result may come up on the light's rim, before the walk's tolerance)
+    await walkTo(page, GEAR.lampX, GEAR.lampY, 10).catch(async (e) => { if (!(await page.locator('#ovResult').evaluate((el) => el.classList.contains('show')))) throw e; });
     await expect(page.locator('#ovResult')).toHaveClass(/show/, { timeout: 10_000 });
     await expect(page.locator('#rLine')).toHaveText(/^.+下了百星井（探底），.+后归来。$/);
     await expect(page.locator('#rRecap')).toContainText('下到了第 3 层。');
