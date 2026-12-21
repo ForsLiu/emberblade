@@ -17,10 +17,10 @@ export const WellData = z.object({
   rooms: pos, waves: pos, bleed: pos, pity: pos,
   /**
    * The floor's last room (BACKLOG 148, docs/ART.md 物件·井灯, 井口): the 井灯's pool of light (centre on the floor, radius), the
-   * 井口's centre x and width, and how long the cage sinks with the screen dark (≤ 0.6 s, SPEC M5.5 4.). Standing in the
+   * 井口's centre x and width, how long the cage sinks with the screen dark (≤ 0.6 s, SPEC M5.5 4.), and how near the hero is for the lamp's line to show. Standing in the
    * light `dig.lamp` seconds goes home.
    */
-  gear: z.object({ lampX: num.min(0), lampY: num.min(0), lampR: num.positive(), shaftX: num.min(0), shaftW: num.positive(), sink: num.positive().max(0.6) }).strict(),
+  gear: z.object({ lampX: num.min(0), lampY: num.min(0), lampR: num.positive(), shaftX: num.min(0), shaftW: num.positive(), sink: num.positive().max(0.6), near: num.min(0) }).strict(),
   mix: z.object({ from: pos, per: prob, max: prob }).strict(),
   /** The elite room: `n` elites (`more` from 捞星's and 探底's floor `deep.eliteMore`), and between `mobs[0]` and `mobs[1]` small monsters. */
   elite: z.object({ n: pos, more: pos, mobs: z.tuple([int.min(0), int.min(0)]).refine(([a, b]) => a <= b, '前一个不能比后一个大') }).strict(),

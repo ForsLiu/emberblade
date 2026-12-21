@@ -21,6 +21,8 @@ export const propRoom = (): number => (game.well ? -1 : game.room);
 export const roomWaves = (): Room => { const r = rooms(); return r[Math.min(game.room, r.length - 1)]; };
 /** True in the last (boss) room: its door leads to the result instead of the next room. */
 export const lastRoom = (): boolean => game.room >= rooms().length - 1;
+/** The boss room's scenery is drawn here: a dungeon's last room; in 百星井 only a 星影 boss room (an elite room comes last too). */
+export const bossRoom = (): boolean => (game.well ? game.well.floor.rooms[Math.min(game.room, game.well.floor.rooms.length - 1)]?.kind === 'boss' : lastRoom());
 
 /** Id (data/bosses.json) of the current dungeon's boss. */
 export const bossId = (): string => dungeon().boss;

@@ -12,7 +12,7 @@ import { clamp } from '../logic/util';
 import { breakable } from '../logic/combat';
 import { bossMove } from '../logic/boss';
 import { pausePose } from '../logic/bossPause';
-import { bossId, lastRoom } from '../logic/rooms';
+import { bossId, bossRoom } from '../logic/rooms';
 import type { Mon } from '../logic/types';
 import { g, px, ell, tinted, tintColor } from './gfx';
 
@@ -126,7 +126,7 @@ const GATE_X = 300;
  * hung half up, the church's ivory and dark-gold banners on the walls either side. Drawn behind everyone.
  */
 export function drawPassGate(cam: number): void {
-  if (bossId() !== 'reynard' || !lastRoom() || game.dojo) return;
+  if (bossId() !== 'reynard' || !bossRoom() || game.dojo) return;
   const y = ROOM.top - 1, cx = Math.round(GATE_X - cam), w = 90, h = 104;
   // the tower front and the dark passage
   px(cx - w / 2 - 16, y - h - 18, w + 32, h + 18, STONE); px(cx - w / 2 - 16, y - h - 18, w + 32, 2, STONE_L);
