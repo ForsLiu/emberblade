@@ -147,7 +147,7 @@ describe('the shards in a run', () => {
     takeBoon('starTail'); takeBoon('burst'); expect(boonsOn()).toEqual(['starTail', 'burst']);
     if (how === 'home') { clearFloor(); standAt(G.lampX, G.lampY); steps(70); expect(game.well!.end).toBe('home'); }
     else if (how === 'fall') { hero().hp = 0; kill(hero(), 1); game.overT = 0; tick(STEP); expect(game.well!.end).toBe('fall'); }
-    else game.mode = 'pause';
+    else { hooks.writeSave(); game.mode = 'pause'; } // a save while they are on
     setupDemo(); // the town's backdrop, as on the way home (from the pause menu it is what ends the run)
     expect(boonsOn()).toEqual([]);
     expect(saves.length).toBeGreaterThan(0);

@@ -46,6 +46,12 @@ async function fromFixture(page: Page, branch: string, tap: boolean, fixture: un
 async function clearFloor(page: Page): Promise<void> {
   await page.evaluate(() => { window.__game.game.god = true; window.__game.auto(true, { style: 'fast' }); });
   await expect.poll(async () => { const w = await well(page); return !!w && (w.lit || w.cage); }, { timeout: 240_000, intervals: [500] }).toBe(true);
+  // off only once its last swing is over (the fast auto-fighter's hits leave 残光 alone; a swing outliving it would take one, BACKLOG 159)
+  await page.waitForFunction(() => {
+    const G = window.__game, h = G.hero;
+    if (!['idle', 'walk', 'run'].includes(h.state) || h.z > 0 || G.projs.some((p: { team?: number }) => p.team !== 1)) return false;
+    G.auto(false); return true;
+  }, undefined, { polling: 'raf', timeout: 15_000 });
   await page.evaluate(() => { window.__game.auto(false); for (const k in window.__game.inp.held) window.__game.inp.held[k] = false; });
 }
 
@@ -128,9 +134,11 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'
         if (d === 1) { await page.waitForTimeout(300); await page.screenshot({ path: `${SHOTS}/${tag}_148_shaft.png` }); }
         if (d === 1) await takeBoon(page, tag, mobile);
         // right until the cage takes the hero down: real arrow keys; on the phones the first time by the real joystick (BACKLOG 159)
+        const watch = d === 2 ? await watchCombo(page) : null;
         const stop = mobile && d === 1 ? await joyRight(page) : await (async () => { await page.keyboard.down('ArrowRight'); return () => page.keyboard.up('ArrowRight'); })();
         await expect.poll(async () => (await well(page))!.d, { timeout: 30_000, intervals: [100] }).toBe(d + 1);
         await stop();
+        if (watch) { const n = await watch(); expect(n.play, JSON.stringify(n)).toBeGreaterThan(0); expect(n.show, JSON.stringify(n)).toBeGreaterThan(0); expect(n.bad, JSON.stringify(n)).toBe(0); }
         await expect.poll(() => page.evaluate(() => window.__game.game.banner?.text ?? '')).toBe(`第 ${d + 1} 层`);
       }
     }
@@ -221,14 +229,36 @@ async function resultFits(page: Page, path: string): Promise<void> {
     const ul = document.getElementById('rLoot')!, keep = ul.innerHTML;
     if (!ul.children.length) ul.innerHTML = '<li>+</li>';
     for (let i = 0; ul.children.length < 40; i++) ul.append(ul.children[i].cloneNode(true));
-    const p = document.querySelector('#ovResult .panel')!.getBoundingClientRect(), b = document.getElementById('rNext')!.getBoundingClientRect(), l = ul.getBoundingClientRect();
+    const p = document.querySelector('#ovResult .panel')!.getBoundingClientRect(), b = document.getElementById('rNext')!.getBoundingClientRect(), l = ul.getBoundingClientRect(), full = ul.innerHTML;
+    ul.innerHTML = '<li class="epic">一</li>'; const one = ul.children[0].getBoundingClientRect().height; ul.innerHTML = full; // one piece: its frame is not stretched
     (window as unknown as { keepLoot: string }).keepLoot = keep;
-    return { over: b.bottom - Math.min(p.bottom, innerHeight), list: l.height };
+    return { over: b.bottom - Math.min(p.bottom, innerHeight), list: l.height, one };
   });
   await page.screenshot({ path });
   await page.evaluate(() => { document.getElementById('rLoot')!.innerHTML = (window as unknown as { keepLoot: string }).keepLoot; });
   expect(box.over, JSON.stringify(box)).toBeLessThanOrEqual(0);
   expect(box.list).toBeGreaterThan(30);
+  expect(box.one, JSON.stringify(box)).toBeLessThan(32);
+}
+/**
+ * BACKLOG 159: keeps a 24 combo up and looks every frame: the count is drawn while the hero can act (`play`) and put away while
+ * the 井口's cage sinks or the 夜雾's show plays (`show`). The returned function ends it and gives the frames counted.
+ */
+async function watchCombo(page: Page): Promise<() => Promise<{ play: number; show: number; bad: number }>> {
+  await page.evaluate(() => {
+    const G = window.__game, n = { play: 0, show: 0, bad: 0, on: true }; (window as unknown as { comboWatch: typeof n }).comboWatch = n;
+    let was: string | null = null;
+    const look = (): void => {
+      if (!n.on) return;
+      const w = G.game.well, now = !w || G.game.mode !== 'play' || G.hero.dead ? null : w.sink > 0 || w.engulf > 0 ? 'show' : 'play';
+      // only a frame in the middle of a stretch: at its edge the drawn frame may be the one before
+      if (now && now === was && G.game.combo > 1) { n[now as 'play' | 'show']++; if (!!G.comboBox !== (now === 'play')) n.bad++; }
+      was = G.game.combo > 1 ? now : null; G.game.combo = 24; G.game.comboT = 5;
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  return () => page.evaluate(() => { const n = (window as unknown as { comboWatch: { play: number; show: number; bad: number; on: boolean } }).comboWatch; n.on = false; return { play: n.play, show: n.show, bad: n.bad }; });
 }
 /** Freezes the game while `cond` holds on the run (engulf seconds left), shoots, and lets it go on. */
 async function shootAt(page: Page, left: number, path: string): Promise<void> {
@@ -320,9 +350,11 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'
     await expect(page.locator('#ovPause')).toHaveClass(/show/);
     await page.keyboard.press('Escape');
     await expect.poll(() => page.evaluate(() => window.__game.game.mode)).toBe('play');
+    const watch = await watchCombo(page);
     await page.evaluate(() => { window.__game.game.god = false; window.__game.fog(3); });
     await shootAt(page, 1.75, `${SHOTS}/${tag}_155_engulf.png`);
     await shootAt(page, 0.9, `${SHOTS}/${tag}_155_mouth.png`);
+    const seen = await watch(); expect(seen.play, JSON.stringify(seen)).toBeGreaterThan(0); expect(seen.show, JSON.stringify(seen)).toBeGreaterThan(0); expect(seen.bad, JSON.stringify(seen)).toBe(0);
     await expect(page.locator('#ovOver')).toHaveClass(/show/, { timeout: 5_000 });
     await expect(page.locator('#oTitle')).toHaveText('夜雾漫上来了。');
     await expect(page.locator('#oBag')).toHaveText('袋子留在了井里。');

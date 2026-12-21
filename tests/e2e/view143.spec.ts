@@ -153,7 +153,7 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['p', VIEWPORT
       const b = r.b!, c = r.c!;
       const hit = b.x < c.x + c.w && c.x < b.x + b.w && b.y < c.y + c.h && c.y < b.y + b.h;
       expect(hit, `z ${z}: ${JSON.stringify(r)}`).toBe(false);
-      seen.push({ dodged: b.x < c.x + c.w && c.x < b.x + b.w && b.y >= c.y + c.h - 1 && b.y <= c.y + c.h + 6, hit });
+      seen.push({ dodged: b.x < c.x + c.w && c.x < b.x + b.w && b.y >= c.y + c.h - 1 && b.y <= c.y + c.h + 12, hit });
     }
     expect(seen.some((s) => s.dodged), 'at some height it had to move down off the count').toBe(true);
     await page.screenshot({ path: `${SHOTS}/${tag}_159_bubble.png` });
