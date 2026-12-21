@@ -165,7 +165,7 @@ describe('levels and multipliers (百星井每层的数)', () => {
     expect(wellLevel('dig', 4, 0, D).gold).toBe(D.difficulty.king.gold); expect(wellLevel('abyss', 2, 0, D).gold).toBe(D.difficulty.adventure.gold);
     expect(wellLevel('dig', 4, 0, D).exp).toBe(D.well.deep.exp);
     // its item levels follow the monsters' level by docs/GROWTH.md's rule
-    expect(tiersFor(22, D)).toEqual([25]); expect(tiersFor(20, D)).toEqual([20, 25]); expect(tiersFor(40, D)).toEqual([40, 45]); expect(tiersFor(45, D)).toEqual([45, 50]); expect(tiersFor(50, D)).toEqual([50]); // Lv45, Lv50 since BACKLOG 151 expect(tiersFor(1, D)).toEqual([1, 5]);
+    expect(tiersFor(22, D)).toEqual([25]); expect(tiersFor(20, D)).toEqual([20, 25]); expect(tiersFor(40, D)).toEqual([40, 45]); expect(tiersFor(45, D)).toEqual([45, 50]); expect(tiersFor(50, D)).toEqual([50]); expect(tiersFor(1, D)).toEqual([1, 5]); // Lv45, Lv50 since BACKLOG 151
     expect(L.map((l) => l.tiers)).toEqual([[25], [25], [25], [25], [25]]);
     // the floor's build depends on the starting level only through the level
     expect(wellFloor('rogue', 3, 2, ctx(5, 22), D).rooms).toEqual(wellFloor('rogue', 3, 2, ctx(5, 30), D).rooms);

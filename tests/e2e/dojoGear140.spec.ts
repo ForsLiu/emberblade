@@ -21,7 +21,7 @@ test('d: the 修炼场 gear lists have the 53 M5 pieces; 流星雨 from the list
   // its M4 index, is picked from the list below)
   const m5: { i: number; slot: string }[] = await page.evaluate(() => {
     const E = window.__game.D.equipment as { slot: string; tier: number; set?: string }[], from = E.findIndex((q) => q.tier === 3 && !!q.set);
-    return E.flatMap((q, i) => (i >= from ? [{ i, slot: q.slot }] : []));
+    return E.flatMap((q, i) => (i >= from && q.tier >= 3 ? [{ i, slot: q.slot }] : [])); // not M5.5's Lv45, Lv50 (BACKLOG 151)
   });
   expect(m5).toHaveLength(53);
   for (const q of m5) await expect(page.locator(`#dkGear_${q.slot} option[value="${q.i}"]`), `piece ${q.i}`).toHaveCount(1);

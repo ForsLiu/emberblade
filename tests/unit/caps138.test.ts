@@ -89,9 +89,10 @@ describe('Lv50 稀有, very fast: speeds and range +300 % and +1000 % for 60 s, 
         const s = bot(b, [], all, 50);
         expect(s.total).toBe(Object.values(s.moves).reduce((a, m) => a + m.dmg, 0));
         for (const [k, m] of Object.entries(base.moves)) {
-          // the same as above (QUESTIONS Q140): the 换剑 volley is held to once every `swapGap` s of game time, so faster,
-          // 万剑齐发 lets go sooner with a sword fewer stored (56 against 57 here at +1000 %)
-          const low = k === 'swordField.unleash' && b === 'saint' ? Math.floor(m.hits * 0.9) : m.hits;
+          // 万剑齐发 sends what the state stored when 解放 is pressed: at +1000 % the sequence gets to 解放 with one sword fewer
+          // stored (57 → 56, 267 damage a sword both times; the Lv40 稀有 set without sets does the same, so it is the speed's
+          // timing, not this gear; no 白冠 here, so not Q140's `swapGap`): at most one sword fewer (QUESTIONS Q155 第 5 条)
+          const low = k === 'swordField.unleash' && b === 'saint' ? m.hits - 1 : m.hits;
           expect(s.moves[k]?.hits ?? 0, `${b}: ${k} at +${all * 100}%`).toBeGreaterThanOrEqual(low);
         }
         expect(s.total).toBeGreaterThan(base.total);
