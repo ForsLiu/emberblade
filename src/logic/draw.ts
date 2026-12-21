@@ -35,12 +35,12 @@ export type DrawMove = MoveSpec & { cut: ArtCut; beam?: Beam; back?: true; faceT
  * charge a bot lets go at, `cd` the cooldown kept full meanwhile); the cut's start x; the slashes waiting for the cut
  * (`flyQueued`) and still to fly (`fly`, `flyT` s to the next, `src` the stored skill).
  */
-const D = { on: false, k: '' as SkillKey, p: 0, over: 0, stored: 0, goal: null as number | null, cd: 0, from: 0, flyQueued: 0, fly: 0, flyT: 0, src: '' as SkillKey, flash: -1, edge: 0 };
-/** A bot's wish for the next charge (the fraction to let go at) and the game time it was made. */
-let wish: { f: number; at: number } | null = null;
+const D = { on: false, k: '' as SkillKey, p: 0, over: 0, stored: 0, goal: null as number | null, hold: 0, cd: 0, from: 0, flyQueued: 0, fly: 0, flyT: 0, src: '' as SkillKey, flash: -1, edge: 0 };
+/** A bot's wish for the next charge (the fraction to let go at; `hold`: seconds past full first, 蓄锋, BACKLOG 158) and the game time it was made. */
+let wish: { f: number; hold: number; at: number } | null = null;
 
 /** A new run, room, branch or 一键复位: nothing charging, nothing in the sheath. */
-export function resetDraw(): void { Object.assign(D, { on: false, k: '', p: 0, over: 0, stored: 0, goal: null, cd: 0, from: 0, flyQueued: 0, fly: 0, flyT: 0, src: '', flash: -1, edge: 0 }); wish = null; cutSet = []; Object.assign(B, { left: 0, k: '', n: 0, move: null, face: 1 }); }
+export function resetDraw(): void { Object.assign(D, { on: false, k: '', p: 0, over: 0, stored: 0, goal: null, hold: 0, cd: 0, from: 0, flyQueued: 0, fly: 0, flyT: 0, src: '', flash: -1, edge: 0 }); wish = null; cutSet = []; Object.assign(B, { left: 0, k: '', n: 0, move: null, face: 1 }); }
 
 /**
  * 剑术院 5 件 (BACKLOG 137): after the cut, `back.within` s to press the key again and cut back along the way. The last
@@ -85,16 +85,16 @@ const GLIDE = 3 * STEP;
 export const dashAt = (C: Charge, f: number): number => lerp(C.dist, f);
 
 /** A bot asks the next charge to let go when the dash reaches `dist` px (`want`); the charge it needs, 0–1. */
-export function aimDraw(k: SkillKey, want: number): void {
+export function aimDraw(k: SkillKey, want: number, hold = 0): void {
   const C = chargeOf(k); if (!C) return;
-  wish = { f: Math.max(0, Math.min(1, (want - C.dist[0]) / (C.dist[1] - C.dist[0]))), at: game.atime };
+  wish = { hold, f: hold > 0 ? 1 : Math.max(0, Math.min(1, (want - C.dist[0]) / (C.dist[1] - C.dist[0]))), at: game.atime };
 }
 
 /** trySkill paid for charge skill `k`: the hero crouches and starts charging (the cooldown waits until it is let go or broken). */
 export function startCharge(h: Hero, k: SkillKey): void {
   h.state = 'charge'; h.st = 0; h.move = null; h.mkey = null; h.vx = 0; h.vy = 0;
-  const goal = wish && game.atime - wish.at < 0.1 ? wish.f : null; wish = null;
-  Object.assign(D, { on: true, k, p: 0, over: 0, stored: 0, goal, cd: h.cds[k] ?? 0 }); B.left = 0;
+  const w = wish && game.atime - wish.at < 0.1 ? wish : null, goal = w ? w.f : null; wish = null;
+  Object.assign(D, { on: true, k, p: 0, over: 0, stored: 0, goal, hold: w?.hold ?? 0, cd: h.cds[k] ?? 0 }); B.left = 0;
 }
 
 /**
@@ -107,7 +107,7 @@ export function chargeStep(h: Hero, dt: number): { move: DrawMove; k: SkillKey }
   h.vx = 0; h.vy = 0; if (inp.ax) h.face = inp.ax > 0 ? 1 : -1;
   h.cds[D.k] = D.cd;
   const b = inp.buf; if (C.store && b === C.store && game.atime - inp.bufT < BUF_T) { inp.buf = null; store(h, C.store as SkillKey); }
-  const up = D.goal === null ? !inp.held[D.k] : D.p >= D.goal;
+  const up = D.goal === null ? !inp.held[D.k] : D.p >= D.goal && D.over >= D.hold - 1e-9;
   if (up || D.over >= overOf(C.over) - 1e-9) return { move: release(h, sk, C), k: D.k };
   if (D.p < 1) {
     D.p = Math.min(1, D.p + dt / fullTime(C));

@@ -69,7 +69,7 @@ export const WellData = z.object({
   }).strict(),
   bot: z.object({
     dig: z.object({ maxFloor: pos, leaveHp: prob, leaveFog: prob }).strict(),
-    abyss: z.object({ maxFloor: pos }).strict(),
+    abyss: z.object({ maxFloor: pos }).strict(), edge: num.positive(),
     boons: z.record(z.string(), z.array(z.string())),
   }).strict(),
   /** BACKLOG 152: a 残光 ring's depth is its radius × this (like the sets' 跟出来的 rings). */

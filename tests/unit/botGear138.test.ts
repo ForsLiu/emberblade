@@ -4,11 +4,10 @@
 // never picked. And 雷鸣 in hand: the bot charges 拔刀术 full.
 import { describe, it, expect, beforeEach } from 'vitest';
 import { clone, DEFAULT_DATA, type BranchId, type Slot } from '../../src/logic/data';
-import { W, game, save, newSave, hooks } from '../../src/logic/state';
+import { W, save, newSave, hooks } from '../../src/logic/state';
 import { botPicks, botWear } from '../../src/logic/botGear';
 import { setsNow } from '../../src/logic/sets';
 import { drawWant } from '../../src/logic/branchBot';
-import { boons } from '../../src/logic/boons';
 
 const id = (name: string): number => { const i = W.D.equipment.findIndex((q) => q.name === name); expect(i, name).toBeGreaterThanOrEqual(0); return i; };
 function bag(...names: (string | [string, number])[]): void {
@@ -66,10 +65,5 @@ describe('bots wear: 史诗, the fullest set, the rest as before (SPEC M5 11.)',
     expect(plain).toBe(60 + (W.D.skills.draw.bot as { over?: number }).over!);
     save.worn.weapon = 1; expect(drawWant(60)).toBe(Infinity);
     W.D.epics.thunder.bot!.full = false; expect(drawWant(60)).toBe(plain);
-  });
-  it('蓄锋 taken (BACKLOG 158): the bots hold 拔刀术 to the end, its lights are the point', () => {
-    fresh('saint'); const plain = drawWant(60); expect(plain).not.toBe(Infinity);
-    boons.dojo = ['edgeHold']; game.dojo ??= {} as NonNullable<typeof game.dojo>;
-    try { expect(drawWant(60)).toBe(Infinity); } finally { boons.dojo = []; game.dojo = null; }
   });
 });

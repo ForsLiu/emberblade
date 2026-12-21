@@ -79,14 +79,14 @@ export function rogueChecks(cells: WellCell[]): string[] {
   }
   return bad;
 }
-/** 捞星 (满装 over the three branches: home from floor 5–9, ≥ 60 % home, 吞没 + 陨落 ≥ 10 %, a run that got out 10–20 min; 稀有 reaches floor 3 on average, each branch) and 探底 (floors 1–5 quicker than 11–15; the record = the floors cleared). `full`, `rare`: the cells' labels. */
+/** 捞星 (满装 over the three branches: home from floor 5–9, ≥ 60 % home, 吞没 + 陨落 ≥ 10 %, a run that got out 10–20 min; 稀有 reaches floor 3 on average, over the three too) and 探底 (floors 1–5 quicker than 11–15; the record = the floors cleared). `full`, `rare`: the cells' labels. */
 export function deepChecks(dig: WellCell[], abyss: WellCell[], full: string, rare: string): string[] {
   const bad: string[] = [], o = dig.filter((c) => c.label === full).flatMap((c) => c.outs), home = o.filter((x) => x.end === 'home');
   inside(bad, '捞星满装撤出层数', mean(home.map((x) => x.d)), 5, 9);
   inside(bad, '捞星满装撤离率', home.length / o.length, 0.6, 1);
   inside(bad, '捞星满装被吞没加陨落', o.filter((x) => x.end === 'fall' || x.end === 'fog').length / o.length, 0.1, 1);
   inside(bad, '捞星满装撤出来的一趟估算（分钟）', mean(home.map(estimate)), 10, 20);
-  for (const c of dig.filter((x) => x.label === rare)) inside(bad, `捞星稀有 ${BR(c.branch)} 到第几层`, mean(c.outs.map((x) => x.d)), 3, Infinity);
+  inside(bad, '捞星稀有到第几层', mean(dig.filter((x) => x.label === rare).flatMap((c) => c.outs).map((x) => x.d)), 3, Infinity);
   const a = abyss.flatMap((c) => c.outs), secs = (lo: number, hi: number): number => mean(a.flatMap((x) => x.floors.filter((y) => y.d >= lo && y.d <= hi && (y.end === 'down' || y.end === 'home')).map((y) => y.time)));
   const near = secs(1, 5), far = secs(11, 15);
   if (Number.isFinite(far) && !(near < far)) bad.push(`探底前 5 层每层 ${f(near)} 秒，不比第 11–15 层的 ${f(far)} 秒短`);

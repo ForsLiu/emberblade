@@ -2327,7 +2327,7 @@ BACKLOG 120 平衡后，第二章的生命、波次和首通经验以 `data/` �
   },
   "bot": {
     "dig": { "maxFloor": 9, "leaveHp": 0.33, "leaveFog": 0.6 },
-    "abyss": { "maxFloor": 40 },
+    "abyss": { "maxFloor": 40 }, "edge": 0.5,
     "boons": {
       "blood": ["bleedOut", "dashChain", "burst", "bloodDebt", "beads", "riposte", "starTail", "chaseLight", "shatter", "heavyLand"],
       "rune":  ["circleEye", "circleBack", "burst", "beads", "dashChain", "riposte", "starTail", "chaseLight", "shatter", "heavyLand"],
