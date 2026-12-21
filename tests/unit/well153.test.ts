@@ -196,6 +196,24 @@ describe('连冲 (dashChain)', () => {
       }
     }
   });
+  it('霸体 and 无敌 windows written into the data are the ones statusOf and a hit go by (base and +50 % attack speed)', () => {
+    for (const aspd of [0, 0.5]) {
+      fresh(NEW, { aspd });
+      Object.assign(W.D.well.boons.dashChain as unknown as Record<string, unknown>, { armor: [0.05, 0.15], inv: [0.2, 0.3] });
+      const h = hero(); dash();
+      const t0 = game.time; until(0.32 / (1 + aspd), t0); press('atk'); tick(STEP); expect(inChain(h)).toBe(true);
+      const cast = h.cast, s = makeMon('slime', h.x + 20, h.y); s.inv = 0; go(s, 'idle'); s.cd = 99;
+      const to = (mt: number): void => { for (let i = 0; i < 200 && h.cast === cast && h.state === 'move' && h.mt < mt; i++) tick(STEP); expect(h.cast).toBe(cast); };
+      const strike = (): { landed: boolean; lost: boolean } => { const hp = h.hp, landed = hitTarget(s, h, { mult: 1, knock: 60, stun: 0.3 } as never, s.x); return { landed, lost: h.hp < hp }; };
+      to(0.1); expect(statusOf(h)).toBe('armor');
+      expect(strike()).toEqual({ landed: true, lost: true });
+      expect(h.state).toBe('move'); expect(inChain(h)).toBe(true); // 霸体: the dash goes on
+      to(0.25); expect(statusOf(h)).toBe('inv');
+      expect(strike()).toEqual({ landed: false, lost: false });
+      to(0.36); expect(h.mt).toBeLessThan(h.move!.dur); expect(statusOf(h)).toBeNull();
+      expect(strike()).toEqual({ landed: true, lost: true }); expect(h.state).toBe('hurt');
+    }
+  });
   it('not taken: a press in the window is not a dash', () => {
     fresh(['beads']); const h = hero(); dash(); const c0 = h.cast;
     const t0 = game.time; until(0.35, t0); press('atk'); tick(STEP);

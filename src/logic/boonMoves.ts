@@ -20,10 +20,10 @@ export const boonMv = { blades: [] as RiposteLight[], shatter: 0, chain: 0, chai
 /** A new run: nothing under way; a new room (`keep`): 碎星's seconds go on (the cooldowns do too). */
 export function resetBoonMoves(keep = false): void { Object.assign(boonMv, { blades: [], shatter: keep ? boonMv.shatter : 0, chain: 0, chainCast: -1, beads: 0, beadsDue: false }); }
 
-/** 回锋: a 完美格挡 (logic/guard.ts guardPerfect; a block held past the window never) sends a long light ahead. */
+/** 回锋: a 完美格挡 (logic/guard.ts guardPerfect; a block held past the window never) sends a long light ahead, from `from` px in front. */
 export function boonPerfect(h: Hero): void {
   if (!boonOn('riposte')) return;
-  boonMv.blades.push({ x: h.x + h.face * 20, y: h.y, face: h.face, went: 0, hit: new Set() }); boonTally('riposte');
+  boonMv.blades.push({ x: h.x + h.face * B('riposte').from, y: h.y, face: h.face, went: 0, hit: new Set() }); boonTally('riposte');
 }
 /** 碎星: an interrupt landed (logic/combat.ts interrupt): the cooldowns run fast for `time` s (a new one starts it again). */
 export function boonBreak(): void { if (boonOn('shatter')) { boonMv.shatter = B('shatter').time; boonTally('shatter'); } }
@@ -68,7 +68,7 @@ export function boonMoveTick(dt: number): void {
     for (const l of boonMv.blades) {
       const x0 = l.x + l.face * l.went; l.went += Math.min(b.speed * dt, far - l.went);
       const x1 = l.x + l.face * l.went, lo = Math.min(x0, x1), hi = Math.max(x0, x1);
-      for (const m of W.ents) if (!m.dead && m.kind !== 'prop' && !l.hit.has(m) && m.x + m.w / 2 >= lo && m.x - m.w / 2 <= hi && Math.abs(m.y - l.y) <= b.depth * big) { l.hit.add(m); boonHit('riposte', m, spec(b), x1 - l.face); }
+      for (const m of W.ents) if (!m.dead && m.kind !== 'prop' && !l.hit.has(m) && m.x >= lo && m.x <= hi && Math.abs(m.y - l.y) <= b.depth * big) { l.hit.add(m); boonHit('riposte', m, spec(b), l.x - l.face * b.from); } // by the centre (as 追光), knocked away from the hero
       if (l.went >= far - 1e-6) burst(x1, l.y, 16, 10, WHITE, 90, 0.35, 2); // it breaks into points of light
     }
     boonMv.blades = boonMv.blades.filter((l) => l.went < far - 1e-6);

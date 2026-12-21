@@ -77,7 +77,7 @@ export const WellData = z.object({
     burst: Boon.extend({ r: num.positive(), mult: num.positive(), knock: num.min(0), stun: num.min(0) }),
     heavyLand: Boon.extend({ fall: num.positive(), r: num.positive(), mult: num.positive(), lift: num.min(0), stun: num.min(0), air: num.positive() }),
     // BACKLOG 153: 回锋, 碎星, 连冲 (its 霸体 / 无敌 windows like a move's: null none, a [start, end] pair), 连珠
-    riposte: Boon.extend({ range: num.positive(), speed: num.positive(), depth: num.positive(), mult: num.positive(), knock: num.min(0), stun: num.min(0) }),
+    riposte: Boon.extend({ range: num.positive(), speed: num.positive(), depth: num.positive(), from: num.min(0), mult: num.positive(), knock: num.min(0), stun: num.min(0) }),
     shatter: Boon.extend({ time: num.positive(), rate: num.positive() }),
     dashChain: Boon.extend({ within: num.positive(), times: int.min(1), mult: num.positive(), armor: span, inv: span }),
     beads: Boon.extend({ every: int.min(1), r: num.positive(), mult: num.positive(), lift: num.min(0), stun: num.min(0) }),
