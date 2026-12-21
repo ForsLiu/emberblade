@@ -13,29 +13,22 @@
 // Checks: 王者 ≤ 300 s per trip on average (falls included), 冒险 ≤ 240 s, falls ≤ 1.0 per trip on average. Recorded:
 // 史诗 and 神器 per trip, how often the 保底 gave the 史诗. Prints the table for reports/15-balance.md "M5（整章和刷图）".
 import { expect, it } from 'vitest';
-import fs from 'node:fs';
-import { BRANCH_IDS, clone, DEFAULT_DATA, type BranchId, type DiffId, type Equip } from '../../src/logic/data';
-import { W, save, newSave, hooks } from '../../src/logic/state';
+import { BRANCH_IDS, DEFAULT_DATA, type BranchId, type DiffId } from '../../src/logic/data';
+import { save, hooks } from '../../src/logic/state';
 import { setBranch } from '../../src/logic/branch';
-import { fixSave } from '../../src/logic/gear';
-import { botWear } from '../../src/logic/botGear';
 import { bot } from '../../src/logic/bot';
 import { fixSeed } from '../../src/logic/rng';
 import { inp } from '../../src/logic/input';
 import { play, type Row } from './playthrough';
+import { dress, OUT_NAME, OUTFITS, type Outfit } from './outfit';
 
 const TRIPS = Number(process.env.FARM_TRIPS || 20);
-const FIXTURE = JSON.parse(fs.readFileSync('tests/fixtures/ch2end.json', 'utf8')) as Record<string, unknown>;
-const EQ = DEFAULT_DATA.equipment as Equip[];
 const DUNGEONS = ['星阶', '观星台'].map((n) => DEFAULT_DATA.dungeons.findIndex((d) => d.name === n));
 const DIFFS: DiffId[] = ['adventure', 'king'];
 /** SPEC M5 验收·平衡: the mean seconds per trip, falls included. */
 const MAX_TIME: Partial<Record<DiffId, number>> = { adventure: 240, king: 300 };
 const MAX_FALLS = 1;
 /** BACKLOG 146 (SPEC M5.5 2.): the outfits, the falls allowed, the 挨打 floor and the 最低血线 check (a share of trips at or below a line). */
-type Outfit = 'full' | 'rare';
-const OUTFITS: Outfit[] = ['full', 'rare'];
-const OUT_NAME: Record<Outfit, string> = { full: '满装', rare: '稀有' };
 const FALLS: Record<Outfit, Partial<Record<DiffId, number>>> = { full: { adventure: MAX_FALLS, king: MAX_FALLS }, rare: { adventure: 0.5, king: 3 } };
 /** Q151: the floor of 挨打 per 难度, on the outfit that comes to farm it: per branch (both dungeons' trips) and the three branches' mean. */
 const HURT_MIN: Partial<Record<DiffId, { o: Outfit; each: number; mean: number }>> = { adventure: { o: 'rare', each: 0.3, mean: 0.4 }, king: { o: 'full', each: 0.25, mean: 0.45 } };
@@ -47,21 +40,6 @@ const sane = (o: Outfit, diff: DiffId): boolean => o === 'rare' && diff === 'kin
 const FX_MIN: Record<BranchId, Record<string, number | 'half'>> = { blood: { '血誓部（5 件）': 2.0, '狼牙（3 件）': 1.5 }, rune: {}, saint: { '剑术院（5 件）': 'half' } };
 const BR: Record<BranchId, string> = { blood: '血刃', rune: '灵阵师', saint: '剑圣' };
 const mean = (xs: number[]): number => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
-
-/** The 已通关 save as branch `b`; 满装: its own sets and 史诗 in the bag and dressed by the bots' rule. Returns what is worn. */
-function dress(b: BranchId, o: Outfit): string {
-  W.D = clone(DEFAULT_DATA);
-  for (const k of Object.keys(save)) delete (save as unknown as Record<string, unknown>)[k];
-  Object.assign(save, newSave(), clone(FIXTURE));
-  fixSave(); setBranch(b);
-  Object.assign(W.D.skills.guard!.bot!, DEFAULT_DATA.dojo.farm.guard); // BACKLOG 146: 格挡 like a person
-  if (o === 'rare') return '同档稀有';
-  const plus = save.bag[save.worn.weapon]?.lv ?? 0;
-  const own = EQ.map((q, i) => ((q.tier === 4 && q.branch === b) || (q.set && DEFAULT_DATA.sets[q.set]?.branch === b) ? i : -1)).filter((i) => i >= 0);
-  for (const id of own) save.bag.push({ id, lv: EQ[id].slot === 'weapon' ? plus : 0, fails: 0, new: false, lock: false });
-  botWear();
-  return Object.values(save.worn).filter((i) => i >= 0).map((i) => EQ[save.bag[i].id]).filter((q) => q.tier >= 3).map((q) => q.name).join('、');
-}
 
 interface Cell { b: BranchId; o: Outfit; d: number; diff: DiffId; rows: Row[] }
 

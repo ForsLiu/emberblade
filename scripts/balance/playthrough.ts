@@ -12,11 +12,14 @@
 // order (below an entry level: the highest dungeon that can be entered again, `grind2`); after the first clear of the
 // dungeon the 镜湖 follows (审判庭地牢) the player replays it up to the 镜湖's level (`lakeGrind`), takes the 镜湖
 // (格挡 and this branch's 觉醒技 learned, `awakened`) and plays that dungeon once more (`after`: compared with its first clear).
+// BACKLOG 157 (SPEC M5.5 9., `--rogue`): chapter 2 again from the same save, where each replay for a level (an entry level
+// or the 镜湖's) is one 巡井 instead (the walking bot down the well, taking 残光 by its likes); at each, the replay it stands
+// for is played on a copy of the save and thrown away (`cmp`: the EXP of the two compared).
 import { STEP } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA, SLOTS, type BranchId, type DiffId } from '../../src/logic/data';
 import { game, W, save, newSave } from '../../src/logic/state';
 import { inp } from '../../src/logic/input';
-import { nextWave, resetRun, tick } from '../../src/logic/flow';
+import { nextWave, resetRun, startWell, tick } from '../../src/logic/flow';
 import { bot, setBot } from '../../src/logic/bot';
 import { fixSeed } from '../../src/logic/rng';
 import { forgeOnce, matDefault, matEnough, weaponLv, wornEntry } from '../../src/logic/gear';
@@ -34,8 +37,14 @@ import { lakeData } from '../../src/logic/lake';
 import { newSkill } from '../../src/logic/learn';
 import { awakeKey, awakeStats, type AwakeStats } from '../../src/logic/awake';
 import type { BossMoveStats, ComboStats } from '../../src/logic/stats';
+import type { WellMode } from '../../src/logic/wellGen';
+import { TXT } from '../../src/logic/text';
 
 const MAX_TICKS = 60 * 900;
+/** Estimated chapter 2 (SPEC M4 验收·平衡): 落星镇 and the story, and the 镜湖, in minutes (BACKLOG 120). */
+export const TOWN_MIN = 8, LAKE_MIN = 3;
+/** A run down the well may take longer (BACKLOG 157: 巡井's five floors). */
+const WELL_TICKS = 60 * 1800;
 /** The 神器 grade's name, as `stats().drops` keys end in it ("Lv30 神器"). */
 const ARTIFACT_NAME = tierName(SET_PIECE);
 /** The dungeon after which the 训练场 opens (灰烬林: `train.after` is its boss); no 拜师 there yet (SPEC M3.6 5.). */
@@ -88,20 +97,24 @@ export interface Row {
   fx: Record<string, number>;
   /** BACKLOG 146: the lowest HP / max HP over every attempt (a fall: 0). */
   lowHp: number;
+  /** BACKLOG 157: EXP gained over every attempt (levels counted); a run down the well: the floor it ended on (0: a dungeon). */
+  exp: number; floor: number;
   lv0: number; /** For a first clear: the level before its entry-level replays and their dungeon seconds. */ pre: { lv: number; time: number }; ways: WayStats; direct: DirectStats; gearLv: number; gearTier: number; enh: number;
 }
 
-interface Attempt { ok: boolean; ticks: number; boss: number; fight: number; room: number; s: RunStats; awake: AwakeStats }
+interface Attempt { ok: boolean; ticks: number; boss: number; fight: number; room: number; s: RunStats; awake: AwakeStats; floor: number }
 
-function attempt(d: number, seed: number, diff: DiffId): Attempt {
+function attempt(d: number, seed: number, diff: DiffId, well?: WellMode): Attempt {
   // every run gets its own seed: with one fixed seed a retry would replay the fall exactly
-  fixSeed(seed); resetRun(); game.dungeon = d; game.diff = diff; nextWave(); setBot(true, process.env.BOT === 'fast' ? 'fast' : 'walk');
+  fixSeed(seed);
+  // BACKLOG 157: a run down the well from floor 1 (the well's floors from the same seed), only ever the walking bot
+  if (well) { startWell(well, seed); setBot(true, 'walk'); } else { resetRun(); game.dungeon = d; game.diff = diff; nextWave(); setBot(true, process.env.BOT === 'fast' ? 'fast' : 'walk'); }
   let i = 0, boss = 0, fight = 0;
-  const fighting = (): boolean => W.ents.some((e) => e.kind === 'boss' && !e.dead && e.hp > 0 && !e.end);
+  const fighting = (): boolean => W.ents.some((e) => e.kind === 'boss' && !e.dead && e.hp > 0 && !e.end), max = well ? WELL_TICKS : MAX_TICKS;
   // 观星台 (BACKLOG 119/120) has no result screen: the run is over once the 摘星杖 is taken and the chapter end begins (`staff: 'done'`)
-  for (; i < MAX_TICKS && game.mode === 'play' && game.staff !== 'done'; i++) { tick(STEP); if (game.room === W.D.dungeons[d].rooms.length - 1) { boss++; if (fighting()) fight++; } }
+  for (; i < max && game.mode === 'play' && game.staff !== 'done'; i++) { tick(STEP); if (!well && game.room === W.D.dungeons[d].rooms.length - 1) { boss++; if (fighting()) fight++; } }
   setBot(false, 'fast');
-  return { ok: game.mode === 'result' || game.staff === 'done', ticks: i, boss, fight, room: game.room, s: runStats(), awake: awakeStats() };
+  return { ok: game.mode === 'result' || game.staff === 'done', ticks: i, boss, fight, room: game.room, s: runStats(), awake: awakeStats(), floor: game.well?.d ?? 0 };
 }
 
 function addBranch(a: BranchStats, b: BranchStats): void {
@@ -125,18 +138,20 @@ function addAwake(a: AwakeStats, b: AwakeStats): void {
   }
 }
 
-/** BACKLOG 139 (farm): the 难度, and whether a fall re-dresses (off: the gear stays as given). */
-export interface PlayOpt { maxAttempts?: number; diff?: DiffId; regear?: boolean }
+/** BACKLOG 139 (farm): the 难度, and whether a fall re-dresses (off: the gear stays as given); BACKLOG 157: a run down the well instead (`d` only labels it). */
+export interface PlayOpt { maxAttempts?: number; diff?: DiffId; regear?: boolean; well?: WellMode }
+/** EXP the save holds, levels counted from Lv1 (BACKLOG 157: a run's EXP across a level up). */
+const expTotal = (): number => { let n = save.exp; for (let l = 1; l < save.lv; l++) n += need(l); return n; };
 /** Plays dungeon `d` until cleared (at most `maxAttempts` tries); `tag` keeps replay seeds apart from the first clear's. */
-export function play(seed: number, d: number, tag: number, { maxAttempts = 8, diff = 'normal', regear = true }: PlayOpt = {}): Row {
-  const gold0 = save.gold, lv0 = save.lv + save.exp / need(save.lv), fallRooms: number[] = [];
+export function play(seed: number, d: number, tag: number, { maxAttempts = 8, diff = 'normal', regear = true, well }: PlayOpt = {}): Row {
+  const gold0 = save.gold, exp0 = expTotal(), lv0 = save.lv + save.exp / need(save.lv), fallRooms: number[] = [];
   const ways: WayStats = { direct: 0, dot: 0, pct: 0, cost: 0, transfer: 0 }, direct: DirectStats = { hits: 0, crits: 0, sum: { mult: 0, atk: 0, main: 0, crit: 0, up: 0, def: 0 } };
   const moves: Row['moves'] = {}, branch: BranchStats = { rageT: 0, healed: 0, hpSpent: 0, circles: 0, detonated: 0, possess: { ice: 0, fire: 0, plague: 0 }, possessT: 0, freezes: 0, breaks: 0, weapons: { great: 0, tachi: 0, dual: 0, light: 0 }, swaps: 0, maxChain: 0, stored: 0, draws: { n: 0, avg: 0 }, drains: 0, frenzyT: 0, rageDmg: 0, linked: 0, summons: 0 };
   let attempts = 0, ticks = 0, dmg = 0, dealt = 0, lowHp = 1, last: Attempt | null = null;
   const combos: ComboStats = { n: 0, len: 0 }, awake = noAwake(), bossMoves: Row['bossMoves'] = {}, guard = { perfect: 0, held: 0 }, loot = { epics: 0, pity: 0, artifacts: 0 }, fx: Record<string, number> = {};
   while (!last?.ok && attempts < maxAttempts) {
     attempts++;
-    last = attempt(d, seed * 1000 + d * 100 + tag + attempts, diff); ticks += last.ticks; dmg += last.s.dmgTaken; lowHp = Math.min(lowHp, last.ok ? last.s.lowHp : 0); dealt += last.s.dmgDealt;
+    last = attempt(d, seed * 1000 + d * 100 + tag + attempts, diff, well); ticks += last.ticks; dmg += last.s.dmgTaken; lowHp = Math.min(lowHp, last.ok ? last.s.lowHp : 0); dealt += last.s.dmgDealt;
     for (const [k, m] of Object.entries(last.s.moves)) { const o = (moves[k] ??= { name: m.name, dmg: 0, uses: 0 }); o.dmg += m.dmg; o.uses += m.uses; }
     for (const [k, m] of Object.entries(last.s.bossMoves)) { const o = (bossMoves[k] ??= { starts: 0, hits: 0, interrupts: 0 }); o.starts += m.starts; o.hits += m.hits; o.interrupts += m.interrupts; }
     addBranch(branch, last.s.branch); combos.n += last.s.combos.n; combos.len += last.s.combos.len; addAwake(awake, last.awake); guard.perfect += last.s.guard.perfect; guard.held += last.s.guard.held;
@@ -151,9 +166,9 @@ export function play(seed: number, d: number, tag: number, { maxAttempts = 8, di
   const gear = SLOTS.map((sl) => { const b = save.bag[save.worn[sl]]; return b ? W.D.equipment[b.id].name + (sl === 'weapon' ? '+' + b.lv : '') : ''; }).filter(Boolean).join(' / ');
   const ok = !!last?.ok, worn = SLOTS.map((sl) => wornEntry(sl)).filter((b) => !!b).map((b) => W.D.equipment[b!.id]);
   const gearLv = worn.reduce((a, q) => a + q.lv, 0) / Math.max(1, worn.length), gearTier = worn.reduce((a, q) => a + q.tier, 0) / Math.max(1, worn.length);
-  return { seed, d, dungeon: W.D.dungeons[d].name, attempts, falls: fallRooms.length, fallRooms, time: ticks * STEP, clearTime: ok ? last!.ticks * STEP : NaN,
+  return { seed, d: well ? -1 : d, floor: last?.floor ?? 0, dungeon: well ? TXT.well.modes[well] : W.D.dungeons[d].name, attempts, falls: fallRooms.length, fallRooms, time: ticks * STEP, clearTime: ok ? last!.ticks * STEP : NaN,
     bossTime: ok ? last!.boss * STEP : NaN, fightTime: ok ? last!.fight * STEP : NaN, dmgTaken: dmg, interrupts: ok ? last!.s.bossInterrupts : 0, maxHp: W.hero!.maxHp, gold: save.gold - gold0, gear, ok,
-    lv: save.lv + save.exp / need(save.lv), lvReplays: 0, moves, dmgDealt: dealt, branch, combos, awake, bossMoves, guard, loot, fx, lowHp, lv0, pre: { lv: lv0, time: 0 }, ways, direct, gearLv, gearTier, enh: weaponLv() };
+    lv: save.lv + save.exp / need(save.lv), exp: expTotal() - exp0, lvReplays: 0, moves, dmgDealt: dealt, branch, combos, awake, bossMoves, guard, loot, fx, lowHp, lv0, pre: { lv: lv0, time: 0 }, ways, direct, gearLv, gearTier, enh: weaponLv() };
 }
 
 /** Most replays for one entry level before giving up (the sim reports it, the checks fail). */
@@ -165,29 +180,71 @@ export interface Playthrough {
   /** BACKLOG 117, with a branch: chapter 2's first clears and the replays for their entry levels; the replays of the dungeon
    * before the 镜湖 up to its level, the level at the 镜湖 (NaN: never), and that dungeon once more after it. */
   rows2: Row[]; grind2: Row[]; lakeGrind: Row[]; lakeLv: number; after: Row[];
+  /** BACKLOG 157: the save as chapter 2 starts (right after 拜师; '' when it never does); `--rogue`: each 巡井 and the replay it stood for (played on a copy). */
+  ch2Save: string; cmp: { well: Row; replay: Row; goal: number }[];
 }
+/** BACKLOG 157: `rogue` plays a 巡井 for each replay for a level in chapter 2; `snap(d)` is told after each chapter 2 first clear (the gear sorted). */
+export interface ThroughOpt { rogue?: boolean; snap?: (d: number) => void }
 const lvNow = (): number => save.lv + save.exp / need(save.lv);
+/** Puts the save back to `json` (a copy taken earlier). */
+export function loadSave(json: string): void {
+  for (const k of Object.keys(save)) delete (save as unknown as Record<string, unknown>)[k];
+  Object.assign(save, JSON.parse(json));
+}
+/**
+ * A replay for a level: dungeon `at` again, or (`rogue`, BACKLOG 157) one 巡井 — with the replay it stands for played on a
+ * copy of the save first and thrown away (`cmp`; `goal`: the dungeon whose entry level it is for, -1 the 镜湖's).
+ */
+function lvRun(seed: number, at: number, tag: number, out: Playthrough, rogue: boolean, goal: number): Row {
+  if (!rogue) return play(seed, at, tag);
+  const kept = JSON.stringify(save), replay = play(seed, at, tag);
+  loadSave(kept);
+  const well = play(seed, at, tag, { well: 'rogue', maxAttempts: 1 });
+  out.cmp.push({ well, replay, goal });
+  return well;
+}
 /** A first clear of `d`: below its entry level, the highest dungeon that can be entered first, until it is (BACKLOG 61). */
-function firstClear(seed: number, d: number, grind: Row[]): Row {
+function firstClear(seed: number, d: number, grind: Row[], out?: Playthrough, rogue = false): Row {
   let n = 0;
   const pre = { lv: lvNow(), time: 0 };
   while (save.lv < W.D.dungeons[d].lv && n < MAX_GRIND) {
     const at = W.D.dungeons.map((_, i) => i).filter(unlocked).pop() ?? 0;
-    n++; const g = play(seed, at, 20 + n); grind.push(g); pre.time += g.time; bestGear();
+    n++; const g = out ? lvRun(seed, at, 20 + n, out, rogue, d) : play(seed, at, 20 + n); grind.push(g); pre.time += g.time; bestGear();
   }
   const r = play(seed, d, 0); r.lvReplays = n; r.pre = pre;
   return r;
+}
+/** A playthrough's rows before any run. */
+export const noThrough = (): Playthrough => ({ rows: [], replays: [], grind: [], pickGrind: [], pickLv: NaN, rows2: [], grind2: [], lakeGrind: [], lakeLv: NaN, after: [], ch2Save: '', cmp: [] });
+/**
+ * Chapter 2 (BACKLOG 117) from the save as it is (right after 拜师, branch set), into `out`: each first clear (below its entry
+ * level the highest dungeon again first, or a 巡井 with `rogue`), the 镜湖 after 审判庭地牢 and that dungeon once more.
+ */
+export function chapter2(seed: number, out: Playthrough, { rogue = false, snap }: ThroughOpt = {}): void {
+  // 第一章结尾 (gate.ts): 第二章 opens
+  if (save.cleared > lastCh1()) save.finished = true;
+  for (const d of CH2) {
+    const r = firstClear(seed, d, out.grind2, out, rogue); out.rows2.push(r);
+    if (!r.ok) break;
+    bestGear(); snap?.(d);
+    if (d !== LAKE_AFTER) continue;
+    let k = 0;
+    while (save.lv < lakeData().lv && k < MAX_GRIND) { k++; out.lakeGrind.push(lvRun(seed, d, 60 + k, out, rogue, -1)); bestGear(); }
+    if (save.lv < lakeData().lv) break;
+    // the 镜湖 (lake.ts): 格挡 and this branch's 觉醒技 learned, `awakened`
+    out.lakeLv = lvNow(); newSkill('guard', 'lake'); const ak = awakeKey(); if (ak) newSkill(ak, 'lake'); save.flags.awakened = true;
+    out.after.push(play(seed, d, 70)); bestGear();
+  }
 }
 /**
  * The first clears (`rows`), the replays for entry levels (`grind`, in order) and, with a branch, the replays of
  * 黄铜大厅 up to the 拜师 level (`pickGrind`) and of 发条矿场 and 黄铜大厅 after 拜师 (`replays`); then chapter 2 (BACKLOG 117).
  */
-export function playthrough(seed: number, branch: BranchId | null = null): Playthrough {
+export function playthrough(seed: number, branch: BranchId | null = null, opt: ThroughOpt = {}): Playthrough {
   W.D = clone(DEFAULT_DATA); Object.assign(save, newSave());
   for (const k in inp.held) inp.held[k] = false;
   bot.guard = false; setBranch(null);
-  const rows: Row[] = [], replays: Row[] = [], grind: Row[] = [], pickGrind: Row[] = [];
-  const out: Playthrough = { rows, replays, grind, pickGrind, pickLv: NaN, rows2: [], grind2: [], lakeGrind: [], lakeLv: NaN, after: [] };
+  const out = noThrough(), { rows, replays, grind, pickGrind } = out;
   let ok = true;
   for (const d of CH1) {
     const r = firstClear(seed, d, grind); rows.push(r);
@@ -205,23 +262,24 @@ export function playthrough(seed: number, branch: BranchId | null = null): Playt
     // their experience, drops and levels do not carry over; chapter 2 starts right after 拜师, like `tests/fixtures/ch1end.json`
     const kept = JSON.stringify(save);
     for (const d of REPLAY) { replays.push(play(seed, d, 50)); bestGear(); }
-    for (const k of Object.keys(save)) delete (save as unknown as Record<string, unknown>)[k];
-    Object.assign(save, JSON.parse(kept));
-    // 第一章结尾 (gate.ts): 第二章 opens
-    if (save.cleared > lastCh1()) save.finished = true;
-    for (const d of CH2) {
-      const r = firstClear(seed, d, out.grind2); out.rows2.push(r);
-      if (!r.ok) break;
-      bestGear();
-      if (d !== LAKE_AFTER) continue;
-      let k = 0;
-      while (save.lv < lakeData().lv && k < MAX_GRIND) { k++; out.lakeGrind.push(play(seed, d, 60 + k)); bestGear(); }
-      if (save.lv < lakeData().lv) break;
-      // the 镜湖 (lake.ts): 格挡 and this branch's 觉醒技 learned, `awakened`
-      out.lakeLv = lvNow(); newSkill('guard', 'lake'); const ak = awakeKey(); if (ak) newSkill(ak, 'lake'); save.flags.awakened = true;
-      out.after.push(play(seed, d, 70)); bestGear();
-    }
+    loadSave(kept); out.ch2Save = kept;
+    chapter2(seed, out, opt);
   }
+  bot.guard = true; fixSeed(null); setBranch(null);
+  return out;
+}
+/**
+ * BACKLOG 157 (`--rogue`): chapter 2 once more from the save `p` started it with, each replay for a level a 巡井 instead.
+ * Returns the rows (the first clears, the 巡井, and the replays they stood for in `cmp`).
+ */
+export function rogueChapter2(seed: number, p: Playthrough, branch: BranchId): Playthrough {
+  const out = noThrough();
+  if (!p.ch2Save) return out;
+  W.D = clone(DEFAULT_DATA); loadSave(p.ch2Save);
+  for (const k in inp.held) inp.held[k] = false;
+  bot.guard = false; setBranch(branch);
+  out.pickLv = p.pickLv; out.ch2Save = p.ch2Save;
+  chapter2(seed, out, { rogue: true });
   bot.guard = true; fixSeed(null); setBranch(null);
   return out;
 }

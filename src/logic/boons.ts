@@ -18,7 +18,7 @@ import type { WellRun } from './well';
 export type BoonSpec = (typeof W.D.well.boons)[string];
 /** The 修炼场's ticked 残光 (a run's own are `WellRun.boons`); `tally` per boon this run: times it went off and damage. */
 export const boons = { dojo: [] as string[], tally: {} as Record<string, { n: number; dmg: number }> };
-/** Shards take hits (the auto-fighter's never: BACKLOG 157 teaches the bot to pick one; logic/bot.ts setBot). */
+/** Shards take hits (the fast auto-fighter's never; the walking bot picks one, BACKLOG 157: logic/bot.ts setBot, logic/wellBot.ts). */
 export const shardRules = { take: true };
 
 /** The 残光 working now (in a run down the well, or the 修炼场's). */

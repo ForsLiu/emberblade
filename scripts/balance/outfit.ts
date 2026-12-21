@@ -1,0 +1,30 @@
+// BACKLOG 146 / 157: the Lv40 outfits the farm and the well sims dress the 已通关 save (tests/fixtures/ch2end.json: Lv40,
+// the Lv40 rares worn, weapon +8) in: 稀有 as it is, 满装 with the branch's own two sets (防具 5 + 首饰 3) and both of its
+// own 史诗 (at the fixture weapon's +), dressed by the bots' rule (logic/botGear). Both 格挡 like a person (`dojo.json` `farm.guard`).
+import fs from 'node:fs';
+import { clone, DEFAULT_DATA, type BranchId, type Equip } from '../../src/logic/data';
+import { W, save, newSave } from '../../src/logic/state';
+import { setBranch } from '../../src/logic/branch';
+import { fixSave } from '../../src/logic/gear';
+import { botWear } from '../../src/logic/botGear';
+
+const FIXTURE = JSON.parse(fs.readFileSync('tests/fixtures/ch2end.json', 'utf8')) as Record<string, unknown>;
+const EQ = DEFAULT_DATA.equipment as Equip[];
+export type Outfit = 'full' | 'rare';
+export const OUTFITS: Outfit[] = ['full', 'rare'];
+export const OUT_NAME: Record<Outfit, string> = { full: '满装', rare: '稀有' };
+
+/** The 已通关 save as branch `b`; 满装: its own sets and 史诗 in the bag and dressed by the bots' rule. Returns what is worn. */
+export function dress(b: BranchId, o: Outfit): string {
+  W.D = clone(DEFAULT_DATA);
+  for (const k of Object.keys(save)) delete (save as unknown as Record<string, unknown>)[k];
+  Object.assign(save, newSave(), clone(FIXTURE));
+  fixSave(); setBranch(b);
+  Object.assign(W.D.skills.guard!.bot!, DEFAULT_DATA.dojo.farm.guard); // BACKLOG 146: 格挡 like a person
+  if (o === 'rare') return '同档稀有';
+  const plus = save.bag[save.worn.weapon]?.lv ?? 0;
+  const own = EQ.map((q, i) => ((q.tier === 4 && q.branch === b) || (q.set && DEFAULT_DATA.sets[q.set]?.branch === b) ? i : -1)).filter((i) => i >= 0);
+  for (const id of own) save.bag.push({ id, lv: EQ[id].slot === 'weapon' ? plus : 0, fails: 0, new: false, lock: false });
+  botWear();
+  return Object.values(save.worn).filter((i) => i >= 0).map((i) => EQ[save.bag[i].id]).filter((q) => q.tier >= 3).map((q) => q.name).join('、');
+}

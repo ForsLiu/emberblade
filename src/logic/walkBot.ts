@@ -11,7 +11,7 @@ import { inp, press, type Action } from './input';
 import { random } from './rng';
 import { breakable } from './combat';
 import { bossMove, bossWarning, windLeft } from './boss';
-import { bossOf } from './rooms';
+import { bossOf, lastRoom } from './rooms';
 import { skillSpec } from './branch';
 import { blastZone, chargeLane, inEllipse, type Ellipse, type Lane } from './zones';
 import { staffOnFloor, staffSpeaking } from './staff';
@@ -22,6 +22,7 @@ import { branchPick, drainNear, rangedPick, randomSkills } from './branchBot';
 import { stompPick } from './setMoves';
 import { backPick } from './draw';
 import { guardBot, guardWaits, resetGuardBot } from './guardBot';
+import { resetWellBot, wellBotStep } from './wellBot';
 
 export const walkCfg = {
   /** Chance to try an interrupt (挑天斩, 坠星斩 or the third chain hit) when a breakable wind-up starts with the hero in reach. */
@@ -54,7 +55,7 @@ const FREE = ['idle', 'walk', 'run'];
 const REACH = 46, DEPTH = 12;
 /** Per-run memory: the wind-up already decided on, greed until the boss acts again, current keep distance and row. */
 const mem = { wind: null as Mon | null, windSt: 0, tryBreak: false, greedy: false, lastBossState: '', keep: 160, row: 222, keepT: 0 };
-export function resetWalkBot(): void { resetGuardBot(); Object.assign(mem, { wind: null, windSt: 0, tryBreak: false, greedy: false, lastBossState: '', keep: 160, row: 222, keepT: 0 }); }
+export function resetWalkBot(): void { resetGuardBot(); resetWellBot(); Object.assign(mem, { wind: null, windSt: 0, tryBreak: false, greedy: false, lastBossState: '', keep: 160, row: 222, keepT: 0 }); }
 
 const sign = (v: number): number => (v > 0 ? 1 : v < 0 ? -1 : 0);
 function steer(dx: number, dy: number, run = false): void {
@@ -241,6 +242,8 @@ export function walkStep(h: Hero, story = true): void {
   if (guardBot(h)) return; // 格挡 a close attack about to land (BACKLOG 112)
   const alive = W.ents.filter((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind));
   if (!alive.length) {
+    // 百星井 (BACKLOG 157): the floor's last room cleared — a 残光, the 旧矿灯's chest, then the lamp or the 井口
+    if (game.well && game.cleared && lastRoom()) { wellBotStep(game.well, h, { steer, attack, press }); return; }
     const st = story ? greyStatues()[0] : undefined;
     if (st) { attack(h, st); return; }
     // someone just lit is still speaking (the king's two lines, BACKLOG 111): listen before walking on
