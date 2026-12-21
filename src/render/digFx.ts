@@ -60,6 +60,7 @@ export function drawDigFog(cam: number): void {
   const r = game.well; if (!digging(r)) return;
   const at = engulfAt(r), F = W.D.well.dig.fog;
   if (at !== null && at >= F.engulf) { drawMouth(cam, at - F.engulf); return; }
+  if (at === null && r.end === 'fog') { drawMouth(cam, F.reform); return; } // behind the 夜雾 panel and the result: still at the 井口
   const top = fogTop(); if (top >= VH - 0.5) return;
   const t = game.atime, h = VH - top;
   // grey what is inside it, then the ink of the fog (see-through: the fight in it still shows)
@@ -75,7 +76,7 @@ export function drawDigFog(cam: number): void {
   g.globalAlpha = 0.85;
   for (let x = 0; x < VW; x += 2) px(x, Math.round(top + Math.sin(x * 0.06 + t * 1.4) * 2), 2, 1, CYAN);
   g.globalAlpha = 1;
-  if (at !== null) drawPull(cam, at);
+  if (at !== null) { g.fillStyle = `rgba(11,13,24,${(0.45 * Math.min(1, at / (F.engulf * 0.5))).toFixed(3)})`; g.fillRect(0, Math.max(0, top), VW, VH); drawPull(cam, at); } // engulfed: the fog thickens over everything
 }
 
 /** The engulfing show's first part (fog over the screen): the rope round the waist, the pull, the bag sinking with bubbles. */
@@ -116,7 +117,7 @@ function drawMouth(cam: number, t: number): void {
   // the cage hanging on its rope above the landing spot, the hero dropping out of it
   const cageY = fy - 86; px(cxp - 1, 0, 2, cageY, ROPE); px(cxp - 13, cageY, 26, 24, BRASS); px(cxp - 11, cageY + 2, 22, 20, '#1a1422'); for (let i = 0; i < 4; i++) px(cxp - 9 + i * 6, cageY + 2, 2, 20, IRON_L);
   const drop = 0.25, k = Math.min(1, t / drop), y = Math.round(cageY + 22 + (fy - cageY - 22) * k * k);
-  const pose = { ...(h as Hero), state: t < drop ? 'air' : 'getup', vz: -200, face: 1 } as Hero;
+  const pose = { ...(h as Hero), state: t < drop ? 'air' : 'charge', vz: -200, face: 1 } as Hero;
   drawHero(pose, cxp, y);
   if (t >= drop && t < drop + 0.25) for (let i = 0; i < 6; i++) { g.globalAlpha = 0.5 * (1 - (t - drop) / 0.25); ell(cxp - 10 + i * 4, fy - 1, 2, 1, '#6a6a7a'); } // a puff of dust as the knee lands
   g.globalAlpha = 1;

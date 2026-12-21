@@ -260,7 +260,7 @@ function gameOver(): void { if (game.mode !== 'play') return; game.mode = 'over'
 function engulfStart(r: NonNullable<typeof game.well>): void {
   wellEnded(r, 'fog'); writeSave();
   const h = W.hero!; Object.assign(h, { state: 'hurt', move: null, mkey: null, vx: 0, vy: 0, vz: 0, stun: 0 });
-  W.projs = []; game.msgs.length = 0; inp.buf = null;
+  W.projs = []; W.nums = []; game.msgs.length = 0; game.banner = null; inp.buf = null;
 }
 /** The show: the fog over the screen and the rope pulling the hero up out of it, then dropped at the 井口's lamp; then the panel. */
 function engulfStep(r: NonNullable<typeof game.well>, dt: number): void {
