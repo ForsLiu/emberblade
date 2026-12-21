@@ -1,6 +1,7 @@
 // BACKLOG 19: every monster attack lives in data/monsters.json with its category; wind-ups meet the docs/PILLARS.md
 // minimum table; the ground warnings (logic/zones.ts, drawn by render/warnings.ts) are exactly where the attacks hit.
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { wellLevel, WELL_MODES } from '../../src/logic/wellGen';
 import fs from 'node:fs';
 import { G, STEP } from '../../src/logic/consts';
 import { ATTACK_KINDS, DIFF_IDS, clone, DEFAULT_DATA, type AttackData, type AttackKind, type BossAttack, type BossData, type GameData } from '../../src/logic/data';
@@ -184,23 +185,39 @@ describe('wind-up timing in play', () => {
 describe('wind-ups on every difficulty (BACKLOG 127, SPEC M5 2.: 前摇一律不变)', () => {
   it('stomp, charge and swing (rage too), small monsters slowed to the most layers: the same wind-up on 普通, 冒险 and 王者, above the PILLARS minimum', () => {
     const A = SHARED(), S = DEFAULT_DATA.status.slow, layers = S.freezeAt - 1;
-    for (const d of DIFF_IDS) {
+    // 百星井 (BACKLOG 147, SPEC M5.5 3.): the well's deepest floor (探底 floor 200: the most HP and attack, 王者's gap) runs
+    // the same checks as a fourth difficulty — its numbers put on 王者 for that pass
+    const deep = wellLevel('abyss', 200, 50, DEFAULT_DATA), king0 = { ...W.D.difficulty.king };
+    const realHp: Record<string, number> = {}; // a real boss (the M1 fixture has no level, so no multiplier touches it)
+    expect(deep.diff).toBe('king'); expect(deep.hp).toBeGreaterThan(king0.hp * 10);
+    try { for (const pass of [...DIFF_IDS, 'well'] as const) {
+      const d = pass === 'well' ? 'king' : pass;
+      W.D.difficulty.king = pass === 'well' ? { ...king0, hp: deep.hp, atk: deep.atk, cd: deep.cd } : { ...king0 };
+      resetRun(); game.diff = d; realHp[pass] = makeMon('boss', 100, 222, 'selene').maxHp;
       for (const [mv, a] of [['stomp', A.stomp], ['charge', A.charge], ['swing', A.swing]] as const) for (const rage of [false, true]) {
         resetRun(); game.wave = 99; game.diff = d;
         const h = W.hero!; h.x = 470; h.y = 222;
         const b = boss(520, 222); b.phase = rage ? 2 : 1; if (rage) b.hp = 1000; start(b, mv);
         const t = run(3, () => b.state !== 'wind'), wind = rage ? a.rageWind ?? a.wind : a.wind;
-        expect(t, `${d} ${mv} rage=${rage}`).toBeGreaterThanOrEqual(wind - STEP / 2);
-        expect(t, `${d} ${mv} rage=${rage}`).toBeLessThan(wind + 0.1);
+        expect(t, `${pass} ${mv} rage=${rage}`).toBeGreaterThanOrEqual(wind - STEP / 2);
+        expect(t, `${pass} ${mv} rage=${rage}`).toBeLessThan(wind + 0.1);
       }
       // what the slowed check above reads is the data, and no difficulty changes it
       for (const [n, a] of hurting()) for (const wind of [a.wind, a.rageWind ?? a.wind]) {
         const tier = n.startsWith('dojo.') ? n.slice(5) : Object.hasOwn(DEFAULT_DATA.bosses, n.split('.')[0]) ? 'boss' : DEFAULT_DATA.monsters[n.split('.')[0] as 'golem'].elite ? 'elite' : 'mob';
         const k = Math.max(S.minClock, 1 - layers * S.amt * (tier === 'mob' ? 1 : (tier === 'boss' ? S.boss : S.elite) ?? 1));
         const need = a.kind === 'projectile' ? MIN.projectile : MIN[a.kind] - (a.delay ?? 0);
-        expect(wind / k, `${d} ${n}`).toBeGreaterThanOrEqual(need);
+        expect(wind / k, `${pass} ${n}`).toBeGreaterThanOrEqual(need);
       }
       expect(W.D.monsters).toEqual(withM1().monsters); expect(W.D.bosses).toEqual(withM1().bosses);
+    }
+    } finally { W.D.difficulty.king = king0; }
+    expect(realHp.well, 'the deepest floor\'s numbers were on').toBeGreaterThan(realHp.king * 10);
+    // every floor down to the deepest plays one of the three difficulties' gaps between moves (HP and attack grow, nothing else)
+    for (const mode of WELL_MODES) for (let dd = 1; dd <= 200; dd++) {
+      const L = wellLevel(mode, dd, 50, DEFAULT_DATA);
+      expect(DIFF_IDS, `${mode} ${dd}`).toContain(L.diff); expect(L.cd).toBe(DEFAULT_DATA.difficulty[L.diff].cd);
+      expect(L.hp).toBeLessThanOrEqual(deep.hp); expect(L.atk).toBeLessThanOrEqual(deep.atk);
     }
   });
 });

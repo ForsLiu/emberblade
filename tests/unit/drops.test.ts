@@ -167,7 +167,9 @@ describe('drops by item level and grade (SPEC M3.5 9.)', () => {
 
   it('the weights are SPEC M5 4.\'s (M3.5 9.\'s table plus 神器 for 普通): a normal monster 12%, an elite 60%, a boss always two', () => {
     // M5 changed the table (SPEC M5 数据改动 drops.json): one per difficulty, 神器 in every one, 王者's boss drops three
-    expect(DEFAULT_DATA.drops.equip).toEqual({
+    // M5.5 (SPEC M5.5 数据改动 drops.json) adds the 百星井 tables `dig` and `digDeep` next to these three; checked in well147.test
+    const { normal, adventure, king } = DEFAULT_DATA.drops.equip;
+    expect({ normal, adventure, king }).toEqual({
       normal: { mob: { chance: 0.12, grades: [70, 27, 3, 0, 0] }, elite: { chance: 0.6, grades: [30, 50, 15, 5, 0] }, boss: { count: 2, grades: [0, 45, 35, 17, 3] } },
       adventure: { mob: { chance: 0.15, grades: [55, 35, 9, 1, 0] }, elite: { chance: 0.7, grades: [15, 45, 30, 9, 1] }, boss: { count: 2, grades: [0, 30, 40, 25, 5] } },
       king: { mob: { chance: 0.18, grades: [40, 40, 17, 3, 0] }, elite: { chance: 0.8, grades: [5, 35, 40, 18, 2] }, boss: { count: 3, grades: [0, 15, 40, 39, 6] } } });

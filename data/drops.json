@@ -2,4 +2,6 @@
   "equip": {
     "normal":    { "mob": { "chance": 0.12, "grades": [70, 27, 3, 0, 0] }, "elite": { "chance": 0.6, "grades": [30, 50, 15, 5, 0] }, "boss": { "count": 2, "grades": [0, 45, 35, 17, 3] } },
     "adventure": { "mob": { "chance": 0.15, "grades": [55, 35, 9, 1, 0] }, "elite": { "chance": 0.7, "grades": [15, 45, 30, 9, 1] }, "boss": { "count": 2, "grades": [0, 30, 40, 25, 5] } },
-    "king":      { "mob": { "chance": 0.18, "grades": [40, 40, 17, 3, 0] }, "elite": { "chance": 0.8, "grades": [5, 35, 40, 18, 2] }, "boss": { "count": 3, "grades": [0, 15, 40, 39, 6] } } } }
+    "king":      { "mob": { "chance": 0.18, "grades": [40, 40, 17, 3, 0] }, "elite": { "chance": 0.8, "grades": [5, 35, 40, 18, 2] }, "boss": { "count": 3, "grades": [0, 15, 40, 39, 6] } },
+    "dig":       { "mob": { "chance": 0.2,  "grades": [30, 40, 22, 6, 2] }, "elite": { "chance": 0.85, "grades": [0, 25, 40, 28, 7] },  "boss": { "count": 3, "grades": [0, 5, 35, 45, 15] } },
+    "digDeep":   { "mob": { "chance": 0.22, "grades": [25, 40, 25, 7, 3] }, "elite": { "chance": 0.9,  "grades": [0, 15, 40, 33, 12] }, "boss": { "count": 3, "grades": [0, 0, 30, 45, 25] } } } }

@@ -1,0 +1,75 @@
+// data/well.json (SPEC M5.5 3., 百星井每层的数): how 百星井's floors are put together — rooms and waves per floor, when
+// another dungeon's look bleeds in, the 混怪 chance per depth — and the three ways down: 巡井 (`rogue`, five floors that
+// follow the hero's level), 捞星 and 探底 (`deep` the levels and multipliers they share, `dig` and `abyss` their own),
+// the bots' plans and the 残光 (`boons`, BACKLOG 152 on). Cross-checks against the rest of the data are in `wellChecks`.
+import { z } from 'zod';
+import { num, prob } from './schemaBase';
+
+const int = z.number().int();
+const pos = int.min(1);
+/** A step table: from floor `[0]` on, `[1]` (the first step starts at floor 1, floors rise). */
+const steps = <T extends z.ZodTypeAny>(v: T) => z.array(z.tuple([pos, v])).min(1)
+  .refine((a) => a[0][0] === 1 && a.every((s, i) => !i || s[0] > a[i - 1][0]), '要从第 1 层起，层数一级比一级大');
+const Mats = z.array(z.object({ from: pos, grade: int.min(0).max(4), n: pos }).strict());
+const Boon = z.object({ name: z.string().min(1), on: z.string().min(1), glyph: z.string().min(1), branch: z.string().optional(), need: z.string().optional() }).catchall(z.unknown());
+
+export const WellData = z.object({
+  rooms: pos, waves: pos, bleed: pos, pity: pos,
+  mix: z.object({ from: pos, per: prob, max: prob }).strict(),
+  /** The elite room: `n` elites (`more` from 捞星's and 探底's floor `deep.eliteMore`), and between `mobs[0]` and `mobs[1]` small monsters. */
+  elite: z.object({ n: pos, more: pos, mobs: z.tuple([int.min(0), int.min(0)]).refine(([a, b]) => a <= b, '前一个不能比后一个大') }).strict(),
+  rogue: z.object({
+    need: z.literal('branch'), floors: pos,
+    lv: z.array(int.min(0)), diff: z.array(z.string()), drops: z.array(z.string()),
+    boss: z.array(pos), boonAfter: z.array(pos), offer: pos, exp: num.positive(),
+  }).strict().superRefine((r, ctx) => {
+    for (const k of ['lv', 'diff', 'drops'] as const) if (r[k].length !== r.floors) ctx.addIssue({ code: 'custom', path: [k], message: `要写 ${r.floors} 层（floors）` });
+    r.boss.forEach((d, i) => { if (d > r.floors) ctx.addIssue({ code: 'custom', path: ['boss', i], message: `超出了 ${r.floors} 层` }); });
+  }),
+  deep: z.object({
+    need: z.literal('beat'),
+    lv: z.object({ base: int.min(1), per: int.min(0), max: int.min(1) }).strict(),
+    diff: steps(z.string()), grow: z.object({ from: pos, hp: num.min(0), atk: num.min(0) }).strict(),
+    tiers: steps(int.min(1)), bossEvery: pos, eliteMore: pos, exp: num.positive(),
+  }).strict(),
+  dig: z.object({
+    drops: steps(z.string()), tierUp: prob,
+    fog: z.object({ start: num.positive(), per: num.min(0), min: num.positive(), warn: num.min(0), engulf: num.min(0), reform: num.min(0) }).strict(),
+    lamp: num.min(0), mats: z.object({ elite: Mats, boss: Mats }).strict(),
+  }).strict(),
+  abyss: z.object({
+    drops: steps(z.string()), start: pos,
+    chest: z.object({ every: pos, hits: pos, grade: int.min(0).max(4), bigEvery: pos, bigGrade: int.min(0).max(4), mats: z.object({ grade: int.min(0).max(4), n: pos }).strict() }).strict(),
+  }).strict(),
+  bot: z.object({
+    dig: z.object({ maxFloor: pos, leaveHp: prob, leaveFog: prob }).strict(),
+    abyss: z.object({ maxFloor: pos }).strict(),
+    boons: z.record(z.string(), z.array(z.string())),
+  }).strict(),
+  boons: z.record(z.string(), Boon),
+}).strict();
+export type WellData = z.infer<typeof WellData>;
+
+/** What `wellChecks` reads from the rest of the data. */
+interface Others { difficulty: Record<string, unknown>; drops: { equip: Record<string, unknown> }; skills: Record<string, unknown>; branches: Record<string, unknown>; well: WellData }
+
+/** Names in well.json that must exist elsewhere: difficulties, drop tables, skills (`need`), branches, the bots' 残光. */
+export function wellChecks(d: Others, ctx: z.RefinementCtx): void {
+  const W = d.well, bad = (path: (string | number)[], message: string): void => ctx.addIssue({ code: 'custom', path: ['well', ...path], message });
+  const diffs = Object.keys(d.difficulty), tables = Object.keys(d.drops.equip);
+  const isDiff = (v: string, path: (string | number)[]): void => { if (!diffs.includes(v)) bad(path, `里的难度 ${JSON.stringify(v)} 不存在（看 difficulty：${diffs.join('、')}）`); };
+  const isTable = (v: string, path: (string | number)[]): void => { if (!tables.includes(v)) bad(path, `里的品级表 ${JSON.stringify(v)} 不存在（看 drops.equip：${tables.join('、')}）`); };
+  W.rogue.diff.forEach((v, i) => isDiff(v, ['rogue', 'diff', i]));
+  W.rogue.drops.forEach((v, i) => isTable(v, ['rogue', 'drops', i]));
+  W.deep.diff.forEach(([, v], i) => isDiff(v, ['deep', 'diff', i, 1]));
+  W.dig.drops.forEach(([, v], i) => isTable(v, ['dig', 'drops', i, 1]));
+  W.abyss.drops.forEach(([, v], i) => isTable(v, ['abyss', 'drops', i, 1]));
+  for (const [k, b] of Object.entries(W.boons)) {
+    if (b.need !== undefined && !Object.hasOwn(d.skills, b.need)) bad(['boons', k, 'need'], `里的技能 ${JSON.stringify(b.need)} 不存在（看 skills）`);
+    if (b.branch !== undefined && !Object.hasOwn(d.branches, b.branch)) bad(['boons', k, 'branch'], `里的分支 ${JSON.stringify(b.branch)} 不存在（看 branches）`);
+  }
+  for (const [br, list] of Object.entries(W.bot.boons)) {
+    if (!Object.hasOwn(d.branches, br)) bad(['bot', 'boons', br], '不是 branches 里的分支');
+    list.forEach((k, i) => { if (!Object.hasOwn(W.boons, k)) bad(['bot', 'boons', br, i], `里的残光 ${JSON.stringify(k)} 不在 boons 里`); });
+  }
+}
