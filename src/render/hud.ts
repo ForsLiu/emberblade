@@ -151,7 +151,7 @@ function skillCell(hero: Hero, i: number, k: SkillKey | null, x: number, y: numb
   const aw = awakeCell(k), unl = !!aw && !aw.dim;
   const mp = mpCost(k), low = !lvPass(k), lack = !unl && (low || hero.mp < mp || !castable(k)), cd = aw ? 0 : hero.cds[k] || 0; // 血星 (BACKLOG 114): paid in HP in its state
   hudInfo.keyRects[k] = { x: view.left + x * view.css, y: view.topPx + y * view.css, w: w * view.css, h: CELL * view.css }; // the skill info's hover (BACKLOG 77)
-  frame(x, y, w, aw ? aw.col : low ? '#3a3344' : boonMv.shatter > 0 ? '#e8c872' : lack ? '#7a3030' : '#8a7444'); // 碎星 (BACKLOG 153): the frames light starlight gold for its seconds
+  frame(x, y, w, aw ? aw.col : low ? '#3a3344' : lack ? '#7a3030' : boonMv.shatter > 0 ? '#e8c872' : '#8a7444'); // 碎星 (BACKLOG 153): the frames light starlight gold for its seconds
   T(label, x + 1.5, y + 3.5, 3.8, low ? '#8f8296' : '#ffb347', 'left', 900);
   T(barName(k), x + w / 2, y + 10, 5.5, lack ? '#8f8296' : '#efe6d8', 'center', 800);
   if (low) { T(fill(TXT.level.lv, { 等级: skillLv(k) }), x + w - 1.5, y + 17, 3.8, '#8f8296', 'right', 800); hudInfo.lvKeys.push(k); return; }
