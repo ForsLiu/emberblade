@@ -5,7 +5,7 @@
 // 井口's cage comes down (not on 巡井's last floor); walking into the 井口 sinks the cage (the screen dark, ≤ 0.6 s) to the
 // next floor; standing in the lamp's light `dig.lamp` seconds goes home through the result panel.
 // The run's end, its result lines, the well's 史诗保底 and the per-floor stats are logic/wellEnd.ts (BACKLOG 149).
-// 残光 (BACKLOG 152) are logic/boons.ts; 捞星's bag and 夜雾 (BACKLOG 155) logic/dig.ts. Not yet: 探底's chest and start floors (156).
+// 残光 (BACKLOG 152) are logic/boons.ts; 捞星's bag and 夜雾 (BACKLOG 155) logic/dig.ts; 探底's chest and start floors (156) logic/abyss.ts.
 import { game, W, save as liveSave, type Save } from './state';
 import { wellFloor, wellPool, wellRng, wellDrops, WELL_MODES, type WellFloor, type WellMode, type WellRoom } from './wellGen';
 import { fill, TXT } from './text';
@@ -15,6 +15,12 @@ import { floorLog, newLog, type WellEndHow } from './wellEnd';
 import { wellLook } from './wellLook';
 import { clearBoonTally, nearShard, shards } from './boons';
 import { bagSize, digging, fogFor } from './dig';
+import { chestNow } from './abyss';
+
+/** `state().well.chest`: the 旧矿灯's chest in the room (where, knocks so far, idle or open), else null. */
+function chestState(): { x: number; y: number; hits: number; state: string; got: number | null } | null {
+  const e = chestNow(), r = game.well; return e ? { x: e.x, y: e.y, hits: e.prop!.hits, state: e.state, got: r?.chests.find((c) => c.d === r.d)?.id ?? null } : null;
+}
 
 /** The save's 百星井 record (SPEC M5.5 4.): runs started, the deepest 探底 floor reached, the deepest floor 捞星 got out of. */
 export interface WellSave { runs: number; best: number; dig: number }
@@ -37,6 +43,8 @@ export interface WellRun {
    * this floor, the seconds left of the engulfing show, and what became of the bag (home with `bagOut` things, or lost).
    */
   bag: number[]; mats: number[]; fog: number; engulf: number; bagGone: 'home' | 'lost' | null; bagOut: number;
+  /** BACKLOG 156 (logic/abyss.ts, 探底): the 旧矿灯 chests opened this run (each floor's once) and the piece each gave (-1: none). */
+  chests: { d: number; id: number }[];
 }
 
 /** The record, repaired for an old save (M5 saves: none). */
@@ -87,22 +95,23 @@ function build(r: WellRun, d: number): WellFloor {
 
 /** A new run (the caller has reset the world): floor `start`, its record counted. Throws when nothing is first-cleared. */
 export function newWell(mode: WellMode, seed: number, start = 1, short = false): WellRun {
-  const r: WellRun = { mode, seed, d: start, start, floor: undefined as unknown as WellFloor, lv: heroLv(), short, lit: false, stand: 0, cage: false, sink: 0, drops: () => 0, best0: liveSave.well.best, epicBosses: 0, epicSince: 0, end: null, boons: [], bag: [], mats: [0, 0, 0, 0, 0], fog: 0, engulf: 0, bagGone: null, bagOut: 0 };
+  const r: WellRun = { mode, seed, d: start, start, floor: undefined as unknown as WellFloor, lv: heroLv(), short, lit: false, stand: 0, cage: false, sink: 0, drops: () => 0, best0: liveSave.well.best, epicBosses: 0, epicSince: 0, end: null, boons: [], bag: [], mats: [0, 0, 0, 0, 0], fog: 0, engulf: 0, bagGone: null, bagOut: 0, chests: [] };
   r.floor = build(r, start);
   liveSave.well.runs++; newLog(); clearBoonTally();
   return r;
 }
-/** Moves run `r` to floor `d`: built, its numbers on the run (the difficulty for the gap between moves and gold), its drop stream, a deeper 探底 record. */
+/** Moves run `r` to floor `d`: built, its numbers on the run (the difficulty for the gap between moves and gold), its drop stream. */
 export function toFloor(r: WellRun, d: number): void {
   if (d !== r.d || !r.floor) r.floor = build(r, d);
   Object.assign(r, { d, lit: false, stand: 0, cage: false, sink: 0, drops: wellRng(r.seed, r.mode, d, 'drops') });
   if (digging(r)) r.fog = fogFor(d); // 捞星: each floor's 夜雾 starts over (BACKLOG 155)
   game.diff = r.floor.level.diff;
   floorLog(r);
-  if (r.mode === 'abyss') liveSave.well.best = Math.max(liveSave.well.best, d);
 }
 /** The floor's banner text. */
 export const floorBanner = (d: number): string => fill(TXT.well.banner, { 层数: d });
+/** 探底's HUD line under the first (BACKLOG 156): 最深 {层数} (the record so far; null on the other ways down). */
+export const bestHud = (r: WellRun): string | null => (r.mode === 'abyss' ? fill(TXT.well.hudBest, { 层数: liveSave.well.best }) : null);
 /** The HUD's first words: {模式} 第 {层数} 层. */
 export const wellHud = (r: WellRun): string => fill(TXT.well.hud, { 模式: TXT.well.modes[r.mode], 层数: r.d });
 
@@ -110,6 +119,7 @@ export const wellHud = (r: WellRun): string => fill(TXT.well.hud, { 模式: TXT.
 export function floorCleared(r: WellRun): void {
   r.lit = r.mode !== 'rogue' || lastFloor(r);
   r.cage = !lastFloor(r);
+  if (r.mode === 'abyss') liveSave.well.best = Math.max(liveSave.well.best, r.d); // 探底's record: only a floor whose last room is cleared (BACKLOG 156)
 }
 /** The line over the lamp once lit (捞星: 带着东西回镇; 巡井's last floor and 探底: 回落星镇). */
 export const lampLine = (r: WellRun): string => (r.mode === 'dig' ? TXT.well.lampDig : TXT.well.lampHome);
@@ -156,11 +166,12 @@ export function wellNow(r: WellRun | null = game.well): Record<string, unknown> 
   if (!r) return null;
   const L = r.floor.level;
   return {
-    mode: r.mode, seed: r.seed, d: r.d, room: game.room, rooms: r.floor.rooms.length, kind: wellRoom(r).kind,
+    mode: r.mode, seed: r.seed, d: r.d, start: r.start, room: game.room, rooms: r.floor.rooms.length, kind: wellRoom(r).kind,
     lv: L.lv, diff: L.diff, hp: L.hp, atk: L.atk, cd: L.cd, tiers: [...L.tiers], drops: L.drops,
     lit: r.lit, stand: r.stand, cage: r.cage, sink: r.sink, short: r.short, best: liveSave.well.best, pity: liveSave.pity.well, end: r.end,
     boons: [...r.boons], // 残光 (152)
     bag: digging(r) ? { eq: [...r.bag], mats: [...r.mats], n: bagSize(r), gone: r.bagGone } : null, fog: digging(r) ? r.fog : null, engulf: r.engulf, // 捞星's bag and 夜雾 (155)
+    chest: chestState(), // 探底's 旧矿灯 (BACKLOG 156)
     shards: shards().map((e) => ({ id: e.prop!.who, x: e.x, y: e.y, state: e.state })), card: nearShard()?.prop?.who ?? null, // BACKLOG 152: the shards up and the card showing
     look: wellLook(r.floor, game.room, W.D), // BACKLOG 150: what the room is drawn from
   };

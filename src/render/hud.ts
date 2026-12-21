@@ -1,5 +1,5 @@
 // HUD drawn at screen resolution on top of the scaled pixel buffer: bars, gold, wave, combo, skill slots, numbers, banners.
-import { wellHud } from '../logic/well';
+import { bestHud, wellHud } from '../logic/well';
 import { keptNow } from '../logic/saintGear';
 import { diffLabel } from '../logic/difficulty';
 import { cdOf } from '../logic/pace';
@@ -95,6 +95,7 @@ export function drawHUD(): void {
   const wn = cx.measureText('+' + weaponLv() + ' ' + eq.name).width / S; drawBoonRow(drawGearRow(Math.max(112, 7 + wn + 6), 39) + 2, 39 - 1); // 残光's marks right of it (BACKLOG 152)
   if (!game.gate && !game.dojo && !game.train && !game.lake) T((game.well ? wellHud(game.well) + ' ' : '') + fmt(TXT.hudRoom, { room: game.room + 1, rooms: rooms().length, time: fmtTime(game.stats.t) }) + (diffLabel() ? fill(TXT.hudDiff, { 难度: diffLabel() }) : ''), 7, 50, 5, '#cbbfd6', 'left', 700);
   if (game.well) drawDigHud(7, 57); // 捞星: 夜雾 {秒}、袋子 {件数} (BACKLOG 155)
+  const deep = game.well && !game.well.end ? bestHud(game.well) : null; if (deep) T(deep, 7, 57, 5, DARK_GOLD, 'left', 700); // 探底: 最深 {层数} (BACKLOG 156)
   let f = game.boss && !game.boss.remove ? game.boss : game.focus; if (f && (f.remove || f.end === 'lit' || f.end === 'leave')) f = null;
   hudInfo.bossBar = null;
   if (f) {

@@ -181,7 +181,7 @@ export function sceneAct(a: string): boolean {
     case 'train': toTrain(); return true;
     case 'trainGate': toTrain('gate'); return true;
     case 'lake': toLake(); return true;
-    case 'well': if (wellShown()) { menu('ovTown', 'town'); showWell((m) => startWellRun(m, undefined, 1, wellTest.short)); } return true;
+    case 'well': if (wellShown()) { menu('ovTown', 'town'); showWell((m, d) => startWellRun(m, undefined, d, wellTest.short)); } return true;
     case 'change': showChange(); return true; // BACKLOG 79
     default: return rosterAct(a);
   }

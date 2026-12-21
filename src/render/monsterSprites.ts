@@ -1,5 +1,6 @@
 // Monster sprites (slime, skeleton, imp, boss; bandits and wolves in ./bandits, 失控发条兵 and 星骸魔像 in ./clockGolem, 夜蝠, 石像鬼 and 晨曦卫兵 in ./mobs4, 星塔傀儡 and 时之残影 in ./mobs5, 审判官 and 夜魇 in ./mobs6), all drawn in code.
 import { drawShard } from './boons';
+import { drawChest } from './chest';
 import { drawOna } from './lake';
 import { LAMP_ORANGE, type MonKind } from '../logic/consts';
 import { game, W, dbg } from '../logic/state';
@@ -150,5 +151,5 @@ function drawBoss(e: Mon, sx: number, sy: number): void {
 }
 
 /** A story prop; captives and a pilot (BACKLOG 33) are drawn as people with render/foreman.ts. */
-const drawStoryProp = (e: Mon, sx: number, sy: number): void => { if (e.prop?.kind === 'boon') drawShard(e, sx, sy); else if (e.prop?.kind === 'captive' || e.prop?.kind === 'pilot') drawCaptive(e, sx, sy); else if (e.prop?.kind === 'ona') drawOna(e, sx, sy); else if (e.prop?.kind === 'staff') drawStaffProp(e, sx, sy); else drawProp(e, sx, sy); }; // 奥娜 in the 镜湖 (BACKLOG 113); the 摘星杖 (BACKLOG 119)
+const drawStoryProp = (e: Mon, sx: number, sy: number): void => { if (e.prop?.kind === 'boon') drawShard(e, sx, sy); else if (e.prop?.kind === 'chest') drawChest(e, sx, sy); else if (e.prop?.kind === 'captive' || e.prop?.kind === 'pilot') drawCaptive(e, sx, sy); else if (e.prop?.kind === 'ona') drawOna(e, sx, sy); else if (e.prop?.kind === 'staff') drawStaffProp(e, sx, sy); else drawProp(e, sx, sy); }; // 奥娜 in the 镜湖 (BACKLOG 113); the 摘星杖 (BACKLOG 119)
 export const DRAW_MON: Record<MonKind, (e: Mon, sx: number, sy: number) => void> = { slime: drawSlime, skeleton: drawSkeleton, imp: drawImp, bandit: drawBandit, gunner: drawGunner, wolf: drawWolf, clock: drawClock, golem: drawGolem, bat: drawBat, gargoyle: drawGargoyle, guard: drawGuard, construct: drawConstruct, echo: drawEcho, inquisitor: drawInquisitor, wraith: drawWraith, beetle: drawBeetle, boss: drawBoss, dummy: drawDummy, prop: drawStoryProp, post: drawPost };

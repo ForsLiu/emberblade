@@ -17,7 +17,7 @@ import { runStats } from '../../src/logic/stats';
 import { rooms } from '../../src/logic/rooms';
 import { dropLoot, pickup } from '../../src/logic/loot';
 import { setupDemo } from '../../src/logic/title';
-import { wellPityLeft, wellPityLine } from '../../src/logic/well';
+import { floorCleared, wellPityLeft, wellPityLine } from '../../src/logic/well';
 import { epicBoss, wellPityDue, wellRecap, wellResultPity, wellStats } from '../../src/logic/wellEnd';
 import { wellEpicCan } from '../../src/logic/wellGen';
 import type { Mon } from '../../src/logic/types';
@@ -99,8 +99,8 @@ describe('皮普\'s lines for a well run', () => {
     load(CH2);
     startWell('abyss', 5, 3, true); goDown();
     expect(wellRecap(runStats(), place, game.well!)[1]).toBe('下到了第 4 层。'); // the first time down: no record to beat
-    startWell('abyss', 5, 6, true);
-    expect(wellRecap(runStats(), place, game.well!)[1]).toBe('比上回深了 2 层。');
+    startWell('abyss', 5, 6, true); floorCleared(game.well!); // BACKLOG 156: the record counts cleared floors only (4 was entered, 3 cleared)
+    expect(wellRecap(runStats(), place, game.well!)[1]).toBe('比上回深了 3 层。');
     startWell('abyss', 5, 2, true);
     expect(wellRecap(runStats(), place, game.well!)[1]).toBe('下到了第 2 层。');
   });

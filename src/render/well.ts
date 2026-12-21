@@ -11,6 +11,7 @@ import { downLine, lampLine } from '../logic/well';
 import { g, px, ell } from './gfx';
 import { view } from './screen';
 import { T } from './hud';
+import { drawChestLine } from './chest';
 
 const IRON = '#2a2630', IRON_L = '#4a4452', LAMP = '#e8902a', LAMP_L = '#ffc46b', WOOD = '#6a4a2e', WOOD_D = '#3e2a1a', BRASS = '#b08d57', ROPE = '#8a6a44';
 
@@ -66,6 +67,7 @@ export function drawWellLines(cam: number): void {
   const G = W.D.well.gear, hero = W.hero, size = Math.max(7, 9 / view.css), y = view.top + ROOM.top - 58;
   if (r.lit && hero && Math.abs(hero.x - G.lampX) < G.near) T(lampLine(r), Math.round(G.lampX - cam) - view.x0, y, size, '#ffc46b', 'center', 700);
   // the 井口 off to the right still has its line on screen, at the right edge (the way to go)
+  drawChestLine(cam); // 探底's 旧矿灯: 敲三下。 (BACKLOG 156)
   if (r.cage && r.sink <= 0) T(downLine(r), Math.min(Math.round(G.shaftX - cam) - view.x0 - 20, view.w - 8), y + 12, size, '#efe6d8', 'right', 700);
 }
 
