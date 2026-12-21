@@ -7,6 +7,8 @@ import { game, W } from '../logic/state';
 import { TXT } from '../logic/text';
 import { boonLines, boonsOn, nearShard } from '../logic/boons';
 import { boonFx } from '../logic/boonHits';
+import { boonMv, inChain } from '../logic/boonMoves';
+import type { Hero } from '../logic/types';
 import { extraBig } from '../logic/extraHit';
 import type { Mon } from '../logic/types';
 import { g, px } from './gfx';
@@ -63,6 +65,14 @@ export function drawBoonFx(cam: number): void {
     g.globalAlpha = 0.35 * fade; px(l.face > 0 ? x - 30 : x, y - 1, 30, 3, GOLD); // the trail
     g.globalAlpha = fade; px(l.face > 0 ? x - 6 : x - 6, y - 12, 12, 24, GOLD); px(x - 1, y - 11, 2, 22, WHITE); g.globalAlpha = 1;
   }
+  // 回锋 (BACKLOG 153): a long blade of star white (about 40 high), gold edge, fading as it goes its 220 px
+  const rp = W.D.well.boons.riposte as unknown as { range: number };
+  for (const l of boonMv.blades) {
+    const x = Math.round(l.x + l.face * l.went - cam), y = l.y - 18, fade = Math.max(0.35, 1 - l.went / (rp.range * extraBig()));
+    g.globalAlpha = 0.3 * fade; px(l.face > 0 ? x - 40 : x, y - 1, 40, 3, WHITE);
+    g.globalAlpha = fade; g.fillStyle = GOLD; g.beginPath(); g.ellipse(x, y, 6, 21, 0, l.face > 0 ? -Math.PI / 2 : Math.PI / 2, l.face > 0 ? Math.PI / 2 : Math.PI * 1.5); g.fill();
+    g.fillStyle = WHITE; g.beginPath(); g.ellipse(x - l.face, y, 4, 19, 0, l.face > 0 ? -Math.PI / 2 : Math.PI / 2, l.face > 0 ? Math.PI / 2 : Math.PI * 1.5); g.fill(); g.globalAlpha = 1;
+  }
   for (const r of boonFx.rings) {
     const k = r.t / r.max, rr = r.r * (0.3 + 0.7 * k);
     g.globalAlpha = 1 - k; g.strokeStyle = GOLD; g.lineWidth = r.w; g.beginPath(); g.ellipse(r.x - cam, r.y, rr, rr * 0.35, 0, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1;
@@ -91,4 +101,24 @@ export function drawBoonCard(cam: number): void {
   T(name, x + 5, y + 3 + size / 2, size, GOLD, 'left', 800);
   lines.forEach((l, i) => T(l, x + 5, y + 3 + lh * (i + 1) + size / 2, size, IVORY, 'left', 700));
   cx.globalAlpha = 0.6; T(TXT.well.boonTake, x + 5, y + 3 + lh * (lines.length + 1) + size / 2, size * 0.9, IVORY, 'left', 600); cx.globalAlpha = 1;
+}
+
+/** 连冲 (BACKLOG 153, docs/ART.md 残光的特效): behind the hero in an added dash, three starlight-gold afterimages, fainter further back; drawn before the hero. */
+export function drawDashTrail(h: Hero, sx: number, sy: number): void {
+  if (!inChain(h)) return;
+  const a0 = g.globalAlpha; g.fillStyle = GOLD;
+  for (let i = 3; i >= 1; i--) {
+    const x = Math.round(sx - h.face * i * 9); g.globalAlpha = a0 * 0.22 * (4 - i);
+    g.fillRect(x - 3, sy - 37, 7, 8); g.fillRect(x - 5, sy - 28, 10, 15); g.fillRect(x - 4, sy - 13, 8, 12);
+  }
+  g.globalAlpha = a0;
+}
+/** 碎星 (BACKLOG 153): over a skill cell's cooldown cover (HUD units, `ch` the cover's height), thin starlight-gold glints flowing down. */
+export function drawShatterCell(x: number, y: number, w: number, ch: number): void {
+  if (boonMv.shatter <= 0 || ch <= 0) return;
+  for (let i = 0; i < 3; i++) {
+    const f = (game.atime * 1.6 + i / 3) % 1, gy = y + f * ch;
+    cx.globalAlpha = 0.55 * (1 - Math.abs(f - 0.5)); R(x + 1 + ((i * 7) % Math.max(1, w - 3)), gy, 1, Math.min(4, ch), GOLD); R(x, gy, w, 0.6, GOLD);
+  }
+  cx.globalAlpha = 1;
 }

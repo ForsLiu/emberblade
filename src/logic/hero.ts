@@ -1,5 +1,6 @@
 // Hero state machine: movement, jumping, the attack chain, skills, input buffering and cancels.
 import { boonEvade, boonHeavy } from './boonHits';
+import { cdRate, chainPress, chainStarted, dashStarted } from './boonMoves';
 import { TXT } from './text';
 import { random } from './rng';
 import { game, W, sfx, hooks } from './state';
@@ -61,7 +62,7 @@ export function startMove(e: Hero, d: MoveSpec | undefined, key: string, follow 
   if (d.hop) e.vz = d.hop;
 }
 export function endMove(e: Hero): void { e.move = null; e.mkey = null; e.st = 0; if (e.z > 0) { e.state = 'jump'; e.airAtk = true; e.jvx = e.vx; e.jvy = 0; } else e.state = 'idle'; }
-function startAtk(h: Hero): void { if (h.state === 'run') startMove(h, W.D.moves.dash, 'dash'); else startMove(h, W.D.moves.atk1, 'atk1'); sfx('swing'); }
+function startAtk(h: Hero): void { if (h.state === 'run') { dashStarted(); startMove(h, W.D.moves.dash, 'dash'); } else startMove(h, W.D.moves.atk1, 'atk1'); sfx('swing'); }
 function doJump(h: Hero): void { const H = W.D.hero; h.state = 'jump'; h.move = null; h.mkey = null; h.vz = H.jump; h.airAtk = false; h.jvx = inp.ax * (inp.run ? H.run : H.walk); h.jvy = inp.ay * H.depthWalk; recordJump(); sfx('jump'); }
 /** 后跳 and 前滚翻 (BACKLOG 75) share one cooldown, so alternating them is not endless invincibility. */
 function evade(h: Hero, k: 'back' | 'roll'): void { inp.buf = null; h.backCd = W.D.moves.back.cd ?? 0; boonEvade(h); startMove(h, W.D.moves[k], k); } // 星尾 (BACKLOG 152): a star where it set off
@@ -107,6 +108,8 @@ function heroCancel(h: Hero): void {
   if (fresh && b === k && isSkillKey(b!)) { const f = again(h, b); if (f) { inp.buf = null; startMove(h, f, b, true); sfx('heavy'); return; } } // the next stomp (BACKLOG 131)
   if (fresh && (b === 'back' || b === 'roll') && (!['back', 'roll', 'meteor', 'spin'].includes(k!) || setFxOf(h.move)) && h.z <= 0 && h.backCd <= 0) { evade(h, b); return; }
   if (fresh && b === 'jump' && h.z <= 0 && ['atk1', 'atk2', 'atk3', 'rise', 'arc'].includes(k!)) { inp.buf = null; doJump(h); return; }
+  // 连冲 (BACKLOG 153): attack pressed again in a 冲刺斩's window, another dash
+  if (k === 'dash') { const c = chainPress(h, fresh && b === 'atk'); if (c) { inp.buf = null; startMove(h, c, 'dash', true); chainStarted(h); sfx('swing'); return; } }
   const want = (fresh && b === 'atk') || (!fresh && inp.held.atk);
   if (want && h.z <= 0) {
     if (k === 'atk1') { inp.buf = null; startMove(h, D.moves.atk2, 'atk2'); sfx('swing'); }
@@ -171,8 +174,8 @@ const walkK = (sp: Speeds): number => 1 + sp.ms;
 
 export function updateHero(h: Hero, dt: number): void {
   h.anim += dt; if (h.flash > 0) h.flash -= dt; if (h.inv > 0) h.inv -= dt; if (h.backCd > 0) h.backCd -= dt;
-  const cds = h.cds as Record<string, number>;
-  for (const k in cds) if (cds[k] > 0) cds[k] = Math.max(0, cds[k] - dt);
+  const cds = h.cds as Record<string, number>, cdt = dt * cdRate(); // 碎星 (BACKLOG 153): the cooldowns run fast for a while
+  for (const k in cds) if (cds[k] > 0) cds[k] = Math.max(0, cds[k] - cdt);
   h.st += dt; bloodTick(h, dt); saintTick(h, dt); drawTick(h, dt); drainTick(h, dt); frenzyTick(h, dt); possessTick(h, dt); linkTick(dt); knightTick(h, dt); requiemTick(dt); tombTick(dt); guardTick(h);
   if (h.dead) { if (h.z <= 0) h.vx *= 0.85; h.vy = 0; return; }
   h.mp = Math.min(h.maxMp, h.mp + heroStats().mpRegen * dt);

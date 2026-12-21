@@ -2341,7 +2341,7 @@ BACKLOG 120 平衡后，第二章的生命、波次和首通经验以 `data/` �
     "heavyLand":  { "name": "重落", "on": "land", "glyph": "down", "fall": 30, "r": 70, "mult": 1.4, "lift": 140, "stun": 0.4, "air": 1.5 },
     "riposte":    { "name": "回锋", "on": "perfect", "need": "guard", "glyph": "shield", "range": 220, "mult": 3.0, "knock": 80, "stun": 0.5 },
     "shatter":    { "name": "碎星", "on": "break", "glyph": "crack", "time": 4, "rate": 2 },
-    "dashChain":  { "name": "连冲", "on": "dash", "glyph": "chevrons", "window": 0.4, "times": 2, "mult": 0.8, "armor": null, "inv": null },
+    "dashChain":  { "name": "连冲", "on": "dash", "glyph": "chevrons", "within": 0.4, "times": 2, "mult": 0.8, "armor": null, "inv": null },
     "beads":      { "name": "连珠", "on": "combo", "glyph": "dots", "every": 30, "r": 90, "mult": 2.5, "lift": 160, "stun": 0.5 },
     "bleedOut":   { "name": "放血", "branch": "blood", "need": "frenzy", "on": "frenzy", "glyph": "drop", "to": 0.3, "per": 0.5 },
     "bloodDebt":  { "name": "血债", "branch": "blood", "need": "bloodLink", "on": "unlink", "glyph": "link", "mul": 1.0, "r": 80 },
