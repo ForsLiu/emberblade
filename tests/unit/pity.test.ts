@@ -173,30 +173,30 @@ describe('史诗保底 (SPEC M5 4.)', () => {
   it('the result: a 史诗 clears the count, none adds one; each difficulty on its own', () => {
     fresh(); noEpics();
     onRun(BRASS, 'king'); bossDrop(); toResult();
-    expect(save.pity).toEqual({ normal: 0, adventure: 0, king: 1 });
+    expect(save.pity).toEqual({ normal: 0, adventure: 0, king: 1, well: 0 });
     onRun(BRASS, 'king'); bossDrop(); toResult();
     onRun(BRASS, 'normal'); bossDrop(); toResult();
-    expect(save.pity).toEqual({ normal: 1, adventure: 0, king: 2 });
+    expect(save.pity).toEqual({ normal: 1, adventure: 0, king: 2, well: 0 });
     onRun(BRASS, 'king'); bossDrop(); toResult(); expect(save.pity.king).toBe(3);
     onRun(BRASS, 'king'); const got = bossDrop(); expect(E[got[0]].tier).toBe(4); toResult(); // the 保底
-    expect(save.pity).toEqual({ normal: 1, adventure: 0, king: 0 });
+    expect(save.pity).toEqual({ normal: 1, adventure: 0, king: 0, well: 0 });
     // a 史诗 by luck clears it too
     W.D.drops.equip.normal.boss.grades = [0, 0, 0, 0, 1];
     onRun(BRASS, 'normal'); bossDrop(); toResult(); expect(save.pity.normal).toBe(0);
   });
 
   it('runs that cannot drop a 史诗, quits and falls do not move the count', () => {
-    fresh(); noEpics(); save.pity = { normal: 2, adventure: 2, king: 2 };
+    fresh(); noEpics(); save.pity = { normal: 2, adventure: 2, king: 2, well: 0 };
     onRun(idx('发条矿场'), 'king'); bossDrop(); toResult(); // Lv15: no 史诗 there
-    expect(save.pity).toEqual({ normal: 2, adventure: 2, king: 2 });
+    expect(save.pity).toEqual({ normal: 2, adventure: 2, king: 2, well: 0 });
     // a fall
     onRun(BRASS, 'king'); bossDrop(); W.hero!.dead = true; game.overT = 0; tick(STEP);
     expect(game.mode).toBe('over'); expect(save.pity.king).toBe(2);
     // a quit: a new run starts, nothing counted
-    onRun(BRASS, 'king'); bossDrop(); onRun(BRASS, 'normal'); expect(save.pity).toEqual({ normal: 2, adventure: 2, king: 2 });
+    onRun(BRASS, 'king'); bossDrop(); onRun(BRASS, 'normal'); expect(save.pity).toEqual({ normal: 2, adventure: 2, king: 2, well: 0 });
     // never in the 修炼场
     game.dojo = {} as typeof game.dojo; expect(epicHere()).toBe(false); endPity(); game.dojo = null;
-    expect(save.pity).toEqual({ normal: 2, adventure: 2, king: 2 });
+    expect(save.pity).toEqual({ normal: 2, adventure: 2, king: 2, well: 0 });
   });
 
   it('the longest stretch without a 史诗 is `pity` runs (no 史诗 in the table but the 保底)', () => {
@@ -210,16 +210,16 @@ describe('史诗保底 (SPEC M5 4.)', () => {
   });
 
   it('the save keeps the counts; M4 saves and broken ones read 0; __game.pity sets them', () => {
-    save.pity = { normal: 3, adventure: 1, king: 2 };
+    save.pity = { normal: 3, adventure: 1, king: 2, well: 0 };
     const back = JSON.parse(JSON.stringify(save));
     Object.assign(save, newSave(), back); fixSave();
-    expect(save.pity).toEqual({ normal: 3, adventure: 1, king: 2 });
+    expect(save.pity).toEqual({ normal: 3, adventure: 1, king: 2, well: 0 });
     delete (save as { pity?: unknown }).pity; fixSave();
-    expect(save.pity).toEqual({ normal: 0, adventure: 0, king: 0 });
-    (save as unknown as { pity: unknown }).pity = { normal: -1, adventure: 2.5, king: '3', hell: 4 }; fixSave();
-    expect(save.pity).toEqual({ normal: 0, adventure: 0, king: 0 });
-    expect(setPity({ king: 3 })).toEqual({ normal: 0, adventure: 0, king: 3 });
-    expect(setPity({ normal: 5, adventure: -2 })).toEqual({ normal: 5, adventure: 0, king: 3 });
+    expect(save.pity).toEqual({ normal: 0, adventure: 0, king: 0, well: 0 });
+    (save as unknown as { pity: unknown }).pity = { normal: -1, adventure: 2.5, king: '3', hell: 4, well: -3 }; fixSave();
+    expect(save.pity).toEqual({ normal: 0, adventure: 0, king: 0, well: 0 });
+    expect(setPity({ king: 3 })).toEqual({ normal: 0, adventure: 0, king: 3, well: 0 });
+    expect(setPity({ normal: 5, adventure: -2 })).toEqual({ normal: 5, adventure: 0, king: 3, well: 0 });
   });
 
   it('picking the 史诗 up records it in the bag; the boss drop still counts it if it is left on the floor', () => {
@@ -232,7 +232,7 @@ describe('史诗保底 (SPEC M5 4.)', () => {
 
   it('the line under the 难度 tabs (docs/STORY.md 难度（选地下城）): runs still to go, 下一趟必出 at 0', () => {
     expect(pityLine('normal')).toBe('史诗保底：还差 5 趟');
-    save.pity = { normal: 4, adventure: 4, king: 7 };
+    save.pity = { normal: 4, adventure: 4, king: 7, well: 0 };
     expect(pityLine('normal')).toBe('史诗保底：还差 1 趟');
     expect(pityLine('adventure')).toBe('史诗保底：下一趟必出');
     expect(pityLine('king')).toBe('史诗保底：下一趟必出');

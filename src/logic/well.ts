@@ -4,13 +4,14 @@
 // its own drop stream), and the floor's last room: once cleared the 井灯 lights (巡井 only on its last floor) and the
 // 井口's cage comes down (not on 巡井's last floor); walking into the 井口 sinks the cage (the screen dark, ≤ 0.6 s) to the
 // next floor; standing in the lamp's light `dig.lamp` seconds goes home through the result panel.
-// Not yet (later BACKLOG items): 残光 (152), the 捞星 bag and 夜雾 (155), 探底's chest and start floors (156), the well's
-// own result lines, fall panel, saving each floor and 史诗保底 (149), the well's look (150).
+// The run's end, its result lines, the well's 史诗保底 and the per-floor stats are logic/wellEnd.ts (BACKLOG 149).
+// Not yet (later BACKLOG items): 残光 (152), the 捞星 bag and 夜雾 (155), 探底's chest and start floors (156), the well's look (150).
 import { game, W, save as liveSave, type Save } from './state';
 import { wellFloor, wellPool, wellRng, wellDrops, WELL_MODES, type WellFloor, type WellMode, type WellRoom } from './wellGen';
 import { fill, TXT } from './text';
 import { storyLine } from './story';
 import { heroLv } from './level';
+import { floorLog, newLog, type WellEndHow } from './wellEnd';
 
 /** The save's 百星井 record (SPEC M5.5 4.): runs started, the deepest 探底 floor reached, the deepest floor 捞星 got out of. */
 export interface WellSave { runs: number; best: number; dig: number }
@@ -24,6 +25,8 @@ export const noWell = (): WellSave => ({ runs: 0, best: 0, dig: 0 });
 export interface WellRun {
   mode: WellMode; seed: number; d: number; start: number; floor: WellFloor; lv: number; short: boolean;
   lit: boolean; stand: number; cage: boolean; sink: number; drops: () => number;
+  /** BACKLOG 149 (logic/wellEnd.ts): 探底's deepest floor before this run; bosses counted by the well's 史诗保底 and 史诗 since the last one; how the run ended. */
+  best0: number; epicBosses: number; epicSince: number; end: WellEndHow | null;
 }
 
 /** The record, repaired for an old save (M5 saves: none). */
@@ -48,10 +51,10 @@ export function hockKey(s: Save = liveSave): 'well.best' | 'well.deep' | 'well.f
 export const hockLine = (s: Save = liveSave): string => fill(storyLine(hockKey(s))?.text ?? '', { 层数: s.well.best });
 /** 探底's 最深 line, once it has been down at all. */
 export const bestLine = (s: Save = liveSave): string => (s.well.best > 0 ? fill(TXT.well.best, { 层数: s.well.best }) : '');
-/** The well's 史诗保底 count (149 keeps it in the save; nothing counts it yet). */
-export const wellPityLeft = (): number => W.D.well.pity;
+/** Bosses still to go before the well's 史诗保底 (0: the next boss that can drop a 史诗 gives one; logic/wellEnd.ts counts). */
+export const wellPityLeft = (s: Save = liveSave): number => Math.max(0, W.D.well.pity - s.pity.well);
 /** The panel's last line (docs/STORY.md: the M5 words, counting the well's own 保底). */
-export const wellPityLine = (): string => { const n = wellPityLeft(); return n ? fill(TXT.select.pity, { 次数: n }) : TXT.select.pityNext; };
+export const wellPityLine = (s: Save = liveSave): string => { const n = wellPityLeft(s); return n ? fill(TXT.select.pity, { 次数: n }) : TXT.select.pityNext; };
 /** The rows of the panel, in order. */
 export const wellRows = (s: Save = liveSave): { mode: WellMode; name: string; sub: string; lock: string | null }[] =>
   WELL_MODES.map((m) => ({ mode: m, name: TXT.well.modes[m], sub: TXT.well.subs[m], lock: wellLock(m, s) }));
@@ -74,9 +77,9 @@ function build(r: WellRun, d: number): WellFloor {
 
 /** A new run (the caller has reset the world): floor `start`, its record counted. Throws when nothing is first-cleared. */
 export function newWell(mode: WellMode, seed: number, start = 1, short = false): WellRun {
-  const r: WellRun = { mode, seed, d: start, start, floor: undefined as unknown as WellFloor, lv: heroLv(), short, lit: false, stand: 0, cage: false, sink: 0, drops: () => 0 };
+  const r: WellRun = { mode, seed, d: start, start, floor: undefined as unknown as WellFloor, lv: heroLv(), short, lit: false, stand: 0, cage: false, sink: 0, drops: () => 0, best0: liveSave.well.best, epicBosses: 0, epicSince: 0, end: null };
   r.floor = build(r, start);
-  liveSave.well.runs++;
+  liveSave.well.runs++; newLog();
   return r;
 }
 /** Moves run `r` to floor `d`: built, its numbers on the run (the difficulty for the gap between moves and gold), its drop stream, a deeper 探底 record. */
@@ -84,6 +87,7 @@ export function toFloor(r: WellRun, d: number): void {
   if (d !== r.d || !r.floor) r.floor = build(r, d);
   Object.assign(r, { d, lit: false, stand: 0, cage: false, sink: 0, drops: wellRng(r.seed, r.mode, d, 'drops') });
   game.diff = r.floor.level.diff;
+  floorLog(r);
   if (r.mode === 'abyss') liveSave.well.best = Math.max(liveSave.well.best, d);
 }
 /** The floor's banner text. */
@@ -127,10 +131,10 @@ export function wellMob(base: { hp: number; atk: number }, curve: (b: { hp: numb
 }
 /** The boss room's boss at this floor (logic/wellGen.ts wellBoss), or null. */
 export const wellBossNow = (r: WellRun): { lv: number; hp: number; atk: number } | null => wellRoom(r).boss ?? null;
-/** What a monster drops here: the floor's table and item levels, from the floor's drop stream (149 adds the well's 保底). */
-export function wellLoot(r: WellRun, who: 'mob' | 'elite' | 'boss'): number[] {
+/** What a monster drops here: the floor's table and item levels, from the floor's drop stream; `epic`: the well's 保底 makes the first piece a 史诗. */
+export function wellLoot(r: WellRun, who: 'mob' | 'elite' | 'boss', epic = false): number[] {
   const own = (name: string): boolean => liveSave.bag.some((b) => W.D.equipment[b.id]?.name === name);
-  return wellDrops(r.floor.level, who, r.drops, W.D, liveSave.branch, own);
+  return wellDrops(r.floor.level, who, r.drops, W.D, liveSave.branch, own, epic);
 }
 /** The floor's EXP multiplier (巡井 `rogue.exp`, 捞星 and 探底 `deep.exp`). */
 export const wellExp = (r: WellRun): number => r.floor.level.exp;
@@ -142,7 +146,7 @@ export function wellNow(r: WellRun | null = game.well): Record<string, unknown> 
   return {
     mode: r.mode, seed: r.seed, d: r.d, room: game.room, rooms: r.floor.rooms.length, kind: wellRoom(r).kind,
     lv: L.lv, diff: L.diff, hp: L.hp, atk: L.atk, cd: L.cd, tiers: [...L.tiers], drops: L.drops,
-    lit: r.lit, stand: r.stand, cage: r.cage, sink: r.sink, short: r.short, best: liveSave.well.best,
+    lit: r.lit, stand: r.stand, cage: r.cage, sink: r.sink, short: r.short, best: liveSave.well.best, pity: liveSave.pity.well, end: r.end,
     boons: [], bag: null, fog: null, // 残光 (152), the 捞星 bag and 夜雾 (155)
   };
 }

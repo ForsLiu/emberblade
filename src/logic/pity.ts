@@ -8,9 +8,10 @@ import { dropTiers, dungeon } from './rooms';
 import { epicTally } from './stats';
 import { fill, TXT } from './text';
 
-/** The save's counts, one per difficulty. */
-export type PitySave = Record<DiffId, number>;
-export const noPity = (): PitySave => ({ normal: 0, adventure: 0, king: 0 });
+/** The save's counts, one per difficulty, and 百星井's own (`well`: its 星影 bosses, logic/wellEnd.ts; BACKLOG 149). */
+export type PitySave = Record<DiffId | 'well', number>;
+export const noPity = (): PitySave => ({ normal: 0, adventure: 0, king: 0, well: 0 });
+const PITY_KEYS = [...DIFF_IDS, 'well'] as const;
 
 /**
  * “掉得出史诗的一趟”: the dungeon's own item levels `tiers` (not the 高一档 one) have a 史诗 this hero can get — by level and
@@ -32,11 +33,11 @@ export function endPity(s: Save = liveSave): void {
   s.pity[d] = epicTally().drops > 0 ? 0 : s.pity[d] + 1;
 }
 
-/** Repairs a loaded save's `pity`: M4 saves (and anything broken) count 0; each entry a whole number ≥ 0. */
+/** Repairs a loaded save's `pity`: M4 saves (and anything broken) count 0, M5 saves have no `well` (0); each entry a whole number ≥ 0. */
 export function fixPity(s: Save = liveSave): void {
   const v = (s as { pity?: unknown }).pity, raw = v && typeof v === 'object' ? (v as Record<string, unknown>) : {};
   const out = noPity();
-  for (const d of DIFF_IDS) { const n = raw[d]; if (typeof n === 'number' && Number.isInteger(n) && n >= 0) out[d] = n; }
+  for (const d of PITY_KEYS) { const n = raw[d]; if (typeof n === 'number' && Number.isInteger(n) && n >= 0) out[d] = n; }
   s.pity = out;
 }
 
@@ -45,9 +46,9 @@ export const pityLeft = (d: DiffId, s: Save = liveSave): number => Math.max(0, W
 /** The line under the 难度 tabs (docs/STORY.md 难度（选地下城））. */
 export const pityLine = (d: DiffId, s: Save = liveSave): string => { const n = pityLeft(d, s); return n ? fill(TXT.select.pity, { 次数: n }) : TXT.select.pityNext; };
 
-/** `__game.pity({ ... })` (tests): sets the counts given, leaves the rest. */
-export function setPity(p: Partial<Record<DiffId, number>>, s: Save = liveSave): PitySave {
-  for (const d of DIFF_IDS) { const n = p[d]; if (typeof n === 'number' && Number.isInteger(n) && n >= 0) s.pity[d] = n; }
+/** `__game.pity({ ... })` (tests): sets the counts given (`well` too), leaves the rest. */
+export function setPity(p: Partial<PitySave>, s: Save = liveSave): PitySave {
+  for (const d of PITY_KEYS) { const n = p[d]; if (typeof n === 'number' && Number.isInteger(n) && n >= 0) s.pity[d] = n; }
   return { ...s.pity };
 }
 

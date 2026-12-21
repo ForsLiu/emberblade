@@ -10,8 +10,10 @@ import { clamp, fmtTime } from '../logic/util';
 import { curEquip, fixSave, weaponLv } from '../logic/gear';
 import { TIER_COL } from '../logic/consts';
 import { tierName } from '../logic/text';
-import { beforeSeat, nextWave, resetRun, startGate, startLake, startTrain, startWell } from '../logic/flow';
+import { beforeSeat, nextWave, resetRun, startGate, startLake, startTrain, startWell, rating } from '../logic/flow';
 import type { WellMode } from '../logic/wellGen';
+import { wellRecap, wellResultPity } from '../logic/wellEnd';
+import { wellPityLine } from '../logic/well';
 import { endTrain, resultNext } from '../logic/train';
 import { setupDemo } from '../logic/title';
 import { forgotLine } from '../logic/fall';
@@ -80,7 +82,8 @@ export function showResultPanel(rank: string): void {
   $('rRank').textContent = rank;
   $('rTitle').textContent = TXT.resultTitle;
   // 皮普's recap (BACKLOG 36): the first sentence keeps its place under the rank, the rest follow it
-  const [first, ...more] = recapLines(runStats(), { name: heroName(), dungeon: W.D.dungeons[game.dungeon]?.name ?? '', boss: monName('boss'), diff: diffLabel() });
+  const place = { name: heroName(), dungeon: W.D.dungeons[game.dungeon]?.name ?? '', boss: monName('boss'), diff: diffLabel() }, wr = game.well;
+  const [first, ...more] = wr ? wellRecap(runStats(), place, wr) : recapLines(runStats(), place); // 百星井: its own lines (BACKLOG 149)
   $('rLine').textContent = first ?? '';
   const rc = $('rRecap'); rc.textContent = '';
   for (const t of more) { const p = document.createElement('p'); p.textContent = t; rc.append(p); }
@@ -93,16 +96,24 @@ export function showResultPanel(rank: string): void {
   }
   $('rSign').textContent = TXT.resultSign;
   // 回落星镇 either way; after the first clear of the last dungeon it leads to the gate scene 「请帖」 first (BACKLOG 37)
-  const next = $('rNext'); next.dataset.act = resultNext(); next.textContent = TXT.btnTown; // 灰烬林 → 训练场 (BACKLOG 49); 黄铜大厅 at Lv 20 → 训练场 → 镇门 (SPEC M3.6 5.)
+  const next = $('rNext'); next.dataset.act = wr ? 'town' : resultNext(); next.textContent = TXT.btnTown; // 灰烬林 → 训练场 (BACKLOG 49); 黄铜大厅 at Lv 20 → 训练场 → 镇门 (SPEC M3.6 5.)
   const rows = [[TXT.resultTime, fmtTime(st.t)], [TXT.resultCombo, fmt(TXT.resultComboValue, { n: st.maxCombo })], [TXT.resultHurt, String(st.dmgTaken)], [TXT.resultGold, String(st.gold)]];
   const box = $('rStats'); box.textContent = '';
   for (const [a, b] of rows) { const d = document.createElement('div'), s1 = document.createElement('span'), s2 = document.createElement('b'); s1.textContent = a; s2.textContent = b; d.append(s1, s2); box.append(d); }
   renderLoot(runStats().tripLoot);
-  const pl = $('rPity'), line = resultPityLine(); pl.textContent = line; pl.hidden = !line; // SPEC M5.5 1b: 史诗保底 under the loot
+  const pl = $('rPity'), line = wr ? wellResultPity(wr, () => wellPityLine()) : resultPityLine(); pl.textContent = line; pl.hidden = !line; // SPEC M5.5 1b: 史诗保底 under the loot
   showOv('ovResult');
 }
-/** 陨落: 你陨落了。 and the thing forgotten this time (picked when the run ended, the last entry of save.forgot). */
-export function showGameOverPanel(): void { $('oTitle').textContent = TXT.fallTitle; $('oForgot').textContent = forgotLine(save.forgot[save.forgot.length - 1] ?? 0); showOv('ovOver'); }
+/**
+ * 陨落: 你陨落了。 and the thing forgotten this time (picked when the run ended, the last entry of save.forgot). In 百星井
+ * (BACKLOG 149, docs/STORY.md 陨落和被夜雾吞没) only 回落星镇 (the next run is a new well), through the run's result first.
+ */
+export function showGameOverPanel(): void {
+  $('oTitle').textContent = TXT.fallTitle; $('oForgot').textContent = forgotLine(save.forgot[save.forgot.length - 1] ?? 0);
+  const again = $('ovOver').querySelector<HTMLElement>('[data-t="again"]')!, home = $('ovOver').querySelector<HTMLElement>('[data-t="town"]')!;
+  again.hidden = !!game.well; home.dataset.act = game.well ? 'wellOut' : 'town';
+  showOv('ovOver');
+}
 
 /** 《招牌》, the ending card after sitting in 鲍尔's seat (BACKLOG 34): its button goes back to before sitting. */
 export function showSignPanel(): void { $('sgTitle').textContent = TXT.signTitle; $('sgText').textContent = TXT.signText; $('sgBack').textContent = TXT.signBack; showOv('ovSign'); }
@@ -146,6 +157,7 @@ export function act(a: string): void {
     // 重新开始 in the 镜湖 once awake: nothing to redo there, back to 落星镇 (review 113)
     case 'restart': if (game.gate) { startGate(); hideOv(); } else if (game.train) { startTrain(game.train.then); hideOv(); } else if (game.lake) { if (lakeOpen()) { startLake(); hideOv(); } else sceneAct('town'); } else if (game.dojo) { resetDojo(); game.mode = 'play'; hideOv(); } else if (game.well) sceneAct('town'); else startGame(game.dungeon, true); break;
     case 'resume': resume(); break;
+    case 'wellOut': if (game.well && game.mode === 'over') { game.mode = 'result'; showResultPanel(rating()); } break; // 百星井's fall: 皮普's lines, then 回落星镇
     case 'unsit': unsit(); break;
     case 'title': toTitle(); break;
     case 'help': openSub('ovHelp'); break;

@@ -134,8 +134,8 @@ export interface Save { gold: number; bag: BagEntry[]; worn: Worn; cleared: numb
    * has been cleared on 冒险, 2 on 王者 (a first clear is always 普通: `cleared` keeps those). M4 saves have none (fixDiff).
    */
   diff: DiffSave;
-  /** 史诗保底 (SPEC M5 4., logic/pity.ts): per difficulty, runs in a row that could drop a 史诗 and dropped none. M4 saves: 0 (fixPity). */
-  pity: Record<DiffId, number>;
+  /** 史诗保底 (SPEC M5 4., logic/pity.ts): per difficulty, runs in a row that could drop a 史诗 and dropped none; `well` (BACKLOG 149): 百星井's 星影 bosses in a row. M4, M5 saves: 0 (fixPity). */
+  pity: Record<DiffId | 'well', number>;
   /** 百星井 (SPEC M5.5 4., logic/well.ts): runs started, the deepest 探底 floor, the deepest floor 捞星 got out of. M5 saves: 0 (fixWell). */
   well: WellSave }
 /** The difficulty part of the save (SPEC M5 2.). */
@@ -156,7 +156,7 @@ export interface Flags {
   reynard_waited: boolean | null; augustine_heard: number; awakened: boolean;
 }
 /** A fresh save: only 守灯人的旧剑, worn. */
-export const newSave = (): Save => ({ gold: 0, bag: [{ id: 0, lv: 0, fails: 0, new: false, lock: false }], worn: { ...noWorn(), weapon: 0 }, cleared: 0, best: '', mute: false, forgot: [], forgotLog: [], started: false, finished: false, beat: false, name: '', cls: 'swordsman', branch: null, lv: 1, exp: 0, mats: [0, 0, 0, 0, 0], buyback: [], bar: [], fresh: [], diff: { cur: 'normal', won: {} }, pity: { normal: 0, adventure: 0, king: 0 }, well: { runs: 0, best: 0, dig: 0 }, flags: { rescued: {}, cage_broken: false, sat_down: false, invitation: null, seen: [], reynard_waited: null, augustine_heard: 0, awakened: false } });
+export const newSave = (): Save => ({ gold: 0, bag: [{ id: 0, lv: 0, fails: 0, new: false, lock: false }], worn: { ...noWorn(), weapon: 0 }, cleared: 0, best: '', mute: false, forgot: [], forgotLog: [], started: false, finished: false, beat: false, name: '', cls: 'swordsman', branch: null, lv: 1, exp: 0, mats: [0, 0, 0, 0, 0], buyback: [], bar: [], fresh: [], diff: { cur: 'normal', won: {} }, pity: { normal: 0, adventure: 0, king: 0, well: 0 }, well: { runs: 0, best: 0, dig: 0 }, flags: { rescued: {}, cage_broken: false, sat_down: false, invitation: null, seen: [], reynard_waited: null, augustine_heard: 0, awakened: false } });
 export const save: Save = newSave();
 
 export type SfxName = 'lvup' | 'swing' | 'heavy' | 'hit' | 'crit' | 'hurt' | 'jump' | 'land' | 'skill' | 'boom' | 'slam' | 'coin' | 'pick' | 'equip' | 'clear' | 'fail' | 'roar' | 'brk' | 'ding' | 'star' | 'bell';
