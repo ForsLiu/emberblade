@@ -2,7 +2,7 @@
 // with real inputs only, like the rest of the walking bot (logic/walkBot.ts), and only follows the bot parameters in
 // well.json `bot` — the game's rules are untouched:
 // - 残光 (巡井 floors 1–4): walks up to the shard it likes best (`bot.boons[branch]`, first in that list among the three
-//   offered; none listed: the first offered), stands `NEAR` px to its left facing it and presses attack once;
+//   offered; none listed: the first offered), stands about `NEAR` px to its left facing it and presses attack;
 // - 旧矿灯 (探底, every 5th floor): knocks the chest until it opens (one knock per move, like a grey statue);
 // - then home or down: 巡井 goes down until its last floor and home there; 探底 goes down until `bot.abyss.maxFloor`;
 //   捞星 leaves (`digLeave`) at `bot.dig.maxFloor`, below `leaveHp` of its HP, or when the floor just cleared used more of
@@ -23,9 +23,11 @@ const NEAR = 24;
 export type DigLeave = 'floor' | 'hp' | 'fog' | null;
 /** The plan for the floor now: where it goes, and (捞星) why it leaves; `run` and `d` say which floor it was made on. */
 const plan = { run: null as WellRun | null, d: 0, way: 'shaft' as 'lamp' | 'shaft', why: null as DigLeave };
+/** The shard the bot has reached its spot for (it stays there to turn and hit, rather than stepping back and forth). */
+const aim = { at: null as Mon | null };
 /** The last plan (the balance sim reads why 捞星's runs left). */
 export const wellBotPlan = (): { d: number; way: 'lamp' | 'shaft'; why: DigLeave } => ({ d: plan.d, way: plan.way, why: plan.why });
-export function resetWellBot(): void { Object.assign(plan, { run: null, d: 0, way: 'shaft', why: null }); }
+export function resetWellBot(): void { Object.assign(plan, { run: null, d: 0, way: 'shaft', why: null }); aim.at = null; }
 
 /** The 残光 the bot takes from `offered`: the first of `bot.boons[branch]` among them, else the first offered (null: none). */
 export function boonPick(offered: readonly string[], branch: string | null, D: GameData = W.D): string | null {
@@ -58,8 +60,10 @@ export function wellBotStep(r: WellRun, h: Hero, m: BotMoves): void {
   const up = shards().filter((e) => e.state === 'idle');
   if (up.length) {
     const id = boonPick(up.map((e) => e.prop!.who), save.branch), s = up.find((e) => e.prop!.who === id)!;
+    // walk to a spot a little left of `NEAR` (from either side), then stay there: turning right may take a step
     const dx = s.x - NEAR - h.x, dy = s.y - h.y;
-    if (Math.abs(dx) > 3 || Math.abs(dy) > 2) { m.steer(dx, dy, Math.abs(dx) > 80); return; }
+    if (aim.at !== s && Math.abs(dx - 3) <= 3 && Math.abs(dy) <= 2) aim.at = s;
+    if (aim.at !== s || Math.abs(dx) > 10) { aim.at = null; m.steer(dx - 3, dy, Math.abs(dx) > 80); return; }
     if (h.face !== 1) { m.steer(4, 0); return; } // turn to it
     if (h.state === 'idle' || h.state === 'walk' || h.state === 'run') m.press('atk');
     return;

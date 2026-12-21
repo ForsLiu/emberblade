@@ -39,12 +39,12 @@ const lvNow = (): number => save.lv + save.exp / need(save.lv);
 /** Total EXP the save holds (levels counted from Lv1), so a level up is not lost. */
 function expTotal(): number { let n = save.exp; for (let l = 1; l < save.lv; l++) n += need(l); return n; }
 
-/** One run of `mode` with the well seed `seed` from floor `start`, on the live save. */
-export function wellRun(mode: WellMode, seed: number, start = 1): WellOut {
+/** One run of `mode` with the well seed `seed` from floor `start`, on the live save (`short`: each floor its third room only, the unit tests'). */
+export function wellRun(mode: WellMode, seed: number, start = 1, short = false): WellOut {
   for (const k in inp.held) inp.held[k] = false;
   bot.guard = false;
   const lv0 = lvNow(), exp0 = expTotal(), gold0 = save.gold;
-  fixSeed(seed); startWell(mode, seed, start); setBot(true, 'walk');
+  fixSeed(seed); startWell(mode, seed, start, short); setBot(true, 'walk');
   const r = game.well!, offered: string[][] = [], trace: WellOut['trace'] = { floors: [], mons: [], drops: [] }, met = new WeakSet<object>();
   let i = 0, seen = 0, built = 0;
   const look = (): void => {
