@@ -269,8 +269,8 @@ function engulfStep(r: NonNullable<typeof game.well>, dt: number): void {
   const F = W.D.well.dig.fog, at = engulfTime() - r.engulf, h = W.hero!;
   // the rope takes hold half-way through the fog closing in, then pulls the hero up and out of the screen
   h.z = at < F.engulf ? Math.max(0, (at - F.engulf * 0.5) / (F.engulf * 0.5)) ** 2 * 320 : 0;
-  if (r.engulf > 0) return;
-  game.mode = 'over'; writeSave(); hooks.showGameOver();
+  if (r.engulf > 1e-6) return;
+  r.engulf = 0; game.mode = 'over'; writeSave(); hooks.showGameOver();
 }
 
 export function update(dt: number): void {
