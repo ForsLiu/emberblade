@@ -4,6 +4,7 @@
 // from the post once she is gone) and a row of reliquaries on the wall behind it. The sealed chapel (its room with the
 // throne): one step darker than the others, cobwebs, half-burnt candles, a rose window cracked at one corner, and no
 // light of any kind leading to the king. Also 玛格 bound to the post. All drawn behind everyone.
+import { propRoom } from '../logic/rooms';
 import { VW, VH, ROOM, LAMP_ORANGE } from '../logic/consts';
 import { game, W } from '../logic/state';
 import { scaffoldX } from '../logic/victor';
@@ -18,7 +19,7 @@ const PAR = 0.6;
 /** This dungeon is 审判庭地牢 (its boss is 维克多). */
 const inCrypt = (): boolean => !game.dojo && W.D.dungeons[game.dungeon]?.boss === 'victor';
 /** The current room is the sealed chapel (it holds the throne). */
-const inChapel = (): boolean => !!W.D.dungeons[game.dungeon]?.props?.some((p) => p.room === game.room && p.throne);
+const inChapel = (): boolean => !!W.D.dungeons[game.dungeon]?.props?.some((p) => p.room === propRoom() && p.throne);
 
 /** A pointed stone arch over a dark niche, `w` wide, its foot on the floor line at x. */
 function arch(x: number, w: number, top: number): void {

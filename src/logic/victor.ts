@@ -11,7 +11,7 @@ import { burst, dbgPush, shake } from './fx';
 import { go, hitTarget } from './combat';
 import { say, speakerOf } from './bubbles';
 import { shotLane } from './zones';
-import { bossOf } from './rooms';
+import { bossOf, propRoom } from './rooms';
 import type { BossAttack } from './data';
 import type { Mon } from './types';
 
@@ -30,7 +30,7 @@ export function throwBossChain(e: Mon, A: BossAttack): void {
 /** The 刑台 of the current room (a `captive` prop on the `scaffold` in the dungeon data; drawn whether or not anyone is still bound, render/victor.ts): its x, or null. */
 export function scaffoldX(): number | null {
   if (game.dojo) return null;
-  const p = W.D.dungeons[game.dungeon]?.props?.find((q) => q.room === game.room && q.kind === 'captive' && q.scaffold);
+  const p = W.D.dungeons[game.dungeon]?.props?.find((q) => q.room === propRoom() && q.kind === 'captive' && q.scaffold);
   return p ? p.x : null;
 }
 

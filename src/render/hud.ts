@@ -1,4 +1,5 @@
 // HUD drawn at screen resolution on top of the scaled pixel buffer: bars, gold, wave, combo, skill slots, numbers, banners.
+import { wellHud } from '../logic/well';
 import { keptNow } from '../logic/saintGear';
 import { diffLabel } from '../logic/difficulty';
 import { cdOf } from '../logic/pace';
@@ -88,7 +89,7 @@ export function drawHUD(): void {
   T('+' + weaponLv() + ' ' + eq.name, 7, 42, 5.5, TIER_COL[eq.tier] || '#ffffff', 'left', 800);
   // BACKLOG 141 (docs/ART.md 战斗里的装备一排): under the buffs, clear of the weapon's name on its left
   const wn = cx.measureText('+' + weaponLv() + ' ' + eq.name).width / S; drawGearRow(Math.max(112, 7 + wn + 6), 39);
-  if (!game.gate && !game.dojo && !game.train && !game.lake) T(fmt(TXT.hudRoom, { room: game.room + 1, rooms: rooms().length, time: fmtTime(game.stats.t) }) + (diffLabel() ? fill(TXT.hudDiff, { 难度: diffLabel() }) : ''), 7, 50, 5, '#cbbfd6', 'left', 700);
+  if (!game.gate && !game.dojo && !game.train && !game.lake) T((game.well ? wellHud(game.well) + ' ' : '') + fmt(TXT.hudRoom, { room: game.room + 1, rooms: rooms().length, time: fmtTime(game.stats.t) }) + (diffLabel() ? fill(TXT.hudDiff, { 难度: diffLabel() }) : ''), 7, 50, 5, '#cbbfd6', 'left', 700);
   let f = game.boss && !game.boss.remove ? game.boss : game.focus; if (f && (f.remove || f.end === 'lit' || f.end === 'leave')) f = null;
   hudInfo.bossBar = null;
   if (f) {

@@ -23,7 +23,7 @@ import { firstClear } from './level';
 import { updateHero } from './hero';
 import { separate, updateMon } from './monsters';
 import { phys } from './physics';
-import { seedRun } from './rng';
+import { getSeed, seedRun } from './rng';
 import { recordComboEnd, resetStats, trackLock } from './stats';
 import { botStep } from './bot';
 import { updateProjs } from './projectiles';
@@ -54,6 +54,8 @@ import { markDiffWon } from './difficulty';
 import { endPity } from './pity';
 import { dropShowReal, dropShowScale, resetDropShow } from './dropShow';
 import { resetGearHud } from './gearHud';
+import { floorBanner, floorCleared, lastRoomStep, newWell, toFloor, wellRoom } from './well';
+import type { WellMode } from './wellGen';
 
 export function nextWave(): void {
   const waves = roomWaves();
@@ -62,7 +64,9 @@ export function nextWave(): void {
   game.wave++;
   if (game.wave >= waves.length) { roomClear(); return; }
   const wave = waves[game.wave], boss = wave.some((s) => s[0] === 'boss');
-  banner(boss ? fmt(TXT.bannerBoss, { name: monName('boss') }) : game.wave === 0 ? fmt(TXT.bannerRoom, { room: game.room + 1 }) : fmt(TXT.bannerWave, { wave: game.wave + 1 }));
+  // 百星井 (BACKLOG 148): a floor's first room says the floor (第 {层数} 层), not 第 1 间
+  const floor = game.well && game.room === 0 && game.wave === 0 ? floorBanner(game.well.d) : null;
+  banner(boss ? fmt(TXT.bannerBoss, { name: monName('boss') }) : floor ?? (game.wave === 0 ? fmt(TXT.bannerRoom, { room: game.room + 1 }) : fmt(TXT.bannerWave, { wave: game.wave + 1 })));
   for (const [type, n] of wave) for (let i = 0; i < n; i++) spawnMon(type);
 }
 function spawnMon(type: string): void {
@@ -88,7 +92,10 @@ export function skipToWave(n: number): void {
   nextWave();
 }
 function roomClear(): void {
-  game.cleared = true; game.doorOpen = true; banner(TXT.bannerClear); sfx('clear');
+  // 百星井's last room (BACKLOG 148): no door; the 井灯 lights and the 井口's cage comes down instead (logic/well.ts)
+  const wellEnd = !!game.well && lastRoom();
+  game.cleared = true; game.doorOpen = !wellEnd; banner(TXT.bannerClear); sfx('clear');
+  if (wellEnd) floorCleared(game.well!);
   trialPost((x, y) => makeMon('dummy', x, y)); // a skill learned and not cast yet: a training post by the door (BACKLOG 85)
   if (lastRoom()) writeSave();
 }
@@ -102,6 +109,7 @@ export function enterRoom(n: number): void {
   collectLeftovers();
   W.ents = []; W.projs = []; W.parts = []; resetRune(); resetDropShow(); resetEpics(); resetThunderFlaw();
   game.room = clamp(Math.floor(n), 0, rooms().length - 1);
+  if (game.well) game.dungeon = wellRoom().dg; // 百星井: the dungeon this room was taken from (its look, its boss)
   Object.assign(game, { wave: -1, waveDelay: 0, cleared: false, doorOpen: false, focus: null, boss: null, camX: 0 }); resetCam();
   const h = W.hero!;
   Object.assign(h, { x: START_X, vx: 0, vy: 0, face: 1 });
@@ -145,7 +153,7 @@ export function resetRun(keepTrip = false): void {
   // time and lastNote restart too: the note throttle (冷却中 / 魔力不足) decides whether a note pops up, and the note's
   // jitter draws from the game stream, so a leftover clock from menus or the last run would change the replay.
   // atime as well: the input buffer window compares against it, and float rounding at a large atime moves the window.
-  Object.assign(game, { mode: 'play', time: 0, atime: 0, lastNote: -1, freeze: 0, slow: 0, shake: 0, flashT: 0, camX: 0, room: 0, wave: -1, waveDelay: 0, cleared: false, doorOpen: false, overT: 0, combo: 0, comboT: 0, comboPop: 0, focus: null, boss: null, banner: null, msgs: [], stats: { t: 0, dmgTaken: 0, maxCombo: 0, gold: 0, low: 1 }, loot: [], absorb: null, card: null, learned: null, trialSlow: null, talk: [], roomStart: null, gate: null, train: null, lake: null, first: false, diff: 'normal', staff: null });
+  Object.assign(game, { mode: 'play', time: 0, atime: 0, lastNote: -1, freeze: 0, slow: 0, shake: 0, flashT: 0, camX: 0, room: 0, wave: -1, waveDelay: 0, cleared: false, doorOpen: false, overT: 0, combo: 0, comboT: 0, comboPop: 0, focus: null, boss: null, banner: null, msgs: [], stats: { t: 0, dmgTaken: 0, maxCombo: 0, gold: 0, low: 1 }, loot: [], absorb: null, card: null, learned: null, trialSlow: null, talk: [], roomStart: null, gate: null, train: null, lake: null, first: false, diff: 'normal', staff: null, well: null });
   inp.buf = null; for (const k in inp.held) inp.held[k] = false; resetCam(); resetGearHud();
 }
 /**
@@ -194,6 +202,29 @@ export function startDojo(from: 'title' | 'town', learnAll = false): void {
   resetRun(); setBot(false);
   setupDojo(from, backup, makeMon, learnAll);
 }
+/**
+ * 百星井 (BACKLOG 148): a run down the well on way `mode`, from floor `start` (tests: any; `short` keeps each floor's third
+ * room only). The world is reset, the run's seed is the well's unless one is given; the caller hides the menus and
+ * calls nextWave(). Throws when no dungeon has been first-cleared (nothing to build a floor from).
+ */
+export function startWell(mode: WellMode, seed?: number, start = 1, short = false): void {
+  resetRun();
+  game.well = newWell(mode, seed ?? getSeed(), Math.max(1, Math.floor(start)), short);
+  toFloor(game.well, game.well.d);
+  enterRoom(0);
+}
+/** The cage reached the next floor: the floor built and entered, the hero keeps HP, MP and cooldowns; its banner at once. */
+function nextFloor(): void {
+  const r = game.well!;
+  toFloor(r, r.d + 1); enterRoom(0); banner(floorBanner(r.d)); writeSave();
+}
+/** Stood in the lit 井灯's light: home through the result panel (149 gives it the well's lines; nothing is first-cleared here). */
+function wellHome(): void {
+  if (game.mode !== 'play') return;
+  collectLeftovers(); game.mode = 'result'; writeSave();
+  game.msgs.length = 0;
+  hooks.showResult(rating()); sfx('clear');
+}
 function showResult(): void {
   if (game.mode !== 'play') return; game.mode = 'result';
   const r = rating(), order = ['C', 'B', 'A', 'S', 'SS', 'SSS'];
@@ -220,6 +251,8 @@ function gameOver(): void { if (game.mode !== 'play') return; game.mode = 'over'
 
 export function update(dt: number): void {
   const hero = W.hero!;
+  // the 井口's cage sinking (BACKLOG 148): the screen dark, nothing moves, the hero cannot act (≤ 0.6 s, counted in maxLock)
+  if (game.well && game.well.sink > 0) { trackLock(true, dt); game.well.sink -= dt; if (game.well.sink <= 0) nextFloor(); return; }
   if (!game.cleared) game.stats.t += dt;
   if (hero && hero.maxHp > 0) game.stats.low = Math.min(game.stats.low, Math.max(0, hero.hp) / hero.maxHp); // BACKLOG 146: 最低血线
   if (game.comboT > 0) { game.comboT -= dt; if (game.comboT <= 0) { recordComboEnd(game.combo); game.combo = 0; } }
@@ -246,6 +279,7 @@ export function update(dt: number): void {
   game.camX = look === null && lookingFree() ? target : game.camX + (target - game.camX) * Math.min(1, dt * 5);
   if (!game.cleared && !hero.dead && !W.ents.some((e) => !e.dead && !inert(e.kind)) && !afterScene()) { game.waveDelay += dt; if (game.waveDelay > 1.1) { game.waveDelay = 0; nextWave(); } }
   if (staffDone()) endChapter2();
+  if (game.well && game.cleared && lastRoom()) { const w = lastRoomStep(game.well, hero, dt); if (w === 'home') wellHome(); else if (w === 'sink') trackLock(true, 0); }
   if (game.doorOpen && hero.x > ROOM.w - 62 && !hero.dead && !game.absorb && !passWait()) { if (lastRoom()) { collectLeftovers(); showResult(); } else enterRoom(game.room + 1); }
   if (hero.dead) { game.overT -= dt; if (game.overT <= 0) gameOver(); }
   if (game.god && !hero.dead) hero.hp = hero.maxHp;

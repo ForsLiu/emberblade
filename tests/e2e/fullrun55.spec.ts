@@ -1,0 +1,99 @@
+import { test, expect, type Page } from '@playwright/test';
+import fs from 'node:fs';
+import { collectErrors, newMobilePage, openGame, press, SHOTS, VIEWPORTS, walkTo } from './helpers';
+
+// The M5.5 run (SPEC M5.5 验收 e2e): from the 第一章结尾 save fixture (tests/fixtures/ch1end.json: Lv20, chapter 1 cleared,
+// a master picked; the branch set per screen), loaded the way a player would (the roster in storage, 继续 on the title);
+// each M5.5 task adds the next leg with the real buttons. Legs so far:
+// 1. 百星井 (BACKLOG 148): the real 百星井 button → the panel: 老霍克's first line is well.first, 捞星 and 探底 locked with
+//    冬至夜以后。, the 史诗保底 line → 巡井 (`short`: each floor only its third room) → each floor cleared by the
+//    auto-fighter, then real arrow keys walk into the 井口 four times (banners 第 2 层 … 第 5 层) → on floor 5 the hero
+//    walks into the lit 井灯's light → the result panel → back to 落星镇. Shots of the panel, the HUD, the floor's end
+//    (lamp, 井口 and its cage) and the lit lamp.
+const FIXTURE = JSON.parse(fs.readFileSync('tests/fixtures/ch1end.json', 'utf8'));
+const LINES = JSON.parse(fs.readFileSync('data/story.json', 'utf8')).lines as Record<string, [string, string]>;
+const GEAR = JSON.parse(fs.readFileSync('data/well.json', 'utf8')).gear as { lampX: number; lampY: number; shaftX: number };
+
+const st = (page: Page) => page.evaluate(() => window.__game.state());
+const well = (page: Page) => page.evaluate(() => window.__game.state().well as { d: number; lit: boolean; cage: boolean; sink: number; mode: string } | null);
+
+/** Loads the fixture (with this run's branch) as the only character, opens the game and goes on with 继续. */
+async function fromFixture(page: Page, branch: string, tap: boolean): Promise<void> {
+  await page.goto('./');
+  await page.evaluate((s) => {
+    localStorage.clear();
+    localStorage.setItem('ember-trial-roster', JSON.stringify({ slots: [s, null, null, null, null, null], at: [1, 0, 0, 0, 0, 0], last: 0, mute: true }));
+  }, { ...FIXTURE, branch });
+  await openGame(page);
+  await press(page, '#tCont', tap);
+  await expect(page.locator('#ovTown')).toHaveClass(/show/);
+}
+
+/** The auto-fighter (god mode, so a fall cannot end the leg) clears the floor's last room; it stops once the lamp or cage is up. */
+async function clearFloor(page: Page): Promise<void> {
+  await page.evaluate(() => { window.__game.game.god = true; window.__game.auto(true, { style: 'fast' }); });
+  await expect.poll(async () => { const w = await well(page); return !!w && (w.lit || w.cage); }, { timeout: 240_000, intervals: [500] }).toBe(true);
+  await page.evaluate(() => { window.__game.auto(false); for (const k in window.__game.inp.held) window.__game.inp.held[k] = false; });
+}
+
+// SPEC M5.5 验收: desktop 血刃, landscape 灵阵师, portrait 剑圣
+for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'], ['l', VIEWPORTS.landscape, true, 'rune'], ['p', VIEWPORTS.portrait, true, 'saint']] as const) {
+  test(`${tag}: M5.5 from the 第一章结尾 save — 百星井 panel, 巡井 five floors down and home by the lamp (${branch})`, async ({ browser }) => {
+    test.setTimeout(1_500_000);
+    const { ctx, page } = mobile ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
+    const errors = collectErrors(page, `${tag} `);
+    await fromFixture(page, branch, mobile);
+
+    // 1. the panel: 老霍克's well.first, 巡井 open, 捞星 and 探底 冬至夜以后。, the 史诗保底 line
+    await expect(page.locator('#bWell')).toBeVisible();
+    await expect(page.locator('#bWell')).toHaveText('百星井');
+    await press(page, '#bWell', mobile);
+    await expect(page.locator('#ovWell')).toHaveClass(/show/);
+    await expect(page.locator('#wlTitle')).toHaveText('百星井');
+    await expect(page.locator('#wlLine')).toHaveText(LINES['well.first'][1]);
+    await expect(page.locator('.wlRow b')).toHaveText(['巡井', '捞星', '探底']);
+    await expect(page.locator('.wlRow[data-mode="rogue"] .wlText span')).toHaveText('五层。每层吸一团残光。');
+    for (const m of ['dig', 'abyss']) {
+      await expect(page.locator(`.wlRow[data-mode="${m}"] .wlText span`)).toHaveText('冬至夜以后。');
+      await expect(page.locator(`.wlRow[data-mode="${m}"] button`)).toBeDisabled();
+    }
+    await expect(page.locator('#wlPity')).toHaveText('史诗保底：还差 4 趟');
+    const box = await page.locator('.wlRow[data-mode="rogue"] button').boundingBox();
+    expect(box!.width).toBeGreaterThanOrEqual(44); expect(box!.height).toBeGreaterThanOrEqual(44);
+    await page.screenshot({ path: `${SHOTS}/${tag}_148_panel.png` });
+
+    // 2. 巡井 by the real 下井 button (short floors for the test)
+    await page.evaluate(() => window.__game.wellShort(true));
+    await press(page, '.wlRow[data-mode="rogue"] button', mobile);
+    await expect.poll(() => page.evaluate(() => window.__game.game.mode)).toBe('play');
+    expect(await well(page)).toMatchObject({ mode: 'rogue', d: 1 });
+    expect((await st(page)).wellSave.runs).toBe(1);
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: `${SHOTS}/${tag}_148_hud.png` });
+
+    for (let d = 1; d <= 5; d++) {
+      await clearFloor(page);
+      const w = (await well(page))!;
+      expect([w.d, w.lit, w.cage]).toEqual([d, d === 5, d < 5]);
+      if (d < 5) {
+        if (d === 1) { await page.waitForTimeout(300); await page.screenshot({ path: `${SHOTS}/${tag}_148_shaft.png` }); }
+        // real arrow keys: right until the cage takes the hero down
+        await page.keyboard.down('ArrowRight');
+        await expect.poll(async () => (await well(page))!.d, { timeout: 30_000, intervals: [100] }).toBe(d + 1);
+        await page.keyboard.up('ArrowRight');
+        await expect.poll(() => page.evaluate(() => window.__game.game.banner?.text ?? '')).toBe(`第 ${d + 1} 层`);
+      }
+    }
+    // 3. floor 5: the lamp is lit; standing in its light 1 s goes home through the result panel
+    await walkTo(page, GEAR.lampX, GEAR.lampY, 10);
+    await page.screenshot({ path: `${SHOTS}/${tag}_148_lamp.png` });
+    await expect(page.locator('#ovResult')).toHaveClass(/show/, { timeout: 10_000 });
+    await page.evaluate(() => { window.__game.game.god = false; });
+    await press(page, '#rNext', mobile);
+    await expect(page.locator('#ovTown')).toHaveClass(/show/);
+    expect((await st(page)).well).toBeNull();
+
+    expect(errors).toEqual([]);
+    await ctx.close();
+  });
+}

@@ -73,7 +73,7 @@ function levelUp(): void {
 export function killed(e: Mon): void {
   if (game.dojo || inert(e.kind)) return;
   const rank: Rank = e.kind === 'boss' ? 'boss' : isElite(e) ? 'elite' : 'mob';
-  gainExp(killExp(e.lv, rank), 'kill');
+  gainExp(Math.round(killExp(e.lv, rank) * (game.well ? game.well.floor.level.exp : 1)), 'kill'); // 百星井: the floor's EXP multiplier (BACKLOG 148)
 }
 /** The first clear of the current dungeon: its `firstExp`, at the result (only once: the caller checks it is a first clear). */
 export function firstClear(): void { gainExp(dungeon().firstExp, 'first'); }

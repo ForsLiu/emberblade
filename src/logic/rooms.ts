@@ -8,14 +8,21 @@ import { unmetNeed } from './chapter';
 
 type Room = GameData['dungeons'][number]['rooms'][number];
 
-/** The current dungeon. */
+/** The current dungeon; in 百星井 (BACKLOG 148) the one the room being played was taken from (its look, its boss). */
 export const dungeon = (): Dungeon => W.D.dungeons[game.dungeon] ?? W.D.dungeons[0];
-/** Rooms of the current dungeon. */
-export const rooms = (): Room[] => dungeon().rooms;
+/** Rooms of the current dungeon; in 百星井 the floor's rooms (logic/wellGen.ts). */
+export const rooms = (): Room[] => (game.well ? game.well.floor.rooms.map((r) => r.waves as Room) : dungeon().rooms);
+/**
+ * The room the dungeon's story props, cages, thrones and scaffolds are looked up by: none in 百星井 (-1), where a room is
+ * taken from a dungeon without its story (SPEC M5.5 3.: 首领房不带剧情物件).
+ */
+export const propRoom = (): number => (game.well ? -1 : game.room);
 /** Waves of the current room. */
 export const roomWaves = (): Room => { const r = rooms(); return r[Math.min(game.room, r.length - 1)]; };
 /** True in the last (boss) room: its door leads to the result instead of the next room. */
 export const lastRoom = (): boolean => game.room >= rooms().length - 1;
+/** The boss room's scenery is drawn here: a dungeon's last room; in 百星井 only a 星影 boss room (an elite room comes last too). */
+export const bossRoom = (): boolean => (game.well ? game.well.floor.rooms[Math.min(game.room, game.well.floor.rooms.length - 1)]?.kind === 'boss' : lastRoom());
 
 /** Id (data/bosses.json) of the current dungeon's boss. */
 export const bossId = (): string => dungeon().boss;

@@ -1,0 +1,58 @@
+// 百星井's floor end, placeholder look (BACKLOG 148; BACKLOG 150 draws the real 井灯, 井口 and the well's walls): the
+// 井灯 on the left half of a floor's last room (dark until lit; once lit, a pool of warm light and, while the hero stands in
+// it, a ring of 灯火橙 filling over `dig.lamp` seconds), the 井口 on the far right (an empty rope until the cage comes
+// down), their lines (docs/STORY.md 井里的 HUD 和提示), and the screen going dark while the cage sinks.
+import { ROOM, VW, VH } from '../logic/consts';
+import { game, W } from '../logic/state';
+import { lastRoom } from '../logic/rooms';
+import { downLine, lampLine } from '../logic/well';
+import { g, px, ell } from './gfx';
+import { view } from './screen';
+import { T } from './hud';
+
+const IRON = '#2a2630', IRON_L = '#4a4452', LAMP = '#e8902a', LAMP_L = '#ffc46b', WOOD = '#6a4a2e', BRASS = '#b08d57';
+
+/** World layer, where the door is in a dungeon: the lamp, its light and progress, the 井口 and its cage. */
+export function drawWellGear(cam: number): void {
+  const r = game.well; if (!r || !lastRoom()) return;
+  const G = W.D.well.gear, y0 = ROOM.top - 1;
+  // 井灯: an iron post with a hooked arm and a caged lantern; lit, a flattened pool of light on the floor
+  const lx = Math.round(G.lampX - cam);
+  if (lx > -60 && lx < VW + 60) {
+    if (r.lit) {
+      g.globalAlpha = 0.28; ell(lx, G.lampY, G.lampR, G.lampR / 2, LAMP); g.globalAlpha = 1;
+      if (r.stand > 0) { // the progress round the pool's rim (docs/ART.md: like 黄铜大厅's seat)
+        const k = Math.min(1, r.stand / W.D.well.dig.lamp);
+        g.strokeStyle = LAMP_L; g.lineWidth = 2; g.beginPath(); g.ellipse(lx, G.lampY, G.lampR, G.lampR / 2, 0, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); g.stroke();
+      }
+    }
+    px(lx - 2, y0 - 44, 4, 44, IRON); px(lx - 1, y0 - 44, 1, 44, IRON_L); px(lx - 2, y0 - 46, 14, 3, IRON); px(lx + 10, y0 - 44, 2, 4, IRON);
+    px(lx + 7, y0 - 40, 8, 9, IRON); px(lx + 8, y0 - 39, 6, 7, r.lit ? LAMP : '#3a3440');
+    if (r.lit) { px(lx + 9, y0 - 38, 4, 4, LAMP_L); g.globalAlpha = 0.25; ell(lx + 11, y0 - 35, 14, 12, LAMP); g.globalAlpha = 1; }
+  }
+  // 井口: a dark square hole in a timber frame, a winch and a rope; the cage hangs at the mouth once down
+  const sx = Math.round(G.shaftX - cam), hw = G.shaftW / 2, fy = (ROOM.top + ROOM.bot) / 2;
+  if (sx > -80 && sx < VW + 80) {
+    px(sx - hw - 3, fy - 10, G.shaftW + 6, 20, WOOD); px(sx - hw, fy - 7, G.shaftW, 14, '#050308');
+    px(sx - hw - 3, y0 - 60, 4, 60, WOOD); px(sx + hw - 1, y0 - 60, 4, 60, WOOD); px(sx - hw - 3, y0 - 62, G.shaftW + 6, 4, WOOD);
+    const sinkK = r.sink > 0 ? 1 - r.sink / G.sink : 0, cy = r.cage ? fy - 30 + sinkK * 30 : y0 - 50;
+    px(sx - 1, y0 - 58, 2, Math.max(0, cy - (y0 - 58)), '#8a6a44');
+    if (r.cage) { px(sx - 14, cy, 28, 26, BRASS); px(sx - 12, cy + 2, 24, 22, '#1a1422'); for (let i = 0; i < 4; i++) px(sx - 10 + i * 6, cy + 2, 2, 22, IRON_L); }
+  }
+}
+
+/** Screen layer: the lines over the lamp and the 井口, and the dark while the cage sinks. */
+export function drawWellLines(cam: number): void {
+  const r = game.well; if (!r || !lastRoom() || game.mode !== 'play') return;
+  const G = W.D.well.gear, hero = W.hero, size = Math.max(7, 9 / view.css), y = view.top + ROOM.top - 58;
+  if (r.lit && hero && Math.abs(hero.x - G.lampX) < G.near) T(lampLine(r), Math.round(G.lampX - cam) - view.x0, y, size, '#ffc46b', 'center', 700);
+  // the 井口 off to the right still has its line on screen, at the right edge (the way to go)
+  if (r.cage && r.sink <= 0) T(downLine(r), Math.min(Math.round(G.shaftX - cam) - view.x0 - 20, view.w - 8), y + 12, size, '#efe6d8', 'right', 700);
+}
+
+/** The dark of the cage sinking, over the world (before the crop). */
+export function drawWellDark(): void {
+  const r = game.well; if (!r || !(r.sink > 0)) return;
+  const k = 1 - r.sink / W.D.well.gear.sink;
+  g.fillStyle = `rgba(5,3,8,${Math.min(1, 0.4 + k).toFixed(3)})`; g.fillRect(0, 0, VW, VH);
+}

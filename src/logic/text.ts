@@ -136,6 +136,13 @@ export const TextSchema = z.object({
     // BACKLOG 72 (STORY M3.5 修炼场): the hero's level and 改属性, the post's level, the four ways and the direct-hit terms
     heroLv: s, attrs: s, clearAttrs: s, setTo: s, addTo: s, postLv: s, ways: z.object({ direct: s, dot: s, pct: s, other: s }),
     terms: z.object({ mult: s, atk: s, main: s, crit: s, up: s, def: s }), avg: s, crits: s }),
+  /**
+   * 百星井 (BACKLOG 148, docs/STORY.md M5.5 用的文案·百星井（落星镇）, 井里的 HUD 和提示; Chinese {placeholders}, `fill`): the
+   * 落星镇 button and panel (title, 下井, the 捞星 / 探底 lock, 探底's 最深 line, each mode's name and line), the floor's
+   * banner, the HUD's first line, the line once the cage is down, and the 井灯's line.
+   */
+  well: z.object({ btn: s, title: s, go: s, lockDeep: s, best: s, modes: z.object({ rogue: s, dig: s, abyss: s }), subs: z.object({ rogue: s, dig: s, abyss: s }),
+    banner: s, hud: s, down: s, lampDig: s, lampHome: s }),
   /** Credits as [role, name] rows. */
   creditsTitle: s, credits: z.array(z.tuple([s, s])).min(1),
 });

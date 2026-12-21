@@ -8,6 +8,7 @@ import type { GateRun } from './gate';
 import type { DojoRun } from './dojo';
 import type { TrainRun } from './train';
 import type { LakeRun } from './lake';
+import type { WellRun, WellSave } from './well';
 
 /** `sign`: the ending card 《招牌》 is up after sitting in 鲍尔's seat (BACKLOG 34); the run waits. */
 /** `pick`: the 拜师 panel is up after walking into the 训练场 door with no master yet (BACKLOG 49b); the run waits. */
@@ -56,6 +57,8 @@ export interface Game {
   train: TrainRun | null;
   /** 镜湖 (BACKLOG 113, logic/lake.ts). */
   lake: LakeRun | null;
+  /** 百星井 (BACKLOG 148, logic/well.ts): a run down the well, or null in a dungeon and everywhere else. */
+  well: WellRun | null;
   /** The result showing now is a first clear (SPEC M3.6 5.: only 灰烬林's first clear leads to the 训练场). */
   first: boolean;
   /** The difficulty of this run (SPEC M5 2., logic/difficulty.ts): set by startGame; every other room (修炼场, 训练场, 镜湖, the gate) is 普通. */
@@ -72,7 +75,7 @@ export interface Game {
   atime: number;
 }
 
-export const game: Game = { mode: 'title', time: 0, freeze: 0, slow: 0, shake: 0, flashT: 0, camX: 0, dungeon: 0, room: 0, wave: -1, waveDelay: 0, cleared: false, doorOpen: false, overT: 0, combo: 0, comboT: 0, comboPop: 0, focus: null, boss: null, banner: null, msgs: [], stats: { t: 0, dmgTaken: 0, maxCombo: 0, gold: 0, low: 1 }, loot: [], lastNote: 0, absorb: null, card: null, learned: null, trialSlow: null, talk: [], roomStart: null, gate: null, dojo: null, train: null, lake: null, first: false, diff: 'normal', staff: null, demo: { step: 0, hit: false }, backdrop: 'demo', showBoxes: false, slowmo: false, frozen: false, stepN: 0, god: false, freeSkills: false, followMove: false, lastMove: null, atime: 0 };
+export const game: Game = { mode: 'title', time: 0, freeze: 0, slow: 0, shake: 0, flashT: 0, camX: 0, dungeon: 0, room: 0, wave: -1, waveDelay: 0, cleared: false, doorOpen: false, overT: 0, combo: 0, comboT: 0, comboPop: 0, focus: null, boss: null, banner: null, msgs: [], stats: { t: 0, dmgTaken: 0, maxCombo: 0, gold: 0, low: 1 }, loot: [], lastNote: 0, absorb: null, card: null, learned: null, trialSlow: null, talk: [], roomStart: null, gate: null, dojo: null, train: null, lake: null, well: null, first: false, diff: 'normal', staff: null, demo: { step: 0, hit: false }, backdrop: 'demo', showBoxes: false, slowmo: false, frozen: false, stepN: 0, god: false, freeSkills: false, followMove: false, lastMove: null, atime: 0 };
 
 /** The world: references that get replaced as a whole (new data, a new run, filtered lists). */
 export interface World { D: GameData; hero: Hero | null; ents: Mon[]; projs: Proj[]; parts: Part[]; items: Item[]; nums: Num[] }
@@ -132,7 +135,9 @@ export interface Save { gold: number; bag: BagEntry[]; worn: Worn; cleared: numb
    */
   diff: DiffSave;
   /** 史诗保底 (SPEC M5 4., logic/pity.ts): per difficulty, runs in a row that could drop a 史诗 and dropped none. M4 saves: 0 (fixPity). */
-  pity: Record<DiffId, number> }
+  pity: Record<DiffId, number>;
+  /** 百星井 (SPEC M5.5 4., logic/well.ts): runs started, the deepest 探底 floor, the deepest floor 捞星 got out of. M5 saves: 0 (fixWell). */
+  well: WellSave }
 /** The difficulty part of the save (SPEC M5 2.). */
 export interface DiffSave { cur: DiffId; won: Record<string, 1 | 2> }
 /**
@@ -151,7 +156,7 @@ export interface Flags {
   reynard_waited: boolean | null; augustine_heard: number; awakened: boolean;
 }
 /** A fresh save: only 守灯人的旧剑, worn. */
-export const newSave = (): Save => ({ gold: 0, bag: [{ id: 0, lv: 0, fails: 0, new: false, lock: false }], worn: { ...noWorn(), weapon: 0 }, cleared: 0, best: '', mute: false, forgot: [], forgotLog: [], started: false, finished: false, beat: false, name: '', cls: 'swordsman', branch: null, lv: 1, exp: 0, mats: [0, 0, 0, 0, 0], buyback: [], bar: [], fresh: [], diff: { cur: 'normal', won: {} }, pity: { normal: 0, adventure: 0, king: 0 }, flags: { rescued: {}, cage_broken: false, sat_down: false, invitation: null, seen: [], reynard_waited: null, augustine_heard: 0, awakened: false } });
+export const newSave = (): Save => ({ gold: 0, bag: [{ id: 0, lv: 0, fails: 0, new: false, lock: false }], worn: { ...noWorn(), weapon: 0 }, cleared: 0, best: '', mute: false, forgot: [], forgotLog: [], started: false, finished: false, beat: false, name: '', cls: 'swordsman', branch: null, lv: 1, exp: 0, mats: [0, 0, 0, 0, 0], buyback: [], bar: [], fresh: [], diff: { cur: 'normal', won: {} }, pity: { normal: 0, adventure: 0, king: 0 }, well: { runs: 0, best: 0, dig: 0 }, flags: { rescued: {}, cage_broken: false, sat_down: false, invitation: null, seen: [], reynard_waited: null, augustine_heard: 0, awakened: false } });
 export const save: Save = newSave();
 
 export type SfxName = 'lvup' | 'swing' | 'heavy' | 'hit' | 'crit' | 'hurt' | 'jump' | 'land' | 'skill' | 'boom' | 'slam' | 'coin' | 'pick' | 'equip' | 'clear' | 'fail' | 'roar' | 'brk' | 'ding' | 'star' | 'bell';

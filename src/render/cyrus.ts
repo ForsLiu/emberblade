@@ -11,7 +11,7 @@ import { game, W } from '../logic/state';
 import { clamp } from '../logic/util';
 import { breakable } from '../logic/combat';
 import { bossMove, bossWarning } from '../logic/boss';
-import { bossId, lastRoom } from '../logic/rooms';
+import { bossId, bossRoom } from '../logic/rooms';
 import type { Mon } from '../logic/types';
 import { g, px, ell, tinted } from './gfx';
 
@@ -126,7 +126,7 @@ const CLOCK_X = 330;
  * to see, rings of star-chart lines on the floor in front of it. Drawn behind everyone.
  */
 export function drawClockWall(cam: number): void {
-  if (bossId() !== 'cyrus' || !lastRoom() || game.dojo) return;
+  if (bossId() !== 'cyrus' || !bossRoom() || game.dojo) return;
   const y = ROOM.top - 1, cx = Math.round(CLOCK_X - cam), cy = y - 70, r = 62;
   ell(cx, cy, r + 8, r + 8, STONE_L); ell(cx, cy, r + 4, r + 4, BRASS); ell(cx, cy, r, r, FACE);
   ell(cx, cy, r * 0.62, r * 0.62, STONE); ell(cx, cy, r * 0.58, r * 0.58, FACE);

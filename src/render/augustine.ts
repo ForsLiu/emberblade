@@ -5,6 +5,7 @@
 // the other hand down, looking at the hero, no stance. Beaten: he does not kneel; he holds the staff out level in both
 // hands, then it lies at his feet (the prop, drawn here too) and he stands with his hands empty. Also 观星台's rooms
 // (docs/ART.md 第二章的房间). Faces right; mirrored by the caller.
+import { propRoom } from '../logic/rooms';
 import { ROOM, VH, VW } from '../logic/consts';
 import { game, W } from '../logic/state';
 import { clamp } from '../logic/util';
@@ -103,7 +104,7 @@ const onObservatory = (): boolean => !game.dojo && !game.train && !game.lake && 
 
 export function drawObservatory(cam: number): void {
   if (!onObservatory()) return;
-  const top = ROOM.top - 2, par = cam * 0.3, boss = game.room === W.D.dungeons[game.dungeon].rooms.length - 1;
+  const top = ROOM.top - 2, par = cam * 0.3, boss = propRoom() === W.D.dungeons[game.dungeon].rooms.length - 1;
   px(0, 0, VW, top, SKY);
   // the sky hole: the biggest in the boss room, ink dripping from it
   const hx = 240 - par * 0.2, hr = boss ? 110 : 50;

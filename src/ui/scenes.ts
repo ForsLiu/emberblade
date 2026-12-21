@@ -10,7 +10,9 @@ import { setupDemo } from '../logic/title';
 import { fill, fmt, TXT } from '../logic/text';
 import { $ } from './dom';
 import { ui } from './uiState';
-import { showOv, startGame } from './overlays';
+import { showOv, startGame, startWellRun } from './overlays';
+import { showWell, wellButton } from './well';
+import { wellShown, wellTest } from '../logic/well';
 import { showBook, showForge, showShop, statVars } from './town';
 import { closePanel, openPanelHere } from './panels';
 import { unlocked } from '../logic/rooms';
@@ -90,6 +92,7 @@ export function toTown(): void {
   // 镜湖 (BACKLOG 113): 玛格 back and not awake yet; greyed below Lv 35 with the level it needs
   const lake = $<HTMLButtonElement>('bLake'); lake.hidden = !lakeShown(); lake.disabled = !lakeOpen();
   if (lakeShown() && !lakeOpen()) lake.dataset.lock = fill(TXT.level.need, { 等级: lakeData().lv }); else delete lake.dataset.lock;
+  wellButton(wellShown()); // 百星井 (BACKLOG 148): once the hero has a master
   menu('ovTown', 'town');
 }
 
@@ -178,6 +181,7 @@ export function sceneAct(a: string): boolean {
     case 'train': toTrain(); return true;
     case 'trainGate': toTrain('gate'); return true;
     case 'lake': toLake(); return true;
+    case 'well': if (wellShown()) { menu('ovTown', 'town'); showWell((m) => startWellRun(m, undefined, 1, wellTest.short)); } return true;
     case 'change': showChange(); return true; // BACKLOG 79
     default: return rosterAct(a);
   }
