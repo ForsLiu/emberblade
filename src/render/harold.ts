@@ -3,6 +3,7 @@
 // (bosses.json parts.铁手套). Out, he is statue grey with cold cyan veins; the grey covers less of him as his HP goes down,
 // and when he is lit it wipes off from the gauntlet side. Also: the cold cyan beam (调音光束), the iron bars falling from
 // the cage (铁栏), the toppled cage behind his room and the blueprint he drops. Faces right; mirrored by the caller.
+import { propRoom } from '../logic/rooms';
 import { DARK_GOLD, ROOM } from '../logic/consts';
 import { game, W, save } from '../logic/state';
 import { clamp } from '../logic/util';
@@ -156,7 +157,7 @@ export function drawBars(cam: number): void {
 /** The toppled iron cage behind 灰烬林's boss room (docs/ART.md 物件·铁笼, about 160 wide and 120 tall as it lies): bent bars, brass hinges and the star-tower ring on its top, the door hanging open. */
 export function drawCage(cam: number): void {
   const D = W.D.dungeons[game.dungeon], cx = D?.cage;
-  if (cx === undefined || game.room !== D.rooms.length - 1) return;
+  if (cx === undefined || propRoom() !== D.rooms.length - 1) return;
   const x0 = Math.round(cx - 80 - cam), y1 = ROOM.top + 4, top = y1 - 120;
   if (x0 > 500 || x0 < -180) return;
   g.globalAlpha = 0.35; ell(x0 + 80, y1, 84, 6, '#000'); g.globalAlpha = 1;

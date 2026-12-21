@@ -19,8 +19,8 @@ export const noPity = (): PitySave => ({ normal: 0, adventure: 0, king: 0 });
 export function epicRun(E: GameData['equipment'], tiers: readonly number[], branch: string | null, where?: string): boolean {
   return E.some((q) => q.tier === 4 && tiers.includes(q.lv) && (q.only === undefined || q.only === where) && (q.branch === undefined || q.branch === branch));
 }
-/** This run's dungeon can drop a 史诗 for this hero (never in the 修炼场). */
-export const epicHere = (s: Save = liveSave): boolean => !game.dojo && epicRun(W.D.equipment, dropTiers(), s.branch, dungeon().name);
+/** This run's dungeon can drop a 史诗 for this hero (never in the 修炼场; 百星井 keeps its own count, BACKLOG 149). */
+export const epicHere = (s: Save = liveSave): boolean => !game.dojo && !game.well && epicRun(W.D.equipment, dropTiers(), s.branch, dungeon().name);
 
 /** The boss falling now gives a 史诗 first: the count has reached `pity` on this run's difficulty and none dropped yet. */
 export const pityDue = (s: Save = liveSave): boolean => epicHere(s) && s.pity[game.diff] >= runDiff().pity && epicTally().drops === 0;

@@ -3,6 +3,7 @@
 // hit them; they never block anyone or the door. What was not done stays for the next visit (it lives in the save flags).
 // A lock pillar only gives once the room is clear (哈罗德's cage: after the fight, never by a stray swing in it, BACKLOG 30).
 // The blueprint a lit boss leaves on the floor plays its line once the hero walks up to it.
+import { propRoom } from './rooms';
 import { onaHit } from './lake';
 import { game, W, save, sfx, writeSave } from './state';
 import { fxRnd, rnd } from './util';
@@ -46,7 +47,7 @@ export function spawnProps(make: (x: number, y: number) => Mon): void {
   if (W.ents.some((e) => e.kind === 'prop')) return; // already placed (entering the room, then its first wave)
   const props = W.D.dungeons[game.dungeon]?.props ?? [];
   for (const p of props) {
-    if (p.room !== game.room || !pending(p)) continue;
+    if (p.room !== propRoom() || !pending(p)) continue;
     const e = make(p.x, p.y ?? W.D.props.y), [w, h] = body(p);
     Object.assign(e, { w, h, face: 1, state: 'idle', inv: 0 });
     e.prop = { kind: p.kind, who: p.who ?? '', flag: p.flag ?? '', line: p.line ?? '', hits: 0, casts: [], side: -1, t: 0, lines: p.lines, throne: p.throne, scaffold: p.scaffold };

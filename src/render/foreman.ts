@@ -3,6 +3,7 @@
 // bosses.json parts.冲压铁臂); its belly is a boiler (the weak spot); in the cockpit sits 格林, out (statue grey, cold cyan
 // veins). Also the empty ore cart it rolls (矿车), the two carts holding 芬恩 and 莉拉 on the left of its room (物件·矿车),
 // and the captives / 格林 as people. Faces right; mirrored by the caller.
+import { propRoom } from '../logic/rooms';
 import { DARK_GOLD } from '../logic/consts';
 import { game, W } from '../logic/state';
 import { clamp } from '../logic/util';
@@ -133,9 +134,9 @@ export function drawCartProj(p: CartProj, sx: number): void {
 /** The two carts holding 芬恩 and 莉拉 on the left of 发条矿场's boss room (docs/ART.md 物件·矿车), on a stretch of rail; the clamp opens once the person is freed. */
 export function drawCaptiveCarts(cam: number): void {
   const D = W.D.dungeons[game.dungeon];
-  if (!D || game.room !== D.rooms.length - 1) return;
+  if (!D || propRoom() !== D.rooms.length - 1) return;
   for (const p of D.props ?? []) {
-    if (p.kind !== 'captive' || p.room !== game.room || p.scaffold) continue; // 玛格 on the 刑台 (render/crypt.ts)
+    if (p.kind !== 'captive' || p.room !== propRoom() || p.scaffold) continue; // 玛格 on the 刑台 (render/crypt.ts)
     const x = Math.round(p.x - cam), y = Math.round(p.y ?? W.D.props.y);
     if (x < -40 || x > 520) continue;
     const held = W.ents.some((e) => e.kind === 'prop' && e.prop?.who === p.who && e.state === 'idle');

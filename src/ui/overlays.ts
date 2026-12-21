@@ -10,7 +10,8 @@ import { clamp, fmtTime } from '../logic/util';
 import { curEquip, fixSave, weaponLv } from '../logic/gear';
 import { TIER_COL } from '../logic/consts';
 import { tierName } from '../logic/text';
-import { beforeSeat, nextWave, resetRun, startGate, startLake, startTrain } from '../logic/flow';
+import { beforeSeat, nextWave, resetRun, startGate, startLake, startTrain, startWell } from '../logic/flow';
+import type { WellMode } from '../logic/wellGen';
 import { endTrain, resultNext } from '../logic/train';
 import { setupDemo } from '../logic/title';
 import { forgotLine } from '../logic/fall';
@@ -66,6 +67,12 @@ export function startGame(dungeon = game.dungeon, retry = false): void {
   game.diff = retry ? diff : startDiff(game.dungeon);
   syncSkillNames();
   hideOv(); nextWave();
+}
+
+/** 下井 (BACKLOG 148): a run down 百星井 on way `mode` (tests: `seed`, `start` floor, `short` floors), from the first wave. */
+export function startWellRun(mode: WellMode, seed?: number, start = 1, short = false): void {
+  startWell(mode, seed, start, short); ui.padPage = 0; ui.padBack = null;
+  syncSkillNames(); hideOv(); nextWave();
 }
 
 export function showResultPanel(rank: string): void {
@@ -134,10 +141,10 @@ export function act(a: string): void {
   if (a === 'pause' || a === 'fs' || a === 'tune') setMenu(false);
   if (sceneAct(a) || pickAct(a)) return;
   switch (a) {
-    case 'again': startGame(game.dungeon, true); break;
+    case 'again': if (game.well) sceneAct('town'); else startGame(game.dungeon, true); break; // 百星井: no 再来 (docs/STORY.md 陨落和被夜雾吞没)
     // 重新开始 in the gate scene 「请帖」 starts the gate over, not the last dungeon (review 37)
     // 重新开始 in the 镜湖 once awake: nothing to redo there, back to 落星镇 (review 113)
-    case 'restart': if (game.gate) { startGate(); hideOv(); } else if (game.train) { startTrain(game.train.then); hideOv(); } else if (game.lake) { if (lakeOpen()) { startLake(); hideOv(); } else sceneAct('town'); } else if (game.dojo) { resetDojo(); game.mode = 'play'; hideOv(); } else startGame(game.dungeon, true); break;
+    case 'restart': if (game.gate) { startGate(); hideOv(); } else if (game.train) { startTrain(game.train.then); hideOv(); } else if (game.lake) { if (lakeOpen()) { startLake(); hideOv(); } else sceneAct('town'); } else if (game.dojo) { resetDojo(); game.mode = 'play'; hideOv(); } else if (game.well) sceneAct('town'); else startGame(game.dungeon, true); break;
     case 'resume': resume(); break;
     case 'unsit': unsit(); break;
     case 'title': toTitle(); break;

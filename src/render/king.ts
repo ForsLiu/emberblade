@@ -4,6 +4,7 @@
 // three hits light him: the grey peels from the crown down, then he stands and walks out to the left. In 落星镇 he sits
 // hunched on a bench under the beacon tower, a brown wool blanket on his knees. Also the throne itself (it stays, dusty,
 // once he has gone). `x, y` is the foot; he faces right, mirrored for face −1.
+import { propRoom } from '../logic/rooms';
 import { DARK_GOLD } from '../logic/consts';
 import { game, W } from '../logic/state';
 import { clamp } from '../logic/util';
@@ -98,7 +99,7 @@ const VELVET = '#3e2430', VELVET_D = '#2a1820', FRAME = '#7a6a4a', FRAME_D = '#4
 /** The chapel's throne (docs/ART.md 物件·王座上的国王, 28 × 48): drawn from the dungeon data whether or not the king still sits on it; an empty seat is dusty. */
 export function drawThrone(cam: number): void {
   if (game.dojo) return;
-  const p = W.D.dungeons[game.dungeon]?.props?.find((q) => q.room === game.room && q.throne);
+  const p = W.D.dungeons[game.dungeon]?.props?.find((q) => q.room === propRoom() && q.throne);
   if (!p) return;
   const [w, h] = W.D.props.throne, x = Math.round(p.x - cam), y = Math.round(p.y ?? W.D.props.y), l = x - w / 2;
   if (x < -40 || x > 520) return;

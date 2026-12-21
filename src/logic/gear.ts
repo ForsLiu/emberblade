@@ -1,6 +1,7 @@
 // What the hero owns and wears (BACKLOG 09, 63): the bag, the nine slots, and weapon enhancing. Stats: logic/heroStats.ts.
 import { fixDiff } from './difficulty';
 import { fixPity } from './pity';
+import { fixWell } from './well';
 import { fixForgot } from './fall';
 import { fixFlags } from './flags';
 import { cleanName } from './story';
@@ -106,6 +107,7 @@ export function fixSave(): void {
   save.name = cleanName(save.name);
   save.cls = fixCls(save.cls); // saves from before BACKLOG 43 have no class: 剑士
   save.branch = fixBranch(save.branch); // saves from before BACKLOG 44 have no branch: not changed class yet
+  fixWell(); // M5 saves have no 百星井 record (SPEC M5.5 4.)
   fixPity(); // M4 saves have no 史诗保底 counts: 0 each (SPEC M5 4.)
   fixDiff(); // M4 saves have no difficulty: 普通, nothing cleared on 冒险 or 王者 (SPEC M5 2.)
   fixShop(); // saves from before BACKLOG 70 have no materials and nothing to buy back

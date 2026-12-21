@@ -37,6 +37,7 @@ import { crackCrystal } from './beetle';
 import { hintOnBreak } from './bossHint';
 import { isExtra } from './sets';
 import { gearHit, keptHit } from './saintGear';
+import { wellBossNow, wellMob } from './well';
 
 /** Where the hero stands at the start of every room. */
 export const START_X = 90, START_Y = 224;
@@ -51,7 +52,10 @@ export function makeMon(type: MonKind, x: number, y: number, bid = bossId()): Mo
   // the training post (BACKLOG 24) and story props (BACKLOG 26) never lose HP and never attack; they stand at once;
   // a small monster's numbers follow its level (BACKLOG 64: the room's, the hero's in the 修炼场); a boss has its own
   // the run's difficulty (SPEC M5 2.): level + `lv`, HP × `hp`, attack × `atk` on the 普通 numbers (a boss's from bosses.json)
-  const lv0 = B ? B.lv : mob ? mobLv() : 0, M0 = B ?? (mob ? monCurve(mob, lv0) : { hp: 1, atk: 0 }), M = diffMon(lv0, M0.hp, M0.atk), lv = M.lv, def = B?.def ?? (lv ? monDef(lv) : 0);
+  // 百星井 (BACKLOG 148, SPEC M5.5 3.): the floor's level and multipliers instead (a boss from its own level on the growth curve)
+  const wl = game.well, wb = wl && B ? wellBossNow(wl) : null;
+  const lv0 = B ? B.lv : mob ? mobLv() : 0, M0 = B ?? (mob ? monCurve(mob, lv0) : { hp: 1, atk: 0 });
+  const M = wb ?? (wl && mob ? wellMob(mob, monCurve, wl) : diffMon(lv0, M0.hp, M0.atk)), lv = M.lv, def = B?.def ?? (lv ? monDef(lv) : 0);
   const hp = M.hp, inv = mob?.spawnInv ?? 0, body = B ? B.body : dm ? [dm.w, dm.h] : mob ? mob.body : [0, 0];
   return { kind: type, team: 1, x, y, z: 0, vx: 0, vy: 0, vz: 0, face: hero && x > hero.x ? -1 : 1, hp, maxHp: hp, atk: M.atk, lv, pdef: def, mdef: def, hit: lv ? monHit(lv) : 0, state: still ? 'idle' : 'spawn', st: 0, stun: 0, flash: 0, inv, cd: rnd(0.8, 1.6), w: body[0], h: body[1], km: P.km, lm: P.lm, juggle: 0, anim: rnd(0, 9), phase: 1, kb: 0, brkCd: 0, hitDone: false, jumped: false, cdir: 1, cx: 0, rec: 0, atkCd: 0, bid: B ? bid : '', mv: '', mk: [], fx: {}, shade: !!B?.card && game.dungeon < save.cleared, end: '' };
 }

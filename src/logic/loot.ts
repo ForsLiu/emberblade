@@ -13,6 +13,7 @@ import { bossOf, dropTiers, dungeon } from './rooms';
 import { isElite } from './status';
 import type { GameData } from './data';
 import type { Item, Mon, Pos } from './types';
+import { wellLoot } from './well';
 
 export function dropItem(k: Item['k'], v: number, e: Pos): void {
   if (k === 'eq') { const q = W.D.equipment[v]; if (q) recordDrop(q.lv, q.tier); }
@@ -27,7 +28,9 @@ export function dropLoot(e: Mon): void {
   if (random() < (D.drops.mpPotion || 0)) dropItem('mp', 0, e);
   // Equipment by item level and grade (BACKLOG 65, SPEC M3.5 9.): the boss always drops `count` pieces, an elite or a
   // normal monster one piece by chance; the table is the run's difficulty's (SPEC M5 4.), and so is the 高一档 chance
-  const boss = e.kind === 'boss', rule = D.drops.equip[game.diff][boss ? 'boss' : isElite(e) ? 'elite' : 'mob'];
+  const boss = e.kind === 'boss', who = boss ? 'boss' : isElite(e) ? 'elite' : 'mob', rule = D.drops.equip[game.diff][who];
+  // 百星井 (BACKLOG 148, SPEC M5.5 3.): the floor's table and item levels, from the floor's own drop stream
+  if (game.well) { const ids = wellLoot(game.well, who); for (const id of ids) { if (D.equipment[id].tier === EPIC) recordEpic(false); dropItem('eq', id, e); } if (boss) recordBossLoot(ids.length); return; }
   const n2 = rule.count ?? (random() < (rule.chance ?? 0) ? 1 : 0);
   const opt: PickOpt = { up: runDiff().tierUp, own: (name) => save.bag.some((b) => D.equipment[b.id]?.name === name) };
   let got = 0;

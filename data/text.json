@@ -187,6 +187,11 @@
   },
   "resultJoin": "、",
   "resultSign": "——皮普 记",
+  "well": { "btn": "百星井", "title": "百星井", "go": "下井", "lockDeep": "冬至夜以后。", "best": "最深：第 {层数} 层",
+    "modes": { "rogue": "巡井", "dig": "捞星", "abyss": "探底" },
+    "subs": { "rogue": "五层。每层吸一团残光。", "dig": "带回灯下的才算数。", "abyss": "没人摸到过井底。" },
+    "banner": "第 {层数} 层", "hud": "{模式} 第 {层数} 层", "down": "向右走，下到第 {层数} 层 →",
+    "lampDig": "站在灯下，带着东西回镇", "lampHome": "站在灯下，回落星镇" },
   "creditsTitle": "制作人员名单",
   "credits": [
     [

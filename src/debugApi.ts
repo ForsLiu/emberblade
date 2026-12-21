@@ -1,6 +1,9 @@
 // window.__game: debug and test hook (read state, jump around, add gold, auto-fight, seeds, run stats).
 import { diffOpenAll } from './logic/difficulty';
 import { setPity, type PitySave } from './logic/pity';
+import { wellNow } from './logic/well';
+import { WELL_MODES, type WellMode } from './logic/wellGen';
+import { startWellRun } from './ui/overlays';
 import { epicShowNow, holdEpic, pillarsNow, slowmoNow } from './logic/dropShow';
 import { holdStaff } from './logic/staff';
 import { epicsNow } from './logic/epics';
@@ -96,6 +99,7 @@ function state() {
     chapter: chapterNow(), beat: save.beat, // SPEC M4 2.
     diff: game.diff, diffOpen: diffOpenAll(), // SPEC M5 2.: this run's difficulty, the highest open on each dungeon
     pity: { ...save.pity }, // SPEC M5 4.: the 史诗保底 count of each difficulty
+    well: wellNow(), wellSave: { ...save.well }, // BACKLOG 148: the run down 百星井 (null elsewhere) and the save's record
     gearHud: gearHudNow(), // BACKLOG 141: the HUD's gear row (cell id, pieces counted, counts lit, dimmed, last going off)
     sets: setsNow(), // BACKLOG 128: each set worn, the pieces that count and the count it works at
     slowmo: slowmoNow(), epicShow: epicShowNow(), pillars: pillarsNow(), epics: { ...epicsNow(), ...thunderFlawView(), drinker: drinkerNow(), requiem: requiemNow().all.map((q) => ({ x: Math.round(q.x), y: Math.round(q.y), left: q.left })), saint: { ...saintGearNow(), back: backNow()?.left ?? 0 } }, // BACKLOG 137: 换剑's next move, 白冠's kept mark, 剑术院's cut-back window // BACKLOG 136: 镇魂's small ghosts // BACKLOG 135: 饮血者's heals counted and rings // BACKLOG 134: 雷印 (on whom, s left), bolts, 破绽s // BACKLOG 133: 流星雨's swords, 回旋's blades // BACKLOG 130: the 史诗 slow-down (real s left, factor, how many played); the pillars standing
@@ -205,6 +209,18 @@ export function installDebugApi(win: { __game?: unknown }): void {
     diff(id: DiffId): DiffId { if (!DIFF_IDS.includes(id)) throw new Error('diff: normal, adventure or king'); setDiffTab(id); return save.diff.cur; },
     /** Tests (SPEC M5 4.): sets the 史诗保底 counts given (`{ king: 3 }`), saves, returns all three. */
     pity(p: Partial<PitySave>): PitySave { const out = setPity(p); writeSave(); return out; },
+    /**
+     * Tests (BACKLOG 148, SPEC M5.5 4.): a run down 百星井 — `mode` 'rogue' (default), 'dig' or 'abyss'; `seed` (default the
+     * run's); `start` the first floor (any, for tests); `short` each floor only its third room. Needs a first clear.
+     */
+    well(o: { mode?: WellMode; seed?: number; start?: number; short?: boolean } = {}): void {
+      const m = o.mode ?? 'rogue'; if (!WELL_MODES.includes(m)) throw new Error('well: mode rogue, dig or abyss');
+      startWellRun(m, o.seed, o.start ?? 1, !!o.short);
+    },
+    /** Tests: 捞星's 夜雾 seconds left (BACKLOG 155 gives it a meaning; until then it does nothing). */
+    fog(_s: number): void {},
+    /** Tests: takes 残光 `id` at once (BACKLOG 152 gives it a meaning; until then it does nothing). */
+    boon(_id: string): void {},
     /** Tests (BACKLOG 130): the next 史诗 to land freezes the game on that step (game.frozen; once). */
     holdEpic(): void { holdEpic.on = true; },
     holdRing(k = 0.5): void { holdEpic.ring = k; }, // BACKLOG 142: freeze once a 史诗's landing ring has spread this far
