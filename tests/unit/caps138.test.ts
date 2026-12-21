@@ -20,20 +20,20 @@ import type { DojoStats } from '../../src/logic/dojoStats';
 const EQ = DEFAULT_DATA.equipment as Equip[], G = DEFAULT_DATA.dojo.gear;
 const ids = (f: (q: Equip) => boolean): number[] => EQ.map((q, i) => (f(q) ? i : -1)).filter((i) => i >= 0);
 const setIds = (set: string): number[] => ids((q) => q.set === set);
-const rare = (slot: Slot): number => ids((q) => q.slot === slot && q.tier === 2 && q.lv === G.lv)[0];
+const rare = (slot: Slot, lv = G.lv): number => ids((q) => q.slot === slot && q.tier === 2 && q.lv === lv)[0];
 const GEN_SETS = Object.keys(DEFAULT_DATA.sets).filter((k) => DEFAULT_DATA.sets[k].kind === 'armor' && !DEFAULT_DATA.sets[k].branch);
 const GEN_EPICS = ids((q) => q.tier === 4 && !q.branch);
 const seqOf = (b: BranchId): string[] => (DEFAULT_DATA.dojo.seqAwake as Record<string, string>)[b].split(',').map((x) => x.trim());
 
-function bot(b: BranchId, gear: number[], all: number): DojoStats {
+function bot(b: BranchId, gear: number[], all: number, lv = G.lv): DojoStats {
   W.D = clone(DEFAULT_DATA);
   Object.assign(save, newSave(), { started: true, branch: b, cleared: 5, lv: 20 });
   Object.assign(game, { god: false, slowmo: false, frozen: false, stepN: 0, freeSkills: false, showBoxes: false, dungeon: 0 });
   for (const k in inp.held) inp.held[k] = false;
   for (const k in keys) keys[k] = false;
   inp.ax = 0; inp.ay = 0; inp.run = false; inp.buf = null; hooks.writeSave = () => {};
-  fixSeed(67); startDojo('town', true); setBranch(b); setHeroLv(G.lv);
-  for (const slot of SLOTS) setGear(slot, rare(slot));
+  fixSeed(67); startDojo('town', true); setBranch(b); setHeroLv(lv);
+  for (const slot of SLOTS) setGear(slot, rare(slot, lv));
   for (const i of gear) setGear(EQ[i].slot, i);
   setLv(G.plus);
   setAttrs({ aspd: all, cspd: all, ms: all, range: all, crit: -10 }); setHeroSw({ noCd: true, infMp: true });
@@ -75,5 +75,29 @@ describe('M5 gear, very fast: speeds and range +300 % and +1000 % for 60 s, ever
         }
       }, 20_000); // three 60 s fights each: at ~5 s on a CI runner the default 5 s budget is too tight (BACKLOG 140)
     }
+  }
+});
+
+// BACKLOG 151 (SPEC M5.5 5. 验收): the same with the hero at Lv50 in the whole Lv50 稀有 set (+8), no set or 史诗
+describe('Lv50 稀有, very fast: speeds and range +300 % and +1000 % for 60 s, every branch (BACKLOG 151)', () => {
+  for (const b of ['blood', 'rune', 'saint'] as const) {
+    it(`${b}: no errors, as many hits per move, the numbers add up`, () => {
+      const base = bot(b, [], 0, 50);
+      expect(SLOTS.map((s) => EQ[save.bag[save.worn[s]].id]).every((q) => q.lv === 50 && q.tier === 2)).toBe(true);
+      expect(save.lv).toBe(50);
+      for (const all of [3, 10]) {
+        const s = bot(b, [], all, 50);
+        expect(s.total).toBe(Object.values(s.moves).reduce((a, m) => a + m.dmg, 0));
+        for (const [k, m] of Object.entries(base.moves)) {
+          // the same as above (QUESTIONS Q140): the 换剑 volley is held to once every `swapGap` s of game time, so faster,
+          // 万剑齐发 lets go sooner with a sword fewer stored (56 against 57 here at +1000 %)
+          const low = k === 'swordField.unleash' && b === 'saint' ? Math.floor(m.hits * 0.9) : m.hits;
+          expect(s.moves[k]?.hits ?? 0, `${b}: ${k} at +${all * 100}%`).toBeGreaterThanOrEqual(low);
+        }
+        expect(s.total).toBeGreaterThan(base.total);
+        expect(s.direct.hits).toBe(Object.values(s.moves).reduce((a, m) => a + m.hits, 0));
+        expect([s.direct.crits, s.direct.avg.crit]).toEqual([0, 1]);
+      }
+    }, 20_000);
   }
 });

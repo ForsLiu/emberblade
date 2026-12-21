@@ -174,7 +174,9 @@ const Derive = z.object({
   hit: z.object({ agi: num }), evade: z.object({ agi: num }), enhance: num });
 const GrowthData = z.object({ maxLv: z.number().int().min(1),
   exp: z.object({ need: z.tuple([num, num, num]), mobDiv: num.positive(), elite: num.min(0), boss: num.min(0),
-    low: z.object({ from: z.number().int().min(1), zero: z.number().int().min(1) }).refine((l) => l.zero > l.from, 'zero 要大于 from') }),
+    low: z.object({ from: z.number().int().min(1), zero: z.number().int().min(1) }).refine((l) => l.zero > l.from, 'zero 要大于 from'),
+    /** BACKLOG 151 (SPEC M5.5 5.): from level `from` on, each level needs `mul` × the curve's EXP. */
+    late: z.object({ from: z.number().int().min(2), mul: num.min(1) }) }),
   dmg: z.object({ mainDiv: num.positive(), defK: num.positive(), pctCap: num.positive() }),
   /** BACKLOG 68 (SPEC M3.5 4. and 6.): per point of 信仰, the hero's ailments last `time` longer and hit `power` harder. */
   faith: z.object({ time: num.min(0), power: num.min(0) }),

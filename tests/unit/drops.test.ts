@@ -92,7 +92,7 @@ describe('chapter two equipment (SPEC M4 3., docs/CLASS.md 第二章的装备)',
     });
     for (const lv of [25, 30, 35, 40]) for (const tier of [0, 1, 2]) expect(E2.filter((e) => e.lv === lv && e.tier === tier).map((e) => e.slot).sort(), `Lv${lv} ${GRADES[tier]}`).toEqual([...SLOTS].sort());
     expect(E2.filter((e) => e.tier > 2)).toEqual([]); // no 神器, no new 史诗 here (M5 puts them after, BACKLOG 128)
-    expect(E.filter((e) => e.lv > 20 && e.tier <= 2)).toEqual(E2);
+    expect(E.filter((e) => e.lv > 20 && e.lv <= 40 && e.tier <= 2)).toEqual(E2); // Lv45, Lv50 are M5.5's (BACKLOG 151, below)
     expect(E2.some((e) => e.only !== undefined)).toBe(false);
   });
 

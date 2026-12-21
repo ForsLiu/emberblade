@@ -27,7 +27,7 @@ describe('equipment data (SPEC M3.5 7., M4 3.)', () => {
   });
   it('slots, levels and grades as the table: Lv1 has all nine slots, plain', () => {
     expect(SLOTS.map((s) => E.filter((e) => e.lv === 1 && e.slot === s).map((e) => e.name))).toEqual(LV1.map((n) => [n]));
-    for (const e of E) { expect(SLOTS).toContain(e.slot); expect([1, 5, 10, 15, 20, 25, 30, 35, 40]).toContain(e.lv); expect(e.tier).toBeGreaterThanOrEqual(0); expect(e.tier).toBeLessThanOrEqual(4); }
+    for (const e of E) { expect(SLOTS).toContain(e.slot); expect([1, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50]).toContain(e.lv); expect(e.tier).toBeGreaterThanOrEqual(0); expect(e.tier).toBeLessThanOrEqual(4); }
     expect(E.filter((e) => e.lv === 1).every((e) => e.tier === 0)).toBe(true);
     expect([E[id('玛格的灯笼坠')].slot, E[id('矿工的幸运币')].slot, E[id('星屑戒指')].slot]).toEqual(['necklace', 'bracelet', 'ring']);
     expect([E[id('星屑戒指')].ring, E[id('铜指环')].ring]).toEqual(['range', 'cdr']);

@@ -340,7 +340,7 @@ describe('难度: the story only on the first clear', () => {
 // ---------------------------------------------------------------------------------------------------------------------
 describe('修炼场: the 53 M5 pieces and the follow-up damage rows', () => {
   beforeEach(() => { overrideRandom(() => 0.5); fresh(); });
-  const M5 = DEFAULT_DATA.equipment.map((q, i) => ({ q, i })).slice(226); // after M4's 226 (gear128.test.ts)
+  const M5 = DEFAULT_DATA.equipment.map((q, i) => ({ q, i })).slice(226, 279); // after M4's 226 (gear128.test.ts), before M5.5's 54 (BACKLOG 151)
 
   it('all 53 (44 神器, 9 史诗) can be put on through the 修炼场\'s gear setter (setGear, what each slot\'s list calls)', () => {
     expect(M5).toHaveLength(53);
