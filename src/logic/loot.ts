@@ -39,7 +39,7 @@ export function dropLoot(e: Mon): void {
     return;
   }
   const n2 = rule.count ?? (random() < (rule.chance ?? 0) ? 1 : 0);
-  const opt: PickOpt = { up: runDiff().tierUp, own: (name) => save.bag.some((b) => D.equipment[b.id]?.name === name) };
+  const opt: PickOpt = { up: runDiff().tierUp, own: (name) => save.bag.some((b) => D.equipment[b.id]?.name === name), top: dungeonTop(D) };
   let got = 0;
   for (let i = 0; i < n2; i++) {
     // 史诗保底: the boss's first piece is a 史诗 once the count has reached `pity` (its grade not rolled; level and piece as usual)
@@ -57,8 +57,13 @@ const EPIC = 4, EPIC_ONLY = [0, 0, 0, 0, 1];
 /**
  * SPEC M5 4.: `up` the 高一档 chance (the piece comes from the next item level up when that level has its grade);
  * `own(name)` a 神器 or 史诗 of that name is in the bag or worn (those not had are picked first).
+ * `top` (BACKLOG 151): 高一档 never goes above this item level (dungeons: the highest level any dungeon drops, so the
+ * well's Lv45 and Lv50 stay in the well until a dungeon lists them).
  */
-export interface PickOpt { up?: number; own?: (name: string) => boolean }
+export interface PickOpt { up?: number; own?: (name: string) => boolean; top?: number }
+
+/** The highest item level any dungeon drops (BACKLOG 151: a dungeon's 高一档 stops there). */
+export const dungeonTop = (D: GameData): number => Math.max(...D.dungeons.map((d) => (d.drops ? Math.max(...d.drops.tiers) : Infinity)));
 
 /** The next item level above `lv` that any equipment has (undefined: none, e.g. Lv40 → Lv45). */
 function nextLv(E: GameData['equipment'], lv: number): number | undefined {
@@ -86,7 +91,7 @@ export function pickPiece(E: GameData['equipment'], tiers: readonly number[], gr
     const has = tiers.filter((lv) => E.some((q) => q.lv === lv && q.tier === g && here(q)));
     if (!has.length) continue;
     let lv = has[Math.min(has.length - 1, Math.floor(r() * has.length))], ids = at(lv, g);
-    if (opt.up && r() < opt.up) { const up = nextLv(E, lv), there = up === undefined ? [] : at(up, g); if (there.length) { lv = up!; ids = there; } }
+    if (opt.up && r() < opt.up) { const up = nextLv(E, lv), there = up === undefined || up > (opt.top ?? Infinity) ? [] : at(up, g); if (there.length) { lv = up!; ids = there; } }
     if (g >= 3 && opt.own) { const fresh = ids.filter((i) => !opt.own!(E[i].name)); if (fresh.length) ids = fresh; }
     return ids[Math.min(ids.length - 1, Math.floor(r() * ids.length))];
   }

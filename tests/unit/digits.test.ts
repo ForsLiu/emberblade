@@ -41,7 +41,7 @@ describe('damage numbers have at most 5 digits (SPEC M3.5 验收)', () => {
     const gear = SLOTS.map((slot, i) => ({ id: first + i, lv: slot === 'weapon' ? ENH : 0 }));
     // BACKLOG 105: the real top sets too — chapter two's Lv40 稀有 +12 (冷却缩减) and Lv30 稀有 +12 (暴击伤害 +3% each)
     const real = (lv: number): { id: number; lv: number }[] => SLOTS.map((slot) => ({ id: D.equipment.findIndex((e) => e.lv === lv && e.tier === 2 && e.slot === slot), lv: slot === 'weapon' ? ENH : 0 }));
-    const sets = [gear, real(40), real(30)];
+    const sets = [gear, real(40), real(30), real(45), real(50)]; // BACKLOG 151: the well's Lv45 and Lv50 稀有 +12 too
     for (const g of sets.slice(1)) expect(g.every((x) => x.id >= 0 && x.id < first)).toBe(true);
     const B = D.branches as unknown as Record<string, { core: Record<string, unknown> }>;
     // M3.6 (BACKLOG 100): 断头台's `exec` multiplies its own multiplier on a target under half HP; 拔刀术's full charge

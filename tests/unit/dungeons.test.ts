@@ -120,18 +120,19 @@ describe('replays', () => {
 describe('drop tables (BACKLOG 65; the distributions are in tests/unit/drops.test.ts)', () => {
   it('a dungeon without a table drops from every item level', () => {
     delete W.D.dungeons[0].drops; run(0);
-    expect(dropTiers()).toEqual([1, 5, 10, 15, 20, 25, 30, 35, 40]);
+    expect(dropTiers()).toEqual([1, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50]); // M5.5's Lv45, Lv50 too (BACKLOG 151)
     W.items = [];
     for (let n = 0; n < 40; n++) dropLoot(makeMon('boss', 100, 100));
     const lvs = new Set(W.items.filter((it) => it.k === 'eq').map((it) => W.D.equipment[it.v].lv));
-    expect([...lvs].every((lv) => [1, 5, 10, 15, 20, 25, 30, 35, 40].includes(lv))).toBe(true);
+    expect([...lvs].every((lv) => [1, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50].includes(lv))).toBe(true);
     expect(lvs.size).toBeGreaterThan(2);
   });
 
   it('a table naming an item level without equipment is rejected with its path', () => {
     const d = clone(DEFAULT_DATA);
-    d.dungeons[1].drops!.tiers[1] = 45;
-    expect(dataIssues(d)).toEqual(['dungeons[1].drops.tiers[1] 里的档位 Lv45 没有装备（看 equipment 里的 lv）']);
+    // every item level has equipment since BACKLOG 151: take Lv25's away (王道关 and 星塔 report theirs too)
+    d.equipment = d.equipment.filter((q) => q.lv !== 25); d.dungeons[1].drops!.tiers[1] = 25;
+    expect(dataIssues(d).filter((m) => m.startsWith('dungeons[1]'))).toEqual(['dungeons[1].drops.tiers[1] 里的档位 Lv25 没有装备（看 equipment 里的 lv）']);
     const bad = merge(clone(DEFAULT_DATA), { dungeons: [{ name: 'x', boss: 'hawk', lv: 0, firstExp: 0, rooms: [[[['slime', 1]]]] }], bosses: { harold: { colors: { body: 'red', light: '#5a6aa8', dark: '#252f52', accent: '#c9a24a' } } } }) as GameData; // a full palette with one bad colour (哈罗德 has none since BACKLOG 30)
     const m = checkData(bad);
     expect(m).toContain('dungeons[0].lv 不能小于 1');

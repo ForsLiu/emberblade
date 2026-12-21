@@ -11,7 +11,7 @@ import { staffOnFloor } from '../../src/logic/staff';
 import { enterRoom, resetRun, skipToRoom, tick } from '../../src/logic/flow';
 import { rooms } from '../../src/logic/rooms';
 import { hitTarget, makeMon } from '../../src/logic/combat';
-import { dropLoot, pickPiece, pickup } from '../../src/logic/loot';
+import { dropLoot, dungeonTop, pickPiece, pickup } from '../../src/logic/loot';
 import { fixSeed, random } from '../../src/logic/rng';
 import { runStats } from '../../src/logic/stats';
 import { fixSave } from '../../src/logic/gear';
@@ -66,13 +66,14 @@ describe('a drop table per difficulty (SPEC M5 4.)', () => {
 });
 
 describe('高一档 (SPEC M5 4.)', () => {
-  it('moves to the next item level up when that level has the grade; Lv40 stays (no Lv45); none on 0', () => {
+  it('moves to the next item level up when that level has the grade; Lv40 stays in a dungeon (`top`: no Lv45 before 终幕); none on 0', () => {
     const r = random;
     for (let i = 0; i < 200; i++) {
       expect(E[pickPiece(E, [15], [0, 0, 1, 0, 0], r, undefined, null, { up: 1 })].lv).toBe(20); // rare at Lv20 too
       expect(E[pickPiece(E, [20], [0, 0, 0, 0, 1], r, undefined, null, { up: 1 })].name).toBe('雷鸣'); // Lv25's 史诗
       expect(E[pickPiece(E, [1], [1, 0, 0, 0, 0], r, undefined, null, { up: 1 })].lv).toBe(5);
-      expect(E[pickPiece(E, [40], [0, 0, 1, 0, 0], r, undefined, null, { up: 1 })].lv).toBe(40);
+      expect(E[pickPiece(E, [40], [0, 0, 1, 0, 0], r, undefined, null, { up: 1, top: dungeonTop(DEFAULT_DATA) })].lv).toBe(40);
+      expect(E[pickPiece(E, [40], [0, 0, 1, 0, 0], r, undefined, null, { up: 1 })].lv).toBe(45); // BACKLOG 151: the well has no `top`
       // Lv35's 史诗 (破绽) up: Lv40's are a branch's own, none for a hero with no branch: stays
       expect(E[pickPiece(E, [35], [0, 0, 0, 0, 1], r, undefined, null, { up: 1 })].name).toBe('破绽');
       // Lv10's 神器 (灰烬) up: Lv15 has no 神器: stays

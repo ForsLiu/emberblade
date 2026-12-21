@@ -19,7 +19,10 @@ export const maxLv = (): number => W.D.growth.maxLv;
 /** The hero's level (1 to the cap). */
 export const heroLv = (): number => Math.min(maxLv(), Math.max(1, Math.floor(save.lv) || 1));
 /** EXP to go from level `L` to `L` + 1: need[0] + need[1] × L + need[2] × L². */
-export function need(L: number): number { const [a, b, c] = W.D.growth.exp.need; return Math.round(a + b * L + c * L * L); }
+export function need(L: number): number {
+  const { need: [a, b, c], late } = W.D.growth.exp;
+  return Math.round((a + b * L + c * L * L) * (L >= late.from ? late.mul : 1)); // BACKLOG 151: × `late.mul` from Lv `late.from`
+}
 
 /** Share of a monster's EXP the hero gets when it is `d` levels below: 1, then (zero − d) ÷ (zero − from + 1), 0 from `zero` on. */
 export function lowShare(d: number): number {
