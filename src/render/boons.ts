@@ -86,7 +86,7 @@ export function drawBoonCard(cam: number): void {
   const size = Math.max(5, 6.5 / view.css), lh = size + 2.5;
   cx.font = `700 ${Math.round(size * S)}px sans-serif`;
   const w = Math.max(120, ...[name, ...lines, TXT.well.boonTake].map((t) => cx.measureText(t).width / S + 10)), h = lh * (lines.length + 2) + 6;
-  const x = Math.max(4, Math.min(view.w - w - 4, e.x - cam - view.x0 - w / 2)), y = Math.max(view.top + 2, view.top + e.y - e.z - 18 - h);
+  const x = Math.max(4, Math.min(view.w - w - 4, e.x - cam - view.x0 - w / 2)), y = Math.max(view.top + 2, view.top + e.y - e.z - 34 - h); // clear of the shard (its tip is 12 up)
   R(x - 1, y - 1, w + 2, h + 2, DARK_GOLD); R(x, y, w, h, INDIGO);
   T(name, x + 5, y + 3 + size / 2, size, GOLD, 'left', 800);
   lines.forEach((l, i) => T(l, x + 5, y + 3 + lh * (i + 1) + size / 2, size, IVORY, 'left', 700));

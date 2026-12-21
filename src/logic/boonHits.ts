@@ -8,7 +8,7 @@ import { hitTarget } from './combat';
 import { mergedFrom } from './numMerge';
 import { extraBig } from './extraHit';
 import { burst } from './fx';
-import { boonOn, boonTally } from './boons';
+import { boonDmg, boonOn, boonTally } from './boons';
 import type { HitSpec } from './data';
 import type { Hero, Mon } from './types';
 
@@ -18,7 +18,7 @@ const B = (id: string): Record<string, number> => W.D.well.boons[id] as unknown 
 export function boonHit(id: string, t: Mon, h: HitSpec, srcX: number): boolean {
   const hero = W.hero, name = W.D.well.boons[id]?.name; if (!hero || hero.dead || t.dead || !name || t.kind === 'prop') return false;
   const hp0 = t.hp, ok = mergedFrom(name, () => hitTarget(hero, t, { stop: 0, ...h }, srcX, name));
-  if (ok) boonTally(id, Math.max(0, hp0 - Math.max(0, t.hp)));
+  if (ok) boonDmg(id, Math.max(0, hp0 - Math.max(0, t.hp)));
   return ok;
 }
 /** Boon `id`'s ring at (x, y): every enemy within its radius (× 技能范围) along the room and radius × 0.35 of depth. */

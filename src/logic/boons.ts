@@ -27,8 +27,10 @@ export const boonsOn = (): string[] => (game.well ? game.well.boons : game.dojo 
 export const boonOn = (id: string): boolean => boonsOn().includes(id);
 /** A new run (or 修炼场 tally reset): the counts go (the run's boons go with the run itself). */
 export function clearBoonTally(): void { boons.tally = {}; }
-/** 残光 `id` went off (`dmg`: HP it took; 0 for a count only). */
-export function boonTally(id: string, dmg = 0): void { const t = (boons.tally[id] ??= { n: 0, dmg: 0 }); t.n++; t.dmg += dmg; }
+/** 残光 `id` went off once (a star burst, a light sent, a ring, …). */
+export function boonTally(id: string): void { (boons.tally[id] ??= { n: 0, dmg: 0 }).n++; }
+/** HP a hit of 残光 `id` took. */
+export function boonDmg(id: string, dmg: number): void { (boons.tally[id] ??= { n: 0, dmg: 0 }).dmg += dmg; }
 /** The id of the boon named `name` (a hit's stats key), else null. */
 export const boonByName = (name: string): string | null => Object.entries(W.D.well.boons).find(([, b]) => b.name === name)?.[0] ?? null;
 
@@ -37,9 +39,11 @@ export function boonFits(id: string, b: string | null, has: (k: SkillKey) => boo
   const s = W.D.well.boons[id]; if (!s) return false;
   return (s.branch === undefined || s.branch === b) && (s.need === undefined || has(s.need as SkillKey));
 }
-/** The boons run `r` could be offered now (data order): fitting, not taken yet. */
+/** The boons that do something so far: BACKLOG 153 and 154 add theirs here as they land (a boon that does nothing is never offered). */
+export const BOONS_READY: readonly string[] = ['starTail', 'chaseLight', 'burst', 'heavyLand'];
+/** The boons a run could be offered now (data order): working, fitting, not taken yet. */
 export const boonPool = (taken: readonly string[], b: string | null = save.branch, has?: (k: SkillKey) => boolean): string[] =>
-  Object.keys(W.D.well.boons).filter((id) => !taken.includes(id) && boonFits(id, b, has));
+  Object.keys(W.D.well.boons).filter((id) => BOONS_READY.includes(id) && !taken.includes(id) && boonFits(id, b, has));
 /** The `rogue.offer` boons offered after floor `d` of a run with `seed`: drawn without repeats from the pool by the floor's own stream. */
 export function drawOffer(seed: number, d: number, taken: readonly string[], b: string | null = save.branch, has?: (k: SkillKey) => boolean): string[] {
   const pool = boonPool(taken, b, has), rnd = wellRng(seed, 'rogue', d, 'boons'), out: string[] = [];
