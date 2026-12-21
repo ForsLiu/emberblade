@@ -25,7 +25,7 @@ import type { Hero, Mon } from './types';
 const B = (id: string): Record<string, number> => W.D.well.boons[id] as unknown as Record<string, number>;
 const nameOf = (id: string): string => W.D.well.boons[id]?.name ?? id;
 const BLOOD = '#b3202a', WHITE = '#fff6d8', GOLD = '#e8c872';
-const spec = (b: Record<string, number>, mult = b.mult): HitSpec => ({ mult, ...(b.lift ? { lift: b.lift } : {}), ...(b.knock ? { knock: b.knock } : {}), stun: b.stun ?? 0.4 } as HitSpec);
+const spec = (b: Record<string, number>, mult = b.mult): HitSpec => ({ mult, ...(b.lift ? { lift: b.lift } : {}), ...(b.knock ? { knock: b.knock } : {}), stun: b.stun } as HitSpec);
 
 /** 回阵's circles on their way back (s left, as they were); 蓄锋's lights (s until each leaves, then flying); 剑鸣's last (game time). */
 export interface BackCircle { left: number; c: Circle }
@@ -53,7 +53,7 @@ export function boonBleed(h: Hero): number {
  * (if still standing) and every enemy within `r` (× 技能范围) of where it is, each once. Nothing when the line moved none.
  */
 export function boonDebt(e: Mon, moved: number): void {
-  if (!boonOn('bloodDebt') || moved <= 0 || !W.hero) return;
+  if (!boonOn('bloodDebt') || moved <= 0 || !W.hero || !W.ents.includes(e)) return; // left behind in another room: nothing
   const b = B('bloodDebt'), r = b.r * extraBig(), v = moved * b.mul, name = nameOf('bloodDebt'), x = e.x, y = e.y;
   boonTally('bloodDebt');
   const near = W.ents.filter((m) => !m.dead && m.kind !== 'prop' && (m === e || (Math.abs(m.x - x) <= r && Math.abs(m.y - y) <= r * W.D.well.boonDepth)));
@@ -74,7 +74,7 @@ export function boonEye(z: Circle): void {
   if (!boonOn('circleEye')) return;
   const b = B('circleEye'); boonTally('circleEye');
   for (const m of insideOf(z)) boonHit('circleEye', m, spec(b), z.x);
-  W.parts.push({ t: 'pillar', x: z.x, y: z.y, z: 0, w: z.rx * 0.3, life: 0.25, max: 0.25, col: CIRCLE_COL.ice }); // half 镇魂斩's: a short pillar
+  W.parts.push({ t: 'pillar', x: z.x, y: z.y, z: 0, w: z.rx * 0.3, life: 0.25, max: 0.25, col: CIRCLE_COL.ice, tall: 0.5 }); // half 镇魂斩's: a short pillar
   boonFx.rings.push({ x: z.x, y: z.y, r: z.rx, t: 0, max: 0.3, w: 2, col: CIRCLE_COL.ice });
 }
 

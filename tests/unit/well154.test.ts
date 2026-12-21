@@ -280,6 +280,10 @@ describe('蓄锋 (edgeHold)', () => {
     for (let i = 0; i < 600 && !chargeNow()?.full; i++) tick(STEP);
     const t0 = game.time; while (game.time - t0 < 1.0 && h.state === 'charge') tick(STEP);
     inp.held.draw = false; run(1.5);
-    expect(tally('edgeHold').n).toBe(1); expect(tally('edgeHold').dmg).toBeGreaterThan(0); expect(lost(cut)).toBeGreaterThan(0); expect(runStats().moves[nm('edgeHold')]?.dmg).toBe(tally('edgeHold').dmg);
+    expect(tally('edgeHold').n).toBe(1); expect(tally('edgeHold').dmg).toBeGreaterThan(0); expect(lost(cut)).toBeGreaterThan(0);
+    // two lights at × mult of the cut each (no crit, no defense): 蓄锋's damage is 2 × mult of the cut's own — a little
+    // under, since the cut itself takes 连斩心得's stack and 跟出来的 lights do not (docs/CLASS.md 残光)
+    const cutDmg = runStats().moves[W.D.skills.draw.name]?.dmg ?? runStats().moves.draw?.dmg ?? 0, k = tally('edgeHold').dmg / cutDmg;
+    expect(cutDmg).toBeGreaterThan(0); expect(k).toBeGreaterThan(2 * WB.edgeHold.mult * 0.85); expect(k).toBeLessThanOrEqual(2 * WB.edgeHold.mult + 1e-9); expect(runStats().moves[nm('edgeHold')]?.dmg).toBe(tally('edgeHold').dmg);
   });
 });
