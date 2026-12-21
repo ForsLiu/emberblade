@@ -10,7 +10,7 @@ import { game, W } from '../logic/state';
 import { clamp } from '../logic/util';
 import { breakable } from '../logic/combat';
 import { bossMove } from '../logic/boss';
-import { seatData } from '../logic/seat';
+import { tableData } from '../logic/seat';
 import type { BombProj, Mon } from '../logic/types';
 import { g, px, ell, tinted } from './gfx';
 
@@ -127,7 +127,7 @@ export function drawShells(cam: number): void {
 
 /** The long table of 黄铜大厅's boss room behind the seat (scenery: it stays on a replay, the seat does not) (docs/ART.md 物件·长桌和上座): wine-red cloth, brass plates, candelabra with lamp-orange flames. */
 export function drawTable(cam: number): void {
-  const s = seatData();
+  const s = tableData();
   if (!s) return;
   const [a, b] = W.D.props.table, x0 = Math.round(s.x + a - cam), x1 = Math.round(s.x + b - cam), y = Math.round((s.y ?? W.D.props.y) - 8);
   if (x1 < -10 || x0 > 500) return;
@@ -140,7 +140,7 @@ export function drawTable(cam: number): void {
   for (const f of [0.3, 0.72]) {
     const cx = Math.round(x0 + (x1 - x0) * f);
     px(cx - 1, top - 16, 2, 16, OWN.brass); px(cx - 7, top - 12, 14, 2, OWN.brass); px(cx - 4, top - 12, 8, 1, OWN.brassD);
-    for (const d of [-7, 0, 6]) { px(cx + d - 1, top - 18 + (d ? 4 : 0), 2, 3, '#efe6d8'); if (!tinted()) ell(cx + d, top - 20 + (d ? 4 : 0), 1.2, 2, LAMP_ORANGE); }
+    for (const d of [-7, 0, 6]) { px(cx + d - 1, top - 18 + (d ? 4 : 0), 2, 3, '#efe6d8'); if (!tinted() && !game.well) ell(cx + d, top - 20 + (d ? 4 : 0), 1.2, 2, LAMP_ORANGE); }
   }
 }
 

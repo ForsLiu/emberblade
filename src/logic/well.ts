@@ -12,6 +12,7 @@ import { fill, TXT } from './text';
 import { storyLine } from './story';
 import { heroLv } from './level';
 import { floorLog, newLog, type WellEndHow } from './wellEnd';
+import { wellLook } from './wellLook';
 
 /** The save's 百星井 record (SPEC M5.5 4.): runs started, the deepest 探底 floor reached, the deepest floor 捞星 got out of. */
 export interface WellSave { runs: number; best: number; dig: number }
@@ -148,5 +149,6 @@ export function wellNow(r: WellRun | null = game.well): Record<string, unknown> 
     lv: L.lv, diff: L.diff, hp: L.hp, atk: L.atk, cd: L.cd, tiers: [...L.tiers], drops: L.drops,
     lit: r.lit, stand: r.stand, cage: r.cage, sink: r.sink, short: r.short, best: liveSave.well.best, pity: liveSave.pity.well, end: r.end,
     boons: [], bag: null, fog: null, // 残光 (152), the 捞星 bag and 夜雾 (155)
+    look: wellLook(r.floor, game.room, W.D), // BACKLOG 150: what the room is drawn from
   };
 }
