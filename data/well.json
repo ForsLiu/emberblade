@@ -1,5 +1,5 @@
 {
-  "rooms": 3, "waves": 2, "bleed": 4, "pity": 4,
+  "rooms": 3, "waves": 3, "bleed": 4, "pity": 4,
   "gear": { "lampX": 300, "lampY": 222, "lampR": 30, "shaftX": 940, "shaftW": 48, "sink": 0.5, "near": 140, "boonX": 620, "boonGap": 60, "boonZ": 22, "boonNear": 40, "boonSink": 0.6, "chestX": 210, "chestY": 214, "chestW": 26, "chestH": 20 },
   "look": {
     "sky": 2, "dust": [[1, 0], [5, 1], [10, 2]], "wall": 16, "fog": { "from": 4, "px": 6, "per": 1, "max": 12 }, "floor": 8, "mid": 64,
@@ -9,16 +9,16 @@
   "elite": { "n": 1, "more": 2, "mobs": [2, 3] },
   "rogue": {
     "need": "branch", "floors": 5,
-    "lv": [0, 0, 1, 1, 2],
+    "lv": [-4, -4, -4, -3, -2], "gear": [0, 0, 1, 1, 2],
     "diff": ["normal", "normal", "adventure", "adventure", "adventure"],
     "drops": ["normal", "normal", "adventure", "adventure", "king"],
-    "boss": [3, 5], "boonAfter": [1, 2, 3, 4], "offer": 3, "exp": 0.4
+    "boss": [3, 5], "boonAfter": [1, 2, 3, 4], "offer": 3, "exp": 0.38
   },
   "deep": {
     "need": "beat",
     "lv": { "base": 40, "per": 1, "max": 50 },
-    "diff": [[1, "adventure"], [4, "king"]],
-    "grow": { "from": 4, "hp": 0.12, "atk": 0.05 },
+    "diff": [[1, "adventure"]],
+    "grow": { "from": 3, "hp": 0.1, "atk": 0.1 },
     "tiers": [[1, 40], [4, 45], [8, 50]],
     "bossEvery": 3, "eliteMore": 6, "exp": 1
   },
@@ -33,7 +33,7 @@
     "chest": { "every": 5, "hits": 3, "grade": 2, "bigEvery": 10, "bigGrade": 3, "mats": { "grade": 3, "n": 2 } }
   },
   "bot": {
-    "dig": { "maxFloor": 9, "leaveHp": 0.4, "leaveFog": 0.6 },
+    "dig": { "maxFloor": 9, "leaveHp": 0.33, "leaveFog": 0.6 },
     "abyss": { "maxFloor": 40 },
     "boons": {
       "blood": ["bleedOut", "dashChain", "burst", "bloodDebt", "beads", "riposte", "starTail", "chaseLight", "shatter", "heavyLand"],

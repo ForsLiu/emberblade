@@ -85,11 +85,11 @@ export function setupDojo(from: 'title' | 'town', backup: string, make: MonMaker
   return run;
 }
 
-/** Adds a post (up to `maxPosts`) on the first free spot in the row in front of the start; it gets selected. Returns its id, or -1. */
-export function addPost(cfg: Partial<PostCfg> = {}): number {
+/** Adds a post (up to `maxPosts`) on the first free spot in the row in front of the start (`gap` px apart, the data's unless given); it gets selected. Returns its id, or -1. */
+export function addPost(cfg: Partial<PostCfg> = {}, gap = dojoData().gap): number {
   const run = game.dojo, D = dojoData(); if (!run || !postMaker || posts().length >= D.maxPosts) return -1;
   const taken = new Set(posts().map((e) => e.post!.hx));
-  let x = START_X + D.start; while (taken.has(x)) x += D.gap;
+  let x = START_X + D.start; while (taken.has(x)) x += gap;
   const y = W.hero?.y ?? START_Y, e = postMaker(x, y);
   e.post = { ...DEF_POST, ...cfg, id: run.next++, hx: x, hy: y };
   shape(e); standUp(e); W.ents.push(e); dust(x, y, 8);

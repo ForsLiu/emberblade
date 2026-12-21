@@ -23,7 +23,7 @@ describe('data/well.json (SPEC M5.5 数据改动)', () => {
     expect(bad((d) => { d.well.boons.riposte.need = 'nope'; }).join()).toContain('well');
     expect(bad((d) => { d.well.boons.bleedOut.branch = 'nope'; }).join()).toContain('well');
     expect(bad((d) => { d.well.bot.boons.blood[0] = 'nope'; }).join()).toContain('well');
-    expect(bad((d) => { d.well.rogue.lv.pop(); }).join()).toContain('well');
+    expect(bad((d) => { d.well.rogue.lv.pop(); }).join()).toContain('well'); expect(bad((d) => { d.well.rogue.gear.pop(); }).join()).toContain('well');
     expect(bad((d) => { d.well.deep.tiers[0][0] = 2; }).join()).toContain('well');
     expect(bad((d) => { d.well.elite.mobs = [3, 2]; }).join()).toContain('well');
     expect(D.well.elite).toEqual({ n: 1, more: 2, mobs: [2, 3] }); // SPEC M5.5 3. 精英房: 1 elite (2 from floor 6), 2 to 3 small ones
@@ -84,7 +84,7 @@ describe('floors from a seed (SPEC M5.5 3. 种子)', () => {
     expect(wellRng(9, 'dig', 3, 'build')()).toBe(x);
   });
 
-  it('three rooms: two monster rooms (two waves of different pool rooms), then an elite room or a 星影 boss room', () => {
+  it('three rooms: two monster rooms (the first `waves` waves of different pool rooms), then an elite room or a 星影 boss room', () => {
     for (const mode of WELL_MODES) for (let d = 1; d <= (mode === 'rogue' ? 5 : 12); d++) {
       const f = wellFloor(mode, 77 + d, d, all(), D);
       expect(f.rooms.length).toBe(D.well.rooms);
@@ -99,10 +99,10 @@ describe('floors from a seed (SPEC M5.5 3. 种子)', () => {
         expect(mobs).toBeGreaterThanOrEqual(D.well.elite.mobs[0]); expect(mobs).toBeLessThanOrEqual(D.well.elite.mobs[1]);
       }
     }
-    // the two monster rooms come from different pool rooms (with no mixing, floor 1, their waves are their rooms' first two)
+    // the two monster rooms come from different pool rooms (with no mixing, floor 1, their waves are their rooms' first `waves`: three since BACKLOG 158)
     for (let s = 1; s <= 30; s++) {
       const f = wellFloor('dig', s, 1, all(), D), [a, b] = f.rooms;
-      const src = (r: typeof a): number[] => wellPool({ cleared: 10 }, D).rooms.flatMap((p, i) => (p.dg === r.dg && JSON.stringify(DG[p.dg].rooms[p.room].slice(0, 2)) === JSON.stringify(r.waves) ? [i] : []));
+      const src = (r: typeof a): number[] => wellPool({ cleared: 10 }, D).rooms.flatMap((p, i) => (p.dg === r.dg && JSON.stringify(DG[p.dg].rooms[p.room].slice(0, D.well.waves)) === JSON.stringify(r.waves) ? [i] : []));
       expect(src(a).length).toBeGreaterThan(0); expect(src(b).length).toBeGreaterThan(0);
       expect(a.dg === b.dg && JSON.stringify(a.waves) === JSON.stringify(b.waves)).toBe(false);
     }
@@ -115,7 +115,7 @@ describe('floors from a seed (SPEC M5.5 3. 种子)', () => {
     for (let s = 1; s <= 400; s++) {
       const f = wellFloor('abyss', s, 5, all(), D);
       for (const r of f.rooms.slice(0, 2)) {
-        const home = p.rooms.filter((q) => q.dg === r.dg).map((q) => DG[q.dg].rooms[q.room].slice(0, 2)).find((w) => w.length === r.waves.length && w.every((wv, i) => wv.length === r.waves[i].length && wv.every(([, n], j) => n === r.waves[i][j][1])))!;
+        const home = p.rooms.filter((q) => q.dg === r.dg).map((q) => DG[q.dg].rooms[q.room].slice(0, D.well.waves)).find((w) => w.length === r.waves.length && w.every((wv, i) => wv.length === r.waves[i].length && wv.every(([, n], j) => n === r.waves[i][j][1])))!;
         expect(home).toBeDefined();
         r.waves.forEach((wv, i) => wv.forEach(([k], j) => {
           const k0 = home[i][j][0]; groups++;
@@ -127,7 +127,7 @@ describe('floors from a seed (SPEC M5.5 3. 种子)', () => {
     }
     // floor 5: mix 0.48, the swap picks any pool monster of the kind (the same one included)
     expect(Math.abs(swapped - want) / groups, `${swapped} of ${groups}, want ${want.toFixed(0)}`).toBeLessThan(0.03);
-    for (let s = 1; s <= 50; s++) { const f = wellFloor('dig', s, 1, all(), D); expect(f.rooms.slice(0, 2).every((r) => p.rooms.some((q) => q.dg === r.dg && JSON.stringify(DG[q.dg].rooms[q.room].slice(0, 2)) === JSON.stringify(r.waves)))).toBe(true); }
+    for (let s = 1; s <= 50; s++) { const f = wellFloor('dig', s, 1, all(), D); expect(f.rooms.slice(0, 2).every((r) => p.rooms.some((q) => q.dg === r.dg && JSON.stringify(DG[q.dg].rooms[q.room].slice(0, D.well.waves)) === JSON.stringify(r.waves)))).toBe(true); }
   });
 
   it('boss rooms: no story (no props, no pauses), the boss on the growth curve times the floor; no repeat in a run until the pool runs out', () => {
@@ -154,31 +154,36 @@ describe('floors from a seed (SPEC M5.5 3. 种子)', () => {
 });
 
 describe('levels and multipliers (百星井每层的数)', () => {
-  it('巡井: the hero\'s level at the start + 0, 0, 1, 1, 2; 普通, 普通, 冒险, 冒险, 冒险; tables 普通 … 王者', () => {
+  it('巡井: the hero\'s level at the start − 4, 4, 4, 3, 2 (BACKLOG 158; was + 0, 0, 1, 1, 2), never under 1; 普通, 普通, 冒险, 冒险, 冒险; tables 普通 … 王者', () => {
     const L = [1, 2, 3, 4, 5].map((d) => wellLevel('rogue', d, 22, D));
-    expect(L.map((l) => l.lv)).toEqual([22, 22, 23, 23, 24]);
+    expect(L.map((l) => l.lv)).toEqual([18, 18, 18, 19, 20]); expect(wellLevel('rogue', 1, 2, D).lv).toBe(1);
     expect(L.map((l) => l.diff)).toEqual(['normal', 'normal', 'adventure', 'adventure', 'adventure']);
     expect(L.map((l) => l.drops)).toEqual(['normal', 'normal', 'adventure', 'adventure', 'king']);
     expect(L[4].hp).toBe(D.difficulty.adventure.hp); expect(L[4].atk).toBe(D.difficulty.adventure.atk); expect(L[0].cd).toBe(1);
     expect(L[4].tierUp).toBe(D.difficulty.king.tierUp); expect(L[0].exp).toBe(D.well.rogue.exp);
     expect(L.map((l) => l.gold)).toEqual(L.map((l) => D.difficulty[l.diff].gold));
-    expect(wellLevel('dig', 4, 0, D).gold).toBe(D.difficulty.king.gold); expect(wellLevel('abyss', 2, 0, D).gold).toBe(D.difficulty.adventure.gold);
+    expect(wellLevel('dig', 4, 0, D).gold).toBe(D.difficulty.adventure.gold); expect(wellLevel('abyss', 2, 0, D).gold).toBe(D.difficulty.adventure.gold);
     expect(wellLevel('dig', 4, 0, D).exp).toBe(D.well.deep.exp);
     // its item levels follow the monsters' level by docs/GROWTH.md's rule
     expect(tiersFor(22, D)).toEqual([25]); expect(tiersFor(20, D)).toEqual([20, 25]); expect(tiersFor(40, D)).toEqual([40, 45]); expect(tiersFor(45, D)).toEqual([45, 50]); expect(tiersFor(50, D)).toEqual([50]); expect(tiersFor(1, D)).toEqual([1, 5]); // Lv45, Lv50 since BACKLOG 151
-    expect(L.map((l) => l.tiers)).toEqual([[25], [25], [25], [25], [25]]);
+    expect(L.map((l) => l.tiers)).toEqual([[25], [25], [25], [25], [25]]); // by the hero's level + 0, 0, 1, 1, 2 (`rogue.gear`), not the monsters' (BACKLOG 158)
+    expect(wellLevel('rogue', 5, 34, D).tiers).toEqual([40]); expect(wellLevel('rogue', 1, 34, D).tiers).toEqual([35]);
     // the floor's build depends on the starting level only through the level
     expect(wellFloor('rogue', 3, 2, ctx(5, 22), D).rooms).toEqual(wellFloor('rogue', 3, 2, ctx(5, 30), D).rooms);
   });
 
-  it('捞星, 探底: Lv41 up to 50; 冒险 on floors 1–3, 王者 from 4, growing; item levels 40, 45, 50 on floors 1, 4, 8; never easier deeper', () => {
+  it('捞星, 探底: Lv41 up to 50; multipliers of 冒险, growing 10 % a floor from the 4th, no step (BACKLOG 158: no 王者 from 4 now); item levels 40, 45, 50 on floors 1, 4, 8; never easier deeper', () => {
     for (const mode of ['dig', 'abyss'] as WellMode[]) {
       const L = Array.from({ length: 60 }, (_, i) => wellLevel(mode, i + 1, 0, D));
       expect(L.slice(0, 11).map((l) => l.lv)).toEqual([41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 50]);
-      expect(L.map((l) => l.diff).slice(0, 5)).toEqual(['adventure', 'adventure', 'adventure', 'king', 'king']);
+      expect(new Set(L.map((l) => l.diff))).toEqual(new Set(['adventure']));
       expect([1, 3, 4, 7, 8, 30].map((d) => L[d - 1].tiers)).toEqual([[40], [40], [45], [45], [50], [50]]);
-      expect(L[3].hp).toBe(D.difficulty.king.hp); expect(L[3].atk).toBe(D.difficulty.king.atk);
-      expect(L[10].hp).toBeCloseTo(D.difficulty.king.hp * (1 + 0.12 * 7), 9); expect(L[10].atk).toBeCloseTo(D.difficulty.king.atk * (1 + 0.05 * 7), 9);
+      const X = D.difficulty.adventure;
+      for (const d of [1, 2, 3]) expect([L[d - 1].hp, L[d - 1].atk]).toEqual([X.hp, X.atk]);
+      for (const d of [4, 7, 11, 40]) { expect(L[d - 1].hp).toBeCloseTo(X.hp * (1 + 0.1 * (d - 3)), 9); expect(L[d - 1].atk).toBeCloseTo(X.atk * (1 + 0.1 * (d - 3)), 9); }
+      // no step between two floors (reports/156-abyss.md): never more than 10 % of the first floors' numbers at once
+      for (let d = 1; d < 60; d++) expect(L[d].atk - L[d - 1].atk).toBeLessThanOrEqual(X.atk * 0.1 + 1e-9);
+      expect(L[10].atk).toBeGreaterThan(D.difficulty.king.atk); // past 王者 from the 11th floor on
       for (let d = 1; d < 60; d++) {
         const a = wellFloor(mode, 11, d, all(), D), b = wellFloor(mode, 11, d + 1, all(), D);
         expect(b.level.lv, `${mode} ${d}`).toBeGreaterThanOrEqual(a.level.lv);

@@ -20,9 +20,11 @@ export const maxLv = (): number => W.D.growth.maxLv;
 export const heroLv = (): number => Math.min(maxLv(), Math.max(1, Math.floor(save.lv) || 1));
 /** EXP to go from level `L` to `L` + 1: need[0] + need[1] × L + need[2] × L². */
 export function need(L: number): number {
-  const { need: [a, b, c], late } = W.D.growth.exp;
-  return Math.round((a + b * L + c * L * L) * (L >= late.from ? late.mul : 1)); // BACKLOG 151: × `late.mul` from Lv `late.from`
+  const { late } = W.D.growth.exp;
+  return Math.round(curve(L) * (L >= late.from ? late.mul : 1)); // BACKLOG 151: × `late.mul` from Lv `late.from`
 }
+/** The EXP curve itself, without `late` (a monster's EXP is measured on it, BACKLOG 158: else `late` would cancel out). */
+function curve(L: number): number { const [a, b, c] = W.D.growth.exp.need; return a + b * L + c * L * L; }
 
 /** Share of a monster's EXP the hero gets when it is `d` levels below: 1, then (zero − d) ÷ (zero − from + 1), 0 from `zero` on. */
 export function lowShare(d: number): number {
@@ -33,7 +35,7 @@ export type Rank = 'mob' | 'elite' | 'boss';
 /** EXP for killing a `rank` monster of level `lv`, for a hero of level `hero`. */
 export function killExp(lv: number, rank: Rank, hero = heroLv()): number {
   const X = W.D.growth.exp, k = rank === 'boss' ? X.boss : rank === 'elite' ? X.elite : 1;
-  return Math.round(Math.round(need(lv) / X.mobDiv) * k * lowShare(hero - lv));
+  return Math.round(Math.round(Math.round(curve(lv)) / X.mobDiv) * k * lowShare(hero - lv));
 }
 
 /**

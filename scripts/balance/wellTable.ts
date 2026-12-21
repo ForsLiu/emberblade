@@ -1,11 +1,13 @@
 // BACKLOG 157 (SPEC M5.5 9.): the tables of `npm run balance -- well` (wellRogue.sim.ts, wellDeep.sim.ts), one string each
-// (the sim files run side by side, so a table is printed in one piece). Printed only: the checks come with BACKLOG 158.
+// (the sim files run side by side, so a table is printed in one piece). The checks
+// (SPEC M5.5 验收“平衡” well, BACKLOG 158) are `rogueChecks` and `deepChecks` at the end: what fails, one line each.
 // - per floor (每层): runs that reached it, of those the share that went home there (撤离率), fell (陨落率), were engulfed
 //   (被吞没率); seconds on it (the floors cleared), HP taken ÷ max HP (挨打), equipment by grade, 史诗 and materials per run;
 // - per run (每趟): floors reached and cleared, how runs ended, why 捞星 went home, the bot's minutes and the estimate
 //   (SPEC M5.5 百星井每层的数: × 1.3 and half a minute a floor), EXP, 史诗; 探底's record against the floors cleared;
 // - 残光 (巡井): offered, taken, times they went off and their damage, by branch.
 import { DEFAULT_DATA, type BranchId } from '../../src/logic/data';
+import { need } from '../../src/logic/level';
 import { tierName } from '../../src/logic/text';
 import type { WellOut } from './wellRun';
 
@@ -59,5 +61,42 @@ export function boonTable(cells: WellCell[]): string {
       out.push(`| ${BR(b)} | ${DEFAULT_DATA.well.boons[id].name} | ${offered} | ${took.length} | ${f(mean(took.map((x) => x.tally[id]?.n ?? 0)))} | ${f(mean(took.map((x) => x.tally[id]?.dmg ?? 0)), 0)} |`);
     }
   }
+  return out.join('\n');
+}
+
+const inside = (bad: string[], what: string, x: number, lo: number, hi: number): void => { if (!(x >= lo && x <= hi)) bad.push(`${what} ${f(x, 2)}，要 ${lo}–${hi}`); };
+/** 巡井: a finished run (all floors, home by the lamp) 10 to 20 estimated minutes per branch (its three moments together), falls ≤ 1.0; every 残光 offered, every one taken did something. */
+export function rogueChecks(cells: WellCell[]): string[] {
+  const bad: string[] = [], all = cells.flatMap((c) => c.outs);
+  for (const b of new Set(cells.map((c) => c.branch))) {
+    const o = cells.filter((c) => c.branch === b).flatMap((c) => c.outs);
+    inside(bad, `${BR(b)} 巡完的一趟估算（分钟）`, mean(o.filter((x) => x.end === 'home').map(estimate)), 10, 20);
+    inside(bad, `${BR(b)} 巡井陨落/趟`, o.filter((x) => x.end === 'fall').length / o.length, 0, 1);
+  }
+  for (const [id, B] of Object.entries(DEFAULT_DATA.well.boons)) {
+    if (!all.some((x) => x.offered.some((ids) => ids.includes(id)))) bad.push(`${B.name}：一次也没抽到`);
+    if (all.some((x) => x.boons.includes(id)) && !all.some((x) => (x.tally[id]?.n ?? 0) > 0 || (x.tally[id]?.dmg ?? 0) > 0)) bad.push(`${B.name}：吸过，从没触发`);
+  }
+  return bad;
+}
+/** 捞星 (满装 over the three branches: home from floor 5–9, ≥ 60 % home, 吞没 + 陨落 ≥ 10 %, a run that got out 10–20 min; 稀有 reaches floor 3 on average, each branch) and 探底 (floors 1–5 quicker than 11–15; the record = the floors cleared). `full`, `rare`: the cells' labels. */
+export function deepChecks(dig: WellCell[], abyss: WellCell[], full: string, rare: string): string[] {
+  const bad: string[] = [], o = dig.filter((c) => c.label === full).flatMap((c) => c.outs), home = o.filter((x) => x.end === 'home');
+  inside(bad, '捞星满装撤出层数', mean(home.map((x) => x.d)), 5, 9);
+  inside(bad, '捞星满装撤离率', home.length / o.length, 0.6, 1);
+  inside(bad, '捞星满装被吞没加陨落', o.filter((x) => x.end === 'fall' || x.end === 'fog').length / o.length, 0.1, 1);
+  inside(bad, '捞星满装撤出来的一趟估算（分钟）', mean(home.map(estimate)), 10, 20);
+  for (const c of dig.filter((x) => x.label === rare)) inside(bad, `捞星稀有 ${BR(c.branch)} 到第几层`, mean(c.outs.map((x) => x.d)), 3, Infinity);
+  const a = abyss.flatMap((c) => c.outs), secs = (lo: number, hi: number): number => mean(a.flatMap((x) => x.floors.filter((y) => y.d >= lo && y.d <= hi && (y.end === 'down' || y.end === 'home')).map((y) => y.time)));
+  const near = secs(1, 5), far = secs(11, 15);
+  if (Number.isFinite(far) && !(near < far)) bad.push(`探底前 5 层每层 ${f(near)} 秒，不比第 11–15 层的 ${f(far)} 秒短`);
+  for (const x of a) if (x.best !== x.cleared) bad.push(`探底种子 ${x.seed}：记录 ${x.best} ≠ 打完的 ${x.cleared}`);
+  return bad;
+}
+/** Printed only: a person's hours from Lv40 to the cap at each cell's EXP per estimated minute (as the save is at Lv40, runs that fell included). */
+export function lateTable(title: string, cells: WellCell[]): string {
+  let sum = 0; for (let l = DEFAULT_DATA.growth.exp.late.from; l < DEFAULT_DATA.growth.maxLv; l++) sum += need(l);
+  const out = [`\n${title}：Lv${DEFAULT_DATA.growth.exp.late.from} 练到 Lv${DEFAULT_DATA.growth.maxLv} 的估算（共 ${sum} 经验；目标真人约 3 小时，不卡门槛）`, '| 派 | 存档 | 经验/估算的每分钟 | 小时 |', '|---|---|---|---|'];
+  for (const c of cells) { const per = c.outs.reduce((a, x) => a + x.exp, 0) / c.outs.reduce((a, x) => a + estimate(x), 0); out.push(`| ${BR(c.branch)} | ${c.label} | ${f(per, 0)} | ${f(sum / per / 60)} |`); }
   return out.join('\n');
 }

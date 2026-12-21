@@ -89,13 +89,13 @@ export function tiersFor(lv: number, D: GameData, cap = D.well.deep.lv.max): num
   return lvs[i] === lv && i + 1 < lvs.length ? [lvs[i], lvs[i + 1]] : [lvs[i]];
 }
 
-/** Floor `d`'s level and numbers (百星井每层的数). `startLv`: the hero's level when the 巡井 run started (unused by 捞星, 探底). */
+/** Floor `d`'s level and numbers (百星井每层的数); 巡井's item levels follow the hero's starting level (`rogue.gear`), not the monsters' (BACKLOG 158). `startLv`: the hero's level when the 巡井 run started (unused by 捞星, 探底). */
 export function wellLevel(mode: WellMode, d: number, startLv: number, D: GameData): WellLevel {
   const Wd = D.well, Dif = D.difficulty as Record<DiffId, GameData['difficulty']['normal']>;
   const tierUp = (t: string): number => (t in Dif ? Dif[t as DiffId].tierUp : Wd.dig.tierUp);
   if (mode === 'rogue') {
-    const i = Math.min(Math.max(1, d), Wd.rogue.floors) - 1, diff = Wd.rogue.diff[i] as DiffId, X = Dif[diff], lv = startLv + Wd.rogue.lv[i];
-    return { lv, diff, hp: X.hp, atk: X.atk, cd: X.cd, gold: X.gold, exp: Wd.rogue.exp, tiers: tiersFor(lv, D), drops: Wd.rogue.drops[i], tierUp: tierUp(Wd.rogue.drops[i]) };
+    const i = Math.min(Math.max(1, d), Wd.rogue.floors) - 1, diff = Wd.rogue.diff[i] as DiffId, X = Dif[diff], lv = Math.max(1, startLv + Wd.rogue.lv[i]);
+    return { lv, diff, hp: X.hp, atk: X.atk, cd: X.cd, gold: X.gold, exp: Wd.rogue.exp, tiers: tiersFor(startLv + Wd.rogue.gear[i], D), drops: Wd.rogue.drops[i], tierUp: tierUp(Wd.rogue.drops[i]) };
   }
   const P = Wd.deep, diff = step(P.diff, d) as DiffId, X = Dif[diff], g = Math.max(0, d - P.grow.from);
   const drops = step(mode === 'dig' ? Wd.dig.drops : Wd.abyss.drops, d);
@@ -176,8 +176,9 @@ const EPIC_FROM = 3;
  * One piece in the well (SPEC M5.5 3. 掉落): a grade by weight; a 神器 or 史诗 from every one not above the floor's highest
  * item level (not only that level), those not had first (`opt.own`), a branch's own only for that branch; 普通, 高级 and
  * 稀有 by the floor's item levels with the 高一档 chance (logic/loot.ts pickPiece). A grade with nothing falls one lower. -1: none.
+ * `best` (only 探底's 旧矿灯 chest, BACKLOG 158): of those 神器 or 史诗, only the ones of the highest item level.
  */
-export function wellPick(E: GameData['equipment'], tiers: readonly number[], grades: readonly number[], r: () => number, branch: string | null, opt: PickOpt = {}): number {
+export function wellPick(E: GameData['equipment'], tiers: readonly number[], grades: readonly number[], r: () => number, branch: string | null, opt: PickOpt & { best?: boolean } = {}): number {
   const sum = grades.reduce((a, w) => a + w, 0), top = Math.max(...tiers);
   let g = 0;
   for (let x = r() * sum; g < grades.length - 1 && (x -= grades[g]) >= 0;) g++;
@@ -186,6 +187,7 @@ export function wellPick(E: GameData['equipment'], tiers: readonly number[], gra
     let ids = E.flatMap((q, i) => (q.tier === g && q.lv <= top && q.only === undefined && (q.branch === undefined || q.branch === branch) ? [i] : []));
     if (!ids.length) continue;
     if (opt.own) { const fresh = ids.filter((i) => !opt.own!(E[i].name)); if (fresh.length) ids = fresh; }
+    if (opt.best) { const lv = Math.max(...ids.map((i) => E[i].lv)); ids = ids.filter((i) => E[i].lv === lv); }
     return pick(ids, r);
   }
   const one = grades.map((_, i) => (i === g ? 1 : 0));
@@ -204,13 +206,13 @@ export function wellDrops(L: WellLevel, who: 'mob' | 'elite' | 'boss', r: () => 
 }
 /**
  * What a 探底 旧矿灯's chest gives (BACKLOG 156, SPEC M5.5 8.): one piece from floor `L`'s boss row, rolled only over the
- * grades not below `min` (none of those weighted: `min` itself), from the chest's own stream `r`.
+ * grades not below `min` (none of those weighted: `min` itself), from the chest's own stream `r`; a 神器 or 史诗 not had yet of the highest item level first.
  */
 export function wellChest(L: WellLevel, min: number, r: () => number, D: GameData, branch: string | null, own?: PickOpt['own']): number {
   const rule = (D.drops.equip as Record<string, GameData['drops']['equip']['normal']>)[L.drops].boss;
   let grades = rule.grades.map((w, g) => (g < min ? 0 : w));
   if (!grades.some((w) => w > 0)) grades = rule.grades.map((_, g) => (g === min ? 1 : 0));
-  return wellPick(D.equipment, L.tiers, grades, r, branch, { up: L.tierUp, own });
+  return wellPick(D.equipment, L.tiers, grades, r, branch, { up: L.tierUp, own, best: true });
 }
 /** The weights that give only a 史诗. */
 const EPIC_GRADES = [0, 0, 0, 0, 1];

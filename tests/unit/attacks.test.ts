@@ -185,11 +185,11 @@ describe('wind-up timing in play', () => {
 describe('wind-ups on every difficulty (BACKLOG 127, SPEC M5 2.: 前摇一律不变)', () => {
   it('stomp, charge and swing (rage too), small monsters slowed to the most layers: the same wind-up on 普通, 冒险 and 王者, above the PILLARS minimum', () => {
     const A = SHARED(), S = DEFAULT_DATA.status.slow, layers = S.freezeAt - 1;
-    // 百星井 (BACKLOG 147, SPEC M5.5 3.): the well's deepest floor (探底 floor 200: the most HP and attack, 王者's gap) runs
+    // 百星井 (BACKLOG 147, SPEC M5.5 3.): the well's deepest floor (探底 floor 200: the most HP and attack, its difficulty's gap: 冒险's since BACKLOG 158) runs
     // the same checks as a fourth difficulty — its numbers put on 王者 for that pass
     const deep = wellLevel('abyss', 200, 50, DEFAULT_DATA), king0 = { ...W.D.difficulty.king };
     const realHp: Record<string, number> = {}; // a real boss (the M1 fixture has no level, so no multiplier touches it)
-    expect(deep.diff).toBe('king'); expect(deep.hp).toBeGreaterThan(king0.hp * 10);
+    expect(deep.diff).toBe('adventure'); expect(deep.hp).toBeGreaterThan(king0.hp * 10);
     try { for (const pass of [...DIFF_IDS, 'well'] as const) {
       const d = pass === 'well' ? 'king' : pass;
       W.D.difficulty.king = pass === 'well' ? { ...king0, hp: deep.hp, atk: deep.atk, cd: deep.cd } : { ...king0 };

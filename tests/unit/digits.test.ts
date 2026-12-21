@@ -8,7 +8,8 @@
 // 血星坠's burst.
 // BACKLOG 134 (SPEC M5): the 史诗 and sets' own hits (破绽's 重创, 雷鸣's bolt and the rest of epics.json and sets.json).
 // BACKLOG 135 (SPEC M5 验收): 暴走 stacked by 血誓部 3 件 (the layers one layer's time holds at this gear's cooldown cut).
-// BACKLOG 136: a sword skill with 剑冢 3 件's most stacks (`max`) (守墓人 2 件's blast is in sets.json's multipliers).
+// BACKLOG 136, 158 (Q149): a sword skill with 剑冢 3 件's most stacks (`max`), on its own as 灵阵师, who alone can wear it: her
+// "deal more" within reach (a circle, poison's 易伤), not 血刃's 血怒 and 暴走 nor 剑圣's 连斩心得 (守墓人 2 件's blast is in sets.json's multipliers).
 // BACKLOG 154 (SPEC M5.5 残光总表): the 残光's hits (回锋, 连珠 and the rest of well.json's), 蓄锋's lights (× its `mult` of
 // the fullest cut; three are three numbers), 剑鸣's light (光剑's 剑气斩 × `mult`) and 暴走 with 放血 pressed from full HP.
 import { describe, it, expect, beforeEach } from 'vitest';
@@ -72,10 +73,7 @@ describe('damage numbers have at most 5 digits (SPEC M3.5 验收)', () => {
     const WB = D.well.boons as unknown as Record<string, Record<string, number>>;
     expect(mults(D.well.boons)).toContain(WB.riposte.mult); expect(mults(D.well.boons)).toContain(WB.beads.mult);
     const edge = Math.max(...drawFull) * WB.edgeHold.mult, call = Math.max(...Object.values(weapons).map((w) => ((w as { slash?: { mult?: number } }).slash?.mult ?? D.skills.slash.wave!.mult ?? 0))) * WB.swordCall.mult;
-    const top = Math.max(...mults(D.skills), ...mults(D.moves), ...mults(weapons), ...exec, ...drawFull, ...lights, fall.blast.mult, gearTop, tomb, ...mults(D.well.boons).filter((m) => m > 1), edge, call);
-    // 放血 is 血刃's and 剑冢 only 灵阵师 can wear (docs/CLASS.md): the hit with 放血 takes the biggest multiplier but 剑冢's
-    const topBlood = Math.max(...mults(D.skills), ...mults(D.moves), ...mults(weapons), ...exec, ...drawFull, ...lights, fall.blast.mult, gearTop, ...mults(D.well.boons).filter((m) => m > 1), edge, call);
-    expect(top).toBeGreaterThanOrEqual(topBlood);
+    const top = Math.max(...mults(D.skills), ...mults(D.moves), ...mults(weapons), ...exec, ...drawFull, ...lights, fall.blast.mult, gearTop, ...mults(D.well.boons).filter((m) => m > 1), edge, call);
     expect(top).toBeGreaterThanOrEqual(4.2); // 裂空波; 裂骨斩 at almost no HP is its mult × 2
     const rage = Math.max(...(B.blood.core.rage as { dmg: number }[]).map((r) => r.dmg)) - 1;
     // standing in a 灵阵师 circle (every circle's inBuff, the biggest)
@@ -83,7 +81,7 @@ describe('damage numbers have at most 5 digits (SPEC M3.5 验收)', () => {
     expect(circle).toBeGreaterThan(0);
     // 连斩心得 has no cap (BACKLOG 81): one stack for each skill the 剑圣 has (the four base skills and the branch's own)
     const chain = (B.saint.core.chain as { step: number }).step * Object.values(D.skills).filter((s) => s.school === 'common' || s.school === 'saint').length;
-    let worst = 0, worstBleed = 0;
+    let worst = 0, worstBleed = 0, worstTomb = 0;
     for (const g of sets) for (const branch of ['blood', 'rune', 'saint', null] as const) {
       const s = heroStats({ lv: LV, cls: 'swordsman', branch, gear: g });
       const vuln = (D.status.poison.vuln ?? 0) * faithPower(s.fai); // break cuts defense (BACKLOG 86): the hit below is on 0 defense anyway
@@ -100,12 +98,16 @@ describe('damage numbers have at most 5 digits (SPEC M3.5 验收)', () => {
       for (const [atk, main] of [[s.patk, s.str * str], [s.matk, s.int]]) {
         const n = directDmg({ mult: top, atk, main: mainK(main), crit: s.critDmg, up, def: 0, lv: LV });
         worst = Math.max(worst, n);
-        worstBleed = Math.max(worstBleed, directDmg({ mult: topBlood, atk, main: mainK(main), crit: s.critDmg, up: up - frenzy + frenzyBleed, def: 0, lv: LV }));
+        worstBleed = Math.max(worstBleed, directDmg({ mult: top, atk, main: mainK(main), crit: s.critDmg, up: up - frenzy + frenzyBleed, def: 0, lv: LV }));
+        if (branch === 'rune') worstTomb = Math.max(worstTomb, directDmg({ mult: tomb, atk, main: mainK(main), crit: s.critDmg, up: circle + vuln, def: 0, lv: LV }));
       }
     }
     expect(worst).toBeGreaterThan(10000); // the check is not trivially passing: it is a 5-digit number
     console.log(`biggest hero hit: ${worst}`);
     expect(worst, `biggest hero hit ${worst}`).toBeLessThan(CAP);
+    console.log(`biggest 灵阵师 hit with 剑冢 3 件: ${worstTomb}`);
+    expect(worstTomb).toBeGreaterThan(10000);
+    expect(worstTomb, `biggest 灵阵师 hit with 剑冢 3 件 ${worstTomb}`).toBeLessThan(CAP);
     console.log(`biggest hero hit with 放血 (no 剑冢): ${worstBleed}`);
     expect(worstBleed).toBeGreaterThan(10000);
     expect(worstBleed, `biggest hero hit with 放血 ${worstBleed}`).toBeLessThan(CAP);

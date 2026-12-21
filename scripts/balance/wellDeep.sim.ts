@@ -2,8 +2,9 @@
 // outfits of the farm sim (outfit.ts: 满装 and 稀有), each branch `WELL_RUNS` runs (default 20, well seeds 2001 …), every
 // run from the same save (the well's 史诗保底 count carries on from run to run). The walking bot (HP guard off) leaves
 // 捞星 by `well.bot.dig` and goes down 探底 to `well.bot.abyss.maxFloor` or a fall. Prints the per-run and per-floor
-// tables for reports/15-balance.md “M5.5 百星井”. Printed only: the checks come with BACKLOG 158.
-import { it } from 'vitest';
+// tables for reports/15-balance.md “M5.5 百星井”. Checks: wellTable.ts `deepChecks`
+// (BACKLOG 158); the hours from Lv40 to 50 printed only.
+import { expect, it } from 'vitest';
 import { BRANCH_IDS } from '../../src/logic/data';
 import { save, hooks } from '../../src/logic/state';
 import { setBranch } from '../../src/logic/branch';
@@ -12,14 +13,14 @@ import type { WellMode } from '../../src/logic/wellGen';
 import { loadSave } from './playthrough';
 import { dress, OUT_NAME, OUTFITS } from './outfit';
 import { wellRun } from './wellRun';
-import { floorTable, runTable, type WellCell } from './wellTable';
+import { deepChecks, floorTable, lateTable, runTable, type WellCell } from './wellTable';
 
 const RUNS = Number(process.env.WELL_RUNS || 20);
 const MODES: { m: WellMode; name: string; seed: number }[] = [{ m: 'dig', name: '捞星', seed: 2001 }, { m: 'abyss', name: '探底', seed: 3001 }];
 
 it('well: 捞星 and 探底 at Lv40 (SPEC M5.5 9.)', () => {
   hooks.writeSave = () => {};
-  const t0 = Date.now(), out: string[] = [];
+  const t0 = Date.now(), out: string[] = [], by = {} as Record<WellMode, WellCell[]>;
   for (const { m, name, seed } of MODES) {
     const cells: WellCell[] = [];
     for (const o of OUTFITS) for (const b of BRANCH_IDS) {
@@ -29,8 +30,12 @@ it('well: 捞星 and 探底 at Lv40 (SPEC M5.5 9.)', () => {
       for (let k = 0; k < RUNS; k++) { loadSave(kept); setBranch(b); save.pity.well = pity; c.outs.push(wellRun(m, seed + k)); pity = save.pity.well; }
       cells.push(c);
     }
-    out.push(runTable(`${name}（Lv40）`, cells), floorTable(`${name}（Lv40）`, cells));
+    by[m] = cells;
+    out.push(runTable(`${name}（Lv40）`, cells), floorTable(`${name}（Lv40）`, cells), lateTable(name, cells));
   }
   fixSeed(null); setBranch(null);
   console.log([`\n捞星、探底（Lv40 已通关的存档，满装 / 稀有，走位机器人，不保血，每格 ${RUNS} 趟；${((Date.now() - t0) / 1000).toFixed(0)} 秒）`, ...out].join('\n'));
+  const bad = deepChecks(by.dig, by.abyss, OUT_NAME.full, OUT_NAME.rare);
+  if (bad.length) console.log('\x1b[31m' + bad.join('\n') + '\x1b[0m');
+  expect(bad).toEqual([]);
 });

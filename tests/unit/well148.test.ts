@@ -149,7 +149,7 @@ describe('the floor end in play', () => {
     floorCleared(game.well!); expect(save.well.best).toBe(1);
     startWell('abyss', 3, 7, true); steps(90);
     const L7 = game.well!.floor.level, m7 = W.ents.find((e) => e.kind !== 'prop' && !e.dead)!;
-    expect(m7.lv).toBe(L7.lv); expect(L7.lv).toBeGreaterThan(L1.lv); expect(game.diff).toBe('king');
+    expect(m7.lv).toBe(L7.lv); expect(L7.lv).toBeGreaterThan(L1.lv); expect(game.diff).toBe(L7.diff); expect(m7.maxHp).toBeGreaterThan(m1.maxHp);
     expect(save.well.best).toBe(1);
     expect(save.well.runs).toBe(2);
     floorCleared(game.well!); expect(save.well.best).toBe(7);

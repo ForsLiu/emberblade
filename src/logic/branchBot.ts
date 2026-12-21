@@ -22,6 +22,7 @@ import { linksOf } from './bloodLink';
 import { mpCost } from './blood';
 import { knightNow } from './knight';
 import { fieldNow } from './swordField';
+import { boonOn } from './boons';
 import type { SkillKey, WeaponId } from './data';
 import { WEAPONS } from './data';
 import type { Hero, Mon } from './types';
@@ -243,8 +244,8 @@ function drawPick(h: Hero, ok: (k: SkillKey) => boolean): SkillKey | null {
 const thunderBot = (): boolean => epicHeld() === 'thunder' && !!W.D.epics.thunder?.bot?.full;
 /** 血刃 and 灵阵师 (BACKLOG 145): 拔刀术 by its rule (drawPick) only with 雷鸣 in hand; it is not their own skill otherwise. */
 const thunderDraw = (h: Hero): SkillKey | null => (thunderBot() ? drawPick(h, (k) => ready(h, k)) : null);
-/** How far the bots aim 拔刀术's dash at a target `d` px off: `bot.over` past it; with 雷鸣 in hand charged full (epics.json `thunder.bot.full`). */
-export const drawWant = (d: number): number => (thunderBot() ? Infinity : d + (bot('draw', 'over') ?? 0));
+/** How far the bots aim 拔刀术's dash at a target `d` px off: `bot.over` past it; with 雷鸣 in hand (epics.json `thunder.bot.full`) or 蓄锋 taken (BACKLOG 158: held to the end, its lights are the point) charged full. */
+export const drawWant = (d: number): number => (thunderBot() || boonOn('edgeHold') ? Infinity : d + (bot('draw', 'over') ?? 0));
 /** 剑气斩 (BACKLOG 87) at the nearest target from `bot.from` to `bot.to` px away in its line (within the wave's depth). */
 function slashPick(h: Hero, ok: (k: SkillKey) => boolean): SkillKey | null {
   const w = skillSpec('slash')?.wave, { m, d } = nearest(h, w?.depth ?? 10), lo = bot('slash', 'from'), hi = bot('slash', 'to');

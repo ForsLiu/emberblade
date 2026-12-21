@@ -153,7 +153,7 @@ describe('losing the bag: only this run\'s, the worn gear and the backpack from 
       if (r) {
         expect(r.bagGone).toBe('lost');
         expect(digLine(r)).toBe('袋子丢在了第 5 层。');
-        expect(wellRecap(runStats(), { name: '诺瓦', dungeon: '', boss: '' }, r).some((l) => l.startsWith('带回'))).toBe(false);
+        expect(wellRecap(runStats(), { name: '诺瓦', dungeon: '', boss: '' }, r).some((l) => l.startsWith('带回') || l === TXT.resultLines.noFall)).toBe(false); // BACKLOG 158: nor 一次也没陨落。
         expect(wellStats().map((x) => x.end)).toEqual(['down', how]);
       }
     });

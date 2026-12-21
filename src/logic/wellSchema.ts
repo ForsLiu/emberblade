@@ -44,10 +44,10 @@ export const WellData = z.object({
   elite: z.object({ n: pos, more: pos, mobs: z.tuple([int.min(0), int.min(0)]).refine(([a, b]) => a <= b, '前一个不能比后一个大') }).strict(),
   rogue: z.object({
     need: z.literal('branch'), floors: pos,
-    lv: z.array(int.min(0)), diff: z.array(z.string()), drops: z.array(z.string()),
+    lv: z.array(int), gear: z.array(int.min(0)), diff: z.array(z.string()), drops: z.array(z.string()),
     boss: z.array(pos), boonAfter: z.array(pos), offer: pos, exp: num.positive(),
   }).strict().superRefine((r, ctx) => {
-    for (const k of ['lv', 'diff', 'drops'] as const) if (r[k].length !== r.floors) ctx.addIssue({ code: 'custom', path: [k], message: `要写 ${r.floors} 层（floors）` });
+    for (const k of ['lv', 'gear', 'diff', 'drops'] as const) if (r[k].length !== r.floors) ctx.addIssue({ code: 'custom', path: [k], message: `要写 ${r.floors} 层（floors）` });
     r.boss.forEach((d, i) => { if (d > r.floors) ctx.addIssue({ code: 'custom', path: ['boss', i], message: `超出了 ${r.floors} 层` }); });
   }),
   deep: z.object({

@@ -2,7 +2,7 @@
 // hero is struck; 千刃's three waves together hit one boss at least as hard as one unsplit; 饿狼 counts a boss caught as two
 // (strength × 2; three small ones still × 3), and with it in hand the bots grab a boss or a crowd whatever their HP; 雷鸣 in
 // hand, 血刃's and 灵阵师's bots charge 拔刀术 full too (the bots dress it onto the bar); 守墓人 5 + 剑冢 3 single-target is
-// closer to 2 + 2 (as close as the 5-digit cap lets 剑冢 3 件's `next` go, Q149); 破绽's 重创 has its own number (× 1.5, the gash on its left, held 0.6 s) and "打断！" steps 12 px above it.
+// as good as 2 + 2 (Q149, BACKLOG 158); 破绽's 重创 has its own number (× 1.5, the gash on its left, held 0.6 s) and "打断！" steps 12 px above it.
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { STEP } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA, SET_SLOTS, SLOTS, type BranchId, type Equip, type Flaw, type SkillKey, type Slot, type Thousand, type Wolf } from '../../src/logic/data';
@@ -173,7 +173,7 @@ describe('雷鸣 for 血刃 and 灵阵师: the bots charge 拔刀术 full', () =
   });
 });
 
-describe('守墓人 5 + 剑冢 3: single-target, closer to 2 + 2 (Q149)', () => {
+describe('守墓人 5 + 剑冢 3: single-target, as good as 2 + 2 (Q149)', () => {
   const G = DEFAULT_DATA.dojo.gear, EQ = DEFAULT_DATA.equipment as Equip[];
   const rare = (slot: Slot): number => EQ.findIndex((q) => q.slot === slot && q.tier === 2 && q.lv === G.lv);
   const pieces = (set: string, n: number): number[] => {
@@ -194,14 +194,13 @@ describe('守墓人 5 + 剑冢 3: single-target, closer to 2 + 2 (Q149)', () => 
     expect(done).toBe(true);
     return dojoExport().dps;
   }
-  // SPEC M5.5 1e asked for 5 + 3 ≥ 2 + 2 by `next` alone; the 5-digit cap (digits.test) allows `next` ≤ 0.66 and parity
-  // needs about 2.0 (剑冢 3 件's "no buff" costs more than the stacks bring: 5 + 2 and 2 + 2 both beat 5 + 3 and 2 + 3).
-  // AI 代定 (QUESTIONS Q149, DECISIONS): `next` 0.4 → 0.6, the gap closes from 0.80 to 0.83; parity goes to the designer.
-  it('`seq` on a boss-size post, 60 s: 0.6 does better than 0.4, and 5 + 3 ≥ 0.82 × 2 + 2', () => {
+  // SPEC M5.5 1e, 验收“平衡” (Q149): `next` 0.6 → 2.0 (BACKLOG 158, digits.test counts 剑冢 only as 灵阵师 can have it);
+  // BACKLOG 145 had stopped at 0.6 and 0.82 ×.
+  it('`seq` on a boss-size post, 60 s: 2.0 does better than 0.6, and 5 + 3 ≥ 2 + 2', () => {
     const tomb = [...pieces('gravekeeper', 5), ...pieces('swordTomb', 3)];
-    const full = dps(tomb), was = dps(tomb, 0.4), two = dps([...pieces('gravekeeper', 2), ...pieces('swordTomb', 2)]);
+    const full = dps(tomb), was = dps(tomb, 0.6), two = dps([...pieces('gravekeeper', 2), ...pieces('swordTomb', 2)]);
     expect(full).toBeGreaterThan(was);
-    expect(full / two).toBeGreaterThanOrEqual(0.82);
+    expect(full / two).toBeGreaterThanOrEqual(1);
   }, 30000);
 });
 

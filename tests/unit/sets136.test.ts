@@ -159,7 +159,7 @@ describe('剑冢 (重劈, 剑术, 降灵)', () => {
     for (let i = 0; i < 3; i++) { cast('iceCircle'); cast('possess'); }
     expect(possessBuff()).toBeNull(); expect(tombStacks()).toBe(3);
     hero().cds.requiem = 0; cast('requiem'); const d1 = dmgOf('requiem') - d0;
-    expect(Math.abs(d1 - d0 * (1 + 3 * (W.D.sets.swordTomb.bonus['3']!.next as number)))).toBeLessThanOrEqual(1); // whole numbers (next 0.4 → 0.6 in BACKLOG 145)
+    expect(Math.abs(d1 - d0 * (1 + 3 * (W.D.sets.swordTomb.bonus['3']!.next as number)))).toBeLessThanOrEqual((2 + 3 * (W.D.sets.swordTomb.bonus['3']!.next as number)) / 2); // both numbers rounded: half a point each, d0's times the factor (next 0.6 → 2.0 in BACKLOG 158)
     expect(tombStacks()).toBe(0);
     hero().cds.requiem = 0; cast('requiem'); expect(dmgOf('requiem') - d0 - d1).toBe(d0);
     expect(m.hp).toBeLessThan(m.maxHp);
