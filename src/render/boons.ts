@@ -106,12 +106,12 @@ export function drawBoonCard(cam: number): void {
 /** 连冲 (BACKLOG 153, docs/ART.md 残光的特效): behind the hero in an added dash, three starlight-gold afterimages, fainter further back; drawn before the hero. */
 export function drawDashTrail(h: Hero, sx: number, sy: number): void {
   if (!inChain(h)) return;
-  const a0 = g.globalAlpha; g.fillStyle = GOLD;
+  const a0 = g.globalAlpha, op = g.globalCompositeOperation; g.fillStyle = GOLD; g.globalCompositeOperation = 'lighter'; // light, not paint: it glows on the dark ground
   for (let i = 3; i >= 1; i--) {
-    const x = Math.round(sx - h.face * i * 9); g.globalAlpha = a0 * 0.22 * (4 - i);
+    const x = Math.round(sx - h.face * i * 9); g.globalAlpha = a0 * 0.3 * (4 - i);
     g.fillRect(x - 3, sy - 37, 7, 8); g.fillRect(x - 5, sy - 28, 10, 15); g.fillRect(x - 4, sy - 13, 8, 12);
   }
-  g.globalAlpha = a0;
+  g.globalAlpha = a0; g.globalCompositeOperation = op;
 }
 /** 碎星 (BACKLOG 153): over a skill cell's cooldown cover (HUD units, `ch` the cover's height), thin starlight-gold glints flowing down. */
 export function drawShatterCell(x: number, y: number, w: number, ch: number): void {

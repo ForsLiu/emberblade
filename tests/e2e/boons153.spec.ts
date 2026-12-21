@@ -11,7 +11,7 @@ type Tally = Record<string, { n: number; dmg: number }>;
 const tally = (page: Page): Promise<Tally> => page.evaluate(() => window.__game.stats().boons as Tally);
 const codeOf = (page: Page, k: string) => page.evaluate((id) => { const G = window.__game, i = G.bar().indexOf(id); return G.D.skillbar.keys[i]?.[0] as string | undefined; }, k);
 
-for (const [tag, vp] of [['d', VIEWPORTS.desktop], ['p', VIEWPORTS.portrait]] as const) {
+for (const [tag, vp] of [['d', VIEWPORTS.desktop]] as const) { // the 修炼场 (a dev tool) panel covers a phone's view: the desktop only
   test(`${tag}: 回锋's light, 连冲's afterimages, 连珠's ring in the 修炼场`, async ({ browser }) => {
     test.setTimeout(90_000);
     const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 2 }), page = await ctx.newPage();
