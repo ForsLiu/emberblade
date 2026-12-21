@@ -935,4 +935,5 @@
   - 把 SPEC“M5.5 验收·自动”的各条都变成测试并通过：`tests/e2e/fullrun55.spec.ts` 照 SPEC 写完（按玩法拆成并行用例，三种屏幕：电脑血刃、横屏灵阵师、竖屏剑圣：巡井五层吸残光到结算、捞星撤出和被吞没（电脑加陨落）、探底到第 3 层和第 5 层的铁箱、战斗里的装备一排），0 个控制台错误；M3.6、M4、M5 的通关测试照旧通过。补齐还没有测试的几条。
   - e2e 总时长超过 CI 上限时照 39 的做法拆成并行用例，不删检查点。
   - 全部通过后，把 SPEC 里 M5.5 自动验收的各条勾上（人工验收不勾；playtester 报告那条留到里程碑切换的 PR 里勾）。
+  - 158 试玩（`reports/158-balance.md`）留下的：井里的结算评级按总用时扣分，走完几分钟的一趟必然是 C，25 秒丢了袋子反而是 SSS——改成按每层平均用时算（或者井里不显示评级），DECISIONS 记一行；1280×720 结算的装备一多，“回落星镇”按钮只露一半；吞没和井口的演出时收掉连击数。
   - 验收：`npm run check`、`npm run e2e`、`npm run balance -- playthrough --branch all`（含 `--rogue`）、`npm run balance -- well`、`npm run balance -- farm`、`npm run balance -- dojo` 全部通过；SPEC 自动验收全部勾上；之后按 `CLAUDE.md`“里程碑切换”调用 playtester 写 `reports/M5.5-刷图模式.md`。

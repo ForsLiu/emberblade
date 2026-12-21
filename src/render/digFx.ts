@@ -56,13 +56,24 @@ function fogTop(): number {
   return VH - fogRise(r) * VH / 2;
 }
 
-/** World layer, over everyone: the 夜雾 rising (its last `warn` seconds) and, while engulfed, the show. */
+/**
+ * World layer, over the room and its floor but under the warnings and everyone in it: the 夜雾 rising (its last `warn` seconds).
+ * Boss warnings, 霸体 and 无敌 outlines and lit weak spots stay as they are (docs/PILLARS.md 状态提示, playtest 158).
+ */
+export function drawDigRise(cam: number): void {
+  const r = game.well; if (digging(r) && engulfAt(r) === null && !r.end) drawFogBank(cam, null);
+}
+/** World layer, over everyone: while engulfed, the show (then the 井口 behind the panels). */
 export function drawDigFog(cam: number): void {
   const r = game.well; if (!digging(r)) return;
   const at = engulfAt(r), F = W.D.well.dig.fog;
   if (at !== null && at >= F.engulf) { drawMouth(cam, at - F.engulf); return; }
   if (at === null && r.end === 'fog') { drawMouth(cam, F.reform); return; } // behind the 夜雾 panel and the result: still at the 井口
-  const top = fogTop(); if (top >= VH - 0.5) return;
+  if (at !== null) drawFogBank(cam, at);
+}
+/** The bank of fog up to its top edge; `at`: seconds into the engulfing show (null: still rising). */
+function drawFogBank(cam: number, at: number | null): void {
+  const F = W.D.well.dig.fog, top = fogTop(); if (top >= VH - 0.5) return;
   const t = game.atime, h = VH - top;
   // grey what is inside it, then the ink of the fog (see-through: the fight in it still shows)
   g.save(); g.globalCompositeOperation = 'saturation'; g.fillStyle = '#808080'; g.fillRect(0, top, VW, h); g.restore();
