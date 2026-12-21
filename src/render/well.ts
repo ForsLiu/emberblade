@@ -22,7 +22,10 @@ export function drawWellGear(cam: number): void {
   const lx = Math.round(G.lampX - cam);
   if (lx > -60 && lx < VW + 60) {
     if (r.lit) {
-      g.globalAlpha = 0.28; ell(lx, G.lampY, G.lampR, G.lampR / 2, LAMP); g.globalAlpha = 1;
+      // a pool of warm light: bright in the middle, gone at the rim (flattened to an ellipse)
+      g.save(); g.translate(lx, G.lampY); g.scale(1, 0.5);
+      const pool = g.createRadialGradient(0, 0, 2, 0, 0, G.lampR); pool.addColorStop(0, 'rgba(255,196,107,.55)'); pool.addColorStop(0.6, 'rgba(232,144,42,.25)'); pool.addColorStop(1, 'rgba(232,144,42,0)');
+      g.fillStyle = pool; g.beginPath(); g.arc(0, 0, G.lampR, 0, Math.PI * 2); g.fill(); g.restore();
       if (r.stand > 0) { // the progress round the pool's rim (docs/ART.md: like 黄铜大厅's seat)
         const k = Math.min(1, r.stand / W.D.well.dig.lamp);
         g.strokeStyle = LAMP_L; g.lineWidth = 2; g.beginPath(); g.ellipse(lx, G.lampY, G.lampR, G.lampR / 2, 0, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); g.stroke();
@@ -39,7 +42,9 @@ export function drawWellGear(cam: number): void {
   // 井口: a dark square hole in a timber frame, a winch and a rope; the cage hangs at the mouth once down
   const sx = Math.round(G.shaftX - cam), hw = G.shaftW / 2, fy = (ROOM.top + ROOM.bot) / 2;
   if (sx > -80 && sx < VW + 80) {
-    px(sx - hw - 3, fy - 10, G.shaftW + 6, 20, WOOD); px(sx - hw, fy - 7, G.shaftW, 14, '#050308');
+    // the hole spans the walkable depth: walking right into it at any depth takes the cage (QUESTIONS Q153 9.)
+    const hy = ROOM.top + 2, hh = ROOM.bot - ROOM.top + 4;
+    px(sx - hw - 3, hy - 3, G.shaftW + 6, hh + 6, WOOD); px(sx - hw, hy, G.shaftW, hh, '#050308'); px(sx - hw, hy, G.shaftW, 2, '#1a1422');
     px(sx - hw - 3, y0 - 60, 4, 60, WOOD); px(sx + hw - 1, y0 - 60, 4, 60, WOOD); px(sx - hw - 3, y0 - 62, G.shaftW + 6, 4, WOOD);
     px(sx - hw - 3, y0 - 60, 2, 60, WOOD_D); px(sx + hw - 1, y0 - 60, 1, 60, WOOD_D);
     // the winch: a wooden drum on the frame, rope wound on it, a crank
@@ -48,7 +53,7 @@ export function drawWellGear(cam: number): void {
     const sinkK = r.sink > 0 ? 1 - r.sink / G.sink : 0, cy = r.cage ? fy - 30 + sinkK * 40 : y0 - 50;
     px(sx - 1, y0 - 62, 2, Math.max(0, cy - (y0 - 62)), ROPE);
     if (r.cage) { // sinks into the hole: nothing of it below the hole's far edge
-      g.save(); g.beginPath(); g.rect(sx - 20, 0, 40, fy - 7 + (sinkK > 0 ? 7 : 40)); g.clip();
+      g.save(); g.beginPath(); g.rect(sx - 20, 0, 40, sinkK > 0 ? fy + 4 : VH); g.clip();
       px(sx - 14, cy, 28, 26, BRASS); px(sx - 12, cy + 2, 24, 22, '#1a1422'); for (let i = 0; i < 4; i++) px(sx - 10 + i * 6, cy + 2, 2, 22, IRON_L);
       px(sx - 14, cy, 28, 2, '#d8b878'); g.restore();
     }

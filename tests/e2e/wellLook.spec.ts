@@ -8,7 +8,8 @@ import { collectErrors, newMobilePage, openGame, press, SHOTS, VIEWPORTS } from 
 // shaft's walls and timber braces, the star-dust veins, the 夜雾 along the bottom from floor 4, no moon, no star
 // white-gold on the enemies. What is drawn comes from `state().well.look` (logic/wellLook.ts), checked here too.
 const FIXTURE = JSON.parse(fs.readFileSync('tests/fixtures/ch2end.json', 'utf8'));
-const LOOK = JSON.parse(fs.readFileSync('data/well.json', 'utf8')).look as { sky: number; fog: { from: number }; floor: number };
+const WELL = JSON.parse(fs.readFileSync('data/well.json', 'utf8'));
+const LOOK = WELL.look as { sky: number; fog: { from: number }; floor: number }, GEAR = WELL.gear as { shaftX: number };
 
 type Look = { d: number; dg: number; bleed: number | null; side: string; sky: boolean; dust: number; fog: number; floorMix: boolean; boss: boolean };
 const well = (page: Page) => page.evaluate(() => window.__game.state().well as { d: number; kind: string; lit: boolean; cage: boolean; look: Look } | null);
@@ -16,7 +17,7 @@ const well = (page: Page) => page.evaluate(() => window.__game.state().well as {
 async function down(page: Page, start: number, short = false): Promise<void> {
   await page.evaluate(([d, s]) => window.__game.well({ mode: 'abyss', seed: 150, start: d, short: s }), [start, short] as const);
   await expect.poll(() => page.evaluate(() => window.__game.game.mode)).toBe('play');
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(1400); // past the monsters' spawn (their white status outline), the banner still up
 }
 
 for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORTS.landscape, true], ['p', VIEWPORTS.portrait, true]] as const) {
@@ -33,7 +34,7 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORT
     await press(page, '#tCont', mobile);
     await expect(page.locator('#ovTown')).toHaveClass(/show/);
 
-    for (const d of [1, 4, 8, 12]) {
+    for (const d of [1, 2, 4, 5, 8, 12]) {
       await down(page, d);
       const w = (await well(page))!, L = w.look;
       expect(L.d).toBe(d);
@@ -70,6 +71,13 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORT
     expect(await page.evaluate(() => window.__game.game.mode)).toBe('play');
     await page.waitForTimeout(300);
     await page.screenshot({ path: `${SHOTS}/${tag}_150_end.png` });
+    // the 井口 at the far right with its cage down: the hero set just short of it, the camera catching up
+    await page.evaluate((x) => { const G = window.__game; G.hero.x = x; G.game.frozen = false; }, GEAR.shaftX - 80);
+    await page.waitForTimeout(900);
+    await page.evaluate(() => { window.__game.game.frozen = true; });
+    const w = (await well(page))!;
+    expect([w.d, w.cage]).toEqual([bossFloor, true]);
+    await page.screenshot({ path: `${SHOTS}/${tag}_150_shaft.png` });
 
     expect(errors).toEqual([]);
     await ctx.close();

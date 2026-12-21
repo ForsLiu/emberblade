@@ -66,21 +66,22 @@ function farWall(L: WellLook): void {
     const pts: [number, number][] = [[x, y]], n = Math.ceil(len / 6);
     for (let k = 0; k < n; k++) { x += 4 + r() * 4; y += r() * 5 - 2.5; pts.push([x, y]); }
     const line = (w: number, c: string, a: number): void => { f.globalAlpha = a; f.strokeStyle = c; f.lineWidth = w; f.beginPath(); pts.forEach(([a1, b1], k) => (k ? f.lineTo(a1, b1) : f.moveTo(a1, b1))); f.stroke(); };
-    if (glow) line(4, GOLD, 0.18 * bright);
+    if (glow) { line(6, GOLD, 0.12 * bright); line(3, GOLD, 0.3 * bright); }
     line(1, glow ? GOLD_L : GOLD, bright);
   };
-  if (L.dust >= 1) for (let i = 0; i < 10; i++) vein(6 + r() * 10, false);
-  if (L.dust >= 2) for (let i = 0; i < 7; i++) vein(50 + r() * 80, true);
+  if (L.dust >= 1) for (let i = 0; i < 14; i++) vein(16 + r() * 24, false); // floor 5 on: thin lines along the cracks
+  if (L.dust >= 2) for (let i = 0; i < Math.round(FW / 45); i++) vein(90 + r() * 140, true); // floor 10 on: glowing veins across the wall
   f.globalAlpha = 1;
 }
 
 /** Floors 1–2: the 井口 far overhead, a small round of night sky — a ring of stars and a small sky hole in the middle. No moon. */
 function sky(cam: number): void {
   const x = Math.round(VW / 2 - cam * 0.1);
-  ell(x, 0, 74, 26, '#141a3a'); ell(x, 0, 68, 22, INK);
-  for (let i = 0; i < 11; i++) { const a = Math.PI * (0.08 + 0.84 * i / 10); px(x + Math.cos(a) * 52, Math.sin(a) * 15, 1, 1, '#c9d2ee'); }
-  ell(x, 4, 9, 6, INDIGO); ell(x, 4, 7, 5, '#050509');
-  for (const dx of [-3, 1, 4]) px(x + dx, 8, 1, 3 + (dx & 3), INDIGO); // ink dripping from the hole
+  const y = 16;
+  ell(x, y, 74, 28, '#141a3a'); ell(x, y, 68, 24, INK);
+  for (let i = 0; i < 14; i++) { const a = Math.PI * 2 * i / 14; px(x + Math.cos(a) * 52, y + Math.sin(a) * 16, 1, 1, '#c9d2ee'); }
+  ell(x, y, 9, 6, INDIGO); ell(x, y, 7, 5, '#050509');
+  for (const dx of [-3, 1, 4]) px(x + dx, y + 4, 1, 3 + (dx & 3), INDIGO); // ink dripping from the hole
 }
 
 /** One dungeon's silhouette (docs/ART.md 场景 table), night ink with a cold cyan rim, at `x` standing on `base`. */
@@ -101,6 +102,9 @@ function shape(s: WellShape, x: number, base: number, i: number): void {
   g.globalAlpha = 1;
 }
 
+/** Where the two dungeons meet on screen: near the middle, sliding with the middle ground as the camera moves (on screen at every camera). */
+const seamAt = (cam: number): number => Math.round(VW / 2 + ((ROOM.w - VW) / 2 - cam) * MID * 0.5);
+
 /** The screen columns [a, b) the other dungeon takes (null: none), and where the middle ground's crack is. */
 function bleedSpan(L: WellLook, seam: number): [number, number] | null {
   if (L.bleed === null) return null;
@@ -117,7 +121,7 @@ export function drawWellBG(cam: number, back: () => void): void {
   const Lk = W.D.well.look, ground = ROOM.top - 4;
   farWall(L); g.drawImage(farC, -Math.round(cam * FAR), 0);
   if (L.sky) sky(cam);
-  const seam = Math.round((Math.ceil(VW + (ROOM.w - VW) * MID) + 16) / 2 - cam * MID), span = bleedSpan(L, seam);
+  const seam = seamAt(cam), span = bleedSpan(L, seam);
   g.save(); g.beginPath();
   if (span) { const [a, b] = L.side === 'l' ? [seam, VW] : [0, seam]; g.rect(a, Lk.mid, b - a, VH - Lk.mid); g.rect(span[0], ground, span[1] - span[0], VH - ground); }
   else g.rect(0, Lk.mid, VW, VH - Lk.mid);
@@ -138,7 +142,7 @@ export function drawWellBG(cam: number, back: () => void): void {
 
 /** From floor 8: the other dungeon's half of the ground, darker, in big slabs, with a crack along the join. */
 function floorMix(L: WellLook, cam: number, ground: number): void {
-  const seam = Math.round(ROOM.w / 2 - cam), [a, b] = L.side === 'l' ? [0, seam] : [seam, VW];
+  const seam = seamAt(cam), [a, b] = L.side === 'l' ? [0, seam] : [seam, VW];
   if (b <= a) return;
   g.globalAlpha = 0.45; px(a, ground, b - a, VH - ground, INK); g.globalAlpha = 0.18;
   const rows = [ground + 6, ground + 20, ground + 40, ground + 66, VH];
@@ -171,10 +175,17 @@ function sides(L: WellLook, ground: number): void {
 /** From floor 4: a thin 夜雾 along the bottom of the screen (night ink, a cold cyan edge), under everyone. */
 function fog(L: WellLook): void {
   if (!(L.fog > 0)) return;
-  const top = VH - L.fog, gr = g.createLinearGradient(0, top - 2, 0, VH);
-  gr.addColorStop(0, 'rgba(11,13,24,0)'); gr.addColorStop(0.5, 'rgba(11,13,24,.6)'); gr.addColorStop(1, 'rgba(11,13,24,.9)');
-  g.fillStyle = gr; g.fillRect(0, top - 2, VW, L.fog + 2);
-  g.globalAlpha = 0.35;
-  for (let x = 0; x < VW; x += 2) px(x, Math.round(top + Math.sin(x * 0.07 + game.atime * 0.8) * 1.5), 2, 1, CYAN);
+  const top = VH - L.fog, t = game.atime;
+  // a soft upper edge (twice as tall as the fog, fading out), then the fog itself, darkest at the bottom
+  const gr = g.createLinearGradient(0, top - L.fog, 0, VH);
+  gr.addColorStop(0, 'rgba(11,13,24,0)'); gr.addColorStop(0.4, 'rgba(20,40,56,.45)'); gr.addColorStop(0.6, 'rgba(11,13,24,.8)'); gr.addColorStop(1, 'rgba(11,13,24,.97)');
+  g.fillStyle = gr; g.fillRect(0, top - L.fog, VW, L.fog * 2);
+  // slow drifting billows along the top, a cold cyan rim on them
+  for (let i = 0; i < 9; i++) {
+    const bx = ((i * 61 + t * (6 + (i % 3) * 3)) % (VW + 80)) - 40, by = top + 1 + Math.sin(t * 0.7 + i) * 1.5, rx = 22 + (i % 4) * 8, ry = Math.max(2, L.fog * 0.45);
+    g.globalAlpha = 0.55; ell(bx, by, rx, ry, INK); g.globalAlpha = 0.22; g.strokeStyle = CYAN; g.lineWidth = 1; g.beginPath(); g.ellipse(bx, by, rx, ry, 0, Math.PI * 1.05, Math.PI * 1.95); g.stroke();
+  }
+  g.globalAlpha = 0.4;
+  for (let x = 0; x < VW; x += 2) px(x, Math.round(top + Math.sin(x * 0.07 + t * 0.8) * 1.5), 2, 1, CYAN);
   g.globalAlpha = 1;
 }
