@@ -29,7 +29,7 @@ const spec = (b: Record<string, number>, mult = b.mult): HitSpec => ({ mult, ...
 
 /** 回阵's circles on their way back (s left, as they were); 蓄锋's lights (s until each leaves, then flying); 剑鸣's last (game time). */
 export interface BackCircle { left: number; c: Circle }
-export interface EdgeLight { wait: number; x: number; y: number; face: number; went: number; mult: number; hit: Set<Mon>; i: number }
+export interface EdgeLight { wait: number; x: number; y: number; face: number; went: number; far: number; mult: number; hit: Set<Mon>; i: number }
 export const boonBr = { back: [] as BackCircle[], edge: [] as EdgeLight[], call: -Infinity };
 /** A new room (`keep`: 剑鸣's gap goes on) or run: nothing on its way. */
 export function resetBoonBranch(keep = false): void { boonBr.back = []; boonBr.edge = []; if (!keep) boonBr.call = -Infinity; }
@@ -99,11 +99,14 @@ export function boonSwordCall(h: Hero, id: WeaponId): void {
 export const overOf = (over: number): number => (boonOn('edgeHold') ? B('edgeHold').over : over);
 /** 蓄锋: the lights a release held `over` s past full carries (0 without the boon). */
 export const edgeLights = (over: number): number => (boonOn('edgeHold') ? Math.floor(over / B('edgeHold').every + 1e-6) : 0);
-/** 蓄锋: the first cut of a release that carries `n` lights (logic/draw.ts): they leave `gap` s apart along it, × `mult` of the cut's. */
-export function boonEdge(h: Hero, n: number, cutMult: number): void {
+/**
+ * 蓄锋: the first cut of a release that carries `n` lights (logic/draw.ts): they leave `gap` s apart from where the dash
+ * began (`from`), along the cut through those it opened and `range` (× 技能范围) past where it ended, × `mult` of the cut's.
+ */
+export function boonEdge(h: Hero, n: number, cutMult: number, from = h.x): void {
   if (n <= 0 || !boonOn('edgeHold')) return;
-  const b = B('edgeHold');
-  for (let i = 0; i < n; i++) boonBr.edge.push({ wait: i * b.gap, x: h.x, y: h.y, face: h.face, went: 0, mult: cutMult * b.mult, hit: new Set(), i });
+  const b = B('edgeHold'), far = Math.abs(h.x - from) + b.range * extraBig();
+  for (let i = 0; i < n; i++) boonBr.edge.push({ wait: i * b.gap, x: from, y: h.y, face: h.face, went: 0, far, mult: cutMult * b.mult, hit: new Set(), i });
   boonTally('edgeHold');
 }
 
@@ -122,15 +125,15 @@ export function boonBranchTick(dt: number): void {
     boonBr.back = boonBr.back.filter((q) => q.left > 0);
   }
   if (boonBr.edge.length) {
-    const b = B('edgeHold'), big = extraBig(), far = b.range * big;
+    const b = B('edgeHold'), big = extraBig();
     for (const l of boonBr.edge) {
       if (l.wait > 0) { l.wait -= dt; continue; }
-      const x0 = l.x + l.face * l.went; l.went += Math.min(b.speed * dt, far - l.went);
+      const far = l.far, x0 = l.x + l.face * l.went; l.went += Math.min(b.speed * dt, far - l.went);
       const x1 = l.x + l.face * l.went, lo = Math.min(x0, x1), hi = Math.max(x0, x1);
       for (const m of W.ents) if (!m.dead && m.kind !== 'prop' && !l.hit.has(m) && m.x >= lo && m.x <= hi && Math.abs(m.y - l.y) <= b.depth * big) { l.hit.add(m); boonHit('edgeHold', m, spec(b, l.mult), l.x); }
       if (l.went >= far - 1e-6) burst(x1, l.y, 16, 6, WHITE, 80, 0.3, 2);
     }
-    boonBr.edge = boonBr.edge.filter((l) => l.wait > 0 || l.went < far - 1e-6);
+    boonBr.edge = boonBr.edge.filter((l) => l.wait > 0 || l.went < l.far - 1e-6);
   }
 }
 /** Hero chest glow colour of a circle on its way back (render). */

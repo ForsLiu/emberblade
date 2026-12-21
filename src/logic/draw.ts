@@ -174,7 +174,7 @@ export function drawMove(h: Hero, t: number): void {
     if (h.hitDone.has(CUT - i) || t < c.t + i * c.every) continue;
     h.hitDone.add(CUT - i);
     // the cut back (剑术院 5 件) brings no slashes and opens no window; the release's first cut opens it
-    if (i === 0) { cutSet = d.beam ? [] : passed(h, c.depth); if (!d.back) { D.fly = D.flyQueued; D.flyQueued = 0; D.flyT = 0; const b = backOf(k); if (b && B.k === k) B.left = b.within; boonEdge(h, D.edge, c.mult); D.edge = 0; } }
+    if (i === 0) { cutSet = d.beam ? [] : passed(h, c.depth); if (!d.back) { D.fly = D.flyQueued; D.flyQueued = 0; D.flyT = 0; const b = backOf(k); if (b && B.k === k) B.left = b.within; boonEdge(h, D.edge, c.mult, D.from); D.edge = 0; } }
     if (!d.beam) echoCut(h, k, D.from, c); // 统领降临 (BACKLOG 115): his cut, at this charge
     for (const m of cutSet) {
       if (m.dead) continue;

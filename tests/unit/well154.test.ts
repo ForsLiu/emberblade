@@ -275,11 +275,11 @@ describe('蓄锋 (edgeHold)', () => {
     expect(boonBr.edge).toHaveLength(0);
   });
   it(`the lights strike along the cut, × ${WB.edgeHold.mult} of it, counted under 蓄锋`, () => {
-    fresh('saint', ['edgeHold']); for (let dx = 50; dx <= 900; dx += 50) mon(dx); // the lights leave from where the dash ends
+    fresh('saint', ['edgeHold']); const cut = mon(60); // on the dash's way: the cut opens it and every light strikes it too
     const h = hero(); h.cds.draw = 0; inp.held.draw = true; press('draw'); tick(STEP);
     for (let i = 0; i < 600 && !chargeNow()?.full; i++) tick(STEP);
     const t0 = game.time; while (game.time - t0 < 1.0 && h.state === 'charge') tick(STEP);
     inp.held.draw = false; run(1.5);
-    expect(tally('edgeHold').n).toBe(1); expect(tally('edgeHold').dmg).toBeGreaterThan(0); expect(runStats().moves[nm('edgeHold')]?.dmg).toBe(tally('edgeHold').dmg);
+    expect(tally('edgeHold').n).toBe(1); expect(tally('edgeHold').dmg).toBeGreaterThan(0); expect(lost(cut)).toBeGreaterThan(0); expect(runStats().moves[nm('edgeHold')]?.dmg).toBe(tally('edgeHold').dmg);
   });
 });

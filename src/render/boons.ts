@@ -76,12 +76,11 @@ export function drawBoonFx(cam: number): void {
     g.fillStyle = WHITE; g.beginPath(); g.ellipse(x - l.face, y, 4, 19, 0, l.face > 0 ? -Math.PI / 2 : Math.PI / 2, l.face > 0 ? Math.PI / 2 : Math.PI * 1.5); g.fill(); g.globalAlpha = 1;
   }
   // 蓄锋 (BACKLOG 154): the lights after the cut, star white, each fainter than the one before
-  const eh = W.D.well.boons.edgeHold as unknown as { range: number };
   for (const l of boonBr.edge) {
     if (l.wait > 0) continue;
-    const x = Math.round(l.x + l.face * l.went - cam), y = l.y - 16, fade = Math.max(0.3, 1 - l.went / (eh.range * extraBig())) * (1 - 0.22 * l.i);
+    const x = Math.round(l.x + l.face * l.went - cam), y = l.y - 16, fade = Math.max(0.3, 1 - l.went / l.far) * (1 - 0.22 * l.i);
     g.globalAlpha = 0.3 * fade; px(l.face > 0 ? x - 26 : x, y - 1, 26, 2, WHITE);
-    g.globalAlpha = fade; px(x - 2, y - 10, 4, 20, DARK_GOLD); px(x - 1, y - 9, 2, 18, WHITE); g.globalAlpha = 1;
+    g.globalAlpha = fade; px(x - 2, y - 11, 4, 22, GOLD); px(x - 1, y - 10, 2, 20, WHITE); g.globalAlpha = 1;
   }
   // 回阵 (BACKLOG 154): each circle on its way back glows at the hero's chest in its colour, dropping to the feet at the end
   const h = W.hero;
