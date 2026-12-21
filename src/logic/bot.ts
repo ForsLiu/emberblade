@@ -88,6 +88,6 @@ export function botStep(): void {
 
 export function setBot(on: boolean, style?: BotStyle): void {
   if (style) bot.style = style;
-  bot.on = on; resetWalkBot(); propRules.count = !on || bot.story; shardRules.take = !on; // 残光: the bot leaves them alone until BACKLOG 157
+  bot.on = on; resetWalkBot(); propRules.count = !on || bot.story; shardRules.take = !on || bot.style === 'walk'; // 残光: the walking bot picks one (BACKLOG 157), the fast one leaves them alone
   if (!on) { inp.held.atk = false; inp.held.guard = false; inp.ax = 0; inp.ay = 0; inp.run = false; }
 }

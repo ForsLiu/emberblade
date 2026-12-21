@@ -140,8 +140,8 @@ describe('the shards in a run', () => {
     expect(game.well!.boons).toEqual([]); expect(boonsOn()).toEqual([]);
   });
 
-  it('the auto-fighter leaves the shards alone (BACKLOG 157 teaches it to pick)', () => {
-    startWell('rogue', 21, 1, true); clearFloor(); setBot(true);
+  it('the fast auto-fighter leaves the shards alone (the walking bot picks one: BACKLOG 157, well157.test.ts)', () => {
+    startWell('rogue', 21, 1, true); clearFloor(); setBot(true, 'fast');
     strike(shards()[0]); expect(game.well!.boons).toEqual([]);
     setBot(false);
   });

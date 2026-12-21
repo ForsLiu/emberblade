@@ -1,0 +1,36 @@
+// BACKLOG 157 (SPEC M5.5 9.), `npm run balance -- well` part two: 捞星 and 探底 from the 已通关 save at Lv40, in the two
+// outfits of the farm sim (outfit.ts: 满装 and 稀有), each branch `WELL_RUNS` runs (default 20, well seeds 2001 …), every
+// run from the same save (the well's 史诗保底 count carries on from run to run). The walking bot (HP guard off) leaves
+// 捞星 by `well.bot.dig` and goes down 探底 to `well.bot.abyss.maxFloor` or a fall. Prints the per-run and per-floor
+// tables for reports/15-balance.md “M5.5 百星井”. Printed only: the checks come with BACKLOG 158.
+import { it } from 'vitest';
+import { BRANCH_IDS } from '../../src/logic/data';
+import { save, hooks } from '../../src/logic/state';
+import { setBranch } from '../../src/logic/branch';
+import { fixSeed } from '../../src/logic/rng';
+import type { WellMode } from '../../src/logic/wellGen';
+import { loadSave } from './playthrough';
+import { dress, OUT_NAME, OUTFITS } from './outfit';
+import { wellRun } from './wellRun';
+import { floorTable, runTable, type WellCell } from './wellTable';
+
+const RUNS = Number(process.env.WELL_RUNS || 20);
+const MODES: { m: WellMode; name: string; seed: number }[] = [{ m: 'dig', name: '捞星', seed: 2001 }, { m: 'abyss', name: '探底', seed: 3001 }];
+
+it('well: 捞星 and 探底 at Lv40 (SPEC M5.5 9.)', () => {
+  hooks.writeSave = () => {};
+  const t0 = Date.now(), out: string[] = [];
+  for (const { m, name, seed } of MODES) {
+    const cells: WellCell[] = [];
+    for (const o of OUTFITS) for (const b of BRANCH_IDS) {
+      dress(b, o);
+      const kept = JSON.stringify(save), c: WellCell = { label: OUT_NAME[o], branch: b, outs: [] };
+      let pity = save.pity.well;
+      for (let k = 0; k < RUNS; k++) { loadSave(kept); setBranch(b); save.pity.well = pity; c.outs.push(wellRun(m, seed + k)); pity = save.pity.well; }
+      cells.push(c);
+    }
+    out.push(runTable(`${name}（Lv40）`, cells), floorTable(`${name}（Lv40）`, cells));
+  }
+  fixSeed(null); setBranch(null);
+  console.log([`\n捞星、探底（Lv40 已通关的存档，满装 / 稀有，走位机器人，不保血，每格 ${RUNS} 趟；${((Date.now() - t0) / 1000).toFixed(0)} 秒）`, ...out].join('\n'));
+});

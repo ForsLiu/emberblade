@@ -6,11 +6,13 @@
 // `--branch all` also the cross-branch checks (top three damage sources differ pairwise; slowest branch ≤ 1.3 × the fastest there).
 // BACKLOG 120 (SPEC M4 验收·平衡): chapter 2 through 星阶 and 观星台, every line of it asserted (checkCh2, checkAwake, crossCh2).
 // BACKLOG 139 (SPEC M5 验收·平衡): the M5 lines on top (playthroughM5.ts: 史诗 by 观星台, 完美格挡, 剑域 opens).
-// Run: npm run balance -- playthrough [--branch blood|rune|saint|all] [--seeds 1,2,3] (default seeds 1–20; BOT=fast for the old auto-fighter; ROWS=1 for every row)
+// BACKLOG 157 (`--rogue`): chapter 2 once more with a 巡井 for each replay for a level (playthroughRogue.ts, printed only).
+// Run: npm run balance -- playthrough [--branch blood|rune|saint|all] [--seeds 1,2,3] [--rogue] (default seeds 1–20; BOT=fast for the old auto-fighter; ROWS=1 for every row)
 import { expect, it } from 'vitest';
 import { BRANCH_IDS, DEFAULT_DATA, type BranchId } from '../../src/logic/data';
 import { isBranchId } from '../../src/logic/branch';
-import { CH1, CH2, LAKE_AFTER, playthrough, REPLAY, type Row } from './playthrough';
+import { CH1, CH2, LAKE_AFTER, LAKE_MIN, playthrough, REPLAY, rogueChapter2, TOWN_MIN, type Playthrough, type Row } from './playthrough';
+import { rogueTable } from './playthroughRogue';
 import { lakeData } from '../../src/logic/lake';
 import { bossFights, hurtTable, moveShares } from './bossFights';
 import { checkM5, m5Table } from './playthroughM5';
@@ -228,7 +230,6 @@ const ch2Rows = (res: Result, s?: number): Row[] => [...res.rows2, ...res.grind2
  * Estimated chapter 2 per seed (minutes), the M3.5 way (SPEC M3.5 验收·平衡): dungeon time incl. replays and falls × 1.3,
  * 1 minute per run, 落星镇 and the story 8 minutes, the 镜湖 3 minutes (SPEC M4 验收·平衡; BACKLOG 120).
  */
-const TOWN_MIN = 8, LAKE_MIN = 3;
 const estimate2 = (res: Result): number[] => seeds.map((s) => { const xs = ch2Rows(res, s); return xs.reduce((a, r) => a + r.time, 0) * 1.3 / 60 + xs.length + TOWN_MIN + LAKE_MIN; });
 /** The level (+ share of the bar) after the last chapter 2 dungeon's first clear (观星台), per seed (NaN: not cleared). */
 const LAST2 = CH2[CH2.length - 1];
@@ -375,14 +376,17 @@ function crossCh2(rs: Result[]): void {
 }
 
 it('first playthrough table', () => {
+  const rogue: { branch: BranchId; runs: Playthrough[] }[] = [];
   const results: Result[] = branches().map((branch) => {
     const runs = seeds.map((s) => playthrough(s, branch));
+    if (E.ROGUE && branch) rogue.push({ branch, runs: seeds.map((s, i) => rogueChapter2(s, runs[i], branch)) }); // BACKLOG 157: the 巡井 route
     return { branch, all: runs.flatMap((r) => r.rows), replays: runs.flatMap((r) => r.replays), grind: runs.flatMap((r) => r.grind), pickGrind: runs.flatMap((r) => r.pickGrind), pickLv: runs.map((r) => r.pickLv),
       rows2: runs.flatMap((r) => r.rows2), grind2: runs.flatMap((r) => r.grind2), lakeGrind: runs.flatMap((r) => r.lakeGrind), lakeLv: runs.map((r) => r.lakeLv), after: runs.flatMap((r) => r.after) };
   });
   for (const r of results) { firstTable(r); growthTable(r); baseTable(r); if (r.branch) { checkReplays(r); ch2Table(r); awakeTable(r); } }
   hurtTable(results.map((r) => ({ branch: r.branch, rows: [...r.all, ...r.rows2] })));
   m5Table(results, seeds);
+  if (rogue.length) rogueTable(rogue, seeds); // BACKLOG 157 (`--rogue`): printed only, its checks come with BACKLOG 158
   for (const r of results) { checkFirst(r); checkGrowth(r); checkBase(r); if (r.branch) { checkCh2(r); checkAwake(r); } }
   if (results.length > 1) { checkCross(results); crossCh2(results); }
   checkM5(results, seeds); // BACKLOG 139
