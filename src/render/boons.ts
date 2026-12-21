@@ -8,6 +8,8 @@ import { TXT } from '../logic/text';
 import { boonLines, boonsOn, nearShard } from '../logic/boons';
 import { boonFx } from '../logic/boonHits';
 import { boonMv, inChain } from '../logic/boonMoves';
+import { backCol, boonBr } from '../logic/boonBranch';
+import { chargeNow } from '../logic/draw';
 import type { Hero } from '../logic/types';
 import { extraBig } from '../logic/extraHit';
 import type { Mon } from '../logic/types';
@@ -73,9 +75,31 @@ export function drawBoonFx(cam: number): void {
     g.globalAlpha = fade; g.fillStyle = GOLD; g.beginPath(); g.ellipse(x, y, 6, 21, 0, l.face > 0 ? -Math.PI / 2 : Math.PI / 2, l.face > 0 ? Math.PI / 2 : Math.PI * 1.5); g.fill();
     g.fillStyle = WHITE; g.beginPath(); g.ellipse(x - l.face, y, 4, 19, 0, l.face > 0 ? -Math.PI / 2 : Math.PI / 2, l.face > 0 ? Math.PI / 2 : Math.PI * 1.5); g.fill(); g.globalAlpha = 1;
   }
+  // 蓄锋 (BACKLOG 154): the lights after the cut, star white, each fainter than the one before
+  const eh = W.D.well.boons.edgeHold as unknown as { range: number };
+  for (const l of boonBr.edge) {
+    if (l.wait > 0) continue;
+    const x = Math.round(l.x + l.face * l.went - cam), y = l.y - 16, fade = Math.max(0.3, 1 - l.went / (eh.range * extraBig())) * (1 - 0.22 * l.i);
+    g.globalAlpha = 0.3 * fade; px(l.face > 0 ? x - 26 : x, y - 1, 26, 2, WHITE);
+    g.globalAlpha = fade; px(x - 2, y - 10, 4, 20, DARK_GOLD); px(x - 1, y - 9, 2, 18, WHITE); g.globalAlpha = 1;
+  }
+  // 回阵 (BACKLOG 154): each circle on its way back glows at the hero's chest in its colour, dropping to the feet at the end
+  const h = W.hero;
+  if (h && !h.dead) boonBr.back.forEach((p, i) => {
+    const drop = Math.max(0, 1 - p.left / 0.3), z = (h.z + h.h * 0.6) * (1 - drop), x = h.x - cam + h.face * 12 + (i - (boonBr.back.length - 1) / 2) * 8; // just in front of the chest, clear of the coat
+    const op = g.globalCompositeOperation; g.globalCompositeOperation = 'lighter'; // light, not paint
+    g.globalAlpha = 0.35; g.fillStyle = backCol(p); g.beginPath(); g.arc(x, h.y - z - 6, 9, 0, Math.PI * 2); g.fill();
+    g.globalAlpha = 0.75 + 0.2 * Math.sin(game.atime * 10); g.beginPath(); g.arc(x, h.y - z - 6, 4.5, 0, Math.PI * 2); g.fill();
+    g.globalAlpha = 1; px(x - 1, h.y - z - 7, 2, 2, WHITE); g.globalCompositeOperation = op;
+  });
+  // 蓄锋: a small white-gold ring on the sheath for each light gathered (three drawn at most)
+  const ch = chargeNow();
+  if (h && ch?.edge && boonsOn().includes('edgeHold')) for (let i = 0; i < Math.min(3, ch.edge); i++) {
+    g.strokeStyle = i % 2 ? GOLD : WHITE; g.lineWidth = 1.5; g.beginPath(); g.ellipse(h.x - cam - h.face * (6 + i * 4), h.y - h.z - 15, 3, 5, 0, 0, Math.PI * 2); g.stroke();
+  }
   for (const r of boonFx.rings) {
     const k = r.t / r.max, rr = r.r * (0.3 + 0.7 * k);
-    g.globalAlpha = 1 - k; g.strokeStyle = GOLD; g.lineWidth = r.w; g.beginPath(); g.ellipse(r.x - cam, r.y, rr, rr * 0.35, 0, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1;
+    g.globalAlpha = 1 - k; g.strokeStyle = r.col ?? GOLD; g.lineWidth = r.w; g.beginPath(); g.ellipse(r.x - cam, r.y, rr, rr * 0.35, 0, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1;
   }
 }
 

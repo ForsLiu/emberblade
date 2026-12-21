@@ -10,6 +10,7 @@ import { recordUse, branchTally } from './stats';
 import { heroWeapon, saintCast, setWeapon, weaponSpec } from './saint';
 import { fieldSwap } from './swordField';
 import { gearSwap } from './saintGear';
+import { boonSwordCall } from './boonBranch';
 import { WEAPONS, type WeaponId } from './data';
 import type { Hero } from './types';
 
@@ -66,6 +67,7 @@ export function pickWeapon(id: WeaponId): boolean {
   setWeapon(id); gearSwap(from, id); P.at = game.atime; h.cds.swap = skillCd('swap', sk.cd); // 白冠, 剑匣 (BACKLOG 137): the next move, the weapon put away
   saintCast(h, 'swap'); recordUse('swap'); branchTally.swaps++; sfx('swing');
   fieldSwap(h, id); // 剑域 (BACKLOG 116): swords of the new weapon
+  boonSwordCall(h, id); // 剑鸣 (BACKLOG 154): the new weapon's light
   return true;
 }
 /** Each frame of real time `dt`: the panel shuts after `panel.open` s with nothing picked. */

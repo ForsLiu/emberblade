@@ -17,6 +17,7 @@ import { bigOf } from './pace';
 import { lordBurst, lordRedetonate } from './commander';
 import { graveSize } from './runeSets';
 import { requiemRise, resetRequiem } from './runeEpics';
+import { boonBr, boonEye } from './boonBranch';
 import type { Ailment, SkillKey, SkillSpec, HitSpec } from './data';
 import type { Hero, Mon } from './types';
 
@@ -27,7 +28,7 @@ export interface Circle extends Ellipse { kind: CircleKind; life: number; max: n
 /** The circles in the room, oldest first. */
 export const circles: Circle[] = [];
 /** A new run, room or 一键复位: no circles. */
-export function resetRune(): void { circles.length = 0; resetRequiem(); } // 镇魂's ghosts go with them (BACKLOG 136)
+export function resetRune(): void { circles.length = 0; resetRequiem(); boonBr.back = []; } // 回阵's on their way go too (BACKLOG 154) // 镇魂's ghosts go with them (BACKLOG 136)
 
 /** The circle shape (data/circles.json): the same for everyone (BACKLOG 86). */
 const core = () => W.D.circles;
@@ -62,6 +63,7 @@ function lay(h: Hero, k: SkillKey, c: NonNullable<SkillSpec['circle']>): void {
   for (const e of insideOf(z)) hitTarget(h, e, c.erupt, x, k);
   lordBurst(h, k, c.status); // 统领降临 (BACKLOG 115): the 魂爆 as it is laid
   requiemRise(z); // 镇魂 (BACKLOG 136): a small ghost stands up in it
+  boonEye(z); // 阵眼 (BACKLOG 154): its heart strikes those inside
 }
 
 /** 镇魂斩: every circle hits the enemies in its ellipse (scaled by `scale`) once, sends up a pillar of light and breaks. */

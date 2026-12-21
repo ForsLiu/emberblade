@@ -19,6 +19,7 @@ import { shake } from './fx';
 import { branchTally, recordSetFx } from './stats';
 import { setBonus } from './sets';
 import { linkedAll } from './bloodLink';
+import { boonBleed } from './boonBranch';
 import type { SkillKey, SkillSpec } from './data';
 import type { Hero, Mon } from './types';
 
@@ -38,13 +39,13 @@ export function frenzyOf(s: Pick<SkillSpec, 'buff'> | undefined, fai = heroStats
  * The buff on now: what one layer gives, the layers' seconds left (血誓部 3 件 stacks them, BACKLOG 135; else one), time
  * since the last drain tick; `cast`: the hero move whose roar has gone off.
  */
-const F = { on: null as FrenzyBuff | null, layers: [] as number[], acc: 0, cast: -1, k: '' as SkillKey };
+const F = { on: null as FrenzyBuff | null, layers: [] as number[], acc: 0, cast: -1, k: '' as SkillKey, bleed: 0 };
 
 /** Enemies being dragged in: from where to where, seconds so far and how long the slide takes. */
 const slides: { m: Mon; from: number; to: number; t: number; dur: number }[] = [];
 
 /** A new run, the 修炼场's 一键复位, a branch change, walking away from 乌尔夫 in the 训练场: no buff, nobody dragged. */
-export function resetFrenzy(): void { Object.assign(F, { on: null, layers: [], acc: 0, cast: -1, k: '' }); slides.length = 0; defCut = new WeakSet(); }
+export function resetFrenzy(): void { Object.assign(F, { on: null, layers: [], acc: 0, cast: -1, k: '', bleed: 0 }); slides.length = 0; defCut = new WeakSet(); }
 /** 血誓部 5 件: the tied enemies whose defense has gone down (stats().gear counts each once, BACKLOG 140). */
 let defCut = new WeakSet<object>();
 
@@ -124,8 +125,9 @@ export function frenzyMove(h: Hero, t: number): void {
   const b = frenzyOf(s); if (!b) return;
   // 暴走 already on: with 血誓部 3 件 one more layer, each on its own time; else the time starts over (血誓部 2 件 alone, BACKLOG 135)
   const t0 = layerTime(b.time), more = !!live() && !!stackOf();
-  if (!live()) F.acc = 0;
-  F.on = b; F.layers = more ? [...F.layers, t0] : [t0]; roar.at = game.atime; roar.x = h.x; roar.y = h.y; roar.r = p.range * big;
+  if (!live()) { F.acc = 0; F.bleed = 0; }
+  F.bleed = Math.max(F.bleed, boonBleed(h)); // 放血 (BACKLOG 154): HP pressed down becomes this 暴走's "deal more" (layers count it too), until it ends; a later press does not add to it
+  F.on = F.bleed ? { ...b, dmg: b.dmg + F.bleed } : b; F.layers = more ? [...F.layers, t0] : [t0]; roar.at = game.atime; roar.x = h.x; roar.y = h.y; roar.r = p.range * big;
   shake(3); sfx('heavy');
 }
 

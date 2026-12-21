@@ -18,6 +18,7 @@ import { resetSleepless, sleeplessPossess } from './runeEpics';
 import { branchTally, recordSetFx } from './stats';
 import { burst } from './fx';
 import { lordPossess } from './commander';
+import { boonCircleBack } from './boonBranch';
 import type { SkillKey, SkillSpec } from './data';
 import type { Hero, Mon } from './types';
 
@@ -89,6 +90,7 @@ export function possessMove(h: Hero, t: number): void {
   if (!circles.length) return; // it ran out in the meantime: nothing to take
   sleeplessPossess(); // 不眠: each knight's small 镇魂斩, every circle blown once more (BACKLOG 136)
   const cs = takeCircles();
+  boonCircleBack(cs); // 回阵 (BACKLOG 154): each comes back at the hero's feet
   if (possessAll()) recordSetFx('gravekeeper', 5); // every circle at once (BACKLOG 140: stats().gear)
   for (const c of cs) { branchTally.possess[c.kind]++; graveBlast(c); }
   took.at = game.atime; took.all = cs.map((c) => ({ x: c.x, y: c.y, kind: c.kind }));

@@ -40,7 +40,7 @@ export function boonFits(id: string, b: string | null, has: (k: SkillKey) => boo
   return (s.branch === undefined || s.branch === b) && (s.need === undefined || has(s.need as SkillKey));
 }
 /** The boons that do something so far: BACKLOG 153 and 154 add theirs here as they land (a boon that does nothing is never offered). */
-export const BOONS_READY: readonly string[] = ['starTail', 'chaseLight', 'burst', 'heavyLand', 'riposte', 'shatter', 'dashChain', 'beads'];
+export const BOONS_READY: readonly string[] = ['starTail', 'chaseLight', 'burst', 'heavyLand', 'riposte', 'shatter', 'dashChain', 'beads', 'bleedOut', 'bloodDebt', 'circleBack', 'circleEye', 'swordCall', 'edgeHold'];
 /** The boons a run could be offered now (data order): working, fitting, not taken yet. */
 export const boonPool = (taken: readonly string[], b: string | null = save.branch, has?: (k: SkillKey) => boolean): string[] =>
   Object.keys(W.D.well.boons).filter((id) => BOONS_READY.includes(id) && !taken.includes(id) && boonFits(id, b, has));
