@@ -5,18 +5,18 @@
 // SPEC M5.5 验收“平衡”（巡井路线）are checked from BACKLOG 158 on.
 import { DEFAULT_DATA, type BranchId } from '../../src/logic/data';
 import { lakeData } from '../../src/logic/lake';
+import { FLOOR_MIN } from './wellTable';
 import { CH2, LAKE_AFTER, LAKE_MIN, TOWN_MIN, type Playthrough, type Row } from './playthrough';
 
 const mean = (xs: number[]): number => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : NaN);
 const range = (xs: number[]): string => { const f = xs.filter(Number.isFinite); return f.length ? `${mean(f).toFixed(2)}（${Math.min(...f).toFixed(2)}–${Math.max(...f).toFixed(2)}）` : '—'; };
 /** SPEC M5.5 百星井每层的数 (估算): a 巡井 is its bot time × 1.3 and half a minute per floor. */
-const WELL_FLOOR_MIN = 0.5;
 const LAST2 = CH2[CH2.length - 1];
 const isWell = (r: Row): boolean => r.d < 0;
 const all2 = (p: Playthrough): Row[] => [...p.rows2, ...p.grind2, ...p.lakeGrind, ...p.after];
 /** Estimated chapter 2 (minutes): dungeon runs × 1.3 + 1 minute each (SPEC M4), 巡井 × 1.3 + half a minute a floor, the town and the 镜湖. */
 export const rogueEstimate = (p: Playthrough): number =>
-  all2(p).reduce((a, r) => a + (r.time * 1.3) / 60 + (isWell(r) ? WELL_FLOOR_MIN * r.floor : 1), 0) + TOWN_MIN + LAKE_MIN;
+  all2(p).reduce((a, r) => a + (r.time * 1.3) / 60 + (isWell(r) ? FLOOR_MIN * r.floor : 1), 0) + TOWN_MIN + LAKE_MIN;
 
 export function rogueTable(rs: { branch: BranchId; runs: Playthrough[] }[], seeds: number[]): void {
   const out: string[] = ['\n第二章（巡井路线，`--rogue`：等级不够时跑一趟巡井、不重打；只打印，门槛 158 写）'];
@@ -31,7 +31,7 @@ export function rogueTable(rs: { branch: BranchId; runs: Playthrough[] }[], seed
     const ends = runs.map((p) => p.rows2.find((r) => r.d === LAST2 && r.ok)?.lv ?? NaN);
     out.push(`| ${DEFAULT_DATA.branches[branch].name} | ${mean(perD).toFixed(2)} / ${Math.max(0, ...perD)} | ${mean(per).toFixed(2)} / ${Math.max(0, ...per)} | ${mean(wells.map((r) => r.time)).toFixed(0)} | ${mean(wells.map((r) => r.falls)).toFixed(2)} | ${mean(wells.map((r) => r.floor)).toFixed(2)} | ${range(runs.map((p) => p.lakeLv))} | ${range(ends)} | ${range(runs.map(rogueEstimate))} | ${cmp.length ? `${ratio.toFixed(2)} / ${sumRatio.toFixed(2)}` : '—'} | ${runs.filter((_, i) => !Number.isFinite(ends[i])).length} / ${seeds.length} |`);
   }
-  out.push(`（估算：地下城每趟 × 1.3 + 1 分钟，巡井每趟 × 1.3 + 每层 ${WELL_FLOOR_MIN} 分钟，落星镇和剧情 ${TOWN_MIN} 分钟、镜湖 ${LAKE_MIN} 分钟；觉醒要 Lv${lakeData().lv}。）`);
+  out.push(`（估算：地下城每趟 × 1.3 + 1 分钟，巡井每趟 × 1.3 + 每层 ${FLOOR_MIN} 分钟，落星镇和剧情 ${TOWN_MIN} 分钟、镜湖 ${LAKE_MIN} 分钟；觉醒要 Lv${lakeData().lv}。）`);
   out.push('\n巡井路线每一趟巡井（照打的顺序）\n| 派 | 种子 | 为了 | 之前等级 | 之后等级 | 用时(秒) | 到第几层 | 陨落 | 经验 | 同时重打那一座的经验 |\n|---|---|---|---|---|---|---|---|---|---|');
   for (const { branch, runs } of rs) runs.forEach((p, i) => {
     for (const c of p.cmp) {
