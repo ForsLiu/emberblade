@@ -192,10 +192,20 @@ export function wellPick(E: GameData['equipment'], tiers: readonly number[], gra
   return pickPiece(E, tiers, one, r, undefined, branch, { up: opt.up });
 }
 
-/** What a monster (`mob`, `elite`) or boss on floor `L` drops (equipment ids): the floor's table, by `r` (the floor's drop stream). */
-export function wellDrops(L: WellLevel, who: 'mob' | 'elite' | 'boss', r: () => number, D: GameData, branch: string | null, own?: PickOpt['own']): number[] {
+/**
+ * What a monster (`mob`, `elite`) or boss on floor `L` drops (equipment ids): the floor's table, by `r` (the floor's drop
+ * stream). `epic` (the well's 史诗保底, BACKLOG 149): the first piece is a 史诗 (its grade not rolled; picked as usual).
+ */
+export function wellDrops(L: WellLevel, who: 'mob' | 'elite' | 'boss', r: () => number, D: GameData, branch: string | null, own?: PickOpt['own'], epic = false): number[] {
   const rule = (D.drops.equip as Record<string, GameData['drops']['equip']['normal']>)[L.drops][who];
   const n = rule.count ?? (r() < (rule.chance ?? 0) ? 1 : 0), out: number[] = [];
-  for (let i = 0; i < n; i++) { const id = wellPick(D.equipment, L.tiers, rule.grades, r, branch, { up: L.tierUp, own }); if (id >= 0) out.push(id); }
+  for (let i = 0; i < n; i++) { const id = wellPick(D.equipment, L.tiers, epic && i === 0 ? EPIC_GRADES : rule.grades, r, branch, { up: L.tierUp, own }); if (id >= 0) out.push(id); }
   return out;
 }
+/** The weights that give only a 史诗. */
+const EPIC_GRADES = [0, 0, 0, 0, 1];
+/** A 史诗 this hero can get is among floor `L`'s picks (the well's 史诗保底 counts only such bosses, SPEC M5.5 4.). */
+export const wellEpicCan = (L: WellLevel, E: GameData['equipment'], branch: string | null): boolean => {
+  const top = Math.max(...L.tiers);
+  return E.some((q) => q.tier === 4 && q.lv <= top && q.only === undefined && (q.branch === undefined || q.branch === branch));
+};

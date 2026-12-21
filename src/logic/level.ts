@@ -7,6 +7,7 @@ import { TXT } from './text';
 import { isElite } from './status';
 import { inert } from './consts';
 import { recordExp, recordLvUp } from './stats';
+import { wellKill } from './wellEnd';
 import { lastRoom, dungeon } from './rooms';
 import { skillSpec } from './branch';
 import { learnAtLevel } from './learn';
@@ -74,6 +75,7 @@ export function killed(e: Mon): void {
   if (game.dojo || inert(e.kind)) return;
   const rank: Rank = e.kind === 'boss' ? 'boss' : isElite(e) ? 'elite' : 'mob';
   gainExp(Math.round(killExp(e.lv, rank) * (game.well ? game.well.floor.level.exp : 1)), 'kill'); // 百星井: the floor's EXP multiplier (BACKLOG 148)
+  if (game.well) wellKill(); // stats().well's kills (BACKLOG 149)
 }
 /** The first clear of the current dungeon: its `firstExp`, at the result (only once: the caller checks it is a first clear). */
 export function firstClear(): void { gainExp(dungeon().firstExp, 'first'); }

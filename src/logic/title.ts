@@ -5,8 +5,10 @@ import { game, W } from './state';
 import { addNum, burst, slashFx, updateNums, updateParts } from './fx';
 import { makeHero, makeMon } from './combat';
 import { demoDmg } from './damage';
+import { wellEnded } from './wellEnd';
 
 export function setupDemo(): void {
+  if (game.well) wellEnded(game.well, 'quit'); // left from the pause menu (a run that ended home or in a fall keeps that, BACKLOG 149)
   game.diff = 'normal'; game.well = null; // the menus' backdrop is no dungeon run (BACKLOG 127), nor a run down 百星井 (BACKLOG 148)
   W.ents = []; W.projs = []; W.parts = []; W.items = []; W.nums = [];
   const hero = makeHero(); W.hero = hero; hero.x = 168; hero.y = 228;

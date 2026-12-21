@@ -2,6 +2,7 @@
 import { diffOpenAll } from './logic/difficulty';
 import { setPity, type PitySave } from './logic/pity';
 import { wellNow, wellTest } from './logic/well';
+import { wellStats } from './logic/wellEnd';
 import { WELL_MODES, type WellMode } from './logic/wellGen';
 import { startWellRun } from './ui/overlays';
 import { epicShowNow, holdEpic, pillarsNow, slowmoNow } from './logic/dropShow';
@@ -207,7 +208,7 @@ export function installDebugApi(win: { __game?: unknown }): void {
     },
     /** Tests (SPEC M5 2.): picks the select screen's 难度 tab `id` (kept in the save; redraws the screen when it is up). */
     diff(id: DiffId): DiffId { if (!DIFF_IDS.includes(id)) throw new Error('diff: normal, adventure or king'); setDiffTab(id); return save.diff.cur; },
-    /** Tests (SPEC M5 4.): sets the 史诗保底 counts given (`{ king: 3 }`), saves, returns all three. */
+    /** Tests (SPEC M5 4.): sets the 史诗保底 counts given (`{ king: 3 }`; BACKLOG 149 `well` too), saves, returns them all. */
     pity(p: Partial<PitySave>): PitySave { const out = setPity(p); writeSave(); return out; },
     /**
      * Tests (BACKLOG 148, SPEC M5.5 4.): a run down 百星井 — `mode` 'rogue' (default), 'dig' or 'abyss'; `seed` (default the
@@ -314,7 +315,7 @@ export function installDebugApi(win: { __game?: unknown }): void {
     deal(i: number, way: Way, v: number): boolean { return deal(live()[i], way, v); },
     /** Statistics of the current run. */
     /** Run stats; `awake` (BACKLOG 113): opens, 解放, seconds in the state, reactions by skill. */
-    stats: () => ({ ...runStats(), awake: awakeStats() }),
+    stats: () => ({ ...runStats(), awake: awakeStats(), well: wellStats() }), // BACKLOG 149: 百星井, one row per floor
   };
 }
 

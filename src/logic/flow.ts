@@ -55,6 +55,7 @@ import { endPity } from './pity';
 import { dropShowReal, dropShowScale, resetDropShow } from './dropShow';
 import { resetGearHud } from './gearHud';
 import { floorBanner, floorCleared, lastRoomStep, newWell, toFloor, wellRoom } from './well';
+import { wellEnded } from './wellEnd';
 import type { WellMode } from './wellGen';
 
 export function nextWave(): void {
@@ -211,17 +212,17 @@ export function startWell(mode: WellMode, seed?: number, start = 1, short = fals
   resetRun();
   game.well = newWell(mode, seed ?? getSeed(), Math.max(1, Math.floor(start)), short);
   toFloor(game.well, game.well.d);
-  enterRoom(0);
+  enterRoom(0); writeSave(); // each floor entered saves (BACKLOG 149): the run counted, the bag, EXP, gold, 保底, the deepest floor
 }
 /** The cage reached the next floor: the floor built and entered, the hero keeps HP, MP and cooldowns; its banner at once. */
 function nextFloor(): void {
   const r = game.well!;
   toFloor(r, r.d + 1); enterRoom(0); banner(floorBanner(r.d)); writeSave();
 }
-/** Stood in the lit 井灯's light: home through the result panel (149 gives it the well's lines; nothing is first-cleared here). */
+/** Stood in the lit 井灯's light: home through the result panel with the well's lines (BACKLOG 149; nothing is first-cleared here). */
 function wellHome(): void {
   if (game.mode !== 'play') return;
-  collectLeftovers(); game.mode = 'result'; writeSave();
+  collectLeftovers(); wellEnded(game.well!, 'home'); game.mode = 'result'; writeSave();
   game.msgs.length = 0;
   hooks.showResult(rating()); sfx('clear');
 }
@@ -247,7 +248,8 @@ function endChapter2(): void {
   markCleared(); markDiffWon(); endPity(); markBeat();
   hooks.staffDone();
 }
-function gameOver(): void { if (game.mode !== 'play') return; game.mode = 'over'; pickForgotten(); writeSave(); hooks.showGameOver(); }
+/** 陨落: a thing forgotten, saved; in 百星井 the run is over (BACKLOG 149: what was picked up stays in the bag). */
+function gameOver(): void { if (game.mode !== 'play') return; game.mode = 'over'; pickForgotten(); if (game.well) wellEnded(game.well, 'fall'); writeSave(); hooks.showGameOver(); }
 
 export function update(dt: number): void {
   const hero = W.hero!;
