@@ -144,6 +144,7 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'
     for (const id of run.loot) expect(run.bag).toContain(id);
     expect(run.rows.map((r) => [r.d, r.end])).toEqual([[1, 'down'], [2, 'down'], [3, 'down'], [4, 'down'], [5, 'home']]);
     await page.screenshot({ path: `${SHOTS}/${tag}_149_result.png` });
+    await resultFits(page, `${SHOTS}/${tag}_159_resultFull.png`);
     await press(page, '#rNext', mobile);
     await expect(page.locator('#ovTown')).toHaveClass(/show/);
     expect((await st(page)).well).toBeNull();
@@ -197,6 +198,22 @@ async function digDown(page: Page, tap: boolean): Promise<void> {
   const w = await dig(page);
   expect(w).toMatchObject({ d: 1, end: null }); expect(w.fog).toBeGreaterThan(198); expect(w.fog).toBeLessThanOrEqual(200); // floor 1: 200 s, already counting
 }
+/** BACKLOG 159: a home-coming's result has its letter; with a full trip's 40 rows of loot 回落星镇 is still whole on screen (the list shrinks and scrolls). */
+async function resultFits(page: Page, path: string): Promise<void> {
+  await expect(page.locator('#rRank')).toHaveText(/^(C|B|A|S|SS|SSS)$/);
+  const box = await page.evaluate(() => {
+    const ul = document.getElementById('rLoot')!, keep = ul.innerHTML;
+    if (!ul.children.length) ul.innerHTML = '<li>+</li>';
+    for (let i = 0; ul.children.length < 40; i++) ul.append(ul.children[i].cloneNode(true));
+    const p = document.querySelector('#ovResult .panel')!.getBoundingClientRect(), b = document.getElementById('rNext')!.getBoundingClientRect(), l = ul.getBoundingClientRect();
+    (window as unknown as { keepLoot: string }).keepLoot = keep;
+    return { over: b.bottom - Math.min(p.bottom, innerHeight), list: l.height };
+  });
+  await page.screenshot({ path });
+  await page.evaluate(() => { document.getElementById('rLoot')!.innerHTML = (window as unknown as { keepLoot: string }).keepLoot; });
+  expect(box.over, JSON.stringify(box)).toBeLessThanOrEqual(0);
+  expect(box.list).toBeGreaterThan(30);
+}
 /** Freezes the game while `cond` holds on the run (engulf seconds left), shoots, and lets it go on. */
 async function shootAt(page: Page, left: number, path: string): Promise<void> {
   await expect.poll(async () => { const w = await dig(page); return w.engulf > 0 && w.engulf <= left; }, { timeout: 5_000, intervals: [16] }).toBe(true);
@@ -212,6 +229,7 @@ async function lostHome(page: Page, tap: boolean, d: number, shot: string): Prom
   await expect(page.locator('#rRecap')).toContainText(`袋子丢在了第 ${d} 层。`);
   await expect(page.locator('#rLoot li.bagLost')).toHaveText(`袋子丢在了第 ${d} 层。`);
   await expect(page.locator('#rLoot')).toHaveClass(/lost/);
+  await expect(page.locator('#rRank')).toBeHidden(); // no letter for a lost bag (BACKLOG 159)
   await page.screenshot({ path: shot });
   await press(page, '#rNext', tap);
   await expect(page.locator('#ovTown')).toHaveClass(/show/);
@@ -266,6 +284,7 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'
     expect(after.mats).toEqual(was.mats.map((n, g) => n + bag.mats[g]));
     expect((await st(page)).wellSave.dig).toBe(2);
     await page.screenshot({ path: `${SHOTS}/${tag}_155_resultOut.png` });
+    await resultFits(page, `${SHOTS}/${tag}_159_digFull.png`);
     await press(page, '#rNext', mobile);
     await expect(page.locator('#ovTown')).toHaveClass(/show/);
 

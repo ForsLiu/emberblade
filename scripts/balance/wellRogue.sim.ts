@@ -35,6 +35,7 @@ it('well: 巡井 from three moments (SPEC M5.5 9.)', () => {
   fixSeed(null); setBranch(null);
   console.log([`\n巡井（走位机器人，不保血；整章种子 ${SNAP_SEED} 的三个时刻的存档副本，每格 ${RUNS} 趟，井的种子 1001 起；${((Date.now() - t0) / 1000).toFixed(0)} 秒）`, lvs.join('；'),
     runTable('巡井', cells), floorTable('巡井', cells), boonTable(cells)].join('\n'));
+  expect(cells.length, lvs.join('；')).toBe(BRANCH_IDS.length * MOMENTS.length); // every branch at every moment (BACKLOG 159)
   const bad = rogueChecks(cells);
   if (bad.length) console.log('\x1b[31m' + bad.join('\n') + '\x1b[0m');
   expect(bad).toEqual([]);

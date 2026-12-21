@@ -1,6 +1,7 @@
 // BACKLOG 151 (SPEC M5.5 5., docs/CLASS.md 百星井的装备（M5.5）): the 54 Lv45 and Lv50 pieces after M5's, their drops (the
 // well's item levels only, never a dungeon before 终幕) and the EXP after Lv40 (growth.json `exp.late`).
 import fs from 'node:fs';
+import { createHash } from 'node:crypto';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { clone, DEFAULT_DATA, SLOTS, type StatKey } from '../../src/logic/data';
 import { W, save, newSave, game } from '../../src/logic/state';
@@ -27,6 +28,8 @@ describe('the 54 pieces (docs/CLASS.md 百星井的装备)', () => {
     expect(E).toHaveLength(279 + 54);
     expect([E[3].name, E[225].name, E[278].name]).toEqual(['流星雨', '阶晶钢戒指', '剑匣']);
     expect(E.slice(0, 279).every((q) => q.lv <= 40)).toBe(true);
+    // every one of M5's 279 at its old index (saves hold indices): the names in order, hashed (BACKLOG 159)
+    expect(createHash('sha256').update(E.slice(0, 279).map((q) => q.name).join('|')).digest('hex').slice(0, 16)).toBe('39e01527861d22eb');
     const names = rows.filter((c) => c.length === 11 && /^Lv\d+$/.test(c[0]));
     expect(names).toHaveLength(6);
     const want = names.flatMap((c) => SLOTS.map((slot, i) => {

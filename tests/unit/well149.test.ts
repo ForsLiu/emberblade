@@ -234,3 +234,30 @@ describe('stats().well', () => {
     startWell('rogue', 5, 1, true); expect(wellStats().map((x) => x.d)).toEqual([1]);
   });
 });
+
+// BACKLOG 159 (SPEC M5.5 验收“拼层”): the bosses that stop to talk on a first clear never do in the well, even on a save that has
+// not cleared their own dungeon's last word; no story props stand in their room
+describe('a talking boss in the well', () => {
+  const TALK = Object.entries(DEFAULT_DATA.bosses).filter(([, b]) => b.pauses?.length).map(([id]) => id);
+  for (const id of TALK) it(`${DEFAULT_DATA.bosses[id].name}: under every pause's HP share it goes on fighting, no line, no prop`, () => {
+    load(CH2);
+    let boss: Mon | undefined;
+    for (let seed = 1; seed <= 300 && !boss; seed++) {
+      startWell('abyss', seed, 3, true);
+      if (game.well!.floor.rooms[0].boss?.id !== id) continue;
+      for (let n = 0; n < 300 && !boss; n++) { tick(DT); boss = W.ents.find((e) => e.kind === 'boss'); }
+    }
+    expect(boss, 'a floor with this boss').toBeDefined();
+    save.cleared = 0; // the switch for a first clear alone must not bring them back
+    game.talk = []; game.god = true;
+    const states = new Set<string>();
+    for (const p of DEFAULT_DATA.bosses[id].pauses!) {
+      boss!.hp = boss!.maxHp * p.at - 1;
+      for (let i = 0; i < 180; i++) { tick(DT); states.add(boss!.state); expect(game.talk.map((t) => t.key)).toEqual([]); }
+    }
+    game.god = false;
+    expect(states.has('pause')).toBe(false); expect(states.size).toBeGreaterThan(1);
+    expect(W.ents.some((e) => e.kind === 'prop')).toBe(false);
+  });
+  it('there are such bosses', () => { expect(TALK.length).toBeGreaterThanOrEqual(2); });
+});

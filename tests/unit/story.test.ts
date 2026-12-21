@@ -82,6 +82,13 @@ describe('story.json copy (docs/STORY.md M2 用的文案, M3 用的文案)', () 
     expect(moonFiles(f)).toEqual(['story.json']);
   });
 
+  it('the genre words of the three ways down are nowhere in the game (SPEC M5.5 验收“文案”, BACKLOG 159)', () => {
+    const files: Record<string, string> = { ...dataFiles(), 'index.html': fs.readFileSync('index.html', 'utf8') };
+    const found = (f: Record<string, string>): string[] => Object.keys(f).filter((k) => /roguelike|搜打撤|无尽挑战/i.test(f[k]));
+    expect(found(files)).toEqual([]);
+    expect(found({ ...files, 'text.json': files['text.json'] + '搜打撤' })).toEqual(['text.json']);
+  });
+
   it('speakers exist in people.json with the names from the 人物 table; unknown speakers are reported', () => {
     expect(storyIssues(STORY, PEOPLE)).toEqual([]);
     expect(PEOPLE.hero.name).toBe(DEFAULT_DATA.hero.name);
@@ -91,9 +98,9 @@ describe('story.json copy (docs/STORY.md M2 用的文案, M3 用的文案)', () 
     expect(storyIssues({ ...STORY, bubble: {} }, PEOPLE).length).toBeGreaterThan(0);
   });
 
-  it('every monster, boss and skill name is in the setting docs (SPEC M4 验收“文案”, BACKLOG 121)', () => {
+  it('every monster, boss, skill and 残光 name is in the setting docs (SPEC M4 验收“文案”, BACKLOG 121)', () => {
     const docs = ['WORLD', 'STORY', 'CLASS', 'ART'].map((f) => fs.readFileSync(`docs/${f}.md`, 'utf8')).join('\n');
-    const all = [...Object.values(DEFAULT_DATA.monsters), ...Object.values(DEFAULT_DATA.bosses), ...Object.values(DEFAULT_DATA.skills)].map((x) => x.name);
+    const all = [...Object.values(DEFAULT_DATA.monsters), ...Object.values(DEFAULT_DATA.bosses), ...Object.values(DEFAULT_DATA.skills), ...Object.values(DEFAULT_DATA.well.boons)].map((x) => x.name);
     expect(all.filter((n) => !docs.includes(n))).toEqual([]);
   });
 

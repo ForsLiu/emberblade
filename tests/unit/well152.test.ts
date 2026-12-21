@@ -14,7 +14,8 @@ import { fixSeed, overrideRandom } from '../../src/logic/rng';
 import { inp, keys, press } from '../../src/logic/input';
 import { setBot } from '../../src/logic/bot';
 import { skipToWave, startDojo, startWell, tick } from '../../src/logic/flow';
-import { go, hitTarget, makeMon } from '../../src/logic/combat';
+import { setupDemo } from '../../src/logic/title';
+import { go, hitTarget, kill, makeMon } from '../../src/logic/combat';
 import { rooms } from '../../src/logic/rooms';
 import { endDojo, setHeroLv, setHeroSw } from '../../src/logic/dojo';
 import { setBranch } from '../../src/logic/branch';
@@ -140,6 +141,19 @@ describe('the shards in a run', () => {
     expect(game.well!.boons).toEqual([]); expect(boonsOn()).toEqual([]);
   });
 
+  for (const how of ['home', 'fall', 'quit'] as const) it(`the run over (${how}): its 残光 are gone and no save ever held them (BACKLOG 159)`, () => {
+    const saves: string[] = []; hooks.writeSave = () => { saves.push(JSON.stringify(save)); };
+    startWell('rogue', 21, how === 'home' ? 5 : 1, true);
+    takeBoon('starTail'); takeBoon('burst'); expect(boonsOn()).toEqual(['starTail', 'burst']);
+    if (how === 'home') { clearFloor(); standAt(G.lampX, G.lampY); steps(70); expect(game.well!.end).toBe('home'); }
+    else if (how === 'fall') { hero().hp = 0; kill(hero(), 1); game.overT = 0; tick(STEP); expect(game.well!.end).toBe('fall'); }
+    else game.mode = 'pause';
+    setupDemo(); // the town's backdrop, as on the way home (from the pause menu it is what ends the run)
+    expect(boonsOn()).toEqual([]);
+    expect(saves.length).toBeGreaterThan(0);
+    for (const s of saves) for (const id of ['starTail', 'burst']) expect(s).not.toContain(id);
+  });
+
   it('the fast auto-fighter leaves the shards alone (the walking bot picks one: BACKLOG 157, well157.test.ts)', () => {
     startWell('rogue', 21, 1, true); clearFloor(); setBot(true, 'fast');
     strike(shards()[0]); expect(game.well!.boons).toEqual([]);
@@ -217,6 +231,7 @@ describe('追光 (chaseLight)', () => {
     fresh(); chain(); expect(tally('chaseLight').n).toBe(0); expect(boonFx.lights).toHaveLength(0);
     fresh(); const near = mon(50); chain(); // the chain's lunges carry the hero ~40 px on
     expect(hurt(near)).toBe(true); expect(tally('chaseLight').n).toBe(1);
+    run(0.5); expect(runStats().moves['追光'].dmg).toBeGreaterThan(0); // its own row (BACKLOG 159)
   });
   it('a 重劈 of three hits (双刀) sends one light; the next 重劈 another', () => {
     fresh(); setWeapon('dual'); const h = hero();
@@ -260,6 +275,14 @@ describe('迸光 (burst)', () => {
     expect(c.dead).toBe(true);
     run(0.3); expect(hurt(d)).toBe(false); expect(tally('burst').n).toBe(1);
   });
+  it('an enemy the burst itself fells does not burst again (BACKLOG 159)', () => {
+    fresh(); const h = hero(), r = BU.r * extraBig();
+    const a = mon(20, 0, 'skeleton', 1), b = mon(20 + r * 0.8, 0, 'skeleton', 1), c = mon(20 + r * 1.5); // c: past a's ring, inside one from b
+    hitTarget(h, a, { mult: 1 } as never, h.x, 'atk1'); run(0.6);
+    expect([a.dead, b.dead]).toEqual([true, true]);
+    expect(hurt(c)).toBe(false); expect(tally('burst').n).toBe(1);
+    expect(runStats().moves['迸光'].dmg).toBeGreaterThan(0); // its own row
+  });
   it('not taken: none', () => {
     fresh('saint', ['starTail']); const h = hero(), a = mon(20, 0, 'skeleton', 1); mon(40);
     hitTarget(h, a, { mult: 1 } as never, h.x, 'atk1'); run(0.3); expect(a.dead).toBe(true); expect(tally('burst').n).toBe(0); expect(runStats().moves['迸光']).toBeUndefined();
@@ -274,7 +297,7 @@ describe('重落 (heavyLand)', () => {
     let peak = 0; for (let i = 0; i < 200 && (h.z > 0 || h.state === 'jump'); i++) { peak = Math.max(peak, h.z); still(); tick(STEP); }
     expect(peak).toBeGreaterThanOrEqual(HL.fall);
     expect(tally('heavyLand').n).toBe(1);
-    const plain = tally('heavyLand').dmg; expect(plain).toBeGreaterThan(0); expect(hurt(m)).toBe(true);
+    const plain = tally('heavyLand').dmg; expect(plain).toBeGreaterThan(0); expect(runStats().moves['重落'].dmg).toBeGreaterThan(0); expect(hurt(m)).toBe(true);
     // with an 空中斩 in the jump: the ring × air
     settle(); boons.tally = {};
     press('jump'); tick(STEP); for (let i = 0; i < 8; i++) tick(STEP);

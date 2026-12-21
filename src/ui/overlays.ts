@@ -95,7 +95,7 @@ export function startWellRun(mode: WellMode, seed?: number, start = 1, short = f
 
 export function showResultPanel(rank: string): void {
   const st = game.stats;
-  $('rRank').textContent = rank;
+  $('rRank').textContent = rank; $('rRank').hidden = !rank; // none for a 百星井 run that did not come home (BACKLOG 159)
   $('rTitle').textContent = TXT.resultTitle;
   // 皮普's recap (BACKLOG 36): the first sentence keeps its place under the rank, the rest follow it
   const place = { name: heroName(), dungeon: W.D.dungeons[game.dungeon]?.name ?? '', boss: monName('boss'), diff: diffLabel() }, wr = game.well;

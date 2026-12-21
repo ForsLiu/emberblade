@@ -5,7 +5,7 @@
 //    passes (default 20000, fixed seeds): each pass, every monster, elite and boss of the floor's rooms drops through the
 //    real `dropLoot` (the floor's table and item levels, its drop stream, the well's 史诗保底 on a counted 星影 boss);
 //    the 神器 and 史诗 not had yet go into the backpack (what "not had first" looks at). Per floor: equipment by grade, 史诗 and
-//    materials per pass; the longest run of counted bosses with no 史诗 (the 保底 count at its highest). Next to it, 王者
+//    materials per pass; the longest run of counted bosses with no 史诗 (counted from the drops). Next to it, 王者
 //    星阶's 史诗 per run the same way (the dungeons' drop and 保底, `endPity`).
 // 2. The same seed twice (SPEC M5.5 9.): one run of each way down, twice with one seed — the floors as built, the
 //    monsters as they came and the equipment dropped (ids in order) must be the same.
@@ -48,12 +48,14 @@ function floorDrops(mode: WellMode, d: number, seed: number, had: Set<string>): 
   const r = game.well!, E = W.D.equipment, grades = [0, 0, 0, 0, 0];
   r.drops = makeRng(seed * 7919 + d); game.room = r.floor.rooms.length - 1; // the boss's numbers are its room's
   const mons = r.floor.rooms.flatMap((room) => room.waves.flatMap((w) => w.flatMap(([k, n]) => Array.from({ length: n }, () => (k === 'boss' ? makeMon('boss', 100, 220, room.boss!.id) : makeMon(k as MonKind, 100, 220))))));
-  let epics = 0, mats = 0, pity = 0;
+  let epics = 0, mats = 0, pity = 0, since = 0; // `since`: counted bosses in a row without a 史诗, from the drops themselves (not the save's own count, BACKLOG 159)
+  const down = (): number => W.items.filter((it) => it.k === 'eq' && E[it.v].tier === EPIC).length;
+  save.pity.well = 0;
   for (let i = 0; i < PASSES; i++) {
     resetStats(seed, true); W.items = []; r.epicSince = 0; r.mats = [0, 0, 0, 0, 0];
     for (const m of mons) {
       dropLoot(m);
-      if (m.kind === 'boss' && epicBoss(r)) pity = Math.max(pity, save.pity.well);
+      if (m.kind === 'boss' && epicBoss(r)) { since = down() ? 0 : since + 1; pity = Math.max(pity, since); }
     }
     for (const it of W.items) {
       if (it.k !== 'eq') continue;

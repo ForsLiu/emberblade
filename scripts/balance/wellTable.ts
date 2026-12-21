@@ -64,10 +64,13 @@ export function boonTable(cells: WellCell[]): string {
   return out.join('\n');
 }
 
+/** Runs that never ended (the time limit, BACKLOG 159). */
+function stuck(bad: string[], outs: WellOut[]): void { for (const x of outs) if (!x.end) bad.push(`种子 ${x.seed}：第 ${x.d} 层没走完`); }
 const inside = (bad: string[], what: string, x: number, lo: number, hi: number): void => { if (!(x >= lo && x <= hi)) bad.push(`${what} ${f(x, 2)}，要 ${lo}–${hi}`); };
 /** 巡井: a finished run (all floors, home by the lamp) 10 to 20 estimated minutes per branch (its three moments together), at most half the runs fall; every 残光 offered, every one taken did something. */
 export function rogueChecks(cells: WellCell[]): string[] {
   const bad: string[] = [], all = cells.flatMap((c) => c.outs);
+  stuck(bad, all);
   for (const b of new Set(cells.map((c) => c.branch))) {
     const o = cells.filter((c) => c.branch === b).flatMap((c) => c.outs);
     inside(bad, `${BR(b)} 巡完的一趟估算（分钟）`, mean(o.filter((x) => x.end === 'home').map(estimate)), 10, 20);
@@ -82,6 +85,7 @@ export function rogueChecks(cells: WellCell[]): string[] {
 /** 捞星 (满装 over the three branches: home from floor 5–9, ≥ 60 % home, 吞没 + 陨落 ≥ 10 %, a run that got out 10–20 min; 稀有 reaches floor 3 on average, over the three too) and 探底 (floors 1–5 quicker than 11–15; the record = the floors cleared). `full`, `rare`: the cells' labels. */
 export function deepChecks(dig: WellCell[], abyss: WellCell[], full: string, rare: string): string[] {
   const bad: string[] = [], o = dig.filter((c) => c.label === full).flatMap((c) => c.outs), home = o.filter((x) => x.end === 'home');
+  stuck(bad, [...dig, ...abyss].flatMap((c) => c.outs));
   inside(bad, '捞星满装撤出层数', mean(home.map((x) => x.d)), 5, 9);
   inside(bad, '捞星满装撤离率', home.length / o.length, 0.6, 1);
   inside(bad, '捞星满装被吞没加陨落', o.filter((x) => x.end === 'fall' || x.end === 'fog').length / o.length, 0.1, 1);
