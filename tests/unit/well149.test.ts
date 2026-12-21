@@ -217,7 +217,7 @@ describe('stats().well', () => {
     let n = 0; while (!game.cleared && n < 60 * 120) { tick(DT); n++; }
     expect(game.cleared).toBe(true);
     // a monster's drop on this floor is counted on its row by grade
-    const mob = W.ents.find((e) => e.kind !== 'boss') ?? W.ents[0];
+    const mob = W.ents.find((e) => e.kind !== 'boss' && e.kind !== 'prop'); // not a 残光 shard (BACKLOG 152: floor 1 offers three once cleared)
     const t = W.D.drops.equip[game.well!.floor.level.drops as 'normal'].mob; t.chance = 1; t.grades = [0, 0, 1, 0, 0];
     const before = wellStats()[0].drops['稀有'] ?? 0;
     if (mob) dropLoot(mob); else dropLoot({ ...W.hero!, kind: 'skeleton' } as unknown as Mon);

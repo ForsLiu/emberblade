@@ -66,8 +66,8 @@ function hash(...n: number[]): number {
   for (const v of n) { h = Math.imul(h ^ (v >>> 0), 0x01000193); h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 12; }
   return h >>> 0;
 }
-/** What a stream is for: building the floor, its drops, the order of the run's bosses. */
-export const STREAM = { build: 1, drops: 2, bosses: 3 } as const;
+/** What a stream is for: building the floor, its drops, the order of the run's bosses, the 残光 offered (BACKLOG 152). */
+export const STREAM = { build: 1, drops: 2, bosses: 3, boons: 4 } as const;
 /** A floor's own random stream (SPEC M5.5 3. 种子): untouched by crits, AI and anything else the fight draws. */
 export const wellRng = (seed: number, mode: WellMode, d: number, what: keyof typeof STREAM): (() => number) =>
   makeRng(hash(seed, WELL_MODES.indexOf(mode) + 1, d, STREAM[what]));

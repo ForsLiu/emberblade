@@ -1,0 +1,94 @@
+// 残光 (BACKLOG 152, docs/ART.md 物件·残光, 残光的特效, 界面·残光一排 and 残光的说明卡): the shards floating up after a
+// 巡井 floor (a pointed shard of starlight, white core and starlight-gold rim, its 3×3 mark inside, a short trail; taken,
+// it flies into the hero's chest; the others sink), the card over the nearest one, the HUD's row of marks, and what the
+// first four boons draw (星尾's star and its burst, 追光's thin light, 迸光's and 重落's rings flat on the floor). The hero's
+// own light: starlight white and gold, no outline; the branch boons (154) bring their branch's colour.
+import { game, W } from '../logic/state';
+import { TXT } from '../logic/text';
+import { boonLines, boonsOn, nearShard } from '../logic/boons';
+import { boonFx } from '../logic/boonHits';
+import { extraBig } from '../logic/extraHit';
+import type { Mon } from '../logic/types';
+import { g, px } from './gfx';
+import { cx, S, view } from './screen';
+import { R, T } from './hud';
+
+const GOLD = '#e8c872', WHITE = '#fff6d8', IVORY = '#efe6d8', INDIGO = '#1a1530', DARK_GOLD = '#b08d57';
+/** Branch boons' mark colours (docs/ART.md 残光的特效): 血刃 blood red, 灵阵师 ghost blue-white, 剑圣 starlight white. */
+const BRANCH_COL: Record<string, string> = { blood: '#c0303a', rune: '#bcd7ff', saint: WHITE };
+/** Each mark's 3×3 cells (row by row, '#' lit), docs/ART.md 残光的特效. */
+const GLYPHS: Record<string, string> = {
+  tail: '..#/.#./#..', arrow: '.#./..#/.#.', rays: '#.#/.#./#.#', down: '.#./###/...', shield: '###/#.#/.#.', crack: '#.#/.#./##.', chevrons: '#.#/.#./#.#',
+  dots: '.../###/...', drop: '.#./###/.#.', link: '##./#.#/.##', loop: '###/#.#/##.', eye: '###/#.#/###', slashes: '..#/.#./#.#', sheath: '.#./.#./###',
+};
+/** The colour of boon `id`'s light and mark. */
+export const boonCol = (id: string): string => { const b = W.D.well.boons[id]; return (b?.branch && BRANCH_COL[b.branch]) || GOLD; };
+
+/** Boon `id`'s 3×3 mark with cells of `c` px from (x, y) top-left, on the world buffer. */
+function glyphWorld(id: string, x: number, y: number, c: number, col: string): void {
+  const rows = (GLYPHS[W.D.well.boons[id]?.glyph ?? ''] ?? '###/###/###').split('/');
+  rows.forEach((r, j) => { for (let i = 0; i < 3; i++) if (r[i] === '#') px(x + i * c, y + j * c, c, c, col); });
+}
+/** Boon `id`'s mark on its own small canvas (the pause menu's column): 7×7, a dark square with the 3×3 mark. */
+export function boonMark(id: string): HTMLCanvasElement {
+  const c = document.createElement('canvas'); c.width = 7; c.height = 7; const k = c.getContext('2d')!;
+  k.fillStyle = '#0b0810'; k.fillRect(0, 0, 7, 7); k.fillStyle = boonCol(id);
+  (GLYPHS[W.D.well.boons[id]?.glyph ?? ''] ?? '###/###/###').split('/').forEach((r, j) => { for (let i = 0; i < 3; i++) if (r[i] === '#') k.fillRect(1 + i * 2, 1 + j * 2, 2, 2); });
+  return c;
+}
+/** The same mark on the screen layer (HUD units). */
+function glyphHud(id: string, x: number, y: number, c: number, col: string): void {
+  const rows = (GLYPHS[W.D.well.boons[id]?.glyph ?? ''] ?? '###/###/###').split('/');
+  rows.forEach((r, j) => { for (let i = 0; i < 3; i++) if (r[i] === '#') R(x + i * c, y + j * c, c, c, col); });
+}
+
+/** A shard (a 'boon' prop) at screen (sx, sy) on the floor: the shard floats `e.z` up, its mark inside, a trail below. */
+export function drawShard(e: Mon, sx: number, sy: number): void {
+  const id = e.prop!.who, col = boonCol(id), y = sy - e.z, k = e.state === 'sink' ? Math.max(0, 1 - e.st / W.D.well.gear.boonSink) : e.state === 'taken' ? Math.max(0, 1 - e.st / 0.4) : 1;
+  g.globalAlpha = k * 0.35; px(sx - 1, y + 6, 3, 10, col); g.globalAlpha = k * 0.18; px(sx - 1, y + 16, 3, 6, col); // the short trail
+  g.globalAlpha = k;
+  g.fillStyle = col; g.beginPath(); g.moveTo(sx, y - 12); g.lineTo(sx + 7, y + 5); g.lineTo(sx - 7, y + 5); g.closePath(); g.fill();
+  g.fillStyle = WHITE; g.beginPath(); g.moveTo(sx, y - 9); g.lineTo(sx + 5, y + 3); g.lineTo(sx - 5, y + 3); g.closePath(); g.fill();
+  glyphWorld(id, sx - 3, y - 3, 2, '#3a2a10');
+  if (nearShard() === e) { g.globalAlpha = 0.3 + 0.2 * Math.sin(game.atime * 8); g.fillStyle = WHITE; g.beginPath(); g.arc(sx, y - 2, 12, 0, Math.PI * 2); g.fill(); }
+  g.globalAlpha = 1;
+}
+
+/** World layer, over the crowd: 星尾's stars (blinking), 追光's lights, the rings flat on the floor. */
+export function drawBoonFx(cam: number): void {
+  for (const s of boonFx.stars) { if (Math.floor(game.atime * 12) % 2) continue; px(s.x - cam - 1, s.y - 4, 3, 3, GOLD); px(s.x - cam, s.y - 5, 1, 5, WHITE); }
+  const b = W.D.well.boons.chaseLight as unknown as { range: number };
+  for (const l of boonFx.lights) {
+    const x = l.x + l.face * l.went - cam, y = l.y - 16, fade = Math.max(0.3, 1 - l.went / (b.range * extraBig()));
+    g.globalAlpha = 0.35 * fade; px(l.face > 0 ? x - 30 : x, y - 1, 30, 3, GOLD); // the trail
+    g.globalAlpha = fade; px(l.face > 0 ? x - 6 : x - 6, y - 12, 12, 24, GOLD); px(x - 1, y - 11, 2, 22, WHITE); g.globalAlpha = 1;
+  }
+  for (const r of boonFx.rings) {
+    const k = r.t / r.max, rr = r.r * (0.3 + 0.7 * k);
+    g.globalAlpha = 1 - k; g.strokeStyle = GOLD; g.lineWidth = r.w; g.beginPath(); g.ellipse(r.x - cam, r.y, rr, rr * 0.35, 0, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1;
+  }
+}
+
+/** The HUD's row of 残光 marks from (x, y) (right of the gear row; the next line when it runs out of room). */
+export function drawBoonRow(x: number, y: number): void {
+  const on = boonsOn(); if (!on.length || !game.well) return;
+  let at = x, row = y;
+  for (const id of on) {
+    if (at + 9 > view.w - 4) { at = 112; row += 10; }
+    R(at - 0.5, row + 1.5, 8, 8, 'rgba(11,8,16,.62)'); glyphHud(id, at + 0.5, row + 2.5, 2, boonCol(id)); at += 10;
+  }
+}
+
+/** The card over the shard nearest the hero (docs/ART.md 残光的说明卡): name, effect (two lines at most), 打一下，吸进来。; kept on screen. */
+export function drawBoonCard(cam: number): void {
+  const e = nearShard(); if (!e || game.mode !== 'play') return;
+  const id = e.prop!.who, lines = boonLines(id), name = W.D.well.boons[id]?.name ?? '';
+  const size = Math.max(5, 6.5 / view.css), lh = size + 2.5;
+  cx.font = `700 ${Math.round(size * S)}px sans-serif`;
+  const w = Math.max(120, ...[name, ...lines, TXT.well.boonTake].map((t) => cx.measureText(t).width / S + 10)), h = lh * (lines.length + 2) + 6;
+  const x = Math.max(4, Math.min(view.w - w - 4, e.x - cam - view.x0 - w / 2)), y = Math.max(view.top + 2, view.top + e.y - e.z - 18 - h);
+  R(x - 1, y - 1, w + 2, h + 2, DARK_GOLD); R(x, y, w, h, INDIGO);
+  T(name, x + 5, y + 3 + size / 2, size, GOLD, 'left', 800);
+  lines.forEach((l, i) => T(l, x + 5, y + 3 + lh * (i + 1) + size / 2, size, IVORY, 'left', 700));
+  cx.globalAlpha = 0.6; T(TXT.well.boonTake, x + 5, y + 3 + lh * (lines.length + 1) + size / 2, size * 0.9, IVORY, 'left', 600); cx.globalAlpha = 1;
+}

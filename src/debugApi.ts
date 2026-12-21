@@ -1,4 +1,5 @@
 // window.__game: debug and test hook (read state, jump around, add gold, auto-fight, seeds, run stats).
+import { boonStats, boons, takeBoon } from './logic/boons';
 import { diffOpenAll } from './logic/difficulty';
 import { setPity, type PitySave } from './logic/pity';
 import { wellNow, wellTest } from './logic/well';
@@ -223,8 +224,8 @@ export function installDebugApi(win: { __game?: unknown }): void {
     wellShort(on = true): void { wellTest.short = on; },
     /** Tests: 捞星's 夜雾 seconds left (BACKLOG 155 gives it a meaning; until then it does nothing). */
     fog(_s: number): void {},
-    /** Tests: takes 残光 `id` at once (BACKLOG 152 gives it a meaning; until then it does nothing). */
-    boon(_id: string): void {},
+    /** Tests (BACKLOG 152): takes 残光 `id` at once (in a run down the well; in the 修炼场 it ticks it on). */
+    boon(id: string): void { if (!W.D.well.boons[id]) throw new Error(`boon: no 残光 ${id}`); if (game.well) takeBoon(id); else if (game.dojo && !boons.dojo.includes(id)) boons.dojo.push(id); },
     /** Tests (BACKLOG 130): the next 史诗 to land freezes the game on that step (game.frozen; once). */
     holdEpic(): void { holdEpic.on = true; },
     holdRing(k = 0.5): void { holdEpic.ring = k; }, // BACKLOG 142: freeze once a 史诗's landing ring has spread this far
@@ -316,7 +317,7 @@ export function installDebugApi(win: { __game?: unknown }): void {
     deal(i: number, way: Way, v: number): boolean { return deal(live()[i], way, v); },
     /** Statistics of the current run. */
     /** Run stats; `awake` (BACKLOG 113): opens, 解放, seconds in the state, reactions by skill. */
-    stats: () => ({ ...runStats(), awake: awakeStats(), well: wellStats() }), // BACKLOG 149: 百星井, one row per floor
+    stats: () => ({ ...runStats(), awake: awakeStats(), well: wellStats(), boons: boonStats() }), // BACKLOG 149: 百星井, one row per floor; BACKLOG 152: per 残光 on, times and damage
   };
 }
 
