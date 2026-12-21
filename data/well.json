@@ -43,7 +43,7 @@
   },
   "boons": {
     "starTail":   { "name": "星尾", "on": "evade", "glyph": "tail", "delay": 0.5, "r": 50, "mult": 1.6, "lift": 120, "stun": 0.4 },
-    "chaseLight": { "name": "追光", "on": "atk3", "glyph": "arrow", "range": 160, "speed": 480, "depth": 18, "mult": 1.2, "knock": 120, "stun": 0.4 },
+    "chaseLight": { "name": "追光", "on": "atk3", "glyph": "arrow", "range": 160, "speed": 480, "depth": 30, "mult": 1.2, "knock": 120, "stun": 0.4 },
     "burst":      { "name": "迸光", "on": "kill", "glyph": "rays", "r": 60, "mult": 1.0, "knock": 100, "stun": 0.4 },
     "heavyLand":  { "name": "重落", "on": "land", "glyph": "down", "fall": 30, "r": 70, "mult": 1.4, "lift": 140, "stun": 0.4, "air": 1.5 },
     "riposte":    { "name": "回锋", "on": "perfect", "need": "guard", "glyph": "shield", "range": 220, "mult": 3.0, "knock": 80, "stun": 0.5 },

@@ -45,12 +45,12 @@ function glyphHud(id: string, x: number, y: number, c: number, col: string): voi
 /** A shard (a 'boon' prop) at screen (sx, sy) on the floor: the shard floats `e.z` up, its mark inside, a trail below. */
 export function drawShard(e: Mon, sx: number, sy: number): void {
   const id = e.prop!.who, col = boonCol(id), y = sy - e.z, k = e.state === 'sink' ? Math.max(0, 1 - e.st / W.D.well.gear.boonSink) : e.state === 'taken' ? Math.max(0, 1 - e.st / 0.4) : 1;
-  g.globalAlpha = k * 0.35; px(sx - 1, y + 6, 3, 10, col); g.globalAlpha = k * 0.18; px(sx - 1, y + 16, 3, 6, col); // the short trail
+  for (let i = 0; i < 4; i++) { g.globalAlpha = k * (0.55 - i * 0.12); px(sx - 1, y + 5 + i * 3, 3 - (i > 1 ? 1 : 0), 3, i ? col : WHITE); } // the short trail of light, fading
   g.globalAlpha = k;
   g.fillStyle = col; g.beginPath(); g.moveTo(sx, y - 12); g.lineTo(sx + 7, y + 5); g.lineTo(sx - 7, y + 5); g.closePath(); g.fill();
   g.fillStyle = WHITE; g.beginPath(); g.moveTo(sx, y - 9); g.lineTo(sx + 5, y + 3); g.lineTo(sx - 5, y + 3); g.closePath(); g.fill();
   glyphWorld(id, sx - 3, y - 3, 2, '#3a2a10');
-  if (nearShard() === e) { g.globalAlpha = 0.3 + 0.2 * Math.sin(game.atime * 8); g.fillStyle = WHITE; g.beginPath(); g.arc(sx, y - 2, 12, 0, Math.PI * 2); g.fill(); }
+  if (nearShard() === e) { g.globalAlpha = 0.22 + 0.12 * Math.sin(game.atime * 8); g.fillStyle = GOLD; g.beginPath(); g.arc(sx, y - 2, 12, 0, Math.PI * 2); g.fill(); }
   g.globalAlpha = 1;
 }
 
