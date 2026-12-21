@@ -52,10 +52,10 @@ describe('drawing the three (SPEC M5.5 6.)', () => {
     const no = (k: SkillKey): boolean => !['guard', 'bloodLink', 'swap', 'possess', 'frenzy', 'draw'].includes(k);
     expect(boonFits('riposte', 'saint', all)).toBe(true);
     expect(boonFits('riposte', 'saint', no)).toBe(false); expect(boonFits('bloodDebt', 'blood', no)).toBe(false);
-    // only the ones that work so far are offered (153, 154 add theirs); taken ones are not drawn again
-    expect(BOONS_READY).toEqual(['starTail', 'chaseLight', 'burst', 'heavyLand']);
+    // only the ones that work so far are offered (152's four, 153's four; 154 adds the branches'); taken ones are not drawn again
+    expect(BOONS_READY).toEqual(['starTail', 'chaseLight', 'burst', 'heavyLand', 'riposte', 'shatter', 'dashChain', 'beads']);
     for (const b of ['blood', 'rune', 'saint'] as BranchId[]) expect(boonPool([], b, all)).toEqual([...BOONS_READY]);
-    expect(boonPool(['starTail', 'burst'], 'rune', all)).toEqual(['chaseLight', 'heavyLand']);
+    expect(boonPool(['starTail', 'burst'], 'rune', all)).toEqual(BOONS_READY.filter((id) => id !== 'starTail' && id !== 'burst'));
   });
   it('three, no repeats, from the pool; the same seed and floor give the same three; floors differ', () => {
     for (let seed = 1; seed <= 30; seed++) for (let d = 1; d <= 4; d++) {
@@ -67,7 +67,7 @@ describe('drawing the three (SPEC M5.5 6.)', () => {
     }
     const seen = new Set<string>(); for (let seed = 1; seed <= 60; seed++) for (const id of drawOffer(seed, 1, [], 'saint', all)) seen.add(id);
     expect(seen.size).toBe(BOONS_READY.length); // every one can come up
-    expect(drawOffer(5, 4, ['starTail', 'chaseLight', 'burst'], 'blood', all)).toEqual(['heavyLand']); // fewer left than three: what is left
+    expect(drawOffer(5, 4, BOONS_READY.filter((id) => id !== 'heavyLand'), 'blood', all)).toEqual(['heavyLand']); // fewer left than three: what is left
     expect(drawOffer(5, 4, [...BOONS_READY], 'blood', all)).toEqual([]);
   });
   it('every boon’s card lines come from the text with its numbers', () => {

@@ -59,6 +59,8 @@ body.portrait #joy{height:48%}
 .b{position:absolute;pointer-events:auto;touch-action:none;border-radius:50%;border:2px solid rgba(239,230,216,.32);background:rgba(18,13,24,.56);display:grid;place-items:center;overflow:hidden;cursor:pointer;padding:0}
 .b.on{background:rgba(255,106,42,.62);border-color:#ffd9a8}
 .b .cd{position:absolute;inset:0;background:conic-gradient(rgba(6,4,9,.8) calc(var(--cd,0)*360deg),transparent 0)}
+.b.shat .cd::after{content:'';position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,transparent 0,rgba(232,200,114,.5) 8%,transparent 16%) 0 -100%/100% 200% repeat-y;animation:shat .6s linear infinite}
+@keyframes shat{to{background-position:0 100%}}
 .b .t{position:relative;font-size:14px;font-weight:700;line-height:1.05;text-align:center}
 .b .t small{display:block;font-size:10px;color:var(--amber)}
 .b .n{position:absolute;font-size:18px;font-weight:800;text-shadow:0 1px 2px #000}

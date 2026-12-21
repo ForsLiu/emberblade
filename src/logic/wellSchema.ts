@@ -7,6 +7,8 @@ import { num, prob } from './schemaBase';
 
 const int = z.number().int();
 const pos = int.min(1);
+/** A move's 霸体 or 无敌 window (logic/status.ts moveSpan): none, or [start, end] s into it. */
+const span = z.tuple([num.min(0), num.min(0)]).nullable();
 /** A step table: from floor `[0]` on, `[1]` (the first step starts at floor 1, floors rise). */
 const steps = <T extends z.ZodTypeAny>(v: T) => z.array(z.tuple([pos, v])).min(1)
   .refine((a) => a[0][0] === 1 && a.every((s, i) => !i || s[0] > a[i - 1][0]), '要从第 1 层起，层数一级比一级大');
@@ -69,11 +71,16 @@ export const WellData = z.object({
   /** BACKLOG 152: a 残光 ring's depth is its radius × this (like the sets' 跟出来的 rings). */
   boonDepth: num.positive(),
   boons: z.object({
-    // BACKLOG 152: the four done so far are checked field by field (SPEC M5.5 残光总表); the rest come with 153, 154
+    // BACKLOG 152: the four done first are checked field by field (SPEC M5.5 残光总表); 153's below; 154's come with it
     starTail: Boon.extend({ delay: num.positive(), r: num.positive(), mult: num.positive(), lift: num.min(0), stun: num.min(0) }),
     chaseLight: Boon.extend({ range: num.positive(), speed: num.positive(), depth: num.positive(), mult: num.positive(), knock: num.min(0), stun: num.min(0) }),
     burst: Boon.extend({ r: num.positive(), mult: num.positive(), knock: num.min(0), stun: num.min(0) }),
     heavyLand: Boon.extend({ fall: num.positive(), r: num.positive(), mult: num.positive(), lift: num.min(0), stun: num.min(0), air: num.positive() }),
+    // BACKLOG 153: 回锋, 碎星, 连冲 (its 霸体 / 无敌 windows like a move's: null none, a [start, end] pair), 连珠
+    riposte: Boon.extend({ range: num.positive(), speed: num.positive(), depth: num.positive(), from: num.min(0), mult: num.positive(), knock: num.min(0), stun: num.min(0) }),
+    shatter: Boon.extend({ time: num.positive(), rate: num.positive() }),
+    dashChain: Boon.extend({ within: num.positive(), times: int.min(1), mult: num.positive(), armor: span, inv: span }),
+    beads: Boon.extend({ every: int.min(1), r: num.positive(), mult: num.positive(), lift: num.min(0), stun: num.min(0) }),
   }).catchall(Boon),
 }).strict();
 export type WellData = z.infer<typeof WellData>;

@@ -15,6 +15,7 @@ import { guardInv } from './status';
 import { recordGuard, recordUse } from './stats';
 import { dojoRow } from './dojoStats';
 import { awakeNow } from './awake';
+import { boonPerfect } from './boonMoves';
 import type { HitSpec } from './data';
 import type { Hero } from './types';
 
@@ -81,7 +82,7 @@ export function guardStep(h: Hero, dt: number): void {
 export function guardPerfect(h: Hero): boolean {
   const g = spec(); if (!g || !guardInv(h)) return false;
   recordGuard(true); G.perfectAt = game.atime; G.slow = g.slow.time;
-  h.state = 'idle'; h.st = 0; h.vx = 0; finish(h);
+  h.state = 'idle'; h.st = 0; h.vx = 0; finish(h); boonPerfect(h); // 回锋 (BACKLOG 153)
   const z = h.z + h.h * 0.6, x = h.x + h.face * 10, k = SHARDS;
   burst(x, h.y, z, 16 * k, STAR, 150 * k, 0.4, 2); burst(x, h.y, z, 8 * k, GOLD, 100 * k, 0.35, 2);
   W.parts.push({ t: 'ringfx', x, y: h.y, z: 0, r: 4 * k, vr: 220 * k, life: 0.3, max: 0.3, col: STAR });

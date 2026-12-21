@@ -39,6 +39,7 @@ import { hintOnBreak } from './bossHint';
 import { isExtra } from './sets';
 import { gearHit, keptHit } from './saintGear';
 import { wellBossNow, wellMob } from './well';
+import { boonBreak, boonCombo } from './boonMoves';
 
 /** Where the hero stands at the start of every room. */
 export const START_X = 90, START_Y = 224;
@@ -117,7 +118,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   if (t === hero && dojoRefill(hero)) { /* the 修炼场: no fall, the bar fills up again */ }
   const dir = t.x >= srcX ? 1 : -1;
   addNum(t, lost, fromHero ? (crit ? 'crit' : 'dmg') : 'hurt');
-  if (fromHero) { game.combo++; game.comboT = 1.8; game.comboPop = 1; if (game.combo > game.stats.maxCombo) game.stats.maxCombo = game.combo; if (!post && !game.train) game.focus = heroFoe.m = t as Mon; } // the 训练场's posts get no HP bar (BACKLOG 49)
+  if (fromHero) { game.combo++; game.comboT = 1.8; game.comboPop = 1; if (game.combo > game.stats.maxCombo) game.stats.maxCombo = game.combo; boonCombo(); if (!post && !game.train) game.focus = heroFoe.m = t as Mon; } // the 训练场's posts get no HP bar (BACKLOG 49)
   else {
     game.stats.dmgTaken += lost; sfx('hurt');
     const tag = 'bid' in a ? moveTag(a as Mon) : a.tag; if (t === hero && tag) recordBossHit(tag);
@@ -171,7 +172,7 @@ export function breakable(e: Mon): boolean { return postBreakable(e) || ((e.kind
 
 /** Interrupts a boss or elite wind-up (a `frees` move lets a captive go): short hit-stun, cooldown before the next interrupt, a white-gold burst and "打断！". */
 function interrupt(t: Mon): void {
-  const boss = t.kind === 'boss', tag = boss ? moveTag(t) : ''; if (tag) recordBossInterrupt(tag); recordBreak();
+  const boss = t.kind === 'boss', tag = boss ? moveTag(t) : ''; if (tag) recordBossInterrupt(tag); recordBreak(); boonBreak(); // 碎星 (BACKLOG 153)
   flawBreak(t); if (t.dead) return; // 破绽 (BACKLOG 134): the 重创 and the ring, while it is still in its wind-up
   // a move marked `frees` (大工头's 冲压, BACKLOG 33): interrupting it lets the next captive go
   if (boss && bossOf(t).attacks[t.mv]?.frees) freeNext(bossOf(t).captives ?? []);

@@ -7,7 +7,7 @@ import { drawKeg } from './buck';
 import { drawBars, drawCage } from './harold';
 import { drawWellDark, drawWellGear, drawWellLines } from './well';
 import { drawWellBG } from './wellBG';
-import { drawBoonCard, drawBoonFx } from './boons';
+import { drawBoonCard, drawBoonFx, drawDashTrail } from './boons';
 import { lastRoom } from '../logic/rooms';
 import { drawCaptiveCarts, drawCartProj } from './foreman';
 import { drawBall, drawShells, drawTable } from './baul';
@@ -68,7 +68,7 @@ function drawEnt(e: Actor, cam: number): void {
   if (e.state === 'dead' && e.kind !== 'boss' && e.st > 0.35 && Math.floor(e.st * 16) % 2 === 0) return;
   const draw = (x: number, y: number) => { if (e.kind === 'hero') drawHero(e, x, y); else DRAW_MON[e.kind](e, x, y); };
   // status outline first, at full strength (a spawning monster fades in, its outline does not)
-  if (e.kind !== 'hero') drawAilUnder(e, sx, sy); else drawBloodTrail(e, sx, sy);
+  if (e.kind !== 'hero') drawAilUnder(e, sx, sy); else { drawBloodTrail(e, sx, sy); drawDashTrail(e, sx, sy); }
   drawOutline(e, sx, sy, draw);
   const fade = e.kind === 'hero' || e.kind === 'boss' || noData(e.kind) ? 0 : W.D.monsters[e.kind].spawnInv ?? 0;
   g.globalAlpha = e.state === 'spawn' && fade > 0 ? clamp(e.st / fade, 0, 1) : 1; setTint(e.flash > 0.06 ? '#ffffff' : null);

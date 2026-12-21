@@ -34,7 +34,8 @@ import { cdText } from '../logic/skillKey';
 import { bannerMid, comboBox, NUM_R, NUM_Y, WORD_R, WORD_SIZE, WORD_Y, type Box } from '../logic/hudDodge';
 import { hpCost, mpCost } from '../logic/blood';
 import { drawGearRow } from './gearHud';
-import { drawBoonRow } from './boons';
+import { drawBoonRow, drawShatterCell } from './boons';
+import { boonMv } from '../logic/boonMoves';
 import { floorLine } from './wellBG';
 
 const FONT = '"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif';
@@ -150,7 +151,7 @@ function skillCell(hero: Hero, i: number, k: SkillKey | null, x: number, y: numb
   const aw = awakeCell(k), unl = !!aw && !aw.dim;
   const mp = mpCost(k), low = !lvPass(k), lack = !unl && (low || hero.mp < mp || !castable(k)), cd = aw ? 0 : hero.cds[k] || 0; // 血星 (BACKLOG 114): paid in HP in its state
   hudInfo.keyRects[k] = { x: view.left + x * view.css, y: view.topPx + y * view.css, w: w * view.css, h: CELL * view.css }; // the skill info's hover (BACKLOG 77)
-  frame(x, y, w, aw ? aw.col : low ? '#3a3344' : lack ? '#7a3030' : '#8a7444');
+  frame(x, y, w, aw ? aw.col : low ? '#3a3344' : lack ? '#7a3030' : boonMv.shatter > 0 ? '#e8c872' : '#8a7444'); // 碎星 (BACKLOG 153): the frames light starlight gold for its seconds
   T(label, x + 1.5, y + 3.5, 3.8, low ? '#8f8296' : '#ffb347', 'left', 900);
   T(barName(k), x + w / 2, y + 10, 5.5, lack ? '#8f8296' : '#efe6d8', 'center', 800);
   if (low) { T(fill(TXT.level.lv, { 等级: skillLv(k) }), x + w - 1.5, y + 17, 3.8, '#8f8296', 'right', 800); hudInfo.lvKeys.push(k); return; }
@@ -160,7 +161,7 @@ function skillCell(hero: Hero, i: number, k: SkillKey | null, x: number, y: numb
   if (hpT) T(hpT, mpT ? x + 1.5 + mpT.length * 2.4 + 1.5 : x + 1.5, y + 17, 3.8, HP_RED, 'left', 800);
   const cdT = aw ? aw.left : cdText(cd); hudInfo.keys[k] = { mp: mpT, hp: hpT, hpCol: hpT ? HP_RED : '', cd: cdT };
   // the cooldown: a night-blue cover from the top, the seconds small in the bottom-right corner, clear of the name (Q62)
-  if (cd > 0) { const fr = clamp(cd / cdOf(sk.cd), 0, 1); R(x, y, w, CELL * fr, 'rgba(20,30,70,.62)'); T(cdT, x + w - 1.5, y + 17, 4.5, '#ffffff', 'right', 900); }
+  if (cd > 0) { const fr = clamp(cd / cdOf(sk.cd), 0, 1); R(x, y, w, CELL * fr, 'rgba(20,30,70,.62)'); drawShatterCell(x, y, w, CELL * fr); T(cdT, x + w - 1.5, y + 17, 4.5, '#ffffff', 'right', 900); }
   else if (aw) T(cdT, x + w - 1.5, y + 17, 4.5, '#ffffff', 'right', 900); // in its state: the seconds left, no cover (BACKLOG 113)
   if (aw?.dim) R(x, y, w, CELL, 'rgba(8,6,16,.55)');
 }

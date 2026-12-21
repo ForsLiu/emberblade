@@ -19,18 +19,34 @@ async function open(browser: import('@playwright/test').Browser, vp: { width: nu
   await press(page, '#tCont', mobile);
   return { ctx, page };
 }
-/** Freezes the game once `secs` s of game time have passed since 玛格 was let go (her state leaves 'idle'). */
+/**
+ * Freezes the game and steps it a frame at a time (the N key's stepper) until `secs` s of game time have passed since
+ * 玛格 was let go (her state leaves 'idle'), so a slow machine cannot overshoot the moment (CI saw 12 px of drift).
+ */
 function freezeAfterRelease(page: Page, secs: number): Promise<void> {
   return page.evaluate((s) => new Promise<void>((done) => {
     const G = window.__game, mag = () => G.ents.find((e: { prop?: { who?: string } }) => e.prop?.who === 'mag');
     let t0: number | null = null;
+    G.game.frozen = true;
     const check = () => {
-      const m = mag();
-      if (t0 === null && m && m.state !== 'idle') t0 = G.game.atime;
-      if (t0 !== null && G.game.atime - t0 >= s) { G.game.frozen = true; done(); } else requestAnimationFrame(check);
+      if (G.game.stepN === 0) {
+        const m = mag();
+        if (t0 === null && m && m.state !== 'idle') t0 = G.game.atime;
+        if (t0 !== null && G.game.atime - t0 >= s - 1e-9) { done(); return; }
+        G.game.stepN = 1;
+      }
+      requestAnimationFrame(check);
     };
     check();
   }), secs);
+}
+/** Steps the frozen game a frame at a time until `secs` s of game time have passed since `t0`. */
+function stepTo(page: Page, t0: number, secs: number): Promise<void> {
+  return page.evaluate(([a, s]) => new Promise<void>((done) => {
+    const G = window.__game;
+    const check = () => { if (G.game.stepN === 0) { if (G.game.atime - a >= s - 1e-9) { done(); return; } G.game.stepN = 1; } requestAnimationFrame(check); };
+    check();
+  }), [t0, secs] as const);
 }
 /** What is drawn in world px, 玛格's and the hero's x, 维克多's x and half width, the post's x and the pad. */
 const shown = (page: Page) => page.evaluate(() => {
@@ -55,12 +71,7 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['p', VIEWPORT
     expect(Math.max(a.mag!, a.post) + a.pad, '(right)').toBeLessThanOrEqual(a.l + a.w + 1);
     await page.screenshot({ path: `${SHOTS}/${tag}_143_free.png` });
     // on to 0.9 s after the release
-    const at9 = page.evaluate((t0) => new Promise<void>((done) => {
-      const G = window.__game; G.game.frozen = false;
-      const check = () => { if (G.game.atime - t0 >= 0.6) { G.game.frozen = true; done(); } else requestAnimationFrame(check); };
-      check();
-    }), a.t);
-    await at9;
+    await stepTo(page, a.t, 0.6);
     const b = await shown(page);
     console.log(`[143] ${tag} 0.9 s: view ${b.l}–${b.l + b.w}, 玛格 ${b.mag?.toFixed(0)}, hero ${b.hero.toFixed(0)}, 维克多 ${b.boss.toFixed(0)}`);
     expect(b.hero, 'the hero back on screen').toBeGreaterThanOrEqual(b.l); expect(b.hero).toBeLessThanOrEqual(b.l + b.w);

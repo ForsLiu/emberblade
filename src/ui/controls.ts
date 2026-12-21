@@ -22,6 +22,7 @@ import { cdText } from '../logic/skillKey';
 import { hpCost, mpCost } from '../logic/blood';
 import { barName, skillSpec } from '../logic/branch';
 import { selectKey } from '../logic/swap';
+import { boonMv } from '../logic/boonMoves';
 import { trialPage } from '../logic/train';
 import { installSwapPad, updateSwapPad } from './swapPad';
 
@@ -153,6 +154,7 @@ export function updatePad(): void {
     const aw = awakeCell(k), unl = !!aw && !aw.dim; // 觉醒技 in its state, not released: the press is the 解放 (no cost, no cooldown shown)
     const cd = aw ? 0 : hero.cds[k] || 0, v = (sk.cd ? clamp(cd / cdOf(sk.cd), 0, 1) : 0).toFixed(2);
     const cdT = aw ? aw.left : cdText(cd); if (b._v !== v || b._c !== cdT) { b._v = v; b._c = cdT; b.style.setProperty('--cd', v); b.querySelector('.n')!.textContent = cdT; }
+    const sh = cd > 0 && boonMv.shatter > 0; if (b.classList.contains('shat') !== sh) b.classList.toggle('shat', sh); // 碎星 (BACKLOG 153): glints flow down the cooldown
     // a skill paid in HP shows the HP it takes in red (BACKLOG 76); below its level only Lv, like the desktop bar
     const hpT = low || aw ? '' : String(hpCost(hero, k) || ''); if ((b.dataset.hp || '') !== hpT) { if (hpT) b.dataset.hp = hpT; else delete b.dataset.hp; }
     const no = !unl && (hero.mp < mpCost(k) || !castable(k)); if (b._no !== no) { b._no = no; b.classList.toggle('nomp', no); } // 血星 (BACKLOG 114): paid in HP in its state
