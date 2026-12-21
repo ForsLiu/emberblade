@@ -37,6 +37,7 @@ import { drawGearRow } from './gearHud';
 import { drawBoonRow, drawShatterCell } from './boons';
 import { boonMv } from '../logic/boonMoves';
 import { floorLine } from './wellBG';
+import { drawDigHud } from './digFx';
 
 const FONT = '"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif';
 /** Outlined text at logical coordinates. */
@@ -93,6 +94,7 @@ export function drawHUD(): void {
   // BACKLOG 141 (docs/ART.md 战斗里的装备一排): under the buffs, clear of the weapon's name on its left
   const wn = cx.measureText('+' + weaponLv() + ' ' + eq.name).width / S; drawBoonRow(drawGearRow(Math.max(112, 7 + wn + 6), 39) + 2, 39 - 1); // 残光's marks right of it (BACKLOG 152)
   if (!game.gate && !game.dojo && !game.train && !game.lake) T((game.well ? wellHud(game.well) + ' ' : '') + fmt(TXT.hudRoom, { room: game.room + 1, rooms: rooms().length, time: fmtTime(game.stats.t) }) + (diffLabel() ? fill(TXT.hudDiff, { 难度: diffLabel() }) : ''), 7, 50, 5, '#cbbfd6', 'left', 700);
+  if (game.well) drawDigHud(7, 57); // 捞星: 夜雾 {秒}、袋子 {件数} (BACKLOG 155)
   let f = game.boss && !game.boss.remove ? game.boss : game.focus; if (f && (f.remove || f.end === 'lit' || f.end === 'leave')) f = null;
   hudInfo.bossBar = null;
   if (f) {

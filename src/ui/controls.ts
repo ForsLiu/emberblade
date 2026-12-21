@@ -41,7 +41,7 @@ function onKeyDown(e: KeyboardEvent): void {
   guardMods(e);
   Sfx.init();
   if (!e.repeat && panelKeyDown(c, toTown)) { releaseAll(); return; } // I, K and Esc for the panels (BACKLOG 82)
-  if (c === 'Escape' || c === 'KeyP') { if (ui.curOv === 'ovHelp' || ui.curOv === 'ovEdit') act('back'); else togglePause(); return; }
+  if (c === 'Escape' || c === 'KeyP') { if (ui.curOv === 'ovHelp' || ui.curOv === 'ovEdit') act('back'); else if (ui.curOv === 'ovWellQuit') act('quitStay'); else togglePause(); return; }
   if (c === 'KeyM') { act('mute'); return; }
   // T and H are skill keys (BACKLOG 83): the tuning panel and the hit boxes moved to Shift+T and Shift+H
   if (c === 'KeyT' && e.shiftKey && !e.repeat) { toggleTune(); return; }

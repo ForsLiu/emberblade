@@ -56,7 +56,9 @@ export const WellData = z.object({
   }).strict(),
   dig: z.object({
     drops: steps(z.string()), tierUp: prob,
-    fog: z.object({ start: num.positive(), per: num.min(0), min: num.positive(), warn: num.min(0), engulf: num.min(0), reform: num.min(0) }).strict(),
+    // BACKLOG 155: the engulfing show (fog closing in, then the hero dropped at the lamp) ≤ 2 s (docs/STORY.md 叙事铁律 4)
+    fog: z.object({ start: num.positive(), per: num.min(0), min: num.positive(), warn: num.min(0), engulf: num.positive(), reform: num.min(0) }).strict()
+      .refine((f) => f.engulf + f.reform <= 2 + 1e-9, { message: 'dig.fog: engulf + reform ≤ 2 s' }),
     lamp: num.min(0), mats: z.object({ elite: Mats, boss: Mats }).strict(),
   }).strict(),
   abyss: z.object({
