@@ -8,7 +8,8 @@
 // BACKLOG 146 (SPEC M5.5 2., Q151): two outfits, 满装 (as above) and 稀有 (ch2end.json as it is), and 格挡 like a person
 // (`dojo.json` `farm.guard`). 挨打 = stats().hurt ÷ max HP per trip; each 难度's floor is measured on the outfit that comes to farm
 // it, per branch over both dungeons and over the three: 稀有冒险 ≥ 0.30 each and ≥ 0.40 on average, 满装王者 ≥ 0.25 each and ≥ 0.45.
-// 稀有王者 only has to stay sane: its 单次通关 ≤ 300 s and ≤ 3 falls a trip (not cleared and the time with falls printed only).
+// 稀有王者 only has to stay sane: its 单次通关 ≤ 300 s per cell and ≤ 3 falls a trip per branch over both dungeons
+// (BACKLOG 158, Q162: per cell printed only; not cleared and the time with falls printed only).
 // 最低血线 (stats().lowHp, a fall 0) printed only; so are 血刃's 血怒 seconds in 血星.
 // Checks: 王者 ≤ 300 s per trip on average (falls included), 冒险 ≤ 240 s, falls ≤ 1.0 per trip on average. Recorded:
 // 史诗 and 神器 per trip, how often the 保底 gave the 史诗. Prints the table for reports/15-balance.md "M5（整章和刷图）".
@@ -76,7 +77,13 @@ it('farm: Lv40 trips on 冒险 and 王者 (SPEC M5 验收·平衡)', () => {
     const clear = mean(won.map((x) => x.clearTime));
     if (won.length !== r.length && !sane(c.o, c.diff)) bad.push(`${tag}: ${r.length - won.length} 趟没打通`);
     if (sane(c.o, c.diff) ? !(clear <= MAX_TIME[c.diff]!) : time > MAX_TIME[c.diff]!) bad.push(`${tag}: ${sane(c.o, c.diff) ? `单次通关 ${clear.toFixed(1)}` : `每趟 ${time.toFixed(1)}`} 秒 > ${MAX_TIME[c.diff]}`);
-    if (falls > FALLS[c.o][c.diff]!) bad.push(`${tag}: 陨落 ${falls.toFixed(2)} > ${FALLS[c.o][c.diff]}`);
+    if (!sane(c.o, c.diff) && falls > FALLS[c.o][c.diff]!) bad.push(`${tag}: 陨落 ${falls.toFixed(2)} > ${FALLS[c.o][c.diff]}`);
+  }
+  // BACKLOG 158 (Q162): 稀有王者's falls per branch over both dungeons (a cell's 20 trips swing with the few that hit the attempt cap)
+  for (const b of BRANCH_IDS) {
+    const n = mean(cells.filter((c) => c.b === b && sane(c.o, c.diff)).flatMap((c) => c.rows.map((x) => x.falls)));
+    console.log(`${BR[b]} 稀有王者陨落/趟（两座合起来）：${n.toFixed(2)}`);
+    if (n > FALLS.rare.king!) bad.push(`${BR[b]} 稀有王者: 陨落（两座合起来） ${n.toFixed(2)} > ${FALLS.rare.king}`);
   }
   // Q151: 挨打 per branch over both dungeons, and the three branches' mean, on the outfit each 难度 is measured with
   console.log('\n挨打 / 最大生命（每派两座合起来；冒险量稀有、王者量满装）\n| 难度 | 装备 | 血刃 | 灵阵师 | 剑圣 | 三派平均 | 门槛（每派 / 平均） |\n|---|---|---|---|---|---|---|');
