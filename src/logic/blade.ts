@@ -74,8 +74,9 @@ export interface WaveOut { w: WaveSpec; look?: WaveLook; dy?: number; vy?: numbe
  * The waves 剑气斩 `k` sends with the weapon in hand (the basic one when none changes it); 黄铜 5 件's fan for 弧光斩; 千刃
  * (BACKLOG 137) splits a single wave in three (not a fan, not 双刀's crossing two: one move splits once).
  */
-export function slashWaves(k: string, w0: WaveSpec, fired = false): WaveOut[] {
-  const a = slashArt(k); if (!a) return fanWaves(k, w0) ?? thousandSplit(k, [{ w: w0 }], fired);
+export function slashWaves(k: string, w0: WaveSpec, fired = false, bare = false): WaveOut[] {
+  const a = slashArt(k), split = <O extends WaveOut>(o: O[]): O[] => (bare ? o : thousandSplit(k, o, fired)); // `bare` (剑鸣, BACKLOG 154): the weapon's own, no fan or split
+  if (!a) return (bare ? null : fanWaves(k, w0)) ?? split([{ w: w0 }]);
   const w: WaveSpec = { ...w0, mult: a.mult, speed: a.speed ?? w0.speed, range: a.edge ? ROOM.w : a.range ?? w0.range, depth: a.depth ?? w0.depth, top: a.top ?? w0.top,
     pierce: a.pierce ?? w0.pierce, ...(a.heavy ? { heavy: true } : {}) };
   if (a.twin && a.cross) {
@@ -83,7 +84,7 @@ export function slashWaves(k: string, w0: WaveSpec, fired = false): WaveOut[] {
     const half = a.twin / 2, vy = half / (a.cross / w.speed);
     return [{ w, look: 'line', dy: -half, vy }, { w, look: 'line', dy: half, vy: -vy }];
   }
-  return thousandSplit(k, [{ w, look: a.push ? 'wide' : a.edge ? 'beam' : 'needle', ...(a.push ? { push: a.push } : {}) }], fired);
+  return split([{ w, look: a.push ? 'wide' : a.edge ? 'beam' : 'needle', ...(a.push ? { push: a.push } : {}) }]);
 }
 
 /** Hero `e` sends skill `k`'s wave `w0` (as skill `src` when it is not the move running: the sheath's slashes). */

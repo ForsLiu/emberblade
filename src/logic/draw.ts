@@ -18,6 +18,7 @@ import { inBar } from './skillbar';
 import { skillSpec } from './branch';
 import { cdOf, heroSpeeds } from './pace';
 import { setCd, skillBonus } from './sets';
+import { boonEdge, edgeLights, overOf } from './boonBranch';
 import { branchTally, recordSetFx, recordUse } from './stats';
 import type { Back, MoveSpec, SkillKey, SkillSpec } from './data';
 import type { Hero, Mon } from './types';
@@ -34,12 +35,12 @@ export type DrawMove = MoveSpec & { cut: ArtCut; beam?: Beam; back?: true; faceT
  * charge a bot lets go at, `cd` the cooldown kept full meanwhile); the cut's start x; the slashes waiting for the cut
  * (`flyQueued`) and still to fly (`fly`, `flyT` s to the next, `src` the stored skill).
  */
-const D = { on: false, k: '' as SkillKey, p: 0, over: 0, stored: 0, goal: null as number | null, cd: 0, from: 0, flyQueued: 0, fly: 0, flyT: 0, src: '' as SkillKey, flash: -1 };
+const D = { on: false, k: '' as SkillKey, p: 0, over: 0, stored: 0, goal: null as number | null, cd: 0, from: 0, flyQueued: 0, fly: 0, flyT: 0, src: '' as SkillKey, flash: -1, edge: 0 };
 /** A bot's wish for the next charge (the fraction to let go at) and the game time it was made. */
 let wish: { f: number; at: number } | null = null;
 
 /** A new run, room, branch or 一键复位: nothing charging, nothing in the sheath. */
-export function resetDraw(): void { Object.assign(D, { on: false, k: '', p: 0, over: 0, stored: 0, goal: null, cd: 0, from: 0, flyQueued: 0, fly: 0, flyT: 0, src: '', flash: -1 }); wish = null; cutSet = []; Object.assign(B, { left: 0, k: '', n: 0, move: null, face: 1 }); }
+export function resetDraw(): void { Object.assign(D, { on: false, k: '', p: 0, over: 0, stored: 0, goal: null, cd: 0, from: 0, flyQueued: 0, fly: 0, flyT: 0, src: '', flash: -1, edge: 0 }); wish = null; cutSet = []; Object.assign(B, { left: 0, k: '', n: 0, move: null, face: 1 }); }
 
 /**
  * 剑术院 5 件 (BACKLOG 137): after the cut, `back.within` s to press the key again and cut back along the way. The last
@@ -70,14 +71,14 @@ export const isBack = (d: MoveSpec | null | undefined): boolean => !!(d as DrawM
 /** Skill `k` is held to charge (拔刀术). */
 export const isCharge = (k: string): boolean => !!skillSpec(k)?.charge;
 /** The charge now, for state() and the drawing: seconds-equivalent filled, 0–1 filled, slashes in the sheath; null when not charging. */
-export function chargeNow(): { k: SkillKey; p: number; t: number; stored: number; full: boolean; flash: boolean } | null {
+export function chargeNow(): { k: SkillKey; p: number; t: number; stored: number; full: boolean; flash: boolean; edge: number } | null {
   const C = D.on ? chargeOf(D.k) : undefined; if (!C) return null;
-  return { k: D.k, p: D.p, t: D.p * fullTime(C) + D.over, stored: D.stored, full: D.p >= 1, flash: game.atime < D.flash };
+  return { k: D.k, p: D.p, t: D.p * fullTime(C) + D.over, stored: D.stored, full: D.p >= 1, flash: game.atime < D.flash, edge: D.p >= 1 ? edgeLights(D.over) : 0 };
 }
 /** Seconds to fill the charge at the hero's cast speed: `full` ÷ (1 + 施放速度). */
 export const fullTime = (C: Charge): number => C.full / (1 + heroSpeeds('draw').cspd); // C from chargeOf: 太刀 fills faster (BACKLOG 93)
 /** The longest it can be held before it lets go by itself. */
-export const holdMax = (C: Charge): number => fullTime(C) + C.over;
+export const holdMax = (C: Charge): number => fullTime(C) + overOf(C.over); // 蓄锋 (BACKLOG 154) holds longer
 /** After a lunge the hero glides on, slowing ×0.75 a frame (logic/hero.ts): about three more frames of lunge speed. */
 const GLIDE = 3 * STEP;
 /** The dash length at charge `f` (the bot aims with it). */
@@ -107,7 +108,7 @@ export function chargeStep(h: Hero, dt: number): { move: DrawMove; k: SkillKey }
   h.cds[D.k] = D.cd;
   const b = inp.buf; if (C.store && b === C.store && game.atime - inp.bufT < BUF_T) { inp.buf = null; store(h, C.store as SkillKey); }
   const up = D.goal === null ? !inp.held[D.k] : D.p >= D.goal;
-  if (up || D.over >= C.over) return { move: release(h, sk, C), k: D.k };
+  if (up || D.over >= overOf(C.over) - 1e-9) return { move: release(h, sk, C), k: D.k };
   if (D.p < 1) {
     D.p = Math.min(1, D.p + dt / fullTime(C));
     if (D.p >= 1) { D.flash = game.atime + 0.2; sfx('skill'); thunderFull(h, D.k); } // full: the sheath flashes once (docs/ART.md 拔刀术); 雷鸣's bolt (BACKLOG 134)
@@ -133,7 +134,7 @@ function release(h: Hero, sk: SkillSpec, C: Charge): DrawMove {
   const mv: DrawMove = { ...sk, charge: undefined, release: undefined, armor: R.armor, inv: R.inv, lunge: beam ? undefined : [L[0], L[1], dashAt(C, f) / (L[1] - L[0] + GLIDE)],
     cut: cutOf(D.k, R.cut, mult), ...(beam ? { beam } : {}) } as DrawMove;
   const n = branchTally.draws.n; branchTally.draws.avg = (branchTally.draws.avg * n + f * fullTime(C) + D.over) / (n + 1); branchTally.draws.n = n + 1;
-  D.on = false; D.from = h.x; D.fly = 0; D.src = (C.store ?? '') as SkillKey;
+  D.on = false; D.from = h.x; D.fly = 0; D.src = (C.store ?? '') as SkillKey; D.edge = f >= 1 ? edgeLights(D.over) : 0; // 蓄锋 (BACKLOG 154)
   D.flyQueued = D.stored; D.stored = 0;
   skillCast(D.k);
   Object.assign(B, { left: 0, k: D.k, n: 0, move: mv, face: h.face });
@@ -173,7 +174,7 @@ export function drawMove(h: Hero, t: number): void {
     if (h.hitDone.has(CUT - i) || t < c.t + i * c.every) continue;
     h.hitDone.add(CUT - i);
     // the cut back (剑术院 5 件) brings no slashes and opens no window; the release's first cut opens it
-    if (i === 0) { cutSet = d.beam ? [] : passed(h, c.depth); if (!d.back) { D.fly = D.flyQueued; D.flyQueued = 0; D.flyT = 0; const b = backOf(k); if (b && B.k === k) B.left = b.within; } }
+    if (i === 0) { cutSet = d.beam ? [] : passed(h, c.depth); if (!d.back) { D.fly = D.flyQueued; D.flyQueued = 0; D.flyT = 0; const b = backOf(k); if (b && B.k === k) B.left = b.within; boonEdge(h, D.edge, c.mult, D.from); D.edge = 0; } }
     if (!d.beam) echoCut(h, k, D.from, c); // 统领降临 (BACKLOG 115): his cut, at this charge
     for (const m of cutSet) {
       if (m.dead) continue;

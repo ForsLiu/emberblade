@@ -17,6 +17,7 @@ import { starNow, starStore } from './bloodStar';
 import { recordReact } from './awake';
 import { setBonus } from './sets';
 import { healHero } from './blood';
+import { boonDebt } from './boonBranch';
 import type { SkillKey, SkillSpec } from './data';
 import type { Hero, Mon } from './types';
 
@@ -29,9 +30,11 @@ const L = { es: [] as Mon[], left: 0, k: '' as SkillKey, cast: -1, sip: 0 };
 const snap = { at: -Infinity, x0: 0, y0: 0, z0: 0, x1: 0, y1: 0, z1: 0 };
 /** Blood-red motes running along a line from the hero to the enemy (game time each one set off; `back`: 狼牙's sip, enemy to hero). */
 const motes: { at: number; e: Mon; back: boolean }[] = [];
+/** 血债 (BACKLOG 154): what each line has moved onto its enemy since it was tied. */
+const debt = new Map<Mon, number>();
 
 /** A new run, the 修炼场's 一键复位, a branch change: nothing tied. */
-export function resetLink(): void { Object.assign(L, { es: [], left: 0, k: '', cast: -1, sip: 0 }); snap.at = -Infinity; motes.length = 0; }
+export function resetLink(): void { Object.assign(L, { es: [], left: 0, k: '', cast: -1, sip: 0 }); snap.at = -Infinity; motes.length = 0; debt.clear(); }
 
 /** 狼牙's bonus now (BACKLOG 135): 2 件 `sip`, 3 件 `links` and `solo`. */
 const fang = (): { sip?: { every: number; pct: number }; links?: number; solo?: number } => setBonus('wolfFang');
@@ -63,9 +66,12 @@ export const MOTE_T = 0.35;
 
 /** Cuts enemy `e`'s line (it fell, the time ran out, a new cast ties others): it breaks in the middle and falls. */
 function breakOne(e: Mon, h: Hero | null = W.hero): void {
+  if (!L.es.includes(e)) return;
   L.es = L.es.filter((x) => x !== e);
+  const owed = debt.get(e) ?? 0; debt.delete(e);
   for (let i = motes.length - 1; i >= 0; i--) if (motes[i].e === e) motes.splice(i, 1);
   if (h) Object.assign(snap, { at: game.atime, x0: h.x, y0: h.y, z0: h.z + 24, x1: e.x, y1: e.y, z1: e.z + e.h * 0.55 });
+  boonDebt(e, owed); // 血债 (BACKLOG 154): what this line moved, again on it and round it
 }
 /** Cuts every line. */
 function breakAll(h: Hero | null = W.hero): void { for (const e of [...L.es]) breakOne(e, h); L.left = 0; L.sip = 0; }
@@ -86,6 +92,7 @@ export function linkMove(h: Hero, t: number): void {
   const near = inReach(h, p, rangeK(k)).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x)).slice(0, fang().links ?? 1); if (!near.length) return;
   for (const e of [...L.es]) if (!near.includes(e)) breakOne(e, h);
   if (!L.es.length) L.sip = 0;
+  for (const m of near) if (!L.es.includes(m)) debt.set(m, 0); // a new line counts from 0; one tied again goes on
   L.es = near; L.left = p.time; L.k = k; motes.length = 0;
   sfx('hit');
   for (const m of near) tieFx(m);
@@ -134,7 +141,7 @@ export function linkShare(v: number): number {
   for (const e of all) {
     if (statusOf(e) === 'inv') continue;
     const part = Math.round(v * each); if (part < 1) continue;
-    transfer(e, part, L.k); branchTally.linked += part; moved += part;
+    transfer(e, part, L.k); branchTally.linked += part; moved += part; debt.set(e, (debt.get(e) ?? 0) + part);
     if (starNow()) { starStore(part); recordReact(L.k); } // 血星 (BACKLOG 114): what was moved goes into the star
     motes.push({ at: game.atime, e, back: false });
     if (e.dead || e.hp <= 0) breakOne(e);

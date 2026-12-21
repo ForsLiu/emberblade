@@ -75,6 +75,7 @@ import { dojoBranch, enterDojo, leave as leaveDojo, sync as syncDojo } from './u
 import { barName, fixBranch, isSkillKey } from './logic/branch';
 import { rageTier } from './logic/blood';
 import { circles } from './logic/rune';
+import { boonBr } from './logic/boonBranch';
 import { chainStacks, heroWeapon, setWeapon } from './logic/saint';
 import { swapOpen } from './logic/swap';
 import { DIFF_IDS, WEAPONS, type DiffId, type WeaponId } from './logic/data';
@@ -145,6 +146,7 @@ function state() {
     // BACKLOG 115: 统领降临's extra knights after it
     summons: knightsAll().map((k) => ({ x: Math.round(k.x), y: Math.round(k.y), left: k.left, target: k.target ? W.ents.indexOf(k.target) : -1 })),
     circles: circles.map((c) => ({ kind: c.kind, x: Math.round(c.x), y: Math.round(c.y), life: c.life })), // BACKLOG 47: 灵阵师's circles, oldest first
+    circlesBack: boonBr.back.map((p) => ({ kind: p.c.kind, left: p.left })), // 回阵 (BACKLOG 154): circles on their way back
     // BACKLOG 37: the gate scene 「请帖」 (progress, the banner pole, the letter, everyone standing there with their facing)
     gate: game.gate ? { ...game.gate, ...gateCast() } : null,
     // BACKLOG 41: the 修炼场 (posts and their settings, hero switches, how often the HP ran out), null outside it

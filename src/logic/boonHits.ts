@@ -33,7 +33,7 @@ const spec = (b: Record<string, number>, k = 1): HitSpec => ({ mult: b.mult * k,
 /** What is under way: 星尾's stars waiting to burst, 追光's flying lights, 迸光's rings due next step, the jump's height and air slash. */
 export interface StarMine { x: number; y: number; t: number }
 export interface ChaseLight { x: number; y: number; face: number; went: number; hit: Set<Mon> }
-export const boonFx = { stars: [] as StarMine[], lights: [] as ChaseLight[], bursts: [] as { x: number; y: number }[], rings: [] as { x: number; y: number; r: number; t: number; max: number; w: number }[], peak: 0, air: false, cast: -1 };
+export const boonFx = { stars: [] as StarMine[], lights: [] as ChaseLight[], bursts: [] as { x: number; y: number }[], rings: [] as { x: number; y: number; r: number; t: number; max: number; w: number; col?: string }[], peak: 0, air: false, cast: -1 };
 /** A new room or run: nothing under way. */
 export function resetBoonFx(): void { Object.assign(boonFx, { stars: [], lights: [], bursts: [], rings: [], peak: 0, air: false, cast: -1 }); }
 

@@ -56,6 +56,6 @@
     "circleBack": { "name": "回阵", "branch": "rune", "need": "possess", "on": "possess", "glyph": "loop", "delay": 2 },
     "circleEye":  { "name": "阵眼", "branch": "rune", "on": "circle", "glyph": "eye", "mult": 1.5, "lift": 160, "stun": 0.4 },
     "swordCall":  { "name": "剑鸣", "branch": "saint", "need": "swap", "on": "swap", "glyph": "slashes", "mult": 0.6, "gap": 1, "dual": 0.5 },
-    "edgeHold":   { "name": "蓄锋", "branch": "saint", "need": "draw", "on": "overcharge", "glyph": "sheath", "over": 1.6, "every": 0.5, "mult": 0.3, "range": 200 }
+    "edgeHold":   { "name": "蓄锋", "branch": "saint", "need": "draw", "on": "overcharge", "glyph": "sheath", "over": 1.6, "every": 0.5, "mult": 0.3, "range": 200, "speed": 600, "depth": 30, "gap": 0.08, "knock": 60, "stun": 0.3 }
   }
 }

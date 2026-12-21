@@ -1,6 +1,7 @@
 // Projectiles and area attacks: sword wave, ground slam, imp bombs and 星骸魔像 rocks, 火枪劫匪 bullets, boss shock ring,
 // 大工头's rolling ore cart.
 import { mergedFrom } from './numMerge';
+import { boonDmg } from './boons';
 import { random } from './rng';
 import { G, inert, LAMP_ORANGE, ROOM } from './consts';
 import { W, sfx } from './state';
@@ -30,10 +31,10 @@ export const waveDepth = (p: WaveProj): number => (p.h.depth ?? (p.k === 'wave' 
 export const waveTop = (p: WaveProj): number => (p.h.top ?? (p.k === 'wave' ? 16 + 18 : 14)) * (p.big ?? 1);
 /** `src` (BACKLOG 87): the skill it counts as when it is not the move running (剑气斩 flying out of 拔刀术's sheath). */
 /** `o` (BACKLOG 93): `dy` px off the row it starts on and `vy` px/s it drifts (双刀); `push` carries the enemies it hits (巨剑). */
-export function spawnWaveP(e: Facing, w0: WaveSpec, look?: WaveLook, src?: string, o: { dy?: number; vy?: number; push?: { elite: number; boss: number }; merge?: string; burst?: Burst } = {}): void {
+export function spawnWaveP(e: Facing, w0: WaveSpec, look?: WaveLook, src?: string, o: { dy?: number; vy?: number; push?: { elite: number; boss: number }; merge?: string; burst?: Burst; boon?: string } = {}): void {
   const lk = look ?? (w0.pierce === false ? 'line' : w0.top ? 'tall' : undefined), big = bigOf(e), w = bigWave(w0, big), low = lk === 'line' || lk === 'needle' || lk === 'beam';
   W.projs.push({ isProj: true, k: 'wave', x: e.x + e.face * 16, y: e.y + (o.dy ?? 0), z: low ? 8 : 16, vx: e.face * w.speed, face: e.face, life: w.range / w.speed, h: w, hit: new Set(), t: 0, src: src ?? srcKey(e), cast: castOf(e), big,
-    ...(lk ? { look: lk } : {}), ...(o.vy ? { vy: o.vy } : {}), ...(o.push ? { push: o.push, carried: new Set<Mon>() } : {}), ...(o.merge ? { merge: o.merge } : {}), ...(o.burst ? { burst: o.burst } : {}) });
+    ...(lk ? { look: lk } : {}), ...(o.vy ? { vy: o.vy } : {}), ...(o.push ? { push: o.push, carried: new Set<Mon>() } : {}), ...(o.merge ? { merge: o.merge } : {}), ...(o.burst ? { burst: o.burst } : {}), ...(o.boon ? { boon: o.boon } : {}) });
   if (!low && lk !== 'wide') arcFx(e.x + e.face * 6, e.y, e.z + 22, e.face, (lk === 'tall' ? 34 : 24) * big, 1.0, -0.7, '#ffcf8a');
   sfx('skill');
 }
@@ -173,8 +174,9 @@ export function updateProjs(dt: number): void {
         if (m.dead || p.hit.has(m)) continue;
         if (Math.abs(m.x - p.x) < 14 + m.w / 2 && Math.abs(m.y - p.y) < waveDepth(p) && m.z < waveTop(p)) {
           p.hit.add(m);
-          const hit = (): boolean => hitTarget(W.hero!, m, p.h, p.x - p.face * 40, p.src, p.cast); // the 统领's waves merge their numbers (BACKLOG 126)
+          const hp0 = m.hp, hit = (): boolean => hitTarget(W.hero!, m, p.h, p.x - p.face * 40, p.src, p.cast); // the 统领's waves merge their numbers (BACKLOG 126)
           if ((p.merge ? mergedFrom(p.merge, hit) : hit()) && p.carried) p.carried.add(m);
+          if (p.boon) boonDmg(p.boon, Math.max(0, hp0 - Math.max(0, m.hp))); // 剑鸣 (BACKLOG 154): counted under the 残光
           // 剑气斩 (BACKLOG 87): gone at the first enemy, breaking into a few points of light
           if (p.h.pierce === false) { p.dead = true; burst(p.x, p.y, p.z, 10, STAR, 90, 0.35, 2); break; }
           // 黄铜 5 件 (BACKLOG 132): it bursts around where it struck and ends there
