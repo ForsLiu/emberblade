@@ -266,18 +266,17 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'
     const before2 = await kept(page), forgot = await page.evaluate(() => window.__game.save.forgot.length);
     await digDown(page, mobile);
     await clearFloor(page);
-    if ((await dig(page)).bag.n > 0) {
-      await page.keyboard.press('Escape');
-      await expect(page.locator('#ovPause [data-act="restart"]')).toHaveText('回落星镇');
-      await press(page, '#ovPause [data-act="restart"]', mobile);
-      await expect(page.locator('#ovWellQuit')).toHaveClass(/show/);
-      await expect(page.locator('#wqText')).toHaveText('袋子会留在井里。真走？');
-      await expect(page.locator('#ovWellQuit button')).toHaveText(['走', '留下']);
-      await press(page, '#wqStay', mobile);
-      await expect(page.locator('#ovPause')).toHaveClass(/show/);
-      await page.keyboard.press('Escape');
-      await expect.poll(() => page.evaluate(() => window.__game.game.mode)).toBe('play');
-    }
+    expect((await dig(page)).bag.n).toBeGreaterThan(0); // the seed fills the bag on floor 1: the confirm and the item-by-item check below must have something to lose
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#ovPause [data-act="restart"]')).toHaveText('回落星镇');
+    await press(page, '#ovPause [data-act="restart"]', mobile);
+    await expect(page.locator('#ovWellQuit')).toHaveClass(/show/);
+    await expect(page.locator('#wqText')).toHaveText('袋子会留在井里。真走？');
+    await expect(page.locator('#ovWellQuit button')).toHaveText(['走', '留下']);
+    await press(page, '#wqStay', mobile);
+    await expect(page.locator('#ovPause')).toHaveClass(/show/);
+    await page.keyboard.press('Escape');
+    await expect.poll(() => page.evaluate(() => window.__game.game.mode)).toBe('play');
     await page.evaluate(() => { window.__game.game.god = false; window.__game.fog(3); });
     await shootAt(page, 1.75, `${SHOTS}/${tag}_155_engulf.png`);
     await shootAt(page, 0.9, `${SHOTS}/${tag}_155_mouth.png`);
@@ -295,6 +294,7 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'
       // 5. one more, a fall on floor 1 with something in the bag: the 陨落 panel says the bag stays in the well
       await digDown(page, mobile);
       await clearFloor(page);
+      expect((await dig(page)).bag.n).toBeGreaterThan(0);
       await page.evaluate(() => { const E = window.__game; E.game.god = false; E.hitTarget({ team: 1, atk: 999999, hit: 999999 }, E.hero, { mult: 1, knock: 100, lift: 200, stun: 1 }, E.hero.x - 10); });
       await expect(page.locator('#ovOver')).toHaveClass(/show/, { timeout: 6_000 });
       await expect(page.locator('#oTitle')).toHaveText('你陨落了。');
