@@ -83,6 +83,15 @@ export const WellData = z.object({
     shatter: Boon.extend({ time: num.positive(), rate: num.positive() }),
     dashChain: Boon.extend({ within: num.positive(), times: int.min(1), mult: num.positive(), armor: span, inv: span }),
     beads: Boon.extend({ every: int.min(1), r: num.positive(), mult: num.positive(), lift: num.min(0), stun: num.min(0) }),
+    // BACKLOG 154: the branches' two each (放血's `to` a share of max HP, `per` "deal more" per 1 % cut; 血债's `mul` of what
+    // the line moved, `r` round the enemy; 回阵's `delay`; 阵眼's hit; 剑鸣's `mult` of 剑气斩, `dual` each of 双刀's two, `gap`
+    // s at least between two; 蓄锋's `over` s held past full, a light each `every` s, `mult` of the cut, `range` / `speed` / `depth`, `gap` s between lights)
+    bleedOut: Boon.extend({ to: num.min(0).max(1), per: num.min(0) }),
+    bloodDebt: Boon.extend({ mul: num.positive(), r: num.positive() }),
+    circleBack: Boon.extend({ delay: num.positive() }),
+    circleEye: Boon.extend({ mult: num.positive(), lift: num.min(0), stun: num.min(0) }),
+    swordCall: Boon.extend({ mult: num.positive(), dual: num.positive(), gap: num.min(0) }),
+    edgeHold: Boon.extend({ over: num.positive(), every: num.positive(), mult: num.positive(), range: num.positive(), speed: num.positive(), depth: num.positive(), gap: num.min(0), knock: num.min(0), stun: num.min(0) }),
   }).catchall(Boon),
 }).strict();
 export type WellData = z.infer<typeof WellData>;
