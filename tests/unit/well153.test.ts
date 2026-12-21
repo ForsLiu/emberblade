@@ -83,7 +83,7 @@ describe('回锋 (riposte)', () => {
   }
   it(`a 完美格挡 sends a light ${RP.range} px (× 技能范围) ahead: every enemy on the way once, none behind or past it`, () => {
     fresh(); const far = RP.range * extraBig();
-    const a = mon(far * 0.3), b = mon(far - 6), c = mon(far + 40), back = mon(-40), deep = mon(far * 0.3, RP.depth * extraBig() + 8);
+    const a = mon(far * 0.3), b = mon(far - 6), c = mon(far + 70), back = mon(-40), deep = mon(far * 0.3, RP.depth * extraBig() + 8);
     blockAt(0.05);
     expect(runStats().guard.perfect).toBe(1); expect(tally('riposte').n).toBe(1); expect(boonMv.blades).toHaveLength(1);
     run(far / RP.speed + 0.3);

@@ -23,7 +23,7 @@ export function resetBoonMoves(keep = false): void { Object.assign(boonMv, { bla
 /** 回锋: a 完美格挡 (logic/guard.ts guardPerfect; a block held past the window never) sends a long light ahead. */
 export function boonPerfect(h: Hero): void {
   if (!boonOn('riposte')) return;
-  boonMv.blades.push({ x: h.x + h.face * 10, y: h.y, face: h.face, went: 0, hit: new Set() }); boonTally('riposte');
+  boonMv.blades.push({ x: h.x + h.face * 20, y: h.y, face: h.face, went: 0, hit: new Set() }); boonTally('riposte');
 }
 /** 碎星: an interrupt landed (logic/combat.ts interrupt): the cooldowns run fast for `time` s (a new one starts it again). */
 export function boonBreak(): void { if (boonOn('shatter')) { boonMv.shatter = B('shatter').time; boonTally('shatter'); } }
