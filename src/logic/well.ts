@@ -58,6 +58,9 @@ export const wellRows = (s: Save = liveSave): { mode: WellMode; name: string; su
 
 // ---- a run ----
 
+/** Tests (`__game.wellShort`): runs started from the panel's real 下井 buttons are `short` (each floor its third room only). */
+export const wellTest = { short: false };
+
 /** The well's last floor for this way down (巡井 `rogue.floors`; 捞星 and 探底 have none). */
 export const lastFloor = (r: WellRun): boolean => r.mode === 'rogue' && r.d >= W.D.well.rogue.floors;
 /** The room being played. */

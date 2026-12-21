@@ -46,7 +46,8 @@ export function drawWellLines(cam: number): void {
   const r = game.well; if (!r || !lastRoom() || game.mode !== 'play') return;
   const G = W.D.well.gear, hero = W.hero, size = Math.max(7, 9 / view.css), y = view.top + ROOM.top - 58;
   if (r.lit && hero && Math.abs(hero.x - G.lampX) < 140) T(lampLine(r), Math.round(G.lampX - cam) - view.x0, y, size, '#ffc46b', 'center', 700);
-  if (r.cage && r.sink <= 0) T(downLine(r), Math.round(G.shaftX - cam) - view.x0 - 20, y + 12, size, '#efe6d8', 'right', 700);
+  // the 井口 off to the right still has its line on screen, at the right edge (the way to go)
+  if (r.cage && r.sink <= 0) T(downLine(r), Math.min(Math.round(G.shaftX - cam) - view.x0 - 20, view.w - 8), y + 12, size, '#efe6d8', 'right', 700);
 }
 
 /** The dark of the cage sinking, over the world (before the crop). */

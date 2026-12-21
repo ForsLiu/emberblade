@@ -1,7 +1,7 @@
 // window.__game: debug and test hook (read state, jump around, add gold, auto-fight, seeds, run stats).
 import { diffOpenAll } from './logic/difficulty';
 import { setPity, type PitySave } from './logic/pity';
-import { wellNow } from './logic/well';
+import { wellNow, wellTest } from './logic/well';
 import { WELL_MODES, type WellMode } from './logic/wellGen';
 import { startWellRun } from './ui/overlays';
 import { epicShowNow, holdEpic, pillarsNow, slowmoNow } from './logic/dropShow';
@@ -217,6 +217,8 @@ export function installDebugApi(win: { __game?: unknown }): void {
       const m = o.mode ?? 'rogue'; if (!WELL_MODES.includes(m)) throw new Error('well: mode rogue, dig or abyss');
       startWellRun(m, o.seed, o.start ?? 1, !!o.short);
     },
+    /** Tests: the panel's real 下井 buttons start `short` runs (each floor only its third room) while on. */
+    wellShort(on = true): void { wellTest.short = on; },
     /** Tests: 捞星's 夜雾 seconds left (BACKLOG 155 gives it a meaning; until then it does nothing). */
     fog(_s: number): void {},
     /** Tests: takes 残光 `id` at once (BACKLOG 152 gives it a meaning; until then it does nothing). */

@@ -12,7 +12,7 @@ import { $ } from './dom';
 import { ui } from './uiState';
 import { showOv, startGame, startWellRun } from './overlays';
 import { showWell, wellButton } from './well';
-import { wellShown } from '../logic/well';
+import { wellShown, wellTest } from '../logic/well';
 import { showBook, showForge, showShop, statVars } from './town';
 import { closePanel, openPanelHere } from './panels';
 import { unlocked } from '../logic/rooms';
@@ -181,7 +181,7 @@ export function sceneAct(a: string): boolean {
     case 'train': toTrain(); return true;
     case 'trainGate': toTrain('gate'); return true;
     case 'lake': toLake(); return true;
-    case 'well': if (wellShown()) { menu('ovTown', 'town'); showWell((m) => startWellRun(m)); } return true;
+    case 'well': if (wellShown()) { menu('ovTown', 'town'); showWell((m) => startWellRun(m, undefined, 1, wellTest.short)); } return true;
     case 'change': showChange(); return true; // BACKLOG 79
     default: return rosterAct(a);
   }
