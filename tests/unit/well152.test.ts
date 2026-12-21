@@ -223,7 +223,7 @@ describe('追光 (chaseLight)', () => {
     inp.held.atk = true;
     for (let i = 0; i < 200 && h.mkey !== 'atk3'; i++) { still(); tick(STEP); }
     const cast = h.cast; inp.held.atk = false;
-    for (let i = 0; i < 200 && h.mkey === 'atk3' && h.cast === cast; i++) { const hp = m.hp; still(); tick(STEP); if (m.hp < hp) landed++; }
+    for (let i = 0; i < 200 && h.mkey === 'atk3' && h.cast === cast; i++) { const hp = m.hp, lit = tally('chaseLight').dmg; still(); tick(STEP); if (hp - m.hp > tally('chaseLight').dmg - lit) landed++; } // the 重劈's own hits, not the light's
     expect(landed).toBeGreaterThan(1); // more than one of its hits struck
     expect(tally('chaseLight').n).toBe(1);
     settle(); h.x = m.x - 50; h.face = 1; chain(); expect(tally('chaseLight').n).toBe(2); // back in front of it (the chain walks on)
