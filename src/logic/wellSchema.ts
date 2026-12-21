@@ -24,7 +24,9 @@ export const WellData = z.object({
    */
   gear: z.object({ lampX: num.min(0), lampY: num.min(0), lampR: num.positive(), shaftX: num.min(0), shaftW: num.positive(), sink: num.positive().max(0.6), near: num.min(0),
     /** BACKLOG 152: the 残光 shards' middle x, gap, height; how near the hero is for a card; how long the untaken sink. */
-    boonX: num.min(0), boonGap: num.positive(), boonZ: num.min(0), boonNear: num.positive(), boonSink: num.positive() }).strict(),
+    boonX: num.min(0), boonGap: num.positive(), boonZ: num.min(0), boonNear: num.positive(), boonSink: num.positive(),
+    /** BACKLOG 156 (docs/ART.md 物件·旧矿灯): 探底's chest beside the 井灯 (its x and y on the floor, body width and height for hits). */
+    chestX: num.min(0), chestY: num.min(0), chestW: num.positive(), chestH: num.positive() }).strict(),
   mix: z.object({ from: pos, per: prob, max: prob }).strict(),
   /**
    * The well's look (BACKLOG 150, docs/ART.md 场景·百星井): the floors that still see the sky (≤ `sky`), the star-dust stage

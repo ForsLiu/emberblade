@@ -1,6 +1,6 @@
 {
   "rooms": 3, "waves": 2, "bleed": 4, "pity": 4,
-  "gear": { "lampX": 300, "lampY": 222, "lampR": 30, "shaftX": 940, "shaftW": 48, "sink": 0.5, "near": 140, "boonX": 620, "boonGap": 60, "boonZ": 22, "boonNear": 40, "boonSink": 0.6 },
+  "gear": { "lampX": 300, "lampY": 222, "lampR": 30, "shaftX": 940, "shaftW": 48, "sink": 0.5, "near": 140, "boonX": 620, "boonGap": 60, "boonZ": 22, "boonNear": 40, "boonSink": 0.6, "chestX": 232, "chestY": 214, "chestW": 26, "chestH": 20 },
   "look": {
     "sky": 2, "dust": [[1, 0], [5, 1], [10, 2]], "wall": 16, "fog": { "from": 4, "px": 6, "per": 1, "max": 12 }, "floor": 8, "mid": 64,
     "shapes": { "hawk": "trees", "buck": "timber", "harold": "bones", "foreman": "gears", "baul": "pillars", "reynard": "gate", "cyrus": "spire", "victor": "arches", "selene": "crystal", "augustine": "frames" }

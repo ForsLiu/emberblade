@@ -144,13 +144,16 @@ describe('the floor end in play', () => {
     startWell('abyss', 3, 1, true); steps(90);
     const L1 = game.well!.floor.level, m1 = W.ents.find((e) => e.kind !== 'prop' && !e.dead)!;
     expect(m1.lv).toBe(L1.lv); expect(game.diff).toBe(L1.diff);
-    expect(save.well.best).toBe(1);
+    // BACKLOG 156 (SPEC M5.5 8.): only a floor whose last room is cleared counts (148 counted it on entering)
+    expect(save.well.best).toBe(0);
+    floorCleared(game.well!); expect(save.well.best).toBe(1);
     startWell('abyss', 3, 7, true); steps(90);
     const L7 = game.well!.floor.level, m7 = W.ents.find((e) => e.kind !== 'prop' && !e.dead)!;
     expect(m7.lv).toBe(L7.lv); expect(L7.lv).toBeGreaterThan(L1.lv); expect(game.diff).toBe('king');
-    expect(save.well.best).toBe(7);
+    expect(save.well.best).toBe(1);
     expect(save.well.runs).toBe(2);
+    floorCleared(game.well!); expect(save.well.best).toBe(7);
     floorCleared(game.well!); // a floor ending twice changes nothing
-    expect(game.well!.lit).toBe(true);
+    expect(game.well!.lit).toBe(true); expect(save.well.best).toBe(7);
   });
 });

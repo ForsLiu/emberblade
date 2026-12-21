@@ -309,3 +309,90 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'
     await ctx.close();
   });
 }
+
+// 5. 探底 (BACKLOG 156, its own test per screen, from tests/fixtures/ch2end.json): the real 下井 button → floors 1–3
+//    cleared (real arrow keys into the 井口), the HUD's 最深 → the lamp home: 下到了第 3 层。 → the panel's 最深：第 3 层; with
+//    a record of 12 the panel has 从第 11 层下 → floor 5 (`__game.well({ start: 5 })`): the 旧矿灯's chest, real attacks
+//    knock it three times, it opens: one piece 稀有 or better and 2 星晶. Shots of the HUD, the panel, the start buttons,
+//    the chest shut and open.
+type Abyss = { d: number; lit: boolean; cage: boolean; best: number; chest: { x: number; y: number; hits: number; state: string; got: number | null } | null };
+const abyss = (page: Page) => page.evaluate(() => window.__game.state().well as Abyss);
+const CHEST = JSON.parse(fs.readFileSync('data/well.json', 'utf8')).abyss.chest as { mats: { grade: number; n: number } };
+for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'], ['l', VIEWPORTS.landscape, true, 'rune'], ['p', VIEWPORTS.portrait, true, 'saint']] as const) {
+  test(`${tag}: M5.5 探底 from the 第二章结尾 save — three floors and home, 最深, the 旧矿灯 on floor 5 (${branch})`, async ({ browser }) => {
+    test.setTimeout(1_200_000);
+    const { ctx, page } = mobile ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
+    const errors = collectErrors(page, `${tag} `);
+    await fromFixture(page, branch, mobile, CH2);
+    await page.evaluate(() => window.__game.seed(5));
+
+    // 1. 探底 by the real 下井 button: no record yet, no start buttons
+    await press(page, '#bWell', mobile);
+    await expect(page.locator('.wlRow[data-mode="abyss"] .wlBest')).toHaveCount(0);
+    await expect(page.locator('.wlRow[data-mode="abyss"] .wlStarts')).toHaveCount(0);
+    await page.evaluate(() => window.__game.wellShort(true));
+    await press(page, '.wlRow[data-mode="abyss"] button[data-well]', mobile);
+    await expect.poll(() => page.evaluate(() => window.__game.game.mode)).toBe('play');
+    expect(await abyss(page)).toMatchObject({ d: 1, best: 0 });
+
+    // 2. floors 1–3: each cleared counts (the record), real arrow keys into the 井口
+    for (let d = 1; d <= 3; d++) {
+      await clearFloor(page);
+      expect(await abyss(page)).toMatchObject({ d, lit: true, cage: true, best: d });
+      if (d < 3) {
+        await page.keyboard.down('ArrowRight');
+        await expect.poll(async () => (await abyss(page)).d, { timeout: 30_000, intervals: [100] }).toBe(d + 1);
+        await page.keyboard.up('ArrowRight');
+      }
+    }
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: `${SHOTS}/${tag}_156_hud.png` });
+
+    // 3. home by the lamp: 下到了第 3 层。; the panel's 最深：第 3 层
+    await walkTo(page, GEAR.lampX, GEAR.lampY, 10);
+    await expect(page.locator('#ovResult')).toHaveClass(/show/, { timeout: 10_000 });
+    await expect(page.locator('#rLine')).toHaveText(/^.+下了百星井（探底），.+后归来。$/);
+    await expect(page.locator('#rRecap')).toContainText('下到了第 3 层。');
+    await press(page, '#rNext', mobile);
+    await expect(page.locator('#ovTown')).toHaveClass(/show/);
+    expect((await st(page)).wellSave.best).toBe(3);
+    await press(page, '#bWell', mobile);
+    await expect(page.locator('.wlRow[data-mode="abyss"] .wlBest')).toHaveText('最深：第 3 层');
+    await page.screenshot({ path: `${SHOTS}/${tag}_156_panel.png` });
+    await press(page, '#ovWell [data-act="town"]', mobile);
+    // a record of 12 (set for the test): 从第 11 层下 under the row, a 44 px tall button
+    await page.evaluate(() => { window.__game.save.well.best = 12; });
+    await press(page, '#bWell', mobile);
+    await expect(page.locator('.wlRow[data-mode="abyss"] .wlStarts button')).toHaveText(['从第 11 层下']);
+    const sb = await page.locator('.wlRow[data-mode="abyss"] .wlStarts button').boundingBox();
+    expect(sb!.height).toBeGreaterThanOrEqual(44);
+    await page.screenshot({ path: `${SHOTS}/${tag}_156_starts.png` });
+    await press(page, '#ovWell [data-act="town"]', mobile);
+    await page.evaluate(() => { window.__game.save.well.best = 3; });
+
+    // 4. floor 5's 旧矿灯: cleared, real attacks knock the chest three times; one piece 稀有 or better, 2 星晶
+    await page.evaluate(() => window.__game.well({ mode: 'abyss', seed: 5, start: 5, short: true }));
+    await expect.poll(() => page.evaluate(() => window.__game.game.mode)).toBe('play');
+    await clearFloor(page);
+    const chest = (await abyss(page)).chest!;
+    expect(chest).toMatchObject({ hits: 0, state: 'idle' });
+    const mats = await page.evaluate(() => [...window.__game.save.mats]);
+    await walkTo(page, chest.x + 24, chest.y, 4);
+    await page.evaluate(() => { window.__game.hero.face = -1; });
+    await page.waitForTimeout(200);
+    await page.screenshot({ path: `${SHOTS}/${tag}_156_chest.png` });
+    for (let i = 0; i < 10 && (await abyss(page)).chest!.state === 'idle'; i++) {
+      if (mobile) await page.tap('.b[data-a="atk"]'); else { await page.keyboard.down('KeyX'); await page.waitForTimeout(40); await page.keyboard.up('KeyX'); }
+      await page.waitForTimeout(450);
+    }
+    expect((await abyss(page)).chest).toMatchObject({ hits: 3, state: 'open' });
+    const got = (await abyss(page)).chest!.got!;
+    expect(await page.evaluate((id) => window.__game.D.equipment[id].tier, got)).toBeGreaterThanOrEqual(2);
+    expect(await page.evaluate(() => window.__game.save.mats[3])).toBe(mats[CHEST.mats.grade] + CHEST.mats.n);
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: `${SHOTS}/${tag}_156_open.png` });
+
+    expect(errors).toEqual([]);
+    await ctx.close();
+  });
+}

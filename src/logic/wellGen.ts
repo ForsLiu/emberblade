@@ -67,7 +67,7 @@ function hash(...n: number[]): number {
   return h >>> 0;
 }
 /** What a stream is for: building the floor, its drops, the order of the run's bosses, the 残光 offered (BACKLOG 152). */
-export const STREAM = { build: 1, drops: 2, bosses: 3, boons: 4 } as const;
+export const STREAM = { build: 1, drops: 2, bosses: 3, boons: 4, chest: 5 } as const;
 /** A floor's own random stream (SPEC M5.5 3. 种子): untouched by crits, AI and anything else the fight draws. */
 export const wellRng = (seed: number, mode: WellMode, d: number, what: keyof typeof STREAM): (() => number) =>
   makeRng(hash(seed, WELL_MODES.indexOf(mode) + 1, d, STREAM[what]));
@@ -201,6 +201,16 @@ export function wellDrops(L: WellLevel, who: 'mob' | 'elite' | 'boss', r: () => 
   const n = rule.count ?? (r() < (rule.chance ?? 0) ? 1 : 0), out: number[] = [];
   for (let i = 0; i < n; i++) { const id = wellPick(D.equipment, L.tiers, epic && i === 0 ? EPIC_GRADES : rule.grades, r, branch, { up: L.tierUp, own }); if (id >= 0) out.push(id); }
   return out;
+}
+/**
+ * What a 探底 旧矿灯's chest gives (BACKLOG 156, SPEC M5.5 8.): one piece from floor `L`'s boss row, rolled only over the
+ * grades not below `min` (none of those weighted: `min` itself), from the chest's own stream `r`.
+ */
+export function wellChest(L: WellLevel, min: number, r: () => number, D: GameData, branch: string | null, own?: PickOpt['own']): number {
+  const rule = (D.drops.equip as Record<string, GameData['drops']['equip']['normal']>)[L.drops].boss;
+  let grades = rule.grades.map((w, g) => (g < min ? 0 : w));
+  if (!grades.some((w) => w > 0)) grades = rule.grades.map((_, g) => (g === min ? 1 : 0));
+  return wellPick(D.equipment, L.tiers, grades, r, branch, { up: L.tierUp, own });
 }
 /** The weights that give only a 史诗. */
 const EPIC_GRADES = [0, 0, 0, 0, 1];

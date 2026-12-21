@@ -146,6 +146,8 @@ export const TextSchema = z.object({
     /** BACKLOG 149 (docs/STORY.md 结算（百星井）): the first sentence, 巡井 all five floors / the floor it ended on, 探底 the floor reached / the new record. */
     enter: s, rogueAll: s, rogueTo: s, abyssTo: s, abyssBest: s,
     /** BACKLOG 152 (docs/STORY.md 残光): 吸了{个数}团残光。, the card's last line, the pause menu's column title, each boon's effect lines (`{秒}` and the like filled from well.json). */
+    /** BACKLOG 156 (docs/STORY.md 井里的 HUD 和提示, 百星井（落星镇）): 探底's HUD 最深 {层数}, the panel's 从第 {层数} 层下 buttons, the 旧矿灯's chest line. */
+    hudBest: s, start: s, chest: s,
     boons: s, boonTake: s, boonTitle: s, boonFx: z.record(z.string(), z.array(s).min(1).max(2)),
     /**
      * BACKLOG 155 (docs/STORY.md 井里的 HUD 和提示, 结算（百星井）, 陨落和被夜雾吞没): 捞星's HUD line, the result's two lines,

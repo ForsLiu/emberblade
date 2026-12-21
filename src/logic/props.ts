@@ -6,6 +6,7 @@
 import { propRoom } from './rooms';
 import { onaHit } from './lake';
 import { shardHit, shardStep } from './boons';
+import { chestHit } from './abyss';
 import { game, W, save, sfx, writeSave } from './state';
 import { fxRnd, rnd } from './util';
 import { LAMP_ORANGE } from './consts';
@@ -72,7 +73,8 @@ export const greyStatues = (): Mon[] => propsInRoom().filter((e) => e.prop!.kind
  */
 export function propHit(e: Mon, cast: number): boolean {
   const p = e.prop, h = W.hero;
-  if (p?.kind === 'boon') { shardHit(e); return false; } // 残光 (BACKLOG 152): a hit takes it in
+  if (p?.kind === 'boon') { shardHit(e); return false; }
+  if (p?.kind === 'chest') return chestHit(e, cast); // 探底's 旧矿灯 (BACKLOG 156): three knocks open it // 残光 (BACKLOG 152): a hit takes it in
   if (p?.kind === 'ona') { onaHit(e, cast); return false; } // 镜湖 (BACKLOG 113): she is invincible; a hit is a light taken in
   if (!p || !propRules.count || e.state !== 'idle' || (p.kind !== 'statue' && p.kind !== 'lock' && p.kind !== 'pole') || p.casts.includes(cast)) return false;
   if (p.kind === 'lock' && !game.doorOpen) return false; // the gate's banner pole (BACKLOG 37) counts at once: there is no fight
@@ -164,6 +166,7 @@ export function dropPlan(make: (x: number, y: number) => Mon, x: number, y: numb
 /** One step of a prop: the lit person stands, speaks and walks out to the left; the seat counts the hero standing in it; the blueprint speaks once the hero is near. */
 export function updateProp(e: Mon, dt: number): void {
   const p = e.prop!, P = W.D.props, h = W.hero;
+  if (p.kind === 'chest') { p.t += dt; return; } // 旧矿灯 (BACKLOG 156): `t` since the last knock (the shake)
   if (p.kind === 'boon') { shardStep(e, dt); return; } // 残光 (BACKLOG 152): bobbing, taken in, sinking
   if (p.kind === 'ona') { p.t += dt; return; } // 奥娜 (BACKLOG 113): logic/lake.ts moves her; `t` since the last blow on her cane
   if (p.kind === 'folk' || p.kind === 'pole' || p.kind === 'letter' || p.kind === 'master') return; // the gate's cast moves in logic/gate.ts, the 训练场's masters in logic/train.ts

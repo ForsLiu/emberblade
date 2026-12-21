@@ -57,6 +57,7 @@ import { resetGearHud } from './gearHud';
 import { floorBanner, floorCleared, lastRoomStep, newWell, toFloor, wellRoom } from './well';
 import { wellEnded } from './wellEnd';
 import { clearBoonTally, offerBoons } from './boons';
+import { placeChest } from './abyss';
 import { boonTick, resetBoonFx } from './boonHits';
 import { boonMoveTick, resetBoonMoves } from './boonMoves';
 import { engulfTime, fogStep } from './dig';
@@ -101,7 +102,7 @@ function roomClear(): void {
   // 百星井's last room (BACKLOG 148): no door; the 井灯 lights and the 井口's cage comes down instead (logic/well.ts)
   const wellEnd = !!game.well && lastRoom();
   game.cleared = true; game.doorOpen = !wellEnd; banner(TXT.bannerClear); sfx('clear');
-  if (wellEnd) { floorCleared(game.well!); offerBoons(game.well!, (x, y) => makeMon('prop', x, y)); } // 巡井 floors 1–4: three 残光 (BACKLOG 152)
+  if (wellEnd) { floorCleared(game.well!); offerBoons(game.well!, (x, y) => makeMon('prop', x, y)); placeChest(game.well!, (x, y) => makeMon('prop', x, y)); } // 探底 every 5th floor: the 旧矿灯 (BACKLOG 156) // 巡井 floors 1–4: three 残光 (BACKLOG 152)
   trialPost((x, y) => makeMon('dummy', x, y)); // a skill learned and not cast yet: a training post by the door (BACKLOG 85)
   if (lastRoom()) writeSave();
 }
