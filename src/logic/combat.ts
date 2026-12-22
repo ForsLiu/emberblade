@@ -176,7 +176,7 @@ export function breakable(e: Mon): boolean { return postBreakable(e) || (!e.ghos
 
 /** Interrupts a boss or elite wind-up (a `frees` move lets a captive go): short hit-stun, cooldown before the next interrupt, a white-gold burst and "打断！". */
 function interrupt(t: Mon): void {
-  const boss = t.kind === 'boss', tag = boss ? moveTag(t) : ''; if (tag) recordBossInterrupt(tag); recordBreak(); boonBreak(); // 碎星 (BACKLOG 153)
+  const boss = t.kind === 'boss', tag = boss ? moveTag(t) : ''; if (tag) recordBossInterrupt(tag); recordBreak(); if (!game.dojo && !game.train) save.flags.breaks++; boonBreak(); // 碎星 (BACKLOG 153)
   flawBreak(t); if (t.dead) return; // 破绽 (BACKLOG 134): the 重创 and the ring, while it is still in its wind-up
   // a move marked `frees` (大工头's 冲压, BACKLOG 33): interrupting it lets the next captive go
   if (boss && bossOf(t).attacks[t.mv]?.frees) freeNext(bossOf(t).captives ?? []);

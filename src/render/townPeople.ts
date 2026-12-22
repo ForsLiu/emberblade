@@ -143,3 +143,12 @@ export function drawPortrait(ctx: CanvasRenderingContext2D, id: string): void {
   ctx.clearRect(0, 0, PIC_W, PIC_H);
   drawTo(ctx, () => { if (!drawFolk(id, PIC_W / 2, PIC_H - 2, -1)) drawLitPerson(id, PIC_W / 2, PIC_H - 2, -1); });
 }
+
+/** Where the foot goes under a small likeness, half of the person's height; 托比 is a boy (26). */
+const MINI_FOOT = 21, MINI_SMALL: Record<string, number> = { toby: 14 };
+/** Person `id`'s head and shoulders, half size, in a `size` px box at x, y (logical px of the screen canvas, `k` canvas px each), facing `face`. */
+export function drawTownMini(ctx: CanvasRenderingContext2D, id: string, x: number, y: number, size: number, k: number, face: 1 | -1): void {
+  ctx.save(); ctx.beginPath(); ctx.rect(x * k, y * k, size * k, size * k); ctx.clip();
+  ctx.translate((x + size / 2) * k, (y + (MINI_SMALL[id] ?? MINI_FOOT)) * k); ctx.scale(k / 2, k / 2);
+  drawTo(ctx, () => { if (!drawFolk(id, 0, 0, face)) drawLitPerson(id, 0, 0, face); }); ctx.restore();
+}

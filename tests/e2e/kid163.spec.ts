@@ -39,7 +39,7 @@ for (const [tag, vp, mobile, branch, skills] of [
     await page.evaluate((s) => {
       localStorage.clear();
       localStorage.setItem('ember-trial-roster', JSON.stringify({ slots: [s, null, null, null, null, null], at: [1, 0, 0, 0, 0, 0], last: 0, mute: true }));
-    }, { ...FIXTURE, branch });
+    }, { ...FIXTURE, branch, flags: { ...FIXTURE.flags, seen: ['master.' + branch] } });
     await openGame(page);
     await press(page, '#tCont', mobile);
     // awake before 奥娜 had the line: 皮普 passes it on during this stay

@@ -462,7 +462,7 @@ for (const { tag, vp, tap, seed, name, sit, letter, branch } of RUNS) {
     await page.screenshot({ path: `${SHOTS}/${tag}_full_gate.png` });
     for (let i = 0; i < 2; i++) {
       await expect(page.locator('#ovStory')).toHaveClass(/show/, { timeout: 40_000 });
-      if (i === 0) await expect(page.locator('#sLine')).toHaveText('那一夜，落星镇亮起了8盏灯。');
+      if (i === 0) await expect(page.locator('#sLine')).toHaveText('那一夜，落星镇亮起了八盏灯。');
       if (i === 1) await expect(page.locator('#sLine')).toHaveText('第一章《落星边境》· 完');
       await press('#ovStory');
     }

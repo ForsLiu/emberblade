@@ -113,6 +113,7 @@
     "skillpage.spec.ts",
     "status.spec.ts",
     "story.spec.ts",
+    "talk168.spec.ts",
     "swapBuffer.spec.ts",
     "view143.spec.ts",
     "tide166.spec.ts",

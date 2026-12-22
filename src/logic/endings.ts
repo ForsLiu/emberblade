@@ -5,7 +5,7 @@ import { z } from 'zod';
 import endings from '../../data/endings.json';
 import { save, type Save } from './state';
 import { heroName, PEOPLE } from './story';
-import { fill } from './text';
+import { fill, lampCount } from './text';
 
 const num = z.number().positive(), SPOTS = ['hand', 'hollow', 'star'] as const;
 /** What a sentence of the endings can ask of the save: who was lit, all twelve or not, the cage smashed, the 大主教's three questions heard out, 雷纳德 left alone in his three seconds, the branch, any fall. */
@@ -53,7 +53,7 @@ const holds: Record<If, (s: Save) => boolean> = {
 };
 /** The pages of ending `end` for save `s`: its own, then 世界记得的事; a sentence whose condition fails is left out, a page with none left too. */
 export function endingPages(end: 'star' | 'cut' | 'moon', s: Save = save): string[][] {
-  const v = { 人数: litOf(s).length, 次数: s.forgotLog.length, 名字: heroName() };
+  const v = { 人数: lampCount(litOf(s).length), 次数: s.forgotLog.length, 名字: heroName() };
   return [...ENDINGS[end].pages, ...ENDINGS.world]
     .map((p) => p.filter((l) => typeof l === 'string' || holds[l.if](s)).map((l) => fill(typeof l === 'string' ? l : l.say, v)))
     .filter((p) => p.length > 0);

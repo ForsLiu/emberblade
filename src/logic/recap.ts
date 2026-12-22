@@ -1,7 +1,7 @@
 // 结算 recap (BACKLOG 36): 皮普's 3 to 5 sentences about the trip, picked from docs/STORY.md 结算模板 in the order of
 // SPEC 8 (enter and time → who was lit → the level reached (BACKLOG 61) → boss interrupts → falls → best gear → longest combo → the ale joke), stopping at
 // five. Every number comes from the run stats.
-import { fill as fillText, TXT, tierName } from './text';
+import { fill as fillText, lampCount, TXT, tierName } from './text';
 import { W } from './state';
 import { PEOPLE } from './story';
 import { fmtTime } from './util';
@@ -40,7 +40,7 @@ export function recapLines(st: RecapStats, at: RecapPlace): string[] {
   const L = TXT.resultLines, join = (a: string[]): string => a.join(TXT.resultJoin);
   const out = [fill(at.diff ? L.enterDiff : L.enter, { 名字: at.name, 地下城名: at.dungeon, 用时: fmtTime(st.time), 难度: at.diff ?? '' })];
   if (at.shadow?.copies.length === 3) out.push(fillText(L.copies, { 技能: at.shadow.copies }));
-  if (at.shadow?.lamps) out.push(fill(L.lamps, { 人数: at.shadow.lamps }));
+  if (at.shadow?.lamps) out.push(fill(L.lamps, { 人数: lampCount(at.shadow.lamps) }));
   if (st.litWho.length) out.push(fill(L.lit, { 人名: join(st.litWho.map((w) => PEOPLE[w]?.name ?? w)) }));
   if (st.lvUps && st.lv) out.push(fill(L.lv, { 等级: st.lv.now })); // only when this trip went up a level (BACKLOG 61)
   const most = mostBroken(st.broke);

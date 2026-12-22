@@ -132,7 +132,7 @@ for (const [tag, vp, mobile, waits] of [['d', VIEWPORTS.desktop, false, [true, t
     await page.screenshot({ path: `${SHOTS}/${tag}_119_end2.png` });
     await press(page, '#ovStory', mobile);
     await expect(page.locator('#ovTown')).toHaveClass(/show/);
-    await expect.poll(() => page.evaluate(() => window.__game.state().town?.guide.key ?? null)).toBe(await page.evaluate(() => (window.__game.save.lv < 40 ? 'town.holeLv' : 'town.hole')));
+    await expect.poll(() => page.evaluate(() => window.__game.state().town?.guide.key ?? null)).toBe(await page.evaluate(() => 'master.' + window.__game.save.branch)); // BACKLOG 168: the master's word first, 天洞 the next time
     await page.screenshot({ path: `${SHOTS}/${tag}_119_town.png` });
     expect(errors).toEqual([]);
     await ctx.close();

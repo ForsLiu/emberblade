@@ -46,7 +46,7 @@ async function toGate(page: Page, lit: string[], tap: boolean): Promise<void> {
 }
 
 /** After the choice: goodbye, the paladins walk off, 第一章结尾 (n people lit), 落星镇. */
-async function ending(page: Page, tag: string, n: number, seen: string[], tap: boolean): Promise<void> {
+async function ending(page: Page, tag: string, n: string, seen: string[], tap: boolean): Promise<void> {
   await waitLine(page, 'gate.bye', seen);
   await expect.poll(async () => (await st(page)).gate?.folk.find((f: any) => f.who === 'paladin')?.state, { timeout: 5000 }).toBe('leave');
   await page.screenshot({ path: `${SHOTS}/${tag}_gate_leave.png` });
@@ -98,7 +98,7 @@ test('d: eight lit — the town speaks up, three real attacks cut the letter dow
   expect((await st(page)).flags.invitation).toBe('cut');
   await waitLine(page, 'gate.cut', seen);
   await page.screenshot({ path: `${SHOTS}/d_gate_cut.png` });
-  await ending(page, 'd', 8, seen, false);
+  await ending(page, 'd', '八', seen, false);
   expect(seen.slice(-2)).toEqual(['gate.cut', 'gate.bye']);
   expect(await page.evaluate(() => window.__game.save.flags.invitation)).toBe('cut');
   expect(errors).toEqual([]);
@@ -142,7 +142,7 @@ test('m_land: four lit — half turn away, a real jump keeps the letter', async 
   expect((await st(page)).gate.pole.state).toBe('idle');
   await waitLine(page, 'gate.kept', seen);
   await page.screenshot({ path: `${SHOTS}/m_land_gate_kept.png` });
-  await ending(page, 'm_land', 4, seen, true);
+  await ending(page, 'm_land', '四', seen, true);
   expect(seen.slice(-2)).toEqual(['gate.kept', 'gate.bye']);
   expect(await page.evaluate(() => window.__game.save.flags.invitation)).toBe('kept');
   // after the chapter end: 落星镇 (BACKLOG 167), 玛格 points to 王道关 (town.ch2: with a master and 王道关 in the data, BACKLOG 107)

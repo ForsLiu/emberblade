@@ -75,6 +75,8 @@ export const StorySchema = z.object({
   train: TrainSchema,
   lake: LakeSchema,
   guide2: Guide2Schema,
+  /** 落星镇的人记得的事 (BACKLOG 168, logic/town.ts): the order they are looked through, how many falls and interrupts it takes, and how long (s) one stays up past its reading time. */
+  talk: z.object({ order: z.array(s).min(1), falls: z.number().int().positive(), breaks: z.number().int().positive(), hold: z.number().min(0) }).strict(),
   /** docs/STORY.md 第一章结尾, one per click after the gate ({人数}: people lit). */
   chapterEnd: z.array(s).min(1),
   /** 第二章结尾 (BACKLOG 119): played one line per click after the hero picks up the 摘星杖, then the credits. */
@@ -101,6 +103,7 @@ export function storyIssues(st: unknown, pp: unknown): string[] {
   if (p.success && q.success) for (const [k, [who]] of Object.entries(q.data.lines)) if (!p.data[who]) out.push(`story.lines.${k} 的说话人 ${who} 不在 people.json 里`);
   if (p.success && q.success) for (const who of Object.keys(q.data.gate.folk)) if (!p.data[who]) out.push(`story.gate.folk.${who} 不在 people.json 里`);
   if (q.success) for (const st of q.data.guide2.steps) if (!q.data.lines[st.key]) out.push(`story.guide2 的 ${st.key} 在 lines 里没有`);
+  if (q.success) for (const k of q.data.talk.order) if (!q.data.lines[k]) out.push(`story.talk 的 ${k} 在 lines 里没有`);
   if (p.success && q.success) for (const who of [...Object.keys(q.data.guide2.away), ...q.data.guide2.steps.flatMap((st) => (st.missing ? [st.missing] : []))]) if (!p.data[who]) out.push(`story.guide2 的 ${who} 不在 people.json 里`);
   if (p.success && q.success) for (const who of Object.keys(q.data.train.masters)) if (!p.data[who]) out.push(`story.train.masters.${who} 不在 people.json 里`);
   return out;

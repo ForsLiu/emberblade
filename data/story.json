@@ -129,7 +129,19 @@
     "town.d8": ["pip", "冬至之前，你得先知道自己有多亮。去镜湖找奥娜。"],
     "town.awake": ["mag", "星阶上守着一个人。守了十二年。"],
     "town.shadow": ["pip", "奥娜托我带话：影子学你，你就让它学完。"],
-    "town.d9": ["mag", "大主教在观星台上等你。冬至就是今晚。"]
+    "town.d9": ["mag", "大主教在观星台上等你。冬至就是今晚。"],
+    "master.blood": ["pip", "乌尔夫托我带话：血别省着用，命得带回来。"],
+    "master.rune": ["pip", "莫甘托我带话：冢里的人都醒着，替你守一夜。"],
+    "master.saint": ["pip", "凯瑟琳托我带话：四把剑，一把不少带回来。"],
+    "talk.over": ["pip", "我又从头记起了。你慢慢打。"],
+    "talk.moreEnd": ["pip", "角落里那个小影子，你见过吗？"],
+    "talk.king": ["pip", "礼拜堂里那一位，我没记。你没点亮，我就不写。"],
+    "talk.kingLit": ["mag", "塔下多了个老头守夜。不会点灯，倒肯学。"],
+    "talk.falls": ["mag", "又陨落了？你脑子里还剩几件事。"],
+    "talk.breaks": ["hock", "专挑人家抬手的时候打。好习惯。"],
+    "talk.cage": ["harold", "笼子砸了好。我自己下不去手。"],
+    "talk.cageLeft": ["harold", "那只笼子还在林子里。我睡不踏实。"],
+    "talk.invite": ["toby", "请帖你给砍了？上头写了管饭没有？"]
   },
   "gate": {
     "pole": { "x": 340, "y": 216, "w": 8, "h": 90 },
@@ -185,6 +197,10 @@
       { "key": "town.ch2" }
     ],
     "away": { "mag": "cyrus" }
+  },
+  "talk": {
+    "order": ["talk.over", "talk.moreEnd", "talk.king", "talk.kingLit", "talk.falls", "talk.breaks", "talk.cage", "talk.cageLeft", "talk.invite"],
+    "falls": 10, "breaks": 30, "hold": 2
   },
   "chapterEnd": ["那一夜，落星镇亮起了{人数}盏灯。", "第一章《落星边境》· 完"],
   "chapterEnd2": ["摘星杖在你手里。头顶就是天洞。", "第二章《冬至》· 完"]

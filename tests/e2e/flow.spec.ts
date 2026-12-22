@@ -124,7 +124,7 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPO
       await expect(page.locator('#ovStory')).toHaveClass(/show/, { timeout: 40_000 });
       if (i === 0) {
         // no one lit in this run (the fights were skipped)
-        await expect(page.locator('#sLine')).toHaveText('那一夜，落星镇亮起了0盏灯。'); await page.screenshot({ path: `${SHOTS}/${tag}_ending.png` });
+        await expect(page.locator('#sLine')).toHaveText('那一夜，落星镇亮起了零盏灯。'); await page.screenshot({ path: `${SHOTS}/${tag}_ending.png` });
         // BACKLOG 27: the chapter end plays over a quiet night sky, no fight behind it
         expect(await backdrop(page)).toBe('sky'); expect(await stillCanvas(page), 'nothing moves behind the chapter end').toBe(true);
       }
