@@ -21,6 +21,7 @@
     "migrate.spec.ts",
     "numMerge.spec.ts",
     "saint137.spec.ts",
+    "sfx172.spec.ts",
     "skillbar.spec.ts",
     "town.spec.ts",
     "train.spec.ts",

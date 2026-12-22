@@ -3,7 +3,7 @@ import { clone, DEFAULT_DATA, type GameData } from './data';
 import type { DbgBox, Hero, Item, Mon, Num, Part, Proj } from './types';
 import type { Absorb } from './absorb';
 import type { Bubble } from './bubbles';
-import type { BranchId, DiffId, SkillKey, Slot } from './data';
+import type { BranchId, DiffId, SfxName, SfxOpts, SkillKey, Slot } from './data';
 import type { GateRun } from './gate';
 import type { DojoRun } from './dojo';
 import type { TrainRun } from './train';
@@ -171,11 +171,11 @@ export interface Flags {
 export const newSave = (): Save => ({ gold: 0, bag: [{ id: 0, lv: 0, fails: 0, new: false, lock: false }], worn: { ...noWorn(), weapon: 0 }, cleared: 0, best: '', mute: false, forgot: [], forgotLog: [], started: false, finished: false, beat: false, over: false, endings: [], uses: {}, name: '', cls: 'swordsman', branch: null, lv: 1, exp: 0, mats: [0, 0, 0, 0, 0], buyback: [], bar: [], fresh: [], diff: { cur: 'normal', won: {} }, pity: { normal: 0, adventure: 0, king: 0, well: 0 }, well: { runs: 0, best: 0, dig: 0, open: false }, flags: { rescued: {}, cage_broken: false, sat_down: false, invitation: null, seen: [], reynard_waited: null, augustine_heard: 0, awakened: false, shards: [], breaks: 0 } });
 export const save: Save = newSave();
 
-export type SfxName = 'lvup' | 'swing' | 'heavy' | 'hit' | 'crit' | 'hurt' | 'jump' | 'land' | 'skill' | 'boom' | 'slam' | 'coin' | 'pick' | 'equip' | 'clear' | 'fail' | 'roar' | 'brk' | 'ding' | 'star' | 'bell';
+export type { HeldName, SfxName, SfxOpts } from './data';
 
 /** Side effects outside the simulation. No-ops by default so the logic runs in Node; main.ts wires the real ones. */
 export const hooks = {
-  sfx(_name: SfxName): void {},
+  sfx(_name: SfxName, _o?: SfxOpts): void {},
   writeSave(): void {},
   /** The hero started a move (the tuning panel can follow it). */
   moveStarted(_key: string): void {},
@@ -197,7 +197,7 @@ export const hooks = {
   showPick(): void {},
 };
 
-export const sfx = (n: SfxName): void => hooks.sfx(n);
+export const sfx = (n: SfxName, o?: SfxOpts): void => hooks.sfx(n, o);
 /**
  * Saves, except in the 修炼场 (BACKLOG 41): it plays on a copy of the save that is dropped on leaving. In the 训练场
  * (BACKLOG 49) the branch being tried is never written: the save keeps the branch the hero came in with.

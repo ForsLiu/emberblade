@@ -23,6 +23,8 @@ export class TownPlayer {
   notes = 0;
   /** Layer → start time of its next cycle not scheduled yet. */
   private next = new Map<number, number>();
+  /** The start of a cycle of the `solo` layer playing now (its cycles are `every` s apart), or null. */
+  private solo: { at: number; id: number } | null = null;
   constructor(private voice: Voice, private look = 0.25) {}
 
   /** `now`: the audio clock (s), null when there is no audio yet; `on`: townSoundOn(...); `layers`: townLayers(...). */
@@ -31,14 +33,22 @@ export class TownPlayer {
     if (!this.playing) { this.voice.begin(); this.playing = true; }
     for (const id of [...this.next.keys()]) if (!layers.includes(id)) this.next.delete(id);
     const S = W.D.town.sounds;
-    for (const id of layers) {
+    this.solo = null;
+    for (const id of [...layers].sort((a, b) => Number(!!S[String(b)]?.solo) - Number(!!S[String(a)]?.solo))) { // the `solo` one first: the others go by its cycle
       const p = S[String(id)]; if (!p) continue;
       let c = this.next.get(id) ?? now + p.at;
       // after a stall (hidden tab) skip the cycles that are already over instead of playing them all at once
       if (c < now) c += Math.ceil((now - c) / p.every) * p.every;
-      while (c < now + this.look) { p.beats.forEach((b, i) => { this.voice.note(id, c + b, i); this.notes++; }); c += p.every; }
+      if (p.solo) this.solo = { at: c, id };
+      while (c < now + this.look) { p.beats.forEach((b, i) => { if (this.held(id, c + b, p.len)) return; this.voice.note(id, c + b, i); this.notes++; }); c += p.every; }
       this.next.set(id, c);
     }
+  }
+  /** A note of layer `id` from `t` for `len` s would sound over the `solo` layer: it is left out. */
+  private held(id: number, t: number, len: number): boolean {
+    const s = this.solo; if (!s || s.id === id) return false;
+    const p = W.D.town.sounds[String(s.id)], a = s.at + Math.min(...p.beats), b = s.at + Math.max(...p.beats) + p.len, k = Math.floor((t + len - a) / p.every) * p.every;
+    return t < b + k; // the last of its cycles to begin before the note is over
   }
   stop(): void { if (this.playing) { this.voice.end(); this.playing = false; } this.next.clear(); }
 }

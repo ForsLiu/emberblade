@@ -1,0 +1,70 @@
+import { test, expect } from '@playwright/test';
+import { collectErrors, enterDungeon, newMobilePage, openGame, press, VIEWPORTS } from './helpers';
+
+// BACKLOG 172 (SPEC M6 验收“声音”): the sounds as they really come out, rendered off line through the game's own mixer
+// (`__game.loud`): 落星镇's twelve layers each and together, every sound effect, the four volumes at 0 and 10; and a panel
+// button is heard, unless it makes a sound of its own.
+
+const TOWN = Array.from({ length: 12 }, (_, i) => i + 1);
+
+test('落星镇: each of the twelve layers −38 to −24 dBFS, all together at most −3; the 祷词 in the gap of the others', async ({ page }) => {
+  const errors = collectErrors(page); await openGame(page);
+  const r = await page.evaluate(async (all) => {
+    const G = window.__game, one = await Promise.all(all.map((l) => G.loud({ layers: [l] }))), sum = await G.loud({ layers: all });
+    const c: number[] = sum.at[11], end = c[1] + G.D.town.sounds['11'].len, rest = all.filter((l) => l !== 11);
+    return { one: one.map((m: any) => [m.loud, m.peak]), sum: [sum.loud, sum.peak], pray: await G.loud({ layers: all, only: [11], span: [c[0], end] }), quiet: await G.loud({ layers: all, only: rest, span: [c[0] + 0.02, end] }), off: await G.loud({ layers: all, vol: { ambient: 0 } }), full: await G.loud({ layers: all, vol: { master: 10, ambient: 10 } }) };
+  }, TOWN);
+  r.one.forEach(([loud, peak]: number[], i: number) => { console.log(`[172] layer ${i + 1}: ${loud.toFixed(1)} dBFS, peak ${peak.toFixed(1)}`); expect(loud, `layer ${i + 1}`).toBeGreaterThanOrEqual(-38); expect(loud, `layer ${i + 1}`).toBeLessThanOrEqual(-24); });
+  console.log(`[172] all twelve: ${r.sum[0].toFixed(1)} dBFS, peak ${r.sum[1].toFixed(1)}`);
+  expect(r.sum[1]).toBeLessThanOrEqual(-3); expect(r.full.peak).toBeLessThanOrEqual(-1); expect(r.off.peak).toBe(-Infinity);
+  expect(r.pray.loud).toBeGreaterThan(-38); expect(r.quiet.peak).toBeLessThan(-60);
+  expect(errors).toEqual([]);
+});
+
+test('every sound effect: heard at the default volumes, at most −1 dBFS at 10 even before the limiter, silent at 0', async ({ page }) => {
+  const errors = collectErrors(page); await openGame(page);
+  const r = await page.evaluate(async () => {
+    const G = window.__game, jobs: [string, object][] = [...Object.keys(G.D.sfx.sounds).map((n): [string, object] => [n, { sfx: n, step: 11 }]), ['skill, 你的影子', { sfx: 'skill', copy: true }], ['lit', { held: 'lit' }]];
+    return Promise.all(jobs.map(async ([n, o]) => ({ n, def: await G.loud(o), top: await G.loud({ ...o, raw: true, vol: { master: 10, sfx: 10 } }), noSfx: (await G.loud({ ...o, vol: { sfx: 0 } })).peak, noMaster: (await G.loud({ ...o, vol: { master: 0 } })).peak, others: (await G.loud({ ...o, vol: { music: 0, ambient: 0 } })).peak })));
+  });
+  for (const s of r) {
+    console.log(`[172] ${s.n}: ${s.def.loud.toFixed(1)} dBFS, peak ${s.def.peak.toFixed(1)}, at 10 ${s.top.peak.toFixed(1)}`);
+    expect(s.def.peak, s.n).toBeGreaterThan(-35); expect(s.top.peak, s.n).toBeLessThanOrEqual(-1);
+    expect(s.noSfx, s.n).toBe(-Infinity); expect(s.noMaster, s.n).toBe(-Infinity); expect(s.others, s.n).toBeCloseTo(s.def.peak, 5);
+  }
+  expect(r).toHaveLength(33); expect(errors).toEqual([]);
+});
+
+for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['p', VIEWPORTS.portrait, true]] as const) {
+  test(`${tag}: a panel button clicks, not on top of its own sound; the volumes; the long note of the three spots, cut by mute`, async ({ browser }) => {
+    const { ctx, page } = mobile ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
+    const errors = collectErrors(page, `${tag} `); await openGame(page);
+    const audio = () => page.evaluate(() => window.__game.state().audio), clicks = async (): Promise<number> => (await audio()).played.click ?? 0;
+    expect((await audio()).vol).toEqual({ master: 8, music: 6, sfx: 8, ambient: 7 });
+    await enterDungeon(page, 0, mobile);
+    // 三处亮起来: the long note is on until M is pressed (or the 声音 button), and back after
+    await page.evaluate(() => { const G = window.__game; Object.assign(G.D.growth.dodge, { min: 1, max: 1 }); G.game.dungeon = 10; G.room(2); });
+    await expect.poll(() => page.evaluate(() => { const b = window.__game.game.boss; return b && b.bid === 'shadow' && b.state !== 'spawn'; }), { timeout: 10_000 }).toBe(true);
+    expect((await audio()).held).toBeNull();
+    await page.evaluate(() => { const G = window.__game, b = G.game.boss, h = G.hero; Object.assign(b, { x: 380, y: 222, z: 0, cd: 99, hp: 1 }); b.tide.t = 99; Object.assign(h, { x: 344, y: 222, face: 1, hp: h.maxHp }); G.hitTarget(h, b, { mult: 1 }, h.x); });
+    await expect.poll(async () => (await audio()).held, { timeout: 15_000 }).toBe('lit');
+    expect(await page.evaluate(() => window.__game.state().choice.phase)).toBe('lit');
+    await page.keyboard.press('KeyM'); await expect.poll(async () => (await audio()).held).toBeNull();
+    await page.keyboard.press('KeyM'); await expect.poll(async () => (await audio()).held).toBe('lit');
+    await page.evaluate(() => { window.__game.goto('town'); }); await expect.poll(async () => (await audio()).held).toBeNull();
+    const n = await clicks(); expect(n).toBeGreaterThan(0);
+    await press(page, '#ovTown button[data-act="book"]', mobile); await expect.poll(clicks).toBe(n + 1);
+    await press(page, '#ovBook button[data-act="town"]', mobile); await expect.poll(clicks).toBe(n + 2);
+    // 穿上: the sound of the piece alone
+    const top: number = await page.evaluate(() => { const G = window.__game; return G.give(G.D.equipment.find((e: any) => e.slot === 'top' && e.lv === 1 && !e.branch).name); });
+    await press(page, '#ovTown button[data-act="equip"]', mobile); await expect.poll(clicks).toBe(n + 3);
+    await page.evaluate(() => { const G = window.__game, w = window as any; w.__eq = G.state().audio.played.equip ?? 0; });
+    await press(page, `#ovEquip [data-bag="${top}"]`, mobile); await page.evaluate(() => new Promise((r) => setTimeout(r, 50))); const clicked = await clicks(); // (a row of the bag is a button or not)
+    await press(page, '#eqWear', mobile);
+    await expect.poll(() => page.evaluate(() => (window.__game.state().audio.played.equip ?? 0) - (window as any).__eq)).toBe(1);
+    await page.evaluate(() => new Promise((r) => setTimeout(r, 50))); expect(await clicks()).toBe(clicked);
+    expect(await page.evaluate(() => window.__game.volume({ sfx: 0, master: 12 }))).toEqual({ master: 10, music: 6, sfx: 0, ambient: 7 });
+    expect((await audio()).vol).toEqual({ master: 10, music: 6, sfx: 0, ambient: 7 });
+    expect(errors).toEqual([]); await ctx.close();
+  });
+}

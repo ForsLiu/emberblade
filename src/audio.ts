@@ -1,56 +1,84 @@
-// Synthesized sound effects (WebAudio, no files loaded).
-import type { SfxName } from './logic/state';
+// Sound (WebAudio, no files loaded; BACKLOG 172): the mixer — 总音量 over 音乐, 音效 and 环境声 — and the sound effects of
+// data/sfx.json. The sums are in logic/mix.ts; the 落星镇 layers in src/townAudio.ts play into the 环境声 channel.
+import { W, type HeldName, type SfxName, type SfxOpts } from './logic/state';
+import { limit, masterGain, notesOf, volGain, withVolumes, type Note } from './logic/mix';
+import type { SfxData, Volumes } from './logic/data';
 import { fxRandom } from './logic/rng';
 
+/** One way out to the speakers (or, for measuring, into a buffer): the channels' inputs, the master above them, the noise every sweep is cut from. */
+export interface Mixer { ctx: BaseAudioContext; nb: AudioBuffer; rand: () => number; master: GainNode; music: GainNode; sfx: GainNode; ambient: GainNode; }
+/** How far past full scale the limiter's curve is drawn, and its points. */
+const OVER = 4, POINTS = 4097;
+
+/** `bent` false: straight out, no limiter (measuring how loud a sound is by itself). */
+export function makeMixer(ctx: BaseAudioContext, vol: Volumes, D: SfxData, rand: () => number = fxRandom, bent = true): Mixer {
+  const nb = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate), d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = rand() * 2 - 1;
+  const g = (to: AudioNode): GainNode => { const n = ctx.createGain(); n.connect(to); return n; };
+  let out: AudioNode = ctx.destination;
+  if (bent) {
+    const sh = ctx.createWaveShaper(), c = new Float32Array(POINTS); for (let i = 0; i < POINTS; i++) c[i] = limit((i / (POINTS - 1) * 2 - 1) * OVER, D.mix);
+    sh.curve = c; sh.connect(out); const pre = g(sh); pre.gain.value = 1 / OVER; out = pre;
+  }
+  const master = g(out), m = { ctx, nb, rand, master, music: g(master), sfx: g(master), ambient: g(master) };
+  setVolumes(m, vol, D); return m;
+}
+export function setVolumes(m: Mixer, v: Volumes, D: SfxData): void {
+  m.master.gain.value = masterGain(v.master, D.mix);
+  for (const k of ['music', 'sfx', 'ambient'] as const) m[k].gain.value = volGain(v[k], D.mix);
+}
+
+/** Plays one sweep into `out`, `t` being when its sound starts. */
+function playNote(m: Mixer, out: AudioNode, p: Note, t: number): void {
+  const c = m.ctx, t0 = t + p.at, t1 = t0 + p.dur, g = c.createGain();
+  g.gain.value = 0; g.gain.setValueAtTime(p.v0, t0); // (0 before it: the sample just ahead of `t0` would come out at full gain)
+  g.gain.exponentialRampToValueAtTime(p.v1, t1);
+  if (p.v1 > p.v0) g.gain.linearRampToValueAtTime(0, t1 + 0.015); // a swell is not cut off with a click
+  g.connect(out);
+  if (p.k === 'tone') {
+    const o = c.createOscillator(); o.type = p.wave; o.frequency.setValueAtTime(p.f0, t0); o.frequency.exponentialRampToValueAtTime(Math.max(30, p.f1), t1);
+    o.connect(g); o.start(t0); o.stop(t1 + 0.02);
+  } else {
+    const s = c.createBufferSource(), f = c.createBiquadFilter(); s.buffer = m.nb; s.loop = true; // the noise is 1 s long, begun up to half way in
+    f.type = p.filter; f.Q.value = p.q; f.frequency.setValueAtTime(p.f0, t0); f.frequency.exponentialRampToValueAtTime(Math.max(40, p.f1), t1);
+    s.connect(f); f.connect(g); s.start(t0, m.rand() * 0.5); s.stop(t1 + 0.02);
+  }
+}
+/** Plays sound `n` at `t` on the 音效 channel. */
+export function playSfx(m: Mixer, D: SfxData, n: SfxName, o: SfxOpts, t: number): void { for (const p of notesOf(D, n, o)) playNote(m, m.sfx, p, t); }
+
+/** Starts a held sound; returns what stops it. */
+export function startHeld(m: Mixer, D: SfxData, n: HeldName): () => void {
+  const H = D.held[n], c = m.ctx, g = c.createGain(), t = c.currentTime; g.gain.value = 0; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + H.in); g.connect(m.sfx);
+  const os = H.tones.map((p) => { const o = c.createOscillator(), v = c.createGain(); o.type = p.wave; o.frequency.value = p.f; v.gain.value = p.vol; o.connect(v); v.connect(g); o.start(t); return o; });
+  return () => { const e = c.currentTime, v = g.gain.value; g.gain.cancelScheduledValues(e); g.gain.setValueAtTime(v, e); g.gain.linearRampToValueAtTime(0, e + H.out); for (const o of os) o.stop(e + H.out + 0.02); };
+}
+
 export const Sfx = {
-  ctx: null as AudioContext | null, muted: false, nb: null as AudioBuffer | null, master: null as GainNode | null, last: {} as Record<string, number>,
+  ctx: null as AudioContext | null, mix: null as Mixer | null, muted: false, vol: null as Volumes | null, last: {} as Record<string, number>,
+  /** Sounds played since the page loaded, by name (tests; a panel click is silent when its button made a sound of its own). */
+  played: {} as Partial<Record<SfxName, number>>, count: 0,
+  held: null as { n: HeldName; stop: () => void } | null,
   /** Creates (or resumes) the audio context; called on the first user input. */
   init(): void {
     if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); return; }
     try {
       const C = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext; if (!C) return;
-      const c = new C(); const n = c.createBuffer(1, c.sampleRate, c.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = fxRandom() * 2 - 1;
-      this.nb = n; this.master = c.createGain(); this.master.gain.value = 0.45; this.master.connect(c.destination); this.ctx = c;
-    } catch { this.ctx = null; }
+      const c = new C(); this.mix = makeMixer(c, this.volumes(), W.D.sfx); this.ctx = c;
+    } catch { this.ctx = null; this.mix = null; }
   },
-  noise(dur: number, f0: number, f1: number, vol: number, type?: BiquadFilterType, q?: number): void {
-    const c = this.ctx!, t = c.currentTime, s = c.createBufferSource(), f = c.createBiquadFilter(), gn = c.createGain();
-    s.buffer = this.nb; f.type = type || 'bandpass'; f.Q.value = q || 1.2; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t + dur);
-    gn.gain.setValueAtTime(vol, t); gn.gain.exponentialRampToValueAtTime(0.001, t + dur); s.connect(f); f.connect(gn); gn.connect(this.master!); s.start(t, fxRandom() * 0.5); s.stop(t + dur + 0.02);
+  volumes(): Volumes { return { ...(this.vol ?? W.D.sfx.mix.vol) }; },
+  /** Sets some of the four volumes (0 to 10); returns all four. */
+  setVol(p: Partial<Volumes>): Volumes { this.vol = withVolumes(this.volumes(), p); if (this.mix) setVolumes(this.mix, this.vol, W.D.sfx); return this.volumes(); },
+  play(n: SfxName, o: SfxOpts = {}): void {
+    if (!this.ctx || !this.mix || this.muted) return;
+    const D = W.D.sfx, now = this.ctx.currentTime, k = o.copy ? n + '~' : n, l = this.last[k];
+    if (l !== undefined && now - l < (D.sounds[n].gap ?? D.gap)) return;
+    this.last[k] = now; this.count++; this.played[n] = (this.played[n] ?? 0) + 1;
+    try { playSfx(this.mix, D, n, o, now); } catch { /* audio errors never break the game */ }
   },
-  tone(f0: number, f1: number, dur: number, vol: number, type?: OscillatorType, delay?: number): void {
-    const c = this.ctx!, t = c.currentTime + (delay || 0), o = c.createOscillator(), gn = c.createGain();
-    o.type = type || 'square'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
-    gn.gain.setValueAtTime(vol, t); gn.gain.exponentialRampToValueAtTime(0.001, t + dur); o.connect(gn); gn.connect(this.master!); o.start(t); o.stop(t + dur + 0.02);
-  },
-  play(n: SfxName): void {
-    if (!this.ctx || this.muted) return; const now = this.ctx.currentTime; if (this.last[n] && now - this.last[n] < (n === 'hit' ? 0.035 : 0.05)) return; this.last[n] = now;
-    try {
-      switch (n) {
-        case 'lvup': [523, 784, 1046, 1568].forEach((f, i) => this.tone(f, f * 1.005, 0.32, 0.11, 'triangle', i * 0.06)); this.tone(2093, 2093, 0.5, 0.05, 'sine', 0.24); break;
-        case 'swing': this.noise(0.13, 2400, 700, 0.22); break;
-        case 'heavy': this.noise(0.22, 1600, 300, 0.32); break;
-        case 'brk': this.noise(0.12, 3600, 900, 0.34); this.tone(880, 1320, 0.22, 0.2, 'triangle'); this.tone(1320, 1760, 0.18, 0.12, 'triangle', 0.06); break;
-        case 'hit': this.noise(0.07, 1200, 400, 0.38, 'bandpass', 0.8); this.tone(160, 60, 0.09, 0.22); break;
-        case 'crit': this.noise(0.1, 3000, 800, 0.38); this.tone(320, 90, 0.14, 0.22, 'sawtooth'); break;
-        case 'hurt': this.tone(220, 90, 0.18, 0.25, 'sawtooth'); break;
-        case 'jump': this.tone(300, 600, 0.1, 0.1, 'triangle'); break;
-        case 'land': this.noise(0.08, 500, 120, 0.22, 'lowpass'); break;
-        case 'skill': this.tone(400, 900, 0.18, 0.13, 'triangle'); this.noise(0.2, 3000, 1200, 0.1); break;
-        case 'boom': this.noise(0.6, 1400, 60, 0.55, 'lowpass', 0.7); this.tone(90, 30, 0.4, 0.3, 'sine'); break;
-        case 'slam': this.noise(0.45, 900, 50, 0.55, 'lowpass', 0.7); this.tone(70, 30, 0.35, 0.35, 'sine'); break;
-        case 'coin': this.tone(1300, 1300, 0.05, 0.1); this.tone(1750, 1750, 0.08, 0.1, 'square', 0.05); break;
-        case 'pick': this.tone(660, 990, 0.12, 0.13, 'triangle'); break;
-        case 'equip': [523, 659, 784, 1046].forEach((f, i) => this.tone(f, f, 0.12, 0.1, 'triangle', i * 0.07)); break;
-        case 'clear': [392, 523, 659, 784, 1046].forEach((f, i) => this.tone(f, f * 1.01, 0.18, 0.12, 'square', i * 0.09)); break;
-        case 'fail': this.tone(300, 120, 0.4, 0.18, 'sawtooth'); break;
-        case 'ding': this.tone(2093, 2093, 0.35, 0.14, 'sine'); this.tone(3136, 3136, 0.22, 0.06, 'sine', 0.01); break; // 完美格挡 (SPEC M5 1a)
-        // 史诗 lands (SPEC M5 5.): a 星鸣, two high sines (~1320 and ~1980 Hz) with a 1.2 s tail and a little twinkling noise on top
-        case 'star': this.tone(1320, 1320, 1.2, 0.12, 'sine'); this.tone(1980, 1980, 1.2, 0.08, 'sine', 0.02); [0, 0.12, 0.27].forEach((d) => this.tone(3960, 3960, 0.1, 0.025, 'sine', d)); this.noise(0.5, 7000, 5000, 0.04, 'highpass'); break;
-        // 神器 lands: a lighter bell
-        case 'bell': this.tone(1568, 1568, 0.6, 0.07, 'sine'); this.tone(2352, 2352, 0.35, 0.03, 'sine', 0.01); break;
-        case 'roar': this.noise(0.7, 400, 90, 0.45, 'lowpass', 2); this.tone(110, 70, 0.6, 0.22, 'sawtooth'); break;
-      }
-    } catch { /* audio errors never break the game */ }
+  /** The held sound that should be on now (null: none); called once per frame. */
+  hold(n: HeldName | null): void {
+    const want = this.muted || !this.mix ? null : n; if ((this.held?.n ?? null) === want) return;
+    try { this.held?.stop(); this.held = want ? { n: want, stop: startHeld(this.mix!, W.D.sfx, want) } : null; } catch { this.held = null; }
   },
 };

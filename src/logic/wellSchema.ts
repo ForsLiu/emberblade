@@ -60,7 +60,7 @@ export const WellData = z.object({
   dig: z.object({
     drops: steps(z.string()), tierUp: prob,
     // BACKLOG 155: the engulfing show (fog closing in, then the hero dropped at the lamp) ≤ 2 s (docs/STORY.md 叙事铁律 4)
-    fog: z.object({ start: num.positive(), per: num.min(0), min: num.positive(), warn: num.min(0), engulf: num.positive(), reform: num.min(0), /** BACKLOG 161b: the countdown waits while the hero stands in the lit lamp's light. */ lampHold: z.boolean() }).strict()
+    fog: z.object({ start: num.positive(), per: num.min(0), min: num.positive(), warn: num.min(0), /** BACKLOG 172: a sound each of the last `tick` s. */ tick: num.min(0), engulf: num.positive(), reform: num.min(0), /** BACKLOG 161b: the countdown waits while the hero stands in the lit lamp's light. */ lampHold: z.boolean() }).strict()
       .refine((f) => f.engulf + f.reform <= 2 + 1e-9, { message: 'dig.fog: engulf + reform ≤ 2 s' }),
     lamp: num.min(0), mats: z.object({ elite: Mats, boss: Mats }).strict(),
   }).strict(),

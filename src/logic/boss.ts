@@ -46,10 +46,10 @@ function recover(e: Mon, A: BossAttack): void {
 
 /** Starts move `k`'s wind-up (its direction locked now for the moves aimed straight ahead). */
 function startMove(e: Mon, k: string): void {
-  const A = moveOf(e, k)!; go(e, 'wind'); e.mv = k; recordBossStart(moveTag(e)); hintOnStart(e); if (A.timed) tideBegins(e); if (['dash', 'beam', 'roller', 'orb', 'chain', 'pull'].includes(A.do)) e.cdir = e.face;
+  const A = moveOf(e, k)!; go(e, 'wind'); e.mv = k; recordBossStart(moveTag(e)); hintOnStart(e); if (A.timed) { tideBegins(e); sfx('tideIn'); } if (['dash', 'beam', 'roller', 'orb', 'chain', 'pull'].includes(A.do)) e.cdir = e.face;
   if (!isCopy(e, k)) return;
   // 你的影子 (BACKLOG 165): the skill's name over its head; in rage the pale shadow that does it again
-  addNum(e, skillSpec(k)?.name ?? '', 'copy'); sfx('skill');
+  addNum(e, skillSpec(k)?.name ?? '', 'copy'); sfx('skill', { copy: true });
   if (rageOn(e) && bossOf(e).echo) startEcho(e, k, A);
 }
 

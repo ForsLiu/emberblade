@@ -1,0 +1,42 @@
+// data/sfx.json as a zod schema (BACKLOG 172, SPEC M6 12.; put into the game data by logic/schema.ts): the four volumes and
+// every sound effect, each made of a few sweeps of filtered noise and tones. The synthesis is in src/audio.ts.
+import { z } from 'zod';
+import { num } from './schemaBase';
+
+/** The four volumes (docs/STORY.md 设置): 总音量 over 音乐, 音效 and 环境声, each 0 to `VOL_MAX`. */
+export const CHANNELS = ['master', 'music', 'sfx', 'ambient'] as const;
+export const VOL_MAX = 10;
+export const SFX_NAMES = ['lvup', 'swing', 'heavy', 'brk', 'hit', 'crit', 'hurt', 'jump', 'land', 'skill', 'boom', 'slam', 'coin', 'pick', 'equip', 'clear', 'fail', 'roar', 'ding', 'star', 'bell',
+  // BACKLOG 172, docs/ART.md 声音: 夜雾's 30 s and last 10 s, 被吞没, 夜潮 drawn in and let out, 举灯, the 影子孩子, 吊笼, 旧矿灯的铁箱, a panel button
+  'fogLow', 'fogTick', 'engulf', 'tideIn', 'tideOut', 'lamp', 'kid', 'cage', 'chest', 'click'] as const;
+/** Sounds that go on until they are stopped: 三处亮起来. */
+export const HELD_NAMES = ['lit'] as const;
+
+const hz = num.positive(), vol = num.positive().max(1), at = num.min(0);
+const WAVE = z.enum(['sine', 'square', 'sawtooth', 'triangle']);
+/** `noise`: [seconds, filter Hz from, to, loudness]; `at`: seconds after the sound starts. */
+const Noise = z.strictObject({ noise: z.tuple([num.positive(), hz, hz, vol]), filter: z.enum(['bandpass', 'lowpass', 'highpass']), q: num.positive(), at });
+/** `tone`: [Hz from, to, seconds, loudness]. */
+const Tone = z.strictObject({ tone: z.tuple([hz, hz, num.positive(), vol]), wave: WAVE, at });
+/** `gap`: seconds before the same sound may play again (default the file's `gap`); `rev`: played backwards; `scale`: how much higher the 1st, 2nd, … of a row sounds (举灯). */
+const Sound = z.strictObject({ gap: num.min(0).optional(), rev: z.boolean().optional(), scale: z.array(num.positive()).min(1).optional(), parts: z.array(z.union([Noise, Tone])).min(1) });
+const level = num.int().min(0).max(VOL_MAX);
+/** Goes on: fades in over `in` s, out over `out` s. */
+const Held = z.strictObject({ in: num.positive(), out: num.positive(), tones: z.array(z.strictObject({ f: hz, vol, wave: WAVE })).min(1) });
+export const SfxData = z.strictObject({
+  /** `vol`: the volumes to start with; a volume v is (v / 10) ^ `curve`, the master's × `base`; louder than `knee` the output bends, never past `ceil`. */
+  mix: z.strictObject({ vol: z.strictObject({ master: level, music: level, sfx: level, ambient: level }), curve: num.positive(), base: num.positive(), knee: num.positive().max(1), ceil: num.positive().max(1) })
+    .refine((m) => m.knee < m.ceil, 'knee 要小于 ceil'),
+  gap: num.min(0),
+  /** 影子学招: the hero's own sound at `pitch` × its pitch, backwards. */
+  copy: z.strictObject({ pitch: num.positive() }),
+  held: z.record(z.enum(HELD_NAMES), Held),
+  sounds: z.record(z.enum(SFX_NAMES), Sound),
+});
+export type SfxData = z.infer<typeof SfxData>;
+export type SfxName = (typeof SFX_NAMES)[number];
+export type HeldName = (typeof HELD_NAMES)[number];
+export type Channel = (typeof CHANNELS)[number];
+export type Volumes = Record<Channel, number>;
+/** `step`: the nth of a row, from 0 (`scale`); `copy`: 你的影子 doing the hero's. */
+export interface SfxOpts { step?: number; copy?: boolean }

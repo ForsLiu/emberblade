@@ -73,5 +73,5 @@ function openChest(e: Mon, r: WellRun): void {
     liveSave.mats[m.grade] = (liveSave.mats[m.grade] ?? 0) + m.n; wellMats(m.n);
     msg(fill(TXT.mat, { 材料名: TXT.mats[m.grade], 数量: m.n }), TIER_COL[m.grade]); // its line (BACKLOG 161b)
   }
-  burst(e.x, e.y, e.h, 14, '#ffd36b', 120, 0.5, 2); dust(e.x, e.y, 8); sfx('clear');
+  burst(e.x, e.y, e.h, 14, '#ffd36b', 120, 0.5, 2); dust(e.x, e.y, 8); sfx('chest');
 }

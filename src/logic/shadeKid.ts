@@ -79,7 +79,7 @@ export function kidStep(e: Mon, dt: number): void {
   if (r.up >= 0) { r.up += dt; r.left = Math.max(0, r.left - dt); }
   while (r.due.length && r.due[0] <= r.t) {
     r.due.shift(); r.learned++; r.left = Math.max(r.left, S.refill);
-    burst(e.x, e.y, e.h * 0.5, 5, STAR, 50, 0.35, 1); sfx('ding');
+    burst(e.x, e.y, e.h * 0.5, 5, STAR, 50, 0.35, 1); sfx('kid');
   }
   if (r.learned >= S.need) { phase(r, 'run'); r.from = [e.x, e.y]; } else if (r.left <= 0 && !r.due.length) phase(r, 'sink'); // one it is copying is finished first
 }

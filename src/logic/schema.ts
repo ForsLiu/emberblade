@@ -6,10 +6,12 @@ import { SLOTS, STAT_KEYS, ItemLv, Equip, EquipDrop, SetData, EpicData, Rain, Or
 import { BRANCH_IDS, WEAPONS, Branch, Weapon } from './branchSchema';
 import { Skill, SkillBar, Circles, SCHOOLS, skillChecks } from './skillSchema';
 import { TownData } from './townSchema';
+import { SfxData } from './sfxSchema';
 import { WellData, wellChecks } from './wellSchema';
 import { ATTACK_KINDS, AttackData, BossAttack, BossData, withAttacks } from './monsterSchema';
 export { ATTACK_KINDS, BOSS_DO, BOSS_STATES } from './monsterSchema';
 export { TOWN_VOICES } from './townSchema';
+export { CHANNELS, SFX_NAMES, type Channel, type HeldName, type SfxData, type SfxName, type SfxOpts, type Volumes } from './sfxSchema';
 export { BRANCH_IDS, WEAPONS } from './branchSchema';
 export { SCHOOLS } from './skillSchema';
 
@@ -259,6 +261,7 @@ export const GameDataSchema = z.object({
   absorb: AbsorbData,
   props: PropsData,
   town: TownData,
+  sfx: SfxData,
   dojo: DojoData,
   branches: z.object({ blood: Branch, rune: Branch, saint: Branch }),
   status: StatusData,

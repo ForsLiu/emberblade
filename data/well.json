@@ -25,7 +25,7 @@
   },
   "dig": {
     "drops": [[1, "king"], [4, "dig"], [7, "digDeep"]], "tierUp": 0.25,
-    "fog": { "start": 200, "per": 10, "min": 70, "warn": 30, "engulf": 0.6, "reform": 1.4, "lampHold": true },
+    "fog": { "start": 200, "per": 10, "min": 70, "warn": 30, "tick": 10, "engulf": 0.6, "reform": 1.4, "lampHold": true },
     "lamp": 1,
     "mats": { "elite": [{ "from": 4, "grade": 3, "n": 1 }], "boss": [{ "from": 1, "grade": 3, "n": 2 }, { "from": 6, "grade": 4, "n": 1 }] }
   },

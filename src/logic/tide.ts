@@ -66,7 +66,7 @@ export const openFor = (e: Mon, n: number): number => { const T = bossOf(e).tide
 function holdUp(e: Mon): number {
   const L = e.tide, h = W.hero; if (!L || !h || L.used >= L.lamps.length) return 0;
   const n = L.lamps.length - L.used, who = L.lamps[L.used++]; L.lit = { who, x: h.x, y: h.y, at: game.atime, n };
-  recordLamp(who); sfx('bell'); if (!game.dojo) sayLow('lamp.' + who);
+  recordLamp(who); sfx('lamp', { step: L.used - 1 }); if (!game.dojo) sayLow('lamp.' + who);
   return openFor(e, n);
 }
 /** Its 夜潮 is interrupted while drawn in: a lamp comes up all the same (BACKLOG 171); seconds it stays down for it. */

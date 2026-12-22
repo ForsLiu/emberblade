@@ -111,8 +111,15 @@ function installButtons(): void {
   }
 }
 
+/** A button of a panel or of the corner menu is heard (BACKLOG 172), unless what it does makes a sound of its own at once (穿上, 卖掉…). */
+function clickSound(e: Event): void {
+  if (!(e.target as Element).closest('.ov button, #tools button')) return;
+  Sfx.init(); const n = Sfx.count; setTimeout(() => { if (Sfx.count === n) Sfx.play('click'); });
+}
+
 export function installControls(): void {
   document.addEventListener('click', (e) => { const b = (e.target as Element).closest<HTMLElement>('[data-act]'); if (!b) return; Sfx.init(); act(b.dataset.act!); });
+  document.addEventListener('click', clickSound, true);
   addEventListener('keydown', onKeyDown);
   addEventListener('keyup', onKeyUp);
   addEventListener('blur', releaseAll);

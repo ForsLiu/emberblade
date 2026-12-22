@@ -26,7 +26,7 @@ import { hitTarget } from './logic/combat';
 import { inert } from './logic/consts';
 import { statusOf } from './logic/status';
 import { afflict, fxLeft, slowLayers } from './logic/afflict';
-import type { Ailment, Way } from './logic/data';
+import type { Volumes, Ailment, Way } from './logic/data';
 import { deal } from './logic/ways';
 import { skipToRoom, skipToWave } from './logic/flow';
 import { speed } from './logic/frame';
@@ -75,6 +75,8 @@ import { bubbleInfo } from './render/bubble';
 import { townInfo } from './render/town';
 import type { Flags, Save } from './logic/state';
 import { townSound } from './townAudio';
+import { Sfx } from './audio';
+import { measure } from './audioMeasure';
 import { townLayers } from './logic/townSound';
 import { bookView } from './logic/book';
 import { clearFoes, setFoes, spawnFoe } from './logic/dojoFoes';
@@ -132,6 +134,7 @@ function state() {
     backdrop: game.backdrop, town: townInfo.cur ? JSON.parse(JSON.stringify(townInfo.cur)) as NonNullable<typeof townInfo.cur> : null,
     // BACKLOG 35: 落星镇 ambience (layers of the people lit, playing now, notes scheduled so far) and 皮普的本子
     townSound: { layers: townLayers(save.flags), playing: townSound.playing, notes: townSound.notes }, book: bookView(save), forgotLog: [...save.forgotLog],
+    audio: { vol: Sfx.volumes(), muted: Sfx.muted, held: Sfx.held?.n ?? null, played: { ...Sfx.played } }, // BACKLOG 172: the four volumes, the long note that is on, the sounds played so far
     // BACKLOG 36: the hero's name (the saved one, or 诺瓦)
     name: heroName(),
     // SPEC M5 1d: the joystick's opacity, the camera's nudge (px) and the camera's left edge
@@ -292,6 +295,10 @@ export function installDebugApi(win: { __game?: unknown }): void {
     /** Tests (BACKLOG 167): 终幕 over or not (捞星 and 探底 with it), or the first `n` dungeons' 影子碎片 found; saved; no argument: only reads. */
     over(v?: boolean): boolean { if (v !== undefined) { save.over = v; save.well.open = v; writeSave(); } return save.over; },
     shards(n?: number): number { if (n !== undefined) { save.flags.shards = W.D.dungeons.filter((d) => d.shade).slice(0, Math.max(0, n)).map((d) => d.boss); writeSave(); } return save.flags.shards.length; },
+    /** BACKLOG 172: sets some of the four volumes (`master`, `music`, `sfx`, `ambient`, 0 to 10; not saved until the settings page, 174); returns them. */
+    volume: (v: Partial<Volumes> = {}): Volumes => Sfx.setVol(v),
+    /** BACKLOG 172: renders a sound or 落星镇's layers off line and measures it (src/audioMeasure.ts). */
+    loud: measure,
     /** Fixes the seed for following runs (null: a new seed each run). Returns the current run's seed. */
     seed(n?: number | null): number { if (n !== undefined) fixSeed(n); return getSeed(); },
     /**
