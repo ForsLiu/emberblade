@@ -7,6 +7,9 @@ import { ENDINGS } from '../../src/logic/endings';
 import { game, W, save, newSave } from '../../src/logic/state';
 import { bot, setBot } from '../../src/logic/bot';
 import { go, makeMon } from '../../src/logic/combat';
+import type { BossAttack } from '../../src/logic/data';
+import { markZone, placeMarks } from '../../src/logic/marks';
+import { inEllipse } from '../../src/logic/zones';
 import { startChoice } from '../../src/logic/choice';
 import { resetRun, tick } from '../../src/logic/flow';
 import { inp } from '../../src/logic/input';
@@ -67,6 +70,21 @@ describe('a person\'s reactions', () => {
     const hurt = (react: boolean): number => [1, 2, 3].reduce((a, s) => a + trip(s, react).hurt, 0);
     expect(hurt(true)).toBeGreaterThan(hurt(false));
   }, 30000);
+});
+
+describe('circles by the wall (playtest 170)', () => {
+  it('standing still anywhere, no `hero` move of any boss hits more often than in the middle of the room; none is moved onto the hero', () => {
+    const over = (h: number, A: BossAttack): number => { W.hero!.x = h; W.hero!.y = 222; return placeMarks(boss({ x: 520, y: 222, face: 1 }), A).filter((m) => inEllipse(markZone(m, A), h, 222)).length; };
+    duel(300); let n = 0;
+    for (const B of Object.values(W.D.bosses)) for (const A of [...Object.values(B.attacks), ...Object.values(B.copies ?? {})]) if (A.do === 'marks' && A.from === 'hero') {
+      n++; const mid = over(520, A); for (let x = 14; x <= 1026; x += 4) expect(over(x, A), `${A.part} at ${x}`).toBe(mid);
+    }
+    expect(n).toBeGreaterThan(6);
+  });
+  it('one from the boss\'s own feet keeps at least its first circle, inside the room', () => {
+    duel(1026); const A = W.D.bosses.shadow.copies!.fireCircle, m = placeMarks(boss({ x: 1010, y: 222, face: 1 }), A);
+    expect(m.map((k) => k.x)).toEqual([1020]);
+  });
 });
 
 describe('the walking bot and 你的影子', () => {
