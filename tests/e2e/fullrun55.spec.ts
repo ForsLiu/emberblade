@@ -260,6 +260,20 @@ async function watchCombo(page: Page): Promise<() => Promise<{ play: number; sho
   });
   return () => page.evaluate(() => { const n = (window as unknown as { comboWatch: { play: number; show: number; bad: number; on: boolean } }).comboWatch; n.on = false; return { play: n.play, show: n.show, bad: n.bad }; });
 }
+/**
+ * The floor's drops fly to the hero after it is cleared: waits until every piece is in the bag. What drops follows the order the
+ * enemies fell in, which the machine's speed changes (CI 158: a floor with nothing), so an empty bag gets one piece dropped
+ * at the hero's feet, picked up the usual way: the legs below must have something to bring home or to lose.
+ */
+async function fillBag(page: Page): Promise<void> {
+  const settled = () => page.evaluate(() => !window.__game.items.some((i: { k: string; got?: boolean }) => i.k === 'eq' && !i.got));
+  await expect.poll(settled, { timeout: 10_000 }).toBe(true);
+  if (!(await dig(page)).bag.eq.length) {
+    await page.evaluate(() => { const G = window.__game, h = G.hero; G.items.push({ isItem: true, k: 'eq', v: G.D.equipment.findIndex((q: { tier: number }) => q.tier === 1), x: h.x, y: h.y, z: 0, vx: 0, vy: 0, vz: 0, t: 1, w: 6 }); });
+    await expect.poll(settled, { timeout: 5_000 }).toBe(true);
+  }
+  expect((await dig(page)).bag.eq.length).toBeGreaterThan(0);
+}
 /** Freezes the game while `cond` holds on the run (engulf seconds left), shoots, and lets it go on. */
 async function shootAt(page: Page, left: number, path: string): Promise<void> {
   await expect.poll(async () => { const w = await dig(page); return w.engulf > 0 && w.engulf <= left; }, { timeout: 5_000, intervals: [16] }).toBe(true);
@@ -304,8 +318,8 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'
     await page.keyboard.up('ArrowRight');
     expect((await dig(page)).fog).toBeGreaterThan(189); // floor 2's 夜雾: 190 s
     await clearFloor(page);
+    await fillBag(page);
     let bag = (await dig(page)).bag;
-    expect(bag.eq.length, 'the seed fills the bag: something to bring home').toBeGreaterThan(0);
     expect(bag.n).toBe(bag.eq.length + bag.mats.reduce((a, n) => a + n, 0));
     expect(await kept(page)).toBe(before); // nothing of the bag in the backpack yet
     await page.screenshot({ path: `${SHOTS}/${tag}_155_hud.png` });
@@ -339,7 +353,7 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'
     const before2 = await kept(page), forgot = await page.evaluate(() => window.__game.save.forgot.length);
     await digDown(page, mobile);
     await clearFloor(page);
-    expect((await dig(page)).bag.n).toBeGreaterThan(0); // the seed fills the bag on floor 1: the confirm and the item-by-item check below must have something to lose
+    await fillBag(page); // something to lose for the confirm and the item-by-item check below
     await page.keyboard.press('Escape');
     await expect(page.locator('#ovPause [data-act="restart"]')).toHaveText('回落星镇');
     await press(page, '#ovPause [data-act="restart"]', mobile);
@@ -369,7 +383,7 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'
       // 5. one more, a fall on floor 1 with something in the bag: the 陨落 panel says the bag stays in the well
       await digDown(page, mobile);
       await clearFloor(page);
-      expect((await dig(page)).bag.n).toBeGreaterThan(0);
+      await fillBag(page); // something to lose for the confirm and the item-by-item check below
       await page.evaluate(() => { const E = window.__game; E.game.god = false; E.hitTarget({ team: 1, atk: 999999, hit: 999999 }, E.hero, { mult: 1, knock: 100, lift: 200, stun: 1 }, E.hero.x - 10); });
       await expect(page.locator('#ovOver')).toHaveClass(/show/, { timeout: 6_000 });
       await expect(page.locator('#oTitle')).toHaveText('你陨落了。');
