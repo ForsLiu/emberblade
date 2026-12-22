@@ -15,9 +15,9 @@ export const HELD_NAMES = ['lit'] as const;
 const hz = num.positive(), vol = num.positive().max(1), at = num.min(0);
 const WAVE = z.enum(['sine', 'square', 'sawtooth', 'triangle']);
 /** `noise`: [seconds, filter Hz from, to, loudness]; `at`: seconds after the sound starts. */
-const Noise = z.strictObject({ noise: z.tuple([num.positive(), hz, hz, vol]), filter: z.enum(['bandpass', 'lowpass', 'highpass']), q: num.positive(), at });
+export const Noise = z.strictObject({ noise: z.tuple([num.positive(), hz, hz, vol]), filter: z.enum(['bandpass', 'lowpass', 'highpass']), q: num.positive(), at });
 /** `tone`: [Hz from, to, seconds, loudness]. */
-const Tone = z.strictObject({ tone: z.tuple([hz, hz, num.positive(), vol]), wave: WAVE, at });
+export const Tone = z.strictObject({ tone: z.tuple([hz, hz, num.positive(), vol]), wave: WAVE, at });
 /** `gap`: seconds before the same sound may play again (default the file's `gap`); `rev`: played backwards; `scale`: how much higher the 1st, 2nd, … of a row sounds (举灯). */
 const Sound = z.strictObject({ gap: num.min(0).optional(), rev: z.boolean().optional(), scale: z.array(num.positive()).min(1).optional(), parts: z.array(z.union([Noise, Tone])).min(1) });
 const level = num.int().min(0).max(VOL_MAX);

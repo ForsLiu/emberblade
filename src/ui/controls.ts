@@ -111,10 +111,10 @@ function installButtons(): void {
   }
 }
 
-/** A button of a panel or of the corner menu is heard (BACKLOG 172), unless what it does makes a sound of its own at once (穿上, 卖掉…). */
+/** The first click anywhere starts the sound (the title's music too). A button of a panel or of the corner menu is heard (BACKLOG 172), unless what it does makes a sound of its own at once (穿上, 卖掉…). */
 function clickSound(e: Event): void {
-  if (!(e.target as Element).closest('.ov button, #tools button')) return;
-  Sfx.init(); const n = Sfx.count; setTimeout(() => { if (Sfx.count === n) Sfx.play('click'); });
+  Sfx.init(); if (!(e.target as Element).closest('.ov button, #tools button')) return;
+  const n = Sfx.count; setTimeout(() => { if (Sfx.count === n) Sfx.play('click'); });
 }
 
 export function installControls(): void {
@@ -123,7 +123,7 @@ export function installControls(): void {
   addEventListener('keydown', onKeyDown);
   addEventListener('keyup', onKeyUp);
   addEventListener('blur', releaseAll);
-  document.addEventListener('visibilitychange', () => { if (document.hidden && game.mode === 'play') togglePause(); if (document.hidden) Sfx.hold(null); }); // (no frame is drawn while hidden to stop a held note; the next one starts it again)
+  document.addEventListener('visibilitychange', () => { if (document.hidden && game.mode === 'play') togglePause(); if (document.hidden) Sfx.hold(null); Sfx.hide(document.hidden); }); // (no frame is drawn while hidden to stop a held note; the next one starts it again)
   addEventListener('resize', resize);
   document.addEventListener('fullscreenchange', onFullscreen);
   addEventListener('beforeunload', onLeave);

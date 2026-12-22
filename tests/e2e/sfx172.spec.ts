@@ -57,11 +57,11 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['p', VIEWPORT
       const raf = window.requestAnimationFrame; let kept: FrameRequestCallback | null = null; window.requestAnimationFrame = (f) => { kept = f; return 0; };
       return new Promise<unknown[]>((done) => setTimeout(() => {
         Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange'));
-        const s = window.__game.state(), out = [s.audio.held, s.mode, !!kept];
-        delete (document as any).hidden; window.requestAnimationFrame = raf; if (kept) raf(kept); done(out);
+        const s = window.__game.state(), out = [s.audio.held, s.mode, !!kept, s.audio.gain];
+        delete (document as any).hidden; document.dispatchEvent(new Event('visibilitychange')); window.requestAnimationFrame = raf; if (kept) raf(kept); done(out);
       }, 300));
     });
-    expect(hid).toEqual([null, 'pause', true]);
+    expect(hid).toEqual([null, 'pause', true, 0]); expect((await audio()).gain).toBeGreaterThan(0);
     await page.evaluate(() => { window.__game.goto('town'); }); await expect.poll(async () => (await audio()).held).toBeNull();
     const n = await clicks(); expect(n).toBeGreaterThan(0);
     await press(page, '#ovTown button[data-act="book"]', mobile); await expect.poll(clicks).toBe(n + 1);

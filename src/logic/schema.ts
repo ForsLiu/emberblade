@@ -7,6 +7,7 @@ import { BRANCH_IDS, WEAPONS, Branch, Weapon } from './branchSchema';
 import { Skill, SkillBar, Circles, SCHOOLS, skillChecks } from './skillSchema';
 import { TownData } from './townSchema';
 import { SfxData } from './sfxSchema';
+import { MusicData } from './musicSchema';
 import { WellData, wellChecks } from './wellSchema';
 import { ATTACK_KINDS, AttackData, BossAttack, BossData, withAttacks } from './monsterSchema';
 export { ATTACK_KINDS, BOSS_DO, BOSS_STATES } from './monsterSchema';
@@ -261,7 +262,7 @@ export const GameDataSchema = z.object({
   absorb: AbsorbData,
   props: PropsData,
   town: TownData,
-  sfx: SfxData,
+  sfx: SfxData, music: MusicData,
   dojo: DojoData,
   branches: z.object({ blood: Branch, rune: Branch, saint: Branch }),
   status: StatusData,

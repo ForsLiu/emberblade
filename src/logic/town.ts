@@ -102,10 +102,13 @@ function townPeople(s: Save): TownPerson[] {
   return people;
 }
 
+/** The window tier (index into town.tiers) of `lit` people; of the save, the parts of 落星镇's music too (BACKLOG 173). */
+const tierOf = (lit: number): number => W.D.town.tiers.reduce((k, [min], i) => (lit >= min ? i : k), 0);
+export const townTier = (s: Save): number => tierOf(Object.keys(PEOPLE).filter((id) => PEOPLE[id].town && s.flags.rescued[id]).length);
+
 export function townView(s: Save): TownView {
   const T = W.D.town, people = townPeople(s), lit = Object.keys(PEOPLE).filter((id) => s.flags.rescued[id]).length;
-  let tier = 0;
-  T.tiers.forEach(([min], i) => { if (lit >= min) tier = i; });
+  const tier = tierOf(lit);
   const key = stay.message ?? guideKey(s), line = storyLine(key) ?? { who: 'mag', text: '' }, said = stay.talk ? storyLine(stay.talk) : null;
   return { people, lit, tier, windows: T.tiers[tier][1], guide: { key, ...line }, talk: said ? { key: stay.talk!, ...said } : null };
 }

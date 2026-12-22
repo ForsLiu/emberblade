@@ -61,7 +61,7 @@ function head(goal: number, dur: number): void {
 }
 
 /** The boss winding up its signature move now, or null. */
-function sigWind(): Mon | null {
+export function sigWind(): Mon | null {
   const e = game.boss;
   return e && !e.dead && e.state === 'wind' && bossOf(e).attacks[e.mv]?.sig ? e : null;
 }

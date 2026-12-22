@@ -45,6 +45,7 @@
     "gearHud141.spec.ts",
     "interrupt.spec.ts",
     "layout.spec.ts",
+    "music173.spec.ts",
     "name.spec.ts",
     "panels.spec.ts",
     "playtest160.spec.ts",
