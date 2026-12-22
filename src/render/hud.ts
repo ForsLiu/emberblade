@@ -238,7 +238,8 @@ export function drawBanner(): void {
     cx.globalAlpha = clamp(a, 0, 1) * yieldAlpha(); T(b.text, view.w / 2, by, 16 * sc, '#ffdcae', 'center', 900); if (floorLine(b.text)) R(view.w / 2 - 36, by + 8, 72, 0.6, '#5fd0e0'); cx.globalAlpha = 1; // steps back for a 史诗 (SPEC M5.5 1b)
     hudInfo.banner = { y: view.topPx + (by - 11) * view.css, h: 22 * view.css };
   }
-  game.msgs.forEach((m, i) => { cx.globalAlpha = clamp(m.t > 2.6 ? 1 - (m.t - 2.6) / 0.6 : 1, 0, 1); T(m.text, view.w / 2, msgMid(view.top) + i * 11, 7, m.col, 'center', 800); });
+  // over 你的影子 kneeling they keep up where the banner is, off its last line (BACKLOG 166b)
+  game.msgs.forEach((m, i) => { cx.globalAlpha = clamp(m.t > 2.6 ? 1 - (m.t - 2.6) / 0.6 : 1, 0, 1); T(m.text, view.w / 2, (game.choice ? bannerMid(view.top) : msgMid(view.top)) + i * 11, 7, m.col, 'center', 800); });
   cx.globalAlpha = 1;
   // the hint shows only when the door takes the hero: not while a star core is still to be absorbed (logic/flow.ts)
   // not in a room with no waves (审判庭地牢's 礼拜堂, BACKLOG 111: nothing on screen hints at anything there)

@@ -43,6 +43,7 @@ import { gearHit, keptHit } from './saintGear';
 import { wellBossNow, wellMob } from './well';
 import { boonBreak, boonCombo } from './boonMoves';
 import { strikeSpots } from './choice';
+import { setFxOf } from './setMoves';
 
 /** Where the hero stands at the start of every room. */
 export const START_X = 90, START_Y = 224;
@@ -193,7 +194,7 @@ export function kill(e: Actor, dir: number): void {
   const m = e as Mon; m.fx = {}; if (m.echo) { m.echo.g.dead = true; m.echo = undefined; } // 慢半拍 goes with it (BACKLOG 165)
   m.vz = m.kind === 'boss' ? 0 : Math.max(m.vz, 190); m.vx = dir * 100 * (m.km || 1);
   dropLoot(m); killed(m); // EXP (BACKLOG 61)
-  if (m.kind === 'boss') { bossFell(m); bossDown(m); game.slow = 1.5; game.flashT = 0.5; shake(8); sfx('roar'); banner(fmt(TXT.bannerBossDown, { name: bossOf(m).name })); }
+  if (m.kind === 'boss') { bossFell(m); bossDown(m); game.slow = 1.5; game.flashT = 0.5; shake(8); sfx('roar'); if (!game.choice) banner(fmt(TXT.bannerBossDown, { name: bossOf(m).name })); } // 你的影子 kneels: it is not over (BACKLOG 166b)
 }
 
 /** One melee hit from `e` with box `h.box`; `multi` marks a multi-hit tick (lighter hit-stop). */
@@ -201,7 +202,7 @@ export function kill(e: Actor, dir: number): void {
 export function meleeHits(e: Actor, h: HitSpec & { box: Box }, multi: boolean, once?: Set<Actor>): boolean {
   let any = false; dbgBox(e, h.box, multi ? 0.1 : 0.16);
   const hero = W.hero;
-  if (e === hero) strikeSpots((s) => boxHit(e, h.box, s), { heavy: h.heavy, cast: hero.cast, key: hero.mkey ?? undefined }); // 天洞's last blow (BACKLOG 166b)
+  if (e === hero) strikeSpots((s) => boxHit(e, h.box, s), { heavy: h.heavy, cast: hero.cast, key: hero.mkey ?? undefined, own: !setFxOf(hero.move) }); // not 灰烬 5 件's finisher; 天洞's last blow (BACKLOG 166b)
   if (e.team === 0) { const hh = multi ? Object.assign({}, h, { stop: 0.025 }) : h; for (const m of W.ents) { if (!m.dead && !once?.has(m) && boxHit(e, h.box, m) && hitTarget(e, m, hh, e.x)) { any = true; once?.add(m); } } }
   else if (hero && !hero.dead && boxHit(e, h.box, hero)) any = hitTarget(e, hero, h, e.x);
   return any;

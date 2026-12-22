@@ -10,6 +10,7 @@ import { game, save, W } from './state';
 import { burst } from './fx';
 import { hitTarget } from './combat';
 import { strikeSpots } from './choice';
+import { ENDINGS } from './endings';
 import { afflict } from './afflict';
 import { branchData, skillSpec } from './branch';
 import { branchTally } from './stats';
@@ -78,8 +79,8 @@ function blowUp(h: Hero, k: SkillKey, d: HitSpec & { scale: number }): void {
     W.parts.push({ t: 'pillar', x: c.x, y: c.y, z: 0, w: c.rx * 0.6, life: 0.45, max: 0.45, col: CIRCLE_COL.ice });
     burst(c.x, c.y, 10, 12, CIRCLE_COL.ice, 120, 0.5, 2);
     for (const e of insideOf(z)) hitTarget(h, e, d, c.x, k);
-    // 天洞 (BACKLOG 166b): only a circle laid since the three spots lit up
-    strikeSpots((s) => s.z <= 0 && inEllipse(z, s.x, s.y), { heavy: d.heavy, cast: h.cast, key: k, own: game.choice?.phase === 'lit' && c.max - c.life < game.choice.t });
+    // 天洞 (BACKLOG 166b): only a circle laid since the three spots were there
+    strikeSpots((s) => s.z <= 0 && inEllipse(z, s.x, s.y), { heavy: d.heavy, cast: h.cast, key: k, own: game.choice?.phase === 'lit' && c.max - c.life < game.choice.t - ENDINGS.choice.come });
   }
   lordRedetonate(h, k, zones, d); // 统领降临 (BACKLOG 115): he blows them all again
 }

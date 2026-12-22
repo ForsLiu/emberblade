@@ -65,7 +65,7 @@ function riseUp(r: ChoiceRun, cam: number, t: number): void {
 /** The holes of the sky, far (small) to near: x, y, radius; the biggest, where the hero came from, last and in the middle. */
 const HOLES: [number, number, number][] = [[118, 112, 6], [352, 120, 7], [172, 42, 9], [310, 34, 10], [96, 62, 14], [388, 70, 16], [240, 78, 44]];
 /** They start to shut, one every so often (the last waits a little longer), each taking `SHUT` s. */
-const FIRST = 0.9, EACH = 0.32, SHUT = 0.4, LAST = FIRST + EACH * HOLES.length + 0.1;
+const FIRST = 0.5, EACH = 0.24, SHUT = 0.4, LAST = FIRST + EACH * HOLES.length + 0.1;
 function skyShuts(t: number): void {
   const day = k01(t, LAST, 4.5);
   const q = g.createLinearGradient(0, 0, 0, VH); q.addColorStop(0, '#0d1020'); q.addColorStop(0.6, '#1b2342'); q.addColorStop(1, '#2c3560'); g.fillStyle = q; g.fillRect(0, 0, VW, VH);
@@ -73,7 +73,7 @@ function skyShuts(t: number): void {
   g.globalAlpha = 1;
   // it grows a little light, from the rim of the land up
   if (day > 0) { const d = g.createLinearGradient(0, 40, 0, 232); d.addColorStop(0, 'rgba(90,110,170,0)'); d.addColorStop(0.7, `rgba(120,140,190,${0.45 * day})`); d.addColorStop(1, `rgba(232,196,160,${0.55 * day})`); g.fillStyle = d; g.fillRect(0, 0, VW, VH); }
-  const up = ease(k01(t, 0, 1.1));
+  const up = ease(k01(t, 0, 0.9));
   HOLES.forEach(([x, y, r], i) => {
     const at = i === HOLES.length - 1 ? LAST : FIRST + i * EACH, k = 1 - ease(k01(t, at, at + SHUT)), big = i === HOLES.length - 1;
     if (k > 0.02) {
@@ -116,10 +116,10 @@ function breakUp(r: ChoiceRun, cam: number, t: number): void {
   // broken: slabs of ink and cold light flung out, sinking into the floor
   const u = t - 0.9, foot = r.e.y;
   for (let i = 0; i < 90; i++) {
-    const a = i * 2.39996, d0 = 6 + (i * 17) % 38, s = 3 + (i * 7) % 9, x0 = r.e.x - cam + Math.cos(a) * d0 * 0.7, z0 = 48 + Math.sin(a) * d0, vx = Math.cos(a) * (20 + (i * 29) % 90), vz = 60 + (i * 41) % 110;
+    const a = i * 2.39996, d0 = 6 + (i * 17) % 38, s = 3 + (i * 7) % 9 + (i % 4 === 0 ? 5 : 0), x0 = r.e.x - cam + Math.cos(a) * d0 * 0.7, z0 = 48 + Math.sin(a) * d0, vx = Math.cos(a) * (20 + (i * 29) % 90), vz = 60 + (i * 41) % 110;
     let z = z0 + vz * u - 190 * u * u; const sunk = Math.max(0, -z - 0); if (z < 0) z = 0; if (sunk > 34) continue;
-    const px0 = x0 + vx * Math.min(u, 0.9), rot = a + u * (z > 0 ? 5 : 0) * (i % 2 ? 1 : -1), c = i % 5 === 0 ? CYAN : [INK, INK_L, SMOKE][i % 3];
-    g.save(); g.translate(px0, foot + ((i % 9) - 4) * 2 - z); g.rotate(rot); g.globalAlpha = clamp(1 - sunk / 34, 0, 1); g.fillStyle = c; g.beginPath(); g.moveTo(-s, s * 0.6); g.lineTo(s * 0.2, -s); g.lineTo(s, s * 0.5); g.closePath(); g.fill(); g.strokeStyle = CYAN; g.lineWidth = 0.75; g.stroke(); g.restore();
+    const px0 = x0 + vx * Math.min(u, 0.9), rot = a + u * (z > 0 ? 5 : 0) * (i % 2 ? 1 : -1), c = i % 11 === 0 ? CYAN : [INK, INK_L, SMOKE][i % 3];
+    g.save(); g.translate(px0, foot + ((i % 9) - 4) * 2 - z); g.rotate(rot); g.globalAlpha = clamp(1 - sunk / 34, 0, 1); g.fillStyle = c; g.beginPath(); g.moveTo(-s, s * 0.6); g.lineTo(s * 0.2, -s); g.lineTo(s * 0.9, -s * 0.3); g.lineTo(s, s * 0.5); g.lineTo(-s * 0.2, s * 0.9); g.closePath(); g.fill(); if (i % 3 === 0) { g.strokeStyle = CYAN; g.lineWidth = 0.75; g.stroke(); } g.restore();
   }
   g.globalAlpha = clamp(1 - u / 0.8, 0, 1) * 0.8; g.strokeStyle = STAR; g.lineWidth = 2; g.beginPath(); g.ellipse(r.e.x - cam, foot, 10 + u * 170, (10 + u * 170) * 0.3, 0, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1;
 }
@@ -133,7 +133,7 @@ function street(t: number): void {
   const on = k01(t, TURN, 3.7); drawTown(on, { lamps: on });
   glow(240, STREET + 40, 60, '255,150,60', 0.22 * on);
   g.globalAlpha = 0.35; ell(240, STREET + 40, 12, 3, '#000'); g.globalAlpha = 1;
-  heroAt(240, STREET + 40, 1, { lean: 4, crouch: 7, legA: 6, legB: -6, arm: 1.35 }, 1 - k01(t, 2, 4));
+  heroAt(240, STREET + 40, 1, { lean: 4, crouch: 11, legA: 6, legB: -8, arm: 1.2 }, 1 - k01(t, 2, 4));
 }
 
 // ---- 《新月》
@@ -144,7 +144,7 @@ function turnSilver(r: ChoiceRun, cam: number, t: number): void {
     if (body > 0) {
       // from the side of the hand to the far side
       g.save(); g.beginPath(); const edge = x + f * (70 - 140 * body); if (f > 0) g.rect(edge, 0, VW * 2, VH); else g.rect(edge - VW * 2, 0, VW * 2, VH); g.clip();
-      setTint(MOON); g.translate(Math.round(x), Math.round(e.y)); g.scale(f, 1); drawYourShadow(e); setTint(null); g.restore();
+      setTint(MOON); g.translate(Math.round(x), Math.round(e.y)); g.scale(f, 1); drawYourShadow(e); setTint(null); g.globalAlpha = 0.25; drawYourShadow(e); g.restore(); // the folds still show through
     }
     return;
   }
@@ -172,5 +172,5 @@ function moonUp(t: number): void {
   // a shadow of their own on the ground, away from the moon
   const x = 206, y = STREET + 38, s = k01(t, 2.6, 4.2);
   if (s > 0) { g.save(); g.globalAlpha = 0.6 * s; g.translate(x, y); g.transform(1, 0, 0.55, -0.55, 0, 0); setTint('#0a0c16'); heroAt(0, 0, 1, { lean: -1 }); setTint(null); g.restore(); }
-  heroAt(x, y, 1, { lean: -1, arm: 1.35 }, 0.8);
+  heroAt(x, y, 1, { lean: -1, arm: 1.35, rot: -0.1 }, 0.8);
 }

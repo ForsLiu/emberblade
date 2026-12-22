@@ -25,16 +25,18 @@ export type Spot = Actor & { id: SpotId };
 /**
  * `phase`: 'still' (kneeling down), 'wait' (for the hero to let go, `quiet` s so far), 'lit' (`cast`: the hero's last move
  * begun before), 'show', 'done'; `t` s into it, `age` s since it knelt; `open` its hand (enough 影子碎片); `hits` on it, by the moves `casts`;
- * `look` the camera showing all three: 'wait' until the hero stands, 'on', 'off'; `flash`, `clench` seconds since a light blow on the hollow, one on the fist.
+ * `look` the camera showing all three: 'wait' until the hero stands, 'on', 'off'; `flash`, `clench` seconds since a light blow on the hollow, one on the fist, `sway` since the chain swung under the star.
  */
 export interface ChoiceRun {
   e: Mon; phase: 'still' | 'wait' | 'lit' | 'show' | 'done'; t: number; age: number; quiet: number; cast: number; open: boolean;
-  spots: Spot[]; hits: number; casts: number[]; end: LastEnding | null; look: 'wait' | 'on' | 'off'; flash: number; clench: number; from: { x: number; y: number; z: number };
+  spots: Spot[]; hits: number; casts: number[]; end: LastEnding | null; look: 'wait' | 'on' | 'off'; flash: number; clench: number; sway: number; from: { x: number; y: number; z: number };
 }
 
 const C = ENDINGS.choice;
 /** The chain on the ground never reaches the starlight, however long skill range or a set makes it (SPEC: 站在地上的普攻打不到). */
 const CHAIN = new Set(['atk1', 'atk2', 'atk3', 'dash']);
+/** The hero's light blows: 巨剑 makes every one of them heavy (branches.json), but on the hollow only the move's own weight counts, the same for all three branches (playtest 166b). */
+const LIGHT = new Set(['atk1', 'atk2', 'dash', 'air']);
 const INK = ['#0b0d18', '#141a3a', '#2b3050'], STAR = '#fff6d8';
 
 /** 你的影子 of 天洞 has no HP left (logic/bossEnd.ts bossFell). */
@@ -45,13 +47,16 @@ export function startChoice(e: Mon): void {
   game.talk = game.talk.filter((b) => b.ent !== e);
   const line = bossOf(e).stillLine; if (line && !save.over) sayOnce(line, e);
   endPity(); writeSave(); // the loot's 史诗保底 and the EXP are counted now, whatever comes of the rest
+  game.banner = null; // (狂暴了！, felled at once)
   game.cleared = true; // the clock stops; the door stays shut (bossEnd.ts afterScene)
   game.choice = {
-    e, phase: 'still', t: 0, age: 0, quiet: 0, cast: Infinity, open: save.flags.shards.length >= C.hand.shards, hits: 0, casts: [], end: null, look: 'wait', flash: 9, clench: 9, from: { x: 0, y: 0, z: 0 },
+    e, phase: 'still', t: 0, age: 0, quiet: 0, cast: Infinity, open: save.flags.shards.length >= C.hand.shards, hits: 0, casts: [], end: null, look: 'wait', flash: 9, clench: 9, sway: 9, from: { x: 0, y: 0, z: 0 },
     spots: [at('hand', C.hand.dx, C.hand.w, 0, C.hand.h), at('hollow', 0, C.hollow.w, 0, C.hollow.h), at('star', C.star.dx, C.star.w, C.star.z[0], C.star.z[1] - C.star.z[0])],
   };
 }
 
+/** The star as if it hung down to the floor. */
+const starLow = (r: ChoiceRun): Spot => { const s = spotOf(r, 'star'); return { ...s, z: 0, h: s.z + s.h }; };
 export const spotOf = (r: ChoiceRun, id: SpotId): Spot => r.spots.find((s) => s.id === id)!;
 /** The show is playing: the hero cannot act (absorb.ts heroLocked). */
 export const choiceShow = (): boolean => game.choice?.phase === 'show';
@@ -64,13 +69,14 @@ function busy(h: Hero): boolean {
 /** One step (logic/bossEnd.ts updateFallen). */
 export function choiceStep(dt: number): void {
   const r = game.choice, h = W.hero; if (!r || !h) return;
-  r.t += dt; r.age += dt; r.flash += dt; r.clench += dt;
+  r.t += dt; r.age += dt; r.flash += dt; r.clench += dt; r.sway += dt;
   const to = (p: ChoiceRun['phase']): void => { r.phase = p; r.t = 0; };
   if (r.phase === 'still') { if (r.t >= C.still) to('wait'); }
   else if (r.phase === 'wait') {
     r.quiet = busy(h) || h.dead ? 0 : r.quiet + dt;
     if (r.quiet >= C.quiet - 1e-9) { to('lit'); r.cast = h.cast; inp.buf = null; sfx('star'); }
   } else if (r.phase === 'lit') {
+    if (r.t < C.come) r.cast = h.cast; // still coming down: nothing begun before they are there counts
     const moves = !!inp.ax || !!inp.ay || !['idle', 'hurt', 'down', 'getup'].includes(h.state);
     if (r.look === 'wait' && !moves) r.look = 'on'; else if (r.look === 'on' && moves) r.look = 'off';
   } else if (r.phase === 'show' && r.t >= ENDINGS.show[r.end!]) to('done');
@@ -91,6 +97,7 @@ export interface Blow { heavy?: boolean; cast: number; key?: string; own?: boole
 export function strikeSpots(test: (s: Spot) => boolean, b: Blow): boolean {
   const r = game.choice, h = W.hero; if (!r || !h || r.phase === 'show' || r.phase === 'done') return false;
   const lit = r.phase === 'lit', low = h.z <= 0 && !!b.key && CHAIN.has(b.key);
+  if (lit && low && r.t >= C.come && test(starLow(r))) { if (r.sway > 0.3) sfx('ding'); r.sway = 0; } // too low: it only sways (playtest 166b)
   const got = r.spots.filter((s) => (lit || s.id === 'hollow') && !(low && s.id === 'star') && test(s)); if (!got.length) return false;
   const far = (s: Spot): number => Math.abs(s.x - h.x);
   const s = got.reduce((p, q) => (Math.abs(far(p) - far(q)) < 1e-6 ? (C.tie.indexOf(p.id) < C.tie.indexOf(q.id) ? p : q) : far(p) < far(q) ? p : q));
@@ -99,7 +106,7 @@ export function strikeSpots(test: (s: Spot) => boolean, b: Blow): boolean {
   motes(s, s.id === 'star' && counts ? STAR : null); sfx('hit');
   if (!counts) return true;
   if (s.id === 'star') finish(r, h, 'star');
-  else if (s.id === 'hollow') { if (b.heavy || !C.hollow.heavy) finish(r, h, 'cut'); else r.flash = 0; }
+  else if (s.id === 'hollow') { if ((b.heavy && !(b.key && LIGHT.has(b.key))) || !C.hollow.heavy) finish(r, h, 'cut'); else r.flash = 0; }
   else if (!r.open) r.clench = 0;
   else if (!r.casts.includes(b.cast)) { r.casts.push(b.cast); r.hits++; stop(0.04); if (r.hits >= C.hand.hits) finish(r, h, 'moon'); }
   return true;

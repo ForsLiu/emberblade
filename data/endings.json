@@ -3,8 +3,9 @@
   "choice": {
     "still": 0.8,
     "quiet": 0.5,
+    "come": 0.5,
     "star": { "dx": 240, "z": [47, 90], "w": 28 },
-    "hollow": { "heavy": true, "w": 48, "h": 84 },
+    "hollow": { "heavy": true, "w": 48, "h": 74 },
     "hand": { "dx": 120, "w": 40, "h": 26, "hits": 3, "shards": 5 },
     "tie": ["hand", "hollow", "star"]
   },

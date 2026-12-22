@@ -7,14 +7,14 @@ import { PEOPLE } from './story';
 
 const num = z.number().positive(), SPOTS = ['hand', 'hollow', 'star'] as const;
 /**
- * `choice`: `still` s kneeling down, `quiet` s the hero must let go; the starlight `dx` px in front of the shadow, `z` px off
+ * `choice`: `still` s kneeling down, `quiet` s the hero must let go, `come` s the three take to be there (a blow begun before that does not count); the starlight `dx` px in front of the shadow, `z` px off
  * the floor; the hollow (its whole kneeling body, `heavy`: only a heavy blow counts); its hand, `hits` knocks, open with
  * `shards` 影子碎片; `tie` who takes a blow that finds two as near. `show`: at most 8 s (SPEC M6 8.).
  */
 export const EndingsSchema = z.object({
   lamps: z.array(z.string()).length(12),
   choice: z.object({
-    still: num, quiet: num,
+    still: num, quiet: num, come: num,
     star: z.object({ dx: num, z: z.tuple([num, num]), w: num }).strict(),
     hollow: z.object({ heavy: z.boolean(), w: num, h: num }).strict(),
     hand: z.object({ dx: num, w: num, h: num, hits: z.number().int().positive(), shards: z.number().int().nonnegative() }).strict(),

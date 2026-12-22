@@ -39,7 +39,7 @@ function pose(e: Mon): Pose {
   else if (s === 'interrupted') { p.lean = -5; p.crouch = 3 + (Math.sin(e.st * 14) > 0 ? 0.5 : 0); p.arm = 2.6; p.legA = 3; p.legB = -3; }
   else if (s === 'flinch') { p.lean = -2; p.arm = 0.9; }
   // no HP left (BACKLOG 166b): on one knee, one hand on the floor (drawn over), the sword let down behind
-  else if (s === 'dead' && e.end === 'choice') { const q = clamp(e.st / 0.5, 0, 1); p.lean = 6 * q; p.crouch = 9 * q; p.arm = 0.68 + 1.9 * q; p.legA = 7 * q; p.legB = -7 * q; }
+  else if (s === 'dead' && e.end === 'choice') { const q = clamp(e.st / 0.5, 0, 1); p.lean = 6 * q; p.crouch = 13 * q; p.arm = 0.68 + 1.9 * q; p.legA = 8 * q; p.legB = -9 * q; }
   else if (s === 'dead') { p.crouch = Math.min(6, 2 + e.st * 8); p.lean = 4; p.arm = 0.6; p.legA = 4; p.legB = -3; }
   // a lamp's light in its eyes (BACKLOG 166): bent double, the sword let down behind, the other arm before its eyes (drawn over the face)
   else if (s === 'bent') { const q = clamp(e.st / 0.2, 0, 1); p.lean = 11 * q; p.crouch = 9 * q + (Math.sin(t * 6) > 0 ? 0.5 : 0); p.arm = 0.68 + 1.85 * q; p.legA = 4; p.legB = -5; }

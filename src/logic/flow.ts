@@ -114,7 +114,7 @@ function roomClear(): void {
 /** Loot still on the floor when the hero leaves a room is picked up, so nothing is lost at the door. */
 function collectLeftovers(): void { for (const it of W.items) if (!it.got) pickup(it); W.items = []; }
 /** Leaving 天洞 with 你的影子 beaten and no ending struck (the pause menu, SPEC M6 8.): what it dropped is kept (its EXP and 保底 already are). */
-export function settleChoice(): void { if (game.choice && W.hero) collectLeftovers(); }
+export function settleChoice(): void { if (game.choice && W.hero && W.items.length) { collectLeftovers(); writeSave(); } }
 /**
  * Moves the hero into room `n` (0-based) of the current dungeon: the hero keeps HP, MP and cooldowns, and starts at
  * the left edge; the first wave comes after the usual short pause.

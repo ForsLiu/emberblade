@@ -9,6 +9,7 @@ import { rnd, clamp } from './util';
 import { arcFx, burst, dbgPush, dust, shake, stop } from './fx';
 import { hitTarget } from './combat';
 import { strikeSpots, type Spot } from './choice';
+import { setFxOf } from './setMoves';
 import type { AttackData, BossAttack, Burst, SlamSpec, WaveSpec } from './data';
 import { noteBurst } from './setForms';
 import { blastZone, inEllipse, inLane, rollerPath, shotLane, smashX } from './zones';
@@ -51,7 +52,7 @@ export function doSlam(e: Actor, s: SlamSpec): void {
   const lo = s.front && e.face < 0 ? e.x - s.range : s.front ? e.x : e.x - s.range, hi = s.front && e.face > 0 ? e.x + s.range : s.front ? e.x : e.x + s.range;
   dbgPush(lo, hi, e.y, s.depth, 0, 30, 0, 0.25);
   for (const m of W.ents) if (!m.dead && m.x >= lo && m.x <= hi && Math.abs(m.x - e.x) < s.range && Math.abs(m.y - e.y) < s.depth && m.z < 30) hitTarget(e, m, { ...SLAM_HIT, mult: s.mult, lift: s.lift, heavy: s.heavy }, e.x);
-  if (e === W.hero) strikeSpots((p) => p.z < 30 && p.x >= lo && p.x <= hi && Math.abs(p.y - e.y) < s.depth, { heavy: s.heavy, cast: W.hero.cast, key: srcKey(e) }); // BACKLOG 166b
+  if (e === W.hero) strikeSpots((p) => p.z < 30 && p.x >= lo && p.x <= hi && Math.abs(p.y - e.y) < s.depth, { heavy: s.heavy, cast: W.hero.cast, key: srcKey(e), own: !setFxOf(W.hero.move) }); // BACKLOG 166b
   if (s.wave) for (const d of [-1, 1]) W.projs.push({ isProj: true, k: 'gwave', x: e.x + d * 20, y: e.y, z: 0, vx: d * s.wave.speed, face: d, life: s.wave.range / s.wave.speed, h: { ...SLAM_WAVE, mult: s.wave.mult }, hit: new Set(), t: 0, src: srcKey(e), cast: castOf(e), big });
 }
 /** Imp throw: the bomb flies `delay` s to a spot near the hero; its blast area shows on the ground from the moment it leaves the hand. */

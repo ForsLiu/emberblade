@@ -19,6 +19,8 @@ import { spawnWaveP } from '../../src/logic/projectiles';
 import { runStats } from '../../src/logic/stats';
 import { fanWaves } from '../../src/logic/setForms';
 import { slashWaves } from '../../src/logic/blade';
+import { setFxOf } from '../../src/logic/setMoves';
+import { setupDemo } from '../../src/logic/title';
 import { startMove } from '../../src/logic/hero';
 import type { MoveSpec } from '../../src/logic/data';
 import type { Mon } from '../../src/logic/types';
@@ -48,7 +50,7 @@ function beat(x = 400, dx = -34): Mon {
   Object.assign(b, { x, y: 222, z: 0, hp: 1, cd: 99, state: 'idle' }); Object.assign(hero(), { x: x + dx, y: 222, z: 0, face: dx < 0 ? 1 : -1, state: 'idle', move: null, mkey: null }); game.talk = [];
   hitTarget(hero(), b, { mult: 1 }, hero().x); expect(b.dead).toBe(true); return b;
 }
-function lit(x = 400, dx = -34): Mon { const b = beat(x, dx); run(4, () => phase() === 'lit'); expect(phase()).toBe('lit'); return b; }
+function lit(x = 400, dx = -34): Mon { const b = beat(x, dx); run(4, () => phase() === 'lit'); expect(phase()).toBe('lit'); run(C.come + 0.05); return b; }
 /** Puts the hero by a spot on the side of the shadow (for the hollow: in front of it), facing the spot. */
 function stand(sp: SpotId, off = 30): void { const s = at(sp), f = game.choice!.e.face * (sp === 'hollow' ? 1 : -1); Object.assign(hero(), { x: s.x + f * off, y: s.y, z: 0, face: -f, state: 'idle', vx: 0, move: null, mkey: null }); }
 /** Presses X `n` times a second for `sec` s. */
@@ -112,6 +114,12 @@ describe('what counts', () => {
     lit(); stand('hollow'); inp.held.atk = true; run(3, () => phase() === 'show'); expect(choiceInfo()!.end).toBe('cut'); // the chain's third blow, by the key
   });
 
+  it('巨剑 makes every swing heavy, but on the hollow only the move\'s own weight counts; nothing begun while they come down does', () => {
+    save.branch = 'saint'; lit(); for (const k of ['atk1', 'atk2', 'dash', 'air']) { stand('hollow'); cast(k); expect(phase(), k).toBe('lit'); } stand('hollow'); cast('atk3'); expect(choiceInfo()!.end).toBe('cut');
+    beat(); run(4, () => phase() === 'lit'); stand('hollow'); cast('atk3', 0.1); expect(phase()).toBe('lit'); run(0.5); stand('hollow'); cast('atk3'); expect(phase()).toBe('show');
+  });
+  it('the chain under the star makes it sway', () => { lit(); stand('star', 14); cast('atk1', 0); expect(game.choice!.sway).toBeLessThan(1); expect(phase()).toBe('lit'); });
+
   it('the hand: open with five 影子碎片, three moves; shut with four, never', () => {
     lit(); stand('hand'); cast('atk1'); expect(choiceInfo()!.hits).toBe(1); stand('hand'); cast('spin'); expect(choiceInfo()!.hits).toBe(2); stand('hand'); cast('atk3'); expect(save.endings).toEqual(['moon']);
     save.endings = []; save.over = false; save.flags.shards = five.slice(1); lit(); expect(choiceInfo()!.open).toBe(false);
@@ -159,6 +167,11 @@ describe('what counts', () => {
     cast('iceCircle'); circles[0].x = at('hand').x; cast('requiem'); expect(choiceInfo()!.hits).toBe(1);
   });
 
+  it('灰烬 5 件\'s finisher comes by itself: one 旋刃 is one knock, and it never takes the star', () => {
+    for (const q of W.D.equipment.filter((e) => e.set === 'ash')) { save.bag.push({ id: W.D.equipment.indexOf(q), lv: 0, fails: 0, new: false, lock: false }); save.worn[q.slot] = save.bag.length - 1; }
+    let fin = false; const spin = (): void => { startMove(hero(), W.D.skills.spin, 'spin'); run(4, () => { fin ||= setFxOf(hero().move)?.kind === 'finish'; return hero().state !== 'move'; }); };
+    lit(); stand('hand'); spin(); expect([fin, choiceInfo()!.hits]).toEqual([true, 1]); lit(); stand('star', 14); spin(); expect(phase()).toBe('lit');
+  });
   it('拔刀术\'s cut, 暴走\'s roar, 夺血\'s hand: each skill of the hero can be the one', () => {
     save.branch = 'saint'; lit(); stand('hand', 60); press('draw'); inp.held.draw = true; run(0.5); inp.held.draw = false; run(1.5); expect(choiceInfo()!.hits).toBe(1);
     save.branch = 'blood'; lit(); stand('hand', 60); cast('frenzy'); expect(choiceInfo()!.hits).toBe(1); stand('hand', 30); cast('drain'); expect(choiceInfo()!.hits).toBe(2);
@@ -175,6 +188,9 @@ describe('the show', () => {
       const x = hero().x; keys.ArrowLeft = true; const t = run(12, () => { if (phase() === 'show') expect(hero().x).toBe(x); return game.mode !== 'play'; }); keys.ArrowLeft = false;
       expect(game.mode).toBe('result'); expect(t).toBeLessThan(ENDINGS.show[e] + 0.3); expect(runStats().maxLock).toBeLessThanOrEqual(8.05); expect(runStats().maxLock).toBeGreaterThan(ENDINGS.show[e] - 0.1);
     }
+  });
+  it('back on the title nothing of it is left, struck or not', () => {
+    lit(); settleChoice(); setupDemo(); expect(game.choice).toBeNull(); lit(); stand('hollow'); cast('atk3'); run(10, () => game.mode !== 'play'); expect(phase()).toBe('done'); setupDemo(); expect(game.choice).toBeNull();
   });
   it('seen again it is not kept twice; its line is said again', () => {
     save.over = true; save.endings = ['cut']; lit(); stand('hollow'); cast('atk3'); expect(save.endings).toEqual(['cut']); expect(ENDING_IDS).toContain('cut');

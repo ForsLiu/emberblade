@@ -73,6 +73,8 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'saint'
     await expect(page.locator('#ovResult')).toHaveClass(/show/, { timeout: 15_000 });
     expect(await page.evaluate(() => window.__game.stats().maxLock)).toBeLessThanOrEqual(8.05);
     await press(page, '#ovResult button[data-act="town"]', mobile);
+    // the title after it: its own picture again, no moon, no star (review 166b)
+    await page.evaluate(() => window.__game.goto('title')); expect(await choice(page)).toBeNull(); await shot(page, `${tag}_166b_${end}_title`);
     expect(errors).toEqual([]);
     await ctx.close();
   });
