@@ -10,6 +10,7 @@ import { fixFlags } from '../../src/logic/flags';
 import { lampCount, TXT } from '../../src/logic/text';
 import { hitTarget } from '../../src/logic/combat';
 import { resetRun, skipToRoom, tick } from '../../src/logic/flow';
+import { newInSlot, roster } from '../../src/logic/roster';
 import { fixSeed } from '../../src/logic/rng';
 
 const HOLE = DEFAULT_DATA.dungeons.length - 1, VICTOR = DEFAULT_DATA.dungeons.findIndex((d) => d.boss === 'victor');
@@ -22,7 +23,7 @@ const who = (o: Partial<Save> = {}, f: Partial<Flags> = {}): void => {
 };
 /** The town on screen for `s` seconds; the keys that came up. */
 function stand(s: number): string[] {
-  const out: string[] = []; for (let i = 0; i < Math.round(s / STEP); i++) if (stepTown(save, STEP)) out.push(townView(save).talk!.key);
+  const out: string[] = []; for (let i = 0; i < Math.round(s / STEP); i++) { stepTown(save, STEP); const k = townView(save).talk?.key; if (k && k !== out.at(-1)) out.push(k); }
   return out;
 }
 /** One visit: in, `s` seconds there, out. */
@@ -42,6 +43,10 @@ describe('a master\'s word, passed on by 皮普', () => {
   });
   it('not without a branch, before 第二章结尾, or once 终幕 is over', () => {
     for (const o of [{ branch: null }, { beat: false, cleared: 9 }, { over: true }] as Partial<Save>[]) { who(o, { seen: ['lake.shadow'] }); arriveTown(save); expect(townView(save).guide.key).toBe(guideKey(save)); expect(save.flags.seen.some((k) => MASTERS.includes(k))).toBe(false); }
+  });
+  it('a new character made next hears none of it: neither the message nor the line that was coming', () => {
+    who({ branch: 'rune' }, { seen: ['lake.shadow', 'talk.kingLit'], breaks: 30 }); arriveTown(save); stand(4); expect(townView(save)).toMatchObject({ guide: { key: 'master.rune' }, talk: { key: 'talk.breaks' } });
+    newInSlot(1); arriveTown(save); expect(townView(save)).toMatchObject({ guide: { key: 'town.start' }, talk: null }); expect(stand(12)).toEqual([]); roster.cur = null;
   });
   it('奥娜\'s message waits for the next visit, even when a panel is opened and closed', () => {
     who({}, { seen: [] }); arriveTown(save); arriveTown(save); expect(townView(save).guide.key).toBe('master.blood');
@@ -90,12 +95,13 @@ describe('落星镇的人记得的事', () => {
     who({}, { breaks: 30 }); arriveTown(save); const read = bubbleTime(townView(save).guide.text), say = bubbleTime(STORY.lines['talk.breaks'][1]) + STORY.talk.hold;
     expect(stand(read - 0.1)).toEqual([]); expect(townView(save).talk).toBeNull(); expect(save.flags.seen).not.toContain('talk.breaks');
     expect(stand(0.2)).toEqual(['talk.breaks']); expect(townView(save)).toMatchObject({ talk: { key: 'talk.breaks', who: 'hock' }, guide: { key: 'town.hole' } });
-    arriveTown(save); stand(say - 0.3); expect(townView(save).talk).not.toBeNull(); stand(0.4); expect(townView(save).talk).toBeNull();
+    arriveTown(save); stand(say - STORY.talk.hold - 0.3); expect(save.flags.seen).not.toContain('talk.breaks'); stand(0.4); expect(save.flags.seen).toContain('talk.breaks'); // said once read
+    stand(STORY.talk.hold - 0.4); expect(townView(save).talk).not.toBeNull(); stand(0.4); expect(townView(save).talk).toBeNull();
     save.flags.cage_broken = true; save.flags.rescued.harold = true; arriveTown(save); expect(stand(20)).toEqual([]); expect(visit()).toEqual(['talk.cage']);
   });
 
-  it('gone before it came up: not said, it waits for the next visit', () => {
-    who({}, { breaks: 30 }); expect(visit(1)).toEqual([]); expect(visit()).toEqual(['talk.breaks']);
+  it('gone before it came up, or before it could be read: not said, it waits for the next visit', () => {
+    who({}, { breaks: 30 }); expect(visit(1)).toEqual([]); expect(visit(bubbleTime(STORY.lines['town.hole'][1]) + 0.5)).toEqual(['talk.breaks']); expect(save.flags.seen).not.toContain('talk.breaks'); expect(visit()).toEqual(['talk.breaks']);
   });
 });
 
@@ -109,6 +115,9 @@ describe('`flags.breaks`', () => {
     resetRun(); game.dungeon = HOLE; skipToRoom(2); interrupts(3); expect(save.flags.breaks).toBe(3);
     const b = game.boss!; Object.assign(b, { state: 'wind', st: 0, brkCd: 0 }); hitTarget(W.hero!, b, { mult: 0.01 }, 0); expect(save.flags.breaks).toBe(3);
     Object.assign(b, { state: 'wind', st: 0, brkCd: 5 }); hitTarget(W.hero!, b, { mult: 0.01, heavy: true }, 0); expect(save.flags.breaks).toBe(3);
+    Object.assign(b, { brkCd: 0 }); game.train = {} as never; interrupts(1); game.train = null; expect(save.flags.breaks).toBe(3); // practice does not count
+    game.dojo = {} as never; try { interrupts(1); } finally { game.dojo = null; } expect(save.flags.breaks).toBe(3);
+    interrupts(1); expect(save.flags.breaks).toBe(4);
   });
 });
 

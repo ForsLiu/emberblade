@@ -30,7 +30,7 @@ async function stay(page: Page, tag: string, wait = 0): Promise<{ guide: string;
   expect(b!.text).toBe(t.talk!.text);
   // whole in the clear, left of the panel (the speakers on the right stand under it)
   const panel = (await page.locator('#ovTown .panel').boundingBox())!; expect(b!.x).toBeGreaterThanOrEqual(0); expect(b!.x + b!.w).toBeLessThan(panel.x);
-  expect(await page.evaluate((k) => window.__game.stored().flags.seen.includes(k), t.talk!.key), 'saved as said').toBe(true);
+  await expect.poll(() => page.evaluate((k) => window.__game.stored().flags.seen.includes(k), t.talk!.key), 'read, so saved as said').toBe(true);
   return { guide, talk: t.talk!.key };
 }
 /** Out to the title and in again, both with real buttons: a new visit. */

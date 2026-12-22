@@ -74,14 +74,20 @@ export function talkKey(s: Save): string | null {
   const here = townPeople(s).map((p) => p.id);
   return STORY.talk.order.find((k) => TALKS[k]?.(s) && !s.flags.seen.includes(k) && here.includes(STORY.lines[k][0])) ?? null;
 }
-/** `dt` s more of the town itself on screen (main.ts): the guide line read, one `talk.*` comes up, then the guide line again. True when one was said just now (the caller saves). */
+/**
+ * `dt` s more of the town itself on screen (main.ts): the guide line read, one `talk.*` comes up, then the guide line again.
+ * It counts as said once its reading time is over (gone before that, it comes again next visit); true then (the caller saves).
+ */
 export function stepTown(s: Save, dt: number): boolean {
   stay.t += dt;
-  if (stay.talk && stay.t >= stay.till) stay.talk = null;
-  if (stay.talked || stay.t < bubbleTime(storyLine(stay.message ?? guideKey(s))?.text ?? '')) return false;
-  stay.talked = true; const k = talkKey(s); if (!k) return false;
-  stay.talk = k; stay.till = stay.t + bubbleTime(storyLine(k)!.text) + STORY.talk.hold; s.flags.seen.push(k);
-  return true;
+  if (!stay.talked && stay.t >= bubbleTime(storyLine(stay.message ?? guideKey(s))?.text ?? '')) {
+    stay.talked = true; stay.talk = talkKey(s);
+    if (stay.talk) stay.till = stay.t + bubbleTime(storyLine(stay.talk)!.text) + STORY.talk.hold;
+  }
+  const k = stay.talk; if (!k) return false;
+  if (stay.t >= stay.till) stay.talk = null;
+  if (stay.t < stay.till - STORY.talk.hold || s.flags.seen.includes(k)) return false;
+  s.flags.seen.push(k); return true;
 }
 
 /** Who stands in town: 玛格 and 皮普, then the people lit. */
