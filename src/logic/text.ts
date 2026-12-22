@@ -17,7 +17,7 @@ export const TextSchema = z.object({
   /** Next to the greyed 强化 button until 布鲁诺 is lit (docs/STORY.md 界面（M2 新增）). */
   forgeClosed: s,
   bagGet: s,
-  hudGold: s, hudRoom: s, hudDiff: s, hudCount: s, hudCombo: s, hudCrit: s, hudTimes: s, hudKeys: s, hudDoor: s, hudDoorNext: s,
+  hudGold: s, hudRoom: s, hudDiff: s, hudCount: s, hudCombo: s, hudCrit: s, hudTimes: s, /** 举灯的人 (BACKLOG 166) */ hudLamp: s, hudKeys: s, hudDoor: s, hudDoorNext: s,
   bannerRoom: s, bannerWave: s, bannerBoss: s, bannerRage: s, interrupt: s, dodge: s, /** 格挡 (BACKLOG 112): over the hero on a 完美格挡. */ guardPerfect: s, bannerBossDown: s, bannerClear: s,
   /** The banner on entering 训练场 (docs/STORY.md M3 用的文案·落星镇指路). */
   bannerTrain: s,
@@ -129,7 +129,7 @@ export const TextSchema = z.object({
    */
   level: z.object({ lv: s, bar: s, card: s, need: s, up: s, gear: s }),
   /** 修炼场 panel words (BACKLOG 41, docs/STORY.md M3 用的文案·修炼场; dev mode only). */
-  dojo: z.object({ title: s, leave: s, post: s, add: s, del: s, clear: s, size: s, sizes: z.object({ mob: s, elite: s, boss: s }), hp: s, inf: s, armor: s, juggle: s, hitBack: s, foe: s, act: s, repeat: s,
+  dojo: z.object({ title: s, leave: s, post: s, add: s, del: s, clear: s, size: s, sizes: z.object({ mob: s, elite: s, boss: s }), hp: s, inf: s, armor: s, juggle: s, hitBack: s, foe: s, act: s, repeat: s, lamps: s,
     hero: s, infMp: s, noCd: s, inv: s, learnAll: s, branch: s, noBranch: s, gear: s, lv: s, reset: s,
     // BACKLOG 42: 伤害统计; `timers` labels each data/dojo.json timer length (seconds as the key)
     stats: s, total: s, dps: s, timer: s, timers: z.record(z.string(), s), move: s, hits: s, dmg: s, share: s, maxCombo: s, maxHit: s, interrupts: s, zero: s, export: s,

@@ -22,6 +22,7 @@ import { orbFloor, pluckAct, pluckBox, pluckWind } from './pluck';
 import { hintOnStart } from './bossHint';
 import { isCopy, moveOf } from './shadowCopy';
 import { echoStep, firstOver, startEcho } from './echo';
+import { bentLeft, tideBegins, tideClock, tideDue, tidePast } from './tide';
 import { skillSpec } from './branch';
 import type { BossAttack } from './data';
 import type { Mon } from './types';
@@ -45,7 +46,7 @@ function recover(e: Mon, A: BossAttack): void {
 
 /** Starts move `k`'s wind-up (its direction locked now for the moves aimed straight ahead). */
 function startMove(e: Mon, k: string): void {
-  const A = moveOf(e, k)!; go(e, 'wind'); e.mv = k; recordBossStart(moveTag(e)); hintOnStart(e); if (['dash', 'beam', 'roller', 'orb', 'chain', 'pull'].includes(A.do)) e.cdir = e.face;
+  const A = moveOf(e, k)!; go(e, 'wind'); e.mv = k; recordBossStart(moveTag(e)); hintOnStart(e); if (A.timed) tideBegins(e); if (['dash', 'beam', 'roller', 'orb', 'chain', 'pull'].includes(A.do)) e.cdir = e.face;
   if (!isCopy(e, k)) return;
   // 你的影子 (BACKLOG 165): the skill's name over its head; in rage the pale shadow that does it again
   addNum(e, skillSpec(k)?.name ?? '', 'copy'); sfx('skill');
@@ -90,8 +91,12 @@ export const EXEC: Partial<Record<BossAttack['do'], Exec>> = {
     wind(e, A, w) {
       e.vx = 0; e.vy = 0; const air = 2 * (A.vz ?? 0) / G;
       if (!e.jumped && e.st >= w - air) { e.jumped = true; e.vz = A.vz ?? 0; }
-      if (e.jumped && e.z <= 0 && e.vz <= 0 && e.st >= w) { bossRing(e, A); recover(e, A); }
+      if (e.jumped && e.z <= 0 && e.vz <= 0 && e.st >= w) {
+        const p = bossRing(e, A); if (A.timed && e.tide) { e.tide.ring = p; go(e, 'act'); } else recover(e, A);
+      }
     },
+    /** 夜潮 (BACKLOG 166): it stands there giving it out until it is past the hero; that time counts toward its recovery. */
+    act(e, A) { e.vx = 0; e.vy = 0; if (tidePast(e)) { const spent = e.st; recover(e, A); e.rec = Math.max(0, e.rec - spent); } },
   },
   /** Throws: stand still through the wind-up, then the kegs leave the hand (their landing circles show from then on). */
   lob: {
@@ -229,6 +234,7 @@ function pickMove(e: Mon): string | null {
 export function bossAI(e: Mon, dt: number): void {
   const h = W.hero!, dx = h.x - e.x, M = bossOf(e), rage = rageOn(e), sp = M.speed * (rage ? M.rageSpeed : 1);
   echoStep(e, dt); if (e.dead) return; // 慢半拍 (BACKLOG 165); 鲜血链接 can send its blow back and kill the boss
+  tideClock(e, dt); // 夜潮 (BACKLOG 166)
   if (pauseStep(e)) return; // 雷纳德's outstretched hand (BACKLOG 107): no moves meanwhile
   // rage waits for a pause due at the same HP to be over (SPEC M4 5.: the hand first, then rage)
   if (e.phase === 1 && e.hp < e.maxHp * 0.5 && !pauseDue(e)) { e.phase = 2; banner(fmt(TXT.bannerRage, { name: M.name })); sfx('roar'); shake(4); if (M.halfLine && !e.shade && !game.dojo && !save.over) sayOnce(M.halfLine, e); if (startForm(e)) return; } // 维克多 → 夜罚者 (BACKLOG 111)
@@ -236,7 +242,7 @@ export function bossAI(e: Mon, dt: number): void {
     case 'idle': case 'walk': {
       if (e.foe && !e.foe.act) { e.vx = 0; e.vy = 0; e.state = 'idle'; break; } // 修炼场 行动 off (BACKLOG 55): stands and takes hits
       e.face = dx >= 0 ? 1 : -1;
-      const k = e.cd <= 0 ? pickMove(e) : null;
+      const k = tideDue(e) ?? (e.cd <= 0 ? pickMove(e) : null);
       if (k) { startMove(e, k); break; }
       approach(e, M.gap, sp); e.state = (e.vx || e.vy) ? 'walk' : 'idle'; break;
     }
@@ -255,7 +261,8 @@ export function bossAI(e: Mon, dt: number): void {
     case 'interrupted':
       e.vx = 0; e.vy = 0; e.nextMv = '';
       if (!e.hitDone && bossMove(e)?.do === 'rewind') { e.hitDone = true; spillSand(e); } // the hourglass jams, its sand spills
-      if (e.st > M.brkStun) { go(e, 'idle'); e.cd = 0.3; } break;
+      if (e.st > Math.max(M.brkStun, e.bentLeft ?? 0)) { go(e, 'idle'); e.cd = 0.3; } break;
+    case 'bent': e.vx = 0; e.vy = 0; if (bentLeft(e) <= 0) { go(e, 'idle'); e.cd = Math.max(e.cd, 0.3); } break; // a lamp in its eyes (BACKLOG 166)
     default: go(e, 'idle');
   }
 }

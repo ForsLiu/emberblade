@@ -5,7 +5,7 @@ import { bubbleTime, storyLine } from './story';
 import type { Actor } from './types';
 
 /** One bubble: line `key` said by `who` (people.json) over `ent`; `t` s shown of `dur`. */
-export interface Bubble { key: string; who: string; text: string; ent: Actor; t: number; dur: number }
+export interface Bubble { key: string; who: string; text: string; ent: Actor; t: number; dur: number; /** said from far below (举灯的人, BACKLOG 166): along the bottom of the picture by the lamp */ low?: true }
 
 /** The speaker is still in the room (the hero, or a monster not yet removed). */
 const present = (e: Actor): boolean => (e.kind === 'hero' ? e === W.hero : !e.remove && W.ents.includes(e));
@@ -42,6 +42,12 @@ export function sayOnce(key: string, ent: Actor): boolean {
   if (save.flags.seen.includes(key) || !say(key, ent)) return false;
   save.flags.seen.push(key);
   return true;
+}
+
+/** A one-time line from someone in 落星镇 straight below (举灯的人, BACKLOG 166), at the bottom of the picture: only when nobody is speaking, never kept for later. */
+export function sayLow(key: string): void {
+  if (game.talk.length || !W.hero || !sayOnce(key, W.hero)) return;
+  game.talk[0].low = true;
 }
 
 /** Advances the bubble on screen (game time) and drops bubbles whose speaker is gone. */

@@ -34,6 +34,7 @@ import { cdText } from '../logic/skillKey';
 import { bannerMid, comboBox, gearRowX, msgMid, NUM_R, NUM_Y, WORD_R, WORD_SIZE, WORD_Y, type Box } from '../logic/hudDodge';
 import { hpCost, mpCost } from '../logic/blood';
 import { drawGearRow } from './gearHud';
+import { drawLampRow } from './tide';
 import { drawBoonRow, drawShatterCell } from './boons';
 import { boonMv } from '../logic/boonMoves';
 import { floorLine } from './wellBG';
@@ -110,6 +111,7 @@ export function drawHUD(): void {
       const cols = ['#4caf50', '#3a8dde', '#9b5de5', '#f0a030', '#d83a3a'], c = cols[(layer + cols.length - 1) % cols.length], under = layer > 1 ? cols[(layer + cols.length - 2) % cols.length] : '#2a2133';
       R(bx - 1, by - 1, bw + 2, 9, '#0b0810'); R(bx, by, bw, 7, under); R(bx, by, bw * k, 7, c); R(bx, by, bw * k, 2, 'rgba(255,255,255,.35)');
       T(fill(TXT.level.bar, { 等级: f.lv, 名字: bossOf(f).name }), bx + 3, by + 3.5, 5.5, '#ffffff', 'left', 800); T('×' + layer, bx + bw - 3, by + 3.5, 6, '#ffd23f', 'right', 900);
+      drawLampRow(f, bx, by + 11); // 举灯的人 (BACKLOG 166)
     } else { bar(bx, by, bw, 6, f.hp / f.maxHp, '#d83a3a', '#ff8a7a'); T(f.kind === 'post' ? TXT.dojo.post : fill(TXT.level.bar, { 等级: f.lv, 名字: D.monsters[f.kind as MobKind].name }), bx + 3, by + 3, 5, '#ffffff', 'left', 800); }
   }
   const combo = game.combo > 1 && !(game.well && (game.well.sink > 0 || game.well.engulf > 0)); // put away while the cage sinks and the 夜雾's show plays (BACKLOG 159)

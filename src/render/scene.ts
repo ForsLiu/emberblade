@@ -60,6 +60,7 @@ import { drawSaintGear } from './saintGear';
 import { ringsNow } from '../logic/setMoves';
 import { drawInkThrown, inkThrown } from './shadowMoves';
 import { drawPaleRims } from './monsterSprites';
+import { drawLampLight, drawLampName, drawTideFloor } from './tide';
 import { drawSetFloor, drawSetForms } from './setForms';
 import { drawEpicFloor, drawEpicFx } from './epicFx';
 import { drawDrinkerRing } from './bloodGear';
@@ -129,8 +130,9 @@ function drawFloorFx(cam: number): void {
   drawWarnings(cam); drawFog(cam);
   for (const p of W.projs) {
     // fire red with a lamp-orange line, or the move's own colour with a night-ink edge (哈罗德's cold cyan 共鸣环)
-    if (p.k === 'ring') { g.globalAlpha = 0.9; g.strokeStyle = p.A.col ?? '#ff5a2a'; g.lineWidth = 3; g.beginPath(); g.ellipse(p.x - cam, p.y, p.r, p.r / (p.A.yScale ?? 1), 0, 0, Math.PI * 2); g.stroke(); if (p.A.col) { g.strokeStyle = '#0b0d18'; g.lineWidth = 1; for (const d of [-2, 2]) { const r = Math.max(1, p.r + d); g.beginPath(); g.ellipse(p.x - cam, p.y, r, r / (p.A.yScale ?? 1), 0, 0, Math.PI * 2); g.stroke(); } } else { g.strokeStyle = LAMP_ORANGE; g.lineWidth = 1; g.stroke(); } g.globalAlpha = 1; }
+    if (p.k === 'ring' && !p.A.timed) { g.globalAlpha = 0.9; g.strokeStyle = p.A.col ?? '#ff5a2a'; g.lineWidth = 3; g.beginPath(); g.ellipse(p.x - cam, p.y, p.r, p.r / (p.A.yScale ?? 1), 0, 0, Math.PI * 2); g.stroke(); if (p.A.col) { g.strokeStyle = '#0b0d18'; g.lineWidth = 1; for (const d of [-2, 2]) { const r = Math.max(1, p.r + d); g.beginPath(); g.ellipse(p.x - cam, p.y, r, r / (p.A.yScale ?? 1), 0, 0, Math.PI * 2); g.stroke(); } } else { g.strokeStyle = LAMP_ORANGE; g.lineWidth = 1; g.stroke(); } g.globalAlpha = 1; }
   }
+  drawTideFloor(cam); // 夜潮 (BACKLOG 166)
   drawCircles(cam); // 灵阵师's circles (BACKLOG 47)
   drawPickRing(cam); // picking a master (BACKLOG 49b)
   for (const p of W.parts) if (p.t === 'crack') drawCrack(p, cam);
@@ -200,6 +202,7 @@ export function render(): void {
   for (const p of W.projs) if (p.k === 'bomb' || p.k === 'orb') shadow({ x: p.x, y: p.y, z: p.z, w: 8 }, cam); // the orb's shadow shows the row it flies along (BACKLOG 108)
   const pale = W.ents.flatMap((e) => (e.kind === 'boss' && e.echo && !e.dead ? [e.echo.g] : [])); // 慢半拍's pale shadow (BACKLOG 165), behind the boss where they stand together
   const list: (Actor | Item | Proj)[] = (pale as (Actor | Item | Proj)[]).concat(all as (Actor | Item | Proj)[]).concat(W.projs.filter((p) => p.k !== 'ring')).sort((a, b) => a.y - b.y);
+  drawLampLight(cam); // 举灯的人 (BACKLOG 166)
   drawAwakeFlash(cam); // opening a 觉醒技 (BACKLOG 114): the four-pointed star flashes behind the hero
   for (const o of list) { if ('isItem' in o) drawItem(o, cam); else if ('isProj' in o) drawProj(o, cam); else drawEnt(o, cam); }
   drawPaleRims(cam); // 慢半拍 (BACKLOG 165)
@@ -235,5 +238,5 @@ export function render(): void {
   if (game.mode !== 'title') drawHUD();
   drawBoonCard(cam); drawWellLines(cam); // 残光's card (BACKLOG 152) first: the 井口's line keeps off it (161b)
   if (game.showBoxes && game.mode !== 'title') drawFrameData();
-  drawGearTags(); drawNums(); if (game.train) drawTrainSign(cam); drawSwapPanel(cam); drawBubble(cam, actorMini); drawBanner(); drawAwakeTitle(); drawCard(); if (game.mode === 'play' && !(game.well && game.well.engulf > 0)) drawEpicEdges(cam); drawBossArrow(); // the 训练场 board's words (BACKLOG 89)
+  drawGearTags(); drawNums(); if (game.train) drawTrainSign(cam); drawSwapPanel(cam); drawLampName(cam); drawBubble(cam, actorMini); drawBanner(); drawAwakeTitle(); drawCard(); if (game.mode === 'play' && !(game.well && game.well.engulf > 0)) drawEpicEdges(cam); drawBossArrow(); // the 训练场 board's words (BACKLOG 89)
 }

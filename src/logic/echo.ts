@@ -21,7 +21,7 @@ const THROWN: readonly BossAttack['do'][] = ['orb', 'roller', 'chain'];
 /** The boss begins copied move `k` in rage: the pale shadow is up from this frame. The spots of a `marks` move are laid now, the same ones for both. */
 export function startEcho(e: Mon, k: string, A: BossAttack): void {
   if (A.do === 'marks') { e.mk = placeMarks(e, A); e.hitDone = true; }
-  const g: Mon = { ...e, ghost: true, echo: undefined, copies: undefined, foe: undefined, state: 'wind', st: 0, mv: k, mk: e.mk.map((m) => ({ ...m })), hitDone: e.hitDone, cdir: e.face, vx: 0, vy: 0, z: 0, kb: 0, flash: 0, fx: {} };
+  const g: Mon = { ...e, ghost: true, echo: undefined, copies: undefined, tide: undefined, foe: undefined, state: 'wind', st: 0, mv: k, mk: e.mk.map((m) => ({ ...m })), hitDone: e.hitDone, cdir: e.face, vx: 0, vy: 0, z: 0, kb: 0, flash: 0, fx: {} };
   // weaker by its hit's own multiplier, so the one damage formula (logic/damage.ts) does the rest, thrown things too
   const weak: BossAttack = { ...A, hit: { ...A.hit, mult: (A.hit.mult ?? 1) * bossOf(e).echo!.mult } };
   e.echo = { k, g, A: weak, t: -1, on: false, shot: null, lane: A.do === 'dash' ? chargeLane(g, A) : A.do === 'box' ? boxLane(g, A.box!) : null };

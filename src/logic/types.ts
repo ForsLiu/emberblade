@@ -112,7 +112,14 @@ export interface Mon extends ActorBase {
   form?: boolean; safe?: [number, number];
   /** 你的影子 (BACKLOG 165): the three skills it took (logic/shadowCopy.ts), its 慢半拍 under way; `ghost` on the pale shadow itself (logic/echo.ts). */
   copies?: string[]; echo?: Echo; ghost?: boolean;
+  /** 你的影子 (BACKLOG 166): its 夜潮 and the lamps held up against it (logic/tide.ts); an interrupt out of being bent over lasts at least what was left of it. */
+  tide?: Tide; bentLeft?: number;
 }
+/**
+ * 夜潮 (logic/tide.ts): `t` s until the next; `lamps` the people who hold one up this fight, in order, `used` how many have; `ring` the one going out;
+ * `lit` the last lamp: whose, where the hero stood, the game time (`atime`) it came up.
+ */
+export interface Tide { t: number; lamps: string[]; used: number; ring: RingProj | null; lit: { who: string; x: number; y: number; at: number } | null }
 /**
  * 慢半拍 of copied skill `k` (logic/echo.ts): the pale shadow `g`; `A` the move with its weaker hit; `t` seconds since the first one was over (−1 before); `on`
  * the second is out; `shot` what the first or the second threw, waited for; `lane` a charge's or a swing's strip from where it began.
@@ -164,7 +171,7 @@ export type WaveLook = 'tall' | 'line' | 'wide' | 'needle' | 'beam';
 /** A thrown bomb flies for `T` s; a `fuse` bomb (slammed down by an imp) sits on the ground and goes off after `T` s. */
 export interface BombProj { isProj: true; k: 'bomb'; x: number; y: number; z: number; vx: number; vy: number; vz: number; tx: number; ty: number; t: number; T: number; atk: number; lv: number; dead?: boolean; fuse?: boolean; A: AttackData; /** a boss's powder keg (drawn as one), and the move it came from for stats */ keg?: boolean; tag?: string; /** 星骸魔像's thrown rock (BACKLOG 32): drawn as a stone, bursts into grit, not fire */ rock?: boolean; /** 鲍尔's cannonball (BACKLOG 34): drawn as an iron ball */ ball?: boolean; /** 夜魇's ink pool (BACKLOG 110): drawn as ink welling up, splashes ink, not fire */ pool?: boolean }
 /** Boss shock ring; `A` is the stomp's data (radius, speed, band, yScale, top, hit). */
-export interface RingProj { isProj: true; k: 'ring'; x: number; y: number; r: number; hitHero: boolean; atk: number; lv: number; t: number; dead?: boolean; A: BossAttack; tag: string }
+export interface RingProj { isProj: true; k: 'ring'; x: number; y: number; r: number; hitHero: boolean; atk: number; lv: number; t: number; dead?: boolean; A: BossAttack; tag: string; /** who sent it (夜潮's lamps, BACKLOG 166) */ owner?: Mon }
 /** A 火枪劫匪 bullet (BACKLOG 31): it flies along `lane` (fixed when the gun was aimed) from `x` at `vx` and hits the hero once, only inside the lane. */
 export interface ShotProj { isProj: true; k: 'shot'; x: number; y: number; vx: number; lane: Lane; atk: number; lv: number; t: number; A: AttackData; hitHero: boolean; dead?: boolean }
 /** A boss `roller` cart (BACKLOG 33): it rolls from `x` at `vx` to `to` along `lane` (fixed when the wind-up started) and hits the hero once, only inside the lane. */

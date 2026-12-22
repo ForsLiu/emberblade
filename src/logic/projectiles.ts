@@ -12,6 +12,7 @@ import type { AttackData, BossAttack, Burst, SlamSpec, WaveSpec } from './data';
 import { noteBurst } from './setForms';
 import { blastZone, inEllipse, inLane, rollerPath, shotLane, smashX } from './zones';
 import { moveTag } from './stats';
+import { lampMeets, ringDist } from './tide';
 import { STAR } from './draw';
 import { updateOrb, updateRewind } from './mobs5';
 import { inkSplash, updateChain } from './mobs6';
@@ -77,10 +78,12 @@ export function smashBomb(e: Mon, A: AttackData): void {
   const tx = smashX(e, A);
   W.projs.push({ isProj: true, k: 'bomb', x: tx, y: e.y, z: 0, vx: 0, vy: 0, vz: 0, tx, ty: e.y, t: 0, T: A.delay ?? 0, atk: e.atk, lv: e.lv, fuse: true, A }); sfx('slam'); dust(tx, e.y, 4);
 }
-/** A boss shock ring from its feet; its colour is the move's `col` (哈罗德's cold cyan 共鸣环), fire otherwise. */
-export function bossRing(e: Mon, A: BossAttack): void {
-  W.projs.push({ isProj: true, k: 'ring', x: e.x, y: e.y, r: 10, hitHero: false, atk: e.atk, lv: e.lv, t: 0, A, tag: moveTag(e) }); shake(7); sfx('slam'); dust(e.x, e.y, 14);
+/** A boss shock ring from its feet; its colour is the move's `col` (哈罗德's cold cyan 共鸣环), fire otherwise; 夜潮 (BACKLOG 166) starts from nothing, so its middle is hit like the rest. */
+export function bossRing(e: Mon, A: BossAttack): RingProj {
+  const ring: RingProj = { isProj: true, k: 'ring', x: e.x, y: e.y, r: A.timed ? 0 : 10, hitHero: false, atk: e.atk, lv: e.lv, t: 0, A, tag: moveTag(e), owner: e };
+  W.projs.push(ring); shake(7); sfx('slam'); dust(e.x, e.y, 14);
   W.parts.push({ t: 'ringfx', x: e.x, y: e.y, z: 0, r: 8, vr: 300, life: 0.3, max: 0.3, col: A.col ?? LAMP_ORANGE });
+  return ring;
 }
 /** 火枪劫匪 fires (BACKLOG 31): a bullet leaves the muzzle along the strip it aimed (`cdir` locked when it took aim), with an orange flash. */
 export function fireShot(e: Mon, A: AttackData): void {
@@ -131,7 +134,7 @@ function explode(p: BombProj): void {
 /** The ring hits the hero once, where it crosses them (within `band` of its edge), unless they are `top` px up in a jump. */
 function updateRing(p: RingProj): void {
   const hero = W.hero, A = p.A;
-  if (!p.hitHero && hero && !hero.dead && hero.z < (A.top ?? 0)) { const d = Math.hypot(hero.x - p.x, (hero.y - p.y) * (A.yScale ?? 1)); if (Math.abs(d - p.r) < (A.band ?? 0)) { p.hitHero = true; hitTarget({ team: 1, atk: p.atk, lv: p.lv, mag: p.A.mag, tag: p.tag }, hero, A.hit, p.x); } }
+  if (!p.hitHero && hero && !hero.dead && hero.z < (A.top ?? 0)) { const d = ringDist(p, hero); if (Math.abs(d - p.r) < (A.band ?? 0)) { p.hitHero = true; hitTarget({ team: 1, atk: p.atk, lv: p.lv, mag: p.A.mag, tag: p.tag }, hero, A.hit, p.x); } }
 }
 
 /**
@@ -196,7 +199,7 @@ export function updateProjs(dt: number): void {
     else if (p.k === 'chain') updateChain(p, dt);
     else if (p.k === 'ring') {
       const max = p.A.radius ?? 0; p.r = Math.min(max, p.r + (p.A.speed ?? 0) * dt);
-      updateRing(p);
+      lampMeets(p); updateRing(p);
       if (p.r >= max) p.dead = true;
     }
   }

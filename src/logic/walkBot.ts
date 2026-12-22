@@ -23,6 +23,7 @@ import { branchPick, drainNear, rangedPick, randomSkills } from './branchBot';
 import { stompPick } from './setMoves';
 import { chainWay } from './boonMoves';
 import { backPick } from './draw';
+import { coversRoom } from './tide';
 import { guardBot, guardWaits, resetGuardBot } from './guardBot';
 import { resetWellBot, wellBotStep } from './wellBot';
 
@@ -74,7 +75,7 @@ function zones(boss: Mon | undefined): Zone[] {
   const out: Zone[] = [];
   if (boss) {
     for (const w of bossWarnings(boss)) if ('lane' in w) out.push({ l: w.lane });
-    else if ('ring' in w) out.push({ e: w.ring });
+    else if ('ring' in w) { if (!coversRoom(w.ring.rx)) out.push({ e: w.ring }); } // 夜潮 (BACKLOG 166) leaves nowhere to walk to: jumped, or stopped by a lamp
     // 处刑斩 (BACKLOG 111): the floor on both sides of the open strip, full depth (the way out runs along the room into the strip)
     else if ('floor' in w) { const [a, b] = w.floor.safe, y = (ROOM.top + ROOM.bot) / 2, depth = (ROOM.bot - ROOM.top) / 2 + 4; out.push({ l: { x0: -40, x1: a, y, depth } }, { l: { x0: b, x1: ROOM.w + 40, y, depth } }); }
     else if ('pull' in w) out.push({ l: w.pull.box }); // 摘星 (BACKLOG 119): keep out of the blast box (the drag pulls toward it)
@@ -203,10 +204,12 @@ function fightBoss(h: Hero, b: Mon, story: boolean): void {
   }
   if (orbDodge(h, b)) return; // 星弹 (BACKLOG 109)
   const spare = story && b.hp < b.maxHp * walkCfg.spare && captiveWaits() && Object.values(W.D.bosses[b.bid]?.attacks ?? {}).some((A) => A.frees && A.safeBack);
-  const open = ['recover', 'flinch', 'interrupted'].includes(b.state);
+  const open = ['recover', 'flinch', 'interrupted', 'bent'].includes(b.state);
   if (b.state === 'idle' && mem.lastBossState === 'recover' && adx < REACH + 20) mem.greedy = random() < walkCfg.greed;
   if (b.state === 'wind' || b.state === 'act') mem.greedy = mem.greedy && b.state === 'wind' && mem.wind === b;
   mem.lastBossState = b.state;
+  // bent over by a lamp (BACKLOG 166): a heavy hit always interrupts it
+  if (b.state === 'bent' && adx < REACH + 8 && Math.abs(dy) < DEPTH + 4) { heavy(h, dir); return; }
   if (b.state === 'wind') {
     // a wind-up that lets a captive go when interrupted (大工头's 冲压, BACKLOG 33) is always tried, like a player who knows;
     // others by chance (BACKLOG 83: fullrun's extra trips to free 芬恩 and 莉拉 pushed the level over its range)

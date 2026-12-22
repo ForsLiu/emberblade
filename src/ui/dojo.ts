@@ -7,6 +7,8 @@ import { SLOTS, DOJO_SIZES, type DojoSize, type Slot } from '../logic/data';
 import { clearFoes, metKind, foeKinds, foeMoves, isBossKind, setFoes, spawnFoe } from '../logic/dojoFoes';
 import { addPost, clearPosts, endDojo, posts, removePost, resetDojo, selectPost, selPost, setGear, setHeroSw, setLv, setPost, type DojoHero } from '../logic/dojo';
 import { startDojo } from '../logic/flow';
+import { setLamps } from '../logic/tide';
+import { ENDINGS } from '../logic/endings';
 import { wornEntry } from '../logic/gear';
 import { heroLv } from '../logic/level';
 import { resize, view } from '../render/screen';
@@ -77,6 +79,8 @@ function build(): void {
     el('label', {}, select('dkFoeKind', foeKinds().filter(metKind).map((k): [string, string] => [k, isBossKind(k) ? W.D.bosses[k].name : W.D.monsters[k as 'slime'].name]), (v) => { foeSel.kind = v; foeSel.move = foeMoves(v)[0] ?? ''; })),
     check('dkFoeAct', T.act, (v) => { foeSel.act = v; setFoes({ act: v }); }),
     el('label', {}, check('dkFoeRep', T.repeat, (v) => { foeSel.rep = v; setFoes({ repeat: v ? foeSel.move : null }); }), el('select', { id: 'dkFoeMove' })),
+    // 举灯的人 (BACKLOG 166): how many lamps a boss with a 夜潮 meets; only with such a boss picked
+    el('label', { id: 'dkLampRow' }, TXT.dojo.lamps, select('dkLamps', Array.from({ length: ENDINGS.lamps.length + 1 }, (_, i): [string, string] => [String(i), String(i)]), (v) => setLamps(Number(v)))),
     el('div', { className: 'dr' },
       el('button', { id: 'dkFoeAdd', className: 'sm', textContent: T.foe, onclick: () => { spawnFoe(foeSel.kind, { act: foeSel.act, repeat: foeSel.rep ? foeSel.move : null }); sync(); } }),
       el('button', { id: 'dkFoeClear', className: 'sm', textContent: T.clear, onclick: () => { clearFoes(); sync(); } })),
@@ -134,6 +138,7 @@ function syncFoes(): void {
   const rep = $<HTMLInputElement>('dkFoeRep'); rep.disabled = !moves.length; rep.checked = foeSel.rep && !!moves.length;
   if (mv.dataset.kind !== foeSel.kind) { mv.textContent = ''; for (const k of moves) mv.append(el('option', { value: k, textContent: W.D.bosses[foeSel.kind]?.copies?.[k] ? W.D.skills[k].name : k })); mv.dataset.kind = foeSel.kind; }
   mv.disabled = !moves.length; mv.value = foeSel.move;
+  $('dkLampRow').hidden = !W.D.bosses[foeSel.kind]?.tide; $<HTMLSelectElement>('dkLamps').value = String(game.dojo?.lamps ?? 0);
   $<HTMLButtonElement>('dkFoeAdd').disabled = (game.dojo?.foes.length ?? 0) >= W.D.dojo.foes.max;
 }
 

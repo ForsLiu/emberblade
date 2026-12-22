@@ -4,6 +4,7 @@
 import { game, save, W } from './state';
 import { skillIds, skillSpec } from './branch';
 import type { BossAttack, BossData, SkillKey } from './data';
+import { bentLeft, lampsLeft } from './tide';
 import type { Mon } from './types';
 
 /** The hero cast skill `k` (logic/hero.ts, logic/draw.ts). The 修炼场, the 训练场, the 镜湖 and the gate scene do not count. */
@@ -38,8 +39,8 @@ export const moveOf = (e: Mon, k: string): BossAttack | undefined => { const B =
 /** Move `k` of `e` is a skill of the hero's. */
 export const isCopy = (e: Mon, k: string): boolean => !!W.D.bosses[e.bid]?.copies?.[k];
 
-/** `state().shadow`: the three skills it took and the pale shadow of its 慢半拍 (null when none is up); null with no such boss in the room. */
-export function shadowInfo(): { copies: string[]; echo: { k: string; x: number; y: number; first: boolean; on: boolean } | null } | null {
+/** `state().shadow`: the three skills it took and the pale shadow of its 慢半拍 (null when none is up), the lamps not spent yet, seconds to the next 夜潮 and left bent over (BACKLOG 166); null with no such boss in the room. */
+export function shadowInfo(): { copies: string[]; echo: { k: string; x: number; y: number; first: boolean; on: boolean } | null; lamps: number; tide: number; open: number } | null {
   const e = W.ents.find((m) => m.copies && !m.remove); if (!e) return null;
-  const E = e.echo; return { copies: [...e.copies!], echo: E ? { k: E.k, x: E.g.x, y: E.g.y, first: E.t < 0, on: E.on } : null };
+  const E = e.echo; return { copies: [...e.copies!], echo: E ? { k: E.k, x: E.g.x, y: E.g.y, first: E.t < 0, on: E.on } : null, lamps: lampsLeft(e), tide: Math.max(0, e.tide?.t ?? 0), open: bentLeft(e) };
 }

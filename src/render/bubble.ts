@@ -8,6 +8,7 @@ import { curBubble } from '../logic/bubbles';
 import { cx, S, view } from './screen';
 import { drawMasterMini } from './train';
 import { hudInfo } from './hud';
+import { lowBubble } from './tide';
 import { bannerBox, dodgeDown, dodgeUp } from '../logic/hudDodge';
 import type { Actor } from '../logic/types';
 
@@ -38,16 +39,18 @@ function wrap(text: string, maxW: number): string[] {
 /**
  * Draws a bubble with `text` whose tail points at `ax, ay` (view coordinates); `a` is its opacity. `side` −1 / 1: the
  * speaker is off the left / right of the view (the 训练场): the box keeps to that edge, a small arrow points out past it
- * and the speaker's 12 px likeness (`pic`) sits beside the arrow, in place of the tail.
+ * and the speaker's 12 px likeness (`pic`) sits beside the arrow, in place of the tail. `low` (the camera's left edge): a line from
+ * 落星镇 far below, at the bottom of the picture beside the lamp (render/tide.ts).
  */
-function drawBox(key: string, who: string, text: string, ax: number, ay: number, a: number, side: -1 | 0 | 1 = 0, pic?: Mini): void {
+function drawBox(key: string, who: string, text: string, ax: number, ay: number, a: number, side: -1 | 0 | 1 = 0, pic?: Mini, low?: number): void {
   const size = Math.max(BASE, MIN_CSS / view.css), fs = size * S;
   cx.font = '700 ' + fs + 'px ' + FONT; cx.textBaseline = 'middle'; cx.textAlign = 'left';
   const lines = wrap(text, Math.min(view.w - 16, 200) * S - PAD * 2 * S);
   const lh = size * 1.35, tw = Math.max(...lines.map((l) => cx.measureText(l).width)) / S;
   const w = tw + PAD * 2, h = lines.length * lh + PAD * 2;
-  const aside = ARROW + GAP + PIC + GAP + 2, y0 = clamp(ay - TAIL - h, view.top + 2, view.top + VH - h - 2);
-  const x = side < 0 ? 2 + aside : side > 0 ? view.w - 2 - aside - w : clamp(ax - w / 2, 3, view.w - 3 - w);
+  const aside = ARROW + GAP + PIC + GAP + 2, from = low !== undefined ? lowBubble(low, w) : null, y0 = from ? from.bottom - h : clamp(ay - TAIL - h, view.top + 2, view.top + VH - h - 2);
+  if (from) { ax = from.tail; ay = from.bottom + TAIL; }
+  const x = from ? from.x : side < 0 ? 2 + aside : side > 0 ? view.w - 2 - aside - w : clamp(ax - w / 2, 3, view.w - 3 - w);
   // off the combo count and the banner (BACKLOG 143), and off 残光's card: above it where there is room, else under it (BACKLOG 160)
   const box = { x: x - 1, y: y0 - 1, w: w + 2, h: h + 2 }, avoid = [hudInfo.combo, game.banner ? bannerBox(view.w, view.top) : null];
   const y = (dodgeUp(box, hudInfo.card, avoid, view.top + 1) ?? dodgeDown(box, [...avoid, hudInfo.card], view.top + VH - 1)) + 1;
@@ -92,13 +95,15 @@ export type ActorMini = (ctx: CanvasRenderingContext2D, e: Actor, x: number, y: 
 export function drawBubble(cam: number, mini?: ActorMini): void {
   const b = curBubble(); bubbleInfo.cur = null;
   if (!b || game.mode !== 'play') return;
+  const fade = clamp(Math.min(b.t / 0.15, (b.dur - b.t) / 0.2), 0, 1);
+  if (b.low) { drawBox(b.key, b.who, b.text, 0, 0, fade, 0, undefined, cam); return; } // from 落星镇 far below (BACKLOG 166)
   const e = b.ent;
   // anchor: just above the speaker's head, in view coordinates (the portrait view is cropped at x0, under a HUD strip)
   const ax = e.x - cam - view.x0, ay = view.top + e.y - e.z - e.h - HEAD_GAP;
   const side = e !== W.hero ? (ax < 0 ? -1 : ax > view.w ? 1 : 0) : 0;
   const who = (e as { prop?: { who?: string } }).prop?.who ?? '';
   const pic: Mini | undefined = !side ? undefined : (x, y, size, face) => { if (!drawMasterMini(cx, who, x, y, size, S, face)) mini?.(cx, e, x, y, size, S); };
-  drawBox(b.key, b.who, b.text, ax, ay, clamp(Math.min(b.t / 0.15, (b.dur - b.t) / 0.2), 0, 1), side, pic);
+  drawBox(b.key, b.who, b.text, ax, ay, fade, side, pic);
 }
 
 /** The 落星镇 guide bubble (BACKLOG 27): stays up while the town is shown; `at` is the speaker's head in buffer px. */

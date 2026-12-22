@@ -38,6 +38,8 @@ function pose(e: Mon): Pose {
   else if (s === 'interrupted') { p.lean = -5; p.crouch = 3 + (Math.sin(e.st * 14) > 0 ? 0.5 : 0); p.arm = 2.6; p.legA = 3; p.legB = -3; }
   else if (s === 'flinch') { p.lean = -2; p.arm = 0.9; }
   else if (s === 'dead') { p.crouch = Math.min(6, 2 + e.st * 8); p.lean = 4; p.arm = 0.6; p.legA = 4; p.legB = -3; }
+  // a lamp's light in its eyes (BACKLOG 166): bent double, the arm up before its face
+  else if (s === 'bent') { const q = clamp(e.st / 0.2, 0, 1); p.lean = 7 * q; p.crouch = 6 * q + (Math.sin(t * 6) > 0 ? 0.5 : 0); p.arm = 0.68 - 1.75 * q; p.legA = 4; p.legB = -5; }
   else if (e.mv === 'sweep') {
     if (s === 'wind') { p.arm = 0.68 + (3.35 - 0.68) * ease(clamp(k * 1.6, 0, 1)); p.lean = -4 * k; p.crouch = 2 * k; p.legA = 3; p.legB = -4; }
     else if (s === 'act') { p.arm = 0.3; p.lean = 0; p.crouch = 2; p.legA = 6; p.legB = -5; }
@@ -47,7 +49,7 @@ function pose(e: Mon): Pose {
     else if (s === 'act') { p.arm = 2.6; p.lean = -4; p.crouch = 1; p.legA = -3; p.legB = 3; }
     else { p.arm = 0.7; p.lean = -2; p.crouch = 1; }
   } else if (e.mv === 'tide') { // bent over, drawing the dark in; thrown open as it goes out
-    if (s === 'wind') { p.arm = 2.6; p.lean = 8 * ease(k); p.crouch = 5 * k; p.legA = 4; p.legB = -4; } else { p.arm = 2.5; p.lean = -5; p.legA = 3; p.legB = -3; }
+    if (s === 'wind') { p.arm = 2.6; p.lean = 10 * ease(clamp(k * 2, 0, 1)); p.crouch = 8 * ease(clamp(k * 2, 0, 1)) - (k > 0.85 ? 2 : 0); p.legA = 5; p.legB = -5; } else { p.arm = 2.5; p.lean = -5; p.legA = 3; p.legB = -3; }
   } else copyPose(e, p, k, t); // the skills it copies (BACKLOG 165)
   return p;
 }
@@ -110,22 +112,11 @@ function star(x: number, y: number, r: number, c: string): void {
   g.closePath(); g.fill();
 }
 
-/** The ink drawn in through 夜潮's wind-up, streaming to the hollow from all round. */
-function drawnIn(e: Mon, y: number): void {
-  const a0 = g.globalAlpha; // a 星影 is drawn see-through
-  for (let i = 0; i < 14; i++) {
-    const u = 1 - ((e.st * 1.3 + i * 0.31) % 1), a = i * 2.4, r = 10 + u * 90;
-    g.globalAlpha = a0 * 0.75 * (1 - u); px(Math.cos(a) * r, Math.min(-2, y + Math.sin(a) * r * 0.6), 3, 2, i % 3 ? SMOKE : CYAN);
-  }
-  g.globalAlpha = a0;
-}
-
 /** Drawn round its feet at (0, 0), facing right (drawCardBoss moves and mirrors it). */
 export function drawYourShadow(e: Mon): void {
   const h = W.hero; if (!h) return;
   const outer = tintColor(), B = bossOf(e), p = pose(e), s = e.state, by = Math.round(p.bob + p.crouch), neck = (28 - by) * BIG, sweep = B.attacks.sweep, whip = B.attacks.whip;
   const out = e.mv === 'whip' && s === 'act', after = e.mv === 'whip' && s === 'recover' ? 1 - e.st / 0.3 : 0;
-  if (e.mv === 'tide' && s === 'wind' && !outer) drawnIn(e, -B.weak[1]);
   if (out || after > 0) lash(whip.box!, out ? clamp(e.st / (whip.hitAt ?? 0.05), 0.2, 1) : 1, out ? 1 : after);
   else scarf(neck, e.mv === 'whip' && s === 'wind' ? clamp(e.st / 0.5, 0, 1) : 0);
   g.save(); g.scale(BIG, BIG);
@@ -136,7 +127,8 @@ export function drawYourShadow(e: Mon): void {
     if (outer) return;
     setShades(null);
     px(hx + 1, hy + 1, 7, 7, FACE);
-    px(hx + 3, hy + 3, 1, 2, CYAN); px(hx + 6, hy + 3, 1, 2, CYAN_L);
+    if (s === 'bent') { px(hx + 2, hy + 2, 7, 4, SMOKE); px(hx + 8, hy + 1, 2, 3, SMOKE); px(hx + 2, hy + 2, 7, 1, '#ff9a3a'); } // its hand over its eyes, lamplight along it
+    else { px(hx + 3, hy + 3, 1, 2, CYAN); px(hx + 6, hy + 3, 1, 2, CYAN_L); }
     const lit = breakable(e), on = lit && Math.floor(game.atime * 12) % 2 === 0, x = cx + B.weak[0] / BIG, y = -B.weak[1] / BIG + by;
     if (on) { g.globalAlpha *= 0.35; ell(x, y, 5, 5, LIT); g.globalAlpha /= 0.35; }
     star(x, y, 2.9, on ? LIT : e.phase === 2 ? RED : GOLD); star(x, y, 1.9, on ? '#ffffff' : HOLLOW);

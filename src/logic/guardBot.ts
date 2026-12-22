@@ -18,7 +18,7 @@ import type { Hero, Mon } from './types';
 const FREE = ['idle', 'walk', 'run'];
 const CLOSE = ['melee', 'sweep'];
 /** States in which a monster is not attacking. */
-const REST = ['idle', 'walk', 'run', 'hop', 'recover', 'hurt', 'air', 'down', 'getup', 'dead', 'spawn', 'flinch', 'interrupted', 'yield'];
+const REST = ['idle', 'walk', 'run', 'hop', 'recover', 'hurt', 'air', 'down', 'getup', 'dead', 'spawn', 'flinch', 'interrupted', 'bent', 'yield'];
 /** The wind-up decided on (its monster and how far in it was), the decision, and how long the guard has been held. */
 const mem = { foe: null as Mon | null, st: 0, yes: false, held: 0 };
 export function resetGuardBot(): void { Object.assign(mem, { foe: null, st: 0, yes: false, held: 0 }); }
