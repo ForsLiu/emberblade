@@ -191,7 +191,7 @@ describe('levels and multipliers (百星井每层的数)', () => {
       for (const d of [4, 7, 11, 40]) { expect(L[d - 1].hp).toBeCloseTo(X.hp * (1 + 0.1 * (d - 3)), 9); expect(L[d - 1].atk).toBeCloseTo(X.atk * (1 + 0.075 * (d - 3)), 9); }
       // no step between two floors (reports/156-abyss.md): never more than 10 % of the first floors' numbers at once
       for (let d = 1; d < 60; d++) expect(L[d].atk - L[d - 1].atk).toBeLessThanOrEqual(X.atk * 0.1 + 1e-9);
-      expect(L[10].atk).toBeGreaterThan(D.difficulty.king.atk); // past 王者 from the 11th floor on
+      expect(L[13].atk).toBeGreaterThan(D.difficulty.king.atk); // past 王者 from the 14th floor on (the 11th before 170)
       for (let d = 1; d < 60; d++) {
         const a = wellFloor(mode, 11, d, all(), D), b = wellFloor(mode, 11, d + 1, all(), D);
         expect(b.level.lv, `${mode} ${d}`).toBeGreaterThanOrEqual(a.level.lv);
