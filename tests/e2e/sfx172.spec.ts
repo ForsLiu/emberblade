@@ -49,8 +49,19 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['p', VIEWPORT
     await page.evaluate(() => { const G = window.__game, b = G.game.boss, h = G.hero; Object.assign(b, { x: 380, y: 222, z: 0, cd: 99, hp: 1 }); b.tide.t = 99; Object.assign(h, { x: 344, y: 222, face: 1, hp: h.maxHp }); G.hitTarget(h, b, { mult: 1 }, h.x); });
     await expect.poll(async () => (await audio()).held, { timeout: 15_000 }).toBe('lit');
     expect(await page.evaluate(() => window.__game.state().choice.phase)).toBe('lit');
-    await page.keyboard.press('KeyM'); await expect.poll(async () => (await audio()).held).toBeNull();
+    await page.keyboard.press('KeyM'); await expect.poll(async () => (await audio()).held).toBeNull(); expect((await audio()).gain).toBe(0);
     await page.keyboard.press('KeyM'); await expect.poll(async () => (await audio()).held).toBe('lit');
+    expect((await audio()).gain).toBeGreaterThan(0);
+    // the page hidden: no more frames are drawn, and the note stops all the same (review 172)
+    const hid = await page.evaluate(() => {
+      const raf = window.requestAnimationFrame; let kept: FrameRequestCallback | null = null; window.requestAnimationFrame = (f) => { kept = f; return 0; };
+      return new Promise<unknown[]>((done) => setTimeout(() => {
+        Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange'));
+        const s = window.__game.state(), out = [s.audio.held, s.mode, !!kept];
+        delete (document as any).hidden; window.requestAnimationFrame = raf; if (kept) raf(kept); done(out);
+      }, 300));
+    });
+    expect(hid).toEqual([null, 'pause', true]);
     await page.evaluate(() => { window.__game.goto('town'); }); await expect.poll(async () => (await audio()).held).toBeNull();
     const n = await clicks(); expect(n).toBeGreaterThan(0);
     await press(page, '#ovTown button[data-act="book"]', mobile); await expect.poll(clicks).toBe(n + 1);

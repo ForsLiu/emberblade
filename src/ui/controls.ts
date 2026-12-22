@@ -123,7 +123,7 @@ export function installControls(): void {
   addEventListener('keydown', onKeyDown);
   addEventListener('keyup', onKeyUp);
   addEventListener('blur', releaseAll);
-  document.addEventListener('visibilitychange', () => { if (document.hidden && game.mode === 'play') togglePause(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && game.mode === 'play') togglePause(); if (document.hidden) Sfx.hold(null); }); // (no frame is drawn while hidden to stop a held note; the next one starts it again)
   addEventListener('resize', resize);
   document.addEventListener('fullscreenchange', onFullscreen);
   addEventListener('beforeunload', onLeave);

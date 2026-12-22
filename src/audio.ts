@@ -63,12 +63,14 @@ export const Sfx = {
     if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); return; }
     try {
       const C = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext; if (!C) return;
-      const c = new C(); this.mix = makeMixer(c, this.volumes(), W.D.sfx); this.ctx = c;
+      const c = new C(); this.mix = makeMixer(c, this.volumes(), W.D.sfx); this.ctx = c; this.mute(this.muted);
     } catch { this.ctx = null; this.mix = null; }
   },
+  /** Muted, what is still sounding is cut too. */
+  mute(m: boolean): void { this.muted = m; if (this.mix) setVolumes(this.mix, { ...this.volumes(), ...(m ? { master: 0 } : {}) }, W.D.sfx); },
   volumes(): Volumes { return { ...(this.vol ?? W.D.sfx.mix.vol) }; },
   /** Sets some of the four volumes (0 to 10); returns all four. */
-  setVol(p: Partial<Volumes>): Volumes { this.vol = withVolumes(this.volumes(), p); if (this.mix) setVolumes(this.mix, this.vol, W.D.sfx); return this.volumes(); },
+  setVol(p: Partial<Volumes>): Volumes { this.vol = withVolumes(this.volumes(), p); this.mute(this.muted); return this.volumes(); },
   play(n: SfxName, o: SfxOpts = {}): void {
     if (!this.ctx || !this.mix || this.muted) return;
     const D = W.D.sfx, now = this.ctx.currentTime, k = o.copy ? n + '~' : n, l = this.last[k];
