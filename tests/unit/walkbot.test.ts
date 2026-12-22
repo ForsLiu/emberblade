@@ -56,12 +56,11 @@ describe('walking bot', () => {
     expect(r.find((m) => m.move === 'stomp')!.share).toBeGreaterThanOrEqual(0.1);
   }, SIM_MS);
 
-  // (你的影子's 夜潮 is never picked: it comes by its timetable, BACKLOG 166)
   // quick version of `npm run balance -- bosses`: 3 fights per boss, every move shows up at least once
   for (const bid of Object.keys(DEFAULT_DATA.bosses)) {
     it(`${bid}: every move is used in 3 fights`, () => {
       const r = moveShares(bid, bossFights(bid, 3, { guard: true, maxTime: 150 }));
-      for (const m of r) if (!DEFAULT_DATA.bosses[bid].attacks[m.move].timed) expect(m.starts, `${bid}.${m.move}`).toBeGreaterThan(0);
+      for (const m of r) expect(m.starts, `${bid}.${m.move}`).toBeGreaterThan(0);
     });
   }
 });

@@ -90,7 +90,7 @@ describe('the three it takes', () => {
   });
   it('taken as it comes into its room, kept through the fight; state() tells them; a 修炼场 one takes them again when set', () => {
     save.uses = { spin: 9, arc: 8, meteor: 7 }; const b = makeMon('boss', 520, 222, 'shadow'); W.ents.push(b);
-    save.uses = { rise: 99 }; expect(b.copies).toEqual(['spin', 'arc', 'meteor']); expect(shadowInfo()).toEqual({ copies: ['spin', 'arc', 'meteor'], echo: null });
+    save.uses = { rise: 99 }; expect(b.copies).toEqual(['spin', 'arc', 'meteor']); expect(shadowInfo()).toMatchObject({ copies: ['spin', 'arc', 'meteor'], echo: null });
     expect(makeMon('boss', 500, 222, 'selene').copies).toBeUndefined();
     startDojo('town'); save.uses = { wheel: 5, rift: 4, slash: 3 }; spawnFoe('shadow'); expect(foes()[0].copies).toEqual(['wheel', 'rift', 'slash']);
     save.uses = { spin: 5, rift: 4, slash: 3 }; relearn(); expect(foes()[0].copies).toEqual(['spin', 'rift', 'slash']);

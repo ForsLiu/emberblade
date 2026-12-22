@@ -20,6 +20,7 @@ import { resetRune } from './rune';
 import { resetSaint } from './saint';
 import { placeNew, tidyBar } from './skillbar';
 import { levelSkills } from './learn';
+import { litOnes } from './tide';
 import { foeInfo, resetFoes, setFoeMaker, type MonMaker } from './dojoFoes';
 
 /** The hero switches on the panel (主角). */
@@ -33,7 +34,9 @@ export interface DojoRun { from: 'title' | 'town'; backup: string; sel: number; 
   /** Result stats added on top of class and gear (另加; BACKLOG 67, the panel BACKLOG 72). */
   attrs: Partial<Stats>;
   /** Main stats set to a number (改成, BACKLOG 72). */
-  set: Partial<Record<MainStat, number>> }
+  set: Partial<Record<MainStat, number>>;
+  /** 举灯的人: how many lamps 你的影子 put down here meets (BACKLOG 166); on entering as many as the save has lit. */
+  lamps: number }
 
 /** Builds a bare 'post' entity (set by setupDojo). */
 let postMaker: ((x: number, y: number) => Mon) | null = null;
@@ -76,7 +79,7 @@ export function plainPost(e: Mon, id: number, x: number, y: number): Mon {
  * monsters and bosses 放怪 puts down (BACKLOG 55).
  */
 export function setupDojo(from: 'title' | 'town', backup: string, make: MonMaker, learnAll = false): DojoRun {
-  const run: DojoRun = { from, backup, sel: -1, next: 1, hero: { infMp: false, noCd: false, inv: false, learnAll }, falls: 0, foes: [], nextFoe: 1, attrs: {}, set: {} };
+  const run: DojoRun = { from, backup, sel: -1, next: 1, hero: { infMp: false, noCd: false, inv: false, learnAll }, falls: 0, foes: [], nextFoe: 1, attrs: {}, set: {}, lamps: litOnes().length };
   game.dojo = run; game.cleared = true; // no waves, no clock, the door stays shut
   if (learnAll) tidyBar(); // 学会全部技能 from the start: the copy's bar holds them (SPEC M3.6 1.)
   clearDojoStats(true);
@@ -264,7 +267,7 @@ export function endDojo(): 'title' | 'town' | null {
 export function dojoInfo() {
   const run = game.dojo; if (!run) return null;
   return {
-    from: run.from, sel: run.sel, falls: run.falls, hero: { ...run.hero }, foes: foeInfo(),
+    from: run.from, sel: run.sel, falls: run.falls, lamps: run.lamps, hero: { ...run.hero }, foes: foeInfo(),
     lv: heroLv(), attrs: { ...run.attrs }, set: { ...run.set },
     posts: posts().map((e) => ({ id: e.post!.id, size: e.post!.size, hp: e.post!.hp, lv: e.lv, ownLv: e.post!.lv, armor: e.post!.armor, juggle: e.post!.juggle, hitBack: e.post!.hitBack, x: e.x, y: e.y, z: e.z, w: e.w, h: e.h, curHp: e.hp, state: e.state, fallen: !!e.dead, brkCd: e.brkCd })),
   };

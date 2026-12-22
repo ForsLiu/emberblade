@@ -1,6 +1,8 @@
 // window.__game: debug and test hook (read state, jump around, add gold, auto-fight, seeds, run stats).
 import { boonStats, boons, takeBoon } from './logic/boons';
 import { relearn, shadowInfo } from './logic/shadowCopy';
+import { lampsLeft, setLamps } from './logic/tide';
+import { lampInfo } from './render/tide';
 import { diffOpenAll } from './logic/difficulty';
 import { setPity, type PitySave } from './logic/pity';
 import { wellNow, wellTest } from './logic/well';
@@ -142,7 +144,7 @@ function state() {
     guard: guardNow(W.hero),
     /** 觉醒 (BACKLOG 113, SPEC M4 10.): `{ id, left, released, store }` while the state is on, else null; the 镜湖 in progress. */
     awake: awakeInfo(), lake: lakeInfo(), shade: kidInfo(), // BACKLOG 163: the 影子孩子 in the room
-    shadow: shadowInfo(), // BACKLOG 165: 你的影子's three copied skills and its 慢半拍 (null when it is not here)
+    shadow: shadowInfo(), lampName: lampInfo.name, keyHint: hudInfo.hint, // BACKLOG 166: "{人名}的灯" at the foot of the picture; BACKLOG 165: 你的影子's three copied skills and its 慢半拍 (null when it is not here)
     // BACKLOG 88: buffs on the hero and their seconds left (夺血's strength: `drainStr`), null when off
     buffs: { drainStr: ((b) => (b ? { left: b.left, str: b.str } : null))(drainBuff()), frenzy: ((b) => (b ? { left: b.left, dmg: b.dmg, spd: b.aspd, def: b.def, n: b.n } : null))(frenzyBuff()), // BACKLOG 135: `n` layers (血誓部 3 件)
       possess: ((b) => (b ? { kind: b.kind, left: b.left } : null))(possessBuff()), possessAll: possessBuffs().map((b) => ({ kind: b.kind, left: b.left })), tomb: tombStacks() }, // BACKLOG 91; 136: 守墓人 5 件's buffs at once, 剑冢 3 件's stacks
@@ -283,6 +285,8 @@ export function installDebugApi(win: { __game?: unknown }): void {
       if (u) { for (const k of Object.keys(u)) if (!isSkillKey(k)) throw new Error(`uses: no skill ${k}`); save.uses = { ...u }; relearn(); if (!game.dojo) writeSave(); }
       return { ...save.uses };
     },
+    /** Tests (BACKLOG 166): the 你的影子 standing there (in the 修炼场 those put down later too) has the first `n` lamps, none spent; no argument: only reads. Returns how many are left. */
+    lamps(n?: number): number { if (n !== undefined) setLamps(n); const e = W.ents.find((m) => m.tide && !m.remove); return e ? lampsLeft(e) : game.dojo?.lamps ?? 0; },
     /** Fixes the seed for following runs (null: a new seed each run). Returns the current run's seed. */
     seed(n?: number | null): number { if (n !== undefined) fixSeed(n); return getSeed(); },
     /**

@@ -199,6 +199,7 @@ export const BossData = z.object({
 }).superRefine((b, ctx) => {
   if ((b.end === 'staff') !== (!!b.giveLines && !!b.takeLine)) ctx.addIssue({ code: 'custom', path: ['end'], message: 'end staff 要写 giveLines 和 takeLine，它们只给 end staff 用' });
   if ((b.end === 'choice') !== !!b.copies) ctx.addIssue({ code: 'custom', path: ['end'], message: 'end choice 要写 copies，它只给 end choice 用' });
+  if (!!b.tide !== (Object.values(b.attacks).filter((A) => A.timed).length === 1)) ctx.addIssue({ code: 'custom', path: ['tide'], message: 'tide 和一招 timed 的招式要一起写' });
   if (!!b.copies !== !!b.copyDefault) ctx.addIssue({ code: 'custom', path: ['copyDefault'], message: 'copies 和 copyDefault 要一起写' });
   for (const k of Object.keys(b.copies ?? {})) if (b.attacks[k]) ctx.addIssue({ code: 'custom', path: ['copies', k], message: '和 attacks 里的招式重名' });
   for (const [br, ks] of Object.entries(b.copyDefault ?? {})) ks.forEach((k, i) => { if (!b.copies?.[k]) ctx.addIssue({ code: 'custom', path: ['copyDefault', br, i], message: `里的 "${k}" 不在 copies 里` }); });

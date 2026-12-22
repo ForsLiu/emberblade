@@ -30,11 +30,11 @@ let trip: Trip = newTrip();
 /** BACKLOG 68: HP taken off by each way (`cost`: the hero's own HP paid; the other four are on monsters and add up to dmgDealt). */
 export type WayStats = Record<Way, number>;
 const noWays = (): WayStats => ({ direct: 0, dot: 0, pct: 0, cost: 0, transfer: 0 });
-interface Tally { lockT: number; maxLock: number; seed: number; combos: ComboStats; jumps: number; uses: Record<string, number>; dmg: Record<string, number>; drops: Record<string, number>; boss: Record<string, BossMoveStats>; ways: WayStats; dodged: number; direct: DirectStats; guard: GuardStats; gear: Record<string, GearStats>; epics: EpicStats }
+interface Tally { lockT: number; maxLock: number; seed: number; combos: ComboStats; jumps: number; uses: Record<string, number>; dmg: Record<string, number>; drops: Record<string, number>; boss: Record<string, BossMoveStats>; ways: WayStats; dodged: number; direct: DirectStats; guard: GuardStats; gear: Record<string, GearStats>; epics: EpicStats; lamps: string[] }
 /** BACKLOG 73: direct hits with formula terms, the crits among them and the sums of their terms (dojoStats.termRow). */
 export interface DirectStats { hits: number; crits: number; sum: Record<TermKey, number> }
 const noDirect = (): DirectStats => ({ hits: 0, crits: 0, sum: Object.fromEntries(TERM_KEYS.map((k) => [k, 0])) as Record<TermKey, number> });
-const tally: Tally = { lockT: 0, maxLock: 0, seed: 0, combos: { n: 0, len: 0 }, jumps: 0, uses: {}, dmg: {}, drops: {}, boss: {}, ways: noWays(), dodged: 0, direct: noDirect(), guard: { perfect: 0, held: 0 }, gear: {}, epics: { drops: 0, pity: 0, boss: 0 } };
+const tally: Tally = { lockT: 0, maxLock: 0, seed: 0, combos: { n: 0, len: 0 }, jumps: 0, uses: {}, dmg: {}, drops: {}, boss: {}, ways: noWays(), dodged: 0, direct: noDirect(), guard: { perfect: 0, held: 0 }, gear: {}, epics: { drops: 0, pity: 0, boss: 0 }, lamps: [] };
 /**
  * Branch counters. BACKLOG 46 (logic/blood.ts): seconds in 血怒, HP healed by 饮血 and 饮血突进, HP paid by 血祭.
  * BACKLOG 47 (logic/rune.ts): circles laid, detonations (镇魂斩 casts that blew up at least one circle).
@@ -51,7 +51,7 @@ export const moveName = (k: string): string => (k.endsWith('.unleash') ? skillSp
 
 /** Clears the per-attempt counters; the trip counters too unless `keepTrip` (再来 after a fall, 重新开始). */
 export function resetStats(seed: number, keepTrip = false): void {
-  Object.assign(tally, { lockT: 0, maxLock: 0, seed, combos: { n: 0, len: 0 }, jumps: 0, uses: {}, dmg: {}, drops: {}, boss: {}, ways: noWays(), dodged: 0, direct: noDirect(), guard: { perfect: 0, held: 0 }, gear: {}, epics: { drops: 0, pity: 0, boss: 0 } });
+  Object.assign(tally, { lockT: 0, maxLock: 0, seed, combos: { n: 0, len: 0 }, jumps: 0, uses: {}, dmg: {}, drops: {}, boss: {}, ways: noWays(), dodged: 0, direct: noDirect(), guard: { perfect: 0, held: 0 }, gear: {}, epics: { drops: 0, pity: 0, boss: 0 }, lamps: [] });
   Object.assign(branchTally, noBranch());
   if (!keepTrip) trip = newTrip();
 }
@@ -60,6 +60,8 @@ const bossMove = (k: string): BossMoveStats => (tally.boss[k] ??= { starts: 0, h
 export function recordBossStart(k: string): void { bossMove(k).starts++; }
 export function recordBossHit(k: string): void { bossMove(k).hits++; }
 export function recordBossInterrupt(k: string): void { bossMove(k).interrupts++; }
+/** Someone in 落星镇 held up their lamp and stopped a 夜潮 (BACKLOG 166). */
+export function recordLamp(who: string): void { tally.lamps.push(who); }
 /** Each step: whether a scene keeps the hero from acting (BACKLOG 24); the longest unbroken stretch is `maxLock`. */
 export function trackLock(locked: boolean, dt: number): void {
   if (!locked) { tally.lockT = 0; return; }
@@ -182,15 +184,16 @@ export interface RunStats {
   /** BACKLOG 117: chains of 2 hits or more (ended ones and the one going on) and their mean length (0 with none). */
   combos: ComboStats; comboAvg: number;
   /** SPEC M6 (BACKLOG 165): 你的影子's moves; {} when it was not fought. */
-  shadow: Record<string, { starts: number; hits: number; echoHits: number }>;
+  /** `broke`: wind-ups interrupted; `lamps` (夜潮 only, BACKLOG 166): whose lamps stopped one, in order. */
+  shadow: Record<string, { starts: number; hits: number; echoHits: number; broke: number; lamps?: string[] }>;
 }
 
-/** 你的影子's moves this run (BACKLOG 165), by move: wind-ups started, hits on the hero, hits by its 慢半拍. */
+/** 你的影子's moves this run (BACKLOG 165), by move: wind-ups started, hits on the hero, hits by its 慢半拍, interrupts, the lamps spent on its 夜潮 (BACKLOG 166). */
 function shadowMoves(): RunStats['shadow'] {
-  const out: RunStats['shadow'] = {}, at = (k: string) => (out[k] ??= { starts: 0, hits: 0, echoHits: 0 });
+  const out: RunStats['shadow'] = {}, at = (bid: string, k: string) => (out[k] ??= { starts: 0, hits: 0, echoHits: 0, broke: 0, ...(W.D.bosses[bid].attacks[k]?.timed ? { lamps: [...tally.lamps] } : {}) });
   for (const [tag, m] of Object.entries(tally.boss)) {
     const [bid, k, echo] = tag.split('.'); if (!W.D.bosses[bid]?.copies) continue;
-    if (echo) at(k).echoHits += m.hits; else { at(k).starts += m.starts; at(k).hits += m.hits; }
+    const s = at(bid, k); if (echo) s.echoHits += m.hits; else { s.starts += m.starts; s.hits += m.hits; s.broke += m.interrupts; }
   }
   return out;
 }
