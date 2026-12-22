@@ -38,6 +38,7 @@ import { drawBanner, drawBossArrow, drawHUD, drawNums } from './hud';
 import { drawSwapDim, drawSwapPanel } from './swapPanel';
 import { drawDebug, drawFrameData } from './debug';
 import { drawOutline } from './outline';
+import { drawHole, drawHoleRipples } from './hole';
 import { drawAilOver, drawAilUnder } from './ailments';
 import { drawCard, drawCore } from './absorb';
 import { drawBubble, drawGuideBubble } from './bubble';
@@ -183,12 +184,12 @@ export function render(): void {
   else if (game.train) drawTrainBG(cam); // 训练场 (BACKLOG 49): the same yard with the guild's door
   else if (game.lake) drawLakeBG(cam); // 镜湖 (BACKLOG 113)
   else {
-    const back = (): void => { drawBG(cam, !game.well); drawStairs(cam); drawObservatory(cam); drawCrypt(cam); drawPassGate(cam); drawClockWall(cam); drawCage(cam); drawCaptiveCarts(cam); drawTable(cam); };
+    const back = (): void => { drawBG(cam, !game.well); drawStairs(cam); drawObservatory(cam); drawHole(cam); drawCrypt(cam); drawPassGate(cam); drawClockWall(cam); drawCage(cam); drawCaptiveCarts(cam); drawTable(cam); };
     if (game.well) drawWellBG(cam, back); else back(); // 百星井 (BACKLOG 150): the shaft's wall behind the dungeon's middle ground
     if (!(game.well && lastRoom())) drawDoor(cam); drawWellGear(cam); // 百星井's last room: the 井灯 and 井口 instead of a door (BACKLOG 148)
   }
   drawDigRise(cam); drawLampPool(cam); // 捞星's 夜雾 rising (BACKLOG 155), under every warning and outline (158)
-  drawFloorFx(cam); drawEpicRings(cam); drawRipples(cam); drawRoar(cam); drawTake(cam); // 暴走's roar (BACKLOG 90), 降灵's take (BACKLOG 91)
+  drawFloorFx(cam); drawEpicRings(cam); drawRipples(cam); drawHoleRipples(cam); drawRoar(cam); drawTake(cam); // 暴走's roar (BACKLOG 90), 降灵's take (BACKLOG 91)
   const all: (Actor | Item)[] = W.ents.slice(); if (hero) all.push(hero); for (const it of W.items) all.push(it);
   for (const o of all) if (!('prop' in o && o.prop && (o.state === 'kept' || o.prop.kind === 'letter' && o.z > 0 || o.prop.kind === 'staff'))) shadow(o, cam); // the 摘星杖 lies flat on the floor: no shadow (BACKLOG 119) // the letter: no shadow up on the pole, none once kept
   for (const p of W.projs) if (p.k === 'bomb' || p.k === 'orb') shadow({ x: p.x, y: p.y, z: p.z, w: 8 }, cam); // the orb's shadow shows the row it flies along (BACKLOG 108)

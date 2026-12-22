@@ -1,6 +1,6 @@
 // Story flags in the save (BACKLOG 25, docs/STORY.md 旗标一览): who has been lit or freed, the cage, the seat, the
 // invitation, and the one-time lines already played.
-import { newSave, save, type Flags } from './state';
+import { newSave, save, W, type Flags } from './state';
 import { PEOPLE } from './story';
 
 /** M1 saves have no flags: the people lit by clearing the first n dungeons (SPEC M2 剧情事件). */
@@ -19,6 +19,8 @@ export function fixFlags(): void {
     f.reynard_waited = typeof o.reynard_waited === 'boolean' ? o.reynard_waited : null;
     f.augustine_heard = typeof o.augustine_heard === 'number' && Number.isFinite(o.augustine_heard) ? Math.min(3, Math.max(0, Math.floor(o.augustine_heard))) : 0; // 0 to 3 (three questions)
     f.awakened = o.awakened === true;
+    if (Array.isArray(o.shards)) f.shards = [...new Set(o.shards.filter((k): k is string => typeof k === 'string' && Object.hasOwn(W.D.bosses, k)))];
+    if (typeof o.breaks === 'number' && Number.isFinite(o.breaks)) f.breaks = Math.max(0, Math.floor(o.breaks));
     if (Array.isArray(o.seen)) f.seen = [...new Set(o.seen.filter((k): k is string => typeof k === 'string'))];
   } else for (const ids of LEGACY_RESCUED.slice(0, save.cleared)) for (const id of ids) f.rescued[id] = true;
   save.flags = f;

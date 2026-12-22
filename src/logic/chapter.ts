@@ -4,8 +4,12 @@
 import { W, save as liveSave, type Save } from './state';
 import { STORY } from './story';
 import { fill, TXT } from './text';
-import type { BossData, BranchId } from './data';
+import type { BossData, BranchId, GameData } from './data';
 
+/** The dungeons without the ones still being built (`soon`, BACKLOG 162; always last in the list): what first clears, drops and 百星井 count with. */
+export const readyDungeons = (D: GameData): GameData['dungeons'] => D.dungeons.filter((d) => !d.soon);
+/** How many there are: `cleared` never goes above it. */
+export const shownCount = (): number => readyDungeons(W.D).length;
 /** Indices into `dungeons` of chapter `c`, in order. */
 export const chapterDungeons = (c: number): number[] => W.D.dungeons.flatMap((d, i) => (d.chapter === c ? [i] : []));
 /** Index of the last chapter 1 dungeon (黄铜大厅): its first clear leads to the gate scene. */
@@ -21,13 +25,14 @@ export const bossCleared = (boss: string, s: Save = liveSave): boolean => {
   return i >= 0 && i < s.cleared;
 };
 
-/** What dungeon `i` still needs on top of order and level (SPEC M4 2.): 'ch1End', 'branch', 'awakened' or null. */
-export function unmetNeed(i: number, s: Save = liveSave): 'ch1End' | 'branch' | 'awakened' | null {
+/** What dungeon `i` still needs on top of order and level (SPEC M4 2., M6 3.): 'ch1End', 'branch', 'awakened', 'beat' or null. */
+export function unmetNeed(i: number, s: Save = liveSave): 'ch1End' | 'branch' | 'awakened' | 'beat' | null {
   const n = W.D.dungeons[i]?.need;
   if (!n) return null;
   if (n.ch1End && !s.finished) return 'ch1End';
   if (n.branch && !s.branch) return 'branch';
   if (n.awakened && !s.flags.awakened) return 'awakened';
+  if (n.beat && !s.beat) return 'beat';
   return null;
 }
 

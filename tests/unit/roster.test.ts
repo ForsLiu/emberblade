@@ -31,7 +31,7 @@ describe('old save', () => {
     expect(roster.data.slots[0]).toEqual(old);
     // the live save is repaired: every old piece gets new and lock false (BACKLOG 66)
     // and gets a skill bar (BACKLOG 83): 整理 lays out what a Lv1 灵阵师 with three first clears knows (冰魂阵 waits for Lv6, BACKLOG 85)
-    const fixed = { ...old, bag: old.bag.map((b) => ({ ...b, new: false, lock: false })), bar: ['rise', 'meteor', 'spin', 'arc', 'possess', ...Array(9).fill(null)], fresh: [], flags: { ...old.flags, reynard_waited: null, augustine_heard: 0, awakened: false } }; // SPEC M4 2.: no chapter 2 flags means not done yet; BACKLOG 85: nothing new to try; 莫甘 teaches 降灵 (BACKLOG 91)
+    const fixed = { ...old, bag: old.bag.map((b) => ({ ...b, new: false, lock: false })), bar: ['rise', 'meteor', 'spin', 'arc', 'possess', ...Array(9).fill(null)], fresh: [], flags: { ...old.flags, reynard_waited: null, augustine_heard: 0, awakened: false, shards: [], breaks: 0 }, over: false, endings: old.flags.sat_down ? ['sign'] : [], uses: {} }; // SPEC M6 3.: the 终幕 fields; SPEC M4 2.: no chapter 2 flags means not done yet; BACKLOG 85: nothing new to try; 莫甘 teaches 降灵 (BACKLOG 91)
     expect({ ...save }).toEqual(fixed);
     expect(roster.data.slots.slice(1).every((s) => s === null)).toBe(true);
     expect(roster.data.mute).toBe(true);

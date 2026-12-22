@@ -82,8 +82,8 @@ export interface World { D: GameData; hero: Hero | null; ents: Mon[]; projs: Pro
 export const W: World = { D: clone(DEFAULT_DATA), hero: null, ents: [], projs: [], parts: [], items: [], nums: [] };
 
 /** Attack boxes recorded for the hitbox overlay (only while it is on). */
-/** `noOutline`: hides status outlines (e2e compares frames with and without them; the status itself is unchanged). */
-export const dbg: { boxes: DbgBox[]; noOutline?: boolean } = { boxes: [] };
+/** `noOutline`: hides status outlines (e2e compares frames with and without them; the status itself is unchanged). `dev`: the page was opened with ?dev (BACKLOG 162: dungeons marked `soon` show). */
+export const dbg: { boxes: DbgBox[]; noOutline?: boolean; dev?: boolean } = { boxes: [] };
 
 /**
  * One owned piece: `id` indexes `equipment`; `lv` is its enhance level (only weapons are enhanced; the level stays with
@@ -111,6 +111,8 @@ export interface Save { gold: number; bag: BagEntry[]; worn: Worn; cleared: numb
   finished: boolean;
   /** 已通关 (SPEC M4 2.): 观星台 cleared and the chapter 2 ending seen; M3.6 saves have none (not yet). */
   beat: boolean;
+  /** 终幕 (SPEC M6 3.): `over` once any ending was reached; `endings` the ones seen, in order (《招牌》 once `sat_down`); `uses` how often each skill was cast (what 你的影子 learns). M5.5 saves have none (logic/ending.ts fixEnding). */
+  over: boolean; endings: EndingId[]; uses: Record<SkillKey, number>;
   /** Story flags (BACKLOG 25). */
   flags: Flags;
   /** The name picked on 新游戏 (BACKLOG 36); '' means the default (people.json hero, 诺瓦). */
@@ -138,6 +140,9 @@ export interface Save { gold: number; bag: BagEntry[]; worn: Worn; cleared: numb
   pity: Record<DiffId | 'well', number>;
   /** 百星井 (SPEC M5.5 4., logic/well.ts): runs started, the deepest 探底 floor, the deepest floor 捞星 got out of. M5 saves: 0 (fixWell). */
   well: WellSave }
+/** Endings a save can have seen: 《招牌》, 《归天》, 《斩影》, 《新月》. */
+export const ENDING_IDS = ['sign', 'star', 'cut', 'moon'] as const;
+export type EndingId = (typeof ENDING_IDS)[number];
 /** The difficulty part of the save (SPEC M5 2.). */
 export interface DiffSave { cur: DiffId; won: Record<string, 1 | 2> }
 /**
@@ -149,14 +154,16 @@ export interface Sold { e: BagEntry; at: number; gold: number; mat: number; n: n
  * docs/STORY.md 旗标一览: `rescued` people lit or freed (people.json ids), the D3 cage smashed, the D5 seat taken,
  * the invitation cut or kept, and the one-time lines already played (story.json keys). M4 (SPEC M4 2.): whether the hero
  * held back during 雷纳德's three seconds (null: not fought yet), how many of the 大主教's questions were waited out (0–3),
- * and the 镜湖 awakening.
+ * and the 镜湖 awakening. M6 (SPEC M6 3.): the 影子碎片 found (the ids of the bosses whose dungeons they were in) and how
+ * many wind-ups the hero has interrupted.
  */
 export interface Flags {
   rescued: Record<string, true>; cage_broken: boolean; sat_down: boolean; invitation: 'cut' | 'kept' | null; seen: string[];
   reynard_waited: boolean | null; augustine_heard: number; awakened: boolean;
+  shards: string[]; breaks: number;
 }
 /** A fresh save: only 守灯人的旧剑, worn. */
-export const newSave = (): Save => ({ gold: 0, bag: [{ id: 0, lv: 0, fails: 0, new: false, lock: false }], worn: { ...noWorn(), weapon: 0 }, cleared: 0, best: '', mute: false, forgot: [], forgotLog: [], started: false, finished: false, beat: false, name: '', cls: 'swordsman', branch: null, lv: 1, exp: 0, mats: [0, 0, 0, 0, 0], buyback: [], bar: [], fresh: [], diff: { cur: 'normal', won: {} }, pity: { normal: 0, adventure: 0, king: 0, well: 0 }, well: { runs: 0, best: 0, dig: 0 }, flags: { rescued: {}, cage_broken: false, sat_down: false, invitation: null, seen: [], reynard_waited: null, augustine_heard: 0, awakened: false } });
+export const newSave = (): Save => ({ gold: 0, bag: [{ id: 0, lv: 0, fails: 0, new: false, lock: false }], worn: { ...noWorn(), weapon: 0 }, cleared: 0, best: '', mute: false, forgot: [], forgotLog: [], started: false, finished: false, beat: false, over: false, endings: [], uses: {}, name: '', cls: 'swordsman', branch: null, lv: 1, exp: 0, mats: [0, 0, 0, 0, 0], buyback: [], bar: [], fresh: [], diff: { cur: 'normal', won: {} }, pity: { normal: 0, adventure: 0, king: 0, well: 0 }, well: { runs: 0, best: 0, dig: 0 }, flags: { rescued: {}, cage_broken: false, sat_down: false, invitation: null, seen: [], reynard_waited: null, augustine_heard: 0, awakened: false, shards: [], breaks: 0 } });
 export const save: Save = newSave();
 
 export type SfxName = 'lvup' | 'swing' | 'heavy' | 'hit' | 'crit' | 'hurt' | 'jump' | 'land' | 'skill' | 'boom' | 'slam' | 'coin' | 'pick' | 'equip' | 'clear' | 'fail' | 'roar' | 'brk' | 'ding' | 'star' | 'bell';

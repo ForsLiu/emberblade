@@ -1,6 +1,6 @@
 // Entry point: loads saved data, wires the logic hooks to the browser, starts the fixed-step loop, exposes the debug hook.
 import { clone, dataIssues, DEFAULT_DATA } from './logic/data';
-import { save, hooks } from './logic/state';
+import { dbg, save, hooks } from './logic/state';
 import { runFrame } from './logic/frame';
 import { Sfx } from './audio';
 import { updateTownSound } from './townAudio';
@@ -70,7 +70,7 @@ function boot(): void {
   };
   const params = new URLSearchParams(location.search), urlSeed = params.get('seed');
   // ?dev shows the tuning button and the data editor entries (the T / H / N keys work either way)
-  document.body.classList.toggle('dev', params.has('dev'));
+  document.body.classList.toggle('dev', params.has('dev')); dbg.dev = params.has('dev');
   if (urlSeed !== null && /^\d+$/.test(urlSeed)) fixSeed(Number(urlSeed));
   installDebugApi(win);
   // claude.ai artifact hot reload keeps the save across reloads

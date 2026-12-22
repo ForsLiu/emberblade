@@ -59,6 +59,7 @@ describe('attack data (BACKLOG 19)', () => {
       'bat.bite:melee', 'gargoyle.claw:melee', 'gargoyle.horn:line', 'guard.spear:melee', 'guard.shove:melee',
       'construct.orb:projectile', 'construct.punch:melee', 'echo.rewind:melee',
       'inquisitor.chain:line', 'inquisitor.mace:melee', 'wraith.claw:sweep', 'wraith.pool:area', 'beetle.ram:line',
+      'inkshade.double:melee', 'inkshade.leap:line', // M6 (BACKLOG 162)
       'hawk.sweep:sweep', 'hawk.thrust:melee', 'hawk.spin:sweep', 'hawk.fog:area',
       'buck.maul:sweep', 'buck.keg:projectile', 'buck.bigkeg:screen', 'buck.kegs3:projectile',
       'harold.punch:melee', 'harold.beam:line', 'harold.bars:area', 'harold.ring:screen',
@@ -75,7 +76,7 @@ describe('attack data (BACKLOG 19)', () => {
 
   it('every boss move has an executor (logic/boss.ts EXEC) and each dungeon names a boss in data/bosses.json', () => {
     for (const [id, name, a] of bossMoves()) expect(EXEC[a.do], `${id}.${name}: do ${a.do}`).toBeDefined();
-    expect(DEFAULT_DATA.dungeons.map((d) => d.boss)).toEqual(['hawk', 'buck', 'harold', 'foreman', 'baul', 'reynard', 'cyrus', 'victor', 'selene', 'augustine']);
+    expect(DEFAULT_DATA.dungeons.map((d) => d.boss)).toEqual(['hawk', 'buck', 'harold', 'foreman', 'baul', 'reynard', 'cyrus', 'victor', 'selene', 'augustine', 'selene']); // 天洞's 星影 stand-in until 你的影子 (BACKLOG 162, 164)
   });
 
   it('slowed (BACKLOG 45; the most layers short of freezing, BACKLOG 86) wind-ups only get longer and stay above the PILLARS minimum, on small monsters, elites and bosses', () => {
@@ -444,12 +445,12 @@ describe('boss moves match their art card (BACKLOG 22)', () => {
   });
 });
 
-describe('the M4 monsters\' moves match their art row (SPEC M4 验收 新小怪, BACKLOG 121)', () => {
+describe('the M4 and M6 monsters\' moves match their art row (SPEC M4 验收 新小怪, BACKLOG 121, 162)', () => {
   const art = fs.readFileSync('docs/ART.md', 'utf8');
   const table = art.slice(art.indexOf('### 小怪的招式'), art.indexOf('## 场景'));
-  const M4 = ['bat', 'gargoyle', 'guard', 'construct', 'echo', 'inquisitor', 'wraith', 'beetle'];
-  /** The 招式 cell of `name`'s M4 row, or ''. */
-  const row = (name: string): string => new RegExp(`\\n\\| ${name}（M4[^）]*） \\| ([^|]*) \\|`).exec(table)?.[1] ?? '';
+  const M4 = ['bat', 'gargoyle', 'guard', 'construct', 'echo', 'inquisitor', 'wraith', 'beetle', 'inkshade'];
+  /** The 招式 cell of `name`'s M4 or M6 row, or ''. */
+  const row = (name: string): string => new RegExp(`\\n\\| ${name}（M[46][^）]*） \\| ([^|]*) \\|`).exec(table)?.[1] ?? '';
   /** What breaks the rule: each move's part on its row, a melee / sweep box no longer than the part. */
   function problems(id: string, D = DEFAULT_DATA): string[] {
     const m = D.monsters[id as keyof typeof D.monsters], said = [...row(m.name).matchAll(/（([^）]*)）/g)].map((x) => x[1]), out: string[] = [];
@@ -463,7 +464,7 @@ describe('the M4 monsters\' moves match their art row (SPEC M4 验收 新小怪,
     }
     return out;
   }
-  it('the eight new monsters', () => {
+  it('the eight M4 monsters and 墨影', () => {
     for (const id of M4) expect(problems(id), id).toEqual([]);
   });
   it('the check catches a part not on the row, a missing length and a box longer than the part (made-up data)', () => {

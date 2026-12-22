@@ -4,7 +4,7 @@
 import { game, W, save } from '../logic/state';
 import { TXT } from '../logic/text';
 import { SLOTS, DOJO_SIZES, type DojoSize, type Slot } from '../logic/data';
-import { clearFoes, foeKinds, foeMoves, isBossKind, setFoes, spawnFoe } from '../logic/dojoFoes';
+import { clearFoes, metKind, foeKinds, foeMoves, isBossKind, setFoes, spawnFoe } from '../logic/dojoFoes';
 import { addPost, clearPosts, endDojo, posts, removePost, resetDojo, selectPost, selPost, setGear, setHeroSw, setLv, setPost, type DojoHero } from '../logic/dojo';
 import { startDojo } from '../logic/flow';
 import { wornEntry } from '../logic/gear';
@@ -74,7 +74,7 @@ function build(): void {
     check('dkHit', T.hitBack, (v) => setPost({ hitBack: v })),
     // 放怪 (BACKLOG 55): any monster or boss in front of the hero; 行动 and 反复放 also change the ones already down
     el('h4', { textContent: T.foe }),
-    el('label', {}, select('dkFoeKind', foeKinds().map((k): [string, string] => [k, isBossKind(k) ? W.D.bosses[k].name : W.D.monsters[k as 'slime'].name]), (v) => { foeSel.kind = v; foeSel.move = foeMoves(v)[0] ?? ''; })),
+    el('label', {}, select('dkFoeKind', foeKinds().filter(metKind).map((k): [string, string] => [k, isBossKind(k) ? W.D.bosses[k].name : W.D.monsters[k as 'slime'].name]), (v) => { foeSel.kind = v; foeSel.move = foeMoves(v)[0] ?? ''; })),
     check('dkFoeAct', T.act, (v) => { foeSel.act = v; setFoes({ act: v }); }),
     el('label', {}, check('dkFoeRep', T.repeat, (v) => { foeSel.rep = v; setFoes({ repeat: v ? foeSel.move : null }); }), el('select', { id: 'dkFoeMove' })),
     el('div', { className: 'dr' },

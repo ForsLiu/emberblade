@@ -9,6 +9,7 @@ import { inert } from './consts';
 import { recordExp, recordLvUp } from './stats';
 import { wellKill } from './wellEnd';
 import { lastRoom, dungeon } from './rooms';
+import { readyDungeons } from './chapter';
 import { skillSpec } from './branch';
 import { learnAtLevel } from './learn';
 import type { SkillKey } from './data';
@@ -118,7 +119,7 @@ export const lvOk = (k: SkillKey): boolean => heroLv() >= skillLv(k);
 
 /** Level for an old save (no `lv`): from the first clears in order — the next dungeon's entry level, or the last boss's level once all are cleared. */
 export function lvFromCleared(c: number): number {
-  const D = W.D.dungeons, last = D[D.length - 1];
+  const D = readyDungeons(W.D), last = D[D.length - 1];
   return c < D.length ? D[Math.max(0, c)].lv : W.D.bosses[last.boss]?.lv ?? D[D.length - 1].lv;
 }
 /** Repairs `lv` and `exp` of a loaded save: a save without a level gets one from its first clears, EXP 0. */

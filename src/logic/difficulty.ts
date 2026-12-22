@@ -6,7 +6,7 @@ import { W, game, save as liveSave, type Save } from './state';
 import { DIFF_IDS, type DiffId, type DiffSpec } from './data';
 import { TXT } from './text';
 import { unlocked } from './rooms';
-import { lockNote } from './chapter';
+import { lockNote, readyDungeons } from './chapter';
 
 /** A difficulty's numbers (difficulty.json). */
 export const diffSpec = (id: DiffId): DiffSpec => W.D.difficulty[id];
@@ -26,7 +26,7 @@ export function diffOpenTo(i: number, s: Save = liveSave): DiffId {
 /** Difficulty `d` is open on dungeon `i`. */
 export const diffOpen = (i: number, d: DiffId, s: Save = liveSave): boolean => diffRank(d) <= diffRank(diffOpenTo(i, s));
 /** `state().diffOpen`: the highest difficulty open on each dungeon, in `dungeons` order. */
-export const diffOpenAll = (s: Save = liveSave): DiffId[] => W.D.dungeons.map((_, i) => diffOpenTo(i, s));
+export const diffOpenAll = (s: Save = liveSave): DiffId[] => readyDungeons(W.D).map((_, i) => diffOpenTo(i, s));
 
 /**
  * The note by a dungeon not open on difficulty `d` (docs/STORY.md 难度（选地下城）): 先用普通打通。 / 先用冒险打通。, before

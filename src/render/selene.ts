@@ -15,6 +15,7 @@ import { bossMove } from '../logic/boss';
 import { greyShare } from '../logic/bossEnd';
 import { STATUE_GREY } from '../logic/props';
 import type { Mon } from '../logic/types';
+import { inHole } from './hole';
 import { g, px, ell, tinted, tintColor } from './gfx';
 
 /** Her own colours once lit: steel plate with crimson tabard and trim, auburn hair. */
@@ -179,7 +180,7 @@ export function drawStreetDragon(x: number, y: number): void {
 /** 星阶's floor of crystal and the land far below (docs/ART.md 第二章的房间): a sky hole bigger the further up. */
 const CRYSTAL = '#3a4a6a', CRYSTAL_L = '#6a82a8', CRYSTAL_D = '#222c44', SKY = '#0b0d18';
 /** This dungeon is 星阶 (its boss is 赛琳娜). */
-const onStairs = (): boolean => !game.dojo && !game.train && !game.lake && W.D.dungeons[game.dungeon]?.boss === 'selene';
+const onStairs = (): boolean => !game.dojo && !game.train && !game.lake && W.D.dungeons[game.dungeon]?.boss === 'selene' && !inHole(); // 天洞's stand-in boss is her 星影 for now (BACKLOG 162)
 
 /**
  * 星阶's rooms: the night opens up over a spiral of crystal stairs; far below, the whole land with a few lamp lights;

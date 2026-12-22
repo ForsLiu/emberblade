@@ -62,6 +62,7 @@
     "frenzy.spec.ts",
     "gear105.spec.ts",
     "hawk.spec.ts",
+    "hole162.spec.ts",
     "mobs4.spec.ts",
     "mobs5.spec.ts",
     "mobs6.spec.ts",

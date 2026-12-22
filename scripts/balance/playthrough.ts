@@ -50,7 +50,7 @@ const ARTIFACT_NAME = tierName(SET_PIECE);
 /** The dungeon after which the 训练场 opens (灰烬林: `train.after` is its boss); no 拜师 there yet (SPEC M3.6 5.). */
 export const TRAIN_AFTER = DEFAULT_DATA.dungeons.findIndex((d) => d.boss === trainData().after);
 /** Chapter 1's dungeons (黑泥洼 … 黄铜大厅) and chapter 2's, by index (BACKLOG 117). */
-export const CH1 = DEFAULT_DATA.dungeons.map((_, i) => i).filter((i) => DEFAULT_DATA.dungeons[i].chapter !== 2);
+export const CH1 = DEFAULT_DATA.dungeons.map((_, i) => i).filter((i) => DEFAULT_DATA.dungeons[i].chapter === 1);
 export const CH2 = DEFAULT_DATA.dungeons.map((_, i) => i).filter((i) => DEFAULT_DATA.dungeons[i].chapter === 2);
 /** The dungeons played again after 拜师: the chapter 1 ones after the 训练场 opens (发条矿场, 黄铜大厅). */
 export const REPLAY = CH1.filter((i) => i > TRAIN_AFTER);

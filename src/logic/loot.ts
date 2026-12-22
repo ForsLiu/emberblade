@@ -10,6 +10,7 @@ import { recordBossLoot, recordDrop, recordEpic, recordLoot } from './stats';
 import { pityDue } from './pity';
 import { landed, markDrop } from './dropShow';
 import { bossOf, dropTiers, dungeon } from './rooms';
+import { readyDungeons } from './chapter';
 import { isElite } from './status';
 import type { GameData } from './data';
 import type { Item, Mon, Pos } from './types';
@@ -64,8 +65,8 @@ const EPIC = 4, EPIC_ONLY = [0, 0, 0, 0, 1];
  */
 export interface PickOpt { up?: number; own?: (name: string) => boolean; top?: number }
 
-/** The highest item level any dungeon drops (BACKLOG 151: a dungeon's 高一档 stops there). */
-export const dungeonTop = (D: GameData): number => Math.max(...D.dungeons.map((d) => (d.drops ? Math.max(...d.drops.tiers) : Infinity)));
+/** The highest item level any dungeon drops (BACKLOG 151: a dungeon's 高一档 stops there; not one still being built, BACKLOG 162). */
+export const dungeonTop = (D: GameData): number => Math.max(...readyDungeons(D).map((d) => (d.drops ? Math.max(...d.drops.tiers) : Infinity)));
 
 /** The next item level above `lv` that any equipment has (undefined: none, e.g. Lv40 → Lv45). */
 function nextLv(E: GameData['equipment'], lv: number): number | undefined {

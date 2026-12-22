@@ -116,7 +116,7 @@
   "mat": "{材料名} ×{数量}",
   "pay": { "gold": "付 {价钱} 金币", "mat": "付 {材料名} ×{数量}", "low": "这一级要{材料名}或更好的料。" },
   "selectTitle": "选地下城",
-  "select": { "groups": ["第一章《落星边境》", "第二章《冬至》"], "needBranch": "先去训练场拜师。", "needAwake": "先去镜湖。", "diff": "难度", "needDiff": { "adventure": "先用普通打通。", "king": "先用冒险打通。" }, "pity": "史诗保底：还差 {次数} 趟", "pityNext": "史诗保底：下一趟必出" },
+  "select": { "groups": ["第一章《落星边境》", "第二章《冬至》", "终幕《天洞》"], "needBranch": "先去训练场拜师。", "needAwake": "先去镜湖。", "diff": "难度", "needDiff": { "adventure": "先用普通打通。", "king": "先用冒险打通。" }, "pity": "史诗保底：还差 {次数} 趟", "pityNext": "史诗保底：下一趟必出" },
   "bookTitle": "皮普的本子",
   "bookLine": "你忘了的，我都替你记着。",
   "bookLit": "点亮的人",

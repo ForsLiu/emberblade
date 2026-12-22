@@ -77,6 +77,16 @@ export function hornPath(e: Mon, A: AttackData): { end: number; lane: Lane } {
 }
 
 /**
+ * 墨影's 影跃 (BACKLOG 162): flat on the floor, it runs `reach` px straight ahead (`cdir`, locked with its start `cx` when the
+ * wind-up begins), stopping short of the wall; its whole body leads by half its width, and the strip is `half` px either
+ * side of its row. The aim band is this strip, and the run hits a hero inside it once its front has reached them.
+ */
+export function leapPath(e: Mon, A: AttackData): { end: number; lane: Lane } {
+  const end = clamp(e.cx + e.cdir * (A.reach ?? 0), ROOM_EDGE, ROOM.w - ROOM_EDGE), tip = end + e.cdir * e.w / 2;
+  return { end, lane: { x0: Math.min(e.cx, tip), x1: Math.max(e.cx, tip), y: e.y, depth: A.half ?? 0 } };
+}
+
+/**
  * 时之残影's 倒放 (BACKLOG 108): the floor strip under a melee box ([lo, hi] ahead of `a`, `box[2]` px either side of its
  * row), left where the first strike landed. The warning drawn from the first strike to the second is this strip, and the
  * second strike hits a hero standing inside it.

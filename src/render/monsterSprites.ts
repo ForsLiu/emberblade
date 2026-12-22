@@ -32,6 +32,7 @@ import { drawClock, drawGolem } from './clockGolem';
 import { drawBat, drawGargoyle, drawGuard } from './mobs4';
 import { drawConstruct, drawEcho } from './mobs5';
 import { drawInquisitor, drawWraith } from './mobs6';
+import { drawInkshade } from './mobs7';
 
 function drawSlime(e: Mon, sx: number, sy: number): void {
   let qx = 1, qy = 1;
@@ -152,4 +153,4 @@ function drawBoss(e: Mon, sx: number, sy: number): void {
 
 /** A story prop; captives and a pilot (BACKLOG 33) are drawn as people with render/foreman.ts. */
 const drawStoryProp = (e: Mon, sx: number, sy: number): void => { if (e.prop?.kind === 'boon') drawShard(e, sx, sy); else if (e.prop?.kind === 'chest') drawChest(e, sx, sy); else if (e.prop?.kind === 'captive' || e.prop?.kind === 'pilot') drawCaptive(e, sx, sy); else if (e.prop?.kind === 'ona') drawOna(e, sx, sy); else if (e.prop?.kind === 'staff') drawStaffProp(e, sx, sy); else drawProp(e, sx, sy); }; // 奥娜 in the 镜湖 (BACKLOG 113); the 摘星杖 (BACKLOG 119)
-export const DRAW_MON: Record<MonKind, (e: Mon, sx: number, sy: number) => void> = { slime: drawSlime, skeleton: drawSkeleton, imp: drawImp, bandit: drawBandit, gunner: drawGunner, wolf: drawWolf, clock: drawClock, golem: drawGolem, bat: drawBat, gargoyle: drawGargoyle, guard: drawGuard, construct: drawConstruct, echo: drawEcho, inquisitor: drawInquisitor, wraith: drawWraith, beetle: drawBeetle, boss: drawBoss, dummy: drawDummy, prop: drawStoryProp, post: drawPost };
+export const DRAW_MON: Record<MonKind, (e: Mon, sx: number, sy: number) => void> = { slime: drawSlime, skeleton: drawSkeleton, imp: drawImp, bandit: drawBandit, gunner: drawGunner, wolf: drawWolf, clock: drawClock, golem: drawGolem, bat: drawBat, gargoyle: drawGargoyle, guard: drawGuard, construct: drawConstruct, echo: drawEcho, inquisitor: drawInquisitor, wraith: drawWraith, beetle: drawBeetle, inkshade: drawInkshade, boss: drawBoss, dummy: drawDummy, prop: drawStoryProp, post: drawPost };
