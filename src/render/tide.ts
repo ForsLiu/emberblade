@@ -41,7 +41,8 @@ function drawIn(e: Mon, cam: number): void {
   g.restore();
   g.save(); g.lineCap = 'round';
   for (let i = 0; i < 46; i++) {
-    const u = (e.st * (0.7 + k * 0.6) + i * 0.377) % 1, side = i % 2 ? 1 : -1, x0 = tx + side * (50 + ((i * 67) % 230)), y0 = ROOM.top - 26 + ((i * 41) % (ROOM.bot - ROOM.top + 30));
+    const u = (e.st * (0.7 + k * 0.6) + i * 0.377) % 1, x0 = view.x0 + ((i * 97) % view.w), // from all over what is on screen, so it shows which way it goes when the shadow is off it
+      y0 = ROOM.top - 26 + ((i * 41) % (ROOM.bot - ROOM.top + 30));
     // along the floor first, then up into the chest
     const at = (v: number): [number, number] => { const q = clamp(v, 0, 1); return [x0 + (tx - x0) * q, y0 + (ty - y0) * q * q * q]; };
     const [x1, y1] = at(u * u), [x2, y2] = at(u * u - 0.1 - 0.08 * k), cold = i % 3 === 0;
@@ -82,7 +83,7 @@ export function drawLampLight(cam: number): void {
   g.save();
   g.globalAlpha = a * 0.5; const pool = g.createRadialGradient(x, y, 0, x, y, 34); pool.addColorStop(0, LAMP_L); pool.addColorStop(0.5, 'rgba(255,154,58,.5)'); pool.addColorStop(1, 'rgba(255,154,58,0)');
   g.save(); g.translate(0, y); g.scale(1, 0.4); g.translate(0, -y); g.fillStyle = pool; g.fillRect(x - 34, y - 34, 68, 68); g.restore();
-  if (h > 1) for (const [w, c, k] of [[COL_W, '255,138,42', 0.55], [COL_W * 0.5, '255,190,110', 0.65]] as const) {
+  if (h > 1) for (const [w, c, k] of [[COL_W, '255,146,48', 0.85], [COL_W * 0.55, '255,200,120', 0.9]] as const) {
     const gr = g.createLinearGradient(0, y, 0, y - h); gr.addColorStop(0, `rgba(${c},${k})`); gr.addColorStop(0.6, `rgba(${c},${k * 0.5})`); gr.addColorStop(1, `rgba(${c},0)`);
     g.globalAlpha = a; g.fillStyle = gr; g.beginPath(); g.moveTo(x - w * 0.36, y + 2); g.lineTo(x + w * 0.36, y + 2); g.lineTo(x + w / 2, y - h); g.lineTo(x - w / 2, y - h); g.closePath(); g.fill();
   }
@@ -96,10 +97,9 @@ function lantern(x: number, y: number, k: number, lit: boolean): void { px(x + 2
 /** What the bottom of the picture has free between the joystick or nothing on the left and the buttons or the skill bar on the right, view px. */
 function lowSpan(): [number, number] {
   if (!ui.touchMode) return [4, barBox().left - 4];
-  const y = view.topPx + (view.top + VH - 30) * view.css, at = (id: string): DOMRect | null => { const r = $(id).getBoundingClientRect(); return r.width && r.top < y + 30 * view.css && r.bottom > y ? r : null; };
-  const joy = at('joyBase'), btns = at('btns');
-  const lo = joy ? (joy.right - view.left) / view.css + 2 : 4, hi = btns ? (btns.left - view.left) / view.css - 2 : view.w - 4;
-  return hi - lo >= 60 ? [Math.max(4, lo), Math.min(view.w - 4, hi)] : [4, view.w - 4];
+  const y = view.topPx + (view.top + VH - 48) * view.css, at = (el: Element): DOMRect[] => { const r = el.getBoundingClientRect(); return r.width && r.top < y + 48 * view.css && r.bottom > y ? [r] : []; };
+  const keys = [...$('btns').children].flatMap(at), lo = Math.max(4, ...at($('joyBase')).map((r) => (r.right - view.left) / view.css + 2)), hi = Math.min(view.w - 4, ...keys.map((r) => (r.left - view.left) / view.css - 3)); // each key, some stick out of their box
+  return hi - lo >= 60 ? [lo, hi] : [4, view.w - 4];
 }
 /** Whose lamp it is ("{人名}的灯") at the foot of the picture as near under the light as is free, until the shadow stands up again. For tests: the text drawn last. */
 export const lampInfo = { name: null as string | null };

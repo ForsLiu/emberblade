@@ -35,6 +35,7 @@ import { bannerMid, comboBox, gearRowX, msgMid, NUM_R, NUM_Y, WORD_R, WORD_SIZE,
 import { hpCost, mpCost } from '../logic/blood';
 import { drawGearRow } from './gearHud';
 import { drawLampRow } from './tide';
+import { lampNow } from '../logic/tide';
 import { drawBoonRow, drawShatterCell } from './boons';
 import { boonMv } from '../logic/boonMoves';
 import { floorLine } from './wellBG';
@@ -121,7 +122,8 @@ export function drawHUD(): void {
   else {
     hudInfo.lvKeys = []; hudInfo.keys = {}; hudInfo.keyRects = {};
     drawSkillBar(hero);
-    if (game.stats.t < 25) T(TXT.hudKeys, 7, view.top + VH - 8, 5, 'rgba(239,230,216,.78)', 'left', 700); // bottom left, clear of the skill bar (BACKLOG 83)
+    hudInfo.hint = game.stats.t < 25 && !lampNow(3); // gives its place up to whose lamp it is and their line (BACKLOG 166)
+    if (hudInfo.hint) T(TXT.hudKeys, 7, view.top + VH - 8, 5, 'rgba(239,230,216,.78)', 'left', 700); // bottom left, clear of the skill bar (BACKLOG 83)
   }
 }
 
@@ -245,6 +247,8 @@ export function drawBanner(): void {
 
 /** Last boss pointer drawn (view coordinates, dir 'l' | 'r' | 'd'), for tests; null when none. */
 export const hudInfo = {
+  /** The keyboard hint along the bottom left is up. */
+  hint: false,
   bossArrow: null as { x: number; y: number; dir: 'l' | 'r' | 'd' } | null,
   /** The top bar (boss or focused monster) in CSS px, null when none was drawn. */
   bossBar: null as { x: number; y: number; w: number; h: number } | null,

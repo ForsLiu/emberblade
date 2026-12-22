@@ -1,13 +1,14 @@
 // Ground warnings for enemy attacks (BACKLOG 19). Every shape comes from logic/zones.ts, the same functions the hit checks
 // use, so what is drawn is exactly where the attack lands.
 import { W } from '../logic/state';
-import { ROOM, ROOM_EDGE, WARN_RED as RED } from '../logic/consts';
+import { ROOM, ROOM_EDGE, VH, VW, WARN_RED as RED } from '../logic/consts';
 import { clamp } from '../logic/util';
 import { blastZone, shotLane, smashX, type Ellipse, type Lane } from '../logic/zones';
 import { g } from './gfx';
 import { drawBeam } from './harold';
 import { bossMove, type PullWarning } from '../logic/boss';
 import { bossWarnings } from '../logic/echo';
+import { coversRoom } from '../logic/tide';
 import { drawSlamCrack } from './clockGolem';
 import { drawHornBand } from './mobs4';
 import { drawChainBand, drawInk } from './mobs6';
@@ -70,6 +71,8 @@ export function drawWarnings(cam: number): void {
       g.globalAlpha = 0.1 + 0.15 * k; g.fillStyle = RED; g.fillRect(L.x0 - cam, L.y - L.depth, L.x1 - L.x0, L.depth * 2);
       g.globalAlpha = 0.5 + 0.4 * k; g.fillRect(L.x0 - cam, L.y - 0.5, L.x1 - L.x0, 1);
       g.strokeStyle = RED; g.lineWidth = 1; g.strokeRect(L.x0 - cam + 0.5, L.y - L.depth + 0.5, L.x1 - L.x0 - 1, L.depth * 2 - 1); g.globalAlpha = 1;
+    } else if ('ring' in w && coversRoom(w.ring.rx)) { // 夜潮 (BACKLOG 166): the whole floor and nothing above it, no flicker over so much of the picture
+      g.save(); g.beginPath(); g.rect(0, ROOM.top - 2, VW, VH); g.clip(); ellipse(w.ring, cam, 0.12 + 0.12 * clamp(e.st / (bossMove(e)?.wind || 1), 0, 1), 0.6, 2); g.restore();
     } else if ('ring' in w) ellipse(w.ring, cam, blink ? 0.2 : 0.12, blink ? 1 : 0.6, 2);
     // 处刑斩 (BACKLOG 111): the whole floor red but the open strip behind him, edged in a brighter line on both sides
     else if ('floor' in w) floorWarning(w.floor.safe, w.floor.k, cam);

@@ -50,7 +50,7 @@ for (const branch of ['blood', 'rune', 'saint'] as const) {
     const ctx = await browser.newContext({ viewport: VIEWPORTS.desktop }), page = await ctx.newPage(), errors = collectErrors(page, `${branch} `);
     const three = FIGHT[branch];
     await enter(page, branch, { possess: 99, swap: 98, guard: 97, rise: 1, [three[0]]: 30, [three[1]]: 20, [three[2]]: 10 });
-    expect((await page.evaluate(() => window.__game.state())).shadow).toEqual({ copies: [...three], echo: null });
+    expect((await page.evaluate(() => window.__game.state())).shadow).toMatchObject({ copies: [...three], echo: null });
 
     for (const mv of SKILLS[branch]) {
       const A = await page.evaluate((m) => window.__game.D.bosses.shadow.copies[m], mv), dx = Math.max(84, (A.minReach ?? 0) + 40);

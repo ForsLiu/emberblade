@@ -25,6 +25,9 @@ const due = (page: Page, dx: number): Promise<void> => page.evaluate((d) => {
   Object.assign(e, { x: 440 + d, y: 222, kb: 0, vx: 0, vy: 0, state: 'idle', st: 0, mv: '', cd: 99, brkCd: 0 }); e.tide.t = 0; G.game.frozen = false;
 }, dx);
 
+/** Whether the bubble is all on the screen, and over a touch key. */
+const covered = (page: Page): Promise<{ in: boolean; btns: boolean }> => page.evaluate(() => { const b = window.__game.state().bubble, rs = [...document.querySelectorAll('#btns > *')].map((n) => n.getBoundingClientRect()); return { in: b.x >= 0 && b.x + b.w <= innerWidth && b.y + b.h <= innerHeight, btns: rs.some((r) => r.width > 0 && b.x < r.right && b.x + b.w > r.left && b.y < r.bottom && b.y + b.h > r.top) }; });
+
 for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'rune'], ['l', VIEWPORTS.landscape, true, 'saint'], ['p', VIEWPORTS.portrait, true, 'blood']] as const) {
   test(`${tag}: 夜潮 stopped by 老霍克's lamp, the shadow interrupted; with no lamp jumped, or taken`, async ({ browser }) => {
     const { ctx, page } = mobile ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
@@ -50,9 +53,9 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'rune']
     await thaw(page); await freezeWhen(page, 'p && p.r > 45'); await shot(page, `${tag}_166_out`);
     await thaw(page); await freezeWhen(page, "e.state === 'bent' && e.st > 0.2"); await shot(page, `${tag}_166_lamp`);
     expect(await page.evaluate(() => { const s = window.__game.state(); return [s.shadow.lamps, s.lampName, s.bubble?.key, s.bubble?.text, s.shadow.open > 2]; })).toEqual([11, '老霍克的灯', 'lamp.hock', '三更天。灯，亮着。', true]);
+    expect((await page.evaluate(() => window.__game.state())).keyHint).toBe(false); // the keyboard hint is not under them (review 166)
     // the line and the name are on the screen, clear of the touch buttons
-    const cover = await page.evaluate(() => { const b = window.__game.state().bubble, r = document.querySelector('#btns')!.getBoundingClientRect(); return { in: b.x >= 0 && b.x + b.w <= innerWidth && b.y + b.h <= innerHeight, btns: r.width > 0 && b.x < r.right && b.x + b.w > r.left && b.y < r.bottom && b.y + b.h > r.top }; });
-    expect(cover).toEqual({ in: true, btns: false });
+    expect(await covered(page)).toEqual({ in: true, btns: false });
     // the wave goes past: no HP lost; a real chain, its third blow heavy, interrupts the shadow bent over (cooldown or no)
     await page.evaluate(() => { const G = window.__game, b = G.game.boss; b.x = G.hero.x + 52; b.brkCd = 5; G.hero.face = 1; G.game.frozen = false; });
     const atk = async () => { if (mobile) await page.tap('.b[data-a="atk"]'); else await page.keyboard.press('KeyX'); };
@@ -67,6 +70,10 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'rune']
     if (mobile) await page.tap('.b[data-a="jump"]'); else await page.keyboard.press('Space');
     await thaw(page); // the press waits in the input buffer while the game is frozen: no race with the wave
     await freezeWhen(page, 'p && d < -30'); expect(await page.evaluate(() => window.__game.stats().dmgTaken)).toBe(0);
+    // the same by the right wall, where the touch keys are
+    await page.evaluate(() => { const G = window.__game; G.lamps(1); G.game.talk = []; G.save.flags.seen = G.save.flags.seen.filter((k: string) => k !== 'lamp.hock'); }); await due(page, -200);
+    await page.evaluate(() => { const G = window.__game; G.hero.x = 975; G.game.boss.x = 800; }); await freezeWhen(page, "e.state === 'bent' && e.st > 0.2"); await shot(page, `${tag}_166_wall`);
+    expect((await page.evaluate(() => window.__game.state())).bubble?.key).toBe('lamp.hock'); expect(await covered(page)).toEqual({ in: true, btns: false });
     // standing there
     await due(page, 200); await expect.poll(() => page.evaluate(() => window.__game.stats().shadow.tide.hits), { timeout: 10_000 }).toBe(1);
     expect(await page.evaluate(() => window.__game.stats().dmgTaken)).toBeGreaterThan(0);
