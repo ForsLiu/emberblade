@@ -238,8 +238,9 @@ export function drawBanner(): void {
     cx.globalAlpha = clamp(a, 0, 1) * yieldAlpha(); T(b.text, view.w / 2, by, 16 * sc, '#ffdcae', 'center', 900); if (floorLine(b.text)) R(view.w / 2 - 36, by + 8, 72, 0.6, '#5fd0e0'); cx.globalAlpha = 1; // steps back for a 史诗 (SPEC M5.5 1b)
     hudInfo.banner = { y: view.topPx + (by - 11) * view.css, h: 22 * view.css };
   }
-  // over 你的影子 kneeling they keep up where the banner is, off its last line (BACKLOG 166b)
-  game.msgs.forEach((m, i) => { cx.globalAlpha = clamp(m.t > 2.6 ? 1 - (m.t - 2.6) / 0.6 : 1, 0, 1); T(m.text, view.w / 2, (game.choice ? bannerMid(view.top) : msgMid(view.top)) + i * 11, 7, m.col, 'center', 800); });
+  // over 你的影子 kneeling the last one stands where the banner would, the others over it, all clear of what it says (BACKLOG 166b)
+  const n = game.msgs.length, my = game.choice ? bannerMid(view.top) - (n - 1) * 11 : msgMid(view.top); hudInfo.msgLow = n ? view.topPx + (my + (n - 1) * 11 + 4) * view.css : null;
+  game.msgs.forEach((m, i) => { cx.globalAlpha = clamp(m.t > 2.6 ? 1 - (m.t - 2.6) / 0.6 : 1, 0, 1); T(m.text, view.w / 2, my + i * 11, 7, m.col, 'center', 800); });
   cx.globalAlpha = 1;
   // the hint shows only when the door takes the hero: not while a star core is still to be absorbed (logic/flow.ts)
   // not in a room with no waves (审判庭地牢's 礼拜堂, BACKLOG 111: nothing on screen hints at anything there)
@@ -251,6 +252,8 @@ export const hudInfo = {
   /** The keyboard hint along the bottom left is up. */
   hint: false,
   bossArrow: null as { x: number; y: number; dir: 'l' | 'r' | 'd' } | null,
+  /** Where the pickup lines end, CSS px; null with none up (BACKLOG 166b). */
+  msgLow: null as number | null,
   /** The top bar (boss or focused monster) in CSS px, null when none was drawn. */
   bossBar: null as { x: number; y: number; w: number; h: number } | null,
   /** BACKLOG 141: the hero's HP, MP and EXP bars with their numbers, in CSS px (the gear row keeps clear of them). */

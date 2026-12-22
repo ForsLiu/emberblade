@@ -79,6 +79,7 @@ describe('it kneels', () => {
 
   it('leaving by the pause menu: what lies on the floor is kept, no ending', () => {
     beat(); const eq = W.items.filter((i) => i.k === 'eq').length, bag = save.bag.length; settleChoice(); expect(save.bag.length).toBe(bag + eq); expect([save.over, save.endings]).toEqual([false, []]);
+    const n = writes; settleChoice(); expect(writes).toBeGreaterThan(n); // the gold picked up before that too
     const p = save.pity.normal; resetRun(); expect(game.choice).toBeNull(); expect(save.pity.normal).toBe(p);
   });
 });

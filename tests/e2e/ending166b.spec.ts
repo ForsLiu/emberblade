@@ -48,8 +48,11 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'saint'
 
     // down it goes to a real blow, and three seconds of pressing on against it: nothing lights, nothing is struck
     await expect.poll(async () => { await atk(); return !!(await choice(page)); }, { timeout: 5_000, intervals: [60] }).toBe(true);
+    // its last line stands clear under the pickup lines (review 166b): both pieces picked up, the line still up
+    const over = page.waitForFunction(() => { const G = window.__game, b = G.state().bubble; return G.game.msgs.length >= 2 && b?.key === 'hole.still' ? { low: G.msgLow, y: b.y } : null; }, undefined, { polling: 'raf', timeout: 10_000 }).then((q) => q.jsonValue());
     const t0 = Date.now(), seen = new Set<string>(); let taken = false;
     while (Date.now() - t0 < 3000) { await atk(); const c = await choice(page); seen.add(c.phase); if (!taken && Date.now() - t0 > 1500) { taken = true; await shot(page, `${tag}_166b_${end}_kneel`); } }
+    const gap = await over; expect(gap!.low!, 'the pickup lines end above its bubble').toBeLessThanOrEqual(gap!.y);
     expect([...seen].filter((p) => p !== 'still' && p !== 'wait'), 'mashing').toEqual([]);
     expect(await page.evaluate(() => { const s = window.__game.state(); return [s.choice.end, s.doorOpen, s.mode]; })).toEqual([null, false, 'play']);
 
