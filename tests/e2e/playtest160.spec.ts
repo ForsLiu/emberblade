@@ -1,0 +1,108 @@
+import { test, expect, type Page } from '@playwright/test';
+import fs from 'node:fs';
+import { collectErrors, newMobilePage, openGame, press, SHOTS, VIEWPORTS, walkTo, wearFromBag } from './helpers';
+
+// BACKLOG 160 (reports/M5.5-刷图模式.md 必修的 bug), on the three screens:
+// 1. the hero's first words on 残光 (well.boon) keep off its card;
+// 2. with the branch's own gear on, down 探底 on 冒险: the gear row keeps clear of the room line (the clock past 4 minutes),
+//    the pickup lines come up under it, a 史诗 off the view lights that edge, and the lit 井灯 off the view has its line.
+const CH1 = JSON.parse(fs.readFileSync('tests/fixtures/ch1end.json', 'utf8')), CH2 = JSON.parse(fs.readFileSync('tests/fixtures/ch2end.json', 'utf8'));
+const SETS = { saint: ['academy', 'whiteCrown'], blood: ['bloodOath', 'wolfFang'], rune: ['gravekeeper', 'swordTomb'] } as const;
+type Box = { x: number; y: number; w: number; h: number };
+const overlap = (a: Box, b: Box): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+async function open(browser: import('@playwright/test').Browser, vp: { width: number; height: number }, mobile: boolean, save: object) {
+  const { ctx, page } = mobile ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
+  await page.goto('./');
+  await page.evaluate((s) => { localStorage.clear(); localStorage.setItem('ember-trial-roster', JSON.stringify({ slots: [s, null, null, null, null, null], at: [1, 0, 0, 0, 0, 0], last: 0, mute: true })); }, save);
+  await openGame(page);
+  await press(page, '#tCont', mobile);
+  await expect(page.locator('#ovTown')).toHaveClass(/show/);
+  return { ctx, page };
+}
+/** The floor's last room cleared by the debug API's quickest way: the fast auto-fighter, stopped once the cage or lamp is up and its last swing over. */
+async function clearFloor(page: Page): Promise<void> {
+  await page.evaluate(() => { window.__game.game.god = true; window.__game.auto(true, { style: 'fast' }); });
+  await page.waitForFunction(() => {
+    const G = window.__game, w = G.state().well, h = G.hero;
+    if (!w || !(w.lit || w.cage) || !['idle', 'walk', 'run'].includes(h.state) || h.z > 0) return false;
+    G.auto(false); for (const k in G.inp.held) G.inp.held[k] = false; return true;
+  }, undefined, { polling: 'raf', timeout: 200_000 });
+}
+/** Two drawn frames, so what the canvas last reported is the state just set. */
+const drawn = (page: Page) => page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+
+for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'], ['l', VIEWPORTS.landscape, true, 'rune'], ['p', VIEWPORTS.portrait, true, 'saint']] as const) {
+  test(`${tag}: the first words on 残光 keep off its card`, async ({ browser }) => {
+    const { ctx, page } = await open(browser, vp, mobile, { ...CH1, branch });
+    const errors = collectErrors(page, `${tag} `);
+    await page.evaluate(() => window.__game.well({ mode: 'rogue', seed: 160, short: true }));
+    await clearFloor(page);
+    // the line held on screen while the hero walks up to the middle shard with real keys
+    await expect.poll(() => page.evaluate(() => window.__game.state().bubble?.key ?? '')).toBe('well.boon');
+    await page.evaluate(() => { window.__game.game.talk[0].dur = 60; });
+    const mid = await page.evaluate(() => window.__game.state().well.shards[1] as { x: number; y: number });
+    await walkTo(page, mid.x - 24, mid.y, 4);
+    await page.evaluate(() => { window.__game.hero.face = 1; });
+    await expect.poll(() => page.evaluate(() => !!window.__game.boonCard)).toBe(true);
+    await drawn(page);
+    const r = await page.evaluate(() => ({ card: window.__game.boonCard as Box, bubble: window.__game.state().bubble as Box }));
+    await page.screenshot({ path: `${SHOTS}/${tag}_160_card.png` });
+    expect(overlap(r.card, r.bubble), JSON.stringify(r)).toBe(false);
+    expect(errors).toEqual([]);
+    await ctx.close();
+  });
+
+  test(`${tag}: the gear row, the pickup lines, a 史诗 off the view and the 井灯's line`, async ({ browser }) => {
+    const { ctx, page } = await open(browser, vp, mobile, { ...CH2, branch });
+    const errors = collectErrors(page, `${tag} `);
+    const [armor, acc] = SETS[branch];
+    const ids = await page.evaluate(([a, c, b]) => {
+      const G = window.__game, E = G.D.equipment as { name: string; set?: string; tier: number; slot: string; branch?: string }[];
+      const epic = E.find((q) => q.tier === 4 && q.slot === 'weapon' && q.branch === b)!;
+      const out = [G.give(epic.name), ...E.filter((q) => q.set === a || q.set === c).map((q) => G.give(q.name))] as number[];
+      G.goto('town'); return out;
+    }, [armor, acc, branch] as const);
+    await press(page, '#ovTown button[data-act="equip"]', mobile);
+    for (const i of ids) await wearFromBag(page, i, mobile);
+    await press(page, '#ovEquip button[data-act="panelBack"]', mobile);
+    await page.evaluate(() => { window.__game.well({ mode: 'abyss', seed: 160, start: 6, short: true }); });
+    await drawn(page);
+
+    // the clock at 4:39 and three pieces picked up at once
+    await page.evaluate(() => {
+      const G = window.__game; G.game.frozen = true; G.game.stats.t = 279; G.game.banner = null;
+      for (const n of ['星核钢链坠', '晨曦圣纹护腿', '流星雨']) G.game.msgs.push({ text: `获得【稀有】${n}，放进背包`, col: '#efe6d8', t: 0 });
+    });
+    await drawn(page);
+    const row = await page.evaluate(() => ({ cells: window.__game.gearRow as Box[], line: window.__game.roomLine as Box, bars: window.__game.hudBars as Box }));
+    await page.screenshot({ path: `${SHOTS}/${tag}_160_row.png` });
+    expect(row.cells.length).toBe(3);
+    for (const c of row.cells) { expect(overlap(c, row.line), JSON.stringify(row)).toBe(false); expect(overlap(c, row.bars)).toBe(false); expect(c.x + c.w).toBeLessThan(vp.width); }
+
+    // a 史诗 lying at x 200, the view at the right end of the room, then on it
+    await page.evaluate(() => {
+      const G = window.__game, v = G.D.equipment.findIndex((e: { tier: number }) => e.tier === 4);
+      G.game.msgs.length = 0; G.items.push({ isItem: true, k: 'eq', v, x: 200, y: 215, z: 0, vx: 0, vy: 0, vz: 0, t: 1, w: 6, shown: true });
+      G.hero.x = 900; G.game.camX = 520;
+    });
+    await drawn(page);
+    expect(await page.evaluate(() => window.__game.epicEdges)).toEqual([-1]);
+    await page.screenshot({ path: `${SHOTS}/${tag}_160_epic.png` });
+    await page.evaluate(() => { window.__game.hero.x = 200; window.__game.game.camX = 0; });
+    await drawn(page);
+    expect(await page.evaluate(() => window.__game.epicEdges)).toEqual([]);
+
+    // the floor cleared and the hero by the 井口: the lamp off the left has its line there
+    await page.evaluate(() => { const G = window.__game; G.items.length = 0; G.game.frozen = false; });
+    await clearFloor(page);
+    await walkTo(page, 860, 215, 10);
+    await drawn(page);
+    const x = await page.evaluate(() => { const G = window.__game; return G.D.well.gear.lampX - G.game.camX - G.view.x0; });
+    expect(x, 'the lamp is off the view').toBeLessThan(0);
+    await page.screenshot({ path: `${SHOTS}/${tag}_160_lamp.png` });
+    expect(await page.evaluate(() => window.__game.lampFar)).toBe('← 向左走，回落星镇');
+    expect(errors).toEqual([]);
+    await ctx.close();
+  });
+}

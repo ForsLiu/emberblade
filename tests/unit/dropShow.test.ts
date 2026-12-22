@@ -11,7 +11,7 @@ import { enterRoom, resetRun, tick } from '../../src/logic/flow';
 import { dropItem, pickup } from '../../src/logic/loot';
 import { fixSeed } from '../../src/logic/rng';
 import { runStats } from '../../src/logic/stats';
-import { landed, lootMark, pillarsNow, resetDropShow, slowmoNow } from '../../src/logic/dropShow';
+import { epicEdges, landed, lootMark, pillarsNow, resetDropShow, slowmoNow } from '../../src/logic/dropShow';
 
 const E = DEFAULT_DATA.equipment;
 const EPIC = E.findIndex((q) => q.name === '流星雨'), EPIC2 = E.findIndex((q) => q.name === '雷鸣');
@@ -38,6 +38,15 @@ function dropFar(...ids: number[]): void {
 function stepUntil(f: () => boolean, max = 300): number { for (let i = 0; i < max; i++) { if (f()) return i; tick(STEP); } throw new Error('never'); }
 
 describe('a 史诗 lands', () => {
+  it('off the view, the edge on its side points at it until it is in view or picked up; a 神器 does not (BACKLOG 160)', () => {
+    dropFar(EPIC); expect(epicEdges(0, 480)).toEqual([]); // still in the air
+    stepUntil(() => pillarsNow().length > 0);
+    const y = pillarsNow()[0].y;
+    expect(epicEdges(0, 480)).toEqual([{ side: 1, y }]); expect(epicEdges(700, 320)).toEqual([{ side: -1, y }]);
+    expect(epicEdges(400, 480)).toEqual([]);
+    pickup(W.items[0]); expect(epicEdges(0, 480)).toEqual([]);
+    W.items = []; dropFar(SET); stepUntil(() => pillarsNow().length > 0); expect(epicEdges(0, 480)).toEqual([]);
+  });
   it('a gold pillar where it lies, a 星鸣, and the game at 0.2× (M5.5, was 0.3×) for 0.3 s of real time', () => {
     expect(W.D.view.slowEpic).toEqual({ scale: 0.2, time: 0.3 });
     dropFar(EPIC);

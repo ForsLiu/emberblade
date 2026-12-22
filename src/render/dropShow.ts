@@ -5,8 +5,9 @@
 // of the view's height, no star. Sizes: data/view.json `pillar`, `epicRing`. Both stand until the piece is picked up.
 import { VH } from '../logic/consts';
 import { game, W } from '../logic/state';
-import { epicRings, pillarSize, ringK } from '../logic/dropShow';
+import { epicEdges, epicRings, pillarSize, ringK } from '../logic/dropShow';
 import { g, px } from './gfx';
+import { cx, S, view } from './screen';
 
 const EPIC_GOLD = '#ffd23f', STAR_GOLD = '#ffd36b', SET_PINK = '#ff7ab8';
 
@@ -44,4 +45,28 @@ export function drawEpicRings(cam: number): void {
     g.beginPath(); g.ellipse(Math.round(q.x - cam), Math.round(q.y), r, r * 0.36, 0, 0, Math.PI * 2); g.stroke();
   }
   g.globalAlpha = 1; g.lineWidth = lw;
+}
+
+/** Tests: the edges lit in the last frame (`__game.epicEdges`). */
+export const epicEdgeInfo = { sides: [] as (-1 | 1)[] };
+/**
+ * A 史诗 lying off the view (BACKLOG 160): a 史诗金 light up that edge, fading inward, a four-pointed star in it and a small
+ * arrow pointing out, half way up (clear of the touch joystick and of the 井灯's line). On the screen canvas, logical px; `cam` is the world camera of this frame.
+ */
+export function drawEpicEdges(cam: number): void {
+  const edges = epicEdges(cam + view.x0, view.w), pulse = 0.8 + 0.2 * Math.sin(game.atime * 5), W0 = 10;
+  epicEdgeInfo.sides = edges.map((e) => e.side);
+  for (const e of edges) {
+    const x = e.side < 0 ? 0 : view.w, dir = -e.side, y0 = view.top ? view.top : 64, y1 = view.top + e.y; // dir: into the view; from under the hero's panel to the floor
+    const gr = cx.createLinearGradient(x * S, 0, (x + dir * W0) * S, 0);
+    gr.addColorStop(0, `rgba(255,210,63,${0.85 * pulse})`); gr.addColorStop(1, 'rgba(255,210,63,0)');
+    cx.fillStyle = gr; cx.fillRect(Math.min(x, x + dir * W0) * S, y0 * S, W0 * S, (y1 - y0) * S);
+    const poly = (p: readonly (readonly [number, number])[]): void => {
+      cx.beginPath(); p.forEach(([a, b], i) => (i ? cx.lineTo(a * S, b * S) : cx.moveTo(a * S, b * S))); cx.closePath();
+      cx.lineJoin = 'round'; cx.lineWidth = Math.max(2, S * 0.8); cx.strokeStyle = 'rgba(8,5,12,.92)'; cx.stroke(); cx.fillStyle = EPIC_GOLD; cx.fill();
+    };
+    const sx = x + dir * 9, sy = view.top + 98, r = 5.5, q = 1.6;
+    poly([[sx, sy - r], [sx + q, sy - q], [sx + r, sy], [sx + q, sy + q], [sx, sy + r], [sx - q, sy + q], [sx - r, sy], [sx - q, sy - q]]);
+    const tip = x + dir * 3, ay = view.top + 113; poly([[tip, ay], [tip + dir * 9, ay - 6], [tip + dir * 9, ay + 6]]);
+  }
 }

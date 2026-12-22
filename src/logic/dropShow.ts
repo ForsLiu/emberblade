@@ -84,5 +84,12 @@ export function pillarsNow(): Pillar[] {
   return W.items.filter((it) => it.shown && !it.got).map((it) => ({ id: it.v, tier: tierOf(it), x: it.x, y: it.y }));
 }
 
+/** Which edges of a view showing world x `left`..`left + w` point at a 史诗 lying off it (BACKLOG 160): its floor y, the nearest one a side. */
+export function epicEdges(left: number, w: number): { side: -1 | 1; y: number }[] {
+  const off = pillarsNow().filter((p) => p.tier === EPIC_TIER);
+  const l = off.filter((p) => p.x < left).sort((a, b) => b.x - a.x)[0], r = off.filter((p) => p.x > left + w).sort((a, b) => a.x - b.x)[0];
+  return [...(l ? [{ side: -1 as const, y: l.y }] : []), ...(r ? [{ side: 1 as const, y: r.y }] : [])];
+}
+
 /** The result's loot row (docs/ART.md 结算的掉落): 'epic' a gold frame and a star at its head, 'set' the 神器 pink; '' as before. */
 export const lootMark = (tier: number): 'epic' | 'set' | '' => (tier === EPIC_TIER ? 'epic' : tier === SET_TIER ? 'set' : '');

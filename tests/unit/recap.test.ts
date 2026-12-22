@@ -37,6 +37,14 @@ describe('recap text', () => {
 });
 
 describe('recapLines', () => {
+  it('several bosses on one trip (百星井): the one interrupted most by name with its own count, not the last room\'s (BACKLOG 160)', () => {
+    resetRun(); recordInterrupt('奥古斯丁'); recordInterrupt('雷纳德'); recordInterrupt('雷纳德');
+    const st = runStats(); expect(st.bossInterrupts).toBe(3); expect(st.broke).toEqual({ 奥古斯丁: 1, 雷纳德: 2 });
+    expect(recapLines(st, { ...PLACE, boss: '维克多' })).toContain('打断了雷纳德2次。');
+    resetRun(); recordInterrupt('奥古斯丁'); recordInterrupt('雷纳德');
+    expect(recapLines(runStats(), PLACE)).toContain('打断了奥古斯丁1次。');
+    resetRun(); expect(recapLines(runStats(), PLACE)).toContain('一次也没打断。');
+  });
   it('every number in the sentences is the run stats', () => {
     resetRun(); game.stats.t = 187.4; game.stats.maxCombo = 23; game.stats.dmgTaken = 1234;
     recordLit('hock'); recordInterrupt(); recordInterrupt(); recordInterrupt(); recordLoot(0); recordLoot(5);
