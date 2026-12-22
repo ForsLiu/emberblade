@@ -71,6 +71,15 @@ describe('speed', () => {
     expect(fell).toBe(1); expect(multi).toBeGreaterThan(10);
   });
 
+  it('switched off after a frame that ended early: the steps it left over are not run', () => {
+    fresh(161); setBot(true, 'fast'); speed(SPEED_MAX);
+    let n = 0;
+    for (let i = 0; i < 60 * 600 && !game.doorOpen; i++) n = runFrame(0.1);
+    expect(n).toBeLessThan(30); // ended at the door
+    setBot(false);
+    expect(runFrame(STEP * 1.01)).toBe(1);
+  });
+
   it('a long stall drops its backlog: 5 steps a frame at speed 1, 5 n at n', () => {
     game.mode = 'play';
     expect(runFrame(10)).toBe(5);

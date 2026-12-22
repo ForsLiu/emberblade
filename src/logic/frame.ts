@@ -9,7 +9,7 @@ import { game } from './state';
 export const SPEED_MAX = 6;
 /** Steps a frame may run at speed 1; the backlog past them is dropped (a long stall). */
 const FRAME_STEPS = 5;
-const clock = { speed: 1, acc: 0 };
+const clock = { speed: 1, acc: 0, was: 1 };
 
 /** Sets the speed asked for (1 to SPEED_MAX) when given; returns it. */
 export function speed(n?: number): number {
@@ -25,6 +25,8 @@ const moment = (): string => `${game.room} ${game.doorOpen} ${!!game.boss?.dead}
 /** Runs the fixed steps for a frame `dt` seconds after the last one (at most 0.1 s of it counts); returns how many ran. */
 export function runFrame(dt: number): number {
   const k = speedNow(), at = moment(); let n = 0;
+  if (k < clock.was) clock.acc = 0; // steps a faster frame left over are not run at speed 1
+  clock.was = k;
   clock.acc += Math.min(0.1, dt > 0 ? dt : 0) * k;
   while (clock.acc >= STEP && n < FRAME_STEPS * k) {
     tick(STEP); clock.acc -= STEP; n++;

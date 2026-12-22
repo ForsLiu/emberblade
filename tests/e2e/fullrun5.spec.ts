@@ -88,8 +88,8 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'saint'
     await expect.poll(async () => (await st(page)).mode).toBe('play');
     expect((await st(page)).diff).toBe('adventure');
     await page.evaluate(() => window.__game.auto(true, { style: 'fast' }));
-    await expect.poll(async () => (await st(page)).monsters.length, { timeout: 30_000 }).toBeGreaterThan(0);
-    const mon = (await st(page)).monsters[0], base = await page.evaluate(() => window.__game.D.dungeons[8].lv);
+    // the monster is read in the look that finds it: at the faster speed the wave may be gone by the next one (BACKLOG 161)
+    const mon = await page.waitForFunction(() => window.__game.state().monsters[0], undefined, { polling: 'raf', timeout: 30_000 }).then((h) => h.jsonValue() as Promise<{ lv: number }>), base = await page.evaluate(() => window.__game.D.dungeons[8].lv);
     expect(mon.lv).toBeGreaterThanOrEqual(base + 2);
     await page.screenshot({ path: `${SHOTS}/${tag}_127_hud.png` });
     await expect.poll(async () => (await st(page)).mode, { timeout: 780_000, intervals: [500] }).toBe('result');
