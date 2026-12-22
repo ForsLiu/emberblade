@@ -90,6 +90,9 @@ export function camStep(dt: number): void {
   } else if (cam.back > 0) { cam.back -= dt; head(0, V.camFreeOut); }
   else if (e && cam.sig?.on) head(Math.round(aimShift(h.x, e.x - e.w / 2 - V.camPad, e.x + e.w / 2 + V.camPad, vl, vw, V.camEdge)), V.camIn);
   else head(0, V.camOut);
-  const step = cam.span / cam.dur * dt, d = cam.goal - cam.shift;
+  const d = cam.goal - cam.shift;
+  let step = cam.span / cam.dur * dt;
+  // looking at 玛格: there `camFreeIn` s after the release whatever the hero does meanwhile (turning round moves the view he is followed by 48 px)
+  if (cam.free > 0) step = Math.max(step, Math.abs(d) * dt / Math.max(dt, V.camFreeIn - (V.camFree - cam.free)));
   cam.shift = Math.abs(d) <= step ? cam.goal : cam.shift + Math.sign(d) * step;
 }
