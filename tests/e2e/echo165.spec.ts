@@ -55,6 +55,7 @@ for (const branch of ['blood', 'rune', 'saint'] as const) {
     for (const mv of SKILLS[branch]) {
       const A = await page.evaluate((m) => window.__game.D.bosses.shadow.copies[m], mv), dx = Math.max(84, (A.minReach ?? 0) + 40);
       await play(page, mv, dx, 1);
+      if (mv === three[0]) { await stepUntil(page, `e.mv === '${mv}' && e.st > 0.2`); expect(await page.evaluate(() => window.__game.nums.filter((n: { kind: string }) => n.kind === 'copy').map((n: { v: string }) => n.v))).toEqual([await page.evaluate((m) => window.__game.D.skills[m].name, mv)]); await shot(page, `${mv}_name`); }
       await stepUntil(page, `e.mv === '${mv}' && e.state === 'wind' && e.st > ${A.wind * 0.75}`); await shot(page, `${mv}_wind`);
       const thrown = ['orb', 'roller', 'chain'].includes(A.do);
       await stepUntil(page, thrown ? 'P.length > 0 && P[0].t > 0.12' : A.do === 'marks' ? `e.mk.some((m) => m.done)` : A.do === 'pull' ? "e.state === 'recover'" : `e.state === 'act' && e.st > ${A.do === 'dash' ? 0.12 : 0.07}`);

@@ -30,7 +30,8 @@ export function copyPose(e: Mon, p: Pose, k: number, t: number): void {
   if (s === 'wind') { if (flash) down(); else up(clamp(k * 1.8, 0, 1)); return; }
   if (s === 'recover') { down(); const u = clamp(e.st / 0.7, 0, 1); p.arm = mix(R[1], 0.68, u); p.lean *= 1 - u; p.crouch *= 1 - u; return; }
   if (s !== 'act') return;
-  // the circles: the sword stays up until the ink is about to go off only for the leaps; the rest strike the floor at once
+  // the circles: the sword strikes the floor at once; the pale shadow's (慢半拍) stays up until they are about to go off
+  if (e.ghost && A.do === 'marks' && !(A.land && e.z > 0) && e.st < (A.delay ?? 0) - 0.1) { up(1); return; }
   if (A.land && e.z > 0) { up(1); p.legA = 4; p.legB = 3; return; }
   if (A.do === 'pull' && e.st <= (A.drag?.time ?? 0)) { p.arm = 2.5; p.lean = -6; p.legA = 5; p.legB = -5; return; } // the roar, chest thrown open
   down();
