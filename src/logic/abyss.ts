@@ -5,7 +5,7 @@
 //   井灯 with an iron-bound chest at its foot. Three hits open it (each of the hero's moves counts once, like a grey
 //   statue): one piece from the floor's boss row, only over the grades not below `chest.grade` (稀有; every `bigEvery`-th
 //   floor `bigGrade`, 神器), from the chest's own stream (so the same seed gives the same piece), plus `chest.mats`
-//   星晶 straight into the store. A chest opens once a run (`WellRun.chests`).
+//   星晶 (and `chest.bigMats` 星砂 every `bigEvery`-th floor, BACKLOG 169) straight into the store. A chest opens once a run (`WellRun.chests`).
 import { game, W, save as liveSave, sfx, type Save } from './state';
 import { wellChest, wellRng } from './wellGen';
 import { dropItem } from './loot';
@@ -34,6 +34,9 @@ export const chestFloor = (r: WellRun, d = r.d): boolean => r.mode === 'abyss' &
 /** The lowest grade floor `d`'s chest gives (稀有; 神器 every `bigEvery`-th floor). */
 export const chestGrade = (d: number): number => { const C = W.D.well.abyss.chest; return d % C.bigEvery === 0 ? C.bigGrade : C.grade; };
 
+/** The materials floor `d`'s chest gives: 星晶, and a 星砂 more every `bigEvery`-th floor (BACKLOG 169). */
+export const chestMats = (d: number): { grade: number; n: number }[] => { const C = W.D.well.abyss.chest; return d % C.bigEvery === 0 ? [C.mats, C.bigMats] : [C.mats]; };
+
 /** The chest in the room (a story prop of kind 'chest'), if any. */
 export const chestNow = (): Mon | null => W.ents.find((e) => e.prop?.kind === 'chest' && !e.remove) ?? null;
 
@@ -60,13 +63,15 @@ export function chestHit(e: Mon, cast: number): boolean {
 
 /** The lock drops, the lid springs open, the piece jumps out (its light column as any drop) and the 星晶 go into the store. */
 function openChest(e: Mon, r: WellRun): void {
-  const C = W.D.well.abyss.chest, D = W.D;
+  const D = W.D;
   e.state = 'open'; e.st = 0;
   const own = (name: string): boolean => liveSave.bag.some((b) => D.equipment[b.id]?.name === name);
   const id = wellChest(r.floor.level, chestGrade(r.d), wellRng(r.seed, r.mode, r.d, 'chest'), D, liveSave.branch, own);
   r.chests.push({ d: r.d, id });
   if (id >= 0) { const t = D.equipment[id].tier; if (t === EPIC) recordEpic(false); wellDrop(r, t); dropItem('eq', id, { x: e.x, y: e.y + 2, z: e.h }); }
-  liveSave.mats[C.mats.grade] = (liveSave.mats[C.mats.grade] ?? 0) + C.mats.n; wellMats(C.mats.n);
-  msg(fill(TXT.mat, { 材料名: TXT.mats[C.mats.grade], 数量: C.mats.n }), TIER_COL[C.mats.grade]); // its line (BACKLOG 161b)
+  for (const m of chestMats(r.d)) {
+    liveSave.mats[m.grade] = (liveSave.mats[m.grade] ?? 0) + m.n; wellMats(m.n);
+    msg(fill(TXT.mat, { 材料名: TXT.mats[m.grade], 数量: m.n }), TIER_COL[m.grade]); // its line (BACKLOG 161b)
+  }
   burst(e.x, e.y, e.h, 14, '#ffd36b', 120, 0.5, 2); dust(e.x, e.y, 8); sfx('clear');
 }

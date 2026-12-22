@@ -161,7 +161,7 @@ export function wellFloor(mode: WellMode, seed: number, d: number, ctx: WellCtx,
     const wave = (home ?? [['boss', 1]]).map((g) => [...g] as Group);
     rooms.push({ kind: 'boss', dg: b.dg, bleed: bleedOf(b.dg, d, pool, D, r), waves: [wave], boss: wellBoss(b.id, level, D), story: false });
   } else {
-    const X = Wd.elite, dg = pick(pool.rooms, r).dg, elites = mode !== 'rogue' && d >= Wd.deep.eliteMore ? X.more : X.n;
+    const X = Wd.elite, dg = pick(pool.rooms, r).dg, more = moreElites(mode, d, D), elites = more >= 1 || (more > 0 && r() < more) ? X.more : X.n;
     const mobs = X.mobs[0] + Math.floor(r() * (X.mobs[1] - X.mobs[0] + 1));
     const wave: Group[] = [];
     const add = (k: string): void => { const g = wave.find(([x]) => x === k); if (g) g[1]++; else wave.push([k, 1]); };
@@ -170,6 +170,13 @@ export function wellFloor(mode: WellMode, seed: number, d: number, ctx: WellCtx,
     rooms.push({ kind: 'elite', dg, bleed: bleedOf(dg, d, pool, D, r), waves: [wave], story: false });
   }
   return { mode, seed, d, level, rooms };
+}
+
+/** The chance of the elite room's second elite on floor `d`: 捞星 always from floor `deep.eliteMore`; 探底 grows by `abyss.eliteMore.per` a floor from its `from` (BACKLOG 169). */
+export function moreElites(mode: WellMode, d: number, D: GameData): number {
+  if (mode === 'rogue') return 0;
+  if (mode === 'dig') return d >= D.well.deep.eliteMore ? 1 : 0;
+  const M = D.well.abyss.eliteMore; return d < M.from ? 0 : Math.min(1, M.per * (d - M.from + 1));
 }
 
 const EPIC_FROM = 3;

@@ -5,7 +5,7 @@ import { W, save } from '../logic/state';
 import { TIER_COL } from '../logic/consts';
 import { fill, fmt, tierName, TXT } from '../logic/text';
 import { unwear, wear } from '../logic/gear';
-import { heroStats, itemStats, lvFits, type Stats } from '../logic/heroStats';
+import { gearLv, heroStats, itemStats, lvFits, type Stats } from '../logic/heroStats';
 import { MAIN_STATS, SLOTS, STAT_KEYS, type Equip, type Slot, type StatKey } from '../logic/data';
 import { bagOrder, canWear, compareWear, FILTERS, isWorn, seeBag, setLock, SORTS, type BagFilter, type BagSort } from '../logic/bag';
 import { drawGearIcon, ICON } from '../render/gearIcons';
@@ -34,6 +34,8 @@ export function itemName(q: Equip, lv: number): string {
   const name = q.slot === 'weapon' ? fmt(TXT.itemLv, { lv, name: q.name }) : q.name;
   return fmt(TXT.lootItem, { tier: tierName(q.tier), name }) + fill(TXT.level.card, { 等级: q.lv });
 }
+/** The same in the bag and the slots' detail: a 神器 or 史诗 counted higher adds "（照 Lv 45 算）" (BACKLOG 169). */
+const ownName = (q: Equip, lv: number): string => { const at = gearLv(q); return itemName(q, lv) + (at > q.lv ? fill(TXT.gear.grown, { 等级: at }) : ''); };
 export function el<K extends keyof HTMLElementTagNameMap>(tag: K, text: string, cls?: string): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e;
 }
@@ -127,7 +129,7 @@ function renderBag(): void {
     const b = save.bag[i], q = W.D.equipment[b.id], fits = lvFits(q), li = el('li', ''), btn = el('button', '');
     btn.dataset.bag = String(i);
     btn.classList.toggle('low', !fits); btn.classList.toggle('sel', view.sel === i); btn.classList.toggle('worn', isWorn(i));
-    const top = el('span', itemName(q, b.lv), 'nm'); top.style.color = TIER_COL[q.tier] ?? '';
+    const top = el('span', ownName(q, b.lv), 'nm'); top.style.color = TIER_COL[q.tier] ?? ''; top.classList.toggle('grown', gearLv(q) > q.lv);
     const marks = el('span', '', 'mk');
     if (view.fresh.has(i)) { const m = el('i', '', 'new'); m.title = TXT.bag.new; m.setAttribute('aria-label', TXT.bag.new); marks.append(m); }
     if (canWear(i)) { const m = el('i', '', 'fit'); m.title = TXT.bag.fits; m.setAttribute('aria-label', TXT.bag.fits); marks.append(m); }
@@ -145,7 +147,7 @@ function renderDetail(): void {
   const box = $('eqDetail'); box.textContent = '';
   const b = save.bag[view.sel], q = b && W.D.equipment[b.id]; box.hidden = !q; if (!q) return;
   const worn = isWorn(view.sel), fits = lvFits(q);
-  const nm = el('b', itemName(q, b.lv), 'nm'); nm.style.color = TIER_COL[q.tier] ?? ''; box.append(nm);
+  const nm = el('b', ownName(q, b.lv), 'nm'); nm.style.color = TIER_COL[q.tier] ?? ''; box.append(nm);
   if (view.note) box.append(el('div', view.note, 'note'));
   box.append(el('div', `${TXT.slots[q.slot]} · ${bonusText(q)}`, 'bn'));
   gearBlock(box, q, nm);

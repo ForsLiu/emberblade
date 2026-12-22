@@ -16,14 +16,22 @@ const zero = (): Stats => Object.fromEntries(STAT_KEYS.map((k) => [k, 0])) as St
 const roundStat = (k: StatKey, v: number): number => (RATIO.has(k) ? Math.round(v * 1000) / 1000 : Math.round(v));
 
 /**
- * What one piece gives (SPEC M3.5 7.): its slot's formula at its level × its grade, then its fixed affix. A ring gives
- * only the stat its `ring` names.
+ * The level piece `q` counts as for a hero of level `lv` (BACKLOG 169, docs/CLASS.md 终章里的神器和史诗, growth.json `grow`): its
+ * own, but a 神器 or 史诗 from Lv40 on the step the hero has reached (40, 45, 50) when that is higher.
  */
-export function itemStats(q: Equip): Partial<Stats> {
-  const G = W.D.growth, f = G.slots[q.slot] ?? {}, k = G.grades[q.tier] ?? 1, out: Partial<Stats> = {};
+export function gearLv(q: Equip, lv = heroLv()): number {
+  const g = W.D.growth.grow;
+  return q.tier < g.grade || lv < g.from ? q.lv : Math.max(q.lv, Math.min(g.max, Math.floor(lv / g.step) * g.step));
+}
+/**
+ * What one piece gives a hero of level `lv` (SPEC M3.5 7.): its slot's formula at its level (`gearLv`) × its grade, then its
+ * fixed affix. A ring gives only the stat its `ring` names.
+ */
+export function itemStats(q: Equip, lv = heroLv()): Partial<Stats> {
+  const at = gearLv(q, lv), G = W.D.growth, f = G.slots[q.slot] ?? {}, k = G.grades[q.tier] ?? 1, out: Partial<Stats> = {};
   for (const [s, ab] of Object.entries(f) as [StatKey, [number, number]][]) {
     if (q.slot === 'ring' && s !== q.ring) continue;
-    out[s] = roundStat(s, (ab[0] + ab[1] * q.lv) * k);
+    out[s] = roundStat(s, (ab[0] + ab[1] * at) * k);
   }
   for (const [s, v] of Object.entries(q.affix ?? {}) as [StatKey, number][]) out[s] = roundStat(s, (out[s] ?? 0) + v);
   return out;
@@ -59,7 +67,7 @@ export function heroStats(from: StatsFrom = fromSave()): Stats {
   const G = W.D.growth, X = G.derive, gear = zero(); let keep = 1;
   for (const b of from.gear) {
     const q = W.D.equipment[b.id]; if (!q) continue;
-    const s = itemStats(q), up = q.slot === 'weapon' ? 1 + X.enhance * (b.lv || 0) : 1;
+    const s = itemStats(q, from.lv), up = q.slot === 'weapon' ? 1 + X.enhance * (b.lv || 0) : 1;
     for (const [k, v] of Object.entries(s) as [StatKey, number][]) {
       if (k === 'cdr') keep *= 1 - v;
       // enhancing scales the weapon's own attack, not an attack affix (SPEC M3.5 2.)

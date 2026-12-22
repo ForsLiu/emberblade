@@ -104,6 +104,8 @@ export const TextSchema = z.object({
    * (epics.json ids), as the sentences of a cell.
    */
   gear: z.object({ setHead: s, setRow: s, fx: s, only: s, cannot: s, off: s, skillSet: s, skillEpic: s,
+    /** BACKLOG 169 (docs/STORY.md M6 用的文案): after the level of a piece counted higher; the skill it works through is not on the bar. */
+    grown: s, offBar: s,
     /** BACKLOG 141 (docs/STORY.md 战斗里的套装和史诗): the HUD's set and 史诗 cells, the name tag over the hero. */
     hudSet: s, hudEpic: s, tagSet: s, tagEpic: s,
     sets: z.record(s, z.partialRecord(z.enum(['2', '3', '5']), z.array(s).min(1))), epics: z.record(s, z.array(s).min(1)) }),

@@ -29,8 +29,9 @@
     "mats": { "elite": [{ "from": 4, "grade": 3, "n": 1 }], "boss": [{ "from": 1, "grade": 3, "n": 2 }, { "from": 6, "grade": 4, "n": 1 }] }
   },
   "abyss": {
-    "drops": [[1, "adventure"], [4, "king"]], "start": 10,
-    "chest": { "every": 5, "hits": 3, "grade": 2, "bigEvery": 10, "bigGrade": 3, "mats": { "grade": 3, "n": 2 } }
+    "drops": [[1, "adventure"], [4, "king"], [8, "dig"]], "start": 10,
+    "eliteMore": { "from": 6, "per": 0.25 },
+    "chest": { "every": 5, "hits": 3, "grade": 2, "bigEvery": 10, "bigGrade": 3, "mats": { "grade": 3, "n": 2 }, "bigMats": { "grade": 4, "n": 1 } }
   },
   "bot": {
     "dig": { "maxFloor": 9, "leaveHp": 0.33, "leaveFog": 0.6 },

@@ -1,7 +1,7 @@
 // The bag in the equipment panel (BACKLOG 66, SPEC M3.5 10.): sorting, filtering, the 新 and 能穿 marks, locks, and
 // how a piece compares with the one worn in its slot. Pure save logic; the panel is ui/equip.ts.
 import { W, save, writeSave } from './state';
-import { heroStats, fromSave, lvFits, type Stats } from './heroStats';
+import { heroStats, fromSave, gearLv, lvFits, type Stats } from './heroStats';
 import { ownPiece } from './sets';
 import { SLOTS, STAT_KEYS, type Slot, type StatKey } from './data';
 
@@ -16,12 +16,12 @@ export const isWorn = (i: number): boolean => SLOTS.some((s) => save.worn[s] ===
 
 /**
  * 能穿: the hero's level is high enough, it is not worn, and its slot does not already hold a piece of a higher 档位
- * (the piece's level).
+ * (the level a piece counts as: a 神器 or 史诗 grows from Lv40, BACKLOG 169).
  */
 export function canWear(i: number, lv?: number): boolean {
   const b = save.bag[i], q = b && W.D.equipment[b.id]; if (!q || isWorn(i) || !lvFits(q, lv) || !ownPiece(q)) return false; // another branch's own: 穿不上 (SPEC M5 3.)
   const w = save.bag[save.worn[q.slot]], wq = w && W.D.equipment[w.id];
-  return !wq || wq.slot !== q.slot || wq.lv <= q.lv;
+  return !wq || wq.slot !== q.slot || gearLv(wq, lv) <= gearLv(q, lv);
 }
 
 /** Whether bag entry `i` passes `f`. */

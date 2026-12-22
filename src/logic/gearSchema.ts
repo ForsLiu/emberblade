@@ -90,7 +90,7 @@ export const SetData = z.object({ name: z.string().min(1), kind: z.enum(['armor'
  * 换剑后第一招), `skip` the skills whose 收招 does not count, `skills` the skills it changes itself (their skill info gets
  * its line: 雷鸣's 拔刀术, 饿狼's 夺血, 千刃's 剑光). The rest are its own numbers (BACKLOG 133–137).
  */
-export const EpicData = z.looseObject({ on: z.enum(['end', 'charged', 'break', 'heal', 'circle', 'possess', 'swap']).optional(), skip: z.array(z.string()).optional(), skills: z.array(z.string()).optional() });
+export const EpicData = z.looseObject({ on: z.enum(['end', 'charged', 'break', 'heal', 'circle', 'possess', 'swap']).optional(), skip: z.array(z.string()).optional(), skills: z.array(z.string()).optional(), /** BACKLOG 169: the skills its effect hangs on, only for the info's 不在技能栏 line (else `skills`). */ hang: z.array(z.string()).min(1).optional() });
 /** 流星雨 (BACKLOG 133): `n` swords landing one by one over `time` s, from `from` to `to` px in front and within ±`depth` of the row; each strikes a round of radius `r`. */
 export const Rain = EpicData.extend({ on: z.literal('end'), n: z.number().int().min(1), from: num.min(0), to: pos, depth: num.min(0), time: pos, r: pos, mult: pos, lift: num.min(0), stun: num.min(0) })
   .refine((e) => e.from <= e.to, { message: 'from 不大于 to（从近到远）' });
@@ -175,7 +175,7 @@ export function gearChecks(d: { equipment: Equip[]; sets: Record<string, SetData
       if (q.tier !== 4 || q.slot !== 'weapon') ctx.addIssue({ code: 'custom', path: at('fx'), message: '只有史诗武器（tier 4、weapon）写 fx' });
     }
   });
-  for (const [k, e] of Object.entries(d.epics)) for (const sk of [...(e.skip ?? []), ...(e.skills ?? [])])
+  for (const [k, e] of Object.entries(d.epics)) for (const sk of [...(e.skip ?? []), ...(e.skills ?? []), ...(e.hang ?? [])])
     if (!Object.hasOwn(d.skills, sk)) ctx.addIssue({ code: 'custom', path: ['epics', k], message: `技能 ${JSON.stringify(sk)} 不在 skills 里` });
   for (const [k, s] of Object.entries(d.sets)) {
     if (!Object.hasOwn(d.skills, s.skill)) ctx.addIssue({ code: 'custom', path: ['sets', k, 'skill'], message: `技能 ${JSON.stringify(s.skill)} 不在 skills 里` });

@@ -40,7 +40,7 @@ export const WellData = z.object({
     floor: pos, mid: int.min(0),
     shapes: z.record(z.string(), z.enum(['trees', 'timber', 'bones', 'gears', 'pillars', 'gate', 'spire', 'arches', 'crystal', 'frames', 'ripples'])),
   }).strict(),
-  /** The elite room: `n` elites (`more` from 捞星's and 探底's floor `deep.eliteMore`), and between `mobs[0]` and `mobs[1]` small monsters. */
+  /** The elite room: `n` elites (`more` from 捞星's floor `deep.eliteMore`, and by 探底's chance `abyss.eliteMore`), and between `mobs[0]` and `mobs[1]` small monsters. */
   elite: z.object({ n: pos, more: pos, mobs: z.tuple([int.min(0), int.min(0)]).refine(([a, b]) => a <= b, '前一个不能比后一个大') }).strict(),
   rogue: z.object({
     need: z.literal('branch'), floors: pos,
@@ -65,7 +65,11 @@ export const WellData = z.object({
   }).strict(),
   abyss: z.object({
     drops: steps(z.string()), start: pos,
-    chest: z.object({ every: pos, hits: pos, grade: int.min(0).max(4), bigEvery: pos, bigGrade: int.min(0).max(4), mats: z.object({ grade: int.min(0).max(4), n: pos }).strict() }).strict(),
+    /** BACKLOG 169: the second elite's chance, `per` on floor `from` and as much more each floor. */
+    eliteMore: z.object({ from: pos, per: prob }).strict(),
+    chest: z.object({ every: pos, hits: pos, grade: int.min(0).max(4), bigEvery: pos, bigGrade: int.min(0).max(4), mats: z.object({ grade: int.min(0).max(4), n: pos }).strict(),
+      /** BACKLOG 169: every `bigEvery`-th floor's chest gives these too. */
+      bigMats: z.object({ grade: int.min(0).max(4), n: pos }).strict() }).strict(),
   }).strict(),
   bot: z.object({
     dig: z.object({ maxFloor: pos, leaveHp: prob, leaveFog: prob }).strict(),

@@ -42,9 +42,10 @@ describe('bots wear: 史诗, the fullest set, the rest as before (SPEC M5 11.)',
   });
   it('a tie in pieces: the higher set; one piece alone is no set', () => {
     bag('巡夜者的油布大衣', '巡夜者的绑腿', '血誓部的骨盔', '血誓部的雪地靴', '晨曦祷甲', '阶晶钢胸甲', '阶晶钢护腿', '阶晶钢盔', '阶晶钢战靴');
-    expect(picked()).toMatchObject({ head: '血誓部的骨盔', shoes: '血誓部的雪地靴', top: '阶晶钢胸甲', bottom: '阶晶钢护腿' });
+    expect(picked()).toMatchObject({ head: '血誓部的骨盔', shoes: '血誓部的雪地靴', top: '巡夜者的油布大衣', bottom: '巡夜者的绑腿' }); // the other slots piece by piece: a 神器 counts as Lv40 on a Lv40 hero (BACKLOG 169), above a 稀有 of Lv40
     bag('晨曦祷甲', '阶晶钢胸甲');
-    expect(picked().top).toBe('阶晶钢胸甲');
+    expect(picked().top).toBe('晨曦祷甲');
+    fresh('blood', 39); bag('晨曦祷甲', '罪铁胸甲'); expect(picked().top).toBe('罪铁胸甲'); // below Lv40 the item level decides
   });
   it('首饰 the same way; another branch\'s set and pieces above the level are not counted', () => {
     bag('狼牙手串', '头狼的牙坠', '剑冢的断剑环', '剑冢的魂灯坠', '剑冢的锈剑戒', '阶晶钢戒指');
