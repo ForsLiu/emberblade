@@ -119,10 +119,10 @@ function drawCardBoss(e: Mon, sx: number, sy: number, f: (e: Mon) => void): void
 }
 /** How near (px) the pale shadow and its boss stand to hide one another. */
 const HIDES = 40;
-/** 慢半拍 between its two blows, the pale shadow behind the boss that has not walked off: its rim again, bright, over the boss (playtest 165). */
+/** 慢半拍 between its two blows, the pale shadow behind the boss that has not walked off: its rim again, bright, over the boss (playtest 165); not while the boss shows a status outline, which nothing may cover (docs/PILLARS.md 状态提示). */
 export function drawPaleRims(cam: number): void {
   for (const e of W.ents) {
-    const E = e.kind === 'boss' && !e.dead ? e.echo : undefined; if (!E || E.t < 0 || Math.abs(E.g.x - e.x) >= HIDES) continue;
+    const E = e.kind === 'boss' && !e.dead ? e.echo : undefined; if (!E || E.t < 0 || Math.abs(E.g.x - e.x) >= HIDES || statusColor(statusOf(e))) continue;
     const p = E.g; drawRim(Math.round(p.x - cam), Math.round(p.y - p.z), (x, y) => { g.save(); g.translate(x, y); g.scale(p.face, 1); drawYourShadow(p); g.restore(); }, RIM_L, 1);
   }
 }
