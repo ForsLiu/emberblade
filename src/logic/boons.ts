@@ -72,11 +72,11 @@ export function offerBoons(r: WellRun, make: (x: number, y: number) => Mon): voi
   });
   if (ids.length && W.hero) sayOnce('well.boon', W.hero);
 }
-/** The shard nearest the hero within `gear.boonNear` px (its card shows), else null. */
+/** The shard nearest the hero within `gear.boonNear` px (its card shows), one the hero faces before any behind (a swing takes that one, BACKLOG 161b), else null. */
 export function nearShard(): Mon | null {
   const h = W.hero; if (!h || h.dead) return null;
-  let best: Mon | null = null, bd = W.D.well.gear.boonNear;
-  for (const e of shards()) { if (e.state !== 'idle') continue; const d = Math.hypot(e.x - h.x, (e.y - h.y) * 2); if (d <= bd) { bd = d; best = e; } }
+  const near = W.D.well.gear.boonNear; let best: Mon | null = null, bd = Infinity;
+  for (const e of shards()) { if (e.state !== 'idle') continue; const d = Math.hypot(e.x - h.x, (e.y - h.y) * 2), k = d + ((e.x - h.x) * h.face < 0 ? near : 0); if (d <= near && k < bd) { bd = k; best = e; } }
   return best;
 }
 /** A hit of the hero's on a shard (logic/props.ts): taken in (once), the others sink. True if it was taken. */

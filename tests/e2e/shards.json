@@ -51,7 +51,8 @@
     "saintBranch.spec.ts",
     "shop.spec.ts",
     "smash.spec.ts",
-    "swordField.spec.ts"
+    "swordField.spec.ts",
+    "well161b.spec.ts"
   ],
   "3": [
     "behindPad.spec.ts",

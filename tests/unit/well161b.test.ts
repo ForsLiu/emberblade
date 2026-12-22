@@ -16,7 +16,7 @@ import { skipToWave, startDojo, startWell, tick } from '../../src/logic/flow';
 import { endDojo, setHeroLv, setHeroSw } from '../../src/logic/dojo';
 import { startRun, stopRun } from '../../src/logic/dojoRun';
 import { setBranch } from '../../src/logic/branch';
-import { boons, shards } from '../../src/logic/boons';
+import { boons, nearShard, shards } from '../../src/logic/boons';
 import { boonFx, boonHeavy } from '../../src/logic/boonHits';
 import { boonMv, chainWay, inChain } from '../../src/logic/boonMoves';
 import { go, hitTarget, kill, makeMon } from '../../src/logic/combat';
@@ -192,6 +192,17 @@ describe('捞星 and 探底: words', () => {
       const xs = shards().map((s) => s.x); expect(xs).toEqual([G.boonX - gap, G.boonX, G.boonX + gap]);
       expect(xs[2] + 7).toBeLessThan(G.boonX - 24 + w / 2);
     }
+  });
+});
+
+describe('残光’s card in the narrower gap', () => {
+  it('between two shards the card is the one the hero faces, the one a swing takes; alone behind, it still shows', () => {
+    W.D = clone(DEFAULT_DATA); Object.assign(save, newSave(), clone(CH2)); fixSave(); setBot(false); fixSeed(13); cam.viewW = 320;
+    startWell('rogue', 21, 1, true); game.room = rooms().length - 1; game.wave = -1; skipToWave(99);
+    const s = shards(), h = hero(); Object.assign(h, { x: s[1].x - G.boonGapTall / 2, y: s[1].y });
+    h.face = 1; expect(nearShard()).toBe(s[1]); h.face = -1; expect(nearShard()).toBe(s[0]);
+    Object.assign(h, { x: s[2].x + 20, face: 1 }); expect(nearShard()).toBe(s[2]);
+    h.x = s[2].x + G.boonNear + 2; expect(nearShard()).toBeNull();
   });
 });
 
