@@ -36,7 +36,7 @@ describe('data (SPEC M4 敌人总表, docs/ART.md 小怪)', () => {
     const M = DEFAULT_DATA.monsters;
     expect([M.construct.name, M.echo.name]).toEqual(['星塔傀儡', '时之残影']);
     expect([M.construct.body, M.echo.body]).toEqual([[20, 40], [16, 38]]);
-    expect([M.construct.hp, M.construct.atk, M.construct.speed, M.echo.hp, M.echo.atk, M.echo.speed]).toEqual([450, 17, 36, 290, 18, 52]);
+    expect([M.construct.hp, M.construct.atk, M.construct.speed, M.echo.hp, M.echo.atk, M.echo.speed]).toEqual([450, 15, 36, 290, 16, 52]); // attack: BACKLOG 170
     for (const k of ['construct', 'echo'] as const) {
       expect(M[k].armor, k).toBeUndefined(); expect(M[k].elite, k).toBeUndefined(); expect(M[k].living, k).toBeUndefined(); expect(M[k].lm, k).toBeGreaterThan(0);
     }
