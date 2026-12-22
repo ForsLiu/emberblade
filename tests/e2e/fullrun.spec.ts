@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { collectErrors, cutInvitation, departTo, keepInvitation, leaveTrain, newMobilePage, openGame, pickMaster, pressSkill, SHOTS, wearFromBag, tryMasters, VIEWPORTS, walkTo } from './helpers';
+import { collectErrors, cutInvitation, departTo, fastFights, keepInvitation, leaveTrain, newMobilePage, openGame, pickMaster, pressSkill, SHOTS, wearFromBag, tryMasters, VIEWPORTS, walkTo } from './helpers';
 
 // BACKLOG 100 — the M3.6 gate (SPEC “M3.6 验收·自动”, first item): in 黄铜大厅, once 剑气斩's star core is absorbed, the
 // real key (touch button) of its slot casts it at the training post; before 拜师 all six basic skills (裂骨斩, 冰魂阵,
@@ -231,6 +231,7 @@ for (const { tag, vp, tap, seed, name, sit, letter, branch } of RUNS) {
     const press = (sel: string) => (tap ? page.tap(sel) : page.click(sel));
     const legs: Leg[] = [];
     await openGame(page);
+    await fastFights(page);
     await page.evaluate((n) => window.__game.seed(n), seed);
 
     // 新游戏 → 起名 (typed into the real input) → three opening lines → 落星镇
@@ -394,6 +395,7 @@ for (const { tag, vp, tap, seed, name, sit, letter, branch } of RUNS) {
     const townText = await page.locator('#townMeta').textContent();
     await page.reload();
     await expect(page.locator('#ovTitle')).toHaveClass(/show/);
+    await fastFights(page);
     await expect(page.locator('#tCont')).toBeVisible();
     await press('#tCont');
     await expect(page.locator('#ovTown')).toHaveClass(/show/);

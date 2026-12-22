@@ -25,6 +25,7 @@ import { afflict, fxLeft, slowLayers } from './logic/afflict';
 import type { Ailment, Way } from './logic/data';
 import { deal } from './logic/ways';
 import { skipToRoom, skipToWave } from './logic/flow';
+import { speed } from './logic/frame';
 import { rooms, roomWaves } from './logic/rooms';
 import { bot, setBot, type BotStyle } from './logic/bot';
 import { fixedSeed, fixSeed, getSeed } from './logic/rng';
@@ -272,6 +273,8 @@ export function installDebugApi(win: { __game?: unknown }): void {
       if (opts.skillRate !== undefined) bot.skillRate = opts.skillRate;
       setBot(on, opts.style ?? 'fast');
     },
+    /** Tests (BACKLOG 161): `n` (1 to 6) times the fixed steps in each drawn frame while the auto-fighter plays (at all other times 1); returns it. */
+    speed,
     /** Fixes the seed for following runs (null: a new seed each run). Returns the current run's seed. */
     seed(n?: number | null): number { if (n !== undefined) fixSeed(n); return getSeed(); },
     /**

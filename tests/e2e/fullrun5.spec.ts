@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import fs from 'node:fs';
-import { collectErrors, newMobilePage, openGame, press, SHOTS, VIEWPORTS, wearFromBag } from './helpers';
+import { collectErrors, fastFights, newMobilePage, openGame, press, SHOTS, VIEWPORTS, wearFromBag } from './helpers';
 
 // The M5 run (SPEC M5 验收 e2e M5 刷图): from the 已通关 save fixture (tests/fixtures/ch2end.json: beat, Lv40, twelve lit,
 // awakened, the Lv40 rares worn, chapter 2's five dungeons cleared on 普通 and none on 冒险; the branch set per screen),
@@ -44,6 +44,7 @@ async function fromFixture(page: Page, branch: string, tap: boolean): Promise<vo
     localStorage.setItem('ember-trial-roster', JSON.stringify({ slots: [s, null, null, null, null, null], at: [1, 0, 0, 0, 0, 0], last: 0, mute: true }));
   }, { ...FIXTURE, branch });
   await openGame(page);
+  await fastFights(page);
   await press(page, '#tCont', tap);
   await expect(page.locator('#ovTown')).toHaveClass(/show/);
 }

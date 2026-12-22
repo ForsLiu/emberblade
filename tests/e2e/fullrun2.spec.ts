@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import fs from 'node:fs';
 import { lakeByHand } from './lakeHand';
-import { collectErrors, departTo, newMobilePage, openGame, press, SHOTS, VIEWPORTS, walkTo } from './helpers';
+import { collectErrors, departTo, fastFights, newMobilePage, openGame, press, SHOTS, VIEWPORTS, walkTo } from './helpers';
 
 // The chapter 2 run (BACKLOG 107 onward; the chapter 1 run stays in fullrun.spec.ts): from the 第一章结尾 save fixture
 // (tests/fixtures/ch1end.json: five first clears, Lv20, eight lit, Lv20 rares worn, a master), loaded the way a player
@@ -53,6 +53,7 @@ async function fromFixture(page: Page, branch: keyof typeof SKILL, tap: boolean)
     localStorage.setItem('ember-trial-roster', JSON.stringify({ slots: [s, null, null, null, null, null], at: [1, 0, 0, 0, 0, 0], last: 0, mute: true }));
   }, { ...FIXTURE, branch });
   await openGame(page);
+  await fastFights(page);
   await press(page, '#tCont', tap);
   await expect(page.locator('#ovTown')).toHaveClass(/show/);
 }
@@ -82,7 +83,12 @@ for (const [tag, vp, mobile, branch, strike] of [['d', VIEWPORTS.desktop, false,
     // 1. 王道关 by the real buttons; the auto-fighter plays it to the result
     await departTo(page, 5, mobile);
     expect((await st(page)).dungeon).toBe(5);
-    await page.evaluate((s) => window.__game.auto(true, { style: 'fast', story: s }), !strike);
+    await page.evaluate((s) => {
+      const G = window.__game; G.auto(true, { style: 'fast', story: s });
+      // his outstretched hand and what the bot does at it play at speed 1 (BACKLOG 161)
+      const check = () => { if (G.game.boss?.state === 'pause') G.speed(1); else requestAnimationFrame(check); };
+      check();
+    }, !strike);
     await expect.poll(() => page.evaluate(() => window.__game.game.boss?.state ?? null), { timeout: 480_000, intervals: [100] }).toBe('pause');
     await page.screenshot({ path: `${SHOTS}/${tag}_full2_hand.png` });
     // he falls: the auto-fighter stops at once; once he stands again the hero walks past him with real arrow keys
@@ -102,6 +108,7 @@ for (const [tag, vp, mobile, branch, strike] of [['d', VIEWPORTS.desktop, false,
     await page.keyboard.down('ArrowRight');
     await expect.poll(async () => (await st(page)).mode, { timeout: 30_000, intervals: [200] }).toBe('result');
     await page.keyboard.up('ArrowRight');
+    await fastFights(page);
     await expect(page.locator('#ovResult')).toHaveClass(/show/);
     await page.screenshot({ path: `${SHOTS}/${tag}_full2_king_result.png` });
 
