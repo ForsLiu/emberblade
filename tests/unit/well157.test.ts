@@ -131,8 +131,11 @@ describe('捞星: when the bot leaves', () => {
     const lim = B.dig.leaveFog * fogFor(2);
     expect(digLeave(1, 1, 0)).toBeNull();
     expect(digLeave(B.dig.maxFloor, 1, 0)).toBe('floor');
-    expect(digLeave(1, B.dig.leaveHp - 0.01, 0)).toBe('hp');
-    expect(digLeave(1, B.dig.leaveHp, 0)).toBeNull();
+    for (const [b, hp] of Object.entries(B.dig.leaveHp)) { // by branch (BACKLOG 170): 血刃 pays HP for its skills, so it stays longer
+      expect(digLeave(1, hp - 0.01, 0, W.D, b)).toBe('hp');
+      expect(digLeave(1, hp, 0, W.D, b)).toBeNull();
+    }
+    expect(B.dig.leaveHp.blood).toBeLessThan(B.dig.leaveHp.rune);
     expect(digLeave(1, 1, lim + 0.5)).toBe('fog');
     expect(digLeave(1, 1, lim - 0.5)).toBeNull();
   });
@@ -148,7 +151,7 @@ describe('捞星: when the bot leaves', () => {
     expect(dig(B.dig.maxFloor, () => {})).toEqual({ end: 'home', d: B.dig.maxFloor, why: 'floor' });
   });
   it('HP below `leaveHp`: home through the lamp', () => {
-    expect(dig(1, () => { const h = W.hero!; h.hp = Math.floor(h.maxHp * (B.dig.leaveHp - 0.05)); })).toEqual({ end: 'home', d: 1, why: 'hp' });
+    expect(dig(1, () => { const h = W.hero!; h.hp = Math.floor(h.maxHp * (B.dig.leaveHp[save.branch!] - 0.05)); })).toEqual({ end: 'home', d: 1, why: 'hp' });
   });
   it('the floor used more of the 夜雾 than `leaveFog` × the next floor’s: home through the lamp', () => {
     expect(dig(1, () => { game.well!.fog = fogFor(1) - B.dig.leaveFog * fogFor(2) - 2; })).toEqual({ end: 'home', d: 1, why: 'fog' });

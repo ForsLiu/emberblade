@@ -144,7 +144,7 @@ export function choiceInfo(): { phase: ChoiceRun['phase']; t: number; quiet: num
 /** The bots: hands off until they light up, then the ending asked for (`auto` `ending`), or nothing more. `quick` steps there at once, else it walks. True while the choice is on. */
 export function choiceBot(h: Hero, want: LastEnding | null, quick: boolean): boolean {
   const r = game.choice; if (!r) return false;
-  inp.held.atk = false; inp.ax = 0; inp.ay = 0; inp.run = false;
+  inp.held.atk = false; inp.held.guard = false; inp.ax = 0; inp.ay = 0; inp.run = false; // 格挡 too: held as it fell, nothing would ever light up (BACKLOG 170)
   if (r.phase !== 'lit' || !want || (want === 'moon' && !r.open)) return true;
   const s = spotOf(r, want === 'cut' ? 'hollow' : want === 'star' ? 'star' : 'hand'), away = want === 'cut' ? 34 : want === 'star' ? 16 : 30;
   if (h.state === 'jump') { if (want === 'star' && h.z > 12) press('atk'); return true; }

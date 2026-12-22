@@ -194,9 +194,9 @@ describe('守墓人 5 + 剑冢 3: single-target, as good as 2 + 2 (Q149)', () =>
     expect(done).toBe(true);
     return dojoExport().dps;
   }
-  // SPEC M5.5 1e, 验收“平衡” (Q149): `next` 0.6 → 2.0 (BACKLOG 158, digits.test counts 剑冢 only as 灵阵师 can have it);
+  // SPEC M5.5 1e, 验收“平衡” (Q149): `next` 0.6 → 2.0 (BACKLOG 158; 1.9 since 170, Q165; digits.test counts 剑冢 only as 灵阵师 can have it);
   // BACKLOG 145 had stopped at 0.6 and 0.82 ×.
-  it('`seq` on a boss-size post, 60 s: 2.0 does better than 0.6, and 5 + 3 ≥ 2 + 2', () => {
+  it('`seq` on a boss-size post, 60 s: 1.9 does better than 0.6, and 5 + 3 ≥ 2 + 2', () => {
     const tomb = [...pieces('gravekeeper', 5), ...pieces('swordTomb', 3)];
     const full = dps(tomb), was = dps(tomb, 0.6), two = dps([...pieces('gravekeeper', 2), ...pieces('swordTomb', 2)]);
     expect(full).toBeGreaterThan(was);

@@ -15,6 +15,7 @@ const steps = <T extends z.ZodTypeAny>(v: T) => z.array(z.tuple([pos, v])).min(1
 const Mats = z.array(z.object({ from: pos, grade: int.min(0).max(4), n: pos }).strict());
 const Boon = z.object({ name: z.string().min(1), on: z.string().min(1), glyph: z.string().min(1), branch: z.string().optional(), need: z.string().optional() }).catchall(z.unknown());
 
+const line = z.array(num.positive()).length(5).refine((a) => a.every((x, i) => !i || x > a[i - 1]), { message: 'rank: five numbers, each above the one before' });
 export const WellData = z.object({
   rooms: pos, waves: pos, bleed: pos, pity: pos,
   /**
@@ -71,8 +72,13 @@ export const WellData = z.object({
       /** BACKLOG 169: every `bigEvery`-th floor's chest gives these too. */
       bigMats: z.object({ grade: int.min(0).max(4), n: pos }).strict() }).strict(),
   }).strict(),
+  /**
+   * BACKLOG 170: the result's letter for a run home by the lamp (flow.ts rating): the most seconds, and the most HP lost ÷ max
+   * HP, a floor may take on average for SSS, SS, S, A, B; beyond the last C. The worse of the two counts.
+   */
+  rank: z.object({ time: line, hurt: line }).strict(),
   bot: z.object({
-    dig: z.object({ maxFloor: pos, leaveHp: prob, leaveFog: prob }).strict(),
+    dig: z.object({ maxFloor: pos, leaveHp: z.record(z.string(), prob), leaveFog: prob }).strict(),
     abyss: z.object({ maxFloor: pos }).strict(), edge: num.positive(),
     boons: z.record(z.string(), z.array(z.string())),
   }).strict(),
@@ -112,6 +118,8 @@ export function wellChecks(d: Others, ctx: z.RefinementCtx): void {
   const diffs = Object.keys(d.difficulty), tables = Object.keys(d.drops.equip);
   const isDiff = (v: string, path: (string | number)[]): void => { if (!diffs.includes(v)) bad(path, `里的难度 ${JSON.stringify(v)} 不存在（看 difficulty：${diffs.join('、')}）`); };
   const isTable = (v: string, path: (string | number)[]): void => { if (!tables.includes(v)) bad(path, `里的品级表 ${JSON.stringify(v)} 不存在（看 drops.equip：${tables.join('、')}）`); };
+  for (const b of Object.keys(d.branches)) if (!Object.hasOwn(W.bot.dig.leaveHp, b)) bad(['bot', 'dig', 'leaveHp'], `少了分支 ${b}`);
+  for (const b of Object.keys(W.bot.dig.leaveHp)) if (!Object.hasOwn(d.branches, b)) bad(['bot', 'dig', 'leaveHp', b], '不是 branches 里的分支');
   W.rogue.diff.forEach((v, i) => isDiff(v, ['rogue', 'diff', i]));
   W.rogue.drops.forEach((v, i) => isTable(v, ['rogue', 'drops', i]));
   W.deep.diff.forEach(([, v], i) => isDiff(v, ['deep', 'diff', i, 1]));

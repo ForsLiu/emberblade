@@ -126,7 +126,8 @@ describe('探底 and 捞星', () => {
     for (let s = 1; s <= 20; s++) { expect(elites('abyss', s, 7)).toBe(elites('abyss', s, 7)); expect(elites('dig', s, 7)).toBe(2); }
   });
   it('捞星\'s floors, and 探底\'s up to the 6th, are put together as before (a digest taken from the code before this change)', () => {
-    const p = wellPool({ cleared: 10 }, D), digest = (mode: 'dig' | 'abyss', to: number): string => { const h = createHash('sha1'); for (let s = 1; s <= 40; s++) for (let d = 1; d <= to; d++) h.update(JSON.stringify(wellFloor(mode, s, d, { pool: p, lv: 42 }, D))); return h.digest('hex'); };
+    const then = clone(D); then.bosses.cyrus.hp = 11000; then.well.deep.grow.atk = 0.1; // (赛勒斯's HP as it was then, 170: a floor carries its boss's numbers)
+    const p = wellPool({ cleared: 10 }, then), digest = (mode: 'dig' | 'abyss', to: number): string => { const h = createHash('sha1'); for (let s = 1; s <= 40; s++) for (let d = 1; d <= to; d++) h.update(JSON.stringify(wellFloor(mode, s, d, { pool: p, lv: 42 }, then))); return h.digest('hex'); };
     expect([digest('dig', 12), digest('abyss', 6)]).toEqual(['a9d493492b3f537e10b587c8056d2e7002422a32', '57cd11884e9c948dd6611c6f50b9d3181ce36e0d']);
   });
   it('探底\'s grades from the 8th floor are 捞星\'s `dig` row', () => {

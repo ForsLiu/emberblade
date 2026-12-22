@@ -30,6 +30,8 @@ export const bot = {
   asks: null as boolean[] | null,
   /** Shows the 影子孩子 three skills (BACKLOG 163); off, it walks past. */
   shade: false,
+  /** The walking bot reacts to a boss like a person (BACKLOG 170, logic/reactBot.ts); only balance sims turn it on: 天洞, `shadow`, and `farm`'s second look at 满装王者. */
+  react: false,
   /** Which of 天洞's three spots it strikes once they light up (BACKLOG 166b); null: it stops there. */
   ending: null as LastEnding | null,
 };
@@ -54,13 +56,13 @@ export function botStep(): void {
   if (held) {
     inp.held.atk = false; inp.ax = 0; inp.ay = 0; inp.run = false; inp.buf = null;
     if (bot.style === 'fast') { const d = held.x - HOLD_OFF >= 30 ? -1 : 1; h.x = held.x + d * HOLD_OFF; h.face = d; }
-    else walkStep(h, true);
+    else walkStep(h, true, bot.react);
     return;
   }
   // 拔刀术 charging (BACKLOG 87): 剑气斩 into the sheath whenever it is ready; the charge lets go by the aim (logic/draw.ts)
   if (h.state === 'charge') { inp.held.atk = false; inp.ax = 0; inp.ay = 0; inp.run = false; const k = storePick(h); if (k) press(k); return; }
   if (bot.shade && kidBot(h, bot.style === 'fast')) return;
-  if (bot.style === 'walk') { const pb = W.ents.find((e) => e.kind === 'boss' && e.state === 'pause' && !e.dead); walkStep(h, pb ? holdsBack(pb) : bot.story); return; }
+  if (bot.style === 'walk') { const pb = W.ents.find((e) => e.kind === 'boss' && e.state === 'pause' && !e.dead); walkStep(h, pb ? holdsBack(pb) : bot.story, bot.react); return; }
   const alive = W.ents.filter((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind)), free = FREE.includes(h.state);
   if (!alive.length) {
     // room clear: light the grey statues first (one attack press per hit, so each counts), then the door

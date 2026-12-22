@@ -109,8 +109,8 @@ export function wellLevel(mode: WellMode, d: number, startLv: number, D: GameDat
 
 /** Boss `id` at a floor: its HP and attack from its own level to the floor's on the growth curve, times the floor's multipliers. */
 export function wellBoss(id: string, L: WellLevel, D: GameData): WellBoss {
-  const B = D.bosses[id], a = curveAt(D.growth.mon, B.lv), b = curveAt(D.growth.mon, L.lv);
-  return { id, lv: L.lv, hp: Math.round(B.hp * (b.hp / a.hp) * L.hp), atk: Math.round(B.atk * (b.atk / a.atk) * L.atk) };
+  const B = D.bosses[id], a = curveAt(D.growth.mon, B.lv), b = curveAt(D.growth.mon, L.lv), k = B.well ?? { hp: 1, atk: 1 };
+  return { id, lv: L.lv, hp: Math.round(B.hp * (b.hp / a.hp) * L.hp * k.hp), atk: Math.round(B.atk * (b.atk / a.atk) * L.atk * k.atk) };
 }
 
 /** Floor `d` has a boss room (巡井 `rogue.boss`; 捞星, 探底 every `bossEvery`), and which boss floor of the run it is (0, 1, …). */

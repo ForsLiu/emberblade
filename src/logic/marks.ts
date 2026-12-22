@@ -43,7 +43,10 @@ export function placeMarks(e: Mon, A: BossAttack): Mark[] {
     for (let x = step / 2; x < ROOM.w; x += step) { const sx = clamp(x, 20, ROOM.w - 20); if (open.every((c) => Math.abs(sx - c) >= w / 2 + r)) pts.push([sx, mid]); }
   } else {
     const [bx, by, f] = A.from === 'hero' ? [h.x, h.y, 1] : [e.x, e.y, e.face];
-    pts = (A.marks ?? []).map(([mx, my]) => [bx + f * mx, by + my]);
+    // a spot beyond the wall is left out, not pulled in on top of the others (playtest 170: by the wall one move hit two or
+    // three times through what looked like one circle); with none left inside, the first lies at the wall
+    const all = (A.marks ?? []).map(([mx, my], i) => ({ x: bx + f * mx, y: clamp(by + my, ROOM.top, ROOM.bot), at: at(i), done: false })), inside = all.filter((m) => m.x >= 0 && m.x <= ROOM.w);
+    return inside.length ? inside : all.slice(0, 1).map((m) => ({ ...m, x: clamp(m.x, 20, ROOM.w - 20) }));
   }
   return pts.map(([x, y], i) => ({ x: clamp(x, 20, ROOM.w - 20), y: clamp(y, ROOM.top, ROOM.bot), at: at(i), done: false }));
 }

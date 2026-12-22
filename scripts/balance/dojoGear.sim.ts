@@ -7,6 +7,8 @@
 // and what the set adds under its name) at least 1.3 × with 3 pieces, the whole sequence at most 1.6 × per second without
 // the set; each branch in its own two sets (5 + 3) and either of its own 史诗 on `seqAwake` (all six side by side): the highest
 // at most 1.25 × the lowest.
+// BACKLOG 170: 神器 and 史诗 count as their own level here, whatever the hero's (growth.json `grow` off): the ranges above weigh an
+// effect against 稀有 of the same item level, as it is met on the way up; grown, an old 史诗 would be set against rares 20 levels below it.
 // BACKLOG 145 (SPEC M5.5 1e): every step's skill goes on the bar first (拔刀术 in 血刃's and 灵阵师's `seqDraw` is 剑圣's on
 // the bar, as a player wearing 雷鸣 would drag it there); the 史诗 table prints "去掉词条只看效果" (the 史诗's effect on its
 // base: the weapon's grade and affix those of the 同档稀有 one), and 雷鸣 on 血刃 and 灵阵师 must stay above the base so.
@@ -38,6 +40,7 @@ interface Out { dps: number; total: number; moves: Record<string, { dmg: number 
 
 function run(b: BranchId, seqKey: SeqKey, g: Gear): Out {
   W.D = clone(DEFAULT_DATA); Object.assign(save, newSave(), { started: true }); hooks.writeSave = () => {};
+  W.D.growth.grow.from = W.D.growth.maxLv + 1;
   if (g.bare && g.weapon !== undefined) { const q = EQ[g.weapon], r = EQ[rare('weapon', q.lv)]; W.D.equipment[g.weapon] = { ...q, tier: r.tier, affix: r.affix }; }
   fixSeed(Number(process.env.SEED ?? 1)); startDojo('title', true); setHeroLv(G.lv); setBranch(b);
   for (const k of seqOf(seqKey, b).map((s) => s.split(':')[0])) if (isSkillKey(k) && learned(k)) placeNew(k); // BACKLOG 145

@@ -5,7 +5,7 @@
 //   offered; none listed: the first offered), stands about `NEAR` px to its left facing it and presses attack;
 // - 旧矿灯 (探底, every 5th floor): knocks the chest until it opens (one knock per move, like a grey statue);
 // - then home or down: 巡井 goes down until its last floor and home there; 探底 goes down until `bot.abyss.maxFloor`;
-//   捞星 leaves (`digLeave`) at `bot.dig.maxFloor`, below `leaveHp` of its HP, or when the floor just cleared used more of
+//   捞星 leaves (`digLeave`) at `bot.dig.maxFloor`, below `leaveHp` (by branch) of its HP, or when the floor just cleared used more of
 //   the 夜雾's seconds than `leaveFog` × the next floor's — decided once, the step the floor is cleared;
 // - home: walks into the lit lamp's light and stands still in it (`dig.lamp`, 1 s, logic/well.ts lastRoomStep);
 //   down: walks into the 井口 once the cage is down.
@@ -35,9 +35,9 @@ export function boonPick(offered: readonly string[], branch: string | null, D: G
   return like.find((id) => offered.includes(id)) ?? offered[0] ?? null;
 }
 /** 捞星: leave after floor `d` with `hp` of the HP left (0–1) and `used` seconds of the floor's 夜雾 gone? Why, or null. */
-export function digLeave(d: number, hp: number, used: number, D: GameData = W.D): DigLeave {
+export function digLeave(d: number, hp: number, used: number, D: GameData = W.D, branch: string | null = save.branch): DigLeave {
   const B = D.well.bot.dig;
-  return d >= B.maxFloor ? 'floor' : hp < B.leaveHp ? 'hp' : used > B.leaveFog * fogFor(d + 1, D) ? 'fog' : null;
+  return d >= B.maxFloor ? 'floor' : hp < (B.leaveHp[branch ?? ''] ?? 0) ? 'hp' : used > B.leaveFog * fogFor(d + 1, D) ? 'fog' : null;
 }
 /** Home (the lamp) or down (the 井口) from floor `r.d`, the hero as it is now. */
 export function wellWay(r: WellRun, h: Hero, D: GameData = W.D): { way: 'lamp' | 'shaft'; why: DigLeave } {

@@ -42,7 +42,7 @@ describe('the data', () => {
   it('天洞\'s boss, Lv 42, drawn from its card; the data check takes it', () => {
     expect(DEFAULT_DATA.dungeons[HOLE].boss).toBe('shadow'); expect(dataIssues(DEFAULT_DATA)).toEqual([]);
     expect([S.lv, S.name, S.card, S.end, S.brkStun, S.brkCd, S.armor, S.rescues, S.skill]).toEqual([42, '你的影子', true, 'choice', 1.2, 5, ['wind', 'act'], null, null]);
-    expect([S.echo, S.tide]).toEqual([{ gap: 0.6, mult: 0.6 }, { first: 10, every: [16, 19], open: 2.5, guard: 60 }]);
+    expect([S.echo, S.tide]).toEqual([{ gap: 0.6, mult: 0.6 }, { first: 10, every: [12, 15], open: 2.5, guard: 60 }]);
   });
 
   it('`copies` is SPEC\'s table 影子放出来的招: the same 19 skills, parts, wind-ups, delays, damage', () => {

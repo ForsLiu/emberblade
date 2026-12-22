@@ -37,6 +37,9 @@ export function firstOver(e: Mon, A: BossAttack): void {
 /** Seconds before the move's first effect that its attack starts, so that effect comes `gap` s after the first one ended. */
 const leadOf = (A: BossAttack): number => (A.do === 'box' ? A.hitAt ?? 0 : A.do === 'marks' ? A.delay ?? 0 : 0);
 
+/** Seconds until the 慢半拍 lets go (Infinity: none up, the first one not over, already out). */
+export const beatLeft = (e: Mon): number => (e.echo && e.echo.t >= 0 && !e.echo.on ? bossOf(e).echo!.gap - leadOf(e.echo.A) - e.echo.t : Infinity);
+
 function gone(e: Mon): void { const g = e.echo!.g; burst(g.x, g.y, g.h * 0.5, 10, INK, 60, 0.4, 3); e.echo = undefined; }
 
 /** One step of the pale shadow (boss.ts bossAI, on the boss's own clock). */

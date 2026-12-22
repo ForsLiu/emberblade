@@ -150,7 +150,7 @@
     ]
   },
   {
-    "name": "天洞", "chapter": 3, "boss": "shadow", "lv": 40, "firstExp": 150000,
+    "name": "天洞", "chapter": 3, "boss": "shadow", "lv": 40, "firstExp": 155000,
     "drops": { "tiers": [40, 45] },
     "need": { "beat": true }, "line": "hole.in",
     "rooms": [

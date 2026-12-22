@@ -10,10 +10,12 @@ import { game, W } from './state';
 import { inp, press, type Action } from './input';
 import { random } from './rng';
 import { breakable } from './combat';
-import { bossMove, windLeft } from './boss';
-import { bossWarnings } from './echo';
+import { bossMove, bossWarning, windLeft } from './boss';
+import { beatLeft, echoWarning } from './echo';
+import { notices, noticesShot, reactLook, resetReactBot } from './reactBot';
 import { bossOf, lastRoom } from './rooms';
 import { skillSpec } from './branch';
+import { moveOf } from './shadowCopy';
 import { blastZone, chargeLane, inEllipse, type Ellipse, type Lane } from './zones';
 import { staffOnFloor, staffSpeaking } from './staff';
 import type { Hero, Mon } from './types';
@@ -23,7 +25,7 @@ import { branchPick, drainNear, rangedPick, randomSkills } from './branchBot';
 import { stompPick } from './setMoves';
 import { chainWay } from './boonMoves';
 import { backPick } from './draw';
-import { coversRoom } from './tide';
+import { coversRoom, lampsLeft } from './tide';
 import { guardBot, guardWaits, resetGuardBot } from './guardBot';
 import { resetWellBot, wellBotStep } from './wellBot';
 
@@ -60,7 +62,7 @@ const FREE = ['idle', 'walk', 'run'];
 const REACH = 46, DEPTH = 12;
 /** Per-run memory: the wind-up already decided on, greed until the boss acts again, current keep distance and row. */
 const mem = { wind: null as Mon | null, windSt: 0, tryBreak: false, greedy: false, lastBossState: '', keep: 160, row: 222, keepT: 0, dash: -1, dashOn: false };
-export function resetWalkBot(): void { resetGuardBot(); resetWellBot(); Object.assign(mem, { wind: null, windSt: 0, tryBreak: false, greedy: false, lastBossState: '', keep: 160, row: 222, keepT: 0, dash: -1, dashOn: false }); }
+export function resetWalkBot(): void { resetGuardBot(); resetWellBot(); resetReactBot(); Object.assign(mem, { wind: null, windSt: 0, tryBreak: false, greedy: false, lastBossState: '', keep: 160, row: 222, keepT: 0, dash: -1, dashOn: false }); }
 
 const sign = (v: number): number => (v > 0 ? 1 : v < 0 ? -1 : 0);
 function steer(dx: number, dy: number, run = false): void {
@@ -74,16 +76,18 @@ type Zone = { e: Ellipse } | { l: Lane };
 function zones(boss: Mon | undefined): Zone[] {
   const out: Zone[] = [];
   if (boss) {
-    for (const w of bossWarnings(boss)) if ('lane' in w) out.push({ l: w.lane });
+    // the 慢半拍's and its own; circles are a warning of their own from when they show (`bot.react`, logic/reactBot.ts)
+    const ew = echoWarning(boss), bw = bossWarning(boss), ws = [ew && notices(boss.echo) ? ew : null, bw && notices('marks' in bw ? boss.mk[0] : undefined) ? bw : null].filter((w) => !!w);
+    for (const w of ws) if ('lane' in w) out.push({ l: w.lane });
     else if ('ring' in w) { if (!coversRoom(w.ring.rx)) out.push({ e: w.ring }); } // 夜潮 (BACKLOG 166) leaves nowhere to walk to: jumped, or stopped by a lamp
     // 处刑斩 (BACKLOG 111): the floor on both sides of the open strip, full depth (the way out runs along the room into the strip)
     else if ('floor' in w) { const [a, b] = w.floor.safe, y = (ROOM.top + ROOM.bot) / 2, depth = (ROOM.bot - ROOM.top) / 2 + 4; out.push({ l: { x0: -40, x1: a, y, depth } }, { l: { x0: b, x1: ROOM.w + 40, y, depth } }); }
     else if ('pull' in w) out.push({ l: w.pull.box }); // 摘星 (BACKLOG 119): keep out of the blast box (the drag pulls toward it)
     else for (const m of w.marks) out.push({ e: m.z });
     const A = bossMove(boss);
-    if (A?.do === 'dash' && boss.state === 'act') out.push({ l: chargeLane(boss, A) });
+    if (A?.do === 'dash' && boss.state === 'act' && notices()) out.push({ l: chargeLane(boss, A) });
   }
-  for (const p of W.projs) if (p.k === 'bomb') out.push({ e: blastZone(p.tx, p.ty, p.A) }); else if (p.k === 'cart') out.push({ l: p.lane });
+  for (const p of W.projs) if ((p.k === 'bomb' || p.k === 'cart') && !noticesShot(p)) continue; else if (p.k === 'bomb') out.push({ e: blastZone(p.tx, p.ty, p.A) }); else if (p.k === 'cart') out.push({ l: p.lane });
   return out;
 }
 const PAD = 8;
@@ -111,9 +115,13 @@ function escape(z: Zone, h: Hero): [number, number, boolean] {
  */
 function ringJump(h: Hero): boolean {
   for (const p of W.projs) {
-    if (p.k !== 'ring' || p.hitHero) continue;
+    if (p.k !== 'ring' || p.hitHero || !noticesShot(p)) continue;
+    const tide = !!p.owner?.tide; if (tide && lampsLeft(p.owner!) > 0) continue; // 夜潮 (BACKLOG 170): a lamp will stop it
     const d = Math.hypot(h.x - p.x, (h.y - p.y) * (p.A.yScale ?? 1)), gap = d - p.r;
-    if (gap > -(p.A.band ?? 0) && d < (p.A.radius ?? 0) + (p.A.band ?? 0)) { if (gap < 28 && FREE.includes(h.state)) press('jump'); return true; }
+    if (gap > -(p.A.band ?? 0) && d < (p.A.radius ?? 0) + (p.A.band ?? 0)) { 
+      if (gap < 28 && FREE.includes(h.state)) { if (tide && h.backCd <= 0) act('roll', sign(p.x - h.x) || h.face); else press('jump'); } // 夜潮: rolled through, toward it
+      return true;
+    }
   }
   return false;
 }
@@ -150,6 +158,9 @@ function attack(h: Hero, t: Mon): void {
 /** A wind-up the bots always try to interrupt: one that lets a captive go (`frees`) or 赛勒斯's 倒转 (BACKLOG 109). */
 export const mustBreak = (b: Mon): boolean => { const A = bossMove(b); return !!A?.frees || A?.do === 'rewind'; };
 
+/** 夜潮 being drawn in (BACKLOG 170): the walking bot always tries to interrupt it. */
+const tideWind = (b: Mon): boolean => !!bossMove(b)?.timed;
+
 /** A boss stunned long by an interrupt (赛琳娜, BACKLOG 118): the bots try to interrupt each of its wind-ups in reach, then strike through the stun. */
 export const breakAll = (b: Mon): boolean => b.kind === 'boss' && bossOf(b).brkStun >= walkCfg.breakStun;
 
@@ -172,7 +183,7 @@ function throwInside(b: Mon): number {
  * and a margin, like a player sidestepping it; true while it does.
  */
 function offRow(b: Mon, adx: number): number {
-  const O = Object.values(W.D.bosses[b.bid]?.attacks ?? {}).find((A) => A.do === 'orb');
+  const O = [...Object.values(W.D.bosses[b.bid]?.attacks ?? {}), ...(b.copies ?? []).map((k) => moveOf(b, k)!)].find((A) => A.do === 'orb'); // (弧光斩 copied too, BACKLOG 170)
   if (!O || adx < (O.minReach ?? 0) - walkCfg.orbMargin) return 0;
   const need = (O.radius ?? 0) + walkCfg.orbMargin + 2, h = W.hero!;
   return (h.y <= b.y && b.y - need > ROOM.top + 1) || b.y + need >= ROOM.bot - 1 ? -need : need;
@@ -181,8 +192,8 @@ function offRow(b: Mon, adx: number): number {
 function orbDodge(h: Hero, b: Mon): boolean {
   const A = bossMove(b);
   let row: number | null = null, r = 0;
-  if (b.state === 'wind' && A?.do === 'orb') { row = b.y; r = A.radius ?? 0; }
-  for (const p of W.projs) if (p.k === 'orb' && !p.dead && sign(h.x - p.x) === sign(p.vx)) { row = p.y; r = p.A.radius ?? 0; }
+  if (b.state === 'wind' && A?.do === 'orb' && notices()) { row = b.y; r = A.radius ?? 0; }
+  for (const p of W.projs) if (p.k === 'orb' && !p.dead && noticesShot(p) && sign(h.x - p.x) === sign(p.vx)) { row = p.y; r = p.A.radius ?? 0; }
   const need = r + walkCfg.orbMargin;
   if (row === null || Math.abs(h.y - row) >= need) return false;
   const upOk = row - need > ROOM.top + 1, downOk = row + need < ROOM.bot - 1, up = (h.y < row && upOk) || !downOk;
@@ -206,20 +217,21 @@ function fightBoss(h: Hero, b: Mon, story: boolean): void {
   const spare = story && b.hp < b.maxHp * walkCfg.spare && captiveWaits() && Object.values(W.D.bosses[b.bid]?.attacks ?? {}).some((A) => A.frees && A.safeBack);
   const open = ['recover', 'flinch', 'interrupted', 'bent'].includes(b.state);
   if (b.state === 'idle' && mem.lastBossState === 'recover' && adx < REACH + 20) mem.greedy = random() < walkCfg.greed;
-  if (b.state === 'wind' || b.state === 'act') mem.greedy = mem.greedy && b.state === 'wind' && mem.wind === b;
+  const winds = b.state === 'wind' && notices(); // (`bot.react`: a wind-up not noticed yet is no wind-up)
+  if (winds || b.state === 'act') mem.greedy = mem.greedy && b.state === 'wind' && mem.wind === b;
   mem.lastBossState = b.state;
   // bent over by a lamp (BACKLOG 166): a heavy hit always interrupts it
   if (b.state === 'bent' && adx < REACH + 8 && Math.abs(dy) < DEPTH + 4) { heavy(h, dir); return; }
-  if (b.state === 'wind') {
+  if (winds) {
     // a wind-up that lets a captive go when interrupted (大工头's 冲压, BACKLOG 33) is always tried, like a player who knows;
     // others by chance (BACKLOG 83: fullrun's extra trips to free 芬恩 and 莉拉 pushed the level over its range)
     // 赛勒斯's 倒转 (BACKLOG 109) is always tried too: left alone it winds back his wounds
-    if (mem.wind !== b || b.st < mem.windSt) { mem.wind = b; mem.tryBreak = mustBreak(b) || breakAll(b) || (random() < walkCfg.interrupt && !spare); }
+    if (mem.wind !== b || b.st < mem.windSt) { mem.wind = b; mem.tryBreak = mustBreak(b) || breakAll(b) || tideWind(b) || (random() < walkCfg.interrupt && !spare); }
     mem.windSt = b.st;
     const inReach = adx < REACH + 8 && Math.abs(dy) < DEPTH + 4;
     if (inReach && breakable(b) && mem.tryBreak) { heavy(h, dir); return; }
     // a captive waits on this one: close in to strike it rather than back off
-    if (breakable(b) && mustBreak(b)) { attack(h, b); return; }
+    if (breakable(b) && (mustBreak(b) || tideWind(b))) { attack(h, b); return; }
     // a throw being wound up from afar lands where the hero stands when it leaves the hand: close in meanwhile (BACKLOG 29)
     if (adx >= 100 && bossMove(b)?.kind === 'projectile') { attack(h, b); return; }
     // too close to a wind-up (closer than 100 px, or than a long attack box reaches, BACKLOG 33): back-step away when
@@ -234,7 +246,9 @@ function fightBoss(h: Hero, b: Mon, story: boolean): void {
       steer(away * 100, mem.row - h.y, true); return;
     }
   } else mem.wind = null;
-  if ((open || mem.greedy) && !spare) { attack(h, b); return; }
+  // the 慢半拍 of a close move is still to come where it stood (BACKLOG 170): it waits that out before going in
+  const beat = !!b.echo && ['box', 'pull'].includes(b.echo.A.do) && b.state !== 'bent' && notices(b.echo);
+  if ((open || mem.greedy) && !spare && !beat) { attack(h, b); return; }
   // keep a safe distance, drawn afresh every few seconds; past the boss when a wall is behind
   mem.keepT -= 1 / 60;
   if (mem.keepT <= 0) {
@@ -248,10 +262,11 @@ function fightBoss(h: Hero, b: Mon, story: boolean): void {
   steer(Math.abs(want - h.x) > 14 ? want - h.x : 0, mem.row - h.y, Math.abs(want - h.x) > 60);
 }
 
-/** One step of the walking bot; `story`: knock grey statues lit once a room is clear (bot.story). */
-export function walkStep(h: Hero, story = true): void {
+/** One step of the walking bot; `story`: knock grey statues lit once a room is clear (bot.story); `react`: a person's reactions to a boss (bot.react). */
+export function walkStep(h: Hero, story = true, react = false): void {
   inp.held.atk = false; inp.ax = 0; inp.ay = 0; inp.run = false;
-  if (guardBot(h)) return; // 格挡 a close attack about to land (BACKLOG 112)
+  const foe = W.ents.find((e) => e.kind === 'boss' && !e.dead && e.state !== 'spawn'); reactLook(react, foe);
+  if ((h.state === 'guard' || foe?.state !== 'wind' || notices()) && guardBot(h)) return; // 格挡 a close attack about to land (BACKLOG 112)
   const alive = W.ents.filter((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind));
   if (!alive.length) {
     // 百星井 (BACKLOG 157): the floor's last room cleared — a 残光, the 旧矿灯's chest, then the lamp or the 井口
@@ -268,7 +283,8 @@ export function walkStep(h: Hero, story = true): void {
   const boss = alive.find((e) => e.kind === 'boss');
   if (ringJump(h)) return;
   // 摘星 (BACKLOG 119): in the air the cage cannot drag the hero in, so jump just as the wind-up ends
-  if (boss && bossMove(boss)?.do === 'pull' && windLeft(boss) < 0.1 && FREE.includes(h.state)) { press('jump'); return; }
+  if (boss && bossMove(boss)?.do === 'pull' && notices() && windLeft(boss) < 0.1 && FREE.includes(h.state)) { press('jump'); return; }
+  if (boss?.echo?.A.do === 'pull' && notices(boss.echo) && beatLeft(boss) < 0.1 && FREE.includes(h.state)) { press('jump'); return; } // 暴走's 慢半拍 (BACKLOG 170)
   for (const z of zones(boss)) if (inZone(z, h.x, h.y)) { const [ex, ey, run] = escape(z, h); inp.ax = ex; inp.ay = ey; inp.run = run && ex !== 0; return; }
   if (boss) { fightBoss(h, boss, story); return; }
   let t = alive[0];

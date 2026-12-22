@@ -6,6 +6,7 @@
 // `--branch all` also the cross-branch checks (top three damage sources differ pairwise; slowest branch ≤ 1.3 × the fastest there).
 // BACKLOG 120 (SPEC M4 验收·平衡): chapter 2 through 星阶 and 观星台, every line of it asserted (checkCh2, checkAwake, crossCh2).
 // BACKLOG 139 (SPEC M5 验收·平衡): the M5 lines on top (playthroughM5.ts: 史诗 by 观星台, 完美格挡, 剑域 opens).
+// BACKLOG 170 (SPEC M6 验收·平衡): 天洞 after chapter 2 and the whole main line's minutes (playthroughM6.ts).
 // BACKLOG 157 (`--rogue`): chapter 2 once more with a 巡井 for each replay for a level (playthroughRogue.ts, printed only).
 // Run: npm run balance -- playthrough [--branch blood|rune|saint|all] [--seeds 1,2,3] [--rogue] (default seeds 1–20; BOT=fast for the old auto-fighter; ROWS=1 for every row)
 import { expect, it } from 'vitest';
@@ -16,6 +17,7 @@ import { rogueRouteChecks, rogueTable } from './playthroughRogue';
 import { lakeData } from '../../src/logic/lake';
 import { bossFights, hurtTable, moveShares } from './bossFights';
 import { checkM5, m5Table } from './playthroughM5';
+import { m6Checks, m6Table } from './playthroughM6';
 
 const E = process.env;
 const seeds = (E.SEEDS || Array.from({ length: 20 }, (_, i) => i + 1).join(',')).split(',').map(Number);
@@ -376,9 +378,10 @@ function crossCh2(rs: Result[]): void {
 }
 
 it('first playthrough table', () => {
-  const rogue: { branch: BranchId; runs: Playthrough[] }[] = [];
+  const rogue: { branch: BranchId; runs: Playthrough[] }[] = [], mains: typeof rogue = [];
   const results: Result[] = branches().map((branch) => {
     const runs = seeds.map((s) => playthrough(s, branch));
+    if (branch) mains.push({ branch, runs });
     if (E.ROGUE && branch) rogue.push({ branch, runs: seeds.map((s, i) => rogueChapter2(s, runs[i], branch)) }); // BACKLOG 157: the 巡井 route
     return { branch, all: runs.flatMap((r) => r.rows), replays: runs.flatMap((r) => r.replays), grind: runs.flatMap((r) => r.grind), pickGrind: runs.flatMap((r) => r.pickGrind), pickLv: runs.map((r) => r.pickLv),
       rows2: runs.flatMap((r) => r.rows2), grind2: runs.flatMap((r) => r.grind2), lakeGrind: runs.flatMap((r) => r.lakeGrind), lakeLv: runs.map((r) => r.lakeLv), after: runs.flatMap((r) => r.after) };
@@ -390,5 +393,7 @@ it('first playthrough table', () => {
   for (const r of results) { checkFirst(r); checkGrowth(r); checkBase(r); if (r.branch) { checkCh2(r); checkAwake(r); } }
   if (results.length > 1) { checkCross(results); crossCh2(results); }
   checkM5(results, seeds); // BACKLOG 139
+  // BACKLOG 170: 天洞 and the whole main line (SPEC M6 验收·平衡)
+  if (mains.length) { m6Table(mains, seeds, results.map((r) => estimates(r).map((x, i) => x + estimate2(r)[i]))); if (rogue.length) m6Table(rogue, seeds, null); const bad = [...m6Checks(mains, seeds, '重打路线'), ...m6Checks(rogue, seeds, '巡井路线')]; if (bad.length) console.log(bad.join('\n')); expect.soft(bad).toEqual([]); }
   if (results.some((r) => r.branch)) checkBossFreq();
 });
