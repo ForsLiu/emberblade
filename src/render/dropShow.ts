@@ -57,7 +57,7 @@ export function drawEpicEdges(cam: number): void {
   const edges = epicEdges(cam + view.x0, view.w), pulse = 0.8 + 0.2 * Math.sin(game.atime * 5), W0 = 10;
   epicEdgeInfo.sides = edges.map((e) => e.side);
   for (const e of edges) {
-    const x = e.side < 0 ? 0 : view.w, dir = -e.side, y0 = view.top ? view.top : 64, y1 = view.top + e.y; // dir: into the view; from under the hero's panel to the floor
+    const x = e.side < 0 ? 0 : view.w, dir = -e.side, y0 = Math.max(view.top, 64), y1 = view.top + e.y; // dir: into the view; from under the hero's panel to the floor
     const gr = cx.createLinearGradient(x * S, 0, (x + dir * W0) * S, 0);
     gr.addColorStop(0, `rgba(255,210,63,${0.85 * pulse})`); gr.addColorStop(1, 'rgba(255,210,63,0)');
     cx.fillStyle = gr; cx.fillRect(Math.min(x, x + dir * W0) * S, y0 * S, W0 * S, (y1 - y0) * S);

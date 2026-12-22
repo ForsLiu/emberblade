@@ -227,5 +227,5 @@ export function render(): void {
   if (game.mode !== 'title') drawHUD();
   drawWellLines(cam); drawBoonCard(cam); // 残光's card (BACKLOG 152)
   if (game.showBoxes && game.mode !== 'title') drawFrameData();
-  drawGearTags(); drawNums(); if (game.train) drawTrainSign(cam); drawSwapPanel(cam); drawBubble(cam, actorMini); drawBanner(); drawAwakeTitle(); drawCard(); if (game.mode === 'play') drawEpicEdges(cam); drawBossArrow(); // the 训练场 board's words (BACKLOG 89)
+  drawGearTags(); drawNums(); if (game.train) drawTrainSign(cam); drawSwapPanel(cam); drawBubble(cam, actorMini); drawBanner(); drawAwakeTitle(); drawCard(); if (game.mode === 'play' && !(game.well && game.well.engulf > 0)) drawEpicEdges(cam); drawBossArrow(); // the 训练场 board's words (BACKLOG 89)
 }

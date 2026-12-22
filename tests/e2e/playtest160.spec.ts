@@ -11,8 +11,8 @@ const SETS = { saint: ['academy', 'whiteCrown'], blood: ['bloodOath', 'wolfFang'
 type Box = { x: number; y: number; w: number; h: number };
 const overlap = (a: Box, b: Box): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
-async function open(browser: import('@playwright/test').Browser, vp: { width: number; height: number }, mobile: boolean, save: object) {
-  const { ctx, page } = mobile ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
+async function open(browser: import('@playwright/test').Browser, vp: { width: number; height: number }, mobile: boolean, save: object, dpr = 3) {
+  const { ctx, page } = mobile && dpr !== 3 ? await (async () => { const c = await browser.newContext({ viewport: vp, deviceScaleFactor: dpr, isMobile: true, hasTouch: true }); return { ctx: c, page: await c.newPage() }; })() : mobile ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
   await page.goto('./');
   await page.evaluate((s) => { localStorage.clear(); localStorage.setItem('ember-trial-roster', JSON.stringify({ slots: [s, null, null, null, null, null], at: [1, 0, 0, 0, 0, 0], last: 0, mute: true })); }, save);
   await openGame(page);
@@ -32,9 +32,10 @@ async function clearFloor(page: Page): Promise<void> {
 /** Two drawn frames, so what the canvas last reported is the state just set. */
 const drawn = (page: Page) => page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
 
-for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'], ['l', VIEWPORTS.landscape, true, 'rune'], ['p', VIEWPORTS.portrait, true, 'saint']] as const) {
+// p1: a phone with 1 device px per CSS px, where the HUD's smallest font is widest (the room line ran into the gear row there)
+for (const [tag, vp, mobile, branch, dpr] of [['d', VIEWPORTS.desktop, false, 'blood', 1], ['l', VIEWPORTS.landscape, true, 'rune', 3], ['p', VIEWPORTS.portrait, true, 'saint', 3], ['p1', VIEWPORTS.portrait, true, 'rune', 1]] as const) {
   test(`${tag}: the first words on 残光 keep off its card`, async ({ browser }) => {
-    const { ctx, page } = await open(browser, vp, mobile, { ...CH1, branch });
+    const { ctx, page } = await open(browser, vp, mobile, { ...CH1, branch }, dpr);
     const errors = collectErrors(page, `${tag} `);
     await page.evaluate(() => window.__game.well({ mode: 'rogue', seed: 160, short: true }));
     await clearFloor(page);
@@ -54,7 +55,7 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'
   });
 
   test(`${tag}: the gear row, the pickup lines, a 史诗 off the view and the 井灯's line`, async ({ browser }) => {
-    const { ctx, page } = await open(browser, vp, mobile, { ...CH2, branch });
+    const { ctx, page } = await open(browser, vp, mobile, { ...CH2, branch }, dpr);
     const errors = collectErrors(page, `${tag} `);
     const [armor, acc] = SETS[branch];
     const ids = await page.evaluate(([a, c, b]) => {
@@ -78,6 +79,7 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'
     const row = await page.evaluate(() => ({ cells: window.__game.gearRow as Box[], line: window.__game.roomLine as Box, bars: window.__game.hudBars as Box }));
     await page.screenshot({ path: `${SHOTS}/${tag}_160_row.png` });
     expect(row.cells.length).toBe(3);
+    if (tag === 'p1') expect(row.line.x + row.line.w, 'the room line reaches where the row used to start').toBeGreaterThan((112 * 390) / 320);
     for (const c of row.cells) { expect(overlap(c, row.line), JSON.stringify(row)).toBe(false); expect(overlap(c, row.bars)).toBe(false); expect(c.x + c.w).toBeLessThan(vp.width); }
 
     // a 史诗 lying at x 200, the view at the right end of the room, then on it

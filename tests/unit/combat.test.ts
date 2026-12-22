@@ -179,6 +179,7 @@ describe('hitTarget', () => {
       expect([b.state, statusOf(b), b.brkCd], w).toEqual(['interrupted', null, M.brkCd]);
     }
     expect(runStats().bossInterrupts).toBe(3);
+    expect(runStats().broke, 'counted under the boss\'s own name (BACKLOG 160)').toEqual({ [M.name]: 3 });
     expect(W.nums.some((n) => n.kind === 'brk' && n.v === '打断！')).toBe(true);
     // a light hit does not interrupt
     b.state = 'wind'; b.mv = 'swing'; b.brkCd = 0; hitTarget(W.hero!, b, { mult: 1 }, 90);
