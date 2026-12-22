@@ -19,13 +19,17 @@ export function speed(n?: number): number {
 /** The speed that counts now. */
 export const speedNow = (): number => (bot.on && game.mode === 'play' ? clock.speed : 1);
 
+/** What a faster frame never runs past, so the moment is drawn and a check once per frame sees it: a new room, the door open, the boss fallen. */
+const moment = (): string => `${game.room} ${game.doorOpen} ${!!game.boss?.dead}`;
+
 /** Runs the fixed steps for a frame `dt` seconds after the last one (at most 0.1 s of it counts); returns how many ran. */
 export function runFrame(dt: number): number {
-  const k = speedNow(); let n = 0;
+  const k = speedNow(), at = moment(); let n = 0;
   clock.acc += Math.min(0.1, dt > 0 ? dt : 0) * k;
   while (clock.acc >= STEP && n < FRAME_STEPS * k) {
     tick(STEP); clock.acc -= STEP; n++;
     if (speedNow() < k) { clock.acc = 0; return n; } // the auto-fighter's part just ended (the result, a fall): no fast steps past it
+    if (k > 1 && moment() !== at) return n; // the steps left run in the next frame
   }
   if (n >= FRAME_STEPS * k) clock.acc = 0;
   return n;

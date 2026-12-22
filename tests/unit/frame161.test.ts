@@ -56,6 +56,21 @@ describe('speed', () => {
     expect(runFrame(STEP)).toBeLessThanOrEqual(1);
   });
 
+  it('a faster frame ends at the step a room changes, the door opens or the boss falls: a check once per frame misses none', () => {
+    fresh(161); setBot(true, 'fast'); speed(SPEED_MAX);
+    const seen: string[] = []; let door = 0, fell = 0, multi = 0;
+    for (let i = 0; i < 60 * 600 && game.mode === 'play'; i++) {
+      const was = [game.room, game.doorOpen] as const, steps = runFrame(0.1), key = `${game.room}`;
+      if (steps > 1) multi++;
+      if (seen[seen.length - 1] !== key) seen.push(key);
+      if (game.doorOpen && !was[1]) { door++; expect(game.room).toBe(was[0]); }
+      if (game.boss?.dead && !fell) { fell++; expect(game.mode).toBe('play'); }
+    }
+    expect(seen).toEqual(W.D.dungeons[0].rooms.map((_, i) => String(i)));
+    expect(door).toBeGreaterThanOrEqual(seen.length - 1);
+    expect(fell).toBe(1); expect(multi).toBeGreaterThan(10);
+  });
+
   it('a long stall drops its backlog: 5 steps a frame at speed 1, 5 n at n', () => {
     game.mode = 'play';
     expect(runFrame(10)).toBe(5);
