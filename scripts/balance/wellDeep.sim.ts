@@ -2,7 +2,7 @@
 // outfits of the farm sim (outfit.ts: 满装 and 稀有), each branch `WELL_RUNS` runs (default 20, well seeds 2001 …), every
 // run from the same save (the well's 史诗保底 count carries on from run to run). The walking bot (HP guard off) leaves
 // 捞星 by `well.bot.dig` and goes down 探底 to `well.bot.abyss.maxFloor` or a fall. Prints the per-run and per-floor
-// tables for reports/15-balance.md “M5.5 百星井”. Checks: wellTable.ts `deepChecks`
+// tables for reports/15-balance.md “M5.5 百星井”. 满装 捞星 plays twice as many. Checks: wellTable.ts `deepChecks`
 // (BACKLOG 158); the hours from Lv40 to 50 printed only.
 import { expect, it } from 'vitest';
 import { BRANCH_IDS } from '../../src/logic/data';
@@ -27,7 +27,8 @@ it('well: 捞星 and 探底 at Lv40 (SPEC M5.5 9.)', () => {
       dress(b, o);
       const kept = JSON.stringify(save), c: WellCell = { label: OUT_NAME[o], branch: b, outs: [] };
       let pity = save.pity.well;
-      for (let k = 0; k < RUNS; k++) { loadSave(kept); setBranch(b); save.pity.well = pity; c.outs.push(wellRun(m, seed + k)); pity = save.pity.well; }
+      for (let k = 0; k < RUNS * (m === 'dig' && o === 'full' ? 2 : 1); k++) // (满装 捞星 twice as many, BACKLOG 170: its shares are checked closely)
+        { loadSave(kept); setBranch(b); save.pity.well = pity; c.outs.push(wellRun(m, seed + k)); pity = save.pity.well; }
       cells.push(c);
     }
     by[m] = cells;

@@ -2311,7 +2311,7 @@ BACKLOG 120 平衡后，第二章的生命、波次和首通经验以 `data/` �
     "need": "beat",
     "lv": { "base": 40, "per": 1, "max": 50 },
     "diff": [[1, "adventure"]],
-    "grow": { "from": 3, "hp": 0.1, "atk": 0.1 },
+    "grow": { "from": 3, "hp": 0.1, "atk": 0.075 },
     "tiers": [[1, 40], [4, 45], [8, 50]],
     "bossEvery": 3, "eliteMore": 6, "exp": 1
   },

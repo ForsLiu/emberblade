@@ -180,7 +180,7 @@ describe('levels and multipliers (百星井每层的数)', () => {
     expect(wellFloor('rogue', 3, 2, ctx(5, 22), D).rooms).toEqual(wellFloor('rogue', 3, 2, ctx(5, 30), D).rooms);
   });
 
-  it('捞星, 探底: Lv41 up to 50; multipliers of 冒险, growing 10 % a floor from the 4th, no step (BACKLOG 158: no 王者 from 4 now); item levels 40, 45, 50 on floors 1, 4, 8; never easier deeper', () => {
+  it('捞星, 探底: Lv41 up to 50; multipliers of 冒险, growing a floor at a time from the 4th (HP 10 %, attack 7.5 % since 170), no step (BACKLOG 158: no 王者 from 4 now); item levels 40, 45, 50 on floors 1, 4, 8; never easier deeper', () => {
     for (const mode of ['dig', 'abyss'] as WellMode[]) {
       const L = Array.from({ length: 60 }, (_, i) => wellLevel(mode, i + 1, 0, D));
       expect(L.slice(0, 11).map((l) => l.lv)).toEqual([41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 50]);
@@ -188,7 +188,7 @@ describe('levels and multipliers (百星井每层的数)', () => {
       expect([1, 3, 4, 7, 8, 30].map((d) => L[d - 1].tiers)).toEqual([[40], [40], [45], [45], [50], [50]]);
       const X = D.difficulty.adventure;
       for (const d of [1, 2, 3]) expect([L[d - 1].hp, L[d - 1].atk]).toEqual([X.hp, X.atk]);
-      for (const d of [4, 7, 11, 40]) { expect(L[d - 1].hp).toBeCloseTo(X.hp * (1 + 0.1 * (d - 3)), 9); expect(L[d - 1].atk).toBeCloseTo(X.atk * (1 + 0.1 * (d - 3)), 9); }
+      for (const d of [4, 7, 11, 40]) { expect(L[d - 1].hp).toBeCloseTo(X.hp * (1 + 0.1 * (d - 3)), 9); expect(L[d - 1].atk).toBeCloseTo(X.atk * (1 + 0.075 * (d - 3)), 9); }
       // no step between two floors (reports/156-abyss.md): never more than 10 % of the first floors' numbers at once
       for (let d = 1; d < 60; d++) expect(L[d].atk - L[d - 1].atk).toBeLessThanOrEqual(X.atk * 0.1 + 1e-9);
       expect(L[10].atk).toBeGreaterThan(D.difficulty.king.atk); // past 王者 from the 11th floor on
