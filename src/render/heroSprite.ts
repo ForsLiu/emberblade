@@ -137,7 +137,7 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
   if (!as) for (let i = 0; i < 7; i++) { const xx = -3 - i * 2.6 - p.speed * i * 0.4 + L * 0.4, yy = -29 + by + Math.sin(t * 10 - i * 0.9) * (0.6 + i * 0.4) + i * 0.7; px(xx, yy, 3, 2, i < 3 ? '#ff7a2a' : i < 5 ? '#e8551f' : '#b83c18'); }
   if (blood) cloak(L, by, t, p.speed);
   if (rune) { if (!as) wisps(t, by, true); coatBack(L, by, t, p.speed); }
-  if (saint) saintBack(L, by, t, p.speed, -3 + L, -37 + by);
+  if (saint) saintBack(L, by, t, p.speed, -3 + L, -37 + by, as?.hand);
   leg(-3 + p.legB * 0.4, by, p.legB, '#16121f');
   px(-6 + L * 0.5, -26 + by, 3, 9, '#251c33');
   px(-7 + L * 0.3, -17 + by, 5, 9, '#271d36');

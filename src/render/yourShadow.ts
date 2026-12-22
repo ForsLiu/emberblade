@@ -111,11 +111,12 @@ function star(x: number, y: number, r: number, c: string): void {
 
 /** The ink drawn in through 夜潮's wind-up, streaming to the hollow from all round. */
 function drawnIn(e: Mon, y: number): void {
+  const a0 = g.globalAlpha; // a 星影 is drawn see-through
   for (let i = 0; i < 14; i++) {
     const u = 1 - ((e.st * 1.3 + i * 0.31) % 1), a = i * 2.4, r = 10 + u * 90;
-    g.globalAlpha = 0.75 * (1 - u); px(Math.cos(a) * r, Math.min(-2, y + Math.sin(a) * r * 0.6), 3, 2, i % 3 ? SMOKE : CYAN);
+    g.globalAlpha = a0 * 0.75 * (1 - u); px(Math.cos(a) * r, Math.min(-2, y + Math.sin(a) * r * 0.6), 3, 2, i % 3 ? SMOKE : CYAN);
   }
-  g.globalAlpha = 1;
+  g.globalAlpha = a0;
 }
 
 /** Drawn round its feet at (0, 0), facing right (drawCardBoss moves and mirrors it). */
