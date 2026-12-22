@@ -1,6 +1,5 @@
 // BACKLOG 163 (SPEC M6 4.): 影子碎片 — where and when the 影子孩子 comes out, what it learns, how long it stays, the shard, and
-// the two lines about it (奥娜's lake.shadow, 皮普's town.shadow for older saves).
-import fs from 'node:fs';
+// the two lines about it (奥娜's lake.shadow is in lake.test.ts, 皮普's town.shadow for older saves).
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { STEP } from '../../src/logic/consts';
 import { clone, dataIssues, DEFAULT_DATA } from '../../src/logic/data';
@@ -96,6 +95,12 @@ describe('what it learns', () => {
     cleared(1, undefined, S.near + 5); expect(cast('rise')).toBe(false);
     cleared(1, undefined, S.near - 5); expect(cast('rise')).toBe(true);
   });
+  it('剑气斩 put into the sheath while 拔刀术 charges counts as its own skill', () => {
+    save.branch = 'saint'; fixBar(); cleared(); game.freeSkills = false;
+    inp.held.draw = true; press('draw'); run(0.2); expect(hero().state).toBe('charge');
+    press('slash'); run(0.1); inp.held.draw = false;
+    expect(kidInfo()!.seen).toEqual(['draw', 'slash']);
+  });
   it('a plain attack, a dash, a back-step, a skill still on cooldown teach nothing', () => {
     cleared(); const h = hero();
     for (const k of ['atk', 'back', 'roll', 'jump'] as const) { press(k); run(0.2); Object.assign(h, { state: 'idle', move: null, z: 0, vz: 0, x: 136, face: -1 }); }
@@ -164,8 +169,7 @@ describe('the bots', () => {
 });
 
 describe('the only words about it', () => {
-  it('奥娜 before lake.bye; the 皮普 line for a hero awake without it, once, for that stay in town', () => {
-    const src = fs.readFileSync('src/logic/lake.ts', 'utf8'); expect(src.indexOf("'lake.shadow'")).toBeLessThan(src.indexOf("sayOnce('lake.bye'"));
+  it('the 皮普 line for a hero awake without it, once, for that stay in town', () => {
     save.finished = true; save.branch = 'blood';
     arriveTown(save); expect(townView(save).guide.key).toBe(guideKey(save)); // not awake: nothing
     setFlags({ awakened: true });
