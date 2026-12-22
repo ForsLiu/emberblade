@@ -4,7 +4,8 @@
 import { fmt, TXT } from './text';
 import { random } from './rng';
 import { G, ROOM } from './consts';
-import { W, sfx } from './state';
+import { game, save, W, sfx } from './state';
+import { sayOnce } from './bubbles';
 import { banner, dbgBox, dust, shake } from './fx';
 import { boxHit, go, hitTarget, meleeHits } from './combat';
 import { bossRing, lobKegs, rollCart } from './projectiles';
@@ -201,7 +202,7 @@ function pickMove(e: Mon): string | null {
   const rep = e.foe?.repeat; if (rep) return EXEC[bossOf(e).attacks[rep]?.do] ? rep : null;
   const h = W.hero!, adx = Math.abs(h.x - e.x), ady = Math.abs(h.y - e.y), rage = rageOn(e);
   // 倒转 only when there is something to wind back
-  const can = Object.entries(bossOf(e).attacks).filter(([, A]) => EXEC[A.do] && (!A.rage || rage) && inReach(A, adx, ady) && (A.do !== 'rewind' || rewindWorth(e, A)));
+  const can = Object.entries(bossOf(e).attacks).filter(([, A]) => EXEC[A.do] && !A.timed && (!A.rage || rage) && inReach(A, adx, ady) && (A.do !== 'rewind' || rewindWorth(e, A)));
   if (can.length < 2) return can[0]?.[0] ?? null;
   let r = random() * can.reduce((s, [, A]) => s + A.weight, 0);
   for (const [k, A] of can) { r -= A.weight; if (r < 0) return k; }
@@ -212,7 +213,7 @@ export function bossAI(e: Mon, dt: number): void {
   const h = W.hero!, dx = h.x - e.x, M = bossOf(e), rage = rageOn(e), sp = M.speed * (rage ? M.rageSpeed : 1);
   if (pauseStep(e)) return; // 雷纳德's outstretched hand (BACKLOG 107): no moves meanwhile
   // rage waits for a pause due at the same HP to be over (SPEC M4 5.: the hand first, then rage)
-  if (e.phase === 1 && e.hp < e.maxHp * 0.5 && !pauseDue(e)) { e.phase = 2; banner(fmt(TXT.bannerRage, { name: M.name })); sfx('roar'); shake(4); if (startForm(e)) return; } // 维克多 → 夜罚者 (BACKLOG 111)
+  if (e.phase === 1 && e.hp < e.maxHp * 0.5 && !pauseDue(e)) { e.phase = 2; banner(fmt(TXT.bannerRage, { name: M.name })); sfx('roar'); shake(4); if (M.halfLine && !e.shade && !game.dojo && !save.over) sayOnce(M.halfLine, e); if (startForm(e)) return; } // 维克多 → 夜罚者 (BACKLOG 111)
   switch (e.state) {
     case 'idle': case 'walk': {
       if (e.foe && !e.foe.act) { e.vx = 0; e.vy = 0; e.state = 'idle'; break; } // 修炼场 行动 off (BACKLOG 55): stands and takes hits

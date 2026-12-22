@@ -201,10 +201,11 @@ export { Circles };
 
 type Issue = { addIssue(i: { code: 'custom'; path: (string | number)[]; message: string }): void };
 /** A boss's star core teaches a skill that exists; the skill bar's default order names every skill, each once (BACKLOG 83). */
-export function skillChecks(d: { skills: Record<string, { school: string; charge?: { store?: string }; onKill?: { reset?: string } }>; bosses: Record<string, { skill: string | Record<string, string> | null }>; skillbar: { order: string[] } }, ctx: Issue): void {
+export function skillChecks(d: { skills: Record<string, { school: string; charge?: { store?: string }; onKill?: { reset?: string } }>; bosses: Record<string, { skill: string | Record<string, string> | null; copies?: Record<string, unknown> }>; skillbar: { order: string[] } }, ctx: Issue): void {
   for (const [k, b] of Object.entries(d.bosses)) {
     const ks = typeof b.skill === 'string' ? [b.skill] : Object.values(b.skill ?? {});
     for (const s of ks) if (!Object.hasOwn(d.skills, s)) ctx.addIssue({ code: 'custom', path: ['bosses', k, 'skill'], message: `的技能 ${JSON.stringify(s)} 不存在（看 skills 里的编号）` });
+    for (const s of Object.keys(b.copies ?? {})) if (!Object.hasOwn(d.skills, s)) ctx.addIssue({ code: 'custom', path: ['bosses', k, 'copies', s], message: '不是 skills 里的技能' }); // 你的影子 (BACKLOG 164)
     // by branch (SPEC M4 2.): each entry is that branch's skill
     if (b.skill && typeof b.skill === 'object') for (const [br, s] of Object.entries(b.skill)) if (d.skills[s] && d.skills[s].school !== br) ctx.addIssue({ code: 'custom', path: ['bosses', k, 'skill', br], message: `的技能 ${JSON.stringify(s)} 不是这一派的` });
   }

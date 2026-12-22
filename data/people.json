@@ -24,5 +24,6 @@
   "king": { "name": "奥德里克国王", "town": { "x": 168, "sound": 11 } },
   "selene": { "name": "赛琳娜", "town": { "x": 436, "sound": 12 }, "dragon": 428 },
   "ona": { "name": "奥娜" },
-  "augustine": { "name": "奥古斯丁" }
+  "augustine": { "name": "奥古斯丁" },
+  "shadow": { "name": "你的影子" }
 }

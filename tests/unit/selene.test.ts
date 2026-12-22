@@ -74,7 +74,7 @@ describe('the data (SPEC M4 敌人总表, 数据改动)', () => {
     expect(B.attacks.thrust.next).toBe('wing');
     for (const A of Object.values(B.attacks)) { expect(A.recover).toBeGreaterThanOrEqual(0.15); expect(A.recover).toBeLessThanOrEqual(0.25); expect(A.cd).toEqual([0.2, 0.4]); }
     // the others keep 0.6 and 5
-    for (const [id, o] of Object.entries(DEFAULT_DATA.bosses)) if (id !== 'selene') expect([o.brkStun, o.brkCd], id).toEqual([0.6, 5]);
+    for (const [id, o] of Object.entries(DEFAULT_DATA.bosses)) if (id !== 'selene') expect([o.brkStun, o.brkCd], id).toEqual([id === 'shadow' ? 1.2 : 0.6, 5]); // 你的影子 1.2 (SPEC M6)
     const M = DEFAULT_DATA.monsters.beetle;
     expect([M.name, M.hp, M.atk, M.crystal]).toEqual(['晶甲虫', 950, 16, { stun: 1.5 }]);
   });

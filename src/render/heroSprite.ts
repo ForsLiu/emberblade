@@ -11,6 +11,7 @@ import { lookBranch } from '../logic/branch';
 import { saintBack, saintCoat, saintSword } from './saint';
 import { clamp } from '../logic/util';
 import type { Hero } from '../logic/types';
+import type { WeaponId } from '../logic/data';
 import { g, px } from './gfx';
 import { drawCharge } from './draw';
 import { drawGuard } from './guard';
@@ -18,7 +19,7 @@ import { drawEpicBlade } from './epicBlade';
 import { epicHeld } from '../logic/sets';
 import { setFxOf } from '../logic/setMoves';
 
-interface Pose { lean: number; bob: number; crouch: number; legA: number; legB: number; arm: number; rot: number; spin: boolean; speed: number; ball?: boolean }
+export interface Pose { lean: number; bob: number; crouch: number; legA: number; legB: number; arm: number; rot: number; spin: boolean; speed: number; ball?: boolean }
 /** Sword arm angle [wind-up, follow-through] per move (剑圣's 拔刀术 a level thrust through the dash, 裂空波 a high wind-up brought down as the wave goes, BACKLOG 48). */
 // 夺血 (BACKLOG 88): no swing, the sword held back while the left hand reaches out (drawn in render/blood.ts)
 const SW: Record<string, [number, number]> = { frenzy: [0.6, 0.6], bloodLink: [0.6, 0.6], guillotine: [-2.4, 1.4], drain: [1.3, 1.3], cleave: [-2.6, 1.3], iceCircle: [-2.6, 1.3], bloodRush: [0.2, 0.2], requiem: [0.2, 0.2], draw: [0.05, 0.05], rift: [-2.5, 1.0], wheel: [-2.4, 1.3], atk1: [-1.7, 0.9], atk2: [1.3, -1.1], atk3: [-2.3, 1.3], dash: [0.05, 0.05], air: [-0.8, 1.9], rise: [1.6, -1.95], arc: [1.1, -0.7], meteor: [-2.4, 1.4], back: [1.3, 1.3], spin: [0, 0] };
@@ -57,9 +58,9 @@ function heroPose(h: Hero): Pose {
 }
 function leg(x: number, by: number, stride: number, c: string): void { px(x, -13 + by * 0.5, 4, 7, c); px(x + stride * 0.35, -7, 4, 6, c); px(x + stride * 0.35 - 1, -2, 6, 2, '#5a3a2a'); }
 type Blade = 'jagged' | 'rune' | 'saint' | null;
-function sword(x: number, y: number, a: number, look: Blade = null, aura: CircleKind[] = [], epic: string | null = null, swing = false, wrap = false): void {
+function sword(x: number, y: number, a: number, look: Blade = null, aura: CircleKind[] = [], epic: string | null = null, swing = false, wrap = false, hand: WeaponId | null = null): void {
   g.save(); g.translate(x, y); g.rotate(a);
-  if (look === 'saint') { saintSword((W.hero && wheelWeapon(W.hero)) ?? heroWeapon() ?? 'great', game.atime, epic, swing); // 轮斩 (BACKLOG 96): the turn's weapon
+  if (look === 'saint') { saintSword(hand ?? (W.hero && wheelWeapon(W.hero)) ?? heroWeapon() ?? 'great', game.atime, epic, swing); // 轮斩 (BACKLOG 96): the turn's weapon
     bladeAura(aura, wrap); g.restore(); return; } // 剑圣: whichever of the four weapons is in hand (BACKLOG 92)
   if (epic && drawEpicBlade(epic, game.atime, swing)) { bladeAura(aura, wrap); g.restore(); return; } // the worn 史诗 (BACKLOG 130)
   px(0, -1.5, 8, 3, '#2e2440'); px(7, -2, 3, 4, '#f0c09a'); px(9, -4, 2, 8, '#e0b04a');
@@ -122,19 +123,21 @@ function cloak(L: number, by: number, t: number, speed: number): void {
   px(-9 + L * 0.3, -28 + by, 6, 13, INDIGO); px(-9 + L * 0.3, -28 + by, 1, 13, WINE);
   for (let i = 0; i < 3; i++) px(-10 - sw + i * 2 + L * 0.3, -15 + by, 2, 2 + ((i + 1) % 2) * 2, i === 1 ? WINE : INDIGO);
 }
+/** How 你的影子 (BACKLOG 164) is drawn from this sprite: its own pose, no scarf (its smoke is drawn apart), one weapon in hand for 剑圣. */
+export interface HeroLook { pose: Pose; hand: WeaponId }
 /** `over` draws last, in the sprite's own frame (it leans, rolls and turns with it), told where the head and the chest are (the 影子孩子's eyes and dots, BACKLOG 163). */
-export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy: number, cx: number, cy: number) => void): void {
+export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy: number, cx: number, cy: number) => void, as?: HeroLook): void {
   // the outfit follows the branch the hero looks like (in the 训练场 still their own); the sword in hand and 血怒's
   // red eyes follow the branch being tried, so a master's passives show while trying them (review 49)
-  const p = heroPose(h), t = game.atime, by = Math.round(p.bob + p.crouch), L = p.lean, look = lookBranch(), blood = look === 'blood', rune = look === 'rune', saint = look === 'saint', rage = save.branch === 'blood' ? rageTier(h) : 0;
+  const p = as?.pose ?? heroPose(h), t = game.atime, by = Math.round(p.bob + p.crouch), L = p.lean, look = lookBranch(), blood = look === 'blood', rune = look === 'rune', saint = look === 'saint', rage = save.branch === 'blood' ? rageTier(h) : 0;
   const blade: Blade = save.branch === 'blood' ? 'jagged' : save.branch === 'rune' ? 'rune' : save.branch === 'saint' ? 'saint' : null;
   g.save(); g.translate(sx, sy); g.scale(h.face, 1);
   if (p.ball) { g.translate(0, -15); g.rotate(p.rot); g.scale(0.72, 0.72); g.translate(0, 19); }
   else if (p.rot) { g.translate(0, -6); g.rotate(p.rot); g.translate(0, 6); }
-  for (let i = 0; i < 7; i++) { const xx = -3 - i * 2.6 - p.speed * i * 0.4 + L * 0.4, yy = -29 + by + Math.sin(t * 10 - i * 0.9) * (0.6 + i * 0.4) + i * 0.7; px(xx, yy, 3, 2, i < 3 ? '#ff7a2a' : i < 5 ? '#e8551f' : '#b83c18'); }
+  if (!as) for (let i = 0; i < 7; i++) { const xx = -3 - i * 2.6 - p.speed * i * 0.4 + L * 0.4, yy = -29 + by + Math.sin(t * 10 - i * 0.9) * (0.6 + i * 0.4) + i * 0.7; px(xx, yy, 3, 2, i < 3 ? '#ff7a2a' : i < 5 ? '#e8551f' : '#b83c18'); }
   if (blood) cloak(L, by, t, p.speed);
-  if (rune) { wisps(t, by, true); coatBack(L, by, t, p.speed); }
-  if (saint) saintBack(L, by, t, p.speed, -3 + L, -37 + by);
+  if (rune) { if (!as) wisps(t, by, true); coatBack(L, by, t, p.speed); }
+  if (saint) saintBack(L, by, t, p.speed, -3 + L, -37 + by, as?.hand);
   leg(-3 + p.legB * 0.4, by, p.legB, '#16121f');
   px(-6 + L * 0.5, -26 + by, 3, 9, '#251c33');
   px(-7 + L * 0.3, -17 + by, 5, 9, '#271d36');
@@ -159,8 +162,8 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
   if (aura.includes('ice')) { const a = g.globalAlpha; g.globalAlpha = a * 0.6; px(2 + L * 0.6, -27 + by, 5, 8, '#dfeaff'); g.globalAlpha = a; }
   const ep = h === W.hero ? epicHeld() : null, sw = h.state === 'move'; // the worn 史诗 in hand (BACKLOG 130, docs/ART.md 拿在手里)
   if (p.spin) { const a = t * 22; g.globalAlpha *= 0.35; sword(3 + L * 0.6, -26 + by, a - 0.9, blade, [], ep, sw); sword(3 + L * 0.6, -26 + by, a - 0.45, blade, [], ep, sw); g.globalAlpha = Math.min(1, g.globalAlpha / 0.35); sword(3 + L * 0.6, -26 + by, a, blade, aura, ep, sw, hero); }
-  else sword(3 + L * 0.6, -26 + by, p.arm, blade, aura, ep, sw, hero);
-  if (rune) wisps(t, by, false);
+  else sword(3 + L * 0.6, -26 + by, p.arm, blade, aura, ep, sw, hero, as?.hand);
+  if (rune && !as) wisps(t, by, false);
   if (h.state === 'charge') drawCharge(L, by);
   if (h === W.hero) drawGuard(3 + L * 0.6, -26 + by, p.arm); // 格挡 (BACKLOG 112)
   over?.(hx, hy, L * 0.5, -24 + by);

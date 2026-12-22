@@ -90,7 +90,8 @@ function spawnMon(type: string): void {
 /** The boss arrives: on a first clear its entrance line(s) (bosses.json `enter`) are said once, in order, each over its speaker (莉拉 in her cart, BACKLOG 33; 雷纳德 and the hero's reply, BACKLOG 107; 奥古斯丁's by the invitation, BACKLOG 119). */
 function bossEnters(e: Mon): void {
   const en = W.D.bosses[e.bid]?.enter;
-  if (!en || game.dungeon < save.cleared || dungeon().soon) return; // `soon`: 天洞's stand-in boss has no story here (BACKLOG 162)
+  // 你的影子 (BACKLOG 164) speaks until 终幕 is over
+  if (!en || e.shade || (W.D.bosses[e.bid].end === 'choice' ? save.over : game.dungeon < save.cleared)) return;
   // 奥古斯丁 (BACKLOG 119): by the invitation cut or kept at the gate
   const ks = typeof en === 'string' ? [en] : Array.isArray(en) ? en : en[save.flags.invitation === 'cut' ? 'cut' : 'kept'];
   for (const k of ks) { const s = speakerOf(k, e); if (s) sayOnce(k, s); }

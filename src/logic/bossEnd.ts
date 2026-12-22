@@ -41,7 +41,7 @@ export function bossFell(e: Mon): void {
   if (game.dojo) { e.end = 'shatter'; shatter(e); return; } // put down in the 修炼场 (BACKLOG 55): no story, it breaks like a star shade
   if (!B.card) e.end = '';
   else if (e.shade) { e.end = 'shatter'; shatter(e); }
-  else if (game.dungeon < save.cleared) e.end = '';
+  else if (game.dungeon < save.cleared || B.end === 'choice') e.end = ''; // 你的影子 (BACKLOG 164): falls like the others until 166b's three spots
   else if (B.end === 'light') e.end = 'kneel';
   else if (B.end === 'staff') giveStaff(e); // 奥古斯丁 (BACKLOG 119): does not kneel; holds out the 摘星杖 (logic/staff.ts)
   // 雷纳德 (BACKLOG 107): kneels with his shield down and says his line; the core flies out of his lamp; then he stands and stays

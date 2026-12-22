@@ -59,8 +59,8 @@ function sheathed(b: Worn): void {
  * The swords not in hand, sheathed on the body (drawn behind the torso; docs/ART.md): 巨剑 on the back, 太刀 at the hip,
  * 短剑 at the lower back — 双刀 empties the hip and the lower back, 光剑 the lower back; a white-gold flash at the sheaths after a change.
  */
-function worn(L: number, by: number): void {
-  const inHand = heroWeapon() ?? 'great', lit = sheathFlash();
+function worn(L: number, by: number, hand?: WeaponId): void {
+  const inHand = hand ?? heroWeapon() ?? 'great', lit = sheathFlash();
   if (inHand !== 'great') { g.save(); g.translate(-2 + L * 0.3, -33 + by); g.rotate(1.95); sheathed('great'); g.restore(); }
   if (inHand !== 'tachi' && inHand !== 'dual') { g.save(); g.translate(3 + L * 0.5, -16 + by); g.rotate(2.35); sheathed('tachi'); g.restore(); }
   if (inHand !== 'dual' && inHand !== 'light') { g.save(); g.translate(1 + L * 0.5, -14 + by); g.rotate(Math.PI - 0.15); sheathed('short'); g.restore(); }
@@ -68,8 +68,8 @@ function worn(L: number, by: number): void {
 }
 
 /** Behind the body: the high ponytail swinging with the moves, and the worn swords. */
-export function saintBack(L: number, by: number, t: number, speed: number, hx: number, hy: number): void {
-  worn(L, by);
+export function saintBack(L: number, by: number, t: number, speed: number, hx: number, hy: number, hand?: WeaponId): void {
+  worn(L, by, hand);
   const sw = Math.sin(t * 5) * 1.2 + speed * 1.4;
   for (let i = 0; i < 5; i++) px(hx - 2 - i * 1.6 - sw * (i / 4), hy - 4 + i * 2.2, 3, 3, i < 4 ? '#e9e3da' : '#b9b0a6');
   px(hx - 1, hy - 4, 2, 2, AZURE_LT); // the ribbon at the tie

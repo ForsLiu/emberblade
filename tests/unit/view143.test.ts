@@ -59,7 +59,7 @@ import { fixSeed, overrideRandom } from '../../src/logic/rng';
 import { endDojo } from '../../src/logic/dojo';
 import { runStats } from '../../src/logic/stats';
 import { cam, resetCam, shownLeft } from '../../src/logic/camera';
-import type { Mon } from '../../src/logic/types';
+import type { Hero, Mon } from '../../src/logic/types';
 
 /** 维克多's room, the hero at `hx` with him right beside it (as the walking bot fights him), 玛格 bound by the post at 820. */
 function setUp(hx: number, viewW: number): { b: Mon; m: Mon } {
@@ -76,7 +76,7 @@ function setUp(hx: number, viewW: number): { b: Mon; m: Mon } {
 }
 
 /** Interrupts 处刑斩 with a real heavy hit, then steps the game: each frame's time since the release, what is drawn, 玛格, the hero, his state. */
-function release(hx: number, viewW: number, secs: number) {
+function release(hx: number, viewW: number, secs: number, each?: (h: Hero, t: number) => void) {
   const { b, m } = setUp(hx, viewW), h = W.hero!, post = m.x, lock0 = runStats().maxLock;
   go(b, 'wind'); b.mv = 'execute'; b.st = 0.5; b.brkCd = 0;
   hitTarget(h, b, W.D.moves.atk3.hits![0], h.x);
@@ -84,7 +84,7 @@ function release(hx: number, viewW: number, secs: number) {
   const frames: { t: number; l: number; mag: number; hero: number; wind: boolean }[] = [];
   const t0 = game.atime; // game time: the interrupt's hit-stop does not count
   for (let i = 0; i < secs / STEP; i++) {
-    tick(STEP); h.vx = 0; const t = game.atime - t0;
+    each?.(h, game.atime - t0); tick(STEP); h.vx = 0; const t = game.atime - t0;
     frames.push({ t, l: shownLeft(), mag: m.x, hero: h.x, wind: b.state === 'wind' });
   }
   return { frames, post, lock0, h };
@@ -115,6 +115,13 @@ describe('玛格 let go: the camera shows her first (SPEC M5.5 1c, Q145)', () =>
     const { frames } = release(640, vw, 1.5);
     for (const f of frames) { expect(f.hero).toBeGreaterThanOrEqual(f.l); expect(f.hero).toBeLessThanOrEqual(f.l + vw); }
   });
+  it('the hero turning round while the camera goes over (the view he is followed by moves 48 px): still there by 0.3 s, and it stays (CI on BACKLOG 164: 20 px short)', () => {
+    for (const vw of [320, VW]) for (const at of [0.05, 0.15, 0.22, 0.4]) {
+      const { frames, post } = release(333, vw, 0.6, (h, t) => { h.face = t < at ? 1 : -1; });
+      for (const f of frames.filter((q) => q.t >= 0.3 - 1e-9 && q.t < 0.6)) expect(Math.max(f.mag, post) + pad(), `view ${vw}, turned at ${at} s, ${f.t.toFixed(2)} s`).toBeLessThanOrEqual(f.l + vw + 1);
+    }
+  });
+
   it('the signature wind-up nudge keeps its 60 px (view125), and the data has the M5.5 numbers', () => {
     expect([W.D.view.camEdge, W.D.view.camFree, W.D.view.camFreeIn, W.D.view.camFreeOut]).toEqual([60, 0.65, 0.25, 0.25]);
   });

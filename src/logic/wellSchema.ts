@@ -38,7 +38,7 @@ export const WellData = z.object({
     sky: int.min(0), dust: steps(int.min(0).max(2)), wall: pos,
     fog: z.object({ from: pos, px: num.min(0), per: num.min(0), max: num.min(0).max(12) }).strict(),
     floor: pos, mid: int.min(0),
-    shapes: z.record(z.string(), z.enum(['trees', 'timber', 'bones', 'gears', 'pillars', 'gate', 'spire', 'arches', 'crystal', 'frames'])),
+    shapes: z.record(z.string(), z.enum(['trees', 'timber', 'bones', 'gears', 'pillars', 'gate', 'spire', 'arches', 'crystal', 'frames', 'ripples'])),
   }).strict(),
   /** The elite room: `n` elites (`more` from 捞星's and 探底's floor `deep.eliteMore`), and between `mobs[0]` and `mobs[1]` small monsters. */
   elite: z.object({ n: pos, more: pos, mobs: z.tuple([int.min(0), int.min(0)]).refine(([a, b]) => a <= b, '前一个不能比后一个大') }).strict(),

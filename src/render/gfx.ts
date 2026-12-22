@@ -12,8 +12,11 @@ let TINT: string | null = null;
 export function setTint(c: string | null): void { TINT = c; }
 /** A tint is on (a status outline or hit-flash pass paints one flat colour). */
 export const tinted = (): boolean => TINT !== null;
+/** When set (你的影子, BACKLOG 164), every px/ell colour goes through it: the hero's sprite in shades of ink. A tint wins over it. */
+let SHADES: ((c: string) => string) | null = null;
+export function setShades(f: ((c: string) => string) | null): void { SHADES = f; }
 /** The tint colour on now, or null (for strokes, which px/ell's tint does not reach). */
 export const tintColor = (): string | null => TINT;
 
-export function px(x: number, y: number, w: number, h: number, c: string): void { g.fillStyle = TINT || c; g.fillRect(Math.round(x), Math.round(y), w, h); }
-export function ell(x: number, y: number, rx: number, ry: number, c: string): void { g.fillStyle = TINT || c; g.beginPath(); g.ellipse(x, y, Math.max(0.5, rx), Math.max(0.5, ry), 0, 0, Math.PI * 2); g.fill(); }
+export function px(x: number, y: number, w: number, h: number, c: string): void { g.fillStyle = TINT || (SHADES ? SHADES(c) : c); g.fillRect(Math.round(x), Math.round(y), w, h); }
+export function ell(x: number, y: number, rx: number, ry: number, c: string): void { g.fillStyle = TINT || (SHADES ? SHADES(c) : c); g.beginPath(); g.ellipse(x, y, Math.max(0.5, rx), Math.max(0.5, ry), 0, 0, Math.PI * 2); g.fill(); }

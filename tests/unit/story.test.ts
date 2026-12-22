@@ -19,8 +19,8 @@ const section = (h: string): string => DOC.split('## ' + h)[1].split('\n## ')[0]
 /** "M4 用的文案" comes in with its tasks: 落星镇指路（第二章） with BACKLOG 104, D6 王道关「让路」 with BACKLOG 107, D7 星塔「倒转」 with 109, D8 审判庭地牢「刑台」 with BACKLOG 111, 幕间《觉醒》（镜湖） with BACKLOG 113, D9 星阶「守阶人」 with 118, D10 观星台「谁来决定」 with 119. "M5 用的文案"'s M4 留下的两句提示 with BACKLOG 122 (lake.early), 125 (d9.hint); 落星镇里会提到装备的两句 with BACKLOG 128 (shop.set, forge.epic). "M5.5 用的文案"'s 百星井（落星镇） with BACKLOG 148 (老霍克's three lines), 井里的 HUD 和提示 with BACKLOG 152 (well.boon). */
 const sub = (md: string, h: string): string => md.split('### ' + h)[1].split('\n### ')[0];
 const M2 = section('M2 用的文案') + '\n' + section('M3 用的文案') + '\n' + section('M3.6 用的文案') + '\n' + sub(section('M4 用的文案'), '落星镇指路（第二章）') + '\n' + sub(section('M4 用的文案'), 'D6 王道关「让路」') + '\n' + sub(section('M4 用的文案'), 'D7 星塔「倒转」') + '\n' + sub(section('M4 用的文案'), 'D8 审判庭地牢「刑台」') + '\n' + sub(section('M4 用的文案'), '幕间《觉醒》（镜湖）') + '\n' + sub(section('M4 用的文案'), 'D9 星阶「守阶人」') + '\n' + sub(section('M4 用的文案'), 'D10 观星台「谁来决定」') + '\n' + sub(section('M5 用的文案'), 'M4 留下的两句提示') + '\n' + sub(section('M5 用的文案'), '落星镇里会提到装备的两句') + '\n' + sub(section('M5.5 用的文案'), '百星井（落星镇）') + '\n' + sub(section('M5.5 用的文案'), '井里的 HUD 和提示')
-  // M6's come in task by task: the keys recorded so far (BACKLOG 162: hole.in; 163: lake.shadow, town.shadow)
-  + '\n' + section('M6 用的文案').split('\n').filter((l) => /^\| (hole\.in|lake\.shadow|town\.shadow) \|/.test(l)).join('\n');
+  // M6's come in task by task: the keys recorded so far (BACKLOG 162: hole.in; 163: lake.shadow, town.shadow; 164: hole.no to hole.still)
+  + '\n' + section('M6 用的文案').split('\n').filter((l) => /^\| (hole\.(?:in|no|reply|half|still)|lake\.shadow|town\.shadow) \|/.test(l)).join('\n');
 
 /** Keyed table rows of the M2 copy: key → [who, line]. */
 function docLines(md: string): Record<string, [string, string]> {
@@ -94,7 +94,7 @@ describe('story.json copy (docs/STORY.md M2 用的文案, M3 用的文案)', () 
   it('speakers exist in people.json with the names from the 人物 table; unknown speakers are reported', () => {
     expect(storyIssues(STORY, PEOPLE)).toEqual([]);
     expect(PEOPLE.hero.name).toBe(DEFAULT_DATA.hero.name);
-    for (const id of ['mag', 'pip', 'hock', 'bruno', 'tilly', 'harold', 'finn', 'lyra', 'grin', 'toby', 'buck', 'baul', 'reynard', 'cyrus', 'victor', 'amy', 'king', 'selene', 'ona', 'augustine']) expect(DOC.split('## 人物')[1].split('\n## ')[0], id).toContain(PEOPLE[id].name.replace(/“.*”/, ''));
+    for (const id of ['mag', 'pip', 'hock', 'bruno', 'tilly', 'harold', 'finn', 'lyra', 'grin', 'toby', 'buck', 'baul', 'reynard', 'cyrus', 'victor', 'amy', 'king', 'selene', 'ona', 'augustine', 'shadow']) expect(DOC.split('## 人物')[1].split('\n## ')[0], id).toContain(PEOPLE[id].name.replace(/“.*”/, ''));
     const bad = clone(STORY); bad.lines['d1.patrol'] = ['nobody', '……三更天。灯，查过了。'];
     expect(storyIssues(bad, PEOPLE)).toEqual(['story.lines.d1.patrol 的说话人 nobody 不在 people.json 里']);
     expect(storyIssues({ ...STORY, bubble: {} }, PEOPLE).length).toBeGreaterThan(0);
@@ -111,7 +111,7 @@ describe('story.json copy (docs/STORY.md M2 用的文案, M3 用的文案)', () 
     for (const [id, b] of Object.entries(DEFAULT_DATA.bosses)) {
       const en = b.enter, keys = typeof en === 'string' ? [en] : Array.isArray(en) ? en : en ? [...en.cut, ...en.kept] : []; // 奥古斯丁's by the invitation (BACKLOG 119)
       for (const k of keys) expect(STORY.lines[k], id).toBeTruthy();
-      for (const k of [...Object.values(b.giveLines ?? {}), ...(b.takeLine ? [b.takeLine] : []), ...(b.pauses ?? []).map((p) => p.line)]) expect(STORY.lines[k], `${id} ${k}`).toBeTruthy();
+      for (const k of [...Object.values(b.giveLines ?? {}), ...(b.takeLine ? [b.takeLine] : []), ...(b.pauses ?? []).map((p) => p.line), ...[b.halfLine, b.stillLine].filter((k) => k !== undefined)]) expect(STORY.lines[k], `${id} ${k}`).toBeTruthy();
       if (b.rescues) expect(PEOPLE[b.rescues], id).toBeTruthy();
     }
     expect(DEFAULT_DATA.bosses.hawk.enter).toBe('d1.patrol');

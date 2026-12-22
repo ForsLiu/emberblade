@@ -313,8 +313,8 @@ describe('难度: 王者\'s gap between moves × king.cd for a boss and an elite
 describe('难度: the story only on the first clear', () => {
   beforeEach(() => overrideRandom(() => 0.5));
   /** Plays every room of dungeon `i` a while (the boss lands in the last) and returns every line key queued. */
-  function linesOf(i: number, d: DiffId, cleared?: number): string[] {
-    onRun(i, d, cleared); const said = new Set<string>();
+  function linesOf(i: number, d: DiffId, cleared?: number, over = false): string[] {
+    onRun(i, d, cleared); save.over = over; const said = new Set<string>();
     const watch = (sec: number): void => { for (let t = 0; t < sec; t += STEP) { tick(STEP); for (const b of game.talk) said.add(b.key); } };
     watch(1);
     for (let r = 1; r < rooms().length; r++) { skipToRoom(r); watch(r === rooms().length - 1 ? 3 : 1); }
@@ -327,7 +327,7 @@ describe('难度: the story only on the first clear', () => {
   for (const d of ['adventure', 'king'] as const) {
     it(`a ${d === 'adventure' ? '冒险' : '王者'} replay of every dungeon (nothing marked seen) says no story line`, () => {
       for (let i = 0; i < DEFAULT_DATA.dungeons.length; i++) {
-        const said = linesOf(i, d);
+        const said = linesOf(i, d, undefined, DEFAULT_DATA.dungeons[i].chapter === 3); // 天洞 replayed is after 终幕 (`over`, BACKLOG 164)
         expect(save.flags.seen, `dungeon ${i}`).toEqual([]);
         expect(said, `dungeon ${i}`).toEqual([]);
       }

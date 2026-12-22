@@ -20,6 +20,7 @@ import { drawCyrus } from './cyrus';
 import { drawVictor } from './victor';
 import { drawBeetle } from './beetle';
 import { drawSelene } from './selene';
+import { drawYourShadow } from './yourShadow';
 import { drawAugustine, drawStaffProp } from './augustine';
 import { bossOf } from '../logic/rooms';
 import { bossMove } from '../logic/boss';
@@ -99,18 +100,20 @@ function bossPalette(e: Mon): typeof HAWK {
   return { body: c.body, body2: c.body, light: c.light, dark: c.dark, dark2: c.dark, dark3: c.dark, dark4: c.dark, accent: c.accent };
 }
 /** Bosses redrawn from their docs/ART.md card (bosses.json `card`), by id; the others keep the M1 drawing. */
-const CARD: Record<string, (e: Mon) => void> = { hawk: drawHawk, buck: drawBuck, harold: drawHarold, foreman: drawForeman, baul: drawBaul, reynard: drawReynard, cyrus: drawCyrus, victor: drawVictor, selene: drawSelene, augustine: drawAugustine };
+const CARD: Record<string, (e: Mon) => void> = { hawk: drawHawk, buck: drawBuck, harold: drawHarold, foreman: drawForeman, baul: drawBaul, reynard: drawReynard, cyrus: drawCyrus, victor: drawVictor, selene: drawSelene, augustine: drawAugustine, shadow: drawYourShadow };
 /** A star shade is see-through with a cold cyan rim (docs/ART.md 星影); it fades out as it shatters. */
 const SHADE_ALPHA = 0.8, RIM = '#5fd0e0';
 function drawCardBoss(e: Mon, sx: number, sy: number, f: (e: Mon) => void): void {
   const paint = (x: number, y: number): void => { g.save(); g.translate(x, y); g.scale(e.face, 1); f(e); g.restore(); };
-  if (!e.shade) { paint(sx, sy); return; }
+  // 你的影子 (BACKLOG 164): solid ink, always with the cold rim round it
+  const ink = e.bid === 'shadow' && !e.shade;
+  if (!e.shade && !ink) { paint(sx, sy); return; }
   const fade = e.end === 'shatter' ? clamp(1 - e.st / (W.D.props.shatter || 1), 0, 1) : 1, a = g.globalAlpha;
   // in an outline pass (tinted) the body is painted solid, so the outline never shows through it; the rim gives way to a
   // status outline (super armor, invincibility) so that one is always seen (docs/PILLARS.md 状态提示)
   if (tinted()) { g.globalAlpha = a * fade; paint(sx, sy); g.globalAlpha = a; return; }
   if (dbg.noOutline || !statusColor(statusOf(e))) drawRim(sx, sy, paint, RIM, a * fade);
-  g.globalAlpha = a * SHADE_ALPHA * fade; paint(sx, sy); g.globalAlpha = a;
+  g.globalAlpha = a * (ink ? 1 : SHADE_ALPHA) * fade; paint(sx, sy); g.globalAlpha = a;
 }
 function drawBoss(e: Mon, sx: number, sy: number): void {
   const card = bossOf(e).card ? CARD[e.bid] : undefined;
