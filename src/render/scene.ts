@@ -67,7 +67,8 @@ const STAR_WG = '#ffe9b0';
 
 function drawEnt(e: Actor, cam: number): void {
   const sx = Math.round(e.x - cam), sy = Math.round(e.y - e.z - (e.kind !== 'hero' ? (e.held ?? 0) + flyLift(e) : 0)); // 夺血 lifts the one it holds (BACKLOG 88); 夜蝠 flies (BACKLOG 106)
-  if (sx < -90 || sx > VW + 90) return;
+  const out = e.kind === 'boss' ? 140 : 90; // 你的影子's sword reaches 120 px (BACKLOG 164)
+  if (sx < -out || sx > VW + out) return;
   if (e.state === 'dead' && e.kind !== 'boss' && e.st > 0.35 && Math.floor(e.st * 16) % 2 === 0) return;
   const draw = (x: number, y: number) => { if (e.kind === 'hero') drawHero(e, x, y); else DRAW_MON[e.kind](e, x, y); };
   // status outline first, at full strength (a spawning monster fades in, its outline does not)
@@ -192,7 +193,7 @@ export function render(): void {
   drawDigRise(cam); drawLampPool(cam); // 捞星's 夜雾 rising (BACKLOG 155), under every warning and outline (158)
   drawFloorFx(cam); drawEpicRings(cam); drawRipples(cam); drawHoleRipples(cam); drawRoar(cam); drawTake(cam); // 暴走's roar (BACKLOG 90), 降灵's take (BACKLOG 91)
   const all: (Actor | Item)[] = W.ents.slice(); if (hero) all.push(hero); for (const it of W.items) all.push(it);
-  for (const o of all) if (!('prop' in o && o.prop && (o.state === 'kept' || o.prop.kind === 'letter' && o.z > 0 || o.prop.kind === 'staff'))) shadow(o, cam); // the 摘星杖 lies flat on the floor: no shadow (BACKLOG 119) // the letter: no shadow up on the pole, none once kept
+  for (const o of all) if (!('prop' in o && o.prop && (o.state === 'kept' || o.prop.kind === 'letter' && o.z > 0 || o.prop.kind === 'staff')) && !('bid' in o && o.bid === 'shadow')) shadow(o, cam); // 你的影子 has none (docs/ART.md) // the 摘星杖 lies flat on the floor: no shadow (BACKLOG 119) // the letter: no shadow up on the pole, none once kept
   for (const p of W.projs) if (p.k === 'bomb' || p.k === 'orb') shadow({ x: p.x, y: p.y, z: p.z, w: 8 }, cam); // the orb's shadow shows the row it flies along (BACKLOG 108)
   const list: (Actor | Item | Proj)[] = (all as (Actor | Item | Proj)[]).concat(W.projs.filter((p) => p.k !== 'ring')).sort((a, b) => a.y - b.y);
   drawAwakeFlash(cam); // opening a 觉醒技 (BACKLOG 114): the four-pointed star flashes behind the hero

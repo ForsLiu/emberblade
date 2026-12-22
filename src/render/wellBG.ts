@@ -102,6 +102,7 @@ function shape(s: WellShape, x: number, base: number, i: number): void {
   else if (s === 'arches') { fill(x - 24, base - 60, 6, 60); fill(x + 18, base - 60, 6, 60); g.strokeStyle = CYAN; g.lineWidth = 1; g.beginPath(); g.arc(x, base - 60, 21, Math.PI, 0); g.stroke(); for (let k = 0; k < 4; k++) px(x - 4, base - 56 + k * 5, 2, 3, STONE); } // 审判庭's arches and chains
   else if (s === 'crystal') { for (let k = 0; k < 3; k++) fill(x - 20 + k * 14, base - 20 - k * 12, 26, 4); } // 星阶's steps
   else if (s === 'frames') { fill(x - 16, base - 58, 2, 58); fill(x + 14, base - 58, 2, 58); fill(x - 16, base - 58, 32, 2); for (let k = 0; k < 4; k++) px(x, base - 56 + k * 4, 2, 3, STONE); } // 观星台's ritual frames
+  else if (s === 'ripples') { g.strokeStyle = CYAN; g.lineWidth = 1; for (let k = 0; k < 4; k++) { const r = 34 - k * 7; ell(x, base - 12, r, r * 1.5, k % 2 ? INDIGO : INK); g.beginPath(); g.ellipse(x, base - 12, r, r * 1.5, 0, Math.PI, 0); g.stroke(); } } // 天洞's ripples, one arc inside another
   g.globalAlpha = 1;
 }
 

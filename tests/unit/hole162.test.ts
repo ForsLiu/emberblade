@@ -72,7 +72,7 @@ describe('天洞 while it is still being built (`soon`)', () => {
     save.lv = 40; save.beat = false; expect(unmetNeed(HOLE)).toBe('beat'); expect(unlocked(HOLE)).toBe(false); expect(lockNote(HOLE)).toBe(TXT.ui.locked);
   });
 
-  it('fought through: hole.in once in the first room, the stand-in boss a 星影 with no lines, `cleared` stays 10 and no first-clear EXP', () => {
+  it('fought through: hole.in once in the first room, 你的影子 itself (no 星影) with its three lines, `cleared` stays 10 and no first-clear EXP', () => {
     Object.assign(save, beat({ bag: W.D.equipment.map((_, id) => ({ id, lv: 0, fails: 0 })) }));
     resetRun(); game.dungeon = HOLE; nextWave();
     expect(game.talk.map((b) => b.key)).toEqual(['hole.in']); expect(save.flags.seen).toContain('hole.in');
@@ -84,7 +84,7 @@ describe('天洞 while it is still being built (`soon`)', () => {
     }
     expect(game.mode).toBe('result');
     expect(['inkshade', 'bat', 'wraith', 'boss'].every((k) => kinds.has(k))).toBe(true);
-    expect([shade, [...said], save.cleared, game.first]).toEqual([true, ['hole.in'], 10, false]);
+    expect([shade, [...said], save.cleared, game.first]).toEqual([false, ['hole.in', 'hole.no', 'hole.reply', 'hole.half'], 10, false]);
     expect(save.lv === exp0[0] ? save.exp - exp0[1] : Infinity).toBeLessThan(DEFAULT_DATA.dungeons[HOLE].firstExp);
     for (const id of game.loot) expect([40, 45]).toContain(W.D.equipment[id].lv);
     // again: the line is not said twice; nor ever once 终幕 is over

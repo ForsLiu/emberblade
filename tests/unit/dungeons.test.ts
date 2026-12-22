@@ -31,8 +31,8 @@ const D = DEFAULT_DATA.dungeons;
 
 describe('the dungeons (SPEC M1 内容, M2 发条矿场 since BACKLOG 33, 黄铜大厅 since BACKLOG 34)', () => {
   it('are 黑泥洼, 旧矿坑, 灰烬林, 发条矿场, 黄铜大厅 with bosses 老霍克, “火桶”巴克, 铁笼匠哈罗德, 大工头, “黄铜亲王”鲍尔, then 王道关 with 雷纳德 (BACKLOG 107), 星塔 with 赛勒斯 (BACKLOG 109) and 审判庭地牢 with 维克多 (BACKLOG 111)', () => {
-    expect(D.map((d) => d.name)).toEqual(['黑泥洼', '旧矿坑', '灰烬林', '发条矿场', '黄铜大厅', '王道关', '星塔', '审判庭地牢', '星阶', '观星台', '天洞']); // 天洞 with 赛琳娜's 星影 for now (BACKLOG 162), 星阶 with 赛琳娜 (BACKLOG 118), 观星台 with 奥古斯丁 (BACKLOG 119)
-    expect(D.map((d) => DEFAULT_DATA.bosses[d.boss].name)).toEqual(['老霍克', '“火桶”巴克', '铁笼匠哈罗德', '大工头', '“黄铜亲王”鲍尔', '雷纳德', '赛勒斯', '维克多', '赛琳娜', '奥古斯丁', '赛琳娜']);
+    expect(D.map((d) => d.name)).toEqual(['黑泥洼', '旧矿坑', '灰烬林', '发条矿场', '黄铜大厅', '王道关', '星塔', '审判庭地牢', '星阶', '观星台', '天洞']); // 天洞 with 你的影子 (BACKLOG 164), 星阶 with 赛琳娜 (BACKLOG 118), 观星台 with 奥古斯丁 (BACKLOG 119)
+    expect(D.map((d) => DEFAULT_DATA.bosses[d.boss].name)).toEqual(['老霍克', '“火桶”巴克', '铁笼匠哈罗德', '大工头', '“黄铜亲王”鲍尔', '雷纳德', '赛勒斯', '维克多', '赛琳娜', '奥古斯丁', '你的影子']);
     D.forEach((_, i) => { run(i); expect(monName('boss')).toBe(DEFAULT_DATA.bosses[D[i].boss].name); expect(makeMon('boss', 100, 100).bid).toBe(D[i].boss); });
     expect(monName('slime')).toBe('夜泥怪');
   });
@@ -138,7 +138,7 @@ describe('drop tables (BACKLOG 65; the distributions are in tests/unit/drops.tes
     expect(m).toContain('dungeons[0].lv 不能小于 1');
     expect(m).toContain('bosses.harold.colors.body');
     const nb = clone(DEFAULT_DATA); nb.dungeons[2].boss = 'nobody';
-    expect(dataIssues(nb)).toEqual(['dungeons[2].boss 里的首领 "nobody" 不存在（看 bosses 里的编号：hawk、buck、harold、foreman、baul、reynard、cyrus、victor、selene、augustine）']);
+    expect(dataIssues(nb)).toEqual(['dungeons[2].boss 里的首领 "nobody" 不存在（看 bosses 里的编号：hawk、buck、harold、foreman、baul、reynard、cyrus、victor、selene、augustine、shadow）']);
   });
 });
 

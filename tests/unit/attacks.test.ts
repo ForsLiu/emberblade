@@ -32,6 +32,8 @@ const MIN = pillarsMinimums();
 const attacks = (D: GameData = DEFAULT_DATA): [string, AttackData][] => [
   ...Object.entries(D.monsters).flatMap(([kind, m]) => Object.entries(m.attacks).map(([name, a]) => [`${kind}.${name}`, a] as [string, AttackData])),
   ...Object.entries(D.bosses).flatMap(([id, b]) => Object.entries(b.attacks).map(([name, a]) => [`${id}.${name}`, a] as [string, AttackData])),
+  // how 你的影子 does the hero's skills (BACKLOG 164)
+  ...Object.entries(D.bosses).flatMap(([id, b]) => Object.entries(b.copies ?? {}).map(([name, a]) => [`${id}+${name}`, a] as [string, AttackData])),
   // the 修炼场 posts' arm sweeps (BACKLOG 41)
   ...(['mob', 'elite', 'boss'] as const).map((k) => [`dojo.${k}`, D.dojo.hitBack[k]] as [string, AttackData]),
 ];
@@ -70,20 +72,24 @@ describe('attack data (BACKLOG 19)', () => {
       'victor.cleave:sweep', 'victor.chain:line', 'victor.execute:screen', 'victor.dive:line', 'victor.burst:screen',
       'selene.thrust:melee', 'selene.wing:sweep', 'selene.charge:line', 'selene.breath:line', 'selene.dive:area',
       'augustine.strike:melee', 'augustine.rays:area', 'augustine.pluck:screen', 'augustine.dawn:screen',
+      'shadow.sweep:sweep', 'shadow.whip:sweep', 'shadow.tide:screen', // M6 (BACKLOG 164); then its copies of the 19 skills in SPEC's table
+      'shadow+rise:sweep', 'shadow+meteor:area', 'shadow+spin:sweep', 'shadow+arc:projectile', 'shadow+cleave:sweep', 'shadow+drain:line', 'shadow+frenzy:screen',
+      'shadow+bloodRush:line', 'shadow+guillotine:area', 'shadow+iceCircle:area', 'shadow+fireCircle:area', 'shadow+plagueCircle:area', 'shadow+requiem:area',
+      'shadow+deathKnight:line', 'shadow+draw:line', 'shadow+slash:line', 'shadow+rift:line', 'shadow+flurry:sweep', 'shadow+wheel:sweep',
       'dojo.mob:melee', 'dojo.elite:melee', 'dojo.boss:sweep',
     ]);
   });
 
   it('every boss move has an executor (logic/boss.ts EXEC) and each dungeon names a boss in data/bosses.json', () => {
     for (const [id, name, a] of bossMoves()) expect(EXEC[a.do], `${id}.${name}: do ${a.do}`).toBeDefined();
-    expect(DEFAULT_DATA.dungeons.map((d) => d.boss)).toEqual(['hawk', 'buck', 'harold', 'foreman', 'baul', 'reynard', 'cyrus', 'victor', 'selene', 'augustine', 'selene']); // 天洞's 星影 stand-in until 你的影子 (BACKLOG 162, 164)
+    expect(DEFAULT_DATA.dungeons.map((d) => d.boss)).toEqual(['hawk', 'buck', 'harold', 'foreman', 'baul', 'reynard', 'cyrus', 'victor', 'selene', 'augustine', 'shadow']); // 天洞's 你的影子 (BACKLOG 164)
   });
 
   it('slowed (BACKLOG 45; the most layers short of freezing, BACKLOG 86) wind-ups only get longer and stay above the PILLARS minimum, on small monsters, elites and bosses', () => {
     const S = DEFAULT_DATA.status.slow, layers = S.freezeAt - 1;
     expect(layers).toBe(4);
     for (const [n, a] of hurting()) {
-      const tier = n.startsWith('dojo.') ? n.slice(5) : Object.hasOwn(DEFAULT_DATA.bosses, n.split('.')[0]) ? 'boss' : DEFAULT_DATA.monsters[n.split('.')[0] as 'golem'].elite ? 'elite' : 'mob';
+      const tier = n.startsWith('dojo.') ? n.slice(5) : Object.hasOwn(DEFAULT_DATA.bosses, n.split(/[.+]/)[0]) ? 'boss' : DEFAULT_DATA.monsters[n.split('.')[0] as 'golem'].elite ? 'elite' : 'mob';
       const k = Math.max(S.minClock, 1 - layers * S.amt * (tier === 'mob' ? 1 : (tier === 'boss' ? S.boss : S.elite) ?? 1));
       expect(k, n).toBeGreaterThan(0); expect(k, n).toBeLessThanOrEqual(1);
       for (const wind of [a.wind, a.rageWind ?? a.wind]) {
@@ -205,7 +211,7 @@ describe('wind-ups on every difficulty (BACKLOG 127, SPEC M5 2.: 前摇一律不
       }
       // what the slowed check above reads is the data, and no difficulty changes it
       for (const [n, a] of hurting()) for (const wind of [a.wind, a.rageWind ?? a.wind]) {
-        const tier = n.startsWith('dojo.') ? n.slice(5) : Object.hasOwn(DEFAULT_DATA.bosses, n.split('.')[0]) ? 'boss' : DEFAULT_DATA.monsters[n.split('.')[0] as 'golem'].elite ? 'elite' : 'mob';
+        const tier = n.startsWith('dojo.') ? n.slice(5) : Object.hasOwn(DEFAULT_DATA.bosses, n.split(/[.+]/)[0]) ? 'boss' : DEFAULT_DATA.monsters[n.split('.')[0] as 'golem'].elite ? 'elite' : 'mob';
         const k = Math.max(S.minClock, 1 - layers * S.amt * (tier === 'mob' ? 1 : (tier === 'boss' ? S.boss : S.elite) ?? 1));
         const need = a.kind === 'projectile' ? MIN.projectile : MIN[a.kind] - (a.delay ?? 0);
         expect(wind / k, `${pass} ${n}`).toBeGreaterThanOrEqual(need);
@@ -416,7 +422,7 @@ function card(art: string, name: string): string {
 function cardProblems(B: BossData, art: string): string[] {
   const c = card(art, B.name), line = /\n- 招式：(.*)/.exec(c)?.[1] ?? '', said = [...line.matchAll(/（([^）]*)）/g)].map((m) => m[1]), out: string[] = [];
   if (!c) return [`no card for ${B.name}`];
-  for (const [k, a] of Object.entries(B.attacks)) {
+  for (const [k, a] of [...Object.entries(B.attacks), ...Object.entries(B.copies ?? {})]) {
     if (!said.some((p) => p.includes(a.part))) out.push(`${k}: part ${a.part} is not on the card`);
     const len = B.parts[a.part];
     if (a.do === 'box' && a.box) {
@@ -476,9 +482,9 @@ describe('the M4 and M6 monsters\' moves match their art row (SPEC M4 验收 新
 
 describe('boss card rules (SPEC M2 验收·首领数据, BACKLOG 39)', () => {
   // 老霍克, 巴克 and 哈罗德 at least four moves, 大工头 and 鲍尔 at least three; each with one rage move and at least one sig
-  const MIN_MOVES: Record<string, number> = { hawk: 4, buck: 4, harold: 4, foreman: 3, baul: 3, reynard: 4, cyrus: 4, victor: 5, selene: 5, augustine: 4 };
+  const MIN_MOVES: Record<string, number> = { hawk: 4, buck: 4, harold: 4, foreman: 3, baul: 3, reynard: 4, cyrus: 4, victor: 5, selene: 5, augustine: 4, shadow: 3 };
   /** Rage-only moves: one each, 维克多 two (夜罚者's 夜翼俯冲 and 罪匣开, SPEC M4 7.). */
-  const RAGE_MOVES: Record<string, number> = { victor: 2 };
+  const RAGE_MOVES: Record<string, number> = { victor: 2, shadow: 0 }; // 你的影子 has none of its own: in rage it does every copied move twice (`echo`, SPEC M6 6.)
 
   it('every boss: card, at least one signature move, enough moves, exactly one rage move (维克多 two)', () => {
     expect(Object.keys(DEFAULT_DATA.bosses).sort()).toEqual(Object.keys(MIN_MOVES).sort());

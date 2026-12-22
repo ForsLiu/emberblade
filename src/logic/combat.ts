@@ -12,7 +12,7 @@ import { heroStats } from './heroStats';
 import { directDmg, dodges, heroTerms, monTerms } from './damage';
 import { moveTag, recordDodge, recordBossHit, recordBossInterrupt, recordBreak, recordDeath, recordDmg, recordInterrupt } from './stats';
 import type { Box, HitSpec } from './data';
-import { dungeon, bossId, bossOf } from './rooms';
+import { bossId, bossOf } from './rooms';
 import { killed, mobLv, monCurve, monDef, monHit } from './level';
 import type { Actor, Attacker, Facing, Hero, Mon } from './types';
 import { isElite, statusOf } from './status';
@@ -59,7 +59,7 @@ export function makeMon(type: MonKind, x: number, y: number, bid = bossId()): Mo
   const lv0 = B ? B.lv : mob ? mobLv() : 0, M0 = B ?? (mob ? monCurve(mob, lv0) : { hp: 1, atk: 0 });
   const M = wb ?? (wl && mob ? wellMob(mob, monCurve, wl) : diffMon(lv0, M0.hp, M0.atk)), lv = M.lv, def = B?.def ?? (lv ? monDef(lv) : 0);
   const hp = M.hp, inv = mob?.spawnInv ?? 0, body = B ? B.body : dm ? [dm.w, dm.h] : mob ? mob.body : [0, 0];
-  return { kind: type, team: 1, x, y, z: 0, vx: 0, vy: 0, vz: 0, face: hero && x > hero.x ? -1 : 1, hp, maxHp: hp, atk: M.atk, lv, pdef: def, mdef: def, hit: lv ? monHit(lv) : 0, state: still ? 'idle' : 'spawn', st: 0, stun: 0, flash: 0, inv, cd: rnd(0.8, 1.6), w: body[0], h: body[1], km: P.km, lm: P.lm, juggle: 0, anim: rnd(0, 9), phase: 1, kb: 0, brkCd: 0, hitDone: false, jumped: false, cdir: 1, cx: 0, rec: 0, atkCd: 0, bid: B ? bid : '', mv: '', mk: [], fx: {}, shade: !!B?.card && (game.dungeon < save.cleared || !!dungeon().soon), end: '' };
+  return { kind: type, team: 1, x, y, z: 0, vx: 0, vy: 0, vz: 0, face: hero && x > hero.x ? -1 : 1, hp, maxHp: hp, atk: M.atk, lv, pdef: def, mdef: def, hit: lv ? monHit(lv) : 0, state: still ? 'idle' : 'spawn', st: 0, stun: 0, flash: 0, inv, cd: rnd(0.8, 1.6), w: body[0], h: body[1], km: P.km, lm: P.lm, juggle: 0, anim: rnd(0, 9), phase: 1, kb: 0, brkCd: 0, hitDone: false, jumped: false, cdir: 1, cx: 0, rec: 0, atkCd: 0, bid: B ? bid : '', mv: '', mk: [], fx: {}, shade: !!B?.card && (B.end === 'choice' ? !!game.well : game.dungeon < save.cleared), end: '' };
 }
 
 /** Switches a monster to state `s` and resets its per-state flags. */

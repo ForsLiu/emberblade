@@ -189,8 +189,8 @@ describe('interrupts count (BACKLOG 55)', () => {
   });
 });
 
-describe('the five chapter 2 bosses (SPEC M4 验收“修炼场”, BACKLOG 121)', () => {
-  const NEW = ['reynard', 'cyrus', 'victor', 'selene', 'augustine'];
+describe('the five chapter 2 bosses (SPEC M4 验收“修炼场”, BACKLOG 121) and 你的影子 (164)', () => {
+  const NEW = ['reynard', 'cyrus', 'victor', 'selene', 'augustine', 'shadow'];
   for (const k of NEW) {
     it(`${k}: puts down and acts; no 伸手 or 问话 (no pause, no line, no flag) down to its last HP`, () => {
       expect(W.D.bosses[k], k).toBeTruthy();
