@@ -136,7 +136,9 @@ const PropsData = z.object({ hits: num.int().min(1), light: num.min(0), walk: nu
   staff: z.object({ len: num.positive(), depth: num.positive(), hold: num.min(0) }).strict(),
   /** Seconds the camera looks over at someone bound on the scaffold on entering its room (BACKLOG 111 试玩). */
   scaffoldLook: num.min(0),
-  table: z.tuple([num, num]), host: num, wakeCd: num.min(0), behind: z.tuple([num, num]), sayNear: num.min(0), plan: z.tuple([num, num]), planNear: num.min(0) });
+  table: z.tuple([num, num]), host: num, wakeCd: num.min(0), behind: z.tuple([num, num]), sayNear: num.min(0), plan: z.tuple([num, num]), planNear: num.min(0),
+  /** 影子孩子 (BACKLOG 163, logic/shadeKid.ts): its corner [x, y] and body [w, h]; it copies `delay` s late and learns a skill cast within `near` px `act` s into copying it, `need` in all; it stays `life` s, at least `refill` s more after each; it rises, runs and sinks in `rise`, `run` and `sink` s. */
+  shade: z.object({ at: z.tuple([num, num]), body: z.tuple([num, num]), near: num.positive(), need: num.int().min(1), life: num.positive(), refill: num.min(0), delay: num.min(0), act: num.min(0), rise: num.positive(), run: num.positive(), sink: num.positive() }).strict() });
 const Dungeon = z.object({
   name: z.string(),
   /** Each room's waves; a room may have none (审判庭地牢's 礼拜堂, BACKLOG 111: its door is open on entering), the last (boss) room may not. */
@@ -156,7 +158,9 @@ const Dungeon = z.object({
   soon: z.literal(true).optional(),
   /** A story.json line the hero says once on walking into the first room (天洞's hole.in), until 终幕 is over. */
   line: z.string().optional(),
-});
+  /** BACKLOG 163: the room (index) the 影子孩子 comes out in once cleared, in the corner far from the door (the door is always on the right). */
+  shade: z.object({ room: z.number().int().min(0), side: z.literal('left') }).strict().optional(),
+}).refine((d) => !d.shade || (d.shade.room < d.rooms.length - 1 && d.rooms[d.shade.room].length > 0), { path: ['shade'], message: '要放在首领房以前、有波次的一间' });
 
 /**
  * data/growth.json (BACKLOG 61, SPEC M3.5 1., docs/GROWTH.md): the level cap; EXP to go from level L to L+1 is

@@ -31,6 +31,8 @@ import { heroLocked, trialScale, updateAbsorb } from './absorb';
 import { trialPost } from './learn';
 import { sayOnce, speakerOf, updateBubbles } from './bubbles';
 import { spawnProps } from './props';
+import { kidLeft, spawnKid } from './shadeKid';
+import { leaveTown } from './town';
 import { lookAt, startScaffoldLook } from './victor';
 import { afterScene } from './bossEnd';
 import { markBeat, staffDone } from './staff';
@@ -105,6 +107,7 @@ function roomClear(): void {
   game.cleared = true; game.doorOpen = !wellEnd; banner(TXT.bannerClear); sfx('clear');
   if (wellEnd) { floorCleared(game.well!); offerBoons(game.well!, (x, y) => makeMon('prop', x, y)); placeChest(game.well!, (x, y) => makeMon('prop', x, y)); } // 探底 every 5th floor: the 旧矿灯 (BACKLOG 156) // 巡井 floors 1–4: three 残光 (BACKLOG 152)
   trialPost((x, y) => makeMon('dummy', x, y)); // a skill learned and not cast yet: a training post by the door (BACKLOG 85)
+  spawnKid((x, y) => makeMon('prop', x, y)); // the 影子孩子 of this dungeon's room (BACKLOG 163)
   if (lastRoom()) writeSave();
 }
 /** Loot still on the floor when the hero leaves a room is picked up, so nothing is lost at the door. */
@@ -114,7 +117,7 @@ function collectLeftovers(): void { for (const it of W.items) if (!it.got) picku
  * the left edge; the first wave comes after the usual short pause.
  */
 export function enterRoom(n: number): void {
-  collectLeftovers();
+  collectLeftovers(); kidLeft();
   W.ents = []; W.projs = []; W.parts = []; resetRune(); resetDropShow(); resetEpics(); resetThunderFlaw(); resetBoonFx(); resetBoonMoves(true); resetBoonBranch(true);
   game.room = clamp(Math.floor(n), 0, rooms().length - 1);
   if (game.well) game.dungeon = wellRoom().dg; // 百星井: the dungeon this room was taken from (its look, its boss)
@@ -159,7 +162,7 @@ export function rating(): string {
  * the trip counters since leaving 落星镇 (falls, things forgotten, people lit, …) carry on (BACKLOG 36).
  */
 export function resetRun(keepTrip = false): void {
-  endDojo(); stopRun(); endTrain(); endLake(); resetAwake(); // any new run leaves the 修炼场 and puts the save back (BACKLOG 41)
+  leaveTown(); endDojo(); stopRun(); endTrain(); endLake(); resetAwake(); // any new run leaves the 修炼场 and puts the save back (BACKLOG 41)
   W.ents = []; W.projs = []; W.parts = []; W.items = []; W.nums = [];
   resetStats(seedRun(), keepTrip);
   W.hero = makeHero(); resetBlood(); resetRune(); resetSaint(); resetBoonFx(); resetBoonMoves(); resetBoonBranch(); // each dungeon starts with 巨剑 (BACKLOG 92); a new hero's moves count from 0 (残光's one light per 重劈)

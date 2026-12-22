@@ -20,6 +20,7 @@
     "firstExp": 1830,
     "drops": { "tiers": [5, 10] },
     "props": [{ "room": 1, "kind": "statue", "who": "bruno", "x": 620, "line": "d2.bruno" }],
+    "shade": { "room": 0, "side": "left" },
     "rooms": [
       [[["bandit", 2], ["imp", 1]], [["bandit", 2], ["skeleton", 1]], [["gunner", 1], ["bandit", 2]]],
       [[["bandit", 2], ["gunner", 1]], [["skeleton", 2], ["imp", 2]], [["bandit", 3], ["gunner", 1]]],
@@ -35,6 +36,7 @@
     "drops": { "tiers": [10] },
     "props": [{ "room": 1, "kind": "statue", "who": "tilly", "x": 700, "line": "d3.tilly" }, { "room": 2, "kind": "lock", "x": 900, "flag": "cage_broken" }],
     "cage": 850,
+    "shade": { "room": 0, "side": "left" },
     "rooms": [
       [[["wolf", 3]], [["skeleton", 2], ["imp", 1]], [["wolf", 2], ["slime", 2]]],
       [[["wolf", 3], ["skeleton", 1]], [["imp", 2], ["slime", 2]], [["wolf", 3], ["imp", 1]]],
@@ -49,6 +51,7 @@
     "firstExp": 4320,
     "drops": { "tiers": [15] },
     "props": [{ "room": 2, "kind": "captive", "who": "finn", "x": 120, "line": "d4.finn" }, { "room": 2, "kind": "captive", "who": "lyra", "x": 170, "line": "d4.lyra" }],
+    "shade": { "room": 1, "side": "left" },
     "rooms": [
       [[["clock", 2], ["imp", 1]], [["clock", 3]], [["clock", 2], ["skeleton", 2]]],
       [[["clock", 2], ["imp", 2]], [["golem", 1], ["clock", 1]], [["clock", 3], ["imp", 1]]],
@@ -65,6 +68,7 @@
     "props": [
       { "room": 2, "kind": "seat", "x": 560, "flag": "sat_down" }
     ],
+    "shade": { "room": 1, "side": "left" },
     "rooms": [
       [[["clock", 2], ["gunner", 2]], [["bandit", 3], ["gunner", 1]], [["golem", 1], ["clock", 2]]],
       [[["clock", 3], ["gunner", 1]], [["golem", 1], ["bandit", 2]], [["clock", 2], ["gunner", 2]]],
@@ -79,6 +83,7 @@
     "firstExp": 18500,
     "drops": { "tiers": [20, 25] },
     "need": { "ch1End": true, "branch": true },
+    "shade": { "room": 0, "side": "left" },
     "rooms": [
       [[["guard", 2], ["bat", 3]], [["guard", 2], ["gargoyle", 1]], [["wolf", 3], ["bat", 2]]],
       [[["gargoyle", 2], ["guard", 1]], [["guard", 3], ["bat", 3]], [["golem", 1], ["guard", 2]]],
@@ -93,6 +98,7 @@
     "firstExp": 4000,
     "drops": { "tiers": [25, 30] },
     "props": [{ "room": 1, "kind": "statue", "who": "amy", "x": 640, "line": "d7.amy" }],
+    "shade": { "room": 0, "side": "left" },
     "rooms": [
       [[["construct", 2], ["echo", 2]], [["construct", 3]], [["echo", 4], ["construct", 1]]],
       [[["construct", 2], ["echo", 2]], [["golem", 1], ["construct", 1]], [["echo", 3], ["construct", 1]]],
@@ -110,6 +116,7 @@
       { "room": 2, "kind": "statue", "who": "king", "x": 600, "throne": true, "lines": ["d8.king", "d8.sorry"] },
       { "room": 3, "kind": "captive", "who": "mag", "x": 820, "scaffold": true, "line": "d8.mag" }
     ],
+    "shade": { "room": 1, "side": "left" },
     "rooms": [
       [[["inquisitor", 2], ["skeleton", 2]], [["inquisitor", 2], ["gargoyle", 1]], [["wraith", 1], ["skeleton", 2]]],
       [[["inquisitor", 3], ["bat", 3]], [["wraith", 1], ["inquisitor", 1]], [["skeleton", 3], ["gargoyle", 2]]],
@@ -125,6 +132,7 @@
     "firstExp": 1500,
     "drops": { "tiers": [35, 40] },
     "need": { "awakened": true },
+    "shade": { "room": 1, "side": "left" },
     "rooms": [
       [[["beetle", 2]], [["gargoyle", 1], ["beetle", 1]], [["beetle", 2]]],
       [[["beetle", 2]], [["gargoyle", 2]], [["beetle", 2]]],
@@ -134,6 +142,7 @@
   {
     "name": "观星台", "chapter": 2, "boss": "augustine", "lv": 38, "firstExp": 0,
     "drops": { "tiers": [40] },
+    "shade": { "room": 0, "side": "left" },
     "rooms": [
       [[["guard", 1], ["inquisitor", 1]], [["wraith", 1]], [["echo", 1], ["beetle", 1], ["bat", 1]]],
       [[["construct", 1], ["guard", 1]], [["golem", 1]], [["echo", 1], ["bat", 1]]],

@@ -102,6 +102,7 @@
     "fullrun5.spec.ts",
     "fullrun55.spec.ts",
     "guard.spec.ts",
+    "kid163.spec.ts",
     "lake.spec.ts",
     "learn.spec.ts",
     "level.spec.ts",
