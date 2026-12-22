@@ -75,7 +75,7 @@
     }
   },
   "construct": {
-    "name": "星塔傀儡", "hp": 450, "atk": 17, "speed": 36, "gold": [14, 24], "spawnInv": 0.6, "getupInv": 0.4, "gap": 140, "walkFrom": 160, "body": [20, 40], "km": 0.8, "lm": 0.9,
+    "name": "星塔傀儡", "hp": 450, "atk": 15, "speed": 36, "gold": [14, 24], "spawnInv": 0.6, "getupInv": 0.4, "gap": 140, "walkFrom": 160, "body": [20, 40], "km": 0.8, "lm": 0.9,
     "parts": { "额头的水晶": 6, "黄铜拳": 40 },
     "attacks": {
       "orb": { "part": "额头的水晶", "kind": "projectile", "mag": true, "wind": 0.6, "recover": 0.7, "minReach": 60, "reach": 320, "speed": 160, "radius": 8, "top": 30, "cd": [2.2, 3.2], "hit": { "mult": 0.9, "knock": 100, "stun": 0.4 } },
@@ -83,7 +83,7 @@
     }
   },
   "echo": {
-    "name": "时之残影", "hp": 290, "atk": 18, "speed": 52, "gold": [10, 18], "spawnInv": 0.6, "getupInv": 0.4, "gap": 40, "body": [16, 38], "km": 1.2, "lm": 1.1,
+    "name": "时之残影", "hp": 290, "atk": 16, "speed": 52, "gold": [10, 18], "spawnInv": 0.6, "getupInv": 0.4, "gap": 40, "body": [16, 38], "km": 1.2, "lm": 1.1,
     "parts": { "短杖": 44 },
     "attacks": {
       "rewind": { "part": "短杖", "kind": "melee", "wind": 0.5, "hitAt": 0.04, "active": 0.12, "again": 0.5, "recover": 0.7, "reach": 44, "depth": 12, "box": [0, 44, 12, 8, 34], "cd": [1.8, 2.6], "hit": { "mult": 0.8, "knock": 60, "stun": 0.35 } }

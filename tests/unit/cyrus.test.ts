@@ -66,12 +66,12 @@ beforeEach(() => fresh());
 afterEach(() => { fixSeed(null); setBot(false); bot.story = true; });
 
 describe('the data (SPEC M4 敌人总表, 数据改动)', () => {
-  it('星塔 after 王道关, 赛勒斯 Lv29 10200 / 140 (BACKLOG 120, 170), four moves from the hand, the clock and the hourglass engine', () => {
+  it('星塔 after 王道关, 赛勒斯 Lv29 10400 / 140 (BACKLOG 120, 170), four moves from the hand, the clock and the hourglass engine', () => {
     const d = W.D.dungeons[TOWER], B = C();
     expect([d.name, d.chapter, d.boss, d.lv, d.firstExp, d.drops?.tiers, d.need]).toEqual(['星塔', 2, 'cyrus', 25, 4000, [25, 30], undefined]);
     expect(d.props).toEqual([{ room: 1, kind: 'statue', who: 'amy', x: 640, line: 'd7.amy' }]);
     expect(d.rooms.map((r) => r.length)).toEqual([3, 3, 1]);
-    expect([B.lv, B.hp, B.atk, B.card, B.end, B.sit, B.body, B.weak, B.parts]).toEqual([29, 10200, 140, true, 'yield', true, [20, 62], [-30, 44], { 手: 30, 沙漏引擎: 40, 天文钟: 0 }]);
+    expect([B.lv, B.hp, B.atk, B.card, B.end, B.sit, B.body, B.weak, B.parts]).toEqual([29, 10400, 140, true, 'yield', true, [20, 62], [-30, 44], { 手: 30, 沙漏引擎: 40, 天文钟: 0 }]);
     expect(Object.entries(B.attacks).map(([k, a]) => [k, a.kind, a.do, a.part, a.wind, a.rageWind, !!a.rage, !!a.sig])).toEqual([
       ['orb', 'projectile', 'orb', '手', 0.6, 0.5, false, false], ['hands', 'area', 'marks', '天文钟', 0.6, 0.5, false, false],
       ['rewind', 'self', 'rewind', '沙漏引擎', 1.2, 1.2, false, true], ['ring', 'screen', 'ring', '沙漏引擎', 1.3, 1.3, true, false]]);
