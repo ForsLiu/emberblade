@@ -61,6 +61,7 @@
     "boons154.spec.ts",
     "chapter2.spec.ts",
     "debug.spec.ts",
+    "ending166b.spec.ts",
     "frenzy.spec.ts",
     "gear105.spec.ts",
     "hawk.spec.ts",
@@ -119,7 +120,6 @@
     "talk168.spec.ts",
     "swapBuffer.spec.ts",
     "view143.spec.ts",
-    "tide166.spec.ts",
-    "ending166b.spec.ts"
+    "tide166.spec.ts"
   ]
 }
