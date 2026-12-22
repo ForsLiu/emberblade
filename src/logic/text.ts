@@ -150,10 +150,12 @@ export const TextSchema = z.object({
     hudBest: s, start: s, chest: s,
     boons: s, boonTake: s, boonTitle: s, boonFx: z.record(z.string(), z.array(s).min(1).max(2)),
     /**
-     * BACKLOG 155 (docs/STORY.md 井里的 HUD 和提示, 结算（百星井）, 陨落和被夜雾吞没): 捞星's HUD line, the result's two lines,
+     * BACKLOG 155 (docs/STORY.md 井里的 HUD 和提示, 结算（百星井）, 陨落和被夜雾吞没): 捞星's HUD words (161b: the 夜雾 and the bag apart), the result's two lines,
      * the 陨落 / 夜雾 panels' line and the 夜雾 one's title, the pause menu's 回落星镇 question and its two buttons.
      */
-    digHud: s, digOut: s, digLost: s, bagLeft: s, fogTitle: s, quitAsk: s, quitGo: s, quitStay: s }),
+    digFog: s, digBag: s, digOut: s, digLost: s, bagLeft: s, fogTitle: s, quitAsk: s, quitGo: s, quitStay: s,
+    /** BACKLOG 161b (docs/STORY.md M6 用的文案·百星井补的几句): 捞星's pickup lines (a piece, a material), 探底's line for a run that ended in a fall. */
+    bagGet: s, bagMat: s, abyssFell: s }),
   /** Credits as [role, name] rows. */
   creditsTitle: s, credits: z.array(z.tuple([s, s])).min(1),
 });

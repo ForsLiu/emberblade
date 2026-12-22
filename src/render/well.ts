@@ -10,7 +10,8 @@ import { lastRoom } from '../logic/rooms';
 import { downLine, lampFarLine, lampLine } from '../logic/well';
 import { g, px, ell } from './gfx';
 import { view } from './screen';
-import { T } from './hud';
+import { hudInfo, T, textWidth } from './hud';
+import { overCard, type Box } from '../logic/hudDodge';
 import { drawChestLine } from './chest';
 
 const IRON = '#2a2630', IRON_L = '#4a4452', LAMP = '#e8902a', LAMP_L = '#ffc46b', WOOD = '#6a4a2e', WOOD_D = '#3e2a1a', BRASS = '#b08d57', ROPE = '#8a6a44';
@@ -64,8 +65,10 @@ export function drawWellGear(cam: number): void {
 /** Screen layer: the lines over the lamp and the 井口, and the dark while the cage sinks. */
 /** Tests: the lamp's line drawn at the left edge in the last frame, '' for none (`__game.lampFar`). */
 export const lampFarInfo = { text: '' };
+/** Tests: the 井口's line in the last frame, logical px of the screen canvas (`__game.downLine`); null for none. */
+export const downInfo = { box: null as Box | null };
 export function drawWellLines(cam: number): void {
-  lampFarInfo.text = '';
+  lampFarInfo.text = ''; downInfo.box = null;
   const r = game.well; if (!r || !lastRoom() || game.mode !== 'play' || r.end || r.engulf > 0) return; // engulfed (捞星, BACKLOG 155): no lines over the show
   const G = W.D.well.gear, hero = W.hero, size = Math.max(7, 9 / view.css), y = view.top + ROOM.top - 58;
   if (r.lit && hero && Math.abs(hero.x - G.lampX) < G.near) T(lampLine(r), Math.round(G.lampX - cam) - view.x0, y, size, '#ffc46b', 'center', 700);
@@ -73,7 +76,11 @@ export function drawWellLines(cam: number): void {
   if (r.lit && r.sink <= 0 && G.lampX - cam - view.x0 < 0) { lampFarInfo.text = lampFarLine(r); T(lampFarInfo.text, 8, y, size, '#ffc46b', 'left', 700); }
   // the 井口 off to the right still has its line on screen, at the right edge (the way to go)
   drawChestLine(cam); // 探底's 旧矿灯: 敲三下。 (BACKLOG 156)
-  if (r.cage && r.sink <= 0) T(downLine(r), Math.min(Math.round(G.shaftX - cam) - view.x0 - 20, view.w - 8), y + 12, size, '#efe6d8', 'right', 700);
+  if (r.cage && r.sink <= 0) {
+    const t = downLine(r), x1 = Math.min(Math.round(G.shaftX - cam) - view.x0 - 20, view.w - 8), w = textWidth(t, size, 700), box = { x: x1 - w, y: y + 12 - size * 0.6, w, h: size * 1.2 };
+    box.y = overCard(box, hudInfo.card); downInfo.box = box; // up over 残光's card when it would be under it (BACKLOG 161b)
+    T(t, x1, box.y + size * 0.6, size, '#efe6d8', 'right', 700);
+  }
 }
 
 /** The dark of the cage sinking, over the world (before the crop). */

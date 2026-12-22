@@ -8,11 +8,12 @@
 import { VW, VH, ROOM } from '../logic/consts';
 import { game, W } from '../logic/state';
 import { fill, TXT } from '../logic/text';
-import { bagSize, digging, engulfAt, fogRise } from '../logic/dig';
+import { bagShines, bagSize, digging, engulfAt, fogRise } from '../logic/dig';
+import { bestHud } from '../logic/well';
 import type { Hero } from '../logic/types';
 import { g, px, ell } from './gfx';
 import { drawHero } from './heroSprite';
-import { cx, S } from './screen';
+import { cx, S, view } from './screen';
 import { R, T } from './hud';
 
 const INK = '#0b0d18', CYAN = '#5fd0e0', IVORY = '#efe6d8', LAMP = '#e8902a', LAMP_L = '#ffc46b', IRON = '#2a2630', IRON_L = '#4a4452', BRASS = '#b08d57', ROPE = '#8a6a44';
@@ -34,17 +35,33 @@ export function bagCanvas(): HTMLCanvasElement {
   return cv;
 }
 
-/** HUD (logical units, under the 第 {room}/{rooms} 间 line at `y`): 夜雾 {秒}、 in cold cyan, the bag, 袋子 {件数}. */
-export function drawDigHud(x: number, y: number): void {
-  const r = game.well; if (!digging(r) || r.end) return;
-  const s = Math.ceil(r.fog - 1e-9), text = fill(TXT.well.digHud, { 秒: s, 件数: bagSize(r) }), i = text.indexOf('、');
-  const a = i >= 0 ? text.slice(0, i + 1) : text, b = i >= 0 ? text.slice(i + 1) : '';
+/** One run of words of the well's HUD line, as drawn (tests read them off hudInfo.wellLine). */
+export interface WellWord { text: string; x: number; size: number; col: string }
+/** The line's size (docs/ART.md 界面 M6: at least 8 CSS px high) and 最深's colour, a step brighter than 暗金 (BACKLOG 161b). */
+const lineSize = (): number => Math.max(6, 8 / view.css), DEEP = '#d8b878';
+/**
+ * HUD (logical units, under the 第 {room}/{rooms} 间 line at `y`), all one size (BACKLOG 161b): 捞星's 夜雾 {秒} in cold cyan,
+ * then the bag's picture (a little 星光金 round it with a 神器 or 史诗 in it) and 袋子 {件数}; 探底's 最深 {层数}.
+ */
+export function drawWellLine(x: number, y: number): WellWord[] {
+  const r = game.well, out: WellWord[] = []; if (!r || r.end) return out;
+  const word = (text: string, wx: number, size: number, col: string, wy = y): number => { T(text, wx, wy, size, col, 'left', 800); out.push({ text, x: wx, size, col }); return wx + cx.measureText(text).width / S; };
+  const deep = bestHud(r); if (deep) word(deep, x, lineSize(), DEEP);
+  if (!digging(r)) return out;
   const hop = r.fog <= 10 && r.fog > 0 && (r.fog % 1) > 0.82 ? -1 : 0; // the last 10 s: a small hop as each second turns
-  const size = r.fog <= 10 ? 8 : 5; // BACKLOG 158: and bigger, to be read in a fight
-  T(a, x, y + hop + (size > 5 ? 2 : 0), size, CYAN, 'left', 800);
-  let bx = x + cx.measureText(a).width / S + 1;
-  bag(R, bx, y - 4.5, 1); bx += 11;
-  T(b, bx, y, 5, IVORY, 'left', 700);
+  const last = r.fog <= 10, size = lineSize() + (last ? 3 : 0); // BACKLOG 158: and bigger, to be read in a fight
+  const bx = word(fill(TXT.well.digFog, { 秒: Math.ceil(r.fog - 1e-9) }), x, size, CYAN, y + hop + (last ? 1.5 : 0)) + 6;
+  if (bagShines(r)) shine(bx + 4.5, y);
+  bag(R, bx, y - 4.5, 1);
+  word(fill(TXT.well.digBag, { 件数: bagSize(r) }), bx + 12, lineSize(), IVORY);
+  return out;
+}
+/** A 神器 or 史诗 in the bag (BACKLOG 161b): a soft 星光金 glow behind its picture, centred at (x, y), and four small points of light round it. */
+function shine(x: number, y: number): void {
+  const k = 0.75 + 0.25 * Math.sin(game.atime * 4), gr = cx.createRadialGradient(x * S, y * S, S, x * S, y * S, 8 * S);
+  gr.addColorStop(0, `rgba(255,211,107,${0.6 * k})`); gr.addColorStop(1, 'rgba(255,211,107,0)');
+  cx.fillStyle = gr; cx.fillRect((x - 8) * S, (y - 8) * S, 16 * S, 16 * S);
+  cx.globalAlpha = k; for (const [dx, dy] of [[-6, -3], [5.5, -4.5], [-6, 3.5], [6, 2.5]]) R(x + dx, y + dy, 1, 1, '#ffd36b'); cx.globalAlpha = 1;
 }
 
 /** The rising fog's top edge on the buffer (VH: none). */

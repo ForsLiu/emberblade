@@ -1,9 +1,9 @@
 // HUD drawn at screen resolution on top of the scaled pixel buffer: bars, gold, wave, combo, skill slots, numbers, banners.
-import { bestHud, wellHud } from '../logic/well';
+import { wellHud } from '../logic/well';
 import { keptNow } from '../logic/saintGear';
 import { diffLabel } from '../logic/difficulty';
 import { cdOf } from '../logic/pace';
-import { critLabelDy, numLookOf, numRise } from './numLook';
+import { critLabelDy, numLookOf, numRise, yields } from './numLook';
 import { fill, fmt, TXT } from '../logic/text';
 import { DARK_GOLD, TIER_COL, VH, type MobKind } from '../logic/consts';
 import { game, W, save } from '../logic/state';
@@ -37,13 +37,15 @@ import { drawGearRow } from './gearHud';
 import { drawBoonRow, drawShatterCell } from './boons';
 import { boonMv } from '../logic/boonMoves';
 import { floorLine } from './wellBG';
-import { drawDigHud } from './digFx';
+import { drawWellLine, type WellWord } from './digFx';
 
 const FONT = '"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif';
 /** Outlined text at logical coordinates. */
 export function T(txt: string, x: number, y: number, size: number, col: string, align?: CanvasTextAlign, weight?: number, edge = 'rgba(8,5,12,.92)'): void {
   const fs = Math.max(9, Math.round(size * S)); cx.font = (weight || 700) + ' ' + fs + 'px ' + FONT; cx.textAlign = align || 'left'; cx.textBaseline = 'middle'; cx.lineJoin = 'round'; cx.lineWidth = Math.max(2, fs * 0.2); cx.strokeStyle = edge; cx.strokeText(txt, x * S, y * S); cx.fillStyle = col; cx.fillText(txt, x * S, y * S);
 }
+/** How wide T draws `txt` at `size`, logical px. */
+export function textWidth(txt: string, size: number, weight = 700): number { cx.font = weight + ' ' + Math.max(9, Math.round(size * S)) + 'px ' + FONT; return cx.measureText(txt).width / S; }
 /** Filled rectangle at logical coordinates. */
 export function R(x: number, y: number, w: number, h: number, c: string): void { cx.fillStyle = c; cx.fillRect(x * S, y * S, w * S, h * S); }
 function bar(x: number, y: number, w: number, h: number, k: number, c1: string, c2: string): void { R(x - 1, y - 1, w + 2, h + 2, '#0b0810'); R(x, y, w, h, '#2a2133'); const kk = clamp(k, 0, 1); R(x, y, w * kk, h, c1); R(x, y, w * kk, Math.max(1, h * 0.4), c2); }
@@ -96,8 +98,7 @@ export function drawHUD(): void {
   const roomT = (game.well ? wellHud(game.well) + ' ' : '') + fmt(TXT.hudRoom, { room: game.room + 1, rooms: rooms().length, time: fmtTime(game.stats.t) }) + (diffLabel() ? fill(TXT.hudDiff, { 难度: diffLabel() }) : '');
   if (!game.gate && !game.dojo && !game.train && !game.lake) { T(roomT, 7, 50, 5, '#cbbfd6', 'left', 700); rn = cx.measureText(roomT).width / S; hudInfo.roomLine = { x: view.left + 7 * view.css, y: view.topPx + 47 * view.css, w: rn * view.css, h: 6 * view.css }; } // and of the room line under it (BACKLOG 160)
   drawBoonRow(drawGearRow(gearRowX(wn, rn), 39) + 2, 39 - 1); // 残光's marks right of it (BACKLOG 152)
-  if (game.well) drawDigHud(7, 57); // 捞星: 夜雾 {秒}、袋子 {件数} (BACKLOG 155)
-  const deep = game.well && !game.well.end ? bestHud(game.well) : null; if (deep) T(deep, 7, 57, 5, DARK_GOLD, 'left', 700); // 探底: 最深 {层数} (BACKLOG 156)
+  hudInfo.wellLine = game.well ? drawWellLine(7, 58) : []; // 捞星: 夜雾 {秒} and the bag (BACKLOG 155); 探底: 最深 {层数} (156)
   let f = game.boss && !game.boss.remove ? game.boss : game.focus; if (f && (f.remove || f.end === 'lit' || f.end === 'leave')) f = null;
   hudInfo.bossBar = null;
   if (f) {
@@ -218,8 +219,8 @@ function gashMark(x: number, y: number, len: number): void {
   for (const [w, c] of [[3.2, 'rgba(8,5,12,.92)'], [1.6, '#fff6d8']] as const) { cx.lineWidth = w * S; cx.strokeStyle = c; cx.beginPath(); cx.moveTo(x0 * S, y0 * S); cx.lineTo(x1 * S, y1 * S); cx.stroke(); }
 }
 
-/** SPEC M5.5 1b: merged numbers and 升级 step back while a 史诗's slow-down runs (logic/dropShow.ts yieldAlpha); the rest as they are. */
-const yieldOf = (n: Num): number => ((n.n ?? 1) >= 2 || n.kind === 'lvup' ? yieldAlpha() : 1);
+/** SPEC M5.5 1b: the numbers that yield (render/numLook.ts) step back while a 史诗's slow-down runs (logic/dropShow.ts yieldAlpha); the rest as they are. */
+const yieldOf = (n: Num): number => (yields(n) ? yieldAlpha() : 1);
 
 /** The 3×3 starlight-gold diamond left of a 百分比掉血 number (docs/ART.md), centred on (x, y). */
 function diamond(x: number, y: number): void { R(x - 0.5, y - 1.5, 1, 3, STAR_GOLD); R(x - 1.5, y - 0.5, 3, 1, STAR_GOLD); }
@@ -250,6 +251,8 @@ export const hudInfo = {
   combo: null as Box | null,
   /** BACKLOG 160: the room line under the weapon's name, in CSS px (the gear row keeps clear of it). */
   roomLine: null as { x: number; y: number; w: number; h: number } | null,
+  /** BACKLOG 161b: the words of the line under the room line down 捞星 or 探底 (夜雾, 袋子, 最深): text, size and left edge in logical px, colour. */
+  wellLine: [] as WellWord[],
   /** BACKLOG 160: 残光's card in logical px of the screen canvas, null when none is up. */
   card: null as Box | null,
   /** The banner text's band (top and height in CSS px, full width), null when none was drawn. */

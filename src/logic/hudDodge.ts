@@ -46,6 +46,9 @@ export function dodgeUp(box: Box, card: Box | null, avoid: (Box | null)[], top: 
   return y >= top && !avoid.some((a) => a && overlaps({ ...box, y }, a)) ? y : null;
 }
 
+/** The y a line of words at `box` takes: just above 残光's `card` when it would run into it (BACKLOG 161b), else its own. */
+export const overCard = (box: Box, card: Box | null): number => (card && overlaps(box, card) ? card.y - box.h - 2 : box.y);
+
 /**
  * The y a bubble at `box` moves to so it covers none of `avoid` (the combo count, a banner): just below whichever it
  * meets, never past `bottom` (then it stays as low as it fits).

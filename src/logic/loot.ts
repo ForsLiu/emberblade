@@ -2,7 +2,7 @@
 import { runDiff } from './difficulty';
 import { random } from './rng';
 import { G, ROOM, TIER_COL, type MobKind } from './consts';
-import { fmt, tierName, TXT } from './text';
+import { fill, fmt, tierName, TXT } from './text';
 import { game, W, save, sfx, writeSave } from './state';
 import { rnd, irnd, clamp } from './util';
 import { addNum, msg } from './fx';
@@ -37,7 +37,7 @@ export function dropLoot(e: Mon): void {
     const r = game.well, forced = boss && wellPityDue(r), ids = wellLoot(r, who, forced);
     ids.forEach((id, i) => { const t = D.equipment[id].tier; if (t === EPIC) recordEpic(forced && i === 0); wellDrop(r, t); dropItem('eq', id, e); });
     if (boss) { recordBossLoot(ids.length); bossCounted(r); }
-    if (digging(r)) wellMats(bagMats(r, digMats(r.d, who))); // 捞星's materials, straight into the bag (BACKLOG 155)
+    if (digging(r)) { const m = digMats(r.d, who); wellMats(bagMats(r, m)); m.forEach((k, g) => { if (k) msg(fill(TXT.well.bagMat, { 材料名: TXT.mats[g], 数量: k }), TIER_COL[g]); }); } // 捞星's materials, straight into the bag (BACKLOG 155), each with its line (161b)
     return;
   }
   const n2 = rule.count ?? (random() < (rule.chance ?? 0) ? 1 : 0);
@@ -110,8 +110,8 @@ export function pickup(it: Item): void {
   else if (it.k === 'eq') {
     // Into the bag; wearing it is done in 落星镇
     const q = W.D.equipment[it.v]; if (!q) return;
-    // 捞星 (BACKLOG 155): into the run's bag, not the backpack (no 放进背包 line: the HUD's 袋子 count goes up)
-    if (digging(game.well)) { if (!game.well.end) { bagPiece(game.well, it.v); game.loot.push(it.v); recordLoot(it.v); sfx('equip'); } return; }
+    // 捞星 (BACKLOG 155): into the run's bag, not the backpack, with its own line (161b)
+    if (digging(game.well)) { if (!game.well.end) { bagPiece(game.well, it.v); game.loot.push(it.v); recordLoot(it.v); msg(fill(TXT.well.bagGet, { 品级: tierName(q.tier), 名字: q.name }), TIER_COL[q.tier]); sfx('equip'); } return; }
     save.bag.push({ id: it.v, lv: 0, fails: 0, new: true, lock: false }); game.loot.push(it.v); recordLoot(it.v);
     msg(fmt(TXT.bagGet, { tier: tierName(q.tier), name: q.name }), TIER_COL[q.tier]); sfx('equip');
     writeSave();

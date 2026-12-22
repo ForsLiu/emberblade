@@ -225,7 +225,7 @@ export function render(): void {
   cx.drawImage(buf, view.x0, 0, view.w, VH, 0, top, cv.width, cv.height - top);
   drawSwapDim(); // 换剑 (BACKLOG 92): time is slow while its panel is open
   if (game.mode !== 'title') drawHUD();
-  drawWellLines(cam); drawBoonCard(cam); // 残光's card (BACKLOG 152)
+  drawBoonCard(cam); drawWellLines(cam); // 残光's card (BACKLOG 152) first: the 井口's line keeps off it (161b)
   if (game.showBoxes && game.mode !== 'title') drawFrameData();
   drawGearTags(); drawNums(); if (game.train) drawTrainSign(cam); drawSwapPanel(cam); drawBubble(cam, actorMini); drawBanner(); drawAwakeTitle(); drawCard(); if (game.mode === 'play' && !(game.well && game.well.engulf > 0)) drawEpicEdges(cam); drawBossArrow(); // the 训练场 board's words (BACKLOG 89)
 }

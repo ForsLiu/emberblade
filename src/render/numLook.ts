@@ -37,6 +37,12 @@ const LOOK: Record<NumKind, NumLook> = {
   guard: { col: '#e8c872', size: 13, edge: '#232a4a' },
 };
 export const numLook = (k: NumKind): NumLook => LOOK[k];
+/**
+ * The numbers that step back while a 史诗's slow-down runs (docs/ART.md 史诗掉落让位): merged ones, 升级, the green ones of
+ * healing and every number over an enemy (BACKLOG 161b). What the hero loses, 打断！, 格挡！ and 闪避 stay as they are.
+ */
+const YIELD: readonly NumKind[] = ['lvup', 'heal', 'dmg', 'crit', 'pct', 'transfer', 'bleed', 'burn', 'poison'];
+export const yields = (n: Pick<Num, 'kind' | 'n'>): boolean => (n.n ?? 1) >= 2 || YIELD.includes(n.kind);
 /** How fast a number floats up, logical px a second. */
 const RISE = 30;
 /**

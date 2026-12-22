@@ -14,7 +14,7 @@ import { heroLv } from './level';
 import { floorLog, newLog, type WellEndHow } from './wellEnd';
 import { wellLook } from './wellLook';
 import { clearBoonTally, nearShard, shards } from './boons';
-import { bagSize, digging, fogFor } from './dig';
+import { bagShines, bagSize, digging, fogFor } from './dig';
 import { chestNow } from './abyss';
 
 /** `state().well.chest`: the 旧矿灯's chest in the room (where, knocks so far, idle or open), else null. */
@@ -110,8 +110,8 @@ export function toFloor(r: WellRun, d: number): void {
 }
 /** The floor's banner text. */
 export const floorBanner = (d: number): string => fill(TXT.well.banner, { 层数: d });
-/** 探底's HUD line under the first (BACKLOG 156): 最深 {层数} (the record so far; null on the other ways down). */
-export const bestHud = (r: WellRun): string | null => (r.mode === 'abyss' ? fill(TXT.well.hudBest, { 层数: liveSave.well.best }) : null);
+/** 探底's HUD line under the first (BACKLOG 156): 最深 {层数} (the record so far; null on the other ways down, and before any floor was cleared, 161b). */
+export const bestHud = (r: WellRun): string | null => (r.mode === 'abyss' && liveSave.well.best > 0 ? fill(TXT.well.hudBest, { 层数: liveSave.well.best }) : null);
 /** The HUD's first words: {模式} 第 {层数} 层. */
 export const wellHud = (r: WellRun): string => fill(TXT.well.hud, { 模式: TXT.well.modes[r.mode], 层数: r.d });
 
@@ -172,7 +172,7 @@ export function wellNow(r: WellRun | null = game.well): Record<string, unknown> 
     lv: L.lv, diff: L.diff, hp: L.hp, atk: L.atk, cd: L.cd, tiers: [...L.tiers], drops: L.drops,
     lit: r.lit, stand: r.stand, cage: r.cage, sink: r.sink, short: r.short, best: liveSave.well.best, pity: liveSave.pity.well, end: r.end,
     boons: [...r.boons], // 残光 (152)
-    bag: digging(r) ? { eq: [...r.bag], mats: [...r.mats], n: bagSize(r), gone: r.bagGone } : null, fog: digging(r) ? r.fog : null, engulf: r.engulf, // 捞星's bag and 夜雾 (155)
+    bag: digging(r) ? { eq: [...r.bag], mats: [...r.mats], n: bagSize(r), gone: r.bagGone, shines: bagShines(r) } : null, fog: digging(r) ? r.fog : null, engulf: r.engulf, // 捞星's bag and 夜雾 (155)
     chest: chestState(), // 探底's 旧矿灯 (BACKLOG 156)
     shards: shards().map((e) => ({ id: e.prop!.who, x: e.x, y: e.y, state: e.state })), card: nearShard()?.prop?.who ?? null, // BACKLOG 152: the shards up and the card showing
     look: wellLook(r.floor, game.room, W.D), // BACKLOG 150: what the room is drawn from

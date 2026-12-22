@@ -1,7 +1,7 @@
 // BACKLOG 158 (SPEC M5.5 验收“平衡” 修炼场): each 残光 alone, on the sequence data/dojo.json `gear.boons` gives it (the same
 // loop, level, gear and seconds as the equipment table: dojoGear.sim.ts's base, all Lv40 稀有, weapon +8), against the same
 // sequence without it. A 通用 one on every branch, a branch's own on that branch. Check: at most +60 % damage a second (no
-// 残光 stands far above the rest), and each one went off. Printed: the share, how often it went off.
+// 残光 stands far above the rest), 连冲 and 追光 not under their floor (BACKLOG 161b), and each one went off. Printed: the share, how often it went off.
 // 迸光 needs kills: its posts have HP and stand up again at once. 碎星 only quickens cooldowns: its gain is in the skills cast.
 import { expect, it } from 'vitest';
 import { STEP } from '../../src/logic/consts';
@@ -20,6 +20,8 @@ import { learned } from '../../src/logic/absorb';
 import { placeNew } from '../../src/logic/skillbar';
 
 const G = DEFAULT_DATA.dojo.gear, EQ = DEFAULT_DATA.equipment as Equip[], MAX = 0.6;
+/** SPEC M6 验收 (BACKLOG 161b): on one target 连冲 costs next to nothing and 追光 is worth taking. */
+const LEAST: Record<string, number> = { dashChain: -0.05, chaseLight: 0.03 };
 type Way = (typeof G.boons)[string];
 /** The branch's sequence with the boon's own action put in (`add` after every `every` steps), 拔刀术 held `hold` s. */
 function steps(w: Way, b: BranchId): string[] {
@@ -39,9 +41,9 @@ function between(w: Way): void {
   if (w.press === 'guard' && game.time >= next && ['idle', 'walk', 'run', 'move'].includes(h.state)) { next = game.time + DEFAULT_DATA.dojo.hitBack.every; h.face = e.x >= h.x ? 1 : -1; startGuard(h); guardPerfect(h); }
   if (w.press === 'chain' && h.mkey === 'dash' && h.cast !== dashCast && h.mt >= h.move!.cancel - 0.02) { dashCast = h.cast; press('atk'); }
 }
-function run(b: BranchId, w: Way, on: string[]): { dps: number; n: number } {
+function run(b: BranchId, w: Way, on: string[], seed = Number(process.env.SEED ?? 1)): { dps: number; n: number } {
   W.D = clone(DEFAULT_DATA); Object.assign(save, newSave(), { started: true }); hooks.writeSave = () => {};
-  fixSeed(Number(process.env.SEED ?? 1)); startDojo('title', true); setHeroLv(G.lv); setBranch(b);
+  fixSeed(seed); startDojo('title', true); setHeroLv(G.lv); setBranch(b);
   const seq = steps(w, b), crowd = w.seq === 'seqCrowd';
   for (const k of seq.map((s) => s.split(':')[0])) if (isSkillKey(k) && learned(k)) placeNew(k);
   for (const slot of SLOTS) setGear(slot, EQ.findIndex((q) => q.slot === slot && q.tier === 2 && q.lv === G.lv));
@@ -70,6 +72,11 @@ it('残光: each alone at most +60 % a second on its sequence (SPEC M5.5 验收�
       const base = run(b, w, []), r = run(b, w, [id]), up = r.dps / base.dps - 1;
       console.log(`| ${B.name} | ${DEFAULT_DATA.branches[b].name} | ${w.seq}${w.add ? ` + ${w.add}` : ''}${w.hold ? `（按住 ${w.hold} 秒）` : ''} | ${base.dps.toFixed(1)} | ${r.dps.toFixed(1)} | ${up >= 0 ? '+' : ''}${(up * 100).toFixed(1)}% | ${r.n} |`);
       expect.soft(up, `${B.name} (${b})`).toBeLessThanOrEqual(MAX);
+      if (id in LEAST) { // over seeds 1–3: one seed's crits alone move it by a few per cent
+        const ups = [1, 2, 3].map((n) => run(b, w, [id], n).dps / run(b, w, [], n).dps - 1), mean = ups.reduce((a, x) => a + x, 0) / ups.length;
+        console.log(`  ${B.name} ${DEFAULT_DATA.branches[b].name}，种子 1–3：${ups.map((x) => (x * 100).toFixed(1) + '%').join('、')}，平均 ${(mean * 100).toFixed(1)}%`);
+        expect.soft(mean, `${B.name} (${b}) at least, seeds 1–3`).toBeGreaterThanOrEqual(LEAST[id]);
+      }
       expect.soft(r.n, `${B.name} (${b}) went off`).toBeGreaterThan(0);
     }
   }

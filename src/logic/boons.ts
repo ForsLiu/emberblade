@@ -9,6 +9,8 @@ import { wellRng } from './wellGen';
 import { knows } from './absorb';
 import { sayOnce } from './bubbles';
 import { burst } from './fx';
+import { cam } from './camera';
+import { VW } from './consts';
 import { fill, TXT } from './text';
 import type { SkillKey } from './data';
 import type { Mon } from './types';
@@ -57,13 +59,13 @@ export const offersAfter = (r: WellRun): boolean => r.mode === 'rogue' && W.D.we
 export const shards = (): Mon[] => W.ents.filter((e) => e.prop?.kind === 'boon' && !e.remove);
 /**
  * The floor's last room was cleared (logic/flow.ts): on the floors that offer, three shards float up in the middle,
- * `gear.boonGap` apart; the first time a hero sees them they say well.boon (once per character). `make` builds a bare prop.
+ * `gear.boonGap` apart (`boonGapTall` in a narrower, portrait view: BACKLOG 161b); the first time a hero sees them they say well.boon (once per character). `make` builds a bare prop.
  */
 export function offerBoons(r: WellRun, make: (x: number, y: number) => Mon): void {
   if (!offersAfter(r)) return;
-  const G = W.D.well.gear, ids = drawOffer(r.seed, r.d, r.boons);
+  const G = W.D.well.gear, ids = drawOffer(r.seed, r.d, r.boons), gap = cam.viewW < VW ? G.boonGapTall : G.boonGap;
   ids.forEach((id, i) => {
-    const e = make(G.boonX + (i - (ids.length - 1) / 2) * G.boonGap, G.lampY);
+    const e = make(G.boonX + (i - (ids.length - 1) / 2) * gap, G.lampY);
     Object.assign(e, { w: 14, h: 20, face: 1, state: 'idle', inv: 0, z: G.boonZ });
     e.prop = { kind: 'boon', who: id, flag: '', line: '', hits: 0, casts: [], side: -1, t: i * 0.7 };
     W.ents.push(e);

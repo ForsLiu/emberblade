@@ -79,9 +79,11 @@ export function bossCounted(r: WellRun, s: Save = liveSave): void {
 function rogueLine(r: WellRun): string {
   return r.end === 'home' && r.d >= W.D.well.rogue.floors ? TXT.well.rogueAll : fill(TXT.well.rogueTo, { 层数: r.d });
 }
-/** 探底's line: deeper than ever before (a record on top of an earlier one), else the floor reached. */
-function abyssLine(r: WellRun, s: Save): string {
-  return r.best0 > 0 && s.well.best > r.best0 ? fill(TXT.well.abyssBest, { 层数: s.well.best - r.best0 }) : fill(TXT.well.abyssTo, { 层数: r.d });
+/** 探底's lines: the floor fallen on (BACKLOG 161b: not one cleared, so not 下到了), deeper than ever before (a record on top of an earlier one), else the floor reached. */
+function abyssLines(r: WellRun, s: Save): string[] {
+  const best = r.best0 > 0 && s.well.best > r.best0 ? [fill(TXT.well.abyssBest, { 层数: s.well.best - r.best0 })] : [];
+  if (r.end === 'fall') return [fill(TXT.well.abyssFell, { 层数: r.d }), ...best];
+  return best.length ? best : [fill(TXT.well.abyssTo, { 层数: r.d })];
 }
 /** 捞星's line (BACKLOG 155): what came out from which floor, or the floor the bag was lost on. */
 export function digLine(r: WellRun): string {
@@ -94,7 +96,7 @@ export function digLine(r: WellRun): string {
 export function wellRecap(st: RecapStats, place: RecapPlace, r: WellRun, s: Save = liveSave): string[] {
   const first = fill(TXT.well.enter, { 名字: place.name, 模式: TXT.well.modes[r.mode], 用时: fmtTime(st.time) });
   const boon = r.boons.length ? [fill(TXT.well.boons, { 个数: r.boons.length })] : []; // 吸了{个数}团残光。 (BACKLOG 152)
-  const own = r.mode === 'rogue' ? [rogueLine(r), ...boon] : r.mode === 'abyss' ? [abyssLine(r, s)] : [digLine(r)];
+  const own = r.mode === 'rogue' ? [rogueLine(r), ...boon] : r.mode === 'abyss' ? abyssLines(r, s) : [digLine(r)];
   const lost = r.bagGone === 'lost'; // 捞星: nothing came home, so no 带回一件…… either (BACKLOG 155), nor 一次也没陨落。 (158)
   return [first, ...own, ...recapLines(lost ? { ...st, tripLoot: [] } : st, place).slice(1).filter((l) => !lost || l !== TXT.resultLines.noFall)].slice(0, 5);
 }
