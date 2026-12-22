@@ -36,6 +36,7 @@ https://forsliu.github.io/emberblade/ （每次 PR 自动合并后由 `pages.yml
     npm run build    # 打包到 dist/（相对路径，可以直接放到 GitHub Pages 子路径）
     npm run check    # 类型检查 + 单元测试（Vitest）
     npm run e2e      # 浏览器自动测试（Playwright，会先自动打包并启动预览服务器）
+    npm run e2e:shard -- 1   # 只跑四片里的一片（分组在 tests/e2e/shards.json，新的 *.spec.ts 要加进其中一片；CI 四片并行）
 
 第一次在自己电脑上跑 e2e 前，先装浏览器：`npx playwright install chromium`。
 设置了环境变量 `CHROME_PATH` 时，e2e 改用这个 Chrome（云端会话就是这样）。
@@ -60,6 +61,7 @@ e2e 的截图在 `test-results/shots/`。
     __game.wave(2)              // 跳到第 3 波（从 0 数）；超过最后一波就直接开门
     __game.addGold(1000)
     __game.auto(true)           // 自动战斗；auto(true, { guard: false }) 不保血，用来统计真实死亡
+    __game.speed(4)             // 自动战斗时每画一帧多走几倍的固定步长（1 到 6），逻辑逐步相同；其他时候都是 1
     __game.seed(42)             // 之后每局都用种子 42；seed(null) 恢复随机
     __game.stats()              // 本局统计：用时、受到伤害、死亡（陨落）、点亮人数（M2 前恒为 0）、每招使用次数和伤害占比、最长连击、Boss 被打断次数、掉落品级
 
