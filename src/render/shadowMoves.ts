@@ -51,13 +51,13 @@ function stroke(cx: number, cy: number, rx: number, ry: number, a0: number, a1: 
 export function copySwing(e: Mon): void {
   const A = e.mv && POSE[e.mv] ? moveOf(e, e.mv) : undefined; if (!A || !A.box) return;
   const act = e.state === 'act', after = e.state === 'recover' ? 1 - e.st / 0.18 : 0; if (!act && after <= 0) return;
-  const [lo, hi, depth, , top] = A.box, k = act ? clamp(e.st / (A.hitAt ?? 0.05), 0.25, 1) : 1, a0 = g.globalAlpha;
+  const [lo, hi, depth, , top] = A.box, k = act ? clamp(e.st / (A.hitAt ?? 0.05), 0.25, 1) : 1, a0 = e.ghost ? 1 : g.globalAlpha; // the pale shadow's blow is as real as the first: solid
   g.save(); g.globalAlpha = a0 * (act ? 1 : after);
   if (A.do === 'pull') { if (!act) { stroke((lo + hi) / 2, -top * 0.45, (hi - lo) / 2, top * 0.45, 0, Math.PI * 2, 8); } }
   else if (A.do === 'box') {
     if (e.mv === 'rise') stroke(0, -top * 0.42, hi, top * 0.55, 1.2, mix(1.2, -1.45, k), 14);
     else if (e.mv === 'cleave') stroke(0, -top * 0.42, hi, top * 0.55, -1.5, mix(-1.5, 0.85, k), 16);
-    else if (e.mv === 'flurry') for (let i = 0; i < 3; i++) { const u = (e.st * 5 + i / 3) % 1; g.globalAlpha = a0 * (act ? 1 - u : after); stroke(0, -26 - i * 14, hi, 20 + i * 5, i % 2 ? 0.9 : -0.9, i % 2 ? mix(0.9, -0.9, u) : mix(-0.9, 0.9, u), 7); }
+    else if (e.mv === 'flurry') for (let i = 0; i < 3; i++) { const u = (e.st * 5 + i / 3) % 1; g.globalAlpha = a0 * (act ? 1 - u * 0.6 : after); stroke(0, -26 - i * 14, hi, 20 + i * 5, i % 2 ? 0.9 : -0.9, i % 2 ? mix(0.9, -0.9, Math.min(1, u * 2)) : mix(-0.9, 0.9, Math.min(1, u * 2)), 9); }
     else { // 旋刃, 轮斩: all round, front and back
       const n = e.mv === 'wheel' ? 2 : 1;
       for (let i = 0; i < n; i++) stroke((lo + hi) / 2, -(Math.min(top, 60) * 0.4) - i * 20, (hi - lo) / 2, depth * 0.9, i * 2.4 + game.atime * 9, i * 2.4 + game.atime * 9 + Math.PI * 1.7 * k, 9);
@@ -93,8 +93,8 @@ function shadowHorse(p: CartProj, cam: number): void {
     g.beginPath(); g.moveTo(-23, -36); g.quadraticCurveTo(-8, -44, 8, -38); g.lineTo(15, -56); g.lineTo(18, -60); g.lineTo(20, -55); g.lineTo(26, -44); g.lineTo(22, -41); g.lineTo(18, -45); g.lineTo(14, -26); g.quadraticCurveTo(-4, -18, -20, -26); g.closePath();
   };
   // legs first: two pairs gathered and flung out in turn
-  g.strokeStyle = INK; g.lineCap = 'round';
-  for (const [x, ph] of [[-17, 0], [-13, 0.7], [9, Math.PI], [13, Math.PI + 0.7]] as const) { const s = Math.sin(c + ph) * 9; g.lineWidth = 5; g.beginPath(); g.moveTo(x, -26); g.lineTo(x + s * 0.5, -13); g.lineTo(x + s, -1); g.stroke(); }
+  g.lineCap = 'round';
+  for (const [x, ph] of [[-17, 0], [-13, 0.7], [9, Math.PI], [13, Math.PI + 0.7]] as const) { const s = Math.sin(c + ph) * 9; g.beginPath(); g.moveTo(x, -26); g.lineTo(x + s * 0.5, -13); g.lineTo(x + s, -2); g.strokeStyle = CYAN; g.lineWidth = 6; g.stroke(); g.strokeStyle = INK; g.lineWidth = 3.5; g.stroke(); }
   g.fillStyle = INK; body(); g.fill(); g.strokeStyle = CYAN; g.lineWidth = 1.25; body(); g.stroke();
   for (let i = 0; i < 4; i++) ell(11 - i * 4, -52 + i * 5 + Math.sin(c + i) * 1.5, 5, 3, SMOKE);
   g.fillStyle = CYAN_L; g.fillRect(20, -51, 2, 2);
@@ -105,7 +105,6 @@ function shadowHorse(p: CartProj, cam: number): void {
 function longArm(p: ChainProj, cam: number): void {
   const d = Math.sign(p.vx) || 1, o = p.owner, x0 = o.x + d * 10 - cam, x1 = p.x - cam, y0 = p.y - 70, y1 = p.y - p.z, mx = (x0 + x1) / 2, a = g.globalAlpha;
   const arm = (w: number, c: string): void => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(mx, y1 + 4, x1, y1); g.stroke(); };
-  if (o.ghost) g.globalAlpha = a * 0.6;
   arm(12, CYAN); arm(9.5, INK);
   const shut = p.drag > 0;
   for (let i = -2; i <= 2; i++) { const l = shut ? 7 : 14, ex = x1 + d * l, ey = y1 + i * (shut ? 3 : 5.5); g.strokeStyle = CYAN; g.lineWidth = 5; g.beginPath(); g.moveTo(x1, y1 + i * 2); g.lineTo(ex, ey); g.stroke(); g.strokeStyle = INK; g.lineWidth = 3; g.stroke(); }

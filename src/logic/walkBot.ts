@@ -11,7 +11,7 @@ import { inp, press, type Action } from './input';
 import { random } from './rng';
 import { breakable } from './combat';
 import { bossMove, windLeft } from './boss';
-import { bossWarnings, echoBox } from './echo';
+import { bossWarnings } from './echo';
 import { bossOf, lastRoom } from './rooms';
 import { skillSpec } from './branch';
 import { blastZone, chargeLane, inEllipse, type Ellipse, type Lane } from './zones';
@@ -79,7 +79,6 @@ function zones(boss: Mon | undefined): Zone[] {
     else if ('floor' in w) { const [a, b] = w.floor.safe, y = (ROOM.top + ROOM.bot) / 2, depth = (ROOM.bot - ROOM.top) / 2 + 4; out.push({ l: { x0: -40, x1: a, y, depth } }, { l: { x0: b, x1: ROOM.w + 40, y, depth } }); }
     else if ('pull' in w) out.push({ l: w.pull.box }); // 摘星 (BACKLOG 119): keep out of the blast box (the drag pulls toward it)
     else for (const m of w.marks) out.push({ e: m.z });
-    const swing = echoBox(boss); if (swing) out.push({ l: swing }); // 慢半拍's swing about to come (BACKLOG 165)
     const A = bossMove(boss);
     if (A?.do === 'dash' && boss.state === 'act') out.push({ l: chargeLane(boss, A) });
   }

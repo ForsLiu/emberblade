@@ -115,7 +115,7 @@ export interface Mon extends ActorBase {
 }
 /**
  * 慢半拍 of copied skill `k` (logic/echo.ts): the pale shadow `g`; `A` the move with its weaker hit; `t` seconds since the first one was over (−1 before); `on`
- * the second is out; `shot` what the first or the second threw, waited for; `lane` a charge's strip from where it began.
+ * the second is out; `shot` what the first or the second threw, waited for; `lane` a charge's or a swing's strip from where it began.
  */
 export interface Echo { k: string; g: Mon; A: BossAttack; t: number; on: boolean; shot: Proj | null; lane: Lane | null }
 

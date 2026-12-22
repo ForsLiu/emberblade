@@ -59,6 +59,7 @@ import { drawSwordField } from './swordField';
 import { drawSaintGear } from './saintGear';
 import { ringsNow } from '../logic/setMoves';
 import { drawInkThrown, inkThrown } from './shadowMoves';
+import { drawPaleRims } from './monsterSprites';
 import { drawSetFloor, drawSetForms } from './setForms';
 import { drawEpicFloor, drawEpicFx } from './epicFx';
 import { drawDrinkerRing } from './bloodGear';
@@ -201,6 +202,7 @@ export function render(): void {
   const list: (Actor | Item | Proj)[] = (pale as (Actor | Item | Proj)[]).concat(all as (Actor | Item | Proj)[]).concat(W.projs.filter((p) => p.k !== 'ring')).sort((a, b) => a.y - b.y);
   drawAwakeFlash(cam); // opening a 觉醒技 (BACKLOG 114): the four-pointed star flashes behind the hero
   for (const o of list) { if ('isItem' in o) drawItem(o, cam); else if ('isProj' in o) drawProj(o, cam); else drawEnt(o, cam); }
+  drawPaleRims(cam); // 慢半拍 (BACKLOG 165)
   drawLakeOrb(cam); drawAwakeLight(cam); // 镜湖 (BACKLOG 113): 奥娜's light, the awakening's column of light
   drawKnight(cam); drawRequiem(cam); drawTombSlashes(cam); // 亡骑召唤's knight (BACKLOG 95): see-through, over the crowd; 镇魂's small ghosts, 剑冢's ghost slashes (BACKLOG 136)
   drawDrain(cam); // 夺血 (BACKLOG 88): the blood-red hand, the threads, the arm's glow

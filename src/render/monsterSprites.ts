@@ -102,7 +102,7 @@ function bossPalette(e: Mon): typeof HAWK {
 /** Bosses redrawn from their docs/ART.md card (bosses.json `card`), by id; the others keep the M1 drawing. */
 const CARD: Record<string, (e: Mon) => void> = { hawk: drawHawk, buck: drawBuck, harold: drawHarold, foreman: drawForeman, baul: drawBaul, reynard: drawReynard, cyrus: drawCyrus, victor: drawVictor, selene: drawSelene, augustine: drawAugustine, shadow: drawYourShadow };
 /** A star shade is see-through with a cold cyan rim (docs/ART.md 星影); it fades out as it shatters. */
-const SHADE_ALPHA = 0.8, GHOST_ALPHA = 0.4, RIM = '#5fd0e0';
+const SHADE_ALPHA = 0.8, GHOST_ALPHA = 0.4, RIM = '#5fd0e0', RIM_L = '#a8eef6';
 function drawCardBoss(e: Mon, sx: number, sy: number, f: (e: Mon) => void): void {
   const paint = (x: number, y: number): void => { g.save(); g.translate(x, y); g.scale(e.face, 1); f(e); g.restore(); };
   // 慢半拍 (BACKLOG 165, docs/ART.md): the pale shadow, four tenths there, with the cold rim
@@ -116,6 +116,15 @@ function drawCardBoss(e: Mon, sx: number, sy: number, f: (e: Mon) => void): void
   if (tinted()) { g.globalAlpha = a * fade; paint(sx, sy); g.globalAlpha = a; return; }
   if (dbg.noOutline || !statusColor(statusOf(e))) drawRim(sx, sy, paint, RIM, a * fade);
   g.globalAlpha = a * (ink ? 1 : SHADE_ALPHA) * fade; paint(sx, sy); g.globalAlpha = a;
+}
+/** How near (px) the pale shadow and its boss stand to hide one another. */
+const HIDES = 40;
+/** 慢半拍 between its two blows, the pale shadow behind the boss that has not walked off: its rim again, bright, over the boss (playtest 165). */
+export function drawPaleRims(cam: number): void {
+  for (const e of W.ents) {
+    const E = e.kind === 'boss' && !e.dead ? e.echo : undefined; if (!E || E.t < 0 || Math.abs(E.g.x - e.x) >= HIDES) continue;
+    const p = E.g; drawRim(Math.round(p.x - cam), Math.round(p.y - p.z), (x, y) => { g.save(); g.translate(x, y); g.scale(p.face, 1); drawYourShadow(p); g.restore(); }, RIM_L, 1);
+  }
 }
 function drawBoss(e: Mon, sx: number, sy: number): void {
   const card = bossOf(e).card ? CARD[e.bid] : undefined;

@@ -7,7 +7,7 @@
 import { W } from './state';
 import { bossOf } from './rooms';
 import { placeMarks } from './marks';
-import { boxLane, chargeLane, type Lane } from './zones';
+import { boxLane, chargeLane } from './zones';
 import { bossWarning, EXEC, type BossWarning } from './boss';
 import { moveTag, recordBossStart } from './stats';
 import { burst } from './fx';
@@ -24,7 +24,7 @@ export function startEcho(e: Mon, k: string, A: BossAttack): void {
   const g: Mon = { ...e, ghost: true, echo: undefined, copies: undefined, foe: undefined, state: 'wind', st: 0, mv: k, mk: e.mk.map((m) => ({ ...m })), hitDone: e.hitDone, cdir: e.face, vx: 0, vy: 0, z: 0, kb: 0, flash: 0, fx: {} };
   // weaker by its hit's own multiplier, so the one damage formula (logic/damage.ts) does the rest, thrown things too
   const weak: BossAttack = { ...A, hit: { ...A.hit, mult: (A.hit.mult ?? 1) * bossOf(e).echo!.mult } };
-  e.echo = { k, g, A: weak, t: -1, on: false, shot: null, lane: A.do === 'dash' ? chargeLane(g, A) : null };
+  e.echo = { k, g, A: weak, t: -1, on: false, shot: null, lane: A.do === 'dash' ? chargeLane(g, A) : A.do === 'box' ? boxLane(g, A.box!) : null };
 }
 
 /** The boss's own (first) `k` just ended (boss.ts recover): the beat starts now, or once what it threw is gone. */
@@ -64,7 +64,7 @@ export function echoStep(e: Mon, dt: number): void {
   if (g.state !== 'act') gone(e);
 }
 
-/** The pale shadow's ground warning, the same shapes as the first one's (`k` brighter through the beat), until the second is over; null for a swing or an orb. */
+/** The pale shadow's ground warning, the same shapes as the first one's (`k` brighter through the beat), until the second is over; a swing's is the strip its box covers (behind the boss the raised arm alone is not seen, playtest 165); null for an orb. */
 export function echoWarning(e: Mon): BossWarning | null {
   const E = e.echo; if (!E || e.dead) return null;
   const A = E.A, gap = bossOf(e).echo!.gap, t = Math.max(0, E.t), k = Math.min(1, t / gap);
@@ -74,10 +74,6 @@ export function echoWarning(e: Mon): BossWarning | null {
   if ('marks' in w) return { marks: E.g.mk.filter((m) => !m.done).map((m, i) => ({ z: w.marks[i].z, k: Math.min(1, t / (gap + m.at - (A.delay ?? 0))) })) };
   if ('pull' in w) return { pull: { ...w.pull, k } };
   return w;
-}
-/** The floor under the pale shadow's swing once the beat has started (a bot keeps off it); null otherwise. */
-export function echoBox(e: Mon): Lane | null {
-  const E = e.echo; return E && E.t >= 0 && E.A.do === 'box' && !e.dead ? boxLane(E.g, E.A.box!) : null;
 }
 /** Everything the boss warns of on the ground now: its own move and the pale shadow's. */
 export const bossWarnings = (e: Mon): BossWarning[] => [echoWarning(e), bossWarning(e)].filter((w): w is BossWarning => !!w);

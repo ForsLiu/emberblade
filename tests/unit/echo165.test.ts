@@ -228,7 +228,8 @@ describe('慢半拍', () => {
   it('the warnings of the second are the first\'s, on the same ground', () => {
     for (const mv of ALL) {
       const A = C[mv], b = duel(mv, { rage: true, at: near(A) }); tick(STEP);
-      const a = bossWarning(b), c = echoWarning(b); expect(!!a, mv).toBe(!!c);
+      const a = bossWarning(b), c = echoWarning(b); if (A.do === 'box') { const [lo, hi, d] = A.box!; expect([a, c]).toEqual([null, { lane: { x0: b.x - hi, x1: b.x - lo, y: b.y, depth: d }, k: 0 }]); continue; } // a swing's strip: only the second needs it
+      expect(!!a, mv).toBe(!!c);
       const flat = (w: typeof a): unknown => (!w ? null : 'lane' in w ? w.lane : 'marks' in w ? w.marks.map((m) => m.z) : 'pull' in w ? w.pull.box : w);
       expect(flat(c), mv).toEqual(flat(a));
     }
