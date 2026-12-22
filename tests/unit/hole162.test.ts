@@ -146,6 +146,20 @@ describe('墨影', () => {
     expect(strike(80, 0, LEAP.top! + 1)).toBe(false);
   });
 
+  it('a real jump clears it, and where it has already passed is safe: a hero landing or stepping back in behind it is not hit', () => {
+    let real = 0;
+    for (const d of [62, 80, 120]) for (const at of [0.6, 0.65, 0.7, 0.75, 0.8, 0.85]) {
+      const m = duel(520 - d), h = W.hero!, hp = h.hp; let t = 0, jumped = false, air = 0, over = false;
+      // in the air when its body goes by → no hit then, nor after
+      run(1.8, () => { t += STEP; if (!jumped && t >= at) { jumped = true; h.state = 'jump'; h.vz = W.D.hero.jump; } air = h.z; if (m.state === 'lunge' && Math.abs(m.x - h.x) < (m.w + h.w) / 2 && air < LEAP.top!) over = true; });
+      if (!over) { real++; expect(h.hp, `${d} px, jump at ${at}`).toBe(hp); }
+    }
+    expect(real).toBeGreaterThanOrEqual(6);
+    const m = duel(420), h = W.hero!, hp = h.hp; let passed = false;
+    run(1.8, () => { if (m.state === 'lunge' && m.x > 520 + (m.w + h.w) / 2) passed = true; h.y = passed ? 222 : 245; if (m.state === 'idle') m.cd = 9; });
+    expect([passed, h.hp]).toEqual([true, hp]);
+  });
+
   it('stops short of the wall, and has no armor or invincibility in either move', () => {
     const m = duel(ROOM.w - 60); Object.assign(m, { cdir: 1, cx: ROOM.w - 60 }); expect(leapPath(m, LEAP).end).toBeLessThan(ROOM.w);
     for (const [mv, states] of [['double', ['wind', 'double', 'recover']], ['leap', ['wind', 'lunge', 'recover']]] as const) for (const s of states) { m.mv = mv; m.state = s; m.inv = 0; expect(statusOf(m), `${mv} ${s}`).toBeNull(); }

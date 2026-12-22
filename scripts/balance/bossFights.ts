@@ -1,4 +1,5 @@
 // Boss-room fights with the walking bot (BACKLOG 23), shared by `npm run balance -- bosses` and the quick unit test.
+import { readyDungeons } from '../../src/logic/chapter';
 import { STEP } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA, type BranchId, type GameData } from '../../src/logic/data';
 import { directDmg, monTerms } from '../../src/logic/damage';
@@ -63,7 +64,7 @@ const shellsOn = (n = 1, spread = 0, radius = Infinity): number => Array.from({ 
 export function hurtTable(rs: { branch: BranchId | null; rows: Row[] }[]): void {
   console.log('\n| 首领 | 最疼的一招 | 一次伤害 | ' + rs.map((r) => (r.branch ? DEFAULT_DATA.branches[r.branch].name : '不转职') + ' 最大生命 / 占比').join(' | ') + ' |');
   console.log('|---|---|---|' + rs.map(() => '---|').join(''));
-  for (let d = 0; d < DEFAULT_DATA.dungeons.length; d++) {
+  for (let d = 0; d < readyDungeons(DEFAULT_DATA).length; d++) {
     const bid = DEFAULT_DATA.dungeons[d].boss, B = DEFAULT_DATA.bosses[bid];
     if (!B) continue;
     const [move, dmg] = Object.entries(B.attacks).map(([k, a]) => [k, directDmg(monTerms({ team: 1, atk: B.atk, lv: B.lv, mag: a.mag }, a.hit?.mult ?? 1)) * shellsOn(a.count, a.spread, a.radius)] as const).sort((a, b) => b[1] - a[1])[0];
