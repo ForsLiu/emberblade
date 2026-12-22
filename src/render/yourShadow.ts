@@ -127,15 +127,18 @@ export function drawYourShadow(e: Mon): void {
   drawHero({ ...h, face: 1, state: 'idle', move: null, mkey: null }, 0, 0, (hx, hy, cx) => {
     // the hair: ink licking up off the head
     flame(hx, hy, outer ?? ink('#b9b0a6'));
+    const own = hollowNow(e); setShades(null);
+    if (own) { // kneeling: one arm down to the floor, the other hand drawn in until it goes out
+      for (let i = 0; i < 10; i++) px(cx + 4 + i * 0.6, -22 + by + i * (20 - by) / 9, 4, 3, i % 3 ? '#2a3560' : '#303c68'); px(cx + 9, -3, 6, 3, '#3a4470');
+      if (own === 'dark') { px(cx - 1, -18 + by, 7, 3, '#3a4470'); px(cx + 5, -21 + by, 3, 4, '#3a4470'); }
+    }
     if (outer) return;
-    setShades(null);
     px(hx + 1, hy + 1, 7, 7, FACE);
     if (s === 'bent') { // its forearm up from the chest, the hand spread over its eyes; lamplight from below along its edge
       for (let i = 0; i < 6; i++) { px(hx + 6 + (i < 3 ? i : 5 - i), hy + 5 + i * 1.5, 3, 2.5, '#3a4470'); px(hx + 9 + (i < 3 ? i : 5 - i), hy + 5 + i * 1.5, 0.7, 2, '#ff9a3a'); }
       px(hx + 2, hy + 2, 7, 4, '#3a4470'); for (let i = 0; i < 3; i++) px(hx + 2 + i * 2.4, hy + 1, 1.6, 2, '#3a4470'); px(hx + 2, hy + 5.6, 7, 0.7, '#ff9a3a');
     }
     else { px(hx + 3, hy + 3, 1, 2, CYAN); px(hx + 6, hy + 3, 1, 2, CYAN_L); }
-    const own = hollowNow(e); if (own) { for (let i = 0; i < 9; i++) px(cx + 5 + i * 0.55, -22 + by + i * (22 - by) / 9, 3, 3, i > 7 ? '#3a4470' : '#1c2444'); px(cx + 9, -2, 5, 2, '#3a4470'); if (own === 'dark') { px(cx - 1, -18 + by, 7, 3, '#3a4470'); px(cx + 5, -21 + by, 3, 4, '#3a4470'); } } // one arm down to the floor, the other hand drawn in
     const lit = own ? own !== 'dark' : breakable(e), on = own ? own !== 'dark' : lit && Math.floor(game.atime * 12) % 2 === 0, x = cx + B.weak[0] / BIG, y = -B.weak[1] / BIG + by;
     if (on) { g.globalAlpha *= 0.35; ell(x, y, own === 'flash' ? 8 : 5, own === 'flash' ? 8 : 5, LIT); g.globalAlpha /= 0.35; }
     star(x, y, 2.9, on ? LIT : own ? SMOKE : e.phase === 2 ? RED : GOLD); star(x, y, 1.9, on ? '#ffffff' : HOLLOW);

@@ -11,7 +11,7 @@ import { clamp } from '../logic/util';
 import { ell, g, px } from './gfx';
 import { inkIn } from './tide';
 
-const INK = '#0b0d18', SMOKE = '#2b3050', CYAN = '#5fd0e0', STAR = '#fff6d8', GOLD = '#ffe9b0', EMBER = '#b08d57', SILVER = '#c9ced8';
+const INK = '#0b0d18', SKIN = '#1c2444', SKIN_L = '#303c68', CYAN = '#5fd0e0', STAR = '#fff6d8', GOLD = '#ffe9b0', EMBER = '#b08d57', SILVER = '#c9ced8';
 const SEE = new Set<ChoiceRun['phase']>(['lit', 'show']);
 /** Seconds the hand and the light take to come. */
 const COME = 0.5;
@@ -40,7 +40,9 @@ export function glow(x: number, y: number, r: number, rgb: string, a: number): v
 /** The starlight, behind everyone: the shaft (as wide as docs/ART.md's 24 px) down to the floor, its pool, the star, motes going up. */
 export function drawStarlight(cam: number): void {
   const r = game.choice; if (!r || !SEE.has(r.phase)) return;
-  const s = spotOf(r, 'star'), x = Math.round(s.x - cam), y = s.y, k = ease(clamp(since(r) / COME, 0, 1)), t = game.atime, h = y * k;
+  const s = spotOf(r, 'star'), x = Math.round(s.x - cam), y = s.y, t = game.atime;
+  // struck somewhere else, it goes back up
+  const k = ease(clamp(since(r) / COME, 0, 1)) * (r.end && r.end !== 'star' ? 1 - clamp(r.t / 0.8, 0, 1) : 1), h = y * k; if (k <= 0) return;
   g.save(); g.globalCompositeOperation = 'lighter';
   for (const [w, a] of [[30, 0.16], [24, 0.22], [9, 0.3]] as const) {
     const q = g.createLinearGradient(0, 0, 0, y); q.addColorStop(0, `rgba(255,246,216,${a * 1.6})`); q.addColorStop(1, `rgba(255,233,176,${a * 0.7})`);
@@ -65,9 +67,9 @@ export function drawShadowHand(cam: number, silver?: number): void {
   const r = game.choice; if (!r || !SEE.has(r.phase)) return;
   const s = spotOf(r, 'hand'), f = r.e.face, k = ease(clamp(since(r) / COME, 0, 1)), t = game.atime, x0 = r.e.x - cam + f * 14, y0 = s.y - 62;
   const x = x0 + (s.x - cam - f * 14 - x0) * k, y = y0 + (s.y - 8 - y0) * k, share = silver ?? r.hits / ENDINGS.choice.hand.hits;
-  const skin = INK, edge = share >= 1 ? '#ffffff' : CYAN;
+  const skin = SKIN, edge = share >= 1 ? '#ffffff' : CYAN;
   const arm = (w: number, c: string): void => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(x0 + (x - x0) * 0.45, y0 - 4, x, y); g.stroke(); };
-  arm(13, edge); arm(10.5, skin); if (silver) { g.globalAlpha = silver; arm(10.5, SILVER); g.globalAlpha = 1; }
+  arm(13, edge); arm(10.5, skin); g.save(); g.translate(0, -2.5); arm(2.5, SKIN_L); g.restore(); if (silver) { g.globalAlpha = silver; arm(10.5, SILVER); g.globalAlpha = 1; }
   g.save(); g.translate(Math.round(s.x - cam - f * 14 + (x - (s.x - cam - f * 14))), Math.round(y + 8)); g.scale(f, 1);
   if (r.open) {
     // palm up, the fingers curling a little toward the light: thumb behind, four in front
@@ -82,9 +84,9 @@ export function drawShadowHand(cam: number, silver?: number): void {
   } else {
     // shut tight; a blow only shuts it tighter
     const q = clamp(1 - r.clench / 0.25, 0, 1), w = 17 - q * 2, sh = q * Math.sin(t * 70) * 1;
-    ell(8 + sh, -11, w + 1.5, 12.5, CYAN); ell(8 + sh, -11, w, 11, INK);
-    for (let i = 0; i < 4; i++) { finger([[12 + sh, -19 + i * 5], [21 + sh - q * 2, -18 + i * 5], [15 + sh, -15.5 + i * 5]], 3.6, INK, i ? SMOKE : CYAN); }
-    finger([[3 + sh, -5], [12 + sh, -4], [18 + sh, -8]], 4, INK, CYAN);
+    ell(8 + sh, -11, w + 1.5, 12.5, CYAN); ell(8 + sh, -11, w, 11, SKIN); ell(5 + sh, -15, w * 0.55, 4, SKIN_L);
+    for (let i = 0; i < 4; i++) { finger([[12 + sh, -19 + i * 5], [21 + sh - q * 2, -18 + i * 5], [15 + sh, -15.5 + i * 5]], 3.6, i % 2 ? SKIN : SKIN_L, INK); }
+    finger([[3 + sh, -5], [12 + sh, -4], [18 + sh, -8]], 4, SKIN_L, INK);
   }
   // ink running off between the fingers
   for (let i = 0; i < 4; i++) { const u = (t * 0.8 + i * 0.27) % 1; g.globalAlpha = (1 - u) * (1 - Math.min(1, share)); px(2 + i * 8, -3 + u * 7, 2, 3, INK); }

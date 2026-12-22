@@ -165,7 +165,7 @@ function moonUp(t: number): void {
   const up = ease(k01(t, 0.3, 3)), my = 196 - 142 * up, light = k01(t, 1.4, 3.4), back = k01(t, 1.6, 4), v = townView(save).windows, X = 236;
   drawTown(v, { mist: 1 - back, behind: () => { glow(X, my, 88, '230,236,245', 0.5); crescent(X, my, 19); } });
   // the night mist over the street goes back out of the gate, on the right
-  for (let i = 0; i < 16; i++) { const x = i * 32 + back * 330 + Math.sin(t + i) * 4; if (x > VW + 30) continue; g.globalAlpha = 0.75 * (1 - back * 0.6); ell(x, STREET + 26 + (i * 13) % 34, 30, 9, i % 2 ? INK : INK_L); ell(x - 8, STREET + 20 + (i * 13) % 34, 16, 2, '#1b3a52'); }
+  for (let i = 0; i < 16; i++) { const x = i * 32 + back * 330 + Math.sin(t + i) * 4; if (x > VW + 30) continue; g.globalAlpha = 1 - back * 0.6; g.save(); g.translate(x, STREET - 6 + (i * 13) % 58); g.scale(1, 0.32); glow(0, 0, 58, i % 3 ? '11,13,24' : '27,48,74', 0.95); g.restore(); }
   g.globalAlpha = 1;
   // moonlight on roofs, street and hero alike
   g.globalCompositeOperation = 'lighter'; const q = g.createRadialGradient(X, my, 10, X, my + 60, 300); q.addColorStop(0, `rgba(120,140,180,${0.34 * light})`); q.addColorStop(1, `rgba(70,86,120,${0.1 * light})`); g.fillStyle = q; g.fillRect(0, 0, VW, VH); g.globalCompositeOperation = 'source-over';

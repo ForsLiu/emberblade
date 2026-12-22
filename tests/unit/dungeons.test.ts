@@ -11,7 +11,7 @@ import { dropTiers, markCleared, monName, unlocked } from '../../src/logic/rooms
 import { dropLoot } from '../../src/logic/loot';
 import { fixSave } from '../../src/logic/gear';
 import { fixSeed } from '../../src/logic/rng';
-import { setBot } from '../../src/logic/bot';
+import { bot, setBot } from '../../src/logic/bot';
 import { runStats } from '../../src/logic/stats';
 import { wearBest } from '../../scripts/balance/playthrough';
 /** A long pure-compute simulation (no waiting): ~4 s on a GitHub runner, so vitest's 5 s default is too tight when the runner is slow (PR 101's CI). */
@@ -88,6 +88,7 @@ describe('auto-fight', () => {
     // BACKLOG 120: before each dungeon the hero puts on the best +0 piece per slot its level allows, as a player would (chapter 2's
     // monsters and bosses have 3–5 × the HP now; in the starting gear 王道关 alone took 1060 s and 星阶 1580 s)
     save.bag = W.D.equipment.map((_, id) => ({ id, lv: 0, fails: 0 }));
+    bot.ending = 'cut'; // 天洞 ends by the last blow, not by a door (BACKLOG 166b)
     for (let d = 0; d < D.length; d++) {
       wearBest(); run(d); nextWave(); setBot(true);
       for (let i = 0; i < 60 * 900 && game.mode === 'play' && game.staff !== 'done'; i++) tick(STEP);
@@ -97,6 +98,7 @@ describe('auto-fight', () => {
       for (const id of game.loot) expect(D[d].drops!.tiers).toContain(W.D.equipment[id].lv);
     }
     expect(save.cleared).toBe(D.filter((d) => !d.soon).length); // 天洞 is not counted while it is being built (BACKLOG 162)
+    bot.ending = null;
   }, SIM_MS);
 });
 

@@ -139,7 +139,8 @@ export function choiceBot(h: Hero, want: LastEnding | null, quick: boolean): boo
   // on the side between the shadow and the star, facing it
   const side = want === 'cut' ? r.e.face : -r.e.face, x = s.x + side * away, dx = x - h.x, dy = s.y - h.y;
   if (quick) { h.x = x; h.y = s.y; h.face = -side; }
-  else if (Math.abs(dx) > 6 || Math.abs(dy) > 4) { if (Math.abs(dx) > 6) inp.ax = Math.sign(dx); if (Math.abs(dy) > 4) inp.ay = Math.sign(dy); return true; }
+  // there: near enough facing it, else nearer first, then turned round (one step back does not undo it)
+  else if (Math.abs(dy) > 4 || Math.abs(dx) > (h.face === -side ? 16 : 8)) { if (Math.abs(dx) > 8) inp.ax = Math.sign(dx); if (Math.abs(dy) > 4) inp.ay = Math.sign(dy); return true; }
   else if (h.face !== -side) { inp.ax = -side; return true; }
   if (want === 'star') press('jump'); else if (want === 'cut') inp.held.atk = true; else press('atk');
   return true;
