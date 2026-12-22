@@ -61,7 +61,7 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'saint'
     await fromFixture(page, branch, mobile);
     const s0 = await st(page);
     expect(s0.beat).toBe(true);
-    expect(s0.diffOpen).toEqual(Array(10).fill('adventure'));
+    expect(s0.diffOpen).toEqual([...Array(10).fill('adventure'), 'normal']); // 天洞, open since BACKLOG 167, not cleared yet
 
     // 1. the select screen: the 难度 row, 普通 picked; 冒险: 星阶 open; 王者: 星阶 says 先用冒险打通。
     await press(page, '#ovTown button[data-act="depart"]', mobile);
