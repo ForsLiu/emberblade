@@ -15,6 +15,7 @@ import { hitTarget } from './combat';
 import { beamOf, chargeOf, cutOf, fireWave, lerp, type ArtCut, type Beam } from './blade';
 import { knows, skillCast } from './absorb';
 import { kidSees } from './shadeKid';
+import { countUse } from './shadowCopy';
 import { inBar } from './skillbar';
 import { skillSpec } from './branch';
 import { cdOf, heroSpeeds } from './pace';
@@ -124,7 +125,7 @@ function store(h: Hero, k: SkillKey): void {
   const mp = mpCost(k); if (h.mp < mp) { note(TXT.noteNoMp); return; } // 血星 (BACKLOG 114): paid in HP in its state
   // 剑术院 3 件 (BACKLOG 137): one press puts `store` slashes in the sheath (paid and cooling down once)
   const n = (skillBonus(D.k).store as number | undefined) ?? 1;
-  h.mp -= mp; payHp(h, k); h.cds[k] = cdOf(setCd(k, s.cd)); D.stored += n; branchTally.stored += n; recordUse(k); skillCast(k); kidSees(h, k);
+  h.mp -= mp; payHp(h, k); h.cds[k] = cdOf(setCd(k, s.cd)); D.stored += n; branchTally.stored += n; recordUse(k); skillCast(k); kidSees(h, k); countUse(k);
   burst(h.x - h.face * 4, h.y, h.z + 16, 4, STAR, 40, 0.25, 1);
 }
 

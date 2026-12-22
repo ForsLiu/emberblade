@@ -93,11 +93,11 @@ describe('大横斩 and 烟鞭', () => {
     const b = duel(); for (const s of ['idle', 'walk', 'flinch', 'interrupted']) { b.state = s; expect(statusOf(b)).toBeNull(); }
   });
 
-  it('picked near and far: only these two (夜潮 keeps its own time, BACKLOG 166); out of reach it walks up, never away', () => {
-    const b = duel(), h = W.hero!, n: Record<string, number> = {}; b.cd = 0;
+  it('picked near and far with nothing learned: only these two (夜潮 keeps its own time, BACKLOG 166; the copied skills: echo165); out of reach it walks up, never away', () => {
+    const b = duel(), h = W.hero!, n: Record<string, number> = {}; b.cd = 0; b.copies = [];
     for (let i = 0; i < 60; i++) { Object.assign(h, { x: b.x - 60, y: b.y, hp: h.maxHp, state: 'idle' }); b.cd = 0; go(b, 'idle'); tick(STEP); n[b.mv] = (n[b.mv] ?? 0) + 1; }
     expect(Object.keys(n).sort()).toEqual(['sweep', 'whip']); expect(n.sweep).toBeGreaterThan(n.whip);
-    const c = duel(); c.cd = 0; h.x = 100; let last = Infinity;
+    const c = duel(); c.cd = 0; c.copies = []; h.x = 100; let last = Infinity;
     const g = W.hero!; g.x = 100; run(1.5, () => { g.x = 100; g.y = 222; const d = c.x - g.x; expect(d).toBeLessThanOrEqual(last); last = d; }); expect(last).toBeLessThan(420);
   });
 

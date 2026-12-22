@@ -58,6 +58,7 @@ import { drawCommander } from './commander';
 import { drawSwordField } from './swordField';
 import { drawSaintGear } from './saintGear';
 import { ringsNow } from '../logic/setMoves';
+import { drawInkThrown, inkThrown } from './shadowMoves';
 import { drawSetFloor, drawSetForms } from './setForms';
 import { drawEpicFloor, drawEpicFx } from './epicFx';
 import { drawDrinkerRing } from './bloodGear';
@@ -112,6 +113,7 @@ function drawProj(p: Proj, cam: number): void {
   else if (p.k === 'gwave') { const h = (8 + Math.sin(p.t * 40) * 3) * (p.big ?? 1); for (let i = 0; i < 3; i++) px(sx - 4 + i * 3, p.y - h - i * 2, 2, h + i * 2, i === 1 ? '#fff3c4' : '#ff8a3d'); }
   // a 火枪劫匪 bullet: an orange streak at muzzle height, trailing behind it
   else if (p.k === 'shot') { const sy = p.y - 21; px(p.vx > 0 ? sx - 10 : sx, sy, 10, 1, '#ffb347'); px(sx - 1, sy - 1, 2, 2, LAMP_ORANGE); }
+  else if ((p.k === 'cart' || p.k === 'orb' || p.k === 'chain') && inkThrown(p)) drawInkThrown(p, cam); // 你的影子's (BACKLOG 165)
   else if (p.k === 'cart') drawCartProj(p, sx);
   else if (p.k === 'orb') drawOrb(p, sx);
   else if (p.k === 'chain') drawChain(p, cam);
@@ -195,7 +197,8 @@ export function render(): void {
   const all: (Actor | Item)[] = W.ents.slice(); if (hero) all.push(hero); for (const it of W.items) all.push(it);
   for (const o of all) if (!('prop' in o && o.prop && (o.state === 'kept' || o.prop.kind === 'letter' && o.z > 0 || o.prop.kind === 'staff')) && !('bid' in o && o.bid === 'shadow')) shadow(o, cam); // 你的影子 has none (docs/ART.md) // the 摘星杖 lies flat on the floor: no shadow (BACKLOG 119) // the letter: no shadow up on the pole, none once kept
   for (const p of W.projs) if (p.k === 'bomb' || p.k === 'orb') shadow({ x: p.x, y: p.y, z: p.z, w: 8 }, cam); // the orb's shadow shows the row it flies along (BACKLOG 108)
-  const list: (Actor | Item | Proj)[] = (all as (Actor | Item | Proj)[]).concat(W.projs.filter((p) => p.k !== 'ring')).sort((a, b) => a.y - b.y);
+  const pale = W.ents.flatMap((e) => (e.kind === 'boss' && e.echo && !e.dead ? [e.echo.g] : [])); // 慢半拍's pale shadow (BACKLOG 165), behind the boss where they stand together
+  const list: (Actor | Item | Proj)[] = (pale as (Actor | Item | Proj)[]).concat(all as (Actor | Item | Proj)[]).concat(W.projs.filter((p) => p.k !== 'ring')).sort((a, b) => a.y - b.y);
   drawAwakeFlash(cam); // opening a 觉醒技 (BACKLOG 114): the four-pointed star flashes behind the hero
   for (const o of list) { if ('isItem' in o) drawItem(o, cam); else if ('isProj' in o) drawProj(o, cam); else drawEnt(o, cam); }
   drawLakeOrb(cam); drawAwakeLight(cam); // 镜湖 (BACKLOG 113): 奥娜's light, the awakening's column of light

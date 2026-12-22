@@ -6,7 +6,7 @@ import { random } from './rng';
 import { G, ROOM } from './consts';
 import { game, save, W, sfx } from './state';
 import { sayOnce } from './bubbles';
-import { banner, dbgBox, dust, shake } from './fx';
+import { addNum, banner, dbgBox, dust, shake } from './fx';
 import { boxHit, go, hitTarget, meleeHits } from './combat';
 import { bossRing, lobKegs, rollCart } from './projectiles';
 import { beamLane, chargeEnd, chargeLane, inLane, ringZone, rollerPath, shotLane, type Ellipse, type Lane } from './zones';
@@ -20,6 +20,9 @@ import { fireOrb } from './mobs5';
 import { rewindNow, rewindWorth, spillSand } from './rewind';
 import { orbFloor, pluckAct, pluckBox, pluckWind } from './pluck';
 import { hintOnStart } from './bossHint';
+import { isCopy, moveOf } from './shadowCopy';
+import { echoStep, firstOver, startEcho } from './echo';
+import { skillSpec } from './branch';
 import type { BossAttack } from './data';
 import type { Mon } from './types';
 
@@ -34,21 +37,29 @@ const windOf = (e: Mon, A: BossAttack): number => (rageOn(e) ? A.rageWind ?? A.w
 
 /** Ends a move: recovery time from the move, then its cooldown (drawn now, used after the recovery). */
 function recover(e: Mon, A: BossAttack): void {
+  if (e.echo) firstOver(e, A); // 慢半拍 (BACKLOG 165)
   // a `next` move's recovery is its own state 'chain' (BACKLOG 118): listed in the boss's `armor`, so the hand-over shows its outline
   e.vx = 0; go(e, A.next ? 'chain' : 'recover'); e.rec = rageOn(e) ? A.rageRecover ?? A.recover : A.recover; e.atkCd = cdOf(A); e.nextMv = A.next ?? '';
 }
 
 /** Starts move `k`'s wind-up (its direction locked now for the moves aimed straight ahead). */
 function startMove(e: Mon, k: string): void {
-  go(e, 'wind'); e.mv = k; recordBossStart(moveTag(e)); hintOnStart(e); if (['dash', 'beam', 'roller', 'orb', 'chain', 'pull'].includes(bossOf(e).attacks[k].do)) e.cdir = e.face;
+  const A = moveOf(e, k)!; go(e, 'wind'); e.mv = k; recordBossStart(moveTag(e)); hintOnStart(e); if (['dash', 'beam', 'roller', 'orb', 'chain', 'pull'].includes(A.do)) e.cdir = e.face;
+  if (!isCopy(e, k)) return;
+  // 你的影子 (BACKLOG 165): the skill's name over its head; in rage the pale shadow that does it again
+  addNum(e, skillSpec(k)?.name ?? '', 'copy'); sfx('skill');
+  if (rageOn(e) && bossOf(e).echo) startEcho(e, k, A);
 }
 
 export const EXEC: Partial<Record<BossAttack['do'], Exec>> = {
-  /** A swing with an attack box: stand still through the wind-up, one hit at `hitAt`, the attack lasts `active`. */
+  /** A swing with an attack box: stand still through the wind-up, one hit at `hitAt`, the attack lasts `active`; with `hold` the box stays out from `hitAt` to the end and strikes a hero once, whenever they are in it (你的影子's 流光连斩). */
   box: {
     wind(e, _A, w) { e.vx = 0; e.vy = 0; if (e.st > w) go(e, 'act'); },
     act(e, A) {
-      if (!e.hitDone && e.st > (A.hitAt ?? 0)) {
+      if (A.hold && !e.hitDone && e.st > (A.hitAt ?? 0)) {
+        dbgBox(e, A.box!, 0.04); if (random() < 0.2) dust(e.x + e.face * A.box![1] * 0.6, e.y, 1);
+        if (boxHit(e, A.box!, W.hero!)) { e.hitDone = true; hitTarget(e, W.hero!, A.hit, e.x); }
+      } else if (!e.hitDone && e.st > (A.hitAt ?? 0)) {
         e.hitDone = true; meleeHits(e, { box: A.box!, ...A.hit }, false); shake(5); sfx('slam'); dust(e.x + e.face * (A.box![1] * 0.7), e.y, 10);
       }
       if (e.st > (A.active ?? 0)) recover(e, A);
@@ -57,7 +68,8 @@ export const EXEC: Partial<Record<BossAttack['do'], Exec>> = {
   /** A charge along a line: aim at the hero through the wind-up (the aim line in render/warnings.ts follows `cdir`), then run. */
   dash: {
     wind(e, _A, w) {
-      const dx = W.hero!.x - e.x; e.vx = 0; e.vy = 0; e.face = dx >= 0 ? 1 : -1; e.cdir = e.face;
+      const dx = W.hero!.x - e.x; e.vx = 0; e.vy = 0;
+      if (!e.echo && !e.ghost) { e.face = dx >= 0 ? 1 : -1; e.cdir = e.face; } // with a 慢半拍 to come both keep the way it began
       if (e.st > w) { go(e, 'act'); e.cx = chargeEnd(e, _A); sfx('roar'); }
     },
     act(e, A, dt) {
@@ -142,15 +154,15 @@ export const EXEC: Partial<Record<BossAttack['do'], Exec>> = {
  * touching the ground exactly when the spot goes off; out of reach of ground attacks meanwhile (it is up there).
  */
 function diveStep(e: Mon, A: BossAttack): void {
-  const m = e.mk[0]; if (!m) return;
-  if (!e.dive) e.dive = [e.x, e.y];
-  const k = Math.min(1, e.st / (m.at || 1)), [x0, y0] = e.dive;
+  const m = e.mk[0]; if (!m || m.done) return; // (坠星斩: down on the first spot, there while the others go off)
+  if (!e.dive) e.dive = [e.x, e.y, e.ghost ? e.st : 0]; // (a 慢半拍 starts part of the way in)
+  const [x0, y0, t0] = e.dive, k = Math.min(1, (e.st - t0) / (m.at - t0 || 1));
   e.x = x0 + (m.x - x0) * k; e.y = y0 + (m.y - y0) * k; e.z = k >= 1 ? 0 : (A.land ?? 0) * Math.sin(Math.PI * k); e.vz = 0;
   if (k >= 1) { e.dive = undefined; dust(e.x, e.y, 10); }
 }
 
 /** The move the boss is doing (wind-up or attack); undefined when none. */
-export const bossMove = (e: Mon): BossAttack | undefined => (e.mv ? bossOf(e).attacks[e.mv] : undefined);
+export const bossMove = (e: Mon): BossAttack | undefined => (e.mv ? moveOf(e, e.mv) : undefined);
 /** Seconds of the boss's wind-up still to go (Infinity when it is not winding up); the walking bot's 夺血 dodge reads it (BACKLOG 88). */
 export const windLeft = (e: Mon): number => { const A = bossMove(e); return e.state === 'wind' && A ? windOf(e, A) - e.st : Infinity; };
 
@@ -161,6 +173,9 @@ export interface FloorWarning { safe: [number, number]; k: number }
 /** 摘星 (BACKLOG 119): the band over the floor from the hero (`from`) to the orb (`to`) while it pulls, and the blast `box`; `k` as for a spot. */
 export interface PullWarning { from: { x: number; y: number } | null; to: { x: number; y: number }; box: Lane; k: number }
 
+/** What a boss warns of on the ground. A lane's own `k` (as for a spot) and `t` (s it has fired) when they are not the boss's clock's (慢半拍, logic/echo.ts). */
+export type BossWarning = { lane: Lane; fire?: boolean; k?: number; t?: number } | { ring: Ellipse } | { marks: MarkWarning[] } | { floor: FloorWarning } | { pull: PullWarning };
+
 /**
  * The ground warning a boss shows now (render/warnings.ts draws it): a charge's aim line through its wind-up, a beam's
  * strip through its wind-up and while it fires (`fire`), a cart's strip through its wind-up (render/warnings.ts keeps it
@@ -168,7 +183,7 @@ export interface PullWarning { from: { x: number; y: number } | null; to: { x: n
  * shock-ring reach through its wind-up, the spots of a `marks` move from the start of the wind-up until each goes off;
  * null when none. Shapes come from logic/zones.ts and logic/marks.ts, the same as the hit checks.
  */
-export function bossWarning(e: Mon): { lane: Lane; fire?: boolean } | { ring: Ellipse } | { marks: MarkWarning[] } | { floor: FloorWarning } | { pull: PullWarning } | null {
+export function bossWarning(e: Mon): BossWarning | null {
   const A = bossMove(e);
   if (!A || e.dead) return null;
   // 处刑斩 (BACKLOG 111): the whole floor but the open strip behind him, from the first frame of the wind-up until the blade falls
@@ -199,10 +214,11 @@ const inReach = (A: BossAttack, adx: number, ady: number): boolean =>
 /** Picks a move by weight among those that can be used now; null when none is in reach. One random draw only when there is a choice. */
 function pickMove(e: Mon): string | null {
   // 修炼场 反复放 (BACKLOG 55): that move every time, in reach or not, in rage or not
-  const rep = e.foe?.repeat; if (rep) return EXEC[bossOf(e).attacks[rep]?.do] ? rep : null;
+  const rep = e.foe?.repeat, busy = !!e.echo; // no other copied skill while the 慢半拍 is up (BACKLOG 165)
+  if (rep) { const R = moveOf(e, rep); return R && EXEC[R.do] && !(busy && isCopy(e, rep)) ? rep : null; }
   const h = W.hero!, adx = Math.abs(h.x - e.x), ady = Math.abs(h.y - e.y), rage = rageOn(e);
   // 倒转 only when there is something to wind back
-  const can = Object.entries(bossOf(e).attacks).filter(([, A]) => EXEC[A.do] && !A.timed && (!A.rage || rage) && inReach(A, adx, ady) && (A.do !== 'rewind' || rewindWorth(e, A)));
+  const can = [...Object.entries(bossOf(e).attacks), ...(busy ? [] : e.copies ?? []).map((k): [string, BossAttack] => [k, moveOf(e, k)!])].filter(([, A]) => EXEC[A.do] && !A.timed && (!A.rage || rage) && inReach(A, adx, ady) && (A.do !== 'rewind' || rewindWorth(e, A)));
   if (can.length < 2) return can[0]?.[0] ?? null;
   let r = random() * can.reduce((s, [, A]) => s + A.weight, 0);
   for (const [k, A] of can) { r -= A.weight; if (r < 0) return k; }
@@ -211,6 +227,7 @@ function pickMove(e: Mon): string | null {
 
 export function bossAI(e: Mon, dt: number): void {
   const h = W.hero!, dx = h.x - e.x, M = bossOf(e), rage = rageOn(e), sp = M.speed * (rage ? M.rageSpeed : 1);
+  echoStep(e, dt); // 慢半拍 (BACKLOG 165)
   if (pauseStep(e)) return; // 雷纳德's outstretched hand (BACKLOG 107): no moves meanwhile
   // rage waits for a pause due at the same HP to be over (SPEC M4 5.: the hand first, then rage)
   if (e.phase === 1 && e.hp < e.maxHp * 0.5 && !pauseDue(e)) { e.phase = 2; banner(fmt(TXT.bannerRage, { name: M.name })); sfx('roar'); shake(4); if (M.halfLine && !e.shade && !game.dojo && !save.over) sayOnce(M.halfLine, e); if (startForm(e)) return; } // 维克多 → 夜罚者 (BACKLOG 111)

@@ -132,7 +132,7 @@ function syncFoes(): void {
   $<HTMLSelectElement>('dkFoeKind').value = foeSel.kind;
   $<HTMLInputElement>('dkFoeAct').checked = foeSel.act;
   const rep = $<HTMLInputElement>('dkFoeRep'); rep.disabled = !moves.length; rep.checked = foeSel.rep && !!moves.length;
-  if (mv.dataset.kind !== foeSel.kind) { mv.textContent = ''; for (const k of moves) mv.append(el('option', { value: k, textContent: k })); mv.dataset.kind = foeSel.kind; }
+  if (mv.dataset.kind !== foeSel.kind) { mv.textContent = ''; for (const k of moves) mv.append(el('option', { value: k, textContent: W.D.bosses[foeSel.kind]?.copies?.[k] ? W.D.skills[k].name : k })); mv.dataset.kind = foeSel.kind; }
   mv.disabled = !moves.length; mv.value = foeSel.move;
   $<HTMLButtonElement>('dkFoeAdd').disabled = (game.dojo?.foes.length ?? 0) >= W.D.dojo.foes.max;
 }

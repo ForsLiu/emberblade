@@ -12,8 +12,8 @@ import type { Mon } from './types';
 import type { WeaponId, Way } from './data';
 import type { CircleKind } from './rune';
 
-/** Stats key of the move a boss is doing: `bossId.moveKey` ('' for a non-boss or no move). */
-export const moveTag = (e: Mon): string => (e.bid && e.mv ? `${e.bid}.${e.mv}` : '');
+/** Stats key of the move a boss is doing: `bossId.moveKey` ('' for a non-boss or no move); `.echo` after it for its 慢半拍 (BACKLOG 165). */
+export const moveTag = (e: Mon): string => (e.bid && e.mv ? `${e.bid}.${e.mv}${e.ghost ? '.echo' : ''}` : '');
 
 /** Per boss move (key `bossId.moveKey`): wind-ups started, hits on the hero, wind-ups interrupted (BACKLOG 23). */
 export interface BossMoveStats { starts: number; hits: number; interrupts: number }
@@ -181,6 +181,18 @@ export interface RunStats {
   epics: EpicStats;
   /** BACKLOG 117: chains of 2 hits or more (ended ones and the one going on) and their mean length (0 with none). */
   combos: ComboStats; comboAvg: number;
+  /** SPEC M6 (BACKLOG 165): 你的影子's moves; {} when it was not fought. */
+  shadow: Record<string, { starts: number; hits: number; echoHits: number }>;
+}
+
+/** 你的影子's moves this run (BACKLOG 165), by move: wind-ups started, hits on the hero, hits by its 慢半拍. */
+function shadowMoves(): RunStats['shadow'] {
+  const out: RunStats['shadow'] = {}, at = (k: string) => (out[k] ??= { starts: 0, hits: 0, echoHits: 0 });
+  for (const [tag, m] of Object.entries(tally.boss)) {
+    const [bid, k, echo] = tag.split('.'); if (!W.D.bosses[bid]?.copies) continue;
+    if (echo) at(k).echoHits += m.hits; else { at(k).starts += m.starts; at(k).hits += m.hits; }
+  }
+  return out;
 }
 
 export function runStats(): RunStats {
@@ -192,5 +204,5 @@ export function runStats(): RunStats {
   const s = game.stats, combos = combosNow();
   return { combos, comboAvg: combos.n ? combos.len / combos.n : 0, seed: tally.seed, time: s.t, dmgTaken: s.dmgTaken, hurt: s.dmgTaken, lowHp: s.low, deaths: trip.deaths, falls: trip.deaths, forgot: trip.forgot.map((i) => TXT.forgotten[i] ?? ''), tripLoot: [...trip.loot], lit: trip.litWho.length, litWho: [...trip.litWho], maxCombo: s.maxCombo, bossInterrupts: trip.bossInterrupts, broke: { ...trip.broke }, dmgDealt: total, moves, drops: { ...tally.drops }, gold: s.gold, jumps: tally.jumps, maxLock: tally.maxLock, branch: { ...branchTally, weapons: { ...branchTally.weapons }, possess: { ...branchTally.possess }, draws: { ...branchTally.draws } },
     lv: { start: trip.lv0, now: save.lv }, expGain: { kill: trip.expKill, first: trip.expFirst }, lvUps: trip.lvAt.length, lvAt: [...trip.lvAt], learned: trip.learned.map((l) => ({ ...l })), ways: { ...tally.ways }, dodged: tally.dodged, guard: { ...tally.guard }, gear: Object.fromEntries(Object.entries(tally.gear).map(([k, v]) => [k, { ...v }])), epics: { ...tally.epics }, direct: { ...tally.direct, sum: { ...tally.direct.sum } },
-    bossMoves: Object.fromEntries(Object.entries(tally.boss).map(([k, v]) => [k, { ...v }])) };
+    shadow: shadowMoves(), bossMoves: Object.fromEntries(Object.entries(tally.boss).map(([k, v]) => [k, { ...v }])) };
 }

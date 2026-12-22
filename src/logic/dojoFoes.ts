@@ -24,8 +24,8 @@ export const metKind = (k: string): boolean => {
   return !!dbg.dev || !W.D.dungeons.some((d) => d.soon && inIt(d)) || W.D.dungeons.some((d) => !d.soon && inIt(d));
 };
 export const isBossKind = (k: string): boolean => k in W.D.bosses;
-/** The moves `repeat` can name for kind `k` (a boss's attack keys; none for a monster). */
-export const foeMoves = (k: string): string[] => (isBossKind(k) ? Object.keys(W.D.bosses[k].attacks) : []);
+/** The moves `repeat` can name for kind `k` (a boss's attack keys, 你的影子's copied skills too; none for a monster). */
+export const foeMoves = (k: string): string[] => (isBossKind(k) ? [...Object.keys(W.D.bosses[k].attacks), ...Object.keys(W.D.bosses[k].copies ?? {})] : []);
 /** The spawned foes still in the room. */
 export const foes = (): Mon[] => W.ents.filter((e) => !!e.foe && !e.remove);
 

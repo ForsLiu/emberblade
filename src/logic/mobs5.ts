@@ -2,6 +2,7 @@
 // and lets go a slow magic orb along its row; up close it punches with a brass fist and never backs off) and 时之残影 (it
 // knocks forward with a short staff; the struck box stays on the floor as a warning and, `again` s later, the same spot is
 // struck a second time while the echo plays the move back in reverse).
+import { moveTag } from './stats';
 import { W, sfx } from './state';
 import { burst, dbgPush } from './fx';
 import { go, hitTarget, meleeHits } from './combat';
@@ -43,7 +44,7 @@ export function construct(e: Mon): void {
 /** The orb leaves the crystal (or 赛勒斯's hand: `muzzle`) along the row it was aimed at (`cdir`). */
 export function fireOrb(e: Mon, A: AttackData): void {
   const { from, to } = orbPath(e, A), z = A.muzzle?.[1] ?? ORB_Z;
-  W.projs.push({ isProj: true, k: 'orb', x: from, y: e.y, z, vx: e.cdir * (A.speed ?? 0), to, atk: e.atk, lv: e.lv, t: 0, A });
+  W.projs.push({ isProj: true, k: 'orb', x: from, y: e.y, z, vx: e.cdir * (A.speed ?? 0), to, atk: e.atk, lv: e.lv, t: 0, A, ...(e.bid ? { tag: moveTag(e) } : {}) });
   burst(from, e.y, z, 5, ARCANE, 50, 0.25, 1); sfx('skill');
 }
 
@@ -57,7 +58,7 @@ export function updateOrb(p: OrbProj, dt: number): void {
   p.x = p.vx > 0 ? Math.min(p.to, p.x + p.vx * dt) : Math.max(p.to, p.x + p.vx * dt);
   const r = p.A.radius ?? 0; dbgPush(p.x - r, p.x + r, p.y, r, 0, p.A.top ?? 0, 1, 0.02);
   if (h && !h.dead && orbTouches(p, h.x, h.y, h.z, h.w)) {
-    p.dead = true; hitTarget({ team: 1, atk: p.atk, lv: p.lv, mag: p.A.mag }, h, p.A.hit, p.x - Math.sign(p.vx) * 40);
+    p.dead = true; hitTarget({ team: 1, atk: p.atk, lv: p.lv, mag: p.A.mag, tag: p.tag }, h, p.A.hit, p.x - Math.sign(p.vx) * 40);
     burst(p.x, p.y, p.z, 8, TOWER, 90, 0.3, 2); return;
   }
   if (p.x === p.to) { p.dead = true; burst(p.x, p.y, p.z, 6, ARCANE, 60, 0.3, 1); }

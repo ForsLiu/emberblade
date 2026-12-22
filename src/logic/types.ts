@@ -97,8 +97,8 @@ export interface Mon extends ActorBase {
   cracked?: boolean; daze?: number;
   /** Boss only (BACKLOG 118, `next`): the move it goes straight into once this recovery is over; '' or unset when none. */
   nextMv?: string;
-  /** Boss only (BACKLOG 118, `land`): where it took off from for the dive under way. */
-  dive?: [number, number];
+  /** Boss only (BACKLOG 118, `land`): where it took off from for the dive under way, and when (`st`). */
+  dive?: [number, number, number];
   /** Boss only (BACKLOG 119, `do: pull`): px the hero has been dragged so far in the 摘星 under way. */
   drug?: number;
   /**
@@ -110,7 +110,14 @@ export interface Mon extends ActorBase {
   winds?: number; broke?: boolean;
   /** 维克多 (BACKLOG 111, logic/victor.ts): changed into 夜罚者; the open strip [x0, x1] of the 处刑斩 under way. */
   form?: boolean; safe?: [number, number];
+  /** 你的影子 (BACKLOG 165): the three skills it took (logic/shadowCopy.ts), its 慢半拍 under way; `ghost` on the pale shadow itself (logic/echo.ts). */
+  copies?: string[]; echo?: Echo; ghost?: boolean;
 }
+/**
+ * 慢半拍 of copied skill `k` (logic/echo.ts): the pale shadow `g`; `A` the move with its weaker hit; `t` seconds since the first one was over (−1 before); `on`
+ * the second is out; `shot` what the first or the second threw, waited for; `lane` a charge's strip from where it began.
+ */
+export interface Echo { k: string; g: Mon; A: BossAttack; t: number; on: boolean; shot: Proj | null; lane: Lane | null }
 
 /** A 修炼场 post's settings (BACKLOG 41, logic/dojo.ts): what the panel changes. `hp` null: unlimited HP. */
 /** `lv`: the post's level (BACKLOG 72; null: the hero's). */
@@ -163,7 +170,7 @@ export interface ShotProj { isProj: true; k: 'shot'; x: number; y: number; vx: n
 /** A boss `roller` cart (BACKLOG 33): it rolls from `x` at `vx` to `to` along `lane` (fixed when the wind-up started) and hits the hero once, only inside the lane. */
 export interface CartProj { isProj: true; k: 'cart'; x: number; y: number; vx: number; to: number; lane: Lane; atk: number; lv: number; t: number; A: BossAttack; tag: string; hitHero: boolean; dead?: boolean }
 /** A 星塔傀儡 light orb (BACKLOG 108): a slow magic ball flying along its row from `x` at `vx` to `to`; it hits a hero it touches once and is gone. */
-export interface OrbProj { isProj: true; k: 'orb'; x: number; y: number; z: number; vx: number; to: number; atk: number; lv: number; t: number; A: AttackData; dead?: boolean }
+export interface OrbProj { isProj: true; k: 'orb'; x: number; y: number; z: number; vx: number; to: number; atk: number; lv: number; t: number; A: AttackData; dead?: boolean; /** a boss's (赛勒斯, 你的影子): its move, for stats().bossMoves */ tag?: string }
 /** 时之残影's 倒放 (BACKLOG 108): the first strike's box left on the floor (`lane`); `T` s after it the same box strikes again, for `owner`. */
 export interface RewindProj { isProj: true; k: 'rewind'; x: number; y: number; face: number; lane: Lane; t: number; T: number; owner: Mon; A: AttackData; dead?: boolean }
 /** 审判官's chain (BACKLOG 110): the tip runs from `from` at `vx` along `lane` (the aim band); after a hit it drags the hero `drag` px more toward `owner`. */
@@ -189,7 +196,7 @@ export type Part = Mote | ArcFx | RingFx | CrackFx | PillarFx | StreakFx | GashF
 
 /** `bleed`, `burn`, `poison`: a damage-over-time tick (BACKLOG 45), smaller and in the ailment's colour. */
 /** `lvup`: 升级 over the hero (BACKLOG 61). */
-export type NumKind = 'lvup' | 'dmg' | 'crit' | 'hurt' | 'heal' | 'mp' | 'gold' | 'note' | 'brk' | 'bleed' | 'burn' | 'poison' | 'pct' | 'cost' | 'transfer' | 'dodge' | 'guard';
+export type NumKind = 'lvup' | 'dmg' | 'crit' | 'hurt' | 'heal' | 'mp' | 'gold' | 'note' | 'brk' | 'bleed' | 'burn' | 'poison' | 'pct' | 'cost' | 'transfer' | 'dodge' | 'guard' | 'copy';
 /** Floating number or note; `ref` is the entity it pops from. */
 /** `col`: a colour in place of the kind's own ("格挡！" in the branch's colour while awake, SPEC M5 1a). */
 /** 合并的数字 (BACKLOG 126): `src` the source it merges under, `n` how many hits, `at` the game time of the last one, `pop` its `t` then. */

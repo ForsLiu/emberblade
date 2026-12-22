@@ -55,7 +55,7 @@ export function marksAct(e: Mon, A: BossAttack, done: () => void): void {
     if (m.done || e.st < m.at) continue;
     m.done = true;
     const z = markZone(m, A);
-    if (A.part === '夜雾') fogBurst(z); else if (A.part === '小炮') shellBurst(z); else barLand(z);
+    if (A.part === '夜雾' || A.part === '影剑') fogBurst(z); else if (A.part === '小炮') shellBurst(z); else barLand(z);
     dbgPush(z.x - z.rx, z.x + z.rx, z.y, z.ry, 0, A.top ?? 0, 1, 0.25);
     if (h && !h.dead && inEllipse(z, h.x, h.y) && h.z < (A.top ?? 0)) hitTarget(e, h, A.hit, m.x);
   }

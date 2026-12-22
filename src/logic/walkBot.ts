@@ -10,7 +10,8 @@ import { game, W } from './state';
 import { inp, press, type Action } from './input';
 import { random } from './rng';
 import { breakable } from './combat';
-import { bossMove, bossWarning, windLeft } from './boss';
+import { bossMove, windLeft } from './boss';
+import { bossWarnings, echoBox } from './echo';
 import { bossOf, lastRoom } from './rooms';
 import { skillSpec } from './branch';
 import { blastZone, chargeLane, inEllipse, type Ellipse, type Lane } from './zones';
@@ -72,13 +73,13 @@ type Zone = { e: Ellipse } | { l: Lane };
 function zones(boss: Mon | undefined): Zone[] {
   const out: Zone[] = [];
   if (boss) {
-    const w = bossWarning(boss);
-    if (w && 'lane' in w) out.push({ l: w.lane });
-    else if (w && 'ring' in w) out.push({ e: w.ring });
+    for (const w of bossWarnings(boss)) if ('lane' in w) out.push({ l: w.lane });
+    else if ('ring' in w) out.push({ e: w.ring });
     // 处刑斩 (BACKLOG 111): the floor on both sides of the open strip, full depth (the way out runs along the room into the strip)
-    else if (w && 'floor' in w) { const [a, b] = w.floor.safe, y = (ROOM.top + ROOM.bot) / 2, depth = (ROOM.bot - ROOM.top) / 2 + 4; out.push({ l: { x0: -40, x1: a, y, depth } }, { l: { x0: b, x1: ROOM.w + 40, y, depth } }); }
-    else if (w && 'pull' in w) out.push({ l: w.pull.box }); // 摘星 (BACKLOG 119): keep out of the blast box (the drag pulls toward it)
-    else if (w) for (const m of w.marks) out.push({ e: m.z });
+    else if ('floor' in w) { const [a, b] = w.floor.safe, y = (ROOM.top + ROOM.bot) / 2, depth = (ROOM.bot - ROOM.top) / 2 + 4; out.push({ l: { x0: -40, x1: a, y, depth } }, { l: { x0: b, x1: ROOM.w + 40, y, depth } }); }
+    else if ('pull' in w) out.push({ l: w.pull.box }); // 摘星 (BACKLOG 119): keep out of the blast box (the drag pulls toward it)
+    else for (const m of w.marks) out.push({ e: m.z });
+    const swing = echoBox(boss); if (swing) out.push({ l: swing }); // 慢半拍's swing about to come (BACKLOG 165)
     const A = bossMove(boss);
     if (A?.do === 'dash' && boss.state === 'act') out.push({ l: chargeLane(boss, A) });
   }

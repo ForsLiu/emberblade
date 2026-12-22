@@ -46,6 +46,7 @@ import { fanWaves } from './setForms';
 import { afterMove, followPress, setFxOf, setMove, setMoveStep, slamLanded } from './setMoves';
 import { epicCast } from './epics';
 import { kidSees } from './shadeKid';
+import { countUse } from './shadowCopy';
 import { tombCast, tombStep, tombTick } from './runeSets';
 import { requiemTick } from './runeEpics';
 
@@ -84,6 +85,7 @@ function useSkill(h: Hero, k: SkillKey): boolean {
   // 血星 (BACKLOG 114): in its state a mana cost is paid in HP (blood.ts mpCost, hpCost)
   const mp = mpCost(k); if (!free && h.mp < mp) { note(TXT.noteNoMp); return false; }
   const paid = free ? 0 : payHp(h, k); if (!free) h.mp -= mp;
+  countUse(k); // 你的影子 takes the ones used most (BACKLOG 165)
   // 换剑 (BACKLOG 92): the panel opens; the cooldown starts only when a weapon is picked (logic/swap.ts)
   if (sk.panel) { if (h.state === 'move') endMove(h); h.state = 'idle'; openSwap(h); trainCast(k); skillCast(k); return true; }
   // 格挡 (BACKLOG 112): held on the ground; the cooldown starts when it is let go (logic/guard.ts)

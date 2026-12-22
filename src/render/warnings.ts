@@ -6,7 +6,8 @@ import { clamp } from '../logic/util';
 import { blastZone, shotLane, smashX, type Ellipse, type Lane } from '../logic/zones';
 import { g } from './gfx';
 import { drawBeam } from './harold';
-import { bossMove, bossWarning, type PullWarning } from '../logic/boss';
+import { bossMove, type PullWarning } from '../logic/boss';
+import { bossWarnings } from '../logic/echo';
 import { drawSlamCrack } from './clockGolem';
 import { drawHornBand } from './mobs4';
 import { drawChainBand, drawInk } from './mobs6';
@@ -61,19 +62,20 @@ export function drawWarnings(cam: number): void {
     if (e.kind === 'gargoyle' || e.kind === 'beetle' || e.kind === 'inkshade') drawHornBand(e, cam); // 石像鬼's horn charge: the aim band from the start of the wind-up
     if (e.kind === 'inquisitor') drawChainBand(e, cam); // 审判官's chain: the aim band from the start of the wind-up
     if (e.kind !== 'boss') continue;
-    const w = bossWarning(e), blink = Math.floor(e.st * 10) % 2 === 0;
-    if (w && 'lane' in w && w.fire) drawBeam(w.lane, cam, e.st, bossMove(e)?.col);
-    else if (w && 'lane' in w) {
-      const L = w.lane, k = clamp(e.st / (bossMove(e)?.wind || 1), 0, 1);
+    // (慢半拍's own, BACKLOG 165, come with their `k` and `t`: the pale shadow's clock, not the boss's)
+    const blink = Math.floor(e.st * 10) % 2 === 0;
+    for (const w of bossWarnings(e)) if ('lane' in w && w.fire) drawBeam(w.lane, cam, w.t ?? e.st, w.t === undefined ? bossMove(e)?.col : undefined);
+    else if ('lane' in w) {
+      const L = w.lane, k = w.k ?? clamp(e.st / (bossMove(e)?.wind || 1), 0, 1);
       g.globalAlpha = 0.1 + 0.15 * k; g.fillStyle = RED; g.fillRect(L.x0 - cam, L.y - L.depth, L.x1 - L.x0, L.depth * 2);
       g.globalAlpha = 0.5 + 0.4 * k; g.fillRect(L.x0 - cam, L.y - 0.5, L.x1 - L.x0, 1);
       g.strokeStyle = RED; g.lineWidth = 1; g.strokeRect(L.x0 - cam + 0.5, L.y - L.depth + 0.5, L.x1 - L.x0 - 1, L.depth * 2 - 1); g.globalAlpha = 1;
-    } else if (w && 'ring' in w) ellipse(w.ring, cam, blink ? 0.2 : 0.12, blink ? 1 : 0.6, 2);
+    } else if ('ring' in w) ellipse(w.ring, cam, blink ? 0.2 : 0.12, blink ? 1 : 0.6, 2);
     // 处刑斩 (BACKLOG 111): the whole floor red but the open strip behind him, edged in a brighter line on both sides
-    else if (w && 'floor' in w) floorWarning(w.floor.safe, w.floor.k, cam);
+    else if ('floor' in w) floorWarning(w.floor.safe, w.floor.k, cam);
     // 摘星 (BACKLOG 119): the band from the hero to the orb while it pulls, and the blast box in front of him (both logic/pluck.ts)
-    else if (w && 'pull' in w) pullWarning(w.pull, cam);
+    else if ('pull' in w) pullWarning(w.pull, cam);
     // `marks` spots: the exact circles from the start of the wind-up, brighter as each one's moment comes
-    else if (w) for (const m of w.marks) ellipse(m.z, cam, 0.12 + 0.28 * m.k, 0.5 + 0.5 * m.k, m.k > 0.8 ? 2 : 1);
+    else for (const m of w.marks) ellipse(m.z, cam, 0.12 + 0.28 * m.k, 0.5 + 0.5 * m.k, m.k > 0.8 ? 2 : 1);
   }
 }

@@ -35,6 +35,7 @@ import { unleashRow } from './awake';
 import { lordRiposte } from './commander';
 import { fieldGuard, fieldHit } from './swordField';
 import { crackCrystal } from './beetle';
+import { pickCopies } from './shadowCopy';
 import { hintOnBreak } from './bossHint';
 import { isExtra } from './sets';
 import { gearHit, keptHit } from './saintGear';
@@ -59,7 +60,7 @@ export function makeMon(type: MonKind, x: number, y: number, bid = bossId()): Mo
   const lv0 = B ? B.lv : mob ? mobLv() : 0, M0 = B ?? (mob ? monCurve(mob, lv0) : { hp: 1, atk: 0 });
   const M = wb ?? (wl && mob ? wellMob(mob, monCurve, wl) : diffMon(lv0, M0.hp, M0.atk)), lv = M.lv, def = B?.def ?? (lv ? monDef(lv) : 0);
   const hp = M.hp, inv = mob?.spawnInv ?? 0, body = B ? B.body : dm ? [dm.w, dm.h] : mob ? mob.body : [0, 0];
-  return { kind: type, team: 1, x, y, z: 0, vx: 0, vy: 0, vz: 0, face: hero && x > hero.x ? -1 : 1, hp, maxHp: hp, atk: M.atk, lv, pdef: def, mdef: def, hit: lv ? monHit(lv) : 0, state: still ? 'idle' : 'spawn', st: 0, stun: 0, flash: 0, inv, cd: rnd(0.8, 1.6), w: body[0], h: body[1], km: P.km, lm: P.lm, juggle: 0, anim: rnd(0, 9), phase: 1, kb: 0, brkCd: 0, hitDone: false, jumped: false, cdir: 1, cx: 0, rec: 0, atkCd: 0, bid: B ? bid : '', mv: '', mk: [], fx: {}, shade: !!B?.card && (B.end === 'choice' ? !!game.well : game.dungeon < save.cleared), end: '' };
+  return { kind: type, team: 1, x, y, z: 0, vx: 0, vy: 0, vz: 0, face: hero && x > hero.x ? -1 : 1, hp, maxHp: hp, atk: M.atk, lv, pdef: def, mdef: def, hit: lv ? monHit(lv) : 0, state: still ? 'idle' : 'spawn', st: 0, stun: 0, flash: 0, inv, cd: rnd(0.8, 1.6), w: body[0], h: body[1], km: P.km, lm: P.lm, juggle: 0, anim: rnd(0, 9), phase: 1, kb: 0, brkCd: 0, hitDone: false, jumped: false, cdir: 1, cx: 0, rec: 0, atkCd: 0, bid: B ? bid : '', mv: '', mk: [], fx: {}, shade: !!B?.card && (B.end === 'choice' ? !!game.well : game.dungeon < save.cleared), end: '', ...(B?.copies ? { copies: pickCopies(B) } : {}) };
 }
 
 /** Switches a monster to state `s` and resets its per-state flags. */
@@ -168,7 +169,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
 }
 
 /** A boss or elite (BACKLOG 32) or boss-size 修炼场 post (BACKLOG 41) wind-up (before a jump's take-off) can be interrupted by a heavy hit; attack frames cannot. */
-export function breakable(e: Mon): boolean { return postBreakable(e) || ((e.kind === 'boss' || isElite(e)) && !e.dead && e.brkCd <= 0 && e.state === 'wind' && !e.jumped); }
+export function breakable(e: Mon): boolean { return postBreakable(e) || (!e.ghost && (e.kind === 'boss' || isElite(e)) && !e.dead && e.brkCd <= 0 && e.state === 'wind' && !e.jumped); }
 
 /** Interrupts a boss or elite wind-up (a `frees` move lets a captive go): short hit-stun, cooldown before the next interrupt, a white-gold burst and "打断！". */
 function interrupt(t: Mon): void {
@@ -186,7 +187,7 @@ function interrupt(t: Mon): void {
 export function kill(e: Actor, dir: number): void {
   e.dead = true; e.state = 'dead'; e.st = 0; e.move = null; e.inv = 99;
   if (e === W.hero) { recordDeath(); e.vz = 200; e.vx = dir * 80; sfx('fail'); game.overT = 1.6; return; }
-  const m = e as Mon; m.fx = {};
+  const m = e as Mon; m.fx = {}; if (m.echo) { m.echo.g.dead = true; m.echo = undefined; } // 慢半拍 goes with it (BACKLOG 165)
   m.vz = m.kind === 'boss' ? 0 : Math.max(m.vz, 190); m.vx = dir * 100 * (m.km || 1);
   dropLoot(m); killed(m); // EXP (BACKLOG 61)
   if (m.kind === 'boss') { bossFell(m); bossDown(m); game.slow = 1.5; game.flashT = 0.5; shake(8); sfx('roar'); banner(fmt(TXT.bannerBossDown, { name: bossOf(m).name })); }

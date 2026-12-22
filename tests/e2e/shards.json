@@ -97,6 +97,7 @@
     "data.spec.ts",
     "dojo.spec.ts",
     "drain.spec.ts",
+    "echo165.spec.ts",
     "epicHand.spec.ts",
     "epics133.spec.ts",
     "flow.spec.ts",

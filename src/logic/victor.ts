@@ -4,6 +4,7 @@
 // turns where he stands to face 玛格 while she is still bound on the 刑台, otherwise the hero, and never walks; SPEC M4 7.
 // 处刑斩朝哪边, 贴墙时的安全区), and the
 // change into 夜罚者 when rage starts (`form`: `time` s of super armor and no moves, then the bigger body; once).
+import { moveTag } from './stats';
 import { ROOM, ROOM_EDGE } from './consts';
 import { game, W, save, sfx } from './state';
 import { clamp, fxRnd } from './util';
@@ -23,7 +24,7 @@ const CHAIN_Z = 30;
 /** The chain leaves his hand along the band aimed when the wind-up started (`cdir`); logic/mobs6.ts updateChain flies it. */
 export function throwBossChain(e: Mon, A: BossAttack): void {
   const lane = shotLane(e, A), from = e.cdir > 0 ? lane.x0 : lane.x1;
-  W.projs.push({ isProj: true, k: 'chain', x: from, from, y: e.y, z: CHAIN_Z, vx: e.cdir * (A.speed ?? 0), lane, owner: e, atk: e.atk, lv: e.lv, t: 0, A, hitHero: false, drag: 0, tag: `${e.bid}.${e.mv}` });
+  W.projs.push({ isProj: true, k: 'chain', x: from, from, y: e.y, z: CHAIN_Z, vx: e.cdir * (A.speed ?? 0), lane, owner: e, atk: e.atk, lv: e.lv, t: 0, A, hitHero: false, drag: 0, tag: moveTag(e) });
   sfx('swing');
 }
 
