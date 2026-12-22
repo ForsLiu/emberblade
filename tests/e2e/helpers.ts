@@ -44,6 +44,16 @@ export async function openGame(page: Page, query = ''): Promise<void> {
   await page.waitForFunction(() => !!window.__game);
 }
 
+/** BACKLOG 161: how many times faster the long runs' auto-fighter parts go. */
+const FAST = 4;
+/**
+ * BACKLOG 161: from now on the auto-fighter's fights run FAST times the fixed steps per drawn frame (`__game.speed`; until a
+ * reload). The game itself keeps to 1 whenever the auto-fighter is off or a panel is up, so real keys, touches and the
+ * scenes walked by hand are never sped up; a check of something shown while it still fights drops to 1 first. The
+ * one exception is which speech bubbles came up (fullrun2's recordLines): a bubble stays 1.8 s or more, a frame here is at most 0.33 s.
+ */
+export const fastFights = (page: Page): Promise<void> => page.evaluate((n) => { window.__game.speed(n); }, FAST);
+
 /** Auto-fight bot from prototype/tests/test_game.py: keeps HP above 50%, walks to the nearest foe and attacks. */
 export function startBot(page: Page): Promise<void> {
   return page.evaluate(() => {

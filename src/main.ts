@@ -1,8 +1,7 @@
 // Entry point: loads saved data, wires the logic hooks to the browser, starts the fixed-step loop, exposes the debug hook.
-import { STEP } from './logic/consts';
 import { clone, dataIssues, DEFAULT_DATA } from './logic/data';
 import { save, hooks } from './logic/state';
-import { tick } from './logic/flow';
+import { runFrame } from './logic/frame';
 import { Sfx } from './audio';
 import { updateTownSound } from './townAudio';
 import { resize } from './render/screen';
@@ -50,11 +49,10 @@ function boot(): void {
   installTown();
   installDojo(); installSkillTip(); installSkillPage();
 
-  // Fixed 1/60 s steps; at most 5 per frame, dropping the backlog after a long stall
-  let acc = 0, last = 0;
+  // Fixed 1/60 s steps; at most 5 per frame, dropping the backlog after a long stall (logic/frame.ts)
+  let last = 0;
   function loop(now: number): void {
-    let dt = (now - last) / 1000; last = now; if (!(dt > 0)) dt = 0; if (dt > 0.1) dt = 0.1;
-    acc += dt; let n = 0; while (acc >= STEP && n < 5) { tick(STEP); acc -= STEP; n++; } if (n >= 5) acc = 0;
+    runFrame((now - last) / 1000); last = now;
     render(); updatePad(); updateSkillTip(); updateTownSound(); updateDojoPanel();
     requestAnimationFrame(loop);
   }
