@@ -280,8 +280,10 @@ describe('every text.json string is written in docs/STORY.md (BACKLOG 100, SPEC 
     expect(missing).toEqual([]);
   });
 
-  it('the M5.5 words are each written in “M5.5 用的文案” (placeholders aside, BACKLOG 159)', () => {
-    const from = story.indexOf('## M5.5 用的文案'), m55 = story.slice(from, story.indexOf('\n## ', from + 5));
+  it('the M5.5 words are each written in “M5.5 用的文案”, or in “百星井补的几句” of “M6 用的文案” (placeholders aside, BACKLOG 159, 161b)', () => {
+    const from = story.indexOf('## M5.5 用的文案'), more = story.indexOf('### 百星井补的几句');
+    expect(more).toBeGreaterThan(story.indexOf('## M6 用的文案'));
+    const m55 = story.slice(from, story.indexOf('\n## ', from + 5)) + story.slice(more, story.indexOf('\n### ', more + 5));
     expect(from).toBeGreaterThan(0);
     const all = ['well', 'gear.hudSet', 'gear.hudEpic', 'gear.tagSet', 'gear.tagEpic', 'tip.guardBreak', 'tip.starShares'].flatMap((k) => { expect(get(k), k).toBeDefined(); return pieces(get(k), k); });
     expect(all.length).toBeGreaterThan(40);

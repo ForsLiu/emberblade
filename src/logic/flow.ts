@@ -54,7 +54,7 @@ import { markDiffWon } from './difficulty';
 import { endPity } from './pity';
 import { dropShowReal, dropShowScale, resetDropShow } from './dropShow';
 import { resetGearHud } from './gearHud';
-import { floorBanner, floorCleared, lastRoomStep, newWell, toFloor, wellRoom } from './well';
+import { floorBanner, floorCleared, inLight, lastRoomStep, newWell, toFloor, wellRoom } from './well';
 import { wellEnded } from './wellEnd';
 import { clearBoonTally, offerBoons } from './boons';
 import { placeChest } from './abyss';
@@ -286,7 +286,7 @@ export function update(dt: number): void {
   if (game.well && game.well.sink > 0) { trackLock(true, dt); game.well.sink -= dt; if (game.well.sink <= 0) nextFloor(); return; }
   // 捞星's 夜雾 (BACKLOG 155): the countdown in game time; at 0 the engulfing show (≤ 2 s, nothing moves, counted in maxLock)
   if (game.well && game.well.engulf > 0) { engulfStep(game.well, dt); return; }
-  if (game.well && hero && !hero.dead && fogStep(game.well, dt)) { engulfStart(game.well); return; }
+  if (game.well && hero && !hero.dead && fogStep(game.well, dt, lastRoom() && inLight(hero.x, hero.y, hero.z))) { engulfStart(game.well); return; }
   if (!game.cleared) game.stats.t += dt;
   if (hero && hero.maxHp > 0) game.stats.low = Math.min(game.stats.low, Math.max(0, hero.hp) / hero.maxHp); // BACKLOG 146: 最低血线
   if (game.comboT > 0) { game.comboT -= dt; if (game.comboT <= 0) { recordComboEnd(game.combo); game.combo = 0; } }

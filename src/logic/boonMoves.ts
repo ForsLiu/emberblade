@@ -1,6 +1,7 @@
 // 残光, second batch (BACKLOG 153, SPEC M5.5 残光总表, docs/CLASS.md 残光): 回锋 on a 完美格挡 (a long light ahead,
 // through every enemy once), 碎星 on an interrupt (the skill cooldowns run `rate` × for `time` s), 连冲 on a 冲刺斩 (pressed
-// again within `within` s of move time, another dash at × `mult`, at most `times` more; its 霸体 / 无敌 windows from
+// again within `within` s of move time, another dash at × `mult`, at most `times` more, back the way it came with the
+// other direction held (`turn`, BACKLOG 161b); its 霸体 / 无敌 windows from
 // well.json, so logic/status.ts statusOf reads them like any move's) and 连珠 on the combo reaching each `every`. 回锋's
 // and 连珠's hits are 跟出来的 (logic/boonHits.ts boonHit: counted under the boon); 连冲's dashes are the 冲刺斩 itself.
 import { game, W } from './state';
@@ -8,6 +9,9 @@ import { boonOn, boonTally } from './boons';
 import { boonHit, boonRing, boonFx } from './boonHits';
 import { extraBig } from './extraHit';
 import { burst } from './fx';
+import { inp } from './input';
+import { STEP, inert } from './consts';
+import { heroSpeeds, topRate } from './pace';
 import type { HitSpec, MoveSpec } from './data';
 import type { Hero, Mon } from './types';
 
@@ -30,6 +34,9 @@ export function boonBreak(): void { if (boonOn('shatter')) { boonMv.shatter = B(
 /** How fast the skill cooldowns run now (logic/hero.ts): `rate` in 碎星's seconds, else 1. */
 export const cdRate = (): number => (boonMv.shatter > 0 && boonOn('shatter') ? B('shatter').rate : 1);
 
+interface DashChain { within: number; times: number; mult: number; turn: boolean; back: number; armor: [number, number] | null; inv: [number, number] | null }
+const chainData = (): DashChain => W.D.well.boons.dashChain as unknown as DashChain;
+
 /** A 冲刺斩 of the hero's own began (logic/hero.ts startAtk): 连冲 counts again. */
 export function dashStarted(): void { boonMv.chain = 0; boonMv.chainCast = -1; }
 /**
@@ -38,11 +45,28 @@ export function dashStarted(): void { boonMv.chain = 0; boonMv.chainCast = -1; }
  * windows from the data). Returns the move to start, else null.
  */
 export function chainPress(h: Hero, fresh: boolean): MoveSpec | null {
-  const b = W.D.well.boons.dashChain as unknown as { within: number; times: number; mult: number; armor: [number, number] | null; inv: [number, number] | null };
+  const b = chainData();
   if (!fresh || h.mkey !== 'dash' || !boonOn('dashChain') || boonMv.chain >= b.times || h.mt > b.within + 1e-9) return null;
   const d = W.D.moves.dash;
   boonMv.chain++; boonTally('dashChain');
-  return { ...d, hits: d.hits?.map((x) => ({ ...x, mult: (x.mult ?? 1) * b.mult })), armor: b.armor ?? undefined, inv: b.inv ?? undefined } as MoveSpec;
+  return { ...d, hits: d.hits?.map((x) => ({ ...x, mult: (x.mult ?? 1) * b.mult })), armor: b.armor ?? undefined, inv: b.inv ?? undefined, faceTo: b.turn && inp.ax ? (inp.ax > 0 ? 1 : -1) : h.face } as MoveSpec; // `faceTo`: logic/hero.ts startMove
+}
+/**
+ * The bots' 连冲 (BACKLOG 161b): the way (1 / -1) to press attack again now, 0 for none — in a 冲刺斩 whose window opens
+ * within a step or two, another dash left. On at an enemy ahead within `back` px, else back at one that far behind.
+ */
+export function chainWay(h: Hero): 1 | -1 | 0 {
+  const b = chainData();
+  if (h.mkey !== 'dash' || !h.move || h.state !== 'move' || !boonOn('dashChain') || boonMv.chain >= b.times) return 0;
+  if (h.mt > b.within || h.mt + 2 * STEP * topRate(h.mkey, h.move, heroSpeeds(h.mkey)) < h.move.cancel) return 0;
+  let behind = false;
+  for (const m of W.ents) {
+    const dx = (m.x - h.x) * h.face;
+    if (m.dead || inert(m.kind) || m.state === 'spawn' || Math.abs(m.y - h.y) > (h.move.hits?.[0]?.box[2] ?? 0) || Math.abs(dx) > b.back) continue;
+    if (dx >= 0) return h.face as 1 | -1;
+    behind = true;
+  }
+  return behind && b.turn ? (-h.face as 1 | -1) : 0;
 }
 /** The 连冲 dash just started (its cast): the trail is drawn for it. */
 export function chainStarted(h: Hero): void { boonMv.chainCast = h.cast; }

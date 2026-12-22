@@ -211,11 +211,22 @@ describe('the 夜雾', () => {
     expect(runStats().falls).toBe(0); expect(save.forgot.length).toBe(forgot);
     expect(game.well!.bagGone).toBe('lost');
   });
-  it('engulfed while standing in the lamp\'s light: the 夜雾 first, not home', () => {
+  it('waits while the hero stands in the lit lamp\'s light, runs on outside it, and at 0 still engulfs (BACKLOG 161b; before: engulfed under the lamp)', () => {
     startWell('dig', 3, 1, true);
     clearLast(); standAt(G.lampX, G.lampY);
-    game.well!.fog = 0.5; steps(Math.ceil((0.5 + engulfTime()) / DT) + 3);
+    game.well!.fog = 0.5; steps(20); // 20 steps in the light: 1/3 of the way home
+    expect(game.well!.fog).toBe(0.5); expect(game.well!.stand).toBeGreaterThan(0.3); expect(game.mode).toBe('play');
+    standAt(G.lampX + G.lampR + 20, G.lampY); steps(6);
+    expect(game.well!.fog).toBeCloseTo(0.4, 5); expect(game.well!.stand).toBe(0);
+    steps(Math.ceil((0.4 + engulfTime()) / DT) + 3);
     expect(game.well!.end).toBe('fog'); expect(game.mode).toBe('over');
+    // straight home from the light with half a second left
+    startWell('dig', 3, 1, true); clearLast(); standAt(G.lampX, G.lampY); game.well!.fog = 0.5; steps(70);
+    expect(game.well!.end).toBe('home');
+  });
+  it('an unlit lamp holds nothing: the 夜雾 runs before the room is cleared, wherever the hero stands', () => {
+    startWell('dig', 3, 1, true); standAt(G.lampX, G.lampY); const f = game.well!.fog; steps(30);
+    expect(game.well!.lit).toBe(false); expect(game.well!.fog).toBeLessThan(f - 0.4);
   });
   it('巡井 and 探底 have no 夜雾', () => {
     for (const m of ['rogue', 'abyss'] as const) { startWell(m, 3, 1, true); steps(60); expect(game.well!.fog).toBe(0); expect(game.well!.engulf).toBe(0); expect(game.well!.end).toBeNull(); }
@@ -271,7 +282,7 @@ describe('the well\'s 史诗保底 and a lost bag', () => {
 describe('text', () => {
   it('the strings are docs/STORY.md\'s', () => {
     const story = fs.readFileSync('docs/STORY.md', 'utf8');
-    for (const k of ['digHud', 'digOut', 'digLost', 'bagLeft', 'fogTitle', 'quitAsk', 'quitGo', 'quitStay'] as const) expect(story, k).toContain(TXT.well[k]);
-    expect([TXT.well.digHud, TXT.well.fogTitle, TXT.well.bagLeft, TXT.well.quitAsk]).toEqual(['夜雾 {秒}、袋子 {件数}', '夜雾漫上来了。', '袋子留在了井里。', '袋子会留在井里。真走？']);
+    for (const k of ['digFog', 'digBag', 'bagGet', 'bagMat', 'abyssFell', 'digOut', 'digLost', 'bagLeft', 'fogTitle', 'quitAsk', 'quitGo', 'quitStay'] as const) expect(story, k).toContain(TXT.well[k]);
+    expect([TXT.well.digFog, TXT.well.digBag, TXT.well.fogTitle, TXT.well.bagLeft, TXT.well.quitAsk]).toEqual(['夜雾 {秒}', '袋子 {件数}', '夜雾漫上来了。', '袋子留在了井里。', '袋子会留在井里。真走？']);
   });
 });

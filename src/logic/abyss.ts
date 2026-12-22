@@ -11,7 +11,9 @@ import { wellChest, wellRng } from './wellGen';
 import { dropItem } from './loot';
 import { wellDrop, wellMats } from './wellEnd';
 import { recordEpic } from './stats';
-import { burst, dust, stop } from './fx';
+import { burst, dust, msg, stop } from './fx';
+import { fill, TXT } from './text';
+import { TIER_COL } from './consts';
 import { rnd } from './util';
 import type { Mon } from './types';
 import type { WellRun } from './well';
@@ -65,5 +67,6 @@ function openChest(e: Mon, r: WellRun): void {
   r.chests.push({ d: r.d, id });
   if (id >= 0) { const t = D.equipment[id].tier; if (t === EPIC) recordEpic(false); wellDrop(r, t); dropItem('eq', id, { x: e.x, y: e.y + 2, z: e.h }); }
   liveSave.mats[C.mats.grade] = (liveSave.mats[C.mats.grade] ?? 0) + C.mats.n; wellMats(C.mats.n);
+  msg(fill(TXT.mat, { 材料名: TXT.mats[C.mats.grade], 数量: C.mats.n }), TIER_COL[C.mats.grade]); // its line (BACKLOG 161b)
   burst(e.x, e.y, e.h, 14, '#ffd36b', 120, 0.5, 2); dust(e.x, e.y, 8); sfx('clear');
 }

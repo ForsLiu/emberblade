@@ -20,6 +20,7 @@ import { knows } from './absorb';
 import { inBar } from './skillbar';
 import { branchPick, drainNear, rangedPick, randomSkills } from './branchBot';
 import { stompPick } from './setMoves';
+import { chainWay } from './boonMoves';
 import { backPick } from './draw';
 import { guardBot, guardWaits, resetGuardBot } from './guardBot';
 import { resetWellBot, wellBotStep } from './wellBot';
@@ -37,6 +38,8 @@ export const walkCfg = {
   insideMargin: 12,
   /** Per-step chances while attacking: jump for an air slash, cast a skill. */
   jumpRate: 0.012, skillRate: 0.02,
+  /** 连冲 (BACKLOG 161b): chance, once a dash, to dash back through an enemy left behind (one still ahead: always on at it). */
+  dashBack: 0.6,
   /** How far it walks off a boss holding out its hand (雷纳德, BACKLOG 107) when it holds back (px). */
   holdOff: 200,
   /** How far beyond an orb's radius it steps out of the orb's row (赛勒斯's 星弹, BACKLOG 109; px). */
@@ -54,8 +57,8 @@ const FREE = ['idle', 'walk', 'run'];
 /** Horizontal and depth reach of the hero's ground attacks, with a little margin. */
 const REACH = 46, DEPTH = 12;
 /** Per-run memory: the wind-up already decided on, greed until the boss acts again, current keep distance and row. */
-const mem = { wind: null as Mon | null, windSt: 0, tryBreak: false, greedy: false, lastBossState: '', keep: 160, row: 222, keepT: 0 };
-export function resetWalkBot(): void { resetGuardBot(); resetWellBot(); Object.assign(mem, { wind: null, windSt: 0, tryBreak: false, greedy: false, lastBossState: '', keep: 160, row: 222, keepT: 0 }); }
+const mem = { wind: null as Mon | null, windSt: 0, tryBreak: false, greedy: false, lastBossState: '', keep: 160, row: 222, keepT: 0, dash: -1, dashOn: false };
+export function resetWalkBot(): void { resetGuardBot(); resetWellBot(); Object.assign(mem, { wind: null, windSt: 0, tryBreak: false, greedy: false, lastBossState: '', keep: 160, row: 222, keepT: 0, dash: -1, dashOn: false }); }
 
 const sign = (v: number): number => (v > 0 ? 1 : v < 0 ? -1 : 0);
 function steer(dx: number, dy: number, run = false): void {
@@ -118,6 +121,12 @@ function ringJump(h: Hero): boolean {
 function attack(h: Hero, t: Mon): void {
   const dx = t.x - h.x, dy = t.y - h.y, dir = sign(dx) || h.face, adx = Math.abs(dx);
   if (h.state === 'jump') { inp.ax = dir; if (!h.airAtk && h.vz < 60) press('atk'); return; }
+  // 连冲 (BACKLOG 161b): attack again in the 冲刺斩's window, on at an enemy ahead, now and then back through one behind
+  const cw = chainWay(h);
+  if (cw) {
+    if (mem.dash !== h.cast) { mem.dash = h.cast; mem.dashOn = cw === h.face || random() < walkCfg.dashBack; }
+    if (mem.dashOn) { act('atk', cw); return; }
+  }
   // 剑术院 5 件's cut back (BACKLOG 137, 144): pressed `bot.at` s after the cut wherever the target is now; the dash has
   // usually carried the hero past it, and the walk-up below used to return first (M5 playtest: 2 cut backs in 6–7 draws)
   const bp = backPick(h); if (bp) { act(bp as Action, dir); return; }

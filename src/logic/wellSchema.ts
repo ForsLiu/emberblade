@@ -24,7 +24,7 @@ export const WellData = z.object({
    */
   gear: z.object({ lampX: num.min(0), lampY: num.min(0), lampR: num.positive(), shaftX: num.min(0), shaftW: num.positive(), sink: num.positive().max(0.6), near: num.min(0),
     /** BACKLOG 152: the 残光 shards' middle x, gap, height; how near the hero is for a card; how long the untaken sink. */
-    boonX: num.min(0), boonGap: num.positive(), boonZ: num.min(0), boonNear: num.positive(), boonSink: num.positive(),
+    boonX: num.min(0), boonGap: num.positive(), /** BACKLOG 161b: the gap in a view narrower than the buffer (portrait), so all three show. */ boonGapTall: num.positive(), boonZ: num.min(0), boonNear: num.positive(), boonSink: num.positive(),
     /** BACKLOG 156 (docs/ART.md 物件·旧矿灯): 探底's chest beside the 井灯 (its x and y on the floor, body width and height for hits). */
     chestX: num.min(0), chestY: num.min(0), chestW: num.positive(), chestH: num.positive() }).strict(),
   mix: z.object({ from: pos, per: prob, max: prob }).strict(),
@@ -59,7 +59,7 @@ export const WellData = z.object({
   dig: z.object({
     drops: steps(z.string()), tierUp: prob,
     // BACKLOG 155: the engulfing show (fog closing in, then the hero dropped at the lamp) ≤ 2 s (docs/STORY.md 叙事铁律 4)
-    fog: z.object({ start: num.positive(), per: num.min(0), min: num.positive(), warn: num.min(0), engulf: num.positive(), reform: num.min(0) }).strict()
+    fog: z.object({ start: num.positive(), per: num.min(0), min: num.positive(), warn: num.min(0), engulf: num.positive(), reform: num.min(0), /** BACKLOG 161b: the countdown waits while the hero stands in the lit lamp's light. */ lampHold: z.boolean() }).strict()
       .refine((f) => f.engulf + f.reform <= 2 + 1e-9, { message: 'dig.fog: engulf + reform ≤ 2 s' }),
     lamp: num.min(0), mats: z.object({ elite: Mats, boss: Mats }).strict(),
   }).strict(),
@@ -77,13 +77,14 @@ export const WellData = z.object({
   boons: z.object({
     // BACKLOG 152: the four done first are checked field by field (SPEC M5.5 残光总表); 153's below; 154's come with it
     starTail: Boon.extend({ delay: num.positive(), r: num.positive(), mult: num.positive(), lift: num.min(0), stun: num.min(0) }),
-    chaseLight: Boon.extend({ range: num.positive(), speed: num.positive(), depth: num.positive(), mult: num.positive(), knock: num.min(0), stun: num.min(0) }),
+    chaseLight: Boon.extend({ from: num, range: num.positive(), speed: num.positive(), depth: num.positive(), mult: num.positive(), knock: num.min(0), stun: num.min(0) }),
     burst: Boon.extend({ r: num.positive(), mult: num.positive(), knock: num.min(0), stun: num.min(0) }),
     heavyLand: Boon.extend({ fall: num.positive(), r: num.positive(), mult: num.positive(), lift: num.min(0), stun: num.min(0), air: num.positive() }),
+    // 追光's `from` (161b): px ahead of the hero it sets off at (below 0: behind). 连冲's `turn`, `back` (161b): the other way held turns it; how far behind the bots turn back for.
     // BACKLOG 153: 回锋, 碎星, 连冲 (its 霸体 / 无敌 windows like a move's: null none, a [start, end] pair), 连珠
     riposte: Boon.extend({ range: num.positive(), speed: num.positive(), depth: num.positive(), from: num.min(0), mult: num.positive(), knock: num.min(0), stun: num.min(0) }),
     shatter: Boon.extend({ time: num.positive(), rate: num.positive() }),
-    dashChain: Boon.extend({ within: num.positive(), times: int.min(1), mult: num.positive(), armor: span, inv: span }),
+    dashChain: Boon.extend({ within: num.positive(), times: int.min(1), mult: num.positive(), turn: z.boolean(), back: num.min(0), armor: span, inv: span }),
     beads: Boon.extend({ every: int.min(1), r: num.positive(), mult: num.positive(), lift: num.min(0), stun: num.min(0) }),
     // BACKLOG 154: the branches' two each (放血's `to` a share of max HP, `per` "deal more" per 1 % cut; 血债's `mul` of what
     // the line moved, `r` round the enemy; 回阵's `delay`; 阵眼's hit; 剑鸣's `mult` of 剑气斩, `dual` each of 双刀's two, `gap`

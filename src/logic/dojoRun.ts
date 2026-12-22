@@ -18,6 +18,7 @@ import { STEP } from './consts';
 import { heroSpeeds, topRate } from './pace';
 import { backPick, chargeNow, isCharge } from './draw';
 import { endsInFinish, stompPick } from './setMoves';
+import { chainWay } from './boonMoves';
 import { castable } from './possess';
 import { aimSwap } from './swap';
 import { heroWeapon } from './saint';
@@ -90,6 +91,7 @@ export function runStep(dt: number): void {
   inp.ax = 0; inp.ay = 0; inp.run = false;
   const p = nearest(h); if (!p) return;
   const dir = p.x >= h.x ? 1 : -1; let s = r.seq[r.i % r.seq.length];
+  const cw = chainWay(h); if (cw) { inp.ax = cw; press('atk'); return; } // 连冲 ticked on (BACKLOG 161b): every dash it can add, back through the post
   switch (r.phase) {
     case 'wait': r.pt -= dt; if (r.pt <= 0) next(r); return;
     case 'press':

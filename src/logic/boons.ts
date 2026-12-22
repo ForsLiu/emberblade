@@ -9,6 +9,8 @@ import { wellRng } from './wellGen';
 import { knows } from './absorb';
 import { sayOnce } from './bubbles';
 import { burst } from './fx';
+import { cam } from './camera';
+import { VW } from './consts';
 import { fill, TXT } from './text';
 import type { SkillKey } from './data';
 import type { Mon } from './types';
@@ -57,24 +59,24 @@ export const offersAfter = (r: WellRun): boolean => r.mode === 'rogue' && W.D.we
 export const shards = (): Mon[] => W.ents.filter((e) => e.prop?.kind === 'boon' && !e.remove);
 /**
  * The floor's last room was cleared (logic/flow.ts): on the floors that offer, three shards float up in the middle,
- * `gear.boonGap` apart; the first time a hero sees them they say well.boon (once per character). `make` builds a bare prop.
+ * `gear.boonGap` apart (`boonGapTall` in a narrower, portrait view: BACKLOG 161b); the first time a hero sees them they say well.boon (once per character). `make` builds a bare prop.
  */
 export function offerBoons(r: WellRun, make: (x: number, y: number) => Mon): void {
   if (!offersAfter(r)) return;
-  const G = W.D.well.gear, ids = drawOffer(r.seed, r.d, r.boons);
+  const G = W.D.well.gear, ids = drawOffer(r.seed, r.d, r.boons), gap = cam.viewW < VW ? G.boonGapTall : G.boonGap;
   ids.forEach((id, i) => {
-    const e = make(G.boonX + (i - (ids.length - 1) / 2) * G.boonGap, G.lampY);
+    const e = make(G.boonX + (i - (ids.length - 1) / 2) * gap, G.lampY);
     Object.assign(e, { w: 14, h: 20, face: 1, state: 'idle', inv: 0, z: G.boonZ });
     e.prop = { kind: 'boon', who: id, flag: '', line: '', hits: 0, casts: [], side: -1, t: i * 0.7 };
     W.ents.push(e);
   });
   if (ids.length && W.hero) sayOnce('well.boon', W.hero);
 }
-/** The shard nearest the hero within `gear.boonNear` px (its card shows), else null. */
+/** The shard nearest the hero within `gear.boonNear` px (its card shows), one the hero faces before any behind (a swing takes that one, BACKLOG 161b), else null. */
 export function nearShard(): Mon | null {
   const h = W.hero; if (!h || h.dead) return null;
-  let best: Mon | null = null, bd = W.D.well.gear.boonNear;
-  for (const e of shards()) { if (e.state !== 'idle') continue; const d = Math.hypot(e.x - h.x, (e.y - h.y) * 2); if (d <= bd) { bd = d; best = e; } }
+  const near = W.D.well.gear.boonNear; let best: Mon | null = null, bd = Infinity;
+  for (const e of shards()) { if (e.state !== 'idle') continue; const d = Math.hypot(e.x - h.x, (e.y - h.y) * 2), k = d + ((e.x - h.x) * h.face < 0 ? near : 0); if (d <= near && k < bd) { bd = k; best = e; } }
   return best;
 }
 /** A hit of the hero's on a shard (logic/props.ts): taken in (once), the others sink. True if it was taken. */

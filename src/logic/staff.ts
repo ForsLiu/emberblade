@@ -51,8 +51,9 @@ export function touchesStaff(p: Mon): boolean {
   return Math.abs(h.x - p.x) < p.w / 2 + h.w / 2 && Math.abs(h.y - p.y) < W.D.props.staff.depth;
 }
 
-/** One step of the staff on the floor: picked up when touched (it is gone from the floor; the hero says the line). */
+/** One step of the staff on the floor: picked up when touched (it is gone from the floor; the hero says the line). Not on the very step it drops, so it always lies there first. */
 export function staffStep(p: Mon): void {
+  if (p.prop && p.prop.t === 0) { p.prop.t = 1; return; }
   if (p.state !== 'idle' || !touchesStaff(p)) return;
   p.state = 'taken'; p.remove = true;
   game.staff = 'taken';

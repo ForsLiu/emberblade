@@ -13,8 +13,8 @@ import { W, type Save } from './state';
 import type { GameData } from './data';
 import type { WellRun } from './well';
 
-/** The grade of a 史诗 (equipment `tier`). */
-const EPIC = 4;
+/** The grades of a 神器 and a 史诗 (equipment `tier`). */
+const SET = 3, EPIC = 4;
 
 /** The 夜雾's seconds on floor `d`: max(`min`, `start` − `per` × (d − 1)). */
 export function fogFor(d: number, D: GameData = W.D): number {
@@ -38,6 +38,11 @@ export const digging = (r: WellRun | null): r is WellRun => !!r && r.mode === 'd
 export const bagSize = (r: WellRun): number => r.bag.length + r.mats.reduce((a, n) => a + n, 0);
 /** The bag holds a 史诗. */
 export const bagEpic = (r: WellRun, D: GameData = W.D): boolean => r.bag.some((id) => D.equipment[id]?.tier === EPIC);
+
+/** The bag holds a 神器 or a 史诗: its picture on the HUD glints (BACKLOG 161b). */
+export const bagShines = (r: WellRun, D: GameData = W.D): boolean => r.bag.some((id) => (D.equipment[id]?.tier ?? 0) >= SET);
+/** The materials in the bag, best first, as the result lists them (BACKLOG 161b): grade and count. */
+export const bagMatRows = (r: WellRun): { grade: number; n: number }[] => r.mats.map((n, grade) => ({ grade, n })).filter((m) => m.n > 0).reverse();
 
 /** A piece picked up on the run goes into the bag. */
 export function bagPiece(r: WellRun, id: number): void { r.bag.push(id); }
@@ -73,10 +78,12 @@ export function bagLost(r: WellRun, s: Save, D: GameData = W.D): void {
 
 /**
  * One step of the 夜雾 on a 捞星 floor (game time): counts down; 'engulf' the step it reaches 0 (the run then plays the
- * engulfing show). Nothing while the cage sinks, the show plays or the run is over.
+ * engulfing show). Nothing while the cage sinks, the show plays or the run is over, nor while the hero stands in the lit
+ * lamp's light (`inLamp`, `lampHold`: BACKLOG 161b): out of it, it runs on.
  */
-export function fogStep(r: WellRun, dt: number): 'engulf' | null {
+export function fogStep(r: WellRun, dt: number, inLamp = false): 'engulf' | null {
   if (!digging(r) || r.end || r.sink > 0 || r.engulf > 0) return null;
+  if (inLamp && r.lit && W.D.well.dig.fog.lampHold) return null;
   r.fog = Math.max(0, r.fog - dt);
   if (r.fog > 0) return null;
   r.engulf = engulfTime();

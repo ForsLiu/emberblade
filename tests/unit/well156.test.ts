@@ -57,7 +57,7 @@ describe('探底: the deepest floor', () => {
     goDown(); expect(save.well.best).toBe(2);
     fall(); expect(save.well.best).toBe(2); // fell on floor 3
     const r = game.well!; expect(r.end).toBe('fall');
-    expect(wellRecap(runStats(), place, r)[1]).toBe('下到了第 3 层。');
+    expect(wellRecap(runStats(), place, r)[1]).toBe('倒在了第 3 层。'); // BACKLOG 161b: not 下到了, which 最深 2 would argue with
     startWell('abyss', 3, 1, true); clearLast(); expect(save.well.best).toBe(2); // only up
     startWell('abyss', 3, 4, true); clearLast(); expect(save.well.best).toBe(4);
     expect(wellRecap(runStats(), place, game.well!)[1]).toBe('比上回深了 2 层。');
@@ -65,7 +65,7 @@ describe('探底: the deepest floor', () => {
 
   it('the HUD line 最深 {层数} on 探底 only, the record as it stands', () => {
     startWell('abyss', 3, 1, true);
-    expect(bestHud(game.well!)).toBe('最深 0');
+    expect(bestHud(game.well!)).toBeNull(); // nothing cleared yet: no 最深 0 (BACKLOG 161b)
     clearLast(); expect(bestHud(game.well!)).toBe('最深 1');
     expect(TXT.well.hudBest).toBe('最深 {层数}');
     startWell('dig', 3, 1, true); expect(bestHud(game.well!)).toBeNull();

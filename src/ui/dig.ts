@@ -3,8 +3,9 @@
 // (the bag's small picture by its title when it came home; dimmed with 袋子丢在了第 {层数} 层。 when it was lost), and the
 // pause menu's question before 回落星镇 (or 返回标题) leaves a bag that holds something in the well.
 import { game } from '../logic/state';
+import { TIER_COL } from '../logic/consts';
 import { TXT, fill } from '../logic/text';
-import { bagSize, digging } from '../logic/dig';
+import { bagMatRows, bagSize, digging } from '../logic/dig';
 import { bagCanvas } from '../render/digFx';
 import type { WellRun } from '../logic/well';
 import { $ } from './dom';
@@ -24,6 +25,9 @@ export function digResult(r: WellRun | null): void {
   box.classList.toggle('lost', lost); title.classList.toggle('lost', lost);
   title.querySelector('canvas')?.remove();
   if (!digging(r)) return;
+  // the bag's materials after the pieces (BACKLOG 161b): pieces and counts together are 带出来{件数}件
+  const mats = bagMatRows(r); if (mats.length) box.querySelector('li.none')?.remove();
+  for (const m of mats) { const row = document.createElement('li'); row.className = 'mat'; row.textContent = fill(TXT.mat, { 材料名: TXT.mats[m.grade], 数量: m.n }); row.style.color = TIER_COL[m.grade] ?? ''; box.append(row); }
   if (!lost) { title.prepend(bagCanvas()); return; }
   const li = document.createElement('li'); li.className = 'bagLost'; li.textContent = fill(TXT.well.digLost, { 层数: r.d });
   box.querySelector('li.none')?.remove();
