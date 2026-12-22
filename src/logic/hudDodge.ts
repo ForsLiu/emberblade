@@ -11,6 +11,12 @@ export type Box = { x: number; y: number; w: number; h: number };
 /** The banner's middle line (logical px from the top of the canvas) under a HUD strip `top` px tall. */
 export const bannerMid = (top: number): number => top + VH * W.D.view.bannerY;
 
+/** The first pickup line's middle (logical px from the top of the canvas): under the banner's band, so clear of the banner and of the HUD's gear row (BACKLOG 160). */
+export const msgMid = (top: number): number => bannerMid(top) + 18;
+
+/** Where the gear row starts: right of the weapon's name and of the room line on its left (widths `name`, `room`), in steps of 4 so the running clock does not shake it (BACKLOG 160). */
+export const gearRowX = (name: number, room: number): number => Math.max(112, Math.ceil((7 + Math.max(name, room) + 6) / 4) * 4);
+
 /** Largest the combo number grows while it pops (render/hud.ts draws it at 16 × (1 + pop × 0.4), pop ≤ 1). */
 const COMBO_MAX = 16 * 1.4;
 /** Right edge of the number and of the word under it (from the view's right), their lines and the word's size: render/hud.ts draws the combo count with these; width of one digit as a share of the size. */
@@ -29,6 +35,16 @@ export const overlaps = (a: Box, b: Box): boolean => a.x < b.x + b.w && b.x < a.
 
 /** The banner's band in a view `w` wide under a `top` px strip (its text is 16 px, popping to 1.3 × as it comes in). */
 export function bannerBox(w: number, top: number): Box { const m = bannerMid(top), half = 16 * 1.3 / 2 + 1; return { x: 0, y: m - half, w, h: half * 2 }; }
+
+/**
+ * The y a bubble at `box` takes when it would cover `card` (残光's card, BACKLOG 160): just above the card when that is
+ * under `top` and clear of `avoid`, else its own y (null: it does not meet the card).
+ */
+export function dodgeUp(box: Box, card: Box | null, avoid: (Box | null)[], top: number): number | null {
+  if (!card || !overlaps(box, card)) return null;
+  const y = card.y - box.h - 2;
+  return y >= top && !avoid.some((a) => a && overlaps({ ...box, y }, a)) ? y : null;
+}
 
 /**
  * The y a bubble at `box` moves to so it covers none of `avoid` (the combo count, a banner): just below whichever it

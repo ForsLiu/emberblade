@@ -176,7 +176,7 @@ function interrupt(t: Mon): void {
   flawBreak(t); if (t.dead) return; // 破绽 (BACKLOG 134): the 重创 and the ring, while it is still in its wind-up
   // a move marked `frees` (大工头's 冲压, BACKLOG 33): interrupting it lets the next captive go
   if (boss && bossOf(t).attacks[t.mv]?.frees) freeNext(bossOf(t).captives ?? []);
-  go(t, 'interrupted'); t.vx = 0; t.vy = 0; t.brkCd = boss ? bossOf(t).brkCd : t.kind === 'post' ? W.D.dojo.brkCd : W.D.monsters[t.kind as 'golem'].brkCd ?? 0; if (boss) { recordInterrupt(); hintOnBreak(t); }
+  go(t, 'interrupted'); t.vx = 0; t.vy = 0; t.brkCd = boss ? bossOf(t).brkCd : t.kind === 'post' ? W.D.dojo.brkCd : W.D.monsters[t.kind as 'golem'].brkCd ?? 0; if (boss) { recordInterrupt(bossOf(t).name); hintOnBreak(t); }
   const z = t.z + t.h * 0.6;
   burst(t.x, t.y, z, 18, '#fff6d8', 160, 0.45, 3); burst(t.x, t.y, z, 10, '#e8c872', 110, 0.4, 2);
   W.parts.push({ t: 'ringfx', x: t.x, y: t.y, z: 0, r: 6, vr: 300, life: 0.3, max: 0.3, col: '#fff6d8' });

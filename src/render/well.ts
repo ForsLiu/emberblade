@@ -7,7 +7,7 @@
 import { ROOM, VW, VH } from '../logic/consts';
 import { game, W } from '../logic/state';
 import { lastRoom } from '../logic/rooms';
-import { downLine, lampLine } from '../logic/well';
+import { downLine, lampFarLine, lampLine } from '../logic/well';
 import { g, px, ell } from './gfx';
 import { view } from './screen';
 import { T } from './hud';
@@ -62,10 +62,15 @@ export function drawWellGear(cam: number): void {
 }
 
 /** Screen layer: the lines over the lamp and the 井口, and the dark while the cage sinks. */
+/** Tests: the lamp's line drawn at the left edge in the last frame, '' for none (`__game.lampFar`). */
+export const lampFarInfo = { text: '' };
 export function drawWellLines(cam: number): void {
+  lampFarInfo.text = '';
   const r = game.well; if (!r || !lastRoom() || game.mode !== 'play' || r.end || r.engulf > 0) return; // engulfed (捞星, BACKLOG 155): no lines over the show
   const G = W.D.well.gear, hero = W.hero, size = Math.max(7, 9 / view.css), y = view.top + ROOM.top - 58;
   if (r.lit && hero && Math.abs(hero.x - G.lampX) < G.near) T(lampLine(r), Math.round(G.lampX - cam) - view.x0, y, size, '#ffc46b', 'center', 700);
+  // the lit lamp off the left of the view: its line at that edge, as the 井口's at the right (BACKLOG 160)
+  if (r.lit && r.sink <= 0 && G.lampX - cam - view.x0 < 0) { lampFarInfo.text = lampFarLine(r); T(lampFarInfo.text, 8, y, size, '#ffc46b', 'left', 700); }
   // the 井口 off to the right still has its line on screen, at the right edge (the way to go)
   drawChestLine(cam); // 探底's 旧矿灯: 敲三下。 (BACKLOG 156)
   if (r.cage && r.sink <= 0) T(downLine(r), Math.min(Math.round(G.shaftX - cam) - view.x0 - 20, view.w - 8), y + 12, size, '#efe6d8', 'right', 700);

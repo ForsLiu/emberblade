@@ -31,7 +31,7 @@ import { possessBuffs } from '../logic/possess';
 import { drawTombHud } from './runeGear';
 import { awakeCell, drawAwakeHud } from './awake';
 import { cdText } from '../logic/skillKey';
-import { bannerMid, comboBox, NUM_R, NUM_Y, WORD_R, WORD_SIZE, WORD_Y, type Box } from '../logic/hudDodge';
+import { bannerMid, comboBox, gearRowX, msgMid, NUM_R, NUM_Y, WORD_R, WORD_SIZE, WORD_Y, type Box } from '../logic/hudDodge';
 import { hpCost, mpCost } from '../logic/blood';
 import { drawGearRow } from './gearHud';
 import { drawBoonRow, drawShatterCell } from './boons';
@@ -92,8 +92,10 @@ export function drawHUD(): void {
   T(fmt(TXT.hudGold, { gold: save.gold }), 7, 34, 5.5, '#ffd23f', 'left', 800);
   T('+' + weaponLv() + ' ' + eq.name, 7, 42, 5.5, TIER_COL[eq.tier] || '#ffffff', 'left', 800);
   // BACKLOG 141 (docs/ART.md 战斗里的装备一排): under the buffs, clear of the weapon's name on its left
-  const wn = cx.measureText('+' + weaponLv() + ' ' + eq.name).width / S; drawBoonRow(drawGearRow(Math.max(112, 7 + wn + 6), 39) + 2, 39 - 1); // 残光's marks right of it (BACKLOG 152)
-  if (!game.gate && !game.dojo && !game.train && !game.lake) T((game.well ? wellHud(game.well) + ' ' : '') + fmt(TXT.hudRoom, { room: game.room + 1, rooms: rooms().length, time: fmtTime(game.stats.t) }) + (diffLabel() ? fill(TXT.hudDiff, { 难度: diffLabel() }) : ''), 7, 50, 5, '#cbbfd6', 'left', 700);
+  const wn = cx.measureText('+' + weaponLv() + ' ' + eq.name).width / S; let rn = 0;
+  const roomT = (game.well ? wellHud(game.well) + ' ' : '') + fmt(TXT.hudRoom, { room: game.room + 1, rooms: rooms().length, time: fmtTime(game.stats.t) }) + (diffLabel() ? fill(TXT.hudDiff, { 难度: diffLabel() }) : '');
+  if (!game.gate && !game.dojo && !game.train && !game.lake) { T(roomT, 7, 50, 5, '#cbbfd6', 'left', 700); rn = cx.measureText(roomT).width / S; hudInfo.roomLine = { x: view.left + 7 * view.css, y: view.topPx + 47 * view.css, w: rn * view.css, h: 6 * view.css }; } // and of the room line under it (BACKLOG 160)
+  drawBoonRow(drawGearRow(gearRowX(wn, rn), 39) + 2, 39 - 1); // 残光's marks right of it (BACKLOG 152)
   if (game.well) drawDigHud(7, 57); // 捞星: 夜雾 {秒}、袋子 {件数} (BACKLOG 155)
   const deep = game.well && !game.well.end ? bestHud(game.well) : null; if (deep) T(deep, 7, 57, 5, DARK_GOLD, 'left', 700); // 探底: 最深 {层数} (BACKLOG 156)
   let f = game.boss && !game.boss.remove ? game.boss : game.focus; if (f && (f.remove || f.end === 'lit' || f.end === 'leave')) f = null;
@@ -230,7 +232,7 @@ export function drawBanner(): void {
     cx.globalAlpha = clamp(a, 0, 1) * yieldAlpha(); T(b.text, view.w / 2, by, 16 * sc, '#ffdcae', 'center', 900); if (floorLine(b.text)) R(view.w / 2 - 36, by + 8, 72, 0.6, '#5fd0e0'); cx.globalAlpha = 1; // steps back for a 史诗 (SPEC M5.5 1b)
     hudInfo.banner = { y: view.topPx + (by - 11) * view.css, h: 22 * view.css };
   }
-  game.msgs.forEach((m, i) => { cx.globalAlpha = clamp(m.t > 2.6 ? 1 - (m.t - 2.6) / 0.6 : 1, 0, 1); T(m.text, view.w / 2, view.top + (game.boss ? 40 : 30) + i * 11, 7, m.col, 'center', 800); });
+  game.msgs.forEach((m, i) => { cx.globalAlpha = clamp(m.t > 2.6 ? 1 - (m.t - 2.6) / 0.6 : 1, 0, 1); T(m.text, view.w / 2, msgMid(view.top) + i * 11, 7, m.col, 'center', 800); });
   cx.globalAlpha = 1;
   // the hint shows only when the door takes the hero: not while a star core is still to be absorbed (logic/flow.ts)
   // not in a room with no waves (审判庭地牢's 礼拜堂, BACKLOG 111: nothing on screen hints at anything there)
@@ -246,6 +248,10 @@ export const hudInfo = {
   bars: null as { x: number; y: number; w: number; h: number } | null,
   /** BACKLOG 143: the combo count's box in logical px of the screen canvas (logic/hudDodge.ts comboBox), null when not shown. */
   combo: null as Box | null,
+  /** BACKLOG 160: the room line under the weapon's name, in CSS px (the gear row keeps clear of it). */
+  roomLine: null as { x: number; y: number; w: number; h: number } | null,
+  /** BACKLOG 160: 残光's card in logical px of the screen canvas, null when none is up. */
+  card: null as Box | null,
   /** The banner text's band (top and height in CSS px, full width), null when none was drawn. */
   banner: null as { y: number; h: number } | null,
   /** BACKLOG 61: the EXP bar's fill (0–1), the level it last showed and when it last filled up; the skill keys greyed for their level. */

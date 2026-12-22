@@ -142,7 +142,7 @@ export const TextSchema = z.object({
    * banner, the HUD's first line, the line once the cage is down, and the 井灯's line.
    */
   well: z.object({ btn: s, title: s, go: s, lockDeep: s, best: s, modes: z.object({ rogue: s, dig: s, abyss: s }), subs: z.object({ rogue: s, dig: s, abyss: s }),
-    banner: s, hud: s, down: s, lampDig: s, lampHome: s,
+    banner: s, hud: s, down: s, lampDig: s, lampHome: s, lampDigFar: s, lampHomeFar: s,
     /** BACKLOG 149 (docs/STORY.md 结算（百星井）): the first sentence, 巡井 all five floors / the floor it ended on, 探底 the floor reached / the new record. */
     enter: s, rogueAll: s, rogueTo: s, abyssTo: s, abyssBest: s,
     /** BACKLOG 152 (docs/STORY.md 残光): 吸了{个数}团残光。, the card's last line, the pause menu's column title, each boon's effect lines (`{秒}` and the like filled from well.json). */

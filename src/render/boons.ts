@@ -15,7 +15,7 @@ import { extraBig } from '../logic/extraHit';
 import type { Mon } from '../logic/types';
 import { g, px } from './gfx';
 import { cx, S, view } from './screen';
-import { R, T } from './hud';
+import { hudInfo, R, T } from './hud';
 
 const GOLD = '#e8c872', WHITE = '#fff6d8', IVORY = '#efe6d8', INDIGO = '#1a1530', DARK_GOLD = '#b08d57';
 /** Branch boons' mark colours (docs/ART.md 残光的特效): 血刃 blood red, 灵阵师 ghost blue-white, 剑圣 starlight white. */
@@ -114,12 +114,14 @@ export function drawBoonRow(x: number, y: number): void {
 
 /** The card over the shard nearest the hero (docs/ART.md 残光的说明卡): name, effect (two lines at most), 打一下，吸进来。; kept on screen. */
 export function drawBoonCard(cam: number): void {
+  hudInfo.card = null;
   const e = nearShard(); if (!e || game.mode !== 'play') return;
   const id = e.prop!.who, lines = boonLines(id), name = W.D.well.boons[id]?.name ?? '';
   const size = Math.max(5, 6.5 / view.css), lh = size + 2.5;
   cx.font = `700 ${Math.round(size * S)}px sans-serif`;
   const w = Math.max(120, ...[name, ...lines, TXT.well.boonTake].map((t) => cx.measureText(t).width / S + 10)), h = lh * (lines.length + 2) + 6;
   const x = Math.max(4, Math.min(view.w - w - 4, e.x - cam - view.x0 - w / 2)), y = Math.max(view.top + 2, view.top + e.y - e.z - 34 - h); // clear of the shard (its tip is 12 up)
+  hudInfo.card = { x: x - 1, y: y - 1, w: w + 2, h: h + 2 }; // a speech bubble keeps off it (render/bubble.ts, BACKLOG 160)
   R(x - 1, y - 1, w + 2, h + 2, DARK_GOLD); R(x, y, w, h, INDIGO);
   T(name, x + 5, y + 3 + size / 2, size, GOLD, 'left', 800);
   lines.forEach((l, i) => T(l, x + 5, y + 3 + lh * (i + 1) + size / 2, size, IVORY, 'left', 700));
