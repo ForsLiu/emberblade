@@ -72,13 +72,15 @@ export interface Game {
   demo: { step: number; hit: boolean };
   /** What is drawn behind the menus (BACKLOG 27): the title attack demo, the 落星镇 picture, or a quiet night sky. */
   backdrop: Backdrop;
+  /** The ending whose last picture stands in for the night sky behind its words, the result and the credits (BACKLOG 167). */
+  skyEnd: Exclude<EndingId, 'sign'> | null;
   // Dev tools
   showBoxes: boolean; slowmo: boolean; frozen: boolean; stepN: number; god: boolean; freeSkills: boolean; followMove: boolean;
   lastMove: FrameInfo | null;
   atime: number;
 }
 
-export const game: Game = { mode: 'title', time: 0, freeze: 0, slow: 0, shake: 0, flashT: 0, camX: 0, dungeon: 0, room: 0, wave: -1, waveDelay: 0, cleared: false, doorOpen: false, overT: 0, combo: 0, comboT: 0, comboPop: 0, focus: null, boss: null, banner: null, msgs: [], stats: { t: 0, dmgTaken: 0, maxCombo: 0, gold: 0, low: 1 }, loot: [], lastNote: 0, absorb: null, card: null, learned: null, trialSlow: null, talk: [], roomStart: null, gate: null, dojo: null, train: null, lake: null, well: null, first: false, diff: 'normal', staff: null, choice: null, demo: { step: 0, hit: false }, backdrop: 'demo', showBoxes: false, slowmo: false, frozen: false, stepN: 0, god: false, freeSkills: false, followMove: false, lastMove: null, atime: 0 };
+export const game: Game = { mode: 'title', time: 0, freeze: 0, slow: 0, shake: 0, flashT: 0, camX: 0, dungeon: 0, room: 0, wave: -1, waveDelay: 0, cleared: false, doorOpen: false, overT: 0, combo: 0, comboT: 0, comboPop: 0, focus: null, boss: null, banner: null, msgs: [], stats: { t: 0, dmgTaken: 0, maxCombo: 0, gold: 0, low: 1 }, loot: [], lastNote: 0, absorb: null, card: null, learned: null, trialSlow: null, talk: [], roomStart: null, gate: null, dojo: null, train: null, lake: null, well: null, first: false, diff: 'normal', staff: null, choice: null, demo: { step: 0, hit: false }, backdrop: 'demo', skyEnd: null, showBoxes: false, slowmo: false, frozen: false, stepN: 0, god: false, freeSkills: false, followMove: false, lastMove: null, atime: 0 };
 
 /** The world: references that get replaced as a whole (new data, a new run, filtered lists). */
 export interface World { D: GameData; hero: Hero | null; ents: Mon[]; projs: Proj[]; parts: Part[]; items: Item[]; nums: Num[] }
@@ -141,7 +143,7 @@ export interface Save { gold: number; bag: BagEntry[]; worn: Worn; cleared: numb
   diff: DiffSave;
   /** 史诗保底 (SPEC M5 4., logic/pity.ts): per difficulty, runs in a row that could drop a 史诗 and dropped none; `well` (BACKLOG 149): 百星井's 星影 bosses in a row. M4, M5 saves: 0 (fixPity). */
   pity: Record<DiffId | 'well', number>;
-  /** 百星井 (SPEC M5.5 4., logic/well.ts): runs started, the deepest 探底 floor, the deepest floor 捞星 got out of. M5 saves: 0 (fixWell). */
+  /** 百星井 (SPEC M5.5 4., logic/well.ts): runs started, the deepest 探底 floor, the deepest floor 捞星 got out of, 捞星 and 探底 open (BACKLOG 167). M5 saves: 0 (fixWell). */
   well: WellSave }
 /** Endings a save can have seen: 《招牌》, 《归天》, 《斩影》, 《新月》. */
 export const ENDING_IDS = ['sign', 'star', 'cut', 'moon'] as const;
@@ -166,7 +168,7 @@ export interface Flags {
   shards: string[]; breaks: number;
 }
 /** A fresh save: only 守灯人的旧剑, worn. */
-export const newSave = (): Save => ({ gold: 0, bag: [{ id: 0, lv: 0, fails: 0, new: false, lock: false }], worn: { ...noWorn(), weapon: 0 }, cleared: 0, best: '', mute: false, forgot: [], forgotLog: [], started: false, finished: false, beat: false, over: false, endings: [], uses: {}, name: '', cls: 'swordsman', branch: null, lv: 1, exp: 0, mats: [0, 0, 0, 0, 0], buyback: [], bar: [], fresh: [], diff: { cur: 'normal', won: {} }, pity: { normal: 0, adventure: 0, king: 0, well: 0 }, well: { runs: 0, best: 0, dig: 0 }, flags: { rescued: {}, cage_broken: false, sat_down: false, invitation: null, seen: [], reynard_waited: null, augustine_heard: 0, awakened: false, shards: [], breaks: 0 } });
+export const newSave = (): Save => ({ gold: 0, bag: [{ id: 0, lv: 0, fails: 0, new: false, lock: false }], worn: { ...noWorn(), weapon: 0 }, cleared: 0, best: '', mute: false, forgot: [], forgotLog: [], started: false, finished: false, beat: false, over: false, endings: [], uses: {}, name: '', cls: 'swordsman', branch: null, lv: 1, exp: 0, mats: [0, 0, 0, 0, 0], buyback: [], bar: [], fresh: [], diff: { cur: 'normal', won: {} }, pity: { normal: 0, adventure: 0, king: 0, well: 0 }, well: { runs: 0, best: 0, dig: 0, open: false }, flags: { rescued: {}, cage_broken: false, sat_down: false, invitation: null, seen: [], reynard_waited: null, augustine_heard: 0, awakened: false, shards: [], breaks: 0 } });
 export const save: Save = newSave();
 
 export type SfxName = 'lvup' | 'swing' | 'heavy' | 'hit' | 'crit' | 'hurt' | 'jump' | 'land' | 'skill' | 'boom' | 'slam' | 'coin' | 'pick' | 'equip' | 'clear' | 'fail' | 'roar' | 'brk' | 'ding' | 'star' | 'bell';
@@ -178,16 +180,18 @@ export const hooks = {
   /** The hero started a move (the tuning panel can follow it). */
   moveStarted(_key: string): void {},
   showResult(_rank: string): void {},
+  /** An ending of 天洞 was struck and its show is over (BACKLOG 167): its words, then the result. */
+  showEnding(_rank: string): void {},
   showGameOver(): void {},
   /** The ending card 《招牌》 (BACKLOG 34). */
   showSign(): void {},
-  /** The gate scene is over (BACKLOG 37): the chapter end lines, then the credits. */
+  /** The gate scene is over (BACKLOG 37): the chapter end lines, then 落星镇. */
   gateDone(): void {},
   /** The hero walked out of the 训练场's door (BACKLOG 49): back to 落星镇, or on to the gate scene after 黄铜大厅 (SPEC M3.6 5.). */
   trainDone(_then: 'town' | 'gate'): void {},
   /** The hero walked out of the 镜湖 (BACKLOG 113): back to 落星镇. */
   lakeDone(): void {},
-  /** The 摘星杖 was taken and the hero's line is over (BACKLOG 119): 第二章结尾, the credits, the title. */
+  /** The 摘星杖 was taken and the hero's line is over (BACKLOG 119): 第二章结尾, then 落星镇. */
   staffDone(): void {},
   /** The 拜师 panel (BACKLOG 49b). */
   showPick(): void {},

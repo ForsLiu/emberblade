@@ -187,7 +187,7 @@ describe('the HUD and the result (docs/STORY.md 难度、结算（M5）)', () =>
 describe('the save', () => {
   it('a fresh save is 普通 with nothing cleared on 冒险; an M4 save (no diff) loads the same and its first clears have 冒险 open', () => {
     expect(newSave().diff).toEqual({ cur: 'normal', won: {} });
-    fresh(10); delete (save as { diff?: unknown }).diff; fixSave();
+    fresh(11); delete (save as { diff?: unknown }).diff; fixSave();
     expect(save.diff).toEqual({ cur: 'normal', won: {} });
     expect(diffOpenAll().every((d) => d === 'adventure')).toBe(true);
   });

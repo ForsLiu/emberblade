@@ -22,9 +22,12 @@ function chestState(): { x: number; y: number; hits: number; state: string; got:
   const e = chestNow(), r = game.well; return e ? { x: e.x, y: e.y, hits: e.prop!.hits, state: e.state, got: r?.chests.find((c) => c.d === r.d)?.id ?? null } : null;
 }
 
-/** The save's 百星井 record (SPEC M5.5 4.): runs started, the deepest 探底 floor reached, the deepest floor 捞星 got out of. */
-export interface WellSave { runs: number; best: number; dig: number }
-export const noWell = (): WellSave => ({ runs: 0, best: 0, dig: 0 });
+/**
+ * The save's 百星井 record (SPEC M5.5 4.): runs started, the deepest 探底 floor reached, the deepest floor 捞星 got out of;
+ * `open` (BACKLOG 167): 捞星 and 探底 can be taken, from the first ending struck on.
+ */
+export interface WellSave { runs: number; best: number; dig: number; open: boolean }
+export const noWell = (): WellSave => ({ runs: 0, best: 0, dig: 0, open: false });
 
 /**
  * A run down the well: the way down, the seed, the floor now (`d`, 1-based) and how it was built, the hero's level at the
@@ -47,10 +50,11 @@ export interface WellRun {
   chests: { d: number; id: number }[];
 }
 
-/** The record, repaired for an old save (M5 saves: none). */
+/** The record, repaired for an old save (M5 saves: none). A save from before BACKLOG 167 has no `open`: open when 观星台 was beaten, so nobody's well shuts again. */
 export function fixWell(s: Save = liveSave): void {
   const v = (s as { well?: unknown }).well as Partial<WellSave> | undefined, out = noWell();
   if (v && typeof v === 'object') for (const k of ['runs', 'best', 'dig'] as const) { const n = v[k]; if (typeof n === 'number' && Number.isInteger(n) && n >= 0) out[k] = n; }
+  out.open = typeof v?.open === 'boolean' ? v.open : s.beat === true;
   s.well = out;
 }
 
@@ -58,13 +62,13 @@ export function fixWell(s: Save = liveSave): void {
 
 /** The 百星井 button: once the hero has a master (拜过师). */
 export const wellShown = (s: Save = liveSave): boolean => s.branch !== null;
-/** Way `m` can be taken: 巡井 with a master (`rogue.need` branch), 捞星 and 探底 once 已通关 (`deep.need` beat). */
-export const wellOpen = (m: WellMode, s: Save = liveSave): boolean => (m === 'rogue' ? s.branch !== null : s.beat);
+/** Way `m` can be taken: 巡井 with a master (`rogue.need` branch), 捞星 and 探底 once 终幕 is over (`deep.need` open). */
+export const wellOpen = (m: WellMode, s: Save = liveSave): boolean => (m === 'rogue' ? s.branch !== null : s.well.open);
 /** The lock note on a row (docs/STORY.md: 巡井 the 拜师 one, 捞星 and 探底 冬至夜以后。); null when open. */
 export const wellLock = (m: WellMode, s: Save = liveSave): string | null => (wellOpen(m, s) ? null : m === 'rogue' ? TXT.select.needBranch : TXT.well.lockDeep);
-/** 老霍克's first line: the first that holds of well.best (探底 has been to floor `abyss.start`, 10), well.deep (已通关), well.first. */
+/** 老霍克's first line: the first that holds of well.best (探底 has been to floor `abyss.start`, 10), well.deep (捞星 and 探底 open), well.first. */
 export function hockKey(s: Save = liveSave): 'well.best' | 'well.deep' | 'well.first' {
-  return s.well.best >= W.D.well.abyss.start ? 'well.best' : s.beat ? 'well.deep' : 'well.first';
+  return s.well.best >= W.D.well.abyss.start ? 'well.best' : s.well.open ? 'well.deep' : 'well.first';
 }
 export const hockLine = (s: Save = liveSave): string => fill(storyLine(hockKey(s))?.text ?? '', { 层数: s.well.best });
 /** 探底's 最深 line, once it has been down at all. */

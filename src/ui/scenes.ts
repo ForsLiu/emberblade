@@ -1,4 +1,4 @@
-// Menu scenes around the fights: opening lines, 落星镇, dungeon select, the gate 「请帖」, the chapter end and the credits (BACKLOG 06, 37).
+// Menu scenes around the fights: opening lines, 落星镇, dungeon select, the gate 「请帖」, the chapter ends and the credits (BACKLOG 06, 37, 167).
 import { diffSpec, diffTabsShown, dungeonNote, pickDiff } from '../logic/difficulty';
 import { pityLine } from '../logic/pity';
 import { DIFF_IDS, type DiffId } from '../logic/data';
@@ -26,29 +26,39 @@ import { arriveTown, leaveTown } from '../logic/town';
 import { endLake, lakeData, lakeOpen, lakeShown } from '../logic/lake';
 import { endTrain, needsTraining } from '../logic/train';
 import { chapterEndLines } from '../logic/gate';
+import { litOf } from '../logic/endings';
 import { hideOv } from './overlays';
 import { endDojo } from '../logic/dojo';
 import { classChosen, classKey, installClassPick, showClassPick } from './classPick';
 
 /** Lines being shown one per click, and where to go after the last one. */
-const story = { lines: [] as string[], i: 0, done: (): void => {} };
+const story = { lines: [] as string[], i: 0, done: (): void => {}, skip: false, titled: false, at: 0 };
+/** An ending's page stays at least this long (ms): the presses still coming from the fight do not turn it (playtest 167). */
+const PAGE_MS = 400;
 
 /** Shows a menu panel over backdrop `bg` (the title demo, the 落星镇 picture or the night sky; BACKLOG 27). */
-function menu(id: string, bg: Backdrop = 'demo'): void {
+export function menu(id: string, bg: Backdrop = 'demo'): void {
   if (game.mode !== 'title') { game.mode = 'title'; setupDemo(); }
+  if (bg !== 'sky') game.skyEnd = null;
   game.backdrop = bg; document.body.dataset.bg = bg; showOv(id);
 }
 
-function playStory(lines: string[], done: () => void, bg: Backdrop): void {
-  Object.assign(story, { lines, i: 0, done });
+/** `title` stands over the lines (an ending's name); a line may hold several sentences, one under the other; `skip`: the pause key goes straight to `done`. */
+export function playStory(lines: string[], done: () => void, bg: Backdrop, title = '', skip = false): void {
+  Object.assign(story, { lines, i: 0, done, skip, titled: !!title, at: performance.now() });
+  $('sTitle').textContent = title; $('sTitle').hidden = !title;
   $('sLine').textContent = lines[0] ?? ''; $('sHint').textContent = TXT.storyHint;
   menu('ovStory', bg);
 }
 function storyNext(): void {
   if (ui.curOv !== 'ovStory') return;
-  story.i++;
+  if (story.titled && performance.now() - story.at < PAGE_MS) return;
+  story.i++; story.at = performance.now();
   if (story.i >= story.lines.length) story.done(); else $('sLine').textContent = story.lines[story.i];
 }
+
+/** The pause key over the words of an ending seen before (docs/STORY.md 三个结局). */
+export function skipStory(): boolean { if (ui.curOv !== 'ovStory' || !story.skip) return false; story.done(); return true; }
 
 /** 新建角色 on slot `i` (BACKLOG 60): a fresh save there (the mute setting stays), and a name first (BACKLOG 36). */
 function startNew(i: number): void {
@@ -129,7 +139,7 @@ function toSelect(): void {
   const can = (i: number): boolean => dungeonNote(i, dd) === null;
   let last = -1; W.D.dungeons.forEach((_, i) => { if (shown(i) && can(i)) last = i; });
   // SPEC M4 2.: two groups under a heading each; the chapter 2 group only after 第一章结尾
-  // 终幕《天洞》 is the third, once 观星台 is beaten (SPEC M6 3.) — with ?dev only while it is still being built
+  // 终幕《天洞》 is the third, once 观星台 is beaten (SPEC M6 3.)
   const groups = ch2Shown() ? [1, 2] : [1];
   if (save.beat && chapterDungeons(3).some(shown)) groups.push(3);
   for (const c of groups) {
@@ -153,18 +163,21 @@ export function toGate(): void { startGate(); game.backdrop = 'demo'; document.b
 function toTrain(then: 'town' | 'gate' = 'town'): void { if (!needsTraining()) { toTown(); return; } startTrain(then); game.backdrop = 'demo'; document.body.dataset.bg = 'demo'; hideOv(); }
 /** 镜湖 (BACKLOG 113): from the 落星镇 button, at Lv 35 with 玛格 back and not awake yet. */
 function toLake(): void { if (!lakeOpen()) { toTown(); return; } startLake(); game.backdrop = 'demo'; document.body.dataset.bg = 'demo'; hideOv(); }
-/** The gate scene is over (the save is finished by then): 第一章结尾, one line per click, then the credits. */
-export function toChapterEnd(): void { playStory(chapterEndLines(), toCredits, 'sky'); }
-/** The 摘星杖 is taken (BACKLOG 119; the save is 已通关 by then): 第二章结尾, one line per click, then the credits. */
-export function toChapterEnd2(): void { playStory(STORY.chapterEnd2, toCredits, 'sky'); }
+/** The gate scene is over (the save is finished by then): 第一章结尾, one line per click, then 落星镇 (the credits come after 终幕 only, BACKLOG 167). */
+export function toChapterEnd(): void { playStory(chapterEndLines(), toTown, 'sky'); }
+/** The 摘星杖 is taken (BACKLOG 119; the save is 已通关 by then): 第二章结尾, one line per click, then 落星镇. */
+export function toChapterEnd2(): void { playStory(STORY.chapterEnd2, toTown, 'sky'); }
 
 function toCredits(): void {
   $('crTitle').textContent = TXT.creditsTitle;
   const box = $('crList'); box.textContent = '';
   for (const [role, name] of TXT.credits) { const p = document.createElement('p'), b = document.createElement('b'); p.textContent = role + ' '; b.textContent = name; p.append(b); box.append(p); }
+  // 举灯的人: this character's people lit, in their order (docs/STORY.md 制作人员名单（M6）)
+  const lamps = litOf(), names = $('crNames'); names.textContent = '';
+  $('crLampsT').textContent = TXT.creditsLamps; $('crLampsT').hidden = !lamps.length; $('crLast').textContent = TXT.creditsLast;
+  for (const id of lamps) { const n = document.createElement('span'); n.textContent = PEOPLE[id].name; names.append(n); }
   menu('ovCredits', 'sky');
 }
-
 
 /** Scene actions for `data-act` buttons; returns false for actions that are not scene changes. */
 export function sceneAct(a: string): boolean {
@@ -182,6 +195,8 @@ export function sceneAct(a: string): boolean {
     case 'book': showBook(); return true;
     case 'forgePanel': if (forgeOpen()) showForge(); return true;
     case 'shopPanel': if (shopOpen()) showShop(); return true;
+    case 'credits': toCredits(); return true; // 继续 on the result of an ending seen for the first time (BACKLOG 167)
+    case 'creditsFast': for (const m of $('ovCredits').getAnimations({ subtree: true })) m.playbackRate = 6; return true;
     case 'gate': toGate(); return true;
     case 'train': toTrain(); return true;
     case 'trainGate': toTrain('gate'); return true;

@@ -1,4 +1,4 @@
-// BACKLOG 162 (SPEC M6 3., 终幕的怪): 天洞 in the data but hidden from players (`soon`), its small monster 墨影, and the
+// BACKLOG 162 (SPEC M6 3., 终幕的怪): 天洞, hidden from players while its data said `soon`, open since BACKLOG 167, its small monster 墨影, and the
 // 终幕 fields of the save.
 import fs from 'node:fs';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
@@ -21,6 +21,7 @@ import { fixSeed } from '../../src/logic/rng';
 import { statusOf } from '../../src/logic/status';
 import { leapPath } from '../../src/logic/zones';
 import { leapFrom } from '../../src/logic/mobs7';
+import { runStats } from '../../src/logic/stats';
 import { TXT } from '../../src/logic/text';
 import type { Mon } from '../../src/logic/types';
 
@@ -35,44 +36,52 @@ beforeEach(() => {
 });
 afterEach(() => { fixSeed(null); setBot(false); dbg.dev = false; W.D = clone(DEFAULT_DATA); });
 
-describe('天洞 while it is still being built (`soon`)', () => {
+/** The data as it was before BACKLOG 167: 天洞 still being built. */
+const soonData = (): typeof DEFAULT_DATA => { const D = clone(DEFAULT_DATA); D.dungeons[HOLE].soon = true; return D; };
+
+describe('天洞', () => {
   it('is the last dungeon, 终幕, Lv 40, after 观星台; `soon` may only stand at the end of the list', () => {
     const d = DEFAULT_DATA.dungeons[HOLE];
-    expect([HOLE, DEFAULT_DATA.dungeons.length, d.chapter, d.lv, d.soon]).toEqual([10, 11, 3, 40, true]);
+    expect([HOLE, DEFAULT_DATA.dungeons.length, d.chapter, d.lv, d.soon]).toEqual([10, 11, 3, 40, undefined]);
     expect([d.need, d.drops]).toEqual([{ beat: true }, { tiers: [40, 45] }]);
     expect(TXT.select.groups[2]).toBe('终幕《天洞》');
     const D = clone(DEFAULT_DATA); D.dungeons[3].soon = true;
     expect(dataIssues(D).join()).toMatch(/不能排在还没做完（soon）的地下城后面/);
   });
 
-  it('a player who beat 观星台 cannot see or enter it; the drops, the well\'s pool, the difficulties and the levels do not count it', () => {
+  it('open to a player who beat 观星台 at Lv 40; the drops, the well\'s pool, the difficulties and the levels count it (BACKLOG 167)', () => {
     Object.assign(save, beat());
+    expect([shown(HOLE), unlocked(HOLE), metKind('inkshade')]).toEqual([true, true, true]);
+    save.lv = 39; expect([unlocked(HOLE), lockNote(HOLE)]).toEqual([false, '需要 Lv 40']); save.lv = 40;
+    expect(dungeonTop(DEFAULT_DATA)).toBe(45); expect([readyDungeons(DEFAULT_DATA).length, diffOpenAll().length]).toEqual([11, 11]);
+    expect(wellPool({ cleared: 10 }, DEFAULT_DATA).mobs).not.toContain('inkshade');
+    const P = wellPool({ cleared: 11 }, DEFAULT_DATA); expect(P.mobs).toContain('inkshade'); expect(P.rooms.filter((r) => r.dg === HOLE)).toHaveLength(2); expect(P.bosses.map((b) => b.id)).toContain('shadow');
+    expect(guide2Key(save)).toBe('town.hole'); expect(cardLines(save, 0).progress).toBe('终幕《天洞》');
+  });
+
+  it('with `soon`, a player who beat 观星台 cannot see or enter it; the drops, the well\'s pool, the difficulties and the levels do not count it', () => {
+    W.D = soonData(); Object.assign(save, beat());
     expect([shown(HOLE), unlocked(HOLE)]).toEqual([false, false]);
     expect(chapterDungeons(3)).toEqual([HOLE]);
-    expect(dungeonTop(DEFAULT_DATA)).toBe(40);
-    expect([readyDungeons(DEFAULT_DATA).length, diffOpenAll().length]).toEqual([10, 10]);
+    expect(dungeonTop(W.D)).toBe(40);
+    expect([readyDungeons(W.D).length, diffOpenAll().length]).toEqual([10, 10]);
     for (const n of [10, 11]) { // even a save that somehow says 11
-      const P = wellPool({ cleared: n }, DEFAULT_DATA);
+      const P = wellPool({ cleared: n }, W.D);
       expect(P.mobs).not.toContain('inkshade'); expect(P.rooms.some((r) => r.dg === HOLE)).toBe(false); expect(P.bosses).toHaveLength(10);
     }
     expect(lvFromCleared(10)).toBe(40);
-    // the guide and the card stay as they were in M5.5
-    expect(guide2Key(save)).toBeNull();
-    expect(cardLines(save, 0).progress).toBe('第二章 · 已通关');
-    // 捞星 and 探底 stay open to them
-    expect([wellOpen('rogue'), wellOpen('dig'), wellOpen('abyss')]).toEqual([true, true, true]);
     // the 修炼场's 放怪 list does not name 墨影 yet; the bosses and monsters already met stay on it
     expect([metKind('inkshade'), metKind('selene'), metKind('bat')]).toEqual([false, true, true]);
   });
 
-  it('?dev: it shows and opens, once 观星台 is beaten and at Lv 40', () => {
-    dbg.dev = true; Object.assign(save, beat());
+  it('`soon` with ?dev: it shows and opens, once 观星台 is beaten and at Lv 40', () => {
+    W.D = soonData(); dbg.dev = true; Object.assign(save, beat());
     expect([shown(HOLE), unlocked(HOLE), metKind('inkshade')]).toEqual([true, true, true]);
     save.lv = 39; expect(unlocked(HOLE)).toBe(false); expect(lockNote(HOLE)).toBe('需要 Lv 40');
     save.lv = 40; save.beat = false; expect(unmetNeed(HOLE)).toBe('beat'); expect(unlocked(HOLE)).toBe(false); expect(lockNote(HOLE)).toBe(TXT.ui.locked);
   });
 
-  it('fought through: hole.in once in the first room, 你的影子 itself (no 星影) with its lines, `cleared` stays 10 and no first-clear EXP', () => {
+  it('fought through: hole.in once in the first room, 你的影子 itself (no 星影) with its lines, first-cleared at the last blow with its EXP (BACKLOG 167)', () => {
     Object.assign(save, beat({ bag: W.D.equipment.map((_, id) => ({ id, lv: 0, fails: 0 })) }));
     resetRun(); game.dungeon = HOLE; nextWave();
     expect(game.talk.map((b) => b.key)).toEqual(['hole.in']); expect(save.flags.seen).toContain('hole.in');
@@ -84,8 +93,8 @@ describe('天洞 while it is still being built (`soon`)', () => {
     }
     bot.ending = null; expect(game.mode).toBe('result');
     expect(['inkshade', 'bat', 'wraith', 'boss'].every((k) => kinds.has(k))).toBe(true);
-    expect([shade, [...said], save.cleared, game.first]).toEqual([false, ['hole.in', 'hole.no', 'hole.reply', 'hole.half', 'hole.still', 'end.cut'], 10, false]);
-    expect(save.lv === exp0[0] ? save.exp - exp0[1] : Infinity).toBeLessThan(DEFAULT_DATA.dungeons[HOLE].firstExp);
+    expect([shade, [...said], save.cleared, game.first]).toEqual([false, ['hole.in', 'hole.no', 'hole.reply', 'hole.half', 'hole.still', 'end.cut'], 11, true]);
+    expect(save.lv).toBeGreaterThan(exp0[0]); expect([runStats().expGain.first, W.nums.some((n) => n.kind === 'lvup')]).toEqual([DEFAULT_DATA.dungeons[HOLE].firstExp, false]);
     for (const id of game.loot) expect([40, 45]).toContain(W.D.equipment[id].lv);
     // again: the line is not said twice; nor ever once 终幕 is over
     save.over = false; game.talk = []; resetRun(); game.dungeon = HOLE; nextWave(); expect(game.talk).toEqual([]);
@@ -179,13 +188,14 @@ describe('墨影', () => {
 
 describe('the 终幕 fields of the save (SPEC M6 3.)', () => {
   const load = (s: unknown): void => { roster.data = readRoster({ slots: [s], at: [1], last: 0 }); useSlot(0); };
-  const M55 = (o: object = {}): Record<string, unknown> => { const s = JSON.parse(JSON.stringify({ ...newSave(), ...beat(), ...o })); delete s.over; delete s.endings; delete s.uses; delete s.flags.shards; delete s.flags.breaks; return s; };
+  const M55 = (o: object = {}): Record<string, unknown> => { const s = JSON.parse(JSON.stringify({ ...newSave(), ...beat(), ...o })); delete s.well.open; delete s.over; delete s.endings; delete s.uses; delete s.flags.shards; delete s.flags.breaks; return s; };
 
   it('a new character has none; an M5.5 save gets the defaults, 《招牌》 seen when it sat in the seat', () => {
     newInSlot(0); expect([save.over, save.endings, save.uses, save.flags.shards, save.flags.breaks]).toEqual([false, [], {}, [], 0]);
     load(M55()); expect([save.over, save.endings, save.uses, save.flags.shards, save.flags.breaks, save.beat, save.cleared]).toEqual([false, [], {}, [], 0, true, 10]);
     load(M55({ flags: { ...newSave().flags, sat_down: true } })); expect(save.endings).toEqual(['sign']);
-    expect('open' in save.well).toBe(false); // `well.open` comes with 167
+    expect(save.well.open).toBe(true); // and 捞星, 探底 stay open to them (BACKLOG 167)
+    expect([wellOpen('rogue'), wellOpen('dig'), wellOpen('abyss')]).toEqual([true, true, true]);
   });
 
   it('kept over a reload; bad values are cleaned', () => {
@@ -193,7 +203,7 @@ describe('the 终幕 fields of the save (SPEC M6 3.)', () => {
     expect([save.over, save.endings, save.uses, save.flags.shards, save.flags.breaks]).toEqual([true, ['cut', 'moon'], { rise: 40, cleave: 2 }, ['buck', 'cyrus'], 7]);
     load({ ...M55(), over: 1, endings: ['cut', 'cut', 'nope', 3], uses: { rise: -1, nope: 4, cleave: 'x', spin: 2.7 }, flags: { ...newSave().flags, shards: ['buck', 'buck', 'nobody', 3], breaks: -2 } });
     expect([save.over, save.endings, save.uses, save.flags.shards, save.flags.breaks]).toEqual([false, ['cut'], { spin: 2 }, ['buck'], 0]);
-    load({ ...M55(), cleared: 11 }); expect(save.cleared).toBe(10);
+    load({ ...M55(), cleared: 12 }); expect(save.cleared).toBe(11);
   });
 
   it('the fixtures at the end of chapters one and two read in', () => {

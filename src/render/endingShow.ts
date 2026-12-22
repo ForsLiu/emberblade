@@ -46,6 +46,11 @@ export function drawShow(cam: number): void {
   if (r.end !== 'cut' && k < 1) { g.globalAlpha = 1 - k; px(0, 0, VW, VH, r.end === 'star' ? STAR : MOON); g.globalAlpha = 1; }
 }
 
+/** Ending `end`'s last picture, still but for its glimmer: behind its words, the result and the credits (BACKLOG 167). */
+export function drawEndPicture(end: 'star' | 'cut' | 'moon'): void {
+  g.save(); if (end === 'star') skyShuts(9 + game.time % 60); else if (end === 'cut') street(9); else moonUp(9); g.restore();
+}
+
 // ---- 《归天》
 function riseUp(r: ChoiceRun, cam: number, t: number): void {
   const x = r.from.x - cam, y0 = r.from.y - r.from.z - 20, k = k01(t, 0.9, HERE), y = y0 - (y0 + 30) * k * k, a = k01(t, 0, 0.6);

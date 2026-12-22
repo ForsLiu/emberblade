@@ -307,10 +307,11 @@ describe('bot.asks (the e2e runs pick their questions)', () => {
 });
 
 describe('after 观星台 (SPEC M4 15.)', () => {
-  it('落星镇 says town.done; the card says 第二章 · 已通关', () => {
+  it('落星镇 sends the hero to 天洞 (`town.holeLv` below Lv 40, `town.hole` from it), then town.done; the card says 终幕《天洞》, then 已通关 (BACKLOG 167)', () => {
     fresh(OBS + 1); save.beat = true;
-    expect(guideKey(save)).toBe('town.done');
-    expect(cardLines(save, 0).progress).toBe('第二章 · 已通关');
+    save.lv = 39; expect(guideKey(save)).toBe('town.holeLv'); save.lv = 40; expect(guideKey(save)).toBe('town.hole');
+    expect(cardLines(save, 0).progress).toBe('终幕《天洞》');
+    save.over = true; expect(guideKey(save)).toBe('town.done'); expect(cardLines(save, 0).progress).toBe('已通关');
   });
   it('the door after 观星台 on a replay takes the hero to the result', () => {
     fresh(OBS + 1); save.beat = true; const b = bossRoom(), h = W.hero!;

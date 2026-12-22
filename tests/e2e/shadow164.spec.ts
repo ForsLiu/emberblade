@@ -31,7 +31,7 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'
       localStorage.clear();
       localStorage.setItem('ember-trial-roster', JSON.stringify({ slots: [s, null, null, null, null, null], at: [1, 0, 0, 0, 0, 0], last: 0, mute: true }));
     }, { ...FIXTURE, branch });
-    await openGame(page, '?dev');
+    await openGame(page);
     await press(page, '#tCont', mobile);
     await press(page, '#ovTown button[data-act="depart"]', mobile);
     const go = page.locator(`#dgList button[data-dg="${HOLE}"]`); await go.scrollIntoViewIfNeeded();

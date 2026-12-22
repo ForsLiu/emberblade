@@ -15,7 +15,7 @@
     "boss": [3, 5], "boonAfter": [1, 2, 3, 4], "offer": 3, "exp": 0.38
   },
   "deep": {
-    "need": "beat",
+    "need": "open",
     "lv": { "base": 40, "per": 1, "max": 50 },
     "diff": [[1, "adventure"]],
     "grow": { "from": 3, "hp": 0.1, "atk": 0.1 },

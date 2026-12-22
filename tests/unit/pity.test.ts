@@ -66,13 +66,14 @@ describe('a drop table per difficulty (SPEC M5 4.)', () => {
 });
 
 describe('高一档 (SPEC M5 4.)', () => {
-  it('moves to the next item level up when that level has the grade; Lv40 stays in a dungeon (`top`: no Lv45 before 终幕); none on 0', () => {
+  it('moves to the next item level up when that level has the grade; `top` keeps a Lv40 dungeon there, Lv45 since 天洞 is open (BACKLOG 167); none on 0', () => {
     const r = random;
     for (let i = 0; i < 200; i++) {
       expect(E[pickPiece(E, [15], [0, 0, 1, 0, 0], r, undefined, null, { up: 1 })].lv).toBe(20); // rare at Lv20 too
       expect(E[pickPiece(E, [20], [0, 0, 0, 0, 1], r, undefined, null, { up: 1 })].name).toBe('雷鸣'); // Lv25's 史诗
       expect(E[pickPiece(E, [1], [1, 0, 0, 0, 0], r, undefined, null, { up: 1 })].lv).toBe(5);
-      expect(E[pickPiece(E, [40], [0, 0, 1, 0, 0], r, undefined, null, { up: 1, top: dungeonTop(DEFAULT_DATA) })].lv).toBe(40);
+      expect(E[pickPiece(E, [40], [0, 0, 1, 0, 0], r, undefined, null, { up: 1, top: 40 })].lv).toBe(40);
+      expect(E[pickPiece(E, [40], [0, 0, 1, 0, 0], r, undefined, null, { up: 1, top: dungeonTop(DEFAULT_DATA) })].lv).toBe(45);
       expect(E[pickPiece(E, [40], [0, 0, 1, 0, 0], r, undefined, null, { up: 1 })].lv).toBe(45); // BACKLOG 151: the well has no `top`
       // Lv35's 史诗 (破绽) up: Lv40's are a branch's own, none for a hero with no branch: stays
       expect(E[pickPiece(E, [35], [0, 0, 0, 0, 1], r, undefined, null, { up: 1 })].name).toBe('破绽');

@@ -74,7 +74,7 @@ for (const [tag, vp, mobile, branch, skills] of [
 
     // the same dungeon again: nobody in the corner; back in town the line is not said twice
     await page.evaluate(() => { window.__game.goto('town'); });
-    await expect.poll(() => guide(page)).toBe('town.done');
+    await expect.poll(() => guide(page)).toMatch(/^town\.hole/);
     await departTo(page, 1, mobile);
     await clearRoom(page);
     expect(await kid(page)).toBeNull();

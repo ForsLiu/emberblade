@@ -22,7 +22,7 @@ export function newSkill(k: SkillKey, how: LearnHow): void {
   if (!Array.isArray(save.fresh)) save.fresh = [];
   if (!save.fresh.includes(k)) save.fresh.push(k);
   const full = !placeNew(k); // a full bar keeps it in the skill page (SPEC M3.6 1.)
-  const atResult = game.mode === 'result';
+  const atResult = game.mode === 'result' || !!game.choice?.end; // 天洞's first clear is counted as the ending's show begins (BACKLOG 167)
   recordLearn(k, how, atResult);
   if (!atResult) game.card = { key: k, t: 0, full };
 }

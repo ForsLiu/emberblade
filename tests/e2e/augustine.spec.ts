@@ -7,8 +7,7 @@ import { collectErrors, departTo, newMobilePage, openGame, press, SHOTS, VIEWPOR
 // the wind-up (super armor), then the hero dragged toward him; his three questions (3 s each, no outline): the desktop
 // run waits through all three, landscape strikes at the second, portrait at every one (augustine_heard 3, 2, 0); beaten
 // with a real attack he holds out the staff (d10.give3 / d10.give / d10.give0); it drops at his feet; real arrow keys
-// walk the hero onto it (d10.take); 第二章结尾 one line per real click, the credits, the real button back to the title;
-// 继续: 落星镇 says town.done; the roster card says 第二章 · 已通关.
+// walk the hero onto it (d10.take); 第二章结尾 one line per real click, then 落星镇, where 玛格 sends the hero to 天洞 (BACKLOG 167).
 const BASE = JSON.parse(fs.readFileSync('tests/fixtures/ch1end.json', 'utf8'));
 const FIXTURE = { ...BASE, cleared: 9, lv: 38, exp: 0, flags: { ...BASE.flags, invitation: 'cut', awakened: true, rescued: { ...BASE.flags.rescued, amy: true, mag: true, king: true, selene: true } } };
 const bubbleKey = (page: Page) => page.evaluate(() => window.__game.state().bubble?.key ?? null);
@@ -32,7 +31,7 @@ const bossStatus = (page: Page) => page.evaluate(() => window.__game.state().mon
 const attack = async (page: Page, mobile: boolean) => { if (mobile) await page.tap('.b[data-a="atk"]'); else await page.keyboard.press('x'); };
 
 for (const [tag, vp, mobile, waits] of [['d', VIEWPORTS.desktop, false, [true, true, true]], ['l', VIEWPORTS.landscape, true, [true, false, true]], ['p', VIEWPORTS.portrait, true, [false, false, false]]] as const) {
-  test(`${tag}: 观星台 — 摘星's drag, the three questions (${waits.filter(Boolean).length} heard), the staff, 第二章结尾, the credits, town.done`, async ({ browser }) => {
+  test(`${tag}: 观星台 — 摘星's drag, the three questions (${waits.filter(Boolean).length} heard), the staff, 第二章结尾, 落星镇`, async ({ browser }) => {
     test.setTimeout(180_000);
     const { ctx, page } = mobile ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
     const errors = collectErrors(page, `${tag} `);
@@ -122,7 +121,7 @@ for (const [tag, vp, mobile, waits] of [['d', VIEWPORTS.desktop, false, [true, t
     expect(await page.evaluate(() => window.__game.stats().maxLock)).toBe(0);
     expect(await page.evaluate(() => window.__game.game.absorb)).toBeFalsy();
 
-    // 第二章结尾: one line per real click, then the credits, then the title
+    // 第二章结尾: one line per real click, then 落星镇 (no credits since BACKLOG 167)
     await expect(page.locator('#ovStory')).toHaveClass(/show/, { timeout: 10_000 });
     await expect(page.locator('#sLine')).toHaveText('摘星杖在你手里。头顶就是天洞。');
     expect(await page.evaluate(() => window.__game.save.beat)).toBe(true);
@@ -132,13 +131,8 @@ for (const [tag, vp, mobile, waits] of [['d', VIEWPORTS.desktop, false, [true, t
     await expect(page.locator('#sLine')).toHaveText('第二章《冬至》· 完');
     await page.screenshot({ path: `${SHOTS}/${tag}_119_end2.png` });
     await press(page, '#ovStory', mobile);
-    await expect(page.locator('#ovCredits')).toHaveClass(/show/);
-    await page.screenshot({ path: `${SHOTS}/${tag}_119_credits.png` });
-    await press(page, '#ovCredits button[data-act="title"]', mobile);
-    await expect(page.locator('#ovTitle')).toHaveClass(/show/);
-    await press(page, '#tCont', mobile);
     await expect(page.locator('#ovTown')).toHaveClass(/show/);
-    await expect.poll(() => page.evaluate(() => window.__game.state().town?.guide.key ?? null)).toBe('town.done');
+    await expect.poll(() => page.evaluate(() => window.__game.state().town?.guide.key ?? null)).toBe(await page.evaluate(() => (window.__game.save.lv < 40 ? 'town.holeLv' : 'town.hole')));
     await page.screenshot({ path: `${SHOTS}/${tag}_119_town.png` });
     expect(errors).toEqual([]);
     await ctx.close();

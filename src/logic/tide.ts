@@ -7,7 +7,7 @@
 // and gives nothing else. 百星井 has none; in the 修炼场 the number is set.
 import { ROOM } from './consts';
 import { game, save, sfx, W } from './state';
-import { ENDINGS } from './endings';
+import { ENDINGS, litOf } from './endings';
 import { go } from './combat';
 import { sayLow } from './bubbles';
 import { bossOf } from './rooms';
@@ -17,7 +17,7 @@ import type { BossData } from './data';
 import type { Mon, RingProj, Tide } from './types';
 
 /** The people lit in this save, in the order they hold up their lamps. */
-export const litOnes = (): string[] => ENDINGS.lamps.filter((id) => save.flags.rescued[id]);
+export const litOnes = (): string[] => litOf(save);
 const lampsHere = (): string[] => (game.well ? [] : game.dojo ? ENDINGS.lamps.slice(0, game.dojo.lamps) : litOnes());
 
 /** A fresh fight's clock and lamps (combat.ts makeMon); undefined for a boss with no 夜潮. */

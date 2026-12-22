@@ -11,6 +11,8 @@
     "town.d3": ["mag", "行会的矿场出事了。芬恩和莉拉被困在里面。"],
     "town.d4": ["pip", "黄铜亲王请你去齿轮港赴宴。他说上座给你留着。"],
     "town.done": ["mag", "灯还亮着就去干活。"],
+    "town.holeLv": ["mag", "还差点火候。下井转一圈再去。"],
+    "town.hole": ["mag", "天洞全开了。灯我都点上了。你去。"],
     "town.masters": ["mag", "训练场来了三个外乡人，点名要教你。去。"],
     "d1.patrol": ["hock", "……三更天。灯，查过了。"],
     "d1.lit": ["hock", "灯……还亮着吗？"],
@@ -171,6 +173,8 @@
   },
   "guide2": {
     "steps": [
+      { "key": "town.holeLv", "after": "augustine", "below": 40 },
+      { "key": "town.hole", "after": "augustine" },
       { "key": "town.d9", "after": "selene" },
       { "key": "town.awake", "awakened": true },
       { "key": "town.d8NoMag", "after": "victor", "missing": "mag" },

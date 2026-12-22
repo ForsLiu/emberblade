@@ -246,15 +246,20 @@ function wellHome(): void {
   game.msgs.length = 0;
   hooks.showResult(rating()); sfx('clear');
 }
+/** The dungeon counts as cleared: first-clear EXP, once (BACKLOG 61), the next one, 王者 after 冒险 (SPEC M5 2.). One still being built (`soon`) is never first-cleared (BACKLOG 162). */
+function countClear(): void {
+  game.first = game.dungeon >= save.cleared && !dungeon().soon;
+  if (game.first) firstClear();
+  markCleared(); markDiffWon();
+}
 function showResult(): void {
   if (game.mode !== 'play') return; game.mode = 'result';
   const r = rating(), order = ['C', 'B', 'A', 'S', 'SS', 'SSS'];
   if (!save.best || order.indexOf(r) > order.indexOf(save.best)) save.best = r;
-  game.first = game.dungeon >= save.cleared && !dungeon().soon; // one still being built is never first-cleared: no EXP pile on every ?dev run (BACKLOG 162)
-  if (game.first) firstClear(); // first-clear EXP, once (BACKLOG 61)
-  markCleared(); markDiffWon(); if (!game.choice) endPity(); writeSave(); // (天洞's was counted as it knelt) a 冒险 clear opens 王者 here (SPEC M5 2.)
+  if (!game.choice) { countClear(); endPity(); writeSave(); } // (天洞's were counted at the last blow and as the shadow knelt)
   // the pickup lines of the leftovers picked up just now would sit under the result panel (Q62): its loot list names them
   game.msgs.length = 0;
+  if (game.choice?.end) { hooks.showEnding(r); return; } // the ending's words first, then the result (BACKLOG 167)
   hooks.showResult(r); sfx('clear');
 }
 /**
@@ -263,9 +268,7 @@ function showResult(): void {
  */
 function endChapter2(): void {
   collectLeftovers();
-  game.first = game.dungeon >= save.cleared;
-  if (game.first) firstClear();
-  markCleared(); markDiffWon(); endPity(); markBeat();
+  countClear(); endPity(); markBeat();
   hooks.staffDone();
 }
 /** 陨落: a thing forgotten, saved; in 百星井 the run is over (BACKLOG 149: what was picked up stays in the bag). */
@@ -321,7 +324,9 @@ export function update(dt: number): void {
   game.camX = look === null && lookingFree() ? target : game.camX + (target - game.camX) * Math.min(1, dt * 5);
   if (!game.cleared && !hero.dead && !W.ents.some((e) => !e.dead && !inert(e.kind)) && !afterScene()) { game.waveDelay += dt; if (game.waveDelay > 1.1) { game.waveDelay = 0; nextWave(); } }
   if (staffDone()) endChapter2();
-  if (game.choice?.phase === 'done') { collectLeftovers(); showResult(); } // the ending's words and the credits come with BACKLOG 167
+  // 天洞 (BACKLOG 167): cleared, with its EXP and what lies on the floor, from the last blow on, so leaving during the show loses nothing
+  const end = game.choice; if (end?.end && !end.counted) { end.counted = true; collectLeftovers(); countClear(); game.msgs.length = 0; writeSave(); }
+  if (end?.phase === 'done') showResult();
   if (game.well && game.cleared && lastRoom()) { const w = lastRoomStep(game.well, hero, dt); if (w === 'home') wellHome(); else if (w === 'sink') trackLock(true, 0); }
   if (game.doorOpen && hero.x > ROOM.w - 62 && !hero.dead && !game.absorb && !passWait()) { if (lastRoom()) { collectLeftovers(); showResult(); } else enterRoom(game.room + 1); }
   if (hero.dead) { game.overT -= dt; if (game.overT <= 0) gameOver(); }

@@ -2,8 +2,8 @@ import { test, expect, type Page } from '@playwright/test';
 import fs from 'node:fs';
 import { collectErrors, fastFights, newMobilePage, openGame, press, SHOTS, VIEWPORTS } from './helpers';
 
-// BACKLOG 162 (SPEC M6 3.): 天洞 while it is still being built. A player's page never shows it (the select screen after
-// 观星台 has its two groups, 捞星 and 探底 stay open); `__game` walks in, and with ?dev the third group's real button does.
+// BACKLOG 162 (SPEC M6 3.): 天洞, open to players since BACKLOG 167: from a save of before (观星台 beaten, no `well.open`) 捞星 and 探底
+// stay open and the third group's real button walks in.
 // Its two monster rooms are fought through by the auto-fighter. 墨影's 连斩 and 影跃 with its aim band, the ripples, the lamps
 // of 落星镇 underfoot and the boss room are shot in all three views.
 const FIXTURE = JSON.parse(fs.readFileSync('tests/fixtures/ch2end.json', 'utf8'));
@@ -30,7 +30,7 @@ const only = (page: Page, dx: number): Promise<void> => page.evaluate((d) => {
 }, dx);
 
 for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'saint'], ['l', VIEWPORTS.landscape, true, 'blood'], ['p', VIEWPORTS.portrait, true, 'rune']] as const) {
-  test(`${tag}: 天洞 hidden from players, open with ?dev; its two rooms, 墨影 and the scenery (${branch})`, async ({ browser }) => {
+  test(`${tag}: 天洞 on the select screen of an old save; its two rooms, 墨影 and the scenery (${branch})`, async ({ browser }) => {
     const { ctx, page } = mobile ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
     const errors = collectErrors(page, `${tag} `);
     await page.goto('./');
@@ -39,19 +39,17 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'saint'
       localStorage.setItem('ember-trial-roster', JSON.stringify({ slots: [s, null, null, null, null, null], at: [1, 0, 0, 0, 0, 0], last: 0, mute: true }));
     }, { ...FIXTURE, branch });
 
-    // a player: two groups, ten dungeons; the well's three ways still open
+    // an M5.5 save: the well's three ways still open
     await openGame(page);
     await press(page, '#tCont', mobile);
     await expect(page.locator('#ovTown')).toHaveClass(/show/);
     expect(await page.evaluate(() => { const g = window.__game.save; return [g.beat, g.cleared, g.over, g.endings, g.flags.shards]; })).toEqual([true, 10, false, [], []]);
+    await press(page, '#bWell', mobile);
+    for (const m of ['rogue', 'dig', 'abyss']) await expect(page.locator(`#wlRows button[data-well="${m}"]`)).toBeEnabled();
+    await press(page, '#ovWell button[data-act="town"]', mobile);
     await press(page, '#ovTown button[data-act="depart"]', mobile);
-    await expect(page.locator('#dgList .dgGroup')).toHaveText(['第一章《落星边境》', '第二章《冬至》']);
-    await expect(page.locator('#dgList button[data-dg]')).toHaveCount(10);
-
-    // ?dev: the third group, entered by its real button
-    await openGame(page, '?dev');
-    await press(page, '#tCont', mobile);
-    await press(page, '#ovTown button[data-act="depart"]', mobile);
+    // the third group, entered by its real button
+    await expect(page.locator('#dgList button[data-dg]')).toHaveCount(11);
     await expect(page.locator('#dgList .dgGroup')).toHaveText(['第一章《落星边境》', '第二章《冬至》', '终幕《天洞》']);
     const go = page.locator(`#dgList button[data-dg="${HOLE}"]`);
     await expect(go).toHaveText('天洞'); await expect(go).toBeEnabled();

@@ -170,7 +170,7 @@ describe('unlocking in order', () => {
   });
 
   it('fixSave repairs the progress of old or broken saves', () => {
-    for (const [v, want] of [[undefined, 0], [-2, 0], [1.7, 1], [11, 10], ['2', 2], [null, 0]] as [unknown, number][]) {
+    for (const [v, want] of [[undefined, 0], [-2, 0], [1.7, 1], [12, 11], ['2', 2], [null, 0]] as [unknown, number][]) {
       Object.assign(save, newSave(), { cleared: v });
       fixSave();
       expect(save.cleared).toBe(want);

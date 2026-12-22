@@ -114,7 +114,10 @@ describe('M1 copy (docs/STORY.md M1 用的文案)', () => {
     // BACKLOG 37: the M1 ending is replaced by 第一章结尾 (data/story.json chapterEnd, tested in gate.test.ts)
     expect('ending' in TXT).toBe(false);
     expect(JSON.stringify(TXT)).not.toContain('未完');
-    expect(TXT.credits).toEqual([['监制', 'Fors'], ['设计、程序、美术、测试', 'Claude']]);
+    expect(TXT.credits).toEqual([['监制', 'Fors'], ['设计、程序、美术、声音、测试', 'Claude']]);
+    // M6 (BACKLOG 167): 声音 joined, and the column of the people who held up a lamp
+    const m6 = fs.readFileSync('docs/STORY.md', 'utf8').split('### 制作人员名单（M6）')[1].split('\n### ')[0];
+    for (const t of [TXT.credits[1].join(' '), TXT.creditsLamps, TXT.creditsLast]) expect(m6).toContain(t);
     expect(TXT.townName).toBe('落星镇');
     expect(DEFAULT_DATA.dungeons.filter((d) => d.chapter === 1).map((d) => d.name)).toEqual(['黑泥洼', '旧矿坑', '灰烬林', '发条矿场', '黄铜大厅']); // chapter 2 from BACKLOG 107
   });

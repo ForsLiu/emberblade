@@ -51,7 +51,7 @@ export const WellData = z.object({
     r.boss.forEach((d, i) => { if (d > r.floors) ctx.addIssue({ code: 'custom', path: ['boss', i], message: `超出了 ${r.floors} 层` }); });
   }),
   deep: z.object({
-    need: z.literal('beat'),
+    need: z.literal('open'),
     lv: z.object({ base: int.min(1), per: int.min(0), max: int.min(1) }).strict(),
     diff: steps(z.string()), grow: z.object({ from: pos, hp: num.min(0), atk: num.min(0) }).strict(),
     tiers: steps(int.min(1)), bossEvery: pos, eliteMore: pos, exp: num.positive(),
