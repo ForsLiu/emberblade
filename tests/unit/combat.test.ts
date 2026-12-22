@@ -249,4 +249,16 @@ describe('rating', () => {
     Object.assign(game.stats, { t: 170, dmgTaken: 1500, maxCombo: 0 });
     expect(rating()).toBe('C');
   });
+  // BACKLOG 159: 百星井 measures time and HP lost per floor, and only a run home by the lamp has a letter
+  it('百星井: per floor, and none unless the run came home', () => {
+    const well = (d: number, start: number, end: string | null) => { game.well = { d, start, end } as unknown as typeof game.well; };
+    const maxHp = W.hero!.maxHp;
+    Object.assign(game.stats, { t: 300, dmgTaken: maxHp * 1.5, maxCombo: 0 });
+    expect(rating()).toBe('C');
+    well(5, 1, 'home'); expect(rating()).toBe('SS'); // 60 s and 0.3 of the HP a floor: 100 - 12
+    well(15, 11, 'home'); expect(rating()).toBe('SS'); // floors gone through, not the depth
+    well(2, 1, 'home'); expect(rating()).toBe('C'); // the same five minutes on two floors
+    for (const end of ['fall', 'fog', 'quit', null]) { well(1, 1, end); Object.assign(game.stats, { t: 25, dmgTaken: 0 }); expect(rating()).toBe(''); }
+    game.well = null;
+  });
 });

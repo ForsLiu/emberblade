@@ -55,6 +55,16 @@ async function clearFloor(page: Page): Promise<void> {
   await page.evaluate(() => { window.__game.auto(false); for (const k in window.__game.inp.held) window.__game.inp.held[k] = false; });
 }
 
+/** Touch: a finger drags the real joystick to the right and stays there; the returned function lifts it. */
+async function joyRight(page: Page): Promise<() => Promise<void>> {
+  const cdp = await page.context().newCDPSession(page);
+  const [x, y] = await page.evaluate(() => { const r = document.getElementById('joy')!.getBoundingClientRect(); return [r.left + r.width * 0.4, r.top + r.height * 0.6]; });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+  for (let i = 1; i < 8; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + i * 9, y }] }); await page.waitForTimeout(30); }
+  expect(await page.evaluate(() => window.__game.inp.joy.active)).toBe(true);
+  return async () => { await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await cdp.detach(); };
+}
+
 type Shard = { id: string; x: number; y: number; state: string };
 /**
  * BACKLOG 152: floor 1 cleared, three 残光 are up and the hero says well.boon; real arrow keys walk up to the middle one,
@@ -106,7 +116,8 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'
     await page.screenshot({ path: `${SHOTS}/${tag}_148_panel.png` });
 
     // 2. 巡井 by the real 下井 button (short floors for the test)
-    await page.evaluate(() => window.__game.wellShort(true));
+    await page.evaluate(() => { window.__game.wellShort(true); window.__game.seed(5); }); // the run's seed (its floors and drops, BACKLOG 159)
+    const bagBefore: number[] = (await st(page)).bag;
     await press(page, '.wlRow[data-mode="rogue"] button', mobile);
     await expect.poll(() => page.evaluate(() => window.__game.game.mode)).toBe('play');
     expect(await well(page)).toMatchObject({ mode: 'rogue', d: 1 });
@@ -115,16 +126,19 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'
     await page.screenshot({ path: `${SHOTS}/${tag}_148_hud.png` });
 
     for (let d = 1; d <= 5; d++) {
+      expect(await page.evaluate(() => window.__game.state().well.kind), `floor ${d}'s third room`).toBe(d === 3 || d === 5 ? 'boss' : 'elite'); // 第 3、5 层是星影首领
       await clearFloor(page);
       const w = (await well(page))!;
       expect([w.d, w.lit, w.cage]).toEqual([d, d === 5, d < 5]);
       if (d < 5) {
         if (d === 1) { await page.waitForTimeout(300); await page.screenshot({ path: `${SHOTS}/${tag}_148_shaft.png` }); }
         if (d === 1) await takeBoon(page, tag, mobile);
-        // real arrow keys: right until the cage takes the hero down
-        await page.keyboard.down('ArrowRight');
+        // right until the cage takes the hero down: real arrow keys; on the phones the first time by the real joystick (BACKLOG 159)
+        const watch = d === 2 ? await watchCombo(page) : null;
+        const stop = mobile && d === 1 ? await joyRight(page) : await (async () => { await page.keyboard.down('ArrowRight'); return () => page.keyboard.up('ArrowRight'); })();
         await expect.poll(async () => (await well(page))!.d, { timeout: 30_000, intervals: [100] }).toBe(d + 1);
-        await page.keyboard.up('ArrowRight');
+        await stop();
+        if (watch) { const n = await watch(); expect(n.play, JSON.stringify(n)).toBeGreaterThan(0); expect(n.show, JSON.stringify(n)).toBeGreaterThan(0); expect(n.bad, JSON.stringify(n)).toBe(0); }
         await expect.poll(() => page.evaluate(() => window.__game.game.banner?.text ?? '')).toBe(`第 ${d + 1} 层`);
       }
     }
@@ -146,10 +160,15 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'
     await expect(page.locator('#rLine')).toHaveText(/^.+下了百星井（巡井），.+后归来。$/);
     await expect(page.locator('#rRecap')).toContainText('巡完了五层。');
     await expect(page.locator('#rRecap')).toContainText('吸了1团残光。'); // BACKLOG 152
-    const run = await page.evaluate(() => ({ loot: window.__game.stats().tripLoot as number[], bag: window.__game.state().bag as number[], rows: window.__game.stats().well as { d: number; end: string }[] }));
-    for (const id of run.loot) expect(run.bag).toContain(id);
+    const run = await page.evaluate(() => ({ loot: window.__game.stats().tripLoot as number[], bag: window.__game.state().bag as number[], rows: window.__game.stats().well as { d: number; end: string; drops: Record<string, number> }[] }));
+    // every piece that dropped (counted as it fell, per floor) was picked up, and each is in the bag: the bag grew by exactly these
+    expect(run.loot.length).toBeGreaterThan(0);
+    expect(run.loot).toHaveLength(run.rows.reduce((a, r) => a + Object.values(r.drops).reduce((x, n) => x + n, 0), 0));
+    const sorted = (xs: number[]): number[] => [...xs].sort((a, b) => a - b);
+    expect(sorted(run.bag)).toEqual(sorted([...bagBefore, ...run.loot]));
     expect(run.rows.map((r) => [r.d, r.end])).toEqual([[1, 'down'], [2, 'down'], [3, 'down'], [4, 'down'], [5, 'home']]);
     await page.screenshot({ path: `${SHOTS}/${tag}_149_result.png` });
+    await resultFits(page, `${SHOTS}/${tag}_159_resultFull.png`);
     await press(page, '#rNext', mobile);
     await expect(page.locator('#ovTown')).toHaveClass(/show/);
     expect((await st(page)).well).toBeNull();
@@ -203,6 +222,44 @@ async function digDown(page: Page, tap: boolean): Promise<void> {
   const w = await dig(page);
   expect(w).toMatchObject({ d: 1, end: null }); expect(w.fog).toBeGreaterThan(198); expect(w.fog).toBeLessThanOrEqual(200); // floor 1: 200 s, already counting
 }
+/** BACKLOG 159: a home-coming's result has its letter; with a full trip's 40 rows of loot 回落星镇 is still whole on screen (the list shrinks and scrolls). */
+async function resultFits(page: Page, path: string): Promise<void> {
+  await expect(page.locator('#rRank')).toHaveText(/^(C|B|A|S|SS|SSS)$/);
+  const box = await page.evaluate(() => {
+    const ul = document.getElementById('rLoot')!, keep = ul.innerHTML;
+    if (!ul.children.length) ul.innerHTML = '<li>+</li>';
+    for (let i = 0; ul.children.length < 40; i++) ul.append(ul.children[i].cloneNode(true));
+    const p = document.querySelector('#ovResult .panel')!.getBoundingClientRect(), b = document.getElementById('rNext')!.getBoundingClientRect(), l = ul.getBoundingClientRect(), full = ul.innerHTML;
+    ul.innerHTML = '<li class="epic">一</li>'; const one = ul.children[0].getBoundingClientRect().height; ul.innerHTML = full; // one piece: its frame is not stretched
+    (window as unknown as { keepLoot: string }).keepLoot = keep;
+    return { over: b.bottom - Math.min(p.bottom, innerHeight), list: l.height, one };
+  });
+  await page.screenshot({ path });
+  await page.evaluate(() => { document.getElementById('rLoot')!.innerHTML = (window as unknown as { keepLoot: string }).keepLoot; });
+  expect(box.over, JSON.stringify(box)).toBeLessThanOrEqual(0);
+  expect(box.list).toBeGreaterThan(30);
+  expect(box.one, JSON.stringify(box)).toBeLessThan(32);
+}
+/**
+ * BACKLOG 159: keeps a 24 combo up and looks every frame: the count is drawn while the hero can act (`play`) and put away while
+ * the 井口's cage sinks or the 夜雾's show plays (`show`). The returned function ends it and gives the frames counted.
+ */
+async function watchCombo(page: Page): Promise<() => Promise<{ play: number; show: number; bad: number }>> {
+  await page.evaluate(() => {
+    const G = window.__game, n = { play: 0, show: 0, bad: 0, on: true }; (window as unknown as { comboWatch: typeof n }).comboWatch = n;
+    let was: string | null = null;
+    const look = (): void => {
+      if (!n.on) return;
+      const w = G.game.well, now = !w || G.game.mode !== 'play' || G.hero.dead ? null : w.sink > 0 || w.engulf > 0 ? 'show' : 'play';
+      // only a frame in the middle of a stretch: at its edge the drawn frame may be the one before
+      if (now && now === was && G.game.combo > 1) { n[now as 'play' | 'show']++; if (!!G.comboBox !== (now === 'play')) n.bad++; }
+      was = G.game.combo > 1 ? now : null; G.game.combo = 24; G.game.comboT = 5;
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  return () => page.evaluate(() => { const n = (window as unknown as { comboWatch: { play: number; show: number; bad: number; on: boolean } }).comboWatch; n.on = false; return { play: n.play, show: n.show, bad: n.bad }; });
+}
 /**
  * The floor's drops fly to the hero after it is cleared: waits until every piece is in the bag. What drops follows the order the
  * enemies fell in, which the machine's speed changes (CI 158: a floor with nothing), so an empty bag gets one piece dropped
@@ -232,6 +289,7 @@ async function lostHome(page: Page, tap: boolean, d: number, shot: string): Prom
   await expect(page.locator('#rRecap')).toContainText(`袋子丢在了第 ${d} 层。`);
   await expect(page.locator('#rLoot li.bagLost')).toHaveText(`袋子丢在了第 ${d} 层。`);
   await expect(page.locator('#rLoot')).toHaveClass(/lost/);
+  await expect(page.locator('#rRank')).toBeHidden(); // no letter for a lost bag (BACKLOG 159)
   await page.screenshot({ path: shot });
   await press(page, '#rNext', tap);
   await expect(page.locator('#ovTown')).toHaveClass(/show/);
@@ -287,6 +345,7 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'
     expect(after.mats).toEqual(was.mats.map((n, g) => n + bag.mats[g]));
     expect((await st(page)).wellSave.dig).toBe(2);
     await page.screenshot({ path: `${SHOTS}/${tag}_155_resultOut.png` });
+    await resultFits(page, `${SHOTS}/${tag}_159_digFull.png`);
     await press(page, '#rNext', mobile);
     await expect(page.locator('#ovTown')).toHaveClass(/show/);
 
@@ -305,9 +364,11 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'
     await expect(page.locator('#ovPause')).toHaveClass(/show/);
     await page.keyboard.press('Escape');
     await expect.poll(() => page.evaluate(() => window.__game.game.mode)).toBe('play');
+    const watch = await watchCombo(page);
     await page.evaluate(() => { window.__game.game.god = false; window.__game.fog(3); });
     await shootAt(page, 1.75, `${SHOTS}/${tag}_155_engulf.png`);
     await shootAt(page, 0.9, `${SHOTS}/${tag}_155_mouth.png`);
+    const seen = await watch(); expect(seen.play, JSON.stringify(seen)).toBeGreaterThan(0); expect(seen.show, JSON.stringify(seen)).toBeGreaterThan(0); expect(seen.bad, JSON.stringify(seen)).toBe(0);
     await expect(page.locator('#ovOver')).toHaveClass(/show/, { timeout: 5_000 });
     await expect(page.locator('#oTitle')).toHaveText('夜雾漫上来了。');
     await expect(page.locator('#oBag')).toHaveText('袋子留在了井里。');

@@ -15,6 +15,7 @@ import { setAttrs, setGear, setHeroLv, setHeroSw, setLv } from '../../src/logic/
 import { setBranch } from '../../src/logic/branch';
 import { setsNow, epicNow } from '../../src/logic/sets';
 import { startRun } from '../../src/logic/dojoRun';
+import { boons } from '../../src/logic/boons';
 import type { DojoStats } from '../../src/logic/dojoStats';
 
 const EQ = DEFAULT_DATA.equipment as Equip[], G = DEFAULT_DATA.dojo.gear;
@@ -25,7 +26,7 @@ const GEN_SETS = Object.keys(DEFAULT_DATA.sets).filter((k) => DEFAULT_DATA.sets[
 const GEN_EPICS = ids((q) => q.tier === 4 && !q.branch);
 const seqOf = (b: BranchId): string[] => (DEFAULT_DATA.dojo.seqAwake as Record<string, string>)[b].split(',').map((x) => x.trim());
 
-function bot(b: BranchId, gear: number[], all: number, lv = G.lv): DojoStats {
+function bot(b: BranchId, gear: number[], all: number, lv = G.lv, on: string[] = [], seq = seqOf(b)): DojoStats {
   W.D = clone(DEFAULT_DATA);
   Object.assign(save, newSave(), { started: true, branch: b, cleared: 5, lv: 20 });
   Object.assign(game, { god: false, slowmo: false, frozen: false, stepN: 0, freeSkills: false, showBoxes: false, dungeon: 0 });
@@ -38,7 +39,8 @@ function bot(b: BranchId, gear: number[], all: number, lv = G.lv): DojoStats {
   setLv(G.plus);
   setAttrs({ aspd: all, cspd: all, ms: all, range: all, crit: -10 }); setHeroSw({ noCd: true, infMp: true });
   let out: DojoStats | null = null;
-  startRun({ seq: seqOf(b), seconds: 60, post: 'boss' }, (s) => { out = s; });
+  startRun({ seq, seconds: 60, post: 'boss' }, (s) => { out = s; });
+  boons.dojo = [...on]; boons.tally = {};
   for (let i = 0; i < 60 * 6 * 60 && !out; i++) tick(STEP);
   expect(out).not.toBeNull();
   return out!;
@@ -99,6 +101,33 @@ describe('Lv50 稀有, very fast: speeds and range +300 % and +1000 % for 60 s, 
         expect(s.direct.hits).toBe(Object.values(s.moves).reduce((a, m) => a + m.hits, 0));
         expect([s.direct.crits, s.direct.avg.crit]).toEqual([0, 1]);
       }
+    }, 20_000);
+  }
+});
+
+// BACKLOG 159 (SPEC M5.5 验收“巡井和残光”): the same with four 残光 on, the branch's own two and two shared ones that this
+// sequence sets off by itself (拔刀术 held for 蓄锋, as the 修炼场's 残光 table does)
+describe('four 残光, very fast: speeds and range +300 % and +1000 % for 60 s, every branch (BACKLOG 159)', () => {
+  const ON: Record<BranchId, string[]> = { blood: ['bleedOut', 'bloodDebt'], rune: ['circleBack', 'circleEye'], saint: ['swordCall', 'edgeHold'] };
+  const hold = G.boons.edgeHold.hold!;
+  for (const b of ['blood', 'rune', 'saint'] as const) {
+    it(`${b}: no errors, as many hits per move, every 残光 went off, the numbers add up`, () => {
+      const on = [...ON[b], 'chaseLight', 'beads'], one = seqOf(b).map((s) => (s.startsWith('draw:') ? `draw:${hold}` : s));
+      // 血债 goes off as a 鲜血链接 line snaps; with no cooldowns the loop would tie it again for ever, so it is cast in one loop of many
+      const seq = b === 'blood' ? [...one, ...Array.from({ length: 40 }, () => one.filter((s) => s !== 'bloodLink')).flat()] : one;
+      const base = bot(b, [], 0, G.lv, on, seq);
+      for (const all of [0, 3, 10]) {
+        const s = all ? bot(b, [], all, G.lv, on, seq) : base;
+        for (const id of on) expect(boons.tally[id]?.n ?? 0, `${id} at +${all * 100}%`).toBeGreaterThan(0);
+        for (const [k, m] of Object.entries(base.moves)) {
+          const low = k === 'swordField.unleash' && b === 'saint' ? m.hits - 1 : m.hits; // one sword fewer stored, as in the Lv50 check above (QUESTIONS Q155 第 5 条)
+          expect(s.moves[k]?.hits ?? 0, `${b}: ${k} at +${all * 100}%`).toBeGreaterThanOrEqual(low);
+        }
+        expect(s.total).toBe(Object.values(s.moves).reduce((a, m) => a + m.dmg, 0));
+        expect(s.direct.hits).toBe(Object.values(s.moves).reduce((a, m) => a + m.hits, 0));
+        if (all) expect(s.total).toBeGreaterThan(base.total);
+      }
+      boons.dojo = [];
     }, 20_000);
   }
 });

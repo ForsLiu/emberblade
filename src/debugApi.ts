@@ -173,7 +173,7 @@ function gateCast() {
 export function installDebugApi(win: { __game?: unknown }): void {
   win.__game = {
     // live references (the e2e tests poke at these)
-    get game() { return game; }, get bossArrow() { return hudInfo.bossArrow; }, get bossBar() { return hudInfo.bossBar; }, get hudBars() { return hudInfo.bars && { ...hudInfo.bars }; }, get gearRow() { return gearRowInfo.cells.map((c) => ({ ...c })); }, get gearTags() { return gearTags().map((g) => ({ ...g })); }, get bannerBox() { return hudInfo.banner; }, get wellDrawn() { return { ...wellDrawn }; }, // BACKLOG 150: where the two dungeons meet on screen
+    get game() { return game; }, get bossArrow() { return hudInfo.bossArrow; }, get bossBar() { return hudInfo.bossBar; }, get hudBars() { return hudInfo.bars && { ...hudInfo.bars }; }, get gearRow() { return gearRowInfo.cells.map((c) => ({ ...c })); }, get gearTags() { return gearTags().map((g) => ({ ...g })); }, get bannerBox() { return hudInfo.banner; }, get comboBox() { const b = hudInfo.combo; return b && { x: view.left + b.x * view.css, y: view.topPx + b.y * view.css, w: b.w * view.css, h: b.h * view.css }; }, get wellDrawn() { return { ...wellDrawn }; }, // BACKLOG 150: where the two dungeons meet on screen
     /** BACKLOG 61: the EXP bar's fill as drawn and the skill keys greyed for their level (keyboard HUD). */
     get hudLv() { return { exp: hudInfo.exp, keys: [...hudInfo.lvKeys] }; },
     /** BACKLOG 76: what each desktop skill key shows (MP cost, HP cost, cooldown). */

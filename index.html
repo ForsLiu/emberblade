@@ -237,7 +237,8 @@ body.portrait .pnote{display:block}
 .meta{margin:12px 0 0;font-size:14px;color:#c4b5d0}
 .note{margin:4px 0 0;font-size:13px;color:#a393b0}
 .rank{font-size:76px;font-weight:900;line-height:1;text-align:center;color:#ffd23f;text-shadow:0 0 22px rgba(255,180,60,.55),0 4px 0 #6a3a08}
-.rank.lost{color:#8a7f96;text-shadow:none;opacity:.55}
+/* the result (BACKLOG 159): a long loot list shrinks and scrolls, so 回落星镇 stays whole on screen */
+#ovResult .panel{display:flex;flex-direction:column}#ovResult .panel>*{flex-shrink:0}#ovResult .loot{flex-shrink:1;min-height:3.2em;align-content:flex-start}
 .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 18px;margin:12px 0;font-variant-numeric:tabular-nums}
 .stats div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:5px 0}
 .stats b{white-space:nowrap}

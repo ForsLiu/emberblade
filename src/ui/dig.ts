@@ -21,7 +21,7 @@ export function digOverPanel(): boolean {
 /** The result's loot column for a well run (call after the column is filled): 捞星's bag picture or the lost bag. */
 export function digResult(r: WellRun | null): void {
   const box = $('rLoot'), title = $('rLootTitle'), lost = digging(r) && r.bagGone === 'lost';
-  box.classList.toggle('lost', lost); title.classList.toggle('lost', lost); $('rRank').classList.toggle('lost', lost); // the rating stays, dimmed (BACKLOG 158)
+  box.classList.toggle('lost', lost); title.classList.toggle('lost', lost);
   title.querySelector('canvas')?.remove();
   if (!digging(r)) return;
   if (!lost) { title.prepend(bagCanvas()); return; }
