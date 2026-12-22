@@ -12,7 +12,8 @@ import { choice, handOf, type End } from './shadowHand';
 // 3. It kneels: hands off, the three spots light up; real arrow keys or the joystick, the real attack and jump keys: desktop
 //    剑圣《斩影》, landscape 血刃《归天》, portrait 灵阵师《新月》.
 // 4. The ending's words page by page, the result (继续), the credits with the twelve, the title, 继续: 捞星 and 探底 open, the
-//    roster card, the book. The desktop run goes down once more for 《归天》: not seen before, so 继续 and the credits again.
+//    roster card, the book. The desktop run goes down once more for 《归天》: not seen before, so 继续 and the credits again;
+//    then every panel of 落星镇, with 月 in none of them nor in anything drawn on the canvas (《新月》 never seen).
 const FIXTURE = JSON.parse(fs.readFileSync('tests/fixtures/ch3start.json', 'utf8'));
 type Line = string | { if: string; say: string };
 const ENDINGS = JSON.parse(fs.readFileSync('data/endings.json', 'utf8')) as Record<End, { title: string; pages: Line[][] }> & { lamps: string[]; world: Line[][] };
@@ -43,6 +44,17 @@ const watch = (page: Page) => page.evaluate(() => {
   };
   look();
 });
+/** Every text drawn on a canvas from now on that has 月 in it (SPEC M6 验收·文案); set before the game loads. */
+const watchCanvas = (page: Page) => page.addInitScript(() => {
+  const w = window as unknown as { __moon: string[]; __drawn: number }; w.__moon = []; w.__drawn = 0;
+  const P = CanvasRenderingContext2D.prototype;
+  for (const k of ['fillText', 'strokeText'] as const) { const f = P[k]; P[k] = function (this: CanvasRenderingContext2D, t: string, ...a: unknown[]) { w.__drawn++; if (String(t).includes('月')) w.__moon.push(String(t)); return (f as (...q: unknown[]) => void).call(this, t, ...a); } as never; }
+});
+/** All the words in the page, those behind and in closed panels too, and what the canvas drew: none has 月. */
+const noMoon = async (page: Page) => {
+  expect(await page.evaluate(() => (document.body.textContent ?? '').match(/.{0,8}月.{0,8}/g) ?? [])).toEqual([]);
+  const c = await page.evaluate(() => { const w = window as unknown as { __moon: string[]; __drawn: number }; return [w.__moon, w.__drawn > 0]; }); expect(c).toEqual([[], true]);
+};
 const seen = (page: Page) => page.evaluate(() => (window as unknown as { __seen6: Seen }).__seen6);
 
 for (const [tag, vp, mobile, branch, end] of [['d', VIEWPORTS.desktop, false, 'saint', 'cut'], ['l', VIEWPORTS.landscape, true, 'blood', 'star'], ['p', VIEWPORTS.portrait, true, 'rune', 'moon']] as const) {
@@ -126,6 +138,7 @@ for (const [tag, vp, mobile, branch, end] of [['d', VIEWPORTS.desktop, false, 's
       await shot(page, `${tag}_full6_book${ends.length}`); await press(page, '#ovBook button[data-act="town"]', mobile);
     };
 
+    await watchCanvas(page);
     await page.goto('./');
     await page.evaluate((s) => {
       localStorage.clear();
@@ -159,7 +172,14 @@ for (const [tag, vp, mobile, branch, end] of [['d', VIEWPORTS.desktop, false, 's
       await down('star', 'd_full6_again', false);
       await press(page, '#tCont', mobile); await expect(page.locator('#ovTown')).toHaveClass(/show/);
       await book(['cut', 'star']);
-    }
+      // every panel of 落星镇, 《新月》 never seen: the word for the moon nowhere, on the canvas since the page loaded either
+      const home = async () => { await page.evaluate(() => window.__game.goto('town')); await expect(page.locator('#ovTown')).toHaveClass(/show/); };
+      await noMoon(page);
+      for (const act of ['depart', 'equip', 'skills', 'forgePanel', 'shopPanel', 'well', 'book', 'change', 'help', 'dojo']) {
+        await press(page, `#ovTown button[data-act="${act}"]`, mobile);
+        await expect(page.locator('#ovTown'), act).not.toHaveClass(/show/); await page.waitForTimeout(300); await noMoon(page); await home();
+      }
+    } else if (end !== 'moon') await noMoon(page);
     expect(errors).toEqual([]);
     await ctx.close();
   });
