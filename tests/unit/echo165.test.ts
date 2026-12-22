@@ -15,6 +15,7 @@ import { foes, spawnFoe } from '../../src/logic/dojoFoes';
 import { inp, keys, press } from '../../src/logic/input';
 import { fixSeed } from '../../src/logic/rng';
 import { countUse, pickCopies, relearn, shadowInfo } from '../../src/logic/shadowCopy';
+import { linkMove, linkNow } from '../../src/logic/bloodLink';
 import { runStats } from '../../src/logic/stats';
 import { statusOf } from '../../src/logic/status';
 import type { Mon } from '../../src/logic/types';
@@ -251,6 +252,16 @@ describe('慢半拍', () => {
     for (const mv of ['cleave', 'requiem', 'drain']) {
       const b = duel(mv, { rage: true, at: 100 }), h = W.hero!; tick(STEP); run(5, () => { pin(420, ROOM.top); return (b.echo?.t ?? -1) >= 0; }); expect(b.echo).toBeTruthy();
       b.hp = 1; hitTarget(h, b, { mult: 1 }, h.x); expect([b.dead, b.echo]).toEqual([true, undefined]); const hp = h.hp; run(2, () => { pin(420); }); expect(h.hp).toBe(hp);
+    }
+  });
+
+  it('the blow that kills it through 鲜血链接 (its own hit on the hero, shared back): it falls and stays fallen, whichever of the two it was', () => {
+    for (const mv of ['guillotine', 'frenzy', 'cleave', 'flurry', 'requiem', 'iceCircle']) for (const second of [false, true]) {
+      const b = duel(mv, { rage: true, at: near(C[mv]) }), h = W.hero!, spot = h.x; tick(STEP);
+      if (second) { run(6, () => { pin(20, ROOM.top); return (b.echo?.t ?? -1) >= 0; }); expect(b.echo, mv).toBeTruthy(); }
+      Object.assign(h, { x: b.x - 40, y: b.y, face: 1, mkey: 'bloodLink', cast: h.cast + 1 }); linkMove(h, 99); h.mkey = null; pin(spot); expect(linkNow()?.e, mv).toBe(b); b.hp = 1; b.cd = 99;
+      run(4, () => { if (!b.dead) pin(spot); return !!b.dead; }); expect(b.dead, `${mv}, ${second ? 'second' : 'first'}`).toBe(true);
+      const took = game.stats.dmgTaken; run(3, () => { pin(b.x - 60); if (!b.remove) expect(b.state, mv).toBe('dead'); }); expect(game.stats.dmgTaken, mv).toBe(took); // (its EXP may fill the hero's HP: a level up)
     }
   });
 });

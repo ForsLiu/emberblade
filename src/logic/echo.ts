@@ -60,6 +60,7 @@ export function echoStep(e: Mon, dt: number): void {
     g.st = E.t - at;
   }
   X.act!(g, A, dt); g.x += g.vx * dt;
+  if (e.echo !== E) return; // its hit, shared back by 鲜血链接, just killed the boss
   if (g.state !== 'act') gone(e);
 }
 

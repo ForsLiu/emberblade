@@ -37,6 +37,7 @@ const windOf = (e: Mon, A: BossAttack): number => (rageOn(e) ? A.rageWind ?? A.w
 
 /** Ends a move: recovery time from the move, then its cooldown (drawn now, used after the recovery). */
 function recover(e: Mon, A: BossAttack): void {
+  if (e.dead) return; // its own blow killed it through 鲜血链接: it stays fallen
   if (e.echo) firstOver(e, A); // 慢半拍 (BACKLOG 165)
   // a `next` move's recovery is its own state 'chain' (BACKLOG 118): listed in the boss's `armor`, so the hand-over shows its outline
   e.vx = 0; go(e, A.next ? 'chain' : 'recover'); e.rec = rageOn(e) ? A.rageRecover ?? A.recover : A.recover; e.atkCd = cdOf(A); e.nextMv = A.next ?? '';
@@ -227,7 +228,7 @@ function pickMove(e: Mon): string | null {
 
 export function bossAI(e: Mon, dt: number): void {
   const h = W.hero!, dx = h.x - e.x, M = bossOf(e), rage = rageOn(e), sp = M.speed * (rage ? M.rageSpeed : 1);
-  echoStep(e, dt); // 慢半拍 (BACKLOG 165)
+  echoStep(e, dt); if (e.dead) return; // 慢半拍 (BACKLOG 165); 鲜血链接 can send its blow back and kill the boss
   if (pauseStep(e)) return; // 雷纳德's outstretched hand (BACKLOG 107): no moves meanwhile
   // rage waits for a pause due at the same HP to be over (SPEC M4 5.: the hand first, then rage)
   if (e.phase === 1 && e.hp < e.maxHp * 0.5 && !pauseDue(e)) { e.phase = 2; banner(fmt(TXT.bannerRage, { name: M.name })); sfx('roar'); shake(4); if (M.halfLine && !e.shade && !game.dojo && !save.over) sayOnce(M.halfLine, e); if (startForm(e)) return; } // 维克多 → 夜罚者 (BACKLOG 111)
