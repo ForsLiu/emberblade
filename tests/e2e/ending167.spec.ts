@@ -80,7 +80,12 @@ for (const [tag, vp, mobile, branch, end] of [['d', VIEWPORTS.desktop, false, 's
     await expect(page.locator('#ovCredits')).toHaveClass(/show/); await expect(page.locator('#crTitle')).toHaveText('制作人员名单');
     await expect(page.locator('#crList')).toContainText('监制 Fors'); await expect(page.locator('#crList')).toContainText('设计、程序、美术、声音、测试 Claude');
     await expect(page.locator('#crLampsT')).toHaveText('举灯的人'); expect(await page.locator('#crNames span').allTextContents()).toEqual(LAMPS);
-    await expect(page.locator('#crLast')).toHaveText('别让灯灭了。'); await inside(page, '#ovCredits .panel'); await noMoon(); await shot(page, `${tag}_167_credits`);
+    await expect(page.locator('#crLast')).toHaveText('别让灯灭了。');
+    // they come up from below; a real click hurries them; they stop with the last line and the button on screen
+    const roll = () => page.locator('#ovCredits .panel').evaluate((e) => new DOMMatrix(getComputedStyle(e).transform).f);
+    expect(await roll()).toBeGreaterThan(50); await press(page, '#ovCredits', mobile);
+    await expect.poll(roll, { timeout: 3_000 }).toBe(0);
+    await inside(page, '#ovCredits .panel'); await noMoon(); await shot(page, `${tag}_167_credits`);
     await press(page, '#ovCredits button[data-act="title"]', mobile);
 
     // the title, the card, 落星镇: the lamps are still lit, 捞星 and 探底 open, the ending in the book
@@ -97,7 +102,7 @@ for (const [tag, vp, mobile, branch, end] of [['d', VIEWPORTS.desktop, false, 's
     await expect(page.locator('#bkEndsT')).toHaveText('看过的结局');
     const sat = FIXTURE.flags.sat_down ? '《招牌》' : '——';
     expect(await page.locator('#bkEnds li').allTextContents()).toEqual([...(['star', 'cut', 'moon'] as const).map((e) => (e === end ? ENDINGS[e].title : '——')), sat, '影子碎片：5 块']);
-    await inside(page, '#ovBook .panel'); await noMoon(); await shot(page, `${tag}_167_book`);
+    await inside(page, '#ovBook .panel'); { const p = (await page.locator('#ovBook .panel').boundingBox())!, b = (await page.locator('#ovBook .panel button').boundingBox())!; expect(b.y + b.height, 'its button whole in the panel').toBeLessThanOrEqual(p.y + p.height); } await noMoon(); await shot(page, `${tag}_167_book`);
     await press(page, '#ovBook button[data-act="town"]', mobile);
 
     // the same ending again: the pause key (the real button on a phone) cuts the show, or the words, and the result is a plain one

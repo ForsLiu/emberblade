@@ -37,6 +37,7 @@ const story = { lines: [] as string[], i: 0, done: (): void => {}, skip: false }
 /** Shows a menu panel over backdrop `bg` (the title demo, the 落星镇 picture or the night sky; BACKLOG 27). */
 export function menu(id: string, bg: Backdrop = 'demo'): void {
   if (game.mode !== 'title') { game.mode = 'title'; setupDemo(); }
+  if (bg !== 'sky') game.skyEnd = null;
   game.backdrop = bg; document.body.dataset.bg = bg; showOv(id);
 }
 
@@ -192,6 +193,7 @@ export function sceneAct(a: string): boolean {
     case 'forgePanel': if (forgeOpen()) showForge(); return true;
     case 'shopPanel': if (shopOpen()) showShop(); return true;
     case 'credits': toCredits(); return true; // 继续 on the result of an ending seen for the first time (BACKLOG 167)
+    case 'creditsFast': for (const m of $('ovCredits').getAnimations({ subtree: true })) m.playbackRate = 6; return true;
     case 'gate': toGate(); return true;
     case 'train': toTrain(); return true;
     case 'trainGate': toTrain('gate'); return true;

@@ -60,7 +60,7 @@ function syncPauseBoons(): void {
   }
 }
 function resume(): void { if (game.mode === 'pause') { game.mode = 'play'; hideOv(); } }
-export function toTitle(): void { settleChoice(); endDojo(); endTrain(); game.mode = 'title'; game.backdrop = 'demo'; document.body.dataset.bg = 'demo'; setupDemo(); $('tMeta').textContent = fmt(TXT.titleMeta, { gold: save.gold, lv: weaponLv(), weapon: curEquip().name, best: save.best || '—' });
+export function toTitle(): void { settleChoice(); endDojo(); endTrain(); game.mode = 'title'; game.backdrop = 'demo'; game.skyEnd = null; document.body.dataset.bg = 'demo'; setupDemo(); $('tMeta').textContent = fmt(TXT.titleMeta, { gold: save.gold, lv: weaponLv(), weapon: curEquip().name, best: save.best || '—' });
   const c = continueSlot() !== null; $('tCont').hidden = !c; $('tCont').classList.toggle('pri', c); $('tNew').classList.toggle('pri', !c);
   showOv('ovTitle');
 }
@@ -99,7 +99,7 @@ export function startWellRun(mode: WellMode, seed?: number, start = 1, short = f
 export function showEnding(rank: string): void {
   const r = game.choice; if (!r?.end) return;
   const { end, fresh, skip } = r, shown = (): void => { menu('ovResult', 'sky'); };
-  fillResult(rank, fresh);
+  fillResult(rank, fresh); game.skyEnd = end;
   if (skip) shown(); else playStory(endingPages(end).map((p) => p.join('\n')), shown, 'sky', ENDINGS[end].title, !fresh);
 }
 export function showResultPanel(rank: string): void { fillResult(rank); showOv('ovResult'); }

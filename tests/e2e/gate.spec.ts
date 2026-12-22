@@ -6,7 +6,7 @@ import { collectErrors, departTo, newMobilePage, openGame, press, SHOTS, VIEWPOR
 // Desktop (all eight lit): walk up with real keys, the letter / 玛格 / 布鲁诺 / 皮普 speak, three real attacks cut the letter
 // down. Landscape (four lit): half the townsfolk turn away and 玛格 stays silent; a real jump (touch button) under the
 // letter keeps it. Then 雷纳德's goodbye, the paladins walk off, 第一章结尾 with the number of people lit, 落星镇,
-// the title; the save is finished with the choice made.
+// where the save is finished with the choice made.
 
 const EIGHT = ['hock', 'bruno', 'tilly', 'harold', 'finn', 'lyra', 'grin', 'toby'];
 const st = (page: Page) => page.evaluate(() => window.__game.state());

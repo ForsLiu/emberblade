@@ -1,9 +1,10 @@
 // Menu backdrops other than the title demo (BACKLOG 27): the 落星镇 picture with its people and the guide bubble, or
-// the quiet night sky behind the ending and the credits.
+// the quiet night sky behind the chapter ends; behind an ending of 终幕 and the credits, that ending's last picture.
 import { game, save } from '../logic/state';
 import { patrolX, townView } from '../logic/town';
 import { W } from '../logic/state';
 import { drawSky, drawTown, windowCount } from './townScene';
+import { drawEndPicture } from './endingShow';
 import { drawStreetDragon } from './selene';
 import { drawTownsfolk } from './townPeople';
 
@@ -17,7 +18,7 @@ const HEAD: Record<string, number> = { mag: 46, pip: 32 };
 
 /** Draws the backdrop into the world buffer; returns where the guide bubble points (buffer px) or null. */
 export function drawBackdrop(): { x: number; y: number } | null {
-  if (game.backdrop === 'sky') { drawSky(); townInfo.cur = null; return null; }
+  if (game.backdrop === 'sky') { if (game.skyEnd) drawEndPicture(game.skyEnd); else drawSky(); townInfo.cur = null; return null; }
   const v = townView(save), y = W.D.town.y;
   drawTown(v.windows);
   // 赛琳娜's dragon asleep on the street at her feet, drawn before the people (BACKLOG 118, docs/ART.md 赛琳娜的龙)
