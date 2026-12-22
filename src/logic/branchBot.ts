@@ -22,6 +22,7 @@ import { linksOf } from './bloodLink';
 import { mpCost } from './blood';
 import { knightNow } from './knight';
 import { fieldNow } from './swordField';
+import { boonOn } from './boons';
 import type { SkillKey, WeaponId } from './data';
 import { WEAPONS } from './data';
 import type { Hero, Mon } from './types';
@@ -230,20 +231,20 @@ function nearest(h: Hero, depth: number): { m: Mon | undefined; d: number } {
  * 拔刀术 (BACKLOG 87) at the nearest target in its row when it is from `bot.from` to `bot.to` px away, a boss only when `bot.boss` is not 0 (Q55:
  * past a boss the hero stands on the wrong side to interrupt it); the charge is aimed so the dash ends `bot.over` px past it.
  * With a weapon in hand (BACKLOG 93): 太刀 reaches `dist` × as far; 光剑 does not dash, so a boss is fine and anything up
- * to the full beam's range is a target (charged full).
+ * to the full beam's range is a target (charged full). With 蓄锋 taken it is held `well.bot.edge` s past full, for its first light (BACKLOG 158; to the end the hero stood still too long and fell twice as often).
  */
 function drawPick(h: Hero, ok: (k: SkillKey) => boolean): SkillKey | null {
-  const { m, d } = nearest(h, 24), a = drawArt('draw'), beam = a?.beam;
-  if (beam) { if (!m || !ok('draw') || d > beam.range[1]) return null; aimDraw('draw', Infinity); return 'draw'; }
+  const { m, d } = nearest(h, 24), a = drawArt('draw'), beam = a?.beam, hold = boonOn('edgeHold') ? W.D.well.bot.edge : 0;
+  if (beam) { if (!m || !ok('draw') || d > beam.range[1]) return null; aimDraw('draw', Infinity, hold); return 'draw'; }
   const lo = bot('draw', 'from'), hi = (bot('draw', 'to') ?? NaN) * (a?.dist ?? 1);
   if (!m || (m.kind === 'boss' && !bot('draw', 'boss')) || !ok('draw') || lo === undefined || !(hi >= 0) || d < lo || d > hi) return null;
-  aimDraw('draw', drawWant(d)); return 'draw';
+  aimDraw('draw', drawWant(d), hold); return 'draw';
 }
 /** 雷鸣 in hand with `bot.full` (SPEC M5 11., M5.5 1e): every branch's bots charge 拔刀术 full, so the bolt falls. */
 const thunderBot = (): boolean => epicHeld() === 'thunder' && !!W.D.epics.thunder?.bot?.full;
 /** 血刃 and 灵阵师 (BACKLOG 145): 拔刀术 by its rule (drawPick) only with 雷鸣 in hand; it is not their own skill otherwise. */
 const thunderDraw = (h: Hero): SkillKey | null => (thunderBot() ? drawPick(h, (k) => ready(h, k)) : null);
-/** How far the bots aim 拔刀术's dash at a target `d` px off: `bot.over` past it; with 雷鸣 in hand charged full (epics.json `thunder.bot.full`). */
+/** How far the bots aim 拔刀术's dash at a target `d` px off: `bot.over` past it; with 雷鸣 in hand (epics.json `thunder.bot.full`) charged full. */
 export const drawWant = (d: number): number => (thunderBot() ? Infinity : d + (bot('draw', 'over') ?? 0));
 /** 剑气斩 (BACKLOG 87) at the nearest target from `bot.from` to `bot.to` px away in its line (within the wave's depth). */
 function slashPick(h: Hero, ok: (k: SkillKey) => boolean): SkillKey | null {

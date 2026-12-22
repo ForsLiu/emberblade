@@ -32,8 +32,8 @@ const rare = (slot: Slot, lv: number): number => { const i = EQ.findIndex((q) =>
 const epicId = (fx: string): number => EQ.findIndex((q) => q.tier === 4 && q.fx === fx);
 const setPieces = (set: string): number[] => EQ.map((q, i) => (q.set === set ? i : -1)).filter((i) => i >= 0);
 
-/** `bare`: the 史诗 `weapon` with the grade and affix of the rare weapon of its item level (its effect only, BACKLOG 145). */
-interface Gear { weapon?: number; weaponLv?: number; pieces?: number[]; bare?: boolean }
+/** `bare`: the 史诗 `weapon` with the grade and affix of the rare weapon of its item level (its effect only, BACKLOG 145); `gap`: the posts' spacing (default the 修炼场's). */
+interface Gear { weapon?: number; weaponLv?: number; pieces?: number[]; bare?: boolean; gap?: number }
 interface Out { dps: number; total: number; moves: Record<string, { dmg: number }>; uses: Record<string, number>; interrupts: number; sets: string; epic: string | null }
 
 function run(b: BranchId, seqKey: SeqKey, g: Gear): Out {
@@ -47,7 +47,7 @@ function run(b: BranchId, seqKey: SeqKey, g: Gear): Out {
   setLv(G.plus);
   const crowd = seqKey === 'seqCrowd';
   let done = false;
-  startRun({ seq: seqOf(seqKey, b), seconds: G.seconds, post: crowd ? 'mob' : 'boss', posts: crowd ? G.crowd : 1, hitBack: seqKey === 'seqBreak' }, () => { done = true; });
+  startRun({ seq: seqOf(seqKey, b), seconds: G.seconds, post: crowd ? 'mob' : 'boss', posts: crowd ? G.crowd : 1, gap: g.gap, hitBack: seqKey === 'seqBreak' }, () => { done = true; });
   const uses0 = { ...runStats().moves };
   for (let i = 0; i < G.seconds * 600 && !done; i++) tick(STEP);
   expect(done).toBe(true);
@@ -65,11 +65,11 @@ it('装备的平衡: each 史诗 on its sequence 15 %–80 % over its base (同�
   for (const [fx, seqKey] of Object.entries(G.epics)) {
     const i = epicId(fx), q = EQ[i]; expect(i, fx).toBeGreaterThanOrEqual(0);
     for (const b of q.branch ? [q.branch as BranchId] : BRANCH_IDS) {
-      const key = `${b}/${seqKey}/${q.lv}`;
-      if (!bases.has(key)) bases.set(key, run(b, seqKey as SeqKey, { weaponLv: q.lv }));
-      const base = bases.get(key)!, r = run(b, seqKey as SeqKey, { weapon: i });
+      const gap = (G.gaps as Record<string, number>)[fx], key = `${b}/${seqKey}/${q.lv}/${gap ?? ''}`; // BACKLOG 158: 饿狼's posts stand close enough for 夺血 to grab more than one
+      if (!bases.has(key)) bases.set(key, run(b, seqKey as SeqKey, { weaponLv: q.lv, gap }));
+      const base = bases.get(key)!, r = run(b, seqKey as SeqKey, { weapon: i, gap });
       expect(r.epic, `${q.name} worn`).toBe(fx);
-      const own = r.moves[q.name]?.dmg ?? 0, ratio = r.dps / base.dps, bare = run(b, seqKey as SeqKey, { weapon: i, bare: true });
+      const own = r.moves[q.name]?.dmg ?? 0, ratio = r.dps / base.dps, bare = run(b, seqKey as SeqKey, { weapon: i, bare: true, gap });
       console.log(`| ${q.name} | ${BR[b]} | ${seqKey} | ${base.dps.toFixed(1)} | ${r.dps.toFixed(1)} | ${pct(r.dps, base.dps)} | ${bare.dps.toFixed(1)}（${pct(bare.dps, base.dps)}） | ${own}（${((own / r.total) * 100).toFixed(1)}%） | ${base.interrupts} → ${r.interrupts} |`);
       expect.soft(ratio, `${q.name} (${b}, ${seqKey}) over its base`).toBeGreaterThanOrEqual(1.15);
       expect.soft(ratio, `${q.name} (${b}, ${seqKey}) over its base`).toBeLessThanOrEqual(1.8);

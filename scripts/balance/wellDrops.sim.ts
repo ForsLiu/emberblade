@@ -9,7 +9,8 @@
 //    星阶's 史诗 per run the same way (the dungeons' drop and 保底, `endPity`).
 // 2. The same seed twice (SPEC M5.5 9.): one run of each way down, twice with one seed — the floors as built, the
 //    monsters as they came and the equipment dropped (ids in order) must be the same.
-// Printed only (the 史诗 checks come with BACKLOG 158), except the same-seed comparison, which must hold.
+// Checks (BACKLOG 158): 捞星 from floor 7 on, 史诗 a floor ≥ 王者星阶's a run; the longest run of counted bosses without a 史诗
+// is `well.pity`; the same-seed comparison must hold.
 import { expect, it } from 'vitest';
 import fs from 'node:fs';
 import { clone, DEFAULT_DATA, type BranchId } from '../../src/logic/data';
@@ -81,11 +82,12 @@ function kingSteps(b: BranchId): number {
 it('well: the drop simulation (no fighting)', () => {
   hooks.writeSave = () => {};
   const t0 = Date.now(), rows: { b: BranchId; f: FloorDrops }[] = [], ref: string[] = [];
+  let king = 0;
   for (const b of ['blood'] as BranchId[]) {
     let had = new Set<string>();
     fresh(CH1, b); for (let d = 1; d <= 5; d++) rows.push({ b, f: floorDrops('rogue', d, 11, had) });
     for (const [m, top] of [['dig', DIG_TOP], ['abyss', ABYSS_TOP]] as const) { fresh(CH2, b); had = new Set(); for (let d = 1; d <= top; d++) rows.push({ b, f: floorDrops(m, d, 12, had) }); }
-    ref.push(`${BR(b)} ${kingSteps(b).toFixed(3)}`);
+    king = kingSteps(b); ref.push(`${BR(b)} ${king.toFixed(3)}`);
   }
   fixSeed(null); setBranch(null); game.well = null;
   const out = [`\n掉落模拟（不打架；血刃，每层 ${PASSES} 次，固定种子；捡起没有的神器和史诗；巡井从拜完师的存档 Lv20，捞星、探底从已通关的存档 Lv40；${((Date.now() - t0) / 1000).toFixed(0)} 秒）`,
@@ -93,6 +95,10 @@ it('well: the drop simulation (no fighting)', () => {
     `| 派 | 玩法 | 层 | 怪物等级 | 档位 | 品级表 | 首领层 | ${GRADES.join(' | ')} | 史诗/层 | 材料/层 | 最长连续不出史诗的星影首领 |`, '|---|---|---|---|---|---|---|' + GRADES.map(() => '---|').join('') + '---|---|---|'];
   for (const { b, f } of rows) out.push(`| ${BR(b)} | ${NAME[f.mode]} | ${f.d} | ${f.lv} | ${f.tiers} | ${f.table} | ${f.boss ? '是' : ''} | ${f.per.map((x) => x.toFixed(2)).join(' | ')} | ${f.epics.toFixed(3)} | ${f.mats.toFixed(2)} | ${f.boss ? f.pity : '—'} |`);
   console.log(out.join('\n'));
+  for (const { f } of rows) {
+    if (f.mode === 'dig' && f.d >= 7) expect.soft(f.epics, `捞星 第 ${f.d} 层 史诗/层 ≥ 王者星阶一趟`).toBeGreaterThanOrEqual(king);
+    if (f.boss) expect.soft(f.pity, `${NAME[f.mode]} 第 ${f.d} 层：最长连续不出史诗的星影首领`).toBe(DEFAULT_DATA.well.pity);
+  }
 });
 
 it('well: the same seed twice gives the same floors, monsters and drops (SPEC M5.5 9.)', () => {

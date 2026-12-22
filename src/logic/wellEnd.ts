@@ -95,8 +95,8 @@ export function wellRecap(st: RecapStats, place: RecapPlace, r: WellRun, s: Save
   const first = fill(TXT.well.enter, { 名字: place.name, 模式: TXT.well.modes[r.mode], 用时: fmtTime(st.time) });
   const boon = r.boons.length ? [fill(TXT.well.boons, { 个数: r.boons.length })] : []; // 吸了{个数}团残光。 (BACKLOG 152)
   const own = r.mode === 'rogue' ? [rogueLine(r), ...boon] : r.mode === 'abyss' ? [abyssLine(r, s)] : [digLine(r)];
-  const lost = r.bagGone === 'lost'; // 捞星: nothing came home, so no 带回一件…… either (BACKLOG 155)
-  return [first, ...own, ...recapLines(lost ? { ...st, tripLoot: [] } : st, place).slice(1)].slice(0, 5);
+  const lost = r.bagGone === 'lost'; // 捞星: nothing came home, so no 带回一件…… either (BACKLOG 155), nor 一次也没陨落。 (158)
+  return [first, ...own, ...recapLines(lost ? { ...st, tripLoot: [] } : st, place).slice(1).filter((l) => !lost || l !== TXT.resultLines.noFall)].slice(0, 5);
 }
 /**
  * The result's 史诗保底 line for a well run: only when it met a counted boss and dropped no 史诗 (the well's own count), or

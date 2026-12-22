@@ -31,7 +31,11 @@
     "rune":  "iceCircle,fireCircle,plagueCircle,possess,atk,atk,atk,requiem,deathKnight,iceCircle,possess,spin,meteor,rise,arc",
     "saint": "draw:1,slash,swap:tachi,atk,atk,atk,draw:0.5,swap:dual,flurry,swap:light,slash,rift,wheel,swap:great,meteor,rise,spin,arc"
   },
-  "gear": { "lv": 40, "plus": 8, "seconds": 60, "crowd": 5, "buffSets": ["bloodOath"],
+  "gear": { "lv": 40, "plus": 8, "seconds": 60, "crowd": 5, "buffSets": ["bloodOath"], "gaps": { "hungryWolf": 20 },
+    "boons": { "starTail": { "seq": "seq", "add": "back", "every": 5 }, "chaseLight": { "seq": "seq" }, "burst": { "seq": "seqCrowd", "gap": 20, "hp": 1000 },
+               "heavyLand": { "seq": "seq", "add": "air", "every": 5 }, "riposte": { "seq": "seq", "press": "guard" }, "shatter": { "seq": "seqBreak" },
+               "dashChain": { "seq": "seq", "add": "dash", "every": 5, "press": "chain" }, "beads": { "seq": "seq" }, "bleedOut": { "seq": "seq" }, "bloodDebt": { "seq": "seq" },
+               "circleBack": { "seq": "seq" }, "circleEye": { "seq": "seq" }, "swordCall": { "seq": "seq" }, "edgeHold": { "seq": "seqDraw", "hold": 2.6 } },
     "epics": { "meteorRain": "seqCrowd", "thunder": "seqDraw", "orbit": "seq", "flaw": "seqBreak", "bloodDrinker": "seq", "hungryWolf": "seqCrowd",
                "requiemBlade": "seq", "sleepless": "seq", "thousand": "seq", "swordCase": "seq" } },
   "farm": { "guard": { "chance": 0.5, "bossChance": 0.4 } },

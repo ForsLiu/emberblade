@@ -17,6 +17,7 @@ import { endDojo, setHeroLv, setHeroSw } from '../../src/logic/dojo';
 import { setBranch } from '../../src/logic/branch';
 import { branchTally, runStats } from '../../src/logic/stats';
 import { BOONS_READY, boonPool, boons, drawOffer } from '../../src/logic/boons';
+import { rangedPick } from '../../src/logic/branchBot';
 import { boonBr } from '../../src/logic/boonBranch';
 import { frenzyBuff, frenzyOf } from '../../src/logic/frenzy';
 import { linkedAll } from '../../src/logic/bloodLink';
@@ -285,5 +286,27 @@ describe('蓄锋 (edgeHold)', () => {
     // under, since the cut itself takes 连斩心得's stack and 跟出来的 lights do not (docs/CLASS.md 残光)
     const cutDmg = runStats().moves[W.D.skills.draw.name]?.dmg ?? runStats().moves.draw?.dmg ?? 0, k = tally('edgeHold').dmg / cutDmg;
     expect(cutDmg).toBeGreaterThan(0); expect(k).toBeGreaterThan(2 * WB.edgeHold.mult * 0.85); expect(k).toBeLessThanOrEqual(2 * WB.edgeHold.mult + 1e-9); expect(runStats().moves[nm('edgeHold')]?.dmg).toBe(tally('edgeHold').dmg);
+  });
+});
+
+describe('dojo.json gear.boons and gear.gaps (BACKLOG 158)', () => {
+  it('every 残光 has its sequence, nothing else does; the gaps name 史诗 of the table', () => {
+    const G = DEFAULT_DATA.dojo.gear;
+    expect(Object.keys(G.boons).sort()).toEqual(Object.keys(DEFAULT_DATA.well.boons).sort());
+    for (const k of Object.keys(G.gaps)) expect(Object.keys(G.epics), k).toContain(k);
+  });
+});
+
+describe('the bots with 蓄锋 (BACKLOG 158)', () => {
+  /** The bot picks 拔刀术 at an enemy 120 px off and it is played out: 蓄锋's lights sent. */
+  const lights = (on: string[]): number => {
+    fresh('saint', on); mon(120);
+    const h = hero(); for (const k in h.cds) if (k !== 'draw') h.cds[k as SkillKey] = 99;
+    expect(rangedPick(h)).toBe('draw'); press('draw'); run(4);
+    return boons.tally.edgeHold?.n ?? 0;
+  };
+  it('they hold 拔刀术 `well.bot.edge` s past full, so its light flies; without it they let go as aimed', () => {
+    expect(lights(['edgeHold'])).toBeGreaterThan(0);
+    expect(lights([])).toBe(0);
   });
 });

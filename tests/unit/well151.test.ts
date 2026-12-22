@@ -8,7 +8,7 @@ import { dropLoot, dungeonTop } from '../../src/logic/loot';
 import { makeMon } from '../../src/logic/combat';
 import { resetRun } from '../../src/logic/flow';
 import { fixSeed, makeRng } from '../../src/logic/rng';
-import { need, gainExp } from '../../src/logic/level';
+import { killExp, need, gainExp } from '../../src/logic/level';
 import { wellLevel, wellPick } from '../../src/logic/wellGen';
 
 const E = DEFAULT_DATA.equipment, GRADES = ['普通', '高级', '稀有'];
@@ -73,15 +73,20 @@ describe('their drops', () => {
 
 describe('EXP after Lv40 (growth.json exp.late)', () => {
   const curve = (L: number): number => { const [a, b, c] = DEFAULT_DATA.growth.exp.need; return Math.round(a + b * L + c * L * L); };
-  it('Lv1–39 each the same as before; from Lv40 × 8', () => {
-    expect(DEFAULT_DATA.growth.exp.late).toEqual({ from: 40, mul: 8 });
+  it('Lv1–39 each the same as before; from Lv40 × 10', () => {
+    expect(DEFAULT_DATA.growth.exp.late).toEqual({ from: 40, mul: 10 });
     for (let L = 1; L < 40; L++) expect(need(L), `Lv${L}`).toBe(curve(L));
-    expect([need(39), need(40), need(49)]).toEqual([8624, 72000, 8 * (200 + 60 * 49 + 4 * 49 * 49)]);
-    for (let L = 40; L < 50; L++) expect(need(L), `Lv${L}`).toBe(Math.round(curve(L) * 8));
+    expect([need(39), need(40), need(49)]).toEqual([8624, 90000, 10 * (200 + 60 * 49 + 4 * 49 * 49)]);
+    for (let L = 40; L < 50; L++) expect(need(L), `Lv${L}`).toBe(Math.round(curve(L) * 10));
   });
-  it('the level-up uses it: Lv39 → 40 on the old amount, Lv40 needs eight times', () => {
+  it('the level-up uses it: Lv39 → 40 on the old amount, Lv40 needs ten times', () => {
     save.lv = 39; save.exp = 0; gainExp(need(39), 'first'); expect([save.lv, save.exp]).toEqual([40, 0]);
     gainExp(curve(40), 'first'); expect(save.lv).toBe(40);
     gainExp(need(40) - curve(40), 'first'); expect([save.lv, save.exp]).toEqual([41, 0]);
+  });
+  it('a monster\'s EXP stays on the curve itself (BACKLOG 158): `late` slows the level-up and does not cancel out', () => {
+    const X = DEFAULT_DATA.growth.exp;
+    for (const lv of [38, 39, 40, 45, 50]) expect(killExp(lv, 'mob', lv), `Lv${lv}`).toBe(Math.round(curve(lv) / X.mobDiv));
+    expect(need(45) / killExp(45, 'mob', 45)).toBeGreaterThan(X.mobDiv * X.late.mul * 0.99);
   });
 });

@@ -57,9 +57,9 @@ const DojoData = z.object({ start: num, maxPosts: z.number().int().min(1), gap: 
   // then a 重击 into it, for 破绽), `seqCrowd` (on `gear.crowd` small posts, for the 5 件 sets and 饿狼); `gear`: the
   // hero level, the weapon's enhance level and the seconds of the equipment table, the base (同档稀有) and which sequence
   // each 史诗 runs (a 通用 one on every branch, a branch's own on that branch); `buffSets`: 5 件 sets whose
-  // skill's own hits do not change (血誓部: 暴走 lowers the tied enemies' defense), left out of the per-cast check
+  // skill's own hits do not change (血誓部: 暴走 lowers the tied enemies' defense), left out of the per-cast check; `gaps`: px between the posts for one 史诗's row; `boons`: the sequence each 残光 is measured on, with `add` put in after every `every` steps so its action comes up, posts `gap` px apart with `hp` that stand up again (迸光 needs kills), 拔刀术 held `hold` s, `press` what the sim presses between the steps (a 完美格挡 now and then, 攻击 again in a 冲刺斩) (BACKLOG 158)
   seqDraw: Seqs, seqBreak: Seqs, seqCrowd: Seqs,
-  gear: z.object({ lv: z.number().int().min(1), plus: z.number().int().min(0), seconds: num.positive(), crowd: z.number().int().min(2), buffSets: z.array(z.string()), epics: z.record(z.string(), z.enum(['seq', 'seqAwake', 'seqDraw', 'seqBreak', 'seqCrowd'])) }),
+  gear: z.object({ lv: z.number().int().min(1), plus: z.number().int().min(0), seconds: num.positive(), crowd: z.number().int().min(2), buffSets: z.array(z.string()), gaps: z.record(z.string(), num.positive()), boons: z.record(z.string(), z.object({ seq: z.enum(['seq', 'seqAwake', 'seqDraw', 'seqBreak', 'seqCrowd']), add: z.string().optional(), every: z.number().int().min(1).optional(), gap: num.positive().optional(), hp: num.positive().optional(), hold: num.positive().optional(), press: z.enum(['guard', 'chain']).optional() }).strict()), epics: z.record(z.string(), z.enum(['seq', 'seqAwake', 'seqDraw', 'seqBreak', 'seqCrowd'])) }),
   // BACKLOG 146 (SPEC M5.5 2.): `npm run balance -- farm` part two guards like a person (`skills.guard.bot`'s chances, not 1 / 1)
   farm: z.object({ guard: z.object({ chance: num.min(0).max(1), bossChance: num.min(0).max(1) }) }) });
 /**

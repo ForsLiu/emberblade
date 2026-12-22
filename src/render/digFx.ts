@@ -40,7 +40,8 @@ export function drawDigHud(x: number, y: number): void {
   const s = Math.ceil(r.fog - 1e-9), text = fill(TXT.well.digHud, { 秒: s, 件数: bagSize(r) }), i = text.indexOf('、');
   const a = i >= 0 ? text.slice(0, i + 1) : text, b = i >= 0 ? text.slice(i + 1) : '';
   const hop = r.fog <= 10 && r.fog > 0 && (r.fog % 1) > 0.82 ? -1 : 0; // the last 10 s: a small hop as each second turns
-  T(a, x, y + hop, 5, CYAN, 'left', 800);
+  const size = r.fog <= 10 ? 8 : 5; // BACKLOG 158: and bigger, to be read in a fight
+  T(a, x, y + hop + (size > 5 ? 2 : 0), size, CYAN, 'left', 800);
   let bx = x + cx.measureText(a).width / S + 1;
   bag(R, bx, y - 4.5, 1); bx += 11;
   T(b, bx, y, 5, IVORY, 'left', 700);
@@ -55,13 +56,24 @@ function fogTop(): number {
   return VH - fogRise(r) * VH / 2;
 }
 
-/** World layer, over everyone: the 夜雾 rising (its last `warn` seconds) and, while engulfed, the show. */
+/**
+ * World layer, over the room and its floor but under the warnings and everyone in it: the 夜雾 rising (its last `warn` seconds).
+ * Boss warnings, 霸体 and 无敌 outlines and lit weak spots stay as they are (docs/PILLARS.md 状态提示, playtest 158).
+ */
+export function drawDigRise(cam: number): void {
+  const r = game.well; if (digging(r) && engulfAt(r) === null && !r.end) drawFogBank(cam, null);
+}
+/** World layer, over everyone: while engulfed, the show (then the 井口 behind the panels). */
 export function drawDigFog(cam: number): void {
   const r = game.well; if (!digging(r)) return;
   const at = engulfAt(r), F = W.D.well.dig.fog;
   if (at !== null && at >= F.engulf) { drawMouth(cam, at - F.engulf); return; }
   if (at === null && r.end === 'fog') { drawMouth(cam, F.reform); return; } // behind the 夜雾 panel and the result: still at the 井口
-  const top = fogTop(); if (top >= VH - 0.5) return;
+  if (at !== null) drawFogBank(cam, at);
+}
+/** The bank of fog up to its top edge; `at`: seconds into the engulfing show (null: still rising). */
+function drawFogBank(cam: number, at: number | null): void {
+  const F = W.D.well.dig.fog, top = fogTop(); if (top >= VH - 0.5) return;
   const t = game.atime, h = VH - top;
   // grey what is inside it, then the ink of the fog (see-through: the fight in it still shows)
   g.save(); g.globalCompositeOperation = 'saturation'; g.fillStyle = '#808080'; g.fillRect(0, top, VW, h); g.restore();
@@ -88,11 +100,11 @@ function drawPull(cam: number, at: number): void {
   g.globalAlpha = 0.8; drawHero(h as Hero, sx, feet); g.globalAlpha = 1;
   px(sx - 1, 0, 2, Math.max(0, ropeEnd), ROPE);
   if (ropeK >= 1) { px(sx - 6, waist - 1, 12, 2, ROPE); px(sx - 6, waist - 1, 12, 1, '#a88458'); }
-  // the bag slips from the hand as the pull starts, sinking into the fog with grey bubbles
-  const fall = Math.max(0, at - half);
+  // the bag slips from the hand as the rope comes down, sinking into the fog with grey bubbles
+  const slip = half * 0.4, fall = Math.max(0, at - slip), rest = F.engulf - slip; // BACKLOG 158: it starts as the rope comes down, twice as big, to be seen going
   if (fall > 0) {
-    const by = Math.round(h.y - 12 + fall * fall * 600), a = Math.max(0, 1 - fall / half);
-    g.globalAlpha = a; bag(px, sx + 6, by, 1); g.globalAlpha = 1;
+    const by = Math.round(h.y - 20 + fall * fall * 260), a = Math.min(1, Math.max(0, 1.6 * (1 - fall / rest)));
+    g.globalAlpha = a; bag(px, sx + 8, by, 2); g.globalAlpha = 1;
     for (let i = 0; i < 4; i++) { const u = fall * 3 - i * 0.25; if (u <= 0 || u > 1) continue; g.globalAlpha = 0.6 * (1 - u); ell(sx + 10 + (i % 2) * 3, h.y - u * 26, 1.5 + i * 0.4, 1.5 + i * 0.4, '#8a8f9c'); }
     g.globalAlpha = 1;
   }

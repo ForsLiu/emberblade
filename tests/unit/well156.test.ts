@@ -19,7 +19,7 @@ import { pickup } from '../../src/logic/loot';
 import { propHit } from '../../src/logic/props';
 import { bestHud, wellNow } from '../../src/logic/well';
 import { wellRecap, wellStats } from '../../src/logic/wellEnd';
-import { wellChest, wellLevel, wellRng } from '../../src/logic/wellGen';
+import { wellChest, wellDrops, wellLevel, wellRng } from '../../src/logic/wellGen';
 import { abyssStarts, chestFloor, chestGrade, chestNow, placeChest } from '../../src/logic/abyss';
 import { TXT } from '../../src/logic/text';
 
@@ -152,6 +152,20 @@ describe('探底: the 旧矿灯', () => {
     }
   });
 
+  it('a 神器 or 史诗 from the chest is of the highest item level not had yet; all had, of the highest there is (BACKLOG 158); other drops as before', () => {
+    const L = wellLevel('abyss', 10, 40, DEFAULT_DATA), top = Math.max(...E.filter((q) => q.tier >= 3 && (q.branch === undefined || q.branch === 'saint') && q.only === undefined).map((q) => q.lv));
+    expect(top).toBe(40);
+    for (const grade of [3, 4]) {
+      const mine = E.filter((q) => q.tier === grade && (q.branch === undefined || q.branch === 'saint') && q.only === undefined), had = new Set(mine.filter((q) => q.lv === top).map((q) => q.name));
+      const next = Math.max(...mine.filter((q) => q.lv < top).map((q) => q.lv));
+      const roll = (own?: (n: string) => boolean): Set<number> => { const s = new Set<number>(); for (let i = 1; i <= 300; i++) { const q = E[wellChest(L, 3, wellRng(i, 'abyss', 10, 'chest'), DEFAULT_DATA, 'saint', own)]; if (q.tier === grade) s.add(q.lv); } return s; };
+      expect(roll(() => false), `grade ${grade}, none had`).toEqual(new Set([top]));
+      expect(roll((n) => had.has(n)), `grade ${grade}, the top ones had`).toEqual(new Set([next]));
+      expect(roll(() => true), `grade ${grade}, all had`).toEqual(new Set([top]));
+    }
+    const lvs = new Set<number>(); const r = wellRng(1, 'abyss', 10, 'drops'); for (let i = 0; i < 400; i++) for (const id of wellDrops(L, 'boss', r, DEFAULT_DATA, 'saint')) if (E[id].tier === 3) lvs.add(E[id].lv);
+    expect(lvs.size).toBeGreaterThan(1); // a boss still drops the older sets' pieces
+  });
   it('the floor-10 chest opened in play gives a 神器 or better', () => {
     startWell('abyss', 3, 10, true); clearLast(); W.items = [];
     knock(1, 2, 3);

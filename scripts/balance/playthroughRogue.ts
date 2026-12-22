@@ -1,8 +1,8 @@
 // BACKLOG 157 (SPEC M5.5 9., `npm run balance -- playthrough --branch all --rogue`): the 巡井 route through chapter 2,
 // printed next to the replay route. From the save chapter 2 starts with (right after 拜师), every replay for a level (an
 // entry level, or the 镜湖's) is one 巡井 instead (the walking bot down the well, 残光 by its likes); the replay it stands
-// for is played on a copy of the save and thrown away, so the EXP of the two can be compared. Printed only: the lines of
-// SPEC M5.5 验收“平衡”（巡井路线）are checked from BACKLOG 158 on.
+// for is played on a copy of the save and thrown away, so the EXP of the two can be compared. `rogueRouteChecks`
+// (BACKLOG 158): the lines of SPEC M5.5 验收“平衡”（巡井路线）.
 import { DEFAULT_DATA, type BranchId } from '../../src/logic/data';
 import { lakeData } from '../../src/logic/lake';
 import { FLOOR_MIN } from './wellTable';
@@ -19,7 +19,7 @@ export const rogueEstimate = (p: Playthrough): number =>
   all2(p).reduce((a, r) => a + (r.time * 1.3) / 60 + (isWell(r) ? FLOOR_MIN * r.floor : 1), 0) + TOWN_MIN + LAKE_MIN;
 
 export function rogueTable(rs: { branch: BranchId; runs: Playthrough[] }[], seeds: number[]): void {
-  const out: string[] = ['\n第二章（巡井路线，`--rogue`：等级不够时跑一趟巡井、不重打；只打印，门槛 158 写）'];
+  const out: string[] = ['\n第二章（巡井路线，`--rogue`：等级不够时跑一趟巡井、不重打；门槛见 SPEC M5.5 验收“平衡”）'];
   out.push('| 派 | 每座因等级跑巡井（平均 / 最多） | 合计巡井/趟（平均 / 最多） | 巡井一趟(秒) | 巡井陨落/趟 | 巡井到第几层 | 觉醒等级 | 打完观星台等级 | 估算第二章(分钟) | 巡井经验 ÷ 同时重打（平均 / 总和之比） | 没打完第二章 |');
   out.push('|---|---|---|---|---|---|---|---|---|---|---|');
   for (const { branch, runs } of rs) {
@@ -40,4 +40,31 @@ export function rogueTable(rs: { branch: BranchId; runs: Playthrough[] }[], seed
     }
   });
   console.log(out.join('\n'));
+}
+
+/**
+ * SPEC M5.5 验收“平衡” 巡井路线 (BACKLOG 158): per seed at most 2 巡井 for one dungeon's level (or the 镜湖's), one that got home
+ * from the last floor is always enough, ≤ 1.3 a dungeon and ≤ 2.5 a chapter on average (per branch); 觉醒 at its level, 观星台
+ * done at Lv39–41 (every seed), the chapter 45–100 min, a 巡井's EXP 0.8–1.3 × the replay it stands for (averages). What fails, one line each.
+ */
+export function rogueRouteChecks(rs: { branch: BranchId; runs: Playthrough[] }[], seeds: number[]): string[] {
+  const bad: string[] = [], floors = DEFAULT_DATA.well.rogue.floors;
+  for (const { branch, runs } of rs) {
+    const B = DEFAULT_DATA.branches[branch].name, need: number[][] = runs.map((p) => [...p.rows2.map((r) => r.lvReplays), p.lakeGrind.length].filter((n) => n > 0));
+    runs.forEach((p, i) => {
+      const tag = `${B} 种子 ${seeds[i]}`, end = p.rows2.find((r) => r.d === LAST2 && r.ok)?.lv ?? NaN;
+      if (Math.max(0, ...need[i]) > 2) bad.push(`${tag}：同一座前跑了 ${Math.max(...need[i])} 趟巡井`);
+      for (const c of p.cmp) { const want = c.goal < 0 ? lakeData().lv : DEFAULT_DATA.dungeons[c.goal].lv; if (c.well.floor === floors && !c.well.falls && c.well.lv < want) bad.push(`${tag}：巡完一趟还不够 Lv${want}（${c.well.lv.toFixed(2)}）`); }
+      if (!(p.lakeLv >= lakeData().lv)) bad.push(`${tag}：觉醒时 ${p.lakeLv}`);
+      if (!(end >= 39 && end <= 41)) bad.push(`${tag}：打完观星台 ${end}`);
+    });
+    // per dungeon that needed one at all
+    const each = mean(need.flat()), all = mean(runs.map((p) => p.cmp.length)), est = mean(runs.map(rogueEstimate)), ratio = mean(runs.flatMap((p) => p.cmp.map((c) => c.well.exp / Math.max(1, c.replay.exp))));
+    console.log(`${B}：要跑的那几座平均 ${each.toFixed(2)} 趟`);
+    if (each > 1.3) bad.push(`${B}：每座平均 ${each.toFixed(2)} 趟 > 1.3`);
+    if (all > 2.5) bad.push(`${B}：合计平均 ${all.toFixed(2)} 趟 > 2.5`);
+    if (!(est >= 45 && est <= 100)) bad.push(`${B}：估算第二章 ${est.toFixed(1)} 分钟，要 45–100`);
+    if (!(ratio >= 0.8 && ratio <= 1.3)) bad.push(`${B}：巡井经验 ÷ 同时重打 ${ratio.toFixed(2)}，要 0.8–1.3`);
+  }
+  return bad;
 }

@@ -28,8 +28,8 @@ import { awakeNow, awakeOn } from './awake';
 /** `swap:tachi` (BACKLOG 92): 换剑, picking that weapon on the panel. */
 /** `wind` (BACKLOG 138, `seqBreak`): wait until the nearest post is in a wind-up that can be interrupted, then go on. */
 export type SeqStep = 'atk' | 'dash' | 'air' | 'back' | 'wind' | SkillKey | `wait:${number}` | `${SkillKey}:${number}` | `${SkillKey}:${WeaponId}`;
-/** `posts`: how many posts of that size side by side (default 1; `seqCrowd`, BACKLOG 138); `hitBack`: the posts swing back (`seqBreak`: wind-ups to interrupt). */
-export interface RunOpts { seq: string[]; seconds: number; post?: DojoSize; posts?: number; hitBack?: boolean }
+/** `posts`: how many posts of that size side by side (default 1; `seqCrowd`, BACKLOG 138), `gap` px apart (default the row's); `hitBack`: the posts swing back (`seqBreak`: wind-ups to interrupt). */
+export interface RunOpts { seq: string[]; seconds: number; post?: DojoSize; posts?: number; gap?: number; hitBack?: boolean }
 
 const FREE = ['idle', 'walk', 'run'];
 /** Walk-up distances and the re-press delay (data/dojo.json `bot`). */
@@ -58,7 +58,7 @@ export function parseStep(s: string): SeqStep {
 export function startRun(o: RunOpts, done?: (s: DojoStats) => void): void {
   if (!game.dojo) throw new Error('not in the 修炼场');
   const seq = o.seq.map(parseStep); if (!seq.length || !(o.seconds > 0)) throw new Error('empty sequence or no time');
-  clearPosts(); for (let n = 0; n < Math.max(1, o.posts ?? 1); n++) addPost({ size: o.post ?? 'mob', hitBack: !!o.hitBack }); resetDojo();
+  clearPosts(); for (let n = 0; n < Math.max(1, o.posts ?? 1); n++) addPost({ size: o.post ?? 'mob', hitBack: !!o.hitBack }, o.gap); resetDojo();
   armTimer(o.seconds, true);
   run = { seq, i: 0, phase: 'ready', pt: 0, cast: 0, act: 'atk', dir: 0, hold: 0, want: null, gap: null, done };
 }

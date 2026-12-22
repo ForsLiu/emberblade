@@ -334,7 +334,7 @@ describe('the equipment info (docs/STORY.md 装备信息, docs/ART.md)', () => {
     expect(setEffect('wolfFang', 3)).toBe('鲜血链接一次连 3 个。只连一个时，转走 60%。');
     expect(setEffect('gravekeeper', 3)).toBe('法阵范围 +30%，留 14 秒。');
     expect(setEffect('swordTomb', 2)).toBe('重劈和剑术的最后一下，多一道亡灵斩击。镇魂斩冷却 -30%。');
-    expect(setEffect('swordTomb', 3)).toBe('降灵不再给增益。每吸一个阵，下一个剑术 +60%。'); // next 0.4 → 0.6 (BACKLOG 145)
+    expect(setEffect('swordTomb', 3)).toBe('降灵不再给增益。每吸一个阵，下一个剑术 +200%。'); // next 0.4 → 0.6 (BACKLOG 145) → 2.0 (158)
     expect(setEffect('academy', 2)).toBe('拔刀术蓄满快 40%。');
     expect(setEffect('whiteCrown', 2)).toBe('换剑没有冷却。换剑后的第一招快 50%。');
     expect(setEffect('whiteCrown', 3)).toBe('换剑后，上一把的特色再留 5 秒。');

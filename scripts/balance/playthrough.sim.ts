@@ -12,7 +12,7 @@ import { expect, it } from 'vitest';
 import { BRANCH_IDS, DEFAULT_DATA, type BranchId } from '../../src/logic/data';
 import { isBranchId } from '../../src/logic/branch';
 import { CH1, CH2, LAKE_AFTER, LAKE_MIN, playthrough, REPLAY, rogueChapter2, TOWN_MIN, type Playthrough, type Row } from './playthrough';
-import { rogueTable } from './playthroughRogue';
+import { rogueRouteChecks, rogueTable } from './playthroughRogue';
 import { lakeData } from '../../src/logic/lake';
 import { bossFights, hurtTable, moveShares } from './bossFights';
 import { checkM5, m5Table } from './playthroughM5';
@@ -386,7 +386,7 @@ it('first playthrough table', () => {
   for (const r of results) { firstTable(r); growthTable(r); baseTable(r); if (r.branch) { checkReplays(r); ch2Table(r); awakeTable(r); } }
   hurtTable(results.map((r) => ({ branch: r.branch, rows: [...r.all, ...r.rows2] })));
   m5Table(results, seeds);
-  if (rogue.length) rogueTable(rogue, seeds); // BACKLOG 157 (`--rogue`): printed only, its checks come with BACKLOG 158
+  if (rogue.length) { rogueTable(rogue, seeds); const bad = rogueRouteChecks(rogue, seeds); if (bad.length) console.log('\x1b[31m' + bad.join('\n') + '\x1b[0m'); expect.soft(bad).toEqual([]); } // BACKLOG 157, 158 (`--rogue`)
   for (const r of results) { checkFirst(r); checkGrowth(r); checkBase(r); if (r.branch) { checkCh2(r); checkAwake(r); } }
   if (results.length > 1) { checkCross(results); crossCh2(results); }
   checkM5(results, seeds); // BACKLOG 139
