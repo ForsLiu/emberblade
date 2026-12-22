@@ -123,6 +123,8 @@ export function floorCleared(r: WellRun): void {
 }
 /** The line over the lamp once lit (捞星: 带着东西回镇; 巡井's last floor and 探底: 回落星镇). */
 export const lampLine = (r: WellRun): string => (r.mode === 'dig' ? TXT.well.lampDig : TXT.well.lampHome);
+/** The same at the view's left edge while the lamp is off it (BACKLOG 160). */
+export const lampFarLine = (r: WellRun): string => (r.mode === 'dig' ? TXT.well.lampDigFar : TXT.well.lampHomeFar);
 /** The line once the cage is down. */
 export const downLine = (r: WellRun): string => fill(TXT.well.down, { 层数: r.d + 1 });
 

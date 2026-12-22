@@ -5,7 +5,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { VH } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA } from '../../src/logic/data';
 import { W } from '../../src/logic/state';
-import { bannerBox, bannerMid, comboBox, dodgeDown, overlaps, type Box } from '../../src/logic/hudDodge';
+import { bannerBox, bannerMid, comboBox, dodgeDown, dodgeUp, gearRowX, msgMid, overlaps, type Box } from '../../src/logic/hudDodge';
 
 beforeEach(() => { W.D = clone(DEFAULT_DATA); });
 
@@ -117,5 +117,25 @@ describe('玛格 let go: the camera shows her first (SPEC M5.5 1c, Q145)', () =>
   });
   it('the signature wind-up nudge keeps its 60 px (view125), and the data has the M5.5 numbers', () => {
     expect([W.D.view.camEdge, W.D.view.camFree, W.D.view.camFreeIn, W.D.view.camFreeOut]).toEqual([60, 0.65, 0.25, 0.25]);
+  });
+});
+
+describe('BACKLOG 160: 残光\'s card, the pickup lines and the gear row', () => {
+  it('a bubble over the card goes above it; with no room there (the banner, the top) it is left to dodgeDown; clear of it, stays', () => {
+    const card: Box = { x: 200, y: 135, w: 120, h: 30 }, bubble: Box = { x: 210, y: 150, w: 38, h: 18 };
+    const y = dodgeUp(bubble, card, [], 1)!;
+    expect(y).toBe(135 - 18 - 2); expect(overlaps({ ...bubble, y }, card)).toBe(false);
+    expect(dodgeUp(bubble, card, [{ x: 0, y: 100, w: 480, h: 20 }], 1)).toBeNull();
+    expect(dodgeUp(bubble, card, [], 120)).toBeNull();
+    expect(dodgeUp({ ...bubble, x: 20 }, card, [], 1)).toBeNull(); expect(dodgeUp(bubble, null, [], 1)).toBeNull();
+    expect(overlaps({ ...bubble, y: dodgeDown(bubble, [card], VH) }, card)).toBe(false); // the way out below
+  });
+  it('the pickup lines start under the banner, so under the gear row and 残光\'s marks (39 to 60) with or without a boss', () => {
+    for (const top of [0, 50]) { const b = bannerBox(480, top); expect(msgMid(top) - 5).toBeGreaterThanOrEqual(b.y + b.h); expect(msgMid(top) - 5).toBeGreaterThan(60); }
+  });
+  it('the gear row starts right of the weapon\'s name and of the room line, never left of 112, steady while the clock ticks', () => {
+    expect(gearRowX(40, 60)).toBe(112);
+    for (const w of [104, 110, 121.5, 140]) { expect(gearRowX(40, w)).toBeGreaterThanOrEqual(7 + w + 4); expect(gearRowX(w, 40)).toBe(gearRowX(40, w)); }
+    expect(gearRowX(0, 121)).toBe(gearRowX(0, 122.5));
   });
 });

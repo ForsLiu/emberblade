@@ -19,7 +19,7 @@ import { rooms } from '../../src/logic/rooms';
 import { dropLoot, pickup } from '../../src/logic/loot';
 import { setupDemo } from '../../src/logic/title';
 import { kill, makeMon } from '../../src/logic/combat';
-import { wellNow } from '../../src/logic/well';
+import { lampFarLine, wellNow } from '../../src/logic/well';
 import { digLine, wellPityDue, wellRecap, wellResultPity, wellStats } from '../../src/logic/wellEnd';
 import { bagSize, digMats, engulfTime, fogFor, fogRise } from '../../src/logic/dig';
 import { TXT } from '../../src/logic/text';
@@ -77,6 +77,13 @@ function bossOn(mode: 'dig' | 'rogue' | 'abyss', from: number): { d: number; bos
   throw new Error('no boss floor');
 }
 function bossDrops(b: Mon): number[] { W.items = []; dropLoot(b); return W.items.filter((i) => i.k === 'eq').map((i) => i.v); }
+
+describe('the 井灯 off the view (BACKLOG 160)', () => {
+  it('捞星 says 带着东西回镇, 探底 回落星镇', () => {
+    load(); startWell('dig', 5, 1, true); expect(lampFarLine(game.well!)).toBe('← 向左走，带着东西回镇');
+    startWell('abyss', 5, 1, true); expect(lampFarLine(game.well!)).toBe('← 向左走，回落星镇');
+  });
+});
 
 describe('the bag', () => {
   it('a piece picked up on 捞星 goes into the bag, not the backpack; gold and EXP are taken at once', () => {
