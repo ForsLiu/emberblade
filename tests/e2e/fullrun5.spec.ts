@@ -148,7 +148,7 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'saint'
       };
       look();
     });
-    const toPillar = await page.evaluate(() => { const G = window.__game, p = G.state().pillars.find((q: { tier: number }) => q.tier === 4); return p && p.x < G.hero.x ? 'ArrowLeft' : 'ArrowRight'; });
+    const toPillar = await page.evaluate(() => { const G = window.__game, p = G.state().pillars.find((q: { tier: number }) => q.tier === 4); const x = G.hero.x as number; if (x < 60) return 'ArrowRight'; if (x > 980) return 'ArrowLeft'; return p && p.x < x ? 'ArrowLeft' : 'ArrowRight'; }); // by a wall: away from it, or there is nowhere to walk (CI, BACKLOG 171)
     await page.keyboard.down(toPillar);
     // BACKLOG 142: the landing ring half spread (frozen there for the shot, then on)
     await page.evaluate(() => { window.__game.holdRing(0.5); window.__game.game.frozen = false; });
