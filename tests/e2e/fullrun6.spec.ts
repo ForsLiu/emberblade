@@ -70,6 +70,8 @@ for (const [tag, vp, mobile, branch, end] of [['d', VIEWPORTS.desktop, false, 's
       await press(page, '#dgList button[data-dg="10"]', mobile);
       await expect.poll(async () => (await st(page)).mode).toBe('play');
       await watch(page);
+      const said = await page.evaluate(() => window.__game.save.flags.seen as string[]), order = [...ENDINGS.lamps.filter((k) => !said.includes('lamp.' + k)), ...ENDINGS.lamps.filter((k) => said.includes('lamp.' + k))];
+      expect(order[0] === 'hock').toBe(first);
       await page.evaluate(() => {
         const G = window.__game; G.auto(true, { style: 'fast' });
         let lamp = false;
@@ -90,10 +92,10 @@ for (const [tag, vp, mobile, branch, end] of [['d', VIEWPORTS.desktop, false, 's
       await expect.poll(async () => !!(await choice(page)), { timeout: 240_000, intervals: [100] }).toBe(true);
       const s = await seen(page), top = Object.entries(s.uses).filter(([k]) => COPIES.includes(k)).sort((p, q) => q[1] - p[1]).slice(0, 3).map(([k]) => k);
       expect(s.three, JSON.stringify(s.uses)).toEqual(top); expect(top).toEqual(Object.keys(USES[branch]).slice(0, 3));
-      if (first) { for (const k of ['hole.no', 'hole.reply', 'lamp.hock']) expect(s.lines, k).toContain(k); }
-      expect(s.lamps[0]).toBe('老霍克的灯');
+      if (first) for (const k of ['hole.no', 'hole.reply']) expect(s.lines, k).toContain(k);
+      expect(s.lines).toContain('lamp.' + order[0]); expect(s.lamps[0]).toBe(`${PEOPLE[order[0]].name}的灯`);
       const spent = await page.evaluate(() => window.__game.stats().shadow.tide.lamps as string[]);
-      expect(spent.length).toBeGreaterThanOrEqual(1); expect(spent, 'one after another, in the order they were lit in').toEqual(ENDINGS.lamps.slice(0, spent.length));
+      expect(spent.length).toBeGreaterThanOrEqual(1); expect(spent, 'one a tide, who has not spoken yet first').toEqual(order.slice(0, spent.length));
 
       // hands off: the three spots light up; there with real keys, and the blow
       await expect.poll(async () => { const c = await choice(page); return c.phase === 'lit' && c.t > 0.7; }, { timeout: 30_000 }).toBe(true);
@@ -121,7 +123,7 @@ for (const [tag, vp, mobile, branch, end] of [['d', VIEWPORTS.desktop, false, 's
 
       // the result of an ending not seen before: 继续, nothing else (docs/STORY.md 结算（终幕）); the credits; the title
       await expect(page.locator('#ovResult')).toHaveClass(/show/); await shot(page, `${name}_result`);
-      await expect(page.locator('#rRecap')).toContainText('影子用了你的'); await expect(page.locator('#rRecap')).toContainText('盏灯替你挡了夜潮');
+      await expect(page.locator('#rRecap')).toContainText('影子用了你的'); await expect(page.locator('#rRecap')).toContainText('个人替你举了灯');
       await expect(page.locator('#ovResult button')).toHaveCount(1); await expect(page.locator('#rNext')).toHaveText('继续');
       await press(page, '#rNext', mobile);
       await expect(page.locator('#ovCredits')).toHaveClass(/show/);
@@ -161,7 +163,7 @@ for (const [tag, vp, mobile, branch, end] of [['d', VIEWPORTS.desktop, false, 's
     // 4. the card on the roster, 落星镇 with the well open, the book
     await press(page, '#ovTitle button[data-act="new"]', mobile); await expect(page.locator('#rsCards [data-slot="0"]')).toContainText('已通关');
     await press(page, '#ovRoster button[data-act="title"]', mobile); await press(page, '#tCont', mobile);
-    await expect.poll(async () => (await st(page)).town?.guide.key ?? null).toBe('town.done');
+    await expect.poll(async () => (await st(page)).town?.guide.key ?? null).toBe('town.over');
     await press(page, '#bWell', mobile);
     await expect(page.locator('#wlLine')).toContainText('冬至一过，井又深了一截。');
     for (const m of ['dig', 'abyss']) await expect(page.locator(`#wlRows button[data-well="${m}"]`)).toBeEnabled();

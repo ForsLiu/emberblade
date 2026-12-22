@@ -1,9 +1,10 @@
 // 夜潮 and 举灯的人 (BACKLOG 166, SPEC M6 7., docs/STORY.md 举灯的人): 你的影子's one `timed` move keeps its own time (bosses.json
 // `tide`): the first `first` s into the fight, then every `every` s, once the move before it is over. A wind-up a heavy hit can
-// interrupt (then no tide, no lamp spent); then one ring along the ground over the whole floor (logic/projectiles.ts, `do: ring`),
-// the shadow standing still until it is past the hero. While someone lit has not held up their lamp yet, the ring `guard` px
-// from the hero meets the next one's light: it misses the hero, and the shadow is bent over `open` s, where a heavy hit always
-// interrupts it. One lamp stops one tide; a new fight has them all again. They are in 落星镇, not here: a lamp strikes nobody
+// interrupt (then no tide); then one ring along the ground over the whole floor (logic/projectiles.ts, `do: ring`),
+// the shadow standing still until it is past the hero. While someone lit has not held up their lamp yet, each tide spends the
+// next one (BACKLOG 171): the ring `guard` px from the hero meets its light, misses the hero, and the shadow is bent over,
+// where a heavy hit always interrupts it; interrupted while drawn in, the light comes up at once and it stays down as long.
+// `open` s + `lampOpen` for each lamp still up. A new fight has them all again. They are in 落星镇, not here: a lamp strikes nobody
 // and gives nothing else. 百星井 has none; in the 修炼场 the number is set.
 import { ROOM } from './consts';
 import { game, save, sfx, W } from './state';
@@ -18,7 +19,9 @@ import type { Mon, RingProj, Tide } from './types';
 
 /** The people lit in this save, in the order they hold up their lamps. */
 export const litOnes = (): string[] => litOf(save);
-const lampsHere = (): string[] => (game.well ? [] : game.dojo ? ENDINGS.lamps.slice(0, game.dojo.lamps) : litOnes());
+/** Whoever has not said their `lamp.*` line yet goes first (BACKLOG 171). */
+const unsaidFirst = (ws: string[]): string[] => { const said = (w: string): boolean => save.flags.seen.includes('lamp.' + w); return [...ws.filter((w) => !said(w)), ...ws.filter(said)]; };
+const lampsHere = (): string[] => (game.well ? [] : game.dojo ? ENDINGS.lamps.slice(0, game.dojo.lamps) : unsaidFirst(litOnes()));
 
 /** A fresh fight's clock and lamps (combat.ts makeMon); undefined for a boss with no 夜潮. */
 export const newTide = (B: BossData): Tide | undefined => (B.tide ? { t: B.tide.first, lamps: lampsHere(), used: 0, ring: null, lit: null } : undefined);
@@ -54,18 +57,26 @@ export function lampMeets(p: RingProj): void {
   const e = p.owner, L = e?.tide, D = e && bossOf(e).tide, h = W.hero;
   if (!e || !L || !D || p.hitHero || e.dead || !h || h.dead || L.used >= L.lamps.length) return;
   const gap = ringDist(p, h) - p.r; if (gap > D.guard || gap < -(p.A.band ?? 0)) return;
-  const who = L.lamps[L.used++];
-  p.hitHero = true; L.lit = { who, x: h.x, y: h.y, at: game.atime }; // spent on the hero: it can touch them no more
-  recordLamp(who); sfx('bell');
-  if (!game.dojo && !save.over) sayLow('lamp.' + who);
+  p.hitHero = true; holdUp(e); // spent on the hero: it can touch them no more
   go(e, 'bent'); e.mv = ''; e.vx = 0; e.vy = 0;
 }
+/** Seconds it stays bent over with `n` lamps still up (this one too): `tide.open` + `tide.lampOpen` each. */
+export const openFor = (e: Mon, n: number): number => { const T = bossOf(e).tide; return T ? T.open + T.lampOpen * n : 0; };
+/** The next lamp comes up where the hero stands: spent; how long the shadow stays bent over for it (0: none left). */
+function holdUp(e: Mon): number {
+  const L = e.tide, h = W.hero; if (!L || !h || L.used >= L.lamps.length) return 0;
+  const n = L.lamps.length - L.used, who = L.lamps[L.used++]; L.lit = { who, x: h.x, y: h.y, at: game.atime, n };
+  recordLamp(who); sfx('bell'); if (!game.dojo) sayLow('lamp.' + who);
+  return openFor(e, n);
+}
+/** Its 夜潮 is interrupted while drawn in: a lamp comes up all the same (BACKLOG 171); seconds it stays down for it. */
+export const lampOnBreak = (e: Mon): number => (e.tide && e.state === 'wind' && bossOf(e).attacks[e.mv]?.timed ? holdUp(e) : 0);
 /** Seconds it stays bent over still (0 when it is not). */
-export const bentLeft = (e: Mon): number => (e.state === 'bent' ? Math.max(0, (bossOf(e).tide?.open ?? 0) - e.st) : 0);
+export const bentLeft = (e: Mon): number => (e.state === 'bent' ? Math.max(0, openFor(e, e.tide?.lit?.n ?? 0) - e.st) : 0);
 
 /** Seconds since the lamp on the floor came up, and it; null when none did in the last `keep` s. */
-export function lampNow(keep: number): { e: Mon; who: string; x: number; y: number; t: number } | null {
-  for (const e of W.ents) { const l = e.tide?.lit, t = l ? game.atime - l.at : Infinity; if (l && t < keep) return { e, who: l.who, x: l.x, y: l.y, t }; }
+export function lampNow(keep: number): { e: Mon; who: string; x: number; y: number; n: number; t: number } | null {
+  for (const e of W.ents) { const l = e.tide?.lit, t = l ? game.atime - l.at : Infinity; if (l && t < keep) return { e, who: l.who, x: l.x, y: l.y, n: l.n, t }; }
   return null;
 }
 /** The ring's reach covers every spot of the room from anywhere in it. */

@@ -62,11 +62,18 @@ describe('it kneels', () => {
   it('to the wider side, its own shots gone; loot, EXP and 保底 are kept at once; nothing hurts the hero; one line, once', () => {
     save.pity.normal = 3; const b = beat(700);
     expect([b.end, b.face, game.cleared, game.doorOpen]).toEqual(['choice', -1, true, false]); expect(W.items.length).toBeGreaterThan(0);
-    expect(save.pity.normal === 0 || save.pity.normal === 4).toBe(true); expect(writes).toBeGreaterThan(0); expect(game.talk.map((t) => t.key)).toEqual(['hole.still']);
+    expect(save.pity.normal === 0 || save.pity.normal === 4).toBe(true); expect(writes).toBeGreaterThan(0); expect(game.talk).toEqual([]);
+    run(3, () => { if (phase() === 'still') expect(game.talk).toEqual([]); return phase() === 'wait'; }); expect(game.talk.map((t) => t.key)).toEqual(['hole.still']); // once it kneels (BACKLOG 171)
     const hp = hero().hp; run(20); expect(hero().hp).toBeGreaterThanOrEqual(hp); expect([game.mode, game.doorOpen, save.over]).toEqual(['play', false, false]);
     expect(at('hand').x).toBe(b.x - C.hand.dx); expect(at('star').x).toBe(b.x - C.star.dx);
-    beat(300); expect(game.talk).toEqual([]); expect(game.choice!.e.face).toBe(1); // said once; to the right from the left half
-    save.over = true; save.flags.seen = []; beat(); expect(game.talk).toEqual([]);
+    beat(300); run(1.5); expect(game.talk).toEqual([]); expect(game.choice!.e.face).toBe(1); // said once; to the right from the left half
+    save.over = true; save.flags.seen = []; beat(); run(1.5); expect(game.talk).toEqual([]);
+  });
+
+  it('from there on no line comes up over it; what is picked up is still the hero\'s and the result\'s (BACKLOG 171)', () => {
+    const b = beat(), h = hero(), gear = W.items.filter((i) => i.k === 'eq').length, bag = save.bag.length; expect(gear).toBeGreaterThan(0); expect(game.msgs).toEqual([]);
+    run(6, () => { h.x = b.x; h.y = b.y; expect(game.msgs).toEqual([]); return false; });
+    expect(save.bag.length).toBe(bag + gear); expect(game.loot.length).toBeGreaterThanOrEqual(gear);
   });
 
   it('wherever it falls all three are inside the room', () => {

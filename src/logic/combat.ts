@@ -36,7 +36,7 @@ import { lordRiposte } from './commander';
 import { fieldGuard, fieldHit } from './swordField';
 import { crackCrystal } from './beetle';
 import { pickCopies } from './shadowCopy';
-import { bentLeft, newTide } from './tide';
+import { bentLeft, lampOnBreak, newTide } from './tide';
 import { hintOnBreak } from './bossHint';
 import { isExtra } from './sets';
 import { gearHit, keptHit } from './saintGear';
@@ -180,7 +180,7 @@ function interrupt(t: Mon): void {
   flawBreak(t); if (t.dead) return; // 破绽 (BACKLOG 134): the 重创 and the ring, while it is still in its wind-up
   // a move marked `frees` (大工头's 冲压, BACKLOG 33): interrupting it lets the next captive go
   if (boss && bossOf(t).attacks[t.mv]?.frees) freeNext(bossOf(t).captives ?? []);
-  t.bentLeft = bentLeft(t); // never shorter than staying bent over would have been
+  t.bentLeft = Math.max(bentLeft(t), lampOnBreak(t)); // never shorter than staying bent over would have been
   go(t, 'interrupted'); t.vx = 0; t.vy = 0; t.brkCd = boss ? bossOf(t).brkCd : t.kind === 'post' ? W.D.dojo.brkCd : W.D.monsters[t.kind as 'golem'].brkCd ?? 0; if (boss) { recordInterrupt(bossOf(t).name); hintOnBreak(t); }
   const z = t.z + t.h * 0.6;
   burst(t.x, t.y, z, 18, '#fff6d8', 160, 0.45, 3); burst(t.x, t.y, z, 10, '#e8c872', 110, 0.4, 2);

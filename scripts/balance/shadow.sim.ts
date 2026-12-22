@@ -1,5 +1,5 @@
 // BACKLOG 170 (SPEC M6 11.), `npm run balance -- shadow [--branch blood] [--seeds 1,…]`: 你的影子's room alone, the three branches ×
-// 0, 6, 12 lamps × three trios of the hero's most used skills (shadowRun.ts SETS), 10 trips each (seeds 1–10), the walking bot with
+// 0, 3, 6, 12 lamps × three trios of the hero's most used skills (shadowRun.ts SETS), 10 trips each (seeds 1–10), the walking bot with
 // a person's reactions. Prints the time, HP taken, falls, 夜潮 (interrupted while drawn in, stopped by a lamp, landed) per cell and
 // every copied move's wind-ups and hits. Checks (SPEC M6 验收“平衡” shadow, 验收“你的影子”): `shadowChecks`.
 import { expect, it } from 'vitest';
@@ -7,7 +7,7 @@ import { BRANCH_IDS, DEFAULT_DATA, type BranchId } from '../../src/logic/data';
 import { hooks } from '../../src/logic/state';
 import { SETS, SET_NAME, shadowTrip, type SetKind, type ShadowTrip } from './shadowRun';
 
-const LAMPS = [0, 6, 12], KINDS = Object.keys(SET_NAME) as SetKind[];
+const LAMPS = [0, 3, 6, 12], KINDS = Object.keys(SET_NAME) as SetKind[];
 const seeds = (process.env.SEEDS || '1,2,3,4,5,6,7,8,9,10').split(',').map(Number);
 const brs = process.env.BRANCH && process.env.BRANCH !== 'all' ? [process.env.BRANCH as BranchId] : [...BRANCH_IDS];
 const mean = (xs: number[]): number => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : NaN);
@@ -20,6 +20,15 @@ function shadowChecks(cs: Cell[], moves: Record<string, { starts: number; hits: 
   console.log(`12 盏灯比 0 盏：少挨 ${((1 - h12 / h0) * 100).toFixed(0)}% 的打，用时 ${t0.toFixed(0)} → ${t12.toFixed(0)} 秒`);
   if (!(h12 <= h0 * 0.75)) bad.push(`12 盏灯只少挨 ${((1 - h12 / h0) * 100).toFixed(0)}% 的打，要 ≥ 25%`);
   if (!(t12 <= t0)) bad.push(`12 盏灯用时 ${t12.toFixed(0)} 秒，比 0 盏的 ${t0.toFixed(0)} 秒长`);
+  // BACKLOG 171: every step up in lamps is felt, all branches and trios together (one cell is only 10 trips)
+  const won = (n: number): number => mean(at(n).flatMap((c) => c.t.map((x) => x.clear)).filter(Number.isFinite)), held = mean(at(12).flatMap((c) => c.t.map((x) => x.lamps)));
+  console.log(`灯 ${LAMPS.join(' / ')}：挨打 ${LAMPS.map((n) => hurt(at(n)).toFixed(2)).join(' / ')}，打赢那次 ${LAMPS.map((n) => won(n).toFixed(0)).join(' / ')} 秒；12 盏一趟举 ${held.toFixed(1)} 盏`);
+  for (let i = 1; i < LAMPS.length; i++) {
+    const [a, b] = [LAMPS[i - 1], LAMPS[i]];
+    if (!(hurt(at(b)) <= hurt(at(a)) * 0.9)) bad.push(`${b} 盏灯比 ${a} 盏只少挨 ${((1 - hurt(at(b)) / hurt(at(a))) * 100).toFixed(0)}% 的打，要 ≥ 10%`);
+    if (!(won(b) <= won(a))) bad.push(`${b} 盏灯打赢那次 ${won(b).toFixed(0)} 秒，比 ${a} 盏的 ${won(a).toFixed(0)} 秒长`);
+  }
+  if (!(held >= 3.5)) bad.push(`12 盏灯一趟只举 ${held.toFixed(1)} 盏，要 ≥ 3.5`);
   for (const c of at(0)) { const n = c.t.filter((x) => x.won && x.falls <= 3).length; if (n < c.t.length * 0.8) bad.push(`${c.b} ${SET_NAME[c.k]} 0 盏灯：${c.t.length} 趟里只有 ${n} 趟在 3 次陨落以内打过`); }
   const per = KINDS.map((k) => hurt(cs.filter((c) => c.k === k))), r = Math.max(...per) / Math.min(...per);
   console.log(`三套常用技能的平均挨打：${KINDS.map((k, i) => `${SET_NAME[k]} ${per[i].toFixed(2)}`).join('，')}；最多 / 最少 ${r.toFixed(2)}`);
@@ -31,7 +40,7 @@ function shadowChecks(cs: Cell[], moves: Record<string, { starts: number; hits: 
   return bad;
 }
 
-it('shadow: 你的影子 with 0, 6 and 12 lamps (SPEC M6 11.)', () => {
+it('shadow: 你的影子 with 0, 3, 6 and 12 lamps (SPEC M6 11.)', () => {
   hooks.writeSave = () => {};
   const cs: Cell[] = [], moves: Record<string, { starts: number; hits: number; echoHits: number; broke: number }> = {};
   for (const b of brs) for (const k of KINDS) for (const lamps of LAMPS) cs.push({ b, k, lamps, t: seeds.map((s) => shadowTrip(b, SETS[b][k], lamps, s)) });

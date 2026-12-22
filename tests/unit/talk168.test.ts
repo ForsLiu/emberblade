@@ -42,7 +42,7 @@ describe('a master\'s word, passed on by 皮普', () => {
     }
   });
   it('not without a branch, before 第二章结尾, or once 终幕 is over', () => {
-    for (const o of [{ branch: null }, { beat: false, cleared: 9 }, { over: true }] as Partial<Save>[]) { who(o, { seen: ['lake.shadow'] }); arriveTown(save); expect(townView(save).guide.key).toBe(guideKey(save)); expect(save.flags.seen.some((k) => MASTERS.includes(k))).toBe(false); }
+    for (const o of [{ branch: null }, { beat: false, cleared: 9 }, { over: true }] as Partial<Save>[]) { who(o, { seen: ['lake.shadow', 'town.over'] }); arriveTown(save); expect(townView(save).guide.key).toBe(guideKey(save)); expect(save.flags.seen.some((k) => MASTERS.includes(k))).toBe(false); }
   });
   it('a new character made next hears none of it: neither the message nor the line that was coming', () => {
     who({ branch: 'rune' }, { seen: ['lake.shadow', 'talk.kingLit'], breaks: 30 }); arriveTown(save); stand(4); expect(townView(save)).toMatchObject({ guide: { key: 'master.rune' }, talk: { key: 'talk.breaks' } });
@@ -55,10 +55,18 @@ describe('a master\'s word, passed on by 皮普', () => {
   });
 });
 
+it('the first time home after 终幕 皮普 says `town.over` in place of the guide line, ahead of 奥娜\'s, once; 玛格\'s town.done from the next visit (BACKLOG 171)', () => {
+  const guide = (): string => { leaveTown(); arriveTown(save); return townView(save).guide.key; };
+  who({ over: true, cleared: 11 }, { awakened: true, seen: [] }); expect(guide()).toBe('town.over'); stand(30); expect(townView(save).guide).toMatchObject({ key: 'town.over', who: 'pip' });
+  arriveTown(save); expect(townView(save).guide.key).toBe('town.over'); // back from a panel: still that stay
+  expect([guide(), guide(), guide()]).toEqual(['town.shadow', 'town.done', 'town.done']);
+  who({ over: false }, { awakened: true, seen: ['lake.shadow', 'master.' + save.branch] }); expect(guide()).not.toBe('town.over');
+});
+
 describe('落星镇的人记得的事', () => {
   it('the order is the table of docs/STORY.md, and each has its condition', () => {
     const md = fs.readFileSync('docs/STORY.md', 'utf8').split('### 落星镇的人记得的事')[1].split('\n### ')[0];
-    expect(STORY.talk.order).toEqual([...md.matchAll(/^\| (talk\.\w+) \|/gm)].map((m) => m[1])); expect(STORY.talk.order).toHaveLength(9);
+    expect(STORY.talk.order).toEqual([...md.matchAll(/^\| (talk\.\w+) \|/gm)].map((m) => m[1])); expect(STORY.talk.order).toHaveLength(8);
     expect(Object.keys(TALKS).sort()).toEqual([...STORY.talk.order].sort());
     expect([md.includes(`陨落 ${STORY.talk.falls} 次以上`), md.includes(`打断过 ${STORY.talk.breaks} 次以上`)]).toEqual([true, true]);
     const bad = clone(STORY); bad.talk.order.push('talk.nope'); expect(storyIssues(bad, PEOPLE)).toEqual(['story.talk 的 talk.nope 在 lines 里没有']);
@@ -67,8 +75,7 @@ describe('落星镇的人记得的事', () => {
   it('each on its own condition, one step short says nothing', () => {
     const shards = ['buck', 'harold', 'foreman', 'baul'], K = lit('mag', 'hock', 'king'), noKing = lit('mag', 'hock'), falls = (n: number): number[] => Array(n).fill(1) as number[];
     const rows: [string, Partial<Save>, Partial<Flags>, Partial<Save>, Partial<Flags>][] = [
-      ['talk.over', { over: true, cleared: 11 }, {}, {}, {}],
-      ['talk.moreEnd', { over: true, cleared: 11 }, { shards, seen: ['talk.over', 'talk.kingLit'] }, { over: true, cleared: 11 }, { shards: [...shards, 'cyrus'], seen: ['talk.over', 'talk.kingLit'] }],
+      ['talk.moreEnd', { over: true, cleared: 11 }, { shards, seen: ['talk.kingLit'] }, { over: true, cleared: 11 }, { shards: [...shards, 'cyrus'], seen: ['talk.kingLit'] }],
       ['talk.king', {}, { rescued: noKing }, { cleared: VICTOR, beat: false }, { rescued: noKing }],
       ['talk.kingLit', {}, { rescued: K, seen: [] }, {}, { rescued: noKing, seen: ['talk.king'] }],
       ['talk.falls', { forgotLog: falls(10) }, {}, { forgotLog: falls(9) }, {}],
@@ -84,8 +91,8 @@ describe('落星镇的人记得的事', () => {
   });
 
   it('after the guide line, one a visit, each once, from the top of the table down', () => {
-    who({ over: true, cleared: 11, forgotLog: Array(12).fill(1) as number[] }, { rescued: lit('mag', 'hock', 'king', 'harold', 'toby'), cage_broken: true, invitation: 'cut', breaks: 60, shards: [], seen: ['lake.shadow'] });
-    const all = ['talk.over', 'talk.moreEnd', 'talk.kingLit', 'talk.falls', 'talk.breaks', 'talk.cage', 'talk.invite'];
+    who({ over: true, cleared: 11, forgotLog: Array(12).fill(1) as number[] }, { rescued: lit('mag', 'hock', 'king', 'harold', 'toby'), cage_broken: true, invitation: 'cut', breaks: 60, shards: [], seen: ['lake.shadow', 'town.over'] });
+    const all = ['talk.moreEnd', 'talk.kingLit', 'talk.falls', 'talk.breaks', 'talk.cage', 'talk.invite'];
     expect(all.map(() => visit())).toEqual(all.map((k) => [k])); expect(visit()).toEqual([]);
     expect(save.flags.seen.filter((k) => k.startsWith('talk.'))).toEqual(all);
     fixFlags(); expect(save.flags.seen.filter((k) => k.startsWith('talk.'))).toEqual(all); // kept by the save

@@ -1015,6 +1015,11 @@
   - 注意：SPEC 验收写电脑那一派换打《归天》时“这一次结算有回落星镇”，和 `STORY.md`“结算（终幕）”冲突（没见过的结局只有“继续”，接名单）。167 照 STORY 做，写测试时照 STORY。
   - 168 试玩留下的：《归天》以后回镇，天洞和灯塔都还在，玛格先说“灯还亮着就去干活。”，皮普才说“我又从头记起了”，看要不要换先后或改一句。
   - 170 试玩留下的（`reports/170-终章平衡.md`）：点亮 3 个人以上，灯就没有差别（一场只用掉 1、2 盏，后面几个人的话听不到），和 `STORY.md`“点亮的人越多，这一战越好打”对不上，由 designer 定办法；影子跪下、三处亮起来的前后，掉落提示压在画面正中。
+  - designer 定了（`DECISIONS.md` 2026-12-22 · 171 五行；SPEC M6“7.”“8.”“9.”和验收、STORY“M6 用的文案”、ART 都改好了），在这一项里做：
+    - 灯：`bosses.json` 的 `shadow.tide` 改成 `"open": 1.5, "lampOpen": 0.1`；每来一次夜潮用掉一盏，吸气时被重击打断也举也灭，影子弯腰（打断时是硬直）1.5 + 0.1 × 还亮着几盏；没说过 `lamp.*` 的人先举，打完终幕以后没说过的照样说；光柱高矮跟着盏数；结算那一句换成“{人数}个人替你举了灯。”；`shadow` 模拟加 3 盏一档和两条断言。
+    - 回镇：`talk.over` 换成 `town.over`，照师父带话的办法顶替指路那一条。
+    - 倒下以后：`game.choice` 在的时候 `msg()` 什么也不弹，开始时清掉画面上的；`hole.still` 挪到跪稳以后。
+    - 验收：SPEC 验收里标了（171）的各条；`tide166.test`、`talk168.test`、`choice166b.test` 和 `ending166b.spec`、`talk168.spec`、`fullrun6.spec` 里跟旧规矩走的断言照新的改，PR 写明理由。
   - 调用 playtester 写 `reports/171-终幕试玩.md`（叙事清单逐条、手感清单首领的几条）；“必须修”的在这一项修完，其余由 designer 排进第二段或在 DECISIONS 写不做的理由。
   - 验收：`npm run check`、`npm run e2e`、`npm run balance` 的 `playthrough --branch all --rogue`、`shadow`、`late`、`well`、`farm`、`dojo` 全部通过；SPEC 第一段自动验收全部勾上。不走里程碑切换，接着做 172。
 

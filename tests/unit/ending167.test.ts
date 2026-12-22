@@ -109,8 +109,8 @@ describe('after the last blow', () => {
 describe('the result, the book', () => {
   it('结算（终幕）: the three skills it took and the lamps spent come after the first sentence; no lamp, no sentence', () => {
     resetRun(); const at = { name: '诺瓦', dungeon: '天洞', boss: '你的影子' }, copies = ['裂骨斩', '夺血', '挑天斩'];
-    expect(recapLines(runStats(), { ...at, shadow: { copies, lamps: 3 } }).slice(1, 3)).toEqual(['影子用了你的裂骨斩、夺血、挑天斩。', '三盏灯替你挡了夜潮。']);
-    expect(recapLines(runStats(), { ...at, shadow: { copies, lamps: 0 } }).join()).not.toContain('盏灯'); expect(recapLines(runStats(), at).join()).not.toContain('影子用了');
+    expect(recapLines(runStats(), { ...at, shadow: { copies, lamps: 3 } }).slice(1, 3)).toEqual(['影子用了你的裂骨斩、夺血、挑天斩。', '三个人替你举了灯。']);
+    expect(recapLines(runStats(), { ...at, shadow: { copies, lamps: 0 } }).join()).not.toContain('举了灯'); expect(recapLines(runStats(), at).join()).not.toContain('影子用了');
   });
   it('看过的结局: a row each in order, —— for one not seen; the shards once 终幕 is over', () => {
     expect(bookView(save)).toMatchObject({ ends: [], shards: null });

@@ -45,9 +45,8 @@ export function startChoice(e: Mon): void {
   Object.assign(e, { end: 'choice', st: 0, face: f, vx: 0, vy: 0, kb: 0, mv: '', phase: 1 });
   W.projs = W.projs.filter((p) => p.k === 'wave' || p.k === 'gwave'); // nothing of its own is left to hurt the hero
   game.talk = game.talk.filter((b) => b.ent !== e);
-  const line = bossOf(e).stillLine; if (line && !save.over) sayOnce(line, e);
   endPity(); writeSave(); // the loot's 史诗保底 and the EXP are counted now, whatever comes of the rest
-  game.banner = null; // (狂暴了！, felled at once)
+  game.banner = null; game.msgs = []; // (狂暴了！, felled at once; the lines of what it dropped)
   game.cleared = true; // the clock stops; the door stays shut (bossEnd.ts afterScene)
   game.choice = {
     e, phase: 'still', t: 0, age: 0, quiet: 0, cast: Infinity, open: save.flags.shards.length >= C.hand.shards, hits: 0, casts: [], end: null, fresh: false, skip: false, counted: false, look: 'wait', flash: 9, clench: 9, sway: 9, from: { x: 0, y: 0, z: 0 },
@@ -71,7 +70,7 @@ export function choiceStep(dt: number): void {
   const r = game.choice, h = W.hero; if (!r || !h) return;
   r.t += dt; r.age += dt; r.flash += dt; r.clench += dt; r.sway += dt;
   const to = (p: ChoiceRun['phase']): void => { r.phase = p; r.t = 0; };
-  if (r.phase === 'still') { if (r.t >= C.still) to('wait'); }
+  if (r.phase === 'still') { if (r.t >= C.still) { to('wait'); const line = bossOf(r.e).stillLine; if (line && !save.over) sayOnce(line, r.e); } } // once it kneels: the last blow's numbers are gone (BACKLOG 171)
   else if (r.phase === 'wait') {
     r.quiet = busy(h) || h.dead ? 0 : r.quiet + dt;
     if (r.quiet >= C.quiet - 1e-9) { to('lit'); r.cast = h.cast; inp.buf = null; sfx('star'); }

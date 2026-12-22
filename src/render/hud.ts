@@ -238,8 +238,7 @@ export function drawBanner(): void {
     cx.globalAlpha = clamp(a, 0, 1) * yieldAlpha(); T(b.text, view.w / 2, by, 16 * sc, '#ffdcae', 'center', 900); if (floorLine(b.text)) R(view.w / 2 - 36, by + 8, 72, 0.6, '#5fd0e0'); cx.globalAlpha = 1; // steps back for a 史诗 (SPEC M5.5 1b)
     hudInfo.banner = { y: view.topPx + (by - 11) * view.css, h: 22 * view.css };
   }
-  // over 你的影子 kneeling the last one stands where the banner would, the others over it, all clear of what it says (BACKLOG 166b)
-  const n = game.msgs.length, my = game.choice ? bannerMid(view.top) - (n - 1) * 11 : msgMid(view.top); hudInfo.msgLow = n ? view.topPx + (my + (n - 1) * 11 + 4) * view.css : null;
+  const n = game.msgs.length, my = msgMid(view.top); hudInfo.msgLow = n ? view.topPx + (my + (n - 1) * 11 + 4) * view.css : null;
   game.msgs.forEach((m, i) => { cx.globalAlpha = clamp(m.t > 2.6 ? 1 - (m.t - 2.6) / 0.6 : 1, 0, 1); T(m.text, view.w / 2, my + i * 11, 7, m.col, 'center', 800); });
   cx.globalAlpha = 1;
   // the hint shows only when the door takes the hero: not while a star core is still to be absorbed (logic/flow.ts)
