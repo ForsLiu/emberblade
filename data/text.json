@@ -89,7 +89,7 @@
     "有一颗星没有摔碎，变成了一个孩子。那个孩子就是你。"
   ],
   "storyHint": "点一下继续",
-  "roster": { "title": "选择角色", "clsBranch": "{职业} · {分支}", "progress": "第{章}章 · 打通 {座}/{共} 座", "progressDone": "第{章}章 · 已通关", "chapters": ["一", "二"], "played": "上次：{时间}", "del": "删除", "empty": "新建角色", "full": "位子满了，先删一个。", "delAsk": "删除{名字}？删了就找不回来。", "delYes": "删除", "delNo": "留着" },
+  "roster": { "title": "选择角色", "clsBranch": "{职业} · {分支}", "progress": "第{章}章 · 打通 {座}/{共} 座", "progressDone": "已通关", "chapters": ["一", "二"], "played": "上次：{时间}", "del": "删除", "empty": "新建角色", "full": "位子满了，先删一个。", "delAsk": "删除{名字}？删了就找不回来。", "delYes": "删除", "delNo": "留着" },
   "nameTitle": "给自己起个名字",
   "nameHint": "最多六个字",
   "nameOk": "就这个名字",
@@ -123,6 +123,9 @@
   "bookLit": "点亮的人",
   "bookForgot": "你忘了的",
   "bookEmpty": "还没有。",
+  "bookEnds": "看过的结局",
+  "bookNoEnd": "——",
+  "bookShards": "影子碎片：{数量} 块",
   "resultTitle": "结算",
   "resultLines": {
     "enter": "{名字}进入{地下城名}，{用时}后归来。",
@@ -135,6 +138,8 @@
     "gear": "带回一件{品级}：{装备名}。",
     "combo": "最长一口气连击了{最高连击}下。",
     "ale": "挨的打折成金币，够买{数字}杯麦酒。",
+    "copies": "影子用了你的{技能}、{技能}、{技能}。",
+    "lamps": "{人数}盏灯替你挡了夜潮。",
     "lv": "这一趟升到了 Lv {等级}。"
   },
   "level": { "lv": "Lv {等级}", "bar": "Lv {等级} {名字}", "card": " · Lv {等级}", "need": "需要 Lv {等级}", "up": "升级", "gear": "有能穿的装备了。" },
@@ -212,13 +217,15 @@
       "edgeHold": ["拔刀术蓄满后接着按住。", "多按一会儿，出刀多带一道剑光。"]
     } },
   "creditsTitle": "制作人员名单",
+  "creditsLamps": "举灯的人",
+  "creditsLast": "别让灯灭了。",
   "credits": [
     [
       "监制",
       "Fors"
     ],
     [
-      "设计、程序、美术、测试",
+      "设计、程序、美术、声音、测试",
       "Claude"
     ]
   ],

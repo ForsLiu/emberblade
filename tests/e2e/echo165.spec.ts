@@ -19,7 +19,7 @@ const FIGHT = { blood: ['meteor', 'arc', 'guillotine'], rune: ['iceCircle', 'req
 async function enter(page: Page, branch: string, uses: Record<string, number>): Promise<void> {
   await page.goto('./');
   await page.evaluate((s) => { localStorage.clear(); localStorage.setItem('ember-trial-roster', JSON.stringify({ slots: [s, null, null, null, null, null], at: [1, 0, 0, 0, 0, 0], last: 0, mute: true })); }, { ...FIXTURE, branch, uses });
-  await openGame(page, '?dev');
+  await openGame(page);
   await press(page, '#tCont', false); await press(page, '#ovTown button[data-act="depart"]', false);
   await page.locator(`#dgList button[data-dg="${HOLE}"]`).scrollIntoViewIfNeeded(); await press(page, `#dgList button[data-dg="${HOLE}"]`, false);
   await expect.poll(() => page.evaluate(() => window.__game.game.mode)).toBe('play');

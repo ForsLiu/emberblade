@@ -28,7 +28,9 @@ import { $ } from './dom';
 import { ui } from './uiState';
 import { DATA_KEY } from './persist';
 import { dataReplaced, toggleTune } from './tune';
-import { sceneAct } from './scenes';
+import { menu, playStory, sceneAct, skipStory } from './scenes';
+import { skipShow } from '../logic/choice';
+import { ENDINGS, endingPages } from '../logic/endings';
 import { forge, forgeMat, matNext } from './town';
 import { enterDojo } from './dojo';
 import { endDojo, resetDojo } from '../logic/dojo';
@@ -43,7 +45,7 @@ export const skillBtns = [...document.querySelectorAll<HTMLElement>('.b[data-p]'
 export function syncPlaying(): void { document.body.classList.toggle('playing', game.mode === 'play' && !ui.curOv); document.body.classList.toggle('paused', game.mode === 'pause' && ui.curOv === 'ovPause'); }
 export function showOv(id: string): void { if (id !== 'ovEquip' && id !== 'ovSkills') ui.panel = null; ui.curOv = id; document.querySelectorAll('.ov').forEach((o) => o.classList.toggle('show', o.id === id)); syncPlaying(); }
 export function hideOv(): void { ui.panel = null; ui.curOv = null; document.querySelectorAll('.ov').forEach((o) => o.classList.remove('show')); syncPlaying(); }
-export function togglePause(): void { if (game.mode === 'play') { game.mode = 'pause'; syncPauseBoons(); syncPauseOut(); showOv('ovPause'); } else if (game.mode === 'pause' && ui.curOv === 'ovPause') resume(); }
+export function togglePause(): void { if (skipStory() || (game.mode === 'play' && skipShow())) return; if (game.mode === 'play') { game.mode = 'pause'; syncPauseBoons(); syncPauseOut(); showOv('ovPause'); } else if (game.mode === 'pause' && ui.curOv === 'ovPause') resume(); }
 /** In 百星井 the pause menu's 重新开始 goes back to 落星镇, and says so (回落星镇; BACKLOG 155, docs/STORY.md 陨落和被夜雾吞没). */
 function syncPauseOut(): void { const b = $('ovPause').querySelector<HTMLElement>('[data-act="restart"]'); if (b) b.textContent = game.well ? TXT.ui.town : TXT.ui.restart; }
 /** The pause menu's column 这一趟的残光 (BACKLOG 152, docs/ART.md 界面·残光一排): one row per boon taken this run (mark, name, effect); hidden with none. */
@@ -93,12 +95,21 @@ export function startWellRun(mode: WellMode, seed?: number, start = 1, short = f
   syncSkillNames(); hideOv(); nextWave();
 }
 
-export function showResultPanel(rank: string): void {
+/** 天洞 (BACKLOG 167): the result is written while the run is still there, the ending's words play over the sky (none after a skipped show), then it shows. */
+export function showEnding(rank: string): void {
+  const r = game.choice; if (!r?.end) return;
+  const { end, fresh, skip } = r, shown = (): void => { menu('ovResult', 'sky'); };
+  fillResult(rank, fresh);
+  if (skip) shown(); else playStory(endingPages(end).map((p) => p.join('\n')), shown, 'sky', ENDINGS[end].title, !fresh);
+}
+export function showResultPanel(rank: string): void { fillResult(rank); showOv('ovResult'); }
+/** Writes the result panel; `fresh`: an ending this character had not seen, its one button 继续 leads to the credits. */
+function fillResult(rank: string, fresh = false): void {
   const st = game.stats;
   $('rRank').textContent = rank; $('rRank').hidden = !rank; // none for a 百星井 run that did not come home (BACKLOG 159)
   $('rTitle').textContent = TXT.resultTitle;
   // 皮普's recap (BACKLOG 36): the first sentence keeps its place under the rank, the rest follow it
-  const place = { name: heroName(), dungeon: W.D.dungeons[game.dungeon]?.name ?? '', boss: monName('boss'), diff: diffLabel() }, wr = game.well;
+  const place = { name: heroName(), dungeon: W.D.dungeons[game.dungeon]?.name ?? '', boss: monName('boss'), diff: diffLabel(), shadow: shadowPlace() }, wr = game.well;
   const [first, ...more] = wr ? wellRecap(runStats(), place, wr) : recapLines(runStats(), place); // 百星井: its own lines (BACKLOG 149)
   $('rLine').textContent = first ?? '';
   const rc = $('rRecap'); rc.textContent = '';
@@ -112,13 +123,16 @@ export function showResultPanel(rank: string): void {
   }
   $('rSign').textContent = TXT.resultSign;
   // 回落星镇 either way; after the first clear of the last dungeon it leads to the gate scene 「请帖」 first (BACKLOG 37)
-  const next = $('rNext'); next.dataset.act = wr ? 'town' : resultNext(); next.textContent = TXT.btnTown; // 灰烬林 → 训练场 (BACKLOG 49); 黄铜大厅 at Lv 20 → 训练场 → 镇门 (SPEC M3.6 5.)
+  const next = $('rNext'); next.dataset.act = fresh ? 'credits' : wr ? 'town' : resultNext(); next.textContent = fresh ? TXT.ui.cont : TXT.btnTown; // 灰烬林 → 训练场 (BACKLOG 49); 黄铜大厅 at Lv 20 → 训练场 → 镇门 (SPEC M3.6 5.)
   const rows = [[TXT.resultTime, fmtTime(st.t)], [TXT.resultCombo, fmt(TXT.resultComboValue, { n: st.maxCombo })], [TXT.resultHurt, String(st.dmgTaken)], [TXT.resultGold, String(st.gold)]];
   const box = $('rStats'); box.textContent = '';
   for (const [a, b] of rows) { const d = document.createElement('div'), s1 = document.createElement('span'), s2 = document.createElement('b'); s1.textContent = a; s2.textContent = b; d.append(s1, s2); box.append(d); }
   renderLoot(runStats().tripLoot); digResult(wr); // 捞星: the bag's picture, or the lost bag (BACKLOG 155)
   const pl = $('rPity'), line = wr ? wellResultPity(wr, () => wellPityLine()) : resultPityLine(); pl.textContent = line; pl.hidden = !line; // SPEC M5.5 1b: 史诗保底 under the loot
-  showOv('ovResult');
+}
+/** What 结算（终幕） says of 你的影子 just beaten: the skills it took, the lamps it met. */
+function shadowPlace(): { copies: string[]; lamps: number } | undefined {
+  const e = game.choice?.e; return e && { copies: (e.copies ?? []).map((k) => skillSpec(k as SkillKey)?.name ?? ''), lamps: e.tide?.used ?? 0 };
 }
 /**
  * 陨落: 你陨落了。 and the thing forgotten this time (picked when the run ended, the last entry of save.forgot). In 百星井

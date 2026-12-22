@@ -92,7 +92,7 @@ export const TextSchema = z.object({
   /** SPEC M4 2. (docs/STORY.md 选地下城（第二章）): the group headings, chapter 1 first; the notes on 王道关 and 星阶. */
   select: z.object({ groups: z.array(s).min(2), needBranch: s, needAwake: s, diff: s, needDiff: z.object({ adventure: s, king: s }), pity: s, pityNext: s }),
   /** 皮普的本子 (docs/STORY.md M2 用的文案·界面): title, first line, the two column headings, what an empty column says. */
-  bookTitle: s, bookLine: s, bookLit: s, bookForgot: s, bookEmpty: s,
+  bookTitle: s, bookLine: s, bookLit: s, bookForgot: s, bookEmpty: s, /** BACKLOG 167: the endings seen, one not seen yet, the 影子碎片 once 终幕 is over. */ bookEnds: s, bookNoEnd: s, bookShards: s,
   /** 装备 and 强化 panels in 落星镇 (BACKLOG 09). */
   equipTitle: s, forgeTitle: s, slots: z.record(z.enum(SLOTS), s), slotEmpty: s, itemLv: s, bagTitle: s, wornTag: s,
   /** 蒂莉的糖摊 and the forge's 分解 tab (BACKLOG 70, docs/STORY.md M3.5 用的文案·蒂莉的糖摊, 铁匠铺（分解）); material names by grade. */
@@ -122,7 +122,7 @@ export const TextSchema = z.object({
    * Recap sentences (docs/STORY.md 结算模板, word for word, with its Chinese {placeholders}); `resultJoin` joins several
    * names or forgotten things in one sentence.
    */
-  resultLines: z.object({ enter: s, enterDiff: s, lit: s, broke: s, noBreak: s, fell: s, noFall: s, gear: s, combo: s, ale: s, lv: s }), resultJoin: s,
+  resultLines: z.object({ enter: s, enterDiff: s, lit: s, broke: s, noBreak: s, fell: s, noFall: s, gear: s, combo: s, ale: s, lv: s, copies: s, lamps: s }), resultJoin: s,
   /**
    * Levels (BACKLOG 61, docs/STORY.md M3.5 用的文案·等级和经验; Chinese {placeholders}, filled with `fill`): next to the name,
    * on monster and boss bars, after the class on a 选择角色 card, a locked dungeon or skill key, over the hero on a level up.
@@ -157,7 +157,7 @@ export const TextSchema = z.object({
     /** BACKLOG 161b (docs/STORY.md M6 用的文案·百星井补的几句): 捞星's pickup lines (a piece, a material), 探底's line for a run that ended in a fall. */
     bagGet: s, bagMat: s, abyssFell: s }),
   /** Credits as [role, name] rows. */
-  creditsTitle: s, credits: z.array(z.tuple([s, s])).min(1),
+  creditsTitle: s, credits: z.array(z.tuple([s, s])).min(1), creditsLamps: s, creditsLast: s,
 });
 export type Text = z.infer<typeof TextSchema>;
 

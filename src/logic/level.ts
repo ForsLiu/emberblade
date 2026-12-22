@@ -66,10 +66,12 @@ const STAR = '#fff6d8', GOLD = '#ffd36b';
  */
 function levelUp(): void {
   recordLvUp();
-  const h = W.hero; sfx('lvup');
+  const h = W.hero, quiet = !!game.choice?.end; // 天洞's first clear is counted as the ending's show begins (BACKLOG 167): nothing over it
+  if (!quiet) sfx('lvup');
   if (!h) return;
   syncHero(); // the new level's HP and MP (BACKLOG 63)
   if (!h.dead) { h.hp = h.maxHp; h.mp = h.maxMp; }
+  if (quiet) return;
   W.parts.push({ t: 'ringfx', x: h.x, y: h.y, z: 0, r: 4, vr: 27, life: 0.6, max: 0.6, col: STAR });
   burst(h.x, h.y, h.z + h.h * 0.6, 8, GOLD, 70, 0.4, 2);
   // several levels in one frame (a boss kill, a first clear) show one 升级, not a pile of them (playtest 61)

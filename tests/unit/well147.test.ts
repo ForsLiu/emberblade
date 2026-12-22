@@ -59,12 +59,12 @@ describe('the pool (SPEC M5.5 3. 随机池)', () => {
     (d.monsters as Record<string, unknown>).newbie = clone(D.monsters.slime);
     d.bosses.newboss = { ...clone(D.bosses.hawk), lv: 42 };
     d.dungeons.push({ ...clone(DG[0]), name: '新地下城', boss: 'newboss', rooms: [[[['newbie' as 'slime', 4]], [['newbie' as 'slime', 2], ['slime', 1]]], [[['boss', 1]]]] });
-    expect(wellPool({ cleared: 10 }, d).mobs).not.toContain('newbie');
-    const p = wellPool({ cleared: 11 }, d);
+    expect(wellPool({ cleared: DG.length }, d).mobs).not.toContain('newbie');
+    const p = wellPool({ cleared: DG.length + 1 }, d);
     expect(p.mobs).toContain('newbie'); expect(p.bosses.map((b) => b.id)).toContain('newboss');
-    expect(p.rooms).toContainEqual({ dg: 10, room: 0 });
+    expect(p.rooms).toContainEqual({ dg: DG.length, room: 0 });
     let seen = false;
-    for (let s = 1; s < 80 && !seen; s++) seen = wellFloor('abyss', s, 3, { pool: p, lv: 40 }, d).rooms.some((r) => r.dg === 10 || r.boss?.id === 'newboss');
+    for (let s = 1; s < 80 && !seen; s++) seen = wellFloor('abyss', s, 3, { pool: p, lv: 40 }, d).rooms.some((r) => r.dg === DG.length || r.boss?.id === 'newboss');
     expect(seen).toBe(true);
   });
 });

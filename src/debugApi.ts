@@ -289,6 +289,9 @@ export function installDebugApi(win: { __game?: unknown }): void {
     },
     /** Tests (BACKLOG 166): the 你的影子 standing there (in the 修炼场 those put down later too) has the first `n` lamps, none spent; no argument: only reads. Returns how many are left. */
     lamps(n?: number): number { if (n !== undefined) setLamps(n); const e = W.ents.find((m) => m.tide && !m.remove); return e ? lampsLeft(e) : game.dojo?.lamps ?? 0; },
+    /** Tests (BACKLOG 167): 终幕 over or not (捞星 and 探底 with it), or the first `n` dungeons' 影子碎片 found; saved; no argument: only reads. */
+    over(v?: boolean): boolean { if (v !== undefined) { save.over = v; save.well.open = v; writeSave(); } return save.over; },
+    shards(n?: number): number { if (n !== undefined) { save.flags.shards = W.D.dungeons.filter((d) => d.shade).slice(0, Math.max(0, n)).map((d) => d.boss); writeSave(); } return save.flags.shards.length; },
     /** Fixes the seed for following runs (null: a new seed each run). Returns the current run's seed. */
     seed(n?: number | null): number { if (n !== undefined) fixSeed(n); return getSeed(); },
     /**

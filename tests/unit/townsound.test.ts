@@ -119,7 +119,7 @@ function fall(): void {
 
 describe('皮普的本子', () => {
   it('empty at the start of a new game', () => {
-    expect(bookView(save)).toEqual({ lit: [], forgot: [] });
+    expect(bookView(save)).toEqual({ lit: [], forgot: [], ends: [], shards: null });
     expect(save.forgotLog).toEqual([]);
   });
   it('点亮的人: names in the order they were lit, the same as the save', () => {
@@ -149,6 +149,6 @@ describe('皮普的本子', () => {
     delete (save as { forgotLog?: unknown }).forgotLog; fixSave();
     expect(save.forgotLog).toEqual([]);
     fall(); Object.assign(save, newSave());
-    expect(bookView(save)).toEqual({ lit: [], forgot: [] });
+    expect(bookView(save)).toEqual({ lit: [], forgot: [], ends: [], shards: null });
   });
 });

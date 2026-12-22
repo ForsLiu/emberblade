@@ -16,8 +16,8 @@ export const chapterDungeons = (c: number): number[] => W.D.dungeons.flatMap((d,
 export const lastCh1 = (): number => { const c = chapterDungeons(1); return c.length ? c[c.length - 1] : W.D.dungeons.length - 1; };
 /** The chapter 2 group is shown: 第一章结尾 seen and the data has chapter 2 dungeons. */
 export const ch2Shown = (s: Save = liveSave): boolean => s.finished && chapterDungeons(2).length > 0;
-/** The chapter the save is in (`state().chapter`): 2 once the chapter 2 group is shown, else 1. */
-export const chapterNow = (s: Save = liveSave): number => (ch2Shown(s) ? 2 : 1);
+/** The chapter the save is in (`state().chapter`): 3 (终幕) once 观星台 is beaten, 2 once the chapter 2 group is shown, else 1. */
+export const chapterNow = (s: Save = liveSave): number => (s.beat ? 3 : ch2Shown(s) ? 2 : 1);
 
 /** The dungeon whose boss is `boss` has been cleared (the save keeps first clears in order); false when there is none. */
 export const bossCleared = (boss: string, s: Save = liveSave): boolean => {
@@ -53,9 +53,9 @@ export function lockNote(i: number, s: Save = liveSave): string {
 /** Cleared dungeons of chapter `c` (the card's 打通 {座}). */
 export const clearedIn = (c: number, s: Save = liveSave): number => chapterDungeons(c).filter((i) => i < s.cleared).length;
 
-/** The 落星镇 guide after 第一章结尾 with a master picked (null before that, or once 已通关: town.done). */
+/** The 落星镇 guide after 第一章结尾 with a master picked (null before that, or once 终幕 is over: town.done). */
 export function guide2Key(s: Save): string | null {
-  if (!ch2Shown(s) || !s.branch || s.beat) return null;
+  if (!ch2Shown(s) || !s.branch || s.over) return null;
   for (const st of STORY.guide2.steps) {
     if (st.after && !bossCleared(st.after, s)) continue;
     if (st.awakened && !s.flags.awakened) continue;

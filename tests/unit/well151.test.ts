@@ -53,13 +53,13 @@ describe('the 54 pieces (docs/CLASS.md 百星井的装备)', () => {
 });
 
 describe('their drops', () => {
-  it('never from a dungeon before 终幕: 观星台 on 王者 (高一档 25 %) stays at Lv40, the cap is the highest dungeon level', () => {
-    expect(dungeonTop(DEFAULT_DATA)).toBe(40);
+  it('from a dungeon up to the Lv45 of 终幕 (BACKLOG 167): 观星台 on 王者 (高一档 25 %) gives some, the cap is the highest dungeon level', () => {
+    expect(dungeonTop(DEFAULT_DATA)).toBe(45);
     const top = DEFAULT_DATA.dungeons.findIndex((d) => d.name === '观星台'); expect(top).toBeGreaterThanOrEqual(0);
     resetRun(); game.dungeon = top; game.diff = 'king';
     W.items = []; for (let i = 0; i < 400; i++) dropLoot(makeMon('boss', 100, 100));
     const lvs = W.items.filter((it) => it.k === 'eq').map((it) => W.D.equipment[it.v].lv);
-    expect(lvs.length).toBeGreaterThan(1000); expect(Math.max(...lvs)).toBe(40);
+    expect(lvs.length).toBeGreaterThan(1000); expect([...new Set(lvs)].sort()).toEqual([40, 45]); expect(lvs.filter((l) => l === 45).length / lvs.length).toBeLessThan(0.3);
   });
 
   it('from the well by the floor\'s item levels: 捞星 Lv45 from floor 4, Lv50 from floor 8; 巡井 at Lv43 to 45', () => {

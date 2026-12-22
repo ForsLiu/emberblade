@@ -49,16 +49,17 @@ export function forgeMat(): void { const m = forgeOnce(shownMat(weaponLv())); if
 /** The small arrow: the 材料 button moves to the next grade (all five, round). */
 export function matNext(): void { matPick = (shownMat(weaponLv()) + 1) % TXT.mats.length; renderForge(); }
 
-/** 皮普的本子: the people lit and the things forgotten, in order; an empty column says 还没有。 */
+/** 皮普的本子: the people lit, the things forgotten and the endings seen (BACKLOG 167), in order; an empty column says 还没有。 */
 export function showBook(): void {
   const v = bookView(save);
   $('bkTitle').textContent = TXT.bookTitle; $('bkLine').textContent = TXT.bookLine;
-  $('bkLitT').textContent = TXT.bookLit; $('bkForgotT').textContent = TXT.bookForgot;
-  for (const [id, items] of [['bkLit', v.lit], ['bkForgot', v.forgot]] as const) {
+  $('bkLitT').textContent = TXT.bookLit; $('bkForgotT').textContent = TXT.bookForgot; $('bkEndsT').textContent = TXT.bookEnds;
+  for (const [id, items] of [['bkLit', v.lit], ['bkForgot', v.forgot], ['bkEnds', v.ends]] as const) {
     const ol = $(id); ol.textContent = '';
     for (const t of items) ol.append(el('li', t));
     if (!items.length) ol.append(el('li', TXT.bookEmpty, 'none'));
   }
+  if (v.shards) $('bkEnds').append(el('li', v.shards, 'shards'));
   showOv('ovBook');
 }
 

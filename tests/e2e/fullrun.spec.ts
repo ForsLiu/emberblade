@@ -3,7 +3,7 @@ import { collectErrors, cutInvitation, departTo, fastFights, keepInvitation, lea
 
 // BACKLOG 100 — the M3.6 gate (SPEC “M3.6 验收·自动”, first item): in 黄铜大厅, once 剑气斩's star core is absorbed, the
 // real key (touch button) of its slot casts it at the training post; before 拜师 all six basic skills (裂骨斩, 冰魂阵,
-// 拔刀术, 夺血, 炎魂阵, 剑气斩) were used; after 拜师 (and after the credits) the real buttons play 黄铜大厅 once more: the
+// 拔刀术, 夺血, 炎魂阵, 剑气斩) were used; after 拜师 (and after the chapter end) the real buttons play 黄铜大厅 once more: the
 // master's skill (暴走 / 降灵 / 换剑) used at least twice, the other branches' four basic skills neither on the bar nor used.
 // BACKLOG 89 — 拜师 moved to the end of chapter 1 (SPEC M3.6 5.): after 灰烬林 the 训练场 is for trying only (real keys walk
 // up to the three masters and cast the skill each lends; the board by the door is up; the door leads back to 落星镇, no
@@ -24,7 +24,7 @@ import { collectErrors, cutInvitation, departTo, fastFights, keepInvitation, lea
 // starts from room 1 → clear it → 训练场 (real keys walk up to all three masters and hit the post with the skill each lends, the door opens
 // 拜师; desktop picks 血刃, landscape 灵阵师, portrait 剑圣) → 发条矿场 (again if 芬恩 or 莉拉 is still in a cart) → 黄铜大厅
 // (desktop: walk into the seat first, read 《招牌》, go back, then fight) → 镇门「请帖」 (desktop cut, landscape keep, portrait
-// cut) → 第一章结尾 → credits → title; 0 console errors. At the end: the save's branch is this run's, all eight people lit
+// cut) → 第一章结尾 → 落星镇; 0 console errors. At the end: the save's branch is this run's, all eight people lit
 // in the save, the per-dungeon `stats().lit` add up to 8, every `stats().maxLock` ≤ 3 s (训练场 and both star cores
 // included), each of the four common skills was used at least once over the five dungeons, and the three basic skills
 // the levels teach were each used at least once before 拜师 (BACKLOG 100 rewrites this run for the M3.6 flow).
@@ -224,7 +224,7 @@ const RUNS = [
 ] as const;
 
 for (const { tag, vp, tap, seed, name, sit, letter, branch } of RUNS) {
-  test(`${tag}: M3.6 gate (${branch}) — name → five dungeons${sit ? ' (seat first)' : ''} → gate (${letter}) → chapter end → credits → title`, async ({ browser }) => {
+  test(`${tag}: M3.6 gate (${branch}) — name → five dungeons${sit ? ' (seat first)' : ''} → gate (${letter}) → chapter end → 落星镇`, async ({ browser }) => {
     test.setTimeout(1_800_000);
     const { ctx, page } = tap ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
     const errors = collectErrors(page, `${tag} `);
@@ -467,15 +467,10 @@ for (const { tag, vp, tap, seed, name, sit, letter, branch } of RUNS) {
       await press('#ovStory');
     }
     legs.push(await leg(page, '镇门'));
-    await expect(page.locator('#crTitle')).toHaveText('制作人员名单');
-    await page.screenshot({ path: `${SHOTS}/${tag}_full_credits.png` });
-    await press('#ovCredits button[data-act="title"]');
-    await expect(page.locator('#ovTitle')).toHaveClass(/show/);
-    await expect(page.locator('#tLogo')).toHaveText('坠星');
-    // below Lv 20 at 黄铜大厅: the gate came first; 继续 → one more 黄铜大厅 with the real buttons → 落星镇's 训练场 → 拜师 → 落星镇
+    // BACKLOG 167: straight back to 落星镇; the credits come after 终幕 only
+    await expect(page.locator('#ovTown')).toHaveClass(/show/);
+    // below Lv 20 at 黄铜大厅: the gate came first; one more 黄铜大厅 with the real buttons → 落星镇's 训练场 → 拜师 → 落星镇
     if (lvAt5 < 20) {
-      await press('#tCont');
-      await expect(page.locator('#ovTown')).toHaveClass(/show/);
       await expect(page.locator('#bTrain')).toBeVisible();
       await departTo(page, 4, tap);
       await autoClear(page, 480_000);
@@ -491,12 +486,8 @@ for (const { tag, vp, tap, seed, name, sit, letter, branch } of RUNS) {
     expect(lvPick, 'Lv at 拜师').toBeGreaterThanOrEqual(LV_PICK[0]);
     expect(lvPick, 'Lv at 拜师').toBeLessThanOrEqual(LV_PICK[1]);
 
-    // after 拜师: one more 黄铜大厅 with the real buttons (继续 first when the credits ended the run at the title); the
+    // after 拜师: one more 黄铜大厅 with the real buttons; the
     // master's skill used at least twice, the other branches' four basic skills not at all (not on the bar after 拜师)
-    if (lvAt5 >= 20) {
-      await press('#tCont');
-      await expect(page.locator('#ovTown')).toHaveClass(/show/);
-    }
     const others = BASIC_SKILLS.filter((k) => !(OWN[branch].basic as readonly string[]).includes(k));
     const bar: (string | null)[] = await page.evaluate(() => window.__game.bar());
     for (const k of others) expect(bar, `${k} not on the bar after 拜师`).not.toContain(k);

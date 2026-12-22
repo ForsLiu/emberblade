@@ -99,7 +99,7 @@ describe('entering', () => {
 });
 
 describe('the card on the character pick', () => {
-  it('第一章 · 打通 n/5 座 → 第二章 · 打通 n/2 座 (the data has two here) → 第二章 · 已通关', () => {
+  it('第一章 · 打通 n/5 座 → 第二章 · 打通 n/2 座 (the data has two here) → 终幕《天洞》 → 已通关 (BACKLOG 167)', () => {
     fresh({ cleared: 3, started: true });
     expect(cardLines(save, 0).progress).toBe('第一章 · 打通 3/5 座');
     fresh(ch1End());
@@ -107,7 +107,9 @@ describe('the card on the character pick', () => {
     fresh(ch1End({ cleared: STAIR }));
     expect(cardLines(save, 0).progress).toBe('第二章 · 打通 1/2 座');
     fresh(ch1End({ cleared: STAIR + 1, beat: true }));
-    expect(cardLines(save, 0).progress).toBe('第二章 · 已通关');
+    expect(cardLines(save, 0).progress).toBe('终幕《天洞》');
+    fresh(ch1End({ cleared: STAIR + 1, beat: true, over: true }));
+    expect(cardLines(save, 0).progress).toBe('已通关');
   });
   it('`beat` without 第一章结尾 is dropped (a broken save)', () => {
     fresh({ cleared: 3, beat: true }); expect(save.beat).toBe(false);
@@ -167,7 +169,9 @@ describe('落星镇指路（第二章）', () => {
     expect(at(8, { lv: 35, flags: flags({ rescued: { mag: true } }) })).toBe('town.d8');
     expect(at(8, { lv: 35, flags: flags({ rescued: { mag: true }, awakened: true }) })).toBe('town.awake');
     expect(at(9, { lv: 38, flags: flags({ rescued: { mag: true }, awakened: true }) })).toBe('town.d9');
-    expect(at(10, { lv: 40, beat: true, flags: flags({ rescued: { mag: true }, awakened: true }) })).toBe('town.done');
+    expect(at(10, { lv: 40, beat: true, flags: flags({ rescued: { mag: true }, awakened: true }) })).toBe('town.hole'); // BACKLOG 167
+    expect(at(10, { lv: 39, beat: true, flags: flags({ rescued: { mag: true }, awakened: true }) })).toBe('town.holeLv');
+    expect(at(10, { lv: 42, beat: true, over: true, flags: flags({ rescued: { mag: true }, awakened: true }) })).toBe('town.done');
     expect(guide2Key(save)).toBeNull();
   });
 

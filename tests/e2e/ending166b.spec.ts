@@ -36,7 +36,7 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'saint'
       localStorage.clear();
       localStorage.setItem('ember-trial-roster', JSON.stringify({ slots: [s, null, null, null, null, null], at: [1, 0, 0, 0, 0, 0], last: 0, mute: true }));
     }, { ...FIXTURE, branch });
-    await openGame(page, '?dev');
+    await openGame(page);
     await press(page, '#tCont', mobile);
     await press(page, '#ovTown button[data-act="depart"]', mobile);
     await page.locator('#dgList button[data-dg="10"]').scrollIntoViewIfNeeded(); await press(page, '#dgList button[data-dg="10"]', mobile);
@@ -73,9 +73,8 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'saint'
     } else await expect.poll(async () => { await atk(); return (await choice(page)).end; }, { timeout: 15_000, intervals: [120] }).toBe(end);
     expect(await page.evaluate(() => { const s = window.__game.state(); return [s.over, s.endings.length, s.endings.at(-1), window.__game.stored().endings.at(-1), s.bubble?.key]; })).toEqual([true, n0 + 1, end, end, `end.${end}`]);
     for (const at of [0.7, 1.4, 2.1, 3.3, 4.6, 5.7, 6.8]) { await freezeWhen(page, `c.phase === 'show' && c.t > ${at}`); await shot(page, `${tag}_166b_${end}_${at}`); await thaw(page); }
-    await expect(page.locator('#ovResult')).toHaveClass(/show/, { timeout: 15_000 });
+    await expect(page.locator('#ovStory')).toHaveClass(/show/, { timeout: 15_000 }); // the words, the result and the credits: ending167.spec.ts
     expect(await page.evaluate(() => window.__game.stats().maxLock)).toBeLessThanOrEqual(8.05);
-    await press(page, '#ovResult button[data-act="town"]', mobile);
     // the title after it: its own picture again, no moon, no star (review 166b)
     await page.evaluate(() => window.__game.goto('title')); expect(await choice(page)).toBeNull(); await shot(page, `${tag}_166b_${end}_title`);
     expect(errors).toEqual([]);

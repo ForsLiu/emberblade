@@ -9,7 +9,7 @@ import { prerender } from './render/background';
 import { prerenderTown } from './render/townScene';
 import { render } from './render/scene';
 import { loadSave, loadStoredData, writeSaveToStorage } from './ui/persist';
-import { setMute, showGameOverPanel, showSignPanel, showResultPanel, toTitle } from './ui/overlays';
+import { setMute, showEnding, showGameOverPanel, showSignPanel, showResultPanel, toTitle } from './ui/overlays';
 import { followMove, installTune } from './ui/tune';
 import { installControls, updatePad } from './ui/controls';
 import { installSkillTip, updateSkillTip } from './ui/skillTip';
@@ -36,6 +36,7 @@ function boot(): void {
   hooks.writeSave = writeSaveToStorage;
   hooks.moveStarted = followMove;
   hooks.showResult = showResultPanel;
+  hooks.showEnding = showEnding;
   hooks.showGameOver = showGameOverPanel;
   hooks.showSign = showSignPanel;
   hooks.gateDone = toChapterEnd;

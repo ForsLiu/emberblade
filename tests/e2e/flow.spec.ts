@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { collectErrors, cutInvitation, departTo, leaveTrain, newMobilePage, openGame, pickMaster, SHOTS, VIEWPORTS } from './helpers';
 
-// BACKLOG 06: every scene is reached by clicking real buttons, title → … → credits → title.
+// BACKLOG 06: every scene is reached by clicking real buttons, title → … → 第一章结尾 → 落星镇 → title.
 // The fights themselves are skipped with the debug hook (jump to the boss room, clear it, auto-walk through the door).
 
 /** What is drawn behind the menus (BACKLOG 27): 'demo' (title fight), 'town' (落星镇 picture) or 'sky'. */
@@ -31,7 +31,7 @@ async function expectOpen(page: Page, open: boolean[]): Promise<void> {
 }
 
 for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPORTS.landscape, true], ['m_port', VIEWPORTS.portrait, true]] as const) {
-  test(`${tag}: title → intro → 落星镇 → dungeon → result → gate → chapter end → credits → title`, async ({ browser }) => {
+  test(`${tag}: title → intro → 落星镇 → dungeon → result → gate → chapter end → 落星镇 → title`, async ({ browser }) => {
     const { ctx, page } = tap ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
     const errors = collectErrors(page, `${tag} `);
     const press = (sel: string) => (tap ? page.tap(sel) : page.click(sel));
@@ -107,7 +107,7 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPO
     await press('#rNext');
 
     // the last dungeon's (黄铜大厅 since BACKLOG 34) result: 回落星镇 leads out of the town gate (「请帖」, BACKLOG 37),
-    // then 第一章结尾 and the credits
+    // then 第一章结尾 and 落星镇
     await press('#ovTown button[data-act="depart"]');
     await expectOpen(page, [true, true, true, true, true]);
     await press('#ovSelect button[data-act="town"]');
@@ -131,13 +131,10 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPO
       if (i === 1) await expect(page.locator('#sLine')).toHaveText('第一章《落星边境》· 完');
       await press('#ovStory');
     }
-    await expect(page.locator('#crTitle')).toHaveText('制作人员名单');
-    await expect(page.locator('#crList')).toContainText('监制 Fors');
-    await expect(page.locator('#crList')).toContainText('设计、程序、美术、测试 Claude');
-    await page.screenshot({ path: `${SHOTS}/${tag}_credits.png` });
-    expect(await backdrop(page)).toBe('sky'); expect(await stillCanvas(page), 'nothing moves behind the credits').toBe(true);
+    // BACKLOG 167: straight back to 落星镇; the credits come after 终幕 only (tests/e2e/ending167.spec.ts)
+    await expect(page.locator('#ovTown')).toHaveClass(/show/);
     expect(await page.evaluate(() => window.__game.save.finished), 'the save is marked as finished').toBe(true);
-    await press('#ovCredits button[data-act="title"]');
+    await press('#ovTown button[data-act="title"]');
     await expect(page.locator('#ovTitle')).toHaveClass(/show/);
     await expect(page.locator('#tLogo')).toHaveText('坠星');
     expect(await backdrop(page)).toBe('demo');

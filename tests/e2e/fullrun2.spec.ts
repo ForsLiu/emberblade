@@ -23,7 +23,7 @@ import { collectErrors, departTo, fastFights, newMobilePage, openGame, press, SH
 // 6. 观星台 (BACKLOG 119): the real buttons; the auto-fighter clears it; at 奥古斯丁's questions the desktop run waits
 //    through all three, the landscape run strikes at the second, the portrait run at every one (augustine_heard 3, 2, 0);
 //    once he falls the auto-fighter stops and real arrow keys walk the hero onto the 摘星杖 (d10.take); 第二章结尾 one line
-//    per real click, the credits, the real button back to the title, 继续 → 落星镇 says town.done (beat, cleared 10).
+//    per real click, straight back to 落星镇, which says town.hole (beat, cleared 10; BACKLOG 167).
 const FIXTURE = JSON.parse(fs.readFileSync('tests/fixtures/ch1end.json', 'utf8'));
 // SPEC M4 验收: desktop 灵阵师, landscape 剑圣, portrait 血刃 (the other way round from M3.6)
 const SKILL = { blood: 'bloodRush', rune: 'requiem', saint: 'rift' } as const;
@@ -313,14 +313,11 @@ for (const [tag, vp, mobile, branch, strike] of [['d', VIEWPORTS.desktop, false,
     const l6 = await leg(page, legs, '观星台');
     expect([l6.opens, l6.releases].map((n) => n >= 1), `观星台 觉醒 ${l6.opens} / 解放 ${l6.releases}`).toEqual([true, true]);
     for (const t of ['摘星杖在你手里。头顶就是天洞。', '第二章《冬至》· 完']) { await expect(page.locator('#sLine')).toHaveText(t); await press(page, '#ovStory', mobile); }
-    await expect(page.locator('#ovCredits')).toHaveClass(/show/);
-    await page.screenshot({ path: `${SHOTS}/${tag}_full2_credits.png` });
-    await press(page, '#ovCredits button[data-act="title"]', mobile);
-    await expect(page.locator('#ovTitle')).toHaveClass(/show/);
-    await press(page, '#tCont', mobile);
+    // BACKLOG 167: straight back to 落星镇 (the credits come after 终幕 only), 玛格 sends the hero to 天洞; 捞星 and 探底 wait for its end
     await expect(page.locator('#ovTown')).toHaveClass(/show/);
-    await expect.poll(async () => (await st(page)).town?.guide.key).toBe('town.done');
     const save6 = await page.evaluate(() => window.__game.save);
+    await expect.poll(async () => (await st(page)).town?.guide.key).toBe(save6.lv < 40 ? 'town.holeLv' : 'town.hole');
+    expect(save6.well.open).toBe(false);
     expect([save6.cleared, save6.beat, save6.flags.awakened, save6.flags.augustine_heard]).toEqual([10, true, true, heard]);
     expect(Object.keys(save6.flags.rescued).sort(), 'twelve lit (portrait: not the king)').toEqual(['amy', 'bruno', 'finn', 'grin', 'harold', 'hock', 'king', 'lyra', 'mag', 'selene', 'tilly', 'toby'].filter((k) => tag !== 'p' || k !== 'king'));
     await page.screenshot({ path: `${SHOTS}/${tag}_full2_done_town.png` });

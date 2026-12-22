@@ -27,6 +27,7 @@ function load(fix: Record<string, unknown>): void {
   W.D = clone(DEFAULT_DATA);
   for (const k of Object.keys(save)) delete (save as unknown as Record<string, unknown>)[k];
   Object.assign(save, newSave(), clone(fix));
+  if (!('well' in fix)) delete (save as { well?: unknown }).well; // as roster.ts useSlot (BACKLOG 167)
   fixSave();
   for (const k in inp.held) inp.held[k] = false;
 }
@@ -46,7 +47,7 @@ function endOfFloor(mode: WellMode, start = 1): WellRun {
 }
 
 describe('the 百星井 panel (落星镇)', () => {
-  it('the button and the rows: 巡井 once 拜过师, 捞星 and 探底 once 已通关, with their lock notes', () => {
+  it('the button and the rows: 巡井 once 拜过师, 捞星 and 探底 once `well.open`, with their lock notes', () => {
     load({ ...CH1, branch: null });
     expect(wellShown()).toBe(false);
     expect(wellLock('rogue')).toBe(TXT.select.needBranch);
@@ -75,9 +76,13 @@ describe('the 百星井 panel (落星镇)', () => {
 
   it('the save\'s record: an M5 save reads in as 0s; bad entries are dropped', () => {
     const s = { ...newSave() } as Record<string, unknown>; delete s.well;
-    fixWell(s as never); expect(s.well).toEqual({ runs: 0, best: 0, dig: 0 });
+    fixWell(s as never); expect(s.well).toEqual({ runs: 0, best: 0, dig: 0, open: false });
     const t = { ...newSave(), well: { runs: 2, best: -1, dig: 1.5 } };
-    fixWell(t as never); expect(t.well).toEqual({ runs: 2, best: 0, dig: 0 });
+    fixWell(t as never); expect(t.well).toEqual({ runs: 2, best: 0, dig: 0, open: false });
+    // before BACKLOG 167 there was no `open`: open when 观星台 was beaten; once written, what it says holds
+    const u = { ...newSave(), beat: true, well: { runs: 2, best: 3, dig: 1 } };
+    fixWell(u as never); expect(u.well).toEqual({ runs: 2, best: 3, dig: 1, open: true });
+    const v = { ...newSave(), beat: true }; fixWell(v as never); expect(v.well.open).toBe(false);
   });
 });
 

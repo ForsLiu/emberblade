@@ -24,12 +24,12 @@ export type LastEnding = Exclude<EndingId, 'sign'>;
 export type Spot = Actor & { id: SpotId };
 /**
  * `phase`: 'still' (kneeling down), 'wait' (for the hero to let go, `quiet` s so far), 'lit' (`cast`: the hero's last move
- * begun before), 'show', 'done'; `t` s into it, `age` s since it knelt; `open` its hand (enough 影子碎片); `hits` on it, by the moves `casts`;
+ * begun before), 'show', 'done'; `fresh`: this character had not seen the ending struck; `skip`: its show was cut short (the pause key, one seen before); `t` s into it, `age` s since it knelt; `open` its hand (enough 影子碎片); `hits` on it, by the moves `casts`;
  * `look` the camera showing all three: 'wait' until the hero stands, 'on', 'off'; `flash`, `clench` seconds since a light blow on the hollow, one on the fist, `sway` since the chain swung under the star.
  */
 export interface ChoiceRun {
   e: Mon; phase: 'still' | 'wait' | 'lit' | 'show' | 'done'; t: number; age: number; quiet: number; cast: number; open: boolean;
-  spots: Spot[]; hits: number; casts: number[]; end: LastEnding | null; look: 'wait' | 'on' | 'off'; flash: number; clench: number; sway: number; from: { x: number; y: number; z: number };
+  spots: Spot[]; hits: number; casts: number[]; end: LastEnding | null; fresh: boolean; skip: boolean; counted: boolean; look: 'wait' | 'on' | 'off'; flash: number; clench: number; sway: number; from: { x: number; y: number; z: number };
 }
 
 const C = ENDINGS.choice;
@@ -50,7 +50,7 @@ export function startChoice(e: Mon): void {
   game.banner = null; // (狂暴了！, felled at once)
   game.cleared = true; // the clock stops; the door stays shut (bossEnd.ts afterScene)
   game.choice = {
-    e, phase: 'still', t: 0, age: 0, quiet: 0, cast: Infinity, open: save.flags.shards.length >= C.hand.shards, hits: 0, casts: [], end: null, look: 'wait', flash: 9, clench: 9, sway: 9, from: { x: 0, y: 0, z: 0 },
+    e, phase: 'still', t: 0, age: 0, quiet: 0, cast: Infinity, open: save.flags.shards.length >= C.hand.shards, hits: 0, casts: [], end: null, fresh: false, skip: false, counted: false, look: 'wait', flash: 9, clench: 9, sway: 9, from: { x: 0, y: 0, z: 0 },
     spots: [at('hand', C.hand.dx, C.hand.w, 0, C.hand.h), at('hollow', 0, C.hollow.w, 0, C.hollow.h), at('star', C.star.dx, C.star.w, C.star.z[0], C.star.z[1] - C.star.z[0])],
   };
 }
@@ -119,12 +119,19 @@ function motes(s: Spot, col: string | null): void {
 /** The last blow: kept in the save at once (closing the page during the show loses nothing), the hero's line, the show. */
 function finish(r: ChoiceRun, h: Hero, end: LastEnding): void {
   Object.assign(r, { phase: 'show', t: 0, end, look: 'off', from: { x: h.x, y: h.y, z: h.z } });
-  save.over = true; if (!save.endings.includes(end)) save.endings.push(end);
+  r.fresh = !save.endings.includes(end); if (r.fresh) save.endings.push(end);
+  save.over = true; save.well.open = true; // 捞星 and 探底 open with the first ending (BACKLOG 167)
   writeSave();
   if (h.state === 'move' || h.state === 'charge') { h.move = null; h.mkey = null; h.state = h.z > 0 ? 'jump' : 'idle'; h.st = 0; }
   Object.assign(h, { vx: 0, vy: 0, jvx: 0, jvy: 0 }); inp.buf = null;
   game.talk = []; game.banner = null; say('end.' + end, h);
   stop(0.14); shake(5); game.flashT = 0.25; sfx(end === 'cut' ? 'brk' : 'clear');
+}
+
+/** The pause key during the show of an ending this character has seen: straight to the result (docs/STORY.md 三个结局). False when there is nothing to skip. */
+export function skipShow(): boolean {
+  const r = game.choice; if (!r || r.phase !== 'show' || r.fresh) return false;
+  r.skip = true; r.phase = 'done'; r.t = 0; return true;
 }
 
 /** `state().choice`: the phase, how long quiet, where the three are, whether its hand is open, knocks on it, the ending struck. */

@@ -64,6 +64,8 @@ export function useSlot(i: number | null): void {
     if (!('lv' in c)) { delete o.lv; delete o.exp; }
     // and a save without `fresh` (before BACKLOG 85) must not keep the default one: fixBar then puts on what the new rules teach
     if (!('fresh' in c)) delete (save as { fresh?: unknown }).fresh;
+    // a save without `well` (before M5.5) must not keep the default one: fixWell then opens the well for a 已通关 one
+    if (!('well' in c)) delete (save as { well?: unknown }).well;
     Object.assign(save, c);
   }
   save.mute = roster.data.mute;
@@ -104,13 +106,12 @@ export const firstEmpty = (): number => roster.data.slots.findIndex((_, i) => !f
 export function cardLines(s: Save, at: number): { name: string; cls: string; progress: string; played: string } {
   const R = TXT.roster, cls = (CLASSES.find((c) => c.id === s.cls) ?? CLASSES[0]).name, b = fixBranch(s.branch);
   const bn = b ? W.D.branches[b]?.name : undefined;
-  // SPEC M4 2.: chapter 1 until 第一章结尾 (then 已通关 while there is no chapter 2 yet); chapter 2's own count after it, 已通关 once beaten
+  // SPEC M4 2.: chapter 1 until 第一章结尾, chapter 2's own count after it; 终幕《天洞》 once 观星台 is beaten, 已通关 once 终幕 is over (BACKLOG 167)
   const c = s.finished && chapterDungeons(2).length ? 2 : 1, ch = R.chapters[c - 1] ?? R.chapters[0], total = chapterDungeons(c).length;
-  const done = c === 2 ? s.beat === true : s.finished;
   return {
     name: s.name || PEOPLE.hero.name,
     cls: (bn ? fill(R.clsBranch, { 职业: cls, 分支: bn }) : cls) + fill(TXT.level.card, { 等级: savedLv(s) }), // · Lv (BACKLOG 61)
-    progress: done ? fill(R.progressDone, { 章: ch }) : fill(R.progress, { 章: ch, 座: Math.min(total, clearedIn(c, { ...s, cleared: Math.max(0, s.cleared | 0) })), 共: total }),
+    progress: s.over ? R.progressDone : s.beat ? TXT.select.groups[2] ?? '' : fill(R.progress, { 章: ch, 座: Math.min(total, clearedIn(c, { ...s, cleared: Math.max(0, s.cleared | 0) })), 共: total }),
     played: fill(R.played, { 时间: stamp(at) }),
   };
 }
