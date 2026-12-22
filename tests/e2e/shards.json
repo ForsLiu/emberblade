@@ -8,6 +8,7 @@
     "cyrus.spec.ts",
     "dodge.spec.ts",
     "dojolv.spec.ts",
+    "ending167.spec.ts",
     "epics134.spec.ts",
     "equip.spec.ts",
     "fall.spec.ts",
@@ -119,7 +120,6 @@
     "swapBuffer.spec.ts",
     "view143.spec.ts",
     "tide166.spec.ts",
-    "ending166b.spec.ts",
-    "ending167.spec.ts"
+    "ending166b.spec.ts"
   ]
 }
