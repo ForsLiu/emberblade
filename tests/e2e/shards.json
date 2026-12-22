@@ -13,6 +13,7 @@
     "fall.spec.ts",
     "forgeMat.spec.ts",
     "fullrun2.spec.ts",
+    "fullrun6.spec.ts",
     "gate.spec.ts",
     "gear128.spec.ts",
     "harold.spec.ts",
