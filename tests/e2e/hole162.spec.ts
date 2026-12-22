@@ -80,13 +80,13 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'saint'
     await shot(page, `${tag}_162_leap_end`);
     await page.evaluate(() => { window.__game.game.frozen = false; });
 
-    // both rooms fought through, then the boss room with its stand-in 星影
+    // both rooms fought through, then the boss room (你的影子, tests/e2e/shadow164.spec.ts)
     await fastFights(page); await page.evaluate(() => window.__game.auto(true));
     await expect.poll(async () => { const s = await st(page); return s.room === 1; }, { timeout: 120_000 }).toBe(true);
     await expect.poll(async () => { const s = await st(page); return s.room === 2 && s.monsters.some((m: { kind: string; state: string }) => m.kind === 'boss' && m.state !== 'spawn'); }, { timeout: 120_000 }).toBe(true);
     await page.evaluate(() => window.__game.auto(false));
     await shot(page, `${tag}_162_boss`);
-    expect(await page.evaluate(() => { const G = window.__game; return [G.game.boss.shade, G.save.cleared, G.state().dungeon]; })).toEqual([true, 10, HOLE]);
+    expect(await page.evaluate(() => { const G = window.__game; return [G.game.boss.shade, G.save.cleared, G.state().dungeon]; })).toEqual([false, 10, HOLE]); // 你的影子 itself since BACKLOG 164, no 星影
     expect(errors).toEqual([]);
     await ctx.close();
   });
