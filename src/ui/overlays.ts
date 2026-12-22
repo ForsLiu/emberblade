@@ -45,7 +45,9 @@ export const skillBtns = [...document.querySelectorAll<HTMLElement>('.b[data-p]'
 export function syncPlaying(): void { document.body.classList.toggle('playing', game.mode === 'play' && !ui.curOv); document.body.classList.toggle('paused', game.mode === 'pause' && ui.curOv === 'ovPause'); }
 export function showOv(id: string): void { if (id !== 'ovEquip' && id !== 'ovSkills') ui.panel = null; ui.curOv = id; document.querySelectorAll('.ov').forEach((o) => o.classList.toggle('show', o.id === id)); syncPlaying(); }
 export function hideOv(): void { ui.panel = null; ui.curOv = null; document.querySelectorAll('.ov').forEach((o) => o.classList.remove('show')); syncPlaying(); }
-export function togglePause(): void { if (skipStory() || (game.mode === 'play' && skipShow())) return; if (game.mode === 'play') { game.mode = 'pause'; syncPauseBoons(); syncPauseOut(); showOv('ovPause'); } else if (game.mode === 'pause' && ui.curOv === 'ovPause') resume(); }
+/** The pause key or button (not the page going to the background): over an ending seen before it goes straight to the result (BACKLOG 167). */
+export function pauseKey(): void { if (!skipStory() && !(game.mode === 'play' && skipShow())) togglePause(); }
+export function togglePause(): void { if (game.mode === 'play') { game.mode = 'pause'; syncPauseBoons(); syncPauseOut(); showOv('ovPause'); } else if (game.mode === 'pause' && ui.curOv === 'ovPause') resume(); }
 /** In 百星井 the pause menu's 重新开始 goes back to 落星镇, and says so (回落星镇; BACKLOG 155, docs/STORY.md 陨落和被夜雾吞没). */
 function syncPauseOut(): void { const b = $('ovPause').querySelector<HTMLElement>('[data-act="restart"]'); if (b) b.textContent = game.well ? TXT.ui.town : TXT.ui.restart; }
 /** The pause menu's column 这一趟的残光 (BACKLOG 152, docs/ART.md 界面·残光一排): one row per boon taken this run (mark, name, effect); hidden with none. */
@@ -201,7 +203,7 @@ export function act(a: string): void {
     case 'matNext': matNext(); break;
     case 'apply': applyData(); break;
     case 'reset': resetData(); break;
-    case 'pause': togglePause(); break;
+    case 'pause': pauseKey(); break;
     case 'mute': setMute(!Sfx.muted); writeSave(); break;
     case 'fs': toggleFS(); break;
     case 'menu': setMenu(!$('tools').classList.contains('open')); break;
