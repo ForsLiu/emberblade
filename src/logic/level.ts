@@ -22,7 +22,7 @@ export const heroLv = (): number => Math.min(maxLv(), Math.max(1, Math.floor(sav
 /** EXP to go from level `L` to `L` + 1: need[0] + need[1] × L + need[2] × L². */
 export function need(L: number): number {
   const { late } = W.D.growth.exp;
-  return Math.round(curve(L) * (L >= late.from ? late.mul : 1)); // BACKLOG 151: × `late.mul` from Lv `late.from`
+  return Math.round(curve(L) * (L >= late.from ? late.mul * (1 + late.per * (L - late.from)) : 1)); // BACKLOG 151: × `late.mul` from Lv `late.from`, `late.per` more of it a level (170: each level slower than the last)
 }
 /** The EXP curve itself, without `late` (a monster's EXP is measured on it, BACKLOG 158: else `late` would cancel out). */
 function curve(L: number): number { const [a, b, c] = W.D.growth.exp.need; return a + b * L + c * L * L; }

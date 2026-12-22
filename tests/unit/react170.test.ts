@@ -9,7 +9,7 @@ import { bot, setBot } from '../../src/logic/bot';
 import { go, makeMon } from '../../src/logic/combat';
 import { resetRun, tick } from '../../src/logic/flow';
 import { inp } from '../../src/logic/input';
-import { fixSeed, random } from '../../src/logic/rng';
+import { fixSeed, random, setSeed } from '../../src/logic/rng';
 import { reactCfg, notices, noticesShot, reactLook, resetReactBot } from '../../src/logic/reactBot';
 import { runStats } from '../../src/logic/stats';
 import type { Mon } from '../../src/logic/types';
@@ -36,7 +36,7 @@ const boss = (over: Partial<Mon>): Mon => ({ state: 'idle', st: 0, mv: '', ...ov
 
 describe('a person\'s reactions', () => {
   it('off: everything is noticed at once and nothing is drawn from the seeded stream', () => {
-    fixSeed(3); const want = random(); fixSeed(3);
+    setSeed(3); const want = random(); setSeed(3);
     reactLook(false, boss({ state: 'wind' })); expect([notices(), notices({}), noticesShot({})]).toEqual([true, true, true]);
     expect(random()).toBe(want);
   });

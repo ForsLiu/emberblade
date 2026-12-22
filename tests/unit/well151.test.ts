@@ -76,13 +76,13 @@ describe('their drops', () => {
 
 describe('EXP after Lv40 (growth.json exp.late)', () => {
   const curve = (L: number): number => { const [a, b, c] = DEFAULT_DATA.growth.exp.need; return Math.round(a + b * L + c * L * L); };
-  it('Lv1–39 each the same as before; from Lv40 × 12 (10 until BACKLOG 170)', () => {
-    expect(DEFAULT_DATA.growth.exp.late).toEqual({ from: 40, mul: 12 });
+  it('Lv1–39 each the same as before; from Lv40 × 10, half as much more by Lv50 (BACKLOG 170)', () => {
+    expect(DEFAULT_DATA.growth.exp.late).toEqual({ from: 40, mul: 10, per: 0.05 });
     for (let L = 1; L < 40; L++) expect(need(L), `Lv${L}`).toBe(curve(L));
-    expect([need(39), need(40), need(49)]).toEqual([8624, 108000, 12 * (200 + 60 * 49 + 4 * 49 * 49)]);
-    for (let L = 40; L < 50; L++) expect(need(L), `Lv${L}`).toBe(Math.round(curve(L) * 12));
+    expect([need(39), need(40), need(49)]).toEqual([8624, 90000, 14.5 * (200 + 60 * 49 + 4 * 49 * 49)]);
+    for (let L = 40; L < 50; L++) expect(need(L), `Lv${L}`).toBe(Math.round(curve(L) * 10 * (1 + 0.05 * (L - 40))));
   });
-  it('the level-up uses it: Lv39 → 40 on the old amount, Lv40 needs twelve times', () => {
+  it('the level-up uses it: Lv39 → 40 on the old amount, Lv40 needs ten times', () => {
     save.lv = 39; save.exp = 0; gainExp(need(39), 'first'); expect([save.lv, save.exp]).toEqual([40, 0]);
     gainExp(curve(40), 'first'); expect(save.lv).toBe(40);
     gainExp(need(40) - curve(40), 'first'); expect([save.lv, save.exp]).toEqual([41, 0]);

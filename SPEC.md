@@ -2605,7 +2605,7 @@ BACKLOG 120 平衡后，第二章的生命、波次和首通经验以 `data/` �
 
 ```json
 {
-  "name": "天洞", "chapter": 3, "boss": "shadow", "lv": 40, "firstExp": 190000,
+  "name": "天洞", "chapter": 3, "boss": "shadow", "lv": 40, "firstExp": 155000,
   "drops": { "tiers": [40, 45] },
   "need": { "beat": true }, "soon": true, "line": "hole.in",
   "rooms": [
@@ -2650,7 +2650,7 @@ BACKLOG 120 平衡后，第二章的生命、波次和首通经验以 `data/` �
 
 **`data/props.json`**：加 `"shade": { "time": 8, "keep": 5, "near": 160, "need": 3, "lag": 0.5, "home": 0.6, "h": 20 }`。
 
-**`data/growth.json`**：加 `"grow": { "grade": 3, "from": 40, "step": 5, "max": 50 }`；`exp.late.mul` 10 → 12（170 定准）。
+**`data/growth.json`**：加 `"grow": { "grade": 3, "from": 40, "step": 5, "max": 50 }`；`exp.late` 加 `per` 0.05：Lv40 起 × 10，往后每级再多 0.5（49 级 × 14.5；170 定准）。
 
 **`data/well.json`**：`deep.need` `"beat"` → `"open"`（167）；`deep.eliteMore` 不动，`abyss` 加 `"eliteMore": { "from": 6, "per": 0.25 }`；`abyss.chest` 加 `"bigMats": { "grade": 4, "n": 1 }`；`abyss.drops` → `[[1, "adventure"], [4, "king"], [8, "dig"]]`；`bot.dig.leaveHp` → `{ "blood": 0.2, "rune": 0.33, "saint": 0.33 }`；`look.shapes` 加 `"shadow": "ripples"`；`boons.dashChain` 加 `"turn": true, "back": 120`；`boons.chaseLight` 加 `"from": -20`；`dig.fog` 加 `"lampHold": true`。
 
