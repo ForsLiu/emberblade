@@ -16,8 +16,8 @@ export function speed(n?: number): number {
   if (n !== undefined) { if (!(Number.isInteger(n) && n >= 1 && n <= SPEED_MAX)) throw new Error(`speed: a whole number 1 to ${SPEED_MAX}`); clock.speed = n; }
   return clock.speed;
 }
-/** The speed that counts now. */
-export const speedNow = (): number => (bot.on && game.mode === 'play' ? clock.speed : 1);
+/** The speed that counts now (天洞's last blow and its show run at 1, BACKLOG 166b). */
+export const speedNow = (): number => (bot.on && game.mode === 'play' && !game.choice ? clock.speed : 1);
 
 /** What a faster frame never runs past, so the moment is drawn and a check once per frame sees it: a new room, the door open, the boss fallen. */
 const moment = (): string => `${game.room} ${game.doorOpen} ${!!game.boss?.dead}`;

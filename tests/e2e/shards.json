@@ -115,6 +115,7 @@
     "story.spec.ts",
     "swapBuffer.spec.ts",
     "view143.spec.ts",
-    "tide166.spec.ts"
+    "tide166.spec.ts",
+    "ending166b.spec.ts"
   ]
 }

@@ -9,6 +9,7 @@ import { arrowDown, inp, keys, press, releaseAll, tap, type Action } from '../lo
 import { Sfx } from '../audio';
 import { resize, view } from '../render/screen';
 import { $ } from './dom';
+import { choiceShow } from '../logic/choice';
 import { menuKey, toTown } from './scenes';
 import { panelKeyDown } from './panels';
 import { ui } from './uiState';
@@ -128,6 +129,7 @@ export function installControls(): void {
 
 /** Cooldown sweep, seconds left and the no-MP frame on the touch skill buttons. */
 export function updatePad(): void {
+  document.body.classList.toggle('show', choiceShow()); // an ending plays: the keys do nothing, and step off the picture (BACKLOG 166b)
   updateSwapPad();
   const hero = W.hero;
   if (!ui.touchMode || !hero || game.mode !== 'play') { document.body.classList.remove('behind'); return; }

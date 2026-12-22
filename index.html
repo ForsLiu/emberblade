@@ -152,6 +152,7 @@ body.touch.behind:not(.portrait) .b:not(.on){opacity:.12}
 #tMsg{min-height:1.5em;margin:8px 0 0;font-size:13px;color:var(--amber)}
 @media (max-width:899px),(pointer:coarse){#tune{width:min(340px,92vw)}}
 body.portrait #tune{top:calc(var(--stageH,220px) + 16px);left:0;width:auto;border-left:0;border-top:1px solid var(--line)}
+body.touch.show:not(.portrait) #pad{opacity:0;transition:opacity .4s}
 body.touch.tuning #pad{display:none}
 #swapPad{position:fixed;inset:0;z-index:6;pointer-events:none}
 #swapPad[hidden]{display:none}

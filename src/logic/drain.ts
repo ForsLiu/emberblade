@@ -9,6 +9,7 @@
 import { inert } from './consts';
 import { game, W, sfx } from './state';
 import { boxHit, hitTarget, lastHit } from './combat';
+import { strikeSpots } from './choice';
 import { starSip } from './bloodStar';
 import { echoSip } from './commander';
 import { faithPower, faithTime } from './damage';
@@ -114,6 +115,7 @@ export function drainMove(h: Hero, t: number): void {
     letGo(false); G.cast = h.cast; G.k = k; G.sips = 0; G.sipAt = -1; G.n = 0;
     const r = grabReach(k), got = nearest(h, g, r.n, r.depth);
     if (!got.length) {
+      strikeSpots((q) => boxHit(h, [g.box[0], g.box[1], g.box[2] * r.depth, g.box[3], g.box[4]], q) && (q.x - h.x) * h.face >= 0, { cast: h.cast, key: k }); // BACKLOG 166b: its hand cannot be held, only knocked on
       // nobody caught: the move stops short, only the short cooldown runs (训练场's cut applies too)
       h.move = { ...h.move, dur: g.whiff.dur, cancel: Math.min(h.move.cancel, g.whiff.dur) }; h.cds[k] = whiffCd(k, g);
       unCast(k); // a whiff is not the first try: the trial post and the slow motion wait for a real catch (playtest 88)

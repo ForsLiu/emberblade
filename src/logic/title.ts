@@ -16,7 +16,7 @@ export function setupDemo(): void {
   const b = makeMon('slime', 272, 244); b.state = 'wind'; b.st = 0.2; b.inv = 0; b.face = -1;
   const c = makeMon('imp', 352, 212); c.state = 'throw'; c.st = 0.32; c.inv = 0; c.face = -1;
   const d = makeMon('slime', 96, 250); d.state = 'idle'; d.inv = 0; d.face = 1;
-  W.ents = [a, b, c, d]; Object.assign(game, { camX: 0, boss: null, focus: null, banner: null, msgs: [], combo: 0, shake: 0, freeze: 0, slow: 0, flashT: 0, cleared: false, doorOpen: false }); game.demo = { step: 0, hit: false };
+  W.ents = [a, b, c, d]; Object.assign(game, { camX: 0, boss: null, choice: null, focus: null, banner: null, msgs: [], combo: 0, shake: 0, freeze: 0, slow: 0, flashT: 0, cleared: false, doorOpen: false }); game.demo = { step: 0, hit: false };
 }
 
 const SEQ = ['atk1', 'atk2', 'atk3', 'rise'] as const;

@@ -8,6 +8,7 @@ import { fxRandom } from './rng';
 import { inert } from './consts';
 import { game, W, sfx } from './state';
 import { hitTarget } from './combat';
+import { strikeSpots } from './choice';
 import { faithPower, faithTime } from './damage';
 import { heroStats } from './heroStats';
 import { skillSpec } from './branch';
@@ -114,6 +115,7 @@ export function frenzyMove(h: Hero, t: number): void {
   const k = h.mkey as SkillKey | null, s = k ? skillSpec(k) : undefined, p = s?.pull; if (!s || !p || !k || F.cast === h.cast || t < p.t) return;
   F.cast = h.cast; F.k = k;
   const big = rangeK(k);
+  strikeSpots((q) => q.z <= 0 && Math.abs(q.x - h.x) <= p.range * big && Math.abs(q.y - h.y) <= p.depth * big, { cast: h.cast, key: k }); // BACKLOG 166b
   for (const m of inReach(h, p, big)) {
     const want = h.x + h.face * p.stop - m.x, step = Math.sign(want) * Math.min(Math.abs(want), p.dist * pullK(m, p));
     // one that is not dragged (a boss, the trial post) keeps going as it was: only the hit

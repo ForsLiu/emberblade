@@ -12,6 +12,7 @@ import { clamp } from '../logic/util';
 import { drawHero, type Pose } from './heroSprite';
 import { ell, g, px, setShades, tintColor } from './gfx';
 import { copyPose, copySwing } from './shadowMoves';
+import { hollowNow } from './choice';
 
 /** The face, the smoke, the cold edge. */
 const FACE = '#070914', SMOKE = '#2b3050', SMOKE_D = '#0b0d18', CYAN = '#5fd0e0', CYAN_L = '#a8eef6';
@@ -37,6 +38,8 @@ function pose(e: Mon): Pose {
   else if (s === 'walk') { const c = t * 5; p.legA = Math.sin(c) * 4; p.legB = -p.legA; p.bob = Math.abs(Math.sin(c)) > 0.7 ? -1 : 0; p.arm = 0.68; p.speed = 1; }
   else if (s === 'interrupted') { p.lean = -5; p.crouch = 3 + (Math.sin(e.st * 14) > 0 ? 0.5 : 0); p.arm = 2.6; p.legA = 3; p.legB = -3; }
   else if (s === 'flinch') { p.lean = -2; p.arm = 0.9; }
+  // no HP left (BACKLOG 166b): on one knee, one hand on the floor (drawn over), the sword let down behind
+  else if (s === 'dead' && e.end === 'choice') { const q = clamp(e.st / 0.5, 0, 1); p.lean = 6 * q; p.crouch = 13 * q; p.arm = 0.68 + 1.9 * q; p.legA = 8 * q; p.legB = -9 * q; }
   else if (s === 'dead') { p.crouch = Math.min(6, 2 + e.st * 8); p.lean = 4; p.arm = 0.6; p.legA = 4; p.legB = -3; }
   // a lamp's light in its eyes (BACKLOG 166): bent double, the sword let down behind, the other arm before its eyes (drawn over the face)
   else if (s === 'bent') { const q = clamp(e.st / 0.2, 0, 1); p.lean = 11 * q; p.crouch = 9 * q + (Math.sin(t * 6) > 0 ? 0.5 : 0); p.arm = 0.68 + 1.85 * q; p.legA = 4; p.legB = -5; }
@@ -124,17 +127,21 @@ export function drawYourShadow(e: Mon): void {
   drawHero({ ...h, face: 1, state: 'idle', move: null, mkey: null }, 0, 0, (hx, hy, cx) => {
     // the hair: ink licking up off the head
     flame(hx, hy, outer ?? ink('#b9b0a6'));
+    const own = hollowNow(e); setShades(null);
+    if (own) { // kneeling: one arm down to the floor, the other hand drawn in until it goes out
+      for (let i = 0; i < 10; i++) px(cx + 4 + i * 0.6, -22 + by + i * (20 - by) / 9, 4, 3, i % 3 ? '#2a3560' : '#303c68'); px(cx + 9, -3, 6, 3, '#3a4470');
+      if (own === 'dark') { px(cx - 1, -18 + by, 7, 3, '#3a4470'); px(cx + 5, -21 + by, 3, 4, '#3a4470'); }
+    }
     if (outer) return;
-    setShades(null);
     px(hx + 1, hy + 1, 7, 7, FACE);
     if (s === 'bent') { // its forearm up from the chest, the hand spread over its eyes; lamplight from below along its edge
       for (let i = 0; i < 6; i++) { px(hx + 6 + (i < 3 ? i : 5 - i), hy + 5 + i * 1.5, 3, 2.5, '#3a4470'); px(hx + 9 + (i < 3 ? i : 5 - i), hy + 5 + i * 1.5, 0.7, 2, '#ff9a3a'); }
       px(hx + 2, hy + 2, 7, 4, '#3a4470'); for (let i = 0; i < 3; i++) px(hx + 2 + i * 2.4, hy + 1, 1.6, 2, '#3a4470'); px(hx + 2, hy + 5.6, 7, 0.7, '#ff9a3a');
     }
     else { px(hx + 3, hy + 3, 1, 2, CYAN); px(hx + 6, hy + 3, 1, 2, CYAN_L); }
-    const lit = breakable(e), on = lit && Math.floor(game.atime * 12) % 2 === 0, x = cx + B.weak[0] / BIG, y = -B.weak[1] / BIG + by;
-    if (on) { g.globalAlpha *= 0.35; ell(x, y, 5, 5, LIT); g.globalAlpha /= 0.35; }
-    star(x, y, 2.9, on ? LIT : e.phase === 2 ? RED : GOLD); star(x, y, 1.9, on ? '#ffffff' : HOLLOW);
+    const lit = own ? own !== 'dark' : breakable(e), on = own ? own !== 'dark' : lit && Math.floor(game.atime * 12) % 2 === 0, x = cx + B.weak[0] / BIG, y = -B.weak[1] / BIG + by;
+    if (on) { g.globalAlpha *= 0.35; ell(x, y, own === 'flash' ? 8 : 5, own === 'flash' ? 8 : 5, LIT); g.globalAlpha /= 0.35; }
+    star(x, y, 2.9, on ? LIT : own ? SMOKE : e.phase === 2 ? RED : GOLD); star(x, y, 1.9, on ? '#ffffff' : HOLLOW);
   }, { pose: p, hand: 'great' });
   setShades(null);
   g.restore();

@@ -111,8 +111,8 @@ describe('举灯的人', () => {
   it('the twelve in docs/STORY.md\'s order, each with a line; wrong data is told', () => {
     const doc = fs.readFileSync('docs/STORY.md', 'utf8').split('## 十二个可以点亮的人')[1].split('\n## ')[0], names = [...doc.matchAll(/^\| \d+ \| ([^ |]+) \|/gm)].map((m) => m[1]);
     expect(names).toHaveLength(12); expect(ENDINGS.lamps.map((k) => PEOPLE[k].name)).toEqual(names);
-    expect(endingsIssues(ENDINGS, STORY.lines)).toEqual([]); expect(endingsIssues({ lamps: [...ENDINGS.lamps.slice(0, 11), 'hock'] }, STORY.lines)[0]).toMatch(/重复/);
-    expect(endingsIssues({ lamps: [...ENDINGS.lamps.slice(0, 11), 'nobody'] }, STORY.lines)).toHaveLength(2); expect(endingsIssues({}, {})).toHaveLength(1);
+    expect(endingsIssues(ENDINGS, STORY.lines)).toEqual([]); expect(endingsIssues({ ...ENDINGS, lamps: [...ENDINGS.lamps.slice(0, 11), 'hock'] }, STORY.lines)[0]).toMatch(/重复/);
+    expect(endingsIssues({ ...ENDINGS, lamps: [...ENDINGS.lamps.slice(0, 11), 'nobody'] }, STORY.lines)).toHaveLength(2); expect(endingsIssues({}, {})).toHaveLength(3);
     const D = clone(DEFAULT_DATA); delete D.bosses.shadow.tide; expect(dataIssues(D).join()).toMatch(/tide 和一招 timed/);
   });
 

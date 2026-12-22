@@ -16,7 +16,7 @@ import { cardLines, newInSlot, readRoster, roster, useSlot } from '../../src/log
 import { metKind } from '../../src/logic/dojoFoes';
 import { nextWave, resetRun, skipToRoom, tick } from '../../src/logic/flow';
 import { go, hitTarget, makeMon } from '../../src/logic/combat';
-import { setBot } from '../../src/logic/bot';
+import { bot, setBot } from '../../src/logic/bot';
 import { fixSeed } from '../../src/logic/rng';
 import { statusOf } from '../../src/logic/status';
 import { leapPath } from '../../src/logic/zones';
@@ -72,23 +72,23 @@ describe('天洞 while it is still being built (`soon`)', () => {
     save.lv = 40; save.beat = false; expect(unmetNeed(HOLE)).toBe('beat'); expect(unlocked(HOLE)).toBe(false); expect(lockNote(HOLE)).toBe(TXT.ui.locked);
   });
 
-  it('fought through: hole.in once in the first room, 你的影子 itself (no 星影) with its three lines, `cleared` stays 10 and no first-clear EXP', () => {
+  it('fought through: hole.in once in the first room, 你的影子 itself (no 星影) with its lines, `cleared` stays 10 and no first-clear EXP', () => {
     Object.assign(save, beat({ bag: W.D.equipment.map((_, id) => ({ id, lv: 0, fails: 0 })) }));
     resetRun(); game.dungeon = HOLE; nextWave();
     expect(game.talk.map((b) => b.key)).toEqual(['hole.in']); expect(save.flags.seen).toContain('hole.in');
     const kinds = new Set<string>(); let shade: boolean | null = null; const said = new Set<string>(), exp0 = [save.lv, save.exp];
-    game.god = true; setBot(true);
+    game.god = true; setBot(true); bot.ending = 'cut'; // 166b: it ends by the last blow, not by a door
     for (let i = 0; i < 60 * 900 && game.mode === 'play'; i++) {
       tick(STEP); for (const b of game.talk) said.add(b.key);
       for (const e of W.ents) { kinds.add(e.kind); if (e.kind === 'boss') { shade = e.shade; e.hp = Math.min(e.hp, 2000); } }
     }
-    expect(game.mode).toBe('result');
+    bot.ending = null; expect(game.mode).toBe('result');
     expect(['inkshade', 'bat', 'wraith', 'boss'].every((k) => kinds.has(k))).toBe(true);
-    expect([shade, [...said], save.cleared, game.first]).toEqual([false, ['hole.in', 'hole.no', 'hole.reply', 'hole.half'], 10, false]);
+    expect([shade, [...said], save.cleared, game.first]).toEqual([false, ['hole.in', 'hole.no', 'hole.reply', 'hole.half', 'hole.still', 'end.cut'], 10, false]);
     expect(save.lv === exp0[0] ? save.exp - exp0[1] : Infinity).toBeLessThan(DEFAULT_DATA.dungeons[HOLE].firstExp);
     for (const id of game.loot) expect([40, 45]).toContain(W.D.equipment[id].lv);
     // again: the line is not said twice; nor ever once 终幕 is over
-    game.talk = []; resetRun(); game.dungeon = HOLE; nextWave(); expect(game.talk).toEqual([]);
+    save.over = false; game.talk = []; resetRun(); game.dungeon = HOLE; nextWave(); expect(game.talk).toEqual([]);
     save.flags.seen = []; save.over = true; resetRun(); game.dungeon = HOLE; nextWave(); expect(game.talk).toEqual([]);
   }, 60_000);
 });

@@ -48,7 +48,7 @@ export function formMove(key: string, d: MoveSpec): MoveSpec {
 export const WAVE_DEPTH = 18;
 
 /** One wave of a fan: its numbers, and how it drifts off its row (px/s); `burst` at its first enemy. */
-export interface FanWave { w: WaveSpec; vy: number; burst: Burst }
+export interface FanWave { w: WaveSpec; vy: number; burst: Burst; /** not the skill's own one in the middle */ extra?: true }
 /**
  * The waves skill `k` sends from wave `w` (logic/blade.ts slashWaves: the fight and the skill info read the same): with
  * 黄铜 5 件 the fan, else null (one wave as before).
@@ -56,7 +56,7 @@ export interface FanWave { w: WaveSpec; vy: number; burst: Burst }
 export function fanWaves(k: string, w: WaveSpec): FanWave[] | null {
   const f = fanOf(k); if (!f) return null;
   const out: FanWave[] = [];
-  for (let i = 0; i < f.n; i++) { const o = i - (f.n - 1) / 2; out.push({ w: { ...w, mult: (w.mult ?? 1) * f.mult }, vy: o * f.drift * w.speed, burst: f.burst }); }
+  for (let i = 0; i < f.n; i++) { const o = i - (f.n - 1) / 2; out.push({ w: { ...w, mult: (w.mult ?? 1) * f.mult }, vy: o * f.drift * w.speed, burst: f.burst, ...(i === Math.floor((f.n - 1) / 2) ? {} : { extra: true as const }) }); }
   return out;
 }
 

@@ -19,8 +19,8 @@ const section = (h: string): string => DOC.split('## ' + h)[1].split('\n## ')[0]
 /** "M4 用的文案" comes in with its tasks: 落星镇指路（第二章） with BACKLOG 104, D6 王道关「让路」 with BACKLOG 107, D7 星塔「倒转」 with 109, D8 审判庭地牢「刑台」 with BACKLOG 111, 幕间《觉醒》（镜湖） with BACKLOG 113, D9 星阶「守阶人」 with 118, D10 观星台「谁来决定」 with 119. "M5 用的文案"'s M4 留下的两句提示 with BACKLOG 122 (lake.early), 125 (d9.hint); 落星镇里会提到装备的两句 with BACKLOG 128 (shop.set, forge.epic). "M5.5 用的文案"'s 百星井（落星镇） with BACKLOG 148 (老霍克's three lines), 井里的 HUD 和提示 with BACKLOG 152 (well.boon). */
 const sub = (md: string, h: string): string => md.split('### ' + h)[1].split('\n### ')[0];
 const M2 = section('M2 用的文案') + '\n' + section('M3 用的文案') + '\n' + section('M3.6 用的文案') + '\n' + sub(section('M4 用的文案'), '落星镇指路（第二章）') + '\n' + sub(section('M4 用的文案'), 'D6 王道关「让路」') + '\n' + sub(section('M4 用的文案'), 'D7 星塔「倒转」') + '\n' + sub(section('M4 用的文案'), 'D8 审判庭地牢「刑台」') + '\n' + sub(section('M4 用的文案'), '幕间《觉醒》（镜湖）') + '\n' + sub(section('M4 用的文案'), 'D9 星阶「守阶人」') + '\n' + sub(section('M4 用的文案'), 'D10 观星台「谁来决定」') + '\n' + sub(section('M5 用的文案'), 'M4 留下的两句提示') + '\n' + sub(section('M5 用的文案'), '落星镇里会提到装备的两句') + '\n' + sub(section('M5.5 用的文案'), '百星井（落星镇）') + '\n' + sub(section('M5.5 用的文案'), '井里的 HUD 和提示')
-  // M6's come in task by task: the keys recorded so far (BACKLOG 162: hole.in; 163: lake.shadow, town.shadow; 164: hole.no to hole.still; 166: lamp.*)
-  + '\n' + section('M6 用的文案').split('\n').filter((l) => /^\| (hole\.(?:in|no|reply|half|still)|lamp\.[a-z]+|lake\.shadow|town\.shadow) \|/.test(l)).join('\n');
+  // M6's come in task by task: the keys recorded so far (BACKLOG 162: hole.in; 163: lake.shadow, town.shadow; 164: hole.no to hole.still; 166: lamp.*; 166b: end.*)
+  + '\n' + section('M6 用的文案').split('\n').filter((l) => /^\| (hole\.(?:in|no|reply|half|still)|end\.(?:star|cut|moon)|lamp\.[a-z]+|lake\.shadow|town\.shadow) \|/.test(l)).join('\n');
 
 /** Keyed table rows of the M2 copy: key → [who, line]. */
 function docLines(md: string): Record<string, [string, string]> {
