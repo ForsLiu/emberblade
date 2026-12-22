@@ -16,23 +16,13 @@ import { drawChestLine } from './chest';
 
 const IRON = '#2a2630', IRON_L = '#4a4452', LAMP = '#e8902a', LAMP_L = '#ffc46b', WOOD = '#6a4a2e', WOOD_D = '#3e2a1a', BRASS = '#b08d57', ROPE = '#8a6a44';
 
-/** World layer, where the door is in a dungeon: the lamp, its light and progress, the 井口 and its cage. */
+/** World layer, where the door is in a dungeon: the lamp, the 井口 and its cage. */
 export function drawWellGear(cam: number): void {
   const r = game.well; if (!r || !lastRoom()) return;
   const G = W.D.well.gear, y0 = ROOM.top - 1;
   // 井灯: an iron post with a hooked arm and a caged lantern; lit, a flattened pool of light on the floor
   const lx = Math.round(G.lampX - cam);
   if (lx > -60 && lx < VW + 60) {
-    if (r.lit) {
-      // a pool of warm light: bright in the middle, gone at the rim (flattened to an ellipse)
-      g.save(); g.translate(lx, G.lampY); g.scale(1, 0.5);
-      const pool = g.createRadialGradient(0, 0, 2, 0, 0, G.lampR); pool.addColorStop(0, 'rgba(255,196,107,.55)'); pool.addColorStop(0.6, 'rgba(232,144,42,.25)'); pool.addColorStop(1, 'rgba(232,144,42,0)');
-      g.fillStyle = pool; g.beginPath(); g.arc(0, 0, G.lampR, 0, Math.PI * 2); g.fill(); g.restore();
-      if (r.stand > 0) { // the progress round the pool's rim (docs/ART.md: like 黄铜大厅's seat)
-        const k = Math.min(1, r.stand / W.D.well.dig.lamp);
-        g.strokeStyle = LAMP_L; g.lineWidth = 2; g.beginPath(); g.ellipse(lx, G.lampY, G.lampR, G.lampR / 2, 0, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); g.stroke();
-      }
-    }
     // a rope from above (to the 井口's winch) with a small cage, just left of the post
     px(lx - 9, 0, 1, y0 - 30, ROPE); px(lx - 13, y0 - 30, 9, 8, BRASS); px(lx - 12, y0 - 29, 7, 6, '#1a1422'); px(lx - 10, y0 - 29, 1, 6, IRON_L);
     px(lx - 3, y0 - 2, 8, 2, IRON); // the post's foot
@@ -59,6 +49,23 @@ export function drawWellGear(cam: number): void {
       px(sx - 14, cy, 28, 26, BRASS); px(sx - 12, cy + 2, 24, 22, '#1a1422'); for (let i = 0; i < 4; i++) px(sx - 10 + i * 6, cy + 2, 2, 22, IRON_L);
       px(sx - 14, cy, 28, 2, '#d8b878'); g.restore();
     }
+  }
+}
+
+/**
+ * World layer, right after the rising 夜雾 (render/digFx.ts drawDigRise) and under everyone: the lit 井灯's pool of light
+ * and the ring of its progress. The fog waits while the hero stands in it (BACKLOG 161b), so it stays 灯火橙, never greyed.
+ */
+export function drawLampPool(cam: number): void {
+  const r = game.well; if (!r || !r.lit || !lastRoom() || r.engulf > 0 || r.end === 'fog') return;
+  const G = W.D.well.gear, lx = Math.round(G.lampX - cam); if (lx <= -60 || lx >= VW + 60) return;
+  // bright in the middle, gone at the rim (flattened to an ellipse)
+  g.save(); g.translate(lx, G.lampY); g.scale(1, 0.5);
+  const pool = g.createRadialGradient(0, 0, 2, 0, 0, G.lampR); pool.addColorStop(0, 'rgba(255,196,107,.55)'); pool.addColorStop(0.6, 'rgba(232,144,42,.25)'); pool.addColorStop(1, 'rgba(232,144,42,0)');
+  g.fillStyle = pool; g.beginPath(); g.arc(0, 0, G.lampR, 0, Math.PI * 2); g.fill(); g.restore();
+  if (r.stand > 0) { // the progress round the pool's rim (docs/ART.md: like 黄铜大厅's seat)
+    const k = Math.min(1, r.stand / W.D.well.dig.lamp);
+    g.strokeStyle = LAMP_L; g.lineWidth = 2; g.beginPath(); g.ellipse(lx, G.lampY, G.lampR, G.lampR / 2, 0, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); g.stroke();
   }
 }
 

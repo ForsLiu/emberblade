@@ -5,7 +5,7 @@ import { drawWarnings } from './warnings';
 import { drawFog } from './hawk';
 import { drawKeg } from './buck';
 import { drawBars, drawCage } from './harold';
-import { drawWellDark, drawWellGear, drawWellLines } from './well';
+import { drawLampPool, drawWellDark, drawWellGear, drawWellLines } from './well';
 import { drawDigFog, drawDigRise } from './digFx';
 import { drawWellBG } from './wellBG';
 import { drawBoonCard, drawBoonFx, drawDashTrail } from './boons';
@@ -187,7 +187,7 @@ export function render(): void {
     if (game.well) drawWellBG(cam, back); else back(); // 百星井 (BACKLOG 150): the shaft's wall behind the dungeon's middle ground
     if (!(game.well && lastRoom())) drawDoor(cam); drawWellGear(cam); // 百星井's last room: the 井灯 and 井口 instead of a door (BACKLOG 148)
   }
-  drawDigRise(cam); // 捞星's 夜雾 rising (BACKLOG 155), under every warning and outline (158)
+  drawDigRise(cam); drawLampPool(cam); // 捞星's 夜雾 rising (BACKLOG 155), under every warning and outline (158)
   drawFloorFx(cam); drawEpicRings(cam); drawRipples(cam); drawRoar(cam); drawTake(cam); // 暴走's roar (BACKLOG 90), 降灵's take (BACKLOG 91)
   const all: (Actor | Item)[] = W.ents.slice(); if (hero) all.push(hero); for (const it of W.items) all.push(it);
   for (const o of all) if (!('prop' in o && o.prop && (o.state === 'kept' || o.prop.kind === 'letter' && o.z > 0 || o.prop.kind === 'staff'))) shadow(o, cam); // the 摘星杖 lies flat on the floor: no shadow (BACKLOG 119) // the letter: no shadow up on the pole, none once kept

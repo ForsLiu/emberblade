@@ -25,6 +25,8 @@ async function open(browser: Browser, vp: { width: number; height: number }, mob
 const drawn = (page: Page) => page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
 const line = (page: Page) => page.evaluate(() => window.__game.wellLine as Word[]);
 const freeze = (page: Page, on: boolean) => page.evaluate((v) => { window.__game.game.frozen = v; }, on);
+/** Every pickup line that has come up since clearFloor began. */
+const said = (page: Page) => page.evaluate(() => [...window.__seen] as string[]);
 /** The floor's last room cleared by the fast auto-fighter, stopped once the cage is down and its last swing is over; every pickup line that came up on the way. */
 async function clearFloor(page: Page): Promise<string[]> {
   await page.evaluate(() => {
@@ -35,9 +37,10 @@ async function clearFloor(page: Page): Promise<string[]> {
   await page.waitForFunction(() => {
     const G = window.__game, w = G.state().well, h = G.hero;
     if (!w || !w.cage || !['idle', 'walk', 'run'].includes(h.state) || h.z > 0) return false;
-    G.auto(false); for (const k in G.inp.held) G.inp.held[k] = false; return true;
+    G.auto(false); for (const k in G.inp.held) G.inp.held[k] = false;
+    h.x = 480; return true; // off the lamp's light (it may have stopped in it, and a second there goes home), clear of the shards and the chest
   }, undefined, { polling: 'raf', timeout: 200_000 });
-  return page.evaluate(() => { clearInterval(window.__bot); return [...window.__seen] as string[]; });
+  return said(page);
 }
 /** A piece of grade `tier` lying at the hero's feet, landed; the hero picks it up on the next steps. */
 const drop = (page: Page, tier: number) => page.evaluate((t) => { const G = window.__game, h = G.hero; G.items.push({ isItem: true, k: 'eq', v: G.D.equipment.findIndex((q: { tier: number; branch?: string }) => q.tier === t && !q.branch), x: h.x, y: h.y, z: 0, vx: 0, vy: 0, vz: 0, t: 1, w: 6 }); }, tier);
@@ -48,8 +51,7 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'
     const { ctx, page } = await open(browser, vp, mobile, { ...CH2, branch });
     const errors = collectErrors(page, `${tag} `);
     await page.evaluate(() => window.__game.well({ mode: 'dig', seed: 161, start: 3, short: true })); // floor 3: its boss gives 2 星晶
-    const said = await clearFloor(page);
-    expect(said).toContain('星晶 ×2，装进袋子');
+    expect(await clearFloor(page)).toContain('星晶 ×2，装进袋子');
     await expect.poll(() => page.evaluate(() => !window.__game.items.some((i: { k: string; got?: boolean }) => i.k === 'eq' && !i.got))).toBe(true);
     await drop(page, 4);
     const name = await page.evaluate(() => { const G = window.__game; return G.D.equipment.find((q: { tier: number; branch?: string }) => q.tier === 4 && !q.branch).name as string; });
@@ -79,8 +81,9 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'
     // into the lamp's light with real keys: half a second of 夜雾 left does not run out there
     const lamp = await page.evaluate(() => { const g = window.__game.D.well.gear; return { x: g.lampX, y: g.lampY, r: g.lampR } as { x: number; y: number; r: number }; });
     await walkTo(page, lamp.x + lamp.r + 16, lamp.y);
+    await page.waitForTimeout(400); // the next press is a walk, not a double tap's run
     await page.evaluate(() => {
-      window.__seen = [] as number[][]; const G = window.__game;
+      clearInterval(window.__bot); window.__seen = [] as number[][]; const G = window.__game;
       window.__bot = setInterval(() => { const s = G.state().well; if (s && !s.end && s.stand > 0) window.__seen.push([s.stand, s.fog]); }, 16);
       G.fog(1.5);
     });
@@ -88,6 +91,7 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'
     await expect.poll(() => page.evaluate(() => window.__game.state().well.stand as number), { intervals: [16] }).toBeGreaterThan(0);
     await page.waitForTimeout(80);
     await page.keyboard.up('ArrowLeft');
+    await freeze(page, true); await drawn(page); await page.screenshot({ path: `${SHOTS}/${tag}_161b_lampFog.png` }); await freeze(page, false); // the pool of light over the fog, not greyed
     await expect(page.locator('#ovResult')).toHaveClass(/show/, { timeout: 5_000 });
     const held = await page.evaluate(() => { clearInterval(window.__bot); return window.__seen as number[][]; });
     expect(held.length).toBeGreaterThan(3); expect(new Set(held.map((h) => h[1])).size, JSON.stringify(held)).toBe(1);
@@ -121,7 +125,7 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'
     await walkTo(page, chest.x + 24, chest.y, 4);
     await page.keyboard.press('ArrowLeft');
     for (let i = 0; i < 12 && (await page.evaluate(() => window.__game.state().well.chest.state)) !== 'open'; i++) { await page.keyboard.press('KeyX'); await page.waitForTimeout(450); }
-    await expect.poll(() => page.evaluate(() => window.__game.game.msgs.map((m: { text: string }) => m.text) as string[])).toContain('星晶 ×2');
+    await expect.poll(() => said(page)).toContain('星晶 ×2'); // since the floor began: a summoned knight may have knocked it open already
     await page.screenshot({ path: `${SHOTS}/${tag}_161b_deep.png` });
     // down to floor 6 and a fall there
     await page.evaluate(() => window.__game.well({ mode: 'abyss', seed: 161, start: 6, short: true }));
