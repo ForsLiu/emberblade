@@ -32,6 +32,8 @@ export const AttackData = z.object({
   muzzle: z.tuple([num, num]).optional(),
   /** 审判官's 锁链 (BACKLOG 110): a hit drags the hero this many px toward the front of its body (hit movement, no extra lock). */
   pull: opt,
+  /** 墨影's 影跃 (BACKLOG 162): the run goes past the hero, so it only starts when `reach` px carries it clear behind a hero who stands still. */
+  through: z.literal(true).optional(),
   /** The body part it comes from, as on its docs/ART.md 小怪的招式 row (M4 monsters, BACKLOG 121; bosses require it). */
   part: z.string().optional(),
 });

@@ -11,6 +11,7 @@ import { bat, gargoyle, guard } from './mobs4';
 import { construct, echo } from './mobs5';
 import { inquisitor, wraith } from './mobs6';
 import { beetle, dazed } from './beetle';
+import { inkPuddle, inkshade } from './mobs7';
 import { smashBomb, throwBomb } from './projectiles';
 import { bossAI, pushBack } from './boss';
 import { trackHp } from './rewind';
@@ -67,7 +68,7 @@ const AI: Record<MonKind, (e: Mon, dt: number) => void> = {
     else if (e.state === 'smash') { e.vx = 0; e.vy = 0; if (!e.hitDone && e.st >= S.wind) { e.hitDone = true; smashBomb(e, S); } if (e.st > S.wind + S.recover) { go(e, 'idle'); e.cd = cdOf(S); } }
     else go(e, 'idle');
   },
-  bandit, gunner, wolf, clock, golem, bat, gargoyle, guard, construct, echo, inquisitor, wraith, beetle,
+  bandit, gunner, wolf, clock, golem, bat, gargoyle, guard, construct, echo, inquisitor, wraith, beetle, inkshade,
   boss: bossAI,
   /** The training post (BACKLOG 24) stands still and never hits back. */
   dummy() {},
@@ -102,7 +103,7 @@ export function updateMon(e: Mon, dt: number): void {
     case 'dead':
       if (e.kind === 'boss') { updateFallen(e, dt, (x, y) => makeMon('prop', x, y)); return; }
       if (isLiving(e)) { updateYield(e); return; }
-      e.vx *= 0.9; e.vy = 0; if (e.z <= 0 && e.st > 0.75) { if (e.kind === 'clock') scatterGears(e); else dissolve(e); e.remove = true; } return;
+      e.vx *= 0.9; e.vy = 0; if (e.z <= 0 && e.st > 0.75) { if (e.kind === 'clock') scatterGears(e); else if (e.kind === 'inkshade') inkPuddle(e); else dissolve(e); e.remove = true; } return;
   }
   if (dazed(e)) { e.vx = 0; e.vy = 0; if (e.state !== 'idle') go(e, 'idle'); return; } // 晶甲虫's broken crystal (BACKLOG 118): stands dazed, takes hits
   if (!hero || hero.dead) { e.vx *= 0.8; e.vy = 0; return; }

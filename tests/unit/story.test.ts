@@ -18,7 +18,9 @@ const DOC = fs.readFileSync('docs/STORY.md', 'utf8');
 const section = (h: string): string => DOC.split('## ' + h)[1].split('\n## ')[0];
 /** "M4 用的文案" comes in with its tasks: 落星镇指路（第二章） with BACKLOG 104, D6 王道关「让路」 with BACKLOG 107, D7 星塔「倒转」 with 109, D8 审判庭地牢「刑台」 with BACKLOG 111, 幕间《觉醒》（镜湖） with BACKLOG 113, D9 星阶「守阶人」 with 118, D10 观星台「谁来决定」 with 119. "M5 用的文案"'s M4 留下的两句提示 with BACKLOG 122 (lake.early), 125 (d9.hint); 落星镇里会提到装备的两句 with BACKLOG 128 (shop.set, forge.epic). "M5.5 用的文案"'s 百星井（落星镇） with BACKLOG 148 (老霍克's three lines), 井里的 HUD 和提示 with BACKLOG 152 (well.boon). */
 const sub = (md: string, h: string): string => md.split('### ' + h)[1].split('\n### ')[0];
-const M2 = section('M2 用的文案') + '\n' + section('M3 用的文案') + '\n' + section('M3.6 用的文案') + '\n' + sub(section('M4 用的文案'), '落星镇指路（第二章）') + '\n' + sub(section('M4 用的文案'), 'D6 王道关「让路」') + '\n' + sub(section('M4 用的文案'), 'D7 星塔「倒转」') + '\n' + sub(section('M4 用的文案'), 'D8 审判庭地牢「刑台」') + '\n' + sub(section('M4 用的文案'), '幕间《觉醒》（镜湖）') + '\n' + sub(section('M4 用的文案'), 'D9 星阶「守阶人」') + '\n' + sub(section('M4 用的文案'), 'D10 观星台「谁来决定」') + '\n' + sub(section('M5 用的文案'), 'M4 留下的两句提示') + '\n' + sub(section('M5 用的文案'), '落星镇里会提到装备的两句') + '\n' + sub(section('M5.5 用的文案'), '百星井（落星镇）') + '\n' + sub(section('M5.5 用的文案'), '井里的 HUD 和提示');
+const M2 = section('M2 用的文案') + '\n' + section('M3 用的文案') + '\n' + section('M3.6 用的文案') + '\n' + sub(section('M4 用的文案'), '落星镇指路（第二章）') + '\n' + sub(section('M4 用的文案'), 'D6 王道关「让路」') + '\n' + sub(section('M4 用的文案'), 'D7 星塔「倒转」') + '\n' + sub(section('M4 用的文案'), 'D8 审判庭地牢「刑台」') + '\n' + sub(section('M4 用的文案'), '幕间《觉醒》（镜湖）') + '\n' + sub(section('M4 用的文案'), 'D9 星阶「守阶人」') + '\n' + sub(section('M4 用的文案'), 'D10 观星台「谁来决定」') + '\n' + sub(section('M5 用的文案'), 'M4 留下的两句提示') + '\n' + sub(section('M5 用的文案'), '落星镇里会提到装备的两句') + '\n' + sub(section('M5.5 用的文案'), '百星井（落星镇）') + '\n' + sub(section('M5.5 用的文案'), '井里的 HUD 和提示')
+  // M6's come in task by task: the keys recorded so far (BACKLOG 162: hole.in)
+  + '\n' + sub(section('M6 用的文案'), '天洞「把你要回来」').split('\n').filter((l) => /^\| hole\.in \|/.test(l)).join('\n');
 
 /** Keyed table rows of the M2 copy: key → [who, line]. */
 function docLines(md: string): Record<string, [string, string]> {
@@ -105,6 +107,7 @@ describe('story.json copy (docs/STORY.md M2 用的文案, M3 用的文案)', () 
   });
 
   it('bosses: entrance lines are story keys, rescued people are in people.json', () => {
+    for (const d of DEFAULT_DATA.dungeons) if (d.line) expect(STORY.lines[d.line], d.name).toBeTruthy(); // 天洞's hole.in (BACKLOG 162)
     for (const [id, b] of Object.entries(DEFAULT_DATA.bosses)) {
       const en = b.enter, keys = typeof en === 'string' ? [en] : Array.isArray(en) ? en : en ? [...en.cut, ...en.kept] : []; // 奥古斯丁's by the invitation (BACKLOG 119)
       for (const k of keys) expect(STORY.lines[k], id).toBeTruthy();
@@ -205,7 +208,7 @@ describe('story flags in the save', () => {
   afterEach(() => { delete (globalThis as { localStorage?: unknown }).localStorage; });
 
   it('a new save has empty flags', () => {
-    expect(newSave().flags).toEqual({ rescued: {}, cage_broken: false, sat_down: false, invitation: null, seen: [], reynard_waited: null, augustine_heard: 0, awakened: false });
+    expect(newSave().flags).toEqual({ rescued: {}, cage_broken: false, sat_down: false, invitation: null, seen: [], reynard_waited: null, augustine_heard: 0, awakened: false, shards: [], breaks: 0 });
   });
 
   it('M1 saves get rescued from cleared', () => {
@@ -219,7 +222,7 @@ describe('story flags in the save', () => {
   it('saves with flags keep them (not re-derived); bad values are cleaned', () => {
     load({ cleared: 2, flags: { rescued: { hock: true } } }); expect(save.flags.rescued).toEqual({ hock: true });
     load({ cleared: 3, flags: { rescued: { tilly: true, ghost: true, bruno: 1 }, cage_broken: 'yes', sat_down: true, invitation: 'eat', seen: ['d1.patrol', 3, 'd1.patrol'] } });
-    expect(save.flags).toEqual({ rescued: { tilly: true }, cage_broken: false, sat_down: true, invitation: null, seen: ['d1.patrol'], reynard_waited: null, augustine_heard: 0, awakened: false });
+    expect(save.flags).toEqual({ rescued: { tilly: true }, cage_broken: false, sat_down: true, invitation: null, seen: ['d1.patrol'], reynard_waited: null, augustine_heard: 0, awakened: false, shards: [], breaks: 0 });
     // SPEC M4 2.: the chapter 2 flags; bad values are cleaned
     load({ cleared: 5, finished: true, flags: { rescued: { amy: true, mag: true, king: true, selene: true }, reynard_waited: false, augustine_heard: 2, awakened: true } });
     expect(save.flags).toMatchObject({ rescued: { amy: true, mag: true, king: true, selene: true }, reynard_waited: false, augustine_heard: 2, awakened: true });

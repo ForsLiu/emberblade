@@ -1,10 +1,10 @@
 // The current dungeon (data/dungeons.json): its rooms (each a list of waves, the last one has the boss), its boss
 // (data/bosses.json), the item levels it drops, and the order in which dungeons unlock.
-import { game, W, save } from './state';
+import { dbg, game, W, save } from './state';
 import type { BossData, Dungeon, GameData } from './data';
 import { noData, type MonKind } from './consts';
 import type { Mon } from './types';
-import { unmetNeed } from './chapter';
+import { shownCount, unmetNeed } from './chapter';
 
 type Room = GameData['dungeons'][number]['rooms'][number];
 
@@ -36,7 +36,9 @@ export const dropTiers = (): number[] => dungeon().drops?.tiers ?? [...new Set(W
 /** Dungeon `i` can be entered: the first one always, each later one once the one before it has been cleared. */
 /** Locked only by level (BACKLOG 61): open in order, but the hero is below its entry level (SPEC M3.6 5.: no master needed). */
 export const needsLv = (i: number): boolean => save.lv < (W.D.dungeons[i]?.lv ?? 1);
+/** Dungeon `i` exists for this player: not while it is still being built (`soon`, BACKLOG 162), except with ?dev. */
+export const shown = (i: number): boolean => !W.D.dungeons[i]?.soon || !!dbg.dev;
 /** Open: its turn has come, the level is high enough and its `need` holds (SPEC M4 2.: 第一章结尾, a master, 觉醒). */
-export const unlocked = (i: number): boolean => i <= save.cleared && !needsLv(i) && !unmetNeed(i);
-/** Records that the current dungeon was cleared, which unlocks the next one. */
-export function markCleared(): void { save.cleared = Math.min(W.D.dungeons.length, Math.max(save.cleared, game.dungeon + 1)); }
+export const unlocked = (i: number): boolean => shown(i) && i <= save.cleared && !needsLv(i) && !unmetNeed(i);
+/** Records that the current dungeon was cleared, which unlocks the next one; one still being built never counts. */
+export function markCleared(): void { save.cleared = Math.min(shownCount(), Math.max(save.cleared, game.dungeon + 1)); }

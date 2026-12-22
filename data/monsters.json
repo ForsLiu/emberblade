@@ -112,5 +112,13 @@
     "attacks": {
       "ram": { "part": "甲壳", "kind": "line", "wind": 0.8, "recover": 0.9, "minReach": 0, "reach": 110, "depth": 10, "half": 7, "speed": 300, "cd": [2.2, 3.2], "hit": { "mult": 1.0, "knock": 140, "stun": 0.45 } }
     }
+  },
+  "inkshade": {
+    "name": "墨影", "hp": 420, "atk": 19, "speed": 56, "gold": [14, 24], "spawnInv": 0.6, "getupInv": 0.4, "gap": 46, "body": [16, 38], "km": 1.1, "lm": 1.1,
+    "parts": { "墨剑": 48, "整个身子": 16 },
+    "attacks": {
+      "double": { "part": "墨剑", "kind": "melee", "wind": 0.45, "hitAt": 0.04, "active": 0.12, "again": 0.4, "recover": 0.6, "reach": 48, "depth": 12, "box": [0, 48, 12, 8, 38], "cd": [1.6, 2.4], "hit": { "mult": 0.8, "knock": 50, "stun": 0.35 } },
+      "leap": { "part": "整个身子", "kind": "line", "wind": 0.85, "recover": 0.8, "minReach": 60, "reach": 170, "depth": 12, "half": 8, "top": 20, "speed": 320, "through": true, "cd": [3.0, 4.2], "hit": { "mult": 1.1, "knock": 120, "lift": 120, "stun": 0.45 } }
+    }
   }
 }

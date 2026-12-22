@@ -13,6 +13,7 @@ import { dropLoot } from '../../src/logic/loot';
 import { endPity, epicHere } from '../../src/logic/pity';
 import { resetStats, epicTally } from '../../src/logic/stats';
 import { fixSeed } from '../../src/logic/rng';
+import { readyDungeons } from '../../src/logic/chapter';
 import type { Mon } from '../../src/logic/types';
 
 const RUNS = Number(process.env.FARM_RUNS || 20000), GRADES = ['普通', '高级', '稀有', '神器', '史诗'], EPIC = 4;
@@ -51,7 +52,7 @@ function markov(i: number, d: DiffId, p: number): number {
 }
 
 function farm(i: number, d: DiffId, branch: BranchId): Row {
-  W.D = clone(DEFAULT_DATA); Object.assign(save, newSave(), { started: true, cleared: W.D.dungeons.length, lv: 40, branch, bag: [] });
+  W.D = clone(DEFAULT_DATA); Object.assign(save, newSave(), { started: true, cleared: readyDungeons(W.D).length, lv: 40, branch, bag: [] });
   Object.assign(game, { dojo: null, train: null, dungeon: i, diff: d });
   const seed = 1 + i * 100 + DIFF_IDS.indexOf(d) * 10 + BRANCH_IDS.indexOf(branch);
   fixSeed(seed);
@@ -80,7 +81,7 @@ function farm(i: number, d: DiffId, branch: BranchId): Row {
 it('drop simulation (SPEC M5 4.)', () => {
   hooks.writeSave = () => {};
   const rows: Row[] = [], bad: string[] = [];
-  for (let i = 0; i < DEFAULT_DATA.dungeons.length; i++) for (const d of DIFF_IDS) for (const b of BRANCH_IDS) rows.push(farm(i, d, b));
+  for (let i = 0; i < readyDungeons(DEFAULT_DATA).length; i++) for (const d of DIFF_IDS) for (const b of BRANCH_IDS) rows.push(farm(i, d, b));
   console.log(`\n每座 × 每档 × 每派 ${RUNS} 趟（固定种子；捡起所有神器和史诗）\n`);
   console.log('| 地下城 | 难度 | 派 | 史诗/趟 | 期望（马尔可夫） | 神器/趟 | ' + GRADES.join(' | ') + ' | 最长不出史诗 | 保底给的/趟 |');
   console.log('|---|---|---|---|---|---|' + GRADES.map(() => '---|').join('') + '---|---|');

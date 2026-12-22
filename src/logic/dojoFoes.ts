@@ -4,7 +4,8 @@
 // No story: a spawned boss is not seated, says nothing, lights nobody, does not give up, gives no star core and shatters
 // like a star shade when it falls (logic/bossEnd.ts, logic/absorb.ts); nothing drops (logic/loot.ts). Spawned monsters
 // use the data's base numbers, not a dungeon's multiplier (combat.makeMon). Interrupts count in the 修炼场 stats as usual.
-import { game, W } from './state';
+import { dbg, game, W } from './state';
+import type { GameData } from './data';
 import { clamp } from './util';
 import { dust } from './fx';
 import { ROOM, type MonKind } from './consts';
@@ -17,6 +18,11 @@ export const setFoeMaker = (m: MonMaker | null): void => { make = m; };
 
 /** Every kind that can be put down: the monsters, then the bosses (by id). */
 export const foeKinds = (): string[] => [...Object.keys(W.D.monsters), ...Object.keys(W.D.bosses)];
+/** On the 放怪 list: not a monster met only in a dungeon still being built (`soon`, BACKLOG 162), except with ?dev. */
+export const metKind = (k: string): boolean => {
+  const inIt = (d: GameData['dungeons'][number]): boolean => d.boss === k || d.rooms.some((r) => r.some((w) => w.some(([n]) => n === k)));
+  return !!dbg.dev || !W.D.dungeons.some((d) => d.soon && inIt(d)) || W.D.dungeons.some((d) => !d.soon && inIt(d));
+};
 export const isBossKind = (k: string): boolean => k in W.D.bosses;
 /** The moves `repeat` can name for kind `k` (a boss's attack keys; none for a monster). */
 export const foeMoves = (k: string): string[] => (isBossKind(k) ? Object.keys(W.D.bosses[k].attacks) : []);

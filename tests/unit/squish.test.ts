@@ -42,7 +42,7 @@ describe('the data is × 0.2', () => {
   it('every monster and boss: HP and attack are 0.2 × the old ones, rounded', () => {
     const D = DEFAULT_DATA;
     // the M4 kinds came after the squish, with numbers already on this scale (SPEC M4 敌人总表, BACKLOG 106)
-    const M4 = ['bat', 'gargoyle', 'guard', 'construct', 'echo', 'inquisitor', 'wraith', 'beetle'];
+    const M4 = ['bat', 'gargoyle', 'guard', 'construct', 'echo', 'inquisitor', 'wraith', 'beetle', 'inkshade']; // and M6's (BACKLOG 162)
     expect(Object.keys(D.monsters).filter((k) => !M4.includes(k)).sort()).toEqual(Object.keys(BEFORE.monsters).sort());
     expect(Object.keys(D.bosses).filter((k) => !['reynard', 'cyrus', 'victor', 'selene', 'augustine'].includes(k)).sort()).toEqual(Object.keys(BEFORE.bosses).sort()); // 雷纳德 (BACKLOG 107), 赛勒斯 (BACKLOG 109), 维克多 (BACKLOG 111) and 赛琳娜 (BACKLOG 118) came after the squish
     for (const [k, [hp, atk]] of Object.entries(BEFORE.monsters)) expect([D.monsters[k as 'slime'].hp, D.monsters[k as 'slime'].atk], k).toEqual([r(hp), r(atk)]);

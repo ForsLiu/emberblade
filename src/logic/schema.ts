@@ -149,9 +149,13 @@ const Dungeon = z.object({
   lv: z.number().int().min(1), firstExp: num.min(0),
   /** The item levels this dungeon drops (SPEC M3.5 9.); missing (the data editor): every level there is. */
   drops: z.object({ tiers: z.array(ItemLv).min(1) }).optional(),
-  /** SPEC M4 2.: the chapter (1 or 2; the list keeps chapter 1 first) and what else entering needs: 第一章结尾 seen, a master picked, 觉醒. */
-  chapter: z.number().int().min(1).max(2).default(1),
-  need: z.object({ ch1End: z.literal(true).optional(), branch: z.literal(true).optional(), awakened: z.literal(true).optional() }).strict().optional(),
+  /** SPEC M4 2.: the chapter (1, 2, or 3: 终幕; the list keeps them in order) and what else entering needs: 第一章结尾 seen, a master picked, 觉醒, 第二章 beaten. */
+  chapter: z.number().int().min(1).max(3).default(1),
+  need: z.object({ ch1End: z.literal(true).optional(), branch: z.literal(true).optional(), awakened: z.literal(true).optional(), beat: z.literal(true).optional() }).strict().optional(),
+  /** BACKLOG 162: still being built — hidden from players (logic/rooms.ts `shown`); only ?dev and `__game` go in, and its boss is a 星影. The last dungeons of the list only. */
+  soon: z.literal(true).optional(),
+  /** A story.json line the hero says once on walking into the first room (天洞's hole.in), until 终幕 is over. */
+  line: z.string().optional(),
 });
 
 /**
@@ -239,7 +243,8 @@ export const GameDataSchema = z.object({
     clock: withAttacks('drill'), golem: withAttacks('slam', 'rock'),
     bat: withAttacks('bite'), gargoyle: withAttacks('claw', 'horn'), guard: withAttacks('spear', 'shove'),
     construct: withAttacks('orb', 'punch'), echo: withAttacks('rewind'),
-    inquisitor: withAttacks('chain', 'mace'), wraith: withAttacks('claw', 'pool'), beetle: withAttacks('ram') }),
+    inquisitor: withAttacks('chain', 'mace'), wraith: withAttacks('claw', 'pool'), beetle: withAttacks('ram'),
+    inkshade: withAttacks('double', 'leap') }),
   bosses: z.record(z.string(), BossData),
   drops: z.object({ hpPotion: prob, mpPotion: prob, equip: z.object({ normal: DropTable, adventure: DropTable, king: DropTable, dig: DropTable, digDeep: DropTable }) }), // dig, digDeep: 捞星 (SPEC M5.5 数据改动)
   equipment: z.array(Equip).min(1).refine((a) => !a.length || a.some((e) => e.slot === 'weapon'), '里至少要有一件武器（slot 为 "weapon"）'),
@@ -265,6 +270,7 @@ export const GameDataSchema = z.object({
   d.dungeons.forEach((g, i) => {
     // chapter 1 first, then chapter 2 (SPEC M4 2.: the select screen groups them in this order)
     if (i > 0 && g.chapter < d.dungeons[i - 1].chapter) ctx.addIssue({ code: 'custom', path: ['dungeons', i, 'chapter'], message: '第一章的地下城要排在第二章前面' });
+    if (i > 0 && d.dungeons[i - 1].soon && !g.soon) ctx.addIssue({ code: 'custom', path: ['dungeons', i], message: '不能排在还没做完（soon）的地下城后面' });
     if (!Object.hasOwn(d.bosses, g.boss)) ctx.addIssue({ code: 'custom', path: ['dungeons', i, 'boss'], message: `里的首领 ${JSON.stringify(g.boss)} 不存在（看 bosses 里的编号：${Object.keys(d.bosses).join('、')}）` });
   });
   // An elite has armored states with a wind-up among them, and its interrupt numbers

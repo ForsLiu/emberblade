@@ -15,7 +15,7 @@ import { showWell, wellButton } from './well';
 import { wellShown, wellTest } from '../logic/well';
 import { showBook, showForge, showShop, statVars } from './town';
 import { closePanel, openPanelHere } from './panels';
-import { unlocked } from '../logic/rooms';
+import { shown, unlocked } from '../logic/rooms';
 import { ch2Shown, chapterDungeons } from '../logic/chapter';
 import { heroLv, maxLv, need } from '../logic/level';
 import { forgeOpen } from '../logic/props';
@@ -124,9 +124,11 @@ function toSelect(): void {
   // the highlight is on the newest one the hero can enter: below 发条矿场's level that is 灰烬林 again (BACKLOG 61)
   // on 冒险 and 王者 a dungeon not open on that tab is greyed with 先用普通打通。 / 先用冒险打通。, before any other note (SPEC M5 2.)
   const can = (i: number): boolean => dungeonNote(i, dd) === null;
-  let last = -1; W.D.dungeons.forEach((_, i) => { if (can(i)) last = i; });
+  let last = -1; W.D.dungeons.forEach((_, i) => { if (shown(i) && can(i)) last = i; });
   // SPEC M4 2.: two groups under a heading each; the chapter 2 group only after 第一章结尾
+  // 终幕《天洞》 is the third, once 观星台 is beaten (SPEC M6 3.) — with ?dev only while it is still being built
   const groups = ch2Shown() ? [1, 2] : [1];
+  if (save.beat && chapterDungeons(3).some(shown)) groups.push(3);
   for (const c of groups) {
     if (groups.length > 1) { const h = document.createElement('p'); h.className = 'dgGroup'; h.textContent = TXT.select.groups[c - 1] ?? ''; list.append(h); }
     for (const i of chapterDungeons(c)) {

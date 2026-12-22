@@ -17,7 +17,7 @@ import { inp, readAxes } from './input';
 import { banner, updateNums, updateParts } from './fx';
 import { makeHero, makeMon, START_X } from './combat';
 import { pickup, updateItems } from './loot';
-import { lastRoom, markCleared, monName, roomWaves, rooms } from './rooms';
+import { dungeon, lastRoom, markCleared, monName, roomWaves, rooms } from './rooms';
 import { titleTick } from './title';
 import { firstClear } from './level';
 import { updateHero } from './hero';
@@ -74,6 +74,7 @@ export function nextWave(): void {
   // 百星井 (BACKLOG 148): a floor's first room says the floor (第 {层数} 层), not 第 1 间
   const floor = game.well && game.room === 0 && game.wave === 0 ? floorBanner(game.well.d) : null;
   banner(boss ? fmt(TXT.bannerBoss, { name: monName('boss') }) : floor ?? (game.wave === 0 ? fmt(TXT.bannerRoom, { room: game.room + 1 }) : fmt(TXT.bannerWave, { wave: game.wave + 1 })));
+  if (!game.well && game.room === 0 && game.wave === 0 && dungeon().line && !save.over) sayOnce(dungeon().line!, W.hero!); // 天洞's hole.in (BACKLOG 162)
   for (const [type, n] of wave) for (let i = 0; i < n; i++) spawnMon(type);
 }
 function spawnMon(type: string): void {
@@ -87,7 +88,7 @@ function spawnMon(type: string): void {
 /** The boss arrives: on a first clear its entrance line(s) (bosses.json `enter`) are said once, in order, each over its speaker (莉拉 in her cart, BACKLOG 33; 雷纳德 and the hero's reply, BACKLOG 107; 奥古斯丁's by the invitation, BACKLOG 119). */
 function bossEnters(e: Mon): void {
   const en = W.D.bosses[e.bid]?.enter;
-  if (!en || game.dungeon < save.cleared) return;
+  if (!en || game.dungeon < save.cleared || dungeon().soon) return; // `soon`: 天洞's stand-in boss has no story here (BACKLOG 162)
   // 奥古斯丁 (BACKLOG 119): by the invitation cut or kept at the gate
   const ks = typeof en === 'string' ? [en] : Array.isArray(en) ? en : en[save.flags.invitation === 'cut' ? 'cut' : 'kept'];
   for (const k of ks) { const s = speakerOf(k, e); if (s) sayOnce(k, s); }
@@ -242,7 +243,7 @@ function showResult(): void {
   if (game.mode !== 'play') return; game.mode = 'result';
   const r = rating(), order = ['C', 'B', 'A', 'S', 'SS', 'SSS'];
   if (!save.best || order.indexOf(r) > order.indexOf(save.best)) save.best = r;
-  game.first = game.dungeon >= save.cleared;
+  game.first = game.dungeon >= save.cleared && !dungeon().soon; // one still being built is never first-cleared: no EXP pile on every ?dev run (BACKLOG 162)
   if (game.first) firstClear(); // first-clear EXP, once (BACKLOG 61)
   markCleared(); markDiffWon(); endPity(); writeSave(); // a 冒险 clear opens 王者 here (SPEC M5 2.)
   // the pickup lines of the leftovers picked up just now would sit under the result panel (Q62): its loot list names them

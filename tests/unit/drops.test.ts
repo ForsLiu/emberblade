@@ -129,7 +129,7 @@ function folded(grades: number[], tiers: number[], where: string): number[] {
 
 describe('drops by item level and grade (SPEC M3.5 9.)', () => {
   it('each dungeon drops only its own levels, the grades match the weights within 3 points, a 史诗 only from a boss, never a branch\'s own', () => {
-    expect(DG.map((d) => d.drops!.tiers)).toEqual([[1, 5], [5, 10], [10], [15], [20], [20, 25], [25, 30], [30, 35], [35, 40], [40]]); // 王道关 (BACKLOG 107), 星塔 (BACKLOG 109), 审判庭地牢 (BACKLOG 111), 星阶 (BACKLOG 118), 观星台 (BACKLOG 119)
+    expect(DG.map((d) => d.drops!.tiers)).toEqual([[1, 5], [5, 10], [10], [15], [20], [20, 25], [25, 30], [30, 35], [35, 40], [40], [40, 45]]); // 天洞 (BACKLOG 162), 王道关 (BACKLOG 107), 星塔 (BACKLOG 109), 审判庭地牢 (BACKLOG 111), 星阶 (BACKLOG 118), 观星台 (BACKLOG 119)
     for (const d of DG) for (const who of ['mob', 'elite', 'boss'] as const) {
       const n = 2000, got = [0, 0, 0, 0, 0], tiers = d.drops!.tiers;
       for (let i = 0; i < n; i++) {

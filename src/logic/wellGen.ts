@@ -13,6 +13,7 @@
 import { makeRng } from './rng';
 import { pickPiece, type PickOpt } from './loot';
 import { curveAt } from './level';
+import { readyDungeons } from './chapter';
 import type { GameData, DiffId } from './data';
 
 export type WellMode = 'rogue' | 'dig' | 'abyss';
@@ -46,7 +47,7 @@ const isBossWave = (w: Wave): boolean => w.some(([k]) => k === 'boss');
 /** SPEC M5.5 3.: the pool from the dungeons first-cleared (`save.cleared` of them, in order). */
 export function wellPool(save: { cleared: number }, D: GameData): WellPool {
   const rooms: PoolRoom[] = [], mobs = new Set<string>(), elites = new Set<string>(), bosses: WellPool['bosses'] = [];
-  D.dungeons.slice(0, Math.max(0, save.cleared)).forEach((g, dg) => {
+  readyDungeons(D).slice(0, Math.max(0, save.cleared)).forEach((g, dg) => {
     g.rooms.forEach((waves, room) => {
       if (!waves.length || waves.some(isBossWave)) return;
       rooms.push({ dg, room });
