@@ -13,7 +13,7 @@ export function drawShadeKid(e: Mon, sx: number, sy: number): void {
   const r = e.prop?.kid, S = W.D.props.shade; if (!r) return;
   const past: Hero | undefined = r.past[0]?.h ?? W.hero ?? undefined; if (!past) return;
   // how much of it stands out of the ink: growing at first, going down as it leaves or reaches the hero's shadow
-  const up = r.phase === 'sink' ? 1 - clamp(r.pt / S.sink, 0, 1) : r.phase === 'run' ? clamp((S.run - r.pt) / (S.run * 0.3), 0, 1) : clamp(r.t / S.rise, 0, 1);
+  const up = r.phase === 'sink' ? 1 - clamp(r.pt / S.sink, 0, 1) : r.phase === 'run' ? clamp((S.run - r.pt) / (S.run * 0.3), 0, 1) : clamp(r.up / S.rise, 0, 1);
   const fy = sy + Math.round(e.z), pud = 5 + 6 * (1 - up); // the puddle stays on the floor
   ell(sx, fy, pud, pud * 0.3, INK_D);
   if (up < 1) { g.strokeStyle = EDGE; g.lineWidth = 1; g.beginPath(); g.ellipse(sx, fy, pud + 1, pud * 0.3 + 0.5, 0, 0, Math.PI * 2); g.stroke(); }
@@ -26,8 +26,8 @@ export function drawShadeKid(e: Mon, sx: number, sy: number): void {
   body(-1, 0, EDGE); body(0, -1, EDGE); // a cold rim on the side away from the light, so the ink shows on a dark wall
   body(0, 0, INK, (hx, hy, cx, cy) => {
     setTint(null);
-    px(hx + 1, hy + 2, 3, 4, CYAN); px(hx + 5, hy + 2, 3, 4, CYAN_L);
-    for (let i = 0; i < r.learned; i++) px(cx - 4 + i * 4, cy, 2, 3, STAR);
+    px(hx + 1, hy + 2, 2, 4, CYAN); px(hx + 5, hy + 2, 2, 4, CYAN_L);
+    for (let i = 0; i < r.learned; i++) px(cx - 8 + i * 6, cy + 2, 4, 4, STAR);
   });
 }
 

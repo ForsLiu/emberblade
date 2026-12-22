@@ -2,11 +2,12 @@
 // 观星台 (dungeons.json `shade`), once its monsters are down, a small child of shadow grows out of the corner far from the
 // door and copies the hero, half a beat late (`delay` s). A skill cast within `near` px, facing it, that it has not seen
 // yet this time is one it learns; after `need` of them it runs into the hero's shadow: a shard, kept in `flags.shards` by
-// the boss id of the dungeon. It stays `life` s, each skill learned leaves at least `refill` s; then it sinks back into
+// the boss id of the dungeon. It waits in its puddle until the corner is on screen, then stays `life` s; each skill learned leaves at least `refill` s; then it sinks back into
 // the corner, and is there again next time. Nothing hits it, it blocks nobody, locks nothing and there is no hint.
 // Numbers in data/props.json `shade`.
 import { game, save, sfx, W, writeSave } from './state';
 import { dungeon } from './rooms';
+import { cam, shownLeft } from './camera';
 import { aside } from './rng';
 import { burst } from './fx';
 import { inp, press } from './input';
@@ -21,12 +22,12 @@ import type { Hero, Mon } from './types';
 const STAR = '#fff6d8';
 
 /**
- * `t` seconds since it came out, `left` until it leaves; `seen` the skills cast at it, `due` when it finishes copying each
+ * `t` seconds since the room was cleared, `up` since the corner first came on screen (−1: not yet; it rises then), `left` until it leaves; `seen` the skills cast at it, `due` when it finishes copying each
  * one not learned yet, `learned` so far (the dots on its chest); `phase` 'watch', 'run' (into the hero's shadow, from
  * `from`) or 'sink' (back into the corner), `pt` seconds into the phase; `past` the hero as they were, the last `delay` s.
  */
 export interface KidRun {
-  t: number; left: number; seen: SkillKey[]; due: number[]; learned: number;
+  t: number; up: number; left: number; seen: SkillKey[]; due: number[]; learned: number;
   phase: 'watch' | 'run' | 'sink'; pt: number; from: [number, number]; past: { t: number; h: Hero }[];
 }
 
@@ -41,7 +42,7 @@ export function spawnKid(make: (x: number, y: number) => Mon): void {
   if (!kidHere() || kidNow()) return;
   const S = W.D.props.shade, [x, y] = S.at, e = aside(() => make(x, y));
   Object.assign(e, { w: S.body[0], h: S.body[1], face: 1, state: 'idle', inv: 0 });
-  e.prop = { kind: 'shade', who: '', flag: '', line: '', hits: 0, casts: [], side: -1, t: 0, kid: { t: 0, left: S.life, seen: [], due: [], learned: 0, phase: 'watch', pt: 0, from: [x, y], past: [] } };
+  e.prop = { kind: 'shade', who: '', flag: '', line: '', hits: 0, casts: [], side: -1, t: 0, kid: { t: 0, up: -1, left: S.life, seen: [], due: [], learned: 0, phase: 'watch', pt: 0, from: [x, y], past: [] } };
   W.ents.push(e);
 }
 
@@ -52,6 +53,9 @@ export function kidSees(h: Hero, k: SkillKey): void {
   const dx = e.x - h.x; if (Math.abs(dx) > S.near || dx * h.face < 0) return;
   r.seen.push(k); r.due.push(r.t + S.delay + S.act);
 }
+
+/** Its whole body is in the view as drawn (the portrait crop too). */
+const onScreen = (e: Mon): boolean => { const l = shownLeft(); return e.x - e.w / 2 >= l && e.x + e.w / 2 <= l + cam.viewW; };
 
 const phase = (r: KidRun, p: KidRun['phase']): void => { r.phase = p; r.pt = 0; };
 
@@ -70,7 +74,9 @@ export function kidStep(e: Mon, dt: number): void {
   }
   e.face = h.x >= e.x ? 1 : -1; e.z = r.past[0].h.z / 2;
   if (h.dead) { phase(r, 'sink'); return; }
-  r.left = Math.max(0, r.left - dt);
+  // most fights end out of sight of the corner (playtest 163): its seconds only run once it has been on screen
+  if (r.up < 0 && (onScreen(e) || r.seen.length)) r.up = 0;
+  if (r.up >= 0) { r.up += dt; r.left = Math.max(0, r.left - dt); }
   while (r.due.length && r.due[0] <= r.t) {
     r.due.shift(); r.learned++; r.left = Math.max(r.left, S.refill);
     burst(e.x, e.y, e.h * 0.5, 5, STAR, 50, 0.35, 1); sfx('ding');

@@ -144,6 +144,11 @@ describe('how long it stays', () => {
     run(S.sink + 0.1); expect(kidNow()).toBeUndefined(); expect(save.flags.shards).toEqual([]);
     cleared(); expect(kidInfo()).toMatchObject({ phase: 'watch', learned: 0, seen: [] });
   });
+  it('its seconds wait until the corner is on screen (the hero won the fight far from it), however long', () => {
+    cleared(1, undefined, 700); game.camX = 500; run(20); expect(kidInfo()).toMatchObject({ phase: 'watch', left: S.life });
+    hero().x = S.at[0] + 100; game.camX = 0; run(1); expect(kidInfo()!.left).toBeCloseTo(S.life - 1, 1);
+    hero().x = 800; game.camX = 500; run(S.life); expect(kidNow()).toBeUndefined(); // seen once, they run on
+  });
   it('each skill learned leaves at least 5 s; with more left it takes nothing away', () => {
     cleared(); cast('rise'); run(2, () => kidInfo()!.learned === 1); expect(kidInfo()!.left).toBeGreaterThan(S.refill + 1);
     cleared(); run(S.life - 1.5); cast('rise'); run(2, () => kidInfo()!.learned === 1); expect(kidInfo()!.left).toBeCloseTo(S.refill, 1);
