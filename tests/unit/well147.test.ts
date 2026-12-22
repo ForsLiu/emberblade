@@ -152,6 +152,13 @@ describe('floors from a seed (SPEC M5.5 3. 种子)', () => {
     // a low boss brought up: 黑鹰 (Lv4) at Lv44 on 王者 is far tougher than at home
     expect(wellBoss('hawk', wellLevel('abyss', 4, 0, D), D).hp).toBeGreaterThan(D.bosses.hawk.hp * 10);
   });
+  it('你的影子 down the well: the same scaling × its `well` (BACKLOG 170); no other boss has one', () => {
+    const L = wellLevel('dig', 9, 0, D), plain = clone(D); delete plain.bosses.shadow.well;
+    const a = wellBoss('shadow', L, plain), b = wellBoss('shadow', L, D), k = D.bosses.shadow.well!;
+    expect(k).toEqual({ hp: 0.45, atk: 0.9 });
+    expect(Math.abs(b.hp - a.hp * k.hp)).toBeLessThanOrEqual(1); expect(Math.abs(b.atk - a.atk * k.atk)).toBeLessThanOrEqual(1);
+    expect(Object.keys(D.bosses).filter((id) => D.bosses[id].well)).toEqual(['shadow']);
+  });
 });
 
 describe('levels and multipliers (百星井每层的数)', () => {

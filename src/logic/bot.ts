@@ -30,7 +30,7 @@ export const bot = {
   asks: null as boolean[] | null,
   /** Shows the 影子孩子 three skills (BACKLOG 163); off, it walks past. */
   shade: false,
-  /** The walking bot reacts to a boss like a person (BACKLOG 170, logic/reactBot.ts); only the 天洞 and `shadow` balance sims turn it on. */
+  /** The walking bot reacts to a boss like a person (BACKLOG 170, logic/reactBot.ts); only balance sims turn it on: 天洞, `shadow`, and `farm`'s second look at 满装王者. */
   react: false,
   /** Which of 天洞's three spots it strikes once they light up (BACKLOG 166b); null: it stops there. */
   ending: null as LastEnding | null,
