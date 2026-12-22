@@ -62,7 +62,7 @@ for (const [tag, vp, mobile, branch, end] of [['d', VIEWPORTS.desktop, false, 's
     for (let i = 0; i < 12 && (await page.evaluate(() => window.__game.state().scene)) === 'ovStory'; i++) {
       await expect(page.locator('#sTitle')).toHaveText(ENDINGS[end].title); read.push(await lines(page)); await inside(page, '#ovStory .panel'); await noMoon();
       if (i === 0 || i === 2 || i === ENDINGS[end].pages.length + 1) await shot(page, `${tag}_167_words${i + 1}`);
-      await press(page, '#ovStory', mobile);
+      await page.waitForTimeout(450); await press(page, '#ovStory', mobile); // a page holds 0.4 s against mashing
     }
     expect(read.slice(0, ENDINGS[end].pages.length)).toEqual(ENDINGS[end].pages.map((p) => p.map((l) => (typeof l === 'string' ? l : l.say))));
     const world = read.slice(ENDINGS[end].pages.length).flat();
@@ -86,6 +86,9 @@ for (const [tag, vp, mobile, branch, end] of [['d', VIEWPORTS.desktop, false, 's
     expect(await roll()).toBeGreaterThan(50); await press(page, '#ovCredits', mobile);
     await expect.poll(roll, { timeout: 3_000 }).toBe(0);
     await inside(page, '#ovCredits .panel'); await noMoon(); await shot(page, `${tag}_167_credits`);
+    if (tag === 'l') { // the shortest phones: the button still whole on screen (playtest 167)
+      await page.setViewportSize({ width: 667, height: 320 }); await inside(page, '#ovCredits button'); await shot(page, 'l_167_credits_short'); await page.setViewportSize(vp);
+    }
     await press(page, '#ovCredits button[data-act="title"]', mobile);
 
     // the title, the card, 落星镇: the lamps are still lit, 捞星 and 探底 open, the ending in the book

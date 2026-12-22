@@ -32,7 +32,9 @@ import { endDojo } from '../logic/dojo';
 import { classChosen, classKey, installClassPick, showClassPick } from './classPick';
 
 /** Lines being shown one per click, and where to go after the last one. */
-const story = { lines: [] as string[], i: 0, done: (): void => {}, skip: false };
+const story = { lines: [] as string[], i: 0, done: (): void => {}, skip: false, titled: false, at: 0 };
+/** An ending's page stays at least this long (ms): the presses still coming from the fight do not turn it (playtest 167). */
+const PAGE_MS = 400;
 
 /** Shows a menu panel over backdrop `bg` (the title demo, the 落星镇 picture or the night sky; BACKLOG 27). */
 export function menu(id: string, bg: Backdrop = 'demo'): void {
@@ -43,14 +45,15 @@ export function menu(id: string, bg: Backdrop = 'demo'): void {
 
 /** `title` stands over the lines (an ending's name); a line may hold several sentences, one under the other; `skip`: the pause key goes straight to `done`. */
 export function playStory(lines: string[], done: () => void, bg: Backdrop, title = '', skip = false): void {
-  Object.assign(story, { lines, i: 0, done, skip });
+  Object.assign(story, { lines, i: 0, done, skip, titled: !!title, at: performance.now() });
   $('sTitle').textContent = title; $('sTitle').hidden = !title;
   $('sLine').textContent = lines[0] ?? ''; $('sHint').textContent = TXT.storyHint;
   menu('ovStory', bg);
 }
 function storyNext(): void {
   if (ui.curOv !== 'ovStory') return;
-  story.i++;
+  if (story.titled && performance.now() - story.at < PAGE_MS) return;
+  story.i++; story.at = performance.now();
   if (story.i >= story.lines.length) story.done(); else $('sLine').textContent = story.lines[story.i];
 }
 
