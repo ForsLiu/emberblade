@@ -3,7 +3,7 @@
 // levels, and each floor's own random streams. Pure logic; no screen.
 import { describe, it, expect } from 'vitest';
 import { clone, DEFAULT_DATA, dataIssues, DIFF_IDS, type GameData } from '../../src/logic/data';
-import { mixAt, tiersFor, wellBoss, wellDrops, wellFloor, wellLevel, wellPick, wellPool, wellRng, WELL_MODES, type WellCtx, type WellFloor, type WellMode } from '../../src/logic/wellGen';
+import { mixAt, tiersFor, wellBoss, wellDrops, wellFloor, wellLevel, wellPick, wellPool, wellRng, WELL_MODES, type WellCtx, type WellFloor, type WellMode, moreElites } from '../../src/logic/wellGen';
 import { makeRng } from '../../src/logic/rng';
 
 const D = DEFAULT_DATA, DG = D.dungeons, E = D.equipment;
@@ -95,7 +95,8 @@ describe('floors from a seed (SPEC M5.5 3. 种子)', () => {
       if (!boss) {
         const w = f.rooms[2].waves; expect(w.length).toBe(1);
         const el = w[0].filter(([k]) => isElite(k)).reduce((a, [, n]) => a + n, 0), mobs = w[0].filter(([k]) => !isElite(k)).reduce((a, [, n]) => a + n, 0);
-        expect(el, `${mode} ${d}`).toBe(mode !== 'rogue' && d >= D.well.deep.eliteMore ? D.well.elite.more : D.well.elite.n);
+        const more = moreElites(mode, d, D); // 探底's second elite is a chance between floors 6 and 10 (BACKLOG 169, gear169.test.ts)
+        if (more > 0 && more < 1) expect([D.well.elite.n, D.well.elite.more]).toContain(el); else expect(el, `${mode} ${d}`).toBe(more ? D.well.elite.more : D.well.elite.n);
         expect(mobs).toBeGreaterThanOrEqual(D.well.elite.mobs[0]); expect(mobs).toBeLessThanOrEqual(D.well.elite.mobs[1]);
       }
     }
@@ -195,7 +196,7 @@ describe('levels and multipliers (百星井每层的数)', () => {
       }
     }
     expect([1, 4, 6, 7, 20].map((d) => wellLevel('dig', d, 0, D).drops)).toEqual(['king', 'dig', 'dig', 'digDeep', 'digDeep']);
-    expect([1, 3, 4, 20].map((d) => wellLevel('abyss', d, 0, D).drops)).toEqual(['adventure', 'adventure', 'king', 'king']);
+    expect([1, 3, 4, 20].map((d) => wellLevel('abyss', d, 0, D).drops)).toEqual(['adventure', 'adventure', 'king', 'dig']); // 捞星's row from floor 8 (BACKLOG 169)
     expect(wellLevel('dig', 5, 0, D).tierUp).toBe(D.well.dig.tierUp); expect(wellLevel('abyss', 2, 0, D).tierUp).toBe(D.difficulty.adventure.tierUp);
   });
 

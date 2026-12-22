@@ -6,7 +6,8 @@ import { fill, TXT } from './text';
 import { heroStats } from './heroStats';
 import { frenzyOf } from './frenzy';
 import { epicNow, ownPiece, setCounts, setOn, tierOf } from './sets';
-import { SET_TIERS, type Equip } from './data';
+import { inBar } from './skillbar';
+import { SET_TIERS, type Equip, type SkillKey } from './data';
 
 const r1 = (v: number): number => Math.round(v * 10) / 10;
 const pct = (v: number): number => r1(v * 100);
@@ -56,6 +57,12 @@ export function epicVars(fx: string): Vars {
 /** 史诗 `fx`'s effect, its sentences in one line. */
 export const epicEffect = (fx: string): string => (TXT.gear.epics[fx] ?? []).map((t) => fill(t, epicVars(fx))).join('');
 
+/** The skill piece `q` works through (its set's `skill`, its 史诗's `hang` or `skills`) when it is not on the bar, else null; of several (千刃, 镇魂, 不眠) one on the bar is enough (BACKLOG 169). */
+function offBar(q: Equip): SkillKey | null {
+  const ks = (q.fx ? W.D.epics[q.fx]?.hang ?? W.D.epics[q.fx]?.skills ?? [] : q.set ? [W.D.sets[q.set]?.skill] : []).filter((k): k is SkillKey => !!k);
+  return ks.length && !ks.some(inBar) ? ks[0] : null;
+}
+
 /** One line of the equipment info's 神器 / 史诗 block: `on` false is drawn dimmed; `mark` the set's colour at its start (`ring`: an accessory set's hollow mark). */
 export interface GearLine { text: string; on: boolean; mark?: string; ring?: boolean; star?: boolean }
 /** What the equipment info shows for piece `q` besides its stats (docs/ART.md 装备信息（M5 起）). */
@@ -76,6 +83,7 @@ export function gearInfo(q: Equip): GearInfo {
     }
   }
   if (q.fx) lines.push({ text: fill(T.fx, { 效果: epicEffect(q.fx) }), on: mine, star: true });
+  const off = mine ? offBar(q) : null; if (off) lines.push({ text: fill(T.offBar, { 技能名: W.D.skills[off]?.name ?? '' }), on: true });
   return { only: br ? { text: fill(T.only, { 分支名: br.name }), col: br.col } : null, off: br && !mine ? T.off : null, lines };
 }
 

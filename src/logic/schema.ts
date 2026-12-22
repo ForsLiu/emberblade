@@ -185,6 +185,8 @@ const GrowthData = z.object({ maxLv: z.number().int().min(1),
     low: z.object({ from: z.number().int().min(1), zero: z.number().int().min(1) }).refine((l) => l.zero > l.from, 'zero 要大于 from'),
     /** BACKLOG 151 (SPEC M5.5 5.): from level `from` on, each level needs `mul` × the curve's EXP. */
     late: z.object({ from: z.number().int().min(2), mul: num.min(1) }) }),
+  /** BACKLOG 169 (docs/CLASS.md 终章里的神器和史诗): pieces of grade `grade` and up count as the hero's level, down to a multiple of `step`, from level `from` to `max` (logic/heroStats.ts gearLv). */
+  grow: z.object({ grade: z.number().int().min(0).max(4), from: z.number().int().min(1), step: z.number().int().min(1), max: z.number().int().min(1) }).strict().refine((g) => g.max >= g.from, 'max 不能小于 from'),
   dmg: z.object({ mainDiv: num.positive(), defK: num.positive(), pctCap: num.positive() }),
   /** BACKLOG 68 (SPEC M3.5 4. and 6.): per point of 信仰, the hero's ailments last `time` longer and hit `power` harder. */
   faith: z.object({ time: num.min(0), power: num.min(0) }),

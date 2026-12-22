@@ -4,7 +4,7 @@
 // whole; every other slot as before — the highest item level, then the highest grade, then the most enhanced.
 import { W, save } from './state';
 import { SET_SLOTS, SLOTS, type Equip, type Slot } from './data';
-import { lvFits } from './heroStats';
+import { gearLv, lvFits } from './heroStats';
 import { epicNow, ownPiece } from './sets';
 import { isSkillKey } from './branch';
 import { learned } from './absorb';
@@ -13,8 +13,8 @@ import { wear } from './gear';
 import { EPIC as EPIC_TIER, SET_PIECE as ARTIFACT } from './shop';
 
 const fits = (q: Equip): boolean => lvFits(q) && ownPiece(q);
-/** The plain score (SPEC M3.5 15.): item level, then grade, then enhance level. */
-const score = (q: Equip, lv: number): number => q.lv * 100 + q.tier * 20 + lv;
+/** The plain score (SPEC M3.5 15.): the level it counts as (a 神器 or 史诗 grows with the hero, BACKLOG 169), then grade, then enhance level. */
+const score = (q: Equip, lv: number): number => gearLv(q) * 100 + q.tier * 20 + lv;
 
 /** The bag index to wear in each slot by the rule above (a slot with nothing wearable left out). */
 export function botPicks(): Partial<Record<Slot, number>> {
