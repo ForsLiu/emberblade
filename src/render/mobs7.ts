@@ -15,12 +15,12 @@ function line(pts: number[][], c: string, w: number): void {
 }
 function knockRot(s: string): number { return s === 'air' ? -0.8 : s === 'down' || s === 'dead' ? -Math.PI / 2 : s === 'getup' ? -0.6 : 0; }
 
-/** The sword from the hand at (x, y), `len` px long, `a` radians from pointing straight ahead (negative raises it); the drop hangs off its tip. */
-function sword(x: number, y: number, len: number, a: number, drop: number): void {
+/** The sword from the hand at (x, y), `len` px long, `a` radians from pointing straight ahead (negative raises it); the drop hangs off its tip. `lit`: spine and drop in cold cyan (winding up and cutting), the only tell 连斩 has on the dark ink. */
+function sword(x: number, y: number, len: number, a: number, drop: number, lit: boolean): void {
   const c = Math.cos(a), s = Math.sin(a), at = (k: number, off: number): number[] => [x + c * len * k - s * off, y + s * len * k + c * off];
   poly([at(-0.1, -1.5), at(0.75, -2), at(1, 0), at(0.75, 1.5), at(-0.1, 1.5)], INK_L);
-  line([at(0, -1.5), at(0.75, -2), at(1, 0)], EDGE, 1);
-  const [tx, ty] = at(1, 0); px(tx - 1, ty, 2, 2 + drop * 2, INK_L); px(tx - 1, ty + 2 + drop * 4, 1, 2, INK_L);
+  line([at(0, -1.5), at(0.75, -2), at(1, 0)], lit ? CYAN : EDGE, lit ? 1.5 : 1);
+  const [tx, ty] = at(1, 0); px(tx - 1, ty, 2, 2 + drop * 2, lit ? CYAN : EDGE); px(tx - 1, ty + 2 + drop * 4, 1, 2, lit ? CYAN_L : EDGE);
 }
 
 /** The body: two legs, a narrow coat of ink fraying into drips, shoulders, a bare head with nothing but the eyes. */
@@ -72,7 +72,7 @@ export function drawInkshade(e: Mon, sx: number, sy: number): void {
   if (!rot) { ell(0, 0, 9 + 8 * sink, 2 + 1.5 * sink, INK_D); if (sink > 0.05 && !tintColor()) { g.strokeStyle = CYAN; g.lineWidth = 1; g.beginPath(); g.ellipse(0, 0, 10 + 8 * sink, 2.5 + 1.5 * sink, 0, 0, Math.PI * 2); g.stroke(); } }
   g.save(); g.scale(1 + sink * 0.5, 1 - sink);
   const cutting = s === 'double' && (e.st < (C.active ?? 0) || e.st >= (C.hitAt ?? 0) + (C.again ?? 0) - 0.05);
-  sword(hx, hy, (cutting ? full : 36) - hx, a, (e.anim * 1.2) % 1);
+  sword(hx, hy, (cutting ? full : 36) - hx, a, (e.anim * 1.2) % 1, !leap && (s === 'wind' || s === 'double'));
   body(lean, stride, e.anim);
   line([[3 + lean, -27], [hx, hy]], INK_L, 3); px(hx - 1, hy - 1, 3, 3, INK);
   if (cutting && !tintColor()) { const a0 = g.globalAlpha; g.globalAlpha = a0 * 0.6; line([[14, -33], [32, -31], [full, -21]], CYAN, 1); g.globalAlpha = a0; }

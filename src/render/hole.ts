@@ -93,7 +93,7 @@ export function drawHoleRipples(cam: number): void {
   for (const a of all) {
     if (a.kind === 'prop' || a.z > 2) continue;
     const step = Math.abs(a.vx) + Math.abs(a.vy) > 8 || a.state === 'walk' || a.state === 'run', k = (game.atime * 1.8 + (a.kind === 'hero' ? 0 : a.anim * 0.1)) % 1;
-    ring(a, k, step ? 0.6 : 0.2, 16); if (step) ring(a, (k + 0.5) % 1, 0.4, 16);
+    ring(a, k, step ? 0.85 : 0.3, 16); if (step) ring(a, (k + 0.5) % 1, 0.6, 16);
     if (a.state === 'hurt' || a.state === 'down') ring(a, Math.min(0.95, a.st / 0.35), 0.8, 30);
   }
   g.globalAlpha = 1;
