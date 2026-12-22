@@ -23,7 +23,7 @@ import { bot, setBot } from '../../src/logic/bot';
 import { guideKey } from '../../src/logic/town';
 import { cardLines } from '../../src/logic/roster';
 import { pluckBox, pluckSpot } from '../../src/logic/pluck';
-import { staffOnFloor } from '../../src/logic/staff';
+import { staffOnFloor, holdStaff } from '../../src/logic/staff';
 import { knightMove, knightNow } from '../../src/logic/knight';
 import type { Mon } from '../../src/logic/types';
 
@@ -244,6 +244,13 @@ describe('the staff (end staff)', () => {
     run(2); expect(game.staff).toBeNull();
     keys.ArrowLeft = true; run(0.2); keys.ArrowLeft = false;
     expect(game.staff).toBe('taken');
+  });
+  it('the step it drops takes nothing, even with the hero sliding over the spot: it is on the floor for the test hook to stop at, and taken on the next (CI 178)', () => {
+    fresh(); const b = bossRoom(), h = W.hero!; h.x = b.x - 60; h.y = b.y; b.pn = 3; b.hp = 1; strike(b); // the staff will lie on the hero's side
+    let was = false; holdStaff.on = true;
+    for (let i = 0; i < 300 && !game.frozen; i++) { Object.assign(h, { x: b.x - 60, y: b.y, z: 0, vx: 30, state: 'hurt', stun: 1 }); tick(STEP); was = was || !!staffOnFloor(); }
+    expect(game.frozen).toBe(true); expect(game.staff).toBeNull(); expect(was).toBe(true);
+    game.frozen = false; Object.assign(h, { x: b.x - 60, vx: 30, state: 'hurt', stun: 1 }); tick(STEP); expect(game.staff).toBe('taken');
   });
   it('the door never opens while the staff waits', () => {
     fresh(); const b = bossRoom(), h = W.hero!; h.x = b.x - 150; h.y = b.y; b.pn = 3;
