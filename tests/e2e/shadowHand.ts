@@ -41,6 +41,12 @@ export async function handOf(ctx: BrowserContext, page: Page, mobile: boolean): 
     if (end === 'star') {
       await atk(); await page.waitForTimeout(500); expect((await choice(page)).end, 'on the ground the star is out of reach').toBeNull();
       await expect.poll(async () => { await jump(); await page.waitForTimeout(110); await atk(); await page.waitForTimeout(500); return (await choice(page)).end; }, { timeout: 15_000 }).toBe('star');
+    } else if (end === 'cut') { // only a heavy blow counts: the attack key held, the chain runs to its third by itself (single presses are too far apart on a busy machine)
+      const struck = () => page.waitForFunction(() => window.__game.state().choice?.end === 'cut', undefined, { polling: 'raf', timeout: 15_000 });
+      if (!cdp) { await page.keyboard.down('KeyX'); await struck(); await page.keyboard.up('KeyX'); return; }
+      const b = (await page.locator('.b[data-a="atk"]').boundingBox())!;
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: b.x + b.width / 2, y: b.y + b.height / 2 }] });
+      await struck(); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     } else await expect.poll(async () => { await atk(); return (await choice(page)).end; }, { timeout: 15_000, intervals: [120] }).toBe(end);
   };
   return { atk, jump, walkTo, levelWith, strike };
