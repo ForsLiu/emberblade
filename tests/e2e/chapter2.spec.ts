@@ -20,7 +20,7 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORT
     const { ctx, page } = mobile ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
     const errors = collectErrors(page, `${tag} `);
     await openGame(page);
-    expect(await page.evaluate(() => window.__game.D.dungeons.map((d: { chapter: number }) => d.chapter))).toEqual([1, 1, 1, 1, 1, 2, 2, 2, 2, 2]); // 观星台 (BACKLOG 119)
+    expect(await page.evaluate(() => window.__game.D.dungeons.map((d: { chapter: number }) => d.chapter))).toEqual([1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3]); // 观星台 (BACKLOG 119); 天洞 (BACKLOG 162), not listed below while it is `soon`
 
     // before 第一章结尾 there is one list, no headings, no chapter 2
     await select(page, { finished: false }, mobile);

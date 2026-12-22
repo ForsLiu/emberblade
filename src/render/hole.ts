@@ -75,7 +75,9 @@ function rim(): void {
 /** 落星镇 straight below, wherever the hero walks: a huddle of lamps about a fifth of the picture wide, seen through the ink. */
 function town(t: number): void {
   const lit = Object.keys(save.flags.rescued).length, n = 7 + lit * 2, cx = view.x0 + view.w / 2, half = view.w / 10, y0 = ROOM.top + 34;
-  g.globalAlpha = 0.13; ell(cx, y0, half * 1.25, 13, LAMP); g.globalAlpha = 0.1; ell(cx, y0, half * 0.8, 8, LAMP); g.globalAlpha = 1;
+  // one soft glow with no edge, so it never reads as a circle on the floor that does something
+  g.save(); g.translate(cx, y0); g.scale(1, 12 / half); const gr = g.createRadialGradient(0, 0, 0, 0, 0, half * 1.3); gr.addColorStop(0, 'rgba(255,154,58,.16)'); gr.addColorStop(0.5, 'rgba(255,154,58,.07)'); gr.addColorStop(1, 'rgba(255,154,58,0)');
+  g.fillStyle = gr; g.fillRect(-half * 1.3, -half * 1.3, half * 2.6, half * 2.6); g.restore();
   for (let i = 0; i < n; i++) {
     const a = i * 2.4, r = Math.sqrt((i + 0.5) / n), x = cx + Math.cos(a) * r * half, y = y0 + Math.sin(a) * r * 10;
     g.globalAlpha = 0.55 + 0.25 * Math.sin(t * 1.7 + i * 1.9); px(x + Math.sin(t * 0.9 + y) * 0.8, y, 1, 1, LAMP); if (i % 4 === 0) px(x + 1, y, 1, 1, LAMP);

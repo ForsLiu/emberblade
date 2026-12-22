@@ -5,7 +5,7 @@ import { W } from '../logic/state';
 import type { Mon } from '../logic/types';
 import { g, px, ell, tintColor } from './gfx';
 
-const INK = '#12142a', INK_D = '#0b0d18', INK_L = '#232845', CYAN = '#5fd0e0', CYAN_L = '#a8eef6', EDGE = '#3a6f86';
+const INK = '#181b38', INK_D = '#0b0d18', INK_L = '#2b3158', CYAN = '#5fd0e0', CYAN_L = '#a8eef6', EDGE = '#3a6f86';
 
 function poly(pts: number[][], c: string): void {
   g.fillStyle = tintColor() || c; g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (const p of pts.slice(1)) g.lineTo(p[0], p[1]); g.closePath(); g.fill();
@@ -18,7 +18,7 @@ function knockRot(s: string): number { return s === 'air' ? -0.8 : s === 'down' 
 /** The sword from the hand at (x, y), `len` px long, `a` radians from pointing straight ahead (negative raises it); the drop hangs off its tip. */
 function sword(x: number, y: number, len: number, a: number, drop: number): void {
   const c = Math.cos(a), s = Math.sin(a), at = (k: number, off: number): number[] => [x + c * len * k - s * off, y + s * len * k + c * off];
-  poly([at(-0.1, -1.5), at(0.75, -2), at(1, 0), at(0.75, 1.5), at(-0.1, 1.5)], INK_D);
+  poly([at(-0.1, -1.5), at(0.75, -2), at(1, 0), at(0.75, 1.5), at(-0.1, 1.5)], INK_L);
   line([at(0, -1.5), at(0.75, -2), at(1, 0)], EDGE, 1);
   const [tx, ty] = at(1, 0); px(tx - 1, ty, 2, 2 + drop * 2, INK_L); px(tx - 1, ty + 2 + drop * 4, 1, 2, INK_L);
 }
