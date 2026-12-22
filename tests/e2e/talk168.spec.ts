@@ -76,7 +76,7 @@ test('d: a save that did nothing on the side ends with 《斩影》, and its wor
   // home again: the world has turned back, and 皮普 says so
   await expect(page.locator('#ovResult')).toHaveClass(/show/); await press(page, '#rNext', false);
   await expect(page.locator('#ovCredits')).toHaveClass(/show/); await press(page, '#ovCredits button[data-act="title"]', false);
-  await press(page, '#tCont', false); expect(await stay(page, 'over')).toEqual({ guide: 'town.done', talk: 'talk.over' });
-  await away(page); expect(await stay(page, 'over')).toEqual({ guide: 'town.done', talk: 'talk.moreEnd' });
+  await press(page, '#tCont', false); expect(await stay(page, 'over')).toEqual({ guide: 'town.over', talk: 'talk.moreEnd' });
+  await away(page); expect(await stay(page, 'over', 4500)).toEqual({ guide: 'town.done', talk: null });
   expect(errors).toEqual([]); await ctx.close();
 });

@@ -128,12 +128,12 @@
     "town.d8Lv": ["mag", "奥娜不见火候不够的人。再去练练。"],
     "town.d8": ["pip", "冬至之前，你得先知道自己有多亮。去镜湖找奥娜。"],
     "town.awake": ["mag", "星阶上守着一个人。守了十二年。"],
+    "town.over": ["pip", "我把本子翻回了前一页。天洞还开着。你慢慢打。"],
     "town.shadow": ["pip", "奥娜托我带话：影子学你，你就让它学完。"],
     "town.d9": ["mag", "大主教在观星台上等你。冬至就是今晚。"],
     "master.blood": ["pip", "乌尔夫托我带话：血别省着用，命得带回来。"],
     "master.rune": ["pip", "莫甘托我带话：冢里的人都醒着，替你守一夜。"],
     "master.saint": ["pip", "凯瑟琳托我带话：四把剑，一把不少带回来。"],
-    "talk.over": ["pip", "我又从头记起了。你慢慢打。"],
     "talk.moreEnd": ["pip", "角落里那个小影子，你见过吗？"],
     "talk.king": ["pip", "礼拜堂里那一位，我没记。你没点亮，我就不写。"],
     "talk.kingLit": ["mag", "塔下多了个老头守夜。不会点灯，倒肯学。"],
@@ -199,7 +199,7 @@
     "away": { "mag": "cyrus" }
   },
   "talk": {
-    "order": ["talk.over", "talk.moreEnd", "talk.king", "talk.kingLit", "talk.falls", "talk.breaks", "talk.cage", "talk.cageLeft", "talk.invite"],
+    "order": ["talk.moreEnd", "talk.king", "talk.kingLit", "talk.falls", "talk.breaks", "talk.cage", "talk.cageLeft", "talk.invite"],
     "falls": 10, "breaks": 30, "hold": 2
   },
   "chapterEnd": ["那一夜，落星镇亮起了{人数}盏灯。", "第一章《落星边境》· 完"],

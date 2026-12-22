@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import fs from 'node:fs';
 import { collectErrors, newMobilePage, openGame, press, SHOTS, VIEWPORTS } from './helpers';
+import { choice, handOf } from './shadowHand';
 
 // BACKLOG 166b (SPEC M6 8., docs/ART.md 你的影子 倒下以后, 《归天》《斩影》《新月》): 你的影子 falls to a real blow; three seconds of
 // real attack presses decide nothing; let go, the three spots light up, all in the view; walked to with real arrow keys or
@@ -14,23 +15,11 @@ const freezeWhen = (page: Page, cond: string): Promise<void> => page.evaluate((q
   check();
 }), cond);
 const thaw = (page: Page): Promise<void> => page.evaluate(() => { window.__game.game.frozen = false; });
-const choice = (page: Page) => page.evaluate(() => window.__game.state().choice);
 
 for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'saint'], ['l', VIEWPORTS.landscape, true, 'blood'], ['p', VIEWPORTS.portrait, true, 'rune']] as const) for (const end of ['cut', 'star', 'moon'] as const) {
   test(`${tag}: the last blow on 你的影子 (${branch}): mashing decides nothing, then ${end} by real keys`, async ({ browser }) => {
     const { ctx, page } = mobile ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
-    const errors = collectErrors(page, `${tag} `), cdp = mobile ? await ctx.newCDPSession(page) : null;
-    const atk = async () => { if (mobile) await page.tap('.b[data-a="atk"]'); else await page.keyboard.press('KeyX'); };
-    const jump = async () => { if (mobile) await page.tap('.b[data-a="jump"]'); else await page.keyboard.press('Space'); };
-    /** Walks along the room with the real arrow keys or a finger on the real joystick until the hero is past `x`. */
-    const walkTo = async (x: number): Promise<void> => {
-      const dir = await page.evaluate((to) => Math.sign(to - window.__game.hero.x), x), there = () => page.waitForFunction(([to, d]) => (to - window.__game.hero.x) * d <= 3, [x, dir] as const, { polling: 'raf', timeout: 15_000 });
-      if (!cdp) { const k = dir > 0 ? 'ArrowRight' : 'ArrowLeft'; await page.keyboard.down(k); await there(); await page.keyboard.up(k); return; }
-      const [jx, jy] = await page.evaluate(() => { const r = document.getElementById('joy')!.getBoundingClientRect(); return [r.left + r.width * 0.4, r.top + r.height * 0.6]; });
-      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: jx, y: jy }] });
-      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: jx + dir * 30, y: jy }] });
-      await there(); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    };
+    const errors = collectErrors(page, `${tag} `), { atk, strike } = await handOf(ctx, page, mobile);
     await page.goto('./');
     await page.evaluate((s) => {
       localStorage.clear();
@@ -48,12 +37,16 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'saint'
 
     // down it goes to a real blow, and three seconds of pressing on against it: nothing lights, nothing is struck
     await expect.poll(async () => { await atk(); return !!(await choice(page)); }, { timeout: 5_000, intervals: [60] }).toBe(true);
-    // its last line stands clear under the pickup lines (review 166b): both pieces picked up, the line still up
-    const over = page.waitForFunction(() => { const G = window.__game, b = G.state().bubble; return G.game.msgs.length >= 2 && b?.key === 'hole.still' ? { low: G.msgLow, y: b.y } : null; }, undefined, { polling: 'raf', timeout: 10_000 }).then((q) => q.jsonValue());
-    const t0 = Date.now(), seen = new Set<string>(); let taken = false;
-    while (Date.now() - t0 < 3000) { await atk(); const c = await choice(page); seen.add(c.phase); if (!taken && Date.now() - t0 > 1500) { taken = true; await shot(page, `${tag}_166b_${end}_kneel`); } }
-    const gap = await over; expect(gap!.low!, 'the pickup lines end above its bubble').toBeLessThanOrEqual(gap!.y);
-    expect([...seen].filter((p) => p !== 'still' && p !== 'wait'), 'mashing').toEqual([]);
+    // its last line stands alone: what is picked up says nothing on screen (BACKLOG 171)
+    const still = page.waitForFunction(() => window.__game.state().bubble?.key === 'hole.still', undefined, { polling: 'raf', timeout: 10_000 });
+    // the page itself notes every frame what lights up and what is written, and the picture is taken frozen: the presses alone fill the loop,
+    // or on a busy machine two of them fall half a second apart, which is a hero letting go (BACKLOG 171)
+    await page.evaluate(() => { const w = window as unknown as { __mash: { on: boolean; phases: string[]; msgs: number } }, m: { on: boolean; phases: string[]; msgs: number } = { on: true, phases: [], msgs: 0 }; w.__mash = m; const look = () => { if (!m.on) return; const G = window.__game, p = G.game.choice.phase; if (!m.phases.includes(p)) m.phases.push(p); m.msgs += G.game.msgs.length; requestAnimationFrame(look); }; look(); });
+    const mash = async (ms: number) => { const t0 = Date.now(); while (Date.now() - t0 < ms) await atk(); };
+    await mash(1500); await page.evaluate(() => { window.__game.game.frozen = true; }); await shot(page, `${tag}_166b_${end}_kneel`); await thaw(page); await mash(1500);
+    const seen = await page.evaluate(() => { const m = (window as unknown as { __mash: { on: boolean; phases: string[]; msgs: number } }).__mash; m.on = false; return m; });
+    await still; expect(await page.evaluate(() => window.__game.state().loot.length)).toBeGreaterThan(0); expect(seen.msgs).toBe(0);
+    expect(seen.phases.filter((p) => p !== 'still' && p !== 'wait'), 'mashing').toEqual([]);
     expect(await page.evaluate(() => { const s = window.__game.state(); return [s.choice.end, s.doorOpen, s.mode]; })).toEqual([null, false, 'play']);
 
     // hands off: they light up, all three in the view
@@ -64,13 +57,7 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'saint'
 
     // walk there and strike
     const n0 = await page.evaluate(() => window.__game.save.endings.length);
-    if (end === 'cut') { if (await page.evaluate(() => window.__game.hero.x > window.__game.game.choice.e.x)) await walkTo(view.spots.hollow.x + 60); await walkTo(view.spots.hollow.x + ((await page.evaluate(() => window.__game.hero.x > window.__game.game.choice.e.x)) ? 34 : -34)); }
-    else if (end === 'star') await walkTo(view.spots.star.x - 12);
-    else await walkTo(view.spots.hand.x - 28);
-    if (end === 'star') {
-      await atk(); await page.waitForTimeout(500); expect((await choice(page)).end, 'on the ground the star is out of reach').toBeNull();
-      await expect.poll(async () => { await jump(); await page.waitForTimeout(110); await atk(); await page.waitForTimeout(500); return (await choice(page)).end; }, { timeout: 15_000 }).toBe('star');
-    } else await expect.poll(async () => { await atk(); return (await choice(page)).end; }, { timeout: 15_000, intervals: [120] }).toBe(end);
+    await strike(end);
     expect(await page.evaluate(() => { const s = window.__game.state(); return [s.over, s.endings.length, s.endings.at(-1), window.__game.stored().endings.at(-1), s.bubble?.key]; })).toEqual([true, n0 + 1, end, end, `end.${end}`]);
     for (const at of [0.7, 1.4, 2.1, 3.3, 4.6, 5.7, 6.8]) { await freezeWhen(page, `c.phase === 'show' && c.t > ${at}`); await shot(page, `${tag}_166b_${end}_${at}`); await thaw(page); }
     await expect(page.locator('#ovStory')).toHaveClass(/show/, { timeout: 15_000 }); // the words, the result and the credits: ending167.spec.ts

@@ -60,7 +60,7 @@ const bossMove = (k: string): BossMoveStats => (tally.boss[k] ??= { starts: 0, h
 export function recordBossStart(k: string): void { bossMove(k).starts++; }
 export function recordBossHit(k: string): void { bossMove(k).hits++; }
 export function recordBossInterrupt(k: string): void { bossMove(k).interrupts++; }
-/** Someone in 落星镇 held up their lamp and stopped a 夜潮 (BACKLOG 166). */
+/** Someone in 落星镇 held up their lamp to a 夜潮 (BACKLOG 166), stopped by it or interrupted (171). */
 export function recordLamp(who: string): void { tally.lamps.push(who); }
 /** Each step: whether a scene keeps the hero from acting (BACKLOG 24); the longest unbroken stretch is `maxLock`. */
 export function trackLock(locked: boolean, dt: number): void {

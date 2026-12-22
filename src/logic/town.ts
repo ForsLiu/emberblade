@@ -50,6 +50,7 @@ const MASTERS = ['master.blood', 'master.rune', 'master.saint'];
 function messageWaits(s: Save): string | null {
   const seen = s.flags.seen;
   if (s.beat && !s.over && s.branch && !MASTERS.some((k) => seen.includes(k))) return 'master.' + s.branch;
+  if (s.over && !seen.includes('town.over')) return 'town.over';
   return s.flags.awakened && !seen.includes('lake.shadow') && !seen.includes('town.shadow') ? 'town.shadow' : null;
 }
 /** The hero is in 落星镇 (ui/scenes.ts toTown, also coming back from a panel): takes the message that waits, if this stay has none yet. */
@@ -59,7 +60,6 @@ export function leaveTown(): void { Object.assign(stay, { message: null, t: 0, t
 
 /** When each of `talk.order` (story.json) holds. */
 export const TALKS: Record<string, (s: Save) => boolean> = {
-  'talk.over': (s) => s.over,
   'talk.moreEnd': (s) => s.over && s.flags.shards.length < ENDINGS.choice.hand.shards,
   'talk.king': (s) => bossCleared('victor', s) && !s.flags.rescued.king,
   'talk.kingLit': (s) => !!s.flags.rescued.king,

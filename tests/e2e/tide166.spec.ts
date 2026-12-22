@@ -64,6 +64,13 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'rune']
     expect(await page.evaluate(() => window.__game.hero.hp)).toBeGreaterThanOrEqual(hp);
     expect(await page.evaluate(() => { const s = window.__game.stats(); return [s.dmgTaken, s.shadow.tide.lamps]; })).toEqual([0, ['hock']]);
 
+    // interrupted while it is drawn in: the next lamp all the same, 布鲁诺's, the shadow down as long as bent over (BACKLOG 171; drawn in slower, a real chain has the time under load)
+    await page.evaluate(() => { const G = window.__game; G.game.talk = []; G.D.bosses.shadow.attacks.tide.wind = 5; }); await due(page, 52);
+    await expect.poll(async () => { await atk(); return page.evaluate(() => window.__game.game.boss.state); }, { timeout: 5_000, intervals: [60] }).toBe('interrupted');
+    await freezeWhen(page, "e.state === 'interrupted' && e.st > 0.25"); await shot(page, `${tag}_166_broken_lamp`);
+    expect(await page.evaluate(() => { const G = window.__game, s = G.state(), t = G.stats().shadow.tide; return [t.broke, t.lamps, s.lampName, G.game.boss.bentLeft > 2.5]; })).toEqual([1, ['hock', 'bruno'], '布鲁诺的灯', true]);
+    await page.evaluate((w) => { window.__game.D.bosses.shadow.attacks.tide.wind = w; }, 1.6);
+
     // no lamp: a real jump as it comes
     await page.evaluate(() => { const G = window.__game; G.lamps(0); G.game.talk = []; }); await due(page, 200);
     await freezeWhen(page, 'p && d < 45'); await shot(page, `${tag}_166_near`);

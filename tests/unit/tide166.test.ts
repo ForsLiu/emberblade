@@ -1,6 +1,6 @@
 // BACKLOG 166 (SPEC M6 7., 验收 “夜潮和灯”): 夜潮 keeps its own time, can be interrupted while it is drawn in, goes over the whole
 // floor from wherever the shadow stands; the people lit hold up their lamps in docs/STORY.md's order, one a tide, each
-// leaving the shadow bent over 2.5 s; with none left it is jumped, rolled through or guarded.
+// (BACKLOG 171: an interrupted one too) leaving the shadow bent over the longer the more are still up; with none left it is jumped, rolled through or guarded.
 import fs from 'node:fs';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { ROOM, STEP } from '../../src/logic/consts';
@@ -18,7 +18,7 @@ import { fixSeed } from '../../src/logic/rng';
 import { shadowInfo } from '../../src/logic/shadowCopy';
 import { runStats } from '../../src/logic/stats';
 import { statusOf } from '../../src/logic/status';
-import { lampsLeft, setLamps } from '../../src/logic/tide';
+import { lampsLeft, openFor, setLamps } from '../../src/logic/tide';
 import { inEllipse } from '../../src/logic/zones';
 import { PEOPLE, STORY } from '../../src/logic/story';
 import type { Mon, RingProj } from '../../src/logic/types';
@@ -63,9 +63,9 @@ describe('the timetable', () => {
 });
 
 describe('drawn in, then out', () => {
-  it('a heavy hit while it is drawn in interrupts it: no ring, no lamp spent', () => {
-    light('hock'); const b = duel(); b.tide!.t = 0; run(1, () => b.state === 'wind' && b.st > 0.5); strike(b, heavy());
-    expect(b.state).toBe('interrupted'); run(2); expect(ring()).toBeUndefined(); expect(lampsLeft(b)).toBe(1); expect(W.hero!.hp).toBe(1e6);
+  it('a heavy hit while it is drawn in interrupts it: no ring; with no lamp it is up after 1.2 s as from any interrupt', () => {
+    const b = duel(); b.tide!.t = 0; run(1, () => b.state === 'wind' && b.st > 0.5); strike(b, heavy());
+    expect(b.state).toBe('interrupted'); run(2); expect(ring()).toBeUndefined(); expect(b.tide!.lit).toBeNull(); expect(W.hero!.hp).toBe(1e6);
     expect(b.tide!.t).toBeGreaterThan(10); expect(runStats().shadow.tide).toMatchObject({ starts: 1, broke: 1, lamps: [] });
   });
 
@@ -123,13 +123,13 @@ describe('举灯的人', () => {
     game.well = { floor: { rooms: [{}] } } as unknown as typeof game.well; try { expect(makeMon('boss', 500, 222, 'shadow').tide!.lamps).toEqual([]); } finally { game.well = null; }
   });
 
-  it('stops the tide 60 px off: no HP lost, nothing given, the shadow bent over 2.5 s; whatever order they were lit in, one each; then none', () => {
+  it('stops the tide 60 px off: no HP lost, nothing given, the shadow bent over the longer the more are still up; whatever order they were lit in, one each; then none', () => {
     light('selene', 'tilly', 'hock'); const b = duel(), h = W.hero!, s0 = { ...heroStats() }, hp = b.hp;
     for (const [i, who] of ['hock', 'tilly', 'selene'].entries()) {
       game.talk = []; send(b); let gap = Infinity; run(2, () => { const p = ring()!; gap = Math.hypot(h.x - p.x, (h.y - p.y) * A.yScale!) - p.r; return b.state === 'bent'; });
       expect(gap).toBeLessThanOrEqual(TIDE.guard); expect(gap).toBeGreaterThan(TIDE.guard - 12);
       expect([b.tide!.lit!.who, lampsLeft(b), b.brkCd <= 0]).toEqual([who, 2 - i, true]); expect(game.talk.map((t) => [t.key, t.low])).toEqual([['lamp.' + who, true]]);
-      const x = b.x, t = run(4, () => b.state !== 'bent'); expect(t).toBeGreaterThan(TIDE.open - 0.05); expect(t).toBeLessThan(TIDE.open + 0.05); expect(b.x).toBe(x);
+      const x = b.x, t = run(4, () => b.state !== 'bent'), open = TIDE.open + TIDE.lampOpen * (3 - i); expect(t).toBeGreaterThan(open - 0.05); expect(t).toBeLessThan(open + 0.05); expect(b.x).toBe(x);
       run(4); // the ring runs on past the hero
     }
     expect([h.hp, b.hp]).toEqual([1e6, hp]); expect(heroStats()).toEqual(s0); expect(runStats().shadow.tide).toMatchObject({ starts: 3, hits: 0, lamps: ['hock', 'tilly', 'selene'] });
@@ -145,19 +145,39 @@ describe('举灯的人', () => {
     light('hock', 'bruno');
     const b = duel(); b.brkCd = 0; send(b); run(2, () => b.state === 'bent'); b.brkCd = 5; expect(breakable(b)).toBe(true); expect(statusOf(b)).toBeNull();
     run(0.2); strike(b); expect(b.state).toBe('bent'); strike(b, heavy()); expect(b.state).toBe('interrupted');
-    const early = run(4, () => b.state !== 'interrupted'); expect(early).toBeGreaterThan(TIDE.open - 0.2 - 0.06);
-    const c = duel(); send(c); run(2, () => c.state === 'bent'); run(2.3); strike(c, heavy()); expect(c.state).toBe('interrupted');
+    const early = run(4, () => b.state !== 'interrupted'); expect(early).toBeGreaterThan(openFor(b, 2) - 0.2 - 0.06);
+    const c = duel(); send(c); run(2, () => c.state === 'bent'); run(1.5); strike(c, heavy()); expect(c.state).toBe('interrupted');
     const late = run(4, () => c.state !== 'interrupted'); expect(late).toBeGreaterThan(S.brkStun - 0.05); expect(late).toBeLessThan(S.brkStun + 0.3);
     strike(c, heavy()); expect(c.state).not.toBe('interrupted'); // the ordinary cooldown again
   });
 
-  it('each line once, none after 终幕, none kept for later while someone is speaking', () => {
+  it('interrupted while drawn in it spends one all the same: the light, the name, the line at once, and down as long as bent over (BACKLOG 171)', () => {
+    for (const n of [12, 6, 3, 1]) {
+      light(...ENDINGS.lamps.slice(0, n)); save.flags.seen = []; const b = duel(), h = W.hero!; b.tide!.t = 0; run(1, () => b.state === 'wind' && b.st > 0.5); strike(b, heavy());
+      expect([b.state, lampsLeft(b), b.tide!.lit, game.talk.map((t) => t.key)]).toMatchObject(['interrupted', n - 1, { who: 'hock', x: h.x, n }, ['lamp.hock']]);
+      const t = run(5, () => b.state !== 'interrupted'), want = Math.max(S.brkStun, TIDE.open + TIDE.lampOpen * n); expect(t).toBeGreaterThan(want - 0.05); expect(t).toBeLessThan(want + 0.3); // (the hit-stop)
+      expect([ring(), h.hp, runStats().shadow.tide.broke, runStats().shadow.tide.lamps]).toEqual([undefined, 1e6, 1, ['hock']]);
+    }
+    expect([12, 6, 3].map((n) => +openFor(duel(), n).toFixed(2))).toEqual([2.7, 2.1, 1.8]);
+    // another move interrupted: none
+    const b = duel(); go(b, 'wind'); b.mv = 'sweep'; run(0.3); strike(b, heavy()); expect([b.state, lampsLeft(b)]).toEqual(['interrupted', 1]);
+    const t = run(5, () => b.state !== 'interrupted'); expect(t).toBeLessThan(S.brkStun + 0.3);
+  });
+
+  it('who has not spoken yet goes first, the rest after, each in the twelve\'s order (BACKLOG 171)', () => {
+    light(...ENDINGS.lamps); save.flags.seen = ['lamp.hock', 'lamp.tilly', 'lamp.amy']; const said = ['hock', 'tilly', 'amy'];
+    expect(duel().tide!.lamps).toEqual([...ENDINGS.lamps.filter((w) => !said.includes(w)), ...said]);
+    save.flags.seen = ENDINGS.lamps.map((w) => 'lamp.' + w); expect(duel().tide!.lamps).toEqual(ENDINGS.lamps);
+  });
+
+  it('each line once, after 终幕 too, none kept for later while someone is speaking', () => {
     light('hock', 'bruno', 'tilly'); const lines = (): string[] => game.talk.map((t) => t.key);
     const once = (): Mon => { const b = duel(); send(b); run(2, () => b.state === 'bent'); return b; };
-    once(); expect(lines()).toEqual(['lamp.hock']); const b = once(); expect(lines()).toEqual([]);
+    once(); expect(lines()).toEqual(['lamp.hock']); save.flags.seen.push('lamp.bruno', 'lamp.tilly'); once(); expect(lines()).toEqual([]);
+    save.flags.seen = ['lamp.hock']; const b = once(); expect(lines()).toEqual(['lamp.bruno']);
     run(4); game.talk = [{ key: 'hole.no', who: 'shadow', text: '不。', ent: b, t: 0, dur: 99 }]; send(b); run(2, () => b.state === 'bent'); expect(lines()).toEqual(['hole.no']);
-    run(4); game.talk = []; run(3); expect(lines()).toEqual([]);
-    save.over = true; send(b); run(2, () => b.state === 'bent'); expect([lines(), lampsLeft(b)]).toEqual([[], 0]);
+    expect(save.flags.seen).not.toContain('lamp.tilly'); run(4); game.talk = []; run(3); expect(lines()).toEqual([]);
+    save.over = true; const c = once(); expect([lines(), c.tide!.lamps]).toEqual([['lamp.tilly'], ['tilly', 'hock', 'bruno']]);
   });
 
   it('修炼场: as many as set, none spoken; 一键复位 has them all again', () => {

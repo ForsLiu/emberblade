@@ -117,9 +117,9 @@ export interface Mon extends ActorBase {
 }
 /**
  * 夜潮 (logic/tide.ts): `t` s until the next; `lamps` the people who hold one up this fight, in order, `used` how many have; `ring` the one going out;
- * `lit` the last lamp: whose, where the hero stood, the game time (`atime`) it came up.
+ * `lit` the last lamp: whose, where the hero stood, the game time (`atime`) it came up, `n` lamps still up with it.
  */
-export interface Tide { t: number; lamps: string[]; used: number; ring: RingProj | null; lit: { who: string; x: number; y: number; at: number } | null }
+export interface Tide { t: number; lamps: string[]; used: number; ring: RingProj | null; lit: { who: string; x: number; y: number; at: number; n: number } | null }
 /**
  * 慢半拍 of copied skill `k` (logic/echo.ts): the pale shadow `g`; `A` the move with its weaker hit; `t` seconds since the first one was over (−1 before); `on`
  * the second is out; `shot` what the first or the second threw, waited for; `lane` a charge's or a swing's strip from where it began.

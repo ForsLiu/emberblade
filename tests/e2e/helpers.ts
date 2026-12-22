@@ -120,16 +120,38 @@ export async function enterDungeon(page: Page, i = 0, tap = false): Promise<void
   await departTo(page, i, tap);
 }
 
-/** Holds arrow keys until the hero stands within `tol` px of x and 3 px of depth y. */
+/**
+ * Holds arrow keys until the hero stands within `tol` px of x and 3 px of depth y. The last 40 px go by fixed steps with the
+ * key held (the game frozen between them): at a low frame rate a timed press covers a whole number of long frames, the same
+ * distance each time, and can jump to and fro over the spot for good (CI, BACKLOG 171).
+ */
 export async function walkTo(page: Page, x: number, y: number, tol = 6): Promise<void> {
+  const fail = async (why: string): Promise<never> => { throw new Error(`could not reach ${x}, ${y} (${why}): ${await page.evaluate(() => { const G = window.__game, h = G.hero; return JSON.stringify([h?.x, h?.y, h?.state, G.game.mode]); })}`); };
+  let stuck = 0, was = Infinity;
   for (let i = 0; i < 300; i++) {
-    const [dx, dy] = await page.evaluate(([tx, ty]) => { const h = window.__game.hero; return [tx - h.x, ty - h.y]; }, [x, y]);
+    const [dx, dy, mode] = await page.evaluate(([tx, ty]) => { const h = window.__game.hero; return [tx - h.x, ty - h.y, window.__game.game.mode as string] as const; }, [x, y]);
     if (Math.abs(dx) <= tol && Math.abs(dy) <= 3) return;
-    const k = Math.abs(dx) > tol ? (dx > 0 ? 'ArrowRight' : 'ArrowLeft') : (dy > 0 ? 'ArrowDown' : 'ArrowUp');
-    await page.keyboard.down(k); await page.waitForTimeout(Math.abs(dx) > 40 ? 120 : 25); await page.keyboard.up(k);
+    if (mode !== 'play') await fail('the game went on without the hero'); // a result came up on the way: nothing moves him any more
+    const along = Math.abs(dx) > tol ? 'x' : 'y', d = along === 'x' ? dx : dy, k = along === 'x' ? (dx > 0 ? 'ArrowRight' : 'ArrowLeft') : (dy > 0 ? 'ArrowDown' : 'ArrowUp');
+    if (Math.abs(d) > 40) { await page.keyboard.down(k); await page.waitForTimeout(120); await page.keyboard.up(k); await page.waitForTimeout(30); continue; }
+    // three goes in a row that bring him no nearer: something stands in the way
+    const gap = Math.abs(dx) + Math.abs(dy); stuck = gap < was - 0.1 ? 0 : stuck + 1; was = Math.min(was, gap); if (stuck >= 3) await fail('stuck');
+    if (await page.evaluate(() => { const g = window.__game.game, on = !!g.frozen; if (!on) { g.frozen = true; g.stepN = 0; } return on; })) await fail('the game was frozen already');
+    try {
+      await page.keyboard.down(k);
+      // step by step in the page until there (or he comes no nearer: 90 frames, or play is over, when steps are no longer taken), then the key goes up
+      await page.evaluate(([to, ax, near]) => new Promise<void>((done) => {
+        const G = window.__game, g = G.game, off = () => (to as number) - G.hero[ax as string], side = Math.sign(off()); let n = 0;
+        const look = () => {
+          const left = off() * side;
+          if (g.mode !== 'play') { g.stepN = 0; done(); } else if (g.stepN > 0) requestAnimationFrame(look); else if (left <= (near as number) || ++n > 90) done(); else { g.stepN = Math.max(1, Math.floor(left / 4)); requestAnimationFrame(look); }
+        };
+        look();
+      }), along === 'x' ? [x, 'x', tol / 2] : [y, 'y', 1.5]);
+    } finally { await page.keyboard.up(k); await page.evaluate(() => { window.__game.game.frozen = false; }); }
     await page.waitForTimeout(30);
   }
-  throw new Error(`could not reach ${x}, ${y}`);
+  await fail('300 goes');
 }
 
 /**

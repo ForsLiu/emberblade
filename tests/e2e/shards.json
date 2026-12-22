@@ -8,11 +8,13 @@
     "cyrus.spec.ts",
     "dodge.spec.ts",
     "dojolv.spec.ts",
+    "ending167.spec.ts",
     "epics134.spec.ts",
     "equip.spec.ts",
     "fall.spec.ts",
     "forgeMat.spec.ts",
     "fullrun2.spec.ts",
+    "fullrun6.spec.ts",
     "gate.spec.ts",
     "gear128.spec.ts",
     "harold.spec.ts",
@@ -59,6 +61,7 @@
     "boons154.spec.ts",
     "chapter2.spec.ts",
     "debug.spec.ts",
+    "ending166b.spec.ts",
     "frenzy.spec.ts",
     "gear105.spec.ts",
     "hawk.spec.ts",
@@ -117,8 +120,6 @@
     "talk168.spec.ts",
     "swapBuffer.spec.ts",
     "view143.spec.ts",
-    "tide166.spec.ts",
-    "ending166b.spec.ts",
-    "ending167.spec.ts"
+    "tide166.spec.ts"
   ]
 }

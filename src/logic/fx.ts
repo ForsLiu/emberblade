@@ -21,7 +21,8 @@ export function dbgBox(a: Facing & { team: number }, box: Box, life?: number): v
 }
 
 export function banner(t: string): void { game.banner = { text: t, t: 0 }; }
-export function msg(t: string, c?: string): void { game.msgs.push({ text: t, col: c || '#efe6d8', t: 0 }); if (game.msgs.length > 4) game.msgs.shift(); }
+/** A line at the top of the screen; none from 你的影子 kneeling on (BACKLOG 171): the result lists what was picked up. */
+export function msg(t: string, c?: string): void { if (game.choice) return; game.msgs.push({ text: t, col: c || '#efe6d8', t: 0 }); if (game.msgs.length > 4) game.msgs.shift(); }
 
 export function addNum(o: Pos & { h?: number }, v: string | number, kind: NumKind, col?: string): void {
   // 破绽's 重创 (BACKLOG 145): its own number, never merged (render/numLook.ts draws it larger, held, with its gash)

@@ -62,11 +62,18 @@ describe('it kneels', () => {
   it('to the wider side, its own shots gone; loot, EXP and 保底 are kept at once; nothing hurts the hero; one line, once', () => {
     save.pity.normal = 3; const b = beat(700);
     expect([b.end, b.face, game.cleared, game.doorOpen]).toEqual(['choice', -1, true, false]); expect(W.items.length).toBeGreaterThan(0);
-    expect(save.pity.normal === 0 || save.pity.normal === 4).toBe(true); expect(writes).toBeGreaterThan(0); expect(game.talk.map((t) => t.key)).toEqual(['hole.still']);
+    expect(save.pity.normal === 0 || save.pity.normal === 4).toBe(true); expect(writes).toBeGreaterThan(0); expect(game.talk).toEqual([]);
+    run(3, () => { if (phase() === 'still') expect(game.talk).toEqual([]); return phase() === 'wait'; }); expect(game.talk.map((t) => t.key)).toEqual(['hole.still']); // once it kneels (BACKLOG 171)
     const hp = hero().hp; run(20); expect(hero().hp).toBeGreaterThanOrEqual(hp); expect([game.mode, game.doorOpen, save.over]).toEqual(['play', false, false]);
     expect(at('hand').x).toBe(b.x - C.hand.dx); expect(at('star').x).toBe(b.x - C.star.dx);
-    beat(300); expect(game.talk).toEqual([]); expect(game.choice!.e.face).toBe(1); // said once; to the right from the left half
-    save.over = true; save.flags.seen = []; beat(); expect(game.talk).toEqual([]);
+    beat(300); run(1.5); expect(game.talk).toEqual([]); expect(game.choice!.e.face).toBe(1); // said once; to the right from the left half
+    save.over = true; save.flags.seen = []; beat(); run(1.5); expect(game.talk).toEqual([]);
+  });
+
+  it('from there on no line comes up over it; what is picked up is still the hero\'s and the result\'s (BACKLOG 171)', () => {
+    const b = beat(), h = hero(), gear = W.items.filter((i) => i.k === 'eq').length, bag = save.bag.length; expect(gear).toBeGreaterThan(0); expect(game.msgs).toEqual([]);
+    run(6, () => { h.x = b.x; h.y = b.y; expect(game.msgs).toEqual([]); return false; });
+    expect(save.bag.length).toBe(bag + gear); expect(game.loot.length).toBeGreaterThanOrEqual(gear);
   });
 
   it('wherever it falls all three are inside the room', () => {
@@ -113,6 +120,16 @@ describe('what counts', () => {
     lit(); stand('hollow'); cast('atk1'); expect([choiceInfo()!.end, game.choice!.flash < 3]).toEqual([null, true]); cast('atk2'); expect(phase()).toBe('lit');
     stand('hollow'); cast('atk3'); expect(save.endings).toEqual(['cut']);
     lit(); stand('hollow'); inp.held.atk = true; run(3, () => phase() === 'show'); expect(choiceInfo()!.end).toBe('cut'); // the chain's third blow, by the key
+  });
+
+  it('the chain swings on the spot: knocking slowly on the hollow from behind never ends up at the hand (playtest 171)', () => {
+    for (const br of ['blood', 'rune', 'saint'] as const) for (const gap of [0.7, 1.2]) {
+      save.branch = br; save.endings = []; const b = lit(400, 40), h = hero(); Object.assign(h, { x: b.x - b.face * 35, y: b.y, face: b.face, state: 'idle', vx: 0, move: null, mkey: null }); const x = h.x;
+      for (let i = 0; i < 20; i++) { press('atk'); run(gap); }
+      expect([save.endings, game.choice!.hits, phase()], `${br} ${gap}`).toEqual([[], 0, 'lit']); expect(Math.abs(h.x - x)).toBeLessThan(1);
+      press('atk'); run(0.2); press('atk'); run(0.25); press('atk'); run(1); expect(save.endings, br).toEqual(['cut']); // and a quick chain from there still decides
+    }
+    resetRun(); const h = hero(), x = h.x; press('atk'); run(0.6); expect(Math.abs(h.x - x)).toBeGreaterThan(3); // in a fight it steps in as ever
   });
 
   it('巨剑 makes every swing heavy, but on the hollow only the move\'s own weight counts; nothing begun while they come down does', () => {

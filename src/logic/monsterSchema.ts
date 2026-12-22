@@ -194,7 +194,7 @@ export const BossData = z.object({
   echo: z.object({ gap: num.positive(), mult: num.positive() }).strict().optional(),
   /** BACKLOG 170: its HP and attack down 百星井 × these (你的影子: a story's last fight, not every third floor's). */
   well: z.object({ hp: num.positive(), atk: num.positive() }).strict().optional(),
-  tide: z.object({ first: num.positive(), every: z.tuple([num, num]), open: num.positive(), guard: num.positive() }).strict().optional(),
+  tide: z.object({ first: num.positive(), every: z.tuple([num, num]), open: num.positive(), lampOpen: num.min(0), guard: num.positive() }).strict().optional(),
   copyDefault: z.object({ blood: Three, rune: Three, saint: Three }).strict().optional(),
   copies: z.record(z.string(), BossAttack).optional(),
   attacks: z.record(z.string(), BossAttack).refine((a) => Object.keys(a).length > 0, '至少要有一招'),

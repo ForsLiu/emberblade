@@ -4,7 +4,7 @@ import { collectErrors, newMobilePage, openGame, press, SHOTS, VIEWPORTS } from 
 
 // BACKLOG 167 (SPEC M6 8., docs/STORY.md 三个结局 / 制作人员名单（M6） / 结算（终幕）): from tests/fixtures/ch3start.json, one ending per
 // screen. Before it 捞星 and 探底 are locked; the real buttons go to 天洞; the last blow (the auto-fighter's); every page of the
-// words by a real click; the result with 继续 only; the credits with the twelve; the title; 继续: 落星镇 says town.done, the
+// words by a real click; the result with 继续 only; the credits with the twelve; the title; 继续: 落星镇 says town.over, the
 // well is open, the book has the ending. Then the same ending once more: the real pause key cuts it, the result is a plain one.
 const FIXTURE = JSON.parse(fs.readFileSync('tests/fixtures/ch3start.json', 'utf8'));
 const ENDINGS = JSON.parse(fs.readFileSync('data/endings.json', 'utf8')) as Record<string, { title: string; pages: (string | { say: string })[][] }>;
@@ -96,7 +96,7 @@ for (const [tag, vp, mobile, branch, end] of [['d', VIEWPORTS.desktop, false, 's
     await press(page, '#ovTitle button[data-act="new"]', mobile); await expect(page.locator('#rsCards [data-slot="0"]')).toContainText('已通关'); await noMoon();
     await press(page, '#ovRoster button[data-act="title"]', mobile);
     await press(page, '#tCont', mobile);
-    await expect.poll(() => page.evaluate(() => window.__game.state().town?.guide.key ?? null)).toBe('town.done');
+    await expect.poll(() => page.evaluate(() => window.__game.state().town?.guide.key ?? null)).toBe('town.over');
     await press(page, '#bWell', mobile);
     for (const m of ['rogue', 'dig', 'abyss']) await expect(page.locator(`#wlRows button[data-well="${m}"]`)).toBeEnabled();
     await expect(page.locator('#wlLine')).toContainText('冬至一过，井又深了一截。'); await noMoon();
