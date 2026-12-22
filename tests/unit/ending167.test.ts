@@ -77,7 +77,7 @@ describe('the words of the endings (docs/STORY.md 三个结局)', () => {
     expect(text('star')).toContain('奥德里克陪着她'); expect(text('moon')).toContain('第一个叫出“月亮”的，是国王。'); expect(text('moon')).toContain('月亮糖');
     expect(endingPages('cut').slice(-4)).toEqual([['那一夜，落星镇亮起了十二盏灯。'], ['灰烬林的那只笼子，再也没人去修。', '大主教把那三问，刻在了教堂门上。', '雷纳德替你守着台阶，守到了天亮。'], ['乌尔夫说，北境今年的雪是温的。'], ['你一共陨落了 2 次，忘了 2 件小事。', '有一件没忘：你叫小北。']]);
     who({ branch: 'saint' }, { rescued: { hock: true, bruno: true }, augustine_heard: 2, reynard_waited: false });
-    expect(endingPages('cut').slice(4)).toEqual([['那一夜，落星镇亮起了2盏灯。'], ['凯瑟琳在院里，给你留了个剑架。'], ['你一次也没陨落，什么也没忘。', '你叫诺瓦。']]); // the page of the three deeds is gone
+    expect(endingPages('cut').slice(4)).toEqual([['那一夜，落星镇亮起了两盏灯。'], ['凯瑟琳在院里，给你留了个剑架。'], ['你一次也没陨落，什么也没忘。', '你叫诺瓦。']]); // the page of the three deeds is gone
     expect(endingPages('moon')).toHaveLength(4 + 3); expect(text('moon')).not.toContain('国王'); expect(litOf()).toEqual(['hock', 'bruno']);
   });
 });
@@ -109,7 +109,7 @@ describe('after the last blow', () => {
 describe('the result, the book', () => {
   it('结算（终幕）: the three skills it took and the lamps spent come after the first sentence; no lamp, no sentence', () => {
     resetRun(); const at = { name: '诺瓦', dungeon: '天洞', boss: '你的影子' }, copies = ['裂骨斩', '夺血', '挑天斩'];
-    expect(recapLines(runStats(), { ...at, shadow: { copies, lamps: 3 } }).slice(1, 3)).toEqual(['影子用了你的裂骨斩、夺血、挑天斩。', '3盏灯替你挡了夜潮。']);
+    expect(recapLines(runStats(), { ...at, shadow: { copies, lamps: 3 } }).slice(1, 3)).toEqual(['影子用了你的裂骨斩、夺血、挑天斩。', '三盏灯替你挡了夜潮。']);
     expect(recapLines(runStats(), { ...at, shadow: { copies, lamps: 0 } }).join()).not.toContain('盏灯'); expect(recapLines(runStats(), at).join()).not.toContain('影子用了');
   });
   it('看过的结局: a row each in order, —— for one not seen; the shards once 终幕 is over', () => {

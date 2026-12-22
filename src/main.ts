@@ -2,6 +2,8 @@
 import { clone, dataIssues, DEFAULT_DATA } from './logic/data';
 import { dbg, save, hooks } from './logic/state';
 import { runFrame } from './logic/frame';
+import { STEP } from './logic/consts';
+import { stepTown } from './logic/town';
 import { Sfx } from './audio';
 import { updateTownSound } from './townAudio';
 import { resize } from './render/screen';
@@ -25,6 +27,7 @@ import { fixSeed } from './logic/rng';
 import { textIssues, TXT } from './logic/text';
 import { PEOPLE, STORY, storyIssues } from './logic/story';
 import { ENDINGS, endingsIssues } from './logic/endings';
+import { ui } from './ui/uiState';
 import { CLASSES, classIssues } from './logic/classes';
 import { applyStaticText } from './ui/overlays';
 
@@ -54,7 +57,8 @@ function boot(): void {
   // Fixed 1/60 s steps; at most 5 per frame, dropping the backlog after a long stall (logic/frame.ts)
   let last = 0;
   function loop(now: number): void {
-    runFrame((now - last) / 1000); last = now;
+    const n = runFrame((now - last) / 1000); last = now;
+    if (ui.curOv === 'ovTown' && stepTown(save, n * STEP)) writeSaveToStorage(); // 落星镇的人记得的事 (BACKLOG 168)
     render(); updatePad(); updateSkillTip(); updateTownSound(); updateDojoPanel();
     requestAnimationFrame(loop);
   }

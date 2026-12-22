@@ -217,9 +217,9 @@ describe('the end of the chapter', () => {
 
   it('第一章结尾: two lines from STORY, {人数} is the number of people lit', () => {
     expect(STORY.chapterEnd).toEqual(['那一夜，落星镇亮起了{人数}盏灯。', '第一章《落星边境》· 完']);
-    expect(chapterEndLines()).toEqual(['那一夜，落星镇亮起了8盏灯。', '第一章《落星边境》· 完']);
+    expect(chapterEndLines()).toEqual(['那一夜，落星镇亮起了八盏灯。', '第一章《落星边境》· 完']);
     fresh(['hock', 'bruno', 'tilly']);
-    expect(chapterEndLines()[0]).toBe('那一夜，落星镇亮起了3盏灯。');
+    expect(chapterEndLines()[0]).toBe('那一夜，落星镇亮起了三盏灯。');
   });
 });
 

@@ -38,7 +38,7 @@ for (const [tag, vp, mobile, branch, end] of [['d', VIEWPORTS.desktop, false, 's
     await page.evaluate((s) => {
       localStorage.clear();
       localStorage.setItem('ember-trial-roster', JSON.stringify({ slots: [s, null, null, null, null, null], at: [1, 0, 0, 0, 0, 0], last: 0, mute: true }));
-    }, { ...FIXTURE, branch, forgotLog: [3, 1, 4], flags: { ...FIXTURE.flags, seen: [...FIXTURE.flags.seen, 'lake.shadow'] } });
+    }, { ...FIXTURE, branch, forgotLog: [3, 1, 4], flags: { ...FIXTURE.flags, seen: [...FIXTURE.flags.seen, 'lake.shadow', 'master.' + branch] } });
     await openGame(page);
     await press(page, '#tCont', mobile);
     await expect.poll(() => page.evaluate(() => window.__game.state().town?.guide.key ?? null)).toBe('town.hole');

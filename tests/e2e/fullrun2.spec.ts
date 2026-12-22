@@ -316,7 +316,7 @@ for (const [tag, vp, mobile, branch, strike] of [['d', VIEWPORTS.desktop, false,
     // BACKLOG 167: straight back to 落星镇 (the credits come after 终幕 only), 玛格 sends the hero to 天洞; 捞星 and 探底 wait for its end
     await expect(page.locator('#ovTown')).toHaveClass(/show/);
     const save6 = await page.evaluate(() => window.__game.save);
-    await expect.poll(async () => (await st(page)).town?.guide.key).toBe(save6.lv < 40 ? 'town.holeLv' : 'town.hole');
+    await expect.poll(async () => (await st(page)).town?.guide.key).toBe('master.' + save6.branch); // BACKLOG 168: the master's word on this stay, 玛格 sends the hero to 天洞 on the next
     expect(save6.well.open).toBe(false);
     expect([save6.cleared, save6.beat, save6.flags.awakened, save6.flags.augustine_heard]).toEqual([10, true, true, heard]);
     expect(Object.keys(save6.flags.rescued).sort(), 'twelve lit (portrait: not the king)').toEqual(['amy', 'bruno', 'finn', 'grin', 'harold', 'hock', 'king', 'lyra', 'mag', 'selene', 'tilly', 'toby'].filter((k) => tag !== 'p' || k !== 'king'));

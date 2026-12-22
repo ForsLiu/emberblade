@@ -7,6 +7,7 @@ import { clamp } from '../logic/util';
 import { curBubble } from '../logic/bubbles';
 import { cx, S, view } from './screen';
 import { drawMasterMini } from './train';
+import { drawTownMini } from './townPeople';
 import { hudInfo } from './hud';
 import { lowBubble } from './tide';
 import { bannerBox, dodgeDown, dodgeUp } from '../logic/hudDodge';
@@ -40,9 +41,10 @@ function wrap(text: string, maxW: number): string[] {
  * Draws a bubble with `text` whose tail points at `ax, ay` (view coordinates); `a` is its opacity. `side` −1 / 1: the
  * speaker is off the left / right of the view (the 训练场): the box keeps to that edge, a small arrow points out past it
  * and the speaker's 12 px likeness (`pic`) sits beside the arrow, in place of the tail. `low` (the camera's left edge): a line from
- * 落星镇 far below, at the bottom of the picture beside the lamp (render/tide.ts).
+ * 落星镇 far below, at the bottom of the picture beside the lamp (render/tide.ts). `right`: where the room for it ends (the
+ * 落星镇 panel's left edge).
  */
-function drawBox(key: string, who: string, text: string, ax: number, ay: number, a: number, side: -1 | 0 | 1 = 0, pic?: Mini, low?: number): void {
+function drawBox(key: string, who: string, text: string, ax: number, ay: number, a: number, side: -1 | 0 | 1 = 0, pic?: Mini, low?: number, right = view.w): void {
   const size = Math.max(BASE, MIN_CSS / view.css), fs = size * S;
   cx.font = '700 ' + fs + 'px ' + FONT; cx.textBaseline = 'middle'; cx.textAlign = 'left';
   const lines = wrap(text, Math.min(view.w - 16, 200) * S - PAD * 2 * S);
@@ -50,7 +52,7 @@ function drawBox(key: string, who: string, text: string, ax: number, ay: number,
   const w = tw + PAD * 2, h = lines.length * lh + PAD * 2;
   const aside = ARROW + GAP + PIC + GAP + 2, from = low !== undefined ? lowBubble(low, w) : null, y0 = from ? from.bottom - h : clamp(ay - TAIL - h, view.top + 2, view.top + VH - h - 2);
   if (from) { ax = from.tail; ay = from.bottom + TAIL; }
-  const x = from ? from.x : side < 0 ? 2 + aside : side > 0 ? view.w - 2 - aside - w : clamp(ax - w / 2, 3, view.w - 3 - w);
+  const x = from ? from.x : side < 0 ? 2 + aside : side > 0 ? right - 2 - aside - w : clamp(ax - w / 2, 3, right - 3 - w);
   // off the combo count and the banner (BACKLOG 143), and off 残光's card: above it where there is room, else under it (BACKLOG 160)
   const box = { x: x - 1, y: y0 - 1, w: w + 2, h: h + 2 }, avoid = [hudInfo.combo, game.banner ? bannerBox(view.w, view.top) : null];
   const y = (dodgeUp(box, hudInfo.card, avoid, view.top + 1) ?? dodgeDown(box, [...avoid, hudInfo.card], view.top + VH - 1)) + 1;
@@ -106,7 +108,18 @@ export function drawBubble(cam: number, mini?: ActorMini): void {
   drawBox(b.key, b.who, b.text, ax, ay, fade, side, pic);
 }
 
-/** The 落星镇 guide bubble (BACKLOG 27): stays up while the town is shown; `at` is the speaker's head in buffer px. */
+/**
+ * The 落星镇 bubble (BACKLOG 27; 168: what someone remembers): `at` is the speaker's head in buffer px. On a wide screen the
+ * panel and its shade cover the right of the picture: the box stays left of them, and a speaker standing under them talks
+ * from that edge, like one off the view.
+ */
 export function drawGuideBubble(g: { key: string; who: string; text: string }, at: { x: number; y: number }): void {
-  drawBox(g.key, g.who, g.text, at.x - view.x0, view.top + at.y - 4, 1);
+  const ax = at.x - view.x0, right = townRoom(), side = ax > right - 5 ? 1 : 0;
+  drawBox(g.key, g.who, g.text, ax, view.top + at.y - 4, 1, side, side ? (x, y, size, face) => drawTownMini(cx, g.who, x, y, size, S, face) : undefined, undefined, right);
+}
+/** View px from the left the 落星镇 panel leaves clear: up to its edge, and to where its shade gets dark (index.html: from 38% of the window to 58%); all of it on a portrait screen, where the panel is under the picture. */
+function townRoom(): number {
+  if (document.body.classList.contains('portrait')) return view.w;
+  const p = document.querySelector('#ovTown .panel')?.getBoundingClientRect(); if (!p?.width) return view.w;
+  return Math.min(view.w, (Math.min(p.left, innerWidth * 0.46) - view.left) / view.css);
 }

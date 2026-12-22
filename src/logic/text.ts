@@ -123,6 +123,8 @@ export const TextSchema = z.object({
    * names or forgotten things in one sentence.
    */
   resultLines: z.object({ enter: s, enterDiff: s, lit: s, broke: s, noBreak: s, fell: s, noFall: s, gear: s, combo: s, ale: s, lv: s, copies: s, lamps: s }), resultJoin: s,
+  /** {人数}盏灯: 0 to 12 written out (docs/STORY.md M6 用的文案), `lampCount`. */
+  lampCounts: z.array(s).length(13),
   /**
    * Levels (BACKLOG 61, docs/STORY.md M3.5 用的文案·等级和经验; Chinese {placeholders}, filled with `fill`): next to the name,
    * on monster and boss bars, after the class on a 选择角色 card, a locked dungeon or skill key, over the hero on a level up.
@@ -174,6 +176,8 @@ export function textIssues(t: unknown): string[] {
 export function fmt(tpl: string, vars: Record<string, string | number>): string {
   return tpl.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));
 }
+/** How many lamps, as `{人数}盏灯` writes it (两, 十二). */
+export const lampCount = (n: number): string => TXT.lampCounts[n] ?? String(n);
 /** Like fmt, for templates with Chinese {placeholders} (fmt's \w only matches ASCII names). */
 export function fill(tpl: string, vars: Record<string, string | number | (string | number)[]>): string {
   // a list fills the same placeholder in order ({倍率}%–{倍率}%: from, to)

@@ -181,7 +181,7 @@ function renderBackdrop(): void {
   drawBubble(0);
   // only over the 落星镇 panel itself (not the opening lines, nor the bigger panels that cover the picture)
   const oy = (dy - top) / (cv.width / view.w);
-  if (at && townInfo.cur && ui.curOv === 'ovTown') drawGuideBubble(townInfo.cur.guide, { x: at.x * k, y: oy + at.y * k });
+  if (at && townInfo.cur && ui.curOv === 'ovTown') drawGuideBubble(townInfo.cur.talk ?? townInfo.cur.guide, { x: at.x * k, y: oy + at.y * k });
 }
 
 export function render(): void {

@@ -2,9 +2,10 @@
 // line over 玛格 or 皮普 (docs/STORY.md 落星镇指路). Pure: everything comes from the save and the data.
 import type { Save } from './state';
 import { W } from './state';
-import { PEOPLE, storyLine } from './story';
+import { bubbleTime, PEOPLE, STORY, storyLine } from './story';
+import { ENDINGS } from './endings';
 import { needsTraining, pickWaits, trainData } from './train';
-import { awayFromTown, guide2Key } from './chapter';
+import { awayFromTown, bossCleared, guide2Key } from './chapter';
 
 /** Always in town: 玛格 under the beacon tower, 皮普 at the guild door. */
 const RESIDENTS = ['mag', 'pip'] as const;
@@ -17,6 +18,8 @@ export interface TownView {
   lit: number; tier: number; windows: number;
   /** The newest guide line and who says it. */
   guide: { key: string; who: string; text: string };
+  /** What someone remembers, up in place of the guide line for a moment (BACKLOG 168); null the rest of the time. */
+  talk: { key: string; who: string; text: string } | null;
 }
 
 /** The hero has been in the 训练场 since M3.6 (its arrival line has been said). */
@@ -37,32 +40,74 @@ export function guideKey(s: Save): string {
 }
 
 /**
- * A message 皮普 passes on once (BACKLOG 163: `town.shadow`, for a hero who woke before 奥娜 said `lake.shadow`): it stands in
- * for the guide line for this whole stay in 落星镇, counted as said from its start.
+ * This stay in 落星镇. `message`: a word 皮普 passes on once, in place of the guide line for the whole stay, counted as said
+ * from its start (BACKLOG 163 `town.shadow`; 168 `master.*`). `talk`: what the town remembers (docs/STORY.md
+ * 落星镇的人记得的事, BACKLOG 168), after the guide line has been read, once per stay; `t` s of the town on screen so far.
  */
-const message = { key: null as string | null };
-const messageWaits = (s: Save): string | null => (s.flags.awakened && !s.flags.seen.includes('lake.shadow') && !s.flags.seen.includes('town.shadow') ? 'town.shadow' : null);
-/** The hero is in 落星镇 (ui/scenes.ts toTown, also coming back from a panel): takes the message that waits, if any. */
-export function arriveTown(s: Save): void { const k = messageWaits(s); if (k) { message.key = k; s.flags.seen.push(k); } }
+const stay = { message: null as string | null, t: 0, talk: null as string | null, till: 0, talked: false };
+const MASTERS = ['master.blood', 'master.rune', 'master.saint'];
+/** The master's word first (after 第二章结尾, before 终幕 is over, one of the three), then 奥娜's (a hero who woke before she said `lake.shadow`). */
+function messageWaits(s: Save): string | null {
+  const seen = s.flags.seen;
+  if (s.beat && !s.over && s.branch && !MASTERS.some((k) => seen.includes(k))) return 'master.' + s.branch;
+  return s.flags.awakened && !seen.includes('lake.shadow') && !seen.includes('town.shadow') ? 'town.shadow' : null;
+}
+/** The hero is in 落星镇 (ui/scenes.ts toTown, also coming back from a panel): takes the message that waits, if this stay has none yet. */
+export function arriveTown(s: Save): void { const k = stay.message ? null : messageWaits(s); if (k) { stay.message = k; s.flags.seen.push(k); } }
 /** The hero went out (a run starts) or another character came in. */
-export function leaveTown(): void { message.key = null; }
+export function leaveTown(): void { Object.assign(stay, { message: null, t: 0, talk: null, till: 0, talked: false }); }
 
-export function townView(s: Save): TownView {
-  const T = W.D.town, rescued = s.flags.rescued;
+/** When each of `talk.order` (story.json) holds. */
+export const TALKS: Record<string, (s: Save) => boolean> = {
+  'talk.over': (s) => s.over,
+  'talk.moreEnd': (s) => s.over && s.flags.shards.length < ENDINGS.choice.hand.shards,
+  'talk.king': (s) => bossCleared('victor', s) && !s.flags.rescued.king,
+  'talk.kingLit': (s) => !!s.flags.rescued.king,
+  'talk.falls': (s) => s.forgotLog.length >= STORY.talk.falls,
+  'talk.breaks': (s) => s.flags.breaks >= STORY.talk.breaks,
+  'talk.cage': (s) => s.flags.cage_broken,
+  'talk.cageLeft': (s) => !!s.flags.rescued.harold && !s.flags.cage_broken,
+  'talk.invite': (s) => !!s.branch && s.flags.invitation === 'cut',
+};
+/** The first of `talk.order` that holds, has not been said and whose speaker is in town; null when none is left. */
+export function talkKey(s: Save): string | null {
+  const here = townPeople(s).map((p) => p.id);
+  return STORY.talk.order.find((k) => TALKS[k]?.(s) && !s.flags.seen.includes(k) && here.includes(STORY.lines[k][0])) ?? null;
+}
+/**
+ * `dt` s more of the town itself on screen (main.ts): the guide line read, one `talk.*` comes up, then the guide line again.
+ * It counts as said once its reading time is over (gone before that, it comes again next visit); true then (the caller saves).
+ */
+export function stepTown(s: Save, dt: number): boolean {
+  stay.t += dt;
+  if (!stay.talked && stay.t >= bubbleTime(storyLine(stay.message ?? guideKey(s))?.text ?? '')) {
+    stay.talked = true; stay.talk = talkKey(s);
+    if (stay.talk) stay.till = stay.t + bubbleTime(storyLine(stay.talk)!.text) + STORY.talk.hold;
+  }
+  const k = stay.talk; if (!k) return false;
+  if (stay.t >= stay.till) stay.talk = null;
+  if (stay.t < stay.till - STORY.talk.hold || s.flags.seen.includes(k)) return false;
+  s.flags.seen.push(k); return true;
+}
+
+/** Who stands in town: 玛格 and 皮普, then the people lit. */
+function townPeople(s: Save): TownPerson[] {
   const people: TownPerson[] = [];
   // 玛格 is away from 星塔's clear until she is rescued (SPEC M4 2.: the beacon tower stands empty)
   for (const id of RESIDENTS) { const t = PEOPLE[id]?.town; if (t && !awayFromTown(id, s)) people.push({ id, x: t.x }); }
-  let lit = 0;
   for (const [id, p] of Object.entries(PEOPLE)) {
-    if (!rescued[id]) continue;
-    lit++;
-    if (!p.town || (RESIDENTS as readonly string[]).includes(id)) continue;
-    people.push(id === 'hock' ? { id, x: p.town.x, patrol: T.patrol } : p.dragon !== undefined ? { id, x: p.town.x, dragon: p.dragon } : { id, x: p.town.x }); // 赛琳娜's dragon at her feet (BACKLOG 118)
+    if (!s.flags.rescued[id] || !p.town || (RESIDENTS as readonly string[]).includes(id)) continue;
+    people.push(id === 'hock' ? { id, x: p.town.x, patrol: W.D.town.patrol } : p.dragon !== undefined ? { id, x: p.town.x, dragon: p.dragon } : { id, x: p.town.x }); // 赛琳娜's dragon at her feet (BACKLOG 118)
   }
+  return people;
+}
+
+export function townView(s: Save): TownView {
+  const T = W.D.town, people = townPeople(s), lit = Object.keys(PEOPLE).filter((id) => s.flags.rescued[id]).length;
   let tier = 0;
   T.tiers.forEach(([min], i) => { if (lit >= min) tier = i; });
-  const key = message.key ?? guideKey(s), line = storyLine(key) ?? { who: 'mag', text: '' };
-  return { people, lit, tier, windows: T.tiers[tier][1], guide: { key, ...line } };
+  const key = stay.message ?? guideKey(s), line = storyLine(key) ?? { who: 'mag', text: '' }, said = stay.talk ? storyLine(stay.talk) : null;
+  return { people, lit, tier, windows: T.tiers[tier][1], guide: { key, ...line }, talk: said ? { key: stay.talk!, ...said } : null };
 }
 
 /** 老霍克's x at time `t` (s): back and forth along his patrol at town.walk px/s, starting from his spot. */

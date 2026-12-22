@@ -9,6 +9,7 @@ import { game, W, save, hooks, writeSave } from './state';
 import { STORY, type Gate } from './story';
 import { say, sayAt } from './bubbles';
 import { townView } from './town';
+import { lampCount } from './text';
 import { burst } from './fx';
 import { VW } from './consts';
 import type { Hero, Mon } from './types';
@@ -138,4 +139,4 @@ export function gateLook(): number | null {
 }
 
 /** docs/STORY.md 第一章结尾 with {人数} filled in. */
-export const chapterEndLines = (): string[] => STORY.chapterEnd.map((t) => t.replace(/\{人数\}/g, String(litCount())));
+export const chapterEndLines = (): string[] => STORY.chapterEnd.map((t) => t.replace(/\{人数\}/g, lampCount(litCount())));

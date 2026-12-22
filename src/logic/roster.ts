@@ -9,6 +9,7 @@ import { CLASSES } from './classes';
 import { fill, TXT } from './text';
 import { PEOPLE } from './story';
 import { chapterDungeons, clearedIn } from './chapter';
+import { leaveTown } from './town';
 
 /** What is stored: one save per slot (null = empty), when each was last played (ms), the last one played, global mute. */
 export interface Roster { slots: (Save | null)[]; at: number[]; last: number | null; mute: boolean }
@@ -55,7 +56,7 @@ export function migrate(old: unknown): Roster {
 /** Makes slot `i` (or nothing, for null) the live save: a stored save goes over a fresh one, then gets fixed up as on load. */
 export function useSlot(i: number | null): void {
   const s = i === null ? null : roster.data.slots[i];
-  Object.assign(save, newSave());
+  Object.assign(save, newSave()); leaveTown(); // what the last character was being told in 落星镇 is not this one's (BACKLOG 168)
   // a save without flags (M1) must not keep the fresh default ones: fixFlags then works out who was lit from `cleared`
   // and a save without a level (before BACKLOG 61) must not keep Lv 1: fixLevel works it out from `cleared`
   if (s) {

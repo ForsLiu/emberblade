@@ -10,7 +10,7 @@ import { drawTownsfolk } from './townPeople';
 
 /** What the town picture shows (tests): people drawn with their x, the window tier and lit windows, the guide line and its speaker's x. */
 export const townInfo = {
-  cur: null as null | { people: { id: string; x: number }[]; lit: number; tier: number; windows: { total: number; lit: number }; guide: { key: string; who: string; text: string }; guideX: number; fit: boolean; dragon: boolean },
+  cur: null as null | { people: { id: string; x: number }[]; lit: number; tier: number; windows: { total: number; lit: number }; guide: { key: string; who: string; text: string }; talk: { key: string; who: string; text: string } | null; guideX: number; fit: boolean; dragon: boolean },
 };
 
 /** Head height above the foot for the guide bubble, per speaker. */
@@ -30,7 +30,7 @@ export function drawBackdrop(): { x: number; y: number } | null {
     // he walks a lane nearer the viewer, so he passes in front of the people at the stalls
     if (drawTownsfolk(p.id, x, p.patrol ? y + W.D.town.lane : y, p.patrol ? face : p.id === 'pip' || p.id === 'mag' ? 1 : -1)) drawn.push({ id: p.id, x: Math.round(x) });
   }
-  const sp = v.people.find((p) => p.id === v.guide.who);
-  townInfo.cur = { people: drawn, lit: v.lit, tier: v.tier, windows: windowCount(v.windows), guide: v.guide, guideX: sp?.x ?? 0, fit: false, dragon };
-  return sp ? { x: sp.x, y: y - (HEAD[sp.id] ?? 40) } : null;
+  const who = (v.talk ?? v.guide).who, sp = drawn.find((p) => p.id === who), low = v.people.some((p) => p.id === who && p.patrol) ? W.D.town.lane : 0; // 老霍克 talks where he walks
+  townInfo.cur = { people: drawn, lit: v.lit, tier: v.tier, windows: windowCount(v.windows), guide: v.guide, talk: v.talk, guideX: sp?.x ?? 0, fit: false, dragon };
+  return sp ? { x: sp.x, y: y + low - (HEAD[sp.id] ?? 40) } : null;
 }
