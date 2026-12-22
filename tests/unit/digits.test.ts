@@ -110,8 +110,8 @@ describe('damage numbers have at most 5 digits (SPEC M3.5 验收)', () => {
         worst = Math.max(worst, n); worstBleed = Math.max(worstBleed, nBleed); worstTomb = Math.max(worstTomb, nTomb);
       }
     }
-    // KNOWN (QUESTIONS Q165, BACKLOG 170): with another branch's 防具 kept on through a test-stage 转职 it goes past five digits; pinned so it does not grow unseen
-    console.log(`biggest with another branch's pieces on: ${offBranch}`); expect(offBranch).toBeLessThan(103000);
+    // Q165 (BACKLOG 170: 剑冢 3 件 +200% → +190%): with another branch's 防具 kept on through a test-stage 转职 too
+    console.log(`biggest with another branch's pieces on: ${offBranch}`); expect(offBranch).toBeGreaterThan(10000); expect(offBranch).toBeLessThan(CAP);
     expect(worst).toBeGreaterThan(10000); // the check is not trivially passing: it is a 5-digit number
     console.log(`biggest hero hit: ${worst}`);
     expect(worst, `biggest hero hit ${worst}`).toBeLessThan(CAP);

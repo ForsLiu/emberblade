@@ -15,6 +15,8 @@
 // BACKLOG 157 (SPEC M5.5 9., `--rogue`): chapter 2 again from the same save, where each replay for a level (an entry level
 // or the 镜湖's) is one 巡井 instead (the walking bot down the well, taking 残光 by its likes); at each, the replay it stands
 // for is played on a copy of the save and thrown away (`cmp`: the EXP of the two compared).
+// BACKLOG 170 (SPEC M6 11.): chapter 2 cleared, 天洞 follows (`chapter3`; below its entry level 观星台 again first, or a 巡井):
+// the bot reacts like a person there (`bot.react`, 格挡 by `dojo.json` farm.guard) and strikes the hollow at the end.
 import { STEP } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA, SLOTS, type BranchId, type DiffId } from '../../src/logic/data';
 import { game, W, save, newSave } from '../../src/logic/state';
@@ -35,6 +37,7 @@ import { need } from '../../src/logic/level';
 import { lastCh1 } from '../../src/logic/chapter';
 import { lakeData } from '../../src/logic/lake';
 import { newSkill } from '../../src/logic/learn';
+import { frenzyStacks } from '../../src/logic/frenzy';
 import { awakeKey, awakeStats, type AwakeStats } from '../../src/logic/awake';
 import type { BossMoveStats, ComboStats } from '../../src/logic/stats';
 import type { WellMode } from '../../src/logic/wellGen';
@@ -52,6 +55,8 @@ export const TRAIN_AFTER = DEFAULT_DATA.dungeons.findIndex((d) => d.boss === tra
 /** Chapter 1's dungeons (黑泥洼 … 黄铜大厅) and chapter 2's, by index (BACKLOG 117). */
 export const CH1 = DEFAULT_DATA.dungeons.map((_, i) => i).filter((i) => DEFAULT_DATA.dungeons[i].chapter === 1);
 export const CH2 = DEFAULT_DATA.dungeons.map((_, i) => i).filter((i) => DEFAULT_DATA.dungeons[i].chapter === 2);
+/** 终幕's dungeon (天洞, BACKLOG 170). */
+export const CH3 = DEFAULT_DATA.dungeons.map((_, i) => i).filter((i) => DEFAULT_DATA.dungeons[i].chapter === 3);
 /** The dungeons played again after 拜师: the chapter 1 ones after the 训练场 opens (发条矿场, 黄铜大厅). */
 export const REPLAY = CH1.filter((i) => i > TRAIN_AFTER);
 /** The chapter 2 dungeon the 镜湖 follows: the last one before the first that needs `awakened` (审判庭地牢). */
@@ -74,7 +79,7 @@ function forgeAll(): void {
     if (forgeOnce(matEnough(weaponLv(), t) ? t : undefined) === null) break;
   }
 }
-function bestGear(): void { wearBest(); clearBag(); forgeAll(); }
+export function bestGear(): void { wearBest(); clearBag(); forgeAll(); }
 
 export interface Row {
   seed: number; d: number; dungeon: string; attempts: number; falls: number; fallRooms: number[]; time: number; clearTime: number;
@@ -95,6 +100,8 @@ export interface Row {
   loot: { epics: number; pity: number; artifacts: number };
   /** BACKLOG 144: stats().gear's counts (set and 史诗 effects that went off, by name) over every attempt. */
   fx: Record<string, number>;
+  /** BACKLOG 170 (Q148): seconds with 3 layers of 暴走 or more over every attempt. */
+  frenzy3: number;
   /** BACKLOG 146: the lowest HP / max HP over every attempt (a fall: 0). */
   lowHp: number;
   /** BACKLOG 157: EXP gained over every attempt (levels counted); a run down the well: the floor it ended on (0: a dungeon). */
@@ -102,19 +109,21 @@ export interface Row {
   lv0: number; /** For a first clear: the level before its entry-level replays and their dungeon seconds. */ pre: { lv: number; time: number }; ways: WayStats; direct: DirectStats; gearLv: number; gearTier: number; enh: number;
 }
 
-interface Attempt { ok: boolean; ticks: number; boss: number; fight: number; room: number; s: RunStats; awake: AwakeStats; floor: number }
+interface Attempt { ok: boolean; ticks: number; boss: number; fight: number; room: number; s: RunStats; awake: AwakeStats; floor: number; frenzy3: number }
 
-function attempt(d: number, seed: number, diff: DiffId, well?: WellMode): Attempt {
+function attempt(d: number, seed: number, diff: DiffId, well?: WellMode, react = false): Attempt {
   // every run gets its own seed: with one fixed seed a retry would replay the fall exactly
   fixSeed(seed);
   // BACKLOG 157: a run down the well from floor 1 (the well's floors from the same seed), only ever the walking bot
   if (well) { startWell(well, seed); setBot(true, 'walk'); } else { resetRun(); game.dungeon = d; game.diff = diff; nextWave(); setBot(true, process.env.BOT === 'fast' ? 'fast' : 'walk'); }
-  let i = 0, boss = 0, fight = 0;
+  const hole = !well && CH3.includes(d), G = W.D.skills.guard!.bot!, guard0 = { ...G }; // 天洞: a person's reactions and 格挡 (BACKLOG 170)
+  bot.react = hole || react; bot.ending = hole ? 'cut' : null; if (hole) Object.assign(G, DEFAULT_DATA.dojo.farm.guard);
+  let i = 0, boss = 0, fight = 0, frenzy3 = 0;
   const fighting = (): boolean => W.ents.some((e) => e.kind === 'boss' && !e.dead && e.hp > 0 && !e.end), max = well ? WELL_TICKS : MAX_TICKS;
   // 观星台 (BACKLOG 119/120) has no result screen: the run is over once the 摘星杖 is taken and the chapter end begins (`staff: 'done'`)
-  for (; i < max && game.mode === 'play' && game.staff !== 'done'; i++) { tick(STEP); if (!well && game.room === W.D.dungeons[d].rooms.length - 1) { boss++; if (fighting()) fight++; } }
-  setBot(false, 'fast');
-  return { ok: game.mode === 'result' || game.staff === 'done', ticks: i, boss, fight, room: game.room, s: runStats(), awake: awakeStats(), floor: game.well?.d ?? 0 };
+  for (; i < max && game.mode === 'play' && game.staff !== 'done'; i++) { tick(STEP); if (frenzyStacks() >= 3) frenzy3++; if (!well && game.room === W.D.dungeons[d].rooms.length - 1) { boss++; if (fighting()) fight++; } }
+  setBot(false, 'fast'); bot.react = false; bot.ending = null; Object.assign(G, guard0);
+  return { ok: game.mode === 'result' || game.staff === 'done', ticks: i, boss, fight, room: game.room, s: runStats(), awake: awakeStats(), floor: game.well?.d ?? 0, frenzy3 };
 }
 
 function addBranch(a: BranchStats, b: BranchStats): void {
@@ -139,19 +148,20 @@ function addAwake(a: AwakeStats, b: AwakeStats): void {
 }
 
 /** BACKLOG 139 (farm): the 难度, and whether a fall re-dresses (off: the gear stays as given); BACKLOG 157: a run down the well instead (`d` only labels it). */
-export interface PlayOpt { maxAttempts?: number; diff?: DiffId; regear?: boolean; well?: WellMode }
+/** `react`: a person's reactions to the bosses (BACKLOG 170; 天洞 always has them). */
+export interface PlayOpt { react?: boolean; maxAttempts?: number; diff?: DiffId; regear?: boolean; well?: WellMode }
 /** EXP the save holds, levels counted from Lv1 (BACKLOG 157: a run's EXP across a level up). */
 const expTotal = (): number => { let n = save.exp; for (let l = 1; l < save.lv; l++) n += need(l); return n; };
 /** Plays dungeon `d` until cleared (at most `maxAttempts` tries); `tag` keeps replay seeds apart from the first clear's. */
-export function play(seed: number, d: number, tag: number, { maxAttempts = 8, diff = 'normal', regear = true, well }: PlayOpt = {}): Row {
+export function play(seed: number, d: number, tag: number, { maxAttempts = 8, diff = 'normal', regear = true, well, react }: PlayOpt = {}): Row {
   const gold0 = save.gold, exp0 = expTotal(), lv0 = save.lv + save.exp / need(save.lv), fallRooms: number[] = [];
   const ways: WayStats = { direct: 0, dot: 0, pct: 0, cost: 0, transfer: 0 }, direct: DirectStats = { hits: 0, crits: 0, sum: { mult: 0, atk: 0, main: 0, crit: 0, up: 0, def: 0 } };
   const moves: Row['moves'] = {}, branch: BranchStats = { rageT: 0, healed: 0, hpSpent: 0, circles: 0, detonated: 0, possess: { ice: 0, fire: 0, plague: 0 }, possessT: 0, freezes: 0, breaks: 0, weapons: { great: 0, tachi: 0, dual: 0, light: 0 }, swaps: 0, maxChain: 0, stored: 0, draws: { n: 0, avg: 0 }, drains: 0, frenzyT: 0, rageDmg: 0, linked: 0, summons: 0 };
-  let attempts = 0, ticks = 0, dmg = 0, dealt = 0, lowHp = 1, last: Attempt | null = null;
+  let frenzy3 = 0, attempts = 0, ticks = 0, dmg = 0, dealt = 0, lowHp = 1, last: Attempt | null = null;
   const combos: ComboStats = { n: 0, len: 0 }, awake = noAwake(), bossMoves: Row['bossMoves'] = {}, guard = { perfect: 0, held: 0 }, loot = { epics: 0, pity: 0, artifacts: 0 }, fx: Record<string, number> = {};
   while (!last?.ok && attempts < maxAttempts) {
     attempts++;
-    last = attempt(d, seed * 1000 + d * 100 + tag + attempts, diff, well); ticks += last.ticks; dmg += last.s.dmgTaken; lowHp = Math.min(lowHp, last.ok ? last.s.lowHp : 0); dealt += last.s.dmgDealt;
+    last = attempt(d, seed * 1000 + d * 100 + tag + attempts, diff, well, react); frenzy3 += last.frenzy3 * STEP; ticks += last.ticks; dmg += last.s.dmgTaken; lowHp = Math.min(lowHp, last.ok ? last.s.lowHp : 0); dealt += last.s.dmgDealt;
     for (const [k, m] of Object.entries(last.s.moves)) { const o = (moves[k] ??= { name: m.name, dmg: 0, uses: 0 }); o.dmg += m.dmg; o.uses += m.uses; }
     for (const [k, m] of Object.entries(last.s.bossMoves)) { const o = (bossMoves[k] ??= { starts: 0, hits: 0, interrupts: 0 }); o.starts += m.starts; o.hits += m.hits; o.interrupts += m.interrupts; }
     addBranch(branch, last.s.branch); combos.n += last.s.combos.n; combos.len += last.s.combos.len; addAwake(awake, last.awake); guard.perfect += last.s.guard.perfect; guard.held += last.s.guard.held;
@@ -168,7 +178,7 @@ export function play(seed: number, d: number, tag: number, { maxAttempts = 8, di
   const gearLv = worn.reduce((a, q) => a + q.lv, 0) / Math.max(1, worn.length), gearTier = worn.reduce((a, q) => a + q.tier, 0) / Math.max(1, worn.length);
   return { seed, d: well ? -1 : d, floor: last?.floor ?? 0, dungeon: well ? TXT.well.modes[well] : W.D.dungeons[d].name, attempts, falls: fallRooms.length, fallRooms, time: ticks * STEP, clearTime: ok ? last!.ticks * STEP : NaN,
     bossTime: ok ? last!.boss * STEP : NaN, fightTime: ok ? last!.fight * STEP : NaN, dmgTaken: dmg, interrupts: ok ? last!.s.bossInterrupts : 0, maxHp: W.hero!.maxHp, gold: save.gold - gold0, gear, ok,
-    lv: save.lv + save.exp / need(save.lv), exp: expTotal() - exp0, lvReplays: 0, moves, dmgDealt: dealt, branch, combos, awake, bossMoves, guard, loot, fx, lowHp, lv0, pre: { lv: lv0, time: 0 }, ways, direct, gearLv, gearTier, enh: weaponLv() };
+    lv: save.lv + save.exp / need(save.lv), exp: expTotal() - exp0, lvReplays: 0, moves, dmgDealt: dealt, branch, frenzy3, combos, awake, bossMoves, guard, loot, fx, lowHp, lv0, pre: { lv: lv0, time: 0 }, ways, direct, gearLv, gearTier, enh: weaponLv() };
 }
 
 /** Most replays for one entry level before giving up (the sim reports it, the checks fail). */
@@ -180,6 +190,8 @@ export interface Playthrough {
   /** BACKLOG 117, with a branch: chapter 2's first clears and the replays for their entry levels; the replays of the dungeon
    * before the 镜湖 up to its level, the level at the 镜湖 (NaN: never), and that dungeon once more after it. */
   rows2: Row[]; grind2: Row[]; lakeGrind: Row[]; lakeLv: number; after: Row[];
+  /** BACKLOG 170: 天洞's first clear and the runs for its entry level before it. */
+  rows3: Row[]; grind3: Row[];
   /** BACKLOG 157: the save as chapter 2 starts (right after 拜师; '' when it never does); `--rogue`: each 巡井 and the replay it stood for (played on a copy). */
   ch2Save: string; cmp: { well: Row; replay: Row; goal: number }[];
 }
@@ -215,7 +227,7 @@ function firstClear(seed: number, d: number, grind: Row[], out?: Playthrough, ro
   return r;
 }
 /** A playthrough's rows before any run. */
-export const noThrough = (): Playthrough => ({ rows: [], replays: [], grind: [], pickGrind: [], pickLv: NaN, rows2: [], grind2: [], lakeGrind: [], lakeLv: NaN, after: [], ch2Save: '', cmp: [] });
+export const noThrough = (): Playthrough => ({ rows: [], replays: [], grind: [], pickGrind: [], pickLv: NaN, rows2: [], grind2: [], lakeGrind: [], lakeLv: NaN, after: [], rows3: [], grind3: [], ch2Save: '', cmp: [] });
 /**
  * Chapter 2 (BACKLOG 117) from the save as it is (right after 拜师, branch set), into `out`: each first clear (below its entry
  * level the highest dungeon again first, or a 巡井 with `rogue`), the 镜湖 after 审判庭地牢 and that dungeon once more.
@@ -235,6 +247,8 @@ export function chapter2(seed: number, out: Playthrough, { rogue = false, snap }
     out.lakeLv = lvNow(); newSkill('guard', 'lake'); const ak = awakeKey(); if (ak) newSkill(ak, 'lake'); save.flags.awakened = true;
     out.after.push(play(seed, d, 70)); bestGear();
   }
+  // 终幕 (BACKLOG 170): 观星台 cleared, `beat` set by its own end (staff.ts)
+  if (save.beat && out.rows2.length === CH2.length && out.rows2.every((r) => r.ok)) for (const d of CH3) { out.rows3.push(firstClear(seed, d, out.grind3, out, rogue)); bestGear(); }
 }
 /**
  * The first clears (`rows`), the replays for entry levels (`grind`, in order) and, with a branch, the replays of

@@ -42,7 +42,7 @@ const FX_MIN: Record<BranchId, Record<string, number | 'half'>> = { blood: { '�
 const BR: Record<BranchId, string> = { blood: '血刃', rune: '灵阵师', saint: '剑圣' };
 const mean = (xs: number[]): number => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
 
-interface Cell { b: BranchId; o: Outfit; d: number; diff: DiffId; rows: Row[] }
+interface Cell { b: BranchId; o: Outfit; d: number; diff: DiffId; rows: Row[]; /** BACKLOG 170: 满装王者 again with a person's reactions (`bot.react`), printed only. */ react?: Row[] }
 
 it('farm: Lv40 trips on 冒险 and 王者 (SPEC M5 验收·平衡)', () => {
   hooks.writeSave = () => {};
@@ -59,6 +59,12 @@ it('farm: Lv40 trips on 冒险 and 王者 (SPEC M5 验收·平衡)', () => {
         save.bag.length = n0; // nothing picked up is kept (the worn pieces sit below n0)
         Object.assign(save, { lv: lv0, exp: exp0 });
       }
+      const pity = { ...save.pity };
+      if (o === 'full' && diff === 'king') c.react = Array.from({ length: TRIPS }, (_, t) => {
+        const r = play(t + 1, d, 80 + DIFFS.indexOf(diff), { diff, regear: false, react: true });
+        save.bag.length = n0; Object.assign(save, { lv: lv0, exp: exp0 }); return r;
+      });
+      save.pity = pity; // (the trips after these go on from the count before them)
       cells.push(c);
     }
     bot.guard = true; fixSeed(null); setBranch(null);
@@ -109,6 +115,12 @@ it('farm: Lv40 trips on 冒险 and 王者 (SPEC M5 验收·平衡)', () => {
       console.log(`| ${BR[c.b]} | ${name} | ${n.toFixed(2)} | ${perMin.toFixed(2)} | ${draws.toFixed(2)} |`);
       if (min === 'half' ? n < draws / 2 : perMin < min) bad.push(`${BR[c.b]} 王者星阶: ${name} ${min === 'half' ? `每趟 ${n.toFixed(2)} < 拔刀术的一半 ${(draws / 2).toFixed(2)}` : `每分钟 ${perMin.toFixed(2)} < ${min}`}`);
     }
+  }
+  // BACKLOG 170 (Q163 11., Q148): printed only
+  console.log('\n满装王者，“真人反应”的机器人重跑（只打印）\n| 派 | 地下城 | 每趟(秒) | 陨落/趟 | 挨打 / 最大生命（原来的机器人 → 真人反应） | 三层以上暴走占的时间（原来 → 真人反应） |\n|---|---|---|---|---|---|');
+  for (const c of cells) if (c.react) {
+    const hurt = (rs: Row[]): string => pct(mean(rs.map((x) => x.dmgTaken / x.maxHp))), three = (rs: Row[]): string => `${((rs.reduce((a, x) => a + x.frenzy3, 0) / rs.reduce((a, x) => a + x.time, 0)) * 100).toFixed(1)}%`;
+    console.log(`| ${BR[c.b]} | ${DEFAULT_DATA.dungeons[c.d].name} | ${mean(c.react.map((x) => x.time)).toFixed(1)} | ${mean(c.react.map((x) => x.falls)).toFixed(2)} | ${hurt(c.rows)} → ${hurt(c.react)} | ${c.b === 'blood' ? `${three(c.rows)} → ${three(c.react)}` : '—'} |`);
   }
   if (bad.length) console.log('\x1b[31m' + bad.join('\n') + '\x1b[0m');
   expect(bad).toEqual([]);

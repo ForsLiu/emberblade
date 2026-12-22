@@ -1,6 +1,6 @@
 {
   "maxLv": 50,
-  "exp": { "need": [200, 60, 4], "mobDiv": 26, "elite": 5, "boss": 20, "low": { "from": 5, "zero": 10 }, "late": { "from": 40, "mul": 10 } },
+  "exp": { "need": [200, 60, 4], "mobDiv": 26, "elite": 5, "boss": 20, "low": { "from": 5, "zero": 10 }, "late": { "from": 40, "mul": 12 } },
   "grow": { "grade": 3, "from": 40, "step": 5, "max": 50 },
   "cls": {
     "swordsman": { "base": { "str": 20, "int": 8, "agi": 12, "fai": 8 }, "perLv": { "str": 4, "int": 1, "agi": 2, "fai": 1 },

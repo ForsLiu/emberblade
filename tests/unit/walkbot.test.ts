@@ -61,7 +61,7 @@ describe('walking bot', () => {
     it(`${bid}: every move is used in 3 fights`, () => {
       const r = moveShares(bid, bossFights(bid, 3, { guard: true, maxTime: 150 }));
       for (const m of r) expect(m.starts, `${bid}.${m.move}`).toBeGreaterThan(0);
-    });
+    }, SIM_MS);
   }
 });
 

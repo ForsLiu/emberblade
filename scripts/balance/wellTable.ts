@@ -90,12 +90,30 @@ export function deepChecks(dig: WellCell[], abyss: WellCell[], full: string, rar
   inside(bad, '捞星满装撤离率', home.length / o.length, 0.6, 1);
   inside(bad, '捞星满装被吞没加陨落', o.filter((x) => x.end === 'fall' || x.end === 'fog').length / o.length, 0.1, 1);
   inside(bad, '捞星满装撤出来的一趟估算（分钟）', mean(home.map(estimate)), 10, 20);
+  // BACKLOG 170: no branch leaves much earlier than the others; 稀有 and 满装 together the letters say something again (well.json `rank`)
+  for (const c of dig.filter((x) => x.label === full)) inside(bad, `捞星满装撤出层数（${BR(c.branch)}）`, mean(c.outs.filter((x) => x.end === 'home').map((x) => x.d)), 4.5, 9);
+  const got = dig.flatMap((c) => c.outs).filter((x) => x.end === 'home').map((x) => x.rank);
+  inside(bad, '捞星回镇的评级里 SSS 的份', got.filter((x) => x === 'SSS').length / got.length, 0, 0.4);
+  inside(bad, '捞星回镇出现过几种评级', new Set(got).size, 4, 6); if (!got.includes('C')) bad.push('捞星回镇：最低一档 C 没有人拿');
   inside(bad, '捞星稀有到第几层', mean(dig.filter((x) => x.label === rare).flatMap((c) => c.outs).map((x) => x.d)), 3, Infinity);
   const a = abyss.flatMap((c) => c.outs), secs = (lo: number, hi: number): number => mean(a.flatMap((x) => x.floors.filter((y) => y.d >= lo && y.d <= hi && (y.end === 'down' || y.end === 'home')).map((y) => y.time)));
+  // BACKLOG 170: floor 7 no cliff after floor 5; a 满装 run brings a 史诗 nearly every time
+  const pain = (d: number): number => mean(a.flatMap((x) => x.floors.filter((y) => y.d === d).map((y) => y.hurt / x.maxHp))), p5 = pain(5), p7 = pain(7);
+  if (!(p7 <= p5 * 2)) bad.push(`探底第 7 层挨打 ${f(p7, 2)}，超过第 5 层 ${f(p5, 2)} 的 2 倍`);
+  inside(bad, '探底满装每趟史诗', mean(abyss.filter((c) => c.label === full).flatMap((c) => c.outs).map((x) => x.epics)), 0.9, Infinity);
   const near = secs(1, 5), far = secs(11, 15);
   if (Number.isFinite(far) && !(near < far)) bad.push(`探底前 5 层每层 ${f(near)} 秒，不比第 11–15 层的 ${f(far)} 秒短`);
   for (const x of a) if (x.best !== x.cleared) bad.push(`探底种子 ${x.seed}：记录 ${x.best} ≠ 打完的 ${x.cleared}`);
   return bad;
+}
+/** BACKLOG 170: the result's letters of the runs that came home, and what they go by (seconds and HP taken ÷ max HP a floor). */
+export function rankTable(title: string, cells: WellCell[]): string {
+  const L = ['SSS', 'SS', 'S', 'A', 'B', 'C'], out = [`\n${title}从井灯回镇的评级（\`well.json\` 的 \`rank\`：每层平均用时和挨打，取差的那个）`, `| 派 | 存档 | 回镇 | ${L.join(' | ')} | 每层用时(秒) | 每层挨打 |`, '|---|---|---|' + L.map(() => '---|').join('') + '---|---|'];
+  const row = (b: string, l: string, o: WellOut[]): string => `| ${b} | ${l} | ${o.length} | ${L.map((g) => o.filter((x) => x.rank === g).length).join(' | ')} | ${f(mean(o.map((x) => x.secs / x.went)))} | ${pct(mean(o.map((x) => x.hurt / x.maxHp / x.went)))} |`;
+  const home = (c: WellCell): WellOut[] => c.outs.filter((x) => x.end === 'home');
+  for (const c of cells) out.push(row(BR(c.branch), c.label, home(c)));
+  out.push(row('合计', '—', cells.flatMap(home)));
+  return out.join('\n');
 }
 /** Printed only: a person's hours from Lv40 to the cap at each cell's EXP per estimated minute (as the save is at Lv40, runs that fell included). */
 export function lateTable(title: string, cells: WellCell[]): string {

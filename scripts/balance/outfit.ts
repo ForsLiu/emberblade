@@ -8,17 +8,17 @@ import { setBranch } from '../../src/logic/branch';
 import { fixSave } from '../../src/logic/gear';
 import { botWear } from '../../src/logic/botGear';
 
-const FIXTURE = JSON.parse(fs.readFileSync('tests/fixtures/ch2end.json', 'utf8')) as Record<string, unknown>;
+const FIXTURE = Object.fromEntries((['ch2end', 'ch3start'] as const).map((k) => [k, JSON.parse(fs.readFileSync(`tests/fixtures/${k}.json`, 'utf8')) as Record<string, unknown>])) as Record<'ch2end' | 'ch3start', Record<string, unknown>>;
 const EQ = DEFAULT_DATA.equipment as Equip[];
 export type Outfit = 'full' | 'rare';
 export const OUTFITS: Outfit[] = ['full', 'rare'];
 export const OUT_NAME: Record<Outfit, string> = { full: '满装', rare: '稀有' };
 
-/** The 已通关 save as branch `b`; 满装: its own sets and 史诗 in the bag and dressed by the bots' rule. Returns what is worn. */
-export function dress(b: BranchId, o: Outfit): string {
+/** The 已通关 save (or, BACKLOG 170, `from` 'ch3start': the one that goes into 天洞, Lv41) as branch `b`; 满装: its own sets and 史诗 in the bag and dressed by the bots' rule. Returns what is worn. */
+export function dress(b: BranchId, o: Outfit, from: 'ch2end' | 'ch3start' = 'ch2end'): string {
   W.D = clone(DEFAULT_DATA);
   for (const k of Object.keys(save)) delete (save as unknown as Record<string, unknown>)[k];
-  Object.assign(save, newSave(), clone(FIXTURE));
+  Object.assign(save, newSave(), clone(FIXTURE[from]));
   fixSave(); setBranch(b);
   Object.assign(W.D.skills.guard!.bot!, DEFAULT_DATA.dojo.farm.guard); // BACKLOG 146: 格挡 like a person
   if (o === 'rare') return '同档稀有';

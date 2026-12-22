@@ -256,9 +256,15 @@ describe('rating', () => {
     const maxHp = W.hero!.maxHp;
     Object.assign(game.stats, { t: 300, dmgTaken: maxHp * 1.5, maxCombo: 0 });
     expect(rating()).toBe('C');
-    well(5, 1, 'home'); expect(rating()).toBe('SS'); // 60 s and 0.3 of the HP a floor: 100 - 12
-    well(15, 11, 'home'); expect(rating()).toBe('SS'); // floors gone through, not the depth
-    well(2, 1, 'home'); expect(rating()).toBe('C'); // the same five minutes on two floors
+    // BACKLOG 170: the seconds and the HP lost a floor each have their lines (well.json `rank`), the worse one counts, no combo
+    const R = W.D.well.rank, GRADE = ['SSS', 'SS', 'S', 'A', 'B', 'C'], floors = (n: number, t: number, hurt: number): void => { well(n, 1, 'home'); Object.assign(game.stats, { t: t * n, dmgTaken: hurt * maxHp * n, maxCombo: 200 }); };
+    for (let i = 0; i < 6; i++) {
+      const over = 1e-3, t = i < 5 ? R.time[i] - over : R.time[4] + 1, hurt = i < 5 ? R.hurt[i] - over : R.hurt[4] + 1;
+      floors(5, t, 0); expect(rating(), `${t} s a floor`).toBe(GRADE[i]);
+      floors(5, 1, hurt); expect(rating(), `${hurt} of the HP a floor`).toBe(GRADE[i]);
+      floors(5, t, R.hurt[4] + 1); expect(rating(), 'the worse of the two').toBe('C');
+    }
+    floors(5, R.time[1] - 1, 0); game.well = { d: 15, start: 11, end: 'home' } as unknown as typeof game.well; expect(rating()).toBe('SS'); // floors gone through, not the depth
     for (const end of ['fall', 'fog', 'quit', null]) { well(1, 1, end); Object.assign(game.stats, { t: 25, dmgTaken: 0 }); expect(rating()).toBe(''); }
     game.well = null;
   });

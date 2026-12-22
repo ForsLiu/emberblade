@@ -150,13 +150,18 @@ export function beforeSeat(): void {
 /** Debug: jumps to room `n` and starts its first wave at once. */
 export function skipToRoom(n: number): void { enterRoom(n); nextWave(); }
 /**
- * The result's letter: time, HP lost and the longest combo. 百星井 (BACKLOG 159) measures time and HP lost per floor, and
- * only a run that came home by the lamp has one ('' otherwise: a fall, the 夜雾, still down there).
+ * The result's letter: time, HP lost and the longest combo. 百星井 (BACKLOG 159, 170) goes by the seconds and the HP lost a
+ * floor alone, the worse of the two (well.json `rank`), and only a run that came home by the lamp has one ('' otherwise: a
+ * fall, the 夜雾, still down there).
  */
 export function rating(): string {
   const w = game.well; if (w && w.end !== 'home') return '';
   const s = game.stats, n = w ? w.d - w.start + 1 : 1, lost = s.dmgTaken / (W.hero ? W.hero.maxHp : 1) / n;
-  const sc = 100 - Math.max(0, s.t / n - 70) * 0.5 - lost * 40 + Math.min(25, s.maxCombo * 0.6);
+  if (w) {
+    const at = (line: number[], x: number): number => { const i = line.findIndex((m) => x <= m); return i < 0 ? line.length : i; }, R = W.D.well.rank;
+    return ['SSS', 'SS', 'S', 'A', 'B', 'C'][Math.max(at(R.time, s.t / n), at(R.hurt, lost))];
+  }
+  const sc = 100 - Math.max(0, s.t - 70) * 0.5 - lost * 40 + Math.min(25, s.maxCombo * 0.6);
   return sc >= 95 ? 'SSS' : sc >= 85 ? 'SS' : sc >= 75 ? 'S' : sc >= 60 ? 'A' : sc >= 45 ? 'B' : 'C';
 }
 

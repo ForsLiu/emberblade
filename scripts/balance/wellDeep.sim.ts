@@ -13,7 +13,7 @@ import type { WellMode } from '../../src/logic/wellGen';
 import { loadSave } from './playthrough';
 import { dress, OUT_NAME, OUTFITS } from './outfit';
 import { wellRun } from './wellRun';
-import { deepChecks, floorTable, lateTable, runTable, type WellCell } from './wellTable';
+import { deepChecks, floorTable, lateTable, rankTable, runTable, type WellCell } from './wellTable';
 
 const RUNS = Number(process.env.WELL_RUNS || 20);
 const MODES: { m: WellMode; name: string; seed: number }[] = [{ m: 'dig', name: '捞星', seed: 2001 }, { m: 'abyss', name: '探底', seed: 3001 }];
@@ -33,6 +33,7 @@ it('well: 捞星 and 探底 at Lv40 (SPEC M5.5 9.)', () => {
     by[m] = cells;
     out.push(runTable(`${name}（Lv40）`, cells), floorTable(`${name}（Lv40）`, cells), lateTable(name, cells));
   }
+  out.push(rankTable('捞星', by.dig));
   fixSeed(null); setBranch(null);
   console.log([`\n捞星、探底（Lv40 已通关的存档，满装 / 稀有，走位机器人，不保血，每格 ${RUNS} 趟；${((Date.now() - t0) / 1000).toFixed(0)} 秒）`, ...out].join('\n'));
   const bad = deepChecks(by.dig, by.abyss, OUT_NAME.full, OUT_NAME.rare);

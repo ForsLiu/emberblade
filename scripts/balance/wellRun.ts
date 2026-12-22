@@ -4,7 +4,7 @@
 // ended, the 残光 offered and taken (and what each did), and the save's level, EXP and gold before and after.
 import { STEP } from '../../src/logic/consts';
 import { game, W, save } from '../../src/logic/state';
-import { startWell, tick } from '../../src/logic/flow';
+import { rating, startWell, tick } from '../../src/logic/flow';
 import { bot, setBot } from '../../src/logic/bot';
 import { fixSeed } from '../../src/logic/rng';
 import { inp } from '../../src/logic/input';
@@ -30,6 +30,8 @@ export interface WellOut {
   /** 残光 offered per floor (in floor order), taken, and per taken one: times it went off and its damage. */
   offered: string[][]; boons: string[]; tally: Record<string, { n: number; dmg: number }>;
   /** The level (+ share of the bar) before and after, EXP and gold gained, HP taken and the max HP, the 史诗 of the run. */
+  /** The result's letter ('' when it did not come home), the game seconds it counts and the floors gone through (BACKLOG 170). */
+  rank: string; secs: number; went: number;
   lv0: number; lv: number; exp: number; gold: number; hurt: number; maxHp: number; epics: number;
   /** Same-seed check (SPEC M5.5 9.): each floor as built (rooms, waves, boss, level), the monsters as they came (kind, boss, HP), the equipment dropped (ids in order). */
   trace: { floors: string[]; mons: string[]; drops: number[] };
@@ -64,6 +66,6 @@ export function wellRun(mode: WellMode, seed: number, start = 1, short = false):
   return {
     mode, seed, start, end: r.end, d: r.d, cleared, best: save.well.best, why: r.end === 'home' && mode === 'dig' && plan.d === r.d ? plan.why : null,
     floors, time: i * STEP, offered, boons: [...r.boons], tally: JSON.parse(JSON.stringify(boonState.tally)) as WellOut['tally'],
-    lv0, lv: lvNow(), exp: expTotal() - exp0, gold: save.gold - gold0, hurt: s.dmgTaken, maxHp: W.hero!.maxHp, epics: s.epics.drops, trace,
+    lv0, lv: lvNow(), exp: expTotal() - exp0, gold: save.gold - gold0, hurt: s.dmgTaken, maxHp: W.hero!.maxHp, epics: s.epics.drops, trace, rank: rating(), secs: game.stats.t, went: r.d - r.start + 1,
   };
 }
