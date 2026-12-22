@@ -2631,7 +2631,7 @@ BACKLOG 120 平衡后，第二章的生命、波次和首通经验以 `data/` �
 **`data/bosses.json`**：加 `shadow`（两招自己的、夜潮放 `attacks`，学来的放 `copies`，格式和 `attacks` 一样）：
 
 ```json
-"shadow": { "lv": 42, "name": "你的影子", "hp": 96000, "atk": 225, "speed": 44, "gap": 90, "bars": 12, "gold": [450, 540], "push": 20, "pushHeavy": 60, "pushDecay": 0.85, "pushWall": 60, "brkStun": 1.2, "brkCd": 5, "rageSpeed": 1.15, "rageCd": 0.75, "armor": ["wind", "act"], "card": true, "body": [48, 112], "weak": [4, 74],
+"shadow": { "lv": 42, "name": "你的影子", "hp": 96000, "atk": 210, "speed": 44, "gap": 90, "bars": 12, "gold": [450, 540], "push": 20, "pushHeavy": 60, "pushDecay": 0.85, "pushWall": 60, "brkStun": 1.2, "brkCd": 5, "rageSpeed": 1.15, "rageCd": 0.75, "armor": ["wind", "act"], "card": true, "body": [48, 112], "weak": [4, 74],
   "parts": { "影剑": 120, "影手": 150, "影围巾": 90, "影子本体": 48, "胸口的空洞": 14 }, "end": "choice", "rescues": null, "skill": null, "enter": ["hole.no", "hole.reply"], "halfLine": "hole.half", "stillLine": "hole.still",
   "echo": { "gap": 0.6, "mult": 0.6 },
   "tide": { "first": 10, "every": [12, 15], "open": 2.5, "guard": 60 },

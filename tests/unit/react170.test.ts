@@ -7,6 +7,7 @@ import { ENDINGS } from '../../src/logic/endings';
 import { game, W, save, newSave } from '../../src/logic/state';
 import { bot, setBot } from '../../src/logic/bot';
 import { go, makeMon } from '../../src/logic/combat';
+import { startChoice } from '../../src/logic/choice';
 import { resetRun, tick } from '../../src/logic/flow';
 import { inp } from '../../src/logic/input';
 import { fixSeed, random, setSeed } from '../../src/logic/rng';
@@ -82,5 +83,8 @@ describe('the walking bot and 你的影子', () => {
   });
   it('steps out of 弧光斩\'s row and stays out until it is past', () => {
     for (const x of [260, 330, 380]) { const b = duel(x); b.brkCd = 99; start(b, 'arc'); run(4, () => b.state === 'idle' && !W.projs.some((p) => p.k === 'orb')); expect(runStats().dmgTaken, `from ${x}`).toBe(0); }
+  });  it('lets go of 格挡 when it was held as the shadow fell: the three spots light up', () => {
+    const b = duel(480), h = W.hero!; bot.ending = 'cut'; Object.assign(h, { state: 'guard', st: 0 }); inp.held.guard = true;
+    startChoice(b); b.dead = true; b.state = 'dead'; run(4, () => !!game.choice?.end); expect([game.choice?.end, inp.held.guard]).toEqual(['cut', false]);
   });
 });
