@@ -95,12 +95,13 @@ describe('which one plays', () => {
     startGate(); expect(now()).toBe('ch2'); game.gate = null; startLake(); expect(now()).toBe('ch2'); game.lake = null;
     startTrain(); expect(now()).toBe('ch1'); game.train = null; startDojo('title'); expect(now()).toBe('ch1');
   });
+  it('the result of a run: nothing', () => { resetRun(); skipToRoom(0); expect(now()).toBe('ch1'); game.mode = 'result'; expect(musicNow()).toEqual({ track: null, tier: 0, out: M.fade }); });
   it('the fall cuts it', () => { resetRun(); skipToRoom(0); W.hero!.dead = true; expect(musicNow()).toEqual({ track: null, tier: 0, out: M.stop }); });
   it('你的影子: silent from its fall through the three lights (the long note is a sound of its own), then the ending\'s', () => {
     resetRun(); game.dungeon = 10; skipToRoom(2); const b = game.boss!, h = W.hero!; run(5, () => b.state !== 'spawn');
     Object.assign(b, { x: 400, y: 222, z: 0, hp: 1, cd: 99, state: 'idle' }); Object.assign(h, { x: 366, y: 222, z: 0, face: 1 }); hitTarget(h, b, { mult: 1 }, h.x);
     expect(musicNow()).toMatchObject({ track: null, out: 2 }); run(5, () => game.choice?.phase === 'lit'); expect(game.choice?.phase).toBe('lit'); expect(now()).toBeNull();
-    game.choice!.end = 'cut'; expect(now()).toBe('cut');
+    game.choice!.end = 'cut'; expect(now()).toBe('cut'); game.mode = 'result'; expect(now()).toBe('cut'); game.mode = 'title'; game.backdrop = 'sky'; game.skyEnd = 'cut'; expect(now()).toBe('cut'); // the words, the result and the credits over the same sky
   });
 });
 
