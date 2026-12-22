@@ -9,6 +9,7 @@ import type { DojoRun } from './dojo';
 import type { TrainRun } from './train';
 import type { LakeRun } from './lake';
 import type { WellRun, WellSave } from './well';
+import type { ChoiceRun } from './choice';
 
 /** `sign`: the ending card 《招牌》 is up after sitting in 鲍尔's seat (BACKLOG 34); the run waits. */
 /** `pick`: the 拜师 panel is up after walking into the 训练场 door with no master yet (BACKLOG 49b); the run waits. */
@@ -65,6 +66,8 @@ export interface Game {
   diff: DiffId;
   /** 观星台 (BACKLOG 119, logic/staff.ts): the 摘星杖 was picked up ('taken'), and its line is over and the chapter ends ('done'). */
   staff: 'taken' | 'done' | null;
+  /** 天洞 (BACKLOG 166b, logic/choice.ts): 你的影子 is beaten and kneels, the three spots, the ending's show; null before. */
+  choice: ChoiceRun | null;
   /** Title screen attack demo. */
   demo: { step: number; hit: boolean };
   /** What is drawn behind the menus (BACKLOG 27): the title attack demo, the 落星镇 picture, or a quiet night sky. */
@@ -75,7 +78,7 @@ export interface Game {
   atime: number;
 }
 
-export const game: Game = { mode: 'title', time: 0, freeze: 0, slow: 0, shake: 0, flashT: 0, camX: 0, dungeon: 0, room: 0, wave: -1, waveDelay: 0, cleared: false, doorOpen: false, overT: 0, combo: 0, comboT: 0, comboPop: 0, focus: null, boss: null, banner: null, msgs: [], stats: { t: 0, dmgTaken: 0, maxCombo: 0, gold: 0, low: 1 }, loot: [], lastNote: 0, absorb: null, card: null, learned: null, trialSlow: null, talk: [], roomStart: null, gate: null, dojo: null, train: null, lake: null, well: null, first: false, diff: 'normal', staff: null, demo: { step: 0, hit: false }, backdrop: 'demo', showBoxes: false, slowmo: false, frozen: false, stepN: 0, god: false, freeSkills: false, followMove: false, lastMove: null, atime: 0 };
+export const game: Game = { mode: 'title', time: 0, freeze: 0, slow: 0, shake: 0, flashT: 0, camX: 0, dungeon: 0, room: 0, wave: -1, waveDelay: 0, cleared: false, doorOpen: false, overT: 0, combo: 0, comboT: 0, comboPop: 0, focus: null, boss: null, banner: null, msgs: [], stats: { t: 0, dmgTaken: 0, maxCombo: 0, gold: 0, low: 1 }, loot: [], lastNote: 0, absorb: null, card: null, learned: null, trialSlow: null, talk: [], roomStart: null, gate: null, dojo: null, train: null, lake: null, well: null, first: false, diff: 'normal', staff: null, choice: null, demo: { step: 0, hit: false }, backdrop: 'demo', showBoxes: false, slowmo: false, frozen: false, stepN: 0, god: false, freeSkills: false, followMove: false, lastMove: null, atime: 0 };
 
 /** The world: references that get replaced as a whole (new data, a new run, filtered lists). */
 export interface World { D: GameData; hero: Hero | null; ents: Mon[]; projs: Proj[]; parts: Part[]; items: Item[]; nums: Num[] }

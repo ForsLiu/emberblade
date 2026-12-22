@@ -39,9 +39,13 @@ function drawIn(e: Mon, cam: number): void {
   g.save(); floorClip(0); g.strokeStyle = WARN_RED; g.lineWidth = 1;
   for (let i = 0; i < 6; i++) { const r = ((e.st * 0.5 + i / 6) % 1) * (A.radius ?? 0); g.globalAlpha = 0.5 * (1 - r / (A.radius ?? 1)) + 0.1; g.beginPath(); g.ellipse(e.x - cam, e.y, r, r / sy, 0, 0, Math.PI * 2); g.stroke(); }
   g.restore();
+  inkIn(tx, ty, e.st, k);
+}
+/** Streaks of ink and cold light from all over the floor into (tx, ty), `t` s in, `k` how hard (also as 你的影子 kneels, BACKLOG 166b). */
+export function inkIn(tx: number, ty: number, t: number, k: number): void {
   g.save(); g.lineCap = 'round';
   for (let i = 0; i < 46; i++) {
-    const u = (e.st * (0.7 + k * 0.6) + i * 0.377) % 1, x0 = view.x0 + ((i * 97) % view.w), // from all over what is on screen, so it shows which way it goes when the shadow is off it
+    const u = (t * (0.7 + k * 0.6) + i * 0.377) % 1, x0 = view.x0 + ((i * 97) % view.w), // from all over what is on screen, so it shows which way it goes when the shadow is off it
       y0 = ROOM.top - 26 + ((i * 41) % (ROOM.bot - ROOM.top + 30));
     // along the floor first, then up into the chest
     const at = (v: number): [number, number] => { const q = clamp(v, 0, 1); return [x0 + (tx - x0) * q, y0 + (ty - y0) * q * q * q]; };

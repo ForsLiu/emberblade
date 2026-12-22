@@ -124,7 +124,7 @@ function cloak(L: number, by: number, t: number, speed: number): void {
   for (let i = 0; i < 3; i++) px(-10 - sw + i * 2 + L * 0.3, -15 + by, 2, 2 + ((i + 1) % 2) * 2, i === 1 ? WINE : INDIGO);
 }
 /** How 你的影子 (BACKLOG 164) is drawn from this sprite: its own pose, no scarf (its smoke is drawn apart), one weapon in hand for 剑圣. */
-export interface HeroLook { pose: Pose; hand: WeaponId }
+export interface HeroLook { pose: Pose; hand: WeaponId; /** with the scarf after all (the hero in an ending's picture, BACKLOG 166b) */ scarf?: true }
 /** `over` draws last, in the sprite's own frame (it leans, rolls and turns with it), told where the head and the chest are (the 影子孩子's eyes and dots, BACKLOG 163). */
 export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy: number, cx: number, cy: number) => void, as?: HeroLook): void {
   // the outfit follows the branch the hero looks like (in the 训练场 still their own); the sword in hand and 血怒's
@@ -134,7 +134,7 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
   g.save(); g.translate(sx, sy); g.scale(h.face, 1);
   if (p.ball) { g.translate(0, -15); g.rotate(p.rot); g.scale(0.72, 0.72); g.translate(0, 19); }
   else if (p.rot) { g.translate(0, -6); g.rotate(p.rot); g.translate(0, 6); }
-  if (!as) for (let i = 0; i < 7; i++) { const xx = -3 - i * 2.6 - p.speed * i * 0.4 + L * 0.4, yy = -29 + by + Math.sin(t * 10 - i * 0.9) * (0.6 + i * 0.4) + i * 0.7; px(xx, yy, 3, 2, i < 3 ? '#ff7a2a' : i < 5 ? '#e8551f' : '#b83c18'); }
+  if (!as || as.scarf) for (let i = 0; i < 7; i++) { const xx = -3 - i * 2.6 - p.speed * i * 0.4 + L * 0.4, yy = -29 + by + Math.sin(t * 10 - i * 0.9) * (0.6 + i * 0.4) + i * 0.7; px(xx, yy, 3, 2, i < 3 ? '#ff7a2a' : i < 5 ? '#e8551f' : '#b83c18'); }
   if (blood) cloak(L, by, t, p.speed);
   if (rune) { if (!as) wisps(t, by, true); coatBack(L, by, t, p.speed); }
   if (saint) saintBack(L, by, t, p.speed, -3 + L, -37 + by, as?.hand);

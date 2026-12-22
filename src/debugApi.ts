@@ -2,6 +2,7 @@
 import { boonStats, boons, takeBoon } from './logic/boons';
 import { relearn, shadowInfo } from './logic/shadowCopy';
 import { lampsLeft, setLamps } from './logic/tide';
+import { choiceInfo, type LastEnding } from './logic/choice';
 import { lampInfo } from './render/tide';
 import { diffOpenAll } from './logic/difficulty';
 import { setPity, type PitySave } from './logic/pity';
@@ -144,6 +145,7 @@ function state() {
     guard: guardNow(W.hero),
     /** 觉醒 (BACKLOG 113, SPEC M4 10.): `{ id, left, released, store }` while the state is on, else null; the 镜湖 in progress. */
     awake: awakeInfo(), lake: lakeInfo(), shade: kidInfo(), // BACKLOG 163: the 影子孩子 in the room
+    choice: choiceInfo(), endings: [...save.endings], over: save.over, shards: save.flags.shards.length, // BACKLOG 166b: 天洞's three spots; the endings seen
     shadow: shadowInfo(), lampName: lampInfo.name, keyHint: hudInfo.hint, // BACKLOG 166: "{人名}的灯" at the foot of the picture; BACKLOG 165: 你的影子's three copied skills and its 慢半拍 (null when it is not here)
     // BACKLOG 88: buffs on the hero and their seconds left (夺血's strength: `drainStr`), null when off
     buffs: { drainStr: ((b) => (b ? { left: b.left, str: b.str } : null))(drainBuff()), frenzy: ((b) => (b ? { left: b.left, dmg: b.dmg, spd: b.aspd, def: b.def, n: b.n } : null))(frenzyBuff()), // BACKLOG 135: `n` layers (血誓部 3 件)
@@ -271,9 +273,9 @@ export function installDebugApi(win: { __game?: unknown }): void {
     /** BACKLOG 63: puts a piece (by name) in the bag, not worn, and saves; returns its bag index (-1 for an unknown name). */
     give(name: string): number { const id = W.D.equipment.findIndex((e) => e.name === name); if (id < 0) return -1; save.bag.push({ id, lv: 0, fails: 0, new: true, lock: false }); writeSave(); return save.bag.length - 1; },
     addGold(n: number): number { save.gold = Math.max(0, save.gold + Math.round(n)); writeSave(); return save.gold; },
-    /** Auto-fight on or off. `guard` (default true) keeps HP at 50% or more; `style` 'walk' plays with real inputs (BACKLOG 23); `story` false walks past grey statues (BACKLOG 26); `shade` shows the 影子孩子 its three skills (BACKLOG 163). */
-    auto(on = true, opts: { guard?: boolean; skillRate?: number; style?: BotStyle; story?: boolean; asks?: boolean[]; shade?: boolean } = {}): void {
-      bot.story = opts.story ?? true; bot.shade = !!opts.shade; bot.asks = opts.asks ?? null; // `asks`: hold back through 奥古斯丁's question i or not (BACKLOG 119)
+    /** Auto-fight on or off. `guard` (default true) keeps HP at 50% or more; `style` 'walk' plays with real inputs (BACKLOG 23); `story` false walks past grey statues (BACKLOG 26); `shade` shows the 影子孩子 its three skills (BACKLOG 163); `ending` 'star', 'cut' or 'moon': which spot it strikes after 你的影子 (BACKLOG 166b; unset: it stops there). */
+    auto(on = true, opts: { guard?: boolean; skillRate?: number; style?: BotStyle; story?: boolean; asks?: boolean[]; shade?: boolean; ending?: LastEnding } = {}): void {
+      bot.story = opts.story ?? true; bot.shade = !!opts.shade; bot.asks = opts.asks ?? null; bot.ending = opts.ending ?? null; // `asks`: hold back through 奥古斯丁's question i or not (BACKLOG 119)
       if (opts.guard !== undefined) bot.guard = opts.guard;
       if (opts.skillRate !== undefined) bot.skillRate = opts.skillRate;
       setBot(on, opts.style ?? 'fast');

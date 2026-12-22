@@ -61,6 +61,9 @@ import { ringsNow } from '../logic/setMoves';
 import { drawInkThrown, inkThrown } from './shadowMoves';
 import { drawPaleRims } from './monsterSprites';
 import { drawLampLight, drawLampName, drawTideFloor } from './tide';
+import { choiceHides, drawChoiceFloor, drawShadowHand, drawStarlight } from './choice';
+import { drawShow, showOn, showPicture } from './endingShow';
+import { spotOf } from '../logic/choice';
 import { drawSetFloor, drawSetForms } from './setForms';
 import { drawEpicFloor, drawEpicFx } from './epicFx';
 import { drawDrinkerRing } from './bloodGear';
@@ -133,6 +136,7 @@ function drawFloorFx(cam: number): void {
     if (p.k === 'ring' && !p.A.timed) { g.globalAlpha = 0.9; g.strokeStyle = p.A.col ?? '#ff5a2a'; g.lineWidth = 3; g.beginPath(); g.ellipse(p.x - cam, p.y, p.r, p.r / (p.A.yScale ?? 1), 0, 0, Math.PI * 2); g.stroke(); if (p.A.col) { g.strokeStyle = '#0b0d18'; g.lineWidth = 1; for (const d of [-2, 2]) { const r = Math.max(1, p.r + d); g.beginPath(); g.ellipse(p.x - cam, p.y, r, r / (p.A.yScale ?? 1), 0, 0, Math.PI * 2); g.stroke(); } } else { g.strokeStyle = LAMP_ORANGE; g.lineWidth = 1; g.stroke(); } g.globalAlpha = 1; }
   }
   drawTideFloor(cam); // 夜潮 (BACKLOG 166)
+  drawChoiceFloor(cam); // 天洞's last blow (BACKLOG 166b)
   drawCircles(cam); // 灵阵师's circles (BACKLOG 47)
   drawPickRing(cam); // picking a master (BACKLOG 49b)
   for (const p of W.parts) if (p.t === 'crack') drawCrack(p, cam);
@@ -198,13 +202,15 @@ export function render(): void {
   drawDigRise(cam); drawLampPool(cam); // 捞星's 夜雾 rising (BACKLOG 155), under every warning and outline (158)
   drawFloorFx(cam); drawEpicRings(cam); drawRipples(cam); drawHoleRipples(cam); drawRoar(cam); drawTake(cam); // 暴走's roar (BACKLOG 90), 降灵's take (BACKLOG 91)
   const all: (Actor | Item)[] = W.ents.slice(); if (hero) all.push(hero); for (const it of W.items) all.push(it);
-  for (const o of all) if (!('prop' in o && o.prop && (o.state === 'kept' || o.prop.kind === 'letter' && o.z > 0 || o.prop.kind === 'staff')) && !('bid' in o && o.bid === 'shadow')) shadow(o, cam); // 你的影子 has none (docs/ART.md) // the 摘星杖 lies flat on the floor: no shadow (BACKLOG 119) // the letter: no shadow up on the pole, none once kept
+  for (const o of all) if (!('prop' in o && o.prop && (o.state === 'kept' || o.prop.kind === 'letter' && o.z > 0 || o.prop.kind === 'staff')) && !('bid' in o && o.bid === 'shadow') && !('kind' in o && choiceHides(o))) shadow(o, cam); // 你的影子 has none (docs/ART.md) // the 摘星杖 lies flat on the floor: no shadow (BACKLOG 119) // the letter: no shadow up on the pole, none once kept
   for (const p of W.projs) if (p.k === 'bomb' || p.k === 'orb') shadow({ x: p.x, y: p.y, z: p.z, w: 8 }, cam); // the orb's shadow shows the row it flies along (BACKLOG 108)
   const pale = W.ents.flatMap((e) => (e.kind === 'boss' && e.echo && !e.dead ? [e.echo.g] : [])); // 慢半拍's pale shadow (BACKLOG 165), behind the boss where they stand together
   const list: (Actor | Item | Proj)[] = (pale as (Actor | Item | Proj)[]).concat(all as (Actor | Item | Proj)[]).concat(W.projs.filter((p) => p.k !== 'ring')).sort((a, b) => a.y - b.y);
   drawLampLight(cam); // 举灯的人 (BACKLOG 166)
+  drawStarlight(cam); const hand = game.choice && !choiceHides(game.choice.e) ? spotOf(game.choice, 'hand').y : Infinity; let laid = hand === Infinity; // 天洞's three spots (BACKLOG 166b)
   drawAwakeFlash(cam); // opening a 觉醒技 (BACKLOG 114): the four-pointed star flashes behind the hero
-  for (const o of list) { if ('isItem' in o) drawItem(o, cam); else if ('isProj' in o) drawProj(o, cam); else drawEnt(o, cam); }
+  for (const o of list) { if (!laid && o.y >= hand) { laid = true; drawShadowHand(cam); } if ('isItem' in o) drawItem(o, cam); else if ('isProj' in o) drawProj(o, cam); else if (!choiceHides(o)) drawEnt(o, cam); }
+  if (!laid) drawShadowHand(cam);
   drawPaleRims(cam); // 慢半拍 (BACKLOG 165)
   drawLakeOrb(cam); drawAwakeLight(cam); // 镜湖 (BACKLOG 113): 奥娜's light, the awakening's column of light
   drawKnight(cam); drawRequiem(cam); drawTombSlashes(cam); // 亡骑召唤's knight (BACKLOG 95): see-through, over the crowd; 镇魂's small ghosts, 剑冢's ghost slashes (BACKLOG 136)
@@ -223,11 +229,12 @@ export function render(): void {
   drawDigFog(cam); // 捞星: being engulfed by the 夜雾 (BACKLOG 155)
   if (game.showBoxes) drawDebug(cam);
   g.setTransform(1, 0, 0, 1, 0, 0);
+  drawShow(cam); // an ending (BACKLOG 166b)
   g.drawImage(vign, 0, 0);
   if (game.flashT > 0) { g.fillStyle = 'rgba(255,236,214,' + Math.min(0.75, game.flashT * 1.5) + ')'; g.fillRect(0, 0, VW, VH); }
   // a narrow (portrait) view crops the buffer around the hero; the HUD strip above the world stays dark
   const look = gateLook(); // the gate scene: a speaking townsperson stays in a narrow (portrait) view too (playtest 37)
-  followView(look !== null ? look - cam : hero ? baseLeft() + camNudge.shift + view.w / 2 - cam : null); // the view the nudge aims at (logic/camera.ts): a boss's signature wind-up, 玛格 let go (SPEC M5 1d, M5.5 1c)
+  followView(showPicture() ? null : look !== null ? look - cam : hero ? baseLeft() + camNudge.shift + view.w / 2 - cam : null); // the view the nudge aims at (logic/camera.ts): a boss's signature wind-up, 玛格 let go (SPEC M5 1d, M5.5 1c)
   drawGuardSlow(view.x0, view.w); // 完美格挡 (BACKLOG 112): the edges darken while the game is slowed
   drawRageVignette(view.x0, view.w); // 血怒 (BACKLOG 46): the rim of what is on screen, also in a cropped portrait view
   const top = Math.round(view.top * cv.width / view.w);
@@ -235,6 +242,7 @@ export function render(): void {
   if (top > 0) { cx.fillStyle = '#0b0810'; cx.fillRect(0, 0, cv.width, top); }
   cx.drawImage(buf, view.x0, 0, view.w, VH, 0, top, cv.width, cv.height - top);
   drawSwapDim(); // 换剑 (BACKLOG 92): time is slow while its panel is open
+  if (showOn()) { if (!showPicture()) drawBubble(cam, actorMini); return; } // an ending: only the picture and the hero's line
   if (game.mode !== 'title') drawHUD();
   drawBoonCard(cam); drawWellLines(cam); // 残光's card (BACKLOG 152) first: the 井口's line keeps off it (161b)
   if (game.showBoxes && game.mode !== 'title') drawFrameData();

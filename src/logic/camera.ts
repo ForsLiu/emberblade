@@ -10,6 +10,7 @@
 import { ROOM, VW } from './consts';
 import { game, W } from './state';
 import { bossOf } from './rooms';
+import { choiceSpan } from './choice';
 import { clamp } from './util';
 import type { Mon } from './types';
 
@@ -89,7 +90,10 @@ export function camStep(dt: number): void {
     head(Math.round(spanShift(Math.min(m, cam.freeX) - V.camPad, Math.max(m, cam.freeX) + V.camPad, vl, vw)), V.camFreeIn);
   } else if (cam.back > 0) { cam.back -= dt; head(0, V.camFreeOut); }
   else if (e && cam.sig?.on) head(Math.round(aimShift(h.x, e.x - e.w / 2 - V.camPad, e.x + e.w / 2 + V.camPad, vl, vw, V.camEdge)), V.camIn);
-  else head(0, V.camOut);
+  else {
+    const s = choiceSpan(); // 天洞 (BACKLOG 166b): all three spots in the view, until the hero moves
+    if (s) head(Math.round(spanShift(s[0] - V.camPad, s[1] + V.camPad, vl, vw)), V.camIn); else head(0, V.camOut);
+  }
   const d = cam.goal - cam.shift;
   let step = cam.span / cam.dur * dt;
   // looking at 玛格: there `camFreeIn` s after the release whatever the hero does meanwhile (turning round moves the view he is followed by 48 px)

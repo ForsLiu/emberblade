@@ -98,7 +98,7 @@ function bossEnters(e: Mon): void {
 }
 /** Debug: removes the current monsters and starts wave `n` (0-based); past the last wave clears the room. */
 export function skipToWave(n: number): void {
-  W.ents = []; W.projs = []; game.boss = null; game.focus = null;
+  W.ents = []; W.projs = []; game.boss = null; game.focus = null; game.choice = null;
   Object.assign(game, { wave: Math.max(-1, Math.floor(n) - 1), waveDelay: 0, cleared: false, doorOpen: false });
   nextWave();
 }
@@ -113,6 +113,8 @@ function roomClear(): void {
 }
 /** Loot still on the floor when the hero leaves a room is picked up, so nothing is lost at the door. */
 function collectLeftovers(): void { for (const it of W.items) if (!it.got) pickup(it); W.items = []; }
+/** Leaving 天洞 with 你的影子 beaten and no ending struck (the pause menu, SPEC M6 8.): what it dropped is kept (its EXP and 保底 already are). */
+export function settleChoice(): void { if (game.choice && W.hero) collectLeftovers(); }
 /**
  * Moves the hero into room `n` (0-based) of the current dungeon: the hero keeps HP, MP and cooldowns, and starts at
  * the left edge; the first wave comes after the usual short pause.
@@ -122,7 +124,7 @@ export function enterRoom(n: number): void {
   W.ents = []; W.projs = []; W.parts = []; resetRune(); resetDropShow(); resetEpics(); resetThunderFlaw(); resetBoonFx(); resetBoonMoves(true); resetBoonBranch(true);
   game.room = clamp(Math.floor(n), 0, rooms().length - 1);
   if (game.well) game.dungeon = wellRoom().dg; // 百星井: the dungeon this room was taken from (its look, its boss)
-  Object.assign(game, { wave: -1, waveDelay: 0, cleared: false, doorOpen: false, focus: null, boss: null, camX: 0 }); resetCam();
+  Object.assign(game, { wave: -1, waveDelay: 0, cleared: false, doorOpen: false, focus: null, boss: null, choice: null, camX: 0 }); resetCam();
   const h = W.hero!;
   Object.assign(h, { x: START_X, vx: 0, vy: 0, face: 1 });
   game.roomStart = { hp: h.hp, mp: h.mp };
@@ -163,6 +165,7 @@ export function rating(): string {
  * the trip counters since leaving 落星镇 (falls, things forgotten, people lit, …) carry on (BACKLOG 36).
  */
 export function resetRun(keepTrip = false): void {
+  settleChoice();
   leaveTown(); endDojo(); stopRun(); endTrain(); endLake(); resetAwake(); // any new run leaves the 修炼场 and puts the save back (BACKLOG 41)
   W.ents = []; W.projs = []; W.parts = []; W.items = []; W.nums = [];
   resetStats(seedRun(), keepTrip);
@@ -170,7 +173,7 @@ export function resetRun(keepTrip = false): void {
   // time and lastNote restart too: the note throttle (冷却中 / 魔力不足) decides whether a note pops up, and the note's
   // jitter draws from the game stream, so a leftover clock from menus or the last run would change the replay.
   // atime as well: the input buffer window compares against it, and float rounding at a large atime moves the window.
-  Object.assign(game, { mode: 'play', time: 0, atime: 0, lastNote: -1, freeze: 0, slow: 0, shake: 0, flashT: 0, camX: 0, room: 0, wave: -1, waveDelay: 0, cleared: false, doorOpen: false, overT: 0, combo: 0, comboT: 0, comboPop: 0, focus: null, boss: null, banner: null, msgs: [], stats: { t: 0, dmgTaken: 0, maxCombo: 0, gold: 0, low: 1 }, loot: [], absorb: null, card: null, learned: null, trialSlow: null, talk: [], roomStart: null, gate: null, train: null, lake: null, first: false, diff: 'normal', staff: null, well: null });
+  Object.assign(game, { mode: 'play', time: 0, atime: 0, lastNote: -1, freeze: 0, slow: 0, shake: 0, flashT: 0, camX: 0, room: 0, wave: -1, waveDelay: 0, cleared: false, doorOpen: false, overT: 0, combo: 0, comboT: 0, comboPop: 0, focus: null, boss: null, banner: null, msgs: [], stats: { t: 0, dmgTaken: 0, maxCombo: 0, gold: 0, low: 1 }, loot: [], absorb: null, card: null, learned: null, trialSlow: null, talk: [], roomStart: null, gate: null, train: null, lake: null, first: false, diff: 'normal', staff: null, choice: null, well: null });
   inp.buf = null; for (const k in inp.held) inp.held[k] = false; resetCam(); resetGearHud();
 }
 /**
@@ -249,7 +252,7 @@ function showResult(): void {
   if (!save.best || order.indexOf(r) > order.indexOf(save.best)) save.best = r;
   game.first = game.dungeon >= save.cleared && !dungeon().soon; // one still being built is never first-cleared: no EXP pile on every ?dev run (BACKLOG 162)
   if (game.first) firstClear(); // first-clear EXP, once (BACKLOG 61)
-  markCleared(); markDiffWon(); endPity(); writeSave(); // a 冒险 clear opens 王者 here (SPEC M5 2.)
+  markCleared(); markDiffWon(); if (!game.choice) endPity(); writeSave(); // (天洞's was counted as it knelt) a 冒险 clear opens 王者 here (SPEC M5 2.)
   // the pickup lines of the leftovers picked up just now would sit under the result panel (Q62): its loot list names them
   game.msgs.length = 0;
   hooks.showResult(r); sfx('clear');
@@ -318,6 +321,7 @@ export function update(dt: number): void {
   game.camX = look === null && lookingFree() ? target : game.camX + (target - game.camX) * Math.min(1, dt * 5);
   if (!game.cleared && !hero.dead && !W.ents.some((e) => !e.dead && !inert(e.kind)) && !afterScene()) { game.waveDelay += dt; if (game.waveDelay > 1.1) { game.waveDelay = 0; nextWave(); } }
   if (staffDone()) endChapter2();
+  if (game.choice?.phase === 'done') { collectLeftovers(); showResult(); } // the ending's words and the credits come with BACKLOG 167
   if (game.well && game.cleared && lastRoom()) { const w = lastRoomStep(game.well, hero, dt); if (w === 'home') wellHome(); else if (w === 'sink') trackLock(true, 0); }
   if (game.doorOpen && hero.x > ROOM.w - 62 && !hero.dead && !game.absorb && !passWait()) { if (lastRoom()) { collectLeftovers(); showResult(); } else enterRoom(game.room + 1); }
   if (hero.dead) { game.overT -= dt; if (game.overT <= 0) gameOver(); }

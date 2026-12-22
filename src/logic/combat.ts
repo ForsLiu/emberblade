@@ -42,6 +42,7 @@ import { isExtra } from './sets';
 import { gearHit, keptHit } from './saintGear';
 import { wellBossNow, wellMob } from './well';
 import { boonBreak, boonCombo } from './boonMoves';
+import { strikeSpots } from './choice';
 
 /** Where the hero stands at the start of every room. */
 export const START_X = 90, START_Y = 224;
@@ -200,6 +201,7 @@ export function kill(e: Actor, dir: number): void {
 export function meleeHits(e: Actor, h: HitSpec & { box: Box }, multi: boolean, once?: Set<Actor>): boolean {
   let any = false; dbgBox(e, h.box, multi ? 0.1 : 0.16);
   const hero = W.hero;
+  if (e === hero) strikeSpots((s) => boxHit(e, h.box, s), { heavy: h.heavy, cast: hero.cast, key: hero.mkey ?? undefined }); // 天洞's last blow (BACKLOG 166b)
   if (e.team === 0) { const hh = multi ? Object.assign({}, h, { stop: 0.025 }) : h; for (const m of W.ents) { if (!m.dead && !once?.has(m) && boxHit(e, h.box, m) && hitTarget(e, m, hh, e.x)) { any = true; once?.add(m); } } }
   else if (hero && !hero.dead && boxHit(e, h.box, hero)) any = hitTarget(e, hero, h, e.x);
   return any;

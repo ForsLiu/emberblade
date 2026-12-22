@@ -1,10 +1,27 @@
-// 终幕's data (data/endings.json, SPEC M6): so far only `lamps`, the twelve who hold up a lamp, in the order of docs/STORY.md
-// 十二个可以点亮的人 (BACKLOG 166); the three endings come with 166b and 167. Checked with zod at startup like story.json.
+// 终幕's data (data/endings.json, SPEC M6): `lamps`, the twelve who hold up a lamp, in the order of docs/STORY.md
+// 十二个可以点亮的人 (BACKLOG 166); `choice`, the last blow, and `show`, how long each ending plays (BACKLOG 166b, logic/choice.ts);
+// the endings' words come with 167. Checked with zod at startup like story.json.
 import { z } from 'zod';
 import endings from '../../data/endings.json';
 import { PEOPLE } from './story';
 
-export const EndingsSchema = z.object({ lamps: z.array(z.string()).length(12) }).strict();
+const num = z.number().positive(), SPOTS = ['hand', 'hollow', 'star'] as const;
+/**
+ * `choice`: `still` s kneeling down, `quiet` s the hero must let go; the starlight `dx` px in front of the shadow, `z` px off
+ * the floor; the hollow (its whole kneeling body, `heavy`: only a heavy blow counts); its hand, `hits` knocks, open with
+ * `shards` 影子碎片; `tie` who takes a blow that finds two as near. `show`: at most 8 s (SPEC M6 8.).
+ */
+export const EndingsSchema = z.object({
+  lamps: z.array(z.string()).length(12),
+  choice: z.object({
+    still: num, quiet: num,
+    star: z.object({ dx: num, z: z.tuple([num, num]), w: num }).strict(),
+    hollow: z.object({ heavy: z.boolean(), w: num, h: num }).strict(),
+    hand: z.object({ dx: num, w: num, h: num, hits: z.number().int().positive(), shards: z.number().int().nonnegative() }).strict(),
+    tie: z.array(z.enum(SPOTS)).length(3).refine((t) => new Set(t).size === 3),
+  }).strict(),
+  show: z.object({ star: num.max(8), cut: num.max(8), moon: num.max(8) }).strict(),
+}).strict();
 export type Endings = z.infer<typeof EndingsSchema>;
 export const ENDINGS = endings as Endings;
 

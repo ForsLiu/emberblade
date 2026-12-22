@@ -95,13 +95,13 @@ export function saintGearTick(dt: number): void {
 export function thousandOf(k: string): Thousand | null {
   const e = W.D.epics.thousand as Thousand | undefined; return e && epicNow() === 'thousand' && e.skills.includes(k) ? e : null;
 }
-type Out = { w: { mult?: number; speed: number }; vy?: number };
+type Out = { w: { mult?: number; speed: number }; vy?: number; extra?: true };
 /** 千刃: a single wave of skill `k` split in `split` (else the waves as they are: none, a fan, 双刀's two). `fired`: really sent (stats().gear counts it). */
 export function thousandSplit<O extends Out>(k: string, outs: O[], fired = false): O[] {
   const e = thousandOf(k); if (!e || outs.length !== 1) return outs;
   if (fired) recordEpicFx(W.D.equipment.find((q) => q.fx === 'thousand')?.name ?? 'thousand');
   const o = outs[0];
-  return Array.from({ length: e.split }, (_, i) => { const off = i - (e.split - 1) / 2; return { ...o, w: { ...o.w, mult: (o.w.mult ?? 1) * e.mult }, vy: (o.vy ?? 0) + off * e.drift * o.w.speed }; });
+  return Array.from({ length: e.split }, (_, i) => { const off = i - (e.split - 1) / 2; return { ...o, w: { ...o.w, mult: (o.w.mult ?? 1) * e.mult }, vy: (o.vy ?? 0) + off * e.drift * o.w.speed, ...(i === Math.floor((e.split - 1) / 2) ? {} : { extra: true as const }) }; });
 }
 
 /** state().saint: the next move after a swap, the kept mark, second cuts waiting. */

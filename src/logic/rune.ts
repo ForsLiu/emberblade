@@ -6,9 +6,10 @@
 // All numbers come from data/circles.json, data/skills.json and data/branches.json.
 import { ROOM, inert } from './consts';
 import { clamp } from './util';
-import { save, W } from './state';
+import { game, save, W } from './state';
 import { burst } from './fx';
 import { hitTarget } from './combat';
+import { strikeSpots } from './choice';
 import { afflict } from './afflict';
 import { branchData, skillSpec } from './branch';
 import { branchTally } from './stats';
@@ -61,6 +62,7 @@ function lay(h: Hero, k: SkillKey, c: NonNullable<SkillSpec['circle']>): void {
   W.parts.push({ t: 'ringfx', x, y, z: 0, r: z.rx * 0.5, vr: 120 * big, life: 0.3, max: 0.3, col });
   burst(x, y, 4, 8, col, 50, 0.4, 2);
   for (const e of insideOf(z)) hitTarget(h, e, c.erupt, x, k);
+  strikeSpots((s) => s.z <= 0 && inEllipse(z, s.x, s.y), { cast: h.cast, key: k }); // BACKLOG 166b
   lordBurst(h, k, c.status); // 统领降临 (BACKLOG 115): the 魂爆 as it is laid
   requiemRise(z); // 镇魂 (BACKLOG 136): a small ghost stands up in it
   boonEye(z); // 阵眼 (BACKLOG 154): its heart strikes those inside
@@ -76,6 +78,8 @@ function blowUp(h: Hero, k: SkillKey, d: HitSpec & { scale: number }): void {
     W.parts.push({ t: 'pillar', x: c.x, y: c.y, z: 0, w: c.rx * 0.6, life: 0.45, max: 0.45, col: CIRCLE_COL.ice });
     burst(c.x, c.y, 10, 12, CIRCLE_COL.ice, 120, 0.5, 2);
     for (const e of insideOf(z)) hitTarget(h, e, d, c.x, k);
+    // 天洞 (BACKLOG 166b): only a circle laid since the three spots lit up
+    strikeSpots((s) => s.z <= 0 && inEllipse(z, s.x, s.y), { heavy: d.heavy, cast: h.cast, key: k, own: game.choice?.phase === 'lit' && c.max - c.life < game.choice.t });
   }
   lordRedetonate(h, k, zones, d); // 统领降临 (BACKLOG 115): he blows them all again
 }

@@ -82,7 +82,7 @@ export function bossDown(e: Mon): void {
 
 /** The hero cannot act: the star core is flying in. */
 /** The hero cannot act: the star core is flying in, or the 0.8 s change of outfit after picking a master (BACKLOG 49b). */
-export const heroLocked = (): boolean => !!game.absorb?.on || (game.train?.lock ?? 0) > 0 || game.lake?.phase === 'show'; // 镜湖's awakening scene (BACKLOG 113)
+export const heroLocked = (): boolean => !!game.absorb?.on || (game.train?.lock ?? 0) > 0 || game.lake?.phase === 'show' || game.choice?.phase === 'show'; // 镜湖's awakening scene (BACKLOG 113); an ending's (BACKLOG 166b)
 
 function begin(a: Absorb, h: Hero): void {
   a.on = true; a.t = 0;

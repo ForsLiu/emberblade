@@ -12,6 +12,7 @@ import { BUF_T, inp } from './input';
 import { burst, note } from './fx';
 import { TXT } from './text';
 import { hitTarget } from './combat';
+import { strikeSpots } from './choice';
 import { beamOf, chargeOf, cutOf, fireWave, lerp, type ArtCut, type Beam } from './blade';
 import { knows, skillCast } from './absorb';
 import { kidSees } from './shadeKid';
@@ -143,6 +144,9 @@ function release(h: Hero, sk: SkillSpec, C: Charge): DrawMove {
   return mv;
 }
 
+/** Slashes from the sheath still to fly out (logic/choice.ts: the hero is not done yet). */
+export const sheathFlying = (): boolean => D.fly > 0;
+
 /** Each frame: a charge that ended without a release (a hit, a fall) drops the sheath; stored slashes fly out one by one. */
 export function drawTick(h: Hero, dt: number): void {
   if (D.on && h.state !== 'charge') { D.on = false; D.stored = 0; }
@@ -177,6 +181,7 @@ export function drawMove(h: Hero, t: number): void {
     h.hitDone.add(CUT - i);
     // the cut back (剑术院 5 件) brings no slashes and opens no window; the release's first cut opens it
     if (i === 0) { cutSet = d.beam ? [] : passed(h, c.depth); if (!d.back) { D.fly = D.flyQueued; D.flyQueued = 0; D.flyT = 0; const b = backOf(k); if (b && B.k === k) B.left = b.within; boonEdge(h, D.edge, c.mult, D.from); D.edge = 0; } }
+    if (!d.beam) { const lo = Math.min(D.from, h.x), hi = Math.max(D.from, h.x); strikeSpots((s) => s.z <= 0 && Math.abs(s.y - h.y) <= c.depth && s.x + s.w / 2 >= lo && s.x - s.w / 2 <= hi, { heavy: c.heavy, cast: h.cast, key: k }); } // BACKLOG 166b
     if (!d.beam) echoCut(h, k, D.from, c); // 统领降临 (BACKLOG 115): his cut, at this charge
     for (const m of cutSet) {
       if (m.dead) continue;

@@ -4,10 +4,11 @@ import { mergedFrom } from './numMerge';
 import { boonDmg } from './boons';
 import { random } from './rng';
 import { G, inert, LAMP_ORANGE, ROOM } from './consts';
-import { W, sfx } from './state';
+import { game, W, sfx } from './state';
 import { rnd, clamp } from './util';
 import { arcFx, burst, dbgPush, dust, shake, stop } from './fx';
 import { hitTarget } from './combat';
+import { strikeSpots, type Spot } from './choice';
 import type { AttackData, BossAttack, Burst, SlamSpec, WaveSpec } from './data';
 import { noteBurst } from './setForms';
 import { blastZone, inEllipse, inLane, rollerPath, shotLane, smashX } from './zones';
@@ -32,10 +33,10 @@ export const waveDepth = (p: WaveProj): number => (p.h.depth ?? (p.k === 'wave' 
 export const waveTop = (p: WaveProj): number => (p.h.top ?? (p.k === 'wave' ? 16 + 18 : 14)) * (p.big ?? 1);
 /** `src` (BACKLOG 87): the skill it counts as when it is not the move running (剑气斩 flying out of 拔刀术's sheath). */
 /** `o` (BACKLOG 93): `dy` px off the row it starts on and `vy` px/s it drifts (双刀); `push` carries the enemies it hits (巨剑). */
-export function spawnWaveP(e: Facing, w0: WaveSpec, look?: WaveLook, src?: string, o: { dy?: number; vy?: number; push?: { elite: number; boss: number }; merge?: string; burst?: Burst; boon?: string } = {}): void {
+export function spawnWaveP(e: Facing, w0: WaveSpec, look?: WaveLook, src?: string, o: { dy?: number; vy?: number; push?: { elite: number; boss: number }; merge?: string; burst?: Burst; boon?: string; extra?: true } = {}): void {
   const lk = look ?? (w0.pierce === false ? 'line' : w0.top ? 'tall' : undefined), big = bigOf(e), w = bigWave(w0, big), low = lk === 'line' || lk === 'needle' || lk === 'beam';
   W.projs.push({ isProj: true, k: 'wave', x: e.x + e.face * 16, y: e.y + (o.dy ?? 0), z: low ? 8 : 16, vx: e.face * w.speed, face: e.face, life: w.range / w.speed, h: w, hit: new Set(), t: 0, src: src ?? srcKey(e), cast: castOf(e), big,
-    ...(lk ? { look: lk } : {}), ...(o.vy ? { vy: o.vy } : {}), ...(o.push ? { push: o.push, carried: new Set<Mon>() } : {}), ...(o.merge ? { merge: o.merge } : {}), ...(o.burst ? { burst: o.burst } : {}), ...(o.boon ? { boon: o.boon } : {}) });
+    ...(lk ? { look: lk } : {}), ...(o.vy ? { vy: o.vy } : {}), ...(o.push ? { push: o.push, carried: new Set<Mon>() } : {}), ...(o.merge ? { merge: o.merge } : {}), ...(o.burst ? { burst: o.burst } : {}), ...(o.boon ? { boon: o.boon } : {}), ...(o.extra ? { extra: o.extra } : {}) });
   if (!low && lk !== 'wide') arcFx(e.x + e.face * 6, e.y, e.z + 22, e.face, (lk === 'tall' ? 34 : 24) * big, 1.0, -0.7, '#ffcf8a');
   sfx('skill');
 }
@@ -50,6 +51,7 @@ export function doSlam(e: Actor, s: SlamSpec): void {
   const lo = s.front && e.face < 0 ? e.x - s.range : s.front ? e.x : e.x - s.range, hi = s.front && e.face > 0 ? e.x + s.range : s.front ? e.x : e.x + s.range;
   dbgPush(lo, hi, e.y, s.depth, 0, 30, 0, 0.25);
   for (const m of W.ents) if (!m.dead && m.x >= lo && m.x <= hi && Math.abs(m.x - e.x) < s.range && Math.abs(m.y - e.y) < s.depth && m.z < 30) hitTarget(e, m, { ...SLAM_HIT, mult: s.mult, lift: s.lift, heavy: s.heavy }, e.x);
+  if (e === W.hero) strikeSpots((p) => p.z < 30 && p.x >= lo && p.x <= hi && Math.abs(p.y - e.y) < s.depth, { heavy: s.heavy, cast: W.hero.cast, key: srcKey(e) }); // BACKLOG 166b
   if (s.wave) for (const d of [-1, 1]) W.projs.push({ isProj: true, k: 'gwave', x: e.x + d * 20, y: e.y, z: 0, vx: d * s.wave.speed, face: d, life: s.wave.range / s.wave.speed, h: { ...SLAM_WAVE, mult: s.wave.mult }, hit: new Set(), t: 0, src: srcKey(e), cast: castOf(e), big });
 }
 /** Imp throw: the bomb flies `delay` s to a spot near the hero; its blast area shows on the ground from the moment it leaves the hand. */
@@ -163,6 +165,14 @@ function waveBurst(p: WaveProj, m: Mon): void {
     if (p.merge) mergedFrom(p.merge, hit); else hit();
   }
 }
+/** 天洞's three spots (BACKLOG 166b) in the way of the hero's wave: each once, and once it has counted on its hand it decides nothing more. True: it ends there. */
+function waveSpots(p: WaveProj): boolean {
+  const on = (s: Spot): boolean => !p.hit.has(s) && Math.abs(s.x - p.x) < 14 + s.w / 2 && Math.abs(s.y - p.y) < waveDepth(p) && s.z < waveTop(p);
+  const got: Spot[] = [];
+  if (!strikeSpots((s) => { const y = on(s); if (y) got.push(s); return y; }, { heavy: p.h.heavy, cast: p.cast, key: p.src, own: !p.extra && !p.merge && !p.boon })) return false;
+  for (const s of got) p.hit.add(s);
+  return p.h.pierce === false || !!p.burst;
+}
 export function updateProjs(dt: number): void {
   for (const p of W.projs) {
     p.t += dt;
@@ -173,6 +183,7 @@ export function updateProjs(dt: number): void {
       if (p.k === 'wave' && random() < 0.7) { const star = p.look === 'wide' || p.look === 'needle' || p.look === 'beam' || p.look === 'line' || (!!p.burst && !p.merge); // 黄铜 5 件's white-gold waves too (playtest 132)
         W.parts.push({ t: 'ember', x: p.x - p.face * rnd(4, 14), y: p.y, z: p.z + rnd(-8, 8), vx: -p.face * 20, vz: rnd(-10, 10), life: 0.3, max: 0.3, size: 2, col: star ? (random() < 0.5 ? STAR : '#ffe9b0') : random() < 0.5 ? '#ffb347' : '#ffe2b0' }); }
       if (p.k === 'gwave' && random() < 0.6) W.parts.push({ t: 'spark', x: p.x + rnd(-4, 4), y: p.y, z: 0, vx: 0, vz: rnd(60, 140), life: 0.25, max: 0.25, size: 2, col: '#ffb347', g: 300 });
+      if (game.choice && waveSpots(p)) { p.dead = true; burst(p.x, p.y, p.z, 10, STAR, 90, 0.35, 2); }
       for (const m of W.ents) {
         if (m.dead || p.hit.has(m)) continue;
         if (Math.abs(m.x - p.x) < 14 + m.w / 2 && Math.abs(m.y - p.y) < waveDepth(p) && m.z < waveTop(p)) {

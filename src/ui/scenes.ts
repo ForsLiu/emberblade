@@ -21,7 +21,7 @@ import { heroLv, maxLv, need } from '../logic/level';
 import { forgeOpen } from '../logic/props';
 import { shopOpen } from '../logic/shop';
 import { cleanName, PEOPLE, STORY } from '../logic/story';
-import { startGate, startLake, startTrain } from '../logic/flow';
+import { settleChoice, startGate, startLake, startTrain } from '../logic/flow';
 import { arriveTown, leaveTown } from '../logic/town';
 import { endLake, lakeData, lakeOpen, lakeShown } from '../logic/lake';
 import { endTrain, needsTraining } from '../logic/train';
@@ -76,6 +76,7 @@ function playSlot(i: number | null): void {
 
 /** 落星镇; arriving here saves the game. */
 export function toTown(): void {
+  settleChoice(); // 天洞 left before the last blow (BACKLOG 166b)
   endDojo(); // leaving the 修炼场 any way puts the real save back first (BACKLOG 41)
   endTrain(); // and the 训练场 the branch the hero came in with (BACKLOG 49)
   endLake();

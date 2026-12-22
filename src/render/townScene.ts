@@ -169,16 +169,16 @@ function mist(): void {
 /** The night sky only (ending and credits): stars, the sky hole, the crater rim. */
 export function drawSky(): void { g.drawImage(skyC, 0, 0); }
 
-/** The town picture with `share` (0-1) of its windows lit. */
-export function drawTown(share: number): void {
-  g.drawImage(skyC, 0, 0); g.drawImage(townC, 0, 0);
+/** The town picture with `share` (0-1) of its windows lit; in an ending's show (BACKLOG 166b) also of its `lamps`, how much `mist` is left at the gate, and what is up in the sky `behind` the houses. */
+export function drawTown(share: number, o: { lamps?: number; mist?: number; behind?: () => void } = {}): void {
+  g.drawImage(skyC, 0, 0); o.behind?.(); g.drawImage(townC, 0, 0);
   const n = Math.round(WINDOWS.length * share);
   WINDOWS.forEach(([x, y, w, h], i) => {
     px(x, y, w, h, i < n ? WIN_LIT : WIN_DARK);
     if (i < n) { px(x, y + h - 2, w, 2, '#e07a2a'); if (w >= 12) px(x + 3, y + 3, 3, h - 3, '#3a2418'); }
   });
-  LAMPS.forEach(([x, y, s], i) => flame(x, y, s, i));
-  mist();
+  const m = Math.round(LAMPS.length * (o.lamps ?? 1)); LAMPS.forEach(([x, y, s], i) => { if ((i * 7) % LAMPS.length < m || m === LAMPS.length) flame(x, y, s, i); });
+  const a = g.globalAlpha; g.globalAlpha = a * (o.mist ?? 1); if ((o.mist ?? 1) > 0.3) mist(); g.globalAlpha = a;
 }
 
 /** Number of windows in the picture and how many are lit at `share` (tests read the tier through this). */

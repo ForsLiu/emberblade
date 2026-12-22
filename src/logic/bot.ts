@@ -14,6 +14,7 @@ import { staffOnFloor, staffSpeaking } from './staff';
 import { stompPick } from './setMoves';
 import { backPick } from './draw';
 import { kidBot } from './shadeKid';
+import { choiceBot, type LastEnding } from './choice';
 
 export const bot = {
   on: false,
@@ -29,6 +30,8 @@ export const bot = {
   asks: null as boolean[] | null,
   /** Shows the 影子孩子 three skills (BACKLOG 163); off, it walks past. */
   shade: false,
+  /** Which of 天洞's three spots it strikes once they light up (BACKLOG 166b); null: it stops there. */
+  ending: null as LastEnding | null,
 };
 /** The bot holds back through this boss's pause now. */
 // once a strike in it has counted (`struck`), the bot steps back too: striking on would only carry the boss into its next
@@ -44,6 +47,7 @@ export function botStep(): void {
   propRules.count = !bot.on || bot.story; // a story-free bot never touches a statue, even by accident
   if (!bot.on || !h || h.dead) return;
   if (bot.guard && h.hp < h.maxHp * 0.5) h.hp = h.maxHp * 0.5;
+  if (choiceBot(h, bot.ending, bot.style === 'fast')) return;
   // 雷纳德 holds out his hand (BACKLOG 107): the bot holds back (bot.story false: it strikes on); the fast bot steps
   // well away facing off, so a move still under way (a 拔刀术 charge lets go by itself) cannot reach him
   const held = W.ents.find((e) => e.kind === 'boss' && e.state === 'pause' && !e.dead && holdsBack(e));

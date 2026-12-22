@@ -12,7 +12,7 @@ import { clamp, fmtTime } from '../logic/util';
 import { curEquip, fixSave, weaponLv } from '../logic/gear';
 import { TIER_COL } from '../logic/consts';
 import { tierName } from '../logic/text';
-import { beforeSeat, nextWave, resetRun, startGate, startLake, startTrain, startWell, rating } from '../logic/flow';
+import { beforeSeat, nextWave, resetRun, settleChoice, startGate, startLake, startTrain, startWell, rating } from '../logic/flow';
 import type { WellMode } from '../logic/wellGen';
 import { wellRecap, wellResultPity } from '../logic/wellEnd';
 import { wellPityLine } from '../logic/well';
@@ -58,7 +58,7 @@ function syncPauseBoons(): void {
   }
 }
 function resume(): void { if (game.mode === 'pause') { game.mode = 'play'; hideOv(); } }
-export function toTitle(): void { endDojo(); endTrain(); game.mode = 'title'; game.backdrop = 'demo'; document.body.dataset.bg = 'demo'; setupDemo(); $('tMeta').textContent = fmt(TXT.titleMeta, { gold: save.gold, lv: weaponLv(), weapon: curEquip().name, best: save.best || '—' });
+export function toTitle(): void { settleChoice(); endDojo(); endTrain(); game.mode = 'title'; game.backdrop = 'demo'; document.body.dataset.bg = 'demo'; setupDemo(); $('tMeta').textContent = fmt(TXT.titleMeta, { gold: save.gold, lv: weaponLv(), weapon: curEquip().name, best: save.best || '—' });
   const c = continueSlot() !== null; $('tCont').hidden = !c; $('tCont').classList.toggle('pri', c); $('tNew').classList.toggle('pri', !c);
   showOv('ovTitle');
 }
