@@ -78,9 +78,12 @@ for (const [tag, vp, mobile, branch, end] of [['d', VIEWPORTS.desktop, false, 's
         const look = () => {
           const b = G.game.boss, shadow = b?.bid === 'shadow';
           if (G.game.choice) { G.auto(false); return; } // hands off as it kneels
-          // the first 夜潮: the hero stands where they are until the lamp has met it
+          // the first 夜潮: the hero stands where they are until the lamp has met it; before it, hands off from 85% HP down (knights and circles go on; its
+          // line at half would be up as the lamp comes, and only one line is said at a time), the HP kept up as the auto-fighter does
           if (shadow && !lamp && b.state === 'wind' && b.mv === 'tide') { lamp = true; G.auto(false); }
+          else if (shadow && !lamp && b.hp < b.maxHp * 0.85 && G.state().bot) G.auto(false);
           else if (shadow && lamp && !G.state().bot && G.stats().shadow.tide.lamps.length && b.state === 'bent' && b.st > 1.2) G.auto(true, { style: 'fast' });
+          if (shadow && !G.state().bot && !G.hero.dead) G.hero.hp = Math.max(G.hero.hp, G.hero.maxHp * 0.5);
           requestAnimationFrame(look);
         };
         look();
@@ -89,7 +92,7 @@ for (const [tag, vp, mobile, branch, end] of [['d', VIEWPORTS.desktop, false, 's
       await expect.poll(async () => (await st(page)).shadow?.copies?.length ?? 0, { timeout: 240_000, intervals: [200] }).toBe(3);
       await page.waitForFunction(() => { const b = window.__game.game.boss; return b?.state === 'bent' && b.st > 0.3; }, undefined, { polling: 'raf', timeout: 120_000 });
       await page.screenshot({ path: `${SHOTS}/${name}_lamp.png` });
-      await expect.poll(async () => !!(await choice(page)), { timeout: 240_000, intervals: [100] }).toBe(true);
+      await expect.poll(async () => !!(await choice(page)), { timeout: 120_000, intervals: [100] }).toBe(true);
       const s = await seen(page), top = Object.entries(s.uses).filter(([k]) => COPIES.includes(k)).sort((p, q) => q[1] - p[1]).slice(0, 3).map(([k]) => k);
       expect(s.three, JSON.stringify(s.uses)).toEqual(top); expect(top).toEqual(Object.keys(USES[branch]).slice(0, 3));
       if (first) for (const k of ['hole.no', 'hole.reply']) expect(s.lines, k).toContain(k);
