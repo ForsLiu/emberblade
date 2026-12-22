@@ -6,7 +6,7 @@
 // `lake.back`. The first 完美格挡 of an orb teaches this branch's 觉醒技 (skill card, first empty slot) and holds the
 // slow-down until the 觉醒技 is pressed or `holdSlow` s of real time pass. The first press is the awakening: `show` s
 // with no control (the light rising from the chest, "觉醒 · {name}", the hero's `lake.awake`), `awakened` saved; then a
-// training post stands by the water, 奥娜 says `lake.bye` and walking out on the right (past `exit`) goes back to 落星镇.
+// training post stands by the water, 奥娜 says `lake.shadow` and `lake.bye` and walking out on the right (past `exit`) goes back to 落星镇.
 // Numbers in data/story.json `lake`.
 import { ROOM } from './consts';
 import { game, W, save, sfx, writeSave, hooks } from './state';
@@ -156,7 +156,7 @@ function showStep(r: LakeRun, dt: number, make: (kind: 'post', x: number, y: num
   r.phase = 'done';
   const o = ona(), x = (o?.x ?? L.ona[0]) - L.post, y = o?.y ?? L.ona[1];
   W.ents.push(plainPost(make('post', x, y), 1, x, y)); dust(x, y, 12);
-  if (o) sayOnce('lake.bye', o);
+  if (o) { sayOnce('lake.shadow', o); sayOnce('lake.bye', o); } // the only word about the 影子碎片 (SPEC M6 4.)
   game.doorOpen = true;
 }
 

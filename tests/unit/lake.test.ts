@@ -126,7 +126,8 @@ describe('镜湖 (BACKLOG 113)', () => {
     expect(awakeInfo()!.left).toBeCloseTo(T - STEP - (game.time - t0), 1); expect(awakeInfo()!.left).toBeGreaterThan(T - L.show - 0.5);
     // a post by the water, lake.bye, the way out
     expect(W.ents.some((e) => e.kind === 'post' && Math.abs(e.x - (L.ona[0] - L.post)) < 1)).toBe(true);
-    expect(save.flags.seen).toContain('lake.bye');
+    expect(save.flags.seen.slice(-2)).toEqual(['lake.shadow', 'lake.bye']); // BACKLOG 163: the 影子碎片 line right before the farewell
+    expect(game.talk.map((b) => b.key).slice(-2)).toEqual(['lake.shadow', 'lake.bye']);
     expect(lakeShown()).toBe(false);
     h.x = L.exit - 20; keys.ArrowRight = true; run(2, () => left > 0); keys.ArrowRight = false;
     expect(left).toBe(1);

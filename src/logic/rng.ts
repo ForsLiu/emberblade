@@ -41,6 +41,9 @@ let override: (() => number) | null = null;
 /** Tests: replace the game stream with a fixed function (null restores it). */
 export function overrideRandom(fn: (() => number) | null): void { override = fn; }
 
+/** Runs `fn` with the game stream left where it is (its draws come from the fx stream): for things that must not change how a fixed seed plays out. */
+export function aside<T>(fn: () => T): T { const o = override; override = () => fx(); try { return fn(); } finally { override = o; } }
+
 /** Game stream: use for anything that changes the simulation. */
 export const random = (): number => (override ? override() : gameRng());
 /** Fx stream: rendering and audio only. */

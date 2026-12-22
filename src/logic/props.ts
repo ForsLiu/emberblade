@@ -7,6 +7,7 @@ import { propRoom } from './rooms';
 import { onaHit } from './lake';
 import { shardHit, shardStep } from './boons';
 import { chestHit } from './abyss';
+import { kidStep } from './shadeKid';
 import { game, W, save, sfx, writeSave } from './state';
 import { fxRnd, rnd } from './util';
 import { LAMP_ORANGE } from './consts';
@@ -167,6 +168,7 @@ export function dropPlan(make: (x: number, y: number) => Mon, x: number, y: numb
 export function updateProp(e: Mon, dt: number): void {
   const p = e.prop!, P = W.D.props, h = W.hero;
   if (p.kind === 'chest') { p.t += dt; return; } // 旧矿灯 (BACKLOG 156): `t` since the last knock (the shake)
+  if (p.kind === 'shade') { kidStep(e, dt); return; } // 影子孩子 (BACKLOG 163)
   if (p.kind === 'boon') { shardStep(e, dt); return; } // 残光 (BACKLOG 152): bobbing, taken in, sinking
   if (p.kind === 'ona') { p.t += dt; return; } // 奥娜 (BACKLOG 113): logic/lake.ts moves her; `t` since the last blow on her cane
   if (p.kind === 'folk' || p.kind === 'pole' || p.kind === 'letter' || p.kind === 'master') return; // the gate's cast moves in logic/gate.ts, the 训练场's masters in logic/train.ts

@@ -22,6 +22,7 @@ import { forgeOpen } from '../logic/props';
 import { shopOpen } from '../logic/shop';
 import { cleanName, PEOPLE, STORY } from '../logic/story';
 import { startGate, startLake, startTrain } from '../logic/flow';
+import { arriveTown, leaveTown } from '../logic/town';
 import { endLake, lakeData, lakeOpen, lakeShown } from '../logic/lake';
 import { endTrain, needsTraining } from '../logic/train';
 import { chapterEndLines } from '../logic/gate';
@@ -69,6 +70,7 @@ function nameChosen(): void {
 function playSlot(i: number | null): void {
   if (i === null) return;
   if (roster.cur !== i) useSlot(i);
+  leaveTown(); // the last character's message is not this one's
   toTown();
 }
 
@@ -77,7 +79,7 @@ export function toTown(): void {
   endDojo(); // leaving the 修炼场 any way puts the real save back first (BACKLOG 41)
   endTrain(); // and the 训练场 the branch the hero came in with (BACKLOG 49)
   endLake();
-  save.started = true; writeSave();
+  save.started = true; arriveTown(save); writeSave();
   $('townName').textContent = TXT.townName;
   // the hero's level and EXP bar (BACKLOG 61): the replay before 发条矿场 is decided here
   $('townLv').textContent = fill(TXT.level.lv, { 等级: heroLv() });

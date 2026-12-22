@@ -122,7 +122,8 @@ function cloak(L: number, by: number, t: number, speed: number): void {
   px(-9 + L * 0.3, -28 + by, 6, 13, INDIGO); px(-9 + L * 0.3, -28 + by, 1, 13, WINE);
   for (let i = 0; i < 3; i++) px(-10 - sw + i * 2 + L * 0.3, -15 + by, 2, 2 + ((i + 1) % 2) * 2, i === 1 ? WINE : INDIGO);
 }
-export function drawHero(h: Hero, sx: number, sy: number): void {
+/** `over` draws last, in the sprite's own frame (it leans, rolls and turns with it), told where the head and the chest are (the 影子孩子's eyes and dots, BACKLOG 163). */
+export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy: number, cx: number, cy: number) => void): void {
   // the outfit follows the branch the hero looks like (in the 训练场 still their own); the sword in hand and 血怒's
   // red eyes follow the branch being tried, so a master's passives show while trying them (review 49)
   const p = heroPose(h), t = game.atime, by = Math.round(p.bob + p.crouch), L = p.lean, look = lookBranch(), blood = look === 'blood', rune = look === 'rune', saint = look === 'saint', rage = save.branch === 'blood' ? rageTier(h) : 0;
@@ -162,5 +163,6 @@ export function drawHero(h: Hero, sx: number, sy: number): void {
   if (rune) wisps(t, by, false);
   if (h.state === 'charge') drawCharge(L, by);
   if (h === W.hero) drawGuard(3 + L * 0.6, -26 + by, p.arm); // 格挡 (BACKLOG 112)
+  over?.(hx, hy, L * 0.5, -24 + by);
   g.restore();
 }

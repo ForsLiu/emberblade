@@ -36,6 +36,17 @@ export function guideKey(s: Save): string {
   return 'town.start';
 }
 
+/**
+ * A message 皮普 passes on once (BACKLOG 163: `town.shadow`, for a hero who woke before 奥娜 said `lake.shadow`): it stands in
+ * for the guide line for this whole stay in 落星镇, counted as said from its start.
+ */
+const message = { key: null as string | null };
+const messageWaits = (s: Save): string | null => (s.flags.awakened && !s.flags.seen.includes('lake.shadow') && !s.flags.seen.includes('town.shadow') ? 'town.shadow' : null);
+/** The hero is in 落星镇 (ui/scenes.ts toTown, also coming back from a panel): takes the message that waits, if any. */
+export function arriveTown(s: Save): void { const k = messageWaits(s); if (k) { message.key = k; s.flags.seen.push(k); } }
+/** The hero went out (a run starts) or another character came in. */
+export function leaveTown(): void { message.key = null; }
+
 export function townView(s: Save): TownView {
   const T = W.D.town, rescued = s.flags.rescued;
   const people: TownPerson[] = [];
@@ -50,7 +61,7 @@ export function townView(s: Save): TownView {
   }
   let tier = 0;
   T.tiers.forEach(([min], i) => { if (lit >= min) tier = i; });
-  const key = guideKey(s), line = storyLine(key) ?? { who: 'mag', text: '' };
+  const key = message.key ?? guideKey(s), line = storyLine(key) ?? { who: 'mag', text: '' };
   return { people, lit, tier, windows: T.tiers[tier][1], guide: { key, ...line } };
 }
 

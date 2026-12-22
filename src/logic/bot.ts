@@ -13,6 +13,7 @@ import { branchPick, rangedPick, randomSkills, storePick } from './branchBot';
 import { staffOnFloor, staffSpeaking } from './staff';
 import { stompPick } from './setMoves';
 import { backPick } from './draw';
+import { kidBot } from './shadeKid';
 
 export const bot = {
   on: false,
@@ -26,6 +27,8 @@ export const bot = {
   story: true,
   /** Per pause of a boss (奥古斯丁's questions, BACKLOG 119): hold back through pause i or not; unset ones follow `story`. */
   asks: null as boolean[] | null,
+  /** Shows the 影子孩子 three skills (BACKLOG 163); off, it walks past. */
+  shade: false,
 };
 /** The bot holds back through this boss's pause now. */
 // once a strike in it has counted (`struck`), the bot steps back too: striking on would only carry the boss into its next
@@ -52,6 +55,7 @@ export function botStep(): void {
   }
   // 拔刀术 charging (BACKLOG 87): 剑气斩 into the sheath whenever it is ready; the charge lets go by the aim (logic/draw.ts)
   if (h.state === 'charge') { inp.held.atk = false; inp.ax = 0; inp.ay = 0; inp.run = false; const k = storePick(h); if (k) press(k); return; }
+  if (bot.shade && kidBot(h, bot.style === 'fast')) return;
   if (bot.style === 'walk') { const pb = W.ents.find((e) => e.kind === 'boss' && e.state === 'pause' && !e.dead); walkStep(h, pb ? holdsBack(pb) : bot.story); return; }
   const alive = W.ents.filter((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind)), free = FREE.includes(h.state);
   if (!alive.length) {

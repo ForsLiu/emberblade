@@ -19,11 +19,11 @@ export function circleHits(c: { x: number; y: number; r: number }, b: Rect): boo
 const lane = (l: Lane): Rect => ({ x0: Math.min(l.x0, l.x1), x1: Math.max(l.x0, l.x1), y0: l.y - l.depth, y1: l.y + l.depth });
 const oval = (z: Ellipse): Rect => ({ x0: z.x - z.rx, x1: z.x + z.rx, y0: z.y - z.ry, y1: z.y + z.ry });
 
-/** What the joystick should not hide now: the bodies of living bosses and elites, and the boxes round every boss ground warning. */
+/** What the joystick should not hide now: the bodies of living bosses and elites and of the 影子孩子, and the boxes round every boss ground warning. */
 export function dangerRects(): Rect[] {
   const out: Rect[] = [];
   for (const e of W.ents) {
-    if (e.dead || (e.kind !== 'boss' && !isElite(e))) continue;
+    if (e.dead || (e.kind !== 'boss' && !isElite(e) && e.prop?.kind !== 'shade')) continue; // the 影子孩子 comes out right under it (BACKLOG 163)
     out.push({ x0: e.x - e.w / 2, x1: e.x + e.w / 2, y0: e.y - e.z - e.h, y1: e.y - e.z });
     if (e.kind !== 'boss') continue;
     const w = bossWarning(e); if (!w) continue;

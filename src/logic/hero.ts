@@ -45,6 +45,7 @@ import { awakeOpen, awakePress } from './awake';
 import { fanWaves } from './setForms';
 import { afterMove, followPress, setFxOf, setMove, setMoveStep, slamLanded } from './setMoves';
 import { epicCast } from './epics';
+import { kidSees } from './shadeKid';
 import { tombCast, tombStep, tombTick } from './runeSets';
 import { requiemTick } from './runeEpics';
 
@@ -68,7 +69,9 @@ function doJump(h: Hero): void { const H = W.D.hero; h.state = 'jump'; h.move = 
 function evade(h: Hero, k: 'back' | 'roll'): void { inp.buf = null; h.backCd = W.D.moves.back.cd ?? 0; boonEvade(h); startMove(h, W.D.moves[k], k); } // 星尾 (BACKLOG 152): a star where it set off
 /** The key pressed again: 巡夜者 5 件's stomp (BACKLOG 131) or 剑术院 5 件's cut back (BACKLOG 137), else null. */
 const again = (h: Hero, k: string): MoveSpec | null => followPress(h, k) ?? backPress(h, k);
-function trySkill(h: Hero, k: SkillKey): boolean {
+/** Uses skill `k` if it can be; the 影子孩子 in the room may learn it (BACKLOG 163). */
+function trySkill(h: Hero, k: SkillKey): boolean { const ok = useSkill(h, k); if (ok) kidSees(h, k); return ok; }
+function useSkill(h: Hero, k: SkillKey): boolean {
   // a skill not learned yet, or not on the skill bar (BACKLOG 83), does nothing at all (no 冷却中 note either)
   const sk = skillSpec(k); inp.buf = null; if (!sk || !knows(k) || !inBar(k)) return false;
   if (!castable(k)) return false; // 降灵 with no circle on the ground (BACKLOG 91): nothing at all, no MP, no cooldown

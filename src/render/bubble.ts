@@ -24,12 +24,12 @@ export const bubbleInfo = { cur: null as null | { key: string; who: string; text
 /** Off view (the 训练场, BACKLOG 102): the outward arrow's width, the likeness's side and the gaps between them, logical px. */
 const ARROW = 4, PIC = 12, GAP = 2;
 
-/** Splits the text into one line per sentence, then breaks lines wider than `maxW` (canvas px) between characters. */
+/** Splits the text into one line per sentence, then breaks lines wider than `maxW` (canvas px) between characters; a mark never starts a line, it hangs on the end of the one before (playtest 163). */
 function wrap(text: string, maxW: number): string[] {
   const out: string[] = [];
   for (const sent of text.match(/[^。！？]+[。！？]*/g) ?? [text]) {
     let line = '';
-    for (const ch of sent) { if (line && cx.measureText(line + ch).width > maxW) { out.push(line); line = ''; } line += ch; }
+    for (const ch of sent) { if (line && !'，。！？、；：…'.includes(ch) && cx.measureText(line + ch).width > maxW) { out.push(line); line = ''; } line += ch; }
     if (line) out.push(line);
   }
   return out;

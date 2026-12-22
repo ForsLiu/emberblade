@@ -31,5 +31,6 @@
   "behind": [60, 192],
   "sayNear": 140,
   "plan": [12, 4],
-  "planNear": 60
+  "planNear": 60,
+  "shade": { "at": [72, 200], "body": [8, 20], "near": 160, "need": 3, "life": 8, "refill": 5, "delay": 0.5, "act": 0.4, "rise": 0.5, "run": 0.6, "sink": 0.4 }
 }
