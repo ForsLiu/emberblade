@@ -40,7 +40,7 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'saint'
     // its last line stands alone: what is picked up says nothing on screen (BACKLOG 171)
     const still = page.waitForFunction(() => window.__game.state().bubble?.key === 'hole.still', undefined, { polling: 'raf', timeout: 10_000 }); let msgs = 0;
     const t0 = Date.now(), seen = new Set<string>(); let taken = false;
-    while (Date.now() - t0 < 3000) { await atk(); const c = await choice(page); seen.add(c.phase); msgs += await page.evaluate(() => window.__game.game.msgs.length); if (!taken && Date.now() - t0 > 1500) { taken = true; await shot(page, `${tag}_166b_${end}_kneel`); } }
+    while (Date.now() - t0 < 3000) { await atk(); const c = await page.evaluate(() => { const G = window.__game; return { phase: G.game.choice.phase as string, n: G.game.msgs.length as number }; }); seen.add(c.phase); msgs += c.n; if (!taken && Date.now() - t0 > 1500) { taken = true; await shot(page, `${tag}_166b_${end}_kneel`); } }
     await still; expect(await page.evaluate(() => window.__game.state().loot.length)).toBeGreaterThan(0); expect(msgs).toBe(0);
     expect([...seen].filter((p) => p !== 'still' && p !== 'wait'), 'mashing').toEqual([]);
     expect(await page.evaluate(() => { const s = window.__game.state(); return [s.choice.end, s.doorOpen, s.mode]; })).toEqual([null, false, 'play']);

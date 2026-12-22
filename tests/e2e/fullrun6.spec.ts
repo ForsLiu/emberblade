@@ -104,6 +104,7 @@ for (const [tag, vp, mobile, branch, end] of [['d', VIEWPORTS.desktop, false, 's
       await expect.poll(async () => { const c = await choice(page); return c.phase === 'lit' && c.t > 0.7; }, { timeout: 30_000 }).toBe(true);
       await page.screenshot({ path: `${SHOTS}/${name}_lit.png` });
       expect((await choice(page)).open).toBe(true);
+      expect(await page.evaluate(() => window.__game.stats().maxLock), 'the whole trip up to the last blow').toBeLessThanOrEqual(3);
       await hand.strike(e);
       expect((await st(page)).bubble?.key).toBe('end.' + e);
       await expect.poll(async () => (await choice(page))?.t ?? 99, { intervals: [50] }).toBeGreaterThan(3); await page.screenshot({ path: `${SHOTS}/${name}_show.png` });
