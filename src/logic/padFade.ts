@@ -4,7 +4,7 @@
 // the screen (a body stands from y − z − h to y − z; a ground warning lies at its row).
 import { ROOM, ROOM_EDGE } from './consts';
 import { W } from './state';
-import { bossWarning } from './boss';
+import { bossWarnings } from './echo';
 import { isElite } from './status';
 import type { Ellipse, Lane } from './zones';
 
@@ -26,8 +26,7 @@ export function dangerRects(): Rect[] {
     if (e.dead || (e.kind !== 'boss' && !isElite(e) && e.prop?.kind !== 'shade')) continue; // the 影子孩子 comes out right under it (BACKLOG 163)
     out.push({ x0: e.x - e.w / 2, x1: e.x + e.w / 2, y0: e.y - e.z - e.h, y1: e.y - e.z });
     if (e.kind !== 'boss') continue;
-    const w = bossWarning(e); if (!w) continue;
-    if ('lane' in w) out.push(lane(w.lane));
+    for (const w of bossWarnings(e)) if ('lane' in w) out.push(lane(w.lane));
     else if ('ring' in w) out.push(oval(w.ring));
     else if ('marks' in w) for (const m of w.marks) out.push(oval(m.z));
     else if ('pull' in w) out.push(lane(w.pull.box));

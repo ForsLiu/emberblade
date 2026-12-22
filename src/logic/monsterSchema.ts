@@ -94,10 +94,12 @@ export const BossAttack = AttackData.extend({
   safeBack: opt, faceProp: z.literal('captive').optional(), pullTo: opt,
   /**
    * 赛琳娜 (BACKLOG 118): `next` once this move's (short) recovery is over the boss goes straight into that move's wind-up,
-   * no cooldown and no reach check (突刺 → 翼扫); `land` a `marks` move with one spot: the boss flies up (this many px at
-   * the top) after the wind-up and comes down on the spot as it goes off (俯冲).
+   * no cooldown and no reach check (突刺 → 翼扫); `land` a `marks` move whose first spot is under the hero: the boss flies up
+   * (this many px at the top) after the wind-up and comes down on that spot as it goes off (俯冲; 你的影子's 坠星斩, 断头台).
    */
   next: z.string().optional(), land: opt,
+  /** 你的影子's 流光连斩 (BACKLOG 165, `do: box`): the box stays out from `hitAt` to the end of `active`. */
+  hold: z.literal(true).optional(),
   /**
    * 奥古斯丁's 摘星 (BACKLOG 119, `do: pull`): after the wind-up the hero is dragged toward the spot `stop` px in front of
    * the boss's body for `time` s, at most `max` px in all (not while in the air or invincible; the hero keeps the
@@ -106,7 +108,8 @@ export const BossAttack = AttackData.extend({
   drag: z.object({ time: num.positive(), max: num.positive(), stop: num.min(0) }).strict().optional(),
 }).superRefine((a, ctx) => {
   if ((a.do === 'pull') !== !!a.drag || (a.do === 'pull' && !a.box)) ctx.addIssue({ code: 'custom', message: 'do pull 要写 drag 和 box，drag 只给 do pull 用' });
-  if (a.land && (a.do !== 'marks' || a.from !== 'hero' || a.marks?.length !== 1)) ctx.addIssue({ code: 'custom', message: 'land 只给 do marks、from hero、只有一个落点的招式用' });
+  if (a.land && (a.do !== 'marks' || a.from !== 'hero' || a.marks?.[0]?.some((v) => v !== 0) !== false)) ctx.addIssue({ code: 'custom', message: 'land 只给 do marks、from hero、第一个落点在主角脚下的招式用' });
+  if (a.hold && a.do !== 'box') ctx.addIssue({ code: 'custom', message: 'hold 只给 do box 用' });
   if ((a.weight === 0) !== !!a.timed) ctx.addIssue({ code: 'custom', path: ['weight'], message: '只有 timed 的招式写 0，别的都要大于 0' });
   if ((a.kind === 'self') !== (a.do === 'rewind')) ctx.addIssue({ code: 'custom', message: 'kind self 只给 do rewind 用' });
 });
@@ -196,6 +199,8 @@ export const BossData = z.object({
 }).superRefine((b, ctx) => {
   if ((b.end === 'staff') !== (!!b.giveLines && !!b.takeLine)) ctx.addIssue({ code: 'custom', path: ['end'], message: 'end staff 要写 giveLines 和 takeLine，它们只给 end staff 用' });
   if ((b.end === 'choice') !== !!b.copies) ctx.addIssue({ code: 'custom', path: ['end'], message: 'end choice 要写 copies，它只给 end choice 用' });
+  if (!!b.copies !== !!b.copyDefault) ctx.addIssue({ code: 'custom', path: ['copyDefault'], message: 'copies 和 copyDefault 要一起写' });
+  for (const k of Object.keys(b.copies ?? {})) if (b.attacks[k]) ctx.addIssue({ code: 'custom', path: ['copies', k], message: '和 attacks 里的招式重名' });
   for (const [br, ks] of Object.entries(b.copyDefault ?? {})) ks.forEach((k, i) => { if (!b.copies?.[k]) ctx.addIssue({ code: 'custom', path: ['copyDefault', br, i], message: `里的 "${k}" 不在 copies 里` }); });
   for (const [k, A] of Object.entries(b.attacks)) {
     if (A.next === k) ctx.addIssue({ code: 'custom', path: ['attacks', k, 'next'], message: 'next 不能接自己' });

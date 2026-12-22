@@ -15,7 +15,7 @@ import { takesPassives } from './branch';
 import { drainStrUp } from './drain';
 import { frenzyDef, frenzyUp, linkDefCut } from './frenzy';
 import { possessTaken } from './possess';
-import { bossOf } from './rooms';
+import { moveOf } from './shadowCopy';
 import { tombMult } from './runeSets';
 import { monHit } from './level';
 import type { Attacker, Mon } from './types';
@@ -90,7 +90,7 @@ const heroBase = (mult: number, type: 'phys' | 'mag', up: number): DmgTerms => (
 export const plainDmg = (mult: number, type: 'phys' | 'mag', up: number): number => directDmg(heroBase(mult, type, up));
 
 /** Whether a monster attack is magic: a boss move with `mag`, or a projectile carrying it. */
-const isMag = (a: Attacker): boolean => a.mag ?? ('bid' in a && !!(a as Mon).bid ? !!bossOf(a as Mon).attacks[(a as Mon).mv]?.mag : false);
+const isMag = (a: Attacker): boolean => a.mag ?? ('bid' in a && !!(a as Mon).bid ? !!moveOf(a as Mon, (a as Mon).mv)?.mag : false);
 
 /**
  * A monster hit on the hero: monster attack, main 1, no crit, no "deal more", the hero's defense against the monster's level;

@@ -35,6 +35,8 @@ const LOOK: Record<NumKind, NumLook> = {
   gold: { col: '#ffe066', size: DIRECT }, note: { col: '#efe6d8', size: SMALL }, brk: { col: '#fff6d8', size: 13 },
   // 格挡 (BACKLOG 112, docs/ART.md 格挡): "格挡！" in star gold, as large as 打断！
   guard: { col: '#e8c872', size: 13, edge: '#232a4a' },
+  // 你的影子 about to do a skill of the hero's (BACKLOG 165, docs/ART.md 影子学招): its name, cold cyan edged in night ink
+  copy: { col: '#5fd0e0', size: 12, edge: '#0b0d18', life: 1.2 },
 };
 export const numLook = (k: NumKind): NumLook => LOOK[k];
 /**

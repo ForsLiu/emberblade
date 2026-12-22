@@ -13,7 +13,7 @@ export type Status = 'inv' | 'armor' | null;
  * dead: null.
  */
 export function statusOf(e: Actor): Status {
-  if (e.dead) return null;
+  if (e.dead || (e.kind === 'boss' && e.ghost)) return null; // 慢半拍's pale shadow (BACKLOG 165) is not there to be hit
   if (e.state === 'spawn' || e.inv > 0) return 'inv';
   if (e.kind === 'hero') return game.dojo?.hero.inv || guardInv(e) ? 'inv' : e.state === 'move' && moveArmor(e.move?.armor, e.mt) ? 'armor' : null;
   if (inert(e.kind)) return null;

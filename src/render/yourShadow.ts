@@ -11,6 +11,7 @@ import type { Mon } from '../logic/types';
 import { clamp } from '../logic/util';
 import { drawHero, type Pose } from './heroSprite';
 import { ell, g, px, setShades, tintColor } from './gfx';
+import { copyPose, copySwing } from './shadowMoves';
 
 /** The face, the smoke, the cold edge. */
 const FACE = '#070914', SMOKE = '#2b3050', SMOKE_D = '#0b0d18', CYAN = '#5fd0e0', CYAN_L = '#a8eef6';
@@ -47,7 +48,7 @@ function pose(e: Mon): Pose {
     else { p.arm = 0.7; p.lean = -2; p.crouch = 1; }
   } else if (e.mv === 'tide') { // bent over, drawing the dark in; thrown open as it goes out
     if (s === 'wind') { p.arm = 2.6; p.lean = 8 * ease(k); p.crouch = 5 * k; p.legA = 4; p.legB = -4; } else { p.arm = 2.5; p.lean = -5; p.legA = 3; p.legB = -3; }
-  }
+  } else copyPose(e, p, k, t); // the skills it copies (BACKLOG 165)
   return p;
 }
 
@@ -142,5 +143,6 @@ export function drawYourShadow(e: Mon): void {
   }, { pose: p, hand: 'great' });
   setShades(null);
   g.restore();
+  if (!outer) copySwing(e);
   if (!outer && e.mv === 'sweep' && (s === 'act' || (s === 'recover' && e.st < 0.15))) crescent(sweep.box![1], s === 'act' ? clamp(e.st / (sweep.hitAt ?? 0.06), 0.3, 1) : 1 - e.st / 0.15);
 }
