@@ -38,8 +38,8 @@ function pose(e: Mon): Pose {
   else if (s === 'interrupted') { p.lean = -5; p.crouch = 3 + (Math.sin(e.st * 14) > 0 ? 0.5 : 0); p.arm = 2.6; p.legA = 3; p.legB = -3; }
   else if (s === 'flinch') { p.lean = -2; p.arm = 0.9; }
   else if (s === 'dead') { p.crouch = Math.min(6, 2 + e.st * 8); p.lean = 4; p.arm = 0.6; p.legA = 4; p.legB = -3; }
-  // a lamp's light in its eyes (BACKLOG 166): bent double, the arm up before its face
-  else if (s === 'bent') { const q = clamp(e.st / 0.2, 0, 1); p.lean = 7 * q; p.crouch = 6 * q + (Math.sin(t * 6) > 0 ? 0.5 : 0); p.arm = 0.68 - 1.75 * q; p.legA = 4; p.legB = -5; }
+  // a lamp's light in its eyes (BACKLOG 166): bent double, the sword let down behind, the other arm before its eyes (drawn over the face)
+  else if (s === 'bent') { const q = clamp(e.st / 0.2, 0, 1); p.lean = 11 * q; p.crouch = 9 * q + (Math.sin(t * 6) > 0 ? 0.5 : 0); p.arm = 0.68 + 1.85 * q; p.legA = 4; p.legB = -5; }
   else if (e.mv === 'sweep') {
     if (s === 'wind') { p.arm = 0.68 + (3.35 - 0.68) * ease(clamp(k * 1.6, 0, 1)); p.lean = -4 * k; p.crouch = 2 * k; p.legA = 3; p.legB = -4; }
     else if (s === 'act') { p.arm = 0.3; p.lean = 0; p.crouch = 2; p.legA = 6; p.legB = -5; }
@@ -127,7 +127,10 @@ export function drawYourShadow(e: Mon): void {
     if (outer) return;
     setShades(null);
     px(hx + 1, hy + 1, 7, 7, FACE);
-    if (s === 'bent') { px(hx + 2, hy + 2, 7, 4, SMOKE); px(hx + 8, hy + 1, 2, 3, SMOKE); px(hx + 2, hy + 2, 7, 1, '#ff9a3a'); } // its hand over its eyes, lamplight along it
+    if (s === 'bent') { // its forearm up from the chest, the hand spread over its eyes; lamplight from below along its edge
+      for (let i = 0; i < 6; i++) { px(hx + 6 + (i < 3 ? i : 5 - i), hy + 5 + i * 1.5, 3, 2.5, '#3a4470'); px(hx + 9 + (i < 3 ? i : 5 - i), hy + 5 + i * 1.5, 0.7, 2, '#ff9a3a'); }
+      px(hx + 2, hy + 2, 7, 4, '#3a4470'); for (let i = 0; i < 3; i++) px(hx + 2 + i * 2.4, hy + 1, 1.6, 2, '#3a4470'); px(hx + 2, hy + 5.6, 7, 0.7, '#ff9a3a');
+    }
     else { px(hx + 3, hy + 3, 1, 2, CYAN); px(hx + 6, hy + 3, 1, 2, CYAN_L); }
     const lit = breakable(e), on = lit && Math.floor(game.atime * 12) % 2 === 0, x = cx + B.weak[0] / BIG, y = -B.weak[1] / BIG + by;
     if (on) { g.globalAlpha *= 0.35; ell(x, y, 5, 5, LIT); g.globalAlpha /= 0.35; }

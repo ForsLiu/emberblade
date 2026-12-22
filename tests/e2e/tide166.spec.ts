@@ -64,7 +64,8 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'rune']
     // no lamp: a real jump as it comes
     await page.evaluate(() => { const G = window.__game; G.lamps(0); G.game.talk = []; }); await due(page, 200);
     await freezeWhen(page, 'p && d < 45'); await shot(page, `${tag}_166_near`);
-    if (mobile) { await thaw(page); await page.tap('.b[data-a="jump"]'); } else { await thaw(page); await page.keyboard.press('Space'); }
+    if (mobile) await page.tap('.b[data-a="jump"]'); else await page.keyboard.press('Space');
+    await thaw(page); // the press waits in the input buffer while the game is frozen: no race with the wave
     await freezeWhen(page, 'p && d < -30'); expect(await page.evaluate(() => window.__game.stats().dmgTaken)).toBe(0);
     // standing there
     await due(page, 200); await expect.poll(() => page.evaluate(() => window.__game.stats().shadow.tide.hits), { timeout: 10_000 }).toBe(1);

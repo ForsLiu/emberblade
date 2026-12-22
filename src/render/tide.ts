@@ -110,17 +110,17 @@ export function drawLampName(cam: number): void {
   lampInfo.name = s;
   T(s, clamp(L.x - cam - view.x0, lo + w, Math.max(lo + w, hi - w)), view.top + NAME_Y, size, '#ffc46b', 'center', 800);
 }
-/** Where a line from below (logic/bubbles.ts sayLow) goes: over the name, beside the light on the side with more room. */
+/** Where a line from below (logic/bubbles.ts sayLow) goes: over the name, beside the light, on the side away from the shadow when it fits there. */
 export function lowBubble(cam: number, w: number): { x: number; bottom: number; tail: number } {
-  const L = lampNow(9), [lo, hi] = lowSpan(), lx = (L ? L.x : W.hero?.x ?? 0) - cam - view.x0, gap = COL_W / 2 + 4, right = hi - lx > lx - lo;
+  const L = lampNow(9), [lo, hi] = lowSpan(), lx = (L ? L.x : W.hero?.x ?? 0) - cam - view.x0, gap = COL_W / 2 + 4, away = !!L && L.x >= L.e.x, fits = away ? lx + gap + w <= hi : lx - gap - w >= lo, right = fits ? away : !away;
   const x = clamp(right ? lx + gap : lx - gap - w, lo, Math.max(lo, hi - w));
   return { x, bottom: view.top + NAME_Y - 8, tail: lx };
 }
 
-/** The row of lanterns, 5×7 each: under the HP bar at (x, y); in the portrait view in the HUD's strip, clear of the bar. */
+/** The row of lanterns, 5×7 each: under the HP bar at (x, y); in the portrait view in the HUD's strip, left of the menu button. */
 export function drawLampRow(e: Mon, x: number, y: number): void {
   const T0 = e.tide; if (!T0 || !T0.lamps.length) return;
-  if (view.top) { x = view.w - 6 - T0.lamps.length * 7; y = 41; }
+  if (view.top) { x = view.w - 50 - T0.lamps.length * 7; y = 40; }
   T0.lamps.forEach((_, i) => {
     const on = i >= T0.used, lx = x + i * 7, edge = on ? IRON_L : '#4a4452';
     R(lx - 0.5, y - 0.5, 6, 8, INK); R(lx + 2, y, 1, 1, edge); R(lx + 1, y + 1, 3, 1, edge); R(lx, y + 2, 5, 5, edge); R(lx + 1, y + 3, 3, 3, on ? LAMP : INK); if (on) R(lx + 2, y + 3.5, 1, 2, LAMP_L);
