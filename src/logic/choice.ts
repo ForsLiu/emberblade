@@ -59,6 +59,8 @@ const starLow = (r: ChoiceRun): Spot => { const s = spotOf(r, 'star'); return { 
 export const spotOf = (r: ChoiceRun, id: SpotId): Spot => r.spots.find((s) => s.id === id)!;
 /** The show is playing: the hero cannot act (absorb.ts heroLocked). */
 export const choiceShow = (): boolean => game.choice?.phase === 'show';
+/** While the three are lit the chain swings on the spot: its small steps would carry a hero knocking slowly on the hollow from behind through the shadow and on to its hand (playtest 171). */
+export const chainStays = (k: string | null): boolean => game.choice?.phase === 'lit' && (k === 'atk1' || k === 'atk2' || k === 'atk3');
 /** The hero is doing, or holding a key for, anything but walking, running, jumping and evading. */
 function busy(h: Hero): boolean {
   if ((h.state === 'move' && h.mkey !== 'back' && h.mkey !== 'roll') || h.state === 'charge' || h.state === 'guard' || sheathFlying()) return true;

@@ -21,7 +21,7 @@ import { view } from './screen';
 const INK = '#0b0d18', INK_L = '#1c2444', SMOKE = '#2b3050', CYAN = '#5fd0e0', CYAN_L = '#a8eef6', GREY = '#8a8a94';
 const LAMP = '#ff9a3a', LAMP_L = '#ffd9a0', IRON = '#2a2630', IRON_L = '#6a6472';
 /** The column of light: how wide and tall, how long it sinks back; `COL_LAMP` px taller for each lamp still up (docs/ART.md 举灯的光). */
-const COL_W = 30, COL_H = 60, COL_LAMP = 2.5, COL_T = 1;
+const COL_W = 30, COL_H = 60, COL_LAMP = 2.5, COL_T = 1, FRONT = 0.55;
 
 /** The floor band the hero walks on, with room for the wave's height over it. */
 function floorClip(up: number): void { g.beginPath(); g.rect(0, ROOM.top - 2 - up, VW, VH - ROOM.top + 2 + up); g.clip(); }
@@ -80,10 +80,10 @@ function wave(p: RingProj, cam: number): void {
 /** The spot of floor the light keeps the tide off (added to the path under way). */
 function shelter(x: number, y: number): void { g.moveTo(x + 30, y); g.ellipse(x, y, 30, 13, 0, 0, Math.PI * 2); }
 
-/** The light from far below where the hero stood, behind everyone: it shoots up, then sinks back down over a second. */
-export function drawLampLight(cam: number): void {
-  const L = lampNow(COL_T); if (!L) return;
-  const x = Math.round(L.x - cam), y = Math.round(L.y), up = Math.min(1, L.t / 0.08), left = 1 - clamp((L.t - 0.25) / (COL_T - 0.25), 0, 1), h = (COL_H + COL_LAMP * L.n) * up * left, a = 0.35 + 0.65 * left;
+/** The light from far below where the hero stood, behind everyone: it shoots up, then sinks back down over a second. `front`: once more, faint, over them, when the tide was interrupted: the hero stands right by the shadow then, which would hide it (playtest 171). */
+export function drawLampLight(cam: number, front = false): void {
+  const L = lampNow(COL_T); if (!L || (front && L.e.state !== 'interrupted')) return;
+  const x = Math.round(L.x - cam), y = Math.round(L.y), up = Math.min(1, L.t / 0.08), left = 1 - clamp((L.t - 0.25) / (COL_T - 0.25), 0, 1), h = (COL_H + COL_LAMP * L.n) * up * left, a = (0.35 + 0.65 * left) * (front ? FRONT : 1);
   g.save();
   g.globalAlpha = a * 0.5; const pool = g.createRadialGradient(x, y, 0, x, y, 34); pool.addColorStop(0, LAMP_L); pool.addColorStop(0.5, 'rgba(255,154,58,.5)'); pool.addColorStop(1, 'rgba(255,154,58,0)');
   g.save(); g.translate(0, y); g.scale(1, 0.4); g.translate(0, -y); g.fillStyle = pool; g.fillRect(x - 34, y - 34, 68, 68); g.restore();

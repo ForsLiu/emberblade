@@ -122,6 +122,16 @@ describe('what counts', () => {
     lit(); stand('hollow'); inp.held.atk = true; run(3, () => phase() === 'show'); expect(choiceInfo()!.end).toBe('cut'); // the chain's third blow, by the key
   });
 
+  it('the chain swings on the spot: knocking slowly on the hollow from behind never ends up at the hand (playtest 171)', () => {
+    for (const br of ['blood', 'rune', 'saint'] as const) for (const gap of [0.7, 1.2]) {
+      save.branch = br; save.endings = []; const b = lit(400, 40), h = hero(); Object.assign(h, { x: b.x - b.face * 35, y: b.y, face: b.face, state: 'idle', vx: 0, move: null, mkey: null }); const x = h.x;
+      for (let i = 0; i < 20; i++) { press('atk'); run(gap); }
+      expect([save.endings, game.choice!.hits, phase()], `${br} ${gap}`).toEqual([[], 0, 'lit']); expect(Math.abs(h.x - x)).toBeLessThan(1);
+      press('atk'); run(0.2); press('atk'); run(0.25); press('atk'); run(1); expect(save.endings, br).toEqual(['cut']); // and a quick chain from there still decides
+    }
+    resetRun(); const h = hero(), x = h.x; press('atk'); run(0.6); expect(Math.abs(h.x - x)).toBeGreaterThan(3); // in a fight it steps in as ever
+  });
+
   it('巨剑 makes every swing heavy, but on the hollow only the move\'s own weight counts; nothing begun while they come down does', () => {
     save.branch = 'saint'; lit(); for (const k of ['atk1', 'atk2', 'dash', 'air']) { stand('hollow'); cast(k); expect(phase(), k).toBe('lit'); } stand('hollow'); cast('atk3'); expect(choiceInfo()!.end).toBe('cut');
     beat(); run(4, () => phase() === 'lit'); stand('hollow'); cast('atk3', 0.1); expect(phase()).toBe('lit'); run(0.5); stand('hollow'); cast('atk3'); expect(phase()).toBe('show');

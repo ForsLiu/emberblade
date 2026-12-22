@@ -15,6 +15,7 @@ import { fireWave } from './blade';
 import { recordJump, recordUse } from './stats';
 import type { MoveSpec, SkillKey } from './data';
 import type { Hero } from './types';
+import { chainStays } from './choice';
 import { heroLocked, knows, skillCast } from './absorb';
 import { inBar } from './skillbar';
 import { isSkillKey, skillSpec } from './branch';
@@ -128,11 +129,11 @@ function heroCancel(h: Hero): void {
  */
 function runMove(e: Hero, dt: number): void {
   const d = e.move; if (!d) { endMove(e); return; }
-  const sp = heroSpeeds(e.mkey), n = Math.max(1, Math.ceil(topRate(e.mkey, d, sp) - 1e-9));
+  const lu = chainStays(e.mkey) ? undefined : d.lunge, sp = heroSpeeds(e.mkey), n = Math.max(1, Math.ceil(topRate(e.mkey, d, sp) - 1e-9));
   if (n === 1) {
     // the unsplit frame: exactly the prototype's order (move clock, lunge speed or friction, then physics moves the hero)
     e.mt += dt * clockRate(e.mkey, d, e.mt, sp);
-    if (d.lunge && e.mt >= d.lunge[0] && e.mt <= d.lunge[1]) e.vx = e.face * d.lunge[2]; else if (e.z <= 0) e.vx *= 0.75;
+    if (lu && e.mt >= lu[0] && e.mt <= lu[1]) e.vx = e.face * lu[2]; else if (e.z <= 0) e.vx *= 0.75;
     walkIn(e, d); // before the hits, as in the prototype: a 旋刃 turned this frame strikes the new way
     moveStep(e, d, dt * clockRate(e.mkey, d, e.mt, sp));
   } else {
@@ -144,8 +145,8 @@ function runMove(e: Hero, dt: number): void {
     for (let i = 0; i < n && e.state === 'move' && e.move === d; i++) {
       const step = dt / n, mdt = step * clockRate(e.mkey, d, e.mt, sp);
       e.mt += mdt;
-      const lunge = !!d.lunge && e.mt >= d.lunge[0] && e.mt <= d.lunge[1];
-      if (lunge) v = e.face * d.lunge![2]; else if (e.z <= 0) v *= Math.pow(0.75, mdt / STEP);
+      const lunge = !!lu && e.mt >= lu[0] && e.mt <= lu[1];
+      if (lunge) v = e.face * lu![2]; else if (e.z <= 0) v *= Math.pow(0.75, mdt / STEP);
       if (own) e.x = roomX(e.x + v * (lunge || e.z <= 0 ? mdt : step));
       moveStep(e, d, mdt);
     }
