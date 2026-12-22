@@ -102,6 +102,10 @@ describe('{技能名}：不在技能栏', () => {
       for (const k of ks) { bar(k); expect(line(q), `${fx} ${k}`).toEqual([]); }
     }
   });
+  it('a skill not learned yet is not named: there is nothing to put back', () => {
+    const night = E.find((q) => q.set === 'nightwatch')!; save.bar = Array.from({ length: 14 }, () => null) as typeof save.bar;
+    expect(line(night)).toHaveLength(1); save.cleared = 0; expect(line(night)).toEqual([]);
+  });
   it('a set by its own skill; 千刃 by any one of its four; none for a 史诗 that hangs on no skill, another branch\'s piece, or a 稀有', () => {
     setBranch('saint'); const night = E.find((q) => q.set === 'nightwatch')!, name = D.skills.meteor.name;
     const bar = (...ks: string[]): void => { save.bar = Array.from({ length: 14 }, (_, i) => ks[i] ?? null) as typeof save.bar; };

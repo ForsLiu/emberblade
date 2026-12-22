@@ -6,6 +6,8 @@ import { fill, TXT } from './text';
 import { heroStats } from './heroStats';
 import { frenzyOf } from './frenzy';
 import { epicNow, ownPiece, setCounts, setOn, tierOf } from './sets';
+import { isSkillKey } from './branch';
+import { learned } from './absorb';
 import { inBar } from './skillbar';
 import { SET_TIERS, type Equip, type SkillKey } from './data';
 
@@ -57,9 +59,9 @@ export function epicVars(fx: string): Vars {
 /** 史诗 `fx`'s effect, its sentences in one line. */
 export const epicEffect = (fx: string): string => (TXT.gear.epics[fx] ?? []).map((t) => fill(t, epicVars(fx))).join('');
 
-/** The skill piece `q` works through (its set's `skill`, its 史诗's `hang` or `skills`) when it is not on the bar, else null; of several (千刃, 镇魂, 不眠) one on the bar is enough (BACKLOG 169). */
+/** The skill piece `q` works through (its set's `skill`, its 史诗's `hang` or `skills`) when it is not on the bar, else null; of several (千刃, 镇魂, 不眠) one on the bar is enough; a skill not learned yet is not named: it cannot be put there (BACKLOG 169). */
 function offBar(q: Equip): SkillKey | null {
-  const ks = (q.fx ? W.D.epics[q.fx]?.hang ?? W.D.epics[q.fx]?.skills ?? [] : q.set ? [W.D.sets[q.set]?.skill] : []).filter((k): k is SkillKey => !!k);
+  const ks = (q.fx ? W.D.epics[q.fx]?.hang ?? W.D.epics[q.fx]?.skills ?? [] : q.set ? [W.D.sets[q.set]?.skill] : []).filter((k): k is SkillKey => !!k && isSkillKey(k) && learned(k));
   return ks.length && !ks.some(inBar) ? ks[0] : null;
 }
 
