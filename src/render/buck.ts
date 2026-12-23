@@ -40,7 +40,7 @@ function pose(e: Mon): Pose {
   if (s === 'interrupted') { p.crouch = 6; p.a = 0.36; p.lean = -7; p.legs = { ...STAND, legA: 8, legB: -6 }; }
   if (s === 'dead' && e.end === 'flee') { p.flee = true; p.legs = steps(e.st * 14, 13, 7); p.lean = 5; }
   else if (s === 'dead' && e.end !== 'shatter' && e.end !== '') { p.kneel = true; p.crouch = W.D.props.kneelDrop; }
-  else if (s === 'dead') { p.crouch = Math.min(18, e.st * 20); p.lean = -5; p.a = 0.5; }
+  else if (s === 'dead') { p.crouch = Math.min(18, e.st * 20); p.lean = -5; p.a = 0.36 * (1 - Math.min(1, e.st)); }
   return p;
 }
 
