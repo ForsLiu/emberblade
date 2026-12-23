@@ -21,19 +21,22 @@ export function rimNow(): string {
   return COLD.has(W.D.dungeons[game.dungeon]?.boss ?? '') ? RIM_COLD : RIM_WARM;
 }
 
-/** A sprite's picture: big enough for the longest sword all round the hero. */
-const PW = 136, PH = 124, OX = 68, OY = 86;
-interface Kept { of: object | null; frame: number; shades: unknown; pix: Pix; img: ImageData; c: HTMLCanvasElement; flat: HTMLCanvasElement | null; flatCol: string | null; used: number }
+/** A sprite's picture `w` × `h`, the feet at (ox, oy) in it. */
+export interface Frame { w: number; h: number; ox: number; oy: number }
+/** Big enough for the longest sword all round the hero; and for a first-chapter boss, 老霍克's halberd turned full circle (BACKLOG 177). */
+const HERO_FRAME: Frame = { w: 136, h: 124, ox: 68, oy: 86 };
+export const BOSS_FRAME: Frame = { w: 272, h: 216, ox: 136, oy: 146 };
+interface Kept { size: Frame; of: object | null; frame: number; shades: unknown; pix: Pix; img: ImageData; c: HTMLCanvasElement; flat: HTMLCanvasElement | null; flatCol: string | null; used: number }
 const kept: Kept[] = [];
-/** As many as can be on screen drawn by this at once in one frame (the oldest is painted over). */
+/** As many of a size as can be on screen drawn by this at once in one frame (the oldest is painted over). */
 const KEEP = 8;
 let clock = 0;
-function canvas(): HTMLCanvasElement { const c = document.createElement('canvas'); c.width = PW; c.height = PH; return c; }
-function slot(of: object): { k: Kept; fresh: boolean } {
+function canvas({ w, h }: Frame): HTMLCanvasElement { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+function slot(of: object, size: Frame): { k: Kept; fresh: boolean } {
   const shades = shadesNow(), hit = kept.find((k) => k.of === of && k.frame === frame.n && k.shades === shades);
   if (hit) { hit.used = ++clock; return { k: hit, fresh: false }; }
-  let k = kept.length < KEEP ? null : kept.reduce((a, b) => (b.used < a.used ? b : a));
-  if (!k) { const c = canvas(), img = c.getContext('2d')!.createImageData(PW, PH); k = { of, frame: 0, shades, pix: new Pix(PW, PH, OX, OY, new Uint32Array(img.data.buffer)), img, c, flat: null, flatCol: null, used: 0 }; kept.push(k); }
+  const same = kept.filter((q) => q.size === size); let k = same.length < KEEP ? null : same.reduce((a, b) => (b.used < a.used ? b : a));
+  if (!k) { const c = canvas(size), img = c.getContext('2d')!.createImageData(size.w, size.h); k = { size, of, frame: 0, shades, pix: new Pix(size.w, size.h, size.ox, size.oy, new Uint32Array(img.data.buffer)), img, c, flat: null, flatCol: null, used: 0 }; kept.push(k); }
   k.of = of; k.frame = frame.n; k.shades = shades; k.flatCol = null; k.used = ++clock;
   return { k, fresh: true };
 }
@@ -41,8 +44,8 @@ function slot(of: object): { k: Kept; fresh: boolean } {
  * Draws a figure with its feet at the origin of `g`: `paint` (px, g.rotate … as usual) runs once a drawn frame for each `of`.
  * Under a tint (status outline, hit flash) the whole silhouette, ink line included, comes out in that one colour.
  */
-export function figure(of: object, paint: (p: Pix) => void, ink = INK_LINE): void {
-  const { k, fresh } = slot(of), tint = tintColor();
+export function figure(of: object, paint: (p: Pix) => void, ink = INK_LINE, size = HERO_FRAME): void {
+  const { k, fresh } = slot(of, size), tint = tintColor();
   if (fresh) {
     k.pix.clear(); setTint(null);
     drawTo(k.pix as unknown as CanvasRenderingContext2D, () => paint(k.pix));
@@ -50,10 +53,10 @@ export function figure(of: object, paint: (p: Pix) => void, ink = INK_LINE): voi
   }
   let src = k.c;
   if (tint) {
-    k.flat ??= canvas(); src = k.flat;
-    if (k.flatCol !== tint) { const f = k.flat.getContext('2d')!, im = f.createImageData(PW, PH), out = new Uint32Array(im.data.buffer), v = pixel(tint); k.pix.data.forEach((p, i) => { if (p) out[i] = v; }); f.putImageData(im, 0, 0); k.flatCol = tint; }
+    k.flat ??= canvas(size); src = k.flat;
+    if (k.flatCol !== tint) { const f = k.flat.getContext('2d')!, im = f.createImageData(size.w, size.h), out = new Uint32Array(im.data.buffer), v = pixel(tint); k.pix.data.forEach((p, i) => { if (p) out[i] = v; }); f.putImageData(im, 0, 0); k.flatCol = tint; }
   }
-  const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false; g.drawImage(src, -OX, -OY); g.imageSmoothingEnabled = sm;
+  const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false; const [bx, by, bw, bh] = k.pix.box(); if (bw > 0) g.drawImage(src, bx, by, bw, bh, bx - size.ox, by - size.oy, bw, bh); g.imageSmoothingEnabled = sm;
 }
 
 /** A block in three shades, light from the upper left: a light left edge and top, dark at the right and foot, a dithered fold between middle and dark. */
@@ -88,5 +91,5 @@ export function follow(of: object, vx: number, vz: number): { x: number; y: numb
   if (!l || dt < 0 || dt > 0.5) { const n = { t, x: vx, y: vz }; lags.set(of, n); return n; }
   const k = 1 - Math.exp(-dt * CATCH); l.t = t; l.x += (clamp(vx, -400, 400) - l.x) * k; l.y += (clamp(vz, -400, 400) - l.y) * k; return l;
 }
-/** The picture painted last for `of` (tests look at its pixels). */
-export const pictureOf = (of: object): Pix | null => kept.find((k) => k.of === of)?.pix ?? null;
+/** The picture painted last for `of` (light laid on it keeps to its pixels; tests look at them). */
+export const pictureOf = (of: object): Pix | null => kept.filter((k) => k.of === of).reduce<Kept | null>((a, b) => (a && a.used > b.used ? a : b), null)?.pix ?? null;

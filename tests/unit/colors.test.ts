@@ -8,6 +8,7 @@ import { TIER_COL, WARN_RED } from '../../src/logic/consts';
 const FILES = [
   'src/render/monsterSprites.ts', 'src/render/bandits.ts', 'src/render/clockGolem.ts',
   'src/render/hawk.ts', 'src/render/buck.ts', 'src/render/harold.ts', 'src/render/foreman.ts', 'src/render/baul.ts',
+  'src/render/bossFigure.ts',
   'src/render/warnings.ts', 'src/logic/marks.ts', 'src/logic/projectiles.ts', 'src/logic/monsters.ts',
   'src/logic/boss.ts', 'src/logic/bandits.ts', 'src/logic/clockGolem.ts',
   // the 修炼场 posts hit back and the boss-size one has a weak spot (BACKLOG 41)

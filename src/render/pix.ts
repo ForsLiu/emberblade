@@ -67,7 +67,20 @@ export class Pix {
     }
   }
   fillRect(x: number, y: number, w: number, h: number): void {
-    const E = 1e-6; this.scan(x, y, w, h, pixel(this.fillStyle), (u, v) => u >= x - E && u < x + w - E && v >= y - E && v < y + h - E);
+    const E = 1e-6, [a, b, p, q, e, f] = this.m;
+    // not turned (nearly every block): rows and columns apart, the same pixels as `scan` finds
+    if (b === 0 && p === 0 && a && q) {
+      const c = pixel(this.fillStyle), xa = a * x + e, xb = a * (x + w) + e, ya = q * y + f, yb = q * (y + h) + f, solid = this.globalAlpha >= 0.999, soft = this.cloth ? 1 : 0;
+      let l = Math.max(1, Math.floor(Math.min(xa, xb)) - 1), r = Math.min(this.w - 2, Math.ceil(Math.max(xa, xb)) + 1), t = Math.max(1, Math.floor(Math.min(ya, yb)) - 1), o = Math.min(this.h - 2, Math.ceil(Math.max(ya, yb)) + 1);
+      const inX = (X: number): boolean => { const u = (X + 0.5 - e) / a; return u >= x - E && u < x + w - E; }, inY = (Y: number): boolean => { const v = (Y + 0.5 - f) / q; return v >= y - E && v < y + h - E; };
+      while (l <= r && !inX(l)) l++; while (r >= l && !inX(r)) r--; while (t <= o && !inY(t)) t++; while (o >= t && !inY(o)) o--;
+      if (l > r || t > o) return;
+      if (!solid) { for (let Y = t; Y <= o; Y++) for (let X = l; X <= r; X++) this.put(X, Y, c); return; }
+      for (let Y = t; Y <= o; Y++) { const i = Y * this.w; this.data.fill(c, i + l, i + r + 1); this.soft.fill(soft, i + l, i + r + 1); }
+      if (l < this.x0) this.x0 = l; if (r > this.x1) this.x1 = r; if (t < this.y0) this.y0 = t; if (o > this.y1) this.y1 = o;
+      return;
+    }
+    this.scan(x, y, w, h, pixel(this.fillStyle), (u, v) => u >= x - E && u < x + w - E && v >= y - E && v < y + h - E);
   }
   beginPath(): void { this.path = []; }
   closePath(): void { /* outlines only */ }
@@ -96,6 +109,9 @@ export class Pix {
       X = nx; Y = ny;
     }
   }
+
+  /** The painted part, ink line included: x, y, width, height (width 0 or less: nothing). */
+  box(): [number, number, number, number] { return [this.x0 - 1, this.y0 - 1, this.x1 - this.x0 + 3, this.y1 - this.y0 + 3]; }
 
   /** The rim light (1 px of `rim` down the right and lower right edge of the cloth, away from the light), then the ink line round it all. */
   finish(ink: string, rim: string | null): void {
