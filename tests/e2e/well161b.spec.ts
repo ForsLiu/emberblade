@@ -37,6 +37,7 @@ async function clearFloor(page: Page): Promise<string[]> {
   await page.waitForFunction(() => {
     const G = window.__game, w = G.state().well, h = G.hero;
     if (!w || !w.cage || !['idle', 'walk', 'run'].includes(h.state) || h.z > 0) return false;
+    if (G.projs.some((p: { team?: number }) => p.team !== 1)) return false; // a wave of its last swing still out would take a 残光 once it is off (BACKLOG 159, 184)
     G.auto(false); for (const k in G.inp.held) G.inp.held[k] = false;
     h.x = 480; return true; // off the lamp's light (it may have stopped in it, and a second there goes home), clear of the shards and the chest
   }, undefined, { polling: 'raf', timeout: 200_000 });

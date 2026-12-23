@@ -28,14 +28,14 @@
     "tune.spec.ts",
     "view125.spec.ts",
     "warnings.spec.ts",
-    "small183d.spec.ts"
+    "small183d.spec.ts",
+    "tide166.spec.ts"
   ],
   "2": [
     "augustine.spec.ts",
     "baul.spec.ts",
     "blade.spec.ts",
     "blood135.spec.ts",
-    "buck.spec.ts",
     "change.spec.ts",
     "class.spec.ts",
     "dojoGear140.spec.ts",
@@ -92,7 +92,13 @@
     "ui102.spec.ts",
     "victor.spec.ts",
     "ways.spec.ts",
-    "wellLook.spec.ts"
+    "wellLook.spec.ts",
+    "dojo.spec.ts",
+    "echo165.spec.ts",
+    "flow.spec.ts",
+    "kid163.spec.ts",
+    "places181.spec.ts",
+    "buck.spec.ts"
   ],
   "4": [
     "absorb.spec.ts",
@@ -104,25 +110,20 @@
     "colors.spec.ts",
     "commander.spec.ts",
     "data.spec.ts",
-    "dojo.spec.ts",
     "drain.spec.ts",
-    "echo165.spec.ts",
     "effects183.spec.ts",
     "ui183b.spec.ts",
     "epicHand.spec.ts",
     "epics133.spec.ts",
-    "flow.spec.ts",
     "fullrun5.spec.ts",
     "fullrun55.spec.ts",
     "gear169.spec.ts",
     "guard.spec.ts",
     "hero176.spec.ts",
-    "kid163.spec.ts",
     "lake.spec.ts",
     "learn.spec.ts",
     "level.spec.ts",
     "places180.spec.ts",
-    "places181.spec.ts",
     "rune.spec.ts",
     "sets131.spec.ts",
     "skillpage.spec.ts",
@@ -130,7 +131,6 @@
     "story.spec.ts",
     "swapBuffer.spec.ts",
     "talk168.spec.ts",
-    "tide166.spec.ts",
     "view143.spec.ts"
   ]
 }

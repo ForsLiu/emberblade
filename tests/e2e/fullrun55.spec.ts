@@ -501,3 +501,77 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'
     await ctx.close();
   });
 }
+
+// 6. (BACKLOG 184, SPEC M6 验收 e2e 总测试) From a save with 终幕 over (tests/fixtures/ch3start.json as the last blow leaves it), every
+//    way down once by the real 下井 button with whole floors (all three rooms, not `short`), home by the lamp each time: 巡井
+//    its five, 捞星 two, 探底 three. 天洞 is in the pool now: on each trip a room of it was fought through and 墨影 came;
+//    on 巡井 and 探底 your star shade (你的影子 as a 星影) too, beaten like any other boss: no lamps, no last blow, no ending.
+const CH3 = JSON.parse(fs.readFileSync('tests/fixtures/ch3start.json', 'utf8')), HOLE = 10;
+/** A run's seed is the fixed one; these have 天洞's rooms with 墨影 in them (and the shade on floor 3) on the floors walked. */
+const TRIPS = [
+  { mode: 'rogue', seed: 10, floors: 5, shade: true, line: '巡完了五层。' },
+  { mode: 'dig', seed: 35, floors: 2, shade: false, line: '从第 2 层带出来' },
+  { mode: 'abyss', seed: 131, floors: 3, shade: true, line: '下到了第 3 层。' },
+] as const;
+interface Pool { rooms: string[]; ink: number; shade: number; choice: number; lamps: number }
+/** From now on, every frame of the run: the rooms fought in (`floor.room.dungeon`), whether 墨影 and the shade came, and that nothing of 终幕's did. */
+const watchPool = (page: Page) => page.evaluate(() => {
+  const w = window as unknown as { __pool: Pool; __poolOn?: boolean }; w.__pool = { rooms: [], ink: 0, shade: 0, choice: 0, lamps: 0 };
+  if (w.__poolOn) return; w.__poolOn = true;
+  const look = (): void => {
+    const G = window.__game, r = G.game.well, P = w.__pool;
+    if (r && G.game.mode === 'play') {
+      const at = `${r.d}.${G.game.room}.${r.floor.rooms[G.game.room].dg}`, foes = G.ents.filter((e: { dead?: boolean }) => !e.dead);
+      if (!P.rooms.includes(at)) P.rooms.push(at);
+      if (foes.some((e: { kind: string }) => e.kind === 'inkshade')) P.ink++;
+      if (G.game.boss?.bid === 'shadow') { P.shade++; P.lamps += G.game.boss.tide?.lamps?.length ?? 0; }
+      if (G.game.choice) P.choice++;
+    }
+    requestAnimationFrame(look);
+  };
+  look();
+});
+
+for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'], ['l', VIEWPORTS.landscape, true, 'rune'], ['p', VIEWPORTS.portrait, true, 'saint']] as const) {
+  test(`${tag}: M6 from a save with 终幕 over — 巡井, 捞星 and 探底 once each, 天洞's rooms, 墨影 and your star shade in them (${branch})`, async ({ browser }) => {
+    test.setTimeout(1_500_000);
+    const { ctx, page } = mobile ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
+    const errors = collectErrors(page, `${tag} `);
+    await fromFixture(page, branch, mobile, { ...CH3, over: true, endings: ['cut'], cleared: HOLE + 1, well: { ...CH3.well, open: true } });
+    for (const T of TRIPS) {
+      await page.evaluate((s) => window.__game.seed(s), T.seed);
+      await press(page, '#bWell', mobile);
+      await press(page, `.wlRow[data-mode="${T.mode}"] button[data-well]`, mobile);
+      await expect.poll(() => page.evaluate(() => window.__game.game.mode)).toBe('play');
+      expect(await well(page)).toMatchObject({ mode: T.mode, d: 1, seed: T.seed, short: false, rooms: 3 });
+      await watchPool(page);
+      for (let d = 1; d <= T.floors; d++) {
+        await clearFloor(page);
+        expect((await well(page))!.d).toBe(d);
+        if (d < T.floors) {
+          await page.keyboard.down('ArrowRight');
+          await expect.poll(async () => (await well(page))!.d, { timeout: 30_000, intervals: [100] }).toBe(d + 1);
+          await page.keyboard.up('ArrowRight');
+        }
+      }
+      const pool = await page.evaluate(() => (window as unknown as { __pool: Pool }).__pool), at = JSON.stringify(pool);
+      expect(new Set(pool.rooms.map((r) => r.split('.').slice(0, 2).join('.'))).size, `every room of every floor: ${at}`).toBe(T.floors * 3);
+      expect(pool.rooms.some((r) => { const [, room, dg] = r.split('.').map(Number); return dg === HOLE && room < 2; }), at).toBe(true);
+      expect(pool.ink, at).toBeGreaterThan(0); expect(pool.shade > 0, at).toBe(T.shade);
+      expect([pool.choice, pool.lamps], at).toEqual([0, 0]);
+      const said = (await st(page)).wellSave.best as number; // 探底's record counts as the floor is cleared
+      if (T.mode === 'abyss') expect(said).toBe(T.floors);
+      await toLamp(page);
+      await expect(page.locator('#ovResult')).toHaveClass(/show/, { timeout: 10_000 });
+      await expect(page.locator('#rRecap')).toContainText(T.line);
+      await page.screenshot({ path: `${SHOTS}/${tag}_184_${T.mode}.png` });
+      await press(page, '#rNext', mobile);
+      await expect(page.locator('#ovTown')).toHaveClass(/show/);
+      await page.evaluate(() => { window.__game.game.god = false; });
+    }
+    const s = await page.evaluate(() => { const k = window.__game.stored(); return { over: k.over, endings: k.endings, cleared: k.cleared, runs: k.well.runs }; });
+    expect(s).toEqual({ over: true, endings: ['cut'], cleared: HOLE + 1, runs: TRIPS.length });
+    expect(errors).toEqual([]);
+    await ctx.close();
+  });
+}
