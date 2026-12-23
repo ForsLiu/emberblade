@@ -15,6 +15,11 @@ export const tinted = (): boolean => TINT !== null;
 /** When set (你的影子, BACKLOG 164), every px/ell colour goes through it: the hero's sprite in shades of ink. A tint wins over it. */
 let SHADES: ((c: string) => string) | null = null;
 export function setShades(f: ((c: string) => string) | null): void { SHADES = f; }
+/** The shading on now, and a colour through it (render/figure.ts paints a sprite once per shading). */
+export const shadesNow = (): ((c: string) => string) | null => SHADES;
+export const shadeOf = (c: string): string => (SHADES ? SHADES(c) : c);
+/** Counts drawn frames (render/scene.ts): a figure painted in this one is not painted again. */
+export const frame = { n: 0 };
 /** The tint colour on now, or null (for strokes, which px/ell's tint does not reach). */
 export const tintColor = (): string | null => TINT;
 

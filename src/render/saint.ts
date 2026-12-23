@@ -10,34 +10,38 @@ import type { GashFx, StreakFx, WaveProj } from '../logic/types';
 import { g, px } from './gfx';
 import { drawEpicBlade, epicTint } from './epicBlade';
 import { cx, S } from './screen';
+import { INK_LINE, limb, tone, type Ramp } from './figure';
+import { HAIR, IRON, LAMP_EDGE, LEATHER } from './heroBody';
 
 /** Ivory, 星塔蓝 and a brighter blue for the coat; star white-gold only on the blade edges (docs/ART.md). */
-const IVORY = '#ece6d8', IVORY_DK = '#bdb6a6', AZURE = '#3a4a8a', AZURE_LT = '#5a72c8', STAR = '#fff6d8', STEEL = '#d9dee8', STEEL_DK = '#7d808c', INK = '#0b0d18';
+const IVORY_DK = '#c9c2b4', AZURE = '#3a4a8a', AZURE_LT = '#5a72c8', STAR = '#fff6d8', STEEL = IRON[0], STEEL_DK = IRON[1], INK = '#0b0d18';
+const COAT_FRONT: Ramp = [HAIR[0], IVORY_DK, HAIR[2]], COAT_BACK: Ramp = [IVORY_DK, HAIR[2], IRON[2]];
 
 /** The 太刀 along +x from its hilt: ~24 px, single edge, only slightly curved, a small ring guard (docs/ART.md). */
 function tachi(tint: Tint | null = null): void {
-  px(0, -1.5, 7, 3, '#2e2440');
-  g.strokeStyle = '#e0b04a'; g.lineWidth = 1; g.beginPath(); g.arc(8.5, 0, 1.8, 0, Math.PI * 2); g.stroke();
+  px(0, -1.5, 7, 3, LEATHER[1]);
+  g.strokeStyle = LAMP_EDGE; g.lineWidth = 1; g.beginPath(); g.arc(8.5, 0, 1.8, 0, Math.PI * 2); g.stroke();
   for (let i = 0; i < 12; i++) { const x = 10 + i * 2, y = -Math.round((i * i) / 40); px(x, y - 1, 2, 2.5, tint?.blade ?? STEEL); px(x, y + 1, 2, 1, STAR); if (tint && i % 4 === 2) px(x, y - 1, 1, 1, tint.light); }
 }
 /** A 史诗 in 剑圣's hand on the 太刀, 双刀 or 光剑 (BACKLOG 130): its blade colour and its light along the blade. */
 type Tint = { blade: string; light: string };
 /** The 短剑 along +x from its hilt: ~14 px, thin and straight. */
-function short(tint: Tint | null = null): void { px(0, -1.2, 6, 2.4, '#2e2440'); px(6, -1.5, 2, 3, '#e0b04a'); px(8, -1, 13, 2, tint?.blade ?? STEEL); px(8, -1, 13, 1, STAR); px(21, -0.5, 2, 1, STAR); if (tint) { px(12, 0, 1, 1, tint.light); px(17, 0, 1, 1, tint.light); } }
+function short(tint: Tint | null = null): void { px(0, -1.2, 6, 2.4, LEATHER[1]); px(6, -1.5, 2, 3, LAMP_EDGE); px(8, -1, 13, 2, tint?.blade ?? STEEL); px(8, -1, 13, 1, STAR); px(21, -0.5, 2, 1, STAR); if (tint) { px(12, 0, 1, 1, tint.light); px(17, 0, 1, 1, tint.light); } }
 
 /**
  * The weapon in hand along +x from its hilt at the origin (the caller rotates; docs/ART.md 手里的四种兵器): 巨剑 a wide
  * ~30 px blade; 太刀; 双刀 the 太刀 in front and the 短剑 a little behind it; 光剑 the 短剑 sheathed in a white-gold light
- * blade a span longer (~26 px), its edge flickering (not pure white: that is the 无敌 outline).
+ * blade a span longer (~26 px), its edge flickering (not pure white: that is the 无敌 outline). `back`: held out behind, the
+ * second of 双刀 stays on the lower side.
  */
-export function saintSword(w: WeaponId, t = 0, epic: string | null = null, swing = false): void {
+export function saintSword(w: WeaponId, t = 0, epic: string | null = null, swing = false, back = false): void {
   const tint = epic ? epicTint(epic) : null;
   if (w === 'great' && epic && drawEpicBlade(epic, t, swing)) { /* a 史诗 in hand (BACKLOG 130) */ }
   else if (w === 'great') {
-    px(0, -1.5, 7, 3, '#2e2440'); px(7, -2, 3, 4, '#f0c09a'); px(9, -4.5, 2, 9, '#e0b04a');
+    px(0, -1.5, 7, 3, LEATHER[1]); px(7, -2, 3, 4, '#f0c09a'); px(9, -4.5, 2, 9, LAMP_EDGE);
     px(11, -2.5, 29, 5, STEEL); px(11, -2.5, 29, 1, STAR); px(11, 1.5, 29, 1, STEEL_DK); px(40, -1.5, 2, 3, STAR);
   } else if (w === 'tachi') tachi(tint);
-  else if (w === 'dual') { g.save(); g.translate(-2, 4); g.rotate(0.55); short(tint); g.restore(); tachi(tint); }
+  else if (w === 'dual') { g.save(); g.translate(-2, back ? -4 : 4); g.rotate(back ? -0.45 : 0.55); short(tint); g.restore(); tachi(tint); }
   else {
     const a = g.globalAlpha, f = 0.75 + 0.25 * Math.sin(t * 18);
     g.globalAlpha = a * 0.35 * f; px(7, -3, 22, 6, STAR); g.globalAlpha = a * 0.8; px(8, -1.5, 20, 3, '#ffe9b0'); g.globalAlpha = a;
@@ -46,42 +50,59 @@ export function saintSword(w: WeaponId, t = 0, epic: string | null = null, swing
 }
 
 type Worn = 'great' | 'tachi' | 'short';
-/** A worn sword in its sheath along +x from the hilt (the caller rotates): grip, guard, then a dark scabbard, shorter than the bare blade. */
-function sheathed(b: Worn): void {
-  const len = b === 'great' ? 22 : b === 'tachi' ? 16 : 9, w = b === 'great' ? 4 : 3;
-  px(-4, -1, 4, 2, '#2e2440'); px(0, -w / 2 - 1, 2, w + 2, '#e0b04a');
-  if (b === 'tachi') for (let i = 0; i < len; i += 2) px(2 + i, -1.5 + Math.round((i * i) / 90), 2, 3, AZURE);
-  else { px(2, -w / 2, len, w, AZURE); px(2, -w / 2, len, 1, AZURE_LT); }
-  px(2 + len - 1, -w / 2, 2, w, '#e0b04a');
-}
-
+const SHEATH: Record<Worn, Ramp> = { great: [AZURE_LT, AZURE, '#232a4a'], tachi: [AZURE, '#232a4a', INK_LINE], short: IRON };
 /**
- * The swords not in hand, sheathed on the body (drawn behind the torso; docs/ART.md): 巨剑 on the back, 太刀 at the hip,
- * 短剑 at the lower back — 双刀 empties the hip and the lower back, 光剑 the lower back; a white-gold flash at the sheaths after a change.
+ * A worn sword in its sheath along +x from the hilt (the caller rotates), told apart by build (BACKLOG 176): 巨剑 a broad azure
+ * scabbard, 太刀 a long dark curved one with a ring guard, 短剑 a stub of grey iron with a cross guard.
  */
-function worn(L: number, by: number, hand?: WeaponId): void {
-  const inHand = hand ?? heroWeapon() ?? 'great', lit = sheathFlash();
-  if (inHand !== 'great') { g.save(); g.translate(-2 + L * 0.3, -33 + by); g.rotate(1.95); sheathed('great'); g.restore(); }
-  if (inHand !== 'tachi' && inHand !== 'dual') { g.save(); g.translate(3 + L * 0.5, -16 + by); g.rotate(2.35); sheathed('tachi'); g.restore(); }
-  if (inHand !== 'dual' && inHand !== 'light') { g.save(); g.translate(1 + L * 0.5, -14 + by); g.rotate(Math.PI - 0.15); sheathed('short'); g.restore(); }
-  if (lit) { g.globalAlpha *= 0.85; px(-8 + L * 0.3, -18 + by, 12, 3, STAR); g.globalAlpha = Math.min(1, g.globalAlpha / 0.85); }
+function sheathed(b: Worn): void {
+  const [lt, mid, dk] = SHEATH[b], len = b === 'great' ? 24 : b === 'tachi' ? 17 : 9;
+  px(-4, -1, 4, 2, b === 'tachi' ? AZURE_LT : LEATHER[1]); px(-5, -1, 1, 2, LAMP_EDGE); if (b === 'tachi') for (const x of [-3, -1]) px(x, 0, 1, 1, INK_LINE);
+  if (b === 'tachi') { px(0, -2, 2, 1, LAMP_EDGE); px(0, 1, 2, 1, LAMP_EDGE); px(-1, -1, 1, 2, LAMP_EDGE); px(2, -1, 1, 2, LAMP_EDGE); for (let i = 0; i < len; i++) { const y = -1 - Math.round((i * i) / 110); px(3 + i, y, 1, 1, lt); px(3 + i, y + 1, 1, 1, i % 5 === 2 ? LAMP_EDGE : mid); px(3 + i, y + 2, 1, 1, dk); } return; }
+  const w = b === 'great' ? 6 : 3, y = -Math.floor(w / 2);
+  px(0, y - 1, 2, w + 2, LAMP_EDGE); px(2, y, len, w, mid); px(2, y, len, 1, lt); px(2, y + w - 1, len, 1, dk);
+  if (b === 'great') for (const x of [7, 15]) px(x, y, 1, w, LAMP_EDGE); px(1 + len, y, 2, w, LAMP_EDGE);
 }
 
-/** Behind the body: the high ponytail swinging with the moves, and the worn swords. */
-export function saintBack(L: number, by: number, t: number, speed: number, hx: number, hy: number, hand?: WeaponId): void {
-  worn(L, by, hand);
-  const sw = Math.sin(t * 5) * 1.2 + speed * 1.4;
-  for (let i = 0; i < 5; i++) px(hx - 2 - i * 1.6 - sw * (i / 4), hy - 4 + i * 2.2, 3, 3, i < 4 ? '#e9e3da' : '#b9b0a6');
-  px(hx - 1, hy - 4, 2, 2, AZURE_LT); // the ribbon at the tie
+const inHandNow = (hand?: WeaponId): WeaponId => hand ?? heroWeapon() ?? 'great';
+/**
+ * The swords not in hand, sheathed on the body (docs/ART.md): 巨剑 on the back, 短剑 at the lower back, its hilt out behind;
+ * 太刀 at the near hip, over the coat. 双刀 empties the hip and the lower back, 光剑 the lower back.
+ */
+export function wornBack(x: number, by: number, hand?: WeaponId): void {
+  const w = inHandNow(hand);
+  if (w !== 'great') { g.save(); g.translate(x - 4, -34 + by); g.rotate(2.2); sheathed('great'); g.restore(); }
+  if (w !== 'dual' && w !== 'light') { g.save(); g.translate(x - 9, -19 + by); g.rotate(0.4); sheathed('short'); g.restore(); }
+}
+export function wornHip(x: number, by: number, hand?: WeaponId): void {
+  const w = inHandNow(hand); if (w === 'tachi' || w === 'dual') return;
+  g.save(); g.translate(x + 2, -15 + by); g.rotate(2.7); g.scale(1, -1); sheathed('tachi'); g.restore();
+}
+/** The flash of white-gold at the sheaths after a change. */
+export function sheathLight(x: number, by: number): void {
+  if (!sheathFlash()) return; const a = g.globalAlpha; g.globalAlpha = a * 0.85; px(x - 8, -18 + by, 12, 3, STAR); g.globalAlpha = a;
 }
 
-/** Over the body: the open ivory coat with azure trim (the chest mark shows between the panels), a short tail behind the legs. */
-export function saintCoat(L: number, by: number): void {
-  px(-6 + L * 0.5, -28 + by, 5, 19, IVORY); px(3 + L * 0.5, -28 + by, 3, 19, IVORY);
-  px(-6 + L * 0.5, -28 + by, 1, 19, AZURE); px(5 + L * 0.5, -28 + by, 1, 19, AZURE);
-  px(-6 + L * 0.5, -10 + by, 5, 1, AZURE_LT); px(3 + L * 0.5, -10 + by, 3, 1, AZURE_LT);
-  px(-6 + L * 0.5, -28 + by, 5, 2, AZURE); px(3 + L * 0.5, -28 + by, 3, 2, AZURE);
-  px(-6 + L * 0.5, -20 + by, 1, 8, IVORY_DK);
+/** The high ponytail, tied with an azure ribbon: it streams with the speed it feels (late), and falls curling when still. */
+export function ponytail(hx: number, hy: number, vx: number, vz: number, t: number): void {
+  const pull = clamp(Math.abs(vx) / 170, 0, 1), up = clamp(-vz / 300, -0.8, 1); let x = hx - 1, y = hy - 3;
+  for (let i = 0; i < 9; i++) {
+    const a = (1.25 - i * 0.05) * (1 - pull) + 0.15 * pull - up * 0.8 + Math.sin(t * (3.5 + pull * 6) - i * 0.6) * 0.22, w = i < 2 ? 3 : i < 6 ? 4 : i < 8 ? 3 : 1;
+    if (i === 0) x -= 2; px(x - 2, y, w, 2, HAIR[1]); px(x - 2, y, Math.max(1, w - 2), 1, HAIR[0]); if (w > 2) px(x - 3 + w, y + 1, 1, 1, HAIR[2]);
+    x -= Math.cos(a) * 1.9; y += Math.sin(a) * 1.9;
+  }
+  px(x, y, 1, 1, STAR); px(hx - 3, hy - 4, 2, 4, AZURE_LT);
+}
+
+/** Over the body: the open ivory coat's azure collar, edges and hem (the chest mark shows between the panels), its tail swinging behind. */
+export function saintCoat(x: number, by: number, sway: number, back: boolean): void {
+  x = Math.round(x); const hem = Math.min(-2, -5 + Math.max(0, by));
+  if (back) { limb(x - 3, -15 + by, x - 8 - sway, hem, 6, 5, COAT_BACK); px(x - 10 - sway, hem, 5, 1, AZURE_LT); return; }
+  const s = Math.round(sway * 0.5);
+  const long = Math.min(8, 13 - by); tone(x - 6 - s, -14 + by, 6, long, COAT_FRONT); px(x - 6 - s, -15 + by + long, 6, 1, AZURE); px(x - 1 - s, -14 + by, 1, long - 1, AZURE_LT); px(x + 4, -14 + by, 2, 6, IVORY_DK); px(x + 4, -9 + by, 2, 1, AZURE);
+  // the panels either side of the azure waistcoat the mark shines on
+  tone(x - 6, -29 + by, 4, 14, COAT_FRONT); px(x - 3, -28 + by, 1, 13, AZURE_LT); px(x + 4, -28 + by, 2, 13, IVORY_DK); px(x - 5, -30 + by, 10, 2, AZURE); px(x - 5, -30 + by, 7, 1, AZURE_LT);
+  px(x + 1, -30 + by, 5, 2, AZURE); px(x + 1, -30 + by, 4, 1, AZURE_LT); px(x + 1, -28 + by, 5, 1, LAMP_EDGE); // the epaulette on the sword arm
 }
 
 /** 拔刀术: the thin white-gold line the hero turns into, fading out. */

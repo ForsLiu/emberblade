@@ -12,7 +12,7 @@ import { townView } from '../logic/town';
 import { clamp } from '../logic/util';
 import { heroWeapon } from '../logic/saint';
 import type { Hero } from '../logic/types';
-import { drawHero, type Pose } from './heroSprite';
+import { drawHero, kneelPose, type Pose } from './heroSprite';
 import { ell, g, px, setTint } from './gfx';
 import { drawShadowHand, glow, hollowY, star4 } from './choice';
 import { drawTown, STREET } from './townScene';
@@ -132,13 +132,13 @@ function breakUp(r: ChoiceRun, cam: number, t: number): void {
 function heroAt(x: number, y: number, face: number, p: Partial<Pose>, mark = 0): void {
   const h = W.hero; if (!h) return;
   const pose: Pose = { lean: 0, bob: 0, crouch: 0, legA: 0, legB: 0, arm: 0.95, rot: 0, spin: false, speed: 0, ...p };
-  drawHero({ ...h, face, state: 'idle', move: null, mkey: null, z: 0 } as Hero, x, y, (_hx, _hy, cx, cy) => { if (mark > 0) { glow(cx + 2, cy, 9 * mark, '255,233,176', 0.9 * mark); star4(cx + 2, cy, 3 * mark + 0.5, 0, STAR); } else px(cx + 2, cy, 1, 3, '#8a5a50'); }, { pose, hand: heroWeapon() ?? 'great', scarf: true });
+  drawHero({ ...h, face, state: 'idle', move: null, mkey: null, z: 0 } as Hero, x, y, (_hx, _hy, cx, cy) => { if (mark > 0) { glow(cx + 2, cy, 9 * mark, '255,233,176', 0.9 * mark); star4(cx + 2, cy, 3 * mark + 0.5, 0, STAR); } else px(cx + 2, cy, 1, 3, '#8a5a50'); }, { pose, hand: heroWeapon() ?? 'great', scarf: true, of: h });
 }
 function street(t: number): void {
   const on = k01(t, TURN, 3.7); drawTown(on, { lamps: on });
   glow(240, STREET + 40, 60, '255,150,60', 0.22 * on);
   g.globalAlpha = 0.35; ell(240, STREET + 40, 12, 3, '#000'); g.globalAlpha = 1;
-  heroAt(240, STREET + 40, 1, { lean: 4, crouch: 11, legA: 6, legB: -8, arm: 1.2 }, 1 - k01(t, 2, 4));
+  heroAt(240, STREET + 40, 1, kneelPose(), 1 - k01(t, 2, 4));
 }
 
 // ---- 《新月》
