@@ -1,179 +1,146 @@
-// 守阶人赛琳娜, boss form (docs/ART.md 首领·赛琳娜 M4 一段, BACKLOG 118): a dragon knight gone out, about 64 tall, in grey
-// plate; her dragon is fused into her: a pair of grey wings on her back (about 62 px a side) and the spiral lance in her
-// hands (about 84 px with the arm, bosses.json parts). On the lance head sits the dragon's eye, the weak spot: it glows
-// cold cyan through every wind-up but 突刺's and flashes starlight white while a wind-up can be interrupted. 龙息 is a cold
-// grey-white fire with cyan (the beam itself is render/warnings.ts, `col`). Interrupted: the lance droops, the wings fold,
-// she sways (a long stun). Lit up: the grey leaves from the lance tip toward her, the wings and the lance turn back into a
-// red-scaled dragon that lands by her side; she gives a knight's salute and walks out left with it. Also her dragon asleep
-// on the town gate (赛琳娜的龙) and her standing at the gate (落星镇), and 星阶's rooms (docs/ART.md 第二章的房间).
-// Faces right; mirrored by the caller.
+// 守阶人赛琳娜, boss form (docs/ART.md 首领·赛琳娜 M4 一段, BACKLOG 118; redrawn for M6, BACKLOG 178): a dragon knight gone
+// out, about 64 tall, in grey plate; her dragon is fused into her: a pair of grey wings on her back (about 62 px a side) and
+// the spiral lance in her hands (about 84 px with the arm, bosses.json parts), its guard a dragon's head whose eye is the weak
+// spot: it glows cold cyan through every wind-up but 突刺's and flashes starlight white while a wind-up can be interrupted.
+// 龙息 is a cold grey-white fire with cyan (the beam itself is render/warnings.ts, `col`). Interrupted: the lance droops, the
+// wings fold, she sways (a long stun). Lit up: the grey leaves from the lance tip toward her, the wings and the lance turn
+// back into a red-scaled dragon (render/dragon.ts) that lands by her side; she gives a knight's salute and walks out left
+// with it. Also her standing at the gate (落星镇), and 星阶's rooms (docs/ART.md 第二章的房间). Faces right; mirrored by the caller.
 import { ROOM, VH, VW } from '../logic/consts';
 import { game, W } from '../logic/state';
 import { clamp } from '../logic/util';
-import { breakable } from '../logic/combat';
 import { bossMove } from '../logic/boss';
 import { greyShare } from '../logic/bossEnd';
-import { STATUE_GREY } from '../logic/props';
 import type { Mon } from '../logic/types';
-import { g, px, ell, tinted, tintColor } from './gfx';
+import { g, px, ell } from './gfx';
+import { bitmap, figure, follow, INK_LINE, limb, type Ramp } from './figure';
+import { batWing, bossFigure, bossLeg, breath, dome, flashing, hull, kneeAt, kneeling, LATE, lightOn, overlaySpot, poly, RISE, STAND, steps, STONE, STONE_D, tatters, VEIN, type Steps } from './bossFigure';
+import { drawDragon, SCALE } from './dragon';
 
-/** Her own colours once lit: steel plate with crimson tabard and trim, auburn hair. */
-const LIT = { plate: '#8a909c', plateD: '#5e6470', tabard: '#7a2430', skin: '#d0a07c', hair: '#8a3c24', boot: '#3a3036', lance: '#9a8a7a', wing: '#8d8f99', wingD: '#6c6e78' };
-/** The grey she wears while out (灰像灰), with the wings and the lance. */
-const GREY: typeof LIT = { plate: STATUE_GREY, plateD: '#6c6e78', tabard: '#7d7f89', skin: '#a3a5ae', hair: '#7d7f89', boot: '#45474f', lance: '#a4a6b0', wing: '#8d8f99', wingD: '#6c6e78' };
-/** A star shade (docs/ART.md 星影): one translucent deep indigo; the cyan rim is drawn by the caller. */
-const SHADE: typeof LIT = { plate: '#1c2148', plateD: '#151938', tabard: '#232a58', skin: '#232a58', hair: '#151938', boot: '#0f1230', lance: '#2a3266', wing: '#1c2148', wingD: '#151938' };
-type Pal = typeof LIT;
-/** Parts in the order the grey leaves them: from the lance tip toward her (docs/ART.md). */
-const PEEL: (keyof Pal)[] = ['skin', 'hair', 'plateD', 'plate', 'boot', 'tabard', 'lance'];
-const CYAN = '#5fd0e0', CYAN_L = '#a8eef6', STAR = '#fff6d8', VEIN = '#5fd0e0';
-/** Her dragon: red scales, a paler belly, an old scar over one eye, an ember glow at the throat (docs/ART.md 赛琳娜的龙). */
-const RED = '#a8323a', RED_D = '#6e1e26', RED_L = '#c85048', BELLY = '#d08a5a', SCAR = '#e8c8a8', EMBER = '#ff9a3a';
-
+/** Her own colours once lit: steel plate with a crimson tabard, auburn hair, the lance red-scaled; and the grey she wears while out (灰像灰). */
+const LIT = { plate: ['#b4bac6', '#7e8492', '#4c515e'], plateD: ['#7e8492', '#4c515e', '#30333f'], tabard: ['#a83c44', '#7a2430', '#48141e'], skin: ['#e6b48c', '#c08c68', '#805644'], hair: ['#b85a34', '#8a3c24', '#54221a'], lance: SCALE } satisfies Record<string, Ramp>;
+type Pal = Record<keyof typeof LIT, Ramp>;
+const GREY: Pal = { plate: STONE, plateD: STONE_D, tabard: ['#777984', '#565862', '#45474f'], skin: STONE, hair: ['#8d8f99', '#777984', '#565862'], lance: STONE };
+/** Parts in the order the grey leaves them, the last ones first: from the lance tip toward her (docs/ART.md). */
+const PEEL: (keyof Pal)[] = ['skin', 'hair', 'plateD', 'plate', 'tabard', 'lance'];
+const CYAN = VEIN, CYAN_L = '#a8eef6';
 function palette(e: Mon): Pal {
-  if (e.shade) return SHADE;
-  const n = Math.ceil(PEEL.length * greyShare(e)), out = { ...LIT };
+  const n = e.shade ? 0 : Math.ceil(PEEL.length * greyShare(e)), out: Pal = { ...LIT };
   PEEL.forEach((k, i) => { if (i < n) out[k] = GREY[k]; });
   return out;
 }
 
-/** Lance angle (0 level ahead, negative up), its hand x, wing spread (0 folded, 1 open) and sweep (−1 back, 1 forward), lean, crouch, stride, kneel, salute, eye glow. */
-interface Pose { a: number; hx: number; spread: number; sweep: number; lean: number; crouch: number; stride: number; kneel: boolean; salute: boolean; glow: number }
+/** Lance angle (0 level ahead, negative up), its hand x and height; the wings' angles (back, front), length and fold (0 open, 1 shut); lean, crouch, a breath's rise, legs, kneel, salute, the eye's glow. */
+interface Pose { a: number; hx: number; hy: number; wb: number; wf: number; len: number; fold: number; lean: number; crouch: number; up: number; legs: Steps; kneel: boolean; salute: boolean; glow: number }
+const lerp = (a: number, b: number, k: number): number => a + (b - a) * k;
 
 function pose(e: Mon): Pose {
-  const p: Pose = { a: -0.5, hx: 10, spread: 0.3, sweep: 0, lean: 0, crouch: 0, stride: 0, kneel: false, salute: false, glow: 0 };
-  const A = bossMove(e), mv = e.mv, s = e.state, w = A ? (e.phase === 2 ? A.rageWind ?? A.wind : A.wind) : 1, k = clamp(e.st / (w || 1), 0, 1);
-  if (s === 'walk' || e.end === 'leave') p.stride = Math.sin(e.anim * 5) * 4;
+  const f = breath(e), flap = Math.sin(e.anim * 2) * 0.06, p: Pose = { a: -0.62, hx: 12, hy: -32 - LATE[f], wb: -2.5 - flap, wf: -2.05 - flap, len: 46, fold: 0.55, lean: 0, crouch: 0, up: RISE[f], legs: STAND, kneel: false, salute: false, glow: 0 };
+  const A = bossMove(e), mv = e.mv, s = e.state, w = A ? (e.phase === 2 ? A.rageWind ?? A.wind : A.wind) : 1, k = clamp(e.st / (w || 1), 0, 1), u = Math.min(1, k * 1.6);
+  if (s !== 'idle') { p.up = 0; p.hy = -32; }
+  if (s === 'walk' || e.end === 'leave') { p.legs = steps(e.anim * 5, 8, 3); p.crouch = p.legs.dip; }
+  if (s === 'wind' || s === 'act' || s === 'recover' || s === 'chain') p.legs = { ...STAND, legA: 6, legB: -6 };
   if (s === 'wind' && mv !== 'thrust') p.glow = k; // every wind-up but 突刺's lights the dragon's eye
-  if (s === 'wind' && mv === 'thrust') { p.a = -0.1 * (1 - k); p.hx = 10 - 10 * k; p.lean = -2 * k; }
-  if (s === 'act' && mv === 'thrust') { p.a = 0; p.hx = 14; p.lean = 4; p.crouch = 2; }
-  if (s === 'wind' && mv === 'wing') { p.spread = 0.3 + 0.7 * k; p.sweep = -k; p.crouch = 2 * k; }
-  if (s === 'act' && mv === 'wing') { p.spread = 1; p.sweep = -1 + 2 * clamp(e.st / 0.12, 0, 1); p.crouch = 2; }
-  if (s === 'wind' && mv === 'charge') { p.a = 0; p.hx = 6; p.lean = 4 * k; p.crouch = 4 * k; p.spread = 0.6 * k; p.sweep = -0.8 * k; }
-  if (s === 'act' && mv === 'charge') { p.a = 0; p.hx = 14; p.lean = 6; p.crouch = 4; p.spread = 0.6; p.sweep = -1; p.stride = Math.sin(e.st * 24) * 5; }
-  if ((s === 'wind' || s === 'act') && mv === 'breath') { p.a = 0.12; p.hx = 12; p.crouch = 3; p.glow = s === 'act' ? 1 : k; }
-  if (s === 'wind' && mv === 'dive') { p.spread = 0.4 + 0.6 * k; p.crouch = 6 * k; p.a = -0.9; }
-  if (s === 'act' && mv === 'dive') { p.spread = 1; p.a = 0.9; p.hx = 8; p.glow = 1; }
-  if (s === 'recover' || s === 'chain') { p.a = -0.2; p.hx = 12; p.crouch = 1; }
-  if (s === 'flinch') p.lean = -3;
-  if (s === 'interrupted') { p.a = 1.1; p.hx = 6; p.spread = 0; p.crouch = 4; p.lean = Math.sin(e.st * 9) * 3 - 3; }
+  // 突刺: the lance drawn back past the hip, level, then driven out (its tip 84 ahead)
+  if (s === 'wind' && mv === 'thrust') { p.a = lerp(-0.62, 0, u); p.hx = lerp(12, -6, u); p.lean = -6 * u; p.crouch = 3 * u; }
+  if (s === 'act' && mv === 'thrust') { p.a = 0; p.hx = 14; p.lean = 8; p.crouch = 4; p.legs = { ...STAND, legA: 13, legB: -10 }; }
+  // 翼扫: both wings hauled up high, then beaten down, one ahead and one behind
+  if (s === 'wind' && mv === 'wing') { p.wb = lerp(-2.5, -1.95, u); p.wf = lerp(-2.05, -1.2, u); p.len = lerp(46, 58, u); p.fold = 0.55 * (1 - u); p.crouch = 5 * k; p.a = lerp(-0.62, -1.1, u); }
+  if (s === 'act' && mv === 'wing') { const v = clamp(e.st / 0.1, 0, 1); p.wb = lerp(-1.95, -3.3, v); p.wf = lerp(-1.2, 0.16, v); p.len = 66; p.fold = 0; p.crouch = 5; p.a = -1.1; p.lean = 2; p.legs = { ...STAND, legA: 9, legB: -8 }; }
+  // 螺旋冲: down behind the level lance, wings laid back, then the run
+  if (s === 'wind' && mv === 'charge') { p.a = lerp(-0.62, 0, u); p.hx = lerp(12, 2, u); p.lean = 7 * k; p.crouch = 8 * k; p.wb = -2.95; p.wf = -2.65; p.len = 52; p.fold = 0.4; p.legs = { ...STAND, legA: 9, legB: -9 }; }
+  if (s === 'act' && mv === 'charge') { p.a = 0; p.hx = 14; p.lean = 13; p.crouch = 7; p.wb = -3.2; p.wf = -2.95; p.len = 58; p.fold = 0.5; p.legs = steps(e.st * 24, 12, 5); }
+  // 龙息: the lance levelled low, the eye wide open
+  if ((s === 'wind' || s === 'act') && mv === 'breath') { p.a = s === 'act' ? 0.1 : lerp(-0.62, 0.1, u); p.hx = 10; p.crouch = 5; p.lean = s === 'act' ? -3 : 3; p.glow = s === 'act' ? 1 : k; p.fold = 0.3; p.len = 50; }
+  // 俯冲: crouched, wings high, then down out of the sky lance first
+  if (s === 'wind' && mv === 'dive') { p.wb = lerp(-2.5, -1.9, u); p.wf = lerp(-2.05, -1.25, u); p.len = 58; p.fold = 0.3 * (1 - u); p.crouch = 9 * k; p.a = -1.05; }
+  if (s === 'act' && mv === 'dive') { p.wb = -2.35; p.wf = -0.9; p.len = 62; p.fold = 0; p.a = 0.5; p.hx = 8; p.hy = -38; p.glow = 1; p.lean = 4; p.legs = { legA: 4, legB: -9, liftA: 3, liftB: 6, dip: 0 }; }
+  if (s === 'recover' || s === 'chain') { p.a = -0.25; p.hx = 12; p.crouch = 3; p.lean = 3; }
+  if (s === 'flinch') { p.lean = -6; p.legs = { ...STAND, legA: 4, legB: -5 }; }
+  if (s === 'interrupted') { p.a = 0.3; p.hx = 8; p.hy = -26; p.wb = -3.75; p.wf = -3.95; p.len = 40; p.fold = 0.9; p.crouch = 8; p.lean = Math.sin(e.st * 9) * 4 - 6; p.legs = { ...STAND, legA: 8, legB: -6 }; }
   if (s === 'dead') {
     if (e.end === 'lit' && e.st > W.D.props.light * 0.4) p.salute = true;
-    else if (e.end !== 'leave') { p.kneel = true; p.crouch = W.D.props.kneelDrop; p.a = 1.3; p.spread = 0; }
+    else if (e.end !== 'leave') { p.kneel = true; p.crouch = W.D.props.kneelDrop; p.a = 0.12; p.hx = 14; p.hy = -14; p.wb = -3.75; p.wf = -3.95; p.len = 38; p.fold = 0.9; p.lean = 4; }
   }
   return p;
 }
 
-/** One wing from the shoulder: `side` 1 the near one; grey membrane over long bones, cold cyan veins while she is out. */
-function wing(P: Pal, side: number, q: Pose, lit: boolean): void {
-  const span = 22 + 40 * q.spread, rise = 14 + 20 * q.spread, sw = q.sweep * 0.9 + (side < 0 ? -0.25 : 0);
-  g.save(); g.rotate(-0.9 + sw + (1 - q.spread) * 0.6);
-  const c = side > 0 ? P.wing : P.wingD;
-  g.fillStyle = tintColor() ?? c; g.beginPath(); g.moveTo(0, 0); g.lineTo(-span * 0.3, -rise); g.lineTo(-span, -rise * 0.7);
-  g.lineTo(-span * 0.85, -rise * 0.2); g.lineTo(-span * 0.6, -rise * 0.05); g.lineTo(-span * 0.4, rise * 0.15); g.closePath(); g.fill();
-  px(-span * 0.3, -rise, 2, 2, P.plateD);
-  if (!lit) { px(-span * 0.5, -rise * 0.55, 6, 1, VEIN); px(-span * 0.7, -rise * 0.4, 1, 5, VEIN); }
+/** Where the eye sits along the lance from the hand, and the lance's length ahead of it. */
+const EYE = 30, REACH = 71;
+/** The spiral lance from the hand at (x, y), angle `a`: the shaft behind, the dragon's head for a guard, the drill of twisted scales out of its jaws. */
+function lance([lt, mid, dk]: Ramp, grip: Ramp, x: number, y: number, a: number): void {
+  g.save(); g.translate(Math.round(x), Math.round(y)); g.rotate(a);
+  px(-24, -1, 46, 3, grip[1]); px(-24, -1, 46, 1, grip[0]); px(-24, 1, 46, 1, grip[2]); for (const b of [-18, -4, 8]) px(b, -2, 3, 5, grip[2]); px(-28, -2, 4, 5, grip[1]);
+  // the drill, twisted: a cone with dark grooves running round it
+  for (let i = 36; i < REACH; i++) { const w = Math.max(1, Math.round(6 * (1 - (i - 36) / (REACH - 36)) + 0.6)), n = (i - 36) % 7; px(i, -w, 1, w * 2 + 1, mid); px(i, -w, 1, Math.max(1, w >> 1), lt); if (w > 1) { px(i, w - (w >> 1), 1, (w >> 1) + 1, dk); px(i, Math.round(-w + (n / 6) * w * 2), 1, 2, dk); } if (n === 0) px(i, -w - 1, 2, 1, mid); }
+  // the head: horns swept back, open jaws round the drill
+  poly([[18, -2], [22, -8], [33, -9], [42, -5], [40, -3], [36, -2], [36, 3], [41, 5], [33, 9], [22, 7]], mid); poly([[22, -8], [33, -9], [42, -5], [33, -6]], lt); poly([[24, 7], [33, 9], [41, 5], [32, 4]], dk);
+  limb(24, -7, 14, -12, 3, 1, [lt, mid, dk]); limb(24, 6, 15, 10, 3, 1, [mid, dk, dk]); px(39, -5, 1, 2, dk); px(26, -5, 9, 1, dk);
   g.restore();
 }
-
-/** The spiral lance from the hand at (x, y), angle `a`: shaft, a dragon-head socket with its eye at 30 along, the spiral blade to 70. */
-function lance(e: Mon, P: Pal, x: number, y: number, a: number, glow: number): void {
-  g.save(); g.translate(x, y); g.rotate(a);
-  px(-12, -1, 42, 3, P.lance); px(-12, -1, 42, 1, P.plateD);
-  // the dragon-head socket and its eye (the weak spot), 30 px along the lance: 44 ahead of her middle when level
-  px(26, -4, 8, 8, P.plateD); px(27, -3, 6, 6, P.lance);
-  // the spiral blade
-  for (let i = 0; i < 6; i++) { const t = 34 + i * 6; px(t, -3 + (i % 2), 6, 5 - (i % 2) * 2, P.lance); px(t + 2, i % 2 ? -2 : 1, 3, 1, P.plateD); }
-  g.fillStyle = tintColor() ?? P.lance; g.beginPath(); g.moveTo(70, -2); g.lineTo(76, 0.5); g.lineTo(70, 3); g.fill();
-  eye(e, 30, 0, glow);
-  g.restore();
-}
-
-/** The dragon's eye on the lance: cold cyan, brighter through a wind-up; starlight white flashing while breakable. */
+/** The dragon's eye (weak spot), its middle at (x, y): cold cyan with a slit, brighter through a wind-up; starlight white while breakable (never red: the scales round it turn red as she is hurt). */
 function eye(e: Mon, x: number, y: number, glow: number): void {
-  const a0 = g.globalAlpha; if (e.shade && !e.dead) g.globalAlpha = 1; // a star shade's weak spot shows as usual
-  if (e.dead) { px(x - 1, y - 1, 3, 2, '#55575f'); g.globalAlpha = a0; return; }
-  const brk = breakable(e), blink = brk && Math.floor(game.atime * 12) % 2 === 0;
-  if (glow > 0 && !tinted()) { g.globalAlpha *= 0.25 + 0.45 * glow; ell(x, y, 4 + 5 * glow, 3 + 4 * glow, CYAN); g.globalAlpha = a0; if (e.shade) g.globalAlpha = 1; }
-  if (blink) { g.globalAlpha *= 0.4; px(x - 6, y - 6, 13, 13, STAR); g.globalAlpha /= 0.4; }
-  px(x - 2, y - 1, 5, 3, blink ? STAR : glow > 0.5 ? CYAN_L : CYAN); px(x, y - 1, 1, 3, '#0b0d18');
-  g.globalAlpha = a0;
+  if (glow > 0 && !e.dead) lightOn(e, x, y, 5 + 7 * glow, 5 + 6 * glow, CYAN, 0.25 + 0.4 * glow);
+  overlaySpot(e, x - 5, y - 5, 11, 11, (c) => {
+    if (e.dead && !e.shade) { px(x - 3, y, 6, 1, STONE_D[2]); return; }
+    const on = flashing(e); px(x - 3, y - 2, 7, 5, INK_LINE); px(x - 2, y - 2, 5, 5, on ? c[0] : CYAN); px(x - 3, y - 1, 7, 3, on ? c[0] : glow > 0.5 ? CYAN_L : CYAN); if (!on) px(x, y - 2, 1, 5, INK_LINE);
+  });
 }
 
-/** Her body with the feet at (0, 0), facing right; `armed` false once the wings and the lance are a dragon again. */
-function body(e: Mon | null, P: Pal, q: Pose, armed: boolean, lit: boolean): void {
-  const c = q.crouch, bx = q.lean * 0.6, by = c;
-  if (armed) { g.save(); g.translate(bx - 2, by - 44); wing(P, -1, q, lit); g.restore(); }
-  // legs: greaves; one knee down when kneeling
-  if (q.kneel) { px(-8, -8, 12, 5, P.plateD); px(-10, -4, 5, 4, P.boot); px(3, -14, 5, 14, P.plate); px(0, -14, 9, 4, P.plate); px(3, -2, 8, 2, P.boot); }
-  else {
-    px(-5 + q.stride * 0.4, -22 + c * 0.5, 5, 22 - c * 0.5, P.plateD); px(-6 + q.stride * 0.4, -2, 7, 2, P.boot);
-    px(1 - q.stride * 0.4, -22 + c * 0.5, 5, 22 - c * 0.5, P.plate); px(1 - q.stride * 0.4, -2, 8, 2, P.boot);
+/** A knight's face under an open helm with a dragon's crest, the hair falling down her back. */
+const HEAD: readonly string[] = [
+  '.PP................', '..PPP..............', '...PQPPPPPP........', '....PPPPQQQQ.......', '...PPPQQQQQQR......', '..PPPQQQQQQQRR.....', '..PPQQQRRRRRRR.....', '..HPQQRSSSSSSR.....', '.HHPQQRskkSkkS.....', '.HIPQQRsveSveS.....', '.HIIPQRsSSSSSSs....', 'HHIIPQQsSSSSSS.....', 'HIIIPQQ.sSSccs.....', 'HIIIJPQ.ssSSS......', 'HIIIJ....sss.......', 'HIIIJ....css.......', '.HIIJ..............', '.HIIJJ.............', '.HHIIJ.............', '..HIIJ.............', '..HIJJ.............', '...HIJ.............', '...HJ..............', '....J..............',
+];
+/** Cyan veins over a part while it is grey: thin branching cracks. */
+function veins(on: boolean, pts: readonly (readonly [number, number, number, number])[], x: number, y: number): void { if (on) for (const [u, v, w, h] of pts) px(x + u, y + v, w, h, VEIN); }
+function arm(x0: number, y0: number, ex: number, ey: number, hx: number, hy: number, c: Ramp): void { limb(x0, y0, ex, ey, 6, 6, c); limb(ex, ey, hx, hy, 6, 5, c); px(ex - 2, ey - 2, 5, 3, c[0]); px(hx - 3, hy - 3, 6, 6, c[1]); px(hx - 3, hy - 3, 5, 1, c[0]); px(hx - 3, hy + 2, 6, 1, c[2]); }
+
+/** Her figure painted with the feet at (0, 0), facing right; `armed` false once the wings and the lance are a dragon again. */
+function knight(cloth: (on: boolean) => void, P: Pal, q: Pose, armed: boolean, out: (k: keyof Pal) => boolean, sway: number): void {
+  const c = Math.round(q.crouch), bx = Math.round(q.lean * 0.6), by = c - q.up, hip = Math.min(-10, -24 + by), wing: Ramp = STONE, bone: Ramp = STONE_D;
+  if (armed) batWing(bx - 3, by - 45, q.wb, q.len, [wing[1], wing[2], bone[2]], bone, q.fold);
+  // the tabard's tail behind the legs
+  const tail = q.kneel ? -18 : Math.min(-9, -6 - by);
+  hull([[-30, -8, 4], [tail, -11 - sway, 1]], [P.tabard[1], P.tabard[2], P.tabard[2]], bx, by, 1, 0.5); if (!q.kneel) tatters(bx - 11 - sway, bx + 1, by + tail, [3, 5, 3, 4], sway * 0.4, [P.tabard[1], P.tabard[2], P.tabard[2]]);
+  if (q.kneel) kneeling(bx - 2, hip, 7, false, P.plateD, P.plateD);
+  else for (const [far, x, f, l] of [[true, bx - 3, -5 + q.legs.legB, q.legs.liftB], [false, bx + 3, 4 + q.legs.legA, q.legs.liftA]] as const) {
+    bossLeg(x, hip, f, l, 7, far ? P.plateD : P.plate, far ? P.plateD : P.plate); const [kx, ky] = kneeAt(x, hip, f, l); poly([[kx - 2, ky - 3], [kx + 3, ky - 5], [kx + 3, ky + 1], [kx - 2, ky + 2]], far ? P.plateD[0] : P.plate[0]);
   }
-  // breastplate and the tabard down the front; pauldrons shaped like scales
-  px(bx - 7, by - 48, 14, 28, P.plate); px(bx + 4, by - 48, 3, 28, P.plateD);
-  px(bx - 3, by - 40, 6, 26, P.tabard); px(bx - 7, by - 24, 14, 2, P.plateD);
-  px(bx - 9, by - 49, 6, 5, P.plateD); px(bx + 4, by - 49, 6, 5, P.plateD); px(bx - 8, by - 47, 2, 1, P.plate); px(bx + 6, by - 47, 2, 1, P.plate);
-  if (!lit && !e?.shade) { px(bx - 5, by - 44, 1, 6, VEIN); px(bx + 2, by - 34, 3, 1, VEIN); } // cold cyan veins while she is out
-  // head: an open helm with a crest, hair falling out behind
-  const hx = bx + 1, hy = by - 54;
-  px(hx - 2, hy + 3, 4, 3, P.skin); ell(hx, hy, 5, 5, P.skin);
-  px(hx - 7, hy - 2, 4, 12, P.hair); px(hx - 5, hy - 6, 10, 4, P.plateD); px(hx - 6, hy - 9, 3, 4, P.plateD); px(hx + 2, hy - 1, 1, 1, '#2a1a14');
-  if (armed) { g.save(); g.translate(bx - 2, by - 44); wing(P, 1, q, lit); g.restore(); }
-  // arms: both on the lance (the back one behind), or the right fist on the chest for the salute
-  if (q.salute) { px(bx + 2, by - 44, 4, 10, P.plateD); px(bx - 1, by - 40, 6, 3, P.plate); px(bx - 2, by - 41, 3, 3, P.skin); return; }
-  if (!armed) { px(bx + 3, by - 44, 3, 16, P.plateD); return; }
-  const ly = by - 34;
-  px(bx + 2, by - 44, 4, 8, P.plateD); px(bx + 4, ly - 2, Math.max(2, q.hx - bx - 2), 4, P.plateD);
-  if (e) lance(e, P, bx + q.hx - 14, ly, q.a, q.glow);
+  // near wing behind her arm and body: it springs from the shoulder blade
+  if (armed) { batWing(bx - 5, by - 44, q.wf, q.len, wing, bone, q.fold); if (out('lance') || out('plate')) { const x = bx - 5 + Math.cos(q.wf) * q.len * 0.45, y = by - 44 + Math.sin(q.wf) * q.len * 0.45; limb(x, y + 4, x - 3, y + 10, 1, 1, [VEIN, VEIN, VEIN]); limb(x - 3, y + 10, x + 1, y + 13, 1, 1, [VEIN, VEIN, VEIN]); } }
+  const ax = armed ? q.hx + Math.cos(q.a) * 12 : 0, ay = armed ? q.hy + c * 0.5 + Math.sin(q.a) * 12 : 0, hx = bx + q.hx, hy = q.kneel ? q.hy : q.hy + c * 0.5;
+  if (armed) arm(bx + 6, by - 44, (bx + 6 + bx + ax) / 2 + 1, (by - 44 + ay) / 2 + 5, bx + ax, q.kneel ? q.hy + 1 : ay, P.plateD); else arm(bx + 7, by - 44, bx + 10, by - 35, bx + 10, by - 27, P.plateD);
+  // a fitted breastplate over scale faulds, the tabard down the front
+  hull([[-49, -5, 5], [-46, -8, 8], [-40, -9, 9], [-34, -7, 7], [-29, -7, 7]], P.plate, bx, by, 2, 0.32);
+  hull([[-29, -8, 8], [-24, -10, 10], [q.kneel ? -18 : -19, -11, 11]], P.plate, bx, by, 2, 0.4); for (let j = 0; j < 3; j++) for (let i = 0; i < 5; i++) px(bx - 9 + i * 4 + (j % 2) * 2, by - 27 + j * 3, 2, 1, P.plate[2]);
+  const hem = q.kneel ? -15 : Math.min(-10, -7 - by); hull([[-43, -2, 4], [-30, -2, 4], [hem, -3 - sway * 0.4, 6 - sway * 0.4]], P.tabard, bx, by, 1, 0.3); if (!q.kneel) tatters(bx - 3 - sway * 0.4, bx + 6 - sway * 0.4, by + hem, [2, 4, 2], sway * 0.3, P.tabard);
+  px(bx - 8, by - 31, 16, 2, P.plateD[1]); px(bx - 8, by - 31, 11, 1, P.plateD[0]); px(bx, by - 32, 4, 4, P.plate[0]);
+  veins(out('plate'), [[-7, -43, 1, 5], [-6, -39, 2, 1], [-5, -38, 1, 4], [6, -42, 1, 6], [-8, -26, 1, 5]], bx, by); veins(out('tabard'), [[2, -28, 1, 6], [3, -23, 1, 5]], bx, by);
+  if (q.kneel) kneeling(bx + 3, hip, 8, true, P.plate, P.plate);
+  dome(bx + 8, by - 46, 4, 4, P.plateD);
+  cloth(false); const HX = bx - 9 + Math.round(q.lean * 0.2), HY = by - 65;
+  bitmap(HX, HY, HEAD, { P: P.plate[0], Q: P.plate[1], R: P.plate[2], H: P.hair[0], I: P.hair[1], J: P.hair[2], S: P.skin[0], s: P.skin[1], c: P.skin[2], k: P.skin[2], e: out('skin') ? VEIN : INK_LINE, v: P.skin[0] }); veins(out('skin'), [[9, 10, 1, 2], [10, 12, 1, 2]], HX, HY); cloth(true);
+  const pauldron = (): void => { dome(bx - 7, by - 45, 6, 5, P.plate); for (const [x, y] of [[-11, -46], [-7, -44], [-4, -46], [-9, -42], [-5, -42]]) px(bx + x, by + y, 2, 1, P.plate[2]); };
+  if (q.salute) { arm(bx - 7, by - 44, bx - 8, by - 34, bx + 3, by - 41, P.plate); pauldron(); return; } // the right fist on her heart
+  if (!armed) { arm(bx - 7, by - 44, bx - 10, by - 35, bx - 8, by - 27, P.plate); pauldron(); return; }
+  cloth(false); lance(P.lance, P.plateD, hx, hy, q.a); cloth(true);
+  arm(bx - 7, by - 44, (bx - 7 + hx) / 2 - 3, (by - 44 + hy) / 2 + 5, hx, hy, P.plate); pauldron();
 }
 
 /** 赛琳娜 with her feet at (0, 0), facing right (the caller has translated and mirrored); her dragon by her once lit. */
 export function drawSelene(e: Mon): void {
-  const lit = e.end === 'lit' || e.end === 'leave', P = palette(e), q = pose(e);
-  if (lit) drawDragon(-34, 0, e.end === 'leave' ? Math.sin(e.anim * 5) : 0, clamp(e.st / 0.4, 0, 1), e.end !== 'leave' && e.st < 0.4);
-  body(e, P, q, !lit, lit);
-}
-
-/**
- * Her red dragon standing by her, feet at (x, y), facing right: `step` the walk cycle, `land` 0→1 as it comes down
- * (it rises out of the lance and wings, so it starts a little up), `fresh` the light still on it.
- */
-export function drawDragon(x: number, y: number, step: number, land = 1, fresh = false): void {
-  const up = (1 - land) * 18;
-  g.save(); g.translate(x, y - up);
-  // tail behind, legs, body, neck and head (the scar over the eye), folded wings
-  g.fillStyle = tintColor() ?? RED_D; g.beginPath(); g.moveTo(-12, -10); g.lineTo(-30, -4); g.lineTo(-28, -2); g.lineTo(-10, -6); g.fill();
-  px(-8 + step, -8, 4, 8, RED_D); px(6 - step, -8, 4, 8, RED_D); px(-9 + step, -1, 6, 1, RED_D); px(5 - step, -1, 6, 1, RED_D);
-  ell(0, -12, 13, 7, RED); ell(0, -9, 10, 3, BELLY);
-  px(9, -24, 5, 12, RED); ell(16, -25, 6, 4, RED); px(20, -25, 6, 3, RED_L); px(15, -27, 2, 1, '#1a0a0a'); px(15, -31, 2, 6, SCAR);
-  px(12, -30, 2, 3, RED_D); px(9, -29, 2, 3, RED_D);
-  g.fillStyle = tintColor() ?? RED_L; g.beginPath(); g.moveTo(-4, -18); g.lineTo(-14, -30); g.lineTo(-10, -20); g.lineTo(4, -17); g.fill();
-  if (fresh && !tinted()) { const a = g.globalAlpha; g.globalAlpha = a * 0.5; ell(0, -14, 18, 12, STAR); g.globalAlpha = a; }
-  g.restore();
+  const lit = e.end === 'lit' || e.end === 'leave', P = palette(e), q = pose(e), sway = clamp(follow(e, e.vx * e.face, 0).x / 14, -3, 6) + Math.sin(e.anim * 1.8);
+  if (lit) drawDragon(e, -40, 0, e.end === 'leave' ? e.anim * 5 : null, clamp(e.st / 0.4, 0, 1), e.end !== 'leave' && e.st < 0.4);
+  bossFigure(e, (pix) => knight((on) => { pix.cloth = on; }, P, q, !lit, (k) => !e.shade && P[k] === GREY[k], sway));
+  if (!lit) { const bx = Math.round(q.lean * 0.6), hy = q.kneel ? q.hy : q.hy + Math.round(q.crouch) * 0.5; eye(e, Math.round(bx + q.hx) + Math.round(Math.cos(q.a) * EYE + Math.sin(q.a) * 2), Math.round(hy) + Math.round(Math.sin(q.a) * EYE - Math.cos(q.a) * 2), q.glow); }
 }
 
 /** 赛琳娜 at the town gate, lit (落星镇, docs/ART.md): her plate and tabard, no wings, no lance. Feet at (x, y). */
+const townOf = {};
 export function drawTownSelene(x: number, y: number): void {
-  g.save(); g.translate(x, y); body(null, LIT, { a: 0, hx: 10, spread: 0, sweep: 0, lean: 0, crouch: 0, stride: 0, kneel: false, salute: false, glow: 0 }, false, true); g.restore();
-}
-
-/**
- * Her dragon asleep on the street at her feet (docs/ART.md 赛琳娜的龙): curled, its middle at x, the head at the left end
- * facing into town (the scar over its eye), the tail over the threshold on the right; the throat glows lamp orange with
- * each snore (town.json sound 12's cycle).
- */
-export function drawStreetDragon(x: number, y: number): void {
-  const t = game.frozen ? 0 : game.atime, breath = (Math.sin(t * Math.PI * 2 / W.D.town.sounds['12'].every) + 1) / 2;
-  g.globalAlpha = 0.32; ell(x, y, 22, 3, '#000'); g.globalAlpha = 1;
-  // the tail over the threshold (right), the curled body, a folded wing on top
-  g.fillStyle = tintColor() ?? RED_D; g.beginPath(); g.moveTo(x + 10, y - 4); g.lineTo(x + 22, y - 2); g.lineTo(x + 22, y); g.lineTo(x + 8, y); g.fill();
-  ell(x + 2, y - 6, 14, 6 + breath, RED); ell(x + 2, y - 3, 11, 2, BELLY);
-  g.fillStyle = tintColor() ?? RED_L; g.beginPath(); g.moveTo(x - 2, y - 10 - breath); g.lineTo(x + 10, y - 16 - breath); g.lineTo(x + 8, y - 8); g.fill();
-  // the head resting on the street at the left end: scar over the eye (closed), nostrils, the throat's ember glow
-  ell(x - 15, y - 4, 7, 4, RED); px(x - 22, y - 5, 4, 3, RED_L); px(x - 16, y - 7, 3, 1, '#1a0a0a'); px(x - 17, y - 10, 2, 5, SCAR); px(x - 23, y - 4, 1, 1, '#1a0a0a');
-  px(x - 12, y - 10, 2, 3, RED_D);
-  const a = g.globalAlpha; g.globalAlpha = a * (0.3 + 0.6 * breath); ell(x - 9, y - 2, 4, 2, EMBER); g.globalAlpha = a;
+  const t = game.frozen ? 0 : game.atime, up = RISE[Math.floor(t * 2) % 4];
+  const q: Pose = { a: 0, hx: 10, hy: -32, wb: 0, wf: 0, len: 0, fold: 0, lean: 0, crouch: 0, up, legs: STAND, kneel: false, salute: false, glow: 0 };
+  g.save(); g.translate(x, y); figure(townOf, (pix) => knight((on) => { pix.cloth = on; }, LIT, q, false, () => false, Math.sin(t * 1.8))); g.restore();
 }
 
 /** 星阶's floor of crystal and the land far below (docs/ART.md 第二章的房间): a sky hole bigger the further up. */

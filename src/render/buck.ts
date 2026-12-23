@@ -120,7 +120,7 @@ export function drawBuck(e: Mon): void {
     pix.cloth = false; bitmap(hx - 11, hy, BUCKET, { a: IRON[0], b: IRON[1], c: IRON[2], k: SLIT, e: STITCH }); pix.cloth = true;
     // a studded iron plate on the near shoulder
     const plate = (): void => { dome(bx - 9, by - 49, 8, 6, IRON); px(bx - 17, by - 45, 17, 2, IRON[2]); for (const s of [-13, -8, -3]) px(bx + s, by - 45, 1, 1, IRON[0]); };
-    if (q.kneel) { limb(bx - 11, by - 47, bx - 20, by - 59, 10, 9, HIDE); limb(bx - 20, by - 59, bx - 18, by - 72, 9, 8, HIDE); plate(); pix.cloth = false; fist(bx - 18, by - 76); return; }
+    if (q.kneel) { limb(bx - 9, by - 48, bx - 14, by - 60, 10, 8, HIDE); limb(bx - 14, by - 60, bx - 12, by - 72, 8, 7, HIDE); plate(); pix.cloth = false; fist(bx - 12, by - 76); return; }
     if (q.flee) { backKeg(kx, ky); limb(bx - 9, by - 45, bx + 2, by - 32, 10, 9, HIDE); limb(bx + 2, by - 32, bx + 23, by - 31, 8, 7, HIDE); plate(); pix.cloth = false; fist(bx + 25, by - 31); return; } // running off hugging the keg to his chest
     // the throwing arm: back and up with the kegs in hand
     if (q.kegs > 0) {

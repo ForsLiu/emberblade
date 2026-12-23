@@ -1,7 +1,7 @@
 // Monster sprites (slime, skeleton, imp, boss; bandits and wolves in ./bandits, 失控发条兵 and 星骸魔像 in ./clockGolem, 夜蝠, 石像鬼 and 晨曦卫兵 in ./mobs4, 星塔傀儡 and 时之残影 in ./mobs5, 审判官 and 夜魇 in ./mobs6), all drawn in code.
 import { drawShard } from './boons';
 import { drawChest } from './chest';
-import { drawOna } from './lake';
+import { drawOna } from './ona';
 import { LAMP_ORANGE, type MonKind } from '../logic/consts';
 import { game, W, dbg } from '../logic/state';
 import { clamp } from '../logic/util';

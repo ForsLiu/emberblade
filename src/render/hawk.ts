@@ -110,8 +110,8 @@ function head(x: number, y: number, P: Pal, grey: boolean): void {
   bitmap(x - 9, y - 12, HEAD, { h: P.hat[0], i: P.hat[1], j: P.hat[2], k: P.scarf[1], S: P.skin[0], s: P.skin[1], c: P.skin[2], e: grey ? VEIN : INK_LINE, B: P.beard[0], b: P.beard[1] });
 }
 /** The scarf's two tails down the back, stirring; they stream when he moves. */
-function scarfTails(x: number, y: number, vx: number, t: number, c: Ramp): void {
-  const pull = clamp(vx / 60, -0.5, 1);
+function scarfTails(x: number, y: number, vx: number, t: number, c: Ramp, still: boolean): void {
+  const pull = clamp(vx / 60, -0.5, still ? 0.1 : 1); // while it is stone grey it hangs down the grey back (flying, it looked like a small hand)
   for (const [n, len] of [[1, 9], [0, 14]] as const) { let sx = x, sy = y + n * 2; for (let i = 0; i < len; i++) { const a = 1.25 - pull * 0.6 + Math.sin(t * 2.2 - i * 0.55 + n * 1.4) * 0.28, nx = sx - Math.cos(a) * 1.8, ny = sy + Math.sin(a) * 1.8; px(nx - 2, ny, 5, 2, n ? c[2] : c[1]); px(nx - 2, ny, n ? 1 : 2, 2, n ? c[1] : c[0]); if (i % 4 === 2) px(nx, ny + 1, 3, 1, c[2]); sx = nx; sy = ny; } }
 }
 /** Cyan veins over a part while it is grey: thin branching cracks. */
@@ -148,7 +148,7 @@ export function drawHawk(e: Mon): void {
     hull([[-62, -8, 4], [-58, -15, 9], [-52, -20, 12], [-46, -20, 13]], P.cape, bx, by, 3, 0.25); for (let i = 0; i < 6; i++) { px(bx - 20 + i * 5.5, by - 46, 5, 2, i > 3 ? P.cape[2] : P.cape[1]); px(bx - 19 + i * 5.5, by - 44, 3, 1, P.cape[2]); }
     veins(out('cape'), [[-14, -56, 3, 1], [-12, -55, 1, 3], [-11, -53, 3, 1], [-9, -52, 1, 4], [-3, -58, 1, 3], [-2, -56, 2, 1]], bx, by);
     // the scarf round the neck under the beard, its tails down the back
-    scarfTails(bx - 7, by - 56, lag.x, e.anim, P.scarf);
+    scarfTails(bx - 7, by - 56, lag.x, e.anim, P.scarf, out('scarf'));
     bitmap(bx - 9, by - 60, ['....aaaaa............', '..aabbbbbbb..........', '.aabbbbbbbbbbb.......', 'aabbcbbbbbbbbbbbb....', 'abbbbccbbbbbbbbbbbb..', '.cbbbbbccbbbbbbbbbbb.', '..ccbbbbbccbbbbbbbcc.', '....cccbbbbbbbbccc...', '.......ccccccc.......'], { a: P.scarf[0], b: P.scarf[1], c: P.scarf[2] });
     pix.cloth = false;
     head(hx, hy, P, out('skin')); veins(out('skin'), [[-1, 0, 1, 3], [0, 2, 1, 2], [-4, -1, 1, 2]], hx, hy);

@@ -1,101 +1,113 @@
-// 大主教奥古斯丁, boss form (docs/ART.md 首领·奥古斯丁 M4, BACKLOG 119): an upright old man, about 60 tall, white hair and
-// beard, a plain white robe with nothing on it; the 摘星杖 in his hand (about 72 px with the arm), topped with an empty
-// cage-shaped orb (the weak spot, about 10 px): dark gold, flashing starlight white while a wind-up can be interrupted.
-// His light is ivory edged in dark gold (晨曦教会), never starlight white. His questions: the staff upright at his side,
-// the other hand down, looking at the hero, no stance. Beaten: he does not kneel; he holds the staff out level in both
-// hands, then it lies at his feet (the prop, drawn here too) and he stands with his hands empty. Also 观星台's rooms
-// (docs/ART.md 第二章的房间). Faces right; mirrored by the caller.
+// 大主教奥古斯丁, boss form (docs/ART.md 首领·奥古斯丁 M4, BACKLOG 119; redrawn for M6, BACKLOG 178): an upright old man,
+// about 60 tall, white hair and beard, a plain undyed robe with nothing on it (a step darker than 剑圣's coat); the 摘星杖 in
+// his hand (about 72 px with the arm), topped with an empty cage-shaped orb (the weak spot, about 10 px): dark gold, red in
+// rage, flashing starlight white while a wind-up can be interrupted. His light is ivory edged in dark gold (晨曦教会), never
+// starlight white. His questions: the staff upright at his side, the other hand down, looking at the hero, no stance.
+// Beaten: he does not kneel; he holds the staff out level in both hands, then it lies at his feet (the prop, drawn here too)
+// and he stands with his hands empty. Also 观星台's rooms (docs/ART.md 第二章的房间). Faces right; mirrored by the caller.
 import { bossRoom, propRoom } from '../logic/rooms';
 import { ROOM, VH, VW } from '../logic/consts';
 import { game, W } from '../logic/state';
 import { clamp } from '../logic/util';
-import { breakable } from '../logic/combat';
 import { bossMove } from '../logic/boss';
 import { pausePose } from '../logic/bossPause';
 import type { Mon } from '../logic/types';
-import { g, px, ell, tinted } from './gfx';
+import { g, px, ell } from './gfx';
+import { bitmap, figure, follow, INK_LINE, limb, type Ramp } from './figure';
+import { bootAt, bossFigure, breath, hull, LATE, lightOn, overlaySpot, poly, RISE, STAND, steps, tatters, type Steps } from './bossFigure';
 
-/** His colours: white robe with ivory shade, pale skin, white hair, the pale wood staff, the dark gold cage. */
-const OWN = { robe: '#e8e2d4', robeD: '#bdb6a6', skin: '#d8b49a', hair: '#f2efe8', wood: '#d8ccb0', woodD: '#a8987a', gold: '#8a6a2a', goldL: '#c9a24a' };
-/** A star shade (docs/ART.md 星影): one translucent deep indigo; the cyan rim is drawn by the caller. */
-const SHADE: typeof OWN = { robe: '#1c2148', robeD: '#151938', skin: '#232a58', hair: '#232a58', wood: '#2a3266', woodD: '#151938', gold: '#2a3266', goldL: '#3a4280' };
-type Pal = typeof OWN;
-const IVORY = '#f2ead0', STAR = '#fff6d8';
+/** Undyed linen, a bare face, white hair and beard, the pale wood of the staff, the cage's old gold. */
+const ROBE: Ramp = ['#dcd5c7', '#b7afa0', '#7b736a'], ROBE_D: Ramp = ['#b7afa0', '#7b736a', '#524c48'], SKIN: Ramp = ['#e0b898', '#b48a70', '#7a5848'], HAIR: Ramp = ['#ece8de', '#c0bab2', '#87828a'], WOOD: Ramp = ['#b89c70', '#86704c', '#54442e'], GOLD: Ramp = ['#c9a24a', '#8a6a2a', '#57421f'];
+const IVORY = '#f2ead0';
 
-/** Staff angle (0 upright, positive leaning forward, π/2 level ahead), its hand x and height, the cage open (0–1), its glow, arms out level (beaten). */
-interface Pose { a: number; hx: number; hy: number; open: number; glow: number; level: boolean; empty: boolean; lean: number }
+/** The staff's angle (0 upright, positive leaning ahead, π/2 level) and its hand (x, height); the cage open (0–1) and its glow; the free hand raised (0–1); the staff held out level, or gone; lean, a breath's rise, legs. */
+interface Pose { a: number; hx: number; hy: number; open: number; glow: number; free: number; level: boolean; empty: boolean; lean: number; crouch: number; up: number; legs: Steps }
 
 function pose(e: Mon): Pose {
-  const p: Pose = { a: 0.08, hx: 10, hy: 34, open: 0, glow: 0, level: false, empty: false, lean: 0 };
-  const A = bossMove(e), mv = e.mv, s = e.state, w = A ? (e.phase === 2 ? A.rageWind ?? A.wind : A.wind) : 1, k = clamp(e.st / (w || 1), 0, 1);
-  if (pausePose(e) === 'ask') { p.a = 0; p.hx = 12; return p; } // the staff upright at his side, the other hand down
-  if (s === 'wind' && mv === 'strike') { p.a = -0.3 * k; p.hx = 8; }
-  if (s === 'act' && mv === 'strike') { p.a = 1.0; p.hx = 14; p.hy = 32; p.lean = 2; }
-  if ((s === 'wind' || s === 'act') && mv === 'rays') { p.a = 0.15; p.hx = 14; p.hy = 40; p.glow = s === 'act' ? 1 : k; }
-  if (s === 'wind' && mv === 'pluck') { p.a = 0.35; p.hx = 14; p.hy = 38; p.open = k; p.glow = k; }
-  if (s === 'act' && mv === 'pluck') { const drag = A?.drag?.time ?? 0.6; p.a = 0.35; p.hx = 14; p.hy = 38; p.open = e.st < drag ? 1 : 0; p.glow = 1; p.lean = -2; }
-  if ((s === 'wind' || s === 'act') && mv === 'dawn') { p.a = 0; p.hx = 8; p.hy = 48; p.glow = s === 'act' ? 1 : k; }
-  if (s === 'recover') { p.a = 0.2; p.hx = 10; }
-  if (s === 'flinch') p.lean = -2;
-  if (s === 'interrupted') { p.a = 0.5; p.hx = 8; p.hy = 30; p.lean = -2 + Math.sin(e.st * 9); }
-  if (s === 'dead') { if (e.end === 'give') { p.level = true; } else if (e.end === 'gave') p.empty = true; else { p.a = 0.6; p.lean = -2; } }
+  const f = breath(e), p: Pose = { a: 0, hx: 15, hy: 34 + LATE[f], open: 0, glow: 0, free: 0, level: false, empty: false, lean: 0, crouch: 0, up: RISE[f], legs: STAND };
+  const A = bossMove(e), mv = e.mv, s = e.state, w = A ? (e.phase === 2 ? A.rageWind ?? A.wind : A.wind) : 1, k = clamp(e.st / (w || 1), 0, 1), u = Math.min(1, k * 1.6);
+  if (pausePose(e) === 'ask') { p.hx = 16; return p; } // the staff upright at his side, the other hand down
+  if (s !== 'idle') { p.up = 0; p.hy = 34; }
+  if (s === 'walk') { p.legs = steps(e.anim * 5, 6, 2); p.crouch = p.legs.dip; p.a = 0.06; p.hy = 34 + p.legs.liftA; }
+  // 杖击: the staff drawn back over the shoulder, then the orb driven down ahead (72 out)
+  if (s === 'wind' && mv === 'strike') { p.a = -0.75 * u; p.hx = 15 - 9 * u; p.hy = 34 + 6 * u; p.lean = -5 * u; }
+  if (s === 'act' && mv === 'strike') { p.a = -0.75 + 2.13 * clamp(e.st / 0.04, 0, 1); p.hx = 30; p.hy = 34; p.lean = 9; p.crouch = 2; p.legs = { ...STAND, legA: 7, legB: -4 }; }
+  // 晨光: the staff lifted off the floor, the orb filling with light
+  if ((s === 'wind' || s === 'act') && mv === 'rays') { const v = s === 'act' ? 1 : u; p.a = 0.12 * v; p.hx = 17; p.hy = 34 + 9 * v; p.glow = s === 'act' ? 1 : k; p.free = 0.5 * v; }
+  // 摘星: the staff tipped at the hero, the cage swinging open, the free hand drawing them in; then it snaps shut
+  if (s === 'wind' && mv === 'pluck') { p.a = 0.5 * u; p.hx = 16; p.hy = 36; p.open = k; p.glow = k; p.free = u; p.lean = 3 * u; }
+  if (s === 'act' && mv === 'pluck') { const drag = A?.drag?.time ?? 0.6, pull = e.st < drag; p.a = pull ? 0.4 : 0.6; p.hx = pull ? 13 : 18; p.hy = 36; p.open = pull ? 1 : 0; p.glow = 1; p.free = pull ? 1 : 0; p.lean = pull ? -5 : 5; }
+  // 晨曦: the staff held up high in one hand, the other open to the sky
+  if ((s === 'wind' || s === 'act') && mv === 'dawn') { const v = s === 'act' ? 1 : u; p.hx = 12; p.hy = 34 + 18 * v; p.glow = s === 'act' ? 1 : k; p.free = v; }
+  if (s === 'recover') { p.a = 0.14; p.hx = 17; p.lean = 2; }
+  if (s === 'flinch') { p.lean = -5; p.legs = { ...STAND, legA: 3, legB: -4 }; }
+  if (s === 'interrupted') { p.a = 0.42; p.hx = 16; p.hy = 36; p.lean = -7 + Math.sin(e.st * 9) * 1.5; p.crouch = 4; p.legs = { ...STAND, legA: 5, legB: -5 }; }
+  if (s === 'dead') { if (e.end === 'give') p.level = true; else if (e.end === 'gave') p.empty = true; else { p.a = 0.42; p.hx = 16; p.hy = 38; p.lean = -5; p.crouch = 6; } }
   return p;
 }
 
-/** The cage orb at (x, y): dark gold bars round an empty middle; its door opens; a glow (ivory) as it gathers light; starlight white flashing while breakable. */
-function cage(e: Mon | null, P: Pal, x: number, y: number, open: number, glow: number): void {
-  const a0 = g.globalAlpha; if (e?.shade && !e.dead) g.globalAlpha = 1; // a star shade's weak spot shows as usual
-  const brk = !!e && !e.dead && breakable(e), blink = brk && Math.floor(game.atime * 12) % 2 === 0;
-  if (glow > 0 && !tinted()) { g.globalAlpha = a0 * (0.25 + 0.45 * glow); ell(x, y, 5 + 6 * glow, 5 + 6 * glow, IVORY); g.globalAlpha = e?.shade && !e.dead ? 1 : a0; }
-  if (blink) { g.globalAlpha *= 0.4; px(x - 7, y - 7, 15, 15, STAR); g.globalAlpha /= 0.4; }
-  const c = blink ? STAR : P.gold, cl = blink ? STAR : P.goldL;
-  px(x - 5, y - 5, 10, 1, c); px(x - 5, y + 4, 10, 1, c); px(x - 5, y - 5, 1, 10, c); px(x - 1, y - 6, 2, 12, cl);
-  // the door on the front: shut it is a bar, open it swings out
-  if (open < 0.5) px(x + 4, y - 5, 1, 10, c); else { px(x + 4, y - 5, 4, 1, c); px(x + 4, y + 4, 4, 1, c); px(x + 7, y - 5, 1, 10, c); }
-  px(x - 1, y - 9, 2, 3, c); // the finial
-  g.globalAlpha = a0;
-}
-
-/** The staff from its foot (x, y) at angle a (0 upright): pale wood, 62 long, the cage at its top. */
-function staff(e: Mon | null, P: Pal, x: number, y: number, a: number, open: number, glow: number): void {
+/** How far the orb's middle is up the staff from its foot; the staff's length. */
+const ORB = 67, LONG = 60;
+/** The staff from its foot (x, y) at angle `a` (0 upright): pale wood with a twist of dark cord at the grip, the collar the cage sits in. */
+function staff(x: number, y: number, a: number): void {
   g.save(); g.translate(x, y); g.rotate(a);
-  px(-1, -62, 3, 62, P.wood); px(1, -62, 1, 62, P.woodD);
-  cage(e, P, 0, -68, open, glow);
+  px(-1, -LONG, 3, LONG, WOOD[1]); px(-1, -LONG, 1, LONG, WOOD[0]); px(1, -LONG, 1, LONG, WOOD[2]); px(-2, -2, 5, 2, GOLD[2]); for (const j of [30, 34, 38]) px(-1, -j, 3, 1, WOOD[2]); for (const j of [15, 48]) px(-2, -j, 5, 2, GOLD[1]);
+  px(-3, -LONG - 1, 7, 2, GOLD[1]); px(-2, -LONG - 1, 3, 1, GOLD[0]);
   g.restore();
 }
-
-/** Him with the feet at (0, 0), facing right. */
-function body(e: Mon, P: Pal, q: Pose): void {
-  const bx = q.lean * 0.5;
-  // the robe to the floor, straight-backed
-  px(bx - 8, -42, 16, 42, P.robe); px(bx + 4, -42, 4, 42, P.robeD); px(bx - 9, -4, 18, 4, P.robeD);
-  px(bx - 5, -44, 10, 3, P.robeD); // the collar
-  // head: white hair, a long white beard
-  const hx = bx + 1, hy = -50;
-  ell(hx, hy, 5, 5, P.skin); px(hx - 5, hy - 6, 10, 3, P.hair); px(hx - 6, hy - 4, 3, 7, P.hair);
-  px(hx - 2, hy + 2, 7, 4, P.hair); px(hx, hy + 6, 4, 6, P.hair); px(hx + 3, hy - 1, 1, 1, '#2a1a14');
-  if (q.level) {
-    // both arms out, the staff level across his hands, cage toward the hero
-    px(bx - 2, -38, 14, 3, P.robeD); px(bx + 12, -38, 3, 3, P.skin);
-    g.save(); g.translate(bx - 18, -36); g.rotate(Math.PI / 2); staff(null, P, 0, 0, 0, 1, 0); g.restore();
-    return;
-  }
-  if (q.empty) { px(bx + 4, -40, 3, 16, P.robeD); px(bx + 4, -25, 3, 3, P.skin); return; }
-  // the free arm down at his side; the staff hand
-  px(bx - 7, -40, 3, 16, P.robeD); px(bx - 7, -25, 3, 3, P.skin);
-  px(bx + 3, -40, Math.max(3, q.hx - 2), 3, P.robeD); px(bx + q.hx, -q.hy - 1, 3, 3, P.skin);
-  staff(e, P, bx + q.hx + 1, -q.hy + 34, q.a, q.open, q.glow);
+/** The cage orb, its middle at (x, y), always upright: bars round an empty middle, a finial; its door shut, or swung out ahead. */
+function cage(c: Ramp, x: number, y: number, open: number): void {
+  bitmap(x - 6, y - 10, ['.....ab......', '.....ab......', '....abbc.....', '..aabbbbcc...', '.ab..b..bc...', 'ab...b...bc..', 'a....b....c..', 'a....b....c..', 'aabbbbbbbcc..', 'a....b....c..', 'a....b....c..', 'ab...b...bc..', '.ab..b..bc...', '..abbbbcc....', '....bbc......'], { a: c[0], b: c[1], c: c[2] });
+  if (open > 0.3) { const o = Math.round(5 * open); px(x + 4, y - 5, 1 + o, 1, c[1]); px(x + 4, y + 4, 1 + o, 1, c[1]); px(x + 4 + o, y - 5, 1, 10, c[0]); px(x + 4 + (o >> 1), y - 4, 1, 8, c[2]); }
 }
+const orbAt = (x: number, y: number, a: number): [number, number] => [Math.round(x + Math.sin(a) * ORB), Math.round(y - Math.cos(a) * ORB)];
+
+/** A long grave face, the brow bare, white hair to the collar, the beard down on his chest. */
+const HEAD: readonly string[] = [
+  '....hhhhhh.....', '...hhhhhhhh....', '..hhiihSSSSS...', '..hiihSSSSSSS..', '.hhihSSSSSSSS..', '.hiihshhhShhh..', '.hiijsskkSkkS..', '.hiijssSSSSSSs.', '.hhijssSSSSSsS.', '.hiijhsSShhhh..', '.hiijhhhhhhhhh.', '.hiijhhhcccchh.', '..hijhihhihhhh.', '..hij.hihhihhi.', '..hhj.hihhihh..', '...h..hhihhih..', '.......hihhi...', '.......hhihh...', '........hihh...', '........hhi....', '.........hh....', '.........h.....',
+];
+const hand = (x: number, y: number): void => { x = Math.round(x); y = Math.round(y); px(x - 2, y - 2, 5, 5, SKIN[1]); px(x - 2, y - 2, 5, 1, SKIN[0]); px(x - 2, y + 2, 5, 1, SKIN[2]); };
+const palm = (x: number, y: number): void => { x = Math.round(x); y = Math.round(y); px(x - 2, y - 2, 4, 5, SKIN[1]); px(x - 2, y - 5, 1, 4, SKIN[0]); px(x, y - 6, 1, 5, SKIN[0]); px(x + 2, y - 4, 1, 4, SKIN[0]); };
+/** A plain wide sleeve from the shoulder to the wrist, its mouth hanging. */
+function sleeve(x0: number, y0: number, ex: number, ey: number, x1: number, y1: number, c: Ramp): void { limb(x0, y0, ex, ey, 7, 8, c); limb(ex, ey, x1, y1, 8, 8, c); poly([[x1 - 5, y1], [x1 + 3, y1 - 2], [x1 + 1, y1 + 8], [x1 - 5, y1 + 7]], c[1]); px(x1 - 5, y1 + 6, 6, 1, c[2]); }
 
 /** 奥古斯丁 with his feet at (0, 0), facing right (the caller has translated and mirrored). */
-export function drawAugustine(e: Mon): void { body(e, e.shade ? SHADE : OWN, pose(e)); }
+export function drawAugustine(e: Mon): void {
+  const q = pose(e), c = Math.round(q.crouch), bx = Math.round(q.lean * 0.5), by = c - q.up, sway = clamp(follow(e, e.vx * e.face, 0).x / 14, -3, 4) + Math.sin(e.anim * 1.6) * 0.8, hem = -4 - by;
+  // the hand on the staff, the staff's foot (34 below it along the staff), the orb
+  const hx = Math.round(bx + q.hx), hy = Math.round(-q.hy + c), sx = hx - Math.sin(q.a) * 34, sy = hy + Math.cos(q.a) * 34, flat = Math.PI / 2, [ox, oy] = q.level ? orbAt(bx - 24, -35 + by, flat) : orbAt(sx, sy, q.a);
+  bossFigure(e, (pix) => {
+    hull([[-34, -8, 4], [-14, -12 - sway * 0.6, 4], [hem, -15 - sway, 2]], ROBE_D, bx, by, 1, 0.5); tatters(bx - 15 - sway, bx, by + hem, [2, 2, 2], sway * 0.3, ROBE_D);
+    bootAt(-3 + q.legs.legB, -q.legs.liftB, 6, WOOD); bootAt(6 + q.legs.legA, -q.legs.liftA, 6, WOOD);
+    // the staff in his far hand, its sleeve behind the robe
+    const [ux, uy] = [(bx + 6 + hx) / 2 + 1, (by - 43 + hy) / 2 + 4];
+    if (!q.level && !q.empty) { pix.cloth = false; staff(sx, sy, q.a); if (q.glow > 0) px(ox - 4, oy - 4, 8, 8, GOLD[2]); cage(GOLD, ox, oy, q.open); pix.cloth = true; sleeve(bx + 6, by - 43, ux, uy, hx - 3, hy + 1, ROBE_D); hand(hx, hy); }
+    else if (q.empty) { sleeve(bx + 6, by - 43, bx + 10, by - 34, bx + 10, by - 26, ROBE_D); hand(bx + 10, by - 19); }
+    // the robe, plain from the collar to the floor, straight-backed
+    hull([[-50, -6, 6], [-46, -9, 9], [-38, -9, 9], [-28, -8, 8], [-14, -10, 11], [hem, -12 - sway * 0.4, 14]], ROBE, bx, by, 2, 0.32); tatters(bx - 12 - sway * 0.4, bx + 14, by + hem, [1, 2, 1, 2, 1], 0, ROBE);
+    for (const [x, y] of [[-5, -30], [0, -26], [5, -31]]) limb(bx + x, by + y, bx + x * 1.8, by + hem, 1, 1, [ROBE[2], ROBE[2], ROBE[2]]); limb(bx + 3, by - 28, bx + 5, by + hem, 1, 1, [ROBE[0], ROBE[0], ROBE[0]]);
+    limb(bx - 8, by - 30, bx + 8, by - 29, 2, 2, [WOOD[1], WOOD[1], WOOD[2]]); limb(bx + 2, by - 29, bx + 1 - sway * 0.4, by - 17, 2, 1, WOOD); // a rope for a belt
+    hull([[-51, -5, 5], [-47, -8, 8]], ROBE_D, bx, by, 1, 0.3);
+    pix.cloth = false; bitmap(bx - 5 + Math.round(q.lean * 0.2), by - 63, HEAD, { h: HAIR[0], i: HAIR[1], j: HAIR[2], S: SKIN[0], s: SKIN[1], c: SKIN[2], k: INK_LINE });
+    if (q.level) { staff(bx - 24, -35 + by, flat); cage(GOLD, ox, oy, 1); }
+    pix.cloth = true;
+    // the near arm: both hands under the level staff, raised open, or down at his side
+    if (q.level) { sleeve(bx + 6, by - 43, bx + 16, by - 36, bx + 21, by - 33, ROBE_D); sleeve(bx - 6, by - 43, bx - 3, by - 34, bx + 6, by - 32, ROBE); pix.cloth = false; hand(bx + 24, by - 34); hand(bx + 9, by - 34); }
+    else if (q.free > 0) { const f = q.free, x = bx - 9 - 3 * f, y = by - 24 - 26 * f; sleeve(bx - 6, by - 43, bx - 12, by - 37 - 3 * f, x, y, ROBE); pix.cloth = false; palm(x, y - 4); }
+    else { const n = q.legs === STAND ? 0 : -q.legs.legA * 0.4; sleeve(bx - 6, by - 43, bx - 10 + n * 0.5, by - 35, bx - 8 + n, by - 27, ROBE); pix.cloth = false; hand(bx - 8 + n, by - 19); }
+  });
+  if (q.level || q.empty) return;
+  if (q.glow > 0) lightOn(e, ox, oy, 6 + 8 * q.glow, 6 + 10 * q.glow, IVORY, 0.25 + 0.4 * q.glow);
+  overlaySpot(e, ox - 7, oy - 11, 15, 17, (s) => {
+    if (q.glow > 0 && s[0] !== s[2]) { const a = g.globalAlpha; g.globalAlpha = a * q.glow; px(ox - 3, oy - 3, 6, 6, IVORY); g.globalAlpha = a; } // the light gathering in the cage
+    cage(s, ox, oy, q.open);
+  });
+}
 
 /** The 摘星杖 lying on the floor (docs/ART.md 物件·摘星杖): along the room, one end a little up, the cage open; feet at (sx, sy). */
 export function drawStaffProp(e: Mon, sx: number, sy: number): void {
-  const L = e.w;
-  g.save(); g.translate(sx - (L / 2) * e.face, sy - 2); g.scale(e.face, 1); g.rotate(Math.PI / 2 - 0.06);
-  staff(null, OWN, 0, 0, 0, 1, 0);
-  g.restore();
+  const a = Math.PI / 2 - 0.06, x = -e.w / 2, [ox, oy] = orbAt(x, -2, a);
+  g.save(); g.translate(sx, sy); g.scale(e.face, 1); figure(e, (pix) => { pix.cloth = false; staff(x, -2, a); cage(GOLD, ox, oy, 1); }); g.restore();
 }
 
 /** 观星台's rooms: a ruined observatory held up by crystal in the night; iron ritual frames and snapped chains; the boss room has the old cage frame in the middle and the biggest sky hole overhead, dripping ink. */

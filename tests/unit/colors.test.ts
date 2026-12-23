@@ -27,6 +27,8 @@ const FILES = [
   'src/render/mobs6.ts', 'src/logic/mobs6.ts',
   // 维克多, his 刑台 and the crypt (BACKLOG 111)
   'src/render/victor.ts', 'src/render/crypt.ts', 'src/logic/victor.ts',
+  // the second chapter's other bosses, redrawn (BACKLOG 178)
+  'src/render/reynard.ts', 'src/render/selene.ts', 'src/render/augustine.ts',
 ];
 const BANNED = ['#ffd27a', '#ffd23f'];
 const STAR = ['#ffd36b', '#fff6d8'];
