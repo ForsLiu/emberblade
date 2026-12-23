@@ -22,7 +22,7 @@ const shades = new Map<string, string>();
 function ink(c: string): string {
   let out = shades.get(c); if (out) return out;
   const n = parseInt(c.slice(1), 16), k = ((n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11) / 255;
-  out = `rgb(${Math.round(14 + k * 40)},${Math.round(17 + k * 50)},${Math.round(38 + k * 74)})`;
+  out = `rgb(${Math.round(12 + k * 58)},${Math.round(15 + k * 70)},${Math.round(35 + k * 98)})`;
   shades.set(c, out); return out;
 }
 /** Three times the hero's sprite; its poses change this often (s): a slow, heavy body. */
@@ -135,7 +135,7 @@ export function drawYourShadow(e: Mon): void {
       if (own === 'dark') { px(cx - 1, -18 + by, 7, 3, '#3a4470'); px(cx + 5, -21 + by, 3, 4, '#3a4470'); }
     }
     if (outer) return;
-    px(hx + 1, hy + 1, 7, 7, FACE);
+    px(hx + 2, hy + 2, 6, 6, FACE);
     if (bowed(e)) { // its forearm up from the chest, the hand spread over its eyes; lamplight from below along its edge
       for (let i = 0; i < 6; i++) { px(hx + 6 + (i < 3 ? i : 5 - i), hy + 5 + i * 1.5, 3, 2.5, '#3a4470'); px(hx + 9 + (i < 3 ? i : 5 - i), hy + 5 + i * 1.5, 0.7, 2, '#ff9a3a'); }
       px(hx + 2, hy + 2, 7, 4, '#3a4470'); for (let i = 0; i < 3; i++) px(hx + 2 + i * 2.4, hy + 1, 1.6, 2, '#3a4470'); px(hx + 2, hy + 5.6, 7, 0.7, '#ff9a3a');

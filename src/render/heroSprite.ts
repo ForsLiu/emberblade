@@ -61,7 +61,7 @@ function oneAura(aura: CircleKind): void {
 export interface HeroLook {
   pose: Pose; hand: WeaponId;
   /** With the scarf after all (the hero in an ending's picture, BACKLOG 166b); 你的影子's is smoke, drawn apart. */ scarf?: true;
-  /** Whose likeness: painted once a frame for each. */ of?: object;
+  /** Whose likeness, painted once a frame for each: never the hero (`h` itself has its own picture in the frame), only one drawn many times over. */ of?: object;
 }
 /** `over` draws last, in the sprite's own frame (it leans, rolls and turns with it), told where the head and the chest are (the 影子孩子's eyes and dots, BACKLOG 163). */
 export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy: number, cx: number, cy: number) => void, as?: HeroLook): void {
@@ -72,13 +72,14 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
   const red = Math.max(save.branch === 'blood' ? rageTier(h) : 0, hero && frenzyBuff() ? 1 : 0); // 暴走 (BACKLOG 90): red the whole time, like 血怒's first tier
   const auras = hero ? possessBuffs().map((b) => b.kind) : [], epic = hero ? epicHeld() : null, swing = h.state === 'move';
   const d = DRESS[look ?? 'none'], x = L * 0.5, hx = Math.round(-3 + L), hy = -37 + by, armX = Math.round(2 + L * 0.6), armY = -26 + by;
-  const lag = follow(as?.of ?? h, as ? p.speed * 60 : h.vx * h.face, as ? 0 : h.vz), breeze = Math.sin(t * 2.2) * 0.8, sway = Math.max(-3, Math.min(6, lag.x / 34)) + breeze;
+  const lag = follow(as ? as.of ?? as : h, as ? p.speed * 60 : h.vx * h.face, as ? 0 : h.vz), breeze = Math.sin(t * 2.2) * 0.8, sway = Math.max(-3, Math.min(6, lag.x / 34)) + breeze;
   /** Into the sprite's own frame: facing, and the turn of a roll or a fall. */
   const turn = (): void => {
     g.scale(h.face, 1);
     if (p.ball) { g.translate(0, -11); g.rotate(p.rot); } else if (p.rot) { g.translate(0, -6); g.rotate(p.rot); g.translate(0, 6); }
   };
   const arm = (a: number, f: () => void): void => { g.save(); g.translate(armX, armY); g.rotate(a); f(); g.restore(); };
+  const own = as ? as.of ?? as : h; // whose picture this is
   const sw = p.spin ? t * 22 : p.arm; // the sword arm's angle
 
   g.save(); g.translate(sx, sy);
@@ -87,7 +88,7 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
   if (p.spin) { const a = g.globalAlpha; g.globalAlpha = a * 0.35; for (const back of [0.9, 0.45]) arm(sw - back, () => weapon(blade, epic, swing, null)); g.globalAlpha = a; }
   g.restore();
 
-  figure(as?.of ?? h, (pix: Pix) => {
+  figure(own, (pix: Pix) => {
     if (p.ball) {
       g.save(); g.scale(h.face, 1); if (!as || as.scarf) scarfTail(-5, -15, Math.max(lag.x, 90), 0, t); g.restore();
       turn(); ball(look, red > 0); return;

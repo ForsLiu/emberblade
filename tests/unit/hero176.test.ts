@@ -22,8 +22,9 @@ const LOOKS: Branch[] = [null, 'blood', 'rune', 'saint'];
 function paint(branch: Branch, over: Partial<Hero> = {}, t = 1, pose?: Pose): Pix {
   M.st.save.branch = branch; M.st.game.atime = t; M.gfx.frame.n++;
   const h = { kind: 'hero', state: 'idle', x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, face: 1, anim: 0, st: 0, mt: 0, move: null, mkey: null, inv: 0, hp: 100, maxHp: 100, ...over } as unknown as Hero;
-  M.hs.drawHero(h, 0, 0, undefined, pose && { pose, hand: 'great', scarf: true });
-  return M.fig.pictureOf(h)!;
+  const as = pose && { pose, hand: 'great' as const, scarf: true as const };
+  M.hs.drawHero(h, 0, 0, undefined, as);
+  return M.fig.pictureOf(as ?? h)!;
 }
 const roll = (mt: number): Partial<Hero> => ({ state: 'move', mkey: 'roll', mt, vx: 200, move: { dur: 0.4 } as Hero['move'] });
 const POSES: [string, () => Partial<Hero>][] = [
@@ -82,6 +83,12 @@ describe('the redrawn hero (BACKLOG 176)', () => {
     Pix.prototype.finish = function (...a) { n++; real.apply(this, a); };
     M.gfx.frame.n++; for (let i = 0; i < 9; i++) M.hs.drawHero(h, i, 0); expect(n).toBe(1);
     M.gfx.frame.n++; M.hs.drawHero(h, 0, 0); expect(n).toBe(2); Pix.prototype.finish = real;
+  });
+
+  it('a pose of its own (an ending, the cage) is not taken for the hero already drawn in the same frame', () => {
+    const h = { state: 'idle', vx: 0, face: 1, anim: 0 } as unknown as Hero; let n = 0; const real = Pix.prototype.finish;
+    Pix.prototype.finish = function (...a) { n++; real.apply(this, a); };
+    M.gfx.frame.n++; M.hs.drawHero(h, 0, 0); M.hs.drawHero(h, 0, 0, undefined, { pose: M.hs.kneelPose(), hand: 'great', scarf: true }); expect(n).toBe(2); Pix.prototype.finish = real;
   });
 });
 

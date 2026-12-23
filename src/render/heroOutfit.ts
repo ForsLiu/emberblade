@@ -23,8 +23,8 @@ export function cloak(x: number, by: number, sway: number, t: number): void {
   x = Math.round(x);
   for (let i = 0; i < 5; i++) {
     const s = sway * (0.5 + i * 0.16) + Math.sin(t * 3 - i * 0.8) * 0.9, len = [13, 17, 14, 19, 15][i], x0 = x - i * 1.6;
-    limb(x0, -29 + by, x0 - 3 - s, -29 + by + len, 4, 1, i % 2 ? CLOAK : [CLOAK[1], CLOAK[2], CLOAK[2]]);
-    if (i % 2) px(x0 - 3 - s, -30 + by + len, 1, 2, BLOOD);
+    limb(x0, -29 + by, x0 - 5 - s, -29 + by + len, 4, 1, i % 2 ? CLOAK : [CLOAK[1], CLOAK[2], CLOAK[2]]);
+    if (i % 2) px(x0 - 5 - s, -30 + by + len, 1, 2, BLOOD);
   }
   px(x - 8, -30 + by, 10, 2, CLOAK[0]); px(x - 8, -28 + by, 9, 1, WINE);
 }

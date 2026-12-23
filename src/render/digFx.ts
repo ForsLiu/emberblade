@@ -153,7 +153,7 @@ function drawMouth(cam: number, t: number): void {
   // lands on one knee, a hand on the floor, and gets up as the show ends (BACKLOG 176)
   const still = { ...(h as Hero), state: 'idle', move: null, mkey: null, vx: 0, vz: 0, face: 1 } as Hero;
   if (t < drop) drawHero({ ...still, state: 'air', vz: -200 }, cxp, y);
-  else drawHero(still, cxp, y, undefined, { pose: kneelPose(clamp((t - (W.D.well.dig.fog.reform - RISE)) / RISE, 0, 1)), hand: heroWeapon() ?? 'great', scarf: true, of: h });
+  else drawHero(still, cxp, y, undefined, { pose: kneelPose(clamp((t - (W.D.well.dig.fog.reform - RISE)) / RISE, 0, 1)), hand: heroWeapon() ?? 'great', scarf: true });
   if (t >= drop && t < drop + 0.25) for (let i = 0; i < 6; i++) { g.globalAlpha = 0.5 * (1 - (t - drop) / 0.25); ell(cxp - 10 + i * 4, fy - 1, 2, 1, '#6a6a7a'); } // a puff of dust as the knee lands
   g.globalAlpha = 1;
   // a little of the 夜雾 still along the bottom
