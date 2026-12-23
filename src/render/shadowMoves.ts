@@ -7,8 +7,7 @@ import type { CartProj, ChainProj, Mon, OrbProj, Proj } from '../logic/types';
 import { clamp } from '../logic/util';
 import type { Pose } from './heroSprite';
 import { ell, g } from './gfx';
-
-const INK = '#0b0d18', SMOKE = '#2b3050', CYAN = '#5fd0e0', CYAN_L = '#a8eef6';
+import { AFTER, CYAN, CYAN_L, dashTrail, INK, SMOKE, wheelCut, wheelWind } from './shadowInk';
 
 /** Sword arm [raised, struck] (0 straight ahead, π/2 down, π behind, −π/2 up), then lean and crouch [raised, struck]. */
 type Row = [number, number, number, number, number, number];
@@ -16,14 +15,19 @@ const POSE: Record<string, Row> = {
   rise: [2.3, -1.35, 2, -2, 4, 0], meteor: [-2.3, 1.3, -3, 5, 5, 4], spin: [3.1, 0, -4, 0, 2, 2], arc: [2.7, -0.5, -4, 4, 2, 1],
   cleave: [-1.75, 0.75, -5, 6, 0, 4], drain: [2.5, 2.5, -4, 6, 2, 2], frenzy: [2.5, 2.2, 6, -6, 4, 0], bloodRush: [0.25, 0.1, 5, 8, 4, 3],
   guillotine: [-1.6, 1.5, 0, 3, 6, 5], iceCircle: [-1.5, 1.5, -2, 3, 0, 4], fireCircle: [-2.2, 0.9, -4, 6, 1, 3], plagueCircle: [-0.9, 1.5, 0, 2, 2, 5],
-  requiem: [-2, 1.2, -5, 6, -1, 5], deathKnight: [-1.2, -0.1, -2, 4, 2, 1], draw: [2.8, 0.05, 3, 8, 5, 3], slash: [3, 0.05, -4, 5, 3, 2],
-  rift: [-2.3, 0.45, -5, 6, 0, 3], flurry: [2.6, 0.2, -3, 4, 2, 2], wheel: [-2.6, 0.4, -4, 3, 2, 2],
+  requiem: [-2, 1.2, -5, 6, -1, 5], deathKnight: [-1.2, -0.1, -2, 4, 2, 1], draw: [2.75, 0.05, 6, 8, 7, 3], slash: [3, 0.05, -4, 5, 3, 2],
+  rift: [-2.3, 0.45, -5, 6, 0, 3], flurry: [2.6, 0.2, -3, 4, 2, 2], wheel: [2.2, 1.35, -4, 3, 2, 3],
 };
 const mix = (a: number, b: number, k: number): number => a + (b - a) * k;
+
+/** Out of breath after 暴走 (its long cooldown, playtest 170): hunched low over the sword, its tip on the floor, heaving. */
+export const spent = (e: Mon): boolean => e.mv === 'frenzy' && !e.ghost && (e.state === 'recover' ? e.st > 0.3 : (e.state === 'idle' || e.state === 'walk') && e.cd > 0.4);
+export function droop(p: Pose, t: number): void { p.crouch = 7 + Math.round(Math.sin(t * 3.5)); p.arm = 0.48; p.lean = 9; p.legA = 4 + p.legA * 0.4; p.legB = -4 + p.legB * 0.4; }
 
 /** Sets `p` for a copied skill: `k` 0 to 1 through the wind-up, `t` its held clock. For the first tenth of a second the skill's own stroke flashes past (ART 影子学招), then the arm goes up. */
 export function copyPose(e: Mon, p: Pose, k: number, t: number): void {
   const R = POSE[e.mv], A = moveOf(e, e.mv); if (!R || !A) return;
+  if (spent(e)) { droop(p, t); return; }
   const s = e.state, flash = s === 'wind' && e.st < 0.1 && !e.ghost;
   const up = (u: number): void => { p.arm = mix(0.68, R[0], u); p.lean = R[2] * u; p.crouch = R[4] * u; p.legA = 3; p.legB = -4; };
   const down = (): void => { p.arm = R[1]; p.lean = R[3]; p.crouch = R[5]; p.legA = 5; p.legB = -4; };
@@ -37,7 +41,6 @@ export function copyPose(e: Mon, p: Pose, k: number, t: number): void {
   down();
   if (A.do === 'dash') { const c = t * 16; p.legA = Math.sin(c) * 6; p.legB = -p.legA; p.speed = 2; }
   if (e.mv === 'spin') p.spin = true;
-  if (e.mv === 'wheel') p.arm = R[0] + clamp(e.st / (A.active ?? 1), 0, 1) * Math.PI * 4; // four sweeps, front and back
   if (e.mv === 'flurry') { p.arm = 0.1 + Math.sin(e.st * 38) * 1.1; const c = e.st * 11; p.legA = Math.sin(c) * 5; p.legB = -p.legA; }
 }
 
@@ -47,21 +50,25 @@ function stroke(cx: number, cy: number, rx: number, ry: number, a0: number, a1: 
   g.lineCap = 'butt'; arc(w / 2, SMOKE, w); arc(w / 2 + 1, INK, Math.max(1, w - 5)); arc(0.75, CYAN, 1.5); arc(2, CYAN_L, 0.5);
 }
 
+/** What a copied charge leaves behind it, drawn before the body: while it runs, and thinning just after. */
+export function copyTrail(e: Mon): void {
+  const A = e.mv && POSE[e.mv] ? moveOf(e, e.mv) : undefined, after = e.state === 'recover' ? 1 - e.st / 0.3 : 0; if (!A || A.do !== 'dash' || (e.state !== 'act' && after <= 0)) return;
+  dashTrail(e.mv, (A.speed ?? 0) * (after > 0 ? A.time ?? 0 : e.st), after > 0 ? after : 1);
+}
 /** The ink of a copied swing, only as far as its box: while it is out, and thinning just after. Drawn at its feet, facing right. */
 export function copySwing(e: Mon): void {
   const A = e.mv && POSE[e.mv] ? moveOf(e, e.mv) : undefined; if (!A || !A.box) return;
-  const act = e.state === 'act', after = e.state === 'recover' ? 1 - e.st / 0.18 : 0; if (!act && after <= 0) return;
+  if (e.mv === 'wheel' && e.state === 'wind') { wheelWind(clamp(e.st / (e.phase === 2 ? A.rageWind ?? A.wind : A.wind), 0, 1)); return; }
+  const act = e.state === 'act', after = e.state === 'recover' ? 1 - e.st / AFTER : 0; if (!act && after <= 0) return;
   const [lo, hi, depth, , top] = A.box, k = act ? clamp(e.st / (A.hitAt ?? 0.05), 0.25, 1) : 1, a0 = e.ghost ? 1 : g.globalAlpha; // the pale shadow's blow is as real as the first: solid
   g.save(); g.globalAlpha = a0 * (act ? 1 : after);
-  if (A.do === 'pull') { if (!act) { stroke((lo + hi) / 2, -top * 0.45, (hi - lo) / 2, top * 0.45, 0, Math.PI * 2, 8); } }
+  if (e.mv === 'wheel') wheelCut(k);
+  else if (A.do === 'pull') { if (!act) { stroke((lo + hi) / 2, -top * 0.45, (hi - lo) / 2, top * 0.45, 0, Math.PI * 2, 8); } }
   else if (A.do === 'box') {
     if (e.mv === 'rise') stroke(0, -top * 0.42, hi, top * 0.55, 1.2, mix(1.2, -1.45, k), 14);
     else if (e.mv === 'cleave') stroke(0, -top * 0.42, hi, top * 0.55, -1.5, mix(-1.5, 0.85, k), 16);
     else if (e.mv === 'flurry') for (let i = 0; i < 3; i++) { const u = (e.st * 5 + i / 3) % 1; g.globalAlpha = a0 * (act ? 1 - u * 0.6 : after); stroke(0, -26 - i * 14, hi, 20 + i * 5, i % 2 ? 0.9 : -0.9, i % 2 ? mix(0.9, -0.9, Math.min(1, u * 2)) : mix(-0.9, 0.9, Math.min(1, u * 2)), 9); }
-    else { // 旋刃, 轮斩: all round, front and back
-      const n = e.mv === 'wheel' ? 2 : 1;
-      for (let i = 0; i < n; i++) stroke((lo + hi) / 2, -(Math.min(top, 60) * 0.4) - i * 20, (hi - lo) / 2, depth * 0.9, i * 2.4 + game.atime * 9, i * 2.4 + game.atime * 9 + Math.PI * 1.7 * k, 9);
-    }
+    else stroke((lo + hi) / 2, -(Math.min(top, 60) * 0.4), (hi - lo) / 2, depth * 0.9, game.atime * 9, game.atime * 9 + Math.PI * 1.7 * k, 9); // 旋刃: all round, front and back
   }
   g.restore();
 }

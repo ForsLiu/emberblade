@@ -7,11 +7,11 @@ import { save } from '../logic/state';
 import { clamp } from '../logic/util';
 import type { WeaponId } from '../logic/data';
 import type { GashFx, StreakFx, WaveProj } from '../logic/types';
-import { g, px } from './gfx';
+import { g, px, shadeOf, tintColor } from './gfx';
 import { drawEpicBlade, epicTint } from './epicBlade';
 import { cx, S } from './screen';
 import { INK_LINE, limb, tone, type Ramp } from './figure';
-import { HAIR, IRON, LAID, LAMP_EDGE, LEATHER } from './heroBody';
+import { HAIR, IRON, LAID, LAMP_EDGE, LEATHER, SKIN } from './heroBody';
 
 /** Ivory, 星塔蓝 and a brighter blue for the coat; star white-gold only on the blade edges (docs/ART.md). */
 const IVORY_DK = '#c9c2b4', AZURE = '#3a4a8a', AZURE_LT = '#5a72c8', STAR = '#fff6d8', STEEL = IRON[0], STEEL_DK = IRON[1], INK = '#0b0d18';
@@ -20,7 +20,7 @@ const COAT_FRONT: Ramp = [HAIR[0], IVORY_DK, HAIR[2]], COAT_BACK: Ramp = [IVORY_
 /** The 太刀 along +x from its hilt: ~24 px, single edge, only slightly curved, a small ring guard (docs/ART.md). */
 function tachi(tint: Tint | null = null): void {
   px(0, -1.5, 7, 3, LEATHER[1]);
-  g.strokeStyle = LAMP_EDGE; g.lineWidth = 1; g.beginPath(); g.arc(8.5, 0, 1.8, 0, Math.PI * 2); g.stroke();
+  g.strokeStyle = tintColor() ?? shadeOf(LAMP_EDGE); g.lineWidth = 1; g.beginPath(); g.arc(8.5, 0, 1.8, 0, Math.PI * 2); g.stroke();
   for (let i = 0; i < 12; i++) { const x = 10 + i * 2, y = -Math.round((i * i) / 40); px(x, y - 1, 2, 2.5, tint?.blade ?? STEEL); px(x, y + 1, 2, 1, STAR); if (tint && i % 4 === 2) px(x, y - 1, 1, 1, tint.light); }
 }
 /** A 史诗 in 剑圣's hand on the 太刀, 双刀 or 光剑 (BACKLOG 130): its blade colour and its light along the blade. */
@@ -41,7 +41,11 @@ export function saintSword(w: WeaponId, t = 0, epic: string | null = null, swing
     px(0, -1.5, 7, 3, LEATHER[1]); px(7, -2, 3, 4, '#f0c09a'); px(9, -4.5, 2, 9, LAMP_EDGE);
     px(11, -2.5, 29, 5, STEEL); px(11, -2.5, 29, 1, STAR); px(11, 1.5, 29, 1, STEEL_DK); px(40, -1.5, 2, 3, STAR);
   } else if (w === 'tachi') tachi(tint);
-  else if (w === 'dual') { g.save(); g.translate(-2, back ? -4 : 4); g.rotate(back ? -0.45 : 0.55); short(tint); g.restore(); tachi(tint); }
+  else if (w === 'dual') {
+    // the 短剑 in the other hand (BACKLOG 183): the arm to it, a wrapped grip that shows, the fist round it
+    const s = back ? -1 : 1; g.save(); g.translate(-2, s * 4); g.rotate(s * 0.5);
+    px(-1, -2, 5, 4, IVORY_DK); px(3, -2, 1, 4, AZURE); g.translate(3, 0); short(tint); px(0, -1, 2, 2, LAMP_EDGE); px(2, -2, 3, 4, SKIN[0]); px(2, 1, 3, 1, SKIN[1]); g.restore(); tachi(tint);
+  }
   else short(tint);
 }
 /** 光剑's light over its 短剑, in the sword's frame: see-through, so it is drawn apart from the inked figure. */
@@ -53,7 +57,7 @@ export function lightBlade(t: number, epic: string | null = null): void {
 }
 
 type Worn = 'great' | 'tachi' | 'short';
-const SHEATH: Record<Worn, Ramp> = { great: [AZURE_LT, AZURE, '#232a4a'], tachi: [AZURE, '#232a4a', INK_LINE], short: IRON };
+const SHEATH: Record<Worn, Ramp> = { great: [LEATHER[0], LEATHER[1], INK_LINE], tachi: [AZURE, '#232a4a', INK_LINE], short: IRON };
 /**
  * A worn sword in its sheath along +x from the hilt (the caller rotates), told apart by build (BACKLOG 176): 巨剑 a broad azure
  * scabbard, 太刀 a long dark curved one with a ring guard, 短剑 a stub of grey iron with a cross guard.
@@ -62,9 +66,10 @@ function sheathed(b: Worn): void {
   const [lt, mid, dk] = SHEATH[b], len = b === 'great' ? 24 : b === 'tachi' ? 17 : 9;
   px(-4, -1, 4, 2, b === 'tachi' ? AZURE_LT : LEATHER[1]); px(-5, -1, 1, 2, LAMP_EDGE); if (b === 'tachi') for (const x of [-3, -1]) px(x, 0, 1, 1, INK_LINE);
   if (b === 'tachi') { px(0, -2, 2, 1, LAMP_EDGE); px(0, 1, 2, 1, LAMP_EDGE); px(-1, -1, 1, 2, LAMP_EDGE); px(2, -1, 1, 2, LAMP_EDGE); for (let i = 0; i < len; i++) { const y = -1 - Math.round((i * i) / 110); px(3 + i, y, 1, 1, lt); px(3 + i, y + 1, 1, 1, i % 5 === 2 ? LAMP_EDGE : mid); px(3 + i, y + 2, 1, 1, dk); } return; }
-  const w = b === 'great' ? 6 : 3, y = -Math.floor(w / 2);
+  const w = b === 'great' ? 4 : 3, y = -Math.floor(w / 2);
   px(0, y - 1, 2, w + 2, LAMP_EDGE); px(2, y, len, w, mid); px(2, y, len, 1, lt); px(2, y + w - 1, len, 1, dk);
-  if (b === 'great') for (const x of [7, 15]) px(x, y, 1, w, LAMP_EDGE); px(1 + len, y, 2, w, LAMP_EDGE);
+  if (b === 'great') { for (const x of [6, 13, 20]) px(x, y, 1, w, AZURE_LT); px(-7, -1, 4, 2, LEATHER[0]); px(-9, -2, 2, 3, LAMP_EDGE); px(0, y - 2, 2, w + 4, LAMP_EDGE); } // 巨剑: a narrow leather scabbard with azure bands, the long hilt and wide guard up over the shoulder (BACKLOG 183)
+  px(1 + len, y, 2, w, LAMP_EDGE);
 }
 
 const inHandNow = (hand?: WeaponId): WeaponId => hand ?? heroWeapon() ?? 'great';

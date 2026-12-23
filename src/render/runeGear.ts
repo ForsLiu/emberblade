@@ -8,6 +8,7 @@ import { game } from '../logic/state';
 import { clamp } from '../logic/util';
 import { g, px } from './gfx';
 import { cx, S } from './screen';
+import { solidity } from './summons';
 
 const GHOST = '#bcd7ff', SHADE = '#2a3566', NIGHT = '#141a33';
 
@@ -16,9 +17,9 @@ export function tombWrap(): void {
   const n = Math.min(3, tombStacks()); if (!n) return;
   const a = g.globalAlpha, t = game.atime;
   for (let i = 0; i < n; i++) {
-    const x = 16 + i * 7, fl = Math.sin(t * 14 + i * 2);
-    g.globalAlpha = a * 0.85; g.strokeStyle = GHOST; g.lineWidth = 2; g.beginPath(); g.ellipse(x, 0, 2.5, 5, 0, 0, Math.PI * 2); g.stroke();
-    g.globalAlpha = a; px(x - 1 + (fl > 0 ? 1 : 0), -8 - (fl > 0.5 ? 1 : 0), 2, 3, GHOST); px(x, -6, 1, 1, '#ffffff'); // playtest 136: thicker rings, bigger flames
+    const x = 14 + i * 9, fl = Math.sin(t * 14 + i * 2);
+    g.globalAlpha = a; for (const [w, c] of [[3.5, NIGHT], [2, GHOST]] as const) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.ellipse(x, 0, 3, 6, 0, 0, Math.PI * 2); g.stroke(); } // 2 px solid on a dark bed (BACKLOG 183)
+    g.globalAlpha = a; px(x - 1 + (fl > 0 ? 1 : 0), -10 - (fl > 0.5 ? 1 : 0), 2, 4, GHOST); px(x, -7, 1, 1, '#ffffff'); // playtest 136: thicker rings, bigger flames
   }
   g.globalAlpha = a;
 }
@@ -50,21 +51,22 @@ export function drawTombSlashes(cam: number): void {
 export function drawRequiem(cam: number): void {
   const R = requiemNow(), t = game.atime;
   for (const q of R.all) {
+    const cap = solidity(q.x, q.y, -99);
     const rise = clamp(q.age / 0.3, 0, 1), end = clamp(q.left / 0.4, 0, 1), a = Math.min(rise, end);
     const x = Math.round(q.x - cam), bob = Math.sin(t * 4 + q.x) * 1, foot = Math.round(q.y - 3 + bob), top = foot - 20 * rise * (0.4 + 0.6 * end);
     g.save(); g.translate(x, 0); g.scale(q.face, 1);
     // mist joining it to the ground
-    for (let i = 0; i < 3; i++) { g.globalAlpha = a * (0.2 + i * 0.07); g.fillStyle = GHOST; g.beginPath(); g.ellipse(Math.sin(t * 3 + i) * 1.5, foot - 1 - i * 2, 4 - i, 2, 0, 0, Math.PI * 2); g.fill(); }
-    g.globalAlpha = a * 0.75; // playtest 136: a touch more solid
+    for (let i = 0; i < 3; i++) { g.globalAlpha = Math.min(cap, a * (0.2 + i * 0.07)); g.fillStyle = GHOST; g.beginPath(); g.ellipse(Math.sin(t * 3 + i) * 1.5, foot - 1 - i * 2, 4 - i, 2, 0, 0, Math.PI * 2); g.fill(); }
+    g.globalAlpha = Math.min(cap, a * 0.75); // playtest 136: a touch more solid
     // upper body: ribs over a dark shade, one shoulder plate
     px(-3, top + 7, 7, 7, SHADE); px(-3, top + 7, 6, 6, GHOST); px(-2, top + 9, 4, 1, SHADE); px(-2, top + 11, 4, 1, SHADE); px(3, top + 6, 3, 2, GHOST);
     // helm with a slit and a soul flame inside
     px(-3, top, 6, 6, GHOST); px(-2, top + 3, 4, 1, NIGHT);
-    g.globalAlpha = a; px(0, top + 1 + (Math.sin(t * 12 + q.x) > 0 ? 0 : 1), 1, 2, '#ffffff');
+    g.globalAlpha = Math.min(cap, a); px(0, top + 1 + (Math.sin(t * 12 + q.x) > 0 ? 0 : 1), 1, 2, '#ffffff');
     // the short sword, raised during a strike
     const sw = q.swing < 0.2 ? q.swing / 0.2 : 1, up = sw < 1 ? -8 + sw * 14 : 0;
-    g.globalAlpha = a * 0.75; g.save(); g.translate(4, top + 9); g.rotate((up * Math.PI) / 60); px(0, -1, 2, 2, SHADE); px(2, -1, 7, 1, GHOST); g.restore();
-    if (sw < 1) { g.globalAlpha = a * (1 - sw) * 0.8; g.strokeStyle = GHOST; g.lineWidth = 2; g.lineCap = 'round'; g.beginPath(); g.arc(4, top + 10, 10, -1.1, -1.1 + sw * 2.2); g.stroke(); }
+    g.globalAlpha = Math.min(cap, a * 0.75); g.save(); g.translate(4, top + 9); g.rotate((up * Math.PI) / 60); px(0, -1, 2, 2, SHADE); px(2, -1, 7, 1, GHOST); g.restore();
+    if (sw < 1) { g.globalAlpha = Math.min(cap, a * (1 - sw) * 0.8); g.strokeStyle = GHOST; g.lineWidth = 2; g.lineCap = 'round'; g.beginPath(); g.arc(4, top + 10, 10, -1.1, -1.1 + sw * 2.2); g.stroke(); }
     g.restore();
   }
   // gone: a soul flame shrinking away

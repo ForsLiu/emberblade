@@ -11,20 +11,14 @@ import type { Mon } from '../logic/types';
 import { clamp } from '../logic/util';
 import { drawHero, type Pose } from './heroSprite';
 import { ell, g, px, setShades, tintColor } from './gfx';
-import { copyPose, copySwing } from './shadowMoves';
+import { copyPose, copySwing, droop, spent } from './shadowMoves';
 import { hollowNow } from './choice';
+import { ink } from './shadowInk';
+import { limb } from './figure';
 
 /** The face, the smoke, the cold edge. */
 const FACE = '#070914', SMOKE = '#2b3050', SMOKE_D = '#0b0d18', CYAN = '#5fd0e0', CYAN_L = '#a8eef6';
-const GOLD = '#b08d57', RED = '#c8323a', LIT = '#fff6d8', HOLLOW = '#04050a';
-/** The hero's colours as shades of ink, light ones a little paler: hair, coat, belt and blade can still be told apart. */
-const shades = new Map<string, string>();
-function ink(c: string): string {
-  let out = shades.get(c); if (out) return out;
-  const n = parseInt(c.slice(1), 16), k = ((n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11) / 255;
-  out = `rgb(${Math.round(12 + k * 58)},${Math.round(15 + k * 70)},${Math.round(35 + k * 98)})`;
-  shades.set(c, out); return out;
-}
+const GOLD = '#b08d57', RED = '#c8323a', LIT = '#fff6d8', HOLLOW = '#04050a', LAMPLIT = '#ff9a3a';
 /** Three times the hero's sprite; its poses change this often (s): a slow, heavy body. */
 const BIG = 3, HOLD = 0.12;
 const held = (t: number): number => Math.floor(t / HOLD) * HOLD;
@@ -36,8 +30,8 @@ const bowed = (e: Mon): boolean => e.state === 'bent' || (e.state === 'interrupt
 function pose(e: Mon): Pose {
   const t = held(e.anim), p: Pose = { lean: 0, bob: 0, crouch: 0, legA: 1.5, legB: -1.5, arm: 0.68, rot: 0, spin: false, speed: 0 };
   const A = bossMove(e), s = e.state, w = A ? (e.phase === 2 ? A.rageWind ?? A.wind : A.wind) : 1, k = clamp(e.st / w, 0, 1);
-  if (s === 'idle' || s === 'spawn') { p.bob = Math.sin(t * 2) > 0.3 ? -1 : 0; p.arm = 0.68 + Math.sin(t * 2) * 0.03; if (e.z > 0) { p.legA = 3; p.legB = -2; p.arm = -0.5; } }
-  else if (s === 'walk') { const c = t * 5; p.legA = Math.sin(c) * 4; p.legB = -p.legA; p.bob = Math.abs(Math.sin(c)) > 0.7 ? -1 : 0; p.arm = 0.68; p.speed = 1; }
+  if (s === 'idle' || s === 'spawn') { p.bob = Math.sin(t * 2) > 0.3 ? -1 : 0; p.arm = 0.68 + Math.sin(t * 2) * 0.03; if (e.z > 0) { p.legA = 3; p.legB = -2; p.arm = -0.5; } else if (spent(e)) droop(p, t); }
+  else if (s === 'walk') { const c = t * 5; p.legA = Math.sin(c) * 4; p.legB = -p.legA; p.bob = Math.abs(Math.sin(c)) > 0.7 ? -1 : 0; p.arm = 0.68; p.speed = 1; if (spent(e)) droop(p, t); }
   else if (s === 'interrupted' && !bowed(e)) { p.lean = -5; p.crouch = 3 + (Math.sin(e.st * 14) > 0 ? 0.5 : 0); p.arm = 2.6; p.legA = 3; p.legB = -3; }
   else if (s === 'flinch') { p.lean = -2; p.arm = 0.9; }
   // no HP left (BACKLOG 166b): on one knee, one hand on the floor (drawn over), the sword let down behind
@@ -110,6 +104,15 @@ function flame(hx: number, hy: number, c: string): void {
   }
 }
 
+/** The far arm thrown up before its eyes against a lamp (sprite units; playtest 166): shoulder, elbow out in front, the forearm slanting up across the brow, the open hand past it with the fingers spread; lamplight only along the side it comes from. */
+function shield(hx: number, hy: number): void {
+  const F = ['#4a5684', '#3a4470', '#232b4a'] as const;
+  limb(hx + 2, hy + 14, hx + 12, hy + 11, 4, 4, F); limb(hx + 12, hy + 11, hx + 9, hy + 3, 4, 3, F);
+  px(hx + 6, hy - 1, 5, 4, F[1]); px(hx + 6, hy - 1, 4, 1, F[0]); px(hx + 5, hy + 2, 1, 2, F[1]); // the palm, the thumb down before the eyes
+  for (const [x, y, h] of [[5, -4, 3], [7, -5, 4], [9, -5, 4], [11, -3, 3]]) px(hx + x, hy + y, 1, h, x % 4 === 1 ? F[0] : F[1]);
+  for (const [x, y, h] of [[13, 8, 5], [12, 4, 4], [11, 0, 4], [12, -3, 3]]) px(hx + x, hy + y, 1, h, LAMPLIT);
+}
+
 /** A four-pointed star `r` px from middle to point. */
 function star(x: number, y: number, r: number, c: string): void {
   g.fillStyle = c; g.beginPath();
@@ -134,12 +137,9 @@ export function drawYourShadow(e: Mon): void {
       for (let i = 0; i < 10; i++) px(cx + 4 + i * 0.6, -22 + by + i * (20 - by) / 9, 4, 3, i % 3 ? '#2a3560' : '#303c68'); px(cx + 9, -3, 6, 3, '#3a4470');
       if (own === 'dark') { px(cx - 1, -18 + by, 7, 3, '#3a4470'); px(cx + 5, -21 + by, 3, 4, '#3a4470'); }
     }
-    if (outer) return;
+    if (outer) { if (bowed(e)) shield(hx, hy); return; }
     px(hx + 2, hy + 2, 6, 6, FACE);
-    if (bowed(e)) { // its forearm up from the chest, the hand spread over its eyes; lamplight from below along its edge
-      for (let i = 0; i < 6; i++) { px(hx + 6 + (i < 3 ? i : 5 - i), hy + 5 + i * 1.5, 3, 2.5, '#3a4470'); px(hx + 9 + (i < 3 ? i : 5 - i), hy + 5 + i * 1.5, 0.7, 2, '#ff9a3a'); }
-      px(hx + 2, hy + 2, 7, 4, '#3a4470'); for (let i = 0; i < 3; i++) px(hx + 2 + i * 2.4, hy + 1, 1.6, 2, '#3a4470'); px(hx + 2, hy + 5.6, 7, 0.7, '#ff9a3a');
-    }
+    if (bowed(e)) shield(hx, hy);
     else { px(hx + 3, hy + 3, 1, 2, CYAN); px(hx + 6, hy + 3, 1, 2, CYAN_L); }
     const lit = own ? own !== 'dark' : breakable(e), on = own ? own !== 'dark' : lit && Math.floor(game.atime * 12) % 2 === 0, x = cx + B.weak[0] / BIG, y = -B.weak[1] / BIG + by;
     if (on) { g.globalAlpha *= 0.35; ell(x, y, own === 'flash' ? 8 : 5, own === 'flash' ? 8 : 5, LIT); g.globalAlpha /= 0.35; }
@@ -147,6 +147,6 @@ export function drawYourShadow(e: Mon): void {
   }, { pose: p, hand: 'great', of: e });
   setShades(null);
   g.restore();
-  if (!outer) copySwing(e);
+  if (!outer || (e.mv === 'wheel' && s !== 'recover')) copySwing(e); // 轮斩's four weapons are inside the status outline too; fading after the blow they are not (a see-through silhouette fills with the outline's colour)
   if (!outer && e.mv === 'sweep' && (s === 'act' || (s === 'recover' && e.st < 0.15))) crescent(sweep.box![1], s === 'act' ? clamp(e.st / (sweep.hitAt ?? 0.06), 0.3, 1) : 1 - e.st / 0.15);
 }

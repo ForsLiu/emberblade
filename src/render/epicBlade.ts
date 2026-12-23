@@ -10,6 +10,10 @@ import { thunderFlawNow } from '../logic/thunderFlaw';
 const FLARE = 0.15;
 
 const STAR_W = '#fff6d8', STAR_G = '#ffd36b', GOLD = '#b08d57', IVORY = '#efe3c8', STONE = '#4a4a5a', WOOD = '#6b4a2f';
+/** 饿狼's pelt. */
+const FUR = '#8a8478';
+/** 破绽's edges, grey iron with no shine, and its grip's cloth. */
+const DULL = '#4a5068', CLOTH = '#a03048';
 const WINE = '#6e1a2a', BLOOD = '#b3202a', GHOST = '#bcd7ff', GRIP = '#2e2440', SKIN = '#f0c09a';
 
 /** The plain parts: grip (`grip` colour) with the hand, then a crossguard. */
@@ -45,9 +49,13 @@ const LOOKS: Record<string, (t: number, swing: boolean) => void> = {
   },
   // near black, no shine at all, a wine-red grip (its one flash comes with 破绽's own effect)
   flaw: () => {
-    px(-2, -2, 10, 4, WINE); px(-2, -2, 10, 1, '#8a2a3a'); px(7, -2, 3, 4, SKIN); px(9, -4, 2, 8, '#2a3050'); blade(28, 5, EPIC_LOOK.flaw.blade, EPIC_LOOK.flaw.blade);
+    // BACKLOG 183: a wide blade with a dull grey spine and a notched back, so the black is seen on dark ground; the grip's wine-red cloth wound on slantwise, its end hanging
+    px(-3, -2, 11, 4, WINE);
+    px(7, -2, 3, 4, SKIN); px(9, -5, 2, 10, DULL); px(9, -5, 1, 10, '#6a7088');
+    blade(28, 6, EPIC_LOOK.flaw.blade, DULL); px(12, 2, 27, 1, DULL); for (const x of [21, 27, 33]) px(x, -3, 2, 1, EPIC_LOOK.flaw.blade);
+    px(11, -4, 6, 7, WINE); for (const x of [11, 13, 15]) { px(x, -4, 1, 4, CLOTH); px(x + 1, 0, 1, 3, CLOTH); } px(12, 3, 2, 3, CLOTH); px(11, 6, 2, 3, WINE); // wound on past the guard, or the hand and sleeve would hide it all
     // BACKLOG 134: an interrupt flares the whole blade star white for a single instant
-    const f = thunderFlawNow().flare; if (f >= 0 && f < FLARE) { g.globalAlpha = 1 - f / FLARE; blade(28, 5, STAR_W, '#ffffff'); px(9, -4, 2, 8, STAR_W); g.globalAlpha = 1; }
+    const f = thunderFlawNow().flare; if (f >= 0 && f < FLARE) { g.globalAlpha = 1 - f / FLARE; blade(28, 6, STAR_W, '#ffffff'); px(9, -5, 2, 10, STAR_W); g.globalAlpha = 1; }
   },
   // wine red, a blood groove where the blood runs slowly down
   bloodDrinker: (t) => {
@@ -56,15 +64,19 @@ const LOOKS: Record<string, (t: number, swing: boolean) => void> = {
   },
   // broad and short, a row of wolf teeth on the edge, two curved fangs for a guard, grey fur round the grip
   hungryWolf: () => {
-    px(0, -2, 8, 4, '#8a8478'); for (let i = 0; i < 3; i++) px(1 + i * 3, -2, 1, 4, '#c8c2b8'); px(7, -2, 3, 4, SKIN);
-    px(9, -6, 2, 12, IVORY); px(8, -7, 1, 2, IVORY); px(8, 5, 1, 2, IVORY);
+    // the pelt (BACKLOG 183): a shaggy grey ruff standing out round the guard, where hand and sleeve do not hide it, its tail hanging; the fangs curve forward
+    px(-2, -2, 10, 4, FUR); px(7, -2, 3, 4, SKIN);
+    px(9, -5, 2, 10, IVORY); px(10, -7, 2, 2, IVORY); px(12, -8, 2, 1, IVORY); px(10, 5, 2, 2, IVORY); px(12, 7, 2, 1, IVORY);
     px(11, -3.5, 22, 7, STONE); px(11, -3.5, 22, 1, '#6a6a7a'); px(33, -2.5, 2, 5, STONE);
-    for (let i = 0; i < 7; i++) px(12 + i * 3, 3, 2, 1, IVORY);
+    for (let i = 1; i < 7; i++) px(12 + i * 3, 3, 2, 1 + (i % 2), IVORY);
+    px(11, -4, 4, 8, FUR); for (const [x, y, w, h] of [[12, -6, 1, 2], [14, -5, 1, 2], [15, -3, 2, 1], [15, 0, 2, 1], [15, 3, 1, 1], [12, 4, 2, 3], [11, 7, 2, 3], [11, 10, 1, 2]]) px(x, y, w, h, FUR); for (const [x, y] of [[11, -3], [13, -2], [12, 0], [14, 1], [11, 2], [12, 6], [11, 9]]) px(x, y, 1, 1, '#d8d2c6');
   },
   // deep indigo etched with ghost-blue runes, three small soul lanterns hanging from the hilt
   requiemBlade: (t) => {
     hilt(GRIP, GOLD); blade(28, 5, EPIC_LOOK.requiemBlade.blade, EPIC_LOOK.requiemBlade.edge);
-    for (let i = 0; i < 5; i++) { px(14 + i * 5, -1, 2, 1, GHOST); px(15 + i * 5, 0, 1, 1, GHOST); }
+    // BACKLOG 183: both edges of the blade in pale indigo, the runes tall enough to be read as runes
+    px(11, -3, 28, 1, '#5a6ab0'); px(11, 2, 28, 1, '#46549a');
+    for (let i = 0; i < 5; i++) { px(13 + i * 5, -1, 3, 1, GHOST); px(14 + i * 5, -2, 1, 3, GHOST); px(13 + i * 5 + (i % 2) * 2, 1, 1, 1, GHOST); }
     for (let i = 0; i < 3; i++) { const sw = Math.round(Math.sin(t * 3 + i) * 1); px(2 + i * 2 + sw, 3 + i * 2, 1, 1, '#7a7f90'); g.globalAlpha = 0.6 + 0.4 * on(t, 4, i); px(1 + i * 2 + sw, 4 + i * 2, 2, 2, GHOST); g.globalAlpha = 1; }
   },
   // broad stone grey, earth caked on the tip, an open eye-shaped pale blue gem in the guard, always glowing

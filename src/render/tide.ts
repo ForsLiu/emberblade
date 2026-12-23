@@ -74,7 +74,14 @@ function wave(p: RingProj, cam: number): void {
   g.restore();
   if (lit) { // the two halves run on round the light: a bright edge along the sheltered spot
     const near = clamp(1 - Math.abs(Math.hypot(lit.x - p.x, (lit.y - p.y) * sy) - r) / 60, 0, 1); if (near <= 0) return;
-    g.save(); g.globalAlpha = near; g.strokeStyle = INK; g.lineWidth = 6; g.beginPath(); shelter(lit.x - cam, lit.y); g.stroke(); g.strokeStyle = CYAN_L; g.lineWidth = 1.5; g.stroke(); g.restore();
+// two thick strands from where it meets the light round to its far side, front and back of the hero (playtest 166: seen up close too), tapering
+    const at = lit.x - cam, from = p.x >= lit.x ? 0 : Math.PI;
+    g.save(); g.globalAlpha = near * fade;
+    const pt = (s: number, u: number): [number, number, number] => { const a = from + s * (from ? -1 : 1) * u * Math.PI * 0.92; return [at + Math.cos(a) * (31 + u * 9), lit.y + Math.sin(a) * (13 + u * 4), h * 1.15 * (1 - u * 0.75)]; };
+    for (const [c, up, w] of [[INK, 0.5, 1], [INK_L, 0.35, 0.4], [CYAN, 1, 0.28], [CYAN_L, 1.05, 0.1], [CYAN, 0, 0.1]] as const) for (const s of [1, -1]) for (let i = 0; i < 16; i++) {
+      const [x0, y0, t0] = pt(s, i / 16), [x1, y1, t1] = pt(s, (i + 1) / 16); g.strokeStyle = c; g.lineWidth = Math.max(0.75, t0 * w); g.beginPath(); g.moveTo(x0, y0 - t0 * up); g.lineTo(x1, y1 - t1 * up); g.stroke();
+    }
+    g.restore();
   }
 }
 /** The spot of floor the light keeps the tide off (added to the path under way). */
