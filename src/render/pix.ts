@@ -41,7 +41,9 @@ export class Pix {
     this.data = data ?? new Uint32Array(w * h); this.soft = new Uint8Array(w * h); this.m = [1, 0, 0, 1, ox, oy]; this.clear();
   }
   clear(): void {
-    this.data.fill(0); this.soft.fill(0); this.m = [1, 0, 0, 1, this.ox, this.oy]; this.stack = []; this.globalAlpha = 1; this.cloth = true;
+    // only what was painted (and its ink line) needs wiping
+    for (let y = Math.max(0, this.y0 - 1); y <= Math.min(this.h - 1, this.y1 + 1); y++) { const i = y * this.w, a = i + Math.max(0, this.x0 - 1), b = i + Math.min(this.w, this.x1 + 2); if (b > a) { this.data.fill(0, a, b); this.soft.fill(0, a, b); } }
+    this.m = [1, 0, 0, 1, this.ox, this.oy]; this.stack = []; this.globalAlpha = 1; this.cloth = true;
     this.x0 = this.w; this.y0 = this.h; this.x1 = -1; this.y1 = -1;
   }
   save(): void { this.stack.push({ m: [...this.m], a: this.globalAlpha, f: this.fillStyle, s: this.strokeStyle, lw: this.lineWidth }); }
@@ -93,6 +95,21 @@ export class Pix {
   /** Fills the path as one polygon. */
   fill(): void {
     const P = this.path; if (P.length < 3) return;
+    const [a, b, p, q, e, f] = this.m;
+    // not turned: row by row between the crossings, the same pixels as `scan` finds (measured in local units like it, mirrored too)
+    if (b === 0 && p === 0 && a && q) {
+      const c = pixel(this.fillStyle), ys = P.map((o) => o[1] * q + f), cross: number[] = [];
+      for (let Y = Math.max(1, Math.floor(Math.min(...ys))); Y <= Math.min(this.h - 2, Math.ceil(Math.max(...ys))); Y++) {
+        const v = (Y + 0.5 - f) / q; cross.length = 0;
+        for (let i = 0, j = P.length - 1; i < P.length; j = i++) if (P[i][1] > v !== P[j][1] > v) cross.push((P[j][0] - P[i][0]) * (v - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]);
+        cross.sort((s, t) => s - t);
+        for (let i = 0; i + 1 < cross.length; i += 2) {
+          const s = cross[i] * a + e, t = cross[i + 1] * a + e;
+          for (let X = Math.max(1, Math.floor(Math.min(s, t)) - 1); X <= Math.min(this.w - 2, Math.ceil(Math.max(s, t))); X++) { const u = (X + 0.5 - e) / a; if (u >= cross[i] && u < cross[i + 1]) this.put(X, Y, c); }
+        }
+      }
+      return;
+    }
     const xs = P.map((p) => p[0]), ys = P.map((p) => p[1]), x = Math.min(...xs), y = Math.min(...ys);
     this.scan(x, y, Math.max(...xs) - x, Math.max(...ys) - y, pixel(this.fillStyle), (u, v) => {
       let on = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if (P[i][1] > v !== P[j][1] > v && u < (P[j][0] - P[i][0]) * (v - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) on = !on;

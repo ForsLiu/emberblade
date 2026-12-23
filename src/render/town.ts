@@ -5,7 +5,7 @@ import { patrolX, townView } from '../logic/town';
 import { W } from '../logic/state';
 import { drawSky, drawTown, windowCount } from './townScene';
 import { drawEndPicture } from './endingShow';
-import { drawStreetDragon } from './selene';
+import { drawStreetDragon } from './dragon';
 import { drawTownsfolk } from './townPeople';
 
 /** What the town picture shows (tests): people drawn with their x, the window tier and lit windows, the guide line and its speaker's x. */

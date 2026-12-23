@@ -10,16 +10,13 @@ import { fill, TXT } from '../logic/text';
 import { clamp } from '../logic/util';
 import { lakeData } from '../logic/lake';
 import { skillSpec } from '../logic/branch';
-import type { Mon } from '../logic/types';
 import { g, px, ell } from './gfx';
 import { drawSky } from './townScene';
 import { cx, view } from './screen';
 import { T, R } from './hud';
 
-const STAR = '#fff6d8', GOLD = '#e8c872', INK = '#0b0d18', WATER = '#0d1020', WATER_L = '#1a2038', CYAN = '#5fd0e0';
+const STAR = '#fff6d8', GOLD = '#e8c872', INK = '#0b0d18', WATER = '#0d1020', WATER_L = '#1a2038';
 const STONE = '#4a4652', STONE_D = '#34303c', STONE_L = '#625e6a';
-/** 奥娜: white hair, a grey cloth over her eyes, a deep indigo and stone grey shawl, the brass telescope cane (docs/ART.md). */
-const HAIR = '#e6e2da', CLOTH = '#8a8494', SHAWL = '#3a3a5a', SHAWL_D = '#2a2a44', ROBE = '#55525e', SKIN = '#c8a088', BRASS = '#a8843a', BRASS_D = '#6a5424';
 
 /** Where the far water ends and the walkable shallows begin (y), and the horizon. */
 const SHORE = ROOM.top - 6, HORIZON = 120;
@@ -81,34 +78,6 @@ export function drawRipples(cam: number): void {
   if (!moving && h.state !== 'idle') return;
   g.globalAlpha = (moving ? 0.5 : 0.2) * (1 - k); g.strokeStyle = '#3a4470'; g.lineWidth = 1;
   g.beginPath(); g.ellipse(h.x - cam, h.y, 6 + k * 14, (6 + k * 14) * 0.3, 0, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1;
-}
-
-/**
- * 奥娜 (docs/ART.md 奥娜在镜湖, about 34): standing, both hands on the telescope cane, facing the hero. A blow lands on the
- * cane and its lens flashes; winding up (state 'wind') she lifts the cane, the lens brighter and brighter.
- */
-export function drawOna(e: Mon, x: number, y: number): void {
-  const f = e.face, wind = e.state === 'wind' ? clamp(e.st / lakeData().light.wind, 0, 1) : 0, hit = clamp(1 - (e.prop?.t ?? 9) / 0.25, 0, 1);
-  // robe and shawl
-  px(x - 6, y - 18, 12, 18, ROBE); px(x - 7, y - 2, 14, 2, '#2e2a34');
-  px(x - 7, y - 24, 14, 9, SHAWL); px(x - 7, y - 16, 3, 6, SHAWL_D); px(x + 4, y - 16, 3, 6, SHAWL_D);
-  // head: white hair, the cloth over the eyes
-  ell(x, y - 28, 5, 5, SKIN); px(x - 5, y - 34, 10, 4, HAIR); px(x - 6, y - 31, 3, 9, HAIR); px(x + 3, y - 31, 3, 6, HAIR);
-  px(x - 5, y - 30, 10, 2, CLOTH); px(x + f * 4, y - 30, 2, 3, CLOTH);
-  // the cane: upright by her, lifted forward while winding up; the lens at its head
-  const lift = wind * 14, cx0 = x + f * 7, top = y - 30 - lift;
-  g.strokeStyle = BRASS_D; g.lineWidth = 3; g.beginPath(); g.moveTo(cx0, y); g.lineTo(cx0 + f * wind * 6, top); g.stroke();
-  g.strokeStyle = BRASS; g.lineWidth = 1.5; g.beginPath(); g.moveTo(cx0, y - 1); g.lineTo(cx0 + f * wind * 6, top); g.stroke();
-  px(cx0 - 2 + f * wind * 6, top - 2, 4, 4, BRASS);
-  const lx = cx0 + f * wind * 6, glow = Math.max(wind, hit);
-  // hands on the cane
-  px(cx0 - 2, y - 18 - lift * 0.5, 4, 3, SKIN);
-  if (glow > 0) {
-    g.globalCompositeOperation = 'lighter';
-    const rg = g.createRadialGradient(lx, top, 0, lx, top, 4 + glow * 10); rg.addColorStop(0, `rgba(255,246,216,${0.9 * glow})`); rg.addColorStop(1, 'rgba(255,246,216,0)');
-    g.fillStyle = rg; g.fillRect(lx - 16, top - 16, 32, 32); g.globalCompositeOperation = 'source-over';
-  }
-  px(lx - 1, top - 1, 2, 2, glow > 0 ? STAR : CYAN);
 }
 
 /** Her light flying back along the floor: a star white-gold orb with a short trail (docs/ART.md 弹回来的光). */
