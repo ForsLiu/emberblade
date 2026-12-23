@@ -84,7 +84,7 @@ export function smashBomb(e: Mon, A: AttackData): void {
 /** A boss shock ring from its feet; its colour is the move's `col` (哈罗德's cold cyan 共鸣环), fire otherwise; 夜潮 (BACKLOG 166) starts from nothing, so its middle is hit like the rest. */
 export function bossRing(e: Mon, A: BossAttack): RingProj {
   const ring: RingProj = { isProj: true, k: 'ring', x: e.x, y: e.y, r: A.timed ? 0 : 10, hitHero: false, atk: e.atk, lv: e.lv, t: 0, A, tag: moveTag(e), owner: e };
-  W.projs.push(ring); shake(7); sfx('slam'); dust(e.x, e.y, 14);
+  W.projs.push(ring); shake(7); sfx(A.timed ? 'tideOut' : 'slam'); dust(e.x, e.y, 14);
   W.parts.push({ t: 'ringfx', x: e.x, y: e.y, z: 0, r: 8, vr: 300, life: 0.3, max: 0.3, col: A.col ?? LAMP_ORANGE });
   return ring;
 }

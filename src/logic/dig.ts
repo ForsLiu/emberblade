@@ -89,6 +89,13 @@ export function fogStep(r: WellRun, dt: number, inLamp = false): 'engulf' | null
   r.engulf = engulfTime();
   return 'engulf';
 }
+/** What is heard as the 夜雾 goes from `a` to `b` s left (BACKLOG 172): one long low note as the last `warn` s begin, then each of the last `tick` s. */
+export function fogSound(a: number, b: number, D: GameData = W.D): 'fogLow' | 'fogTick' | null {
+  const F = D.well.dig.fog;
+  if (b <= 0 || a <= b) return null; // (0: engulfed, its own sound)
+  if (a > F.warn && b <= F.warn) return 'fogLow';
+  return b <= F.tick && Math.ceil(a) > Math.ceil(b) ? 'fogTick' : null;
+}
 /** How far the rising fog has come (0 until the last `warn` seconds, 1 at 0; docs/ART.md: up to half the screen). */
 export function fogRise(r: WellRun, D: GameData = W.D): number {
   const w = D.well.dig.fog.warn;

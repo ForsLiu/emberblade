@@ -6,7 +6,7 @@
 // draw.ts, rune.ts, frenzy.ts, drain.ts); the spots are not in W.ents, so nothing that fights by itself ever finds them.
 // Then the show (render/endingShow.ts), the only part that locks. Numbers in data/endings.json `choice` and `show`.
 import { ROOM } from './consts';
-import { game, save, sfx, W, writeSave, type EndingId } from './state';
+import { game, save, sfx, W, writeSave, type EndingId, type HeldName } from './state';
 import { ENDINGS } from './endings';
 import { bossOf } from './rooms';
 import { say, sayOnce } from './bubbles';
@@ -57,6 +57,8 @@ export function startChoice(e: Mon): void {
 /** The star as if it hung down to the floor. */
 const starLow = (r: ChoiceRun): Spot => { const s = spotOf(r, 'star'); return { ...s, z: 0, h: s.z + s.h }; };
 export const spotOf = (r: ChoiceRun, id: SpotId): Spot => r.spots.find((s) => s.id === id)!;
+/** The long note while the three are lit (docs/ART.md 声音): it goes on until one is struck. */
+export const heldNow = (): HeldName | null => (game.mode === 'play' && game.choice?.phase === 'lit' ? 'lit' : null);
 /** The show is playing: the hero cannot act (absorb.ts heroLocked). */
 export const choiceShow = (): boolean => game.choice?.phase === 'show';
 /** While the three are lit the chain swings on the spot: its small steps would carry a hero knocking slowly on the hollow from behind through the shadow and on to its hand (playtest 171). */
@@ -75,7 +77,7 @@ export function choiceStep(dt: number): void {
   if (r.phase === 'still') { if (r.t >= C.still) { to('wait'); const line = bossOf(r.e).stillLine; if (line && !save.over) sayOnce(line, r.e); } } // once it kneels: the last blow's numbers are gone (BACKLOG 171)
   else if (r.phase === 'wait') {
     r.quiet = busy(h) || h.dead ? 0 : r.quiet + dt;
-    if (r.quiet >= C.quiet - 1e-9) { to('lit'); r.cast = h.cast; inp.buf = null; sfx('star'); }
+    if (r.quiet >= C.quiet - 1e-9) { to('lit'); r.cast = h.cast; inp.buf = null; }
   } else if (r.phase === 'lit') {
     if (r.t < C.come) r.cast = h.cast; // still coming down: nothing begun before they are there counts
     const moves = !!inp.ax || !!inp.ay || !['idle', 'hurt', 'down', 'getup'].includes(h.state);

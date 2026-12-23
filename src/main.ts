@@ -6,6 +6,7 @@ import { STEP } from './logic/consts';
 import { stepTown } from './logic/town';
 import { Sfx } from './audio';
 import { updateTownSound } from './townAudio';
+import { heldNow } from './logic/choice';
 import { resize } from './render/screen';
 import { prerender } from './render/background';
 import { prerenderTown } from './render/townScene';
@@ -35,7 +36,7 @@ function boot(): void {
   const storedIssues = loadStoredData();
   if (storedIssues.length) showDataError('保存在这个浏览器里的修改数据有错，已改用默认数据（在“修改数据”里点“恢复默认”可以清掉它）：', storedIssues, false);
   loadSave();
-  hooks.sfx = (n) => Sfx.play(n);
+  hooks.sfx = (n, o) => Sfx.play(n, o);
   hooks.writeSave = writeSaveToStorage;
   hooks.moveStarted = followMove;
   hooks.showResult = showResultPanel;
@@ -59,7 +60,7 @@ function boot(): void {
   function loop(now: number): void {
     const n = runFrame((now - last) / 1000); last = now;
     if (ui.curOv === 'ovTown' && stepTown(save, n * STEP)) writeSaveToStorage(); // 落星镇的人记得的事 (BACKLOG 168)
-    render(); updatePad(); updateSkillTip(); updateTownSound(); updateDojoPanel();
+    render(); updatePad(); updateSkillTip(); updateTownSound(); Sfx.hold(heldNow()); updateDojoPanel();
     requestAnimationFrame(loop);
   }
   function init(): void {

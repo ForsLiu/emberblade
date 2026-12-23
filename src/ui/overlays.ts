@@ -176,7 +176,7 @@ function applyData(): void {
 function resetData(): void { W.D = clone(DEFAULT_DATA); dataReplaced(); try { localStorage.removeItem(DATA_KEY); } catch { /* storage blocked */ } $<HTMLTextAreaElement>('edText').value = JSON.stringify(W.D, null, 2); $('edErr').textContent = '已恢复默认数据'; }
 /** Opens or folds the portrait 菜单 (the system buttons). */
 function setMenu(open: boolean): void { $('tools').classList.toggle('open', open); $('bMenu').setAttribute('aria-expanded', String(open)); }
-export function setMute(m: boolean): void { Sfx.muted = m; save.mute = m; $('bMute').classList.toggle('off', m); }
+export function setMute(m: boolean): void { Sfx.mute(m); save.mute = m; $('bMute').classList.toggle('off', m); }
 function toggleFS(): void { try { if (document.fullscreenElement) document.exitFullscreen(); else { const r = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); if (r && r.catch) r.catch(() => {}); } } catch { /* not allowed */ } }
 
 /** Runs a `data-act` button action (also used by keyboard shortcuts). */
