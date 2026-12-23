@@ -20,7 +20,7 @@ import { drawObservatory } from './augustine';
 import { game, W } from '../logic/state';
 import { clamp, fxRnd } from '../logic/util';
 import type { Actor, Item, Part, Proj } from '../logic/types';
-import { buf, g, px, ell, setTint, drawTo } from './gfx';
+import { buf, frame, g, px, ell, setTint, drawTo } from './gfx';
 import { cv, cx, followView, view } from './screen';
 import { drawBG, drawDoor, vign } from './background';
 import { drawHero } from './heroSprite';
@@ -185,6 +185,7 @@ function renderBackdrop(): void {
 }
 
 export function render(): void {
+  frame.n++;
   if (game.mode === 'title' && game.backdrop !== 'demo') { renderBackdrop(); return; }
   townInfo.cur = null;
   const hero = W.hero, sh = game.shake, cam = Math.round(game.camX + (sh ? fxRnd(-sh, sh) : 0)), oy = sh ? Math.round(fxRnd(-sh, sh) * 0.5) : 0;

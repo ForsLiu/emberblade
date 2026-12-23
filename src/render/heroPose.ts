@@ -1,0 +1,63 @@
+// How the hero stands in each state of the state machine (split from heroSprite.ts, BACKLOG 176): numbers only, the drawing
+// is render/heroBody.ts. Times, reaches and the sword's angles are the prototype's; only looks were added.
+import { game } from '../logic/state';
+import { wheelTurnT } from '../logic/wheel';
+import { setFxOf } from '../logic/setMoves';
+import { clamp } from '../logic/util';
+import type { Hero } from '../logic/types';
+
+export interface Pose { lean: number; bob: number; crouch: number; legA: number; legB: number; arm: number; rot: number; spin: boolean; speed: number; ball?: boolean;
+  /** Feet off the floor (px): the near one, the far one. */ liftA?: number; liftB?: number;
+  /** On one knee, one hand on the floor, the scarf over the shoulder (BACKLOG 176). */ kneel?: boolean }
+/** Sword arm angle [wind-up, follow-through] per move (剑圣's 拔刀术 a level thrust through the dash, 裂空波 a high wind-up brought down as the wave goes, BACKLOG 48). */
+// 夺血 (BACKLOG 88): no swing, the sword held back while the left hand reaches out (drawn in render/blood.ts)
+const SW: Record<string, [number, number]> = { frenzy: [0.6, 0.6], bloodLink: [0.6, 0.6], guillotine: [-2.4, 1.4], drain: [1.3, 1.3], cleave: [-2.6, 1.3], iceCircle: [-2.6, 1.3], bloodRush: [0.2, 0.2], requiem: [0.2, 0.2], draw: [0.05, 0.05], rift: [-2.5, 1.0], wheel: [-2.4, 1.3], atk1: [-1.7, 0.9], atk2: [1.3, -1.1], atk3: [-2.3, 1.3], dash: [0.05, 0.05], air: [-0.8, 1.9], rise: [1.6, -1.95], arc: [1.1, -0.7], meteor: [-2.4, 1.4], back: [1.3, 1.3], spin: [0, 0] };
+
+/** Moves with a drawn wind-up before their first blow. */
+const WINDS = new Set(['atk1', 'atk2', 'atk3', 'cleave', 'rise', 'arc', 'rift', 'iceCircle', 'guillotine']);
+/** Frames in a walking and a running step cycle, and in a breath (docs/ART.md M6 统一重画 5). */
+const STEPS = 6, BREATH = 4;
+/** Legs at cycle angle `c`, held for one of STEPS frames: how far each foot is ahead (`reach`) and lifted (`lift`) as it swings forward. */
+function stride(p: Pose, c: number, reach: number, lift: number): void {
+  const a = (Math.floor(c / (Math.PI * 2) * STEPS) + 0.5) / STEPS * Math.PI * 2;
+  p.legA = Math.sin(a) * reach; p.legB = -p.legA; p.liftA = Math.max(0, Math.cos(a)) * lift; p.liftB = Math.max(0, -Math.cos(a)) * lift; p.bob = Math.abs(Math.sin(a)) < 0.6 ? -1 : 0;
+}
+/** On one knee; `up` 0 to 1 rises out of it. */
+export function kneelPose(up = 0): Pose {
+  const d = 1 - up;
+  return { lean: 5 * d, bob: 0, crouch: Math.round(9 * d), legA: 6 * d, legB: -6 * d, arm: 0.95 + 1.6 * d, rot: 0, spin: false, speed: 0, ...(up < 0.45 ? { kneel: true } : {}) };
+}
+export function heroPose(h: Hero): Pose {
+  const t = game.atime, p: Pose = { lean: 0, bob: 0, crouch: 0, legA: 0, legB: 0, arm: 0.95, rot: 0, spin: false, speed: Math.abs(h.vx) / 60 }, s = h.state;
+  if (s === 'idle') { const f = Math.floor(t * 3 / (Math.PI * 2) * BREATH) % BREATH; p.bob = f === 1 || f === 2 ? -1 : 0; p.arm = 0.95 + [0, 0.02, 0.05, 0.03][f]; }
+  else if (s === 'walk') { stride(p, h.anim * 10, 5, 2); p.arm = 1.0; }
+  else if (s === 'run') { stride(p, h.anim * 15, 9, 5); p.lean = 3; p.arm = 2.6; }
+  else if (s === 'jump') { p.legA = 4; p.legB = -4; p.liftA = h.vz > 0 ? 5 : 2; p.liftB = h.vz > 0 ? 1 : 3; p.crouch = -1; p.arm = h.vz > 0 ? -0.5 : 0.5; }
+  else if (s === 'move' && h.move) {
+    const d = h.move, k = h.mkey, tt = h.mt;
+    const fin = setFxOf(d)?.kind === 'finish'; // 灰烬 5 件's finisher (BACKLOG 131): one cut, not a turn
+    const sw = SW[fin ? 'atk3' : (k as string)] || [0.9, 0.9];
+    const ht = (k ? wheelTurnT(h) : null) ?? (d.hits && d.hits[0] ? d.hits[0].t : d.wave ? d.wave.t : 0.1); // 轮斩: each turn swings anew (BACKLOG 96)
+    if (k === 'meteor') { p.arm = h.slammed ? sw[1] : sw[0]; p.crouch = h.slammed ? 3 : 0; }
+    else { const u = clamp((tt - (ht - 0.05)) / 0.09, 0, 1); p.arm = sw[0] + (sw[1] - sw[0]) * u; }
+    p.lean = k === 'dash' || k === 'draw' ? 5 : k === 'back' ? -4 : k === 'frenzy' ? -3 : (k === 'atk3' && tt > ht) ? 3 : 2;
+    if (WINDS.has(k as string) && tt < ht - 0.05 && !fin) { p.lean = -2; p.crouch = 1; p.legA = 3; p.legB = -4; } // the wind-up: weight back, knees bent
+    else if (h.z <= 0 && k !== 'flurry') { p.legA = 5; p.legB = -4; } // the blow: a step into it
+    if (k === 'atk3' && tt > ht && tt < ht + 0.2) p.crouch = 2;
+    if (k === 'back') { p.legA = -3; p.legB = 3; }
+    if (k === 'air') { p.legA = 4; p.legB = -3; p.liftA = 4; p.liftB = 2; }
+    if (k === 'spin' && !fin) p.spin = true;
+    if (k === 'flurry') p.arm = 0.9 + Math.sin(tt * 45) * 1.5; // 流光连斩: the sword flashing back and forth (BACKLOG 96)
+    // 前滚翻 (BACKLOG 75): tucked into a ball, one full forward turn over the move
+    if (k === 'roll') { p.ball = true; p.rot = clamp(tt / d.dur, 0, 1) * Math.PI * 2; p.lean = 4; p.arm = 1.3; }
+  }
+  // 拔刀术 charging (BACKLOG 87, docs/ART.md): low, the sword hand down at the hilt by the hip
+  else if (s === 'charge') { p.crouch = 3; p.lean = 1; p.arm = 2.75; p.legA = 3; p.legB = -3; }
+  // 格挡 (BACKLOG 112, docs/ART.md 格挡): the sword held across in front, a little crouched; leaning back as a block slides
+  else if (s === 'guard') { p.crouch = 2; p.lean = Math.abs(h.vx) > 5 ? -2 : 0; p.arm = -0.35; p.legA = 3; p.legB = -3; }
+  else if (s === 'hurt') { p.lean = -3; p.arm = 1.7; }
+  else if (s === 'air') { p.legA = 4; p.legB = -3; p.liftA = 3; p.liftB = 1; p.rot = -0.6 - clamp(-h.vz / 400, -0.6, 0.9); p.arm = 2.2; }
+  else if (s === 'down' || s === 'dead') { p.rot = -Math.PI / 2; p.arm = 1.35; p.legA = 2; p.legB = -2; }
+  else if (s === 'getup') { p.rot = -0.6; p.crouch = 3; }
+  return p;
+}

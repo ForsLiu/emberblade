@@ -12,6 +12,7 @@ import { resize } from './render/screen';
 import { prerender } from './render/background';
 import { prerenderTown } from './render/townScene';
 import { render } from './render/scene';
+import { timed } from './render/perf';
 import { loadSave, loadStoredData, writeSaveToStorage } from './ui/persist';
 import { setMute, showEnding, showGameOverPanel, showSignPanel, showResultPanel, toTitle } from './ui/overlays';
 import { followMove, installTune } from './ui/tune';
@@ -64,7 +65,7 @@ function boot(): void {
     readPad(now);
     const n = runFrame((now - last) / 1000); last = now;
     if (ui.curOv === 'ovTown' && stepTown(save, n * STEP)) writeSaveToStorage(); // 落星镇的人记得的事 (BACKLOG 168)
-    render(); updatePad(); updateSkillTip(); updateTownSound(); updateMusic(); Sfx.hold(heldNow()); updateDojoPanel();
+    timed(render); updatePad(); updateSkillTip(); updateTownSound(); updateMusic(); Sfx.hold(heldNow()); updateDojoPanel();
     requestAnimationFrame(loop);
   }
   function init(): void {

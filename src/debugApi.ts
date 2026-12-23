@@ -1,4 +1,5 @@
 // window.__game: debug and test hook (read state, jump around, add gold, auto-fight, seeds, run stats).
+import { measureDraw, type Perf } from './render/perf';
 import { boonStats, boons, takeBoon } from './logic/boons';
 import { relearn, shadowInfo } from './logic/shadowCopy';
 import { lampsLeft, setLamps } from './logic/tide';
@@ -302,6 +303,8 @@ export function installDebugApi(win: { __game?: unknown }): void {
     shards(n?: number): number { if (n !== undefined) { save.flags.shards = W.D.dungeons.filter((d) => d.shade).slice(0, Math.max(0, n)).map((d) => d.boss); writeSave(); } return save.flags.shards.length; },
     /** BACKLOG 172: sets some of the four volumes (`master`, `music`, `sfx`, `ambient`, 0 to 10; not saved, the settings page does that); returns them. */
     volume: (v: Partial<Volumes> = {}): Volumes => Sfx.setVol(v),
+    /** BACKLOG 176: how long drawing takes over the next `seconds` (render/perf.ts): frames, ms a frame on average and at most. */
+    perf: (seconds = 5): Promise<Perf> => measureDraw(seconds),
     /** BACKLOG 172: renders a sound or 落星镇's layers off line and measures it (src/audioMeasure.ts). */
     loud: measure,
     /** Fixes the seed for following runs (null: a new seed each run). Returns the current run's seed. */
