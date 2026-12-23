@@ -21,6 +21,8 @@ export function foldTime(): boolean {
   const n = Math.floor(clock.t); if (save.time === null || n < 1) return false;
   clock.t -= n; save.time += n; return true;
 }
+/** The whole seconds played as of now, those not in the save yet too (null: not counted). */
+export const timeNow = (): number | null => (save.time === null ? null : save.time + Math.floor(clock.t));
 /** Another character: what is left of a second was the last one's. */
 export function dropTime(): void { clock.t = 0; }
 /** The first ending of all: the time it took stays. */
@@ -40,5 +42,5 @@ export function timeText(s: number): string {
 /** 皮普的本子, under its first line: the time so far, after the first ending the time that took; '' for a character not counted. */
 export function bookTime(): string {
   if (save.timeEnd !== null) return fill(TXT.time.bookEnd, { 时长: timeText(save.timeEnd) });
-  return save.time === null ? '' : fill(TXT.time.book, { 时长: timeText(save.time + clock.t) });
+  const t = timeNow(); return t === null ? '' : fill(TXT.time.book, { 时长: timeText(t) });
 }

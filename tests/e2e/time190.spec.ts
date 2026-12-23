@@ -20,14 +20,15 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORT
     await press(page, '#tCont', mobile); const t0 = (await stored())!; expect(t0).toBeGreaterThanOrEqual(2); expect(t0).toBeLessThan(30);
     await line('你一共走了1 分。', 'book');
 
-    // the title: the time so far goes in, then it stands still
-    await title(); const t1 = (await stored())!; await page.waitForTimeout(1500); await press(page, '#tCont', mobile); await title(); expect((await stored())! - t1).toBeLessThanOrEqual(1);
+    // the title: the time so far goes in, then it stands still: what is added after is no more than the clock ran without the wait
+    await title(); const t1 = (await stored())!; await page.waitForTimeout(1500); const c1 = Date.now();
+    await press(page, '#tCont', mobile); await title(); const t2 = (await stored())!; expect(t2 - t1).toBeLessThanOrEqual((Date.now() - c1) / 1000 + 1);
     // the 修炼场 (from 落星镇) and the auto-fighter do not count
-    await press(page, '#tCont', mobile); const s0 = await page.evaluate(() => localStorage.getItem('ember-trial-roster'));
+    const c2 = Date.now(); await press(page, '#tCont', mobile); const s0 = await page.evaluate(() => localStorage.getItem('ember-trial-roster'));
     await act('ovTown', 'dojo'); await expect.poll(() => page.evaluate(() => !!window.__game.game.dojo)).toBe(true); await page.waitForTimeout(1500);
     await page.evaluate(() => { window.__game.goto('town'); }); await expect(page.locator('#ovTown')).toHaveClass(/show/); expect(await page.evaluate(() => localStorage.getItem('ember-trial-roster'))).toBe(s0);
     await page.evaluate(() => window.__game.auto(true)); await fastFights(page); await page.waitForTimeout(1500); await page.evaluate(() => window.__game.auto(false));
-    await title(); expect((await stored())! - t1).toBeLessThanOrEqual(3);
+    await title(); expect((await stored())! - t2).toBeLessThanOrEqual((Date.now() - c2) / 1000 - 3 + 1); // the two waits are not in it
 
     // hours, the first ending, and one from before
     await press(page, '#tCont', mobile); await page.evaluate(() => { window.__game.save.time = 3 * 3600 + 12 * 60 + 5; }); await line('你一共走了3 小时 12 分。', 'hours');

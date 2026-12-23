@@ -76,6 +76,16 @@ describe('the play time', () => {
     store[ROSTER_KEY] = JSON.stringify({ ...JSON.parse(store[ROSTER_KEY]), slots: [{ ...S, gold: 5000 }] }); const theirs = store[ROSTER_KEY]; play(7); writeTimeAway(); expect(store[ROSTER_KEY]).toBe(theirs);
     S = JSON.parse(theirs).slots[0]; expect(S.gold).toBe(5000);
   });
+  it('the page goes away while another tab played on: its characters and settings stay, only this one\'s time moves', () => {
+    roster.cur = 0; writeSaveToStorage(); play(3);
+    const R = JSON.parse(store[ROSTER_KEY]); R.slots[1] = { ...newSave(), started: true, name: '乙', gold: 5000 }; Object.assign(R, { last: 1, mute: true, settings: { vol: { music: 0.2 }, keys: {} } }); R.at[1] = 77; store[ROSTER_KEY] = JSON.stringify(R);
+    writeTimeAway(); R.slots[0].time = 3; expect(JSON.parse(store[ROSTER_KEY])).toEqual(R);
+  });
+  it('the page goes away in the 修炼场: what was played before it is kept, once however often, and goes on from there after', () => {
+    roster.cur = 0; writeSaveToStorage(); play(30); startDojo('town'); const live = JSON.stringify(save); play(9); writeTimeAway(); writeTimeAway();
+    expect(JSON.parse(store[ROSTER_KEY]).slots[0].time).toBe(30); expect(JSON.stringify(save)).toBe(live);
+    endDojo(); Object.assign(game, { mode: 'title', backdrop: 'town' }); play(5); foldTime(); expect(save.time).toBe(35);
+  });
   it('a character from before: never counted, none of the three sentences', () => {
     save.time = null; play(50); expect(foldTime()).toBe(false); markTimeEnd(); expect([save.time, save.timeEnd]).toEqual([null, null]); expect(bookTime()).toBe('');
   });

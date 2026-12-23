@@ -2,7 +2,7 @@
 import { clone, dataIssues, DEFAULT_DATA, merge, type GameData } from '../logic/data';
 import { save, W } from '../logic/state';
 import { continueSlot, emptyRoster, migrate, readRoster, roster, storeCurrent, useSlot, type Roster } from '../logic/roster';
-import { foldTime } from '../logic/playTime';
+import { timeNow } from '../logic/playTime';
 import { openRoster, SAVE_VERSION, upgrade } from '../logic/saveVersion';
 
 /** ROSTER_KEY holds every character; OLD_SAVE_KEY is the single save before BACKLOG 60 (read once to migrate, never written). */
@@ -84,15 +84,17 @@ export function storeRoster(): boolean {
   return ok;
 }
 /**
- * The page goes away (BACKLOG 190): the time played since the last save goes into the stored character, and nothing else of the
- * run going on. Only while what is stored is still what this page stored: not over another tab's.
+ * The page goes away (BACKLOG 190): the time played so far goes into this character's stored slot, and nothing else: not the run
+ * going on, and not what this page remembers of the other characters and the settings, which another tab may have changed since.
+ * Nothing at all when another tab changed this very character. Works from the 修炼场 too: its copy has the same `time`.
  */
 export function writeTimeAway(): void {
-  const i = roster.cur, was = i === null ? null : roster.data.slots[i];
-  if (!was || !foldTime()) return;
-  const now = openRoster(get(ROSTER_KEY) ?? null), there = now.is === 'ok' ? (now.data.slots as unknown[])[i!] : null;
-  if (JSON.stringify(there) !== JSON.stringify(was)) return;
-  roster.data.slots[i!] = { ...was, time: save.time }; storeRoster();
+  const i = roster.cur, was = i === null ? null : roster.data.slots[i], time = timeNow();
+  if (stored.shut || !was || time === null || time <= (was.time ?? 0)) return;
+  const now = openRoster(get(ROSTER_KEY) ?? null); if (now.is !== 'ok' || now.from !== SAVE_VERSION) return;
+  const slots = [...(now.data.slots as unknown[])]; if (JSON.stringify(slots[i!]) !== JSON.stringify(was)) return;
+  slots[i!] = roster.data.slots[i!] = { ...was, time };
+  put(ROSTER_KEY, JSON.stringify({ ...now.data, slots }));
 }
 let asked = false;
 /** After the first save of a visit: asks the browser not to clear this page's storage by itself. */

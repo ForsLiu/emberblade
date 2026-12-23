@@ -49,6 +49,12 @@ function strike(end: LastEnding): void {
   expect(game.choice!.end).toBe(end);
 }
 
+it('the very first ending keeps the time played (BACKLOG 190), a later one, another one too, does not', () => {
+  save.time = 500; strike('cut'); expect([game.choice!.first, game.choice!.fresh, save.timeEnd]).toEqual([true, true, 500]);
+  save.time = 900; strike('star'); expect([game.choice!.first, game.choice!.fresh, save.timeEnd]).toEqual([false, true, 500]);
+  who({ time: null }); strike('cut'); expect([game.choice!.first, save.timeEnd]).toEqual([true, null]);
+});
+
 describe('the words of the endings (docs/STORY.md 三个结局)', () => {
   it('every sentence is in STORY.md, under its own ending or 世界记得的事', () => {
     const sec = M6.split('### 三个结局')[1].split('\n### ')[0], part = (a: string, b?: string): string => { const t = sec.split(a)[1]; return b ? t.split(b)[0] : t; };
