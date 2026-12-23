@@ -12,11 +12,11 @@ import { chain, dither, fade, flicker, gear, glow, INK, poly } from './scenePix'
 const BRASS: Ramp = ['#b08c4c', '#76592f', '#46341f'], WINE: Ramp = ['#68202d', '#431520', '#2b0e17'], WOOD: Ramp = ['#4a3028', '#31201f', '#1f1518'];
 const WARM = '214,160,84';
 
-/** A fluted brass column with a gilded capital and a gear on it. */
-function column(x: number, y: number): void {
-  tone(x - 9, 22, 18, y - 22, ['#8a6c3e', '#5a4428', '#362819']); for (const k of [-5, -1, 3]) { px(x + k, 40, 1, y - 60, '#40301d'); px(x + k + 1, 40, 1, y - 60, '#7a5e34'); }
-  px(x - 14, 14, 28, 8, BRASS[1]); px(x - 14, 14, 28, 1, BRASS[0]); px(x - 11, 22, 22, 4, BRASS[2]); for (const s of [-1, 1]) { ell(x + s * 11, 28, 4, 4, BRASS[1]); ell(x + s * 11, 28, 2, 2, BRASS[2]); px(x + s * 11 - 1, 24, 2, 1, BRASS[0]); }
-  gear(x, 32, 6, 8, 0, BRASS, 4);
+/** A fluted brass column with a gilded capital and a gear on it, from `t` (the capital's top) down to `y`. */
+function column(x: number, y: number, t = 14): void {
+  tone(x - 9, t + 8, 18, y - t - 8, ['#8a6c3e', '#5a4428', '#362819']); for (const k of [-5, -1, 3]) { px(x + k, t + 26, 1, y - t - 46, '#40301d'); px(x + k + 1, t + 26, 1, y - t - 46, '#7a5e34'); }
+  px(x - 14, t, 28, 8, BRASS[1]); px(x - 14, t, 28, 1, BRASS[0]); px(x - 11, t + 8, 22, 4, BRASS[2]); for (const s of [-1, 1]) { ell(x + s * 11, t + 14, 4, 4, BRASS[1]); ell(x + s * 11, t + 14, 2, 2, BRASS[2]); px(x + s * 11 - 1, t + 10, 2, 1, BRASS[0]); }
+  gear(x, t + 18, 6, 8, 0, BRASS, 4);
   px(x - 12, y - 22, 24, 4, BRASS[1]); px(x - 12, y - 22, 24, 1, BRASS[0]); tone(x - 13, y - 14, 26, 14, BRASS); px(x - 10, y - 11, 20, 8, BRASS[2]); px(x - 9, y - 10, 18, 1, BRASS[1]);
 }
 /** A curtain hung in a swag between two columns, drawn aside to `side`. */
@@ -93,5 +93,5 @@ export const hall: Place = {
       const tw = Math.floor(game.atime * 3 + i * 5) % 11; px(x - 25 + tw * 5, y + 4 + (tw % 3) * 2, 1, 1, '#dfe6ee'); // a crystal catching the light
     }
   },
-  piece(i) { column(-24, 0); if (!i) column(30, 0); },
+  piece(i) { column(-24, 0, -116 + i * 14); if (!i) column(28, 0, -116); },
 };

@@ -131,9 +131,9 @@ export function drawWellBG(cam: number, back: () => void): void {
   // the middle ground's top edge: a ragged rock lip where the far wall shows above it
   if (!open) for (let x = 0; x < VW; x += 6) { const h = 2 + ((x * 7 + L.key) % 5); if (!span || x < span[0] || x >= span[1]) px(x, Lk.mid - 1, 6, h, INK); }
   if (span && L.shape) {
-    const from = Math.max(span[0], -40), to = Math.min(span[1], VW + 40), off = -((cam * MID) % 90);
+    const from = Math.max(span[0], -40), to = Math.min(span[1], VW + 40), off = -((cam * MID) % 90), first = Math.floor(cam * MID / 90); // the same thing stays the same as the camera moves
     g.save(); g.beginPath(); g.rect(span[0], 0, span[1] - span[0], ground); g.clip(); // nothing of it over the crack
-    for (let x = off, i = 0; x < VW + 90; x += 90, i++) if (x + 110 > from && x - 20 < to) shape(L.shape, x + 45, ground, i);
+    for (let x = off, i = 0; x < VW + 90; x += 90, i++) if (x + 110 > from && x - 20 < to) shape(L.shape, x + 45, ground, i + first);
     g.restore();
     // the crack: a thin jagged cold cyan line down the seam, a faint glow either side
     g.globalAlpha = 0.25; px(seam - 2, Lk.mid, 5, ground - Lk.mid, CYAN); g.globalAlpha = 1;

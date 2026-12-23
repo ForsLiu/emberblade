@@ -11,7 +11,7 @@ import type { Place } from './places';
 import { dither, DUST, DUST_D, fade, flicker, gear, glow, INK, nightSky, paintPix, poly, ridge, toCanvas } from './scenePix';
 
 const IRON: Ramp = ['#565260', '#36333f', '#211f29'], BRASS: Ramp = ['#8a6c3c', '#5c4628', '#382b1e'], RUST: Ramp = ['#6e4a34', '#4a3228', '#2e211e'];
-const HOT = '255,138,42', STEAM = '214,150,104';
+const HOT = '255,138,42', STEAM = '214,150,104', STEAM_COLD = '112,124,150';
 
 /** A pipe run: straight, `w` thick, flanges every so often. */
 function pipe(x0: number, y0: number, x1: number, y1: number, w: number, c: Ramp): void {
@@ -98,7 +98,7 @@ export const works: Place = {
     const f = sx(FURNACE[v]), big = v === 2 ? 1.5 : 1; if (lit && f > -90 && f < VW + 90) { fire(Math.round(f), 184, big); glow(f, 184 - 19 * big, Math.round(52 * big), HOT, 0.3 + 0.08 * flicker(2)); }
     for (const [i, [x0, y]] of VENTS.entries()) { // steam, lit orange from below, in puffs
       const x = sx(x0), c = (t * 0.42 + i * 0.31) % 1; if (x < -40 || x > VW + 40 || c > 0.8) continue;
-      for (let k = 0; k < 5; k++) { const u = c * 1.25 - k * 0.09; if (u <= 0) continue; const a = (1 - u) * (lit ? 0.3 : 0.16); if (a > 0) glow(x + Math.sin(k * 2.4 + i) * 9 * u + u * 16, y + 2 - u * 58 + (k % 2) * 5, k % 2 ? 9 : 13, STEAM, a); }
+      for (let k = 0; k < 5; k++) { const u = c * 1.25 - k * 0.09; if (u <= 0) continue; const a = (1 - u) * (lit ? 0.3 : 0.16); if (a > 0) glow(x + Math.sin(k * 2.4 + i) * 9 * u + u * 16, y + 2 - u * 58 + (k % 2) * 5, k % 2 ? 9 : 13, lit ? STEAM : STEAM_COLD, a); }
     }
   },
   piece(i) { px(-3, -40, 6, 40, INK); gear(0, -52, 34 - i * 8, teeth(34 - i * 8), 0, BRASS); gear(i ? 36 : 46, -22, 14, 8, 0.5, BRASS, 4); pipe(-44, -78, -44, 0, 8, RUST); },

@@ -92,8 +92,11 @@ describe('the first chapter\'s places (BACKLOG 180)', () => {
     const gfx = await import('../../src/render/gfx');
     for (const s of ['trees', 'timber', 'bones', 'gears', 'pillars'] as WellShape[]) for (const i of [0, 1]) { shown = 0; expect(P.drawPiece(s, 100, 182, i, '#5fd0e0'), s).toBe(true); expect(shown).toBeGreaterThan(0); }
     for (const s of ['gate', 'spire', 'arches', 'crystal', 'frames', 'ripples'] as WellShape[]) expect(P.drawPiece(s, 100, 182, 0, '#5fd0e0'), s).toBe(false);
-    const p = S.paintPix(128, 150, () => { gfx.g.translate(64, 150); P.PLACES.hawk.piece(0); }); S.flatten(p, '#0b0d18', '#5fd0e0');
-    expect([...colours(p)].filter(Boolean).sort()).toEqual([pixel('#0b0d18'), pixel('#5fd0e0')].sort());
+    for (const b of BOSSES) for (const i of [0, 1]) {
+      const p = S.paintPix(128, 150, () => { gfx.g.translate(64, 150); P.PLACES[b].piece(i); }); S.flatten(p, '#0b0d18', '#5fd0e0');
+      const [, , , h] = p.box(); expect(h, `${b} ${i}: a whole tree, frame, wheel or column`).toBeGreaterThan(60);
+      expect([...colours(p)].filter(Boolean).sort()).toEqual([pixel('#0b0d18'), pixel('#5fd0e0')].sort());
+    }
   });
 
   it('the room on now picks its place and room; a dungeon of the second chapter has none', () => {

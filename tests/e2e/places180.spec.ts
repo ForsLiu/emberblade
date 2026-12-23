@@ -16,7 +16,7 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORT
       await page.waitForFunction(() => { const G = window.__game; return G.game.time > 0.4 && G.ents.some((e: { kind: string }) => e.kind !== 'prop') && G.ents.every((e: { state: string }) => e.state !== 'spawn') && (G.game.frozen = true); }, null, { timeout: 10_000 });
       expect(await page.evaluate(() => { const s = window.__game.state(); return [s.dungeon, s.room]; })).toEqual([d, r]);
       await page.screenshot({ path: `${SHOTS}/${tag}_180_${d + 1}_${r + 1}.png` });
-      // the average colour of the ground: no two dungeons have the same
+      // the ground's own colour: 黑泥洼's mud is cold, 旧矿坑's earth warm
       looks.add(`${d}:` + await page.evaluate(async () => {
         await new Promise((done) => requestAnimationFrame(() => done(0)));
         const cv = document.querySelector('canvas')!, h = cv.height, q = cv.getContext('2d')!.getImageData(0, Math.round(h * 0.93), cv.width, 4).data; let a = 0, b = 0;
