@@ -54,7 +54,7 @@ for (const [tag, vp] of [['n', { width: 360, height: 640 }], ['s', { width: 667,
 
     // the skill panel starts at the top of the screen: its corner gives way to the button on it; the town's menu is clear of them
     expect(await knot(page, 'ovTown')).toBe(false); await press(page, '#ovTown [data-act="skills"]', true); await expect.poll(() => knot(page, 'ovSkills')).toBe(true); await shot('skills');
-    await press(page, '#ovSkills [data-act="panelBack"]', true); await page.evaluate(() => { window.__game.goto('play', 0); }); await page.waitForTimeout(300); await page.evaluate(() => (document.querySelector('#tools [data-act="pause"]') as HTMLElement).click()); await expect(page.locator('#ovPause')).toHaveClass(/show/); await shot('pause');
+    await press(page, '#ovSkills [data-act="panelBack"]', true); await page.evaluate(() => { window.__game.goto('play', 0); }); await page.waitForFunction(() => window.__game.game.mode === 'play' && window.__game.game.time > 0.2); await page.evaluate(() => (document.querySelector('#tools [data-act="pause"]') as HTMLElement).click()); await expect(page.locator('#ovPause')).toHaveClass(/show/); await expect(page.locator('#tipHint')).toBeVisible(); expect(meets(await box(page, '#tipHint'), await box(page, '#ovPause > .panel'))).toBe(false); await shot('pause');
     expect(errors).toEqual([]); await ctx.close();
   });
 }
