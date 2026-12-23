@@ -4,6 +4,7 @@
 // of the screen canvas, so the render code and the tests use the same numbers.
 import { VH } from './consts';
 import { game, W } from './state';
+import type { Actor } from './types';
 
 /** A box in logical px: left, top, width, height. */
 export type Box = { x: number; y: number; w: number; h: number };
@@ -69,4 +70,11 @@ export function dodgeDown(box: Box, avoid: (Box | null)[], bottom: number): numb
   let y = box.y;
   for (const a of avoid.filter((b): b is Box => !!b).sort((p, q) => p.y - q.y)) if (overlaps({ ...box, y }, a)) y = a.y + a.h + 2;
   return Math.min(y, bottom - box.h);
+}
+
+/** The highest in the picture (px from its top) the feet of 你的影子 are drawn in a leap: its head stays under the boss's HP bar. */
+const LEAP_TOP = 138;
+/** How much lower than it is 你的影子 is drawn at the top of a leap (坠星斩, 断头台; BACKLOG 183b, docs/ART.md); 0 for everyone else. What hits is where it was. */
+export function leapDip(e: Actor): number {
+  return e.kind === 'boss' && e.bid === 'shadow' && e.z > 0 && e.state !== 'spawn' && e.state !== 'idle' ? Math.max(0, LEAP_TOP - (e.y - e.z)) : 0;
 }

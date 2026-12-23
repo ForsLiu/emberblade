@@ -47,6 +47,7 @@ import { drawYard } from './yard';
 import { drawPickRing, drawTrainBG, drawTrainSign } from './train';
 import { gateLook } from '../logic/gate';
 import { flyLift } from '../logic/fx';
+import { leapDip } from '../logic/hudDodge';
 import { drawOrb } from './mobs5';
 import { drawChain } from './mobs6';
 import { ui } from '../ui/uiState';
@@ -70,10 +71,8 @@ import { drawDrinkerRing } from './bloodGear';
 /** The hero's star white-gold (docs/ART.md 颜色). */
 const STAR_WG = '#ffe9b0';
 
-/** 你的影子's leaps (坠星斩, 断头台) go no higher in the picture than its head just under the boss's HP bar (BACKLOG 183b): only how it is drawn. */
-const HEADROOM = 138, leaping = (e: Actor): boolean => e.kind === 'boss' && e.bid === 'shadow' && e.z > 0 && e.state !== 'spawn' && e.state !== 'idle';
 function drawEnt(e: Actor, cam: number): void {
-  const sx = Math.round(e.x - cam), sy = Math.max(Math.round(e.y - e.z - (e.kind !== 'hero' ? (e.held ?? 0) + flyLift(e) : 0)), leaping(e) ? HEADROOM : -Infinity); // 夺血 lifts the one it holds (BACKLOG 88); 夜蝠 flies (BACKLOG 106)
+  const sx = Math.round(e.x - cam), sy = Math.round(e.y - e.z - (e.kind !== 'hero' ? (e.held ?? 0) + flyLift(e) : 0) + leapDip(e)); // 夺血 lifts the one it holds (BACKLOG 88); 夜蝠 flies (BACKLOG 106)
   const out = e.kind === 'boss' ? 140 : 90; // 你的影子's sword reaches 120 px (BACKLOG 164)
   if (sx < -out || sx > VW + out) return;
   if (e.state === 'dead' && e.kind !== 'boss' && e.st > 0.35 && Math.floor(e.st * 16) % 2 === 0) return;

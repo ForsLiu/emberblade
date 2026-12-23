@@ -59,6 +59,7 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'saint'
       { id: 'epic', n: 0, lit: [], dim: false, at: null, flashAt: null },
     ]);
     await expect.poll(() => page.evaluate(() => window.__game.gearRow.length)).toBe(3);
+    if (tag === 'p') { const f = await page.evaluate(() => window.__game.gearRow.map((c: { font: number }) => c.font).filter((n: number) => n > 0)); expect(f.length).toBeGreaterThan(0); for (const n of f) expect(n).toBeGreaterThanOrEqual(8); } // BACKLOG 183b
     await page.screenshot({ path: `${SHOTS}/${tag}_141_row.png` });
 
     // fight until one goes off: its cell lit, a name tag up

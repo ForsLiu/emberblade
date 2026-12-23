@@ -9,7 +9,7 @@ import { limb, tone, type Ramp } from './figure';
 import { ell, g, px } from './gfx';
 import { dither, DUST, DUST_D, fade, glow, INDIGO, INK, masonry, NIGHT, paintPix, poly, shingles, skyHole, toCanvas } from './scenePix';
 
-/** Where the hero stands (feet), the sword's tip, the great hole, the beacon's top: tests/unit/title183b.test.ts checks the words keep off them. */
+/** Where the hero stands (feet), the sword's tip, the great hole, the beacon's top: tests/unit/ui183b.test.ts checks the words keep off them. */
 export const TITLE = { hero: { x: 330, y: 214, h: 76 }, tip: [285, 120], hole: { x: 330, y: 56, rx: 75, ry: 38 }, scarf: 425, beacon: [445, 168], town: 392 } as const;
 const H = TITLE.hero, O = TITLE.hole;
 const LINE = '#10142a', WARM = '#2a0f18', CYAN = '#5fd0e0', LAMP = '#ff9a3a', RIM = '#a8602c', PALE = '#fff6d8';
