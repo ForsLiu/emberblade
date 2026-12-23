@@ -7,33 +7,36 @@ import { ROOM, VH, VW } from '../logic/consts';
 import { game, save, W } from '../logic/state';
 import { bossRoom } from '../logic/rooms';
 import type { Actor } from '../logic/types';
+import { limb, tone, type Ramp } from './figure';
 import { g, px, ell } from './gfx';
+import { chain, paintPix, poly, toCanvas } from './scenePix';
 import { view } from './screen';
 
 const INK = '#0b0d18', INK_D = '#070812', INK_L = '#141a3a', CYAN = '#5fd0e0', CYAN_D = '#2a5a6c';
-const CRYSTAL = '#3a4a6a', CRYSTAL_L = '#6a82a8', IRON = '#2a2630', IRON_L = '#4a4452', LAMP = '#ff9a3a', STAR = '#f4f1e6';
+const CRYSTAL: Ramp = ['#6a82a8', '#3a4a6a', '#222c44'], EDGE: Ramp = ['#a4b8d8', '#a4b8d8', '#a4b8d8'], IRON: Ramp = ['#5c5668', '#383342', '#211e29'], LAMP = '#ff9a3a', STAR = '#f4f1e6';
 
 /** The room on screen is one of 天洞's (its dungeon is chapter 3's). */
 export const inHole = (): boolean => !game.dojo && !game.train && !game.lake && !game.gate && W.D.dungeons[game.dungeon]?.chapter === 3;
 
-/** One layer of ripples: a slow wave line across the picture at height `y`, ink filled below it. */
+/** One layer of ripples: a slow wave line across the picture at height `y`, ink filled below it, a second fainter lip under the first. */
 function wave(y: number, amp: number, len: number, shift: number, fill: string, alpha: number): void {
   const at = (x: number): number => y + Math.sin((x + shift) / len) * amp + Math.sin((x + shift) / (len * 0.43) + y) * amp * 0.35;
   g.fillStyle = fill; g.beginPath(); g.moveTo(0, ROOM.top); for (let x = 0; x <= VW; x += 6) g.lineTo(x, at(x)); g.lineTo(VW, ROOM.top); g.closePath(); g.fill();
-  g.globalAlpha = alpha; g.strokeStyle = CYAN; g.lineWidth = 1; g.beginPath(); for (let x = 0; x <= VW; x += 6) { if (x) g.lineTo(x, at(x)); else g.moveTo(x, at(x)); } g.stroke(); g.globalAlpha = 1;
+  for (let x = 0; x < VW; x += 3) { // broken where the wave turns down, so it runs like light on ink
+    const q = at(x), up = q - at(x + 3); g.globalAlpha = alpha * (up > 0 ? 1 : 0.55); px(x, q, 3, 1, CYAN); if ((x / 3) % 4 < 2) { g.globalAlpha = alpha * 0.35; px(x, q + 4 + up * 2, 3, 1, CYAN); }
+  }
+  g.globalAlpha = 1;
 }
 
-/** A shard of 星阶's crystal hanging in the air, bobbing a little. */
-function shard(x: number, y: number, s: number): void {
-  g.fillStyle = CRYSTAL; g.beginPath(); g.moveTo(x, y - 14 * s); g.lineTo(x + 9 * s, y - 2 * s); g.lineTo(x + 3 * s, y + 13 * s); g.lineTo(x - 7 * s, y + 4 * s); g.closePath(); g.fill();
-  g.fillStyle = CRYSTAL_L; g.beginPath(); g.moveTo(x, y - 14 * s); g.lineTo(x + 2 * s, y); g.lineTo(x - 7 * s, y + 4 * s); g.closePath(); g.fill();
-}
-
-/** A length of 观星台's iron frame, upside down, its snapped chain hanging up. */
-function frame(x: number, y: number): void {
-  px(x, y, 3, 44, IRON); px(x + 34, y, 3, 30, IRON); px(x, y + 42, 26, 3, IRON_L); px(x, y, 1, 44, IRON_L);
-  for (let j = 0; j < 4; j++) px(x + 17, y + 38 - j * 5, 2, 3, IRON_L);
-}
+/** What hangs here, painted once: three shards of 星阶's crystal, and a length of 观星台's iron frame upside down. */
+let kept: HTMLCanvasElement[] | null = null;
+const hanging = (): HTMLCanvasElement[] => (kept ??= [...[0.7, 0.95, 1.2].map((s) => toCanvas(paintPix(34, 46, () => {
+  const m = 17, n = 24; poly([[m + 1, n - 18 * s], [m + 11 * s, n - 3 * s], [m + 4 * s, n + 17 * s], [m - 9 * s, n + 5 * s], [m - 7 * s, n - 6 * s]], CRYSTAL[1]); poly([[m + 1, n - 18 * s], [m + 3 * s, n + 1], [m - 9 * s, n + 5 * s], [m - 7 * s, n - 6 * s]], CRYSTAL[0]); poly([[m + 3 * s, n + 1], [m + 11 * s, n - 3 * s], [m + 4 * s, n + 17 * s]], CRYSTAL[2]);
+  limb(m + 1, n - 18 * s, m + 3 * s, n + 1, 1, 1, EDGE); limb(m + 3 * s, n + 1, m - 9 * s, n + 5 * s, 1, 1, EDGE); limb(m + 3 * s, n + 1, m + 4 * s, n + 17 * s, 1, 1, CRYSTAL);
+}))), toCanvas(paintPix(84, 74, () => {
+  tone(8, 2, 5, 62, IRON); tone(60, 14, 5, 50, IRON); tone(0, 62, 76, 6, IRON); for (let x = 3; x < 70; x += 12) limb(x, 67, x + 7, 63, 1, 1, [IRON[0], IRON[0], IRON[0]]); limb(12, 44, 28, 62, 3, 3, IRON); limb(61, 44, 45, 62, 3, 3, IRON); for (let y = 10; y < 60; y += 12) { px(10, y, 1, 1, IRON[0]); px(62, y + 6, 1, 1, IRON[0]); }
+  ell(37, 58, 6, 6, IRON[1]); ell(37, 58, 3, 3, INK); chain(37, 22, 52, IRON[0], IRON[1]); px(36, 19, 2, 3, IRON[0]); poly([[8, 2], [10, -3], [13, 4]], IRON[1]); // its chain hangs upward: down is the other way here
+}))]);
 
 /** The backdrop and the floor, over the wall layer and behind everyone. */
 export function drawHole(cam: number): void {
@@ -45,11 +48,11 @@ export function drawHole(cam: number): void {
   else for (let i = 0; i < 6; i++) wave(66 + i * 21, 3 + i * 0.7, 46 + i * 9, cam * (0.12 + i * 0.07) + t * (i % 2 ? 5 : -4), i % 2 ? INK_L : INK, 0.22 + i * 0.06);
   // hanging pieces: crystal brought down from 星阶, the frame of 观星台 upside down
   const par = cam * 0.45;
-  for (let i = 0; i < 6; i++) { const x = ((i * 173 + 60) % 900) - par; if (x > -20 && x < VW + 20) shard(x, 74 + (i * 37) % 54 + Math.sin(t * 0.7 + i) * 2, 0.7 + (i % 3) * 0.25); }
-  for (const x0 of [250, 640]) { const x = x0 - par; if (x > -50 && x < VW + 20) frame(x, 66 + Math.sin(t * 0.5 + x0) * 1.5); }
+  for (let i = 0; i < 6; i++) { const x = ((i * 173 + 60) % 900) - par; if (x > -20 && x < VW + 20) g.drawImage(hanging()[i % 3], Math.round(x) - 17, Math.round(74 + (i * 37) % 54 + Math.sin(t * 0.7 + i) * 2) - 24); }
+  for (const x0 of [250, 640]) { const x = x0 - par; if (x > -90 && x < VW + 20) g.drawImage(hanging()[3], Math.round(x) - 8, Math.round(58 + Math.sin(t * 0.5 + x0) * 1.5)); }
   // the floor: one flat sheet of ink
   px(0, top, VW, VH - top, INK); px(0, top, VW, 1, CYAN_D);
-  for (let i = 0; i < 5; i++) { g.globalAlpha = 0.1 + i * 0.02; const y = top + 9 + i * 15, off = (cam + i * 41 + t * 3) % 96; for (let x = -off; x < VW; x += 96) px(x, y, 40 + i * 6, 1, CYAN); }
+  for (let i = 0; i < 5; i++) { g.globalAlpha = 0.1 + i * 0.02; const y = top + 9 + i * 15, off = (cam + i * 41 + t * 3) % 96; for (let x = -off; x < VW; x += 96) { px(x, y, 40 + i * 6, 1, CYAN); px(x + 8, y + 1 + (i >> 1), 18 + i * 4, 1, CYAN); } }
   g.globalAlpha = 1;
   town(t);
   if (boss) rim();

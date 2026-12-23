@@ -82,6 +82,8 @@ function someone(c: Pal, e: Mon, x: number, y: number): void {
 const PEOPLE: Record<string, { pal: Pal; draw: (c: Pal, e: Mon, x: number, y: number, walk: boolean) => void }> = { bruno: { pal: BRUNO, draw: bruno }, tilly: { pal: TILLY, draw: tilly }, amy: { pal: AMY, draw: amy } };
 
 /** 布鲁诺 or 蒂莉 alive and standing, foot at x, y, facing `face` (the 落星镇 picture, BACKLOG 27). */
+/** `drawLitPerson` knows them. */
+export const litPerson = (who: string): boolean => who in PEOPLE;
 export function drawLitPerson(who: string, x: number, y: number, face: number): boolean {
   const P = PEOPLE[who]; if (!P) return false;
   g.save(); g.translate(x, 0); g.scale(face, 1); g.translate(-x, 0); P.draw(P.pal, { anim: 0 } as Mon, x, y, false); g.restore();

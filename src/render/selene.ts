@@ -5,14 +5,13 @@
 // 龙息 is a cold grey-white fire with cyan (the beam itself is render/warnings.ts, `col`). Interrupted: the lance droops, the
 // wings fold, she sways (a long stun). Lit up: the grey leaves from the lance tip toward her, the wings and the lance turn
 // back into a red-scaled dragon (render/dragon.ts) that lands by her side; she gives a knight's salute and walks out left
-// with it. Also her standing at the gate (落星镇), and 星阶's rooms (docs/ART.md 第二章的房间). Faces right; mirrored by the caller.
-import { ROOM, VH, VW } from '../logic/consts';
+// with it. Also her standing at the gate (落星镇). Faces right; mirrored by the caller.
 import { game, W } from '../logic/state';
 import { clamp } from '../logic/util';
 import { bossMove } from '../logic/boss';
 import { greyShare } from '../logic/bossEnd';
 import type { Mon } from '../logic/types';
-import { g, px, ell } from './gfx';
+import { g, px } from './gfx';
 import { bitmap, figure, follow, INK_LINE, limb, type Ramp } from './figure';
 import { batWing, bossFigure, bossLeg, breath, dome, flashing, hull, kneeAt, kneeling, LATE, lightOn, overlaySpot, poly, RISE, STAND, steps, STONE, STONE_D, tatters, VEIN, type Steps } from './bossFigure';
 import { drawDragon, SCALE } from './dragon';
@@ -135,41 +134,15 @@ export function drawSelene(e: Mon): void {
   if (!lit) { const bx = Math.round(q.lean * 0.6), hy = q.kneel ? q.hy : q.hy + Math.round(q.crouch) * 0.5; eye(e, Math.round(bx + q.hx) + Math.round(Math.cos(q.a) * EYE + Math.sin(q.a) * 2), Math.round(hy) + Math.round(Math.sin(q.a) * EYE - Math.cos(q.a) * 2), q.glow); }
 }
 
-/** 赛琳娜 at the town gate, lit (落星镇, docs/ART.md): her plate and tabard, no wings, no lance. Feet at (x, y). */
+/** 赛琳娜 in 落星镇, lit (docs/ART.md 落星镇（M4 起）): as tall as the others there (about 42, not the 64 of the fight, so the menu never covers her head; BACKLOG 181), her plate, tabard and auburn hair, no wings, no lance. Feet at (x, y). */
 const townOf = {};
+const TOWN_HEAD: readonly string[] = ['..hhhh...', '.hhhhhi..', 'hhhSSSh..', 'hhSSkSk..', 'ihsSSSSs.', 'ihhsSSS..', 'ijh.ss...', '.ij......'];
 export function drawTownSelene(x: number, y: number): void {
-  const t = game.frozen ? 0 : game.atime, up = RISE[Math.floor(t * 2) % 4];
-  const q: Pose = { a: 0, hx: 10, hy: -32, wb: 0, wf: 0, len: 0, fold: 0, lean: 0, crouch: 0, up, legs: STAND, kneel: false, salute: false, glow: 0 };
-  g.save(); g.translate(x, y); figure(townOf, (pix) => knight((on) => { pix.cloth = on; }, LIT, q, false, () => false, Math.sin(t * 1.8))); g.restore();
-}
-
-/** 星阶's floor of crystal and the land far below (docs/ART.md 第二章的房间): a sky hole bigger the further up. */
-const CRYSTAL = '#3a4a6a', CRYSTAL_L = '#6a82a8', CRYSTAL_D = '#222c44', SKY = '#0b0d18';
-/** This dungeon is 星阶 (its boss is 赛琳娜). */
-const onStairs = (): boolean => !game.dojo && !game.train && !game.lake && W.D.dungeons[game.dungeon]?.boss === 'selene';
-
-/**
- * 星阶's rooms: the night opens up over a spiral of crystal stairs; far below, the whole land with a few lamp lights;
- * overhead the sky hole, bigger in each room. Drawn over the wall layer, behind everyone.
- */
-export function drawStairs(cam: number): void {
-  if (!onStairs()) return;
-  const top = ROOM.top - 2, par = cam * 0.3, n = W.D.dungeons[game.dungeon].rooms.length, k = (game.room + 1) / n;
-  px(0, 0, VW, top, SKY);
-  // the sky hole: ink dripping, wider each room
-  const hx = 240 - par * 0.2, hr = 30 + 50 * k;
-  ell(hx, 18, hr + 6, hr * 0.45 + 3, '#141a3a'); ell(hx, 18, hr, hr * 0.42, '#050509');
-  for (let i = 0; i < 5; i++) px(hx - hr * 0.6 + i * hr * 0.3, 18 + hr * 0.38, 1, 6 + (i % 3) * 4, '#141a3a');
-  // the land far below: a dark band with scattered lamp lights (fire is lamp orange)
-  px(0, top - 30, VW, 30, '#141220');
-  if (!game.well) for (let i = 0; i < 14; i++) { const lx = ((i * 97 + 31) % 560) - (par % 560); px(lx < -10 ? lx + 560 : lx, top - 22 + (i * 7) % 18, 1, 1, '#ff9a3a'); }
-  // the crystal stairs rising in a spiral, step by step, behind the floor
-  for (let i = 0; i < 9; i++) {
-    const sx = i * 70 + 20 - (par * 1.5) % 70, sy = top - 8 - i * 10;
-    px(sx, sy, 46, 6, CRYSTAL); px(sx, sy, 46, 1, CRYSTAL_L); px(sx + 4, sy + 6, 38, 2, CRYSTAL_D);
-  }
-  // the floor: one wide crystal platform
-  px(0, top, VW, VH - top, CRYSTAL_D);
-  for (let x = -(cam % 48); x < VW; x += 48) px(x, top + 2, 1, VH - top, CRYSTAL);
-  px(0, top, VW, 2, CRYSTAL_L);
+  const t = game.frozen ? 0 : game.atime, up = RISE[Math.floor(t * 2) % 4], sway = Math.sin(t * 1.8), { plate: P, plateD: D, tabard: C, hair: H, skin: S } = LIT;
+  g.save(); g.translate(x, y); figure(townOf, (pix) => {
+    const b = -up; for (const [q, c] of [[-4, D], [2, P]] as const) { limb(q + 1, -15 + b, q + 1, -2, 4, 4, c); px(q - 1, -2, 6, 2, c[2]); px(q - 1, -9, 5, 2, c[0]); }
+    hull([[-17, -6, 3], [-7, -8 - sway, 0]], [C[1], C[2], C[2]], 0, b, 1, 0.5); hull([[-31, -6, 6], [-26, -6, 6], [-19, -5, 5], [-14, -7, 7]], P, 0, b, 1, 0.3); hull([[-28, -1, 3], [-18, -1, 3], [-7, -2 - sway * 0.4, 4 - sway * 0.4]], C, 0, b, 1, 0.3); px(-5, -19 + b, 10, 1, D[0]);
+    limb(5, -29 + b, 7, -20 + b, 3, 3, D); limb(-6, -29 + b, -7, -19 + b, 4, 3, P); px(-9, -18 + b, 3, 3, P[0]); dome(-6, -30 + b, 4, 3, P); dome(6, -30 + b, 3, 3, D); px(-3, -33 + b, 6, 2, D[1]);
+    pix.cloth = false; bitmap(-5, -42 + b, TOWN_HEAD, { h: H[0], i: H[1], j: H[2], S: S[0], s: S[1], k: INK_LINE }); pix.cloth = true;
+  }); g.restore();
 }

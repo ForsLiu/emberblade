@@ -430,6 +430,9 @@ body[data-bg=town] :is(#ovTown,#ovSelect,#ovEquip,#ovForge,#ovShop,#ovWell,#ovBo
 /* 蒂莉的糖摊 joined the menu (BACKLOG 70): slightly tighter buttons so it still fits above the heads on the street */
 body[data-bg=town] #ovTown .row{gap:8px}
 body[data-bg=town] #ovTown .row button{padding:0 12px}
+/* the menu's own back is dark enough: the street beside and under it stays lit (BACKLOG 181); windows of middling height have it up under the system buttons, clear of the heads */
+body:not(.portrait)[data-bg=town] #ovTown{background:linear-gradient(90deg,rgba(9,6,13,0) 38%,rgba(9,6,13,.22) 58%)}
+@media (min-height:501px) and (max-height:700px){body:not(.portrait)[data-bg=town] #ovTown{align-items:flex-start;padding-top:60px}}
 body[data-bg=town] #ovEquip .panel{width:min(1120px,96%)}
 body[data-bg=town] #ovEquip{justify-content:center}
 body[data-bg=sky] :is(#ovStory,#ovResult){background:rgba(9,6,13,.35)}

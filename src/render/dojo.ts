@@ -1,67 +1,14 @@
-// 修炼场 (BACKLOG 41): the 训练场 yard of docs/ART.md (sand, a wooden fence with lamps and weapon racks, rooftops and the
-// beacon tower, the night sky; the 训练场's door is in render/train.ts) and the three training posts of docs/ART.md 木桩: a post with one crossbar arm,
+// 修炼场's three training posts (BACKLOG 41, docs/ART.md 木桩; the yard they stand in: render/yard.ts): a post with one crossbar arm,
 // straw padding and a red cloth (小怪); a thicker one with two arms and an iron band (精英); a massive pillar with two
 // arms and a dark gold iron knot on the chest (首领), the weak spot, flashing starlight white while the sweep can be
 // interrupted. The arm swings back, then sweeps forward, drawn exactly as long as the attack reaches (40 / 52 / 70 px).
-import { DARK_GOLD, LAMP_ORANGE, ROOM, VH } from '../logic/consts';
+import { DARK_GOLD } from '../logic/consts';
 import { game, W } from '../logic/state';
-import { makeLcg } from '../logic/rng';
 import { postAttack, postBreakable } from '../logic/dojo';
 import type { Mon } from '../logic/types';
-import { drawTo, g, px } from './gfx';
-import { drawSky } from './townScene';
+import { g, px } from './gfx';
 
 const WOOD = '#6b4a2e', WOOD_L = '#8a6340', WOOD_D = '#4a321e', STRAW = '#a8894a', STRAW_L = '#c4a560', STRAW_D = '#8a6f3a', CLOTH = '#a83232', IRON = '#4a4a55', IRON_L = '#6a6a78';
-
-const yardC = document.createElement('canvas');
-let ready = false;
-
-/** The world layer, drawn once: rooftops far off, the fence with lamps, the sand. */
-function prerenderYard(): void {
-  yardC.width = ROOM.w; yardC.height = VH;
-  const rnd = makeLcg(41);
-  drawTo(yardC.getContext('2d')!, () => {
-    // rooftops beyond the fence
-    for (let x = 0; x < ROOM.w; x += 56) { const h = 26 + Math.floor(rnd() * 22); px(x, ROOM.top - 30 - h, 50, h + 30, '#16121f'); px(x + 4, ROOM.top - 36 - h, 42, 6, '#1d1828'); }
-    // the beacon tower far off over the rooftops, its lamp lit (训练场, BACKLOG 49)
-    px(468, 40, 16, ROOM.top - 40, '#1d1828'); px(464, 36, 24, 6, '#241e30'); px(472, 28, 8, 8, '#2a2234'); px(474, 30, 4, 4, LAMP_ORANGE);
-    // the fence: posts and two rails
-    px(0, ROOM.top - 30, ROOM.w, 30, '#1a1420');
-    for (let x = 0; x < ROOM.w; x += 24) { px(x, ROOM.top - 34, 5, 34, WOOD_D); px(x, ROOM.top - 34, 1, 34, WOOD); }
-    px(0, ROOM.top - 26, ROOM.w, 3, WOOD); px(0, ROOM.top - 12, ROOM.w, 3, WOOD); px(0, ROOM.top - 26, ROOM.w, 1, WOOD_L);
-    // weapon racks against the fence: a greatsword, a curved blade and a short sword on each (训练场, BACKLOG 49)
-    for (const rx of RACKS) {
-      px(rx - 14, ROOM.top - 30, 3, 30, WOOD_D); px(rx + 11, ROOM.top - 30, 3, 30, WOOD_D); px(rx - 14, ROOM.top - 28, 28, 2, WOOD); px(rx - 14, ROOM.top - 8, 28, 2, WOOD);
-      px(rx - 8, ROOM.top - 34, 3, 30, '#8a8a96'); px(rx - 8, ROOM.top - 6, 3, 4, WOOD_D); // greatsword
-      g.strokeStyle = '#9a9aa6'; g.lineWidth = 2; g.beginPath(); g.arc(rx + 6, ROOM.top - 18, 12, Math.PI * 1.15, Math.PI * 1.6); g.stroke(); px(rx - 1, ROOM.top - 9, 2, 5, WOOD_D); // curved blade
-      px(rx + 8, ROOM.top - 22, 2, 16, '#a8acb8'); px(rx + 7, ROOM.top - 7, 4, 2, IRON); // short sword
-    }
-    // the sand yard
-    px(0, ROOM.top - 2, ROOM.w, VH - ROOM.top + 2, '#3a3026');
-    for (let i = 0; i < 160; i++) { const x = rnd() * ROOM.w, y = ROOM.top + rnd() * (VH - ROOM.top); px(x, y, 1 + Math.floor(rnd() * 3), 1, rnd() < 0.5 ? '#46392c' : '#2e261e'); }
-  });
-  ready = true;
-}
-
-/** Weapon racks against the fence (world x), between the masters' spots. */
-const RACKS = [160, 400, 660, 900];
-/** Fence lamps (world x), lamp orange. */
-const LAMPS = [120, 380, 640, 900];
-
-/** The backdrop: the night sky (no moon), then the yard at the camera, lamps flickering on the fence. */
-export function drawDojoBG(cam: number): void {
-  if (!ready) prerenderYard();
-  drawSky();
-  g.drawImage(yardC, -Math.round(cam), 0);
-  for (const lx of LAMPS) {
-    const x = lx - cam, y = ROOM.top - 40; if (x < -20 || x > 500) continue;
-    const f = game.frozen ? 0 : Math.sin(game.atime * 8 + lx) * 0.5;
-    g.globalCompositeOperation = 'lighter';
-    const rg = g.createRadialGradient(x, y, 1, x, y, 14); rg.addColorStop(0, 'rgba(255,150,60,.35)'); rg.addColorStop(1, 'rgba(255,120,40,0)');
-    g.fillStyle = rg; g.fillRect(x - 14, y - 14, 28, 28); g.globalCompositeOperation = 'source-over';
-    px(x - 2, y - 3, 4, 6, '#3a2a1a'); px(x - 1, y - 2 - f, 2, 3, LAMP_ORANGE);
-  }
-}
 
 /**
  * The arm seen from the side as it sweeps round flat: `ext` how far it reaches forward (negative: behind the post),

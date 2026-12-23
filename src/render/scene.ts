@@ -12,17 +12,15 @@ import { drawBoonCard, drawBoonFx, drawDashTrail } from './boons';
 import { lastRoom } from '../logic/rooms';
 import { drawCaptiveCarts, drawCartProj } from './foreman';
 import { drawBall, drawShells, drawTable } from './baul';
-import { drawPassGate } from './reynard';
-import { drawClockWall, drawFallingHands } from './cyrus';
+import { drawFallingHands } from './cyrus';
 import { drawCrypt } from './crypt';
-import { drawStairs } from './selene';
-import { drawObservatory } from './augustine';
 import { game, W } from '../logic/state';
 import { clamp, fxRnd } from '../logic/util';
 import type { Actor, Item, Part, Proj } from '../logic/types';
 import { buf, frame, g, px, ell, setTint, drawTo } from './gfx';
 import { cv, cx, followView, view } from './screen';
-import { drawBG, drawDoor, vign } from './background';
+import { drawDoor, vign } from './background';
+import { drawPlace } from './places';
 import { drawHero } from './heroSprite';
 import { drawGearTags } from './gearHud';
 import { drawDropPillar, drawEpicRings, drawEpicEdges } from './dropShow';
@@ -45,7 +43,7 @@ import { drawCard, drawCore } from './absorb';
 import { drawBubble, drawGuideBubble } from './bubble';
 import { drawBackdrop, townInfo } from './town';
 import { drawGateBG } from './gate';
-import { drawDojoBG } from './dojo';
+import { drawYard } from './yard';
 import { drawPickRing, drawTrainBG, drawTrainSign } from './train';
 import { gateLook } from '../logic/gate';
 import { flyLift } from '../logic/fx';
@@ -192,11 +190,11 @@ export function render(): void {
   g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#0b0810'; g.fillRect(0, 0, VW, VH);
   g.setTransform(1, 0, 0, 1, 0, oy);
   if (game.gate) drawGateBG(cam); // 镇门「请帖」 (BACKLOG 37): outside the town, no dungeon wall and no door
-  else if (game.dojo) drawDojoBG(cam); // 修炼场 (BACKLOG 41): a sand yard, no door
+  else if (game.dojo) drawYard(cam); // 修炼场 (BACKLOG 41): a sand yard, no door
   else if (game.train) drawTrainBG(cam); // 训练场 (BACKLOG 49): the same yard with the guild's door
   else if (game.lake) drawLakeBG(cam); // 镜湖 (BACKLOG 113)
   else {
-    const back = (): void => { drawBG(cam, !game.well); drawStairs(cam); drawObservatory(cam); drawHole(cam); drawCrypt(cam); drawPassGate(cam); drawClockWall(cam); drawCage(cam); drawCaptiveCarts(cam); drawTable(cam); };
+    const back = (): void => { drawPlace(cam); drawHole(cam); drawCrypt(cam); drawCage(cam); drawCaptiveCarts(cam); drawTable(cam); };
     if (game.well) drawWellBG(cam, back); else back(); // 百星井 (BACKLOG 150): the shaft's wall behind the dungeon's middle ground
     if (!(game.well && lastRoom())) drawDoor(cam); drawWellGear(cam); // 百星井's last room: the 井灯 and 井口 instead of a door (BACKLOG 148)
   }

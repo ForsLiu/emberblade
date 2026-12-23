@@ -4,14 +4,11 @@
 // a figure of its own, so it can turn right over). His spells' light is 星塔蓝 touched with 奇术紫 (never starlight white,
 // never cold cyan). The robe's rips follow the HP he has lost, so they close again when 倒转 winds his wounds back. 倒转: the
 // hourglass turns right over through the wind-up, the sand flowing up; interrupted, it jams askew and the sand spills on
-// the floor. Giving up: sitting in a heap of spilt sand, the engine cracked on the floor beside him. Also the boss room's
-// wall (docs/ART.md 第二章的房间·星塔: a huge astronomical clock, its hands hanging on the wall) and the clock hands falling
-// on 时针's spots. Faces right; mirrored by the caller.
-import { ROOM } from '../logic/consts';
+// the floor. Giving up: sitting in a heap of spilt sand, the engine cracked on the floor beside him. Also the clock hands
+// falling on 时针's spots (off the wall's great clock, render/placeTower.ts). Faces right; mirrored by the caller.
 import { game, W } from '../logic/state';
 import { clamp } from '../logic/util';
 import { bossMove, bossWarning } from '../logic/boss';
-import { bossId, bossRoom } from '../logic/rooms';
 import type { Mon } from '../logic/types';
 import { g, px, ell, tinted } from './gfx';
 import { bitmap, follow, INK_LINE, limb, type Ramp } from './figure';
@@ -144,31 +141,8 @@ function sitting(e: Mon, wx: number, q: Pose): void {
   });
 }
 
-/** Dark stone and brass of the tower (docs/ART.md 第二章的房间·星塔). */
-const STONE = '#1e2036', STONE_L = '#2c2f4c', BRASS = '#8a744a', BRASS_L = '#b09660', FACE = '#141628';
-/** The clock's centre (world x): the middle of the first screen, where 赛勒斯 lands in front of it. */
-const CLOCK_X = 330;
-
-/**
- * 星塔's boss room (docs/ART.md 第二章的房间·星塔): one wall is a huge astronomical clock, its hour and minute hands clear
- * to see, rings of star-chart lines on the floor in front of it. Drawn behind everyone.
- */
-export function drawClockWall(cam: number): void {
-  if (bossId() !== 'cyrus' || !bossRoom() || game.dojo) return;
-  const y = ROOM.top - 1, cx = Math.round(CLOCK_X - cam), cy = y - 70, r = 62;
-  ell(cx, cy, r + 8, r + 8, STONE_L); ell(cx, cy, r + 4, r + 4, BRASS); ell(cx, cy, r, r, FACE);
-  ell(cx, cy, r * 0.62, r * 0.62, STONE); ell(cx, cy, r * 0.58, r * 0.58, FACE);
-  // twelve brass marks and the zodiac ring's ticks
-  for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; px(cx + Math.cos(a) * (r - 7) - 1, cy + Math.sin(a) * (r - 7) - 1, 3, 3, BRASS_L); }
-  for (let i = 0; i < 36; i++) { const a = i * Math.PI / 18; px(cx + Math.cos(a) * (r * 0.6), cy + Math.sin(a) * (r * 0.6), 1, 1, BRASS); }
-  // the hands, turning slowly (the hour hand is what falls on the hero's spots)
-  const hand = (len: number, wdt: number, a: number, col: string): void => { g.save(); g.translate(cx, cy); g.rotate(a); px(-wdt / 2, -len, wdt, len, col); px(-wdt, -len, wdt * 2, 3, col); g.restore(); };
-  hand(r * 0.85, 2, game.atime * 0.05, BRASS_L); hand(r * 0.55, 4, -0.9 + game.atime * 0.004, BRASS);
-  ell(cx, cy, 4, 4, BRASS_L);
-  // star-chart rings on the floor in front of it
-  g.strokeStyle = '#3a4070'; g.lineWidth = 1;
-  for (const rr of [70, 120]) { g.beginPath(); g.ellipse(cx, (ROOM.top + ROOM.bot) / 2, rr, rr * 0.22, 0, 0, Math.PI * 2); g.stroke(); }
-}
+/** The brass of the great clock's hand (render/placeTower.ts), where it falls. */
+const BRASS = '#8a744a', BRASS_L = '#b09660';
 
 /** 时针: an hour hand falling onto each of the spots still to go off (it lands as the spot goes off). */
 export function drawFallingHands(cam: number): void {
