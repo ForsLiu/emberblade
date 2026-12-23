@@ -24,7 +24,7 @@ export function inFront(list: readonly Thing[], h: Hero | null): Mon[] {
 /** Both only as big as the hero's own picture, 2 px to spare. */
 const { w: FW, h: FH } = HERO_FRAME, BW = FW + 4, BH = FH + 4;
 const canvas = (): CanvasRenderingContext2D => { const c = document.createElement('canvas'); c.width = BW; c.height = BH; return c.getContext('2d')!; };
-const body = canvas(), cover = canvas();
+const body = canvas(), cover = canvas(); cover.imageSmoothingEnabled = false; // 你的影子 is drawn three times its size
 /** The hero again at (sx, sy), over the big ones just drawn. */
 export function drawBehind(h: Hero, sx: number, sy: number, bigs: readonly Mon[]): void {
   const x = sx - HERO_FRAME.ox - 2, y = sy - HERO_FRAME.oy - 2, now = g.getTransform();

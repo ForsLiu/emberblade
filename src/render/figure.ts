@@ -27,7 +27,7 @@ export interface Frame { w: number; h: number; ox: number; oy: number }
 /** Big enough for the longest sword all round the hero; and for a first-chapter boss, 老霍克's halberd turned full circle (BACKLOG 177). */
 export const HERO_FRAME: Frame = { w: 136, h: 124, ox: 68, oy: 86 };
 export const BOSS_FRAME: Frame = { w: 272, h: 216, ox: 136, oy: 146 };
-interface Kept { size: Frame; of: object | null; frame: number; shades: unknown; pix: Pix; img: ImageData; c: HTMLCanvasElement; flat: HTMLCanvasElement | null; flatCol: string | null; used: number; /** Where it was drawn last (the canvas transform then). */ at: DOMMatrix | null }
+interface Kept { size: Frame; of: object | null; frame: number; shades: unknown; pix: Pix; img: ImageData; c: HTMLCanvasElement; flat: HTMLCanvasElement | null; flatCol: string | null; used: number; /** Where it was drawn last (the canvas transform then). */ at: DOMMatrix | null; /** Drawn as part of whom. */ owner: object | null }
 const kept: Kept[] = [];
 /** Pictures kept of each size (the oldest is painted over): ten small monsters at once, two of them with afterimages. */
 const KEEP = 14;
@@ -37,7 +37,7 @@ function slot(of: object, size: Frame): { k: Kept; fresh: boolean } {
   const shades = shadesNow(), hit = kept.find((k) => k.of === of && k.frame === frame.n && k.shades === shades);
   if (hit) { hit.used = ++clock; return { k: hit, fresh: false }; }
   const same = kept.filter((q) => q.size === size); let k = same.length < KEEP ? null : same.reduce((a, b) => (b.used < a.used ? b : a));
-  if (!k) { const c = canvas(size), img = c.getContext('2d')!.createImageData(size.w, size.h); k = { size, of, frame: 0, shades, pix: new Pix(size.w, size.h, size.ox, size.oy, new Uint32Array(img.data.buffer)), img, c, flat: null, flatCol: null, used: 0, at: null }; kept.push(k); }
+  if (!k) { const c = canvas(size), img = c.getContext('2d')!.createImageData(size.w, size.h); k = { size, of, frame: 0, shades, pix: new Pix(size.w, size.h, size.ox, size.oy, new Uint32Array(img.data.buffer)), img, c, flat: null, flatCol: null, used: 0, at: null, owner: null }; kept.push(k); }
   k.of = of; k.frame = frame.n; k.shades = shades; k.flatCol = null; k.used = ++clock;
   return { k, fresh: true };
 }
@@ -52,7 +52,7 @@ export function figure(of: object, paint: (p: Pix) => void, ink = INK_LINE, size
     drawTo(k.pix as unknown as CanvasRenderingContext2D, () => paint(k.pix));
     k.pix.finish(shadeOf(ink), k.shades ? null : rimNow()); const [x, y, w, h] = k.pix.box(); if (w > 0) k.c.getContext('2d')!.putImageData(k.img, 0, 0, x, y, w, h); setTint(tint); // only the painted part: nothing else of it is ever drawn
   }
-  const [bx, by, bw, bh] = k.pix.box(); let src = k.c; if (bw <= 0) return; k.at = g.getTransform?.() ?? null;
+  const [bx, by, bw, bh] = k.pix.box(); let src = k.c; if (bw <= 0) return; k.at = g.getTransform?.() ?? null; k.owner = drawing.now;
   if (tint) {
     k.flat ??= canvas(size); src = k.flat;
     if (k.flatCol !== tint) { const f = k.flat.getContext('2d')!, im = f.createImageData(bw, bh), out = new Uint32Array(im.data.buffer), v = pixel(tint), all = k.pix.data; for (let y = 0; y < bh; y++) for (let x = 0, i = (by + y) * size.w + bx; x < bw; x++, i++) if (all[i]) out[y * bw + x] = v; f.putImageData(im, bx, by); k.flatCol = tint; }
@@ -60,10 +60,12 @@ export function figure(of: object, paint: (p: Pix) => void, ink = INK_LINE, size
   const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false; g.drawImage(src, bx, by, bw, bh, bx - size.ox, by - size.oy, bw, bh); g.imageSmoothingEnabled = sm;
 }
 
-/** Lays the picture drawn of `of` in this frame on `c`, whose corner is at (left, top) of the world buffer, just where it went (render/behind.ts, BACKLOG 185); false if there is none. */
+/** Whose turn it is to be drawn (render/scene.ts): every picture drawn meanwhile is theirs, 赛勒斯's hourglass and 维克多's new body too. */
+export const drawing: { now: object | null } = { now: null };
+/** Lays the pictures drawn in this frame as part of `of` on `c`, whose corner is at (left, top) of the world buffer, just where it went (render/behind.ts, BACKLOG 185); false if there is none. */
 export function stampPicture(of: object, c: CanvasRenderingContext2D, left: number, top: number): boolean {
   let any = false;
-  for (const k of kept) { if (k.of !== of || k.frame !== frame.n || !k.at) continue; const [x, y, w, h] = k.pix.box(); if (w <= 0) continue; const m = k.at; c.setTransform(m.a, m.b, m.c, m.d, m.e - left, m.f - top); c.drawImage(k.c, x, y, w, h, x - k.size.ox, y - k.size.oy, w, h); any = true; }
+  for (const k of kept) { if (k.owner !== of || k.frame !== frame.n || !k.at) continue; const [x, y, w, h] = k.pix.box(); if (w <= 0) continue; const m = k.at; c.setTransform(m.a, m.b, m.c, m.d, m.e - left, m.f - top); c.drawImage(k.c, x, y, w, h, x - k.size.ox, y - k.size.oy, w, h); any = true; }
   c.setTransform(1, 0, 0, 1, 0, 0); return any;
 }
 

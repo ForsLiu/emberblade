@@ -35,8 +35,8 @@ const pose = async (page: Page) => {
   await page.waitForTimeout(500);
   await page.evaluate(() => { const G = window.__game, e = (window as any).__big; G.game.frozen = true; G.game.stepN = 0; if (e.kind !== 'boss') e.state = 'idle'; });
 };
-const check = async (page: Page, who: string, statuses = true) => {
-  for (const dx of [0, 12, -12]) { const m = await measure(page, dx, null); console.log(`[185] ${who} ${dx}: ${(m.share * 100).toFixed(0)}% of ${m.body}`); expect.soft(m.body, who).toBeGreaterThan(200); expect.soft(m.share, `${who} ${dx}: the body`).toBeGreaterThanOrEqual(0.6); }
+const check = async (page: Page, who: string, statuses = true, at = [0, 12, -12]) => {
+  for (const dx of at) { const m = await measure(page, dx, null); console.log(`[185] ${who} ${dx}: ${(m.share * 100).toFixed(0)}% of ${m.body}`); expect.soft(m.body, who).toBeGreaterThan(200); expect.soft(m.share, `${who} ${dx}: the body`).toBeGreaterThanOrEqual(0.6); }
   if (statuses) for (const s of ['inv', 'armor'] as const) { const m = await measure(page, 0, s); console.log(`[185] ${who} ${s}: ${(m.ringShare * 100).toFixed(0)}% of ${m.ring}`); expect.soft(m.ring, `${who} ${s}`).toBeGreaterThan(60); expect.soft(m.ringShare, `${who} ${s}: the outline`).toBeGreaterThanOrEqual(0.8); }
   await measure(page, 0, null);
 };
@@ -58,7 +58,8 @@ for (const part of [0, 1, 2]) test(`d: behind every boss, 夜罚者, 星骸魔�
   const bosses = await page.evaluate(() => window.__game.D.dungeons.map((d: { boss: string }) => d.boss) as string[]);
   for (const [dg, id] of bosses.entries()) {
     if (dg % 3 !== part) continue;
-    await toBoss(page, dg); await pose(page); await check(page, id); await page.screenshot({ path: `${SHOTS}/d_185_${id}.png` });
+    await toBoss(page, dg); await pose(page); await check(page, id, true, id === 'cyrus' ? [0, 12, -12, 30, -30] : undefined); await page.screenshot({ path: `${SHOTS}/d_185_${id}.png` });
+    if (id === 'cyrus') { await page.evaluate(() => { (window as any).__big.face *= -1; }); await check(page, 'cyrus turned', false, [30, -30]); } // his hourglass is a picture of its own (review 185)
     if (id === 'hawk') { await toBoss(page, dg, true); await pose(page); await check(page, '星影'); await page.screenshot({ path: `${SHOTS}/d_185_shade.png` }); }
     if (id === 'victor') { await page.evaluate(() => Object.assign((window as any).__big, { form: true, phase: 2 })); await check(page, '夜罚者'); await page.screenshot({ path: `${SHOTS}/d_185_punisher.png` }); }
   }

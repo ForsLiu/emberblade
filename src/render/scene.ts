@@ -38,6 +38,7 @@ import { drawSwapDim, drawSwapPanel } from './swapPanel';
 import { drawDebug, drawFrameData } from './debug';
 import { drawOutline } from './outline';
 import { drawBehind, inFront } from './behind';
+import { drawing } from './figure';
 import { drawShardRim } from './shadeKid';
 import { drawHole, drawHoleRipples } from './hole';
 import { drawAilOver, drawAilUnder } from './ailments';
@@ -82,6 +83,7 @@ function drawEnt(e: Actor, cam: number): void {
   const out = e.kind === 'boss' ? 140 : 90; // 你的影子's sword reaches 120 px (BACKLOG 164)
   if (sx < -out || sx > VW + out) return;
   if (blinked(e)) return;
+  drawing.now = e; // the pictures from here on are theirs (render/behind.ts)
   const draw = (x: number, y: number) => { if (e.kind === 'hero') drawHero(e, x, y); else DRAW_MON[e.kind](e, x, y); };
   // status outline first, at full strength (a spawning monster fades in, its outline does not)
   if (e.kind === 'boss' && e.bid === 'shadow') { g.save(); g.translate(sx, sy); g.scale(e.face, 1); copyTrail(e); g.restore(); } // under the outline (BACKLOG 183)
@@ -92,6 +94,7 @@ function drawEnt(e: Actor, cam: number): void {
   draw(sx, sy);
   setTint(null); g.globalAlpha = 1;
   if (e.kind !== 'hero') { drawEliteShield(e, sx, sy); drawAilOver(e, sx, sy); }
+  drawing.now = null;
 }
 function drawItem(it: Item, cam: number): void {
   const sx = Math.round(it.x - cam), sy = Math.round(it.y - it.z - (it.z <= 0 ? Math.sin(game.atime * 4 + it.x) * 1 : 0));
