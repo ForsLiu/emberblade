@@ -6,6 +6,8 @@ export const ui = {
   /** The 修炼场 panel is open (not folded up; BACKLOG 41). */
   dojoOpen: false,
   tuneBuilt: false,
+  /** Frame after frame threw, the game stands still for good (BACKLOG 186). */
+  crashed: false,
   /** Id of the overlay being shown, and where "返回" goes from help / editor. */
   curOv: null as string | null,
   /** The I / K panel open now and where closing goes (BACKLOG 82; ui/panels.ts); cleared whenever another overlay shows. */

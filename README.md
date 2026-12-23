@@ -62,6 +62,8 @@ e2e 的截图在 `test-results/shots/`。
     __game.addGold(1000)
     __game.auto(true)           // 自动战斗；auto(true, { guard: false }) 不保血，用来统计真实死亡
     __game.speed(4)             // 自动战斗时每画一帧多走几倍的固定步长（1 到 6），逻辑逐步相同；其他时候都是 1
+    __game.errors()             // 这个浏览器里最近 10 条错误（时间、版本、场景、第几座第几间、文字、调用栈、连着几次）；存在 localStorage 的 ember-trial-errors
+    __game.fault(3)             // 测试用：接下来 3 帧各抛一次错
     __game.seed(42)             // 之后每局都用种子 42；seed(null) 恢复随机
     __game.stats()              // 本局统计：用时、受到伤害、死亡（陨落）、点亮人数（M2 前恒为 0）、每招使用次数和伤害占比、最长连击、Boss 被打断次数、掉落品级
 

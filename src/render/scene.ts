@@ -18,7 +18,7 @@ import { drawCrypt } from './crypt';
 import { dbg, game, W } from '../logic/state';
 import { clamp, fxRnd } from '../logic/util';
 import type { Actor, Item, Part, Proj } from '../logic/types';
-import { buf, frame, g, px, ell, setTint } from './gfx';
+import { buf, faultNow, frame, g, px, ell, setTint } from './gfx';
 import { cv, cx, followView, view } from './screen';
 import { drawDoor, vign } from './background';
 import { drawPlace } from './places';
@@ -196,7 +196,7 @@ function renderBackdrop(): void {
 function summons(cam: number): void { drawKnight(cam); drawRequiem(cam); drawCommander(cam); }
 
 export function render(): void {
-  frame.n++;
+  frame.n++; drawing.now = null; faultNow();
   if (game.mode === 'title') { renderBackdrop(); return; }
   townInfo.cur = null;
   const hero = W.hero, sh = game.shake, cam = Math.round(game.camX + (sh ? fxRnd(-sh, sh) : 0)), oy = sh ? Math.round(fxRnd(-sh, sh) * 0.5) : 0;

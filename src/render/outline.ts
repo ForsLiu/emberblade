@@ -5,10 +5,10 @@ import { ARMOR_FLIP, ARMOR_RED, ARMOR_YELLOW, INV_WHITE, VH, VW } from '../logic
 import { game, dbg } from '../logic/state';
 import { statusOf, type Status } from '../logic/status';
 import type { Actor } from '../logic/types';
-import { drawTo, g, setTint } from './gfx';
+import { drawTo, frameCtx, g, setTint } from './gfx';
 
 const oc = document.createElement('canvas'); oc.width = VW; oc.height = VH;
-const o = oc.getContext('2d')!;
+const o = frameCtx(oc);
 const DIRS = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
 
 /** Outline colour for a status; super armor flips with game.atime, so it stops when frozen and slows in slow motion. */
@@ -38,7 +38,7 @@ function ring(c: CanvasRenderingContext2D, sx: number, sy: number, draw: (x: num
 }
 
 const rc = document.createElement('canvas'); rc.width = VW; rc.height = VH;
-const r = rc.getContext('2d')!;
+const r = frameCtx(rc);
 /** The cold cyan rim light of a star shade (docs/ART.md 星影), on its own canvas so it can be drawn inside a status outline pass. */
 export function drawRim(sx: number, sy: number, draw: (x: number, y: number) => void, col: string, alpha: number): void {
   ring(r, sx, sy, draw, col, alpha);

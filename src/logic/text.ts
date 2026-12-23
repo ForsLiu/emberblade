@@ -8,6 +8,8 @@ const s = z.string();
 /** Every key is required so a typo in data/text.json is caught at startup and by `npm run check`. */
 export const TextSchema = z.object({
   pageTitle: s, title: s, subtitle: s,
+  /** The panel when frame after frame throws (BACKLOG 186, docs/STORY.md M7 用的文案·加载和出错). */
+  crash: z.object({ title: s, text: s, copy: s, copied: s, reload: s }),
   /** Equipment tier names, indexed by `equipment[].tier`. */
   tiers: z.array(s).min(1),
   titleMeta: s,

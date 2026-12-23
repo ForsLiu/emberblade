@@ -22,6 +22,9 @@ import { syncPanelEdge } from './ui/panelEdge';
 import { installSkillTip, updateSkillTip } from './ui/skillTip';
 import { installSkillPage } from './ui/skillPage';
 import { showDataError } from './ui/dataError';
+import { crash, installErrorLog } from './ui/errors';
+import { guardFrame } from './logic/errorLog';
+import { cleanCanvases } from './render/gfx';
 import { installDebugApi } from './debugApi';
 import { installScenes, toChapterEnd, toChapterEnd2, toGate, toTown } from './ui/scenes';
 import { installPick, showPick } from './ui/pick';
@@ -63,11 +66,15 @@ function boot(): void {
   // Fixed 1/60 s steps; at most 5 per frame, dropping the backlog after a long stall (logic/frame.ts)
   let last = 0;
   function loop(now: number): void {
+    const next = requestAnimationFrame(loop), dt = (now - last) / 1000; last = now; // the next frame first: whatever throws below, there is one (BACKLOG 186)
+    guardFrame(() => oneFrame(now, dt), cleanCanvases, () => { cancelAnimationFrame(next); crash(); });
+  }
+  function oneFrame(now: number, dt: number): number {
     readPad(now);
-    const n = runFrame((now - last) / 1000); last = now;
+    const n = runFrame(dt);
     if (ui.curOv === 'ovTown' && stepTown(save, n * STEP)) writeSaveToStorage(); // 落星镇的人记得的事 (BACKLOG 168)
     timed(render); updatePad(); updateSkillTip(); syncPanelEdge(); updateTownSound(); updateMusic(); Sfx.hold(heldNow()); updateDojoPanel();
-    requestAnimationFrame(loop);
+    return n;
   }
   function init(): void {
     resize(); prerender(); prerenderTown(); setMute(!!save.mute); toTitle();
@@ -92,6 +99,7 @@ function boot(): void {
   if (win.claude?.hot?.ready) win.claude.hot.ready(startFn); else startFn(win.claude?.hot?.data ?? {});
 }
 
+installErrorLog();
 // Broken bundled data (data/*.json) must not crash the page: list the problems instead of starting the game
 const defaultIssues = [...dataIssues(DEFAULT_DATA), ...textIssues(TXT), ...storyIssues(STORY, PEOPLE), ...endingsIssues(ENDINGS, STORY.lines), ...classIssues(CLASSES)];
 if (defaultIssues.length) showDataError('游戏自带的数据（data/*.json）有错，没法开始：', defaultIssues, true);
