@@ -70,14 +70,13 @@ function pose(e: Mon): Pose {
   if (d === 'ring' && s === 'recover') p.glow = clamp(1 - e.st / 0.4, 0, 1);
   if (s === 'flinch') { p.lean = -6; p.legs = { ...STAND, legA: 5, legB: -5 }; }
   if (s === 'interrupted') {
-    // knocked out of a 处刑斩 the blade crashes down flat ahead and drags him onto one knee; out of anything else he reels, the blade hanging behind
+    // knocked out of a 处刑斩 the blade crashes down flat ahead and drags him onto one knee; out of anything else he reels, the blade jarred up
     const r = reel(e), rising = r < 1 && e.st > 0.2;
     if (A?.safeBack) {
       const D = W.D.props.kneelDrop; p.lean = 9 * r; p.crouch = D * Math.min(1, r / 0.9); p.kneel = r > 0.5; p.drop = r;
       if (rising) { p.hx = lerp(p.hx, 24, r); p.hy = lerp(p.hy, -9, r); p.a = lerp(p.a, 0, r); } // the blade lifted with him, back to its rest
       else { const u = clamp(0.7 + e.st * 2, 0, 1); p.hx = lerp(4, 24, u); p.hy = lerp(-70, -9, u); p.a = lerp(-1.75, 0, u); }
-    } else if (rising) { p.crouch = 7 * r; p.lean = -4 * r; } // the blade's tip on the floor ahead again
-    else { p.lean = -15; p.crouch = 7; p.one = true; p.out = false; p.hx = -17; p.hy = -24 + up * 0.5; p.a = toFloor(p.hy, true); p.legs = { ...STAND, legA: 11, legB: -6 }; }
+    } else { p.lean = -15 * r; p.crouch = 7 * r; p.hx = lerp(p.hx, 9, r); p.hy = lerp(p.hy, p.hy - 4, r); p.a = lerp(p.a, -0.75, r); p.legs = { ...STAND, legA: 11 * r, legB: -6 * r }; } // bent back, the blade jarred up ahead of him
   }
   // the change (logic/victor.ts formStep): the reliquary opens, the night wraps him, the wings grow
   if (s === 'form') { const F = W.D.bosses[e.bid]?.form, u = clamp(e.st / (F?.time || 1), 0, 1); p.change = u; p.open = u > 0.1; p.glow = 1; p.wk = u; p.crouch = 2; }

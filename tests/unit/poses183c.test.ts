@@ -48,7 +48,8 @@ describe('poses told apart (BACKLOG 183c)', () => {
   it('are thrown out of it on the very frame of the blow (the hit stop holds it), and 维克多 gets up over several pictures', () => {
     for (const id of ['harold', 'foreman', 'baul', 'reynard', 'victor'] as const) expect(apart(solid(boss(id, { state: 'interrupted', mv: 'execute', st: 0 })), solid(boss(id))), id).toBeGreaterThan(0.25);
     for (const k of ['golem', 'wraith'] as const) expect(apart(solid(mob(k, { state: 'interrupted', st: 0 })), solid(mob(k))), k).toBeGreaterThan(0.25);
-    const T = M.st.W.D.bosses.victor.brkStun!, up = Array.from({ length: 13 }, (_, i) => solid(boss('victor', { state: 'interrupted', mv: 'execute', st: T - 0.2 + i / 60 }))); for (let i = 1; i < up.length; i++) expect(apart(up[i - 1], up[i]), `${i}`).toBeLessThan(0.55);
+    const T = M.st.W.D.bosses.victor.brkStun!;
+    for (const F of [{}, NIGHT]) for (const mv of ['execute', 'cleave']) { const up = Array.from({ length: 14 }, (_, i) => solid(i < 13 ? boss('victor', { ...F, state: 'interrupted', mv, st: T - 0.21 + i / 60 }) : boss('victor', F))); for (let i = 1; i < up.length; i++) expect(apart(up[i - 1], up[i]), `${mv} ${i}`).toBeLessThan(0.3); }
   });
 
   it('they come back into their stance as the stun ends, no jump', () => {
