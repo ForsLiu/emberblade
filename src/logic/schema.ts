@@ -226,6 +226,7 @@ const ViewData = z.object({ camEdge: num.min(0), camPad: num.min(0), camIn: num.
   fxTag: z.object({ gap: num.positive(), life: num.positive(), max: z.number().int().min(1) }).strict(), chipFlash: num.positive(), chipGap: num.min(0), narrow: num.positive(),
   goldDots: z.array(z.string()), // sets whose empty dots are a dark gold ring (灰烬, docs/ART.md)
   bannerY: prob, // BACKLOG 143 (SPEC M5.5 1c): the banners' middle line, as a share of the scene's height from its top
+  behind: z.object({ alpha: prob, kinds: z.array(z.string()) }).strict(), // BACKLOG 185: the hero again, this see-through, over a boss or one of these kinds of monster in front of them
   numUnder: prob }); // BACKLOG 182: what is left of a number floating through the boss's big words
 
 /**
