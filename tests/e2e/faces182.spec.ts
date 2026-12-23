@@ -19,7 +19,8 @@ const drawn = (page: Page, key: string, over: 'hero' | 'boss' | 'low', x: number
   G.game.talk = [{ key: k, who, text, ent: e, t: 0.5, dur: 3, ...(o === 'low' ? { low: true } : {}) }];
   await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(ok))));
   const c = G.comboBox, bar = G.bossBar, w = G.bannerBox;
-  return { b: G.state().bubble, combo: c, bar, words: w && { x: 0, w: innerWidth, y: w.y, h: w.h }, view: { l: v.left, t: v.topPx, r: v.left + v.w * v.css, b: v.topPx + (v.top + 270) * v.css, css: v.css, w: v.w } };
+  const w2 = G.bossArrow, arrow = w2 && { x: v.left + (w2.x - 8) * v.css, y: v.topPx + (w2.y - 8) * v.css, w: 16 * v.css, h: 16 * v.css };
+  return { b: G.state().bubble, arrow, combo: c, bar, words: w && { x: 0, w: innerWidth, y: w.y, h: w.h }, view: { l: v.left, t: v.topPx, r: v.left + v.w * v.css, b: v.topPx + (v.top + 270) * v.css, css: v.css, w: v.w } };
 }, [key, LINES[key][0], LINES[key][1], over, x, z] as const);
 
 for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'saint'], ['l', VIEWPORTS.landscape, true, 'rune'], ['p', VIEWPORTS.portrait, true, 'blood']] as const) {
@@ -66,6 +67,7 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'saint'
       expect(b.face / r.view.css, at).toBeCloseTo(face, 1); expect(b.h, at).toBeGreaterThanOrEqual(b.face - 0.01);
       expect(b.x >= r.view.l && b.x + b.w <= r.view.r + 0.5 && b.y >= r.view.t && b.y + b.h <= r.view.b + 0.5, at).toBe(true);
       for (const o of [r.combo, r.bar]) { expect(o, at).not.toBeNull(); expect(hit(b, o), at).toBe(false); }
+      if (r.arrow) expect(hit(b, r.arrow), at).toBe(false);
     }
     await page.evaluate(() => { const G = window.__game; G.game.combo = 0; G.game.msgs = []; });
     await drawn(page, 'hole.reply', 'hero', lim / 2); await shot(page, `${tag}_182_hero`);
