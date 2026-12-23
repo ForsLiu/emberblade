@@ -38,8 +38,8 @@ body.portrait #tools{flex-direction:column}
 body.portrait #tools #bMenu{display:grid;order:-1}
 body.portrait #tools:not(.open) button:not(#bMenu){display:none}
 </style>
-<div id="wall" hidden></div>
 <div id="stage"><canvas id="cv" aria-label="游戏画面"></canvas></div>
+<div id="wall" hidden></div>
 <div id="tools">
  <button data-act="menu" id="bMenu" aria-label="菜单" aria-expanded="false"><svg viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="2.4" rx="1"/><rect x="3" y="8.8" width="14" height="2.4" rx="1"/><rect x="3" y="13.6" width="14" height="2.4" rx="1"/></svg></button>
  <button data-act="tune" id="bTune" aria-label="实时调参"><svg viewBox="0 0 20 20"><path d="M3 5h7M16 5h1M3 10h1M10 10h7M3 15h9M18 15h-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="13" cy="5" r="2.3"/><circle cx="7" cy="10" r="2.3"/><circle cx="15" cy="15" r="2.3"/></svg></button>
@@ -775,7 +775,7 @@ body.paused #tipHint{display:block}
 #ovBook .panel h2,#ovHelp .panel h2,#ovSettings .panel h2{text-align:center}
 #townLv{font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
 body.portrait #eqSlots .slot{width:9em}
-@media (max-height:460px){.ov .panel{--knot:20px}.ov .panel h2{padding-bottom:5px;margin-bottom:1px}#ovEquip .panel h2,#ovSkills .panel h2{margin-bottom:1px}}
+@media (max-height:460px){body:not(.portrait)[data-bg=town] #ovTown .panel h2{margin-bottom:0;padding-bottom:4px;line-height:1}#ovHelp .panel h2{line-height:1}#ovHelp .panel{padding-top:8px;padding-bottom:8px}.ov .panel{--knot:20px}.ov .panel h2{padding-bottom:5px;margin-bottom:1px}#ovEquip .panel h2,#ovSkills .panel h2{margin-bottom:1px}}
 #ovTitle .panel,#ovStory .panel,#ovCredits .panel{border:0;outline:0;background:none}
 #ovTitle .panel h2,#ovStory .panel h2,#ovCredits .panel h2{background:none;padding-bottom:0}
 #sTitle{font-family:var(--serif)}
