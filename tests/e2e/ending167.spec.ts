@@ -107,6 +107,7 @@ for (const [tag, vp, mobile, branch, end] of [['d', VIEWPORTS.desktop, false, 's
     await expect(page.locator('#bkEndsT')).toHaveText('看过的结局');
     const sat = FIXTURE.flags.sat_down ? '《招牌》' : '——';
     expect(await page.locator('#bkEnds li').allTextContents()).toEqual([...(['star', 'cut', 'moon'] as const).map((e) => (e === end ? ENDINGS[e].title : '——')), sat, '影子碎片：5 块']);
+    if (tag === 'p') expect(await page.locator('#ovBook .panel').evaluate((e) => e.scrollHeight - e.clientHeight), 'nothing to scroll with the play time in it (BACKLOG 190)').toBeLessThanOrEqual(1);
     await inside(page, '#ovBook .panel'); { const p = (await page.locator('#ovBook .panel').boundingBox())!, b = (await page.locator('#ovBook .panel button').boundingBox())!; expect(b.y + b.height, 'its button whole in the panel').toBeLessThanOrEqual(p.y + p.height); } await noMoon(); await shot(page, `${tag}_167_book`);
     await press(page, '#ovBook button[data-act="town"]', mobile);
 
