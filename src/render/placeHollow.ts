@@ -57,7 +57,8 @@ export const hollow: Place = {
     const s = 150 + v * 120; poly([[s, 128], [s + 3, 96], [s + 11, 66], [s + 13, 97], [s + 14, 128]], '#121a2a'); px(s + 14, 112, 24, 18, '#121a2a'); poly([[s + 12, 113], [s + 26, 102], [s + 40, 113]], '#121a2a'); // a steeple leaning, far off
     ridge(w, h, (x) => 146 + Math.sin(x * 0.03 + 2) * 6, '#111828', '#1c2b3a');
     for (let x = 12; x < w; x += 26 + Math.floor(r() * 22)) deadTree(x, 152, 34 + r() * 20, 2, (r() - 0.5) * 0.5, 0.8, r, ['#0f1524', '#0f1524', '#0f1524']);
-    dither(0, 150, w, h - 150, '#22384a', 0.3); // ground mist
+    // ground mist: long banks lying one over another, thick in the middle and frayed at the ends, clear between them
+    for (let i = 0; i < 34; i++) { const y = 150 + Math.floor(i * (h - 152) / 34), x = r() * w, a = 34 + r() * 60; for (const [k, c, f] of [[0, '#1b2f40', 0.75], [1, '#22384a', 0.5]] as const) for (let j = 0; j < 3 - k; j++) { const e = a * (1 - j * 0.24 - k * 0.3), q = Math.round(x - e + Math.sin(i * 2.1 + j) * 9); dither(q, y + j, Math.round(e * 0.35), 1, c, f * 0.4); dither(q + Math.round(e * 0.35), y + j, Math.round(e * 1.3), 1, c, f); dither(q + Math.round(e * 1.65), y + j, Math.round(e * 0.35), 1, c, f * 0.4); } }
   },
   mid(w, h, v) {
     const r = makeLcg(70 + v * 9), y = h - 4;
@@ -78,9 +79,11 @@ export const hollow: Place = {
   },
   live(sx, v, lit) {
     for (const [i, [x0, y0, s]] of WISPS.entries()) {
-      const t = game.atime, x = sx(x0 + v * 23) + Math.sin(t * 0.6 + i * 2) * 9, y = y0 + Math.sin(t * 0.9 + i) * 6; if (x < -30 || x > 510) continue;
+      const t = game.atime, at = (u: number): [number, number] => [sx(x0 + v * 23) + Math.sin(u * 0.6 + i * 2) * 14 + Math.sin(u * 1.7 + i) * 3, y0 + Math.sin(u * 0.9 + i) * 8], [x, y] = at(t); if (x < -30 || x > 510) continue;
       if (lit) glow(x, y, 26, WISP, 0.3 + 0.1 * Math.sin(t * 2.1 + i));
-      px(x - s, y - s, s * 2, s * 2, '#8fdce6'); px(x - (s >> 1), y - s * 2 - 1, s, s + 1, '#4a9aa8'); px(x + Math.sin(t * 2 + i) * 2, y - s * 2 - 4, 1, 2, '#2f6a78');
+      // a ball of cold light, its tail lying where it has just drifted from, thinning out
+      for (let k = 7; k > 0; k--) { const [a, b] = at(t - k * 0.2); ell(a, b - k * 0.8, (s + 1) * (1 - k / 9), (s + 1) * (1 - k / 9), k > 4 ? '#234c5a' : k > 2 ? '#2f6a78' : '#4a9aa8'); }
+      ell(x, y, s + 1.5, s + 1.5, '#4a9aa8'); ell(x, y, s + 0.5, s + 0.5, '#8fdce6'); px(x - 1, y - 1, s, s, '#c4eef2');
     }
   },
   piece(i) { const r = makeLcg(8 + i); deadTree(0, 0, 100 + i * 14, 9, i ? -0.12 : 0.14, 0.9, r, BARK); grave(24, 0, 18, 0.14, !!i); },

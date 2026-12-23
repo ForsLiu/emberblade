@@ -32,7 +32,7 @@ function chimney(x: number, y: number, h: number): void { tone(x, y, 8, h, STONE
 
 /** The night over the town: stars, the hole in the sky dripping ink down toward the crater, whose far rim glints with star dust. */
 export function paintSky(): void {
-  nightSky(VW, VH, 23, [INK, '#111730', '#1b2342', '#232a4a', '#232a4a'], 318, 46, 42); const r = makeLcg(24);
+  nightSky(VW, VH, 23, [INK, '#111730', '#1b2342', '#232a4a', '#232a4a'], 209, 48, 29); const r = makeLcg(24);
   ridge(VW, VH, (x) => 146 + Math.sin(x * 0.021) * 6 + Math.sin(x * 0.09) * 1.5, '#1a2140', '#2f3a60'); ridge(VW, VH, (x) => 158 + Math.sin(x * 0.03 + 2) * 5 + Math.sin(x * 0.11), '#141a32', '#222b4c');
   for (let i = 0; i < 26; i++) px(r() * VW, 152 + r() * 12, 1, 1, DUST_D); // stardust in the crater's wall
   dither(0, 150, VW, 40, '#2c3658', 0.16);

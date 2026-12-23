@@ -27,7 +27,8 @@
     "train.spec.ts",
     "tune.spec.ts",
     "view125.spec.ts",
-    "warnings.spec.ts"
+    "warnings.spec.ts",
+    "small183d.spec.ts"
   ],
   "2": [
     "augustine.spec.ts",

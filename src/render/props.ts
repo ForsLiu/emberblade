@@ -6,7 +6,8 @@ import { game, W } from '../logic/state';
 import { clamp } from '../logic/util';
 import { STATUE_GREY, seatProgress } from '../logic/props';
 import type { Mon } from '../logic/types';
-import { g, px, ell } from './gfx';
+import { g, px, ell, tinted } from './gfx';
+import { glow } from './scenePix';
 import { drawPlan } from './harold';
 import { drawGateProp } from './gate';
 import { drawMaster } from './train';
@@ -131,10 +132,15 @@ function lock(e: Mon, sx: number, sy: number): void {
 
 /** The seat of honour (docs/ART.md 物件·长桌和上座): a high-backed chair, wine-red cushion, a brass gear crest. */
 function seat(e: Mon, sx: number, sy: number): void {
-  const w = e.w, h = e.h;
-  px(sx - w / 2, sy - h, 3, h, '#4a2a1a'); px(sx - w / 2, sy - h, w, 4, '#4a2a1a');
-  px(sx - w / 2 + 2, sy - 12, w - 4, 4, '#6a1a2a'); px(sx - w / 2 + 2, sy - 8, 2, 8, '#4a2a1a'); px(sx + w / 2 - 4, sy - 8, 2, 8, '#4a2a1a');
-  ell(sx - w / 2 + 2, sy - h + 8, 3, 3, BRASS);
+  const w = e.w, h = e.h, l = Math.round(sx - w / 2), t = sy - h, [W0, W1, W2] = ['#9a6a42', '#6a4228', '#3e2417'], [G0, G1] = ['#e0c070', BRASS];
+  // empty, but the lamps still fall on it: a faint pool of brass light, gilt edges, the wine velvet worn bright
+  if (!tinted() && !game.well) glow(sx, sy - h * 0.55, 30, '201,162,74', 0.2);
+  px(l + 3, sy - 3, 2, 3, W2); px(l + w - 3, sy - 3, 2, 3, W2); // the far legs
+  px(l, t + 2, 4, h - 2, W1); px(l, t + 2, 1, h - 2, W0); px(l + 4, t + 2, 1, h - 12, W2); px(l + 5, t + 5, 3, h - 17, '#a83a4a'); px(l + 5, t + 5, 1, h - 17, '#c85a62'); px(l + 8, t + 6, 1, h - 18, '#5a1624'); // the back, padded
+  px(l - 1, t, w * 0.5 + 1, 3, W1); px(l - 1, t, w * 0.5 + 1, 1, G0); px(l, t - 3, 3, 3, G1); px(l, t - 3, 1, 2, G0); // its top rail and finial
+  px(l + 1, sy - 12, w - 1, 4, '#a83a4a'); px(l + 1, sy - 12, w - 1, 1, '#c85a62'); px(l + 1, sy - 8, w, 2, G1); px(l + 1, sy - 8, w, 1, G0); px(l, sy - 6, w + 1, 2, W1); // the seat, its brass band
+  px(l + w - 3, sy - 6, 3, 6, W1); px(l + w - 3, sy - 6, 1, 6, W0); px(l + 6, sy - 18, w - 6, 2, W0); px(l + 6, sy - 16, w - 6, 1, W2); px(l + w - 3, sy - 16, 2, 4, W1); px(l + w - 1, sy - 19, 2, 3, G1); // front leg, arm rest
+  const cy = t + 9; for (let i = 0; i < 8; i++) px(Math.round(l + 4 + Math.cos(i * Math.PI / 4) * 5) - 1, Math.round(cy + Math.sin(i * Math.PI / 4) * 5) - 1, 2, 2, G1); ell(l + 4, cy, 4.5, 4.5, G1); ell(l + 3.5, cy - 0.5, 3, 3, G0); ell(l + 4, cy, 1.5, 1.5, W2); // the guild's gear
   // sitting down fills a brass ring on the floor in front of the chair in props.json `sit` s (BACKLOG 54)
   const k = seatProgress(e);
   if (k > 0) {

@@ -34,22 +34,22 @@ function hock(): void {
   bitmap(8, 18, ['..iii...', '.iiiiii.', '.ilLLli.', '.lLLLLl.', '.ilLLli.'], { i: '#3a3030', l: FLAME, L: FLAME_L });
 }
 
-/** 布鲁诺: bald, bearded, a smear of soot across the cheek. */
+/** 布鲁诺: bald, bearded, soot on his brow and his cheek. */
 function bruno(): void {
   bust(['#8a5c3a', '#65432a', '#42291c']); skull(WARM, 'broad', 3); px(9, 4, 4, 1, '#f2c8a0'); px(8, 5, 2, 1, '#f2c8a0');
   brows(8, '#4a2c1c', -1, 0); eyes(9); nose(10, WARM[1]); px(5, 9, 2, 3, WARM[1]);
   bitmap(6, 10, ['ab........bc', 'aab.....bbbc', 'aabbabbabbbc', '.aabwwwwwbbc', '.aabbbbbbbc.', '..abbabbbcc.', '..aabbbbcc..', '...abbbcc...', '....bbc.....'], { a: '#8a4e2c', b: '#633520', c: '#3e2018', w: WHITE });
-  bitmap(14, 9, ['..kk', '.kkk', 'kkk.', 'kk..'], { k: '#33262a' }); px(8, 6, 2, 1, '#5a4038');
+  bitmap(9, 5, ['.kk', 'kk.'], { k: '#5a4038' }); bitmap(7, 11, ['kkk', '.kk'], { k: '#33262a' }); // wiped off with the back of a hand: on the lit brow and cheek, where it is not a shadow
 }
 
-/** 蒂莉: a grin with a tooth missing, two short plaits, a sweets bag peeping over her head. */
+/** 蒂莉: a grin with a tooth missing, two short plaits, a striped bag of sweets, twisted shut, held up by her shoulder. */
 function tilly(): void {
-  bitmap(9, 1, ['..rr.rr', '...rrr.', '..aaab.', '.aawabb', '.awaabb', '.aawabb'], { a: '#e88aa0', b: '#a84a68', w: '#fbe6dc', r: '#ffd9a0' });
   bust(['#b85c44', '#8a3c34', '#582428'], 19); skull(SKIN, 'round', 6);
   bitmap(5, 5, ['...aaaaaabb..', '..aaabaabbbb.', '.aaabbabbbbbc', '.aabb.bb..bbc', '.ab.........c'], { a: '#c87a3a', b: '#94502a', c: '#5e301e' });
   for (const [x, f] of [[2, 1], [18, 0]] as const) bitmap(x, 10, f ? ['.aab', 'aabb', '.rr.', 'aab.', 'ab..'] : ['aab.', 'aabb', '.rr.', '.abb', '..bc'], { a: '#c87a3a', b: '#94502a', c: '#5e301e', r: RED[1] });
   eyes(10, '#3a2018'); px(8, 13, 2, 1, '#e8947a'); px(15, 13, 1, 1, '#d07a64'); nose(11, SKIN[1]);
-  px(10, 14, 6, 1, DARK); px(10, 14, 2, 1, '#ffffff'); px(13, 14, 2, 1, '#ffffff'); px(11, 15, 4, 1, '#a83c40');
+  px(9, 13, 7, 2, '#ffffff'); px(11, 13, 2, 2, DARK); px(8, 12, 1, 1, SKIN[2]); px(16, 12, 1, 1, SKIN[2]); px(10, 15, 5, 1, '#a83c40');
+  bitmap(14, 15, ['.rr...rr', '..rrrrr.', '..abbb..', '.awawab.', 'aawawabb', 'aawawabb', 'aawawabb', 'aawawabb'], { a: '#e88aa0', b: '#a84a68', w: '#fbe6dc', r: '#ffd9a0' });
 }
 
 /** 哈罗德: brass goggles pushed up, hollow cheeks, the torn star-tower collar. */
@@ -73,12 +73,12 @@ function finn(): void {
   limb(17, 22, 19, 15, 3, 3, WOOD); bitmap(17, 11, ['wbbbw', '.bab.', 'wbbbw', '.bbb.'], { a: WOOD[0], b: WOOD[2], w: PAPER });
 }
 
-/** 莉拉: short hair, one brow up, the rim of her hand drum. */
+/** 莉拉: short hair, one brow up, her hand drum held up: a round skin, brass jingles in the rim, her fingers on it. */
 function lyra(): void {
   bust(['#5a8ad0', '#3a6ab0', '#264678']); skull(SKIN);
   bitmap(5, 2, ['...aaaaaabb..', '..aaabbbbbbb.', '.aaabbbbbbbbc', '.aabbbabbbbbc', 'aabbb....bbbc', 'aabb......bbc', 'aab........bc', 'aab........c.', 'aab.......cc.', '.ab.......c..', '..b..........'], { a: '#c84a50', b: '#8a2a3a', c: '#561a2a' });
   px(9, 9, 3, 1, '#561a2a'); px(14, 7, 3, 1, '#561a2a'); px(13, 8, 1, 1, '#561a2a'); eyes(10, '#2a4a3a'); nose(11, SKIN[1]); px(11, 14, 4, 1, '#a83c40'); px(15, 13, 1, 1, '#a83c40');
-  bitmap(14, 14, ['...yyyyy', '..yaaaab', '.yaaaaaa', '.yaaaaaa', 'gyaaaaaa', '.yaaaaab', '.byaaaab', '..byyyyy', '...bbbbb'], { y: '#c87a3a', a: PAPER, b: '#8a4a2a', g: BRASS[0] });
+  bitmap(12, 13, ['...yyyyyy..', '.yyaaaaaayy', '.yaaaaaaaab', 'ggaaaaaaagg', '.yaaaaaadab', 'sssaaaaadab', 'ssaaaaadagg', '.yaaaaddaab', '.ybaaaaaabb', '...bbbbbb..'], { y: '#c87a3a', a: PAPER, b: '#8a4a2a', g: '#ecca80', d: '#c8b48e', s: SKIN[0] });
 }
 
 /** 格林: goggles up on his forehead, grease all over his face, a wide grin. */

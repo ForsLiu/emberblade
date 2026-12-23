@@ -1,6 +1,6 @@
 // 冒险者公会's back yard (docs/ART.md 训练场; also the 修炼场's backdrop; redrawn in BACKLOG 181): the night sky with its hole,
-// the town's roofs and the beacon tower over a plank fence, lamps on it, three racks of greatswords, katanas and short
-// swords, straw and shields against it, raked and trodden sand. Painted once; the lamps flicker.
+// the town's roofs and the beacon tower over a plank fence, lamps on it, racks of greatswords, of katanas and of short
+// swords (each its own), straw and shields against it, raked and trodden sand. Painted once; the lamps flicker.
 import { ROOM, VH, VW } from '../logic/consts';
 import { makeLcg } from '../logic/rng';
 import { limb, tone, type Ramp } from './figure';
@@ -13,13 +13,22 @@ const WOOD: Ramp = ['#7c5c3c', '#543c28', '#36271c'], POST: Ramp = ['#8a6844', '
 const RACKS = [160, 400, 660, 900], LAMPS = [70, 290, 530, 780];
 const top = ROOM.top;
 
-/** A rack: two greatswords, two katanas on their pegs, two short swords; `i` turns their order. */
+/** A rack, one kind of blade each (`i`): 巨剑 standing broad and tall, 太刀 lying curved on pegs one over another, 短剑 in a row hung by their brass hilts, points down; the fourth is 巨剑 again. */
 function rack(x: number, i: number): void {
-  const y = top + 1; for (const s of [-22, 20]) { tone(x + s, y - 42, 4, 42, POST); limb(x + s + 1, y - 10, x + s + (s < 0 ? -6 : 9), y, 3, 2, POST); } for (const q of [-38, -12]) { tone(x - 24, y + q, 50, 4, POST); }
-  const great = (q: number): void => { poly([[q - 3, y - 48], [q, y - 54], [q + 3, y - 48], [q + 3, y - 14], [q - 3, y - 14]], STEEL[1]); px(q - 3, y - 48, 1, 34, STEEL[0]); px(q, y - 46, 1, 28, STEEL[2]); px(q - 6, y - 14, 13, 2, IRON[0]); px(q - 1, y - 12, 3, 9, WOOD[1]); px(q - 1, y - 3, 3, 2, IRON[0]); };
-  const katana = (q: number): void => { limb(q + 5, y - 45, q + 2, y - 30, 2, 2, STEEL); limb(q + 2, y - 30, q, y - 14, 2, 2, STEEL); px(q - 2, y - 14, 5, 1, IRON[0]); for (let j = 0; j < 10; j++) px(q - 1, y - 13 + j, 2, 1, j % 3 ? '#3a2630' : '#8a7a68'); };
-  const short = (q: number): void => { poly([[q - 1, y - 30], [q + 1, y - 34], [q + 2, y - 30], [q + 2, y - 13], [q - 1, y - 13]], STEEL[0]); px(q + 1, y - 29, 1, 16, STEEL[2]); px(q - 3, y - 13, 7, 2, '#8a7040'); px(q, y - 11, 2, 7, WOOD[2]); };
-  const order = i % 2 ? [great, short, katana, great, short] : [katana, great, katana, short, great]; order.forEach((f, k) => f(x - 15 + k * 8)); px(x - 24, y - 12, 50, 1, POST[0]);
+  const y = top + 1, kind = i % 3, h = kind === 2 ? 36 : 44; for (const s of [-25, 23]) { tone(x + s, y - h, 4, h, POST); limb(x + s + 1, y - 10, x + s + (s < 0 ? -6 : 9), y, 3, 2, POST); }
+  if (kind === 0) {
+    tone(x - 26, y - 38, 54, 4, POST);
+    for (const [q, l] of [[-14, 50], [2, 55], [18, 47]]) { poly([[x + q - 4, y - l + 7], [x + q, y - l], [x + q + 4, y - l + 7], [x + q + 4, y - 14], [x + q - 4, y - 14]], STEEL[1]); px(x + q - 4, y - l + 7, 2, l - 21, STEEL[0]); px(x + q, y - l + 9, 1, l - 25, STEEL[2]); px(x + q + 3, y - l + 7, 1, l - 21, STEEL[2]); px(x + q - 7, y - 15, 15, 3, IRON[1]); px(x + q - 7, y - 15, 15, 1, IRON[0]); px(x + q - 1, y - 12, 3, 9, WOOD[2]); px(x + q - 2, y - 4, 5, 3, IRON[0]); }
+    tone(x - 26, y - 21, 54, 4, POST);
+  } else if (kind === 1) {
+    for (const [k, b] of [[0, 40], [1, 28], [2, 16]]) { // edge up, the curve plain: a bright blade, a dark sheath, a blade again
+      for (let q = -30; q < 33; q++) { const u = (q + 30) / 62, c = Math.round(Math.sin(u * Math.PI) * -5), d = y - b + c, hilt = q < -14; if (hilt) { px(x + q, d, 1, 3, (q + 30) % 4 < 2 ? '#8a3038' : '#3a1c24'); continue; } if (k === 1) { px(x + q, d, 1, 3, '#3a2630'); px(x + q, d, 1, 1, '#6a4652'); } else if (q < 30 || k) { px(x + q, d, 1, 1, '#d4d8e2'); px(x + q, d + 1, 1, q > 28 ? 1 : 2, q % 6 < 3 ? STEEL[1] : STEEL[2]); } }
+      px(x - 14, y - b - 5, 2, 7, '#c9a24a'); for (const s of [-24, 24]) { px(x + s, y - b + 1, 4, 2, WOOD[0]); px(x + s, y - b - 1, 1, 2, WOOD[0]); }
+    }
+  } else {
+    tone(x - 26, y - 34, 54, 4, POST); tone(x - 26, y - 9, 54, 3, POST);
+    for (let k = 0; k < 5; k++) { const q = x - 17 + k * 9; px(q - 1, y - 41, 3, 3, '#c9a24a'); px(q, y - 38, 1, 5, WOOD[2]); px(q - 3, y - 33, 7, 2, '#a8823a'); px(q - 1, y - 31, 3, 15, STEEL[0]); px(q + 1, y - 31, 1, 15, STEEL[2]); px(q, y - 16, 1, 3, STEEL[0]); }
+  }
 }
 export function paintYard(): void {
   const r = makeLcg(41);

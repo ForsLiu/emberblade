@@ -56,8 +56,8 @@ export function ridge(w: number, to: number, at: (x: number) => number, c: strin
   for (let x = 0; x < w; x++) { const y = Math.round(at(x)); if (y < to) { px(x, y, 1, to - y, c); if (lip) px(x, y, 1, 1, lip); } }
 }
 
-/** One of the holes in the sky, `hr` px half as wide (a small one is smoother, its ink runs thinner). */
-export function skyHole(hx: number, hy: number, hr: number, seed: number, r: () => number): void {
+/** One of the holes in the sky, `hr` px half as wide (a small one is smoother, its ink runs thinner; without `ink` none runs). */
+export function skyHole(hx: number, hy: number, hr: number, seed: number, r: () => number, ink = true): void {
   const small = Math.min(1, hr / 30);
   // the hole: a ragged oval, wider than tall, the rim thin and uneven; ink running down out of it
   for (let k = -hr; k <= hr; k++) {
@@ -68,7 +68,7 @@ export function skyHole(hx: number, hy: number, hr: number, seed: number, r: () 
   }
   for (let i = 0; i < 6; i++) {
     const x = Math.round(hx - hr * 0.7 + i * hr * 0.28), len = Math.round((14 + Math.floor(r() * 34)) * small);
-    if (small < 0.8 && i % 2) continue;
+    if (!ink || small < 0.8 && i % 2) continue;
     for (let j = 0; j < len; j++) px(x, hy + Math.round(hr * 0.2) + j, j < len * 0.5 * small ? 2 : 1, 1, '#05060c');
     px(x - 1, hy + Math.round(hr * 0.42) + 2, 1, Math.round(len * 0.4), '#22405a'); if (small > 0.8) px(x - 1, hy + Math.round(hr * 0.2) + len - 2, 3, 3, '#05060c');
   }

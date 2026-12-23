@@ -16,10 +16,15 @@ function bone(x: number, y: number, h: number, w: number, lean: number, r: () =>
   deadTree(x, y, h, w, lean, -0.7, r, BONE);
   for (let i = 0; i < 2; i++) { const k = (i * 1.7 + 0.7) * h * 0.1, q = x + Math.sin(lean) * k; px(q - w / 2, y - k, w + 1, 1, BONE[0]); px(q - w / 2, y - k + 1, w + 1, 1, BONE[2]); }
 }
-/** A fallen trunk whose limbs stand up like ribs. */
+/** A fallen trunk whose limbs stand up like ribs: no two the same length, lean or distance apart, one or two snapped short. */
 function ribs(x: number, y: number, n: number): void {
-  limb(x, y - 4, x + n * 12, y - 6, 7, 5, BONE);
-  for (let i = 0; i < n; i++) { const q = x + 6 + i * 12, h = 20 + Math.round(Math.sin((i + 1) / (n + 1) * Math.PI) * 20); limb(q, y - 5, q - 5, y - h * 0.6, 4, 3, BONE); limb(q - 5, y - h * 0.6, q + 4, y - h, 3, 1, BONE); }
+  const r = makeLcg(Math.round(x) * 7 + n), len = n * 13;
+  limb(x - 6, y - 3, x + len * 0.5, y - 7, 7, 8, BONE); limb(x + len * 0.5, y - 7, x + len, y - 3, 8, 4, BONE);
+  for (let i = 0, q = x + 3; i < n; i++) {
+    const k = (i + 0.7) / n, h = (15 + Math.sin(k * Math.PI) * 26) * (0.8 + r() * 0.4), a = -4 - r() * 7 + k * 5, w = 3 + Math.round(r() * 1.4), snap = i % 4 === 2; // leaning back at the root end, upright at the other
+    limb(q, y - 6, q + a, y - h * 0.55, w + 1, w, BONE); if (snap) { px(q + a - 1, y - h * 0.55 - 3, 2, 3, BONE[0]); limb(q + a + 7, y - 4, q + a + 17, y - 6, 2, 1, BONE); } else limb(q + a, y - h * 0.55, q + a + 5 + r() * 6, y - h, w, 1, BONE);
+    q += 7 + r() * 13;
+  }
 }
 /** A small round cage hanging on its chain, empty, its door open. */
 function cage(x: number, y0: number, y: number): void {
