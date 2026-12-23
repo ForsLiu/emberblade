@@ -80,6 +80,7 @@ describe('menus', () => {
   it('the focus goes to the nearest box that way, the same row first', () => {
     const b = (x: number, y: number, w = 40, h = 20) => ({ x, y, w, h }), l = [b(0, 0), b(50, 0), b(100, 0), b(0, 30), b(60, 30, 200)];
     expect([nextBox(l[0], l, 'right'), nextBox(l[1], l, 'right'), nextBox(l[2], l, 'left'), nextBox(l[0], l, 'down'), nextBox(l[2], l, 'down'), nextBox(l[3], l, 'up')]).toEqual([1, 2, 1, 3, 4, 0]);
+    expect([nextBox(l[4], [b(0, 60)], 'left'), nextBox(l[4], [b(0, 60)], 'left', true), nextBox(b(0, 0, 40), [b(10, 30, 40)], 'right', true)]).toEqual([-1, 0, -1]); // the row only; columns; not one that overlaps
     expect([nextBox(l[0], l, 'left'), nextBox(l[0], l, 'up'), nextBox(l[4], l, 'down')]).toEqual([-1, -1, -1]);
   });
 });

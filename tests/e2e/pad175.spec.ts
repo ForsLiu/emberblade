@@ -77,8 +77,8 @@ test('d: the gamepad alone — a character, 出发, a room fought, a piece put o
   // the equipment panel from the pause menu: the other weapon on
   await calm(page); await tap(page, MENU); await shown(page, '#ovPause'); await page.screenshot({ path: `${SHOTS}/d_pad175_pause.png` });
   await pressOn(page, '#pEquip'); await shown(page, '#ovEquip'); await expect(page.locator('#eqClose')).toHaveText('按 B 关上。');
-  await pressOn(page, '#eqBag [data-bag="1"]'); await focusOn(page, '#eqWear'); await page.screenshot({ path: `${SHOTS}/d_pad175_equip.png` }); await tap(page, A);
-  await expect.poll(() => page.evaluate(() => window.__game.save.worn.weapon)).toBe(1);
+  await pressOn(page, '#eqBag [data-bag="1"]'); await expect(page.locator('#eqWear')).toHaveClass(/padfocus/); await page.screenshot({ path: `${SHOTS}/d_pad175_equip.png` }); await tap(page, A);
+  await expect.poll(() => page.evaluate(() => window.__game.save.worn.weapon)).toBe(1); await expect(page.locator('#eqBag [data-bag="1"]')).toHaveClass(/padfocus/);
   await tap(page, B); await shown(page, '#ovPause'); await tap(page, B); await expect.poll(async () => (await st(page)).mode).toBe('play');
 
   // the auto-fighter does the rest of the dungeon; the pad the result
@@ -157,11 +157,34 @@ test('d: the 14 slots, a guard held, 换剑, the skill page, the settings page, 
   expect(errors).toEqual([]); await ctx.close();
 });
 
+test('d: long lists — selling and breaking keep the frame on the row and in sight, the skill page is walked to its end', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: VIEWPORTS.desktop }), page = await ctx.newPage(), errors = collectErrors(page, 'd '); await load(page);
+  await page.evaluate(() => { const G = window.__game, s = G.save; s.flags.rescued.tilly = true; s.cleared = 10; for (let i = 0; i < 40; i++) s.bag.push({ id: 0, lv: 0, fails: 0 }); });
+  const there = () => page.evaluate(() => { const f = document.querySelector('.padfocus')!, r = f.getBoundingClientRect(), l = (f.closest('.bag') ?? f.closest('.panel')!).getBoundingClientRect(); return r.top >= l.top - 1 && r.bottom <= l.bottom + 1; });
+  const size = () => page.evaluate(() => window.__game.save.bag.length as number);
+  await tap(page, DOWN); await pressOn(page, '#tCont'); await shown(page, '#ovTown');
+  for (const [open, tab, list, row] of [['#bShop', '#shTabSell', '#shList', 'sell'], ['#bForgePanel', '#fTabSmash', '#smList', 'smash']] as const) {
+    await pressOn(page, open); await expect(page.locator('.tabs .padfocus')).toHaveCount(1); await pressOn(page, tab);
+    // down from the filters: into the list, not past it
+    for (let i = 0; i < 6 && !(await page.locator(`${list} .padfocus`).count()); i++) await tap(page, DOWN);
+    await expect(page.locator(`${list} .padfocus`)).toHaveCount(1); await tap(page, DOWN); await tap(page, DOWN);
+    const y = () => page.evaluate(() => Math.round(document.querySelector('.padfocus')!.getBoundingClientRect().top)), y0 = await y(), n = await size();
+    for (let i = 1; i <= 3; i++) { await tap(page, A); expect(await size(), row).toBe(n - i); expect(await there()).toBe(true); expect(Math.abs((await y()) - y0)).toBeLessThan(60); }
+    await page.screenshot({ path: `${SHOTS}/d_pad175_${row}.png` }); await tap(page, B); await shown(page, '#ovTown');
+  }
+  await tap(page, VIEW); await shown(page, '#ovSkills'); const rows = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('#skList [data-drag]')].map((e) => e.dataset.row)), met: (string | undefined)[] = [];
+  for (let i = 0; i < rows.length; i++) { met.push(await page.evaluate(() => document.querySelector<HTMLElement>('.padfocus')?.dataset.row)); expect(await there()).toBe(true); await tap(page, DOWN); }
+  expect(met).toEqual(rows); await expect(page.locator('#ovSkills .row .padfocus')).toHaveCount(1);
+  expect(errors).toEqual([]); await ctx.close();
+});
+
 for (const [tag, vp] of [['l', VIEWPORTS.landscape], ['p', VIEWPORTS.portrait]] as const) {
   test(`${tag}: a gamepad on a phone — the menus and the fight; a finger, and the frame is gone`, async ({ browser }) => {
     const { ctx, page } = await newMobilePage(browser, vp), errors = collectErrors(page, `${tag} `); await load(page);
     await tap(page, DOWN); await pressOn(page, '#tCont'); await shown(page, '#ovTown'); await page.screenshot({ path: `${SHOTS}/${tag}_pad175_town.png` });
-    await pressOn(page, '#ovTown [data-act="depart"]'); await pressOn(page, '#dgList [data-dg="0"]'); await expect.poll(async () => (await st(page)).mode).toBe('play'); await calm(page);
+    await pressOn(page, '#ovTown [data-act="depart"]'); await shown(page, '#ovSelect'); await frames(page);
+    const f = (await page.locator('.padfocus').boundingBox())!, box = (await page.locator('#ovSelect .panel').boundingBox())!; expect(f.y >= box.y && f.y + f.height <= box.y + box.height).toBe(true); await page.screenshot({ path: `${SHOTS}/${tag}_pad175_select.png` });
+    await pressOn(page, '#dgList [data-dg="0"]'); await expect.poll(async () => (await st(page)).mode).toBe('play'); await calm(page);
     const cast = await page.evaluate(() => window.__game.hero.cast as number); await tap(page, X); await expect.poll(() => page.evaluate(() => window.__game.hero.cast as number)).toBeGreaterThan(cast); await idle(page);
     await expect(page.locator('.b[data-p="0"] small')).toHaveText('RB+X'); await expect(page.locator('.b[data-a="jump"] small')).toHaveText('A');
     await page.screenshot({ path: `${SHOTS}/${tag}_pad175_fight.png` });

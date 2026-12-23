@@ -13,15 +13,19 @@ import { stopWaiting } from './settings';
 /** What can have the focus. (The skill page's slots and learned skills are not buttons: they are picked up and put down.) */
 const CAN = 'button,select,input[type=range],[role=button],#skBar [data-slot],#skList [data-drag]';
 /** Where the focus starts on a panel, when not on its highlighted button. */
-const START: Record<string, string> = { ovEquip: '#eqBag button', ovSkills: '#skList [data-drag]', ovSettings: '#stTabs .on', ovWell: '#wlRows button:not(:disabled)' };
+const START: Record<string, string> = { ovEquip: '#eqBag button', ovSkills: '#skList [data-drag]', ovSettings: '#stTabs .on', ovForge: '#fTabForge', ovShop: '#shTabSell', ovWell: '#wlRows button:not(:disabled)' };
 /** B presses the first of these that shows. */
 const BACK = ['#smNo', '#cfNo', '#wqStay', '#pkNo', '#pkBack', '[data-act="resume"]', '[data-act="panelBack"]', '[data-act="back"]', '[data-t="back"]'];
 /** Menus come back to from another panel: the focus is where it was. */
 const KEEP = ['ovTitle', 'ovTown', 'ovPause', 'ovRoster', 'ovSelect'];
 
-const F = { ov: null as string | null, el: null as HTMLElement | null, sig: '', box: null as NavBox | null };
+/** `row`: which row of a list of pieces (`.bag`) it is on, -1 off one: selling or breaking one moves the others up. */
+const F = { ov: null as string | null, el: null as HTMLElement | null, sig: '', box: null as NavBox | null, list: '', row: -1 };
 const kept = new Map<string, string>();
 
+/** A row's button stands for the whole row. */
+const navBox = (e: Element): NavBox => boxOf(e.closest('.bag li') ?? e);
+const rowsOf = (all: HTMLElement[], list: string): HTMLElement[] => all.filter((e) => e.closest('.bag')?.id === list);
 const boxOf = (e: Element): NavBox => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; };
 /** Tells an element from the others after its panel was rebuilt: its id, else its data and words. */
 const sigOf = (e: HTMLElement): string => (e.id ? '#' + e.id : e.tagName + JSON.stringify({ ...e.dataset }));
@@ -31,7 +35,7 @@ const panel = (): HTMLElement | null => (ui.curOv ? $(ui.curOv) : null);
 const pageAct = (p: HTMLElement): boolean => !!p.dataset.act;
 function choices(p: HTMLElement): HTMLElement[] {
   return [...p.querySelectorAll<HTMLElement>(CAN)].filter((e) => {
-    if ((e as HTMLButtonElement).disabled || !shows(e)) return false;
+    if ((e as HTMLButtonElement).disabled || e.getAttribute('aria-disabled') === 'true' || !shows(e)) return false;
     if (!pageAct(p)) return true;
     const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight;
   });
@@ -40,6 +44,7 @@ function choices(p: HTMLElement): HTMLElement[] {
 function mark(e: HTMLElement | null): void {
   if (F.el !== e) F.el?.classList.remove('padfocus');
   F.el = e; F.sig = e ? sigOf(e) : ''; F.box = e ? boxOf(e) : null;
+  F.list = e?.closest('.bag')?.id ?? ''; F.row = F.list ? rowsOf(choices(panel()!), F.list).indexOf(e!) : -1;
   if (e && F.ov && KEEP.includes(F.ov)) kept.set(F.ov, F.sig);
 }
 const same = (all: HTMLElement[], sig: string): HTMLElement | undefined => all.find((e) => sigOf(e) === sig);
@@ -52,14 +57,17 @@ export function updateFocus(): void {
   if (F.ov !== p.id) {
     F.ov = p.id; const k = kept.get(p.id), s = START[p.id];
     mark((k && same(all, k)) || (s ? all.find((e) => e.matches(s)) : undefined) || all.find((e) => e.classList.contains('pri')) || all[0] || null);
+    if (all.length > 1) see(F.el); // (a page with one button, 操作说明 or the result, is read from its top)
   } else if (!F.el || !all.includes(F.el)) {
     const b = F.box, near = (): HTMLElement | undefined => (b ? all.map((e) => ({ e, r: boxOf(e) })).sort((m, n) => dist(b, m.r) - dist(b, n.r))[0]?.e : all[0]);
-    mark(same(all, F.sig) ?? near() ?? null);
+    const rows = F.list && F.list !== 'eqBag' ? rowsOf(all, F.list) : []; // (the bag's rows keep their numbers)
+    mark(rows[Math.min(F.row, rows.length - 1)] ?? same(all, F.sig) ?? near() ?? null); see(F.el);
   } else F.box = boxOf(F.el);
   if (F.el && !F.el.classList.contains('padfocus')) F.el.classList.add('padfocus');
   followHeld(F.el);
 }
 const dist = (a: NavBox, b: NavBox): number => Math.hypot(a.x + a.w / 2 - b.x - b.w / 2, a.y + a.h / 2 - b.y - b.h / 2);
+const see = (e: HTMLElement | null): void => e?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 /** The button with the frame (its skill's info shows, ui/skillTip.ts). */
 export const focused = (): HTMLElement | null => (onPad() && F.el?.isConnected ? F.el : null);
 
@@ -80,8 +88,9 @@ export function moveFocus(d: Dir): void {
   }
   // a row scrolled out of its list is only reached from inside that list
   const mine = at ? scrollers(at, p) : [], all = choices(p).filter((e) => e !== at && scrollers(e, p).every((s) => mine.includes(s) || meets(boxOf(s), boxOf(e))));
-  const i = at ? nextBox(boxOf(at), all.map(boxOf), d) : all.length ? 0 : -1;
-  if (i >= 0) { mark(all[i]); all[i].scrollIntoView({ block: 'nearest', inline: 'nearest' }); return; }
+  // up and down go through the list it is in to its end before anything beside or below the list
+  const inner = mine.length && (d === 'up' || d === 'down') ? all.filter((e) => mine[0].contains(e)) : [];
+  for (const l of [inner, all]) { const i = at ? nextBox(navBox(at), l.map(navBox), d, p.id === 'ovEquip') : l.length ? 0 : -1; if (i >= 0) { mark(l[i]); see(l[i]); return; } }
   if (d === 'left' || d === 'right') return;
   // nothing further that way: what is long is read by scrolling
   for (const s of [...mine, p.querySelector<HTMLElement>('.panel'), ...p.querySelectorAll<HTMLElement>('.panel *')]) {
@@ -102,7 +111,11 @@ export function pressFocus(): void {
     else if (e.dataset.drag) { if (padTake(e) && e.dataset.slot === undefined) toBar(p); return; } else if (e.dataset.slot !== undefined) return;
   }
   if (e instanceof HTMLSelectElement) { e.selectedIndex = (e.selectedIndex + 1) % e.options.length; e.dispatchEvent(new Event('change', { bubbles: true })); return; }
-  if (!(e instanceof HTMLInputElement)) e.click();
+  if (e instanceof HTMLInputElement) return;
+  const bag = e.dataset.bag !== undefined, wear = e.id === 'eqWear', to = (s: string): void => { const b = p.querySelector<HTMLButtonElement>(s); if (b && shows(b) && !b.disabled) { mark(b); see(b); } };
+  e.click(); if (ui.curOv !== p.id) return;
+  // a piece picked: on to 穿上; put on: back to its row; 神器 about to be broken: 留着
+  if (bag) to('#eqWear'); else if (wear && !p.querySelector('#eqWear')) to('#eqBag .sel'); else if (e.dataset.smash) to('#smNo');
 }
 /** A skill picked up from the list: on to the bar, the first empty slot. */
 function toBar(p: HTMLElement): void { const s = p.querySelector<HTMLElement>('#skBar .empty') ?? p.querySelector<HTMLElement>('#skBar [data-slot]'); if (s) mark(s); }

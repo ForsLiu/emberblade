@@ -48,7 +48,7 @@ export function readPad(ms: number): void {
     if (game.mode === 'play' && !ui.curOv) togglePause();
   }
   // the browser shows a pad once a button is pressed: that press only says it is there
-  const first = P.at === null ? [...all][0] : undefined;
+  const first = P.at === null ? [...all].find(([, p]) => p.down.some(Boolean)) ?? [...all][0] : undefined;
   if (first) { [P.at, P.was] = first; navRest(P.was); if (touched(P.was)) used('pad'); }
   for (const [i, p] of all) if (P.at !== null && i !== P.at && p.down.some(Boolean) && !touched(all.get(P.at)!)) { P.at = i; P.was = REST; }
   const now = P.at === null ? null : all.get(P.at)!;
