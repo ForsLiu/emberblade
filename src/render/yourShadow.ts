@@ -10,7 +10,7 @@ import { game, W } from '../logic/state';
 import type { Mon } from '../logic/types';
 import { clamp } from '../logic/util';
 import { drawHero, type Pose } from './heroSprite';
-import { ell, g, px, setShades, tintColor } from './gfx';
+import { ell, g, px, setShades, shadeOf, tintColor } from './gfx';
 import { copyPose, copySwing, droop, spent } from './shadowMoves';
 import { hollowNow } from './choice';
 import { ink } from './shadowInk';
@@ -56,8 +56,13 @@ function pose(e: Mon): Pose {
 /** The scarf's smoke along `pts` [x, y, r], neck first: every pale edge, then every dark heart, so it is one ragged trail and not a string of rings; shreds come off its end. */
 function smoke(pts: [number, number, number][]): void {
   const t = game.atime, rough = (i: number): number => 1 + 0.28 * Math.sin(i * 0.8 + t * 3);
-  pts.forEach(([x, y, r], i) => ell(x, y, r * rough(i) + 1.5, r * 0.75 * rough(i) + 1.5, SMOKE));
-  pts.forEach(([x, y, r], i) => ell(x, y + 0.5, r * rough(i), r * 0.7 * rough(i), SMOKE_D));
+  // solid, the puffs of one colour go down as one shape (BACKLOG 188); fading out they lie over each other, thicker where they do
+  const lay = (at: (p: [number, number, number], i: number) => [number, number, number, number], c: string): void => {
+    if (g.globalAlpha < 1) { pts.forEach((p, i) => ell(...at(p, i), c)); return; }
+    g.fillStyle = tintColor() ?? shadeOf(c); g.beginPath(); pts.forEach((p, i) => { const [x, y, rx, ry] = at(p, i); g.moveTo(x + rx, y); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); }); g.fill();
+  };
+  lay(([x, y, r], i) => [x, y, r * rough(i) + 1.5, r * 0.75 * rough(i) + 1.5], SMOKE);
+  lay(([x, y, r], i) => [x, y + 0.5, r * rough(i), r * 0.7 * rough(i)], SMOKE_D);
   const [ex, ey, er] = pts[pts.length - 1], [px0, py0] = pts[pts.length - 3], a = Math.atan2(ey - py0, ex - px0);
   for (let i = 0; i < 4; i++) { const u = (t * 0.9 + i * 0.25) % 1, d = er + u * 9; ell(ex + Math.cos(a) * d, ey + Math.sin(a) * d - u * 8 + Math.sin(i * 3) * 3, (1 - u) * 3, (1 - u) * 2, SMOKE); }
 }

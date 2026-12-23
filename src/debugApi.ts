@@ -67,7 +67,7 @@ import { downInfo, lampFarInfo } from './render/well';
 import { gearRowInfo } from './render/gearHud';
 import { heldSlots } from './logic/pad';
 import { gearHudNow, gearTags } from './logic/gearHud';
-import { view } from './render/screen';
+import { res, view } from './render/screen';
 import { swapCells } from './render/swapPanel';
 import { knownSkills, learnedSkills } from './logic/absorb';
 import { barNow, BAR_N, placeNew, tidyBar } from './logic/skillbar';
@@ -311,6 +311,8 @@ export function installDebugApi(win: { __game?: unknown }): void {
     errors: errorsNow,
     /** Tests (BACKLOG 186): each of the next `n` frames throws half way through. */
     fault(n = 1): void { dbg.fault = n; },
+    /** BACKLOG 188: the canvas pixels per CSS px allowed now, and whether it steps down by itself (`auto` sets that; off in an automated browser). */
+    res(auto?: boolean): { cap: number; auto: boolean } { if (auto !== undefined) res.auto = auto; return { cap: res.cap, auto: res.auto }; },
     /** BACKLOG 172: renders a sound or 落星镇's layers off line and measures it (src/audioMeasure.ts). */
     loud: measure,
     /** Fixes the seed for following runs (null: a new seed each run). Returns the current run's seed. */

@@ -11,6 +11,7 @@ import { clamp } from '../logic/util';
 import { VW, VH } from '../logic/consts';
 import { BIG_HOLD, BIG_R, lordLook, LORD_COL } from '../logic/commander';
 import { g } from './gfx';
+import { stamp } from './stamp';
 import { solidity } from './summons';
 
 const SHADE = '#2a3566', DEEP = '#141a33', PLUME = '#ecebe2', EARTH = '#7a5536';
@@ -22,8 +23,12 @@ function blob(x: number, y: number, rx: number, ry: number, col: string): void {
 
 /** A mist horse and its rider at (`x`, foot `y`), facing `f`, see-through `a`; `big` 1 for him, smaller for a rider; `arm` the sword's turn. */
 function rider(x: number, y: number, f: number, a: number, big: number, arm: number, plume: boolean, cap = 1): void {
+  g.save(); g.globalAlpha = 1; g.translate(Math.round(x), Math.round(y)); g.scale(f * big, big);
+  stamp(`rider ${a} ${arm} ${plume} ${cap}`, 'frame', [-34, -84, 84, 92], () => horseman(a, arm, plume, cap)); // 全军冲锋's twelve ride in step
+  g.restore();
+}
+function horseman(a: number, arm: number, plume: boolean, cap: number): void {
   const t = game.atime;
-  g.save(); g.translate(Math.round(x), Math.round(y)); g.scale(f * big, big);
   // the horse: four legs that thin into wisps of mist trailing back, a short deep body, an arched neck, a head with ears and a muzzle
   for (let i = 0; i < 4; i++) {
     const lx = -12 + i * 8 + (i > 1 ? 4 : 0), sw = Math.sin(t * 6 + i * 1.7) * 2;
@@ -53,7 +58,6 @@ function rider(x: number, y: number, f: number, a: number, big: number, arm: num
   g.globalAlpha = Math.min(cap, a * 0.75); rect(5, -46, 7, 3, LORD_COL);
   g.save(); g.translate(12, -45); g.rotate(arm);
   rect(-1, -2, 3, 5, SHADE); rect(2, -4, 1, 9, LORD_COL); rect(3, -2, 22, 4, LORD_COL); rect(25, -2, 5, 5, EARTH);
-  g.restore();
   g.restore(); g.globalAlpha = 1;
 }
 

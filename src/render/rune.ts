@@ -10,6 +10,7 @@ import { clamp } from '../logic/util';
 import type { PillarFx } from '../logic/types';
 import { g } from './gfx';
 import { cx, S } from './screen';
+import { stamp } from './stamp';
 
 const GHOST = '#bcd7ff', INK = '#0b0d18';
 
@@ -37,6 +38,11 @@ function face(x: number, y: number, t: number): void {
   g.fillStyle = INK; g.fillRect(x - 2.5, fy - 1, 1.5, 2); g.fillRect(x + 1, fy - 1, 1.5, 2); g.fillRect(x - 1, fy + 2.5, 2, 1);
 }
 
+function rings(x: number, y: number, rx: number, ry: number): void {
+  g.globalAlpha = 0.18; g.fillStyle = GHOST; ellipse(x, y, rx, ry); g.fill();
+  g.globalAlpha = 0.9; g.strokeStyle = GHOST; g.lineWidth = 1.5; ellipse(x, y, rx, ry); g.stroke();
+  g.lineWidth = 1; g.globalAlpha = 0.6; ellipse(x, y, rx * 0.72, ry * 0.72); g.stroke();
+}
 /** Every circle on the floor layer (drawn before the actors, so they stand over it). */
 export function drawCircles(cam: number): void {
   if (!circles.length) return;
@@ -44,13 +50,12 @@ export function drawCircles(cam: number): void {
   for (const c of circles) {
     if (C && c.life < C.blink && Math.floor(c.life * 8) % 2 === 0) continue; // the last seconds blink
     const x = Math.round(c.x - cam), y = Math.round(c.y), born = clamp((c.max - c.life) / 0.2, 0, 1), rx = c.rx * born, ry = c.ry * born;
-    g.globalAlpha = 0.18; g.fillStyle = GHOST; ellipse(x, y, rx, ry); g.fill();
-    g.globalAlpha = 0.9; g.strokeStyle = GHOST; g.lineWidth = 1.5; ellipse(x, y, rx, ry); g.stroke();
-    g.lineWidth = 1; g.globalAlpha = 0.6; ellipse(x, y, rx * 0.72, ry * 0.72); g.stroke();
+    // full grown its rings and its sign stay as they are: one picture for all of the kind (BACKLOG 188)
+    if (born === 1) { g.save(); g.translate(x, y); g.globalAlpha = 1; stamp(`circle ${c.kind} ${rx} ${ry}`, 'kept', [-rx - 2, -ry - 6, rx * 2 + 4, ry * 2 + 12], () => { rings(0, 0, rx, ry); g.globalAlpha = 0.85; sign(c, 0, 0); }); g.restore(); } else rings(x, y, rx, ry);
     // rune marks between the two rings, slowly turning
     g.globalAlpha = 0.9; g.fillStyle = GHOST;
     for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2 + t * 0.6; g.fillRect(Math.round(x + Math.cos(a) * rx * 0.86) - 1, Math.round(y + Math.sin(a) * ry * 0.86), 2, 1); }
-    g.globalAlpha = 0.85; sign(c, x, y);
+    if (born < 1) { g.globalAlpha = 0.85; sign(c, x, y); }
     g.globalAlpha = born; face(x, y, t + c.x);
     g.globalAlpha = 1;
   }
