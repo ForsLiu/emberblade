@@ -116,10 +116,10 @@ body.touch.behind:not(.portrait) .b:not(.on){opacity:.12}
  <div id="joy"><div id="joyBase"><div id="joyKnob"></div></div></div>
  <p id="tipHint"></p>
  <div id="btns">
-  <button class="b" data-a="atk" style="right:0;bottom:0;width:80px;height:80px"><span class="t" style="font-size:18px">攻击<small>X</small></span></button>
-  <button class="b" data-a="jump" style="right:92px;bottom:6px;width:58px;height:58px"><span class="t">跳跃<small>空格</small></span></button>
-  <button class="b" data-a="back" style="right:150px;bottom:70px;width:50px;height:50px"><span class="t">后跳<small>Z</small></span></button>
-  <button class="b" data-a="roll" style="right:156px;bottom:6px;width:50px;height:50px"><span class="t">翻滚<small>C</small></span></button>
+  <button class="b" data-a="atk" style="right:0;bottom:0;width:80px;height:80px"><span class="t" style="font-size:18px">攻击<small data-key="atk"></small></span></button>
+  <button class="b" data-a="jump" style="right:92px;bottom:6px;width:58px;height:58px"><span class="t">跳跃<small data-key="jump"></small></span></button>
+  <button class="b" data-a="back" style="right:150px;bottom:70px;width:50px;height:50px"><span class="t">后跳<small data-key="back"></small></span></button>
+  <button class="b" data-a="roll" style="right:156px;bottom:6px;width:50px;height:50px"><span class="t">翻滚<small data-key="roll"></small></span></button>
   <button class="b" data-p="0" style="right:66px;bottom:76px;width:54px;height:54px"><span class="cd"></span><span class="t">A<small>A</small></span><span class="n"></span></button>
   <button class="b" data-p="1" style="right:0;bottom:96px;width:54px;height:54px"><span class="cd"></span><span class="t">S<small>S</small></span><span class="n"></span></button>
   <button class="b" data-p="2" style="right:0;bottom:154px;width:54px;height:54px"><span class="cd"></span><span class="t">D<small>D</small></span><span class="n"></span></button>
@@ -329,6 +329,33 @@ body.portrait .eqStats.fold .res{display:none}
 .keys ul{margin:0;padding-left:1.1em}
 .keys li{margin:3px 0}
 kbd{display:inline-block;min-width:1.6em;padding:0 5px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;background:#231b2d;font:600 14px/1.5 ui-monospace,Menlo,Consolas,monospace;text-align:center}
+/* 设置 (BACKLOG 174, docs/ART.md 界面·设置（M6）): deep indigo, dark gold iron edge; a volume is a thin gold rod with a lantern on it, brighter to the right */
+#ovSettings .panel{width:min(720px,100%);display:flex;flex-direction:column;overflow:hidden;background:#1b2038;border:2px solid #b08d57}
+#ovSettings .panel>*{flex:none}
+#ovSettings [hidden]{display:none!important}
+.stTabs{display:flex;gap:6px;border-bottom:1px solid #6e5836}
+.stTabs button{min-height:40px;padding:0 18px;border:1px solid #6e5836;border-bottom:0;border-radius:8px 8px 0 0;background:#141831;color:#b9a68a;cursor:pointer}
+.stTabs button.on{background:#2b3258;color:#ffd9a0}
+#stSound{padding:10px 2px 0}
+.vRow{display:grid;grid-template-columns:5em minmax(0,1fr) 2em;align-items:center;gap:10px;min-height:46px}
+.vRow output{text-align:right;font-variant-numeric:tabular-nums;color:#ffd9a0}
+.vRow input{--v:0;-webkit-appearance:none;appearance:none;width:100%;height:44px;margin:0;background:none;cursor:pointer;touch-action:none}
+.vRow input:focus-visible{outline:1px solid #6e5836;border-radius:6px}
+.vRow input::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:#b08d57}
+.vRow input::-moz-range-track{height:4px;border-radius:2px;background:#b08d57}
+.vRow input::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:26px;margin-top:-11px;border:2px solid #b08d57;border-top-width:5px;border-radius:7px 7px 4px 4px;background:color-mix(in srgb,#ffb347 calc(var(--v)*100%),#2a1c18);box-shadow:0 0 calc(var(--v)*18px) calc(var(--v)*5px) rgba(255,150,60,.65)}
+.vRow input::-moz-range-thumb{box-sizing:border-box;width:18px;height:26px;border:2px solid #b08d57;border-top-width:5px;border-radius:7px 7px 4px 4px;background:color-mix(in srgb,#ffb347 calc(var(--v)*100%),#2a1c18);box-shadow:0 0 calc(var(--v)*18px) calc(var(--v)*5px) rgba(255,150,60,.65)}
+#stMute{min-height:44px;margin-top:6px;padding:0 18px;border-radius:10px;border:1px solid #6e5836;background:#141831;cursor:pointer}
+#stMute[aria-pressed=true]{background:#ff8a3a;border-color:#ffb98a;color:#1c0c06;font-weight:800}
+#ovSettings #stKeys{flex:0 1 auto;min-height:0;overflow:auto;touch-action:pan-y;margin-top:8px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 14px}
+.kRow{display:flex;align-items:center;gap:6px;min-height:34px;padding:2px 8px;border:1px solid transparent;border-bottom-color:#343b63;border-radius:6px;background:none;text-align:left;cursor:pointer}
+.kRow:hover{background:#262d50}
+.kRow span{flex:1}
+.kRow kbd{border-color:#b08d57;color:#f3ead6}
+.kRow i{font-style:normal;font-size:13px;color:#ffd9a0}
+.kRow em{font-style:normal;padding:0 8px;border:1px solid #ff8a3a;border-radius:5px;color:#ff8a3a;animation:twinkle .6s ease-in-out infinite alternate}
+@media (max-width:600px){#ovSettings #stKeys{grid-template-columns:minmax(0,1fr)}}
+@media (max-height:460px){#ovSettings .panel{padding:8px 16px}#ovSettings h2{font-size:20px;margin-bottom:4px}.stTabs button{min-height:34px}#stSound{padding-top:2px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px}#stMute{justify-self:start;margin-top:2px}#ovSettings .row{margin-top:6px}}
 /* naming panel (BACKLOG 36): kept near the top so a phone keyboard does not cover it */
 #ovName{align-items:flex-start;padding-top:max(8vh,env(safe-area-inset-top))}
 #nmInput{display:block;width:min(260px,100%);margin:10px auto 0;font-weight:600;font-size:22px;line-height:1.3;font-family:inherit;text-align:center;color:var(--ink);background:#0e0a13;border:1px solid var(--line);border-radius:10px;padding:8px 10px;touch-action:auto;-webkit-user-select:text;user-select:text}
@@ -389,8 +416,8 @@ textarea{display:block;width:100%;height:46vh;min-height:200px;font:13px/1.45 ui
 /* 落星镇 (BACKLOG 27): panels over the town picture sit on the right and leave its left half clear; portrait puts them under the picture */
 body[data-bg=town] :is(#ovTown,#ovSelect,#ovEquip,#ovForge,#ovShop,#ovWell,#ovBook,#ovStory){justify-content:flex-end;background:linear-gradient(90deg,rgba(9,6,13,0) 38%,rgba(9,6,13,.7) 58%)}
 body[data-bg=town] :is(#ovTown,#ovSelect,#ovEquip,#ovForge,#ovShop,#ovWell,#ovBook,#ovStory) .panel{width:min(560px,50%)}
-/* short landscape screens (phones): the 落星镇 menu goes up under the system buttons so its lower edge clears the heads on the street (BACKLOG 54); buttons a little lower since 技能 joined (BACKLOG 82) */
-@media (max-height:500px){body:not(.portrait)[data-bg=town] #ovTown{align-items:flex-start;padding-top:max(56px,env(safe-area-inset-top))}body:not(.portrait)[data-bg=town] #ovTown .row{gap:5px 6px}body:not(.portrait)[data-bg=town] #ovTown .row button{min-height:34px;padding-left:8px;padding-right:8px;font-size:14px}body:not(.portrait)[data-bg=town] #ovTown p.small{margin:4px 0}body:not(.portrait)[data-bg=town] #townMeta{font-size:12px;line-height:1.3}}
+/* short landscape screens (phones): the 落星镇 menu goes up under the system buttons so its lower edge clears the heads on the street (BACKLOG 54); buttons a little lower since 技能 joined (BACKLOG 82), less room round them since 设置 did (BACKLOG 174) */
+@media (max-height:500px){body:not(.portrait)[data-bg=town] #ovTown{align-items:flex-start;padding-top:max(56px,env(safe-area-inset-top))}body:not(.portrait)[data-bg=town] #ovTown .panel{padding-top:6px;padding-bottom:6px}body:not(.portrait)[data-bg=town] #ovTown h2{margin-bottom:4px}body:not(.portrait)[data-bg=town] #ovTown .row{gap:5px 6px;margin-top:8px}body:not(.portrait)[data-bg=town] #ovTown .row button{min-height:34px;padding-left:8px;padding-right:8px;font-size:14px}body:not(.portrait)[data-bg=town] #ovTown p.small{margin:2px 0}body:not(.portrait)[data-bg=town] #townMeta{font-size:12px;line-height:1.3}}
 /* 蒂莉的糖摊 joined the menu (BACKLOG 70): slightly tighter buttons so it still fits above the heads on the street */
 body[data-bg=town] #ovTown .row{gap:8px}
 body[data-bg=town] #ovTown .row button{padding:0 12px}
@@ -529,13 +556,13 @@ body.touch .keys .kb{display:none}
 <div class="ov show" id="ovTitle"><div class="panel">
  <h1 class="logo" id="tLogo"></h1>
  <p class="sub" id="tSub"></p>
- <div class="row"><button data-act="cont" data-t="cont" id="tCont"></button><button class="pri" data-act="new" data-t="new" id="tNew"></button><button data-act="help" data-t="help"></button><button data-act="dojo" id="tDojo"></button><button data-act="edit">修改数据</button></div>
+ <div class="row"><button data-act="cont" data-t="cont" id="tCont"></button><button class="pri" data-act="new" data-t="new" id="tNew"></button><button data-act="settings" data-t="settings"></button><button data-act="help" data-t="help"></button><button data-act="dojo" id="tDojo"></button><button data-act="edit">修改数据</button></div>
  <p class="meta" id="tMeta"></p>
  <p class="note">整个游戏都在浏览器里运行，不连接任何服务器。</p>
  <p class="note pnote">把手机横过来，画面会更大。</p>
 </div></div>
 <div class="ov" id="ovStory" data-act="storyNext"><div class="panel story"><h2 id="sTitle" hidden></h2><p id="sLine"></p><p class="note" id="sHint"></p></div><i id="sStar"></i></div>
-<div class="ov" id="ovTown"><div class="panel" style="text-align:center"><h2><span id="townName"></span> <span id="townLv"></span></h2><p class="small" id="townMeta"></p><div class="row"><button class="pri" data-act="depart" data-t="depart"></button><button data-act="equip" data-t="equip"></button><button data-act="skills" data-t="skills" id="bSkills"></button><button id="bForgePanel" data-act="forgePanel" data-t="forge"></button><button id="bShop" data-act="shopPanel" data-t="shop"></button><button id="bTrain" data-act="train" data-t="train" hidden></button><button id="bLake" data-act="lake" data-t="lake" hidden></button><button id="bWell" data-act="well" hidden></button><button data-act="book" data-t="book"></button><button data-act="change" data-t="change" id="bChange"></button><button data-act="help" data-t="help"></button><button data-act="dojo" id="bDojo"></button><button data-act="title" data-t="title"></button></div><p class="small"><span id="townNote" role="status"></span> <span id="shopNote"></span></p></div></div>
+<div class="ov" id="ovTown"><div class="panel" style="text-align:center"><h2><span id="townName"></span> <span id="townLv"></span></h2><p class="small" id="townMeta"></p><div class="row"><button class="pri" data-act="depart" data-t="depart"></button><button data-act="equip" data-t="equip"></button><button data-act="skills" data-t="skills" id="bSkills"></button><button id="bForgePanel" data-act="forgePanel" data-t="forge"></button><button id="bShop" data-act="shopPanel" data-t="shop"></button><button id="bTrain" data-act="train" data-t="train" hidden></button><button id="bLake" data-act="lake" data-t="lake" hidden></button><button id="bWell" data-act="well" hidden></button><button data-act="book" data-t="book"></button><button data-act="change" data-t="change" id="bChange"></button><button data-act="settings" data-t="settings"></button><button data-act="help" data-t="help"></button><button data-act="dojo" id="bDojo"></button><button data-act="title" data-t="title"></button></div><p class="small"><span id="townNote" role="status"></span> <span id="shopNote"></span></p></div></div>
 <div class="ov" id="ovName"><div class="panel" style="text-align:center"><h2 id="nmTitle"></h2><input id="nmInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-labelledby="nmTitle"><p class="small" id="nmHint"></p><div class="row"><button class="pri" id="nmOk" data-act="nameOk"></button></div></div></div>
 <div class="ov" id="ovClass"><div class="panel" style="text-align:center"><h2 id="clsTitle"></h2><div id="clsCards"></div><div class="row"><button class="pri" id="clsOk" data-act="classOk"></button></div></div></div>
 <div class="ov" id="ovRoster"><div class="panel" style="text-align:center"><h2 id="rsTitle"></h2><div id="rsCards"></div><p class="small" id="rsFull"></p><div class="row"><button data-act="title" data-t="back"></button></div></div></div>
@@ -586,7 +613,7 @@ body.touch .keys .kb{display:none}
  <div class="book"><div><h3 id="bkLitT"></h3><ol id="bkLit"></ol></div><div><h3 id="bkForgotT"></h3><ol id="bkForgot"></ol></div><div><h3 id="bkEndsT"></h3><ol id="bkEnds"></ol></div></div>
  <div class="row"><button class="pri" data-act="town" data-t="back"></button></div>
 </div></div>
-<div class="ov" id="ovPause"><div class="panel" style="text-align:center"><h2 data-t="pause"></h2><div class="row"><button class="pri" data-act="resume" data-t="resume"></button><button data-act="equip" data-t="equip" id="pEquip"></button><button data-act="skills" data-t="skills" id="pSkills"></button><button data-act="restart" data-t="restart"></button><button data-act="help" data-t="help"></button><button data-act="edit">修改数据</button><button data-act="title" data-t="toTitle"></button></div><div id="pBoons" hidden><h3 id="pBoonsT"></h3><div id="pBoonList"></div></div></div></div>
+<div class="ov" id="ovPause"><div class="panel" style="text-align:center"><h2 data-t="pause"></h2><div class="row"><button class="pri" data-act="resume" data-t="resume"></button><button data-act="equip" data-t="equip" id="pEquip"></button><button data-act="skills" data-t="skills" id="pSkills"></button><button data-act="restart" data-t="restart"></button><button data-act="settings" data-t="settings"></button><button data-act="help" data-t="help"></button><button data-act="edit">修改数据</button><button data-act="title" data-t="toTitle"></button></div><div id="pBoons" hidden><h3 id="pBoonsT"></h3><div id="pBoonList"></div></div></div></div>
 <div class="ov" id="ovResult"><div class="panel">
  <h2 id="rTitle" style="text-align:center"></h2>
  <div class="rank" id="rRank">S</div>
@@ -604,20 +631,26 @@ body.touch .keys .kb{display:none}
 <div class="ov" id="ovSign"><div class="panel" style="text-align:center"><h2 id="sgTitle"></h2><p id="sgText"></p><div class="row"><button class="pri" id="sgBack" data-act="unsit"></button></div></div></div>
 <div class="ov" id="ovOver"><div class="panel" style="text-align:center"><h2 id="oTitle" class="big"></h2><p id="oForgot"></p><p id="oBag" hidden></p><div class="row"><button class="pri" data-act="again" data-t="again"></button><button data-act="town" data-t="town"></button></div></div></div>
 <div class="ov" id="ovWellQuit"><div class="panel" style="text-align:center"><p id="wqText"></p><div class="row"><button id="wqGo" data-act="quitGo"></button><button class="pri" id="wqStay" data-act="quitStay"></button></div></div></div>
+<div class="ov" id="ovSettings"><div class="panel"><h2 id="stTitle"></h2>
+ <div class="stTabs" id="stTabs" role="tablist"><button id="stTabSound" data-tab="sound" role="tab"></button><button id="stTabKeys" data-tab="keys" role="tab"></button></div>
+ <div id="stSound"><button id="stMute" data-act="mute" aria-pressed="false"></button></div>
+ <div id="stKeys" hidden></div>
+ <div class="row"><button id="stReset"></button><button class="pri" data-act="back" data-t="back"></button></div></div></div>
 <div class="ov" id="ovHelp"><div class="panel" style="width:min(700px,100%)"><h2 data-t="help"></h2><div class="keys">
  <div class="kb"><h3>键盘</h3><ul>
-  <li><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> 移动，连按两下 <kbd>←</kbd> 或 <kbd>→</kbd> 奔跑</li>
-  <li><kbd>X</kbd> 普攻三连，按住不放会连续攻击；奔跑中按是冲刺斩</li>
-  <li><kbd>空格</kbd> 跳跃，空中再按 <kbd>X</kbd> 是空中斩</li>
-  <li><kbd>C</kbd> 前滚翻，向前翻滚，能滚过敌人，滚的时候无敌</li>
-  <li><kbd>Z</kbd> 后跳，起跳的一瞬间无敌；前滚翻和后跳共用冷却</li>
-  <li><kbd>A</kbd>–<kbd>H</kbd>、<kbd>Q</kbd>–<kbd>Y</kbd>、<kbd>Ctrl</kbd>、<kbd>Alt</kbd> 放技能；按 <kbd>K</kbd> 打开技能页换位置</li>
+  <li><kbd data-key="left"></kbd><kbd data-key="right"></kbd><kbd data-key="up"></kbd><kbd data-key="down"></kbd> 移动，连按两下 <kbd data-key="left"></kbd> 或 <kbd data-key="right"></kbd> 奔跑</li>
+  <li><kbd data-key="atk"></kbd> 普攻三连，按住不放会连续攻击；奔跑中按是冲刺斩</li>
+  <li><kbd data-key="jump"></kbd> 跳跃，空中再按 <kbd data-key="atk"></kbd> 是空中斩</li>
+  <li><kbd data-key="roll"></kbd> 前滚翻，向前翻滚，能滚过敌人，滚的时候无敌</li>
+  <li><kbd data-key="back"></kbd> 后跳，起跳的一瞬间无敌；前滚翻和后跳共用冷却</li>
+  <li><span id="helpSlots"></span> 放技能；按 <kbd data-key="skills"></kbd> 打开技能页换位置</li>
   <li data-t="helpGuard"></li>
   <li data-t="helpAwake"></li>
   <li>全屏时按到 Ctrl+W 也不会关掉页面。</li>
-  <li><kbd>I</kbd> 装备，<kbd>K</kbd> 技能；在地下城里打开时游戏暂停，再按一次或按 <kbd>Esc</kbd> 关上</li>
-  <li><kbd>P</kbd> 暂停，<kbd>M</kbd> 静音</li>
-  <li><kbd>Shift</kbd>+<kbd>T</kbd> 实时调参面板，<kbd>Shift</kbd>+<kbd>H</kbd> 显示判定框，<kbd>N</kbd> 冻结并逐帧前进</li></ul></div>
+  <li><kbd data-key="gear"></kbd> 装备，<kbd data-key="skills"></kbd> 技能；在地下城里打开时游戏暂停，再按一次或按 <kbd>Esc</kbd> 关上</li>
+  <li><kbd data-key="pause"></kbd> 暂停，<kbd data-key="mute"></kbd> 静音</li>
+  <li><kbd>Shift</kbd>+<kbd>T</kbd> 实时调参面板，<kbd>Shift</kbd>+<kbd>H</kbd> 显示判定框，<kbd>N</kbd> 冻结并逐帧前进</li>
+  <li data-t="helpKeys"></li></ul></div>
  <div><h3>触屏</h3><ul>
   <li>左半边按住拖动是摇杆，推到底就奔跑</li>
   <li>右下角是攻击（按住连打）、跳跃、后跳、翻滚和学会的技能，转职以后多出分支技能</li>

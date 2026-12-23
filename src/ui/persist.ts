@@ -1,6 +1,6 @@
 // localStorage: edited game data, and the characters (BACKLOG 60: one save per slot plus global settings, logic/roster.ts).
 import { clone, dataIssues, DEFAULT_DATA, merge, type GameData } from '../logic/data';
-import { W } from '../logic/state';
+import { save, W } from '../logic/state';
 import { continueSlot, migrate, readRoster, roster, storeCurrent, useSlot } from '../logic/roster';
 
 /** ROSTER_KEY holds every character; OLD_SAVE_KEY is the single save before BACKLOG 60 (read once to migrate, never written). */
@@ -32,5 +32,10 @@ export function loadSave(): void {
 /** Stores the live save into its slot (with the global settings). */
 export function writeSaveToStorage(): void {
   storeCurrent(Date.now());
+  try { localStorage.setItem(ROSTER_KEY, JSON.stringify(roster.data)); } catch { /* storage blocked */ }
+}
+/** Stores the settings and 静音 alone: no character is touched, in the middle of a run or in the 修炼场 (BACKLOG 174). */
+export function writeSettings(): void {
+  roster.data.mute = !!save.mute;
   try { localStorage.setItem(ROSTER_KEY, JSON.stringify(roster.data)); } catch { /* storage blocked */ }
 }

@@ -29,6 +29,7 @@ import { chapterEndLines } from '../logic/gate';
 import { litOf } from '../logic/endings';
 import { hideOv } from './overlays';
 import { endDojo } from '../logic/dojo';
+import { mainKey } from '../logic/keys';
 import { classChosen, classKey, installClassPick, showClassPick } from './classPick';
 
 /** Lines being shown one per click, and where to go after the last one. */
@@ -207,10 +208,10 @@ export function sceneAct(a: string): boolean {
   }
 }
 
-/** Enter (and Space / X on the title and story screens) presses the highlighted button of a menu. */
+/** Enter (and Space / the 普攻 key on the title and story screens) presses the highlighted button of a menu. */
 export function menuKey(code: string): boolean {
   if (classKey(code)) return true;
-  const id = ui.curOv, confirm = code === 'Enter' || code === 'Space' || code === 'KeyX';
+  const id = ui.curOv, confirm = code === 'Enter' || code === 'Space' || code === mainKey('atk');
   if (!id || !confirm || game.mode === 'play' || game.mode === 'pause') return false;
   if (id === 'ovStory') { storyNext(); return true; }
   if (code !== 'Enter' && id !== 'ovTitle') return false;

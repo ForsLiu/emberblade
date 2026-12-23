@@ -12,6 +12,7 @@ import { fieldSwap } from './swordField';
 import { gearSwap } from './saintGear';
 import { boonSwordCall } from './boonBranch';
 import { WEAPONS, type WeaponId } from './data';
+import { actOf, isKey, keyName, mainKey, ownKeys } from './keys';
 import type { Hero } from './types';
 
 /**
@@ -32,10 +33,16 @@ export function resetSwap(): void { shut(); P.at = -Infinity; P.queued = null; }
 /** Seconds of game time since the last weapon was picked (the bot's `every`). */
 export const sinceSwap = (): number => game.atime - P.at;
 
-/** The weapon on panel cell `dir`, or the one key `code` picks (W A S D and the arrow keys), or null. */
+/** The weapon key `code` picks: the move key of its cell's direction first, else its own key (W A S D, unless that now opens a panel, pauses or mutes; BACKLOG 174), or null. */
 export function weaponAt(code: string): WeaponId | null {
-  const arrow: Record<string, string> = { ArrowUp: 'up', ArrowLeft: 'left', ArrowDown: 'down', ArrowRight: 'right' };
-  return WEAPONS.find((id) => { const w = weaponSpec(id); return !!w && (w.key === code || w.dir === arrow[code]); }) ?? null;
+  const by = (f: (w: NonNullable<ReturnType<typeof weaponSpec>>) => boolean): WeaponId | null => WEAPONS.find((id) => { const w = weaponSpec(id); return !!w && f(w); }) ?? null;
+  const a = actOf(code), busy = a === 'gear' || a === 'skills' || a === 'pause' || a === 'mute';
+  return by((w) => isKey(code, w.dir)) ?? (busy ? null : by((w) => w.key === code));
+}
+/** The key written on the cell of weapon `id`: its own, or the move key of its direction once that was changed (or its own picks another now). */
+export function pickKey(id: WeaponId): string {
+  const w = weaponSpec(id); if (!w) return '';
+  return keyName(ownKeys()[w.dir] || weaponAt(w.key) !== id ? mainKey(w.dir) : w.key);
 }
 
 /** 换剑 is the fresh press in the input buffer: the hero is busy and the panel opens when the move lets it (logic/hero.ts). */

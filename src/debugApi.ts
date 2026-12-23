@@ -192,6 +192,8 @@ export function installDebugApi(win: { __game?: unknown }): void {
     get hudLv() { return { exp: hudInfo.exp, keys: [...hudInfo.lvKeys] }; },
     /** BACKLOG 76: what each desktop skill key shows (MP cost, HP cost, cooldown). */
     get hudKeys() { return JSON.parse(JSON.stringify(hudInfo.keys)); },
+    /** BACKLOG 174: the key names as drawn (the hint line, the 14 slots, the 换剑 panel), and the settings kept for the whole machine. */
+    get keyWords() { return { hint: hudInfo.hint ? hudInfo.hintText : '', slots: [...hudInfo.slotKeys], pick: { ...hudInfo.pickKeys } }; }, get settings() { return JSON.parse(JSON.stringify(roster.data.settings)); },
     /** BACKLOG 77: the skill info shown now (key, branch, box in CSS px; k null when hidden), each desktop skill key's box, and skillInfo(). */
     get tip() { return { k: tipInfo.k, b: tipInfo.b, pas: tipInfo.pas, box: tipInfo.box && { ...tipInfo.box } }; }, get keyRects() { return JSON.parse(JSON.stringify(hudInfo.keyRects)); }, skillInfo,
     /** What the canvas shows (logical px): width, HUD strip height, crop column; see render/screen.ts. */
@@ -296,7 +298,7 @@ export function installDebugApi(win: { __game?: unknown }): void {
     /** Tests (BACKLOG 167): 终幕 over or not (捞星 and 探底 with it), or the first `n` dungeons' 影子碎片 found; saved; no argument: only reads. */
     over(v?: boolean): boolean { if (v !== undefined) { save.over = v; save.well.open = v; writeSave(); } return save.over; },
     shards(n?: number): number { if (n !== undefined) { save.flags.shards = W.D.dungeons.filter((d) => d.shade).slice(0, Math.max(0, n)).map((d) => d.boss); writeSave(); } return save.flags.shards.length; },
-    /** BACKLOG 172: sets some of the four volumes (`master`, `music`, `sfx`, `ambient`, 0 to 10; not saved until the settings page, 174); returns them. */
+    /** BACKLOG 172: sets some of the four volumes (`master`, `music`, `sfx`, `ambient`, 0 to 10; not saved, the settings page does that); returns them. */
     volume: (v: Partial<Volumes> = {}): Volumes => Sfx.setVol(v),
     /** BACKLOG 172: renders a sound or 落星镇's layers off line and measures it (src/audioMeasure.ts). */
     loud: measure,

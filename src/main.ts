@@ -23,6 +23,7 @@ import { installDebugApi } from './debugApi';
 import { installScenes, toChapterEnd, toChapterEnd2, toGate, toTown } from './ui/scenes';
 import { installPick, showPick } from './ui/pick';
 import { installTown } from './ui/town';
+import { applySettings, installSettings } from './ui/settings';
 import { enterDojo, installDojo, updateDojoPanel } from './ui/dojo';
 import { fixBranch } from './logic/branch';
 import { fixSeed } from './logic/rng';
@@ -36,7 +37,7 @@ import { applyStaticText } from './ui/overlays';
 function boot(): void {
   const storedIssues = loadStoredData();
   if (storedIssues.length) showDataError('保存在这个浏览器里的修改数据有错，已改用默认数据（在“修改数据”里点“恢复默认”可以清掉它）：', storedIssues, false);
-  loadSave();
+  loadSave(); applySettings();
   hooks.sfx = (n, o) => Sfx.play(n, o);
   hooks.writeSave = writeSaveToStorage;
   hooks.moveStarted = followMove;
@@ -53,7 +54,7 @@ function boot(): void {
   installTune();
   installControls();
   installScenes(); installPick();
-  installTown();
+  installTown(); installSettings();
   installDojo(); installSkillTip(); installSkillPage();
 
   // Fixed 1/60 s steps; at most 5 per frame, dropping the backlog after a long stall (logic/frame.ts)

@@ -23,6 +23,8 @@ import { cdText } from '../logic/skillKey';
 import { hpCost, mpCost } from '../logic/blood';
 import { barName, skillSpec } from '../logic/branch';
 import { selectKey } from '../logic/swap';
+import { actOf, canon, codesOf, isKey, keyActs, slotLabel } from '../logic/keys';
+import { settingsKey } from './settings';
 import { boonMv } from '../logic/boonMoves';
 import { trialPage } from '../logic/train';
 import { installSwapPad, updateSwapPad } from './swapPad';
@@ -32,34 +34,40 @@ type PadBtn = HTMLElement & { _v?: string; _c?: string; _no?: boolean };
 const JR = 48;
 
 function onKeyDown(e: KeyboardEvent): void {
+  if (settingsKey(e)) return; // a row of the settings waits for its new key (BACKLOG 174)
   const ae = document.activeElement, tag = ae && ae.tagName;
   if (tag === 'TEXTAREA') { if (e.code === 'Escape') act('back'); return; }
-  // the bag filter in the equipment panel: I, K and Esc still work the panel (BACKLOG 82)
-  if (tag === 'SELECT' && ui.panel && ['KeyI', 'KeyK', 'Escape'].includes(e.code)) (ae as HTMLElement).blur();
+  // the bag filter in the equipment panel: the panel keys and Esc still work the panel (BACKLOG 82)
+  if (tag === 'SELECT' && ui.panel && (e.code === 'Escape' || isKey(e.code, 'gear') || isKey(e.code, 'skills'))) (ae as HTMLElement).blur();
+  // a volume slider keeps the arrow keys; the rest go on to the page (Esc closes it)
+  else if (tag === 'INPUT' && (ae as HTMLInputElement).type === 'range' && ui.curOv === 'ovSettings') { if (/^(Arrow|Page|Home|End)/.test(e.code)) return; }
   else if (tag === 'INPUT' || tag === 'SELECT') { if (e.code === 'Escape') (ae as HTMLElement).blur(); return; }
-  const c = e.code;
-  if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(c)) e.preventDefault();
+  const c = canon(e.code), does = actOf(c);
+  // the page does not scroll or search with the game's keys; Enter still presses a focused button of a menu
+  if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(c) || (does && !e.ctrlKey && !e.altKey && !e.metaKey && (c !== 'Enter' || game.mode === 'play'))) e.preventDefault();
   guardMods(e);
   Sfx.init();
-  if (!e.repeat && panelKeyDown(c, toTown)) { releaseAll(); return; } // I, K and Esc for the panels (BACKLOG 82)
-  if (c === 'Escape' || c === 'KeyP') { if (ui.curOv === 'ovHelp' || ui.curOv === 'ovEdit') act('back'); else if (ui.curOv === 'ovWellQuit') act('quitStay'); else pauseKey(); return; }
-  if (c === 'KeyM') { act('mute'); return; }
+  if (!e.repeat && panelKeyDown(c, toTown)) { e.preventDefault(); releaseAll(); return; } // I, K (the keys now, logic/keys.ts) and Esc for the panels (BACKLOG 82)
+  if (c === 'Escape' || does === 'pause') { if (ui.curOv === 'ovHelp' || ui.curOv === 'ovSettings' || ui.curOv === 'ovEdit') act('back'); else if (ui.curOv === 'ovWellQuit') act('quitStay'); else pauseKey(); return; }
+  if (does === 'mute') { act('mute'); return; }
   // T and H are skill keys (BACKLOG 83): the tuning panel and the hit boxes moved to Shift+T and Shift+H
-  if (c === 'KeyT' && e.shiftKey && !e.repeat) { toggleTune(); return; }
-  if (c === 'KeyH' && e.shiftKey && !e.repeat) { game.showBoxes = !game.showBoxes; $<HTMLInputElement>('tBoxes').checked = game.showBoxes; return; }
-  if (c === 'KeyN' && game.mode === 'play') { stepFrame(); return; }
+  // (a key given to an action by the player, Shift or N, does only that: BACKLOG 174)
+  const shift = e.shiftKey && !actOf('ShiftLeft');
+  if (c === 'KeyT' && shift && !e.repeat) { toggleTune(); return; }
+  if (c === 'KeyH' && shift && !e.repeat) { game.showBoxes = !game.showBoxes; $<HTMLInputElement>('tBoxes').checked = game.showBoxes; return; }
+  if (c === 'KeyN' && !does && game.mode === 'play') { stepFrame(); return; }
   if (!e.repeat && menuKey(c)) { e.preventDefault(); return; }
   if (e.repeat) return;
   // the 换剑 panel (BACKLOG 92): while it is open, or 换剑 waits in the input buffer (BACKLOG 101), W A S D and the arrow keys only pick a weapon
   if (game.mode === 'play' && selectKey(c)) return;
   keys[c] = true;
-  if (c === 'ArrowLeft' || c === 'ArrowRight') arrowDown(c === 'ArrowLeft' ? -1 : 1, performance.now());
+  if (does === 'left' || does === 'right') arrowDown(does === 'left' ? -1 : 1, performance.now());
   const a = keyAction(c); if (a && game.mode === 'play') { inp.held[a] = true; press(a); }
 }
 function onKeyUp(e: KeyboardEvent): void {
   guardMods(e);
-  const c = e.code; keys[c] = false; const a = keyAction(c); if (a) inp.held[a] = false;
-  if ((c === 'ArrowLeft' && tap.runDir < 0) || (c === 'ArrowRight' && tap.runDir > 0)) tap.runDir = 0;
+  const c = canon(e.code); keys[c] = false; const a = keyAction(c); if (a) inp.held[a] = false;
+  if ((isKey(c, 'left') && tap.runDir < 0) || (isKey(c, 'right') && tap.runDir > 0)) tap.runDir = 0;
 }
 
 /**
@@ -83,7 +91,7 @@ const kb = (): KbLock | undefined => (navigator as Navigator & { keyboard?: KbLo
 function onFullscreen(): void {
   const k = kb(); if (!k) return;
   try {
-    if (document.fullscreenElement) { const r = k.lock?.([...W.D.skillbar.keys.flat(), 'KeyN']); if (r && r.catch) r.catch(() => {}); } else k.unlock?.();
+    if (document.fullscreenElement) { const r = k.lock?.([...new Set([...W.D.skillbar.keys.flat(), 'KeyN', ...keyActs().flatMap(codesOf)])]); if (r && r.catch) r.catch(() => {}); } else k.unlock?.();
   } catch { /* not allowed */ }
 }
 function onLeave(e: BeforeUnloadEvent): void {
@@ -154,7 +162,7 @@ export function updatePad(): void {
     if (b.hidden !== off) b.hidden = off;
     if ((b.dataset.k ?? '') !== k) { if (k) b.dataset.k = k; else delete b.dataset.k; }
     if (off || !sk || !s) return;
-    const lab = B.labels[s.i] ?? '', sm = b.querySelector('.t small')!; if (sm.textContent !== lab) sm.textContent = lab;
+    const lab = slotLabel(s.i), sm = b.querySelector('.t small')!; if (sm.textContent !== lab) sm.textContent = lab;
     // below the skill's level: greyed with Lv at the bottom (BACKLOG 61)
     const low = !knows(k), lvT = low ? fill(TXT.level.lv, { 等级: skillLv(k) }) : '';
     if (b.dataset.lv !== lvT) { if (lvT) b.dataset.lv = lvT; else delete b.dataset.lv; b.classList.toggle('lvlock', low); }

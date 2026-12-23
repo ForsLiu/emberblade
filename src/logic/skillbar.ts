@@ -6,7 +6,8 @@ import { learned } from './absorb';
 import { isSkillKey, skillSpec } from './branch';
 import { banner } from './fx';
 import { TXT } from './text';
-import { KEYMAP, type Action } from './input';
+import { actOf, slotLabel, slotOfCode } from './keys';
+import type { Action } from './input';
 import type { SkillKey } from './data';
 
 export const BAR_N = 14;
@@ -84,17 +85,16 @@ export function barNow(): Bar {
 export const inBar = (k: SkillKey): boolean => barNow().includes(k);
 /** The skill in slot `i`, or null. */
 export const slotSkill = (i: number): SkillKey | null => barNow()[i] ?? null;
-/** The slot a key code presses (both Ctrl keys are one slot; only the left Alt), or -1. */
-export const slotOfCode = (code: string): number => W.D.skillbar.keys.findIndex((ks) => ks.includes(code));
 /** The key label of the slot skill `k` sits in ('' when it is not on the bar). */
 export function keyLabel(k: SkillKey): string {
-  const i = barNow().indexOf(k); return i < 0 ? '' : W.D.skillbar.labels[i] ?? '';
+  const i = barNow().indexOf(k); return i < 0 ? '' : slotLabel(i);
 }
 /** The skill ids on the bar, in slot order. */
 export const barSkills = (): SkillKey[] => barNow().filter((k): k is SkillKey => !!k);
-/** What key code `c` does now: a fixed action (logic/input.ts KEYMAP), or the skill in the slot it presses (an empty slot: nothing). */
+/** What key code `c` does now: a fixed move, or the skill in the slot it presses (an empty slot: nothing); the keys are in logic/keys.ts. */
 export function keyAction(c: string): Action | null {
-  const s = slotOfCode(c); return s >= 0 ? slotSkill(s) : KEYMAP[c] ?? null;
+  const s = slotOfCode(c); if (s >= 0) return slotSkill(s);
+  const a = actOf(c); return a === 'atk' || a === 'jump' || a === 'roll' || a === 'back' ? a : null;
 }
 
 /**

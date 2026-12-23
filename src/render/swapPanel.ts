@@ -6,10 +6,10 @@ import { W } from '../logic/state';
 import { clamp } from '../logic/util';
 import { WEAPONS, type WeaponId } from '../logic/data';
 import { heroWeapon, weaponSpec } from '../logic/saint';
-import { swapOpen } from '../logic/swap';
+import { pickKey, swapOpen } from '../logic/swap';
 import { ui } from '../ui/uiState';
 import { cx, S, view } from './screen';
-import { R, T } from './hud';
+import { hudInfo, R, T, textWidth } from './hud';
 import { DARK_GOLD } from '../logic/consts';
 
 /** A cell's side and the gap from the panel's middle to each cell's middle, in view px. */
@@ -60,6 +60,6 @@ export function drawSwapPanel(cam: number): void {
     if (mine) { cx.beginPath(); cx.arc(c.x * S, c.y * S, r * S, 0, Math.PI * 2); cx.fillStyle = 'rgba(6,5,14,.6)'; cx.fill(); }
     T(w.name, c.x, c.y + r + 3.5, 4.5, mine ? '#8a8496' : '#efe6d8', 'center', 800);
     // the key in the cell's corner, keyboard only (the touch layout taps the cell)
-    if (!ui.touchMode) { R(c.x + r - 3, c.y - r - 1, 5, 5.5, '#0b0810'); T(w.key.replace(/^Key/, ''), c.x + r - 0.5, c.y - r + 1.8, 4, DARK_GOLD, 'center', 800); }
+    if (!ui.touchMode) { const k = pickKey(c.id), kw = Math.max(5, textWidth(k, 4, 800) + 2); hudInfo.pickKeys[c.id] = k; R(c.x + r - 0.5 - kw / 2, c.y - r - 1, kw, 5.5, '#0b0810'); T(k, c.x + r - 0.5, c.y - r + 1.8, 4, DARK_GOLD, 'center', 800); }
   }
 }

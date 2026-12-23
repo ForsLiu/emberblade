@@ -255,9 +255,9 @@ export function updateDojo(): void {
  */
 export function endDojo(): 'title' | 'town' | null {
   const run = game.dojo; if (!run) return null;
-  const s = save as unknown as Record<string, unknown>;
+  const s = save as unknown as Record<string, unknown>, mute = save.mute;
   for (const k of Object.keys(s)) delete s[k];
-  Object.assign(s, JSON.parse(run.backup));
+  Object.assign(s, JSON.parse(run.backup), { mute }); // sound on or off is the machine's, not the copy's (BACKLOG 174)
   game.dojo = null; postMaker = null; setFoeMaker(null); boons.dojo = []; // 残光 ticked on (BACKLOG 152) go with the 修炼场
   W.ents = []; W.projs = []; W.items = []; game.focus = null; game.boss = null;
   return run.from;

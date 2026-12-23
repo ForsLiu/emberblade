@@ -6,7 +6,8 @@ import { readFileSync } from 'node:fs';
 import { STEP, inert } from '../../src/logic/consts';
 import { BRANCH_IDS, clone, DEFAULT_DATA, dataIssues, type SkillKey } from '../../src/logic/data';
 import { game, W, save, newSave } from '../../src/logic/state';
-import { inp, keys, press, KEYMAP } from '../../src/logic/input';
+import { inp, keys, press } from '../../src/logic/input';
+import { actOf } from '../../src/logic/keys';
 import { resetRun, skipToRoom, startDojo, tick } from '../../src/logic/flow';
 import { rooms } from '../../src/logic/rooms';
 import { hitTarget } from '../../src/logic/combat';
@@ -123,9 +124,9 @@ describe('data/branches.json', () => {
     expect(seen).toEqual({ level: 3, core: 14, master: 3, lake: 1 }); // BACKLOG 112: 格挡 from the 镜湖 // M4: the nine branch skills come from chapter 2 star cores
   });
 
-  it('the skill keys are not fixed keys any more: KEYMAP has only the fixed actions', () => {
-    for (const c of ['KeyA', 'KeyS', 'KeyQ', 'KeyW', 'KeyT', 'KeyH', 'ControlLeft', 'AltLeft']) expect(KEYMAP[c], c).toBeUndefined();
-    expect(KEYMAP.KeyX).toBe('atk');
+  it('the skill keys are not fixed keys any more: each one is a slot of the bar', () => {
+    for (const c of ['KeyA', 'KeyS', 'KeyQ', 'KeyW', 'KeyT', 'KeyH', 'ControlLeft', 'AltLeft']) expect(actOf(c), c).toMatch(/^slot\d+$/);
+    expect(actOf('KeyX')).toBe('atk');
   });
 });
 
