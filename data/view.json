@@ -22,5 +22,6 @@
   "goldDots": ["ash"],
   "bannerY": 0.25,
   "numUnder": 0.4,
-  "behind": { "alpha": 0.55, "kinds": ["golem", "wraith"] }
+  "behind": { "alpha": 0.55, "kinds": ["golem", "wraith"] },
+  "res": { "steps": [3, 2, 1.5, 1], "secs": 2, "slow": 0.022, "share": 0.25 }
 }

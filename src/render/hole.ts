@@ -9,6 +9,7 @@ import { bossRoom } from '../logic/rooms';
 import type { Actor } from '../logic/types';
 import { limb, tone, type Ramp } from './figure';
 import { g, px, ell } from './gfx';
+import { drawRipplesFar } from './holeInk';
 import { chain, paintPix, poly, toCanvas } from './scenePix';
 import { view } from './screen';
 
@@ -17,16 +18,6 @@ const CRYSTAL: Ramp = ['#6a82a8', '#3a4a6a', '#222c44'], EDGE: Ramp = ['#a4b8d8'
 
 /** The room on screen is one of 天洞's (its dungeon is chapter 3's). */
 export const inHole = (): boolean => !game.dojo && !game.train && !game.lake && !game.gate && W.D.dungeons[game.dungeon]?.chapter === 3;
-
-/** One layer of ripples: a slow wave line across the picture at height `y`, ink filled below it, a second fainter lip under the first. */
-function wave(y: number, amp: number, len: number, shift: number, fill: string, alpha: number): void {
-  const at = (x: number): number => y + Math.sin((x + shift) / len) * amp + Math.sin((x + shift) / (len * 0.43) + y) * amp * 0.35;
-  g.fillStyle = fill; g.beginPath(); g.moveTo(0, ROOM.top); for (let x = 0; x <= VW; x += 6) g.lineTo(x, at(x)); g.lineTo(VW, ROOM.top); g.closePath(); g.fill();
-  for (let x = 0; x < VW; x += 3) { // broken where the wave turns down, so it runs like light on ink
-    const q = at(x), up = q - at(x + 3); g.globalAlpha = alpha * (up > 0 ? 1 : 0.55); px(x, q, 3, 1, CYAN); if ((x / 3) % 4 < 2) { g.globalAlpha = alpha * 0.35; px(x, q + 4 + up * 2, 3, 1, CYAN); }
-  }
-  g.globalAlpha = 1;
-}
 
 /** What hangs here, painted once: three shards of 星阶's crystal, and a length of 观星台's iron frame upside down. */
 let kept: HTMLCanvasElement[] | null = null;
@@ -42,10 +33,9 @@ const hanging = (): HTMLCanvasElement[] => (kept ??= [...[0.7, 0.95, 1.2].map((s
 export function drawHole(cam: number): void {
   if (!inHole()) return;
   const t = game.atime, top = ROOM.top - 2, boss = bossRoom();
-  px(0, 0, VW, VH, INK_D);
-  for (let i = 0; i < 16; i++) { const x = ((i * 83 + 17) % 560) - (cam * 0.08) % 560, y = 10 + (i * 47) % 86, on = Math.sin(t * 0.8 + i * 2.1) > -0.4; if (on) px(x < -4 ? x + 560 : x, y, i % 5 ? 1 : 2, 1, STAR); }
-  if (boss) rings(ROOM.w / 2 - cam, t);
-  else for (let i = 0; i < 6; i++) wave(66 + i * 21, 3 + i * 0.7, 46 + i * 9, cam * (0.12 + i * 0.07) + t * (i % 2 ? 5 : -4), i % 2 ? INK_L : INK, 0.22 + i * 0.06);
+  const stars = Array.from({ length: 16 }, (_, i): [number, number, number] | null => { const x = ((i * 83 + 17) % 560) - (cam * 0.08) % 560; return Math.sin(t * 0.8 + i * 2.1) > -0.4 ? [x < -4 ? x + 560 : x, 10 + (i * 47) % 86, i % 5 ? 1 : 2] : null; }).filter((s) => s !== null);
+  if (boss) { px(0, 0, VW, VH, INK_D); for (const [x, y, w] of stars) px(x, y, w, 1, STAR); rings(ROOM.w / 2 - cam, t); }
+  else drawRipplesFar(INK_D, stars, STAR, CYAN, Array.from({ length: 6 }, (_, i) => ({ y: 66 + i * 21, amp: 3 + i * 0.7, len: 46 + i * 9, shift: cam * (0.12 + i * 0.07) + t * (i % 2 ? 5 : -4), fill: i % 2 ? INK_L : INK, alpha: 0.22 + i * 0.06 })));
   // hanging pieces: crystal brought down from 星阶, the frame of 观星台 upside down
   const par = cam * 0.45;
   for (let i = 0; i < 6; i++) { const x = ((i * 173 + 60) % 900) - par; if (x > -20 && x < VW + 20) g.drawImage(hanging()[i % 3], Math.round(x) - 17, Math.round(74 + (i * 37) % 54 + Math.sin(t * 0.7 + i) * 2) - 24); }
@@ -63,7 +53,7 @@ function rings(mx: number, t: number): void {
   for (let i = 9; i >= 0; i--) {
     const k = (i + 1 - (t * 0.25) % 1) / 10, r = 30 + 420 * k * k + 60 * k; // shrinking: drawn in
     ell(mx, 176, r, r * 0.36, i % 2 ? INK_L : INK);
-    g.globalAlpha = 0.45 * (1 - k * 0.6); g.strokeStyle = CYAN; g.lineWidth = 1; g.beginPath(); g.ellipse(mx, 176, r, r * 0.36, 0, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1;
+    g.globalAlpha = 0.45 * (1 - k * 0.6); g.strokeStyle = CYAN; g.lineWidth = 1; g.stroke(); g.globalAlpha = 1; // the edge of the same ellipse
   }
 }
 

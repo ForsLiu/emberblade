@@ -1,6 +1,6 @@
 // Entry point: loads saved data, wires the logic hooks to the browser, starts the fixed-step loop, exposes the debug hook.
 import { clone, dataIssues, DEFAULT_DATA } from './logic/data';
-import { dbg, save, hooks } from './logic/state';
+import { dbg, game, save, hooks } from './logic/state';
 import { runFrame } from './logic/frame';
 import { STEP } from './logic/consts';
 import { stepTown } from './logic/town';
@@ -8,7 +8,8 @@ import { Sfx } from './audio';
 import { updateTownSound } from './townAudio';
 import { updateMusic } from './music';
 import { heldNow } from './logic/choice';
-import { resize } from './render/screen';
+import { drawn, res, resize } from './render/screen';
+import { resFrame } from './logic/res';
 import { prerender } from './render/background';
 import { prerenderTown } from './render/townScene';
 import { render } from './render/scene';
@@ -71,13 +72,16 @@ function boot(): void {
   }
   function oneFrame(now: number, dt: number): number {
     readPad(now);
+    if (res.auto && resFrame(res, dt, game.mode === 'play', window.devicePixelRatio || 1)) resize();
     const n = runFrame(dt);
     if (ui.curOv === 'ovTown' && stepTown(save, n * STEP)) writeSaveToStorage(); // 落星镇的人记得的事 (BACKLOG 168)
-    timed(render); updatePad(); updateSkillTip(); syncPanelEdge(); updateTownSound(); updateMusic(); Sfx.hold(heldNow()); updateDojoPanel();
+    // a frame without a step has nothing new to show: half of them on a 120 Hz screen (BACKLOG 188); frozen (a dev tool, and tests that look at the picture) every frame is drawn
+    if (n > 0 || drawn.stale || game.frozen) { drawn.stale = false; timed(render); }
+    updatePad(); updateSkillTip(); syncPanelEdge(); updateTownSound(); updateMusic(); Sfx.hold(heldNow()); updateDojoPanel();
     return n;
   }
   function init(): void {
-    resize(); prerender(); prerenderTown(); setMute(!!save.mute); toTitle();
+    resize(); prerender(); prerenderTown(); setMute(!!save.mute); toTitle(); document.getElementById('loading')?.remove();
     // ?dev&dojo goes straight into the 修炼场 (&learn=all: every skill known; &branch=blood|rune|saint, BACKLOG 44); without ?dev the parameter does nothing (BACKLOG 41)
     if (params.has('dev') && params.has('dojo')) enterDojo(params.get('learn') === 'all', params.has('branch') ? fixBranch(params.get('branch')) : undefined);
     requestAnimationFrame((t) => { last = t; loop(t); });

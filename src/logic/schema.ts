@@ -227,6 +227,8 @@ const ViewData = z.object({ camEdge: num.min(0), camPad: num.min(0), camIn: num.
   goldDots: z.array(z.string()), // sets whose empty dots are a dark gold ring (灰烬, docs/ART.md)
   bannerY: prob, // BACKLOG 143 (SPEC M5.5 1c): the banners' middle line, as a share of the scene's height from its top
   behind: z.object({ alpha: prob, kinds: z.array(z.string()) }).strict(), // BACKLOG 185: the hero again, this see-through, over a boss or one of these kinds of monster in front of them
+  // BACKLOG 188 (logic/res.ts): canvas pixels per CSS px, sharpest first; when `share` of the frames of the last `secs` s of fighting took over `slow` s, one step down
+  res: z.object({ steps: z.array(num.positive()).min(1).refine((a) => a.every((v, i) => i === 0 || v < a[i - 1]), '要从大到小'), secs: num.positive(), slow: num.positive(), share: prob }).strict(),
   numUnder: prob }); // BACKLOG 182: what is left of a number floating through the boss's big words
 
 /**

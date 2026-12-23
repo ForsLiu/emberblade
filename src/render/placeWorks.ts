@@ -54,6 +54,9 @@ function wheel(r: number, k: number): HTMLCanvasElement {
   const id = `${r}/${k}`; let w = wheels.get(id); if (!w) { w = toCanvas(paintPix(r * 2 + 12, r * 2 + 12, () => gear(r + 6, r + 6, r, teeth(r), k / TURNS, BRASS, spokes(r)))); wheels.set(id, w); }
   return w;
 }
+/** Three more of the pictures room `v`'s wheels will need, each drawn frame until all are there: in its first half second, not while it is fought in (BACKLOG 188). */
+const ready = new Set<number>();
+function readyWheels(v: number): void { if (ready.has(v)) return; let n = 3; for (const [, , r] of WHEELS[v]) for (let k = 0; k < frames(r); k++) if (!wheels.has(`${r}/${k}`)) { wheel(r, k); if (!--n) return; } ready.add(v); }
 /** Steam vents on the middle layer, [x, y]. */
 const VENTS: readonly (readonly [number, number])[] = [[180, 118], [366, 104], [566, 118], [772, 110]];
 /** The conveyor's height on the middle layer. */
@@ -97,6 +100,7 @@ export const works: Place = {
   },
   live(sx, v, lit) {
     const t = game.atime;
+    readyWheels(v);
     for (const [x0, y, r, dir] of WHEELS[v]) { const x = sx(x0); if (x < -r - 10 || x > VW + r + 10) continue; const n = frames(r), turn = Math.floor(t * 3.4 * 26 / r) % n; g.drawImage(wheel(r, dir > 0 ? turn : n - 1 - turn), Math.round(x - r - 6), y - r - 6); }
     for (let i = 0; i < 24; i++) { const x = sx(((i * 37 + t * 14) % 860) - 14); if (x < -10 || x > VW + 10) continue; px(x, BELT - 4 - (i % 2), 7, 4 + (i % 2), i % 3 ? '#6a5c60' : '#584c52'); px(x + 1, BELT - 4 - (i % 2), 4, 1, '#94848a'); if (i % 4 === 0) px(x + 3, BELT - 3, 1, 1, DUST); } // ore, stardust in it
     for (let i = 0; i < 48; i++) { const x = sx((i * 18 + t * 14) % 860 - 14); if (x > -8 && x < VW) px(x, BELT + 1, 6, 1, '#6a6472'); } // the belt's ribs run along with it

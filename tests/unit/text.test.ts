@@ -64,7 +64,7 @@ describe('setting names in data/', () => {
       ['补丁皮甲', '普通'], ['巡夜者斗篷', '高级'], ['晨曦卫士胸甲', '稀有'],
       ['玛格的灯笼坠', '普通'], ['矿工的幸运币', '高级'], ['星屑戒指', '稀有'],
       ['补丁皮裤', '普通'], ['旧毡帽', '普通'], ['旧皮靴', '普通'], ['粗布手套', '普通'], ['麻绳手环', '普通'], ['铜指环', '普通'],
-    ]); // the other 102 pieces (BACKLOG 65) are checked against docs/CLASS.md in tests/unit/drops.test.ts
+    ]); // the other 102 pieces (BACKLOG 65) are checked against docs/CLASS.md in tests/sim/drops.test.ts
     for (const e of DEFAULT_DATA.equipment) expect(e.desc).toBeTruthy();
     expect([TXT.title, TXT.subtitle, TXT.pageTitle]).toEqual(['坠星', '长夜将至', '坠星']);
   });

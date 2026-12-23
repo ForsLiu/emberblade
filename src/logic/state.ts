@@ -87,7 +87,7 @@ export const W: World = { D: clone(DEFAULT_DATA), hero: null, ents: [], projs: [
 
 /** Attack boxes recorded for the hitbox overlay (only while it is on). */
 /** `noOutline`: hides status outlines (e2e compares frames with and without them; the status itself is unchanged). `noHero`: the hero is not drawn, for the same (BACKLOG 185). `dev`: the page was opened with ?dev (BACKLOG 162: dungeons marked `soon` show). */
-export const dbg: { boxes: DbgBox[]; noOutline?: boolean; noHero?: boolean; dev?: boolean; /** Frames still to throw (`__game.fault`, BACKLOG 186). */ fault?: number } = { boxes: [] };
+export const dbg: { boxes: DbgBox[]; noOutline?: boolean; noHero?: boolean; /** Outlines are painted the long way, over the whole picture: e2e compares the two (BACKLOG 188). */ wholeRing?: boolean; dev?: boolean; /** Frames still to throw (`__game.fault`, BACKLOG 186). */ fault?: number } = { boxes: [] };
 
 /**
  * One owned piece: `id` indexes `equipment`; `lv` is its enhance level (only weapons are enhanced; the level stays with

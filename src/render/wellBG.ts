@@ -10,7 +10,7 @@ import { game, W } from '../logic/state';
 import { makeLcg } from '../logic/rng';
 import { wellLook, type WellLook, type WellShape } from '../logic/wellLook';
 import { limb } from './figure';
-import { g, px, ell } from './gfx';
+import { drawTo, g, px, ell } from './gfx';
 import { view } from './screen';
 import { floorBanner } from '../logic/well';
 import { drawPiece, placeNow } from './places';
@@ -160,18 +160,24 @@ function floorMix(L: WellLook, cam: number, ground: number): void {
 
 /** The two shaft walls down the edges of what is on screen, with the 掘井队's old lamp hooks (unlit: fire only on the 井灯). */
 function sides(L: WellLook, ground: number): void {
-  const w = W.D.well.look.wall;
-  for (const x of [view.x0, view.x0 + view.w - w]) {
-    const inner = x === view.x0 ? x + w - 2 : x;
-    px(x, 0, w, VH, INK);
-    for (let y = (L.key % 9); y < VH; y += 11) { px(x + 1, y, w - 2, 1, '#05060c'); px(x + 2 + ((y * 5) % (w - 6)), y + 2, 3, 1, INDIGO); }
-    px(inner, 0, 2, VH, INDIGO);
-    const dir = x === view.x0 ? 1 : -1;
-    for (let y = 40; y < ground; y += 58) {
-      const hx = dir > 0 ? x + w : x - 6;
-      px(hx, y, 6, 2, '#2a2630'); px(dir > 0 ? hx + 4 : hx, y, 2, 6, '#2a2630');
-      px(dir > 0 ? hx + 2 : hx - 2, y + 6, 6, 7, '#2a2630'); px(dir > 0 ? hx + 3 : hx - 1, y + 7, 4, 5, '#3a3440');
-    }
+  const w = W.D.well.look.wall, x = view.x0, to = x + view.w - w;
+  for (const [i, at] of [[0, x], [1, to - HOOK]]) { // painted once a floor (BACKLOG 188)
+    const key = `${i} ${L.key % 9} ${ground} ${w}`, s = sideC[i];
+    if (s.key !== key) { s.c.width = w + HOOK; s.c.height = VH; s.key = ''; drawTo(s.c.getContext('2d')!, () => side(L, ground, w, i ? HOOK : 0, i ? -1 : 1)); s.key = key; }
+    g.drawImage(s.c, at, 0);
+  }
+}
+/** How far the hooks and their lamps stick out of the wall, px. */
+const HOOK = 8, sideC = [0, 1].map(() => ({ c: document.createElement('canvas'), key: '' }));
+function side(L: WellLook, ground: number, w: number, x: number, dir: number): void {
+  const inner = dir > 0 ? x + w - 2 : x;
+  px(x, 0, w, VH, INK);
+  for (let y = (L.key % 9); y < VH; y += 11) { px(x + 1, y, w - 2, 1, '#05060c'); px(x + 2 + ((y * 5) % (w - 6)), y + 2, 3, 1, INDIGO); }
+  px(inner, 0, 2, VH, INDIGO);
+  for (let y = 40; y < ground; y += 58) {
+    const hx = dir > 0 ? x + w : x - 6;
+    px(hx, y, 6, 2, '#2a2630'); px(dir > 0 ? hx + 4 : hx, y, 2, 6, '#2a2630');
+    px(dir > 0 ? hx + 2 : hx - 2, y + 6, 6, 7, '#2a2630'); px(dir > 0 ? hx + 3 : hx - 1, y + 7, 4, 5, '#3a3440');
   }
 }
 
@@ -191,6 +197,7 @@ function fog(L: WellLook): void {
   }
   g.restore();
   g.globalAlpha = 0.45;
-  for (let x = 0; x < VW; x += 2) px(x, Math.round(top + 1.5 + Math.sin(x * 0.07 + t * 0.8) * 1.5), 2, 1, CYAN);
+  const at = (x: number): number => Math.round(top + 1.5 + Math.sin(x * 0.07 + t * 0.8) * 1.5);
+  for (let x = 0, to; x < VW; x = to) { const y = at(x); for (to = x + 2; to < VW && at(to) === y;) to += 2; px(x, y, to - x, 1, CYAN); } // a level stretch is one block (BACKLOG 188)
   g.globalAlpha = 1;
 }
