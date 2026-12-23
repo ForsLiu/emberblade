@@ -1,7 +1,8 @@
 // localStorage: edited game data, and the characters (BACKLOG 60: one save per slot plus global settings, logic/roster.ts).
 import { clone, dataIssues, DEFAULT_DATA, merge, type GameData } from '../logic/data';
 import { save, W } from '../logic/state';
-import { continueSlot, migrate, readRoster, roster, storeCurrent, useSlot } from '../logic/roster';
+import { continueSlot, emptyRoster, migrate, readRoster, roster, storeCurrent, useSlot, type Roster } from '../logic/roster';
+import { openRoster, SAVE_VERSION, upgrade } from '../logic/saveVersion';
 
 /** ROSTER_KEY holds every character; OLD_SAVE_KEY is the single save before BACKLOG 60 (read once to migrate, never written). */
 export const ROSTER_KEY = 'ember-trial-roster', OLD_SAVE_KEY = 'ember-trial-save', DATA_KEY = 'ember-trial-data';
@@ -21,21 +22,71 @@ export function loadStoredData(): string[] {
   return issues;
 }
 
-const read = (k: string): unknown => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
+/** Copies of what was stored: as it was before each upgrade (`BACKUP_KEY` + the old version, the first time only), and what could not be read. */
+export const BACKUP_KEY = 'ember-trial-roster-v', BAD_KEY = 'ember-trial-roster-bad';
+/**
+ * How the storage stands (BACKLOG 189, SPEC M7 5.). `note`: what the title says (TXT.saveNote); `shut`: nothing may be
+ * written over the stored characters: a newer game's, or ones of which no copy could be kept.
+ */
+export const stored: { note: 'bad' | 'newer' | 'blocked' | null; shut: boolean } = { note: null, shut: false };
+
+const get = (k: string): string | null => { try { return localStorage.getItem(k); } catch { return null; } };
+function put(k: string, text: string): boolean { try { localStorage.setItem(k, text); return true; } catch { return false; } }
+/** Can this browser store anything at all? Asked with a key of its own, gone right after. */
+function canStore(): boolean {
+  const ok = put('ember-trial-probe', '1');
+  try { localStorage.removeItem('ember-trial-probe'); } catch { /* storage blocked */ }
+  return ok;
+}
 
 /** Loads the characters (migrating the old single save the first time) and makes the last one played the live save. */
 export function loadSave(): void {
-  const stored = read(ROSTER_KEY);
-  roster.data = stored ? readRoster(stored) : migrate(read(OLD_SAVE_KEY));
+  Object.assign(stored, { note: canStore() ? null : 'blocked', shut: false });
+  roster.data = readStored();
   useSlot(continueSlot());
+}
+function readStored(): Roster {
+  const text = get(ROSTER_KEY), r = openRoster(text);
+  if (r.is === 'newer') { Object.assign(stored, { note: 'newer', shut: true }); return emptyRoster(); }
+  if (r.is === 'bad') return setAside(text!);
+  if (r.is === 'ok') {
+    if (r.from < SAVE_VERSION && get(BACKUP_KEY + r.from) === null && !put(BACKUP_KEY + r.from, text!)) noCopy();
+    return readRoster(upgrade(r.data, r.from));
+  }
+  // the single save before BACKLOG 60: its key is never written, so that is the copy
+  const old = get(OLD_SAVE_KEY);
+  let one: unknown;
+  try { one = JSON.parse(old || 'null'); } catch { return setAside(old!); }
+  return readRoster(upgrade(migrate(one), 0));
+}
+/** Something that cannot be read: kept as it is under BAD_KEY, and a new roster in its place (so the title says it once). */
+function setAside(text: string): Roster {
+  const r = emptyRoster();
+  if (put(BAD_KEY, text)) { stored.note = 'bad'; put(ROSTER_KEY, JSON.stringify(r)); } else noCopy();
+  return r;
+}
+/** No copy could be kept (storage full or blocked): the original stays untouched, this time nothing is stored. */
+function noCopy(): void { Object.assign(stored, { note: 'blocked', shut: true }); }
+
+/** Writes the roster; not over a newer game's (an old page still open beside a new one). */
+export function storeRoster(): boolean {
+  if (stored.shut) return false;
+  if (openRoster(get(ROSTER_KEY)).is === 'newer') { Object.assign(stored, { note: 'newer', shut: true }); return false; }
+  const ok = put(ROSTER_KEY, JSON.stringify(roster.data));
+  if (!ok) stored.note = 'blocked'; else if (stored.note === 'blocked') stored.note = null;
+  return ok;
+}
+let asked = false;
+/** After the first save of a visit: asks the browser not to clear this page's storage by itself. */
+function keepStorage(): void {
+  if (asked) return;
+  asked = true;
+  void navigator.storage?.persist?.().catch(() => { /* not allowed: nothing lost */ });
 }
 /** Stores the live save into its slot (with the global settings). */
 export function writeSaveToStorage(): void {
   storeCurrent(Date.now());
-  try { localStorage.setItem(ROSTER_KEY, JSON.stringify(roster.data)); } catch { /* storage blocked */ }
+  if (storeRoster() && save.started) keepStorage();
 }
 /** Stores the settings and 静音 alone: no character is touched, in the middle of a run or in the 修炼场 (BACKLOG 174). */
-export function writeSettings(): void {
-  roster.data.mute = !!save.mute;
-  try { localStorage.setItem(ROSTER_KEY, JSON.stringify(roster.data)); } catch { /* storage blocked */ }
-}
+export function writeSettings(): void { roster.data.mute = !!save.mute; storeRoster(); }

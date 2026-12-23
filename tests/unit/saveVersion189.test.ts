@@ -1,0 +1,102 @@
+// BACKLOG 189 (SPEC M7 5., 验收·存档): the stored roster's version. The original text is kept before an upgrade (once per old
+// version) and when it cannot be read; a newer game's is neither read nor written; storage that refuses says so.
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import fs from 'node:fs';
+import { newSave, save } from '../../src/logic/state';
+import { emptyRoster, roster } from '../../src/logic/roster';
+import { openRoster, SAVE_VERSION, upgrade } from '../../src/logic/saveVersion';
+import { BACKUP_KEY, BAD_KEY, loadSave, OLD_SAVE_KEY, ROSTER_KEY, storeRoster, stored, writeSaveToStorage, writeSettings } from '../../src/ui/persist';
+import { TXT } from '../../src/logic/text';
+
+let store: Record<string, string>, full: (k: string) => boolean;
+beforeEach(() => {
+  store = {}; full = () => false;
+  vi.stubGlobal('localStorage', {
+    getItem: (k: string) => store[k] ?? null, removeItem: (k: string) => { delete store[k]; },
+    setItem: (k: string, v: string) => { if (full(k)) throw new Error('QuotaExceededError'); store[k] = v; },
+  });
+  roster.data = emptyRoster(); roster.cur = null; Object.assign(save, newSave());
+});
+afterEach(() => { vi.unstubAllGlobals(); });
+
+const V0 = JSON.stringify({ slots: [{ ...newSave(), started: true, name: '阿星', gold: 77 }, null, null, null, null, null], at: [5, 0, 0, 0, 0, 0], last: 0, mute: false });
+const V = SAVE_VERSION, NEWER = JSON.stringify({ v: V + 1, heroes: [{ name: '后来的人' }] });
+
+describe('versions', () => {
+  it('steps run one after the other from the stored version on, and leave what they are given alone', () => {
+    const steps = [(r: object) => ({ ...r, a: 1 }), (r: object) => ({ ...r, b: (r as { a: number }).a + 1 }), (r: object) => ({ ...r, c: 3 })], old = { slots: [] };
+    expect(upgrade(old, 0, steps)).toEqual({ slots: [], a: 1, b: 2, c: 3, v: 3 }); expect(old).toEqual({ slots: [] });
+    expect(upgrade({ a: 5, v: 1 }, 1, steps)).toEqual({ a: 5, b: 6, c: 3, v: 3 });
+    expect(upgrade({ v: 3 }, 3, steps)).toEqual({ v: 3 });
+  });
+  it('0 → 1 writes the number and nothing else', () => {
+    const r = JSON.parse(V0); expect(upgrade(r, 0)).toEqual({ ...r, v: V });
+  });
+  it('tells apart nothing, a roster, a newer one and rubbish', () => {
+    expect([null, '', 'null'].map((t) => openRoster(t).is)).toEqual(['none', 'none', 'none']);
+    expect(openRoster(V0)).toMatchObject({ is: 'ok', from: 0 }); expect(openRoster(JSON.stringify({ v: V, slots: [] }))).toMatchObject({ is: 'ok', from: V });
+    expect(openRoster(NEWER).is).toBe('newer');
+    for (const t of ['{', '5', '[]', '"x"', '{}', '{"slots":3}', '{"v":"1","slots":[]}', '{"v":-1,"slots":[]}', '{"v":0.5,"slots":[]}', V0.slice(0, -9)]) expect(openRoster(t).is, t).toBe('bad');
+  });
+});
+
+describe('opening the game', () => {
+  it('an old roster: its text is kept, only the first time; what is stored next has the version', () => {
+    store[ROSTER_KEY] = V0; loadSave();
+    expect(store[BACKUP_KEY + '0']).toBe(V0); expect(store[ROSTER_KEY]).toBe(V0); expect(stored).toEqual({ note: null, shut: false });
+    expect([save.name, save.gold]).toEqual(['阿星', 77]);
+    save.gold = 78; writeSaveToStorage(); expect(JSON.parse(store[ROSTER_KEY]).v).toBe(V);
+    loadSave(); expect(save.gold).toBe(78); expect(store[BACKUP_KEY + '0']).toBe(V0);
+    store[ROSTER_KEY] = V0.replace('77', '99'); loadSave(); expect(save.gold).toBe(99); expect(store[BACKUP_KEY + '0']).toBe(V0);
+    expect(Object.keys(store).sort()).toEqual([ROSTER_KEY, BACKUP_KEY + '0'].sort()); // no probe left behind
+  });
+  it('one of this version needs no copy', () => { store[ROSTER_KEY] = JSON.stringify({ ...JSON.parse(V0), v: V }); loadSave(); expect(save.gold).toBe(77); expect(Object.keys(store)).toEqual([ROSTER_KEY]); });
+  it.each([['the roster', ROSTER_KEY], ['the single save before BACKLOG 60', OLD_SAVE_KEY]])('%s cannot be read: kept as it is, a new one in its place, said once', (_n, key) => {
+    store[key] = V0.slice(0, 200); loadSave();
+    expect(store[BAD_KEY]).toBe(V0.slice(0, 200)); expect(stored).toEqual({ note: 'bad', shut: false }); expect(roster.data).toEqual(emptyRoster());
+    loadSave(); expect(stored.note).toBeNull();
+    save.started = true; writeSaveToStorage(); expect(JSON.parse(store[ROSTER_KEY]).slots[0].started).toBe(true); expect(store[BAD_KEY]).toBe(V0.slice(0, 200));
+  });
+  it('a newer game\'s: not read, and nothing writes over it', () => {
+    store[ROSTER_KEY] = NEWER; loadSave();
+    expect(stored).toEqual({ note: 'newer', shut: true }); expect(roster.data).toEqual(emptyRoster());
+    save.started = true; writeSaveToStorage(); writeSettings(); expect(storeRoster()).toBe(false);
+    expect(store).toEqual({ [ROSTER_KEY]: NEWER });
+  });
+  it('a newer game\'s, stored while this page was open: not written over either', () => {
+    store[ROSTER_KEY] = V0; loadSave(); store[ROSTER_KEY] = NEWER; save.gold = 1; writeSaveToStorage();
+    expect(store[ROSTER_KEY]).toBe(NEWER); expect(stored).toEqual({ note: 'newer', shut: true });
+  });
+});
+
+describe('storage that refuses', () => {
+  it('blocked altogether: the game goes on and says so; a save that works again takes it back', () => {
+    full = () => true; loadSave(); expect(stored).toEqual({ note: 'blocked', shut: false });
+    save.started = true; writeSaveToStorage(); expect(stored.note).toBe('blocked'); expect(store).toEqual({});
+    full = () => false; writeSaveToStorage(); expect(stored.note).toBeNull(); expect(store[ROSTER_KEY]).toBeTruthy();
+  });
+  it('even reading throws', () => {
+    vi.stubGlobal('localStorage', { getItem() { throw new Error('SecurityError'); }, setItem() { throw new Error('SecurityError'); }, removeItem() { throw new Error('SecurityError'); } });
+    loadSave(); writeSaveToStorage(); expect(stored).toEqual({ note: 'blocked', shut: false });
+  });
+  it('full in the middle of the game', () => { store[ROSTER_KEY] = V0; loadSave(); full = (k) => k === ROSTER_KEY; save.gold = 1; writeSaveToStorage(); expect(stored.note).toBe('blocked'); expect(store[ROSTER_KEY]).toBe(V0); });
+  it.each([['an old one', V0, 77], ['one that cannot be read', '{', 0]])('no room for the copy of %s: the original stays, nothing is written over it', (_n, text, gold) => {
+    store[ROSTER_KEY] = text; full = (k) => k.startsWith(BACKUP_KEY) || k === BAD_KEY; loadSave();
+    expect(save.gold).toBe(gold); expect(stored).toEqual({ note: 'blocked', shut: true });
+    save.started = true; save.gold = 5; writeSaveToStorage(); expect(store).toEqual({ [ROSTER_KEY]: text });
+  });
+});
+
+it('the browser is asked to keep the storage once a visit, after the first character stored, not for settings', async () => {
+  vi.resetModules(); // a visit of its own
+  const P = await import('../../src/ui/persist'), S = await import('../../src/logic/state');
+  const persist = vi.fn(() => Promise.resolve(true)); vi.stubGlobal('navigator', { storage: { persist } });
+  P.loadSave(); P.writeSettings(); P.writeSaveToStorage(); expect(persist).not.toHaveBeenCalled(); // nobody started yet
+  S.save.started = true; P.writeSettings(); expect(persist).not.toHaveBeenCalled();
+  P.writeSaveToStorage(); P.writeSaveToStorage(); expect(persist).toHaveBeenCalledTimes(1);
+});
+
+it('the words are written in “M7 用的文案”', () => {
+  const M7 = fs.readFileSync('docs/STORY.md', 'utf8').split('## M7 用的文案')[1].split('\n## ')[0];
+  for (const w of Object.values(TXT.saveNote)) expect(M7).toContain(w);
+});
