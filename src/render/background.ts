@@ -1,8 +1,10 @@
-// Dungeon backdrop: pre-rendered brick wall, floor and vignette, live torches, and the exit door.
+// Dungeon backdrop: the first chapter's places (render/places.ts, BACKLOG 180); for the others still the pre-rendered brick
+// wall and floor with live torches (BACKLOG 181); the vignette, and the exit door in the place's own stone, wood or brass.
 import { VW, VH, ROOM } from '../logic/consts';
 import { game } from '../logic/state';
 import { fxRandom, makeLcg } from '../logic/rng';
 import { g, px, ell } from './gfx';
+import { drawPlace, placeNow } from './places';
 
 const wallC = document.createElement('canvas'), floorC = document.createElement('canvas');
 export const vign = document.createElement('canvas');
@@ -70,6 +72,7 @@ export function prerender(): void {
 const flicker: number[] = [];
 /** The wall, its torches (not in 百星井: fire there only on the 井灯, docs/ART.md) and the floor. */
 export function drawBG(cam: number, torches = true): void {
+  if (drawPlace(cam)) return;
   const wx = Math.round(cam * PAR);
   g.drawImage(wallC, -wx, 0);
   if (torches) TORCH.forEach((tx, i) => {
@@ -85,8 +88,9 @@ export function drawBG(cam: number, torches = true): void {
 
 export function drawDoor(cam: number): void {
   const x = Math.round(ROOM.w - 34 - cam), y = ROOM.top - 1; if (x < -60 || x > VW + 60) return;
-  px(x - 26, y - 74, 52, 74, '#2a2333'); px(x - 22, y - 70, 44, 70, '#0f0a15');
-  px(x - 30, y - 80, 60, 8, '#3a3045'); px(x - 30, y - 80, 60, 2, '#544763'); px(x - 30, y - 72, 8, 72, '#3a3045'); px(x + 22, y - 72, 8, 72, '#3a3045'); px(x - 30, y - 72, 2, 72, '#544763');
+  const [lt, mid, dk] = placeNow()?.door ?? ['#544763', '#3a3045', '#2a2333'];
+  px(x - 26, y - 74, 52, 74, dk); px(x - 22, y - 70, 44, 70, '#0f0a15');
+  px(x - 30, y - 80, 60, 8, mid); px(x - 30, y - 80, 60, 2, lt); px(x - 30, y - 72, 8, 72, mid); px(x + 22, y - 72, 8, 72, mid); px(x - 30, y - 72, 2, 72, lt);
   if (game.doorOpen) { for (let i = 0; i < 6; i++) { const k = (game.atime * 1.5 + i / 6) % 1; g.globalAlpha = 1 - k; ell(x, y - 34, 4 + k * 18, 6 + k * 28, i % 2 ? '#ff7a2a' : '#b26bff'); } g.globalAlpha = 1; ell(x, y - 34, 6, 10, '#fff3c4'); }
   else { for (let i = 0; i < 5; i++) px(x - 18 + i * 9, y - 68, 3, 68, '#4a4f5c'); px(x - 22, y - 40, 44, 3, '#4a4f5c'); px(x - 3, y - 46, 6, 6, (Math.floor(game.atime * 2) % 2) ? '#ff3b3b' : '#a8222a'); }
 }

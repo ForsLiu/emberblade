@@ -12,6 +12,7 @@ import { wellLook, type WellLook, type WellShape } from '../logic/wellLook';
 import { g, px, ell } from './gfx';
 import { view } from './screen';
 import { floorBanner } from '../logic/well';
+import { drawPiece, placeNow } from './places';
 
 // docs/ART.md palette: 夜墨, 深靛, 石墙灰, 木褐, 星光金, 冷青
 const INK = '#0b0d18', INDIGO = '#232a4a', STONE = '#4a4a5a', WOOD = '#6b4a2f', WOOD_D = '#3e2a1a', GOLD = '#ffd36b', GOLD_L = '#fff3d6', CYAN = '#5fd0e0';
@@ -89,15 +90,9 @@ function sky(cam: number): void {
 
 /** One dungeon's silhouette (docs/ART.md 场景 table), night ink with a cold cyan rim, at `x` standing on `base`. */
 function shape(s: WellShape, x: number, base: number, i: number): void {
+  g.globalAlpha = 0.9; if (drawPiece(s, x, base, i, CYAN)) { g.globalAlpha = 1; return; } // the first chapter's, cut out of its own new middle ground (BACKLOG 180)
   const fill = (a: number, b: number, w: number, h: number): void => { px(a, b, w, h, INK); px(a, b, w, 1, CYAN); };
-  g.globalAlpha = 0.9;
-  if (s === 'trees' || s === 'bones') { // 黑泥洼's dead trees / 灰烬林's bone-like ones
-    const h = 60 + (i % 3) * 14; fill(x - 2, base - h, 5, h);
-    for (let k = 0; k < 3; k++) { const y = base - h + 10 + k * 14, d = (k % 2 ? 1 : -1) * (s === 'bones' ? 12 : 16); fill(Math.min(x, x + d), y, Math.abs(d), 2); fill(x + d - (d > 0 ? 2 : 0), y - 6, 2, 6); }
-  } else if (s === 'timber') { fill(x - 18, base - 56, 4, 56); fill(x + 14, base - 56, 4, 56); fill(x - 22, base - 60, 44, 5); } // 旧矿坑's supports
-  else if (s === 'gears') { const r = 16 + (i % 2) * 8; ell(x, base - 30, r + 3, r + 3, CYAN); ell(x, base - 30, r + 2, r + 2, INK); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; px(x + Math.cos(a) * (r + 3) - 2, base - 30 + Math.sin(a) * (r + 3) - 2, 4, 4, INK); } ell(x, base - 30, 4, 4, INDIGO); }
-  else if (s === 'pillars') { fill(x - 6, base - 70, 12, 70); fill(x - 9, base - 74, 18, 4); fill(x + 20, base - 54, 2, 10); ell(x + 21, base - 42, 5, 3, INK); } // 黄铜大厅's columns and a chandelier
-  else if (s === 'gate') { fill(x - 30, base - 64, 60, 64); for (let k = 0; k < 5; k++) fill(x - 30 + k * 14, base - 70, 8, 6); px(x - 10, base - 40, 20, 40, INDIGO); } // 王道关's wall and gate
+  if (s === 'gate') { fill(x - 30, base - 64, 60, 64); for (let k = 0; k < 5; k++) fill(x - 30 + k * 14, base - 70, 8, 6); px(x - 10, base - 40, 20, 40, INDIGO); } // 王道关's wall and gate
   else if (s === 'spire') { for (let k = 0; k < 6; k++) fill(x - 8 + k, base - 90 + k * 12, 16 - k * 2 + k * 4, 12); ell(x + 2, base - 50, 8, 8, INDIGO); } // 星塔
   else if (s === 'arches') { fill(x - 24, base - 60, 6, 60); fill(x + 18, base - 60, 6, 60); g.strokeStyle = CYAN; g.lineWidth = 1; g.beginPath(); g.arc(x, base - 60, 21, Math.PI, 0); g.stroke(); for (let k = 0; k < 4; k++) px(x - 4, base - 56 + k * 5, 2, 3, STONE); } // 审判庭's arches and chains
   else if (s === 'crystal') { for (let k = 0; k < 3; k++) fill(x - 20 + k * 14, base - 20 - k * 12, 26, 4); } // 星阶's steps
@@ -126,16 +121,20 @@ export function drawWellBG(cam: number, back: () => void): void {
   farWall(L); g.drawImage(farC, -Math.round(cam * FAR), 0);
   if (L.sky) sky(cam);
   const seam = seamAt(cam), span = bleedSpan(L, seam);
+  // a redrawn place with open air between its trees or gears stands whole before the shaft's wall; a wall is cut off below it
+  const open = placeNow()?.open ?? false, top = open ? 0 : Lk.mid;
   Object.assign(wellDrawn, { seam: span ? seam : null, x0: view.x0, w: view.w });
   g.save(); g.beginPath();
-  if (span) { const [a, b] = L.side === 'l' ? [seam, VW] : [0, seam]; g.rect(a, Lk.mid, b - a, VH - Lk.mid); g.rect(span[0], ground, span[1] - span[0], VH - ground); }
-  else g.rect(0, Lk.mid, VW, VH - Lk.mid);
+  if (span) { const [a, b] = L.side === 'l' ? [seam, VW] : [0, seam]; g.rect(a, top, b - a, VH - top); g.rect(span[0], ground, span[1] - span[0], VH - ground); }
+  else g.rect(0, top, VW, VH - top);
   g.clip(); back(); g.restore();
   // the middle ground's top edge: a ragged rock lip where the far wall shows above it
-  for (let x = 0; x < VW; x += 6) { const h = 2 + ((x * 7 + L.key) % 5); if (!span || x < span[0] || x >= span[1]) px(x, Lk.mid - 1, 6, h, INK); }
+  if (!open) for (let x = 0; x < VW; x += 6) { const h = 2 + ((x * 7 + L.key) % 5); if (!span || x < span[0] || x >= span[1]) px(x, Lk.mid - 1, 6, h, INK); }
   if (span && L.shape) {
-    const from = Math.max(span[0], -40), to = Math.min(span[1], VW + 40), off = -((cam * MID) % 90);
-    for (let x = off, i = 0; x < VW + 90; x += 90, i++) if (x + 30 > from && x - 30 < to) shape(L.shape, x + 45, ground, i);
+    const from = Math.max(span[0], -40), to = Math.min(span[1], VW + 40), off = -((cam * MID) % 90), first = Math.floor(cam * MID / 90); // the same thing stays the same as the camera moves
+    g.save(); g.beginPath(); g.rect(span[0], 0, span[1] - span[0], ground); g.clip(); // nothing of it over the crack
+    for (let x = off, i = 0; x < VW + 90; x += 90, i++) if (x + 110 > from && x - 20 < to) shape(L.shape, x + 45, ground, i + first);
+    g.restore();
     // the crack: a thin jagged cold cyan line down the seam, a faint glow either side
     g.globalAlpha = 0.25; px(seam - 2, Lk.mid, 5, ground - Lk.mid, CYAN); g.globalAlpha = 1;
     for (let y = Lk.mid; y < ground; y += 4) px(seam + ((y * 13 + L.key) % 3) - 1, y, 1, 4, CYAN);
