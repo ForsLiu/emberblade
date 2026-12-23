@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { clone, DEFAULT_DATA, dataIssues } from '../../src/logic/data';
 import { game, newSave, save, W } from '../../src/logic/state';
 import { inp, readAxes, releaseAll, tap } from '../../src/logic/input';
-import { dirOf, faceAction, nav, navStep, padFight, REST, touched, type PadNow } from '../../src/logic/pad';
+import { dirOf, faceAction, nav, navRest, navStep, padFight, REST, touched, type PadNow } from '../../src/logic/pad';
 import { device, fillWords, padSlot, slotSaid, slotWord } from '../../src/logic/padKeys';
 import { nextBox } from '../../src/logic/padNav';
 import { emptyBar, keyLabel } from '../../src/logic/skillbar';
@@ -54,6 +54,10 @@ describe('fight', () => {
     frame(at([RIGHT])); expect([inp.ax, inp.run]).toEqual([1, false]); frame(REST); frame(at([RIGHT])); expect([inp.ax, inp.run]).toEqual([1, true]);
     frame(REST); expect(tap.runDir).toBe(0); frame(at([LEFT, UP])); expect([inp.ax, inp.ay, inp.run]).toEqual([-1, -1, false]);
   });
+  it('the cross let go of while a panel is up does not leave the hero running', () => {
+    frame(at([RIGHT])); frame(REST); frame(at([RIGHT])); expect(inp.run).toBe(true);
+    frame(at([RIGHT]), false); frame(REST, false); for (let i = 0; i < 60; i++) frame(REST); frame(at([RIGHT])); expect([inp.ax, inp.run]).toEqual([1, false]);
+  });
   it('the 换剑 panel: a direction newly pushed picks, and does not walk the hero until let go', () => {
     save.branch = 'saint'; startGate(); const h = W.hero!; game.mode = 'play'; device.last = 'pad';
     const dir = (id: string) => weaponSpec(id as 'great')!;
@@ -70,6 +74,7 @@ describe('menus', () => {
     const M = W.D.pad.menu, p = at([], 0, 0.8); let n = 0;
     expect(navStep(p, 0.01)).toBe('down'); for (let t = 0; t < M.first - 0.02; t += 0.01) if (navStep(p, 0.01)) n++; expect(n).toBe(0);
     for (let t = 0; t < 0.03 + M.next * 3; t += 0.01) if (navStep(p, 0.01)) n++; expect(n).toBe(4);
+    navRest(p); expect(navStep(p, M.first / 2)).toBeNull(); expect(navStep(p, M.first / 2 + 0.01)).toBe('down'); // held since before the menu
     expect(navStep(REST, 0.01)).toBeNull(); expect(dirOf(at([UP], 1, 0))).toBe('up'); expect(dirOf(at([], 0.4, 0))).toBeNull();
   });
   it('the focus goes to the nearest box that way, the same row first', () => {

@@ -28,7 +28,7 @@ import { slotWord } from '../logic/padKeys';
 import { settingsKey } from './settings';
 import { boonMv } from '../logic/boonMoves';
 import { trialPage } from '../logic/train';
-import { used } from './pad';
+import { pointer, used } from './pad';
 import { installSwapPad, updateSwapPad } from './swapPad';
 
 type PadBtn = HTMLElement & { _v?: string; _c?: string; _no?: boolean };
@@ -142,11 +142,12 @@ export function installControls(): void {
   addEventListener('resize', resize);
   document.addEventListener('fullscreenchange', onFullscreen);
   addEventListener('beforeunload', onLeave);
+  for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => pointer(false));
   installJoystick();
   installButtons();
   installSwapPad();
   $('pad').addEventListener('contextmenu', (e) => e.preventDefault());
-  addEventListener('pointerdown', (e) => { used(e.pointerType === 'touch' ? 'touch' : 'key'); if (e.pointerType === 'touch' && !ui.touchMode) { ui.touchMode = true; resize(); syncPlaying(); } }, true);
+  addEventListener('pointerdown', (e) => { pointer(true); used(e.pointerType === 'touch' ? 'touch' : 'key'); if (e.pointerType === 'touch' && !ui.touchMode) { ui.touchMode = true; resize(); syncPlaying(); } }, true);
 }
 
 /** Cooldown sweep, seconds left and the no-MP frame on the touch skill buttons. */

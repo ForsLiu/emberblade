@@ -37,10 +37,10 @@ export function faceAction(p: PadNow, b: number): Action | null {
 /** One frame of the fight: `play` false lets go of everything (a panel is up, or the pad is gone). `ms`: the clock of the double tap. */
 export function padFight(was: PadNow, now: PadNow, play: boolean, ms: number): void {
   for (const [b, a] of as) if (!now.down[b] || !play) { inp.held[a] = false; as.delete(b); }
+  for (const [s, b] of [[-1, CROSS.left], [1, CROSS.right]]) if (was.down[b] && !now.down[b] && tap.runDir === s) tap.runDir = 0; // let go of, whatever is up
+  const d = dirOf(now); if (!d) spent = false;
   if (!play) { inp.pad = null; return; }
-  const d = dirOf(now);
   if (d && d !== dirOf(was) && selectDir(d)) spent = true;
-  if (!d) spent = false;
   for (const b of pressed(was, now)) {
     if (!W.D.pad.faces.includes(b)) continue;
     const a = faceAction(now, b); if (a) { as.set(b, a); inp.held[a] = true; press(a); }
@@ -52,7 +52,7 @@ function walk(was: PadNow, now: PadNow, ms: number): void {
   const cx = (now.down[CROSS.right] ? 1 : 0) - (now.down[CROSS.left] ? 1 : 0), cy = (now.down[CROSS.down] ? 1 : 0) - (now.down[CROSS.up] ? 1 : 0);
   if (!spent) for (const s of [-1, 1] as const) {
     const b = s < 0 ? CROSS.left : CROSS.right;
-    if (now.down[b] && !was.down[b]) arrowDown(s, ms); else if (!now.down[b] && was.down[b] && tap.runDir === s) tap.runDir = 0;
+    if (now.down[b] && !was.down[b]) arrowDown(s, ms);
   }
   if (spent) inp.pad = null;
   else if (cx || cy) inp.pad = { x: cx, y: cy, run: tap.runDir !== 0 && cx === tap.runDir };
@@ -75,5 +75,7 @@ export function navStep(p: PadNow, dt: number): Dir | null {
   if (!d || (nav.left -= dt) > 0) return null;
   nav.left += M.next; return d;
 }
+/** A direction already held as a menu comes up, or as the pad is first seen: it waits `first` s like one just pushed. */
+export function navRest(p: PadNow): void { nav.dir = dirOf(p); nav.left = W.D.pad.menu.first; }
 /** The fight is being played: the pad walks and fights; a panel or a menu up: it moves the focus. */
 export const fighting = (panel: boolean): boolean => game.mode === 'play' && !panel;

@@ -97,8 +97,8 @@ function show(t: Target | null): void {
 /** Each frame: follows the mouse (keys move and numbers change while it rests); a touch tip stays until the game resumes. */
 export function updateSkillTip(): void {
   if (carrying) { if (tipInfo.k) show(null); return; } // a skill being dragged in the skill page (BACKLOG 84)
+  if (onPad() && !hold) { show(padHold() ? null : tipOf(focused())); return; } // the skill under the gamepad's frame (BACKLOG 175)
   if (hold || (ui.touchMode && tipInfo.k)) { if (!touchTips()) { cancelHold(); show(null); } return; }
-  if (onPad()) { show(padHold() ? null : tipOf(focused())); return; } // the skill under the gamepad's frame (BACKLOG 175)
   if (ui.touchMode || !mouse.on) { if (tipInfo.k) show(null); return; }
   show(targetAt(mouse.x, mouse.y));
 }

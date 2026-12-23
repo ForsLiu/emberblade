@@ -95,7 +95,9 @@ test('d: the 14 slots, a guard held, 换剑, the skill page, the settings page, 
   await page.click('#ovTitle button[data-act="settings"]'); await expect(page.locator('#stTabs button:visible')).toHaveText(['声音', '按键', '手柄']);
   await page.click('#stTabPad'); await expect(page.locator('#pdState')).toHaveText('没有接手柄。接上以后按一下任意键。'); await expect(page.locator('#stReset')).toBeHidden();
   await expect(page.locator('#pdRows .pdRow')).toHaveCount(12); await expect(page.locator('#pdRows .pdRow').nth(6)).toHaveText('RB + X、Y、B、A技能栏第 1、2、3、4 格');
-  await page.evaluate(() => { window.__pad.there = true; }); await expect(page.locator('#pdState')).toHaveText('手柄接上了。');
+  // a browser shows it with the first button already down (B here): that press only says it is there
+  await set(page, B, true); await page.evaluate(() => { window.__pad.there = true; }); await expect(page.locator('#pdState')).toHaveText('手柄接上了。'); await expect(page.locator('.padfocus')).toHaveCount(1);
+  await set(page, B, false); await frames(page); await shown(page, '#ovSettings');
   await tap(page, RIGHT); await page.screenshot({ path: `${SHOTS}/d_pad175_settings.png` });
   // a volume with left and right; a key row waits, B stops it, B again goes back
   await pressOn(page, '#stTabSound'); await focusOn(page, '[data-vol="music"]'); await tap(page, RIGHT); expect((await st(page)).audio.vol.music).toBe(7); await page.screenshot({ path: `${SHOTS}/d_pad175_sound.png` });
@@ -138,12 +140,20 @@ test('d: the 14 slots, a guard held, 换剑, the skill page, the settings page, 
   await tap(page, A); await focusOn(page, '#skList [data-row="spin"]'); await tap(page, A); expect((await bar()).slice(0, 2)).toEqual(['draw', null]);
   // a key: the names go back at once; the pad again, and so do they
   await page.keyboard.press('ShiftLeft'); await expect(page.locator('#skBar [data-slot="0"] small')).toHaveText('A'); await expect(page.locator('.padfocus')).toHaveCount(0); expect((await st(page)).input).toBe('key');
-  await tap(page, VIEW); await expect.poll(async () => (await st(page)).mode).toBe('play'); await expect.poll(async () => (await words()).slots[0]).toBe('RB+X');
+  // the mouse right after the pad: its first drag works; the pad carrying one when the keyboard shuts the page: nothing left over
+  await tap(page, DOWN); await expect(page.locator('#skBar [data-slot="0"] small')).toHaveText('RB+X');
+  await page.locator('#skList [data-row="rise"] .tipName').hover(); await page.mouse.down(); const to = (await page.locator('#skBar [data-slot="5"]').boundingBox())!;
+  await page.mouse.move(to.x + 9, to.y + 9, { steps: 4 }); await page.mouse.up(); expect((await bar())[5]).toBe('rise'); await expect(page.locator('#skBar [data-slot="5"] small')).toHaveText('H');
+  await tap(page, DOWN); await pressOn(page, '#skList [data-row="spin"]'); await expect(page.locator('#skGhost')).toBeVisible(); await page.keyboard.press('KeyK');
+  await expect.poll(async () => (await st(page)).mode).toBe('play'); await expect(page.locator('#skGhost')).toBeHidden();
+  // A when the frame is not showing only brings it back
+  await page.keyboard.press('KeyP'); await shown(page, '#ovPause'); await tap(page, A); await shown(page, '#ovPause'); await expect(page.locator('.padfocus')).toHaveCount(1);
+  await tap(page, B); await expect.poll(async () => (await st(page)).mode).toBe('play'); await expect.poll(async () => (await words()).slots[0]).toBe('RB+X');
   await page.keyboard.press('KeyN'); await page.evaluate(() => { window.__game.game.frozen = false; }); await expect.poll(async () => (await words()).slots[0]).toBe('A');
 
   // pulled out in the dungeon: the pause menu; in the menus nothing
   await page.evaluate(() => { window.__pad.there = false; }); await shown(page, '#ovPause'); expect((await st(page)).mode).toBe('pause');
-  await page.evaluate(() => { window.__pad.there = true; }); await tap(page, MENU); await expect.poll(async () => (await st(page)).mode).toBe('play');
+  await page.evaluate(() => { window.__pad.there = true; }); await frames(page); await tap(page, MENU); await expect.poll(async () => (await st(page)).mode).toBe('play');
   expect(errors).toEqual([]); await ctx.close();
 });
 
@@ -155,6 +165,9 @@ for (const [tag, vp] of [['l', VIEWPORTS.landscape], ['p', VIEWPORTS.portrait]] 
     const cast = await page.evaluate(() => window.__game.hero.cast as number); await tap(page, X); await expect.poll(() => page.evaluate(() => window.__game.hero.cast as number)).toBeGreaterThan(cast); await idle(page);
     await expect(page.locator('.b[data-p="0"] small')).toHaveText('RB+X'); await expect(page.locator('.b[data-a="jump"] small')).toHaveText('A');
     await page.screenshot({ path: `${SHOTS}/${tag}_pad175_fight.png` });
+    const tip = () => page.evaluate(() => { const e = document.getElementById('skillTip')!; return e.hidden ? '' : e.querySelector('b')!.textContent; });
+    await tap(page, VIEW); await shown(page, '#ovSkills'); await focusOn(page, '#skList [data-row="rise"]'); await expect.poll(tip).toBe('挑天斩'); await focusOn(page, '#skList [data-row="meteor"]'); await expect.poll(tip).toBe('坠星斩'); await page.screenshot({ path: `${SHOTS}/${tag}_pad175_skills.png` });
+    await tap(page, A); await expect.poll(tip).toBe(''); await tap(page, B); await tap(page, B); await expect.poll(async () => (await st(page)).mode).toBe('play');
     await tap(page, MENU); await shown(page, '#ovPause'); await page.tap('#ovPause h2'); await expect(page.locator('.padfocus')).toHaveCount(0); expect((await st(page)).input).toBe('touch'); await expect(page.locator('.b[data-a="jump"] small')).toHaveText('空格');
     expect(errors).toEqual([]); await ctx.close();
   });
