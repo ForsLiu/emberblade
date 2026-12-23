@@ -1,0 +1,14 @@
+{
+  "left": ["ArrowLeft"],
+  "right": ["ArrowRight"],
+  "up": ["ArrowUp"],
+  "down": ["ArrowDown"],
+  "atk": ["KeyX", "KeyJ"],
+  "jump": ["Space"],
+  "roll": ["KeyC"],
+  "back": ["KeyZ", "KeyL"],
+  "gear": ["KeyI"],
+  "skills": ["KeyK"],
+  "pause": ["KeyP"],
+  "mute": ["KeyM"]
+}

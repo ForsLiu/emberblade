@@ -13,6 +13,7 @@ import { skillLv } from '../logic/level';
 import { fromLine } from '../logic/skillInfo';
 import { fill, TXT } from '../logic/text';
 import { $ } from './dom';
+import { fillKeys, slotLabel } from '../logic/keys';
 import { ui } from './uiState';
 import { setCarrying } from './skillTip';
 import { passiveLine } from './passiveLine';
@@ -27,7 +28,7 @@ function renderBar(): void {
   for (const row of B.rows) for (const i of row) {
     const k = bar[i] ?? null, sk = k ? skillSpec(k) : undefined, on = !!k && !!sk && learned(k);
     const d = el('div', '', 'skSlot'); d.dataset.slot = String(i);
-    d.append(el('small', B.labels[i] ?? ''));
+    d.append(el('small', slotLabel(i)));
     if (on) {
       const nm = el('span', barName(k)); nm.dataset.tip = k; d.append(nm);
       d.dataset.drag = k; if (!knows(k)) d.classList.add('lvlow');
@@ -57,7 +58,7 @@ function renderList(): void {
       if (learned(k)) {
         li.dataset.drag = k;
         const at = bar.indexOf(k);
-        li.append(el('kbd', at >= 0 ? W.D.skillbar.labels[at] ?? '' : '—'), nm);
+        li.append(el('kbd', at >= 0 ? slotLabel(at) : '—'), nm);
         if (at < 0) li.append(el('span', T.notOnBar, 'nb'));
         if (!knows(k)) { li.classList.add('low'); li.append(el('span', fill(TXT.level.lv, { 等级: skillLv(k) }), 'lv')); }
       } else {
@@ -80,11 +81,11 @@ export function renderSkillPage(): void {
   $('skLine').textContent = ui.touchMode ? T.lineTouch : T.line;
   $('skLine2').textContent = T.line2;
   $('skBarT').textContent = T.bar;
-  $('skClose').textContent = T.closeSkills;
+  $('skClose').textContent = fillKeys(T.closeSkills);
   $('skLearnedT').textContent = T.learned; $('skFixedT').textContent = T.fixed;
   renderBar(); renderList();
   const fixed = $('skFixed'); fixed.textContent = '';
-  for (const m of T.moves) { const li = el('li', ''); li.append(el('kbd', m.key), el('b', m.name), el('span', m.desc, 'ds')); fixed.append(li); }
+  for (const m of T.moves) { const li = el('li', ''); li.append(el('kbd', fillKeys(m.key)), el('b', m.name), el('span', fillKeys(m.desc), 'ds')); fixed.append(li); }
 }
 
 /** A drag: the skill, the slot it came from (-1: the list), where the pointer went down, and whether it is picked up yet. */

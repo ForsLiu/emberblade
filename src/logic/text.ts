@@ -2,6 +2,7 @@
 import { z } from 'zod';
 import text from '../../data/text.json';
 import { SLOTS, STAT_KEYS } from './schema';
+import { FIXED_ACTS } from './keysSchema';
 
 const s = z.string();
 /** Every key is required so a typo in data/text.json is caught at startup and by `npm run check`. */
@@ -115,6 +116,12 @@ export const TextSchema = z.object({
   bag: z.object({ sort: s, filter: s, sorts: z.object({ slot: s, tier: s, lv: s }), all: s, fits: s, new: s, wear: s, lock: s, unlock: s, empty: s }),
   /** K's skill panel (BACKLOG 82, docs/STORY.md M3.5 用的文案·面板键): title, the first line (desktop / touch), group headings, the fixed-key moves. */
   skillsPanel: z.object({ title: s, line: s, lineTouch: s, line2: s, bar: s, learned: s, empty: s, notOnBar: s, passives: s, flip: s, fixed: s, closeEquip: s, closeSkills: s, moves: z.array(z.object({ key: s, name: s, desc: s })).min(1) }),
+  /**
+   * The settings page (BACKLOG 174, docs/STORY.md 设置): the action names (also the {placeholders} of the key hints, logic/keys.ts
+   * `fillKeys`), and what is written for the keys that are not a letter or digit; a key without a name cannot be used.
+   */
+  settings: z.object({ title: s, tabs: z.object({ sound: s, keys: s }), vol: z.object({ master: s, music: s, sfx: s, ambient: s }), mute: s, press: s,
+    acts: z.record(z.enum(FIXED_ACTS), s), slot: s, swapped: s, bad: s, reset: s, arrows: s, numpad: s, keyNames: z.record(z.string(), s) }),
   /** Stat names (BACKLOG 63, docs/STORY.md M3.5 用的文案·装备和属性) and how a stat is written: "力量 23", "暴击率 3.6%", "力量 +3". */
   statNames: z.record(z.enum(STAT_KEYS), s), statVal: s, statValPct: s, statPlus: s, statPlusPct: s,
   /** Fixed labels of index.html buttons and headings, filled into `data-t="key"` elements at startup. */

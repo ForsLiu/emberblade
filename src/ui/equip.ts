@@ -12,6 +12,7 @@ import { drawGearIcon, ICON } from '../render/gearIcons';
 import { cannotWear, gearInfo } from '../logic/gearInfo';
 import { drawClassCard, CW, CH } from '../render/classCards';
 import { $ } from './dom';
+import { fillKeys } from '../logic/keys';
 import { showOv } from './overlays';
 
 /** Stats kept as fractions, written as percentages. */
@@ -170,7 +171,7 @@ function renderDetail(): void {
 function renderEquip(): void {
   $('eqTitle').textContent = TXT.equipTitle;
   $('eqBagTitle').textContent = TXT.bagTitle;
-  $('eqClose').textContent = TXT.skillsPanel.closeEquip; // desktop only (BACKLOG 82)
+  $('eqClose').textContent = fillKeys(TXT.skillsPanel.closeEquip); // desktop only (BACKLOG 82)
   if (view.sel >= save.bag.length) view.sel = -1;
   renderSlots(); renderStats(); renderTools(); renderBag(); renderDetail();
 }

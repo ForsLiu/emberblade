@@ -15,6 +15,7 @@ import { cx, S, view } from './screen';
 import { $ } from '../ui/dom';
 import { learned, lvPass } from '../logic/absorb';
 import { barNow } from '../logic/skillbar';
+import { fillKeys, slotLabel } from '../logic/keys';
 import type { SkillKey } from '../logic/data';
 import type { Hero, Num } from '../logic/types';
 import { yieldAlpha } from '../logic/dropShow';
@@ -123,7 +124,7 @@ export function drawHUD(): void {
     hudInfo.lvKeys = []; hudInfo.keys = {}; hudInfo.keyRects = {};
     drawSkillBar(hero);
     hudInfo.hint = game.stats.t < 25 && !lampNow(3); // gives its place up to whose lamp it is and their line (BACKLOG 166)
-    if (hudInfo.hint) T(TXT.hudKeys, 7, view.top + VH - 8, 5, 'rgba(239,230,216,.78)', 'left', 700); // bottom left, clear of the skill bar (BACKLOG 83)
+    if (hudInfo.hint) T(hudInfo.hintText = fillKeys(TXT.hudKeys), 7, view.top + VH - 8, 5, 'rgba(239,230,216,.78)', 'left', 700); // bottom left, clear of the skill bar (BACKLOG 83)
   }
 }
 
@@ -153,7 +154,7 @@ function drawSkillBar(hero: Hero): void {
 }
 
 function skillCell(hero: Hero, i: number, k: SkillKey | null, x: number, y: number): void {
-  const w = cellW(i), sk = k && learned(k) ? skillSpec(k) : undefined, label = W.D.skillbar.labels[i] ?? '';
+  const w = cellW(i), sk = k && learned(k) ? skillSpec(k) : undefined, label = hudInfo.slotKeys[i] = slotLabel(i);
   R(x, y, w, CELL, 'rgba(14,16,36,.86)');
   if (!k || !sk) { frame(x, y, w, '#3a3344'); return; }
   // 降灵 with no circle out (BACKLOG 91) is dimmed like a skill short of MP
@@ -163,7 +164,7 @@ function skillCell(hero: Hero, i: number, k: SkillKey | null, x: number, y: numb
   const mp = mpCost(k), low = !lvPass(k), lack = !unl && (low || hero.mp < mp || !castable(k)), cd = aw ? 0 : hero.cds[k] || 0; // 血星 (BACKLOG 114): paid in HP in its state
   hudInfo.keyRects[k] = { x: view.left + x * view.css, y: view.topPx + y * view.css, w: w * view.css, h: CELL * view.css }; // the skill info's hover (BACKLOG 77)
   frame(x, y, w, aw ? aw.col : low ? '#3a3344' : lack ? '#7a3030' : boonMv.shatter > 0 ? '#e8c872' : '#8a7444'); // 碎星 (BACKLOG 153): the frames light starlight gold for its seconds
-  T(label, x + 1.5, y + 3.5, 3.8, low ? '#8f8296' : '#ffb347', 'left', 900);
+  T(label, x + 1.5, y + 3.5, Math.min(3.8, 3.8 * (w - 3) / textWidth(label, 3.8, 900)), low ? '#8f8296' : '#ffb347', 'left', 900);
   T(barName(k), x + w / 2, y + 10, 5.5, lack ? '#8f8296' : '#efe6d8', 'center', 800);
   if (low) { T(fill(TXT.level.lv, { 等级: skillLv(k) }), x + w - 1.5, y + 17, 3.8, '#8f8296', 'right', 800); hudInfo.lvKeys.push(k); return; }
   // the cost bottom left: MP in blue; a skill paid in HP shows the HP it takes in red instead of MP 0, both when it takes both (BACKLOG 76)
@@ -270,6 +271,8 @@ export const hudInfo = {
   /** BACKLOG 61: the EXP bar's fill (0–1), the level it last showed and when it last filled up; the skill keys greyed for their level. */
   exp: 0, expLv: 0, expFlash: -9, lvKeys: [] as string[],
   /** BACKLOG 76: what each desktop skill key last showed (MP cost, HP cost and its colour, cooldown), '' when nothing. */
+  /** BACKLOG 174: the key names as last written: the hint line, the 14 slots, the 换剑 panel's cells. */
+  hintText: '', slotKeys: [] as string[], pickKeys: {} as Record<string, string>,
   keys: {} as Record<string, { mp: string; hp: string; hpCol: string; cd: string }>,
   /** BACKLOG 77: each desktop skill key's box in CSS px (the skill info shows while the mouse is over one). */
   keyRects: {} as Record<string, { x: number; y: number; w: number; h: number }>,

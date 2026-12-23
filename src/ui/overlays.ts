@@ -26,7 +26,8 @@ import { monName } from '../logic/rooms';
 import { Sfx } from '../audio';
 import { $ } from './dom';
 import { ui } from './uiState';
-import { DATA_KEY } from './persist';
+import { DATA_KEY, writeSettings } from './persist';
+import { renderSettings, syncSound } from './settings';
 import { dataReplaced, toggleTune } from './tune';
 import { menu, playStory, sceneAct, skipStory } from './scenes';
 import { skipShow } from '../logic/choice';
@@ -176,7 +177,7 @@ function applyData(): void {
 function resetData(): void { W.D = clone(DEFAULT_DATA); dataReplaced(); try { localStorage.removeItem(DATA_KEY); } catch { /* storage blocked */ } $<HTMLTextAreaElement>('edText').value = JSON.stringify(W.D, null, 2); $('edErr').textContent = '已恢复默认数据'; }
 /** Opens or folds the portrait 菜单 (the system buttons). */
 function setMenu(open: boolean): void { $('tools').classList.toggle('open', open); $('bMenu').setAttribute('aria-expanded', String(open)); }
-export function setMute(m: boolean): void { Sfx.mute(m); save.mute = m; $('bMute').classList.toggle('off', m); }
+export function setMute(m: boolean): void { Sfx.mute(m); save.mute = m; $('bMute').classList.toggle('off', m); if (ui.curOv === 'ovSettings') syncSound(); }
 function toggleFS(): void { try { if (document.fullscreenElement) document.exitFullscreen(); else { const r = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); if (r && r.catch) r.catch(() => {}); } } catch { /* not allowed */ } }
 
 /** Runs a `data-act` button action (also used by keyboard shortcuts). */
@@ -196,6 +197,7 @@ export function act(a: string): void {
     case 'unsit': unsit(); break;
     case 'title': if (!askBag('title', showOv)) toTitle(); break;
     case 'help': openSub('ovHelp'); break;
+    case 'settings': openSub('ovSettings'); renderSettings(); break; // BACKLOG 174
     case 'edit': openEditor(); break;
     case 'back': showOv(ui.subReturn); break;
     case 'forge': forge(); break;
@@ -204,7 +206,7 @@ export function act(a: string): void {
     case 'apply': applyData(); break;
     case 'reset': resetData(); break;
     case 'pause': pauseKey(); break;
-    case 'mute': setMute(!Sfx.muted); writeSave(); break;
+    case 'mute': setMute(!Sfx.muted); writeSettings(); break;
     case 'fs': toggleFS(); break;
     case 'menu': setMenu(!$('tools').classList.contains('open')); break;
     case 'tune': toggleTune(); break;

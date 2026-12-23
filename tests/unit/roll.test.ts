@@ -3,7 +3,8 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { STEP } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA } from '../../src/logic/data';
 import { game, W, save, newSave } from '../../src/logic/state';
-import { inp, press, KEYMAP } from '../../src/logic/input';
+import { inp, press } from '../../src/logic/input';
+import { keyAction } from '../../src/logic/skillbar';
 import { resetRun } from '../../src/logic/flow';
 import { updateHero } from '../../src/logic/hero';
 import { phys } from '../../src/logic/physics';
@@ -25,7 +26,7 @@ function run(k: 'back' | 'roll'): { dx: number; maxZ: number } {
 
 describe('前滚翻 (BACKLOG 75)', () => {
   it('C rolls; Space jumps (K opens the skill panel, BACKLOG 82); Z and L back-step', () => {
-    expect([KEYMAP.KeyC, KEYMAP.Space, KEYMAP.KeyK, KEYMAP.KeyZ, KEYMAP.KeyL]).toEqual(['roll', 'jump', undefined, 'back', 'back']);
+    expect(['KeyC', 'Space', 'KeyK', 'KeyZ', 'KeyL'].map(keyAction)).toEqual(['roll', 'jump', null, 'back', 'back']);
   });
 
   it('data: roll has the back-step invincibility and cancel, and covers the same distance (tune them together)', () => {

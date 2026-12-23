@@ -53,6 +53,7 @@
     "roll.spec.ts",
     "runeBranch.spec.ts",
     "saintBranch.spec.ts",
+    "settings174.spec.ts",
     "shop.spec.ts",
     "smash.spec.ts",
     "swordField.spec.ts",

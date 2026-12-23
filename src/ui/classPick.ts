@@ -6,6 +6,7 @@ import { TXT } from '../logic/text';
 import { canPick, CLASSES } from '../logic/classes';
 import { drawClassCard, CW, CH } from '../render/classCards';
 import { $ } from './dom';
+import { isKey } from '../logic/keys';
 import { ui } from './uiState';
 
 /** Card under the keyboard highlight, the class the button confirms, and what runs after confirming. */
@@ -56,8 +57,8 @@ export function classChosen(): void {
 
 /** Left / Right on the class panel: moves the highlight; an open card under it becomes the pick. True when handled. */
 export function classKey(code: string): boolean {
-  if (ui.curOv !== 'ovClass' || (code !== 'ArrowLeft' && code !== 'ArrowRight')) return false;
-  pick.focus = (pick.focus + (code === 'ArrowLeft' ? -1 : 1) + CLASSES.length) % CLASSES.length;
+  if (ui.curOv !== 'ovClass' || (code !== 'ArrowLeft' && code !== 'ArrowRight' && !isKey(code, 'left') && !isKey(code, 'right'))) return false;
+  pick.focus = (pick.focus + (code === 'ArrowLeft' || isKey(code, 'left') ? -1 : 1) + CLASSES.length) % CLASSES.length;
   const c = CLASSES[pick.focus]; if (c.open) pick.sel = c.id;
   sync(); return true;
 }
