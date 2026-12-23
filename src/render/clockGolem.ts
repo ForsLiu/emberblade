@@ -22,8 +22,8 @@ const CORE = '#e8c872', CORE_HOT = '#fff6d8'; // weak spot
 export function drawClock(e: Mon, sx: number, sy: number): void {
   const s = e.state, A = W.D.monsters.clock.attacks.drill, b = breathe(e); let reach = 0, lean = jolt(e, 4), spin = e.anim * 1.5, L = gait(e, 10, 4, 2), sh = 0;
   if (s === 'wind') { const k = part(e, A.wind * 0.8); reach = -5 * k; lean = -3 * k; spin = e.st * 9; L = stance(1, 3); sh = Math.floor(e.st * 30) % 2; }
-  if (s === 'drill') { const k = part(e, 0.05); reach = -5 + 14 * k; lean = 6 * k; spin = e.st * 16; L = stance(6, 5); sh = Math.floor(e.st * 30) % 2; }
-  if (s === 'recover') { const k = part(e, A.recover); reach = 9 * (1 - k); lean = 6 * (1 - k); L = stance(6 - 4 * k, 5 - 4 * k); }
+  if (s === 'drill') { const k = part(e, 0.05); reach = -5 + 10 * k; lean = 6 * k; spin = e.st * 16; L = stance(6, 5); sh = Math.floor(e.st * 30) % 2; }
+  if (s === 'recover') { const k = part(e, A.recover); reach = 5 * (1 - k); lean = 6 * (1 - k); L = stance(6 - 4 * k, 5 - 4 * k); }
   if (s === 'air' || s === 'down' || e.dead) { reach = -2 * part(e, 0.4); L = stance(4, 2); }
   const y0 = L.dip - (b.up ? 1 : 0), bx = Math.round(lean * 0.6), dx = bx + 11 + Math.round(reach) + sh, dy = y0 - 14;
   mob(e, sx, sy, false, () => {
@@ -38,9 +38,9 @@ export function drawClock(e: Mon, sx: number, sy: number): void {
     // the drill: collar and a fluted cone
     limb(bx + 2, y0 - 16, dx - 1, dy, 5, 4, IRON); dome(bx + 2, y0 - 17, 3, 3, BRASS); px(dx - 1, dy - 5, 3, 11, BRASS[1]); px(dx - 1, dy - 5, 3, 2, BRASS[0]); px(dx - 1, dy + 4, 3, 2, BRASS[2]);
     const n = 18; for (let i = 0; i < n; i++) { const h = Math.max(1, Math.round(9 * (1 - i / n))), ph = (i + Math.floor(spin * 12)) % 5; px(dx + 2 + i, dy - (h >> 1), 1, h, ph === 0 ? IRON[2] : ph < 3 ? IRON[1] : IRON[0]); }
-  }, { pivot: 9, over: () => {
+  }, { pivot: 11, over: () => {
     if (loose(e)) for (let i = 0; i < 3; i++) { const f = (e.anim * (s === 'wind' || s === 'drill' ? 2.4 : 0.9) + i / 3) % 1; puff(bx - 4 - f * 5, y0 - 35 - f * 11, 2 + f * 4, STEAM, 0.65 * (1 - f)); }
-    if (s === 'drill' && Math.floor(e.st * 30) % 2 === 0) { px(dx + 20, dy - 3, 2, 1, '#ffb347'); px(dx + 19, dy + 2, 1, 2, '#ff8a2a'); }
+    if (s === 'drill' && loose(e) && Math.floor(e.st * 30) % 2 === 0) { px(dx + 20, dy - 3, 2, 1, '#ffb347'); px(dx + 19, dy + 2, 1, 2, '#ff8a2a'); }
   } });
 }
 
@@ -51,15 +51,15 @@ const coreHot = (e: Mon): boolean => breakable(e) && Math.floor(game.atime * 12)
 export function drawGolem(e: Mon, sx: number, sy: number): void {
   const s = e.state, M = W.D.monsters.golem, rock = e.mv === 'rock', A = rock ? M.attacks.rock : M.attacks.slam, b = breathe(e); let L = gait(e, 4, 5, 3);
   // the fist (its middle), the lean of the upper body, how far it sinks, a stone in the hand
-  let fx = 17, fy = -15 - b.late, lean = jolt(e, 7), sink = 0, held = false;
-  if (s === 'wind') { const k = part(e, A.wind * 0.8); L = stance(2, 3); lean = -6 * k; if (rock) { fx = 17 - 20 * k; fy = -15 - 40 * k; held = k > 0.3; } else { fx = 17 - 9 * k; fy = -15 - 46 * k; } }
-  if (s === 'act') { const k = part(e, 0.06); L = stance(5, 5); lean = 9 * k; if (rock) { fx = 30; fy = -38; } else { fx = 8 + 48 * k; fy = -61 + 53 * k; sink = 5 * k; } }
-  if (s === 'recover') { const k = part(e, A.recover); L = stance(5 - 4 * k, 5 - 4 * k); lean = 9 * (1 - k); sink = rock ? 0 : 5 * (1 - k); fx = rock ? 30 - 13 * k : 56 - 39 * k; fy = rock ? -38 + 23 * k : -8 - 7 * k; }
-  if (s === 'interrupted' || s === 'hurt') { sink = 4; fx = 13; fy = -9; } if (s === 'air' || s === 'down' || e.dead) { fx = 19; fy = -22 + 6 * part(e, 0.4); L = stance(3, 3); }
+  let fx = 20, fy = -14 - b.late, lean = jolt(e, 7), sink = 0, held = false;
+  if (s === 'wind') { const k = part(e, A.wind * 0.8); L = stance(2, 3); lean = -6 * k; if (rock) { fx = 20 - 11 * k; fy = -14 - 41 * k; held = k > 0.3; } else { fx = 20 - 11 * k; fy = -14 - 47 * k; } }
+  if (s === 'act') { const k = part(e, 0.06); L = stance(5, 5); lean = 9 * k; if (rock) { fx = 30; fy = -38; } else { fx = 9 + 47 * k; fy = -61 + 53 * k; sink = 5 * k; } }
+  if (s === 'recover') { const k = part(e, A.recover); L = stance(5 - 4 * k, 5 - 4 * k); lean = 9 * (1 - k); sink = rock ? 0 : 5 * (1 - k); fx = rock ? 30 - 10 * k : 56 - 36 * k; fy = rock ? -38 + 24 * k : -8 - 6 * k; }
+  if (s === 'interrupted' || s === 'hurt') { sink = 4; fx = 18; fy = -9; } if (s === 'air' || s === 'down' || e.dead) { fx = 19; fy = -22 + 6 * part(e, 0.4); L = stance(3, 3); }
   const y0 = Math.round(sink) + L.dip - b.up, bx = Math.round(lean * 0.6), cx = bx + 3, cy = y0 - 28, stone = (x: number, y: number, rx: number, ry: number, c: Ramp): void => { dome(x, y, rx, ry, c); px(x - 1, y + 1, 3, 1, c[2]); px(x + 1, y + 2, 1, 2, c[2]); };
   mob(e, sx, sy, false, () => {
     // far arm, legs of piled boulders
-    stone(bx + 14, y0 - 32, 5, 5, STONES_D); stone(bx + 18, y0 - 22, 4, 5, STONES_D); stone(bx + 19, y0 - 14, 4, 4, STONES_D);
+    stone(bx - 15, y0 - 31, 5, 5, STONES_D); stone(bx - 18, y0 - 22, 4, 5, STONES_D); stone(bx - 17, y0 - 14, 5, 4, STONES_D);
     for (const [x, u, c] of [[-8 + L.legB, L.liftB, STONES_D], [7 + L.legA, L.liftA, STONES]] as const) { stone(x * 0.8, -13 - u * 0.5, 6, 5, c); stone(x, -4 - u, 7, 4, c); }
     // hips, the great boulder of the chest, the hump, smaller stones wedged between
     dome(bx, y0 - 17, 11, 6, STONES_D); dome(bx, y0 - 29, 15, 12, STONES); dome(bx - 7, y0 - 40, 9, 6, STONES); dome(bx - 10, y0 - 20, 5, 4, STONES);
@@ -71,10 +71,10 @@ export function drawGolem(e: Mon, sx: number, sy: number): void {
     dome(cx, cy, 5, 6, ['#2c282a', '#2c282a', '#2c282a']);
     for (let j = -4; j <= 4; j++) { const w = 3 - Math.floor(Math.abs(j) * 0.7); px(cx - w, cy + j, w * 2 + 1, 1, e.dead ? ROCK : CORE); if (!e.dead) px(cx - w, cy + j, w, 1, '#f4dc9a'); if (!e.dead) px(cx + w, cy + j, 1, 1, '#a8823c'); } // weak spot
     // the near arm: shoulder stone, forearm stones, the huge fist
-    const ax = bx - 5, ay = y0 - 35, X = bx + fx, Y = y0 * 0.4 + fy; stone(ax + (X - ax) * 0.36, ay + (Y - ay) * 0.4 + 3, 5, 5, STONES); stone(ax + (X - ax) * 0.66, ay + (Y - ay) * 0.7 + 2, 6, 5, STONES); dome(ax, ay, 7, 6, STONES); px(ax - 5, ay - 5, 6, 1, MOSS);
+    const ax = bx + 13, ay = y0 - 34, X = bx + fx, Y = y0 * 0.4 + fy; const n = Math.max(1, Math.round(Math.hypot(X - ax, Y - ay) / 10)); for (let i = 1; i < n + 1; i++) stone(ax + (X - ax) * i / (n + 1), ay + (Y - ay) * i / (n + 1) + 3, 5 + (i % 2), 5, STONES); dome(ax, ay, 7, 6, STONES); px(ax - 4, ay - 5, 6, 1, MOSS);
     if (held) { dome(X + 1, Y - 12, 8, 6, STONES_D); px(X - 4, Y - 16, 5, 1, ROCK_L); }
     dome(X, Y, 9, 7, STONES); for (const u of [-2, 2, 6]) px(X + u, Y - 1, 1, 5, ROCK_D); px(X - 4, Y - 6, 7, 1, ROCK_L);
-  }, { pivot: 14, over: () => {
+  }, { pivot: 20, over: () => {
     if (e.dead) return; const hot = coreHot(e);
     if (hot) for (let j = -4; j <= 4; j++) { const w = 3 - Math.floor(Math.abs(j) * 0.7); px(cx - w, cy + j, w * 2 + 1, 1, CORE_HOT); } // weak spot
     lightOn(e, cx, cy, 8, 8, hot ? CORE_HOT : CORE, hot ? 0.5 : s === 'wind' ? 0.4 : 0.18); // weak spot

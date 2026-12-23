@@ -13,7 +13,7 @@ const HEAD = ['...rrrrr...', '..rRRRrrr..', '.rRRRRRrrd.', '.rRRRrrrrd.', '.drrr
 
 /** Legs, patched leather jerkin, head in its red bandana (tails blown back); `mask`: the gunner's, over the mouth too. The arms are the callers'. */
 function body(bx: number, hx: number, y0: number, sw: number, mask: boolean): void {
-  if (mask) tatters(bx - 6, bx + 3, y0 - 11, [4, 6, 4], sw * 0.7, LEATHER);
+  if (mask && y0 < 5) tatters(bx - 6, bx + 3, y0 - 11, [4, 6, 4], sw * 0.7, LEATHER);
   hull([[-26, -4, 4], [-24, -6, 6], [-18, -5, 5], [-14, -5, 5], [-10, -6, 6]], LEATHER, bx, y0); px(bx - 5, y0 - 15, 11, 2, LEATHER[2]); px(bx + 1, y0 - 15, 2, 2, STEEL[0]);
   px(bx + 1, y0 - 23, 3, 4, PATCH); px(bx + 1, y0 - 19, 3, 1, WARM_LINE); px(bx - 4, y0 - 13, 3, 2, PATCH); px(bx - 2, y0 - 26, 5, 2, SKIN[2]);
   if (mask) { limb(bx - 4, y0 - 24, bx + 4, y0 - 16, 2, 2, [PATCH, PATCH, LEATHER[2]]); for (const i of [0, 2, 4]) px(bx - 2 + i, y0 - 23 + i, 1, 1, STEEL[0]); }
@@ -39,15 +39,15 @@ const legs = (L: typeof STAND, near: boolean): void => { const b: Ramp = [LEATHE
 /** 劫匪喽啰: heaves a knotted club up behind his head, steps in and brings it down. */
 export function drawBandit(e: Mon, sx: number, sy: number): void {
   if (e.dead && e.end === 'yield') { yielded(e, sx, sy, false); return; }
-  const s = e.state, A = W.D.monsters.bandit.attacks.club, b = breathe(e); let a = -1.1, L = gait(e, 9, 5, 2), lean = jolt(e, 5), r = 7;
-  if (s === 'wind') { const k = part(e, A.wind * 0.8); a = -1.1 - 1.3 * k; lean = -4 * k; L = stance(2 + 2 * k, 4); }
-  if (s === 'club') { const k = part(e, 0.08); a = -2.4 + 2.55 * k; lean = 9 * k; L = stance(4 + 7 * k, 7); r = 9; }
-  if (s === 'recover') { const k = part(e, A.recover); a = 0.4 - 1.5 * k * k; lean = 8 * (1 - k); L = stance(11 - 8 * k, 7 - 5 * k); }
+  const s = e.state, A = W.D.monsters.bandit.attacks.club, b = breathe(e); let a = 0.55, L = gait(e, 9, 5, 2), lean = jolt(e, 5), r = 7;
+  if (s === 'wind') { const k = part(e, A.wind * 0.8); a = 0.55 - 2.95 * k; lean = -4 * k; L = stance(2 + 2 * k, 4); }
+  if (s === 'club') { const k = part(e, 0.08); a = -2.4 + 2.55 * k; lean = 11 * k; L = stance(4 + 7 * k, 7); r = 9; }
+  if (s === 'recover') { const k = part(e, A.recover); a = 0.15 + 0.4 * k; lean = 8 * (1 - k); L = stance(11 - 8 * k, 7 - 5 * k); }
   if (s === 'hurt') a = -0.2; if (s === 'air' || s === 'down' || e.dead) { a = -0.6 + 1.1 * part(e, 0.4); L = stance(5, 1); }
   const y0 = L.dip - b.up, bx = Math.round(lean * 0.6), sh: [number, number] = [bx - 3, y0 - 22], h = at(sh[0], sh[1] + (s === 'idle' || s === 'walk' ? 7 : 0), a, r);
   mob(e, sx, sy, true, () => {
     arm(bx + 4, y0 - 22, s === 'wind' ? bx + 9 : bx + 6 - L.legA * 0.4, y0 - (s === 'wind' ? 22 : 13) - b.late, true); legs(L, false); legs(L, true); body(bx, bx + lean * 0.4, y0, trail(e), false);
-    rod(h[0], h[1], a, -3, 20, 3, 6, WOOD); for (const d of [12, 17]) { const [u, v] = at(h[0], h[1], a, d); px(u, v - 1, 2, 2, STEEL[0]); px(u + 1, v, 1, 1, STEEL[2]); } rod(h[0], h[1], a, 5, 6, 4, 4, RED);
+    rod(h[0], h[1], a, -3, 22, 3, 6, WOOD); for (const d of [12, 17]) { const [u, v] = at(h[0], h[1], a, d); px(u, v - 1, 2, 2, STEEL[0]); px(u + 1, v, 1, 1, STEEL[2]); } rod(h[0], h[1], a, 5, 6, 4, 4, RED);
     arm(sh[0], sh[1], h[0], h[1], false, s === 'club' ? 0 : 2);
   });
 }
@@ -86,6 +86,7 @@ export function drawWolf(e: Mon, sx: number, sy: number): void {
   if (s === 'lunge') { const k = part(e, 0.12); len = 5 * k; spread = 6 * k; nod = -2; open = true; }
   if (s === 'recover') { const k = part(e, A.recover); crouch = 3 * (1 - k); len = 2 * (1 - k); nod = 2 * (1 - k); }
   if (s === 'hurt') { nod = -4 * (1 - part(e, 0.4)); crouch = 1; } if (s === 'air' || s === 'down' || e.dead) { spread = 3 * (1 - 0.5 * part(e, 0.5)); open = true; }
+  const flat = s === 'down' || s === 'dead' || s === 'getup' ? 1 - (s === 'getup' ? part(e, 0.3) : 0) : 0; if (flat) { crouch = 6 * flat; nod = 4 * flat; spread = 6 * flat; len = 2 * flat; } // on its side, legs out
   const y = Math.round(crouch - b.up - (run ? Math.max(0, Math.sin(c)) * 1.5 : 0)), back = -9 - len, front = 7 + len * 0.6, sw = trail(e, 5);
   const foot = (x: number, ph: number, c1: Ramp): void => {
     const off = run ? Math.cos(c + ph) * 5 : (x < 0 ? -spread : spread), up = run ? Math.max(0, Math.sin(c + ph)) * 3 : spread * 0.5, kx = x + off * 0.4 + (x < 0 ? -2 : 1);
@@ -100,5 +101,5 @@ export function drawWolf(e: Mon, sx: number, sy: number): void {
     for (const [u, v] of [[-3, -8], [1, -9], [-6, -10]]) px(u, y + v, 2, 1, FUR[2]);
     foot(back, 0, FUR); foot(front - 3, 3, FUR); limb(front - 1, y - 13, front + 3, y - 15 + nod * 0.5, 7, 6, FUR);
     bitmap(front + 1, y - 21 + nod, open ? WOLF_OPEN : WOLF_SHUT, { F: FUR[0], f: FUR[1], d: FUR[2], c: CYAN, C: e.dead ? CYAN : CYAN_L, k: INK_LINE, w: FANG, m: MAW });
-  }, { pivot: 9, over: () => { if (loose(e)) for (let i = 0; i < 5; i++) { const f = (t * 1.4 + i * 0.2) % 1; puff(back - 9 - f * 14, y - 13 - f * 6 + Math.sin((t + i) * 5), 4 - f * 2, SMOKE, 0.8 * (1 - f)); } } });
+  }, { pivot: 9, tip: s === 'air' || e.z > 0, over: () => { if (loose(e)) for (let i = 0; i < 5; i++) { const f = (t * 1.4 + i * 0.2) % 1; puff(back - 9 - f * 14, y - 13 - f * 6 + Math.sin((t + i) * 5), 4 - f * 2, SMOKE, 0.8 * (1 - f)); } } });
 }

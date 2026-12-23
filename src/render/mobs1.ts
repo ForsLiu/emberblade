@@ -19,6 +19,7 @@ export function drawSlime(e: Mon, sx: number, sy: number): void {
   let w = 10 + [0, 1, 1, 0][idle], h = 14 - [0, 0, 1, 1][idle], skew = 0, gape = 0;
   if (s === 'wind') { const k = part(e, W.D.monsters.slime.attacks.bite.wind); w = 10 + 4 * k; h = 14 - 5 * k; skew = -2 * k; }
   else if (s === 'lunge') { w = 9; h = 16; skew = 4; gape = 3; }
+  else if (s === 'air') { const q = Math.sin(e.st * 22); w = 10 + 2 * q; h = 14 - 3 * q; skew = -2 * q; }
   else if (e.z > 0) { const up = clamp(e.vz / 150, -1, 1); w = 9 + (1 - Math.abs(up)); h = 16 - 2 * (1 - Math.abs(up)); skew = up * 2; }
   else if (s === 'hurt') { const k = 1 - part(e, 0.3); w = 10 + 3 * k; h = 14 - 3 * k; skew = -4 * k; }
   else if (s === 'down' || s === 'dead') { const k = part(e, 0.2); w = 10 + 4 * k; h = 14 - 6 * k; }
@@ -50,7 +51,7 @@ export function drawSkeleton(e: Mon, sx: number, sy: number): void {
   if (s === 'wind') { const k = part(e, A.wind * 0.8); arm = 0.6 - 2.75 * k; lean = -3 * k; L = stance(2 + 2 * k, 4); jaw = 1; }
   if (s === 'slash') { const k = part(e, 0.08); arm = -2.15 + 2.3 * k; lean = 9 * k; L = stance(4 + 9 * k, 7); jaw = 2; }
   if (s === 'recover') { const k = part(e, A.recover); arm = 0.15 + 0.45 * k; lean = 9 * (1 - k); L = stance(13 - 10 * k, 7 - 5 * k); }
-  if (s === 'hurt') arm = 0.6 + 0.9 * (1 - part(e, 0.4)); if (s === 'air' || s === 'down' || s === 'dead') { arm = 0.2 + 1.2 * part(e, 0.4); L = stance(4, 1); jaw = 1; }
+  if (s === 'hurt') arm = 0.6 - 1.4 * (1 - part(e, 0.4)); if (s === 'air' || s === 'down' || s === 'dead') { arm = 0.2 + 1.2 * part(e, 0.4); L = stance(4, 1); jaw = 1; }
   const y0 = L.dip - b.up, bx = Math.round(lean * 0.5), sw = trail(e);
   mob(e, sx, sy, false, () => {
     leg(-2, -14 + L.dip, -3 + L.legB, L.liftB, 2, BONE_D, BONE_D);
@@ -97,5 +98,5 @@ export function drawImp(e: Mon, sx: number, sy: number): void {
     bitmap(hx, hy, IMP_HEAD, { R: FIRE[0], r: FIRE[1], d: FIRE[2], o: FLAME, k: '#2a0f12', w: '#ece4cc' });
     if (bomb) { dome(bx, by, 4, 4, IRON_B); px(bx - 2, by - 3, 2, 1, '#8c94b0'); px(bx, by - 6, 2, 2, IRON_B[1]); limb(bx + 1, by - 7, bx + 3, by - 9, 1, 1, [ROPE, ROPE, ROPE]); }
     limb(cx - 3, y0 - 11, (cx - 3 + bx) / 2 - 2, (y0 - 11 + by) / 2 + (up ? 0 : 3), 2, 2, FIRE); limb((cx - 3 + bx) / 2 - 2, (y0 - 11 + by) / 2 + (up ? 0 : 3), bx - 2, by + (bomb ? 2 : 0), 2, 2, FIRE); px(bx - 3, by + (bomb ? 2 : -1), 3, 2, FIRE[0]);
-  }, { over: () => { if (bomb && loose(e)) { const f = fxRandom() < 0.7; px(bx + 3, by - 11, 2, 2, LAMP_ORANGE); if (f) { px(bx + 3, by - 12, 1, 1, FLAME); px(bx + 5, by - 10 - Math.round(t * 20) % 3, 1, 1, FLAME); } } } });
+  }, { pivot: 9, over: () => { if (bomb && loose(e)) { const f = fxRandom() < 0.7; px(bx + 3, by - 11, 2, 2, LAMP_ORANGE); if (f) { px(bx + 3, by - 12, 1, 1, FLAME); px(bx + 5, by - 10 - Math.round(t * 20) % 3, 1, 1, FLAME); } } } });
 }
