@@ -5,10 +5,11 @@ import { collectErrors, departTo, newMobilePage, openGame, SHOTS, VIEWPORTS } fr
 // BACKLOG 11: the hero falls → 陨落 panel (你陨落了。 + one forgotten small thing) → 再来 restarts the same dungeon
 // from room 1, or 回落星镇; equipment picked up before the fall stays in the bag.
 const things: string[] = JSON.parse(fs.readFileSync('data/text.json', 'utf8')).forgotten;
-const kill = (page: Page) => page.evaluate(() => {
+/** One deadly blow, on the first frame it can land: the hero may be invincible just then (a back step, getting up) and it would miss (BACKLOG 184). */
+const kill = (page: Page) => page.waitForFunction(() => {
   const E = window.__game;
-  E.hitTarget({ team: 1, atk: 999999, hit: 999999 }, E.hero, { mult: 1, knock: 100, lift: 200, stun: 1 }, E.hero.x - 10);
-});
+  return E.hitTarget({ team: 1, atk: 999999, hit: 999999 }, E.hero, { mult: 1, knock: 100, lift: 200, stun: 1 }, E.hero.x - 10) as boolean;
+}, undefined, { polling: 'raf', timeout: 5_000 });
 
 for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPORTS.landscape, true], ['m_port', VIEWPORTS.portrait, true]] as const) {
   test(`${tag}: fall, keep the loot, 再来 starts the same dungeon from room 1, then 回落星镇`, async ({ browser }) => {
