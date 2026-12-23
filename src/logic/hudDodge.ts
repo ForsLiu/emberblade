@@ -3,7 +3,7 @@
 // on the boss; a speech bubble that would cover the HUD's combo count moves down below it. Pure geometry in logical px
 // of the screen canvas, so the render code and the tests use the same numbers.
 import { VH } from './consts';
-import { W } from './state';
+import { game, W } from './state';
 
 /** A box in logical px: left, top, width, height. */
 export type Box = { x: number; y: number; w: number; h: number };
@@ -29,6 +29,15 @@ export function comboBox(w: number, top: number, combo: number): Box {
   const y0 = top + NUM_Y - COMBO_MAX / 2 - 1, y1 = top + WORD_Y + WORD_SIZE / 2 + 2;
   return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
 }
+
+/** The boss's big words are up ("首领来袭", "狂暴了！"; BACKLOG 182): numbers that float into their band go faint, the pickup lines wait. */
+export const bossWords = (): boolean => !!game.banner?.boss;
+/** How much of a number `size` px tall, its middle at `y`, is left while it is in the band of the boss's big words (data/view.json `numUnder`); 1 clear of them. */
+export function underWords(y: number, size: number, top: number): number {
+  const b = bannerBox(1, top); return bossWords() && y + size / 2 > b.y && y - size / 2 < b.y + b.h ? W.D.view.numUnder : 1;
+}
+/** Where `n` pickup lines are drawn, the widest `tw` px. */
+export const msgBox = (w: number, top: number, n: number, tw: number): Box => ({ x: (w - tw) / 2 - 1, y: msgMid(top) - 5, w: tw + 2, h: (n - 1) * 11 + 10 });
 
 /** The two boxes overlap. */
 export const overlaps = (a: Box, b: Box): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;

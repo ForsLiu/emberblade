@@ -20,5 +20,6 @@
   "chipGap": 0.5,
   "narrow": 400,
   "goldDots": ["ash"],
-  "bannerY": 0.25
+  "bannerY": 0.25,
+  "numUnder": 0.4
 }

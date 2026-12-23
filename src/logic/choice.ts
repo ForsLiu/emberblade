@@ -9,7 +9,7 @@ import { ROOM } from './consts';
 import { game, save, sfx, W, writeSave, type EndingId, type HeldName } from './state';
 import { ENDINGS } from './endings';
 import { bossOf } from './rooms';
-import { say, sayOnce } from './bubbles';
+import { hushLow, say, sayOnce } from './bubbles';
 import { shake, stop } from './fx';
 import { fxRnd } from './util';
 import { inp, press } from './input';
@@ -44,7 +44,7 @@ export function startChoice(e: Mon): void {
   const f = e.x < ROOM.w / 2 ? 1 : -1, at = (id: SpotId, dx: number, w: number, z: number, h: number): Spot => ({ kind: 'boss', bid: e.bid, id, state: 'idle', x: e.x + f * dx, y: e.y, z, w, h } as unknown as Spot);
   Object.assign(e, { end: 'choice', st: 0, face: f, vx: 0, vy: 0, kb: 0, mv: '', phase: 1 });
   W.projs = W.projs.filter((p) => p.k === 'wave' || p.k === 'gwave'); // nothing of its own is left to hurt the hero
-  game.talk = game.talk.filter((b) => b.ent !== e);
+  game.talk = game.talk.filter((b) => b.ent !== e); hushLow();
   endPity(); writeSave(); // the loot's 史诗保底 and the EXP are counted now, whatever comes of the rest
   game.banner = null; game.msgs = []; // (狂暴了！, felled at once; the lines of what it dropped)
   game.cleared = true; // the clock stops; the door stays shut (bossEnd.ts afterScene)

@@ -458,9 +458,10 @@ body.portrait[data-bg=town] .trade .bag{flex:1 1 auto}
 .trade>*{flex:none}
 .trade .tPane{display:flex;flex-direction:column;flex:0 1 auto;min-height:0}
 .trade .tPane[hidden]{display:none}
-.trade .tHead{display:flex;align-items:flex-end;justify-content:center;gap:8px}
+.trade .tHead{display:flex;align-items:center;justify-content:center;gap:8px}
 .trade .tHead h2{margin:0}
-.trade .who{width:22px;height:30px;image-rendering:pixelated}
+.trade .who{width:48px;height:48px;image-rendering:pixelated}@media (max-height:460px){.trade .who{width:40px;height:40px}}
+#bkLit canvas,#crNames canvas{width:24px;height:24px;flex:none;image-rendering:pixelated;vertical-align:middle;margin-right:6px}#bkLit li{line-height:24px;white-space:nowrap}#crNames span{display:flex;align-items:center;justify-content:center;white-space:nowrap}
 /* 百星井 (BACKLOG 148, docs/ART.md 界面·百星井的面板): three rows — a 12 px icon, the name and its line, 下井; a locked row dimmed with its note */
 #wlRows{display:flex;flex-direction:column;gap:6px;margin:6px 0}
 .wlRow{display:flex;align-items:center;gap:10px;padding:4px 8px;border-radius:10px;border:1px solid var(--line);background:#261d31;text-align:left}
@@ -497,13 +498,13 @@ body.portrait .trade .bag{max-height:none}
 .ask .row{margin:0;justify-content:flex-start}
 .ask[hidden],.trade .row[hidden]{display:none}
 /* 皮普的本子 (BACKLOG 35): two columns, people lit and things forgotten */
-.book{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 16px;margin-top:8px}
+.book{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr);gap:4px 16px;margin-top:8px}
 .book h3{margin:0 0 4px;font-size:16px;color:#d8c9e3}
 .book ol{margin:0;padding-left:1.8em;max-height:38vh;overflow-y:auto;font-size:15px;line-height:1.5}
 .book li.none{list-style:none;margin-left:-1.8em;color:#9a8aa8}
 /* 看过的结局 (BACKLOG 167): no numbers; the shards under them */
 #bkEnds{list-style:none;padding-left:0}#bkEnds li.none{margin-left:0}#bkEnds li.shards{margin-top:6px;color:#c4b5d0;font-size:13px;white-space:nowrap}
-body.portrait .book{gap:4px 8px}body.portrait .book ol{max-height:30vh;font-size:14px;line-height:1.35}
+body.portrait .book{gap:4px 8px}.book #bkLit{max-height:42vh}#bkLit canvas{margin-right:4px;vertical-align:top}@media (max-height:460px){#bkLit canvas{width:20px;height:20px}#bkLit li{line-height:20px}}body.portrait #bkLit canvas{width:20px;height:20px}body.portrait #bkLit li{line-height:20px}body.portrait .book ol,body.portrait .book #bkLit{max-height:30vh;font-size:14px;line-height:1.35}
 /* touch: the help page only explains touch controls */
 body.touch .keys{grid-template-columns:minmax(0,1fr)}
 body.touch .keys .kb{display:none}

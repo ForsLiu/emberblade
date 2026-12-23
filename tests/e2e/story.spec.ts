@@ -15,8 +15,8 @@ async function checkPatrol(page: Page, tag: string): Promise<void> {
   await page.screenshot({ path: `${SHOTS}/${tag}_bubble_patrol.png` });
   const r = await page.evaluate(() => {
     const G = window.__game, b = G.state().bubble!, cv = document.getElementById('cv') as HTMLCanvasElement, box = cv.getBoundingClientRect();
-    // a pixel just inside the bubble's top-left corner, in canvas pixels
-    const k = cv.width / box.width, d = cv.getContext('2d')!.getImageData(Math.round((b.x - box.left + 3) * k), Math.round((b.y - box.top + 3) * k), 1, 1).data;
+    // a pixel just inside the bubble's top-left corner, right of the speaker's 对话头像 (BACKLOG 182), in canvas pixels
+    const k = cv.width / box.width, d = cv.getContext('2d')!.getImageData(Math.round((b.x + b.face - box.left + 3) * k), Math.round((b.y - box.top + 3) * k), 1, 1).data;
     return { b, box: { l: box.left, t: box.top, r: box.right, btm: box.bottom }, px: [d[0], d[1], d[2]], seen: G.state().flags.seen };
   });
   expect(r.b.who).toBe('hock');

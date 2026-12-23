@@ -1,0 +1,93 @@
+// 对话头像 (BACKLOG 182, docs/ART.md): the bosses who speak, 你的影子 and the three masters. Each has the three points of its row.
+import { px } from './gfx';
+import { bitmap, limb, type Ramp } from './figure';
+import { abc, BRASS, brows, bust, DARK, eyes, nose, PALE, SKIN, skull, WARM, WHITE } from './faceKit';
+
+const IRON: Ramp = ['#a4a8b2', '#6e727e', '#42454f'], IVORY: Ramp = ['#ece4d0', '#bfb498', '#7d7364'], CYAN = '#5fd0e0', CYAN_L = '#a8eef6';
+
+/** “火桶”巴克: a barrel of a helmet with two slits, a red scarf round it, a fuse spitting sparks. */
+function buck(): void {
+  bust(['#b87c48', '#8a5630', '#54321e']);
+  bitmap(5, 3, ['..aaaaabbbbc..', '.aabbbbbbbbcc.', '.aabbbbbbbbcc.', '.aabbbbbbbbcc.', '.aabbbbbbbbcc.', '.aabbbbbbbbcc.', '.aabbbbbbbbcc.', '.aabbbbbbbbcc.', '.aabbbbbbbbcc.', '.aabbbbbbbbcc.', '.aabbbbbbbbcc.', '.aabbbbbbbccc.', '.aabbbbbbbccc.', '.aabbbbbbbccc.', '..abbbbbbccc..'], abc(IRON));
+  for (const y of [4, 13]) { px(6, y, 12, 1, IRON[2]); px(7, y, 1, 1, '#d8dce4'); }
+  px(8, 10, 3, 2, '#140a0e'); px(13, 10, 4, 2, '#140a0e'); px(9, 10, 1, 1, '#ff9a3a'); px(14, 10, 1, 1, '#ff9a3a'); for (const x of [9, 11, 13, 15]) px(x, 15, 1, 2, '#140a0e');
+  bitmap(3, 5, ['...aaaaabbbbbc..', '..aaabbbbbbbbcc.', '..bbbbccbbbbccc.', 'aab.............', 'abbb............', 'ab.bc...........', '.b..b...........'], abc(['#ff5a48', '#d92b2b', '#7c1a22']));
+  limb(16, 4, 19, 3, 1, 1, ['#c8b48a', '#c8b48a', '#8a7a58']); bitmap(18, 1, ['.o.y.', 'oywyo', '.ywwy', 'oywy.', '..o.o'], { o: '#ff7a2a', y: '#ffb347', w: '#fff0d0' });
+}
+
+/** “黄铜亲王”鲍尔: a monocle, one brass tooth in a wide smile, the gilt collar. */
+function baul(): void {
+  const S: Ramp = ['#ecbc96', '#cc9270', '#8e5a48'], G: Ramp = ['#ecca80', '#c9a24a', '#7a5a26'];
+  bust(['#8e5aa0', '#5e2e70', '#38184a']); skull(S, 'broad'); px(6, 14, 11, 3, S[1]); px(7, 14, 7, 2, S[0]); px(8, 17, 8, 1, S[2]);
+  bitmap(6, 2, ['...aaaabb...', '.aaabbbbbbb.', 'aabbbbbbbbbc', 'ab.......bbc', 'b.........bc'], abc(['#8a6a3a', '#553e1c', '#33240f']));
+  brows(8, '#553e1c', 0, -1); eyes(10, DARK, 1); px(8, 12, 2, 1, S[1]); nose(11, S[1]);
+  bitmap(12, 8, ['.yyyy.', 'ygggLy', 'yggdLy', 'yLgdgy', '.yyyy.'], { y: G[0], g: '#a8c0c8', L: '#f2f8ff', d: DARK }); for (const [x, y] of [[17, 13], [18, 15], [18, 17]]) px(x, y, 1, 1, G[0]);
+  px(8, 14, 8, 1, '#553e1c'); px(8, 15, 8, 2, '#2a0f14'); px(9, 15, 6, 1, WHITE); px(11, 15, 2, 2, '#f0b030'); px(11, 15, 1, 1, '#ffe08a');
+  bitmap(3, 17, ['ab.............ab', 'abb..........aabb', '.abbb......aabbc.', '..abbbb..aabbbc..', '...abbbaabbbcc...', '.....bbbbbcc.....'], abc(G)); for (const x of [5, 9, 14, 18]) px(x, 19 + (x % 2), 1, 1, '#a83c44');
+}
+
+/** 雷纳德: short golden hair, level brows, an ivory gorget. */
+function reynard(): void {
+  bust(IVORY, 17); skull(SKIN, 'broad', 4);
+  bitmap(6, 1, ['...aa.aab...', '..aaaaaabbb.', '.aaabaabbbb.', 'aaabbabbbbbc', 'aabb.bb.bbbc', 'aab.......bc', '.b........c.', '.b........c.'], abc(['#ecca70', '#b88c3c', '#7a5426']));
+  px(8, 8, 4, 1, '#7a5426'); px(13, 8, 4, 1, '#7a5426'); eyes(9, '#3a5a8a'); nose(10, SKIN[1]); px(11, 14, 4, 1, SKIN[2]);
+  bitmap(4, 14, ['.a...........bc.', '.aab.......bbbc.', '.aabbbbbbbbbbbc.', 'gggggggggggggggg', 'aabbbbbbgbbbbbcc', 'abbbbbbgggbbbbbc', 'bbbbbbbbgbbbbbcc'], { ...abc(IVORY), g: '#a8823a' });
+}
+
+/** 赛勒斯: face and beard white on one side and black on the other, a collar of star charts, a corner of the hourglass behind. */
+function cyrus(): void {
+  bitmap(15, 1, ['bbbbbbb', '.aGGGGG', '.aGGGGG', '..aGssG', '...asss', '...aGss', '..aGGsG', '.aGGsss', '.aGssss', 'bbbbbbb'], { b: '#b89a5a', a: '#8a7040', G: '#3a4470', s: '#c4b080' });
+  bust(['#4a5390', '#2e3668', '#1c2146']); skull(['#d8c4b4', '#ab9486', '#7c5140'], 'long'); px(12, 5, 5, 11, '#e0b08a'); px(15, 7, 2, 8, '#b88462');
+  bitmap(5, 2, ['...aaaakkk...', '..aaaaakkkkk.', '.aaabaakkkkkk', '.aab...kkkKkk', 'aab.......KKk', 'aab.......KKk', 'aab.......KKk', 'aab.......KKk', 'aab.......KKk', 'aabaaaakkkkKk', '.aabbaakKkkKk', '.aababakkKkK.', '..aabaakKkk..', '..aabaakkKk..', '...aabakKk...', '...aaaakk....', '....aaak.....'], { a: '#f0ece0', b: '#b4afa6', k: '#32262c', K: '#54444a' });
+  px(8, 9, 3, 1, '#b4afa6'); px(13, 9, 3, 1, '#1c1519'); eyes(10, '#4a3a7a', 1); nose(11, '#ab9486'); px(11, 14, 1, 1, '#7c5140'); px(12, 14, 2, 1, '#5e3a30');
+  bitmap(2, 17, ['.ab..............ba.', 'abbb............bbba', 'abbybb........bbybba', '.bbbbyb......bybbbb.', '..ybbbbb....bbbbyb..', '...bbybbb..bbybbb...'], { a: '#8d9ad8', b: '#424c86', y: '#f0ece0' });
+}
+
+/** 维克多: a scarred bald head, chains over the collar, cold light leaking from the box on his back. */
+function victor(): void {
+  const S: Ramp = ['#c8a48c', '#a07c68', '#6e5044'];
+  bitmap(1, 3, ['.bbbbbb..........bbbb.', 'baaabbb..........bbbcb', 'baabCCC..........CCbcb', 'babCLLC..........LLCcb', 'babCLLC..........LLCcb', 'baabCCC..........CCbcb', 'baabbCL..........LCbcb', 'baabbCL..........LCbcb', 'baabbbC..........Cbbcb', 'babbbbC..........Cbbcb', 'babbbbb..........bbbcb', 'babbbbb..........bbbcb', 'babbbbb..........bbbcb', 'babbbbb..........bbbcb', 'babbbbb..........bbbcb'], { a: '#5a5e6a', b: '#363944', c: '#1e2028', C: CYAN, L: CYAN_L });
+  bust(['#5a5e6a', '#363944', '#1e2028']); skull(S, 'broad', 3); px(9, 4, 4, 1, '#e0c0a8'); px(5, 9, 2, 3, S[1]);
+  for (const [x, y] of [[14, 3], [13, 4], [13, 5], [12, 6], [12, 7], [11, 8]]) px(x, y, 1, 1, '#7a2e30'); for (const [x, y] of [[12, 4], [14, 5], [11, 6], [13, 7]]) px(x, y, 1, 1, '#9a5450');
+  brows(8, '#4a3028', 1); eyes(9, DARK, 1); px(9, 10, 2, 1, S[1]); px(14, 10, 2, 1, S[2]); nose(10, S[2]); px(10, 13, 5, 1, '#4a3028'); px(9, 14, 1, 1, S[2]);
+  for (let i = 0; i < 5; i++) { px(3 + i * 4, 16 + (i % 2), 3, 1, '#b8bcc4'); px(3 + i * 4, 18 + (i % 2), 3, 1, '#6a6e78'); px(3 + i * 4, 17 + (i % 2), 1, 1, '#b8bcc4'); px(5 + i * 4, 17 + (i % 2), 1, 1, '#6a6e78'); }
+  for (let i = 0; i < 6; i++) { px(4 + i * 2, 20 + (i >> 1), 2, 1, '#a4a8b0'); px(18 - i * 2, 20 + (i >> 1), 2, 1, '#8a8e98'); }
+}
+
+/** 奥古斯丁: snow white hair and beard, a level mouth, a plain white collar. */
+function augustine(): void {
+  const W: Ramp = ['#f4f2ec', '#cac6c0', '#8c8890'], S: Ramp = ['#e0b898', '#b48a70', '#7a5848'];
+  bust(['#dcd5c7', '#b7afa0', '#7b736a']); skull(S, 'long', 5);
+  bitmap(5, 2, ['...aaaaaabb..', '..aaaaaabbbb.', '.aaabaaabbbbc', '.aab.....bbbc', 'aab.......bbc', 'aab........bc', 'aab........bc', 'aab........bc', 'aab........bc', 'aab........bc', '.aa.......bb.', '.aaa.....bbc.', '..aaaaabbbb..', '..aaabaabbc..', '...aaaabbc...'], abc(W));
+  px(8, 9, 4, 1, W[0]); px(13, 9, 4, 1, W[1]); eyes(10, '#4a5a6a', 1); px(9, 11, 2, 1, S[1]); px(14, 11, 2, 1, S[1]); nose(11, S[1]); px(10, 14, 5, 1, '#6a4038');
+  bitmap(5, 17, ['aab........bc.', 'aaabb....bbbc.', '.aaabbbbbbbc..', '..aaabbbbbc...'], abc(['#fffaf0', '#dcd5c7', '#9a9288']));
+}
+
+/** 乌尔夫: a wolf's head for a hood, blood-red tattoos all over his face, two plaits of white beard. */
+function ulf(): void {
+  const F: Ramp = ['#8f8da0', '#5f5d6b', '#3a3a52'];
+  bust(F, 17); skull(WARM, 'broad', 6);
+  bitmap(3, 1, ['..a...........c...', '..aa.........bc...', '.aapa.......bpcc..', '.aappaaaabbbbpbc..', '.aaayyabbbbyybbcc.', 'aaabbbbkkkkbbbbbcc', 'aabbwbwbbbwbwbbbcc', 'aab............bcc', 'aab............bcc', 'aab............bcc', 'aab............bcc', 'aabb...........bcc', '.aab..........bcc.', '.aab..........bcc.', '..ab..........bc..'], { ...abc(F), p: '#a8706a', y: '#d8a040', k: DARK, w: '#f0e8d8' });
+  const R = '#c8202c'; px(12, 8, 1, 3, R); px(8, 9, 3, 1, R); px(14, 9, 3, 1, R); eyes(10, DARK, 1); px(8, 11, 1, 3, R); px(10, 11, 1, 2, R); px(14, 11, 1, 2, R); px(16, 11, 1, 3, R);
+  nose(11, WARM[2]); bitmap(7, 14, ['..aaaabbb..', '.aabmmmbbbc', 'aab.....bbc', '.ab.....bb.', 'aab.....abb', '.ab.....bb.', '.rr.....rr.', '.ab.....ab.', '.b.......b.'], { ...abc(['#ece8de', '#bdb7b0', '#85808c']), r: '#b3202a', m: '#6e3a34' });
+}
+
+/** 莫甘: the hood pulled low, a pale chin, the ghost-blue light of the soul lantern. */
+function morgan(): void {
+  const H: Ramp = ['#7c7888', '#55525e', '#36343f'];
+  bust(H, 16); px(7, 7, 10, 10, '#15121c'); bitmap(8, 12, ['.aaaaab.', 'aaaaaabb', 'aaaaaabb', '.aaaabb.', '..aabb..'], abc(PALE)); px(11, 14, 4, 1, '#6e4c52'); px(13, 12, 1, 1, PALE[1]);
+  bitmap(4, 1, ['.....aaabb......', '...aaabbbbbb....', '..aaabbbbbbbbc..', '.aaabbbbbbbbbcc.', '.aabbbbbbbbbbcc.', 'aaabbbbbbbbbbbcc', 'aabbbbbbbbbbbbcc', 'aabbbbbbbbbbbbcc', 'aabbccccccccbbcc', 'aabc........cbcc', 'aab..........bcc', 'aab..........bcc', 'aab..........bcc', 'aabb........bbcc', '.aabb......bbcc.', '.aaabb....bbccc.'], abc(H));
+  px(20, 9, 1, 3, '#7a4a2a'); bitmap(16, 11, ['.kkkkk.', 'kkkkkkk', 'kGLLLGk', 'kLWWWLk', 'kLWWWLk', 'kLWWLGk', 'kGLLLGk', 'kkkkkkk', '.kkkkk.'], { k: '#2e2c38', G: '#7a9ce0', L: '#bcd7ff', W: '#f2f8ff' }); px(15, 13, 1, 5, '#7a9ce0'); px(13, 16, 2, 1, '#bcd7ff');
+}
+
+/** 凯瑟琳: silver hair in a high bun, a critical eye, the white crown on her shoulder. */
+function katherine(): void {
+  const H: Ramp = ['#e4e4ec', '#b0b0bc', '#747484'];
+  bust(['#ece4d0', '#c4baa4', '#847a70']); px(10, 18, 5, 5, '#4a6ad0'); px(14, 18, 1, 5, '#2c3c7c'); skull(SKIN, 'long', 6);
+  bitmap(6, 1, ['...aaabb....', '..aaabbbc...', '..aabbbcc...', '...ccccc....', '..aaaabbbb..', '.aaabaabbbb.', 'aaabaabbbbbc', 'aabb.....bbc', 'aab.......bc', 'ab........bc', 'b..........c', 'b...........'], abc(H)); px(5, 2, 2, 1, BRASS[0]); px(14, 2, 3, 1, BRASS[0]);
+  px(8, 10, 2, 1, H[2]); px(10, 9, 2, 1, H[2]); px(13, 8, 3, 1, H[2]); px(16, 9, 1, 1, H[2]);
+  px(9, 11, 1, 1, WHITE); px(10, 11, 1, 1, '#2c4a8a'); px(8, 11, 1, 1, DARK); px(14, 11, 1, 1, WHITE); px(15, 11, 1, 1, '#2c4a8a'); px(16, 10, 1, 1, DARK); px(13, 10, 3, 1, SKIN[1]); nose(12, SKIN[1]); px(11, 15, 3, 1, '#a84a48'); px(14, 16, 1, 1, SKIN[2]);
+  bitmap(2, 15, ['.......', 'w..w..w', 'ww.w.ww', 'wwwwwww', 'gwwwwwg', 'ggggggg'], { w: '#fffaf0', g: '#a8823a' }); px(2, 21, 7, 2, '#34489a');
+}
+
+export const FOE_FACES: Record<string, () => void> = { buck, baul, reynard, cyrus, victor, augustine, ulf, morgan, katherine };

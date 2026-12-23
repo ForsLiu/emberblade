@@ -58,7 +58,8 @@
     "shop.spec.ts",
     "smash.spec.ts",
     "swordField.spec.ts",
-    "well161b.spec.ts"
+    "well161b.spec.ts",
+    "faces182.spec.ts"
   ],
   "3": [
     "behindPad.spec.ts",

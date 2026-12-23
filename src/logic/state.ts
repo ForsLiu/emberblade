@@ -38,7 +38,8 @@ export interface Game {
   combo: number; comboT: number; comboPop: number;
   /** Monster whose HP bar is shown. */
   focus: Mon | null; boss: Mon | null;
-  banner: { text: string; t: number } | null;
+  /** `boss`: the boss's own ("首领来袭", "狂暴了！"), which numbers and pickup lines give way to (BACKLOG 182). */
+  banner: { text: string; t: number; boss?: boolean } | null;
   msgs: { text: string; col: string; t: number }[];
   stats: { t: number; dmgTaken: number; maxCombo: number; gold: number; /** BACKLOG 146: the lowest HP / max HP this run. */ low: number };
   /** Equipment picked up in this run (indices into `equipment`, in pickup order); the result screen lists them. */

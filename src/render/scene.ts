@@ -17,7 +17,7 @@ import { drawCrypt } from './crypt';
 import { game, W } from '../logic/state';
 import { clamp, fxRnd } from '../logic/util';
 import type { Actor, Item, Part, Proj } from '../logic/types';
-import { buf, frame, g, px, ell, setTint, drawTo } from './gfx';
+import { buf, frame, g, px, ell, setTint } from './gfx';
 import { cv, cx, followView, view } from './screen';
 import { drawDoor, vign } from './background';
 import { drawPlace } from './places';
@@ -83,16 +83,6 @@ function drawEnt(e: Actor, cam: number): void {
   draw(sx, sy);
   setTint(null); g.globalAlpha = 1;
   if (e.kind !== 'hero') { drawEliteShield(e, sx, sy); drawAilOver(e, sx, sy); }
-}
-/**
- * A speaker's small likeness for a bubble whose speaker is off the view (SPEC M5 1d, docs/ART.md 界面·画面外的人说话):
- * the actor drawn at half size into the `size` px box at x, y of `ctx` (`k` canvas px a logical px), the head at the top.
- */
-function actorMini(ctx: CanvasRenderingContext2D, e: Actor, x: number, y: number, size: number, k: number): void {
-  ctx.save(); ctx.beginPath(); ctx.rect(x * k, y * k, size * k, size * k); ctx.clip();
-  ctx.translate((x + size / 2) * k, (y + 1) * k); ctx.scale(k / 2, k / 2); ctx.translate(0, e.h);
-  drawTo(ctx, () => { if (e.kind === 'hero') drawHero(e, 0, 0); else DRAW_MON[e.kind](e, 0, 0); });
-  ctx.restore();
 }
 function drawItem(it: Item, cam: number): void {
   const sx = Math.round(it.x - cam), sy = Math.round(it.y - it.z - (it.z <= 0 ? Math.sin(game.atime * 4 + it.x) * 1 : 0));
@@ -242,9 +232,9 @@ export function render(): void {
   if (top > 0) { cx.fillStyle = '#0b0810'; cx.fillRect(0, 0, cv.width, top); }
   cx.drawImage(buf, view.x0, 0, view.w, VH, 0, top, cv.width, cv.height - top);
   drawSwapDim(); // 换剑 (BACKLOG 92): time is slow while its panel is open
-  if (showOn()) { if (!showPicture()) drawBubble(cam, actorMini); return; } // an ending: only the picture and the hero's line
+  if (showOn()) { if (!showPicture()) drawBubble(cam); return; } // an ending: only the picture and the hero's line
   if (game.mode !== 'title') drawHUD();
   drawBoonCard(cam); drawWellLines(cam); // 残光's card (BACKLOG 152) first: the 井口's line keeps off it (161b)
   if (game.showBoxes && game.mode !== 'title') drawFrameData();
-  drawGearTags(); drawNums(); if (game.train) drawTrainSign(cam); drawSwapPanel(cam); drawLampName(cam); drawBubble(cam, actorMini); drawBanner(); drawAwakeTitle(); drawCard(); if (game.mode === 'play' && !(game.well && game.well.engulf > 0)) drawEpicEdges(cam); drawBossArrow(); // the 训练场 board's words (BACKLOG 89)
+  drawGearTags(); drawNums(); if (game.train) drawTrainSign(cam); drawSwapPanel(cam); drawLampName(cam); drawBubble(cam); drawBanner(); drawAwakeTitle(); drawCard(); if (game.mode === 'play' && !(game.well && game.well.engulf > 0)) drawEpicEdges(cam); drawBossArrow(); // the 训练场 board's words (BACKLOG 89)
 }

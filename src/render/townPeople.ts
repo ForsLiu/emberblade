@@ -3,7 +3,7 @@
 import { LAMP_ORANGE } from '../logic/consts';
 import { game } from '../logic/state';
 import { figure, WARM_LINE } from './figure';
-import { g, px, ell, drawTo } from './gfx';
+import { g, px, ell } from './gfx';
 import { drawLitPerson, litPerson } from './props';
 import { drawTownKing } from './king';
 import { drawTownSelene, townOf } from './selene';
@@ -143,21 +143,4 @@ export const inkedOf = (id: string): object => (id === 'selene' ? townOf : inked
 export function drawInked(id: string, x: number, y: number, face: number): boolean {
   if (!isDrawn(id)) return false;
   g.save(); g.translate(x, y); figure((inked[id] ??= {}), () => { drawFolk(id, 0, 0, face) || drawLitPerson(id, 0, 0, face); }, WARM_LINE); g.restore(); return true;
-}
-
-/** Portrait canvas size for a shop panel (docs/ART.md 蒂莉的糖摊, 铁匠铺的分解栏): the person at full size, shown at about 24 px tall. */
-export const PIC_W = 32, PIC_H = 44;
-/** Draws person `id` standing in a PIC_W × PIC_H canvas (cleared first), foot at the bottom middle, facing left toward the panel. */
-export function drawPortrait(ctx: CanvasRenderingContext2D, id: string): void {
-  ctx.clearRect(0, 0, PIC_W, PIC_H);
-  drawTo(ctx, () => { if (!drawFolk(id, PIC_W / 2, PIC_H - 2, -1)) drawLitPerson(id, PIC_W / 2, PIC_H - 2, -1); });
-}
-
-/** Where the foot goes under a small likeness, half of the person's height; 托比 is a boy (26). */
-const MINI_FOOT = 21, MINI_SMALL: Record<string, number> = { toby: 14 };
-/** Person `id`'s head and shoulders, half size, in a `size` px box at x, y (logical px of the screen canvas, `k` canvas px each), facing `face`. */
-export function drawTownMini(ctx: CanvasRenderingContext2D, id: string, x: number, y: number, size: number, k: number, face: 1 | -1): void {
-  ctx.save(); ctx.beginPath(); ctx.rect(x * k, y * k, size * k, size * k); ctx.clip();
-  ctx.translate((x + size / 2) * k, (y + (MINI_SMALL[id] ?? MINI_FOOT)) * k); ctx.scale(k / 2, k / 2);
-  drawTo(ctx, () => { if (!drawFolk(id, 0, 0, face)) drawLitPerson(id, 0, 0, face); }); ctx.restore();
 }

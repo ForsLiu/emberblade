@@ -6,7 +6,7 @@ import { bestLine, hockLine, wellPityLine, wellRows } from '../logic/well';
 import { abyssStarts } from '../logic/abyss';
 import { fill } from '../logic/text';
 import type { WellMode } from '../logic/wellGen';
-import { drawPortrait, PIC_W, PIC_H } from '../render/townPeople';
+import { faceOn } from '../render/faces';
 import { $ } from './dom';
 import { showOv } from './overlays';
 
@@ -23,8 +23,7 @@ function icon(m: WellMode): HTMLCanvasElement {
 
 /** Opens the panel; `go(mode, start)` starts a run down that way from floor `start` (探底's 从第 {层数} 层下, BACKLOG 156). */
 export function showWell(go: (m: WellMode, start: number) => void): void {
-  const pic = $<HTMLCanvasElement>('wlPic'); pic.width = PIC_W; pic.height = PIC_H;
-  const ctx = pic.getContext('2d'); if (ctx) drawPortrait(ctx, 'hock');
+  faceOn($<HTMLCanvasElement>('wlPic'), 'hock');
   $('wlTitle').textContent = TXT.well.title;
   $('wlLine').textContent = hockLine();
   const box = $('wlRows'); box.textContent = '';

@@ -20,7 +20,7 @@ export function dbgBox(a: Facing & { team: number }, box: Box, life?: number): v
   dbgPush(lo, hi, a.y, box[2], a.z + box[3], a.z + box[4], a.team, life || 0.15);
 }
 
-export function banner(t: string): void { game.banner = { text: t, t: 0 }; }
+export function banner(t: string, boss = false): void { game.banner = { text: t, t: 0, ...(boss ? { boss } : {}) }; }
 /** A line at the top of the screen; none from 你的影子 kneeling on (BACKLOG 171): the result lists what was picked up. */
 export function msg(t: string, c?: string): void { if (game.choice) return; game.msgs.push({ text: t, col: c || '#efe6d8', t: 0 }); if (game.msgs.length > 4) game.msgs.shift(); }
 
