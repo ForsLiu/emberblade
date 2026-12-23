@@ -20,22 +20,24 @@ const STITCH = '#c8b48a', SLIT = '#1a0c10';
 
 /** Pose: mallet angle (0 forward, negative up), body lean, crouch, legs, a breath's rise, the throwing arm raised (0–1, kegs in hand), and the yield / flee poses. */
 interface Pose { a: number; lean: number; crouch: number; legs: Steps; up: number; late: number; toss: number; kegs: number; kneel: boolean; flee: boolean; fuse: number }
+/** How far back 抡槌 hauls the mallet. */
+const HAUL = -2.75;
 function pose(e: Mon): Pose {
   const f = breath(e), p: Pose = { a: -2.3 + LATE[f] * 0.03, lean: 0, crouch: 0, legs: STAND, up: RISE[f], late: LATE[f], toss: 0, kegs: 0, kneel: false, flee: false, fuse: 0 };
   const A = bossMove(e), mv = e.mv, s = e.state, w = A ? (e.phase === 2 ? A.rageWind ?? A.wind : A.wind) : 1, k = clamp(e.st / (w || 1), 0, 1);
   if (s !== 'idle') { p.up = 0; p.late = 0; }
   if (s === 'walk') { p.legs = steps(e.anim * 5, 9, 4); p.crouch = p.legs.dip; }
   if (s === 'wind') p.legs = { ...STAND, legA: 4, legB: -5 };
-  // 抡槌: the mallet goes up over his head, then comes down in front
-  if (s === 'wind' && mv === 'maul') { p.a = -2.3 + (-Math.PI / 2 - 0.5 + 2.3) * Math.min(1, k * 1.5); p.lean = -4 * k; }
-  if (s === 'act' && mv === 'maul') { p.a = -Math.PI / 2 - 0.5 + clamp(e.st / 0.06, 0, 1) * (Math.PI / 2 + 0.85); p.lean = 6; p.crouch = 4; p.legs = { ...STAND, legA: 9, legB: -7 }; }
+  // 抡槌: the mallet hauled far back behind him, then over his head and down in front
+  if (s === 'wind' && mv === 'maul') { p.a = -2.3 + (HAUL + 2.3) * Math.min(1, k * 1.5); p.lean = -8 * k; p.crouch = 3 * k; }
+  if (s === 'act' && mv === 'maul') { p.a = HAUL + clamp(e.st / 0.06, 0, 1) * (0.35 - HAUL); p.lean = 6; p.crouch = 4; p.legs = { ...STAND, legA: 9, legB: -7 }; }
   // 扔火桶 / 连环火桶: a keg (three) unhooked from the belt and raised behind the head
-  if (s === 'wind' && (mv === 'keg' || mv === 'kegs3')) { p.toss = k; p.kegs = mv === 'kegs3' ? 3 : 1; p.a = 0.9; p.lean = -3 * k; }
+  if (s === 'wind' && (mv === 'keg' || mv === 'kegs3')) { p.toss = k; p.kegs = mv === 'kegs3' ? 3 : 1; p.a = 0.15; p.lean = -3 * k; }
   // 火桶落地: crouch with the fuse on the back keg lit, jump, the mallet raised; the ring goes off as he lands
   if (s === 'wind' && mv === 'bigkeg') { p.fuse = 1; p.a = -Math.PI / 2 - 0.3; p.crouch = e.z > 0 ? -2 : 5 * k; if (e.z > 0) p.legs = { legA: 5, legB: -5, liftA: 6, liftB: 3, dip: 0 }; }
-  if (s === 'recover') { p.a = 0.52; p.lean = 5; p.crouch = 3 + (Math.sin(e.anim * 8) > 0 ? 1 : 0); p.legs = { ...STAND, legA: 6, legB: -5 }; }
+  if (s === 'recover') { p.a = 0.36; p.lean = 5; p.crouch = 3 + (Math.sin(e.anim * 8) > 0 ? 1 : 0); p.legs = { ...STAND, legA: 6, legB: -5 }; }
   if (s === 'flinch') { p.lean = -4; p.legs = { ...STAND, legA: 4, legB: -5 }; }
-  if (s === 'interrupted') { p.crouch = 6; p.a = 0.62; p.lean = -7; p.legs = { ...STAND, legA: 8, legB: -6 }; }
+  if (s === 'interrupted') { p.crouch = 6; p.a = 0.36; p.lean = -7; p.legs = { ...STAND, legA: 8, legB: -6 }; }
   if (s === 'dead' && e.end === 'flee') { p.flee = true; p.legs = steps(e.st * 14, 13, 7); p.lean = 5; }
   else if (s === 'dead' && e.end !== 'shatter' && e.end !== '') { p.kneel = true; p.crouch = W.D.props.kneelDrop; }
   else if (s === 'dead') { p.crouch = Math.min(18, e.st * 20); p.lean = -5; p.a = 0.5; }
@@ -94,7 +96,7 @@ export function drawBuck(e: Mon): void {
   const kx = q.flee ? bx + 19 : bx - 23, ky = q.flee ? by - 46 : by - 53, hx = bx + 3 + Math.round(q.lean * 0.4), hy = by - 68;
   bossFigure(e, (pix) => {
     // the mallet he dropped lies on the floor in front of him while he kneels
-    if (q.kneel) mallet(12, -6, 0.02);
+    if (q.kneel) mallet(12, -13, 0);
     const hip = Math.min(-10, -24 + by);
     if (!q.flee) backKeg(kx, ky);
     // the far leg; the far arm: hanging by the belt, or both up when he gives in
@@ -121,11 +123,11 @@ export function drawBuck(e: Mon): void {
     if (q.kneel) { limb(bx - 11, by - 47, bx - 20, by - 59, 10, 9, HIDE); limb(bx - 20, by - 59, bx - 18, by - 72, 9, 8, HIDE); plate(); pix.cloth = false; fist(bx - 18, by - 76); return; }
     if (q.flee) { backKeg(kx, ky); limb(bx - 9, by - 45, bx + 2, by - 32, 10, 9, HIDE); limb(bx + 2, by - 32, bx + 23, by - 31, 8, 7, HIDE); plate(); pix.cloth = false; fist(bx + 25, by - 31); return; } // running off hugging the keg to his chest
     // the throwing arm: back and up with the kegs in hand
-    if (q.toss > 0) {
+    if (q.kegs > 0) {
       const ax = bx - 9 - 3 * q.toss, ay = by - 48 - 20 * q.toss;
       limb(bx - 11, by - 47, bx - 19, by - 50 - 4 * q.toss, 10, 9, HIDE); limb(bx - 19, by - 50 - 4 * q.toss, ax, ay, 9, 7, HIDE);
       for (let i = 0; i < q.kegs; i++) smallKeg(ax + 1 + (i - (q.kegs - 1) / 2) * 8, ay - 8 - (i === 1 ? 3 : 0));
-      fist(ax, ay); mallet(bx + 17, by - 25, 0.42); fist(bx + 17, by - 25); plate(); return;
+      fist(ax, ay); mallet(bx + 17, by - 25, q.a); fist(bx + 17, by - 25); plate(); return;
     }
     // the mallet arm from the near shoulder; both fists on the handle
     const sx = bx + 6, sy = by - 46 - q.late, cos = Math.cos(q.a), sin = Math.sin(q.a), ux = sx + 6 * cos, uy = sy + 6 * sin;

@@ -39,7 +39,7 @@ function pose(e: Mon): Pose {
   if (s !== 'idle') p.up = 0;
   if (s === 'wind' || s === 'act' || s === 'recover') p.legs = { ...STAND, legA: 6, legB: -5 };
   // 铁拳: the gauntlet drawn back to the shoulder, then driven straight out (the fist ends 62 ahead)
-  if (s === 'wind' && mv === 'punch') { p.gx = 18 - 6 * k; p.gy = -38; p.lean = -3 * k; p.crouch = 2 * k; }
+  if (s === 'wind' && mv === 'punch') { const u = Math.min(1, k * 1.6); p.gx = 18 - 24 * u; p.gy = -34 - 12 * u; p.lean = -5 * u; p.crouch = 2 * k; }
   if (s === 'act' && mv === 'punch') { p.gx = 18 + 37 * clamp(e.st / 0.04, 0, 1); p.gy = -34; p.lean = 5; p.crouch = 2; }
   // 调音光束: the gauntlet held out low, the crystal filling up; it fires along the floor
   if (s === 'wind' && mv === 'beam') { p.gx = 20; p.gy = -32; p.lean = 2; p.crouch = 3; p.glow = k; }
@@ -73,12 +73,14 @@ function crystal(e: Mon, x: number, y: number, glow: number): void {
 /** The arm from the shoulder to the gauntlet at (gx, gy): a thin sleeve, a brass tuning coil, the huge iron fist, plated fingers curled, the crystal's claw on its back. */
 function gauntlet(P: Pal, sx: number, sy: number, gx: number, gy: number): void {
   gx = Math.round(gx); gy = Math.round(gy); const mx = (sx + gx) / 2 - (gx - sx > 30 ? 0 : 3), my = (sy + gy) / 2 + (gx - sx > 30 ? 0 : 5);
-  limb(sx, sy, mx, my, 7, 6, P.robe); limb(mx, my, gx - 4, gy, 7, 9, GLOVE);
+  limb(sx, sy, mx, my, 10, 9, [INK_LINE, INK_LINE, INK_LINE]); // its own ink line, so the arm comes off the robe behind it
+  limb(sx, sy, mx, my, 7, 6, P.mantle); limb(mx, my, gx - 4, gy, 7, 9, GLOVE);
   for (let i = 0; i < 3; i++) { const k = 0.25 + i * 0.22, x = mx + (gx - 6 - mx) * k, y = my + (gy - my) * k; px(x - 1, y - 5, 2, 10, i === 1 ? BRASSY[1] : BRASSY[2]); }
   bitmap(gx - 10, gy - 10, [
-    '....aaaaaaaaa........', '..aaabbbbbbbbaaa.....', '.aabbbbbbbbbbbaaaa...', '.abbbbbbbbbbbbabbba..', 'aabbkkkkkkkkbbcbbbca.', 'abbkkkkkkkkkkbcccccc.', 'abbkkkkkkkkkkbabbbba.', 'abbkkkkkkkkkkbabbbbca',
-    'abbkkkkkkkkkkbcccccc.', 'abbkkkkkkkkkkbabbbba.', 'abbkkkkkkkkkkbabbbbca', 'abbkkkkkkkkkkbcccccc.', 'abbbkkkkkkkkbbabbbba.', 'cbbbbbbbbbbbbbabbbca.', '.cbbbbbbbbbbbccccccc.', '.ccbbbdbbbdbbbbbcc...', '..cccccccccccccc.....', '....ccccccccc........',
+    '....aaaaaaaaa........', '..aaabbbbbbbbaaa.....', '.aabbbbbbbbbbbaaaa...', '.abbbbbbbbbbbbabbba..', 'aabbkkkkkkkkbbcbbbca.', 'abbkkkkkkkkkkbccc....', 'abbkkkkkkkkkkbabbbba.', 'abbkkkkkkkkkkbabbbbca',
+    'abbkkkkkkkkkkbccc....', 'abbkkkkkkkkkkbabbbba.', 'abbkkkkkkkkkkbabbbbca', 'abbkkkkkkkkkkbccc....', 'abbbkkkkkkkkbbabbbba.', 'cbbbbbbbbbbbbbabbbca.', '.cbbbbbbbbbbbccccccc.', '.ccbbbdbbbdbbbbbcc...', '..cccccccccccccc.....', '....ccccccccc........',
   ], { a: GLOVE[0], b: GLOVE[1], c: GLOVE[2], k: INK_LINE, d: GLOVE[0] });
+  bitmap(gx - 2, gy - 13, ['..aaaa...', '.abbbbaa.', '.abbbbbba', '.abbbcccc', 'abbbbbc..', 'bbbbbbb..'], { a: GLOVE[0], b: GLOVE[1], c: GLOVE[2] }); // the thumb, cocked over the fist
   px(gx - 11, gy - 5, 2, 9, BRASSY[1]); px(gx - 11, gy + 3, 2, 2, BRASSY[2]);
   for (const [x, y] of [[-6, -5], [3, -5], [-6, 4], [3, 4]]) px(gx + x - 1, gy + y - 1, 2, 2, BRASSY[1]); // the claws that hold the crystal
 }

@@ -32,7 +32,7 @@ function palette(e: Mon): Pal {
 /** Pose: the halberd's angle (0 forward, negative up) and grip, lean forward, crouch, legs, the rise of a breath, whether he kneels, and the lamp hung on the hook (转灯). */
 interface Pose { a: number; gx: number; lean: number; crouch: number; up: number; late: number; legs: Steps; kneel: boolean; hung: boolean }
 /** The halberd carried upright in front, its butt near the floor. */
-const REST = -1.42, FRONT = 13;
+const REST = -1.45, FRONT = 23;
 function pose(e: Mon): Pose {
   const f = breath(e), p: Pose = { a: REST, gx: FRONT, lean: 0, crouch: 0, up: RISE[f], late: LATE[f], legs: STAND, kneel: false, hung: false };
   const A = bossMove(e), mv = e.mv, s = e.state, w = A ? (e.phase === 2 ? A.rageWind ?? A.wind : A.wind) : 1, k = clamp(e.st / (w || 1), 0, 1);
@@ -47,10 +47,10 @@ function pose(e: Mon): Pose {
   if (s === 'wind' && mv === 'spin') { p.gx = from(-2); p.a = -1.2 - 0.37 * k; p.crouch = 3 - 5 * k; p.lean = -2; }
   if (s === 'act' && mv === 'spin') { p.a = -Math.PI / 2 + Math.PI * 2 * clamp(e.st / (A?.active || 0.4), 0, 1); p.lean = 2; p.hung = true; }
   if (mv === 'fog' && (s === 'wind' || s === 'act')) { p.gx = 8; p.a = -1.5; p.crouch = 4; p.lean = 3; }
-  if (s === 'recover') { p.gx = 2; p.a = 0.4; p.lean = 4; p.crouch = 3 + (Math.sin(e.anim * 8) > 0 ? 1 : 0); p.legs = { ...STAND, legA: 5, legB: -4 }; }
+  if (s === 'recover') { p.gx = 2; p.a = 0.3; p.lean = 4; p.crouch = 3 + (Math.sin(e.anim * 8) > 0 ? 1 : 0); p.legs = { ...STAND, legA: 5, legB: -4 }; }
   if (s === 'flinch') { p.lean = -4; p.legs = { ...STAND, legA: 4, legB: -5 }; }
-  if (s === 'interrupted') { p.gx = 4; p.crouch = 6; p.a = 0.5; p.lean = -6; p.legs = { ...STAND, legA: 7, legB: -6 }; }
-  if (s === 'dead' && e.end !== 'leave') { p.kneel = true; p.crouch = W.D.props.kneelDrop; p.gx = 19; p.a = -1.5; p.lean = 3; p.up = 0; p.late = 0; p.legs = STAND; }
+  if (s === 'interrupted') { p.gx = 4; p.crouch = 6; p.a = 0.26; p.lean = -6; p.legs = { ...STAND, legA: 7, legB: -6 }; }
+  if (s === 'dead' && e.end !== 'leave') { p.kneel = true; p.crouch = W.D.props.kneelDrop; p.gx = 28; p.a = -1.5; p.lean = 3; p.up = 0; p.late = 0; p.legs = STAND; }
   return p;
 }
 
@@ -121,7 +121,7 @@ function veins(on: boolean, pts: readonly (readonly [number, number, number, num
 export function drawHawk(e: Mon): void {
   const P = palette(e), q = pose(e), out = (k: keyof Pal): boolean => !e.shade && P[k] === GREY[k], grey = !e.shade && greyShare(e) > 0;
   const bx = Math.round(q.lean * 0.6), by = Math.round(q.crouch) - q.up, lag = follow(e, e.vx * e.face, 0), sway = clamp(lag.x / 14, -2, 5) + Math.sin(e.anim * 1.7) * 0.8;
-  const hx = bx + 13 + Math.round(q.lean * 0.3), hy = by - 55, lx = bx + 6, ly = by - 49, hung = q.hung && !e.dead;
+  const hx = bx + 18 + Math.round(q.lean * 0.3), hy = by - 58, lx = bx + 6, ly = by - 49, hung = q.hung && !e.dead;
   const gx = bx + q.gx, gy = Math.round(q.crouch) - 38 - q.late, butt = Math.min(34, q.a < -1 ? -gy - 2 : 24);
   const tip = (d: number, s: number): [number, number] => [gx + Math.cos(q.a) * d - Math.sin(q.a) * s, gy + Math.sin(q.a) * d + Math.cos(q.a) * s], hook = tip(81, 12);
   // night fog dripping off the hem while he is out (behind him, no ink line)

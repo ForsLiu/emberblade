@@ -22,7 +22,7 @@ const STEAM = '#c8ccd0', SMOKE = '#3b3340', RUST = '#7a4a2e', RUST_L = '#9a6a42'
 interface Pose { fx: number; fy: number; bx: number; by: number; lean: number; crouch: number; steam: number; shake: number }
 function pose(e: Mon): Pose {
   const bob = [0, -1, -1, 0][breath(e)];
-  const p: Pose = { fx: 44, fy: -30 + bob, bx: 24, by: -46 + bob, lean: 0, crouch: 0, steam: 0, shake: 0 };
+  const p: Pose = { fx: 44, fy: -30 + bob, bx: 38, by: -76 - bob, lean: 0, crouch: 0, steam: 0, shake: 0 };
   const A = bossMove(e), mv = e.mv, s = e.state, w = A ? (e.phase === 2 ? A.rageWind ?? A.wind : A.wind) : 1, k = clamp(e.st / (w || 1), 0, 1);
   if (s === 'walk') p.shake = Math.sin(e.anim * 14) * 0.8;
   // 冲压: one arm hauled up high and out over the spot it will hit (playtest 33: the plate hangs above where it lands),
@@ -30,11 +30,11 @@ function pose(e: Mon): Pose {
   if (s === 'wind' && mv === 'stamp') { p.fx = 44 + 48 * Math.min(1, k * 1.4); p.fy = -30 - 74 * Math.min(1, k * 1.4); p.lean = -3 * k; }
   if (s === 'act' && mv === 'stamp') { const u = clamp(e.st / (A?.hitAt || 0.06), 0, 1); p.fx = 92; p.fy = -104 + 100 * u; p.lean = 4 * u; p.crouch = 3 * u; }
   // 矿车: the back arm reaches behind and shoves the empty cart out along the rails
-  if (s === 'wind' && mv === 'cart') { p.bx = 30 - 68 * Math.min(1, k * 1.5); p.by = -24; p.lean = -2; }
+  if (s === 'wind' && mv === 'cart') { const u = Math.min(1, k * 1.5); p.bx = 38 - 104 * u; p.by = -76 + 44 * u; p.lean = -2; }
   // 喷汽: it shudders while the steam creeps out to both sides (it reaches its full width as the wind-up ends, playtest 33),
   // then the boiler blows scalding steam over all of it
-  if (s === 'wind' && mv === 'steam') { p.shake = Math.sin(e.st * 50) * k; p.steam = Math.max(0.01, 0.99 * k); p.fy = -40; p.by = -42; }
-  if (s === 'act' && mv === 'steam') { p.steam = 1; p.fy = -42; p.by = -44; p.shake = Math.sin(e.st * 60) * 0.6; }
+  if (s === 'wind' && mv === 'steam') { p.shake = Math.sin(e.st * 50) * k; p.steam = Math.max(0.01, 0.99 * k); p.fy = -40; }
+  if (s === 'act' && mv === 'steam') { p.steam = 1; p.fy = -42; p.shake = Math.sin(e.st * 60) * 0.6; }
   if (s === 'recover') { p.fx = mv === 'stamp' ? 86 - 30 * clamp(e.st, 0, 1) : 44; p.fy = mv === 'stamp' ? -6 - 20 * clamp(e.st, 0, 1) : -30; p.crouch = 2; }
   if (s === 'flinch') p.lean = -3;
   if (s === 'interrupted') { p.lean = -5; p.crouch = 3; p.fx = 40; p.fy = -14; p.bx = 26; p.by = -12; p.shake = Math.sin(e.st * 40); }
@@ -90,8 +90,9 @@ export function drawForeman(e: Mon): void {
   bossFigure(e, (pix) => {
     // the rails under it, sleepers, the undercarriage
     for (let x = -54; x < 56; x += 9) { px(x, -1, 5, 3, WOOD); px(x, -1, 5, 1, RUST_D); } px(-56, -3, 112, 2, BRIGHT[1]); px(-56, -3, 112, 1, BRIGHT[0]);
-    // the back arm (behind the body), the chimney
-    arm(6 + lx, cy - 56, q.bx + lx, q.by + cy, true);
+    // the back arm (behind the body; reaching back for the cart, in front of the housing), the chimney
+    const reaching = e.state === 'wind' && e.mv === 'cart';
+    if (!reaching) arm(6 + lx, cy - 56, q.bx + lx, q.by + cy, true);
     hull([[-94, -46, -39], [-66, -47, -38], [-58, -48, -37]], FRAME, lx, cy, 1, 0.4); px(lx - 49, cy - 97, 13, 4, SHELL[1]); px(lx - 49, cy - 97, 13, 1, SHELL[0]); px(lx - 49, cy - 94, 13, 1, SHELL[2]); for (const y of [-84, -72]) { px(lx - 48, cy + y, 11, 2, SHELL_D[1]); px(lx - 48, cy + y, 5, 1, SHELL[1]); }
     for (const wx of [-30, -4, 24]) wheel(wx, -11, wx === -4 ? 6 : 8, spin);
     tone(lx - 42, cy - 25, 78, 8, FRAME); px(lx - 42, cy - 18, 78, 1, FRAME[2]); for (let x = -38; x < 34; x += 8) px(lx + x, cy - 22, 1, 1, BRIGHT[0]); px(lx + 34, cy - 24, 6, 5, SHELL_D[1]); px(lx + 38, cy - 26, 3, 9, FRAME[1]);
@@ -107,6 +108,7 @@ export function drawForeman(e: Mon): void {
     dome(lx, cy - 36, 25, 20, SHELL); for (const x of [-15, 15]) for (let j = -15; j <= 15; j++) { const k = Math.sqrt(1 - (j / 21) ** 2); px(lx + x * k, cy - 36 + j, 2, 1, j < -4 && x < 0 ? SHELL[1] : SHELL[2]); if (j % 5 === 0) px(lx + x * k, cy - 36 + j, 1, 1, SHELL[0]); }
     limb(lx + 2, cy - 57, lx + 16, cy - 57, 4, 4, FRAME); limb(lx + 16, cy - 57, lx + 20, cy - 48, 4, 4, FRAME); px(lx + 3, cy - 62, 4, 5, SHELL[1]); px(lx + 1, cy - 63, 8, 2, SHELL[0]);
     dome(lx, cy - 30, 10, 10, FRAME); for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8 * Math.PI * 2; px(lx + Math.cos(a) * 8, cy - 30 + Math.sin(a) * 8, 1, 1, BRIGHT[0]); } px(lx - 5, cy - 35, 11, 11, SOOT); px(lx + 9, cy - 32, 3, 5, BRIGHT[1]);
+    if (reaching) arm(6 + lx, cy - 56, q.bx + lx, q.by + cy, true);
     // the front arm (in front of the body)
     pix.cloth = false; arm(18 + lx, cy - 52, q.fx + lx, q.fy + cy, false);
   }, WARM_LINE);
