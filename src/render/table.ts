@@ -1,5 +1,5 @@
 // 黄铜大厅's long table (docs/ART.md 物件·长桌和上座; redrawn in BACKLOG 183d): scenery of the boss room behind the seat, it stays
-// on a replay when the seat does not. A white runner's worth of brass over a wine-red cloth that hangs in folds, its hem
+// on a replay when the seat does not. Brass over a wine-red cloth that hangs in folds, its hem
 // scalloped with a brass fringe, the turned legs in the dark under it. Painted once; the candles' flames are live.
 import { LAMP_ORANGE } from '../logic/consts';
 import { game, W } from '../logic/state';

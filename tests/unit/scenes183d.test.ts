@@ -9,11 +9,12 @@ import { pixel, type Pix } from '../../src/render/pix';
 import type { Variant } from '../../src/render/places';
 
 type Fill = { c: string; x: number; y: number; w: number; h: number };
-let laid: Fill[] = [];
+let laid: Fill[] = [], shown = 0;
 const ctx = (): unknown => {
   const st: Record<string, unknown> = { globalAlpha: 1, fillStyle: '' }; let e: number[] = [];
   return new Proxy(st, { get: (t, k: string) => (k === 'createImageData' ? (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) })
     : k === 'fillRect' ? (x: number, y: number, w: number, h: number) => laid.push({ c: String(t.fillStyle), x, y, w, h })
+    : k === 'drawImage' ? () => { shown++; }
     : k === 'ellipse' ? (x: number, y: number, a: number, b: number) => { e = [x, y, a, b]; }
     : k === 'fill' ? () => { if (e.length) laid.push({ c: String(t.fillStyle), x: e[0] - e[2], y: e[1] - e[3], w: e[2] * 2, h: e[3] * 2 }); }
     : k in t ? t[k] : () => ({ addColorStop() {} })), set: (t, k: string, v) => { t[k] = v; return true; } });
@@ -45,7 +46,8 @@ describe('the scenes (BACKLOG 183d)', () => {
     // the bright ball and its tail: over time the tail lies left of it as often as right
     let left = 0, right = 0; for (let t = 0; t < 24; t += 0.5) { const q = live('hawk', 0, t), i = q.findIndex((f) => f.c === '#8fdce6'); const ball = q[i], tail = q.slice(0, i).filter((f) => f.c === '#234c5a').at(-1)!; const d = tail.x + tail.w / 2 - ball.x - ball.w / 2; if (d < -1) left++; if (d > 1) right++; }
     expect(left).toBeGreaterThan(5); expect(right).toBeGreaterThan(5);
-    const p = far('hawk', 0), rows = Array.from({ length: 28 }, (_, i) => count(p, ['#22384a', '#1b2f40'], 0, p.w - 3, 152 + i, 152 + i) / (p.w - 2)); expect(Math.max(...rows) - Math.min(...rows)).toBeGreaterThan(0.2);
+    // clear stretches between the banks in every row: a mesh has 1 to 3 px of them, or a whole row
+    const p = far('hawk', 0), fog = ['#22384a', '#1b2f40'].map(pixel); for (let y = 153; y < 176; y++) { let run = 0, most = 0; for (let x = 0; x < p.w - 2; x++) { run = fog.includes(at(p, x, y)) ? 0 : run + 1; most = Math.max(most, run); } expect(most, `row ${y}`).toBeGreaterThan(20); expect(most, `row ${y}`).toBeLessThan(600); }
   });
 
   it('灰烬林: the ribs of a fallen trunk stand at uneven distances', () => {
@@ -71,11 +73,26 @@ describe('the scenes (BACKLOG 183d)', () => {
       for (const d of drops) { expect(Math.abs(d.x - x)).toBeLessThanOrEqual(hr); expect(d.y + d.h).toBeGreaterThan(40); expect(d.y + d.h).toBeLessThan(180); }
       const xs = [...new Set(drops.map((d) => d.x))].sort((a, b) => a - b), gaps = xs.slice(1).map((q, i) => q - xs[i]); expect(Math.max(...gaps)).toBeGreaterThan(Math.min(...gaps) * 1.5); expect(new Set(drops.map((d) => d.h)).size).toBeGreaterThan(2);
     }
+    // one drop followed: the foot of drop i at a time, between two of its turns; each later stretch is longer
+    const foot = (t: number): number => { const d = live('augustine', 0, t).filter((f) => f.c === '#0b0d18' && f.w === 1)[0]; return d.y + d.h; }, T0 = 2.1; const y = [0.4, 0.6, 0.8, 0.98].map((k) => foot(T0 * (4 + k))), d = y.slice(1).map((v, i) => v - y[i]); expect(d[0]).toBeGreaterThan(5); expect(d[1]).toBeGreaterThan(d[0] * 1.3); expect(d[2]).toBeGreaterThan(d[1] * 1.1);
+  });
+
+  it('the seat of honour is bright enough to find on the dark floor; its light and the table\'s candles are out in 百星井', async () => {
+    const { drawProp } = await import('../../src/render/props'), was = { ...st.game }; st.W.D = clone(DEFAULT_DATA); const [w, h] = DEFAULT_DATA.props.seat, e = { w, h, state: 'idle', prop: { kind: 'seat', t: 0 } } as unknown as import('../../src/logic/types').Mon;
+    const draw = (f: () => void): { area: (c: string[]) => number; cols: string[]; lights: number } => { laid = []; shown = 0; f(); const all = laid; return { area: (c) => all.filter((q) => c.includes(q.c)).reduce((a, q) => a + q.w * q.h, 0), cols: all.map((q) => q.c), lights: shown }; };
+    try {
+      Object.assign(st.game, { dungeon: 4, room: 2, well: null }); const a = draw(() => drawProp(e, 200, 222)); expect(a.area(['#a83a4a', '#c85a62'])).toBeGreaterThan(80); expect(a.area(['#c9a24a', '#e0c070'])).toBeGreaterThan(80); expect(a.cols).not.toContain('#ffd36b'); expect(a.lights).toBe(1);
+      const t = draw(() => B.drawTable(300)); expect(t.cols).toContain('#ffd9a0'); expect(t.lights).toBe(3); // itself and two lights
+      Object.assign(st.game, { well: { floor: { rooms: [{}, {}, { kind: 'boss' }] } } }); expect(draw(() => drawProp(e, 200, 222)).lights).toBe(0);
+      const out = draw(() => B.drawTable(300)); expect(out.lights).toBe(1); for (const c of ['#ffd9a0', '#ff8a2a', '#ff9a3a']) expect(out.cols).not.toContain(c);
+    } finally { Object.assign(st.game, was); }
   });
 
   it('镜湖: the ink runs from the holes in the sky, not up out of them in the water', () => {
-    const sky = S.paintPix(VW, 120, () => L.lakeSky()), still = S.paintPix(VW, 120, () => L.lakeSky(false)); expect(count(sky, ['#05060c'])).toBeGreaterThan(count(still, ['#05060c']) + 200);
-    expect(count(still, ['#05060c'], 250, 330, 64, 100)).toBe(0); // under the biggest hole (290, 50, 27 half wide)
+    // the biggest hole is at (290, 50), 27 half wide; its image lies `reflected(50)` deep, the ink would stand over it
+    const sky = S.paintPix(VW, 120, () => L.lakeSky()), water = L.lakeWater(), black = (c: number): boolean => luma(c) < 10 && c !== 0, hole = Math.round(L.reflected(50)) - 120, rim = Math.ceil(27 * 0.42 * (L.reflected(0) - L.reflected(120)) / 120) + 3;
+    expect(count(sky, ['#05060c'], 262, 318, 66, 90)).toBeGreaterThan(20); expect(black(at(water, 290, hole))).toBe(true);
+    let up = 0; for (let y = 4; y < hole - rim; y++) for (let x = 262; x <= 318; x++) if (black(at(water, x, y))) up++; expect(up).toBe(0);
   });
 
   it('训练场: each rack holds one kind of blade, no two next to each other alike', () => {
@@ -98,6 +115,7 @@ describe('the scenes (BACKLOG 183d)', () => {
   it('墨影 has a lit edge 2 px wide down its back', async () => {
     const { drawInkshade } = await import('../../src/render/mobs7'), F = await import('../../src/render/figure'); st.W.D = clone(DEFAULT_DATA);
     const { makeMon } = await import('../../src/logic/combat'), e = makeMon('inkshade', 300, 222); Object.assign(e, { state: 'idle', st: 1, anim: 0.1, face: 1 }); drawInkshade(e, 240, 200);
-    const p = F.pictureOf(e)!, edge = ['#5fc4d8', '#48a6bc', '#2f7c92'].map(pixel); let two = 0; for (let y = 0; y < p.h; y++) for (let x = 0; x + 1 < p.w; x++) if (edge.includes(p.data[y * p.w + x]) && edge.includes(p.data[y * p.w + x + 1])) { two++; break; } expect(two).toBeGreaterThan(14);
+    const p = F.pictureOf(e)!, edge = ['#5fc4d8', '#48a6bc', '#2f7c92'].map(pixel); const rows = (y0: number, y1: number): number => { let n = 0; for (let y = p.oy + y0; y <= p.oy + y1; y++) for (let x = 0; x + 1 < p.ox; x++) if (edge.includes(p.data[y * p.w + x]) && edge.includes(p.data[y * p.w + x + 1])) { n++; break; } return n; };
+    expect(rows(-40, -33), 'behind the head').toBeGreaterThanOrEqual(3); expect(rows(-28, -21), 'the back').toBeGreaterThanOrEqual(6); expect(rows(-19, -11), 'the coat').toBeGreaterThanOrEqual(6);
   });
 });

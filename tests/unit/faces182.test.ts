@@ -59,7 +59,7 @@ describe('对话头像', () => {
       mag: [['braid', ['#c4c2cc', '#94929e'], 60], ['scarf', ['#ff7a3a', '#e8551f'], 12], ['the lamp on the hook', ['#ff9a3a', '#ffd9a0'], 6, [16, 22, 3, 10]]],
       pip: [['glasses', ['#d9b45c', '#a8823a'], 14, [6, 18, 8, 13]], ['their glint', ['#f2f8ff'], 4], ['quill', ['#efe3c8', '#d0c09a'], 8, [1, 7, 2, 14]]],
       hock: [['beard', ['#e4e0d8', '#b4afae'], 35], ['lamplight on the chin', ['#ffc890', '#ff9a3a', '#ffd9a0'], 12, [6, 17, 16, 22]], ['brim', ['#6e6688', '#3f3954'], 40, [1, 22, 1, 10]]],
-      bruno: [['beard', ['#8a4e2c', '#633520'], 40], ['soot, on the lit side', ['#33262a'], 10, [6, 13, 3, 13]]],
+      bruno: [['beard', ['#8a4e2c', '#633520'], 40], ['soot, on the lit side', ['#33262a', '#5a4038'], 9, [6, 13, 3, 13]]],
       tilly: [['the gap in her teeth', ['#1c1018'], 1, [12, 12, 14, 14]], ['the teeth by it', ['#ffffff'], 4, [10, 15, 14, 14]], ['the gap two px wide', ['#1c1018'], 4, [11, 12, 13, 14]], ['the bag of sweets by her shoulder', ['#e88aa0', '#fbe6dc', '#ffd9a0'], 30, [14, 22, 14, 22]]],
       harold: [['goggles', ['#d9b45c', '#5a8a98', '#cfe6ea'], 16, [6, 18, 4, 8]], ['collar', ['#7c8cc8', '#5a6aa8'], 25, [1, 22, 14, 22]]],
       finn: [['hat', ['#a8489a', '#7a2a6a'], 25], ['feather', ['#8ad0a0', '#3f9468'], 8], ['lute', ['#46301f', '#6b4a2f'], 12, [15, 22, 10, 22]]],

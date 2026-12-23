@@ -31,7 +31,7 @@ for (const [tag, vp] of [['n', { width: 360, height: 640 }], ['s', { width: 667,
     await press(page, '#ovTitle button[data-act="new"]', true); await press(page, '#rsCards [data-new]', true); await press(page, '#ovName button[data-act="nameOk"]', true); await expect(page.locator('#ovClass')).toHaveClass(/show/);
     const reach = async (ov: string, foot: string): Promise<void> => {
       const more = await left(page, ov) > 6; if (more) await expect(arrow).toBeVisible(); else await expect(arrow).toBeHidden();
-      if (more) { const a = await box(page, '#more'), p = await box(page, `#${ov} > .panel`); expect(a.y + a.height).toBeLessThan(p.y + p.height); expect(p.y + p.height - a.y).toBeLessThan(30); expect(meets(a, await box(page, foot)), `${ov}: over its button`).toBe(false); await slide(page, ov); expect(await left(page, ov)).toBeLessThanOrEqual(6); await expect(arrow).toBeHidden(); }
+      if (more) { const a = await box(page, '#more'), p = await box(page, `#${ov} > .panel`); expect(a.y).toBeLessThan(p.y + p.height); expect(p.y + p.height - a.y).toBeLessThanOrEqual(15); expect(a.y + a.height).toBeLessThanOrEqual(vp.height); expect(meets(a, await box(page, foot)), `${ov}: over its button`).toBe(false); await slide(page, ov); expect(await left(page, ov)).toBeLessThanOrEqual(6); await expect(arrow).toBeHidden(); }
       const f = await box(page, foot), p = await box(page, `#${ov} > .panel`); expect(f.y + f.height, foot).toBeLessThanOrEqual(p.y + p.height); expect(f.y, foot).toBeGreaterThanOrEqual(p.y);
     };
     await shot('class'); await reach('ovClass', '#clsOk');
@@ -41,6 +41,7 @@ for (const [tag, vp] of [['n', { width: 360, height: 640 }], ['s', { width: 667,
     for (const [act, ov] of [['well', 'ovWell'], ['book', 'ovBook'], ['change', 'ovChange']] as const) {
       await press(page, `#ovTown [data-act="${act}"]`, true); await expect(page.locator(`#${ov}`)).toHaveClass(/show/); await shot(act);
       if (act === 'well') expect(await left(page, ov)).toBeGreaterThan(6); // it does not fit on either
+      if (act === 'change') expect(await page.locator('#chCards button').evaluateAll((l) => l.filter((b) => b.getBoundingClientRect().right > b.closest('.pcard')!.getBoundingClientRect().right).length)).toBe(0);
       await reach(ov, `#${ov} > .panel > .row button`); await press(page, `#${ov} > .panel > .row button`, true); await expect(page.locator('#ovTown')).toHaveClass(/show/); // tapped where it lies
     }
     await expect(arrow).toBeVisible({ visible: await left(page, 'ovTown') > 6 }); // 落星镇's own menu is a little too tall for the narrow one
@@ -53,6 +54,7 @@ for (const [tag, vp] of [['n', { width: 360, height: 640 }], ['s', { width: 667,
 
     // the skill panel starts at the top of the screen: its corner gives way to the button on it; the town's menu is clear of them
     expect(await knot(page, 'ovTown')).toBe(false); await press(page, '#ovTown [data-act="skills"]', true); await expect.poll(() => knot(page, 'ovSkills')).toBe(true); await shot('skills');
+    await press(page, '#ovSkills [data-act="panelBack"]', true); await page.evaluate(() => { window.__game.goto('play', 0); }); await page.waitForTimeout(300); await page.evaluate(() => (document.querySelector('#tools [data-act="pause"]') as HTMLElement).click()); await expect(page.locator('#ovPause')).toHaveClass(/show/); await shot('pause');
     expect(errors).toEqual([]); await ctx.close();
   });
 }

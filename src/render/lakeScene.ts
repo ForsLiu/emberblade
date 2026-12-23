@@ -31,6 +31,8 @@ export function mirrored(sky: Pix): Pix {
   for (let y = 0; y < DEEP; y++) { const from = HORIZON - 1 - Math.floor(y * HORIZON / DEEP), off = Math.round(Math.sin(y * 1.3) * (0.4 + y * 0.03)); for (let x = 0; x < VW; x++) p.data[(y + 1) * p.w + x + 1] = dim(sky.data[(from + 1) * sky.w + Math.max(0, Math.min(VW - 1, x + off)) + 1]); }
   return p;
 }
+/** The far water as the game shows it: that sky without its running ink. */
+export const lakeWater = (): Pix => mirrored(paintPix(VW, HORIZON, () => lakeSky(false)));
 /** What stands along the water, and the shallows (world layer; clear where the lake lies open). */
 export function lakeShore(): void {
   const r = makeLcg(31), D = lakeData(), y = SHORE;
@@ -65,7 +67,7 @@ function reeds(x: number, y: number, n: number, r: () => number): void { for (le
 let pics: { sky: HTMLCanvasElement; water: HTMLCanvasElement; shore: HTMLCanvasElement } | null = null;
 /** The backdrop at the camera; `rim` 0 to 1: how lit the rims of the holes in the water are. */
 export function drawLakeScene(cam: number, rim: number): void {
-  if (!pics) { pics = { sky: toCanvas(paintPix(VW, HORIZON, () => lakeSky())), water: toCanvas(mirrored(paintPix(VW, HORIZON, () => lakeSky(false)))), shore: toCanvas(paintPix(ROOM.w, VH, lakeShore)) }; }
+  if (!pics) { pics = { sky: toCanvas(paintPix(VW, HORIZON, () => lakeSky())), water: toCanvas(lakeWater()), shore: toCanvas(paintPix(ROOM.w, VH, lakeShore)) }; }
   g.drawImage(pics.sky, 0, 0); g.drawImage(pics.water, 0, HORIZON); px(0, HORIZON, VW, 1, '#46527c');
   if (rim > 0) for (const [hx, hy, r] of HOLES) { const y = reflected(hy); g.globalAlpha = rim * (0.6 + 0.4 * Math.sin(game.atime * 6 + hx)); g.strokeStyle = STAR; g.lineWidth = 1; g.beginPath(); g.ellipse(hx, y, r + 1, r * 0.22 + 1, 0, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1; }
   for (let i = 0; i < 9; i++) { const y = HORIZON + 5 + i * 6, k = 0.5 + 0.5 * Math.sin(game.atime * 0.7 + i * 1.9), w = 14 + (i * 17) % 34; g.globalAlpha = 0.12 + 0.3 * k; px(((i * 97 - cam * 0.2) % (VW + 60) + VW + 60) % (VW + 60) - 40, y, w, 1, '#5a6a9a'); } g.globalAlpha = 1;

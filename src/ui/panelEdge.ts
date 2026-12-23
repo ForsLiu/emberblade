@@ -14,5 +14,5 @@ export function syncPanelEdge(): void {
   const under = [...$('tools').querySelectorAll('button')].some((b) => { const q = b.getBoundingClientRect(); return q.width > 0 && q.left < r.right && q.right > r.right - KNOT && q.top < r.top + KNOT && q.bottom > r.top; });
   const key = [ui.curOv, on, under, r.left, r.bottom, r.width].join(); if (key === was) return; was = key;
   p.classList.toggle('noKnot', under); more.hidden = !on;
-  Object.assign(more.style, { left: `${r.right - KNOT - 30}px`, top: `${r.bottom - 26}px` }); // beside the corner scroll, clear of the button in the middle
+  Object.assign(more.style, { left: `${r.right - KNOT - 30}px`, top: `${Math.min(r.bottom - 10, innerHeight - 20)}px` }); // on the frame's lower line, beside the corner scroll: clear of what is on the panel
 }

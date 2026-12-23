@@ -115,7 +115,7 @@ describe('the second chapter\'s places (BACKLOG 181)', () => {
 
 describe('镜湖, 训练场, 镇门 and 落星镇 (BACKLOG 181)', () => {
   it('the lake: the sky lies upside down in the water, every hole of it, darker', () => {
-    const sky = S.paintPix(VW, 120, () => L.lakeSky(false)) /* what the water is made from: no ink runs in it (BACKLOG 183d) */, water = L.mirrored(sky), black = pixel(HOLE); let holes = 0;
+    const sky = S.paintPix(VW, 120, () => L.lakeSky(false)) /* no ink runs in the water (BACKLOG 183d) */, water = L.lakeWater(), black = pixel(HOLE); let holes = 0;
     each(sky, (c, x, y) => { if (c !== black || x % 9 || y % 5) return; holes++; const q = Math.min(water.h - 3, Math.floor(L.reflected(y)) - 120); let dark = false; for (let dy = -1; dy <= 1; dy++) for (let dx = -4; dx <= 4; dx++) { const j = q + dy, i = x + dx; if (j >= 0 && j < water.h - 2 && i >= 0 && i < VW && luma(at(water, i, j)) < 12) dark = true; } expect(dark, `${x}, ${y}`).toBe(true); });
     expect(holes).toBeGreaterThan(20); expect(mean(water)).toBeLessThan(mean(sky));
   });

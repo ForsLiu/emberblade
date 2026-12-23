@@ -39,7 +39,7 @@ function bruno(): void {
   bust(['#8a5c3a', '#65432a', '#42291c']); skull(WARM, 'broad', 3); px(9, 4, 4, 1, '#f2c8a0'); px(8, 5, 2, 1, '#f2c8a0');
   brows(8, '#4a2c1c', -1, 0); eyes(9); nose(10, WARM[1]); px(5, 9, 2, 3, WARM[1]);
   bitmap(6, 10, ['ab........bc', 'aab.....bbbc', 'aabbabbabbbc', '.aabwwwwwbbc', '.aabbbbbbbc.', '..abbabbbcc.', '..aabbbbcc..', '...abbbcc...', '....bbc.....'], { a: '#8a4e2c', b: '#633520', c: '#3e2018', w: WHITE });
-  bitmap(8, 4, ['.kkk', 'kkkk', 'kk..'], { k: '#33262a' }); bitmap(7, 11, ['kkk', '.kk'], { k: '#33262a' }); // wiped off with the back of a hand: on the lit brow and cheek, where it is not a shadow
+  bitmap(9, 5, ['.kk', 'kk.'], { k: '#5a4038' }); bitmap(7, 11, ['kkk', '.kk'], { k: '#33262a' }); // wiped off with the back of a hand: on the lit brow and cheek, where it is not a shadow
 }
 
 /** 蒂莉: a grin with a tooth missing, two short plaits, a striped bag of sweets, twisted shut, held up by her shoulder. */
@@ -78,7 +78,7 @@ function lyra(): void {
   bust(['#5a8ad0', '#3a6ab0', '#264678']); skull(SKIN);
   bitmap(5, 2, ['...aaaaaabb..', '..aaabbbbbbb.', '.aaabbbbbbbbc', '.aabbbabbbbbc', 'aabbb....bbbc', 'aabb......bbc', 'aab........bc', 'aab........c.', 'aab.......cc.', '.ab.......c..', '..b..........'], { a: '#c84a50', b: '#8a2a3a', c: '#561a2a' });
   px(9, 9, 3, 1, '#561a2a'); px(14, 7, 3, 1, '#561a2a'); px(13, 8, 1, 1, '#561a2a'); eyes(10, '#2a4a3a'); nose(11, SKIN[1]); px(11, 14, 4, 1, '#a83c40'); px(15, 13, 1, 1, '#a83c40');
-  bitmap(12, 13, ['...yyyyyy..', '.yyaaaaaayy', '.yaaaaaaaab', 'ggaaarraagg', '.yaarrrraab', 'sssarrrraab', 'ssaaarraagg', '.yaaaaaaaab', '.ybaaaaaabb', '...bbbbbb..'], { y: '#c87a3a', a: PAPER, b: '#8a4a2a', g: '#ecca80', r: '#c84a50', s: SKIN[0] });
+  bitmap(12, 13, ['...yyyyyy..', '.yyaaaaaayy', '.yaaaaaaaab', 'ggaaaaaaagg', '.yaaaaaadab', 'sssaaaaadab', 'ssaaaaadagg', '.yaaaaddaab', '.ybaaaaaabb', '...bbbbbb..'], { y: '#c87a3a', a: PAPER, b: '#8a4a2a', g: '#ecca80', d: '#c8b48e', s: SKIN[0] });
 }
 
 /** 格林: goggles up on his forehead, grease all over his face, a wide grin. */

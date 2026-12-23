@@ -18,7 +18,9 @@ function toolRects(page: Page): Promise<Rect[]> {
 async function bossRoom(page: Page): Promise<void> {
   await page.evaluate(() => window.__game.room(2));
   await expect.poll(() => page.evaluate(() => { const b = window.__game.game.boss; return !!b && b.state !== 'spawn'; })).toBe(true);
-  await page.evaluate(() => { const E = window.__game; E.game.god = true; E.game.frozen = true; });
+  await page.evaluate(() => { const E = window.__game; E.game.god = true; E.game.frozen = true;
+    // the arrow's light pulses with game time (render/hud.ts, sin(8 × atime)), which stands still from here: stop on a bright beat, not on whichever the machine was at
+    const beat = Math.PI / 4; E.game.atime = (Math.ceil(E.game.atime / beat) + 0.25) * beat; });
 }
 
 /** Puts the boss at CSS point (px, py) (its body centre), hero far left; returns the arrow drawn next frame. */
