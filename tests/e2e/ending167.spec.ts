@@ -80,6 +80,7 @@ for (const [tag, vp, mobile, branch, end] of [['d', VIEWPORTS.desktop, false, 's
     await expect(page.locator('#ovCredits')).toHaveClass(/show/); await expect(page.locator('#crTitle')).toHaveText('制作人员名单');
     await expect(page.locator('#crList')).toContainText('监制 Fors'); await expect(page.locator('#crList')).toContainText('设计、程序、美术、声音、测试 Claude');
     await expect(page.locator('#crLampsT')).toHaveText('举灯的人'); expect(await page.locator('#crNames span').allTextContents()).toEqual(LAMPS);
+    expect(await page.locator('#crNames span canvas').evaluateAll((l) => l.map((c) => (c as HTMLElement).dataset.who)), 'their 对话头像 (BACKLOG 182)').toEqual((ENDINGS as unknown as { lamps: string[] }).lamps);
     await expect(page.locator('#crLast')).toHaveText('别让灯灭了。');
     // they come up from below; a real click hurries them; they stop with the last line and the button on screen
     const roll = () => page.locator('#ovCredits .panel').evaluate((e) => new DOMMatrix(getComputedStyle(e).transform).f);

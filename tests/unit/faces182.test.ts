@@ -36,10 +36,16 @@ describe('对话头像', () => {
       const p = F.paintFace(id); expect([p.w, p.h, p.data.length], id).toEqual([24, 24, 576]); expect(p.data.includes(0), id).toBe(false);
       for (const i of [5, 12, 18]) for (const [x, y] of [[i, 0], [0, i]]) expect(at(p, x, y), id).toBe(id === 'hero' ? star : pixel(DARK_GOLD));
       if (id !== 'hero') for (const c of ['#ffd36b', '#fff6d8', '#ffd23f']) expect(p.data.includes(pixel(c)), `${id} ${c}`).toBe(false);
-      const drawn = new Set(p.data); expect(drawn.size, id).toBeGreaterThan(8);
+      expect(new Set(p.data).size, id).toBeGreaterThan(8);
       seen.add(p.data.join());
     }
     expect(seen.size).toBe(25);
+  });
+
+  it('at most 24 colours a figure (docs/ART.md 像素的规矩), the frame, the ground behind and the ink line not counted', () => {
+    const drawn = [...WHO.map((id) => F.paintFace(id)), ...PAPERS.map((id) => F.paintFace(id)), ...(['blood', 'rune', 'saint'] as const).flatMap((l) => [F.paintFace('hero', l), F.paintFace('hero', l, true), F.paintFace('shadow', l)])];
+    const ground = ['#232a4a', '#1a2040', '#10142a', '#2a0f18', '#3f7f96'].map(pixel);
+    drawn.forEach((p, i) => { const cols = new Set<number>(); for (let y = 1; y < 23; y++) for (let x = 1; x < 23; x++) cols.add(at(p, x, y)); for (const c of [0, ...ground]) cols.delete(c); expect(cols.size, `${i} ${WHO[i] ?? ''}`).toBeLessThanOrEqual(24); });
   });
 
   it('图纸 and 请帖 are a sheet of paper with no frame', () => {
@@ -56,11 +62,11 @@ describe('对话头像', () => {
       bruno: [['beard', ['#8a4e2c', '#633520'], 40], ['soot', ['#33262a'], 6]],
       tilly: [['the gap in her teeth', ['#1c1018'], 1, [12, 12, 14, 14]], ['the teeth by it', ['#ffffff'], 4, [10, 15, 14, 14]], ['sweets', ['#e88aa0', '#ffd9a0'], 8, [8, 16, 1, 5]]],
       harold: [['goggles', ['#d9b45c', '#5a8a98', '#cfe6ea'], 16, [6, 18, 4, 8]], ['collar', ['#7c8cc8', '#5a6aa8'], 25, [1, 22, 14, 22]]],
-      finn: [['hat', ['#a8489a', '#7a2a6a'], 25], ['feather', ['#8ad0a0', '#3f9468'], 8], ['lute', ['#5a3822', '#6b4a2f'], 12, [15, 22, 10, 22]]],
+      finn: [['hat', ['#a8489a', '#7a2a6a'], 25], ['feather', ['#8ad0a0', '#3f9468'], 8], ['lute', ['#46301f', '#6b4a2f'], 12, [15, 22, 10, 22]]],
       lyra: [['drum', ['#efe3c8'], 20, [13, 22, 13, 22]], ['one brow up', ['#561a2a'], 3, [13, 16, 7, 8]]],
       grin: [['goggles', ['#d9b45c', '#8ab0c0', '#f2f8ff'], 16, [6, 18, 4, 9]], ['grease', ['#3a2c28'], 7], ['grin', ['#ffffff'], 8]],
       toby: [['bucket', ['#a4a8b2', '#6e727e'], 60], ['big eyes', ['#ffffff', '#1c1018'], 20, [7, 17, 10, 14]], ['drumstick', ['#f0d8a8', '#c09a60'], 6]],
-      amy: [['cap', ['#5a6aa8', '#3a4a8a'], 25, [1, 22, 1, 8]], ['ink on the nose', ['#1c2a5a'], 3, [11, 15, 11, 14]], ['books', ['#a83c44', '#3f8a68', '#c89a4a'], 25]],
+      amy: [['cap', ['#5a6aa8', '#3a4a8a'], 25, [1, 22, 1, 8]], ['ink on the nose', ['#1c2a5a'], 3, [11, 15, 11, 14]], ['books', ['#a83c44', '#3f8a68', '#d9b45c'], 25]],
       king: [['crown', ['#d0aa58', '#a07a34'], 25, [1, 22, 1, 7]], ['beard', ['#e4e0d8', '#b4afae'], 60]],
       selene: [['horns', ['#d8c8a4'], 10], ['scar', ['#a83440'], 6], ['scales', ['#e05048', '#a82830'], 35, [1, 22, 15, 22]]],
       ona: [['cloth over the eyes', ['#8a84a0', '#5a5470'], 18, [5, 18, 8, 13]], ['lens', ['#d8c49a', '#f6ecd0'], 18, [14, 22, 1, 9]]],

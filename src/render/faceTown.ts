@@ -70,7 +70,7 @@ function finn(): void {
   bitmap(5, 9, ['ab', 'ab', 'ab', 'b.'], { a: '#c89a4a', b: '#8a6228' });
   bitmap(2, 1, ['.......aab......', '......aabbb.....', '.....aabbbbb....', '....aabbbbbbb...', '...yyyyyyyyyyy..', '.aaaabbbbbbbbccc', '...cccccccccc...'], { a: '#a8489a', b: '#7a2a6a', c: '#4a1844', y: '#e0c070' });
   bitmap(14, 1, ['....aa', '..aaab', '.aaab.', 'aaab..', 'ab....'], { a: '#8ad0a0', b: '#3f9468' });
-  limb(17, 22, 19, 15, 3, 3, WOOD); bitmap(17, 11, ['wbbbw', '.bab.', 'wbbbw', '.bbb.'], { a: '#a87c4c', b: '#5a3822', w: PAPER });
+  limb(17, 22, 19, 15, 3, 3, WOOD); bitmap(17, 11, ['wbbbw', '.bab.', 'wbbbw', '.bbb.'], { a: WOOD[0], b: WOOD[2], w: PAPER });
 }
 
 /** 莉拉: short hair, one brow up, the rim of her hand drum. */
@@ -104,9 +104,9 @@ function toby(): void {
 function amy(): void {
   bust(['#7a5c94', '#563e70', '#36264a']); skull(SKIN, 'round', 6);
   bitmap(5, 6, ['..aaabbbbbb..', '.aabb.bbbbbc.', 'aabb....b.bbc', 'aab........bc', 'aab........bc', 'aab........bc', 'aab.......bbc', 'aab.......bc.', '.ab.......bc.', '.aab.....bb..', '..b..........'], { a: '#a8683c', b: '#744024', c: '#48261a' });
-  eyes(10, '#2a2a4a'); px(8, 13, 1, 1, '#e08a70'); px(12, 12, 1, 1, SKIN[1]); px(12, 13, 2, 1, '#1c2a5a'); px(13, 12, 1, 1, '#1c2a5a'); px(11, 15, 3, 1, '#9c4a40');
+  eyes(10, '#2a2a4a'); px(8, 13, 1, 1, '#e08a70'); px(12, 12, 1, 1, SKIN[1]); px(12, 13, 2, 1, '#1c2a5a'); px(13, 12, 1, 1, '#1c2a5a'); px(11, 15, 3, 1, '#a83c44');
   bitmap(3, 1, ['...........aab..', '.........aabbbb.', '.......aabbbbbbb', '.....aabbbbbbbcc', '...aabbbbbbcc...', '.yyybbbbcc......', '..yyyyy.........'], { ...abc(BLUE), y: BRASS[0] }); px(2, 7, 1, 3, BRASS[0]);
-  for (const [x, y, c, d] of [[3, 17, '#a83c44', '#6a2430'], [8, 16, '#3f8a68', '#25553f'], [13, 17, '#c89a4a', '#80602a'], [17, 16, '#5a6aa8', '#333f70']] as const) { px(x, y, 4, 23 - y, c); px(x + 3, y, 1, 23 - y, d); px(x, y + 1, 4, 1, PAPER); px(x + 1, y + 4, 2, 1, PAPER); }
+  for (const [x, y, c, d] of [[3, 17, '#a83c44', '#6a2430'], [8, 16, '#3f8a68', '#25553f'], [13, 17, BRASS[0], '#744024'], [17, 16, BLUE[0], BLUE[2]]] as const) { px(x, y, 4, 23 - y, c); px(x + 3, y, 1, 23 - y, d); px(x, y + 1, 4, 1, PAPER); px(x + 1, y + 4, 2, 1, PAPER); }
 }
 
 /** 奥德里克国王: the crown askew, sunken eyes, a long grey beard. */

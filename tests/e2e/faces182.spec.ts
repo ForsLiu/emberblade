@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import { collectErrors, newMobilePage, openGame, press, SHOTS, VIEWPORTS } from './helpers';
 
 // BACKLOG 182 (docs/ART.md 对话头像): from tests/fixtures/ch3start.json on the three screens: the pictures in 落星镇's bubble, on
-// the shop's, the forge's and the well's titles, in 皮普的本子 and the credits; in a fight the bubble with one stays on the
+// the shop's, the forge's and the well's titles, in 皮普的本子 (the credits': ending167.spec.ts); in a fight the bubble with one stays on the
 // screen, off the combo count and the boss's bar, wherever the speaker stands; the boss's big words, the pickup lines and the
 // bubble never one over the other. Screenshots `{tag}_182_*`.
 type Box = { x: number; y: number; w: number; h: number };
@@ -23,7 +23,7 @@ const drawn = (page: Page, key: string, over: 'hero' | 'boss' | 'low', x: number
 }, [key, LINES[key][0], LINES[key][1], over, x, z] as const);
 
 for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'saint'], ['l', VIEWPORTS.landscape, true, 'rune'], ['p', VIEWPORTS.portrait, true, 'blood']] as const) {
-  test(`${tag}: 对话头像 in the bubbles, the panels, the book and the credits`, async ({ browser }) => {
+  test(`${tag}: 对话头像 in the bubbles, the panels and the book, and the words in a boss's room`, async ({ browser }) => {
     const { ctx, page } = mobile ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp, deviceScaleFactor: 2 }); return { ctx: c, page: await c.newPage() }; })();
     const errors = collectErrors(page, `${tag} `);
     await page.goto('./');
@@ -49,9 +49,9 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'saint'
     await press(page, '#ovTown button[data-act="depart"]', mobile); await page.locator('#dgList button[data-dg="10"]').scrollIntoViewIfNeeded(); await press(page, '#dgList button[data-dg="10"]', mobile);
     await expect.poll(() => page.evaluate(() => window.__game.game.mode)).toBe('play');
     await page.evaluate(() => { const G = window.__game; G.game.god = true; G.room(2); for (const t of ['获得【稀有】星核钢链坠，放进背包', '有能穿的装备了。']) G.game.msgs.push({ text: t, col: '#efe6d8', t: 0 }); });
-    const wait = drawn(page, 'hole.no', 'boss', 200); const w0 = await wait;
+    const w0 = await drawn(page, 'hole.no', 'boss', 200);
     expect(w0.words).not.toBeNull(); expect(hit(w0.b, w0.words!)).toBe(false); expect(await page.evaluate(() => window.__game.msgLow), 'the lines wait').toBeNull();
-    await page.evaluate(() => { const G = window.__game, b = G.game.boss; for (let i = 0; i < 5; i++) G.nums.push({ x: b.x - 40 + i * 20, y: 222, z: 130 + i * 12, v: '12345', kind: 'dmg', t: 0, ref: null }); });
+    await page.evaluate(() => { const G = window.__game, b = G.game.boss; if (G.game.banner) G.game.banner.t = 1; for (let i = 0; i < 5; i++) G.nums.push({ x: b.x - 40 + i * 20, y: 222, z: 130 + i * 12, v: '12345', kind: 'dmg', t: 0, ref: null }); });
     await shot(page, `${tag}_182_words`);
     await page.evaluate(() => { const G = window.__game; G.nums.length = 0; G.game.talk = []; G.game.frozen = false; });
     await expect.poll(() => page.evaluate(() => window.__game.msgLow !== null && window.__game.game.msgs.length === 2 && !window.__game.game.banner), { timeout: 5_000 }).toBe(true); // and come up once they are gone

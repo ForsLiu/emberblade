@@ -40,7 +40,7 @@ function cyrus(): void {
   bust(['#4a5390', '#2e3668', '#1c2146']); skull(['#d8c4b4', '#ab9486', '#7c5140'], 'long'); px(12, 5, 5, 11, '#e0b08a'); px(15, 7, 2, 8, '#b88462');
   bitmap(5, 2, ['...aaaakkk...', '..aaaaakkkkk.', '.aaabaakkkkkk', '.aab...kkkKkk', 'aab.......KKk', 'aab.......KKk', 'aab.......KKk', 'aab.......KKk', 'aab.......KKk', 'aabaaaakkkkKk', '.aabbaakKkkKk', '.aababakkKkK.', '..aabaakKkk..', '..aabaakkKk..', '...aabakKk...', '...aaaakk....', '....aaak.....'], { a: '#f0ece0', b: '#b4afa6', k: '#32262c', K: '#54444a' });
   px(8, 9, 3, 1, '#b4afa6'); px(13, 9, 3, 1, '#1c1519'); eyes(10, '#4a3a7a', 1); nose(11, '#ab9486'); px(11, 14, 1, 1, '#7c5140'); px(12, 14, 2, 1, '#5e3a30');
-  bitmap(2, 17, ['.ab..............ba.', 'abbb............bbba', 'abbybb........bbybba', '.bbbbyb......bybbbb.', '..ybbbbb....bbbbyb..', '...bbybbb..bbybbb...'], { a: '#8d9ad8', b: '#424c86', y: '#cfd6f6' });
+  bitmap(2, 17, ['.ab..............ba.', 'abbb............bbba', 'abbybb........bbybba', '.bbbbyb......bybbbb.', '..ybbbbb....bbbbyb..', '...bbybbb..bbybbb...'], { a: '#8d9ad8', b: '#424c86', y: '#f0ece0' });
 }
 
 /** 维克多: a scarred bald head, chains over the collar, cold light leaking from the box on his back. */
