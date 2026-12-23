@@ -120,8 +120,10 @@ export const TextSchema = z.object({
    * The settings page (BACKLOG 174, docs/STORY.md 设置): the action names (also the {placeholders} of the key hints, logic/keys.ts
    * `fillKeys`), and what is written for the keys that are not a letter or digit; a key without a name cannot be used.
    */
-  settings: z.object({ title: s, tabs: z.object({ sound: s, keys: s }), vol: z.object({ master: s, music: s, sfx: s, ambient: s }), mute: s, press: s,
+  settings: z.object({ title: s, tabs: z.object({ sound: s, keys: s, pad: s }), vol: z.object({ master: s, music: s, sfx: s, ambient: s }), mute: s, press: s,
     acts: z.record(z.enum(FIXED_ACTS), s), slot: s, swapped: s, bad: s, reset: s, arrows: s, numpad: s, keyNames: z.record(z.string(), s) }),
+  /** The gamepad (BACKLOG 175, docs/STORY.md 设置): its buttons' names by number of the standard layout, the 手柄 page, and the lines written while it was used last. */
+  pad: z.object({ names: z.array(s).length(10), stick: s, cross: s, and: s, comma: s, off: s, on: s, stickDo: s, crossDo: s, menu: s, hud: s, closeEquip: s, closeSkills: s, line: s, line2: s }),
   /** Stat names (BACKLOG 63, docs/STORY.md M3.5 用的文案·装备和属性) and how a stat is written: "力量 23", "暴击率 3.6%", "力量 +3". */
   statNames: z.record(z.enum(STAT_KEYS), s), statVal: s, statValPct: s, statPlus: s, statPlusPct: s,
   /** Fixed labels of index.html buttons and headings, filled into `data-t="key"` elements at startup. */

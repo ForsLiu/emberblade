@@ -13,6 +13,7 @@ import { gearSwap } from './saintGear';
 import { boonSwordCall } from './boonBranch';
 import { WEAPONS, type WeaponId } from './data';
 import { actOf, isKey, keyName, mainKey, ownKeys } from './keys';
+import { arrowWord, onPad } from './padKeys';
 import type { Hero } from './types';
 
 /**
@@ -41,7 +42,7 @@ export function weaponAt(code: string): WeaponId | null {
 }
 /** The key written on the cell of weapon `id`: its own, or the move key of its direction once that was changed (or its own picks another now). */
 export function pickKey(id: WeaponId): string {
-  const w = weaponSpec(id); if (!w) return '';
+  const w = weaponSpec(id); if (!w) return ''; if (onPad()) return arrowWord(w.dir);
   return keyName(ownKeys()[w.dir] || weaponAt(w.key) !== id ? mainKey(w.dir) : w.key);
 }
 
@@ -54,8 +55,12 @@ function swapBuffered(): boolean {
  * buffer (pressed during a move's recovery) it is kept as the pick, not pressed as a skill, so it does not push 换剑 out of the
  * buffer (BACKLOG 101, SPEC M4 1.). False: no panel and no 换剑 waiting, the key is an ordinary key.
  */
-export function selectKey(code: string): boolean {
-  const id = weaponAt(code); if (!id) return false;
+export function selectKey(code: string): boolean { return select(weaponAt(code)); }
+export type Dir = 'up' | 'left' | 'down' | 'right';
+/** The same for a gamepad's stick or cross pushed `d` (BACKLOG 175). */
+export const selectDir = (d: Dir): boolean => select(WEAPONS.find((id) => weaponSpec(id)?.dir === d) ?? null);
+function select(id: WeaponId | null): boolean {
+  if (!id) return false;
   if (P.open) { pickWeapon(id); return true; }
   if (swapBuffered()) { P.queued = id; return true; }
   return false;

@@ -1,0 +1,13 @@
+{
+  "dead": 0.22,
+  "run": 0.85,
+  "buttons": { "atk": 2, "jump": 0, "roll": 1, "back": 3, "pause": 9, "skills": 8 },
+  "faces": [2, 3, 1, 0],
+  "groups": [
+    { "hold": 5, "slots": [0, 1, 2, 3] },
+    { "hold": 7, "slots": [4, 5, 6, 7] },
+    { "hold": 4, "slots": [8, 9, 10, 11] },
+    { "hold": 6, "slots": [12, 13] }
+  ],
+  "menu": { "ok": 0, "no": 1, "flick": 0.5, "first": 0.4, "next": 0.12 }
+}

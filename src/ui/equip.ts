@@ -12,7 +12,7 @@ import { drawGearIcon, ICON } from '../render/gearIcons';
 import { cannotWear, gearInfo } from '../logic/gearInfo';
 import { drawClassCard, CW, CH } from '../render/classCards';
 import { $ } from './dom';
-import { fillKeys } from '../logic/keys';
+import { fillWords, onPad } from '../logic/padKeys';
 import { showOv } from './overlays';
 
 /** Stats kept as fractions, written as percentages. */
@@ -168,10 +168,12 @@ function renderDetail(): void {
   box.append(row);
 }
 
+/** How to close the panel, desktop only (BACKLOG 82): on the keyboard, or on the gamepad (BACKLOG 175). */
+export function refreshEquipWords(): void { $('eqClose').textContent = onPad() ? TXT.pad.closeEquip : fillWords(TXT.skillsPanel.closeEquip); }
 function renderEquip(): void {
   $('eqTitle').textContent = TXT.equipTitle;
   $('eqBagTitle').textContent = TXT.bagTitle;
-  $('eqClose').textContent = fillKeys(TXT.skillsPanel.closeEquip); // desktop only (BACKLOG 82)
+  refreshEquipWords();
   if (view.sel >= save.bag.length) view.sel = -1;
   renderSlots(); renderStats(); renderTools(); renderBag(); renderDetail();
 }

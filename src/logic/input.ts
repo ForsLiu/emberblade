@@ -9,7 +9,8 @@ export interface Joy { active: boolean; x: number; y: number; id: number | null;
 /** Keys currently held, by KeyboardEvent.code (either Shift or Ctrl as the left one, logic/keys.ts `canon`). */
 export const keys: Record<string, boolean> = {};
 /** Axes and run flag (from keys or joystick), held actions, and the buffered action press with its game time. */
-export const inp = { ax: 0, ay: 0, run: false, held: {} as Record<string, boolean>, buf: null as Action | null, bufT: 0, joy: { active: false, x: 0, y: 0, id: null } as Joy };
+export const inp = { ax: 0, ay: 0, run: false, held: {} as Record<string, boolean>, buf: null as Action | null, bufT: 0, joy: { active: false, x: 0, y: 0, id: null } as Joy,
+  /** A gamepad's stick or cross now (logic/pad.ts), null at rest. */ pad: null as { x: number; y: number; run: boolean } | null };
 /** Double-tap run detection: last left / right press and the current run direction. */
 export const tap = { last: { dir: 0, t: 0 }, runDir: 0 };
 
@@ -34,5 +35,6 @@ const down = (a: KeyAct): number => (codesOf(a).some((c) => keys[c]) ? 1 : 0);
 export function readAxes(): void {
   let x = down('right') - down('left'), y = down('down') - down('up'), run = tap.runDir !== 0 && x === tap.runDir;
   const j = inp.joy; if (j.active) { const m = Math.hypot(j.x, j.y); if (m > 0.22) { x = j.x; y = j.y; run = m > 0.85 && Math.abs(j.x) > 0.55; } }
+  if (inp.pad) ({ x, y, run } = inp.pad);
   inp.ax = x; inp.ay = y; inp.run = run;
 }

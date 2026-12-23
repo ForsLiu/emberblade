@@ -23,10 +23,12 @@ import { cdText } from '../logic/skillKey';
 import { hpCost, mpCost } from '../logic/blood';
 import { barName, skillSpec } from '../logic/branch';
 import { selectKey } from '../logic/swap';
-import { actOf, canon, codesOf, isKey, keyActs, slotLabel } from '../logic/keys';
+import { actOf, canon, codesOf, isKey, keyActs } from '../logic/keys';
+import { slotWord } from '../logic/padKeys';
 import { settingsKey } from './settings';
 import { boonMv } from '../logic/boonMoves';
 import { trialPage } from '../logic/train';
+import { pointer, used } from './pad';
 import { installSwapPad, updateSwapPad } from './swapPad';
 
 type PadBtn = HTMLElement & { _v?: string; _c?: string; _no?: boolean };
@@ -34,6 +36,7 @@ type PadBtn = HTMLElement & { _v?: string; _c?: string; _no?: boolean };
 const JR = 48;
 
 function onKeyDown(e: KeyboardEvent): void {
+  used('key');
   if (settingsKey(e)) return; // a row of the settings waits for its new key (BACKLOG 174)
   const ae = document.activeElement, tag = ae && ae.tagName;
   if (tag === 'TEXTAREA') { if (e.code === 'Escape') act('back'); return; }
@@ -48,7 +51,7 @@ function onKeyDown(e: KeyboardEvent): void {
   guardMods(e);
   Sfx.init();
   if (!e.repeat && panelKeyDown(c, toTown)) { e.preventDefault(); releaseAll(); return; } // I, K (the keys now, logic/keys.ts) and Esc for the panels (BACKLOG 82)
-  if (c === 'Escape' || does === 'pause') { if (ui.curOv === 'ovHelp' || ui.curOv === 'ovSettings' || ui.curOv === 'ovEdit') act('back'); else if (ui.curOv === 'ovWellQuit') act('quitStay'); else pauseKey(); return; }
+  if (c === 'Escape' || does === 'pause') { pauseOrBack(); return; }
   if (does === 'mute') { act('mute'); return; }
   // T and H are skill keys (BACKLOG 83): the tuning panel and the hit boxes moved to Shift+T and Shift+H
   // (a key given to an action by the player, Shift or N, does only that: BACKLOG 174)
@@ -63,6 +66,10 @@ function onKeyDown(e: KeyboardEvent): void {
   keys[c] = true;
   if (does === 'left' || does === 'right') arrowDown(does === 'left' ? -1 : 1, performance.now());
   const a = keyAction(c); if (a && game.mode === 'play') { inp.held[a] = true; press(a); }
+}
+/** The pause key (a gamepad's too, ui/pad.ts): a page over a menu closes, else the game pauses or goes on. */
+export function pauseOrBack(): void {
+  if (ui.curOv === 'ovHelp' || ui.curOv === 'ovSettings' || ui.curOv === 'ovEdit') act('back'); else if (ui.curOv === 'ovWellQuit') act('quitStay'); else pauseKey();
 }
 function onKeyUp(e: KeyboardEvent): void {
   guardMods(e);
@@ -135,11 +142,12 @@ export function installControls(): void {
   addEventListener('resize', resize);
   document.addEventListener('fullscreenchange', onFullscreen);
   addEventListener('beforeunload', onLeave);
+  for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => pointer(false));
   installJoystick();
   installButtons();
   installSwapPad();
   $('pad').addEventListener('contextmenu', (e) => e.preventDefault());
-  addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch' && !ui.touchMode) { ui.touchMode = true; resize(); syncPlaying(); } }, true);
+  addEventListener('pointerdown', (e) => { pointer(true); used(e.pointerType === 'touch' ? 'touch' : 'key'); if (e.pointerType === 'touch' && !ui.touchMode) { ui.touchMode = true; resize(); syncPlaying(); } }, true);
 }
 
 /** Cooldown sweep, seconds left and the no-MP frame on the touch skill buttons. */
@@ -162,7 +170,7 @@ export function updatePad(): void {
     if (b.hidden !== off) b.hidden = off;
     if ((b.dataset.k ?? '') !== k) { if (k) b.dataset.k = k; else delete b.dataset.k; }
     if (off || !sk || !s) return;
-    const lab = slotLabel(s.i), sm = b.querySelector('.t small')!; if (sm.textContent !== lab) sm.textContent = lab;
+    const lab = slotWord(s.i), sm = b.querySelector('.t small')!; if (sm.textContent !== lab) sm.textContent = lab;
     // below the skill's level: greyed with Lv at the bottom (BACKLOG 61)
     const low = !knows(k), lvT = low ? fill(TXT.level.lv, { 等级: skillLv(k) }) : '';
     if (b.dataset.lv !== lvT) { if (lvT) b.dataset.lv = lvT; else delete b.dataset.lv; b.classList.toggle('lvlock', low); }

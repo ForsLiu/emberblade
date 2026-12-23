@@ -16,6 +16,7 @@ import { loadSave, loadStoredData, writeSaveToStorage } from './ui/persist';
 import { setMute, showEnding, showGameOverPanel, showSignPanel, showResultPanel, toTitle } from './ui/overlays';
 import { followMove, installTune } from './ui/tune';
 import { installControls, updatePad } from './ui/controls';
+import { readPad } from './ui/pad';
 import { installSkillTip, updateSkillTip } from './ui/skillTip';
 import { installSkillPage } from './ui/skillPage';
 import { showDataError } from './ui/dataError';
@@ -60,6 +61,7 @@ function boot(): void {
   // Fixed 1/60 s steps; at most 5 per frame, dropping the backlog after a long stall (logic/frame.ts)
   let last = 0;
   function loop(now: number): void {
+    readPad(now);
     const n = runFrame((now - last) / 1000); last = now;
     if (ui.curOv === 'ovTown' && stepTown(save, n * STEP)) writeSaveToStorage(); // 落星镇的人记得的事 (BACKLOG 168)
     render(); updatePad(); updateSkillTip(); updateTownSound(); updateMusic(); Sfx.hold(heldNow()); updateDojoPanel();

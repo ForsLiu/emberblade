@@ -8,6 +8,7 @@ import { Skill, SkillBar, Circles, SCHOOLS, skillChecks } from './skillSchema';
 import { TownData } from './townSchema';
 import { SfxData } from './sfxSchema';
 import { KeysData, keyChecks } from './keysSchema';
+import { PadData, padChecks } from './padSchema';
 import { MusicData } from './musicSchema';
 import { WellData, wellChecks } from './wellSchema';
 import { ATTACK_KINDS, AttackData, BossAttack, BossData, withAttacks } from './monsterSchema';
@@ -246,7 +247,7 @@ export const GameDataSchema = z.object({
   hero: HeroData,
   moves: z.object({ atk1: MoveSpec, atk2: MoveSpec, atk3: MoveSpec, dash: MoveSpec, air: MoveSpec, back: MoveSpec, roll: MoveSpec }),
   skills: z.record(z.string(), Skill),
-  skillbar: SkillBar, keys: KeysData,
+  skillbar: SkillBar, keys: KeysData, pad: PadData,
   circles: Circles,
   monsters: z.object({ slime: withAttacks('bite'), skeleton: withAttacks('slash'), imp: withAttacks('throw', 'smash'),
     bandit: withAttacks('club'), gunner: withAttacks('shot', 'butt'), wolf: withAttacks('pounce'),
@@ -277,7 +278,7 @@ export const GameDataSchema = z.object({
   gearChecks(d, ctx); // 神器 and 史诗 name sets and effects that exist (BACKLOG 128)
   wellChecks(d, ctx); // 百星井's difficulties, drop tables, skills and branches exist (BACKLOG 147)
   skillChecks(d, ctx); // star cores and the skill bar name skills that exist (BACKLOG 83)
-  keyChecks(d, ctx); // no key does two things (BACKLOG 174)
+  keyChecks(d, ctx); padChecks(d, ctx); // no key or button does two things (BACKLOG 174, 175)
   // Each dungeon names a boss that exists
   d.dungeons.forEach((g, i) => {
     // chapter 1 first, then chapter 2 (SPEC M4 2.: the select screen groups them in this order)

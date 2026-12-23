@@ -6,7 +6,7 @@ import { awakeTime } from './awake';
 import { W, save } from './state';
 import { STEP } from './consts';
 import { fill, TXT } from './text';
-import { fillKeys } from './keys';
+import { fillWords } from './padKeys';
 import { plainDmg, heroUp, heroPctCap } from './damage';
 import { tickCount, tickDmg, type DotKind } from './afflict';
 import { faithPower, faithTime } from './damage';
@@ -221,7 +221,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   if (data.exec) push(fill(T.execMult, { 倍数: num(data.exec.mult) }));
   if (data.onKill) { push(fill(T.killHeal, { 数字: Math.round(killHealOf(data, h)) })); if (data.onKill.reset) push(T.killReset); }
   if (data.summon) { push(T.knightFocus); push(fill(T.knightTime, { 秒: num(data.summon.life, 1) })); } // 亡骑召唤 (BACKLOG 95)
-  if (s.move && s.multi) push(fillKeys(T.flurryWalk)); // 流光连斩 (BACKLOG 96)
+  if (s.move && s.multi) push(fillWords(T.flurryWalk)); // 流光连斩 (BACKLOG 96)
   if (s.turns) { push(T.wheelEach); push(T.wheelKeep); } // 轮斩 (BACKLOG 96)
   if (s.aspd) push(T.aspd);
   if (ch) { push(fill(T.charge, { 秒: num(holdMax(ch)) })); push(T.drawMore); if (ch.store) push(T.drawStore); }

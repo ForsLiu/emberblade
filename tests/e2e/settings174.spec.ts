@@ -24,7 +24,7 @@ const calm = (page: Page) => page.evaluate(() => { const G = window.__game; for 
 test('d: keys — changed on the title, used in a fight, written everywhere, kept, given back', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: VIEWPORTS.desktop }), page = await ctx.newPage(), errors = collectErrors(page, 'd '); await load(page);
   await page.click('#ovTitle button[data-act="settings"]');
-  await expect(page.locator('#stTabs button:visible')).toHaveText(['声音', '按键']);
+  await expect(page.locator('#stTabs button:visible')).toHaveText(['声音', '按键', '手柄']);
   await expect(page.locator('#stMute')).toHaveAttribute('aria-pressed', 'true'); await page.click('#stMute'); await expect(page.locator('#stMute')).toHaveAttribute('aria-pressed', 'false');
   await page.click('#stTabKeys'); await expect(page.locator('#stKeys .kRow')).toHaveCount(26);
   expect(await caps(page, 'atk')).toEqual(['X', 'J']);
@@ -46,7 +46,7 @@ test('d: keys — changed on the title, used in a fight, written everywhere, kep
   await page.keyboard.press('Escape'); await expect(page.locator('#ovTitle')).toHaveClass(/show/);
   await page.click('#ovTitle button[data-act="help"]');
   await expect(page.locator('#ovHelp .kb')).toContainText('S→↑↓ 移动'); await expect(page.locator('#ovHelp .kb')).toContainText('O 装备'); await expect(page.locator('#helpSlots')).toHaveText('X←DFGHQWERTYCtrlAlt');
-  await expect(page.locator('#ovHelp .kb')).toContainText('在「设置」里能换键。'); await page.click('#ovHelp [data-act="back"]');
+  await expect(page.locator('#ovHelp .kb')).toContainText('在「设置」里能换键，也能接手柄。'); await page.click('#ovHelp [data-act="back"]');
 
   // kept over a reload and for the other character
   await openGame(page);
