@@ -27,6 +27,8 @@ export interface Place {
   floor(w: number, h: number, v: Variant): void;
   /** What moves on the middle ground each frame: `sx` turns its x into the screen's; `lit`: its fires burn (not in 百星井). */
   live(sx: (x: number) => number, v: Variant, lit: boolean): void;
+  /** Light on the ground itself, over it. */
+  after?(sx: (x: number) => number, v: Variant, lit: boolean): void;
   /** One thing out of the middle ground, its foot at 0, 0, for its silhouette (two of each). */
   piece(i: number): void;
 }
@@ -69,6 +71,7 @@ export function drawPlace(cam: number): boolean {
   g.drawImage(layer(p, 'mid', v), -mx, 0);
   p.live((x) => x - mx, v, !game.well);
   g.drawImage(layer(p, 'floor', v), -Math.round(cam), ROOM.top - 4);
+  p.after?.((x) => x - mx, v, !game.well);
   ahead(p);
   return true;
 }

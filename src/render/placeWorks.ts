@@ -20,6 +20,8 @@ function pipe(x0: number, y0: number, x1: number, y1: number, w: number, c: Ramp
 }
 /** A steel girder with crossed braces. */
 function girder(x: number, y0: number, y1: number): void { px(x, y0, 3, y1 - y0, IRON[1]); px(x, y0, 1, y1 - y0, IRON[0]); px(x + 13, y0, 3, y1 - y0, IRON[2]); for (let y = y0; y + 14 < y1; y += 14) { limb(x + 2, y, x + 13, y + 13, 1, 1, IRON); limb(x + 13, y, x + 2, y + 13, 1, 1, IRON); } }
+/** A ball of smoke, thinner at its edge. */
+function puff(x: number, y: number, r: number, c: string, k: number): void { for (let j = -r; j <= r; j++) { const w = Math.round(Math.sqrt(r * r - j * j) * 1.4); dither(Math.round(x - w), Math.round(y + j), w * 2, 1, c, k * (1 - Math.abs(j) / (r * 2))); } }
 /** The bars over a furnace's mouth. */
 const bars = (x: number, y: number, s: number): void => { const q = Math.round(y - Math.round(62 * s) * 0.3 - 9 * s); for (let i = -2; i <= 2; i++) px(x + Math.round(i * 4 * s), q, 1, Math.round(18 * s), IRON[2]); };
 /** The fire in it, behind the bars. */
@@ -43,12 +45,14 @@ const WHEELS: readonly (readonly Wheel[])[] = [
   [[210, 70, 26, 1], [252, 100, 20, -1], [500, 88, 34, -1], [788, 84, 26, 1]],
   [[214, 80, 34, -1], [440, 74, 48, 1], [508, 118, 26, -1], [516, 50, 20, -1], [750, 84, 34, 1]],
 ];
-const TURNS = 6, wheels = new Map<number, HTMLCanvasElement[]>();
-/** Teeth by radius, so that wheels that mesh have teeth of one size. */
-const teeth = (r: number): number => Math.round(r * 0.6);
+const TURNS = 4, wheels = new Map<string, HTMLCanvasElement>();
+/** Spokes by radius; teeth by radius too, so that wheels that mesh have teeth of one size, a whole number of them to a spoke. */
+const spokes = (r: number): number => (r > 30 ? 6 : 4), teeth = (r: number): number => spokes(r) * Math.round(r * 0.6 / spokes(r));
+/** Pictures until the wheel looks the same again: a spoke has moved on to the next one's place. */
+const frames = (r: number): number => teeth(r) / spokes(r) * TURNS;
 function wheel(r: number, k: number): HTMLCanvasElement {
-  let w = wheels.get(r); if (!w) { w = Array.from({ length: TURNS }, (_, i) => toCanvas(paintPix(r * 2 + 12, r * 2 + 12, () => gear(r + 6, r + 6, r, teeth(r), i / TURNS, BRASS, r > 30 ? 6 : 4)))); wheels.set(r, w); }
-  return w[k];
+  const id = `${r}/${k}`; let w = wheels.get(id); if (!w) { w = toCanvas(paintPix(r * 2 + 12, r * 2 + 12, () => gear(r + 6, r + 6, r, teeth(r), k / TURNS, BRASS, spokes(r)))); wheels.set(id, w); }
+  return w;
 }
 /** Steam vents on the middle layer, [x, y]. */
 const VENTS: readonly (readonly [number, number])[] = [[180, 118], [366, 104], [566, 118], [772, 110]];
@@ -62,7 +66,7 @@ export const works: Place = {
     nightSky(w, h, 61 + v, [INK, '#151627', '#251f30', '#3a2a30', '#4e3428'], [384, 369, 440][v], 55, 34);
     const r = makeLcg(12 + v);
     ridge(w, h, (x) => 86 + Math.sin(x * 0.012 + v * 2) * 16 + (Math.floor(x / 23) % 2) * 3, '#221c28', '#3c3034'); // the crater's rim
-    for (let x = 30; x < w; x += 74 + Math.floor(r() * 40)) { const t = 50 + Math.floor(r() * 30); px(x, t, 9, 120, '#19151f'); px(x - 1, t, 11, 3, '#2c2329'); dither(x - 8 - 10, t - 26, 30, 14, '#3c3238', 0.35); dither(x - 4, t - 14, 18, 13, '#4a3830', 0.4); px(x + 20, t + 30, 30, 60, '#19151f'); for (let i = 0; i < 4; i++) px(x + 24 + i * 6, t + 36 + (i % 2) * 9, 2, 3, i % 3 ? '#8a4a24' : '#33262a'); } // chimneys with furnace-lit smoke, sheds
+    for (let x = 30; x < w; x += 74 + Math.floor(r() * 40)) { const t = 50 + Math.floor(r() * 30); px(x, t, 9, 120, '#19151f'); px(x - 1, t, 11, 3, '#2c2329'); for (const [dx, dy, s, c, k] of [[4, -5, 5, '#4a3830', 0.55], [0, -12, 7, '#46363a', 0.45], [-8, -19, 9, '#3c3238', 0.35], [-19, -24, 11, '#352d35', 0.25]] as const) puff(x + dx, t + dy, s, c, k); px(x + 20, t + 30, 30, 60, '#19151f'); for (let i = 0; i < 4; i++) px(x + 24 + i * 6, t + 36 + (i % 2) * 9, 2, 3, i % 3 ? '#8a4a24' : '#33262a'); } // chimneys with furnace-lit smoke, sheds
     for (let i = 0; i < 3; i++) ridge(w, h, (x) => 126 + i * 14 + Math.round(Math.sin(x * 0.02 + i) * 2) * 3, ['#1d1822', '#18141d', '#131018'][i], ['#33292e', '#2a2228', '#221c22'][i]);
     for (let i = 0; i < 70; i++) px(Math.floor(r() * w), 146 + Math.floor(r() * 34), 1, 1, r() < 0.25 ? DUST : DUST_D); // stardust at the bottom of the pit
   },
@@ -71,7 +75,7 @@ export const works: Place = {
     for (let x = 14; x < w; x += 168) girder(x, 0, y); pipe(0, 14, w, 14, 9, IRON); pipe(0, 28, w, 28, 5, RUST);
     for (const [x, top] of [[180, 118], [366, 104], [566, 118], [772, 110]] as const) { pipe(x - 4, 30, x - 4, top - 6, 8, RUST); tone(x - 8, top - 8, 16, 8, IRON); ell(x + 13, 70, 5, 5, BRASS[1]); ell(x + 13, 70, 3, 3, '#b8ae98'); px(x + 13, 68, 1, 3, INK); } // vents, a gauge on each
     for (const [x, q, k] of WHEELS[v]) { px(x - 5, q, 10, BELT - q, IRON[2]); px(x - 5, q, 1, BELT - q, IRON[1]); ell(x, q, k * 0.4, k * 0.4, IRON[2]); }
-    furnace(FURNACE[v], y, v === 2 ? 1.5 : 1);
+    furnace(FURNACE[v], y, v === 2 ? 1.2 : 1);
     // the conveyor on its trestles (the ore on it is live)
     px(0, BELT, w, 5, IRON[1]); px(0, BELT, w, 1, IRON[0]); px(0, BELT + 5, w, 2, IRON[2]); for (let x = 6; x < w; x += 42) { ell(x, BELT + 5, 4, 4, IRON[2]); ell(x, BELT + 5, 2, 2, IRON[0]); limb(x + 20, BELT + 6, x + 14, y, 3, 3, IRON); limb(x + 20, BELT + 6, x + 26, y, 3, 3, IRON); }
     for (let x = 30; x < w; x += 90 + Math.floor(r() * 50)) { tone(x, y - 13, 15, 13, RUST); px(x, y - 9, 15, 1, IRON[0]); px(x, y - 4, 15, 1, IRON[0]); } // drums
@@ -93,9 +97,10 @@ export const works: Place = {
   },
   live(sx, v, lit) {
     const t = game.atime;
-    for (const [x0, y, r, dir] of WHEELS[v]) { const x = sx(x0); if (x < -r - 10 || x > VW + r + 10) continue; const turn = Math.floor(t * 5 * 26 / r) % TURNS; g.drawImage(wheel(r, dir > 0 ? turn : (TURNS - 1 - turn)), Math.round(x - r - 6), y - r - 6); }
-    for (let i = 0; i < 24; i++) { const x = sx(((i * 37 + t * 14) % 860) - 14); if (x < -10 || x > VW + 10) continue; px(x, BELT - 4 - (i % 2), 7, 4 + (i % 2), i % 3 ? '#2c2730' : '#38313a'); px(x + 1, BELT - 4 - (i % 2), 4, 1, '#524a52'); if (i % 4 === 0) px(x + 3, BELT - 3, 1, 1, DUST); } // ore, stardust in it
-    const f = sx(FURNACE[v]), big = v === 2 ? 1.5 : 1; if (lit && f > -90 && f < VW + 90) { fire(Math.round(f), 184, big); glow(f, 184 - 19 * big, Math.round(52 * big), HOT, 0.3 + 0.08 * flicker(2)); }
+    for (const [x0, y, r, dir] of WHEELS[v]) { const x = sx(x0); if (x < -r - 10 || x > VW + r + 10) continue; const n = frames(r), turn = Math.floor(t * 3.4 * 26 / r) % n; g.drawImage(wheel(r, dir > 0 ? turn : n - 1 - turn), Math.round(x - r - 6), y - r - 6); }
+    for (let i = 0; i < 24; i++) { const x = sx(((i * 37 + t * 14) % 860) - 14); if (x < -10 || x > VW + 10) continue; px(x, BELT - 4 - (i % 2), 7, 4 + (i % 2), i % 3 ? '#6a5c60' : '#584c52'); px(x + 1, BELT - 4 - (i % 2), 4, 1, '#94848a'); if (i % 4 === 0) px(x + 3, BELT - 3, 1, 1, DUST); } // ore, stardust in it
+    for (let i = 0; i < 48; i++) { const x = sx((i * 18 + t * 14) % 860 - 14); if (x > -8 && x < VW) px(x, BELT + 1, 6, 1, '#6a6472'); } // the belt's ribs run along with it
+    const f = sx(FURNACE[v]), big = v === 2 ? 1.2 : 1; if (lit && f > -90 && f < VW + 90) { fire(Math.round(f), 184, big); glow(f, 184 - 19 * big, Math.round(52 * big), HOT, 0.3 + 0.08 * flicker(2)); }
     for (const [i, [x0, y]] of VENTS.entries()) { // steam, lit orange from below, in puffs
       const x = sx(x0), c = (t * 0.42 + i * 0.31) % 1; if (x < -40 || x > VW + 40 || c > 0.8) continue;
       for (let k = 0; k < 5; k++) { const u = c * 1.25 - k * 0.09; if (u <= 0) continue; const a = (1 - u) * (lit ? 0.3 : 0.16); if (a > 0) glow(x + Math.sin(k * 2.4 + i) * 9 * u + u * 16, y + 2 - u * 58 + (k % 2) * 5, k % 2 ? 9 : 13, lit ? STEAM : STEAM_COLD, a); }

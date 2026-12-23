@@ -71,7 +71,7 @@ export const hall: Place = {
       if (i % 2) { tone(x - 38, y - 24, 76, 24, WOOD); px(x - 40, y - 26, 80, 3, WOOD[0]); for (let k = 0; k < 3; k++) { px(x - 34 + k * 24, y - 19, 20, 14, WOOD[2]); px(x - 25 + k * 24, y - 13, 2, 2, BRASS[0]); } for (const [k, z] of [[-28, 8], [-12, 12], [6, 7], [24, 10]]) { px(x + k, y - 26 - z, 3, z, BRASS[1]); px(x + k - 2, y - 27 - z, 7, 3, BRASS[0]); } }
     }
     for (const [x, q, s] of LIGHTS[v]) chandelier(x, q, s);
-    if (v === 2) { gear(500, 112, 32, 18, 0, BRASS, 8); ell(500, 112, 12, 12, WINE[1]); gear(500, 112, 8, 8, 0, BRASS, 4); for (const s of [-1, 1]) { gear(500 + s * 47, 124, 12, 10, 0.5, BRASS, 4); limb(500 + s * 20, 148, 500 + s * 60, 142, 6, 2, WINE); } }
+    if (v === 2) { gear(500, 112, 32, 18, 0, BRASS, 8); ell(500, 112, 12, 12, WINE[1]); gear(500, 112, 8, 8, 0, BRASS, 4); for (const s of [-1, 1]) { gear(500 + s * 47, 124, 12, 10, 0.5, BRASS, 4); } }
   },
   floor(w, h, v) {
     const r = makeLcg(70 + v), rows = [3, 9, 17, 27, 40, 56, 74, h];

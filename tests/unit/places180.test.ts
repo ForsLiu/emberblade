@@ -82,7 +82,7 @@ describe('the first chapter\'s places (BACKLOG 180)', () => {
     const fire = ['#ff8a2a', '#e8682a', '#c25a22', '#ffc07a', '#e8b468', '#f4dcae', '#ffb060'], px0 = fire.map(pixel);
     for (const b of BOSSES) for (const v of ROOMS) {
       const c = colours(pic(b, 'mid', v)); for (const q of px0) expect(c.has(q), `${b} mid ${v}`).toBe(false); // painted in: it would burn in the well too
-      const run = (lit: boolean): string[] => { const all: string[] = []; for (let cam = 0; cam <= 560; cam += 280) { laid = []; P.PLACES[b].live((x) => x - cam * P.MID, v, lit); all.push(...laid); } return all; };
+      const run = (lit: boolean): string[] => { const all: string[] = []; for (let cam = 0; cam <= 560; cam += 280) { laid = []; const sx = (x: number): number => x - cam * P.MID; P.PLACES[b].live(sx, v, lit); P.PLACES[b].after?.(sx, v, lit); all.push(...laid); } return all; };
       expect(run(false).filter((q) => fire.includes(q)), `${b} ${v} in the well`).toEqual([]);
       if (b === 'buck' || b === 'foreman' || b === 'baul') expect(run(true).some((q) => fire.includes(q)), `${b} ${v}`).toBe(true);
     }
@@ -96,6 +96,15 @@ describe('the first chapter\'s places (BACKLOG 180)', () => {
       const p = S.paintPix(128, 150, () => { gfx.g.translate(64, 150); P.PLACES[b].piece(i); }); S.flatten(p, '#0b0d18', '#5fd0e0');
       const [, , , h] = p.box(); expect(h, `${b} ${i}: a whole tree, frame, wheel or column`).toBeGreaterThan(60);
       expect([...colours(p)].filter(Boolean).sort()).toEqual([pixel('#0b0d18'), pixel('#5fd0e0')].sort());
+    }
+  });
+
+  it('发条矿场\'s wheels turn on without a jump back: the last picture runs into the first, spokes and all', () => {
+    const src = readFileSync('src/render/placeWorks.ts', 'utf8'); expect(src).toMatch(/frames = [^;]*teeth\(r\) \/ spokes\(r\) \* TURNS/);
+    for (const [r, n, teeth] of [[34, 6, 18], [48, 6, 30], [26, 4, 16], [20, 4, 12]]) { // a whole number of teeth to a spoke
+      expect(teeth % n).toBe(0);
+      const at0 = S.paintPix(r * 2 + 12, r * 2 + 12, () => S.gear(r + 6, r + 6, r, teeth, 0, ['#ffffff', '#888888', '#222222'], n)), round = S.paintPix(r * 2 + 12, r * 2 + 12, () => S.gear(r + 6, r + 6, r, teeth, teeth / n, ['#ffffff', '#888888', '#222222'], n));
+      let d = 0; for (let i = 0; i < at0.data.length; i++) if (!!at0.data[i] !== !!round.data[i]) d++; expect(d / at0.data.length, `r ${r}`).toBeLessThan(0.02);
     }
   });
 

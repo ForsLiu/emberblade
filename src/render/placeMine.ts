@@ -5,7 +5,7 @@
 import { ROOM } from '../logic/consts';
 import { makeLcg } from '../logic/rng';
 import { limb, tone, type Ramp } from './figure';
-import { px, ell } from './gfx';
+import { g, px, ell } from './gfx';
 import type { Place } from './places';
 import { chain, dither, DUST, DUST_D, fade, flame, flicker, glow, INK, nightSky, poly, ridge } from './scenePix';
 
@@ -29,11 +29,10 @@ const sack = (x: number, y: number): void => { ell(x, y - 6, 8, 7, SACK[1]); ell
 
 /** Star shards left in the rock: a cluster of facets with their own faint light. */
 function shards(x: number, y: number, n: number, r: () => number): void {
-  dither(x - 9, y - 8, 19, 17, '#4e3e34', 0.5);
   for (let i = 0; i < n; i++) { const q = x + Math.round((r() - 0.5) * 13), j = y + Math.round((r() - 0.5) * 11), s = 2 + Math.floor(r() * 3); poly([[q, j - s - 1], [q + s * 0.7, j], [q, j + s], [q - s * 0.7, j]], DUST_D); px(q, j - 1, 1, 2, DUST); } // stardust
 }
 /** Lanterns hung on the frames: x on the middle layer. */
-const FRAMES = [96, 262, 428, 594, 760], TOP = 64;
+const FRAMES = [96, 262, 428, 594, 760], TOP = 74;
 /** Where the fallen roof lets the sky in: [from, to] on the middle layer; the widest shows the hole in the sky wherever the camera is. */
 const GAPS = [[[318, 622]], [[60, 130], [350, 654]], [[300, 604], [700, 790]]] as const;
 
@@ -81,16 +80,18 @@ export const mine: Place = {
     const r = makeLcg(60 + v);
     fade(0, 0, w, h, ['#17120f', '#211a17', '#2b221d', '#352a23']); px(0, 0, w, 2, '#0d0a0a');
     for (let x = 0; x < w; x += 15) { px(x, 8, 7, 12, '#2a1e18'); px(x, 8, 7, 1, '#46342a'); } // sleepers and the two rails
-    for (const [y, t] of [[10, 1], [17, 2]]) { px(0, y, w, t, '#5c5c66'); px(0, y + t, w, 1, '#15110f'); for (let x = 4; x < w; x += 60) px(x, y, 14, 1, '#7c7c86'); }
+    for (const [y, t] of [[10, 1], [17, 2]]) { px(0, y, w, t, '#474650'); px(0, y + t, w, 1, '#15110f'); for (let x = 4; x < w; x += 60) px(x, y, 14, 1, '#5c5a66'); }
     for (let i = 0; i < 190; i++) { const y = 24 + Math.floor(r() * (h - 26)), k = 1 + Math.floor(r() * (2 + y * 0.05)); px(Math.floor(r() * w), y, k + 1, 1 + (k >> 2), r() < 0.5 ? '#40332a' : '#1b1512'); }
     for (let i = 0; i < 22; i++) { const x = Math.floor(r() * w), y = 28 + Math.floor(r() * (h - 36)); ell(x, y, 5 + r() * 4, 2.5, '#1d1613'); ell(x - 1, y - 1, 4 + r() * 3, 2, '#3d3230'); px(x - 3, y - 2, 4, 1, '#554740'); }
     for (let i = 0; i < 9; i++) { const x = Math.floor(r() * w), y = 26 + Math.floor(r() * (h - 34)); px(x, y, 2, 1, DUST_D); } // stardust spilled off the carts
-    if (v === 2) { const cx = CAMP + 160; for (let j = 4; j < 60; j++) { const k = Math.sqrt(Math.max(0, 1 - ((j - 4) / 56) ** 2)) * 110; dither(Math.round(cx - k), j, Math.round(k * 2), 1, '#4c3322', 0.35 * (1 - j / 70)); } } // the fire's light on the earth
   },
   live(sx, v, lit) {
     if (!lit) return;
     for (const [i, x0] of FRAMES.entries()) { const x = sx(x0); if (x < -50 || x > 530) continue; glow(x, TOP + 20, 44, FIRE, 0.26 + 0.05 * flicker(i)); flame(x, TOP + 24, 2, i); }
     if (v === 2) { const x = sx(CAMP), y = ROOM.top - 7; if (x > -90 && x < 570) { glow(x, y - 12, 88, FIRE, 0.4 + 0.1 * flicker(9)); flame(x - 5, y, 3, 3); flame(x + 6, y, 3, 5); flame(x, y, 5, 7); } }
+  },
+  after(sx, v, lit) { // the fire's light on the earth, always under the fire
+    const x = sx(CAMP); if (lit && v === 2 && x > -110 && x < 590) { g.save(); g.translate(x, ROOM.top); g.scale(1.3, 0.5); glow(0, 10, 88, FIRE, 0.2 + 0.05 * flicker(9)); g.restore(); }
   },
   piece(i) { timber(0, 0, 56, 74 + i * 12); chain(0, -70 - i * 12, -56 - i * 12, IRON[0], IRON[1]); px(-4, -56 - i * 12, 9, 12, INK); if (i) cart(4, 0, true, makeLcg(3)); },
 };
