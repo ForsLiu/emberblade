@@ -37,7 +37,14 @@ export * from './schema';
  */
 export const DEFAULT_DATA = { hero, moves, skills, monsters, bosses, drops, equipment, enhance, dungeons, absorb, props, town, sfx, music, dojo, branches, status, growth, skillbar, keys, pad, circles, view, difficulty, sets, epics, well } as unknown as GameData;
 
-export const clone = <T>(o: T): T => JSON.parse(JSON.stringify(o));
+/** A deep copy of plain data; a key that is undefined is left out, as JSON would (by hand, not through a string: the tests copy the whole of data/ over a thousand times, BACKLOG 187). */
+export function clone<T>(o: T): T {
+  if (Array.isArray(o)) return o.map(clone) as T;
+  if (o === null || typeof o !== 'object') return o;
+  const out: Record<string, unknown> = {};
+  for (const k of Object.keys(o)) { const v = (o as Record<string, unknown>)[k]; if (v !== undefined) out[k] = clone(v); }
+  return out as T;
+}
 
 /** Deep-merges plain object `o` into `b` (in place); arrays and other values replace. */
 export function merge(b: unknown, o: unknown): unknown {

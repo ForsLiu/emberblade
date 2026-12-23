@@ -4,6 +4,7 @@
 import { W, save } from './state';
 import { lvFits, wornGear } from './heroStats';
 import { cdOf } from './pace';
+import { oncePerStep } from './stepMemo';
 import { trialCd } from './train';
 import { SET_TIERS, type BranchId, type Equip } from './data';
 
@@ -13,7 +14,10 @@ export const ownPiece = (q: Equip, b: BranchId | null = save.branch): boolean =>
  * Pieces of each set among `gear` (default: what the hero wears) that count: of the hero's level (`lv`) and their branch
  * (`b`). A piece of another branch, worn since a test-stage 转职, still gives its stats (heroStats) but no set count.
  */
-export function setCounts(gear: readonly { id: number }[] = wornGear(), lv?: number, b: BranchId | null = save.branch): Record<string, number> {
+export const setCounts = (gear?: readonly { id: number }[], lv?: number, b: BranchId | null = save.branch): Record<string, number> => (gear ? count(gear, lv, b) : mine());
+/** What the hero wears now: once a fixed step, frozen (BACKLOG 187). */
+const mine = oncePerStep(() => count(wornGear(), undefined, save.branch));
+function count(gear: readonly { id: number }[], lv: number | undefined, b: BranchId | null): Record<string, number> {
   const out: Record<string, number> = {};
   for (const g of gear) { const q = W.D.equipment[g.id]; if (q?.set && lvFits(q, lv) && ownPiece(q, b)) out[q.set] = (out[q.set] ?? 0) + 1; }
   return out;

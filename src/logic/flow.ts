@@ -1,4 +1,5 @@
 // Run flow: rooms and waves, room clear and the door to the next room, result and game over, the per-step update, and the fixed-step tick.
+import { inOneStep } from './stepMemo';
 import { resetThunderFlaw } from './thunderFlaw';
 import { cam, camStep, followAim, lookAtEnter, lookingFree, resetCam } from './camera';
 import { swapReal, swapScale } from './swap';
@@ -343,7 +344,8 @@ export function update(dt: number): void {
 }
 
 /** Advances the game by one fixed step of real time `dt` (slow-mo, freeze, frame stepping and hit-stop applied here). */
-export function tick(dt: number): void {
+export const tick = (dt: number): void => inOneStep(() => step(dt));
+function step(dt: number): void {
   game.time += dt; readAxes();
   if (game.shake > 0) game.shake = Math.max(0, game.shake - dt * 22);
   if (game.mode === 'title') { game.atime += dt; return; }

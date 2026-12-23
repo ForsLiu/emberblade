@@ -5,10 +5,8 @@
     "book.spec.ts",
     "branch.spec.ts",
     "clockgolem.spec.ts",
-    "cyrus.spec.ts",
     "dodge.spec.ts",
     "dojolv.spec.ts",
-    "ending167.spec.ts",
     "epics134.spec.ts",
     "equip.spec.ts",
     "fall.spec.ts",
@@ -17,7 +15,6 @@
     "fullrun6.spec.ts",
     "gate.spec.ts",
     "gear128.spec.ts",
-    "harold.spec.ts",
     "migrate.spec.ts",
     "numMerge.spec.ts",
     "saint137.spec.ts",
@@ -56,7 +53,6 @@
     "runeBranch.spec.ts",
     "saintBranch.spec.ts",
     "settings174.spec.ts",
-    "pad175.spec.ts",
     "shop.spec.ts",
     "smash.spec.ts",
     "swordField.spec.ts",
@@ -100,7 +96,9 @@
     "flow.spec.ts",
     "kid163.spec.ts",
     "places181.spec.ts",
-    "buck.spec.ts"
+    "buck.spec.ts",
+    "cyrus.spec.ts",
+    "harold.spec.ts"
   ],
   "4": [
     "absorb.spec.ts",
@@ -133,6 +131,8 @@
     "story.spec.ts",
     "swapBuffer.spec.ts",
     "talk168.spec.ts",
-    "view143.spec.ts"
+    "view143.spec.ts",
+    "ending167.spec.ts",
+    "pad175.spec.ts"
   ]
 }

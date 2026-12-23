@@ -3,7 +3,7 @@ import { collectErrors, pressSkill, SHOTS, VIEWPORTS } from './helpers';
 
 // BACKLOG 67: skill range in the 修炼场 (dev mode). With range +200 % (`__game.dojo.set({ attrs })`, the panel comes in 72)
 // 裂空波 and 坠星斩 are three times as big, and the hitbox overlay (Shift+H) is as big as the effect; the same moves at +0 % next
-// to them for comparison. Real key presses; the numbers are checked in tests/unit/pace.test.ts.
+// to them for comparison. Real key presses; the numbers are checked in tests/sim/pace.test.ts.
 
 const place = (page: Page, dx: number) => page.evaluate((d) => { const h = window.__game.hero, p = window.__game.ents[0]; h.x = p.x + d; h.y = p.y; h.face = 1; }, dx);
 const idle = (page: Page) => expect.poll(() => page.evaluate(() => window.__game.hero.mkey)).toBeNull();

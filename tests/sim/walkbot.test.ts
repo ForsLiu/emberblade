@@ -11,7 +11,7 @@ import { runStats } from '../../src/logic/stats';
 import { bossRing } from '../../src/logic/projectiles';
 import { hitTarget } from '../../src/logic/combat';
 import { bossFight, bossFights, dungeonOf, moveShares } from '../../scripts/balance/bossFights';
-import { withM1 } from './m1boss';
+import { withM1 } from '../unit/m1boss';
 /** A long pure-compute simulation (no waiting): ~4 s on a GitHub runner, so vitest's 5 s default is too tight when the runner is slow (PR 101's CI). */
 const SIM_MS = 20000;
 
