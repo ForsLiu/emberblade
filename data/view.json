@@ -21,5 +21,6 @@
   "narrow": 400,
   "goldDots": ["ash"],
   "bannerY": 0.25,
-  "numUnder": 0.4
+  "numUnder": 0.4,
+  "behind": { "alpha": 0.55, "tall": 44 }
 }
