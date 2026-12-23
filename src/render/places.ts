@@ -3,7 +3,7 @@
 // scrolls slowest, the ground with the fight. 百星井 takes only the middle ground and the ground (its far layer is the
 // shaft's wall, no fire but its own lamps), and other places' middle grounds as silhouettes.
 import { ROOM, VH, VW } from '../logic/consts';
-import { bossRoom } from '../logic/rooms';
+import { bossRoom, lastRoom, rooms } from '../logic/rooms';
 import { game, W } from '../logic/state';
 import type { WellShape } from '../logic/wellLook';
 import type { Ramp } from './figure';
@@ -47,10 +47,18 @@ export const variantNow = (): Variant => (bossRoom() ? 2 : game.room % 2 ? 1 : 0
 const kept = new Map<string, HTMLCanvasElement>();
 /** The menus and ten rooms on: only so many pictures are kept, the longest unused go. */
 const KEEP = 18;
+const idOf = (p: Place, l: Layer, v: Variant): string => Object.values(PLACES).indexOf(p) + l + v;
 function layer(p: Place, l: Layer, v: Variant): HTMLCanvasElement {
-  const id = Object.values(PLACES).indexOf(p) + l + v, [w, h] = LAYERS[l]; let c = kept.get(id);
+  const id = idOf(p, l, v), [w, h] = LAYERS[l]; let c = kept.get(id);
   if (c) kept.delete(id); else { c = toCanvas(paintPix(w, h, () => p[l](w, h, v))); if (kept.size >= KEEP) kept.delete(kept.keys().next().value!); }
   kept.set(id, c); return c;
+}
+
+/** The room is cleared and its door stands open: the next room's three pictures are painted now, one a frame, so walking in does not wait for them. */
+function ahead(p: Place): void {
+  if (!game.doorOpen || game.well || lastRoom()) return;
+  const v: Variant = game.room + 1 >= rooms().length - 1 ? 2 : (game.room + 1) % 2 ? 1 : 0, l = (['far', 'mid', 'floor'] as const).find((q) => !kept.has(idOf(p, q, v)));
+  if (l) layer(p, l, v);
 }
 
 /** The redrawn backdrop of the dungeon on now; false where there is none yet. */
@@ -61,6 +69,7 @@ export function drawPlace(cam: number): boolean {
   g.drawImage(layer(p, 'mid', v), -mx, 0);
   p.live((x) => x - mx, v, !game.well);
   g.drawImage(layer(p, 'floor', v), -Math.round(cam), ROOM.top - 4);
+  ahead(p);
   return true;
 }
 

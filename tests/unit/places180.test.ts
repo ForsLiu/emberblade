@@ -75,7 +75,7 @@ describe('the first chapter\'s places (BACKLOG 180)', () => {
       const c = colours(pic(b, l, v)); for (const q of bad) expect(c.has(q), `${b} ${l} ${v}`).toBe(false);
       if (b !== 'buck' && b !== 'foreman') expect(c.has(dust), `${b} ${l}: no star gold`).toBe(false); // the two mines
     }
-    for (const f of ['scenePix', 'placeHollow', 'placeMine', 'placeWoods', 'placeWorks', 'placeHall', 'places']) for (const line of readFileSync(`src/render/${f}.ts`, 'utf8').split('\n')) if (/#ffd36b|#fff6d8|\bDUST\b(?!,)/i.test(line) && !/^import|^\/\*\*/.test(line)) expect(line, f).toMatch(/\/\/.*star ?dust/i);
+    for (const f of ['scenePix', 'placeHollow', 'placeMine', 'placeWoods', 'placeWorks', 'placeHall', 'places']) for (const line of readFileSync(`src/render/${f}.ts`, 'utf8').split('\n')) if (/#ffd36b|#fff6d8|\bDUST\b(?!,)/i.test(line) && !/^import|^\/\*\*/.test(line)) expect(line, f).toMatch(/\/\/.*star[ -]?dust/i);
   });
 
   it('fires burn in the dungeon and are out in 百星井, where only the 井灯 is lit', () => {
