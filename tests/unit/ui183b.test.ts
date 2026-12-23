@@ -82,7 +82,7 @@ describe('what hides 天洞\'s light steps back', () => {
 describe('你的影子 leaping', () => {
   it('its head stays in the picture under the HP bar from every row; no one else, and not as it drops in, is moved', () => {
     game.dungeon = W.D.dungeons.findIndex((d) => d.boss === 'shadow'); const e = makeMon('boss', 400, 222) as Mon, tops = [...JSON.stringify(W.D).matchAll(/"land":(\d+)/g)].map((m) => Number(m[1])), top = Math.max(...tops); expect(top).toBeGreaterThan(40);
-    e.state = 'act'; for (let y = ROOM.top; y <= ROOM.bot; y += 6) for (let z = 0; z <= top; z += 5) { Object.assign(e, { y, z }); const feet = y - z + leapDip(e); expect(feet - e.h).toBeGreaterThan(17); expect(feet).toBeLessThanOrEqual(y); }
+    e.state = 'act'; for (let y = ROOM.top; y <= ROOM.bot; y += 6) for (let z = 0; z <= top; z += 5) { Object.assign(e, { y, z }); const feet = y - z + leapDip(e); expect(feet - e.h).toBeGreaterThan(27); expect(feet).toBeLessThanOrEqual(y); }
     Object.assign(e, { y: 190, z: 240, state: 'spawn' }); expect(leapDip(e)).toBe(0); expect(leapDip({ ...e, state: 'act', bid: 'hawk' } as Mon)).toBe(0); Object.assign(W.hero!, { z: 150 }); expect(leapDip(W.hero!)).toBe(0);
   });
 });

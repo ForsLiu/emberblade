@@ -793,6 +793,8 @@ body:not(.portrait) #ovTitle .row{justify-content:flex-start}
 body:not(.portrait) .logo{font-size:clamp(40px,calc(var(--stageW,100vw)*.1),110px)}
 @media (max-height:460px){body:not(.portrait) #ovTitle .row{gap:6px 8px;margin-top:8px}body:not(.portrait) #ovTitle .meta{margin-top:8px;font-size:13px}body:not(.portrait) #ovTitle .row button{min-height:40px;padding:0 14px}}
 body.portrait #ovTitle{background:none;align-items:flex-start;padding-top:calc(var(--stageH,220px) + 24px)}
+body.portrait #ovPause{align-items:flex-start;padding-top:max(64px,calc(var(--stageH,220px)*.55))}@media (max-height:700px){body.portrait #ovPause{padding-top:62px}}
+@media (max-height:360px){#ovBook .panel h2{text-align:left;padding-left:22px}#ovWell .tHead{justify-content:flex-start;padding-left:22px}}
 /* portrait: the wall under the stage */
 #wall{position:fixed;left:0;right:0;bottom:0;top:calc(env(safe-area-inset-top,0px) + var(--stageH,220px));overflow:hidden;pointer-events:none}
 #wall[hidden]{display:none}

@@ -72,8 +72,8 @@ export function dodgeDown(box: Box, avoid: (Box | null)[], bottom: number): numb
   return Math.min(y, bottom - box.h);
 }
 
-/** The highest in the picture (px from its top) the feet of 你的影子 are drawn in a leap: its head stays under the boss's HP bar. */
-const LEAP_TOP = 138;
+/** The highest in the picture (px from its top) the feet of 你的影子 are drawn in a leap: its head stays under the boss's HP bar and the row of lamps. */
+const LEAP_TOP = 152;
 /** How much lower than it is 你的影子 is drawn at the top of a leap (坠星斩, 断头台; BACKLOG 183b, docs/ART.md); 0 for everyone else. What hits is where it was. */
 export function leapDip(e: Actor): number {
   return e.kind === 'boss' && e.bid === 'shadow' && e.z > 0 && e.state !== 'spawn' && e.state !== 'idle' ? Math.max(0, LEAP_TOP - (e.y - e.z)) : 0;
