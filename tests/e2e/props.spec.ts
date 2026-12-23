@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { collectErrors, departTo, newMobilePage, openGame, SHOTS, VIEWPORTS } from './helpers';
+import { collectErrors, departTo, fastFights, newMobilePage, openGame, SHOTS, VIEWPORTS } from './helpers';
 
 // BACKLOG 26: 布鲁诺's grey statue in room 2 of 旧矿坑. The auto-fighter clears the room, then knocks the statue three
 // times: it lights up (white-gold sparks, colour flowing back), says d2.bruno and walks out; back in 落星镇 the 强化
@@ -8,7 +8,7 @@ import { collectErrors, departTo, newMobilePage, openGame, SHOTS, VIEWPORTS } fr
 /** 新游戏 → opening lines → 落星镇 with 黑泥洼 cleared → 出发 → 旧矿坑; the auto-fighter on. */
 async function toMine(page: Page, tap: boolean, story: boolean): Promise<void> {
   const press = (sel: string) => (tap ? page.tap(sel) : page.click(sel));
-  await openGame(page);
+  await openGame(page); await fastFights(page);
   await page.evaluate(() => window.__game.seed(26));
   await press('#ovTitle button[data-act="new"]');
   await press('#rsCards [data-new]');
@@ -37,8 +37,8 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['p', VIEWPORTS.p
     const { ctx, page } = tap ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
     const errors = collectErrors(page, `${tag} `);
     await toMine(page, tap, true);
-    // the statue is in room 2 at x 620, grey
-    await page.waitForFunction(() => window.__game.state().room === 1, null, { timeout: 120_000 });
+    // the statue is in room 2 at x 620, grey; at speed 1 again from the first frame of the room, so that no drawn frame skips the lighting or the bubble (BACKLOG 184)
+    await page.waitForFunction(() => { const G = window.__game; if (G.state().room !== 1) return false; G.speed(1); return true; }, null, { timeout: 120_000, polling: 'raf' });
     const st0 = await page.evaluate(() => window.__game.ents.filter((e: any) => e.kind === 'prop').map((e: any) => ({ who: e.prop.who, x: e.x, state: e.state })));
     expect(st0).toEqual([{ who: 'bruno', x: 620, state: 'idle' }]);
     // lighting: freeze mid-way and look at it
@@ -58,6 +58,7 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['p', VIEWPORTS.p
     expect(b!.fontCss).toBeGreaterThanOrEqual(12);
     expect(await page.evaluate(() => window.__game.stats().litWho)).toEqual(['bruno']);
     await page.evaluate(() => { window.__game.game.frozen = false; });
+    await fastFights(page); // the rest of the dungeon
     await finish(page, tap);
     // 强化 is open: the note is gone and the panel opens
     await expect(page.locator('#townNote')).toHaveText('');

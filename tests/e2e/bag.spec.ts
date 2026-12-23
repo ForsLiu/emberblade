@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { collectErrors, enterDungeon, newMobilePage, openGame, SHOTS, VIEWPORTS } from './helpers';
+import { collectErrors, enterDungeon, fastFights, newMobilePage, openGame, SHOTS, VIEWPORTS } from './helpers';
 
 // BACKLOG 08: equipment picked up goes into the bag; the result screen lists this run's equipment and gold,
 // and the list matches how much the bag grew.
@@ -7,7 +7,7 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_port', VIEWPO
   test(`${tag}: result lists the equipment picked up and the bag grows by the same pieces`, async ({ browser }) => {
     const { ctx, page } = tap ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
     const errors = collectErrors(page, `${tag} `);
-    await openGame(page);
+    await openGame(page); await fastFights(page); // only the auto-fighter's 黑泥洼 (BACKLOG 184)
     const before: number[] = await page.evaluate(() => window.__game.state().bag);
     expect(before).toEqual([0]);
     await enterDungeon(page, 0, tap);

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { collectErrors, enterDungeon, newMobilePage, openGame, SHOTS, VIEWPORTS, wearFromBag } from './helpers';
+import { collectErrors, enterDungeon, fastFights, newMobilePage, openGame, SHOTS, VIEWPORTS, wearFromBag } from './helpers';
 
 // BACKLOG 09: 落星镇 has 装备 (nine slots, tap a bag entry, then 穿上 (BACKLOG 66)) and 强化 (the worn weapon; the level stays with it).
 
@@ -10,7 +10,7 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPO
   test(`${tag}: wear a new weapon and armor in 落星镇, stats change; forge level stays with the weapon`, async ({ browser }) => {
     const { ctx, page } = tap ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
     const errors = collectErrors(page, `${tag} `);
-    await openGame(page);
+    await openGame(page); await fastFights(page); // only the auto-fighter's 黑泥洼 (BACKLOG 184)
 
     // Clear 黑泥洼 with the auto-fighter so the bag has real drops, then go back to 落星镇
     await enterDungeon(page, 0, tap);

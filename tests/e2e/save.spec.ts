@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { collectErrors, departTo, newMobilePage, openGame, SHOTS, VIEWPORTS } from './helpers';
+import { collectErrors, departTo, fastFights, newMobilePage, openGame, SHOTS, VIEWPORTS } from './helpers';
 
 // BACKLOG 12 and 60: the game saves itself, one save per character. Two characters (one 血刃, one 灵阵师) each clear a
 // dungeon and wear what dropped; switching between them on 选择角色 brings back each one's own progress and gear; after a
@@ -44,7 +44,7 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['m_land', VIEWPO
       return s;
     }
 
-    await openGame(page);
+    await openGame(page); await fastFights(page); // only the two dungeons cleared by the auto-fighter (BACKLOG 184)
     // no character yet: no 继续; 选择角色 shows six 新建角色 cards
     await expect(page.locator('#tCont')).toBeHidden();
     await expect(page.locator('#ovTitle button[data-act="new"]')).toHaveText('选择角色');
