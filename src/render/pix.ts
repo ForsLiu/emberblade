@@ -137,6 +137,22 @@ export class Pix {
     }
   }
 
+  /**
+   * Turns all that is painted so far by `a` radians round (x, y), hard pixels kept (before `finish`): far cheaper for a big
+   * figure tipped over than painting every block of it turned.
+   */
+  turn(a: number, x: number, y: number): void {
+    if (!a || this.x1 < 0) return;
+    const { w, h } = this, c = Math.cos(a), s = Math.sin(a), X = x + this.ox, Y = y + this.oy, bx = this.x0, by = this.y0, bw = this.x1 - bx + 1, bh = this.y1 - by + 1, was = new Uint32Array(bw * bh), soft = new Uint8Array(bw * bh);
+    for (let j = 0; j < bh; j++) { const i = (by + j) * w + bx; was.set(this.data.subarray(i, i + bw), j * bw); soft.set(this.soft.subarray(i, i + bw), j * bw); this.data.fill(0, i, i + bw); this.soft.fill(0, i, i + bw); }
+    const at = [[bx, by], [bx + bw, by], [bx, by + bh], [bx + bw, by + bh]].map(([u, v]) => [X + (u - X) * c - (v - Y) * s, Y + (u - X) * s + (v - Y) * c]), xs = at.map((p) => p[0]), ys = at.map((p) => p[1]);
+    this.x0 = w; this.y0 = h; this.x1 = -1; this.y1 = -1;
+    for (let q = Math.max(1, Math.floor(Math.min(...ys))); q <= Math.min(h - 2, Math.ceil(Math.max(...ys))); q++) for (let p = Math.max(1, Math.floor(Math.min(...xs))); p <= Math.min(w - 2, Math.ceil(Math.max(...xs))); p++) {
+      const dx = p + 0.5 - X, dy = q + 0.5 - Y, u = Math.floor(X + dx * c + dy * s) - bx, v = Math.floor(Y - dx * s + dy * c) - by; if (u < 0 || v < 0 || u >= bw || v >= bh || !was[v * bw + u]) continue;
+      const i = q * w + p; this.data[i] = was[v * bw + u]; this.soft[i] = soft[v * bw + u]; if (p < this.x0) this.x0 = p; if (p > this.x1) this.x1 = p; if (q < this.y0) this.y0 = q; if (q > this.y1) this.y1 = q;
+    }
+  }
+
   /** The painted part, ink line included: x, y, width, height (width 0 or less: nothing). */
   box(): [number, number, number, number] { return [this.x0 - 1, this.y0 - 1, this.x1 - this.x0 + 3, this.y1 - this.y0 + 3]; }
 

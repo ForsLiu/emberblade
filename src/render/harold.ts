@@ -51,7 +51,7 @@ function pose(e: Mon): Pose {
   if (s === 'wind' && mv === 'ring') { p.gx = 16; p.gy = -40; p.crouch = 3 + Math.sin(e.st * 40) * 0.8; p.glow = k; }
   if (s === 'recover') { p.gx = 20; p.gy = -24; p.lean = 4; p.crouch = 3 + (Math.sin(e.anim * 8) > 0 ? 1 : 0); }
   if (s === 'flinch') { p.lean = -4; p.legs = { ...STAND, legA: 4, legB: -5 }; }
-  if (s === 'interrupted') { p.crouch = 6; p.gx = 10; p.gy = -26; p.lean = -6; p.legs = { ...STAND, legA: 7, legB: -5 }; }
+  if (s === 'interrupted') { const u = clamp(e.st / 0.12, 0, 1); p.crouch = 6 * u; p.gx = 18 - 34 * u; p.gy = -34 - 30 * u; p.lean = -17 * u; p.legs = { ...STAND, legA: 11, legB: -7 }; } // the gauntlet flung up and back, dragging him over
   if (s === 'dead' && e.end !== 'leave') { p.kneel = true; p.crouch = W.D.props.kneelDrop; p.gx = 21; p.gy = -14; p.lean = 4; }
   return p;
 }
@@ -138,6 +138,8 @@ export function drawHarold(e: Mon): void {
   const q = pose(e), sway = clamp(follow(e, e.vx * e.face, 0).x / 12, -2, 5) + Math.sin(e.anim * 1.9) * 0.9;
   if (e.end === 'lit' && e.st < W.D.props.light && !e.shade && !tinted()) lighting(e, q, sway); else body(e, palette(e), q, sway);
 }
+/** How far ahead of his feet the shaft of 调音光束 comes down on the floor. */
+const SHAFT = 58;
 /** 调音光束 leaving the crystal at (x, y), under the weak spot: a cold cyan shaft bent down to the floor in front of him, where it runs on along its strip (drawBeam). */
 function beamRoot(x: number, y: number): void {
   const a = g.globalAlpha, f = 0.85 + 0.15 * Math.sin(game.atime * 60);
@@ -149,10 +151,17 @@ function beamRoot(x: number, y: number): void {
 
 /**
  * A beam firing along the floor (render/warnings.ts calls this while `fire`), flickering: 哈罗德's 调音光束 cold cyan with
- * night-ink edges; another colour (雷纳德's 圣灯照路 ivory, BACKLOG 107) gets dark-gold edges.
+ * night-ink edges, faint `from` his feet to the shaft's foot (BACKLOG 183c); another colour (雷纳德's 圣灯照路 ivory, BACKLOG 107) gets dark-gold edges.
  */
-export function drawBeam(L: Lane, cam: number, t: number, col = CYAN): void {
-  const flick = 0.85 + 0.15 * Math.sin(t * 60), x = L.x0 - cam, w = L.x1 - L.x0;
+export function drawBeam(L: Lane, cam: number, t: number, col = CYAN, from?: { x: number; dir: number }): void {
+  const flick = 0.85 + 0.15 * Math.sin(t * 60);
+  if (from) { // the strip from his feet to where the shaft comes down: hit as well, so its edges stay, its light is faint
+    const [a, b] = from.dir > 0 ? [L.x0, Math.min(L.x1, from.x + SHAFT)] : [Math.max(L.x0, from.x - SHAFT), L.x1], top = L.y - L.depth, a0 = g.globalAlpha;
+    g.globalAlpha = 0.28; g.fillStyle = INK; g.fillRect(a - cam, top, b - a, L.depth * 2); g.globalAlpha = 0.2 * flick; g.fillStyle = col; g.fillRect(a - cam, top + 2, b - a, L.depth * 2 - 4);
+    g.globalAlpha = 0.6; g.fillRect(a - cam, top, b - a, 1); g.fillRect(a - cam, top + L.depth * 2 - 1, b - a, 1); g.globalAlpha = a0;
+    L = from.dir > 0 ? { ...L, x0: b } : { ...L, x1: a }; if (L.x1 <= L.x0) return;
+  }
+  const x = L.x0 - cam, w = L.x1 - L.x0;
   g.globalAlpha = 0.55; g.fillStyle = col === CYAN ? INK : DARK_GOLD; g.fillRect(x, L.y - L.depth, w, L.depth * 2);
   g.globalAlpha = 0.75 * flick; g.fillStyle = col; g.fillRect(x, L.y - L.depth + 2, w, L.depth * 2 - 4);
   g.globalAlpha = flick; g.fillRect(x, L.y - 2, w, 4);

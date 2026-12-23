@@ -11,7 +11,7 @@ import { clamp } from '../logic/util';
 import { bossMove } from '../logic/boss';
 import { pausePose } from '../logic/bossPause';
 import type { Mon } from '../logic/types';
-import { px } from './gfx';
+import { g, px } from './gfx';
 import { bitmap, follow, INK_LINE, limb, type Ramp } from './figure';
 import { bossFigure, bossLeg, breath, dome, hull, kneeAt, kneeling, LATE, lightOn, overlaySpot, RISE, STAND, steps, tatters, type Steps } from './bossFigure';
 
@@ -20,23 +20,24 @@ const GOLD: Ramp = ['#c9a24a', '#8a6a2a', '#57421f'], HAIR: Ramp = ['#e0bc62', '
 /** The lantern's light: warm ivory, never starlight white; the glass once it is dark. */
 const LAMP = '#efe3c8', LAMP_L = '#fff0d0', LAMP_DIM = '#6a645f', DARK = '#26222c';
 
-/** Shield: its back edge x, how high its foot is off the floor, laid flat, stood by his feet; body lean, crouch, a breath's rise, legs, kneeling, lamp glow (0–1), the right hand held out, or on the hilt, or pushing the shield. */
-interface Pose { sx: number; sy: number; flat: boolean; standing: boolean; lean: number; crouch: number; up: number; legs: Steps; kneel: boolean; glow: number; hand: boolean; hilt: boolean; push: boolean }
+/** Shield: its back edge x, how high its foot is off the floor, laid flat, stood by his feet; body lean, crouch, a breath's rise, legs, kneeling, lamp glow (0–1), the right hand held out, or on the hilt, or pushing the shield; `tilt` the shield knocked over ahead (rad), `reel` the near arm flung back. */
+interface Pose { sx: number; sy: number; flat: boolean; standing: boolean; lean: number; crouch: number; up: number; legs: Steps; kneel: boolean; glow: number; hand: boolean; hilt: boolean; push: boolean; tilt: number; reel: boolean }
 
 /** Shield size: 15 wide (so its front edge is 45 ahead when the arms are out), 46 tall; the lantern this far down it. */
 const SW = 15, SH = 46, LY = 19;
 
 function pose(e: Mon): Pose {
-  const f = breath(e), p: Pose = { sx: 5, sy: 5 + LATE[f], flat: false, standing: false, lean: 0, crouch: 0, up: RISE[f], legs: STAND, kneel: false, glow: 0, hand: false, hilt: false, push: false };
+  const f = breath(e), p: Pose = { sx: 5, sy: 5 + LATE[f], flat: false, standing: false, lean: 0, crouch: 0, up: RISE[f], legs: STAND, kneel: false, glow: 0, hand: false, hilt: false, push: false, tilt: 0, reel: false };
   const A = bossMove(e), mv = e.mv, s = e.state, w = A ? (e.phase === 2 ? A.rageWind ?? A.wind : A.wind) : 1, k = clamp(e.st / (w || 1), 0, 1);
   if (s !== 'idle' && s !== 'pause') { p.up = 0; p.sy = 5; }
   if (s === 'walk') { p.legs = steps(e.anim * 5, 7, 3); p.crouch = p.legs.dip; }
   if (s === 'wind' || s === 'act' || s === 'recover') { p.legs = { ...STAND, legA: 5, legB: -6 }; p.push = true; }
-  // 盾推: the shield drawn in to the chest, the weight on the back foot, then rammed out (front edge 45 ahead)
-  if (s === 'wind' && mv === 'shove') { const u = Math.min(1, k * 1.6); p.sx = 5 - 9 * u; p.sy = 5 + 4 * u; p.lean = -7 * u; p.crouch = 3 * u; }
+  // 盾推: the shield hauled back past the hip, his face clear over its top, the weight on the back foot, then rammed out (front edge 45 ahead)
+  if (s === 'wind' && mv === 'shove') { const u = Math.min(1, k * 1.6); p.sx = 5 - 14 * u; p.sy = 5 - 4 * u; p.lean = -9 * u; p.legs = { ...STAND, legA: 5 + 5 * u, legB: -6 - 2 * u }; }
   if (s === 'act' && mv === 'shove') { p.sx = 5 + 25 * clamp(e.st / 0.04, 0, 1); p.lean = 9; p.crouch = 3; p.legs = { ...STAND, legA: 11, legB: -9 }; }
-  // 盾冲 and 盾墙: down behind the shield, leaning into it; then running / pushing step by step behind it
-  if (s === 'wind' && (mv === 'charge' || mv === 'wall')) { p.sx = 7 + 4 * k; p.sy = mv === 'wall' ? 1 : 4; p.lean = 5 * k; p.crouch = 7 * k; p.legs = { ...STAND, legA: 5 + 3 * k, legB: -6 - 4 * k }; }
+  // 盾冲: a runner's start, down low with the back leg stretched far behind; 盾墙: the shield planted at arm's length, upright behind it. Then running / pushing step by step behind it
+  if (s === 'wind' && mv === 'charge') { const u = Math.min(1, k * 1.6); p.sx = 5 + 13 * u; p.sy = 5 - 5 * u; p.lean = 13 * u; p.crouch = 6 * u; p.legs = { ...STAND, legA: 5 + 5 * u, legB: -6 - 14 * u }; }
+  if (s === 'wind' && mv === 'wall') { const u = Math.min(1, k * 1.6); p.sx = 5 + 13 * u; p.sy = 5 - 5 * u; p.lean = -3 * u; p.crouch = 2 * u; p.legs = { ...STAND, legA: 5 + 7 * u, legB: -6 - 3 * u }; }
   if (s === 'act' && mv === 'charge') { p.sx = 24; p.sy = 3; p.lean = 12; p.crouch = 6; p.legs = steps(e.st * 22, 11, 5); }
   if (s === 'act' && mv === 'wall') { p.sx = 28; p.sy = 1; p.lean = 9; p.crouch = 5; p.legs = steps(e.st * 8, 8, 3); }
   // 圣灯照路: the shield planted ahead, the lantern filling with light, then the beam along the floor
@@ -44,7 +45,7 @@ function pose(e: Mon): Pose {
   if (s === 'act' && mv === 'lamp') { p.sx = 15; p.sy = 0; p.crouch = 5; p.glow = 1; p.lean = 5; }
   if (s === 'recover') { p.sx = 12; p.sy = 1; p.crouch = 3 + (Math.sin(e.anim * 8) > 0 ? 1 : 0); p.lean = 4; }
   if (s === 'flinch') { p.lean = -5; p.legs = { ...STAND, legA: 4, legB: -5 }; }
-  if (s === 'interrupted') { p.sx = -2; p.sy = 1; p.crouch = 7; p.lean = -9; p.legs = { ...STAND, legA: 8, legB: -7 }; }
+  if (s === 'interrupted') { const u = clamp(e.st / 0.12, 0, 1); p.sx = 5 + 8 * u; p.sy = 1; p.tilt = 0.5 * u; p.reel = true; p.crouch = 6 * u; p.lean = -16 * u; p.legs = { ...STAND, legA: 10, legB: -6 }; } // the shield knocked over ahead, his chest open
   // the outstretched hand (SPEC M4 5.): the shield stood on the floor by his feet, the right hand held out
   if (pausePose(e) === 'hand') { p.sx = -27; p.sy = 0; p.standing = true; p.hand = true; p.lean = 2; }
   if (s === 'dead') {
@@ -96,7 +97,8 @@ function arm(x0: number, y0: number, ex: number, ey: number, hx: number, hy: num
 export function drawReynard(e: Mon): void {
   const q = pose(e), c = Math.round(q.crouch), bx = Math.round(q.lean * 0.6), by = c - q.up, sway = clamp(follow(e, e.vx * e.face, 0).x / 10, -4, 12) + Math.sin(e.anim * 1.8) * 1.2;
   const sx = Math.round(q.sx), sy = Math.round(q.sy), hx = bx + 2 + Math.round(q.lean * 0.3), hem = -5 - by;
-  const lx = q.flat ? sx + LY : sx + 7, ly = q.flat ? -7 : -sy - SH + LY + 1;
+  const lx = q.flat ? sx + LY : sx + 7, ly = q.flat ? -7 : -sy - SH + LY + 1, up = SH - LY - 1;
+  const held = (): void => { if (!q.tilt) { shield(sx, sy); return; } g.save(); g.translate(sx + 7, -sy); g.rotate(q.tilt); shield(-7, 0); g.restore(); };
   bossFigure(e, (pix) => {
     const hip = Math.min(-10, -23 + by);
     if (q.flat && q.hilt) flatShield(sx);
@@ -111,7 +113,7 @@ export function drawReynard(e: Mon): void {
       }
     }
     // the far arm behind the shield, or hanging
-    if (!q.flat && !q.standing) arm(bx + 7, by - 44, (bx + 7 + sx + 3) / 2 + 1, by - 34, sx + 4, -sy - 24, PLATE_D);
+    if (!q.flat && !q.standing) arm(bx + 7, by - 44, (bx + 7 + sx + 3) / 2 + 1, by - 34, sx + 4 + 24 * Math.sin(q.tilt), -sy - 24, PLATE_D);
     else arm(bx + 7, by - 44, bx + 11, by - 35, bx + 11, by - 26, PLATE_D);
     // breastplate narrowing to the waist, a sun engraved on it, faulds over the hips
     hull([[-49, -6, 6], [-46, -10, 10], [-40, -11, 10], [-33, -9, 9], [-28, -8, 8]], PLATE, bx, by, 2, 0.32);
@@ -126,15 +128,16 @@ export function drawReynard(e: Mon): void {
     // the long sword at his hip, in its scabbard all fight (docs/ART.md: 整场不出鞘)
     const tx = bx - 22 - sway * 0.4, ty = Math.min(-4, by - 7); limb(bx - 5, by - 27, tx, ty, 6, 5, [INK_LINE, INK_LINE, INK_LINE]); limb(bx - 5, by - 27, tx, ty, 4, 3, HIDE); limb(tx + 3, ty - 3, tx, ty, 4, 3, GOLD);
     const hilt = (): void => { limb(bx - 4, by - 29, bx - 1, by - 36, 4, 4, [INK_LINE, INK_LINE, INK_LINE]); limb(bx - 4, by - 29, bx - 1, by - 36, 2, 2, [HIDE[0], HIDE[0], HIDE[1]]); limb(bx - 8, by - 30, bx, by - 26, 3, 3, GOLD); px(bx - 2, by - 40, 4, 4, GOLD[0]); px(bx - 2, by - 37, 4, 1, GOLD[1]); }; hilt();
-    if (q.flat && !q.hilt) flatShield(sx); else if (!q.flat && !q.standing) shield(sx, sy);
+    if (q.flat && !q.hilt) flatShield(sx); else if (!q.flat && !q.standing) held();
     // the near arm: held out, on the hilt, both hands to the shield, on his knee, or at his side
     const ax = bx - 8, ay = by - 43;
     if (q.hand) { arm(ax + 2, ay, bx + 7, by - 41, bx + 20, by - 42, PLATE); pix.cloth = false; bitmap(bx + 20, by - 46, ['...SS...', '..SSSSSS', '.SSsss..', 'SSSSSSSS', 'sSSSss..', '.sssSSS.', '..ss....'], { S: SKIN[0], s: SKIN[1] }); pix.cloth = true; }
     else if (q.hilt) { arm(ax, ay, bx - 13, by - 35, bx - 4, by - 33, PLATE); px(bx - 4, by - 35, 5, 5, PLATE[0]); px(bx - 4, by - 31, 5, 1, PLATE[2]); px(bx - 2, by - 40, 4, 4, GOLD[0]); } // his hand round the grip, the pommel over it
     else if (q.kneel) arm(ax, ay, bx - 4, by - 33, bx + 9, by - 30, PLATE);
+    else if (q.reel) { arm(ax, ay, bx - 18, by - 45, bx - 25, by - 56, PLATE); px(bx - 28, by - 59, 6, 6, PLATE[0]); px(bx - 28, by - 54, 6, 1, PLATE[2]); }
     else if (q.push) { const tx = Math.max(bx - 2, sx - 1), ty = -sy - 20; arm(ax, ay, (ax + tx) / 2 - (tx - ax > 26 ? 0 : 3), (ay + ty) / 2 + (tx - ax > 26 ? 1 : 5), tx, ty, PLATE); px(tx - 1, ty - 3, 4, 6, PLATE[0]); }
     else { const swing = q.legs === STAND ? 0 : -q.legs.legA * 0.5; arm(ax, ay, bx - 12 + swing * 0.5, by - 34, bx - 9 + swing, by - 26, PLATE); }
     dome(bx - 8, by - 45, 6, 5, PLATE); px(bx - 14, by - 41, 13, 1, GOLD[1]); px(bx - 13, by - 41, 6, 1, GOLD[0]); if (!q.hand && !q.push) dome(bx + 9, by - 45, 4, 4, PLATE_D);
   });
-  if (!q.flat) lantern(e, lx, ly, q.glow, q.standing || (!!e.dead && !e.shade));
+  if (!q.flat) lantern(e, Math.round(lx + Math.sin(q.tilt) * up), Math.round(ly + up * (1 - Math.cos(q.tilt))), q.glow, q.standing || (!!e.dead && !e.shade));
 }

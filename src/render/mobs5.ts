@@ -23,8 +23,8 @@ const crystal = (x: number, y: number, w: number, h: number): void => { px(x + 1
  */
 export function drawConstruct(e: Mon, sx: number, sy: number): void {
   const s = e.state, M = W.D.monsters.construct, O = M.attacks.orb, P = M.attacks.punch, b = breathe(e); let L = gait(e, 6, 5, 2), lean = jolt(e, 7), fx = 8, fy = -14 - b.late, glow = 0.25;
-  if (s === 'wind') { const k = part(e, P.wind * 0.8); fx = 8 - 12 * k; fy = -14 - 9 * k; lean = -4 * k; L = stance(2, 4); }
-  if (s === 'punch') { const k = part(e, 0.05); fx = -4 + 33 * k; fy = -23; lean = 8 * k; L = stance(5 + 5 * k, 6); }
+  if (s === 'wind') { const k = part(e, P.wind * 0.8); fx = 8 - 22 * k; fy = -14 - 17 * k; lean = -8 * k; L = stance(2 + 5 * k, 4 + 3 * k); } // the fist cocked high behind the shoulder, clear of the body
+  if (s === 'punch') { const k = part(e, 0.05); fx = -14 + 43 * k; fy = -31 + 8 * k; lean = -8 + 16 * k; L = stance(5 + 5 * k, 6); }
   if (s === 'recover' && e.mv === 'punch') { const k = part(e, P.recover); fx = 29 - 21 * k; fy = -23 + 9 * k; lean = 8 * (1 - k); L = stance(10 - 8 * k, 6 - 5 * k); }
   if (s === 'aim') { glow = e.hitDone ? Math.max(0.25, 1 - (e.st - O.wind) / 0.25) : 0.3 + 0.7 * part(e, O.wind); lean = e.hitDone ? -5 * Math.max(0, 1 - (e.st - O.wind) / 0.3) : 3 * part(e, 0.3); L = stance(3, 3); fx = 6; fy = -11; }
   if (s === 'air' || s === 'down' || e.dead) { fx = 10; fy = -20 + 4 * part(e, 0.4); L = stance(4, 1); glow = 0; }

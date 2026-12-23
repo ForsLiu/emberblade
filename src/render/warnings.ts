@@ -71,7 +71,7 @@ export function drawWarnings(cam: number): void {
     if (e.kind !== 'boss') continue;
     // (慢半拍's own, BACKLOG 165, come with their `k` and `t`: the pale shadow's clock, not the boss's)
     const blink = Math.floor(e.st * 10) % 2 === 0;
-    for (const w of bossWarnings(e)) if ('lane' in w && w.fire) drawBeam(w.lane, cam, w.t ?? e.st, w.t === undefined ? bossMove(e)?.col : undefined);
+    for (const w of bossWarnings(e)) if ('lane' in w && w.fire) drawBeam(w.lane, cam, w.t ?? e.st, w.t === undefined ? bossMove(e)?.col : undefined, e.bid === 'harold' ? { x: e.x, dir: e.cdir } : undefined);
     else if ('lane' in w) {
       const L = w.lane, k = w.k ?? clamp(e.st / (bossMove(e)?.wind || 1), 0, 1);
       g.globalAlpha = 0.1 + 0.15 * k; g.fillStyle = RED; g.fillRect(L.x0 - cam, L.y - L.depth, L.x1 - L.x0, L.depth * 2);

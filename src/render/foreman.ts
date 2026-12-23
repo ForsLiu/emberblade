@@ -18,11 +18,11 @@ import { drawBoundMag } from './crypt';
 const SHELL: Ramp = ['#e0b860', '#b8893a', '#7e5c28'], SHELL_D: Ramp = ['#b8893a', '#7e5c28', '#50381c'], FRAME: Ramp = ['#646874', '#3e414c', '#262830'], BRIGHT: Ramp = ['#b4b8c2', '#7a7e88', '#3e414c'], GLASS = '#22303e', GLASS_L = '#4a6272', SOOT = '#1a1014';
 const STEAM = '#c8ccd0', SMOKE = '#3b3340', RUST = '#7a4a2e', RUST_L = '#9a6a42', RUST_D = '#4e2e1c', WOOD = '#4a3424';
 
-/** Pose: the front and back stamp plates (relative to the feet), body lean and crouch, and the steam (0–1) round the boiler. */
-interface Pose { fx: number; fy: number; bx: number; by: number; lean: number; crouch: number; steam: number; shake: number }
+/** Pose: the front and back stamp plates (relative to the feet), body lean and crouch, and the steam (0–1) round the boiler; `tilt` rocked back on its rear wheel (rad). */
+interface Pose { fx: number; fy: number; bx: number; by: number; lean: number; crouch: number; steam: number; shake: number; tilt: number }
 function pose(e: Mon): Pose {
   const bob = [0, -1, -1, 0][breath(e)];
-  const p: Pose = { fx: 44, fy: -30 + bob, bx: 38, by: -76 - bob, lean: 0, crouch: 0, steam: 0, shake: 0 };
+  const p: Pose = { fx: 44, fy: -30 + bob, bx: 38, by: -76 - bob, lean: 0, crouch: 0, steam: 0, shake: 0, tilt: 0 };
   const A = bossMove(e), mv = e.mv, s = e.state, w = A ? (e.phase === 2 ? A.rageWind ?? A.wind : A.wind) : 1, k = clamp(e.st / (w || 1), 0, 1);
   if (s === 'walk') p.shake = Math.sin(e.anim * 14) * 0.8;
   // 冲压: one arm hauled up high and out over the spot it will hit (playtest 33: the plate hangs above where it lands),
@@ -37,7 +37,7 @@ function pose(e: Mon): Pose {
   if (s === 'act' && mv === 'steam') { p.steam = 1; p.fy = -42; p.shake = Math.sin(e.st * 60) * 0.6; }
   if (s === 'recover') { p.fx = mv === 'stamp' ? 86 - 30 * clamp(e.st, 0, 1) : 44; p.fy = mv === 'stamp' ? -6 - 20 * clamp(e.st, 0, 1) : -30; p.crouch = 2; }
   if (s === 'flinch') p.lean = -3;
-  if (s === 'interrupted') { p.lean = -5; p.crouch = 3; p.fx = 40; p.fy = -14; p.bx = 26; p.by = -12; p.shake = Math.sin(e.st * 40); }
+  if (s === 'interrupted') { const u = clamp(e.st / 0.12, 0, 1), back = clamp((e.st - 0.5) / 0.6, 0, 1); p.tilt = -0.2 * u + 0.08 * back; p.fx = 44 + 14 * u; p.fy = -30 - 48 * u + 14 * back; p.bx = 38 - 34 * u; p.by = -76 - 34 * u; p.shake = Math.sin(e.st * 40) * (1 - 0.6 * back); } // rocked back off its front wheels, both arms thrown up
   if (s === 'dead') { p.lean = 4; p.crouch = 8; p.fx = 50; p.fy = -4; p.bx = 34; p.by = -4; }
   return p;
 }
@@ -83,13 +83,15 @@ function steam(e: Mon, k: number, lx: number, cy: number): void {
   g.globalAlpha = a0;
 }
 
+/** Where its rear wheel stands. */
+const REAR = -30;
 /** 大工头 with its feet at (0, 0), facing right (the caller has translated and mirrored). */
 export function drawForeman(e: Mon): void {
   const q = pose(e), lx = Math.round(q.lean * 0.6 + q.shake), cy = Math.round(q.crouch), spin = e.state === 'walk' ? Math.floor(e.anim * 9) * 0.35 : 0, empty = e.end === 'lit';
   smoke(e, lx - 42, cy - 102);
   bossFigure(e, (pix) => {
     // the rails under it, sleepers, the undercarriage
-    for (let x = -54; x < 56; x += 9) { px(x, -1, 5, 3, WOOD); px(x, -1, 5, 1, RUST_D); } px(-56, -3, 112, 2, BRIGHT[1]); px(-56, -3, 112, 1, BRIGHT[0]);
+    const rails = (): void => { for (let x = -54; x < 56; x += 9) { px(x, -1, 5, 3, WOOD); px(x, -1, 5, 1, RUST_D); } px(-56, -3, 112, 2, BRIGHT[1]); px(-56, -3, 112, 1, BRIGHT[0]); }; if (!q.tilt) rails(); // rocked back, the machine alone is turned
     // the back arm (behind the body; reaching back for the cart, in front of the housing), the chimney
     const reaching = e.state === 'wind' && e.mv === 'cart';
     if (!reaching) arm(6 + lx, cy - 56, q.bx + lx, q.by + cy, true);
@@ -110,9 +112,10 @@ export function drawForeman(e: Mon): void {
     dome(lx, cy - 30, 10, 10, FRAME); for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8 * Math.PI * 2; px(lx + Math.cos(a) * 8, cy - 30 + Math.sin(a) * 8, 1, 1, BRIGHT[0]); } px(lx - 5, cy - 35, 11, 11, SOOT); px(lx + 9, cy - 32, 3, 5, BRIGHT[1]);
     if (reaching) arm(6 + lx, cy - 56, q.bx + lx, q.by + cy, true);
     // the front arm (in front of the body)
-    pix.cloth = false; arm(18 + lx, cy - 52, q.fx + lx, q.fy + cy, false);
+    pix.cloth = false; arm(18 + lx, cy - 52, q.fx + lx, q.fy + cy, false); if (q.tilt) { pix.turn(q.tilt, REAR, -3); rails(); }
   }, WARM_LINE);
-  core(e, lx - 4, cy - 34, 9, 9); if (!tinted()) for (let i = -3; i <= 3; i += 3) px(lx + i, cy - 35, 1, 11, SOOT); // the grate over it
+  const s = Math.sin(q.tilt), c = Math.cos(q.tilt), ox = Math.round(REAR + (lx - REAR) * c - (cy - 27) * s) - lx, oy = Math.round(-3 + (lx - REAR) * s + (cy - 27) * c) - (cy - 30); // the boiler door, carried along by the tilt
+  core(e, lx + ox - 4, cy + oy - 34, 9, 9); if (!tinted()) for (let i = -3; i <= 3; i += 3) px(lx + ox + i, cy + oy - 35, 1, 11, SOOT); // the grate over it
   // steam: hissing puffs while it builds up, then scalding clouds out to both sides over its whole reach (box ±110)
   if (q.steam > 0 && !tinted()) steam(e, q.steam, lx, cy);
 }

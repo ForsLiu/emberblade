@@ -20,10 +20,10 @@ import { bossFigure, breath, core, dome, hull, LATE, RISE } from './bossFigure';
 const GILT: Ramp = ['#ecca80', '#c9a24a', '#8a6a2a'], GILT_D: Ramp = ['#c9a24a', '#8a6a2a', '#553e1c'], IRON: Ramp = ['#747884', '#464a56', '#2a2c36'], SILK: Ramp = ['#8e5aa0', '#5e2e70', '#38184a'], SKIN: Ramp = ['#ecbc96', '#cc9270', '#8e5a48'];
 const HAIR = '#553e1c', GLASS = '#a8c0c8', DARK = '#1c0e14', STEAM = '#c8ccd0';
 
-/** Pose: cannon angle (0 level, negative up) and recoil, body lean, a breath's rise, steam from the back (0–1), hands up, the throne rolling. */
-interface Pose { gun: number; recoil: number; lean: number; up: number; late: number; steam: number; hands: boolean; roll: boolean; glow: number }
+/** Pose: cannon angle (0 level, negative up) and recoil, body lean, a breath's rise, steam from the back (0–1), hands up, the throne rolling, or rocked back on its rear wheel (`tilt`, rad). */
+interface Pose { gun: number; recoil: number; lean: number; up: number; late: number; steam: number; hands: boolean; roll: boolean; glow: number; tilt: number }
 function pose(e: Mon): Pose {
-  const f = breath(e), p: Pose = { gun: -0.15, recoil: 0, lean: 0, up: e.state === 'idle' ? RISE[f] : 0, late: e.state === 'idle' ? LATE[f] : 0, steam: 0, hands: false, roll: false, glow: 0 };
+  const f = breath(e), p: Pose = { gun: -0.15, recoil: 0, lean: 0, up: e.state === 'idle' ? RISE[f] : 0, late: e.state === 'idle' ? LATE[f] : 0, steam: 0, hands: false, roll: false, glow: 0, tilt: 0 };
   const A = bossMove(e), mv = e.mv, s = e.state, w = A ? (e.phase === 2 ? A.rageWind ?? A.wind : A.wind) : 1, k = clamp(e.st / (w || 1), 0, 1);
   if (s === 'walk') p.roll = true;
   // 双炮齐射: both barrels swing up and their muzzles glow; they kick back as they fire
@@ -35,7 +35,7 @@ function pose(e: Mon): Pose {
   // 炮火覆盖: barrels straight up, firing again and again over the whole floor
   if ((s === 'wind' || s === 'act') && mv === 'barrage') { p.gun = -1.25; p.glow = s === 'wind' ? k : 1; p.recoil = s === 'act' ? (Math.floor(e.st * 12) % 2) * 2 : 0; }
   if (s === 'flinch') p.lean = -3;
-  if (s === 'interrupted') { p.lean = -5; p.gun = 0.3; }
+  if (s === 'interrupted') { const u = clamp(e.st / 0.12, 0, 1), back = clamp((e.st - 0.5) / 0.6, 0, 1); p.tilt = -0.26 * u + 0.12 * back; p.lean = -9 * u; p.gun = -0.15 + 0.75 * u; } // rocked back, thrown into the cushion, the guns hanging
   if (s === 'dead' && e.end === 'flee') { p.roll = true; p.steam = 1; p.hands = true; }
   else if (s === 'dead' && e.end === 'yield') p.hands = true;
   else if (s === 'dead') p.lean = -6;
@@ -74,6 +74,8 @@ function plume(x: number, y: number, back: number, t: number): void {
 }
 const hand = (x: number, y: number): void => { x = Math.round(x); y = Math.round(y); px(x - 3, y - 3, 6, 6, SKIN[1]); px(x - 3, y - 3, 5, 2, SKIN[0]); px(x - 3, y + 2, 6, 1, SKIN[2]); px(x, y, 2, 1, GILT[0]); };
 
+/** Where the rear wheel stands. */
+const REAR = -27;
 /** 鲍尔 on his throne, wheels at (0, 0), facing right (the caller has translated and mirrored). */
 export function drawBaul(e: Mon): void {
   const q = pose(e), spin = q.roll ? Math.floor(e.anim * 14) * 0.4 : 0, bob = q.roll ? (Math.floor(e.anim * 9) % 2) : 0, y0 = -bob, back = clamp(follow(e, e.vx * e.face, 0).x / 120, -0.4, 1);
@@ -114,9 +116,10 @@ export function drawBaul(e: Mon): void {
     else { limb(mx - 17, by - 27, mx - 20, by - 17 - lift, 9, 8, SILK); limb(mx - 20, by - 17 - lift, mx - 4, by - 15 - lift, 8, 6, SILK); px(mx - 6, by - 18 - lift, 2, 7, GILT[1]); hand(mx - 1, by - 15 - lift); limb(mx + 7, by - 27, mx + 13, by - 17 - lift, 7, 6, SILK); limb(mx + 13, by - 17 - lift, mx + 7, by - 13 - lift, 6, 5, SILK); hand(mx + 5, by - 13 - lift); }
     dome(mx - 16, by - 29, 7, 5, GILT); px(mx - 22, by - 26, 13, 1, GILT[2]); dome(mx + 7, by - 29, 6, 5, GILT); px(mx + 2, by - 26, 11, 1, GILT[2]);
     cannon(-15, by - 3 + q.up, q.gun, q.recoil); // one gun at each armrest
-    tone(16, by - 1 + q.up, 9, 3, GILT_D); cannon(20, by - 4 + q.up, q.gun, q.recoil);
+    tone(16, by - 1 + q.up, 9, 3, GILT_D); cannon(20, by - 4 + q.up, q.gun, q.recoil); pix.turn(q.tilt, REAR, 0);
   }, WARM_LINE);
-  core(e, -11, -18, 10, 8); if (!tinted()) for (let i = 0; i < 3; i++) px(-9 + i * 3, -18, 1, 8, IRON[2]); // the boiler door's grate over the weak spot (bosses.json weak)
+  const s = Math.sin(q.tilt), c = Math.cos(q.tilt), ox = Math.round(REAR + (-6 - REAR) * c + 14 * s) + 6, oy = Math.round((-6 - REAR) * s - 14 * c) + 14; // the boiler door, carried along by the tilt
+  core(e, ox - 11, oy - 18, 10, 8); if (!tinted()) for (let i = 0; i < 3; i++) px(ox - 9 + i * 3, oy - 18, 1, 8, IRON[2]); // the boiler door's grate over the weak spot (bosses.json weak)
   muzzle(-15, y0 - 31, q.gun, q.recoil, q.glow); muzzle(20, y0 - 32, q.gun, q.recoil, q.glow);
 }
 

@@ -33,6 +33,8 @@ function palette(e: Mon): Pal {
 interface Pose { a: number; gx: number; lean: number; crouch: number; up: number; late: number; legs: Steps; kneel: boolean; hung: boolean }
 /** The halberd carried upright in front, its butt near the floor. */
 const REST = -1.45, FRONT = 23;
+/** How much of 转灯's circle is seen in depth: the trail's 16 to its 92. */
+const FLAT = 16 / 92;
 function pose(e: Mon): Pose {
   const f = breath(e), p: Pose = { a: REST, gx: FRONT, lean: 0, crouch: 0, up: RISE[f], late: LATE[f], legs: STAND, kneel: false, hung: false };
   const A = bossMove(e), mv = e.mv, s = e.state, w = A ? (e.phase === 2 ? A.rageWind ?? A.wind : A.wind) : 1, k = clamp(e.st / (w || 1), 0, 1);
@@ -70,9 +72,9 @@ function lampLight(e: Mon, x: number, y: number): void {
   core(e, x - 4, y + 2, 9, 10);
 }
 
-/** The halberd round its grip: the shaft (`butt` px behind the hand), a crescent axe blade, a spike tip 98 px ahead, the lamp hook under it. */
-function halberd(x: number, y: number, a: number, butt: number, P: Pal): void {
-  g.save(); g.translate(Math.round(x), Math.round(y)); g.rotate(a);
+/** The halberd round its grip: the shaft (`butt` px behind the hand), a crescent axe blade, a spike tip 98 px ahead, the lamp hook under it; `along` shortens it, pointing toward us or away. */
+function halberd(x: number, y: number, a: number, butt: number, P: Pal, along = 1): void {
+  g.save(); g.translate(Math.round(x), Math.round(y)); g.rotate(a); if (along !== 1) g.scale(along, 1);
   const w = P.wood; px(-butt, -1, 78 + butt, 3, w[1]); px(-butt, -1, 78 + butt, 1, w[0]); px(-butt, 1, 78 + butt, 1, w[2]); px(-butt - 2, -1, 3, 3, STEEL[2]);
   for (const b of [22, 46, 68]) px(b, -2, 2, 5, STEEL[2]);
   px(72, -2, 14, 5, STEEL[2]); px(72, -2, 14, 1, STEEL[1]);
@@ -123,13 +125,15 @@ export function drawHawk(e: Mon): void {
   const bx = Math.round(q.lean * 0.6), by = Math.round(q.crouch) - q.up, lag = follow(e, e.vx * e.face, 0), sway = clamp(lag.x / 14, -2, 5) + Math.sin(e.anim * 1.7) * 0.8;
   const hx = bx + 18 + Math.round(q.lean * 0.3), hy = by - 58, lx = bx + 6, ly = by - 49, hung = q.hung && !e.dead;
   const gx = bx + q.gx, gy = Math.round(q.crouch) - 38 - q.late, butt = Math.min(34, q.a < -1 ? -gy - 2 : 24);
-  const tip = (d: number, s: number): [number, number] => [gx + Math.cos(q.a) * d - Math.sin(q.a) * s, gy + Math.sin(q.a) * d + Math.cos(q.a) * s], hook = tip(81, 12);
+  // 转灯 goes round him level with the floor, seen from the side: pointing toward us or away it is short, and never goes into the floor (BACKLOG 183c)
+  const away = hung && Math.sin(q.a) < 0; let along = 1; if (hung) { const u = Math.cos(q.a), v = Math.sin(q.a) * FLAT; along = Math.hypot(u, v); q.a = Math.atan2(v, u); }
+  const tip = (d: number, s: number): [number, number] => [gx + Math.cos(q.a) * d * along - Math.sin(q.a) * s, gy + Math.sin(q.a) * d * along + Math.cos(q.a) * s], hook = tip(81, 12);
   // night fog dripping off the hem while he is out (behind him, no ink line)
   if (grey && !q.kneel && !tinted()) for (let i = 0; i < 6; i++) {
     const f = (e.anim * 0.7 + i * 0.29) % 1, a0 = g.globalAlpha; g.globalAlpha = a0 * 0.85 * (1 - f); px(bx - 18 + i * 6, by - 12 + f * 14, 3, 4, FOG_INK); g.globalAlpha = a0;
   }
   bossFigure(e, (pix) => {
-    const hip = Math.min(-10, -24 + by);
+    const hip = Math.min(-10, -24 + by); if (away) halberd(gx, gy, q.a, butt, P, along);
     // the coat's tail behind the legs, torn at the hem
     hull([[-26, -17, 8], [q.kneel ? -20 : -12, -19, 6]], [P.coat[1], P.coat[2], P.coat[2]], bx, by, 1, 0.5); if (!q.kneel) tatters(bx - 19, bx + 6, by - 12, [6, 4, 7, 5, 6], sway, [P.coat[1], P.coat[2], P.coat[2]]);
     if (q.kneel) { kneeling(bx - 2, hip, 8, false, P.legs, P.boot); }
@@ -152,7 +156,7 @@ export function drawHawk(e: Mon): void {
     bitmap(bx - 9, by - 60, ['....aaaaa............', '..aabbbbbbb..........', '.aabbbbbbbbbbb.......', 'aabbcbbbbbbbbbbbb....', 'abbbbccbbbbbbbbbbbb..', '.cbbbbbccbbbbbbbbbbb.', '..ccbbbbbccbbbbbbbcc.', '....cccbbbbbbbbccc...', '.......ccccccc.......'], { a: P.scarf[0], b: P.scarf[1], c: P.scarf[2] });
     pix.cloth = false;
     head(hx, hy, P, out('skin')); veins(out('skin'), [[-1, 0, 1, 3], [0, 2, 1, 2], [-4, -1, 1, 2]], hx, hy);
-    halberd(gx, gy, q.a, butt, P); if (hung) lampCase(hook[0], hook[1]);
+    if (!away) halberd(gx, gy, q.a, butt, P, along); if (hung) lampCase(hook[0], hook[1]);
     pix.cloth = true;
     // the near arm from the shoulder to the grip, elbow out
     const mx = (bx - 6 + gx) / 2 - 3, my = (by - 48 + gy) / 2 + 5; limb(bx - 7, by - 49, mx, my, 9, 8, P.coat); limb(mx, my, gx, gy, 7, 6, P.coat); px(gx - 3, gy - 3, 3, 6, P.boot[1]);
