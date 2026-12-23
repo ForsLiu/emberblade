@@ -14,7 +14,8 @@ export const ownPiece = (q: Equip, b: BranchId | null = save.branch): boolean =>
  * Pieces of each set among `gear` (default: what the hero wears) that count: of the hero's level (`lv`) and their branch
  * (`b`). A piece of another branch, worn since a test-stage 转职, still gives its stats (heroStats) but no set count.
  */
-export const setCounts = (gear?: readonly { id: number }[], lv?: number, b: BranchId | null = save.branch): Record<string, number> => (gear ? count(gear, lv, b) : mine());
+export const setCounts = (gear?: readonly { id: number }[], lv?: number, b: BranchId | null = save.branch): Record<string, number> =>
+  (gear || lv !== undefined || b !== save.branch ? count(gear ?? wornGear(), lv, b) : mine());
 /** What the hero wears now: once a fixed step, frozen (BACKLOG 187). */
 const mine = oncePerStep(() => count(wornGear(), undefined, save.branch));
 function count(gear: readonly { id: number }[], lv: number | undefined, b: BranchId | null): Record<string, number> {

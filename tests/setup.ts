@@ -4,3 +4,5 @@ import { vi } from 'vitest';
 vi.resetModules();
 vi.unstubAllGlobals();
 vi.restoreAllMocks();
+vi.unstubAllEnvs();
+vi.useRealTimers();

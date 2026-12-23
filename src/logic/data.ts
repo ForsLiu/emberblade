@@ -37,7 +37,7 @@ export * from './schema';
  */
 export const DEFAULT_DATA = { hero, moves, skills, monsters, bosses, drops, equipment, enhance, dungeons, absorb, props, town, sfx, music, dojo, branches, status, growth, skillbar, keys, pad, circles, view, difficulty, sets, epics, well } as unknown as GameData;
 
-/** A deep copy of plain data; a key that is undefined is left out, as JSON would (by hand, not through a string: the tests copy the whole of data/ over a thousand times, BACKLOG 187). */
+/** A deep copy of plain data; a key that is undefined is left out, as JSON would, but a NaN stays one (by hand, not through a string: the tests copy the whole of data/ over a thousand times, BACKLOG 187). */
 export function clone<T>(o: T): T {
   if (Array.isArray(o)) return o.map(clone) as T;
   if (o === null || typeof o !== 'object') return o;
