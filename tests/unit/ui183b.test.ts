@@ -108,7 +108,7 @@ describe('worn gear that grows', () => {
     const plain = W.D.equipment.find((q) => q.tier === 2 && q.slot === 'weapon' && q.lv === 20)!.name; expect(up(44, plain)).not.toContain(line(45));
   });
   it('the skill off the bar is marked as something to put right', () => {
-    save.cleared = 10; setLevel(45); const q = W.D.equipment.find((e) => e.set === 'nightwatch')!; save.bar = Array.from({ length: 14 }, () => null); expect(gearInfo(q).lines.filter((l) => l.miss)).toHaveLength(1);
+    save.cleared = 10; setLevel(45); const q = W.D.equipment.find((e) => e.set === 'nightwatch')!; save.bar = Array.from({ length: 14 }, () => null) as typeof save.bar; expect(gearInfo(q).lines.filter((l) => l.miss)).toHaveLength(1); save.bar[0] = 'meteor'; expect(gearInfo(q).lines.filter((l) => l.miss)).toHaveLength(0);
   });
 });
 
