@@ -25,8 +25,8 @@ const LAMP = '#efe3c8', LAMP_L = '#fff0d0', LAMP_DIM = '#5e5751', DARK = '#26222
 /** Shield: its back edge x, how high its foot is off the floor, laid flat, stood by his feet; body lean, crouch, a breath's rise, legs, kneeling, lamp glow (0–1), the right hand held out, or on the hilt, or pushing the shield. */
 interface Pose { sx: number; sy: number; flat: boolean; standing: boolean; lean: number; crouch: number; up: number; legs: Steps; kneel: boolean; glow: number; hand: boolean; hilt: boolean; push: boolean }
 
-/** Shield size: 15 wide (so its front edge is 45 ahead when the arms are out), 42 tall; the lantern this far down it. */
-const SW = 15, SH = 42, LY = 15;
+/** Shield size: 15 wide (so its front edge is 45 ahead when the arms are out), 46 tall; the lantern this far down it. */
+const SW = 15, SH = 46, LY = 19;
 
 function pose(e: Mon): Pose {
   const f = breath(e), p: Pose = { sx: 5, sy: 5 + LATE[f], flat: false, standing: false, lean: 0, crouch: 0, up: RISE[f], legs: STAND, kneel: false, glow: 0, hand: false, hilt: false, push: false };
@@ -56,16 +56,17 @@ function pose(e: Mon): Pose {
   return p;
 }
 
-/** The tower shield, its back edge at x and foot `sy` above the floor: a pointed arch, a pointed foot, a gold rim and sun line, the lantern's iron niche. */
+/** The tower shield, its back edge at x and foot `sy` above the floor: a flat top, a pointed foot, a darker face than his plate in a gold rim, its own ink line to come off the breastplate, a sun line, the lantern's iron niche. */
 function shield(x: number, sy: number): void {
-  const top = -sy - SH, inset = (j: number): number => (j < 5 ? [6, 4, 3, 2, 1][j] : j > 31 ? Math.min(7, Math.round((j - 31) * 0.68)) : 0);
+  const top = -sy - SH, inset = (j: number): number => (j < 2 ? [2, 1][j] : j > 35 ? Math.min(7, Math.round((j - 35) * 0.68)) : 0);
+  for (let j = 0; j < SH; j++) { const n = inset(j); px(x + n - 1, top + j, SW - n * 2 + 2, 1, INK_LINE); } px(x + 2, top - 1, SW - 4, 1, INK_LINE); // ink
   for (let j = 0; j < SH; j++) {
     const n = inset(j), l = x + n, w = SW - n * 2, y = top + j; if (w < 1) continue;
-    px(l, y, w, 1, PLATE[1]); if (w > 6) { px(l + 2, y, 2, 1, PLATE[0]); px(l + w - 5, y, 4, 1, PLATE[2]); if (j & 1) px(l + w - 6, y, 1, 1, PLATE[2]); }
+    px(l, y, w, 1, PLATE_D[1]); if (w > 6) { px(l + 2, y, 2, 1, PLATE_D[0]); px(l + w - 5, y, 4, 1, PLATE_D[2]); if (j & 1) px(l + w - 6, y, 1, 1, PLATE_D[2]); }
     px(l, y, Math.min(2, w), 1, GOLD[0]); if (w > 3) px(l + w - 2, y, 2, 1, GOLD[1]); if (j < 2 || j > SH - 3) px(l, y, w, 1, GOLD[j < 2 ? 0 : 1]);
   }
   const m = x + 7; px(m, top + 3, 1, SH - 7, GOLD[1]); px(m - 4, top + LY + 13, 9, 1, GOLD[1]); px(m - 1, top + LY + 12, 3, 3, GOLD[0]);
-  for (const [u, v] of [[3, 7], [11, 7], [3, 30], [11, 30]]) px(x + u, top + v, 1, 1, GOLD[2]);
+  for (const [u, v] of [[3, 7], [11, 7], [3, 33], [11, 33]]) px(x + u, top + v, 1, 1, GOLD[2]);
   // the niche: an iron case with a small roof, the light in it is laid over the figure
   bitmap(m - 5, top + LY - 8, ['.....g.....', '....ghg....', '..gghhhgg..', '.gghhhhhgg.', 'kkkkkkkkkkk', 'gkkkkkkkkkg', 'gkkkkkkkkkg', 'gkkkkkkkkkg', 'gkkkkkkkkkg', 'gkkkkkkkkkg', 'gkkkkkkkkkg', 'gkkkkkkkkkg', '.ggggggggg.'], { g: GOLD[1], h: GOLD[0], k: INK_LINE });
 }
@@ -125,13 +126,13 @@ export function drawReynard(e: Mon): void {
     // the cape's clasped collar over the near shoulder
     hull([[-50, -10, -4], [-46, -13, -5], [-40, -14, -9]], CAPE, bx, by, 2, 0.3);
     // the long sword at his hip, in its scabbard all fight (docs/ART.md: 整场不出鞘)
-    limb(bx - 9, by - 27, bx - 14 - sway * 0.3, Math.min(-3, by - 7), 3, 2, HIDE); px(bx - 16 - sway * 0.3, Math.min(-3, by - 7), 3, 2, GOLD[1]);
-    px(bx - 12, by - 29, 8, 2, GOLD[0]); px(bx - 12, by - 28, 8, 1, GOLD[1]); limb(bx - 8, by - 29, bx - 6, by - 36, 2, 2, [HIDE[0], HIDE[0], HIDE[1]]); px(bx - 7, by - 38, 3, 3, GOLD[0]);
+    const tx = bx - 22 - sway * 0.4, ty = Math.min(-4, by - 7); limb(bx - 5, by - 27, tx, ty, 6, 5, [INK_LINE, INK_LINE, INK_LINE]); limb(bx - 5, by - 27, tx, ty, 4, 3, HIDE); limb(tx + 3, ty - 3, tx, ty, 4, 3, GOLD);
+    const hilt = (): void => { limb(bx - 4, by - 29, bx - 1, by - 36, 4, 4, [INK_LINE, INK_LINE, INK_LINE]); limb(bx - 4, by - 29, bx - 1, by - 36, 2, 2, [HIDE[0], HIDE[0], HIDE[1]]); limb(bx - 8, by - 30, bx, by - 26, 3, 3, GOLD); px(bx - 2, by - 40, 4, 4, GOLD[0]); px(bx - 2, by - 37, 4, 1, GOLD[1]); }; hilt();
     if (q.flat && !q.hilt) flatShield(sx); else if (!q.flat && !q.standing) shield(sx, sy);
     // the near arm: held out, on the hilt, both hands to the shield, on his knee, or at his side
     const ax = bx - 8, ay = by - 43;
     if (q.hand) { arm(ax + 2, ay, bx + 7, by - 41, bx + 20, by - 42, PLATE); pix.cloth = false; bitmap(bx + 20, by - 46, ['...SS...', '..SSSSSS', '.SSsss..', 'SSSSSSSS', 'sSSSss..', '.sssSSS.', '..ss....'], { S: SKIN[0], s: SKIN[1] }); pix.cloth = true; }
-    else if (q.hilt) arm(ax, ay, bx - 13, by - 34, bx - 6, by - 32, PLATE);
+    else if (q.hilt) { arm(ax, ay, bx - 13, by - 35, bx - 4, by - 33, PLATE); px(bx - 4, by - 35, 5, 5, PLATE[0]); px(bx - 4, by - 31, 5, 1, PLATE[2]); px(bx - 2, by - 40, 4, 4, GOLD[0]); } // his hand round the grip, the pommel over it
     else if (q.kneel) arm(ax, ay, bx - 4, by - 33, bx + 9, by - 30, PLATE);
     else if (q.push) { const tx = Math.max(bx - 2, sx - 1), ty = -sy - 20; arm(ax, ay, (ax + tx) / 2 - (tx - ax > 26 ? 0 : 3), (ay + ty) / 2 + (tx - ax > 26 ? 1 : 5), tx, ty, PLATE); px(tx - 1, ty - 3, 4, 6, PLATE[0]); }
     else { const swing = q.legs === STAND ? 0 : -q.legs.legA * 0.5; arm(ax, ay, bx - 12 + swing * 0.5, by - 34, bx - 9 + swing, by - 26, PLATE); }

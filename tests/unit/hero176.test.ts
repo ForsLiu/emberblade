@@ -131,10 +131,13 @@ describe('Pix', () => {
     }
   });
 
-  it('a polygon not turned comes out the same as one turned by next to nothing, which tries every pixel (BACKLOG 178)', () => {
+  it('a polygon not turned comes out the same as by trying every pixel, mirrored and with its edge on pixel middles too (BACKLOG 178)', () => {
+    type Any = { scan(x: number, y: number, w: number, h: number, c: number, f: (u: number, v: number) => boolean): void };
     const shapes = [[[-9, -7], [8, -3], [3, 9]], [[0, 0], [10, -8], [14, 2], [6, -1], [2, 11], [-12, 4]], [[-8, -8], [8, 8], [8, -8], [-8, 8]], [[-40, -5], [40, 0], [-40, 5]]];
-    for (const face of [1, -1]) for (const [tx, ty] of [[0.1317, 0.2171], [0.4137, -0.7093]]) for (const al of [1, 0.6]) for (const S of shapes) {
-      const [a, b] = [0, 1e-9].map((turn) => { const p = new Pix(40, 40, 20, 20); p.fillStyle = '#506070'; p.fillRect(-4, -4, 8, 8); p.fillStyle = '#203040'; p.globalAlpha = al; p.scale(face, 1); p.translate(tx, ty); p.rotate(turn); p.beginPath(); S.forEach(([x, y], i) => (i ? p.lineTo(x, y) : p.moveTo(x, y))); p.fill(); return p; });
+    for (const face of [1, -1]) for (const [tx, ty] of [[0, 0], [0.5, 0.5], [0.1317, 0.2171], [0.4137, -0.7093]]) for (const al of [1, 0.6]) for (const S of shapes) {
+      const [a, b] = [false, true].map((slow) => { const p = new Pix(40, 40, 20, 20); p.fillStyle = '#506070'; p.fillRect(-4, -4, 8, 8); p.fillStyle = '#203040'; p.globalAlpha = al; p.scale(face, 1); p.translate(tx, ty); p.beginPath(); S.forEach(([x, y], i) => (i ? p.lineTo(x, y) : p.moveTo(x, y)));
+        if (!slow) p.fill(); else (p as unknown as Any).scan(-45, -45, 90, 90, pixel('#203040'), (u, v) => { let on = false; for (let i = 0, j = S.length - 1; i < S.length; j = i++) if (S[i][1] > v !== S[j][1] > v && u < (S[j][0] - S[i][0]) * (v - S[i][1]) / (S[j][1] - S[i][1]) + S[i][0]) on = !on; return on; });
+        return p; });
       expect(a.data, `${face} ${tx} ${al} ${S}`).toEqual(b.data); expect(a.box()).toEqual(b.box());
     }
   });

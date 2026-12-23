@@ -52,8 +52,8 @@ function pose(e: Mon): Pose {
   if (s === 'act' && mv === 'charge') { p.a = 0; p.hx = 14; p.lean = 13; p.crouch = 7; p.wb = -3.2; p.wf = -2.95; p.len = 58; p.fold = 0.5; p.legs = steps(e.st * 24, 12, 5); }
   // 龙息: the lance levelled low, the eye wide open
   if ((s === 'wind' || s === 'act') && mv === 'breath') { p.a = s === 'act' ? 0.1 : lerp(-0.62, 0.1, u); p.hx = 10; p.crouch = 5; p.lean = s === 'act' ? -3 : 3; p.glow = s === 'act' ? 1 : k; p.fold = 0.3; p.len = 50; }
-  // 俯冲: crouched, wings high, then down out of the sky lance first
-  if (s === 'wind' && mv === 'dive') { p.wb = lerp(-2.5, -1.9, u); p.wf = lerp(-2.05, -1.25, u); p.len = 58; p.fold = 0.3 * (1 - u); p.crouch = 9 * k; p.a = -1.05; }
+  // 俯冲: down on her haunches, both wings drawn back low to leap, the lance at the sky; then down out of it lance first
+  if (s === 'wind' && mv === 'dive') { p.wb = lerp(-2.5, -3.2, u); p.wf = lerp(-2.05, -2.85, u); p.len = 56; p.fold = lerp(0.55, 0.2, u); p.crouch = 11 * u; p.a = lerp(-0.62, -1.45, u); }
   if (s === 'act' && mv === 'dive') { p.wb = -2.35; p.wf = -0.9; p.len = 62; p.fold = 0; p.a = 0.5; p.hx = 8; p.hy = -38; p.glow = 1; p.lean = 4; p.legs = { legA: 4, legB: -9, liftA: 3, liftB: 6, dip: 0 }; }
   if (s === 'recover' || s === 'chain') { p.a = -0.25; p.hx = 12; p.crouch = 3; p.lean = 3; }
   if (s === 'flinch') { p.lean = -6; p.legs = { ...STAND, legA: 4, legB: -5 }; }

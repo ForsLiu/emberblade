@@ -87,7 +87,10 @@ describe("the second chapter's redrawn bosses (BACKLOG 178)", () => {
     for (const id of IDS) { expect(count(16, (i) => paint(id, { anim: i / 8 })), `${id} breath`).toBeGreaterThanOrEqual(4); expect(count(24, (i) => paint(id, { state: 'walk', anim: i * Math.PI * 2 / 5 / 24 })), `${id} walk`).toBeGreaterThanOrEqual(6); }
   });
 
-  it('every wind-up ends in a pose of its own, unlike standing and unlike the blow', () => {
+  it('every wind-up ends in a pose of its own, unlike standing, the blow and the other wind-ups', () => {
+    // how much two silhouettes differ, as a share of the first: 赛琳娜's 翼扫 and 俯冲 are told apart at a glance (playtest 178)
+    const solid = (mv: string): Uint32Array => paint('selene', { state: 'wind', mv, st: M.st.W.D.bosses.selene.attacks[mv].wind * 0.98 }).data.map((v) => (v ? 1 : 0)), [w, d] = [solid('wing'), solid('dive')];
+    let off = 0, all = 0; w.forEach((v, i) => { all += v; if (v !== d[i]) off++; }); expect(off / all).toBeGreaterThan(0.4);
     for (const id of IDS) for (const [mv, A] of Object.entries(M.st.W.D.bosses[id].attacks)) {
       const F: Partial<Mon> = A.rage && id === 'victor' ? { form: true, phase: 2 } : {}, sil = (s: Partial<Mon>): string => { paint(id, { ...F, ...s }); return made.map((p) => p.data.map((v) => (v ? 1 : 0)).join('')).join(); };
       const wind = sil({ state: 'wind', mv, st: A.wind * 0.98 }); expect(wind, `${id}.${mv}`).not.toBe(sil({}));
@@ -106,6 +109,18 @@ describe("the second chapter's redrawn bosses (BACKLOG 178)", () => {
       const end = ENDS[id][0]; for (const c of ['#c8323a', '#fff6d8']) expect(shows(id, { state: 'dead', dead: true, end, st: 0.5, phase: 2 }, c), `${id} ${end}`).toBe(false);
       M.gfx.setTint('#ffffff'); paint(id, wind); expect(laid.filter((l) => l.c !== '#ffffff'), `${id} tinted`).toEqual([]); M.gfx.setTint(null);
     }
+  });
+
+  it("赛勒斯 never covers his hourglass while it can be struck: through every wind-up its glass stays in sight", () => {
+    for (const [mv, A] of Object.entries(M.st.W.D.bosses.cyrus.attacks)) for (let u = 0.05; u < 1; u += 0.05) for (const t of [1, 1 + 1 / 24]) {
+      const own = paint('cyrus', { state: 'wind', mv, st: A.wind * u, brkCd: 0 }, t), glass = made[0], [wx, wy] = M.st.W.D.bosses.cyrus.weak, y0 = -wy + Math.round(Math.sin(0.4) * 2); let n = 0, hid = 0;
+      glass.data.forEach((v, i) => { if (v !== pixel('#fff6d8')) return; n++; const x = i % glass.w - glass.ox + wx, y = Math.floor(i / glass.w) - glass.oy + y0; if (own.data[(y + own.oy) * own.w + x + own.ox]) hid++; });
+      if (n) expect(hid / n, `${mv} ${u.toFixed(2)}`).toBeLessThan(0.05);
+    }
+  });
+
+  it('through the change into 夜罚者 the cold cyan pouring from the box is laid over the ink, not under it', () => {
+    for (const st of [0.2, 0.4, 0.6]) { paint('victor', { state: 'form', form: true, phase: 2, st }); const cols = laid.map((l) => l.c); expect(cols.lastIndexOf('#5fd0e0'), `${st}`).toBeGreaterThan(cols.lastIndexOf('#0b0d18')); expect(cols.lastIndexOf('#c8323a'), `${st}`).toBeGreaterThan(cols.lastIndexOf('#0b0d18')); }
   });
 
   it('light laid over a figure keeps to its painted pixels, so the status outline round it is never covered (docs/PILLARS.md 状态提示)', () => {

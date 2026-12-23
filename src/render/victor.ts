@@ -120,8 +120,8 @@ const HELM: readonly string[] = ['c...............c...', 'cc.............cc...',
 function arm(x0: number, y0: number, ex: number, ey: number, hx: number, hy: number, w: number, c: Ramp): void { limb(x0, y0, ex, ey, w, w - 1, c); limb(ex, ey, hx, hy, w - 1, w - 1, c); px(ex - 3, ey - 2, 6, 4, c[0]); px(ex - 3, ey + 1, 6, 1, c[2]); }
 const fist = (x: number, y: number, c: Ramp): void => { x = Math.round(x); y = Math.round(y); px(x - 4, y - 4, 7, 7, c[1]); px(x - 4, y - 4, 6, 2, c[0]); px(x - 4, y + 2, 7, 1, c[2]); px(x - 1, y - 2, 1, 4, c[2]); };
 
-/** 维克多 (or 夜罚者, `big`) in palette P with his feet at (0, 0), facing right. `of`: whose picture (two are laid over each other through the change). */
-function body(e: Mon, P: Pal, q: Pose, big: boolean, of: object = e): void {
+/** 维克多 (or 夜罚者, `big`) in palette P with his feet at (0, 0), facing right. `of`: whose picture (two are laid over each other through the change); `ink`: how thick the night lies on him then, under the box's light. */
+function body(e: Mon, P: Pal, q: Pose, big: boolean, of: object = e, ink = 0): void {
   const c = Math.round(q.crouch), L = Math.round(q.lean * 0.6), by = c - q.up, H = big ? 1.25 : 1, w = big ? 9 : 8; // H: 夜罚者 stands 80 to his 64
   const Y = (y: number): number => Math.round(y * H) + by, S = Y(-46), bs = L - 7, fs = L + 8, sway = clamp(follow(of, e.vx * e.face, 0).x / 12, -4, 8) + Math.sin(e.anim * 1.8) * 1.2;
   const [wx, wy] = W.D.bosses[e.bid]?.weak ?? [-14, 40], rx = wx + L - (big ? 5 : 3), ry = -wy + by, dark = !!e.dead && !e.shade;
@@ -164,6 +164,7 @@ function body(e: Mon, P: Pal, q: Pose, big: boolean, of: object = e): void {
     if (!q.spread) { dome(bs - 2, S + 1, big ? 9 : 8, 6, P.iron); px(bs - 10, S + 6, big ? 18 : 16, 1, P.link[1]); for (const x of [-7, -2, 3]) px(bs + x, S + 4, 1, 1, P.link[0]); if (big) for (const x of [-7, 0]) limb(bs + x, S - 4, bs + x - 3, S - 10, 3, 1, P.iron); }
   }, INK_LINE, of);
   if (dark || tinted()) { core(e, rx - 3, ry - 3, 6, 6); return; }
+  if (ink > 0) lightOn(e, 0, big ? -42 : -36, 36, big ? 52 : 44, INK, ink, of);
   if (q.glow > 0) { lightOn(e, rx, ry, 9 + 11 * q.glow, 12 + 12 * q.glow, CYAN, 0.12 + 0.38 * q.glow, of); lightOn(e, rx, ry, 5 + 6 * q.glow, 7 + 6 * q.glow, CYAN_L, 0.3 * q.glow, of); }
   core(e, rx - 3, ry - 3, 6, 6);
 }
@@ -180,11 +181,10 @@ const forms = new WeakMap<Mon, object>();
 function changing(e: Mon, q: Pose): void {
   let of = forms.get(e); if (!of) forms.set(e, of = {});
   const a0 = g.globalAlpha, f = clamp((q.change - 0.35) / 0.5, 0, 1), k = Math.sin(Math.PI * q.change), solid = tinted();
-  if (f < 1) { g.globalAlpha = a0 * (solid ? 1 : 1 - f); body(e, OWN, { ...q, wk: 0 }, false); }
-  if (f > 0) { g.globalAlpha = a0 * (solid ? 1 : f); body(e, FORM, q, true, of); }
+  if (f < 1) { g.globalAlpha = a0 * (solid ? 1 : 1 - f); body(e, OWN, { ...q, wk: 0 }, false, e, 0.75 * k); }
+  if (f > 0) { g.globalAlpha = a0 * (solid ? 1 : f); body(e, FORM, q, true, of, 0.6 * k); }
   g.globalAlpha = a0; if (solid) return;
-  // the ink wraps whatever of him is there (never the red and yellow outline round him); wisps of it rise off the box
-  if (f < 1) lightOn(e, 0, -36, 26 + 10 * k, 44, INK, 0.75 * k); if (f > 0) lightOn(e, 0, -42, 30 + 10 * k, 52, INK, 0.6 * k, of);
+  // the ink wraps whatever of him is there (never the red and yellow outline round him); cold cyan rises off the box
   for (let i = 0; i < 6; i++) { const t = (q.change * 2 + i / 6) % 1; lightOn(e, -20 + i * 6, -34 - t * 40, 1.5, 5, CYAN, 0.8 * (1 - t) * k, f > 0.5 ? of : e); }
 }
 

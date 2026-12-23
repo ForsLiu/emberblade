@@ -96,14 +96,17 @@ export class Pix {
   fill(): void {
     const P = this.path; if (P.length < 3) return;
     const [a, b, p, q, e, f] = this.m;
-    // not turned: row by row between the crossings, the same pixels as `scan` finds
+    // not turned: row by row between the crossings, the same pixels as `scan` finds (measured in local units like it, mirrored too)
     if (b === 0 && p === 0 && a && q) {
-      const c = pixel(this.fillStyle), Q = P.map(([u, v]) => [u * a + e, v * q + f] as const), ys = Q.map((o) => o[1]), cross: number[] = [];
+      const c = pixel(this.fillStyle), ys = P.map((o) => o[1] * q + f), cross: number[] = [];
       for (let Y = Math.max(1, Math.floor(Math.min(...ys))); Y <= Math.min(this.h - 2, Math.ceil(Math.max(...ys))); Y++) {
-        const v = Y + 0.5; cross.length = 0;
-        for (let i = 0, j = Q.length - 1; i < Q.length; j = i++) if (Q[i][1] > v !== Q[j][1] > v) cross.push((Q[j][0] - Q[i][0]) * (v - Q[i][1]) / (Q[j][1] - Q[i][1]) + Q[i][0]);
+        const v = (Y + 0.5 - f) / q; cross.length = 0;
+        for (let i = 0, j = P.length - 1; i < P.length; j = i++) if (P[i][1] > v !== P[j][1] > v) cross.push((P[j][0] - P[i][0]) * (v - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]);
         cross.sort((s, t) => s - t);
-        for (let i = 0; i + 1 < cross.length; i += 2) for (let X = Math.max(1, Math.ceil(cross[i] - 0.5)); X + 0.5 < cross[i + 1] && X < this.w - 1; X++) this.put(X, Y, c);
+        for (let i = 0; i + 1 < cross.length; i += 2) {
+          const s = cross[i] * a + e, t = cross[i + 1] * a + e;
+          for (let X = Math.max(1, Math.floor(Math.min(s, t)) - 1); X <= Math.min(this.w - 2, Math.ceil(Math.max(s, t))); X++) { const u = (X + 0.5 - e) / a; if (u >= cross[i] && u < cross[i + 1]) this.put(X, Y, c); }
+        }
       }
       return;
     }
