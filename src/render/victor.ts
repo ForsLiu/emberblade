@@ -58,7 +58,7 @@ function pose(e: Mon): Pose {
   // 处刑斩: both hands bring the blade up over his head (held there, trembling), the reliquary filling with cold cyan; then it falls
   if (s === 'wind' && A?.safeBack) {
     const u = clamp(k / 0.25, 0, 1), tr = k > 0.7 ? Math.sin(e.st * 40) * 0.6 : 0;
-    p.hx = lerp(12, 4, u) + tr; p.hy = lerp(-30, -80, u) + up; p.a = lerp(p.a, -1.75, u); p.lean = -3 * u; p.glow = k; p.raise = u > 0.5;
+    p.hx = lerp(12, 4, u) + tr; p.hy = lerp(-30, big ? -74 : -80, u) + up; p.a = lerp(p.a, -1.75, u); p.lean = -3 * u; p.glow = k; p.raise = u > 0.5;
   }
   if ((s === 'act' || s === 'recover') && A?.safeBack) { const u = s === 'recover' ? clamp(e.st / 0.8, 0, 1) : 0; p.hx = 18; p.hy = -26 + up; p.a = toFloor(p.hy); p.crouch = 7 * (1 - u); p.lean = 10 * (1 - u); p.legs = { ...STAND, legA: 12 - 6 * u, legB: -9 + 3 * u }; }
   // 夜翼俯冲: crouched, wings raised high; then gliding low with the wings spread flat, the blade trailing

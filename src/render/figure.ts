@@ -49,14 +49,14 @@ export function figure(of: object, paint: (p: Pix) => void, ink = INK_LINE, size
   if (fresh) {
     k.pix.clear(); setTint(null);
     drawTo(k.pix as unknown as CanvasRenderingContext2D, () => paint(k.pix));
-    k.pix.finish(shadeOf(ink), k.shades ? null : rimNow()); k.c.getContext('2d')!.putImageData(k.img, 0, 0); setTint(tint);
+    k.pix.finish(shadeOf(ink), k.shades ? null : rimNow()); const [x, y, w, h] = k.pix.box(); if (w > 0) k.c.getContext('2d')!.putImageData(k.img, 0, 0, x, y, w, h); setTint(tint); // only the painted part: nothing else of it is ever drawn
   }
-  let src = k.c;
+  const [bx, by, bw, bh] = k.pix.box(); let src = k.c; if (bw <= 0) return;
   if (tint) {
     k.flat ??= canvas(size); src = k.flat;
-    if (k.flatCol !== tint) { const f = k.flat.getContext('2d')!, im = f.createImageData(size.w, size.h), out = new Uint32Array(im.data.buffer), v = pixel(tint); k.pix.data.forEach((p, i) => { if (p) out[i] = v; }); f.putImageData(im, 0, 0); k.flatCol = tint; }
+    if (k.flatCol !== tint) { const f = k.flat.getContext('2d')!, im = f.createImageData(bw, bh), out = new Uint32Array(im.data.buffer), v = pixel(tint), all = k.pix.data; for (let y = 0; y < bh; y++) for (let x = 0, i = (by + y) * size.w + bx; x < bw; x++, i++) if (all[i]) out[y * bw + x] = v; f.putImageData(im, bx, by); k.flatCol = tint; }
   }
-  const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false; const [bx, by, bw, bh] = k.pix.box(); if (bw > 0) g.drawImage(src, bx, by, bw, bh, bx - size.ox, by - size.oy, bw, bh); g.imageSmoothingEnabled = sm;
+  const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false; g.drawImage(src, bx, by, bw, bh, bx - size.ox, by - size.oy, bw, bh); g.imageSmoothingEnabled = sm;
 }
 
 /** A block in three shades, light from the upper left: a light left edge and top, dark at the right and foot, a dithered fold between middle and dark. */
