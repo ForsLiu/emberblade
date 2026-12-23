@@ -16,6 +16,7 @@ export const RIM_WARM = '#9a5a30', RIM_COLD = '#5a6684';
 /** Dungeons (by boss) under the open sky, or with no fire lit. */
 const COLD = new Set(['hawk', 'harold', 'selene', 'augustine', 'shadow']);
 export function rimNow(): string {
+  if (game.mode === 'title' && game.backdrop === 'town') return RIM_WARM; // 落星镇's lamps, whatever dungeon was last on
   if (game.lake || game.well) return RIM_COLD;
   if (game.dojo || game.train || game.gate) return RIM_WARM;
   return COLD.has(W.D.dungeons[game.dungeon]?.boss ?? '') ? RIM_COLD : RIM_WARM;

@@ -4,16 +4,14 @@
 // shield set with a holy lantern (the weak spot). Every move comes from the shield: drawn about 44 px forward with the arm
 // (bosses.json parts.塔盾). The lantern burns warm ivory; while a wind-up can be interrupted it flashes starlight white (the
 // weak-spot rule). His outstretched hand: the shield stood by his feet, the right hand held out, the lantern dark. Giving
-// up: on one knee, the shield laid flat on the floor; standing again, his hand rests on the hilt (never drawn). Also the
-// boss room's gate (docs/ART.md 第二章的房间: 王道关). Faces right; mirrored by the caller.
-import { DARK_GOLD, ROOM } from '../logic/consts';
-import { game, W } from '../logic/state';
+// up: on one knee, the shield laid flat on the floor; standing again, his hand rests on the hilt (never drawn). Faces
+// right; mirrored by the caller.
+import { W } from '../logic/state';
 import { clamp } from '../logic/util';
 import { bossMove } from '../logic/boss';
 import { pausePose } from '../logic/bossPause';
-import { bossId, bossRoom } from '../logic/rooms';
 import type { Mon } from '../logic/types';
-import { px, ell } from './gfx';
+import { px } from './gfx';
 import { bitmap, follow, INK_LINE, limb, type Ramp } from './figure';
 import { bossFigure, bossLeg, breath, dome, hull, kneeAt, kneeling, LATE, lightOn, overlaySpot, RISE, STAND, steps, tatters, type Steps } from './bossFigure';
 
@@ -139,35 +137,4 @@ export function drawReynard(e: Mon): void {
     dome(bx - 8, by - 45, 6, 5, PLATE); px(bx - 14, by - 41, 13, 1, GOLD[1]); px(bx - 13, by - 41, 6, 1, GOLD[0]); if (!q.hand && !q.push) dome(bx + 9, by - 45, 4, 4, PLATE_D);
   });
   if (!q.flat) lantern(e, lx, ly, q.glow, q.standing || (!!e.dead && !e.shade));
-}
-
-/** Ivory with dark-gold edges, the church's banners (docs/ART.md 第二章的房间·王道关). */
-const STONE = '#2f2a38', STONE_L = '#3d3648', STONE_D = '#1d1924', IRON = '#34363e', IRON_L = '#5a5e68', BANNER = '#e8dcc0';
-
-/** The gate's middle (world x): a little right of the middle of the first screen, where 雷纳德 lands in front of it. */
-const GATE_X = 300;
-
-/**
- * 王道关's boss room (docs/ART.md 第二章的房间): the gate tower's passage a little right of the middle, the portcullis
- * hung half up, the church's ivory and dark-gold banners on the walls either side. Drawn behind everyone.
- */
-export function drawPassGate(cam: number): void {
-  if (bossId() !== 'reynard' || !bossRoom() || game.dojo) return;
-  const y = ROOM.top - 1, cx = Math.round(GATE_X - cam), w = 90, h = 104;
-  // the tower front and the dark passage
-  px(cx - w / 2 - 16, y - h - 18, w + 32, h + 18, STONE); px(cx - w / 2 - 16, y - h - 18, w + 32, 2, STONE_L);
-  for (let i = 0; i < 6; i++) px(cx - w / 2 - 16 + i * 22, y - h - 26, 12, 8, STONE); // crenels
-  px(cx - w / 2, y - h + 10, w, h - 10, '#0d0a12'); ell(cx, y - h + 10, w / 2, 14, '#0d0a12');
-  for (let i = 0; i < 5; i++) px(cx - w / 2 - 16, y - h + i * 22, w + 32, 1, STONE_D);
-  // the portcullis hung half up: iron bars ending in spikes
-  const ph = 44;
-  for (let i = 0; i < 7; i++) { const bx = cx - w / 2 + 6 + i * 13; px(bx, y - h + 4, 3, ph, IRON); px(bx, y - h + 4, 1, ph, IRON_L); px(bx, y - h + 4 + ph, 3, 4, IRON_L); }
-  for (let j = 0; j < 3; j++) px(cx - w / 2 + 4, y - h + 12 + j * 14, w - 8, 2, IRON);
-  // the church banners on the walls either side
-  for (const bx of [cx - w / 2 - 64, cx + w / 2 + 40]) {
-    px(bx, y - h - 6, 24, 2, DARK_GOLD);
-    px(bx + 2, y - h - 4, 20, 56, BANNER); px(bx + 2, y - h - 4, 2, 56, DARK_GOLD); px(bx + 20, y - h - 4, 2, 56, DARK_GOLD);
-    for (let i = 0; i < 3; i++) px(bx + 2 + i * 7, y - h + 52, 6, i % 2 ? 6 : 3, BANNER);
-    ell(bx + 12, y - h + 18, 5, 5, DARK_GOLD); ell(bx + 12, y - h + 18, 3, 3, BANNER); px(bx + 11, y - h + 8, 2, 22, DARK_GOLD);
-  }
 }

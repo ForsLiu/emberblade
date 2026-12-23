@@ -10,7 +10,8 @@ import { g, px, tinted } from './gfx';
 import { bitmap, figure, limb, type Ramp } from './figure';
 import { bootAt, hull, poly, RISE, tatters } from './bossFigure';
 
-const STAR = '#fff6d8', CYAN = '#5fd0e0';
+/** The lens at rest is old ivory glass (never the cold cyan of the long night). */
+const STAR = '#fff6d8', LENS = '#d8c49a';
 /** White hair, a grey cloth over her eyes, a deep indigo shawl over a stone grey robe, the brass telescope cane (docs/ART.md). */
 const HAIR: Ramp = ['#ece8de', '#bdb7b4', '#86818c'], CLOTH: Ramp = ['#7c7688', '#5a5466', '#3c3846'], SHAWL: Ramp = ['#56588a', '#3a3a5e', '#25253f'], ROBE: Ramp = ['#77727f', '#55525e', '#383542'], SKIN: Ramp = ['#dcb498', '#b48a72', '#7c5a4c'], BRASS: Ramp = ['#d0aa58', '#a07a34', '#624a20'];
 
@@ -46,7 +47,7 @@ export function drawOna(e: Mon, x: number, y: number): void {
       const rg = g.createRadialGradient(tip, top, 0, tip, top, 4 + glow * 10); rg.addColorStop(0, `rgba(255,246,216,${0.9 * glow})`); rg.addColorStop(1, 'rgba(255,246,216,0)');
       g.fillStyle = rg; g.fillRect(tip - 16, top - 16, 32, 32); g.globalCompositeOperation = 'source-over';
     }
-    px(tip - 1, top - 1, 3, 3, glow > 0 ? STAR : CYAN);
+    px(tip - 1, top - 1, 3, 3, glow > 0 ? STAR : LENS);
   }
   g.restore();
 }

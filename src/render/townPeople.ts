@@ -2,10 +2,11 @@
 // card's three points. `x, y` is the foot; sprites face right and are mirrored for `face` -1.
 import { LAMP_ORANGE } from '../logic/consts';
 import { game } from '../logic/state';
+import { figure, WARM_LINE } from './figure';
 import { g, px, ell, drawTo } from './gfx';
-import { drawLitPerson } from './props';
+import { drawLitPerson, litPerson } from './props';
 import { drawTownKing } from './king';
-import { drawTownSelene } from './selene';
+import { drawTownSelene, townOf } from './selene';
 
 /** docs/ART.md palette: 围巾红, 黄铜, 星塔蓝, 木褐, 象牙白. */
 const SCARF = '#e8551f', BRASS = '#c9a24a', BRASS_D = '#8a6a2a', TOWER_BLUE = '#3a4a8a', WOOD = '#6b4a2f', IVORY = '#efe3c8';
@@ -130,10 +131,18 @@ export function drawFolk(id: string, x: number, y: number, face: number): boolea
 /** Draws townsperson `id` with the foot at x, y (rounded), facing `face`; false if there is no drawing. */
 export function drawTownsfolk(id: string, x: number, y: number, face: number): boolean {
   x = Math.round(x); y = Math.round(y);
-  const d = DRAW[id];
   g.globalAlpha = 0.32; ell(x, y, 8, 2, '#000'); g.globalAlpha = 1;
-  if (!d) return drawLitPerson(id, x, y, face);
-  return drawFolk(id, x, y, face);
+  if (id === 'selene') return drawFolk(id, x, y, face); // drawn as a figure already
+  return drawInked(id, x, y, face);
+}
+/** Each with a wine-black ink line of their own, like everyone redrawn (docs/ART.md M6 统一重画; BACKLOG 181). */
+const isDrawn = (id: string): boolean => id in DRAW || litPerson(id);
+const inked: Record<string, object> = {};
+/** What person `id`'s picture is kept under (render/figure.ts pictureOf; tests). */
+export const inkedOf = (id: string): object => (id === 'selene' ? townOf : inked[id]);
+export function drawInked(id: string, x: number, y: number, face: number): boolean {
+  if (!isDrawn(id)) return false;
+  g.save(); g.translate(x, y); figure((inked[id] ??= {}), () => { drawFolk(id, 0, 0, face) || drawLitPerson(id, 0, 0, face); }, WARM_LINE); g.restore(); return true;
 }
 
 /** Portrait canvas size for a shop panel (docs/ART.md 蒂莉的糖摊, 铁匠铺的分解栏): the person at full size, shown at about 24 px tall. */

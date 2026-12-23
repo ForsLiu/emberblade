@@ -4,15 +4,12 @@
 // rage, flashing starlight white while a wind-up can be interrupted. His light is ivory edged in dark gold (晨曦教会), never
 // starlight white. His questions: the staff upright at his side, the other hand down, looking at the hero, no stance.
 // Beaten: he does not kneel; he holds the staff out level in both hands, then it lies at his feet (the prop, drawn here too)
-// and he stands with his hands empty. Also 观星台's rooms (docs/ART.md 第二章的房间). Faces right; mirrored by the caller.
-import { bossRoom, propRoom } from '../logic/rooms';
-import { ROOM, VH, VW } from '../logic/consts';
-import { game, W } from '../logic/state';
+// and he stands with his hands empty.  Faces right; mirrored by the caller.
 import { clamp } from '../logic/util';
 import { bossMove } from '../logic/boss';
 import { pausePose } from '../logic/bossPause';
 import type { Mon } from '../logic/types';
-import { g, px, ell } from './gfx';
+import { g, px } from './gfx';
 import { bitmap, figure, follow, INK_LINE, limb, type Ramp } from './figure';
 import { bootAt, bossFigure, breath, hull, LATE, lightOn, overlaySpot, poly, RISE, STAND, steps, tatters, type Steps } from './bossFigure';
 
@@ -108,34 +105,4 @@ export function drawAugustine(e: Mon): void {
 export function drawStaffProp(e: Mon, sx: number, sy: number): void {
   const a = Math.PI / 2 - 0.06, x = -e.w / 2, [ox, oy] = orbAt(x, -2, a);
   g.save(); g.translate(sx, sy); g.scale(e.face, 1); figure(e, (pix) => { pix.cloth = false; staff(x, -2, a); cage(GOLD, ox, oy, 1); }); g.restore();
-}
-
-/** 观星台's rooms: a ruined observatory held up by crystal in the night; iron ritual frames and snapped chains; the boss room has the old cage frame in the middle and the biggest sky hole overhead, dripping ink. */
-const IRON = '#2a2630', IRON_L = '#4a4452', STONE = '#2c2834', STONE_L = '#3e3846', CRYSTAL = '#3a4a6a', SKY = '#0b0d18';
-const onObservatory = (): boolean => !game.dojo && !game.train && !game.lake && W.D.dungeons[game.dungeon]?.boss === 'augustine';
-
-export function drawObservatory(cam: number): void {
-  if (!onObservatory()) return;
-  const top = ROOM.top - 2, par = cam * 0.3, boss = game.well ? bossRoom() : propRoom() === W.D.dungeons[game.dungeon].rooms.length - 1; // 百星井's 星影 room keeps the frame (scenery, BACKLOG 150)
-  px(0, 0, VW, top, SKY);
-  // the sky hole: the biggest in the boss room, ink dripping from it
-  const hx = 240 - par * 0.2, hr = boss ? 110 : 50;
-  ell(hx, 14, hr + 8, hr * 0.4 + 4, '#141a3a'); ell(hx, 14, hr, hr * 0.38, '#050509');
-  for (let i = 0; i < 7; i++) px(hx - hr * 0.7 + i * hr * 0.23, 14 + hr * 0.35, 1, 5 + (i % 3) * 5, '#141a3a');
-  // crystal holding the ruin up, far below the floor's edge; broken gothic arches behind
-  for (let i = 0; i < 6; i++) { const ax = i * 110 + 30 - (par * 1.2) % 110; px(ax, top - 60, 6, 60, STONE); px(ax + 30, top - 60, 6, 60, STONE); px(ax, top - 64, 36, 5, STONE_L); px(ax + 14, top - 70, 8, 6, STONE_L); }
-  for (let i = 0; i < 5; i++) { const cx = ((i * 131 + 40) % 560) - (par % 560); ell(cx < -20 ? cx + 560 : cx, top - 4, 8, 3, CRYSTAL); }
-  // iron ritual frames with snapped chains hanging
-  for (let i = 0; i < 4; i++) { const fx = i * 150 + 70 - (par * 1.6) % 150; px(fx, top - 46, 2, 46, IRON); px(fx + 26, top - 46, 2, 46, IRON); px(fx, top - 46, 28, 2, IRON_L); for (let j = 0; j < 5; j++) px(fx + 13, top - 44 + j * 4, 2, 3, IRON_L); }
-  // the boss room: the frame the great iron cage once hung from, in the middle of the room, its chains cut
-  if (boss) {
-    const mx = ROOM.w / 2 - cam;
-    px(mx - 70, top - 90, 4, 90, IRON); px(mx + 66, top - 90, 4, 90, IRON); px(mx - 74, top - 94, 148, 5, IRON_L);
-    for (let j = 0; j < 8; j++) { px(mx - 2, top - 89 + j * 5, 4, 4, IRON_L); }
-    px(mx - 30, top - 90, 2, 18, IRON_L); px(mx + 28, top - 90, 2, 12, IRON_L);
-  }
-  // the floor: worn stone flags
-  px(0, top, VW, VH - top, STONE);
-  for (let x = -(cam % 40); x < VW; x += 40) px(x, top + 2, 1, VH - top, STONE_L);
-  px(0, top, VW, 2, STONE_L);
 }

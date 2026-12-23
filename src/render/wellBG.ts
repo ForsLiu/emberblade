@@ -9,10 +9,12 @@ import { ROOM, VW, VH } from '../logic/consts';
 import { game, W } from '../logic/state';
 import { makeLcg } from '../logic/rng';
 import { wellLook, type WellLook, type WellShape } from '../logic/wellLook';
+import { limb } from './figure';
 import { g, px, ell } from './gfx';
 import { view } from './screen';
 import { floorBanner } from '../logic/well';
 import { drawPiece, placeNow } from './places';
+import { NIGHT, paintPix, skyHole, toCanvas } from './scenePix';
 
 // docs/ART.md palette: 夜墨, 深靛, 石墙灰, 木褐, 星光金, 冷青
 const INK = '#0b0d18', INDIGO = '#232a4a', STONE = '#4a4a5a', WOOD = '#6b4a2f', WOOD_D = '#3e2a1a', GOLD = '#ffd36b', GOLD_L = '#fff3d6', CYAN = '#5fd0e0';
@@ -70,34 +72,31 @@ function farWall(L: WellLook): void {
     const pts: [number, number][] = [[x, y]], n = Math.ceil(len / 6);
     for (let k = 0; k < n; k++) { x += 4 + r() * 4; y += r() * 5 - 2.5; pts.push([x, y]); }
     const line = (w: number, c: string, a: number): void => { f.globalAlpha = a; f.strokeStyle = c; f.lineWidth = w; f.beginPath(); pts.forEach(([a1, b1], k) => (k ? f.lineTo(a1, b1) : f.moveTo(a1, b1))); f.stroke(); };
-    if (glow) { line(6, GOLD, 0.12 * bright); line(3, GOLD, 0.3 * bright); }
-    line(1, glow ? GOLD_L : GOLD, bright);
+    if (glow) { line(5, GOLD, 0.06 * bright); line(3, GOLD, 0.13 * bright); }
+    line(1, GOLD, bright * (glow ? 0.5 : 0.8)); // a step dimmer than the fight in front of it (BACKLOG 181)
   };
   if (L.dust >= 1) for (let i = 0; i < 14; i++) vein(16 + r() * 24, false); // floor 5 on: thin lines along the cracks
-  if (L.dust >= 2) for (let i = 0; i < Math.round(FW / 45); i++) vein(90 + r() * 140, true); // floor 10 on: glowing veins across the wall
+  if (L.dust >= 2) for (let i = 0; i < Math.round(FW / 45); i++) vein(50 + r() * 80, true); // floor 10 on: glowing veins across the wall
   f.globalAlpha = 1;
 }
 
 /** Floors 1–2: the 井口 far overhead, a small round of night sky — a ring of stars and a small sky hole in the middle. No moon. */
+let mouth: HTMLCanvasElement | null = null;
 function sky(cam: number): void {
   const x = Math.round(VW / 2 - cam * 0.1);
   const y = 16;
-  ell(x, y, 74, 28, '#141a3a'); ell(x, y, 68, 24, INK);
-  for (let i = 0; i < 14; i++) { const a = Math.PI * 2 * i / 14; px(x + Math.cos(a) * 52, y + Math.sin(a) * 16, 1, 1, '#c9d2ee'); }
-  ell(x, y, 9, 6, INDIGO); ell(x, y, 7, 5, '#050509');
-  for (const dx of [-3, 1, 4]) px(x + dx, y + 4, 1, 3 + (dx & 3), INDIGO); // ink dripping from the hole
+  mouth ??= toCanvas(paintPix(170, 70, () => { // a ring of laid stone, the night in it
+    ell(85, 28, 83, 36, '#0d101d'); ell(85, 28, 82, 35, '#2a2c44'); ell(85, 28, 81, 34, '#4a4a5a'); ell(85, 29, 81, 33, '#262842'); // laid stones, a thin seam between each and the next
+    for (let i = 0; i < 30; i++) { const a = i / 30 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), d = '#141729'; limb(85 + c * 71, 28 + s * 26, 85 + c * 81, 28 + s * 34, 1, 1, [d, d, d]); }
+    ell(85, 28, 71, 26, '#141a3a'); ell(85, 28, 70, 25, NIGHT); ell(85, 24, 66, 20, INK); for (let i = 0; i < 14; i++) { const a = Math.PI * 2 * i / 14; px(85 + Math.cos(a) * (50 + i % 3 * 4), 28 + Math.sin(a) * (15 + i % 2 * 3), 1, 1, i % 3 ? '#7a83ac' : '#c9d2ee'); } skyHole(85, 27, 13, 3, makeLcg(3));
+  }));
+  g.drawImage(mouth, x - 85, y - 28);
 }
 
 /** One dungeon's silhouette (docs/ART.md 场景 table), night ink with a cold cyan rim, at `x` standing on `base`. */
 function shape(s: WellShape, x: number, base: number, i: number): void {
-  g.globalAlpha = 0.9; if (drawPiece(s, x, base, i, CYAN)) { g.globalAlpha = 1; return; } // the first chapter's, cut out of its own new middle ground (BACKLOG 180)
-  const fill = (a: number, b: number, w: number, h: number): void => { px(a, b, w, h, INK); px(a, b, w, 1, CYAN); };
-  if (s === 'gate') { fill(x - 30, base - 64, 60, 64); for (let k = 0; k < 5; k++) fill(x - 30 + k * 14, base - 70, 8, 6); px(x - 10, base - 40, 20, 40, INDIGO); } // 王道关's wall and gate
-  else if (s === 'spire') { for (let k = 0; k < 6; k++) fill(x - 8 + k, base - 90 + k * 12, 16 - k * 2 + k * 4, 12); ell(x + 2, base - 50, 8, 8, INDIGO); } // 星塔
-  else if (s === 'arches') { fill(x - 24, base - 60, 6, 60); fill(x + 18, base - 60, 6, 60); g.strokeStyle = CYAN; g.lineWidth = 1; g.beginPath(); g.arc(x, base - 60, 21, Math.PI, 0); g.stroke(); for (let k = 0; k < 4; k++) px(x - 4, base - 56 + k * 5, 2, 3, STONE); } // 审判庭's arches and chains
-  else if (s === 'crystal') { for (let k = 0; k < 3; k++) fill(x - 20 + k * 14, base - 20 - k * 12, 26, 4); } // 星阶's steps
-  else if (s === 'frames') { fill(x - 16, base - 58, 2, 58); fill(x + 14, base - 58, 2, 58); fill(x - 16, base - 58, 32, 2); for (let k = 0; k < 4; k++) px(x, base - 56 + k * 4, 2, 3, STONE); } // 观星台's ritual frames
-  else if (s === 'ripples') { g.strokeStyle = CYAN; g.lineWidth = 1; for (let k = 0; k < 4; k++) { const r = 34 - k * 7; ell(x, base - 12, r, r * 1.5, k % 2 ? INDIGO : INK); g.beginPath(); g.ellipse(x, base - 12, r, r * 1.5, 0, Math.PI, 0); g.stroke(); } } // 天洞's ripples, one arc inside another
+  g.globalAlpha = 0.9; if (drawPiece(s, x, base, i, CYAN)) { g.globalAlpha = 1; return; } // cut out of its own middle ground (BACKLOG 180, 181)
+  if (s === 'ripples') { g.strokeStyle = CYAN; g.lineWidth = 1; for (let k = 0; k < 4; k++) { const r = 34 - k * 7; ell(x, base - 12, r, r * 1.5, k % 2 ? INDIGO : INK); g.beginPath(); g.ellipse(x, base - 12, r, r * 1.5, 0, Math.PI, 0); g.stroke(); } } // 天洞's ripples, one arc inside another
   g.globalAlpha = 1;
 }
 
@@ -119,7 +118,6 @@ export function drawWellBG(cam: number, back: () => void): void {
   const L = lookNow(); if (!L) { back(); return; }
   const Lk = W.D.well.look, ground = ROOM.top - 4;
   farWall(L); g.drawImage(farC, -Math.round(cam * FAR), 0);
-  if (L.sky) sky(cam);
   const seam = seamAt(cam), span = bleedSpan(L, seam);
   // a redrawn place with open air between its trees or gears stands whole before the shaft's wall; a wall is cut off below it
   const open = placeNow()?.open ?? false, top = open ? 0 : Lk.mid;
@@ -128,6 +126,7 @@ export function drawWellBG(cam: number, back: () => void): void {
   if (span) { const [a, b] = L.side === 'l' ? [seam, VW] : [0, seam]; g.rect(a, top, b - a, VH - top); g.rect(span[0], ground, span[1] - span[0], VH - ground); }
   else g.rect(0, top, VW, VH - top);
   g.clip(); back(); g.restore();
+  if (L.sky) sky(cam); // the 井口 is overhead, nearer than any pipe or chain of the middle ground (BACKLOG 181)
   // the middle ground's top edge: a ragged rock lip where the far wall shows above it
   if (!open) for (let x = 0; x < VW; x += 6) { const h = 2 + ((x * 7 + L.key) % 5); if (!span || x < span[0] || x >= span[1]) px(x, Lk.mid - 1, 6, h, INK); }
   if (span && L.shape) {

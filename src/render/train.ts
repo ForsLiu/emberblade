@@ -1,5 +1,5 @@
 // 训练场 (BACKLOG 49, docs/ART.md 训练场 and the three masters' cards): the guild's back yard (the 修炼场 yard, which now
-// has the weapon racks and the beacon tower too) with the wooden door back to the guild on the right, and the three
+// has the weapon racks and the beacon tower too: render/yard.ts) with the wooden door back to the guild on the right, and the three
 // masters standing left of their posts. The masters wear none of the hero's starlight white-gold (docs/ART.md).
 import { DARK_GOLD, ROOM, VW } from '../logic/consts';
 import { game, W } from '../logic/state';
@@ -9,11 +9,12 @@ import { TXT } from '../logic/text';
 import { clamp } from '../logic/util';
 import type { Mon } from '../logic/types';
 import { g, px, ell, drawTo } from './gfx';
-import { drawDojoBG } from './dojo';
+import { drawYard } from './yard';
+import { tone, type Ramp } from './figure';
 import { view } from './screen';
 import { T } from './hud';
 
-const WOOD = '#6b4a2e', WOOD_L = '#8a6340', WOOD_D = '#4a321e', IRON = '#4a4a55';
+const GATE: Ramp = ['#7c5c3c', '#54402c', '#33261c'], WOOD = '#6b4a2e', WOOD_L = '#8a6340', WOOD_D = '#4a321e', IRON = '#4a4a55';
 /** 乌尔夫: blood red tattoos, wolf pelt in stone-wall grey and deep indigo, wood-brown belts, red bandages. */
 const BLOOD = '#b3202a', PELT = '#5f5d6b', PELT_D = '#3a3a52', INDIGO = '#2a2a4a', BEARD = '#d6d2c8', SKIN = '#c89068', SKIN_D = '#a8704c';
 /** 莫甘: stone grey and deep indigo robe, the ghost-blue lantern (#bcd7ff, not lamp orange), rust-brown old swords. */
@@ -24,9 +25,10 @@ const IVORY = '#e8e0cc', IVORY_D = '#bdb4a0', BLUE = '#4a6ad0', BLUE_D = '#34489
 /** The wooden door back to the guild, at the right end of the yard. */
 function door(cam: number): void {
   const x = Math.round(ROOM.w - 34 - cam), y = ROOM.top - 1; if (x < -60 || x > VW + 60) return;
-  px(x - 24, y - 70, 48, 70, '#2a2018'); px(x - 20, y - 66, 40, 66, WOOD_D);
-  for (let i = 0; i < 4; i++) { px(x - 20 + i * 10, y - 66, 9, 66, WOOD); px(x - 20 + i * 10, y - 66, 1, 66, WOOD_L); }
-  px(x - 20, y - 52, 40, 3, IRON); px(x - 20, y - 18, 40, 3, IRON); px(x + 12, y - 36, 3, 4, '#8a8a96');
+  for (const q of [-29, 21]) tone(x + q, y - 72, 8, 73, GATE); tone(x - 33, y - 80, 66, 9, GATE); px(x - 21, y - 71, 42, 72, '#1a1310');
+  for (let i = 0; i < 4; i++) { tone(x - 20 + i * 10, y - 70, 9, 70, [WOOD, WOOD_D, '#33241a']); for (let j = 0; j < 3; j++) px(x - 17 + i * 10, y - 60 + j * 21 + i * 3, 1, 9, WOOD_D); } // planks
+  for (const j of [-58, -18]) { px(x - 20, y + j, 36, 4, IRON); px(x - 20, y + j, 36, 1, '#7a7a88'); ell(x + 15, y + j + 2, 3, 3, IRON); for (let i = 0; i < 4; i++) px(x - 17 + i * 9, y + j + 2, 1, 1, '#9a9aa8'); }
+  ell(x + 13, y - 35, 3, 3, '#7a7a88'); ell(x + 13, y - 35, 1, 1, '#1a1310');
 }
 
 /**
@@ -52,7 +54,7 @@ export function drawTrainSign(cam: number): void {
 }
 
 /** The 训练场 backdrop: the yard (sky, rooftops, beacon tower, fence with lamps, weapon racks, sand), the door and the board. */
-export function drawTrainBG(cam: number): void { drawDojoBG(cam); door(cam); sign(cam); }
+export function drawTrainBG(cam: number): void { drawYard(cam); door(cam); sign(cam); }
 
 /** 乌尔夫 (about 42): wolf pelt with the head as a hood, red blood tattoos, white beard in two braids, arms crossed, the bandaged jagged greatsword on his back. */
 function ulf(x: number, y: number): void {
