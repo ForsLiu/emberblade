@@ -41,7 +41,7 @@ export function drawSlime(e: Mon, sx: number, sy: number): void {
 }
 
 const BONE: Ramp = ['#ece4cc', '#b9ae92', '#776c5c'], BONE_D: Ramp = ['#b9ae92', '#776c5c', '#4c443e'], HELM: Ramp = ['#8d939f', '#5d626e', '#3a3e49'], RUST: Ramp = ['#b8713c', '#7e4a2c', '#4a2818'], RAG: Ramp = ['#5c4456', '#3c2c3c', '#261c2a'];
-const SMOKE = '#2a2e44', PIT = '#15111f';
+const SMOKE = '#5a6080', PIT = '#15111f';
 const SKULL = ['..hhhhh...', '.hiiiiij..', 'hiiiiiiijj', 'jjjjjjjjjj', '.BBBBBBb..', '.BkkBkkb..', '.BkcBkcb..', '.bBBkBBb..', '..BkBkB...'];
 
 /** 骷髅兵: draws the rusty sword up over its shoulder, steps in and cuts down. */
@@ -70,7 +70,7 @@ export function drawSkeleton(e: Mon, sx: number, sy: number): void {
     const x = bx - 1 + lean * 0.25, y = y0 - 24, [ex, ey] = at(x, y, arm + 0.35, 5), [hx2, hy2] = at(ex, ey, arm - 0.2, 5);
     limb(x, y, ex, ey, 2, 2, BONE); limb(ex, ey, hx2, hy2, 2, 2, BONE); dome(x, y - 1, 3, 2, HELM);
     rod(hx2, hy2, arm, 2, 28, 4, 2, RUST); rod(hx2, hy2, arm, 24, 29, 2, 1, RUST); for (const d of [9, 16, 21]) { const [u, v] = at(hx2, hy2, arm, d); px(u, v, 2, 1, RUST[2]); } rod(hx2, hy2, arm + Math.PI / 2, -3, 3, 2, 2, HELM); rod(hx2, hy2, arm, -3, 1, 2, 2, RAG);
-  }, { over: () => { if (loose(e)) for (const [x, y, k] of [[-1, y0 - 13, 0], [bx - 5, y0 - 24, 1.7], [bx + 5, y0 - 18, 3.1]]) { const f = (e.anim * 1.2 + k) % 1; puff(x + Math.sin((e.anim + k) * 4) * 2, y - f * 9, 3 - f, SMOKE, 0.85 * (1 - f)); } } });
+  }, { over: () => { if (loose(e)) for (const [x, y, k] of [[-8, y0 - 13, 0], [bx - 9, y0 - 24, 1.7], [bx + 8, y0 - 18, 3.1]]) { const f = (e.anim * 1.2 + k) % 1; puff(x + Math.sin((e.anim + k) * 4) * 2, y - f * 9, 4 - 2 * f, SMOKE, 0.85 * (1 - f)); } } });
 }
 
 const FIRE: Ramp = ['#ee7a3c', '#b8452a', '#74261c'], FLAME = '#ffb347', IRON_B: Ramp = ['#59607a', '#282c3c', '#14161f'], ROPE = '#a07c4c';
@@ -95,7 +95,7 @@ export function drawImp(e: Mon, sx: number, sy: number): void {
     leg(2, -6 + L.dip - up, 2 + legs.legA, legs.liftA, 2, FIRE, [FIRE[1], FIRE[2], IRON_B[2]]);
     // head: horns, a crest of fire, a wide toothy grin
     const hx = Math.round(lean * 0.8) - 6, hy = y0 - 25; for (let i = 0; i < 4; i++) { const h = [1, 3, 2, 1][(i + lit) % 4]; limb(hx + 4 + i, hy + 4, hx + 3 + i - sw * 0.3, hy + 2 - h, 1, 1, [FLAME, LAMP_ORANGE, FIRE[0]]); }
-    bitmap(hx, hy, IMP_HEAD, { R: FIRE[0], r: FIRE[1], d: FIRE[2], o: FLAME, k: '#2a0f12', w: '#ece4cc' });
+    bitmap(hx, hy, IMP_HEAD, { R: FIRE[0], r: FIRE[1], d: FIRE[2], o: FLAME, k: '#2a0f12', w: '#ece4cc' }); px(cx - 3, y0 - 15, 7, 3, FIRE[1]); px(cx - 3, y0 - 13, 7, 1, FIRE[2]);
     if (bomb) { dome(bx, by, 4, 4, IRON_B); px(bx - 2, by - 3, 2, 1, '#8c94b0'); px(bx, by - 6, 2, 2, IRON_B[1]); limb(bx + 1, by - 7, bx + 3, by - 9, 1, 1, [ROPE, ROPE, ROPE]); }
     limb(cx - 3, y0 - 11, (cx - 3 + bx) / 2 - 2, (y0 - 11 + by) / 2 + (up ? 0 : 3), 2, 2, FIRE); limb((cx - 3 + bx) / 2 - 2, (y0 - 11 + by) / 2 + (up ? 0 : 3), bx - 2, by + (bomb ? 2 : 0), 2, 2, FIRE); px(bx - 3, by + (bomb ? 2 : -1), 3, 2, FIRE[0]);
   }, { pivot: 9, over: () => { if (bomb && loose(e)) { const f = fxRandom() < 0.7; px(bx + 3, by - 11, 2, 2, LAMP_ORANGE); if (f) { px(bx + 3, by - 12, 1, 1, FLAME); px(bx + 5, by - 10 - Math.round(t * 20) % 3, 1, 1, FLAME); } } } });

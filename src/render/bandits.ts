@@ -75,7 +75,7 @@ export function drawGunner(e: Mon, sx: number, sy: number): void {
   }, { over: () => { if (s === 'aim' && !e.hitDone && loose(e)) { const k = part(e, M.shot.wind); px(x - 3, y - 5, 2, 2, Math.floor(e.st * 10) % 2 ? '#ff8a2a' : '#ffb347'); puff(x - 3 + Math.sin(e.st * 9), y - 7 - ((e.st * 14) % 7), 2, '#6a6e78', 0.4 + 0.3 * k); } } });
 }
 
-const FUR: Ramp = ['#a29c9c', '#6d6b73', '#403f4b'], FUR_D: Ramp = ['#6d6b73', '#403f4b', '#2a2a36'], SMOKE = '#23273c', FANG = '#ece4cc', MAW = '#5a1a26';
+const FUR: Ramp = ['#a29c9c', '#6d6b73', '#403f4b'], FUR_D: Ramp = ['#6d6b73', '#403f4b', '#2a2a36'], SMOKE = '#23273c', HAZE = '#5a6080', FANG = '#ece4cc', MAW = '#5a1a26';
 const WOLF_SHUT = ['...d.d.......', '..dfdF.......', '..dfFFf......', '.ffFFFFff....', 'fFFFcCFFFff..', 'ffFFFFFFFFFkk', 'dffffFFFFFFf.', '.dffffwfwfd..', '..ddffffd....'];
 const WOLF_OPEN = ['..d.d........', '.dfdFf.......', '.dfFFFfff....', 'ffFFcCFFFFff.', 'ffFFFFFFFFFkk', 'dfffffFFFFFf.', 'dfffmwmwmww..', '.dfffmmmm....', '..dfffwfwff..', '...ddffff....'];
 /** 灰狼: a lean grey wolf, hackles up, black smoke streaming off its back and tail; crouches with bared teeth, then stretches out in the air. */
@@ -101,5 +101,5 @@ export function drawWolf(e: Mon, sx: number, sy: number): void {
     for (const [u, v] of [[-3, -8], [1, -9], [-6, -10]]) px(u, y + v, 2, 1, FUR[2]);
     foot(back, 0, FUR); foot(front - 3, 3, FUR); limb(front - 1, y - 13, front + 3, y - 15 + nod * 0.5, 7, 6, FUR);
     bitmap(front + 1, y - 21 + nod, open ? WOLF_OPEN : WOLF_SHUT, { F: FUR[0], f: FUR[1], d: FUR[2], c: CYAN, C: e.dead ? CYAN : CYAN_L, k: INK_LINE, w: FANG, m: MAW });
-  }, { pivot: 9, tip: s === 'air' || e.z > 0, over: () => { if (loose(e)) for (let i = 0; i < 5; i++) { const f = (t * 1.4 + i * 0.2) % 1; puff(back - 9 - f * 14, y - 13 - f * 6 + Math.sin((t + i) * 5), 4 - f * 2, SMOKE, 0.8 * (1 - f)); } } });
+  }, { pivot: 9, tip: s === 'air' || e.z > 0, over: () => { if (loose(e)) for (let i = 0; i < 5; i++) { const f = (t * 1.4 + i * 0.2) % 1; puff(back - 9 - f * 14, y - 13 - f * 6 + Math.sin((t + i) * 5), 5 - f * 2, HAZE, 0.9 * (1 - f)); } } });
 }

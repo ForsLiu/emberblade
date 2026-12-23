@@ -7,7 +7,7 @@ import { rewindPose } from '../logic/mobs5';
 import type { Mon, OrbProj } from '../logic/types';
 import { g, px, ell, tinted } from './gfx';
 import { limb, type Ramp } from './figure';
-import { dome, hull, lightOn, STAND, tatters } from './bossFigure';
+import { dome, hull, STAND, tatters } from './bossFigure';
 import { at, breathe, gait, jolt, leg, loose, mob, part, puff, rod, stance, trail } from './mobFigure';
 
 const BRASS: Ramp = ['#cfa65a', '#8c6a38', '#4e3a22'], BRASS_D: Ramp = ['#8c6a38', '#4e3a22', '#33261a'], TOWER = '#3a4a8a', TOWER_L = '#5a6cc0', GLASS: Ramp = ['#8ea2f0', TOWER_L, TOWER], ARCANE = '#9b6bff', ARCANE_L = '#c4a8ff', INK = '#0b0d18';
@@ -42,7 +42,7 @@ export function drawConstruct(e: Mon, sx: number, sy: number): void {
     // the near arm: a crystal shoulder, the piston, the heavy fist
     const X = bx + fx, Y = y0 + fy, ax = bx - 5, ay = y0 - 26, ex = (ax + X) / 2 - (fx > 20 ? 0 : 3), ey = (ay + Y) / 2 + (fx > 20 ? 0 : 2); limb(ax, ay, ex, ey, 4, 3, BRASS); limb(ex, ey, X, Y, 3, 3, [BRASS[0], BRASS[0], BRASS[2]]); dome(ax, ay, 4, 4, BRASS); crystal(ax - 1, ay - 5, 4, 5);
     dome(X + 3, Y, 5, 5, BRASS); px(X - 1, Y - 4, 2, 8, BRASS[2]); for (const i of [-3, 0, 3]) px(X + 5, Y + i - 1, 3, 1, BRASS[2]);
-  }, { pivot: 8, over: () => { if (glow > 0.3) { lightOn(e, cx, cy, 2 + 5 * glow, 2 + 4 * glow, TOWER_L, 0.55 * glow); if (loose(e)) for (let i = 0; i < 4; i++) { const f = 1 - ((e.st * 2.2 + i / 4) % 1), a = i * 1.7 + e.st * 2; if (!e.hitDone) puff(cx + Math.cos(a) * 11 * f, cy + Math.sin(a) * 9 * f, 2, i % 2 ? ARCANE_L : TOWER_L, 0.9 * glow); } } } });
+  }, { pivot: 8, over: () => { if (glow > 0.3 && loose(e)) { const a0 = g.globalAlpha; g.globalAlpha = a0 * 0.35 * glow; ell(cx, cy, 3 + 7 * glow, 3 + 7 * glow, TOWER_L); g.globalAlpha = a0 * 0.7 * glow; ell(cx, cy, 1 + 3 * glow, 1 + 3 * glow, ARCANE_L); g.globalAlpha = a0; for (let i = 0; i < 4; i++) { const f = 1 - ((e.st * 2.2 + i / 4) % 1), a = i * 1.7 + e.st * 2; if (!e.hitDone) puff(cx + Math.cos(a) * 11 * f, cy + Math.sin(a) * 9 * f, 2, i % 2 ? ARCANE_L : TOWER_L, 0.9 * glow); } } } });
 }
 
 /** The hooded mage and the staff arm; `a` is the staff's angle from straight ahead (negative raises it). */

@@ -20,12 +20,12 @@ const CORE = '#e8c872', CORE_HOT = '#fff6d8'; // weak spot
 
 /** 失控发条兵: a squat brass boiler on two stumpy legs, one cold cyan eye, the big winding key turning on its back, a drill for a right hand, steam from the valve. */
 export function drawClock(e: Mon, sx: number, sy: number): void {
-  const s = e.state, A = W.D.monsters.clock.attacks.drill, b = breathe(e); let reach = 0, lean = jolt(e, 4), spin = e.anim * 1.5, L = gait(e, 10, 4, 2), sh = 0;
-  if (s === 'wind') { const k = part(e, A.wind * 0.8); reach = -5 * k; lean = -3 * k; spin = e.st * 9; L = stance(1, 3); sh = Math.floor(e.st * 30) % 2; }
-  if (s === 'drill') { const k = part(e, 0.05); reach = -5 + 10 * k; lean = 6 * k; spin = e.st * 16; L = stance(6, 5); sh = Math.floor(e.st * 30) % 2; }
+  const s = e.state, A = W.D.monsters.clock.attacks.drill, b = breathe(e); let reach = 0, lean = jolt(e, 4), spin = e.anim * 1.5, L = gait(e, 10, 4, 2), sh = 0, sink = 0;
+  if (s === 'wind') { const k = part(e, A.wind * 0.8); reach = -8 * k; lean = -3 * k; sink = Math.round(2 * k); spin = e.st * 9; L = stance(1, 3); sh = Math.floor(e.st * 30) % 2; }
+  if (s === 'drill') { const k = part(e, 0.05); reach = -8 + 13 * k; lean = 6 * k; spin = e.st * 16; L = stance(6, 5); sh = Math.floor(e.st * 30) % 2; }
   if (s === 'recover') { const k = part(e, A.recover); reach = 5 * (1 - k); lean = 6 * (1 - k); L = stance(6 - 4 * k, 5 - 4 * k); }
   if (s === 'air' || s === 'down' || e.dead) { reach = -2 * part(e, 0.4); L = stance(4, 2); }
-  const y0 = L.dip - (b.up ? 1 : 0), bx = Math.round(lean * 0.6), dx = bx + 11 + Math.round(reach) + sh, dy = y0 - 14;
+  const y0 = L.dip + sink - (b.up ? 1 : 0), bx = Math.round(lean * 0.6), dx = bx + 11 + Math.round(reach) + sh, dy = y0 - 14;
   mob(e, sx, sy, false, () => {
     // the key on its back: seen edge on, then wide, as it turns
     const w = [5, 4, 2, 4][Math.floor(spin * 4) % 4], kx = bx - 11; px(kx, y0 - 17, 5, 2, IRON[0]); hull([[-22, -1, 1], [-20, -2, 2], [-12, -2, 2], [-10, -1, 1]], IRON, kx - 1, y0); px(kx - 3, y0 - 16 - w, 3, w, BRASS[1]); px(kx - 3, y0 - 15, 3, w, BRASS[2]); px(kx - 3, y0 - 16 - w, 3, 1, BRASS[0]);

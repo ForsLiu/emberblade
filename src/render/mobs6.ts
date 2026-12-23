@@ -122,11 +122,11 @@ export function drawWraith(e: Mon, sx: number, sy: number): void {
     for (let i = 0; i < 4; i++) { const y = -H + 6 + i * H * 0.17, x = lean * (1 - i * 0.2) - 8 - i; limb(x + 3, y, x - 5 - ((f + i * 2) % 4), y + 5 + wob(i) + (s === 'air' ? 5 : 0), 5, 1, [MURK[1], MURK[2], MURK[2]]); }
     if (out > 0) claw(6 + lean, -H * 0.66, out * 0.92, up);
     // a column of murk, wider at the foot, its edge never still
-    hull([[-H - 4, lean - 1, lean + 3], [-H, lean - 5 + wob(0), lean + 7], [-H + 9, lean - 9 + wob(1), lean + 10 + wob(5)], [-H * 0.55, lean * 0.6 - 11 + wob(2), lean * 0.6 + 11 + wob(6)], [-H * 0.25, -13 + wob(3) - walk, 13 + wob(7) - walk], [-2, -16 - melt * 0.2 + wob(4), 16 + melt * 0.2 + wob(8)], [0, -13 - melt * 0.2, 14 + melt * 0.2]].map(([y, l, r]) => [Math.round(y), l, r] as const), MURK, 0, 0, 2, 0.42);
+    hull([[-H - 4, lean - 1, lean + 3], [-H, lean - 5 + wob(0), lean + 7], [-H + 9, lean - 9 + wob(1), lean + 10 + wob(5)], [-H * 0.55, lean * 0.6 - 11 + wob(2), lean * 0.6 + 11 + wob(6)], [-H * 0.25, -13 + wob(3) - walk, 13 + wob(7) - walk], [-9, -15 - melt * 0.2 + wob(4), 15 + melt * 0.2 + wob(8)], [-7, -13 - melt * 0.2, 14 + melt * 0.2]].map(([y, l, r]) => [Math.round(y), l, r] as const), MURK, 0, 0, 2, 0.42);
     // folds running down it, and the light of the night down its back
     for (const [u, k] of [[-5, 1], [1, 2], [6, 3]]) limb(lean * 0.7 + u, -H * 0.6, u * 1.6 + wob(k), -4, 1, 1, [k === 2 ? MURK[2] : MURK[0], MURK[0], MURK[0]]); limb(lean - 8 + wob(1), -H + 10, lean * 0.6 - 10 + wob(2), -H * 0.55, 1, 1, [CYAN_D, CYAN_D, CYAN_D]);
     // the hem breaking into drips
-    for (let i = 0; i < 6; i++) { const d = Math.floor((t * 1.5 + i * 0.37) % 1 * 5); px(-13 + i * 5, -3 - d, 2, 3 + d, i % 2 ? MURK[2] : MURK[1]); px(-13 + i * 5, -4 - d, 1, 1, MURK[0]); }
+    for (let i = 0; i < 6; i++) { const d = Math.floor((t * 1.5 + i * 0.37) % 1 * 4), x = -13 + i * 5 + (i % 2) + wob(i) * 0.5, long = [3, 0, 2, 0, 3, 1][i]; limb(x, -9, x, -Math.max(0, long - d) - 1, 4, 1, i % 2 ? MURK : [MURK[1], MURK[2], MURK[2]]); }
     // the one eye in its hollow, narrowing to a slit for the ink pool
     dome(ex, ey, 6, 4, [INK, INK, INK]); for (let j = 0; j < eh; j++) { const w = eh > 2 && (j === 0 || j === eh - 1) ? 2 : 4; px(ex - w, ey - (eh >> 1) + j, w * 2 + 1, 1, e.dead ? CYAN_D : lit ? CYAN_L : CYAN); } if (!e.dead) px(ex + 1, ey - Math.min(1, eh >> 1), 2, Math.min(3, eh), lit ? '#e6fbff' : INK);
     if (out > 0) claw(3 + lean, -H * 0.42, out, up * 0.6);

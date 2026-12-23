@@ -47,7 +47,7 @@ export function drawBat(e: Mon, sx: number, sy: number): void {
 const GARG_HEAD = ['...SSSS.....', '..SSSSSSs...', '.sSSSSSSSs..', '.sskkSSkkSs.', '.dssCsSsCsss', '..dsssssssss', '..dddwdwdwd.', '...ddddddd..'];
 /** One folded stone wing on its back, turned `turn` back; a cold crack runs through it. */
 function stoneWing(x: number, y: number, turn: number, c: Ramp, crack: boolean): void {
-  g.save(); g.translate(x, y); g.rotate(-turn);
+  g.save(); g.translate(x, y); g.rotate(-turn); g.scale(0.78, 0.78);
   poly([[0, 2], [-3, -10], [-7, -19], [-12, -12], [-17, -9], [-15, -2], [-19, 5], [-12, 5], [-8, 10], [0, 7]], c[1]); poly([[-7, -19], [-12, -12], [-17, -9], [-15, -2], [-19, 5], [-13, 2], [-10, -6]], c[2]);
   limb(0, 2, -7, -19, 3, 2, c); limb(-7, -19, -17, -9, 1, 1, [c[0], c[0], c[0]]); limb(-7, -19, -18, 4, 1, 1, [c[0], c[0], c[0]]); limb(-6, -17, -9, 8, 1, 1, [c[0], c[0], c[0]]); px(-8, -22, 2, 3, c[0]);
   if (crack) { px(-6, -8, 1, 4, CYAN); px(-7, -5, 1, 3, TEAL); px(-8, -3, 2, 1, CYAN); } g.restore();
@@ -79,8 +79,8 @@ export function drawGargoyle(e: Mon, sx: number, sy: number): void {
     const c = act ? CYAN_L : CYAN; for (const [x, y, w, h] of [[-4, -18, 1, 4], [-3, -15, 4, 1], [1, -14, 1, 3], [5, -20, 1, 4], [4, -17, 1, 2]]) px(bx + x, y0 + y, w, h, c); px(-7, -11, 1, 4, CYAN); px(-6, -8, 2, 1, CYAN);
     // the head on its neck, dropping until the horns point ahead
     limb(bx + 4, y0 - 21, bx + 8 + nod * 2, y0 - 23 + nod * 7, 6, 5, STONE); g.save(); g.translate(bx + 6 + Math.round(nod * 4), y0 - 24 + Math.round(nod * 9)); if (nod) g.rotate(nod * 0.9);
-    limb(4, -6, 1, -13, 2, 2, STONE_D); limb(1, -13, 6, -18, 2, 1, STONE_D); bitmap(-3, -8, GARG_HEAD, { S: STONE[0], s: STONE[1], d: STONE[2], k: INK, C: CYAN, w: FANG });
-    limb(0, -6, -5, -13, 3, 2, STONE); limb(-5, -13, -1, -20, 2, 2, STONE); limb(-1, -20, 3, -22, 1, 1, [STONE[0], STONE[0], STONE[0]]); g.restore();
+    limb(4, -6, 1, -11, 2, 2, STONE_D); limb(1, -11, 6, -15, 2, 1, STONE_D); bitmap(-3, -8, GARG_HEAD, { S: STONE[0], s: STONE[1], d: STONE[2], k: INK, C: CYAN, w: FANG });
+    limb(0, -6, -5, -11, 3, 2, STONE); limb(-5, -11, -2, -16, 2, 2, STONE); limb(-2, -16, 3, -18, 1, 1, [STONE[0], STONE[0], STONE[0]]); g.restore();
     // the near arm: elbow out, three stone claws
     const X = bx + cx, Y = s === 'idle' || s === 'walk' ? cy : y0 * 0.5 + cy, ax = bx + 2, ay = y0 - 18, ex = (ax + X) / 2 - (cx > 25 ? 0 : 2), ey = (ay + Y) / 2 + (cx > 25 ? 0 : 2); limb(ax, ay, ex, ey, 6, 4, STONE); limb(ex, ey, X, Y, 4, 4, STONE); dome(ax, ay, 4, 4, STONE); px(X - 1, Y - 3, 4, 5, STONE[1]); px(X - 1, Y - 3, 4, 1, STONE[0]);
     for (const i of [-1, 0, 1]) { px(X + 3, Y + i * 2 - 1, 3, 1, STONE[0]); px(X + 6, Y + i * 2 - (s === 'claw' ? 1 : 0), 1, 1, FANG); }
@@ -119,13 +119,13 @@ export function drawGuard(e: Mon, sx: number, sy: number): void {
       plateArm(5, y0 - 27, 9 + sh, y0 - 38, IVORY_D, 3); kneelLegs(-7 - Math.round(8 * k), 4, IVORY, IVORY_D, GOLD); guardBody(0, 1, y0, trail(e, 2)); plateArm(-4, y0 - 27, -8 - sh, y0 - 38, IVORY, 3);
     }); return;
   }
-  let L = gait(e, 8, 5, 2), lean = jolt(e, 5), crouch = 0, a = -1.35, hx = 9, hy = -20 - b.late, d1 = 26, shx = 4, shy = -21 - b.late, thin = 1;
-  if (s === 'wind' && !shove) { const k = part(e, A.wind * 0.75); a = -1.35 * (1 - k); hx = 9 - 13 * k; hy = -20 - 4 * k; lean = -4 * k; L = stance(3, 4); d1 = 26 + 4 * k; }
+  let L = gait(e, 8, 5, 2), lean = jolt(e, 5), crouch = 0, a = -1.35, hx = 9, hy = -20 - b.late, d1 = 33, shx = 7, shy = -21 - b.late, thin = 1;
+  if (s === 'wind' && !shove) { const k = part(e, A.wind * 0.75); a = -1.35 * (1 - k); hx = 9 - 13 * k; hy = -20 - 4 * k; lean = -4 * k; L = stance(3, 4); d1 = 33 - 3 * k; }
   if (s === 'spear') { const k = part(e, 0.05); a = 0; hx = -4 + 22 * k; hy = -24; lean = 9 * k; L = stance(5 + 7 * k, 8); d1 = 32; }
-  if (s === 'recover' && !shove) { const k = part(e, A.recover); a = -1.35 * k * k; hx = 18 - 9 * k; hy = -24 + 4 * k; lean = 9 * (1 - k); L = stance(12 - 9 * k, 8 - 5 * k); d1 = 32 - 6 * k; }
-  if (s === 'wind' && shove) { const k = part(e, A.wind * 0.75); shx = 4 - 3 * k; shy = -21 - 2 * k; crouch = 4 * k; lean = -5 * k; L = stance(3, 5); thin = 1 - k; }
+  if (s === 'recover' && !shove) { const k = part(e, A.recover); a = -1.35 * k * k; hx = 18 - 9 * k; hy = -24 + 4 * k; lean = 9 * (1 - k); L = stance(12 - 9 * k, 8 - 5 * k); d1 = 32 + k; }
+  if (s === 'wind' && shove) { const k = part(e, A.wind * 0.75); shx = 7 - 6 * k; shy = -21 - 2 * k; crouch = 4 * k; lean = -5 * k; L = stance(3, 5); thin = 1 - k; }
   if (s === 'shove') { const k = part(e, 0.05); shx = 1 + 17 * k; shy = -23; crouch = 3; lean = 9 * k; L = stance(5 + 6 * k, 8); thin = 0; }
-  if (s === 'recover' && shove) { const k = part(e, A.recover); shx = 18 - 14 * k; crouch = 3 * (1 - k); lean = 9 * (1 - k); L = stance(11 - 8 * k, 8 - 5 * k); }
+  if (s === 'recover' && shove) { const k = part(e, A.recover); shx = 18 - 11 * k; crouch = 3 * (1 - k); lean = 9 * (1 - k); L = stance(11 - 8 * k, 8 - 5 * k); }
   if (s === 'air' || s === 'down' || e.dead) { a = -1.35 + 1.1 * part(e, 0.5); shx = 7; shy = -17; L = stance(5, 1); }
   const y0 = Math.round(crouch) + L.dip - b.up, bx = Math.round(lean * 0.6);
   mob(e, sx, sy, true, () => {
