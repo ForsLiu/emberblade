@@ -1,30 +1,27 @@
-// 大工头, boss form (docs/ART.md 首领·大工头, BACKLOG 33): a runaway clockwork mining machine on ore-cart rails, brass
+// 大工头, boss form (docs/ART.md 首领·大工头, BACKLOG 33; redrawn for M6, BACKLOG 177): a runaway clockwork mining machine on ore-cart rails, brass
 // shell, rivets and pipes, a chimney puffing coal smoke; two stamping arms (drawn about 108 px long with the stamp plate,
 // bosses.json parts.冲压铁臂); its belly is a boiler (the weak spot); in the cockpit sits 格林, out (statue grey, cold cyan
 // veins). Also the empty ore cart it rolls (矿车), the two carts holding 芬恩 and 莉拉 on the left of its room (物件·矿车),
 // and the captives / 格林 as people. Faces right; mirrored by the caller.
 import { propRoom } from '../logic/rooms';
-import { DARK_GOLD } from '../logic/consts';
 import { game, W } from '../logic/state';
 import { clamp } from '../logic/util';
-import { breakable } from '../logic/combat';
 import { bossMove } from '../logic/boss';
-import { STATUE_GREY } from '../logic/props';
 import type { CartProj, Mon } from '../logic/types';
 import { g, px, ell, tinted } from './gfx';
+import { bitmap, limb, tone, WARM_LINE, type Ramp } from './figure';
+import { bossFigure, breath, core, dome, hull, STONE, STONE_D, VEIN } from './bossFigure';
 import { drawFolk } from './townPeople';
 import { drawBoundMag } from './crypt';
 
-const LIT = { brass: '#b8893a', brassL: '#e0b860', brassD: '#7e5c28', iron: '#3a3c44', ironL: '#7a7e88', ironD: '#24262c', glass: '#2a3a48' };
-/** A star shade (docs/ART.md 星影): one translucent deep indigo, the cyan rim is drawn by the caller. */
-const SHADE: typeof LIT = { brass: '#1c2148', brassL: '#232a58', brassD: '#151938', iron: '#151938', ironL: '#232a58', ironD: '#0f1230', glass: '#0f1230' };
-type Pal = typeof LIT;
-const STEAM = '#c8ccd0', SMOKE = '#3b3340', CYAN = '#5fd0e0', RUST = '#7a4a2e', RUST_L = '#9a6a42', RUST_D = '#4e2e1c', WOOD = '#4a3424';
+/** Brass shell, iron frame, polished steel, the cab's glass; 格林 in it is statue grey. */
+const SHELL: Ramp = ['#e0b860', '#b8893a', '#7e5c28'], SHELL_D: Ramp = ['#b8893a', '#7e5c28', '#50381c'], FRAME: Ramp = ['#646874', '#3e414c', '#262830'], BRIGHT: Ramp = ['#b4b8c2', '#7a7e88', '#3e414c'], GLASS = '#22303e', GLASS_L = '#4a6272', SOOT = '#1a1014';
+const STEAM = '#c8ccd0', SMOKE = '#3b3340', RUST = '#7a4a2e', RUST_L = '#9a6a42', RUST_D = '#4e2e1c', WOOD = '#4a3424';
 
 /** Pose: the front and back stamp plates (relative to the feet), body lean and crouch, and the steam (0–1) round the boiler. */
 interface Pose { fx: number; fy: number; bx: number; by: number; lean: number; crouch: number; steam: number; shake: number }
 function pose(e: Mon): Pose {
-  const bob = Math.sin(e.anim * 3) * 0.8;
+  const bob = [0, -1, -1, 0][breath(e)];
   const p: Pose = { fx: 44, fy: -30 + bob, bx: 24, by: -46 + bob, lean: 0, crouch: 0, steam: 0, shake: 0 };
   const A = bossMove(e), mv = e.mv, s = e.state, w = A ? (e.phase === 2 ? A.rageWind ?? A.wind : A.wind) : 1, k = clamp(e.st / (w || 1), 0, 1);
   if (s === 'walk') p.shake = Math.sin(e.anim * 14) * 0.8;
@@ -45,60 +42,34 @@ function pose(e: Mon): Pose {
   return p;
 }
 
-/** The boiler's grate is the weak spot: dark gold, red in rage, starlight white flashing while a wind-up can be interrupted; dark once it falls. */
-function boilerCore(e: Mon, x: number, y: number): void {
-  px(x - 5, y - 5, 11, 11, '#1a1014');
-  if (e.dead && !e.shade) { px(x - 3, y - 3, 7, 7, '#3a3440'); return; }
-  const a0 = g.globalAlpha; if (e.shade && !e.dead) g.globalAlpha = 1; // a star shade's weak spot shows as usual (docs/ART.md 星影)
-  const brk = breakable(e), blink = brk && Math.floor(game.atime * 12) % 2 === 0, rage = e.phase === 2;
-  if (blink) { g.globalAlpha *= 0.4; px(x - 10, y - 10, 21, 21, '#fff6d8'); g.globalAlpha /= 0.4; } // weak spot
-  px(x - 3, y - 3, 7, 7, blink ? '#fff6d8' : brk ? '#7a6440' : rage ? '#c8323a' : DARK_GOLD); // weak spot
-  if (!brk) { px(x - 2, y - 2, 2, 2, rage ? '#ff6b6b' : '#d8b878'); }
-  for (let i = -3; i <= 3; i += 3) px(x + i, y - 4, 1, 9, '#1a1014'); // the grate bars
-  g.globalAlpha = a0;
+/** 格林 out, in the cockpit: a statue-grey bust (goggles pushed up, a grin), hands on the levers, thin cold cyan veins. */
+function pilot(x: number, y: number, shade: boolean): void {
+  bitmap(x - 7, y - 7, ['...hhhhhh....', '..hkkhkkhh...', '..hkkhkkhh...', '..aabbbbbc...', '..abkbbkbc...', '..abbbbbbc...', '..abkkkkbc...', '...abbbbc....', '....bbcc.....', '..aabbbbcc...', '.aabbbbbbcc..', 'aabbbbbbbbcc.', 'abb.bbbbc.bc.', 'abb.bbbbc.bb.'], { a: STONE[0], b: STONE[1], c: STONE[2], h: STONE[2], k: STONE_D[2] });
+  if (!shade) { px(x + 1, y - 4, 1, 2, VEIN); px(x + 2, y - 2, 1, 2, VEIN); px(x - 3, y + 3, 1, 3, VEIN); px(x - 2, y + 5, 2, 1, VEIN); }
 }
 
-/** 格林 out, in the cockpit: a statue-grey bust (goggles up, a grin), thin cold cyan veins (a star shade: its own colour). */
-function pilot(e: Mon, P: Pal, x: number, y: number): void {
-  const c = e.shade ? P.brassL : STATUE_GREY, d = e.shade ? P.brassD : '#6c6e78';
-  px(x - 6, y + 4, 12, 7, c); ell(x, y, 4, 4, c); px(x - 4, y - 5, 8, 2, d); px(x - 3, y - 6, 2, 2, d); px(x + 1, y - 6, 2, 2, d);
-  px(x - 1, y + 1, 4, 1, d);
-  if (!e.shade && !tinted()) { px(x - 3, y + 5, 1, 4, CYAN); px(x + 2, y - 2, 1, 3, CYAN); px(x - 1, y + 8, 3, 1, CYAN); }
+/** One stamping arm from the shoulder (sx, sy) to its plate at (x, y): a geared joint, a thick sleeve, a bright piston sliding in it, a heavy riveted plate. */
+function arm(sx: number, sy: number, x: number, y: number, back: boolean): void {
+  sx = Math.round(sx); sy = Math.round(sy); x = Math.round(x); y = Math.round(y);
+  const mx = sx + (x - sx) * 0.55, my = sy + (y - sy) * 0.55, iron: Ramp = back ? [FRAME[1], FRAME[2], FRAME[2]] : FRAME, brass = back ? SHELL_D : SHELL;
+  limb(mx, my, x, y - 5, 5, 5, back ? [BRIGHT[1], BRIGHT[2], BRIGHT[2]] : BRIGHT); limb(sx, sy, mx, my, 10, 9, iron);
+  for (const k of [0.3, 0.62, 0.96]) dome(sx + (mx - sx) * k, sy + (my - sy) * k, 5, 5, k > 0.9 ? brass : iron);
+  dome(sx, sy, 8, 8, iron); dome(sx, sy, 4, 4, brass); for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; px(sx + Math.cos(a) * 6 - 0.5, sy + Math.sin(a) * 6 - 0.5, 1, 1, brass[0]); }
+  px(x - 5, y - 9, 10, 5, iron[1]); px(x - 5, y - 9, 10, 1, iron[0]);
+  px(x - 12, y - 4, 24, 8, iron[1]); px(x - 12, y - 4, 24, 2, brass[0]); px(x - 12, y - 2, 24, 1, brass[2]); px(x - 12, y + 2, 24, 2, iron[2]); px(x + 6, y - 1, 6, 3, iron[2]); for (const r of [-10, -4, 2, 8]) px(x + r, y, 1, 1, brass[0]);
 }
 
-/** One stamping arm from the shoulder (sx, sy) to its plate at (x, y): a piston with brass rings, a heavy flat plate. */
-function arm(P: Pal, sx: number, sy: number, x: number, y: number, back: boolean): void {
-  const n = Math.max(1, Math.ceil(Math.hypot(x - sx, y - sy) / 3)), c = back ? P.ironD : P.iron;
-  for (let i = 0; i <= n; i++) { const t = i / n; px(sx + (x - sx) * t - 3, sy + (y - sy) * t - 3, 6, 6, c); if (i % 4 === 2) px(sx + (x - sx) * t - 3, sy + (y - sy) * t - 3, 6, 2, back ? P.brassD : P.brass); }
-  px(x - 12, y - 4, 24, 8, back ? P.ironD : P.ironL); px(x - 12, y - 4, 24, 2, back ? P.brassD : P.brassL); px(x - 12, y + 3, 24, 1, P.ironD);
+/** A spoked wheel turned by `spin`. */
+function wheel(x: number, y: number, r: number, spin: number): void {
+  dome(x, y, r, r, FRAME); dome(x, y, r - 3, r - 3, [SOOT, SOOT, SOOT]);
+  for (let i = 0; i < 3; i++) { const a = spin + (i / 3) * Math.PI; limb(x - Math.cos(a) * (r - 2), y - Math.sin(a) * (r - 2), x + Math.cos(a) * (r - 2), y + Math.sin(a) * (r - 2), 1, 1, [BRIGHT[1], BRIGHT[1], BRIGHT[1]]); }
+  px(x - 1, y - 1, 3, 3, SHELL[1]); px(x - 1, y - 1, 2, 1, SHELL[0]);
 }
 
-/** The machine in palette P with its feet at (0, 0), facing right. */
-function machine(e: Mon, P: Pal, q: Pose): void {
-  const lx = q.lean * 0.6 + q.shake, cy = q.crouch;
-  // the rails under it and the wheels
-  px(-56, -2, 112, 2, P.ironL); for (let x = -54; x < 56; x += 9) px(x, 0, 4, 2, WOOD);
-  for (const wx of [-26, 22]) { ell(wx, -8, 8, 8, P.ironD); ell(wx, -8, 5, 5, P.iron); px(wx - 1, -9, 3, 3, P.brassD); }
-  px(-40 + lx, -22 + cy, 72, 8, P.iron); px(-40 + lx, -22 + cy, 72, 2, P.ironL);
-  // the back arm (behind the body)
-  arm(P, 6 + lx, -56 + cy, q.bx + lx, q.by + cy, true);
-  // chimney with coal smoke (stops once it falls)
-  px(-46 + lx, -94 + cy, 7, 34, P.ironD); px(-48 + lx, -96 + cy, 11, 3, P.iron);
-  if (!e.dead && !tinted()) for (let i = 0; i < 3; i++) { const t = (e.anim * 0.6 + i / 3) % 1, a0 = g.globalAlpha; g.globalAlpha = a0 * 0.5 * (1 - t); ell(-42 + lx - t * 10, -100 + cy - t * 26, 3 + t * 5, 2 + t * 4, SMOKE); g.globalAlpha = a0; }
-  // the back housing with pipes, and the cockpit on top: a glass cab with 格林 in it (empty once he has climbed out)
-  px(-42 + lx, -60 + cy, 26, 40, P.brassD); px(-42 + lx, -60 + cy, 26, 2, P.brass);
-  px(-44 + lx, -50 + cy, 4, 24, P.iron); px(-44 + lx, -38 + cy, 8, 3, P.iron);
-  px(-36 + lx, -82 + cy, 28, 26, P.iron); px(-33 + lx, -79 + cy, 22, 18, P.glass);
-  if (e.end !== 'lit') pilot(e, P, -22 + lx, -71 + cy);
-  px(-33 + lx, -79 + cy, 22, 1, P.ironL);
-  // the boiler belly: a riveted brass drum with the grate in front (weak spot at bosses.json `weak`)
-  ell(0 + lx, -34 + cy, 24, 20, P.brassD); ell(0 + lx, -35 + cy, 22, 18, P.brass); ell(-6 + lx, -44 + cy, 10, 5, P.brassL);
-  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; px(lx + Math.cos(a) * 19, -35 + cy + Math.sin(a) * 15, 1, 1, P.brassD); }
-  boilerCore(e, 0 + lx, -30 + cy);
-  // steam: hissing puffs while it builds up, then scalding clouds out to both sides over its whole reach (box ±110)
-  if (q.steam > 0 && !tinted()) steam(e, q.steam, lx, cy);
-  // the front arm (in front of the body)
-  arm(P, 18 + lx, -52 + cy, q.fx + lx, q.fy + cy, false);
+/** Coal smoke out of the chimney (stops once it falls), over the scene and not part of the figure. */
+function smoke(e: Mon, x: number, y: number): void {
+  if (e.dead || tinted()) return;
+  for (let i = 0; i < 4; i++) { const t = (e.anim * 0.5 + i / 4) % 1, a0 = g.globalAlpha; g.globalAlpha = a0 * 0.55 * (1 - t); ell(x - t * 12, y - t * 28, 4 + t * 6, 3 + t * 4, SMOKE); g.globalAlpha = a0; }
 }
 
 /** Steam clouds round the boiler: during the wind-up (`k` < 1) thin and growing to the move's box, at full (1) thick over all of it. */
@@ -114,7 +85,34 @@ function steam(e: Mon, k: number, lx: number, cy: number): void {
 
 /** 大工头 with its feet at (0, 0), facing right (the caller has translated and mirrored). */
 export function drawForeman(e: Mon): void {
-  machine(e, e.shade ? SHADE : LIT, pose(e));
+  const q = pose(e), lx = Math.round(q.lean * 0.6 + q.shake), cy = Math.round(q.crouch), spin = e.state === 'walk' ? Math.floor(e.anim * 9) * 0.35 : 0, empty = e.end === 'lit';
+  smoke(e, lx - 42, cy - 102);
+  bossFigure(e, (pix) => {
+    // the rails under it, sleepers, the undercarriage
+    for (let x = -54; x < 56; x += 9) { px(x, -1, 5, 3, WOOD); px(x, -1, 5, 1, RUST_D); } px(-56, -3, 112, 2, BRIGHT[1]); px(-56, -3, 112, 1, BRIGHT[0]);
+    // the back arm (behind the body), the chimney
+    arm(6 + lx, cy - 56, q.bx + lx, q.by + cy, true);
+    hull([[-94, -46, -39], [-66, -47, -38], [-58, -48, -37]], FRAME, lx, cy, 1, 0.4); px(lx - 49, cy - 97, 13, 4, SHELL[1]); px(lx - 49, cy - 97, 13, 1, SHELL[0]); px(lx - 49, cy - 94, 13, 1, SHELL[2]); for (const y of [-84, -72]) { px(lx - 48, cy + y, 11, 2, SHELL_D[1]); px(lx - 48, cy + y, 5, 1, SHELL[1]); }
+    for (const wx of [-30, -4, 24]) wheel(wx, -11, wx === -4 ? 6 : 8, spin);
+    tone(lx - 42, cy - 25, 78, 8, FRAME); px(lx - 42, cy - 18, 78, 1, FRAME[2]); for (let x = -38; x < 34; x += 8) px(lx + x, cy - 22, 1, 1, BRIGHT[0]); px(lx + 34, cy - 24, 6, 5, SHELL_D[1]); px(lx + 38, cy - 26, 3, 9, FRAME[1]);
+    // the back housing in riveted plates, its pipes and gauge
+    hull([[-62, -40, -12], [-59, -43, -12], [-24, -43, -10]], SHELL_D, lx, cy, 2, 0.35); px(lx - 43, cy - 44, 30, 1, SHELL_D[2]); for (let i = 0; i < 6; i++) { px(lx - 41 + i * 5, cy - 60, 1, 1, SHELL[0]); px(lx - 41 + i * 5, cy - 46, 1, 1, SHELL[0]); }
+    limb(lx - 46, cy - 54, lx - 46, cy - 28, 4, 4, FRAME); limb(lx - 46, cy - 28, lx - 34, cy - 28, 4, 4, FRAME); limb(lx - 37, cy - 56, lx - 37, cy - 32, 3, 3, SHELL); px(lx - 39, cy - 42, 5, 2, SHELL[0]); dome(lx - 30, cy - 52, 4, 4, SHELL); px(lx - 31, cy - 53, 3, 3, STONE[0]); px(lx - 30, cy - 53, 1, 2, SOOT);
+    // the cockpit on top: a glass cab under a riveted roof, 格林 in it (empty once he has climbed out)
+    px(lx - 37, cy - 84, 31, 25, FRAME[1]); px(lx - 37, cy - 84, 1, 25, FRAME[0]); px(lx - 34, cy - 81, 25, 19, GLASS);
+    if (!empty) pilot(lx - 21, cy - 73, e.shade); limb(lx - 12, cy - 62, lx - 14, cy - 69, 1, 1, [BRIGHT[0], BRIGHT[0], BRIGHT[0]]); px(lx - 15, cy - 71, 2, 2, RUST_L);
+    px(lx - 33, cy - 80, 1, 8, GLASS_L); px(lx - 31, cy - 80, 1, 4, GLASS_L); px(lx - 9, cy - 84, 3, 25, FRAME[2]); px(lx - 34, cy - 62, 28, 3, FRAME[2]);
+    hull([[-89, -34, -9], [-87, -39, -4], [-84, -40, -3]], SHELL, lx, cy, 2, 0.3); for (let i = 0; i < 6; i++) px(lx - 36 + i * 6, cy - 85, 1, 1, SHELL[2]);
+    // the boiler belly: a riveted brass drum with iron hoops, a door in front (weak spot at bosses.json `weak`)
+    dome(lx, cy - 36, 25, 20, SHELL); for (const x of [-15, 15]) for (let j = -15; j <= 15; j++) { const k = Math.sqrt(1 - (j / 21) ** 2); px(lx + x * k, cy - 36 + j, 2, 1, j < -4 && x < 0 ? SHELL[1] : SHELL[2]); if (j % 5 === 0) px(lx + x * k, cy - 36 + j, 1, 1, SHELL[0]); }
+    limb(lx + 2, cy - 57, lx + 16, cy - 57, 4, 4, FRAME); limb(lx + 16, cy - 57, lx + 20, cy - 48, 4, 4, FRAME); px(lx + 3, cy - 62, 4, 5, SHELL[1]); px(lx + 1, cy - 63, 8, 2, SHELL[0]);
+    dome(lx, cy - 30, 10, 10, FRAME); for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8 * Math.PI * 2; px(lx + Math.cos(a) * 8, cy - 30 + Math.sin(a) * 8, 1, 1, BRIGHT[0]); } px(lx - 5, cy - 35, 11, 11, SOOT); px(lx + 9, cy - 32, 3, 5, BRIGHT[1]);
+    // the front arm (in front of the body)
+    pix.cloth = false; arm(18 + lx, cy - 52, q.fx + lx, q.fy + cy, false);
+  }, WARM_LINE);
+  core(e, lx - 4, cy - 34, 9, 9); if (!tinted()) for (let i = -3; i <= 3; i += 3) px(lx + i, cy - 35, 1, 11, SOOT); // the grate over it
+  // steam: hissing puffs while it builds up, then scalding clouds out to both sides over its whole reach (box ±110)
+  if (q.steam > 0 && !tinted()) steam(e, q.steam, lx, cy);
 }
 
 /** A rusty ore cart (docs/ART.md 物件·矿车, about 24 tall and 32 wide), foot at x, y; wheels turned by `spin`; the iron clamp on its front wheel shut, open, or none. */

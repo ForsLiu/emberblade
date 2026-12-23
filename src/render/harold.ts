@@ -1,4 +1,4 @@
-// 铁笼匠哈罗德, boss form (docs/ART.md 首领·铁笼匠哈罗德, BACKLOG 30): a gaunt engineer in tattered star-tower robes, brass
+// 铁笼匠哈罗德, boss form (docs/ART.md 首领·铁笼匠哈罗德, BACKLOG 30; redrawn for M6, BACKLOG 177): a gaunt engineer in tattered star-tower robes, brass
 // goggles, and a huge iron gauntlet set with a tuning crystal (the weak spot), drawn about 64 px long with the arm
 // (bosses.json parts.铁手套). Out, he is statue grey with cold cyan veins; the grey covers less of him as his HP goes down,
 // and when he is lit it wipes off from the gauntlet side. Also: the cold cyan beam (调音光束), the iron bars falling from
@@ -7,39 +7,37 @@ import { propRoom } from '../logic/rooms';
 import { DARK_GOLD, ROOM } from '../logic/consts';
 import { game, W, save } from '../logic/state';
 import { clamp } from '../logic/util';
-import { breakable } from '../logic/combat';
 import { bossMove } from '../logic/boss';
 import { greyShare } from '../logic/bossEnd';
-import { STATUE_GREY } from '../logic/props';
 import type { Lane } from '../logic/zones';
 import type { Mon } from '../logic/types';
 import { g, px, ell, tinted } from './gfx';
+import { bitmap, follow, INK_LINE, limb, tone, type Ramp } from './figure';
+import { bossFigure, bossLeg, breath, core, hull, kneeling, LATE, RISE, STAND, steps, STONE, STONE_D, tatters, VEIN, type Steps } from './bossFigure';
 
-/** His own colours (lit; the star-tower blue of the M1 palette, brass) and the grey he wears while out. */
-const LIT = { robe: '#3a4a8a', robeL: '#5a6aa8', robeD: '#252f52', skin: '#d9a27a', hair: '#c8c2b8', legs: '#2a2a34', boot: '#1a1418', trim: '#c9a24a' };
-const GREY = { robe: STATUE_GREY, robeL: '#a4a6b0', robeD: '#6c6e78', skin: '#a3a5ae', hair: '#7d7f89', legs: '#5d5f69', boot: '#45474f', trim: '#7d7f89' };
-/** A star shade (docs/ART.md 星影): one translucent deep indigo, the cyan rim is drawn by the caller. */
-const SHADE: typeof LIT = { robe: '#1c2148', robeL: '#232a58', robeD: '#151938', skin: '#232a58', hair: '#151938', legs: '#151938', boot: '#0f1230', trim: '#2a3266' };
-type Pal = typeof LIT;
-type Part = keyof Pal;
-/** Iron (the gauntlet, the bars and the cage keep their own colour), brass, and the cold cyan of the veins, beam and resonance. */
-const IRON = '#4a4e58', IRON_L = '#6a6e78', IRON_D = '#2e3038', BRASS = '#c9a24a', BRASS_D = '#8a6a2a', CYAN = '#5fd0e0', INK = '#0b0d18';
+/** His own colours (lit): the star tower's blue robe, brass, wild pale hair; and the statue grey he wears while out. */
+const LIT = { robe: ['#5a6aa8', '#3a4a8a', '#252f52'], mantle: ['#7c8cc8', '#5a6aa8', '#252f52'], legs: ['#343742', '#262b3e', INK_LINE], boot: ['#6b4a2f', '#46301f', INK_LINE], skin: ['#e6b48c', '#c08c68', '#805644'], hair: ['#d8d2c8', '#a8a29c', '#62646f'], trim: ['#d9b45c', '#c9a24a', '#8a6a2a'] } satisfies Record<string, Ramp>;
+type Pal = Record<keyof typeof LIT, Ramp>;
+const GREY: Pal = { robe: [STONE[1], '#777984', '#565862'], mantle: STONE, legs: STONE_D, boot: STONE_D, skin: STONE, hair: [STONE[0], STONE[1], STONE[2]], trim: STONE_D };
+/** Iron (the gauntlet, the bars and the cage keep their own colour), brass, and the cold cyan of the beam and resonance. */
+const IRON = '#4a4e58', IRON_L = '#6a6e78', IRON_D = '#2e3038', BRASS = '#c9a24a', BRASS_D = '#8a6a2a', CYAN = VEIN, INK = '#0b0d18';
+const GLOVE: Ramp = ['#8a8f9c', '#555a68', '#343742'], BRASSY: Ramp = LIT.trim;
 /** Parts in the order the grey leaves them as his HP goes down (the gauntlet-side ones first; the face and hair last). */
-const PEEL: Part[] = ['skin', 'hair', 'robeD', 'robe', 'legs', 'boot', 'robeL', 'trim'];
-
+const PEEL: (keyof Pal)[] = ['skin', 'hair', 'robe', 'legs', 'boot', 'mantle', 'trim'];
 function palette(e: Mon): Pal {
-  if (e.shade) return SHADE;
-  const n = Math.ceil(PEEL.length * greyShare(e)), out = { ...LIT };
+  const n = e.shade ? 0 : Math.ceil(PEEL.length * greyShare(e)), out: Pal = { ...LIT };
   PEEL.forEach((k, i) => { if (i < n) out[k] = GREY[k]; });
   return out;
 }
 
-/** Pose: where the gauntlet is (its centre, relative to his feet), body lean and crouch, stride, kneeling, the crystal's glow (0–1). */
-interface Pose { gx: number; gy: number; lean: number; crouch: number; stride: number; kneel: boolean; glow: number }
+/** Pose: where the gauntlet is (its centre, relative to his feet), body lean and crouch, legs, a breath's rise, kneeling, the crystal's glow (0–1). */
+interface Pose { gx: number; gy: number; lean: number; crouch: number; legs: Steps; up: number; kneel: boolean; glow: number }
 function pose(e: Mon): Pose {
-  const p: Pose = { gx: 18, gy: -36 + Math.sin(e.anim * 2) * 0.6, lean: 0, crouch: 0, stride: 0, kneel: false, glow: 0 };
+  const f = breath(e), p: Pose = { gx: 18, gy: -34 - LATE[f], lean: 0, crouch: 0, legs: STAND, up: RISE[f], kneel: false, glow: 0 };
   const A = bossMove(e), mv = e.mv, s = e.state, w = A ? (e.phase === 2 ? A.rageWind ?? A.wind : A.wind) : 1, k = clamp(e.st / (w || 1), 0, 1);
-  if (s === 'walk' || e.end === 'leave') { p.stride = Math.sin(e.anim * 5) * 4; p.crouch = Math.abs(Math.sin(e.anim * 5)) > 0.8 ? 1 : 0; }
+  if (s === 'walk' || e.end === 'leave') { p.legs = steps(e.anim * 5, 8, 3); p.crouch = p.legs.dip; p.gx = 18 + (p.legs.legA > 0 ? -1 : 1); }
+  if (s !== 'idle') p.up = 0;
+  if (s === 'wind' || s === 'act' || s === 'recover') p.legs = { ...STAND, legA: 6, legB: -5 };
   // 铁拳: the gauntlet drawn back to the shoulder, then driven straight out (the fist ends 62 ahead)
   if (s === 'wind' && mv === 'punch') { p.gx = 18 - 6 * k; p.gy = -38; p.lean = -3 * k; p.crouch = 2 * k; }
   if (s === 'act' && mv === 'punch') { p.gx = 18 + 37 * clamp(e.st / 0.04, 0, 1); p.gy = -34; p.lean = 5; p.crouch = 2; }
@@ -52,79 +50,98 @@ function pose(e: Mon): Pose {
   // 共鸣环: the gauntlet held up in front, the crystal ringing
   if (s === 'wind' && mv === 'ring') { p.gx = 16; p.gy = -40; p.crouch = 3 + Math.sin(e.st * 40) * 0.8; p.glow = k; }
   if (s === 'recover') { p.gx = 20; p.gy = -24; p.lean = 4; p.crouch = 3 + (Math.sin(e.anim * 8) > 0 ? 1 : 0); }
-  if (s === 'flinch') p.lean = -4;
-  if (s === 'interrupted') { p.crouch = 6; p.gx = 10; p.gy = -26; p.lean = -6; }
-  if (s === 'dead' && e.end !== 'leave') { p.kneel = true; p.crouch = W.D.props.kneelDrop; p.gx = 22; p.gy = -10 - W.D.props.kneelDrop; p.lean = 4; }
+  if (s === 'flinch') { p.lean = -4; p.legs = { ...STAND, legA: 4, legB: -5 }; }
+  if (s === 'interrupted') { p.crouch = 6; p.gx = 10; p.gy = -26; p.lean = -6; p.legs = { ...STAND, legA: 7, legB: -5 }; }
+  if (s === 'dead' && e.end !== 'leave') { p.kneel = true; p.crouch = W.D.props.kneelDrop; p.gx = 21; p.gy = -14; p.lean = 4; }
   return p;
 }
 
-/** The tuning crystal on the back of the gauntlet is the weak spot: dark gold, red in rage, starlight white flashing while a wind-up can be interrupted; dull amber once lit. */
+/**
+ * The tuning crystal on the back of the gauntlet, its light: the weak spot; dull amber once lit. Charging, cold cyan
+ * resonance rings round it (never on it: the crystal keeps the weak-spot colours).
+ */
 function crystal(e: Mon, x: number, y: number, glow: number): void {
-  px(x - 3, y - 3, 7, 7, IRON_D);
-  if (e.dead && !e.shade) { px(x - 2, y - 2, 5, 5, e.end === 'lit' || e.end === 'leave' ? '#8a7a5a' : '#3a3440'); return; }
-  const a0 = g.globalAlpha; if (e.shade && !e.dead) g.globalAlpha = 1; // a star shade's weak spot shows as usual (docs/ART.md 星影)
-  const brk = breakable(e), blink = brk && Math.floor(game.atime * 12) % 2 === 0, rage = e.phase === 2;
-  // charging: cold cyan resonance round the crystal (never on it: the crystal keeps the weak-spot colours)
-  if (glow > 0 && !tinted()) { g.globalAlpha *= 0.25 + 0.45 * glow; ell(x, y, 5 + 5 * glow, 5 + 5 * glow, CYAN); g.globalAlpha = a0; if (e.shade && !e.dead) g.globalAlpha = 1; }
-  if (blink) { g.globalAlpha *= 0.4; px(x - 7, y - 7, 15, 15, '#fff6d8'); g.globalAlpha /= 0.4; } // weak spot
-  px(x - 2, y - 2, 5, 5, blink ? '#fff6d8' : brk ? '#7a6440' : rage ? '#c8323a' : DARK_GOLD); // weak spot
-  if (!brk) px(x - 1, y - 1, 2, 2, rage ? '#ff6b6b' : '#d8b878');
-  g.globalAlpha = a0;
-}
-
-/** Cyan veins over a part while it is grey. */
-function veins(P: Pal, part: Part, pts: [number, number, number, number][]): void {
-  if (P[part] !== GREY[part]) return;
-  for (const [x, y, w, h] of pts) px(x, y, w, h, CYAN);
-}
-
-/** The arm from the shoulder (sx, sy) to the gauntlet at (gx, gy): a thin sleeve, then the huge iron fist with the crystal. */
-function gauntlet(e: Mon, P: Pal, sx: number, sy: number, gx: number, gy: number, glow: number): void {
-  const n = Math.max(1, Math.ceil(Math.hypot(gx - sx, gy - sy) / 3));
-  for (let i = 0; i <= n; i++) { const t = i / n; px(sx + (gx - sx) * t - 2, sy + (gy - sy) * t - 2, 4, 4, t < 0.55 ? P.robeD : IRON); }
-  px(gx - 7, gy - 7, 15, 14, IRON); px(gx - 7, gy - 7, 15, 2, IRON_L); px(gx + 7, gy - 7, 1, 14, IRON_D); px(gx - 7, gy + 5, 15, 2, IRON_D);
-  for (let i = 0; i < 3; i++) px(gx + 4, gy - 5 + i * 4, 4, 3, IRON_L); // knuckles
-  px(gx - 8, gy - 2, 2, 6, BRASS_D);
-  crystal(e, gx - 2, gy - 1, glow);
-}
-
-/** 哈罗德 in palette P with his feet at (0, 0), facing right. */
-function body(e: Mon, P: Pal, q: Pose): void {
-  const c = q.crouch, bx = q.lean * 0.6, by = c;
-  if (q.kneel) { px(-10, -7, 11, 5, P.legs); px(-12, -3, 5, 3, P.boot); px(2, -13, 5, 13, P.legs); px(-1, -13, 9, 4, P.legs); px(2, -2, 8, 2, P.boot); }
-  else {
-    px(-6 + q.stride * 0.4, -16 + c * 0.5, 4, 16 - c * 0.5, P.legs); px(-7 + q.stride * 0.4, -2, 7, 2, P.boot);
-    px(2 - q.stride * 0.4, -16 + c * 0.5, 4, 16 - c * 0.5, P.legs); px(1 - q.stride * 0.4, -2, 8, 2, P.boot);
+  x = Math.round(x); y = Math.round(y); if (tinted()) return;
+  if (glow > 0 && !e.dead) {
+    const a = g.globalAlpha, t = game.atime * 3; g.globalAlpha = a * (0.15 + 0.3 * glow); ell(x, y, 6 + 6 * glow, 6 + 6 * glow, CYAN);
+    g.strokeStyle = CYAN; g.lineWidth = 1; for (let i = 0; i < 2; i++) { const f = (t + i / 2) % 1; g.globalAlpha = a * glow * (1 - f); g.beginPath(); g.ellipse(x, y, 5 + 13 * f, 5 + 13 * f, 0, 0, Math.PI * 2); g.stroke(); } g.globalAlpha = a;
   }
-  // the tattered star-tower robe: narrow shoulders, long, the hem torn into strips
-  px(bx - 9, by - 54, 17, 40, P.robe); px(bx - 9, by - 54, 3, 40, P.robeL); px(bx + 5, by - 54, 3, 40, P.robeD);
-  for (let i = 0; i < 6; i++) px(bx - 9 + i * 3, by - 14, 3, i % 2 ? 6 : 3 + (i % 3), P.robe);
-  px(bx - 9, by - 40, 17, 2, P.trim); px(bx - 2, by - 54, 2, 40, P.robeD);
-  // the star-tower ring stitched on the chest
-  g.strokeStyle = P.trim; g.lineWidth = 1; g.beginPath(); g.arc(bx - 3, by - 47, 3, 0, Math.PI * 2); g.stroke();
-  veins(P, 'robe', [[bx - 5, by - 36, 1, 8], [bx - 5, by - 28, 4, 1], [bx + 2, by - 24, 1, 6], [bx - 7, by - 50, 4, 1]]);
-  // a long thin neck, the head with wild hair and brass goggles pushed down over the eyes
-  const hx = bx + 2, hy = by - 60;
-  px(hx - 1, hy + 3, 3, 4, P.skin);
-  ell(hx, hy, 5, 5, P.skin); veins(P, 'skin', [[hx - 3, hy + 1, 1, 3], [hx + 1, hy + 3, 3, 1]]);
-  px(hx - 6, hy - 6, 4, 4, P.hair); px(hx - 2, hy - 7, 6, 3, P.hair); px(hx + 3, hy - 6, 3, 3, P.hair);
-  px(hx - 5, hy - 2, 11, 2, e.shade ? P.trim : BRASS); px(hx + 1, hy - 3, 3, 3, e.shade ? CYAN : BRASS_D); px(hx + 4, hy - 3, 2, 3, e.shade ? CYAN : BRASS_D);
-  // the gauntlet arm from the front shoulder
-  gauntlet(e, P, bx + 4, by - 50, q.gx + bx, q.gy + by - c, q.glow);
+  core(e, x - 3, y - 3, 7, 7, e.end === 'lit' || e.end === 'leave' ? '#8a7a5a' : '#3a3440');
 }
 
+/** The arm from the shoulder to the gauntlet at (gx, gy): a thin sleeve, a brass tuning coil, the huge iron fist, plated fingers curled, the crystal's claw on its back. */
+function gauntlet(P: Pal, sx: number, sy: number, gx: number, gy: number): void {
+  gx = Math.round(gx); gy = Math.round(gy); const mx = (sx + gx) / 2 - (gx - sx > 30 ? 0 : 3), my = (sy + gy) / 2 + (gx - sx > 30 ? 0 : 5);
+  limb(sx, sy, mx, my, 7, 6, P.robe); limb(mx, my, gx - 4, gy, 7, 9, GLOVE);
+  for (let i = 0; i < 3; i++) { const k = 0.25 + i * 0.22, x = mx + (gx - 6 - mx) * k, y = my + (gy - my) * k; px(x - 1, y - 5, 2, 10, i === 1 ? BRASSY[1] : BRASSY[2]); }
+  bitmap(gx - 10, gy - 10, [
+    '....aaaaaaaaa........', '..aaabbbbbbbbaaa.....', '.aabbbbbbbbbbbaaaa...', '.abbbbbbbbbbbbabbba..', 'aabbkkkkkkkkbbcbbbca.', 'abbkkkkkkkkkkbcccccc.', 'abbkkkkkkkkkkbabbbba.', 'abbkkkkkkkkkkbabbbbca',
+    'abbkkkkkkkkkkbcccccc.', 'abbkkkkkkkkkkbabbbba.', 'abbkkkkkkkkkkbabbbbca', 'abbkkkkkkkkkkbcccccc.', 'abbbkkkkkkkkbbabbbba.', 'cbbbbbbbbbbbbbabbbca.', '.cbbbbbbbbbbbccccccc.', '.ccbbbdbbbdbbbbbcc...', '..cccccccccccccc.....', '....ccccccccc........',
+  ], { a: GLOVE[0], b: GLOVE[1], c: GLOVE[2], k: INK_LINE, d: GLOVE[0] });
+  px(gx - 11, gy - 5, 2, 9, BRASSY[1]); px(gx - 11, gy + 3, 2, 2, BRASSY[2]);
+  for (const [x, y] of [[-6, -5], [3, -5], [-6, 4], [3, 4]]) px(gx + x - 1, gy + y - 1, 2, 2, BRASSY[1]); // the claws that hold the crystal
+}
+
+/** A gaunt head on a long neck: wild swept-back hair, brass goggles over the eyes, hollow cheeks. */
+const HEAD: readonly string[] = [
+  '...h...h..h........', '..hh..hh.hh.h......', '.hHhhhHhhHhhh......', 'hhHHhHHHhHHhhh.....', '.hHHHHHHHHHHhhh....', 'hhHHHHHHHSSSSs.....', '.hHHHHHsSSSSSs.....', 'hHHHHHkkkkkkkkkk...',
+  '..HHDHkmMMkkmMMk...', '.hHDsskmmmkkmmmk...', '..DDssskkkskkkk....', '...D.sSScSSSSSSs...', '.....sSScSSSSss....', '......sscSSss......', '......ccsSSSs......', '.......csccs.......', '.......csSs........', '.......css.........', '.......css.........', '.......ccs.........',
+];
+/** Cyan veins over a part while it is grey: thin branching cracks. */
+function veins(on: boolean, pts: readonly (readonly [number, number, number, number])[], x: number, y: number): void { if (on) for (const [u, v, w, h] of pts) px(x + u, y + v, w, h, VEIN); }
+
+/** 哈罗德 in palette P with his feet at (0, 0), facing right. `of`: whose picture (two are laid side by side while he is lit). */
+function body(e: Mon, P: Pal, q: Pose, sway: number, of: object = e): void {
+  const c = Math.round(q.crouch), bx = Math.round(q.lean * 0.6), by = c - q.up, out = (k: keyof Pal): boolean => !e.shade && P[k] === GREY[k];
+  const gx = Math.round(q.gx + bx), gy = Math.round(q.gy + by - c + (q.up ? q.up : 0)), hem = q.kneel ? -19 : -15;
+  bossFigure(e, (pix) => {
+    const hip = Math.min(-10, -22 + by), coil = [P.robe[1], P.robe[2], P.robe[2]] as const;
+    // the robe's back, torn; the far arm hanging thin, a tuning fork in its hand
+    hull([[-34, -9, 5], [hem, -14, 6]], coil, bx, by, 1, 0.5); tatters(bx - 14, bx + 4, by + hem, q.kneel ? [2, 1, 2, 1] : [9, 6, 10, 7, 5], sway * 1.2, coil);
+    if (q.kneel) kneeling(bx - 2, hip, 6, false, P.legs, P.boot); else { bossLeg(bx - 3, hip, -5 + q.legs.legB, q.legs.liftB, 6, [P.legs[1], P.legs[2], P.legs[2]], P.boot); bossLeg(bx + 3, hip, 4 + q.legs.legA, q.legs.liftA, 6, P.legs, P.boot); }
+    limb(bx - 7, by - 50, bx - 13 - sway * 0.4, by - 38, 6, 5, coil); limb(bx - 13 - sway * 0.4, by - 38, bx - 10 - sway * 0.6, by - 27, 5, 7, coil); px(bx - 12 - sway * 0.6, by - 26, 4, 5, P.skin[1]); px(bx - 12 - sway * 0.6, by - 22, 1, 3, P.skin[1]);
+    if (!q.kneel) { px(bx - 11 - sway * 0.6, by - 21, 1, 4, BRASSY[1]); px(bx - 13 - sway * 0.6, by - 17, 5, 1, BRASSY[1]); px(bx - 13 - sway * 0.6, by - 16, 1, 6, BRASSY[0]); px(bx - 9 - sway * 0.6, by - 16, 1, 6, BRASSY[2]); }
+    // the tattered star-tower robe: narrow shoulders, a cinched waist, long skirts
+    hull([[-55, -7, 6], [-51, -11, 9], [-42, -9, 8], [-34, -7, 6], [-26, -9, 8], [hem, -12, 11]], P.robe, bx, by, 2, 0.35); tatters(bx - 12, bx + 11, by + hem, q.kneel ? [2, 1, 2, 1, 2] : [6, 10, 5, 8, 11, 5, 7], sway, P.robe);
+    for (const [x, y, h] of [[-5, -30, 15], [1, -32, 13], [6, -28, 12]]) px(bx + x, by + y, 1, Math.min(h, hem - y), P.robe[2]);
+    px(bx - 1, by - 50, 2, 16, P.trim[2]); px(bx - 1, by - 50, 1, 16, P.trim[1]); // the brass-stitched front
+    // a sash with tools, the star-tower ring hanging from it
+    px(bx - 8, by - 35, 15, 3, P.trim[1]); px(bx - 8, by - 35, 10, 1, P.trim[0]); px(bx - 8, by - 33, 15, 1, P.trim[2]); px(bx - 6, by - 32, 1, 6, IRON_L); px(bx - 4, by - 32, 2, 4, IRON_L);
+    bitmap(bx + 1, by - 31, ['.aaa.', 'a...b', 'a...b', 'a...b', '.bbb.'], { a: P.trim[1], b: P.trim[2] });
+    veins(out('robe'), [[-7, -47, 1, 5], [-6, -43, 2, 1], [-5, -42, 1, 5], [-8, -26, 1, 5], [-7, -22, 1, 5], [3, -27, 1, 6], [4, -22, 2, 1], [3, -45, 1, 4], [4, -42, 1, 4]], bx, by);
+    // the high collar and short mantle over the shoulders, ring pattern on its edge
+    hull([[-57, -5, 5], [-54, -11, 9], [-48, -14, 12], [-46, -13, 11]], P.mantle, bx, by, 2, 0.28); for (let i = 0; i < 6; i++) px(bx - 12 + i * 4, by - 47, 2, 1, P.trim[1]); limb(bx - 7, by - 56, bx - 8, by - 62, 4, 2, P.mantle);
+    veins(out('mantle'), [[-9, -53, 1, 3], [-8, -51, 2, 1], [-6, -50, 1, 2]], bx, by);
+    pix.cloth = false; const hx = bx + 1 + Math.round(q.lean * 0.3), hy = by - 60;
+    bitmap(hx - 8, hy - 12, HEAD, { h: P.hair[0], H: P.hair[1], D: P.hair[2], S: P.skin[0], s: P.skin[1], c: P.skin[2], k: BRASSY[1], m: e.shade ? VEIN : INK_LINE, M: e.shade ? VEIN : GLOVE[0] });
+    veins(out('skin'), [[0, 0, 1, 2], [1, 2, 1, 2], [4, 0, 1, 2]], hx, hy); pix.cloth = true;
+    if (q.kneel) kneeling(bx + 3, hip, 7, true, P.legs, P.boot);
+    gauntlet(P, bx + 5, by - 49, gx, gy); tone(bx + 1, by - 53, 8, 5, P.mantle);
+  }, INK_LINE, of);
+  crystal(e, gx - 2, gy - 1, q.glow);
+}
+
+/** Whose pictures the lit half and the grey half are while he is being lit. */
+const halves = new WeakMap<Mon, object>();
 /** The grey wiping off from the gauntlet side while he is being lit (docs/ART.md: 从手套那一侧开始褪掉). */
-function lighting(e: Mon, q: Pose): void {
-  const u = clamp(e.st / Math.max(0.01, W.D.props.light), 0, 1), edge = 34 - 70 * u;
-  body(e, LIT, q);
-  g.save(); g.beginPath(); g.rect(-60, -90, edge + 60, 100); g.clip(); body(e, GREY, q); g.restore();
+function lighting(e: Mon, q: Pose, sway: number): void {
+  const u = clamp(e.st / Math.max(0.01, W.D.props.light), 0, 1), edge = 34 - 70 * u; let old = halves.get(e); if (!old) halves.set(e, old = {});
+  body(e, LIT, q, sway);
+  g.save(); g.beginPath(); g.rect(-60, -90, edge + 60, 100); g.clip(); body(e, GREY, q, sway, old); g.restore();
 }
 
 /** 哈罗德 with his feet at (0, 0), facing right (the caller has translated and mirrored). */
 export function drawHarold(e: Mon): void {
-  const q = pose(e);
-  if (e.end === 'lit' && e.st < W.D.props.light && !e.shade && !tinted()) { lighting(e, q); return; }
-  body(e, palette(e), q);
+  const q = pose(e), sway = clamp(follow(e, e.vx * e.face, 0).x / 12, -2, 5) + Math.sin(e.anim * 1.9) * 0.9;
+  if (e.end === 'lit' && e.st < W.D.props.light && !e.shade && !tinted()) lighting(e, q, sway); else body(e, palette(e), q, sway);
+  if (e.mv === 'beam' && e.state === 'act' && !e.dead && !tinted()) beamRoot(q.gx + Math.round(q.lean * 0.6) - 2, q.gy - 1);
+}
+/** 调音光束 leaving the crystal at (x, y): a cold cyan shaft bent down to the floor in front of him, where it runs on along its strip (drawBeam). */
+function beamRoot(x: number, y: number): void {
+  const a = g.globalAlpha, f = 0.85 + 0.15 * Math.sin(game.atime * 60);
+  const shaft = (w0: number, w1: number, al: number, c: string): void => { g.globalAlpha = a * al; g.fillStyle = c; g.beginPath(); g.moveTo(x + 2, y - w0); g.lineTo(x + 40, -w1); g.lineTo(x + 40, w1); g.lineTo(x - 2, y + w0); g.closePath(); g.fill(); };
+  shaft(6, 14, 0.5, INK); shaft(4, 10, 0.75 * f, CYAN); shaft(1.5, 3, f, '#c8f2f8');
+  g.globalAlpha = a * f * 0.8; ell(x, y, 7, 7, CYAN); g.globalAlpha = a; ell(x, y, 3, 3, '#c8f2f8');
 }
 
 /**

@@ -97,6 +97,9 @@ export class Pix {
     }
   }
 
+  /** The painted part, ink line included: x, y, width, height (width 0 or less: nothing). */
+  box(): [number, number, number, number] { return [this.x0 - 1, this.y0 - 1, this.x1 - this.x0 + 3, this.y1 - this.y0 + 3]; }
+
   /** The rim light (1 px of `rim` down the right and lower right edge of the cloth, away from the light), then the ink line round it all. */
   finish(ink: string, rim: string | null): void {
     const { w, data } = this, line = pixel(ink);
