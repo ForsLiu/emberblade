@@ -29,7 +29,7 @@ export function runFrame(dt: number): number {
   clock.was = k;
   clock.acc += Math.min(0.1, dt > 0 ? dt : 0) * k;
   while (clock.acc >= STEP && n < FRAME_STEPS * k) {
-    tick(STEP); clock.acc -= STEP; n++;
+    clock.acc -= STEP; tick(STEP); n++; // taken off first: a step that throws is not run again (BACKLOG 186)
     if (speedNow() < k) { clock.acc = 0; return n; } // the auto-fighter's part just ended (the result, a fall): no fast steps past it
     if (k > 1 && moment() !== at) return n; // the steps left run in the next frame
   }

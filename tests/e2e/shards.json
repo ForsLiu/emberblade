@@ -61,7 +61,8 @@
     "smash.spec.ts",
     "swordField.spec.ts",
     "well161b.spec.ts",
-    "faces182.spec.ts"
+    "faces182.spec.ts",
+    "errors186.spec.ts"
   ],
   "3": [
     "behindPad.spec.ts",

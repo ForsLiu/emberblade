@@ -59,6 +59,7 @@ import { startGame, toTitle } from './ui/overlays';
 import { sceneAct, setDiffTab, toTown } from './ui/scenes';
 import { trainInfo } from './logic/train';
 import { ui } from './ui/uiState';
+import { errorsNow } from './ui/errors';
 import { hudInfo } from './render/hud';
 import { wellDrawn } from './render/wellBG';
 import { epicEdgeInfo } from './render/dropShow';
@@ -306,6 +307,10 @@ export function installDebugApi(win: { __game?: unknown }): void {
     volume: (v: Partial<Volumes> = {}): Volumes => Sfx.setVol(v),
     /** BACKLOG 176: how long drawing takes over the next `seconds` (render/perf.ts): frames, ms a frame on average and at most. */
     perf: (seconds = 5): Promise<Perf> => measureDraw(seconds),
+    /** BACKLOG 186: the last errors kept in this browser, the newest at the end (logic/errorLog.ts). */
+    errors: errorsNow,
+    /** Tests (BACKLOG 186): each of the next `n` frames throws half way through. */
+    fault(n = 1): void { dbg.fault = n; },
     /** BACKLOG 172: renders a sound or 落星镇's layers off line and measures it (src/audioMeasure.ts). */
     loud: measure,
     /** Fixes the seed for following runs (null: a new seed each run). Returns the current run's seed. */

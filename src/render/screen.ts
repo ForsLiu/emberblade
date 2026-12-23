@@ -5,9 +5,10 @@ import { VW, VH } from '../logic/consts';
 import { $ } from '../ui/dom';
 import { ui } from '../ui/uiState';
 import { cam } from '../logic/camera';
+import { frameCtx } from './gfx';
 import { drawWall } from './wall';
 
-export const stage = $('stage'), cv = $<HTMLCanvasElement>('cv'), cx = cv.getContext('2d')!;
+export const stage = $('stage'), cv = $<HTMLCanvasElement>('cv'), cx = frameCtx(cv);
 /** Canvas pixels per logical pixel. */
 export let S = 1;
 /** Narrowest portrait view in logical px, the HUD strip above the world, and the share of the screen height wanted. */
