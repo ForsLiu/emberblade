@@ -35,6 +35,11 @@ export function m6Checks(rs: Runs, seeds: number[], tag: string): string[] {
   for (const { branch, runs } of rs) {
     const B = DEFAULT_DATA.branches[branch].name, h = runs.flatMap(holes), won = h.filter((r) => r.ok);
     runs.forEach((p, i) => inside(`${B} 种子 ${seeds[i]} 打完天洞的等级`, p.rows3.find((r) => r.ok)?.lv ?? NaN, 41.3, 42.8));
+    // BACKLOG 190 (SPEC M7 验收·影子和时长): counted from 拜师 on, at least two of the three it takes are the branch's own: every one of
+    // the seeds 1 to 3 (the SPEC's), and nine trips in ten over all of them (seeds 1–20: 59 of 60, a 血刃 who kept to 通用 skills)
+    const own = runs.map((p) => p.rows3.map((r) => r.copies.filter((k) => DEFAULT_DATA.skills[k].school === branch).length)[0] ?? 0);
+    runs.forEach((p, i) => { console.log(`${tag} ${B} 种子 ${seeds[i]} 影子学的：${(p.rows3[0]?.copies ?? []).map((k) => DEFAULT_DATA.skills[k].name).join('、')}`); if (seeds[i] <= 3) inside(`${B} 种子 ${seeds[i]} 影子学的本派技能`, own[i], 2, 3); });
+    inside(`${B} 影子学到至少两招本派的趟数占比`, mean(own.map((n) => (n >= 2 ? 1 : 0))), 0.9, 1);
     lvs.push(mean(won.map((r) => r.lv))); times.push(mean(won.map((r) => r.clearTime)));
     inside(`${B} 天洞单次通关(秒)`, mean(won.map((r) => r.clearTime)), 0, 360);
     inside(`${B} 影子那一间(秒)`, mean(won.map((r) => r.bossTime)), 0, 200);

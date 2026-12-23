@@ -5,6 +5,7 @@
 // hero's own hand begun after they lit up: the moves call strikeSpots() themselves (combat.ts meleeHits, projectiles.ts,
 // draw.ts, rune.ts, frenzy.ts, drain.ts); the spots are not in W.ents, so nothing that fights by itself ever finds them.
 // Then the show (render/endingShow.ts), the only part that locks. Numbers in data/endings.json `choice` and `show`.
+import { markTimeEnd } from './playTime';
 import { ROOM } from './consts';
 import { game, save, sfx, W, writeSave, type EndingId, type HeldName } from './state';
 import { ENDINGS } from './endings';
@@ -29,7 +30,7 @@ export type Spot = Actor & { id: SpotId };
  */
 export interface ChoiceRun {
   e: Mon; phase: 'still' | 'wait' | 'lit' | 'show' | 'done'; t: number; age: number; quiet: number; cast: number; open: boolean;
-  spots: Spot[]; hits: number; casts: number[]; end: LastEnding | null; fresh: boolean; skip: boolean; counted: boolean; look: 'wait' | 'on' | 'off'; stood: number; seen: boolean; flash: number; clench: number; sway: number; from: { x: number; y: number; z: number };
+  spots: Spot[]; hits: number; casts: number[]; end: LastEnding | null; fresh: boolean; /** this character's very first ending */ first: boolean; skip: boolean; counted: boolean; look: 'wait' | 'on' | 'off'; stood: number; seen: boolean; flash: number; clench: number; sway: number; from: { x: number; y: number; z: number };
 }
 
 const C = ENDINGS.choice;
@@ -49,7 +50,7 @@ export function startChoice(e: Mon): void {
   game.banner = null; game.msgs = []; // (狂暴了！, felled at once; the lines of what it dropped)
   game.cleared = true; // the clock stops; the door stays shut (bossEnd.ts afterScene)
   game.choice = {
-    e, phase: 'still', t: 0, age: 0, quiet: 0, cast: Infinity, open: save.flags.shards.length >= C.hand.shards, hits: 0, casts: [], end: null, fresh: false, skip: false, counted: false, look: 'wait', stood: 0, seen: false, flash: 9, clench: 9, sway: 9, from: { x: 0, y: 0, z: 0 },
+    e, phase: 'still', t: 0, age: 0, quiet: 0, cast: Infinity, open: save.flags.shards.length >= C.hand.shards, hits: 0, casts: [], end: null, fresh: false, first: false, skip: false, counted: false, look: 'wait', stood: 0, seen: false, flash: 9, clench: 9, sway: 9, from: { x: 0, y: 0, z: 0 },
     spots: [at('hand', C.hand.dx, C.hand.w, 0, C.hand.h), at('hollow', 0, C.hollow.w, 0, C.hollow.h), at('star', C.star.dx, C.star.w, C.star.z[0], C.star.z[1] - C.star.z[0])],
   };
 }
@@ -127,6 +128,7 @@ function motes(s: Spot, col: string | null): void {
 function finish(r: ChoiceRun, h: Hero, end: LastEnding): void {
   Object.assign(r, { phase: 'show', t: 0, end, look: 'off', from: { x: h.x, y: h.y, z: h.z } });
   r.fresh = !save.endings.includes(end); if (r.fresh) save.endings.push(end);
+  r.first = !save.over; if (r.first) markTimeEnd(); // (BACKLOG 190)
   save.over = true; save.well.open = true; // 捞星 and 探底 open with the first ending (BACKLOG 167)
   writeSave();
   if (h.state === 'move' || h.state === 'charge') { h.move = null; h.mkey = null; h.state = h.z > 0 ? 'jump' : 'idle'; h.st = 0; }

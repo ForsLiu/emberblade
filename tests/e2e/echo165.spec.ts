@@ -15,10 +15,10 @@ const SKILLS = {
 } as const;
 const FIGHT = { blood: ['meteor', 'arc', 'guillotine'], rune: ['iceCircle', 'requiem', 'deathKnight'], saint: ['flurry', 'wheel', 'cleave'] } as const;
 
-/** Into 天洞's boss room by the real buttons, the save having cast `uses`; the shadow down and its lines over. */
+/** Into 天洞's boss room by the real buttons, the save having cast `uses` (one of version 2: from an older one the other branches' casts are dropped, BACKLOG 190); the shadow down and its lines over. */
 async function enter(page: Page, branch: string, uses: Record<string, number>): Promise<void> {
   await page.goto('./');
-  await page.evaluate((s) => { localStorage.clear(); localStorage.setItem('ember-trial-roster', JSON.stringify({ slots: [s, null, null, null, null, null], at: [1, 0, 0, 0, 0, 0], last: 0, mute: true })); }, { ...FIXTURE, branch, uses });
+  await page.evaluate((s) => { localStorage.clear(); localStorage.setItem('ember-trial-roster', JSON.stringify({ v: 2, slots: [s, null, null, null, null, null], at: [1, 0, 0, 0, 0, 0], last: 0, mute: true })); }, { ...FIXTURE, branch, uses });
   await openGame(page);
   await press(page, '#tCont', false); await press(page, '#ovTown button[data-act="depart"]', false);
   await page.locator(`#dgList button[data-dg="${HOLE}"]`).scrollIntoViewIfNeeded(); await press(page, `#dgList button[data-dg="${HOLE}"]`, false);

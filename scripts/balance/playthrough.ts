@@ -100,6 +100,8 @@ export interface Row {
   loot: { epics: number; pity: number; artifacts: number };
   /** BACKLOG 144: stats().gear's counts (set and 史诗 effects that went off, by name) over every attempt. */
   fx: Record<string, number>;
+  /** BACKLOG 190: 天洞's last attempt: the three skills 你的影子 took. */
+  copies: string[];
   /** BACKLOG 170 (Q148): seconds with 3 layers of 暴走 or more over every attempt. */
   frenzy3: number;
   /** BACKLOG 146: the lowest HP / max HP over every attempt (a fall: 0). */
@@ -109,7 +111,7 @@ export interface Row {
   lv0: number; /** For a first clear: the level before its entry-level replays and their dungeon seconds. */ pre: { lv: number; time: number }; ways: WayStats; direct: DirectStats; gearLv: number; gearTier: number; enh: number;
 }
 
-interface Attempt { ok: boolean; ticks: number; boss: number; fight: number; room: number; s: RunStats; awake: AwakeStats; floor: number; frenzy3: number }
+interface Attempt { ok: boolean; ticks: number; boss: number; fight: number; room: number; s: RunStats; awake: AwakeStats; floor: number; frenzy3: number; copies: string[] }
 
 function attempt(d: number, seed: number, diff: DiffId, well?: WellMode, react = false): Attempt {
   // every run gets its own seed: with one fixed seed a retry would replay the fall exactly
@@ -118,12 +120,12 @@ function attempt(d: number, seed: number, diff: DiffId, well?: WellMode, react =
   if (well) { startWell(well, seed); setBot(true, 'walk'); } else { resetRun(); game.dungeon = d; game.diff = diff; nextWave(); setBot(true, process.env.BOT === 'fast' ? 'fast' : 'walk'); }
   const hole = !well && CH3.includes(d), G = W.D.skills.guard!.bot!, guard0 = { ...G }; // 天洞: a person's reactions and 格挡 (BACKLOG 170)
   bot.react = hole || react; bot.ending = hole ? 'cut' : null; if (hole) Object.assign(G, DEFAULT_DATA.dojo.farm.guard);
-  let i = 0, boss = 0, fight = 0, frenzy3 = 0;
+  let i = 0, boss = 0, fight = 0, frenzy3 = 0, copies: string[] = [];
   const fighting = (): boolean => W.ents.some((e) => e.kind === 'boss' && !e.dead && e.hp > 0 && !e.end), max = well ? WELL_TICKS : MAX_TICKS;
   // 观星台 (BACKLOG 119/120) has no result screen: the run is over once the 摘星杖 is taken and the chapter end begins (`staff: 'done'`)
-  for (; i < max && game.mode === 'play' && game.staff !== 'done'; i++) { tick(STEP); if (frenzyStacks() >= 3) frenzy3++; if (!well && game.room === W.D.dungeons[d].rooms.length - 1) { boss++; if (fighting()) fight++; } }
+  for (; i < max && game.mode === 'play' && game.staff !== 'done'; i++) { tick(STEP); if (frenzyStacks() >= 3) frenzy3++; if (hole && !copies.length) copies = [...(W.ents.find((e) => e.copies)?.copies ?? [])]; if (!well && game.room === W.D.dungeons[d].rooms.length - 1) { boss++; if (fighting()) fight++; } }
   setBot(false, 'fast'); bot.react = false; bot.ending = null; Object.assign(G, guard0);
-  return { ok: game.mode === 'result' || game.staff === 'done', ticks: i, boss, fight, room: game.room, s: runStats(), awake: awakeStats(), floor: game.well?.d ?? 0, frenzy3 };
+  return { ok: game.mode === 'result' || game.staff === 'done', ticks: i, boss, fight, room: game.room, s: runStats(), awake: awakeStats(), floor: game.well?.d ?? 0, frenzy3, copies };
 }
 
 function addBranch(a: BranchStats, b: BranchStats): void {
@@ -178,7 +180,7 @@ export function play(seed: number, d: number, tag: number, { maxAttempts = 8, di
   const gearLv = worn.reduce((a, q) => a + q.lv, 0) / Math.max(1, worn.length), gearTier = worn.reduce((a, q) => a + q.tier, 0) / Math.max(1, worn.length);
   return { seed, d: well ? -1 : d, floor: last?.floor ?? 0, dungeon: well ? TXT.well.modes[well] : W.D.dungeons[d].name, attempts, falls: fallRooms.length, fallRooms, time: ticks * STEP, clearTime: ok ? last!.ticks * STEP : NaN,
     bossTime: ok ? last!.boss * STEP : NaN, fightTime: ok ? last!.fight * STEP : NaN, dmgTaken: dmg, interrupts: ok ? last!.s.bossInterrupts : 0, maxHp: W.hero!.maxHp, gold: save.gold - gold0, gear, ok,
-    lv: save.lv + save.exp / need(save.lv), exp: expTotal() - exp0, lvReplays: 0, moves, dmgDealt: dealt, branch, frenzy3, combos, awake, bossMoves, guard, loot, fx, lowHp, lv0, pre: { lv: lv0, time: 0 }, ways, direct, gearLv, gearTier, enh: weaponLv() };
+    lv: save.lv + save.exp / need(save.lv), exp: expTotal() - exp0, lvReplays: 0, moves, dmgDealt: dealt, branch, copies: last?.copies ?? [], frenzy3, combos, awake, bossMoves, guard, loot, fx, lowHp, lv0, pre: { lv: lv0, time: 0 }, ways, direct, gearLv, gearTier, enh: weaponLv() };
 }
 
 /** Most replays for one entry level before giving up (the sim reports it, the checks fail). */
@@ -268,7 +270,7 @@ export function playthrough(seed: number, branch: BranchId | null = null, opt: T
       // 拜师 in the 训练场 at level `pick.lv`; below it, 黄铜大厅 again first (SPEC M3.6 5.)
       let k = 0;
       while (save.lv < trainData().pick.lv && k < MAX_GRIND) { k++; pickGrind.push(play(seed, d, 40 + k)); bestGear(); }
-      if (save.lv >= trainData().pick.lv) { out.pickLv = lvNow(); setBranch(branch); }
+      if (save.lv >= trainData().pick.lv) { out.pickLv = lvNow(); setBranch(branch); save.uses = {}; /* 拜师 (BACKLOG 190) */ }
     }
   }
   if (ok && branch && save.branch === branch) {

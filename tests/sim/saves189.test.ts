@@ -41,13 +41,14 @@ const seen = () => ({
 
 it('all nine milestones are there', () => {
   expect(names).toEqual(['M1', 'M2', 'M3', 'M3.5', 'M3.6', 'M4', 'M5', 'M5.5', 'M6']);
-  expect(fs.readdirSync('tests/fixtures/saves').filter((f) => f.endsWith('.json')).sort()).toEqual(names.map((n) => `${n}.json`).sort());
+  expect(fs.readdirSync('tests/fixtures/saves').filter((f) => /^M.*\.json$/.test(f)).sort()).toEqual(names.map((n) => `${n}.json`).sort());
 });
 
 describe.each(names)('%s', (n) => {
   it('loads as what it was, the same twice, the original text kept', () => {
     const was = load(n); expect(stored).toEqual({ note: null, shut: false });
     expect(seen()).toEqual(WANT[n]); expect(notNumbers(save)).toEqual([]);
+    expect([save.time, save.timeEnd]).toEqual([null, null]); // not counted from their start (BACKLOG 190)
     const once = JSON.stringify(save), key = was[ROSTER_KEY] ? BACKUP_KEY + '0' : OLD_SAVE_KEY;
     writeSaveToStorage(); expect(JSON.parse(store[ROSTER_KEY]).v).toBe(SAVE_VERSION); expect(store[key]).toBe(was[ROSTER_KEY] ?? was[OLD_SAVE_KEY]);
     loadSave(); expect(JSON.stringify(save)).toBe(once); expect(store[key]).toBe(was[ROSTER_KEY] ?? was[OLD_SAVE_KEY]);

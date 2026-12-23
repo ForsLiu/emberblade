@@ -15,7 +15,7 @@ afterEach(() => { delete (globalThis as { localStorage?: unknown }).localStorage
 
 /** A save from before BACKLOG 60, well into the game. */
 function oldSave(): Save {
-  const { bar: _, fresh: _f, ...fresh } = newSave(); // no skill bar before BACKLOG 83, nothing fresh before BACKLOG 85
+  const { bar: _, fresh: _f, time: _t, timeEnd: _e, ...fresh } = newSave(); // no skill bar before BACKLOG 83, nothing fresh before BACKLOG 85, no play time before BACKLOG 190
   return { ...fresh as Save, gold: 1234, bag: [{ id: 0, lv: 3, fails: 1 }, { id: 4, lv: 0, fails: 0 }], worn: { ...noWorn(), weapon: 0, top: 1 }, cleared: 3, best: 'A', mute: true,
     forgot: [1, 4], forgotLog: [4, 1, 4], started: true, finished: false, name: '阿星', cls: 'swordsman', branch: 'rune',
     flags: { rescued: { hock: true, bruno: true, tilly: true, harold: true }, cage_broken: true, sat_down: false, invitation: null, seen: ['d1.hock', 'town.d3'] } as unknown as Save['flags'] }; // no M4 flags
@@ -28,10 +28,10 @@ describe('old save', () => {
     const old = oldSave(); store[OLD_SAVE_KEY] = JSON.stringify(old);
     loadSave();
     expect(roster.cur).toBe(0);
-    expect(roster.data.slots[0]).toEqual(old);
+    expect(roster.data.slots[0]).toEqual({ ...old, time: null, timeEnd: null }); // version 2 says no play time is known (BACKLOG 190)
     // the live save is repaired: every old piece gets new and lock false (BACKLOG 66)
     // and gets a skill bar (BACKLOG 83): 整理 lays out what a Lv1 灵阵师 with three first clears knows (冰魂阵 waits for Lv6, BACKLOG 85)
-    const fixed = { ...old, bag: old.bag.map((b) => ({ ...b, new: false, lock: false })), bar: ['rise', 'meteor', 'spin', 'arc', 'possess', ...Array(9).fill(null)], fresh: [], flags: { ...old.flags, reynard_waited: null, augustine_heard: 0, awakened: false, shards: [], breaks: 0 }, over: false, endings: old.flags.sat_down ? ['sign'] : [], uses: {} }; // SPEC M6 3.: the 终幕 fields; SPEC M4 2.: no chapter 2 flags means not done yet; BACKLOG 85: nothing new to try; 莫甘 teaches 降灵 (BACKLOG 91)
+    const fixed = { ...old, bag: old.bag.map((b) => ({ ...b, new: false, lock: false })), bar: ['rise', 'meteor', 'spin', 'arc', 'possess', ...Array(9).fill(null)], fresh: [], flags: { ...old.flags, reynard_waited: null, augustine_heard: 0, awakened: false, shards: [], breaks: 0 }, over: false, time: null, timeEnd: null, endings: old.flags.sat_down ? ['sign'] : [], uses: {} }; // SPEC M6 3.: the 终幕 fields; SPEC M4 2.: no chapter 2 flags means not done yet; BACKLOG 85: nothing new to try; 莫甘 teaches 降灵 (BACKLOG 91)
     expect({ ...save }).toEqual(fixed);
     expect(roster.data.slots.slice(1).every((s) => s === null)).toBe(true);
     expect(roster.data.mute).toBe(true);

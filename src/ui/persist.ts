@@ -2,6 +2,7 @@
 import { clone, dataIssues, DEFAULT_DATA, merge, type GameData } from '../logic/data';
 import { save, W } from '../logic/state';
 import { continueSlot, emptyRoster, migrate, readRoster, roster, storeCurrent, useSlot, type Roster } from '../logic/roster';
+import { timeNow } from '../logic/playTime';
 import { openRoster, SAVE_VERSION, upgrade } from '../logic/saveVersion';
 
 /** ROSTER_KEY holds every character; OLD_SAVE_KEY is the single save before BACKLOG 60 (read once to migrate, never written). */
@@ -81,6 +82,19 @@ export function storeRoster(): boolean {
   const ok = put(ROSTER_KEY, JSON.stringify(roster.data));
   if (!ok) stored.note = 'blocked'; else if (stored.note === 'blocked') stored.note = null;
   return ok;
+}
+/**
+ * The page goes away (BACKLOG 190): the time played so far goes into this character's stored slot, and nothing else: not the run
+ * going on, and not what this page remembers of the other characters and the settings, which another tab may have changed since.
+ * Nothing at all when another tab changed this very character. Works from the 修炼场 too: its copy has the same `time`.
+ */
+export function writeTimeAway(): void {
+  const i = roster.cur, was = i === null ? null : roster.data.slots[i], time = timeNow();
+  if (stored.shut || !was || time === null || time <= (was.time ?? 0)) return;
+  const now = openRoster(get(ROSTER_KEY) ?? null); if (now.is !== 'ok' || now.from !== SAVE_VERSION) return;
+  const slots = [...(now.data.slots as unknown[])]; if (JSON.stringify(slots[i!]) !== JSON.stringify(was)) return;
+  slots[i!] = roster.data.slots[i!] = { ...was, time };
+  put(ROSTER_KEY, JSON.stringify({ ...now.data, slots }));
 }
 let asked = false;
 /** After the first save of a visit: asks the browser not to clear this page's storage by itself. */

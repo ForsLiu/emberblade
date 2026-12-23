@@ -12,6 +12,8 @@ export const TextSchema = z.object({
   crash: z.object({ title: s, text: s, copy: s, copied: s, reload: s }),
   /** The title's last line when the stored characters cannot be read, are a newer game's, or nothing can be stored (BACKLOG 189, M7 用的文案·存档). */
   saveNote: z.object({ bad: s, newer: s, blocked: s }),
+  /** 游玩时长 (BACKLOG 190, M7 用的文案·时长): the two ways to write it, 皮普的本子 before and after the first ending, the result of the first ending. */
+  time: z.object({ long: s, short: s, book: s, bookEnd: s, result: s }),
   /** Equipment tier names, indexed by `equipment[].tier`. */
   tiers: z.array(s).min(1),
   titleMeta: s,

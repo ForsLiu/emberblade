@@ -41,6 +41,7 @@ for (const [tag, vp, mobile, branch, end] of [['d', VIEWPORTS.desktop, false, 's
     }, { ...FIXTURE, branch, forgotLog: [3, 1, 4], flags: { ...FIXTURE.flags, seen: [...FIXTURE.flags.seen, 'lake.shadow', 'master.' + branch] } });
     await openGame(page);
     await press(page, '#tCont', mobile);
+    await page.evaluate(() => { window.__game.save.time = 3 * 3600 + 12 * 60 + 5; }); // as one counted from its start (BACKLOG 190)
     await expect.poll(() => page.evaluate(() => window.__game.state().town?.guide.key ?? null)).toBe('town.hole');
     await shot(page, `${tag}_167_town_before`); await noMoon();
     await press(page, '#bWell', mobile);
@@ -71,7 +72,7 @@ for (const [tag, vp, mobile, branch, end] of [['d', VIEWPORTS.desktop, false, 's
 
     // the result: 继续, nothing else
     await expect(page.locator('#ovResult')).toHaveClass(/show/);
-    await expect(page.locator('#rLine')).toContainText('进入天洞'); await expect(page.locator('#rRecap')).toContainText('影子用了你的');
+    await expect(page.locator('#rLine')).toContainText('进入天洞'); await expect(page.locator('#rRecap')).toContainText('影子用了你的'); await expect(page.locator('#rRecap')).toContainText('从出门到走到头，用了3 小时 12 分。');
     await expect(page.locator('#ovResult button')).toHaveCount(1); await expect(page.locator('#rNext')).toHaveText('继续');
     await inside(page, '#ovResult .panel'); await noMoon(); await shot(page, `${tag}_167_result`);
     await press(page, '#rNext', mobile);
@@ -106,6 +107,7 @@ for (const [tag, vp, mobile, branch, end] of [['d', VIEWPORTS.desktop, false, 's
     await expect(page.locator('#bkEndsT')).toHaveText('看过的结局');
     const sat = FIXTURE.flags.sat_down ? '《招牌》' : '——';
     expect(await page.locator('#bkEnds li').allTextContents()).toEqual([...(['star', 'cut', 'moon'] as const).map((e) => (e === end ? ENDINGS[e].title : '——')), sat, '影子碎片：5 块']);
+    if (tag === 'p') expect(await page.locator('#ovBook .panel').evaluate((e) => e.scrollHeight - e.clientHeight), 'nothing to scroll with the play time in it (BACKLOG 190)').toBeLessThanOrEqual(1);
     await inside(page, '#ovBook .panel'); { const p = (await page.locator('#ovBook .panel').boundingBox())!, b = (await page.locator('#ovBook .panel button').boundingBox())!; expect(b.y + b.height, 'its button whole in the panel').toBeLessThanOrEqual(p.y + p.height); } await noMoon(); await shot(page, `${tag}_167_book`);
     await press(page, '#ovBook button[data-act="town"]', mobile);
 
@@ -115,6 +117,7 @@ for (const [tag, vp, mobile, branch, end] of [['d', VIEWPORTS.desktop, false, 's
     if (mobile) await expect(page.locator('#ovStory')).toHaveClass(/show/, { timeout: 15_000 }); // on the phones the words, on the desktop the show
     await pause();
     await expect(page.locator('#ovResult')).toHaveClass(/show/, { timeout: 3_000 }); await expect(page.locator('#rNext')).toHaveText('回落星镇');
+    await expect(page.locator('#rRecap')).toContainText('影子用了你的'); await expect(page.locator('#rRecap')).not.toContainText('从出门'); expect(await page.evaluate(() => Math.floor(window.__game.save.timeEnd / 60))).toBe(192);
     await shot(page, `${tag}_167_again`);
     await press(page, '#rNext', mobile); await expect(page.locator('#ovTown')).toHaveClass(/show/);
     expect(await page.evaluate(() => { const s = window.__game.stored(); return [s.endings, s.cleared]; })).toEqual([[end], 11]);

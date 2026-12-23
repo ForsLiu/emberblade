@@ -5,6 +5,7 @@ import { fixWell } from './well';
 import { fixForgot } from './fall';
 import { fixFlags } from './flags';
 import { fixEnding } from './ending';
+import { fixTime } from './playTime';
 import { shownCount } from './chapter';
 import { cleanName } from './story';
 import { fixCls } from './classes';
@@ -105,7 +106,7 @@ export function fixSave(): void {
   }
   save.bag = bag; save.worn = worn;
   save.cleared = clamp(int(save.cleared), 0, shownCount());
-  fixForgot(); fixFlags(); fixEnding(); // M5.5 saves have no 终幕 fields (SPEC M6 3.)
+  fixForgot(); fixFlags(); fixEnding(); fixTime(); // M5.5 saves have no 终幕 fields (SPEC M6 3.)
   save.name = cleanName(save.name);
   save.cls = fixCls(save.cls); // saves from before BACKLOG 43 have no class: 剑士
   save.branch = fixBranch(save.branch); // saves from before BACKLOG 44 have no branch: not changed class yet

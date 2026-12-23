@@ -9,6 +9,8 @@ import { updateTownSound } from './townAudio';
 import { updateMusic } from './music';
 import { heldNow } from './logic/choice';
 import { drawn, res, resize } from './render/screen';
+import { countTime } from './logic/playTime';
+import { bot } from './logic/bot';
 import { resFrame } from './logic/res';
 import { prerender } from './render/background';
 import { prerenderTown } from './render/townScene';
@@ -71,7 +73,7 @@ function boot(): void {
     guardFrame(() => oneFrame(now, dt), cleanCanvases, () => { cancelAnimationFrame(next); crash(); });
   }
   function oneFrame(now: number, dt: number): number {
-    readPad(now);
+    readPad(now); countTime(dt, !document.hidden && !bot.on);
     if (res.auto && resFrame(res, dt, game.mode === 'play', window.devicePixelRatio || 1)) resize();
     const n = runFrame(dt);
     if (ui.curOv === 'ovTown' && stepTown(save, n * STEP)) writeSaveToStorage(); // 落星镇的人记得的事 (BACKLOG 168)
