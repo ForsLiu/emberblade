@@ -172,6 +172,14 @@ test('d: long lists — selling and breaking keep the frame on the row and in si
     for (let i = 1; i <= 3; i++) { await tap(page, A); expect(await size(), row).toBe(n - i); expect(await there()).toBe(true); expect(Math.abs((await y()) - y0)).toBeLessThan(60); }
     await page.screenshot({ path: `${SHOTS}/d_pad175_${row}.png` }); await tap(page, B); await shown(page, '#ovTown');
   }
+  // a 神器 on top of the list: A asks, resting on 留着; A again keeps it and the frame is back on its row, never on 拆掉筛出来的; the same with B; 拆 leaves it in the list
+  await page.evaluate(() => { const G = window.__game; G.save.bag.push({ id: G.D.equipment.findIndex((q: { set?: string }) => !!q.set), lv: 0, fails: 0 }); });
+  await pressOn(page, '#bForgePanel'); await pressOn(page, '#fTabSmash'); const top = '#smList li:first-child button', n = await size();
+  for (const answer of [A, B]) {
+    await focusOn(page, top); await tap(page, A); await expect(page.locator('#smNo')).toHaveClass(/padfocus/); await tap(page, answer); await expect(page.locator('#smAsk')).toBeHidden();
+    await expect(page.locator(top)).toHaveClass(/padfocus/); expect(await size()).toBe(n);
+  }
+  await tap(page, A); await focusOn(page, '#smYes'); await tap(page, A); expect(await size()).toBe(n - 1); await expect(page.locator(top)).toHaveClass(/padfocus/); await tap(page, B); await shown(page, '#ovTown');
   await tap(page, VIEW); await shown(page, '#ovSkills'); const rows = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('#skList [data-drag]')].map((e) => e.dataset.row)), met: (string | undefined)[] = [];
   for (let i = 0; i < rows.length; i++) { met.push(await page.evaluate(() => document.querySelector<HTMLElement>('.padfocus')?.dataset.row)); expect(await there()).toBe(true); await tap(page, DOWN); }
   expect(met).toEqual(rows); await expect(page.locator('#ovSkills .row .padfocus')).toHaveCount(1);

@@ -16,11 +16,13 @@ const CAN = 'button,select,input[type=range],[role=button],#skBar [data-slot],#s
 const START: Record<string, string> = { ovEquip: '#eqBag button', ovSkills: '#skList [data-drag]', ovSettings: '#stTabs .on', ovForge: '#fTabForge', ovShop: '#shTabSell', ovWell: '#wlRows button:not(:disabled)' };
 /** B presses the first of these that shows. */
 const BACK = ['#smNo', '#cfNo', '#wqStay', '#pkNo', '#pkBack', '[data-act="resume"]', '[data-act="panelBack"]', '[data-act="back"]', '[data-t="back"]'];
+/** Sells or breaks everything shown: the focus is only ever moved there by hand. */
+const BULK = ['smAll', 'shAll'];
 /** Menus come back to from another panel: the focus is where it was. */
 const KEEP = ['ovTitle', 'ovTown', 'ovPause', 'ovRoster', 'ovSelect'];
 
-/** `row`: which row of a list of pieces (`.bag`) it is on, -1 off one: selling or breaking one moves the others up. */
-const F = { ov: null as string | null, el: null as HTMLElement | null, sig: '', box: null as NavBox | null, list: '', row: -1 };
+/** `row`: which row of a list of pieces (`.bag`) it is on, -1 off one, `asked` the one 分解 last asked about: selling or breaking one moves the others up. */
+const F = { ov: null as string | null, el: null as HTMLElement | null, sig: '', box: null as NavBox | null, list: '', row: -1, asked: 0 };
 const kept = new Map<string, string>();
 
 /** A row's button stands for the whole row. */
@@ -59,9 +61,10 @@ export function updateFocus(): void {
     mark((k && same(all, k)) || (s ? all.find((e) => e.matches(s)) : undefined) || all.find((e) => e.classList.contains('pri')) || all[0] || null);
     if (all.length > 1) see(F.el); // (a page with one button, 操作说明 or the result, is read from its top)
   } else if (!F.el || !all.includes(F.el)) {
-    const b = F.box, near = (): HTMLElement | undefined => (b ? all.map((e) => ({ e, r: boxOf(e) })).sort((m, n) => dist(b, m.r) - dist(b, n.r))[0]?.e : all[0]);
-    const rows = F.list && F.list !== 'eqBag' ? rowsOf(all, F.list) : []; // (the bag's rows keep their numbers)
-    mark(rows[Math.min(F.row, rows.length - 1)] ?? same(all, F.sig) ?? near() ?? null); see(F.el);
+    const b = F.box, near = (): HTMLElement | undefined => (b ? all.filter((e) => !BULK.includes(e.id)).map((e) => ({ e, r: boxOf(e) })).sort((m, n) => dist(b, m.r) - dist(b, n.r))[0]?.e : all[0]);
+    // 拆 or 留着 answered: back to the row it was about. (The bag's own rows keep their numbers.)
+    const ask = F.sig === '#smYes' || F.sig === '#smNo', rows = ask ? rowsOf(all, 'smList') : F.list && F.list !== 'eqBag' ? rowsOf(all, F.list) : [];
+    mark(rows[Math.min(ask ? F.asked : F.row, rows.length - 1)] ?? same(all, F.sig) ?? near() ?? null); see(F.el);
   } else F.box = boxOf(F.el);
   if (F.el && !F.el.classList.contains('padfocus')) F.el.classList.add('padfocus');
   followHeld(F.el);
@@ -113,6 +116,7 @@ export function pressFocus(): void {
   if (e instanceof HTMLSelectElement) { e.selectedIndex = (e.selectedIndex + 1) % e.options.length; e.dispatchEvent(new Event('change', { bubbles: true })); return; }
   if (e instanceof HTMLInputElement) return;
   const bag = e.dataset.bag !== undefined, wear = e.id === 'eqWear', to = (s: string): void => { const b = p.querySelector<HTMLButtonElement>(s); if (b && shows(b) && !b.disabled) { mark(b); see(b); } };
+  if (e.dataset.smash) F.asked = F.row;
   e.click(); if (ui.curOv !== p.id) return;
   // a piece picked: on to 穿上; put on: back to its row; 神器 about to be broken: 留着
   if (bag) to('#eqWear'); else if (wear && !p.querySelector('#eqWear')) to('#eqBag .sel'); else if (e.dataset.smash) to('#smNo');
