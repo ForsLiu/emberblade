@@ -76,8 +76,8 @@ export function drawEcho(e: Mon, sx: number, sy: number): void {
   }
   if (s === 'air' || s === 'down' || e.dead) { a = -0.9 + 0.8 * part(e, 0.4); L = stance(4, 1); }
   const y0 = L.dip - b.up, sw = trail(e, 4);
-  if (!tinted()) {
-    // afterimages: the poses just behind it in time, fainter
+  if (loose(e)) {
+    // afterimages: the poses just behind it in time, fainter (none over a status outline)
     const of = ghostOf.get(e) ?? [{}, {}]; ghostOf.set(e, of); const near = lean;
     ghosts.forEach((ga, i) => { g.globalAlpha = a0 * (0.32 - i * 0.12); mob(e, sx - e.face * (4 + i * 4), sy, false, () => mage(ga, near * 0.4 - 2, L, y0, sw), { of: of[i] }); });
     if (s === 'walk') { g.globalAlpha = a0 * 0.25; mob(e, sx - e.face * 6, sy, false, () => mage(a, lean, STAND, y0, sw), { of: of[0] }); }

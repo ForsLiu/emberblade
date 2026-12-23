@@ -19,7 +19,15 @@ export function drawBeetle(e: Mon, sx: number, sy: number): void {
   const c = Math.floor(e.anim * (run ? 30 : 12) / (Math.PI * 2) * 6) / 6 * Math.PI * 2, going = s === 'walk' || run, over = s === 'down' || s === 'dead' || (s === 'getup' && e.st < 0.12), fly = s === 'air' || (!!e.dead && e.z > 0);
   const back = Math.round(-4 * Math.min(1, k * 1.5) + (s === 'recover' ? 0 : jolt(e, 7))), nod = run ? 3 : 3 * Math.min(1, k * 2) + (daze ? 2 : 0), up = b.up + (k > 0.6 ? Math.floor(e.st * 24) % 2 : 0) + (s === 'getup' ? Math.round(6 * (1 - part(e, 0.3))) : 0);
   mob(e, sx, sy, false, () => {
-        const legs = (far: boolean): void => { for (let i = 0; i < 3; i++) { const x = -7 + i * 6 + back * 0.6, ph = c + i * 2.1 + (far ? Math.PI : 0), o = going ? Math.cos(ph) * 3 : 0, l = going ? Math.max(0, Math.sin(ph)) * 2 : 0, w = over || fly ? 1 + Math.round(Math.sin(e.st * 14 + i * 2) * 2) : 0; if (over) { limb(x, -8, x + (i - 1) * 2, -13 - w, 2, 2, LEG); limb(x + (i - 1) * 2, -13 - w, x + (i - 1) * 4 + 1, -11 - w, 1, 1, LEG); } else { limb(x, -5, x + (i - 1) * 3 + o * 0.5, -6 - l + w, 2, 2, LEG); limb(x + (i - 1) * 3 + o * 0.5, -6 - l + w, x + (i - 1) * 4 + o, -1 - l + w, 2, 1, far ? [LEG[1], LEG[2], LEG[2]] : LEG); } } };
+    const legs = (far: boolean): void => {
+      const c1 = far ? ([LEG[1], LEG[2], LEG[2]] as const) : LEG;
+      for (let i = 0; i < 3; i++) {
+        const x = -7 + i * 6 + back * 0.6, ph = c + i * 2.1 + (far ? Math.PI : 0), out = i - 1, w = over || fly ? 1 + Math.round(Math.sin(e.st * 14 + i * 2) * 2) : 0;
+        if (over) { limb(x, -8, x + out * 2, -13 - w, 2, 2, LEG); limb(x + out * 2, -13 - w, x + out * 4 + 1, -11 - w, 1, 1, LEG); continue; }
+        const o = going ? Math.cos(ph) * 3 : 0, y = w - (going ? Math.max(0, Math.sin(ph)) * 2 : 0);
+        limb(x, -5, x + out * 3 + o * 0.5, -6 + y, 2, 2, LEG); limb(x + out * 3 + o * 0.5, -6 + y, x + out * 4 + o, -1 + y, 2, 1, c1);
+      }
+    };
     if (over) {
       // on its back: the shell a bowl under it, the belly's plates, legs kicking
       dome(0, -5, 11, 5, SHELL); px(-8, -8, 17, 3, LEG[1]); for (const x of [-5, 0, 5]) px(x, -8, 1, 3, TEAL); dome(11, -5, 3, 3, SHELL); px(12, -5, 1, 1, CYAN); legs(true); legs(false); return;

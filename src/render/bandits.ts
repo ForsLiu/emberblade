@@ -39,15 +39,15 @@ const legs = (L: typeof STAND, near: boolean): void => { const b: Ramp = [LEATHE
 /** 劫匪喽啰: heaves a knotted club up behind his head, steps in and brings it down. */
 export function drawBandit(e: Mon, sx: number, sy: number): void {
   if (e.dead && e.end === 'yield') { yielded(e, sx, sy, false); return; }
-  const s = e.state, A = W.D.monsters.bandit.attacks.club, b = breathe(e); let a = 0.55, L = gait(e, 9, 5, 2), lean = jolt(e, 5), r = 7;
-  if (s === 'wind') { const k = part(e, A.wind * 0.8); a = 0.55 - 2.95 * k; lean = -4 * k; L = stance(2 + 2 * k, 4); }
-  if (s === 'club') { const k = part(e, 0.08); a = -2.4 + 2.55 * k; lean = 11 * k; L = stance(4 + 7 * k, 7); r = 9; }
-  if (s === 'recover') { const k = part(e, A.recover); a = 0.15 + 0.4 * k; lean = 8 * (1 - k); L = stance(11 - 8 * k, 7 - 5 * k); }
+  const s = e.state, A = W.D.monsters.bandit.attacks.club, b = breathe(e); let a = 0.36, L = gait(e, 9, 5, 2), lean = jolt(e, 5), r = 7;
+  if (s === 'wind') { const k = part(e, A.wind * 0.8); a = 0.36 - 2.76 * k; lean = -4 * k; L = stance(2 + 2 * k, 4); }
+  if (s === 'club') { const k = part(e, A.hitAt ?? 0.04); a = -2.4 + 2.55 * k; lean = 11 * k; L = stance(4 + 7 * k, 7); r = 9; }
+  if (s === 'recover') { const k = part(e, A.recover); a = 0.15 + 0.21 * k; lean = 8 * (1 - k); L = stance(11 - 8 * k, 7 - 5 * k); }
   if (s === 'hurt') a = -0.2; if (s === 'air' || s === 'down' || e.dead) { a = -0.6 + 1.1 * part(e, 0.4); L = stance(5, 1); }
   const y0 = L.dip - b.up, bx = Math.round(lean * 0.6), sh: [number, number] = [bx - 3, y0 - 22], h = at(sh[0], sh[1] + (s === 'idle' || s === 'walk' ? 7 : 0), a, r);
   mob(e, sx, sy, true, () => {
     arm(bx + 4, y0 - 22, s === 'wind' ? bx + 9 : bx + 6 - L.legA * 0.4, y0 - (s === 'wind' ? 22 : 13) - b.late, true); legs(L, false); legs(L, true); body(bx, bx + lean * 0.4, y0, trail(e), false);
-    rod(h[0], h[1], a, -3, 22, 3, 6, WOOD); for (const d of [12, 17]) { const [u, v] = at(h[0], h[1], a, d); px(u, v - 1, 2, 2, STEEL[0]); px(u + 1, v, 1, 1, STEEL[2]); } rod(h[0], h[1], a, 5, 6, 4, 4, RED);
+    rod(h[0], h[1], a, -3, 25, 3, 5, WOOD); for (const d of [14, 20]) { const [u, v] = at(h[0], h[1], a, d); px(u, v - 1, 2, 2, STEEL[0]); px(u + 1, v, 1, 1, STEEL[2]); } rod(h[0], h[1], a, 5, 6, 4, 4, RED);
     arm(sh[0], sh[1], h[0], h[1], false, s === 'club' ? 0 : 2);
   });
 }

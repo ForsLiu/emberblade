@@ -28,8 +28,8 @@ const HERO_FRAME: Frame = { w: 136, h: 124, ox: 68, oy: 86 };
 export const BOSS_FRAME: Frame = { w: 272, h: 216, ox: 136, oy: 146 };
 interface Kept { size: Frame; of: object | null; frame: number; shades: unknown; pix: Pix; img: ImageData; c: HTMLCanvasElement; flat: HTMLCanvasElement | null; flatCol: string | null; used: number }
 const kept: Kept[] = [];
-/** As many of a size as can be on screen drawn by this at once in one frame (the oldest is painted over). */
-const KEEP = 8;
+/** Pictures kept of each size (the oldest is painted over): ten small monsters at once, two of them with afterimages. */
+const KEEP = 14;
 let clock = 0;
 function canvas({ w, h }: Frame): HTMLCanvasElement { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
 function slot(of: object, size: Frame): { k: Kept; fresh: boolean } {

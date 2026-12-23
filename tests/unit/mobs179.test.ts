@@ -6,9 +6,11 @@ import { ARMOR_RED, ARMOR_YELLOW, INV_WHITE, type MobKind } from '../../src/logi
 import type { Mon } from '../../src/logic/types';
 import { pixel, type Pix } from '../../src/render/pix';
 
+/** Pictures put on the world. */
+let shown = 0;
 /** Rectangles drawn on the world itself (outside a figure): light, smoke, steam. */
 let laid: { c: string; x: number; y: number; w: number; h: number }[] = [];
-const ctx = (): unknown => { const st: Record<string, unknown> = { globalAlpha: 1, fillStyle: '' }; return new Proxy(st, { get: (t, k: string) => (k === 'createImageData' ? (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k === 'fillRect' ? (x: number, y: number, w: number, h: number) => laid.push({ c: String(t.fillStyle), x, y, w, h }) : k in t ? t[k] : () => ({ addColorStop() {} })), set: (t, k: string, v) => { t[k] = v; return true; } }); };
+const ctx = (): unknown => { const st: Record<string, unknown> = { globalAlpha: 1, fillStyle: '' }; return new Proxy(st, { get: (t, k: string) => (k === 'createImageData' ? (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k === 'fillRect' ? (x: number, y: number, w: number, h: number) => laid.push({ c: String(t.fillStyle), x, y, w, h }) : k === 'drawImage' ? () => { shown++; } : k in t ? t[k] : () => ({ addColorStop() {} })), set: (t, k: string, v) => { t[k] = v; return true; } }); };
 const el = (): unknown => { const c = ctx(); return { getContext: () => c, width: 0, height: 0, style: {}, classList: { toggle() {}, add() {}, remove() {} }, addEventListener() {} }; };
 type Mods = { fig: typeof import('../../src/render/figure'); gfx: typeof import('../../src/render/gfx'); st: typeof import('../../src/logic/state'); cb: typeof import('../../src/logic/combat'); spr: typeof import('../../src/render/monsterSprites'); status: typeof import('../../src/logic/status') };
 let M: Mods;
@@ -20,7 +22,7 @@ const KINDS: MobKind[] = ['slime', 'skeleton', 'imp', 'bandit', 'gunner', 'wolf'
 const LIVING: MobKind[] = ['bandit', 'gunner', 'guard', 'inquisitor'];
 
 const mon = (k: MobKind, over: Partial<Mon> = {}): Mon => Object.assign(M.cb.makeMon(k, 0, 0), { face: 1, state: 'idle', st: 0, anim: 0.2, inv: 0 }, over);
-function paint(k: MobKind, over: Partial<Mon> = {}): Pix { const e = mon(k, over); M.st.game.atime = 1; M.gfx.frame.n++; laid = []; M.spr.DRAW_MON[k](e, 0, 0); return M.fig.pictureOf(e)!; }
+function paint(k: MobKind, over: Partial<Mon> = {}): Pix { const e = mon(k, over); M.st.game.atime = 1; M.gfx.frame.n++; laid = []; shown = 0; M.spr.DRAW_MON[k](e, 0, 0); return M.fig.pictureOf(e)!; }
 /** The states an attack goes through: [state, from, to, extra]. */
 function attack(k: MobKind, mv: string): [string, number, number, Partial<Mon>][] {
   const D = M.st.W.D.monsters[k], A = (D.attacks as Record<string, { wind: number; recover: number; active?: number; again?: number; hitAt?: number }>)[mv], one = { throw: 'throw', smash: 'smash', shot: 'aim', orb: 'aim', chain: 'aim' }[mv];
@@ -58,16 +60,16 @@ describe('the seventeen small monsters redrawn (BACKLOG 179)', () => {
     for (const k of KINDS) { const up = reach(paint(k)).up, h = M.st.W.D.monsters[k].body[1]; expect(up, k).toBeGreaterThanOrEqual(h - 2); expect(up, k).toBeLessThanOrEqual(h + 18); } // horns, a raised spear, crystals
   });
 
-  it('draw what they hit with out to the end of its hit box', () => {
-    for (const k of KINDS) for (const [mv, A] of Object.entries(M.st.W.D.monsters[k].attacks) as [string, { box?: number[] }][]) if (A.box) {
-      const s = attack(k, mv)[1][0], ahead = reach(paint(k, { state: s, mv, st: 0.1 })).ahead; expect(ahead, `${k}.${mv}`).toBeGreaterThanOrEqual(A.box[1] - 4); expect(ahead, `${k}.${mv}`).toBeLessThanOrEqual(A.box[1] + 6);
+  it('draw what they hit with out to the end of its hit box on the frame the blow lands', () => {
+    for (const k of KINDS) for (const [mv, A] of Object.entries(M.st.W.D.monsters[k].attacks) as [string, { box?: number[]; hitAt?: number }][]) if (A.box) {
+      const s = attack(k, mv)[1][0], ahead = reach(paint(k, { state: s, mv, st: (A.hitAt ?? 0.04) + 0.01 })).ahead; expect(ahead, `${k}.${mv}`).toBeGreaterThanOrEqual(A.box[1] - 2); expect(ahead, `${k}.${mv}`).toBeLessThanOrEqual(A.box[1] + 6);
     }
   });
 
   it('have at least 4 pictures to every action, breath, walk and reaction; 6 to a walk', () => {
     const count = (k: MobKind, s: string, a: number, b: number, o: Partial<Mon> = {}, anim = false): number => new Set(Array.from({ length: 24 }, (_, i) => { const t = a + (b - a) * (i + 0.5) / 24; return paint(k, { state: s, ...(anim ? { anim: t } : { st: t, anim: 1 + t }), ...o }).data.join(); })).size;
     for (const k of KINDS) {
-      expect(count(k, 'idle', 0, 2, {}, true), `${k} breath`).toBeGreaterThanOrEqual(4); expect(count(k, k === 'slime' ? 'hop' : 'walk', 0, 1.6, k === 'slime' ? { z: 8 } : { vx: 40 }, true) + (k === 'slime' ? 6 : 0), `${k} walk`).toBeGreaterThanOrEqual(6);
+      expect(count(k, 'idle', 0, 2, {}, true), `${k} breath`).toBeGreaterThanOrEqual(4); expect(k === 'slime' ? new Set([-140, -90, -40, 0, 40, 90, 140].map((vz) => paint(k, { state: 'hop', z: 8, vz }).data.join())).size : count(k, 'walk', 0, 1.6, { vx: 40 }, true), `${k} walk`).toBeGreaterThanOrEqual(6);
       for (const [s, len] of [['hurt', 0.35], ['down', 0.4], ['getup', 0.3], ['air', 0.5]] as const) expect(count(k, s, 0, len, s === 'air' ? { z: 10 } : {}), `${k} ${s}`).toBeGreaterThanOrEqual(4);
       for (const mv of Object.keys(M.st.W.D.monsters[k].attacks)) { let n = 0; for (const [s, a, b, o] of attack(k, mv)) n += count(k, s, a, b, { mv, ...o }); expect(n, `${k} ${mv}`).toBeGreaterThanOrEqual(6); }
     }
@@ -83,7 +85,7 @@ describe('the seventeen small monsters redrawn (BACKLOG 179)', () => {
   it('lay light only on themselves, and no smoke or steam at all, while they show a status outline; nothing on a silhouette', () => {
     for (const k of KINDS) for (const [name, s] of poses(k)) {
       for (const o of [s, { ...s, inv: 0.2 }]) {
-        const e = mon(k, o), p = paint(k, o); if (!M.status.statusOf(e)) continue; const drawn = laid; let bare = 0;
+        const e = mon(k, o), p = paint(k, o); if (!M.status.statusOf(e)) continue; const drawn = laid; let bare = 0; expect(shown, `${k} ${name}: one picture`).toBe(1);
         for (const l of drawn) for (let y = l.y; y < l.y + l.h; y++) for (let x = l.x; x < l.x + l.w; x++) if (!p.data[(y + p.oy) * p.w + x + p.ox]) bare++;
         expect(k === 'beetle' && s.daze ? 0 : bare, `${k} ${name}`).toBe(0);
       }

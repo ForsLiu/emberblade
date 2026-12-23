@@ -49,7 +49,7 @@ export function drawSkeleton(e: Mon, sx: number, sy: number): void {
   const s = e.state, A = W.D.monsters.skeleton.attacks.slash, b = breathe(e);
   let arm = 0.6, lean = jolt(e, 5), L = gait(e, 9, 5, 2), jaw = 0;
   if (s === 'wind') { const k = part(e, A.wind * 0.8); arm = 0.6 - 2.75 * k; lean = -3 * k; L = stance(2 + 2 * k, 4); jaw = 1; }
-  if (s === 'slash') { const k = part(e, 0.08); arm = -2.15 + 2.3 * k; lean = 9 * k; L = stance(4 + 9 * k, 7); jaw = 2; }
+  if (s === 'slash') { const k = part(e, A.hitAt ?? 0.04); arm = -2.15 + 2.3 * k; lean = 9 * k; L = stance(4 + 9 * k, 7); jaw = 2; }
   if (s === 'recover') { const k = part(e, A.recover); arm = 0.15 + 0.45 * k; lean = 9 * (1 - k); L = stance(13 - 10 * k, 7 - 5 * k); }
   if (s === 'hurt') arm = 0.6 - 1.4 * (1 - part(e, 0.4)); if (s === 'air' || s === 'down' || s === 'dead') { arm = 0.2 + 1.2 * part(e, 0.4); L = stance(4, 1); jaw = 1; }
   const y0 = L.dip - b.up, bx = Math.round(lean * 0.5), sw = trail(e);
@@ -69,7 +69,7 @@ export function drawSkeleton(e: Mon, sx: number, sy: number): void {
     // the sword arm: shoulder guard, two bones, the rusty blade with bites out of its edge
     const x = bx - 1 + lean * 0.25, y = y0 - 24, [ex, ey] = at(x, y, arm + 0.35, 5), [hx2, hy2] = at(ex, ey, arm - 0.2, 5);
     limb(x, y, ex, ey, 2, 2, BONE); limb(ex, ey, hx2, hy2, 2, 2, BONE); dome(x, y - 1, 3, 2, HELM);
-    rod(hx2, hy2, arm, 2, 26, 4, 2, RUST); rod(hx2, hy2, arm, 22, 27, 2, 1, RUST); for (const d of [9, 16, 21]) { const [u, v] = at(hx2, hy2, arm, d); px(u, v, 2, 1, RUST[2]); } rod(hx2, hy2, arm + Math.PI / 2, -3, 3, 2, 2, HELM); rod(hx2, hy2, arm, -3, 1, 2, 2, RAG);
+    rod(hx2, hy2, arm, 2, 28, 4, 2, RUST); rod(hx2, hy2, arm, 24, 29, 2, 1, RUST); for (const d of [9, 16, 21]) { const [u, v] = at(hx2, hy2, arm, d); px(u, v, 2, 1, RUST[2]); } rod(hx2, hy2, arm + Math.PI / 2, -3, 3, 2, 2, HELM); rod(hx2, hy2, arm, -3, 1, 2, 2, RAG);
   }, { over: () => { if (loose(e)) for (const [x, y, k] of [[-1, y0 - 13, 0], [bx - 5, y0 - 24, 1.7], [bx + 5, y0 - 18, 3.1]]) { const f = (e.anim * 1.2 + k) % 1; puff(x + Math.sin((e.anim + k) * 4) * 2, y - f * 9, 3 - f, SMOKE, 0.85 * (1 - f)); } } });
 }
 
