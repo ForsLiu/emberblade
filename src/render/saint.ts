@@ -11,7 +11,7 @@ import { g, px } from './gfx';
 import { drawEpicBlade, epicTint } from './epicBlade';
 import { cx, S } from './screen';
 import { INK_LINE, limb, tone, type Ramp } from './figure';
-import { HAIR, IRON, LAMP_EDGE, LEATHER } from './heroBody';
+import { HAIR, IRON, LAID, LAMP_EDGE, LEATHER } from './heroBody';
 
 /** Ivory, 星塔蓝 and a brighter blue for the coat; star white-gold only on the blade edges (docs/ART.md). */
 const IVORY_DK = '#c9c2b4', AZURE = '#3a4a8a', AZURE_LT = '#5a72c8', STAR = '#fff6d8', STEEL = IRON[0], STEEL_DK = IRON[1], INK = '#0b0d18';
@@ -84,11 +84,11 @@ export function sheathLight(x: number, by: number): void {
 }
 
 /** The high ponytail, tied with an azure ribbon: it streams with the speed it feels (late), and falls curling when still. */
-export function ponytail(hx: number, hy: number, vx: number, vz: number, t: number): void {
-  const pull = clamp(Math.abs(vx) / 170, 0, 1), up = clamp(-vz / 300, -0.8, 1); let x = hx - 1, y = hy - 3;
+export function ponytail(hx: number, hy: number, vx: number, vz: number, t: number, lying = false): void {
+  const pull = clamp(Math.abs(vx) / 170, 0, 1), up = clamp(-vz / 300, -0.8, 1); let x = hx, y = hy - 3;
   for (let i = 0; i < 9; i++) {
-    const a = (1.25 - i * 0.05) * (1 - pull) + 0.15 * pull - up * 0.8 + Math.sin(t * (3.5 + pull * 6) - i * 0.6) * 0.22, w = i < 2 ? 3 : i < 6 ? 4 : i < 8 ? 3 : 1;
-    if (i === 0) x -= 2; px(x - 2, y, w, 2, HAIR[1]); px(x - 2, y, Math.max(1, w - 2), 1, HAIR[0]); if (w > 2) px(x - 3 + w, y + 1, 1, 1, HAIR[2]);
+    const a = lying ? LAID + i * 0.03 : (1.25 - i * 0.05) * (1 - pull) + (0.1 + i * 0.07) * pull - up * 0.8 + Math.sin(t * (3.5 + pull * 6) - i * 0.6) * 0.3, w = i < 2 ? 3 : i < 6 ? 4 : i < 8 ? 3 : 1;
+    if (i === 0) x -= 2; px(x - 2, y, w, i > 0 && i < 6 ? 3 : 2, HAIR[1]); px(x - 2, y, Math.max(1, w - 2), 1, HAIR[0]); if (w > 2) px(x - 3 + w, y + 2, 1, 1, HAIR[2]);
     x -= Math.cos(a) * 1.9; y += Math.sin(a) * 1.9;
   }
   px(x, y, 1, 1, STAR); px(hx - 3, hy - 4, 2, 4, AZURE_LT);

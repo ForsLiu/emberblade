@@ -79,6 +79,7 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
     if (p.ball) { g.translate(0, -11); g.rotate(p.rot); } else if (p.rot) { g.translate(0, -6); g.rotate(p.rot); g.translate(0, 6); }
   };
   const arm = (a: number, f: () => void): void => { g.save(); g.translate(armX, armY); g.rotate(a); f(); g.restore(); };
+  const lying = !as && (h.state === 'down' || h.state === 'dead');
   const own = as ? as.of ?? as : h; // whose picture this is
   const sw = p.spin ? t * 22 : p.arm; // the sword arm's angle
 
@@ -94,14 +95,14 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
       turn(); ball(look, red > 0); return;
     }
     turn();
-    if (!as || as.scarf) scarfTail(hx - 1, hy + 9, lag.x, lag.y, t);
+    if (!as || as.scarf) scarfTail(hx - 1, hy + 9, lag.x, lag.y, t, lying);
     if (look === 'blood') cloak(x, by, sway, t);
-    if (look === 'saint') { saintCoat(x, by, sway, true); wornBack(Math.round(x), by, as?.hand); ponytail(hx, hy, lag.x, lag.y, t); }
+    if (look === 'saint') { saintCoat(x, by, sway, true); if (!lying) wornBack(Math.round(x), by, as?.hand); ponytail(hx, hy, lag.x, lag.y, t, lying); }
     if (look === 'rune') longCoat(x, by, sway, true, !!p.kneel); else if (look !== 'saint') skirt(x, by, d, sway, true);
     if (look === 'rune' && !p.kneel) runeArm(x, by, sway); else farArm(p, Math.round(x), by, d);
     legs(p, by, d.legs, false); legs(p, by, d.legs, true);
     torso(x, by, d, sway);
-    if (look === 'rune') longCoat(x, by, sway, false, !!p.kneel); else if (look === 'saint') { saintCoat(x, by, sway, false); wornHip(Math.round(x), by, as?.hand); } else if (!p.kneel) skirt(x, by, d, sway, false);
+    if (look === 'rune') longCoat(x, by, sway, false, !!p.kneel); else if (look === 'saint') { saintCoat(x, by, sway, false); if (!lying) wornHip(Math.round(x), by, as?.hand); } else if (!p.kneel) skirt(x, by, d, sway, false);
     pix.cloth = false;
     head(hx, hy, red ? BLOOD : EYE);
     scarfKnot(hx, hy, !!p.kneel);

@@ -6,7 +6,7 @@ import { bitmap, INK_LINE, limb, tone, type Ramp } from './figure';
 import { g, px, tinted } from './gfx';
 
 export const BLOOD = '#b3202a', WINE = '#6e1a2a', INDIGO = '#232a4a', GHOST = '#bcd7ff', STONE = '#4a4a5a';
-const CLOAK: Ramp = [IRON[2], '#2f3860', INK_LINE], BAND: Ramp = [BLOOD, BLOOD, WINE], BLOOD_COAT: Ramp = ['#54406a', '#352746', INK_LINE];
+const CLOAK: Ramp = [IRON[2], '#3c4674', INK_LINE], BAND: Ramp = [BLOOD, BLOOD, WINE], BLOOD_COAT: Ramp = ['#54406a', '#352746', INK_LINE];
 /** Shared shades: at most 24 colours a sprite (docs/ART.md 总则). */
 const GREY: Ramp = ['#7a7a8c', '#565668', '#363644'], AZURE: Ramp = ['#5a72c8', '#3a4a8a', INDIGO], IVORY: Ramp = [HAIR[0], '#c9c2b4', HAIR[2]];
 export type Look = 'blood' | 'rune' | 'saint' | null;
@@ -45,7 +45,7 @@ export function runeArm(x: number, by: number, sway: number): void {
 /** The see-through chain from that wrist: links wide and thin by turns, swinging out behind (over the figure: it has no ink line). */
 export function chain(x: number, by: number, sway: number, t: number): void {
   const a = g.globalAlpha, hx = Math.round(x) - 10 - sway * 0.4; g.globalAlpha = a * (tinted() ? 1 : 0.85);
-  for (let i = 0; i < 5; i++) { const q = hx - i * i * 0.18 * sway + Math.sin(t * 2.4 - i * 0.7) * i * 0.35, y = -14 + by + i * 2.4; if (i % 2) px(q, y, 1, 3, GHOST); else { px(q - 1, y, 3, 2, GHOST); if (!tinted()) px(q, y + 1, 1, 1, STONE); } }
+  for (let i = 0; i < 5; i++) { const q = hx - i * i * 0.07 * sway + Math.sin(t * 2.4 - i * 0.7) * i * 0.35, y = -14 + by + i * 2.4; if (i % 2) px(q, y, 1, 3, GHOST); else { px(q - 1, y, 3, 2, GHOST); if (!tinted()) px(q, y + 1, 1, 1, STONE); } }
   g.globalAlpha = a;
 }
 /** Three small soul fires circling the hero (behind when `back`): a pale heart, a flame licking up, a tail left along the circle. */

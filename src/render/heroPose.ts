@@ -57,7 +57,7 @@ export function heroPose(h: Hero): Pose {
   else if (s === 'guard') { p.crouch = 2; p.lean = Math.abs(h.vx) > 5 ? -2 : 0; p.arm = -0.35; p.legA = 3; p.legB = -3; }
   else if (s === 'hurt') { p.lean = -3; p.arm = 1.7; }
   else if (s === 'air') { p.legA = 4; p.legB = -3; p.liftA = 3; p.liftB = 1; p.rot = -0.6 - clamp(-h.vz / 400, -0.6, 0.9); p.arm = 2.2; }
-  else if (s === 'down' || s === 'dead') { p.rot = -Math.PI / 2; p.arm = 0.2; p.legA = 2; p.legB = -2; }
+  else if (s === 'down' || s === 'dead') { p.rot = -Math.PI / 2; p.arm = 1.35; p.legA = 2; p.legB = -2; }
   else if (s === 'getup') { p.rot = -0.6; p.crouch = 3; }
   return p;
 }
