@@ -10,9 +10,9 @@ import { thunderFlawNow } from '../logic/thunderFlaw';
 const FLARE = 0.15;
 
 const STAR_W = '#fff6d8', STAR_G = '#ffd36b', GOLD = '#b08d57', IVORY = '#efe3c8', STONE = '#4a4a5a', WOOD = '#6b4a2f';
-/** 破绽's edges: grey iron with no shine. */
 /** 饿狼's pelt. */
 const FUR = '#8a8478';
+/** 破绽's edges, grey iron with no shine, and its grip's cloth. */
 const DULL = '#4a5068', CLOTH = '#a03048';
 const WINE = '#6e1a2a', BLOOD = '#b3202a', GHOST = '#bcd7ff', GRIP = '#2e2440', SKIN = '#f0c09a';
 

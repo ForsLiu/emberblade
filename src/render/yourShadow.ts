@@ -11,7 +11,7 @@ import type { Mon } from '../logic/types';
 import { clamp } from '../logic/util';
 import { drawHero, type Pose } from './heroSprite';
 import { ell, g, px, setShades, tintColor } from './gfx';
-import { copyPose, copySwing, copyTrail, droop, spent } from './shadowMoves';
+import { copyPose, copySwing, droop, spent } from './shadowMoves';
 import { hollowNow } from './choice';
 import { ink } from './shadowInk';
 import { limb } from './figure';
@@ -127,7 +127,6 @@ export function drawYourShadow(e: Mon): void {
   const out = e.mv === 'whip' && s === 'act', after = e.mv === 'whip' && s === 'recover' ? 1 - e.st / 0.3 : 0;
   if (out || after > 0) lash(whip.box!, out ? clamp(e.st / (whip.hitAt ?? 0.05), 0.2, 1) : 1, out ? 1 : after);
   else scarf(neck, e.mv === 'whip' && s === 'wind' ? clamp(e.st / 0.5, 0, 1) : 0);
-  if (!outer) copyTrail(e);
   g.save(); g.scale(BIG, BIG);
   if (!outer) setShades(ink);
   drawHero({ ...h, face: 1, state: 'idle', move: null, mkey: null }, 0, 0, (hx, hy, cx) => {
@@ -148,6 +147,6 @@ export function drawYourShadow(e: Mon): void {
   }, { pose: p, hand: 'great', of: e });
   setShades(null);
   g.restore();
-  if (!outer) copySwing(e);
+  if (!outer || e.mv === 'wheel') copySwing(e); // 轮斩's four weapons are inside the status outline too
   if (!outer && e.mv === 'sweep' && (s === 'act' || (s === 'recover' && e.st < 0.15))) crescent(sweep.box![1], s === 'act' ? clamp(e.st / (sweep.hitAt ?? 0.06), 0.3, 1) : 1 - e.st / 0.15);
 }

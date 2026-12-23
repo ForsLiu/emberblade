@@ -5,7 +5,7 @@ import { game, W } from '../logic/state';
 
 /** Four tenths; 1: as solid as they are drawn anyway. */
 export const FAINT = 0.4;
-/** The most opaque anything of a summon at (x, y) may be drawn, its body `half` px either side of its middle. */
+/** The most opaque anything of a summon at (x, y) may be drawn, it and its sword `half` px either side of its middle. */
 export function solidity(x: number, y: number, half: number): number {
   if (game.choice) return FAINT;
   const h = W.hero; return h && !h.dead && Math.abs(h.x - x) < half + 8 && Math.abs(h.y - y) < 14 ? FAINT : 1;

@@ -17,7 +17,7 @@ export function tombWrap(): void {
   const n = Math.min(3, tombStacks()); if (!n) return;
   const a = g.globalAlpha, t = game.atime;
   for (let i = 0; i < n; i++) {
-    const x = 16 + i * 7, fl = Math.sin(t * 14 + i * 2);
+    const x = 14 + i * 9, fl = Math.sin(t * 14 + i * 2);
     g.globalAlpha = a; for (const [w, c] of [[3.5, NIGHT], [2, GHOST]] as const) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.ellipse(x, 0, 3, 6, 0, 0, Math.PI * 2); g.stroke(); } // 2 px solid on a dark bed (BACKLOG 183)
     g.globalAlpha = a; px(x - 1 + (fl > 0 ? 1 : 0), -10 - (fl > 0.5 ? 1 : 0), 2, 4, GHOST); px(x, -7, 1, 1, '#ffffff'); // playtest 136: thicker rings, bigger flames
   }

@@ -56,7 +56,7 @@ import { drawCommander } from './commander';
 import { drawSwordField } from './swordField';
 import { drawSaintGear } from './saintGear';
 import { drawAsh, drawStomps } from './setTrails';
-import { drawInkThrown, inkThrown } from './shadowMoves';
+import { copyTrail, drawInkThrown, inkThrown } from './shadowMoves';
 import { drawInkBursts, drawRifts } from './shadowInk';
 import { drawPaleRims } from './monsterSprites';
 import { drawLampLight, drawLampName, drawTideFloor } from './tide';
@@ -77,6 +77,7 @@ function drawEnt(e: Actor, cam: number): void {
   if (e.state === 'dead' && e.kind !== 'boss' && e.st > 0.35 && Math.floor(e.st * 16) % 2 === 0) return;
   const draw = (x: number, y: number) => { if (e.kind === 'hero') drawHero(e, x, y); else DRAW_MON[e.kind](e, x, y); };
   // status outline first, at full strength (a spawning monster fades in, its outline does not)
+  if (e.kind === 'boss' && e.bid === 'shadow') { g.save(); g.translate(sx, sy); g.scale(e.face, 1); copyTrail(e); g.restore(); } // under the outline (BACKLOG 183)
   if (e.kind !== 'hero') drawAilUnder(e, sx, sy); else { drawBloodTrail(e, sx, sy); drawDashTrail(e, sx, sy); }
   drawOutline(e, sx, sy, draw);
   const fade = e.kind === 'hero' || e.kind === 'boss' || noData(e.kind) ? 0 : W.D.monsters[e.kind].spawnInv ?? 0;

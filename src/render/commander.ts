@@ -61,20 +61,20 @@ function rider(x: number, y: number, f: number, a: number, big: number, arm: num
 export function drawCommander(cam: number): void {
   const L = lordLook(), t = game.atime;
   if (L.flash < 0.25) { g.globalAlpha = (1 - L.flash / 0.25) * 0.28; g.fillStyle = LORD_COL; g.fillRect(0, 0, VW, VH); g.globalAlpha = 1; }
-  for (const b of L.blows) { const k = (t - b.at) / 0.5; g.globalAlpha = (1 - k) * 0.8; g.strokeStyle = LORD_COL; g.lineWidth = 2; g.beginPath(); g.ellipse(b.x - cam, b.y, b.r * (0.6 + k * 0.6), b.r * 0.3 * (0.6 + k * 0.6), 0, 0, Math.PI * 2); g.stroke(); }
+  for (const b of L.blows) { const k = (t - b.at) / 0.5; g.globalAlpha = Math.min(solidity(b.x, b.y, b.r), (1 - k) * 0.8); g.strokeStyle = LORD_COL; g.lineWidth = 2; g.beginPath(); g.ellipse(b.x - cam, b.y, b.r * (0.6 + k * 0.6), b.r * 0.3 * (0.6 + k * 0.6), 0, 0, Math.PI * 2); g.stroke(); }
   for (const s of L.swings) {
     // a 完美格挡's riposte: a size bigger, and it stays 0.15 s before it fades (SPEC M5 1a)
     const age = t - s.at, k = clamp((age - (s.big ? BIG_HOLD : 0)) / 0.4, 0, 1), sw = Math.min(1, (age / 0.4) * 3), big = s.big ? BIG_R : 1, r = clamp(s.r * 0.7, 26, 90) * big;
-    g.globalAlpha = (1 - k) * 0.85; g.strokeStyle = LORD_COL; g.lineWidth = (5 * (1 - k) + 1) * big; g.lineCap = 'round';
+    g.globalAlpha = Math.min(solidity(s.x + s.face * r * 0.5, s.y, r * 0.5), (1 - k) * 0.85); g.strokeStyle = LORD_COL; g.lineWidth = (5 * (1 - k) + 1) * big; g.lineCap = 'round';
     g.save(); g.translate(Math.round(s.x - cam), Math.round(s.y)); g.scale(s.face, 1);
     g.beginPath(); g.arc(10, -40 * big, r, -1.3, -1.3 + 2.4 * sw); g.stroke(); g.restore();
   }
   g.globalAlpha = 1;
   const C = L.charge;
   if (C) for (const dy of C.rows) for (let i = 0; i < C.riders; i++) {
-    const x = C.lead - C.dir * i * C.gap - cam, y = C.y + dy;
+    const x = C.lead - C.dir * i * C.gap - cam, y = C.y + dy, cap = solidity(x + cam, y, 16);
     g.globalAlpha = 0.35; g.fillStyle = LORD_COL; g.fillRect(Math.round(Math.min(x, x - C.dir * 40)), Math.round(y - 3), 40, 3); // the mist trailing under the hooves
-    rider(x, y - 4, C.dir, 0.85, 0.6, -0.5, false);
+    rider(x, y - 4, C.dir, 0.85, 0.6, -0.5, false, cap);
   }
   const at = L.at; if (!at) return;
   // rising out of the circle for the first 0.6 s; then floating, hooves off the ground
@@ -83,6 +83,6 @@ export function drawCommander(cam: number): void {
   // the sword: raised up for a 魂爆, swung through a 亡灵版本, pointed ahead in 全军冲锋, else held low forward
   const arm = L.raise < RAISE ? -1.4 : L.swing < SWING ? -1.2 + 2 * (L.swing / SWING) : C ? -0.1 : 0.35;
   g.save(); g.beginPath(); g.rect(x - 60, foot - 90 * rise - 10, 120, 90 * rise + 20); g.clip();
-  rider(x, foot + (1 - rise) * 40, at.face, 0.9, 1, arm, true, solidity(at.x, at.y, 26));
+  rider(x, foot + (1 - rise) * 40, at.face, 0.9, 1, arm, true, solidity(at.x, at.y, 34));
   g.restore();
 }

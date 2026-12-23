@@ -19,7 +19,7 @@ function rect(x: number, y: number, w: number, h: number, col: string): void { g
 export function drawKnight(cam: number): void { for (const k of knightsAll()) drawOne(k, cam); }
 function drawOne(k: ReturnType<typeof knightsAll>[number], cam: number): void {
   const t = game.atime, f = k.face, bob = Math.sin(t * 3) * 1.5;
-  const cap = solidity(k.x, k.y, 9);
+  const cap = solidity(k.x, k.y, 20);
   const x = Math.round(k.x - cam), foot = Math.round(k.y - 6 + bob); // it floats a little above the ground
   // coming in and the last second: fades
   const keep = sleeplessKeep(), a = keep ? 1 : clamp(Math.min((k.life - k.left) / 0.3, k.left / 1), 0, 1); // 不眠 (BACKLOG 136): it never fades

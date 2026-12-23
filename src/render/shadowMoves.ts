@@ -7,7 +7,7 @@ import type { CartProj, ChainProj, Mon, OrbProj, Proj } from '../logic/types';
 import { clamp } from '../logic/util';
 import type { Pose } from './heroSprite';
 import { ell, g } from './gfx';
-import { CYAN, CYAN_L, dashTrail, INK, SMOKE, wheelCut, wheelWind } from './shadowInk';
+import { AFTER, CYAN, CYAN_L, dashTrail, INK, SMOKE, wheelCut, wheelWind } from './shadowInk';
 
 /** Sword arm [raised, struck] (0 straight ahead, π/2 down, π behind, −π/2 up), then lean and crouch [raised, struck]. */
 type Row = [number, number, number, number, number, number];
@@ -20,9 +20,9 @@ const POSE: Record<string, Row> = {
 };
 const mix = (a: number, b: number, k: number): number => a + (b - a) * k;
 
-/** Out of breath after 暴走 (its long cooldown, playtest 170): the sword's tip let down to the floor, the body low and heaving. */
+/** Out of breath after 暴走 (its long cooldown, playtest 170): hunched low over the sword, its tip on the floor, heaving. */
 export const spent = (e: Mon): boolean => e.mv === 'frenzy' && !e.ghost && (e.state === 'recover' ? e.st > 0.3 : (e.state === 'idle' || e.state === 'walk') && e.cd > 0.4);
-export function droop(p: Pose, t: number): void { p.arm = 1.08; p.lean = 5; p.crouch = 4 + Math.round(Math.sin(t * 3.5)); p.legA = 4 + p.legA * 0.4; p.legB = -4 + p.legB * 0.4; }
+export function droop(p: Pose, t: number): void { p.crouch = 7 + Math.round(Math.sin(t * 3.5)); p.arm = 0.48; p.lean = 9; p.legA = 4 + p.legA * 0.4; p.legB = -4 + p.legB * 0.4; }
 
 /** Sets `p` for a copied skill: `k` 0 to 1 through the wind-up, `t` its held clock. For the first tenth of a second the skill's own stroke flashes past (ART 影子学招), then the arm goes up. */
 export function copyPose(e: Mon, p: Pose, k: number, t: number): void {
@@ -59,10 +59,10 @@ export function copyTrail(e: Mon): void {
 export function copySwing(e: Mon): void {
   const A = e.mv && POSE[e.mv] ? moveOf(e, e.mv) : undefined; if (!A || !A.box) return;
   if (e.mv === 'wheel' && e.state === 'wind') { wheelWind(clamp(e.st / (e.phase === 2 ? A.rageWind ?? A.wind : A.wind), 0, 1)); return; }
-  const act = e.state === 'act', after = e.state === 'recover' ? 1 - e.st / 0.18 : 0; if (!act && after <= 0) return;
+  const act = e.state === 'act', after = e.state === 'recover' ? 1 - e.st / AFTER : 0; if (!act && after <= 0) return;
   const [lo, hi, depth, , top] = A.box, k = act ? clamp(e.st / (A.hitAt ?? 0.05), 0.25, 1) : 1, a0 = e.ghost ? 1 : g.globalAlpha; // the pale shadow's blow is as real as the first: solid
   g.save(); g.globalAlpha = a0 * (act ? 1 : after);
-  if (e.mv === 'wheel') wheelCut(k, A.box);
+  if (e.mv === 'wheel') wheelCut(k);
   else if (A.do === 'pull') { if (!act) { stroke((lo + hi) / 2, -top * 0.45, (hi - lo) / 2, top * 0.45, 0, Math.PI * 2, 8); } }
   else if (A.do === 'box') {
     if (e.mv === 'rise') stroke(0, -top * 0.42, hi, top * 0.55, 1.2, mix(1.2, -1.45, k), 14);
