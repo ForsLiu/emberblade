@@ -9,7 +9,7 @@ import { moveOf } from '../logic/shadowCopy';
 import { game, W } from '../logic/state';
 import type { Mark, Mon } from '../logic/types';
 import { clamp } from '../logic/util';
-import { ell, g, px, setShades, setTint, tintColor } from './gfx';
+import { drawTo, ell, g, px, setShades, setTint, tintColor } from './gfx';
 import { saintSword } from './saint';
 
 export const INK = '#0b0d18', SMOKE = '#2b3050', CYAN = '#5fd0e0', CYAN_L = '#a8eef6';
@@ -26,13 +26,23 @@ export function ink(c: string): string {
 /** 光剑's blade of light is a blade of ink here, as long as the hero's, with a cold bright heart: saintSword alone draws only the 短剑 in it (playtest 183). */
 const LIGHT = 30;
 function shape(w: WeaponId): void { if (w === 'light') { px(0, -1.2, 6, 2.4, '#4a3020'); px(6, -3, 2, 6, '#b08d57'); px(8, -2.5, LIGHT - 8, 5, '#4a5068'); } else saintSword(w); }
-/** One of 剑圣's four weapons in ink, pointing along `a` from HUB, its hilt OUT px off it (clear of the hollow in the chest), `k` times the hero's: `edge` round it, then the blade. */
+/** The four weapons as painted, one small picture for each size and edge (a status outline draws them nine times over a frame). */
+const pics = new Map<string, HTMLCanvasElement>();
+/** Room in a picture before the hilt and either side of the blade, px. */
+const PAD = 8, SIDE = 34;
+function picture(w: WeaponId, k: number, edge: string, flat: boolean): HTMLCanvasElement {
+  const key = `${w} ${k} ${edge} ${flat}`; let c = pics.get(key); if (c) return c;
+  c = document.createElement('canvas'); c.width = Math.ceil(44 * k) + PAD * 2; c.height = SIDE * 2; pics.set(key, c); const o = c.getContext('2d')!, was = tintColor();
+  o.translate(PAD, SIDE); o.scale(k, k);
+  drawTo(o, () => {
+    setTint(edge); for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { g.save(); g.translate(dx * 1.2 / k, dy * 1.2 / k); shape(w); g.restore(); }
+    setTint(null); if (!flat) { setShades(ink); shape(w); setShades(null); if (w === 'light') px(9, -0.5, LIGHT - 11, 1, CYAN_L); }
+  });
+  setTint(was); return c;
+}
+/** One of 剑圣's four weapons in ink, pointing along `a` from HUB, its hilt OUT px off it (clear of the hollow in the chest), `k` times the hero's, `edge` round it. In a status outline's pass it is part of the silhouette (docs/PILLARS.md 状态提示). */
 function inkWeapon(w: WeaponId, a: number, k: number, edge: string): void {
-  g.save(); g.translate(0, HUB); g.rotate(a); g.translate(OUT, 0); g.scale(k, k);
-  const outer = tintColor(); // in a status outline's pass the weapon is part of the silhouette (docs/PILLARS.md 状态提示)
-  setTint(outer ?? edge); for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { g.save(); g.translate(dx * 1.2 / k, dy * 1.2 / k); shape(w); g.restore(); }
-  if (outer) { g.restore(); return; }
-  setTint(null); setShades(ink); shape(w); setShades(null); if (w === 'light') px(9, -0.5, LIGHT - 11, 1, CYAN_L); g.restore();
+  const outer = tintColor(), sm = g.imageSmoothingEnabled; g.save(); g.translate(0, HUB); g.rotate(a); g.imageSmoothingEnabled = false; g.drawImage(picture(w, k, outer ?? edge, !!outer), OUT - PAD, -SIDE); g.restore(); g.imageSmoothingEnabled = sm;
 }
 
 /** 轮斩's four: which, the angle it comes from (0 ahead, π behind, up negative) and the one it ends on, its size. Ahead they end inside 112 px, behind inside 90 (its box). */

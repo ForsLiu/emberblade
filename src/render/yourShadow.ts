@@ -147,6 +147,6 @@ export function drawYourShadow(e: Mon): void {
   }, { pose: p, hand: 'great', of: e });
   setShades(null);
   g.restore();
-  if (!outer || e.mv === 'wheel') copySwing(e); // 轮斩's four weapons are inside the status outline too
+  if (!outer || (e.mv === 'wheel' && s !== 'recover')) copySwing(e); // 轮斩's four weapons are inside the status outline too; fading after the blow they are not (a see-through silhouette fills with the outline's colour)
   if (!outer && e.mv === 'sweep' && (s === 'act' || (s === 'recover' && e.st < 0.15))) crescent(sweep.box![1], s === 'act' ? clamp(e.st / (sweep.hitAt ?? 0.06), 0.3, 1) : 1 - e.st / 0.15);
 }

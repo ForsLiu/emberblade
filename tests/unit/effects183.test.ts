@@ -18,13 +18,13 @@ const el = (): unknown => ({ getContext: ctx, width: 0, height: 0, style: {}, cl
 const fresh = (): void => { seen.cols.clear(); seen.alphas.length = 0; seen.calls.length = 0; };
 const copies = (bosses as unknown as { shadow?: { copies: Record<string, BossAttack> } }).shadow!.copies;
 let ink: typeof import('../../src/render/shadowInk'), moves: typeof import('../../src/render/shadowMoves'), gfx: typeof import('../../src/render/gfx'), st: typeof import('../../src/logic/state'), hs: typeof import('../../src/render/heroSprite'), fig: typeof import('../../src/render/figure'), sum: typeof import('../../src/render/summons'), epic: typeof import('../../src/render/epicBlade'), kn: typeof import('../../src/render/knight'), klog: typeof import('../../src/logic/knight');
-let clog: typeof import('../../src/logic/commander'), com: typeof import('../../src/render/commander'), rep: typeof import('../../src/logic/runeEpics'), rg: typeof import('../../src/render/runeGear'), sf: typeof import('../../src/render/swordField'), slog: typeof import('../../src/logic/swordField');
+let you: typeof import('../../src/render/yourShadow'), clog: typeof import('../../src/logic/commander'), com: typeof import('../../src/render/commander'), rep: typeof import('../../src/logic/runeEpics'), rg: typeof import('../../src/render/runeGear'), sf: typeof import('../../src/render/swordField'), slog: typeof import('../../src/logic/swordField');
 beforeAll(async () => {
   vi.stubGlobal('document', { createElement: el, getElementById: el, querySelector: el, documentElement: el(), body: el() });
   vi.stubGlobal('matchMedia', () => ({ matches: false }));
   ink = await import('../../src/render/shadowInk'); moves = await import('../../src/render/shadowMoves'); gfx = await import('../../src/render/gfx'); st = await import('../../src/logic/state'); hs = await import('../../src/render/heroSprite');
   fig = await import('../../src/render/figure'); sum = await import('../../src/render/summons'); epic = await import('../../src/render/epicBlade'); kn = await import('../../src/render/knight'); klog = await import('../../src/logic/knight');
-  clog = await import('../../src/logic/commander'); com = await import('../../src/render/commander'); rep = await import('../../src/logic/runeEpics'); rg = await import('../../src/render/runeGear'); sf = await import('../../src/render/swordField'); slog = await import('../../src/logic/swordField');
+  you = await import('../../src/render/yourShadow'); clog = await import('../../src/logic/commander'); com = await import('../../src/render/commander'); rep = await import('../../src/logic/runeEpics'); rg = await import('../../src/render/runeGear'); sf = await import('../../src/render/swordField'); slog = await import('../../src/logic/swordField');
 });
 /** Paints with the real pixel painter; the picture's columns from the origin and its colours. */
 function paint(f: () => void): { lo: number; hi: number; cols: Set<number> } {
@@ -43,7 +43,7 @@ describe('剑圣\'s two skills as 你的影子 does them', () => {
       const a = q.from + (q.to - q.from) * k, tip = ink.OUT + { great: 42, tachi: 34, dual: 34, light: 30 }[q.w] * q.k; // hilt to tip, from saintSword
       const x = Math.cos(a) * tip; if (q.back) expect(x).toBeGreaterThanOrEqual(box[0]); else expect(x).toBeLessThanOrEqual(box[1]);
     }
-    const counts = [0.1, 0.35, 0.6, 0.85].map((k) => { fresh(); ink.wheelWind(k); return seen.calls.filter((c) => c.startsWith('rotate')).length; });
+    const counts = [0.1, 0.35, 0.6, 0.85].map((k) => { fresh(); ink.wheelWind(k); return seen.calls.filter((c) => c.startsWith('drawImage')).length; });
     for (let i = 1; i < 4; i++) expect(counts[i]).toBeGreaterThan(counts[i - 1]);
     fresh(); ink.wheelWind(1); ink.wheelCut(1); ink.wheelSweep(1, box); for (const c of [...STAR, '#ffffff', INV_WHITE, ARMOR_RED, ARMOR_YELLOW]) expect(seen.cols.has(c), c).toBe(false);
     expect(seen.calls.filter((c) => c.startsWith('arc')).every((c) => Number(c.split(' ')[1].split(',')[2]) <= box[1])).toBe(true);
@@ -52,6 +52,13 @@ describe('剑圣\'s two skills as 你的影子 does them', () => {
   it('轮斩\'s weapons are painted in a status outline\'s pass too, all in its colour', () => {
     gfx.setTint(ARMOR_RED); fresh(); ink.wheelWind(1); ink.wheelCut(1); const cols = [...seen.cols]; expect(gfx.tintColor()).toBe(ARMOR_RED); gfx.setTint(null);
     expect(cols).toEqual([ARMOR_RED]);
+    // through the shadow's own sprite: in the wind-up and the blow the outline's pass has them, while they fade after it not
+    const weapons = (state: string): number => {
+      const h = { kind: 'hero', state: 'idle', x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, face: 1, anim: 0, st: 0, move: null, inv: 0, hp: 1, maxHp: 1 } as unknown as Hero; st.W.hero = h; gfx.frame.n++;
+      const e = { kind: 'boss', bid: 'shadow', copies: ['wheel'], mv: 'wheel', state, st: 0.1, anim: 0, phase: 1, x: 0, y: 0, z: 0, face: 1, vx: 0, vy: 0, fx: {}, mk: [] } as unknown as Mon;
+      gfx.setTint(ARMOR_RED); fresh(); you.drawYourShadow(e); gfx.setTint(null); st.W.hero = null; return seen.calls.filter((c) => c.startsWith('drawImage')).length;
+    };
+    const body = weapons('recover'); expect(weapons('act')).toBe(body + 4); expect(weapons('wind')).toBeGreaterThan(body);
   });
 
   it('裂空波: the crescent leaves the sword as the strip fires and is at the wall when it goes out, both ways', () => {
