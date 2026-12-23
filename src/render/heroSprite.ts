@@ -10,7 +10,7 @@ import type { CircleKind } from '../logic/rune';
 import { heroWeapon } from '../logic/saint';
 import { wheelWeapon } from '../logic/wheel';
 import { lookBranch } from '../logic/branch';
-import { ponytail, saintCoat, saintSword, sheathLight, wornBack, wornHip } from './saint';
+import { lightBlade, ponytail, saintCoat, saintSword, sheathLight, wornBack, wornHip } from './saint';
 import type { Hero } from '../logic/types';
 import type { WeaponId } from '../logic/data';
 import { g, px, shadesNow, tinted } from './gfx';
@@ -21,7 +21,7 @@ import { epicHeld } from '../logic/sets';
 import { figure, follow } from './figure';
 import type { Pix } from './pix';
 import { heroPose, type Pose } from './heroPose';
-import { EYE, farArm, head, IRON, LAMP_EDGE, LEATHER, legs, MARK, pauldron, scarfKnot, scarfTail, SCARF, skirt, SKIN, TIP, torso } from './heroBody';
+import { EYE, farArm, head, IRON, LAMP_EDGE, LEATHER, legs, MARK, markAt, pauldron, scarfKnot, scarfTail, SCARF, skirt, SKIN, TIP, torso } from './heroBody';
 import { armRunes, ball, BLOOD, chain, cloak, DRESS, GHOST, longCoat, runeArm, sleeve, wisps, type Look } from './heroOutfit';
 
 export { kneelPose, type Pose } from './heroPose';
@@ -29,9 +29,11 @@ export { kneelPose, type Pose } from './heroPose';
 type Blade = 'jagged' | 'rune' | 'saint' | null;
 /** How many notches show on each edge of the old greatsword: twelve in all (docs/ART.md 剑士). */
 const NOTCH = 6;
+/** 剑圣's weapon in hand: the one given, 轮斩's for the turn, else the one chosen. */
+const held = (hand?: WeaponId | null): WeaponId => hand ?? (W.hero && wheelWeapon(W.hero)) ?? heroWeapon() ?? 'great';
 /** The weapon in hand along +x from the shoulder at the origin (the caller turns it): 11 to 39 px out. */
 function weapon(look: Blade, epic: string | null, swing: boolean, hand: WeaponId | null, back = false): void {
-  if (look === 'saint') { saintSword(hand ?? (W.hero && wheelWeapon(W.hero)) ?? heroWeapon() ?? 'great', game.atime, epic, swing, back); return; } // whichever of the four weapons (BACKLOG 92; 轮斩 96: the turn's)
+  if (look === 'saint') { saintSword(held(hand), game.atime, epic, swing, back); return; } // whichever of the four weapons (BACKLOG 92; 轮斩 96: the turn's)
   if (epic && drawEpicBlade(epic, game.atime, swing)) return; // the worn 史诗 (BACKLOG 130)
   px(5, -1, 4, 2, LEATHER[1]); px(9, -4, 2, 8, LAMP_EDGE); px(9, -4, 1, 6, MARK);
   if (look === 'jagged') {
@@ -61,6 +63,7 @@ function oneAura(aura: CircleKind): void {
 export interface HeroLook {
   pose: Pose; hand: WeaponId;
   /** With the scarf after all (the hero in an ending's picture, BACKLOG 166b); 你的影子's is smoke, drawn apart. */ scarf?: true;
+  /** The mark gone out: a plain scar (《斩影》). */ scar?: boolean;
   /** Whose likeness, painted once a frame for each: never the hero (`h` itself has its own picture in the frame), only one drawn many times over. */ of?: object;
 }
 /** `over` draws last, in the sprite's own frame (it leans, rolls and turns with it), told where the head and the chest are (the 影子孩子's eyes and dots, BACKLOG 163). */
@@ -101,7 +104,7 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
     if (look === 'rune') longCoat(x, by, sway, true, !!p.kneel); else if (look !== 'saint') skirt(x, by, d, sway, true);
     if (look === 'rune' && !p.kneel) runeArm(x, by, sway); else farArm(p, Math.round(x), by, d);
     legs(p, by, d.legs, false); legs(p, by, d.legs, true);
-    torso(x, by, d, sway);
+    torso(x, by, d, sway, !!p.kneel, as?.scar);
     if (look === 'rune') longCoat(x, by, sway, false, !!p.kneel); else if (look === 'saint') { saintCoat(x, by, sway, false); if (!lying) wornHip(Math.round(x), by, as?.hand); } else if (!p.kneel) skirt(x, by, d, sway, false);
     pix.cloth = false;
     head(hx, hy, red ? BLOOD : EYE);
@@ -118,12 +121,13 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
   if (!p.ball) {
     const a = g.globalAlpha;
     // the mark's light through the cloth: none on a silhouette or on the shadow
-    if (look !== 'saint' && !tinted() && !shadesNow()) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = a * (0.1 + 0.05 * Math.sin(t * 3)); px(x - 4, -27 + by, 7, 7, MARK); px(x - 3, -28 + by, 5, 9, MARK); g.globalCompositeOperation = 'source-over'; g.globalAlpha = a; }
+    if (look !== 'saint' && !as?.scar && !tinted() && !shadesNow()) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = a * (0.1 + 0.05 * Math.sin(t * 3)); const [mx, my] = markAt(!!p.kneel, x, by); px(mx - 3, my - 3, 7, 7, MARK); px(mx - 2, my - 4, 5, 9, MARK); g.globalCompositeOperation = 'source-over'; g.globalAlpha = a; }
     // 血怒: the eyes glow blood red (docs/ART.md), brighter in the deeper tier
     if (red) { g.globalAlpha = a * (red > 1 ? 0.6 : 0.35); px(hx + 3, hy + 3, 1, 2, BLOOD); px(hx + 5, hy + 3, 1, 2, BLOOD); px(hx + 6, hy + 3, 1, 2, BLOOD); g.globalAlpha = a; }
     if (auras.includes('ice')) { g.globalAlpha = a * 0.6; px(2 + L * 0.6, -27 + by, 5, 8, '#dfeaff'); g.globalAlpha = a; } // 降灵 (BACKLOG 91): 冰 frosts the sword arm over
     if (look === 'rune' && !as && !p.kneel) chain(x, by, sway, t);
     if (look === 'saint') sheathLight(Math.round(x), by);
+    if (blade === 'saint' && held(as?.hand) === 'light') arm(sw, () => lightBlade(t));
     arm(sw, () => { for (const k of auras) oneAura(k); if (hero) tombWrap(); }); // 守墓人 5 件 (BACKLOG 136): several at once; 剑冢 3 件: its soul-fire rings
     if (look === 'rune' && !as) wisps(t, by, false);
   }

@@ -61,16 +61,20 @@ export function legs(p: Pose, by: number, c: Ramp, near: boolean): void {
 }
 
 /** Chest and waist: the coat closed with three silver clasps, the mark's light through the cloth, the belt with its lantern. `x` the lean at the chest. */
-export function torso(x: number, by: number, d: Dress, sway: number): void {
+export function torso(x: number, by: number, d: Dress, sway: number, kneel = false, scar = false): void {
   x = Math.round(x);
   tone(x - 5, -29 + by, 10, 8, d.coat); tone(x - 4, -21 + by, 9, 6, d.coat);
   px(x + 3, -28 + by, 1, 13, d.coat[2]); for (const y of [-27, -19, -17]) px(x + 2, y + by, 2, 1, IRON[0]);
   px(x - 5, -29 + by, 9, 1, d.trim);
-  mark(x - 1, -24 + by);
+  const [mx, my] = markAt(kneel, x, by); if (scar) px(mx, my - 2, 1, 4, SCAR); else mark(mx, my);
   px(x - 4, -16 + by, 9, 2, LEATHER[1]); px(x - 4, -16 + by, 6, 1, LEATHER[0]); px(x + 1, -16 + by, 2, 2, LAMP_EDGE);
   const lx = x - 2 - Math.round(sway * 0.5); // the lantern Marge gave them swings from the belt
   px(lx, -14 + by, 1, 1, LAMP_EDGE); px(lx - 1, -13 + by, 3, 4, LAMP_EDGE); px(lx, -12 + by, 1, 2, SCARF[0]);
 }
+/** The middle of the mark on a chest at `x`; on one knee it is lower and further front, clear of the scarf and the sword arm. */
+export const markAt = (kneel: boolean, x: number, by: number): [number, number] => { x = Math.round(x); return kneel ? [x + 2, -21 + by] : [x - 1, -24 + by]; };
+/** Where 《斩影》 leaves the mark: an ordinary scar. */
+export const SCAR = '#8a5a50';
 /** The four-pointed star, white-gold. */
 export function mark(x: number, y: number): void { px(x, y - 2, 1, 5, MARK); px(x - 2, y, 5, 1, MARK); px(x - 1, y - 1, 3, 3, MARK); px(x, y - 1, 1, 3, TIP); px(x - 1, y, 3, 1, TIP); }
 
@@ -114,5 +118,5 @@ export function scarfTail(x: number, y: number, vx: number, vz: number, t: numbe
 /** Round the neck; `over` drapes it down over the near shoulder (on one knee). */
 export function scarfKnot(hx: number, hy: number, over: boolean): void {
   bitmap(hx - 2, hy + 7, ['.aaaaaaab.', 'aabbbbbbbc', 'abbcbbbcc.', '.ccc.cc...'], { a: SCARF[0], b: SCARF[1], c: SCARF[2] });
-  if (over) bitmap(hx - 4, hy + 9, ['.aaabb..', 'aabbbbc.', 'aabbcbbc', 'abbcbbc.', 'abcbbc..', '.bcbc...', '.b.c....'], { a: SCARF[0], b: SCARF[1], c: SCARF[2] });
+  if (over) bitmap(hx - 4, hy + 9, ['.aaab', 'aabbb', 'aabbc', 'abbcb', 'abcb.', '.bcb.', '.b.c.'], { a: SCARF[0], b: SCARF[1], c: SCARF[2] });
 }

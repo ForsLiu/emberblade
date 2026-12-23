@@ -83,6 +83,7 @@ const lags = new WeakMap<object, Lag>();
 const CATCH = 7;
 /** The speed `of`'s scarf, hair and hem feel: its own (`vx` forward, `vz` up, px/s), caught up with late. */
 export function follow(of: object, vx: number, vz: number): { x: number; y: number } {
+  vx ||= 0; vz ||= 0; // a class card's hero is only a sketch of one
   const t = game.atime, l = lags.get(of), dt = l ? t - l.t : -1;
   if (!l || dt < 0 || dt > 0.5) { const n = { t, x: vx, y: vz }; lags.set(of, n); return n; }
   const k = 1 - Math.exp(-dt * CATCH); l.t = t; l.x += (clamp(vx, -400, 400) - l.x) * k; l.y += (clamp(vz, -400, 400) - l.y) * k; return l;

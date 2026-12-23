@@ -30,8 +30,8 @@ function short(tint: Tint | null = null): void { px(0, -1.2, 6, 2.4, LEATHER[1])
 
 /**
  * The weapon in hand along +x from its hilt at the origin (the caller rotates; docs/ART.md 手里的四种兵器): 巨剑 a wide
- * ~30 px blade; 太刀; 双刀 the 太刀 in front and the 短剑 a little behind it; 光剑 the 短剑 sheathed in a white-gold light
- * blade a span longer (~26 px), its edge flickering (not pure white: that is the 无敌 outline). `back`: held out behind, the
+ * ~30 px blade; 太刀; 双刀 the 太刀 in front and the 短剑 a little behind it; 光剑 the 短剑 whose white-gold light
+ * blade, a span longer (~26 px), is `lightBlade` (not pure white: that is the 无敌 outline). `back`: held out behind, the
  * second of 双刀 stays on the lower side.
  */
 export function saintSword(w: WeaponId, t = 0, epic: string | null = null, swing = false, back = false): void {
@@ -42,11 +42,13 @@ export function saintSword(w: WeaponId, t = 0, epic: string | null = null, swing
     px(11, -2.5, 29, 5, STEEL); px(11, -2.5, 29, 1, STAR); px(11, 1.5, 29, 1, STEEL_DK); px(40, -1.5, 2, 3, STAR);
   } else if (w === 'tachi') tachi(tint);
   else if (w === 'dual') { g.save(); g.translate(-2, back ? -4 : 4); g.rotate(back ? -0.45 : 0.55); short(tint); g.restore(); tachi(tint); }
-  else {
-    const a = g.globalAlpha, f = 0.75 + 0.25 * Math.sin(t * 18);
-    g.globalAlpha = a * 0.35 * f; px(7, -3, 22, 6, STAR); g.globalAlpha = a * 0.8; px(8, -1.5, 20, 3, '#ffe9b0'); g.globalAlpha = a;
-    short(tint); px(21, -0.5, 7, 1, STAR);
-  }
+  else short(tint);
+}
+/** 光剑's light over its 短剑, in the sword's frame: see-through, so it is drawn apart from the inked figure. */
+export function lightBlade(t: number): void {
+  const a = g.globalAlpha, f = 0.75 + 0.25 * Math.sin(t * 18);
+  g.globalAlpha = a * 0.35 * f; px(7, -3, 22, 6, STAR); g.globalAlpha = a * (0.45 + 0.35 * f); px(8, -2, 20, 3, '#ffe9b0'); g.globalAlpha = a;
+  px(9, -1, 19, 1, STAR);
 }
 
 type Worn = 'great' | 'tachi' | 'short';

@@ -12,6 +12,7 @@ import { townView } from '../logic/town';
 import { clamp } from '../logic/util';
 import { heroWeapon } from '../logic/saint';
 import type { Hero } from '../logic/types';
+import { markAt } from './heroBody';
 import { drawHero, kneelPose, type Pose } from './heroSprite';
 import { ell, g, px, setTint } from './gfx';
 import { drawShadowHand, glow, hollowY, star4 } from './choice';
@@ -132,7 +133,7 @@ function breakUp(r: ChoiceRun, cam: number, t: number): void {
 function heroAt(x: number, y: number, face: number, p: Partial<Pose>, mark = 0): void {
   const h = W.hero; if (!h) return;
   const pose: Pose = { lean: 0, bob: 0, crouch: 0, legA: 0, legB: 0, arm: 0.95, rot: 0, spin: false, speed: 0, ...p };
-  drawHero({ ...h, face, state: 'idle', move: null, mkey: null, z: 0 } as Hero, x, y, (_hx, _hy, cx, cy) => { if (mark > 0) { glow(cx + 2, cy, 9 * mark, '255,233,176', 0.9 * mark); star4(cx + 2, cy, 3 * mark + 0.5, 0, STAR); } else px(cx + 2, cy, 1, 3, '#8a5a50'); }, { pose, hand: heroWeapon() ?? 'great', scarf: true });
+  drawHero({ ...h, face, state: 'idle', move: null, mkey: null, z: 0 } as Hero, x, y, (_hx, _hy, cx, cy) => { const [mx, my] = markAt(!!pose.kneel, cx, cy + 24), x = mx + 0.5, y = my + 0.5; if (mark > 0) { glow(x, y, 9 * mark, '255,233,176', 0.9 * mark); star4(x, y, 3 * mark + 0.5, 0, STAR); } }, { scar: mark <= 0, pose, hand: heroWeapon() ?? 'great', scarf: true });
 }
 function street(t: number): void {
   const on = k01(t, TURN, 3.7); drawTown(on, { lamps: on });

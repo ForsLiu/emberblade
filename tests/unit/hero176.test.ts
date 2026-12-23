@@ -78,6 +78,27 @@ describe('the redrawn hero (BACKLOG 176)', () => {
     g.atime += 1 / 60; expect(M.fig.follow(o, 0, 0).x).toBeGreaterThan(130);
   });
 
+  it('a sketch of a hero (the class cards: no speeds given) still has the scarf, and 剑圣 the ponytail', () => {
+    for (const b of LOOKS) expect(has(paint(b, { vz: undefined, vx: 0 }), M.body.SCARF[1]), `${b}`).toBe(true);
+    expect(paint('saint', { vz: undefined }).data).toEqual(paint('saint', { vz: 0 }).data);
+  });
+
+  it('in 《斩影》 the mark goes out in every branch: a plain scar seen in its place, no star left', () => {
+    for (const b of LOOKS) {
+      M.st.save.branch = b; M.gfx.frame.n++;
+      const h = { state: 'idle', vx: 0, vz: 0, face: 1 } as unknown as Hero, as = { pose: M.hs.kneelPose(), hand: 'great' as const, scarf: true as const, scar: true }, lit = { ...as, scar: false };
+      M.hs.drawHero(h, 0, 0, undefined, as); M.hs.drawHero(h, 0, 0, undefined, lit);
+      const p = M.fig.pictureOf(as)!, q = M.fig.pictureOf(lit)!, n = (v: Pix): number => v.data.filter((c) => c === pixel(M.body.MARK)).length;
+      expect(p.data.filter((c) => c === pixel(M.body.SCAR)).length, `${b}`).toBeGreaterThanOrEqual(3); expect(n(p), `${b}`).toBeLessThan(n(q) - 3);
+    }
+  });
+
+  it("光剑's light is see-through and flickers", async () => {
+    const { lightBlade } = await import('../../src/render/saint'), seen = new Set<string>();
+    for (const t of [0, 0.05, 0.1, 0.25]) { const al: number[] = []; const c = { globalAlpha: 1, fillStyle: '', fillRect() { al.push(this.globalAlpha); } }; M.gfx.drawTo(c as unknown as CanvasRenderingContext2D, () => lightBlade(t)); expect(Math.min(...al)).toBeLessThan(0.4); expect(c.globalAlpha).toBe(1); seen.add(al.join()); }
+    expect(seen.size).toBe(4);
+  });
+
   it('is painted once a drawn frame however often it is drawn', () => {
     const h = { state: 'idle', vx: 0, face: 1, anim: 0 } as unknown as Hero; let n = 0; const real = Pix.prototype.finish;
     Pix.prototype.finish = function (...a) { n++; real.apply(this, a); };

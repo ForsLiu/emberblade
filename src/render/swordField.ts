@@ -13,12 +13,12 @@ import { heroWeapon } from '../logic/saint';
 import { fieldLook, fieldNow, SWORD_COL } from '../logic/swordField';
 import type { WeaponId } from '../logic/data';
 import { g } from './gfx';
-import { saintSword } from './saint';
+import { lightBlade, saintSword } from './saint';
 
 /** One small sword of weapon `w` with its tip toward angle `a` (screen radians), hilt at (`x`, `y`), × `k` the size. */
 function sword(x: number, y: number, a: number, w: WeaponId, k: number, alpha: number): void {
   g.save(); g.globalAlpha = alpha; g.translate(Math.round(x), Math.round(y)); g.rotate(a); g.scale(k, k);
-  saintSword(w, game.atime); g.restore();
+  saintSword(w, game.atime); if (w === 'light') lightBlade(game.atime); g.restore();
 }
 
 /** Seconds since 万剑齐发 began (Infinity when it never did). */
