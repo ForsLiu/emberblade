@@ -8,9 +8,9 @@ import { pixel, type Pix } from '../../src/render/pix';
 
 /** Pictures put on the world. */
 let shown = 0;
-/** Rectangles drawn on the world itself (outside a figure): light, smoke, steam. */
+/** Rectangles and ellipses (their boxes) drawn on the world itself (outside a figure): light, smoke, steam. */
 let laid: { c: string; x: number; y: number; w: number; h: number }[] = [];
-const ctx = (): unknown => { const st: Record<string, unknown> = { globalAlpha: 1, fillStyle: '' }; return new Proxy(st, { get: (t, k: string) => (k === 'createImageData' ? (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k === 'fillRect' ? (x: number, y: number, w: number, h: number) => laid.push({ c: String(t.fillStyle), x, y, w, h }) : k === 'drawImage' ? () => { shown++; } : k in t ? t[k] : () => ({ addColorStop() {} })), set: (t, k: string, v) => { t[k] = v; return true; } }); };
+const ctx = (): unknown => { const st: Record<string, unknown> = { globalAlpha: 1, fillStyle: '' }; return new Proxy(st, { get: (t, k: string) => (k === 'createImageData' ? (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k === 'fillRect' ? (x: number, y: number, w: number, h: number) => laid.push({ c: String(t.fillStyle), x, y, w, h }) : k === 'ellipse' ? (x: number, y: number, rx: number, ry: number) => laid.push({ c: String(t.fillStyle), x: Math.round(x - rx), y: Math.round(y - ry), w: Math.round(rx * 2), h: Math.round(ry * 2) }) : k === 'drawImage' ? () => { shown++; } : k in t ? t[k] : () => ({ addColorStop() {} })), set: (t, k: string, v) => { t[k] = v; return true; } }); };
 const el = (): unknown => { const c = ctx(); return { getContext: () => c, width: 0, height: 0, style: {}, classList: { toggle() {}, add() {}, remove() {} }, addEventListener() {} }; };
 type Mods = { fig: typeof import('../../src/render/figure'); gfx: typeof import('../../src/render/gfx'); st: typeof import('../../src/logic/state'); cb: typeof import('../../src/logic/combat'); spr: typeof import('../../src/render/monsterSprites'); status: typeof import('../../src/logic/status') };
 let M: Mods;
