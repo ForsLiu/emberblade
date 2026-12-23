@@ -173,7 +173,7 @@ export const pickKeys = (b: BranchId): { k: SkillKey; name: string }[] => {
 /**
  * 就这样 on the confirm (SPEC M3 8.): the branch is saved; a ring of the branch colour bursts around the hero, who now
  * looks the part and cannot move for `lock` s; the master says `m3.pick.*`, the hero `m3.reply`; the skill card lists
- * what was learned. Back in play left of the door: the door now leads to 落星镇. False when there is nothing to pick.
+ * what was learned. What 你的影子 will learn is counted from here on (BACKLOG 190). Back in play left of the door: the door now leads to 落星镇. False when there is nothing to pick.
  */
 export function pickMaster(b: BranchId): boolean {
   const r = game.train, h = W.hero, B = W.D.branches[b];
@@ -181,7 +181,7 @@ export function pickMaster(b: BranchId): boolean {
   if (r.near) leave(r);
   // the masters' lines still up or waiting go (the one picked speaks next; Q62: another master's line stayed up)
   game.talk = game.talk.filter((x) => (x.ent as Mon).prop?.kind !== 'master');
-  r.real = b; save.branch = b; tidyAfterChange(); resetRune(); resetSaint(); resetBlood(); syncHero();
+  r.real = b; save.branch = b; save.uses = {}; tidyAfterChange(); resetRune(); resetSaint(); resetBlood(); syncHero();
   h.hp = h.maxHp; for (const k of masterKeys(b)) h.cds[k] = 0;
   stepBack(h); game.mode = 'play'; r.lock = trainData().lock;
   burst(h.x, h.y, h.h * 0.5, 26, B.col, 140, 0.5, 2); burst(h.x, h.y, h.h * 0.5, 10, '#fff6d8', 90, 0.4, 2);
@@ -203,7 +203,7 @@ export function pickMaster(b: BranchId): boolean {
  */
 export function changeBranch(b: BranchId | null): boolean {
   if (!W.D.hero.test || game.dojo || game.train || save.branch === b) return false;
-  setBranch(b); resetRune(); resetBlood();
+  setBranch(b); save.uses = {}; resetRune(); resetBlood();
   if (b) masterSkills(branchLearned(b)); // the master's skill is new: into `fresh` (BACKLOG 85)
   writeSave(); sfx('equip');
   return true;

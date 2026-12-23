@@ -2,6 +2,7 @@
 import { save } from '../logic/state';
 import { fill, fmt, TXT } from '../logic/text';
 import { curEquip, forgeInfo, forgeOnce, matWorthOf, matDefault, matEnough, matMin, weaponLv } from '../logic/gear';
+import { bookTime } from '../logic/playTime';
 import { bookView, bookWho } from '../logic/book';
 import { epicWorn } from '../logic/sets';
 import { storyLine } from '../logic/story';
@@ -53,7 +54,7 @@ export function matNext(): void { matPick = (shownMat(weaponLv()) + 1) % TXT.mat
 /** 皮普的本子: the people lit, the things forgotten and the endings seen (BACKLOG 167), in order; an empty column says 还没有。 */
 export function showBook(): void {
   const v = bookView(save);
-  $('bkTitle').textContent = TXT.bookTitle; $('bkLine').textContent = TXT.bookLine;
+  $('bkTitle').textContent = TXT.bookTitle; $('bkLine').textContent = TXT.bookLine; $('bkTime').textContent = bookTime(); $('bkTime').hidden = !bookTime();
   $('bkLitT').textContent = TXT.bookLit; $('bkForgotT').textContent = TXT.bookForgot; $('bkEndsT').textContent = TXT.bookEnds;
   for (const [id, items] of [['bkLit', v.lit], ['bkForgot', v.forgot], ['bkEnds', v.ends]] as const) {
     const ol = $(id); ol.textContent = '';

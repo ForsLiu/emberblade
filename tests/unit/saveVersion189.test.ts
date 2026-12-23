@@ -29,8 +29,8 @@ describe('versions', () => {
     expect(upgrade({ a: 5, v: 1 }, 1, steps)).toEqual({ a: 5, b: 6, c: 3, v: 3 });
     expect(upgrade({ v: 3 }, 3, steps)).toEqual({ v: 3 });
   });
-  it('0 → 1 writes the number and nothing else', () => {
-    const r = JSON.parse(V0); expect(upgrade(r, 0)).toEqual({ ...r, v: V });
+  it('0 → 1 writes the number and nothing else; 1 → 2 the casts and the play time (time190.test.ts)', () => {
+    const r = JSON.parse(V0); expect(upgrade(r, 0)).toEqual({ ...r, v: V, slots: [{ ...r.slots[0], time: null, timeEnd: null }, ...r.slots.slice(1)] });
   });
   it('tells apart nothing, a roster, a newer one and rubbish', () => {
     expect([null, '', 'null'].map((t) => openRoster(t).is)).toEqual(['none', 'none', 'none']);

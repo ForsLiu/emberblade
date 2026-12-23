@@ -26,6 +26,7 @@ import { selectKey } from '../logic/swap';
 import { actOf, canon, codesOf, isKey, keyActs } from '../logic/keys';
 import { slotWord } from '../logic/padKeys';
 import { heldSlots } from '../logic/pad';
+import { writeTimeAway } from './persist';
 import { settingsKey } from './settings';
 import { boonMv } from '../logic/boonMoves';
 import { trialPage } from '../logic/train';
@@ -143,6 +144,7 @@ export function installControls(): void {
   addEventListener('resize', resize);
   document.addEventListener('fullscreenchange', onFullscreen);
   addEventListener('beforeunload', onLeave);
+  addEventListener('pagehide', writeTimeAway); document.addEventListener('visibilitychange', () => { if (document.hidden) writeTimeAway(); }); // 游玩时长 (BACKLOG 190); a phone may never say pagehide
   for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => pointer(false));
   installJoystick();
   installButtons();

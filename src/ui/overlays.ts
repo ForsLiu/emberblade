@@ -37,6 +37,7 @@ import { enterDojo } from './dojo';
 import { endDojo, resetDojo } from '../logic/dojo';
 import { skillSpec } from '../logic/branch';
 import { pickAct } from './pick';
+import { foldTime, timeText } from '../logic/playTime';
 import { continueSlot } from '../logic/roster';
 import { askBag, digOverPanel, digResult, quitTo } from './dig';
 
@@ -63,7 +64,7 @@ function syncPauseBoons(): void {
   }
 }
 function resume(): void { if (game.mode === 'pause') { game.mode = 'play'; hideOv(); } }
-export function toTitle(): void { settleChoice(); endDojo(); endTrain(); game.mode = 'title'; game.backdrop = 'demo'; game.skyEnd = null; document.body.dataset.bg = 'demo'; clearWorld(); $('tMeta').textContent = fmt(TXT.titleMeta, { gold: save.gold, lv: weaponLv(), weapon: curEquip().name, best: save.best || '—' });
+export function toTitle(): void { settleChoice(); endDojo(); endTrain(); if (foldTime()) writeSave(); game.mode = 'title'; game.backdrop = 'demo'; game.skyEnd = null; document.body.dataset.bg = 'demo'; clearWorld(); $('tMeta').textContent = fmt(TXT.titleMeta, { gold: save.gold, lv: weaponLv(), weapon: curEquip().name, best: save.best || '—' });
   const c = continueSlot() !== null; $('tCont').hidden = !c; $('tCont').classList.toggle('pri', c); $('tNew').classList.toggle('pri', !c); syncSaveNote();
   showOv('ovTitle');
 }
@@ -100,6 +101,7 @@ export function syncSkillNames(): void {
 /** Starts a run in dungeon `dungeon` (default: the current one again); `retry` (再来, 重新开始) keeps the trip counters. */
 export function startGame(dungeon = game.dungeon, retry = false): void {
   const diff = game.diff;
+  if (foldTime()) writeSave();
   resetRun(retry); ui.padPage = 0; ui.padBack = null; // every run starts on the first page of touch skill keys (BACKLOG 84)
   game.dungeon = clamp(dungeon | 0, 0, W.D.dungeons.length - 1);
   // the difficulty (SPEC M5 2.): a fresh run plays the picked tab when it is open here; 再来 and 重新开始 keep this run's
@@ -110,7 +112,7 @@ export function startGame(dungeon = game.dungeon, retry = false): void {
 
 /** 下井 (BACKLOG 148): a run down 百星井 on way `mode` (tests: `seed`, `start` floor, `short` floors), from the first wave. */
 export function startWellRun(mode: WellMode, seed?: number, start = 1, short = false): void {
-  startWell(mode, seed, start, short); ui.padPage = 0; ui.padBack = null;
+  foldTime(); startWell(mode, seed, start, short); ui.padPage = 0; ui.padBack = null;
   syncSkillNames(); hideOv(); nextWave();
 }
 
@@ -150,8 +152,8 @@ function fillResult(rank: string, fresh = false): void {
   const pl = $('rPity'), line = wr ? wellResultPity(wr, () => wellPityLine()) : resultPityLine(); pl.textContent = line; pl.hidden = !line; // SPEC M5.5 1b: 史诗保底 under the loot
 }
 /** What 结算（终幕） says of 你的影子 just beaten: the skills it took, the lamps it met. */
-function shadowPlace(): { copies: string[]; lamps: number } | undefined {
-  const e = game.choice?.e; return e && { copies: (e.copies ?? []).map((k) => skillSpec(k as SkillKey)?.name ?? ''), lamps: e.tide?.used ?? 0 };
+function shadowPlace(): { copies: string[]; lamps: number; took?: string } | undefined {
+  const e = game.choice?.e; return e && { copies: (e.copies ?? []).map((k) => skillSpec(k as SkillKey)?.name ?? ''), lamps: e.tide?.used ?? 0, took: game.choice?.first && save.timeEnd !== null ? timeText(save.timeEnd) : undefined };
 }
 /**
  * 陨落: 你陨落了。 and the thing forgotten this time (picked when the run ended, the last entry of save.forgot). In 百星井

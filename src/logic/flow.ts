@@ -1,4 +1,5 @@
 // Run flow: rooms and waves, room clear and the door to the next room, result and game over, the per-step update, and the fixed-step tick.
+import { foldTime } from './playTime';
 import { inOneStep } from './stepMemo';
 import { resetThunderFlaw } from './thunderFlaw';
 import { cam, camStep, followAim, lookAtEnter, lookingFree, resetCam } from './camera';
@@ -248,7 +249,7 @@ function nextFloor(): void {
 /** Stood in the lit 井灯's light: home through the result panel with the well's lines (BACKLOG 149; nothing is first-cleared here). */
 function wellHome(): void {
   if (game.mode !== 'play') return;
-  collectLeftovers(); wellEnded(game.well!, 'home'); game.mode = 'result'; writeSave();
+  collectLeftovers(); wellEnded(game.well!, 'home'); game.mode = 'result'; foldTime(); writeSave();
   game.msgs.length = 0;
   hooks.showResult(rating()); sfx('clear');
 }
@@ -262,7 +263,7 @@ function showResult(): void {
   if (game.mode !== 'play') return; game.mode = 'result';
   const r = rating(), order = ['C', 'B', 'A', 'S', 'SS', 'SSS'];
   if (!save.best || order.indexOf(r) > order.indexOf(save.best)) save.best = r;
-  if (!game.choice) { countClear(); endPity(); writeSave(); } // (天洞's were counted at the last blow and as the shadow knelt)
+  if (!game.choice) { countClear(); endPity(); foldTime(); writeSave(); } else if (foldTime()) writeSave(); // (天洞's were counted at the last blow and as the shadow knelt)
   // the pickup lines of the leftovers picked up just now would sit under the result panel (Q62): its loot list names them
   game.msgs.length = 0;
   if (game.choice?.end) { hooks.showEnding(r); return; } // the ending's words first, then the result (BACKLOG 167)
@@ -278,13 +279,13 @@ function endChapter2(): void {
   hooks.staffDone();
 }
 /** 陨落: a thing forgotten, saved; in 百星井 the run is over (BACKLOG 149: what was picked up stays in the bag). */
-function gameOver(): void { if (game.mode !== 'play') return; game.mode = 'over'; pickForgotten(); if (game.well) wellEnded(game.well, 'fall'); writeSave(); hooks.showGameOver(); }
+function gameOver(): void { if (game.mode !== 'play') return; game.mode = 'over'; pickForgotten(); if (game.well) wellEnded(game.well, 'fall'); foldTime(); writeSave(); hooks.showGameOver(); }
 
 /** One step of the 夜雾, heard (BACKLOG 172); true when it reaches 0. */
 function fogRuns(r: NonNullable<typeof game.well>, dt: number, inLamp: boolean): boolean { const a = r.fog, end = !!fogStep(r, dt, inLamp), s = fogSound(a, r.fog); if (s) sfx(s); return end; }
 /** 捞星: the 夜雾 reached 0 — the run ends (not a fall: nothing forgotten, no fall counted), the bag is lost, the show starts. */
 function engulfStart(r: NonNullable<typeof game.well>): void {
-  wellEnded(r, 'fog'); writeSave(); sfx('engulf');
+  wellEnded(r, 'fog'); foldTime(); writeSave(); sfx('engulf');
   const h = W.hero!; Object.assign(h, { state: 'hurt', move: null, mkey: null, vx: 0, vy: 0, vz: 0, stun: 0 });
   W.projs = []; W.nums = []; game.msgs.length = 0; game.banner = null; inp.buf = null;
 }

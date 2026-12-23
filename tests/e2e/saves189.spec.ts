@@ -4,7 +4,7 @@ import { collectErrors, newMobilePage, openGame, press, SHOTS, VIEWPORTS } from 
 
 // BACKLOG 189 (SPEC M7 验收·存档): the saves the game really stored at the end of each milestone (tests/fixtures/saves/) open in
 // the browser: 继续 leads to 落星镇. And the title's last line when the storage cannot be read, is a newer game's, or refuses.
-const DIR = 'tests/fixtures/saves', FILES = ['M1', 'M2', 'M3', 'M3.5', 'M3.6', 'M4', 'M5', 'M5.5', 'M6'];
+const DIR = 'tests/fixtures/saves', FILES = ['M1', 'M2', 'M3', 'M3.5', 'M3.6', 'M4', 'M5', 'M5.5', 'M6', 'v1'];
 const ROSTER = 'ember-trial-roster', get = (page: Page, k: string) => page.evaluate((x) => localStorage.getItem(x), k);
 const put = async (page: Page, all: Record<string, string>) => { await page.goto('./'); await page.evaluate((a) => { localStorage.clear(); for (const k in a) localStorage.setItem(k, a[k]); }, all); };
 
@@ -16,8 +16,8 @@ test('the nine milestones\' saves: 继续 leads to 落星镇, the original text 
     await expect(page.locator('#tNote'), f).toBeHidden();
     await page.click('#tCont'); await expect(page.locator('#ovTown'), f).toHaveClass(/show/);
     await page.evaluate(() => window.__game.addGold(1)); // something to store
-    expect(JSON.parse((await get(page, ROSTER))!).v, f).toBe(1);
-    if (storage[ROSTER]) expect(await get(page, ROSTER + '-v0'), f).toBe(storage[ROSTER]); else expect(await get(page, 'ember-trial-save'), f).toBe(storage['ember-trial-save']);
+    expect(JSON.parse((await get(page, ROSTER))!).v, f).toBe(2);
+    if (storage[ROSTER]) expect(await get(page, `${ROSTER}-v${JSON.parse(storage[ROSTER]).v ?? 0}`), f).toBe(storage[ROSTER]); else expect(await get(page, 'ember-trial-save'), f).toBe(storage['ember-trial-save']);
   }
   expect(errors).toEqual([]);
 });

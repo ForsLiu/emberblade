@@ -9,6 +9,7 @@ import { CLASSES } from './classes';
 import { fill, TXT } from './text';
 import { PEOPLE } from './story';
 import { chapterDungeons, clearedIn } from './chapter';
+import { dropTime } from './playTime';
 import { leaveTown } from './town';
 import { SAVE_VERSION } from './saveVersion';
 import type { OwnKeys } from './keys';
@@ -62,6 +63,7 @@ export function migrate(old: unknown): Roster {
 /** Makes slot `i` (or nothing, for null) the live save: a stored save goes over a fresh one, then gets fixed up as on load. */
 export function useSlot(i: number | null): void {
   const s = i === null ? null : roster.data.slots[i];
+  dropTime();
   Object.assign(save, newSave()); leaveTown(); // what the last character was being told in 落星镇 is not this one's (BACKLOG 168)
   // a save without flags (M1) must not keep the fresh default ones: fixFlags then works out who was lit from `cleared`
   // and a save without a level (before BACKLOG 61) must not keep Lv 1: fixLevel works it out from `cleared`
@@ -73,6 +75,7 @@ export function useSlot(i: number | null): void {
     if (!('fresh' in c)) delete (save as { fresh?: unknown }).fresh;
     // a save without `well` (before M5.5) must not keep the default one: fixWell then opens the well for a 已通关 one
     if (!('well' in c)) delete (save as { well?: unknown }).well;
+    if (!('time' in c)) save.time = null; // not counted from its start (BACKLOG 190)
     Object.assign(save, c);
   }
   save.mute = roster.data.mute;

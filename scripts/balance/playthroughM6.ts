@@ -35,6 +35,8 @@ export function m6Checks(rs: Runs, seeds: number[], tag: string): string[] {
   for (const { branch, runs } of rs) {
     const B = DEFAULT_DATA.branches[branch].name, h = runs.flatMap(holes), won = h.filter((r) => r.ok);
     runs.forEach((p, i) => inside(`${B} 种子 ${seeds[i]} 打完天洞的等级`, p.rows3.find((r) => r.ok)?.lv ?? NaN, 41.3, 42.8));
+    // BACKLOG 190 (SPEC M7 验收·影子和时长): counted from 拜师 on, at least two of the three it takes are the branch's own
+    h.forEach((r, i) => { const own = r.copies.filter((k) => DEFAULT_DATA.skills[k].school === branch).length; console.log(`${tag} ${B} 种子 ${seeds[i]} 影子学的：${r.copies.map((k) => DEFAULT_DATA.skills[k].name).join('、')}`); inside(`${B} 种子 ${seeds[i]} 影子学的本派技能`, own, 2, 3); });
     lvs.push(mean(won.map((r) => r.lv))); times.push(mean(won.map((r) => r.clearTime)));
     inside(`${B} 天洞单次通关(秒)`, mean(won.map((r) => r.clearTime)), 0, 360);
     inside(`${B} 影子那一间(秒)`, mean(won.map((r) => r.bossTime)), 0, 200);

@@ -4,9 +4,20 @@
 
 type Stored = Record<string, unknown>;
 
+const isObj = (v: unknown): v is Stored => !!v && typeof v === 'object' && !Array.isArray(v);
+/** The branches' basic skills, learned by level or star core before 拜师 (as they were at version 1: a step never changes). */
+const BASIC: Record<string, readonly string[]> = { blood: ['cleave', 'drain'], rune: ['iceCircle', 'fireCircle'], saint: ['draw', 'slash'] };
+/** `uses` without the other branches' basic skills: 你的影子 learns what was cast since 拜师, and an old save cannot tell when. None picked: nothing to change. */
+function ownUses(s: Stored): Stored {
+  if (typeof s.branch !== 'string' || !Object.hasOwn(BASIC, s.branch) || !isObj(s.uses)) return {};
+  const out = Object.keys(BASIC).filter((b) => b !== s.branch).flatMap((b) => BASIC[b]);
+  return { uses: Object.fromEntries(Object.entries(s.uses).filter(([k]) => !out.includes(k))) };
+}
+
 /** STEPS[n] takes the contents of version n to n + 1 (`v` itself is written by `upgrade`). A step must not change what it is given. */
 const STEPS: readonly ((r: Stored) => Stored)[] = [
   (r) => r, // 0 → 1: only the number, every character stays as it is
+  (r) => ({ ...r, slots: (r.slots as unknown[]).map((s) => (isObj(s) ? { ...s, ...ownUses(s), time: null, timeEnd: null } : s)) }), // 1 → 2: casts from before 拜师 out, no play time known (BACKLOG 190)
 ];
 export const SAVE_VERSION = STEPS.length;
 
@@ -16,8 +27,6 @@ export function upgrade(r: object, from: number, steps = STEPS): Stored {
   for (let v = from; v < steps.length; v++) out = { ...steps[v](out), v: v + 1 };
   return out;
 }
-
-const isObj = (v: unknown): v is Stored => !!v && typeof v === 'object' && !Array.isArray(v);
 
 /** What a stored text holds: nothing, a roster of version `from`, one from a newer game, or something that cannot be read. */
 export type Opened = { is: 'none' | 'newer' | 'bad' } | { is: 'ok'; from: number; data: Stored };
