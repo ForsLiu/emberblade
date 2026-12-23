@@ -82,7 +82,7 @@ function eye(e: Mon, x: number, y: number, glow: number): void {
   if (glow > 0 && !e.dead) lightOn(e, x, y, 5 + 7 * glow, 5 + 6 * glow, CYAN, 0.25 + 0.4 * glow);
   overlaySpot(e, x - 5, y - 5, 11, 11, (c) => {
     if (e.dead && !e.shade) { px(x - 3, y, 6, 1, STONE_D[2]); return; }
-    const on = flashing(e); if (e.phase === 2 && !on) { const r = '#ff6b6b'; px(x - 3, y - 3, 7, 1, r); px(x - 3, y + 3, 7, 1, r); px(x - 4, y - 2, 1, 5, r); px(x + 4, y - 2, 1, 5, r); } // weak spot, raging
+    const on = flashing(e); if (e.phase === 2 && !on) { const r = '#ff6b6b'; px(x - 4, y - 4, 9, 9, INK_LINE); px(x - 3, y - 3, 7, 1, r); px(x - 3, y + 3, 7, 1, r); px(x - 4, y - 2, 1, 5, r); px(x + 4, y - 2, 1, 5, r); } // weak spot, raging
     px(x - 3, y - 2, 7, 5, INK_LINE); px(x - 2, y - 2, 5, 5, on ? c[0] : CYAN); px(x - 3, y - 1, 7, 3, on ? c[0] : glow > 0.5 ? CYAN_L : CYAN); if (!on) px(x, y - 2, 1, 5, INK_LINE);
   });
 }

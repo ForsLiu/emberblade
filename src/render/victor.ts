@@ -16,7 +16,7 @@ import { bossMove } from '../logic/boss';
 import type { Mon } from '../logic/types';
 import { g, px, tinted } from './gfx';
 import { bitmap, follow, INK_LINE, limb, type Ramp } from './figure';
-import { batWing, bossFigure, bossLeg, breath, core, dome, hull, kneeAt, kneeling, LATE, lightOn, poly, RISE, STAND, steps, tatters, type Steps } from './bossFigure';
+import { batWing, bossFigure, bossLeg, breath, core, dome, hull, kneeAt, kneeling, LATE, lightOn, poly, reel, RISE, STAND, steps, tatters, type Steps } from './bossFigure';
 
 const OWN = { iron: ['#5a5e6a', '#363944', '#1e2028'], ironD: ['#363944', '#1e2028', '#14151c'], link: ['#a4a8b0', '#6a6e78', '#363944'], skin: ['#c8a48c', '#a07c68', '#6e5044'], cloth: ['#7a2434', '#4a1420', '#2e0c14'], blade: ['#c3c8d2', '#8a8e98', '#555a6a'], box: ['#5a5e6a', '#363944', '#1e2028'], wing: ['#232a4a', '#151a30', INK_LINE] } satisfies Record<string, Ramp>;
 type Pal = Record<keyof typeof OWN, Ramp>;
@@ -71,7 +71,12 @@ function pose(e: Mon): Pose {
   if (s === 'flinch') { p.lean = -6; p.legs = { ...STAND, legA: 5, legB: -5 }; }
   if (s === 'interrupted') {
     // knocked out of a 处刑斩 the blade crashes down flat ahead and drags him onto one knee; out of anything else he reels, the blade hanging behind
-    if (A?.safeBack) { const u = clamp(e.st / 0.16, 0, 1); p.drop = u; p.kneel = true; p.crouch = W.D.props.kneelDrop; p.lean = 9 * u; p.hx = lerp(4, 24, u); p.hy = lerp(-70, -9, u); p.a = lerp(-1.75, 0, u * u); }
+    const r = reel(e), rising = r < 1 && e.st > 0.2;
+    if (A?.safeBack) {
+      const D = W.D.props.kneelDrop; p.lean = 9 * r; p.crouch = D * Math.min(1, r / 0.9); p.kneel = r > 0.5; p.drop = r;
+      if (rising) { p.hx = lerp(p.hx, 24, r); p.hy = lerp(p.hy, -9, r); p.a = lerp(p.a, 0, r); } // the blade lifted with him, back to its rest
+      else { const u = clamp(0.7 + e.st * 2, 0, 1); p.hx = lerp(4, 24, u); p.hy = lerp(-70, -9, u); p.a = lerp(-1.75, 0, u); }
+    } else if (rising) { p.crouch = 7 * r; p.lean = -4 * r; } // the blade's tip on the floor ahead again
     else { p.lean = -15; p.crouch = 7; p.one = true; p.out = false; p.hx = -17; p.hy = -24 + up * 0.5; p.a = toFloor(p.hy, true); p.legs = { ...STAND, legA: 11, legB: -6 }; }
   }
   // the change (logic/victor.ts formStep): the reliquary opens, the night wraps him, the wings grow

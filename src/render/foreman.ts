@@ -10,7 +10,7 @@ import { bossMove } from '../logic/boss';
 import type { CartProj, Mon } from '../logic/types';
 import { g, px, ell, tinted } from './gfx';
 import { bitmap, limb, tone, WARM_LINE, type Ramp } from './figure';
-import { bossFigure, breath, core, dome, hull, STONE, STONE_D, VEIN } from './bossFigure';
+import { bossFigure, breath, core, dome, hull, reel, STONE, STONE_D, VEIN } from './bossFigure';
 import { drawFolk } from './townPeople';
 import { drawBoundMag } from './crypt';
 
@@ -37,7 +37,7 @@ function pose(e: Mon): Pose {
   if (s === 'act' && mv === 'steam') { p.steam = 1; p.fy = -42; p.shake = Math.sin(e.st * 60) * 0.6; }
   if (s === 'recover') { p.fx = mv === 'stamp' ? 86 - 30 * clamp(e.st, 0, 1) : 44; p.fy = mv === 'stamp' ? -6 - 20 * clamp(e.st, 0, 1) : -30; p.crouch = 2; }
   if (s === 'flinch') p.lean = -3;
-  if (s === 'interrupted') { const u = clamp(e.st / 0.12, 0, 1), back = clamp((e.st - 0.5) / 0.6, 0, 1); p.tilt = -0.2 * u + 0.08 * back; p.fx = 44 + 14 * u; p.fy = -30 - 48 * u + 14 * back; p.bx = 38 - 34 * u; p.by = -76 - 34 * u; p.shake = Math.sin(e.st * 40) * (1 - 0.6 * back); } // rocked back off its front wheels, both arms thrown up
+  if (s === 'interrupted') { const u = reel(e); p.tilt = -0.2 * u; p.fx = 44 + 14 * u; p.fy = -30 - 48 * u; p.bx = 38 - 34 * u; p.by = -76 - 34 * u; p.shake = Math.sin(e.st * 40) * u; } // rocked back off its front wheels, both arms thrown up
   if (s === 'dead') { p.lean = 4; p.crouch = 8; p.fx = 50; p.fy = -4; p.bx = 34; p.by = -4; }
   return p;
 }
@@ -85,10 +85,12 @@ function steam(e: Mon, k: number, lx: number, cy: number): void {
 
 /** Where its rear wheel stands. */
 const REAR = -30;
+/** Where a point of the machine is once it is rocked back by `a` on that wheel. */
+const tipped = (a: number, x: number, y: number): [number, number] => [Math.round(REAR + (x - REAR) * Math.cos(a) - (y + 3) * Math.sin(a)), Math.round(-3 + (x - REAR) * Math.sin(a) + (y + 3) * Math.cos(a))];
 /** 大工头 with its feet at (0, 0), facing right (the caller has translated and mirrored). */
 export function drawForeman(e: Mon): void {
   const q = pose(e), lx = Math.round(q.lean * 0.6 + q.shake), cy = Math.round(q.crouch), spin = e.state === 'walk' ? Math.floor(e.anim * 9) * 0.35 : 0, empty = e.end === 'lit';
-  smoke(e, lx - 42, cy - 102);
+  const [cx, cyy] = tipped(q.tilt, lx - 42, cy - 102); smoke(e, cx, cyy);
   bossFigure(e, (pix) => {
     // the rails under it, sleepers, the undercarriage
     const rails = (): void => { for (let x = -54; x < 56; x += 9) { px(x, -1, 5, 3, WOOD); px(x, -1, 5, 1, RUST_D); } px(-56, -3, 112, 2, BRIGHT[1]); px(-56, -3, 112, 1, BRIGHT[0]); }; if (!q.tilt) rails(); // rocked back, the machine alone is turned
@@ -114,8 +116,8 @@ export function drawForeman(e: Mon): void {
     // the front arm (in front of the body)
     pix.cloth = false; arm(18 + lx, cy - 52, q.fx + lx, q.fy + cy, false); if (q.tilt) { pix.turn(q.tilt, REAR, -3); rails(); }
   }, WARM_LINE);
-  const s = Math.sin(q.tilt), c = Math.cos(q.tilt), ox = Math.round(REAR + (lx - REAR) * c - (cy - 27) * s) - lx, oy = Math.round(-3 + (lx - REAR) * s + (cy - 27) * c) - (cy - 30); // the boiler door, carried along by the tilt
-  core(e, lx + ox - 4, cy + oy - 34, 9, 9); if (!tinted()) for (let i = -3; i <= 3; i += 3) px(lx + ox + i, cy + oy - 35, 1, 11, SOOT); // the grate over it
+  const [dx, dy] = tipped(q.tilt, lx, cy - 30); // the boiler door, carried along by the tilt
+  core(e, dx - 4, dy - 4, 9, 9); if (!tinted()) for (let i = -3; i <= 3; i += 3) px(dx + i, dy - 5, 1, 11, SOOT); // the grate over it
   // steam: hissing puffs while it builds up, then scalding clouds out to both sides over its whole reach (box ±110)
   if (q.steam > 0 && !tinted()) steam(e, q.steam, lx, cy);
 }

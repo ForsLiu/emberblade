@@ -13,7 +13,7 @@ import { pausePose } from '../logic/bossPause';
 import type { Mon } from '../logic/types';
 import { g, px } from './gfx';
 import { bitmap, follow, INK_LINE, limb, type Ramp } from './figure';
-import { bossFigure, bossLeg, breath, dome, hull, kneeAt, kneeling, LATE, lightOn, overlaySpot, RISE, STAND, steps, tatters, type Steps } from './bossFigure';
+import { bossFigure, bossLeg, breath, dome, hull, kneeAt, kneeling, LATE, lightOn, overlaySpot, reel, RISE, STAND, steps, tatters, type Steps } from './bossFigure';
 
 const PLATE: Ramp = ['#e6ddc6', '#bfb498', '#7d7364'], PLATE_D: Ramp = ['#bfb498', '#7d7364', '#4e463e'], CAPE: Ramp = ['#dfd9ce', '#b4aea4', '#6a645f'];
 const GOLD: Ramp = ['#c9a24a', '#8a6a2a', '#57421f'], HAIR: Ramp = ['#e0bc62', '#b88c3c', '#7a5426'], SKIN: Ramp = ['#e6b48c', '#c08c68', '#805644'], HIDE: Ramp = ['#57421f', '#3e3020', INK_LINE];
@@ -37,7 +37,7 @@ function pose(e: Mon): Pose {
   if (s === 'act' && mv === 'shove') { p.sx = 5 + 25 * clamp(e.st / 0.04, 0, 1); p.lean = 9; p.crouch = 3; p.legs = { ...STAND, legA: 11, legB: -9 }; }
   // 盾冲: a runner's start, down low with the back leg stretched far behind; 盾墙: the shield planted at arm's length, upright behind it. Then running / pushing step by step behind it
   if (s === 'wind' && mv === 'charge') { const u = Math.min(1, k * 1.6); p.sx = 5 + 13 * u; p.sy = 5 - 5 * u; p.lean = 13 * u; p.crouch = 6 * u; p.legs = { ...STAND, legA: 5 + 5 * u, legB: -6 - 14 * u }; }
-  if (s === 'wind' && mv === 'wall') { const u = Math.min(1, k * 1.6); p.sx = 5 + 13 * u; p.sy = 5 - 5 * u; p.lean = -3 * u; p.crouch = 2 * u; p.legs = { ...STAND, legA: 5 + 7 * u, legB: -6 - 3 * u }; }
+  if (s === 'wind' && mv === 'wall') { const u = Math.min(1, k * 1.6); p.sx = 5 + 13 * u; p.sy = 5 - 5 * u; p.lean = -2 * u; p.legs = { ...STAND, legA: 5 + 3 * u, legB: -6 - 2 * u }; }
   if (s === 'act' && mv === 'charge') { p.sx = 24; p.sy = 3; p.lean = 12; p.crouch = 6; p.legs = steps(e.st * 22, 11, 5); }
   if (s === 'act' && mv === 'wall') { p.sx = 28; p.sy = 1; p.lean = 9; p.crouch = 5; p.legs = steps(e.st * 8, 8, 3); }
   // 圣灯照路: the shield planted ahead, the lantern filling with light, then the beam along the floor
@@ -45,7 +45,7 @@ function pose(e: Mon): Pose {
   if (s === 'act' && mv === 'lamp') { p.sx = 15; p.sy = 0; p.crouch = 5; p.glow = 1; p.lean = 5; }
   if (s === 'recover') { p.sx = 12; p.sy = 1; p.crouch = 3 + (Math.sin(e.anim * 8) > 0 ? 1 : 0); p.lean = 4; }
   if (s === 'flinch') { p.lean = -5; p.legs = { ...STAND, legA: 4, legB: -5 }; }
-  if (s === 'interrupted') { const u = clamp(e.st / 0.12, 0, 1); p.sx = 5 + 8 * u; p.sy = 1; p.tilt = 0.5 * u; p.reel = true; p.crouch = 6 * u; p.lean = -16 * u; p.legs = { ...STAND, legA: 10, legB: -6 }; } // the shield knocked over ahead, his chest open
+  if (s === 'interrupted') { const u = reel(e); p.sx = 5 + 8 * u; p.sy = 5 - 4 * u; p.tilt = 0.5 * u; p.reel = u > 0.4; p.crouch = 6 * u; p.lean = -16 * u; p.legs = { ...STAND, legA: 10 * u, legB: -6 * u }; } // the shield knocked over ahead, his chest open
   // the outstretched hand (SPEC M4 5.): the shield stood on the floor by his feet, the right hand held out
   if (pausePose(e) === 'hand') { p.sx = -27; p.sy = 0; p.standing = true; p.hand = true; p.lean = 2; }
   if (s === 'dead') {

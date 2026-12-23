@@ -106,6 +106,7 @@ test('d: 巴克\'s four wind-ups flash the keg hoop; the kegs\' circles show fro
   await freezeWhen(page, "e.end === 'yield' && e.st > 0.5");
   await page.waitForTimeout(150);
   await page.screenshot({ path: `${SHOTS}/d_buck_yield.png` });
+  const knelt = await page.evaluate(() => { const b = window.__game.game.boss; return { x: b.x, face: b.face }; });
   await page.evaluate(() => { window.__game.game.frozen = false; });
   await expect.poll(() => page.evaluate(() => window.__game.state().bubble?.key), { timeout: 8000 }).toBe('d2.flee');
   await freezeWhen(page, "e.end === 'flee' && e.st > 0.3");
@@ -119,6 +120,9 @@ test('d: 巴克\'s four wind-ups flash the keg hoop; the kegs\' circles show fro
   await page.evaluate(() => new Promise<void>((done) => { const G = window.__game, f = () => { if (G.game.absorb?.on && G.game.absorb.t > 0.15) { G.game.frozen = true; done(); } else requestAnimationFrame(f); }; f(); }));
   await page.waitForTimeout(150);
   await page.screenshot({ path: `${SHOTS}/d_buck_core.png` });
+  // his mallet still lies where he knelt (BACKLOG 183c): its wooden head on the floor there, not at a spot as far behind
+  const wood = (x: number): Promise<number> => page.evaluate((wx) => { const G = window.__game, cv = document.getElementById('cv') as HTMLCanvasElement, v = G.view, S = cv.width / v.w, d = cv.getContext('2d')!.getImageData(Math.round((wx - G.game.camX - v.x0 - 12) * S), Math.round(v.top * S + (222 - 26) * S), Math.round(24 * S), Math.round(26 * S)).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 85 && d[i] - d[i + 2] > 40) n++; return n / S / S; }, x);
+  expect(await wood(knelt.x + knelt.face * 87)).toBeGreaterThan(100); expect(await wood(knelt.x - knelt.face * 87)).toBeLessThan(40);
   expect(await page.evaluate(() => window.__game.ents.some((e: { kind: string }) => e.kind === 'boss')), 'he is gone before the core flies').toBe(false);
   await page.evaluate(() => { window.__game.game.frozen = false; });
   await expect.poll(() => page.evaluate(() => window.__game.state().card?.[0]), { timeout: 10000 }).toBe('学会：旋刃');

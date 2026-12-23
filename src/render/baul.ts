@@ -14,7 +14,7 @@ import { tableData } from '../logic/seat';
 import type { BombProj, Mon } from '../logic/types';
 import { g, px, ell, shadeOf, tinted } from './gfx';
 import { bitmap, follow, limb, tone, WARM_LINE, type Ramp } from './figure';
-import { bossFigure, breath, core, dome, hull, LATE, RISE } from './bossFigure';
+import { bossFigure, breath, core, dome, hull, LATE, reel, RISE } from './bossFigure';
 
 /** Gilded brass, the iron of boiler and guns, purple silk, his ruddy skin. */
 const GILT: Ramp = ['#ecca80', '#c9a24a', '#8a6a2a'], GILT_D: Ramp = ['#c9a24a', '#8a6a2a', '#553e1c'], IRON: Ramp = ['#747884', '#464a56', '#2a2c36'], SILK: Ramp = ['#8e5aa0', '#5e2e70', '#38184a'], SKIN: Ramp = ['#ecbc96', '#cc9270', '#8e5a48'];
@@ -35,7 +35,7 @@ function pose(e: Mon): Pose {
   // 炮火覆盖: barrels straight up, firing again and again over the whole floor
   if ((s === 'wind' || s === 'act') && mv === 'barrage') { p.gun = -1.25; p.glow = s === 'wind' ? k : 1; p.recoil = s === 'act' ? (Math.floor(e.st * 12) % 2) * 2 : 0; }
   if (s === 'flinch') p.lean = -3;
-  if (s === 'interrupted') { const u = clamp(e.st / 0.12, 0, 1), back = clamp((e.st - 0.5) / 0.6, 0, 1); p.tilt = -0.26 * u + 0.12 * back; p.lean = -9 * u; p.gun = -0.15 + 0.75 * u; } // rocked back, thrown into the cushion, the guns hanging
+  if (s === 'interrupted') { const u = reel(e); p.tilt = -0.26 * u; p.lean = -9 * u; p.gun = -0.15 + 0.75 * u; } // rocked back, thrown into the cushion, the guns hanging
   if (s === 'dead' && e.end === 'flee') { p.roll = true; p.steam = 1; p.hands = true; }
   else if (s === 'dead' && e.end === 'yield') p.hands = true;
   else if (s === 'dead') p.lean = -6;

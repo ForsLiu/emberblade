@@ -13,7 +13,7 @@ import type { Lane } from '../logic/zones';
 import type { Mon } from '../logic/types';
 import { g, px, ell, tinted } from './gfx';
 import { bitmap, follow, INK_LINE, limb, tone, type Ramp } from './figure';
-import { bossFigure, bossLeg, breath, core, hull, kneeling, LATE, RISE, STAND, steps, STONE, STONE_D, tatters, VEIN, type Steps } from './bossFigure';
+import { bossFigure, bossLeg, breath, core, hull, kneeling, LATE, reel, RISE, STAND, steps, STONE, STONE_D, tatters, VEIN, type Steps } from './bossFigure';
 
 /** His own colours (lit): the star tower's blue robe, brass, wild pale hair; and the statue grey he wears while out. */
 const LIT = { robe: ['#5a6aa8', '#3a4a8a', '#252f52'], mantle: ['#7c8cc8', '#5a6aa8', '#252f52'], legs: ['#343742', '#262b3e', INK_LINE], boot: ['#6b4a2f', '#46301f', INK_LINE], skin: ['#e6b48c', '#c08c68', '#805644'], hair: ['#d8d2c8', '#a8a29c', '#62646f'], trim: ['#d9b45c', '#c9a24a', '#8a6a2a'] } satisfies Record<string, Ramp>;
@@ -51,7 +51,7 @@ function pose(e: Mon): Pose {
   if (s === 'wind' && mv === 'ring') { p.gx = 16; p.gy = -40; p.crouch = 3 + Math.sin(e.st * 40) * 0.8; p.glow = k; }
   if (s === 'recover') { p.gx = 20; p.gy = -24; p.lean = 4; p.crouch = 3 + (Math.sin(e.anim * 8) > 0 ? 1 : 0); }
   if (s === 'flinch') { p.lean = -4; p.legs = { ...STAND, legA: 4, legB: -5 }; }
-  if (s === 'interrupted') { const u = clamp(e.st / 0.12, 0, 1); p.crouch = 6 * u; p.gx = 18 - 34 * u; p.gy = -34 - 30 * u; p.lean = -17 * u; p.legs = { ...STAND, legA: 11, legB: -7 }; } // the gauntlet flung up and back, dragging him over
+  if (s === 'interrupted') { const u = reel(e); p.crouch = 6 * u; p.gx = 18 - 38 * Math.min(1, u * 1.35); p.gy = -34 - 30 * u; p.lean = -17 * u; p.legs = { ...STAND, legA: 7 * u, legB: -7 * u }; } // the gauntlet flung up and back, dragging him over
   if (s === 'dead' && e.end !== 'leave') { p.kneel = true; p.crouch = W.D.props.kneelDrop; p.gx = 21; p.gy = -14; p.lean = 4; }
   return p;
 }
@@ -138,13 +138,13 @@ export function drawHarold(e: Mon): void {
   const q = pose(e), sway = clamp(follow(e, e.vx * e.face, 0).x / 12, -2, 5) + Math.sin(e.anim * 1.9) * 0.9;
   if (e.end === 'lit' && e.st < W.D.props.light && !e.shade && !tinted()) lighting(e, q, sway); else body(e, palette(e), q, sway);
 }
-/** How far ahead of his feet the shaft of 调音光束 comes down on the floor. */
-const SHAFT = 58;
+/** How far ahead of the crystal the shaft of 调音光束 comes down on the floor, and how far that is from his feet. */
+const FOOT = 34, SHAFT = 24 + FOOT;
 /** 调音光束 leaving the crystal at (x, y), under the weak spot: a cold cyan shaft bent down to the floor in front of him, where it runs on along its strip (drawBeam). */
 function beamRoot(x: number, y: number): void {
   const a = g.globalAlpha, f = 0.85 + 0.15 * Math.sin(game.atime * 60);
   // its foot lies slantwise inside the strip, so no edge of it shows where the two meet
-  const shaft = (w: number, d: number, al: number, c: string): void => { g.globalAlpha = a * al; g.fillStyle = c; g.beginPath(); g.moveTo(x + 2, y - w); g.lineTo(x + 34 + d * 1.6, -d); g.lineTo(x + 34 - d * 1.6, d); g.lineTo(x - 2, y + w); g.closePath(); g.fill(); };
+  const shaft = (w: number, d: number, al: number, c: string): void => { g.globalAlpha = a * al; g.fillStyle = c; g.beginPath(); g.moveTo(x + 2, y - w); g.lineTo(x + FOOT + d * 1.6, -d); g.lineTo(x + FOOT - d * 1.6, d); g.lineTo(x - 2, y + w); g.closePath(); g.fill(); };
   shaft(6, 9, 0.4, INK); shaft(4, 7, 0.75 * f, CYAN); shaft(1.5, 2, f, '#c8f2f8');
   g.globalAlpha = a * f * 0.8; ell(x, y, 7, 7, CYAN); g.globalAlpha = a;
 }

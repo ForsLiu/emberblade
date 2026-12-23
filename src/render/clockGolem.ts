@@ -10,7 +10,7 @@ import { isElite, statusOf } from '../logic/status';
 import type { BombProj, Mon } from '../logic/types';
 import { g, px, ell } from './gfx';
 import { limb, type Ramp } from './figure';
-import { dome, hull, lightOn } from './bossFigure';
+import { dome, hull, lightOn, reel } from './bossFigure';
 import { breathe, CYAN, CYAN_L, gait, jolt, leg, loose, mob, part, puff, stance } from './mobFigure';
 
 const BRASS: Ramp = ['#e0b860', '#a87a34', '#5e4220'], IRON: Ramp = ['#8a8e98', '#4c505c', '#2a2d36'], STEAM = '#b9bec6', DIAL = '#d8d4c4';
@@ -55,7 +55,7 @@ export function drawGolem(e: Mon, sx: number, sy: number): void {
   if (s === 'wind') { const k = part(e, A.wind * 0.8); L = stance(2, 3); lean = -6 * k; if (rock) { fx = 20 - 11 * k; fy = -14 - 41 * k; held = k > 0.3; } else { fx = 20 - 11 * k; fy = -14 - 47 * k; } }
   if (s === 'act') { const k = part(e, 0.06); L = stance(5, 5); lean = 9 * k; if (rock) { fx = 30; fy = -38; } else { fx = 9 + 47 * k; fy = -61 + 53 * k; sink = 5 * k; } }
   if (s === 'recover') { const k = part(e, A.recover); L = stance(5 - 4 * k, 5 - 4 * k); lean = 9 * (1 - k); sink = rock ? 0 : 5 * (1 - k); fx = rock ? 30 - 10 * k : 56 - 36 * k; fy = rock ? -38 + 24 * k : -8 - 6 * k; }
-  if (s === 'interrupted') { const k = part(e, 0.12); lean = -14 * k; sink = 7 * k; fx = 20 - 38 * k; fy = -14 - 34 * k; L = stance(3, 6); } // heaved over backwards, the great fist flung up behind
+  if (s === 'interrupted') { const k = reel(e); lean = -14 * k; sink = 7 * k; fx = 20 - 38 * k; fy = -14 - 34 * k; L = stance(3, 6); } // heaved over backwards, the great fist flung up behind
   if (s === 'hurt') { sink = 4; fx = 18; fy = -9; } if (s === 'air' || s === 'down' || e.dead) { fx = 19; fy = -22 + 6 * part(e, 0.4); L = stance(3, 3); }
   const y0 = Math.round(sink) + L.dip - b.up, bx = Math.round(lean * 0.6), cx = bx + 3, cy = y0 - 28, stone = (x: number, y: number, rx: number, ry: number, c: Ramp): void => { dome(x, y, rx, ry, c); px(x - 1, y + 1, 3, 1, c[2]); px(x + 1, y + 2, 1, 2, c[2]); };
   mob(e, sx, sy, false, () => {

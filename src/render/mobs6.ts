@@ -11,7 +11,7 @@ import { statusOf } from '../logic/status';
 import type { BombProj, ChainProj, Mon } from '../logic/types';
 import { g, px, ell, tintColor } from './gfx';
 import { limb, type Ramp } from './figure';
-import { dome, hull, lightOn, tatters } from './bossFigure';
+import { dome, hull, lightOn, reel, tatters } from './bossFigure';
 import { at, breathe, CYAN, CYAN_L, gait, jolt, kneelLegs, leg, mob, part, rod, stance, trail } from './mobFigure';
 
 const IRON: Ramp = ['#5c606c', '#343740', '#1b1c24'], IRON_D: Ramp = ['#343740', '#22242c', '#14151c'], LINK = '#6f747f', LINK_L = '#a3a8b3';
@@ -113,7 +113,7 @@ export function drawWraith(e: Mon, sx: number, sy: number): void {
   if (s === 'act' && !pool) { const k = part(e, 0.06); lean = -6 + 14 * k; out = 12 + (full - 12) * k; up = 14 - 12 * k; rear = 6 * (1 - k); }
   if (s === 'recover' && !pool) { const k = 1 - part(e, C.recover); lean = 8 * k; out = full * k; up = 2; }
   if (s === 'wind' && pool) { const k = part(e, P.wind); eye = 1 - 0.7 * k; rear = -5 * k; lean = 4 * k; } if (s === 'act' && pool) { eye = 0.3; rear = -5; lean = 4; }
-  if (s === 'air') rear = 6; if (s === 'down' || (e.dead && e.z <= 0)) melt = 26 * part(e, 0.18); if (s === 'getup') melt = 26 * (1 - part(e, 0.3)); if (s === 'interrupted') { const k = part(e, 0.12) * (1 - 0.3 * part(e, 1)); rear = -9 * k; melt = 7 * k; lean = -21 * k; eye = 1 + 0.6 * k; } // blown back, sagging, the eye wide
+  if (s === 'air') rear = 6; if (s === 'down' || (e.dead && e.z <= 0)) melt = 26 * part(e, 0.18); if (s === 'getup') melt = 26 * (1 - part(e, 0.3)); if (s === 'interrupted') { const k = reel(e); rear = -9 * k; melt = 7 * k; lean = -21 * k; eye = 1 + 0.6 * k; } // blown back, sagging, the eye wide
   // the weak spot lights up while the armor is on (statusOf: the same check the hits use), so the window for a heavy hit shows
   const lit = statusOf(e) === 'armor' && !e.dead, H = Math.round(45 + rear - melt), f = Math.floor(t * 6), wob = (i: number): number => Math.round(Math.sin(f * 0.8 + i * 1.3) * 1.4);
   const ex = Math.round(lean) + 3, ey = -H + Math.round(H * 0.26), eh = Math.max(1, Math.round(5 * eye)), walk = s === 'walk' ? Math.round(Math.sin(t * 5) * 2) : 0;

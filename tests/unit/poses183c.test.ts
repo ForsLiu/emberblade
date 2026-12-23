@@ -45,11 +45,27 @@ describe('poses told apart (BACKLOG 183c)', () => {
     expect(apart(solid(mob('construct', { state: 'wind', mv: 'punch', st: M.st.W.D.monsters.construct.attacks.punch.wind * 0.98 })), solid(mob('construct')))).toBeGreaterThan(0.3);
   });
 
-  it('the light of a rocked-back throne or machine keeps to its boiler, on the painted figure', () => {
-    for (const id of ['foreman', 'baul']) for (const st of [0.02, 0.1, 0.3, 0.8, 1.5]) {
-      const p = paint(boss(id, { state: 'interrupted', st })), spot = laid.filter((l) => l.c === '#b08d57')[0]; expect(spot, id).toBeTruthy();
-      for (let y = spot.y; y < spot.y + spot.h; y++) for (let x = spot.x; x < spot.x + spot.w; x++) expect(p.data[(y + p.oy) * p.w + x + p.ox], `${id} ${st}`).not.toBe(0);
-    }
+  it('are thrown out of it on the very frame of the blow (the hit stop holds it), and 维克多 gets up over several pictures', () => {
+    for (const id of ['harold', 'foreman', 'baul', 'reynard', 'victor'] as const) expect(apart(solid(boss(id, { state: 'interrupted', mv: 'execute', st: 0 })), solid(boss(id))), id).toBeGreaterThan(0.25);
+    for (const k of ['golem', 'wraith'] as const) expect(apart(solid(mob(k, { state: 'interrupted', st: 0 })), solid(mob(k))), k).toBeGreaterThan(0.25);
+    const T = M.st.W.D.bosses.victor.brkStun!, up = Array.from({ length: 13 }, (_, i) => solid(boss('victor', { state: 'interrupted', mv: 'execute', st: T - 0.2 + i / 60 }))); for (let i = 1; i < up.length; i++) expect(apart(up[i - 1], up[i]), `${i}`).toBeLessThan(0.55);
+  });
+
+  it('they come back into their stance as the stun ends, no jump', () => {
+    for (const id of ['harold', 'foreman', 'baul', 'reynard', 'victor'] as const) { const T = M.st.W.D.bosses[id].brkStun!; expect(apart(solid(boss(id, { state: 'interrupted', mv: 'execute', st: T - 0.005 })), solid(boss(id))), id).toBeLessThan(0.2); }
+    for (const k of ['golem', 'wraith'] as const) expect(apart(solid(mob(k, { state: 'interrupted', st: M.st.W.D.monsters[k].brkStun! - 0.005 })), solid(mob(k))), k).toBeLessThan(0.2);
+  });
+
+  it('the light goes with a rocked-back machine, throne or shield, and so does the smoke', () => {
+    // where a point of the standing figure is once it has turned by `a` round (px, py)
+    const turn = (x: number, y: number, a: number, px: number, py: number): [number, number] => [px + (x - px) * Math.cos(a) - (y - py) * Math.sin(a), py + (x - px) * Math.sin(a) + (y - py) * Math.cos(a)];
+    const mid = (l: { x: number; y: number; w: number; h: number }): [number, number] => [l.x + l.w / 2, l.y + l.h / 2], near = (a: [number, number], b: [number, number], d: number, at: string): void => { expect(Math.abs(a[0] - b[0]), at).toBeLessThanOrEqual(d); expect(Math.abs(a[1] - b[1]), at).toBeLessThanOrEqual(d); };
+    const spot = (id: string, s: Partial<Mon>, c = '#b08d57'): [number, number] => { paint(boss(id, s)); return mid(laid.filter((l) => l.c === c).sort((p, q) => q.w * q.h - p.w * p.h)[0]); }, hit: Partial<Mon> = { state: 'interrupted', st: 0.3 };
+    near(spot('foreman', hit), turn(...spot('foreman', {}), -0.2, -30, -3), 1.6, 'foreman'); near(spot('baul', hit), turn(...spot('baul', {}), -0.26, -27, 0), 1.6, 'baul');
+    const smoke = (s: Partial<Mon>): [number, number] => { paint(boss('foreman', s)); return mid(laid.find((l) => l.c === '#3b3340')!); }; near(smoke(hit), turn(...smoke({}), -0.2, -30, -3), 4, 'smoke');
+    // the lantern sits in its niche: iron all round the glass
+    const p = paint(boss('reynard', hit)), lamp = laid.find((l) => l.c === '#efe3c8')!, iron = pixel(M.fig.INK_LINE); let n = 0; for (let x = lamp.x - 2; x < lamp.x + lamp.w + 2; x++) for (let y = lamp.y - 2; y < lamp.y + lamp.h + 2; y++) if (p.data[(y + p.oy) * p.w + x + p.ox] === iron) n++;
+    expect(n / ((lamp.w + 4) * (lamp.h + 4))).toBeGreaterThan(0.6);
   });
 
   it('处刑斩: broken, the greatsword ends flat on the floor; given up, it stands taller than the kneeling man', () => {
@@ -89,6 +105,12 @@ describe('poses told apart (BACKLOG 183c)', () => {
       G.room = room + 1; expect(floor()).toEqual([]); G.room = room; expect(floor()).toEqual([]);
       Object.assign(e, { end: 'yield' }); paint(e); paint(boss('buck')); M.st.W.ents = []; expect(floor()).toEqual([]);
     } finally { G.room = room; M.st.W.ents = ents; world.translate = move; world.drawImage = image; }
+  });
+
+  it("the floor warnings draw 哈罗德's fired beam faint near his feet", async () => {
+    const { drawWarnings } = await import('../../src/render/warnings'), ents = M.st.W.ents;
+    try { M.st.W.ents = [boss('harold', { x: 400, y: 200, cdir: 1, state: 'act', mv: 'beam', st: 0.1 })]; laid = []; drawWarnings(0); const a = (x: number): number => Math.max(...laid.filter((l) => l.c === '#5fd0e0' && l.h > 1 && l.x <= x && l.x + l.w > x).map((l) => l.a)); expect(a(520)).toBeGreaterThan(0.5); expect(a(420)).toBeLessThan(0.3); }
+    finally { M.st.W.ents = ents; }
   });
 
   it('调音光束: from his feet to where it comes down the strip is faint but edged, the whole of what it hits covered, both ways', () => {
