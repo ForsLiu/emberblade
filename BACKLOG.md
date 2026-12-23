@@ -1133,7 +1133,7 @@
 
 ## M7 v1.0 发布准备
 
-> 目标、内容、数和验收见 `SPEC.md` 的“M7 v1.0 发布准备”。不分段，总门槛 199，过了照 `CLAUDE.md`“里程碑切换”去 M8。位置靠上的先做。
+> 目标、内容、数和验收见 `SPEC.md` 的“M7 v1.0 发布准备”。185 是切换之前的必修（另一个 PR，照 160 的先例），M7 从 186 开始；不分段，总门槛 199，过了照 `CLAUDE.md`“里程碑切换”去 M8。位置靠上的先做。
 > 文字只用 `docs/STORY.md`“M7 用的文案”（和前面几节还在用的），图照 `docs/ART.md`“发布用的画面”。不加新玩法、新内容、新数值。
 > 每一项都要守住：旧存档读得进来；e2e 的用例一条不减，本机全量 ≤ 45 分钟、CI 每片 ≤ 20 分钟（现在 42.0 和 15.1，新用例要短，超了就在那个 PR 里重新分片）；`ci.yml` 的 `automerge` 一段一个字不动；除《新月》结局外没有月亮。
 
@@ -1161,14 +1161,16 @@
 - [ ] **189 存档版本、备份、各里程碑旧存档的迁移测试**
   - 照 SPEC M7“5.”：角色列表的 `v`、`logic/saveVersion.ts`、升级前另存原文、坏的存档不盖掉、更新的版本不读不写、存不了时提示、`navigator.storage.persist`。
   - 夹具：`git fetch --unshallow` 以后，用 `git worktree` 在每个里程碑的门槛提交上打包，真跑一遍，存下 `localStorage` 的原文到 `tests/fixtures/saves/`（M1 到 M6 九份，每份写明来自哪个提交、怎么跑出来的）。哪个提交打不了包，照那时的 `newSave()` 手写一份，写明原因。
-  - 验收：SPEC 验收“存档”；现有的 `migrate.spec`、`oldSaves36`、`roster` 等照旧过。
+  - 0 → 1 只盖版本号，不改角色的内容；要改内容的（190）用下一个版本，因为这一项合并就部署，玩家的存档会先变成版本 1。
+  - 验收：SPEC 验收“存档”（“190 以后”那一句留给 190）；现有的 `migrate.spec`、`oldSaves36`、`roster` 等照旧过。
 
 - [ ] **190 影子学拜师以后的招；游玩时长**
-  - 照 SPEC M7“6.”：拜师时 `save.uses` 清零；版本 0 → 1 去掉别派基础技能的次数；`save.time`、`save.timeEnd`；皮普的本子和终幕结算各一句（`STORY.md`“M7 用的文案·时长”）。
+  - 照 SPEC M7“6.”：拜师时 `save.uses` 清零；存档升到版本 2，1 → 2 去掉拜过师的角色的别派基础技能次数、补上 `time` 和 `timeEnd`；`save.time`、`save.timeEnd`，修炼场里不计时，进出修炼场不把时间并进存档；皮普的本子和终幕结算各一句（`STORY.md`“M7 用的文案·时长”）。
+  - 开工时先用 189 做完的程序存一份版本 1 的夹具（拜过师，`uses` 里有别派的次数），再改代码。
   - 验收：SPEC 验收“影子和时长”；`fullrun6` 里学来的三招照旧等于 `save.uses` 最多的三个；SPEC M6 验收“平衡”的 `playthrough`、`shadow` 两条照旧过（学的招变了，天洞那几行的数会动），表附进 `reports/15-balance.md`；三种屏幕各截一张本子。
 
 - [ ] **191 发布版的开关：修炼场只留木桩和统计，作弊的都收进 `?dev`**
-  - 照 SPEC M7“7.”：`hero.json` 的 `test` 关掉，加一个 `testOn()`（开关或 `?dev`），`change.ts`、`train.ts`、`pick.ts`、`dojo.ts`、`overlays.ts` 都读它；修炼场面板按 `testOn()` 收起放怪、主角、导出；开发键和帮助页那一行只在 `?dev` 下。
+  - 照 SPEC M7“7.”：`hero.json` 的 `test` 关掉，加一个 `testOn()`（开关或 `?dev`），`change.ts`、`train.ts`、`pick.ts`、`dojo.ts`、`overlays.ts` 都读它；修炼场面板按 `testOn()` 收起放怪、主角、导出；`index.html` 开头藏按钮的样式也靠 `body` 的 `test` 类（现在关掉开关，落星镇的“修炼场”会一起消失），改成落星镇的一直在、标题画面的才藏；开发键和帮助页那一行只在 `?dev` 下。
   - 要改的旧测试（PR 里逐条写理由，断言不放宽）：`change.spec`、`dojo.spec`、`dojolv.spec` 等走 `?dev`；`classchange.test`“开关现在开着”改成“关着”；直接调 `__game.dojo` 的测试不用改，修炼场照旧谁都进得去。
   - 验收：SPEC 验收“发布版的开关”。
 
@@ -1183,7 +1185,7 @@
   - 验收：SPEC 验收“电脑版”里除 Releases 以外的全部；PR 里写明新依赖的理由、安装包多大。
 
 - [ ] **194 电脑版发布到 GitHub Releases**
-  - `desktop.yml` 加发布一步（只在 master 上、试跑通过以后）：标签 `windows` 换成最新的安装包和校验值；`package.json` 的版本号是新的就另存一份 `v{版本号}`；说明用 `STORY.md`“下载页”。`pages.yml` 里单独一个任务叫起它，不等网页版部署；`deploy-pages` 失败时自动重试一次（最近 30 次失败过 3 次）。README 加“电脑版”一节：下载链接、没有签名会弹什么、存档在哪、和网页版分开。
+  - `desktop.yml` 加发布一步（只在 master 上、试跑通过以后）：标签 `windows` 换成最新的安装包和校验值；`package.json` 的版本号是新的就另存一份 `v{版本号}`；说明用 `STORY.md`“下载页”。`pages.yml` 里单独一个任务叫起它，不等网页版部署；`deploy-pages` 失败时自动重试一次（最近 30 次失败过 3 次）。权限只给那一个任务：`pages.yml` 里叫起它的任务 `actions: write`，`desktop.yml` 里发 Releases 的任务 `contents: write`，别的任务照旧只读。README 加“电脑版”一节：下载链接、没有签名会弹什么、存档在哪、和网页版分开。
   - 合并以后才看得到结果：合并后等这一次 `desktop.yml` 跑完，下载安装包核对校验值，把结果写进 `PROGRESS.md`；不绿就马上修，这一项才算完。
   - 验收：SPEC 验收“电脑版”全部；`automerge` 一段逐字没动（PR 里贴 diff）；电脑版打包失败时网页版照常部署，反过来也一样。
 
@@ -1196,7 +1198,7 @@
   - 验收：SPEC 验收“响度”；改前改后的表贴进 PR。好不好听留给人工试玩。
 
 - [ ] **197 商店素材一：截图、短片、介绍**
-  - 照 SPEC M7“10.”：`npm run store`（`scripts/store/`，Playwright 开真实的游戏，固定种子，用 `__game` 摆好局面再截）；截图 8 张、短片 3 段；K1、K4 到 K8、K9 的前两格从游戏里出；`store/介绍.md`、`store/清单.json`。
+  - 照 SPEC M7“10.”：`npm run store`（`scripts/store/`，Playwright 开真实的游戏，固定种子，用 `__game` 摆好局面再截）；截图 8 张、短片 3 段；K1、K4 到 K8 从游戏里出（K9 不出）；`store/介绍.md`、`store/清单.json`。
   - 验收：SPEC 验收“商店素材”里这几样；每一张自己看过：主角、首领认得出，没有调试的字，没有剧透；playtester 挑最好的五张排顺序。
 
 - [ ] **198 商店素材二：K2、K3、标题字、横幅**
