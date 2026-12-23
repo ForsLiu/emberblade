@@ -1,49 +1,45 @@
-// 晶甲虫 (BACKLOG 118), drawn from docs/ART.md 小怪 and 小怪的招式: a low beetle in a night-ink shell with cold cyan seams,
+// 晶甲虫 (BACKLOG 118; redrawn for M6, BACKLOG 179), drawn from docs/ART.md 小怪 and 小怪的招式: a low beetle in a night-ink shell with cold cyan seams,
 // white-gold star-dust crystals growing out of its back (the weak spot: a heavy hit breaks them); once broken only
 // stubs are left, and while dazed a ring of little cold cyan sparks turns over it. Ram: it lowers its head, the crystals
 // flare, then it runs shell first. Faces right; mirrored for face −1.
-import { clamp } from '../logic/util';
 import { W } from '../logic/state';
 import type { Mon } from '../logic/types';
-import { g, px, ell } from './gfx';
+import { px, tinted } from './gfx';
+import { INK_LINE, limb, type Ramp } from './figure';
+import { dome, lightOn } from './bossFigure';
+import { breathe, CYAN, CYAN_L, jolt, mob, part } from './mobFigure';
 
-const SHELL = '#1c2236', SHELL_L = '#2e3854', SHELL_D = '#0e111c', CYAN = '#5fd0e0', LEG = '#141826';
-const CRYSTAL = '#fff6d8', CRYSTAL_M = '#ffd36b', CRYSTAL_D = '#b08d57', STUB = '#6a5a40';
+const SHELL: Ramp = ['#4d5c8a', '#28304e', '#131829'], LEG: Ramp = ['#3a4468', '#1d2338', '#10142a'], CRYSTAL: Ramp = ['#fff6d8', '#ffd36b', '#b08d57'], STUB: Ramp = ['#8a785a', '#6a5a40', '#463c30'], TEAL = '#2f7486'; // weak spot
+/** The crystals on its back: root x, y, tip x, y, width. */
+const SPIKES = [[-7, -11, -11, -16, 3], [-3, -13, -5, -22, 4], [1, -13, 2, -24, 4], [5, -12, 9, -19, 3]] as const;
 
-function knockRot(s: string): number { return s === 'air' ? -0.7 : s === 'down' || s === 'dead' ? Math.PI : s === 'getup' ? -0.5 : 0; }
-
-/** One crystal: a thin spike `h` px tall leaning `lean`, white-gold with a darker side. */
-function spike(x: number, y: number, h: number, lean: number, glow: number): void {
-  g.save(); g.translate(x, y); g.rotate(lean);
-  px(-1, -h, 2, h, CRYSTAL_M); px(-1, -h, 1, h, CRYSTAL); px(0, -h - 1, 1, 1, CRYSTAL);
-  if (glow > 0) { const a = g.globalAlpha; g.globalAlpha = a * glow; px(-2, -h - 2, 4, 3, CRYSTAL); g.globalAlpha = a; }
-  g.restore();
-}
-
+/** 晶甲虫 on its six legs; on its back, legs in the air, when it is down. */
 export function drawBeetle(e: Mon, sx: number, sy: number): void {
-  const s = e.state, A = W.D.monsters.beetle.attacks.ram;
-  g.save(); g.translate(sx, sy); g.scale(e.face, 1);
-  const rot = knockRot(s); if (rot) { g.translate(0, -7); g.rotate(rot); g.translate(0, 7); }
-  const k = s === 'wind' && e.mv === 'ram' ? clamp(e.st / A.wind, 0, 1) : 0, run = s === 'lunge';
-  const step = s === 'walk' || run ? Math.sin(e.anim * (run ? 30 : 12)) * 1.5 : 0, nod = run ? 2 : 2 * k;
-  // six short legs (three a side, the far ones darker)
-  for (let i = 0; i < 3; i++) { const lx = -7 + i * 6, o = (i % 2 ? step : -step); px(lx + o, -3, 1, 3, LEG); px(lx - o + 2, -3, 1, 3, SHELL_D); px(lx + o - 1, -1, 2, 1, LEG); }
-  // the shell: a low dome, ink with a lighter top and cold cyan seams
-  ell(0, -7, 11, 6, SHELL_D); ell(0, -8, 10, 5, SHELL); ell(-1, -10, 7, 2, SHELL_L);
-  px(-1, -12, 1, 9, CYAN); px(-8, -7, 15, 1, SHELL_D); px(-6, -6, 3, 1, CYAN); px(3, -6, 3, 1, CYAN);
-  // the head: low and blunt, lowered for the ram; two short mandibles
-  const hx = 10, hy = -6 + nod;
-  ell(hx, hy, 4, 3, SHELL_D); px(hx + 1, hy - 2, 3, 1, SHELL_L); px(hx + 3, hy + 1, 3, 1, LEG); px(hx + 3, hy - 1, 3, 1, LEG);
-  px(hx + 1, hy - 1, 1, 1, CYAN);
-  // the crystals on its back (star dust, the weak spot); stubs once broken
-  if (!e.cracked) {
-    const glow = run ? 0.6 : k * 0.6;
-    spike(-4, -12, 6, -0.3, glow); spike(0, -13, 8, 0.05, glow); spike(4, -12, 5, 0.35, glow); spike(-7, -10, 3, -0.6, glow);
-    px(-5, -13, 10, 1, CRYSTAL_D);
-  } else { px(-4, -13, 2, 1, STUB); px(0, -14, 2, 2, STUB); px(4, -13, 1, 1, STUB); }
-  g.restore();
+  const s = e.state, A = W.D.monsters.beetle.attacks.ram, run = s === 'lunge', b = breathe(e), k = s === 'wind' && e.mv === 'ram' ? part(e, A.wind) : 0, daze = (e.daze ?? 0) > 0 && !e.dead;
+  const c = Math.floor(e.anim * (run ? 30 : 12) / (Math.PI * 2) * 6) / 6 * Math.PI * 2, going = s === 'walk' || run, over = s === 'down' || s === 'dead' || (s === 'getup' && e.st < 0.12), fly = s === 'air' || (!!e.dead && e.z > 0);
+  const back = Math.round(-4 * Math.min(1, k * 1.5) + (s === 'recover' ? 0 : jolt(e, 7))), nod = run ? 3 : 3 * Math.min(1, k * 2) + (daze ? 2 : 0), up = b.up + (k > 0.6 ? Math.floor(e.st * 24) % 2 : 0) + (s === 'getup' ? Math.round(6 * (1 - part(e, 0.3))) : 0);
+  mob(e, sx, sy, false, () => {
+    const legs = (far: boolean): void => {
+      const c1 = far ? ([LEG[1], LEG[2], LEG[2]] as const) : LEG;
+      for (let i = 0; i < 3; i++) {
+        const x = -7 + i * 6 + back * 0.6, ph = c + i * 2.1 + (far ? Math.PI : 0), out = i - 1, w = over || fly ? 1 + Math.round(Math.sin(e.st * 14 + i * 2) * 2) : 0;
+        if (over) { limb(x, -8, x + out * 2, -13 - w, 2, 2, LEG); limb(x + out * 2, -13 - w, x + out * 4 + 1, -11 - w, 1, 1, LEG); continue; }
+        const o = going ? Math.cos(ph) * 3 : 0, y = w - (going ? Math.max(0, Math.sin(ph)) * 2 : 0);
+        limb(x, -5, x + out * 3 + o * 0.5, -6 + y, 2, 2, LEG); limb(x + out * 3 + o * 0.5, -6 + y, x + out * 4 + o, -1 + y, 2, 1, c1);
+      }
+    };
+    if (over) {
+      // on its back: the shell a bowl under it, the belly's plates, legs kicking
+      dome(0, -5, 11, 5, SHELL); px(-8, -8, 17, 3, LEG[1]); for (const x of [-5, 0, 5]) px(x, -8, 1, 3, TEAL); dome(11, -5, 3, 3, SHELL); px(12, -5, 1, 1, CYAN); legs(true); legs(false); return;
+    }
+    legs(true);
+    // the head: blunt, a pair of mandibles, dropped for the ram
+    const hx = 11 + back, hy = -6 + nod * 0.7 - up * 0.5; limb(hx + 2, hy, hx + 6, hy - 2 + nod * 0.5, 2, 2, LEG); limb(hx + 2, hy + 2, hx + 7, hy + 2, 2, 1, SHELL); dome(hx, hy, 4, 3, SHELL); px(hx + 1, hy - 1, 2, 1, CYAN); px(hx + 1, hy - 1, 1, 1, CYAN_L); limb(hx, hy - 3, hx + 5, hy - 7 + nod - b.late, 1, 1, LEG);
+    // crystals growing out of the back (star dust, the weak spot), or the stubs once they are broken; the shell over their roots
+    for (const [x0, y0, x1, y1, w] of SPIKES) { if (e.cracked) limb(x0 + back, y0 - up, x0 + back + (x1 - x0) * 0.25, y0 - up - 3, w, 2, STUB); else limb(x0 + back, y0 - up + 2, x1 + back, y1 - up, w, 1, CRYSTAL); } // weak spot
+    dome(back, -7 - up, 11, 6, SHELL); limb(back - 9, -4 - up, back + 9, -4 - up, 2, 2, [SHELL[2], SHELL[2], SHELL[2]]); px(back - 7, -11 - up, 7, 1, '#7486bc'); limb(back + 1, -13 - up, back + 3, -4 - up, 1, 1, [CYAN, CYAN, CYAN]); limb(back - 5, -12 - up, back - 6, -4 - up, 1, 1, [TEAL, TEAL, TEAL]); limb(back + 7, -11 - up, back + 8, -5 - up, 1, 1, [TEAL, TEAL, TEAL]); px(back - 10, -3 - up, 20, 1, INK_LINE);
+    legs(false);
+  }, { pivot: 8, tip: fly, over: () => { if (!e.cracked && !over) { const v = run ? 0.5 : 0.6 * k; if (v > 0.05) lightOn(e, back, -17 - up, 12, 8, CRYSTAL[0], v); } } }); // weak spot
   // dazed: little cold cyan sparks circling over it (not mirrored)
-  if ((e.daze ?? 0) > 0 && !e.dead) {
-    for (let i = 0; i < 3; i++) { const a = e.anim * 6 + i * 2.1; px(sx + Math.cos(a) * 8 - 1, sy - 20 + Math.sin(a) * 2 - 1, 2, 2, i % 2 ? CYAN : '#a8eef6'); }
-  }
+  if (daze && !tinted()) for (let i = 0; i < 4; i++) { const a = e.anim * 6 + i * Math.PI / 2; px(sx + Math.cos(a) * 9 - 1, sy - 22 + Math.sin(a) * 3 - 1, 2, 2, i % 2 ? CYAN : CYAN_L); }
 }

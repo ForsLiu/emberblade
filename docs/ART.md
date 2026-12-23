@@ -322,14 +322,14 @@ M1 的三个首领（老霍克、巴克、哈罗德）共用小样里首领的�
 | 夜蝠 | 12×8 | 成群的黑蝙蝠，翅膀边缘是冷青色 | `swarm of black bats with cold cyan wing edges` |
 | 石像鬼 | 24×30 | 教堂屋檐上的石像鬼被长夜唤醒；石头翅膀，长角 | `stone gargoyle awakened by darkness, stone wings, horns, cracks glowing cold cyan` |
 | 晶甲虫 | 22×14 | 背上长着星屑结晶的甲虫；结晶就是弱点，打碎就会晕 | `armored beetle with white-gold crystal growths on its shell` |
-| 失控发条兵 | 18×30 | 失控的黄铜采矿机器人；一只钻头手；冒着蒸汽 | `runaway brass mining robot with a drill hand, leaking steam` |
+| 失控发条兵 | 18×30 | 失控的黄铜采矿机器人；一只钻头手；冒着蒸汽（M6：背后一把会转的发条钥匙，蒸汽从头顶的歪烟囱冒） | `runaway brass mining robot with a drill hand, leaking steam` |
 | 劫匪喽啰、火枪劫匪 | 16×36 | 星屑劫匪：破皮甲，红头巾，木棒或火枪（活人，打倒后跪地认输） | `scruffy bandits with red bandanas, clubs or muskets` |
 | 夜魇（精英） | 30×44 | 没有固定形状的影子，只有一只冷青色的眼睛 | `shapeless shadow wraith with a single cold cyan eye, ink dripping` |
 | 星骸魔像（精英） | 32×48 | 坑里的岩石堆成的魔像，胸口嵌着一块星核（弱点） | `rock golem built from crater stones, a glowing star shard core in its chest` |
 | 晨曦卫兵、审判官 | 16×40 | 白金铠甲的教会卫兵；黑铁锁链的审判官（活人，打倒后认输）。M4 照下面两行画 | `church guards in white and gold armor` ／`inquisitors in black iron with chains` |
 | 晨曦卫兵（M4） | 16×40 | 象牙白配暗金的板甲（不用星光白金）；一杆长枪；左手一面挂着熄灭小灯的圆盾。活人 | `church guard in ivory and antique gold plate, a spear, a small round shield hung with an unlit lantern` |
-| 审判官（M4） | 16×40 | 黑铁甲，身上缠着锁链；右手一截长锁链拖在地上，左手一把短锤；兜帽压到眼睛。活人 | `inquisitor in black iron with chains wrapped around, a long chain dragging from the right hand, a short mace, low hood` |
-| 星塔傀儡 | 20×40 | 星塔的魔法傀儡，身体是黄铜和水晶 | `arcane construct of brass and crystal` |
+| 审判官（M4） | 16×40 | 黑铁甲，身上缠着锁链；右手一截长锁链拖在地上，左手一把短锤；兜帽压到眼睛。铁甲底下是酒红色的长袍（M6）。活人 | `inquisitor in black iron with chains wrapped around, a long chain dragging from the right hand, a short mace, low hood` |
+| 星塔傀儡 | 20×40 | 星塔的魔法傀儡，身体是黄铜和水晶；头顶悬一圈铜环（M6） | `arcane construct of brass and crystal` |
 | 时之残影 | 16×38 | 半透明的紫色人影，动作会倒着放 | `translucent violet afterimage of a mage moving in reverse` |
 | 墨影（M6） | 16×38 | 长夜站成的人形，全身夜墨，边缘往下滴；没有脸，两点冷青的眼睛；手里一把墨做的长剑，剑尖一直拖着一滴墨 | `humanoid figure of dripping ink with no face, two cold cyan eye glints, a long blade of black ink dripping at the tip` |
 
@@ -759,7 +759,7 @@ ROADMAP M6“按哥特风格统一重画人物、首领和场景”。仍然全�
 **不提高到 48 像素（M6 定，理由见 `DECISIONS.md` 2026-12-22）**：主角照旧约 38 像素高，首领、小怪照各自卡上的高度，画面基准照旧 480×270。细节从下面几样来，不从尺寸来：头发、围巾、披风、衣摆可以画到身体框外面（往外最多 8 像素），兵器照旧按写好的长度画（判定不超出画出来的武器）。
 
 **所有人物都照这几条画**：
-1. 轮廓：一圈 1 像素的深夜蓝 `#10142a`（暖色的人用酒红黑 `#2a0f18`），画在剪影最外面、身体框以内。敌我都一样。它不是状态描边：霸体、无敌的描边仍然画在它外面，照旧一眼看得出。
+1. 轮廓：一圈 1 像素的深夜蓝 `#10142a`（暖色的人用酒红黑 `#2a0f18`；小怪里活人一律酒红黑，怪一律深夜蓝，179），画在剪影最外面、身体框以内。敌我都一样。它不是状态描边：霸体、无敌的描边仍然画在它外面，照旧一眼看得出。
 2. 三档明暗：每块颜色有亮、中、暗三档，光从左上方来；大块的布和铁甲在中和暗之间用抖动过渡（油画的感觉）。一个精灵不超过 24 色。
 3. 一条边光：背对主光的那一侧加 1 像素的边光——靠近灯火的场景用压暗的灯火橙，夜里、天洞里用深靛偏冷的灰蓝；敌人不许用星光白金做边光。
 4. 会飘的东西跟着动：围巾、披风、头发、衣摆、锁链，每帧跟着速度拖后半拍，站着不动时也轻轻起伏。

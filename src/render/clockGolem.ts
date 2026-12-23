@@ -1,4 +1,4 @@
-// M2 small monsters, part two (BACKLOG 32), drawn from docs/ART.md 小怪: 失控发条兵 (a runaway brass mining robot with a
+// M2 small monsters, part two (BACKLOG 32), drawn from docs/ART.md 小怪 (redrawn for M6, BACKLOG 179): 失控发条兵 (a runaway brass mining robot with a
 // drill hand, leaking steam) and the elite 星骸魔像 (a golem of crater stones with a star shard core in its chest — the weak
 // spot). Faces right; mirrored by the caller for face −1. Also the elite's little shield over the head while armored, and
 // the thrown rock.
@@ -9,50 +9,39 @@ import { slamCrack } from '../logic/clockGolem';
 import { isElite, statusOf } from '../logic/status';
 import type { BombProj, Mon } from '../logic/types';
 import { g, px, ell } from './gfx';
+import { limb, type Ramp } from './figure';
+import { dome, hull, lightOn } from './bossFigure';
+import { breathe, CYAN, CYAN_L, gait, jolt, leg, loose, mob, part, puff, stance } from './mobFigure';
 
-const BRASS = '#b8893a', BRASS_D = '#7e5c28', BRASS_L = '#e0b860', IRON = '#3a3c44', IRON_L = '#7a7e88', STEAM = '#c8ccd0', EYE = '#5fd0e0';
-const ROCK = '#6e665c', ROCK_D = '#4a443e', ROCK_L = '#8e857a', MOSS = '#3e4a3c';
+const BRASS: Ramp = ['#e0b860', '#a87a34', '#5e4220'], IRON: Ramp = ['#8a8e98', '#4c505c', '#2a2d36'], STEAM = '#b9bec6', DIAL = '#d8d4c4';
+const ROCK_L = '#a0968a', ROCK = '#6e665c', ROCK_D = '#443e3a', STONES: Ramp = [ROCK_L, ROCK, ROCK_D], STONES_D: Ramp = [ROCK, ROCK_D, '#2c282a'], MOSS = '#4c5e44';
 /** docs/ART.md: the star shard core is 星屑 (starlight gold), white flashing while the wind-up can be interrupted. */
 const CORE = '#e8c872', CORE_HOT = '#fff6d8'; // weak spot
 
-function knockRot(s: string): number { return s === 'air' ? -0.8 : s === 'down' || s === 'dead' ? -Math.PI / 2 : s === 'getup' ? -0.6 : 0; }
-
-/** 失控发条兵: a squat brass robot, a riveted boiler body, one cold cyan eye, a drill for a right hand, steam from the back valve. */
+/** 失控发条兵: a squat brass boiler on two stumpy legs, one cold cyan eye, the big winding key turning on its back, a drill for a right hand, steam from the valve. */
 export function drawClock(e: Mon, sx: number, sy: number): void {
-  const s = e.state, A = W.D.monsters.clock.attacks.drill;
-  g.save(); g.translate(sx, sy); g.scale(e.face, 1);
-  const rot = knockRot(s); if (rot) { g.translate(0, -6); g.rotate(rot); g.translate(0, 6); }
-  const stride = s === 'walk' ? Math.sin(e.anim * 10) * 3 : 0;
-  let reach = 0, lean = 0, spin = e.anim * 4, shake = 0;
-  if (s === 'wind') { const k = clamp(e.st / A.wind, 0, 1); reach = -3 * k; lean = -1; spin = e.st * 30 * k; shake = Math.sin(e.st * 60) * k; }
-  if (s === 'drill') { reach = 8; lean = 2; spin = e.st * 60; shake = Math.sin(e.st * 90); }
-  if (s === 'recover') { reach = 3; lean = 1; }
-  if (s === 'hurt' || s === 'interrupted') lean = -2;
-  // stubby legs on treads
-  px(-6 + stride * 0.4, -7, 4, 7, IRON); px(2 - stride * 0.4, -7, 4, 7, IRON); px(-7, -2, 14, 2, '#24262c');
-  // boiler body with rivets and a pressure gauge
-  const bx = -7 + lean, by = -24;
-  px(bx, by, 14, 17, BRASS_D); px(bx + 1, by + 1, 12, 15, BRASS); px(bx + 1, by + 1, 12, 2, BRASS_L);
-  for (const [rx, ry] of [[1, 5], [11, 5], [1, 12], [11, 12]]) px(bx + rx, by + ry, 1, 1, BRASS_D);
-  px(bx + 4, by + 7, 5, 5, IRON); px(bx + 5, by + 8, 3, 3, '#d8d4c4'); px(bx + 6, by + 9, 2, 1, '#b8322a');
-  // head: a dented brass dome with one cold cyan eye (broken lamp)
-  const hx = -5 + lean * 1.2, hy = by - 6;
-  px(hx, hy, 10, 6, BRASS_D); px(hx + 1, hy, 8, 2, BRASS_L); px(hx + 5, hy + 2, 3, 2, '#0b0d18'); px(hx + 6, hy + 2, 2, 2, EYE);
-  // back valve and its steam: a puff rises every so often, more while it winds up
-  px(bx - 3, by + 3, 3, 4, IRON_L);
-  if (s !== 'dead') for (let i = 0; i < 3; i++) {
-    const f = (e.anim * (s === 'wind' || s === 'drill' ? 2.4 : 0.9) + i / 3) % 1, a = g.globalAlpha;
-    g.globalAlpha = a * 0.7 * (1 - f); ell(bx - 4 - f * 3, by + 2 - f * 14, 2 + f * 3, 2 + f * 2, STEAM); g.globalAlpha = a;
-  }
-  // left arm, a stubby clamp
-  px(bx - 1, by + 8, 3, 6, IRON);
-  // the drill: an iron cone with spiral grooves, turning
-  const dx = bx + 13 + reach + shake, dy = by + 9;
-  px(dx - 2, dy - 3, 4, 7, IRON_L);
-  g.fillStyle = IRON; g.beginPath(); g.moveTo(dx + 2, dy - 4); g.lineTo(dx + 15, dy); g.lineTo(dx + 2, dy + 4); g.closePath(); g.fill();
-  for (let i = 0; i < 3; i++) { const t = ((spin + i / 3) % 1 + 1) % 1, gx = dx + 3 + t * 10; px(gx, dy - 3 + t * 2.5, 1, 6 - t * 5, IRON_L); }
-  if (s === 'drill' && Math.floor(e.st * 30) % 2 === 0) px(dx + 15, dy - 1, 2, 2, '#ffb347');
-  g.restore();
+  const s = e.state, A = W.D.monsters.clock.attacks.drill, b = breathe(e); let reach = 0, lean = jolt(e, 4), spin = e.anim * 1.5, L = gait(e, 10, 4, 2), sh = 0, sink = 0;
+  if (s === 'wind') { const k = part(e, A.wind * 0.8); reach = -8 * k; lean = -3 * k; sink = Math.round(2 * k); spin = e.st * 9; L = stance(1, 3); sh = Math.floor(e.st * 30) % 2; }
+  if (s === 'drill') { const k = part(e, 0.05); reach = -8 + 13 * k; lean = 6 * k; spin = e.st * 16; L = stance(6, 5); sh = Math.floor(e.st * 30) % 2; }
+  if (s === 'recover') { const k = part(e, A.recover); reach = 5 * (1 - k); lean = 6 * (1 - k); L = stance(6 - 4 * k, 5 - 4 * k); }
+  if (s === 'air' || s === 'down' || e.dead) { reach = -2 * part(e, 0.4); L = stance(4, 2); }
+  const y0 = L.dip + sink - (b.up ? 1 : 0), bx = Math.round(lean * 0.6), dx = bx + 11 + Math.round(reach) + sh, dy = y0 - 14;
+  mob(e, sx, sy, false, () => {
+    // the key on its back: seen edge on, then wide, as it turns
+    const w = [5, 4, 2, 4][Math.floor(spin * 4) % 4], kx = bx - 11; px(kx, y0 - 17, 5, 2, IRON[0]); hull([[-22, -1, 1], [-20, -2, 2], [-12, -2, 2], [-10, -1, 1]], IRON, kx - 1, y0); px(kx - 3, y0 - 16 - w, 3, w, BRASS[1]); px(kx - 3, y0 - 15, 3, w, BRASS[2]); px(kx - 3, y0 - 16 - w, 3, 1, BRASS[0]);
+    leg(-3, -8 + L.dip, -4 + L.legB, L.liftB, 4, [IRON[1], IRON[2], IRON[2]], [BRASS[1], BRASS[2], IRON[2]]); leg(3, -8 + L.dip, 4 + L.legA, L.liftA, 4, IRON, BRASS);
+    // boiler, hoops, rivets, the pressure gauge with its needle in the red while it works
+    hull([[-24, -5, 6], [-22, -7, 8], [-10, -8, 8], [-7, -5, 6]], BRASS, bx, y0, 2, 0.34); for (const y of [-20, -9]) { px(bx - 7, y0 + y, 15, 1, BRASS[2]); for (const x of [-6, -2, 2, 6]) px(bx + x, y0 + y - 1, 1, 1, BRASS[0]); }
+    dome(bx - 1, y0 - 15, 3, 3, [DIAL, DIAL, IRON[0]]); const hot = s === 'wind' || s === 'drill'; limb(bx - 1, y0 - 15, bx - 1 + (hot ? 2 : -1), y0 - (hot ? 16 : 17), 1, 1, ['#b8322a', '#b8322a', '#b8322a']);
+    // a dented dome of a head, the lamp eye behind its grille, a bent flue
+    const hx = Math.round(bx + 1 + lean * 0.3); px(hx - 4, y0 - 32, 2, 5, IRON[1]); px(hx - 5, y0 - 33, 4, 1, IRON[0]); dome(hx, y0 - 26, 6, 4, BRASS); px(hx - 5, y0 - 23, 11, 1, IRON[2]); px(hx, y0 - 27, 6, 3, IRON[2]); px(hx + 2, y0 - 27, 3, 3, CYAN); px(hx + 3, y0 - 27, 1, 1, CYAN_L);
+    // the drill: collar and a fluted cone
+    limb(bx + 2, y0 - 16, dx - 1, dy, 5, 4, IRON); dome(bx + 2, y0 - 17, 3, 3, BRASS); px(dx - 1, dy - 5, 3, 11, BRASS[1]); px(dx - 1, dy - 5, 3, 2, BRASS[0]); px(dx - 1, dy + 4, 3, 2, BRASS[2]);
+    const n = 18; for (let i = 0; i < n; i++) { const h = Math.max(1, Math.round(9 * (1 - i / n))), ph = (i + Math.floor(spin * 12)) % 5; px(dx + 2 + i, dy - (h >> 1), 1, h, ph === 0 ? IRON[2] : ph < 3 ? IRON[1] : IRON[0]); }
+  }, { pivot: 11, over: () => {
+    if (loose(e)) for (let i = 0; i < 3; i++) { const f = (e.anim * (s === 'wind' || s === 'drill' ? 2.4 : 0.9) + i / 3) % 1; puff(bx - 4 - f * 5, y0 - 35 - f * 11, 2 + f * 4, STEAM, 0.65 * (1 - f)); }
+    if (s === 'drill' && loose(e) && Math.floor(e.st * 30) % 2 === 0) { px(dx + 20, dy - 3, 2, 1, '#ffb347'); px(dx + 19, dy + 2, 1, 2, '#ff8a2a'); }
+  } });
 }
 
 /** Is the golem's chest core showing as interruptible right now (white flashing, docs/ART.md 打断)? */
@@ -60,41 +49,36 @@ const coreHot = (e: Mon): boolean => breakable(e) && Math.floor(game.atime * 12)
 
 /** 星骸魔像: a hunched pile of grey-brown crater stones, moss in the cracks, a star shard core in the chest, one huge stone fist. */
 export function drawGolem(e: Mon, sx: number, sy: number): void {
-  const s = e.state, M = W.D.monsters.golem, A = e.mv === 'rock' ? M.attacks.rock : M.attacks.slam;
-  g.save(); g.translate(sx, sy); g.scale(e.face, 1);
-  const rot = knockRot(s) * 0.7; if (rot) { g.translate(0, -10); g.rotate(rot); g.translate(0, 10); }
-  const stride = s === 'walk' ? Math.sin(e.anim * 4) * 3 : 0, k = s === 'wind' ? clamp(e.st / A.wind, 0, 1) : 0;
-  // fist position relative to the shoulder; lean of the upper body
-  let fx = 14, fy = -14, lean = 0, crouch = 0, rock = false;
-  if (s === 'wind' && e.mv === 'slam') { fx = 6 - 4 * k; fy = -14 - 34 * k; lean = -3 * k; }
-  if (s === 'act' && e.mv === 'slam') { fx = 34; fy = -6; lean = 6; crouch = 4; }
-  if (s === 'wind' && e.mv === 'rock') { fx = -6 - 6 * k; fy = -30 - 14 * k; lean = -4 * k; rock = true; }
-  if (s === 'act' && e.mv === 'rock') { fx = 22; fy = -36; lean = 5; }
-  if (s === 'recover') { fx = e.mv === 'slam' ? 30 : 18; fy = e.mv === 'slam' ? -6 : -20; lean = 3; crouch = 2; }
-  if (s === 'interrupted' || s === 'hurt') { lean = -5; crouch = 3; fx = 8; fy = -10; }
-  // legs: two stacks of boulders
-  px(-12 + stride * 0.4, -12, 9, 12, ROCK_D); px(3 - stride * 0.4, -12, 9, 12, ROCK); px(-13, -3, 11, 3, ROCK_D); px(2, -3, 11, 3, ROCK_D);
-  // torso: a big boulder with cracks
-  const bx = -15 + lean * 0.6, by = -44 + crouch;
-  ell(bx + 15, by + 18, 16, 17, ROCK_D); ell(bx + 15, by + 17, 15, 15, ROCK); ell(bx + 11, by + 10, 7, 5, ROCK_L);
-  px(bx + 5, by + 24, 6, 1, ROCK_D); px(bx + 20, by + 8, 1, 6, ROCK_D); px(bx + 4, by + 14, 3, 2, MOSS); px(bx + 22, by + 26, 3, 2, MOSS);
-  // head: a small stone sunk between the shoulders, two dark cold cyan eye pits
-  const hx = bx + 10 + lean * 0.5, hy = by - 6;
-  px(hx, hy, 11, 8, ROCK_D); px(hx + 1, hy, 9, 2, ROCK_L); px(hx + 6, hy + 3, 2, 2, '#0b0d18'); px(hx + 6, hy + 3, 1, 1, '#2a5a64');
-  // the star shard core in the chest (weak spot): starlight gold, white flashing while a wind-up can be interrupted
-  const cx = bx + 16, cy = by + 16, hot = coreHot(e), a0 = g.globalAlpha;
-  // winding up but not interruptible (cooldown): the core glows brighter, steady, without the white flashing
-  g.globalAlpha = a0 * (hot ? 0.5 : s === 'wind' ? 0.45 : 0.25); ell(cx, cy, 7, 7, hot ? CORE_HOT : CORE); g.globalAlpha = a0;
-  g.fillStyle = hot ? CORE_HOT : CORE; g.beginPath(); g.moveTo(cx, cy - 5); g.lineTo(cx + 3, cy); g.lineTo(cx, cy + 5); g.lineTo(cx - 3, cy); g.closePath(); g.fill();
-  px(cx - 1, cy - 1, 2, 2, CORE_HOT);
-  // back arm (small) and the front arm ending in a huge fist
-  px(bx - 2, by + 10, 6, 14, ROCK_D);
-  const shx = bx + 22, shy = by + 8;
-  g.strokeStyle = ROCK_D; g.lineWidth = 7; g.beginPath(); g.moveTo(shx, shy); g.lineTo(shx + fx * 0.6, shy + (fy + 14) * 0.6 + 6); g.stroke();
-  const fxp = shx + fx * 0.6 + 2, fyp = shy + (fy + 14) * 0.6 + 6;
-  ell(fxp + 3, fyp + 2, 8, 7, ROCK_D); ell(fxp + 3, fyp + 1, 7, 6, ROCK); px(fxp - 1, fyp - 3, 5, 2, ROCK_L);
-  if (rock) { ell(fxp + 1, fyp - 8, 6, 5, ROCK_D); ell(fxp + 1, fyp - 9, 5, 4, ROCK_L); }
-  g.restore();
+  const s = e.state, M = W.D.monsters.golem, rock = e.mv === 'rock', A = rock ? M.attacks.rock : M.attacks.slam, b = breathe(e); let L = gait(e, 4, 5, 3);
+  // the fist (its middle), the lean of the upper body, how far it sinks, a stone in the hand
+  let fx = 20, fy = -14 - b.late, lean = jolt(e, 7), sink = 0, held = false;
+  if (s === 'wind') { const k = part(e, A.wind * 0.8); L = stance(2, 3); lean = -6 * k; if (rock) { fx = 20 - 11 * k; fy = -14 - 41 * k; held = k > 0.3; } else { fx = 20 - 11 * k; fy = -14 - 47 * k; } }
+  if (s === 'act') { const k = part(e, 0.06); L = stance(5, 5); lean = 9 * k; if (rock) { fx = 30; fy = -38; } else { fx = 9 + 47 * k; fy = -61 + 53 * k; sink = 5 * k; } }
+  if (s === 'recover') { const k = part(e, A.recover); L = stance(5 - 4 * k, 5 - 4 * k); lean = 9 * (1 - k); sink = rock ? 0 : 5 * (1 - k); fx = rock ? 30 - 10 * k : 56 - 36 * k; fy = rock ? -38 + 24 * k : -8 - 6 * k; }
+  if (s === 'interrupted' || s === 'hurt') { sink = 4; fx = 18; fy = -9; } if (s === 'air' || s === 'down' || e.dead) { fx = 19; fy = -22 + 6 * part(e, 0.4); L = stance(3, 3); }
+  const y0 = Math.round(sink) + L.dip - b.up, bx = Math.round(lean * 0.6), cx = bx + 3, cy = y0 - 28, stone = (x: number, y: number, rx: number, ry: number, c: Ramp): void => { dome(x, y, rx, ry, c); px(x - 1, y + 1, 3, 1, c[2]); px(x + 1, y + 2, 1, 2, c[2]); };
+  mob(e, sx, sy, false, () => {
+    // far arm, legs of piled boulders
+    stone(bx - 15, y0 - 31, 5, 5, STONES_D); stone(bx - 18, y0 - 22, 4, 5, STONES_D); stone(bx - 17, y0 - 14, 5, 4, STONES_D);
+    for (const [x, u, c] of [[-8 + L.legB, L.liftB, STONES_D], [7 + L.legA, L.liftA, STONES]] as const) { stone(x * 0.8, -13 - u * 0.5, 6, 5, c); stone(x, -4 - u, 7, 4, c); }
+    // hips, the great boulder of the chest, the hump, smaller stones wedged between
+    dome(bx, y0 - 17, 11, 6, STONES_D); dome(bx, y0 - 29, 15, 12, STONES); dome(bx - 7, y0 - 40, 9, 6, STONES); dome(bx - 10, y0 - 20, 5, 4, STONES);
+    for (const [x, y, w, h] of [[-9, -33, 6, 1], [-4, -33, 1, 5], [-4, -28, 4, 1], [9, -35, 1, 5], [6, -20, 6, 1], [-12, -26, 1, 4]]) px(bx + x, y0 + y, w, h, ROCK_D);
+    for (const [x, y, w] of [[-12, -43, 5], [-14, -41, 3], [-9, -32, 4], [7, -19, 4], [-12, -19, 4]]) { px(bx + x, y0 + y, w, 1, MOSS); px(bx + x + 1, y0 + y + 1, w - 2, 1, MOSS); }
+    // the head sunk between the shoulders: a slab of a brow over two cold eyes
+    const hx = bx + 6 + Math.round(lean * 0.3); dome(hx, y0 - 43, 6, 5, STONES); px(hx - 1, y0 - 45, 8, 2, ROCK_L); px(hx - 1, y0 - 43, 8, 2, '#0b0d18'); if (!e.dead) { px(hx + 1, y0 - 43, 2, 1, CYAN); px(hx + 5, y0 - 43, 1, 1, CYAN); }
+    // the socket the core sits in; its light on the stones is laid over the figure
+    dome(cx, cy, 5, 6, ['#2c282a', '#2c282a', '#2c282a']);
+    for (let j = -4; j <= 4; j++) { const w = 3 - Math.floor(Math.abs(j) * 0.7); px(cx - w, cy + j, w * 2 + 1, 1, e.dead ? ROCK : CORE); if (!e.dead) px(cx - w, cy + j, w, 1, '#f4dc9a'); if (!e.dead) px(cx + w, cy + j, 1, 1, '#a8823c'); } // weak spot
+    // the near arm: shoulder stone, forearm stones, the huge fist
+    const ax = bx + 13, ay = y0 - 34, X = bx + fx, Y = y0 * 0.4 + fy; const n = Math.max(1, Math.round(Math.hypot(X - ax, Y - ay) / 10)); for (let i = 1; i < n + 1; i++) stone(ax + (X - ax) * i / (n + 1), ay + (Y - ay) * i / (n + 1) + 3, 5 + (i % 2), 5, STONES); dome(ax, ay, 7, 6, STONES); px(ax - 4, ay - 5, 6, 1, MOSS);
+    if (held) { dome(X + 1, Y - 12, 8, 6, STONES_D); px(X - 4, Y - 16, 5, 1, ROCK_L); }
+    dome(X, Y, 9, 7, STONES); for (const u of [-2, 2, 6]) px(X + u, Y - 1, 1, 5, ROCK_D); px(X - 4, Y - 6, 7, 1, ROCK_L);
+  }, { pivot: 20, over: () => {
+    if (e.dead) return; const hot = coreHot(e);
+    if (hot) for (let j = -4; j <= 4; j++) { const w = 3 - Math.floor(Math.abs(j) * 0.7); px(cx - w, cy + j, w * 2 + 1, 1, CORE_HOT); } // weak spot
+    lightOn(e, cx, cy, 8, 8, hot ? CORE_HOT : CORE, hot ? 0.5 : s === 'wind' ? 0.4 : 0.18); // weak spot
+  } });
 }
 
 /** The slam's floor crack, exactly the attack box (logic slamCrack); drawn on the ground layer, under bodies and outside status outlines. */
@@ -113,7 +97,7 @@ export function drawEliteShield(e: Mon, sx: number, sy: number): void {
   if (!isElite(e) || statusOf(e) !== 'armor') return;
   const x = sx, y = sy - e.h - 10;
   g.fillStyle = '#0b0d18'; g.beginPath(); g.moveTo(x - 5, y - 5); g.lineTo(x + 5, y - 5); g.lineTo(x + 5, y); g.lineTo(x, y + 5); g.lineTo(x - 5, y); g.closePath(); g.fill();
-  g.fillStyle = EYE; g.beginPath(); g.moveTo(x - 4, y - 4); g.lineTo(x + 4, y - 4); g.lineTo(x + 4, y); g.lineTo(x, y + 4); g.lineTo(x - 4, y); g.closePath(); g.fill();
+  g.fillStyle = CYAN; g.beginPath(); g.moveTo(x - 4, y - 4); g.lineTo(x + 4, y - 4); g.lineTo(x + 4, y); g.lineTo(x, y + 4); g.lineTo(x - 4, y); g.closePath(); g.fill();
   px(x - 1, y - 3, 2, 5, '#0b0d18');
 }
 

@@ -1,86 +1,61 @@
-// M4 small monsters, part two (BACKLOG 108), drawn from docs/ART.md 小怪 and 小怪的招式: 星塔傀儡 (a construct of brass
+// M4 small monsters, part two (BACKLOG 108; redrawn for M6, BACKLOG 179), drawn from docs/ART.md 小怪 and 小怪的招式: 星塔傀儡 (a construct of brass
 // and crystal; the forehead crystal gathers 星塔蓝 light touched with 奇术紫 and lets go a slow orb; a brass fist) and 时之残影
 // (a translucent 奇术紫 figure with a short staff, moving in reverse after each strike). Faces right; mirrored for face −1.
 // Also the orb in flight and the floor strip 倒放 strikes a second time.
-import { clamp } from '../logic/util';
 import { W } from '../logic/state';
 import { rewindPose } from '../logic/mobs5';
 import type { Mon, OrbProj } from '../logic/types';
-import { g, px, ell, tintColor } from './gfx';
+import { g, px, ell, tinted } from './gfx';
+import { limb, type Ramp } from './figure';
+import { dome, hull, STAND, tatters } from './bossFigure';
+import { at, breathe, gait, jolt, leg, loose, mob, part, puff, rod, stance, trail } from './mobFigure';
 
-const BRASS = '#a07a3a', BRASS_L = '#c49a52', BRASS_D = '#6e5228', BRASS_DD = '#4a361c', RIVET = '#d8b46a';
-const TOWER = '#3a4a8a', TOWER_L = '#5a6cc0', ARCANE = '#9b6bff', ARCANE_L = '#c4a8ff', INK = '#0b0d18';
-const ROBE = '#6a48b8', ROBE_D = '#46307e', ROBE_L = '#8c6ad8', FACE = '#b8a2ee', STAFF = '#a58ae0';
+const BRASS: Ramp = ['#cfa65a', '#8c6a38', '#4e3a22'], BRASS_D: Ramp = ['#8c6a38', '#4e3a22', '#33261a'], TOWER = '#3a4a8a', TOWER_L = '#5a6cc0', GLASS: Ramp = ['#8ea2f0', TOWER_L, TOWER], ARCANE = '#9b6bff', ARCANE_L = '#c4a8ff', INK = '#0b0d18';
+const ROBE: Ramp = ['#a486ee', '#6f4cc0', '#452f80'], ROBE_D: Ramp = ['#6f4cc0', '#452f80', '#2c2058'], FACE = '#d4c4fa', STAFF: Ramp = ['#d4c4fa', '#a486ee', '#6f4cc0'];
 
-function knockRot(s: string): number { return s === 'air' ? -0.8 : s === 'down' || s === 'dead' ? -Math.PI / 2 : s === 'getup' ? -0.6 : 0; }
-/** A stroked path in colour `c` (tint-aware), `w` px wide. */
-function line(pts: number[][], c: string, w = 1): void {
-  g.strokeStyle = tintColor() || c; g.lineWidth = w; g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (const p of pts.slice(1)) g.lineTo(p[0], p[1]); g.stroke();
-}
-
-/** The brass fist on its forearm, `reach` px ahead of the shoulder at (x, y). */
-function fist(x: number, y: number, reach: number): void {
-  px(x, y - 2, reach, 4, BRASS_D); px(x, y - 2, reach, 1, BRASS_L);
-  px(x + reach - 1, y - 4, 7, 8, BRASS); px(x + reach - 1, y - 4, 7, 2, BRASS_L); px(x + reach + 5, y - 3, 1, 6, BRASS_DD);
-  px(x + reach + 1, y - 1, 4, 1, BRASS_DD);
-}
+/** A long crystal standing in its brass: `w` × `h` with a pointed top, one lit facet. */
+const crystal = (x: number, y: number, w: number, h: number): void => { px(x + 1, y - 1, w - 2, 1, GLASS[0]); px(x, y, w, h, GLASS[1]); px(x, y, 1, h, GLASS[0]); px(x + w - 1, y, 1, h, GLASS[2]); px(x + 1, y + h - 2, w - 2, 1, GLASS[2]); };
 
 /**
- * 星塔傀儡: squat brass legs, a riveted brass barrel of a body with crystal plates set in it, a domed brass head with a
- * crystal in the forehead. Aim: the crystal gathers light, brighter and brighter, then flares as the orb goes. Punch: the
- * brass fist drawn back, then driven its full reach forward.
+ * 星塔傀儡: tall and narrow, a brass cage of a body round one great blue crystal, hoops like an astrolabe's, a domed head with
+ * a crystal in the forehead, crystal shoulders. Aim: the crystal gathers light, brighter and brighter, then flares as the
+ * orb goes. Punch: the brass fist drawn back, then driven its full reach forward.
  */
 export function drawConstruct(e: Mon, sx: number, sy: number): void {
-  const s = e.state, M = W.D.monsters.construct, O = M.attacks.orb, P = M.attacks.punch;
-  g.save(); g.translate(sx, sy); g.scale(e.face, 1);
-  const rot = e.dead ? -Math.PI / 2 : knockRot(s); if (rot) { g.translate(0, -8); g.rotate(rot); g.translate(0, 8); }
-  const stride = s === 'walk' ? Math.sin(e.anim * 6) * 3 : 0, bob = s === 'walk' ? Math.abs(Math.sin(e.anim * 6)) : 0;
-  let reach = 4, lean = 0, glow = 0.25;
-  if (s === 'wind') { const k = clamp(e.st / P.wind, 0, 1); reach = 4 - 8 * k; lean = -2 * k; }
-  if (s === 'punch') { reach = P.box![1] - 10; lean = 3; }
-  if (s === 'recover' && e.mv === 'punch') { reach = 4 + (P.box![1] - 14) * (1 - clamp(e.st / P.recover, 0, 1)); lean = 2; }
-  if (s === 'aim') glow = e.hitDone ? Math.max(0.25, 1 - (e.st - O.wind) / 0.25) : 0.3 + 0.7 * clamp(e.st / O.wind, 0, 1);
-  if (s === 'hurt') lean = -3;
-  const by = -30 + bob;
-  // the far arm (behind the body), then the legs
-  px(-6 + lean, by + 6, 4, 10, BRASS_DD);
-  px(-6 + stride, -12, 5, 12, BRASS_D); px(-7 + stride, -3, 7, 3, BRASS_DD);
-  px(1 - stride, -12, 5, 12, BRASS); px(0 - stride, -3, 8, 3, BRASS_D); px(2 - stride, -8, 3, 2, RIVET);
-  // body: a riveted brass barrel with two crystal plates
-  const bx = -8 + lean * 0.5;
-  px(bx, by, 16, 19, BRASS_D); px(bx + 1, by, 14, 17, BRASS); px(bx + 1, by, 14, 2, BRASS_L); px(bx, by + 17, 16, 2, BRASS_DD);
-  for (const [rx, ry] of [[1, 3], [13, 3], [1, 14], [13, 14]]) px(bx + rx, by + ry, 1, 1, RIVET);
-  px(bx + 4, by + 5, 3, 7, TOWER); px(bx + 4, by + 5, 1, 7, TOWER_L); px(bx + 9, by + 5, 3, 7, TOWER); px(bx + 9, by + 5, 1, 7, TOWER_L);
-  // head: a brass dome with a forehead crystal and a slit of a visor
-  const hx = -5 + lean, hy = by - 9;
-  ell(hx + 5, hy + 5, 6, 5, BRASS_D); ell(hx + 5, hy + 4, 5.5, 4.5, BRASS); px(hx + 1, hy + 2, 8, 1, BRASS_L);
-  px(hx + 5, hy + 6, 5, 1, INK);
-  // the forehead crystal: a diamond of 星塔蓝 set in a brass rim with a lit facet; the light it gathers sits above the visor
-  const cx = hx + 8, cy = hy + 1;
-  if (glow > 0.3 && !tintColor()) { const a0 = g.globalAlpha; g.globalAlpha = a0 * 0.45 * glow; ell(cx + 1, cy - 2, 2 + 5 * glow, 2 + 4 * glow, TOWER_L); g.globalAlpha = a0 * 0.6 * glow; ell(cx + 1, cy - 2, 1.5 + 3 * glow, 1.5 + 2.5 * glow, ARCANE); g.globalAlpha = a0; }
-  px(cx - 2, cy - 1, 6, 3, BRASS_DD); px(cx, cy - 3, 2, 7, BRASS_DD);
-  px(cx - 1, cy - 1, 4, 3, TOWER); px(cx, cy - 2, 2, 5, TOWER); px(cx, cy - 1, 1, 2, glow > 0.6 ? ARCANE_L : TOWER_L); px(cx + 1, cy, 1, 1, ARCANE);
-  // the near arm and its brass fist
-  fist(3 + lean, by + 8, reach);
-  g.restore();
+  const s = e.state, M = W.D.monsters.construct, O = M.attacks.orb, P = M.attacks.punch, b = breathe(e); let L = gait(e, 6, 5, 2), lean = jolt(e, 7), fx = 8, fy = -14 - b.late, glow = 0.25;
+  if (s === 'wind') { const k = part(e, P.wind * 0.8); fx = 8 - 12 * k; fy = -14 - 9 * k; lean = -4 * k; L = stance(2, 4); }
+  if (s === 'punch') { const k = part(e, 0.05); fx = -4 + 33 * k; fy = -23; lean = 8 * k; L = stance(5 + 5 * k, 6); }
+  if (s === 'recover' && e.mv === 'punch') { const k = part(e, P.recover); fx = 29 - 21 * k; fy = -23 + 9 * k; lean = 8 * (1 - k); L = stance(10 - 8 * k, 6 - 5 * k); }
+  if (s === 'aim') { glow = e.hitDone ? Math.max(0.25, 1 - (e.st - O.wind) / 0.25) : 0.3 + 0.7 * part(e, O.wind); lean = e.hitDone ? -5 * Math.max(0, 1 - (e.st - O.wind) / 0.3) : 3 * part(e, 0.3); L = stance(3, 3); fx = 6; fy = -11; }
+  if (s === 'air' || s === 'down' || e.dead) { fx = 10; fy = -20 + 4 * part(e, 0.4); L = stance(4, 1); glow = 0; }
+  const y0 = L.dip - b.up, bx = Math.round(lean * 0.6), hx = Math.round(bx + lean * 0.3), cx = hx + 4, cy = y0 - 37;
+  mob(e, sx, sy, false, () => {
+    limb(bx + 7, y0 - 26, bx + 10, y0 - 18, 3, 3, BRASS_D); limb(bx + 10, y0 - 18, bx + 9, y0 - 11, 3, 3, BRASS_D); px(bx + 7, y0 - 11, 5, 4, BRASS_D[1]);
+    leg(-3, -11 + L.dip, -4 + L.legB, L.liftB, 4, BRASS_D, BRASS_D); leg(3, -11 + L.dip, 4 + L.legA, L.liftA, 4, BRASS, BRASS); px(3 + L.legA * 0.6, -8, 3, 2, GLASS[1]);
+    // the cage: shoulders, two ribs, the waist, with the crystal showing between them
+    hull([[-29, -7, 8], [-25, -9, 10], [-15, -6, 7], [-11, -7, 8]], BRASS, bx, y0, 2, 0.34); px(bx - 3, y0 - 26, 8, 13, INK); crystal(bx - 2, y0 - 25, 6, 11); px(bx - 8, y0 - 22, 17, 1, BRASS[0]); px(bx - 8, y0 - 21, 17, 1, BRASS[2]); px(bx - 6, y0 - 16, 14, 1, BRASS[0]);
+    for (const [x, y] of [[-6, -27], [6, -27], [-5, -13], [6, -13]]) px(bx + x, y0 + y, 1, 1, BRASS[0]);
+    // head: a brass dome, a visor slit, the forehead crystal in its setting, a ring standing off the crown
+    px(hx - 2, y0 - 31, 5, 3, BRASS[2]); dome(hx, y0 - 35, 6, 5, BRASS); px(hx - 1, y0 - 34, 8, 2, INK); px(hx + 3, y0 - 34, 2, 1, TOWER_L); px(hx - 5, y0 - 31, 11, 1, BRASS[1]);
+    const r = Math.floor(e.anim * 3) % 4, w = [5, 4, 2, 4][r]; px(hx - w, y0 - 43, w * 2, 1, BRASS[0]); px(hx - w - 1, y0 - 42, 1, 2, BRASS[1]); px(hx + w, y0 - 42, 1, 2, BRASS[2]); px(hx, y0 - 42, 1, 2, BRASS[1]);
+    px(cx - 2, cy - 2, 5, 5, BRASS[2]); px(cx - 1, cy - 2, 3, 5, GLASS[1]); px(cx - 2, cy - 1, 5, 3, GLASS[1]); px(cx - 1, cy - 1, 2, 2, glow > 0.6 ? ARCANE_L : ARCANE);
+    // the near arm: a crystal shoulder, the piston, the heavy fist
+    const X = bx + fx, Y = y0 + fy, ax = bx - 5, ay = y0 - 26, ex = (ax + X) / 2 - (fx > 20 ? 0 : 3), ey = (ay + Y) / 2 + (fx > 20 ? 0 : 2); limb(ax, ay, ex, ey, 4, 3, BRASS); limb(ex, ey, X, Y, 3, 3, [BRASS[0], BRASS[0], BRASS[2]]); dome(ax, ay, 4, 4, BRASS); crystal(ax - 1, ay - 5, 4, 5);
+    dome(X + 3, Y, 5, 5, BRASS); px(X - 1, Y - 4, 2, 8, BRASS[2]); for (const i of [-3, 0, 3]) px(X + 5, Y + i - 1, 3, 1, BRASS[2]);
+  }, { pivot: 8, over: () => { if (glow > 0.3 && loose(e)) { const a0 = g.globalAlpha; g.globalAlpha = a0 * 0.35 * glow; ell(cx, cy, 3 + 7 * glow, 3 + 7 * glow, TOWER_L); g.globalAlpha = a0 * 0.7 * glow; ell(cx, cy, 1 + 3 * glow, 1 + 3 * glow, ARCANE_L); g.globalAlpha = a0; for (let i = 0; i < 4; i++) { const f = 1 - ((e.st * 2.2 + i / 4) % 1), a = i * 1.7 + e.st * 2; if (!e.hitDone) puff(cx + Math.cos(a) * 11 * f, cy + Math.sin(a) * 9 * f, 2, i % 2 ? ARCANE_L : TOWER_L, 0.9 * glow); } } } });
 }
 
-/** The short staff from the hand at (0, 0), `a` radians from pointing straight ahead (negative raises it), with a violet gem. */
-function staff(a: number): void {
-  const L = 17, tx = Math.cos(a) * L, ty = Math.sin(a) * L;
-  line([[-Math.cos(a) * 3, -Math.sin(a) * 3], [tx, ty]], STAFF, 2);
-  ell(tx, ty, 2, 2, ARCANE); px(Math.round(tx) - 1, Math.round(ty) - 1, 1, 1, ARCANE_L);
+/** The hooded mage and the staff arm; `a` is the staff's angle from straight ahead (negative raises it). */
+function mage(a: number, lean: number, L: typeof STAND, y0: number, sw: number): void {
+  const bx = Math.round(lean * 0.6), hx = Math.round(bx + lean * 0.4), x = bx + 3, y = y0 - 22, h = at(x, y, Math.min(0.6, a * 0.7), 6 + Math.max(0, lean) * 0.4);
+  px(-4 + L.legB, -2 - L.liftB, 5, 2, ROBE_D[2]); px(1 + L.legA, -2 - L.liftA, 6, 2, ROBE_D[1]); limb(bx + 4, y0 - 24, bx + 8, y0 - 15, 4, 5, ROBE_D);
+  hull([[-29, -3, 4], [-26, -5, 6], [-16, -5, 5], [-5, -7 - sw * 0.6, 7]], ROBE, bx * 0.6, y0, 2, 0.36); tatters(-7 - sw, 7, y0 - 5, [3, 4, 2, 4, 3], sw * 0.5, ROBE); px(bx - 4, y0 - 17, 10, 2, ROBE_D[2]); px(bx + 1, y0 - 26, 1, 20, ROBE[0]); px(bx + 2, y0 - 15, 2, 6, ROBE_D[1]);
+  // hood with its point blown back, the pale face, two violet eyes
+  limb(hx - 3, y0 - 35, hx - 7 - sw, y0 - 33, 4, 1, ROBE_D); dome(hx + 1, y0 - 33, 5, 5, ROBE); px(hx + 1, y0 - 35, 5, 6, ROBE[2]); px(hx + 2, y0 - 34, 4, 5, FACE); px(hx + 3, y0 - 33, 1, 2, ROBE_D[2]); px(hx + 5, y0 - 33, 1, 2, ROBE_D[2]);
+  rod(h[0], h[1], a, -8, 17, 2, 2, STAFF); const [u, v] = at(h[0], h[1], a, 19); dome(u, v, 2, 2, [FACE, ARCANE, ROBE[1]]); limb(x - 5, y - 2, h[0], h[1], 5, 4, ROBE); px(h[0] - 1, h[1] - 1, 3, 3, FACE);
 }
-/** The robed figure, hood and staff arm; `a` is the staff angle, `lean` px forward. */
-function figure(a: number, lean: number, stride: number): void {
-  px(-3 + stride, -6, 3, 6, ROBE_D); px(1 - stride, -6, 3, 6, ROBE_D);
-  g.fillStyle = tintColor() || ROBE; g.beginPath(); g.moveTo(-7 + lean * 0.3, -3); g.lineTo(-3 + lean, -27); g.lineTo(4 + lean, -27); g.lineTo(7 + lean * 0.3, -3); g.closePath(); g.fill();
-  px(-1 + lean * 0.7, -24, 2, 18, ROBE_L); px(-6, -5, 13, 2, ROBE_D);
-  ell(1 + lean, -31, 4.5, 5, ROBE_D); ell(1.5 + lean, -30.5, 3.5, 4, FACE); px(1 + lean, -36, 4, 3, ROBE_D);
-  px(3 + lean, -31, 1, 1, ARCANE_L); px(1 + lean, -31, 1, 1, ARCANE_L);
-  g.save(); g.translate(3 + lean, -20); staff(a); g.restore();
-  px(1 + lean, -22, 4, 4, ROBE_L);
-}
+/** Whose picture each afterimage of an echo is. */
+const ghostOf = new WeakMap<Mon, object[]>();
 
 /**
  * 时之残影: a translucent violet mage with a short staff, faint afterimages trailing. Wind-up: the staff raised high behind;
@@ -88,30 +63,26 @@ function figure(a: number, lean: number, stride: number): void {
  * running ahead of it) and strikes the same spot again before it settles.
  */
 export function drawEcho(e: Mon, sx: number, sy: number): void {
-  const s = e.state, A = W.D.monsters.echo.attacks.rewind, up = -2.3, down = 0.45, again = A.again ?? 0;
-  g.save(); g.translate(sx, sy); g.scale(e.face, 1);
-  const rot = e.dead ? -Math.PI / 2 : knockRot(s); if (rot) { g.translate(0, -8); g.rotate(rot); g.translate(0, 8); }
-  const a0 = g.globalAlpha, stride = s === 'walk' ? Math.sin(e.anim * 8) * 2 : 0;
-  let a = -0.6, lean = 0, ghosts: number[] = [];
-  if (s === 'wind') { const k = clamp(e.st / A.wind, 0, 1); a = -0.6 + (up + 0.6) * k; lean = -2 * k; }
-  if (s === 'rewind') { a = down; lean = 3; ghosts = [up, (up + down) / 2]; }
+  const s = e.state, A = W.D.monsters.echo.attacks.rewind, up = -2.3, down = 0.25, again = A.again ?? 0, a0 = g.globalAlpha, b = breathe(e); let L = gait(e, 8, 4, 2);
+  let a = -0.9, lean = jolt(e, 5), ghosts: number[] = [];
+  if (s === 'wind') { const k = part(e, A.wind); a = -0.9 + (up + 0.9) * k; lean = -4 * k; L = stance(2, 3); }
+  if (s === 'rewind') { a = down; lean = 13; ghosts = [up, (up + down) / 2]; L = stance(6, 3); }
   if (s === 'recover') {
     // the same clock as the second strike (logic/mobs5.ts rewindPose): played back in reverse, then the same spot struck again
     const pose = rewindPose(e);
-    if (pose && 'back' in pose) { const k = pose.back; a = down + (up - down) * k; lean = 3 - 5 * k; ghosts = [down, down + (up - down) * k * 0.5]; }
-    else if (pose) { a = down; lean = 3; ghosts = [up]; }
-    else { const k = clamp((e.st - again) / Math.max(0.01, A.recover - again), 0, 1); a = down + (-0.6 - down) * k; lean = 3 * (1 - k); }
+    if (pose && 'back' in pose) { const k = pose.back; a = down + (up - down) * k; lean = 13 - 17 * k; ghosts = [down, down + (up - down) * k * 0.5]; L = stance(6 - 4 * k, 3); }
+    else if (pose) { a = down; lean = 13; ghosts = [up]; L = stance(6, 3); }
+    else { const k = part({ ...e, st: e.st - again }, A.recover - again); a = down + (-0.9 - down) * k; lean = 13 * (1 - k); L = stance(6 * (1 - k), 3 * (1 - k)); }
   }
-  if (s === 'hurt') lean = -3;
-  if (!tintColor()) {
-    // afterimages: the poses just behind it in time, fainter
-    ghosts.forEach((ga, i) => { g.globalAlpha = a0 * (0.18 - i * 0.06); figure(ga, lean - 3 - i * 2, 0); });
-    if (s === 'walk') { g.globalAlpha = a0 * 0.15; g.save(); g.translate(-4, 0); figure(a, lean, -stride); g.restore(); }
+  if (s === 'air' || s === 'down' || e.dead) { a = -0.9 + 0.8 * part(e, 0.4); L = stance(4, 1); }
+  const y0 = L.dip - b.up, sw = trail(e, 4);
+  if (loose(e)) {
+    // afterimages: the poses just behind it in time, fainter (none over a status outline)
+    const of = ghostOf.get(e) ?? [{}, {}]; ghostOf.set(e, of); const near = lean;
+    ghosts.forEach((ga, i) => { g.globalAlpha = a0 * (0.32 - i * 0.12); mob(e, sx - e.face * (4 + i * 4), sy, false, () => mage(ga, near * 0.4 - 2, L, y0, sw), { of: of[i] }); });
+    if (s === 'walk') { g.globalAlpha = a0 * 0.25; mob(e, sx - e.face * 6, sy, false, () => mage(a, lean, STAND, y0, sw), { of: of[0] }); }
   }
-  g.globalAlpha = a0 * (e.dead ? 0.45 : 0.68);
-  figure(a, lean, stride);
-  g.globalAlpha = a0;
-  g.restore();
+  g.globalAlpha = a0 * (tinted() ? 1 : e.dead ? 0.5 : 0.78); mob(e, sx, sy, false, () => mage(a, lean, L, y0, sw), { pivot: 8 }); g.globalAlpha = a0;
 }
 
 /** A 星塔傀儡 orb: a slow ball of 星塔蓝 light with a 奇术紫 heart, a short fading trail behind it. */

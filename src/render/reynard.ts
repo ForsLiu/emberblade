@@ -17,10 +17,10 @@ import { px, ell } from './gfx';
 import { bitmap, follow, INK_LINE, limb, type Ramp } from './figure';
 import { bossFigure, bossLeg, breath, dome, hull, kneeAt, kneeling, LATE, lightOn, overlaySpot, RISE, STAND, steps, tatters, type Steps } from './bossFigure';
 
-const PLATE: Ramp = ['#dccfae', '#b3a482', '#746857'], PLATE_D: Ramp = ['#b3a482', '#746857', '#4e463e'], CAPE: Ramp = ['#d2cabd', '#a59d91', '#5e5751'];
+const PLATE: Ramp = ['#e6ddc6', '#bfb498', '#7d7364'], PLATE_D: Ramp = ['#bfb498', '#7d7364', '#4e463e'], CAPE: Ramp = ['#dfd9ce', '#b4aea4', '#6a645f'];
 const GOLD: Ramp = ['#c9a24a', '#8a6a2a', '#57421f'], HAIR: Ramp = ['#e0bc62', '#b88c3c', '#7a5426'], SKIN: Ramp = ['#e6b48c', '#c08c68', '#805644'], HIDE: Ramp = ['#57421f', '#3e3020', INK_LINE];
 /** The lantern's light: warm ivory, never starlight white; the glass once it is dark. */
-const LAMP = '#efe3c8', LAMP_L = '#fff0d0', LAMP_DIM = '#5e5751', DARK = '#26222c';
+const LAMP = '#efe3c8', LAMP_L = '#fff0d0', LAMP_DIM = '#6a645f', DARK = '#26222c';
 
 /** Shield: its back edge x, how high its foot is off the floor, laid flat, stood by his feet; body lean, crouch, a breath's rise, legs, kneeling, lamp glow (0–1), the right hand held out, or on the hilt, or pushing the shield. */
 interface Pose { sx: number; sy: number; flat: boolean; standing: boolean; lean: number; crouch: number; up: number; legs: Steps; kneel: boolean; glow: number; hand: boolean; hilt: boolean; push: boolean }

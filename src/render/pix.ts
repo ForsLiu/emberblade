@@ -6,7 +6,11 @@
 
 /** '#rrggbb' or 'rgb(r,g,b)' as a little-endian ABGR pixel. */
 const known = new Map<string, number>();
+let lastC = '', lastV = 0;
 export function pixel(c: string): number {
+  if (c === lastC) return lastV; lastC = c; lastV = parsed(c); return lastV;
+}
+function parsed(c: string): number {
   let v = known.get(c); if (v !== undefined) return v;
   let r = 0, gr = 0, b = 0;
   if (c[0] === '#') { const n = parseInt(c.slice(1), 16); r = n >> 16; gr = (n >> 8) & 255; b = n & 255; }
@@ -70,7 +74,13 @@ export class Pix {
   }
   fillRect(x: number, y: number, w: number, h: number): void {
     const E = 1e-6, [a, b, p, q, e, f] = this.m;
-    // not turned (nearly every block): rows and columns apart, the same pixels as `scan` finds
+    // whole pixels, solid (nearly every block): straight into the picture
+    if (b === 0 && p === 0 && (a === 1 || a === -1) && q === 1 && this.globalAlpha >= 0.999 && Number.isInteger(x + e) && Number.isInteger(w) && Number.isInteger(y + f) && Number.isInteger(h) && Number.isInteger(x) && Number.isInteger(y)) {
+      const xa = a === 1 ? x + e : e - x - w, l = xa < 1 ? 1 : xa, r = Math.min(this.w - 1, xa + w), t = Math.max(1, y + f), o = Math.min(this.h - 1, y + f + h); if (l >= r || t >= o) return;
+      const c = pixel(this.fillStyle), soft = this.cloth ? 1 : 0, D = this.data, S = this.soft; for (let Y = t; Y < o; Y++) for (let i = Y * this.w + l, z = Y * this.w + r; i < z; i++) { D[i] = c; S[i] = soft; }
+      if (l < this.x0) this.x0 = l; if (r - 1 > this.x1) this.x1 = r - 1; if (t < this.y0) this.y0 = t; if (o - 1 > this.y1) this.y1 = o - 1; return;
+    }
+    // not turned: rows and columns apart, the same pixels as `scan` finds
     if (b === 0 && p === 0 && a && q) {
       const c = pixel(this.fillStyle), xa = a * x + e, xb = a * (x + w) + e, ya = q * y + f, yb = q * (y + h) + f, solid = this.globalAlpha >= 0.999, soft = this.cloth ? 1 : 0;
       let l = Math.max(1, Math.floor(Math.min(xa, xb)) - 1), r = Math.min(this.w - 2, Math.ceil(Math.max(xa, xb)) + 1), t = Math.max(1, Math.floor(Math.min(ya, yb)) - 1), o = Math.min(this.h - 2, Math.ceil(Math.max(ya, yb)) + 1);

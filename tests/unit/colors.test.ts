@@ -27,6 +27,8 @@ const FILES = [
   'src/render/mobs6.ts', 'src/logic/mobs6.ts',
   // 维克多, his 刑台 and the crypt (BACKLOG 111)
   'src/render/victor.ts', 'src/render/crypt.ts', 'src/logic/victor.ts',
+  // the small monsters redrawn (BACKLOG 179)
+  'src/render/mobFigure.ts', 'src/render/mobs1.ts', 'src/render/mobs7.ts', 'src/render/beetle.ts',
   // the second chapter's other bosses, redrawn (BACKLOG 178)
   'src/render/reynard.ts', 'src/render/selene.ts', 'src/render/augustine.ts',
 ];
