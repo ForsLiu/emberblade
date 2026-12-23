@@ -37,6 +37,7 @@ describe('the canvas gets coarser', () => {
     const r = newRes(); expect(run(r, 30, 1, 3, false)).toEqual([]); expect(run(r, 1.5, 1)).toEqual([]); run(r, 0.1, 0, 3, false); expect(run(r, 1.5, 1)).toEqual([]); // a pause starts the two seconds over
     run(r, 0.6, 1); expect(r.cap).toBe(2); run(r, 0.1, 0, 3, false); expect(run(r, 60, 0)).toEqual([]); expect(r.cap).toBe(2);
   });
+  it('one long hang is one slow frame', () => { const r = newRes(); run(r, 1.5, 0); expect(resFrame(r, 5, true, 3)).toBe(false); expect(run(r, 5, 0)).toEqual([]); });
   it('from what the screen has: 2 goes to 1.5; a screen of 1 has nothing to give', () => {
     expect(run(newRes(), 2.1, 1, 2)).toEqual([1.5]); expect(run(newRes(), 2.1, 1, 2.6)).toEqual([2]); expect(run(newRes(), 30, 1, 1)).toEqual([]);
   });
