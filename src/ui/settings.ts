@@ -12,8 +12,10 @@ import { $ } from './dom';
 import { ui } from './uiState';
 import { writeSettings } from './persist';
 import { setMute } from './overlays';
+import { renderPadPage } from './padPage';
 
-type Tab = 'sound' | 'keys';
+type Tab = 'sound' | 'keys' | 'pad';
+const TABS = { sound: ['stTabSound', 'stSound'], keys: ['stTabKeys', 'stKeys'], pad: ['stTabPad', 'stPad'] } as const;
 /** The page shown, the action waiting for its new key, and the line written on a row (`act`: which one). */
 const view = { tab: 'sound' as Tab, wait: null as KeyAct | null, note: null as { act: KeyAct; text: string } | null };
 
@@ -28,12 +30,12 @@ export function renderSettings(): void { Object.assign(view, { tab: 'sound', wai
 function render(): void {
   const T = TXT.settings; if (ui.touchMode) view.tab = 'sound'; // a touch screen has only 声音
   $('stTitle').textContent = T.title; $('stReset').textContent = T.reset;
-  for (const t of ['sound', 'keys'] as const) {
-    const b = $(t === 'sound' ? 'stTabSound' : 'stTabKeys'), on = view.tab === t;
-    b.textContent = T.tabs[t]; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); b.hidden = ui.touchMode && t !== 'sound';
+  for (const t of ['sound', 'keys', 'pad'] as const) {
+    const b = $(TABS[t][0]), on = view.tab === t;
+    b.textContent = T.tabs[t]; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); b.hidden = ui.touchMode && t !== 'sound'; $(TABS[t][1]).hidden = !on;
   }
-  $('stSound').hidden = view.tab !== 'sound'; $('stKeys').hidden = view.tab !== 'keys';
-  if (view.tab === 'sound') syncSound(); else renderKeys();
+  $('stReset').hidden = view.tab === 'pad'; // its layout is fixed (docs/STORY.md 设置)
+  if (view.tab === 'sound') syncSound(); else if (view.tab === 'keys') renderKeys(); else renderPadPage();
 }
 
 const slider = (c: Channel): HTMLInputElement => $('stSound').querySelector<HTMLInputElement>(`[data-vol="${c}"]`)!;
@@ -85,6 +87,9 @@ export function settingsKey(e: KeyboardEvent): boolean {
   view.note = r.swapped ? { act: a, text: fill(TXT.settings.swapped, { 动作: actName(r.swapped) }) } : null;
   keysChanged(); return true;
 }
+
+/** Stops waiting for a new key; false when none was waited for (B on a gamepad, BACKLOG 175). */
+export function stopWaiting(): boolean { if (!view.wait) return false; view.wait = null; renderKeys(); return true; }
 
 function reset(): void {
   view.wait = null; view.note = null;

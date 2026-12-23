@@ -88,6 +88,7 @@ import { rageTier } from './logic/blood';
 import { circles } from './logic/rune';
 import { boonBr } from './logic/boonBranch';
 import { chainStacks, heroWeapon, setWeapon } from './logic/saint';
+import { device } from './logic/padKeys';
 import { swapOpen } from './logic/swap';
 import { DIFF_IDS, WEAPONS, type DiffId, type WeaponId } from './logic/data';
 import type { BranchId } from './logic/data';
@@ -138,6 +139,7 @@ function state() {
     audio: { music: music.track, duck: music.duck, notes: music.notes, vol: Sfx.volumes(), muted: Sfx.muted, gain: Sfx.mix?.master.gain.value ?? null, held: Sfx.held?.n ?? null, played: { ...Sfx.played } }, // BACKLOG 172: the four volumes, the long note that is on, the sounds played so far
     // BACKLOG 36: the hero's name (the saved one, or 诺瓦)
     name: heroName(),
+    input: device.last, // BACKLOG 175: what was used last ('key', 'touch', 'pad')
     // SPEC M5 1d: the joystick's opacity, the camera's nudge (px) and the camera's left edge
     pad: pad.a, camShift: cam.shift, camX: game.camX,
     // BACKLOG 43: the base class picked on 新游戏; BACKLOG 44: the branch (null before changing class)

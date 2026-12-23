@@ -352,6 +352,15 @@ kbd{display:inline-block;min-width:1.6em;padding:0 5px;border:1px solid var(--li
 .kRow:hover{background:#262d50}
 .kRow span{flex:1}
 .kRow kbd{border-color:#b08d57;color:#f3ead6}
+.padfocus{outline:3px solid #b08d57!important;outline-offset:2px;box-shadow:0 0 0 7px rgba(18,13,24,.85)!important;border-radius:8px}
+#eqBag .padfocus,#skList .padfocus,.kRow.padfocus,#skBar .padfocus,.bag .padfocus,.eqStats .padfocus{outline-offset:-3px;box-shadow:none!important}
+#ovSettings #stPad{flex:0 1 auto;min-height:0;overflow:auto;margin-top:8px}
+#pdState{margin:0;text-align:center;color:#ffd9a0}
+#pdPic{display:block;margin:2px auto 4px;width:min(300px,100%);height:auto}#pdPic.off{opacity:.45}
+#pdRows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 18px}
+.pdRow{display:flex;align-items:center;gap:10px;min-height:30px;border-bottom:1px solid #343b63;font-size:14px}
+.pdRow kbd{flex:none;border-color:#b08d57;color:#f3ead6}
+#pdMenu{margin:8px 0 0;text-align:center}
 .kRow i{font-style:normal;font-size:13px;color:#ffd9a0}
 .kRow em{font-style:normal;padding:0 8px;border:1px solid #ff8a3a;border-radius:5px;color:#ff8a3a;animation:twinkle .6s ease-in-out infinite alternate}
 @media (max-width:600px){#ovSettings #stKeys{grid-template-columns:minmax(0,1fr)}}
@@ -632,9 +641,10 @@ body.touch .keys .kb{display:none}
 <div class="ov" id="ovOver"><div class="panel" style="text-align:center"><h2 id="oTitle" class="big"></h2><p id="oForgot"></p><p id="oBag" hidden></p><div class="row"><button class="pri" data-act="again" data-t="again"></button><button data-act="town" data-t="town"></button></div></div></div>
 <div class="ov" id="ovWellQuit"><div class="panel" style="text-align:center"><p id="wqText"></p><div class="row"><button id="wqGo" data-act="quitGo"></button><button class="pri" id="wqStay" data-act="quitStay"></button></div></div></div>
 <div class="ov" id="ovSettings"><div class="panel"><h2 id="stTitle"></h2>
- <div class="stTabs" id="stTabs" role="tablist"><button id="stTabSound" data-tab="sound" role="tab"></button><button id="stTabKeys" data-tab="keys" role="tab"></button></div>
+ <div class="stTabs" id="stTabs" role="tablist"><button id="stTabSound" data-tab="sound" role="tab"></button><button id="stTabKeys" data-tab="keys" role="tab"></button><button id="stTabPad" data-tab="pad" role="tab"></button></div>
  <div id="stSound"><button id="stMute" data-act="mute" aria-pressed="false"></button></div>
  <div id="stKeys" hidden></div>
+ <div id="stPad" hidden><p id="pdState" role="status"></p><canvas id="pdPic" width="600" height="264"></canvas><div id="pdRows"></div><p class="small" id="pdMenu"></p></div>
  <div class="row"><button id="stReset"></button><button class="pri" data-act="back" data-t="back"></button></div></div></div>
 <div class="ov" id="ovHelp"><div class="panel" style="width:min(700px,100%)"><h2 data-t="help"></h2><div class="keys">
  <div class="kb"><h3>键盘</h3><ul>

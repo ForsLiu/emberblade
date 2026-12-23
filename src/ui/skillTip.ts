@@ -13,6 +13,8 @@ import { cardInfo } from '../render/absorb';
 import { cv, view } from '../render/screen';
 import { $ } from './dom';
 import { tipPlace, type Box } from './tipPlace';
+import { onPad } from '../logic/padKeys';
+import { focused } from './padFocus';
 import { ui } from './uiState';
 
 /** `r`: the panel the skill name is on (`panel`); unused for the others. `pas`: a branch's passive instead of a skill (BACKLOG 89). */
@@ -52,7 +54,11 @@ function targetAt(x: number, y: number): Target | null {
     if (c && cardInfo.keys.length && inBox(c, x, y)) { const i = Math.min(cardInfo.keys.length - 1, Math.floor((x - c.x) / c.w * cardInfo.keys.length)); return { k: cardInfo.keys[i], r: c, at: 'fight' }; }
     return null;
   }
-  const t = el.closest<HTMLElement>('[data-tip]'), p = parse(t?.dataset.tip);
+  return tipOf(el.closest<HTMLElement>('[data-tip]'));
+}
+/** The info of the skill name `t` is, or holds. */
+function tipOf(e: HTMLElement | null): Target | null {
+  const t = e?.dataset.tip ? e : e?.querySelector<HTMLElement>('[data-tip]'), p = parse(t?.dataset.tip);
   if (!t || !p) return null;
   const r = (t.closest<HTMLElement>('.panel, #dojo') ?? t).getBoundingClientRect();
   return { ...p, r: { x: r.left, y: r.top, w: r.width, h: r.height }, at: 'panel' };
@@ -91,6 +97,7 @@ function show(t: Target | null): void {
 export function updateSkillTip(): void {
   if (carrying) { if (tipInfo.k) show(null); return; } // a skill being dragged in the skill page (BACKLOG 84)
   if (hold || (ui.touchMode && tipInfo.k)) { if (!touchTips()) { cancelHold(); show(null); } return; }
+  if (onPad()) { show(tipOf(focused())); return; } // the skill under the gamepad's frame (BACKLOG 175)
   if (ui.touchMode || !mouse.on) { if (tipInfo.k) show(null); return; }
   show(targetAt(mouse.x, mouse.y));
 }
@@ -128,7 +135,7 @@ let carrying = false;
 export function setCarrying(on: boolean): void { carrying = on; if (on) { cancelHold(); show(null); } }
 
 export function installSkillTip(): void {
-  addEventListener('mousemove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.on = true; if (!ui.touchMode) show(targetAt(mouse.x, mouse.y)); });
+  addEventListener('mousemove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.on = true; if (!ui.touchMode && !onPad()) show(targetAt(mouse.x, mouse.y)); });
   document.documentElement.addEventListener('mouseleave', () => { mouse.on = false; show(null); });
   addEventListener('pointerdown', onPointerDown, true);
   const end = (): void => cancelHold();

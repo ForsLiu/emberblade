@@ -6,7 +6,8 @@ import { learned } from './absorb';
 import { isSkillKey, skillSpec } from './branch';
 import { banner } from './fx';
 import { TXT } from './text';
-import { actOf, slotLabel, slotOfCode } from './keys';
+import { actOf, slotOfCode } from './keys';
+import { slotSaid } from './padKeys';
 import type { Action } from './input';
 import type { SkillKey } from './data';
 
@@ -87,7 +88,7 @@ export const inBar = (k: SkillKey): boolean => barNow().includes(k);
 export const slotSkill = (i: number): SkillKey | null => barNow()[i] ?? null;
 /** The key label of the slot skill `k` sits in ('' when it is not on the bar). */
 export function keyLabel(k: SkillKey): string {
-  const i = barNow().indexOf(k); return i < 0 ? '' : slotLabel(i);
+  const i = barNow().indexOf(k); return i < 0 ? '' : slotSaid(i);
 }
 /** The skill ids on the bar, in slot order. */
 export const barSkills = (): SkillKey[] => barNow().filter((k): k is SkillKey => !!k);

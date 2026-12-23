@@ -13,7 +13,7 @@ import { skillLv } from '../logic/level';
 import { fromLine } from '../logic/skillInfo';
 import { fill, TXT } from '../logic/text';
 import { $ } from './dom';
-import { fillKeys, slotLabel } from '../logic/keys';
+import { fillWords, onPad, slotWord } from '../logic/padKeys';
 import { ui } from './uiState';
 import { setCarrying } from './skillTip';
 import { passiveLine } from './passiveLine';
@@ -28,7 +28,7 @@ function renderBar(): void {
   for (const row of B.rows) for (const i of row) {
     const k = bar[i] ?? null, sk = k ? skillSpec(k) : undefined, on = !!k && !!sk && learned(k);
     const d = el('div', '', 'skSlot'); d.dataset.slot = String(i);
-    d.append(el('small', slotLabel(i)));
+    d.append(el('small', slotWord(i)));
     if (on) {
       const nm = el('span', barName(k)); nm.dataset.tip = k; d.append(nm);
       d.dataset.drag = k; if (!knows(k)) d.classList.add('lvlow');
@@ -58,7 +58,7 @@ function renderList(): void {
       if (learned(k)) {
         li.dataset.drag = k;
         const at = bar.indexOf(k);
-        li.append(el('kbd', at >= 0 ? slotLabel(at) : '—'), nm);
+        li.append(el('kbd', at >= 0 ? slotWord(at) : '—'), nm);
         if (at < 0) li.append(el('span', T.notOnBar, 'nb'));
         if (!knows(k)) { li.classList.add('low'); li.append(el('span', fill(TXT.level.lv, { 等级: skillLv(k) }), 'lv')); }
       } else {
@@ -78,14 +78,14 @@ function renderList(): void {
 export function renderSkillPage(): void {
   const T = TXT.skillsPanel;
   $('skTitle').textContent = T.title;
-  $('skLine').textContent = ui.touchMode ? T.lineTouch : T.line;
-  $('skLine2').textContent = T.line2;
+  $('skLine').textContent = onPad() ? TXT.pad.line : ui.touchMode ? T.lineTouch : T.line;
+  $('skLine2').textContent = onPad() ? TXT.pad.line2 : T.line2;
   $('skBarT').textContent = T.bar;
-  $('skClose').textContent = fillKeys(T.closeSkills);
+  $('skClose').textContent = onPad() ? TXT.pad.closeSkills : fillWords(T.closeSkills);
   $('skLearnedT').textContent = T.learned; $('skFixedT').textContent = T.fixed;
   renderBar(); renderList();
   const fixed = $('skFixed'); fixed.textContent = '';
-  for (const m of T.moves) { const li = el('li', ''); li.append(el('kbd', fillKeys(m.key)), el('b', m.name), el('span', fillKeys(m.desc), 'ds')); fixed.append(li); }
+  for (const m of T.moves) { const li = el('li', ''); li.append(el('kbd', fillWords(m.key)), el('b', m.name), el('span', fillWords(m.desc), 'ds')); fixed.append(li); }
 }
 
 /** A drag: the skill, the slot it came from (-1: the list), where the pointer went down, and whether it is picked up yet. */
@@ -157,6 +157,26 @@ function onUp(e: PointerEvent): void {
   }
   end();
 }
+
+/**
+ * The gamepad picks up and puts down instead of dragging (BACKLOG 175): `padTake` the skill of slot or list row `e`,
+ * `padDrop` it on slot `to` (null: outside the slots, as with a drag; undefined: back where it was).
+ */
+let held: { k: SkillKey; from: number } | null = null;
+export const padHold = (): boolean => { if (held && ui.curOv !== 'ovSkills') setHeld(null); return !!held; };
+function setHeld(h: typeof held): void {
+  held = h; dragInfo.k = h?.k ?? null; const g = ghost(); g.hidden = !h; if (h) g.textContent = String(skillSpec(h.k)?.name ?? '');
+}
+export function padTake(e: HTMLElement): boolean {
+  const k = e.dataset.drag; if (drag || game.train?.near || !k || !learned(k)) return false;
+  setHeld({ k, from: e.dataset.slot !== undefined ? Number(e.dataset.slot) : -1 }); return true;
+}
+export function padDrop(to: number | null | undefined): void {
+  const h = held; setHeld(null);
+  if (h && to !== undefined && dropSkill(h.k, h.from, to)) { writeSave(); renderSkillPage(); }
+}
+/** Each frame: what is carried sits by the frame's button. */
+export function followHeld(e: HTMLElement | null): void { if (!padHold() || !e) return; const r = e.getBoundingClientRect(); moveGhost(r.left + r.width / 2, r.top); }
 
 export function installSkillPage(): void {
   addEventListener('pointerdown', onDown);

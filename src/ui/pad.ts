@@ -1,0 +1,61 @@
+// The gamepad (BACKLOG 175, SPEC M6 15.): the browser's Gamepad API, read once a frame before the game steps. In a fight it
+// goes to logic/pad.ts, on a menu it moves the focus (ui/padFocus.ts). Only pads with the standard layout count: on any other
+// the button numbers mean nothing. Pulled out in the middle of a fight, the game pauses.
+import { game, W } from '../logic/state';
+import { fighting, navStep, padFight, pressed, REST, touched, type PadNow } from '../logic/pad';
+import { device, type Device } from '../logic/padKeys';
+import { mainKey } from '../logic/keys';
+import { Sfx } from '../audio';
+import { toTown } from './scenes';
+import { panelKeyDown } from './panels';
+import { togglePause } from './overlays';
+import { pauseOrBack } from './controls';
+import { backFocus, moveFocus, pressFocus, updateFocus } from './padFocus';
+import { renderSkillPage } from './skillPage';
+import { syncPadPage } from './padPage';
+import { refreshEquipWords } from './equip';
+import { ui } from './uiState';
+
+/** The pad in use (its place in the browser's list, null: none), its last reading and when it was. */
+const P = { at: null as number | null, was: REST, t: 0 };
+export const padOn = (): boolean => P.at !== null;
+
+/** What was used last changes the key names written everywhere. */
+export function used(d: Device): void {
+  if (device.last === d) return;
+  device.last = d;
+  if (ui.curOv === 'ovSkills') renderSkillPage(); else if (ui.curOv === 'ovEquip') refreshEquipWords();
+}
+
+function pads(): Map<number, PadNow> {
+  const m = new Map<number, PadNow>(); let l: readonly (Gamepad | null)[] = [];
+  try { l = [...(navigator.getGamepads?.() ?? [])]; } catch { /* not allowed in this frame */ }
+  for (const g of l) if (g?.connected && g.mapping === 'standard') m.set(g.index, { x: g.axes[0] ?? 0, y: g.axes[1] ?? 0, down: g.buttons.map((b) => b.pressed || b.value > 0.5) });
+  return m;
+}
+
+/** Each frame, before the game's steps. */
+export function readPad(ms: number): void {
+  const all = pads(), dt = Math.min(0.1, Math.max(0, (ms - P.t) / 1000)); P.t = ms;
+  if (P.at !== null && !all.has(P.at)) { // pulled out
+    padFight(P.was, REST, false, ms); P.at = null; P.was = REST;
+    if (game.mode === 'play' && !ui.curOv) togglePause();
+  }
+  for (const [i, p] of all) if (P.at === null || (i !== P.at && p.down.some(Boolean) && !touched(all.get(P.at)!))) { P.at = i; P.was = REST; }
+  const now = P.at === null ? null : all.get(P.at)!;
+  if (now) { step(P.was, now, dt, ms); P.was = now; }
+  updateFocus(); syncPadPage();
+}
+
+function step(was: PadNow, now: PadNow, dt: number, ms: number): void {
+  if (touched(now)) used('pad');
+  const hit = pressed(was, now), D = W.D.pad; if (hit.length) Sfx.init();
+  const play = fighting(ui.curOv !== null);
+  if (hit.includes(D.buttons.pause)) { padFight(was, now, false, ms); pauseOrBack(); return; }
+  if (hit.includes(D.buttons.skills) && panelKeyDown(mainKey('skills'), toTown)) { padFight(was, now, false, ms); return; }
+  padFight(was, now, play, ms);
+  const d = navStep(now, dt); if (play || !ui.curOv) return;
+  updateFocus(); // the panel may be new since the last frame
+  if (d) moveFocus(d);
+  if (hit.includes(D.menu.ok)) pressFocus(); else if (hit.includes(D.menu.no)) backFocus();
+}
