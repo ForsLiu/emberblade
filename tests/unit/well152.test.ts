@@ -14,7 +14,7 @@ import { fixSeed, overrideRandom } from '../../src/logic/rng';
 import { inp, keys, press } from '../../src/logic/input';
 import { setBot } from '../../src/logic/bot';
 import { skipToWave, startDojo, startWell, tick } from '../../src/logic/flow';
-import { setupDemo } from '../../src/logic/title';
+import { clearWorld } from '../../src/logic/title';
 import { go, hitTarget, kill, makeMon } from '../../src/logic/combat';
 import { rooms } from '../../src/logic/rooms';
 import { endDojo, setHeroLv, setHeroSw } from '../../src/logic/dojo';
@@ -148,7 +148,7 @@ describe('the shards in a run', () => {
     if (how === 'home') { clearFloor(); standAt(G.lampX, G.lampY); steps(70); expect(game.well!.end).toBe('home'); }
     else if (how === 'fall') { hero().hp = 0; kill(hero(), 1); game.overT = 0; tick(STEP); expect(game.well!.end).toBe('fall'); }
     else { hooks.writeSave(); game.mode = 'pause'; } // a save while they are on
-    setupDemo(); // the town's backdrop, as on the way home (from the pause menu it is what ends the run)
+    clearWorld(); // the town's backdrop, as on the way home (from the pause menu it is what ends the run)
     expect(boonsOn()).toEqual([]);
     expect(saves.length).toBeGreaterThan(0);
     for (const s of saves) for (const id of ['starTail', 'burst']) expect(s).not.toContain(id);

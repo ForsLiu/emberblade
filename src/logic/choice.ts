@@ -25,11 +25,11 @@ export type Spot = Actor & { id: SpotId };
 /**
  * `phase`: 'still' (kneeling down), 'wait' (for the hero to let go, `quiet` s so far), 'lit' (`cast`: the hero's last move
  * begun before), 'show', 'done'; `fresh`: this character had not seen the ending struck; `skip`: its show was cut short (the pause key, one seen before); `t` s into it, `age` s since it knelt; `open` its hand (enough 影子碎片); `hits` on it, by the moves `casts`;
- * `look` the camera showing all three: 'wait' until the hero stands, 'on', 'off'; `flash`, `clench` seconds since a light blow on the hollow, one on the fist, `sway` since the chain swung under the star.
+ * `look` the camera showing all three: 'wait' until the hero stands (`stood` s so far; still walking or fighting as they lit up, for `look` s), 'on', 'off' once seen (`seen`: it got there, logic/camera.ts) and moved off, or 'wait' again when moved off before; `flash`, `clench` seconds since a light blow on the hollow, one on the fist, `sway` since the chain swung under the star.
  */
 export interface ChoiceRun {
   e: Mon; phase: 'still' | 'wait' | 'lit' | 'show' | 'done'; t: number; age: number; quiet: number; cast: number; open: boolean;
-  spots: Spot[]; hits: number; casts: number[]; end: LastEnding | null; fresh: boolean; skip: boolean; counted: boolean; look: 'wait' | 'on' | 'off'; flash: number; clench: number; sway: number; from: { x: number; y: number; z: number };
+  spots: Spot[]; hits: number; casts: number[]; end: LastEnding | null; fresh: boolean; skip: boolean; counted: boolean; look: 'wait' | 'on' | 'off'; stood: number; seen: boolean; flash: number; clench: number; sway: number; from: { x: number; y: number; z: number };
 }
 
 const C = ENDINGS.choice;
@@ -49,7 +49,7 @@ export function startChoice(e: Mon): void {
   game.banner = null; game.msgs = []; // (狂暴了！, felled at once; the lines of what it dropped)
   game.cleared = true; // the clock stops; the door stays shut (bossEnd.ts afterScene)
   game.choice = {
-    e, phase: 'still', t: 0, age: 0, quiet: 0, cast: Infinity, open: save.flags.shards.length >= C.hand.shards, hits: 0, casts: [], end: null, fresh: false, skip: false, counted: false, look: 'wait', flash: 9, clench: 9, sway: 9, from: { x: 0, y: 0, z: 0 },
+    e, phase: 'still', t: 0, age: 0, quiet: 0, cast: Infinity, open: save.flags.shards.length >= C.hand.shards, hits: 0, casts: [], end: null, fresh: false, skip: false, counted: false, look: 'wait', stood: 0, seen: false, flash: 9, clench: 9, sway: 9, from: { x: 0, y: 0, z: 0 },
     spots: [at('hand', C.hand.dx, C.hand.w, 0, C.hand.h), at('hollow', 0, C.hollow.w, 0, C.hollow.h), at('star', C.star.dx, C.star.w, C.star.z[0], C.star.z[1] - C.star.z[0])],
   };
 }
@@ -59,6 +59,8 @@ const starLow = (r: ChoiceRun): Spot => { const s = spotOf(r, 'star'); return { 
 export const spotOf = (r: ChoiceRun, id: SpotId): Spot => r.spots.find((s) => s.id === id)!;
 /** The long note while the three are lit (docs/ART.md 声音): it goes on until one is struck. */
 export const heldNow = (): HeldName | null => (game.mode === 'play' && game.choice?.phase === 'lit' ? 'lit' : null);
+/** The three wait to be struck. */
+export const choiceLit = (): boolean => game.choice?.phase === 'lit';
 /** The show is playing: the hero cannot act (absorb.ts heroLocked). */
 export const choiceShow = (): boolean => game.choice?.phase === 'show';
 /** While the three are lit the chain swings on the spot: its small steps would carry a hero knocking slowly on the hollow from behind through the shadow and on to its hand (playtest 171). */
@@ -73,7 +75,7 @@ function busy(h: Hero): boolean {
 export function choiceStep(dt: number): void {
   const r = game.choice, h = W.hero; if (!r || !h) return;
   r.t += dt; r.age += dt; r.flash += dt; r.clench += dt; r.sway += dt;
-  const to = (p: ChoiceRun['phase']): void => { r.phase = p; r.t = 0; };
+  const to = (p: ChoiceRun['phase']): void => { r.phase = p; r.t = 0; if (p === 'lit') r.stood = C.look; };
   if (r.phase === 'still') { if (r.t >= C.still) { to('wait'); const line = bossOf(r.e).stillLine; if (line && !save.over) sayOnce(line, r.e); } } // once it kneels: the last blow's numbers are gone (BACKLOG 171)
   else if (r.phase === 'wait') {
     r.quiet = busy(h) || h.dead ? 0 : r.quiet + dt;
@@ -81,7 +83,9 @@ export function choiceStep(dt: number): void {
   } else if (r.phase === 'lit') {
     if (r.t < C.come) r.cast = h.cast; // still coming down: nothing begun before they are there counts
     const moves = !!inp.ax || !!inp.ay || !['idle', 'hurt', 'down', 'getup'].includes(h.state);
-    if (r.look === 'wait' && !moves) r.look = 'on'; else if (r.look === 'on' && moves) r.look = 'off';
+    // standing as they light up: at once; moved off before the camera got there: once the hero has stood `look` s (BACKLOG 183b)
+    r.stood = moves ? 0 : r.stood + dt;
+    if (r.look === 'wait' && r.stood >= C.look) r.look = 'on'; else if (r.look === 'on' && moves) r.look = r.seen ? 'off' : 'wait';
   } else if (r.phase === 'show' && r.t >= ENDINGS.show[r.end!]) to('done');
 }
 /** The stretch of the room the camera shows as they light up, until the hero moves (logic/camera.ts); null otherwise. */

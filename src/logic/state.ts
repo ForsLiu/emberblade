@@ -69,9 +69,7 @@ export interface Game {
   staff: 'taken' | 'done' | null;
   /** 天洞 (BACKLOG 166b, logic/choice.ts): 你的影子 is beaten and kneels, the three spots, the ending's show; null before. */
   choice: ChoiceRun | null;
-  /** Title screen attack demo. */
-  demo: { step: number; hit: boolean };
-  /** What is drawn behind the menus (BACKLOG 27): the title attack demo, the 落星镇 picture, or a quiet night sky. */
+  /** What is drawn behind the menus (BACKLOG 27): the title's picture (BACKLOG 183b), the 落星镇 picture, or a quiet night sky. */
   backdrop: Backdrop;
   /** The ending whose last picture stands in for the night sky behind its words, the result and the credits (BACKLOG 167). */
   skyEnd: Exclude<EndingId, 'sign'> | null;
@@ -81,7 +79,7 @@ export interface Game {
   atime: number;
 }
 
-export const game: Game = { mode: 'title', time: 0, freeze: 0, slow: 0, shake: 0, flashT: 0, camX: 0, dungeon: 0, room: 0, wave: -1, waveDelay: 0, cleared: false, doorOpen: false, overT: 0, combo: 0, comboT: 0, comboPop: 0, focus: null, boss: null, banner: null, msgs: [], stats: { t: 0, dmgTaken: 0, maxCombo: 0, gold: 0, low: 1 }, loot: [], lastNote: 0, absorb: null, card: null, learned: null, trialSlow: null, talk: [], roomStart: null, gate: null, dojo: null, train: null, lake: null, well: null, first: false, diff: 'normal', staff: null, choice: null, demo: { step: 0, hit: false }, backdrop: 'demo', skyEnd: null, showBoxes: false, slowmo: false, frozen: false, stepN: 0, god: false, freeSkills: false, followMove: false, lastMove: null, atime: 0 };
+export const game: Game = { mode: 'title', time: 0, freeze: 0, slow: 0, shake: 0, flashT: 0, camX: 0, dungeon: 0, room: 0, wave: -1, waveDelay: 0, cleared: false, doorOpen: false, overT: 0, combo: 0, comboT: 0, comboPop: 0, focus: null, boss: null, banner: null, msgs: [], stats: { t: 0, dmgTaken: 0, maxCombo: 0, gold: 0, low: 1 }, loot: [], lastNote: 0, absorb: null, card: null, learned: null, trialSlow: null, talk: [], roomStart: null, gate: null, dojo: null, train: null, lake: null, well: null, first: false, diff: 'normal', staff: null, choice: null, backdrop: 'demo', skyEnd: null, showBoxes: false, slowmo: false, frozen: false, stepN: 0, god: false, freeSkills: false, followMove: false, lastMove: null, atime: 0 };
 
 /** The world: references that get replaced as a whole (new data, a new run, filtered lists). */
 export interface World { D: GameData; hero: Hero | null; ents: Mon[]; projs: Proj[]; parts: Part[]; items: Item[]; nums: Num[] }

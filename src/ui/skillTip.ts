@@ -12,14 +12,14 @@ import { hudInfo } from '../render/hud';
 import { cardInfo } from '../render/absorb';
 import { cv, view } from '../render/screen';
 import { $ } from './dom';
-import { tipPlace, type Box } from './tipPlace';
+import { tipClear, tipPlace, type Box } from './tipPlace';
 import { onPad } from '../logic/padKeys';
 import { focused } from './padFocus';
 import { padHold } from './skillPage';
 import { ui } from './uiState';
 
 /** `r`: the panel the skill name is on (`panel`); unused for the others. `pas`: a branch's passive instead of a skill (BACKLOG 89). */
-type Target = { k: SkillKey; b?: BranchId | null; pas?: { b: BranchId; name: string }; r: Box; at: 'fight' | 'panel' | 'touch' };
+type Target = { k: SkillKey; b?: BranchId | null; pas?: { b: BranchId; name: string }; r: Box; at: 'fight' | 'panel' | 'touch'; /** the skill's own box on a phone's skill page */ item?: Box };
 
 /** Where the mouse was last seen (CSS px); `on` false once it left the page. */
 const mouse = { x: 0, y: 0, on: false };
@@ -62,7 +62,8 @@ function tipOf(e: HTMLElement | null): Target | null {
   const t = e?.dataset.tip ? e : e?.querySelector<HTMLElement>('[data-tip]'), p = parse(t?.dataset.tip);
   if (!t || !p) return null;
   const r = (t.closest<HTMLElement>('.panel, #dojo') ?? t).getBoundingClientRect();
-  return { ...p, r: { x: r.left, y: r.top, w: r.width, h: r.height }, at: 'panel' };
+  const i = t.getBoundingClientRect();
+  return { ...p, r: { x: r.left, y: r.top, w: r.width, h: r.height }, at: 'panel', item: { x: i.left, y: i.top, w: i.width, h: i.height } };
 }
 
 /** The game view on screen (CSS px) below the portrait hero strip: where the fight and touch boxes go. */
@@ -71,6 +72,7 @@ const viewBox = (): Box => ({ x: view.left, y: view.topPx + view.top * view.css,
 /** Where the box goes for target `t` (ui/tipPlace.ts): fixed, whichever skill it is about and wherever the hero is. */
 function place(t: Target, w: number, h: number): Box {
   const win = { w: innerWidth, h: innerHeight };
+  if (ui.touchMode && ui.curOv === 'ovSkills') { const b = $('skBar').getBoundingClientRect(); return tipClear({ x: b.left, y: b.top, w: b.width, h: b.height }, t.item ?? t.r, w, h, win); }
   if (t.at === 'panel') return tipPlace({ kind: 'panel', panel: t.r }, w, h, win);
   return tipPlace({ kind: t.at, view: viewBox() }, w, h, win);
 }

@@ -8,6 +8,8 @@ import { clamp } from '../logic/util';
 import { curBubble } from '../logic/bubbles';
 import { cx, S, view } from './screen';
 import { drawFace, FACE, hasFace } from './faces';
+import { wrapWords } from '../logic/wrap';
+import { PEOPLE } from '../logic/story';
 import { hudInfo, msgRect, toView } from './hud';
 import { lowBubble, lowRoom } from './tide';
 import { showOn } from './endingShow';
@@ -22,9 +24,9 @@ const BASE = 7, MIN_CSS = 12.5, PAD = 4, TAIL = 5;
 const HEAD_GAP = 10;
 
 /** The bubble on screen (for tests): line key, speaker, text, box and font size in CSS px. */
-export const bubbleInfo = { cur: null as null | { key: string; who: string; text: string; x: number; y: number; w: number; h: number; fontCss: number; side: -1 | 0 | 1; /** the 对话头像's side in CSS px, 0 with none */ face: number } };
+export const bubbleInfo = { cur: null as null | { key: string; who: string; text: string; x: number; y: number; w: number; h: number; fontCss: number; side: -1 | 0 | 1; /** the 对话头像's side in CSS px, 0 with none */ face: number; /** whose name stands over the words, '' none */ name: string } };
 /** Off view (the 训练场, BACKLOG 102): the outward arrow's width and the gap to it; the 对话头像's side in a portrait view (24 elsewhere), logical px. */
-const ARROW = 4, GAP = 2, FACE_P = 20;
+const NAME = 0.8, NAME_CSS = 10, NAME_COL = '#d8b878', ARROW = 4, GAP = 2, FACE_P = 20;
 
 /** The boss's HP bar, with the row of lamps under it (in a portrait view they are up in the HUD's strip). */
 function barBox(): Box | null {
@@ -37,32 +39,25 @@ function hudBoxes(): (Box | null)[] {
   return [hudInfo.combo, game.banner ? bannerBox(view.w, view.top) : null, barBox(), a && { x: a.x - 13, y: a.y - 10, w: 26, h: 20 }, msgRect()];
 }
 
-/** Splits the text into one line per sentence, then breaks lines wider than `maxW` (canvas px) between characters; a mark never starts a line, it hangs on the end of the one before (playtest 163). */
-function wrap(text: string, maxW: number): string[] {
-  const out: string[] = [];
-  for (const sent of text.match(/[^。！？]+[。！？]*/g) ?? [text]) {
-    let line = '';
-    for (const ch of sent) { if (line && !'，。！？、；：…'.includes(ch) && cx.measureText(line + ch).width > maxW) { out.push(line); line = ''; } line += ch; }
-    if (line) out.push(line);
-  }
-  return out;
-}
 
 /**
  * Draws a bubble with `text` whose tail points at `ax, ay` (view coordinates); `a` is its opacity. `side` −1 / 1: the
  * speaker is off the left / right of the view (the 训练场): the box keeps to that edge and a small arrow points out past it
  * in place of the tail. `low` (the camera's left edge): a line from
  * 落星镇 far below, at the bottom of the picture beside the lamp (render/tide.ts). `right`: where the room for it ends (the
- * 落星镇 panel's left edge).
+ * 落星镇 panel's left edge). With a `side` the speaker's name stands small over the words (docs/ART.md 贴边气泡的名字, BACKLOG 183b).
  */
 function drawBox(key: string, who: string, text: string, ax: number, ay: number, a: number, side: -1 | 0 | 1 = 0, low?: number, right = view.w): void {
+  const name = side ? PEOPLE[who]?.name ?? '' : '';
   const size = Math.max(BASE, MIN_CSS / view.css), fs = size * S;
   cx.font = '700 ' + fs + 'px ' + FONT; cx.textBaseline = 'middle'; cx.textAlign = 'left';
   // the picture's own room comes on top of the 200 the words had; the whole box still fits the room there is for it
   const pic = hasFace(who) ? (view.top ? FACE_P : FACE) : 0, aside = side ? ARROW + GAP + 2 : 0, room = low !== undefined ? lowRoom() : right - 6 - aside;
-  const lines = wrap(text, (Math.min(view.w - 16, 200 + pic, room) - pic - PAD * 2) * S);
-  const lh = size * 1.35, tw = Math.max(...lines.map((l) => cx.measureText(l).width)) / S;
-  const w = pic + tw + PAD * 2, words = lines.length * lh, h = Math.max(words + PAD * 2, pic);
+  const lines = wrapWords(text, (l) => cx.measureText(l).width, (Math.min(view.w - 16, 200 + pic, room) - pic - PAD * 2) * S);
+  const lh = size * 1.35, small = name ? Math.max(size * NAME, NAME_CSS / view.css) : 0, nh = small * 1.3;
+  let tw = Math.max(...lines.map((l) => cx.measureText(l).width)) / S;
+  if (name) { cx.font = `700 ${small * S}px ${FONT}`; tw = Math.max(tw, cx.measureText(name).width / S); cx.font = `700 ${fs}px ${FONT}`; }
+  const w = pic + tw + PAD * 2, words = lines.length * lh + nh, h = Math.max(words + PAD * 2, pic);
   const from = low !== undefined ? lowBubble(low, w) : null, y0 = from ? from.bottom - h : clamp(ay - TAIL - h, view.top + 2, view.top + VH - h - 2);
   if (from) { ax = from.tail; ay = from.bottom + TAIL; }
   const x = from ? from.x : side < 0 ? 2 + aside : side > 0 ? right - 2 - aside - w : clamp(ax - w / 2, 3, right - 3 - w);
@@ -80,9 +75,10 @@ function drawBox(key: string, who: string, text: string, ax: number, ay: number,
   if (!side) { cx.beginPath(); cx.moveTo((tx - 3) * S, (ty - 0.5) * S); cx.lineTo(tx * S, tipY * S); cx.lineTo((tx + 3) * S, (ty - 0.5) * S); cx.closePath(); cx.fill(); }
   if (pic) drawFace(cx, who, x * S, (y + (h - pic) / 2) * S, pic * S);
   cx.fillStyle = TEXT; const y1 = y + (h - words) / 2;
-  lines.forEach((l, i) => cx.fillText(l, (x + pic + PAD) * S, (y1 + lh * (i + 0.5)) * S));
+  lines.forEach((l, i) => cx.fillText(l, (x + pic + PAD) * S, (y1 + nh + lh * (i + 0.5)) * S));
+  if (name) { cx.font = `700 ${small * S}px ${FONT}`; cx.fillStyle = NAME_COL; cx.fillText(name, (x + pic + PAD) * S, (y1 + nh / 2) * S); }
   cx.globalAlpha = 1;
-  bubbleInfo.cur = { key, who, text, x: view.left + x * view.css, y: view.topPx + y * view.css, w: w * view.css, h: h * view.css, fontCss: size * view.css, side, face: pic * view.css };
+  bubbleInfo.cur = { key, who, text, x: view.left + x * view.css, y: view.topPx + y * view.css, w: w * view.css, h: h * view.css, fontCss: size * view.css, side, face: pic * view.css, name };
 }
 
 /** Off-view bubble's arrow, from the box's outer edge `ex` pointing off the view, centred on `my`. */
@@ -113,9 +109,13 @@ export function drawBubble(cam: number): void {
  * from that edge, like one off the view.
  */
 export function drawGuideBubble(g: { key: string; who: string; text: string }, at: { x: number; y: number }): void {
-  const ax = at.x - view.x0, right = townRoom(), side = ax > right - 5 ? 1 : 0;
-  drawBox(g.key, g.who, g.text, ax, view.top + at.y - 4, 1, side, undefined, right);
+  const ax = at.x - view.x0, right = townRoom(), k = g.key + '@' + Math.round(right);
+  // which of the two is settled as it comes up: 老霍克 walking past the edge does not make it jump (BACKLOG 183b)
+  if (settled.k !== k) { settled.k = k; settled.side = ax > right - 5 ? 1 : 0; }
+  drawBox(g.key, g.who, g.text, ax, view.top + at.y - 4, 1, settled.side, undefined, right);
 }
+/** The 落星镇 line up now (and the room there was) and where its bubble sits. */
+const settled = { k: '', side: 0 as 0 | 1 };
 /** View px from the left the 落星镇 panel leaves clear: up to its edge, and to where its shade gets dark (index.html: from 38% of the window to 58%); all of it on a portrait screen, where the panel is under the picture. */
 function townRoom(): number {
   if (document.body.classList.contains('portrait')) return view.w;

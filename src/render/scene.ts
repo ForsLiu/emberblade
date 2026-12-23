@@ -70,8 +70,10 @@ import { drawDrinkerRing } from './bloodGear';
 /** The hero's star white-gold (docs/ART.md 颜色). */
 const STAR_WG = '#ffe9b0';
 
+/** 你的影子's leaps (坠星斩, 断头台) go no higher in the picture than its head just under the boss's HP bar (BACKLOG 183b): only how it is drawn. */
+const HEADROOM = 138, leaping = (e: Actor): boolean => e.kind === 'boss' && e.bid === 'shadow' && e.z > 0 && e.state !== 'spawn' && e.state !== 'idle';
 function drawEnt(e: Actor, cam: number): void {
-  const sx = Math.round(e.x - cam), sy = Math.round(e.y - e.z - (e.kind !== 'hero' ? (e.held ?? 0) + flyLift(e) : 0)); // 夺血 lifts the one it holds (BACKLOG 88); 夜蝠 flies (BACKLOG 106)
+  const sx = Math.round(e.x - cam), sy = Math.max(Math.round(e.y - e.z - (e.kind !== 'hero' ? (e.held ?? 0) + flyLift(e) : 0)), leaping(e) ? HEADROOM : -Infinity); // 夺血 lifts the one it holds (BACKLOG 88); 夜蝠 flies (BACKLOG 106)
   const out = e.kind === 'boss' ? 140 : 90; // 你的影子's sword reaches 120 px (BACKLOG 164)
   if (sx < -out || sx > VW + out) return;
   if (e.state === 'dead' && e.kind !== 'boss' && e.st > 0.35 && Math.floor(e.st * 16) % 2 === 0) return;
@@ -165,8 +167,16 @@ function renderBackdrop(): void {
   const dh = Math.round(worldH * k), dy = top + Math.round((worldH - dh) / 2);
   cx.setTransform(1, 0, 0, 1, 0, 0); cx.imageSmoothingEnabled = false;
   cx.fillStyle = '#0b0d18'; cx.fillRect(0, 0, cv.width, dy);
+  if (game.backdrop === 'demo') { // the title's: a narrow view crops it from the right, the hero in the middle (docs/ART.md 标题画面), the sky going on into the strip above
+    view.x0 = VW - view.w; if (top) cx.drawImage(buf, view.x0, 0, view.w, 2, 0, 0, cv.width, top);
+    cx.drawImage(buf, view.x0, 0, view.w, VH, 0, top, cv.width, worldH); return;
+  }
   cx.fillStyle = '#2c2838'; cx.fillRect(0, dy + dh, cv.width, cv.height - dy - dh);
   cx.drawImage(buf, 0, 0, VW, VH, 0, dy, cv.width, dh);
+  if (k < 1 && game.backdrop === 'sky') { // no hard edge under the words of an ending (BACKLOG 183b): the picture runs out into the dark below
+    const e = dy + dh, q = cx.createLinearGradient(0, e - dh * 0.3, 0, e); q.addColorStop(0, 'rgba(11,13,24,0)'); q.addColorStop(1, '#0b0d18'); cx.fillStyle = q; cx.fillRect(0, e - dh * 0.3, cv.width, dh * 0.3);
+    cx.fillStyle = '#0b0d18'; cx.fillRect(0, e - 1, cv.width, cv.height - e + 1);
+  }
   if (townInfo.cur) townInfo.cur.fit = true;
   drawBubble(0);
   // only over the 落星镇 panel itself (not the opening lines, nor the bigger panels that cover the picture)
@@ -179,7 +189,7 @@ function summons(cam: number): void { drawKnight(cam); drawRequiem(cam); drawCom
 
 export function render(): void {
   frame.n++;
-  if (game.mode === 'title' && game.backdrop !== 'demo') { renderBackdrop(); return; }
+  if (game.mode === 'title') { renderBackdrop(); return; }
   townInfo.cur = null;
   const hero = W.hero, sh = game.shake, cam = Math.round(game.camX + (sh ? fxRnd(-sh, sh) : 0)), oy = sh ? Math.round(fxRnd(-sh, sh) * 0.5) : 0;
   g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#0b0810'; g.fillRect(0, 0, VW, VH);
@@ -239,8 +249,8 @@ export function render(): void {
   cx.drawImage(buf, view.x0, 0, view.w, VH, 0, top, cv.width, cv.height - top);
   drawSwapDim(); // 换剑 (BACKLOG 92): time is slow while its panel is open
   if (showOn()) { if (!showPicture()) drawBubble(cam); return; } // an ending: only the picture and the hero's line
-  if (game.mode !== 'title') drawHUD();
+  drawHUD();
   drawBoonCard(cam); drawWellLines(cam); // 残光's card (BACKLOG 152) first: the 井口's line keeps off it (161b)
-  if (game.showBoxes && game.mode !== 'title') drawFrameData();
+  if (game.showBoxes) drawFrameData();
   drawGearTags(); drawNums(); if (game.train) drawTrainSign(cam); drawSwapPanel(cam); drawLampName(cam); drawBubble(cam); drawBanner(); drawAwakeTitle(); drawCard(); if (game.mode === 'play' && !(game.well && game.well.engulf > 0)) drawEpicEdges(cam); drawBossArrow(); // the 训练场 board's words (BACKLOG 89)
 }

@@ -51,7 +51,7 @@ const WISPS: readonly (readonly [number, number, number])[] = [[86, 132, 1], [23
 export const hollow: Place = {
   open: true, door: ['#454b5e', '#2c3040', '#1c1f2c'],
   far(w, h, v) {
-    nightSky(w, h, 31 + v, [INK, '#10152a', '#171f38', '#20304a', '#2a4354'], 385 - v * 15, 38, 34);
+    nightSky(w, h, 31 + v, [INK, '#10152a', '#171f38', '#20304a', '#2a4354'], [284, 370, 355][v], 38, 34);
     const r = makeLcg(5 + v);
     ridge(w, h, (x) => 128 + Math.sin(x * 0.017 + v) * 10 + Math.sin(x * 0.06) * 3, '#172336', '#22364a');
     const s = 150 + v * 120; poly([[s, 128], [s + 3, 96], [s + 11, 66], [s + 13, 97], [s + 14, 128]], '#121a2a'); px(s + 14, 112, 24, 18, '#121a2a'); poly([[s + 12, 113], [s + 26, 102], [s + 40, 113]], '#121a2a'); // a steeple leaning, far off

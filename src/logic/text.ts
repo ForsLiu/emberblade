@@ -106,7 +106,7 @@ export const TextSchema = z.object({
    */
   gear: z.object({ setHead: s, setRow: s, fx: s, only: s, cannot: s, off: s, skillSet: s, skillEpic: s,
     /** BACKLOG 169 (docs/STORY.md M6 用的文案): after the level of a piece counted higher; the skill it works through is not on the bar. */
-    grown: s, offBar: s,
+    grown: s, offBar: s, /** BACKLOG 183b: a level up made a worn piece count higher ({等级}: what it counts as now). */ grew: s,
     /** BACKLOG 141 (docs/STORY.md 战斗里的套装和史诗): the HUD's set and 史诗 cells, the name tag over the hero. */
     hudSet: s, hudEpic: s, tagSet: s, tagEpic: s,
     sets: z.record(s, z.partialRecord(z.enum(['2', '3', '5']), z.array(s).min(1))), epics: z.record(s, z.array(s).min(1)) }),
@@ -123,7 +123,7 @@ export const TextSchema = z.object({
   settings: z.object({ title: s, tabs: z.object({ sound: s, keys: s, pad: s }), vol: z.object({ master: s, music: s, sfx: s, ambient: s }), mute: s, press: s,
     acts: z.record(z.enum(FIXED_ACTS), s), slot: s, swapped: s, bad: s, reset: s, arrows: s, numpad: s, keyNames: z.record(z.string(), s) }),
   /** The gamepad (BACKLOG 175, docs/STORY.md 设置): its buttons' names by number of the standard layout, the 手柄 page, and the lines written while it was used last. */
-  pad: z.object({ names: z.array(s).length(10), stick: s, cross: s, and: s, comma: s, off: s, on: s, stickDo: s, crossDo: s, menu: s, hud: s, closeEquip: s, closeSkills: s, line: s, line2: s }),
+  pad: z.object({ names: z.array(s).length(10), stick: s, cross: s, and: s, comma: s, off: s, on: s, stickDo: s, crossDo: s, menu: s, /** under the opening lines (BACKLOG 183b) */ story: s, hud: s, closeEquip: s, closeSkills: s, line: s, line2: s }),
   /** Stat names (BACKLOG 63, docs/STORY.md M3.5 用的文案·装备和属性) and how a stat is written: "力量 23", "暴击率 3.6%", "力量 +3". */
   statNames: z.record(z.enum(STAT_KEYS), s), statVal: s, statValPct: s, statPlus: s, statPlusPct: s,
   /** Fixed labels of index.html buttons and headings, filled into `data-t="key"` elements at startup. */

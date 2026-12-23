@@ -1,5 +1,5 @@
 // Keyboard, joystick and touch-button listeners, plus the touch pad cooldown display.
-import { circleHits, dangerRects, padAlpha } from '../logic/padFade';
+import { choiceRects, circleHits, dangerRects, padAlpha } from '../logic/padFade';
 import { awakeCell } from '../render/awake';
 import { castable } from '../logic/possess';
 import { cdOf } from '../logic/pace';
@@ -25,6 +25,7 @@ import { barName, skillSpec } from '../logic/branch';
 import { selectKey } from '../logic/swap';
 import { actOf, canon, codesOf, isKey, keyActs } from '../logic/keys';
 import { slotWord } from '../logic/padKeys';
+import { heldSlots } from '../logic/pad';
 import { settingsKey } from './settings';
 import { boonMv } from '../logic/boonMoves';
 import { trialPage } from '../logic/train';
@@ -169,6 +170,7 @@ export function updatePad(): void {
     const k = s?.k ?? '', sk = s ? skillSpec(k) : undefined, off = !sk;
     if (b.hidden !== off) b.hidden = off;
     if ((b.dataset.k ?? '') !== k) { if (k) b.dataset.k = k; else delete b.dataset.k; }
+    const lit = !!s && !!heldSlots.now?.includes(slot), dull = !!heldSlots.now && !lit; if (b.classList.contains('lit') !== lit) b.classList.toggle('lit', lit); if (b.classList.contains('dull') !== dull) b.classList.toggle('dull', dull); // (BACKLOG 183b)
     if (off || !sk || !s) return;
     const lab = slotWord(s.i), sm = b.querySelector('.t small')!; if (sm.textContent !== lab) sm.textContent = lab;
     // below the skill's level: greyed with Lv at the bottom (BACKLOG 61)
@@ -190,18 +192,28 @@ export function updatePad(): void {
   });
 }
 
-/** Joystick opacity now and the real time it was last set (ms). */
-export const pad = { a: 1, t: 0 };
+/** Joystick opacity now and the real time it was last set (ms); a key steps back too. */
+export const pad = { a: 1, t: 0, under: false };
+/** The circle `e` is drawn as, in buffer px (x along the room, y down the screen). */
+function circleOf(e: Element): { x: number; y: number; r: number } {
+  const r = e.getBoundingClientRect(), c = view.css;
+  return { x: (r.left + r.width / 2 - view.left) / c + view.x0 + game.camX, y: (r.top + r.height / 2 - view.topPx) / c - view.top, r: r.width / 2 / c };
+}
 /**
- * The joystick fades while its circle lies over a boss, an elite or a boss's ground warning (SPEC M5 1d, logic/padFade.ts);
- * the circle is turned into buffer px (x along the room, y down the screen) to compare.
+ * The joystick fades while its circle lies over a boss, an elite or a boss's ground warning (SPEC M5 1d, logic/padFade.ts).
  */
 function padStepAside(): void {
   const now = performance.now(), dt = pad.t ? Math.min(0.1, (now - pad.t) / 1000) : 0; pad.t = now;
-  const r = $('joyBase').getBoundingClientRect(), c = view.css;
-  const circ = { x: (r.left + r.width / 2 - view.left) / c + view.x0 + game.camX, y: (r.top + r.height / 2 - view.topPx) / c - view.top, r: r.width / 2 / c };
+  const circ = circleOf($('joyBase'));
   const a = padAlpha(pad.a, dangerRects().some((b) => circleHits(circ, b)), dt);
   if (a !== pad.a) { pad.a = a; $('joyBase').style.opacity = a < 1 ? a.toFixed(2) : ''; }
+  // the keys over 天洞's light or the shadow's hand step back the same way (BACKLOG 183b): each by itself, index.html .b.under
+  const rects = choiceRects(); if (!rects.length && !pad.under) return;
+  pad.under = false;
+  for (const b of document.querySelectorAll<HTMLElement>('#btns .b')) {
+    const on = !b.hidden && rects.some((z) => circleHits(circleOf(b), z));
+    b.classList.toggle('under', on); if (on) pad.under = true;
+  }
 }
 
 /** In the 训练场 the keys turn to the page with the lent skill while a master is tried, and back when walking away (M4). */

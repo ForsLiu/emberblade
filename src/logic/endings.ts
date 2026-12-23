@@ -14,14 +14,14 @@ type If = (typeof IFS)[number];
 const Page = z.array(z.union([z.string().min(1), z.object({ if: z.enum(IFS), say: z.string().min(1) }).strict()])).min(1), Pages = z.array(Page).min(1);
 const Words = z.object({ title: z.string().min(1), pages: Pages }).strict();
 /**
- * `choice`: `still` s kneeling down, `quiet` s the hero must let go, `come` s the three take to be there (a blow begun before that does not count); the starlight `dx` px in front of the shadow, `z` px off
+ * `choice`: `still` s kneeling down, `quiet` s the hero must let go, `come` s the three take to be there (a blow begun before that does not count), `look` s the hero stands before the camera goes over to them again (BACKLOG 183b); the starlight `dx` px in front of the shadow, `z` px off
  * the floor; the hollow (its whole kneeling body, `heavy`: only a heavy blow counts); its hand, `hits` knocks, open with
  * `shards` 影子碎片; `tie` who takes a blow that finds two as near. `show`: at most 8 s (SPEC M6 8.).
  */
 export const EndingsSchema = z.object({
   lamps: z.array(z.string()).length(12),
   choice: z.object({
-    still: num, quiet: num, come: num,
+    still: num, quiet: num, come: num, look: num,
     star: z.object({ dx: num, z: z.tuple([num, num]), w: num }).strict(),
     hollow: z.object({ heavy: z.boolean(), w: num, h: num }).strict(),
     hand: z.object({ dx: num, w: num, h: num, hits: z.number().int().positive(), shards: z.number().int().nonnegative() }).strict(),

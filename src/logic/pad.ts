@@ -27,9 +27,13 @@ const as = new Map<number, Action>();
 /** The direction that just picked a weapon: it does not walk the hero until let go. */
 let spent = false;
 
+/** The slots of the group whose button is held in the fight now, or null (BACKLOG 183b: they light up on the bar). */
+export const heldSlots = { now: null as readonly number[] | null };
+const groupOf = (p: PadNow): { hold: number; slots: number[] } | undefined => W.D.pad.groups.find((x) => p.down[x.hold]);
+
 /** What face button `b` does now: the slot of the group whose button is held, else its fixed move; null: nothing. */
 export function faceAction(p: PadNow, b: number): Action | null {
-  const P = W.D.pad, g = P.groups.find((x) => p.down[x.hold]);
+  const P = W.D.pad, g = groupOf(p);
   if (g) { const s = g.slots[P.faces.indexOf(b)]; return s === undefined ? null : slotSkill(s); }
   return (['atk', 'jump', 'roll', 'back'] as const).find((a) => P.buttons[a] === b) ?? null;
 }
@@ -39,6 +43,7 @@ export function padFight(was: PadNow, now: PadNow, play: boolean, ms: number): v
   for (const [b, a] of as) if (!now.down[b] || !play) { inp.held[a] = false; as.delete(b); }
   for (const [s, b] of [[-1, CROSS.left], [1, CROSS.right]]) if (was.down[b] && !now.down[b] && tap.runDir === s) tap.runDir = 0; // let go of, whatever is up
   const d = dirOf(now); if (!d) spent = false;
+  heldSlots.now = play ? groupOf(now)?.slots ?? null : null;
   if (!play) { inp.pad = null; return; }
   if (d && d !== dirOf(was) && selectDir(d)) spent = true;
   for (const b of pressed(was, now)) {

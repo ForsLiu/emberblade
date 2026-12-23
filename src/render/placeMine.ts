@@ -34,7 +34,7 @@ function shards(x: number, y: number, n: number, r: () => number): void {
 /** Lanterns hung on the frames: x on the middle layer. */
 const FRAMES = [96, 262, 428, 594, 760], TOP = 74;
 /** Where the fallen roof lets the sky in: [from, to] on the middle layer; the widest shows the hole in the sky wherever the camera is. */
-const GAPS = [[[318, 622]], [[60, 130], [350, 654]], [[300, 604], [700, 790]]] as const;
+const GAPS = [[[214, 622]], [[60, 130], [350, 654]], [[300, 604], [700, 790]]] as const;
 
 /** The camp: loot heaped on both sides, a pot over the fire (the flames are live). */
 function camp(x: number, y: number): void {
@@ -53,7 +53,7 @@ const CAMP = 470;
 export const mine: Place = {
   open: false, door: ['#7a5838', '#4a3626', '#2c2019'],
   far(w, h, v) {
-    nightSky(w, h, 44 + v, [INK, '#12172c', '#1c2340', '#2a2c44'], [372, 402, 354][v], 36, 26);
+    nightSky(w, h, 44 + v, [INK, '#12172c', '#1c2340', '#2a2c44'], [284, 402, 354][v], 36, 26);
     for (let i = 0; i < 4; i++) ridge(w, h, (x) => 92 + i * 16 + Math.round(Math.sin(x * 0.02 + i * 2 + v) * 2) * 3 + (Math.floor((x + i * 31) / 57) % 2) * 4, ['#262436', '#211f2e', '#1b1926', '#15131e'][i], ['#3a3648', '#322e3e', '#292532', '#201c28'][i]); // the old pit's terraces
     const r = makeLcg(3 + v); for (let i = 0; i < 30; i++) px(Math.floor(r() * w), 100 + Math.floor(r() * 60), 1, 1, DUST_D); // stardust
     for (let x = 40; x < w; x += 170) { limb(x, 134, x + 4, 84, 3, 2, ['#2c2430', '#1a1620', '#14111a']); limb(x + 4, 86, x + 34, 92, 2, 2, ['#2c2430', '#1a1620', '#14111a']); px(x + 32, 92, 1, 22, '#1a1620'); } // cranes on the terraces

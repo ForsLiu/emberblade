@@ -1,4 +1,4 @@
-// The gamepad's focus on the menus (BACKLOG 175, SPEC M6 15., docs/ART.md 设置（M6）): a dark-gold frame round one button of
+// The gamepad's focus on the menus (BACKLOG 175, SPEC M6 15., docs/ART.md 手柄的焦点框): four ivory corners round one button of
 // the panel shown; the stick or the cross moves it (logic/padNav.ts), A presses it, B goes back. It is a class on the
 // element, not the browser's focus: panels are rebuilt after every press, and the frame has to find its place again.
 import { nextBox, type NavBox } from '../logic/padNav';
@@ -54,7 +54,7 @@ const same = (all: HTMLElement[], sig: string): HTMLElement | undefined => all.f
 /** Each frame: the frame stays on its button, finds it again after a rebuild (else the nearest one), and starts anew on a new panel. */
 export function updateFocus(): void {
   const p = panel(); if (game.mode === 'play' && !ui.curOv) kept.clear();
-  if (!onPad() || !p) { if (F.el) F.el.classList.remove('padfocus'); if (!p) { F.ov = null; F.el = null; } return; }
+  if (!onPad() || !p) { if (F.el) F.el.classList.remove('padfocus'); if (!p) { F.ov = null; F.el = null; } corners(); return; }
   const all = choices(p);
   if (F.ov !== p.id) {
     F.ov = p.id; const k = kept.get(p.id), s = START[p.id];
@@ -67,7 +67,7 @@ export function updateFocus(): void {
     mark(rows[Math.min(ask ? F.asked : F.row, rows.length - 1)] ?? same(all, F.sig) ?? near() ?? null); see(F.el);
   } else F.box = boxOf(F.el);
   if (F.el && !F.el.classList.contains('padfocus')) F.el.classList.add('padfocus');
-  followHeld(F.el);
+  followHeld(F.el); corners();
 }
 const dist = (a: NavBox, b: NavBox): number => Math.hypot(a.x + a.w / 2 - b.x - b.w / 2, a.y + a.h / 2 - b.y - b.h / 2);
 const see = (e: HTMLElement | null): void => e?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -104,6 +104,25 @@ export function moveFocus(d: Dir): void {
 /** How far (CSS px) one push scrolls a long text. */
 const SCROLL = 60;
 const meets = (a: NavBox, b: NavBox): boolean => b.x + b.w / 2 >= a.x && b.x + b.w / 2 <= a.x + a.w && b.y + b.h / 2 >= a.y && b.y + b.h / 2 <= a.y + a.h;
+
+/** LB, RB (`s` −1, 1): a long list goes on by as much of it as shows, the focus to the row there; a long text scrolls (BACKLOG 183b). */
+export function pageFocus(s: -1 | 1): void {
+  const p = panel(), at = F.el; if (!p) return;
+  const l = (at ? scrollers(at, p) : [])[0] ?? [...p.querySelectorAll<HTMLElement>('.panel, .panel *')].find(scrolls); if (!l) return;
+  const rows = choices(p).filter((e) => l.contains(e)), box = boxOf(l), from = at && l.contains(at) ? boxOf(at) : { ...box, h: 0 };
+  if (!rows.length) { l.scrollTop += s * l.clientHeight * PAGE; return; }
+  const y = from.y + from.h / 2 + s * l.clientHeight * PAGE, off = (e: HTMLElement): number => { const r = boxOf(e); return Math.abs(r.y + r.h / 2 - y) * 4 + Math.abs(r.x + r.w / 2 - from.x - from.w / 2); };
+  const to = rows.reduce((a, b) => (off(b) < off(a) ? b : a)); mark(to); see(to);
+}
+/** How much of a list one page is. */
+const PAGE = 0.85;
+
+/** The four corners round the focus (docs/ART.md 手柄的焦点框): a layer of its own, so no list cuts it off. */
+function corners(): void {
+  const c = $('padMark'), e = F.el, on = !!e && e.classList.contains('padfocus') && e.isConnected; if (c.hidden === on) c.hidden = !on; if (!on) return;
+  const r = e!.getBoundingClientRect(), g = e!.matches('.bag *, .kRow, .slot, .skSlot, #skList *, .eqStats *') ? -2 : 3; // a row's lie inside it
+  Object.assign(c.style, { left: `${r.left - g}px`, top: `${r.top - g}px`, width: `${r.width + g * 2}px`, height: `${r.height + g * 2}px` });
+}
 
 /** A: presses the button with the frame. */
 export function pressFocus(): void {

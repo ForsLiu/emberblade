@@ -145,8 +145,3 @@ export const heroPctCap = (key: string | null | undefined): number => { const ty
 
 /** 代价 and 转嫁 (BACKLOG 68): a fixed number, no defense, no crit, no "deal more"; rounded, at least 1. */
 export const fixedDmg = (v: number): number => Math.max(1, Math.round(v));
-
-/** The title-screen demo's number: the same formula with no target (no defense, no "deal more"). */
-export function demoDmg(mult: number, crit: boolean): number {
-  return directDmg({ mult, atk: heroAtkOf('phys'), main: heroMain(), crit: crit ? heroStats().critDmg : 1, up: 0, def: 0, lv: save.lv });
-}

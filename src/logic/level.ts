@@ -2,8 +2,8 @@
 // clears, levelling up, monster levels, and what a level gates (dungeons, skills).
 import { game, W, save, sfx } from './state';
 import { addNum, burst, msg } from './fx';
-import { newlyWearable, syncHero } from './heroStats';
-import { TXT } from './text';
+import { gearLv, newlyWearable, syncHero, wornGear } from './heroStats';
+import { fill, TXT } from './text';
 import { isElite } from './status';
 import { inert } from './consts';
 import { recordExp, recordLvUp } from './stats';
@@ -53,10 +53,14 @@ export function gainExp(n: number, src: 'kill' | 'first'): number {
   let ups = 0;
   while (save.lv < maxLv() && save.exp >= need(save.lv)) { save.exp -= need(save.lv); save.lv++; ups++; levelUp(); learnAtLevel(save.lv); }
   if (save.lv >= maxLv()) save.exp = 0;
+  // a worn 神器 or 史诗 counts a step higher from now on (BACKLOG 183b, docs/STORY.md 装备信息), said first
   // gear in the bag that fits now and did not before (BACKLOG 63, SPEC M3.5 1.)
+  const grew = ups ? grownTo(before) : 0; if (grew) msg(fill(TXT.gear.grew, { 等级: grew }));
   if (ups && newlyWearable(before).length) msg(TXT.level.gear);
   return ups;
 }
+/** The highest level a worn piece counts as now and did not at level `before` (heroStats.gearLv); 0: none grew. */
+const grownTo = (before: number): number => Math.max(0, ...wornGear().map((b) => { const q = W.D.equipment[b.id], at = gearLv(q); return at > gearLv(q, before) ? at : 0; }));
 
 /** Star white-gold: the hero's colour (docs/ART.md 升级). */
 const STAR = '#fff6d8', GOLD = '#ffd36b';

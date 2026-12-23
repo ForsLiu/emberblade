@@ -6,11 +6,11 @@ import { fighting, navRest, navStep, padFight, pressed, REST, touched, type PadN
 import { device, onPad, padName, type Device } from '../logic/padKeys';
 import { keyName, mainKey } from '../logic/keys';
 import { Sfx } from '../audio';
-import { toTown } from './scenes';
+import { refreshStoryHint, toTown } from './scenes';
 import { panelKeyDown } from './panels';
 import { togglePause } from './overlays';
 import { pauseOrBack } from './controls';
-import { backFocus, moveFocus, pressFocus, updateFocus } from './padFocus';
+import { backFocus, moveFocus, pageFocus, pressFocus, updateFocus } from './padFocus';
 import { padDrop, renderSkillPage } from './skillPage';
 import { syncPadPage } from './padPage';
 import { refreshEquipWords } from './equip';
@@ -30,7 +30,7 @@ export function used(d: Device): void {
   device.last = d;
   document.querySelectorAll<HTMLElement>('#btns [data-key]').forEach((e) => { const a = e.dataset.key as 'atk' | 'jump' | 'back' | 'roll'; e.textContent = d === 'pad' ? padName(W.D.pad.buttons[a]) : keyName(mainKey(a)); });
   if (d !== 'pad') padDrop(undefined); // what it carried goes back
-  words.stale = true; if (ui.curOv === 'ovEquip') refreshEquipWords();
+  words.stale = true; if (ui.curOv === 'ovEquip') refreshEquipWords(); if (ui.curOv === 'ovStory') refreshStoryHint();
 }
 
 function pads(): Map<number, PadNow> {
@@ -70,4 +70,5 @@ function step(was: PadNow, now: PadNow, dt: number, ms: number): void {
   if (d) moveFocus(d);
   if (hit.includes(D.menu.ok)) { if (!hidden) pressFocus(); } // (the frame was not showing: now it does)
   else if (hit.includes(D.menu.no)) backFocus();
+  else if (!hidden) for (const s of [-1, 1] as const) if (hit.includes(D.menu.page[s < 0 ? 0 : 1])) pageFocus(s);
 }

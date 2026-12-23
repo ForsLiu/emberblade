@@ -1,10 +1,11 @@
-// Menu backdrops other than the title demo (BACKLOG 27): the 落星镇 picture with its people and the guide bubble, or
+// Menu backdrops (BACKLOG 27): the title's picture (183b), the 落星镇 picture with its people and the guide bubble, or
 // the quiet night sky behind the chapter ends; behind an ending of 终幕 and the credits, that ending's last picture.
 import { game, save } from '../logic/state';
 import { patrolX, townView } from '../logic/town';
 import { W } from '../logic/state';
 import { drawSky, drawTown, windowCount } from './townScene';
 import { drawEndPicture } from './endingShow';
+import { drawTitle } from './titleScene';
 import { drawStreetDragon } from './dragon';
 import { drawTownsfolk } from './townPeople';
 
@@ -18,6 +19,7 @@ const HEAD: Record<string, number> = { mag: 46, pip: 32 };
 
 /** Draws the backdrop into the world buffer; returns where the guide bubble points (buffer px) or null. */
 export function drawBackdrop(): { x: number; y: number } | null {
+  if (game.backdrop === 'demo') { drawTitle(); townInfo.cur = null; return null; }
   if (game.backdrop === 'sky') { if (game.skyEnd) drawEndPicture(game.skyEnd); else drawSky(); townInfo.cur = null; return null; }
   const v = townView(save), y = W.D.town.y;
   drawTown(v.windows);

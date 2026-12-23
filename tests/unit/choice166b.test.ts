@@ -20,7 +20,7 @@ import { runStats } from '../../src/logic/stats';
 import { fanWaves } from '../../src/logic/setForms';
 import { slashWaves } from '../../src/logic/blade';
 import { setFxOf } from '../../src/logic/setMoves';
-import { setupDemo } from '../../src/logic/title';
+import { clearWorld } from '../../src/logic/title';
 import { startMove } from '../../src/logic/hero';
 import type { MoveSpec } from '../../src/logic/data';
 import type { Mon } from '../../src/logic/types';
@@ -208,7 +208,7 @@ describe('the show', () => {
     }
   });
   it('back on the title nothing of it is left, struck or not', () => {
-    lit(); settleChoice(); setupDemo(); expect(game.choice).toBeNull(); lit(); stand('hollow'); cast('atk3'); run(10, () => game.mode !== 'play'); expect(phase()).toBe('done'); setupDemo(); expect(game.choice).toBeNull();
+    lit(); settleChoice(); clearWorld(); expect(game.choice).toBeNull(); lit(); stand('hollow'); cast('atk3'); run(10, () => game.mode !== 'play'); expect(phase()).toBe('done'); clearWorld(); expect(game.choice).toBeNull();
   });
   it('seen again it is not kept twice; its line is said again', () => {
     save.over = true; save.endings = ['cut']; lit(); stand('hollow'); cast('atk3'); expect(save.endings).toEqual(['cut']); expect(ENDING_IDS).toContain('cut');

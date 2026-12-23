@@ -30,6 +30,9 @@ export function comboBox(w: number, top: number, combo: number): Box {
   return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
 }
 
+/** How much of the rows on the left of the HUD (from 7 px to `right`) is left while 天洞's light [x0, x1] (view px) falls across them (BACKLOG 183b; data/view.json `padFade`, as for the keys); 1 clear of it. */
+export const underLight = (light: { x0: number; x1: number } | null, right: number): number => (light && light.x0 < right && light.x1 > 7 ? W.D.view.padFade : 1);
+
 /** The boss's big words are up ("首领来袭", "狂暴了！"; BACKLOG 182): numbers that float into their band go faint, the pickup lines wait. */
 export const bossWords = (): boolean => !!game.banner?.boss;
 /** How much of a number `size` px tall, its middle at `y`, is left while it is in the band of the boss's big words (data/view.json `numUnder`); 1 clear of them. */

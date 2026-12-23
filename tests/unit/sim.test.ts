@@ -6,7 +6,7 @@ import { game, hooks, W, save, newSave } from '../../src/logic/state';
 import { inp, press } from '../../src/logic/input';
 import { nextWave, resetRun, skipToRoom, skipToWave, tick } from '../../src/logic/flow';
 import { dropItem } from '../../src/logic/loot';
-import { setupDemo } from '../../src/logic/title';
+import { clearWorld } from '../../src/logic/title';
 import { fixSeed } from '../../src/logic/rng';
 
 beforeEach(() => {
@@ -27,10 +27,10 @@ describe('waves', () => {
     expect(W.ents.every((e) => e.state === 'spawn')).toBe(true);
   });
 
-  it('the title demo has a hero and four posed monsters', () => {
-    setupDemo();
-    expect([W.hero!.x, W.hero!.y]).toEqual([168, 228]);
-    expect(W.ents.map((e) => `${e.kind}:${e.state}`)).toEqual(['skeleton:hurt', 'slime:wind', 'imp:throw', 'slime:idle']);
+  it('back on the title the room is empty and its clock runs on', () => {
+    nextWave(); expect(W.ents.length).toBeGreaterThan(0);
+    clearWorld(); expect(W.hero).not.toBeNull(); expect([W.ents, W.projs, W.items, game.boss, game.banner]).toEqual([[], [], [], null, null]);
+    game.mode = 'title'; const t = game.atime; tick(STEP); expect(game.atime - t).toBeCloseTo(STEP, 12); expect(W.ents).toEqual([]);
   });
 });
 
