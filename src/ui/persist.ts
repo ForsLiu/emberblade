@@ -53,7 +53,7 @@ function readStored(): Roster {
   if (r.is === 'newer') { Object.assign(stored, { note: 'newer', shut: true }); return emptyRoster(); }
   if (r.is === 'bad') return setAside(text!);
   if (r.is === 'ok') {
-    if (r.from < SAVE_VERSION && get(BACKUP_KEY + r.from) === null && !put(BACKUP_KEY + r.from, text!)) noCopy();
+    if (r.from < SAVE_VERSION) { const was = get(BACKUP_KEY + r.from); if (was === undefined || (was === null && !put(BACKUP_KEY + r.from, text!))) noCopy(); }
     return readRoster(upgrade(r.data, r.from));
   }
   // the single save before BACKLOG 60: its key is never written, so that is the copy

@@ -90,6 +90,10 @@ describe('storage that refuses', () => {
     save.started = true; writeSaveToStorage(); expect(store).toEqual({ [key]: V0 });
   });
   it('full in the middle of the game', () => { store[ROSTER_KEY] = V0; loadSave(); full = (k) => k === ROSTER_KEY; save.gold = 1; writeSaveToStorage(); expect(stored.note).toBe('blocked'); expect(store[ROSTER_KEY]).toBe(V0); });
+  it('cannot tell whether there is a copy already: nothing is written', () => {
+    store[ROSTER_KEY] = V0; const real = localStorage.getItem; vi.spyOn(localStorage, 'getItem').mockImplementation((k) => { if (k.startsWith(BACKUP_KEY)) throw new Error('SecurityError'); return real(k); });
+    loadSave(); expect(save.gold).toBe(77); expect(stored).toEqual({ note: 'blocked', shut: true }); save.gold = 5; writeSaveToStorage(); expect(store).toEqual({ [ROSTER_KEY]: V0 });
+  });
   it.each([['an old one', V0, 77], ['one that cannot be read', '{', 0]])('no room for the copy of %s: the original stays, nothing is written over it', (_n, text, gold) => {
     store[ROSTER_KEY] = text; full = (k) => k.startsWith(BACKUP_KEY) || k === BAD_KEY; loadSave();
     expect(save.gold).toBe(gold); expect(stored).toEqual({ note: 'blocked', shut: true });
