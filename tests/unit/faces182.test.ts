@@ -126,6 +126,10 @@ describe('你的影子 has no HP left (playtest 171, 6)', () => {
   it('a line heard out stays said', () => {
     save.flags.seen.push('lamp.hock'); fellOnBreak(); expect(save.flags.seen).toContain('lamp.hock');
   });
+  it('potions still work and put up none either', () => {
+    fellOnBreak(); run(2); W.items = []; W.nums = []; const h = W.hero!; for (const k of ['hp', 'mp'] as const) W.items.push({ isItem: true, k, v: 1, x: h.x, y: h.y, z: 0, vx: 0, vy: 0, vz: 0, t: 1, w: 6 });
+    run(1, () => { expect(W.nums).toEqual([]); }); expect(W.items).toEqual([]);
+  });
   it('gold still counts but puts up no number until the room is left; before, it does', () => {
     const coin = (): void => { const h = W.hero!; W.items.push({ isItem: true, k: 'gold', v: 57, x: h.x, y: h.y, z: 0, vx: 0, vy: 0, vz: 0, t: 1, w: 6 }); };
     const golds = (): number => W.nums.filter((n) => n.kind === 'gold').length;

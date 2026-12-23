@@ -43,6 +43,7 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'saint'
     await press(page, '#ovTown button[data-act="book"]', mobile); await expect(page.locator('#ovBook')).toHaveClass(/show/);
     expect(await page.locator('#bkLit li canvas').evaluateAll((l) => l.map((c) => (c as HTMLElement).dataset.who))).toEqual(LIT); await shot(page, `${tag}_182_book`);
     expect(await page.locator('#bkLit').evaluate((l) => l.scrollWidth - l.clientWidth), 'the longest name fits its column').toBeLessThanOrEqual(0);
+    if (tag !== 'l') expect(await page.locator('#bkLit').evaluate((l) => l.scrollHeight - l.clientHeight), 'all twelve at once').toBeLessThanOrEqual(0);
     await press(page, '#ovBook button[data-act="town"]', mobile);
 
     // in the fight with 你的影子: "首领来袭", the lines of the room before, "不。"

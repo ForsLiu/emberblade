@@ -95,7 +95,7 @@ function grin(): void {
 function toby(): void {
   bust(['#8a6450', '#6a4a3a', '#42291f'], 19); skull(SKIN, 'round', 7);
   bitmap(6, 1, ['.aaaaabbbbc.', '.aabbbbbbbc.', '.aabbbbbbcc.', '.dddddddddd.', 'aabbbbbbbbcc', 'aabbbbbbbbcc', 'aabbbbbbbccc', 'aabbbbbbbccc'], { ...abc(IRON), d: IRON[2] });
-  bitmap(4, 9, ['aaaaabbbbbbbbccc', '.cccccccccccccc.'], abc(IRON));
+  bitmap(5, 9, ['aaaaabbbbbbbcc', 'cccccccccccccc'], abc(IRON)); px(5, 3, 1, 7, IRON[0]); px(4, 9, 2, 2, IRON[2]); px(18, 3, 1, 7, IRON[1]); px(18, 9, 2, 2, IRON[2]); for (const x of [8, 12, 16]) px(x, 6, 1, 1, '#ffffff'); // its handle hangs down both sides
   for (const x of [8, 13]) { px(x, 11, 4, 3, '#ffffff'); px(x + 2, 11, 2, 3, DARK); px(x + 2, 11, 1, 1, '#ffffff'); } nose(14, SKIN[1]); px(12, 16, 2, 1, SKIN[2]);
   limb(20, 21, 18, 13, 2, 2, ['#d8b078', '#b08850', '#6b4a2f']); bitmap(16, 9, ['.aa.', 'aaab', 'aabb', '.bb.'], { a: '#f0d8a8', b: '#c09a60' }); scarf(RED, 18);
 }

@@ -26,10 +26,15 @@ export const bubbleInfo = { cur: null as null | { key: string; who: string; text
 /** Off view (the 训练场, BACKLOG 102): the outward arrow's width and the gap to it; the 对话头像's side in a portrait view (24 elsewhere), logical px. */
 const ARROW = 4, GAP = 2, FACE_P = 20;
 
-/** What a bubble keeps off (BACKLOG 143, 182): the combo count, the banner, the boss's HP bar, the pickup lines. Only while the HUD is drawn. */
+/** The boss's HP bar, with the row of lamps under it (in a portrait view they are up in the HUD's strip). */
+function barBox(): Box | null {
+  const b = hudInfo.bossBar && toView(hudInfo.bossBar); return b && !view.top && game.boss?.tide?.lamps.length ? { ...b, h: b.h + 11 } : b;
+}
+/** What a bubble keeps off (BACKLOG 143, 182): the combo count, the banner, the boss's HP bar, the arrow pointing at the boss, the pickup lines. Only while the HUD is drawn. */
 function hudBoxes(): (Box | null)[] {
   if (game.mode !== 'play' || showOn()) return [];
-  return [hudInfo.combo, game.banner ? bannerBox(view.w, view.top) : null, hudInfo.bossBar && toView(hudInfo.bossBar), msgRect()];
+  const a = hudInfo.bossArrow;
+  return [hudInfo.combo, game.banner ? bannerBox(view.w, view.top) : null, barBox(), a && { x: a.x - 13, y: a.y - 10, w: 26, h: 20 }, msgRect()];
 }
 
 /** Splits the text into one line per sentence, then breaks lines wider than `maxW` (canvas px) between characters; a mark never starts a line, it hangs on the end of the one before (playtest 163). */
