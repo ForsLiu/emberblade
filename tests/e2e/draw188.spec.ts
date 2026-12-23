@@ -60,7 +60,7 @@ for (const [tag, vp] of [['l', VIEWPORTS.landscape], ['p', VIEWPORTS.portrait]] 
 });
 
 // The outline and the cold rim of 你的影子, and the hero's, are laid down from one silhouette cut to a box round them: in every move of the
-// shadow, sword raised or swung out, and every move of the hero they are the same as painted over the whole picture (the soft edge of its smoke rounds a shade apart).
+// shadow, sword raised or swung out, and each of the hero's 7 basic moves they are the same as painted over the whole picture (the soft edge of its smoke rounds a shade apart).
 for (const branch of ['blood', 'rune', 'saint'] as const) test(`d: ${branch}: no outline is cut short, whatever the move`, async ({ browser }) => {
   const page = await desktop(browser), errors = collectErrors(page); await load(page, branch);
   await page.evaluate(() => { const G = window.__game; G.goto('play', 10); G.room(2); G.game.god = true; });
