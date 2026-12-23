@@ -14,7 +14,7 @@ import { bitmap, follow, limb, tone, WARM_LINE, type Ramp } from './figure';
 import { bossFigure, bossLeg, breath, core, dome, hull, kneeling, LATE, RISE, STAND, steps, type Steps } from './bossFigure';
 
 /** His colours: patched leather, the red bandana, the iron of the bucket and hoops, the wood of mallet and kegs. */
-const HIDE: Ramp = ['#b87c48', '#8a5630', '#54321e'], HIDE_D: Ramp = ['#8a5630', '#54321e', '#3a2018'], PATCH: Ramp = ['#8a7050', '#67523c', '#54321e'], RED: Ramp = ['#ee4a3a', '#c42a2a', '#7c1a22'];
+const HIDE: Ramp = ['#b87c48', '#8a5630', '#54321e'], HIDE_D: Ramp = ['#8a5630', '#54321e', '#3a2018'], PATCH: Ramp = ['#8a7050', '#67523c', '#54321e'], RED: Ramp = ['#ee4a3a', '#d92b2b', '#7c1a22'];
 const IRON: Ramp = ['#a4a8b2', '#6e727e', '#42454f'], WOOD: Ramp = ['#a87c4c', '#7a5634', '#4c3420'], SKIN: Ramp = ['#cf966a', '#a8724e', '#6e4434'], BOOT: Ramp = ['#54321e', '#3a2018', '#2a1610'];
 const STITCH = '#c8b48a', SLIT = '#1a0c10';
 

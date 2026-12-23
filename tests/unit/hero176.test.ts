@@ -122,6 +122,15 @@ describe('the redrawn hero (BACKLOG 176)', () => {
 });
 
 describe('Pix', () => {
+  it('a block not turned comes out the same as by the way that finds every pixel, mirrored, off the grid, see-through and over the edge too (BACKLOG 177)', () => {
+    type Any = { scan(x: number, y: number, w: number, h: number, c: number, f: (u: number, v: number) => boolean): void };
+    for (const face of [1, -1]) for (const [tx, ty] of [[0, 0], [0.5, 0.5], [0.3, -0.7]]) for (const al of [1, 0.6, 0.3]) for (const [x, y, w, h] of [[-6, -4, 12, 8], [2.4, -3.6, 5, 1], [-19, 3, 60, 40], [0, 0, 0.4, 3], [30, 0, 4, 4]]) {
+      const [a, b] = [0, 1].map(() => { const p = new Pix(40, 40, 20, 20); p.fillStyle = '#506070'; p.fillRect(-4, -4, 8, 8); p.fillStyle = '#203040'; p.globalAlpha = al; p.scale(face, 1); p.translate(tx, ty); return p; });
+      a.fillRect(x, y, w, h); const E = 1e-6; (b as unknown as Any).scan(x, y, w, h, pixel('#203040'), (u, v) => u >= x - E && u < x + w - E && v >= y - E && v < y + h - E);
+      a.finish('#10142a', '#9a5a30'); b.finish('#10142a', '#9a5a30'); expect(a.data, `${face} ${tx} ${al} ${x}`).toEqual(b.data); expect(a.box()).toEqual(b.box());
+    }
+  });
+
   it('turns a block without holes or half-tones, lights the cloth away from the light, and inks round it', () => {
     const p = new Pix(40, 40, 20, 20); p.fillStyle = '#203040'; p.rotate(0.6); p.fillRect(-6, -4, 12, 8);
     const n = p.data.filter((v) => v).length; expect(n).toBeGreaterThan(90); expect(n).toBeLessThan(102); expect(new Set(p.data).size).toBe(2);

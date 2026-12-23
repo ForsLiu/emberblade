@@ -139,8 +139,9 @@ export function drawHarold(e: Mon): void {
 /** 调音光束 leaving the crystal at (x, y): a cold cyan shaft bent down to the floor in front of him, where it runs on along its strip (drawBeam). */
 function beamRoot(x: number, y: number): void {
   const a = g.globalAlpha, f = 0.85 + 0.15 * Math.sin(game.atime * 60);
-  const shaft = (w0: number, w1: number, al: number, c: string): void => { g.globalAlpha = a * al; g.fillStyle = c; g.beginPath(); g.moveTo(x + 2, y - w0); g.lineTo(x + 40, -w1); g.lineTo(x + 40, w1); g.lineTo(x - 2, y + w0); g.closePath(); g.fill(); };
-  shaft(6, 14, 0.5, INK); shaft(4, 10, 0.75 * f, CYAN); shaft(1.5, 3, f, '#c8f2f8');
+  // its foot lies slantwise inside the strip, so no edge of it shows where the two meet
+  const shaft = (w: number, d: number, al: number, c: string): void => { g.globalAlpha = a * al; g.fillStyle = c; g.beginPath(); g.moveTo(x + 2, y - w); g.lineTo(x + 34 + d * 1.6, -d); g.lineTo(x + 34 - d * 1.6, d); g.lineTo(x - 2, y + w); g.closePath(); g.fill(); };
+  shaft(6, 9, 0.4, INK); shaft(4, 7, 0.75 * f, CYAN); shaft(1.5, 2, f, '#c8f2f8');
   g.globalAlpha = a * f * 0.8; ell(x, y, 7, 7, CYAN); g.globalAlpha = a; ell(x, y, 3, 3, '#c8f2f8');
 }
 
