@@ -84,6 +84,14 @@ describe("the first chapter's redrawn bosses (BACKLOG 177)", () => {
     }
   });
 
+  it('its flash keeps to the painted figure, so the red and yellow outline round it is never covered (docs/PILLARS.md 状态提示)', () => {
+    for (const id of IDS) for (const mv of Object.keys(M.st.W.D.bosses[id].attacks)) for (const u of [0.1, 0.5, 0.95]) for (const t of [1, 1 + 1 / 24, 1 + 2 / 24]) {
+      const p = paint(id, { state: 'wind', mv, st: M.st.W.D.bosses[id].attacks[mv].wind * u, brkCd: 0 }, t); let bare = 0;
+      for (const l of laid) if (l.c === '#fff6d8') for (let y = l.y; y < l.y + l.h; y++) for (let x = l.x; x < l.x + l.w; x++) if (!p.data[(y + p.oy) * p.w + x + p.ox]) bare++;
+      expect(bare, `${id} ${mv} ${u}`).toBe(0);
+    }
+  });
+
   it("哈罗德's 调音光束 comes out from under the crystal: the weak spot keeps its colours on top while it fires", () => {
     for (const shade of [false, true]) for (const [phase, col, glint] of [[1, '#b08d57', '#d8b878'], [2, '#c8323a', '#ff6b6b']] as const) {
       paint('harold', { state: 'act', mv: 'beam', st: 0.15, phase, shade }); const at = `${shade} ${phase}`, i = laid.map((l) => l.c).lastIndexOf(col), spot = laid[i];

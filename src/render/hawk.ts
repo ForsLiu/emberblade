@@ -126,7 +126,7 @@ export function drawHawk(e: Mon): void {
   const tip = (d: number, s: number): [number, number] => [gx + Math.cos(q.a) * d - Math.sin(q.a) * s, gy + Math.sin(q.a) * d + Math.cos(q.a) * s], hook = tip(81, 12);
   // night fog dripping off the hem while he is out (behind him, no ink line)
   if (grey && !q.kneel && !tinted()) for (let i = 0; i < 6; i++) {
-    const f = (e.anim * 0.7 + i * 0.29) % 1, a0 = g.globalAlpha; g.globalAlpha = a0 * 0.85 * (1 - f); px(bx - 18 + i * 6, by - 12 + f * 14, 3, 4, FOG_INK); if (i % 2) px(bx - 17 + i * 6, by - 9 + f * 14, 1, 1, FOG_EDGE); g.globalAlpha = a0;
+    const f = (e.anim * 0.7 + i * 0.29) % 1, a0 = g.globalAlpha; g.globalAlpha = a0 * 0.85 * (1 - f); px(bx - 18 + i * 6, by - 12 + f * 14, 3, 4, FOG_INK); g.globalAlpha = a0;
   }
   bossFigure(e, (pix) => {
     const hip = Math.min(-10, -24 + by);

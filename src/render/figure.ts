@@ -91,5 +91,5 @@ export function follow(of: object, vx: number, vz: number): { x: number; y: numb
   if (!l || dt < 0 || dt > 0.5) { const n = { t, x: vx, y: vz }; lags.set(of, n); return n; }
   const k = 1 - Math.exp(-dt * CATCH); l.t = t; l.x += (clamp(vx, -400, 400) - l.x) * k; l.y += (clamp(vz, -400, 400) - l.y) * k; return l;
 }
-/** The picture painted last for `of` (tests look at its pixels). */
-export const pictureOf = (of: object): Pix | null => kept.find((k) => k.of === of)?.pix ?? null;
+/** The picture painted last for `of` (light laid on it keeps to its pixels; tests look at them). */
+export const pictureOf = (of: object): Pix | null => kept.filter((k) => k.of === of).reduce<Kept | null>((a, b) => (a && a.used > b.used ? a : b), null)?.pix ?? null;

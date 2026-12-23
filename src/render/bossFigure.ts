@@ -4,7 +4,7 @@
 import { game } from '../logic/state';
 import { breakable } from '../logic/combat';
 import type { Mon } from '../logic/types';
-import { BOSS_FRAME, figure, INK_LINE, limb, type Ramp } from './figure';
+import { BOSS_FRAME, figure, INK_LINE, limb, pictureOf, type Ramp } from './figure';
 import { g, px, setShades, shadesNow, tinted } from './gfx';
 import type { Pix } from './pix';
 
@@ -90,6 +90,15 @@ export function kneeling(hipX: number, hipY: number, w: number, near: boolean, c
   else { limb(hipX - 3, hipY, hipX - 5, -4, w, w - 1, c); limb(hipX - 5, -4, hipX - 14, -3, w - 2, w - 2, c); px(hipX - 18, -6, 4, 6, boot[1]); px(hipX - 18, -6, 1, 6, boot[2]); }
 }
 
+/** Light over a box of `e`'s figure, only where it is painted: a status outline round it is never covered (docs/PILLARS.md 状态提示). */
+function glow(e: Mon, x: number, y: number, w: number, h: number, c: string): void {
+  const p = pictureOf(e); if (!p) return;
+  for (let j = 0; j < h; j++) for (let i = 0; i < w;) {
+    const at = (k: number): number => p.data[(y + j + p.oy) * p.w + x + k + p.ox]; let n = 0;
+    while (i + n < w && at(i + n)) n++;
+    if (n) px(x + i, y + j, n, 1, c); i += n || 1;
+  }
+}
 /** Is the weak spot flashing now: a wind-up that can be interrupted, on the bright half of the blink. */
 const flashing = (e: Mon): boolean => breakable(e) && Math.floor(game.atime * 12) % 2 === 0;
 /**
@@ -102,7 +111,7 @@ export function core(e: Mon, x: number, y: number, w: number, h: number, off: st
   if (e.dead && !e.shade) { if (off) px(x, y, w, h, off); return; }
   const a0 = g.globalAlpha; if (e.shade && !e.dead) g.globalAlpha = 1;
   const brk = breakable(e), blink = flashing(e), rage = e.phase === 2;
-  if (blink) { const a = g.globalAlpha; g.globalAlpha = a * 0.4; px(x - 3, y - 4, w + 6, h + 8, '#fff6d8'); px(x - 4, y - 3, w + 8, h + 6, '#fff6d8'); g.globalAlpha = a; } // weak spot
+  if (blink) { const a = g.globalAlpha; g.globalAlpha = a * 0.6; glow(e, x - 4, y - 4, w + 8, h + 8, '#fff6d8'); g.globalAlpha = a; } // weak spot
   px(x, y, w, h, blink ? '#fff6d8' : brk ? '#7a6440' : rage ? '#c8323a' : '#b08d57'); // weak spot
   if (!brk) { px(x + 1, y + 1, 2, 2, rage ? '#ff6b6b' : '#d8b878'); px(x + 1, y + h - 1, w - 1, 1, rage ? '#7a1e2a' : '#7a6440'); px(x + w - 1, y + 1, 1, h - 1, rage ? '#7a1e2a' : '#7a6440'); }
   g.globalAlpha = a0;
