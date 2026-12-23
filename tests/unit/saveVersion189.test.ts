@@ -69,6 +69,11 @@ describe('opening the game', () => {
   });
 });
 
+it('unreadable a second time: both texts are kept', () => {
+  store[ROSTER_KEY] = 'FIRST{'; loadSave(); store[ROSTER_KEY] = 'SECOND{'; loadSave(); store[ROSTER_KEY] = 'SECOND{'; loadSave(); store[ROSTER_KEY] = 'THIRD{'; loadSave();
+  expect([store[BAD_KEY], store[BAD_KEY + 2], store[BAD_KEY + 3], store[BAD_KEY + 4]]).toEqual(['FIRST{', 'SECOND{', 'THIRD{', undefined]); expect(stored).toEqual({ note: 'bad', shut: false });
+});
+
 describe('storage that refuses', () => {
   it('blocked altogether: the game goes on and says so; a save that works again takes it back', () => {
     full = () => true; loadSave(); expect(stored).toEqual({ note: 'blocked', shut: false });
@@ -77,7 +82,12 @@ describe('storage that refuses', () => {
   });
   it('even reading throws', () => {
     vi.stubGlobal('localStorage', { getItem() { throw new Error('SecurityError'); }, setItem() { throw new Error('SecurityError'); }, removeItem() { throw new Error('SecurityError'); } });
-    loadSave(); writeSaveToStorage(); expect(stored).toEqual({ note: 'blocked', shut: false });
+    loadSave(); writeSaveToStorage(); expect(stored).toEqual({ note: 'blocked', shut: true });
+  });
+  it.each([ROSTER_KEY, OLD_SAVE_KEY])('only reading %s throws, and only as the game opens: what is there is not taken for nothing and written over', (key) => {
+    store[key] = V0; const real = localStorage.getItem, spy = vi.spyOn(localStorage, 'getItem').mockImplementation((k) => { if (k === key) throw new Error('SecurityError'); return real(k); });
+    loadSave(); expect(stored).toEqual({ note: 'blocked', shut: true }); spy.mockRestore();
+    save.started = true; writeSaveToStorage(); expect(store).toEqual({ [key]: V0 });
   });
   it('full in the middle of the game', () => { store[ROSTER_KEY] = V0; loadSave(); full = (k) => k === ROSTER_KEY; save.gold = 1; writeSaveToStorage(); expect(stored.note).toBe('blocked'); expect(store[ROSTER_KEY]).toBe(V0); });
   it.each([['an old one', V0, 77], ['one that cannot be read', '{', 0]])('no room for the copy of %s: the original stays, nothing is written over it', (_n, text, gold) => {

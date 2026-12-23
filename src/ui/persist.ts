@@ -30,7 +30,8 @@ export const BACKUP_KEY = 'ember-trial-roster-v', BAD_KEY = 'ember-trial-roster-
  */
 export const stored: { note: 'bad' | 'newer' | 'blocked' | null; shut: boolean } = { note: null, shut: false };
 
-const get = (k: string): string | null => { try { return localStorage.getItem(k); } catch { return null; } };
+/** The text under a key, null for none; undefined when the storage would not say (which is not the same as none). */
+const get = (k: string): string | null | undefined => { try { return localStorage.getItem(k); } catch { return undefined; } };
 function put(k: string, text: string): boolean { try { localStorage.setItem(k, text); return true; } catch { return false; } }
 /** Can this browser store anything at all? Asked with a key of its own, gone right after. */
 function canStore(): boolean {
@@ -46,7 +47,9 @@ export function loadSave(): void {
   useSlot(continueSlot());
 }
 function readStored(): Roster {
-  const text = get(ROSTER_KEY), r = openRoster(text);
+  const text = get(ROSTER_KEY), old = get(OLD_SAVE_KEY);
+  if (text === undefined || old === undefined) { noCopy(); return emptyRoster(); } // there may well be characters: nothing goes over them
+  const r = openRoster(text);
   if (r.is === 'newer') { Object.assign(stored, { note: 'newer', shut: true }); return emptyRoster(); }
   if (r.is === 'bad') return setAside(text!);
   if (r.is === 'ok') {
@@ -54,24 +57,27 @@ function readStored(): Roster {
     return readRoster(upgrade(r.data, r.from));
   }
   // the single save before BACKLOG 60: its key is never written, so that is the copy
-  const old = get(OLD_SAVE_KEY);
   let one: unknown;
   try { one = JSON.parse(old || 'null'); } catch { return setAside(old!); }
   return readRoster(upgrade(migrate(one), 0));
 }
-/** Something that cannot be read: kept as it is under BAD_KEY, and a new roster in its place (so the title says it once). */
+/** Something that cannot be read: kept as it is under BAD_KEY (the next ones BAD_KEY + 2, 3…), and a new roster in its place (so the title says it once). */
 function setAside(text: string): Roster {
   const r = emptyRoster();
-  if (put(BAD_KEY, text)) { stored.note = 'bad'; put(ROSTER_KEY, JSON.stringify(r)); } else noCopy();
+  let k = BAD_KEY;
+  for (let n = 2, was = get(k); was !== null && was !== text; was = get(k)) { if (was === undefined) { noCopy(); return r; } k = BAD_KEY + n++; } // an earlier one stays: this goes beside it
+  if (put(k, text)) { stored.note = 'bad'; put(ROSTER_KEY, JSON.stringify(r)); } else noCopy();
   return r;
 }
-/** No copy could be kept (storage full or blocked): the original stays untouched, this time nothing is stored. */
+/** No copy could be kept, or not even read (storage full or blocked): the original stays untouched, this time nothing is stored. */
 function noCopy(): void { Object.assign(stored, { note: 'blocked', shut: true }); }
 
 /** Writes the roster; not over a newer game's (an old page still open beside a new one). */
 export function storeRoster(): boolean {
   if (stored.shut) return false;
-  if (openRoster(get(ROSTER_KEY)).is === 'newer') { Object.assign(stored, { note: 'newer', shut: true }); return false; }
+  const now = get(ROSTER_KEY);
+  if (now === undefined) { stored.note = 'blocked'; return false; }
+  if (openRoster(now).is === 'newer') { Object.assign(stored, { note: 'newer', shut: true }); return false; }
   const ok = put(ROSTER_KEY, JSON.stringify(roster.data));
   if (!ok) stored.note = 'blocked'; else if (stored.note === 'blocked') stored.note = null;
   return ok;

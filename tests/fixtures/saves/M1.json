@@ -1,0 +1,7 @@
+{
+ "commit": "d8803d6",
+ "how": "built at that commit, tests/e2e/fullrun.spec.ts desktop played from new game to its end; localStorage as it was then",
+ "storage": {
+  "ember-trial-save": "{\"gold\":1476,\"bag\":[{\"id\":0,\"lv\":1},{\"id\":8,\"lv\":0},{\"id\":6,\"lv\":0},{\"id\":5,\"lv\":0},{\"id\":8,\"lv\":0},{\"id\":9,\"lv\":0}],\"worn\":{\"weapon\":0,\"armor\":-1,\"trinket\":1},\"cleared\":3,\"best\":\"SSS\",\"mute\":false,\"forgot\":[16],\"started\":true,\"finished\":true}"
+ }
+}
