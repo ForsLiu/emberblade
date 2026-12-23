@@ -11,6 +11,10 @@ import { pickKey, weaponAt } from '../../src/logic/swap';
 import { emptyRoster, migrate, readRoster } from '../../src/logic/roster';
 import { withVolumes } from '../../src/logic/mix';
 import { TXT } from '../../src/logic/text';
+import { roster, storeCurrent, useSlot } from '../../src/logic/roster';
+import { endDojo } from '../../src/logic/dojo';
+import { startDojo } from '../../src/logic/flow';
+import { ROSTER_KEY, writeSettings } from '../../src/ui/persist';
 
 beforeEach(() => { W.D = clone(DEFAULT_DATA); resetKeys(); releaseAll(); Object.assign(save, newSave(), { lv: 50, cleared: 5, branch: 'saint' }); tidyBar(); });
 
@@ -105,5 +109,15 @@ describe('the stored settings', () => {
     for (const settings of [5, null, [], { vol: 3, keys: 'x' }]) expect(readRoster({ settings }).settings).toEqual({ vol: {}, keys: {} });
     useKeys({ fly: 'KeyB', atk: 'Escape', jump: 7, roll: 'KeyV' }); expect(ownKeys()).toEqual({ roll: 'KeyV' });
     useKeys({ atk: 'KeyV', roll: 'KeyV' }); expect(ownKeys()).toEqual({}); useKeys(null); expect(ownKeys()).toEqual({});
+  });
+  it('written alone: no character is touched, in the middle of a run or in the 修炼场; what is set there stays after it', () => {
+    const store: Record<string, string> = {}; (globalThis as { localStorage?: unknown }).localStorage = { getItem: (k: string) => store[k] ?? null, setItem: (k: string, v: string) => { store[k] = v; } };
+    try {
+      roster.data = readRoster({ slots: [{ ...newSave(), started: true, gold: 7 }], at: [1], last: 0 }); useSlot(0); storeCurrent(1);
+      const slots = JSON.stringify(roster.data.slots); save.gold = 99; save.mute = true; roster.data.settings.vol = { music: 2 }; writeSettings();
+      const r = JSON.parse(store[ROSTER_KEY]); expect(JSON.stringify(r.slots)).toBe(slots); expect([r.mute, r.settings]).toEqual([true, { vol: { music: 2 }, keys: {} }]);
+      save.gold = 7; save.mute = false; startDojo('town'); save.gold = 1234; save.mute = true; writeSettings(); endDojo();
+      expect([save.gold, save.mute]).toEqual([7, true]); expect(JSON.stringify(JSON.parse(store[ROSTER_KEY]).slots)).toBe(slots);
+    } finally { delete (globalThis as { localStorage?: unknown }).localStorage; }
   });
 });

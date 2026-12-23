@@ -33,7 +33,7 @@ test('d: keys — changed on the title, used in a fight, written everywhere, kep
   await row(page, 'atk').click(); await expect(row(page, 'atk').locator('em')).toHaveText('按下新的键');
   await page.screenshot({ path: `${SHOTS}/d_settings174_wait.png` });
   for (const k of ['F5', 'F12', 'Tab', 'Meta', 'CapsLock']) { await page.keyboard.press(k); await expect(row(page, 'atk')).toContainText('这个键不能用。'); await expect(row(page, 'atk').locator('em')).toBeVisible(); }
-  await page.keyboard.press('Escape'); await expect(row(page, 'atk').locator('em')).toHaveCount(0); await expect(page.locator('#ovSettings')).toHaveClass(/show/);
+  await page.keyboard.down('Escape'); await page.keyboard.down('Escape'); await page.keyboard.up('Escape'); /* held: the repeat does not close the page */ await expect(row(page, 'atk').locator('em')).toHaveCount(0); await expect(page.locator('#ovSettings')).toHaveClass(/show/);
   expect(await caps(page, 'atk')).toEqual(['X', 'J']);
   // a free key; keys that are other actions': 第 1 格 takes 普攻's old one, 向左 swaps with 第 2 格; Space and Enter are taken as keys, not as presses of a button
   const set = async (act: string, key: string): Promise<void> => { await row(page, act).click(); await page.keyboard.press(key); await expect(row(page, act).locator('em')).toHaveCount(0); };

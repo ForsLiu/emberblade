@@ -340,6 +340,7 @@ kbd{display:inline-block;min-width:1.6em;padding:0 5px;border:1px solid var(--li
 .vRow{display:grid;grid-template-columns:5em minmax(0,1fr) 2em;align-items:center;gap:10px;min-height:46px}
 .vRow output{text-align:right;font-variant-numeric:tabular-nums;color:#ffd9a0}
 .vRow input{--v:0;-webkit-appearance:none;appearance:none;width:100%;height:44px;margin:0;background:none;cursor:pointer;touch-action:none}
+.vRow input:focus-visible{outline:1px solid #6e5836;border-radius:6px}
 .vRow input::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:#b08d57}
 .vRow input::-moz-range-track{height:4px;border-radius:2px;background:#b08d57}
 .vRow input::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:26px;margin-top:-11px;border:2px solid #b08d57;border-top-width:5px;border-radius:7px 7px 4px 4px;background:color-mix(in srgb,#ffb347 calc(var(--v)*100%),#2a1c18);box-shadow:0 0 calc(var(--v)*18px) calc(var(--v)*5px) rgba(255,150,60,.65)}
@@ -415,8 +416,8 @@ textarea{display:block;width:100%;height:46vh;min-height:200px;font:13px/1.45 ui
 /* 落星镇 (BACKLOG 27): panels over the town picture sit on the right and leave its left half clear; portrait puts them under the picture */
 body[data-bg=town] :is(#ovTown,#ovSelect,#ovEquip,#ovForge,#ovShop,#ovWell,#ovBook,#ovStory){justify-content:flex-end;background:linear-gradient(90deg,rgba(9,6,13,0) 38%,rgba(9,6,13,.7) 58%)}
 body[data-bg=town] :is(#ovTown,#ovSelect,#ovEquip,#ovForge,#ovShop,#ovWell,#ovBook,#ovStory) .panel{width:min(560px,50%)}
-/* short landscape screens (phones): the 落星镇 menu goes up under the system buttons so its lower edge clears the heads on the street (BACKLOG 54); buttons a little lower since 技能 joined (BACKLOG 82) */
-@media (max-height:500px){body:not(.portrait)[data-bg=town] #ovTown{align-items:flex-start;padding-top:max(56px,env(safe-area-inset-top))}body:not(.portrait)[data-bg=town] #ovTown .row{gap:5px 6px}body:not(.portrait)[data-bg=town] #ovTown .row button{min-height:34px;padding-left:8px;padding-right:8px;font-size:14px}body:not(.portrait)[data-bg=town] #ovTown p.small{margin:4px 0}body:not(.portrait)[data-bg=town] #townMeta{font-size:12px;line-height:1.3}}
+/* short landscape screens (phones): the 落星镇 menu goes up under the system buttons so its lower edge clears the heads on the street (BACKLOG 54); buttons a little lower since 技能 joined (BACKLOG 82), less room round them since 设置 did (BACKLOG 174) */
+@media (max-height:500px){body:not(.portrait)[data-bg=town] #ovTown{align-items:flex-start;padding-top:max(56px,env(safe-area-inset-top))}body:not(.portrait)[data-bg=town] #ovTown .panel{padding-top:6px;padding-bottom:6px}body:not(.portrait)[data-bg=town] #ovTown h2{margin-bottom:4px}body:not(.portrait)[data-bg=town] #ovTown .row{gap:5px 6px;margin-top:8px}body:not(.portrait)[data-bg=town] #ovTown .row button{min-height:34px;padding-left:8px;padding-right:8px;font-size:14px}body:not(.portrait)[data-bg=town] #ovTown p.small{margin:2px 0}body:not(.portrait)[data-bg=town] #townMeta{font-size:12px;line-height:1.3}}
 /* 蒂莉的糖摊 joined the menu (BACKLOG 70): slightly tighter buttons so it still fits above the heads on the street */
 body[data-bg=town] #ovTown .row{gap:8px}
 body[data-bg=town] #ovTown .row button{padding:0 12px}

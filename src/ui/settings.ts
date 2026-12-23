@@ -72,10 +72,14 @@ export function syncKeyWords(): void {
 
 function keysChanged(): void { releaseAll(); roster.data.settings.keys = ownKeys(); writeSettings(); syncKeyWords(); renderKeys(); }
 
+/** The key the page last took: held on, its repeats are not the game's either (Esc would close the page). */
+let took = '';
 /** A key went down while a row waits for its new key: true when it was used up here. */
 export function settingsKey(e: KeyboardEvent): boolean {
-  const a = view.wait; if (!a || ui.curOv !== 'ovSettings') return false;
+  if (e.repeat && e.code === took) { e.preventDefault(); return true; }
+  took = ''; const a = view.wait; if (!a || ui.curOv !== 'ovSettings') return false;
   e.preventDefault(); if (e.repeat) return true;
+  took = e.code;
   if (!usable(e.code)) { view.note = { act: a, text: TXT.settings.bad }; if (e.code === 'Escape') view.wait = null; renderKeys(); return true; }
   const r = rebind(a, e.code)!; view.wait = null;
   view.note = r.swapped ? { act: a, text: fill(TXT.settings.swapped, { 动作: actName(r.swapped) }) } : null;
