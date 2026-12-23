@@ -19,7 +19,7 @@ describe('a picture only after a step', () => {
     expect(drawn).toBe(steps); expect(Math.abs(drawn - 600)).toBeLessThanOrEqual(1);
   });
   it('the loop draws on a step, or when the canvas was cleared', () => {
-    expect(fs.readFileSync('src/main.ts', 'utf8')).toContain('if (n > 0 || drawn.stale) { drawn.stale = false; timed(render); }');
+    expect(fs.readFileSync('src/main.ts', 'utf8')).toContain('if (n > 0 || drawn.stale || game.frozen) { drawn.stale = false; timed(render); }');
   });
 });
 

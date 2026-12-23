@@ -75,8 +75,8 @@ function boot(): void {
     if (res.auto && resFrame(res, dt, game.mode === 'play', window.devicePixelRatio || 1)) resize();
     const n = runFrame(dt);
     if (ui.curOv === 'ovTown' && stepTown(save, n * STEP)) writeSaveToStorage(); // 落星镇的人记得的事 (BACKLOG 168)
-    // a frame without a step has nothing new to show: half of them on a 120 Hz screen (BACKLOG 188)
-    if (n > 0 || drawn.stale) { drawn.stale = false; timed(render); }
+    // a frame without a step has nothing new to show: half of them on a 120 Hz screen (BACKLOG 188); frozen (a dev tool, and tests that look at the picture) every frame is drawn
+    if (n > 0 || drawn.stale || game.frozen) { drawn.stale = false; timed(render); }
     updatePad(); updateSkillTip(); syncPanelEdge(); updateTownSound(); updateMusic(); Sfx.hold(heldNow()); updateDojoPanel();
     return n;
   }

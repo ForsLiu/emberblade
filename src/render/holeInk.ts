@@ -22,19 +22,20 @@ export function drawRipplesFar(ground: string, stars: readonly (readonly [number
   const dot = (x: number, y: number, c: number, k: number): void => { if (x >= 0 && x < VW && y >= 0 && y < H) { const i = y * VW + x; D[i] = k >= 1 ? c : mix(D[i], c, k); } };
   D.fill(pixel(ground));
   for (const [x, y, w] of stars) for (let i = 0; i < w; i++) dot(Math.round(x) + i, y, S, 1);
-  for (const { y, amp, len, shift, fill, alpha } of layers) {
-    const at = (x: number): number => y + Math.sin((x + shift) / len) * amp + Math.sin((x + shift) / (len * 0.43) + y) * amp * 0.35, F = pixel(fill);
-    // ink filled below the line, straight between points 6 px apart
-    for (let x0 = 0; x0 < VW; x0 += 6) {
-      const a = at(x0), d = (at(x0 + 6) - a) / 6;
-      for (let i = 0; i < 6; i++) { const x = x0 + i, e = a + d * (i + 0.5), r = Math.floor(e); dot(x, r, F, 1 - (e - r)); for (let j = r + 1, p = j * VW + x; j < H; j++, p += VW) D[p] = F; }
+  // the height of every line at every third px, once (the last one is past the edge)
+  const line = layers.map(({ y, amp, len, shift }) => Float64Array.from({ length: VW / 3 + 3 }, (_, i) => { const u = i * 3 + shift; return y + Math.sin(u / len) * amp + Math.sin(u / (len * 0.43) + y) * amp * 0.35; }));
+  layers.forEach(({ fill, alpha }, n) => {
+    const at = line[n], F = pixel(fill), next = line[n + 1];
+    // ink filled below the line, straight between points 6 px apart, down to where the next one covers it
+    for (let x = 0; x < VW; x++) {
+      const p = x % 6, k = (x - p) / 3, e = at[k] + (at[k + 2] - at[k]) * (p + 0.5) / 6, r = Math.floor(e), to = next ? Math.min(H, Math.ceil(Math.max(next[k], next[k + 2])) + 1) : H;
+      dot(x, r, F, 1 - (e - r)); for (let i = (r + 1) * VW + x, z = to * VW; i < z; i += VW) D[i] = F;
     }
     // the edge, broken where the wave turns down, so it runs like light on ink; a second fainter lip under it
-    for (let x = 0; x < VW; x += 3) {
-      const q = at(x), up = q - at(x + 3), r = Math.round(q), lip = Math.round(q + 4 + up * 2), k = alpha * (up > 0 ? 1 : 0.55);
-      for (let i = 0; i < 3; i++) dot(x + i, r, E, k);
-      if ((x / 3) % 4 < 2) for (let i = 0; i < 3; i++) dot(x + i, lip, E, alpha * 0.35);
+    for (let i = 0; i < VW / 3; i++) {
+      const q = at[i], up = q - at[i + 1], r = Math.round(q), lip = Math.round(q + 4 + up * 2), k = alpha * (up > 0 ? 1 : 0.55);
+      for (let j = 0; j < 3; j++) { dot(i * 3 + j, r, E, k); if (i % 4 < 2) dot(i * 3 + j, lip, E, alpha * 0.35); }
     }
-  }
+  });
   sheet.x.putImageData(sheet.img, 0, 0); g.drawImage(sheet.x.canvas, 0, 0);
 }

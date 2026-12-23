@@ -51,7 +51,7 @@ const SHADE_ALPHA = 0.8, GHOST_ALPHA = 0.4, RIM = '#5fd0e0', RIM_L = '#a8eef6';
 function drawCardBoss(e: Mon, sx: number, sy: number, f: (e: Mon) => void): void {
   const paint = (x: number, y: number): void => { g.save(); g.translate(x, y); g.scale(e.face, 1); f(e); g.restore(); };
   // 慢半拍 (BACKLOG 165, docs/ART.md): the pale shadow, four tenths there, with the cold rim
-  if (e.ghost) { const a = g.globalAlpha; drawRim(sx, sy, paint, RIM, a * 0.7); g.globalAlpha = a * GHOST_ALPHA; paint(sx, sy); g.globalAlpha = a; return; }
+  if (e.ghost) { const a = g.globalAlpha; drawRim(e, sx, sy, paint, RIM, a * 0.7); g.globalAlpha = a * GHOST_ALPHA; paint(sx, sy); g.globalAlpha = a; return; }
   // 你的影子 (BACKLOG 164): solid ink, always with the cold rim round it
   const ink = e.bid === 'shadow' && !e.shade;
   if (!e.shade && !ink) { paint(sx, sy); return; }
@@ -59,7 +59,7 @@ function drawCardBoss(e: Mon, sx: number, sy: number, f: (e: Mon) => void): void
   // in an outline pass (tinted) the body is painted solid, so the outline never shows through it; the rim gives way to a
   // status outline (super armor, invincibility) so that one is always seen (docs/PILLARS.md 状态提示)
   if (tinted()) { g.globalAlpha = a * fade; paint(sx, sy); g.globalAlpha = a; return; }
-  if (dbg.noOutline || !statusColor(statusOf(e))) drawRim(sx, sy, paint, RIM, a * fade);
+  if (dbg.noOutline || !statusColor(statusOf(e))) drawRim(e, sx, sy, paint, RIM, a * fade);
   g.globalAlpha = a * (ink ? 1 : SHADE_ALPHA) * fade; paint(sx, sy); g.globalAlpha = a;
 }
 /** How near (px) the pale shadow and its boss stand to hide one another. */
@@ -68,7 +68,7 @@ const HIDES = 40;
 export function drawPaleRims(cam: number): void {
   for (const e of W.ents) {
     const E = e.kind === 'boss' && !e.dead ? e.echo : undefined; if (!E || E.t < 0 || Math.abs(E.g.x - e.x) >= HIDES || statusColor(statusOf(e))) continue;
-    const p = E.g; drawRim(Math.round(p.x - cam), Math.round(p.y - p.z), (x, y) => { g.save(); g.translate(x, y); g.scale(p.face, 1); drawYourShadow(p); g.restore(); }, RIM_L, 1);
+    const p = E.g; drawRim(p, Math.round(p.x - cam), Math.round(p.y - p.z), (x, y) => { g.save(); g.translate(x, y); g.scale(p.face, 1); drawYourShadow(p); g.restore(); }, RIM_L, 1);
   }
 }
 function drawBoss(e: Mon, sx: number, sy: number): void {
