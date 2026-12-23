@@ -7,7 +7,7 @@ import { game } from '../logic/state';
 import { makeLcg } from '../logic/rng';
 import { limb, tone, type Ramp } from './figure';
 import { g, px, ell } from './gfx';
-import { dither, DUST_D, fade, framing, gear, lancet, masonry, moulding, nightSky, paintPix, poly, ridge, shingles, toCanvas } from './scenePix';
+import { dither, DUST_D, fade, framing, lancet, masonry, moulding, nightSky, paintPix, poly, ridge, shingles, toCanvas } from './scenePix';
 
 /** docs/ART.md palette. */
 const INK = '#0b0d18', CYAN = '#5fd0e0', OUTLINE = '#1a1830';
@@ -75,7 +75,7 @@ export function paintTown(): void {
 
   // 6. repair stall (298-348): a lean-to, cogs and tools on its wall, a vice on the bench, a clock half mended
   px(298, S - 50, 50, 50, '#2c2833'); for (let x = 298; x < 348; x += 7) px(x, S - 50, 1, 50, '#201d27'); shingles(292, 354, S - 50, S - 65, SLATE, 34); tone(297, S - 50, 3, 50, TIMBER); tone(346, S - 50, 3, 50, TIMBER);
-  gear(312, S - 33, 7, 10, 0, BRASS, 5); gear(326, S - 28, 5, 8, 0.5, BRASS, 4); px(335, S - 42, 2, 12, '#9aa0a8'); px(333, S - 43, 6, 3, '#c8ccd4'); limb(342, S - 42, 340, S - 30, 1, 1, IRON); tone(302, S - 17, 42, 4, TIMBER); px(306, S - 13, 3, 13, TIMBER[2]); px(337, S - 13, 3, 13, TIMBER[2]); tone(306, S - 24, 8, 7, IRON); tone(329, S - 28, 9, 11, TIMBER); ell(333, S - 23, 3, 3, '#b8ae98'); px(333, S - 25, 1, 3, INK); lamp(320, S - 41, 0.8);
+  for (const [x, y, a] of [[310, S - 35, 7], [325, S - 29, 5]]) { for (let i = 0; i < 8; i++) px(x + Math.cos(i * Math.PI / 4) * (a + 1) - 1, y + Math.sin(i * Math.PI / 4) * (a + 1) - 1, 2, 2, BRASS[1]); ell(x, y, a, a, BRASS[1]); ell(x - 0.5, y - 0.5, a - 1, a - 1, BRASS[0]); ell(x, y, a - 2, a - 2, '#201d27'); px(x - a + 1, y - 1, a * 2 - 2, 2, BRASS[1]); px(x - 1, y - a + 1, 2, a * 2 - 2, BRASS[1]); } px(335, S - 42, 2, 12, '#9aa0a8'); px(333, S - 43, 6, 3, '#c8ccd4'); limb(342, S - 42, 340, S - 30, 1, 1, IRON); tone(302, S - 17, 42, 4, TIMBER); px(306, S - 13, 3, 13, TIMBER[2]); px(337, S - 13, 3, 13, TIMBER[2]); tone(306, S - 24, 8, 7, IRON); tone(329, S - 28, 9, 11, TIMBER); ell(333, S - 23, 3, 3, '#b8ae98'); px(333, S - 25, 1, 3, INK); lamp(320, S - 41, 0.8);
 
   // 7. 坠星 tavern (354-434): two timbered storeys, a jetty, wide windows with people inside, a falling star for a sign
   masonry(356, S - 50, 76, 50, STONE, r, 8); px(354, S - 98, 80, 48, PLASTER[1]); dither(354, S - 98, 80, 48, PLASTER[2], 0.3); framing(354, 394, S - 98, S - 52, TIMBER); framing(392, 434, S - 98, S - 52, TIMBER); px(352, S - 53, 84, 4, TIMBER[1]); px(352, S - 53, 84, 1, TIMBER[0]); for (let x = 356; x < 434; x += 9) px(x, S - 49, 4, 2, TIMBER[2]);

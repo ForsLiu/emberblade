@@ -9,6 +9,7 @@ import { ROOM, VW, VH } from '../logic/consts';
 import { game, W } from '../logic/state';
 import { makeLcg } from '../logic/rng';
 import { wellLook, type WellLook, type WellShape } from '../logic/wellLook';
+import { limb } from './figure';
 import { g, px, ell } from './gfx';
 import { view } from './screen';
 import { floorBanner } from '../logic/well';
@@ -85,7 +86,8 @@ function sky(cam: number): void {
   const x = Math.round(VW / 2 - cam * 0.1);
   const y = 16;
   mouth ??= toCanvas(paintPix(170, 70, () => { // a ring of laid stone, the night in it
-    ell(85, 28, 84, 38, '#0d101d'); for (let i = 0; i < 46; i++) { const a = i / 46 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), k = (i * 7) % 5; for (let q = 0; q < 9; q++) px(85 + c * (72 + q), 28 + s * (27 + q), 6, 3, q === 0 ? '#4a4a5a' : ['#2a2c44', '#232540', '#303249', '#262842', '#1e2038'][k]); px(85 + c * 80, 28 + s * 34, 2, 3, '#0d101d'); }
+    ell(85, 28, 83, 36, '#0d101d'); ell(85, 28, 82, 35, '#2a2c44'); ell(85, 28, 81, 34, '#4a4a5a'); ell(85, 29, 81, 33, '#262842'); // laid stones, a thin seam between each and the next
+    for (let i = 0; i < 30; i++) { const a = i / 30 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), d = '#141729'; limb(85 + c * 71, 28 + s * 26, 85 + c * 81, 28 + s * 34, 1, 1, [d, d, d]); }
     ell(85, 28, 71, 26, '#141a3a'); ell(85, 28, 70, 25, NIGHT); ell(85, 24, 66, 20, INK); for (let i = 0; i < 14; i++) { const a = Math.PI * 2 * i / 14; px(85 + Math.cos(a) * (50 + i % 3 * 4), 28 + Math.sin(a) * (15 + i % 2 * 3), 1, 1, i % 3 ? '#7a83ac' : '#c9d2ee'); } skyHole(85, 27, 13, 3, makeLcg(3));
   }));
   g.drawImage(mouth, x - 85, y - 28);

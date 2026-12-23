@@ -12,7 +12,7 @@ import { bossMove } from '../logic/boss';
 import { greyShare } from '../logic/bossEnd';
 import type { Mon } from '../logic/types';
 import { g, px } from './gfx';
-import { bitmap, figure, follow, INK_LINE, limb, type Ramp } from './figure';
+import { bitmap, figure, follow, INK_LINE, limb, WARM_LINE, type Ramp } from './figure';
 import { batWing, bossFigure, bossLeg, breath, dome, flashing, hull, kneeAt, kneeling, LATE, lightOn, overlaySpot, poly, RISE, STAND, steps, STONE, STONE_D, tatters, VEIN, type Steps } from './bossFigure';
 import { drawDragon, SCALE } from './dragon';
 
@@ -136,7 +136,7 @@ export function drawSelene(e: Mon): void {
 
 /** 赛琳娜 in 落星镇, lit (docs/ART.md 落星镇（M4 起）): as tall as the others there (about 42, not the 64 of the fight, so the menu never covers her head; BACKLOG 181), her plate, tabard and auburn hair, no wings, no lance. Feet at (x, y). */
 export const townOf = {};
-const TOWN_HEAD: readonly string[] = ['..hhhh...', '.hhhhhi..', 'hhhSSSh..', 'hhSSkSk..', 'ihsSSSSs.', 'ihhsSSS..', 'ijh.ss...', '.ij......'];
+const TOWN_HEAD: readonly string[] = ['..hhhh...', '.hhhhhi..', 'hhhSSSh..', 'hhSSkSk..', 'ihsSSSSs.', 'ihhsSSS..', 'ijh.ss...', '.ij.ss...', '..i.ss...', '....ss...'];
 export function drawTownSelene(x: number, y: number): void {
   const t = game.frozen ? 0 : game.atime, up = RISE[Math.floor(t * 2) % 4], sway = Math.sin(t * 1.8), { plate: P, plateD: D, tabard: C, hair: H, skin: S } = LIT;
   g.save(); g.translate(x, y); figure(townOf, (pix) => {
@@ -144,5 +144,5 @@ export function drawTownSelene(x: number, y: number): void {
     hull([[-17, -6, 3], [-7, -8 - sway, 0]], [C[1], C[2], C[2]], 0, b, 1, 0.5); hull([[-31, -6, 6], [-26, -6, 6], [-19, -5, 5], [-14, -7, 7]], P, 0, b, 1, 0.3); hull([[-28, -1, 3], [-18, -1, 3], [-7, -2 - sway * 0.4, 4 - sway * 0.4]], C, 0, b, 1, 0.3); px(-5, -19 + b, 10, 1, D[0]);
     limb(5, -29 + b, 7, -20 + b, 3, 3, D); limb(-6, -29 + b, -7, -19 + b, 4, 3, P); px(-9, -18 + b, 3, 3, P[0]); dome(-6, -30 + b, 4, 3, P); dome(6, -30 + b, 3, 3, D); px(-3, -33 + b, 6, 2, D[1]);
     pix.cloth = false; bitmap(-5, -42 + b, TOWN_HEAD, { h: H[0], i: H[1], j: H[2], S: S[0], s: S[1], k: INK_LINE }); pix.cloth = true;
-  }); g.restore();
+  }, WARM_LINE); g.restore();
 }

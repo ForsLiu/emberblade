@@ -86,6 +86,11 @@ describe('the second chapter\'s places (BACKLOG 181)', () => {
     }
   });
 
+  it('no light by the king: every clump of the chapel\'s candles stays 60 px from the throne wherever it is in view', () => {
+    const x = DEFAULT_DATA.dungeons[7].props!.find((p) => p.throne)!.x;
+    for (let cam = 0; cam <= ROOM.w - VW; cam += 20) if (x - cam > -20 && x - cam < VW + 20) for (const q of C.CANDLES[3]) expect(Math.abs(q + 22 - cam * P.MID - (x - cam)), `${q} at ${cam}`).toBeGreaterThan(60);
+  });
+
   it('百星井: ten silhouettes cut out of the middle grounds in two colours, only 天洞\'s ripples drawn apart', async () => {
     const gfx = await import('../../src/render/gfx');
     for (const s of ['gate', 'spire', 'arches', 'crystal', 'frames'] as WellShape[]) for (const i of [0, 1]) { shown = 0; expect(P.drawPiece(s, 100, 182, i, '#5fd0e0'), s).toBe(true); expect(shown).toBeGreaterThan(0); }
@@ -103,7 +108,8 @@ describe('the second chapter\'s places (BACKLOG 181)', () => {
 
   it('审判庭地牢\'s throne room is the chapel, its other rooms the crypt; in the well only the crypt', () => {
     const was = { dungeon: st.game.dungeon, room: st.game.room, well: st.game.well };
-    try { Object.assign(st.game, { dungeon: 7, well: null }); expect([0, 1, 2, 3].map((r) => { st.game.room = r; return P.placeNow() === C.chapel ? 'chapel' : P.placeNow() === P.PLACES.victor ? 'crypt' : '?'; })).toEqual(['crypt', 'crypt', 'chapel', 'crypt']); expect(P.variantNow()).toBe(2); } finally { Object.assign(st.game, was); }
+    try { Object.assign(st.game, { dungeon: 7, well: null }); expect([0, 1, 2, 3].map((r) => { st.game.room = r; return P.placeNow() === C.chapel ? 'chapel' : P.placeNow() === P.PLACES.victor ? 'crypt' : '?'; })).toEqual(['crypt', 'crypt', 'chapel', 'crypt']); expect(P.variantNow()).toBe(2);
+      Object.assign(st.game, { room: 2, well: { floor: { rooms: [{}, {}, {}] } } }); expect(P.placeNow()).toBe(P.PLACES.victor); } finally { Object.assign(st.game, was); }
   });
 });
 
@@ -124,6 +130,11 @@ describe('镜湖, 训练场, 镇门 and 落星镇 (BACKLOG 181)', () => {
   it('the town: no moon and no star white in the sky or on the street, its windows dark until lit', () => {
     const sky = S.paintPix(VW, VH, T.paintSky), town = S.paintPix(VW, VH, T.paintTown); for (const p of [sky, town]) for (const q of ['#fff6d8', INV_WHITE]) expect(colours(p).has(pixel(q))).toBe(false);
     expect(colours(town).has(pixel('#ffb35a'))).toBe(false); expect(colours(sky).has(pixel(HOLE))).toBe(true); expect(T.windowCount(0.4).total).toBe(15);
+  });
+
+  it('in town everyone\'s rim light is the lamps\', whatever dungeon was last on', () => {
+    const was = { mode: st.game.mode, backdrop: st.game.backdrop, dungeon: st.game.dungeon };
+    try { Object.assign(st.game, { mode: 'title', backdrop: 'town' }); for (const d of [0, 1, 9]) { st.game.dungeon = d; expect(figure.rimNow(), String(d)).toBe(figure.RIM_WARM); } } finally { Object.assign(st.game, was); }
   });
 
   it('nobody standing on the street is taller than 48 px, ink line and crown and all (the menu ends above that), 赛琳娜 about as tall as the rest', () => {

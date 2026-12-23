@@ -6,7 +6,7 @@
 // no light of any kind leading to the king.
 import { makeLcg } from '../logic/rng';
 import { limb, tone, type Ramp } from './figure';
-import { px, ell } from './gfx';
+import { px, ell, setShades } from './gfx';
 import type { Place, Variant } from './places';
 import { chain, dither, fade, flicker, glow, INK, lancet, masonry, moulding, poly, rise } from './scenePix';
 
@@ -35,10 +35,13 @@ function relic(x: number, y: number, s: number): void {
   const w = 14 + s * 3, h = 16 + s * 4; tone(x - w / 2, y - h, w, h, IRON); poly([[x - w / 2 - 2, y - h], [x, y - h - 9], [x + w / 2 + 2, y - h]], IRON[1]); limb(x - w / 2 - 2, y - h, x, y - h - 9, 1, 1, [IRON[0], IRON[0], IRON[0]]);
   px(x - 1, y - h + 3, 1, h - 5, CYAN); px(x, y - h + 3, 1, h - 5, CYAN_D); px(x - w / 2 + 2, y - h + 5, w - 4, 1, CYAN_D); for (const q of [-w / 2 + 1, w / 2 - 2]) for (const j of [2, h - 3]) px(x + q, y - h + j, 1, 1, IRON[0]); chain(x, 0, y - h - 9, IRON[1], IRON[2]);
 }
+/** The chapel is painted in the crypt's colours, a step darker. */
+const darker = (c: string): string => '#' + [1, 3, 5].map((i) => Math.round(parseInt(c.slice(i, i + 2), 16) * 0.66).toString(16).padStart(2, '0')).join('');
 /** A clump of candles burnt to different heights (their flames are live), x from the clump's middle. */
 const CLUMP: readonly (readonly [number, number, boolean])[] = [[-6, 9, true], [-1, 5, false], [3, 13, true], [8, 7, true]];
 function candles(x: number, y: number): void { ell(x + 1, y - 1, 12, 2, WAX[2]); for (const [q, h] of CLUMP) { tone(x + q - 1, y - h, 3, h, WAX); px(x + q - 2, y - 2, 5, 2, WAX[1]); px(x + q, y - h - 1, 1, 1, INK); } }
-const CANDLES = [[62, 356, 498, 776], [205, 350, 640, 780], [62, 200, 350, 430], [60, 205, 485, 625, 770]] as const;
+/** Clumps of each room (middle layer x, less 22); the chapel's keep well away from the throne. */
+export const CANDLES = [[62, 356, 498, 776], [205, 350, 640, 780], [62, 200, 350, 430], [60, 205, 625, 770]] as const;
 
 /** The rose window high on the chapel's wall: dark glass, stone petals, a corner broken out. */
 function rose(x: number, y: number): void {
@@ -65,7 +68,7 @@ const rooms = {
     px(0, 158, w, h - 158, '#15121c'); dither(0, 158, w, h - 158, '#0b0910', 0.4);
   },
   mid(w: number, h: number, v: Room): void {
-    const r = makeLcg(47 + v * 5), y = h - 4;
+    const r = makeLcg(47 + v * 5), y = h - 4; if (v === 3) setShades(darker);
     // the wall over the arches, and each bay: open to the vaults behind, or walled up with a niche in it
     for (let x = FIRST - STEP / 2, i = v; x < w + STEP; x += STEP, i++) {
       const bay = Math.round(x), shut = v === 3 || v === 2 && bay > 480 && bay < 720 || i % 2 === 1;
@@ -78,8 +81,8 @@ const rooms = {
     if (v === 2) { px(500, 118, 220, 4, IRON[1]); px(500, 118, 220, 1, IRON[0]); for (let i = 0; i < 8; i++) relic(514 + i * 27, 118, i % 3); for (let i = 0; i < 4; i++) { chain(527 + i * 54, 122, 144 + (i & 1) * 8, IRON[0], IRON[1]); } }
     for (let x = FIRST - STEP; x < w + STEP; x += STEP) pier(x + STEP / 2 + STEP / 2, y);
     if (v === 3) for (let x = FIRST; x < w; x += STEP) { web(x + 12, 60, 1); web(x - 13, 60, -1); }
+    if (v === 3) setShades(null);
     for (const x of CANDLES[v]) candles(x + 22, y);
-    if (v === 3) for (let q = 0; q < h; q++) for (let x = q & 1; x < w; x += 2) if ((x + q * 3) % 8 < 3) px(x, q, 1, 1, '#0b0910'); // a step darker than the rest
   },
   floor(w: number, h: number, v: Room): void {
     const r = makeLcg(200 + v), rows = [3, 11, 21, 34, 50, 70, h], [a, b, c, l] = v === 3 ? ['#100e15', '#14121a', '#0d0b11', '#201d28'] : ['#17141e', '#1c1924', '#131019', '#2c2836']; px(0, 0, w, h, '#0a080e');
