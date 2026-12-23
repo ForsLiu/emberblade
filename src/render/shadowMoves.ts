@@ -36,7 +36,7 @@ export function copyPose(e: Mon, p: Pose, k: number, t: number): void {
   if (s !== 'act') return;
   // the circles: the sword strikes the floor at once; the pale shadow's (慢半拍) stays up until they are about to go off
   if (e.ghost && A.do === 'marks' && !(A.land && e.z > 0) && e.st < (A.delay ?? 0) - 0.1) { up(1); return; }
-  if (A.land && e.z > 0) { up(1); p.legA = 4; p.legB = 3; return; }
+  if (A.land && e.z > 0) { up(1); p.arm = 3.5; p.legA = 4; /* the sword trails behind the back in the air: held up it left the picture (playtest 183b) */ p.legB = 3; return; }
   if (A.do === 'pull' && e.st <= (A.drag?.time ?? 0)) { p.arm = 2.5; p.lean = -6; p.legA = 5; p.legB = -5; return; } // the roar, chest thrown open
   down();
   if (A.do === 'dash') { const c = t * 16; p.legA = Math.sin(c) * 6; p.legB = -p.legA; p.speed = 2; }

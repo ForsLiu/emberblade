@@ -31,8 +31,10 @@ import { frenzyStacks } from '../logic/frenzy';
 import { possessBuffs } from '../logic/possess';
 import { drawTombHud } from './runeGear';
 import { awakeCell, drawAwakeHud } from './awake';
+import { heldSlots } from '../logic/pad';
 import { cdText } from '../logic/skillKey';
-import { bannerMid, bossWords, comboBox, gearRowX, msgBox, msgMid, underWords, NUM_R, NUM_Y, WORD_R, WORD_SIZE, WORD_Y, type Box } from '../logic/hudDodge';
+import { choiceRects } from '../logic/padFade';
+import { bannerMid, bossWords, comboBox, gearRowX, msgBox, msgMid, underLight, underWords, NUM_R, NUM_Y, WORD_R, WORD_SIZE, WORD_Y, type Box } from '../logic/hudDodge';
 import { hpCost, mpCost } from '../logic/blood';
 import { drawGearRow } from './gearHud';
 import { drawFace, FACE } from './faces';
@@ -54,6 +56,8 @@ export function textWidth(txt: string, size: number, weight = 700): number { cx.
 export function R(x: number, y: number, w: number, h: number, c: string): void { cx.fillStyle = c; cx.fillRect(x * S, y * S, w * S, h * S); }
 function bar(x: number, y: number, w: number, h: number, k: number, c1: string, c2: string): void { R(x - 1, y - 1, w + 2, h + 2, '#0b0810'); R(x, y, w, h, '#2a2133'); const kk = clamp(k, 0, 1); R(x, y, w * kk, h, c1); R(x, y, w * kk, Math.max(1, h * 0.4), c2); }
 
+/** The line under the weapon's name: the floor, the room and the clock, the difficulty. */
+const roomLine = (): string => (game.well ? wellHud(game.well) + ' ' : '') + fmt(TXT.hudRoom, { room: game.room + 1, rooms: rooms().length, time: fmtTime(game.stats.t) }) + (diffLabel() ? fill(TXT.hudDiff, { 难度: diffLabel() }) : '');
 export function drawHUD(): void {
   const hero = W.hero, D = W.D;
   if (!hero) return;
@@ -95,12 +99,15 @@ export function drawHUD(): void {
   // 剑冢 3 件 (BACKLOG 136, docs/ART.md): a soul flame with its stacks in small ghost-blue "×N" (no seconds: they wait for a sword skill)
   const tn = drawTombHud(bx, 34); if (tn !== null) T(fmt(TXT.hudCount, { count: tn }), bx + 5, 34.5, 5, '#bcd7ff', 'left', 800);
   const eq = curEquip();
-  T(fmt(TXT.hudGold, { gold: save.gold }), 7, 34, 5.5, '#ffd23f', 'left', 800);
-  T('+' + weaponLv() + ' ' + eq.name, 7, 42, 5.5, TIER_COL[eq.tier] || '#ffffff', 'left', 800);
+  // 天洞's light coming down on these rows: they step back (BACKLOG 183b); a portrait view has them on the strip over the picture
+  const off = game.camX + view.x0, beam = view.top ? null : choiceRects()[0], roomT = roomLine(), named = '+' + weaponLv() + ' ' + eq.name;
+  const back = underLight(beam ? { x0: beam.x0 - off, x1: beam.x1 - off } : null, 7 + Math.max(textWidth(named, 5.5, 800), textWidth(roomT, 5)));
+  cx.globalAlpha = hudInfo.rows = back; T(fmt(TXT.hudGold, { gold: save.gold }), 7, 34, 5.5, '#ffd23f', 'left', 800);
+  T(named, 7, 42, 5.5, TIER_COL[eq.tier] || '#ffffff', 'left', 800);
   // BACKLOG 141 (docs/ART.md 战斗里的装备一排): under the buffs, clear of the weapon's name on its left
-  const wn = cx.measureText('+' + weaponLv() + ' ' + eq.name).width / S; let rn = 0;
-  const roomT = (game.well ? wellHud(game.well) + ' ' : '') + fmt(TXT.hudRoom, { room: game.room + 1, rooms: rooms().length, time: fmtTime(game.stats.t) }) + (diffLabel() ? fill(TXT.hudDiff, { 难度: diffLabel() }) : '');
+  const wn = cx.measureText(named).width / S; let rn = 0;
   if (!game.gate && !game.dojo && !game.train && !game.lake) { T(roomT, 7, 50, 5, '#cbbfd6', 'left', 700); rn = cx.measureText(roomT).width / S; hudInfo.roomLine = { x: view.left + 7 * view.css, y: view.topPx + 47 * view.css, w: rn * view.css, h: 6 * view.css }; } // and of the room line under it (BACKLOG 160)
+  cx.globalAlpha = 1;
   drawBoonRow(drawGearRow(gearRowX(wn, rn), 39) + 2, 39 - 1); // 残光's marks right of it (BACKLOG 152)
   hudInfo.wellLine = game.well ? drawWellLine(7, 58) : []; // 捞星: 夜雾 {秒} and the bag (BACKLOG 155); 探底: 最深 {层数} (156)
   let f = game.boss && !game.boss.remove ? game.boss : game.focus; if (f && (f.remove || f.end === 'lit' || f.end === 'leave' || f.end === 'choice')) f = null; // (你的影子 kneeling: nothing left to count, BACKLOG 166b)
@@ -150,22 +157,23 @@ function drawSkillBar(hero: Hero): void {
   B.rows.forEach((row, ri) => {
     let x = view.w - EDGE - rowW(row);
     const y = view.top + VH - EDGE - CELL - (B.rows.length - 1 - ri) * (CELL + GAP);
-    for (const i of row) { skillCell(hero, i, bar[i] ?? null, x, y); x += cellW(i) + GAP; }
+    for (const i of row) { const lit = heldSlots.now?.includes(i); cx.globalAlpha = heldSlots.now && !lit ? 0.5 : 1; skillCell(hero, i, bar[i] ?? null, x, y, !!lit); x += cellW(i) + GAP; }
   });
+  cx.globalAlpha = 1;
 }
 
-function skillCell(hero: Hero, i: number, k: SkillKey | null, x: number, y: number): void {
+function skillCell(hero: Hero, i: number, k: SkillKey | null, x: number, y: number, lit = false): void {
   const w = cellW(i), sk = k && learned(k) ? skillSpec(k) : undefined, label = hudInfo.slotKeys[i] = slotWord(i);
-  R(x, y, w, CELL, 'rgba(14,16,36,.86)');
-  if (!k || !sk) { frame(x, y, w, '#3a3344'); return; }
+  R(x, y, w, CELL, lit ? LIT_BG : 'rgba(14,16,36,.86)');
+  if (!k || !sk) { frame(x, y, w, lit ? IVORY : '#3a3344', lit); return; }
   // 降灵 with no circle out (BACKLOG 91) is dimmed like a skill short of MP
   // 觉醒技 in its state (BACKLOG 113): the branch colour for the frame; until released the press is the 解放 (no cost, no
   // cooldown: playtest 113), so none is shown; dimmed once released
   const aw = awakeCell(k), unl = !!aw && !aw.dim;
   const mp = mpCost(k), low = !lvPass(k), lack = !unl && (low || hero.mp < mp || !castable(k)), cd = aw ? 0 : hero.cds[k] || 0; // 血星 (BACKLOG 114): paid in HP in its state
   hudInfo.keyRects[k] = { x: view.left + x * view.css, y: view.topPx + y * view.css, w: w * view.css, h: CELL * view.css }; // the skill info's hover (BACKLOG 77)
-  frame(x, y, w, aw ? aw.col : low ? '#3a3344' : lack ? '#7a3030' : boonMv.shatter > 0 ? '#e8c872' : '#8a7444'); // 碎星 (BACKLOG 153): the frames light starlight gold for its seconds
-  T(label, x + 1.5, y + 3.5, Math.min(3.8, 3.8 * (w - 3) / textWidth(label, 3.8, 900)), low ? '#8f8296' : '#ffb347', 'left', 900);
+  frame(x, y, w, aw ? aw.col : lit ? IVORY : low ? '#3a3344' : lack ? '#7a3030' : boonMv.shatter > 0 ? '#e8c872' : '#8a7444', lit); // 碎星 (BACKLOG 153): the frames light starlight gold for its seconds
+  T(label, x + 1.5, y + 3.5, Math.min(3.8, 3.8 * (w - 3) / textWidth(label, 3.8, 900)), lit ? IVORY : low ? '#8f8296' : '#ffb347', 'left', 900);
   T(barName(k), x + w / 2, y + 10, 5.5, lack ? '#8f8296' : '#efe6d8', 'center', 800);
   if (low) { T(fill(TXT.level.lv, { 等级: skillLv(k) }), x + w - 1.5, y + 17, 3.8, '#8f8296', 'right', 800); hudInfo.lvKeys.push(k); return; }
   // the cost bottom left: MP in blue; a skill paid in HP shows the HP it takes in red instead of MP 0, both when it takes both (BACKLOG 76)
@@ -178,7 +186,9 @@ function skillCell(hero: Hero, i: number, k: SkillKey | null, x: number, y: numb
   else if (aw) T(cdT, x + w - 1.5, y + 17, 4.5, '#ffffff', 'right', 900); // in its state: the seconds left, no cover (BACKLOG 113)
   if (aw?.dim) R(x, y, w, CELL, 'rgba(8,6,16,.55)');
 }
-const frame = (x: number, y: number, w: number, col: string): void => { cx.strokeStyle = col; cx.lineWidth = Math.max(1, S * 0.5); cx.strokeRect(x * S, y * S, w * S, CELL * S); };
+/** The group of slots held on the gamepad (docs/ART.md 按住 RB、RT、LB、LT). */
+const IVORY = '#efe6d8', LIT_BG = '#2b3258';
+const frame = (x: number, y: number, w: number, col: string, thick = false): void => { cx.strokeStyle = col; cx.lineWidth = Math.max(1, S * 0.5) * (thick ? 2 : 1); cx.strokeRect(x * S, y * S, w * S, CELL * S); };
 
 /** HP costs on the skill keys (BACKLOG 76); the touch buttons use the same red in index.html. */
 const HP_RED = '#ff5a5a';
@@ -259,6 +269,8 @@ export const toView = (b: Box): Box => ({ x: (b.x - view.left) / view.css, y: (b
 
 /** Last boss pointer drawn (view coordinates, dir 'l' | 'r' | 'd'), for tests; null when none. */
 export const hudInfo = {
+  /** How much of the gold, weapon and room lines shows (BACKLOG 183b: 天洞's light over them). */
+  rows: 1,
   /** The keyboard hint along the bottom left is up. */
   hint: false,
   bossArrow: null as { x: number; y: number; dir: 'l' | 'r' | 'd' } | null,

@@ -6,7 +6,7 @@ import { installChange, showChange } from './change';
 import { game, W, save, writeSave, type Backdrop } from '../logic/state';
 import { continueSlot, newInSlot, roster, useSlot } from '../logic/roster';
 import { installRoster, rosterAct, showRoster } from './roster';
-import { setupDemo } from '../logic/title';
+import { clearWorld } from '../logic/title';
 import { fill, fmt, TXT } from '../logic/text';
 import { $ } from './dom';
 import { ui } from './uiState';
@@ -31,6 +31,7 @@ import { hideOv } from './overlays';
 import { faceOn } from '../render/faces';
 import { endDojo } from '../logic/dojo';
 import { mainKey } from '../logic/keys';
+import { onPad } from '../logic/padKeys';
 import { classChosen, classKey, installClassPick, showClassPick } from './classPick';
 
 /** Lines being shown one per click, and where to go after the last one. */
@@ -40,7 +41,7 @@ const PAGE_MS = 400;
 
 /** Shows a menu panel over backdrop `bg` (the title demo, the 落星镇 picture or the night sky; BACKLOG 27). */
 export function menu(id: string, bg: Backdrop = 'demo'): void {
-  if (game.mode !== 'title') { game.mode = 'title'; setupDemo(); }
+  if (game.mode !== 'title') { game.mode = 'title'; clearWorld(); }
   if (bg !== 'sky') game.skyEnd = null;
   game.backdrop = bg; document.body.dataset.bg = bg; showOv(id);
 }
@@ -49,9 +50,11 @@ export function menu(id: string, bg: Backdrop = 'demo'): void {
 export function playStory(lines: string[], done: () => void, bg: Backdrop, title = '', skip = false): void {
   Object.assign(story, { lines, i: 0, done, skip, titled: !!title, at: performance.now() });
   $('sTitle').textContent = title; $('sTitle').hidden = !title;
-  $('sLine').textContent = lines[0] ?? ''; $('sHint').textContent = TXT.storyHint;
+  $('sLine').textContent = lines[0] ?? ''; refreshStoryHint();
   menu('ovStory', bg);
 }
+/** What goes on to the next line: a click, or A on the gamepad used last (BACKLOG 183b). */
+export function refreshStoryHint(): void { $('sHint').textContent = onPad() ? TXT.pad.story : TXT.storyHint; }
 function storyNext(): void {
   if (ui.curOv !== 'ovStory') return;
   if (story.titled && performance.now() - story.at < PAGE_MS) return;
@@ -145,7 +148,7 @@ function toSelect(): void {
   const groups = ch2Shown() ? [1, 2] : [1];
   if (save.beat && chapterDungeons(3).some(shown)) groups.push(3);
   for (const c of groups) {
-    if (groups.length > 1) { const h = document.createElement('p'); h.className = 'dgGroup'; h.textContent = TXT.select.groups[c - 1] ?? ''; list.append(h); }
+    if (groups.length > 1) { const h = document.createElement('p'); h.className = c === 3 ? 'dgGroup hole' : 'dgGroup'; /* a small 天洞 before it (index.html) */ h.textContent = TXT.select.groups[c - 1] ?? ''; list.append(h); }
     for (const i of chapterDungeons(c)) {
       const d = W.D.dungeons[i], b = document.createElement('button'); b.textContent = d.name; b.dataset.dg = String(i);
       const note = dungeonNote(i, dd); if (note !== null) { b.disabled = true; b.dataset.lock = note; }

@@ -1,5 +1,6 @@
 // Ailments on a monster (BACKLOG 45, docs/ART.md 异常状态): a row of 7×7 icons over the head, particles on the body, a
 // translucent ice block, chains from the ground. None of it is an outline (docs/PILLARS.md 状态提示): no white, armor red or yellow.
+import { leapDip } from '../logic/hudDodge';
 import { W, game } from '../logic/state';
 import { AILMENTS, slowLayers } from '../logic/afflict';
 import { isElite, statusOf } from '../logic/status';
@@ -46,7 +47,7 @@ const hash = (i: number, s: number): number => { const v = Math.sin(i * 127.1 + 
 export function drawAilUnder(e: Mon, sx: number, sy: number): void {
   if (!e.fx?.slow || e.dead) return;
   const n = slowLayers(e), r = e.w * 0.7 + 4 + n, a = Math.min(0.75, 0.2 + 0.1 * n + 0.1 * Math.sin(e.anim * 4));
-  g.globalAlpha = a; g.fillStyle = AIL_COL.slow; g.beginPath(); g.ellipse(sx, sy + e.z, r, r * 0.3, 0, 0, Math.PI * 2); g.fill();
+  g.globalAlpha = a; g.fillStyle = AIL_COL.slow; g.beginPath(); g.ellipse(sx, sy + e.z - leapDip(e), r, r * 0.3, 0, 0, Math.PI * 2); g.fill();
   g.globalAlpha = 1;
 }
 
@@ -65,7 +66,7 @@ export function drawAilOver(e: Mon, sx: number, sy: number): void {
   }
   if (fx.bind) {
     // chains from the floor on both sides, wound round the legs
-    const gy = sy + e.z, legY = sy - Math.min(12, e.h * 0.3);
+    const gy = sy + e.z - leapDip(e), legY = sy - Math.min(12, e.h * 0.3);
     for (const s of [-1, 1]) for (let i = 0; i < 5; i++) {
       const f = i / 4, x = sx + s * (e.w / 2 + 8) * (1 - f) + s * 2, y = gy + (legY - gy) * f;
       px(x - 2, y - 2, 4, 4, ICON_EDGE); px(x - 1, y - 1, 2, 2, AIL_COL.bind);

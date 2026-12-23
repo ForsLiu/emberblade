@@ -39,6 +39,7 @@ body.portrait #tools #bMenu{display:grid;order:-1}
 body.portrait #tools:not(.open) button:not(#bMenu){display:none}
 </style>
 <div id="stage"><canvas id="cv" aria-label="游戏画面"></canvas></div>
+<div id="wall" hidden></div>
 <div id="tools">
  <button data-act="menu" id="bMenu" aria-label="菜单" aria-expanded="false"><svg viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="2.4" rx="1"/><rect x="3" y="8.8" width="14" height="2.4" rx="1"/><rect x="3" y="13.6" width="14" height="2.4" rx="1"/></svg></button>
  <button data-act="tune" id="bTune" aria-label="实时调参"><svg viewBox="0 0 20 20"><path d="M3 5h7M16 5h1M3 10h1M10 10h7M3 15h9M18 15h-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="13" cy="5" r="2.3"/><circle cx="7" cy="10" r="2.3"/><circle cx="15" cy="15" r="2.3"/></svg></button>
@@ -689,6 +690,7 @@ body.touch .keys .kb{display:none}
 <div id="swapPad" hidden><button data-w="great"></button><button data-w="tachi"></button><button data-w="dual"></button><button data-w="light"></button></div>
 <div id="skillTip" role="tooltip" hidden></div>
 <div id="skGhost" hidden></div>
+<div id="padMark" hidden></div>
 <style>
 /* skill info (BACKLOG 77): over everything, never takes the mouse or a touch */
 #skillTip{position:fixed;left:0;top:0;z-index:12;pointer-events:none;max-width:min(300px,calc(100vw - 12px));padding:8px 10px;border-radius:8px;border:1px solid #b08d57;background:rgba(14,10,24,.95);color:#efe6d8;font-size:13px;line-height:1.4;box-shadow:0 4px 14px rgba(0,0,0,.5)}
@@ -749,6 +751,83 @@ body:not(.portrait) #ovSkills .row{grid-row:5;align-self:end}}
 /* portrait: the keys fill the right side up to the stage, so the hint goes bottom left (the joystick is hidden while paused) */
 body.portrait #tipHint{left:max(12px,env(safe-area-inset-left));right:auto;bottom:max(12px,env(safe-area-inset-bottom))}
 body.paused #tipHint{display:block}
+</style>
+<style>
+/* 183b (docs/ART.md 面板的铁艺边, 标题的字, 标题画面, 竖屏的下半屏, 手柄的焦点框…): every panel the same wrought iron — a dark-gold line, a fainter one inside it, a scroll in each corner; it is the panel's own background, so it does not scroll */
+:root{--gold:#b08d57;--serif:"Songti SC","STSong","Noto Serif CJK SC","Noto Serif SC","Source Han Serif SC","SimSun",serif}
+.ov .panel{--knot:28px;border:1px solid var(--gold);border-radius:3px;outline:1px solid rgba(176,141,87,.4);outline-offset:-5px;background-color:#141a2e;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cg transform='rotate(0 14 14)' fill='none' stroke='%23b08d57' stroke-width='1.3'%3E%3Cpath d='M20 5A15 15 0 0 1 5 20'/%3E%3Ccircle cx='20' cy='8.5' r='3'/%3E%3Ccircle cx='8.5' cy='20' r='3'/%3E%3Cpath d='M9 6.8l2.2 2.2L9 11.2 6.8 9z' fill='%23b08d57' stroke='none'/%3E%3C/g%3E%3C/svg%3E"),
+ url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cg transform='rotate(90 14 14)' fill='none' stroke='%23b08d57' stroke-width='1.3'%3E%3Cpath d='M20 5A15 15 0 0 1 5 20'/%3E%3Ccircle cx='20' cy='8.5' r='3'/%3E%3Ccircle cx='8.5' cy='20' r='3'/%3E%3Cpath d='M9 6.8l2.2 2.2L9 11.2 6.8 9z' fill='%23b08d57' stroke='none'/%3E%3C/g%3E%3C/svg%3E"),
+ url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cg transform='rotate(180 14 14)' fill='none' stroke='%23b08d57' stroke-width='1.3'%3E%3Cpath d='M20 5A15 15 0 0 1 5 20'/%3E%3Ccircle cx='20' cy='8.5' r='3'/%3E%3Ccircle cx='8.5' cy='20' r='3'/%3E%3Cpath d='M9 6.8l2.2 2.2L9 11.2 6.8 9z' fill='%23b08d57' stroke='none'/%3E%3C/g%3E%3C/svg%3E"),
+ url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cg transform='rotate(270 14 14)' fill='none' stroke='%23b08d57' stroke-width='1.3'%3E%3Cpath d='M20 5A15 15 0 0 1 5 20'/%3E%3Ccircle cx='20' cy='8.5' r='3'/%3E%3Ccircle cx='8.5' cy='20' r='3'/%3E%3Cpath d='M9 6.8l2.2 2.2L9 11.2 6.8 9z' fill='%23b08d57' stroke='none'/%3E%3C/g%3E%3C/svg%3E");
+ background-repeat:no-repeat;background-size:var(--knot) var(--knot);background-position:left 4px top 4px,right 4px top 4px,right 4px bottom 4px,left 4px bottom 4px}
+#ovSettings .panel{border:1px solid var(--gold);background-color:#141a2e}
+.ov .panel h2{font-family:var(--serif);font-weight:900;color:#f3ead6;padding-bottom:9px;margin-bottom:4px;
+ background:linear-gradient(90deg,transparent 12%,rgba(176,141,87,.8) 45%,rgba(176,141,87,.8) 55%,transparent 88%) center bottom 3px/100% 1px no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7'%3E%3Cpath d='M3.5 0L7 3.5 3.5 7 0 3.5z' fill='%23b08d57'/%3E%3C/svg%3E") center bottom 0/7px 7px no-repeat}
+#ovEquip .panel h2,#ovSkills .panel h2{margin-bottom:4px}
+.eqStats .main,.eqDetail,.forge,.ask,#eqSlots .slot{background-color:#1b2140}
+.row button,.bag button,.trade .tr,.wlRow,.bagTools button,.eqDetail .acts button{background-color:#232a4a}
+.row button.pri{background-color:var(--ember)}
+.bag button.worn{background-color:#181e3a}
+.ov kbd,.ov select,.tabs button,#dgTabs button{background-color:#1b2140}.tabs button.on{background-color:#2b3258}
+.ov :is(.eqDetail,.forge,.ask,.slot,.bag button,.trade .tr,.wlRow,.row button:not(.pri),.bagTools button,select,kbd){border-color:#3a4470}
+.ov .eqDetail,.ov .ask,.ov :is(.slot,.bag button).sel,.ov .bagTools button.on{border-color:var(--gold)}
+#ovBook .panel h2,#ovHelp .panel h2,#ovSettings .panel h2{text-align:center}
+#townLv{font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+body.portrait #eqSlots .slot{width:9em}
+@media (max-height:460px){body:not(.portrait)[data-bg=town] #ovTown .panel h2{margin-bottom:0;padding-bottom:4px;line-height:1}#ovHelp .panel h2{line-height:1}#ovHelp .panel{padding-top:8px;padding-bottom:8px}.ov .panel{--knot:20px}.ov .panel h2{padding-bottom:5px;margin-bottom:1px}#ovEquip .panel h2,#ovSkills .panel h2{margin-bottom:1px}}
+#ovTitle .panel,#ovStory .panel,#ovCredits .panel{border:0;outline:0;background:none}
+#ovTitle .panel h2,#ovStory .panel h2,#ovCredits .panel h2{background:none;padding-bottom:0}
+#sTitle{font-family:var(--serif)}
+/* the title: the words in one column on the left half of the picture, over a night blue that is gone before the hero */
+.logo{font-family:var(--serif);color:#efe6d8;text-shadow:none;filter:drop-shadow(1px 0 0 #6e1a2a) drop-shadow(0 3px 0 #6e1a2a) drop-shadow(0 0 12px rgba(255,138,42,.25));isolation:isolate}
+.logo span{position:relative;display:inline-block;background:linear-gradient(#f8f0de 25%,#d8b878 62%,#b08d57 88%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.logo .fall{background:none;-webkit-text-fill-color:currentColor;background-clip:border-box}
+.logo .fall b{font-weight:inherit;position:relative;z-index:1;background:linear-gradient(#f8f0de 25%,#d8b878 62%,#b08d57 88%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.logo .fall::before{content:'';position:absolute;z-index:0;left:.2em;top:.77em;width:1.1em;height:.09em;transform-origin:0 50%;transform:rotate(-38deg);background:linear-gradient(90deg,#fff6d8,#ffd36b 30%,rgba(255,211,107,0));clip-path:polygon(0 20%,100% 45%,100% 55%,0 80%)}
+.logo .fall::after{content:'';position:absolute;z-index:2;left:.06em;top:.68em;width:.28em;height:.28em;background:radial-gradient(#fff 15%,#fff6d8 45%);clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);animation:glint 3s ease-in-out infinite}
+@keyframes glint{0%,80%,100%{transform:scale(1)}90%{transform:scale(1.25)}}
+body:not(.portrait) #ovTitle{align-items:flex-start;justify-content:flex-start;padding-left:calc(var(--stageL,0px) + var(--stageW,100vw)*.03);padding-top:calc(max(var(--stageT,0px),env(safe-area-inset-top)) + var(--stageW,100vw)*.02);background:linear-gradient(90deg,#141a2e,rgba(20,26,46,.92) 24%,rgba(20,26,46,0)) var(--stageL,0px) 0/calc(var(--stageW,100vw)*.52) 100% no-repeat}
+body:not(.portrait) #ovTitle .panel{width:calc(var(--stageW,100vw)*.46);text-align:left;padding:0}
+body:not(.portrait) #ovTitle .row{justify-content:flex-start}
+body:not(.portrait) .logo{font-size:clamp(40px,calc(var(--stageW,100vw)*.1),110px)}
+@media (max-height:460px){body:not(.portrait) #ovTitle .row{gap:6px 8px;margin-top:8px}body:not(.portrait) #ovTitle .meta{margin-top:8px;font-size:13px}body:not(.portrait) #ovTitle .row button{min-height:40px;padding:0 14px}}
+body.portrait #ovTitle{background:none;align-items:flex-start;padding-top:calc(var(--stageH,220px) + 24px)}
+body.portrait #ovPause{align-items:flex-start;padding-top:max(64px,calc(var(--stageH,220px)*.55))}@media (max-height:700px){body.portrait #ovPause{padding-top:62px}}
+@media (max-height:360px){#ovBook .panel h2{text-align:left;padding-left:22px}#ovWell .tHead{justify-content:flex-start;padding-left:22px}}
+/* portrait: the wall under the stage */
+#wall{position:fixed;left:0;right:0;bottom:0;top:calc(env(safe-area-inset-top,0px) + var(--stageH,220px));overflow:hidden;pointer-events:none}
+#wall[hidden]{display:none}
+#wall canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
+/* an ending's words, the result and the credits on a portrait phone: the wall is out of sight, no edge under the words */
+body.portrait[data-bg=sky]:has(.ov.show) #wall{display:none}
+body.portrait[data-bg=sky]:has(.ov.show){background:#0b0d18}
+body.portrait .b{background-color:rgba(18,13,24,.82);border-color:rgba(239,230,216,.5)}
+body.portrait .b.on{background-color:rgba(255,106,42,.8)}
+/* 天洞's light or the shadow's hand under a key: it steps back like the joystick */
+#btns .b{transition:opacity .2s}
+.b.under:not(.on){opacity:.3}
+body.touch:not(.portrait) .b.under:not(.on){opacity:.12}
+/* the group of keys held on a gamepad */
+.b.lit{opacity:1!important;border-color:#efe6d8;background-color:#2b3258}.b.lit .t small{color:#efe6d8}
+.b.dull{opacity:.5}body.touch:not(.portrait) .b.dull:not(.on){opacity:.18}
+/* the gamepad's focus: four ivory corners on a layer of its own; what is picked keeps its dark-gold line */
+.padfocus{outline:0!important;box-shadow:none!important}
+:is(.slot,.bag button).sel.padfocus{box-shadow:inset 0 0 0 1px var(--gold)!important}
+#ovEquip .eqGrid .padfocus,#skList .padfocus,.kRow.padfocus,#skBar .padfocus,.bag .padfocus,.eqStats .padfocus{outline:0!important}
+#padMark{position:fixed;z-index:11;pointer-events:none;filter:drop-shadow(1px 0 0 #10142a) drop-shadow(-1px 0 0 #10142a) drop-shadow(0 1px 0 #10142a) drop-shadow(0 -1px 0 #10142a);--c:#efe6d8;
+ background:linear-gradient(var(--c),var(--c)) 0 0/10px 3px,linear-gradient(var(--c),var(--c)) 0 0/3px 10px,linear-gradient(var(--c),var(--c)) 100% 0/10px 3px,linear-gradient(var(--c),var(--c)) 100% 0/3px 10px,linear-gradient(var(--c),var(--c)) 0 100%/10px 3px,linear-gradient(var(--c),var(--c)) 0 100%/3px 10px,linear-gradient(var(--c),var(--c)) 100% 100%/10px 3px,linear-gradient(var(--c),var(--c)) 100% 100%/3px 10px;background-repeat:no-repeat}
+#padMark[hidden]{display:none}
+/* a 神器 or 史诗 counted higher: its level in the corner, star gold with a small arrow up */
+.gi small.grown{color:#ffd36b}
+.gi small.grown::before{content:'';display:inline-block;width:0;height:0;margin-right:1px;vertical-align:2px;border:2.5px solid transparent;border-top-width:0;border-bottom:4px solid #ffd36b}
+/* 不在技能栏: a wine band, an empty slot before it; what it says does not work is dimmed */
+.gearFx .miss{margin-top:2px;padding:1px 5px;background:#6e1a2a;color:#efe6d8;font-weight:700}
+.gearFx .miss::before{content:'';display:inline-block;width:7px;height:7px;margin-right:5px;box-sizing:border-box;border:1px solid var(--gold);background:#0e0a13}
+.gearFx:has(.miss) div:has(>i.star){color:#8a7f96}.gearFx:has(.miss) i.star{background:#6e6a80}
+.bag .nm{white-space:normal}@media (max-height:460px){.bag .nm{font-size:12.5px;line-height:1.3}}
+/* 终幕's heading: a small hole in the sky */
+.dgGroup.hole::before{content:'';display:inline-block;width:13px;height:13px;margin-right:6px;vertical-align:-1px;box-sizing:border-box;border:1.5px solid #5fd0e0;border-radius:50%;background:#0b0d18}
 </style>
 <script type="module" src="./src/main.ts"></script>
 </body>

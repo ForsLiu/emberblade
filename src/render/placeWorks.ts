@@ -63,7 +63,7 @@ const FURNACE = [310, 620, 610];
 export const works: Place = {
   open: true, door: ['#8a6c3c', '#4a3d30', '#2a2422'],
   far(w, h, v) {
-    nightSky(w, h, 61 + v, [INK, '#151627', '#251f30', '#3a2a30', '#4e3428'], [384, 369, 440][v], 55, 34);
+    nightSky(w, h, 61 + v, [INK, '#151627', '#251f30', '#3a2a30', '#4e3428'], [284, 369, 440][v], 55, 34);
     const r = makeLcg(12 + v);
     ridge(w, h, (x) => 86 + Math.sin(x * 0.012 + v * 2) * 16 + (Math.floor(x / 23) % 2) * 3, '#221c28', '#3c3034'); // the crater's rim
     for (let x = 30; x < w; x += 74 + Math.floor(r() * 40)) { const t = 50 + Math.floor(r() * 30); px(x, t, 9, 120, '#19151f'); px(x - 1, t, 11, 3, '#2c2329'); for (const [dx, dy, s, c, k] of [[4, -5, 5, '#4a3830', 0.55], [0, -12, 7, '#46363a', 0.45], [-8, -19, 9, '#3c3238', 0.35], [-19, -24, 11, '#352d35', 0.25]] as const) puff(x + dx, t + dy, s, c, k); px(x + 20, t + 30, 30, 60, '#19151f'); for (let i = 0; i < 4; i++) px(x + 24 + i * 6, t + 36 + (i % 2) * 9, 2, 3, i % 3 ? '#8a4a24' : '#33262a'); } // chimneys with furnace-lit smoke, sheds

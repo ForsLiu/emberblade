@@ -9,5 +9,5 @@
     { "hold": 4, "slots": [8, 9, 10, 11] },
     { "hold": 6, "slots": [12, 13] }
   ],
-  "menu": { "ok": 0, "no": 1, "flick": 0.5, "first": 0.4, "next": 0.12 }
+  "menu": { "ok": 0, "no": 1, "page": [4, 5], "flick": 0.5, "first": 0.4, "next": 0.12 }
 }

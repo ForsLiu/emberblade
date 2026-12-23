@@ -8,9 +8,11 @@ import { cx, S, view } from './screen';
 import { R, T } from './hud';
 
 const IVORY = '#efe6d8', EPIC_GOLD = '#ffd23f', STARLIGHT = '#fff6d8', DOT_OFF = '#3a3058', BG = 'rgba(11,8,16,.62)';
+/** The smallest HUD words on a portrait phone, CSS px. */
+export const MIN_CSS = 8;
 /** A cell's box in CSS px (e2e: it must not cover the bars, the skill keys or the boss bar). */
 export type Box = { x: number; y: number; w: number; h: number };
-export const gearRowInfo = { cells: [] as (Box & { id: string })[] };
+export const gearRowInfo = { cells: [] as (Box & { id: string; /** its words' size in CSS px, 0 with none */ font: number })[] };
 
 /** A small 4-point star of `r` px centred on (x, y). */
 function star(x: number, y: number, r: number, col: string): void {
@@ -41,7 +43,7 @@ export function drawGearRow(x: number, y: number): number {
   return x;
 }
 function drawCell(c: GearCell, x: number, y: number, narrow: boolean): number {
-  const H = 11, size = narrow ? 5.5 : 4.5; // portrait: a size up (playtest 141)
+  const H = 11, size = narrow ? Math.max(5.5, MIN_CSS / view.css) : 4.5; // portrait: a size up (playtest 141), never under 8 CSS px (docs/ART.md 竖屏 HUD 的小字, BACKLOG 183b)
   const text = cellLabel(c, narrow);
   cx.font = `800 ${Math.max(9, Math.round(size * S))}px sans-serif`; // width estimate before drawing (T sets the real font)
   const lead = c.kind === 'epic' ? 7 : 9, tw = text ? cx.measureText(text).width / S : 0, w = Math.ceil(lead + tw + (text ? 3 : 0));
@@ -60,7 +62,7 @@ function drawCell(c: GearCell, x: number, y: number, narrow: boolean): number {
     cx.globalAlpha = f * 0.45; R(x, y, w, H, STARLIGHT); cx.globalAlpha = f;
     R(x - 1, y - 1, w + 2, 1, STARLIGHT); R(x - 1, y + H, w + 2, 1, STARLIGHT); R(x - 1, y, 1, H, STARLIGHT); R(x + w, y, 1, H, STARLIGHT); cx.globalAlpha = 1;
   }
-  gearRowInfo.cells.push({ id: c.id, x: view.left + x * view.css, y: view.topPx + y * view.css, w: w * view.css, h: H * view.css });
+  gearRowInfo.cells.push({ id: c.id, x: view.left + x * view.css, y: view.topPx + y * view.css, w: w * view.css, h: H * view.css, font: text ? size * view.css : 0 });
   return w;
 }
 

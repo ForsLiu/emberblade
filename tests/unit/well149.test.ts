@@ -16,7 +16,7 @@ import { skipToWave, startWell, tick } from '../../src/logic/flow';
 import { runStats } from '../../src/logic/stats';
 import { rooms } from '../../src/logic/rooms';
 import { dropLoot, pickup } from '../../src/logic/loot';
-import { setupDemo } from '../../src/logic/title';
+import { clearWorld } from '../../src/logic/title';
 import { floorCleared, wellPityLeft, wellPityLine } from '../../src/logic/well';
 import { epicBoss, wellPityDue, wellRecap, wellResultPity, wellStats } from '../../src/logic/wellEnd';
 import { wellEpicCan } from '../../src/logic/wellGen';
@@ -228,7 +228,7 @@ describe('stats().well', () => {
     expect(rows[0].kills).toBeGreaterThan(0); expect(rows[0].time).toBeGreaterThan(0);
     expect(rows[0].hurt).toBeGreaterThanOrEqual(0); expect(rows[0].mats).toBe(0);
     setBot(false);
-    setupDemo(); // 回落星镇 from the pause menu
+    clearWorld(); // 回落星镇 from the pause menu
     expect(wellStats().map((x) => x.end)).toEqual(['down', 'quit']);
     // a new run starts its own rows
     startWell('rogue', 5, 1, true); expect(wellStats().map((x) => x.d)).toEqual([1]);

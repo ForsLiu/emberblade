@@ -28,3 +28,17 @@ export function tipPlace(at: TipAt, w: number, h: number, win: { w: number; h: n
   const useRight = right + w + m <= win.w || (left < m && win.w - p.x - p.w > p.x);
   return fit(useRight ? right : left, p.y);
 }
+
+/**
+ * On a phone's skill page (BACKLOG 183b): clear of the skill bar `bar` above all, then of the skill `item` it is about, the
+ * first place that covers least of them: under the bar, along the bottom, along the top; left, right, middle.
+ */
+export function tipClear(bar: Box, item: Box, w: number, h: number, win: { w: number; h: number }): Box {
+  const m = TIP_GAP, over = (a: Box, b: Box): number => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+  let best: Box | null = null, least = Infinity;
+  for (const y of [bar.y + bar.h + m, win.h - h - m, m]) for (const x of [bar.x, win.w - w - m, (win.w - w) / 2]) {
+    const b = { x: Math.max(m, Math.min(win.w - w - m, x)), y: Math.max(m, Math.min(win.h - h - m, y)), w, h }, bad = over(b, bar) * 20 + over(b, item);
+    if (bad < least) { least = bad; best = b; }
+  }
+  return best!;
+}

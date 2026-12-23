@@ -18,10 +18,10 @@ import type { Mon } from './types';
  * `shift` px now, `goal` px it heads for, `span` px it set out to cover over `dur` s; `sig` the wind-up being watched;
  * `free` s left looking at 玛格 (`freeE`, let go by the post at `freeX`), then `back` s left coming back from her.
  */
-export const cam = { viewW: VW, shift: 0, goal: 0, span: 0, dur: 1, sig: null as null | { e: Mon; mv: string; on: boolean }, free: 0, freeX: 0, freeE: null as Mon | null, back: 0 };
+export const cam = { viewW: VW, shift: 0, goal: 0, span: 0, dur: 1, sig: null as null | { e: Mon; mv: string; on: boolean }, free: 0, freeX: 0, freeE: null as Mon | null, back: 0, enter: null as Mon | null };
 
 /** Resets the nudge (a new room or run). */
-export function resetCam(): void { Object.assign(cam, { shift: 0, goal: 0, span: 0, dur: 1, sig: null, free: 0, freeX: 0, freeE: null, back: 0 }); }
+export function resetCam(): void { Object.assign(cam, { shift: 0, goal: 0, span: 0, dur: 1, sig: null, free: 0, freeX: 0, freeE: null, back: 0, enter: null }); }
 
 /** More than half of [l, r] lies outside the view [vl, vl + vw]. */
 export function halfOut(l: number, r: number, vl: number, vw: number): boolean {
@@ -69,6 +69,9 @@ export function sigWind(): Mon | null {
 /** 玛格 (`e`) is let go on the 刑台 by its post at x (logic/props.ts freeCaptive): look over at her. */
 export function lookAtFree(x: number, e: Mon | null = null): void { cam.free = W.D.view.camFree; cam.freeX = x; cam.freeE = e; cam.back = 0; }
 
+/** Boss `e` comes in (logic/flow.ts): while its big words are up a portrait view leans over to it (BACKLOG 183b). */
+export function lookAtEnter(e: Mon): void { cam.enter = e; }
+
 /** The camera is looking at 玛格 let go, or coming back from her (logic/flow.ts draws the view right where the nudge is, no easing). */
 export const lookingFree = (): boolean => cam.free > 0 || cam.back > 0;
 
@@ -76,6 +79,13 @@ export const lookingFree = (): boolean => cam.free > 0 || cam.back > 0;
 export function spanShift(l: number, r: number, vl: number, vw: number): number {
   if (r - l > vw) return (l + r) / 2 - (vl + vw / 2);
   return r > vl + vw ? r - (vl + vw) : l < vl ? l - vl : 0;
+}
+
+/** The boss coming in is still announced, in a portrait view ("首领来袭"; its rage's words are not this). */
+function entering(): boolean {
+  const e = cam.enter; if (!e) return false;
+  if (e.dead || e !== game.boss || !game.banner?.boss || cam.viewW >= VW) { cam.enter = null; return false; }
+  return true;
 }
 
 /** One step of game time: picks where the nudge heads and moves `cam.shift` toward it. */
@@ -90,6 +100,7 @@ export function camStep(dt: number): void {
     head(Math.round(spanShift(Math.min(m, cam.freeX) - V.camPad, Math.max(m, cam.freeX) + V.camPad, vl, vw)), V.camFreeIn);
   } else if (cam.back > 0) { cam.back -= dt; head(0, V.camFreeOut); }
   else if (e && cam.sig?.on) head(Math.round(aimShift(h.x, e.x - e.w / 2 - V.camPad, e.x + e.w / 2 + V.camPad, vl, vw, V.camEdge)), V.camIn);
+  else if (entering()) { const b = cam.enter!; head(Math.round(aimShift(h.x, b.x - b.w / 2 - V.camPad, b.x + b.w / 2 + V.camPad, vl, vw, V.camEdge)), V.camIn); }
   else {
     const s = choiceSpan(); // 天洞 (BACKLOG 166b): all three spots in the view, until the hero moves
     if (s) head(Math.round(spanShift(s[0] - V.camPad, s[1] + V.camPad, vl, vw)), V.camIn); else head(0, V.camOut);
@@ -99,4 +110,6 @@ export function camStep(dt: number): void {
   // looking at 玛格: there `camFreeIn` s after the release whatever the hero does meanwhile (turning round moves the view he is followed by 48 px)
   if (cam.free > 0) step = Math.max(step, Math.abs(d) * dt / Math.max(dt, V.camFreeIn - (V.camFree - cam.free)));
   cam.shift = Math.abs(d) <= step ? cam.goal : cam.shift + Math.sign(d) * step;
+  // all three spots of 天洞 have been in the view once (a landscape camera eases after the nudge): they are not looked at again
+  const s = choiceSpan(), l = shownLeft(); if (s && cam.shift === cam.goal && s[0] >= l && s[1] <= l + vw) game.choice!.seen = true;
 }

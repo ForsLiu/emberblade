@@ -17,7 +17,7 @@ import { skipToWave, startWell, tick } from '../../src/logic/flow';
 import { runStats } from '../../src/logic/stats';
 import { rooms } from '../../src/logic/rooms';
 import { dropLoot, pickup } from '../../src/logic/loot';
-import { setupDemo } from '../../src/logic/title';
+import { clearWorld } from '../../src/logic/title';
 import { kill, makeMon } from '../../src/logic/combat';
 import { lampFarLine, wellNow } from '../../src/logic/well';
 import { digLine, wellPityDue, wellRecap, wellResultPity, wellStats } from '../../src/logic/wellEnd';
@@ -127,7 +127,7 @@ describe('the bag', () => {
     expect(wellRecap(runStats(), { name: '诺瓦', dungeon: '', boss: '' }, game.well!)).toContain(digLine(game.well!));
     expect(wellStats().map((r) => r.end)).toEqual(['home']);
     // the run's bag is settled once: leaving the result does not add it again
-    const n = save.bag.length; setupDemo(); expect(save.bag.length).toBe(n);
+    const n = save.bag.length; clearWorld(); expect(save.bag.length).toBe(n);
   });
   it('well.dig keeps the deepest floor got out of', () => {
     save.well.dig = 6;
@@ -142,7 +142,7 @@ describe('losing the bag: only this run\'s, the worn gear and the backpack from 
   const lose: Record<string, () => void> = {
     fall,
     fog: () => { game.well!.fog = 0; steps(Math.ceil(engulfTime() / DT) + 3); expect(game.mode).toBe('over'); },
-    quit: () => { game.mode = 'pause'; setupDemo(); },
+    quit: () => { game.mode = 'pause'; clearWorld(); },
   };
   for (const [how, go] of Object.entries(lose)) {
     it(how, () => {

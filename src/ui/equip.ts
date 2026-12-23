@@ -46,7 +46,8 @@ export function icon(q: Equip | null, lock = false): HTMLElement {
   // M5 (docs/ART.md 神器): the set's mark, the branch's dot, a 史诗's own look
   const st = q?.set ? W.D.sets[q.set] : undefined, mark = st?.mark, hollow = st?.kind === 'acc', dot = q?.branch ? W.D.branches[q.branch]?.col : undefined;
   const ctx = cv.getContext('2d'); if (ctx) drawGearIcon(ctx, q?.slot ?? 'weapon', q ? q.tier : -1, { ring: q?.ring, lock, mark, hollow, dot, fx: q?.fx });
-  box.append(cv); if (q) box.append(el('small', String(q.lv)));
+  box.append(cv);
+  if (q) { const at = gearLv(q); box.append(el('small', String(at), at > q.lv ? 'grown' : '')); } // the level it counts as (BACKLOG 183b)
   if (lock) box.dataset.lock = '1';
   return box;
 }
@@ -63,7 +64,7 @@ export function gearBlock(box: HTMLElement, q: Equip, nm: HTMLElement): void {
   if (!g.lines.length && !g.off) return;
   const blk = el('div', '', 'gearFx'); blk.classList.toggle('off', !!g.off);
   for (const l of g.lines) {
-    const row = el('div', '', l.on ? 'on' : 'dim');
+    const row = el('div', '', l.miss ? 'on miss' : l.on ? 'on' : 'dim');
     if (l.mark) { const m = el('i', '', l.ring ? 'mark ring' : 'mark'); if (l.ring) m.style.borderColor = l.mark; else m.style.background = l.mark; row.append(m); }
     if (l.star) row.append(el('i', '', 'star'));
     row.append(el('span', l.text)); blk.append(row);

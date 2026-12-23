@@ -17,7 +17,7 @@ import type { WellMode } from '../logic/wellGen';
 import { wellRecap, wellResultPity } from '../logic/wellEnd';
 import { wellPityLine } from '../logic/well';
 import { endTrain, resultNext } from '../logic/train';
-import { setupDemo } from '../logic/title';
+import { clearWorld } from '../logic/title';
 import { forgotLine } from '../logic/fall';
 import { fill, recapLines } from '../logic/recap';
 import { runStats } from '../logic/stats';
@@ -63,18 +63,25 @@ function syncPauseBoons(): void {
   }
 }
 function resume(): void { if (game.mode === 'pause') { game.mode = 'play'; hideOv(); } }
-export function toTitle(): void { settleChoice(); endDojo(); endTrain(); game.mode = 'title'; game.backdrop = 'demo'; game.skyEnd = null; document.body.dataset.bg = 'demo'; setupDemo(); $('tMeta').textContent = fmt(TXT.titleMeta, { gold: save.gold, lv: weaponLv(), weapon: curEquip().name, best: save.best || '—' });
+export function toTitle(): void { settleChoice(); endDojo(); endTrain(); game.mode = 'title'; game.backdrop = 'demo'; game.skyEnd = null; document.body.dataset.bg = 'demo'; clearWorld(); $('tMeta').textContent = fmt(TXT.titleMeta, { gold: save.gold, lv: weaponLv(), weapon: curEquip().name, best: save.best || '—' });
   const c = continueSlot() !== null; $('tCont').hidden = !c; $('tCont').classList.toggle('pri', c); $('tNew').classList.toggle('pri', !c);
   showOv('ovTitle');
 }
 
 /** Page title, title screen and skill names from data/ (index.html only has placeholders). */
 export function applyStaticText(): void {
-  document.title = TXT.pageTitle; $('tLogo').textContent = TXT.title; $('tSub').textContent = TXT.subtitle;
+  document.title = TXT.pageTitle; drawLogo(); $('tSub').textContent = TXT.subtitle;
   $('tipHint').textContent = TXT.tip.touch; $('tDojo').textContent = TXT.dojo.title; $('bDojo').textContent = TXT.dojo.title; // ?dev, or anyone in the test stage (BACKLOG 41, 79)
   document.body.classList.toggle('test', W.D.hero.test); // the test stage shows 修炼场 and 转职 to everyone (BACKLOG 79)
   document.querySelectorAll<HTMLElement>('[data-t]').forEach((e) => { e.textContent = TXT.ui[e.dataset.t!] ?? ''; });
   syncSkillNames();
+}
+/** The game's name, a span a character; the 星 has a falling star for one of its strokes (index.html .fall, docs/ART.md 标题的字). */
+function drawLogo(): void {
+  $('tLogo').replaceChildren(...[...TXT.title].map((ch) => {
+    const s = document.createElement('span'); if (ch !== '星') { s.textContent = ch; return s; }
+    const b = document.createElement('b'); s.className = 'fall'; b.textContent = ch; s.append(b); return s;
+  }));
 }
 /** The help page shows full skill names (the touch buttons follow the bar in ui/controls.ts updatePad). */
 export function syncSkillNames(): void {

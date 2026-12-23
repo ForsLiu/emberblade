@@ -1,6 +1,6 @@
-// Run flow: rooms and waves, room clear and the door to the next room, result and game over, the per-step update, the title demo and the fixed-step tick.
+// Run flow: rooms and waves, room clear and the door to the next room, result and game over, the per-step update, and the fixed-step tick.
 import { resetThunderFlaw } from './thunderFlaw';
-import { cam, camStep, followAim, lookingFree, resetCam } from './camera';
+import { cam, camStep, followAim, lookAtEnter, lookingFree, resetCam } from './camera';
 import { swapReal, swapScale } from './swap';
 import { guardReal, guardScale } from './guard';
 import { resetBlood } from './blood';
@@ -18,7 +18,6 @@ import { banner, updateNums, updateParts } from './fx';
 import { makeHero, makeMon, START_X } from './combat';
 import { pickup, updateItems } from './loot';
 import { dungeon, lastRoom, markCleared, monName, roomWaves, rooms } from './rooms';
-import { titleTick } from './title';
 import { firstClear } from './level';
 import { updateHero } from './hero';
 import { separate, updateMon } from './monsters';
@@ -83,7 +82,7 @@ export function nextWave(): void {
 function spawnMon(type: string): void {
   const hero = W.hero!, kind = type as MonKind;
   if (!MON_KINDS.includes(kind) || noData(kind) || (kind !== 'boss' && !W.D.monsters[kind])) return;
-  if (kind === 'boss') { const dir = hero.x < ROOM.w / 2 ? 1 : -1; const e = makeMon('boss', clamp(hero.x + dir * 170, 90, ROOM.w - 100), clamp(hero.y, ROOM.top + 10, ROOM.bot - 10)); e.z = 240; e.face = -dir; seatBoss(e); W.ents.push(e); game.boss = e; sfx('roar'); bossEnters(e); return; }
+  if (kind === 'boss') { const dir = hero.x < ROOM.w / 2 ? 1 : -1; const e = makeMon('boss', clamp(hero.x + dir * 170, 90, ROOM.w - 100), clamp(hero.y, ROOM.top + 10, ROOM.bot - 10)); e.z = 240; e.face = -dir; seatBoss(e); W.ents.push(e); game.boss = e; lookAtEnter(e); sfx('roar'); bossEnters(e); return; }
   const lo = Math.max(40, game.camX + 30), hi = Math.min(ROOM.w - 70, game.camX + VW - 30); let x = rnd(lo, hi), tries = 0; while (Math.abs(x - hero.x) < 100 && tries++ < 20) x = rnd(lo, hi);
   const e = makeMon(kind, x, rnd(ROOM.top + 4, ROOM.bot - 4)); W.ents.push(e);
   for (let i = 0; i < 10; i++) W.parts.push({ t: 'smoke', x: x + rnd(-8, 8), y: e.y, z: rnd(0, 18), vx: rnd(-25, 25), vz: rnd(10, 40), life: 0.7, max: 0.7, size: rnd(3, 7), col: '#3a2450' });
@@ -347,7 +346,7 @@ export function update(dt: number): void {
 export function tick(dt: number): void {
   game.time += dt; readAxes();
   if (game.shake > 0) game.shake = Math.max(0, game.shake - dt * 22);
-  if (game.mode === 'title') { game.atime += dt; if (game.backdrop === 'demo') titleTick(dt); return; }
+  if (game.mode === 'title') { game.atime += dt; return; }
   if (game.mode !== 'play') return;
   if (game.frozen) { if (!(game.stepN > 0)) return; game.stepN--; }
   swapReal(dt); guardReal(dt); if (game.card) game.card.rt = (game.card.rt ?? 0) + dt; // the skill card fades in on real time (SPEC M5 1d); the 换剑 panel shuts on real time (BACKLOG 92); 完美格挡's slow-down runs out (BACKLOG 112)

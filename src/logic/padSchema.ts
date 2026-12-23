@@ -15,7 +15,7 @@ export const PadData = z.strictObject({
   buttons: z.strictObject(Object.fromEntries(PAD_ACTS.map((a) => [a, btn])) as Record<PadAct, typeof btn>),
   faces: z.array(btn).length(4),
   groups: z.array(z.strictObject({ hold: btn, slots: z.array(z.number().int().min(0)).min(1).max(4) })).min(1),
-  menu: z.strictObject({ ok: btn, no: btn, flick: share, first: z.number().positive(), next: z.number().positive() }),
+  menu: z.strictObject({ ok: btn, no: btn, /** a long list a page back, on (BACKLOG 183b) */ page: z.tuple([btn, btn]), flick: share, first: z.number().positive(), next: z.number().positive() }),
 });
 export type PadLayout = z.infer<typeof PadData>;
 
@@ -28,6 +28,7 @@ export function padChecks(d: { pad: PadLayout; skillbar: { keys: string[][] } },
   if (new Set(P.faces).size !== P.faces.length) bad(['faces'], '里有重复的键');
   if (new Set(holds).size !== holds.length || holds.some((h) => used.includes(h) || P.faces.includes(h))) bad(['groups'], '里按住的键（hold）重复了，或者已经有别的动作在用');
   if (P.menu.ok === P.menu.no) bad(['menu'], '里按下（ok）和返回（no）是同一个键');
+  if (new Set([P.menu.ok, P.menu.no, P.buttons.pause, P.buttons.skills, ...P.menu.page]).size !== 6) bad(['menu', 'page'], '里翻页的键和别的键重复了');
   if (P.run <= P.dead) bad(['run'], '要比 dead 大');
   const slots = P.groups.flatMap((g) => g.slots).sort((a, b) => a - b);
   if (slots.length !== d.skillbar.keys.length || slots.some((s, i) => s !== i)) bad(['groups'], `里的格子（slots）要把技能栏 0 到 ${d.skillbar.keys.length - 1} 每格写一次`);

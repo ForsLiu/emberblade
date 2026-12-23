@@ -66,7 +66,7 @@ function offBar(q: Equip): SkillKey | null {
 }
 
 /** One line of the equipment info's 神器 / 史诗 block: `on` false is drawn dimmed; `mark` the set's colour at its start (`ring`: an accessory set's hollow mark). */
-export interface GearLine { text: string; on: boolean; mark?: string; ring?: boolean; star?: boolean }
+export interface GearLine { text: string; on: boolean; mark?: string; ring?: boolean; star?: boolean; /** something to put right: the skill it works through is off the bar (BACKLOG 183b) */ miss?: boolean }
 /** What the equipment info shows for piece `q` besides its stats (docs/ART.md 装备信息（M5 起）). */
 export interface GearInfo { only: { text: string; col: string } | null; off: string | null; lines: GearLine[] }
 
@@ -85,7 +85,7 @@ export function gearInfo(q: Equip): GearInfo {
     }
   }
   if (q.fx) lines.push({ text: fill(T.fx, { 效果: epicEffect(q.fx) }), on: mine, star: true });
-  const off = mine ? offBar(q) : null; if (off) lines.push({ text: fill(T.offBar, { 技能名: W.D.skills[off]?.name ?? '' }), on: true });
+  const off = mine ? offBar(q) : null; if (off) lines.push({ text: fill(T.offBar, { 技能名: W.D.skills[off]?.name ?? '' }), on: true, miss: true });
   return { only: br ? { text: fill(T.only, { 分支名: br.name }), col: br.col } : null, off: br && !mine ? T.off : null, lines };
 }
 

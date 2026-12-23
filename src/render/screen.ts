@@ -5,6 +5,7 @@ import { VW, VH } from '../logic/consts';
 import { $ } from '../ui/dom';
 import { ui } from '../ui/uiState';
 import { cam } from '../logic/camera';
+import { drawWall } from './wall';
 
 export const stage = $('stage'), cv = $<HTMLCanvasElement>('cv'), cx = cv.getContext('2d')!;
 /** Canvas pixels per logical pixel. */
@@ -38,6 +39,8 @@ export function resize(): void {
   document.documentElement.style.setProperty('--dojoR', tuneW + 'px');
   document.documentElement.style.setProperty('--toolsR', (ui.tuneOpen && !portrait ? (tw || Math.round($('tune').getBoundingClientRect().width)) : dojoW) + 'px');
   document.documentElement.style.setProperty('--stageH', ch + 'px');
+  for (const [k, v] of [['--stageW', cw], ['--stageL', left], ['--stageT', view.topPx]] as const) document.documentElement.style.setProperty(k, v + 'px'); // the title's words lie on the left of the picture
+  drawWall(portrait ? iw : 0, ih - ch - view.topPx, sc);
   cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr); S = cv.width / vw;
 }
 

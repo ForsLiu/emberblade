@@ -4,6 +4,7 @@
 // of the screen canvas, so the render code and the tests use the same numbers.
 import { VH } from './consts';
 import { game, W } from './state';
+import type { Actor } from './types';
 
 /** A box in logical px: left, top, width, height. */
 export type Box = { x: number; y: number; w: number; h: number };
@@ -29,6 +30,9 @@ export function comboBox(w: number, top: number, combo: number): Box {
   const y0 = top + NUM_Y - COMBO_MAX / 2 - 1, y1 = top + WORD_Y + WORD_SIZE / 2 + 2;
   return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
 }
+
+/** How much of the rows on the left of the HUD (from 7 px to `right`) is left while 天洞's light [x0, x1] (view px) falls across them (BACKLOG 183b; data/view.json `padFade`, as for the keys); 1 clear of it. */
+export const underLight = (light: { x0: number; x1: number } | null, right: number): number => (light && light.x0 < right && light.x1 > 7 ? W.D.view.padFade : 1);
 
 /** The boss's big words are up ("首领来袭", "狂暴了！"; BACKLOG 182): numbers that float into their band go faint, the pickup lines wait. */
 export const bossWords = (): boolean => !!game.banner?.boss;
@@ -66,4 +70,11 @@ export function dodgeDown(box: Box, avoid: (Box | null)[], bottom: number): numb
   let y = box.y;
   for (const a of avoid.filter((b): b is Box => !!b).sort((p, q) => p.y - q.y)) if (overlaps({ ...box, y }, a)) y = a.y + a.h + 2;
   return Math.min(y, bottom - box.h);
+}
+
+/** The highest in the picture (px from its top) the feet of 你的影子 are drawn in a leap: its head stays under the boss's HP bar and the row of lamps. */
+const LEAP_TOP = 152;
+/** How much lower than it is 你的影子 is drawn at the top of a leap (坠星斩, 断头台; BACKLOG 183b, docs/ART.md); 0 for everyone else. What hits is where it was. */
+export function leapDip(e: Actor): number {
+  return e.kind === 'boss' && e.bid === 'shadow' && e.z > 0 && e.state !== 'spawn' && e.state !== 'idle' ? Math.max(0, LEAP_TOP - (e.y - e.z)) : 0;
 }

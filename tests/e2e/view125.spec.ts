@@ -57,7 +57,8 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['p', VIEWPORT
     await freezeWhen(page, `e.state !== 'spawn'`);
     await idle(page); await unfreeze(page);
     // the hero at 300 facing right, the camera settled; he stands just past the right edge of what shows
-    await page.evaluate(() => { const G = window.__game, h = G.hero, b = G.game.boss; h.x = 300; h.face = 1; h.y = b.y; b.x = 640; });
+    // (his entrance over: a portrait camera leans over to him while its words are up, BACKLOG 183b, tests/unit/ui183b.test.ts)
+    await page.evaluate(() => { const G = window.__game, h = G.hero, b = G.game.boss; G.game.banner = null; h.x = 300; h.face = 1; h.y = b.y; b.x = 640; });
     await settle(page);
     const s0 = await shown(page);
     const w = await page.evaluate(() => (window.__game.game.boss.w as number) + 2 * (window.__game.D.view.camPad as number)); // his body and what is drawn past it

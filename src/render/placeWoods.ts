@@ -32,7 +32,7 @@ function cage(x: number, y0: number, y: number): void {
 export const woods: Place = {
   open: true, door: ['#6e6c74', '#44434c', '#282730'],
   far(w, h, v) {
-    nightSky(w, h, 53 + v, [INK, '#151827', '#262835', '#3a3a44', '#4a494f'], 345 + v * 25, 38, 36);
+    nightSky(w, h, 53 + v, [INK, '#151827', '#262835', '#3a3a44', '#4a494f'], [284, 370, 395][v], 38, 36);
     const r = makeLcg(6 + v);
     for (let i = 0; i < 3; i++) { // rows of trunks, each nearer one darker
       const c = ['#45444c', '#3a3942', '#2f2e38'][i], d: Ramp = [c, c, c];
