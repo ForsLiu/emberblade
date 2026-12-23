@@ -135,7 +135,7 @@ export function drawSelene(e: Mon): void {
 }
 
 /** 赛琳娜 in 落星镇, lit (docs/ART.md 落星镇（M4 起）): as tall as the others there (about 42, not the 64 of the fight, so the menu never covers her head; BACKLOG 181), her plate, tabard and auburn hair, no wings, no lance. Feet at (x, y). */
-const townOf = {};
+export const townOf = {};
 const TOWN_HEAD: readonly string[] = ['..hhhh...', '.hhhhhi..', 'hhhSSSh..', 'hhSSkSk..', 'ihsSSSSs.', 'ihhsSSS..', 'ijh.ss...', '.ij......'];
 export function drawTownSelene(x: number, y: number): void {
   const t = game.frozen ? 0 : game.atime, up = RISE[Math.floor(t * 2) % 4], sway = Math.sin(t * 1.8), { plate: P, plateD: D, tabard: C, hair: H, skin: S } = LIT;

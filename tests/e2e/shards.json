@@ -113,6 +113,7 @@
     "guard.spec.ts",
     "hero176.spec.ts",
     "places180.spec.ts",
+    "places181.spec.ts",
     "kid163.spec.ts",
     "gear169.spec.ts",
     "lake.spec.ts",

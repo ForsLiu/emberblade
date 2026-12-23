@@ -28,9 +28,9 @@ const each = (p: Pix, f: (c: number, x: number, y: number) => void): void => { f
 const colours = (p: Pix): Set<number> => new Set(p.data);
 
 describe('the first chapter\'s places (BACKLOG 180)', () => {
-  it('every first-chapter dungeon has its own; the second chapter\'s still wait (BACKLOG 181)', () => {
+  it('every first-chapter dungeon has its own', () => {
     expect(DEFAULT_DATA.dungeons.filter((d) => d.chapter === 1).map((d) => d.boss)).toEqual(BOSSES);
-    expect(Object.keys(P.PLACES).sort()).toEqual([...BOSSES].sort()); expect(new Set(Object.values(P.PLACES)).size).toBe(5);
+    for (const b of BOSSES) expect(P.PLACES[b], b).toBeDefined(); expect(new Set(BOSSES.map((b) => P.PLACES[b])).size).toBe(5);
   });
 
   it('three layers: far and ground cover everything, the middle lets the far one through; painted the same every time', () => {
@@ -88,10 +88,9 @@ describe('the first chapter\'s places (BACKLOG 180)', () => {
     }
   });
 
-  it('百星井: the five silhouettes are cut out of the new middle grounds in two colours; the others keep theirs', async () => {
+  it('百星井: the five silhouettes are cut out of the new middle grounds in two colours', async () => {
     const gfx = await import('../../src/render/gfx');
     for (const s of ['trees', 'timber', 'bones', 'gears', 'pillars'] as WellShape[]) for (const i of [0, 1]) { shown = 0; expect(P.drawPiece(s, 100, 182, i, '#5fd0e0'), s).toBe(true); expect(shown).toBeGreaterThan(0); }
-    for (const s of ['gate', 'spire', 'arches', 'crystal', 'frames', 'ripples'] as WellShape[]) expect(P.drawPiece(s, 100, 182, 0, '#5fd0e0'), s).toBe(false);
     for (const b of BOSSES) for (const i of [0, 1]) {
       const p = S.paintPix(128, 150, () => { gfx.g.translate(64, 150); P.PLACES[b].piece(i); }); S.flatten(p, '#0b0d18', '#5fd0e0');
       const [, , , h] = p.box(); expect(h, `${b} ${i}: a whole tree, frame, wheel or column`).toBeGreaterThan(60);
@@ -108,13 +107,13 @@ describe('the first chapter\'s places (BACKLOG 180)', () => {
     }
   });
 
-  it('the room on now picks its place and room; a dungeon of the second chapter has none', () => {
+  it('the room on now picks its place and room; 天洞 has none here', () => {
     const was = { dungeon: st.game.dungeon, room: st.game.room, well: st.game.well };
     try {
       Object.assign(st.game, { dungeon: 1, room: 0, well: null }); expect(P.placeNow()).toBe(P.PLACES.buck); expect(P.variantNow()).toBe(0);
       st.game.room = 1; expect(P.variantNow()).toBe(1); st.game.room = 2; expect(P.variantNow()).toBe(2);
       shown = 0; expect(P.drawPlace(100)).toBe(true); expect(shown).toBeGreaterThanOrEqual(3);
-      st.game.dungeon = 5; expect(P.placeNow()).toBeNull(); expect(P.drawPlace(0)).toBe(false);
+      st.game.dungeon = 10; expect(P.placeNow()).toBeNull(); expect(P.drawPlace(0)).toBe(false);
     } finally { Object.assign(st.game, was); }
   });
 });

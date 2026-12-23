@@ -6,7 +6,7 @@ import { figure, WARM_LINE } from './figure';
 import { g, px, ell, drawTo } from './gfx';
 import { drawLitPerson, litPerson } from './props';
 import { drawTownKing } from './king';
-import { drawTownSelene } from './selene';
+import { drawTownSelene, townOf } from './selene';
 
 /** docs/ART.md palette: 围巾红, 黄铜, 星塔蓝, 木褐, 象牙白. */
 const SCARF = '#e8551f', BRASS = '#c9a24a', BRASS_D = '#8a6a2a', TOWER_BLUE = '#3a4a8a', WOOD = '#6b4a2f', IVORY = '#efe3c8';
@@ -138,6 +138,8 @@ export function drawTownsfolk(id: string, x: number, y: number, face: number): b
 /** Each with a wine-black ink line of their own, like everyone redrawn (docs/ART.md M6 统一重画; BACKLOG 181). */
 const isDrawn = (id: string): boolean => id in DRAW || litPerson(id);
 const inked: Record<string, object> = {};
+/** What person `id`'s picture is kept under (render/figure.ts pictureOf; tests). */
+export const inkedOf = (id: string): object => (id === 'selene' ? townOf : inked[id]);
 export function drawInked(id: string, x: number, y: number, face: number): boolean {
   if (!isDrawn(id)) return false;
   g.save(); g.translate(x, y); figure((inked[id] ??= {}), () => { drawFolk(id, 0, 0, face) || drawLitPerson(id, 0, 0, face); }, WARM_LINE); g.restore(); return true;
