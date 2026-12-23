@@ -11,12 +11,12 @@ import { statusOf } from '../logic/status';
 import type { BombProj, ChainProj, Mon } from '../logic/types';
 import { g, px, ell, tintColor } from './gfx';
 import { limb, type Ramp } from './figure';
-import { dome, hull, lightOn, tatters } from './bossFigure';
+import { dome, hull, lightOn, reel, tatters } from './bossFigure';
 import { at, breathe, CYAN, CYAN_L, gait, jolt, kneelLegs, leg, mob, part, rod, stance, trail } from './mobFigure';
 
 const IRON: Ramp = ['#5c606c', '#343740', '#1b1c24'], IRON_D: Ramp = ['#343740', '#22242c', '#14151c'], LINK = '#6f747f', LINK_L = '#a3a8b3';
 const HOOD: Ramp = ['#4a3440', '#2e2029', '#1b1219'], WINE: Ramp = ['#7a2434', '#561624', '#340d18'], SKIN = '#b08a70', SKIN_D = '#76584a', HAFT: Ramp = ['#6b4a2f', '#4a3424', '#2e2018'];
-const INK = '#0b0d18', MURK: Ramp = ['#2f3660', '#171a34', '#0b0d18'];
+const INK = '#0b0d18', MURK: Ramp = ['#48528e', '#222850', '#0f1226'];
 
 /** Chain links from (x0, y0) to (x1, y1): alternating iron rings every 3 px. */
 function links(x0: number, y0: number, x1: number, y1: number): void {
@@ -100,7 +100,7 @@ function claw(x: number, y: number, out: number, up: number): void {
   const mx = x + out * 0.55, my = y - up * 0.8 - 4, wx = x + out, wy = y - up; limb(x, y, mx, my, 7, 5, MURK); limb(mx, my, wx, wy, 5, 5, MURK); limb(x, y - 4, mx, my - 3, 1, 1, [CYAN_D, CYAN_D, CYAN_D]); limb(mx, my - 3, wx, wy - 3, 1, 1, [CYAN, CYAN, CYAN]);
   for (const i of [-1, 0, 1]) { const tx = wx + 9 - Math.abs(i) * 2, ty = wy + i * 5 + (i < 0 ? 0 : 1); limb(wx, wy + i * 2, wx + 5, wy + i * 5 - 1, 3, 2, MURK); limb(wx + 5, wy + i * 5 - 1, tx, ty, 2, 1, [CYAN, CYAN, CYAN]); }
 }
-const CYAN_D = '#2f7486';
+const CYAN_D = '#43a0b6';
 
 /**
  * 夜魇: a tall shapeless shadow, its edges wavering, ink dripping to the floor; one cold cyan eye. Claw: the shadow rears
@@ -113,7 +113,7 @@ export function drawWraith(e: Mon, sx: number, sy: number): void {
   if (s === 'act' && !pool) { const k = part(e, 0.06); lean = -6 + 14 * k; out = 12 + (full - 12) * k; up = 14 - 12 * k; rear = 6 * (1 - k); }
   if (s === 'recover' && !pool) { const k = 1 - part(e, C.recover); lean = 8 * k; out = full * k; up = 2; }
   if (s === 'wind' && pool) { const k = part(e, P.wind); eye = 1 - 0.7 * k; rear = -5 * k; lean = 4 * k; } if (s === 'act' && pool) { eye = 0.3; rear = -5; lean = 4; }
-  if (s === 'air') rear = 6; if (s === 'down' || (e.dead && e.z <= 0)) melt = 26 * part(e, 0.18); if (s === 'getup') melt = 26 * (1 - part(e, 0.3)); if (s === 'interrupted') rear = -6;
+  if (s === 'air') rear = 6; if (s === 'down' || (e.dead && e.z <= 0)) melt = 26 * part(e, 0.18); if (s === 'getup') melt = 26 * (1 - part(e, 0.3)); if (s === 'interrupted') { const k = reel(e); rear = -9 * k; melt = 7 * k; lean = -21 * k; eye = 1 + 0.6 * k; } // blown back, sagging, the eye wide
   // the weak spot lights up while the armor is on (statusOf: the same check the hits use), so the window for a heavy hit shows
   const lit = statusOf(e) === 'armor' && !e.dead, H = Math.round(45 + rear - melt), f = Math.floor(t * 6), wob = (i: number): number => Math.round(Math.sin(f * 0.8 + i * 1.3) * 1.4);
   const ex = Math.round(lean) + 3, ey = -H + Math.round(H * 0.26), eh = Math.max(1, Math.round(5 * eye)), walk = s === 'walk' ? Math.round(Math.sin(t * 5) * 2) : 0;

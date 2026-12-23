@@ -7,7 +7,7 @@ import { limb, type Ramp } from './figure';
 import { dome, hull, lightOn, tatters, type STAND } from './bossFigure';
 import { at, breathe, CYAN, CYAN_L, gait, jolt, leg, loose, mob, part, rod, stance, trail } from './mobFigure';
 
-const INK: Ramp = ['#363e70', '#1a1e3e', '#0b0d18'], INK_D: Ramp = ['#1a1e3e', '#0b0d18', '#0b0d18'], EDGE: Ramp = ['#3a7f94', '#3a7f94', '#3a7f94'], LIT: Ramp = [CYAN, CYAN, CYAN];
+const INK: Ramp = ['#4e5a9a', '#272d5a', '#10132a'], INK_D: Ramp = ['#272d5a', '#10132a', '#10132a'], EDGE: Ramp = ['#48a6bc', '#48a6bc', '#48a6bc'], LIT: Ramp = [CYAN, CYAN, CYAN];
 
 /** The sword from the hand at (x, y), `len` px long, `a` radians from pointing straight ahead (negative raises it); the drop hangs off its tip. `lit`: spine and drop in cold cyan (winding up and cutting), the only tell 连斩 has on the dark ink. */
 function sword(x: number, y: number, len: number, a: number, drop: number, lit: boolean): void {

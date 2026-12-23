@@ -21,11 +21,11 @@ const GLASS: Ramp = ['#7d8cd0', '#3a4470', '#262c50'], SAND: Ramp = ['#c4b080', 
 /** 星塔蓝 and 奇术紫 (docs/ART.md 赛勒斯: his spells' light). */
 const TOWER = '#5a6cc0', ARCANE = '#9b6bff';
 
-/** Hourglass turn (0 upright → 1 upside down), jammed askew, the hand raised (0–1), the clock hand call (0–1), arms wide (0–1; under 0: the near hand held up before his chest), the far one alone (0–1), lean, crouch, a breath's rise, legs, sitting, the engine's glow. */
-interface Pose { turn: number; jam: boolean; hand: number; call: number; wide: number; far: number; lean: number; crouch: number; up: number; legs: Steps; sit: boolean; glow: number }
+/** Hourglass turn (0 upright → 1 upside down), jammed askew, the hand raised (0–1), the clock hand call (0–1), arms wide (0–1; under 0: the near hand held up before his chest), the far one alone (0–1), lean, crouch, a breath's rise, legs, sitting, the engine's glow, both palms pressed out ahead (0–1). */
+interface Pose { turn: number; jam: boolean; hand: number; call: number; wide: number; far: number; lean: number; crouch: number; up: number; legs: Steps; sit: boolean; glow: number; press: number }
 
 function pose(e: Mon): Pose {
-  const f = breath(e), p: Pose = { turn: 0, jam: false, hand: 0, call: 0, wide: 0, far: 0, lean: 0, crouch: 0, up: RISE[f], legs: STAND, sit: false, glow: 0 };
+  const f = breath(e), p: Pose = { turn: 0, jam: false, hand: 0, call: 0, wide: 0, far: 0, lean: 0, crouch: 0, up: RISE[f], legs: STAND, sit: false, glow: 0, press: 0 };
   const A = bossMove(e), s = e.state, w = A ? (e.phase === 2 ? A.rageWind ?? A.wind : A.wind) : 1, k = clamp(e.st / (w || 1), 0, 1);
   if (s !== 'idle') p.up = 0;
   if (s === 'walk') { p.legs = steps(e.anim * 5, 6, 2); p.crouch = p.legs.dip; p.lean = 2; }
@@ -33,7 +33,7 @@ function pose(e: Mon): Pose {
   if (s === 'recover' && A?.do === 'orb') { p.hand = clamp(1 - e.st / 0.3, 0, 1); p.lean = 4 * p.hand; }
   if ((s === 'wind' || s === 'act') && A?.do === 'marks') { p.call = s === 'act' ? 1 : Math.min(1, k * 1.5); p.lean = s === 'act' ? 3 : -3 * k; }
   if (s === 'wind' && A?.do === 'rewind') { p.turn = k; p.glow = k; p.far = Math.min(1, k * 4); p.wide = -p.far; p.lean = 2; } // the near arm stays clear of the hourglass that is to be struck
-  if (s === 'wind' && A?.do === 'ring') { p.crouch = 6 * k; p.glow = k; p.wide = -Math.min(1, k * 2); p.lean = 2 * k; }
+  if (s === 'wind' && A?.do === 'ring') { p.press = Math.min(1, k * 2); p.crouch = 8 * p.press; p.glow = k; p.lean = 12 * p.press; p.legs = { ...STAND, legA: 5 * p.press, legB: -6 * p.press }; } // bowed over both palms, gathering the ring he then flings his arms wide to let go
   if ((s === 'act' || s === 'recover') && A?.do === 'ring') p.wide = s === 'act' ? 1 : clamp(1 - e.st / 0.5, 0, 1);
   if (s === 'flinch') p.lean = -5;
   if (s === 'interrupted') { p.crouch = 6; p.lean = -7; if (A?.do === 'rewind') p.jam = true; }
@@ -101,6 +101,7 @@ export function drawCyrus(e: Mon): void {
     bootAt(-3 + q.legs.legB, -q.legs.liftB, 6, YOUNG); bootAt(6 + q.legs.legA, -q.legs.liftA, 6, YOUNG);
     // the far arm: called up to the clock, flung wide, or folded into its sleeve
     if (q.call > 0) { const u = q.call; sleeve(bx + 6, by - 46, bx + 11 + 3 * u, by - 40 - 28 * u, 8, [ROBE[1], ROBE[2], ROBE[2]], false); hand(bx + 12 + 3 * u, by - 43 - 28 * u, true); }
+    else if (q.press > 0) { const u = q.press; sleeve(bx + 6, by - 45, bx + 11 + 14 * u, by - 40 - 2 * u, 9, [ROBE[1], ROBE[2], ROBE[2]], false); hand(bx + 14 + 14 * u, by - 41 - 2 * u, true); }
     else if (q.wide > 0 || q.far > 0) { const n = Math.max(q.wide, q.far); sleeve(bx + 6, by - 46, bx + 9 + 13 * n, by - 38 - 16 * n, 9, [ROBE[1], ROBE[2], ROBE[2]], false); hand(bx + 11 + 13 * n, by - 40 - 16 * n, true); }
     // the robe: narrow shoulders, a high sash, the skirt to the floor
     hull([[-50, -6, 6], [-46, -9, 9], [-38, -8, 8], [-32, -7, 7], [-18, -10, 10], [hem, -14 - sway * 0.5, 13]], ROBE, bx, by, 2, 0.32); tatters(bx - 14 - sway * 0.5, bx + 13, by + hem, [2, 3, 2, 3, 2, 3], sway * 0.3, ROBE);
@@ -116,6 +117,7 @@ export function drawCyrus(e: Mon): void {
     // the near arm: raised for 星弹 (the orb gathers in his palm), flung wide or drawn in, or the hand in front of him
     const n = q.wide;
     if (q.hand > 0) { sleeve(bx - 6, by - 44, tx - 3, ty + 1, 9, ROBE, true); pix.cloth = false; hand(tx, ty, false); }
+    else if (q.press > 0) { const u = q.press; sleeve(bx - 6, by - 44, bx + 6 + 13 * u, by - 30 - 2 * u, 9, ROBE, true); pix.cloth = false; hand(bx + 9 + 13 * u, by - 31 - 2 * u, true); }
     else if (n > 0) { sleeve(bx - 6, by - 44, bx - 8 - 11 * n, by - 34 - 20 * n, 9, ROBE, true); pix.cloth = false; hand(bx - 9 - 11 * n, by - 37 - 20 * n, true); }
     else if (n < 0) { sleeve(bx - 6, by - 44, bx + 9, by - 34, 8, ROBE, true); pix.cloth = false; hand(bx + 11, by - 36, true); }
     else { sleeve(bx - 6, by - 44, bx + 6 - sway * 0.4, by - 29 - late, 9, ROBE, true); pix.cloth = false; hand(bx + 8 - sway * 0.4, by - 29 - late, false); }

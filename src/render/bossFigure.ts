@@ -1,7 +1,7 @@
 // What the redrawn bosses are made with (BACKLOG 177, docs/ART.md M6 统一重画), on top of render/figure.ts: `hull` (a body, coat
 // or shell given row by row, in three shades with a dithered fold), `dome` (a round one), legs that bend, the breath and
 // step frames, the weak spot, statue grey for the ones who are out, and a star shade's one deep indigo. Looks only.
-import { game } from '../logic/state';
+import { game, W } from '../logic/state';
 import { breakable } from '../logic/combat';
 import type { Mon } from '../logic/types';
 import { BOSS_FRAME, figure, INK_LINE, limb, pictureOf, type Ramp } from './figure';
@@ -26,6 +26,12 @@ export function starShade(c: string): string {
 export function bossFigure(e: Mon, paint: (p: Pix) => void, ink = INK_LINE, of: object = e): void {
   const was = shadesNow(); if (e.shade) setShades(starShade);
   figure(of, paint, ink, BOSS_FRAME); setShades(was);
+}
+
+/** How far out of its stance an interrupted one is thrown (0 to 1): most of it on the very frame of the blow (the hit stop holds that one), held, and back in it as the stun (`brkStun`) ends, so it never jumps back. */
+export function reel(e: Mon): number {
+  const stun = (e.kind === 'boss' ? W.D.bosses[e.bid]?.brkStun : W.D.monsters[e.kind as 'golem']?.brkStun) ?? 0.6;
+  return Math.min(1, 0.7 + e.st * 3, Math.max(0, (stun - e.st) / 0.18));
 }
 
 /** Frame 0 to 3 of its breath, slow and deep. */

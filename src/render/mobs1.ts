@@ -60,8 +60,8 @@ export function drawSkeleton(e: Mon, sx: number, sy: number): void {
     // a strip of old cloth at the hips; pelvis, spine, ribs over the dark inside
     limb(-3, -14 + L.dip, -5 - sw * 0.7, -7, 4, 2, RAG); px(-4, -15 + L.dip, 8, 3, BONE[1]); px(-4, -15 + L.dip, 5, 1, BONE[0]); px(-1, -13 + L.dip, 3, 1, PIT);
     limb(bx, y0 - 26, 0, -14 + L.dip, 2, 2, BONE_D);
-    hull([[-27, -5, 5], [-22, -5, 5], [-17, -3, 4]], [PIT, PIT, PIT], bx, y0);
-    for (let i = 0; i < 4; i++) { const w = [5, 5, 4, 3][i], y = y0 - 26 + i * 2.6; px(bx - w, y, w * 2, 1, BONE[1]); px(bx - w, y, 4, 1, BONE[0]); px(bx + w - 2, y + 1, 1, 1, BONE[2]); } px(bx, y0 - 26, 1, 9, BONE[2]);
+    // three ribs far enough apart that the night shows between them past the ink line, one flat colour too (BACKLOG 183c)
+    for (let i = 0; i < 3; i++) { const w = [6, 7, 5][i], y = y0 - 28 + i * 5; px(bx - w, y, w * 2, 1, BONE[1]); px(bx - w, y, 5, 1, BONE[0]); px(bx - w, y + 1, 1, 1, BONE[1]); px(bx + w - 1, y + 1, 1, 1, BONE[2]); }
     leg(2, -14 + L.dip, 3 + L.legA, L.liftA, 2, BONE, BONE); px(-4, -13 + L.dip, 7, 1, RAG[1]);
     // skull in an old iron cap
     const hx = Math.round(lean) - 4, hy = y0 - 38; px(hx + 2, hy + 9 + jaw, 5, 1, BONE[1]); px(hx + 3, hy + 8 + jaw, 3, 1, PIT); px(hx + 3, hy + 10, 2, 2, BONE[2]);
@@ -88,7 +88,8 @@ export function drawImp(e: Mon, sx: number, sy: number): void {
   const y0 = L.dip - b.up - up, cx = Math.round(lean * 0.4);
   mob(e, sx, sy, false, () => {
     // tail with a flame at its end, hooved legs, the little round belly glowing from inside
-    const sw = trail(e, 4); limb(-4, y0 - 6, -9 - sw, y0 - 5, 2, 1, FIRE); limb(-9 - sw, y0 - 5, -11 - sw, y0 - 9, 1, 1, FIRE); px(-12 - sw, y0 - 12 - lit % 2, 3, 3, LAMP_ORANGE); px(-11 - sw, y0 - 11, 1, 2, FLAME);
+    const sw = trail(e, 4); const lie = s === 'down' || (e.dead && e.z <= 0) ? part(e, 0.1) : s === 'getup' ? 1 - part(e, 0.25) : 0, u = (a: number, b: number): number => a + (b - a) * lie; // on its back the tail runs out along the floor past its feet, not into it
+    limb(-4, y0 - 6, u(-9 - sw, -7), y0 + u(-5, 1), 2, 1, FIRE); limb(u(-9 - sw, -7), y0 + u(-5, 1), u(-11 - sw, -6), y0 + u(-9, 6), 1, 1, FIRE); px(u(-12 - sw, -8), y0 + u(-12 - lit % 2, 6), 3, 3, LAMP_ORANGE); px(u(-11 - sw, -7), y0 + u(-11, 7), 1, 2, FLAME);
     leg(-2, -6 + L.dip - up, -3 + legs.legB, legs.liftB, 2, [FIRE[1], FIRE[2], FIRE[2]], [FIRE[2], FIRE[2], IRON_B[2]]);
     limb(cx + 3, y0 - 11, bx + 2, by + (bomb ? 1 : 0), 2, 2, [FIRE[1], FIRE[2], FIRE[2]]);
     dome(cx, y0 - 8, 5, 5, FIRE); dome(cx + 1, y0 - 7, 3, 3, [FLAME, LAMP_ORANGE, FIRE[0]]);

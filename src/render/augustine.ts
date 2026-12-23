@@ -29,8 +29,8 @@ function pose(e: Mon): Pose {
   // 杖击: the staff drawn back over the shoulder, then the orb driven down ahead (72 out)
   if (s === 'wind' && mv === 'strike') { p.a = -0.75 * u; p.hx = 15 - 9 * u; p.hy = 34 + 6 * u; p.lean = -5 * u; }
   if (s === 'act' && mv === 'strike') { p.a = -0.75 + 2.13 * clamp(e.st / 0.04, 0, 1); p.hx = 30; p.hy = 34; p.lean = 9; p.crouch = 2; p.legs = { ...STAND, legA: 7, legB: -4 }; }
-  // 晨光: the staff lifted off the floor, the orb filling with light
-  if ((s === 'wind' || s === 'act') && mv === 'rays') { const v = s === 'act' ? 1 : u; p.a = 0.12 * v; p.hx = 17; p.hy = 34 + 9 * v; p.glow = s === 'act' ? 1 : k; p.free = 0.5 * v; }
+  // 晨光: the staff held out ahead at arm's length, leaning over the floor it will light, the free hand back; the orb filling with light (晨曦 holds it up high: BACKLOG 183c)
+  if ((s === 'wind' || s === 'act') && mv === 'rays') { const v = s === 'act' ? 1 : u; p.a = 0.42 * v; p.hx = 15 + 7 * v; p.hy = 34 + 5 * v; p.glow = s === 'act' ? 1 : k; p.lean = 7 * v; p.legs = { ...STAND, legA: 7 * v, legB: -4 * v }; }
   // 摘星: the staff tipped at the hero, the cage swinging open, the free hand drawing them in; then it snaps shut
   if (s === 'wind' && mv === 'pluck') { p.a = 0.5 * u; p.hx = 16; p.hy = 36; p.open = k; p.glow = k; p.free = u; p.lean = 3 * u; }
   if (s === 'act' && mv === 'pluck') { const drag = A?.drag?.time ?? 0.6, pull = e.st < drag; p.a = pull ? 0.4 : 0.6; p.hx = pull ? 13 : 18; p.hy = 36; p.open = pull ? 1 : 0; p.glow = 1; p.free = pull ? 1 : 0; p.lean = pull ? -5 : 5; }

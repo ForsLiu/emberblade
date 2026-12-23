@@ -77,12 +77,13 @@ function lance([lt, mid, dk]: Ramp, grip: Ramp, x: number, y: number, a: number)
   limb(24, -7, 14, -12, 3, 1, [lt, mid, dk]); limb(24, 6, 15, 10, 3, 1, [mid, dk, dk]); px(39, -5, 1, 2, dk); px(26, -5, 9, 1, dk);
   g.restore();
 }
-/** The dragon's eye (weak spot), its middle at (x, y): cold cyan with a slit, brighter through a wind-up; starlight white while breakable (never red: the scales round it turn red as she is hurt). */
+/** The dragon's eye (weak spot), its middle at (x, y): cold cyan with a slit, brighter through a wind-up; starlight white while breakable ; in rage a thin red ring round it (BACKLOG 183c: the scales turn red with her HP, not with her rage). */
 function eye(e: Mon, x: number, y: number, glow: number): void {
   if (glow > 0 && !e.dead) lightOn(e, x, y, 5 + 7 * glow, 5 + 6 * glow, CYAN, 0.25 + 0.4 * glow);
   overlaySpot(e, x - 5, y - 5, 11, 11, (c) => {
     if (e.dead && !e.shade) { px(x - 3, y, 6, 1, STONE_D[2]); return; }
-    const on = flashing(e); px(x - 3, y - 2, 7, 5, INK_LINE); px(x - 2, y - 2, 5, 5, on ? c[0] : CYAN); px(x - 3, y - 1, 7, 3, on ? c[0] : glow > 0.5 ? CYAN_L : CYAN); if (!on) px(x, y - 2, 1, 5, INK_LINE);
+    const on = flashing(e); if (e.phase === 2 && !on) { const r = '#ff6b6b'; px(x - 4, y - 4, 9, 9, INK_LINE); px(x - 3, y - 3, 7, 1, r); px(x - 3, y + 3, 7, 1, r); px(x - 4, y - 2, 1, 5, r); px(x + 4, y - 2, 1, 5, r); } // weak spot, raging
+    px(x - 3, y - 2, 7, 5, INK_LINE); px(x - 2, y - 2, 5, 5, on ? c[0] : CYAN); px(x - 3, y - 1, 7, 3, on ? c[0] : glow > 0.5 ? CYAN_L : CYAN); if (!on) px(x, y - 2, 1, 5, INK_LINE);
   });
 }
 

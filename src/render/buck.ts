@@ -10,7 +10,7 @@ import { clamp } from '../logic/util';
 import { bossMove } from '../logic/boss';
 import type { BombProj, Mon } from '../logic/types';
 import { g, px, ell, tinted } from './gfx';
-import { bitmap, follow, limb, tone, WARM_LINE, type Ramp } from './figure';
+import { BOSS_FRAME, bitmap, figure, follow, limb, tone, WARM_LINE, type Ramp } from './figure';
 import { bossFigure, bossLeg, breath, core, dome, hull, kneeling, LATE, RISE, STAND, steps, type Steps } from './bossFigure';
 
 /** His colours: patched leather, the red bandana, the iron of the bucket and hoops, the wood of mallet and kegs. */
@@ -90,12 +90,22 @@ function tails(x: number, y: number, back: number, t: number): void {
 }
 const fist = (x: number, y: number): void => { x = Math.round(x); y = Math.round(y); px(x - 4, y - 4, 8, 8, SKIN[1]); px(x - 4, y - 4, 7, 2, SKIN[0]); px(x - 4, y + 3, 8, 1, SKIN[2]); for (const k of [-2, 1]) px(x + k, y - 1, 1, 4, SKIN[2]); };
 
+/** The mallet he let go of, where it lies: he runs off without it (BACKLOG 183c), and it stays for as long as the hero is in this room. */
+let left: { x: number; y: number; face: number; at: string } | null = null;
+const malletOf = {}, here = (): string => `${game.dungeon}.${game.room}`;
+export function drawMalletLeft(cam: number): void {
+  if (left && left.at !== here()) left = null;
+  if (!left || W.ents.some((e) => e.bid === 'buck' && e.end !== 'flee')) return; // still in his own picture
+  g.save(); g.translate(Math.round(left.x - cam), Math.round(left.y)); g.scale(left.face, 1); figure(malletOf, () => mallet(12, -13, 0), WARM_LINE, BOSS_FRAME); g.restore();
+}
+
 /** 巴克 with his feet at (0, 0), facing right (the caller has translated and mirrored). */
 export function drawBuck(e: Mon): void {
   const q = pose(e), c = Math.round(q.crouch), bx = Math.round(q.lean * 0.6), by = c - q.up, lag = follow(e, q.flee ? 150 : e.vx * e.face, e.vz);
   const kx = q.flee ? bx + 19 : bx - 23, ky = q.flee ? by - 46 : by - 53, hx = bx + 3 + Math.round(q.lean * 0.4), hy = by - 68;
+  if (!e.dead) left = null; else if (q.kneel && !e.shade) left = { x: e.x, y: e.y, face: e.face, at: here() };
   bossFigure(e, (pix) => {
-    // the mallet he dropped lies on the floor in front of him while he kneels
+    // the mallet he dropped lies on the floor in front of him while he kneels (once he runs: drawMalletLeft)
     if (q.kneel) mallet(12, -13, 0);
     const hip = Math.min(-10, -24 + by);
     if (!q.flee) backKeg(kx, ky);
