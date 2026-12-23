@@ -46,8 +46,14 @@ export function sayOnce(key: string, ent: Actor): boolean {
 
 /** A one-time line from someone in 落星镇 straight below (举灯的人, BACKLOG 166), at the bottom of the picture: only when nobody is speaking, never kept for later. */
 export function sayLow(key: string): void {
-  if (game.talk.length || !W.hero || !sayOnce(key, W.hero)) return;
+  if (game.choice || game.talk.length || !W.hero || !sayOnce(key, W.hero)) return;
   game.talk[0].low = true;
+}
+
+/** 你的影子 kneels (BACKLOG 182): a line from below still up goes at once, and does not count as said: they say it the next time. */
+export function hushLow(): void {
+  const cut = game.talk.filter((b) => b.low).map((b) => b.key); if (!cut.length) return;
+  game.talk = game.talk.filter((b) => !b.low); save.flags.seen = save.flags.seen.filter((k) => !cut.includes(k));
 }
 
 /** Advances the bubble on screen (game time) and drops bubbles whose speaker is gone. */

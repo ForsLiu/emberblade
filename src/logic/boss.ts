@@ -237,7 +237,7 @@ export function bossAI(e: Mon, dt: number): void {
   tideClock(e, dt); // 夜潮 (BACKLOG 166)
   if (pauseStep(e)) return; // 雷纳德's outstretched hand (BACKLOG 107): no moves meanwhile
   // rage waits for a pause due at the same HP to be over (SPEC M4 5.: the hand first, then rage)
-  if (e.phase === 1 && e.hp < e.maxHp * 0.5 && !pauseDue(e)) { e.phase = 2; banner(fmt(TXT.bannerRage, { name: M.name })); sfx('roar'); shake(4); if (M.halfLine && !e.shade && !game.dojo && !save.over) sayOnce(M.halfLine, e); if (startForm(e)) return; } // 维克多 → 夜罚者 (BACKLOG 111)
+  if (e.phase === 1 && e.hp < e.maxHp * 0.5 && !pauseDue(e)) { e.phase = 2; banner(fmt(TXT.bannerRage, { name: M.name }), true); sfx('roar'); shake(4); if (M.halfLine && !e.shade && !game.dojo && !save.over) sayOnce(M.halfLine, e); if (startForm(e)) return; } // 维克多 → 夜罚者 (BACKLOG 111)
   switch (e.state) {
     case 'idle': case 'walk': {
       if (e.foe && !e.foe.act) { e.vx = 0; e.vy = 0; e.state = 'idle'; break; } // 修炼场 行动 off (BACKLOG 55): stands and takes hits

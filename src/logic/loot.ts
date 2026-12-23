@@ -105,7 +105,7 @@ export function pickup(it: Item): void {
   const hero = W.hero!;
   landed(it); // a 史诗 or 神器 caught before it touched the floor still gets its show (SPEC M5 5.)
   it.got = true;
-  if (it.k === 'gold') { save.gold += it.v; game.stats.gold += it.v; sfx('coin'); addNum(hero, '+' + it.v, 'gold'); }
+  if (it.k === 'gold') { save.gold += it.v; game.stats.gold += it.v; sfx('coin'); if (!game.choice) addNum(hero, '+' + it.v, 'gold'); } // no number from 你的影子 kneeling on (BACKLOG 182): the result has it
   else if (it.k === 'hp') { const v = Math.round(hero.maxHp * 0.3); hero.hp = Math.min(hero.maxHp, hero.hp + v); addNum(hero, '+' + v, 'heal'); sfx('pick'); }
   else if (it.k === 'mp') { const v = Math.round(hero.maxMp * 0.4); hero.mp = Math.min(hero.maxMp, hero.mp + v); addNum(hero, '+' + v, 'mp'); sfx('pick'); }
   else if (it.k === 'eq') {

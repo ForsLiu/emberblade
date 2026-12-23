@@ -32,9 +32,10 @@ import { possessBuffs } from '../logic/possess';
 import { drawTombHud } from './runeGear';
 import { awakeCell, drawAwakeHud } from './awake';
 import { cdText } from '../logic/skillKey';
-import { bannerMid, comboBox, gearRowX, msgMid, NUM_R, NUM_Y, WORD_R, WORD_SIZE, WORD_Y, type Box } from '../logic/hudDodge';
+import { bannerMid, bossWords, comboBox, gearRowX, msgBox, msgMid, underWords, NUM_R, NUM_Y, WORD_R, WORD_SIZE, WORD_Y, type Box } from '../logic/hudDodge';
 import { hpCost, mpCost } from '../logic/blood';
 import { drawGearRow } from './gearHud';
+import { drawFace, FACE } from './faces';
 import { drawLampRow } from './tide';
 import { lampNow } from '../logic/tide';
 import { drawBoonRow, drawShatterCell } from './boons';
@@ -56,7 +57,7 @@ function bar(x: number, y: number, w: number, h: number, k: number, c1: string, 
 export function drawHUD(): void {
   const hero = W.hero, D = W.D;
   if (!hero) return;
-  R(5, 5, 22, 22, '#0b0810'); R(6, 6, 20, 20, '#2e2440'); R(11, 11, 10, 10, '#f0c09a'); R(10, 8, 12, 4, '#e9e3da'); R(9, 10, 3, 6, '#e9e3da'); R(18, 14, 2, 2, '#20141a'); R(10, 21, 12, 3, '#ff6a2a');
+  drawFace(cx, 'hero', 4 * S, 4 * S, FACE * S); // 对话头像 (BACKLOG 182)
   const nm = heroName(); T(nm, 30, 9, 6.5, '#efe6d8', 'left', 800);
   // Lv next to the name (BACKLOG 61), then the branch (BACKLOG 44; 剑士 before changing class)
   let nx = 30 + cx.measureText(nm).width / S + 4; const lvT = fill(TXT.level.lv, { 等级: heroLv() }); T(lvT, nx, 9, 5.5, STAR_GOLD, 'left', 800);
@@ -200,10 +201,11 @@ export function drawNums(): void {
   // merged numbers (BACKLOG 126) last, over the single hits that pop around them
   for (const n of [...W.nums.filter((x) => (x.n ?? 1) < 2), ...W.nums.filter((x) => (x.n ?? 1) >= 2)]) {
     // colour, size, mark, outline and how long it lasts by kind: one function (render/numLook.ts, BACKLOG 68, 69)
-    const L = numLookOf(n), life = L.life ?? 0.95, a = (1 - clamp((n.t - (life - 0.4)) / 0.4, 0, 1)) * yieldOf(n); if (a <= 0) continue; cx.globalAlpha = a;
+    const L = numLookOf(n), life = L.life ?? 0.95, a = (1 - clamp((n.t - (life - 0.4)) / 0.4, 0, 1)) * yieldOf(n); if (a <= 0) continue;
     // it pops when it comes up, and again each time a hit merges into it (BACKLOG 126)
     const size = L.size * (n.t - (n.pop ?? 0) < 0.08 ? 1.35 : 1), yy = view.top + n.y - n.z - 8 - numRise(n), x0 = n.x - game.camX - view.x0 + (L.dx ?? 0);
     const half = n.kind === 'copy' ? n.v.length * L.size / 2 + 4 : 0, xx = half ? clamp(x0, half, view.w - half) : x0; // 你的影子's skill name stays on screen when it is off it (playtest 165)
+    cx.globalAlpha = yields(n) || n.kind === 'hurt' || n.kind === 'cost' ? a * underWords(yy, size, view.top) : a; // the boss's big words (BACKLOG 182)
     if (L.shade) T(n.v, xx + 1, yy + 1, size, L.shade, 'center', 900, 'rgba(0,0,0,0)');
     T(n.v, xx, yy, size, n.col ?? L.col, 'center', 900, L.edge);
     // 合并的数字 (BACKLOG 126, docs/ART.md): "×{次数}" right of it, one size smaller, the same colour
@@ -239,6 +241,7 @@ export function drawBanner(): void {
     cx.globalAlpha = clamp(a, 0, 1) * yieldAlpha(); T(b.text, view.w / 2, by, 16 * sc, '#ffdcae', 'center', 900); if (floorLine(b.text)) R(view.w / 2 - 36, by + 8, 72, 0.6, '#5fd0e0'); cx.globalAlpha = 1; // steps back for a 史诗 (SPEC M5.5 1b)
     hudInfo.banner = { y: view.topPx + (by - 11) * view.css, h: 22 * view.css };
   }
+  if (bossWords()) { hudInfo.msgLow = null; return; } // the pickup lines wait for the boss's words to go (BACKLOG 182)
   const n = game.msgs.length, my = msgMid(view.top); hudInfo.msgLow = n ? view.topPx + (my + (n - 1) * 11 + 4) * view.css : null;
   game.msgs.forEach((m, i) => { cx.globalAlpha = clamp(m.t > 2.6 ? 1 - (m.t - 2.6) / 0.6 : 1, 0, 1); T(m.text, view.w / 2, my + i * 11, 7, m.col, 'center', 800); });
   cx.globalAlpha = 1;
@@ -246,6 +249,13 @@ export function drawBanner(): void {
   // not in a room with no waves (审判庭地牢's 礼拜堂, BACKLOG 111: nothing on screen hints at anything there)
   if (game.doorOpen && game.mode === 'play' && !game.absorb && !game.lake && roomWaves().length) { cx.globalAlpha = 0.55 + 0.45 * Math.sin(game.time * 5); T(lastRoom() ? TXT.hudDoor : TXT.hudDoorNext, view.w - 110, view.top + 150, 8, '#ffdcae', 'center', 800); cx.globalAlpha = 1; }
 }
+
+/** The pickup lines as drawn, logical px; null with none up or while the boss's big words are. */
+export function msgRect(): Box | null {
+  const m = bossWords() ? [] : game.msgs; return m.length ? msgBox(view.w, view.top, m.length, Math.max(...m.map((x) => textWidth(x.text, 7, 800)))) : null;
+}
+/** A box in CSS px as one in logical px of the screen canvas. */
+export const toView = (b: Box): Box => ({ x: (b.x - view.left) / view.css, y: (b.y - view.topPx) / view.css, w: b.w / view.css, h: b.h / view.css });
 
 /** Last boss pointer drawn (view coordinates, dir 'l' | 'r' | 'd'), for tests; null when none. */
 export const hudInfo = {

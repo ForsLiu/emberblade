@@ -8,7 +8,7 @@ import { bagOrder, isWorn } from '../logic/bag';
 import { breakOne, breakYield, bulk, bulkPick, buyBack, canBuy, canLet, sellOne, sellPrice, SET_PIECE, type ShopFilter } from '../logic/shop';
 import { fullArmorSet } from '../logic/sets';
 import { storyLine } from '../logic/story';
-import { drawPortrait, PIC_W, PIC_H } from '../render/townPeople';
+import { faceOn } from '../render/faces';
 import { drawMatIcon, MAT } from '../render/gearIcons';
 import { el, icon, itemName } from './equip';
 import { $ } from './dom';
@@ -22,10 +22,7 @@ type ForgeTab = 'forge' | 'smash';
 const view: { shop: ShopTab; forge: ForgeTab; sf: ShopFilter; ff: ShopFilter; ask: number; sure: boolean } = { shop: 'sell', forge: 'forge', sf: { tier: 0, slot: 'all' }, ff: { tier: -1, slot: 'all' }, ask: -1, sure: false };
 
 const matText = (mat: number, n: number): string => fill(TXT.mat, { 材料名: TXT.mats[mat] ?? '', 数量: n });
-function portrait(id: string, who: string): void {
-  const cv = $<HTMLCanvasElement>(id); cv.width = PIC_W; cv.height = PIC_H;
-  const ctx = cv.getContext('2d'); if (ctx) drawPortrait(ctx, who);
-}
+const portrait = (id: string, who: string): void => { faceOn($<HTMLCanvasElement>(id), who); };
 
 /** The 品级 and 部位 filters (全部 first), written into `box`. */
 function tools(box: HTMLElement, f: ShopFilter): void {

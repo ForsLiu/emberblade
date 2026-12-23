@@ -2,9 +2,10 @@
 import { save } from '../logic/state';
 import { fill, fmt, TXT } from '../logic/text';
 import { curEquip, forgeInfo, forgeOnce, matWorthOf, matDefault, matEnough, matMin, weaponLv } from '../logic/gear';
-import { bookView } from '../logic/book';
+import { bookView, bookWho } from '../logic/book';
 import { epicWorn } from '../logic/sets';
 import { storyLine } from '../logic/story';
+import { faceOn } from '../render/faces';
 import { $ } from './dom';
 import { showOv } from './overlays';
 import { installEquip } from './equip';
@@ -57,6 +58,7 @@ export function showBook(): void {
   for (const [id, items] of [['bkLit', v.lit], ['bkForgot', v.forgot], ['bkEnds', v.ends]] as const) {
     const ol = $(id); ol.textContent = '';
     for (const t of items) ol.append(el('li', t));
+    if (id === 'bkLit') bookWho(save).forEach((who, i) => ol.children[i]?.prepend(faceOn(document.createElement('canvas'), who))); // their 对话头像 (BACKLOG 182)
     if (!items.length) ol.append(el('li', TXT.bookEmpty, 'none'));
   }
   if (v.shards) $('bkEnds').append(el('li', v.shards, 'shards'));

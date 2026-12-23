@@ -28,6 +28,7 @@ import { endTrain, needsTraining } from '../logic/train';
 import { chapterEndLines } from '../logic/gate';
 import { litOf } from '../logic/endings';
 import { hideOv } from './overlays';
+import { faceOn } from '../render/faces';
 import { endDojo } from '../logic/dojo';
 import { mainKey } from '../logic/keys';
 import { classChosen, classKey, installClassPick, showClassPick } from './classPick';
@@ -176,7 +177,7 @@ function toCredits(): void {
   // 举灯的人: this character's people lit, in their order (docs/STORY.md 制作人员名单（M6）)
   const lamps = litOf(), names = $('crNames'); names.textContent = '';
   $('crLampsT').textContent = TXT.creditsLamps; $('crLampsT').hidden = !lamps.length; $('crLast').textContent = TXT.creditsLast;
-  for (const id of lamps) { const n = document.createElement('span'); n.textContent = PEOPLE[id].name; names.append(n); }
+  for (const id of lamps) { const n = document.createElement('span'); n.append(faceOn(document.createElement('canvas'), id), PEOPLE[id].name); names.append(n); }
   menu('ovCredits', 'sky');
 }
 

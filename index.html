@@ -458,9 +458,10 @@ body.portrait[data-bg=town] .trade .bag{flex:1 1 auto}
 .trade>*{flex:none}
 .trade .tPane{display:flex;flex-direction:column;flex:0 1 auto;min-height:0}
 .trade .tPane[hidden]{display:none}
-.trade .tHead{display:flex;align-items:flex-end;justify-content:center;gap:8px}
+.trade .tHead{display:flex;align-items:center;justify-content:center;gap:8px}
 .trade .tHead h2{margin:0}
-.trade .who{width:22px;height:30px;image-rendering:pixelated}
+.trade .who{width:48px;height:48px;image-rendering:pixelated}@media (max-height:460px){.trade .who{width:36px;height:36px}}
+#bkLit canvas,#crNames canvas{width:24px;height:24px;flex:none;image-rendering:pixelated;vertical-align:middle;margin-right:6px}#bkLit li{margin-bottom:3px;white-space:nowrap}#crNames span{display:flex;align-items:center;justify-content:center;white-space:nowrap}
 /* 百星井 (BACKLOG 148, docs/ART.md 界面·百星井的面板): three rows — a 12 px icon, the name and its line, 下井; a locked row dimmed with its note */
 #wlRows{display:flex;flex-direction:column;gap:6px;margin:6px 0}
 .wlRow{display:flex;align-items:center;gap:10px;padding:4px 8px;border-radius:10px;border:1px solid var(--line);background:#261d31;text-align:left}

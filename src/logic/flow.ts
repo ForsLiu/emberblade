@@ -57,6 +57,7 @@ import { endPity } from './pity';
 import { dropShowReal, dropShowScale, resetDropShow } from './dropShow';
 import { resetGearHud } from './gearHud';
 import { floorBanner, floorCleared, inLight, lastRoomStep, newWell, toFloor, wellRoom } from './well';
+import { bossWords } from './hudDodge';
 import { wellEnded } from './wellEnd';
 import { clearBoonTally, offerBoons } from './boons';
 import { placeChest } from './abyss';
@@ -75,7 +76,7 @@ export function nextWave(): void {
   const wave = waves[game.wave], boss = wave.some((s) => s[0] === 'boss');
   // 百星井 (BACKLOG 148): a floor's first room says the floor (第 {层数} 层), not 第 1 间
   const floor = game.well && game.room === 0 && game.wave === 0 ? floorBanner(game.well.d) : null;
-  banner(boss ? fmt(TXT.bannerBoss, { name: monName('boss') }) : floor ?? (game.wave === 0 ? fmt(TXT.bannerRoom, { room: game.room + 1 }) : fmt(TXT.bannerWave, { wave: game.wave + 1 })));
+  banner(boss ? fmt(TXT.bannerBoss, { name: monName('boss') }) : floor ?? (game.wave === 0 ? fmt(TXT.bannerRoom, { room: game.room + 1 }) : fmt(TXT.bannerWave, { wave: game.wave + 1 })), boss);
   if (!game.well && game.room === 0 && game.wave === 0 && dungeon().line && !save.over) sayOnce(dungeon().line!, W.hero!); // 天洞's hole.in (BACKLOG 162)
   for (const [type, n] of wave) for (let i = 0; i < n; i++) spawnMon(type);
 }
@@ -338,7 +339,7 @@ export function update(dt: number): void {
   if (game.doorOpen && hero.x > ROOM.w - 62 && !hero.dead && !game.absorb && !passWait()) { if (lastRoom()) { collectLeftovers(); showResult(); } else enterRoom(game.room + 1); }
   if (hero.dead) { game.overT -= dt; if (game.overT <= 0) gameOver(); }
   if (game.god && !hero.dead) hero.hp = hero.maxHp;
-  for (const m of game.msgs) m.t += dt; game.msgs = game.msgs.filter((m) => m.t < 3.2);
+  if (!bossWords()) for (const m of game.msgs) m.t += dt; game.msgs = game.msgs.filter((m) => m.t < 3.2);
   if (game.banner) { game.banner.t += dt; if (game.banner.t > 2.2) game.banner = null; }
 }
 

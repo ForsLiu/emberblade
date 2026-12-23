@@ -109,11 +109,13 @@ function lowSpan(): [number, number] {
 export const lampInfo = { name: null as string | null };
 const NAME_Y = VH - 7;
 export function drawLampName(cam: number): void {
-  lampInfo.name = null; const L = lampNow(4); if (!L || L.t >= openFor(L.e, L.n) || game.mode !== 'play') return;
+  lampInfo.name = null; const L = lampNow(4); if (!L || L.t >= openFor(L.e, L.n) || game.mode !== 'play' || game.choice) return; // put away as it kneels (BACKLOG 182)
   const s = fill(TXT.hudLamp, { 人名: PEOPLE[L.who]?.name ?? '' }), size = Math.max(7, 13 / view.css), w = textWidth(s, size) / 2 + 2, [lo, hi] = lowSpan();
   lampInfo.name = s;
   T(s, clamp(L.x - cam - view.x0, lo + w, Math.max(lo + w, hi - w)), view.top + NAME_Y, size, '#ffc46b', 'center', 800);
 }
+/** How wide a bubble from below may be. */
+export const lowRoom = (): number => { const [lo, hi] = lowSpan(); return hi - lo; };
 /** Where a line from below (logic/bubbles.ts sayLow) goes: over the name, beside the light, on the side away from the shadow when it fits there. */
 export function lowBubble(cam: number, w: number): { x: number; bottom: number; tail: number } {
   const L = lampNow(9), [lo, hi] = lowSpan(), lx = (L ? L.x : W.hero?.x ?? 0) - cam - view.x0, gap = COL_W / 2 + 4, away = !!L && L.x >= L.e.x, fits = away ? lx + gap + w <= hi : lx - gap - w >= lo, right = fits ? away : !away;
