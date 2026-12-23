@@ -86,8 +86,8 @@ export interface World { D: GameData; hero: Hero | null; ents: Mon[]; projs: Pro
 export const W: World = { D: clone(DEFAULT_DATA), hero: null, ents: [], projs: [], parts: [], items: [], nums: [] };
 
 /** Attack boxes recorded for the hitbox overlay (only while it is on). */
-/** `noOutline`: hides status outlines (e2e compares frames with and without them; the status itself is unchanged). `dev`: the page was opened with ?dev (BACKLOG 162: dungeons marked `soon` show). */
-export const dbg: { boxes: DbgBox[]; noOutline?: boolean; dev?: boolean } = { boxes: [] };
+/** `noOutline`: hides status outlines (e2e compares frames with and without them; the status itself is unchanged). `noHero`: the hero is not drawn, for the same (BACKLOG 185). `dev`: the page was opened with ?dev (BACKLOG 162: dungeons marked `soon` show). */
+export const dbg: { boxes: DbgBox[]; noOutline?: boolean; noHero?: boolean; dev?: boolean } = { boxes: [] };
 
 /**
  * One owned piece: `id` indexes `equipment`; `lv` is its enhance level (only weapons are enhanced; the level stays with

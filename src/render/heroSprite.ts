@@ -66,8 +66,8 @@ export interface HeroLook {
   /** The mark gone out: a plain scar (《斩影》). */ scar?: boolean;
   /** Whose likeness, painted once a frame for each: never the hero (`h` itself has its own picture in the frame), only one drawn many times over. */ of?: object;
 }
-/** `over` draws last, in the sprite's own frame (it leans, rolls and turns with it), told where the head and the chest are (the 影子孩子's eyes and dots, BACKLOG 163). */
-export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy: number, cx: number, cy: number) => void, as?: HeroLook): void {
+/** `bare`: only the body, scarf and weapon, no lights, soul fires or afterimages (render/behind.ts, BACKLOG 185). `over` draws last, in the sprite's own frame (it leans, rolls and turns with it), told where the head and the chest are (the 影子孩子's eyes and dots, BACKLOG 163). */
+export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy: number, cx: number, cy: number) => void, as?: HeroLook, bare = false): void {
   // the outfit follows the branch the hero looks like (in the 训练场 still their own); the sword in hand and 血怒's
   // red eyes follow the branch being tried, so a master's passives show while trying them (review 49)
   const p = as?.pose ?? heroPose(h), t = game.atime, by = Math.round(p.bob + p.crouch), L = p.lean, look: Look = lookBranch() ?? null, hero = h === W.hero;
@@ -88,8 +88,8 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
 
   g.save(); g.translate(sx, sy);
   g.save(); turn();
-  if (look === 'rune' && !as && !p.ball) wisps(t, by, true);
-  if (p.spin) { const a = g.globalAlpha; g.globalAlpha = a * 0.35; for (const back of [0.9, 0.45]) arm(sw - back, () => { weapon(blade, epic, swing, null); if (blade === 'saint' && held() === 'light') lightBlade(t, epic); }); g.globalAlpha = a; }
+  if (look === 'rune' && !as && !bare && !p.ball) wisps(t, by, true);
+  if (p.spin && !bare) { const a = g.globalAlpha; g.globalAlpha = a * 0.35; for (const back of [0.9, 0.45]) arm(sw - back, () => { weapon(blade, epic, swing, null); if (blade === 'saint' && held() === 'light') lightBlade(t, epic); }); g.globalAlpha = a; }
   g.restore();
 
   figure(own, (pix: Pix) => {
@@ -118,6 +118,7 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
   });
 
   g.save(); turn();
+  if (bare) { if (!p.ball && blade === 'saint' && held(as?.hand) === 'light') arm(sw, () => lightBlade(t, epic)); g.restore(); g.restore(); return; } // 光剑's blade is all light
   if (!p.ball) {
     const a = g.globalAlpha;
     // the mark's light through the cloth: none on a silhouette or on the shadow
