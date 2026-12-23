@@ -1,0 +1,7 @@
+{
+ "commit": "b35c5e9",
+ "how": "built at that commit, tests/e2e/fullrun.spec.ts desktop played from new game to its end; localStorage as it was then",
+ "storage": {
+  "ember-trial-save": "{\"gold\":3345,\"bag\":[{\"id\":0,\"lv\":1,\"fails\":0},{\"id\":8,\"lv\":0,\"fails\":0},{\"id\":8,\"lv\":0,\"fails\":0},{\"id\":7,\"lv\":0,\"fails\":0},{\"id\":2,\"lv\":0,\"fails\":0},{\"id\":2,\"lv\":0,\"fails\":0},{\"id\":2,\"lv\":0,\"fails\":0},{\"id\":2,\"lv\":0,\"fails\":0},{\"id\":3,\"lv\":0,\"fails\":0}],\"worn\":{\"weapon\":0,\"armor\":-1,\"trinket\":1},\"cleared\":5,\"best\":\"SSS\",\"mute\":false,\"forgot\":[1],\"forgotLog\":[1],\"started\":true,\"finished\":true,\"name\":\"阿星\",\"flags\":{\"rescued\":{\"hock\":true,\"bruno\":true,\"tilly\":true,\"harold\":true,\"finn\":true,\"lyra\":true,\"grin\":true,\"toby\":true},\"cage_broken\":false,\"sat_down\":true,\"invitation\":\"cut\",\"seen\":[\"d1.patrol\",\"d2.buck\",\"d3.tune\",\"d3.plan\",\"d4.help\",\"d5.offer\"]}}"
+ }
+}
