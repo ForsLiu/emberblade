@@ -37,7 +37,7 @@ import { drawBanner, drawBossArrow, drawHUD, drawNums } from './hud';
 import { drawSwapDim, drawSwapPanel } from './swapPanel';
 import { drawDebug, drawFrameData } from './debug';
 import { drawOutline } from './outline';
-import { drawBehind, lastInFront } from './behind';
+import { drawBehind, inFront } from './behind';
 import { drawShardRim } from './shadeKid';
 import { drawHole, drawHoleRipples } from './hole';
 import { drawAilOver, drawAilUnder } from './ailments';
@@ -73,13 +73,15 @@ import { drawDrinkerRing } from './bloodGear';
 /** The hero's star white-gold (docs/ART.md 颜色). */
 const STAR_WG = '#ffe9b0';
 
+/** The fallen blink away: not drawn in this frame. */
+const blinked = (e: Actor): boolean => e.state === 'dead' && e.kind !== 'boss' && e.st > 0.35 && Math.floor(e.st * 16) % 2 === 0;
 /** Where an actor's feet are drawn. */
 const feet = (e: Actor, cam: number): [number, number] => [Math.round(e.x - cam), Math.round(e.y - e.z - (e.kind !== 'hero' ? (e.held ?? 0) + flyLift(e) : 0) + leapDip(e))];
 function drawEnt(e: Actor, cam: number): void {
   const [sx, sy] = feet(e, cam); // 夺血 lifts the one it holds (BACKLOG 88); 夜蝠 flies (BACKLOG 106)
   const out = e.kind === 'boss' ? 140 : 90; // 你的影子's sword reaches 120 px (BACKLOG 164)
   if (sx < -out || sx > VW + out) return;
-  if (e.state === 'dead' && e.kind !== 'boss' && e.st > 0.35 && Math.floor(e.st * 16) % 2 === 0) return;
+  if (blinked(e)) return;
   const draw = (x: number, y: number) => { if (e.kind === 'hero') drawHero(e, x, y); else DRAW_MON[e.kind](e, x, y); };
   // status outline first, at full strength (a spawning monster fades in, its outline does not)
   if (e.kind === 'boss' && e.bid === 'shadow') { g.save(); g.translate(sx, sy); g.scale(e.face, 1); copyTrail(e); g.restore(); } // under the outline (BACKLOG 183)
@@ -218,8 +220,8 @@ export function render(): void {
   drawLampLight(cam); // 举灯的人 (BACKLOG 166)
   drawStarlight(cam); const hand = game.choice && !choiceHides(game.choice.e) ? spotOf(game.choice, 'hand').y : Infinity; let laid = hand === Infinity; // 天洞's three spots (BACKLOG 166b)
   drawAwakeFlash(cam); // opening a 觉醒技 (BACKLOG 114): the four-pointed star flashes behind the hero
-  const last = showOn() ? -1 : lastInFront(list, hero); // the hero behind somebody big shows through (BACKLOG 185); not in an ending
-  for (const [i, o] of list.entries()) { if (!laid && o.y >= hand) { laid = true; drawShadowHand(cam); } if ('isItem' in o) drawItem(o, cam); else if ('isProj' in o) drawProj(o, cam); else if (!choiceHides(o) && !(dbg.noHero && o === hero)) drawEnt(o, cam); if (i === last && !dbg.noHero) drawBehind(hero!, ...feet(hero!, cam)); }
+  const bigs = showOn() || !hero || dbg.noHero || blinked(hero) ? [] : inFront(list, hero), last = bigs.at(-1); // the hero behind somebody big shows through (BACKLOG 185); not in an ending
+  for (const o of list) { if (!laid && o.y >= hand) { laid = true; drawShadowHand(cam); } if ('isItem' in o) drawItem(o, cam); else if ('isProj' in o) drawProj(o, cam); else if (!choiceHides(o) && !(dbg.noHero && o === hero)) drawEnt(o, cam); if (o === last) drawBehind(hero!, ...feet(hero!, cam), bigs); }
   if (!laid) drawShadowHand(cam);
   drawLampLight(cam, true);
   drawPaleRims(cam); // 慢半拍 (BACKLOG 165)

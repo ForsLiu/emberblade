@@ -22,5 +22,5 @@
   "goldDots": ["ash"],
   "bannerY": 0.25,
   "numUnder": 0.4,
-  "behind": { "alpha": 0.55, "tall": 44 }
+  "behind": { "alpha": 0.55, "kinds": ["golem", "wraith"] }
 }

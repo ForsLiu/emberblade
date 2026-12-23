@@ -40,9 +40,9 @@ const check = async (page: Page, who: string, statuses = true) => {
   if (statuses) for (const s of ['inv', 'armor'] as const) { const m = await measure(page, 0, s); console.log(`[185] ${who} ${s}: ${(m.ringShare * 100).toFixed(0)}% of ${m.ring}`); expect.soft(m.ring, `${who} ${s}`).toBeGreaterThan(60); expect.soft(m.ringShare, `${who} ${s}: the outline`).toBeGreaterThanOrEqual(0.8); }
   await measure(page, 0, null);
 };
-const load = async (page: Page, mobile: boolean) => {
+const load = async (page: Page, mobile: boolean, branch = 'blood') => {
   await page.goto('./');
-  await page.evaluate((s) => { localStorage.clear(); localStorage.setItem('ember-trial-roster', JSON.stringify({ slots: [s, null, null, null, null, null], at: [1, 0, 0, 0, 0, 0], last: 0, mute: true })); }, { ...FIXTURE, branch: 'blood' });
+  await page.evaluate((s) => { localStorage.clear(); localStorage.setItem('ember-trial-roster', JSON.stringify({ slots: [s, null, null, null, null, null], at: [1, 0, 0, 0, 0, 0], last: 0, mute: true })); }, { ...FIXTURE, branch });
   await openGame(page); await press(page, '#tCont', mobile); await expect(page.locator('#ovTown')).toHaveClass(/show/);
   await page.evaluate(() => { Object.assign(window.__game.D.growth.dodge, { min: 1, max: 1 }); });
 };
@@ -73,13 +73,33 @@ for (const part of [0, 1, 2]) test(`d: behind every boss, 夜罚者, 星骸魔�
   expect(errors).toEqual([]);
 });
 
-for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORTS.landscape, true], ['p', VIEWPORTS.portrait, true]] as const) test(`${tag}: behind 你的影子, and as it kneels with the three spots lit`, async ({ browser }) => {
+for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'blood'], ['l', VIEWPORTS.landscape, true, 'rune'], ['p', VIEWPORTS.portrait, true, 'saint']] as const) test(`${tag}: behind 你的影子, and as it kneels with the three spots lit (${branch})`, async ({ browser }) => {
   const { ctx, page } = mobile ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
-  const errors = collectErrors(page, `${tag} `); await load(page, mobile);
+  const errors = collectErrors(page, `${tag} `); await load(page, mobile, branch);
   await toBoss(page, 10); await pose(page); await check(page, `${tag} shadow`); await page.screenshot({ path: `${SHOTS}/${tag}_185_shadow.png` });
   await page.evaluate(() => { const G = window.__game, b = G.game.boss, h = G.hero; G.game.frozen = false; Object.assign(b, { hp: 1, inv: 0 }); b.tide.t = 99; Object.assign(h, { x: 484, y: 225, state: 'idle', inv: 0 }); G.hitTarget(h, b, { mult: 1 }, h.x); });
   await page.waitForFunction(() => { const c = window.__game.game.choice; return c?.phase === 'lit' && c.t > 0.7; }, undefined, { polling: 'raf', timeout: 15_000 });
   await page.evaluate(() => { const G = window.__game; G.game.frozen = true; G.game.stepN = 0; });
   await check(page, `${tag} kneeling`, false); await page.screenshot({ path: `${SHOTS}/${tag}_185_lit.png` });
   expect(errors).toEqual([]); await ctx.close();
+});
+
+test('d: in plain sight nothing changes: beside the boss, behind a walking 审判官, and gone in the frames a fallen hero blinks away', async ({ page }) => {
+  const errors = collectErrors(page); await load(page, false, 'rune'); await toBoss(page, 10); await pose(page);
+  /** Pixels round the hero that differ with and without the redrawing (`behind.alpha` 0: it leaves the body alone). */
+  const redrawn = (set: object) => page.evaluate(async (set) => {
+    const G = window.__game, cv = document.getElementById('cv') as HTMLCanvasElement, c = cv.getContext('2d')!, A = G.D.view.behind, was = A.alpha; Object.assign(G.hero, set);
+    const look = async (a: number) => { A.alpha = a; await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))); return c.getImageData(0, 0, cv.width, cv.height).data; };
+    const on = await look(1), off = await look(0); A.alpha = was; let n = 0; for (let i = 0; i < on.length; i += 4) if (Math.abs(on[i] - off[i]) + Math.abs(on[i + 1] - off[i + 1]) + Math.abs(on[i + 2] - off[i + 2]) > 6) n++; return n;
+  }, set);
+  expect(await redrawn({ x: 520, y: 215, inv: 0, state: 'idle' }), 'behind it').toBeGreaterThan(500);
+  expect(await redrawn({ x: 690, y: 215 }), 'well to the side').toBe(0);
+  const dead = (st: number) => ({ x: 520, y: 215, state: 'dead', st, dead: true });
+  expect(await redrawn(dead(6.5 / 16)), 'blinked away').toBe(0); expect(await redrawn(dead(7.5 / 16)), 'and back').toBeGreaterThan(100);
+  // a small monster is never big, however high its walk lifts it
+  await page.evaluate(() => { const G = window.__game, d = G.D.dungeons.findIndex((g: { rooms: [string, number][][][] }) => g.rooms.flat(2).some(([k]) => k === 'inquisitor')); G.game.frozen = false; G.goto('play', d); G.room(0); G.game.god = true; });
+  await page.waitForFunction(() => { const e = window.__game.ents.find((m: { kind: string; state: string }) => m.kind === 'inquisitor' && m.state !== 'spawn'); if (e) (window as any).__big = e; return !!e; }, undefined, { polling: 'raf', timeout: 10_000 });
+  await pose(page);
+  for (let i = 0; i < 8; i++) { await page.evaluate((k) => Object.assign((window as any).__big, { state: 'walk', vx: 40, anim: k / 8 }), i); expect(await redrawn({ x: 520, y: 215, inv: 0, state: 'idle', dead: false }), `step ${i}`).toBe(0); }
+  expect(errors).toEqual([]);
 });
