@@ -1,13 +1,12 @@
-// Monster sprites (slime, skeleton, imp, boss; bandits and wolves in ./bandits, 失控发条兵 and 星骸魔像 in ./clockGolem, 夜蝠, 石像鬼 and 晨曦卫兵 in ./mobs4, 星塔傀儡 and 时之残影 in ./mobs5, 审判官 and 夜魇 in ./mobs6), all drawn in code.
+// Which sprite draws which monster (夜泥怪, 骷髅兵 and 炸弹小鬼 in ./mobs1, bandits and wolves in ./bandits, 失控发条兵 and 星骸魔像 in ./clockGolem, 夜蝠, 石像鬼 and 晨曦卫兵 in ./mobs4, 星塔傀儡 and 时之残影 in ./mobs5, 审判官 and 夜魇 in ./mobs6), all drawn in code; and the old M1 boss drawing.
 import { drawShard } from './boons';
 import { drawChest } from './chest';
 import { drawOna } from './ona';
-import { LAMP_ORANGE, type MonKind } from '../logic/consts';
+import { type MonKind } from '../logic/consts';
 import { game, W, dbg } from '../logic/state';
 import { clamp } from '../logic/util';
-import { fxRandom } from '../logic/rng';
 import type { Mon } from '../logic/types';
-import { g, px, ell, tinted } from './gfx';
+import { g, px, tinted } from './gfx';
 import { drawRim, statusColor } from './outline';
 import { statusOf } from '../logic/status';
 import { drawHawk } from './hawk';
@@ -31,66 +30,12 @@ import { drawProp } from './props';
 import { drawShadeKid } from './shadeKid';
 import { drawBandit, drawGunner, drawWolf } from './bandits';
 import { drawClock, drawGolem } from './clockGolem';
+import { drawImp, drawSkeleton, drawSlime } from './mobs1';
 import { drawBat, drawGargoyle, drawGuard } from './mobs4';
 import { drawConstruct, drawEcho } from './mobs5';
 import { drawInquisitor, drawWraith } from './mobs6';
 import { drawInkshade } from './mobs7';
 
-function drawSlime(e: Mon, sx: number, sy: number): void {
-  let qx = 1, qy = 1;
-  if (e.state === 'wind') { const k = Math.min(1, e.st / 0.4); qx = 1 + 0.35 * k; qy = 1 - 0.3 * k; }
-  else if (e.z > 0) { qx = 0.86; qy = 1.18; }
-  else if (e.state === 'down' || e.state === 'dead') { qx = 1.3; qy = 0.55; }
-  else { const b = Math.sin(e.anim * 6) * 0.07; qx = 1 + b; qy = 1 - b; }
-  const w = 11 * qx, hh = 8 * qy, ey = -hh - 2;
-  g.save(); g.translate(sx, sy); g.scale(e.face, 1);
-  // docs/ART.md 夜泥怪: ink-black mud, a gray-brown crust on top, two cold cyan eye glints
-  ell(0, -hh, w, hh, '#0b0d18'); ell(0, -hh - 1, w - 1, hh - 1, '#1a1d2e'); px(-w + 2, -hh * 0.5, 3, 2, '#2a2f48'); px(w - 5, -hh * 0.4, 2, 2, '#2a2f48');
-  ell(-1, -hh * 1.55, w * 0.62, hh * 0.38, '#4f463c'); ell(-2, -hh * 1.68, w * 0.45, hh * 0.22, '#6e6354'); px(-4, -hh * 1.75, 2, 1, '#8a7d6a');
-  px(2, ey, 2, 2, '#5fd0e0'); px(6, ey, 2, 2, '#5fd0e0'); px(2, ey, 1, 1, '#c8f2f8'); px(6, ey, 1, 1, '#c8f2f8');
-  g.restore();
-}
-function drawSkeleton(e: Mon, sx: number, sy: number): void {
-  const B = '#e8e2cf', Bd = '#b8b09a', s = e.state; let arm = 1.1, lean = 0, stride = 0, rot = 0;
-  if (s === 'walk') stride = Math.sin(e.anim * 9) * 4;
-  if (s === 'wind') { arm = -2.1; lean = -1; }
-  if (s === 'slash') { arm = -2.1 + clamp(e.st / 0.08, 0, 1) * 3.4; lean = 3; }
-  if (s === 'recover') { arm = 1.4; lean = 2; }
-  if (s === 'hurt') { lean = -3; arm = 1.8; }
-  if (s === 'air') rot = -0.8; if (s === 'down' || s === 'dead') rot = -Math.PI / 2; if (s === 'getup') rot = -0.6;
-  g.save(); g.translate(sx, sy); g.scale(e.face, 1); if (rot) { g.translate(0, -6); g.rotate(rot); g.translate(0, 6); }
-  px(-3 + stride * 0.3, -12, 2, 12, Bd); px(1 - stride * 0.3, -12, 2, 12, B); px(-4 + stride * 0.3, -1, 4, 1, Bd); px(-stride * 0.3, -1, 4, 1, B);
-  px(-4 + lean * 0.3, -14, 8, 3, B); px(-1 + lean * 0.5, -26, 2, 12, Bd);
-  for (let i = 0; i < 3; i++) px(-4 + lean * 0.6, -25 + i * 3, 8, 1, B);
-  px(-5 + lean * 0.6, -24, 2, 9, Bd);
-  const hx = -4 + lean, hy = -36;
-  px(hx, hy, 8, 7, B); px(hx + 1, hy + 7, 6, 2, Bd); px(hx + 4, hy + 2, 2, 2, '#1a1020'); px(hx + 5, hy + 2, 1, 1, '#5fd0e0'); px(hx + 1, hy + 2, 2, 2, '#1a1020'); px(hx + 2, hy + 2, 1, 1, '#5fd0e0');
-  px(hx - 1, hy - 1, 10, 3, '#6b6f7a'); px(hx - 1, hy - 1, 10, 1, '#9aa0aa');
-  // black smoke drifting up from the joints (docs/ART.md 骷髅兵)
-  if (s !== 'dead') for (const [jx, jy, k] of [[-1 + lean * 0.5, -13, 0], [-4 + lean * 0.6, -24, 1.7], [-1 + lean * 0.7, -26, 3.1]]) {
-    const f = (e.anim * 1.6 + k) % 1, a = g.globalAlpha; g.globalAlpha = a * 0.8 * (1 - f); px(jx + Math.sin((e.anim + k) * 5) * 1.5, jy - f * 6, 3, 3, '#2a2e44'); g.globalAlpha = a;
-  }
-  g.save(); g.translate(2 + lean * 0.7, -23); g.rotate(arm);
-  px(0, -1, 7, 2, B); px(6, -2, 2, 4, '#5a3a2a'); px(8, -1.5, 17, 3, '#7a4a30'); px(8, -1.5, 17, 1, '#a0663a'); px(14, 0, 4, 1, '#4a2818'); px(19, -1, 2, 1, '#4a2818');
-  if (s === 'wind' && Math.floor(e.st * 12) % 2 === 0) px(23, -2, 3, 3, '#5fd0e0');
-  g.restore(); g.restore();
-}
-function drawImp(e: Mon, sx: number, sy: number): void {
-  const s = e.state, stride = s === 'walk' ? Math.sin(e.anim * 14) * 3 : 0; let rot = 0;
-  if (s === 'air') rot = -0.8; if (s === 'down' || s === 'dead') rot = -Math.PI / 2; if (s === 'getup') rot = -0.5;
-  g.save(); g.translate(sx, sy); g.scale(e.face, 1); if (rot) { g.translate(0, -5); g.rotate(rot); g.translate(0, 5); }
-  px(-7, -8, 3, 1, '#7a2a1c'); px(-9, -10, 2, 2, '#7a2a1c');
-  px(-3 + stride * 0.4, -5, 2, 5, '#5a1f16'); px(1 - stride * 0.4, -5, 2, 5, '#5a1f16');
-  px(-5, -14, 10, 9, '#b5452b'); px(-3, -12, 6, 6, '#d9775a'); px(-6, -11, 3, 5, '#6b4a2a');
-  px(-5, -22, 10, 8, '#b5452b'); px(-7, -24, 3, 4, '#b5452b'); px(4, -24, 3, 4, '#b5452b'); px(-8, -26, 2, 3, '#b5452b'); px(6, -26, 2, 3, '#b5452b');
-  px(0, -20, 3, 2, LAMP_ORANGE); px(2, -20, 1, 2, '#1a0d08'); px(-4, -20, 3, 2, LAMP_ORANGE); px(-2, -20, 1, 2, '#1a0d08');
-  px(-2, -16, 6, 1, '#2a0f0a'); px(-1, -16, 1, 1, '#ffffff'); px(2, -16, 1, 1, '#ffffff');
-  if (s === 'throw' && !e.hitDone) { const k = Math.min(1, e.st / (W.D.monsters.imp.attacks.throw.wind || 1)), bx = 2 - k * 8, byy = -26 - k * 4; ell(bx, byy, 4, 4, '#1b1b22'); px(bx + 1, byy - 6, 1, 3, '#8a6a40'); if (fxRandom() < 0.7) px(bx + 1, byy - 8, 2, 2, '#ffb347'); }
-  else if (s === 'smash' && !e.hitDone) { const k = Math.min(1, e.st / (W.D.monsters.imp.attacks.smash.wind || 1)), byy = -28 - k * 6; px(-1, byy + 2, 2, -byy - 16, '#b5452b'); ell(0, byy, 4, 4, '#1b1b22'); px(0, byy - 6, 1, 3, '#8a6a40'); if (fxRandom() < 0.7) px(0, byy - 8, 2, 2, '#ffb347'); }
-  else if (s === 'smash') ell(6, -4, 3, 3, '#b5452b');
-  else ell(5, -9, 3, 3, '#1b1b22');
-  g.restore();
-}
 /** 老霍克's full palette from the prototype (docs/ART.md 首领: he keeps the original colors). */
 const HAWK = { body: '#4a4f5c', body2: '#3d4250', light: '#6c7280', dark: '#353946', dark2: '#2c303b', dark3: '#262a33', dark4: '#1e2129', accent: '#7a4b35' };
 /** The boss's four colors (data/bosses.json) spread over the drawing's shades; 老霍克's data gives the original. */
