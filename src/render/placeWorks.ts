@@ -54,9 +54,9 @@ function wheel(r: number, k: number): HTMLCanvasElement {
   const id = `${r}/${k}`; let w = wheels.get(id); if (!w) { w = toCanvas(paintPix(r * 2 + 12, r * 2 + 12, () => gear(r + 6, r + 6, r, teeth(r), k / TURNS, BRASS, spokes(r)))); wheels.set(id, w); }
   return w;
 }
-/** One more of the pictures room `v`'s wheels will need, each drawn frame until all are there: within its first second, not while it is fought in (BACKLOG 188). */
+/** Three more of the pictures room `v`'s wheels will need, each drawn frame until all are there: in its first half second, not while it is fought in (BACKLOG 188). */
 const ready = new Set<number>();
-function readyWheels(v: number): void { if (ready.has(v)) return; for (const [, , r] of WHEELS[v]) for (let k = 0; k < frames(r); k++) if (!wheels.has(`${r}/${k}`)) { wheel(r, k); return; } ready.add(v); }
+function readyWheels(v: number): void { if (ready.has(v)) return; let n = 3; for (const [, , r] of WHEELS[v]) for (let k = 0; k < frames(r); k++) if (!wheels.has(`${r}/${k}`)) { wheel(r, k); if (!--n) return; } ready.add(v); }
 /** Steam vents on the middle layer, [x, y]. */
 const VENTS: readonly (readonly [number, number])[] = [[180, 118], [366, 104], [566, 118], [772, 110]];
 /** The conveyor's height on the middle layer. */

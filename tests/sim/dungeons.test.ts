@@ -119,7 +119,7 @@ describe('replays', () => {
   });
 });
 
-describe('drop tables (BACKLOG 65; the distributions are in tests/unit/drops.test.ts)', () => {
+describe('drop tables (BACKLOG 65; the distributions are in tests/sim/drops.test.ts)', () => {
   it('a dungeon without a table drops from every item level', () => {
     delete W.D.dungeons[0].drops; run(0);
     expect(dropTiers()).toEqual([1, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50]); // M5.5's Lv45, Lv50 too (BACKLOG 151)

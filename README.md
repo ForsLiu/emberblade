@@ -63,6 +63,7 @@ e2e 的截图在 `test-results/shots/`。
     __game.addGold(1000)
     __game.auto(true)           // 自动战斗；auto(true, { guard: false }) 不保血，用来统计真实死亡
     __game.speed(4)             // 自动战斗时每画一帧多走几倍的固定步长（1 到 6），逻辑逐步相同；其他时候都是 1
+    __game.res(true)            // 画布现在最多几倍清晰、会不会自动降（自动化浏览器里默认不降，true 打开）
     __game.errors()             // 这个浏览器里最近 10 条错误（时间、版本、场景、第几座第几间、文字、调用栈、连着几次）；存在 localStorage 的 ember-trial-errors
     __game.fault(3)             // 测试用：接下来 3 帧各抛一次错
     __game.seed(42)             // 之后每局都用种子 42；seed(null) 恢复随机
