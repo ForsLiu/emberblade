@@ -38,16 +38,19 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORT
     await expect(page.locator('#dataFatal')).toHaveCount(0); expect(await page.evaluate(() => window.__game.game.mode)).toBe('play');
 
     // 60: the game stops under the panel, and not one frame more is tried
+    // (the jump key held down all along presses none of its buttons)
+    if (!mobile) await page.keyboard.down('Space');
     await page.evaluate(() => { window.__game.fault(100); });
-    const panel = page.locator('#dataFatal'); await expect(panel).toContainText('出了点错'); await expect(panel).toContainText('游戏停住了。上次存好的进度还在。');
+    const panel = page.locator('#dataFatal'); await expect(panel).toContainText('出了点错');
+    if (!mobile) { await page.keyboard.down('Space'); await page.keyboard.up('Space'); } await expect(panel).toContainText('游戏停住了。上次存好的进度还在。');
     await page.screenshot({ path: `${SHOTS}/${tag}_186_panel.png` });
     await page.waitForTimeout(200); expect(errors).toEqual(Array(120).fill('pageerror: fault'));
     for (const b of await panel.locator('button').all()) { const r = (await b.boundingBox())!; expect(r.x).toBeGreaterThanOrEqual(0); expect(r.x + r.width).toBeLessThanOrEqual(vp.width); expect(r.y + r.height).toBeLessThanOrEqual(vp.height); expect(r.height).toBeGreaterThanOrEqual(44); }
     const [copy, again] = [panel.getByRole('button').nth(0), panel.getByRole('button').nth(1)];
     await expect(copy).toHaveText('复制错误'); if (mobile) await copy.tap(); else await copy.click(); await expect(copy).toHaveText('复制好了');
-    const kept = await page.evaluate(() => window.__game.errors()); expect(kept).toHaveLength(1); expect(kept[0].n).toBe(120);
+    const kept = await page.evaluate(() => window.__game.errors()); expect(kept).toHaveLength(1); expect(kept[0]).toMatchObject({ n: 120, scene: 'play', dungeon: 1, room: 1 });
     expect(JSON.parse(await page.evaluate(() => navigator.clipboard.readText()))).toEqual(kept);
-    await expect(again).toHaveText('重新打开'); if (mobile) await again.tap(); else { await again.focus(); await page.keyboard.press('Enter'); }
+    await expect(again).toHaveText('重新打开'); if (mobile) await again.tap(); else { await page.keyboard.press('Tab'); await expect(again).toBeFocused(); await page.keyboard.press('Enter'); }
 
     // back at the title, nothing asked on the way; the character and the errors are still there
     await expect(panel).toHaveCount(0); await page.waitForFunction(() => !!window.__game); await expect(page.locator('#ovTitle')).toHaveClass(/show/); expect(asked).toEqual([]);

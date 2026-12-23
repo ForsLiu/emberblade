@@ -54,6 +54,7 @@ export function showCrash(errors: () => string): void {
   row.style.cssText = 'display:flex;gap:12px;margin-top:8px';
   const c = button(T.copy, () => { void copy(errors()).then((ok) => { if (ok) c.textContent = T.copied; }); }), again = button(T.reload, () => location.reload());
   for (const b of [c, again]) b.style.minHeight = '44px';
-  row.append(c, again); box.append(p, row); document.body.append(box); again.focus();
+  row.append(c, again); box.append(p, row); document.body.append(box);
+  box.tabIndex = -1; box.style.outline = 'none'; box.focus(); // not a button: a jump key held down right now would press it
   for (const k of ['keydown', 'keyup'] as const) addEventListener(k, (e) => e.stopImmediatePropagation(), true);
 }

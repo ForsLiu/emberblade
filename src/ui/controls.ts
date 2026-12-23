@@ -103,7 +103,7 @@ function onFullscreen(): void {
   } catch { /* not allowed */ }
 }
 function onLeave(e: BeforeUnloadEvent): void {
-  if (!fightScene() || document.fullscreenElement) return;
+  if (ui.crashed || !fightScene() || document.fullscreenElement) return;
   e.preventDefault(); e.returnValue = '';
 }
 

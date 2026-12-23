@@ -32,13 +32,13 @@ const pics = new Map<string, HTMLCanvasElement>();
 export const PAD = 12, SIDE = 46;
 function picture(w: WeaponId, k: number, edge: string, flat: boolean): HTMLCanvasElement {
   const key = `${w} ${k} ${edge} ${flat}`; let c = pics.get(key); if (c) return c;
-  c = document.createElement('canvas'); c.width = Math.ceil(44 * k) + PAD * 2; c.height = SIDE * 2; pics.set(key, c); const o = c.getContext('2d')!, was = tintColor();
+  c = document.createElement('canvas'); c.width = Math.ceil(44 * k) + PAD * 2; c.height = SIDE * 2; const o = c.getContext('2d')!, was = tintColor();
   o.translate(PAD, SIDE); o.scale(k, k);
   drawTo(o, () => {
     setTint(edge); for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { g.save(); g.translate(dx * 1.2 / k, dy * 1.2 / k); shape(w); g.restore(); }
     setTint(null); if (!flat) { setShades(ink); shape(w); setShades(null); if (w === 'light') px(9, -0.5, LIGHT - 11, 1, CYAN_L); }
   });
-  setTint(was); return c;
+  setTint(was); pics.set(key, c); return c; // kept once it is whole (BACKLOG 186)
 }
 /** One of 剑圣's four weapons in ink, pointing along `a` from HUB, its hilt OUT px off it (clear of the hollow in the chest), `k` times the hero's, `edge` round it. In a status outline's pass it is part of the silhouette (docs/PILLARS.md 状态提示). */
 function inkWeapon(w: WeaponId, a: number, k: number, edge: string): void {

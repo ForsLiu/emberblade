@@ -37,7 +37,7 @@ export const floorLine = (text: string): boolean => !!game.well && text === floo
 function farWall(L: WellLook): void {
   const key = L.key ^ (L.d << 3);
   if (key === farKey) return;
-  farKey = key;
+  farKey = -1;
   const FW = Math.ceil(VW + (ROOM.w - VW) * FAR) + 16, FH = ROOM.top + 2;
   farC.width = FW; farC.height = FH;
   const f = farC.getContext('2d')!, r = makeLcg(L.key || 1);
@@ -77,7 +77,7 @@ function farWall(L: WellLook): void {
   };
   if (L.dust >= 1) for (let i = 0; i < 14; i++) vein(16 + r() * 24, false); // floor 5 on: thin lines along the cracks
   if (L.dust >= 2) for (let i = 0; i < Math.round(FW / 45); i++) vein(50 + r() * 80, true); // floor 10 on: glowing veins across the wall
-  f.globalAlpha = 1;
+  f.globalAlpha = 1; farKey = key; // kept once it is whole (BACKLOG 186)
 }
 
 /** Floors 1–2: the 井口 far overhead, a small round of night sky — a ring of stars and a small sky hole in the middle. No moon. */

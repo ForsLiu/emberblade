@@ -31,7 +31,7 @@ export function installErrorLog(): void {
 
 /** Too many frames in a row threw: the game stands still under a panel that says so. */
 export function crash(): void {
-  game.mode = 'title'; // no run is on any more: leaving the page asks nothing (ui/controls.ts onLeave)
+  ui.crashed = true; // leaving the page asks nothing now (ui/controls.ts onLeave); the mode stays, this error is only logged after it
   Sfx.hold(null);
   showCrash(() => JSON.stringify(list, null, 2));
 }
