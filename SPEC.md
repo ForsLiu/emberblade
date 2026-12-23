@@ -2717,7 +2717,7 @@ BACKLOG 120 平衡后，第二章的生命、波次和首通经验以 `data/` �
 
   `notes` 是 [第几拍, 音, 几拍]；`tier` 是落星镇第几档亮灯以后才加进来的声部。
 - **`data/keys.json`**（新）：`{ "left": ["ArrowLeft"], "right": ["ArrowRight"], "up": ["ArrowUp"], "down": ["ArrowDown"], "atk": ["KeyX", "KeyJ"], "jump": ["Space"], "roll": ["KeyC"], "back": ["KeyZ", "KeyL"], "gear": ["KeyI"], "skills": ["KeyK"], "pause": ["KeyP"], "mute": ["KeyM"] }`，14 格照旧在 `skillbar.json`；玩家改过的存成同样的格式，只存改过的动作，每个动作一个键。
-- **`data/pad.json`**（新）：`{ "dead": 0.22, "run": 0.85, "buttons": { "atk": 2, "jump": 0, "roll": 1, "back": 3, "pause": 9, "skills": 8 }, "groups": [{ "hold": 5, "slots": [0, 1, 2, 3] }, { "hold": 7, "slots": [4, 5, 6, 7] }, { "hold": 4, "slots": [8, 9, 10, 11] }, { "hold": 6, "slots": [12, 13] }] }`（数字是标准布局的按钮编号，组里依次按 X、Y、B、A）。
+- **`data/pad.json`**（新）：`{ "dead": 0.22, "run": 0.85, "buttons": { "atk": 2, "jump": 0, "roll": 1, "back": 3, "pause": 9, "skills": 8 }, "faces": [2, 3, 1, 0], "groups": [{ "hold": 5, "slots": [0, 1, 2, 3] }, { "hold": 7, "slots": [4, 5, 6, 7] }, { "hold": 4, "slots": [8, 9, 10, 11] }, { "hold": 6, "slots": [12, 13] }], "menu": { "ok": 0, "no": 1, "flick": 0.5, "first": 0.4, "next": 0.12 } }`（数字是标准布局的按钮编号；`faces` 是组里依次按的 X、Y、B、A；`menu` 是按下、返回、摇杆推多远算选一下、按住多少秒开始连着走和每次隔多少秒）。
 - 角色列表的全局设置加 `settings`：`{ vol: { master, music, sfx, ambient }, keys: {} }`；旧的只有静音，读进来补默认。
 - `__game.perf()`（最近 600 帧的平均、最长绘制时间）；`state().audio`（四条音量、现在放哪一段音乐、压没压低）；`state().input`（最后用的是键盘、触屏还是手柄）。
 

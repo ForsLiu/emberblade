@@ -15,6 +15,7 @@ import { $ } from './dom';
 import { tipPlace, type Box } from './tipPlace';
 import { onPad } from '../logic/padKeys';
 import { focused } from './padFocus';
+import { padHold } from './skillPage';
 import { ui } from './uiState';
 
 /** `r`: the panel the skill name is on (`panel`); unused for the others. `pas`: a branch's passive instead of a skill (BACKLOG 89). */
@@ -97,7 +98,7 @@ function show(t: Target | null): void {
 export function updateSkillTip(): void {
   if (carrying) { if (tipInfo.k) show(null); return; } // a skill being dragged in the skill page (BACKLOG 84)
   if (hold || (ui.touchMode && tipInfo.k)) { if (!touchTips()) { cancelHold(); show(null); } return; }
-  if (onPad()) { show(tipOf(focused())); return; } // the skill under the gamepad's frame (BACKLOG 175)
+  if (onPad()) { show(padHold() ? null : tipOf(focused())); return; } // the skill under the gamepad's frame (BACKLOG 175)
   if (ui.touchMode || !mouse.on) { if (tipInfo.k) show(null); return; }
   show(targetAt(mouse.x, mouse.y));
 }

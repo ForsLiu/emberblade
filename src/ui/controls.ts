@@ -23,7 +23,8 @@ import { cdText } from '../logic/skillKey';
 import { hpCost, mpCost } from '../logic/blood';
 import { barName, skillSpec } from '../logic/branch';
 import { selectKey } from '../logic/swap';
-import { actOf, canon, codesOf, isKey, keyActs, slotLabel } from '../logic/keys';
+import { actOf, canon, codesOf, isKey, keyActs } from '../logic/keys';
+import { slotWord } from '../logic/padKeys';
 import { settingsKey } from './settings';
 import { boonMv } from '../logic/boonMoves';
 import { trialPage } from '../logic/train';
@@ -168,7 +169,7 @@ export function updatePad(): void {
     if (b.hidden !== off) b.hidden = off;
     if ((b.dataset.k ?? '') !== k) { if (k) b.dataset.k = k; else delete b.dataset.k; }
     if (off || !sk || !s) return;
-    const lab = slotLabel(s.i), sm = b.querySelector('.t small')!; if (sm.textContent !== lab) sm.textContent = lab;
+    const lab = slotWord(s.i), sm = b.querySelector('.t small')!; if (sm.textContent !== lab) sm.textContent = lab;
     // below the skill's level: greyed with Lv at the bottom (BACKLOG 61)
     const low = !knows(k), lvT = low ? fill(TXT.level.lv, { 等级: skillLv(k) }) : '';
     if (b.dataset.lv !== lvT) { if (lvT) b.dataset.lv = lvT; else delete b.dataset.lv; b.classList.toggle('lvlock', low); }

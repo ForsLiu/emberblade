@@ -176,7 +176,7 @@ export function padDrop(to: number | null | undefined): void {
   if (h && to !== undefined && dropSkill(h.k, h.from, to)) { writeSave(); renderSkillPage(); }
 }
 /** Each frame: what is carried sits by the frame's button. */
-export function followHeld(e: HTMLElement | null): void { if (!padHold() || !e) return; const r = e.getBoundingClientRect(); moveGhost(r.left + r.width / 2, r.top); }
+export function followHeld(e: HTMLElement | null): void { if (!padHold() || !e) return; const r = e.getBoundingClientRect(); moveGhost(r.left + r.width / 2, r.top - 14); } // (above it, off its key)
 
 export function installSkillPage(): void {
   addEventListener('pointerdown', onDown);

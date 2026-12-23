@@ -82,8 +82,8 @@ test('d: the gamepad alone — a character, 出发, a room fought, a piece put o
   await tap(page, B); await shown(page, '#ovPause'); await tap(page, B); await expect.poll(async () => (await st(page)).mode).toBe('play');
 
   // the auto-fighter does the rest of the dungeon; the pad the result
-  await page.evaluate(() => { window.__game.speed(4); window.__game.bot(true); });
-  await expect(page.locator('#ovResult')).toHaveClass(/show/, { timeout: 180_000 }); await page.evaluate(() => window.__game.bot(false));
+  await page.evaluate(() => { window.__game.speed(4); window.__game.auto(true); });
+  await expect(page.locator('#ovResult')).toHaveClass(/show/, { timeout: 180_000 }); await page.evaluate(() => window.__game.auto(false));
   await tap(page, DOWN); await page.screenshot({ path: `${SHOTS}/d_pad175_result.png` });
   await pressOn(page, '#rNext'); await expect.poll(async () => (await st(page)).scene).toBe('ovTown');
   expect(errors).toEqual([]); await ctx.close();
@@ -118,7 +118,7 @@ test('d: the 14 slots, a guard held, 换剑, the skill page, the settings page, 
     await idle(page); i++;
   }
   // 格挡 and 拔刀术 stay while the button does, RB let go or not
-  await page.evaluate(() => { const G = window.__game; G.bar(['guard', 'draw', 'swap', ...Array(11).fill(null)]); G.hero.cds = {}; G.hero.mp = G.hero.maxMp; });
+  await page.evaluate(() => { const G = window.__game; G.save.flags.awakened = true; G.bar(['guard', 'draw', 'swap', ...Array(11).fill(null)]); G.hero.cds = {}; G.hero.mp = G.hero.maxMp; });
   const state = () => page.evaluate(() => window.__game.hero.state as string);
   await set(page, RB, true); await set(page, X, true); await expect.poll(state).toBe('guard'); await set(page, RB, false); await frames(page, 12); expect(await state()).toBe('guard'); await set(page, X, false); await expect.poll(state).toBe('idle');
   await set(page, RB, true); await set(page, Y, true); await expect.poll(state).toBe('charge'); await frames(page, 12); expect(await state()).toBe('charge'); await set(page, Y, false); await set(page, RB, false); await expect.poll(state).not.toBe('charge'); await idle(page);
@@ -153,8 +153,9 @@ for (const [tag, vp] of [['l', VIEWPORTS.landscape], ['p', VIEWPORTS.portrait]] 
     await tap(page, DOWN); await pressOn(page, '#tCont'); await shown(page, '#ovTown'); await page.screenshot({ path: `${SHOTS}/${tag}_pad175_town.png` });
     await pressOn(page, '#ovTown [data-act="depart"]'); await pressOn(page, '#dgList [data-dg="0"]'); await expect.poll(async () => (await st(page)).mode).toBe('play'); await calm(page);
     const cast = await page.evaluate(() => window.__game.hero.cast as number); await tap(page, X); await expect.poll(() => page.evaluate(() => window.__game.hero.cast as number)).toBeGreaterThan(cast); await idle(page);
+    await expect(page.locator('.b[data-p="0"] small')).toHaveText('RB+X'); await expect(page.locator('.b[data-a="jump"] small')).toHaveText('A');
     await page.screenshot({ path: `${SHOTS}/${tag}_pad175_fight.png` });
-    await tap(page, MENU); await shown(page, '#ovPause'); await page.tap('#ovPause h2'); await expect(page.locator('.padfocus')).toHaveCount(0); expect((await st(page)).input).toBe('touch');
+    await tap(page, MENU); await shown(page, '#ovPause'); await page.tap('#ovPause h2'); await expect(page.locator('.padfocus')).toHaveCount(0); expect((await st(page)).input).toBe('touch'); await expect(page.locator('.b[data-a="jump"] small')).toHaveText('空格');
     expect(errors).toEqual([]); await ctx.close();
   });
 }

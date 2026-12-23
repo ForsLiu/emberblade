@@ -3,8 +3,8 @@
 // the button numbers mean nothing. Pulled out in the middle of a fight, the game pauses.
 import { game, W } from '../logic/state';
 import { fighting, navStep, padFight, pressed, REST, touched, type PadNow } from '../logic/pad';
-import { device, type Device } from '../logic/padKeys';
-import { mainKey } from '../logic/keys';
+import { device, padName, type Device } from '../logic/padKeys';
+import { keyName, mainKey } from '../logic/keys';
 import { Sfx } from '../audio';
 import { toTown } from './scenes';
 import { panelKeyDown } from './panels';
@@ -24,6 +24,7 @@ export const padOn = (): boolean => P.at !== null;
 export function used(d: Device): void {
   if (device.last === d) return;
   device.last = d;
+  document.querySelectorAll<HTMLElement>('#btns [data-key]').forEach((e) => { const a = e.dataset.key as 'atk' | 'jump' | 'back' | 'roll'; e.textContent = d === 'pad' ? padName(W.D.pad.buttons[a]) : keyName(mainKey(a)); });
   if (ui.curOv === 'ovSkills') renderSkillPage(); else if (ui.curOv === 'ovEquip') refreshEquipWords();
 }
 
