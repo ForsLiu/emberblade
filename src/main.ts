@@ -6,6 +6,7 @@ import { STEP } from './logic/consts';
 import { stepTown } from './logic/town';
 import { Sfx } from './audio';
 import { updateTownSound } from './townAudio';
+import { updateMusic } from './music';
 import { heldNow } from './logic/choice';
 import { resize } from './render/screen';
 import { prerender } from './render/background';
@@ -60,7 +61,7 @@ function boot(): void {
   function loop(now: number): void {
     const n = runFrame((now - last) / 1000); last = now;
     if (ui.curOv === 'ovTown' && stepTown(save, n * STEP)) writeSaveToStorage(); // 落星镇的人记得的事 (BACKLOG 168)
-    render(); updatePad(); updateSkillTip(); updateTownSound(); Sfx.hold(heldNow()); updateDojoPanel();
+    render(); updatePad(); updateSkillTip(); updateTownSound(); updateMusic(); Sfx.hold(heldNow()); updateDojoPanel();
     requestAnimationFrame(loop);
   }
   function init(): void {

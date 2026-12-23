@@ -85,9 +85,9 @@ describe('checkData / dataIssues', () => {
 
   it('reports several problems at once and keeps the editor message short', () => {
     const all = dataIssues({});
-    expect(all).toHaveLength(24); // one per data file (sfx.json added in BACKLOG 172, well.json added in BACKLOG 147, sets.json and epics.json added in BACKLOG 128, difficulty.json added in BACKLOG 127, view.json added in BACKLOG 125, skillbar.json and circles.json added in BACKLOG 83, growth.json added in BACKLOG 61, status.json added in BACKLOG 45, branches.json added in BACKLOG 44, dojo.json added in BACKLOG 41, town.json added by BACKLOG 27)
+    expect(all).toHaveLength(25); // one per data file (music.json added in BACKLOG 173, sfx.json added in BACKLOG 172, well.json added in BACKLOG 147, sets.json and epics.json added in BACKLOG 128, difficulty.json added in BACKLOG 127, view.json added in BACKLOG 125, skillbar.json and circles.json added in BACKLOG 83, growth.json added in BACKLOG 61, status.json added in BACKLOG 45, branches.json added in BACKLOG 44, dojo.json added in BACKLOG 41, town.json added by BACKLOG 27)
     expect(all[0]).toBe('hero 没有填，应该是对象 { }');
-    expect(checkData({})).toBe(all.slice(0, 3).join('；') + '；还有 21 处问题');
+    expect(checkData({})).toBe(all.slice(0, 3).join('；') + '；还有 22 处问题');
   });
 
   it('allows extra keys and keeps them in the data', () => {

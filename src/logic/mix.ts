@@ -23,12 +23,15 @@ export function limit(x: number, M: SfxData['mix']): number {
   const room = M.ceil - M.knee; return Math.sign(x) * (M.knee + room * Math.tanh((a - M.knee) / room));
 }
 
+/** The sweeps of `parts` (a sound, a drum of data/music.json), `k` × as high. */
+export const sweepsOf = (parts: SfxData['sounds'][SfxName]['parts'], k = 1): Note[] => parts.map((p) => 'tone' in p
+    ? { k: 'tone', wave: p.wave, at: p.at, f0: p.tone[0] * k, f1: p.tone[1] * k, dur: p.tone[2], v0: p.tone[3], v1: END }
+    : { k: 'noise', filter: p.filter, q: p.q, at: p.at, dur: p.noise[0], f0: p.noise[1] * k, f1: p.noise[2] * k, v0: p.noise[3], v1: END });
+
 /** The notes of sound `n`: `step` picks the pitch of its `scale` (the last one from then on), `copy` halves the pitch and turns it round. */
 export function notesOf(D: SfxData, n: SfxName, o: SfxOpts = {}): Note[] {
   const S = D.sounds[n], up = S.scale ? S.scale[Math.min(S.scale.length - 1, Math.max(0, o.step ?? 0))] : 1, k = up * (o.copy ? D.copy.pitch : 1);
-  const out = S.parts.map((p): Note => 'tone' in p
-    ? { k: 'tone', wave: p.wave, at: p.at, f0: p.tone[0] * k, f1: p.tone[1] * k, dur: p.tone[2], v0: p.tone[3], v1: END }
-    : { k: 'noise', filter: p.filter, q: p.q, at: p.at, dur: p.noise[0], f0: p.noise[1] * k, f1: p.noise[2] * k, v0: p.noise[3], v1: END });
+  const out = sweepsOf(S.parts, k);
   if (!!S.rev === !!o.copy) return out; // (turned round twice is the right way again)
   const T = lengthOf(out);
   return out.map((p) => ({ ...p, at: T - p.at - p.dur, f0: p.f1, f1: p.f0, v0: p.v1, v1: p.v0 }));

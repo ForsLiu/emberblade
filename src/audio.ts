@@ -28,7 +28,7 @@ export function setVolumes(m: Mixer, v: Volumes, D: SfxData): void {
 }
 
 /** Plays one sweep into `out`, `t` being when its sound starts. */
-function playNote(m: Mixer, out: AudioNode, p: Note, t: number): void {
+export function playNote(m: Mixer, out: AudioNode, p: Note, t: number): void {
   const c = m.ctx, t0 = t + p.at, t1 = t0 + p.dur, g = c.createGain();
   g.gain.value = 0; g.gain.setValueAtTime(p.v0, t0); // (0 before it: the sample just ahead of `t0` would come out at full gain)
   g.gain.exponentialRampToValueAtTime(p.v1, t1);
@@ -67,7 +67,10 @@ export const Sfx = {
     } catch { this.ctx = null; this.mix = null; }
   },
   /** Muted, what is still sounding is cut too. */
-  mute(m: boolean): void { this.muted = m; if (this.mix) setVolumes(this.mix, { ...this.volumes(), ...(m ? { master: 0 } : {}) }, W.D.sfx); },
+  mute(m: boolean): void { this.muted = m; if (this.mix) setVolumes(this.mix, { ...this.volumes(), ...(m || this.hidden ? { master: 0 } : {}) }, W.D.sfx); },
+  /** The page is out of sight: silent until it is back (a long note of the music would ring on). */
+  hidden: false,
+  hide(h: boolean): void { this.hidden = h; this.mute(this.muted); },
   volumes(): Volumes { return { ...(this.vol ?? W.D.sfx.mix.vol) }; },
   /** Sets some of the four volumes (0 to 10); returns all four. */
   setVol(p: Partial<Volumes>): Volumes { this.vol = withVolumes(this.volumes(), p); this.mute(this.muted); return this.volumes(); },
