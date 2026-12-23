@@ -2,7 +2,7 @@
 // Four cards, left to right: 没转职, then the three branches as on the 拜师 panel (ui/pick.ts branchCard). The card of
 // what the hero is now has its button greyed out. Pressing one changes at once (no confirm; logic/train.ts changeBranch),
 // closes the panel and, for a branch, 落星镇's note says what was learned (学会：…).
-import { save, W } from '../logic/state';
+import { save, testOn, W } from '../logic/state';
 import { fmt, TXT } from '../logic/text';
 import { BRANCH_IDS, type BranchId } from '../logic/data';
 import { changeBranch, pickKeys } from '../logic/train';
@@ -32,7 +32,7 @@ function noneCard(): HTMLElement {
 
 /** Builds the four cards and shows the panel (落星镇's 转职 button). */
 export function showChange(): void {
-  if (!W.D.hero.test) return;
+  if (!testOn()) return;
   const C = TXT.change;
   $('chTitle').textContent = C.title; $('chLine').textContent = C.line;
   const box = $('chCards'); box.textContent = '';

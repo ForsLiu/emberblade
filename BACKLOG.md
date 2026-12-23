@@ -1168,7 +1168,7 @@
   - 开工时先用 189 做完的程序存一份版本 1 的夹具（拜过师，`uses` 里有别派的次数），再改代码。
   - 验收：SPEC 验收“影子和时长”；`fullrun6` 里学来的三招照旧等于 `save.uses` 最多的三个；SPEC M6 验收“平衡”的 `playthrough`、`shadow` 两条照旧过（学的招变了，天洞那几行的数会动），表附进 `reports/15-balance.md`；三种屏幕各截一张本子。
 
-- [ ] **191 发布版的开关：修炼场只留木桩和统计，作弊的都收进 `?dev`**
+- [x] **191 发布版的开关：修炼场只留木桩和统计，作弊的都收进 `?dev`**
   - 照 SPEC M7“7.”：`hero.json` 的 `test` 关掉，加一个 `testOn()`（开关或 `?dev`），`change.ts`、`train.ts`、`pick.ts`、`dojo.ts`、`overlays.ts` 都读它；修炼场面板按 `testOn()` 收起放怪、主角、导出；`index.html` 开头藏按钮的样式也靠 `body` 的 `test` 类（现在关掉开关，落星镇的“修炼场”会一起消失），改成落星镇的一直在、标题画面的才藏；开发键和帮助页那一行只在 `?dev` 下。
   - 要改的旧测试（PR 里逐条写理由，断言不放宽）：`change.spec`、`dojo.spec`、`dojolv.spec` 等走 `?dev`；`classchange.test`“开关现在开着”改成“关着”；直接调 `__game.dojo` 的测试不用改，修炼场照旧谁都进得去。
   - 验收：SPEC 验收“发布版的开关”。

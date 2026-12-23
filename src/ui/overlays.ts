@@ -7,7 +7,7 @@ import { diffLabel, startDiff } from '../logic/difficulty';
 import { lakeOpen } from '../logic/lake';
 import { fmt, TXT } from '../logic/text';
 import { checkData, clone, DEFAULT_DATA, merge, type GameData, type SkillKey } from '../logic/data';
-import { game, W, save, writeSave } from '../logic/state';
+import { game, testOn, W, save, writeSave } from '../logic/state';
 import { clamp, fmtTime } from '../logic/util';
 import { curEquip, fixSave, weaponLv } from '../logic/gear';
 import { TIER_COL } from '../logic/consts';
@@ -81,8 +81,8 @@ function syncSaveNote(): void {
 /** Page title, title screen and skill names from data/ (index.html only has placeholders). */
 export function applyStaticText(): void {
   document.title = TXT.pageTitle; drawLogo(); $('tSub').textContent = TXT.subtitle;
-  $('tipHint').textContent = TXT.tip.touch; $('tDojo').textContent = TXT.dojo.title; $('bDojo').textContent = TXT.dojo.title; // ?dev, or anyone in the test stage (BACKLOG 41, 79)
-  document.body.classList.toggle('test', W.D.hero.test); // the test stage shows 修炼场 and 转职 to everyone (BACKLOG 79)
+  $('tipHint').textContent = TXT.tip.touch; $('tDojo').textContent = TXT.dojo.title; $('bDojo').textContent = TXT.dojo.title; // the title's only in the test stage, 落星镇's always (BACKLOG 191)
+  document.body.classList.toggle('test', testOn()); // shows 转职, the 修炼场 on the title and all of its panel (BACKLOG 79, 191)
   document.querySelectorAll<HTMLElement>('[data-t]').forEach((e) => { e.textContent = TXT.ui[e.dataset.t!] ?? ''; });
   syncSkillNames();
 }

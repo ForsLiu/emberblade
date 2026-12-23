@@ -44,6 +44,9 @@ import { CLASSES, classIssues } from './logic/classes';
 import { applyStaticText } from './ui/overlays';
 
 function boot(): void {
+  // ?dev: the tuning panel, the data editor and their keys, and the test stage whatever its switch says (state.ts testOn, BACKLOG 191)
+  const params = new URLSearchParams(location.search);
+  document.body.classList.toggle('dev', params.has('dev')); dbg.dev = params.has('dev');
   const storedIssues = loadStoredData();
   if (storedIssues.length) showDataError('保存在这个浏览器里的修改数据有错，已改用默认数据（在“修改数据”里点“恢复默认”可以清掉它）：', storedIssues, false);
   loadSave(); applySettings();
@@ -94,9 +97,7 @@ function boot(): void {
     __game?: unknown;
     claude?: { hot?: { snapshot?: (fn: () => unknown) => void; ready?: (fn: (d: unknown) => void) => void; data?: unknown } };
   };
-  const params = new URLSearchParams(location.search), urlSeed = params.get('seed');
-  // ?dev shows the tuning button and the data editor entries (the T / H / N keys work either way)
-  document.body.classList.toggle('dev', params.has('dev')); dbg.dev = params.has('dev');
+  const urlSeed = params.get('seed');
   if (urlSeed !== null && /^\d+$/.test(urlSeed)) fixSeed(Number(urlSeed));
   installDebugApi(win);
   // claude.ai artifact hot reload keeps the save across reloads

@@ -1,4 +1,5 @@
-// 修炼场 panel (BACKLOG 41; dev mode, or anyone in the test stage since BACKLOG 79): a plain DOM panel like the tuning panel. Desktop: on the right, folds up to
+// 修炼场 panel (BACKLOG 41; for every player since BACKLOG 191: the posts, 一键复位 and the damage numbers; the blocks in `.tst` —
+// 放怪, 主角, the gear, 导出 — only in the test stage, state.ts testOn): a plain DOM panel like the tuning panel. Desktop: on the right, folds up to
 // its header. Touch: folded into one 修炼场 button; opened, it covers the lower part of the screen on the joystick side
 // (portrait: the lower half, the touch pad hidden meanwhile). Words from data/text.json `dojo`.
 import { game, W, save } from '../logic/state';
@@ -75,6 +76,7 @@ function build(): void {
     check('dkJuggle', T.juggle, (v) => setPost({ juggle: v })),
     check('dkHit', T.hitBack, (v) => setPost({ hitBack: v })),
     // 放怪 (BACKLOG 55): any monster or boss in front of the hero; 行动 and 反复放 also change the ones already down
+    el('div', { className: 'tst' },
     el('h4', { textContent: T.foe }),
     el('label', {}, select('dkFoeKind', foeKinds().filter(metKind).map((k): [string, string] => [k, isBossKind(k) ? W.D.bosses[k].name : W.D.monsters[k as 'slime'].name]), (v) => { foeSel.kind = v; foeSel.move = foeMoves(v)[0] ?? ''; })),
     check('dkFoeAct', T.act, (v) => { foeSel.act = v; setFoes({ act: v }); }),
@@ -92,6 +94,7 @@ function build(): void {
     el('h4', { textContent: T.gear }),
     ...SLOTS.map((slot) => el('label', {}, TXT.slots[slot], select('dkGear_' + slot, equipOpts(slot), (v) => setGear(slot, Number(v))))),
     el('label', {}, T.lv, select('dkLv', lvOpts, (v) => setLv(Number(v)))),
+    ),
     el('div', { className: 'dr' }, el('button', { id: 'dkReset', className: 'sm pri', textContent: T.reset, onclick: () => { resetDojo(); sync(); } })),
     ...statsBlock());
   p.append(head, body);
@@ -164,9 +167,8 @@ export function updateDojoPanel(): void {
 /** Changes the branch on the save copy (the panel, `?dev&dojo&branch=`, `__game.branch`); the skill buttons follow. */
 export function dojoBranch(b: BranchId | null): void { setBranch(b); syncSkillNames(); }
 
-/** The 修炼场 button on the title and in 落星镇 (?dev, or anyone in the test stage, BACKLOG 79); `branch` picks one on the save copy (BACKLOG 44). */
+/** The 修炼场 button in 落星镇, and on the title in the test stage (BACKLOG 79, 191); `branch` picks one on the save copy (BACKLOG 44). */
 export function enterDojo(learnAll = false, branch?: BranchId | null): void {
-  if (!document.body.classList.contains('dev') && !W.D.hero.test) return;
   startDojo(ui.curOv === 'ovTown' ? 'town' : 'title', learnAll);
   if (branch !== undefined) dojoBranch(branch);
   hideOv(); updateDojoPanel(); sync();

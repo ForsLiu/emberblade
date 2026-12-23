@@ -46,7 +46,7 @@ export function statsBlock(): HTMLElement[] {
     el('table', { id: 'dkMoves' }, el('thead', {}, el('tr', {}, ...[T.move, T.hits, T.dmg, T.share].map((t) => el('th', { textContent: t })))), el('tbody')),
     el('div', { className: 'dr' },
       el('button', { id: 'dkZero', className: 'sm', textContent: T.zero, onclick: () => { clearDojoStats(); refreshStats(); } }),
-      el('button', { id: 'dkExport', className: 'sm', textContent: T.export, onclick: exportStats })),
+      el('button', { id: 'dkExport', className: 'sm tst', textContent: T.export, onclick: exportStats })),
   ];
 }
 
