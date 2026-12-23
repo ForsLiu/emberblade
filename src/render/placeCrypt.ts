@@ -43,6 +43,11 @@ function candles(x: number, y: number): void { ell(x + 1, y - 1, 12, 2, WAX[2]);
 /** Clumps of each room (middle layer x, less 22); the chapel's keep well away from the throne. */
 export const CANDLES = [[62, 356, 498, 776], [205, 350, 640, 780], [62, 200, 350, 430], [60, 205, 625, 770]] as const;
 
+/** A stub of candle on an iron bracket, far off down the vaults: its dish, its arm to the wall, the little stone it lights. */
+function sconce(x: number, y: number): void {
+  for (const [a, b, k] of [[11, 10, 0.18], [7, 7, 0.3]] as const) for (let j = -b; j <= b; j++) { const q = Math.round(a * Math.sqrt(1 - (j / (b + 1)) ** 2)); dither(x - q, y - 7 + j, q * 2 + 1, 1, '#4a2e24', k); }
+  px(x - 4, y, 9, 1, IRON[1]); px(x - 3, y + 1, 7, 1, IRON[2]); px(x, y + 2, 1, 5, IRON[1]); px(x - 3, y + 6, 7, 1, IRON[2]); px(x - 1, y - 5, 3, 5, WAX[1]); px(x - 1, y - 5, 1, 5, WAX[0]); px(x + 2, y - 2, 1, 2, WAX[2]); px(x, y - 9, 1, 4, '#c8742e'); px(x, y - 7, 1, 2, '#ff9a3a');
+}
 /** The rose window high on the chapel's wall: dark glass, stone petals, a corner broken out. */
 function rose(x: number, y: number): void {
   ell(x, y, 35, 35, TRIM[2]); ell(x - 1, y - 1, 34, 34, TRIM[1]); ell(x, y, 31, 31, TRIM[0]); ell(x, y, 30, 30, STONE[2]); const glass = ['#3a2136', '#232a4a', '#33283e', '#1f3040'];
@@ -64,7 +69,7 @@ const rooms = {
     for (const [i, c, l, d] of [[0, '#1a1723', '#221e2d', '#100d17'], [1, '#231f2e', '#2f2a3c', '#0e0c14']] as const) for (let x = 20 + i * 30 + v * 13; x < w + 60; x += 58 + i * 24) { // vault behind vault
       const a = 40 + i * 18, y = 150 + i * 14; for (let j = 0; j < y; j++) { const t = Math.max(0, y - 46 - i * 26 - j), k = t <= 0 ? a / 2 : Math.max(0, Math.sqrt(Math.max(0, a * a - t * t)) - a / 2); px(x + k, j, (58 + i * 24) - k * 2, 1, c); if (k > 0) px(x + k, j, 1, 1, l); } dither(x + a / 2, 20, 8, y - 20, d, 0.4);
     }
-    dither(0, 0, w, 40, '#07060b', 0.6); if (v !== 3) for (const x of [70, 210, 330, 470, 590]) if (x < w) { px(x, 134, 1, 3, '#c8742e'); px(x, 137, 1, 4, '#6a5f50'); }
+    dither(0, 0, w, 40, '#07060b', 0.6); if (v !== 3) for (const x of [70, 210, 330, 470, 590]) if (x < w) sconce(x, 140);
     px(0, 158, w, h - 158, '#15121c'); dither(0, 158, w, h - 158, '#0b0910', 0.4);
   },
   mid(w: number, h: number, v: Room): void {

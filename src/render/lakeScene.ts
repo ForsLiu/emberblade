@@ -18,11 +18,11 @@ const SHORE = ROOM.top - 6, HORIZON = 120, DEEP = SHORE - HORIZON;
 const HOLES: readonly (readonly [number, number, number])[] = [[58, 40, 17], [166, 22, 11], [290, 50, 27], [404, 26, 14], [448, 74, 9], [214, 82, 7]];
 export const reflected = (y: number): number => HORIZON + (HORIZON - y) * DEEP / HORIZON;
 
-/** The sky over the lake, down to the far shore's hills. */
-export function lakeSky(): void {
+/** The sky over the lake, down to the far shore's hills; for the water without the `ink` running from its holes (upside down it looks like bushes). */
+export function lakeSky(ink = true): void {
   const r = makeLcg(113); fade(0, 0, VW, HORIZON, [INK, NIGHT, INDIGO, '#343d63']);
   for (let i = 0; i < 130; i++) { const b = r(); px(Math.floor(r() * VW), Math.floor(r() * 104), 1, 1, b < 0.2 ? '#c9d2ee' : b < 0.55 ? '#7a83ac' : '#4a5278'); }
-  for (const [i, [x, y, q]] of HOLES.entries()) skyHole(x, y, q, 5 + i, r);
+  for (const [i, [x, y, q]] of HOLES.entries()) skyHole(x, y, q, 5 + i, r, ink);
   ridge(VW, HORIZON, (x) => 106 + Math.sin(x * 0.019) * 7 + Math.sin(x * 0.07) * 2, '#1d2440', '#2f3a5c'); ridge(VW, HORIZON, (x) => 114 + Math.sin(x * 0.03 + 2) * 4, '#141a30');
 }
 /** That sky lying in the water: squeezed, darker, each row a little out of line. */
@@ -65,7 +65,7 @@ function reeds(x: number, y: number, n: number, r: () => number): void { for (le
 let pics: { sky: HTMLCanvasElement; water: HTMLCanvasElement; shore: HTMLCanvasElement } | null = null;
 /** The backdrop at the camera; `rim` 0 to 1: how lit the rims of the holes in the water are. */
 export function drawLakeScene(cam: number, rim: number): void {
-  if (!pics) { const sky = paintPix(VW, HORIZON, lakeSky); pics = { sky: toCanvas(sky), water: toCanvas(mirrored(sky)), shore: toCanvas(paintPix(ROOM.w, VH, lakeShore)) }; }
+  if (!pics) { pics = { sky: toCanvas(paintPix(VW, HORIZON, () => lakeSky())), water: toCanvas(mirrored(paintPix(VW, HORIZON, () => lakeSky(false)))), shore: toCanvas(paintPix(ROOM.w, VH, lakeShore)) }; }
   g.drawImage(pics.sky, 0, 0); g.drawImage(pics.water, 0, HORIZON); px(0, HORIZON, VW, 1, '#46527c');
   if (rim > 0) for (const [hx, hy, r] of HOLES) { const y = reflected(hy); g.globalAlpha = rim * (0.6 + 0.4 * Math.sin(game.atime * 6 + hx)); g.strokeStyle = STAR; g.lineWidth = 1; g.beginPath(); g.ellipse(hx, y, r + 1, r * 0.22 + 1, 0, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1; }
   for (let i = 0; i < 9; i++) { const y = HORIZON + 5 + i * 6, k = 0.5 + 0.5 * Math.sin(game.atime * 0.7 + i * 1.9), w = 14 + (i * 17) % 34; g.globalAlpha = 0.12 + 0.3 * k; px(((i * 97 - cam * 0.2) % (VW + 60) + VW + 60) % (VW + 60) - 40, y, w, 1, '#5a6a9a'); } g.globalAlpha = 1;

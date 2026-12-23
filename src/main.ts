@@ -18,6 +18,7 @@ import { setMute, showEnding, showGameOverPanel, showSignPanel, showResultPanel,
 import { followMove, installTune } from './ui/tune';
 import { installControls, updatePad } from './ui/controls';
 import { readPad } from './ui/pad';
+import { syncPanelEdge } from './ui/panelEdge';
 import { installSkillTip, updateSkillTip } from './ui/skillTip';
 import { installSkillPage } from './ui/skillPage';
 import { showDataError } from './ui/dataError';
@@ -65,7 +66,7 @@ function boot(): void {
     readPad(now);
     const n = runFrame((now - last) / 1000); last = now;
     if (ui.curOv === 'ovTown' && stepTown(save, n * STEP)) writeSaveToStorage(); // 落星镇的人记得的事 (BACKLOG 168)
-    timed(render); updatePad(); updateSkillTip(); updateTownSound(); updateMusic(); Sfx.hold(heldNow()); updateDojoPanel();
+    timed(render); updatePad(); updateSkillTip(); syncPanelEdge(); updateTownSound(); updateMusic(); Sfx.hold(heldNow()); updateDojoPanel();
     requestAnimationFrame(loop);
   }
   function init(): void {

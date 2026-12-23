@@ -4,13 +4,12 @@
 // throne is the weak spot. The throne's front edge (its ram) reaches about 48 px ahead (bosses.json parts.蒸汽王座). Gold
 // teeth, gilding and brass are brass #c9a24a and dark gold, never starlight gold; cannon blasts are lamp orange; steam is
 // ivory grey. He never gets off the throne: seated at the table before the fight, hands up on it when he gives in, and it
-// carries him off to the right. Faces right; mirrored by the caller. Also his cannonballs, the shells of 炮火覆盖 and the
-// long table of 黄铜大厅's boss room (物件·长桌和上座).
+// carries him off to the right. Faces right; mirrored by the caller. Also his cannonballs, the shells of 炮火覆盖
+// (the long table: render/table.ts).
 import { LAMP_ORANGE } from '../logic/consts';
 import { game, W } from '../logic/state';
 import { clamp } from '../logic/util';
 import { bossMove } from '../logic/boss';
-import { tableData } from '../logic/seat';
 import type { BombProj, Mon } from '../logic/types';
 import { g, px, ell, shadeOf, tinted } from './gfx';
 import { bitmap, follow, limb, tone, WARM_LINE, type Ramp } from './figure';
@@ -142,23 +141,3 @@ export function drawShells(cam: number): void {
     }
   }
 }
-
-/** The long table of 黄铜大厅's boss room behind the seat (scenery: it stays on a replay, the seat does not) (docs/ART.md 物件·长桌和上座): wine-red cloth, brass plates, candelabra with lamp-orange flames. */
-export function drawTable(cam: number): void {
-  const s = tableData();
-  if (!s) return;
-  const [a, b] = W.D.props.table, x0 = Math.round(s.x + a - cam), x1 = Math.round(s.x + b - cam), y = Math.round((s.y ?? W.D.props.y) - 8);
-  if (x1 < -10 || x0 > 500) return;
-  const top = y - 22;
-  g.globalAlpha = 0.35; ell((x0 + x1) / 2, y + 1, (x1 - x0) / 2 + 6, 4, '#000'); g.globalAlpha = 1;
-  px(x0 + 4, top + 6, 3, 22, '#3a2214'); px(x1 - 7, top + 6, 3, 22, '#3a2214'); // legs
-  px(x0, top, x1 - x0, 4, '#8a1e2e'); px(x0, top + 4, x1 - x0, 12, '#6a1424'); px(x0, top + 15, x1 - x0, 2, '#4a0e1a'); // the cloth
-  for (let x = x0 + 8; x < x1 - 4; x += 14) px(x, top + 4, 1, 12, '#4a0e1a');
-  for (let x = x0 + 14; x < x1 - 10; x += 34) { ell(x, top - 1, 5, 2, GILT[1]); ell(x, top - 1, 3, 1, GILT[2]); px(x + 7, top - 5, 2, 4, GILT[0]); } // plates and goblets
-  for (const f of [0.3, 0.72]) {
-    const cx = Math.round(x0 + (x1 - x0) * f);
-    px(cx - 1, top - 16, 2, 16, GILT[1]); px(cx - 7, top - 12, 14, 2, GILT[1]); px(cx - 4, top - 12, 8, 1, GILT[2]);
-    for (const d of [-7, 0, 6]) { px(cx + d - 1, top - 18 + (d ? 4 : 0), 2, 3, '#efe6d8'); if (!tinted() && !game.well) ell(cx + d, top - 20 + (d ? 4 : 0), 1.2, 2, LAMP_ORANGE); }
-  }
-}
-

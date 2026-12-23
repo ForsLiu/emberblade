@@ -9,6 +9,8 @@ import { px, ell } from './gfx';
 import type { Place } from './places';
 import { crystal, dither, fade, glow, INK, INDIGO, landBelow, nightSky, NIGHT, poly } from './scenePix';
 
+/** The gate: paler and greyer than the stair, so 赛琳娜's dark blue stands out before it. */
+const GATE: Ramp = ['#b4c6de', '#6e84a6', '#475a7a'];
 const NEAR: Ramp = ['#8fa8cc', '#4a608a', '#2c3b5e'], BACK: Ramp = ['#566a92', '#34456a', '#222d4a'], DEEP: Ramp = ['#3d4c70', '#28344f', '#1b2338'];
 
 /** One landing of the stair: a slab of crystal lit along its lip, cut away underneath, a shard hanging from it. */
@@ -28,6 +30,19 @@ function flight(x: number, y: number, n: number, dir: 1 | -1, w: number, up: num
 /** A clump of crystals grown out of the edge. */
 function clump(x: number, y: number, h: number, c: Ramp, r: () => number): void { for (const [k, q, l] of [[-13, 0.5, -9], [14, 0.6, 10], [-5, 0.8, -4], [5, 1, 3]]) crystal(x + k, y, h * q * (0.85 + r() * 0.3), 9 + q * 5, l, c); }
 
+/** The last landing's gate, once one pointed arch cut from crystal, broken in two: the left half stands to over its crown, the right one is snapped off at the knee, and its upper half lies on the ground leaning on the stump. */
+function gate(x: number, y: number): void {
+  const [lt, mid, dk] = GATE, post = (a: number, h: number): void => { px(a, y - h, 15, h, mid); px(a, y - h, 4, h, lt); px(a + 10, y - h, 5, h, dk); for (let j = 18; j < h; j += 26) { px(a, y - j, 15, 1, dk); px(a, y - j + 1, 10, 1, lt); } px(a - 4, y - 9, 23, 9, mid); px(a - 4, y - 9, 23, 1, lt); px(a + 12, y - 8, 7, 8, dk); };
+  // the half that stands: its post, then the arch bending over to a jagged end just past the crown
+  post(x - 62, 84); let ex = 0, ey = 0;
+  for (let i = 0; i <= 44; i++) { const a = Math.PI - i / 44 * 1.32, cx = x - 2 + Math.cos(a) * 53, cy = y - 82 + Math.sin(-a) * 62; ex = cx; ey = cy; px(cx - 7, cy - 6, 14, 13, mid); px(cx - 7, cy - 6, 5, 9, lt); px(cx + 2, cy + 3, 6, 5, dk); }
+  poly([[ex + 5, ey - 8], [ex + 17, ey - 4], [ex + 9, ey - 1], [ex + 14, ey + 5], [ex + 4, ey + 8]], mid); limb(ex + 5, ey - 8, ex + 17, ey - 4, 1, 1, [lt, lt, lt]); poly([[x - 60, y - 124], [x - 54, y - 146], [x - 47, y - 124]], mid); limb(x - 60, y - 124, x - 54, y - 146, 1, 1, [lt, lt, lt]);
+  // the other: a stump with a splintered top, and the piece that came off it
+  post(x + 50, 30); poly([[x + 50, y - 29], [x + 52, y - 43], [x + 56, y - 33], [x + 60, y - 38], [x + 65, y - 29]], mid); limb(x + 50, y - 30, x + 52, y - 43, 1, 1, [lt, lt, lt]);
+  const fall: [number, number][] = [[-6, 4], [8, 11], [24, 14], [38, 22], [52, 37]]; for (let i = 1; i < fall.length; i++) { const [a, b] = fall[i - 1], [c, d] = fall[i]; limb(x + a, y - b, x + c, y - d, 13, 13, GATE); } poly([[x - 6, y - 11], [x - 17, y - 7], [x - 9, y - 4], [x - 15, y], [x, y]], mid);
+  for (const [a, h] of [[-34, 6], [-22, 9], [30, 7], [74, 8]]) crystal(x + a, y, h, 8, 3, GATE); // splinters
+}
+
 export const stairs: Place = {
   open: true, door: ['#6c84ac', '#3a4c72', '#222d48'],
   far(w, h, v) {
@@ -40,8 +55,8 @@ export const stairs: Place = {
     for (const [x, q, n, d] of [[[60, 150, 6, 1], [560, 150, 6, 1]], [[330, 152, 6, -1], [440, 150, 7, 1]], [[20, 148, 5, 1], [700, 150, 5, -1]]][v]) flight(x, q, n, d as 1 | -1, 34, 11, DEEP, r);
     for (const [x, q, n, d] of [[[330, 166, 6, 1], [30, 168, 3, 1]], [[60, 166, 5, 1], [760, 166, 4, -1]], [[180, 166, 5, 1], [610, 168, 3, 1]]][v]) flight(x, q, n, d as 1 | -1, 46, 14, BACK, r);
     for (const [x, t, R] of [[[196, 62, 30], [640, 48, 34]], [[90, 40, 34], [560, 56, 32]], [[190, 50, 30], [700, 40, 34]]][v]) helix(x, y, t, R, NEAR);
-    if (v === 2) { // the broken gate: two leaning crystals, what joined them lying between
-      crystal(372, y, 150, 30, 26, BACK); crystal(498, y, 118, 30, -20, BACK); crystal(350, y, 70, 16, -8, NEAR); crystal(524, y, 60, 16, 9, NEAR); poly([[404, y], [418, y - 16], [446, y - 9], [470, y - 14], [478, y]], BACK[1]); limb(418, y - 16, 446, y - 9, 1, 1, [BACK[0], BACK[0], BACK[0]]);
+    if (v === 2) {
+      gate(436, y);
     }
     for (const x of [[12, 236, 516, 730], [150, 392, 642, 800], [84, 260, 640, 780]][v]) clump(x, y, 44 + r() * 34, NEAR, r);
     for (let x = 0; x < w; x += 17) crystal(x + r() * 8, h, 6 + r() * 9, 8, r() * 6 - 3, BACK);

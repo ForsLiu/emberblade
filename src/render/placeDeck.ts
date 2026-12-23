@@ -7,10 +7,12 @@ import { game } from '../logic/state';
 import { makeLcg } from '../logic/rng';
 import { limb, tone, type Ramp } from './figure';
 import { px, ell } from './gfx';
-import type { Place } from './places';
+import { FAR, MID, type Place } from './places';
 import { chain, crystal, dither, INK, INDIGO, landBelow, lancet, masonry, nightSky, NIGHT, poly, rise } from './scenePix';
 
-const STONE: Ramp = ['#7a7688', '#4e4a5c', '#312e3c'], OLD: Ramp = ['#524f60', '#383544', '#25232e'], IRON: Ramp = ['#6e7280', '#434653', '#24262f'], CRYSTAL: Ramp = ['#8fa8cc', '#4a608a', '#2c3b5e'];
+const STONE: Ramp = ['#7a7688', '#4e4a5c', '#312e3c'], OLD: Ramp = ['#524f60', '#383544', '#25232e'], IRON: Ramp = ['#6e7280', '#434653', '#24262f'], CRYSTAL: Ramp = ['#8fa8cc', '#4a608a', '#2c3b5e'], DEEP: Ramp = ['#5f7aa6', '#36486e', '#222e4b'];
+/** The hole over each room on the far layer: middle x, foot y, half its width. */
+const HOLES = [[372, 55, 46], [330, 66, 62], [310, 93, 116]] as const;
 
 /** One arch of the old arcade, `a` px wide inside, its foot at y; `gone` 0 whole, 1 its right half fallen, 2 only the stump of its left pier. */
 function arch(x: number, y: number, a: number, h: number, gone: number, c: Ramp): void {
@@ -48,8 +50,10 @@ export const deck: Place = {
       tone(f - 96, 50, 192, 10, IRON); for (let q = -88; q < 90; q += 16) limb(f + q, 58, f + q + 8, 51, 1, 1, [IRON[0], IRON[0], IRON[0]]); ell(f, 60, 11, 11, IRON[1]); ell(f, 60, 7, 7, IRON[2]); ell(f, 60, 3, 3, IRON[0]);
       for (const [q, l] of [[-44, 104], [-3, 122], [3, 90], [46, 82]]) { chain(f + q, 60, l, IRON[0], IRON[1]); px(f + q - 2, l, 2, 3, IRON[0]); }
     }
+    // the crystal the whole place stands on, come up from under it: tall spars behind the parapet, claws bent in over its edge
+    const holds = [[36, 400, 556, 806], [150, 300, 616, 742], [16, 306, 508, 790]][v]; for (const [i, x] of holds.entries()) for (const [q, k, l] of [[-20, 0.62, -10], [18, 0.74, 9], [-6, 1, -3], [8, 0.86, 5]]) crystal(x + q, y, (76 + (i * 13) % 22) * k, 15, l, DEEP);
     masonry(0, y - 12, w, 14, OLD, r, 7); for (let x = 0; x < w; x += 26 + Math.floor(r() * 40)) { const k = 6 + Math.floor(r() * 11); tone(x, y - 12 - Math.floor(k * 0.6), k, Math.ceil(k * 0.7), OLD); } // the parapet, broken
-    for (const x of [[30, 410, 560], [140, 610, 740], [20, 330, 500, 780]][v]) for (const [q, k, l] of [[-9, 0.6, -7], [9, 0.7, 8], [0, 1, 1]]) crystal(x + q, y + 2, (26 + r() * 20) * k, 9, l, CRYSTAL);
+    for (const x of holds) for (const [q, h, l] of [[-24, 34, 15], [24, 36, -15], [-9, 46, 5], [10, 42, -5]]) crystal(x + q, y + 3, h, 12, l, CRYSTAL);
   },
   floor(w, h, v) {
     const r = makeLcg(260 + v), rows = [3, 10, 19, 31, 46, 64, h]; px(0, 0, w, h, '#1b1a24');
@@ -61,7 +65,11 @@ export const deck: Place = {
     for (let i = 0; i < 16; i++) { let x = r() * w, y = 6 + r() * (h - 12); for (let k = 0; k < 5; k++) { const nx = x + 4 + r() * 9, ny = y + r() * 6 - 3; limb(x, y, nx, ny, 1, 1, ['#15141d', '#15141d', '#15141d']); x = nx; y = ny; } }
   },
   live(sx, v, lit) { // ink off the hole falling past, wind in the dust
-    const t = game.atime; if (lit) for (let i = 0; i < (v === 2 ? 14 : 6); i++) { const k = (t * (0.16 + (i % 3) * 0.05) + i * 0.31) % 1, x = ((sx(210 + i * 83) % 500) + 500) % 500 - 10; px(x, 60 + k * 120, 1, 5, '#0b0d18'); px(x - 1, 61 + k * 120, 1, 2, '#2c5a68'); }
+    const t = game.atime, n = v === 2 ? 11 : 6, [hx, hy, hr] = HOLES[v], left = hx + sx(0) * FAR / MID; // `sx(0)` is where the middle layer starts: the hole moves with the far one
+    if (lit) for (let i = 0; i < n; i++) { // each gathers under the hole, lets go and falls faster and faster: no two alike, no two together
+      const T = 2.1 + (i * 0.37) % 1.3, k = (t / T + (i * 0.618) % 1) % 1, x = Math.round(left - hr * 0.8 + ((i * 0.618 + 0.2) % 1) * hr * 1.6), big = i % 3, f = Math.max(0, (k - 0.25) / 0.75), y = Math.round(hy - 6 + f * f * (176 - hy)), tail = Math.round(2 + f * 7 + big);
+      px(x, y - tail, 1, tail, '#0b0d18'); ell(x + 0.5, y + 1, 1 + big * 0.5, 1.5 + big * 0.5, '#0b0d18'); px(x - 1 - (big >> 1), y, 1, 2, '#3f8fa0');
+    }
     for (let i = 0; i < 12; i++) { const x = ((sx(i * 90) + t * (14 + i % 3 * 6)) % 500 + 500) % 500 - 10; px(x, 150 + (i * 7) % 30 + Math.sin(t + i) * 3, 2, 1, '#5a5668'); }
   },
   piece(i) { arch(-14, 0, 58, 122, i, STONE); if (!i) frame(44, 0, 24, 78, 30); else { frame(34, 0, 36, 92, 26); lancet(-14, 0, 6, 12, STONE[1]); } },

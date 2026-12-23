@@ -55,15 +55,15 @@ describe('对话头像', () => {
   it('the marks of docs/ART.md\'s table are there, big enough to see', () => {
     // person: [what, its colours, at least so many pixels, where]
     const marks: Record<string, [string, string[], number, number[]?][]> = {
-      hero: [['white hair', ['#f4eee2', '#cfc8cc'], 60], ['red scarf', ['#ff7a3a', '#e8551f'], 25, [1, 22, 16, 22]], ['starlight in the eyes', ['#ffd36b'], 2, [9, 16, 10, 13]]],
+      hero: [['white hair', ['#f4eee2', '#cfc8cc'], 60], ['red scarf', ['#ff7a3a', '#e8551f'], 25, [1, 22, 16, 22]], ['starlight in the eyes', ['#ffd36b'], 4, [9, 16, 10, 13]]],
       mag: [['braid', ['#c4c2cc', '#94929e'], 60], ['scarf', ['#ff7a3a', '#e8551f'], 12], ['the lamp on the hook', ['#ff9a3a', '#ffd9a0'], 6, [16, 22, 3, 10]]],
       pip: [['glasses', ['#d9b45c', '#a8823a'], 14, [6, 18, 8, 13]], ['their glint', ['#f2f8ff'], 4], ['quill', ['#efe3c8', '#d0c09a'], 8, [1, 7, 2, 14]]],
       hock: [['beard', ['#e4e0d8', '#b4afae'], 35], ['lamplight on the chin', ['#ffc890', '#ff9a3a', '#ffd9a0'], 12, [6, 17, 16, 22]], ['brim', ['#6e6688', '#3f3954'], 40, [1, 22, 1, 10]]],
-      bruno: [['beard', ['#8a4e2c', '#633520'], 40], ['soot', ['#33262a'], 6]],
-      tilly: [['the gap in her teeth', ['#1c1018'], 1, [12, 12, 14, 14]], ['the teeth by it', ['#ffffff'], 4, [10, 15, 14, 14]], ['sweets', ['#e88aa0', '#ffd9a0'], 8, [8, 16, 1, 5]]],
+      bruno: [['beard', ['#8a4e2c', '#633520'], 40], ['soot, on the lit side', ['#33262a'], 10, [6, 13, 3, 13]]],
+      tilly: [['the gap in her teeth', ['#1c1018'], 1, [12, 12, 14, 14]], ['the teeth by it', ['#ffffff'], 4, [10, 15, 14, 14]], ['the gap two px wide', ['#1c1018'], 4, [11, 12, 13, 14]], ['the bag of sweets by her shoulder', ['#e88aa0', '#fbe6dc', '#ffd9a0'], 30, [14, 22, 14, 22]]],
       harold: [['goggles', ['#d9b45c', '#5a8a98', '#cfe6ea'], 16, [6, 18, 4, 8]], ['collar', ['#7c8cc8', '#5a6aa8'], 25, [1, 22, 14, 22]]],
       finn: [['hat', ['#a8489a', '#7a2a6a'], 25], ['feather', ['#8ad0a0', '#3f9468'], 8], ['lute', ['#46301f', '#6b4a2f'], 12, [15, 22, 10, 22]]],
-      lyra: [['drum', ['#efe3c8'], 20, [13, 22, 13, 22]], ['one brow up', ['#561a2a'], 3, [13, 16, 7, 8]]],
+      lyra: [['drum', ['#efe3c8'], 40, [12, 22, 13, 22]], ['its jingles', ['#ecca80'], 6, [12, 22, 13, 22]], ['one brow up', ['#561a2a'], 3, [13, 16, 7, 8]]],
       grin: [['goggles', ['#d9b45c', '#8ab0c0', '#f2f8ff'], 16, [6, 18, 4, 9]], ['grease', ['#3a2c28'], 7], ['grin', ['#ffffff'], 8]],
       toby: [['bucket', ['#a4a8b2', '#6e727e'], 60], ['big eyes', ['#ffffff', '#1c1018'], 20, [7, 17, 10, 14]], ['drumstick', ['#f0d8a8', '#c09a60'], 6]],
       amy: [['cap', ['#5a6aa8', '#3a4a8a'], 25, [1, 22, 1, 8]], ['ink on the nose', ['#1c2a5a'], 3, [11, 15, 11, 14]], ['books', ['#a83c44', '#3f8a68', '#d9b45c'], 25]],

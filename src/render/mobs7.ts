@@ -7,18 +7,18 @@ import { limb, type Ramp } from './figure';
 import { dome, hull, lightOn, tatters, type STAND } from './bossFigure';
 import { at, breathe, CYAN, CYAN_L, gait, jolt, leg, loose, mob, part, rod, stance, trail } from './mobFigure';
 
-const INK: Ramp = ['#4e5a9a', '#272d5a', '#10132a'], INK_D: Ramp = ['#272d5a', '#10132a', '#10132a'], EDGE: Ramp = ['#48a6bc', '#48a6bc', '#48a6bc'], LIT: Ramp = [CYAN, CYAN, CYAN];
+const INK: Ramp = ['#4e5a9a', '#272d5a', '#10132a'], INK_D: Ramp = ['#272d5a', '#10132a', '#10132a'], EDGE: Ramp = ['#5fc4d8', '#48a6bc', '#2f7c92'], LIT: Ramp = [CYAN, CYAN, CYAN];
 
 /** The sword from the hand at (x, y), `len` px long, `a` radians from pointing straight ahead (negative raises it); the drop hangs off its tip. `lit`: spine and drop in cold cyan (winding up and cutting), the only tell 连斩 has on the dark ink. */
 function sword(x: number, y: number, len: number, a: number, drop: number, lit: boolean): void {
   const c = lit ? LIT : EDGE, n = a + Math.PI / 2, u = at(x, y, n, -1.5), [tx, ty] = at(x, y, a, len);
-  rod(x, y, a, -5, len, 4, 2, INK); rod(u[0], u[1], a, 1, len - 1, 1, 1, c); rod(x, y, n, -3, 4, 2, 2, INK); px(tx - 1, ty + 1, 1, 1 + Math.round(drop * 2), c[0]); if (drop > 0.4) px(tx - 1, ty + 1 + Math.round(drop * 3), 1, 1, lit ? CYAN_L : c[0]);
+  rod(x, y, a, -5, len, 4, 2, INK); rod(u[0], u[1], a, 1, len - 1, 2, 1, c); rod(x, y, n, -3, 4, 2, 2, INK); px(tx - 1, ty + 1, 1, 1 + Math.round(drop * 2), c[0]); if (drop > 0.4) px(tx - 1, ty + 1 + Math.round(drop * 3), 1, 1, lit ? CYAN_L : c[0]);
 }
 /** A narrow coat of ink fraying into drips, a bare head with nothing but the eyes, its outline running off behind. */
 function body(bx: number, hx: number, y0: number, sw: number, t: number, dead: boolean): void {
-  hull([[-32, -2, 4], [-29, -6, 6], [-20, -4, 5], [-10, -7 - sw * 0.5, 6]], INK, bx, y0, 2, 0.4); tatters(bx - 7 - sw * 0.5, bx + 6, y0 - 10, [4, 7, 5, 8, 4], sw * 0.6, INK); limb(bx - 6, y0 - 28, bx - 4, y0 - 20, 1, 1, EDGE); limb(bx - 4, y0 - 20, bx - 7 - sw * 0.5, y0 - 10, 1, 1, EDGE);
+  hull([[-32, -2, 4], [-29, -6, 6], [-20, -4, 5], [-10, -7 - sw * 0.5, 6]], INK, bx, y0, 2, 0.4); tatters(bx - 7 - sw * 0.5, bx + 6, y0 - 10, [4, 7, 5, 8, 4], sw * 0.6, INK); limb(bx - 6, y0 - 28, bx - 4, y0 - 20, 2, 2, EDGE); limb(bx - 4, y0 - 20, bx - 7 - sw * 0.5, y0 - 9, 2, 2, EDGE); limb(bx + 5, y0 - 27, bx + 5, y0 - 12, 1, 1, EDGE);
   for (let i = 0; i < 4; i++) { const d = Math.floor((t * 1.3 + i * 0.31) % 1 * 5); px(bx - 6 + i * 4, y0 - 10, 1, 3 + d, i % 2 ? INK[2] : INK[0]); }
-  const x = Math.round(hx); for (const i of [0, 1]) limb(x - 2, y0 - 36 + i * 3, x - 6 - sw - i, y0 - 38 + i * 4, 3, 1, INK); dome(x + 1, y0 - 34, 4, 5, INK); limb(x - 2, y0 - 38, x + 1, y0 - 39, 1, 1, EDGE); px(x + 1, y0 - 35, 4, 3, INK[2]); px(x + 1, y0 - 35, 1, 2, CYAN); px(x + 4, y0 - 35, 1, 2, dead ? CYAN : CYAN_L);
+  const x = Math.round(hx); for (const i of [0, 1]) limb(x - 2, y0 - 36 + i * 3, x - 6 - sw - i, y0 - 38 + i * 4, 3, 1, INK); dome(x + 1, y0 - 34, 4, 5, INK); limb(x - 3, y0 - 36, x - 1, y0 - 39, 2, 2, EDGE); limb(x - 1, y0 - 39, x + 3, y0 - 39, 1, 1, EDGE); px(x + 1, y0 - 35, 4, 3, INK[2]); px(x + 1, y0 - 35, 1, 2, CYAN); px(x + 4, y0 - 35, 1, 2, dead ? CYAN : CYAN_L);
 }
 /** Flat on the floor, the whole body one streak of ink rushing ahead, the eyes at its front, drops flung up behind. */
 function streak(e: Mon, k: number): void {
@@ -28,7 +28,7 @@ function streak(e: Mon, k: number): void {
 /** Sunk to `H` px of its height, mostly puddle: shoulders, head and eyes above the ink. */
 function sunk(e: Mon, k: number, sw: number): void {
   const w = Math.round(9 + 9 * k), y = Math.round(22 * k); hull([[-3, -w + 3, w - 3], [-1, -w, w], [0, -w + 1, w - 1]], INK_D); px(-w + 1, -3, 5, 1, CYAN); px(w - 7, -3, 5, 1, CYAN);
-  hull([[-32 + y, -2, 4], [-29 + y, -6, 6], [-2, -7 - k * 4, 7 + k * 4]], INK, 0, 0, 2, 0.4); dome(2, -34 + y, 4, 5, INK); limb(-1, -38 + y, 2, -39 + y, 1, 1, EDGE); px(2, -35 + y, 4, 3, INK[2]); px(2, -35 + y, 1, 2, CYAN); px(5, -35 + y, 1, 2, CYAN_L); limb(-1, -35 + y, -6 - sw, -37 + y, 3, 1, INK);
+  hull([[-32 + y, -2, 4], [-29 + y, -6, 6], [-2, -7 - k * 4, 7 + k * 4]], INK, 0, 0, 2, 0.4); dome(2, -34 + y, 4, 5, INK); limb(-2, -36 + y, 0, -39 + y, 2, 2, EDGE); limb(0, -39 + y, 4, -39 + y, 1, 1, EDGE); limb(-6, -28 + y, -6, -14 + Math.min(12, y), 2, 2, EDGE); px(2, -35 + y, 4, 3, INK[2]); px(2, -35 + y, 1, 2, CYAN); px(5, -35 + y, 1, 2, CYAN_L); limb(-1, -35 + y, -6 - sw, -37 + y, 3, 1, INK);
   for (let i = 0; i < 4; i++) { const d = Math.floor((e.anim * 2 + i * 0.31) % 1 * 5); px(-w + 3 + i * 6, -4 - d, 2, 2, INK[i % 2]); }
 }
 

@@ -21,8 +21,9 @@ const DIRECT = 9, SMALL = 7;
 const LOOK: Record<NumKind, NumLook> = {
   // direct damage: the hero's yellow, a crit orange and larger, a monster's hit on the hero red
   dmg: { col: '#ffd23f', size: DIRECT }, crit: { col: '#ff7a2a', size: 12 }, hurt: { col: '#ff4d4d', size: 10 },
-  // damage over time: the ailment's own colour, one size smaller
-  bleed: { col: AIL_COL.bleed, size: SMALL }, burn: { col: AIL_COL.burn, size: SMALL }, poison: { col: AIL_COL.poison, size: SMALL },
+  // damage over time: the ailment's own colour, one size smaller (流血 a step brighter over a deep-indigo shadow like
+  // 代价, BACKLOG 183d: its #b3202a was lost on the dark rooms; the icon and the drops keep it)
+  bleed: { col: '#e04a52', size: SMALL, shade: '#232a4a' }, burn: { col: AIL_COL.burn, size: SMALL }, poison: { col: AIL_COL.poison, size: SMALL },
   // 百分比掉血: ivory, as large as direct damage, a starlight-gold diamond on its left
   pct: { col: '#efe3c8', size: DIRECT, mark: 'diamond' },
   // 代价 (the hero's own HP, small "-N" over the hero) and 转嫁 (on the enemy, as large as direct damage): the brighter

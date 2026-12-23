@@ -40,6 +40,7 @@ body.portrait #tools:not(.open) button:not(#bMenu){display:none}
 </style>
 <div id="stage"><canvas id="cv" aria-label="游戏画面"></canvas></div>
 <div id="wall" hidden></div>
+<div id="more" hidden></div>
 <div id="tools">
  <button data-act="menu" id="bMenu" aria-label="菜单" aria-expanded="false"><svg viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="2.4" rx="1"/><rect x="3" y="8.8" width="14" height="2.4" rx="1"/><rect x="3" y="13.6" width="14" height="2.4" rx="1"/></svg></button>
  <button data-act="tune" id="bTune" aria-label="实时调参"><svg viewBox="0 0 20 20"><path d="M3 5h7M16 5h1M3 10h1M10 10h7M3 15h9M18 15h-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="13" cy="5" r="2.3"/><circle cx="7" cy="10" r="2.3"/><circle cx="15" cy="15" r="2.3"/></svg></button>
@@ -795,6 +796,14 @@ body:not(.portrait) .logo{font-size:clamp(40px,calc(var(--stageW,100vw)*.1),110p
 body.portrait #ovTitle{background:none;align-items:flex-start;padding-top:calc(var(--stageH,220px) + 24px)}
 body.portrait #ovPause{align-items:flex-start;padding-top:max(64px,calc(var(--stageH,220px)*.55))}@media (max-height:700px){body.portrait #ovPause{padding-top:62px}}
 @media (max-height:360px){#ovBook .panel h2{text-align:left;padding-left:22px}#ovWell .tHead{justify-content:flex-start;padding-left:22px}}
+/* 183d (docs/ART.md 面板能往下滑的提示, 角花让位): a gold arrow on a small plate by the lower right corner of a panel with more under it (ui/panelEdge.ts); the upper right scroll gives way to a system button on it; on the lowest screens the forge, the shop and the well slide as one page, nothing under 返回 */
+#more{position:fixed;z-index:9;width:30px;height:20px;pointer-events:none;display:grid;place-items:center;border:1px solid var(--gold);border-radius:3px;background:#141a2e}
+#more[hidden]{display:none}
+#more::after{content:"";width:14px;height:7px;background:var(--gold);clip-path:polygon(0 0,22% 0,50% 58%,78% 0,100% 0,50% 100%);animation:nudge 1.4s ease-in-out infinite}
+@keyframes nudge{50%{transform:translateY(3px)}}
+.ov .panel.noKnot{background-size:var(--knot) var(--knot),0 0,var(--knot) var(--knot),var(--knot) var(--knot)}
+#ovWell .panel{overflow-y:auto}
+@media (max-height:360px){#ovForge .panel,#ovShop .panel{overflow-y:auto}body[data-bg=town] .trade .tPane{flex:none}body[data-bg=town] :is(#ovForge,#ovShop) .trade .bag{flex:none;max-height:132px}}
 /* portrait: the wall under the stage */
 #wall{position:fixed;left:0;right:0;bottom:0;top:calc(env(safe-area-inset-top,0px) + var(--stageH,220px));overflow:hidden;pointer-events:none}
 #wall[hidden]{display:none}
