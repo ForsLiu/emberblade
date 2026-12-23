@@ -45,10 +45,11 @@ export function saintSword(w: WeaponId, t = 0, epic: string | null = null, swing
   else short(tint);
 }
 /** 光剑's light over its 短剑, in the sword's frame: see-through, so it is drawn apart from the inked figure. */
-export function lightBlade(t: number): void {
+export function lightBlade(t: number, epic: string | null = null): void {
   const a = g.globalAlpha, f = 0.75 + 0.25 * Math.sin(t * 18);
   g.globalAlpha = a * 0.35 * f; px(7, -3, 22, 6, STAR); g.globalAlpha = a * (0.45 + 0.35 * f); px(8, -2, 20, 3, '#ffe9b0'); g.globalAlpha = a;
   px(9, -1, 19, 1, STAR);
+  const tint = epic ? epicTint(epic) : null; if (tint) { px(8, -1, 13, 2, tint.blade); px(12, 0, 1, 1, tint.light); px(17, 0, 1, 1, tint.light); } // a 史诗 (BACKLOG 130): its blade's colour in the heart of the light
 }
 
 type Worn = 'great' | 'tachi' | 'short';

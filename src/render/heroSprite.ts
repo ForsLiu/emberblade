@@ -89,7 +89,7 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
   g.save(); g.translate(sx, sy);
   g.save(); turn();
   if (look === 'rune' && !as && !p.ball) wisps(t, by, true);
-  if (p.spin) { const a = g.globalAlpha; g.globalAlpha = a * 0.35; for (const back of [0.9, 0.45]) arm(sw - back, () => weapon(blade, epic, swing, null)); g.globalAlpha = a; }
+  if (p.spin) { const a = g.globalAlpha; g.globalAlpha = a * 0.35; for (const back of [0.9, 0.45]) arm(sw - back, () => { weapon(blade, epic, swing, null); if (blade === 'saint' && held() === 'light') lightBlade(t, epic); }); g.globalAlpha = a; }
   g.restore();
 
   figure(own, (pix: Pix) => {
@@ -127,7 +127,7 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
     if (auras.includes('ice')) { g.globalAlpha = a * 0.6; px(2 + L * 0.6, -27 + by, 5, 8, '#dfeaff'); g.globalAlpha = a; } // 降灵 (BACKLOG 91): 冰 frosts the sword arm over
     if (look === 'rune' && !as && !p.kneel) chain(x, by, sway, t);
     if (look === 'saint') sheathLight(Math.round(x), by);
-    if (blade === 'saint' && held(as?.hand) === 'light') arm(sw, () => lightBlade(t));
+    if (blade === 'saint' && held(as?.hand) === 'light') arm(sw, () => lightBlade(t, epic));
     arm(sw, () => { for (const k of auras) oneAura(k); if (hero) tombWrap(); }); // 守墓人 5 件 (BACKLOG 136): several at once; 剑冢 3 件: its soul-fire rings
     if (look === 'rune' && !as) wisps(t, by, false);
   }

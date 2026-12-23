@@ -99,6 +99,14 @@ describe('the redrawn hero (BACKLOG 176)', () => {
     expect(seen.size).toBe(4);
   });
 
+  it("剑圣's 光剑 keeps the blade colour of the 史诗 worn (BACKLOG 130) on top of the light, solid", async () => {
+    const { lightBlade } = await import('../../src/render/saint'), { epicTint } = await import('../../src/render/epicBlade');
+    /** The last colour laid on the middle of the blade. */
+    const heart = (epic: string | null): [string, number] => { let last: [string, number] = ['', 0]; const c = { globalAlpha: 1, fillStyle: '', fillRect(x: number, y: number, w: number, h: number) { if (x <= 14 && x + w > 14 && y <= 0 && y + h > 0) last = [this.fillStyle, this.globalAlpha]; } }; M.gfx.drawTo(c as unknown as CanvasRenderingContext2D, () => lightBlade(1, epic)); return last; };
+    for (const e of ['bloodDrinker', 'flaw', 'requiemBlade']) expect(heart(e), e).toEqual([epicTint(e)!.blade, 1]);
+    expect(heart(null)[1]).toBeLessThan(1);
+  });
+
   it('is painted once a drawn frame however often it is drawn', () => {
     const h = { state: 'idle', vx: 0, face: 1, anim: 0 } as unknown as Hero; let n = 0; const real = Pix.prototype.finish;
     Pix.prototype.finish = function (...a) { n++; real.apply(this, a); };
