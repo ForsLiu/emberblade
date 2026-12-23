@@ -49,6 +49,14 @@ describe('剑圣\'s two skills as 你的影子 does them', () => {
     expect(seen.calls.filter((c) => c.startsWith('arc')).every((c) => Number(c.split(' ')[1].split(',')[2]) <= box[1])).toBe(true);
   });
 
+  it('轮斩\'s four weapons fit whole in the pictures kept of them, edge and all', () => {
+    for (const q of ink.WHEEL) {
+      const p = new Pix(400, 300, 200, 150); gfx.drawTo(p as unknown as CanvasRenderingContext2D, () => { gfx.g.save(); gfx.g.scale(q.k, q.k); ink.shape(q.w); gfx.g.restore(); });
+      p.data.forEach((v, i) => { if (!v) return; const x = (i % p.w) - p.ox, y = Math.floor(i / p.w) - p.oy; if (x < 3 - ink.PAD || x > 44 * q.k + ink.PAD - 3 || Math.abs(y) > ink.SIDE - 3) throw new Error(`${q.w} at ${x},${y}`); });
+      expect(p.data.some((v) => v)).toBe(true);
+    }
+  });
+
   it('轮斩\'s weapons are painted in a status outline\'s pass too, all in its colour', () => {
     gfx.setTint(ARMOR_RED); fresh(); ink.wheelWind(1); ink.wheelCut(1); const cols = [...seen.cols]; expect(gfx.tintColor()).toBe(ARMOR_RED); gfx.setTint(null);
     expect(cols).toEqual([ARMOR_RED]);

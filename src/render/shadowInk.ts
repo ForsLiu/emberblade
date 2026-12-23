@@ -25,11 +25,11 @@ export function ink(c: string): string {
 
 /** 光剑's blade of light is a blade of ink here, as long as the hero's, with a cold bright heart: saintSword alone draws only the 短剑 in it (playtest 183). */
 const LIGHT = 30;
-function shape(w: WeaponId): void { if (w === 'light') { px(0, -1.2, 6, 2.4, '#4a3020'); px(6, -3, 2, 6, '#b08d57'); px(8, -2.5, LIGHT - 8, 5, '#4a5068'); } else saintSword(w); }
+export function shape(w: WeaponId): void { if (w === 'light') { px(0, -1.2, 6, 2.4, '#4a3020'); px(6, -3, 2, 6, '#b08d57'); px(8, -2.5, LIGHT - 8, 5, '#4a5068'); } else saintSword(w); }
 /** The four weapons as painted, one small picture for each size and edge (a status outline draws them nine times over a frame). */
 const pics = new Map<string, HTMLCanvasElement>();
 /** Room in a picture before the hilt and either side of the blade, px. */
-const PAD = 8, SIDE = 34;
+export const PAD = 12, SIDE = 46;
 function picture(w: WeaponId, k: number, edge: string, flat: boolean): HTMLCanvasElement {
   const key = `${w} ${k} ${edge} ${flat}`; let c = pics.get(key); if (c) return c;
   c = document.createElement('canvas'); c.width = Math.ceil(44 * k) + PAD * 2; c.height = SIDE * 2; pics.set(key, c); const o = c.getContext('2d')!, was = tintColor();
