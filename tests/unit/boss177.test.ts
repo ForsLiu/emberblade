@@ -5,9 +5,9 @@ import { ARMOR_RED, ARMOR_YELLOW, INV_WHITE } from '../../src/logic/consts';
 import type { Mon } from '../../src/logic/types';
 import { pixel, type Pix } from '../../src/render/pix';
 
-/** Rectangles drawn on the world itself (outside a figure): the weak spot's light and the like. */
+/** Rectangles and ellipses (their boxes) drawn on the world itself (outside a figure): the weak spot's light and the like. */
 let laid: { c: string; a: number; x: number; y: number; w: number; h: number }[] = [];
-const ctx = (): unknown => { const st: Record<string, unknown> = { globalAlpha: 1, fillStyle: '' }; return new Proxy(st, { get: (t, k: string) => (k === 'createImageData' ? (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k === 'fillRect' ? (x: number, y: number, w: number, h: number) => laid.push({ c: String(t.fillStyle), a: Number(t.globalAlpha), x, y, w, h }) : k in t ? t[k] : () => ({ addColorStop() {} })), set: (t, k: string, v) => { t[k] = v; return true; } }); };
+const ctx = (): unknown => { const st: Record<string, unknown> = { globalAlpha: 1, fillStyle: '' }; return new Proxy(st, { get: (t, k: string) => (k === 'createImageData' ? (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k === 'fillRect' ? (x: number, y: number, w: number, h: number) => laid.push({ c: String(t.fillStyle), a: Number(t.globalAlpha), x, y, w, h }) : k === 'ellipse' ? (x: number, y: number, rx: number, ry: number) => laid.push({ c: String(t.fillStyle), a: Number(t.globalAlpha), x: x - rx, y: y - ry, w: rx * 2, h: ry * 2 }) : k in t ? t[k] : () => ({ addColorStop() {} })), set: (t, k: string, v) => { t[k] = v; return true; } }); };
 const el = (): unknown => { const c = ctx(); return { getContext: () => c, width: 0, height: 0, style: {}, classList: { toggle() {}, add() {}, remove() {} }, addEventListener() {} }; };
 type Mods = { fig: typeof import('../../src/render/figure'); gfx: typeof import('../../src/render/gfx'); st: typeof import('../../src/logic/state'); kit: typeof import('../../src/render/bossFigure'); cb: typeof import('../../src/logic/combat') };
 let M: Mods;
@@ -81,6 +81,15 @@ describe("the first chapter's redrawn bosses (BACKLOG 177)", () => {
       expect([0, 1, 2, 3].some((i) => spot(id, wind, 1 + i / 24).includes('#fff6d8')), `${id} flashes`).toBe(true); expect(spot(id, {}), id).not.toContain('#fff6d8');
       const end = M.st.W.D.bosses[id].end === 'light' ? 'kneel' : 'yield'; expect(spot(id, { state: 'dead', dead: true, end, st: 0.5 }), id).toContain('#3a3440');
       M.gfx.setTint('#ffffff'); expect(spot(id, wind).filter((c) => c !== '#ffffff'), `${id} tinted`).toEqual([]); M.gfx.setTint(null);
+    }
+  });
+
+  it("哈罗德's 调音光束 comes out from under the crystal: the weak spot keeps its colours on top while it fires", () => {
+    for (const shade of [false, true]) for (const [phase, col, glint] of [[1, '#b08d57', '#d8b878'], [2, '#c8323a', '#ff6b6b']] as const) {
+      paint('harold', { state: 'act', mv: 'beam', st: 0.15, phase, shade }); const at = `${shade} ${phase}`, i = laid.map((l) => l.c).lastIndexOf(col), spot = laid[i];
+      expect(laid.findIndex((l) => l.c === '#5fd0e0'), at).toBeGreaterThanOrEqual(0); expect(spot.a, at).toBe(1);
+      const over = laid.slice(i + 1).filter((l) => l.x < spot.x + spot.w && l.x + l.w > spot.x && l.y < spot.y + spot.h && l.y + l.h > spot.y).map((l) => l.c);
+      expect(over, at).toContain(glint); expect(over.filter((c) => c === '#5fd0e0' || c === '#c8f2f8'), at).toEqual([]);
     }
   });
 

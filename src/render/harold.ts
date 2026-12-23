@@ -66,6 +66,7 @@ function crystal(e: Mon, x: number, y: number, glow: number): void {
     const a = g.globalAlpha, t = game.atime * 3; g.globalAlpha = a * (0.15 + 0.3 * glow); ell(x, y, 6 + 6 * glow, 6 + 6 * glow, CYAN);
     g.strokeStyle = CYAN; g.lineWidth = 1; for (let i = 0; i < 2; i++) { const f = (t + i / 2) % 1; g.globalAlpha = a * glow * (1 - f); g.beginPath(); g.ellipse(x, y, 5 + 13 * f, 5 + 13 * f, 0, 0, Math.PI * 2); g.stroke(); } g.globalAlpha = a;
   }
+  if (e.mv === 'beam' && e.state === 'act' && !e.dead) beamRoot(x, y);
   core(e, x - 3, y - 3, 7, 7, e.end === 'lit' || e.end === 'leave' ? '#8a7a5a' : '#3a3440');
 }
 
@@ -93,7 +94,7 @@ function veins(on: boolean, pts: readonly (readonly [number, number, number, num
 /** 哈罗德 in palette P with his feet at (0, 0), facing right. `of`: whose picture (two are laid side by side while he is lit). */
 function body(e: Mon, P: Pal, q: Pose, sway: number, of: object = e): void {
   const c = Math.round(q.crouch), bx = Math.round(q.lean * 0.6), by = c - q.up, out = (k: keyof Pal): boolean => !e.shade && P[k] === GREY[k];
-  const gx = Math.round(q.gx + bx), gy = Math.round(q.gy + by - c + (q.up ? q.up : 0)), hem = q.kneel ? -19 : -15;
+  const gx = Math.round(q.gx + bx), gy = Math.round(q.gy), hem = q.kneel ? -19 : -15;
   bossFigure(e, (pix) => {
     const hip = Math.min(-10, -22 + by), coil = [P.robe[1], P.robe[2], P.robe[2]] as const;
     // the robe's back, torn; the far arm hanging thin, a tuning fork in its hand
@@ -134,15 +135,14 @@ function lighting(e: Mon, q: Pose, sway: number): void {
 export function drawHarold(e: Mon): void {
   const q = pose(e), sway = clamp(follow(e, e.vx * e.face, 0).x / 12, -2, 5) + Math.sin(e.anim * 1.9) * 0.9;
   if (e.end === 'lit' && e.st < W.D.props.light && !e.shade && !tinted()) lighting(e, q, sway); else body(e, palette(e), q, sway);
-  if (e.mv === 'beam' && e.state === 'act' && !e.dead && !tinted()) beamRoot(q.gx + Math.round(q.lean * 0.6) - 2, q.gy - 1);
 }
-/** 调音光束 leaving the crystal at (x, y): a cold cyan shaft bent down to the floor in front of him, where it runs on along its strip (drawBeam). */
+/** 调音光束 leaving the crystal at (x, y), under the weak spot: a cold cyan shaft bent down to the floor in front of him, where it runs on along its strip (drawBeam). */
 function beamRoot(x: number, y: number): void {
   const a = g.globalAlpha, f = 0.85 + 0.15 * Math.sin(game.atime * 60);
   // its foot lies slantwise inside the strip, so no edge of it shows where the two meet
   const shaft = (w: number, d: number, al: number, c: string): void => { g.globalAlpha = a * al; g.fillStyle = c; g.beginPath(); g.moveTo(x + 2, y - w); g.lineTo(x + 34 + d * 1.6, -d); g.lineTo(x + 34 - d * 1.6, d); g.lineTo(x - 2, y + w); g.closePath(); g.fill(); };
   shaft(6, 9, 0.4, INK); shaft(4, 7, 0.75 * f, CYAN); shaft(1.5, 2, f, '#c8f2f8');
-  g.globalAlpha = a * f * 0.8; ell(x, y, 7, 7, CYAN); g.globalAlpha = a; ell(x, y, 3, 3, '#c8f2f8');
+  g.globalAlpha = a * f * 0.8; ell(x, y, 7, 7, CYAN); g.globalAlpha = a;
 }
 
 /**

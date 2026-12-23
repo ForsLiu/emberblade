@@ -152,7 +152,7 @@ export function drawHawk(e: Mon): void {
     bitmap(bx - 9, by - 60, ['....aaaaa............', '..aabbbbbbb..........', '.aabbbbbbbbbbb.......', 'aabbcbbbbbbbbbbbb....', 'abbbbccbbbbbbbbbbbb..', '.cbbbbbccbbbbbbbbbbb.', '..ccbbbbbccbbbbbbbcc.', '....cccbbbbbbbbccc...', '.......ccccccc.......'], { a: P.scarf[0], b: P.scarf[1], c: P.scarf[2] });
     pix.cloth = false;
     head(hx, hy, P, out('skin')); veins(out('skin'), [[-1, 0, 1, 3], [0, 2, 1, 2], [-4, -1, 1, 2]], hx, hy);
-    pix.cloth = false; halberd(gx, gy, q.a, butt, P); if (hung) lampCase(hook[0], hook[1]);
+    halberd(gx, gy, q.a, butt, P); if (hung) lampCase(hook[0], hook[1]);
     pix.cloth = true;
     // the near arm from the shoulder to the grip, elbow out
     const mx = (bx - 6 + gx) / 2 - 3, my = (by - 48 + gy) / 2 + 5; limb(bx - 7, by - 49, mx, my, 9, 8, P.coat); limb(mx, my, gx, gy, 7, 6, P.coat); px(gx - 3, gy - 3, 3, 6, P.boot[1]);
