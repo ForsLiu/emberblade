@@ -11,6 +11,7 @@ import { clamp } from '../logic/util';
 import { VW, VH } from '../logic/consts';
 import { BIG_HOLD, BIG_R, lordLook, LORD_COL } from '../logic/commander';
 import { g } from './gfx';
+import { solidity } from './summons';
 
 const SHADE = '#2a3566', DEEP = '#141a33', PLUME = '#ecebe2', EARTH = '#7a5536';
 /** How long a swing and a raise show (s). */
@@ -20,36 +21,36 @@ function rect(x: number, y: number, w: number, h: number, col: string): void { g
 function blob(x: number, y: number, rx: number, ry: number, col: string): void { g.fillStyle = col; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); g.fill(); }
 
 /** A mist horse and its rider at (`x`, foot `y`), facing `f`, see-through `a`; `big` 1 for him, smaller for a rider; `arm` the sword's turn. */
-function rider(x: number, y: number, f: number, a: number, big: number, arm: number, plume: boolean): void {
+function rider(x: number, y: number, f: number, a: number, big: number, arm: number, plume: boolean, cap = 1): void {
   const t = game.atime;
   g.save(); g.translate(Math.round(x), Math.round(y)); g.scale(f * big, big);
   // the horse: four legs that thin into wisps of mist trailing back, a short deep body, an arched neck, a head with ears and a muzzle
   for (let i = 0; i < 4; i++) {
     const lx = -12 + i * 8 + (i > 1 ? 4 : 0), sw = Math.sin(t * 6 + i * 1.7) * 2;
-    g.globalAlpha = a * 0.45; g.strokeStyle = LORD_COL; g.lineWidth = 3; g.lineCap = 'round';
+    g.globalAlpha = Math.min(cap, a * 0.45); g.strokeStyle = LORD_COL; g.lineWidth = 3; g.lineCap = 'round';
     g.beginPath(); g.moveTo(lx, -14); g.quadraticCurveTo(lx + sw, -8, lx - 5 + sw, -2); g.stroke();
-    g.globalAlpha = a * 0.2; blob(lx - 7 + sw, -1, 4, 2, LORD_COL);
+    g.globalAlpha = Math.min(cap, a * 0.2); blob(lx - 7 + sw, -1, 4, 2, LORD_COL);
   }
-  g.globalAlpha = a * 0.55;
+  g.globalAlpha = Math.min(cap, a * 0.55);
   blob(0, -19, 18, 8, SHADE); blob(0, -20, 17, 7, LORD_COL);
   g.beginPath(); g.moveTo(11, -24); g.quadraticCurveTo(16, -36, 22, -38); g.lineTo(25, -33); g.lineTo(17, -19); g.closePath(); g.fillStyle = LORD_COL; g.fill(); // neck
   g.beginPath(); g.moveTo(20, -40); g.lineTo(31, -35); g.lineTo(32, -31); g.lineTo(26, -31); g.lineTo(20, -34); g.closePath(); g.fill(); // head down to the muzzle
   rect(20, -43, 2, 4, LORD_COL); rect(23, -42, 2, 3, LORD_COL); // ears
   rect(25, -37, 2, 1, DEEP); rect(30, -32, 1, 1, DEEP); // an empty eye, the nostril
-  g.globalAlpha = a * 0.8; rect(14, -37, 3, 12, PLUME); // the mane, pale
-  g.globalAlpha = a * 0.3; g.strokeStyle = LORD_COL; g.lineWidth = 3; g.beginPath(); g.moveTo(-17, -21); g.quadraticCurveTo(-24, -18, -27, -10 + Math.sin(t * 4) * 2); g.stroke(); // the tail fading
+  g.globalAlpha = Math.min(cap, a * 0.8); rect(14, -37, 3, 12, PLUME); // the mane, pale
+  g.globalAlpha = Math.min(cap, a * 0.3); g.strokeStyle = LORD_COL; g.lineWidth = 3; g.beginPath(); g.moveTo(-17, -21); g.quadraticCurveTo(-24, -18, -27, -10 + Math.sin(t * 4) * 2); g.stroke(); // the tail fading
   // the knight: plates over a dark shade, sitting high
-  g.globalAlpha = a * 0.65;
+  g.globalAlpha = Math.min(cap, a * 0.65);
   rect(-8, -50, 16, 22, SHADE); rect(-7, -50, 14, 20, LORD_COL);
   rect(-11, -51, 5, 6, LORD_COL); rect(6, -51, 5, 6, LORD_COL); // pauldrons
   rect(-6, -62, 12, 12, LORD_COL); rect(-5, -57, 10, 2, DEEP); // closed helm, the slit
-  const fl = Math.sin(t * 11) > 0 ? 1 : 0; g.globalAlpha = a; rect(-1, -58 - fl, 3, 2, '#ffffff'); // a soul flame inside
+  const fl = Math.sin(t * 11) > 0 ? 1 : 0; g.globalAlpha = Math.min(cap, a); rect(-1, -58 - fl, 3, 2, '#ffffff'); // a soul flame inside
   if (plume) { // a long grey-white plume streaming back off the helm
-    g.globalAlpha = a; g.strokeStyle = PLUME; g.lineWidth = 3; g.lineCap = 'round';
+    g.globalAlpha = Math.min(cap, a); g.strokeStyle = PLUME; g.lineWidth = 3; g.lineCap = 'round';
     g.beginPath(); g.moveTo(0, -63); g.quadraticCurveTo(-10, -70 + Math.sin(t * 4) * 2, -24, -64 + Math.sin(t * 5) * 3); g.stroke();
   }
   // the arm and the broad longsword (earth on its tip)
-  g.globalAlpha = a * 0.75; rect(5, -46, 7, 3, LORD_COL);
+  g.globalAlpha = Math.min(cap, a * 0.75); rect(5, -46, 7, 3, LORD_COL);
   g.save(); g.translate(12, -45); g.rotate(arm);
   rect(-1, -2, 3, 5, SHADE); rect(2, -4, 1, 9, LORD_COL); rect(3, -2, 22, 4, LORD_COL); rect(25, -2, 5, 5, EARTH);
   g.restore();
@@ -82,6 +83,6 @@ export function drawCommander(cam: number): void {
   // the sword: raised up for a 魂爆, swung through a 亡灵版本, pointed ahead in 全军冲锋, else held low forward
   const arm = L.raise < RAISE ? -1.4 : L.swing < SWING ? -1.2 + 2 * (L.swing / SWING) : C ? -0.1 : 0.35;
   g.save(); g.beginPath(); g.rect(x - 60, foot - 90 * rise - 10, 120, 90 * rise + 20); g.clip();
-  rider(x, foot + (1 - rise) * 40, at.face, 0.9, 1, arm, true);
+  rider(x, foot + (1 - rise) * 40, at.face, 0.9, 1, arm, true, solidity(at.x, at.y, 26));
   g.restore();
 }

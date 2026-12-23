@@ -55,8 +55,9 @@ import { drawAwakeFlash, drawBloodStar } from './bloodStar';
 import { drawCommander } from './commander';
 import { drawSwordField } from './swordField';
 import { drawSaintGear } from './saintGear';
-import { ringsNow } from '../logic/setMoves';
+import { drawAsh, drawStomps } from './setTrails';
 import { drawInkThrown, inkThrown } from './shadowMoves';
+import { drawInkBursts, drawRifts } from './shadowInk';
 import { drawPaleRims } from './monsterSprites';
 import { drawLampLight, drawLampName, drawTideFloor } from './tide';
 import { choiceHides, drawChoiceFloor, drawShadowHand, drawStarlight } from './choice';
@@ -123,13 +124,13 @@ function drawFloorFx(cam: number): void {
     // fire red with a lamp-orange line, or the move's own colour with a night-ink edge (哈罗德's cold cyan 共鸣环)
     if (p.k === 'ring' && !p.A.timed) { g.globalAlpha = 0.9; g.strokeStyle = p.A.col ?? '#ff5a2a'; g.lineWidth = 3; g.beginPath(); g.ellipse(p.x - cam, p.y, p.r, p.r / (p.A.yScale ?? 1), 0, 0, Math.PI * 2); g.stroke(); if (p.A.col) { g.strokeStyle = '#0b0d18'; g.lineWidth = 1; for (const d of [-2, 2]) { const r = Math.max(1, p.r + d); g.beginPath(); g.ellipse(p.x - cam, p.y, r, r / (p.A.yScale ?? 1), 0, 0, Math.PI * 2); g.stroke(); } } else { g.strokeStyle = LAMP_ORANGE; g.lineWidth = 1; g.stroke(); } g.globalAlpha = 1; }
   }
-  drawTideFloor(cam); // 夜潮 (BACKLOG 166)
+  drawTideFloor(cam); drawInkBursts(cam); // 夜潮 (BACKLOG 166); 灵阵师's circles as 你的影子 does them (BACKLOG 183)
   drawChoiceFloor(cam); // 天洞's last blow (BACKLOG 166b)
   drawCircles(cam); // 灵阵师's circles (BACKLOG 47)
   drawPickRing(cam); // picking a master (BACKLOG 49b)
   for (const p of W.parts) if (p.t === 'crack') drawCrack(p, cam);
-  // 巡夜者 5 件's stomp rings (BACKLOG 131, docs/ART.md): solid while they grow, a thick white-gold edge with a pale inner line
-  for (const q of ringsNow()) { const x = q.x - cam; g.strokeStyle = STAR_WG; g.lineWidth = 4; g.beginPath(); g.ellipse(x, q.y, q.r, q.depth, 0, 0, Math.PI * 2); g.stroke(); g.strokeStyle = '#fffbe8'; g.lineWidth = 1; g.beginPath(); g.ellipse(x, q.y, Math.max(1, q.r - 4), Math.max(1, q.depth - 2), 0, 0, Math.PI * 2); g.stroke(); }
+  // 巡夜者 5 件's stomp rings (BACKLOG 131), 灰烬 5 件's ash (183)
+  drawStomps(cam); drawAsh(cam, false);
   drawSetFloor(cam); // 晨曦 5 件's closing ring, 黄铜 5 件's bursts (BACKLOG 132)
   drawEpicFloor(cam); // 流星雨's ground flashes (BACKLOG 133)
   drawDrinkerRing(cam); // 饮血者's ring of blood (BACKLOG 135)
@@ -172,6 +173,9 @@ function renderBackdrop(): void {
   if (at && townInfo.cur && ui.curOv === 'ovTown') drawGuideBubble(townInfo.cur.talk ?? townInfo.cur.guide, { x: at.x * k, y: oy + at.y * k });
 }
 
+/** 灵阵师's summons, over the crowd; 亡骑统领沃伦's swings, the 魂爆's flash and 全军冲锋 with him (BACKLOG 115). */
+function summons(cam: number): void { drawKnight(cam); drawRequiem(cam); drawCommander(cam); }
+
 export function render(): void {
   frame.n++;
   if (game.mode === 'title' && game.backdrop !== 'demo') { renderBackdrop(); return; }
@@ -195,6 +199,8 @@ export function render(): void {
   for (const p of W.projs) if (p.k === 'bomb' || p.k === 'orb') shadow({ x: p.x, y: p.y, z: p.z, w: 8 }, cam); // the orb's shadow shows the row it flies along (BACKLOG 108)
   const pale = W.ents.flatMap((e) => (e.kind === 'boss' && e.echo && !e.dead ? [e.echo.g] : [])); // 慢半拍's pale shadow (BACKLOG 165), behind the boss where they stand together
   const list: (Actor | Item | Proj)[] = (pale as (Actor | Item | Proj)[]).concat(all as (Actor | Item | Proj)[]).concat(W.projs.filter((p) => p.k !== 'ring')).sort((a, b) => a.y - b.y);
+  drawRifts(cam); // 你的影子's 裂空波 (BACKLOG 183): behind everyone, the hero stays in sight
+  if (game.choice) summons(cam); // while 你的影子 kneels: behind it, its hand and the light (BACKLOG 183)
   drawLampLight(cam); // 举灯的人 (BACKLOG 166)
   drawStarlight(cam); const hand = game.choice && !choiceHides(game.choice.e) ? spotOf(game.choice, 'hand').y : Infinity; let laid = hand === Infinity; // 天洞's three spots (BACKLOG 166b)
   drawAwakeFlash(cam); // opening a 觉醒技 (BACKLOG 114): the four-pointed star flashes behind the hero
@@ -203,11 +209,10 @@ export function render(): void {
   drawLampLight(cam, true);
   drawPaleRims(cam); // 慢半拍 (BACKLOG 165)
   drawLakeOrb(cam); drawAwakeLight(cam); // 镜湖 (BACKLOG 113): 奥娜's light, the awakening's column of light
-  drawKnight(cam); drawRequiem(cam); drawTombSlashes(cam); // 亡骑召唤's knight (BACKLOG 95): see-through, over the crowd; 镇魂's small ghosts, 剑冢's ghost slashes (BACKLOG 136)
+  if (!game.choice) summons(cam); drawAsh(cam, true); drawTombSlashes(cam); // 亡骑召唤's knight (BACKLOG 95): see-through, over the crowd; 镇魂's small ghosts, 剑冢's ghost slashes (BACKLOG 136)
   drawDrain(cam); // 夺血 (BACKLOG 88): the blood-red hand, the threads, the arm's glow
   drawLink(cam); // 鲜血链接 (BACKLOG 94): the blood line, its motes, the snap
   drawBloodStar(cam); // 血星 (BACKLOG 114): the star, 血光, 血星坠
-  drawCommander(cam); // 统领降临 (BACKLOG 115): 亡骑统领沃伦, his swings, the 魂爆's flash, 全军冲锋
   drawSwordField(cam); // 剑域 (BACKLOG 116): the ring, flying swords, 万剑齐发
   drawSaintGear(cam); // 剑术院 5 件's afterimage (BACKLOG 137)
   drawSetForms(cam); // 晨曦 5 件's pillar, 黄铜 5 件's cog shards (BACKLOG 132)

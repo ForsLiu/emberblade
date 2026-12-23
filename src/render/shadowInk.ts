@@ -1,0 +1,120 @@
+// More of what 你的影子's copied skills look like (BACKLOG 183, docs/ART.md 特效·影子学招), so that each one reads as the
+// hero's own: 裂空波's tall standing crescent over the strip it hits, 轮斩's four weapons (one after another through the
+// wind-up, all at once in the blow), the straight line 拔刀术 leaves and the scattered ink 饮血突进 leaves, and what stands up
+// out of each of 灵阵师's circles as it goes off. All night ink with a cold cyan edge, never the hero's white-gold. Looks only:
+// what hits, and when, is logic/boss.ts and the warnings on the floor.
+import type { BossAttack, WeaponId } from '../logic/data';
+import { ROOM } from '../logic/consts';
+import { moveOf } from '../logic/shadowCopy';
+import { game, W } from '../logic/state';
+import type { Mark, Mon } from '../logic/types';
+import { clamp } from '../logic/util';
+import { ell, g, px, setShades, setTint } from './gfx';
+import { saintSword } from './saint';
+
+export const INK = '#0b0d18', SMOKE = '#2b3050', CYAN = '#5fd0e0', CYAN_L = '#a8eef6';
+
+/** The hero's colours as shades of ink, light ones a little paler: hair, coat, belt and blade can still be told apart. */
+const shades = new Map<string, string>();
+export function ink(c: string): string {
+  let out = shades.get(c); if (out) return out;
+  const n = parseInt(c.slice(1), 16), k = ((n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11) / 255;
+  out = `rgb(${Math.round(12 + k * 58)},${Math.round(15 + k * 70)},${Math.round(35 + k * 98)})`;
+  shades.set(c, out); return out;
+}
+
+/** One of 剑圣's four weapons in ink, pointing along `a` from HUB, its hilt OUT px off it (clear of the hollow in the chest), `k` times the hero's: `edge` round it, then the blade. */
+function inkWeapon(w: WeaponId, a: number, k: number, edge: string): void {
+  g.save(); g.translate(0, HUB); g.rotate(a); g.translate(OUT, 0); g.scale(k, k);
+  setTint(edge); for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { g.save(); g.translate(dx * 1.2 / k, dy * 1.2 / k); saintSword(w); g.restore(); }
+  setTint(null); setShades(ink); saintSword(w); setShades(null); g.restore();
+}
+
+/** 轮斩's four: which, the angle it comes from (0 ahead, π behind, up negative) and the one it ends on, its size. Ahead they end inside 112 px, behind inside 90 (its box). */
+export const WHEEL: readonly { w: WeaponId; from: number; to: number; k: number; back: boolean }[] = [
+  { w: 'great', from: -1, to: 0.3, k: 2, back: false }, { w: 'tachi', from: Math.PI + 1, to: Math.PI - 0.25, k: 1.8, back: true },
+  { w: 'dual', from: 0.8, to: -0.4, k: 2.4, back: false }, { w: 'light', from: Math.PI - 0.8, to: Math.PI + 0.45, k: 2.6, back: true },
+];
+/** The height of the middle they turn about, and how far off it the hilts are. */
+export const HUB = -38, OUT = 26;
+/** The wind-up, `k` 0 to 1: each weapon in turn flashes out where its cut will start and stays, its edge gone dim, as the next one does. */
+export function wheelWind(k: number): void { WHEEL.forEach((q, i) => { const u = k * 4 - i; if (u > 0) inkWeapon(q.w, q.from, q.k, u < 1 || i === 3 ? CYAN_L : '#3a4678'); }); }
+/** The blow, `k` 0 to 1 of its first moment: four straight cuts at once, two ahead and two behind, each with a short sweep of ink after it. */
+export function wheelCut(k: number, box: readonly number[]): void {
+  for (const q of WHEEL) {
+    const d = q.to < q.from ? -1 : 1, a = q.from + (q.to - q.from) * k, r = (q.back ? -box[0] : box[1]) - 1;
+    const fan = (in0: number, span: number, c: string): void => { g.fillStyle = c; g.beginPath(); g.arc(0, HUB, r, a, a - d * span, d > 0); g.lineTo(Math.cos(a) * in0, HUB + Math.sin(a) * in0); g.closePath(); g.fill(); };
+    fan(40, 0.75, SMOKE); fan(52, 0.6, INK);
+    g.strokeStyle = CYAN; g.lineWidth = 1.5; g.beginPath(); g.arc(0, HUB, r, a, a - d * 0.6, d > 0); g.stroke();
+    inkWeapon(q.w, a, q.k, CYAN_L);
+  }
+}
+
+/** Behind a charge, facing right, `gone` px run: 拔刀术 a dead straight thin line all the way back, 饮血突进 ink scattered in drops. */
+export function dashTrail(mv: string, gone: number, fade: number): void {
+  g.save(); const a = g.globalAlpha * fade;
+  if (mv === 'draw') {
+    const x0 = -gone, x1 = 40;
+    g.globalAlpha = a * 0.55; g.fillStyle = SMOKE; g.beginPath(); g.moveTo(x0, -58); g.lineTo(x1, -65); g.lineTo(x1, -51); g.closePath(); g.fill();
+    g.globalAlpha = a; px(x0, -60, x1 - x0, 5, INK); px(x0, -59, x1 - x0, 3, CYAN); px(x0 + gone * 0.4, -58, x1 - x0 - gone * 0.4, 1, CYAN_L);
+  } else for (let i = 0; i < 26; i++) {
+    const back = 14 + i * 7 + (i * 37 % 11); if (back > gone + 14) break;
+    const u = back / 200, y = -8 - (i * 53 % 74) + u * 16, r = (6.5 - (i * 29 % 4)) * (1 - u * 0.55);
+    g.globalAlpha = a * (1 - u * 0.7); ell(-back, y, r * 1.7 + 1.2, r * 0.6 + 1.2, '#4a5890'); ell(-back - 1, y + 0.5, r * 1.7, r * 0.6, INK);
+  }
+  g.restore();
+}
+
+/** 裂空波: over the strip that hits (drawn as before), a crescent as tall as the shadow standing on it, from the sword to the wall. */
+export function drawRifts(cam: number): void {
+  for (const e of W.ents) if (e.kind === 'boss' && e.copies && !e.dead) {
+    for (const b of e.echo?.on ? [e, e.echo.g] : [e]) { const A = b.mv === 'rift' && b.state === 'act' ? moveOf(b, 'rift') : undefined; if (A) moon(b, A, cam); }
+  }
+}
+/** How tall it stands. */
+export const MOON = 112;
+/** Where the crescent of `b`'s 裂空波 is, `st` s into it: it leaves the sword's tip and reaches the wall as the strip goes out. */
+export function moonX(b: { x: number; cdir: number; st: number }, A: BossAttack): number {
+  const x0 = b.x + b.cdir * 40, wall = b.cdir > 0 ? ROOM.w : 0; return x0 + (wall - x0) * clamp(b.st / (A.active ?? 1), 0, 1);
+}
+function moon(b: Mon, A: BossAttack, cam: number): void {
+  const h = MOON / 2, x = moonX(b, A) - cam, d = b.cdir, a = g.globalAlpha;
+  g.save(); g.translate(x, b.y - h); g.scale(d, 1);
+  const shape = (back: number): void => { g.beginPath(); g.moveTo(-26 - back, -h); g.quadraticCurveTo(30 - back, 0, -26 - back, h); g.quadraticCurveTo(-4 - back, 0, -26 - back, -h); g.closePath(); };
+  for (let i = 3; i >= 1; i--) { g.globalAlpha = a * (0.5 - i * 0.12); g.fillStyle = SMOKE; shape(i * 14); g.fill(); }
+  g.globalAlpha = a; g.fillStyle = INK; shape(0); g.fill(); g.strokeStyle = CYAN; g.lineWidth = 1.5; shape(0); g.stroke();
+  g.strokeStyle = CYAN_L; g.lineWidth = 2.5; g.beginPath(); g.moveTo(-26, -h); g.quadraticCurveTo(30, 0, -26, h); g.stroke();
+  g.restore();
+}
+
+/** The circles' spots seen last frame, and those that went off (the pale shadow is gone the very step its last one does, so the spots are remembered here). */
+let seen: { m: Mark; k: string; r: number }[] = [];
+const out: { m: Mark; k: string; r: number; at: number }[] = [];
+/** How long a burst stands (s). */
+const STAND = 0.5;
+const CIRCLES = new Set(['iceCircle', 'fireCircle', 'plagueCircle', 'requiem']);
+/** The bursts standing now (tests). */
+export const burstsOut = (): readonly { k: string; at: number }[] => out;
+/** On the floor, behind the actors: what each of 灵阵师's circles sends up where it goes off. */
+export function drawInkBursts(cam: number): void {
+  const now: typeof seen = [], t = game.atime;
+  for (const e of W.ents) if (e.kind === 'boss' && e.copies) for (const b of e.echo ? [e, e.echo.g] : [e]) if (CIRCLES.has(b.mv) && (b.state === 'wind' || b.state === 'act')) for (const m of b.mk) if (!m.done) now.push({ m, k: b.mv, r: moveOf(b, b.mv)?.radius ?? 0 });
+  for (const s of seen) if (s.m.done) out.push({ ...s, at: t });
+  seen = now;
+  for (let i = out.length - 1; i >= 0; i--) { const age = t - out[i].at; if (age > STAND || age < 0) out.splice(i, 1); }
+  for (const q of out) { g.save(); g.translate(Math.round(q.m.x - cam), Math.round(q.m.y)); BURST[q.k](q.r, (t - q.at) / STAND); g.restore(); }
+}
+/** Ink filled, the cold edge round it. */
+function inked(path: () => void, fill = INK): void { g.lineJoin = 'round'; g.beginPath(); path(); g.closePath(); g.strokeStyle = CYAN; g.lineWidth = 2.5; g.stroke(); g.fillStyle = fill; g.fill(); }
+const up = (u: number): number => Math.min(1, u * 5) * (1 - Math.max(0, u - 0.6) / 0.4);
+/** By skill: `r` the circle's radius, `u` 0 to 1 of its time. */
+const BURST: Record<string, (r: number, u: number) => void> = {
+  // 冰: spikes standing up out of the floor, the tallest in the middle, each with a lit side
+  iceCircle: (r, u) => { for (const [x, h, w] of [[-0.8, 18, 6], [0.82, 20, 6], [-0.45, 34, 8], [0.48, 38, 8], [0, 52, 10]] as const) { const X = x * r, H = h * up(u), tip = X + x * 14; inked(() => { g.moveTo(X - w, 2); g.lineTo(tip, -H); g.lineTo(X + w, 2); }); g.fillStyle = SMOKE; g.beginPath(); g.moveTo(X, 2); g.lineTo(tip, -H); g.lineTo(X - w * 0.7, 2); g.closePath(); g.fill(); } },
+  // 炎: tongues of ink licking up and curling over, no lamp orange
+  fireCircle: (r, u) => { const t = u * 9; for (const [x, h] of [[-0.65, 26], [0.6, 30], [0, 46]] as const) { const X = x * r, H = h * up(u), s = Math.sin(t + x * 5) * 5; inked(() => { g.moveTo(X - 9, 2); g.quadraticCurveTo(X - 13, -H * 0.45, X - 2 + s, -H * 0.62); g.quadraticCurveTo(X + 1 + s, -H * 0.8, X + 6 + s, -H); g.quadraticCurveTo(X + 7, -H * 0.6, X + 11, -H * 0.35); g.quadraticCurveTo(X + 12, -4, X + 8, 2); }); ell(X, -H * 0.22, 3.5, H * 0.16, SMOKE); } },
+  // 瘟: bubbles swelling out of the floor, rising, one after another bursting
+  plagueCircle: (r, u) => { [[-0.6, 7], [0.55, 8], [-0.15, 11], [0.25, 6], [-0.85, 5], [0.85, 5]].forEach(([x, s], i) => { const v = clamp(u * 1.5 - i * 0.08, 0, 1); if (v <= 0) return; const X = x * r, y = -4 - v * (20 + s * 2.4), R = s * Math.min(1, v * 3); if (v > 0.8) { g.strokeStyle = CYAN; g.lineWidth = 1; for (let j = 0; j < 6; j++) { const a = j * Math.PI / 3, q = R + (v - 0.8) * 20; g.beginPath(); g.moveTo(X + Math.cos(a) * q, y + Math.sin(a) * q); g.lineTo(X + Math.cos(a) * (q + 3), y + Math.sin(a) * (q + 3)); g.stroke(); } return; } ell(X, y, R + 1.25, R + 1.25, CYAN); ell(X, y, R, R, INK); ell(X - R * 0.35, y - R * 0.35, R * 0.3, R * 0.25, CYAN_L); }); },
+  // 镇魂: a great sword driven down into the floor, point first, the hilt left standing
+  requiem: (_r, u) => { const y = -90 * Math.max(0, 1 - u * 7), a = 1 - Math.max(0, u - 0.65) / 0.35; g.globalAlpha *= a; inked(() => { g.moveTo(-6, y - 50); g.lineTo(6, y - 50); g.lineTo(6, y - 6); g.lineTo(0, y + 4); g.lineTo(-6, y - 6); }); px(-1, y - 48, 2, 42, SMOKE); inked(() => { g.rect(-15, y - 55, 30, 5); }); inked(() => { g.rect(-2.5, y - 70, 5, 15); }); ell(0, y - 72, 4, 4, CYAN); ell(0, y - 72, 2.75, 2.75, INK); },
+};

@@ -13,7 +13,10 @@ import { chargeNow } from '../logic/draw';
 import type { Hero } from '../logic/types';
 import { extraBig } from '../logic/extraHit';
 import type { Mon } from '../logic/types';
-import { g, px } from './gfx';
+import { clamp } from '../logic/util';
+import { g, px, setTint } from './gfx';
+import { star4 } from './choice';
+import { drawHero } from './heroSprite';
 import { cx, S, view } from './screen';
 import { hudInfo, R, T } from './hud';
 
@@ -58,14 +61,21 @@ export function drawShard(e: Mon, sx: number, sy: number): void {
   g.globalAlpha = 1;
 }
 
+/** A blade of light lying along its flight, tip at `x` going `f`: `len` long, `half` its half height a third of the way back, the light it draws `tail` px behind it. */
+function flat(x: number, y: number, f: number, len: number, half: number, tail: number, col: string, a: number): void {
+  const blade = (l: number, h: number): void => { g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x - f * l * 0.2, y - h, x - f * l * 0.42, y - h); g.lineTo(x - f * l, y); g.lineTo(x - f * l * 0.42, y + h * 0.7); g.closePath(); g.fill(); };
+  if (tail > 0) { const q = g.createLinearGradient(x - f * len * 0.5, 0, x - f * (len + tail), 0); q.addColorStop(0, col); q.addColorStop(1, 'rgba(232,200,114,0)'); g.globalAlpha = a * 0.55; g.fillStyle = q; g.fillRect(f > 0 ? x - len - tail : x + len * 0.5, y - 1, len * 0.5 + tail, 2); }
+  g.globalAlpha = a; g.fillStyle = col; blade(len, half); g.fillStyle = WHITE; blade(len * 0.8, half * 0.5); g.globalAlpha = 1;
+}
 /** World layer, over the crowd: 星尾's stars (blinking), 追光's lights, the rings flat on the floor. */
 export function drawBoonFx(cam: number): void {
   for (const s of boonFx.stars) { if (Math.floor(game.atime * 12) % 2) continue; px(s.x - cam - 1, s.y - 4, 3, 3, GOLD); px(s.x - cam, s.y - 5, 1, 5, WHITE); }
   const b = W.D.well.boons.chaseLight as unknown as { range: number };
   for (const l of boonFx.lights) {
-    const x = l.x + l.face * l.went - cam, y = l.y - 16, fade = Math.max(0.3, 1 - l.went / (b.range * extraBig()));
-    g.globalAlpha = 0.35 * fade; px(l.face > 0 ? x - 30 : x, y - 1, 30, 3, GOLD); // the trail
-    g.globalAlpha = fade; px(l.face > 0 ? x - 6 : x - 6, y - 12, 12, 24, GOLD); px(x - 1, y - 11, 2, 22, WHITE); g.globalAlpha = 1;
+    const x = Math.round(l.x + l.face * l.went - cam), y = l.y - 16, fade = Math.max(0.55, 1 - l.went / (b.range * extraBig())), x0 = l.x - cam;
+    // it takes off behind the hero: a star flares there and its light runs on from it (BACKLOG 183)
+    const off = clamp(1 - l.went / 110, 0, 1); if (off > 0) { g.globalAlpha = off; star4(x0, y, 5 + 9 * off, 0, GOLD, 0.22); star4(x0, y, 3 + 5 * off, 0, WHITE, 0.25); }
+    flat(x, y, l.face, 24, 3, Math.min(l.went, 46), GOLD, fade);
   }
   // 回锋 (BACKLOG 153): a long blade of star white (about 40 high), gold edge, fading as it goes its 220 px
   const rp = W.D.well.boons.riposte as unknown as { range: number };
@@ -78,9 +88,8 @@ export function drawBoonFx(cam: number): void {
   // 蓄锋 (BACKLOG 154): the lights after the cut, star white, each fainter than the one before
   for (const l of boonBr.edge) {
     if (l.wait > 0) continue;
-    const x = Math.round(l.x + l.face * l.went - cam), y = l.y - 16, fade = Math.max(0.3, 1 - l.went / l.far) * (1 - 0.22 * l.i);
-    g.globalAlpha = 0.3 * fade; px(l.face > 0 ? x - 26 : x, y - 1, 26, 2, WHITE);
-    g.globalAlpha = fade; px(x - 2, y - 11, 4, 22, GOLD); px(x - 1, y - 10, 2, 20, WHITE); g.globalAlpha = 1;
+    const x = Math.round(l.x + l.face * l.went - cam), y = l.y - 16 - (l.i % 3 - 1) * 5, fade = Math.max(0.5, 1 - l.went / l.far) * (1 - 0.18 * l.i);
+    flat(x, y, l.face, 34, 4.5, Math.min(l.went, 40), GOLD, fade); // a blade flying level, not a post (BACKLOG 183)
   }
   // 回阵 (BACKLOG 154): each circle on its way back glows at the hero's chest in its colour, dropping to the feet at the end
   const h = W.hero;
@@ -131,12 +140,9 @@ export function drawBoonCard(cam: number): void {
 /** 连冲 (BACKLOG 153, docs/ART.md 残光的特效): behind the hero in an added dash, three starlight-gold afterimages, fainter further back; drawn before the hero. */
 export function drawDashTrail(h: Hero, sx: number, sy: number): void {
   if (!inChain(h) || !h.move?.lunge || h.mt > h.move.lunge[1]) return; // only while it moves: stopped, nothing trails
-  const a0 = g.globalAlpha, op = g.globalCompositeOperation; g.fillStyle = GOLD; g.globalCompositeOperation = 'lighter'; // light, not paint: it glows on the dark ground
-  for (let i = 3; i >= 1; i--) {
-    const x = Math.round(sx - h.face * i * 17); g.globalAlpha = a0 * 0.3 * (4 - i);
-    g.fillRect(x - 3, sy - 37, 7, 8); g.fillRect(x - 5, sy - 28, 10, 15); g.fillRect(x - 4, sy - 13, 8, 12);
-  }
-  g.globalAlpha = a0; g.globalCompositeOperation = op;
+  const a0 = g.globalAlpha; setTint(GOLD); // the hero's own shape, sword and scarf and all (BACKLOG 183)
+  for (let i = 3; i >= 1; i--) { g.globalAlpha = a0 * (0.75 - i * 0.17); drawHero(h, Math.round(sx - h.face * i * 19), sy); }
+  setTint(null); g.globalAlpha = a0;
 }
 /** 碎星 (BACKLOG 153): over a skill cell's cooldown cover (HUD units, `ch` the cover's height), thin starlight-gold glints flowing down. */
 export function drawShatterCell(x: number, y: number, w: number, ch: number): void {

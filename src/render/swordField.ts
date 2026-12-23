@@ -53,8 +53,22 @@ function skyRow(): void {
   g.globalAlpha = a * 0.14; g.fillStyle = SWORD_COL; g.fillRect(0, 40, VW, 36); g.globalAlpha = 1;
 }
 
+/** 剑匣's swords (their flight has its own table `f`) that struck: each stays sunk in for two more frames (BACKLOG 183). Seen here frame by frame: the hit itself is over. */
+const HOLD = 2 / 60, sunk = new Map<object, { at: number; x: number; y: number; a: number; w: WeaponId }>();
+function held(cam: number): void {
+  const now = new Set<object>(fieldLook().flying);
+  for (const [q, s] of sunk) {
+    if (now.has(q)) continue;
+    if (s.at < 0) s.at = game.atime; if (game.atime - s.at > HOLD + 1e-6) { sunk.delete(q); continue; }
+    const c = Math.cos(s.a), n = Math.sin(s.a), x = s.x - cam, y = s.y; g.globalAlpha = 0.5; g.strokeStyle = SWORD_COL; g.lineWidth = 4; g.beginPath(); g.moveTo(x - c * 24, y - n * 24); g.lineTo(x, y); g.stroke(); g.globalAlpha = 1;
+    sword(x - c * 14, y - n * 14, s.a, s.w, 0.8, 1);
+  }
+  for (const q of fieldLook().flying) if (q.f) sunk.set(q, { at: -1, x: q.m.x, y: q.m.y - (q.m.z + q.m.h * 0.6), a: Math.atan2(0.5, q.m.x >= q.fx ? 1 : -1), w: q.w });
+}
+
 /** Swords in flight from the ring (or the sky) to their target; a bundle as three swords side by side with a glow. */
 function flying(cam: number): void {
+  held(cam);
   for (const q of fieldLook().flying) {
     const p = clamp(1 - q.left / q.time, 0, 1), tx = q.m.x, ty = q.m.y - (q.m.z + q.m.h * 0.6);
     // a sword from the ring rises in an arc before it darts down (each one its own way, so many hits read as many swords); 万剑齐发's fall straight

@@ -66,7 +66,7 @@ export function wisps(t: number, by: number, back: boolean): void {
 export function ball(look: Look, red: boolean): void {
   const d = DRESS[look ?? 'none'], back = look === 'saint' ? IVORY : d.coat;
   if (look === 'saint') { limb(-3, 6, -15, 9, 3, 2, AZURE); px(-17, 8, 2, 3, IRON[1]); } // a length of scabbard
-  if (look === 'blood') bitmap(-14, -6, ['....aaab', '..aabbbb', 'aabbbbbb', '.cbbbbbb', 'aabbbbb.', '..cbbb..', '.a.cb...', '...a....'], { a: CLOAK[0], b: CLOAK[1], c: WINE });
+  if (look === 'blood') bitmap(-21, -10, ['............aa', '.........aaabb', '......aaabbbbb', '...aaabbbbbbbb', 'aaabbbbbbbbbbb', '.cbbbbbbbbbbbb', '...cbbbbbbbbbb', '..cbbbbbbbbbbb', '....cc.bbbbbbb', '.......cbbbbbb', '......cbbbb...'], { a: CLOAK[0], b: CLOAK[1], c: BLOOD }); // the torn cloak flung out, one long corner, its lower edge ragged and red (BACKLOG 183)
   bitmap(-9, -9, [
     '......hhhHh.......',
     '...aahhhhhhhHh....',
@@ -86,6 +86,7 @@ export function ball(look: Look, red: boolean): void {
     '....PPPPkkkk......',
     '......PPkk........',
   ], { a: back[0], b: back[1], c: back[2], h: HAIR[0], H: TIP, l: HAIR[1], s: SKIN[0], e: red ? BLOOD : EYE, r: SCARF[1], p: d.legs[0], q: d.legs[1], P: d.legs[2], k: LEATHER[1], m: MARK, M: TIP });
+  if (look === 'blood') { limb(-3, -2, 5, 4, 4, 4, BAND); for (const [x, y] of [[-2, -3], [1, -1], [4, 1]]) px(x, y, 1, 3, WINE); px(5, 4, 3, 3, SKIN[0]); } // the bandaged arm round the knees
 }
 /** The bandage's runes along the sword arm, lit. */
 export function armRunes(lit: string): void { for (const x of [1, 3, 5]) px(x, x === 3 ? 0 : -1, 1, 1, lit); }
