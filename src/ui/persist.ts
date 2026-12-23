@@ -19,7 +19,7 @@ export function loadStoredData(): string[] {
   let parsed: unknown;
   try { parsed = JSON.parse(c); } catch (err) { return ['格式错误：' + (err as Error).message]; }
   const nd = merge(clone(DEFAULT_DATA), parsed), issues = dataIssues(nd);
-  if (!issues.length) W.D = nd as GameData;
+  if (!issues.length) { W.D = nd as GameData; W.D.hero.test = DEFAULT_DATA.hero.test; } // the test stage's switch is the game's own: data stored while it was on must not turn it back on (BACKLOG 191)
   return issues;
 }
 

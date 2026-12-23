@@ -1,6 +1,7 @@
 // BACKLOG 79: in the test stage (data/hero.json `test`) 落星镇's 转职 changes the branch any time, back to 没转职 too,
 // through the same setBranch as the 修炼场 panel; the save keeps it. With the switch off only the 训练场 picks, once.
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { loadStoredData } from '../../src/ui/persist';
 import { clone, DEFAULT_DATA } from '../../src/logic/data';
 import { dbg, game, testOn, W, save, newSave, hooks } from '../../src/logic/state';
 import { enterRoom, resetRun, skipToWave, startDojo, startTrain, tick } from '../../src/logic/flow';
@@ -24,6 +25,11 @@ describe('转职 in the test stage', () => {
     expect(DEFAULT_DATA.hero.test).toBe(false);
     W.D.hero.test = false; expect(testOn()).toBe(false); expect(changeBranch('blood')).toBe(false);
     dbg.dev = true; try { expect(testOn()).toBe(true); expect(changeBranch('blood')).toBe(true); } finally { dbg.dev = false; }
+  });
+  it('numbers stored in this browser while the switch was on do not turn it back on; the rest of them stay', () => {
+    const old = clone(DEFAULT_DATA); old.hero.test = true; old.hero.aleHurt += 1;
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(old) });
+    try { expect(loadStoredData()).toEqual([]); expect(testOn()).toBe(false); expect(W.D.hero.aleHurt).toBe(DEFAULT_DATA.hero.aleHurt + 1); } finally { vi.unstubAllGlobals(); }
   });
   it('changes to every branch and back to none, at Lv1 with nothing cleared, any number of times; each change is saved', () => {
     for (const b of ['blood', 'rune', 'saint', null, 'saint', 'blood', null] as const) {

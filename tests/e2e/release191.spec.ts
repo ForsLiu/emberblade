@@ -12,6 +12,8 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORT
     const { ctx, page } = mobile ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();
     const errors = collectErrors(page, `${tag} `), at = () => page.evaluate(() => window.__game.state());
     const panel = async () => { if (mobile) await press(page, '#dkToggle', true); await expect(page.locator('#dkBody')).toBeVisible(); };
+    // with the numbers the tuning panel stored back when the switch was on
+    await openGame(page); await page.evaluate(() => { const D = JSON.parse(JSON.stringify(window.__game.D)); D.hero.test = true; localStorage.setItem('ember-trial-data', JSON.stringify(D)); });
     await openGame(page);
     await expect(page.locator('#tDojo')).toBeHidden();
 
