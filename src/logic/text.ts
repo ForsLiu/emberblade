@@ -10,6 +10,8 @@ export const TextSchema = z.object({
   pageTitle: s, title: s, subtitle: s,
   /** The panel when frame after frame throws (BACKLOG 186, docs/STORY.md M7 用的文案·加载和出错). */
   crash: z.object({ title: s, text: s, copy: s, copied: s, reload: s }),
+  /** The title's last line when the stored characters cannot be read, are a newer game's, or nothing can be stored (BACKLOG 189, M7 用的文案·存档). */
+  saveNote: z.object({ bad: s, newer: s, blocked: s }),
   /** Equipment tier names, indexed by `equipment[].tier`. */
   tiers: z.array(s).min(1),
   titleMeta: s,

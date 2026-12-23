@@ -26,7 +26,7 @@ import { monName } from '../logic/rooms';
 import { Sfx } from '../audio';
 import { $ } from './dom';
 import { ui } from './uiState';
-import { DATA_KEY, writeSettings } from './persist';
+import { DATA_KEY, stored, writeSettings } from './persist';
 import { renderSettings, syncSound } from './settings';
 import { dataReplaced, toggleTune } from './tune';
 import { menu, playStory, sceneAct, skipStory } from './scenes';
@@ -64,8 +64,17 @@ function syncPauseBoons(): void {
 }
 function resume(): void { if (game.mode === 'pause') { game.mode = 'play'; hideOv(); } }
 export function toTitle(): void { settleChoice(); endDojo(); endTrain(); game.mode = 'title'; game.backdrop = 'demo'; game.skyEnd = null; document.body.dataset.bg = 'demo'; clearWorld(); $('tMeta').textContent = fmt(TXT.titleMeta, { gold: save.gold, lv: weaponLv(), weapon: curEquip().name, best: save.best || '—' });
-  const c = continueSlot() !== null; $('tCont').hidden = !c; $('tCont').classList.toggle('pri', c); $('tNew').classList.toggle('pri', !c);
+  const c = continueSlot() !== null; $('tCont').hidden = !c; $('tCont').classList.toggle('pri', c); $('tNew').classList.toggle('pri', !c); syncSaveNote();
   showOv('ovTitle');
+}
+
+/** The title's last line: what is wrong with the storage (BACKLOG 189). Characters of a newer game cannot be played, nor new ones made beside them. */
+function syncSaveNote(): void {
+  const n = stored.note, newer = n === 'newer', e = $('tNote'); e.hidden = !n; e.textContent = n ? TXT.saveNote[n] : '';
+  if (newer) $('tCont').hidden = false; // both there, both greyed
+  $('tMeta').hidden = newer; // (it would speak of a character that is not theirs)
+  for (const id of ['tCont', 'tNew']) $<HTMLButtonElement>(id).disabled = newer;
+  if (n === 'bad') stored.note = null; // said once
 }
 
 /** Page title, title screen and skill names from data/ (index.html only has placeholders). */

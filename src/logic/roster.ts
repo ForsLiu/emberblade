@@ -10,27 +10,28 @@ import { fill, TXT } from './text';
 import { PEOPLE } from './story';
 import { chapterDungeons, clearedIn } from './chapter';
 import { leaveTown } from './town';
+import { SAVE_VERSION } from './saveVersion';
 import type { OwnKeys } from './keys';
 import type { Volumes } from './data';
 
 /** What is stored: one save per slot (null = empty), when each was last played (ms), the last one played, global mute. */
-export interface Roster { slots: (Save | null)[]; at: number[]; last: number | null; mute: boolean; settings: Settings }
+export interface Roster { /** The version of what is stored (BACKLOG 189, logic/saveVersion.ts). */ v: number; slots: (Save | null)[]; at: number[]; last: number | null; mute: boolean; settings: Settings }
 /** The settings page's (BACKLOG 174), for the whole machine: the volumes set, the keys changed (logic/keys.ts); what is missing is the default. */
 export interface Settings { vol: Partial<Volumes>; keys: OwnKeys }
 
 /** The stored roster, and the slot the live save belongs to (null: none picked yet, e.g. on a fresh title screen). */
 /** `data` starts empty (no slots) until ui/persist.ts loads the stored roster, sized by data/hero.json `slots`. */
-export const roster: { data: Roster; cur: number | null } = { data: { slots: [], at: [], last: null, mute: false, settings: { vol: {}, keys: {} } }, cur: null };
+export const roster: { data: Roster; cur: number | null } = { data: { v: SAVE_VERSION, slots: [], at: [], last: null, mute: false, settings: { vol: {}, keys: {} } }, cur: null };
 
 export const slotCount = (): number => W.D.hero.slots;
-export function emptyRoster(n = slotCount()): Roster { return { slots: Array.from({ length: n }, () => null), at: Array.from({ length: n }, () => 0), last: null, mute: false, settings: { vol: {}, keys: {} } }; }
+export function emptyRoster(n = slotCount()): Roster { return { v: SAVE_VERSION, slots: Array.from({ length: n }, () => null), at: Array.from({ length: n }, () => 0), last: null, mute: false, settings: { vol: {}, keys: {} } }; }
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 
 /** A slot holds a character once its game has been started (reached 落星镇); a slot left mid-naming counts as empty. */
 export const filled = (r: Roster, i: number): boolean => !!r.slots[i]?.started;
 
-/** Reads stored roster data, tolerating anything: slots padded or cut to the slot count, bad entries dropped. */
+/** Reads stored roster data (already of this version, logic/saveVersion.ts), tolerating anything: slots padded or cut to the slot count, bad entries dropped. */
 export function readRoster(v: unknown): Roster {
   const r = emptyRoster();
   if (!isObj(v)) return r;

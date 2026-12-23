@@ -7,7 +7,7 @@ import { fixBranch } from '../logic/branch';
 import { drawClassCard, CW, CH } from '../render/classCards';
 import { $ } from './dom';
 import { ui } from './uiState';
-import { ROSTER_KEY } from './persist';
+import { storeRoster } from './persist';
 
 /** What the panel does with a pick: play a character / start a new one in a slot; how to show a panel. */
 const hooks = { play: (_i: number): void => {}, create: (_i: number): void => {}, show: (_id: string): void => {} };
@@ -61,7 +61,7 @@ function askDelete(i: number): void {
 function confirmDelete(): void {
   if (ui.curOv !== 'ovConfirm' || asking < 0) return;
   removeSlot(asking); asking = -1;
-  try { localStorage.setItem(ROSTER_KEY, JSON.stringify(roster.data)); } catch { /* storage blocked */ }
+  storeRoster();
   showRoster();
 }
 
