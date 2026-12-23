@@ -21,6 +21,10 @@ export default defineConfig({
     },
   ],
   test: {
-    include: ['tests/unit/**/*.test.ts'],
+    include: ['tests/unit/**/*.test.ts', 'tests/sim/**/*.test.ts'],
+    // Threads kept from file to file (BACKLOG 187); tests/setup.ts gives each file its own copy of the game
+    pool: 'threads',
+    isolate: false,
+    setupFiles: ['tests/setup.ts'],
   },
 });

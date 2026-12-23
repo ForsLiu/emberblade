@@ -3,6 +3,7 @@
 // stats. Combat, the town panels, the 修炼场 and the bots all read heroStats().
 import { W, save, game } from './state';
 import { heroLv } from './level';
+import { oncePerStep, stale } from './stepMemo';
 import { MAIN_STATS, SLOTS, STAT_KEYS, type Equip, type StatKey, type Slot } from './data';
 import type { BagEntry } from './state';
 import type { BranchId } from './data';
@@ -11,7 +12,7 @@ export type Stats = Record<StatKey, number>;
 
 /** Stats kept as fractions (0.05 = 5%): rounded to 0.1% on a piece; the others to whole numbers. */
 const RATIO = new Set<StatKey>(['ms', 'aspd', 'cspd', 'crit', 'critDmg', 'cdr', 'range', 'dotUp', 'mpRegen']);
-const zero = (): Stats => Object.fromEntries(STAT_KEYS.map((k) => [k, 0])) as Stats;
+const ZERO = Object.fromEntries(STAT_KEYS.map((k) => [k, 0])) as Stats, zero = (): Stats => ({ ...ZERO });
 /** Rounds a piece's stat: ratios (and MP regen) to 0.001, the rest to whole numbers. */
 const roundStat = (k: StatKey, v: number): number => (RATIO.has(k) ? Math.round(v * 1000) / 1000 : Math.round(v));
 
@@ -63,7 +64,10 @@ export function classStats(lv: number, cls: string, branch: BranchId | null): Re
  * the level and main stats plus gear; attack only from gear (the weapon's base × (1 + enhance × its level)); the speeds,
  * range and DoT power add up; cooldown cuts multiply, one per piece: 1 − ∏(1 − each).
  */
-export function heroStats(from: StatsFrom = fromSave()): Stats {
+export const heroStats = (from?: StatsFrom): Stats => (from ? workOut(from) : mine());
+/** The hero's own: once a fixed step, frozen (BACKLOG 187). */
+const mine = oncePerStep(() => workOut(fromSave()));
+function workOut(from: StatsFrom): Stats {
   const G = W.D.growth, X = G.derive, gear = zero(); let keep = 1;
   for (const b of from.gear) {
     const q = W.D.equipment[b.id]; if (!q) continue;
@@ -97,6 +101,7 @@ export const lvFits = (q: Equip, lv = heroLv()): boolean => lv >= q.lv;
  * to the new maximum).
  */
 export function syncHero(): void {
+  stale(); // what the step has worked out so far is of the old ones (BACKLOG 187)
   const h = W.hero; if (!h) return;
   const s = heroStats();
   h.maxHp = s.hp; h.hp = Math.min(h.hp, h.maxHp);

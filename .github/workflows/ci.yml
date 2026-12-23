@@ -33,9 +33,13 @@ jobs:
       - name: Install dependencies
         if: hashFiles('package-lock.json') != ''
         run: npm ci
+      # the same on every shard, so once is enough (BACKLOG 187)
       - name: Type check and unit tests
-        if: hashFiles('package-lock.json') != ''
+        if: hashFiles('package-lock.json') != '' && matrix.shard == 1
         run: npm run check
+      - name: Whole fights simulated
+        if: hashFiles('package-lock.json') != '' && matrix.shard == 1
+        run: npm run check:sim
       - name: Install browser
         if: hashFiles('package-lock.json') != ''
         run: npx playwright install --with-deps chromium

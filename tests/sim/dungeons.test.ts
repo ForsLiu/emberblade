@@ -1,5 +1,5 @@
 // BACKLOG 10: three dungeons with their own monsters, multipliers, bosses and drop tables; they unlock in order.
-import { M1_BOSS } from './m1boss';
+import { M1_BOSS } from '../unit/m1boss';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { STEP } from '../../src/logic/consts';
 import { checkData, clone, dataIssues, DEFAULT_DATA, merge, type GameData } from '../../src/logic/data';

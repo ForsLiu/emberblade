@@ -2,7 +2,7 @@
 // plain monster hit at a frame inside each of its 霸体 / 无敌 windows and at one outside them gives what statusOf says
 // (霸体: it lands but the move goes on; 无敌: it misses, no HP lost; neither: the hero staggers), and statusOf says what
 // the data says (拔刀术 counted from the release, 夺血 from the press once it has caught someone). Then all of it again at
-// +50 % attack and cast speed (as M3.5 did for 旋刃 and 裂骨斩, tests/unit/pace.test.ts).
+// +50 % attack and cast speed (as M3.5 did for 旋刃 and 裂骨斩, tests/sim/pace.test.ts).
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { STEP } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA, type BranchId, type SkillKey } from '../../src/logic/data';
