@@ -40,8 +40,10 @@ function open() {
   page.on('will-navigate', (e) => { if (e.url !== PAGE) e.preventDefault(); }); // 重新打开 on the error panel loads the same page again
   // In a fight the page asks before it is left; here that question is never shown and the window would just not close
   page.on('will-prevent-unload', (e) => e.preventDefault());
-  win.on('close', () => page.session.flushStorageData());
-  win.on('closed', () => { win = null; });
+  // Chromium writes localStorage to the disk now and then only; a power cut should cost seconds, not minutes
+  const flush = () => page.session.flushStorageData(), timer = setInterval(flush, 5000);
+  win.on('close', flush);
+  win.on('closed', () => { clearInterval(timer); win = null; });
   void win.loadURL(PAGE);
 }
 
@@ -57,7 +59,9 @@ else {
     ses.setPermissionCheckHandler((_page, what) => ALLOWED.has(what));
     // The game asks nothing of any server; nothing else gets to either
     ses.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'] }, (_what, done) => done({ cancel: true }));
-    ses.setSpellCheckerEnabled(false); // it would fetch a dictionary
+    // Chromium's spell checker would fetch a dictionary at every start, past the line above: without a language there is none to fetch
+    ses.setSpellCheckerLanguages([]);
+    ses.setSpellCheckerEnabled(false);
     protocol.handle(SCHEME, serve);
     open();
   });

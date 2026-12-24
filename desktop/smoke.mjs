@@ -3,7 +3,7 @@
 import { _electron } from '@playwright/test'; // the root's: the browser tests already bring it
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,14 +18,16 @@ mkdirSync(shots, { recursive: true });
 const errors = [], done = (what) => console.log(`ok  ${what}`);
 const within = (ms, what, p) => { let t; return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(new Error(`${what}: not in ${ms / 1000} s`)), ms); })]).finally(() => clearTimeout(t)); };
 
-async function start() {
-  const app = await _electron.launch({ executablePath: exe, args, timeout: 60_000 });
+async function start(more = []) {
+  const app = await _electron.launch({ executablePath: exe, args: [...args, ...more], timeout: 60_000 });
   const page = await app.firstWindow();
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('dialog', () => {}); // the shell answers “leave the page?” itself; Playwright must not try to as well
   page.setDefaultTimeout(15_000);
   page.on('pageerror', (e) => errors.push(e.message));
   await page.waitForFunction(() => window.__game && document.querySelector('#ovTitle')?.classList.contains('show'));
+  // what went wrong while the page loaded, before the listeners above
+  errors.push(...(await page.consoleMessages()).filter((m) => m.type() === 'error').map((m) => m.text()), ...(await page.pageErrors()).map((e) => e.message));
   return { app, page };
 }
 const on = (page, id) => page.waitForFunction((i) => document.getElementById(i).classList.contains('show'), id);
@@ -34,7 +36,8 @@ const mode = (page, m) => page.waitForFunction((w) => window.__game.game.mode ==
 const hero = (page) => page.evaluate(() => { const s = window.__game.save; return { name: s.name, lv: s.lv, exp: s.exp, gold: s.gold, bag: s.bag.length }; });
 
 // 1. the window
-let { app, page } = await start();
+const netLog = path.join(here, 'out', 'net-log.json');
+let { app, page } = await start([`--log-net-log=${netLog}`]);
 assert.equal(await page.title(), '坠星');
 const w = await app.evaluate(({ app: a, BrowserWindow, Menu }) => { const [b] = BrowserWindow.getAllWindows(); return { title: b.getTitle(), bar: b.isMenuBarVisible(), menu: Menu.getApplicationMenu(), name: a.getName(), data: a.getPath('userData'), packed: a.isPackaged }; });
 assert.equal(w.title, '坠星'); assert.equal(w.name, '坠星'); assert.equal(path.basename(w.data), '坠星'); assert.equal(w.packed, !!packed);
@@ -76,6 +79,9 @@ done(`a character, one room, back in 落星镇: ${JSON.stringify(was)}`);
 // 4. 退出游戏, open again: the same character
 await act(page, 'ovTown', 'title'); await on(page, 'ovTitle');
 let gone = app.waitForEvent('close'); await act(page, 'ovTitle', 'quitGame').catch(() => {}); await within(15_000, '退出游戏 closes it', gone);
+const log = readFileSync(netLog, 'utf8'), asked = [...new Set(log.match(/"url":"(?:https?|wss?):[^"]*/g) ?? [])];
+assert.match(log, /"constants"/); assert.deepEqual(asked, [], 'it asked the network for something');
+done('nothing asked of the network');
 ({ app, page } = await start());
 await act(page, 'ovTitle', 'cont'); await on(page, 'ovTown');
 assert.deepEqual(await hero(page), was);

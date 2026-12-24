@@ -1177,7 +1177,7 @@
   - 照 `ART.md`“图标”和 SPEC M7“8.”：`scripts/icon.mjs` 从点阵画出各尺寸的 PNG；`index.html` 换掉空图标，加 `apple-touch-icon` 和 `manifest.webmanifest`。
   - 验收：SPEC 验收“图标”；图标在深色、浅色底上各看一张；iPhone、安卓添加到主屏幕留给人工。
 
-- [~] **193 电脑版：壳子、CI 打包、装好以后自动试跑**
+- [x] **193 电脑版：壳子、CI 打包、装好以后自动试跑**
   - 照 SPEC M7“8.”：`desktop/`（`main.js`、`package.json`、锁文件、`electron-builder` 配置、`smoke.mjs`），`.github/workflows/desktop.yml`（这一项只打包、安装、试跑、卸载，把安装包留作工作流附件，还不发布）；页面认 `?desktop`：退出游戏、标题那一行、帮助页（`STORY.md`“电脑版”）。
   - 先在本机用 Linux 版 Electron 把 `smoke.mjs` 跑通，再上 Windows。Playwright 直接打开装好的程序不行的话，换成带远程调试端口启动再连上去，检查的内容不变。
   - 这个工作流不是 `automerge` 等的任务：去掉 `[WIP]` 之前，先看它在最后一个提交上是绿的，把那次运行的链接贴进 PR。

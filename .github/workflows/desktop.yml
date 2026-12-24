@@ -39,7 +39,7 @@ jobs:
           if ($LASTEXITCODE) { exit 1 }
           $f = Get-Item out/zhuixing-setup.exe
           $sum = (Get-FileHash $f -Algorithm SHA256).Hash.ToLower()
-          "$sum  zhuixing-setup.exe" | Set-Content out/zhuixing-setup.exe.sha256
+          "$sum  zhuixing-setup.exe`n" | Set-Content -NoNewline out/zhuixing-setup.exe.sha256
           "zhuixing-setup.exe: $([math]::Round($f.Length / 1MB, 1)) MB, SHA-256 $sum" | Tee-Object -Append $env:GITHUB_STEP_SUMMARY
       - name: Install it silently
         run: |
