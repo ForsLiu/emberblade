@@ -38,6 +38,8 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORT
     // M1's single save as a file, beside the two; the very same file twice
     const m1 = fixture('M1')['ember-trial-save'];
     for (const n of [3, 4]) { await pick(b.page, m1); await expect(b.page.locator('#rsCards [data-slot]')).toHaveCount(n); await expect(b.page.locator('#rsFull')).toHaveText('导入了一个角色。'); }
+    // (M1 named no class: its card shows the hero all the same)
+    expect(await b.page.locator('#rsCards [data-slot="2"] canvas').evaluate((c: HTMLCanvasElement) => c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data.some((v) => v > 0))).toBe(true);
     expect(JSON.parse((await stored(b.page))!).slots.slice(0, 2).map((s: { name: string }) => s.name)).toEqual(was.map((s: { name: string }) => s.name));
 
     // three that do not come in: said, not a byte changed

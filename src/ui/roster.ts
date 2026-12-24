@@ -4,6 +4,7 @@ import { save, W } from '../logic/state';
 import { fill, TXT } from '../logic/text';
 import { cardLines, filled, removeSlot, roster } from '../logic/roster';
 import { fixBranch } from '../logic/branch';
+import { fixCls } from '../logic/classes';
 import { drawClassCard, CW, CH } from '../render/classCards';
 import { $ } from './dom';
 import { ui } from './uiState';
@@ -19,8 +20,8 @@ let asking = -1;
 function portrait(cv: HTMLCanvasElement, i: number): void {
   const s = roster.data.slots[i], ctx = cv.getContext('2d'); if (!s || !ctx) return;
   const b = save.branch, c = save.cls;
-  save.branch = fixBranch(s.branch); save.cls = s.cls;
-  try { drawClassCard(ctx, s.cls); } finally { save.branch = b; save.cls = c; }
+  save.branch = fixBranch(s.branch); save.cls = fixCls(s.cls); // (M1's saves name no class)
+  try { drawClassCard(ctx, save.cls); } finally { save.branch = b; save.cls = c; }
 }
 
 /** Shows the panel (fresh cards each time). */
