@@ -1173,7 +1173,7 @@
   - 要改的旧测试（PR 里逐条写理由，断言不放宽）：`change.spec`、`dojo.spec`、`dojolv.spec` 等走 `?dev`；`classchange.test`“开关现在开着”改成“关着”；直接调 `__game.dojo` 的测试不用改，修炼场照旧谁都进得去。
   - 验收：SPEC 验收“发布版的开关”。
 
-- [ ] **192 图标和网页清单**
+- [~] **192 图标和网页清单**
   - 照 `ART.md`“图标”和 SPEC M7“8.”：`scripts/icon.mjs` 从点阵画出各尺寸的 PNG；`index.html` 换掉空图标，加 `apple-touch-icon` 和 `manifest.webmanifest`。
   - 验收：SPEC 验收“图标”；图标在深色、浅色底上各看一张；iPhone、安卓添加到主屏幕留给人工。
 
