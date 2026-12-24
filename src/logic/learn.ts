@@ -8,6 +8,7 @@ import { game, save, W } from './state';
 import { dust } from './fx';
 import { hasEffect, knows } from './absorb';
 import { skillIds, skillSpec } from './branch';
+import { classSkill } from './heroClass';
 import { inBar, placeNew } from './skillbar';
 import { recordLearn, type LearnHow } from './stats';
 import type { SkillKey } from './data';
@@ -37,9 +38,9 @@ export function masterSkills(ks: SkillKey[]): void {
   for (const k of ks) { if (!save.fresh.includes(k)) save.fresh.push(k); recordLearn(k, 'master', false); }
 }
 
-/** The skills level `lv` teaches (`from: { level }`; one with no effect yet teaches nothing). */
+/** The skills level `lv` teaches the hero's class (`from: { level }`; one with no effect yet teaches nothing). */
 export const levelSkills = (lv: number): SkillKey[] =>
-  skillIds().filter((k) => { const s = skillSpec(k); return !!s && 'level' in s.from && s.from.level === lv && hasEffect(s); });
+  skillIds().filter((k) => { const s = skillSpec(k); return !!s && classSkill(k) && 'level' in s.from && s.from.level === lv && hasEffect(s); });
 
 /** The hero just reached level `lv`: every skill that level teaches is learned now. */
 export function learnAtLevel(lv: number): void { for (const k of levelSkills(lv)) newSkill(k, 'level'); }

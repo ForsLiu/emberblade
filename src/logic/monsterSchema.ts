@@ -1,6 +1,7 @@
 // Shape of monster and boss data (data/monsters.json, data/bosses.json), split out of logic/schema.ts.
 import { z } from 'zod';
 import { num, opt, prob, Box, HitSpec } from './schemaBase';
+import { BRANCH_IDS } from './branchSchema';
 /**
  * Attack categories from docs/PILLARS.md 怪物和首领的设计规则 (each has a minimum wind-up, checked by tests/unit/attacks.test.ts):
  * melee 近身单体, sweep 近身大范围, projectile 远程投射物, line 远程直线, area 远程落点, screen 全屏或接近全屏; `self` (BACKLOG
@@ -121,8 +122,8 @@ export const BossAttack = AttackData.extend({
  * spot; `parts` part name → drawn length; `end` light (it is lit up) or yield (it gives up and leaves); `rescues` who the
  * first clear lights up; `skill` the skill the first clear teaches; `captives`, `seat` (later bosses); `colors` palette.
  */
-/** A star core's skill by branch (SPEC M4 2.: 王道关, 星塔, 审判庭地牢 teach this branch's one). */
-export const BranchSkill = z.object({ blood: z.string().min(1), rune: z.string().min(1), saint: z.string().min(1) }).strict();
+/** A star core's skill by class (chapter 1, BACKLOG 201) or by branch (SPEC M4 2.: 王道关, 星塔, 审判庭地牢 teach this branch's one); the names are checked in skillSchema.ts skillChecks. A class or branch left out learns nothing from it. */
+export const CoreSkill = z.record(z.string(), z.string().min(1));
 const Three = z.tuple([z.string(), z.string(), z.string()]);
 export const BossData = z.object({
   /** Its level (BACKLOG 61, SPEC M3.5 1.: the dungeon's entry level + 3). */
@@ -132,7 +133,7 @@ export const BossData = z.object({
   push: num, pushHeavy: num, pushDecay: num, pushWall: num, brkStun: num, brkCd: num, rageSpeed: num, rageCd: num,
   armor: z.array(z.enum(BOSS_STATES)),
   card: z.boolean(), body: z.tuple([num, num]), weak: z.tuple([num, num]), parts: z.record(z.string(), num),
-  end: z.enum(['light', 'yield', 'staff', 'choice']), rescues: z.string().nullable(), skill: z.union([z.string().min(1), BranchSkill]).nullable(),
+  end: z.enum(['light', 'yield', 'staff', 'choice']), rescues: z.string().nullable(), skill: z.union([z.string().min(1), CoreSkill]).nullable(),
   captives: z.array(z.string()).optional(), seat: z.boolean().optional(),
   /** The person it lights up sits in its cockpit (大工头's 格林, BACKLOG 33): once lit, they climb down and walk out; the machine stays where it fell. */
   pilot: z.boolean().optional(),
@@ -186,7 +187,7 @@ export const BossData = z.object({
   colors: z.object({ body: Color, light: Color, dark: Color, accent: Color }).optional(),
   /**
    * 你的影子 (SPEC M6 5.–8., BACKLOG 164; `end: choice`): `halfLine` said as it rages, `stillLine` as it kneels (166b); `copies` how it does
-   * each of the hero's skills (by skill id, the shape of `attacks`), `copyDefault` the three it takes per branch when the save has
+   * each of the hero's skills (by skill id, the shape of `attacks`), `copyDefault` the three it takes per branch (one left out: none) when the save has
    * counted too few (165); `echo` the move again `gap` s later × `mult` in rage (165); `tide` when the 夜潮 comes, how long a lamp
    * leaves it `open`, how near the hero the lamp stops it (166).
    */
@@ -195,7 +196,7 @@ export const BossData = z.object({
   /** BACKLOG 170: its HP and attack down 百星井 × these (你的影子: a story's last fight, not every third floor's). */
   well: z.object({ hp: num.positive(), atk: num.positive() }).strict().optional(),
   tide: z.object({ first: num.positive(), every: z.tuple([num, num]), open: num.positive(), lampOpen: num.min(0), guard: num.positive() }).strict().optional(),
-  copyDefault: z.object({ blood: Three, rune: Three, saint: Three }).strict().optional(),
+  copyDefault: z.partialRecord(z.enum(BRANCH_IDS), Three).optional(),
   copies: z.record(z.string(), BossAttack).optional(),
   attacks: z.record(z.string(), BossAttack).refine((a) => Object.keys(a).length > 0, '至少要有一招'),
 }).superRefine((b, ctx) => {
@@ -204,7 +205,7 @@ export const BossData = z.object({
   if (!!b.tide !== (Object.values(b.attacks).filter((A) => A.timed).length === 1)) ctx.addIssue({ code: 'custom', path: ['tide'], message: 'tide 和一招 timed 的招式要一起写' });
   if (!!b.copies !== !!b.copyDefault) ctx.addIssue({ code: 'custom', path: ['copyDefault'], message: 'copies 和 copyDefault 要一起写' });
   for (const k of Object.keys(b.copies ?? {})) if (b.attacks[k]) ctx.addIssue({ code: 'custom', path: ['copies', k], message: '和 attacks 里的招式重名' });
-  for (const [br, ks] of Object.entries(b.copyDefault ?? {})) ks.forEach((k, i) => { if (!b.copies?.[k]) ctx.addIssue({ code: 'custom', path: ['copyDefault', br, i], message: `里的 "${k}" 不在 copies 里` }); });
+  for (const [br, ks] of Object.entries(b.copyDefault ?? {})) ks?.forEach((k, i) => { if (!b.copies?.[k]) ctx.addIssue({ code: 'custom', path: ['copyDefault', br, i], message: `里的 "${k}" 不在 copies 里` }); });
   for (const [k, A] of Object.entries(b.attacks)) {
     if (A.next === k) ctx.addIssue({ code: 'custom', path: ['attacks', k, 'next'], message: 'next 不能接自己' });
     else if (A.next && !b.attacks[A.next]) ctx.addIssue({ code: 'custom', path: ['attacks', k, 'next'], message: `next 接的招式 "${A.next}" 不在这个首领的 attacks 里` });

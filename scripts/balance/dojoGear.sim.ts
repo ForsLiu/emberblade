@@ -14,7 +14,7 @@
 // base: the weapon's grade and affix those of the 同档稀有 one), and 雷鸣 on 血刃 and 灵阵师 must stay above the base so.
 import { expect, it } from 'vitest';
 import { STEP } from '../../src/logic/consts';
-import { BRANCH_IDS, clone, DEFAULT_DATA, SET_SLOTS, SLOTS, type BranchId, type Equip, type Slot } from '../../src/logic/data';
+import { clone, DEFAULT_DATA, SET_SLOTS, SLOTS, type BranchId, type Equip, type Slot } from '../../src/logic/data';
 import { W, save, newSave, hooks } from '../../src/logic/state';
 import { startDojo, tick } from '../../src/logic/flow';
 import { fixSeed } from '../../src/logic/rng';
@@ -26,6 +26,7 @@ import { setsNow, epicNow } from '../../src/logic/sets';
 import { isSkillKey } from '../../src/logic/branch';
 import { learned } from '../../src/logic/absorb';
 import { placeNew } from '../../src/logic/skillbar';
+import { BRANCHES, CLS } from '../cls';
 
 type SeqKey = 'seq' | 'seqAwake' | 'seqDraw' | 'seqBreak' | 'seqCrowd';
 const G = DEFAULT_DATA.dojo.gear, EQ = DEFAULT_DATA.equipment as Equip[], BR: Record<BranchId, string> = { blood: '血刃', rune: '灵阵师', saint: '剑圣' };
@@ -39,7 +40,7 @@ interface Gear { weapon?: number; weaponLv?: number; pieces?: number[]; bare?: b
 interface Out { dps: number; total: number; moves: Record<string, { dmg: number }>; uses: Record<string, number>; interrupts: number; sets: string; epic: string | null }
 
 function run(b: BranchId, seqKey: SeqKey, g: Gear): Out {
-  W.D = clone(DEFAULT_DATA); Object.assign(save, newSave(), { started: true }); hooks.writeSave = () => {};
+  W.D = clone(DEFAULT_DATA); Object.assign(save, newSave(CLS), { started: true }); hooks.writeSave = () => {};
   W.D.growth.grow.from = W.D.growth.maxLv + 1;
   if (g.bare && g.weapon !== undefined) { const q = EQ[g.weapon], r = EQ[rare('weapon', q.lv)]; W.D.equipment[g.weapon] = { ...q, tier: r.tier, affix: r.affix }; }
   fixSeed(Number(process.env.SEED ?? 1)); startDojo('title', true); setHeroLv(G.lv); setBranch(b);
@@ -67,7 +68,7 @@ it('装备的平衡: each 史诗 on its sequence 15 %–80 % over its base (同�
   const bases = new Map<string, Out>();
   for (const [fx, seqKey] of Object.entries(G.epics)) {
     const i = epicId(fx), q = EQ[i]; expect(i, fx).toBeGreaterThanOrEqual(0);
-    for (const b of q.branch ? [q.branch as BranchId] : BRANCH_IDS) {
+    for (const b of BRANCHES.filter((x) => !q.branch || x === q.branch)) {
       const gap = (G.gaps as Record<string, number>)[fx], key = `${b}/${seqKey}/${q.lv}/${gap ?? ''}`; // BACKLOG 158: 饿狼's posts stand close enough for 夺血 to grab more than one
       if (!bases.has(key)) bases.set(key, run(b, seqKey as SeqKey, { weaponLv: q.lv, gap }));
       const base = bases.get(key)!, r = run(b, seqKey as SeqKey, { weapon: i, gap });
@@ -90,7 +91,7 @@ it('装备的平衡: each 5 件 set on seqCrowd: its skill ≥ 1.3 × per cast o
     const pieces = setPieces(id), slots = SET_SLOTS.armor as readonly Slot[];
     expect(pieces.length, id).toBe(5);
     const three = pieces.filter((i) => slots.indexOf(EQ[i].slot) < 3);
-    for (const b of s.branch ? [s.branch as BranchId] : BRANCH_IDS) {
+    for (const b of BRANCHES.filter((x) => !s.branch || x === s.branch)) {
       const none = run(b, 'seqCrowd', {}), r3 = run(b, 'seqCrowd', { pieces: three }), r5 = run(b, 'seqCrowd', { pieces });
       const per = (r: Out): number => ((r.moves[s.skill]?.dmg ?? 0) + (r.moves[s.name]?.dmg ?? 0)) / Math.max(1, r.uses[s.skill] ?? 0);
       const p3 = per(r3), p5 = per(r5), deals = p3 > 0 && !G.buffSets.includes(id);
@@ -106,7 +107,7 @@ it('装备的平衡: each branch in its own two sets and one of its own 史诗 o
   console.log(`\n修炼场·三派专属（seqAwake，首领体型木桩，防具套 5 件 + 首饰套 3 件 + 一把专属史诗，Lv${G.lv}）`);
   console.log('| 分支 | 套装 | 史诗 | 每秒伤害 |\n|---|---|---|---|');
   const rows: { b: BranchId; name: string; dps: number }[] = [];
-  for (const b of BRANCH_IDS) {
+  for (const b of BRANCHES) {
     const own = Object.keys(DEFAULT_DATA.sets).filter((k) => DEFAULT_DATA.sets[k].branch === b).flatMap(setPieces);
     for (const i of EQ.map((q, j) => (q.tier === 4 && q.branch === b ? j : -1)).filter((j) => j >= 0)) {
       const r = run(b, 'seqAwake', { weapon: i, pieces: own });

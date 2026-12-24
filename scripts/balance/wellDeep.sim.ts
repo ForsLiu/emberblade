@@ -5,7 +5,6 @@
 // tables for reports/15-balance.md “M5.5 百星井”. 满装 捞星 plays twice as many. Checks: wellTable.ts `deepChecks`
 // (BACKLOG 158); the hours from Lv40 to 50 printed only.
 import { expect, it } from 'vitest';
-import { BRANCH_IDS } from '../../src/logic/data';
 import { save, hooks } from '../../src/logic/state';
 import { setBranch } from '../../src/logic/branch';
 import { fixSeed } from '../../src/logic/rng';
@@ -14,6 +13,7 @@ import { loadSave } from './playthrough';
 import { dress, OUT_NAME, OUTFITS } from './outfit';
 import { wellRun } from './wellRun';
 import { deepChecks, floorTable, lateTable, rankTable, runTable, type WellCell } from './wellTable';
+import { BRANCHES } from '../cls';
 
 const RUNS = Number(process.env.WELL_RUNS || 20);
 const MODES: { m: WellMode; name: string; seed: number }[] = [{ m: 'dig', name: '捞星', seed: 2001 }, { m: 'abyss', name: '探底', seed: 3001 }];
@@ -23,7 +23,7 @@ it('well: 捞星 and 探底 at Lv40 (SPEC M5.5 9.)', () => {
   const t0 = Date.now(), out: string[] = [], by = {} as Record<WellMode, WellCell[]>;
   for (const { m, name, seed } of MODES) {
     const cells: WellCell[] = [];
-    for (const o of OUTFITS) for (const b of BRANCH_IDS) {
+    for (const o of OUTFITS) for (const b of BRANCHES) {
       dress(b, o);
       const kept = JSON.stringify(save), c: WellCell = { label: OUT_NAME[o], branch: b, outs: [] };
       let pity = save.pity.well;

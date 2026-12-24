@@ -5,7 +5,7 @@ import { newSave, save, W, type Save } from './state';
 import { savedLv } from './level';
 import { fixSave } from './gear';
 import { fixBranch } from './branch';
-import { CLASSES } from './classes';
+import { classOf } from './classes';
 import { fill, TXT } from './text';
 import { PEOPLE } from './story';
 import { chapterDungeons, clearedIn } from './chapter';
@@ -114,7 +114,7 @@ export const firstEmpty = (): number => roster.data.slots.findIndex((_, i) => !f
 
 /** The card lines of a stored character (docs/STORY.md M3 用的文案·选择角色): class and branch (and the level, M3.5), progress, last played. */
 export function cardLines(s: Save, at: number): { name: string; cls: string; progress: string; played: string } {
-  const R = TXT.roster, cls = (CLASSES.find((c) => c.id === s.cls) ?? CLASSES[0]).name, b = fixBranch(s.branch);
+  const R = TXT.roster, cls = classOf(s.cls).name, b = fixBranch(s.branch, s.cls);
   const bn = b ? W.D.branches[b]?.name : undefined;
   // SPEC M4 2.: chapter 1 until 第一章结尾, chapter 2's own count after it; 终幕《天洞》 once 观星台 is beaten, 已通关 once 终幕 is over (BACKLOG 167)
   const c = s.finished && chapterDungeons(2).length ? 2 : 1, ch = R.chapters[c - 1] ?? R.chapters[0], total = chapterDungeons(c).length;

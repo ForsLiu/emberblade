@@ -12,6 +12,7 @@ import { execMult } from './guillotine';
 import { runeUp } from './rune';
 import { chainUp } from './saint';
 import { takesPassives } from './branch';
+import { heroMoves } from './heroClass';
 import { drainStrUp } from './drain';
 import { frenzyDef, frenzyUp, linkDefCut } from './frenzy';
 import { possessTaken } from './possess';
@@ -71,7 +72,7 @@ export function heroUp(t: Mon | null, key: string | null | undefined): number {
 function typeOf(key: string | null | undefined): 'phys' | 'mag' {
   if (!key) return 'phys';
   const D = W.D;
-  return ((Object.hasOwn(D.skills, key) ? D.skills[key] : undefined) ?? (D.moves as Record<string, { type?: 'phys' | 'mag' }>)[key])?.type ?? 'phys';
+  return ((Object.hasOwn(D.skills, key) ? D.skills[key] : undefined) ?? (heroMoves() as Record<string, { type?: 'phys' | 'mag' }>)[key])?.type ?? 'phys';
 }
 
 /** The terms of a hero hit with multiplier `mult` from move `key` on `t`; rolls the crit (seeded). */

@@ -192,7 +192,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   // state (bloodStar.lightMult, the fight's function)
   const star = data.awaken?.star;
   if (star) {
-    const shares = Object.values(W.D.skills).filter((o) => !o.awaken && (o.school === 'common' || o.school === data.school)).map((o) => starShare(o, star)).filter((f) => f > 0);
+    const shares = Object.values(W.D.skills).filter((o) => !o.awaken && (o.cls === undefined || o.cls === data.cls) && (o.school === 'common' || o.school === data.school)).map((o) => starShare(o, star)).filter((f) => f > 0);
     const lm = [Math.min(...shares), Math.max(...shares)].map((f) => lightMult(star, f)), ld = lm.map((m) => plainDmg(m, type, up));
     parts.push({ part: T.parts.bloodLight, mult: lm[0], n: 1, dmg: ld[0] }, { part: T.parts.bloodLight, mult: lm[1], n: 1, dmg: ld[1] });
     push(fill(T.ranged, { 部分: T.parts.bloodLight, 倍率: lm.map((m) => num(m * 100, 1)), 数字: ld }));

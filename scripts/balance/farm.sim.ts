@@ -6,7 +6,7 @@
 // Checks, where the dungeon can drop a 史诗: the longest stretch with none is exactly `pity` (never more), and the mean
 // 史诗 per run is within 5% of the Markov chain over the 保底 count worked out from the tables.
 import { it, expect } from 'vitest';
-import { BRANCH_IDS, clone, DEFAULT_DATA, DIFF_IDS, type BranchId, type DiffId } from '../../src/logic/data';
+import { clone, DEFAULT_DATA, DIFF_IDS, type BranchId, type DiffId } from '../../src/logic/data';
 import { W, save, newSave, game, hooks } from '../../src/logic/state';
 import { makeMon } from '../../src/logic/combat';
 import { dropLoot } from '../../src/logic/loot';
@@ -15,6 +15,7 @@ import { resetStats, epicTally } from '../../src/logic/stats';
 import { fixSeed } from '../../src/logic/rng';
 import { readyDungeons } from '../../src/logic/chapter';
 import type { Mon } from '../../src/logic/types';
+import { BRANCHES, CLS } from '../cls';
 
 const RUNS = Number(process.env.FARM_RUNS || 20000), GRADES = ['普通', '高级', '稀有', '神器', '史诗'], EPIC = 4;
 const DIFF_NAME: Record<DiffId, string> = { normal: '普通', adventure: '冒险', king: '王者' };
@@ -52,9 +53,9 @@ function markov(i: number, d: DiffId, p: number): number {
 }
 
 function farm(i: number, d: DiffId, branch: BranchId): Row {
-  W.D = clone(DEFAULT_DATA); Object.assign(save, newSave(), { started: true, cleared: readyDungeons(W.D).length, lv: 40, branch, bag: [] });
+  W.D = clone(DEFAULT_DATA); Object.assign(save, newSave(CLS), { started: true, cleared: readyDungeons(W.D).length, lv: 40, branch, bag: [] });
   Object.assign(game, { dojo: null, train: null, dungeon: i, diff: d });
-  const seed = 1 + i * 100 + DIFF_IDS.indexOf(d) * 10 + BRANCH_IDS.indexOf(branch);
+  const seed = 1 + i * 100 + DIFF_IDS.indexOf(d) * 10 + BRANCHES.indexOf(branch);
   fixSeed(seed);
   const mons: [Mon, number][] = roster(i).map(([k, n]) => [makeMon(k as Parameters<typeof makeMon>[0], 100, 100), n]);
   const E = W.D.equipment, had = new Set<string>(), grades = [0, 0, 0, 0, 0], epicRun = epicHere();
@@ -81,7 +82,7 @@ function farm(i: number, d: DiffId, branch: BranchId): Row {
 it('drop simulation (SPEC M5 4.)', () => {
   hooks.writeSave = () => {};
   const rows: Row[] = [], bad: string[] = [];
-  for (let i = 0; i < readyDungeons(DEFAULT_DATA).length; i++) for (const d of DIFF_IDS) for (const b of BRANCH_IDS) rows.push(farm(i, d, b));
+  for (let i = 0; i < readyDungeons(DEFAULT_DATA).length; i++) for (const d of DIFF_IDS) for (const b of BRANCHES) rows.push(farm(i, d, b));
   console.log(`\n每座 × 每档 × 每派 ${RUNS} 趟（固定种子；捡起所有神器和史诗）\n`);
   console.log('| 地下城 | 难度 | 派 | 史诗/趟 | 期望（马尔可夫） | 神器/趟 | ' + GRADES.join(' | ') + ' | 最长不出史诗 | 保底给的/趟 |');
   console.log('|---|---|---|---|---|---|' + GRADES.map(() => '---|').join('') + '---|---|');

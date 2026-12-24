@@ -16,7 +16,7 @@ import { recordGuard, recordUse } from './stats';
 import { dojoRow } from './dojoStats';
 import { awakeNow } from './awake';
 import { boonPerfect } from './boonMoves';
-import type { HitSpec } from './data';
+import type { BranchId, HitSpec } from './data';
 import type { Hero } from './types';
 
 /** The hero's star white-gold (docs/ART.md 格挡). */
@@ -88,7 +88,7 @@ export function guardPerfect(h: Hero): boolean {
   W.parts.push({ t: 'ringfx', x, y: h.y, z: 0, r: 4 * k, vr: 220 * k, life: 0.3, max: 0.3, col: STAR });
   screenFlash();
   // awake, "格挡！" takes the branch's colour (血红, 幽蓝白, 星光白); the reactions themselves are bigger in their own modules
-  const a = awakeNow(), col = a ? W.D.branches[skillSpec(a.key)?.school as 'blood']?.col : undefined;
+  const a = awakeNow(), col = a ? W.D.branches[skillSpec(a.key)?.school as BranchId]?.col : undefined;
   addNum(h, TXT.guardPerfect, 'guard', col); shake(3); sfx('brk'); sfx('ding');
   return true;
 }

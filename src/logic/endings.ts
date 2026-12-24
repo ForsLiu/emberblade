@@ -4,14 +4,16 @@
 import { z } from 'zod';
 import endings from '../../data/endings.json';
 import { save, type Save } from './state';
+import { BRANCH_IDS } from './branchSchema';
 import { heroName, PEOPLE } from './story';
 import { fill, lampCount } from './text';
 
 const num = z.number().positive(), SPOTS = ['hand', 'hollow', 'star'] as const;
-/** What a sentence of the endings can ask of the save: who was lit, all twelve or not, the cage smashed, the 大主教's three questions heard out, 雷纳德 left alone in his three seconds, the branch, any fall. */
-const IFS = ['king', 'tilly', 'allLit', 'someLit', 'cage', 'heard', 'waited', 'blood', 'rune', 'saint', 'fell', 'neverFell'] as const;
+/** What a sentence of the endings can ask of the save: who was lit, all twelve or not, the cage smashed, the 大主教's three questions heard out, 雷纳德 left alone in his three seconds, any fall; or (BRANCH_IDS) whether that is the branch. */
+const IFS = ['king', 'tilly', 'allLit', 'someLit', 'cage', 'heard', 'waited', 'fell', 'neverFell'] as const;
 type If = (typeof IFS)[number];
-const Page = z.array(z.union([z.string().min(1), z.object({ if: z.enum(IFS), say: z.string().min(1) }).strict()])).min(1), Pages = z.array(Page).min(1);
+const isBranch = (v: string): v is (typeof BRANCH_IDS)[number] => (BRANCH_IDS as readonly string[]).includes(v);
+const Page = z.array(z.union([z.string().min(1), z.object({ if: z.enum([...IFS, ...BRANCH_IDS]), say: z.string().min(1) }).strict()])).min(1), Pages = z.array(Page).min(1);
 const Words = z.object({ title: z.string().min(1), pages: Pages }).strict();
 /**
  * `choice`: `still` s kneeling down, `quiet` s the hero must let go, `come` s the three take to be there (a blow begun before that does not count), `look` s the hero stands before the camera goes over to them again (BACKLOG 183b); the starlight `dx` px in front of the shadow, `z` px off
@@ -48,13 +50,12 @@ const holds: Record<If, (s: Save) => boolean> = {
   king: (s) => !!s.flags.rescued.king, tilly: (s) => !!s.flags.rescued.tilly,
   allLit: (s) => litOf(s).length === ENDINGS.lamps.length, someLit: (s) => litOf(s).length < ENDINGS.lamps.length,
   cage: (s) => s.flags.cage_broken, heard: (s) => s.flags.augustine_heard >= 3, waited: (s) => s.flags.reynard_waited === true,
-  blood: (s) => s.branch === 'blood', rune: (s) => s.branch === 'rune', saint: (s) => s.branch === 'saint',
   fell: (s) => s.forgotLog.length > 0, neverFell: (s) => !s.forgotLog.length,
 };
 /** The pages of ending `end` for save `s`: its own, then 世界记得的事; a sentence whose condition fails is left out, a page with none left too. */
 export function endingPages(end: 'star' | 'cut' | 'moon', s: Save = save): string[][] {
   const v = { 人数: lampCount(litOf(s).length), 次数: s.forgotLog.length, 名字: heroName() };
   return [...ENDINGS[end].pages, ...ENDINGS.world]
-    .map((p) => p.filter((l) => typeof l === 'string' || holds[l.if](s)).map((l) => fill(typeof l === 'string' ? l : l.say, v)))
+    .map((p) => p.filter((l) => typeof l === 'string' || (isBranch(l.if) ? s.branch === l.if : holds[l.if](s))).map((l) => fill(typeof l === 'string' ? l : l.say, v)))
     .filter((p) => p.length > 0);
 }

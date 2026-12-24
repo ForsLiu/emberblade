@@ -12,6 +12,7 @@
 // Each floor has its own random stream for the build and one for the drops (`wellRng`), apart from the game stream.
 import { makeRng } from './rng';
 import { pickPiece, type PickOpt } from './loot';
+import { ownPiece } from './sets';
 import { curveAt } from './level';
 import { readyDungeons } from './chapter';
 import type { GameData, DiffId } from './data';
@@ -192,40 +193,40 @@ export function wellPick(E: GameData['equipment'], tiers: readonly number[], gra
   for (let x = r() * sum; g < grades.length - 1 && (x -= grades[g]) >= 0;) g++;
   while (grades[g] === 0 && g > 0) g--;
   for (; g >= EPIC_FROM; g--) {
-    let ids = E.flatMap((q, i) => (q.tier === g && q.lv <= top && q.only === undefined && (q.branch === undefined || q.branch === branch) ? [i] : []));
+    let ids = E.flatMap((q, i) => (q.tier === g && q.lv <= top && q.only === undefined && ownPiece(q, branch, opt.cls) ? [i] : []));
     if (!ids.length) continue;
     if (opt.own) { const fresh = ids.filter((i) => !opt.own!(E[i].name)); if (fresh.length) ids = fresh; }
     if (opt.best) { const lv = Math.max(...ids.map((i) => E[i].lv)); ids = ids.filter((i) => E[i].lv === lv); }
     return pick(ids, r);
   }
   const one = grades.map((_, i) => (i === g ? 1 : 0));
-  return pickPiece(E, tiers, one, r, undefined, branch, { up: opt.up });
+  return pickPiece(E, tiers, one, r, undefined, branch, { up: opt.up, cls: opt.cls });
 }
 
 /**
  * What a monster (`mob`, `elite`) or boss on floor `L` drops (equipment ids): the floor's table, by `r` (the floor's drop
  * stream). `epic` (the well's 史诗保底, BACKLOG 149): the first piece is a 史诗 (its grade not rolled; picked as usual).
  */
-export function wellDrops(L: WellLevel, who: 'mob' | 'elite' | 'boss', r: () => number, D: GameData, branch: string | null, own?: PickOpt['own'], epic = false): number[] {
+export function wellDrops(L: WellLevel, who: 'mob' | 'elite' | 'boss', r: () => number, D: GameData, branch: string | null, own?: PickOpt['own'], epic = false, cls?: string): number[] {
   const rule = (D.drops.equip as Record<string, GameData['drops']['equip']['normal']>)[L.drops][who];
   const n = rule.count ?? (r() < (rule.chance ?? 0) ? 1 : 0), out: number[] = [];
-  for (let i = 0; i < n; i++) { const id = wellPick(D.equipment, L.tiers, epic && i === 0 ? EPIC_GRADES : rule.grades, r, branch, { up: L.tierUp, own }); if (id >= 0) out.push(id); }
+  for (let i = 0; i < n; i++) { const id = wellPick(D.equipment, L.tiers, epic && i === 0 ? EPIC_GRADES : rule.grades, r, branch, { up: L.tierUp, own, cls }); if (id >= 0) out.push(id); }
   return out;
 }
 /**
  * What a 探底 旧矿灯's chest gives (BACKLOG 156, SPEC M5.5 8.): one piece from floor `L`'s boss row, rolled only over the
  * grades not below `min` (none of those weighted: `min` itself), from the chest's own stream `r`; a 神器 or 史诗 not had yet of the highest item level first.
  */
-export function wellChest(L: WellLevel, min: number, r: () => number, D: GameData, branch: string | null, own?: PickOpt['own']): number {
+export function wellChest(L: WellLevel, min: number, r: () => number, D: GameData, branch: string | null, own?: PickOpt['own'], cls?: string): number {
   const rule = (D.drops.equip as Record<string, GameData['drops']['equip']['normal']>)[L.drops].boss;
   let grades = rule.grades.map((w, g) => (g < min ? 0 : w));
   if (!grades.some((w) => w > 0)) grades = rule.grades.map((_, g) => (g === min ? 1 : 0));
-  return wellPick(D.equipment, L.tiers, grades, r, branch, { up: L.tierUp, own, best: true });
+  return wellPick(D.equipment, L.tiers, grades, r, branch, { up: L.tierUp, own, best: true, cls });
 }
 /** The weights that give only a 史诗. */
 const EPIC_GRADES = [0, 0, 0, 0, 1];
 /** A 史诗 this hero can get is among floor `L`'s picks (the well's 史诗保底 counts only such bosses, SPEC M5.5 4.). */
-export const wellEpicCan = (L: WellLevel, E: GameData['equipment'], branch: string | null): boolean => {
+export const wellEpicCan = (L: WellLevel, E: GameData['equipment'], branch: string | null, cls?: string): boolean => {
   const top = Math.max(...L.tiers);
-  return E.some((q) => q.tier === 4 && q.lv <= top && q.only === undefined && (q.branch === undefined || q.branch === branch));
+  return E.some((q) => q.tier === 4 && q.lv <= top && q.only === undefined && ownPiece(q, branch, cls));
 };

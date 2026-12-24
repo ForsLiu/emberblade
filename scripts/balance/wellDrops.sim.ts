@@ -30,6 +30,7 @@ import type { MonKind } from '../../src/logic/consts';
 import { loadSave } from './playthrough';
 import { dress } from './outfit';
 import { wellRun } from './wellRun';
+import { CLS } from '../cls';
 
 const PASSES = Number(process.env.WELL_DROPS || 20000), DIG_TOP = 12, ABYSS_TOP = 15, EPIC = 4;
 const CH1 = fs.readFileSync('tests/fixtures/ch1end.json', 'utf8'), CH2 = fs.readFileSync('tests/fixtures/ch2end.json', 'utf8');
@@ -38,7 +39,7 @@ const BR = (b: BranchId): string => DEFAULT_DATA.branches[b].name;
 const NAME: Record<WellMode, string> = { rogue: '巡井', dig: '捞星', abyss: '探底' };
 
 function fresh(json: string, b: BranchId): void {
-  W.D = clone(DEFAULT_DATA); loadSave(JSON.stringify({ ...newSave(), ...JSON.parse(json) })); fixSave(); setBranch(b);
+  W.D = clone(DEFAULT_DATA); loadSave(JSON.stringify({ ...newSave(CLS), ...JSON.parse(json) })); fixSave(); setBranch(b);
 }
 interface FloorDrops { mode: WellMode; d: number; lv: number; tiers: string; table: string; boss: boolean; per: number[]; epics: number; mats: number; pity: number }
 

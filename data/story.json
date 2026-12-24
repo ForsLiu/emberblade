@@ -161,7 +161,6 @@
   "train": {
     "after": "harold",
     "start": 60,
-    "masters": { "ulf": [270, 222], "morgan": [530, 222], "katherine": [790, 222] },
     "post": 58,
     "near": 110,
     "cd": 0.25,

@@ -8,7 +8,7 @@
 // Run: npm run balance -- dojo
 import { expect, it } from 'vitest';
 import { STEP } from '../../src/logic/consts';
-import { BRANCH_IDS, clone, DEFAULT_DATA, type BranchId } from '../../src/logic/data';
+import { clone, DEFAULT_DATA, type BranchId } from '../../src/logic/data';
 import { isSkillKey, setBranch, skillSpec } from '../../src/logic/branch';
 import { W, save, newSave, hooks } from '../../src/logic/state';
 import { startDojo, tick } from '../../src/logic/flow';
@@ -17,6 +17,7 @@ import { dojoExport, setHeroLv, setLv } from '../../src/logic/dojo';
 import { startRun } from '../../src/logic/dojoRun';
 import { moveName, runStats } from '../../src/logic/stats';
 import { awakeStats } from '../../src/logic/awake';
+import { BRANCHES, CLS } from '../cls';
 
 /** The branch's sequence from data/dojo.json (BACKLOG 98). */
 export const seqOf = (b: BranchId, awake = false): string[] => DEFAULT_DATA.dojo[awake ? 'seqAwake' : 'seq'][b].split(',').map((s) => s.trim()).filter(Boolean);
@@ -27,7 +28,7 @@ const seqSkills = (seq: string[]): string[] => [...new Set(seq.map((s) => s.spli
 interface Out { b: BranchId; seq: string[]; dps: number; total: number; top: string[]; topText: string; moves: Record<string, { dmg: number }>; possess: number; swaps: number; opens: number; releases: number }
 
 function run(b: BranchId, seq = seqOf(b), lv = DEFAULT_DATA.dojo.seqLv): Out {
-  W.D = clone(DEFAULT_DATA); Object.assign(save, newSave(), { started: true }); hooks.writeSave = () => {};
+  W.D = clone(DEFAULT_DATA); Object.assign(save, newSave(CLS), { started: true }); hooks.writeSave = () => {};
   fixSeed(1); startDojo('title', true); setLv(0); setHeroLv(lv); setBranch(b);
   let done = false;
   startRun({ seq, seconds: SECONDS, post: 'boss' }, () => { done = true; });
@@ -54,7 +55,7 @@ function usedAll(r: Out): void {
 }
 
 it('修炼场 after the 镜湖: seqAwake within 1.35 ×, each ≥ 1.2 × its seq at the same level, every skill used (BACKLOG 117)', () => {
-  const lv = DEFAULT_DATA.dojo.seqAwakeLv, awake = BRANCH_IDS.map((b) => run(b, seqOf(b, true), lv)), plain = BRANCH_IDS.map((b) => run(b, seqOf(b), lv));
+  const lv = DEFAULT_DATA.dojo.seqAwakeLv, awake = BRANCHES.map((b) => run(b, seqOf(b, true), lv)), plain = BRANCHES.map((b) => run(b, seqOf(b), lv));
   console.log(`\n修炼场（觉醒）：三派各用 data/dojo.json 的 \`seqAwake\`，对照同等级的 \`seq\`，Lv${lv}，学会全部技能，首领体型木桩，${SECONDS} 秒，种子 1`);
   console.log('| 分支 | 总伤害 | 每秒伤害 | 同等级 `seq` 每秒伤害 | 倍数 | 最多的三招 | 开启 / 解放 |\n|---|---|---|---|---|---|---|');
   awake.forEach((r, i) => console.log(`| ${DEFAULT_DATA.branches[r.b].name} | ${r.total} | ${r.dps.toFixed(1)} | ${plain[i].dps.toFixed(1)} | ${(r.dps / plain[i].dps).toFixed(3)} | ${r.topText} | ${r.opens} / ${r.releases} |`));
@@ -66,7 +67,7 @@ it('修炼场 after the 镜湖: seqAwake within 1.35 ×, each ≥ 1.2 × its seq
 });
 
 it('修炼场: the three branches within 1.25 ×, every skill of the sequence used, top three differ', () => {
-  const rows = BRANCH_IDS.map((b) => run(b));
+  const rows = BRANCHES.map((b) => run(b));
   console.log(`\n修炼场：三派各用 data/dojo.json 的 \`seq\`，Lv${DEFAULT_DATA.dojo.seqLv}，学会全部技能，首领体型木桩，${SECONDS} 秒，种子 1`);
   console.log('| 分支 | 序列 | 总伤害 | 每秒伤害 | 最多的三招 | 降灵 / 换剑次数 |\n|---|---|---|---|---|---|');
   for (const r of rows) console.log(`| ${DEFAULT_DATA.branches[r.b].name} | \`${seqOf(r.b).join(',')}\` | ${r.total} | ${r.dps.toFixed(1)} | ${r.topText} | ${r.possess} / ${r.swaps} |`);

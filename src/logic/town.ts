@@ -5,6 +5,7 @@ import { W } from './state';
 import { bubbleTime, PEOPLE, STORY, storyLine } from './story';
 import { ENDINGS } from './endings';
 import { needsTraining, pickWaits, trainData } from './train';
+import { classOf } from './classes';
 import { awayFromTown, bossCleared, guide2Key } from './chapter';
 
 /** Always in town: 玛格 under the beacon tower, 皮普 at the guild door. */
@@ -23,7 +24,7 @@ export interface TownView {
 }
 
 /** The hero has been in the 训练场 since M3.6 (its arrival line has been said). */
-const trained = (s: Save): boolean => s.flags.seen.includes('m36.wait') || s.flags.seen.includes('m36.ready');
+const trained = (s: Save): boolean => { const M = classOf(s.cls).masters; return !!M && (s.flags.seen.includes(M.wait) || s.flags.seen.includes(M.ready)); };
 
 /** docs/STORY.md 落星镇指路: the newest step reached. */
 export function guideKey(s: Save): string {
@@ -45,11 +46,10 @@ export function guideKey(s: Save): string {
  * 落星镇的人记得的事, BACKLOG 168), after the guide line has been read, once per stay; `t` s of the town on screen so far.
  */
 const stay = { message: null as string | null, t: 0, talk: null as string | null, till: 0, talked: false };
-const MASTERS = ['master.blood', 'master.rune', 'master.saint'];
-/** The master's word first (after 第二章结尾, before 终幕 is over, one of the three), then 奥娜's (a hero who woke before she said `lake.shadow`). */
+/** The master's word first (after 第二章结尾, before 终幕 is over, once), then 奥娜's (a hero who woke before she said `lake.shadow`). */
 function messageWaits(s: Save): string | null {
   const seen = s.flags.seen;
-  if (s.beat && !s.over && s.branch && !MASTERS.some((k) => seen.includes(k))) return 'master.' + s.branch;
+  if (s.beat && !s.over && s.branch && !seen.some((k) => k.startsWith('master.'))) return 'master.' + s.branch;
   if (s.over && !seen.includes('town.over')) return 'town.over';
   return s.flags.awakened && !seen.includes('lake.shadow') && !seen.includes('town.shadow') ? 'town.shadow' : null;
 }

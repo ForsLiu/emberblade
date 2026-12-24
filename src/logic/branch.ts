@@ -1,21 +1,22 @@
-// Swordsman branches (BACKLOG 44, SPEC M3 3.): which branch the save holds, and skills by id (BACKLOG 83).
+// Branches (BACKLOG 44, SPEC M3 3.): which branch the save holds, and skills by id (BACKLOG 83).
 import { awakeOn } from './awake';
 import { game, W, save } from './state';
-import { CLASSES } from './classes';
+import { classOf } from './classes';
+import { myClass } from './heroClass';
 import { resetSaint } from './saint';
 import { syncHero } from './heroStats';
 import { tidyAfterChange } from './skillbar';
-import { BRANCH_IDS, type BranchData, type BranchId, type SkillKey, type SkillSpec } from './data';
+import type { BranchData, BranchId, SkillKey, SkillSpec } from './data';
 
 /** Every skill id (data/skills.json, BACKLOG 83), in data order. */
 export const skillIds = (): SkillKey[] => Object.keys(W.D.skills);
 export const isSkillKey = (k: string): k is SkillKey => Object.hasOwn(W.D.skills, k);
-/** A branch skill: one of the three branches' own (not 通用). */
+/** A branch skill: a branch's own (not 通用). */
 export const isBranchKey = (k: string): boolean => isSkillKey(k) && W.D.skills[k].school !== 'common';
-export const isBranchId = (v: unknown): v is BranchId => typeof v === 'string' && (BRANCH_IDS as readonly string[]).includes(v);
+export const isBranchId = (v: unknown): v is BranchId => typeof v === 'string' && Object.hasOwn(W.D.branches, v);
 
-/** The branch a save should hold: its own when it is a known one, else null (not changed class yet; old saves). */
-export const fixBranch = (v: unknown): BranchId | null => (isBranchId(v) ? v : null);
+/** The branch a save of class `cls` should hold: its own when it is one of that class's, else null (not changed class yet; old saves). */
+export const fixBranch = (v: unknown, cls: unknown = save.cls): BranchId | null => (isBranchId(v) && classOf(cls).branches.includes(v) ? v : null);
 
 /**
  * The one test of "does move `k` take the hero's branch passives" (SPEC M3.6 6.): the attack chain and anything that
@@ -47,7 +48,7 @@ export const lookBranch = (): BranchId | null => (game.train ? game.train.real :
 /** What the HUD writes next to the hero's name: the branch the hero looks like, or the base class (剑士) before changing class. */
 export function branchName(): string {
   const b = lookBranch();
-  return (b ? W.D.branches[b]?.name : undefined) ?? (CLASSES.find((c) => c.id === save.cls) ?? CLASSES[0]).name;
+  return (b ? W.D.branches[b]?.name : undefined) ?? myClass().name;
 }
 
 /** Sets the branch (debug, the 修炼场 panel, 转职); the hero's branch cooldowns start over and the skill bar is tidied (SPEC M3.6 1.). */

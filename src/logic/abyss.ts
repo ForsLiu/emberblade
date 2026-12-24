@@ -66,7 +66,7 @@ function openChest(e: Mon, r: WellRun): void {
   const D = W.D;
   e.state = 'open'; e.st = 0;
   const own = (name: string): boolean => liveSave.bag.some((b) => D.equipment[b.id]?.name === name);
-  const id = wellChest(r.floor.level, chestGrade(r.d), wellRng(r.seed, r.mode, r.d, 'chest'), D, liveSave.branch, own);
+  const id = wellChest(r.floor.level, chestGrade(r.d), wellRng(r.seed, r.mode, r.d, 'chest'), D, liveSave.branch, own, liveSave.cls);
   r.chests.push({ d: r.d, id });
   if (id >= 0) { const t = D.equipment[id].tier; if (t === EPIC) recordEpic(false); wellDrop(r, t); dropItem('eq', id, { x: e.x, y: e.y + 2, z: e.h }); }
   for (const m of chestMats(r.d)) {

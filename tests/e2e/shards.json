@@ -140,6 +140,7 @@
   ],
   "5": [
     "fullrun6.spec.ts",
+    "class201.spec.ts",
     "dojo.spec.ts",
     "ending167.spec.ts",
     "pad175.spec.ts"

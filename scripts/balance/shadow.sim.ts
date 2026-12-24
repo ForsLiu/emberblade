@@ -3,13 +3,14 @@
 // a person's reactions. Prints the time, HP taken, falls, 夜潮 (interrupted while drawn in, lamps held up, landed) per cell and
 // every copied move's wind-ups and hits. Checks (SPEC M6 验收“平衡” shadow, 验收“你的影子”): `shadowChecks`.
 import { expect, it } from 'vitest';
-import { BRANCH_IDS, DEFAULT_DATA, type BranchId } from '../../src/logic/data';
+import { DEFAULT_DATA, type BranchId } from '../../src/logic/data';
 import { hooks } from '../../src/logic/state';
 import { SETS, SET_NAME, shadowTrip, type SetKind, type ShadowTrip } from './shadowRun';
+import { BRANCHES } from '../cls';
 
 const LAMPS = [0, 3, 6, 12], KINDS = Object.keys(SET_NAME) as SetKind[];
 const seeds = (process.env.SEEDS || '1,2,3,4,5,6,7,8,9,10').split(',').map(Number);
-const brs = process.env.BRANCH && process.env.BRANCH !== 'all' ? [process.env.BRANCH as BranchId] : [...BRANCH_IDS];
+const brs = process.env.BRANCH && process.env.BRANCH !== 'all' ? [process.env.BRANCH as BranchId] : [...BRANCHES];
 const mean = (xs: number[]): number => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : NaN);
 interface Cell { b: BranchId; k: SetKind; lamps: number; t: ShadowTrip[] }
 const hurt = (cs: Cell[]): number => mean(cs.flatMap((c) => c.t.map((x) => x.hurt)));
@@ -34,7 +35,7 @@ function shadowChecks(cs: Cell[], moves: Record<string, { starts: number; hits: 
   console.log(`三套常用技能的平均挨打：${KINDS.map((k, i) => `${SET_NAME[k]} ${per[i].toFixed(2)}`).join('，')}；最多 / 最少 ${r.toFixed(2)}`);
   if (!(r <= 1.6)) bad.push(`三套常用技能挨打最多 / 最少 ${r.toFixed(2)} > 1.6`);
   for (const c of cs) if (c.t.some((x) => x.stuck)) bad.push(`${c.b} ${SET_NAME[c.k]} ${c.lamps} 盏灯：有一趟打了 10 分钟没有结果`);
-  if (brs.length === BRANCH_IDS.length) for (const k of Object.keys(DEFAULT_DATA.bosses.shadow.copies!)) {
+  if (brs.length === BRANCHES.length) for (const k of Object.keys(DEFAULT_DATA.bosses.shadow.copies!)) {
     const m = moves[k]; if (!m || m.hits + m.echoHits < 1) bad.push(`${k}：一次也没打中`); else if (m.hits >= m.starts) bad.push(`${k}：一次也没躲开`);
   }
   return bad;

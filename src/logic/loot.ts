@@ -11,6 +11,7 @@ import { pityDue } from './pity';
 import { landed, markDrop } from './dropShow';
 import { bossOf, dropTiers, dungeon } from './rooms';
 import { readyDungeons } from './chapter';
+import { ownPiece } from './sets';
 import { isElite } from './status';
 import type { GameData } from './data';
 import type { Item, Mon, Pos } from './types';
@@ -63,7 +64,7 @@ const EPIC = 4, EPIC_ONLY = [0, 0, 0, 0, 1];
  * `top` (BACKLOG 151): 高一档 never goes above this item level (dungeons: the highest level any dungeon drops, so the
  * well's Lv45 and Lv50 stay in the well until a dungeon lists them).
  */
-export interface PickOpt { up?: number; own?: (name: string) => boolean; top?: number }
+export interface PickOpt { up?: number; own?: (name: string) => boolean; top?: number; /** Whose weapons (BACKLOG 201; default the hero's class). */ cls?: string }
 
 /** The highest item level any dungeon drops (BACKLOG 151: a dungeon's 高一档 stops there; not one still being built, BACKLOG 162). */
 export const dungeonTop = (D: GameData): number => Math.max(...readyDungeons(D).map((d) => (d.drops ? Math.max(...d.drops.tiers) : Infinity)));
@@ -79,12 +80,12 @@ function nextLv(E: GameData['equipment'], lv: number): number | undefined {
  * One piece (SPEC M3.5 9.): a grade by `grades` weight, then one of `tiers` that has pieces of that grade, then one of
  * those pieces (one per slot, so every slot has the same chance); a grade no tier has falls to the one below. -1: none.
  * A piece with `only` drops only in that dungeon (`where`, by name). A branch's own piece (`branch`, SPEC M5 4.) drops
- * only for a hero of that branch (`branch`; none before 转职); a grade left with nothing falls to the one below.
+ * only for a hero of that branch (`branch`; none before 转职), a weapon only for its class; a grade left with nothing falls to the one below.
  * SPEC M5 4.: with `opt.up` the level moves one up by that chance when the level above has the grade (no draw when 0);
  * a 神器 or 史诗 comes from those not `opt.own`ed first, from all of them when every one is had.
  */
 export function pickPiece(E: GameData['equipment'], tiers: readonly number[], grades: readonly number[], r: () => number, where?: string, branch: string | null = null, opt: PickOpt = {}): number {
-  const here = (q: GameData['equipment'][number]): boolean => (q.only === undefined || q.only === where) && (q.branch === undefined || q.branch === branch);
+  const here = (q: GameData['equipment'][number]): boolean => (q.only === undefined || q.only === where) && ownPiece(q, branch, opt.cls);
   const at = (lv: number, g: number): number[] => E.flatMap((q, i) => (q.lv === lv && q.tier === g && here(q) ? [i] : []));
   const sum = grades.reduce((a, w) => a + w, 0);
   let g = 0;

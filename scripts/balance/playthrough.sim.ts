@@ -8,9 +8,9 @@
 // BACKLOG 139 (SPEC M5 验收·平衡): the M5 lines on top (playthroughM5.ts: 史诗 by 观星台, 完美格挡, 剑域 opens).
 // BACKLOG 170 (SPEC M6 验收·平衡): 天洞 after chapter 2 and the whole main line's minutes (playthroughM6.ts).
 // BACKLOG 157 (`--rogue`): chapter 2 once more with a 巡井 for each replay for a level (playthroughRogue.ts, printed only).
-// Run: npm run balance -- playthrough [--branch blood|rune|saint|all] [--seeds 1,2,3] [--rogue] (default seeds 1–20; BOT=fast for the old auto-fighter; ROWS=1 for every row)
+// Run: npm run balance -- playthrough [--branch blood|rune|saint|all] [--cls gunner] [--seeds 1,2,3] [--rogue] (default seeds 1–20; BOT=fast for the old auto-fighter; ROWS=1 for every row)
 import { expect, it } from 'vitest';
-import { BRANCH_IDS, DEFAULT_DATA, type BranchId } from '../../src/logic/data';
+import { DEFAULT_DATA, type BranchId } from '../../src/logic/data';
 import { isBranchId } from '../../src/logic/branch';
 import { CH1, CH2, LAKE_AFTER, LAKE_MIN, playthrough, REPLAY, rogueChapter2, TOWN_MIN, type Playthrough, type Row } from './playthrough';
 import { rogueRouteChecks, rogueTable } from './playthroughRogue';
@@ -18,6 +18,7 @@ import { lakeData } from '../../src/logic/lake';
 import { bossFights, hurtTable, moveShares } from './bossFights';
 import { checkM5, m5Table } from './playthroughM5';
 import { m6Checks, m6Table } from './playthroughM6';
+import { BRANCHES } from '../cls';
 
 const E = process.env;
 const seeds = (E.SEEDS || Array.from({ length: 20 }, (_, i) => i + 1).join(',')).split(',').map(Number);
@@ -30,8 +31,8 @@ const pct = (x: number): string => `${(x * 100).toFixed(1)}%`;
 function branches(): (BranchId | null)[] {
   const b = E.BRANCH;
   if (!b) return [null];
-  if (b === 'all') return [...BRANCH_IDS];
-  if (!isBranchId(b)) throw new Error(`--branch ${b}: ${BRANCH_IDS.join(' / ')} / all`);
+  if (b === 'all') return BRANCHES.length ? [...BRANCHES] : [null]; // a class with no branch made yet (BACKLOG 201) plays without a master
+  if (!isBranchId(b) || !BRANCHES.includes(b)) throw new Error(`--branch ${b}: ${BRANCHES.join(' / ')} / all`);
   return [b];
 }
 

@@ -1,5 +1,5 @@
 // Pictures on the 新游戏 class cards (BACKLOG 43, docs/ART.md 界面·选职业): 剑士 is the hero as they look now; the four
-// closed classes are silhouettes of their three marks, filled 夜墨 with a thin 暗金 edge.
+// classes not drawn yet are silhouettes of their three marks, filled 夜墨 with a thin 暗金 edge.
 import type { Hero } from '../logic/types';
 import { drawHero } from './heroSprite';
 import { drawTo, px, ell } from './gfx';
@@ -27,8 +27,7 @@ const standing = (): Hero => ({ state: 'idle', vx: 0, face: 1, anim: 0 } as unkn
 export function drawClassCard(ctx: CanvasRenderingContext2D, id: string): void {
   ctx.clearRect(0, 0, CW, CH);
   drawTo(ctx, () => {
-    if (id === 'swordsman') { drawHero(standing(), CW / 2 - 2, FEET); return; }
-    const sil = SIL[id]; if (!sil) return;
+    const sil = SIL[id]; if (!sil) { drawHero(standing(), CW / 2 - 2, FEET); return; }
     ctx.save(); ctx.translate(CW / 2, FEET);
     for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { ctx.save(); ctx.translate(dx, dy); sil(GOLD); ctx.restore(); }
     sil(INK);

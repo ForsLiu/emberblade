@@ -2,6 +2,7 @@
 import { z } from 'zod';
 import { num, prob, Box } from './schemaBase';
 import { BRANCH_IDS } from './branchSchema';
+import { CLASSES } from './classes';
 
 /** The nine equipment slots (SPEC M3.5 7., docs/GROWTH.md 九个装备栏位); the weapon slot is never empty. */
 export const SLOTS = ['weapon', 'top', 'bottom', 'head', 'shoes', 'gloves', 'bracelet', 'necklace', 'ring'] as const;
@@ -18,11 +19,11 @@ export const ItemLv = z.number().int().min(1).max(50).refine((v) => v === 1 || v
  * `affix` stats, and for a ring the one stat it gives (`ring`). Base stats are growth.json `slots` × the grade. `only`: the
  * one dungeon (by name) it drops in, wherever else its level drops (BACKLOG 105; nobody uses it since M5, still read).
  * M5 (SPEC M5 3.): `set` the set a 神器 belongs to (data/sets.json), `fx` a 史诗's effect (data/epics.json), `branch`
- * the one branch that can wear it.
+ * the one branch that can wear it. `cls` (BACKLOG 201): the one class that can hold a weapon.
  */
 export const Equip = z.object({ name: z.string(), slot: z.enum(SLOTS), lv: ItemLv, tier: z.number().int().min(0).max(4),
   affix: z.partialRecord(z.enum(STAT_KEYS), num).optional(), ring: z.enum(RING_STATS).optional(), only: z.string().optional(), desc: z.string().optional(),
-  set: z.string().optional(), fx: z.string().optional(), branch: z.enum(BRANCH_IDS).optional() })
+  set: z.string().optional(), fx: z.string().optional(), branch: z.enum(BRANCH_IDS).optional(), cls: z.string().optional() })
   .refine((e) => (e.slot === 'ring') === (e.ring !== undefined), { message: '戒指要写 ring（cdr、range、dotUp 之一），别的部位不写', path: ['ring'] });
 /** Set slots (docs/CLASS.md 套装和专属特效的规则): five armor pieces, or three accessories; the weapon is never in a set. */
 export const SET_SLOTS = { armor: ['top', 'bottom', 'head', 'shoes', 'gloves'], acc: ['bracelet', 'necklace', 'ring'] } as const;
@@ -79,11 +80,14 @@ export const Back = z.object({ within: pos, dur: pos, cancel: pos, armor: span, 
 const SaintBonus = { charge: pos.optional(), store: z.number().int().min(1).optional(), back: Back.optional(), first: num.min(0).optional(), keep: pos.optional(), dual: z.object({ delay: pos, mult: pos }).optional() };
 const Bonus = z.looseObject({ ...BloodBonus, ...RuneBonus, ...SaintBonus, cd: num.min(0).optional(), waveRange: pos.optional(), box: pos.optional(), walk: pos.optional(), stomp: Stomp.optional(), finish: Finish.optional(),
   range: pos.optional(), depth: pos.optional(), reach: pos.optional(), fan: Fan.optional(), pillar: Pillar.optional() });
+const Bonuses = z.partialRecord(z.enum(['2', '3', '5']), Bonus);
 export const SetData = z.object({ name: z.string().min(1), kind: z.enum(['armor', 'acc']), lv: ItemLv, branch: z.enum(BRANCH_IDS).optional(), skill: z.string().min(1),
-  mark: z.string().regex(/^#[0-9a-f]{6}$/i), bonus: z.partialRecord(z.enum(['2', '3', '5']), Bonus) })
+  mark: z.string().regex(/^#[0-9a-f]{6}$/i), bonus: Bonuses,
+  /** What a 通用 set changes when another class wears it (classes.json id, BACKLOG 201); left out: `skill` and `bonus`. */
+  byCls: z.record(z.string(), z.object({ skill: z.string().min(1), bonus: Bonuses }).strict()).optional() })
   .superRefine((s, ctx) => {
-    const want = SET_TIERS[s.kind].map(String), have = Object.keys(s.bonus).sort();
-    if (have.join() !== want.join()) ctx.addIssue({ code: 'custom', path: ['bonus'], message: `要按件数写 ${want.join('、')}（${s.kind === 'armor' ? '防具套' : '首饰套'}）` });
+    const want = SET_TIERS[s.kind].map(String);
+    for (const [at, b] of [[[], s.bonus], ...Object.entries(s.byCls ?? {}).map(([c, x]) => [['byCls', c], x.bonus])] as [string[], object][]) if (Object.keys(b).sort().join() !== want.join()) ctx.addIssue({ code: 'custom', path: [...at, 'bonus'], message: `要按件数写 ${want.join('、')}（${s.kind === 'armor' ? '防具套' : '首饰套'}）` });
   });
 /**
  * One 史诗's effect (data/epics.json): `on` the player action it hangs on (收招, 蓄满, 打断成功, 打中带来的回血, 放阵, 降灵,
@@ -162,6 +166,7 @@ export function gearChecks(d: { equipment: Equip[]; sets: Record<string, SetData
   const by = new Map<string, string[]>();
   d.equipment.forEach((q, i) => {
     const at = (k: string): (string | number)[] => ['equipment', i, k];
+    if (q.cls !== undefined && (q.slot !== 'weapon' || !CLASSES.some((c) => c.id === q.cls))) ctx.addIssue({ code: 'custom', path: at('cls'), message: `只有武器写 cls，写一个有的职业（${CLASSES.map((c) => c.id).join('、')}）` });
     if ((q.tier === 3) !== (q.set !== undefined)) ctx.addIssue({ code: 'custom', path: at('set'), message: '神器（tier 3）就是套装的件：要写 set；别的品级不写' });
     if (q.set !== undefined) {
       const s = d.sets[q.set];
@@ -179,6 +184,7 @@ export function gearChecks(d: { equipment: Equip[]; sets: Record<string, SetData
     if (!Object.hasOwn(d.skills, sk)) ctx.addIssue({ code: 'custom', path: ['epics', k], message: `技能 ${JSON.stringify(sk)} 不在 skills 里` });
   for (const [k, s] of Object.entries(d.sets)) {
     if (!Object.hasOwn(d.skills, s.skill)) ctx.addIssue({ code: 'custom', path: ['sets', k, 'skill'], message: `技能 ${JSON.stringify(s.skill)} 不在 skills 里` });
+    for (const [c, x] of Object.entries(s.byCls ?? {})) if ((d.skills[x.skill] as { cls?: string } | undefined)?.cls !== c) ctx.addIssue({ code: 'custom', path: ['sets', k, 'byCls', c, 'skill'], message: `技能 ${JSON.stringify(x.skill)} 不是这个职业的` });
     const want = [...SET_SLOTS[s.kind]].sort().join(), have = [...(by.get(k) ?? [])].sort().join();
     if (want !== have) ctx.addIssue({ code: 'custom', path: ['sets', k], message: `要正好一件一个部位：${SET_SLOTS[s.kind].join('、')}` });
   }

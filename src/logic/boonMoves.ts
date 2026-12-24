@@ -9,6 +9,7 @@ import { boonOn, boonTally } from './boons';
 import { boonHit, boonRing, boonFx } from './boonHits';
 import { extraBig } from './extraHit';
 import { burst } from './fx';
+import { heroMoves } from './heroClass';
 import { inp } from './input';
 import { STEP, inert } from './consts';
 import { heroSpeeds, topRate } from './pace';
@@ -47,7 +48,7 @@ export function dashStarted(): void { boonMv.chain = 0; boonMv.chainCast = -1; }
 export function chainPress(h: Hero, fresh: boolean): MoveSpec | null {
   const b = chainData();
   if (!fresh || h.mkey !== 'dash' || !boonOn('dashChain') || boonMv.chain >= b.times || h.mt > b.within + 1e-9) return null;
-  const d = W.D.moves.dash;
+  const d = heroMoves().dash;
   boonMv.chain++; boonTally('dashChain');
   return { ...d, hits: d.hits?.map((x) => ({ ...x, mult: (x.mult ?? 1) * b.mult })), armor: b.armor ?? undefined, inv: b.inv ?? undefined, faceTo: b.turn && inp.ax ? (inp.ax > 0 ? 1 : -1) : h.face } as MoveSpec; // `faceTo`: logic/hero.ts startMove
 }

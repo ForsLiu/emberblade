@@ -4,6 +4,7 @@
 import { tierName, TXT } from './text';
 import { game, W, save } from './state';
 import { isSkillKey, skillSpec } from './branch';
+import { heroMoves } from './heroClass';
 import { dojoBreak, dojoCost, dojoHit, termRow, TERM_KEYS, type TermKey } from './dojoStats';
 import { rageTier } from './blood';
 import type { DmgTerms } from './damage';
@@ -47,7 +48,7 @@ export interface BranchStats { rageT: number; healed: number; hpSpent: number; c
 const noBranch = (): BranchStats => ({ rageT: 0, healed: 0, hpSpent: 0, circles: 0, detonated: 0, possess: { ice: 0, fire: 0, plague: 0 }, possessT: 0, freezes: 0, breaks: 0, weapons: { great: 0, tachi: 0, dual: 0, light: 0 }, swaps: 0, maxChain: 0, stored: 0, draws: { n: 0, avg: 0 }, drains: 0, frenzyT: 0, rageDmg: 0, linked: 0, summons: 0 });
 export const branchTally: BranchStats = noBranch();
 /** Display name of move key `k` for stats().moves: a skill (a branch key: the current branch's), a move, or the key itself. */
-export const moveName = (k: string): string => (k.endsWith('.unleash') ? skillSpec(k.slice(0, -8))?.unleash?.name : isSkillKey(k) ? skillSpec(k)?.name : (W.D.moves as Record<string, { name: string } | undefined>)[k]?.name) ?? k;
+export const moveName = (k: string): string => (k.endsWith('.unleash') ? skillSpec(k.slice(0, -8))?.unleash?.name : isSkillKey(k) ? skillSpec(k)?.name : (heroMoves() as Record<string, { name: string } | undefined>)[k]?.name) ?? k;
 
 /** Clears the per-attempt counters; the trip counters too unless `keepTrip` (再来 after a fall, 重新开始). */
 export function resetStats(seed: number, keepTrip = false): void {

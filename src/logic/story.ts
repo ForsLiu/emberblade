@@ -32,12 +32,12 @@ export const GateSchema = z.object({
 });
 /**
  * 训练场 (BACKLOG 49, SPEC M3 8., docs/ART.md 训练场): it comes after the first clear of the dungeon whose boss is `after`;
- * where the hero starts; where each master stands (people.json id → [x, y], left to right), their training post `post`
- * px to their right; how near (px along the room) the hero tries a master's branch; the trial cooldown factor; the HP
+ * where the hero starts; each master (who and where: `masters` in data/classes.json) has a training post `post` px to
+ * their right; how near (px along the room) the hero tries a master's branch; the trial cooldown factor; the HP
  * share the hero drops to while trying 乌尔夫 (血怒 shows at once).
  */
 export const TrainSchema = z.object({
-  after: s, start: n, masters: z.record(s, xy), post: pos, near: pos,
+  after: s, start: n, post: pos, near: pos,
   cd: z.number().min(0).max(1), hp: z.number().gt(0).max(1),
   /** BACKLOG 49b: how far left of the door 再试试 and picking put the hero (px); the change of outfit (s, SPEC: 0.8). */
   back: pos, lock: z.number().positive().max(1),
@@ -105,7 +105,6 @@ export function storyIssues(st: unknown, pp: unknown): string[] {
   if (q.success) for (const st of q.data.guide2.steps) if (!q.data.lines[st.key]) out.push(`story.guide2 的 ${st.key} 在 lines 里没有`);
   if (q.success) for (const k of q.data.talk.order) if (!q.data.lines[k]) out.push(`story.talk 的 ${k} 在 lines 里没有`);
   if (p.success && q.success) for (const who of [...Object.keys(q.data.guide2.away), ...q.data.guide2.steps.flatMap((st) => (st.missing ? [st.missing] : []))]) if (!p.data[who]) out.push(`story.guide2 的 ${who} 不在 people.json 里`);
-  if (p.success && q.success) for (const who of Object.keys(q.data.train.masters)) if (!p.data[who]) out.push(`story.train.masters.${who} 不在 people.json 里`);
   return out;
 }
 

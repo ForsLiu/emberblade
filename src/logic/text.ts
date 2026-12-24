@@ -149,7 +149,7 @@ export const TextSchema = z.object({
   level: z.object({ lv: s, bar: s, card: s, need: s, up: s, gear: s }),
   /** 修炼场 panel words (BACKLOG 41, docs/STORY.md M3 用的文案·修炼场; dev mode only). */
   dojo: z.object({ title: s, leave: s, post: s, add: s, del: s, clear: s, size: s, sizes: z.object({ mob: s, elite: s, boss: s }), hp: s, inf: s, armor: s, juggle: s, hitBack: s, foe: s, act: s, repeat: s, lamps: s,
-    hero: s, infMp: s, noCd: s, inv: s, learnAll: s, branch: s, noBranch: s, gear: s, lv: s, reset: s,
+    hero: s, infMp: s, noCd: s, inv: s, learnAll: s, cls: s, branch: s, noBranch: s, gear: s, lv: s, reset: s,
     // BACKLOG 42: 伤害统计; `timers` labels each data/dojo.json timer length (seconds as the key)
     stats: s, total: s, dps: s, timer: s, timers: z.record(z.string(), s), move: s, hits: s, dmg: s, share: s, maxCombo: s, maxHit: s, interrupts: s, zero: s, export: s,
     // BACKLOG 72 (STORY M3.5 修炼场): the hero's level and 改属性, the post's level, the four ways and the direct-hit terms

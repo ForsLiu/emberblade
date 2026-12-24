@@ -20,7 +20,7 @@ let asking = -1;
 function portrait(cv: HTMLCanvasElement, i: number): void {
   const s = roster.data.slots[i], ctx = cv.getContext('2d'); if (!s || !ctx) return;
   const b = save.branch, c = save.cls;
-  save.branch = fixBranch(s.branch); save.cls = fixCls(s.cls); // (M1's saves name no class)
+  save.cls = fixCls(s.cls); save.branch = fixBranch(s.branch, s.cls); // (M1's saves name no class)
   try { drawClassCard(ctx, save.cls); } finally { save.branch = b; save.cls = c; }
 }
 
@@ -38,7 +38,7 @@ export function showRoster(): void {
     }
     const L = cardLines(s, r.at[i]), d = document.createElement('div'); d.className = 'card'; d.dataset.slot = String(i); d.setAttribute('role', 'button');
     // a changed class shows as a thin line in the branch colour, as on the 拜师 panel (docs/ART.md)
-    const b = fixBranch(s.branch), col = b ? W.D.branches[b]?.col : undefined; if (col) d.style.boxShadow = `inset 3px 0 0 ${col}`;
+    const b = fixBranch(s.branch, s.cls), col = b ? W.D.branches[b]?.col : undefined; if (col) d.style.boxShadow = `inset 3px 0 0 ${col}`;
     const cv = document.createElement('canvas'); cv.width = CW; cv.height = CH; portrait(cv, i);
     const tx = document.createElement('div'); tx.className = 'tx';
     const nm = document.createElement('b'); nm.textContent = L.name;

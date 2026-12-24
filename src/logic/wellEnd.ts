@@ -59,7 +59,7 @@ export function wellStats(): WellFloorStats[] {
 // ---- the well's 史诗保底 (SPEC M5.5 4., docs/GROWTH.md M5.5) ----
 
 /** The boss on this floor counts for the well's 保底: a 史诗 this hero can get is among the floor's picks. */
-export const epicBoss = (r: WellRun, s: Save = liveSave): boolean => wellEpicCan(r.floor.level, W.D.equipment, s.branch);
+export const epicBoss = (r: WellRun, s: Save = liveSave): boolean => wellEpicCan(r.floor.level, W.D.equipment, s.branch, s.cls);
 /**
  * The boss falling now gives a 史诗 first: it counts, the count has reached `well.pity`, and no 史诗 has dropped in the
  * well since the last counted boss (one that already did needs no forcing).

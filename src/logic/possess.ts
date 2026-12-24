@@ -12,6 +12,7 @@ import { afflict } from './afflict';
 import { faithPower, faithTime } from './damage';
 import { heroStats } from './heroStats';
 import { isSkillKey, skillSpec } from './branch';
+import { isAttack } from './pace';
 import { CIRCLE_COL, circles, type CircleKind } from './rune';
 import { graveBlast, possessAll, resetTomb, takeCircles, tombOn, tombStack } from './runeSets';
 import { resetSleepless, sleeplessPossess } from './runeEpics';
@@ -76,7 +77,7 @@ export const castable = (k: SkillKey): boolean => !skillSpec(k)?.absorb || circl
 export function isSwordMove(key: string | null | undefined): boolean {
   if (!key) return false;
   if (isSkillKey(key)) return skillSpec(key)?.cat === 'sword';
-  return Object.hasOwn(W.D.moves, key) && key !== 'back' && key !== 'roll';
+  return isAttack(key);
 }
 
 /**
