@@ -137,6 +137,7 @@ function addBranch(a: BranchStats, b: BranchStats): void {
   // BACKLOG 87: stored slashes add up; the mean charge is weighted by the draws
   a.stored += b.stored; a.drains += b.drains; // BACKLOG 88
   a.frenzyT += b.frenzyT; a.rageDmg += b.rageDmg; a.linked += b.linked; a.summons += b.summons; // BACKLOG 90, 94, 95
+  for (const k of ['reloads', 'rollLoads', 'butts', 'heatT', 'overheats', 'vents', 'ventHeat'] as const) a[k] += b[k]; // 枪手 (BACKLOG 202, 207)
    const n = a.draws.n + b.draws.n; a.draws.avg = n ? (a.draws.avg * a.draws.n + b.draws.avg * b.draws.n) / n : 0; a.draws.n = n;
   for (const k of Object.keys(a.weapons) as (keyof BranchStats['weapons'])[]) a.weapons[k] += b.weapons[k];
 }

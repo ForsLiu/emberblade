@@ -2,6 +2,7 @@
 // armour, and the bar on the HUD.
 import { heatLook, heatNow } from '../logic/heat';
 import { branchData } from '../logic/branch';
+import { game } from '../logic/state';
 import { cx, S } from './screen';
 
 const STONE = '#8a8a9c', STONE_DK = '#565668', NIGHT = '#232a4a', EDGE = '#0b0810', NOTCH = '#b08d57';
@@ -12,8 +13,9 @@ export function heatCol(k: number): string {
   k = Math.round(Math.max(0, Math.min(1, k)) * 10) / 10; const i = k < RAMP[1][0] ? 0 : 1, a = RAMP[i], b = RAMP[i + 1], u = (k - a[0]) / (b[0] - a[0]);
   return '#' + [1, 2, 3].map((j) => Math.round(a[j] + (b[j] - a[j]) * u).toString(16).padStart(2, '0')).join('');
 }
+const NEAR = 0.8;
 /** The vents in the armour now: dark when cold, black while locked. */
-export const ventCol = (): string => { const L = heatLook(); return L.locked ? '#1b1b22' : L.k <= 0 ? '#46301f' : heatCol(L.k); };
+export const ventCol = (): string => { const L = heatLook(); return L.locked ? '#1b1b22' : L.k <= 0 ? '#46301f' : L.k >= NEAR && Math.floor(game.atime * 8) % 2 ? '#fff6d8' : heatCol(L.k); }; // close to full they pulse starlight white
 
 /** The bar, 34 × 4 at (x, y): filling from wood brown to lamp orange, a dark gold line where it gets close; locked, stone grey going back cell by cell. */
 export function drawHeatHud(x: number, y: number): { k: number; locked: boolean } | null {

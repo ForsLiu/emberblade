@@ -79,7 +79,7 @@ describe('对话头像', () => {
       ulf: [['tattoos', ['#c8202c'], 15], ['plaits', ['#ece8de', '#bdb7b0'], 25], ['wolf\'s eyes', ['#d8a040'], 4, [1, 22, 1, 7]]],
       morgan: [['pale chin', ['#dcc4b0', '#b4988a'], 15], ['soul lantern', ['#bcd7ff', '#f2f8ff', '#7a9ce0'], 20]],
       katherine: [['bun', ['#e4e4ec', '#b0b0bc'], 12, [7, 16, 1, 5]], ['white crown', ['#fffaf0'], 12, [1, 9, 15, 21]]],
-      otto: [['soot', ['#4a3c38', '#33262a'], 40, [6, 18, 5, 17]], ['cotton in the ears', ['#f0ece0'], 6], ['pipe', ['#6b4a2f', '#46301f'], 10, [13, 22, 12, 20]], ['clean round the eyes', ['#e6b48c'], 6, [7, 17, 8, 12]]],
+      otto: [['soot', ['#4a3c38', '#33262a'], 40, [6, 18, 5, 17]], ['cotton in the ears', ['#f0ece0'], 6], ['pipe', ['#8a6440', '#6b4a2f'], 14, [13, 22, 12, 20]], ['clean round the eyes', ['#e6b48c'], 6, [7, 17, 8, 12]]],
       shadow: [['two cold eyes', ['#5fd0e0'], 8, [8, 16, 10, 13]]],
     };
     expect(Object.keys(marks).sort()).toEqual([...WHO].sort());

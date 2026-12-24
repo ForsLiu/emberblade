@@ -43,7 +43,7 @@ export function heatFire(e: Hero, k: string | null): void {
 /** Each step: locked, the heat runs down evenly to nothing; else `wait` s after the last shot it cools by itself. */
 export function heatTick(h: Hero, dt: number): void {
   const H = core(); if (!H) return;
-  if (S.lock > 0) { S.lock = Math.max(0, S.lock - dt); S.v = H.max * S.lock / H.lock; if (!S.lock) S.warned = false; if (!h.dead && fxRandom() < 14 * dt) steam(h, rnd(-8, 8), rnd(18, 32), rnd(-10, 10), rnd(24, 44), rnd(3, 5)); return; }
+  if (S.lock > 0) { S.lock = Math.max(0, S.lock - dt); S.v = H.max * S.lock / H.lock; if (!S.lock) S.warned = false; if (!h.dead && fxRandom() < 14 * dt) steam(h, -h.face * rnd(6, 16), rnd(22, 40), -h.face * rnd(8, 30), rnd(24, 44), rnd(3, 5)); return; }
   if (S.v >= H.half) branchTally.heatT += dt;
   S.idle += dt; if (S.idle > H.wait) S.v = Math.max(0, S.v - H.cool * dt);
   if (S.v < H.warn) S.warned = false;
@@ -71,15 +71,15 @@ const FIRE = '#ff8a2a', LAMP = '#ffb347', GOLD = '#ffd36b', STAR = '#fff6d8', ST
 function steam(e: Hero, x: number, z: number, vx: number, vz: number, size: number): void {
   W.parts.push({ t: 'smoke', x: e.x + x, y: e.y, z: e.z + z, vx, vz, life: 0.7, max: 0.7, size, col: fxRandom() < 0.6 ? STONE : SMOKE });
 }
-/** The wave of steam along the floor, out to exactly the edge it strikes (docs/ART.md 排热冲击): stone grey, hotter lamp orange, hottest a line of star gold in it. */
+/** The wave of steam along the floor, its rim at the edge it strikes from the first frame (docs/ART.md 排热冲击): stone grey, hotter lamp orange, hottest a line of star gold in it. */
 function ventFx(e: Hero, r: number, yScale: number, s: number): void {
-  const life = 0.22, cols = s < 0.35 ? [STONE, SMOKE] : s < 0.7 ? [LAMP, STONE] : [FIRE, LAMP];
-  W.parts.push({ t: 'ringfx', x: e.x, y: e.y, z: 0, r: 10, vr: (r - 10) / life, life, max: life, col: cols[0] }, { t: 'ringfx', x: e.x, y: e.y, z: 3, r: 6, vr: (r - 16) / life, life, max: life, col: cols[1] });
-  if (s >= 0.7) W.parts.push({ t: 'ringfx', x: e.x, y: e.y, z: 1, r: 8, vr: (r - 14) / life, life, max: life, col: STAR });
+  const life = 0.3, cols = s < 0.35 ? [STONE, SMOKE] : s < 0.7 ? [LAMP, STONE] : [FIRE, LAMP];
+  W.parts.push({ t: 'ringfx', x: e.x, y: e.y, z: 0, r: r * 0.92, vr: (r * 0.08) / life, life, max: life, col: cols[0] }, { t: 'ringfx', x: e.x, y: e.y, z: 3, r: r * 0.5, vr: (r * 0.45) / life, life, max: life, col: cols[1] });
+  if (s >= 0.7) W.parts.push({ t: 'ringfx', x: e.x, y: e.y, z: 1, r: r * 0.8, vr: (r * 0.16) / life, life, max: life, col: STAR });
   const n = 14 + Math.round(18 * s);
   for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2, c = Math.cos(a), q = Math.sin(a), v = r / 0.34;
-    W.parts.push({ t: 'smoke', x: e.x + c * 12, y: e.y + q * 5, z: rnd(3, 9), vx: c * v, vy: q * v * yScale, vz: rnd(6, 26), life: 0.34, max: 0.34, size: rnd(4, 6) + 3 * s, col: i % 3 ? cols[1] : cols[0] });
+    const a = (i / n) * Math.PI * 2, c = Math.cos(a), q = Math.sin(a), v = (r * 0.5) / 0.34;
+    W.parts.push({ t: 'smoke', x: e.x + c * r * 0.5, y: e.y + q * r * 0.5 * yScale, z: rnd(3, 9), vx: c * v, vy: q * v * yScale, vz: rnd(6, 26), life: 0.34, max: 0.34, size: rnd(4, 6) + 3 * s, col: i % 3 ? cols[1] : cols[0] });
   }
   for (let i = 0; i < Math.round(20 * s); i++) W.parts.push({ t: 'spark', x: e.x, y: e.y, z: 20, vx: rnd(-r * 3, r * 3), vz: rnd(20, 160), life: 0.35, max: 0.35, size: 2, col: i % 3 ? FIRE : GOLD, g: 420 });
   dust(e.x, e.y, 8);
