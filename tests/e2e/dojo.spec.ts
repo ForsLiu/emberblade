@@ -282,8 +282,9 @@ test('d: 修炼场 stats rows for 格挡, the 觉醒技 and its 解放', async (
   for (const [b, [k, name, unleash]] of Object.entries(AW)) {
     await page.selectOption('#dkBranch', b);
     await page.evaluate(() => { const G = window.__game; G.dojo.set({ lv: 40, hero: { learnAll: true, noCd: false, infMp: true } }); });
+    // 35 s of it: the 觉醒技 is opened and let loose once, which is all the rows need (played in real time, BACKLOG 199)
     const seq = [...(await page.evaluate((x) => (window.__game.D.dojo.seqAwake as Record<string, string>)[x], b)).split(',').map((s: string) => s.trim()), 'guard'];
-    await page.evaluate((s) => window.__game.dojo.run({ seq: s, seconds: 60, post: 'boss' }), seq);
+    await page.evaluate((s) => window.__game.dojo.run({ seq: s, seconds: 35, post: 'boss' }), seq);
     const rows = await page.locator('#dkMoves tbody tr').evaluateAll((trs) => trs.map((tr) => [(tr as HTMLElement).dataset.move, tr.children[0].textContent]));
     const of = (m: string) => rows.find((r) => r[0] === m);
     expect(of(k)?.[1], `${b}: ${name}`).toBe(name);

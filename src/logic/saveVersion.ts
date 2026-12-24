@@ -14,10 +14,16 @@ function ownUses(s: Stored): Stored {
   return { uses: Object.fromEntries(Object.entries(s.uses).filter(([k]) => !out.includes(k))) };
 }
 
+/** Chapter 1 had five dungeons at version 2 (a step never changes). */
+const CH1 = 5;
+/** M1's own ending, after 灰烬林, wrote `finished` too; since M2 it means 第一章结尾, which comes after all of chapter 1. Not there yet: not seen, or 镇门 and the letter would never come (BACKLOG 199). */
+const ch1Unseen = (s: Stored): Stored => (s.finished === true && !(typeof s.cleared === 'number' && s.cleared >= CH1) ? { finished: false } : {});
+
 /** STEPS[n] takes the contents of version n to n + 1 (`v` itself is written by `upgrade`). A step must not change what it is given. */
 const STEPS: readonly ((r: Stored) => Stored)[] = [
   (r) => r, // 0 → 1: only the number, every character stays as it is
   (r) => ({ ...r, slots: (r.slots as unknown[]).map((s) => (isObj(s) ? { ...s, ...ownUses(s), time: null, timeEnd: null } : s)) }), // 1 → 2: casts from before 拜师 out, no play time known (BACKLOG 190)
+  (r) => ({ ...r, slots: (r.slots as unknown[]).map((s) => (isObj(s) ? { ...s, ...ch1Unseen(s) } : s)) }), // 2 → 3: M1's ending is not 第一章结尾
 ];
 export const SAVE_VERSION = STEPS.length;
 

@@ -44,7 +44,7 @@ describe('a file that fits', () => {
     expect(names()).toEqual(['甲', null, null, null, null, null]);
     expect(importText(JSON.stringify(with_({ ...newSave(), name: '半个' })), storeRoster)).toEqual({ is: 'ok', n: 0 }); expect(names()[1]).toBeNull();
   });
-  it.each(['M1', 'M2', 'M3', 'M3.5', 'M3.6', 'M4', 'M5', 'M5.5', 'M6', 'v1'])('what %s stored, as a file: the same as opening the game with it', (f) => {
+  it.each(['M1', 'M2', 'M3', 'M3.5', 'M3.6', 'M4', 'M5', 'M5.5', 'M6', 'v1', 'v2'])('what %s stored, as a file: the same as opening the game with it', (f) => {
     const { storage } = JSON.parse(fs.readFileSync(`tests/fixtures/saves/${f}.json`, 'utf8')) as { storage: Record<string, string> };
     Object.assign(store, storage); loadSave(); const slots = JSON.stringify(roster.data.slots.filter((s) => s?.started)), one = { ...JSON.parse(JSON.stringify(save)), mute: false }; // (静音 is the machine's: it stays behind)
     store = {}; loadSave(); const r = importText(storage[ROSTER_KEY] ?? storage['ember-trial-save'], storeRoster);

@@ -33,6 +33,8 @@ async function clearFloor(page: Page): Promise<string[]> {
     const G = window.__game; window.__seen = new Set<string>();
     window.__bot = setInterval(() => G.game.msgs.forEach((m: { text: string }) => window.__seen.add(m.text)), 50);
     G.game.god = true; G.auto(true, { style: 'fast' });
+    // four times as fast (`fastFights`' rule, BACKLOG 199), at 1 again from the frame the floor is clear
+    G.speed(4); const slow = () => { const w = G.state().well; if (!w || w.lit || w.cage) G.speed(1); else requestAnimationFrame(slow); }; slow();
   });
   await page.waitForFunction(() => {
     const G = window.__game, w = G.state().well, h = G.hero;

@@ -39,6 +39,7 @@ https://forsliu.github.io/emberblade/ （每次 PR 自动合并后由 `pages.yml
     node scripts/icon.mjs   # 改了图标的点阵以后，重新画出 public/icons/ 里的 PNG
     npm run e2e      # 浏览器自动测试（Playwright，会先自动打包并启动预览服务器）
     npm run e2e:shard -- 1   # 只跑四片里的一片（分组在 tests/e2e/shards.json，新的 *.spec.ts 要加进其中一片；CI 四片并行）
+    npm run whole    # 发布前跑：从新游戏、从 M1 旧存档各打到结局一遍（约 11 分钟；不在 e2e 和 CI 里）
 
 第一次在自己电脑上跑 e2e 前，先装浏览器：`npx playwright install chromium`。
 设置了环境变量 `CHROME_PATH` 时，e2e 改用这个 Chrome（云端会话就是这样）。

@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import fs from 'node:fs';
-import { collectErrors, fastFights, newMobilePage, openGame, press, SHOTS, VIEWPORTS, walkTo } from './helpers';
+import { collectErrors, newMobilePage, openGame, press, SHOTS, VIEWPORTS, walkTo } from './helpers';
 
 // The M5.5 run (SPEC M5.5 验收 e2e): from the 第一章结尾 save fixture (tests/fixtures/ch1end.json: Lv20, chapter 1 cleared,
 // a master picked; the branch set per screen), loaded the way a player would (the roster in storage, 继续 on the title);
@@ -44,9 +44,8 @@ async function fromFixture(page: Page, branch: string, tap: boolean, fixture: un
 
 /** The auto-fighter (god mode, so a fall cannot end the leg) clears the floor's last room; it stops once the lamp or cage is up. */
 async function clearFloor(page: Page): Promise<void> {
-  await fastFights(page);
   await page.evaluate(() => {
-    const G = window.__game; G.game.god = true; G.auto(true, { style: 'fast' });
+    const G = window.__game; G.speed(6); G.game.god = true; G.auto(true, { style: 'fast' });
     // from the frame the floor is clear (well.boon, the shards, the drops flying in) at speed 1 again (BACKLOG 161)
     const check = () => { const w = G.state().well; if (!w || w.lit || w.cage) G.speed(1); else requestAnimationFrame(check); };
     check();

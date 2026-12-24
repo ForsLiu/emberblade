@@ -16,7 +16,7 @@ export const WANT = {
     lit: ["bruno","harold","hock","tilly"],
     diff: {"cur":"normal","won":{}},
     pity: {"normal":0,"adventure":0,"king":0,"well":0},
-    done: [true,false,false],
+    done: [false,false,false], // M1's own ending, not 第一章结尾 (2 → 3, BACKLOG 199)
     endings: [],
     well: {"runs":0,"best":0,"dig":0,"open":false},
   },
