@@ -94,13 +94,13 @@ describe('speed', () => {
 });
 
 describe('CI shards', () => {
-  it('every *.spec.ts is in exactly one of the four, and ci.yml runs them all', () => {
+  it('every *.spec.ts is in exactly one of the five, and ci.yml runs them all', () => {
     const shards = JSON.parse(fs.readFileSync('tests/e2e/shards.json', 'utf8')) as Record<string, string[]>;
     const files = (fs.readdirSync('tests/e2e', { recursive: true }) as string[]).filter((f) => f.endsWith('.spec.ts'));
-    expect(Object.keys(shards)).toEqual(['1', '2', '3', '4']);
+    expect(Object.keys(shards)).toEqual(['1', '2', '3', '4', '5']);
     expect(Object.values(shards).flat().sort()).toEqual(files.sort());
     const ci = fs.readFileSync('.github/workflows/ci.yml', 'utf8');
-    expect(ci).toContain('shard: [1, 2, 3, 4]');
+    expect(ci).toContain('shard: [1, 2, 3, 4, 5]');
     expect(ci).toContain('npm run e2e:shard -- ${{ matrix.shard }}');
   });
 });

@@ -28,10 +28,4 @@ describe('code structure', () => {
     expect(fs.readFileSync('index.html', 'utf8')).toContain('<script type="module" src="./src/main.ts"></script>');
     expect(fs.readFileSync('src/main.ts', 'utf8')).toContain('installDebugApi(win)');
   });
-
-  it('every browser test is in exactly one of the five shards CI runs', () => {
-    const shards = JSON.parse(fs.readFileSync('tests/e2e/shards.json', 'utf8')) as Record<string, string[]>;
-    expect(Object.values(shards).flat().sort()).toEqual(fs.readdirSync('tests/e2e').filter((f) => f.endsWith('.spec.ts')).sort());
-    expect(fs.readFileSync('.github/workflows/ci.yml', 'utf8')).toContain(`shard: [${Object.keys(shards).join(', ')}]`);
-  });
 });
