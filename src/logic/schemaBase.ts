@@ -49,6 +49,12 @@ const setDown = { t: num, ahead: num.min(0), life: num.positive() };
 export const MachineSpec = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('windup'), ...setDown, speed: num.positive(), sight: num.positive(), run: num.positive(), touch: num.positive(), hop: num.positive(), blast: BlastSpec }).strict(),
   z.object({ kind: z.literal('turret'), ...setDown, every: num.positive(), range: num.positive(), mult: num.positive(), knock: num.min(0), stun: num.min(0), stop: num.min(0) }).strict()]);
+/**
+ * 排热冲击 (BACKLOG 207, logic/heat.ts): at `t` s everything within `r` px (its depth × `yScale`, `top` px high) is struck; `r` and
+ * `mult` go from the first to the second number, `lift` from 0, with the heat; while 过热 it counts as `locked` of the full heat.
+ */
+export const RingSpec = z.object({ t: num, r: z.tuple([num.positive(), num.positive()]), mult: z.tuple([num.positive(), num.positive()]), lift: num.min(0), locked: prob,
+  yScale: num.positive(), top: num.positive(), knock: num.min(0), stun: num.min(0), stop: num.min(0), heavy: z.boolean() }).strict();
 export const SlamSpec = z.object({ mult: num, range: num, depth: num, lift: num, heavy: z.boolean().optional(),
   /** 断头台 (BACKLOG 94): only enemies from 0 to `range` px in front are struck. */
   front: z.boolean().optional(), wave: z.object({ mult: num, speed: num, range: num }).optional() });
@@ -83,7 +89,8 @@ export const moveFields = {
   shots: z.array(WaveSpec).min(1).optional(), ammo: num.int().positive().optional(),
   /** 跃射: from–to s the hero falls no faster than the third number (px/s). */
   hang: z.tuple([num, num, num.min(0)]).optional(),
-  lob: LobSpec.optional(), fan: FanSpec.optional(), hover: HoverSpec.optional(), machine: MachineSpec.optional(),
+  lob: LobSpec.optional(), fan: FanSpec.optional(), hover: HoverSpec.optional(), machine: MachineSpec.optional(), ring: RingSpec.optional(),
+  /** 重火器 (BACKLOG 207): how much hotter 重炮手 gets each time it fires (a shell, one tick of the fire). */ heat: num.positive().optional(),
   /** BACKLOG 67: the whole skill runs on attack speed like the attack chain (旋刃); others only use cast speed before 出手. */
   aspd: z.boolean().optional(),
 };

@@ -38,6 +38,7 @@ import { bannerMid, bossWords, comboBox, gearRowX, msgBox, msgMid, underLight, u
 import { hpCost, mpCost } from '../logic/blood';
 import { drawGearRow } from './gearHud';
 import { drawMagHud } from './gunner';
+import { drawHeatHud } from './heat';
 import { drawFace, FACE } from './faces';
 import { drawLampRow } from './tide';
 import { lampNow } from '../logic/tide';
@@ -87,6 +88,8 @@ export function drawHUD(): void {
   let bx = Math.max(rings.x + (rings.more ? 14 : 0), swords.x + (swords.more ? 14 : 0)) + 6;
   // 枪手 (BACKLOG 202, docs/ART.md 弹巢): the ring of six, left of the buffs and of the gear row under them (it starts at 112)
   hudInfo.mag = drawMagHud(104, 36);
+  // 重炮手 (BACKLOG 207, docs/ART.md 热量条): right of it, the buffs after it
+  hudInfo.heat = drawHeatHud(113, 34); if (hudInfo.heat) { bx = Math.max(bx, 152); if (hudInfo.heat.locked) T(TXT.hudLocked, 130, 36, 4.5, '#efe6d8', 'center', 800); }
   // the 觉醒 icon leftmost, a size bigger (BACKLOG 113)
   const aw = drawAwakeHud(bx + 1, 34);
   if (aw !== null) { const txt = String(aw); bx += 1; T(txt, bx + 6, 34.5, 5, '#efe6d8', 'left', 800); bx += 11 + cx.measureText(txt).width / S + 3; }
@@ -274,6 +277,8 @@ export const toView = (b: Box): Box => ({ x: (b.x - view.left) / view.css, y: (b
 export const hudInfo = {
   /** The 枪手's 弹巢 as last drawn: dots lit of how many; null for other classes (BACKLOG 202). */
   mag: null as { lit: number; n: number } | null,
+  /** 重炮手's heat bar as last drawn: how full (0–1), locked; null for others (BACKLOG 207). */
+  heat: null as { k: number; locked: boolean } | null,
   /** How much of the gold, weapon and room lines shows (BACKLOG 183b: 天洞's light over them). */
   rows: 1,
   /** The keyboard hint along the bottom left is up. */

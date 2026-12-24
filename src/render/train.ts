@@ -148,7 +148,7 @@ export function drawPickRing(cam: number): void {
 }
 
 /** A master standing, facing right, on the 拜师 panel card (about 40 px; `ctx` cleared first). */
-export function drawMasterCard(ctx: CanvasRenderingContext2D, who: string, w: number, h: number): void {
+export function drawMasterCard(ctx: CanvasRenderingContext2D, who: string, w: number, h: number): boolean {
   ctx.clearRect(0, 0, w, h);
-  const d = MASTERS[who]; if (d) drawTo(ctx, () => d(w / 2, h - 3));
+  const d = MASTERS[who]; if (d) drawTo(ctx, () => d(w / 2, h - 3)); return !!d;
 }

@@ -20,6 +20,7 @@ import { branchTally, recordSetFx } from './stats';
 import { burst } from './fx';
 import { lordPossess } from './commander';
 import { boonCircleBack } from './boonBranch';
+import { heatLocks } from './heat';
 import type { SkillKey, SkillSpec } from './data';
 import type { Hero, Mon } from './types';
 
@@ -70,8 +71,8 @@ export const tookNow = (): { age: number; x: number; y: number; kind: CircleKind
   return { age: game.atime - took.at, ...c, all: took.all };
 };
 
-/** Whether skill `k` can be cast now: a skill that takes a circle in needs one on the ground (SPEC M3.6 8.); every other skill can. */
-export const castable = (k: SkillKey): boolean => !skillSpec(k)?.absorb || circles.length > 0;
+/** Whether skill `k` can be cast now: a skill that takes a circle in needs one on the ground (SPEC M3.6 8.), a 重火器 must not be locked by 过热 (BACKLOG 207); every other skill can. */
+export const castable = (k: SkillKey): boolean => (!skillSpec(k)?.absorb || circles.length > 0) && !heatLocks(k);
 
 /** Whether hero move `key` is a sword skill (docs/CLASS.md 技能分两类): the attack chain, or a skill whose `cat` is `sword`. */
 export function isSwordMove(key: string | null | undefined): boolean {

@@ -108,7 +108,7 @@ describe('Lv50 稀有, very fast: speeds and range +300 % and +1000 % for 60 s, 
 // BACKLOG 159 (SPEC M5.5 验收“巡井和残光”): the same with four 残光 on, the branch's own two and two shared ones that this
 // sequence sets off by itself (拔刀术 held for 蓄锋, as the 修炼场's 残光 table does)
 describe('four 残光, very fast: speeds and range +300 % and +1000 % for 60 s, every branch (BACKLOG 159)', () => {
-  const ON: Record<BranchId, string[]> = { blood: ['bleedOut', 'bloodDebt'], rune: ['circleBack', 'circleEye'], saint: ['swordCall', 'edgeHold'] };
+  const ON: Record<string, string[]> = { blood: ['bleedOut', 'bloodDebt'], rune: ['circleBack', 'circleEye'], saint: ['swordCall', 'edgeHold'] };
   const hold = G.boons.edgeHold.hold!;
   for (const b of ['blood', 'rune', 'saint'] as const) {
     it(`${b}: no errors, as many hits per move, every 残光 went off, the numbers add up`, () => {

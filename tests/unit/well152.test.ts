@@ -56,7 +56,7 @@ describe('drawing the three (SPEC M5.5 6.)', () => {
     // all fourteen work since BACKLOG 154: a branch's pool is the eight shared and its own two (data order); taken ones are not drawn again
     expect(BOONS_READY).toEqual(Object.keys(DEFAULT_DATA.well.boons));
     const SHARED = ['starTail', 'chaseLight', 'burst', 'heavyLand', 'riposte', 'shatter', 'dashChain', 'beads'];
-    const OWN: Record<BranchId, string[]> = { blood: ['bleedOut', 'bloodDebt'], rune: ['circleBack', 'circleEye'], saint: ['swordCall', 'edgeHold'] };
+    const OWN: Record<string, string[]> = { blood: ['bleedOut', 'bloodDebt'], rune: ['circleBack', 'circleEye'], saint: ['swordCall', 'edgeHold'] };
     for (const b of ['blood', 'rune', 'saint'] as BranchId[]) expect(boonPool([], b, all)).toEqual([...SHARED, ...OWN[b]]);
     expect(boonPool(['starTail', 'burst'], 'rune', all)).toEqual([...SHARED, ...OWN.rune].filter((id) => id !== 'starTail' && id !== 'burst'));
   });

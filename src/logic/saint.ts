@@ -19,6 +19,7 @@ import { resetPossess } from './possess';
 import { resetSwap } from './swap';
 import { resetGuard } from './guard';
 import { resetMachines } from './machines';
+import { resetHeat } from './heat';
 import { resetGunner } from './gunner';
 import { afflict } from './afflict';
 import { branchData, isSkillKey, skillSpec, takesPassives } from './branch';
@@ -52,7 +53,7 @@ export const sheathFlash = (): boolean => game.atime < S.flash;
 export function resetSaint(): void {
   Object.assign(S, { weapon: W.D.branches.saint.core?.start ?? 'great', chain: 0, born: [], last: null, lastT: -Infinity, at: {}, flash: -1 });
   // 拔刀术 (BACKLOG 87), 夺血 (BACKLOG 88), 暴走 (BACKLOG 90), 降灵 (BACKLOG 91), 换剑 (BACKLOG 92), 鲜血链接 reset at the same moments, whatever the branch
-  resetDraw(); resetDrain(); resetFrenzy(); resetPossess(); resetSwap(); resetLink(); resetKnight(); resetGuard(); resetStar(); resetLord(); resetField(); resetSetMoves(); resetEpics(); resetThunderFlaw(); resetDrinker(); resetSaintGear(); resetGunner(); resetMachines(); // 饮血者's count (BACKLOG 135); 剑域 (BACKLOG 116); 统领降临 (BACKLOG 115); 血星 (BACKLOG 114); 鲜血链接 (BACKLOG 94), 亡骑召唤 (BACKLOG 95)
+  resetDraw(); resetDrain(); resetFrenzy(); resetPossess(); resetSwap(); resetLink(); resetKnight(); resetGuard(); resetStar(); resetLord(); resetField(); resetSetMoves(); resetEpics(); resetThunderFlaw(); resetDrinker(); resetSaintGear(); resetGunner(); resetMachines(); resetHeat(); // 饮血者's count (BACKLOG 135); 剑域 (BACKLOG 116); 统领降临 (BACKLOG 115); 血星 (BACKLOG 114); 鲜血链接 (BACKLOG 94), 亡骑召唤 (BACKLOG 95)
 }
 /** Puts weapon `id` in hand (换剑, logic/swap.ts): the sheaths flash. */
 export function setWeapon(id: WeaponId): void { S.weapon = id; S.flash = game.atime + 0.25; }

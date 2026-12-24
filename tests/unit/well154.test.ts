@@ -34,7 +34,7 @@ import type { Mon, WaveProj } from '../../src/logic/types';
 
 const WB = DEFAULT_DATA.well.boons as unknown as Record<string, Record<string, number>>;
 const NEW = ['bleedOut', 'bloodDebt', 'circleBack', 'circleEye', 'swordCall', 'edgeHold'];
-const OWN: Record<BranchId, string[]> = { blood: ['bleedOut', 'bloodDebt'], rune: ['circleBack', 'circleEye'], saint: ['swordCall', 'edgeHold'] };
+const OWN: Record<string, string[]> = { blood: ['bleedOut', 'bloodDebt'], rune: ['circleBack', 'circleEye'], saint: ['swordCall', 'edgeHold'] };
 const FANG = ['狼牙手串', '头狼的牙坠', '狼牙骨戒'];
 const MAX = 1e6;
 const hero = () => W.hero!;

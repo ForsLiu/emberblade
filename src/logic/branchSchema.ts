@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { num, prob, HitSpec, MeleeHit, AIL } from './schemaBase';
 
 /** Every class's branches; which class has which is `branches` in data/classes.json (BACKLOG 201). */
-export const BRANCH_IDS = ['blood', 'rune', 'saint'] as const;
+export const BRANCH_IDS = ['blood', 'rune', 'saint', 'cannon'] as const;
 /** 剑圣's four weapons (SPEC M3.6 9.): 巨剑 is the base moves changed by `atk`. */
 export const WEAPONS = ['great', 'tachi', 'dual', 'light'] as const;
 export { AIL };
@@ -46,13 +46,20 @@ export const Weapon = z.object({ name: z.string().min(1), dir: z.enum(['up', 'le
   atk1: WeaponMove.optional(), atk2: WeaponMove.optional(), atk3: WeaponMove.optional(), dash: WeaponMove.optional(),
   critStatus: AIL.optional(), moveAtk: prob.optional(), draw: WeaponDraw.optional(), slash: WeaponSlash.optional(), pct: prob.optional() }).strict();
 export const ChainCore = z.object({ gap: num.positive(), step: num.min(0), life: num.positive(), hud: num.int().min(1) });
+/**
+ * 重炮手's 过热 (BACKLOG 207, logic/heat.ts): full at `max`; each point deals `per` more; `wait` s after a 重火器 last fired it cools by
+ * `cool` a second; full, the 重火器 lock for `lock` s. From `warn` the whistle and the mark on the bar, from `haze` the air shimmers; stats count the time from `half`.
+ */
+export const HeatCore = z.object({ max: num.positive(), per: num.min(0), wait: num.min(0), cool: num.positive(), lock: num.positive(), half: num.positive(), haze: num.positive(), warn: num.positive() }).strict()
+  .refine((h) => h.haze <= h.warn && h.warn < h.max, '热量要 haze ≤ warn < max');
 export const BranchCore = z.object({ rage: z.array(RageTier).optional(), leech: prob.optional(), leechCap: prob.optional(), inBuff: num.min(0).optional(),
-  chain: ChainCore.optional(), start: z.enum(WEAPONS).optional(), weapons: z.object({ great: Weapon, tachi: Weapon, dual: Weapon, light: Weapon }).strict().optional() });
+  heat: HeatCore.optional(), chain: ChainCore.optional(), start: z.enum(WEAPONS).optional(), weapons: z.object({ great: Weapon, tachi: Weapon, dual: Weapon, light: Weapon }).strict().optional() });
 /**
  * Auto-fight rules shared by a branch (SPEC M3 10.): 灵阵师 lays a circle while there are fewer than `circles` (the bot's own
  * number, not a game cap) or the oldest has under `refresh` s left. Each skill's own numbers are its `bot` (data/skills.json).
+ * 重炮手 (BACKLOG 207): it shoots from `stand` px off, and lets the heat out from `vent` on.
  */
-export const BranchBot = z.object({ circles: num.int().min(1).optional(), refresh: num.min(0).optional() });
+export const BranchBot = z.object({ circles: num.int().min(1).optional(), refresh: num.min(0).optional(), stand: num.positive().optional(), vent: num.positive().optional() });
 /** `sig` is the skill the master teaches (BACKLOG 83: still the second branch skill; 90–92 make it the signature one), `passives` their names. */
 export const Branch = z.object({ name: z.string().min(1), master: z.string().min(1), line: z.string().min(1), col: z.string().regex(/^#[0-9a-fA-F]{6}$/),
   sig: z.string().min(1), passives: z.array(z.string().min(1)), core: BranchCore.optional(), bot: BranchBot.optional() });

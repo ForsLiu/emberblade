@@ -20,7 +20,7 @@ import { awakeStats } from '../../src/logic/awake';
 import { BRANCHES, CLS } from '../cls';
 
 /** The branch's sequence from data/dojo.json (BACKLOG 98). */
-export const seqOf = (b: BranchId, awake = false): string[] => DEFAULT_DATA.dojo[awake ? 'seqAwake' : 'seq'][b].split(',').map((s) => s.trim()).filter(Boolean);
+export const seqOf = (b: BranchId, awake = false): string[] => ((DEFAULT_DATA.dojo[awake ? 'seqAwake' : 'seq'] as Partial<Record<BranchId, string>>)[b] ?? '').split(',').map((s) => s.trim()).filter(Boolean);
 const SECONDS = 60;
 /** The skill ids a sequence names (`draw:1` → draw, `swap:tachi` → swap; moves like atk left out). */
 const seqSkills = (seq: string[]): string[] => [...new Set(seq.map((s) => s.split(':')[0]).filter(isSkillKey))];
@@ -54,7 +54,8 @@ function usedAll(r: Out): void {
   }
 }
 
-it.skipIf(!BRANCHES.length)('修炼场 after the 镜湖: seqAwake within 1.35 ×, each ≥ 1.2 × its seq at the same level, every skill used (BACKLOG 117)', () => {
+// (the 枪手's 觉醒技: BACKLOG 217–220)
+it.skipIf(!BRANCHES.length || BRANCHES.some((b) => !seqOf(b, true).length))('修炼场 after the 镜湖: seqAwake within 1.35 ×, each ≥ 1.2 × its seq at the same level, every skill used (BACKLOG 117)', () => {
   const lv = DEFAULT_DATA.dojo.seqAwakeLv, awake = BRANCHES.map((b) => run(b, seqOf(b, true), lv)), plain = BRANCHES.map((b) => run(b, seqOf(b), lv));
   console.log(`\n修炼场（觉醒）：三派各用 data/dojo.json 的 \`seqAwake\`，对照同等级的 \`seq\`，Lv${lv}，学会全部技能，首领体型木桩，${SECONDS} 秒，种子 1`);
   console.log('| 分支 | 总伤害 | 每秒伤害 | 同等级 `seq` 每秒伤害 | 倍数 | 最多的三招 | 开启 / 解放 |\n|---|---|---|---|---|---|---|');

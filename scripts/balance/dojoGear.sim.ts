@@ -29,7 +29,7 @@ import { placeNew } from '../../src/logic/skillbar';
 import { BRANCHES, CLS } from '../cls';
 
 type SeqKey = 'seq' | 'seqAwake' | 'seqDraw' | 'seqBreak' | 'seqCrowd';
-const G = DEFAULT_DATA.dojo.gear, EQ = DEFAULT_DATA.equipment as Equip[], BR: Record<BranchId, string> = { blood: '血刃', rune: '灵阵师', saint: '剑圣' };
+const G = DEFAULT_DATA.dojo.gear, EQ = DEFAULT_DATA.equipment as Equip[], BR: Record<BranchId, string> = { blood: '血刃', rune: '灵阵师', saint: '剑圣', cannon: '重炮手' };
 const seqOf = (k: SeqKey, b: BranchId): string[] => (DEFAULT_DATA.dojo[k] as Record<BranchId, string>)[b].split(',').map((s) => s.trim()).filter(Boolean);
 const rare = (slot: Slot, lv: number): number => { const i = EQ.findIndex((q) => q.slot === slot && q.tier === 2 && q.lv === lv); if (i < 0) throw new Error(`no rare ${slot} Lv${lv}`); return i; };
 const epicId = (fx: string): number => EQ.findIndex((q) => q.tier === 4 && q.fx === fx);

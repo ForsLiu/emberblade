@@ -5,6 +5,7 @@ import { BARREL, machinesOut, type Machine } from '../logic/machines';
 import { NOZZLE } from '../logic/heavy';
 import { VW } from '../logic/consts';
 import { game, W } from '../logic/state';
+import { bossOf } from '../logic/rooms';
 import { g, px } from './gfx';
 import { solidity } from './summons';
 
@@ -49,15 +50,18 @@ export function drawMachine(q: Machine, cam: number): void {
   g.globalAlpha = a;
 }
 
+/** Where on the screen the weak spots low enough for the fire to lie over them are. */
+const weakAt = (cam: number, y: number): number[] => W.ents.filter((e) => e.kind === 'boss' && !e.dead && Math.abs(e.y - y) < 60).flatMap((e) => { const w = bossOf(e).weak; return w[1] < 50 ? [e.x + e.face * w[0] - cam] : []; });
 /** 火焰喷射器's tongue (docs/ART.md): from the nozzle as far as it burns, lamp orange to wood brown in three layers, smoke along its edge. */
 export function drawFlame(cam: number): void {
   const h = W.hero, d = h?.state === 'move' && h.move?.multi?.status === 'burn' ? h.move.multi : null; if (!h || !d || h.mt < d.from - 0.06) return;
   const grow = Math.min(1, (h.mt - d.from + 0.06) / 0.12), dying = h.mt > d.to ? 1 - (h.mt - d.to) / 0.1 : 1; if (dying <= 0) return;
-  const far = (d.box[1] - NOZZLE.x) * grow, x0 = Math.round(h.x - cam) + h.face * NOZZLE.x, y0 = Math.round(h.y - h.z) - NOZZLE.z, a = g.globalAlpha, t = game.atime, step = 5, n = Math.ceil(far / step), from = dying < 1 ? Math.floor((1 - dying) * n) : 0;
+  const far = (d.box[1] - NOZZLE.x) * grow, x0 = Math.round(h.x - cam) + h.face * NOZZLE.x, y0 = Math.round(h.y - h.z) - NOZZLE.z, a = g.globalAlpha, t = game.atime, step = 5, spots = weakAt(cam, h.y), n = Math.ceil(far / step), from = dying < 1 ? Math.floor((1 - dying) * n) : 0;
   for (const [col, len, k, al] of [['#8a4a24', 1, 1, 0.55], [FIRE, 0.92, 0.72, 0.85], [LAMP, 0.72, 0.42, 0.95], [STAR, 0.36, 0.2, 1]] as const) {
     g.globalAlpha = a * al;
     for (let i = from; i < n * len; i++) {
       const u = i / Math.max(1, n * len), wide = (2 + 15 * Math.sin(Math.min(1, u * 1.25) * Math.PI * 0.62)) * (u > 0.82 ? (1 - u) / 0.18 : 1) * k, flick = Math.sin(t * 38 - i * 1.1) * 2.2 * u + Math.sin(t * 23 + i * 0.7) * 1.5 * u, hi = Math.max(1, Math.round(wide + Math.sin(t * 47 - i * 1.9) * 1.6 * u));
+      g.globalAlpha = a * al * (spots.some((q) => Math.abs((h.face > 0 ? x0 + i * step + step / 2 : x0 - i * step - step / 2) - q) < 16) ? 0.35 : 1); // seen through where it lies over a boss's weak spot (playtest 205)
       px(h.face > 0 ? x0 + i * step : x0 - i * step - step, Math.round(y0 + flick - hi * 0.55 - u * 3), step, hi, col);
     }
   }

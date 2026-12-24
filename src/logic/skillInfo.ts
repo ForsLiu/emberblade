@@ -32,6 +32,7 @@ import { crownFast, thousandOf } from './saintGear';
 import { artWeapon, chargeOf, cutOf, drawArt, slashWaves, weaponPct } from './blade';
 import { turnMarks, type Turn } from './wheel';
 import { killHealOf } from './guillotine';
+import { heatNow, heatUp, heatUpAt, ventBlow } from './heat';
 import type { BranchId, MoveSpec, SkillKey, SkillSpec } from './data';
 
 /** One line of the box: `col` 'mp' (blue), 'hp' (red), 'dim' (small print), 'say' (the description). */
@@ -211,9 +212,19 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
       push(fill(T.ranged, { 部分: part, 倍率: sm.map((m) => num(m * 100, 1)), 数字: sd }));
     }
   }
+  // 排热冲击 (BACKLOG 207): from cold to full, the bonus of that heat with it (heat.ts ventBlow and heatUpAt, as the blow lands)
+  const R = s.ring;
+  if (R) {
+    const at = [0, 1].map((q) => ventBlow(R, q).mult), dm = at.map((m, i) => plainDmg(m, type, mine ? up - heatUp() + heatUpAt(i * (heatNow()?.max ?? 0)) : up));
+    at.forEach((m, i) => parts.push({ part: T.parts.vent, mult: m, n: 1, dmg: dm[i] }));
+    push(fill(T.ranged, { 部分: T.parts.vent, 倍率: at.map((m) => num(m * 100, 1)), 数字: dm }));
+  }
   if (parts.length) push(T.note, 'dim');
   // special effects
   const close = s.hits?.find((x) => x.close)?.close; if (s.shots?.some((x) => x.boom)) push(T.shellPush); else if ((s.lunge?.[2] ?? 0) < 0) push(T.slideBack); if (close) push(fill(T.closeHeavy, { 倍数: num(close.mult) })); // 散弹
+  // 重炮手 (BACKLOG 207): only on their own 重火器
+  if (data.heat && b === data.school) push(fill(s.multi ? T.heatDone : T.heatShot, { 数字: num(data.heat * (s.multi ? multiHits(s.multi) : 1)) }));
+  if (R) { push(T.ventHot); push(T.ventZero); push(T.ventLocked); }
   if (s.lob) { push(fill(T.lobFuse, { 秒: num(s.lob.fuse) })); push(fill(T.lobShot, { 倍数: num(s.lob.shot) })); } // 手雷
   if (s.machine?.kind === 'windup') push(T.windupRun); // 发条兵
   if (s.machine?.kind === 'turret') { push(fill(T.springTime, { 秒: num(s.machine.life) })); push(T.turretWait); push(T.turretMany); } // 哨戒炮台

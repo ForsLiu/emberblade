@@ -188,6 +188,14 @@
       { "tone": [1750, 1700, 0.06, 0.06], "wave": "square", "at": 0 },
       { "tone": [1320, 1280, 0.07, 0.06], "wave": "square", "at": 0.06 },
       { "noise": [0.12, 2400, 1200, 0.2], "filter": "bandpass", "q": 3, "at": 0.03 }
+    ] },
+    "whistle": { "gap": 1, "parts": [
+      { "tone": [1480, 1760, 0.22, 0.05], "wave": "sine", "at": 0 },
+      { "noise": [0.2, 3600, 4200, 0.09], "filter": "bandpass", "q": 6, "at": 0 }
+    ] },
+    "steam": { "gap": 0.2, "parts": [
+      { "noise": [0.85, 5200, 1500, 0.26], "filter": "highpass", "q": 0.7, "at": 0 },
+      { "noise": [0.6, 900, 300, 0.2], "filter": "bandpass", "q": 0.8, "at": 0.02 }
     ] }
   }
 }

@@ -49,6 +49,7 @@ import { frenzyBuff } from './logic/frenzy';
 import { linkNow } from './logic/bloodLink';
 import { drinkerNow } from './logic/drinker';
 import { machinesOut } from './logic/machines';
+import { heatNow, setHeat } from './logic/heat';
 import { knightsAll } from './logic/knight';
 import { possessBuff, possessBuffs } from './logic/possess';
 import { tombStacks } from './logic/runeSets';
@@ -168,6 +169,7 @@ function state() {
     // BACKLOG 115: 统领降临's extra knights after it
     summons: knightsAll().map((k) => ({ x: Math.round(k.x), y: Math.round(k.y), left: k.left, target: k.target ? W.ents.indexOf(k.target) : -1 })),
     // BACKLOG 205: 发条师's machines, oldest first: which, where, seconds of spring left, the target's index or -1, seconds since its last shot
+    heat: heatNow(), // BACKLOG 207: 重炮手's (null for others)
     machines: machinesOut().map((q) => ({ kind: q.M.kind, x: Math.round(q.x), y: Math.round(q.y), left: q.left, target: q.target ? W.ents.indexOf(q.target) : -1, fired: q.shot ? game.atime - q.shot.at : null })),
     circles: circles.map((c) => ({ kind: c.kind, x: Math.round(c.x), y: Math.round(c.y), life: c.life })), // BACKLOG 47: 灵阵师's circles, oldest first
     circlesBack: boonBr.back.map((p) => ({ kind: p.c.kind, left: p.left })), // 回阵 (BACKLOG 154): circles on their way back
@@ -275,6 +277,8 @@ export function installDebugApi(win: { __game?: unknown }): void {
     room(n: number): void { if (game.mode !== 'play') startGame(); skipToRoom(n); },
     /** Sets story flags (`rescued` merges) and saves; returns the flags. */
     flags(p: Partial<Flags> = {}): Flags { const f = setFlags(p); writeSave(); return f; },
+    /** 重炮手's heat (BACKLOG 207; the screenshots); returns it. */
+    heat(v: number) { setHeat(v); return heatNow(); },
     /** Sets the branch (BACKLOG 44: 'blood', 'rune', 'saint' or null) and saves (not in the 修炼场); returns it. */
     branch(b: BranchId | null): BranchId | null { dojoBranch(fixBranch(b)); syncDojo(); writeSave(); return save.branch; },
     /** BACKLOG 201: in the 修炼场, puts class `id` (classes.json, open or not) on the save copy; returns the class now. */
