@@ -22,7 +22,11 @@ async function open(browser: import('@playwright/test').Browser, vp: { width: nu
 }
 /** The floor's last room cleared by the debug API's quickest way: the fast auto-fighter, stopped once the cage or lamp is up and its last swing over. */
 async function clearFloor(page: Page): Promise<void> {
-  await page.evaluate(() => { window.__game.game.god = true; window.__game.auto(true, { style: 'fast' }); });
+  await page.evaluate(() => {
+    const G = window.__game; G.game.god = true; G.auto(true, { style: 'fast' });
+    // four times as fast (`fastFights`' rule, BACKLOG 199), at 1 again from the frame the floor is clear
+    G.speed(4); const slow = () => { const w = G.state().well; if (!w || w.lit || w.cage) G.speed(1); else requestAnimationFrame(slow); }; slow();
+  });
   await page.waitForFunction(() => {
     const G = window.__game, w = G.state().well, h = G.hero;
     if (!w || !(w.lit || w.cage) || !['idle', 'walk', 'run'].includes(h.state) || h.z > 0) return false;
