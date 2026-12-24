@@ -1,7 +1,7 @@
 // Runtime entities. Coordinates in px: x along the room, y is depth (screen row of the feet), z is height.
 import type { KidRun } from './shadeKid';
 import type { MonKind } from './consts';
-import type { AttackData, BlastSpec, BossAttack, Burst, DojoSize, HitSpec, LobSpec, MoveSpec, PropKind, SkillKey } from './data';
+import type { AmmoId, AttackData, BlastSpec, BossAttack, Burst, DojoSize, HitSpec, LobSpec, MoveSpec, PropKind, SkillKey } from './data';
 import type { Lane } from './zones';
 import type { FxTable } from './afflict';
 
@@ -165,7 +165,7 @@ export type Actor = Hero | Mon;
 /** `hit`: its 命中 against the hero's evade (BACKLOG 69; a monster's own, else from its level). */
 export interface Attacker { team: number; atk?: number; tag?: string; lv?: number; mag?: boolean; hit?: number }
 
-export interface WaveProj { isProj: true; k: 'wave' | 'gwave'; x: number; y: number; z: number; vx: number; face: number; life: number; h: HitSpec & { depth?: number; top?: number; pierce?: boolean; boom?: BlastSpec }; hit: Set<Actor>; t: number; dead?: boolean; src: string; cast: number; /** 剑圣's looks: 裂空波 tall; 剑气斩 by weapon (BACKLOG 93) */ look?: WaveLook; /** skill range factor (BACKLOG 67): depth, height and look */ big?: number; /** 双刀's crossing waves (BACKLOG 93): px/s off the row */ vy?: number; /** 巨剑's 剑气斩 (BACKLOG 93): the share of its travel an elite / a boss is carried (a small monster all of it), and who it carries */ push?: { elite: number; boss: number }; carried?: Set<Mon>; /** 合并的数字 (BACKLOG 126): the source its hits merge under (the 统领's waves) */ merge?: string; /** 黄铜 5 件 (BACKLOG 132): bursts at the first enemy and ends */ burst?: Burst; /** 枪手 (BACKLOG 202): where the shooter stood; the bullet's first step also strikes from there to the muzzle */ from?: number; /** 剑鸣 (BACKLOG 154): the 残光 its damage counts under */ boon?: string; /** one a set or a 史诗 added beside the skill's own (黄铜 5 件's fan, 千刃): never 天洞's last blow (BACKLOG 166b) */ extra?: true }
+export interface WaveProj { isProj: true; k: 'wave' | 'gwave'; /** 双枪客's kind of bullet (BACKLOG 209) */ ammo?: AmmoId; x: number; y: number; z: number; vx: number; face: number; life: number; h: HitSpec & { depth?: number; top?: number; pierce?: boolean; boom?: BlastSpec }; hit: Set<Actor>; t: number; dead?: boolean; src: string; cast: number; /** 剑圣's looks: 裂空波 tall; 剑气斩 by weapon (BACKLOG 93) */ look?: WaveLook; /** skill range factor (BACKLOG 67): depth, height and look */ big?: number; /** 双刀's crossing waves (BACKLOG 93): px/s off the row */ vy?: number; /** 巨剑's 剑气斩 (BACKLOG 93): the share of its travel an elite / a boss is carried (a small monster all of it), and who it carries */ push?: { elite: number; boss: number }; carried?: Set<Mon>; /** 合并的数字 (BACKLOG 126): the source its hits merge under (the 统领's waves) */ merge?: string; /** 黄铜 5 件 (BACKLOG 132): bursts at the first enemy and ends */ burst?: Burst; /** 枪手 (BACKLOG 202): where the shooter stood; the bullet's first step also strikes from there to the muzzle */ from?: number; /** 剑鸣 (BACKLOG 154): the 残光 its damage counts under */ boon?: string; /** one a set or a 史诗 added beside the skill's own (黄铜 5 件's fan, 千刃): never 天洞's last blow (BACKLOG 166b) */ extra?: true }
 /** `line` (BACKLOG 87): 剑气斩's thin straight line along the ground. */
 /** `bullet`, `slug` (BACKLOG 202): the 枪手's, the 重弹 a size bigger; `shell` (BACKLOG 205): 加农炮's. */
 export type WaveLook = 'tall' | 'line' | 'wide' | 'needle' | 'beam' | 'bullet' | 'slug' | 'shell';

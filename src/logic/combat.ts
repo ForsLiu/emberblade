@@ -43,6 +43,8 @@ import { gearHit, keptHit } from './saintGear';
 import { wellBossNow, wellMob } from './well';
 import { boonBreak, boonCombo } from './boonMoves';
 import { strikeSpots } from './choice';
+import { strikable } from './props';
+import { isShot, noteNear, strikeWith, takeRound, volleyOver } from './ammo';
 import { setFxOf } from './setMoves';
 import { foeStruck } from './machines';
 
@@ -113,7 +115,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   const post = t.kind === 'dummy', endless = t.kind === 'post' && t.post?.hp === null; // a 修炼场 post with unlimited HP counts the damage number (BACKLOG 41)
   // 格挡 held (BACKLOG 112): a hit from in front takes only part of the number
   const block = !fromHero && t === hero && guardBlocks(hero, srcX);
-  const dmg = block ? guardTake(directDmg(terms)) : directDmg(terms); if (fromHero && !post) recordDmg(key, endless ? dmg : Math.min(dmg, Math.max(0, t.hp)), 'direct', terms, unleashRow(key, cast ?? hero?.cast));
+  const dmg = block ? guardTake(directDmg(terms)) : directDmg(terms); if (fromHero && !post) recordDmg(key, endless ? dmg : Math.min(dmg, Math.max(0, t.hp)), 'direct', terms, unleashRow(key, cast ?? hero?.cast)); if (fromHero && !post) noteNear(t, endless ? dmg : Math.min(dmg, Math.max(0, t.hp)));
   if (fromHero && !extra && !post && t.kind !== 'hero') { leechHit(t as Mon, key, dmg, cast ?? hero?.cast ?? 0); } // 饮血 (BACKLOG 46)
   // 鲜血链接 (BACKLOG 94): while an enemy is tied, a share of a hit on the hero goes onto it; the hero loses only the rest
   const lost = !fromHero && t === hero ? dmg - linkShare(dmg) : dmg;
@@ -198,16 +200,19 @@ export function kill(e: Actor, dir: number): void {
   if (m.kind === 'boss') { bossFell(m); bossDown(m); game.slow = 1.5; game.flashT = 0.5; shake(8); sfx('roar'); if (!game.choice) banner(fmt(TXT.bannerBossDown, { name: bossOf(m).name })); } // 你的影子 kneels: it is not over (BACKLOG 166b)
 }
 
-type MeleeSpec = HitSpec & { box: Box; close?: { within: number; mult: number; heavy: boolean } };
+type MeleeSpec = HitSpec & { box: Box; gun?: true; close?: { within: number; mult: number; heavy: boolean } };
 /** 散弹 (BACKLOG 202): what `h` does to an enemy as close as its `close` says; anyone farther, and any other hit, takes it as it is. */
 const inFace = (e: Facing, h: MeleeSpec, m: Mon): HitSpec => (h.close && boxHit(e, [h.box[0], h.close.within, ...h.box.slice(2)] as unknown as Box, m) ? { ...h, mult: (h.mult ?? 1) * h.close.mult, heavy: h.close.heavy } : h);
+const timesK = (h: HitSpec, k: number): HitSpec => ({ ...h, mult: (h.mult ?? 1) * k });
 /** One melee hit from `e` with box `h.box`; `multi` marks a multi-hit tick (lighter hit-stop). */
 /** `once`: enemies already struck this cast are skipped, and the ones struck now are added (a `once` multi-hit, BACKLOG 46). */
 export function meleeHits(e: Actor, h: MeleeSpec, multi: boolean, once?: Set<Actor>): boolean {
   let any = false; dbgBox(e, h.box, multi ? 0.1 : 0.16);
   const hero = W.hero;
   if (e === hero) strikeSpots((s) => boxHit(e, h.box, s), { heavy: h.heavy, cast: hero.cast, key: hero.mkey ?? undefined, own: !setFxOf(hero.move) }); // not 灰烬 5 件's finisher; 天洞's last blow (BACKLOG 166b)
-  if (e.team === 0) { const hh = multi ? Object.assign({}, h, { stop: 0.025 }) : h; for (const m of W.ents) { if (!m.dead && !once?.has(m) && boxHit(e, h.box, m) && hitTarget(e, m, inFace(e, hh, m), e.x)) { any = true; once?.add(m); } } }
+  const R = e === hero && isShot(h, hero.mkey) ? takeRound(hero.mkey) : null, struck: Mon[] = []; // 双枪客's bullets (BACKLOG 209)
+  if (e.team === 0) { const hh = multi ? Object.assign({}, h, { stop: 0.025 }) : h; for (const m of W.ents) { if (!m.dead && !once?.has(m) && boxHit(e, h.box, m) && (R ? strikeWith(R.ammo, m, R.k === 1 ? inFace(e, hh, m) : timesK(inFace(e, hh, m), R.k), e.x, undefined, undefined) : hitTarget(e, m, inFace(e, hh, m), e.x))) { any = true; once?.add(m); if (R && strikable(m)) struck.push(m); } }
+    if (R) volleyOver(R.ammo, struck, (h.mult ?? 1) * R.k, hero!.mkey ?? 'other', hero!.cast); }
   else if (hero && !hero.dead && boxHit(e, h.box, hero)) any = hitTarget(e, hero, h, e.x);
   return any;
 }

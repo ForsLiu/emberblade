@@ -1,11 +1,13 @@
 // Branch data (data/branches.json, SPEC M3 3.–7.) as zod schemas; logic/schema.ts puts it into the game data.
 import { z } from 'zod';
-import { num, prob, HitSpec, MeleeHit, AIL } from './schemaBase';
+import { num, prob, BlastSpec, HitSpec, MeleeHit, AIL } from './schemaBase';
 
 /** Every class's branches; which class has which is `branches` in data/classes.json (BACKLOG 201). */
-export const BRANCH_IDS = ['blood', 'rune', 'saint', 'cannon', 'clock'] as const;
+export const BRANCH_IDS = ['blood', 'rune', 'saint', 'cannon', 'clock', 'pistol'] as const;
 /** 剑圣's four weapons (SPEC M3.6 9.): 巨剑 is the base moves changed by `atk`. */
 export const WEAPONS = ['great', 'tachi', 'dual', 'light'] as const;
+/** 双枪客's five kinds of bullet (BACKLOG 209), as they lie on the 换弹 panel: up, left, down, right, the middle. */
+export const AMMO = ['fire', 'glue', 'burst', 'pierce', 'bounce'] as const;
 export { AIL };
 export const CircleSkill = z.object({ t: num, kind: z.enum(['ice', 'fire', 'plague']), erupt: HitSpec, status: AIL });
 /**
@@ -54,15 +56,30 @@ export const HeatCore = z.object({ max: num.positive(), per: num.min(0), wait: n
   .refine((h) => h.haze <= h.warn && h.warn < h.max, '热量要 haze ≤ warn < max');
 /** 发条师's 上发条 (BACKLOG 208, logic/machines.ts): a 后跳 or 前滚翻 within `reach` px of a machine winds it full, its spring × `loose` of what it was; it works × `rate` as fast for `time` s. */
 export const WindCore = z.object({ reach: num.positive(), loose: num.positive().lt(1), rate: num.min(1), time: num.min(0) }).strict();
+/**
+ * 双枪客's 双枪 (BACKLOG 209, logic/gunner.ts): `mag` shots in the two 弹巢; 点射, 连射 and 重弹 fire two bullets of `mult` each, `gap` s
+ * apart, 快枪's are × `fan` each; `moveAtk` the share of walking speed kept while shooting; a bullet deals `up` more to an enemy within `near` px.
+ */
+export const TwinCore = z.object({ mag: num.int().positive(), moveAtk: prob, gap: num.positive(), mult: z.object({ atk1: num.positive(), atk2: num.positive(), atk3: num.positive() }).strict(), fan: num.positive(), near: num.positive(), up: num.min(0) }).strict();
+const round = { name: z.string().min(1), col: z.string().regex(/^#[0-9a-fA-F]{6}$/) }, side = { ...round, dir: z.enum(['up', 'left', 'down', 'right']), key: z.string().min(1) };
+/**
+ * 五种子弹 (BACKLOG 209, logic/ammo.ts), each run from `start`; `dir` / `key` the cell and key on the 换弹 panel, `mid` the middle one.
+ * `fire` burns; `glue` slows, a layer each `every` s at most, bound at `full` layers; `burst` goes off as `blast` round the one it
+ * struck; `pierce` goes on through and takes `pct` of what each has left, each `every` s at most; `bounce` goes on to another within `reach` px at × `mult`.
+ */
+export const AmmoCore = z.object({ start: z.enum(AMMO), fire: z.object(side).strict(), glue: z.object({ ...side, every: num.positive(), full: num.int().min(2) }).strict(), burst: z.object({ ...side, blast: BlastSpec }).strict(),
+  pierce: z.object({ ...side, pct: prob, every: num.positive() }).strict(), bounce: z.object({ ...round, dir: z.literal('mid'), reach: num.positive(), mult: num.positive(), knock: num.min(0), stun: num.min(0) }).strict() }).strict();
 export const BranchCore = z.object({ rage: z.array(RageTier).optional(), leech: prob.optional(), leechCap: prob.optional(), inBuff: num.min(0).optional(),
-  heat: HeatCore.optional(), /** 发条军团 (BACKLOG 208): "deal more" of every machine for each one out. */ legion: num.min(0).optional(), wind: WindCore.optional(), chain: ChainCore.optional(), start: z.enum(WEAPONS).optional(), weapons: z.object({ great: Weapon, tachi: Weapon, dual: Weapon, light: Weapon }).strict().optional() });
+  heat: HeatCore.optional(), /** 发条军团 (BACKLOG 208): "deal more" of every machine for each one out. */ legion: num.min(0).optional(), wind: WindCore.optional(), twin: TwinCore.optional(), ammo: AmmoCore.optional(), chain: ChainCore.optional(), start: z.enum(WEAPONS).optional(), weapons: z.object({ great: Weapon, tachi: Weapon, dual: Weapon, light: Weapon }).strict().optional() });
 /**
  * Auto-fight rules shared by a branch (SPEC M3 10.): 灵阵师 lays a circle while there are fewer than `circles` (the bot's own
  * number, not a game cap) or the oldest has under `refresh` s left. Each skill's own numbers are its `bot` (data/skills.json).
  * 重炮手 (BACKLOG 207): it shoots from `stand` px off, and lets the heat out from `vent` on. 发条师 (BACKLOG 208): 齐射 with
  * `rally` machines out or more; a machine about to run down within `wind` px is rolled past.
+ * 双枪客 (BACKLOG 209): changes bullets every `every` s at most, by who is within `far` px: `crowd` in a row (`row` px off it) or in a bunch, some apart, one big one.
  */
-export const BranchBot = z.object({ circles: num.int().min(1).optional(), refresh: num.min(0).optional(), stand: num.positive().optional(), vent: num.positive().optional(), rally: num.int().min(1).optional(), wind: num.positive().optional() });
+export const BranchBot = z.object({ circles: num.int().min(1).optional(), refresh: num.min(0).optional(), stand: num.positive().optional(), vent: num.positive().optional(), rally: num.int().min(1).optional(), wind: num.positive().optional(),
+  ammo: z.object({ every: num.positive(), far: num.positive(), row: num.positive(), crowd: num.int().min(2) }).strict().optional() });
 /** `sig` is the skill the master teaches (BACKLOG 83: still the second branch skill; 90–92 make it the signature one), `passives` their names. */
 export const Branch = z.object({ name: z.string().min(1), master: z.string().min(1), line: z.string().min(1), col: z.string().regex(/^#[0-9a-fA-F]{6}$/),
   sig: z.string().min(1), passives: z.array(z.string().min(1)), core: BranchCore.optional(), bot: BranchBot.optional() });

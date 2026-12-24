@@ -20,7 +20,7 @@ import { skillCd } from './sets';
 import { setParts } from './setMoves';
 import { pillarOf } from './setForms';
 import { gearSkillLines } from './gearInfo';
-import { otherBranchSkill, schoolName, skillSpec } from './branch';
+import { otherBranchSkill, schoolName, skillSpec, takesPassives } from './branch';
 import { PEOPLE } from './story';
 import { trialFree } from './train';
 import { buffOf, sipHeal, whiffCd } from './drain';
@@ -29,6 +29,8 @@ import { possessOf } from './possess';
 import { graveSize } from './runeSets';
 import { backOf, holdMax } from './draw';
 import { crownFast, thousandOf } from './saintGear';
+import { fanMove, magSize } from './gunner';
+import { ammoName } from './ammo';
 import { artWeapon, chargeOf, cutOf, drawArt, slashWaves, weaponPct } from './blade';
 import { turnMarks, type Turn } from './wheel';
 import { killHealOf } from './guillotine';
@@ -53,7 +55,7 @@ type Spec = MoveSpec & {
   name: string; desc?: string; lv: number; mp?: number; cd?: number; hp?: number; lowHp?: number; heal?: number; from?: string;
   unleash?: { fall?: { pull: { mult: number; time: number; every: number }; blast: { mult: number }; rings: { mult: number } }; charge?: { mult: number; rows: number[] } };
   awaken?: { lord?: { burst: { mult: number }; riposte: { mult: number } } };
-  circle?: { t: number; erupt: Hit; status: string }; detonate?: Timed; cut?: Timed; panel?: object; grab?: { mult: number; ticks: number[] }; pull?: { mult: number }; summon?: { mult?: number; third: { mult: number } }; turns?: Turn[]; wave?: Timed & { pierce?: boolean; n?: number };
+  circle?: { t: number; erupt: Hit; status: string }; detonate?: Timed; cut?: Timed; panel?: { first?: number }; grab?: { mult: number; ticks: number[] }; pull?: { mult: number }; summon?: { mult?: number; third: { mult: number } }; turns?: Turn[]; wave?: Timed & { pierce?: boolean; n?: number };
 };
 
 /** Up to `d` decimals, no trailing zeros (0.24, 2, 1.4). */
@@ -89,7 +91,7 @@ function partsOf(s: Spec): [keyof typeof TXT.tip.parts, number, number][] {
   if (s.machine) { if (s.machine.kind === 'windup') add('selfBlow', s.machine.blast.mult); else add('turret', s.machine.mult); }
   if (s.rally) add('turret', s.rally.turret.mult, s.rally.turret.n); // 齐射 (BACKLOG 208): what one 炮台 fires
   if (s.multi) add(s.multi.gun ? 'bullet' : s.multi.status === 'burn' ? 'flame' : 'hits', s.multi.mult, multiHits(s.multi));
-  if (s.fan) add('bullet', s.fan.shot.mult, W.D.moves.gunner.mag); // 快枪: a full 弹巢
+  if (s.fan) { const f = fanMove(s, magSize() || W.D.moves.gunner.mag).shots!; add('bullet', f[0].mult, f.length); } // 快枪: a full 弹巢
   if (s.lob) add('hits', s.lob.mult);
   for (const h of s.hits ?? []) if (late(h)) add('finish', h.mult);
   // 轮斩 (BACKLOG 96): one part per weapon, 双刀's cuts counted as the fight deals them
@@ -239,7 +241,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   // 守墓人 3 件 (BACKLOG 136): its circles last longer
   if (s.circle) { push(fill(T.circle, { 秒: num((mine ? graveSize().life : undefined) ?? C.life) })); if (inBuff) push(fill(T.inBuff, { 百分比: num(inBuff * 100, 1) })); }
   if (s.detonate) push(T.detonate);
-  if (s.panel) { push(T.swapSlow); push(T.swapChain); } // 换剑 (BACKLOG 92)
+  if (s.panel) { push(T.swapSlow); if (s.panel.first) { push(T.ammoFull); push(fill(T.ammoFirst, { 倍数: num(s.panel.first) })); } else push(T.swapChain); } // 换剑 (BACKLOG 92), 换弹 (BACKLOG 209)
   // 鲜血链接 and 断头台 (BACKLOG 94): from the same data and functions the fight reads (logic/bloodLink.ts, logic/guillotine.ts)
   if (data.link) { push(fill(T.linkShare, { 百分比: num((mine ? shareNow(data.link, linksOf()) : data.link.share) * 100, 1) })); push(fill(T.linkTime, { 秒: num(data.link.time, 1) })); }
   if (data.exec) push(fill(T.execMult, { 倍数: num(data.exec.mult) }));
@@ -307,6 +309,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   }
   // 神器 and 史诗 (BACKLOG 128, docs/STORY.md 技能信息（M5 新增）): the set or 史诗 that changes it, last of its effects
   if (mine) for (const l of gearSkillLines(k)) push(l);
+  if (mine && data.cat === 'gun' && takesPassives(k) && ammoName()) push(fill(T.ammoNow, { 子弹名: ammoName() })); // 双枪客 (BACKLOG 209)
   // costs, cooldown, 霸体 and 无敌
   // trying a master's skill in the 训练场 is free with a shorter cooldown (logic/hero.ts trySkill reads the same two functions)
   // 血星 (BACKLOG 114): in its state a mana cost shows as HP (blood.ts mpCost, hpCost: what trySkill pays)

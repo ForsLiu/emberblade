@@ -96,8 +96,9 @@ import { circles } from './logic/rune';
 import { boonBr } from './logic/boonBranch';
 import { chainStacks, heroWeapon, setWeapon } from './logic/saint';
 import { device } from './logic/padKeys';
-import { swapOpen } from './logic/swap';
-import { DIFF_IDS, WEAPONS, type DiffId, type WeaponId } from './logic/data';
+import { swapOpen, type PickId } from './logic/swap';
+import { heroAmmo, setAmmo } from './logic/ammo';
+import { AMMO, DIFF_IDS, WEAPONS, type AmmoId, type DiffId, type WeaponId } from './logic/data';
 import type { BranchId } from './logic/data';
 import { armTimer, clearDojoStats, dojoStats, type DojoStats } from './logic/dojoStats';
 import { startRun, type RunOpts } from './logic/dojoRun';
@@ -151,7 +152,7 @@ function state() {
     pad: pad.a, camShift: cam.shift, camX: game.camX,
     // BACKLOG 43: the base class picked on 新游戏; BACKLOG 44: the branch (null before changing class)
     cls: save.cls, branch: save.branch, rage: rageTier(), // BACKLOG 46: 血怒 tier 0 / 1 / 2
-    weapon: heroWeapon(), swapOpen: swapOpen(), chain: chainStacks(), // BACKLOG 92: 剑圣's weapon in hand (null for others), the 换剑 panel; BACKLOG 48: 连斩心得 stacks
+    weapon: heroWeapon(), ammo: heroAmmo(), swapOpen: swapOpen(), chain: chainStacks(), // BACKLOG 92: 剑圣's weapon in hand (null for others), the 换剑 panel; BACKLOG 48: 连斩心得 stacks
     // BACKLOG 87: 拔刀术 being charged (seconds held, 0–1 filled, slashes in the sheath), null when not charging
     charge: ((c) => (c ? { t: c.t, p: c.p, stored: c.stored } : null))(chargeNow()),
     /** 格挡 (BACKLOG 112): guarding, in the 完美格挡 window, guard stun and slow-down left, seconds since the last 完美格挡 and block. */
@@ -226,8 +227,10 @@ export function installDebugApi(win: { __game?: unknown }): void {
     dragging: (): string | null => dragInfo.k,
     /** Test: puts weapon `id` (great, tachi, dual, light) in 剑圣's hand at once, no panel and no cooldown (BACKLOG 92). */
     swap(id: WeaponId): void { if (!WEAPONS.includes(id)) throw new Error('swap: one of ' + WEAPONS.join(', ')); setWeapon(id); },
+    /** Test: 双枪客's kind of bullet at once, no panel and no cooldown (BACKLOG 209). */
+    ammo(id: AmmoId): void { if (!AMMO.includes(id)) throw new Error('ammo: one of ' + AMMO.join(', ')); setAmmo(id); },
     /** The 换剑 panel's drawn cells in page CSS px (middle x, y and side; BACKLOG 101), [] when it is shut. */
-    swapCells: (): { id: WeaponId; x: number; y: number; s: number }[] =>
+    swapCells: (): { id: PickId; x: number; y: number; s: number }[] =>
       swapCells(Math.round(game.camX)).map((c) => ({ id: c.id, x: view.left + c.x * view.css, y: view.topPx + c.y * view.css, s: c.s * view.css })),
     bar(b?: (string | null)[] | 'tidy'): (string | null)[] {
       if (b === 'tidy') tidyBar(); // 整理, e.g. after the debug interface changed first clears or the level

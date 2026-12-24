@@ -5,6 +5,7 @@ import { W } from './state';
 import { fill, TXT } from './text';
 import { heatNow, heatUp } from './heat';
 import { legionNow } from './machines';
+import { ammoSpec, heroAmmo } from './ammo';
 import type { BranchData, BranchId } from './data';
 import type { InfoLine } from './skillInfo';
 
@@ -18,8 +19,8 @@ const pct = (v: number): string => num(v * 100);
  * The numbers each passive's lines take, in order ({百分比}, {秒}, {数字} and {个数} filled left to right). Keyed by the passive's name
  * as data/branches.json writes it; a passive whose numbers are not in the branch's core gets none (its lines are plain).
  */
-function numbers(B: BranchData, name: string): { 百分比: string[]; 秒: string[]; 数字: string[]; 个数: string[] } {
-  const C = B.core ?? {}, out = { 百分比: [] as string[], 秒: [] as string[], 数字: [] as string[], 个数: [] as string[] };
+function numbers(B: BranchData, name: string): { 百分比: string[]; 秒: string[]; 数字: string[]; 个数: string[]; 层数: string[] } {
+  const C = B.core ?? {}, out = { 百分比: [] as string[], 秒: [] as string[], 数字: [] as string[], 个数: [] as string[], 层数: [] as string[] };
   // 血怒: each tier's "deal more" and speed; 饮血: the share healed and the cap per cast
   if (name === B.passives[0] && C.rage) for (const r of C.rage) out.百分比.push(pct(r.dmg - 1), pct(r.spd));
   if (C.leech !== undefined && name === B.passives[1]) out.百分比.push(pct(C.leech), pct(C.leechCap ?? 1));
@@ -31,6 +32,9 @@ function numbers(B: BranchData, name: string): { 百分比: string[]; 秒: strin
   if (C.heat && name === B.passives[0]) { out.数字.push(num(heatNow()?.v ?? 0, 0)); out.百分比.push(pct(heatUp())); out.秒.push(num(C.heat.lock)); }
   // 发条军团 (BACKLOG 208): a machine's share, how many are out and what that gives them; 上发条: how long it works faster
   if (C.legion !== undefined && name === B.passives[0]) { const n = legionNow(); out.百分比.push(pct(C.legion), pct(C.legion * n)); out.个数.push(String(n)); }
+  // 双枪, 五种子弹 (BACKLOG 209)
+  if (C.twin && name === B.passives[0]) { out.个数.push(String(C.twin.mag)); out.百分比.push(pct(C.twin.up)); }
+  if (C.ammo && name === B.passives[1]) { out.层数.push(String(C.ammo.glue.full)); out.百分比.push(pct(C.ammo.pierce.pct)); }
   if (C.wind && name === B.passives[1]) out.秒.push(num(C.wind.time));
   return out;
 }
@@ -39,18 +43,20 @@ function numbers(B: BranchData, name: string): { 百分比: string[]; 秒: strin
 export function passiveInfo(b: BranchId, name: string): PassiveInfo | null {
   const B = W.D.branches[b], T = TXT.passive, lines = T.lines[name];
   if (!B || !lines || !B.passives.includes(name)) return null;
-  const v = numbers(B, name), at = { 百分比: 0, 秒: 0, 数字: 0, 个数: 0 };
+  const v = numbers(B, name), at = { 百分比: 0, 秒: 0, 数字: 0, 个数: 0, 层数: 0 };
   // the numbers run on from line to line: each line takes the next ones for its placeholders
   const take = (l: string): string => {
     const vars: Record<string, string[]> = {};
-    for (const k of ['百分比', '秒', '数字', '个数'] as const) { const n = l.split(`{${k}}`).length - 1; vars[k] = v[k].slice(at[k], at[k] + n); at[k] += n; }
+    for (const k of ['百分比', '秒', '数字', '个数', '层数'] as const) { const n = l.split(`{${k}}`).length - 1; vars[k] = v[k].slice(at[k], at[k] + n); at[k] += n; }
     return fill(l, vars);
   };
+  // 五种子弹 (BACKLOG 209): the kind loaded now is marked
+  const am = heroAmmo(), on = am && B.core?.ammo && name === B.passives[1] ? `${ammoSpec(am)!.name}：` : null;
   return {
     name,
     lines: [
       { text: fill(T.head, { 派别: B.name }) },
-      ...lines.map((l): InfoLine => ({ text: take(l) })),
+      ...lines.map((l): InfoLine => ({ text: (on && l.startsWith(on) ? T.now : '') + take(l) })),
       { text: T.other, col: 'dim' },
     ],
   };

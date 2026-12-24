@@ -4,7 +4,7 @@
 import { game, W } from './state';
 import { arrowDown, inp, press, tap, type Action } from './input';
 import { slotSkill } from './skillbar';
-import { selectDir, type Dir } from './swap';
+import { selectAgain, selectDir, type Dir } from './swap';
 import { CROSS } from './padSchema';
 
 /** One reading: the left stick and which buttons are down. */
@@ -48,7 +48,7 @@ export function padFight(was: PadNow, now: PadNow, play: boolean, ms: number): v
   if (d && d !== dirOf(was) && selectDir(d)) spent = true;
   for (const b of pressed(was, now)) {
     if (!W.D.pad.faces.includes(b)) continue;
-    const a = faceAction(now, b); if (a) { as.set(b, a); inp.held[a] = true; press(a); }
+    const a = faceAction(now, b); if (a && !selectAgain(a)) { as.set(b, a); inp.held[a] = true; press(a); }
   }
   walk(was, now, ms);
 }

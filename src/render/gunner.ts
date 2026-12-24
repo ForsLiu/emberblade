@@ -4,6 +4,7 @@ import { game } from '../logic/state';
 import { lookBranch } from '../logic/branch';
 import { magNow } from '../logic/gunner';
 import { clamp } from '../logic/util';
+import { ammoCol, heroAmmo } from '../logic/ammo';
 import type { GrenadeProj, GunFx, Hero, WaveProj } from '../logic/types';
 import type { Pose } from './heroPose';
 import { g, px } from './gfx';
@@ -32,8 +33,15 @@ export function drawGun(h: Hero | null): void {
   if (h?.state === 'guard' && lookBranch() === 'cannon') { // 重炮手: the cannon's barrel itself across the front
     g.save(); acrossGun(); px(-14, -4, 26, 8, STONE_DK); px(-14, -4, 26, 2, STONE_LT); px(-14, -2, 26, 3, STONE); px(-6, -5, 3, 10, BRASS); px(4, -5, 3, 10, BRASS); px(12, -6, 4, 12, STONE_DK); px(12, -6, 4, 2, STONE); px(15, -3, 1, 6, '#10142a'); g.restore(); return;
   }
+  if (h?.state === 'guard' && lookBranch() === 'pistol') { // 双枪客: the two crossed in front
+    for (const a of [0.75, -0.75]) { g.save(); g.translate(11, 0); g.rotate(a - 0.6); g.translate(-13, 0); revolver(false); g.restore(); } return;
+  }
   if (h?.state === 'guard') { g.save(); acrossGun(); g.translate(-13, 0); revolver(false); g.restore(); return; }
   revolver(load);
+}
+/** 双枪客's other revolver, in the far hand (`p.far`); not while that hand is at something else. */
+export function farGun(p: Pose, x: number, by: number): void {
+  if (p.noGun) return; const [u, v] = p.far!; g.save(); g.translate(x + u, v + by); g.rotate(p.farTurn ?? 0); g.translate(-9, -2); revolver(false); g.restore();
 }
 /** From the shoulder's frame into a gun's held across the front, its middle in the hand (格挡). */
 export const acrossGun = (): void => { g.translate(11, 0); g.rotate(-0.6); };
@@ -47,7 +55,24 @@ function revolver(load: boolean): void {
 }
 
 /** The body holding a gun, over the 剑士's pose `p`; `walk` puts the legs in a walking step. */
-export function gunPose(h: Hero, p: Pose, walk: () => void): void {
+export function gunPose(h: Hero, p: Pose, walk: () => void): void { onePose(h, p, walk); if (lookBranch() === 'pistol') duoPose(h, p); }
+/** 双枪客 (BACKLOG 209) over it: the far hand has a gun too, low and ready, or up beside the other as they fire by turns. */
+function duoPose(h: Hero, p: Pose): void {
+  const k = h.state === 'move' ? h.mkey : null, s = h.move?.shots, t = h.mt;
+  if (h.state === 'guard') { p.noGun = true; return; }
+  if (['down', 'dead', 'getup', 'air', 'hurt'].includes(h.state) || p.ball || p.kneel) return;
+  if (h.state === 'idle') { p.crouch += 1; p.legA = 5; p.legB = -5; p.far = [11, -18]; p.farTurn = 0.35; return; }
+  if (k && ['grenade', 'kick', 'reload', 'windup', 'turret', 'bigShot', 'flamer'].includes(k)) { p.noGun = true; return; }
+  if (k && (k === 'atk1' || k === 'atk2' || (k === 'atk3' && s))) {
+    const at = s![1]?.t ?? 0, b = t >= at + 0.034 ? clamp(1 - (t - at - 0.034) / 0.12, 0, 1) : 0; p.far = [14 - Math.round(3 * b), -25 - Math.round(3 * b)]; p.farTurn = -0.4 * b; return;
+  }
+  if (k === 'fanfire') { const odd = Math.floor((t - 0.12) / 0.07) % 2; p.arm = odd ? -0.25 : 0.05; p.far = [14, odd ? -25 : -28]; p.farTurn = odd ? 0 : -0.3; return; }
+  if (k === 'hover') { const odd = Math.floor(t / 0.098) % 2; p.far = [12, -22]; p.farTurn = odd ? 0.55 : 0.8; return; }
+  if (k === 'spinKick' && t >= 0.22) { p.far = [11, -32]; p.farTurn = -0.85; return; }
+  if (k === 'air') { p.far = [12, -22]; p.farTurn = 0.55; return; }
+  p.far = [12, -21]; p.farTurn = 0.15;
+}
+function onePose(h: Hero, p: Pose, walk: () => void): void {
   if (h.state === 'run') p.arm = 0.6;
   if (h.state === 'guard') { p.arm = -0.1; p.far = [9, -21]; }
   if (h.state !== 'move' || !h.move) return;
@@ -118,21 +143,22 @@ export function drawBullet(p: WaveProj, sx: number): void {
     for (let i = 0; i < 4; i++) { g.globalAlpha = a * (0.7 - i * 0.15); px(sx - f * (9 + i * 6) - 3, y - 3 + i % 2 + w, 6, 6 - i, i < 1 ? FIRE : i < 2 ? '#c46a2a' : STONE_DK); }
     g.globalAlpha = a; px(sx - 4, y - 6, 8, 12, '#1b1b22'); px(sx - 6, y - 4, 12, 8, '#1b1b22'); px(sx - 4, y - 5, 4, 2, STONE); px(sx - 2, y - 2, 5, 5, GOLD); px(sx - 1, y - 1, 3, 3, STAR); return;
   }
-  const big = p.look === 'slug', y = Math.round(p.y - p.z), w = big ? 6 : 4, hi = big ? 3 : 2, f = p.face, a = g.globalAlpha;
+  const c = ammoCol(p.ammo) ?? GOLD, big = p.look === 'slug', y = Math.round(p.y - p.z), w = big ? 6 : 4, hi = big ? 3 : 2, f = p.face, a = g.globalAlpha;
   const x = f > 0 ? sx - w : sx;
-  g.globalAlpha = a * 0.45; px(f > 0 ? x - 6 : x + w, y, 6, 1, GOLD); g.globalAlpha = a;
-  px(x, y - 1, w, hi, GOLD); px(f > 0 ? x + w - 2 : x, y - 1, 2, hi, STAR);
+  g.globalAlpha = a * 0.45; px(f > 0 ? x - 6 : x + w, y, p.ammo ? 10 : 6, 1, c); g.globalAlpha = a;
+  px(x, y - 1, w, hi, c); px(f > 0 ? x + w - 2 : x, y - 1, 2, hi, STAR);
 }
 
-/** The 弹巢 (docs/ART.md 界面·弹巢): brass dots in a ring round (x, y), one dark for each shot gone, coming back one by one while it loads. */
+/** The 弹巢 (docs/ART.md 界面·弹巢): brass dots in a ring round (x, y), one dark for each shot gone, coming back one by one while it loads. 双枪客's two (BACKLOG 209): side by side, in the colour of the kind loaded. */
 export function drawMagHud(x: number, y: number): { lit: number; n: number } | null {
   const m = magNow(); if (!m) return null;
   const lit = m.load === null ? m.left : Math.floor(m.load * (m.n + 0.99));
+  const col = ammoCol(heroAmmo()), rings = col ? 2 : 1, per = m.n / rings;
   for (let i = 0; i < m.n; i++) {
-    const a = -Math.PI / 2 + (i / m.n) * Math.PI * 2, u = (x + Math.cos(a) * 4 - 1.5) * S, v = (y + Math.sin(a) * 4 - 1.5) * S, on = i >= m.n - lit;
+    const a = -Math.PI / 2 + (Math.floor(i / rings) / per) * Math.PI * 2, u = (x + (i % rings) * 13 + Math.cos(a) * 4 - 1.5) * S, v = (y + Math.sin(a) * 4 - 1.5) * S, on = i >= m.n - lit;
     cx.fillStyle = '#0b0d18'; cx.fillRect(u - 0.4 * S, v - 0.4 * S, 3.8 * S, 3.8 * S);
-    cx.fillStyle = on ? '#c9a24a' : '#6a5f74'; cx.fillRect(u, v, 3 * S, 3 * S);
-    if (on) { cx.fillStyle = '#f0d38a'; cx.fillRect(u, v, 1.4 * S, 1.2 * S); }
+    cx.fillStyle = on ? col ?? '#c9a24a' : '#6a5f74'; cx.fillRect(u, v, 3 * S, 3 * S);
+    if (on) { cx.fillStyle = col ? '#fff6d8' : '#f0d38a'; cx.fillRect(u, v, 1.4 * S, 1.2 * S); }
   }
   return { lit, n: m.n };
 }

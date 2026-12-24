@@ -165,7 +165,7 @@ body.portrait #tune{top:calc(var(--stageH,220px) + 16px);left:0;width:auto;borde
 body.touch.show:not(.portrait) #pad{opacity:0;transition:opacity .4s}
 body.touch.tuning #pad{display:none}
 #swapPad{position:fixed;inset:0;z-index:6;pointer-events:none}
-#swapPad[hidden]{display:none}
+#swapPad[hidden],#swapPad [hidden]{display:none}
 #swapPad button{position:absolute;pointer-events:auto;touch-action:none;background:transparent;border:0;border-radius:0;padding:0;margin:0;cursor:pointer}
 body.touch #tune kbd{display:none}
 </style>
@@ -698,7 +698,7 @@ body.touch .keys .kb{display:none}
  <div class="row"><button class="pri" data-act="apply">应用并重新开始</button><button data-act="reset">恢复默认</button><button data-act="back">关闭</button></div>
 </div></div>
 
-<div id="swapPad" hidden><button data-w="great"></button><button data-w="tachi"></button><button data-w="dual"></button><button data-w="light"></button></div>
+<div id="swapPad" hidden><button data-w="great"></button><button data-w="tachi"></button><button data-w="dual"></button><button data-w="light"></button><button data-w="fire"></button><button data-w="glue"></button><button data-w="burst"></button><button data-w="pierce"></button><button data-w="bounce"></button></div>
 <div id="skillTip" role="tooltip" hidden></div>
 <div id="skGhost" hidden></div>
 <div id="padMark" hidden></div>

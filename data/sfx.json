@@ -208,6 +208,32 @@
       { "tone": [1100, 1060, 0.03, 0.07], "wave": "square", "at": 0.05 },
       { "tone": [1240, 1200, 0.04, 0.08], "wave": "square", "at": 0.1 },
       { "noise": [0.05, 3200, 2400, 0.12], "filter": "bandpass", "q": 3, "at": 0.1 }
+    ] },
+    "ammoFire": { "gap": 0.1, "parts": [
+      {"noise": [0.04, 2600, 1800, 0.14], "filter": "bandpass", "q": 3, "at": 0},
+      {"tone": [523, 528.23, 0.14, 0.13], "wave": "triangle", "at": 0.05}
+    ] },
+    "ammoGlue": { "gap": 0.1, "parts": [
+      {"noise": [0.04, 2600, 1800, 0.14], "filter": "bandpass", "q": 3, "at": 0},
+      {"tone": [392, 395.92, 0.14, 0.13], "wave": "sine", "at": 0.05}
+    ] },
+    "ammoBurst": { "gap": 0.1, "parts": [
+      {"noise": [0.04, 2600, 1800, 0.14], "filter": "bandpass", "q": 3, "at": 0},
+      {"tone": [330, 333.3, 0.14, 0.13], "wave": "triangle", "at": 0.05}
+    ] },
+    "ammoPierce": { "gap": 0.1, "parts": [
+      {"noise": [0.04, 2600, 1800, 0.14], "filter": "bandpass", "q": 3, "at": 0},
+      {"tone": [784, 791.84, 0.14, 0.13], "wave": "triangle", "at": 0.05}
+    ] },
+    "ammoBounce": { "gap": 0.1, "parts": [
+      {"noise": [0.04, 2600, 1800, 0.14], "filter": "bandpass", "q": 3, "at": 0},
+      {"tone": [659, 665.59, 0.14, 0.13], "wave": "triangle", "at": 0.05}
+    ] },
+    "ting": { "gap": 0.05, "parts": [
+      {"tone": [2400, 2100, 0.09, 0.06], "wave": "sine", "at": 0}
+    ] },
+    "pop": { "gap": 0.06, "parts": [
+      {"noise": [0.09, 900, 260, 0.16], "filter": "lowpass", "q": 1, "at": 0}
     ] }
   }
 }

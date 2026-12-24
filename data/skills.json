@@ -367,5 +367,10 @@
     "armor": false, "inv": null, "mp": 15, "cd": 4, "dur": 0.36, "cancel": 0.24,
     "rally": {"t": 0.12, "sight": 260, "mark": 5, "turret": {"n": 4, "every": 0.08, "mult": 0.2, "knock": 10, "stun": 0.2, "stop": 0}, "run": 2, "first": {"knock": 90, "stun": 0.5, "stop": 0.07, "shake": 3}},
     "bot": {"to": 240}
+  },
+  "ammo": {
+    "name": "换弹", "desc": "弹出面板，选一种子弹。", "school": "pistol", "cls": "gunner", "cat": "other", "from": {"master": "jesse"}, "lv": 20, "ways": [],
+    "mp": 0, "cd": 1, "dur": 0, "cancel": 0, "armor": false, "inv": null,
+    "panel": {"slow": 0.25, "open": 1.2, "first": 2}
   }
 }

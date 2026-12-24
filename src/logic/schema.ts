@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { MON_KINDS } from './consts';
 import { num, opt, prob, Box, HitSpec, BlastSpec, LobSpec, MachineSpec, RallySpec, RingSpec, MeleeHit, WaveSpec, SlamSpec, MoveSpec, GunMoves, WAYS } from './schemaBase';
 import { SLOTS, STAT_KEYS, ItemLv, Equip, EquipDrop, SetData, EpicData, Rain, Orbit, Thunder, Flaw, Drinker, Wolf, Requiem, Sleepless, Thousand, SwordCase, gearChecks } from './gearSchema';
-import { BRANCH_IDS, WEAPONS, Branch, HeatCore, Weapon } from './branchSchema';
+import { BRANCH_IDS, WEAPONS, AMMO, Branch, HeatCore, AmmoCore, TwinCore, Weapon } from './branchSchema';
 import { Skill, SkillBar, Circles, SCHOOLS, skillChecks } from './skillSchema';
 import { TownData } from './townSchema';
 import { SfxData } from './sfxSchema';
@@ -15,7 +15,7 @@ import { ATTACK_KINDS, AttackData, BossAttack, BossData, withAttacks } from './m
 export { ATTACK_KINDS, BOSS_DO, BOSS_STATES } from './monsterSchema';
 export { TOWN_VOICES } from './townSchema';
 export { CHANNELS, SFX_NAMES, type Channel, type HeldName, type SfxData, type SfxName, type SfxOpts, type Volumes } from './sfxSchema';
-export { BRANCH_IDS, WEAPONS } from './branchSchema';
+export { AMMO, BRANCH_IDS, WEAPONS } from './branchSchema';
 export { SCHOOLS } from './skillSchema';
 
 /** HP, MP, attack, crit and the rest come from the level, the class and the gear (data/growth.json, logic/heroStats.ts). */
@@ -55,7 +55,7 @@ const DojoData = z.object({ start: num, maxPosts: z.number().int().min(1), gap: 
   hitBack: z.object({ every: num.positive(), near: num.positive(), atk: num.min(0), mob: AttackData, elite: AttackData, boss: AttackData }),
   // BACKLOG 42 sequence bot: walk up to within `near` px of the post (standing `stand` px off it, within `depth` px of its row), a press not taken is pressed again after `repress` s; BACKLOG 98 `seq`: each branch's fixed sequence for `npm run balance -- dojo`, at hero level `seqLv`
   bot: z.object({ near: num.positive(), stand: num.min(0), depth: num.positive(), repress: num.positive() }),
-  seq: z.object({ blood: z.string().min(1), rune: z.string().min(1), saint: z.string().min(1), cannon: z.string().min(1), clock: z.string().min(1) }), seqLv: z.number().int().min(1),
+  seq: z.object({ blood: z.string().min(1), rune: z.string().min(1), saint: z.string().min(1), cannon: z.string().min(1), clock: z.string().min(1), pistol: z.string().min(1) }), seqLv: z.number().int().min(1),
   // BACKLOG 117 `seqAwake`: each branch's sequence after the 镜湖 (open the 觉醒技, a round in its state, the 解放), at `seqAwakeLv`
   seqAwake: z.object({ blood: z.string().min(1), rune: z.string().min(1), saint: z.string().min(1) }), seqAwakeLv: z.number().int().min(1),
   // BACKLOG 138 (SPEC M5 11.): `seqDraw` (拔刀术 charged full, for 雷鸣 and 剑术院), `seqBreak` (`wind` waits for the post's wind-up,
@@ -270,7 +270,7 @@ export const GameDataSchema = z.object({
   town: TownData,
   sfx: SfxData, music: MusicData,
   dojo: DojoData,
-  branches: z.object({ blood: Branch, rune: Branch, saint: Branch, cannon: Branch, clock: Branch }),
+  branches: z.object({ blood: Branch, rune: Branch, saint: Branch, cannon: Branch, clock: Branch, pistol: Branch }),
   status: StatusData,
   growth: GrowthData,
   view: ViewData,
@@ -344,6 +344,9 @@ export type BranchId = (typeof BRANCH_IDS)[number];
 export type SkillData = z.infer<typeof Skill>;
 export type BranchData = z.infer<typeof Branch>;
 export type WeaponId = (typeof WEAPONS)[number];
+export type AmmoId = (typeof AMMO)[number];
+export type AmmoCore = z.infer<typeof AmmoCore>;
+export type TwinCore = z.infer<typeof TwinCore>;
 export type WeaponSpec = z.infer<typeof Weapon>;
 export type DojoSize = (typeof DOJO_SIZES)[number];
 export type DojoData = z.infer<typeof DojoData>;

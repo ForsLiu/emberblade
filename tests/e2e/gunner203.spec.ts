@@ -18,7 +18,7 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORTS.l
       try { await expect.poll(f, { timeout: 15_000, intervals: [50] }).toBe(true); } finally { if (b) await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); else await page.keyboard.up('KeyX'); }
     };
     await openGame(page, '?dev'); await go('#ovTitle button[data-act="new"]'); await go('#rsCards [data-new]'); await go('#ovName button[data-act="nameOk"]');
-    await expect(page.locator('#clsCards .shut .lk')).toHaveCount(3); await go('#clsCards [data-cls="gunner"]'); await expect(page.locator('#clsOk')).toHaveText('就选枪手');
+    await expect(page.locator('#clsCards .shut .lk')).toHaveCount(4); await go('#clsCards [data-cls="gunner"]'); await expect(page.locator('#clsOk')).toHaveText('就选枪手');
     await shot(page, `203_${tag}_class`); await go('#clsOk'); for (let n = 0; n < 3; n++) await go('#ovStory');
 
     await expect.poll(async () => (await yard(page))?.bottles).toBe(3); await page.waitForTimeout(400); await shot(page, `203_${tag}_yard`);
@@ -53,7 +53,7 @@ test('d: straight to the door without a shot; 落星镇 from the pause menu; wha
   await page.keyboard.press('KeyP'); await page.click('#ovPause [data-act="title"]'); await page.click('#tCont'); await expect(page.locator('#ovTown')).toHaveClass(/show/); expect(await yard(page)).toBeNull();
   await page.evaluate(() => { const G = window.__game; Object.assign(G.save, { cleared: 5, finished: true }); G.level(30); G.goto('town'); });
   await expect.poll(() => page.evaluate(() => window.__game.state().town?.guide.key)).toBe('town.done');
-  await page.click('#bChange'); await expect(page.locator('#chCards .pcard')).toHaveCount(3); await expect(page.locator('#chCards .pcard').nth(1)).toHaveAttribute('data-branch', 'cannon'); /* 重炮手 (BACKLOG 207), 发条师 (208), the rest as they are made */ await expect(page.locator('#chCards')).toContainText('不拜师，只用枪手自己的技能。'); await expect(page.locator('#chCards')).not.toContainText('剑士');
+  await page.click('#bChange'); await expect(page.locator('#chCards .pcard')).toHaveCount(4); await expect(page.locator('#chCards .pcard').nth(1)).toHaveAttribute('data-branch', 'cannon'); /* 重炮手 (BACKLOG 207), 发条师 (208), 双枪客 (209) */ await expect(page.locator('#chCards')).toContainText('不拜师，只用枪手自己的技能。'); await expect(page.locator('#chCards')).not.toContainText('剑士');
   await page.click('#ovChange button[data-act="town"]'); await page.click('#ovTown button[data-act="depart"]'); const d6 = page.locator('#dgList button[data-dg="5"]'); await expect(d6).toBeDisabled(); await expect(d6).toHaveAttribute('data-lock', '后续版本');
   await d6.click({ force: true }); await expect(page.locator('#ovSelect')).toHaveClass(/show/); await shot(page, '203_d_later');
   expect(errors).toEqual([]);

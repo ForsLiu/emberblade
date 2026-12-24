@@ -2,27 +2,31 @@
 // 下 双刀, 右 光剑), each a deep indigo round ground with a thin dark-gold edge, the weapon's small silhouette and its name
 // under it; on a keyboard the key in the cell's corner; the cell of the weapon in hand darker. While it is open the whole
 // picture is a step darker with a deep indigo rim (time is slow). ui/swapPad.ts lays tap targets over the same cells.
+// 换弹's (BACKLOG 209) is the same with a fifth cell in the middle: a round of each kind; the one loaded has a brighter edge.
 import { W } from '../logic/state';
 import { clamp } from '../logic/util';
-import { WEAPONS, type WeaponId } from '../logic/data';
-import { heroWeapon, weaponSpec } from '../logic/saint';
-import { pickKey, swapOpen } from '../logic/swap';
+import type { AmmoId, WeaponId } from '../logic/data';
+import { ammoCol, heroAmmo } from '../logic/ammo';
+import { pickCells, pickKey, pickNow, swapOpen, type PickId } from '../logic/swap';
 import { ui } from '../ui/uiState';
 import { cx, S, view } from './screen';
 import { hudInfo, R, T, textWidth } from './hud';
 import { DARK_GOLD } from '../logic/consts';
 
 /** A cell's side and the gap from the panel's middle to each cell's middle, in view px. */
-const CELL = 18, GAP = 22;
-const STEP: Record<string, [number, number]> = { up: [0, -1], left: [-1, 0], down: [0, 1], right: [1, 0] };
+const CELL = 18, GAP4 = 22;
+/** 换弹's cells are farther out: the middle one's name goes under it. */
+const GAP5 = 28;
+const STEP: Record<string, [number, number]> = { up: [0, -1], left: [-1, 0], down: [0, 1], right: [1, 0], mid: [0, 0] };
 const INDIGO = '#1a1f3a', STAR = '#fff6d8', STEEL = '#d9dee8', STEEL_DK = '#7d808c';
 
 /** The four cells (view px: middle x, y and side) over the hero's head, kept on screen; [] when the panel is shut. */
-export function swapCells(cam: number): { id: WeaponId; x: number; y: number; s: number }[] {
+export function swapCells(cam: number): { id: PickId; name: string; dir: string; x: number; y: number; s: number }[] {
   const h = W.hero; if (!swapOpen() || !h) return [];
+  const cells = pickCells(), GAP = cells.length > 4 ? GAP5 : GAP4;
   const mx = clamp(h.x - cam - view.x0, GAP + CELL, view.w - GAP - CELL);
   const my = Math.max(view.top + GAP + CELL + 26, view.top + h.y - h.z - 44 - CELL - GAP);
-  return WEAPONS.map((id) => { const d = STEP[weaponSpec(id)?.dir ?? 'up']; return { id, x: mx + d[0] * GAP, y: my + d[1] * GAP, s: CELL }; });
+  return cells.map(({ id, name, dir }) => { const d = STEP[dir]; return { id, name, dir, x: mx + d[0] * GAP, y: my + d[1] * GAP, s: CELL }; });
 }
 
 /** The darker picture and the deep indigo rim while the panel is open (over the world, under the HUD). */
@@ -47,18 +51,23 @@ function icon(id: WeaponId, x: number, y: number): void {
   cx.restore();
 }
 
+/** A round of kind `col` standing in a cell centred at (x, y): a brass case, the bullet in its colour. */
+function round(col: string, x: number, y: number): void {
+  const r = (a: number, b: number, c: number, d: number, f: string): void => { cx.fillStyle = f; cx.fillRect((x + a) * S, (y + b) * S, c * S, d * S); };
+  r(-3, 0, 6, 6, '#b08d57'); r(-3, 0, 2, 6, '#e0c088'); r(-3.5, 5, 7, 1.5, '#6b4a2f'); r(-3, -4, 6, 4, col); r(-2, -6, 4, 2, col); r(-1, -7, 2, 1, col); r(-2, -5, 1.5, 4.5, STAR);
+}
+
 /** The panel itself (after the HUD, so it is never under it). */
 export function drawSwapPanel(cam: number): void {
   const cells = swapCells(cam); if (!cells.length) return;
-  const inHand = heroWeapon();
+  const inHand = pickNow(), ammo = !!heroAmmo();
   for (const c of cells) {
-    const w = weaponSpec(c.id); if (!w) continue;
     const r = c.s / 2, mine = c.id === inHand;
     cx.beginPath(); cx.arc(c.x * S, c.y * S, r * S, 0, Math.PI * 2);
-    cx.fillStyle = INDIGO; cx.fill(); cx.lineWidth = Math.max(1, 0.8 * S); cx.strokeStyle = DARK_GOLD; cx.stroke();
-    icon(c.id, c.x, c.y);
-    if (mine) { cx.beginPath(); cx.arc(c.x * S, c.y * S, r * S, 0, Math.PI * 2); cx.fillStyle = 'rgba(6,5,14,.6)'; cx.fill(); }
-    T(w.name, c.x, c.y + r + 3.5, 4.5, mine ? '#8a8496' : '#efe6d8', 'center', 800);
+    cx.fillStyle = INDIGO; cx.fill(); cx.lineWidth = Math.max(1, 0.8 * S); cx.strokeStyle = ammo && mine ? STAR : DARK_GOLD; if (ammo && mine) cx.lineWidth = 1.5 * S; cx.stroke();
+    if (ammo) round(ammoCol(c.id as AmmoId)!, c.x, c.y); else icon(c.id as WeaponId, c.x, c.y);
+    if (mine && !ammo) { cx.beginPath(); cx.arc(c.x * S, c.y * S, r * S, 0, Math.PI * 2); cx.fillStyle = 'rgba(6,5,14,.6)'; cx.fill(); }
+    T(c.name, c.x, c.y + r + 3.5, 4.5, mine && !ammo ? '#8a8496' : '#efe6d8', 'center', 800);
     // the key in the cell's corner, keyboard only (the touch layout taps the cell)
     if (!ui.touchMode) { const k = pickKey(c.id), kw = Math.max(5, textWidth(k, 4, 800) + 2); hudInfo.pickKeys[c.id] = k; R(c.x + r - 0.5 - kw / 2, c.y - r - 1, kw, 5.5, '#0b0810'); T(k, c.x + r - 0.5, c.y - r + 1.8, 4, DARK_GOLD, 'center', 800); }
   }

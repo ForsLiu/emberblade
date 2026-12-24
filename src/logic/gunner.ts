@@ -12,7 +12,9 @@ import { bigOf, bigWave } from './pace';
 import { aimLob, blowAt } from './grenade';
 import { MOUTH, shellOut } from './heavy';
 import { branchTally } from './stats';
-import type { GameData, MeleeHit, MoveSpec, WaveSpec } from './data';
+import { takesPassives } from './branch';
+import { ammoCol, heroAmmo, takeRound, twinCore } from './ammo';
+import type { AmmoId, GameData, MeleeHit, MoveSpec, WaveSpec } from './data';
 import type { WeaponMove } from './saint';
 import type { Hero } from './types';
 
@@ -22,23 +24,27 @@ const S = { left: 0, dry: false };
 /** The 枪手's moves; null for any other class. */
 const gun = (): GameData['moves']['gunner'] | null => (save.cls === 'gunner' ? W.D.moves.gunner : null);
 export const isGunner = (): boolean => !!gun();
+/** Shots a full 弹巢 holds; 双枪客's two hold twelve (BACKLOG 209). */
+export const magSize = (): number => { const G = gun(); return G ? twinCore()?.mag ?? G.mag : 0; };
+/** 换弹 (BACKLOG 209): full at once, no shell of it drawn here. */
+export function fillMag(): void { S.left = magSize(); }
 
 /** A new run, a new room, 一键复位: full. */
 export function resetGunner(): void {
-  S.left = gun()?.mag ?? 0; S.dry = false; hoverFrom.cast = -1; aimLob(null);
+  S.left = magSize(); S.dry = false; hoverFrom.cast = -1; aimLob(null);
   const h = W.hero; if (h?.state === 'move' && h.mkey === 'reload') Object.assign(h, { state: 'idle', st: 0, move: null, mkey: null }); // a 装弹 under way is over
 }
 /** The 弹巢 (the HUD, the bots, the tests): shots left of how many, and how far the 装弹 under way is (null: none); null for other classes. */
 export function magNow(): { left: number; n: number; load: number | null } | null {
   const G = gun(), h = W.hero; if (!G) return null;
-  return { left: S.left, n: G.mag, load: h?.state === 'move' && h.mkey === 'reload' ? Math.min(1, h.mt / G.reload.dur) : null };
+  return { left: S.left, n: magSize(), load: h?.state === 'move' && h.mkey === 'reload' ? Math.min(1, h.mt / G.reload.dur) : null };
 }
 export const magEmpty = (): boolean => !!gun() && S.left <= 0;
 
 /** 后跳 and 前滚翻 fill it the moment they start. */
 export function evadeLoad(): void {
-  const G = gun(); if (!G || S.left >= G.mag) return;
-  S.left = G.mag; branchTally.rollLoads++; shells(true); sfx('cylinder');
+  const G = gun(); if (!G || S.left >= magSize()) return;
+  S.left = magSize(); branchTally.rollLoads++; shells(true); sfx('cylinder');
 }
 /** Empty with the hero's hands free: 装弹 starts by itself, always from its beginning. Not one of the hero's attacks: no cast, no use counted. */
 export function startReload(h: Hero): void {
@@ -50,7 +56,7 @@ export function startReload(h: Hero): void {
 export function reloadStep(h: Hero, d: MoveSpec): void {
   if (h.mkey !== 'reload') return;
   if (inp.buf && (inp.buf === 'atk' || waitsLoad(W.D.skills[inp.buf])) && game.atime - inp.bufT < BUF_T) { inp.bufT = game.atime; if (!S.dry) { S.dry = true; sfx('dry'); } }
-  if (h.mt >= d.dur) { S.left = gun()?.mag ?? 0; branchTally.reloads++; sfx('cylinder'); }
+  if (h.mt >= d.dur) { S.left = magSize(); branchTally.reloads++; sfx('cylinder'); }
 }
 
 /**
@@ -63,17 +69,23 @@ export function attackMove(h: Hero, key: 'atk1' | 'atk2' | 'atk3'): MoveSpec | n
     const at = { x: h.x, y: h.y, z: h.z, face: inp.ax ? (inp.ax > 0 ? 1 : -1) : h.face };
     if (W.ents.some((m) => !m.dead && !m.remove && m.state !== 'spawn' && strikable(m) && boxHit(at, G.near, m))) { branchTally.butts++; return G.butt; }
   }
-  return S.left > 0 ? ({ ...G[key], walk: G.moveAtk * W.D.hero.walk } as WeaponMove) : null;
+  return S.left > 0 ? ({ ...twinShots(G[key], key), walk: (twinCore()?.moveAtk ?? G.moveAtk) * W.D.hero.walk } as WeaponMove) : null;
+}
+
+/** 双枪 (BACKLOG 209): one bullet from each gun a press, the second `gap` s after the first; anyone else's as it is. */
+function twinShots(d: MoveSpec, key: 'atk1' | 'atk2' | 'atk3'): MoveSpec {
+  const C = twinCore(), s = d.shots?.[0]; if (!C || !s) return d;
+  return { ...d, shots: [0, 1].map((i) => ({ ...s, t: s.t + i * C.gap, mult: C.mult[key] })) };
 }
 
 /** The 枪托 stays where it is with something already within its `stopNear` px: its step in would carry the hero past it. */
 export const buttStays = (e: Hero, d: MoveSpec): boolean => e.mkey === 'atk3' && d.stopNear !== undefined && !!gun() && W.ents.some((m) => !m.dead && m.state !== 'spawn' && strikable(m) && boxHit(e, [0, d.stopNear!, d.hits![0].box[2], 0, d.hits![0].box[4]], m));
 
-/** 快枪 (BACKLOG 204) as it is cast now: one shot for each left in the 弹巢. Any other skill as it is. */
+/** 快枪 (BACKLOG 204) as it is cast now: one shot for each left in the 弹巢 (双枪客's lighter, twice as many). Any other skill as it is. */
 export function fanMove<T extends MoveSpec>(d: T, left = S.left): T {
   const F = d.fan; if (!F) return d;
-  const n = Math.max(1, left), at = (i: number): number => F.t + F.every * i;
-  return { ...d, dur: at(n) + F.after, cancel: at(n - 1) + F.cancel, shots: Array.from({ length: n }, (_, i) => ({ ...F.shot, t: at(i) })) };
+  const shot = twinCore() ? { ...F.shot, mult: twinCore()!.fan } : F.shot, n = Math.max(1, left), at = (i: number): number => F.t + F.every * i;
+  return { ...d, dur: at(n) + F.after, cancel: at(n - 1) + F.cancel, shots: Array.from({ length: n }, (_, i) => ({ ...shot, t: at(i) })) };
 }
 /** Skill `k` pressed with the 弹巢 empty while it shoots from it (快枪): like 普攻 it waits for the 装弹. */
 export const waitsLoad = (d: MoveSpec | undefined): boolean => !!d?.fan && magEmpty();
@@ -85,15 +97,16 @@ export function gunShots(e: Hero, d: MoveSpec, t: number): void {
     e.hitDone.add(id); if (d.ammo) S.left = Math.max(0, S.left - d.ammo);
     shoot(e, s);
     if (d.fan) W.parts.push({ ...SHELL, face: e.face, x: e.x + e.face * 8, y: e.y, z: e.z + 28, vx: -e.face * rnd(60, 130), vz: rnd(40, 90) }); // flying back over the shoulder
-    if (d.fan && i === d.shots!.length - 1) { S.left = gun()?.mag ?? 0; shells(); sfx('cylinder'); } // 快枪 fills it again
+    if (d.fan && i === d.shots!.length - 1) { S.left = magSize(); shells(); sfx('cylinder'); } // 快枪 fills it again
   });
 }
 /** Height of the muzzle and how far in front of the hero it is, px. */
 export const MUZZLE = { x: 20, z: 25 };
 /** One bullet: a wave as any other of the hero's (logic/projectiles.ts moves it and strikes), only its look is its own. */
 function shoot(e: Hero, s0: WaveSpec): void {
-  const shell = !!s0.boom, slug = e.mkey === 'atk3', out = shell ? MOUTH.x - 4 : 16, s = bigWave(s0, bigOf(e));
-  W.projs.push({ isProj: true, k: 'wave', x: e.x + e.face * out, y: e.y, z: shell ? MOUTH.z : MUZZLE.z, vx: e.face * s.speed, face: e.face, life: (s.range + 16 - out) / s.speed, h: s, hit: new Set(), t: 0, src: e.mkey ?? 'other', cast: e.cast, big: bigOf(e), look: shell ? 'shell' : slug ? 'slug' : 'bullet', from: e.x });
+  const shell = !!s0.boom, slug = e.mkey === 'atk3', out = shell ? MOUTH.x - 4 : 16, R = shell ? null : takeRound(e.mkey), s1 = bigWave(s0, bigOf(e));
+  const s = R ? { ...s1, mult: (s1.mult ?? 1) * R.k, ...(R.ammo === 'pierce' ? { pierce: true } : {}) } : s1;
+  W.projs.push({ isProj: true, k: 'wave', x: e.x + e.face * out, y: e.y, z: shell ? MOUTH.z : MUZZLE.z, vx: e.face * s.speed, face: e.face, life: (s.range + 16 - out) / s.speed, h: s, hit: new Set(), t: 0, src: e.mkey ?? 'other', cast: e.cast, big: bigOf(e), look: shell ? 'shell' : slug ? 'slug' : 'bullet', from: e.x, ...(R ? { ammo: R.ammo } : {}) });
   if (shell) { shellOut(e); return; }
   flash(e, slug ? 7 : 5); sfx(slug ? 'gunHeavy' : 'gun');
 }
@@ -101,10 +114,12 @@ function shoot(e: Hero, s0: WaveSpec): void {
 const FIRE = '#ff8a2a', GOLD = '#ffd36b', IVORY = '#efe3c8', SMOKE = '#5a5a68', BRASS = '#b08d57';
 /** The end of the barrel as the hero is drawn (render/gunner.ts gunPose), px in front and up: a level shot, 跃射, 回旋踢射's upward shots, 滞空射击. */
 export const BARREL = { level: [24, 26], air: [20, 14], up: [14, 40], hover: [18, 14] } as const;
+/** The colour of the bullets the move under way fires (双枪客's kind, BACKLOG 209); null: the plain star gold. */
+const tint = (): string | null => (takesPassives(W.hero?.mkey) ? ammoCol(heroAmmo() as AmmoId | null) : null);
 /** The fire at the muzzle (docs/ART.md 枪口的火): `r` px, two frames, a gold point in it, a thread of smoke. */
 function flash(e: Hero, r: number, [dx, dz]: readonly [number, number] = BARREL.level): void {
   const x = e.x + e.face * dx, z = e.z + dz;
-  W.parts.push({ t: 'muzzle', x, y: e.y, z, face: e.face, vx: 0, vz: 0, life: 0.034, max: 0.034, size: r, col: FIRE });
+  W.parts.push({ t: 'muzzle', x, y: e.y, z, face: e.face, vx: 0, vz: 0, life: 0.034, max: 0.034, size: r, col: tint() ?? FIRE });
   W.parts.push({ t: 'smoke', x: x + e.face * 3, y: e.y, z: z + 2, vx: e.face * rnd(4, 12), vz: rnd(8, 16), life: 0.35, max: 0.35, size: 2, col: SMOKE });
 }
 /** A spent shell: down to the floor, a hop, and gone. */
@@ -112,7 +127,7 @@ const SHELL = { t: 'shell', life: 0.75, max: 0.75, size: 4, col: BRASS, g: 420 }
 /** Six brass shells fall out of the open 弹巢, clear of the body in front; `flung` out behind by a roll or a 后跳. */
 function shells(flung = false): void {
   const h = W.hero; if (!h) return;
-  for (let i = 0; i < W.D.moves.gunner.mag; i++) W.parts.push({ ...SHELL, face: h.face, x: h.x + h.face * (flung ? -6 : 17) + rnd(-3, 3), y: h.y, z: h.z + 18, vx: h.face * (flung ? -rnd(50, 130) : rnd(2, 40)), vz: rnd(10, 70) });
+  for (let i = 0; i < magSize(); i++) W.parts.push({ ...SHELL, face: h.face, x: h.x + h.face * (flung ? -6 : 17) + rnd(-3, 3), y: h.y, z: h.z + 18, vx: h.face * (flung ? -rnd(50, 130) : rnd(2, 40)), vz: rnd(10, 70) });
 }
 /** What a 枪手's own blow looks and sounds like as it lands its box (in place of a sword's trail, docs/ART.md 枪手的技能特效). */
 export function gunFx(e: Hero, key: string | null, h: MeleeHit): void {
@@ -126,16 +141,16 @@ export function gunFx(e: Hero, key: string | null, h: MeleeHit): void {
   else if (key === 'spinKick') {
     if (!h.gun) { for (const [r, col] of [[30, IVORY], [36, IVORY]] as const) W.parts.push({ t: 'ringfx', x: e.x, y: e.y, z: e.z + 16, r, vr: 24, life: 0.16, max: 0.16, col }); dust(e.x, e.y, 5); }
     else { // leaning back, up at what was kicked into the air
-      for (let i = 0; i < 3; i++) W.parts.push({ t: 'spark', x: e.x + e.face * (14 + i * 6), y: e.y, z: e.z + 32 + i * 6, vx: e.face * 440, vz: 440, life: 0.13, max: 0.13, size: 2, col: i ? GOLD : '#fff6d8', g: 0 });
+      for (let i = 0; i < 3; i++) W.parts.push({ t: 'spark', x: e.x + e.face * (14 + i * 6), y: e.y, z: e.z + 32 + i * 6, vx: e.face * 440, vz: 440, life: 0.13, max: 0.13, size: 2, col: i ? tint() ?? GOLD : '#fff6d8', g: 0 });
       flash(e, 5, BARREL.up); sfx('gun');
     }
   }
   else if (key === 'dash') dust(e.x + e.face * 8, e.y, 5);
   else if (key === 'air') { // down and ahead: three short lines in a row
-    for (let i = 0; i < 3; i++) W.parts.push({ t: 'spark', x: e.x + e.face * (18 + i * 5), y: e.y, z: e.z + 18 - i * 3, vx: e.face * 560, vz: -330, life: 0.13, max: 0.13, size: 2, col: i ? GOLD : '#fff6d8', g: 0 });
+    for (let i = 0; i < 3; i++) W.parts.push({ t: 'spark', x: e.x + e.face * (18 + i * 5), y: e.y, z: e.z + 18 - i * 3, vx: e.face * 560, vz: -330, life: 0.13, max: 0.13, size: 2, col: i ? tint() ?? GOLD : '#fff6d8', g: 0 });
     flash(e, 5, BARREL.air); sfx('gun');
   } else if (key === 'scatter') {
-    for (let i = 0; i < 9; i++) W.parts.push({ t: 'spark', x: e.x + e.face * 22, y: e.y + rnd(-4, 4), z: e.z + MUZZLE.z, vx: e.face * rnd(380, 620), vy: (i - 4) * 28, vz: (random() - 0.5) * 130, life: 0.16, max: 0.16, size: 2, col: i % 3 ? GOLD : '#fff6d8', g: 0 });
+    for (let i = 0; i < 9; i++) W.parts.push({ t: 'spark', x: e.x + e.face * 22, y: e.y + rnd(-4, 4), z: e.z + MUZZLE.z, vx: e.face * rnd(380, 620), vy: (i - 4) * 28, vz: (random() - 0.5) * 130, life: 0.16, max: 0.16, size: 2, col: i % 3 ? tint() ?? GOLD : '#fff6d8', g: 0 });
     flash(e, 11); dust(e.x, e.y, 5); sfx('gunHeavy');
   }
 }
@@ -149,7 +164,7 @@ export function hoverStep(e: Hero, d: MoveSpec, t: number, shot: boolean): void 
   if (t <= H.to) { const u = Math.min(1, t / H.rise); if (hoverFrom.cast !== e.cast) Object.assign(hoverFrom, { cast: e.cast, z: e.z }); e.z = Math.max(1, hoverFrom.z + (H.z - hoverFrom.z) * (1 - (1 - u) ** 2)); e.vz = 0; }
   if (!shot || !d.multi) return;
   blowAt(e, d.multi.box);
-  for (let i = 0; i < 3; i++) W.parts.push({ t: 'spark', x: e.x + e.face * (16 + i * 9), y: e.y + rnd(-5, 5), z: e.z + 18 - i * 7, vx: e.face * rnd(380, 520), vz: -rnd(330, 460), life: 0.16, max: 0.16, size: 3, col: i ? GOLD : '#fff6d8', g: 0 });
+  for (let i = 0; i < 3; i++) W.parts.push({ t: 'spark', x: e.x + e.face * (16 + i * 9), y: e.y + rnd(-5, 5), z: e.z + 18 - i * 7, vx: e.face * rnd(380, 520), vz: -rnd(330, 460), life: 0.16, max: 0.16, size: 3, col: i ? tint() ?? GOLD : '#fff6d8', g: 0 });
   flash(e, 6, BARREL.hover); sfx('gun');
   W.parts.push({ ...SHELL, face: e.face, x: e.x, y: e.y, z: e.z + 18, vx: -e.face * rnd(20, 60), vz: rnd(20, 70) });
 }
