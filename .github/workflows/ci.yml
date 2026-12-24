@@ -19,11 +19,11 @@ jobs:
     if: github.event_name == 'push' || !contains(github.event.pull_request.title, '[WIP]')
     # pinned: on ubuntu-latest = 26.04 `playwright install --with-deps` cannot find its font packages (2026-12-10)
     runs-on: ubuntu-24.04
-    # BACKLOG 161: the browser tests in four parts side by side (tests/e2e/shards.json); automerge waits for all four
+    # BACKLOG 161: the browser tests in five parts side by side (tests/e2e/shards.json); automerge waits for all five
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5]
     timeout-minutes: 70
     steps:
       - uses: actions/checkout@v5
@@ -37,6 +37,9 @@ jobs:
       - name: Type check and unit tests
         if: hashFiles('package-lock.json') != '' && matrix.shard == 1
         run: npm run check
+      - name: Pictures drawn and checked
+        if: hashFiles('package-lock.json') != '' && matrix.shard == 1
+        run: npm run check:draw
       - name: Whole fights simulated
         if: hashFiles('package-lock.json') != '' && matrix.shard == 1
         run: npm run check:sim

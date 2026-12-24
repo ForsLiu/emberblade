@@ -5,7 +5,7 @@ import { collectErrors, newMobilePage, openGame, press, SHOTS, VIEWPORTS } from 
 // BACKLOG 183 (SPEC M6 16., reports/171-终幕试玩.md 建议 3): 灵阵师 with a 亡灵骑士 and 统领 out brings 你的影子 down with real
 // blows; hands off, the three spots light up and the summons, still out, decide nothing (screenshot
 // `{d,l,p}_183_lit.png`: behind the hand, the hollow and the light, faint; how faint, and the looks of each move, are
-// tests/unit/effects183.test.ts; every copied move in the game itself is echo165.spec.ts).
+// tests/draw/effects183.test.ts; every copied move in the game itself is echo165.spec.ts).
 const FIXTURE = JSON.parse(fs.readFileSync('tests/fixtures/ch3start.json', 'utf8'));
 for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORTS.landscape, true], ['p', VIEWPORTS.portrait, true]] as const) {
   test(`${tag}: 灵阵师's summons stay out behind the three spots`, async ({ browser }) => {

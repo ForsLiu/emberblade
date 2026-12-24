@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { collectErrors, SHOTS, VIEWPORTS } from './helpers';
 
 // BACKLOG 176 (SPEC M6 16., docs/ART.md M6 统一重画): the redrawn hero in the game itself, each branch standing, running and
-// mid-swing in the 修炼场 (the pixel checks are tests/unit/hero176.test.ts), and `__game.perf()`: how long drawing takes.
+// mid-swing in the 修炼场 (the pixel checks are tests/draw/hero176.test.ts), and `__game.perf()`: how long drawing takes.
 test('d: the redrawn hero of each branch in the 修炼场; perf() times the drawing', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: VIEWPORTS.desktop }), page = await ctx.newPage(), errors = collectErrors(page);
   await page.goto('./?dev&dojo&learn=all'); await page.waitForFunction(() => !!window.__game);

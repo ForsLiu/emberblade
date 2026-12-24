@@ -1,5 +1,5 @@
 // The game's icon (docs/ART.md "图标"): one 32×32 grid, blown up by whole pixels into every size a page, a phone or
-// the desktop build asks for. `node scripts/icon.mjs` writes them to public/icons/; tests/unit/icon192 redraws and compares.
+// the desktop build asks for. `node scripts/icon.mjs` writes them to public/icons/; tests/draw/icon192 redraws and compares.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { deflateSync } from 'node:zlib';

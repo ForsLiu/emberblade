@@ -1,0 +1,14 @@
+修炼场（觉醒）：三派各用 data/dojo.json 的 `seqAwake`，对照同等级的 `seq`，Lv40，学会全部技能，首领体型木桩，60 秒，种子 1
+| 分支 | 总伤害 | 每秒伤害 | 同等级 `seq` 每秒伤害 | 倍数 | 最多的三招 | 开启 / 解放 |
+|---|---|---|---|---|---|---|
+| 血刃 | 11328 | 188.8 | 114.7 | 1.646 | 血星 38.4%，鲜血链接 9.2%，裂骨斩 7.2% | 2 / 2 |
+| 灵阵师 | 9552 | 159.2 | 106.2 | 1.499 | 统领降临 22.8%，亡骑召唤 15.7%，重劈 15.3% | 1 / 1 |
+| 剑圣 | 8902 | 148.4 | 113.7 | 1.305 | 剑域 17.4%，拔刀术 11.4%，万剑齐发 9.3% | 1 / 1 |
+最高 / 最低 1.273
+修炼场：三派各用 data/dojo.json 的 `seq`，Lv30，学会全部技能，首领体型木桩，60 秒，种子 1
+| 分支 | 序列 | 总伤害 | 每秒伤害 | 最多的三招 | 降灵 / 换剑次数 |
+|---|---|---|---|---|---|
+| 血刃 | `frenzy,cleave,bloodLink,atk,atk,atk,cleave,bloodRush,guillotine,drain,rise,meteor,spin,arc` | 5948 | 99.1 | 裂骨斩 21.1%，旋刃 12.1%，重劈 11.8% | 0 / 0 |
+| 灵阵师 | `iceCircle,fireCircle,plagueCircle,possess,atk,atk,atk,requiem,deathKnight,iceCircle,possess,spin,meteor,rise,arc` | 5753 | 95.9 | 重劈 26.5%，回斩 13.9%，横斩 11.2% | 15 / 0 |
+| 剑圣 | `draw:1,slash,swap:tachi,atk,atk,atk,draw:0.5,swap:dual,flurry,swap:light,slash,rift,wheel,swap:great,meteor,rise,spin,arc` | 5616 | 93.6 | 拔刀术 18.1%，旋刃 11.6%，流光连斩 11.4% | 0 / 29 |
+最高 / 最低 1.059

@@ -3,7 +3,7 @@ import { collectErrors, newMobilePage, openGame, SHOTS, VIEWPORTS } from './help
 
 // The first chapter's five places redrawn (BACKLOG 180, docs/ART.md 场景): every room of each on the three screens, no
 // console errors, a picture of each looked at by hand (test-results/shots/*_180_*.png): the three layers, the hole in the
-// sky outdoors, no moon, warnings and words readable. What they are painted from is checked in tests/unit/places180.test.ts.
+// sky outdoors, no moon, warnings and words readable. What they are painted from is checked in tests/draw/places180.test.ts.
 for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORTS.landscape, true], ['p', VIEWPORTS.portrait, true]] as const) {
   test(`${tag}: the first chapter's five places, three rooms each`, async ({ browser }) => {
     const { ctx, page } = mobile ? await newMobilePage(browser, vp) : await (async () => { const c = await browser.newContext({ viewport: vp }); return { ctx: c, page: await c.newPage() }; })();

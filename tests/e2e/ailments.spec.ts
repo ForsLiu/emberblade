@@ -3,7 +3,7 @@ import { collectErrors, pressSkill, SHOTS, VIEWPORTS } from './helpers';
 
 // BACKLOG 45: ailments drawn on a 修炼场 post (dev mode): each of the seven on its own (icon over the head, particles,
 // the ice block, the chains), then all seven at once (only the 3 icons with the most time left show). They are not
-// outlines: the colour check is tests/unit/colors.test.ts; the screenshots are for looking at.
+// outlines: the colour check is tests/draw/colors.test.ts; the screenshots are for looking at.
 
 const KINDS = ['slow', 'freeze', 'bind', 'bleed', 'burn', 'poison', 'break'] as const;
 const fx = (page: Page): Promise<Record<string, number>[]> => page.evaluate(() => window.__game.state().monsters.map((m: { fx: Record<string, number> }) => m.fx));

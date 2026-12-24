@@ -1,4 +1,4 @@
-// What `npm run store` makes (BACKLOG 197, 198, SPEC M7 10., docs/ART.md 发布用的画面) and what it must never show. Pure: tests/unit/store197 reads it too.
+// What `npm run store` makes (BACKLOG 197, 198, SPEC M7 10., docs/ART.md 发布用的画面) and what it must never show. Pure: tests/draw/store197 reads it too.
 
 /** 天洞 (its place in data/dungeons.json) and the three endings are for those who play: no picture of them goes on a shop page. */
 export const HOLE = 10;

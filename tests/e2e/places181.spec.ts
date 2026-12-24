@@ -5,10 +5,10 @@ import { collectErrors, newMobilePage, openGame, SHOTS, VIEWPORTS } from './help
 // The second chapter's five places redrawn, and 落星镇 (BACKLOG 181, docs/ART.md 第二章的房间, 落星镇): every room of each on the
 // three screens, no console errors, a picture of each looked at by hand (test-results/shots/*_181_*.png); the town with 0,
 // 5 and 12 people lit, the menu of the longest save (every button on it) over nobody's head. What they are painted from is
-// checked in tests/unit/places181.test.ts.
+// checked in tests/draw/places181.test.ts.
 const FIXTURE = JSON.parse(fs.readFileSync('tests/fixtures/ch2end.json', 'utf8'));
 const TWELVE = ['hock', 'bruno', 'tilly', 'harold', 'grin', 'finn', 'lyra', 'toby', 'amy', 'king', 'selene'];
-/** The tallest anyone's head reaches over their feet, px (tests/unit/places181.test.ts). */
+/** The tallest anyone's head reaches over their feet, px (tests/draw/places181.test.ts). */
 const TALL = 48;
 
 for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORTS.landscape, true], ['p', VIEWPORTS.portrait, true]] as const) {

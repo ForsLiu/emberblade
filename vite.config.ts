@@ -13,7 +13,7 @@ export default defineConfig({
   // Written next to every error kept in the browser (src/ui/errors.ts)
   define: { __VERSION__: JSON.stringify(`${pkg.version}+${commit()}`) },
   test: {
-    include: ['tests/unit/**/*.test.ts', 'tests/sim/**/*.test.ts'],
+    include: ['tests/unit/**/*.test.ts', 'tests/draw/**/*.test.ts', 'tests/sim/**/*.test.ts'],
     // Threads kept from file to file (BACKLOG 187); tests/setup.ts gives each file its own copy of the game
     pool: 'threads',
     isolate: false,

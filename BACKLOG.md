@@ -1225,7 +1225,7 @@
 
 ### 第一段：第一章，能选、能玩、能拜师，对所有人开放（200–213）
 
-- [ ] **200 测试腾地方；存一份 v1.0.0 的基准**
+- [x] **200 测试腾地方；存一份 v1.0.0 的基准**
   - 照 SPEC“1.”。`npm run check` 只留纯逻辑：画像素的单元测试（`mobs179`、`boss177`、`boss178`、`places180`、`places181`、`poses183c`、`effects183`、`faces182`、`hero176`、`scenes183d`、`colors`、`store197`、`icon192` 这一类）挪到 `npm run check:draw`，CI 第 1 片三样都跑，用例名前后逐条对照、一条不减。e2e 分成五片（`shards.json`、`ci.yml` 的 `matrix`），第五片留给枪手。
   - 基准：检出标签 `v1.0.0` 跑两条 `balance` 命令，原文存进 `tests/fixtures/base-v1.0.0/`；`npm run balance:same`（写着 NaN 的格子不比，见 SPEC）。README“运行”写上 `check:draw`、`balance:same`。
   - 验收：`npm run check` 在空机器上连跑三次，中间那次 ≤ 24 秒（给后面留 6 秒；做不到就写明还差在哪、把能挪的挪完）；`balance:same` 现在跑是一样的，故意改剑士一个倍率会报出是哪一行；`ci.yml` 的 `automerge` 段贴 diff，没有改动。
