@@ -114,7 +114,7 @@ export function gunFx(e: Hero, key: string | null, h: MeleeHit): void {
   if (key === 'atk3') { arcFx(x, e.y, e.z + 24, e.face, 20, -1.4, 0.9, IVORY, 0.14, 3); burst(e.x + e.face * 30, e.y, e.z + 24, 6, IVORY, 90, 0.25, 2); sfx('butt'); }
   else if (key === 'kick') arcFx(x, e.y, e.z + 20, e.face, 28, 1.1, -1.3, IVORY, 0.16, 3);
   else if (key === 'spinKick') {
-    if (!h.gun) { arcFx(e.x, e.y, e.z + 16, e.face, 34, -Math.PI, Math.PI, IVORY, 0.18, 3); dust(e.x, e.y, 5); }
+    if (!h.gun) { for (const [r, col] of [[30, IVORY], [36, IVORY], [40, GOLD]] as const) W.parts.push({ t: 'ringfx', x: e.x, y: e.y, z: e.z + 16, r, vr: 24, life: 0.16, max: 0.16, col }); dust(e.x, e.y, 5); }
     else { // leaning back, up at what was kicked into the air
       for (let i = 0; i < 3; i++) W.parts.push({ t: 'spark', x: e.x + e.face * (14 + i * 6), y: e.y, z: e.z + 32 + i * 6, vx: e.face * 440, vz: 440, life: 0.13, max: 0.13, size: 2, col: i ? GOLD : '#fff6d8', g: 0 });
       flash(e, 5, 8); sfx('gun');
