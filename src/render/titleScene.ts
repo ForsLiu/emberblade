@@ -24,6 +24,10 @@ function house(x0: number, x1: number, eave: number, peak: number, wins: number,
   for (let i = 0; i < wins; i++) { const x = Math.round(x0 + 8 + (x1 - x0 - 18) * (wins > 1 ? i / (wins - 1) : 0.5)), y = eave + 8 + (i % 2) * 3; if (y < VH - 7) { px(x - 1, y - 1, 5, 6, LINE); WINDOWS.push([x, y]); } }
 }
 
+/** The heights of the crater's far rim and of the near one (the shop's banners run them on past the edges, scripts/store/paint/wide.ts). */
+export const rim = (x: number): number => Math.round(165 + ((x - 250) / 260) ** 2 * -9 + Math.sin(x * 0.06) * 1.6 + Math.sin(x * 0.19));
+export const nearRim = (x: number): number => Math.round(236 - 16 * Math.exp(-(((x - H.x) / 62) ** 2)) + Math.sin(x * 0.09) * 2 + Math.sin(x * 0.31));
+
 /** Everything that does not move. */
 export function paintTitle(): void {
   WINDOWS.length = 0; const r = makeLcg(183);
@@ -37,14 +41,13 @@ export function paintTitle(): void {
     px(O.x + k, up - 3, 1, 1, '#22405a'); px(O.x + k, up - 1, 1, 2, k % 5 ? '#3f8fa0' : CYAN); px(O.x + k, up + 1, 1, dn - up, '#05060c'); px(O.x + k, dn, 1, 2, k % 4 ? '#3f8fa0' : CYAN); if (k % 9 === 0) px(O.x + k, up - 5, 1, 3, '#2c6274');
   }
   // the crater: the far rim, its wall with stardust in it, a cold mist at the bottom
-  const rim = (x: number): number => Math.round(165 + ((x - 250) / 260) ** 2 * -9 + Math.sin(x * 0.06) * 1.6 + Math.sin(x * 0.19));
   for (let x = 0; x < VW; x++) { const y = rim(x); px(x, y - 2, 1, 1, '#4a5684'); px(x, y - 1, 1, VH, '#1d2442'); }
   for (let x = 0; x < VW; x++) for (let j = 0, y = rim(x); j < 40; j++) if ((x * 7 + j * 13 + ((x >> 3) * 5)) % 17 < 5 - j / 9) px(x, y + j, 1, 1, '#2f3a62');
   fade(0, 190, VW, 40, ['#1a2040', '#111529', '#0c0f1e']); dither(0, 178, VW, 14, '#1a2040', 0.5); px(0, 230, VW, 40, '#0c0f1e');
   for (let i = 0; i < 70; i++) { const x = r() * VW, y = rim(x) + 3 + r() * r() * 44; px(x, y, 1, 1, i % 3 ? DUST_D : DUST); if (i % 9 === 0) px(x - 1, y, 3, 1, DUST_D); }
   for (const [x, y, a] of [[250, 208, 70], [170, 214, 60], [420, 206, 50]]) for (let j = -4; j <= 4; j++) dither(Math.round(x - a * Math.sqrt(1 - (j / 5) ** 2)), y + j, Math.round(2 * a * Math.sqrt(1 - (j / 5) ** 2)), 1, '#2c6274', 0.22);
   // the near rim and the stone he stands on
-  for (let x = 0; x < VW; x++) { const y = Math.round(236 - 16 * Math.exp(-(((x - H.x) / 62) ** 2)) + Math.sin(x * 0.09) * 2 + Math.sin(x * 0.31)); px(x, y, 1, VH - y, ROCK[2]); px(x, y, 1, 1, ROCK[1]); if ((x * 5) % 7 < 2) px(x, y + 2, 2, 1, ROCK[1]); }
+  for (let x = 0; x < VW; x++) { const y = nearRim(x); px(x, y, 1, VH - y, ROCK[2]); px(x, y, 1, 1, ROCK[1]); if ((x * 5) % 7 < 2) px(x, y + 2, 2, 1, ROCK[1]); }
   poly([[H.x - 44, 232], [H.x - 34, H.y + 1], [H.x + 26, H.y - 1], [H.x + 40, 224], [H.x + 52, 244], [H.x - 56, 246]], ROCK[1]); poly([[H.x - 34, H.y + 1], [H.x + 26, H.y - 1], [H.x + 20, H.y + 5], [H.x - 30, H.y + 6]], ROCK[0]); poly([[H.x + 26, H.y - 1], [H.x + 40, 224], [H.x + 52, 244], [H.x + 24, 236], [H.x + 20, H.y + 5]], ROCK[2]);
   for (const [a, b, c, d] of [[-20, 6, -26, 24], [2, 7, 6, 22], [12, 6, 20, 16]]) limb(H.x + a, H.y + b, H.x + c, H.y + d, 1, 1, [ROCK[2], ROCK[2], ROCK[2]]);
   // 落星镇: the mass of it on the right with the beacon, a few roofs on the left

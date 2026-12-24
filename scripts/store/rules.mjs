@@ -1,4 +1,4 @@
-// What `npm run store` makes (BACKLOG 197, SPEC M7 10., docs/ART.md 发布用的画面) and what it must never show. Pure: tests/unit/store197 reads it too.
+// What `npm run store` makes (BACKLOG 197, 198, SPEC M7 10., docs/ART.md 发布用的画面) and what it must never show. Pure: tests/unit/store197 reads it too.
 
 /** 天洞 (its place in data/dungeons.json) and the three endings are for those who play: no picture of them goes on a shop page. */
 export const HOLE = 10;
@@ -27,13 +27,22 @@ export const SHOTS = {
   rune: '灵阵师的法阵和统领', launch: '没转职的剑士在黑泥洼挑飞一群', epic: '史诗落地的光柱',
 };
 export const CLIPS = { break: '打断首领', awaken: '三派的觉醒技', drop: '史诗掉落' };
-export const ART = { K1: '标题图', K4: '落星镇', K5: '铁笼', K6: '觉醒', K7: '请帖', K8: '刑台' };
+export const ART = { K1: '标题图', K2: '摘星仪式', K3: '捡到', K4: '落星镇', K5: '铁笼', K6: '觉醒', K7: '请帖', K8: '刑台' };
+
+/** Painted, not played: scripts/store/paint/ (BACKLOG 198). */
+export const PAINTED = ['K2', 'K3'];
+/** The shop page's banners (docs/ART.md 商店页的图): id → what it is for and its size. */
+export const BANNERS = {
+  small: { what: '小横幅', w: 462, h: 174 }, header: { what: '头图、库头图', w: 920, h: 430 }, main: { what: '主横幅', w: 1232, h: 706 }, tall: { what: '竖横幅', w: 748, h: 896 },
+  cover: { what: '库封面', w: 600, h: 900 }, hero: { what: '库背景', w: 3840, h: 1240 }, logo: { what: '库标志', w: 1280, h: 720 },
+};
 
 /** Every file, in order: { file, what, w, h, secs? }. */
 export const FILES = [
   ...Object.entries(SHOTS).map(([id, what]) => ({ file: `shots/${id}.png`, what, ...SHOT })),
   ...Object.entries(CLIPS).map(([id, what]) => ({ file: `clips/${id}.webm`, what, w: CLIP.w, h: CLIP.h })),
   ...Object.entries(ART).map(([id, what]) => ({ file: `art/${id}.png`, what, ...SHOT })),
+  ...Object.entries(BANNERS).map(([id, b]) => ({ file: `banners/${id}.png`, ...b })),
 ];
 
 /** docs/STORY.md's 商店页, word for word, as store/介绍.md. */

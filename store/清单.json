@@ -75,6 +75,18 @@
     "h": 1080
   },
   {
+    "file": "art/K2.png",
+    "what": "摘星仪式",
+    "w": 1920,
+    "h": 1080
+  },
+  {
+    "file": "art/K3.png",
+    "what": "捡到",
+    "w": 1920,
+    "h": 1080
+  },
+  {
     "file": "art/K4.png",
     "what": "落星镇",
     "w": 1920,
@@ -103,5 +115,47 @@
     "what": "刑台",
     "w": 1920,
     "h": 1080
+  },
+  {
+    "file": "banners/small.png",
+    "what": "小横幅",
+    "w": 462,
+    "h": 174
+  },
+  {
+    "file": "banners/header.png",
+    "what": "头图、库头图",
+    "w": 920,
+    "h": 430
+  },
+  {
+    "file": "banners/main.png",
+    "what": "主横幅",
+    "w": 1232,
+    "h": 706
+  },
+  {
+    "file": "banners/tall.png",
+    "what": "竖横幅",
+    "w": 748,
+    "h": 896
+  },
+  {
+    "file": "banners/cover.png",
+    "what": "库封面",
+    "w": 600,
+    "h": 900
+  },
+  {
+    "file": "banners/hero.png",
+    "what": "库背景",
+    "w": 3840,
+    "h": 1240
+  },
+  {
+    "file": "banners/logo.png",
+    "what": "库标志",
+    "w": 1280,
+    "h": 720
   }
 ]
