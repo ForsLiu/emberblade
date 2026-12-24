@@ -123,6 +123,20 @@ describe('damage numbers have at most 5 digits (SPEC M3.5 验收)', () => {
     expect(worstBleed, `biggest hero hit with 放血 ${worstBleed}`).toBeLessThan(CAP);
   });
 
+  it('a 枪手 too (BACKLOG 211, 212): Lv50, each 史诗 gun +12 with each 通用 防具套 grown to 50, the most of everything a branch of theirs has', () => {
+    const D = W.D, C = D.branches as unknown as Record<string, { core: { heat?: { max: number; per: number }; legion?: number; twin?: { up: number } } }>;
+    const at = (f: (e: (typeof D.equipment)[number]) => boolean): number => D.equipment.findIndex(f), guns = D.equipment.flatMap((e, i) => (e.cls === 'gunner' && e.tier === EPIC ? [i] : []));
+    const kits = guns.flatMap((w) => Object.entries(D.sets).filter(([, s]) => s.byCls?.gunner).map(([k]) => SLOTS.map((slot) => ({ id: slot === 'weapon' ? w : [at((e) => e.set === k && e.slot === slot), at((e) => e.lv === LV && e.tier === 2 && e.slot === slot)].find((i) => i >= 0)!, lv: slot === 'weapon' ? ENH : 0 }))));
+    expect(kits).toHaveLength(4 * 4); expect(kits.flat().every((g) => g.id >= 0)).toBe(true);
+    // a 手雷 set off by a bullet, 换弹's first bullet: on top of the biggest multiplier of all, whichever it is
+    const own = Object.values(D.skills).filter((s) => s.cls === 'gunner'), top = Math.max(...mults(own), ...mults(D.moves.gunner), ...mults(D.epics), ...Object.values(D.sets).flatMap((s) => mults(s.byCls ?? {})), ...mults(D.well.boons)) * D.skills.grenade.lob!.shot * D.skills.ammo.panel!.first!;
+    let worst = 0;
+    for (const g of kits) for (const [branch, up] of [['cannon', C.cannon.core.heat!.max * C.cannon.core.heat!.per], ['clock', C.clock.core.legion! * 10], ['pistol', C.pistol.core.twin!.up], [null, 0]] as const) {
+      const s = heroStats({ lv: LV, cls: 'gunner', branch, gear: g }); worst = Math.max(worst, directDmg({ mult: top, atk: s.patk, main: mainK(s.str), crit: s.critDmg, up: up + (D.status.poison.vuln ?? 0) * faithPower(s.fai), def: 0, lv: LV }));
+    }
+    console.log(`biggest 枪手 hit: ${worst}`); expect(worst).toBeGreaterThan(10000); expect(worst, `biggest 枪手 hit ${worst}`).toBeLessThan(CAP);
+  });
+
   it('the hardest boss hit on a hero with no defense is under 100000 too', () => {
     const D = W.D;
     let worst = 0;

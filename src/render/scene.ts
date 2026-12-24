@@ -249,7 +249,9 @@ export function render(): void {
   drawEpicFx(cam); // 流星雨's swords, 回旋's blades (BACKLOG 133)
   drawBoonFx(cam); // 残光 (BACKLOG 152)
   drawBars(cam); drawShells(cam); drawFallingHands(cam); // 时针 (BACKLOG 109)
-  for (const p of W.parts) if (p.t === 'pillar') drawPillar(p, cam); else if (p.t !== 'ringfx' && p.t !== 'crack') drawPart(p, cam);
+  const hole = (p: Part): boolean => p.t === 'gash' && !!p.hole; // 冷枪's over the light of the blow (BACKLOG 212)
+  for (const p of W.parts) if (p.t === 'pillar') drawPillar(p, cam); else if (p.t !== 'ringfx' && p.t !== 'crack' && !hole(p)) drawPart(p, cam);
+  for (const p of W.parts) if (hole(p)) drawPart(p, cam);
   drawCore(cam);
   drawDigFog(cam); // 捞星: being engulfed by the 夜雾 (BACKLOG 155)
   if (game.showBoxes) drawDebug(cam);

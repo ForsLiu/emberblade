@@ -122,6 +122,11 @@ export function drawStreak(p: StreakFx, cam: number): void {
 export function drawGash(p: GashFx, cam: number): void {
   // 巨剑 a wider gash, 双刀 crossing ones (BACKLOG 93, docs/ART.md 四种兵器的拔刀术)
   const k = clamp(p.life / p.max, 0, 1), x = Math.round(p.x - cam), y = Math.round(p.y - p.z), r = (9 + (1 - k) * 5) * (p.wide ?? 1);
+  if (p.hole) { // 冷枪's (BACKLOG 212): a shot right through: a black hole ringed in white, the line it went on
+    const f = p.face, L = Math.round(34 + (1 - k) * 40), a = Math.min(1, k * 2), D = '#10142a', ring = (r: number, c: string): void => { px(x - r, y - Math.round(r * 0.6), r * 2, Math.round(r * 1.2), c); px(x - Math.round(r * 0.6), y - r, Math.round(r * 1.2), r * 2, c); };
+    g.save(); g.globalAlpha = 0.7 * a; px(f > 0 ? x : x - L, y - 2, L, 4, D); px(f > 0 ? x : x - L, y - 1, L, 2, STAR); px(f > 0 ? x - 20 : x, y, 20, 1, STAR); g.globalAlpha = a;
+    ring(11, D); ring(9, STAR); ring(6, D); ring(4, '#000000'); for (const [u, v] of [[-14, -10], [12, -12], [-12, 10], [14, 9]] as const) { px(x + u - 1, y + v - 1, 4, 4, D); px(x + u, y + v, 2, 2, STAR); } g.restore(); return;
+  }
   g.save(); g.translate(x, y); g.scale(p.face, 1); g.rotate(p.tilt ?? -0.5); g.globalAlpha = k;
   px(-r, -1, r * 2, 2, STAR); g.globalAlpha = 0.4 * k; px(-r - 2, -2, r * 2 + 4, 4, STAR); g.restore(); g.globalAlpha = 1;
 }

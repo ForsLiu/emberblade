@@ -1,8 +1,8 @@
 {
-  "meteorRain":   { "on": "end", "skip": ["guard", "swap"], "n": 5, "from": 35, "to": 200, "depth": 20, "time": 0.5, "r": 22, "mult": 0.6, "lift": 80, "stun": 0.3 },
-  "thunder":      { "on": "charged", "skills": ["draw"], "range": 200, "depth": 40, "mult": 3.0, "stun": 0.5, "mark": { "time": 8, "lift": 260 }, "bot": { "full": true } },
-  "orbit":        { "on": "end", "skip": ["guard", "swap"], "apart": 120, "r": 46, "depth": 16, "laps": 3, "lap": 0.5, "mult": 0.5, "knock": 30, "stun": 0.25 },
-  "flaw":         { "atk": 0.7, "on": "break", "mult": 4, "stun": 0.3, "gash": 0.2, "num": { "scale": 1.5, "mark": 6, "hold": 0.6, "brkUp": 18 }, "ring": { "r": 140, "depth": 49, "mult": 3.0, "knock": 160, "stun": 0.5 } },
+  "meteorRain":   { "on": "end", "skip": ["guard", "swap", "ammo", "rally"], "n": 5, "from": 35, "to": 200, "depth": 20, "time": 0.5, "r": 22, "mult": 0.6, "lift": 80, "stun": 0.3 },
+  "thunder":      { "on": "charged", "skills": ["draw"], "byCls": { "gunner": { "skills": ["grenade"] } }, "range": 200, "depth": 40, "mult": 3.0, "stun": 0.5, "mark": { "time": 8, "lift": 260 }, "bot": { "full": true } },
+  "orbit":        { "on": "end", "skip": ["guard", "swap", "ammo", "rally"], "apart": 120, "r": 46, "depth": 16, "laps": 3, "lap": 0.5, "mult": 0.5, "knock": 30, "stun": 0.25 },
+  "flaw":         { "atk": 0.7, "on": "break", "mult": 4, "stun": 0.3, "gash": 0.2, "hole": 0.35, "num": { "scale": 1.5, "mark": 6, "hold": 0.6, "brkUp": 18 }, "ring": { "r": 140, "depth": 49, "mult": 3.0, "knock": 160, "stun": 0.5 } },
   "bloodDrinker": { "on": "heal", "every": 3, "r": 90, "depth": 40, "mult": 1.6, "knock": 120, "stun": 0.4 },
   "hungryWolf":   { "skills": ["drain"], "grab": 3, "depth": 2, "boss": 2, "bot": { "crowd": 2, "below": 1 } },
   "requiemBlade": { "on": "circle", "hang": ["iceCircle", "fireCircle", "plagueCircle"], "life": 5, "every": 0.8, "box": [0, 30, 12, 0, 26], "mult": 0.6, "knock": 30, "stun": 0.3, "sight": 160, "speed": 140, "stand": 22 },

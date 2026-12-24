@@ -362,5 +362,9 @@
   {"name": "星核钢转轮枪", "slot": "weapon", "cls": "gunner", "lv": 45, "tier": 2, "affix": {"critDmg": 0.04}, "desc": "井底星影碎下来的渣，掺进钢里会跳。"},
   {"name": "暗钢枪", "slot": "weapon", "cls": "gunner", "lv": 50, "tier": 0, "desc": "井底才炼得出的暗钢，不反光。"},
   {"name": "灯节信号枪", "slot": "weapon", "cls": "gunner", "lv": 50, "tier": 1, "affix": {"agi": 6}, "desc": "点灯节那一夜掉进井里的，还挂着彩纸。"},
-  {"name": "坠星钢转轮枪", "slot": "weapon", "cls": "gunner", "lv": 50, "tier": 2, "affix": {"range": 0.02}, "desc": "最深处的星屑熔的钢，亮得像那一夜。"}
+  {"name": "坠星钢转轮枪", "slot": "weapon", "cls": "gunner", "lv": 50, "tier": 2, "affix": {"range": 0.02}, "desc": "最深处的星屑熔的钢，亮得像那一夜。"},
+  {"name": "礼花", "slot": "weapon", "cls": "gunner", "lv": 20, "tier": 4, "fx": "meteorRain", "affix": {"agi": 10, "crit": 0.03}, "desc": "点灯节剩下的，一响就是一串。"},
+  {"name": "惊雷", "slot": "weapon", "cls": "gunner", "lv": 25, "tier": 4, "fx": "thunder", "affix": {"agi": 12, "crit": 0.03}, "desc": "枪声还没到，雷先到了。"},
+  {"name": "流萤", "slot": "weapon", "cls": "gunner", "lv": 30, "tier": 4, "fx": "orbit", "affix": {"str": 12, "aspd": 0.03}, "desc": "打出去的光，舍不得走远。"},
+  {"name": "冷枪", "slot": "weapon", "cls": "gunner", "lv": 35, "tier": 4, "fx": "flaw", "affix": {"str": 16, "critDmg": 0.1}, "desc": "平时不响。等对手抬手。"}
 ]

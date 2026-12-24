@@ -6,7 +6,8 @@
 import { W } from '../logic/state';
 import { clamp } from '../logic/util';
 import { epicsNow } from '../logic/epics';
-import { g } from './gfx';
+import { isGunner } from '../logic/gunner';
+import { g, px } from './gfx';
 import { drawThunderFx } from './thunderFx';
 
 /** The hero's white-gold (docs/ART.md 剑士分支的技能特效) and its pale core. */
@@ -18,6 +19,7 @@ const STICK = 0.08, FLASH = 0.25;
 
 /** On the floor: each landed sword's small ring of light (as wide and as deep as it strikes: a round on the floor). */
 export function drawEpicFloor(cam: number): void {
+  if (isGunner()) return; // 礼花 go off in the air
   for (const s of epicsNow().rain) {
     const k = (s.age - s.at) / FLASH; if (k < 0 || k > 1) continue;
     const r = Math.max(1, s.r * (0.5 + 0.5 * k));
@@ -47,10 +49,29 @@ function sword(x: number, y: number, dx: number, dy: number, tail: number, a: nu
   g.globalAlpha = 1; g.lineCap = 'butt';
 }
 
+/** 礼花 (BACKLOG 212, docs/ART.md): a little spark goes up, then a flower of coloured paper and sparks `r` px round; scarf red, dark gold and ivory by turns. */
+const PAPER = [['#e8551f', '#efe3c8'], ['#c9a24a', '#e8551f'], ['#efe3c8', '#c9a24a']] as const, RISE = 0.12, BLOOM = 0.3;
+function firework(x: number, y: number, t: number, r: number, n: number): void {
+  if (t < -RISE || t > BLOOM) return; const z = 22;
+  if (t < 0) { const k = 1 + t / RISE; px(x - 1, y - z * k - 1, 2, 3, STAR_WG); return; }
+  const k = t / BLOOM, d = r * (1 - (1 - k) ** 3), [a, b] = PAPER[n % 3], w = k < 0.6 ? 3 : 2; g.globalAlpha = 1 - k * k;
+  for (let i = 0; i < 12; i++) { const q = (i / 12) * Math.PI * 2 + n, X = x + Math.cos(q) * d, Y = y - z + Math.sin(q) * d * 0.9 + 10 * k * k; px(X - 1, Y - 1, w, w, a); px(x + Math.cos(q) * d * 0.7, y - z + Math.sin(q) * d * 0.63 + 8 * k * k, 2, 1, i % 2 ? b : a); if (i % 2) px(x + Math.cos(q + 0.26) * d * 0.4, y - z + Math.sin(q + 0.26) * d * 0.36, 2, 2, b); }
+  g.globalAlpha = 1;
+}
+/** 流萤 (BACKLOG 212): a bullet of light going round with a thin tail of star gold. */
+function fireflies(cam: number): void {
+  const h = W.hero; if (!h) return;
+  for (const b of epicsNow().orbit) {
+    const cx = b.x - cam, cy = b.y - (h.z + 16), fade = clamp((b.lap * b.laps - b.age) / 0.15, 0, 1), at = (a: number): [number, number] => [cx + Math.cos(a) * b.r, cy + Math.sin(a) * b.depth];
+    for (let i = 14; i > 0; i--) { const [x, y] = at(b.a - b.dir * i * 0.09); g.globalAlpha = fade * (1 - i / 15) * 0.8; px(x - 1, y - 1, i < 6 ? 2 : 1, i < 6 ? 2 : 1, i < 8 ? '#ffd36b' : STAR_WG); }
+    const [x, y] = at(b.a); g.globalAlpha = fade * 0.35; px(x - 4, y - 4, 8, 8, '#ffd36b'); g.globalAlpha = fade; px(x - 3, y - 2, 6, 4, '#ffd36b'); px(x - 2, y - 1, 4, 2, '#ffffff');
+  }
+  g.globalAlpha = 1;
+}
 /** Over the crowd: 流星雨's falling and landed swords; 回旋's blades going round. */
 export function drawEpicFx(cam: number): void {
   drawThunderFx(cam); // 雷鸣's bolts (BACKLOG 134)
-  const E = epicsNow();
+  const E = epicsNow(); if (isGunner()) { E.rain.forEach((s, i) => firework(s.x - cam, s.y, s.age - s.at, s.r, i)); fireflies(cam); return; }
   for (const s of E.rain) {
     const t = s.age - (s.at - FALL); if (t < 0 || s.age > s.at + STICK) continue;
     const dx = -s.face * SIDE, k = clamp(t / FALL, 0, 1), x = s.x - cam + dx * (1 - k), y = s.y - UP * (1 - k);

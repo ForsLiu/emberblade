@@ -204,7 +204,7 @@ export interface CrackFx extends PartBase { t: 'crack'; face: number; seam?: boo
 export interface PillarFx extends PartBase { t: 'pillar'; w: number; /** height × this (守墓人 2 件's is half, BACKLOG 136) */ tall?: number }
 /** 剑圣 (BACKLOG 48): 拔刀术's white-gold line from where the dash started (`x`) to the hero (`x1`), and the gash it leaves on an enemy. */
 export interface StreakFx extends PartBase { t: 'streak'; x1: number }
-export interface GashFx extends PartBase { t: 'gash'; face: number; /** 巨剑 a wider gash, 双刀 crossing ones (BACKLOG 93) */ wide?: number; tilt?: number }
+export interface GashFx extends PartBase { t: 'gash'; face: number; /** 巨剑 a wider gash, 双刀 crossing ones (BACKLOG 93) */ wide?: number; tilt?: number; /** 冷枪's (BACKLOG 212): a shot gone right through */ hole?: true }
 export type Part = Mote | GunFx | ArcFx | RingFx | CrackFx | PillarFx | StreakFx | GashFx;
 
 /** `bleed`, `burn`, `poison`: a damage-over-time tick (BACKLOG 45), smaller and in the ailment's colour. */

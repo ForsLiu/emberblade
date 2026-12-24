@@ -11,6 +11,7 @@ import { inp } from './input';
 import { isSkillKey } from './branch';
 import { bigOf } from './pace';
 import { bombletsOf } from './setMoves';
+import { thunderBlast } from './thunderFlaw';
 import type { Box, LobSpec, MoveSpec } from './data';
 import type { GrenadeProj, Hero, WaveProj } from './types';
 
@@ -55,7 +56,7 @@ function blow(p: GrenadeProj, k: number): void {
   if (p.dead) return; p.dead = true;
   shake(4); sfx('boom'); blowFx(p, p.L.r * p.big, k > 1);
   blast(p, p.L, { k, big: p.big, src: p.src, cast: p.cast });
-  if (!p.small) scatter(p);
+  if (!p.small) { thunderBlast(p.src, p.x, p.y, p.L.r * p.big, p.L.r * p.L.yScale * p.big); scatter(p); } // 惊雷 (BACKLOG 212): after the blast, so its mark is for the next hit
 }
 /** 巡夜者 5 件 (BACKLOG 211): small ones hop out where it went off, one each way, the third toward the side with more enemies, a little off the row. */
 function scatter(p: GrenadeProj): void {

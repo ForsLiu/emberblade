@@ -7,7 +7,7 @@ import { lvFits, wornGear } from './heroStats';
 import { cdOf } from './pace';
 import { oncePerStep } from './stepMemo';
 import { trialCd } from './train';
-import { SET_TIERS, type BranchId, type Equip, type SetData } from './data';
+import { SET_TIERS, type BranchId, type EpicData, type Equip, type SetData } from './data';
 
 /**
  * Whether piece `q` is for branch `b` of class `cls` (default: the hero's): not a branch's own or that branch's, and not
@@ -62,6 +62,11 @@ export function epicNow(): string | null {
   const b = save.bag[save.worn.weapon], q = b && W.D.equipment[b.id];
   return q?.fx && q.slot === 'weapon' && lvFits(q) && ownPiece(q) ? q.fx : null;
 }
+
+/** 史诗 `fx` as the hero's class has it: the skills it works through (epics.json `byCls`, BACKLOG 212), the rest the same. */
+export const epicSpec = (fx: string): EpicData | undefined => { const e = W.D.epics[fx] as EpicData | undefined; return e && { ...e, ...e.byCls?.[save.cls] }; };
+/** The worn 史诗's name if its effect `fx` works (what its hits are counted under: two classes' weapons share one effect), else null. */
+export function epicName(fx: string): string | null { const b = save.bag[save.worn.weapon]; return b && epicNow() === fx ? W.D.equipment[b.id].name : null; }
 
 /**
  * Skill `k`'s cooldown `cd` after the sets that change it (a working count's `cd`, on the set whose `skill` is `k`): up

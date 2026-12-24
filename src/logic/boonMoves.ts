@@ -50,7 +50,7 @@ export function chainPress(h: Hero, fresh: boolean): MoveSpec | null {
   if (!fresh || h.mkey !== 'dash' || !boonOn('dashChain') || boonMv.chain >= b.times || h.mt > b.within + 1e-9) return null;
   const d = heroMoves().dash;
   boonMv.chain++; boonTally('dashChain');
-  return { ...d, hits: d.hits?.map((x) => ({ ...x, mult: (x.mult ?? 1) * b.mult })), armor: b.armor ?? undefined, inv: b.inv ?? undefined, faceTo: b.turn && inp.ax ? (inp.ax > 0 ? 1 : -1) : h.face } as MoveSpec; // `faceTo`: logic/hero.ts startMove
+  return { ...d, hits: d.hits?.map((x) => ({ ...x, mult: (x.mult ?? 1) * b.mult })), ...(d.shots ? { shots: d.shots.map((x) => ({ ...x, mult: (x.mult ?? 1) * b.mult })) } : {}), armor: b.armor ?? undefined, inv: b.inv ?? undefined, faceTo: b.turn && inp.ax ? (inp.ax > 0 ? 1 : -1) : h.face } as MoveSpec; // `faceTo`: logic/hero.ts startMove
 }
 /**
  * The bots' 连冲 (BACKLOG 161b): the way (1 / -1) to press attack again now, 0 for none — in a 冲刺斩 whose window opens

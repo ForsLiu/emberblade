@@ -102,12 +102,12 @@ describe('the 枪手, with the skills it has so far (BACKLOG 202, 204)', () => {
     save.flags.awakened = true; expect(learnedSkills()).toEqual(['guard', ...GUN]); // everyone's
     game.dungeon = 2; game.first = true; save.cleared = 3; save.finished = false; expect(resultNext()).toBe('train');
   });
-  it('only its own weapons drop, and no 史诗 yet: the grade falls, nothing throws, none is due', () => {
+  it('only its own weapons drop, its own 史诗 too (BACKLOG 212); what is not made yet is passed over, nothing throws', () => {
     const r = makeRng(3);
-    for (let i = 0; i < 300; i++) { const id = pickPiece(E, [5, 20], [1, 1, 1, 1, 1], r, undefined, null, { up: 0.5, cls: 'gunner' }); expect(id).toBeGreaterThanOrEqual(0); expect([undefined, 'gunner']).toContain(E[id].cls); expect(E[id].tier).toBeLessThan(4); }
-    expect(epicRun(E, [20], null, undefined, 'gunner')).toBe(false); expect(epicRun(E, [20], null, undefined, SWORD)).toBe(true);
-    const L = wellLevel('rogue', 5, 40, W.D); expect(wellEpicCan(L, E, null, 'gunner')).toBe(false); expect(wellEpicCan(L, E, null, SWORD)).toBe(true);
-    for (let i = 0; i < 100; i++) for (const id of [...wellDrops(L, 'boss', r, W.D, null, undefined, true, 'gunner'), wellChest(L, 3, r, W.D, null, undefined, 'gunner')]) { expect([undefined, 'gunner']).toContain(E[id].cls); expect(E[id].tier).toBeLessThan(4); }
+    for (let i = 0; i < 300; i++) { const id = pickPiece(E, [5, 20], [1, 1, 1, 1, 1], r, undefined, null, { up: 0.5, cls: 'gunner' }); expect(id).toBeGreaterThanOrEqual(0); expect([undefined, 'gunner']).toContain(E[id].cls); expect(E[id].branch).toBeUndefined(); }
+    expect(epicRun(E, [20], null, undefined, 'gunner')).toBe(true); expect(epicRun(E, [20], null, undefined, SWORD)).toBe(true);
+    const L = wellLevel('rogue', 5, 40, W.D); expect(wellEpicCan(L, E, null, 'gunner')).toBe(true); expect(wellEpicCan(L, E, null, SWORD)).toBe(true);
+    for (let i = 0; i < 100; i++) for (const id of [...wellDrops(L, 'boss', r, W.D, null, undefined, true, 'gunner'), wellChest(L, 3, r, W.D, null, undefined, 'gunner')]) { expect([undefined, 'gunner']).toContain(E[id].cls); expect(E[id].branch).toBeUndefined(); }
   });
   it('the 修炼场 puts it on the save copy: its own numbers, no 剑士 skill even with 学会全部技能; leaving brings the 剑士 back', () => {
     fresh(SWORD, { lv: 20, branch: 'blood' }); startDojo('title', true);
