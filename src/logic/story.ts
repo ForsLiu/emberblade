@@ -68,12 +68,18 @@ export const LakeSchema = z.object({
   bot: z.object({ near: pos, off: pos, strike: pos }).strict(),
   show: z.number().positive().max(8), holdSlow: pos, early: z.number().int().positive(), post: pos, exit: pos, lv: z.number().int().positive(),
 }).strict();
+/**
+ * 「玛格教开枪」 (BACKLOG 203, docs/STORY.md 开场): where the hero starts and 玛格 stands; the plank `up` px off the ground and
+ * `plankW` wide, the bottles (x each, body [w, h]) on it; where the training post stands up once they are gone.
+ */
+export const GunYardSchema = z.object({ start: xy, mag: xy, plank: xy, plankW: pos, up: pos, bottles: z.array(n).min(1), bottle: z.tuple([pos, pos]), post: xy }).strict();
 export const StorySchema = z.object({
   bubble: z.object({ min: z.number().positive(), perChar: z.number().positive() }),
   lines: z.record(s, z.tuple([s, s])),
   gate: GateSchema,
   train: TrainSchema,
   lake: LakeSchema,
+  gunYard: GunYardSchema,
   guide2: Guide2Schema,
   /** 落星镇的人记得的事 (BACKLOG 168, logic/town.ts): the order they are looked through, how many falls and interrupts it takes, and how long (s) one stays up past its reading time. */
   talk: z.object({ order: z.array(s).min(1), falls: z.number().int().positive(), breaks: z.number().int().positive(), hold: z.number().min(0) }).strict(),
@@ -87,6 +93,7 @@ export type Story = z.infer<typeof StorySchema>;
 export type Gate = z.infer<typeof GateSchema>;
 export type Train = z.infer<typeof TrainSchema>;
 export type Lake = z.infer<typeof LakeSchema>;
+export type GunYard = z.infer<typeof GunYardSchema>;
 export type Guide2 = z.infer<typeof Guide2Schema>;
 
 /** The bundled files, unchecked: main.ts validates them with `storyIssues` before starting. */

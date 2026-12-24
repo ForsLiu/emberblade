@@ -17,7 +17,7 @@ const INK = '#0b0d18', INK_D = '#070812', INK_L = '#141a3a', CYAN = '#5fd0e0', C
 const CRYSTAL: Ramp = ['#6a82a8', '#3a4a6a', '#222c44'], EDGE: Ramp = ['#a4b8d8', '#a4b8d8', '#a4b8d8'], IRON: Ramp = ['#5c5668', '#383342', '#211e29'], LAMP = '#ff9a3a', STAR = '#f4f1e6';
 
 /** The room on screen is one of 天洞's (its dungeon is chapter 3's). */
-export const inHole = (): boolean => !game.dojo && !game.train && !game.lake && !game.gate && W.D.dungeons[game.dungeon]?.chapter === 3;
+export const inHole = (): boolean => !game.dojo && !game.train && !game.yard && !game.lake && !game.gate && W.D.dungeons[game.dungeon]?.chapter === 3;
 
 /** What hangs here, painted once: three shards of 星阶's crystal, and a length of 观星台's iron frame upside down. */
 let kept: HTMLCanvasElement[] | null = null;

@@ -8,6 +8,7 @@
 // with no control (the light rising from the chest, "觉醒 · {name}", the hero's `lake.awake`), `awakened` saved; then a
 // training post stands by the water, 奥娜 says `lake.shadow` and `lake.bye` and walking out on the right (past `exit`) goes back to 落星镇.
 // Numbers in data/story.json `lake`.
+import { isShut } from './classes';
 import { ROOM } from './consts';
 import { game, W, save, sfx, writeSave, hooks } from './state';
 import { STORY, type Lake } from './story';
@@ -47,8 +48,8 @@ export const lakeData = (): Lake => STORY.lake;
 
 /** 落星镇 shows the 镜湖 button (SPEC M4 9.): 玛格 is back and the hero is not awake yet. */
 export const lakeShown = (): boolean => !!save.flags.rescued.mag && !save.flags.awakened && !!save.branch;
-/** The button is not greyed: Lv `lake.lv` reached. */
-export const lakeOpen = (): boolean => lakeShown() && save.lv >= lakeData().lv;
+/** The button is not greyed: Lv `lake.lv` reached, and the class has got that far (SPEC M8 4.). */
+export const lakeOpen = (): boolean => lakeShown() && !isShut(save.cls, 'lake') && save.lv >= lakeData().lv;
 
 /** The 镜湖 entity 奥娜 (a story prop), or undefined. */
 export const ona = (): Mon | undefined => W.ents.find((e) => e.prop?.kind === 'ona' && !e.remove);

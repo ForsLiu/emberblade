@@ -89,7 +89,7 @@ const rowsUnder = (head: string): string[][] => { const at = CLASS.indexOf(head)
 describe('the 53 pieces (SPEC M5 3., docs/CLASS.md)', () => {
   const NEW = E.slice(226, 279);
   it('M4\'s 226 pieces keep their places (saves hold indices); the 53 come after: 44 神器 and 9 史诗', () => {
-    expect(E).toHaveLength(333); // + M5.5's 54 Lv45, Lv50 pieces after them (BACKLOG 151, drops.test.ts)
+    expect(E.filter((q) => q.cls !== 'gunner')).toEqual(E.slice(0, 333)); expect(E.slice(0, 333)).toHaveLength(333); // + M5.5's 54 Lv45, Lv50 pieces after them (BACKLOG 151, drops.test.ts); the 枪手's guns come after all of these (gunner203.test.ts)
     expect(E[3].name).toBe('流星雨'); expect(E[225].name).toBe('阶晶钢戒指');
     expect(E.slice(0, 226).filter((q) => q.tier > 2).map((q) => q.name)).toEqual(['流星雨']);
     expect(NEW.filter((q) => q.tier === 3)).toHaveLength(44);

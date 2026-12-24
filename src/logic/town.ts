@@ -5,7 +5,7 @@ import { W } from './state';
 import { bubbleTime, PEOPLE, STORY, storyLine } from './story';
 import { ENDINGS } from './endings';
 import { needsTraining, pickWaits, trainData } from './train';
-import { classOf } from './classes';
+import { mastersOf } from './classes';
 import { awayFromTown, bossCleared, guide2Key } from './chapter';
 
 /** Always in town: 玛格 under the beacon tower, 皮普 at the guild door. */
@@ -24,7 +24,7 @@ export interface TownView {
 }
 
 /** The hero has been in the 训练场 since M3.6 (its arrival line has been said). */
-const trained = (s: Save): boolean => { const M = classOf(s.cls).masters; return !!M && (s.flags.seen.includes(M.wait) || s.flags.seen.includes(M.ready)); };
+const trained = (s: Save): boolean => { const M = mastersOf(s.cls); return !!M && (s.flags.seen.includes(M.wait) || s.flags.seen.includes(M.ready)); };
 
 /** docs/STORY.md 落星镇指路: the newest step reached. */
 export function guideKey(s: Save): string {

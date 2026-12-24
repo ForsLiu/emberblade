@@ -11,6 +11,7 @@ import { resetRun } from '../../src/logic/flow';
 import { setBranch } from '../../src/logic/branch';
 
 const E = DEFAULT_DATA.equipment;
+const NOGUN = E.filter((q) => q.cls !== 'gunner'); // the 枪手's guns are counted on their own (BACKLOG 203, gunner203.test.ts)
 const id = (name: string): number => { const i = E.findIndex((e) => e.name === name); if (i < 0) throw new Error(name); return i; };
 const own = (name: string, lv = 0): number => save.bag.push({ id: id(name), lv, fails: 0 }) - 1;
 const LV1 = ['守灯人的旧剑', '补丁皮甲', '补丁皮裤', '旧毡帽', '旧皮靴', '粗布手套', '麻绳手环', '玛格的灯笼坠', '铜指环'];
@@ -26,7 +27,7 @@ describe('equipment data (SPEC M3.5 7., M4 3.)', () => {
     for (const e of E) expect((e.set || e.fx ? doc : sec).includes(e.name), e.name).toBe(true);
   });
   it('slots, levels and grades as the table: Lv1 has all nine slots, plain', () => {
-    expect(SLOTS.map((s) => E.filter((e) => e.lv === 1 && e.slot === s).map((e) => e.name))).toEqual(LV1.map((n) => [n]));
+    expect(SLOTS.map((s) => NOGUN.filter((e) => e.lv === 1 && e.slot === s).map((e) => e.name))).toEqual(LV1.map((n) => [n]));
     for (const e of E) { expect(SLOTS).toContain(e.slot); expect([1, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50]).toContain(e.lv); expect(e.tier).toBeGreaterThanOrEqual(0); expect(e.tier).toBeLessThanOrEqual(4); }
     expect(E.filter((e) => e.lv === 1).every((e) => e.tier === 0)).toBe(true);
     expect([E[id('玛格的灯笼坠')].slot, E[id('矿工的幸运币')].slot, E[id('星屑戒指')].slot]).toEqual(['necklace', 'bracelet', 'ring']);

@@ -56,7 +56,7 @@ export function drawCard(): void {
   cardInfo.lines = lines;
   // between the banner and the door hint; in the 训练场 low in the view, under the masters' bubbles (Q62: it covered them in portrait)
   // on the desktop its right edge stays left of the skill bar (M4: after 拜师 it touched the bar's top-left slot)
-  const w = 150, h = 34, y = view.top + (game.train ? VH - h - 8 : VH * 0.39), bar = barBox();
+  const w = 150, h = 34, y = view.top + (game.train || game.yard ? VH - h - 8 : VH * 0.39), bar = barBox();
   const x = !ui.touchMode && y + h > bar.top ? Math.max(4, Math.min(view.w / 2 - w / 2, bar.left - 6 - w)) : view.w / 2 - w / 2;
   cardInfo.rect = { x: view.left + x * view.css, y: view.topPx + y * view.css, w: w * view.css, h: h * view.css }; cardInfo.keys = ks;
   cx.globalAlpha = a;

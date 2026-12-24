@@ -46,6 +46,7 @@ import { endDojo, setupDojo, updateDojo } from './dojo';
 import { dojoClock } from './dojoStats';
 import { runStep, stopRun } from './dojoRun';
 import { endTrain, setupTrain, trainData, updateTrain } from './train';
+import { setupYard, updateYard, yardData } from './gunYard';
 import { endLake, lakeBot, lakeData, setupLake, updateLake } from './lake';
 import { awakeTick, resetAwake } from './awake';
 import { starTick } from './bloodStar';
@@ -181,7 +182,7 @@ export function resetRun(keepTrip = false): void {
   // time and lastNote restart too: the note throttle (冷却中 / 魔力不足) decides whether a note pops up, and the note's
   // jitter draws from the game stream, so a leftover clock from menus or the last run would change the replay.
   // atime as well: the input buffer window compares against it, and float rounding at a large atime moves the window.
-  Object.assign(game, { mode: 'play', time: 0, atime: 0, lastNote: -1, freeze: 0, slow: 0, shake: 0, flashT: 0, camX: 0, room: 0, wave: -1, waveDelay: 0, cleared: false, doorOpen: false, overT: 0, combo: 0, comboT: 0, comboPop: 0, focus: null, boss: null, banner: null, msgs: [], stats: { t: 0, dmgTaken: 0, maxCombo: 0, gold: 0, low: 1 }, loot: [], absorb: null, card: null, learned: null, trialSlow: null, talk: [], roomStart: null, gate: null, train: null, lake: null, first: false, diff: 'normal', staff: null, choice: null, well: null });
+  Object.assign(game, { mode: 'play', time: 0, atime: 0, lastNote: -1, freeze: 0, slow: 0, shake: 0, flashT: 0, camX: 0, room: 0, wave: -1, waveDelay: 0, cleared: false, doorOpen: false, overT: 0, combo: 0, comboT: 0, comboPop: 0, focus: null, boss: null, banner: null, msgs: [], stats: { t: 0, dmgTaken: 0, maxCombo: 0, gold: 0, low: 1 }, loot: [], absorb: null, card: null, learned: null, trialSlow: null, talk: [], roomStart: null, gate: null, train: null, lake: null, yard: null, first: false, diff: 'normal', staff: null, choice: null, well: null });
   inp.buf = null; for (const k in inp.held) inp.held[k] = false; resetCam(); resetGearHud();
 }
 /**
@@ -206,6 +207,14 @@ export function startTrain(then: 'town' | 'gate' = 'town'): void {
   h.x = trainData().start;
   game.cleared = true;
   setupTrain((kind, x, y) => makeMon(kind, x, y), then);
+  game.camX = clamp(h.x - VW * 0.45 + 24, 0, ROOM.w - VW);
+}
+/** 「玛格教开枪」 (BACKLOG 203): a fresh room with 玛格 and the bottles, no monsters (counts as clear: no wave, no clock); the door on the right goes to 落星镇. */
+export function startYard(): void {
+  resetRun(); setBot(false);
+  const h = W.hero!; [h.x, h.y] = yardData().start;
+  game.cleared = true;
+  setupYard((kind, x, y) => makeMon(kind, x, y));
   game.camX = clamp(h.x - VW * 0.45 + 24, 0, ROOM.w - VW);
 }
 /**
@@ -315,14 +324,14 @@ export function update(dt: number): void {
   if (game.flashT > 0) game.flashT -= dt;
   if (game.freeSkills && hero) { hero.mp = hero.maxMp; const cds = hero.cds as Record<string, number>; for (const k in cds) cds[k] = 0; }
   if (dbg.boxes.length) { for (const b of dbg.boxes) b.life -= dt; dbg.boxes = dbg.boxes.filter((b) => b.life > 0); }
-  if (game.dojo) { dojoClock(dt); runStep(dt); } else if (game.lake) { if (bot.on && hero && !hero.dead) lakeBot(hero); } else if (!game.gate && !game.train) botStep(); // the 修炼场 has its own clock and sequence bot (BACKLOG 42)
+  if (game.dojo) { dojoClock(dt); runStep(dt); } else if (game.lake) { if (bot.on && hero && !hero.dead) lakeBot(hero); } else if (!game.gate && !game.train && !game.yard) botStep(); // the 修炼场 has its own clock and sequence bot (BACKLOG 42)
   updateHero(hero, dt); runeTick(dt); awakeTick(dt); starTick(dt); lordTick(dt); fieldTick(dt); saintGearTick(dt); setTick(dt); epicTick(dt); boonTick(dt); boonMoveTick(dt); boonBranchTick(dt); // 剑域's swords (BACKLOG 116); 血星's 血光 and rings (BACKLOG 114); 统领降临 follows, echoes, charges (BACKLOG 115)
   for (const e of W.ents) updateMon(e, dt);
   separate();
   for (const e of W.ents) if (e.kind !== 'prop' && e.end !== 'leave' && e.end !== 'flee') phys(e, dt, moveK(e)); // props and a lit or yielding boss leaving move on their own (logic/props.ts, logic/bossEnd.ts)
   phys(hero, dt);
   if (!game.doorOpen) hero.x = Math.min(hero.x, ROOM.w - 58);
-  updateGate(dt); updateDojo(); updateTrain(dt); updateLake(dt, (kind, x, y) => makeMon(kind, x, y));
+  updateGate(dt); updateDojo(); updateTrain(dt); updateYard((kind, x, y) => makeMon(kind, x, y)); updateLake(dt, (kind, x, y) => makeMon(kind, x, y));
   updateProjs(dt); updateItems(dt); updateParts(dt); updateNums(dt);
   W.ents = W.ents.filter((e) => !e.remove); W.projs = W.projs.filter((p) => !p.dead); W.items = W.items.filter((i) => !i.got);
   if (game.focus && game.focus.remove) game.focus = null;

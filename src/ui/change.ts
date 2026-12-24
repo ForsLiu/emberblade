@@ -18,7 +18,7 @@ function button(b: BranchId | null, text: string, now: string): HTMLButtonElemen
   return btn;
 }
 
-/** The 没转职 card: the plain 剑士, its name and one line. */
+/** The 没转职 card: the hero of no branch, its name and one line. */
 function noneCard(): HTMLElement {
   const C = TXT.change, card = document.createElement('div'); card.className = 'pcard'; card.dataset.branch = '';
   const cv = document.createElement('canvas'); cv.width = CW; cv.height = CH;
@@ -26,7 +26,7 @@ function noneCard(): HTMLElement {
   if (ctx) { save.branch = null; try { drawClassCard(ctx, save.cls); } finally { save.branch = keep; } }
   const txt = document.createElement('div'); txt.className = 'ptx';
   const nm = document.createElement('b'); nm.textContent = C.none;
-  const line = document.createElement('span'); line.textContent = C.noneLine;
+  const line = document.createElement('span'); line.textContent = TXT.byCls[save.cls]?.noneLine ?? C.noneLine;
   txt.append(nm, line, button(null, C.noneBtn, C.noneNow));
   card.append(cv, txt); return card;
 }

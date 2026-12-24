@@ -34,7 +34,7 @@ export interface KidRun {
 /** The shadow child in the room, or undefined. */
 export const kidNow = (): Mon | undefined => W.ents.find((e) => e.prop?.kind === 'shade' && !e.remove);
 /** This room has a shadow child still to be found: not in 百星井, the 修炼场 or 天洞, not once its shard is held. */
-const kidHere = (): boolean => !game.well && !game.dojo && !game.train && !game.lake && !game.gate
+const kidHere = (): boolean => !game.well && !game.dojo && !game.train && !game.yard && !game.lake && !game.gate
   && dungeon().shade?.room === game.room && !save.flags.shards.includes(dungeon().boss);
 
 /** The room was just cleared (logic/flow.ts): the child comes out. `make` builds a bare prop; it takes nothing from the game's random stream, so a fixed seed still replays the run. */

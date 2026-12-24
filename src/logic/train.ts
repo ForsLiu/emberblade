@@ -28,8 +28,8 @@ import { resetSaint } from './saint';
 import { resetBlood } from './blood';
 import { setBranch, skillIds, skillSpec } from './branch';
 import { barNow, tidyAfterChange } from './skillbar';
-import { classOf, type ClassMasters } from './classes';
-import { myBranches, myClass } from './heroClass';
+import { mastersOf, type ClassMasters } from './classes';
+import { myBranches } from './heroClass';
 import type { BranchId, SkillKey } from './data';
 import type { Mon } from './types';
 import { lastCh1 } from './chapter';
@@ -42,7 +42,7 @@ export interface TrainRun { real: BranchId | null; near: string | null; done: bo
 
 export const trainData = (): Train => STORY.train;
 /** The masters of the hero's class, and the keys of their lines (data/classes.json, BACKLOG 201); a class without any has no 训练场. */
-export const myMasters = (): ClassMasters | undefined => myClass().masters;
+export const myMasters = (): ClassMasters | undefined => mastersOf(save.cls);
 
 /** The branch of the hero's class whose master is people.json id `who`, or null. */
 export const masterBranch = (who: string): BranchId | null => myBranches().find((b) => W.D.branches[b]?.master === who) ?? null;
@@ -51,12 +51,12 @@ export const masterBranch = (who: string): BranchId | null => myBranches().find(
 export const trainAfter = (): number => W.D.dungeons.findIndex((d) => d.boss === trainData().after);
 
 /** The save has cleared 灰烬林 and has no branch yet (old saves too): 落星镇 shows the 训练场 button. */
-export const needsTraining = (s: Save = save): boolean => !s.branch && !!classOf(s.cls).masters && trainAfter() >= 0 && s.cleared > trainAfter();
+export const needsTraining = (s: Save = save): boolean => !s.branch && !!mastersOf(s.cls) && trainAfter() >= 0 && s.cleared > trainAfter();
 
 /** Index into `dungeons` whose first clear 拜师 needs (黄铜大厅). */
 export const pickAfter = (): number => W.D.dungeons.findIndex((d) => d.boss === trainData().pick.after);
 /** 黄铜大厅 has been cleared and no master picked: 玛格 says 拜师 is next (`town.pick` at the level, `town.lv` below it). */
-export const pickWaits = (s: Save = save): boolean => !s.branch && !!classOf(s.cls).masters && pickAfter() >= 0 && s.cleared > pickAfter();
+export const pickWaits = (s: Save = save): boolean => !s.branch && !!mastersOf(s.cls) && pickAfter() >= 0 && s.cleared > pickAfter();
 /** 拜师 can happen now (SPEC M3.6 5.): no branch yet, 黄铜大厅 cleared and level `pick.lv` reached. */
 export const canPick = (s: Save = save): boolean => pickWaits(s) && s.lv >= trainData().pick.lv;
 

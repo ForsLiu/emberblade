@@ -1,7 +1,8 @@
 // 选一个职业 (BACKLOG 43): the class panel between naming and the opening lines. Five cards; only open classes can be
-// picked (closed ones are dimmed silhouettes marked 后续版本 and clicking them does nothing). Left / Right move along the
+// picked (with ?dev the ones marked `"dev"` too; closed ones are dimmed silhouettes marked 后续版本 and clicking them does nothing). Left / Right move along the
 // cards, Enter presses the button.
-import { save, writeSave } from '../logic/state';
+import { dbg, writeSave } from '../logic/state';
+import { pickClass } from '../logic/roster';
 import { TXT } from '../logic/text';
 import { canPick, CLASSES } from '../logic/classes';
 import { drawClassCard, CW, CH } from '../render/classCards';
@@ -9,6 +10,8 @@ import { $ } from './dom';
 import { isKey } from '../logic/keys';
 import { ui } from './uiState';
 
+/** This page can confirm class `id`: with ?dev the ones only it opens too (BACKLOG 203). */
+const can = (id: string): boolean => canPick(id, !!dbg.dev);
 /** Card under the keyboard highlight, the class the button confirms, and what runs after confirming. */
 const pick = { focus: 0, sel: '', done: (): void => {} };
 
@@ -28,30 +31,30 @@ export function showClassPick(show: (id: string) => void, done: () => void): voi
   const box = $('clsCards'); box.textContent = '';
   for (const c of CLASSES) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'card'; b.dataset.cls = c.id;
-    if (!c.open) { b.classList.add('shut'); b.setAttribute('aria-disabled', 'true'); }
+    if (!can(c.id)) { b.classList.add('shut'); b.setAttribute('aria-disabled', 'true'); }
     const cv = document.createElement('canvas'); cv.width = CW; cv.height = CH;
     const ctx = cv.getContext('2d'); if (ctx) drawClassCard(ctx, c.id);
     const nm = document.createElement('b'); nm.textContent = c.name;
     const ln = document.createElement('span'); ln.className = 'ln'; ln.textContent = c.line;
     b.append(cv, nm, ln);
-    if (!c.open) { const lk = document.createElement('span'); lk.className = 'lk'; lk.textContent = TXT.classLocked; b.append(lk); }
+    if (!can(c.id)) { const lk = document.createElement('span'); lk.className = 'lk'; lk.textContent = TXT.classLocked; b.append(lk); }
     box.append(b);
   }
-  const first = Math.max(0, CLASSES.findIndex((c) => c.open));
+  const first = Math.max(0, CLASSES.findIndex((c) => can(c.id)));
   Object.assign(pick, { focus: first, sel: CLASSES[first].id, done });
   sync(); show('ovClass');
 }
 
 /** A card was clicked: open classes become the pick, closed ones are ignored. */
 function clickCard(id: string): void {
-  if (!canPick(id)) return;
+  if (!can(id)) return;
   pick.sel = id; pick.focus = CLASSES.findIndex((c) => c.id === id); sync();
 }
 
-/** 就选…: saves the class and moves on. */
+/** 就选…: saves the class (with its own first weapon) and moves on. */
 export function classChosen(): void {
-  if (ui.curOv !== 'ovClass' || !canPick(pick.sel)) return;
-  save.cls = pick.sel; writeSave();
+  if (ui.curOv !== 'ovClass' || !can(pick.sel)) return;
+  pickClass(pick.sel); writeSave();
   pick.done();
 }
 
@@ -59,7 +62,7 @@ export function classChosen(): void {
 export function classKey(code: string): boolean {
   if (ui.curOv !== 'ovClass' || (code !== 'ArrowLeft' && code !== 'ArrowRight' && !isKey(code, 'left') && !isKey(code, 'right'))) return false;
   pick.focus = (pick.focus + (code === 'ArrowLeft' || isKey(code, 'left') ? -1 : 1) + CLASSES.length) % CLASSES.length;
-  const c = CLASSES[pick.focus]; if (c.open) pick.sel = c.id;
+  const c = CLASSES[pick.focus]; if (can(c.id)) pick.sel = c.id;
   sync(); return true;
 }
 

@@ -39,10 +39,10 @@ beforeEach(() => fresh());
 afterEach(() => { endDojo(); if (game.train) { game.train = null; } game.mode = 'title'; Object.assign(inp, { ax: 0, ay: 0, buf: null }); });
 
 describe('the data says whose it is', () => {
-  it('every skill but 格挡 and the 枪手\'s own, and every weapon, is the 剑士\'s; each class that has numbers or can be picked has growth', () => {
+  it('every skill but 格挡 and the 枪手\'s own, is the 剑士\'s, every weapon is somebody\'s; each class that has numbers or can be picked has growth', () => {
     expect(Object.entries(DEFAULT_DATA.skills).filter(([, s]) => s.cls !== SWORD).map(([k]) => k)).toEqual(['guard', 'kick', 'scatter']); // the 枪手's from BACKLOG 202 on
     expect(DEFAULT_DATA.skills.guard.cls).toBeUndefined(); expect([DEFAULT_DATA.skills.kick.cls, DEFAULT_DATA.skills.scatter.cls]).toEqual(['gunner', 'gunner']);
-    expect(WEAPONS.every((q) => q.cls === SWORD)).toBe(true); expect(E.some((q) => q.slot !== 'weapon' && q.cls)).toBe(false);
+    expect(WEAPONS.filter((q) => q.cls !== SWORD && q.cls !== 'gunner')).toEqual([]); expect(E.some((q) => q.slot !== 'weapon' && q.cls)).toBe(false);
     for (const c of CLASSES) if (c.open) expect(DEFAULT_DATA.growth.cls[c.id], c.id).toBeTruthy();
     expect(CLASSES.flatMap((c) => c.branches)).toEqual([...BRANCH_IDS]);
     expect(Object.keys(DEFAULT_DATA.bosses.shadow.copyDefault!)).toEqual([...BRANCH_IDS]);
@@ -73,10 +73,10 @@ describe('the data says whose it is', () => {
 
 describe('the 剑士 stays as it was', () => {
   it('the same seed gives the same pieces and takes as many random numbers with other classes\' weapons in the table', () => {
-    const more = [...E, ...WEAPONS.map((q) => ({ ...q, name: q.name + '枪', cls: 'gunner' }))], own = (n: string): boolean => n === '流星雨';
+    const was = E.filter((q) => q.cls !== 'gunner'), more = [...E, ...WEAPONS.filter((q) => q.cls === SWORD).map((q) => ({ ...q, name: q.name + '杖', cls: 'mage' }))], own = (n: string): boolean => n === '流星雨';
     for (const [tiers, up] of [[[1, 5], 0], [[20], 0.5], [[35, 40], 0.3]] as const) for (const b of [null, 'rune'] as const) {
       const a = makeRng(7), c = makeRng(7);
-      for (let i = 0; i < 500; i++) expect(pickPiece(more, tiers, [3, 3, 2, 1, 1], c, undefined, b, { up, own, cls: SWORD })).toBe(pickPiece(E, tiers, [3, 3, 2, 1, 1], a, undefined, b, { up, own }));
+      for (let i = 0; i < 500; i++) expect(pickPiece(more, tiers, [3, 3, 2, 1, 1], c, undefined, b, { up, own, cls: SWORD })).toBe(pickPiece(was, tiers, [3, 3, 2, 1, 1], a, undefined, b, { up, own }));
       expect(c()).toBe(a());
     }
   });
@@ -99,12 +99,12 @@ describe('the 枪手, with only its two opening skills (BACKLOG 202)', () => {
     save.flags.awakened = true; expect(learnedSkills()).toEqual(['guard', 'kick', 'scatter']); // everyone's
     game.dungeon = 2; game.first = true; save.cleared = 3; save.finished = false; expect(resultNext()).toBe('town');
   });
-  it('weapons do not drop for it yet: the grade falls, nothing throws, no 史诗 is due', () => {
+  it('only its own weapons drop, and no 史诗 yet: the grade falls, nothing throws, none is due', () => {
     const r = makeRng(3);
-    for (let i = 0; i < 300; i++) { const id = pickPiece(E, [5, 20], [1, 1, 1, 1, 1], r, undefined, null, { up: 0.5, cls: 'gunner' }); expect(id).toBeGreaterThanOrEqual(0); expect(E[id].slot).not.toBe('weapon'); }
+    for (let i = 0; i < 300; i++) { const id = pickPiece(E, [5, 20], [1, 1, 1, 1, 1], r, undefined, null, { up: 0.5, cls: 'gunner' }); expect(id).toBeGreaterThanOrEqual(0); expect([undefined, 'gunner']).toContain(E[id].cls); expect(E[id].tier).toBeLessThan(4); }
     expect(epicRun(E, [20], null, undefined, 'gunner')).toBe(false); expect(epicRun(E, [20], null, undefined, SWORD)).toBe(true);
     const L = wellLevel('rogue', 5, 40, W.D); expect(wellEpicCan(L, E, null, 'gunner')).toBe(false); expect(wellEpicCan(L, E, null, SWORD)).toBe(true);
-    for (let i = 0; i < 100; i++) for (const id of [...wellDrops(L, 'boss', r, W.D, null, undefined, true, 'gunner'), wellChest(L, 3, r, W.D, null, undefined, 'gunner')]) expect(E[id].slot).not.toBe('weapon');
+    for (let i = 0; i < 100; i++) for (const id of [...wellDrops(L, 'boss', r, W.D, null, undefined, true, 'gunner'), wellChest(L, 3, r, W.D, null, undefined, 'gunner')]) { expect([undefined, 'gunner']).toContain(E[id].cls); expect(E[id].tier).toBeLessThan(4); }
   });
   it('the 修炼场 puts it on the save copy: its own numbers, no 剑士 skill even with 学会全部技能; leaving brings the 剑士 back', () => {
     fresh(SWORD, { lv: 20, branch: 'blood' }); startDojo('title', true);

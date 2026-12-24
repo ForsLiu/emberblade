@@ -19,17 +19,23 @@ function tipFlame(x: number, y: number): void {
 }
 
 /** 玛格 (36): stocky middle-aged woman, thick grey braid, brass clockwork left arm, a long lamplighting pole with a hook and a flame on her shoulder, red scarf, patched coat. */
-function mag(x: number, y: number): void {
+function mag(x: number, y: number, pole = true): void {
   px(x - 6, y - 12, 5, 12, '#3a3040'); px(x + 1, y - 12, 5, 12, '#3a3040'); px(x - 7, y - 2, 6, 2, '#241a14'); px(x + 1, y - 2, 6, 2, '#241a14');
   px(x - 9, y - 27, 18, 16, '#5a4a3a'); px(x - 9, y - 13, 18, 2, '#4a3a2c'); px(x - 6, y - 21, 4, 4, '#7a6048'); // patch
   // the pole on her shoulder: from behind her back up and forward, hook and flame at the tip
-  g.strokeStyle = WOOD; g.lineWidth = 2; g.beginPath(); g.moveTo(x - 14, y - 16); g.lineTo(x + 14, y - 44); g.stroke();
-  g.strokeStyle = '#4a4e58'; g.lineWidth = 1; g.beginPath(); g.arc(x + 16, y - 43, 2, Math.PI, 0); g.stroke();
-  tipFlame(x + 15, y - 46);
+  if (pole) {
+    g.strokeStyle = WOOD; g.lineWidth = 2; g.beginPath(); g.moveTo(x - 14, y - 16); g.lineTo(x + 14, y - 44); g.stroke();
+    g.strokeStyle = '#4a4e58'; g.lineWidth = 1; g.beginPath(); g.arc(x + 16, y - 43, 2, Math.PI, 0); g.stroke();
+    tipFlame(x + 15, y - 46);
+  }
   // braid down her back
   px(x - 8, y - 30, 3, 14, '#9a9aa4'); px(x - 8, y - 17, 3, 2, SCARF);
   ell(x, y - 31, 5, 5, SKIN); px(x - 5, y - 36, 10, 3, '#a8a8b2'); px(x + 2, y - 32, 1, 1, '#2a1a14');
   px(x - 7, y - 27, 14, 3, SCARF); px(x - 9, y - 26, 3, 7, SCARF);
+  if (!pole) { // in the yard: the brass arm bent, its fist on her hip (docs/ART.md 玛格在公会后院)
+    for (let i = 0; i < 6; i++) { px(x + 6 + Math.round(i * 0.8), y - 25 + i, 3, 2, BRASS); px(x + 10 - Math.round(i * 0.9), y - 19 + i, 3, 2, i > 3 ? BRASS_D : BRASS); }
+    ell(x + 11, y - 19, 2, 2, BRASS_D); ell(x + 7, y - 26, 2, 2, BRASS_D); px(x + 4, y - 14, 3, 3, BRASS); return;
+  }
   // brass clockwork arm in front, gripping the pole
   px(x + 5, y - 25, 3, 10, BRASS); px(x + 5, y - 21, 3, 1, BRASS_D); ell(x + 7, y - 26, 2, 2, BRASS_D); px(x + 6, y - 28, 3, 3, BRASS);
 }
@@ -119,7 +125,7 @@ function toby(x: number, y: number): void {
 }
 
 /** 奥德里克国王 (M4): on the bench under the beacon tower, keeping the lamp for 玛格 (render/king.ts). */
-const DRAW: Record<string, (x: number, y: number) => void> = { mag, pip, hock, harold, finn, lyra, grin, toby, king: drawTownKing, selene: drawTownSelene };
+const DRAW: Record<string, (x: number, y: number) => void> = { mag, pip, hock, harold, finn, lyra, grin, toby, king: drawTownKing, selene: drawTownSelene, magYard: (x, y) => mag(x, y, false) };
 
 /** Draws one of the people drawn here (`id` in DRAW) with the foot at x, y, facing `face`, no shadow; false if there is no drawing. */
 export function drawFolk(id: string, x: number, y: number, face: number): boolean {

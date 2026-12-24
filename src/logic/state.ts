@@ -9,6 +9,7 @@ import type { GateRun } from './gate';
 import type { DojoRun } from './dojo';
 import type { TrainRun } from './train';
 import type { LakeRun } from './lake';
+import type { YardRun } from './gunYard';
 import type { WellRun, WellSave } from './well';
 import type { ChoiceRun } from './choice';
 
@@ -60,6 +61,8 @@ export interface Game {
   train: TrainRun | null;
   /** 镜湖 (BACKLOG 113, logic/lake.ts). */
   lake: LakeRun | null;
+  /** 「玛格教开枪」 (BACKLOG 203, logic/gunYard.ts) in progress, or null. */
+  yard: YardRun | null;
   /** 百星井 (BACKLOG 148, logic/well.ts): a run down the well, or null in a dungeon and everywhere else. */
   well: WellRun | null;
   /** The result showing now is a first clear (SPEC M3.6 5.: only 灰烬林's first clear leads to the 训练场). */
@@ -80,7 +83,7 @@ export interface Game {
   atime: number;
 }
 
-export const game: Game = { mode: 'title', time: 0, freeze: 0, slow: 0, shake: 0, flashT: 0, camX: 0, dungeon: 0, room: 0, wave: -1, waveDelay: 0, cleared: false, doorOpen: false, overT: 0, combo: 0, comboT: 0, comboPop: 0, focus: null, boss: null, banner: null, msgs: [], stats: { t: 0, dmgTaken: 0, maxCombo: 0, gold: 0, low: 1 }, loot: [], lastNote: 0, absorb: null, card: null, learned: null, trialSlow: null, talk: [], roomStart: null, gate: null, dojo: null, train: null, lake: null, well: null, first: false, diff: 'normal', staff: null, choice: null, backdrop: 'demo', skyEnd: null, showBoxes: false, slowmo: false, frozen: false, stepN: 0, god: false, freeSkills: false, followMove: false, lastMove: null, atime: 0 };
+export const game: Game = { mode: 'title', time: 0, freeze: 0, slow: 0, shake: 0, flashT: 0, camX: 0, dungeon: 0, room: 0, wave: -1, waveDelay: 0, cleared: false, doorOpen: false, overT: 0, combo: 0, comboT: 0, comboPop: 0, focus: null, boss: null, banner: null, msgs: [], stats: { t: 0, dmgTaken: 0, maxCombo: 0, gold: 0, low: 1 }, loot: [], lastNote: 0, absorb: null, card: null, learned: null, trialSlow: null, talk: [], roomStart: null, gate: null, dojo: null, train: null, lake: null, yard: null, well: null, first: false, diff: 'normal', staff: null, choice: null, backdrop: 'demo', skyEnd: null, showBoxes: false, slowmo: false, frozen: false, stepN: 0, god: false, freeSkills: false, followMove: false, lastMove: null, atime: 0 };
 
 /** The world: references that get replaced as a whole (new data, a new run, filtered lists). */
 export interface World { D: GameData; hero: Hero | null; ents: Mon[]; projs: Proj[]; parts: Part[]; items: Item[]; nums: Num[] }
@@ -193,6 +196,8 @@ export const hooks = {
   gateDone(): void {},
   /** The hero walked out of the 训练场's door (BACKLOG 49): back to 落星镇, or on to the gate scene after 黄铜大厅 (SPEC M3.6 5.). */
   trainDone(_then: 'town' | 'gate'): void {},
+  /** The hero walked out of 「玛格教开枪」 (BACKLOG 203): on to 落星镇. */
+  yardDone(): void {},
   /** The hero walked out of the 镜湖 (BACKLOG 113): back to 落星镇. */
   lakeDone(): void {},
   /** The 摘星杖 was taken and the hero's line is over (BACKLOG 119): 第二章结尾, then 落星镇. */

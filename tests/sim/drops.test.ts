@@ -13,6 +13,7 @@ import { runStats } from '../../src/logic/stats';
 import type { MonKind } from '../../src/logic/consts';
 
 const E = DEFAULT_DATA.equipment, G = DEFAULT_DATA.growth, DG = DEFAULT_DATA.dungeons, R = DEFAULT_DATA.drops.equip.normal; // 普通's table (SPEC M5 4.: one per difficulty)
+const NOGUN = E.filter((q) => q.cls !== 'gunner'); // the 枪手's guns are counted on their own (BACKLOG 203, gunner203.test.ts)
 const GRADES = ['普通', '高级', '稀有', '神器', '史诗'];
 
 beforeEach(() => { fixSeed(65); W.D = clone(DEFAULT_DATA); Object.assign(save, newSave()); game.dojo = null; game.train = null; });
@@ -28,7 +29,7 @@ function classTable(head = '### 第一章的装备（M3.5）', until = '**材料
 
 describe('chapter one equipment (SPEC M3.5 7., docs/CLASS.md 第一章的装备)', () => {
   it('is the whole table: 118 pieces, each tier and grade has all nine slots, the first ten keep their order', () => {
-    const E = DEFAULT_DATA.equipment.filter((e) => e.lv <= 20 && e.set === undefined); // M5's 神器 (set pieces) come after chapter two (BACKLOG 128)
+    const E = NOGUN.filter((e) => e.lv <= 20 && e.set === undefined); // M5's 神器 (set pieces) come after chapter two (BACKLOG 128)
     expect(E).toHaveLength(118);
     expect(DEFAULT_DATA.equipment.slice(0, 118)).toEqual(E); // chapter two's come after
     expect(E.slice(0, 10).map((e) => e.name)).toEqual(['守灯人的旧剑', '巡夜者长剑', '星铁大剑', '流星雨', '补丁皮甲', '巡夜者斗篷', '晨曦卫士胸甲', '玛格的灯笼坠', '矿工的幸运币', '星屑戒指']);
@@ -71,7 +72,7 @@ describe('chapter one equipment (SPEC M3.5 7., docs/CLASS.md 第一章的装备)
 
   it('the plain, better and rare rows use their CLASS.md descriptions (the M1 ten keep their own)', () => {
     const doc = fs.readFileSync('docs/CLASS.md', 'utf8');
-    for (const e of E.slice(10)) { expect(e.desc, e.name).toBeTruthy(); expect(doc.includes(`| ${e.desc} |`), e.name).toBe(true); }
+    for (const e of NOGUN.slice(10)) { expect(e.desc, e.name).toBeTruthy(); expect(doc.includes(`| ${e.desc} |`), e.name).toBe(true); }
   });
 });
 
@@ -92,7 +93,7 @@ describe('chapter two equipment (SPEC M4 3., docs/CLASS.md 第二章的装备)',
     });
     for (const lv of [25, 30, 35, 40]) for (const tier of [0, 1, 2]) expect(E2.filter((e) => e.lv === lv && e.tier === tier).map((e) => e.slot).sort(), `Lv${lv} ${GRADES[tier]}`).toEqual([...SLOTS].sort());
     expect(E2.filter((e) => e.tier > 2)).toEqual([]); // no 神器, no new 史诗 here (M5 puts them after, BACKLOG 128)
-    expect(E.filter((e) => e.lv > 20 && e.lv <= 40 && e.tier <= 2)).toEqual(E2); // Lv45, Lv50 are M5.5's (BACKLOG 151, below)
+    expect(NOGUN.filter((e) => e.lv > 20 && e.lv <= 40 && e.tier <= 2)).toEqual(E2); // Lv45, Lv50 are M5.5's (BACKLOG 151, below)
     expect(E2.some((e) => e.only !== undefined)).toBe(false);
   });
 

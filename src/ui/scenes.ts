@@ -10,7 +10,7 @@ import { clearWorld } from '../logic/title';
 import { fill, fmt, TXT } from '../logic/text';
 import { $ } from './dom';
 import { ui } from './uiState';
-import { showOv, startGame, startWellRun } from './overlays';
+import { showOv, startGame, startWellRun, syncSkillNames } from './overlays';
 import { showWell, wellButton } from './well';
 import { wellShown, wellTest } from '../logic/well';
 import { showBook, showForge, showShop, statVars } from './town';
@@ -21,10 +21,12 @@ import { heroLv, maxLv, need } from '../logic/level';
 import { forgeOpen } from '../logic/props';
 import { shopOpen } from '../logic/shop';
 import { cleanName, PEOPLE, STORY } from '../logic/story';
-import { settleChoice, startGate, startLake, startTrain } from '../logic/flow';
+import { settleChoice, startGate, startLake, startTrain, startYard } from '../logic/flow';
 import { arriveTown, leaveTown } from '../logic/town';
 import { endLake, lakeData, lakeOpen, lakeShown } from '../logic/lake';
 import { endTrain, needsTraining } from '../logic/train';
+import { endYard } from '../logic/gunYard';
+import { isGunner } from '../logic/gunner';
 import { chapterEndLines } from '../logic/gate';
 import { litOf } from '../logic/endings';
 import { hideOv } from './overlays';
@@ -32,6 +34,7 @@ import { faceOn } from '../render/faces';
 import { endDojo } from '../logic/dojo';
 import { mainKey } from '../logic/keys';
 import { onPad } from '../logic/padKeys';
+import { isShut } from '../logic/classes';
 import { classChosen, classKey, installClassPick, showClassPick } from './classPick';
 
 /** Lines being shown one per click, and where to go after the last one. */
@@ -78,7 +81,7 @@ function nameChosen(): void {
   if (ui.curOv !== 'ovName') return;
   const box = $<HTMLInputElement>('nmInput'); box.blur();
   save.name = cleanName(box.value); writeSave();
-  showClassPick((id) => menu(id), () => playStory(TXT.intro, toTown, 'town'));
+  showClassPick((id) => menu(id), () => playStory(TXT.intro, () => { if (isGunner()) toYard(); else toTown(); }, 'town'));
 }
 
 /** A character's card, or 继续 (the last one played): that character becomes the live save, then 落星镇. */
@@ -94,7 +97,7 @@ export function toTown(): void {
   settleChoice(); // 天洞 left before the last blow (BACKLOG 166b)
   endDojo(); // leaving the 修炼场 any way puts the real save back first (BACKLOG 41)
   endTrain(); // and the 训练场 the branch the hero came in with (BACKLOG 49)
-  endLake();
+  endLake(); endYard();
   save.started = true; arriveTown(save); writeSave();
   $('townName').textContent = TXT.townName;
   // the hero's level and EXP bar (BACKLOG 61): the replay before 发条矿场 is decided here
@@ -109,7 +112,7 @@ export function toTown(): void {
   $('bTrain').hidden = !needsTraining(); // 训练场: only before picking a master (BACKLOG 49)
   // 镜湖 (BACKLOG 113): 玛格 back and not awake yet; greyed below Lv 35 with the level it needs
   const lake = $<HTMLButtonElement>('bLake'); lake.hidden = !lakeShown(); lake.disabled = !lakeOpen();
-  if (lakeShown() && !lakeOpen()) lake.dataset.lock = fill(TXT.level.need, { 等级: lakeData().lv }); else delete lake.dataset.lock;
+  if (lakeShown() && !lakeOpen()) lake.dataset.lock = isShut(save.cls, 'lake') ? TXT.classLocked : fill(TXT.level.need, { 等级: lakeData().lv }); else delete lake.dataset.lock;
   wellButton(wellShown()); // 百星井 (BACKLOG 148): once the hero has a master
   menu('ovTown', 'town');
 }
@@ -166,6 +169,8 @@ export function toGate(): void { startGate(); game.backdrop = 'demo'; document.b
  * 黄铜大厅's first-clear result at Lv 20 (`then` 'gate': after 拜师 the door leads to the gate scene, SPEC M3.6 5.).
  */
 function toTrain(then: 'town' | 'gate' = 'town'): void { if (!needsTraining()) { toTown(); return; } startTrain(then); game.backdrop = 'demo'; document.body.dataset.bg = 'demo'; hideOv(); }
+/** 「玛格教开枪」 (BACKLOG 203): a new 枪手, once, before 落星镇; the character counts as started, so 继续 never comes back here. */
+function toYard(): void { save.started = true; startYard(); writeSave(); ui.padPage = 0; ui.padBack = null; syncSkillNames(); game.backdrop = 'demo'; document.body.dataset.bg = 'demo'; hideOv(); }
 /** 镜湖 (BACKLOG 113): from the 落星镇 button, at Lv 35 with 玛格 back and not awake yet. */
 function toLake(): void { if (!lakeOpen()) { toTown(); return; } startLake(); game.backdrop = 'demo'; document.body.dataset.bg = 'demo'; hideOv(); }
 /** The gate scene is over (the save is finished by then): 第一章结尾, one line per click, then 落星镇 (the credits come after 终幕 only, BACKLOG 167). */

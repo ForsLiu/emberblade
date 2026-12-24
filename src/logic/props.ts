@@ -7,6 +7,7 @@ import { propRoom } from './rooms';
 import { onaHit } from './lake';
 import { shardHit, shardStep } from './boons';
 import { chestHit } from './abyss';
+import { breakBottle } from './gunYard';
 import { kidStep } from './shadeKid';
 import { game, W, save, sfx, writeSave } from './state';
 import { fxRnd, rnd } from './util';
@@ -68,12 +69,12 @@ export const captiveWaits = (): boolean => propsInRoom().some((e) => e.prop!.kin
 /** A grey statue still waiting to be lit (the bots knock on these after clearing a room). */
 export const greyStatues = (): Mon[] => propsInRoom().filter((e) => e.prop!.kind === 'statue' && e.state === 'idle');
 
-/** A story prop a blow does something to now (a grey statue, an open lock, the banner pole, a 残光, the chest, 奥娜): the 枪手's bullets fly past any other, and the 枪托 is not swung at one (BACKLOG 202). Anyone who is no prop: always. */
+/** A story prop a blow does something to now (a grey statue, an open lock, the banner pole, a 残光, the chest, a bottle, 奥娜): the 枪手's bullets fly past any other, and the 枪托 is not swung at one (BACKLOG 202). Anyone who is no prop: always. */
 export function strikable(e: Mon): boolean {
   const p = e.prop; if (e.kind !== 'prop') return true;
   if (p?.kind === 'ona') return true;
   if (!p || e.state !== 'idle') return false;
-  if (p.kind === 'boon' || p.kind === 'chest') return true;
+  if (p.kind === 'boon' || p.kind === 'chest' || p.kind === 'bottle') return true;
   return propRules.count && (p.kind === 'statue' || p.kind === 'pole' || (p.kind === 'lock' && game.doorOpen));
 }
 
@@ -83,6 +84,8 @@ export function strikable(e: Mon): boolean {
  */
 export function propHit(e: Mon, cast: number): boolean {
   const p = e.prop, h = W.hero;
+  if (p?.kind === 'bottle') { if (e.state === 'idle') breakBottle(e); return true; } // 「玛格教开枪」 (BACKLOG 203)
+  if (p?.kind === 'plank') return false;
   if (p?.kind === 'boon') { shardHit(e); return false; }
   if (p?.kind === 'chest') return chestHit(e, cast); // 探底's 旧矿灯 (BACKLOG 156): three knocks open it // 残光 (BACKLOG 152): a hit takes it in
   if (p?.kind === 'ona') { onaHit(e, cast); return false; } // 镜湖 (BACKLOG 113): she is invincible; a hit is a light taken in
@@ -180,7 +183,7 @@ export function updateProp(e: Mon, dt: number): void {
   if (p.kind === 'shade') { kidStep(e, dt); return; } // 影子孩子 (BACKLOG 163)
   if (p.kind === 'boon') { shardStep(e, dt); return; } // 残光 (BACKLOG 152): bobbing, taken in, sinking
   if (p.kind === 'ona') { p.t += dt; return; } // 奥娜 (BACKLOG 113): logic/lake.ts moves her; `t` since the last blow on her cane
-  if (p.kind === 'folk' || p.kind === 'pole' || p.kind === 'letter' || p.kind === 'master') return; // the gate's cast moves in logic/gate.ts, the 训练场's masters in logic/train.ts
+  if (p.kind === 'folk' || p.kind === 'pole' || p.kind === 'letter' || p.kind === 'master' || p.kind === 'bottle' || p.kind === 'plank') return; // the gate's cast moves in logic/gate.ts, the 训练场's masters in logic/train.ts
   if (p.kind === 'staff') { staffStep(e); return; } // the 摘星杖 (BACKLOG 119): picked up when the hero walks onto it
   if (p.kind === 'plan') {
     // along the room only: at any depth (playtest 30)

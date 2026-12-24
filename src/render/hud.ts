@@ -109,7 +109,7 @@ export function drawHUD(): void {
   T(named, 7, 42, 5.5, TIER_COL[eq.tier] || '#ffffff', 'left', 800);
   // BACKLOG 141 (docs/ART.md 战斗里的装备一排): under the buffs, clear of the weapon's name on its left
   const wn = cx.measureText(named).width / S; let rn = 0;
-  if (!game.gate && !game.dojo && !game.train && !game.lake) { T(roomT, 7, 50, 5, '#cbbfd6', 'left', 700); rn = cx.measureText(roomT).width / S; hudInfo.roomLine = { x: view.left + 7 * view.css, y: view.topPx + 47 * view.css, w: rn * view.css, h: 6 * view.css }; } // and of the room line under it (BACKLOG 160)
+  if (!game.gate && !game.dojo && !game.train && !game.yard && !game.lake) { T(roomT, 7, 50, 5, '#cbbfd6', 'left', 700); rn = cx.measureText(roomT).width / S; hudInfo.roomLine = { x: view.left + 7 * view.css, y: view.topPx + 47 * view.css, w: rn * view.css, h: 6 * view.css }; } // and of the room line under it (BACKLOG 160)
   cx.globalAlpha = 1;
   drawBoonRow(drawGearRow(gearRowX(wn, rn), 39) + 2, 39 - 1); // 残光's marks right of it (BACKLOG 152)
   hudInfo.wellLine = game.well ? drawWellLine(7, 58) : []; // 捞星: 夜雾 {秒} and the bag (BACKLOG 155); 探底: 最深 {层数} (156)

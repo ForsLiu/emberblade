@@ -14,7 +14,8 @@ import { wellLevel, wellPick } from '../../src/logic/wellGen';
 
 const E = DEFAULT_DATA.equipment, GRADES = ['普通', '高级', '稀有'];
 const RING: Record<string, string> = { 冷却缩减: 'cdr', 技能范围: 'range', 持续伤害强化: 'dotUp' };
-const M55 = E.slice(279);
+const NOGUN = E.filter((q) => q.cls !== 'gunner'); // the 枪手's guns are counted on their own (BACKLOG 203, gunner203.test.ts)
+const M55 = NOGUN.slice(279);
 
 beforeEach(() => { fixSeed(151); W.D = clone(DEFAULT_DATA); Object.assign(save, newSave()); game.dojo = null; game.train = null; });
 afterEach(() => { fixSeed(null); game.well = null; });
@@ -25,7 +26,7 @@ describe('the 54 pieces (docs/CLASS.md 百星井的装备)', () => {
 
   it('come after M5\'s 279 (saves hold indices): names, slots, levels, grades and rings as the CLASS table', () => {
     expect(at).toBeGreaterThan(0);
-    expect(E).toHaveLength(279 + 54);
+    expect(NOGUN).toHaveLength(279 + 54); expect(E.slice(0, 279 + 54)).toEqual(NOGUN);
     expect([E[3].name, E[225].name, E[278].name]).toEqual(['流星雨', '阶晶钢戒指', '剑匣']);
     expect(E.slice(0, 279).every((q) => q.lv <= 40)).toBe(true);
     // every one of M5's 279 at its old index (saves hold indices): the names in order, hashed (BACKLOG 159)
@@ -48,7 +49,7 @@ describe('the 54 pieces (docs/CLASS.md 百星井的装备)', () => {
   });
 
   it('every item level of `well.deep.tiers` has 普通, 高级 and 稀有 in all nine slots (Q152 第 6 条)', () => {
-    for (const [, lv] of DEFAULT_DATA.well.deep.tiers) for (const t of [0, 1, 2]) expect(E.filter((q) => q.lv === lv && q.tier === t).map((q) => q.slot).sort(), `Lv${lv} ${GRADES[t]}`).toEqual([...SLOTS].sort());
+    for (const [, lv] of DEFAULT_DATA.well.deep.tiers) for (const t of [0, 1, 2]) expect(NOGUN.filter((q) => q.lv === lv && q.tier === t).map((q) => q.slot).sort(), `Lv${lv} ${GRADES[t]}`).toEqual([...SLOTS].sort());
   });
 });
 

@@ -86,6 +86,12 @@ export function useSlot(i: number | null): void {
 /** Starts a new character in slot `i`: a fresh save (mute stays); it is stored once the game writes it. */
 export function newInSlot(i: number): void { useSlot(null); roster.cur = i; }
 
+/** 就选… on the class panel: the character still being made becomes a fresh one of class `cls` (BACKLOG 203: its own weapon and skills); the name stays. */
+export function pickClass(cls: string): void {
+  if (cls === save.cls) return;
+  Object.assign(save, newSave(cls), { name: save.name, mute: save.mute }); fixSave();
+}
+
 /**
  * Copies the live save into its slot (and the global mute into the roster) as of time `now`. A character still being
  * made (not started) does not become the one 继续 goes to.
