@@ -34,5 +34,8 @@
           "slash": { "mult": 2.2, "pierce": true, "edge": true } } } } },
   "cannon": { "name": "重炮手", "master": "otto", "line": "越烫越疼，满了就炸出去", "col": "#ff8a2a", "sig": "vent", "passives": ["过热"],
     "core": { "heat": { "max": 100, "per": 0.004, "wait": 1, "cool": 6, "lock": 3, "half": 50, "haze": 70, "warn": 80 } },
-    "bot": { "stand": 130, "vent": 85 } }
+    "bot": { "stand": 130, "vent": 85 } },
+  "clock": { "name": "发条师", "master": "gilly", "line": "放出一群机械，跑着给它们上发条", "col": "#c9a24a", "sig": "rally", "passives": ["发条军团", "上发条"],
+    "core": { "legion": 0.05, "wind": { "reach": 30, "loose": 0.7, "rate": 1.5, "time": 2 } },
+    "bot": { "stand": 110, "rally": 2, "wind": 120 } }
 }

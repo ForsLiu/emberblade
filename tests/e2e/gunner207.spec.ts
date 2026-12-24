@@ -21,7 +21,7 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORTS.l
       await openGame(page, '?dev'); await go('#ovTitle button[data-act="new"]'); await go('#rsCards [data-new]'); await go('#ovName button[data-act="nameOk"]'); await go('#clsCards [data-cls="gunner"]'); await go('#clsOk'); for (let n = 0; n < 3; n++) await go('#ovStory');
       await expect.poll(() => page.evaluate(() => !!window.__game.state().yard)).toBe(true);
       await openGame(page, '?dev'); await go('#tCont'); await expect(page.locator('#ovTown')).toHaveClass(/show/); await go('#ovTown button[data-act="change"]');
-      await expect(page.locator('#chCards .pcard')).toHaveCount(2); await page.screenshot({ path: `${SHOTS}/207_${tag}_change.png` });
+      await expect(page.locator('#chCards .pcard')).toHaveCount(3); await page.screenshot({ path: `${SHOTS}/207_${tag}_change.png` });
       await go('#chCards [data-change="cannon"]'); await expect.poll(() => page.evaluate(() => window.__game.save.branch)).toBe('cannon'); await page.screenshot({ path: `${SHOTS}/207_${tag}_town.png` });
     }
     await page.goto('./?dev&dojo'); await page.waitForFunction(() => !!window.__game?.hero);

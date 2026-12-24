@@ -42,7 +42,8 @@ function revolver(load: boolean): void {
   px(8, 0, 3, 3, WOOD); px(8, 3, 2, 2, WOOD_DK); px(9, -3, 1, 2, BRASS); // grip, hammer
   px(10, -2, 5, 4, STONE_DK); px(15, -2, 7, 2, STONE); px(15, -2, 7, 1, STONE_LT); px(20, -3, 1, 1, STONE_LT); // frame, barrel, sight
   if (load) { const s = Math.floor(game.atime * 14) % 2; px(11, 2, 4, 4, BRASS); px(12 + s, 3, 1, 1, STONE_DK); px(13 - s, 4, 1, 1, STONE_DK); }
-  else { px(11, -2, 3, 4, BRASS); px(11, -2, 3, 1, GOLD); px(12, 0, 1, 1, STONE_DK); }
+  if (lookBranch() === 'clock') { px(20, -4, 4, 2, BRASS); px(20, 0, 4, 2, BRASS); px(20, -4, 2, 6, BRASS); px(20, -4, 4, 1, GOLD); } // 发条师's has the jaws of a wrench at its end
+  if (!load) { px(11, -2, 3, 4, BRASS); px(11, -2, 3, 1, GOLD); px(12, 0, 1, 1, STONE_DK); }
 }
 
 /** The body holding a gun, over the 剑士's pose `p`; `walk` puts the legs in a walking step. */
@@ -71,6 +72,9 @@ export function gunPose(h: Hero, p: Pose, walk: () => void): void {
   } else if (k === 'flamer') { p.crouch = 2; p.lean = -1; p.far = [11, -20]; p.arm = 0.03 * Math.sin(t * 40); still(); }
   else if (k === 'vent') { // hunched over it, then both arms flung out to the sides
     const f = d.ring!.t, u = t < f ? t / f : 1, b = t < f ? 0 : clamp(1 - (t - f) / (d.dur - f), 0, 1); p.crouch = t < f ? 5 * u : 3 * b; p.lean = t < f ? 5 * u : -4 * b; p.arm = t < f ? 0.9 : -0.25 * b + 1.1 * (1 - b); p.legA = 8; p.legB = -8; p.far = t < f ? [6, -20] : [-13, -27]; p.flare = b;
+  }
+  else if (k === 'rally') { // the gun hand pointing straight ahead, two fingers at the lips
+    const u = clamp(t / 0.08, 0, 1) * clamp((d.dur - t) / 0.1, 0, 1); p.crouch = 0; p.lean = 3 * u; p.arm = -0.12 + 0.5 * (1 - u); p.legA = 7 * u; p.legB = -5 * u; if (u > 0.4) p.far = [9, -31]; p.flare = 0.3 * u;
   }
   else if (k === 'windup' || k === 'turret') { // down on one knee, it is set on the floor
     const u = clamp(t / 0.12, 0, 1) * clamp((d.dur - t) / 0.12, 0, 1); p.crouch = 8 * u; p.lean = 5 * u; p.legA = 7; p.legB = -7; p.arm = 0.2 + 0.9 * u;

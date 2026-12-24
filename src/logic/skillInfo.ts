@@ -87,6 +87,7 @@ function partsOf(s: Spec): [keyof typeof TXT.tip.parts, number, number][] {
   for (const h of s.hits ?? []) if (!late(h)) { const c = h.close; add(c || h.gun ? 'bullet' : mixed ? 'kick' : 'hits', h.mult); if (c) add('close', (h.mult ?? 1) * c.mult); } // 散弹 (BACKLOG 202): from afar, in its face
   if (!s.fan) for (const q of s.shots ?? []) { add(q.boom ? 'shell' : 'bullet', q.mult); add('blast', q.boom?.mult); } // 加农炮 (BACKLOG 205)
   if (s.machine) { if (s.machine.kind === 'windup') add('selfBlow', s.machine.blast.mult); else add('turret', s.machine.mult); }
+  if (s.rally) add('turret', s.rally.turret.mult, s.rally.turret.n); // 齐射 (BACKLOG 208): what one 炮台 fires
   if (s.multi) add(s.multi.gun ? 'bullet' : s.multi.status === 'burn' ? 'flame' : 'hits', s.multi.mult, multiHits(s.multi));
   if (s.fan) add('bullet', s.fan.shot.mult, W.D.moves.gunner.mag); // 快枪: a full 弹巢
   if (s.lob) add('hits', s.lob.mult);
@@ -228,6 +229,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   if (s.lob) { push(fill(T.lobFuse, { 秒: num(s.lob.fuse) })); push(fill(T.lobShot, { 倍数: num(s.lob.shot) })); } // 手雷
   if (s.machine?.kind === 'windup') push(T.windupRun); // 发条兵
   if (s.machine?.kind === 'turret') { push(fill(T.springTime, { 秒: num(s.machine.life) })); push(T.turretWait); push(T.turretMany); } // 哨戒炮台
+  if (s.rally) { push(T.rallyFirst); push(T.rallyNone); } // 齐射
   if (s.fan) { push(T.fanLeft); push(T.fanFull); } // 快枪
   if (s.hover) { push(fillWords(T.hoverDrift)); push(T.hoverAir); } // 滞空射击
   if (s.lowHp) { push(fill(T.lowHpMax, { 倍数: num(1 + s.lowHp) })); push(fill(T.lowHpNow, { 倍数: num(low) })); }

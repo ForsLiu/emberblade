@@ -56,7 +56,7 @@ describe('setting names in data/', () => {
 
   it('uses the new names from the setting', () => {
     expect(DEFAULT_DATA.hero.name).toBe('诺瓦');
-    expect(Object.values(DEFAULT_DATA.skills).filter((s) => s.cls === 'gunner').map((s) => s.name)).toEqual(['上踢', '散弹', '手雷', '快枪', '回旋踢射', '滞空射击', '加农炮', '发条兵', '火焰喷射器', '哨戒炮台', '排热冲击']); // BACKLOG 202, 204, 205, 207
+    expect(Object.values(DEFAULT_DATA.skills).filter((s) => s.cls === 'gunner').map((s) => s.name)).toEqual(['上踢', '散弹', '手雷', '快枪', '回旋踢射', '滞空射击', '加农炮', '发条兵', '火焰喷射器', '哨戒炮台', '排热冲击', '齐射']); // BACKLOG 202, 204, 205, 207, 208
     expect(Object.values(DEFAULT_DATA.skills).filter((s) => s.cls !== 'gunner').map((s) => s.name)).toEqual(['挑天斩', '坠星斩', '旋刃', '弧光斩', '裂骨斩', '暴走', '饮血突进', '鲜血链接', '断头台', '冰魂阵', '降灵', '镇魂斩', '亡骑召唤', '瘟魂阵', '拔刀术', '裂空波', '流光连斩', '轮斩', '换剑', '夺血', '炎魂阵', '剑气斩', '格挡', '血星', '统领降临', '剑域']); // 换剑 (BACKLOG 92); 格挡 (BACKLOG 112); 觉醒技 (BACKLOG 113); 流光连斩, 轮斩 (BACKLOG 96)
     expect(Object.values(DEFAULT_DATA.monsters).map((m) => m.name)).toEqual(['夜泥怪', '骷髅兵', '炸弹小鬼', '劫匪喽啰', '火枪劫匪', '灰狼', '失控发条兵', '星骸魔像', '夜蝠', '石像鬼', '晨曦卫兵', '星塔傀儡', '时之残影', '审判官', '夜魇', '晶甲虫', '墨影']); // M6: 墨影 (BACKLOG 162); M4 (BACKLOG 106, 108, 110, 118): docs/ART.md 小怪, SPEC M4 敌人总表
     expect(Object.values(DEFAULT_DATA.bosses).map((m) => m.name)).toEqual(['老霍克', '“火桶”巴克', '铁笼匠哈罗德', '大工头', '“黄铜亲王”鲍尔', '雷纳德', '赛勒斯', '维克多', '赛琳娜', '奥古斯丁', '你的影子']); // 你的影子 (BACKLOG 164), 雷纳德 (BACKLOG 107), 赛勒斯 (BACKLOG 109), 维克多 (BACKLOG 111), 赛琳娜 (BACKLOG 118), 奥古斯丁 (BACKLOG 119)
@@ -241,7 +241,7 @@ describe('M3.6 words (BACKLOG 83, docs/STORY.md M3.6 用的文案)', () => {
     expect(tip.freeze).toBeUndefined();
   });
   /** The 剑士's; the 枪手's are in “M8 用的文案” (BACKLOG 207), looked at below. */
-  const M8_PASSIVES = DEFAULT_DATA.branches.cannon.passives;
+  const M8_PASSIVES = [...DEFAULT_DATA.branches.cannon.passives, ...DEFAULT_DATA.branches.clock.passives];
   it('the 训练场 board, the passives on the 拜师 cards, the passive info and the other-branch line (BACKLOG 89) are written in docs/STORY.md “M3.6 用的文案”; 先去训练场。 is gone', () => {
     const story = fs.readFileSync('docs/STORY.md', 'utf8'), at = story.indexOf('## M3.6 用的文案');
     const m36 = story.slice(at, story.indexOf('\n## ', at + 5));
@@ -280,7 +280,7 @@ describe('every text.json string is written in docs/STORY.md (BACKLOG 100, SPEC 
     let n = 0;
     for (const key of M36_KEYS) {
       expect(get(key), key).toBeDefined();
-      for (const [p, f] of pieces(get(key), key)) { if (DEFAULT_DATA.branches.cannon.passives.some((q) => p.includes(q))) continue; n++; /* the 枪手's: M8 */ if (!m36.includes(f)) missing.push(`${p}: ${f}`); }
+      for (const [p, f] of pieces(get(key), key)) { if ([...DEFAULT_DATA.branches.cannon.passives, ...DEFAULT_DATA.branches.clock.passives].some((q) => p.includes(q))) continue; n++; /* the 枪手's: M8 */ if (!m36.includes(f)) missing.push(`${p}: ${f}`); }
     }
     expect(n).toBeGreaterThan(120);
     expect(missing).toEqual([]);

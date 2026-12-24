@@ -1,0 +1,49 @@
+// BACKLOG 208 (docs/ART.md M8 落地·发条师): 发条师 drawn, looked at pixel by pixel: the ink line and few colours in every pose,
+// 诺瓦's marks still there, the class's (apron, goggles, pack, key).
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Hero } from '../../src/logic/types';
+import { pixel, type Pix } from '../../src/render/pix';
+
+const ctx = (): unknown => new Proxy({}, { get: (_t, k) => (k === 'createImageData' ? (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k === 'globalAlpha' ? 1 : () => ({ addColorStop() {} })), set: () => true });
+const el = (): unknown => ({ getContext: ctx, width: 0, height: 0, style: {}, classList: { toggle() {}, add() {}, remove() {} }, addEventListener() {} });
+type Mods = { hs: typeof import('../../src/render/heroSprite'); fig: typeof import('../../src/render/figure'); gfx: typeof import('../../src/render/gfx'); st: typeof import('../../src/logic/state'); body: typeof import('../../src/render/heroBody') };
+let M: Mods;
+beforeAll(async () => {
+  vi.stubGlobal('document', { createElement: el, getElementById: el, querySelector: el, documentElement: el(), body: el() }); vi.stubGlobal('matchMedia', () => ({ matches: false }));
+  M = { hs: await import('../../src/render/heroSprite'), fig: await import('../../src/render/figure'), gfx: await import('../../src/render/gfx'), st: await import('../../src/logic/state'), body: await import('../../src/render/heroBody') };
+});
+beforeEach(() => { M.st.save.cls = 'gunner'; M.st.save.branch = 'clock'; M.st.game.mode = 'play'; });
+function paint(over: Partial<Hero> = {}, at = 1): Pix {
+  M.st.game.atime = at; M.gfx.frame.n++;
+  const h = { kind: 'hero', state: 'idle', x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, face: 1, anim: 0, st: 0, mt: 0, move: null, mkey: null, inv: 0, hp: 100, maxHp: 100, ...over } as unknown as Hero;
+  M.hs.drawHero(h, 0, 0); return M.fig.pictureOf(h)!;
+}
+const skill = (k: string, mt: number): Partial<Hero> => ({ state: 'move', mkey: k, mt, move: M.st.W.D.skills[k] as Hero['move'] });
+const poses = (): [string, Partial<Hero>][] => [
+  ['idle', {}], ['walk', { state: 'walk', vx: 92, anim: 0.2 }], ['run', { state: 'run', vx: 172, anim: 0.2 }], ['run left', { state: 'run', vx: -172, face: -1, anim: 0.2 }], ['jump', { state: 'jump', vz: 200 }], ['fall', { state: 'jump', vz: -220 }],
+  ['roll', { state: 'move', mkey: 'roll', mt: 0.13, vx: 200, move: { dur: 0.4 } as Hero['move'] }], ['guard', { state: 'guard' }], ['hurt', { state: 'hurt' }], ['down', { state: 'down' }], ['dead', { state: 'dead' }], ['getup', { state: 'getup' }],
+  ...['kick', 'scatter', 'grenade', 'fanfire', 'spinKick', 'hover', 'bigShot', 'flamer', 'windup', 'turret', 'rally'].flatMap((k): [string, Partial<Hero>][] => [[k, skill(k, 0.1)], [`${k} later`, skill(k, 0.2)]]),
+];
+const n = (p: Pix, cols: readonly string[], where: (x: number, y: number) => boolean = () => true): number => { const c = cols.map(pixel); let k = 0; p.data.forEach((v, i) => { if (v && c.includes(v) && where(i % p.w - p.ox, Math.floor(i / p.w) - p.oy)) k++; }); return k; };
+
+const IVORY = ['#f4eee2', '#c4baa4', '#847a70'], BRASS = ['#b08d57'], WOOD = ['#94693f', '#6b4a2f', '#4a3020'];
+
+describe('发条师 drawn (BACKLOG 208)', () => {
+  it('an ink line all round, at most 24 colours; 诺瓦\'s white hair, red scarf and mark, in every pose', () => {
+    for (const [at, o] of poses()) {
+      const p = paint(o), ink = pixel(M.fig.INK_LINE), cols = new Set(p.data); cols.delete(0);
+      expect(cols.size, at).toBeGreaterThan(8); expect(cols.size, at).toBeLessThanOrEqual(24);
+      let bare = 0; p.data.forEach((c, i) => { if (c && c !== ink && [1, -1, p.w, -p.w].some((d) => !p.data[i + d])) bare++; }); expect(bare, at).toBe(0);
+      expect(n(p, [...M.body.HAIR, M.body.TIP]), at).toBeGreaterThan(8); expect(n(p, M.body.SCARF), at).toBeGreaterThan(12); expect(n(p, [M.body.MARK, M.body.TIP]), at).toBeGreaterThan(3);
+    }
+  });
+  it('standing: an ivory apron in front, a bulging pack behind with its key and brass heads over its edge, goggles over the eyes, no hat', () => {
+    const p = paint(); expect(n(p, IVORY, (x, y) => x > -6 && y > -28 && y < -5)).toBeGreaterThan(50); expect(n(p, [...IVORY, ...WOOD], (x, y) => x < -6 && y > -33 && y < -15)).toBeGreaterThan(70);
+    expect(n(p, BRASS, (x, y) => x < -14 && y > -30 && y < -15)).toBeGreaterThan(8); expect(n(p, BRASS, (x, y) => x < -4 && y < -31)).toBeGreaterThan(8);
+    expect(n(p, BRASS, (x, y) => x > -4 && y < -31)).toBeGreaterThan(9); expect(n(p, WOOD, (_x, y) => y < -42)).toBe(0);
+  });
+  it('the key turns: wide, then edge on; it sticks out of the ball too', () => {
+    const wide = (at: number): number => n(paint({}, at), BRASS, (x, y) => x < -16 && y > -30 && y < -14); expect(new Set([0, 0.5, 1, 1.4].map(wide)).size).toBeGreaterThan(2);
+    const ball = paint({ state: 'move', mkey: 'roll', mt: 0, vx: 200, move: { dur: 0.4 } as Hero['move'] }); expect(n(ball, BRASS, (x) => x < -11)).toBeGreaterThan(20); expect(n(ball, IVORY)).toBeGreaterThan(20);
+  });
+});

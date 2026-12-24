@@ -102,4 +102,14 @@ function otto(): void {
   px(15, 15, 3, 2, '#8a6440'); bitmap(16, 14, ['kkkkkk', 'aaaaab', 'aaaaab', '.aaab.', '..ab..'], { a: '#8a6440', b: '#6b4a2f', k: '#46301f' }); px(17, 13, 4, 1, '#ff8a2a'); px(18, 13, 2, 1, '#ffb347'); px(19, 10, 2, 2, '#8a8a9c'); px(20, 7, 2, 2, '#5f5d6b'); // the pipe, lit, its smoke
 }
 
-export const FOE_FACES: Record<string, () => void> = { buck, baul, reynard, cyrus, victor, augustine, ulf, morgan, katherine, otto };
+/** 吉莉 (BACKLOG 208): goggles so big they hide half her face, grey curls burst out all round, a little brass flier sitting on them. */
+function gilly(): void {
+  const H: Ramp = ['#c8c4cc', '#96929e', '#5e5a6a'];
+  bust(['#ece4d0', '#c4baa4', '#847a70'], 18); px(5, 19, 2, 4, '#3a4a7c'); px(17, 19, 2, 4, '#2c3860'); skull(SKIN, 'round', 7);
+  bitmap(2, 5, ['....ab.aab.ab.....', '..aabbaabbabbab...', '.aabbabbbabbabbc..', 'aabbabbabbabbabbc.', 'abbabbbcbbcbbbabc.', '.abbbc.......bbbbc', 'aabbc........cabbc', 'abbbc.........abc.', '.abbc........babbc', 'aabbc........cabc.', '.abc..........bbc.', '..c............c..'], abc(H));
+  bitmap(6, 9, ['.BBBBBBBBBBB.', 'BGGwwBBGGwwBB', 'BGwwgBBGwwgBb', 'BwwggBBwwggBb', 'BwggiBBwggiBb', '.BBBBB.BBBBB.'], { B: '#c9a24a', b: '#7a5c34', G: '#f4f0e0', w: '#9cb4c4', g: '#5a7890', i: DARK });
+  px(12, 15, 2, 1, SKIN[1]); px(11, 16, 4, 1, '#a84a48'); px(15, 15, 1, 1, SKIN[2]);
+  const spin = 5; px(12 - spin, 1, spin * 2 + 1, 1, '#e0c088'); px(12, 1, 1, 2, '#7a5c34'); px(10, 3, 5, 2, '#c9a24a'); px(10, 3, 3, 1, '#e0c088'); px(14, 3, 1, 1, DARK); px(9, 5, 1, 1, '#7a5c34'); px(15, 5, 1, 1, '#7a5c34'); // the flier, its rotor going
+}
+
+export const FOE_FACES: Record<string, () => void> = { buck, baul, reynard, cyrus, victor, augustine, ulf, morgan, katherine, otto, gilly };

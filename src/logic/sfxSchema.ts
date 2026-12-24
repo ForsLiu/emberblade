@@ -14,7 +14,9 @@ export const SFX_NAMES = ['lvup', 'swing', 'heavy', 'brk', 'hit', 'crit', 'hurt'
   // BACKLOG 205: 加农炮, a breath of 火焰喷射器, a machine set down, a 炮台's shot, one falling apart
   'cannon', 'flame', 'windkey', 'turret', 'scrap',
   // BACKLOG 207: the heat at eight tenths, the long hiss of 过热 and 排热冲击
-  'whistle', 'steam'] as const;
+  'whistle', 'steam',
+  // BACKLOG 208: 齐射's whistle, a machine wound up
+  'rally', 'ratchet'] as const;
 /** Sounds that go on until they are stopped: 三处亮起来. */
 export const HELD_NAMES = ['lit'] as const;
 

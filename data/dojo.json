@@ -8,7 +8,8 @@
     "blood": "frenzy,cleave,bloodLink,atk,atk,atk,cleave,bloodRush,guillotine,drain,rise,meteor,spin,arc",
     "rune":  "iceCircle,fireCircle,plagueCircle,possess,atk,atk,atk,requiem,deathKnight,iceCircle,possess,spin,meteor,rise,arc",
     "saint": "draw:1,slash,swap:tachi,atk,atk,atk,draw:0.5,swap:dual,flurry,swap:light,slash,rift,wheel,swap:great,meteor,rise,spin,arc",
-    "cannon": "bigShot,flamer,atk,atk,atk,bigShot,kick,fanfire,scatter,bigShot,flamer,vent,grenade,atk,atk,atk"
+    "cannon": "bigShot,flamer,atk,atk,atk,bigShot,kick,fanfire,scatter,bigShot,flamer,vent,grenade,atk,atk,atk",
+    "clock": "turret,windup,rally,atk,atk,atk,fanfire,turret,windup,rally,atk,atk,atk,kick,scatter,turret,windup,rally,roll,grenade,atk,atk,atk"
   },
   "seqLv": 30,
   "seqAwake": {

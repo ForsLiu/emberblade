@@ -196,6 +196,18 @@
     "steam": { "gap": 0.2, "parts": [
       { "noise": [0.85, 5200, 1500, 0.26], "filter": "highpass", "q": 0.7, "at": 0 },
       { "noise": [0.6, 900, 300, 0.2], "filter": "bandpass", "q": 0.8, "at": 0.02 }
+    ] },
+    "rally": { "gap": 0.2, "parts": [
+      { "tone": [1180, 1200, 0.09, 0.1], "wave": "sine", "at": 0 },
+      { "noise": [0.08, 2600, 2800, 0.05], "filter": "bandpass", "q": 8, "at": 0 },
+      { "tone": [1760, 1800, 0.16, 0.12], "wave": "sine", "at": 0.1 },
+      { "noise": [0.14, 3600, 3800, 0.05], "filter": "bandpass", "q": 8, "at": 0.1 }
+    ] },
+    "ratchet": { "gap": 0.06, "parts": [
+      { "tone": [980, 940, 0.03, 0.07], "wave": "square", "at": 0 },
+      { "tone": [1100, 1060, 0.03, 0.07], "wave": "square", "at": 0.05 },
+      { "tone": [1240, 1200, 0.04, 0.08], "wave": "square", "at": 0.1 },
+      { "noise": [0.05, 3200, 2400, 0.12], "filter": "bandpass", "q": 3, "at": 0.1 }
     ] }
   }
 }

@@ -39,8 +39,8 @@ const LOW_LINE = 0.35;
 /** 稀有王者 (Q151): only these are checked: the mean seconds of the cleared runs and the falls. */
 const sane = (o: Outfit, diff: DiffId): boolean => o === 'rare' && diff === 'king';
 /** BACKLOG 144 (Q147): per minute of the trips, 王者 星阶 in full gear; 'half' = at least half the 拔刀术 casts. */
-const FX_MIN: Record<BranchId, Record<string, number | 'half'>> = { blood: { '血誓部（5 件）': 2.0, '狼牙（3 件）': 1.5 }, rune: {}, saint: { '剑术院（5 件）': 'half' }, cannon: {} };
-const BR: Record<BranchId, string> = { blood: '血刃', rune: '灵阵师', saint: '剑圣', cannon: '重炮手' };
+const FX_MIN: Record<BranchId, Record<string, number | 'half'>> = { blood: { '血誓部（5 件）': 2.0, '狼牙（3 件）': 1.5 }, rune: {}, saint: { '剑术院（5 件）': 'half' }, cannon: {}, clock: {} };
+const BR: Record<BranchId, string> = { blood: '血刃', rune: '灵阵师', saint: '剑圣', cannon: '重炮手', clock: '发条师' };
 const mean = (xs: number[]): number => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
 
 interface Cell { b: BranchId; o: Outfit; d: number; diff: DiffId; rows: Row[]; /** BACKLOG 170: 满装王者 again with a person's reactions (`bot.react`), printed only. */ react?: Row[] }

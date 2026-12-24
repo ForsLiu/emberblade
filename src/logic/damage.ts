@@ -12,6 +12,7 @@ import { execMult } from './guillotine';
 import { runeUp } from './rune';
 import { chainUp } from './saint';
 import { heatUp } from './heat';
+import { legionUp } from './machines';
 import { takesPassives } from './branch';
 import { heroMoves } from './heroClass';
 import { drainStrUp } from './drain';
@@ -32,7 +33,7 @@ export interface DmgTerms {
   main: number;
   /** Crit damage when it crits, else 1. */
   crit: number;
-  /** Sum of every "deal N% more" (血怒, standing in a circle, 连斩心得, 过热, poison). */
+  /** Sum of every "deal N% more" (血怒, standing in a circle, 连斩心得, 过热, 发条军团, poison). */
   up: number;
   /** The target's physical or magic defense (after break), and the attacker's level. */
   def: number;
@@ -66,7 +67,7 @@ export function heroUp(t: Mon | null, key: string | null | undefined): number {
   // 血怒, the circle bonus and 连斩心得 are passives: another branch's skills do not take them (SPEC M3.6 6.)
   const own = takesPassives(key);
   // 暴走 is a buff, not a passive: every skill takes it, added like the rest (BACKLOG 90)
-  return (t ? vulnOf(t) : 0) + (own ? rageUp() + runeUp() + chainUp(key) + heatUp() : 0) + frenzyUp();
+  return (t ? vulnOf(t) : 0) + (own ? rageUp() + runeUp() + chainUp(key) + heatUp() + legionUp(key) : 0) + frenzyUp();
 }
 
 /** Physical or magic: the `type` of hero move `key` (the attack chain, skills, branch skills; anything else physical). */

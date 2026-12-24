@@ -35,7 +35,7 @@
     "chest": { "every": 5, "hits": 3, "grade": 2, "bigEvery": 10, "bigGrade": 3, "mats": { "grade": 3, "n": 2 }, "bigMats": { "grade": 4, "n": 1 } }
   },
   "bot": {
-    "dig": { "maxFloor": 9, "leaveHp": { "blood": 0.2, "rune": 0.33, "saint": 0.33, "cannon": 0.33 }, "leaveFog": 0.6 },
+    "dig": { "maxFloor": 9, "leaveHp": { "blood": 0.2, "rune": 0.33, "saint": 0.33, "cannon": 0.33, "clock": 0.33 }, "leaveFog": 0.6 },
     "abyss": { "maxFloor": 40 }, "edge": 0.5,
     "boons": {
       "blood": ["bleedOut", "dashChain", "burst", "bloodDebt", "beads", "riposte", "starTail", "chaseLight", "shatter", "heavyLand"],

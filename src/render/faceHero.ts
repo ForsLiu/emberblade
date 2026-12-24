@@ -7,6 +7,7 @@ import { HAIR, MARK, SCARF, SKIN, TIP } from './heroBody';
 import { DRESS, GHOST, WINE } from './heroOutfit';
 import { HIDE } from './gunnerOutfit';
 import { PLATE } from './cannonOutfit';
+import { CANVAS } from './clockOutfit';
 import { abc, bust, INK_LINE, nose, skull } from './faceKit';
 
 /** `gunner`: the 枪手 of no branch (BACKLOG 206). */
@@ -14,7 +15,7 @@ export type HeroLook = 'none' | 'gunner' | BranchId;
 const EYE_Y = 11;
 
 export function heroFace(look: HeroLook, red: boolean, ink = false): void {
-  bust(look === 'gunner' ? HIDE : look === 'cannon' ? PLATE : DRESS[look].coat);
+  bust(look === 'gunner' ? HIDE : look === 'cannon' ? PLATE : look === 'clock' ? CANVAS : DRESS[look].coat);
   if (look === 'blood') bitmap(1, 17, ['..aab.........ab...', '.aabbb.......abbb..', 'aabbbbb.....abbbbbb', 'abbbbb.......bbbbbb', 'bb.bb.........bb.bb', 'b...b..........b..b'], { a: '#5a6080', b: '#3c4674' });
   skull(SKIN, 'round', 6);
   const hair = [
@@ -49,6 +50,11 @@ export function heroFace(look: HeroLook, red: boolean, ink = false): void {
   if (look === 'cannon') {
     bitmap(5, 1, ['...aGGGGGGa...', '..aGaaaaaabb..', '.aGaaaaaaabbb.', '.aaiiiabiiibc.', '.aaiiiabiiibc.', 'BaaaaaaabbbbcB', '.bbbbbbbbbbcc.', '..iiiiiiiiii..'], { a: PLATE[0], b: PLATE[1], c: PLATE[2], G: '#b4b4c4', B: '#b08d57', i: INK_LINE });
     for (const y of [19, 21]) px(18, y, 3, 1, '#ff8a2a');
+  }
+  // 发条师 (BACKLOG 208): round goggles down over the eyes, the glints of starlight still in the glass; a brass head looking over the shoulder
+  if (look === 'clock') {
+    px(5, 11, 3, 2, '#4a3020'); bitmap(7, 9, ['.BBBB.BBBB.', 'BGiiBBGiiB.', 'BiWiBBiWiB.', 'BiiiBBiiiB.', '.BBBB.BBBB.'], { B: '#b08d57', G: '#8a8f9c', W: TIP, i: '#1c2650' });
+    bitmap(1, 15, ['.GBB..', 'GBBBb.', 'BiiBb.', 'BiWBb.', 'BBBBb.'], { G: '#e0c088', B: '#b08d57', b: '#6b4a2f', i: INK_LINE, W: TIP });
   }
   if (look === 'blood') px(18, 19, 2, 1, WINE);
   if (look === 'rune') { bitmap(18, 6, ['..g..', '.gg..', '.gGg.', 'gGWGg', 'gWWWg', '.gWg.'], { g: '#7a9ce0', G: GHOST, W: '#f2f8ff' }); px(17, 11, 1, 3, GHOST); }

@@ -50,6 +50,13 @@ export const MachineSpec = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('windup'), ...setDown, speed: num.positive(), sight: num.positive(), run: num.positive(), touch: num.positive(), hop: num.positive(), blast: BlastSpec }).strict(),
   z.object({ kind: z.literal('turret'), ...setDown, every: num.positive(), range: num.positive(), mult: num.positive(), knock: num.min(0), stun: num.min(0), stop: num.min(0) }).strict()]);
 /**
+ * 齐射 (BACKLOG 208, logic/machines.ts): at `t` s the nearest enemy within `sight` px in front is pointed out for `mark` s: every
+ * machine goes for it first, and at once: a 炮台 fires `turret.n` more shots, a 发条兵 runs at it × `run` as fast. The first of
+ * all these blows is a 重击, with `first`'s knock, stun and hit-stop.
+ */
+export const RallySpec = z.object({ t: num, sight: num.positive(), mark: num.positive(), run: num.min(1), first: z.object(hitFields).strict(),
+  turret: z.object({ n: num.int().positive(), every: num.positive(), mult: num.positive(), knock: num.min(0), stun: num.min(0), stop: num.min(0) }).strict() }).strict();
+/**
  * 排热冲击 (BACKLOG 207, logic/heat.ts): at `t` s everything within `r` px (its depth × `yScale`, `top` px high) is struck; `r` and
  * `mult` go from the first to the second number, `lift` from 0, with the heat; while 过热 it counts as `locked` of the full heat.
  */
@@ -89,7 +96,7 @@ export const moveFields = {
   shots: z.array(WaveSpec).min(1).optional(), ammo: num.int().positive().optional(),
   /** 跃射: from–to s the hero falls no faster than the third number (px/s). */
   hang: z.tuple([num, num, num.min(0)]).optional(),
-  lob: LobSpec.optional(), fan: FanSpec.optional(), hover: HoverSpec.optional(), machine: MachineSpec.optional(), ring: RingSpec.optional(),
+  lob: LobSpec.optional(), fan: FanSpec.optional(), hover: HoverSpec.optional(), machine: MachineSpec.optional(), ring: RingSpec.optional(), rally: RallySpec.optional(),
   /** 重火器 (BACKLOG 207): how much hotter 重炮手 gets each time it fires (a shell, one tick of the fire). */ heat: num.positive().optional(),
   /** BACKLOG 67: the whole skill runs on attack speed like the attack chain (旋刃); others only use cast speed before 出手. */
   aspd: z.boolean().optional(),
@@ -98,10 +105,10 @@ export const MoveSpec = z.object(moveFields);
 /**
  * The 枪手's own moves (BACKLOG 202, docs/CLASS.md 弹巢): `mag` shots in the 弹巢; `moveAtk` the share of walking speed kept
  * while shooting; an enemy inside `near` as the third press comes turns the 重弹 into the 枪托 (`butt`); `reload` walks at
- * `walk` of walking speed. `active`: machines fire for that many s after the hero's own last hit; `follow`: where they stand
+ * `walk` of walking speed. `active`: machines fire for that many s after the hero's own last hit; `low`: from that many s of spring left they show it (BACKLOG 208); `follow`: where they stand
  * in a new room, px in front of the hero, apart and off the row (BACKLOG 205). `bot`: the walking bot's distances (logic/gunBot.ts).
  */
-export const GunMoves = z.object({ mag: z.number().int().positive(), moveAtk: prob, near: Box, active: num.positive(), follow: z.object({ ahead: num, gap: num.positive(), row: num.min(0) }).strict(),
+export const GunMoves = z.object({ mag: z.number().int().positive(), moveAtk: prob, near: Box, active: num.positive(), low: num.positive(), follow: z.object({ ahead: num, gap: num.positive(), row: num.min(0) }).strict(),
   bot: z.object({ far: num.positive(), stand: num.positive(), boss: num.positive(), roll: prob, slide: prob, slideAt: num.positive(), row: prob, line: num.positive(), wall: num.positive(), prop: num.positive(), jump: prob }).strict(),
   atk1: MoveSpec, atk2: MoveSpec, atk3: MoveSpec, butt: MoveSpec, dash: MoveSpec, air: MoveSpec, reload: MoveSpec.extend({ walk: prob }) }).strict();
 /** `lv`: the hero level the skill needs (BACKLOG 61, SPEC M3.5 1.). */
