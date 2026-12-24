@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { test, expect } from '@playwright/test';
 import { collectErrors, enterDungeon, newMobilePage, openGame, press, VIEWPORTS } from './helpers';
 
@@ -81,14 +82,16 @@ for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['p', VIEWPORT
     });
     expect(hid).toEqual([null, 'pause', true, 0]); expect((await audio()).gain).toBeGreaterThan(0);
     await page.evaluate(() => { window.__game.goto('town'); }); await expect.poll(async () => (await audio()).held).toBeNull();
-    const n = await clicks(); expect(n).toBeGreaterThan(0);
-    await press(page, '#ovTown button[data-act="book"]', mobile); await expect.poll(clicks).toBe(n + 1);
-    await press(page, '#ovBook button[data-act="town"]', mobile); await expect.poll(clicks).toBe(n + 2);
+    // the same sound twice within `gap` of the audio clock is played once, and on a busy machine that clock can stand still between two presses (CI, BACKLOG 198)
+    const gap = JSON.parse(fs.readFileSync('data/sfx.json', 'utf8')).gap as number, apart = async (): Promise<void> => { const t = (await audio()).now as number; await expect.poll(async () => (await audio()).now).toBeGreaterThan(t + gap); };
+    await apart(); const n = await clicks(); expect(n).toBeGreaterThan(0);
+    await press(page, '#ovTown button[data-act="book"]', mobile); await expect.poll(clicks).toBe(n + 1); await apart();
+    await press(page, '#ovBook button[data-act="town"]', mobile); await expect.poll(clicks).toBe(n + 2); await apart();
     // 穿上: the sound of the piece alone
     const top: number = await page.evaluate(() => { const G = window.__game; return G.give(G.D.equipment.find((e: any) => e.slot === 'top' && e.lv === 1 && !e.branch).name); });
-    await press(page, '#ovTown button[data-act="equip"]', mobile); await expect.poll(clicks).toBe(n + 3);
+    await press(page, '#ovTown button[data-act="equip"]', mobile); await expect.poll(clicks).toBe(n + 3); await apart();
     await page.evaluate(() => { const G = window.__game, w = window as any; w.__eq = G.state().audio.played.equip ?? 0; });
-    await press(page, `#ovEquip [data-bag="${top}"]`, mobile); await page.evaluate(() => new Promise((r) => setTimeout(r, 50))); const clicked = await clicks(); // (a row of the bag is a button or not)
+    await press(page, `#ovEquip [data-bag="${top}"]`, mobile); await page.evaluate(() => new Promise((r) => setTimeout(r, 50))); const clicked = await clicks(); await apart(); // (a row of the bag is a button or not)
     await press(page, '#eqWear', mobile);
     await expect.poll(() => page.evaluate(() => (window.__game.state().audio.played.equip ?? 0) - (window as any).__eq)).toBe(1);
     await page.evaluate(() => new Promise((r) => setTimeout(r, 50))); expect(await clicks()).toBe(clicked);
