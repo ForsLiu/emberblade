@@ -1,7 +1,7 @@
 // localStorage: edited game data, and the characters (BACKLOG 60: one save per slot plus global settings, logic/roster.ts).
 import { clone, dataIssues, DEFAULT_DATA, merge, type GameData } from '../logic/data';
 import { save, W } from '../logic/state';
-import { continueSlot, emptyRoster, migrate, readRoster, roster, storeCurrent, useSlot, type Roster } from '../logic/roster';
+import { continueSlot, emptyRoster, filled, migrate, readRoster, roster, storeCurrent, useSlot, type Roster } from '../logic/roster';
 import { timeNow } from '../logic/playTime';
 import { openRoster, SAVE_VERSION, upgrade } from '../logic/saveVersion';
 
@@ -61,6 +61,12 @@ function readStored(): Roster {
   let one: unknown;
   try { one = JSON.parse(old || 'null'); } catch { return setAside(old!); }
   return readRoster(upgrade(migrate(one), 0));
+}
+/** Before 导入 and 导出 (BACKLOG 195): what another tab stored since comes first, or an import would put this page's old copy of everyone back over it. */
+export function rereadRoster(): void {
+  const now = openRoster(get(ROSTER_KEY) ?? null); if (stored.shut || now.is !== 'ok' || now.from !== SAVE_VERSION) return;
+  roster.data = readRoster(now.data); const i = roster.cur;
+  useSlot(i !== null && filled(roster.data, i) ? i : continueSlot());
 }
 /** Something that cannot be read: kept as it is under BAD_KEY (the next ones BAD_KEY + 2, 3…), and a new roster in its place (so the title says it once). */
 function setAside(text: string): Roster {

@@ -4,7 +4,7 @@ import { exportText, importText } from '../logic/carry';
 import { firstEmpty, roster } from '../logic/roster';
 import { fill, lampCount, TXT } from '../logic/text';
 import { $, download } from './dom';
-import { keepStorage, stored, storeRoster } from './persist';
+import { keepStorage, rereadRoster, stored, storeRoster } from './persist';
 import { ui } from './uiState';
 
 /** The panel's line: `text`, or that there is no slot left. */
@@ -20,14 +20,15 @@ export function syncCarry(): void {
 async function take(file: File, redraw: () => void): Promise<void> {
   const text = await file.text().catch(() => ''); // gone or too big: as good as not a save
   if (ui.curOv !== 'ovRoster') return; // left meanwhile
-  const T = TXT.roster, r = importText(text, storeRoster);
-  if (r.is === 'ok') { keepStorage(); redraw(); }
+  rereadRoster(); const T = TXT.roster, r = importText(text, storeRoster);
+  if (r.is === 'ok') keepStorage();
+  redraw();
   carryNote(r.is === 'ok' ? fill(T.took, { 人数: lampCount(r.n) }) : r.is === 'full' ? T.noRoom : r.is === 'bad' ? T.notSave : TXT.saveNote[r.is === 'newer' || stored.note === 'newer' ? 'newer' : 'blocked']);
 }
 
 /** `data-act` of the two buttons; false for others. */
 export function carryAct(a: string): boolean {
-  if (a === 'saveOut') { download('zhuixing-save.json', exportText()); carryNote(TXT.roster.gave); return true; }
+  if (a === 'saveOut') { rereadRoster(); download('zhuixing-save.json', exportText()); carryNote(TXT.roster.gave); return true; }
   if (a === 'saveIn') { $('rsFile').click(); return true; }
   return false;
 }

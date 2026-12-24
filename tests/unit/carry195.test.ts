@@ -6,7 +6,7 @@ import { exportText, importText } from '../../src/logic/carry';
 import { emptyRoster, newInSlot, roster, storeCurrent, useSlot, type Roster } from '../../src/logic/roster';
 import { SAVE_VERSION } from '../../src/logic/saveVersion';
 import { newSave, save, type Save } from '../../src/logic/state';
-import { loadSave, ROSTER_KEY, storeRoster, stored } from '../../src/ui/persist';
+import { loadSave, rereadRoster, ROSTER_KEY, storeRoster, stored } from '../../src/ui/persist';
 import { TXT } from '../../src/logic/text';
 
 const hero = (name: string, more: Partial<Save> = {}): Save => ({ ...newSave(), started: true, name, ...more });
@@ -52,17 +52,31 @@ describe('a file that fits', () => {
   });
 });
 
+it('another tab stored something since: that is what the file goes beside, and what is exported', () => {
+  live(with_(hero('甲', { gold: 1 }))); const other = with_(hero('甲', { gold: 999 }), hero('新来的')); store[ROSTER_KEY] = JSON.stringify(other);
+  rereadRoster(); expect(exportText()).toBe(JSON.stringify(other)); expect([roster.cur, save.gold]).toEqual([0, 999]);
+  expect(importText(JSON.stringify(with_(hero('乙'))), storeRoster)).toEqual({ is: 'ok', n: 1 });
+  const now = JSON.parse(store[ROSTER_KEY]) as Roster; expect(now.slots.slice(0, 4).map((s) => s && [s.name, s.gold])).toEqual([['甲', 999], ['新来的', 0], ['乙', 0], null]);
+  full = true; store = {}; rereadRoster(); expect(names().filter(Boolean)).toHaveLength(3); // nothing stored to read: what this page has stays
+});
+
 describe('a file that does not', () => {
   const six = [1, 2, 3, 4, 5, 6].map((n) => hero(String(n)));
   it.each([
     ['not JSON', '{"slots":[', 'bad'], ['an empty file', '', 'bad'], ['null', 'null', 'bad'], ['another JSON', '{"name":"x","version":"1.0.0"}', 'bad'], ['a list', '[1]', 'bad'],
     ['slots of something else', '{"v":2,"slots":[{"a":1}]}', 'bad'], ['one good, one not', JSON.stringify({ v: 2, slots: [hero('丙'), 5] }), 'bad'],
-    ['a character the game cannot open', JSON.stringify({ v: 2, slots: [hero('丙'), { ...hero('丁'), buyback: [null], fresh: 5, mats: 3, bar: 7, flags: 3, pity: 4, forgot: 1, forgotLog: { length: -1 }, uses: 'x', well: { best: 0, open: 1, dug: 5 }, endings: 6 }] }), null],
+    ['fields that are nonsense: repaired as it is put to use', JSON.stringify({ v: 2, slots: [hero('丙'), { ...hero('丁'), buyback: [null], fresh: 5, mats: 3, bar: 7, flags: 3, pity: 4, forgot: 1, forgotLog: { length: -1 }, uses: 'x', well: { best: 0, open: 1, dug: 5 }, endings: 6 }] }), null],
     ['a newer game\'s', JSON.stringify({ v: SAVE_VERSION + 1, heroes: [] }), 'newer'], ['more than fit', JSON.stringify(with_(...six)), 'full'], ['more than any game holds', JSON.stringify({ v: 2, slots: [...six, hero('7')] }), 'full'],
   ])('%s', (_n, text, is) => {
     live(with_(hero('甲', { gold: 3 }))); const was = JSON.stringify(roster.data), kept = store[ROSTER_KEY], r = importText(text, storeRoster);
     if (is === null && r.is === 'ok') { expect(save.name).toBe('甲'); return; } // (repaired as it is put to use: just as good)
     expect(r).toEqual({ is: is ?? 'bad' }); expect(JSON.stringify(roster.data)).toBe(was); expect(store[ROSTER_KEY]).toBe(kept); expect([roster.cur, save.name, save.gold]).toEqual([0, '甲', 3]);
+  });
+  it('a character the game breaks on: as before, the live one too', () => {
+    live(with_(hero('甲', { gold: 3 }))); const was = JSON.stringify(roster.data), kept = store[ROSTER_KEY], real = JSON.stringify;
+    const spy = vi.spyOn(JSON, 'stringify').mockImplementation((v, ...r) => { if ((v as Save | null)?.name === '坏') throw new Error('broken'); return real(v, ...(r as [])); }); // (useSlot copies the slot first)
+    const r = importText(real(with_(hero('乙'), hero('坏'))), storeRoster); spy.mockRestore();
+    expect(r).toEqual({ is: 'bad' }); expect(JSON.stringify(roster.data)).toBe(was); expect(store[ROSTER_KEY]).toBe(kept); expect([roster.cur, save.name, save.gold]).toEqual([0, '甲', 3]);
   });
   it('fits, but cannot be stored: as before', () => {
     live(with_(hero('甲'))); const was = JSON.stringify(roster.data); full = true;
