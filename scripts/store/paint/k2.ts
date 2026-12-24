@@ -57,7 +57,8 @@ function cage(near: boolean): void {
   px(x - w, foot - 6, w * 2, 2, GOLD[1]); for (let i = -2; i <= 2; i++) poly([[x + i * 11 - 3, foot - 2], [x + i * 11 + 3, foot - 2], [x + i * 11, foot + 6]], GOLD[2]);
   poly([[x - 8, top + 10], [x, top - 4], [x + 8, top + 10]], GOLD[1]); poly([[x, top - 4], [x + 8, top + 10], [x + 2, top + 10]], GOLD[2]); ell(x, top - 5, 3, 3, GOLD[0]);
   // the door: hinged at the top right, thrown up out of the star's way
-  const d: [number, number][] = [[x + 11, top + 7], [x + 24, top - 24], [x + 45, top - 15], [x + 32, top + 13]]; d.forEach((p, i) => limb(...p, ...d[(i + 1) % 4], 2, 2, GOLD)); for (const k of [0.33, 0.67]) limb(d[0][0] + (d[1][0] - d[0][0]) * k, d[0][1] + (d[1][1] - d[0][1]) * k, d[3][0] + (d[2][0] - d[3][0]) * k, d[3][1] + (d[2][1] - d[3][1]) * k, 1, 1, GOLD);
+  const d: [number, number][] = [[x + 7, top + 9], [x + 18, top - 22], [x + 39, top - 14], [x + 28, top + 14]]; d.forEach((p, i) => limb(...p, ...d[(i + 1) % 4], 2, 2, GOLD)); for (const k of [0.33, 0.67]) limb(d[0][0] + (d[1][0] - d[0][0]) * k, d[0][1] + (d[1][1] - d[0][1]) * k, d[3][0] + (d[2][0] - d[3][0]) * k, d[3][1] + (d[2][1] - d[3][1]) * k, 1, 1, GOLD);
+  for (const [a, b, c1, d1] of [[2, 1, 11, -1], [5, 8, 10, 9]]) limb(x + a, top + b, x + c1, top + d1, 4, 4, GOLD); // its two hinges, on the crown
 }
 /** The four chains the cage hangs by, out of the top of the picture. */
 function chains(): void { for (const [a, b] of [[-44, -7], [-16, -3], [16, 3], [44, 7]]) for (let i = 0; i <= 60; i += 3) { const u = i / 60; if (i % 2) px(CAGE.x + a + (b - a) * u, u * (CAGE.y - CAGE.h), 1, 3, GOLD[1]); else px(CAGE.x + a + (b - a) * u - 1, u * (CAGE.y - CAGE.h), 3, 2, GOLD[2]); } }
@@ -68,7 +69,7 @@ function star(): void {
   for (let i = 0; i < L; i++) { const u = i / L, w = 7 * (1 - u) ** 0.8 + 0.6; for (let s = -w; s <= w; s += 0.5) { const e = Math.abs(s) / w; if (r() < (u - 0.25) * 0.9 * (0.4 + e)) continue; px(x + dx * u + nx * s, y + dy * u + ny * s, 1, 1, e < 0.35 && u < 0.6 ? PALE : e < 0.7 ? STAR_GOLD : '#c99a48'); } }
   for (let i = 0; i < 46; i++) { const u = r(), s = (r() - 0.5) * 26 * (1 - u * 0.5); px(x + dx * u + nx * s, y + dy * u + ny * s, 1, 1, i % 3 ? '#c99a48' : STAR_GOLD); }
   // thin chains hooked on it, taut, to the cage and down to the deck
-  for (const [a, b] of [[CAGE.x - 24, CAGE.y - 14], [CAGE.x - 22, CAGE.y + 24], [CAGE.x + 4, CAGE.y - 30], [CAGE.x + 20, CAGE.y + 28]]) { const n = Math.round(Math.hypot(a - x, b - y)); for (let i = 5; i < n; i++) if (i % 3) px(x + (a - x) * i / n, y + (b - y) * i / n, 1, 1, i % 3 === 1 ? '#e8d09a' : GOLD[1]); }
+  for (const [a, b] of [[CAGE.x - 24, CAGE.y - 14], [CAGE.x - 22, CAGE.y + 24], [CAGE.x + 4, CAGE.y - 30], [CAGE.x + 20, CAGE.y + 28]]) { const n = Math.round(Math.hypot(a - x, b - y)); for (let i = 5; i < n; i++) px(x + (a - x) * i / n, y + (b - y) * i / n, 1, 1, i % 3 ? '#f0dca8' : GOLD[1]); }
   // its head: a four-pointed star like the mark on the hero's chest
   for (const [k, c] of [[15, STAR_GOLD], [12, PALE], [6, '#ffffff']] as const) poly([[x, y - k], [x + k * 0.28, y - k * 0.28], [x + k, y], [x + k * 0.28, y + k * 0.28], [x, y + k], [x - k * 0.28, y + k * 0.28], [x - k, y], [x - k * 0.28, y - k * 0.28]], c); ell(x, y, 5, 5, PALE); ell(x, y, 3.5, 3.5, '#ffffff');
 }
