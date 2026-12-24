@@ -5,13 +5,13 @@ import { limb, tone, type Ramp } from './figure';
 import { g, px, ell, tinted } from './gfx';
 import { drawInked } from './townPeople';
 
-const WOOD: Ramp = ['#8a6340', '#6b4a2e', '#4a321e'], POLE: Ramp = ['#8a6844', '#6b4a2e', '#3a2a1e'], HOOP = '#4a4a55';
+const WOOD: Ramp = ['#8a6340', '#6b4a2e', '#4a321e'], POLE: Ramp = ['#b08a5c', '#8a6340', '#4a321e'], HOOP = '#4a4a55';
 const GLASS = '#4f9a5c', GLASS_L = '#a8dca0', GLASS_D = '#2f6a3e', CLOTH = '#d8c8a0';
 
 /** The pole she lights the lamps with, its hook up, leaning on the fence. */
 function pole(x: number, y: number): void {
-  limb(x - 20, y - 10, x - 13, y - 62, 2, 2, POLE);
-  g.strokeStyle = '#7a7a88'; g.lineWidth = 1; g.beginPath(); g.arc(x - 11, y - 62, 2, Math.PI, 0); g.stroke();
+  limb(x - 34, y - 4, x - 24, y - 70, 3, 3, POLE); px(x - 26, y - 72, 5, 3, HOOP); // clear of her and of the rack
+  g.strokeStyle = '#b4bac8'; g.lineWidth = 2; g.beginPath(); g.arc(x - 20, y - 71, 4, Math.PI, Math.PI * 2.4); g.stroke();
 }
 function plank(x: number, y: number, w: number, h: number): void {
   for (const s of [-1, 1]) {
