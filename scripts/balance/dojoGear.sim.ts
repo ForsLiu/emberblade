@@ -30,7 +30,9 @@ import { BRANCHES, CLS } from '../cls';
 
 type SeqKey = 'seq' | 'seqAwake' | 'seqDraw' | 'seqBreak' | 'seqCrowd';
 const G = DEFAULT_DATA.dojo.gear, EQ = DEFAULT_DATA.equipment as Equip[], BR: Record<BranchId, string> = { blood: '血刃', rune: '灵阵师', saint: '剑圣', cannon: '重炮手' };
-const seqOf = (k: SeqKey, b: BranchId): string[] => (DEFAULT_DATA.dojo[k] as Record<BranchId, string>)[b].split(',').map((s) => s.trim()).filter(Boolean);
+const seqOf = (k: SeqKey, b: BranchId): string[] => ((DEFAULT_DATA.dojo[k] as Partial<Record<BranchId, string>>)[b] ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+/** The branches with that sequence and a class whose 史诗 and sets work: 重炮手's come with BACKLOG 212, 214, 217 and 221. */
+const withSeq = (k: SeqKey): BranchId[] => BRANCHES.filter((b) => seqOf(k, b).length > 0);
 const rare = (slot: Slot, lv: number): number => { const i = EQ.findIndex((q) => q.slot === slot && q.tier === 2 && q.lv === lv); if (i < 0) throw new Error(`no rare ${slot} Lv${lv}`); return i; };
 const epicId = (fx: string): number => EQ.findIndex((q) => q.tier === 4 && q.fx === fx);
 const setPieces = (set: string): number[] => EQ.map((q, i) => (q.set === set ? i : -1)).filter((i) => i >= 0);
@@ -62,13 +64,13 @@ function run(b: BranchId, seqKey: SeqKey, g: Gear): Out {
 }
 const pct = (a: number, b: number): string => `${a >= b ? '+' : ''}${((a / b - 1) * 100).toFixed(1)}%`;
 
-it.skipIf(!BRANCHES.length)('装备的平衡: each 史诗 on its sequence 15 %–80 % over its base (同档稀有)', () => {
+it.skipIf(!withSeq('seqCrowd').length)('装备的平衡: each 史诗 on its sequence 15 %–80 % over its base (同档稀有)', () => {
   console.log(`\n修炼场·史诗（Lv${G.lv}，全身 Lv${G.lv} 稀有，武器 +${G.plus}，底子是同等级的稀有武器，首领体型木桩（seqCrowd 是 ${G.crowd} 个小怪木桩），${G.seconds} 秒，种子 1；“去掉词条只看效果”：史诗的品级和词条换成底子的，只剩效果）`);
   console.log('| 史诗 | 分支 | 序列 | 底子每秒 | 史诗每秒 | 比底子 | 去掉词条只看效果 | 史诗名下的伤害 | 打断 |\n|---|---|---|---|---|---|---|---|---|');
   const bases = new Map<string, Out>();
   for (const [fx, seqKey] of Object.entries(G.epics)) {
     const i = epicId(fx), q = EQ[i]; expect(i, fx).toBeGreaterThanOrEqual(0);
-    for (const b of BRANCHES.filter((x) => !q.branch || x === q.branch)) {
+    for (const b of withSeq(seqKey as SeqKey).filter((x) => !q.branch || x === q.branch)) {
       const gap = (G.gaps as Record<string, number>)[fx], key = `${b}/${seqKey}/${q.lv}/${gap ?? ''}`; // BACKLOG 158: 饿狼's posts stand close enough for 夺血 to grab more than one
       if (!bases.has(key)) bases.set(key, run(b, seqKey as SeqKey, { weaponLv: q.lv, gap }));
       const base = bases.get(key)!, r = run(b, seqKey as SeqKey, { weapon: i, gap });
@@ -83,7 +85,7 @@ it.skipIf(!BRANCHES.length)('装备的平衡: each 史诗 on its sequence 15 %�
   }
 });
 
-it.skipIf(!BRANCHES.length)('装备的平衡: each 5 件 set on seqCrowd: its skill ≥ 1.3 × per cast over 3 件, the sequence ≤ 1.6 × without', () => {
+it.skipIf(!withSeq('seqCrowd').length)('装备的平衡: each 5 件 set on seqCrowd: its skill ≥ 1.3 × per cast over 3 件, the sequence ≤ 1.6 × without', () => {
   console.log(`\n修炼场·防具套 5 件（seqCrowd：${G.crowd} 个小怪木桩，Lv${G.lv}，其余照上表）`);
   console.log('| 套装 | 分支 | 那一招 | 3 件每次施放 | 5 件每次施放 | 5 件 / 3 件 | 不穿每秒 | 5 件每秒 | 5 件 / 不穿 |\n|---|---|---|---|---|---|---|---|---|');
   for (const [id, s] of Object.entries(DEFAULT_DATA.sets)) {
@@ -91,7 +93,7 @@ it.skipIf(!BRANCHES.length)('装备的平衡: each 5 件 set on seqCrowd: its sk
     const pieces = setPieces(id), slots = SET_SLOTS.armor as readonly Slot[];
     expect(pieces.length, id).toBe(5);
     const three = pieces.filter((i) => slots.indexOf(EQ[i].slot) < 3);
-    for (const b of BRANCHES.filter((x) => !s.branch || x === s.branch)) {
+    for (const b of withSeq('seqCrowd').filter((x) => !s.branch || x === s.branch)) {
       const none = run(b, 'seqCrowd', {}), r3 = run(b, 'seqCrowd', { pieces: three }), r5 = run(b, 'seqCrowd', { pieces });
       const per = (r: Out): number => ((r.moves[s.skill]?.dmg ?? 0) + (r.moves[s.name]?.dmg ?? 0)) / Math.max(1, r.uses[s.skill] ?? 0);
       const p3 = per(r3), p5 = per(r5), deals = p3 > 0 && !G.buffSets.includes(id);
@@ -103,11 +105,11 @@ it.skipIf(!BRANCHES.length)('装备的平衡: each 5 件 set on seqCrowd: its sk
   }
 });
 
-it.skipIf(!BRANCHES.length)('装备的平衡: each branch in its own two sets and one of its own 史诗 on seqAwake, the highest ≤ 1.25 × the lowest', () => {
+it.skipIf(!withSeq('seqAwake').length)('装备的平衡: each branch in its own two sets and one of its own 史诗 on seqAwake, the highest ≤ 1.25 × the lowest', () => {
   console.log(`\n修炼场·三派专属（seqAwake，首领体型木桩，防具套 5 件 + 首饰套 3 件 + 一把专属史诗，Lv${G.lv}）`);
   console.log('| 分支 | 套装 | 史诗 | 每秒伤害 |\n|---|---|---|---|');
   const rows: { b: BranchId; name: string; dps: number }[] = [];
-  for (const b of BRANCHES) {
+  for (const b of withSeq('seqAwake')) {
     const own = Object.keys(DEFAULT_DATA.sets).filter((k) => DEFAULT_DATA.sets[k].branch === b).flatMap(setPieces);
     for (const i of EQ.map((q, j) => (q.tier === 4 && q.branch === b ? j : -1)).filter((j) => j >= 0)) {
       const r = run(b, 'seqAwake', { weapon: i, pieces: own });

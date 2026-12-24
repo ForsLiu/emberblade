@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { STEP } from '../../src/logic/consts';
 import { clone, DEFAULT_DATA, type BranchId } from '../../src/logic/data';
 import { game, hooks, newSave, save, W } from '../../src/logic/state';
-import { startDojo, tick } from '../../src/logic/flow';
+import { enterRoom, resetRun, startDojo, tick } from '../../src/logic/flow';
 import { endDojo, setHeroSw } from '../../src/logic/dojo';
 import { fixSeed, overrideRandom } from '../../src/logic/rng';
 import { go, makeMon } from '../../src/logic/combat';
@@ -13,6 +13,7 @@ import { setBranch } from '../../src/logic/branch';
 import { heatLocks, heatNow, heatUp, setHeat } from '../../src/logic/heat';
 import { heroUp } from '../../src/logic/damage';
 import { castable } from '../../src/logic/possess';
+import { classStats } from '../../src/logic/heroStats';
 import { gunPick } from '../../src/logic/gunBot';
 import { runStats } from '../../src/logic/stats';
 import { skillInfo } from '../../src/logic/skillInfo';
@@ -65,6 +66,10 @@ describe('过热', () => {
   it('the fire that fills it burns on to its end, without heating', () => {
     const m = foe(350); setHeat(90); press('flamer' as 'atk'); let ticks = 0, hp = m.hp; for (let i = 0; i < 100; i++) { tick(STEP); m.x = 350; if (m.hp < hp - 1) ticks++; hp = m.hp; }
     expect(ticks).toBeGreaterThanOrEqual(9); expect(runStats().branch.overheats).toBe(1);
+  });
+  it('a new room keeps the heat, a new run starts cold; his strength grows by 1 more a level', () => {
+    endDojo(); Object.assign(save, newSave('gunner'), { started: true, lv: 30, branch: 'cannon' }); game.dungeon = 0; resetRun(); setHeat(50); enterRoom(1); expect(heat()).toBeCloseTo(50, 5); resetRun(); expect(heat()).toBe(0);
+    expect(classStats(30, 'gunner', 'cannon').str - classStats(30, 'gunner', null).str).toBe(29);
   });
   it('before 拜师 and for other branches there is no heat; a new run, another branch: cold', () => {
     setHeat(70); setBranch(null); expect(heatNow()).toBeNull(); cast('bigShot'); cast('flamer'); expect(heatUp()).toBe(0); expect(castable('bigShot')).toBe(true);

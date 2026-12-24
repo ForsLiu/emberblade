@@ -45,6 +45,7 @@ describe('重炮手 drawn (BACKLOG 207)', () => {
   it('the vents take the bar\'s colour: dark cold, orange hot, black while locked', () => {
     const lit = (v: number): number => { M.heat.setHeat(v); const c = M.look.ventCol(); return n(paint(), [c], (x, y) => y > -31 && y < -18 && x > -9 && x < 9); };
     const cols = [0, 30, 60, 100].map((v) => { M.heat.setHeat(v); return M.look.ventCol(); }); expect(new Set(cols).size).toBe(4); expect(cols[2]).toBe('#ff8a2a');
+    M.heat.setHeat(99); M.heat.heatFire({ x: 0, y: 0, z: 0, face: 1 } as Hero, 'bigShot'); expect(M.heat.heatNow()!.lock).toBeGreaterThan(0); expect(M.look.ventCol()).toBe('#1b1b22'); expect(n(paint(), ['#1b1b22'], (x, y) => y > -31 && y < -18 && x > -9 && x < 9)).toBeGreaterThanOrEqual(6);
     expect(lit(60)).toBeGreaterThanOrEqual(6); expect(lit(95)).toBeGreaterThanOrEqual(6);
   });
 });

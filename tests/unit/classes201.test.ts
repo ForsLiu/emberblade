@@ -46,7 +46,7 @@ describe('the data says whose it is', () => {
     expect(Object.entries(DEFAULT_DATA.skills).filter(([, s]) => s.cls !== SWORD).map(([k]) => k)).toEqual(['guard', ...GUN, ...LENT]); // the 枪手's from BACKLOG 202 on
     expect(DEFAULT_DATA.skills.guard.cls).toBeUndefined(); for (const k of [...GUN, ...LENT]) expect(DEFAULT_DATA.skills[k].cls, k).toBe('gunner');
     expect(WEAPONS.filter((q) => q.cls !== SWORD && q.cls !== 'gunner')).toEqual([]); expect(E.some((q) => q.slot !== 'weapon' && q.cls)).toBe(false);
-    for (const c of CLASSES) if (c.open) expect(DEFAULT_DATA.growth.cls[c.id], c.id).toBeTruthy();
+    for (const c of CLASSES) if (c.open) { expect(DEFAULT_DATA.growth.cls[c.id], c.id).toBeTruthy(); expect(Object.keys(DEFAULT_DATA.growth.cls[c.id].branch), c.id).toEqual(c.branches); } // (a branch without growth would quietly get none)
     expect(CLASSES.flatMap((c) => c.branches)).toEqual([...BRANCH_IDS]);
     expect(Object.keys(DEFAULT_DATA.bosses.shadow.copyDefault!)).toEqual(CLASSES[0].branches); // the 枪手's branches: BACKLOG 225
     const G = DEFAULT_DATA.growth.cls.gunner;
