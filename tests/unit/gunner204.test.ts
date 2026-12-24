@@ -63,6 +63,11 @@ describe('手雷', () => {
     again(); inp.pad = { x: 1, y: 1, run: false }; steps(3); press('grenade'); until(() => !!nade(), 1); expect(nade()!.land - h().x).toBeGreaterThan(165); inp.pad = null;
     again(); way(-1); steps(6); press('grenade'); until(() => !!nade(), 1); way(0); expect(nade()!.land - h().x).toBeLessThan(-165);
   });
+  it('a stick pushed down but not quite straight is still the near throw; mostly ahead, the far one; up, the plain one', () => {
+    for (const [x, y, d] of [[0.1, 0.95, 60], [-0.1, 0.95, 60], [0.3, 0.9, 60], [0.95, 0.3, 170], [0.1, -0.95, 110]] as const) {
+      again(); inp.pad = { x, y, run: false }; steps(6); press('grenade'); until(() => !!nade(), 1); const p = nade()!; expect(Math.abs(p.land - h().x), `${x}, ${y}`).toBeCloseTo(d, -1); inp.pad = null;
+    }
+  });
   /** What a post `d` px from where it goes off takes (0: nothing), `dy` off the row. */
   const blast = (d: number, dy = 0, size: 'mob' | 'boss' = 'mob'): number => { again(); post(150 + d, size, dy); const n = dealt(); toss(); until(() => !nade()); steps(2); return dealt() - n; };
   it('strikes everything within 60 px once, 0.35 of that in depth, a 重击', () => {

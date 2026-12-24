@@ -22,11 +22,16 @@ export function aimLob(way: number | null): void { aim.way = way; }
 /** The body of a grenade on the floor, for whatever may strike it: [half its width, its height]. */
 const BODY = [6, 10] as const;
 
+/** The throw the way held asks for: 1 far, −1 near, 0 plain. A stick is never quite straight, so the way it leans most counts (review 204). */
+function held(e: Hero): number {
+  const x = Math.abs(inp.ax), y = Math.abs(inp.ay);
+  return y > x ? (inp.ay > 0 ? -1 : 0) : Math.sign(inp.ax) * e.face;
+}
 /** Each step of a move that throws: at `lob.t` it leaves the hand, farther with the way ahead held, nearer with down alone, or the way back (on the feet that has turned the hero already: only out of another move). */
 export function lobStep(e: Hero, d: MoveSpec, t: number): void {
   const L = d.lob; if (!L || t < L.t || e.hitDone.has(-1)) return;
   e.hitDone.add(-1);
-  const way = aim.way ?? (inp.ax ? Math.sign(inp.ax) * e.face : inp.ay > 0 ? -1 : 0), dist = way > 0 ? L.far : way < 0 ? L.near : L.dist; aim.way = null;
+  const way = aim.way ?? held(e), dist = way > 0 ? L.far : way < 0 ? L.near : L.dist; aim.way = null;
   W.projs.push({ isProj: true, k: 'grenade', x0: e.x + e.face * 10, z0: e.z + 28, x: e.x + e.face * 10, y: e.y, z: e.z + 28, land: e.x + e.face * dist, face: e.face, t: 0, L, cast: e.cast, src: e.mkey ?? 'other', big: bigOf(e), down: false });
   sfx('swing');
 }
