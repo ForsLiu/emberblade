@@ -100,8 +100,9 @@ jobs:
           # `windows` is always the newest, so the link to it never changes
           if gh release view windows > /dev/null 2>&1; then
             gh release upload windows "${files[@]}" --clobber
-            gh api -X PATCH "repos/$GH_REPO/git/refs/tags/windows" -f sha="$GITHUB_SHA" -F force=true > /dev/null
+            # the checksum on the page right after the file; moving the tag can be refused (master has moved on), and matters least
             gh release edit windows --title '坠星 电脑版' --notes-file notes.md
+            gh api -X PATCH "repos/$GH_REPO/git/refs/tags/windows" -f sha="$GITHUB_SHA" -F force=true > /dev/null
           else
             gh release create windows "${files[@]}" --target "$GITHUB_SHA" --title '坠星 电脑版' --notes-file notes.md
           fi

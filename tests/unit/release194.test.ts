@@ -21,5 +21,6 @@ it('only the job that publishes may write, only on master, only after the build 
   expect(d.match(/: write/g)).toHaveLength(1); expect(job(d, 'release')).toContain('contents: write');
   expect(job(d, 'release')).toContain('needs: windows'); expect(job(d, 'release')).toContain("if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master'");
   expect(p.match(/actions: write/g)).toHaveLength(1); expect(job(p, 'desktop')).toContain('actions: write');
+  expect(job(p, 'deploy')).toMatch(/id: deployment\n +continue-on-error: true[^]*run: sleep 30\n +- id: again\n +if: steps\.deployment\.outcome == 'failure'/); // at once it would find nothing again
   for (const n of ['desktop', 'deploy']) expect(job(p, n), n).not.toContain('needs:');
 });

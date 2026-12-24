@@ -44,7 +44,10 @@ jobs:
       - id: deployment
         continue-on-error: true
         uses: actions/deploy-pages@v4
-      # It fails now and then for no reason of ours, and the site stayed on the old build unnoticed: once more (BACKLOG 194)
+      # Now and then the page uploaded a second ago is not in GitHub's list yet (“No artifacts named "github-pages"”), and the
+      # site stayed on the old build unnoticed: once more, after giving it time to show up (BACKLOG 194)
+      - if: steps.deployment.outcome == 'failure'
+        run: sleep 30
       - id: again
         if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v4

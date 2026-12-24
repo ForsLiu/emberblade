@@ -2261,7 +2261,7 @@
 ## 2026-12-24 · 194 电脑版发布到 GitHub Releases
 - 做了什么：
   - `desktop.yml` 加 `release`：只在 master 上、试跑通过以后，把安装包和校验值放到标签 `windows`（永远是最新的，链接不变），说明照 `STORY.md`“下载页”；`package.json` 是新的版本号就另存一份 `v{版本号}`（0.0.0 不存）。放上去以后下载回来再对一遍校验值。
-  - `pages.yml`：单独一个任务叫起 `desktop.yml`，和网页版互不等待；`deploy-pages` 失败自动重试一次。写权限只给叫起它的任务（`actions`）和发布的任务（`contents`）。
+  - `pages.yml`：单独一个任务叫起 `desktop.yml`，和网页版互不等待；`deploy-pages` 失败等 30 秒重试一次（最近几次失败都是刚传的附件还没出现在列表里）。写权限只给叫起它的任务（`actions`）和发布的任务（`contents`）。
   - README 写上下载链接、Windows 会弹什么、存档在哪。
 - 怎么验证的：`release194.test`（说明一字不差、权限、只在 master、互不等待）；`npm run check` 全过；PR 上打包和试跑照跑，发布那一步要合并以后才跑得到，结果补在下一条。
 - 玩家能看到的变化：有了 Windows 安装包的下载链接。
