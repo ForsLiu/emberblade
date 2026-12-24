@@ -121,7 +121,7 @@ describe('data/branches.json', () => {
       if ('master' in f) { expect(lv, k).toBe(STORY_PICK_LV); seen.master++; }
       if ('lake' in f) { expect(lv, `${k}: 镜湖 is Lv 35 (SPEC M4 8.)`).toBe(35); seen.lake++; }
     }
-    expect(gun).toEqual({ level: 3, core: 5, master: 0, lake: 0 }); // the 枪手's (BACKLOG 204, 205)
+    expect(gun).toEqual({ level: 3, core: 5, master: 1, lake: 0 }); // the 枪手's (BACKLOG 204, 205); 排热冲击 (207)
     expect(sword).toEqual({ level: 3, core: 14, master: 3, lake: 1 }); // BACKLOG 112: 格挡 from the 镜湖 // M4: the nine branch skills come from chapter 2 star cores
   });
 
@@ -166,12 +166,12 @@ describe('branch skills by id', () => {
   });
 
   it('with a branch: its two skills cast at once; the other branches\' are known but off the bar and do not cast', () => {
-    for (const b of BRANCH_IDS) {
+    for (const b of (['blood', 'rune', 'saint'] as const)) {
       fresh({ branch: b });
       expect(knownSkills().sort()).toEqual(['rise', 'arc', ...LV, PAIR[b][1]].sort());
       // 降灵 takes a circle in (BACKLOG 91): 冰魂阵's move is played out first so its circle is on the ground
       for (const k of PAIR[b]) { if (k === 'possess') for (let i = 0; i < 30; i++) tick(STEP); expect(cast(k)).toBe(k); if (k === 'swap') pickWeapon('tachi'); expect(W.hero!.cds[k]).toBe(skillSpec(k)!.cd); } // 换剑's cooldown starts with the pick
-      for (const o of BRANCH_IDS) if (o !== b) for (const k of PAIR[o]) expect(cast(k), k).toBeNull();
+      for (const o of (['blood', 'rune', 'saint'] as const)) if (o !== b) for (const k of PAIR[o]) expect(cast(k), k).toBeNull();
     }
   });
 

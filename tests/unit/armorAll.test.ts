@@ -42,7 +42,7 @@ beforeEach(() => overrideRandom(() => 0.5)); // no crit, no dodge
 afterEach(() => { overrideRandom(null); fixSeed(null); });
 
 const hero = () => W.hero!;
-const schoolOf = (k: SkillKey): BranchId | null => { const s = skillSpec(k)!.school; return s === 'common' || s === 'pistol' || s === 'cannon' || s === 'clock' ? null : s; }; // the 枪手's basic ones are cast before the branches are made (BACKLOG 204, 205)
+const schoolOf = (k: SkillKey): BranchId | null => { const s = skillSpec(k)!.school; return s === 'common' || s === 'pistol' || s === 'clock' ? null : s; }; // the 枪手's basic ones are cast before the branches are made (BACKLOG 204, 205)
 function foe(x: number): Mon { const m = makeMon('slime', x, hero().y); m.inv = 0; go(m, 'idle'); m.cd = 99; m.hp = m.maxHp = 1e9; m.pdef = m.mdef = 0; W.ents.push(m); return m; }
 
 /** A skill's 霸体 and 无敌 windows in move time: 拔刀术's from its release, 夺血's invincibility from the press (it holds someone). */
@@ -63,7 +63,7 @@ function want(k: SkillKey, t: number): Status {
  * 拔刀术 tapped, so it lets go at once) and plays until `t` s into its move (or until it is over, `t` = Infinity).
  */
 function castTo(k: SkillKey, t: number, attrs: Partial<Stats>): void {
-  fresh(schoolOf(k), attrs); if (skillSpec(k)!.cls === 'gunner') setClass('gunner'); // BACKLOG 202
+  fresh(schoolOf(k), attrs); if (skillSpec(k)!.cls === 'gunner') { setClass('gunner'); if (schoolOf(k)) setBranch(schoolOf(k)); } // BACKLOG 202, 207
   const h = hero();
   if (k === 'possess') { press('iceCircle'); for (let i = 0; i < 60; i++) tick(STEP); expect(h.mkey).toBeNull(); }
   if (k === 'drain' || k === 'bloodLink' || k === 'frenzy') foe(h.x + 20);
@@ -101,11 +101,11 @@ const WINDOWED = MOVES.filter((k) => { const w = windows(k); return !!(w.armor |
 
 describe('every skill writes 霸体 and 无敌 (SPEC M3.6 验收)', () => {
   it('all 26 of the 剑士\'s, and the 枪手\'s 10, have `armor` and `inv`; the ones with a window are the ones looked at below', () => {
-    expect(SKILLS.filter((k) => DEFAULT_DATA.skills[k].cls !== 'gunner')).toHaveLength(26); expect(SKILLS.filter((k) => DEFAULT_DATA.skills[k].cls === 'gunner')).toEqual(['kick', 'scatter', 'grenade', 'fanfire', 'spinKick', 'hover', 'bigShot', 'windup', 'flamer', 'turret']); // BACKLOG 202, 204, 205; // BACKLOG 112: 格挡; BACKLOG 113: the three 觉醒技 (their 解放's windows: tests/unit/awake.test.ts)
+    expect(SKILLS.filter((k) => DEFAULT_DATA.skills[k].cls !== 'gunner')).toHaveLength(26); expect(SKILLS.filter((k) => DEFAULT_DATA.skills[k].cls === 'gunner')).toEqual(['kick', 'scatter', 'grenade', 'fanfire', 'spinKick', 'hover', 'bigShot', 'windup', 'flamer', 'turret', 'vent']); // BACKLOG 207; BACKLOG 202, 204, 205; // BACKLOG 112: 格挡; BACKLOG 113: the three 觉醒技 (their 解放's windows: tests/unit/awake.test.ts)
     for (const k of SKILLS) { const s = DEFAULT_DATA.skills[k]; expect(s.armor, k).toBeDefined(); expect(s.inv, k).toBeDefined(); }
     expect(MOVES).toEqual(SKILLS.filter((k) => k !== 'swap' && k !== 'guard')); // 格挡 is held, not a move: its window is in guard.test.ts
     // the skills with a window, each looked at inside and outside it
-    expect([...WINDOWED].sort()).toEqual(['bigShot', 'bloodRush', 'bloodStar', 'cleave', 'commander', 'deathKnight', 'drain', 'draw', 'fanfire', 'flamer', 'frenzy', 'guillotine', 'hover', 'meteor', 'requiem', 'rift', 'spin', 'swordField', 'wheel']);
+    expect([...WINDOWED].sort()).toEqual(['bigShot', 'bloodRush', 'bloodStar', 'cleave', 'commander', 'deathKnight', 'drain', 'draw', 'fanfire', 'flamer', 'frenzy', 'guillotine', 'hover', 'meteor', 'requiem', 'rift', 'spin', 'swordField', 'vent', 'wheel']);
   });
 });
 

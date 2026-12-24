@@ -22,6 +22,7 @@ export const SETS: Record<BranchId, Record<SetKind, string[]>> = {
   blood: { usual: ['cleave', 'drain', 'rise'], far: ['meteor', 'guillotine', 'bloodRush'], near: ['cleave', 'spin', 'frenzy'] },
   rune: { usual: ['iceCircle', 'fireCircle', 'requiem'], far: ['plagueCircle', 'deathKnight', 'arc'], near: ['cleave', 'spin', 'rise'] },
   saint: { usual: ['draw', 'slash', 'flurry'], far: ['rift', 'slash', 'arc'], near: ['flurry', 'wheel', 'spin'] },
+  cannon: { usual: [], far: [], near: [] }, // the shadow learns the 枪手's with BACKLOG 225
 };
 const MAX_TRIES = 8, MAX_TICKS = 60 * 600;
 

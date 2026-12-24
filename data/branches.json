@@ -31,5 +31,8 @@
           "atk3": {"dur": 0.5, "cancel": 0.34, "lunge": [0.04, 0.16, 130], "hits": [{"t": 0.16, "box": [0, 66, 11, 0, 44], "mult": 1.6, "knock": 90, "stun": 0.9, "stop": 0.08, "heavy": true}]},
           "dash": {"dur": 0.46, "cancel": 0.3, "lunge": [0, 0.22, 250], "hits": [{"t": 0.08, "box": [0, 52, 11, 0, 40], "mult": 1.6, "knock": 80, "stun": 0.6}]},
           "draw": { "beam": { "range": [260, 400], "speed": 900, "depth": 16 } },
-          "slash": { "mult": 2.2, "pierce": true, "edge": true } } } } }
+          "slash": { "mult": 2.2, "pierce": true, "edge": true } } } } },
+  "cannon": { "name": "重炮手", "master": "otto", "line": "越烫越疼，满了就炸出去", "col": "#ff8a2a", "sig": "vent", "passives": ["过热"],
+    "core": { "heat": { "max": 100, "per": 0.004, "wait": 1, "cool": 6, "lock": 3, "half": 50, "haze": 70, "warn": 80 } },
+    "bot": { "stand": 130, "vent": 85 } }
 }

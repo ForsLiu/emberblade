@@ -90,4 +90,16 @@ function katherine(): void {
   bitmap(2, 15, ['.......', 'w..w..w', 'ww.w.ww', 'wwwwwww', 'gwwwwwg', 'ggggggg'], { w: '#fffaf0', g: '#a8823a' }); px(2, 21, 7, 2, '#34489a');
 }
 
-export const FOE_FACES: Record<string, () => void> = { buck, baul, reynard, cyrus, victor, augustine, ulf, morgan, katherine };
+/** 奥托 (BACKLOG 207): a face black with soot but for the rings round his eyes, cotton in his ears, a pipe in the corner of his grin. */
+function otto(): void {
+  const I: Ramp = ['#8f8da0', '#5f5d6b', '#3a3a52'], S: Ramp = ['#4a3c38', '#33262a', '#1f171c'];
+  bust(I, 18); px(6, 18, 12, 2, '#6b4a2f'); skull(S, 'broad', 5);
+  bitmap(5, 2, ['...aabbbbb...', '..aabbbbbbbc.', '.aabbbbbbbbcc', '.abb.....bbcc', '.ab........bc'], abc(['#8a6a54', '#5c4234', '#38281f'])); // cropped hair, singed at the front
+  for (const x of [8, 13]) { px(x, 9, 4, 3, SKIN[0]); px(x, 11, 4, 1, SKIN[1]); } eyes(10, DARK, 1); px(8, 8, 4, 1, S[1]); px(13, 8, 4, 1, S[1]);
+  for (const [x, y, w] of [[8, 13, 2], [15, 13, 2], [11, 7, 2], [10, 16, 3]]) px(x, y, w, 1, SKIN[1]); // skin where it has rubbed off
+  nose(11, SKIN[1]); px(10, 14, 6, 1, WHITE); px(9, 13, 1, 1, S[2]); px(10, 15, 6, 1, S[2]); // a wide grin
+  bitmap(4, 10, ['.w', 'ww', 'w.'], { w: '#f0ece0' }); bitmap(18, 10, ['w.', 'ww', '.w'], { w: '#f0ece0' });
+  px(15, 15, 3, 2, '#8a6440'); bitmap(16, 14, ['kkkkkk', 'aaaaab', 'aaaaab', '.aaab.', '..ab..'], { a: '#8a6440', b: '#6b4a2f', k: '#46301f' }); px(17, 13, 4, 1, '#ff8a2a'); px(18, 13, 2, 1, '#ffb347'); px(19, 10, 2, 2, '#8a8a9c'); px(20, 7, 2, 2, '#5f5d6b'); // the pipe, lit, its smoke
+}
+
+export const FOE_FACES: Record<string, () => void> = { buck, baul, reynard, cyrus, victor, augustine, ulf, morgan, katherine, otto };

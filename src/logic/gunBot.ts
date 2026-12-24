@@ -11,11 +11,17 @@ import { mpCost } from './blood';
 import { magNow } from './gunner';
 import { aimLob, lobOf, lobSpots } from './grenade';
 import { inert } from './consts';
+import { castable } from './possess';
+import { branchData, takesPassives } from './branch';
+import { heatNow, ventBlow, ventShare } from './heat';
+import { multiHits } from './skillInfo';
 import type { SkillKey } from './data';
 import { isElite } from './status';
 import type { Hero, Mon } from './types';
 
 const FREE = ['idle', 'walk', 'run'];
+/** How close to the enemy's edge it walks to let the heat out, px. */
+const VENT_IN = 30;
 /** Room left at a wall before it rolls the other way. */
 const EDGE = 30;
 /** One choice per empty 弹巢 (roll, or let it load) and per run-up (slide in, or stop and shoot). */
@@ -23,7 +29,14 @@ const mem = { empty: false, roll: false, far: false, slide: false };
 export function resetGunBot(): void { Object.assign(mem, { empty: false, roll: false, far: false, slide: false }); }
 
 const cfg = () => (save.cls === 'gunner' ? W.D.moves.gunner.bot : null);
-const ready = (h: Hero, k: string): boolean => { const s = W.D.skills[k]; return !!s && knows(k) && inBar(k) && (h.cds[k] ?? 0) <= 0 && h.mp >= mpCost(k); };
+const ready = (h: Hero, k: string): boolean => { const s = W.D.skills[k]; return !!s && knows(k) && inBar(k) && (h.cds[k] ?? 0) <= 0 && h.mp >= mpCost(k) && castable(k) && !tooHot(k); };
+/** 重炮手 (BACKLOG 207): firing 重火器 `k` now would fill the heat and lock them all: they let it out or let it cool first. */
+function tooHot(k: string): boolean { const n = heatNow(), s = W.D.skills[k]; return !!n && !!s.heat && takesPassives(k) && n.v + s.heat * (s.multi ? multiHits(s.multi) : 1) >= n.max; }
+/** 排热冲击 is what the heat wants now: hot enough (branches.json `bot.vent`), or locked. How far it reaches, else null. */
+function ventNow(h: Hero): number | null {
+  const n = heatNow(), R = W.D.skills.vent.ring!; if (!n || !(n.lock > 0 || n.v >= (branchData()?.bot?.vent ?? Infinity)) || !ready(h, 'vent')) return null;
+  return ventBlow(R, ventShare(R)).r;
+}
 
 /** Fighting enemies whose near edge is from `lo` to `hi` px in front, within `depth` px of the row. */
 const ahead = (h: Hero, lo: number, hi: number, depth: number): Mon[] =>
@@ -35,6 +48,7 @@ const ahead = (h: Hero, lo: number, hi: number, depth: number): Mon[] =>
 export function gunPick(h: Hero): SkillKey | null {
   if (!cfg() || h.dead || h.z > 0) return null;
   const S = W.D.skills, L = lobOf('grenade');
+  const vr = ventNow(h); if (vr !== null && ahead(h, -vr * 0.8, vr * 0.8, vr * 0.8 * S.vent.ring!.yScale).length) return 'vent';
   // the machines first: they work while the rest goes on (BACKLOG 205)
   if (ready(h, 'turret') && ahead(h, 0, S.turret.bot!.to, 60).length) return 'turret';
   if (ready(h, 'windup') && ahead(h, 0, S.windup.bot!.to, 60).length) return 'windup';
@@ -69,7 +83,7 @@ export function gunAttack(h: Hero, t: Mon, steer: (dx: number, dy: number, run?:
     return true;
   }
   if (rollLoad(h, dir, Math.abs(dx), act)) return true;
-  const row = Math.abs(dy) <= B.line, stand = t.kind === 'boss' ? B.boss : B.stand;
+  const row = Math.abs(dy) <= B.line, stand = ventNow(h) !== null ? VENT_IN : t.kind === 'boss' ? B.boss : branchData()?.bot?.stand ?? B.stand; // 重炮手 (BACKLOG 207): from farther off, in close to let the heat out
   if (edge > B.far) {
     if (!mem.far) { mem.far = true; mem.slide = random() < B.slide; }
     steer(dx, dy, true); return true;

@@ -1,6 +1,7 @@
 // 枪手's looks so far (BACKLOG 202, docs/ART.md M8): the revolver in hand, how the body holds it, the bullets, the 弹巢 on the
 // HUD. What the body wears is render/gunnerOutfit.ts (BACKLOG 206).
 import { game } from '../logic/state';
+import { lookBranch } from '../logic/branch';
 import { magNow } from '../logic/gunner';
 import { clamp } from '../logic/util';
 import type { GrenadeProj, GunFx, Hero, WaveProj } from '../logic/types';
@@ -23,10 +24,13 @@ export function drawGun(h: Hero | null): void {
   }
   const k = h?.state === 'move' ? h.mkey : null, load = k === 'reload';
   if (k === 'bigShot') { // the folding cannon on the shoulder (BACKLOG 205)
-    g.save(); g.translate(4, 0); px(-2, -6, 5, 7, WOOD); px(-2, -6, 5, 2, WOOD_LT); px(3, -9, 17, 10, STONE_DK); px(3, -9, 17, 2, STONE_LT); px(3, -7, 17, 3, STONE); px(8, -10, 3, 12, BRASS); px(20, -11, 5, 14, STONE_DK); px(20, -11, 5, 2, STONE); px(24, -8, 1, 8, '#10142a'); px(5, 1, 3, 5, WOOD_DK); g.restore(); return;
+    g.save(); g.translate(4, 0); px(-2, -6, 5, 7, WOOD); px(-2, -6, 5, 2, BRASS); px(3, -9, 17, 10, STONE_DK); px(3, -9, 17, 2, STONE_LT); px(3, -7, 17, 3, STONE); px(8, -10, 3, 12, BRASS); px(20, -11, 5, 14, STONE_DK); px(20, -11, 5, 2, STONE); px(24, -8, 1, 8, '#10142a'); px(5, 1, 3, 5, WOOD_DK); g.restore(); return;
   }
   if (k === 'flamer') { // a brass tank under the arm, a long nozzle
     px(-3, 0, 10, 8, BRASS); px(-3, 0, 10, 2, GOLD); px(1, 0, 2, 8, STONE_DK); px(7, 1, 11, 4, STONE_DK); px(7, 1, 11, 1, STONE_LT); px(18, 0, 4, 6, BRASS); px(21, 1, 1, 4, '#10142a'); px(9, 5, 2, 4, WOOD); return;
+  }
+  if (h?.state === 'guard' && lookBranch() === 'cannon') { // 重炮手: the cannon's barrel itself across the front
+    g.save(); acrossGun(); px(-14, -4, 26, 8, STONE_DK); px(-14, -4, 26, 2, STONE_LT); px(-14, -2, 26, 3, STONE); px(-6, -5, 3, 10, BRASS); px(4, -5, 3, 10, BRASS); px(12, -6, 4, 12, STONE_DK); px(12, -6, 4, 2, STONE); px(15, -3, 1, 6, '#10142a'); g.restore(); return;
   }
   if (h?.state === 'guard') { g.save(); acrossGun(); g.translate(-13, 0); revolver(false); g.restore(); return; }
   revolver(load);
@@ -65,6 +69,9 @@ export function gunPose(h: Hero, p: Pose, walk: () => void): void {
   } else if (k === 'bigShot') { // shouldered on a wide stance, thrown back by the shot
     const f = d.shots![0].t, u = t < f ? clamp(t / 0.12, 0, 1) : 1, b = kick(f, 1); p.crouch = 3 * u; p.lean = 2 * u + 8 * b; p.legA = 8 * u; p.legB = -8 * u; p.arm = -0.05 + 0.3 * b; p.far = [14, -23]; p.flare = b * 0.5;
   } else if (k === 'flamer') { p.crouch = 2; p.lean = -1; p.far = [11, -20]; p.arm = 0.03 * Math.sin(t * 40); still(); }
+  else if (k === 'vent') { // hunched over it, then both arms flung out to the sides
+    const f = d.ring!.t, u = t < f ? t / f : 1, b = t < f ? 0 : clamp(1 - (t - f) / (d.dur - f), 0, 1); p.crouch = t < f ? 5 * u : 3 * b; p.lean = t < f ? 5 * u : -4 * b; p.arm = t < f ? 0.9 : -0.25 * b + 1.1 * (1 - b); p.legA = 8; p.legB = -8; p.far = t < f ? [6, -20] : [-13, -27]; p.flare = b;
+  }
   else if (k === 'windup' || k === 'turret') { // down on one knee, it is set on the floor
     const u = clamp(t / 0.12, 0, 1) * clamp((d.dur - t) / 0.12, 0, 1); p.crouch = 8 * u; p.lean = 5 * u; p.legA = 7; p.legB = -7; p.arm = 0.2 + 0.9 * u;
   } else if (k === 'fanfire') { // braced low, the gun jumping shot after shot

@@ -26,7 +26,7 @@ const LEAST: Record<string, number> = { dashChain: -0.05, chaseLight: 0.03 };
 type Way = (typeof G.boons)[string];
 /** The branch's sequence with the boon's own action put in (`add` after every `every` steps), 拔刀术 held `hold` s. */
 function steps(w: Way, b: BranchId): string[] {
-  const base = (DEFAULT_DATA.dojo[w.seq] as Record<BranchId, string>)[b].split(',').map((s) => s.trim()).filter(Boolean).map((s) => (w.hold && s.startsWith('draw:') ? `draw:${w.hold}` : s));
+  const base = ((DEFAULT_DATA.dojo[w.seq] as Partial<Record<BranchId, string>>)[b] ?? '').split(',').map((s) => s.trim()).filter(Boolean).map((s) => (w.hold && s.startsWith('draw:') ? `draw:${w.hold}` : s));
   if (!w.add) return base;
   const add = w.add.split(','), n = w.every ?? base.length;
   return base.flatMap((s, i) => ((i + 1) % n === 0 || (base.length < n && i === base.length - 1) ? [s, ...add] : [s]));
@@ -64,12 +64,14 @@ function run(b: BranchId, w: Way, on: string[], seed = Number(process.env.SEED ?
   return out;
 }
 
-it('残光: each alone at most +60 % a second on its sequence (SPEC M5.5 验收“平衡”)', () => {
+/** The branches the 残光 are made for: the 枪手's hang on their moves with BACKLOG 212 (their other sequences come then). */
+const READY = BRANCHES.filter((b) => (DEFAULT_DATA.dojo.seqCrowd as Partial<Record<BranchId, string>>)[b]);
+it.skipIf(!READY.length)('残光: each alone at most +60 % a second on its sequence (SPEC M5.5 验收“平衡”)', () => {
   console.log(`\n修炼场·残光（Lv${G.lv}，全身 Lv${G.lv} 稀有，武器 +${G.plus}，${G.seconds} 秒，种子 1；各在 data/dojo.json \`gear.boons\` 那条序列上，单独一团对不吸）`);
   console.log('| 残光 | 分支 | 序列 | 不吸每秒 | 吸了每秒 | 提高 | 触发次数 |\n|---|---|---|---|---|---|---|');
   for (const [id, B] of Object.entries(DEFAULT_DATA.well.boons)) {
     const w = G.boons[id]; expect(w, `${B.name}: a sequence in dojo.json gear.boons`).toBeDefined();
-    for (const b of BRANCHES.filter((x) => !B.branch || x === B.branch)) {
+    for (const b of READY.filter((x) => !B.branch || x === B.branch)) {
       const base = run(b, w, []), r = run(b, w, [id]), up = r.dps / base.dps - 1;
       console.log(`| ${B.name} | ${DEFAULT_DATA.branches[b].name} | ${w.seq}${w.add ? ` + ${w.add}` : ''}${w.hold ? `（按住 ${w.hold} 秒）` : ''} | ${base.dps.toFixed(1)} | ${r.dps.toFixed(1)} | ${up >= 0 ? '+' : ''}${(up * 100).toFixed(1)}% | ${r.n} |`);
       expect.soft(up, `${B.name} (${b})`).toBeLessThanOrEqual(MAX);

@@ -22,7 +22,7 @@ import { learned } from '../../src/logic/absorb';
 import { heroStats, type Stats } from '../../src/logic/heroStats';
 
 const S = DEFAULT_DATA.skills;
-const AWAKE: Record<BranchId, SkillKey> = { blood: 'bloodStar', rune: 'commander', saint: 'swordField' };
+const AWAKE: Record<string, SkillKey> = { blood: 'bloodStar', rune: 'commander', saint: 'swordField' };
 const hero = () => W.hero!;
 
 function fresh(b: BranchId, attrs: Partial<Stats> = {}): void {

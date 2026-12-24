@@ -65,9 +65,9 @@ export function bandolier(x: number, by: number): void {
 export function shoulderFlap(x: number, by: number): void { tone(x, -28 + by, 5, 3, HIDE); px(x, -25 + by, 5, 1, HIDE[2]); }
 
 /** The far hand up at something in front of the body (`p.far`, from the chest): the gun, the hat. */
-export function reachArm(p: Pose, x: number, by: number): void {
+export function reachArm(p: Pose, x: number, by: number, c: Ramp = HIDE): void {
   const [u, v] = p.far!, hx = x + u, hy = v + by, mx = (x + 3 + hx) / 2, my = (-26 + by + hy) / 2 + 2;
-  limb(x + 2, -26 + by, mx, my, 4, 3, [HIDE[1], HIDE[2], HIDE[2]]); limb(mx, my, hx, hy, 3, 3, [HIDE[1], HIDE[2], HIDE[2]]); farHand(p, x, by);
+  limb(x + 2, -26 + by, mx, my, 4, 3, [c[1], c[2], c[2]]); limb(mx, my, hx, hy, 3, 3, [c[1], c[2], c[2]]); farHand(p, x, by);
 }
 export function farHand(p: Pose, x: number, by: number): void { const [u, v] = p.far!; px(x + u - 1, v + by - 1, 3, 3, SKIN[0]); px(x + u - 1, v + by + 1, 3, 1, SKIN[1]); }
 

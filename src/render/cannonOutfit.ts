@@ -1,0 +1,90 @@
+// What 重炮手 wears (BACKLOG 207, docs/ART.md M8 落地·重炮手): half plate a size wider at the shoulder, an iron rack on the back
+// with a thick cannon barrel (over the head by 6 px) and a bundle of six thin ones, two vents in the breastplate that glow
+// with the heat, an iron face guard pushed up on the brow. And the ball of a 前滚翻. The scarf, the mark, the lantern, the hair are 诺瓦's.
+import { HAIR, LAMP_EDGE, LEATHER, MARK, SCARF, SKIN, TIP, type Dress } from './heroBody';
+import { bitmap, INK_LINE, limb, tone, type Ramp } from './figure';
+import { px } from './gfx';
+import { ventCol } from './heat';
+
+/** Stone grey and deep indigo iron, the gun's own greys (24 colours a sprite). */
+export const PLATE: Ramp = ['#8a8a9c', '#565668', '#363644'];
+const LIT = '#b4b4c4', MOUTH = '#10142a';
+export const CANNON_DRESS: Dress = { coat: PLATE, sleeve: [PLATE[1], '#232a4a', INK_LINE], legs: [PLATE[1], PLATE[2], INK_LINE], trim: LAMP_EDGE };
+
+const PAL = { a: PLATE[0], b: PLATE[1], c: PLATE[2], G: LIT, B: LAMP_EDGE, W: TIP, H: HAIR[0], L: HAIR[1], D: HAIR[2], S: SKIN[0], s: SKIN[1], d: SKIN[2], i: INK_LINE };
+/** 诺瓦's messy head with the guard pushed up over the brow: two slits, rivets, a strap behind. From 6 px left of the head's corner and 6 px up. */
+const HEAD: readonly string[] = [
+  '......W...H.......',
+  '....HHWHHHaaaa....',
+  '..HHHHHHHaGGGaab..',
+  '.WHHLHHHaGaaaaabb.',
+  '..HHLLHHaaiibiibb.',
+  'WHHLLHHLBaaaabBbb.',
+  '.HHLDLHLbbbbbbbcc.',
+  'WHHLLDDcccccccc...',
+  '..HLHDdsSSeSeS....',
+  '.WLLDDdsSSeSeS....',
+  '..HLD..dsSSSSS....',
+  '..W.LD..dsSSS.....',
+  '...L.....dss......',
+];
+export function cannonHead(hx: number, hy: number, eye: string): void { bitmap(hx - 6, hy - 6, HEAD, { ...PAL, e: eye }); }
+
+/** The rack on the back with what hangs on it. `out`: the cannon is on the shoulder, only the thin barrels are left. */
+export function rack(x: number, by: number, sway: number, out: boolean): void {
+  x = Math.round(x); const s = Math.round(Math.max(-1, Math.min(1, sway * 0.4)));
+  px(x - 10, -31 + by, 2, 16, PLATE[2]); px(x - 12, -30 + by, 8, 2, PLATE[1]); px(x - 12, -18 + by, 8, 2, PLATE[1]); // the frame
+  // six thin barrels in a bundle, low across the back and out behind: three rows of them, light, ink between, two brass bands, bright mouths
+  for (let i = 0; i < 16; i++) { const u = x - 6 - i, v = Math.round(-20 + i * 0.45) + by + (i > 9 ? s : 0); px(u, v, 1, 8, INK_LINE); for (const [k, c] of [[0, LIT], [3, PLATE[0]], [6, PLATE[0]]] as const) px(u, v + k, 1, 2, i === 6 || i === 12 ? LAMP_EDGE : c); if (i === 15) for (const k of [0, 3, 6]) px(u, v + k, 1, 2, MOUTH); }
+  if (out) return;
+  // the thick barrel aslant across the back, its mouth over the head
+  limb(x - 7, -17 + by, x - 13, -40 + by, 6, 7, PLATE); px(x - 13, -28 + by, 7, 2, LAMP_EDGE);
+  px(x - 17, -45 + by, 8, 4, PLATE[1]); px(x - 17, -45 + by, 8, 1, LIT); px(x - 15, -45 + by, 5, 1, MOUTH);
+}
+/** The breastplate over the torso: ribs of iron with a vent either side of the mark, its slats as hot as the bar. */
+export function breastplate(x: number, by: number): void {
+  x = Math.round(x);
+  tone(x - 6, -30 + by, 12, 12, PLATE); px(x - 6, -30 + by, 12, 1, LIT); px(x - 6, -19 + by, 12, 1, LAMP_EDGE);
+  vents(x, by, ventCol());
+}
+/** The two vents alone, `col` in their slats. */
+export function vents(x: number, by: number, col: string): void {
+  x = Math.round(x); for (const u of [-5, 3]) { px(x + u, -28 + by, 3, 8, MOUTH); for (const y of [-27, -25, -23]) px(x + u, y + by, 3, 1, col); px(x + u, -21 + by, 3, 1, col); }
+}
+/** Iron flaps over the hips and thighs, in place of a coat. */
+export function tassets(x: number, by: number, sway: number, kneel: boolean): void {
+  x = Math.round(x); const s = Math.round(sway * 0.4);
+  tone(x - 6 - Math.max(0, s), -15 + by, 6, kneel ? 5 : 8, PLATE); px(x - 6 - Math.max(0, s), (kneel ? -10 : -7) + by, 6, 1, LAMP_EDGE);
+  tone(x + 1, -15 + by, 5, kneel ? 4 : 6, PLATE); px(x + 1, (kneel ? -11 : -9) + by, 5, 1, PLATE[2]);
+}
+/** The shoulder plate, a size over anyone else's: three lames, rivets. */
+export function shoulderPlate(x: number, by: number): void {
+  bitmap(x - 3, -31 + by, ['...aGGa...', '.aGGaaabb.', 'aGaaaabbbc', 'cccccccccc', 'aGaaabbbbc', 'BcccccccBc', '.aaabbbbc.', '..ccccc...'], PAL);
+}
+/** Up to the gun, the grip, the brow: an iron sleeve. */
+export const SLEEVE: Ramp = CANNON_DRESS.sleeve;
+
+/** 前滚翻, about the middle of the ball: the back round in iron, a length of the barrel sticking out behind, the guard over the brow. */
+export function cannonBall(eye: string): void {
+  limb(-5, -3, -19, -9, 7, 7, PLATE); px(-15, -11, 2, 8, LAMP_EDGE); px(-23, -14, 5, 10, PLATE[1]); px(-23, -14, 5, 1, LIT); px(-23, -12, 1, 6, MOUTH);
+  bitmap(-9, -10, [
+    '.....aaaaab........',
+    '...aaGGGGabb..a....',
+    '..aaGHHHaiibibb....',
+    '..aaHHHLbaabbbb....',
+    '.abbHHLHLscccc.....',
+    '.aBbHHLrsseS.......',
+    'aabbbrrrrsSS.......',
+    'aabbbbbbrrrppp.....',
+    'aGbbbbbbmmpppp.....',
+    'aGbbbVbmMMmpppq....',
+    'aGbbbVbbmmppppq....',
+    'aabbbVbbbppppqq....',
+    'cabbbbbcBqqppqqk...',
+    '.cbbbbccqqqqqkkk...',
+    '.ccbbccPqqqkkkkk...',
+    '..cccPPPPkkkkk.....',
+    '....PPPPkkkk.......',
+    '......PPkk.........',
+  ], { ...PAL, r: SCARF[1], p: CANNON_DRESS.legs[0], q: CANNON_DRESS.legs[1], P: CANNON_DRESS.legs[2], k: LEATHER[1], m: MARK, M: TIP, V: ventCol(), e: eye });
+}

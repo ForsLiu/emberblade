@@ -3,6 +3,7 @@
 // every number comes from the branch's `core` in data/branches.json, the same numbers the fight reads.
 import { W } from './state';
 import { fill, TXT } from './text';
+import { heatNow, heatUp } from './heat';
 import type { BranchData, BranchId } from './data';
 import type { InfoLine } from './skillInfo';
 
@@ -13,11 +14,11 @@ const num = (v: number, d = 1): string => String(Number(v.toFixed(d)));
 const pct = (v: number): string => num(v * 100);
 
 /**
- * The numbers each passive's lines take, in order ({百分比} and {秒} filled left to right). Keyed by the passive's name
+ * The numbers each passive's lines take, in order ({百分比}, {秒} and {数字} filled left to right). Keyed by the passive's name
  * as data/branches.json writes it; a passive whose numbers are not in the branch's core gets none (its lines are plain).
  */
-function numbers(B: BranchData, name: string): { 百分比: string[]; 秒: string[] } {
-  const C = B.core ?? {}, out = { 百分比: [] as string[], 秒: [] as string[] };
+function numbers(B: BranchData, name: string): { 百分比: string[]; 秒: string[]; 数字: string[] } {
+  const C = B.core ?? {}, out = { 百分比: [] as string[], 秒: [] as string[], 数字: [] as string[] };
   // 血怒: each tier's "deal more" and speed; 饮血: the share healed and the cap per cast
   if (name === B.passives[0] && C.rage) for (const r of C.rage) out.百分比.push(pct(r.dmg - 1), pct(r.spd));
   if (C.leech !== undefined && name === B.passives[1]) out.百分比.push(pct(C.leech), pct(C.leechCap ?? 1));
@@ -25,6 +26,8 @@ function numbers(B: BranchData, name: string): { 百分比: string[]; 秒: strin
   if (C.inBuff !== undefined && name === B.passives[0]) out.百分比.push(pct(C.inBuff));
   // 连斩心得: per stack, how long each stays, how long without a skill clears them
   if (C.chain && name === B.passives[B.passives.length - 1]) { out.百分比.push(pct(C.chain.step)); out.秒.push(num(C.chain.life), num(C.chain.gap)); }
+  // 过热 (BACKLOG 207): the heat now and what it gives (another branch, before 拜师: none yet), how long it locks
+  if (C.heat && name === B.passives[0]) { out.数字.push(num(heatNow()?.v ?? 0, 0)); out.百分比.push(pct(heatUp())); out.秒.push(num(C.heat.lock)); }
   return out;
 }
 
@@ -32,11 +35,11 @@ function numbers(B: BranchData, name: string): { 百分比: string[]; 秒: strin
 export function passiveInfo(b: BranchId, name: string): PassiveInfo | null {
   const B = W.D.branches[b], T = TXT.passive, lines = T.lines[name];
   if (!B || !lines || !B.passives.includes(name)) return null;
-  const v = numbers(B, name), at = { 百分比: 0, 秒: 0 };
+  const v = numbers(B, name), at = { 百分比: 0, 秒: 0, 数字: 0 };
   // the numbers run on from line to line: each line takes the next ones for its placeholders
   const take = (l: string): string => {
     const vars: Record<string, string[]> = {};
-    for (const k of ['百分比', '秒'] as const) { const n = l.split(`{${k}}`).length - 1; vars[k] = v[k].slice(at[k], at[k] + n); at[k] += n; }
+    for (const k of ['百分比', '秒', '数字'] as const) { const n = l.split(`{${k}}`).length - 1; vars[k] = v[k].slice(at[k], at[k] + n); at[k] += n; }
     return fill(l, vars);
   };
   return {
