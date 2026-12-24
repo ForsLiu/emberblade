@@ -19,7 +19,7 @@ const butting = (h: Hero | null): boolean => h?.state === 'move' && h.mkey === '
 export function drawGun(h: Hero | null): void {
   if (butting(h)) { // held by the barrel, the grip out in front
     const u = h!.mt / BUTT_TURN; if (u < 1) { g.save(); g.translate(9, 0); g.rotate(-Math.PI * u); g.translate(-9, 0); revolver(false); g.restore(); return; } // half a turn in the hand
-    px(6, -1, 6, 2, STONE); px(6, -1, 6, 1, STONE_LT); px(12, -3, 5, 5, STONE_DK); px(12, -2, 4, 3, BRASS); px(12, -2, 4, 1, GOLD); px(17, -4, 4, 5, WOOD_LT); px(20, -5, 5, 9, WOOD_LT); px(20, 2, 5, 2, WOOD); px(24, -5, 1, 9, BRASS); return;
+    px(6, -1, 6, 2, STONE); px(6, -1, 6, 1, STONE_LT); px(12, -3, 5, 5, STONE_DK); px(12, -2, 4, 3, BRASS); px(12, -2, 4, 1, GOLD); px(17, -4, 4, 5, WOOD_LT); px(20, -4, 4, 7, WOOD_LT); px(22, -2, 4, 8, WOOD_LT); px(22, 4, 4, 2, WOOD); px(17, 0, 3, 1, WOOD); px(25, -1, 1, 6, BRASS); return;
   }
   const k = h?.state === 'move' ? h.mkey : null, load = k === 'reload';
   if (k === 'bigShot') { // the folding cannon on the shoulder (BACKLOG 205)
@@ -32,7 +32,7 @@ export function drawGun(h: Hero | null): void {
   revolver(load);
 }
 /** From the shoulder's frame into a gun's held across the front, its middle in the hand (格挡). */
-export const acrossGun = (): void => { g.translate(11, 0); g.rotate(-1.25); };
+export const acrossGun = (): void => { g.translate(11, 0); g.rotate(-0.6); };
 /** Frame, 弹巢, barrel and grip, 14 px. */
 function revolver(load: boolean): void {
   px(8, 0, 3, 3, WOOD); px(8, 3, 2, 2, WOOD_DK); px(9, -3, 1, 2, BRASS); // grip, hammer
@@ -59,7 +59,7 @@ export function gunPose(h: Hero, p: Pose, walk: () => void): void {
   else if (k === 'air') { p.lean = -2; p.flare = 0.7; p.arm = 0.55 + d.hits!.reduce((a, x) => a + kick(x.t, 0.25), 0); }
   else if (k === 'kick') {
     const u = t < 0.06 ? t / 0.06 : t < 0.2 ? 1 : clamp(1 - (t - 0.2) / 0.16, 0, 1);
-    p.crouch = 0; p.lean = -5 * u; p.legA = 4 + 11 * u; p.liftA = 27 * u; p.legB = -3; p.arm = 1.5; if (u > 0.3) p.far = [Math.round(p.lean * 0.5) + 6, -38]; // a hand on the hat
+    p.crouch = 0; p.lean = -5 * u; p.legA = 4 + 11 * u; p.liftA = 31 * u; p.legB = -3; p.arm = 1.5; if (u > 0.3) p.far = [Math.round(p.lean * 0.5) + 6, -38]; // a hand on the hat
   } else if (k === 'grenade') { // wound up behind, thrown over
     const u = clamp((t - 0.06) / 0.08, 0, 1); p.crouch = u < 1 ? 1 : 0; p.lean = -3 + 7 * u; p.arm = -2.3 + 3.1 * u; p.legA = 6; p.legB = -6;
   } else if (k === 'bigShot') { // shouldered on a wide stance, thrown back by the shot
@@ -70,9 +70,9 @@ export function gunPose(h: Hero, p: Pose, walk: () => void): void {
   } else if (k === 'fanfire') { // braced low, the gun jumping shot after shot
     p.crouch = 2; p.lean = 1; p.legA = 6; p.legB = -6; p.far = [10, Math.floor(t * 30) % 2 ? -31 : -27]; p.arm = (d.shots ?? []).reduce((a, s) => (t >= s.t ? kick(s.t, 0.3) : a), 0.05);
   } else if (k === 'spinKick') { // one leg all the way round, then leaning back and up
-    if (t < 0.22) { const u = clamp((t - 0.04) / 0.14, 0, 1); p.crouch = 2; p.lean = -3; p.legA = Math.round(Math.cos(u * Math.PI * 2) * 16); p.liftA = 13; p.legB = 0; p.arm = 1.5; }
+    if (t < 0.22) { const u = clamp((t - 0.04) / 0.14, 0, 1); p.crouch = 2; p.lean = -3; p.legA = Math.round(Math.cos(u * Math.PI * 2) * 16); p.liftA = 13; p.legB = 0; p.flare = 0.6; p.arm = 1.5; }
     else { p.crouch = 2; p.lean = -5; p.legA = 5; p.legB = -5; p.arm = d.hits!.slice(1).reduce((a, x) => a + kick(x.t, 0.25), -0.85); }
-  } else if (k === 'hover') { p.lean = -4; p.flare = 0.8; p.legA = 5; p.legB = -5; p.liftA = 6; p.liftB = 3; p.arm = 0.75 - 0.25 * Math.abs(Math.sin(t * 31)); }
+  } else if (k === 'hover') { p.lean = -4; p.flare = 1.4; p.legA = 5; p.legB = -5; p.liftA = 6; p.liftB = 3; p.arm = 0.75 - 0.25 * Math.abs(Math.sin(t * 31)); }
   else if (k === 'scatter') { p.crouch = 1; p.lean = t > 0.1 ? -3 : 1; p.arm = kick(d.hits![0].t, 0.9); p.legA = 6; p.legB = -5; }
 }
 

@@ -16,7 +16,7 @@ export function heroFace(look: HeroLook, red: boolean, ink = false): void {
   bust(look === 'gunner' ? HIDE : DRESS[look].coat);
   if (look === 'blood') bitmap(1, 17, ['..aab.........ab...', '.aabbb.......abbb..', 'aabbbbb.....abbbbbb', 'abbbbb.......bbbbbb', 'bb.bb.........bb.bb', 'b...b..........b..b'], { a: '#5a6080', b: '#3c4674' });
   skull(SKIN, 'round', 6);
-  bitmap(4, 1, [
+  const hair = [
     '....W...H..W...',
     '..W.HH.HHH.H...',
     '..HHHHHHHHHHW..',
@@ -32,7 +32,8 @@ export function heroFace(look: HeroLook, red: boolean, ink = false): void {
     'W.LD........DW.',
     '..LDD......DD..',
     '...D........D..',
-  ], { W: TIP, H: HAIR[0], L: HAIR[1], D: HAIR[2], S: SKIN[1] });
+  ], under = look === 'gunner' ? 8 : 0; // only what comes out from under the hat
+  bitmap(4, 1 + under, hair.slice(under), { W: TIP, H: HAIR[0], L: HAIR[1], D: HAIR[2], S: SKIN[1] });
   heroFace.eyes(red ? '#e02834' : '#2a3a6a'); if (!red && !ink) for (const x of [10, 15]) { px(x - 1, EYE_Y, 2, 2, '#1c2650'); px(x, EYE_Y, 1, 1, MARK); px(x - 1, EYE_Y + 1, 1, 1, MARK); } // two glints of starlight in the dark of each eye
   nose(EYE_Y + 1, SKIN[1]); px(12, 15, 3, 1, SKIN[2]);
   bitmap(5, 17, ['.aaaaaabbbbc.', 'aaabbbbbbbbcc', '.bbccbbbbccc.', '...cccccc....'], abc(SCARF)); bitmap(3, 19, ['..aab', '.aabb', 'aabbc', 'abbc.'], abc(SCARF));

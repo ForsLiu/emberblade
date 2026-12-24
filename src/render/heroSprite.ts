@@ -109,7 +109,7 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
     if (look === 'rune' && !p.kneel) runeArm(x, by, sway); else if (gun && p.far) reachArm(p, Math.round(x), by); else farArm(p, Math.round(x), by, d);
     legs(p, by, d.legs, false); legs(p, by, d.legs, true);
     torso(x, by, d, sway, !!p.kneel, as?.scar, !gun);
-    if (gun) { bandolier(x, by); const [mx, my] = markAt(!!p.kneel, x, by); if (!as?.scar) mark(mx, my); gunCoat(x, by, sway, flow, false, !!p.kneel); lantern(Math.round(x) - 5, by, sway); }
+    if (gun) { bandolier(x, by); const [mx, my] = markAt(!!p.kneel, x, by); if (!as?.scar) mark(mx, my); gunCoat(x, by, sway, flow, false, !!p.kneel); lantern(Math.round(x) - 5, by, sway); if ((p.liftA ?? 0) > 8) legs(p, by, d.legs, true); } // a kick comes out from under the coat
     else if (look === 'rune') longCoat(x, by, sway, false, !!p.kneel); else if (look === 'saint') { saintCoat(x, by, sway, false); if (!lying) wornHip(Math.round(x), by, as?.hand); } else if (!p.kneel) skirt(x, by, d, sway, false);
     pix.cloth = false;
     if (gun) gunHead(hx, hy, EYE); else head(hx, hy, red ? BLOOD : EYE);

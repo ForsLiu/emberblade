@@ -77,6 +77,13 @@ describe('the 枪手 drawn (BACKLOG 206)', () => {
     const [x, , w] = b.box(); expect(x + w - b.ox).toBeLessThanOrEqual(M.st.W.D.moves.gunner.butt.hits![0].box[1]);
   });
 
+  it('the fire is where the barrel ends, whichever way it points; the leg of a 回旋踢射 is seen past the coat', async () => {
+    const { BARREL } = await import('../../src/logic/gunner'), steel = ['#8a8a9c', '#b4b4c4'];
+    for (const [at, o, [x, z]] of [['level', own('atk1', 0.07), BARREL.level], ['air', own('air', 0.07), BARREL.air], ['up', skill('spinKick', M.st.W.D.skills.spinKick.hits![1].t + 0.01), BARREL.up], ['hover', skill('hover', 0.3), BARREL.hover]] as [string, Partial<Hero>, readonly [number, number]][])
+      expect(n(paint(o), steel, (u, v) => Math.hypot(u - x, -v - z) <= 5), at).toBeGreaterThan(1);
+    expect(n(paint(skill('spinKick', 0.05)), M.fit.GUN_DRESS.legs, (x) => x > 5)).toBeGreaterThan(8);
+  });
+
   it('a muzzle\'s fire is 5 to 13 px of lamp orange with star gold in it; a shell is brass, turning as it falls', () => {
     const draw = (p: Partial<GunFx>): { c: string; x: number; w: number; h: number }[] => { const out: { c: string; x: number; w: number; h: number }[] = [], c = { globalAlpha: 1, fillStyle: '', fillRect(x: number, _y: number, w: number, h: number) { out.push({ c: this.fillStyle, x, w, h }); } }; M.gfx.drawTo(c as unknown as CanvasRenderingContext2D, () => M.gun.drawGunFx({ t: 'muzzle', x: 0, y: 0, z: 9, face: 1, vx: 0, vz: 0, life: 0.5, max: 0.5, size: 5, col: '#ff8a2a', ...p }, 50, 50)); return out; };
     for (const size of [5, 7, 11]) for (const face of [1, -1]) { const r = draw({ size, face }), lo = Math.min(...r.map((q) => q.x)), hi = Math.max(...r.map((q) => q.x + q.w)); expect(hi - lo).toBeGreaterThanOrEqual(5); expect(hi - lo).toBeLessThanOrEqual(13); expect(face > 0 ? lo : hi).toBe(50); expect(r.map((q) => q.c)).toEqual(expect.arrayContaining(['#ff8a2a', '#ffd36b', '#fff6d8'])); }

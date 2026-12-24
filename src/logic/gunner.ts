@@ -84,6 +84,7 @@ export function gunShots(e: Hero, d: MoveSpec, t: number): void {
     const id = -1 - i; if (t < s.t || e.hitDone.has(id)) return; // (hits count up from 0)
     e.hitDone.add(id); if (d.ammo) S.left = Math.max(0, S.left - d.ammo);
     shoot(e, s);
+    if (d.fan) W.parts.push({ ...SHELL, face: e.face, x: e.x + e.face * 8, y: e.y, z: e.z + 28, vx: -e.face * rnd(60, 130), vz: rnd(40, 90) }); // flying back over the shoulder
     if (d.fan && i === d.shots!.length - 1) { S.left = gun()?.mag ?? 0; shells(); sfx('cylinder'); } // 快枪 fills it again
   });
 }
@@ -98,9 +99,11 @@ function shoot(e: Hero, s0: WaveSpec): void {
 }
 
 const FIRE = '#ff8a2a', GOLD = '#ffd36b', IVORY = '#efe3c8', SMOKE = '#5a5a68', BRASS = '#b08d57';
+/** The end of the barrel as the hero is drawn (render/gunner.ts gunPose), px in front and up: a level shot, 跃射, 回旋踢射's upward shots, 滞空射击. */
+export const BARREL = { level: [24, 26], air: [20, 14], up: [14, 40], hover: [18, 14] } as const;
 /** The fire at the muzzle (docs/ART.md 枪口的火): `r` px, two frames, a gold point in it, a thread of smoke. */
-function flash(e: Hero, r: number, up = 0): void {
-  const x = e.x + e.face * (MUZZLE.x + 4), z = e.z + MUZZLE.z + 1 + up; // the end of the barrel as it is drawn
+function flash(e: Hero, r: number, [dx, dz]: readonly [number, number] = BARREL.level): void {
+  const x = e.x + e.face * dx, z = e.z + dz;
   W.parts.push({ t: 'muzzle', x, y: e.y, z, face: e.face, vx: 0, vz: 0, life: 0.034, max: 0.034, size: r, col: FIRE });
   W.parts.push({ t: 'smoke', x: x + e.face * 3, y: e.y, z: z + 2, vx: e.face * rnd(4, 12), vz: rnd(8, 16), life: 0.35, max: 0.35, size: 2, col: SMOKE });
 }
@@ -116,7 +119,7 @@ export function gunFx(e: Hero, key: string | null, h: MeleeHit): void {
   const x = e.x + e.face * 6;
   if (h.gun) blowAt(e, h.box); // it may set off a 手雷 (BACKLOG 204)
   if (key === 'atk3') { // driven straight out, no swing: a ring of ivory splinters off its end
-    for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2; W.parts.push({ t: 'spark', x: e.x + e.face * 32, y: e.y, z: e.z + 26, vx: Math.cos(a) * 120 + e.face * 30, vz: Math.sin(a) * 120, life: 0.2, max: 0.2, size: i % 3 ? 2 : 3, col: IVORY }); }
+    for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2; W.parts.push({ t: 'spark', x: e.x + e.face * 33 + Math.cos(a) * 5, y: e.y, z: e.z + 25 + Math.sin(a) * 5, vx: Math.cos(a) * 120 + e.face * 50, vz: Math.sin(a) * 120, life: 0.2, max: 0.2, size: i % 3 ? 2 : 3, col: IVORY }); }
     sfx('butt');
   }
   else if (key === 'kick') arcFx(x, e.y, e.z + 20, e.face, 28, 1.1, -1.3, IVORY, 0.16, 3);
@@ -124,13 +127,13 @@ export function gunFx(e: Hero, key: string | null, h: MeleeHit): void {
     if (!h.gun) { for (const [r, col] of [[30, IVORY], [36, IVORY]] as const) W.parts.push({ t: 'ringfx', x: e.x, y: e.y, z: e.z + 16, r, vr: 24, life: 0.16, max: 0.16, col }); dust(e.x, e.y, 5); }
     else { // leaning back, up at what was kicked into the air
       for (let i = 0; i < 3; i++) W.parts.push({ t: 'spark', x: e.x + e.face * (14 + i * 6), y: e.y, z: e.z + 32 + i * 6, vx: e.face * 440, vz: 440, life: 0.13, max: 0.13, size: 2, col: i ? GOLD : '#fff6d8', g: 0 });
-      flash(e, 5, 8); sfx('gun');
+      flash(e, 5, BARREL.up); sfx('gun');
     }
   }
   else if (key === 'dash') dust(e.x + e.face * 8, e.y, 5);
   else if (key === 'air') { // down and ahead: three short lines in a row
     for (let i = 0; i < 3; i++) W.parts.push({ t: 'spark', x: e.x + e.face * (18 + i * 5), y: e.y, z: e.z + 18 - i * 3, vx: e.face * 560, vz: -330, life: 0.13, max: 0.13, size: 2, col: i ? GOLD : '#fff6d8', g: 0 });
-    flash(e, 5); sfx('gun');
+    flash(e, 5, BARREL.air); sfx('gun');
   } else if (key === 'scatter') {
     for (let i = 0; i < 9; i++) W.parts.push({ t: 'spark', x: e.x + e.face * 22, y: e.y + rnd(-4, 4), z: e.z + MUZZLE.z, vx: e.face * rnd(380, 620), vy: (i - 4) * 28, vz: (random() - 0.5) * 130, life: 0.16, max: 0.16, size: 2, col: i % 3 ? GOLD : '#fff6d8', g: 0 });
     flash(e, 11); dust(e.x, e.y, 5); sfx('gunHeavy');
@@ -147,7 +150,7 @@ export function hoverStep(e: Hero, d: MoveSpec, t: number, shot: boolean): void 
   if (!shot || !d.multi) return;
   blowAt(e, d.multi.box);
   for (let i = 0; i < 3; i++) W.parts.push({ t: 'spark', x: e.x + e.face * (16 + i * 9), y: e.y + rnd(-5, 5), z: e.z + 18 - i * 7, vx: e.face * rnd(380, 520), vz: -rnd(330, 460), life: 0.16, max: 0.16, size: 3, col: i ? GOLD : '#fff6d8', g: 0 });
-  flash(e, 6, -7); sfx('gun');
+  flash(e, 6, BARREL.hover); sfx('gun');
   W.parts.push({ ...SHELL, face: e.face, x: e.x, y: e.y, z: e.z + 18, vx: -e.face * rnd(20, 60), vz: rnd(20, 70) });
 }
 /** How high the hover under way began. */
