@@ -8,5 +8,5 @@
   "nameMax": 6,
   "slots": 6,
   "aleHurt": 10,
-  "test": true
+  "test": false
 }

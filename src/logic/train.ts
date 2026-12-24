@@ -12,7 +12,7 @@
 // then leads on (`then`: the gate scene after 黄铜大厅's first clear, else 落星镇).
 // The trial branch is put in `save.branch` while near a master (everything that reads the branch just works), and is
 // never written: writeSave saves the branch the hero came in with (`real`).
-import { game, W, save, hooks, writeSave, sfx, type Save } from './state';
+import { game, testOn, W, save, hooks, writeSave, sfx, type Save } from './state';
 import { STORY, type Train } from './story';
 import { sayOnce } from './bubbles';
 import { banner, burst } from './fx';
@@ -197,12 +197,12 @@ export function pickMaster(b: BranchId): boolean {
 }
 
 /**
- * 转职 in 落星镇 (BACKLOG 79): in the test stage (`hero.test`) the branch changes any time, back to none too, through
- * the same setBranch as the 修炼场 panel, and is saved. False with the switch off (then only the 训练场 picks, once),
+ * 转职 in 落星镇 (BACKLOG 79): in the test stage (`testOn`) the branch changes any time, back to none too, through
+ * the same setBranch as the 修炼场 panel, and is saved. False outside it (then only the 训练场 picks, once),
  * in the 修炼场 or the 训练场, or when nothing changes.
  */
 export function changeBranch(b: BranchId | null): boolean {
-  if (!W.D.hero.test || game.dojo || game.train || save.branch === b) return false;
+  if (!testOn() || game.dojo || game.train || save.branch === b) return false;
   setBranch(b); save.uses = {}; resetRune(); resetBlood();
   if (b) masterSkills(branchLearned(b)); // the master's skill is new: into `fresh` (BACKLOG 85)
   writeSave(); sfx('equip');

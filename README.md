@@ -43,6 +43,8 @@ https://forsliu.github.io/emberblade/ （每次 PR 自动合并后由 `pages.yml
 设置了环境变量 `CHROME_PATH` 时，e2e 改用这个 Chrome（云端会话就是这样）。
 e2e 的截图在 `test-results/shots/`。
 
+网址加 `?dev` 打开测试用的东西：随时转职，修炼场里的放怪、主角、装备和导出，标题上的“修炼场”和“修改数据”，调参面板（Shift+T）、判定框（Shift+H）、冻结逐帧（N）。不带 `?dev` 就是玩家玩的样子。
+
 ## 代码结构
 
 - `index.html`：页面结构和样式，入口脚本 `src/main.ts`。

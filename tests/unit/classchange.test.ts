@@ -1,8 +1,9 @@
 // BACKLOG 79: in the test stage (data/hero.json `test`) 落星镇's 转职 changes the branch any time, back to 没转职 too,
 // through the same setBranch as the 修炼场 panel; the save keeps it. With the switch off only the 训练场 picks, once.
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { loadStoredData } from '../../src/ui/persist';
 import { clone, DEFAULT_DATA } from '../../src/logic/data';
-import { game, W, save, newSave, hooks } from '../../src/logic/state';
+import { dbg, game, testOn, W, save, newSave, hooks } from '../../src/logic/state';
 import { enterRoom, resetRun, skipToWave, startDojo, startTrain, tick } from '../../src/logic/flow';
 import { press } from '../../src/logic/input';
 import { endDojo } from '../../src/logic/dojo';
@@ -13,14 +14,23 @@ import { fixSeed } from '../../src/logic/rng';
 
 let written: { branch: unknown }[] = [];
 beforeEach(() => {
-  W.D = clone(DEFAULT_DATA); game.train = null; game.dojo = null;
+  W.D = clone(DEFAULT_DATA); W.D.hero.test = true; game.train = null; game.dojo = null;
   Object.assign(save, newSave(), { started: true, lv: 1, cleared: 0 });
   written = []; hooks.writeSave = () => { written.push(JSON.parse(JSON.stringify(save))); };
   fixSeed(42);
 });
 
 describe('转职 in the test stage', () => {
-  it('the switch is on now (BACKLOG 79)', () => { expect(DEFAULT_DATA.hero.test).toBe(true); });
+  it('the switch is off in what players get (BACKLOG 191); ?dev is the test stage all the same', () => {
+    expect(DEFAULT_DATA.hero.test).toBe(false);
+    W.D.hero.test = false; expect(testOn()).toBe(false); expect(changeBranch('blood')).toBe(false);
+    dbg.dev = true; try { expect(testOn()).toBe(true); expect(changeBranch('blood')).toBe(true); } finally { dbg.dev = false; }
+  });
+  it('numbers stored in this browser while the switch was on do not turn it back on; the rest of them stay', () => {
+    const old = clone(DEFAULT_DATA); old.hero.test = true; old.hero.aleHurt += 1;
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(old) });
+    try { expect(loadStoredData()).toEqual([]); expect(testOn()).toBe(false); expect(W.D.hero.aleHurt).toBe(DEFAULT_DATA.hero.aleHurt + 1); } finally { vi.unstubAllGlobals(); }
+  });
   it('changes to every branch and back to none, at Lv1 with nothing cleared, any number of times; each change is saved', () => {
     for (const b of ['blood', 'rune', 'saint', null, 'saint', 'blood', null] as const) {
       expect(changeBranch(b)).toBe(true);

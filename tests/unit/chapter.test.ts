@@ -129,7 +129,7 @@ function beatBoss(): void {
 
 describe('star cores by branch', () => {
   it('雷纳德\'s core teaches 血刃 饮血突进; after a test-stage 转职 to 剑圣 it is 裂空波', () => {
-    fresh(ch1End()); game.dungeon = KING; resetRun();
+    fresh(ch1End()); W.D.hero.test = true; /* off in what players get since BACKLOG 191 */ game.dungeon = KING; resetRun();
     expect(learned('bloodRush')).toBe(false);
     beatBoss();
     expect(game.card?.key).toBe('bloodRush'); expect(learned('bloodRush')).toBe(true); expect(save.bar).toContain('bloodRush');

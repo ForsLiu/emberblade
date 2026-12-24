@@ -2,7 +2,7 @@
 // no master yet opens three wide cards (a small master portrait on the left; branch, master, one line and the skills on
 // the right; a thin edge in the branch colour) with a 拜{师父名}为师 button each, and 再试试 under them. Picking asks once
 // more (转职以后不能再换。, or in the test stage 测试阶段：随时可以在落星镇的「转职」里换。; 就这样 / 再想想); 就这样 hands over to logic/train.ts pickMaster.
-import { game, W } from '../logic/state';
+import { game, testOn, W } from '../logic/state';
 import { fmt, TXT } from '../logic/text';
 import { BRANCH_IDS, type BranchId } from '../logic/data';
 import { PEOPLE } from '../logic/story';
@@ -56,7 +56,7 @@ function learnLine(b: BranchId): HTMLElement {
 
 function ask(b: BranchId): void {
   if (game.mode !== 'pick') return;
-  chosen = b; $('pkText').textContent = W.D.hero.test ? TXT.pickConfirmTest : TXT.pickConfirm; // BACKLOG 79
+  chosen = b; $('pkText').textContent = testOn() ? TXT.pickConfirmTest : TXT.pickConfirm; // BACKLOG 79
   $('pkYes').textContent = TXT.pickYes; $('pkNo').textContent = TXT.pickNo;
   showOv('ovPickOk');
 }

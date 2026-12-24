@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { collectErrors, openGame, pickMaster, SHOTS, VIEWPORTS, pressSkill } from './helpers';
 
-// BACKLOG 79: the test stage (data/hero.json test). Without ?dev, 落星镇 shows 修炼场 and 转职. A save that cleared 灰烬林
+// BACKLOG 79: the test stage, with ?dev since BACKLOG 191 (without it: release191.spec.ts): 落星镇 shows 修炼场 and 转职. A save that cleared 灰烬林
 // picks 血刃 in the 训练场 with the real buttons (the confirm now says the test-stage line); back in 落星镇 the 修炼场
 // button is still there. The real 转职 button opens four cards; 换成灵阵师 changes at once and the note says what was
 // learned; the real 修炼场 button goes in and a real Q (key, or the touch button) puts down a 冰魂阵. After a reload
@@ -10,12 +10,12 @@ import { collectErrors, openGame, pickMaster, SHOTS, VIEWPORTS, pressSkill } fro
 const press = (page: Page, sel: string, tap: boolean) => (tap ? page.tap(sel) : page.click(sel));
 
 for (const [tag, vp] of [['d', VIEWPORTS.desktop], ['l', VIEWPORTS.landscape], ['p', VIEWPORTS.portrait]] as const) {
-  test(`${tag}: 转职 any time in the test stage; 修炼场 for everyone`, async ({ browser }) => {
+  test(`${tag}: 转职 any time in the test stage`, async ({ browser }) => {
     test.setTimeout(120_000);
     const tap = tag !== 'd';
     const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: tap ? 3 : 1, hasTouch: tap, isMobile: tap }), page = await ctx.newPage();
     const errors = collectErrors(page, tag + ' ');
-    await openGame(page);
+    await openGame(page, '?dev');
     await page.evaluate(() => { localStorage.clear(); const G = window.__game; Object.assign(G.save, { cleared: 5, lv: 20, started: true, branch: null, name: '阿星' }); G.goto('town'); }); // 拜师 needs 黄铜大厅 and Lv 20 (BACKLOG 89)
     await expect(page.locator('#ovTown')).toHaveClass(/show/);
     await expect(page.locator('#ovTown button[data-act="dojo"]')).toBeVisible();
@@ -73,7 +73,7 @@ for (const [tag, vp] of [['d', VIEWPORTS.desktop], ['l', VIEWPORTS.landscape], [
     await page.screenshot({ path: `${SHOTS}/${tag}_change_dojo_rune.png` });
 
     // a reload: still 灵阵师
-    await openGame(page);
+    await openGame(page, '?dev');
     await press(page, '#tCont', tap);
     await expect(page.locator('#ovTown')).toHaveClass(/show/);
     expect(await page.evaluate(() => window.__game.save.branch)).toBe('rune');

@@ -181,7 +181,8 @@ for (const [tag, vp, mobile, branch, end] of [['d', VIEWPORTS.desktop, false, 's
       // every panel of 落星镇, 《新月》 never seen: the word for the moon nowhere, on the canvas since the page loaded either
       const home = async () => { await page.evaluate(() => window.__game.goto('town')); await expect(page.locator('#ovTown')).toHaveClass(/show/); };
       await noMoon(page);
-      for (const act of ['depart', 'equip', 'skills', 'forgePanel', 'shopPanel', 'well', 'book', 'change', 'help', 'dojo']) {
+      for (const act of ['depart', 'equip', 'skills', 'forgePanel', 'shopPanel', 'well', 'book', 'help', 'dojo', 'change']) {
+        if (act === 'change') { await openGame(page, '?dev'); await press(page, '#tCont', mobile); await expect(page.locator('#ovTown')).toHaveClass(/show/); } // only with ?dev (BACKLOG 191)
         await press(page, `#ovTown button[data-act="${act}"]`, mobile);
         await expect(page.locator('#ovTown'), act).not.toHaveClass(/show/); await page.waitForTimeout(300); await noMoon(page); await home();
       }

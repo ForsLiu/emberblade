@@ -3,7 +3,7 @@ import { choiceRects, circleHits, dangerRects, padAlpha } from '../logic/padFade
 import { awakeCell } from '../render/awake';
 import { castable } from '../logic/possess';
 import { cdOf } from '../logic/pace';
-import { game, W } from '../logic/state';
+import { dbg, game, W } from '../logic/state';
 import { clamp } from '../logic/util';
 import { arrowDown, inp, keys, press, releaseAll, tap, type Action } from '../logic/input';
 import { Sfx } from '../audio';
@@ -55,12 +55,12 @@ function onKeyDown(e: KeyboardEvent): void {
   if (!e.repeat && panelKeyDown(c, toTown)) { e.preventDefault(); releaseAll(); return; } // I, K (the keys now, logic/keys.ts) and Esc for the panels (BACKLOG 82)
   if (c === 'Escape' || does === 'pause') { pauseOrBack(); return; }
   if (does === 'mute') { act('mute'); return; }
-  // T and H are skill keys (BACKLOG 83): the tuning panel and the hit boxes moved to Shift+T and Shift+H
+  // the dev tools' keys, only with ?dev (BACKLOG 191). T and H are skill keys (BACKLOG 83): the tuning panel and the hit boxes moved to Shift+T and Shift+H
   // (a key given to an action by the player, Shift or N, does only that: BACKLOG 174)
   const shift = e.shiftKey && !actOf('ShiftLeft');
-  if (c === 'KeyT' && shift && !e.repeat) { toggleTune(); return; }
-  if (c === 'KeyH' && shift && !e.repeat) { game.showBoxes = !game.showBoxes; $<HTMLInputElement>('tBoxes').checked = game.showBoxes; return; }
-  if (c === 'KeyN' && !does && game.mode === 'play') { stepFrame(); return; }
+  if (dbg.dev && c === 'KeyT' && shift && !e.repeat) { toggleTune(); return; }
+  if (dbg.dev && c === 'KeyH' && shift && !e.repeat) { game.showBoxes = !game.showBoxes; $<HTMLInputElement>('tBoxes').checked = game.showBoxes; return; }
+  if (dbg.dev && c === 'KeyN' && !does && game.mode === 'play') { stepFrame(); return; }
   if (!e.repeat && menuKey(c)) { e.preventDefault(); return; }
   if (e.repeat) return;
   // the 换剑 panel (BACKLOG 92): while it is open, or 换剑 waits in the input buffer (BACKLOG 101), W A S D and the arrow keys only pick a weapon

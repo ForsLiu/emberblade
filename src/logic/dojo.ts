@@ -1,4 +1,4 @@
-// 修炼场 (BACKLOG 41, SPEC M3 修炼场; dev mode only): a room with no waves, no door and no clock where the hero hits
+// 修炼场 (BACKLOG 41, SPEC M3 修炼场; for every player since BACKLOG 191, its cheats only with testOn (state.ts)): a room with no waves, no door and no clock where the hero hits
 // training posts. Nothing drops, nothing is saved: entering copies the save, every change (gear, enhance level) goes to
 // that copy, and leaving puts the original back. The hero never falls (at 0 HP the bar fills up again, counted).
 // Posts come in three sizes (docs/ART.md 木桩), with unlimited or set HP (at 0 they topple until 一键复位), super armor
