@@ -42,6 +42,7 @@ import { awakeKey, awakeStats, type AwakeStats } from '../../src/logic/awake';
 import type { BossMoveStats, ComboStats } from '../../src/logic/stats';
 import type { WellMode } from '../../src/logic/wellGen';
 import { TXT } from '../../src/logic/text';
+import { CLS } from '../cls';
 
 const MAX_TICKS = 60 * 900;
 /** Estimated chapter 2 (SPEC M4 验收·平衡): 落星镇 and the story, and the 镜湖, in minutes (BACKLOG 120). */
@@ -257,7 +258,7 @@ export function chapter2(seed: number, out: Playthrough, { rogue = false, snap }
  * 黄铜大厅 up to the 拜师 level (`pickGrind`) and of 发条矿场 and 黄铜大厅 after 拜师 (`replays`); then chapter 2 (BACKLOG 117).
  */
 export function playthrough(seed: number, branch: BranchId | null = null, opt: ThroughOpt = {}): Playthrough {
-  W.D = clone(DEFAULT_DATA); Object.assign(save, newSave());
+  W.D = clone(DEFAULT_DATA); Object.assign(save, newSave(CLS));
   for (const k in inp.held) inp.held[k] = false;
   bot.guard = false; setBranch(null);
   const out = noThrough(), { rows, replays, grind, pickGrind } = out;

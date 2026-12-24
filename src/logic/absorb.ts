@@ -10,6 +10,7 @@ import { burst, dust } from './fx';
 import { bossOf } from './rooms';
 import { bossSpeaking } from './bossEnd';
 import { skillIds, skillSpec } from './branch';
+import { classSkill } from './heroClass';
 import { heroLv, lvOk } from './level';
 import { newSkill } from './learn';
 import { coreSkill } from './chapter';
@@ -35,10 +36,10 @@ export const knows = (k: SkillKey): boolean => learned(k) && lvPass(k);
  * reached; a star core once the dungeon whose boss holds it has been cleared (the save keeps first clears in order) or it
  * was absorbed in this run (the clear is saved at the door) — these two whatever the branch, except a chapter 2 core
  * whose `skill` is by branch: only the current branch's (SPEC M4 2.). A master's once that branch is picked (the 训练场
- * lends a master's branch by putting it in the save for a while); another branch's master skill never. The 修炼场 switch 学会全部技能 knows them all (BACKLOG 41). A skill with no effect yet: never.
+ * lends a master's branch by putting it in the save for a while); another branch's master skill never, another class's skill never (BACKLOG 201). The 修炼场 switch 学会全部技能 knows them all (BACKLOG 41). A skill with no effect yet: never.
  */
 export function learned(k: SkillKey): boolean {
-  const s = skillSpec(k); if (!s || !hasEffect(s)) return false;
+  const s = skillSpec(k); if (!s || !classSkill(k) || !hasEffect(s)) return false;
   const f = s.from, all = !!game.dojo?.hero.learnAll;
   if ('start' in f) return true;
   // 格挡: entering the 镜湖 teaches it, kept once awake (BACKLOG 113); this branch's 觉醒技: the 镜湖's first 完美格挡
@@ -47,7 +48,7 @@ export function learned(k: SkillKey): boolean {
   // a level or a star core teaches it whatever the branch (SPEC M3.6 3.: no 转职 needed, any branch)
   if ('level' in f) return all || heroLv() >= f.level;
   if ('core' in f) {
-    // SPEC M4 2.: a chapter 2 core teaches this branch's skill (学会全部技能 too); after a test-stage 转职 the new branch's one
+    // SPEC M4 2.: a chapter 2 core teaches this branch's skill, a chapter 1 one this class's (学会全部技能 too); after a test-stage 转职 the new branch's one
     const B = W.D.bosses[f.core];
     if (B && typeof B.skill === 'object' && B.skill && coreSkill(B, save.branch) !== k) return false;
     if (s.school !== 'common' && !B && s.school !== save.branch) return false; // its boss is not in the data yet: this branch's only

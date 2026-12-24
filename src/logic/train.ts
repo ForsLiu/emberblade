@@ -28,7 +28,9 @@ import { resetSaint } from './saint';
 import { resetBlood } from './blood';
 import { setBranch, skillIds, skillSpec } from './branch';
 import { barNow, tidyAfterChange } from './skillbar';
-import { BRANCH_IDS, type BranchId, type SkillKey } from './data';
+import { classOf, type ClassMasters } from './classes';
+import { myBranches, myClass } from './heroClass';
+import type { BranchId, SkillKey } from './data';
 import type { Mon } from './types';
 import { lastCh1 } from './chapter';
 
@@ -39,20 +41,22 @@ import { lastCh1 } from './chapter';
 export interface TrainRun { real: BranchId | null; near: string | null; done: boolean; lock: number; then: 'town' | 'gate' }
 
 export const trainData = (): Train => STORY.train;
+/** The masters of the hero's class, and the keys of their lines (data/classes.json, BACKLOG 201); a class without any has no 训练场. */
+export const myMasters = (): ClassMasters | undefined => myClass().masters;
 
-/** The branch whose master is people.json id `who`, or null. */
-export const masterBranch = (who: string): BranchId | null => BRANCH_IDS.find((b) => W.D.branches[b]?.master === who) ?? null;
+/** The branch of the hero's class whose master is people.json id `who`, or null. */
+export const masterBranch = (who: string): BranchId | null => myBranches().find((b) => W.D.branches[b]?.master === who) ?? null;
 
 /** Index into `dungeons` after whose first clear the 训练场 comes (灰烬林). */
 export const trainAfter = (): number => W.D.dungeons.findIndex((d) => d.boss === trainData().after);
 
 /** The save has cleared 灰烬林 and has no branch yet (old saves too): 落星镇 shows the 训练场 button. */
-export const needsTraining = (s: Save = save): boolean => !s.branch && trainAfter() >= 0 && s.cleared > trainAfter();
+export const needsTraining = (s: Save = save): boolean => !s.branch && !!classOf(s.cls).masters && trainAfter() >= 0 && s.cleared > trainAfter();
 
 /** Index into `dungeons` whose first clear 拜师 needs (黄铜大厅). */
 export const pickAfter = (): number => W.D.dungeons.findIndex((d) => d.boss === trainData().pick.after);
 /** 黄铜大厅 has been cleared and no master picked: 玛格 says 拜师 is next (`town.pick` at the level, `town.lv` below it). */
-export const pickWaits = (s: Save = save): boolean => !s.branch && pickAfter() >= 0 && s.cleared > pickAfter();
+export const pickWaits = (s: Save = save): boolean => !s.branch && !!classOf(s.cls).masters && pickAfter() >= 0 && s.cleared > pickAfter();
 /** 拜师 can happen now (SPEC M3.6 5.): no branch yet, 黄铜大厅 cleared and level `pick.lv` reached. */
 export const canPick = (s: Save = save): boolean => pickWaits(s) && s.lv >= trainData().pick.lv;
 
@@ -68,13 +72,13 @@ export const resultNext = (): 'trainGate' | 'gate' | 'train' | 'town' =>
   (game.dungeon === lastCh1() && !save.finished ? (canPick() ? 'trainGate' : 'gate') : trainNext() ? 'train' : 'town');
 
 /**
- * Builds the yard: a master and their post for each entry in `train.masters`; `make` builds a bare entity of a kind.
- * On arriving, 凯瑟琳 says 拜师 has to wait (`m36.wait`), or 乌尔夫 that it is time (`m36.ready`); each once.
+ * Builds the yard: each master of the hero's class and their post; `make` builds a bare entity of a kind. On arriving,
+ * one of them says that 拜师 has to wait, or that it is time (剑士: 凯瑟琳 `m36.wait`, 乌尔夫 `m36.ready`); each once.
  */
 export function setupTrain(make: (kind: 'prop' | 'post', x: number, y: number) => Mon, then: 'town' | 'gate' = 'town'): TrainRun {
-  const T = trainData(), P = W.D.props.people;
+  const T = trainData(), M = myMasters(), P = W.D.props.people;
   let id = 1;
-  for (const [who, [x, y]] of Object.entries(T.masters)) {
+  for (const [who, [x, y]] of Object.entries(M?.at ?? {})) {
     const m = make('prop', x, y), [w, h] = P[who];
     Object.assign(m, { w, h, face: 1, state: 'idle', inv: 0 });
     m.prop = { kind: 'master', who, flag: '', line: '', hits: 0, casts: [], side: -1, t: 0 };
@@ -84,7 +88,7 @@ export function setupTrain(make: (kind: 'prop' | 'post', x: number, y: number) =
   const run: TrainRun = { real: save.branch, near: null, done: false, lock: 0, then };
   game.train = run;
   banner(TXT.bannerTrain);
-  if (!save.branch) { const [k, who] = canPick() ? ['m36.ready', 'ulf'] : ['m36.wait', 'katherine']; const m = masterEnt(who); if (m) sayOnce(k, m); }
+  if (!save.branch && M) { const k = canPick() ? M.ready : M.wait, m = masterEnt(STORY.lines[k]?.[0]); if (m) sayOnce(k, m); }
   return run;
 }
 
@@ -93,7 +97,7 @@ const masterEnt = (who: string): Mon | undefined => W.ents.find((e) => e.prop?.k
 /** The master the hero is near (within `near` px along the room, the nearest one), or null. */
 export function nearMaster(x: number): string | null {
   const T = trainData(); let best: string | null = null, d = T.near;
-  for (const [who, [mx]] of Object.entries(T.masters)) { const dx = Math.abs(x - mx); if (dx <= d) { d = dx; best = who; } }
+  for (const [who, [mx]] of Object.entries(myMasters()?.at ?? {})) { const dx = Math.abs(x - mx); if (dx <= d) { d = dx; best = who; } }
   return best;
 }
 
@@ -118,7 +122,7 @@ function enter(r: TrainRun, who: string): void {
   r.near = who; save.branch = b; resetSaint(); resetBlood(); syncHero();
   for (const k of masterKeys(b)) h.cds[k] = 0;
   if (b === 'blood') h.hp = Math.max(1, Math.round(h.maxHp * trainData().hp));
-  const m = masterEnt(who); if (m) sayOnce(`m3.${who}`, m);
+  const m = masterEnt(who); if (m) sayOnce(`${myMasters()!.keys}.${who}`, m);
 }
 
 /** One step of the 训练场 (flow.update calls it): masters face the hero, trying follows the hero, the door leads out. */
@@ -133,7 +137,7 @@ export function updateTrain(dt = 0): void {
   if (h.x < ROOM.w - 60 || h.dead || r.lock > 0) return;
   if (r.real || !canPick()) {
     // the master's and the hero's lines after picking are said before leaving (they are one-time lines; playtest 49b)
-    if (game.talk.some((b) => b.key.startsWith('m3.pick.') || b.key === 'm3.reply')) return;
+    if (game.talk.some((b) => b.key.startsWith(`${myMasters()?.keys}.pick.`) || b.key === 'm3.reply')) return;
     // before 拜师 can happen the door just leads back to 落星镇 (SPEC M3.6 5.); after picking, on to where this visit leads
     r.done = true; const then = r.real ? r.then : 'town'; endTrain(); hooks.trainDone(then); return;
   }
@@ -172,12 +176,12 @@ export const pickKeys = (b: BranchId): { k: SkillKey; name: string }[] => {
 
 /**
  * 就这样 on the confirm (SPEC M3 8.): the branch is saved; a ring of the branch colour bursts around the hero, who now
- * looks the part and cannot move for `lock` s; the master says `m3.pick.*`, the hero `m3.reply`; the skill card lists
+ * looks the part and cannot move for `lock` s; the master says `m3.pick.*` (its class's key), the hero `m3.reply`; the skill card lists
  * what was learned. What 你的影子 will learn is counted from here on (BACKLOG 190). Back in play left of the door: the door now leads to 落星镇. False when there is nothing to pick.
  */
 export function pickMaster(b: BranchId): boolean {
   const r = game.train, h = W.hero, B = W.D.branches[b];
-  if (!r || !h || r.real || game.mode !== 'pick' || !B) return false;
+  if (!r || !h || r.real || game.mode !== 'pick' || !B || !myBranches().includes(b)) return false;
   if (r.near) leave(r);
   // the masters' lines still up or waiting go (the one picked speaks next; Q62: another master's line stayed up)
   game.talk = game.talk.filter((x) => (x.ent as Mon).prop?.kind !== 'master');
@@ -187,7 +191,7 @@ export function pickMaster(b: BranchId): boolean {
   burst(h.x, h.y, h.h * 0.5, 26, B.col, 140, 0.5, 2); burst(h.x, h.y, h.h * 0.5, 10, '#fff6d8', 90, 0.4, 2);
   h.flash = 0.2;
   const m = masterEnt(B.master);
-  if (m) sayOnce(`m3.pick.${B.master}`, m);
+  if (m) sayOnce(`${myMasters()!.keys}.pick.${B.master}`, m);
   sayOnce('m3.reply', h);
   const keys = branchLearned(b);
   if (keys.length) game.card = { key: keys[0], keys, t: 0 };
@@ -202,7 +206,7 @@ export function pickMaster(b: BranchId): boolean {
  * in the 修炼场 or the 训练场, or when nothing changes.
  */
 export function changeBranch(b: BranchId | null): boolean {
-  if (!testOn() || game.dojo || game.train || save.branch === b) return false;
+  if (!testOn() || game.dojo || game.train || save.branch === b || (b && !myBranches().includes(b))) return false;
   setBranch(b); save.uses = {}; resetRune(); resetBlood();
   if (b) masterSkills(branchLearned(b)); // the master's skill is new: into `fresh` (BACKLOG 85)
   writeSave(); sfx('equip');
@@ -230,7 +234,7 @@ export const trialCd = (k: string): number => (trialFree(k) ? trainData().cd : 1
 /** The hero cast skill `k`: the first time the master being tried sees their own skill cast, they say why they came (SPEC M3.6 5.). */
 export function trainCast(k: string): void {
   const who = game.train?.near; if (!who || !trialFree(k)) return;
-  const m = masterEnt(who); if (m) sayOnce(`m3.${who}.why`, m);
+  const m = masterEnt(who); if (m) sayOnce(`${myMasters()!.keys}.${who}.why`, m);
 }
 
 /** Leaves the 训练场 (the door, a new run, the title, 落星镇): the real branch goes back into the save. */

@@ -62,7 +62,7 @@ describe('the data', () => {
   it('wrong data is told: a copy of no skill, a default that is no copy, weight 0 on a move that is not `timed`', () => {
     const bad = (f: (b: typeof S) => void): string => { const D = clone(DEFAULT_DATA); f(D.bosses.shadow); return dataIssues(D).join(); };
     expect(bad((b) => { b.copies!.nope = clone(b.copies!.rise); })).toMatch(/copies\.nope 不是 skills 里的技能/);
-    expect(bad((b) => { b.copyDefault!.rune[1] = 'possess'; })).toMatch(/copyDefault\.rune\[1\] 里的 "possess" 不在 copies 里/);
+    expect(bad((b) => { b.copyDefault!.rune![1] = 'possess'; })).toMatch(/copyDefault\.rune\[1\] 里的 "possess" 不在 copies 里/);
     expect(bad((b) => { b.attacks.sweep.weight = 0; })).toMatch(/sweep\.weight 只有 timed 的招式写 0/);
     expect(bad((b) => { delete b.copies; })).toMatch(/end choice 要写 copies/);
   });

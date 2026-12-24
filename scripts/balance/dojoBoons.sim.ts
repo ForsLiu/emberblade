@@ -5,7 +5,7 @@
 // 迸光 needs kills: its posts have HP and stand up again at once. 碎星 only quickens cooldowns: its gain is in the skills cast.
 import { expect, it } from 'vitest';
 import { STEP } from '../../src/logic/consts';
-import { BRANCH_IDS, clone, DEFAULT_DATA, SLOTS, type BranchId, type Equip } from '../../src/logic/data';
+import { clone, DEFAULT_DATA, SLOTS, type BranchId, type Equip } from '../../src/logic/data';
 import { W, game, save, newSave, hooks } from '../../src/logic/state';
 import { startDojo, tick } from '../../src/logic/flow';
 import { fixSeed } from '../../src/logic/rng';
@@ -18,6 +18,7 @@ import { press } from '../../src/logic/input';
 import { guardPerfect, startGuard } from '../../src/logic/guard';
 import { learned } from '../../src/logic/absorb';
 import { placeNew } from '../../src/logic/skillbar';
+import { BRANCHES, CLS } from '../cls';
 
 const G = DEFAULT_DATA.dojo.gear, EQ = DEFAULT_DATA.equipment as Equip[], MAX = 0.6;
 /** SPEC M6 验收 (BACKLOG 161b): on one target 连冲 costs next to nothing and 追光 is worth taking. */
@@ -42,7 +43,7 @@ function between(w: Way): void {
   if (w.press === 'chain' && h.mkey === 'dash' && h.cast !== dashCast && h.mt >= h.move!.cancel - 0.02) { dashCast = h.cast; press('atk'); }
 }
 function run(b: BranchId, w: Way, on: string[], seed = Number(process.env.SEED ?? 1)): { dps: number; n: number } {
-  W.D = clone(DEFAULT_DATA); Object.assign(save, newSave(), { started: true }); hooks.writeSave = () => {};
+  W.D = clone(DEFAULT_DATA); Object.assign(save, newSave(CLS), { started: true }); hooks.writeSave = () => {};
   fixSeed(seed); startDojo('title', true); setHeroLv(G.lv); setBranch(b);
   const seq = steps(w, b), crowd = w.seq === 'seqCrowd';
   for (const k of seq.map((s) => s.split(':')[0])) if (isSkillKey(k) && learned(k)) placeNew(k);
@@ -68,7 +69,7 @@ it('残光: each alone at most +60 % a second on its sequence (SPEC M5.5 验收�
   console.log('| 残光 | 分支 | 序列 | 不吸每秒 | 吸了每秒 | 提高 | 触发次数 |\n|---|---|---|---|---|---|---|');
   for (const [id, B] of Object.entries(DEFAULT_DATA.well.boons)) {
     const w = G.boons[id]; expect(w, `${B.name}: a sequence in dojo.json gear.boons`).toBeDefined();
-    for (const b of B.branch ? [B.branch as BranchId] : BRANCH_IDS) {
+    for (const b of BRANCHES.filter((x) => !B.branch || x === B.branch)) {
       const base = run(b, w, []), r = run(b, w, [id]), up = r.dps / base.dps - 1;
       console.log(`| ${B.name} | ${DEFAULT_DATA.branches[b].name} | ${w.seq}${w.add ? ` + ${w.add}` : ''}${w.hold ? `（按住 ${w.hold} 秒）` : ''} | ${base.dps.toFixed(1)} | ${r.dps.toFixed(1)} | ${up >= 0 ? '+' : ''}${(up * 100).toFixed(1)}% | ${r.n} |`);
       expect.soft(up, `${B.name} (${b})`).toBeLessThanOrEqual(MAX);

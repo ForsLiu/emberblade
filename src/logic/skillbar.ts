@@ -4,6 +4,7 @@
 import { game, save, W } from './state';
 import { learned } from './absorb';
 import { isSkillKey, skillSpec } from './branch';
+import { classSkill } from './heroClass';
 import { banner } from './fx';
 import { TXT } from './text';
 import { actOf, slotOfCode } from './keys';
@@ -51,16 +52,17 @@ export function placeNew(k: SkillKey): boolean {
 }
 
 /**
- * Old saves and anything broken: a bar of 14 known skill ids or empties, no doubles; a save without one gets a 整理.
+ * Old saves and anything broken: a bar of 14 known skill ids of the hero's class or empties, no doubles; a save without one gets a 整理.
  * `fresh` (BACKLOG 85) keeps known ids, once each; a save from before it has none: what the new rules teach it that a
  * 整理 would put on the bar and is not there yet goes into the empty slots (the layout the player made stays).
  */
 export function fixBar(): void {
+  const known = (k: unknown): k is SkillKey => typeof k === 'string' && isSkillKey(k) && classSkill(k);
   const b = save.bar as unknown, old = !Array.isArray(save.fresh);
-  save.fresh = old ? [] : save.fresh.filter((k, i, a) => typeof k === 'string' && isSkillKey(k) && a.indexOf(k) === i);
+  save.fresh = old ? [] : save.fresh.filter((k, i, a) => known(k) && a.indexOf(k) === i);
   if (!Array.isArray(b) || b.length !== BAR_N) { save.bar = emptyBar(); tidyBar(); return; }
   const seen = new Set<string>();
-  save.bar = b.map((k) => (typeof k === 'string' && isSkillKey(k) && !seen.has(k) && seen.add(k) ? k : null));
+  save.bar = b.map((k) => (known(k) && !seen.has(k) && seen.add(k) ? k : null));
   if (old) for (const k of tidyLayout()) if (k && !save.bar.includes(k)) placeNew(k);
 }
 

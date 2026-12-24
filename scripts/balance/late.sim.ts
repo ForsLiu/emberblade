@@ -5,7 +5,7 @@
 // `estimate`: bot time × 1.3 and half a minute a floor) are spread over the levels it climbed by its EXP. Prints minutes, falls,
 // 史诗 per level and the 神器 sets that work at the end. Checks (SPEC M6 验收“平衡” late): `lateChecks`.
 import { expect, it } from 'vitest';
-import { BRANCH_IDS, DEFAULT_DATA, type BranchId } from '../../src/logic/data';
+import { DEFAULT_DATA, type BranchId } from '../../src/logic/data';
 import { hooks, save, W } from '../../src/logic/state';
 import { setBranch } from '../../src/logic/branch';
 import { fixSeed } from '../../src/logic/rng';
@@ -14,12 +14,13 @@ import { bestGear } from './playthrough';
 import { dress, OUT_NAME, OUTFITS, type Outfit } from './outfit';
 import { wellRun } from './wellRun';
 import { estimate } from './wellTable';
+import { BRANCHES } from '../cls';
 
 const FROM = 42, TO = DEFAULT_DATA.growth.maxLv, WAYS = ['dig', 'abyss'] as const, WAY_NAME = { dig: '捞星', abyss: '探底' };
 /** Runs before giving up (the check fails: 50 not reached). */
 const MAX_RUNS = 80;
 const seeds = (process.env.SEEDS || '1,2').split(',').map(Number);
-const brs = process.env.BRANCH && process.env.BRANCH !== 'all' ? [process.env.BRANCH as BranchId] : [...BRANCH_IDS];
+const brs = process.env.BRANCH && process.env.BRANCH !== 'all' ? [process.env.BRANCH as BranchId] : [...BRANCHES];
 const mean = (xs: number[]): number => xs.reduce((a, b) => a + b, 0) / xs.length;
 
 interface Climb { b: BranchId; o: Outfit; m: 'dig' | 'abyss'; mins: number[]; falls: number[]; epics: number[]; runs: number; sets: string; done: boolean }

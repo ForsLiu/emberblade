@@ -5,6 +5,7 @@ import { W, game, save as liveSave, type Save } from './state';
 import { DIFF_IDS, type DiffId, type GameData } from './data';
 import { runDiff } from './difficulty';
 import { dropTiers, dungeon } from './rooms';
+import { ownPiece } from './sets';
 import { epicTally } from './stats';
 import { fill, TXT } from './text';
 
@@ -15,13 +16,13 @@ const PITY_KEYS = [...DIFF_IDS, 'well'] as const;
 
 /**
  * “掉得出史诗的一趟”: the dungeon's own item levels `tiers` (not the 高一档 one) have a 史诗 this hero can get — by level and
- * branch (a branch's own only for that branch), whether or not the hero could wear it yet.
+ * branch (a branch's own only for that branch, a class's weapon only for that class), whether or not the hero could wear it yet.
  */
-export function epicRun(E: GameData['equipment'], tiers: readonly number[], branch: string | null, where?: string): boolean {
-  return E.some((q) => q.tier === 4 && tiers.includes(q.lv) && (q.only === undefined || q.only === where) && (q.branch === undefined || q.branch === branch));
+export function epicRun(E: GameData['equipment'], tiers: readonly number[], branch: string | null, where?: string, cls?: string): boolean {
+  return E.some((q) => q.tier === 4 && tiers.includes(q.lv) && (q.only === undefined || q.only === where) && ownPiece(q, branch, cls));
 }
 /** This run's dungeon can drop a 史诗 for this hero (never in the 修炼场; 百星井 keeps its own count, BACKLOG 149). */
-export const epicHere = (s: Save = liveSave): boolean => !game.dojo && !game.well && epicRun(W.D.equipment, dropTiers(), s.branch, dungeon().name);
+export const epicHere = (s: Save = liveSave): boolean => !game.dojo && !game.well && epicRun(W.D.equipment, dropTiers(), s.branch, dungeon().name, s.cls);
 
 /** The boss falling now gives a 史诗 first: the count has reached `pity` on this run's difficulty and none dropped yet. */
 export const pityDue = (s: Save = liveSave): boolean => epicHere(s) && s.pity[game.diff] >= runDiff().pity && epicTally().drops === 0;

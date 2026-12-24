@@ -1,10 +1,11 @@
 // 转职 in 落星镇 (BACKLOG 79, docs/STORY.md M3.5 用的文案·转职界面): only in the test stage (data/hero.json `test`).
-// Four cards, left to right: 没转职, then the three branches as on the 拜师 panel (ui/pick.ts branchCard). The card of
+// Four cards, left to right: 没转职, then the class's branches as on the 拜师 panel (ui/pick.ts branchCard). The card of
 // what the hero is now has its button greyed out. Pressing one changes at once (no confirm; logic/train.ts changeBranch),
 // closes the panel and, for a branch, 落星镇's note says what was learned (学会：…).
 import { save, testOn, W } from '../logic/state';
 import { fmt, TXT } from '../logic/text';
-import { BRANCH_IDS, type BranchId } from '../logic/data';
+import type { BranchId } from '../logic/data';
+import { myBranches } from '../logic/heroClass';
 import { changeBranch, pickKeys } from '../logic/train';
 import { drawClassCard, CW, CH } from '../render/classCards';
 import { $ } from './dom';
@@ -37,7 +38,7 @@ export function showChange(): void {
   $('chTitle').textContent = C.title; $('chLine').textContent = C.line;
   const box = $('chCards'); box.textContent = '';
   box.append(noneCard());
-  for (const b of BRANCH_IDS) {
+  for (const b of myBranches()) {
     const card = branchCard(b); if (!card) continue;
     card.querySelector('.ptx')!.append(button(b, fmt(C.btn, { branch: W.D.branches[b].name }), C.now));
     box.append(card);
@@ -51,7 +52,7 @@ export function installChange(back: () => void): void {
     const btn = (e.target as Element).closest<HTMLButtonElement>('[data-change]');
     if (!btn || btn.disabled) return;
     const b = (btn.dataset.change || null) as BranchId | null;
-    if (b !== null && !(BRANCH_IDS as readonly string[]).includes(b)) return;
+    if (b !== null && !myBranches().includes(b)) return;
     if (!changeBranch(b)) return;
     syncSkillNames(); back();
     if (b) $('townNote').textContent = fmt(TXT.skillLearned, { name: pickKeys(b).map((x) => x.name).join('、') });

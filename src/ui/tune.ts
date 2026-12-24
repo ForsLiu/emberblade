@@ -1,6 +1,7 @@
 // Live tuning panel (Shift+T): sliders write straight into the game data; dev toggles; save / copy / reset.
 import { MON_KINDS, noData, type MobKind } from '../logic/consts';
 import { metKind } from '../logic/dojoFoes';
+import { classSkill, heroMoves } from '../logic/heroClass';
 import { syncHero } from '../logic/heroStats';
 import { clone, DEFAULT_DATA, type MoveSpec } from '../logic/data';
 import { game, W } from '../logic/state';
@@ -28,8 +29,8 @@ const SUBT: Record<string, string> = { multi: '多段判定', wave: '弧光 / �
 const fmtV = (v: number, st: number): string => st >= 1 ? String(Math.round(v)) : v.toFixed(st >= 0.1 ? 1 : st >= 0.01 ? 2 : 3);
 
 function moveList(): [string, MoveSpec][] {
-  const D = W.D;
-  return ([['atk1', D.moves.atk1], ['atk2', D.moves.atk2], ['atk3', D.moves.atk3], ['dash', D.moves.dash], ['air', D.moves.air], ['back', D.moves.back], ['roll', D.moves.roll], ...Object.entries(D.skills)] as [string, MoveSpec][]).filter((m) => m[1]);
+  const M = heroMoves();
+  return ([['atk1', M.atk1], ['atk2', M.atk2], ['atk3', M.atk3], ['dash', M.dash], ['air', M.air], ['back', M.back], ['roll', M.roll], ...Object.entries(W.D.skills).filter(([k]) => classSkill(k))] as [string, MoveSpec][]).filter((m) => m[1]);
 }
 function tSlider(o: Dict, k: string | number, spec: Spec, ctx: string): HTMLLabelElement {
   const [label, mn, mx, st] = spec, row = document.createElement('label'), s = document.createElement('span'), inp = document.createElement('input'), out = document.createElement('output'), cur = o[k] as number;

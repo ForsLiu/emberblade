@@ -72,10 +72,10 @@ export const awayFromTown = (who: string, s: Save): boolean => {
   return !!boss && bossCleared(boss, s) && !s.flags.rescued[who];
 };
 
-/** The skill boss `b`'s star core teaches to branch `br` (a by-branch table needs a branch: none without one). */
-export function coreSkill(b: BossData | undefined, br: BranchId | null): string | null {
+/** The skill boss `b`'s star core teaches a hero of class `cls` and branch `br`: the branch's own, else the class's; null when the table has neither (nothing to absorb). */
+export function coreSkill(b: BossData | undefined, br: BranchId | null, cls: string = liveSave.cls): string | null {
   const k = b?.skill;
   if (!k) return null;
   if (typeof k === 'string') return k;
-  return br ? k[br] : null;
+  return (br && k[br]) || k[cls] || null;
 }

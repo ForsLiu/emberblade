@@ -86,7 +86,7 @@ import { townLayers } from './logic/townSound';
 import { bookView } from './logic/book';
 import { clearFoes, setFoes, spawnFoe } from './logic/dojoFoes';
 import { addPost, clearAttrs, dojoExport, dojoInfo, resetDojo, selectPost, setGear, setAttrs, setHeroLv, setHeroSw, setLv, setMain, setPost, type DojoHero } from './logic/dojo';
-import { dojoBranch, enterDojo, leave as leaveDojo, sync as syncDojo } from './ui/dojo';
+import { dojoBranch, dojoClass, enterDojo, leave as leaveDojo, sync as syncDojo } from './ui/dojo';
 import { barName, fixBranch, isSkillKey } from './logic/branch';
 import { rageTier } from './logic/blood';
 import { circles } from './logic/rune';
@@ -273,6 +273,8 @@ export function installDebugApi(win: { __game?: unknown }): void {
     flags(p: Partial<Flags> = {}): Flags { const f = setFlags(p); writeSave(); return f; },
     /** Sets the branch (BACKLOG 44: 'blood', 'rune', 'saint' or null) and saves (not in the 修炼场); returns it. */
     branch(b: BranchId | null): BranchId | null { dojoBranch(fixBranch(b)); syncDojo(); writeSave(); return save.branch; },
+    /** BACKLOG 201: in the 修炼场, puts class `id` (classes.json, open or not) on the save copy; returns the class now. */
+    cls(id?: string): string { if (id !== undefined && game.dojo) dojoClass(id); return save.cls; },
     /** BACKLOG 60: the character slot the live save belongs to (null: none picked). */
     slot: (): number | null => roster.cur,
     /** BACKLOG 60: the live character's save as stored in localStorage (null when not stored). */

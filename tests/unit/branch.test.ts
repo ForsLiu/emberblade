@@ -87,7 +87,7 @@ describe('data/branches.json', () => {
 
   it('star cores teach by skill id: 老霍克 坠星斩, 巴克 旋刃, 哈罗德 夺血, 大工头 炎魂阵, 鲍尔 剑气斩 (BACKLOG 85)', () => {
     const B = DEFAULT_DATA.bosses;
-    expect([B.hawk.skill, B.buck.skill, B.harold.skill, B.foreman.skill, B.baul.skill]).toEqual(['meteor', 'spin', 'drain', 'fireCircle', 'slash']);
+    expect([B.hawk.skill, B.buck.skill, B.harold.skill, B.foreman.skill, B.baul.skill]).toEqual(['meteor', 'spin', 'drain', 'fireCircle', 'slash'].map((swordsman) => ({ swordsman }))); // by class (BACKLOG 201)
     for (const [k, b] of Object.entries(B)) for (const s of typeof b.skill === 'string' ? [b.skill] : Object.values(b.skill ?? {})) expect(DEFAULT_DATA.skills[s].from, k).toEqual({ core: k });
   });
 

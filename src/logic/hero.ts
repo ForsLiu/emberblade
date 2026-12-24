@@ -19,6 +19,7 @@ import { chainStays } from './choice';
 import { heroLocked, knows, skillCast } from './absorb';
 import { inBar } from './skillbar';
 import { isSkillKey, skillSpec } from './branch';
+import { heroMoves } from './heroClass';
 import { bloodSlash, bloodTick, healHits, mpCost, payHp } from './blood';
 import { starMove, starStore } from './bloodStar';
 import { echoBox, echoSlam, echoWave, lordMove } from './commander';
@@ -65,10 +66,10 @@ export function startMove(e: Hero, d: MoveSpec | undefined, key: string, follow 
   if (d.hop) e.vz = d.hop;
 }
 export function endMove(e: Hero): void { e.move = null; e.mkey = null; e.st = 0; if (e.z > 0) { e.state = 'jump'; e.airAtk = true; e.jvx = e.vx; e.jvy = 0; } else e.state = 'idle'; }
-function startAtk(h: Hero): void { if (h.state === 'run') { dashStarted(); startMove(h, W.D.moves.dash, 'dash'); } else startMove(h, W.D.moves.atk1, 'atk1'); sfx('swing'); }
+function startAtk(h: Hero): void { if (h.state === 'run') { dashStarted(); startMove(h, heroMoves().dash, 'dash'); } else startMove(h, heroMoves().atk1, 'atk1'); sfx('swing'); }
 function doJump(h: Hero): void { const H = W.D.hero; h.state = 'jump'; h.move = null; h.mkey = null; h.vz = H.jump; h.airAtk = false; h.jvx = inp.ax * (inp.run ? H.run : H.walk); h.jvy = inp.ay * H.depthWalk; recordJump(); sfx('jump'); }
 /** 后跳 and 前滚翻 (BACKLOG 75) share one cooldown, so alternating them is not endless invincibility. */
-function evade(h: Hero, k: 'back' | 'roll'): void { inp.buf = null; h.backCd = W.D.moves.back.cd ?? 0; boonEvade(h); startMove(h, W.D.moves[k], k); } // 星尾 (BACKLOG 152): a star where it set off
+function evade(h: Hero, k: 'back' | 'roll'): void { inp.buf = null; h.backCd = heroMoves().back.cd ?? 0; boonEvade(h); startMove(h, heroMoves()[k], k); } // 星尾 (BACKLOG 152): a star where it set off
 /** The key pressed again: 巡夜者 5 件's stomp (BACKLOG 131) or 剑术院 5 件's cut back (BACKLOG 137), else null. */
 const again = (h: Hero, k: string): MoveSpec | null => followPress(h, k) ?? backPress(h, k);
 /** Uses skill `k` if it can be; the 影子孩子 in the room may learn it (BACKLOG 163). */
@@ -109,7 +110,7 @@ function heroAct(h: Hero): boolean {
 }
 /** Inside a move's cancel window: skills, back-step and jump cancel; attack continues the chain. */
 function heroCancel(h: Hero): void {
-  const D = W.D, b = inp.buf, fresh = !!b && game.atime - inp.bufT < BUF_T, k = h.mkey;
+  const b = inp.buf, fresh = !!b && game.atime - inp.bufT < BUF_T, k = h.mkey;
   if (fresh && isSkillKey(b!) && b !== k && k !== 'back' && k !== 'roll') { if (trySkill(h, b as SkillKey)) return; }
   if (fresh && b === k && isSkillKey(b!)) { const f = again(h, b); if (f) { inp.buf = null; startMove(h, f, b, true); sfx('heavy'); return; } } // the next stomp (BACKLOG 131)
   if (fresh && (b === 'back' || b === 'roll') && (!['back', 'roll', 'meteor', 'spin'].includes(k!) || setFxOf(h.move)) && h.z <= 0 && h.backCd <= 0) { evade(h, b); return; }
@@ -118,8 +119,8 @@ function heroCancel(h: Hero): void {
   if (k === 'dash') { const c = chainPress(h, fresh && b === 'atk'); if (c) { inp.buf = null; startMove(h, c, 'dash', true); chainStarted(h); sfx('swing'); return; } }
   const want = (fresh && b === 'atk') || (!fresh && inp.held.atk);
   if (want && h.z <= 0) {
-    if (k === 'atk1') { inp.buf = null; startMove(h, D.moves.atk2, 'atk2'); sfx('swing'); }
-    else if (k === 'atk2') { inp.buf = null; startMove(h, D.moves.atk3, 'atk3'); sfx('heavy'); }
+    if (k === 'atk1') { inp.buf = null; startMove(h, heroMoves().atk2, 'atk2'); sfx('swing'); }
+    else if (k === 'atk2') { inp.buf = null; startMove(h, heroMoves().atk3, 'atk3'); sfx('heavy'); }
   }
 }
 /**
@@ -206,7 +207,7 @@ export function updateHero(h: Hero, dt: number): void {
     case 'jump': {
       if (inp.ax) { h.jvx = clamp(h.jvx + inp.ax * 300 * dt, -H.run, H.run); h.face = inp.ax > 0 ? 1 : -1; }
       h.vx = h.jvx; h.vy = h.jvy * 0.8;
-      const b = inp.buf; if (b === 'atk' && !h.airAtk && game.atime - inp.bufT < BUF_T) { inp.buf = null; h.airAtk = true; startMove(h, W.D.moves.air, 'air'); sfx('swing'); }
+      const b = inp.buf; if (b === 'atk' && !h.airAtk && game.atime - inp.bufT < BUF_T) { inp.buf = null; h.airAtk = true; startMove(h, heroMoves().air, 'air'); sfx('swing'); }
       break;
     }
     case 'move': runMove(h, dt); break;

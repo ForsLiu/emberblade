@@ -14,7 +14,7 @@
 // Checks: 王者 ≤ 300 s per trip on average (falls included), 冒险 ≤ 240 s, falls ≤ 1.0 per trip on average. Recorded:
 // 史诗 and 神器 per trip, how often the 保底 gave the 史诗. Prints the table for reports/15-balance.md "M5（整章和刷图）".
 import { expect, it } from 'vitest';
-import { BRANCH_IDS, DEFAULT_DATA, type BranchId, type DiffId } from '../../src/logic/data';
+import { DEFAULT_DATA, type BranchId, type DiffId } from '../../src/logic/data';
 import { save, hooks } from '../../src/logic/state';
 import { setBranch } from '../../src/logic/branch';
 import { bot } from '../../src/logic/bot';
@@ -22,6 +22,7 @@ import { fixSeed } from '../../src/logic/rng';
 import { inp } from '../../src/logic/input';
 import { play, type Row } from './playthrough';
 import { dress, OUT_NAME, OUTFITS, type Outfit } from './outfit';
+import { BRANCHES } from '../cls';
 
 const TRIPS = Number(process.env.FARM_TRIPS || 20);
 const DUNGEONS = ['星阶', '观星台'].map((n) => DEFAULT_DATA.dungeons.findIndex((d) => d.name === n));
@@ -47,7 +48,7 @@ interface Cell { b: BranchId; o: Outfit; d: number; diff: DiffId; rows: Row[]; /
 it('farm: Lv40 trips on 冒险 and 王者 (SPEC M5 验收·平衡)', () => {
   hooks.writeSave = () => {};
   const cells: Cell[] = [], worn: Record<string, string> = {};
-  for (const b of BRANCH_IDS) for (const o of OUTFITS) {
+  for (const b of BRANCHES) for (const o of OUTFITS) {
     worn[b + o] = dress(b, o);
     for (const k in inp.held) inp.held[k] = false;
     bot.guard = false;
@@ -71,7 +72,7 @@ it('farm: Lv40 trips on 冒险 and 王者 (SPEC M5 验收·平衡)', () => {
   }
   const { chance, bossChance } = DEFAULT_DATA.dojo.farm.guard;
   console.log(`\n刷图（Lv40，走位机器人，不保血，格挡 ${chance} / 首领 ${bossChance}；满装 = 同档稀有 + 本派专属两套 + 专属史诗，稀有 = 同档稀有；每格 ${TRIPS} 趟，固定种子）`);
-  for (const b of BRANCH_IDS) console.log(`${BR[b]}满装穿着：${worn[b + 'full']}`);
+  for (const b of BRANCHES) console.log(`${BR[b]}满装穿着：${worn[b + 'full']}`);
   console.log('| 派 | 装备 | 地下城 | 难度 | 每趟(秒，含陨落) | 单次通关(秒) | 陨落/趟 | 没打通 | 挨打 / 最大生命 | 最低血线（平均） | 最低血线 ≤ 35% 的趟 | 史诗/趟 | 其中保底给的 | 神器/趟 | 保底触发（趟） |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|');
   const bad: string[] = [], pct = (x: number): string => `${(x * 100).toFixed(0)}%`;
   for (const c of cells) {
@@ -86,7 +87,7 @@ it('farm: Lv40 trips on 冒险 and 王者 (SPEC M5 验收·平衡)', () => {
     if (!sane(c.o, c.diff) && falls > FALLS[c.o][c.diff]!) bad.push(`${tag}: 陨落 ${falls.toFixed(2)} > ${FALLS[c.o][c.diff]}`);
   }
   // BACKLOG 158 (Q162): 稀有王者's falls per branch over both dungeons (a cell's 20 trips swing with the few that hit the attempt cap)
-  for (const b of BRANCH_IDS) {
+  for (const b of BRANCHES) {
     const n = mean(cells.filter((c) => c.b === b && sane(c.o, c.diff)).flatMap((c) => c.rows.map((x) => x.falls)));
     console.log(`${BR[b]} 稀有王者陨落/趟（两座合起来）：${n.toFixed(2)}`);
     if (n > FALLS.rare.king!) bad.push(`${BR[b]} 稀有王者: 陨落（两座合起来） ${n.toFixed(2)} > ${FALLS.rare.king}`);
@@ -94,9 +95,9 @@ it('farm: Lv40 trips on 冒险 and 王者 (SPEC M5 验收·平衡)', () => {
   // Q151: 挨打 per branch over both dungeons, and the three branches' mean, on the outfit each 难度 is measured with
   console.log('\n挨打 / 最大生命（每派两座合起来；冒险量稀有、王者量满装）\n| 难度 | 装备 | 血刃 | 灵阵师 | 剑圣 | 三派平均 | 门槛（每派 / 平均） |\n|---|---|---|---|---|---|---|');
   for (const diff of DIFFS) {
-    const H = HURT_MIN[diff]!, per = BRANCH_IDS.map((b) => mean(cells.filter((c) => c.b === b && c.o === H.o && c.diff === diff).flatMap((c) => c.rows.map((x) => x.dmgTaken / x.maxHp)))), avg = mean(per);
+    const H = HURT_MIN[diff]!, per = BRANCHES.map((b) => mean(cells.filter((c) => c.b === b && c.o === H.o && c.diff === diff).flatMap((c) => c.rows.map((x) => x.dmgTaken / x.maxHp)))), avg = mean(per);
     console.log(`| ${DEFAULT_DATA.difficulty[diff].name} | ${OUT_NAME[H.o]} | ${per.map(pct).join(' | ')} | ${pct(avg)} | ${pct(H.each)} / ${pct(H.mean)} |`);
-    BRANCH_IDS.forEach((b, i) => { if (per[i] < H.each) bad.push(`${BR[b]} ${OUT_NAME[H.o]}${DEFAULT_DATA.difficulty[diff].name}: 挨打 ${(per[i] * 100).toFixed(1)}% < ${pct(H.each)}`); });
+    BRANCHES.forEach((b, i) => { if (per[i] < H.each) bad.push(`${BR[b]} ${OUT_NAME[H.o]}${DEFAULT_DATA.difficulty[diff].name}: 挨打 ${(per[i] * 100).toFixed(1)}% < ${pct(H.each)}`); });
     if (avg < H.mean) bad.push(`${OUT_NAME[H.o]}${DEFAULT_DATA.difficulty[diff].name}: 三派平均挨打 ${(avg * 100).toFixed(1)}% < ${pct(H.mean)}`);
   }
   // Q141 4.: 血刃's 血怒 seconds in 血星, the playthrough's way (awake.starRageT ÷ awake.time), printed only

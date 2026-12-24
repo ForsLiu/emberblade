@@ -4,7 +4,8 @@
 // more (转职以后不能再换。, or in the test stage 测试阶段：随时可以在落星镇的「转职」里换。; 就这样 / 再想想); 就这样 hands over to logic/train.ts pickMaster.
 import { game, testOn, W } from '../logic/state';
 import { fmt, TXT } from '../logic/text';
-import { BRANCH_IDS, type BranchId } from '../logic/data';
+import type { BranchId } from '../logic/data';
+import { myBranches } from '../logic/heroClass';
 import { PEOPLE } from '../logic/story';
 import { pickBack, pickKeys, pickMaster } from '../logic/train';
 import { drawMasterCard } from '../render/train';
@@ -20,7 +21,7 @@ let chosen: BranchId | null = null;
 export function showPick(): void {
   $('pkTitle').textContent = TXT.pickTitle; $('pkBack').textContent = TXT.pickBack;
   const box = $('pkCards'); box.textContent = '';
-  for (const b of BRANCH_IDS) {
+  for (const b of myBranches()) {
     const card = branchCard(b); if (!card) continue;
     const btn = document.createElement('button'); btn.type = 'button'; btn.dataset.pick = b; btn.textContent = fmt(TXT.pickBtn, { name: masterName(b) });
     card.querySelector('.ptx')!.append(btn); box.append(card);
@@ -74,6 +75,6 @@ export function pickAct(a: string): boolean {
 export function installPick(): void {
   $('pkCards').addEventListener('click', (e) => {
     const b = (e.target as Element).closest<HTMLElement>('[data-pick]')?.dataset.pick as BranchId | undefined;
-    if (b && (BRANCH_IDS as readonly string[]).includes(b)) ask(b);
+    if (b && myBranches().includes(b)) ask(b);
   });
 }

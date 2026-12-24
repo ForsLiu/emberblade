@@ -1,7 +1,8 @@
-// Swordsman branch data (data/branches.json, SPEC M3 3.–7.) as zod schemas; logic/schema.ts puts it into the game data.
+// Branch data (data/branches.json, SPEC M3 3.–7.) as zod schemas; logic/schema.ts puts it into the game data.
 import { z } from 'zod';
 import { num, prob, HitSpec, MeleeHit, AIL } from './schemaBase';
 
+/** Every class's branches; which class has which is `branches` in data/classes.json (BACKLOG 201). */
 export const BRANCH_IDS = ['blood', 'rune', 'saint'] as const;
 /** 剑圣's four weapons (SPEC M3.6 9.): 巨剑 is the base moves changed by `atk`. */
 export const WEAPONS = ['great', 'tachi', 'dual', 'light'] as const;

@@ -12,6 +12,8 @@ import { dust } from './fx';
 import { go, meleeHits, START_X, START_Y } from './combat';
 import { wornEntry } from './gear';
 import { syncHero, type MainStat, type Stats } from './heroStats';
+import { setBranch } from './branch';
+import { classOf, fixCls } from './classes';
 import { heroLv, maxLv, monDef, monHit } from './level';
 import { clearDojoStats, dojoStats } from './dojoStats';
 import { SLOTS, type AttackData, type Slot } from './data';
@@ -174,6 +176,15 @@ export function setGear(slot: Slot, id: number): void {
   }
   syncHero();
 }
+/**
+ * Puts class `cls` on the save copy (BACKLOG 201; `__game.cls` tries one that is not open yet): no branch, the weapon
+ * that class starts with (one with none yet keeps what is in hand), the bar laid out with its own skills. Returns the class.
+ */
+export function setClass(cls: string): string {
+  if (!game.dojo || fixCls(cls) !== cls || !W.D.growth.cls[cls]) return save.cls;
+  save.cls = cls; save.fresh = []; const w = classOf(cls).weapon; if (w !== undefined) setGear('weapon', w);
+  setBranch(null); return save.cls;
+}
 /** Sets the worn weapon's enhance level (0 to the data's max) on the save copy. */
 export function setLv(lv: number): void {
   const b = wornEntry('weapon'); if (!game.dojo || !b) return;
@@ -274,11 +285,11 @@ export function dojoInfo() {
 }
 
 /**
- * The 导出 object (BACKLOG 42, 72): branch (null: not changed class, BACKLOG 44), worn gear (equipment ids and names),
+ * The 导出 object (BACKLOG 42, 72): class, branch (null: not changed class, BACKLOG 44), worn gear (equipment ids and names),
  * weapon enhance level, the hero's level, the 改成 / 另加 changes, then the damage stats (with the ways and the terms).
  */
 export function dojoExport() {
   const gear = Object.fromEntries(SLOTS.map((slot) => { const b = save.bag[save.worn[slot]], q = b && W.D.equipment[b.id]; return [slot, q ? { id: b.id, name: q.name } : null]; }));
-  return { branch: save.branch as string | null, gear, lv: wornEntry('weapon')?.lv ?? 0, heroLv: heroLv(), set: { ...game.dojo?.set }, attrs: { ...game.dojo?.attrs }, ...dojoStats() };
+  return { cls: save.cls, branch: save.branch as string | null, gear, lv: wornEntry('weapon')?.lv ?? 0, heroLv: heroLv(), set: { ...game.dojo?.set }, attrs: { ...game.dojo?.attrs }, ...dojoStats() };
 }
 export type DojoExport = ReturnType<typeof dojoExport>;

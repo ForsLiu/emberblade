@@ -8,7 +8,7 @@ import { fixEnding } from './ending';
 import { fixTime } from './playTime';
 import { shownCount } from './chapter';
 import { cleanName } from './story';
-import { fixCls } from './classes';
+import { classOf, fixCls } from './classes';
 import { fixBranch } from './branch';
 import { fixLevel } from './level';
 import { fixBar } from './skillbar';
@@ -17,6 +17,7 @@ import { fmt, TXT } from './text';
 import { W, save, sfx, writeSave, noWorn, type BagEntry } from './state';
 import { lvFits, syncHero } from './heroStats';
 import { ownPiece } from './sets';
+import { ofClass } from './heroClass';
 import { clamp } from './util';
 import { forgeOpen } from './props';
 import { fixShop } from './shop';
@@ -38,7 +39,7 @@ export const weaponLv = (): number => wornEntry('weapon')?.lv ?? 0;
 
 /**
  * Wears bag entry `i` in its own slot. False for an invalid index, a piece that needs a higher level, or another
- * branch's own piece (SPEC M5 3.: the panel says 穿不上).
+ * branch's own piece (SPEC M5 3.: the panel says 穿不上) or class's weapon.
  */
 export function wear(i: number): boolean {
   const b = save.bag[i], q = b && W.D.equipment[b.id]; if (!q || !lvFits(q) || !ownPiece(q)) return false;
@@ -70,6 +71,7 @@ const int = (v: unknown): number => (Number.isFinite(Number(v)) ? Math.floor(Num
  * right slot, and always a weapon. Saves from before BACKLOG 09 (`bag` of ids, `equip` weapon id, `lv`) are converted.
  */
 export function fixSave(): void {
+  save.cls = fixCls(save.cls); // saves from before BACKLOG 43 have no class: 剑士
   const E = W.D.equipment, n = E.length, max = W.D.enhance.max, s = save as typeof save & OldSave;
   const raw: unknown[] = Array.isArray(s.bag) ? s.bag : [];
   const bag: BagEntry[] = [];
@@ -100,15 +102,14 @@ export function fixSave(): void {
     worn[k] = i >= 0 && i < bag.length && E[bag[i].id].slot === k ? i : -1;
   }
   if (worn.weapon < 0) {
-    let i = bag.findIndex((b) => E[b.id].slot === 'weapon');
-    if (i < 0) { const id = E.findIndex((e) => e.slot === 'weapon'); if (id >= 0) { bag.unshift({ id, lv: 0, fails: 0, new: false, lock: false }); for (const k of SLOTS) if (worn[k] >= 0) worn[k]++; i = 0; } }
+    let i = bag.findIndex((b) => E[b.id].slot === 'weapon' && ofClass(E[b.id]));
+    if (i < 0) { const id = classOf(save.cls).weapon ?? E.findIndex((e) => e.slot === 'weapon'); if (id >= 0) { bag.unshift({ id, lv: 0, fails: 0, new: false, lock: false }); for (const k of SLOTS) if (worn[k] >= 0) worn[k]++; i = 0; } }
     worn.weapon = i;
   }
   save.bag = bag; save.worn = worn;
   save.cleared = clamp(int(save.cleared), 0, shownCount());
   fixForgot(); fixFlags(); fixEnding(); fixTime(); // M5.5 saves have no 终幕 fields (SPEC M6 3.)
   save.name = cleanName(save.name);
-  save.cls = fixCls(save.cls); // saves from before BACKLOG 43 have no class: 剑士
   save.branch = fixBranch(save.branch); // saves from before BACKLOG 44 have no branch: not changed class yet
   fixWell(); // M5 saves have no 百星井 record (SPEC M5.5 4.)
   fixPity(); // M4 saves have no 史诗保底 counts: 0 each (SPEC M5 4.)

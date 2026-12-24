@@ -1,5 +1,6 @@
 // Shared mutable game state. Logic modules read and write it; the browser layer plugs in through `hooks`.
 import { clone, DEFAULT_DATA, type GameData } from './data';
+import { classOf, fixCls } from './classes';
 import type { DbgBox, Hero, Item, Mon, Num, Part, Proj } from './types';
 import type { Absorb } from './absorb';
 import type { Bubble } from './bubbles';
@@ -123,9 +124,9 @@ export interface Save { gold: number; bag: BagEntry[]; worn: Worn; cleared: numb
   flags: Flags;
   /** The name picked on 新游戏 (BACKLOG 36); '' means the default (people.json hero, 诺瓦). */
   name: string;
-  /** The base class picked on 新游戏 (BACKLOG 43, classes.json id); old saves get 'swordsman'. */
+  /** The base class picked on 新游戏 (BACKLOG 43, classes.json id); old saves get the 剑士 (logic/classes.ts fixCls). */
   cls: string;
-  /** The swordsman branch picked at 转职 (BACKLOG 44, docs/STORY.md 旗标 class.branch); null before it, and for old saves. */
+  /** The branch picked at 转职 (BACKLOG 44, docs/STORY.md 旗标 class.branch); null before it, and for old saves. */
   branch: BranchId | null;
   /** The hero's level and EXP into it (BACKLOG 61); old saves get a level from their first clears (logic/level.ts fixLevel). */
   lv: number; exp: number;
@@ -170,8 +171,8 @@ export interface Flags {
   reynard_waited: boolean | null; augustine_heard: number; awakened: boolean;
   shards: string[]; breaks: number;
 }
-/** A fresh save: only 守灯人的旧剑, worn. */
-export const newSave = (): Save => ({ gold: 0, bag: [{ id: 0, lv: 0, fails: 0, new: false, lock: false }], worn: { ...noWorn(), weapon: 0 }, cleared: 0, best: '', mute: false, forgot: [], forgotLog: [], started: false, finished: false, beat: false, over: false, endings: [], uses: {}, name: '', cls: 'swordsman', branch: null, lv: 1, exp: 0, mats: [0, 0, 0, 0, 0], buyback: [], bar: [], fresh: [], diff: { cur: 'normal', won: {} }, pity: { normal: 0, adventure: 0, king: 0, well: 0 }, well: { runs: 0, best: 0, dig: 0, open: false }, time: 0, timeEnd: null, flags: { rescued: {}, cage_broken: false, sat_down: false, invitation: null, seen: [], reynard_waited: null, augustine_heard: 0, awakened: false, shards: [], breaks: 0 } });
+/** A fresh save of class `cls` (else the first open one, the 剑士): only the weapon that class starts with, worn. */
+export const newSave = (cls = fixCls(undefined)): Save => ({ gold: 0, bag: [{ id: classOf(cls).weapon ?? classOf(undefined).weapon ?? 0, lv: 0, fails: 0, new: false, lock: false }], worn: { ...noWorn(), weapon: 0 }, cleared: 0, best: '', mute: false, forgot: [], forgotLog: [], started: false, finished: false, beat: false, over: false, endings: [], uses: {}, name: '', cls, branch: null, lv: 1, exp: 0, mats: [0, 0, 0, 0, 0], buyback: [], bar: [], fresh: [], diff: { cur: 'normal', won: {} }, pity: { normal: 0, adventure: 0, king: 0, well: 0 }, well: { runs: 0, best: 0, dig: 0, open: false }, time: 0, timeEnd: null, flags: { rescued: {}, cage_broken: false, sat_down: false, invitation: null, seen: [], reynard_waited: null, augustine_heard: 0, awakened: false, shards: [], breaks: 0 } });
 export const save: Save = newSave();
 
 export type { HeldName, SfxName, SfxOpts } from './data';

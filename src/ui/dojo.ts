@@ -6,7 +6,7 @@ import { game, W, save } from '../logic/state';
 import { TXT } from '../logic/text';
 import { SLOTS, DOJO_SIZES, type DojoSize, type Slot } from '../logic/data';
 import { clearFoes, metKind, foeKinds, foeMoves, isBossKind, setFoes, spawnFoe } from '../logic/dojoFoes';
-import { addPost, clearPosts, endDojo, posts, removePost, resetDojo, selectPost, selPost, setGear, setHeroSw, setLv, setPost, type DojoHero } from '../logic/dojo';
+import { addPost, clearPosts, endDojo, posts, removePost, resetDojo, selectPost, selPost, setGear, setHeroSw, setLv, setClass, setPost, type DojoHero } from '../logic/dojo';
 import { startDojo } from '../logic/flow';
 import { setLamps } from '../logic/tide';
 import { ENDINGS } from '../logic/endings';
@@ -20,10 +20,13 @@ import { toTown } from './scenes';
 import { refreshStats, statsBlock } from './dojoStats';
 import { heroBlock, syncHeroBlock } from './dojoHero';
 import { setBranch } from '../logic/branch';
-import { BRANCH_IDS, type BranchId } from '../logic/data';
+import type { BranchId } from '../logic/data';
+import { canPick, CLASSES } from '../logic/classes';
+import { myBranches, ofClass } from '../logic/heroClass';
 
 const panel = (): HTMLElement => $('dojo');
-let built = false, shown = false, frames = 0;
+/** The class the panel was `built` for: its branches and weapons are the lists' (null: not built yet). */
+let built: string | null = null, shown = false, frames = 0;
 /** 放怪 choices (BACKLOG 55): the kind to put down, 行动, 反复放 on and its move. */
 const foeSel = { kind: '', act: true, rep: false, move: '' };
 /** Frames between refreshes of the damage numbers. */
@@ -59,7 +62,7 @@ function build(): void {
   postLv.addEventListener('change', () => { const v = postLv.value.trim(); setPost({ lv: v === '' ? null : Number(v) }); postLv.blur(); sync(); });
   const equipOpts = (slot: Slot): [string, string][] => [
     ...(slot === 'weapon' ? [] : [['-1', TXT.slotEmpty] as [string, string]]),
-    ...W.D.equipment.flatMap((q, i): [string, string][] => (q.slot === slot ? [[String(i), q.name]] : [])),
+    ...W.D.equipment.flatMap((q, i): [string, string][] => (q.slot === slot && ofClass(q) ? [[String(i), q.name]] : [])),
   ];
   const lvOpts: [string, string][] = Array.from({ length: W.D.enhance.max + 1 }, (_, i) => [String(i), '+' + i]);
   const body = el('div', { className: 'db', id: 'dkBody' },
@@ -89,8 +92,9 @@ function build(): void {
     el('h4', { textContent: T.hero }),
     ...HERO_SW.map(([k, t]) => check('dk_' + k, T[t] as string, (v) => setHeroSw({ [k]: v }))),
     ...heroBlock(sync),
-    // 职业和分支 (BACKLOG 44): the base class is always 剑士 in M3; the branch goes on the save copy
-    el('label', {}, T.branch, select('dkBranch', [['', T.noBranch], ...BRANCH_IDS.map((b): [string, string] => [b, W.D.branches[b].name])], (v) => dojoBranch((v || null) as BranchId | null))),
+    // 职业 (BACKLOG 201): the open ones, and the one in hand when `__game.cls` put on one that is not; 职业和分支 (BACKLOG 44): both go on the save copy
+    el('label', {}, T.cls, select('dkCls', CLASSES.filter((c) => canPick(c.id) || c.id === save.cls).map((c): [string, string] => [c.id, c.name]), dojoClass)),
+    el('label', {}, T.branch, select('dkBranch', [['', T.noBranch], ...myBranches().map((b): [string, string] => [b, W.D.branches[b].name])], (v) => dojoBranch((v || null) as BranchId | null))),
     el('h4', { textContent: T.gear }),
     ...SLOTS.map((slot) => el('label', {}, TXT.slots[slot], select('dkGear_' + slot, equipOpts(slot), (v) => setGear(slot, Number(v))))),
     el('label', {}, T.lv, select('dkLv', lvOpts, (v) => setLv(Number(v)))),
@@ -101,12 +105,13 @@ function build(): void {
   const mv = $<HTMLSelectElement>('dkFoeMove');
   mv.addEventListener('change', () => { foeSel.move = mv.value; if (foeSel.rep) setFoes({ repeat: mv.value }); mv.blur(); sync(); });
   foeSel.kind = foeKinds()[0]; foeSel.move = foeMoves(foeSel.kind)[0] ?? '';
-  built = true;
+  built = save.cls;
 }
 
 /** Brings the panel in line with the 修炼场 state (the posts, the selected one's settings, the switches, the gear). */
 export function sync(): void {
   const run = game.dojo; if (!run || !built) return;
+  if (built !== save.cls) build(); // another class's branches and weapons (BACKLOG 201)
   const list = $('dkPosts'); list.textContent = '';
   for (const e of posts()) {
     const id = e.post!.id, b = el('button', { className: 'sm' + (id === run.sel ? ' on' : ''), textContent: TXT.dojo.post + ' ' + id });
@@ -127,7 +132,7 @@ export function sync(): void {
   syncFoes();
   for (const [k] of HERO_SW) $<HTMLInputElement>('dk_' + k).checked = run.hero[k];
   syncHeroBlock();
-  $<HTMLSelectElement>('dkBranch').value = save.branch ?? '';
+  $<HTMLSelectElement>('dkCls').value = save.cls; $<HTMLSelectElement>('dkBranch').value = save.branch ?? '';
   for (const slot of SLOTS) { const b = save.bag[save.worn[slot]]; $<HTMLSelectElement>('dkGear_' + slot).value = String(b && W.D.equipment[b.id]?.slot === slot ? b.id : -1); }
   $<HTMLSelectElement>('dkLv').value = String(wornEntry('weapon')?.lv ?? 0);
   refreshStats();
@@ -166,6 +171,9 @@ export function updateDojoPanel(): void {
 
 /** Changes the branch on the save copy (the panel, `?dev&dojo&branch=`, `__game.branch`); the skill buttons follow. */
 export function dojoBranch(b: BranchId | null): void { setBranch(b); syncSkillNames(); }
+
+/** Changes the class on the save copy (the panel, `__game.cls`, BACKLOG 201); the panel and the skill buttons follow. */
+export function dojoClass(cls: string): void { setClass(cls); syncSkillNames(); sync(); }
 
 /** The 修炼场 button in 落星镇, and on the title in the test stage (BACKLOG 79, 191); `branch` picks one on the save copy (BACKLOG 44). */
 export function enterDojo(learnAll = false, branch?: BranchId | null): void {

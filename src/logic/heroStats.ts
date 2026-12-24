@@ -2,6 +2,7 @@
 // Class growth + branch growth + gear (slot formula × grade, fixed affixes, the weapon's enhance) → main stats → result
 // stats. Combat, the town panels, the 修炼场 and the bots all read heroStats().
 import { W, save, game } from './state';
+import { classOf } from './classes';
 import { heroLv } from './level';
 import { oncePerStep, stale } from './stepMemo';
 import { MAIN_STATS, SLOTS, STAT_KEYS, type Equip, type StatKey, type Slot } from './data';
@@ -53,9 +54,9 @@ export function wornGear(): BagEntry[] {
 /** The current hero: the save's level, class, branch and worn gear. */
 export const fromSave = (): StatsFrom => ({ lv: heroLv(), cls: save.cls, branch: save.branch, gear: wornGear(), ...(game.dojo ? { extra: game.dojo.attrs, set: game.dojo.set } : {}) });
 
-/** Main stats from the class alone: Lv1 base + per level, + the branch's per level (over the whole level, from Lv1). */
+/** Main stats from the class alone (one with no numbers yet, never open: the 剑士's; tests/unit/classes201.test.ts): Lv1 base + per level, + the branch's per level (over the whole level, from Lv1). */
 export function classStats(lv: number, cls: string, branch: BranchId | null): Record<(typeof MAIN_STATS)[number], number> {
-  const C = W.D.growth.cls[cls] ?? Object.values(W.D.growth.cls)[0], n = Math.max(0, lv - 1), b = branch ? C.branch[branch] : undefined;
+  const C = W.D.growth.cls[cls] ?? W.D.growth.cls[classOf(undefined).id], n = Math.max(0, lv - 1), b = branch ? C.branch[branch] : undefined;
   return Object.fromEntries(MAIN_STATS.map((k) => [k, C.base[k] + C.perLv[k] * n + (b?.[k] ?? 0) * n])) as Record<(typeof MAIN_STATS)[number], number>;
 }
 

@@ -1,6 +1,6 @@
 {
   "rise": {
-    "name": "挑天斩", "desc": "一剑把面前的敌人挑上天。", "school": "common", "cat": "sword", "from": {"start": true}, "lv": 1, "type": "phys", "ways": ["direct"],
+    "name": "挑天斩", "desc": "一剑把面前的敌人挑上天。", "school": "common", "cls": "swordsman", "cat": "sword", "from": {"start": true}, "lv": 1, "type": "phys", "ways": ["direct"],
     "armor": false, "inv": null,
     "mp": 20,
     "cd": 3,
@@ -10,7 +10,7 @@
     "hits": [{"t": 0.1, "box": [0, 48, 17, 0, 48], "mult": 2.2, "knock": 30, "lift": 320, "stun": 0.6, "stop": 0.07, "heavy": true}]
   },
   "meteor": {
-    "name": "坠星斩", "desc": "跃起下砸，地面炸开，冲击波往两边走。", "school": "common", "cat": "sword", "from": {"core": "hawk"}, "lv": 1, "type": "phys", "ways": ["direct"],
+    "name": "坠星斩", "desc": "跃起下砸，地面炸开，冲击波往两边走。", "school": "common", "cls": "swordsman", "cat": "sword", "from": {"core": "hawk"}, "lv": 1, "type": "phys", "ways": ["direct"],
     "inv": null,
     "mp": 60,
     "cd": 9,
@@ -22,7 +22,7 @@
     "slam": {"mult": 3.6, "range": 72, "depth": 30, "lift": 240, "heavy": true, "wave": {"mult": 1.4, "speed": 240, "range": 170}}
   },
   "spin": {
-    "name": "旋刃", "desc": "原地旋转连斩，可以边转边走。", "school": "common", "cat": "sword", "from": {"core": "buck"}, "lv": 5, "type": "phys", "ways": ["direct"],
+    "name": "旋刃", "desc": "原地旋转连斩，可以边转边走。", "school": "common", "cls": "swordsman", "cat": "sword", "from": {"core": "buck"}, "lv": 5, "type": "phys", "ways": ["direct"],
     "inv": null,
     "mp": 55,
     "cd": 7,
@@ -34,7 +34,7 @@
     "multi": {"from": 0.08, "to": 1.2, "every": 0.11, "box": [-34, 38, 18, 0, 44], "mult": 0.75, "knock": 25, "lift": 70, "stun": 0.35}
   },
   "arc": {
-    "name": "弧光斩", "desc": "挥出一道向前飞的弧形剑光。", "school": "common", "cat": "sword", "from": {"start": true}, "lv": 1, "type": "phys", "ways": ["direct"],
+    "name": "弧光斩", "desc": "挥出一道向前飞的弧形剑光。", "school": "common", "cls": "swordsman", "cat": "sword", "from": {"start": true}, "lv": 1, "type": "phys", "ways": ["direct"],
     "armor": false, "inv": null,
     "mp": 40,
     "cd": 5,
@@ -43,7 +43,7 @@
     "wave": {"t": 0.12, "mult": 2.6, "speed": 300, "range": 320, "knock": 90, "stun": 0.5}
   },
   "cleave": {
-    "name": "裂骨斩", "desc": "一记用生命付的重劈。", "school": "blood", "cat": "sword", "from": {"level": 3}, "lv": 3, "type": "phys", "ways": ["direct", "dot", "cost"],
+    "name": "裂骨斩", "desc": "一记用生命付的重劈。", "school": "blood", "cls": "swordsman", "cat": "sword", "from": {"level": 3}, "lv": 3, "type": "phys", "ways": ["direct", "dot", "cost"],
     "hp": 0.1,
     "mp": 0,
     "cd": 5,
@@ -57,7 +57,7 @@
     "bot": {"above": 0.35, "reach": 60}
   },
   "frenzy": {
-    "name": "暴走", "desc": "一声怒吼，把身边的敌人拽过来。", "school": "blood", "cat": "other", "from": {"master": "ulf"}, "lv": 20, "type": "phys", "ways": ["direct", "cost"],
+    "name": "暴走", "desc": "一声怒吼，把身边的敌人拽过来。", "school": "blood", "cls": "swordsman", "cat": "other", "from": {"master": "ulf"}, "lv": 20, "type": "phys", "ways": ["direct", "cost"],
     "hp": 0.05,
     "mp": 0,
     "cd": 30,
@@ -70,7 +70,7 @@
     "bot": {"above": 0.5, "crowd": 3, "range": 130}
   },
   "bloodRush": {
-    "name": "饮血突进", "abbr": "突进", "desc": "向前突进，冲过的敌人各挨一下。", "school": "blood", "cat": "sword", "from": {"core": "reynard"}, "lv": 20, "type": "phys", "ways": ["direct"],
+    "name": "饮血突进", "abbr": "突进", "desc": "向前突进，冲过的敌人各挨一下。", "school": "blood", "cls": "swordsman", "cat": "sword", "from": {"core": "reynard"}, "lv": 20, "type": "phys", "ways": ["direct"],
     "mp": 30,
     "cd": 6,
     "dur": 0.45,
@@ -83,7 +83,7 @@
     "bot": {"below": 0.3, "crowd": 3, "reach": 120}
   },
   "bloodLink": {
-    "name": "鲜血链接", "desc": "把一道血线连到最近的敌人身上。", "school": "blood", "cat": "other", "from": {"core": "cyrus"}, "lv": 25, "type": "phys", "ways": ["transfer"],
+    "name": "鲜血链接", "desc": "把一道血线连到最近的敌人身上。", "school": "blood", "cls": "swordsman", "cat": "other", "from": {"core": "cyrus"}, "lv": 25, "type": "phys", "ways": ["transfer"],
     "mp": 30,
     "cd": 20,
     "dur": 0.45,
@@ -94,7 +94,7 @@
     "bot": {"range": 200, "frenzy": 2, "boss": 1}
   },
   "guillotine": {
-    "name": "断头台", "desc": "跃起，把剑竖着劈下去。", "school": "blood", "cat": "sword", "from": {"core": "victor"}, "lv": 30, "type": "phys", "ways": ["direct", "cost"],
+    "name": "断头台", "desc": "跃起，把剑竖着劈下去。", "school": "blood", "cls": "swordsman", "cat": "sword", "from": {"core": "victor"}, "lv": 30, "type": "phys", "ways": ["direct", "cost"],
     "hp": 0.08,
     "mp": 0,
     "cd": 9,
@@ -110,7 +110,7 @@
     "bot": {"below": 0.5, "near": 65, "reach": 105}
   },
   "iceCircle": {
-    "name": "冰魂阵", "desc": "在身前画一个冰阵。", "school": "rune", "cat": "circle", "from": {"level": 6}, "lv": 6, "type": "phys", "ways": ["direct"],
+    "name": "冰魂阵", "desc": "在身前画一个冰阵。", "school": "rune", "cls": "swordsman", "cat": "circle", "from": {"level": 6}, "lv": 6, "type": "phys", "ways": ["direct"],
     "mp": 35,
     "cd": 5,
     "dur": 0.4,
@@ -121,14 +121,14 @@
     "bot": {"reach": 120}
   },
   "possess": {
-    "name": "降灵", "desc": "把最后放下的法阵收到身上。", "school": "rune", "cat": "other", "from": {"master": "morgan"}, "lv": 20, "ways": [],
+    "name": "降灵", "desc": "把最后放下的法阵收到身上。", "school": "rune", "cls": "swordsman", "cat": "other", "from": {"master": "morgan"}, "lv": 20, "ways": [],
     "mp": 10, "cd": 2, "dur": 0.35, "cancel": 0.25, "armor": false, "inv": null,
     "absorb": {"t": 0.15, "time": 15,
       "ice": {"taken": 0.2, "slowOnHit": 1}, "fire": {"aspd": 0.2, "burnOnHit": true}, "plague": {"poisonOnHit": true, "mpOnHit": 3}},
     "bot": {"refresh": 3}
   },
   "requiem": {
-    "name": "镇魂斩", "desc": "一剑斩下，引爆场上所有法阵。", "school": "rune", "cat": "sword", "from": {"core": "reynard"}, "lv": 20, "type": "phys", "ways": ["direct"],
+    "name": "镇魂斩", "desc": "一剑斩下，引爆场上所有法阵。", "school": "rune", "cls": "swordsman", "cat": "sword", "from": {"core": "reynard"}, "lv": 20, "type": "phys", "ways": ["direct"],
     "mp": 50,
     "cd": 10,
     "dur": 0.62,
@@ -140,7 +140,7 @@
     "bot": {"filled": 2, "any": 3}
   },
   "deathKnight": {
-    "name": "亡骑召唤", "desc": "召出一名亡灵骑士，跟着你打。", "school": "rune", "cat": "other", "from": {"core": "cyrus"}, "lv": 25, "type": "phys", "ways": ["direct"],
+    "name": "亡骑召唤", "desc": "召出一名亡灵骑士，跟着你打。", "school": "rune", "cls": "swordsman", "cat": "other", "from": {"core": "cyrus"}, "lv": 25, "type": "phys", "ways": ["direct"],
     "mp": 60,
     "cd": 25,
     "dur": 0.6,
@@ -151,7 +151,7 @@
     "bot": {"sight": 160}
   },
   "plagueCircle": {
-    "name": "瘟魂阵", "desc": "在身前画一个瘟魂阵。", "school": "rune", "cat": "circle", "from": {"core": "victor"}, "lv": 30, "type": "phys", "ways": ["direct", "dot"],
+    "name": "瘟魂阵", "desc": "在身前画一个瘟魂阵。", "school": "rune", "cls": "swordsman", "cat": "circle", "from": {"core": "victor"}, "lv": 30, "type": "phys", "ways": ["direct", "dot"],
     "mp": 35,
     "cd": 5,
     "dur": 0.4,
@@ -162,7 +162,7 @@
     "bot": {"reach": 120}
   },
   "draw": {
-    "name": "拔刀术", "desc": "按住蓄力，松手拔刀冲过敌人。", "school": "saint", "cat": "sword", "from": {"level": 9}, "lv": 9, "type": "phys", "ways": ["direct"],
+    "name": "拔刀术", "desc": "按住蓄力，松手拔刀冲过敌人。", "school": "saint", "cls": "swordsman", "cat": "sword", "from": {"level": 9}, "lv": 9, "type": "phys", "ways": ["direct"],
     "mp": 30,
     "cd": 6,
     "dur": 0.5,
@@ -174,7 +174,7 @@
     "bot": {"from": 60, "to": 200, "over": 20, "boss": 0}
   },
   "rift": {
-    "name": "裂空波", "desc": "斩出一道又大又远的剑光。", "school": "saint", "cat": "sword", "from": {"core": "reynard"}, "lv": 20, "type": "phys", "ways": ["direct"],
+    "name": "裂空波", "desc": "斩出一道又大又远的剑光。", "school": "saint", "cls": "swordsman", "cat": "sword", "from": {"core": "reynard"}, "lv": 20, "type": "phys", "ways": ["direct"],
     "mp": 60,
     "cd": 11,
     "dur": 0.7,
@@ -185,7 +185,7 @@
     "bot": {"far": 120, "crowd": 3}
   },
   "flurry": {
-    "name": "流光连斩", "desc": "边走边快速连斩。", "school": "saint", "cat": "sword", "from": {"core": "cyrus"}, "lv": 25, "type": "phys", "ways": ["direct"],
+    "name": "流光连斩", "desc": "边走边快速连斩。", "school": "saint", "cls": "swordsman", "cat": "sword", "from": {"core": "cyrus"}, "lv": 25, "type": "phys", "ways": ["direct"],
     "mp": 45,
     "cd": 8,
     "dur": 1.1,
@@ -199,7 +199,7 @@
     "bot": {"reach": 60, "crowd": 2}
   },
   "wheel": {
-    "name": "轮斩", "desc": "四种兵器轮着各斩一下。", "school": "saint", "cat": "sword", "from": {"core": "victor"}, "lv": 30, "type": "phys", "ways": ["direct", "dot", "pct"],
+    "name": "轮斩", "desc": "四种兵器轮着各斩一下。", "school": "saint", "cls": "swordsman", "cat": "sword", "from": {"core": "victor"}, "lv": 30, "type": "phys", "ways": ["direct", "dot", "pct"],
     "mp": 55,
     "cd": 12,
     "dur": 1.2,
@@ -215,13 +215,13 @@
     "bot": {"reach": 64}
   },
   "swap": {
-    "name": "换剑", "desc": "弹出四向面板，选一种兵器换上。", "school": "saint", "cat": "other", "from": {"master": "katherine"}, "lv": 20, "ways": [],
+    "name": "换剑", "desc": "弹出四向面板，选一种兵器换上。", "school": "saint", "cls": "swordsman", "cat": "other", "from": {"master": "katherine"}, "lv": 20, "ways": [],
     "mp": 0, "cd": 1, "dur": 0, "cancel": 0, "armor": false, "inv": null,
     "panel": {"slow": 0.25, "open": 1.2},
     "bot": {"every": 4, "near": 100, "crowd": 3, "far": 120}
   },
   "drain": {
-    "name": "夺血", "desc": "抓住面前一个敌人，抽它的血。", "school": "blood", "cat": "other", "from": {"core": "harold"}, "lv": 9, "type": "phys", "ways": ["direct"],
+    "name": "夺血", "desc": "抓住面前一个敌人，抽它的血。", "school": "blood", "cls": "swordsman", "cat": "other", "from": {"core": "harold"}, "lv": 9, "type": "phys", "ways": ["direct"],
     "mp": 25, "cd": 10, "dur": 1.25, "cancel": 1.15, "armor": false, "inv": null,
     "grab": {"t": 0.12, "box": [0, 36, 14, 0, 44], "lift": 10, "ticks": [0.42, 0.72, 1.02], "mult": 0.5, "heal": 0.03, "inv": [0.12, 1.12],
              "throw": {"knock": 120, "stun": 0.5}, "whiff": {"dur": 0.35, "cd": 2},
@@ -230,13 +230,13 @@
     "bot": {"below": 0.6, "reach": 36, "dodge": 0.15}
   },
   "fireCircle": {
-    "name": "炎魂阵", "desc": "在身前画一个火阵。", "school": "rune", "cat": "circle", "from": {"core": "foreman"}, "lv": 13, "type": "phys", "ways": ["direct", "dot"],
+    "name": "炎魂阵", "desc": "在身前画一个火阵。", "school": "rune", "cls": "swordsman", "cat": "circle", "from": {"core": "foreman"}, "lv": 13, "type": "phys", "ways": ["direct", "dot"],
     "mp": 35, "cd": 5, "dur": 0.4, "cancel": 0.3, "armor": false, "inv": null,
     "circle": {"t": 0.16, "kind": "fire", "erupt": {"mult": 1.4, "knock": 80, "stun": 0.4}, "status": "burn"},
     "bot": {"reach": 120}
   },
   "slash": {
-    "name": "剑气斩", "abbr": "气斩", "desc": "斩出一道直线剑光，飞得比弧光斩远。", "school": "saint", "cat": "sword", "from": {"core": "baul"}, "lv": 17, "type": "phys", "ways": ["direct"],
+    "name": "剑气斩", "abbr": "气斩", "desc": "斩出一道直线剑光，飞得比弧光斩远。", "school": "saint", "cls": "swordsman", "cat": "sword", "from": {"core": "baul"}, "lv": 17, "type": "phys", "ways": ["direct"],
     "mp": 30, "cd": 4, "dur": 0.36, "cancel": 0.24, "armor": false, "inv": null,
     "wave": {"t": 0.1, "mult": 2.4, "speed": 520, "range": 420, "depth": 10, "top": 40, "knock": 70, "stun": 0.45, "pierce": false},
     "bot": {"from": 120, "to": 420}
@@ -249,7 +249,7 @@
     "bot": {"chance": 1, "bossChance": 1, "lead": 0.15, "hold": 1.2}
   },
   "bloodStar": {
-    "name": "血星", "desc": "头顶凝出一颗血星。", "school": "blood", "cat": "other", "from": {"awaken": true}, "lv": 35, "type": "phys", "ways": ["direct", "cost"],
+    "name": "血星", "desc": "头顶凝出一颗血星。", "school": "blood", "cls": "swordsman", "cat": "other", "from": {"awaken": true}, "lv": 35, "type": "phys", "ways": ["direct", "cost"],
     "hp": 0.1, "mp": 0, "cd": 45, "dur": 0.64, "cancel": 0.5, "armor": false, "inv": [0, 0.6],
     "awaken": {"time": 30,
       "star": {"mpToHp": 0.001, "light": {"delay": 0.25, "base": 3, "perSpent": 60, "range": 300, "knock": 10, "stun": 0.3},
@@ -262,7 +262,7 @@
     "bot": {"above": 0.4, "near": 200, "crowd": 1, "share": 0.5, "left": 3, "frenzyCrowd": 1, "drainBelow": 0.25}
   },
   "commander": {
-    "name": "统领降临", "desc": "亡骑统领在你身后现身。", "school": "rune", "cat": "other", "from": {"awaken": true}, "lv": 35, "type": "phys", "ways": ["direct", "dot"],
+    "name": "统领降临", "desc": "亡骑统领在你身后现身。", "school": "rune", "cls": "swordsman", "cat": "other", "from": {"awaken": true}, "lv": 35, "type": "phys", "ways": ["direct", "dot"],
     "mp": 100, "cd": 60, "dur": 0.64, "cancel": 0.5, "armor": false, "inv": [0, 0.6],
     "awaken": {"time": 25,
       "lord": {"behind": 40, "cutMin": 40,
@@ -276,7 +276,7 @@
     "bot": {"crowd": 1, "bossLeft": 5}
   },
   "swordField": {
-    "name": "剑域", "desc": "身边浮起一圈剑光。", "school": "saint", "cat": "other", "from": {"awaken": true}, "lv": 35, "type": "phys", "ways": ["direct", "dot", "pct"],
+    "name": "剑域", "desc": "身边浮起一圈剑光。", "school": "saint", "cls": "swordsman", "cat": "other", "from": {"awaken": true}, "lv": 35, "type": "phys", "ways": ["direct", "dot", "pct"],
     "mp": 100, "cd": 60, "dur": 0.64, "cancel": 0.5, "armor": false, "inv": [0, 0.6],
     "awaken": {"time": 25,
       "field": {"delay": 0.15, "ring": 8,

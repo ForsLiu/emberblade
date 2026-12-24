@@ -5,7 +5,7 @@ import { W, save } from './state';
 import { fill, TXT } from './text';
 import { heroStats } from './heroStats';
 import { frenzyOf } from './frenzy';
-import { epicNow, ownPiece, setCounts, setOn, tierOf } from './sets';
+import { epicNow, ownPiece, setCounts, setOn, setSpec, tierOf } from './sets';
 import { isSkillKey } from './branch';
 import { learned } from './absorb';
 import { inBar } from './skillbar';
@@ -23,7 +23,7 @@ const n = (v: unknown): number => (typeof v === 'number' ? v : 0);
  * all from its bonus: a cooldown multiplier is "-{百分比}%", a size multiplier "+{百分比}%".
  */
 export function setVars(id: string, c: number): Vars {
-  const b = obj(W.D.sets[id]?.bonus[String(c) as '2']);
+  const b = obj(setSpec(id)?.bonus[String(c) as '2']);
   switch (`${id}.${c}`) {
     case 'nightwatch.3': return { 百分比: pct(n(b.waveRange) - 1) };
     case 'ash.3': return { 百分比: pct(n(b.box) - 1) };
@@ -61,7 +61,7 @@ export const epicEffect = (fx: string): string => (TXT.gear.epics[fx] ?? []).map
 
 /** The skill piece `q` works through (its set's `skill`, its 史诗's `hang` or `skills`) when it is not on the bar, else null; of several (千刃, 镇魂, 不眠) one on the bar is enough; a skill not learned yet is not named: it cannot be put there (BACKLOG 169). */
 function offBar(q: Equip): SkillKey | null {
-  const ks = (q.fx ? W.D.epics[q.fx]?.hang ?? W.D.epics[q.fx]?.skills ?? [] : q.set ? [W.D.sets[q.set]?.skill] : []).filter((k): k is SkillKey => !!k && isSkillKey(k) && learned(k));
+  const ks = (q.fx ? W.D.epics[q.fx]?.hang ?? W.D.epics[q.fx]?.skills ?? [] : q.set ? [setSpec(q.set)?.skill] : []).filter((k): k is SkillKey => !!k && isSkillKey(k) && learned(k));
   return ks.length && !ks.some(inBar) ? ks[0] : null;
 }
 
@@ -100,7 +100,7 @@ export const cannotWear = (q: Equip): string | null => (q.branch && !ownPiece(q)
 export function gearSkillLines(k: string): string[] {
   const out: string[] = [];
   for (const [id, s] of Object.entries(W.D.sets)) {
-    if (s.skill !== k) continue;
+    if (setSpec(id)!.skill !== k) continue;
     const on = setOn(id); if (on) out.push(fill(TXT.gear.skillSet, { 套装名: s.name, 件数: on, 效果: setEffect(id, on) }));
   }
   const fx = epicNow(), e = fx ? W.D.epics[fx] : null, wb = save.bag[save.worn.weapon];

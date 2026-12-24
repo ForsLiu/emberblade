@@ -20,7 +20,7 @@ import { circles } from '../../src/logic/rune';
 import { heroWeapon } from '../../src/logic/saint';
 import { pickWeapon, swapOpen } from '../../src/logic/swap';
 import { guideKey } from '../../src/logic/town';
-import { masterBranch, needsTraining, trainAfter, trainData, trainNext } from '../../src/logic/train';
+import { masterBranch, myMasters, needsTraining, trainAfter, trainData, trainNext } from '../../src/logic/train';
 import { barNow, tidyLayout } from '../../src/logic/skillbar';
 import { STORY } from '../../src/logic/story';
 import type { Mon } from '../../src/logic/types';
@@ -87,16 +87,16 @@ describe('the 训练场 comes after 灰烬林', () => {
 
   it('is a room with no monsters, no clock, no auto-fight; three masters left of three posts, banner 训练场', () => {
     expect(game.train).toBeTruthy(); expect(game.cleared).toBe(true); expect(game.banner?.text).toBe('训练场');
-    const T = trainData();
-    expect(Object.keys(T.masters)).toEqual(['ulf', 'morgan', 'katherine']);
-    for (const [who, [x, y]] of Object.entries(T.masters)) {
+    const T = trainData(), M = myMasters()!;
+    expect(Object.keys(M.at)).toEqual(['ulf', 'morgan', 'katherine']);
+    for (const [who, [x, y]] of Object.entries(M.at)) {
       expect([master(who).x, master(who).y]).toEqual([x, y]);
       expect(post(who).x).toBe(x + T.post);
       expect(W.D.branches[masterBranch(who)!].master).toBe(who);
     }
     expect(['ulf', 'morgan', 'katherine'].map(masterBranch)).toEqual(['blood', 'rune', 'saint']);
     // the zones do not touch: walking from one master to the next leaves the first before reaching the second
-    const xs = Object.values(T.masters).map(([x]) => x);
+    const xs = Object.values(M.at).map(([x]) => x);
     for (let i = 1; i < xs.length; i++) expect(xs[i] - xs[i - 1]).toBeGreaterThan(2 * T.near);
     run(3);
     expect(W.ents.filter((e) => e.kind !== 'prop' && e.kind !== 'post')).toEqual([]);
@@ -105,7 +105,7 @@ describe('the 训练场 comes after 灰烬林', () => {
   });
 
   it('masters have a body size in props.people and are in people.json', () => {
-    for (const who of Object.keys(trainData().masters)) expect(W.D.props.people[who], who).toBeTruthy();
+    for (const who of Object.keys(myMasters()!.at)) expect(W.D.props.people[who], who).toBeTruthy();
   });
 });
 
@@ -240,7 +240,7 @@ describe('trying a master', () => {
   });
 
   it('every master line the 训练场 uses is in story.json', () => {
-    for (const who of Object.keys(trainData().masters)) for (const k of [`m3.${who}`, `m3.${who}.why`]) expect(STORY.lines[k]?.[0], k).toBe(who);
+    for (const who of Object.keys(myMasters()!.at)) for (const k of [`m3.${who}`, `m3.${who}.why`]) expect(STORY.lines[k]?.[0], k).toBe(who);
     expect(STORY.lines['town.masters'][0]).toBe('mag');
   });
 });

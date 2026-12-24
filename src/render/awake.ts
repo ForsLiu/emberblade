@@ -5,12 +5,13 @@
 import { game, W } from '../logic/state';
 import { awakeNow } from '../logic/awake';
 import { skillSpec } from '../logic/branch';
+import type { BranchId } from '../logic/data';
 import { cx, S } from './screen';
 
 const INK = '#141a33';
 
 /** The branch colour of 觉醒技 `k` (data/branches.json `col`). */
-export const awakeCol = (k: string): string => W.D.branches[skillSpec(k)?.school as 'blood']?.col ?? '#fff6d8';
+export const awakeCol = (k: string): string => W.D.branches[skillSpec(k)?.school as BranchId]?.col ?? '#fff6d8';
 
 /** The icon centred at (`x0`, `y0`); returns the whole seconds left, or null when no state is on. */
 export function drawAwakeHud(x0: number, y0: number): number | null {

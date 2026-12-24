@@ -1,4 +1,4 @@
-// `npm run balance -- playthrough [--branch blood|rune|saint|all] [--seeds 1,2,3] [--rogue]` (BACKLOG 53, 157)
+// `npm run balance -- playthrough [--cls swordsman] [--branch blood|rune|saint|all] [--seeds 1,2,3] [--rogue]` (BACKLOG 53, 157)
 // vitest refuses unknown options, so `--name value` pairs become environment variables (BRANCH, SEEDS, …) and the rest
 // (the file filter: playthrough, bosses) goes to vitest.
 import { spawnSync } from 'node:child_process';

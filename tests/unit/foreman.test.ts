@@ -188,7 +188,7 @@ describe('打断救人', () => {
 
   it('their lines are in story.json by the right speakers', () => {
     const B = W.D.bosses.foreman;
-    expect([B.enter, B.endLines, B.captives, B.pilot, B.skill, B.rescues, B.end]).toEqual(['d4.help', ['d4.grin'], ['finn', 'lyra'], true, 'fireCircle', 'grin', 'light']); // BACKLOG 85, 86: 炎魂阵
+    expect([B.enter, B.endLines, B.captives, B.pilot, B.skill, B.rescues, B.end]).toEqual(['d4.help', ['d4.grin'], ['finn', 'lyra'], true, { swordsman: 'fireCircle' }, 'grin', 'light']); // BACKLOG 85, 86: 炎魂阵
     expect(['d4.help', 'd4.finn', 'd4.lyra', 'd4.grin'].map((k) => storyLine(k)?.who)).toEqual(['lyra', 'finn', 'lyra', 'grin']);
     expect(W.D.dungeons[3].props).toEqual([
       { room: 2, kind: 'captive', who: 'finn', x: 120, line: 'd4.finn' },

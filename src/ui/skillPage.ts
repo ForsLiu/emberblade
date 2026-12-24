@@ -4,7 +4,7 @@
 // A learned skill is dragged with the mouse, or picked up by a long touch (`skillbar.hold` seconds): into a slot, between
 // slots (they swap), or out of the slots (that slot is left empty). Names still show their info (ui/skillTip.ts).
 import type { BranchId, SkillKey } from '../logic/data';
-import { BRANCH_IDS } from '../logic/data';
+import { classSkill, myBranches } from '../logic/heroClass';
 import { game, save, W, writeSave } from '../logic/state';
 import { knows, learned } from '../logic/absorb';
 import { barName, skillIds, skillSpec } from '../logic/branch';
@@ -37,18 +37,18 @@ function renderBar(): void {
   }
 }
 
-/** The schools in order: 通用, the hero's own branch, then the others. */
+/** The schools in order: 通用, the hero's own branch, then the class's others. */
 function schools(): ('common' | BranchId)[] {
   const own = save.branch;
-  return ['common', ...(own ? [own] : []), ...BRANCH_IDS.filter((b) => b !== own)];
+  return ['common', ...(own ? [own] : []), ...myBranches().filter((b) => b !== own)];
 }
 
-/** Every skill by school (the default order of `skillbar.order`). */
+/** Every skill of the hero's class by school (the default order of `skillbar.order`). */
 function renderList(): void {
   const T = TXT.skillsPanel, bar = barNow(), list = $('skList'); list.textContent = '';
   for (const sc of schools()) {
-    const ids = W.D.skillbar.order.filter((k) => skillSpec(k)?.school === sc);
-    const extra = skillIds().filter((k) => skillSpec(k)?.school === sc && !ids.includes(k));
+    const ids = W.D.skillbar.order.filter((k) => classSkill(k) && skillSpec(k)?.school === sc);
+    const extra = skillIds().filter((k) => classSkill(k) && skillSpec(k)?.school === sc && !ids.includes(k));
     list.append(el('h4', sc === 'common' ? TXT.tip.common : W.D.branches[sc]?.name ?? '', 'skGroup'));
     const ul = el('ul', '', 'skList');
     for (const k of [...ids, ...extra]) {

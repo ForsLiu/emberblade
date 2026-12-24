@@ -3,6 +3,7 @@
 // (bosses.json `copies`), the later learned first when tied; too few counted, the branch's own fill up (`copyDefault`).
 import { game, save, W } from './state';
 import { skillIds, skillSpec } from './branch';
+import { classSkill, myBranches } from './heroClass';
 import type { BossAttack, BossData, SkillKey } from './data';
 import { bentLeft, lampsLeft } from './tide';
 import type { Mon } from './types';
@@ -24,11 +25,12 @@ function later(a: string, b: string): number {
   return 0;
 }
 
-/** The three skills boss `B` takes from this save now ([] for a boss that copies nothing). */
+/** The three skills boss `B` takes from this save now ([] for a boss that copies nothing); fewer when too few were counted and it has no `copyDefault` for the branch: it fights with its own moves. */
 export function pickCopies(B: BossData): string[] {
   const C = B.copies, D = B.copyDefault; if (!C || !D) return [];
-  const used = Object.keys(C).filter((k) => (save.uses[k] ?? 0) > 0).sort((a, b) => save.uses[b] - save.uses[a] || later(a, b)).slice(0, 3);
-  for (const k of D[save.branch ?? 'blood']) if (used.length < 3 && !used.includes(k)) used.push(k);
+  const used = Object.keys(C).filter((k) => classSkill(k) && (save.uses[k] ?? 0) > 0).sort((a, b) => save.uses[b] - save.uses[a] || later(a, b)).slice(0, 3);
+  const br = save.branch ?? myBranches()[0]; // no master yet: the class's first branch's
+  for (const k of (br && D[br]) || []) if (used.length < 3 && !used.includes(k)) used.push(k);
   return used;
 }
 /** The shadows standing now take their three again (tests and the 修炼场, `__game.uses`). */

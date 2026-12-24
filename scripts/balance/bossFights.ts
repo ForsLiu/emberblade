@@ -10,6 +10,7 @@ import { bot, setBot } from '../../src/logic/bot';
 import { fixSeed } from '../../src/logic/rng';
 import { runStats, type BossMoveStats } from '../../src/logic/stats';
 import { wearBest, type Row } from './playthrough';
+import { CLS } from '../cls';
 
 export interface FightResult { seed: number; won: boolean; fell: boolean; time: number; interrupts: number; backs: number; jumps: number; dmgTaken: number; moves: Record<string, BossMoveStats> }
 
@@ -25,7 +26,7 @@ interface FightOpts { guard?: boolean; maxTime?: number; data?: GameData }
  */
 export function bossFight(bid: string, seed: number, opts: FightOpts = {}): FightResult {
   const D = opts.data ?? DEFAULT_DATA;
-  W.D = clone(D); Object.assign(save, newSave());
+  W.D = clone(D); Object.assign(save, newSave(CLS));
   for (const k in inp.held) inp.held[k] = false;
   const guard = bot.guard; bot.guard = opts.guard ?? false;
   save.lv = W.D.dungeons[dungeonOf(bid, D)]?.lv ?? 1;
