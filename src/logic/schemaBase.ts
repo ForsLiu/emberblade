@@ -22,20 +22,33 @@ const gun = z.literal(true).optional();
 export const MeleeHit = z.object({ t: num, box: Box, close: Close.optional(), gun, ...hitFields });
 /** `once`: each enemy is hit at most once per cast (饮血突进, BACKLOG 46). */
 export const MultiSpec = z.object({ from: num, to: num, every: num, box: Box, once: z.boolean().optional(), gun, ...hitFields });
+/** Something of the hero's that goes off on the floor (logic/blast.ts): radius `r`, its depth × `yScale`, `top` px high. */
+const blastFields = { r: num.positive(), yScale: num.positive(), top: num.positive(), ...hitFields };
+export const BlastSpec = z.object(blastFields).strict();
 /** `depth` / `top`: how far off its row and how high it reaches (default 18 and 18 above itself; 裂空波, BACKLOG 48). */
 /** `pierce` false (剑气斩, BACKLOG 87): the wave is gone after the first enemy it hits. */
-export const WaveSpec = z.object({ t: num, speed: num, range: num, depth: num.positive().optional(), top: num.positive().optional(), pierce: z.boolean().optional(), ...hitFields });
+export const WaveSpec = z.object({ t: num, speed: num, range: num, depth: num.positive().optional(), top: num.positive().optional(), pierce: z.boolean().optional(),
+  /** 加农炮 (BACKLOG 205): a shell; it goes off where it strikes or its flight ends, on the one it struck too. */ boom: BlastSpec.optional(), ...hitFields });
 /**
  * 手雷 (BACKLOG 204, logic/grenade.ts): thrown at `t` s, it lands `dist` px in front (`far` with the way ahead held, `near` with
  * the way back) after `air` s, rolls `roll` px in `rollTime` s and goes off `fuse` s after it left the hand: radius `r`, its depth
  * × `yScale`, `top` px high. Set off by a bullet: at once, × `shot`.
  */
-export const LobSpec = z.object({ t: num, dist: num.positive(), far: num.positive(), near: num.positive(), air: num.positive(), roll: num.min(0), rollTime: num.positive(), fuse: num.positive(), r: num.positive(), yScale: num.positive(), top: num.positive(), shot: num.min(1), ...hitFields }).strict()
+export const LobSpec = z.object({ t: num, dist: num.positive(), far: num.positive(), near: num.positive(), air: num.positive(), roll: num.min(0), rollTime: num.positive(), fuse: num.positive(), shot: num.min(1), ...blastFields }).strict()
   .refine((l) => l.near < l.dist && l.dist < l.far && l.air + l.rollTime <= l.fuse, '手雷要 near < dist < far，滚完（air + rollTime）才炸（fuse）');
 /** 快枪 (BACKLOG 204, logic/gunner.ts fanMove): every shot left in the 弹巢, one each `every` s from `t`; it ends `after` s past the last one's turn and can be cancelled `cancel` s after the last shot. */
 export const FanSpec = z.object({ t: num, every: num.positive(), after: num.min(0), cancel: num.min(0), shot: WaveSpec }).strict();
 /** 滞空射击 (BACKLOG 204): up to `z` px within `rise` s, held there until `to` s, then falling. A move with it can start in the air. */
 export const HoverSpec = z.object({ z: num.positive(), rise: num.positive(), to: num.positive() }).strict();
+/**
+ * A machine (BACKLOG 205, logic/machines.ts), set down at `t` s, `ahead` px in front; its spring runs `life` s, then it falls
+ * apart. `windup` (发条兵): at `speed` px/s to an enemy within `sight` px, none: `run` px on; `touch` px off it hops for `hop` s and goes off.
+ * `turret` (哨戒炮台): a shot every `every` s at an enemy within `range` px, while the hero is fighting.
+ */
+const setDown = { t: num, ahead: num.min(0), life: num.positive() };
+export const MachineSpec = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('windup'), ...setDown, speed: num.positive(), sight: num.positive(), run: num.positive(), touch: num.positive(), hop: num.positive(), blast: BlastSpec }).strict(),
+  z.object({ kind: z.literal('turret'), ...setDown, every: num.positive(), range: num.positive(), mult: num.positive(), knock: num.min(0), stun: num.min(0), stop: num.min(0) }).strict()]);
 export const SlamSpec = z.object({ mult: num, range: num, depth: num, lift: num, heavy: z.boolean().optional(),
   /** 断头台 (BACKLOG 94): only enemies from 0 to `range` px in front are struck. */
   front: z.boolean().optional(), wave: z.object({ mult: num, speed: num, range: num }).optional() });
@@ -70,7 +83,7 @@ export const moveFields = {
   shots: z.array(WaveSpec).min(1).optional(), ammo: num.int().positive().optional(),
   /** 跃射: from–to s the hero falls no faster than the third number (px/s). */
   hang: z.tuple([num, num, num.min(0)]).optional(),
-  lob: LobSpec.optional(), fan: FanSpec.optional(), hover: HoverSpec.optional(),
+  lob: LobSpec.optional(), fan: FanSpec.optional(), hover: HoverSpec.optional(), machine: MachineSpec.optional(),
   /** BACKLOG 67: the whole skill runs on attack speed like the attack chain (旋刃); others only use cast speed before 出手. */
   aspd: z.boolean().optional(),
 };
@@ -78,9 +91,10 @@ export const MoveSpec = z.object(moveFields);
 /**
  * The 枪手's own moves (BACKLOG 202, docs/CLASS.md 弹巢): `mag` shots in the 弹巢; `moveAtk` the share of walking speed kept
  * while shooting; an enemy inside `near` as the third press comes turns the 重弹 into the 枪托 (`butt`); `reload` walks at
- * `walk` of walking speed. `bot`: the walking bot's distances (logic/gunBot.ts).
+ * `walk` of walking speed. `active`: machines fire for that many s after the hero's own last hit; `follow`: where they stand
+ * in a new room, px in front of the hero, apart and off the row (BACKLOG 205). `bot`: the walking bot's distances (logic/gunBot.ts).
  */
-export const GunMoves = z.object({ mag: z.number().int().positive(), moveAtk: prob, near: Box,
+export const GunMoves = z.object({ mag: z.number().int().positive(), moveAtk: prob, near: Box, active: num.positive(), follow: z.object({ ahead: num, gap: num.positive(), row: num.min(0) }).strict(),
   bot: z.object({ far: num.positive(), stand: num.positive(), boss: num.positive(), roll: prob, slide: prob, slideAt: num.positive(), row: prob, line: num.positive(), wall: num.positive(), prop: num.positive(), jump: prob }).strict(),
   atk1: MoveSpec, atk2: MoveSpec, atk3: MoveSpec, butt: MoveSpec, dash: MoveSpec, air: MoveSpec, reload: MoveSpec.extend({ walk: prob }) }).strict();
 /** `lv`: the hero level the skill needs (BACKLOG 61, SPEC M3.5 1.). */

@@ -1,7 +1,7 @@
 // Shape of the game data (data/*.json and the in-game editor), as zod schemas, plus Chinese error messages.
 import { z } from 'zod';
 import { MON_KINDS } from './consts';
-import { num, opt, prob, Box, HitSpec, LobSpec, MeleeHit, WaveSpec, SlamSpec, MoveSpec, GunMoves, WAYS } from './schemaBase';
+import { num, opt, prob, Box, HitSpec, BlastSpec, LobSpec, MachineSpec, MeleeHit, WaveSpec, SlamSpec, MoveSpec, GunMoves, WAYS } from './schemaBase';
 import { SLOTS, STAT_KEYS, ItemLv, Equip, EquipDrop, SetData, EpicData, Rain, Orbit, Thunder, Flaw, Drinker, Wolf, Requiem, Sleepless, Thousand, SwordCase, gearChecks } from './gearSchema';
 import { BRANCH_IDS, WEAPONS, Branch, Weapon } from './branchSchema';
 import { Skill, SkillBar, Circles, SCHOOLS, skillChecks } from './skillSchema';
@@ -317,6 +317,8 @@ export type MeleeHit = z.infer<typeof MeleeHit>;
 export type WaveSpec = z.infer<typeof WaveSpec>;
 export type SlamSpec = z.infer<typeof SlamSpec>;
 export type LobSpec = z.infer<typeof LobSpec>;
+export type BlastSpec = z.infer<typeof BlastSpec>;
+export type MachineSpec = z.infer<typeof MachineSpec>;
 export type MoveSpec = z.infer<typeof MoveSpec>;
 export type SkillSpec = z.infer<typeof Skill>;
 export type Way = (typeof WAYS)[number];

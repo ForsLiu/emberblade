@@ -24,6 +24,7 @@ const ch1Unseen = (s: Stored): Stored => (s.finished === true && !(typeof s.clea
 /** A skill a step brings: learned from `lv` on, or once `cleared` dungeons are behind (as they were at that version: a step never changes). */
 type New = { k: string; lv?: number; cleared?: number };
 const NEW_204: readonly New[] = [{ k: 'grenade', cleared: 1 }, { k: 'fanfire', cleared: 2 }, { k: 'spinKick', lv: 9 }, { k: 'hover', cleared: 5 }];
+const NEW_205: readonly New[] = [{ k: 'bigShot', lv: 3 }, { k: 'windup', lv: 6 }, { k: 'flamer', cleared: 3 }, { k: 'turret', cleared: 4 }];
 /** 补学 (SPEC M8 4.): what a 枪手 would have learned already goes into the first empty slots (a full bar: only the skill page has it) and into `fresh`. */
 function taught(s: Stored, news: readonly New[]): Stored {
   if (s.cls !== 'gunner') return {};
@@ -34,16 +35,17 @@ function taught(s: Stored, news: readonly New[]): Stored {
 }
 
 /** STEPS[n] takes the contents of version n to n + 1 (`v` itself is written by `upgrade`). A step must not change what it is given. */
-const STEPS: readonly ((r: Stored) => Stored)[] = [
+export const STEPS: readonly ((r: Stored) => Stored)[] = [
   (r) => r, // 0 → 1: only the number, every character stays as it is
   (r) => ({ ...r, slots: (r.slots as unknown[]).map((s) => (isObj(s) ? { ...s, ...ownUses(s), time: null, timeEnd: null } : s)) }), // 1 → 2: casts from before 拜师 out, no play time known (BACKLOG 190)
   (r) => ({ ...r, slots: (r.slots as unknown[]).map((s) => (isObj(s) ? { ...s, ...ch1Unseen(s) } : s)) }), // 2 → 3: M1's ending is not 第一章结尾
   (r) => r, // 3 → 4: only the number: the 枪手, the guns (BACKLOG 203)
   (r) => ({ ...r, slots: (r.slots as unknown[]).map((s) => (isObj(s) ? { ...s, ...taught(s, NEW_204) } : s)) }), // 4 → 5: 手雷, 快枪, 回旋踢射, 滞空射击 (BACKLOG 204)
+  (r) => ({ ...r, slots: (r.slots as unknown[]).map((s) => (isObj(s) ? { ...s, ...taught(s, NEW_205) } : s)) }), // 5 → 6: 加农炮, 发条兵, 火焰喷射器, 哨戒炮台 (BACKLOG 205)
 ];
 export const SAVE_VERSION = STEPS.length;
 /** Steps (by the version they start from) that write only the number and skills now learned: no copy of the text is kept for them, a dozen would fill the storage. 3 → 4 is not one: what v1.0.0 stored is kept. */
-const LIGHT: ReadonlySet<number> = new Set([4]);
+const LIGHT: ReadonlySet<number> = new Set([4, 5]);
 /** The text of a roster of version `from` is kept before it is upgraded: some step on the way is not a light one. */
 export const keepsCopy = (from: number, to = SAVE_VERSION, light = LIGHT): boolean => { for (let v = from; v < to; v++) if (!light.has(v)) return true; return false; };
 

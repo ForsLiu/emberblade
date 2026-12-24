@@ -30,7 +30,7 @@ export function heroSpeeds(key?: string | null): Speeds {
 }
 
 /** A move as the clock reads it: maybe a branch skill's circle, cut, detonation or a sword's waves. */
-type Timed = MoveSpec & { circle?: { t: number }; cut?: { t: number }; detonate?: { t: number }; lob?: { t: number }; waves?: { t: number }[]; turns?: { t?: number; from?: number }[] };
+type Timed = MoveSpec & { circle?: { t: number }; cut?: { t: number }; detonate?: { t: number }; lob?: { t: number }; machine?: { t: number }; waves?: { t: number }[]; turns?: { t?: number; from?: number }[] };
 
 /**
  * 出手: the first moment a skill strikes or takes effect (the earliest of hits, multi-hit start, wave, circle, cut,
@@ -38,7 +38,7 @@ type Timed = MoveSpec & { circle?: { t: number }; cut?: { t: number }; detonate?
  */
 export function castAt(d: Timed): number {
   if (d.hop) return 0;
-  const ts = [...(d.hits ?? []).map((h) => h.t), d.multi?.from, d.wave?.t, d.circle?.t, d.cut?.t, d.detonate?.t, d.lob?.t, ...(d.waves ?? []).map((w) => w.t), ...(d.turns ?? []).map((u) => u.t ?? u.from)]; // 轮斩's turns (BACKLOG 96)
+  const ts = [...(d.hits ?? []).map((h) => h.t), d.multi?.from, d.wave?.t, d.circle?.t, d.cut?.t, d.detonate?.t, d.lob?.t, d.machine?.t, d.aspd ? undefined : d.shots?.[0].t, ...(d.waves ?? []).map((w) => w.t), ...(d.turns ?? []).map((u) => u.t ?? u.from)]; // 轮斩's turns (BACKLOG 96)
   const ok = ts.filter((t): t is number => t !== undefined);
   return ok.length ? Math.min(...ok) : 0;
 }

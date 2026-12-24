@@ -10,7 +10,9 @@ export const SFX_NAMES = ['lvup', 'swing', 'heavy', 'brk', 'hit', 'crit', 'hurt'
   // BACKLOG 172, docs/ART.md 声音: 夜雾's 30 s and last 10 s, 被吞没, 夜潮 drawn in and let out, 举灯, the 影子孩子, 吊笼, 旧矿灯的铁箱, a panel button
   'fogLow', 'fogTick', 'engulf', 'tideIn', 'tideOut', 'lamp', 'kid', 'cage', 'chest', 'click',
   // BACKLOG 202, docs/ART.md M8 加的音效: a pistol, the 重弹, the 枪托, the cylinder swung out and shut, the trigger on an empty one
-  'gun', 'gunHeavy', 'butt', 'cylinder', 'dry'] as const;
+  'gun', 'gunHeavy', 'butt', 'cylinder', 'dry',
+  // BACKLOG 205: 加农炮, a breath of 火焰喷射器, a machine set down, a 炮台's shot, one falling apart
+  'cannon', 'flame', 'windkey', 'turret', 'scrap'] as const;
 /** Sounds that go on until they are stopped: 三处亮起来. */
 export const HELD_NAMES = ['lit'] as const;
 

@@ -48,6 +48,7 @@ import { drainBuff } from './logic/drain';
 import { frenzyBuff } from './logic/frenzy';
 import { linkNow } from './logic/bloodLink';
 import { drinkerNow } from './logic/drinker';
+import { machinesOut } from './logic/machines';
 import { knightsAll } from './logic/knight';
 import { possessBuff, possessBuffs } from './logic/possess';
 import { tombStacks } from './logic/runeSets';
@@ -166,6 +167,8 @@ function state() {
     // BACKLOG 95: 亡骑召唤's knight (place, seconds left, its target's index in the entity list or -1), [] when none
     // BACKLOG 115: 统领降临's extra knights after it
     summons: knightsAll().map((k) => ({ x: Math.round(k.x), y: Math.round(k.y), left: k.left, target: k.target ? W.ents.indexOf(k.target) : -1 })),
+    // BACKLOG 205: 发条师's machines, oldest first: which, where, seconds of spring left, the target's index or -1, seconds since its last shot
+    machines: machinesOut().map((q) => ({ kind: q.M.kind, x: Math.round(q.x), y: Math.round(q.y), left: q.left, target: q.target ? W.ents.indexOf(q.target) : -1, fired: q.shot ? game.atime - q.shot.at : null })),
     circles: circles.map((c) => ({ kind: c.kind, x: Math.round(c.x), y: Math.round(c.y), life: c.life })), // BACKLOG 47: 灵阵师's circles, oldest first
     circlesBack: boonBr.back.map((p) => ({ kind: p.c.kind, left: p.left })), // 回阵 (BACKLOG 154): circles on their way back
     // BACKLOG 37: the gate scene 「请帖」 (progress, the banner pole, the letter, everyone standing there with their facing)

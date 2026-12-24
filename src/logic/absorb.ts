@@ -63,7 +63,7 @@ export function learned(k: SkillKey): boolean {
  * Skill `s` does something: a hit, a multi-hit, a wave, a slam, a circle, a detonation or a dash cut. Until its effect
  * is made (BACKLOG 86–88: 夺血, 炎魂阵, 剑气斩) a skill is not learned, and its boss's star core is not absorbed (BACKLOG 44).
  */
-export const hasEffect = (s: SkillSpec): boolean => !!(s.hits || s.multi || s.wave || s.slam || s.circle || s.detonate || s.charge || s.grab || s.pull || s.absorb || s.panel || s.link || s.summon || s.turns || s.guard || s.awaken || s.lob || s.fan);
+export const hasEffect = (s: SkillSpec): boolean => !!(s.hits || s.multi || s.wave || s.slam || s.circle || s.detonate || s.charge || s.grab || s.pull || s.absorb || s.panel || s.link || s.summon || s.turns || s.guard || s.awaken || s.lob || s.fan || s.shots || s.machine);
 export const knownSkills = (): SkillKey[] => skillIds().filter(knows);
 /** Skills learned, usable or not (the skill bar and the touch pad show a key for each one on the bar). */
 export const learnedSkills = (): SkillKey[] => skillIds().filter(learned);

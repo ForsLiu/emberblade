@@ -1,0 +1,65 @@
+// 发条师's machines (BACKLOG 205, docs/ART.md 机械): brass and brown wood, a wind-up key turning on the back, a point of star
+// gold on the chest. They take no hits, so no outline; over the hero at most four tenths solid, as any summon (render/summons.ts).
+// 上发条 and the last three seconds of a spring come with BACKLOG 208. 火焰喷射器's tongue of fire is here too: over the crowd.
+import { BARREL, machinesOut, type Machine } from '../logic/machines';
+import { NOZZLE } from '../logic/heavy';
+import { VW } from '../logic/consts';
+import { game, W } from '../logic/state';
+import { g, px } from './gfx';
+import { solidity } from './summons';
+
+const BRASS = '#b08d57', BRASS_DK = '#7a5c34', BRASS_LT = '#e0c088', WOOD = '#6b4a2f', WOOD_DK = '#46301f', IRON = '#565668', DARK = '#241d1a', GOLD = '#ffd36b', STAR = '#fff6d8', FIRE = '#ff8a2a', LAMP = '#ffb347', SMOKE = '#5a5a68';
+
+/** The machines from the back row to the front, for render/scene.ts to put between the actors. */
+export const machineRows = (): Machine[] => [...machinesOut()].sort((a, b) => a.y - b.y);
+
+/** The key on its back, turning (a wide bow, then edge on). */
+function key(x: number, y: number, t: number): void {
+  const w = Math.abs(Math.cos(t * 5)); px(x + 2, y + 1, 3, 1, BRASS_DK); const h = Math.max(1, Math.round(w * 3)); px(x, y + 1 - h, 2, h * 2 + 1, BRASS_LT); if (h > 1) px(x, y + 1, 1, 1, DARK);
+}
+/** 发条兵, 16 px: a barrel on two short legs, rocking as it runs, a lit fuse on its head, both hands held out. */
+function drawRunner(q: Machine): void {
+  if (q.hop !== null && q.M.kind === 'windup') g.translate(0, -Math.round(Math.sin((1 - q.hop / q.M.hop) * Math.PI * 0.6) * 9)); // the hop before it goes off
+  const s = Math.floor(q.t * 14) % 4, a = s === 0 ? 3 : s === 2 ? -3 : 0, up = s % 2;
+  px(-3 + a, -3, 2, 3, IRON); px(1 - a, -3, 2, 3, IRON); px(-3 + a, -1, 3, 1, DARK); px(1 - a, -1, 3, 1, DARK);
+  g.save(); g.rotate(a * 0.045); key(-9, -9 - up, q.t);
+  px(-4, -12 - up, 8, 9, WOOD); px(-5, -10 - up, 10, 5, WOOD); px(-4, -12 - up, 3, 9, '#8a6440'); px(-5, -11 - up, 10, 1, BRASS); px(-5, -5 - up, 10, 1, BRASS); // the barrel and its hoops
+  px(0, -9 - up, 3, 3, GOLD); px(1, -8 - up, 1, 1, STAR); // its heart
+  px(5, -9 - up, 4, 2, BRASS); px(8, -10 - up, 2, 3, BRASS_LT); // hands
+  px(-2, -14 - up, 5, 2, BRASS_DK); px(1, -13 - up, 1, 1, STAR); // the lid, an eye under it
+  px(0, -16 - up, 1, 2, WOOD_DK); const f = Math.floor(q.t * 30) % 3; px(-1 + f % 2, -18 - up, 2, 2, f ? GOLD : FIRE); px(f - 1, -19 - up, 1, 1, STAR); g.restore();
+}
+/** 哨戒炮台, 22 px: a tripod, a short barrel, one eye on top looking about; the whole of it jerks back as it fires. */
+function drawTurret(q: Machine): void {
+  const age = q.shot ? game.atime - q.shot.at : 9, back = age < 0.12 ? -Math.round((1 - age / 0.12) * 3) : 0, rise = Math.max(0, Math.round((1 - q.t / 0.15) * 6));
+  g.translate(0, rise); // it unfolds as it is set down
+  px(-1, -9, 3, 5, BRASS_DK); px(-3, -6, 2, 3, BRASS); px(-6, -3, 3, 3, BRASS); px(3, -6, 2, 3, BRASS); px(5, -3, 3, 3, BRASS); px(0, -4, 1, 4, WOOD_DK); px(-7, -1, 3, 1, DARK); px(6, -1, 3, 1, DARK); // three legs
+  g.translate(back, 0); key(-10, -14, q.t);
+  px(-6, -17, 11, 8, BRASS); px(-6, -17, 11, 2, BRASS_LT); px(-6, -10, 11, 1, BRASS_DK); px(-4, -14, 3, 3, GOLD); px(-3, -13, 1, 1, STAR); // the body and its heart
+  px(5, -BARREL - 2, 7, 5, IRON); px(5, -BARREL - 2, 7, 1, '#8a8a9c'); px(11, -BARREL - 3, 2, 7, BRASS_DK); px(12, -BARREL - 1, 1, 3, DARK); // the barrel
+  px(-2, -20, 4, 3, BRASS_DK); px(-3, -22, 6, 3, BRASS); const look = q.target ? 2 : Math.round(Math.sin(q.t * 1.7) * 2); px(-1 + look, -22, 2, 2, q.target ? LAMP : STAR); // the eye
+  if (age > 0.12 && age < 0.7) { const s = Math.round(age * 12); px(12, -BARREL - 4 - s, 2, 2, SMOKE); }
+}
+/** One machine; a 炮台's shot is a thin star-gold line to what it struck. */
+export function drawMachine(q: Machine, cam: number): void {
+  const x = Math.round(q.x - cam); if (x < -40 || x > VW + 40) return;
+  const a = g.globalAlpha; g.globalAlpha = a * solidity(q.x, q.y, 8);
+  g.save(); g.translate(x, Math.round(q.y)); g.scale(q.face, 1); if (q.M.kind === 'windup') drawRunner(q); else drawTurret(q); g.restore();
+  const s = q.shot; if (s && game.atime - s.at < 0.07) { g.strokeStyle = GOLD; g.lineWidth = 1; g.beginPath(); g.moveTo(x + q.face * 14, q.y - BARREL); g.lineTo(s.x - cam, s.y - s.z); g.stroke(); px(Math.round(s.x - cam) - 1, Math.round(s.y - s.z) - 1, 3, 3, STAR); }
+  g.globalAlpha = a;
+}
+
+/** 火焰喷射器's tongue (docs/ART.md): from the nozzle as far as it burns, lamp orange to wood brown in three layers, smoke along its edge. */
+export function drawFlame(cam: number): void {
+  const h = W.hero, d = h?.state === 'move' && h.move?.multi?.status === 'burn' ? h.move.multi : null; if (!h || !d || h.mt < d.from - 0.06) return;
+  const grow = Math.min(1, (h.mt - d.from + 0.06) / 0.12), dying = h.mt > d.to ? 1 - (h.mt - d.to) / 0.1 : 1; if (dying <= 0) return;
+  const far = (d.box[1] - NOZZLE.x) * grow, x0 = Math.round(h.x - cam) + h.face * NOZZLE.x, y0 = Math.round(h.y - h.z) - NOZZLE.z, a = g.globalAlpha, t = game.atime, step = 5, n = Math.ceil(far / step), from = dying < 1 ? Math.floor((1 - dying) * n) : 0;
+  for (const [col, len, k, al] of [['#8a4a24', 1, 1, 0.55], [FIRE, 0.92, 0.72, 0.85], [LAMP, 0.72, 0.42, 0.95], [STAR, 0.36, 0.2, 1]] as const) {
+    g.globalAlpha = a * al;
+    for (let i = from; i < n * len; i++) {
+      const u = i / Math.max(1, n * len), wide = (2 + 15 * Math.sin(Math.min(1, u * 1.25) * Math.PI * 0.62)) * (u > 0.82 ? (1 - u) / 0.18 : 1) * k, flick = Math.sin(t * 38 - i * 1.1) * 2.2 * u + Math.sin(t * 23 + i * 0.7) * 1.5 * u, hi = Math.max(1, Math.round(wide + Math.sin(t * 47 - i * 1.9) * 1.6 * u));
+      px(h.face > 0 ? x0 + i * step : x0 - i * step - step, Math.round(y0 + flick - hi * 0.55 - u * 3), step, hi, col);
+    }
+  }
+  g.globalAlpha = a;
+}

@@ -29,7 +29,7 @@ test('d: 手雷 thrown and shot, 快枪, 回旋踢射, 滞空射击 by keys; the
   await idle(page); expect(await dmg(page, 'spinKick')).toBeGreaterThan(0);
   await stand(page, 50); await pressSkill(page, 'hover', false); await shot(page, `h.mkey === 'hover' && h.mt > 0.5`, '204_d_hover');
   await idle(page); expect(await dmg(page, 'hover')).toBeGreaterThan(0);
-  await page.keyboard.press('KeyK'); await expect(page.locator('#ovSkills')).toHaveClass(/show/); expect(await page.locator('#skList .skGroup').allTextContents()).toEqual(['通用', '双枪客']);
+  await page.keyboard.press('KeyK'); await expect(page.locator('#ovSkills')).toHaveClass(/show/); expect(await page.locator('#skList .skGroup').allTextContents()).toEqual(['通用', '重炮手', '发条师', '双枪客']);
   await page.hover('#skList [data-row="grenade"] .tipName'); await expect(page.locator('#skillTip')).toContainText('用枪打它，立刻炸，伤害 ×1.3。'); await page.screenshot({ path: `${SHOTS}/204_d_skills.png` });
   expect(errors).toEqual([]); await ctx.close();
 });

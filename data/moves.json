@@ -62,7 +62,7 @@
   "roll": { "name": "前滚翻", "ways": [], "dur": 0.32, "cancel": 0.3, "lunge": [0, 0.285, 230], "inv": [0, 0.24] },
   "gunner": {
     "mag": 6,
-    "moveAtk": 0.5,
+    "active": 2, "follow": { "ahead": 34, "gap": 26, "row": 10 }, "moveAtk": 0.5,
     "near": [0, 44, 16, 0, 42],
     "bot": { "far": 180, "stand": 84, "boss": 32, "roll": 0.7, "slide": 0.4, "slideAt": 60, "row": 0.6, "line": 9, "wall": 90, "prop": 30, "jump": 0.012 },
     "atk1": { "name": "点射", "type": "phys", "ways": ["direct"], "dur": 0.3, "cancel": 0.16, "ammo": 1,

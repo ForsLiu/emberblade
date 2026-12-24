@@ -10,6 +10,7 @@ import { strikable } from './props';
 import { heroMoves } from './heroClass';
 import { bigOf, bigWave } from './pace';
 import { aimLob, blowAt } from './grenade';
+import { MOUTH, shellOut } from './heavy';
 import { branchTally } from './stats';
 import type { GameData, MeleeHit, MoveSpec, WaveSpec } from './data';
 import type { WeaponMove } from './saint';
@@ -90,8 +91,9 @@ export function gunShots(e: Hero, d: MoveSpec, t: number): void {
 export const MUZZLE = { x: 20, z: 25 };
 /** One bullet: a wave as any other of the hero's (logic/projectiles.ts moves it and strikes), only its look is its own. */
 function shoot(e: Hero, s0: WaveSpec): void {
-  const slug = e.mkey === 'atk3', s = bigWave(s0, bigOf(e));
-  W.projs.push({ isProj: true, k: 'wave', x: e.x + e.face * 16, y: e.y, z: MUZZLE.z, vx: e.face * s.speed, face: e.face, life: s.range / s.speed, h: s, hit: new Set(), t: 0, src: e.mkey ?? 'other', cast: e.cast, big: bigOf(e), look: slug ? 'slug' : 'bullet', from: e.x });
+  const shell = !!s0.boom, slug = e.mkey === 'atk3', out = shell ? MOUTH.x - 4 : 16, s = bigWave(s0, bigOf(e));
+  W.projs.push({ isProj: true, k: 'wave', x: e.x + e.face * out, y: e.y, z: shell ? MOUTH.z : MUZZLE.z, vx: e.face * s.speed, face: e.face, life: (s.range + 16 - out) / s.speed, h: s, hit: new Set(), t: 0, src: e.mkey ?? 'other', cast: e.cast, big: bigOf(e), look: shell ? 'shell' : slug ? 'slug' : 'bullet', from: e.x });
+  if (shell) { shellOut(e); return; }
   flash(e, slug ? 7 : 5); sfx(slug ? 'gunHeavy' : 'gun');
 }
 

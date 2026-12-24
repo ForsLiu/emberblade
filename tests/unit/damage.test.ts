@@ -121,7 +121,7 @@ describe('monster hits on the hero', () => {
 describe('data', () => {
   it('every move and skill that deals damage says physical or magic; 夜雾, 调音光束 and 共鸣环 are magic', () => {
     const D = DEFAULT_DATA, dmg = (m: { hits?: unknown; multi?: unknown; wave?: unknown; slam?: unknown; shots?: unknown }) => !!(m.hits || m.multi || m.wave || m.slam || m.shots);
-    const { gunner, ...ours } = D.moves, { mag: _m, moveAtk: _w, near: _n, bot: _b, ...gun } = gunner; expect(Object.keys(gun)).toHaveLength(7); // the 枪手's own moves (BACKLOG 202)
+    const { gunner, ...ours } = D.moves, { mag: _m, moveAtk: _w, near: _n, bot: _b, active: _a, follow: _f, ...gun } = gunner; expect(Object.keys(gun)).toHaveLength(7); // the 枪手's own moves (BACKLOG 202)
     for (const [k, m] of [...Object.entries(ours), ...Object.entries(gun)]) if (dmg(m)) expect(m.type, k).toBe('phys');
     // a skill that hurts nobody (降灵, BACKLOG 91: `ways` empty) writes no type (SPEC M3.6 数据改动)
     for (const [k, m] of Object.entries(D.skills)) expect(m.type, k).toBe(m.ways.length ? 'phys' : undefined);
