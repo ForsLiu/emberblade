@@ -39,10 +39,15 @@ describe('the scripts give nothing away', () => {
     for (const bad of [{ dungeon: R.HOLE }, { dungeon: 1.5 }, { dungeon: -1 }, { boss: 'shadow' }, ...R.ENDINGS.map((ending: string) => ({ ending })), { ending: 'choice' }]) expect(() => R.allow(bad), JSON.stringify(bad)).toThrow('store: no picture');
     expect(R.ENDINGS).toContain('moon');
   });
+  it('what is on screen is refused the same way; the dungeon last played does not count in 落星镇, the dev tools always do', () => {
+    const ok = { play: true, dungeon: 2, boss: 'harold', ending: null, dev: false }; expect(() => R.allowScene(ok)).not.toThrow(); expect(() => R.allowScene({ ...ok, play: false, dungeon: R.HOLE, boss: null })).not.toThrow();
+    for (const bad of [{ dungeon: R.HOLE }, { boss: 'shadow' }, { ending: 'choice' }, { ending: 'star', play: false }, { dev: true }]) expect(() => R.allowScene({ ...ok, ...bad }), JSON.stringify(bad)).toThrow('store: ');
+  });
   it('a scene is only entered and taken through that check', () => {
     const stage = fs.readFileSync('scripts/store/stage.mjs', 'utf8'), rest = ['shots', 'clips', 'art'].map((f) => fs.readFileSync(`scripts/store/${f}.mjs`, 'utf8')).join('\n');
     expect(stage).toMatch(/async enter\([^)]*\) \{\n\s+allow\(\{ dungeon \}\);/);
-    expect(rest).not.toMatch(/goto\('play'|startGame|\.room\(|\.well\(|ending|moon|skyEnd|\?dev|dojo/);
+    expect(rest).not.toMatch(/goto\(\s*['"`]play|\.dungeon\s*=|data-dg|startGame|\.room\(|\.well\(|ending|moon|skyEnd|\?dev|dojo/);
+    expect(stage).toMatch(/seen\.add\(JSON\.stringify\(look\(\)\)\)/); expect(stage).toMatch(/end: async \(\) => \{ for \(const s of [^;]+\) allowScene\(JSON\.parse\(s\)\);/); // a clip: every frame of it
     expect(fs.readFileSync('scripts/store/store.mjs', 'utf8')).toMatch(/await s\.check\(\); await take\(s\)/);
   });
 });

@@ -1,10 +1,13 @@
 // Puts the real game into a scene for the shop's pictures: a save in the browser, a dungeon's room, monsters stood where they
 // look good, then real keys, the game frozen and let on a step at a time (the N key's stepper) up to the moment wanted.
 import fs from 'node:fs';
-import { allow, HOLE } from './rules.mjs';
+import { allow, allowScene } from './rules.mjs';
 
 const SAVE = JSON.parse(fs.readFileSync(new URL('../../tests/fixtures/ch3start.json', import.meta.url), 'utf8'));
 export const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+
+/** Run in the page: what is on screen now, for `allowScene`. */
+export const SCENE = () => { const G = window.__game, g = G.game; return { play: g.mode !== 'title', dungeon: g.dungeon, boss: g.boss?.bid ?? null, ending: g.skyEnd ?? (g.choice ? 'choice' : null), dev: document.body.classList.contains('dev') || g.showBoxes || !!g.dojo }; };
 
 export class Stage {
   constructor(page, url) { this.page = page; this.url = url; }
@@ -13,7 +16,7 @@ export class Stage {
   /** Opens the game on the save of somebody back from 观星台, changed by `save`. */
   async open(save = {}) {
     await this.page.goto(this.url);
-    await this.run((s) => { localStorage.clear(); localStorage.setItem('ember-trial-roster', JSON.stringify({ slots: [s, null, null, null, null, null], at: [1, 0, 0, 0, 0, 0], last: 0, mute: true })); }, { ...SAVE, ...save, flags: { ...SAVE.flags, ...save.flags } });
+    await this.run((s) => { localStorage.clear(); localStorage.setItem('ember-trial-roster', JSON.stringify({ slots: [s, null, null, null, null, null], at: [1, 0, 0, 0, 0, 0], last: 0, mute: true })); }, { ...SAVE, gold: 6380, ...save, flags: { ...SAVE.flags, ...save.flags } });
     await this.page.goto(`${this.url}?seed=197`);
     await this.page.waitForFunction(() => window.__game && !document.getElementById('loading') && document.getElementById('ovTitle').classList.contains('show'));
   }
@@ -39,6 +42,8 @@ export class Stage {
     if (n < 0) throw new Error(`store: ${what}: not within ${max} steps`);
     return n;
   }
+  /** The hero turned to the boss, `dx` from it, and the boss waiting: in a clip, the next blow lands. */
+  face(dx = 40) { return this.run((d) => { const G = window.__game, b = G.game.boss, h = G.hero; b.cd = 9; h.face = b.x >= h.x ? 1 : -1; if (Math.abs(b.x - h.x) > d) h.x = b.x - h.face * d; }, dx); }
   free() { return this.until('the hero is free', (G) => !G.hero.mkey); }
   /** Past the white flash of a hit: the pictures want the foe, not a white shape. */
   dim() { return this.until('the flash is over', (G) => G.ents.every((e) => !(e.flash > 0.06))); }
@@ -68,14 +73,11 @@ export class Stage {
       for (const e of G.ents) if (e !== b && e.kind !== 'prop') e.remove = true;
     }, { x, y, face, mv, dx, cam });
   }
-  /** Throws if what is on screen gives the end away: every picture is checked, however the scene came about. */
-  async check() {
-    const s = await this.run(() => { const G = window.__game, g = G.game; return { play: g.mode !== 'title', dungeon: g.dungeon, boss: g.boss?.bid ?? null, ending: g.skyEnd ?? (g.choice ? 'choice' : null), dev: document.body.classList.contains('dev') || g.showBoxes || !!g.dojo }; });
-    if (s.dev) throw new Error('store: the dev tools are on');
-    allow({ dungeon: s.play || s.dungeon === HOLE ? s.dungeon : null, boss: s.boss, ending: s.ending });
-  }
-  /** The picture alone, no HUD, four times as big. */
+  /** Throws if what is on screen gives the end away: every picture is checked as it is taken, a clip in every frame filmed (`film`). */
+  async check() { allowScene(await this.run(SCENE)); }
+  /** The picture alone, no HUD, four times as big: the signs of a fight (状态描边, the ailments' icons, a shake) left out too. */
   async picture() {
+    await this.run(() => { const G = window.__game; G.dbg.noOutline = true; G.game.shake = 0; for (const e of G.ents) { e.fx = {}; e.flash = 0; } }); await this.frame();
     const url = await this.run(async () => {
       const im = new Image(); im.src = window.__game.picture(); await im.decode();
       const c = document.createElement('canvas'); c.width = im.width * 4; c.height = im.height * 4; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(im, 0, 0, c.width, c.height); return c.toDataURL('image/png');
@@ -84,14 +86,15 @@ export class Stage {
   }
   /** Films what the player sees (the browser's own recorder): `film.on()`, `film.off()` between takes, `film.end()` → the file. */
   film() {
-    return this.run(() => {
+    return this.run((src) => {
       const kind = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find((k) => MediaRecorder.isTypeSupported(k)), bits = [];
       const r = new MediaRecorder(document.getElementById('cv').captureStream(60), { mimeType: kind, videoBitsPerSecond: 2_800_000 }); r.ondataavailable = (e) => bits.push(e.data);
-      window.__film = { r, bits };
-    }).then(() => ({
+      const look = new Function(`return (${src})`)(), seen = new Set(), watch = () => { if (r.state === 'recording') seen.add(JSON.stringify(look())); requestAnimationFrame(watch); }; watch();
+      window.__film = { r, bits, seen };
+    }, SCENE.toString()).then(() => ({
       on: () => this.run(() => { const { r } = window.__film; if (r.state === 'inactive') r.start(); else r.resume(); }),
       off: () => this.run(() => window.__film.r.pause()),
-      end: async () => Buffer.from(await this.run(() => new Promise((done) => { const { r, bits } = window.__film; r.onstop = () => { const f = new FileReader(); f.onload = () => done(f.result.split(',')[1]); f.readAsDataURL(new Blob(bits)); }; r.stop(); })), 'base64'),
+      end: async () => { for (const s of await this.run(() => [...window.__film.seen])) allowScene(JSON.parse(s)); return Buffer.from(await this.run(() => new Promise((done) => { const { r, bits } = window.__film; r.onstop = () => { const f = new FileReader(); f.onload = () => done(f.result.split(',')[1]); f.readAsDataURL(new Blob(bits)); }; r.stop(); })), 'base64'); },
     }));
   }
   /** Lets the game run on by itself, or holds it. */

@@ -11,14 +11,20 @@ export function allow({ dungeon = null, boss = null, ending = null } = {}) {
   if (boss === 'shadow') throw new Error('store: no picture of the last boss');
 }
 
+/** Throws for a scene as `SCENE` (stage.mjs) saw it on screen: the end given away, or the dev tools on. The dungeon last played still stands in 落星镇, where it shows nothing. */
+export function allowScene(s) {
+  if (s.dev) throw new Error('store: the dev tools are on');
+  allow({ dungeon: s.play ? s.dungeon : null, boss: s.boss, ending: s.ending });
+}
+
 export const SHOT = { w: 1920, h: 1080 }, CLIP = { w: 1440, h: 810, min: 5, max: 8 };
 /** All of store/ together, bytes. */
 export const MOST = 15 * 1024 * 1024;
 
-/** id → what it shows; the file is `{dir}/{id}.{ext}`. */
+/** id → what it shows; the file is `{dir}/{id}.{ext}`. The screenshots in the order they go on the page, the best five first (reports/197-商店素材.md). */
 export const SHOTS = {
-  launch: '没转职的剑士在黑泥洼挑飞一群', harold: '打断铁笼匠哈罗德', baul: '鲍尔的前摇和落点圈', blood: '血刃的血星',
-  rune: '灵阵师的法阵和统领', saint: '剑圣的剑域', epic: '史诗落地的光柱', town: '十二个人都在的落星镇',
+  baul: '鲍尔的前摇和落点圈', harold: '打断铁笼匠哈罗德', blood: '血刃的血星', town: '十二个人都在的落星镇', saint: '剑圣的剑域',
+  rune: '灵阵师的法阵和统领', launch: '没转职的剑士在黑泥洼挑飞一群', epic: '史诗落地的光柱',
 };
 export const CLIPS = { break: '打断首领', awaken: '三派的觉醒技', drop: '史诗掉落' };
 export const ART = { K1: '标题图', K4: '落星镇', K5: '铁笼', K6: '觉醒', K7: '请帖', K8: '刑台' };

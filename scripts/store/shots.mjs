@@ -17,9 +17,9 @@ export const AWAKEN = {
   saint: async (s) => { await s.enter(6, 0, 2); await s.place(SAINT); },
 };
 export const pickSword = async (s, w) => { await s.skill('swap'); await s.until('the panel', (G) => G.state().swapOpen); await s.page.keyboard.press(await s.run((k) => window.__game.D.branches.saint.core.weapons[k].key, w)); await s.until(`${w} in hand`, (G, k) => G.state().weapon === k, w); };
-/** A boss of 王道关 about to fall, a 史诗 due from it. */
+/** 雷纳德 about to fall, the first time (himself, not his 星影), a 史诗 due from him. */
 export async function dueEpic(s) {
-  await s.open(upTo(10, 41, 'blood')); await s.run(() => { window.__game.pity({ normal: 999 }); });
+  await s.open(upTo(5, 24, 'blood')); await s.run(() => { window.__game.pity({ normal: 999 }); });
   await s.enter(5, 2); await s.boss({ x: 600, dx: -110, cam: 330 }); await s.run(() => { window.__game.game.boss.hp = 1; });
 }
 
@@ -48,14 +48,13 @@ export const SCENES = {
     await s.open(upTo(10, 41, 'rune')); await AWAKEN.rune(s);
     await s.skill('commander'); await s.until('he rises', (G) => G.state().awake?.id === 'commander'); await s.free(); await s.step(10);
     for (const [k, x] of [['fireCircle', 420], ['iceCircle', 500]]) { await s.run((to) => { const h = window.__game.hero; h.mp = h.maxMp; h.face = 1; h.x = to; }, x); await s.skill(k); await s.step(4); await s.free(); }
-    await s.run(() => { window.__game.hero.x = 420; }); await s.step(40);
+    await s.run(() => { window.__game.hero.x = 420; }); await s.until('they stand again', (G) => G.ents.every((e) => e.kind === 'prop' || ['idle', 'walk', 'wind'].includes(e.state))); await s.step(6);
     const n = await s.run(() => window.__game.stats().awake.echoes); await s.skill('rise'); await s.until('his swing', (G, k) => G.stats().awake.echoes > k, n); await s.dim();
   },
   async saint(s) {
     await s.open(upTo(10, 41, 'saint')); await AWAKEN.saint(s);
     await s.skill('swordField'); await s.until('the ring', (G) => G.state().awake?.id === 'swordField'); await s.free();
-    for (const w of ['tachi', 'dual', 'light']) { await pickSword(s, w); await s.step(70); }
-    await s.place(SAINT); await s.skill('swordField'); await s.until('万剑齐发', (G) => G.state().awake?.released === true); await s.step(46); await s.dim();
+    await s.place({ ...SAINT, hp: 8 }); await pickSword(s, 'light'); await s.step(9); await s.dim();
   },
   async epic(s) {
     await dueEpic(s); await s.skill('arc');

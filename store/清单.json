@@ -1,7 +1,7 @@
 [
   {
-    "file": "shots/launch.png",
-    "what": "没转职的剑士在黑泥洼挑飞一群",
+    "file": "shots/baul.png",
+    "what": "鲍尔的前摇和落点圈",
     "w": 1920,
     "h": 1080
   },
@@ -12,32 +12,8 @@
     "h": 1080
   },
   {
-    "file": "shots/baul.png",
-    "what": "鲍尔的前摇和落点圈",
-    "w": 1920,
-    "h": 1080
-  },
-  {
     "file": "shots/blood.png",
     "what": "血刃的血星",
-    "w": 1920,
-    "h": 1080
-  },
-  {
-    "file": "shots/rune.png",
-    "what": "灵阵师的法阵和统领",
-    "w": 1920,
-    "h": 1080
-  },
-  {
-    "file": "shots/saint.png",
-    "what": "剑圣的剑域",
-    "w": 1920,
-    "h": 1080
-  },
-  {
-    "file": "shots/epic.png",
-    "what": "史诗落地的光柱",
     "w": 1920,
     "h": 1080
   },
@@ -48,25 +24,49 @@
     "h": 1080
   },
   {
+    "file": "shots/saint.png",
+    "what": "剑圣的剑域",
+    "w": 1920,
+    "h": 1080
+  },
+  {
+    "file": "shots/rune.png",
+    "what": "灵阵师的法阵和统领",
+    "w": 1920,
+    "h": 1080
+  },
+  {
+    "file": "shots/launch.png",
+    "what": "没转职的剑士在黑泥洼挑飞一群",
+    "w": 1920,
+    "h": 1080
+  },
+  {
+    "file": "shots/epic.png",
+    "what": "史诗落地的光柱",
+    "w": 1920,
+    "h": 1080
+  },
+  {
     "file": "clips/break.webm",
     "what": "打断首领",
     "w": 1440,
     "h": 810,
-    "secs": 6.4
+    "secs": 7
   },
   {
     "file": "clips/awaken.webm",
     "what": "三派的觉醒技",
     "w": 1440,
     "h": 810,
-    "secs": 6.5
+    "secs": 6.9
   },
   {
     "file": "clips/drop.webm",
     "what": "史诗掉落",
     "w": 1440,
     "h": 810,
-    "secs": 5.6
+    "secs": 6.1
   },
   {
     "file": "art/K1.png",

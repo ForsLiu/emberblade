@@ -7,11 +7,11 @@ export const KEYS = {
   async K5(s) {
     await s.open(upTo(2, 13)); await s.enter(2, 2);
     await s.run(() => { const G = window.__game; for (const e of G.ents) if (e.kind !== 'prop') e.remove = true; G.game.wave = 99; }); // 哈罗德 is not there yet
-    await s.run(() => { Object.assign(window.__game.hero, { x: 776, y: 230, face: 1 }); window.__game.game.camX = 560; });
+    await s.run(() => { Object.assign(window.__game.hero, { x: 690, y: 230, face: 1 }); window.__game.game.camX = 480; });
   },
   async K6(s) {
     const save = upTo(8, 35, 'saint'); await s.open({ ...save, flags: { ...save.flags, awakened: false } });
-    await s.run(() => { const G = window.__game; G.lake(); G.auto(true); }); await s.when((G) => G.state().lake?.show >= 1.4); await s.hold(); await s.quiet();
+    await s.run(() => { const G = window.__game; G.lake(); G.auto(true); }); await s.when((G) => G.state().lake?.show >= 2.72); await s.hold(); await s.quiet();
   },
   async K7(s) {
     await s.open({ ...upTo(5, 20, 'blood'), finished: false }); await s.run(() => window.__game.gate()); await s.when((G) => !!G.state().gate && G.game.time > 0.3); await s.hold();
@@ -19,7 +19,8 @@ export const KEYS = {
   },
   async K8(s) {
     await s.open(upTo(7, 31, 'blood')); await s.enter(7, 3); await s.until('he can fight', (G) => ['idle', 'walk'].includes(G.game.boss.state)); await s.quiet();
-    await s.boss({ x: 520, mv: 'execute', dx: -66, cam: 300 }); await s.step(84); await s.run(() => { window.__game.game.camX = 300; });
-    await s.skill('cleave'); await s.until('the box is struck', (G) => G.game.boss.state === 'interrupted'); await s.run(() => { window.__game.game.boss.flash = 0; }); // (the very step: the blade is still up)
+    await s.boss({ x: 520, mv: 'execute', dx: -48, cam: 300 }); await s.step(84); await s.run(() => { window.__game.game.camX = 300; });
+    await s.skill('rise'); await s.until('the box is struck', (G) => { const b = G.game.boss; if (b.state === 'interrupted') return true; window.__up = b.st; return false; });
+    await s.run(() => Object.assign(window.__game.game.boss, { state: 'wind', mv: 'execute', st: window.__up })); // the very step: his blade is still up
   },
 };
