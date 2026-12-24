@@ -2384,6 +2384,6 @@
   - `gunner202.test` 22 条（六发打空、装弹被什么打断、44 和 45、枪托打断首领、散弹贴脸、攻速 +1000% 等）；e2e `gunner202` 电脑、竖屏各一条，真实按键和触屏，截图看过。
   - `balance:same`：四份和 v1.0.0 逐行相同。
   - `playthrough --cls gunner`（种子 1–3）打得通第一章、没有陨落。
-- 改了的旧测试：数剑士技能总数的几处（`armorAll`、`branch`、`skillinfo`、`text`、`digits`）改成“剑士照旧 26 个，枪手另数”；`classes201`（单元和 e2e）里“枪手什么都没有”改成“只有上踢、散弹”；`dojostats`、`skillbar` 用来当“不存在的技能”的编号 `kick` 现在真有了，换成 `moo`；`damage`、`ways`、`walkbot` 遍历普攻时认得 `gunner` 这一层。断言没有放宽。
+- 改了的旧测试：数剑士技能总数的几处（`armorAll`、`branch`、`skillinfo`、`text`、`digits`、`dojoAll`）改成“剑士照旧 26 个，枪手另数”；`classes201`（单元和 e2e）里“枪手什么都没有”改成“只有上踢、散弹”；`dojostats`、`skillbar` 用来当“不存在的技能”的编号 `kick` 现在真有了，换成 `moo`；`damage`、`ways`、`walkbot` 遍历普攻时认得 `gunner` 这一层。断言没有放宽。
 - 玩家能看到的变化：无（枪手只在 `?dev` 的修炼场里能选）。
 - 遗留问题 / 下一步：黄铜大厅平均 304 秒，超过剑士的 230 秒门槛：还没有枪、手雷和基础技能，数留给 213。帮助页提到的手雷 204 才有。下一步 203。
