@@ -26,6 +26,6 @@ export const REELS = {
   },
   async drop(s) {
     await dueEpic(s); const f = await s.film(); await f.on(); await s.hold(false);
-    await wait(700); await s.skill('arc'); await s.when((G) => G.items.some((i) => i.shown && G.D.equipment[i.v].tier === 4)); await wait(3900); return f.end();
+    await wait(700); await s.skill('arc'); await s.when((G) => G.items.some((i) => i.shown && G.D.equipment[i.v].tier === 4)); await wait(3300); return f.end();
   },
 };
