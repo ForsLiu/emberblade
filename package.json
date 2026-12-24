@@ -15,7 +15,8 @@
     "e2e": "playwright test",
     "e2e:shard": "node scripts/e2e/shard.mjs",
     "balance": "node scripts/balance/balance.mjs",
-    "dojo": "node scripts/dojo/dojo.mjs"
+    "dojo": "node scripts/dojo/dojo.mjs",
+    "store": "node scripts/store/store.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.63.0",

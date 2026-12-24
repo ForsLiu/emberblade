@@ -1,0 +1,68 @@
+// What `npm run store` makes (BACKLOG 197, SPEC M7 10., docs/ART.md 发布用的画面) and what it must never show. Pure: tests/unit/store197 reads it too.
+
+/** 天洞 (its place in data/dungeons.json) and the three endings are for those who play: no picture of them goes on a shop page. */
+export const HOLE = 10;
+export const ENDINGS = ['star', 'cut', 'moon'];
+
+/** Throws for a scene that gives the end of the story away. */
+export function allow({ dungeon = null, boss = null, ending = null } = {}) {
+  if (ending !== null) throw new Error(`store: no picture of an ending (${ending})`);
+  if (dungeon !== null && !(Number.isInteger(dungeon) && dungeon >= 0 && dungeon < HOLE)) throw new Error(`store: no picture of dungeon ${dungeon}`);
+  if (boss === 'shadow') throw new Error('store: no picture of the last boss');
+}
+
+export const SHOT = { w: 1920, h: 1080 }, CLIP = { w: 1440, h: 810, min: 5, max: 8 };
+/** All of store/ together, bytes. */
+export const MOST = 15 * 1024 * 1024;
+
+/** id → what it shows; the file is `{dir}/{id}.{ext}`. */
+export const SHOTS = {
+  launch: '没转职的剑士在黑泥洼挑飞一群', harold: '打断铁笼匠哈罗德', baul: '鲍尔的前摇和落点圈', blood: '血刃的血星',
+  rune: '灵阵师的法阵和统领', saint: '剑圣的剑域', epic: '史诗落地的光柱', town: '十二个人都在的落星镇',
+};
+export const CLIPS = { break: '打断首领', awaken: '三派的觉醒技', drop: '史诗掉落' };
+export const ART = { K1: '标题图', K4: '落星镇', K5: '铁笼', K6: '觉醒', K7: '请帖', K8: '刑台' };
+
+/** Every file, in order: { file, what, w, h, secs? }. */
+export const FILES = [
+  ...Object.entries(SHOTS).map(([id, what]) => ({ file: `shots/${id}.png`, what, ...SHOT })),
+  ...Object.entries(CLIPS).map(([id, what]) => ({ file: `clips/${id}.webm`, what, w: CLIP.w, h: CLIP.h })),
+  ...Object.entries(ART).map(([id, what]) => ({ file: `art/${id}.png`, what, ...SHOT })),
+];
+
+/** docs/STORY.md's 商店页, word for word, as store/介绍.md. */
+export function intro(story) {
+  const at = story.indexOf('### 商店页（不进游戏）'), end = story.indexOf('\n## ', at);
+  if (at < 0 || end < 0) throw new Error('store: docs/STORY.md has no 商店页');
+  const body = story.slice(story.indexOf('- **一句话**', at), end).trim();
+  if (body.includes('月')) throw new Error('store: 商店页 has a 月 in it');
+  return `# 坠星\n\n${body}\n`;
+}
+
+/** Width and height of a PNG. */
+export function pngSize(b) {
+  if (b.toString('latin1', 1, 4) !== 'PNG') throw new Error('store: not a PNG');
+  return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) };
+}
+/** Width, height and seconds of a WebM, read off its blocks: the browser's recorder writes no length into the head. */
+export function webmSize(b) {
+  if (b.readUInt32BE(0) !== 0x1a45dfa3) throw new Error('store: not a WebM');
+  const out = { w: 0, h: 0, secs: 0 }, INSIDE = new Set([0x18538067, 0x1654ae6b, 0xae, 0xe0, 0x1f43b675, 0xa0]); // Segment, Tracks, a track, its video, Cluster, BlockGroup
+  const uint = (at, n) => { let v = 0; for (let i = 0; i < n; i++) v = v * 256 + b[at + i]; return v; };
+  let at = 0, cluster = 0;
+  while (at < b.length) {
+    const idLen = Math.clz32(b[at]) - 23, id = uint(at, idLen); at += idLen;
+    const n = Math.clz32(b[at]) - 23, size = uint(at, n) - 2 ** (7 * n); at += n;
+    if (INSIDE.has(id)) continue; // (a size left open or not, what is in it comes next)
+    if (id === 0xb0) out.w = uint(at, size); else if (id === 0xba) out.h = uint(at, size); else if (id === 0xe7) cluster = uint(at, size);
+    else if (id === 0xa3 || id === 0xa1) out.secs = Math.max(out.secs, (cluster + b.readInt16BE(at + 1)) / 1000);
+    at += size;
+  }
+  return out;
+}
+/** What is wrong with file `f` of FILES, whose bytes are `b`; '' if nothing. */
+export function flaw(f, b) {
+  const s = f.file.endsWith('.png') ? pngSize(b) : webmSize(b);
+  if (s.w !== f.w || s.h !== f.h) return `${f.file}: ${s.w}×${s.h}, not ${f.w}×${f.h}`;
+  return 'secs' in s && !(s.secs >= CLIP.min && s.secs <= CLIP.max) ? `${f.file}: ${s.secs.toFixed(1)} s, not ${CLIP.min} to ${CLIP.max}` : '';
+}

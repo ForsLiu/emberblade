@@ -1,0 +1,48 @@
+// BACKLOG 197 (SPEC M7 验收“商店素材”): store/ holds what its list says, in the sizes the shop wants, and nothing that gives the end away.
+import fs from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { DEFAULT_DATA } from '../../src/logic/data';
+// @ts-expect-error a plain script, without types
+import * as R from '../../scripts/store/rules.mjs';
+
+interface File { file: string; what: string; w: number; h: number; secs?: number }
+const read = (f: string): Buffer => fs.readFileSync(`store/${f}`), list = JSON.parse(read('清单.json').toString()) as File[], FILES = R.FILES as File[];
+
+describe('store/', () => {
+  it('the list is what the script makes: 8 screenshots, 3 clips, K1 and K4 to K8, no K9; nothing else lies there', () => {
+    expect(list.map(({ secs: _, ...f }) => f)).toEqual(FILES);
+    expect(list.filter((f) => f.file.startsWith('shots/'))).toHaveLength(8); expect(list.filter((f) => f.file.startsWith('clips/'))).toHaveLength(3);
+    expect(list.filter((f) => f.file.startsWith('art/')).map((f) => f.file)).toEqual(['K1', 'K4', 'K5', 'K6', 'K7', 'K8'].map((k) => `art/${k}.png`));
+    const there = (fs.readdirSync('store', { recursive: true, withFileTypes: true })).filter((d) => d.isFile()).map((d) => `${d.parentPath}/${d.name}`.replace(/\\/g, '/').replace(/^store\//, ''));
+    expect(there.sort()).toEqual([...list.map((f) => f.file), '介绍.md', '清单.json'].sort());
+  });
+  it('every file has its size, the clips 5 to 8 seconds; 15 MB in all at most', () => {
+    let all = 0; for (const f of list) { const b = read(f.file); all += b.length; expect(R.flaw(f, b), f.file).toBe(''); if (f.secs !== undefined) expect(f.secs).toBeCloseTo(R.webmSize(b).secs, 0); }
+    expect(all).toBeLessThanOrEqual(15 * 1024 * 1024);
+  });
+  it('a wrong size or length is found', () => {
+    const png = list[0], clip = list.find((f) => f.file.endsWith('.webm'))!;
+    expect(R.flaw({ ...png, w: 1280 }, read(png.file))).toContain('not 1280'); expect(R.flaw({ ...clip, h: 1 }, read(clip.file))).toContain('810, not 1440×1');
+  });
+  it('介绍.md is docs/STORY.md’s 商店页 word for word, without 月', () => {
+    const text = read('介绍.md').toString(), story = fs.readFileSync('docs/STORY.md', 'utf8');
+    expect(text).toBe(R.intro(story)); expect(story).toContain(text.replace('# 坠星\n\n', '').trim());
+    for (const k of ['一句话', '短介绍', '长介绍', '特点', '要求', '标签']) expect(text).toContain(`**${k}**`);
+    expect(text + JSON.stringify(list)).not.toContain('月');
+  });
+});
+
+describe('the scripts give nothing away', () => {
+  it('天洞, 你的影子 and an ending are refused, every other dungeon is let in', () => {
+    const D = DEFAULT_DATA.dungeons; expect(D[R.HOLE].name).toBe('天洞'); expect(D[R.HOLE].boss).toBe('shadow'); expect(D).toHaveLength(R.HOLE + 1);
+    for (let i = 0; i < R.HOLE; i++) expect(() => R.allow({ dungeon: i, boss: D[i].boss })).not.toThrow();
+    for (const bad of [{ dungeon: R.HOLE }, { dungeon: 1.5 }, { dungeon: -1 }, { boss: 'shadow' }, ...R.ENDINGS.map((ending: string) => ({ ending })), { ending: 'choice' }]) expect(() => R.allow(bad), JSON.stringify(bad)).toThrow('store: no picture');
+    expect(R.ENDINGS).toContain('moon');
+  });
+  it('a scene is only entered and taken through that check', () => {
+    const stage = fs.readFileSync('scripts/store/stage.mjs', 'utf8'), rest = ['shots', 'clips', 'art'].map((f) => fs.readFileSync(`scripts/store/${f}.mjs`, 'utf8')).join('\n');
+    expect(stage).toMatch(/async enter\([^)]*\) \{\n\s+allow\(\{ dungeon \}\);/);
+    expect(rest).not.toMatch(/goto\('play'|startGame|\.room\(|\.well\(|ending|moon|skyEnd|\?dev|dojo/);
+    expect(fs.readFileSync('scripts/store/store.mjs', 'utf8')).toMatch(/await s\.check\(\); await take\(s\)/);
+  });
+});
