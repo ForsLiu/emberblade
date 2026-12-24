@@ -19,7 +19,7 @@ import { fixSeed, overrideRandom } from '../../src/logic/rng';
 import { runStats } from '../../src/logic/stats';
 import { skillInfo } from '../../src/logic/skillInfo';
 import { learned } from '../../src/logic/absorb';
-import { statusOf } from '../../src/logic/status';
+import { isElite, statusOf } from '../../src/logic/status';
 import { has } from '../../src/logic/afflict';
 import { keepsCopy, SAVE_VERSION, upgrade } from '../../src/logic/saveVersion';
 import type { GrenadeProj, Mon, WaveProj } from '../../src/logic/types';
@@ -105,6 +105,10 @@ describe('哨戒炮台', () => {
   });
   it('one blow on several: the nearest to the hero, whichever came into the room last', () => {
     const near = post(50), far = post(90); expect(W.ents.indexOf(far)).toBeGreaterThan(W.ents.indexOf(near)); cast('turret'); cast('flamer'); expect(machinesOut()[0].target).toBe(near);
+  });
+  it.each([[0, 1], [1, 0]])('one blow on an elite farther off and a small one nearer: the elite, whichever came in last (%i, %i)', (...order) => {
+    for (const i of order) { const m = makeMon(i ? 'golem' : 'skeleton', i ? 285 : 250, 222); m.inv = 0; m.hp = m.maxHp = 1e5; go(m, 'idle'); m.cd = 99; W.ents.push(m); }
+    const big = W.ents.find((e) => e.kind === 'golem')!; expect(isElite(big)).toBe(true); cast('turret'); expect(machinesActive()).toBe(false); press('scatter'); until(machinesActive, 1); steps(12); expect(machinesOut()[0].target).toBe(big);
   });
   it('one behind it too, up in the air too; it takes no hit and stands in nobody\'s way', () => {
     const m = post(-60); cast('turret'); strike(m); steps(12); expect(machinesOut()[0].face).toBe(-1); expect(hits('turret')).toBe(1); expect(W.ents).not.toContain(machinesOut()[0]);
