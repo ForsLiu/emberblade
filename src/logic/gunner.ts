@@ -100,7 +100,7 @@ function shoot(e: Hero, s0: WaveSpec): void {
 const FIRE = '#ff8a2a', GOLD = '#ffd36b', IVORY = '#efe3c8', SMOKE = '#5a5a68', BRASS = '#b08d57';
 /** The fire at the muzzle (docs/ART.md 枪口的火): `r` px, two frames, a gold point in it, a thread of smoke. */
 function flash(e: Hero, r: number, up = 0): void {
-  const x = e.x + e.face * MUZZLE.x, z = e.z + MUZZLE.z + up;
+  const x = e.x + e.face * (MUZZLE.x + 4), z = e.z + MUZZLE.z + 1 + up; // the end of the barrel as it is drawn
   W.parts.push({ t: 'muzzle', x, y: e.y, z, face: e.face, vx: 0, vz: 0, life: 0.034, max: 0.034, size: r, col: FIRE });
   W.parts.push({ t: 'smoke', x: x + e.face * 3, y: e.y, z: z + 2, vx: e.face * rnd(4, 12), vz: rnd(8, 16), life: 0.35, max: 0.35, size: 2, col: SMOKE });
 }

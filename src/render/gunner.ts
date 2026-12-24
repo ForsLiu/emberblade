@@ -47,8 +47,8 @@ export function gunPose(h: Hero, p: Pose, walk: () => void): void {
   if (h.state === 'guard') { p.arm = -0.1; p.far = [9, -21]; }
   if (h.state !== 'move' || !h.move) return;
   const k = h.mkey, t = h.mt, d = h.move;
-  /** The arm thrown up by a shot at `at` s, by `up`, down again in a tenth of a second. */
-  const kick = (at: number, up: number): number => (t >= at ? -up * clamp(1 - (t - at) / 0.12, 0, 1) : 0);
+  /** The arm thrown up by a shot at `at` s, by `up`, down again in a tenth of a second: level while its two frames of fire are there. */
+  const kick = (at: number, up: number): number => (t >= at + 0.034 ? -up * clamp(1 - (t - at - 0.034) / 0.12, 0, 1) : 0);
   const still = (): void => { if (Math.abs(h.vx) + Math.abs(h.vy) > 12) walk(); else { p.legA = 4; p.legB = -4; p.liftA = 0; p.liftB = 0; } };
   if (k === 'atk1' || k === 'atk2' || (k === 'atk3' && d.shots)) { p.crouch = 0; p.lean = 1; p.arm = kick(d.shots![0].t, k === 'atk3' ? 0.75 : 0.35); still(); }
   else if (k === 'atk3') { // the 枪托: drawn back by the cheek, then straight out, a long step into it

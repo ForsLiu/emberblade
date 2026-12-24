@@ -30,7 +30,7 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORTS.l
     await page.goto('./?dev&dojo'); await page.waitForFunction(() => !!window.__game?.hero); await page.evaluate(() => { window.__game.cls('gunner'); }); if (!tap) await page.click('#dkToggle');
     const place = (gap: number): Promise<void> => page.evaluate((d) => { const G = window.__game, p = G.ents.find((e: E) => e.kind === 'post'), h = G.hero; h.x = p.x - p.w / 2 - d; h.y = p.y; h.face = 1; }, gap);
     await place(150); await shot(page, `h.state === 'idle'`, `206_${tag}_idle`);
-    await page.keyboard.press('ArrowRight'); await page.keyboard.down('ArrowRight'); await shot(page, `h.state === 'run' && h.st > 0.2`, `206_${tag}_run`); await page.keyboard.press('KeyC'); await shot(page, `h.mkey === 'roll' && h.mt > 0.12`, `206_${tag}_roll`); await page.keyboard.up('ArrowRight');
+    await page.keyboard.press('ArrowRight'); await page.keyboard.down('ArrowRight'); await shot(page, `h.state === 'run' && Math.abs(h.vx) > 150 && h.x > E.ents.find((e) => e.kind === 'post').x - 60`, `206_${tag}_run`); await page.keyboard.press('KeyC'); await shot(page, `h.mkey === 'roll' && h.mt > 0.12`, `206_${tag}_roll`); await page.keyboard.up('ArrowRight');
     await expect.poll(() => page.evaluate(() => window.__game.hero.state)).toBe('idle'); await place(12); await page.keyboard.down('KeyX'); await shot(page, `h.move?.name === '枪托' && h.mt > 0.17`, `206_${tag}_butt`);
     await place(150); await shot(page, `h.mkey === 'atk1' && h.mt > 0.062`, `206_${tag}_shot`); await shot(page, `h.mkey === 'reload' && h.mt > 0.2`, `206_${tag}_shells`); await page.keyboard.up('KeyX');
     expect(errors).toEqual([]); await ctx.close();
