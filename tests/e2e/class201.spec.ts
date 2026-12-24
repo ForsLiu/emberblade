@@ -1,11 +1,12 @@
 import { test, expect } from '@playwright/test';
-import { collectErrors, openGame, SHOTS, VIEWPORTS } from './helpers';
+import { collectErrors, SHOTS, VIEWPORTS } from './helpers';
 
 // BACKLOG 201: in the 修炼场 `__game.cls` puts the 枪手 (still an empty shell, not open) on the save copy: the panel's 职业
 // and 职业和分支 follow, the skill page has nothing of the 剑士's, the plain moves still work; leaving brings the 剑士 back.
 test('d: 修炼场, another class: its own branches and skills only', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: VIEWPORTS.desktop }), page = await ctx.newPage(), errors = collectErrors(page, 'd ');
-  await openGame(page, '?dev&dojo&learn=all&branch=blood');
+  await page.goto('./?dev&dojo&learn=all&branch=blood'); // straight in, no title
+  await expect(page.locator('#dojo')).toBeVisible();
   const opts = (id: string): Promise<string[]> => page.locator(`${id} option`).allTextContents();
   await expect.poll(() => opts('#dkCls')).toEqual(['剑士']); // only the open ones
   expect(await opts('#dkBranch')).toEqual(['没转职', '血刃', '灵阵师', '剑圣']);

@@ -62,7 +62,7 @@ function run(b: BranchId, seqKey: SeqKey, g: Gear): Out {
 }
 const pct = (a: number, b: number): string => `${a >= b ? '+' : ''}${((a / b - 1) * 100).toFixed(1)}%`;
 
-it('装备的平衡: each 史诗 on its sequence 15 %–80 % over its base (同档稀有)', () => {
+it.skipIf(!BRANCHES.length)('装备的平衡: each 史诗 on its sequence 15 %–80 % over its base (同档稀有)', () => {
   console.log(`\n修炼场·史诗（Lv${G.lv}，全身 Lv${G.lv} 稀有，武器 +${G.plus}，底子是同等级的稀有武器，首领体型木桩（seqCrowd 是 ${G.crowd} 个小怪木桩），${G.seconds} 秒，种子 1；“去掉词条只看效果”：史诗的品级和词条换成底子的，只剩效果）`);
   console.log('| 史诗 | 分支 | 序列 | 底子每秒 | 史诗每秒 | 比底子 | 去掉词条只看效果 | 史诗名下的伤害 | 打断 |\n|---|---|---|---|---|---|---|---|---|');
   const bases = new Map<string, Out>();
@@ -83,7 +83,7 @@ it('装备的平衡: each 史诗 on its sequence 15 %–80 % over its base (同�
   }
 });
 
-it('装备的平衡: each 5 件 set on seqCrowd: its skill ≥ 1.3 × per cast over 3 件, the sequence ≤ 1.6 × without', () => {
+it.skipIf(!BRANCHES.length)('装备的平衡: each 5 件 set on seqCrowd: its skill ≥ 1.3 × per cast over 3 件, the sequence ≤ 1.6 × without', () => {
   console.log(`\n修炼场·防具套 5 件（seqCrowd：${G.crowd} 个小怪木桩，Lv${G.lv}，其余照上表）`);
   console.log('| 套装 | 分支 | 那一招 | 3 件每次施放 | 5 件每次施放 | 5 件 / 3 件 | 不穿每秒 | 5 件每秒 | 5 件 / 不穿 |\n|---|---|---|---|---|---|---|---|---|');
   for (const [id, s] of Object.entries(DEFAULT_DATA.sets)) {
@@ -103,7 +103,7 @@ it('装备的平衡: each 5 件 set on seqCrowd: its skill ≥ 1.3 × per cast o
   }
 });
 
-it('装备的平衡: each branch in its own two sets and one of its own 史诗 on seqAwake, the highest ≤ 1.25 × the lowest', () => {
+it.skipIf(!BRANCHES.length)('装备的平衡: each branch in its own two sets and one of its own 史诗 on seqAwake, the highest ≤ 1.25 × the lowest', () => {
   console.log(`\n修炼场·三派专属（seqAwake，首领体型木桩，防具套 5 件 + 首饰套 3 件 + 一把专属史诗，Lv${G.lv}）`);
   console.log('| 分支 | 套装 | 史诗 | 每秒伤害 |\n|---|---|---|---|');
   const rows: { b: BranchId; name: string; dps: number }[] = [];

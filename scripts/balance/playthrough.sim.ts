@@ -18,7 +18,7 @@ import { lakeData } from '../../src/logic/lake';
 import { bossFights, hurtTable, moveShares } from './bossFights';
 import { checkM5, m5Table } from './playthroughM5';
 import { m6Checks, m6Table } from './playthroughM6';
-import { BRANCHES } from '../cls';
+import { BRANCHES, CLS } from '../cls';
 
 const E = process.env;
 const seeds = (E.SEEDS || Array.from({ length: 20 }, (_, i) => i + 1).join(',')).split(',').map(Number);
@@ -140,7 +140,7 @@ function checkFirst(res: Result): void {
 
 /** The six base skills (SPEC M3.6: two per branch, learned by level or star core before 拜师). */
 const CH1_BOSSES = CH1.map((i) => DEFAULT_DATA.dungeons[i].boss);
-const BASE = Object.keys(DEFAULT_DATA.skills).filter((k) => { const f = DEFAULT_DATA.skills[k].from; return DEFAULT_DATA.skills[k].school !== 'common' && ('level' in f || ('core' in f && CH1_BOSSES.includes(f.core))); });
+const BASE = Object.keys(DEFAULT_DATA.skills).filter((k) => { const f = DEFAULT_DATA.skills[k].from; return DEFAULT_DATA.skills[k].cls === CLS && DEFAULT_DATA.skills[k].school !== 'common' && ('level' in f || ('core' in f && CH1_BOSSES.includes(f.core))); });
 /** The base skills learned by a level (cleave, iceCircle, draw) or a star core before 黄铜大厅 (drain, fireCircle): each seed uses them (SPEC M3.6 验收·平衡). */
 const BASE_USED = BASE.filter((k) => { const f = DEFAULT_DATA.skills[k].from; return 'level' in f || ('core' in f && DEFAULT_DATA.dungeons.findIndex((d) => d.boss === f.core) < nD - 1); });
 const preRows = (res: Result, s?: number): Row[] => [...res.all, ...res.grind, ...res.pickGrind].filter((r) => s === undefined || r.seed === s);

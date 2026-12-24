@@ -54,7 +54,7 @@ function usedAll(r: Out): void {
   }
 }
 
-it('修炼场 after the 镜湖: seqAwake within 1.35 ×, each ≥ 1.2 × its seq at the same level, every skill used (BACKLOG 117)', () => {
+it.skipIf(!BRANCHES.length)('修炼场 after the 镜湖: seqAwake within 1.35 ×, each ≥ 1.2 × its seq at the same level, every skill used (BACKLOG 117)', () => {
   const lv = DEFAULT_DATA.dojo.seqAwakeLv, awake = BRANCHES.map((b) => run(b, seqOf(b, true), lv)), plain = BRANCHES.map((b) => run(b, seqOf(b), lv));
   console.log(`\n修炼场（觉醒）：三派各用 data/dojo.json 的 \`seqAwake\`，对照同等级的 \`seq\`，Lv${lv}，学会全部技能，首领体型木桩，${SECONDS} 秒，种子 1`);
   console.log('| 分支 | 总伤害 | 每秒伤害 | 同等级 `seq` 每秒伤害 | 倍数 | 最多的三招 | 开启 / 解放 |\n|---|---|---|---|---|---|---|');
@@ -66,7 +66,7 @@ it('修炼场 after the 镜湖: seqAwake within 1.35 ×, each ≥ 1.2 × its seq
   expect.soft(hi / lo, 'seqAwake: highest ≤ 1.35 × lowest').toBeLessThanOrEqual(1.35);
 });
 
-it('修炼场: the three branches within 1.25 ×, every skill of the sequence used, top three differ', () => {
+it.skipIf(!BRANCHES.length)('修炼场: the three branches within 1.25 ×, every skill of the sequence used, top three differ', () => {
   const rows = BRANCHES.map((b) => run(b));
   console.log(`\n修炼场：三派各用 data/dojo.json 的 \`seq\`，Lv${DEFAULT_DATA.dojo.seqLv}，学会全部技能，首领体型木桩，${SECONDS} 秒，种子 1`);
   console.log('| 分支 | 序列 | 总伤害 | 每秒伤害 | 最多的三招 | 降灵 / 换剑次数 |\n|---|---|---|---|---|---|');
