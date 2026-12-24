@@ -36,7 +36,7 @@ for (const [tag, vp] of [['n', { width: 360, height: 640 }], ['s', { width: 667,
     };
     await shot('class'); await reach('ovClass', '#clsOk');
 
-    await page.evaluate((s) => { localStorage.clear(); localStorage.setItem('ember-trial-roster', JSON.stringify({ slots: [s, null, null, null, null, null], at: [1, 0, 0, 0, 0, 0], last: 0, mute: true })); }, FIXTURE); await openGame(page);
+    await page.evaluate((s) => { localStorage.clear(); localStorage.setItem('ember-trial-roster', JSON.stringify({ slots: [s, null, null, null, null, null], at: [1, 0, 0, 0, 0, 0], last: 0, mute: true })); }, FIXTURE); await openGame(page, '?dev'); // (转职 is only there with ?dev, BACKLOG 191)
     await press(page, '#tCont', true); await expect(page.locator('#ovTown')).toHaveClass(/show/);
     for (const [act, ov] of [['well', 'ovWell'], ['book', 'ovBook'], ['change', 'ovChange']] as const) {
       await press(page, `#ovTown [data-act="${act}"]`, true); await expect(page.locator(`#${ov}`)).toHaveClass(/show/); await shot(act);

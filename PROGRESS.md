@@ -2231,7 +2231,7 @@
   - 调参面板、判定框、冻结逐帧的键和帮助页那一行，只在 `?dev` 下有。
   - 以前在浏览器里存过修改数据的，里面带着“开着”的开关，读进来时不认，数值照旧。
 - 怎么验证的：`release191.spec` 三种屏幕（真实按钮拜师、进出修炼场存档逐字节不变、开发键没反应）；`change`、`dojo`、`layout`、`train`、`town`、`pad175`、`skillbar`、`ui183b` 本机过；`npm run check` 全过；截图看过；全量看 CI。
-- 改了的旧测试：`change.spec` 走 `?dev`；`dojo.spec` 不带 `?dev` 的那一段改成标题没有、落星镇有；`layout.spec` 的 Shift+T 不带 `?dev` 时打不开；`helpers.pickMaster` 按开关认两句确认；`classchange.test`“开着”改成“关着”；`chapter.test` 自己打开开关。断言没有放宽。
+- 改了的旧测试：`change.spec` 走 `?dev`；`dojo.spec` 不带 `?dev` 的那一段改成标题没有、落星镇有；`layout.spec` 的 Shift+T 不带 `?dev` 时打不开；`helpers.pickMaster` 按开关认两句确认；`classchange.test`“开着”改成“关着”；`chapter.test` 自己打开开关；`fullrun6`、`small183d` 看转职面板的那一步改成带 `?dev` 打开。断言没有放宽。
 - 审查：第一次不通过——存过的修改数据会把开关带回来；已修，单元和 e2e 各守一条。
 - 玩家能看到的变化：转职只有一次；修炼场没有作弊项。项目主人自己试东西走 https://forsliu.github.io/emberblade/?dev 。
 - 遗留问题 / 下一步：192 图标和网页清单。
