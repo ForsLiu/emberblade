@@ -1,4 +1,5 @@
-# The Windows build (BACKLOG 193): pack it, install it, play it, uninstall it. Not one of the jobs `automerge` waits for (ci.yml).
+# The Windows build (BACKLOG 193, 194): pack it, install it, play it, uninstall it; on master, started by pages.yml, then put it on
+# GitHub Releases. Not one of the jobs `automerge` waits for (ci.yml).
 name: desktop
 
 on:
@@ -8,7 +9,8 @@ on:
 
 concurrency:
   group: desktop-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  # a release half uploaded must not be cut off
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -70,3 +72,49 @@ jobs:
             desktop/out/zhuixing-setup.exe.sha256
             desktop/out/shots/
           if-no-files-found: warn
+
+  release:
+    needs: windows
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          name: zhuixing-windows
+          path: built
+      - name: Put it on Releases
+        run: |
+          set -euo pipefail
+          root=$PWD
+          cd built
+          sha256sum -c zhuixing-setup.exe.sha256
+          node "$root/desktop/notes.mjs" "$GITHUB_SHA" < zhuixing-setup.exe.sha256 > notes.md
+          files=(zhuixing-setup.exe zhuixing-setup.exe.sha256)
+          # `windows` is always the newest, so the link to it never changes
+          if gh release view windows > /dev/null 2>&1; then
+            gh release upload windows "${files[@]}" --clobber
+            # the checksum on the page right after the file; moving the tag can be refused (master has moved on), and matters least
+            gh release edit windows --title '坠星 电脑版' --notes-file notes.md
+            gh api -X PATCH "repos/$GH_REPO/git/refs/tags/windows" -f sha="$GITHUB_SHA" -F force=true > /dev/null
+          else
+            gh release create windows "${files[@]}" --target "$GITHUB_SHA" --title '坠星 电脑版' --notes-file notes.md
+          fi
+          # a new version number is kept for good under its own tag (0.0.0: there was no version yet)
+          v=$(node -p "require('$root/package.json').version")
+          if [ "$v" != 0.0.0 ] && ! gh release view "v$v" > /dev/null 2>&1; then
+            gh release create "v$v" "${files[@]}" --target "$GITHUB_SHA" --title "坠星 $v" --notes-file notes.md
+          fi
+      - name: What was put there is what was built
+        run: |
+          set -euo pipefail
+          mkdir back && cd back
+          gh release download windows
+          sha256sum -c zhuixing-setup.exe.sha256
+          cmp zhuixing-setup.exe.sha256 ../built/zhuixing-setup.exe.sha256
