@@ -117,7 +117,7 @@ function heroAct(h: Hero): boolean {
 /** Inside a move's cancel window: skills, back-step and jump cancel; attack continues the chain. */
 function heroCancel(h: Hero): void {
   const b = inp.buf, fresh = !!b && game.atime - inp.bufT < BUF_T, k = h.mkey;
-  if (fresh && isSkillKey(b!) && h.z > 0 && h.move?.hover && !skillSpec(b)?.hover) return; // still up from a 滞空射击 (BACKLOG 204): it waits for the ground
+  if (fresh && isSkillKey(b!) && h.z > 0 && isGunner() && !skillSpec(b)?.hover) return; // 枪手 (BACKLOG 204): off the floor (跃射, 滞空射击) only 滞空射击 starts, the rest waits for the ground
   if (fresh && isSkillKey(b!) && b !== k && k !== 'back' && k !== 'roll') { if (trySkill(h, b as SkillKey)) return; }
   if (fresh && b === k && isSkillKey(b!)) { const f = again(h, b); if (f) { inp.buf = null; startMove(h, f, b, true); sfx('heavy'); return; } } // the next stomp (BACKLOG 131)
   if (fresh && (b === 'back' || b === 'roll') && (!['back', 'roll', 'meteor', 'spin'].includes(k!) || setFxOf(h.move)) && h.z <= 0 && h.backCd <= 0) { evade(h, b); return; }

@@ -328,7 +328,7 @@
     "name": "滞空射击", "desc": "跳到半空，朝斜下方扫射。", "school": "pistol", "cls": "gunner", "cat": "gun", "from": {"core": "baul"}, "lv": 17, "type": "phys", "ways": ["direct"],
     "armor": false, "inv": [0.02, 0.14], "mp": 45, "cd": 8, "dur": 1.1, "cancel": 0.9, "move": 70, "lockFace": true,
     "hover": {"z": 50, "rise": 0.16, "to": 0.95},
-    "multi": {"from": 0.18, "to": 0.95, "every": 0.098, "box": [6, 120, 22, -90, 30], "mult": 0.5, "knock": 12, "stun": 0.3, "gun": true},
+    "multi": {"from": 0.18, "to": 0.95, "every": 0.098, "box": [0, 120, 22, -90, 30], "mult": 0.5, "knock": 12, "stun": 0.3, "gun": true},
     "bot": {"from": 10, "to": 105}
   }
 }

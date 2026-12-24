@@ -139,6 +139,10 @@ describe('滞空射击', () => {
     press('jump'); steps(6); press('kick'); steps(1); expect(h().state).toBe('jump'); until(free); steps(30);
     press('hover'); until(() => h().mkey === 'hover' && h().mt > 0.92); press('kick'); steps(1); expect(h().mkey).toBe('hover'); expect(uses('kick')).toBe(0);
   });
+  it('out of a 跃射 as it ends, no other skill either (review 204)', () => {
+    for (const k of ['kick', 'scatter', 'grenade', 'fanfire', 'spinKick']) { again(); press('jump'); steps(8); press('atk'); until(() => h().mkey === 'air' && h().mt > 0.33); const n = uses(k); press(k); until(() => h().z <= 0 || uses(k) > n); expect(h().z, k).toBe(0); inp.buf = null; steps(1); until(free, 4); }
+  });
+  it('one at the feet is struck at any skill range', () => { setAttrs({ range: 10 }); again(); post(15); expect(rise().hits).toBe(8); setAttrs({ range: 0 }); });
   it('drifts the way held without turning, not in depth; 无敌 only as it leaves the floor', () => {
     press('hover'); steps(4); expect(statusOf(h())).toBe('inv'); inp.pad = { x: -1, y: 1, run: false }; until(() => h().mt > 0.25); expect(statusOf(h())).toBeNull(); const x = h().x, y = h().y; steps(20);
     expect((x - h().x) / (20 * STEP)).toBeCloseTo(70, 0); expect(h().face).toBe(1); expect(h().y).toBe(y); inp.pad = null;
