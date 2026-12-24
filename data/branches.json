@@ -40,7 +40,7 @@
     "bot": { "stand": 110, "rally": 2, "wind": 120 } },
   "pistol": { "name": "双枪客", "master": "jesse", "line": "贴着脸打，随时换五种子弹", "col": "#c8455a", "sig": "ammo", "passives": ["双枪", "五种子弹"],
     "core": {
-      "twin": { "mag": 12, "moveAtk": 0.85, "gap": 0.05, "mult": { "atk1": 0.45, "atk2": 0.45, "atk3": 0.74 }, "fan": 0.62, "near": 90, "up": 0.15 },
+      "twin": { "mag": 12, "moveAtk": 0.85, "gap": 0.05, "mult": { "atk1": 0.45, "atk2": 0.45, "atk3": 0.74 }, "stop": 0.02, "fan": 0.62, "near": 90, "up": 0.15 },
       "ammo": { "start": "fire",
         "fire":   { "name": "燃烧弹", "dir": "up", "key": "KeyW", "col": "#ff8a2a" },
         "glue":   { "name": "黏胶弹", "dir": "left", "key": "KeyA", "col": "#bcd7ff", "every": 0.2, "full": 5 },

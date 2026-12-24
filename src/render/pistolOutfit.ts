@@ -10,8 +10,9 @@ import { HIDE } from './gunnerOutfit';
 import type { Pose } from './heroPose';
 
 export const CAPE: Ramp = ['#e8707e', '#c8455a', '#7c2238'];
-export const PISTOL_DRESS: Dress = { coat: [CAPE[2], LEATHER[1], LEATHER[1]], sleeve: HAIR, legs: HIDE, trim: LEATHER[1] };
-const PAL = { a: HIDE[0], b: HIDE[1], c: HIDE[2], R: CAPE[0], r: CAPE[1], q: CAPE[2], B: LAMP_EDGE, H: HAIR[0], L: HAIR[1], D: HAIR[2], i: INK_LINE };
+export const PISTOL_DRESS: Dress = { coat: [CAPE[2], LEATHER[1], LEATHER[1]], sleeve: HAIR, legs: [LEATHER[0], LEATHER[1], LEATHER[1]], trim: LEATHER[1] };
+/** The hat's light edge is the brass's sand (24 colours a sprite). */
+const PAL = { a: LAMP_EDGE, b: HIDE[1], c: HIDE[2], R: CAPE[0], r: CAPE[1], q: CAPE[2], B: LAMP_EDGE, H: HAIR[0], L: HAIR[1], D: HAIR[2], i: INK_LINE };
 
 /** The hat on the back, seen half from the side, under the cape's edge. */
 function hatBack(x: number, by: number, s: number): void {
@@ -59,6 +60,6 @@ export function pistolBall(eye: string): void {
     '..qqqPPPkkkkk......',
     '....pPPpkkk........',
     '......ppkk.........',
-  ], { ...PAL, W: TIP, s: SKIN[1], S: SKIN[0], e: eye, k: LEATHER[1], P: HIDE[0], p: HIDE[1], m: MARK, M: TIP, G: '#8a8a9c', r: CAPE[1] });
+  ], { ...PAL, W: TIP, s: SKIN[1], S: SKIN[0], e: eye, k: LEATHER[1], P: HIDE[1], p: HIDE[2], m: MARK, M: TIP, G: '#8a8a9c', r: CAPE[1] });
   px(1, -4, 5, 2, SCARF[1]); px(1, -4, 3, 1, SCARF[0]);
 }

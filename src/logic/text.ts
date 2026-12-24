@@ -59,7 +59,7 @@ export const TextSchema = z.object({
       /** 统领降临 and 全军冲锋 (BACKLOG 115) */ lord: s, burst: s, charge: s,
       /** 剑域 and 万剑齐发 (BACKLOG 116) */ sword: s, volley: s,
       /** 巡夜者 5 件's rings (BACKLOG 131, docs/STORY.md M5 技能信息) */ ring1: s, ring2: s, /** 晨曦 5 件 (BACKLOG 132) */ pillar: s, /** 剑术院 5 件 (BACKLOG 137) */ back: s, /** 散弹 (BACKLOG 202): from afar, in the enemy's face */ bullet: s, close: s, /** 回旋踢射 (BACKLOG 204) */ kick: s, /** BACKLOG 205 */ shell: s, flame: s, selfBlow: s, turret: s }),
-    /** 换弹, and the kind of bullet a 枪术 fires now (BACKLOG 209) */ ammoFull: s, ammoFirst: s, ammoNow: s, /** 齐射 (BACKLOG 208) */ rallyFirst: s, rallyNone: s,
+    /** 换弹, and the kind of bullet a 枪术 fires now (BACKLOG 209) */ ammoFull: s, ammoFirst: s, ammoNow: s, /** before the kind loaded, in 五种子弹's lines */ ammoHere: s, /** 齐射 (BACKLOG 208) */ rallyFirst: s, rallyNone: s,
     lowHpMax: s, lowHpNow: s, heal: s, slowTick: s, slowLayer: s, freezeAt: s, breakAt: s, circle: s, inBuff: s, detonate: s, weaponNow: s, touch: s, aspd: s,
     /** 拔刀术 and 剑气斩 (BACKLOG 87, docs/STORY.md M3.6 技能信息): the hold, damage by charge, 无敌 after the release, their rules. */
     charge: s, ranged: s, invAfter: s, drawMore: s, drawStore: s, slashFirst: s, slashStore: s,
@@ -93,7 +93,7 @@ export const TextSchema = z.object({
     awakeTime: s, awakeUnleash: s, awakeKeep: s, awakeOnce: s, unleashArmor: s,
   }),
   /** 被动的信息 (BACKLOG 89, docs/STORY.md M3.6 被动的信息): the second line, the last line, each passive's lines by its name ({百分比}, {秒}, {数字}, {个数}, {层数} filled in order). */
-  passive: z.object({ head: s, other: s, lines: z.record(s, z.array(s).min(1)), /** before the kind of bullet loaded (五种子弹) */ now: s }),
+  passive: z.object({ head: s, other: s, lines: z.record(s, z.array(s).min(1)) }),
   roster: z.object({ title: s, clsBranch: s, progress: s, progressDone: s, chapters: z.array(s).min(1), played: s, del: s, empty: s, full: s, delAsk: s, delYes: s, delNo: s, /** 导出、导入存档 (BACKLOG 195) */ out: s, in: s, gave: s, took: s, notSave: s, noRoom: s }),
   /** Naming panel after 新游戏 (docs/STORY.md M2 用的文案·新游戏起名): title, the small print under the box, the button. */
   nameTitle: s, nameHint: s, nameOk: s,

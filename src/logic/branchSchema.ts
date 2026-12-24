@@ -58,9 +58,9 @@ export const HeatCore = z.object({ max: num.positive(), per: num.min(0), wait: n
 export const WindCore = z.object({ reach: num.positive(), loose: num.positive().lt(1), rate: num.min(1), time: num.min(0) }).strict();
 /**
  * 双枪客's 双枪 (BACKLOG 209, logic/gunner.ts): `mag` shots in the two 弹巢; 点射, 连射 and 重弹 fire two bullets of `mult` each, `gap` s
- * apart, 快枪's are × `fan` each; `moveAtk` the share of walking speed kept while shooting; a bullet deals `up` more to an enemy within `near` px.
+ * apart, `stop` s of hit-stop each; 快枪's are × `fan` each; `moveAtk` the share of walking speed kept while shooting; a bullet deals `up` more to an enemy within `near` px.
  */
-export const TwinCore = z.object({ mag: num.int().positive(), moveAtk: prob, gap: num.positive(), mult: z.object({ atk1: num.positive(), atk2: num.positive(), atk3: num.positive() }).strict(), fan: num.positive(), near: num.positive(), up: num.min(0) }).strict();
+export const TwinCore = z.object({ mag: num.int().positive(), moveAtk: prob, gap: num.positive(), mult: z.object({ atk1: num.positive(), atk2: num.positive(), atk3: num.positive() }).strict(), stop: num.min(0), fan: num.positive(), near: num.positive(), up: num.min(0) }).strict();
 const round = { name: z.string().min(1), col: z.string().regex(/^#[0-9a-fA-F]{6}$/) }, side = { ...round, dir: z.enum(['up', 'left', 'down', 'right']), key: z.string().min(1) };
 /**
  * 五种子弹 (BACKLOG 209, logic/ammo.ts), each run from `start`; `dir` / `key` the cell and key on the 换弹 panel, `mid` the middle one.

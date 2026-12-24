@@ -104,7 +104,7 @@ describe('every skill writes 霸体 and 无敌 (SPEC M3.6 验收)', () => {
   it('all 26 of the 剑士\'s, and the 枪手\'s 10, have `armor` and `inv`; the ones with a window are the ones looked at below', () => {
     expect(SKILLS.filter((k) => DEFAULT_DATA.skills[k].cls !== 'gunner')).toHaveLength(26); expect(SKILLS.filter((k) => DEFAULT_DATA.skills[k].cls === 'gunner')).toEqual(['kick', 'scatter', 'grenade', 'fanfire', 'spinKick', 'hover', 'bigShot', 'windup', 'flamer', 'turret', 'vent', 'rally', 'ammo']); // BACKLOG 207, 208, 209; BACKLOG 202, 204, 205; // BACKLOG 112: 格挡; BACKLOG 113: the three 觉醒技 (their 解放's windows: tests/unit/awake.test.ts)
     for (const k of SKILLS) { const s = DEFAULT_DATA.skills[k]; expect(s.armor, k).toBeDefined(); expect(s.inv, k).toBeDefined(); }
-    expect(MOVES).toEqual(SKILLS.filter((k) => k !== 'swap' && k !== 'guard')); // 格挡 is held, not a move: its window is in guard.test.ts
+    expect(MOVES).toEqual(SKILLS.filter((k) => k !== 'swap' && k !== 'ammo' && k !== 'guard')); // 换弹 only opens its panel, as 换剑 (BACKLOG 209); 格挡 is held, not a move: its window is in guard.test.ts
     // the skills with a window, each looked at inside and outside it
     expect([...WINDOWED].sort()).toEqual(['bigShot', 'bloodRush', 'bloodStar', 'cleave', 'commander', 'deathKnight', 'drain', 'draw', 'fanfire', 'flamer', 'frenzy', 'guillotine', 'hover', 'meteor', 'requiem', 'rift', 'spin', 'swordField', 'vent', 'wheel']);
   });

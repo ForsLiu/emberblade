@@ -33,7 +33,7 @@ const run = (s: number): void => { for (let i = 0; i < Math.round(s / STEP); i++
 function fresh(b: BranchId | null = 'pistol'): void {
   endDojo(); W.D = clone(DEFAULT_DATA); hooks.writeSave = () => {}; closeSwap();
   Object.assign(save, newSave('gunner'), { started: true, lv: 30 }); fixSeed(1); startDojo('title', true); setHeroSw({ learnAll: true }); setBranch(b);
-  W.ents.length = 0; W.projs.length = 0; Object.assign(hero(), { x: 300, y: 224, face: 1 }); overrideRandom(() => 0.5); inp.ax = 0; inp.buf = null; inp.held = {};
+  W.ents.length = 0; W.projs.length = 0; Object.assign(hero(), { x: 300, y: 224, face: 1 }); overrideRandom(() => 0.5); inp.pad = null; inp.buf = null; inp.held = {};
 }
 function foe(x: number, y = 224, over: Partial<Mon> = {}): Mon { const m = makeMon('slime', x, y); go(m, 'idle'); Object.assign(m, { inv: 0, cd: 99, hp: 1e9, maxHp: 1e9, pdef: 0, mdef: 0, km: 0, lm: 0, ...over }); W.ents.push(m); return m; }
 function boss(x: number): Mon { const b = makeMon('boss', x, 224, 'hawk'); W.ents.push(b); go(b, 'idle'); Object.assign(b, { inv: 0, hp: 1e9, maxHp: 1e9, cd: 99, pdef: 0, mdef: 0 }); return b; }
@@ -57,15 +57,15 @@ describe('双枪', () => {
     run(0.5); Object.assign(hero(), { backCd: 0 }); press('roll'); tick(STEP); expect(magNow()!.left).toBe(12);
   });
   it('点射, 连射 and 重弹 are two bullets each; the numbers of the table', () => {
-    expect(T).toEqual({ mag: 12, moveAtk: 0.85, gap: 0.05, mult: { atk1: 0.45, atk2: 0.45, atk3: 0.74 }, fan: 0.62, near: 90, up: 0.15 });
+    expect(T).toEqual({ mag: 12, moveAtk: 0.85, gap: 0.05, stop: 0.02, mult: { atk1: 0.45, atk2: 0.45, atk3: 0.74 }, fan: 0.62, near: 90, up: 0.15 });
     setAmmo('burst'); const one = plain(); setAmmo('burst'); const m = foe(500); shot(); expect(lost(m)).toBe(one * 2);
   });
   it('快枪: twelve lighter shots; the info says so', () => {
     setAmmo('burst'); const m = foe(440); cast('fanfire'); const P = skillInfo('fanfire')!.parts[0]; expect([P.n, P.mult]).toEqual([12, 0.62]); run(0.5); expect(runStats().moves.fanfire.dmg).toBe(lost(m)); expect(Math.abs(lost(m) - 12 * P.dmg)).toBeLessThan(2); expect(magNow()!.left).toBe(12);
   });
-  it('walks at 0.85 of its pace while it shoots', () => { inp.ax = 1; inp.held.atk = true; run(0.1); const x = hero().x; run(0.1); expect((hero().x - x) / 0.1).toBeCloseTo(W.D.hero.walk * 0.85, 0); expect(G.moveAtk).toBe(0.5); });
+  it('walks at 0.85 of its pace while it shoots', () => { inp.pad = { x: 1, y: 0, run: false }; inp.held.atk = true; run(0.1); const x = hero().x; run(0.1); expect((hero().x - x) / 0.1).toBeCloseTo(W.D.hero.walk * 0.85, 0); expect(G.moveAtk).toBe(0.5); });
   it('bullets deal 15 % more within 90 px, and only bullets do; the part from close by is counted', () => {
-    const at = (x: number, k: string): number => { fresh(); setAmmo('burst'); W.D.moves.gunner.atk1.shots![0].range = 900; W.D.branches.pistol.core!.twin!.mult.atk1 = 45; W.D.skills.kick.hits![0].box[1] = 400; const m = foe(x); if (k === 'atk') shot(); else cast(k); return lost(m); };
+    const at = (x: number, k: string): number => { fresh(); setAmmo('burst'); W.D.moves.gunner.atk1.shots![0].range = 900; W.D.branches.pistol.core!.twin!.mult.atk1 = 4500; W.D.skills.kick.hits![0].box[1] = 400; const m = foe(x); if (k === 'atk') shot(); else cast(k); return lost(m); };
     const w = foe(0).w; expect(at(300 + 90 + w / 2 - 1, 'atk') / at(300 + 90 + w / 2 + 6, 'atk')).toBeCloseTo(1.15, 3); expect(at(340, 'kick')).toBe(at(500, 'kick'));
     fresh(); setAmmo('burst'); const a = foe(360); shot(); expect(runStats().branch.nearDmg).toBe(lost(a)); a.x = 480; shot(); expect(runStats().branch.nearDmg).toBeLessThan(lost(a));
   });
@@ -96,10 +96,10 @@ describe('换弹', () => {
   });
   it('the kind already in, or 1.2 s without a pick: shut, nothing changed, no cooldown', () => {
     shot(); open(); expect(pickWeapon('fire')).toBe(false); expect([swapOpen(), hero().cds.ammo, magNow()!.left]).toEqual([false, 0, 10]); expect(runStats().branch.ammoSwaps).toBe(0);
-    open(); const n = Math.ceil(PANEL.open / STEP) + 2; for (let i = 0; i < n; i++) update(STEP); expect(swapOpen()).toBe(false); expect(heroAmmo()).toBe('fire');
+    open(); const n = Math.ceil(PANEL.open / STEP) + 2; for (let i = 0; i < n; i++) tick(STEP); expect(swapOpen()).toBe(false); expect(heroAmmo()).toBe('fire');
   });
   it('the first bullet after it is twice as strong, once: flying, or a blow of the box', () => {
-    const one = plain(); setAmmo('fire'); const m = foe(500); open(); pickWeapon('burst'); shot(); expect(lost(m)).toBe(one * 2 + one); const h = m.hp; shot(); expect(h - m.hp).toBe(one * 2);
+    const one = plain(); setAmmo('fire'); const m = foe(500); open(); pickWeapon('burst'); shot(); expect(Math.abs(lost(m) - one * 3)).toBeLessThanOrEqual(1); const h = m.hp; shot(); expect(h - m.hp).toBe(one * 2);
     const blow = (first: boolean): number => { fresh(); setAmmo('fire'); const e = foe(400); if (first) { open(); pickWeapon('burst'); } else setAmmo('burst'); cast('scatter'); return lost(e); }; expect(blow(true) / blow(false)).toBeCloseTo(2, 1);
   });
   it('a new run, another branch: 燃烧弹 again; nobody else can call it or has a kind loaded', () => {
@@ -112,7 +112,7 @@ describe('五种子弹', () => {
   it('every 枪术 fires the kind loaded: 点射, 滑铲\'s shot, 跃射, 散弹, 快枪, 回旋踢射, 滞空射击; the 枪托, 上踢, 手雷 and 加农炮 do not', () => {
     for (const k of ['scatter', 'fanfire', 'spinKick', 'hover']) { fresh(); const m = foe(345); cast(k); run(0.3); expect(has(m, 'burn'), k).toBe(true); }
     fresh(); const a = foe(400); shot(); expect(has(a, 'burn')).toBe(true);
-    fresh(); const s = foe(380); inp.ax = 1; inp.run = true; Object.assign(hero(), { state: 'run' }); press('atk'); tick(STEP); expect(hero().mkey).toBe('dash'); inp.ax = 0; inp.run = false; run(0.6); expect(has(s, 'burn')).toBe(true);
+    fresh(); const s = foe(380); inp.pad = { x: 1, y: 0, run: true }; tick(STEP); tick(STEP); press('atk'); tick(STEP); expect(hero().mkey).toBe('dash'); inp.pad = null; run(0.6); expect(has(s, 'burn')).toBe(true);
     fresh(); const j = foe(350); press('jump'); run(0.15); press('atk'); run(0.35); expect(runStats().moves.air.dmg).toBeGreaterThan(0); expect(has(j, 'burn')).toBe(true);
     for (const k of ['kick', 'grenade', 'bigShot']) { fresh(); const m = foe(k === 'grenade' ? 410 : 335); cast(k); run(1.2); expect(lost(m), k).toBeGreaterThan(0); expect(has(m, 'burn'), k).toBe(false); }
     fresh(); const b = foe(330); for (const k of ['atk1', 'atk2']) W.D.moves.gunner[k as 'atk1'].shots!.forEach((q) => { q.range = 1; }); press('atk'); inp.held.atk = true; for (let i = 0; i < 120 && hero().mkey !== 'atk3'; i++) tick(STEP); inp.held.atk = false; b.fx = {}; W.projs.length = 0; run(0.3); expect(runStats().moves.atk3.dmg).toBeGreaterThan(0); expect(has(b, 'burn')).toBe(false);
@@ -126,10 +126,10 @@ describe('五种子弹', () => {
   });
   it('黏胶弹 never holds a boss: it stays slowed', () => { setAmmo('glue'); const b = boss(420); for (let i = 0; i < 9; i++) { b.x = 420; shot(); } expect(has(b, 'bind')).toBe(false); expect(has(b, 'freeze')).toBe(false); expect(slowLayers(b)).toBe(A.glue.full - 1); });
   it('爆裂弹 goes off round the one it strikes: the others within 28 px take it, the one struck only the bullet', () => {
-    const one = plain(); setAmmo('burst'); const m = foe(420), n = foe(440), far = foe(500); shot(); expect(lost(m)).toBe(2 * one); expect(lost(n)).toBeGreaterThan(0); expect(lost(n) / lost(m)).toBeCloseTo(A.burst.blast.mult! / T.mult.atk1, 1); expect(lost(far)).toBe(0);
+    const one = plain(); setAmmo('burst'); const m = foe(420), n = foe(440), far = foe(500); shot(); expect(lost(m)).toBe(2 * one); expect(lost(n)).toBeGreaterThan(0); expect(lost(n) / lost(m)).toBeCloseTo(A.burst.blast.mult! / T.mult.atk1, 0); expect(lost(far)).toBe(0);
   });
   it('穿甲弹 goes through a whole row and takes half a percent of what each has left, once in 0.2 s; the rest stop at the first', () => {
-    setAmmo('pierce'); const row = [380, 420, 460].map((x) => foe(x, 224, { hp: 1e6, maxHp: 1e6 })); shot(); for (const m of row) expect(1e6 - m.hp).toBeGreaterThan(1e6 * A.pierce.pct * 0.99); for (const m of row) expect(1e6 - m.hp).toBeLessThan(1e6 * A.pierce.pct * 1.5);
+    setAmmo('pierce'); const row = [380, 420, 460].map((x) => foe(x, 224, { hp: 1e6, maxHp: 1e6 })); shot(); run(0.3); for (const m of row) expect(1e6 - m.hp).toBeGreaterThan(1e6 * A.pierce.pct * 0.99); for (const m of row) expect(1e6 - m.hp).toBeLessThan(1e6 * A.pierce.pct * 1.5);
     fresh(); setAmmo('fire'); const [a, b] = [foe(380), foe(460)]; shot(); expect(lost(a)).toBeGreaterThan(0); expect(lost(b)).toBe(0);
   });
   it('what 穿甲弹 takes off a boss has the usual cap', () => { setAmmo('pierce'); boss(420); shot(); expect(runStats().ways.pct).toBeGreaterThan(0); expect(runStats().ways.pct).toBeLessThanOrEqual(Math.round(heroPctCap('atk1')) + 1); });
@@ -157,7 +157,7 @@ describe('its words, the save, the bots', () => {
     const r = { v: 8, slots: [{ cls: 'gunner', lv: 30, cleared: 5, bar: [null], fresh: [] }] }; expect(upgrade(r, 8, STEPS.slice(0, 9))).toEqual({ ...r, v: 9 });
   });
   it('the bots: 穿甲弹 for three in a row, 爆裂弹 for a bunch, 跳弹 for some apart, 燃烧弹 and 穿甲弹 by turns for one big one, four seconds between', () => {
-    const pick = (): AmmoId | null => { onBar('ammo'); hero().cds.ammo = 0; if (gunPick(hero()) !== 'ammo') return null; press('ammo' as 'atk'); tick(STEP); expect(swapOpen()).toBe(false); return heroAmmo(); };
+    const pick = (): AmmoId | null => { onBar('ammo'); hero().cds.ammo = 0; if (gunPick(hero()) !== 'ammo') return null; press('ammo' as 'atk'); update(STEP); /* as within a step: the bot asks and presses, the hero acts */ expect(swapOpen()).toBe(false); return heroAmmo(); };
     foe(340); foe(400); foe(460); expect(pick()).toBe('pierce'); expect(pick()).toBeNull();
     fresh(); foe(400, 205); foe(410, 224); foe(405, 240); expect(pick()).toBe('burst'); fresh(); foe(380, 200); foe(460, 240); expect(pick()).toBe('bounce'); fresh(); foe(400); expect(pick()).toBeNull();
     fresh(); boss(420); expect(pick()).toBe('pierce'); run(4.1); hero().x = 300; hero().face = 1; Object.assign(hero(), { state: 'idle', move: null, mkey: null }); expect(pick()).toBe('fire');

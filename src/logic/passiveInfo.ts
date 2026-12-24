@@ -56,7 +56,7 @@ export function passiveInfo(b: BranchId, name: string): PassiveInfo | null {
     name,
     lines: [
       { text: fill(T.head, { 派别: B.name }) },
-      ...lines.map((l): InfoLine => ({ text: (on && l.startsWith(on) ? T.now : '') + take(l) })),
+      ...lines.map((l): InfoLine => ({ text: (on && l.startsWith(on) ? TXT.tip.ammoHere : '') + take(l) })),
       { text: T.other, col: 'dim' },
     ],
   };

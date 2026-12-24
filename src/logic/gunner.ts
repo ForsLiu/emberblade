@@ -75,7 +75,7 @@ export function attackMove(h: Hero, key: 'atk1' | 'atk2' | 'atk3'): MoveSpec | n
 /** 双枪 (BACKLOG 209): one bullet from each gun a press, the second `gap` s after the first; anyone else's as it is. */
 function twinShots(d: MoveSpec, key: 'atk1' | 'atk2' | 'atk3'): MoveSpec {
   const C = twinCore(), s = d.shots?.[0]; if (!C || !s) return d;
-  return { ...d, shots: [0, 1].map((i) => ({ ...s, t: s.t + i * C.gap, mult: C.mult[key] })) };
+  return { ...d, shots: [0, 1].map((i) => ({ ...s, t: s.t + i * C.gap, mult: C.mult[key], stop: C.stop })) };
 }
 
 /** The 枪托 stays where it is with something already within its `stopNear` px: its step in would carry the hero past it. */
