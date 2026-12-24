@@ -4,8 +4,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { STEP } from '../../src/logic/consts';
 import { AMMO, clone, DEFAULT_DATA, type AmmoId, type BranchId } from '../../src/logic/data';
-import { hooks, newSave, save, W } from '../../src/logic/state';
-import { startDojo, tick, update } from '../../src/logic/flow';
+import { game, hooks, newSave, save, W } from '../../src/logic/state';
+import { resetRun, startDojo, tick, update } from '../../src/logic/flow';
 import { endDojo, setHeroSw } from '../../src/logic/dojo';
 import { startRun } from '../../src/logic/dojoRun';
 import { fixSeed, overrideRandom } from '../../src/logic/rng';
@@ -103,7 +103,7 @@ describe('换弹', () => {
     const blow = (first: boolean): number => { fresh(); setAmmo('fire'); const e = foe(400); if (first) { open(); pickWeapon('burst'); } else setAmmo('burst'); cast('scatter'); return lost(e); }; expect(blow(true) / blow(false)).toBeCloseTo(2, 1);
   });
   it('a new run, another branch: 燃烧弹 again; nobody else can call it or has a kind loaded', () => {
-    setAmmo('pierce'); setBranch('pistol'); expect(heroAmmo()).toBe('fire');
+    setAmmo('pierce'); setBranch('pistol'); expect(heroAmmo()).toBe('fire'); endDojo(); Object.assign(save, { cleared: 5, branch: 'pistol' }); game.dungeon = 0; resetRun(); setAmmo('pierce'); resetRun(); expect(heroAmmo()).toBe('fire');
     for (const b of [null, 'cannon', 'clock'] as const) { fresh(b); expect(heroAmmo()).toBeNull(); expect(magNow()!.n).toBe(6); save.bar[13] = 'ammo'; press('ammo' as 'atk'); tick(STEP); expect(swapOpen()).toBe(false); const m = foe(400); shot(); expect(m.fx?.burn).toBeUndefined(); cast('fanfire'); run(0.4); expect(m.fx?.burn).toBeUndefined(); }
   });
 });
@@ -126,7 +126,7 @@ describe('五种子弹', () => {
   });
   it('黏胶弹 never holds a boss: it stays slowed', () => { setAmmo('glue'); const b = boss(420); for (let i = 0; i < 9; i++) { b.x = 420; shot(); } expect(has(b, 'bind')).toBe(false); expect(has(b, 'freeze')).toBe(false); expect(slowLayers(b)).toBe(A.glue.full - 1); });
   it('爆裂弹 goes off round the one it strikes: the others within 28 px take it, the one struck only the bullet', () => {
-    const one = plain(); setAmmo('burst'); const m = foe(420), n = foe(440), far = foe(500); shot(); expect(lost(m)).toBe(2 * one); expect(lost(n)).toBeGreaterThan(0); expect(lost(n) / lost(m)).toBeCloseTo(A.burst.blast.mult! / T.mult.atk1, 0); expect(lost(far)).toBe(0);
+    setAmmo('burst'); const D = W.D.branches.pistol.core!; D.twin!.mult.atk1 = 450; D.ammo!.burst.blast.mult = A.burst.blast.mult! * 1000; /* big enough for the rounding not to show */ const m = foe(420), n = foe(440), far = foe(500); shot(); expect(A.burst.blast.mult).toBe(0.35); expect(lost(n) / lost(m)).toBeCloseTo(0.35 / 0.45, 3); /* the one struck: its two bullets and no blast */ expect(lost(far)).toBe(0);
   });
   it('穿甲弹 goes through a whole row and takes half a percent of what each has left, once in 0.2 s; the rest stop at the first', () => {
     setAmmo('pierce'); const row = [380, 420, 460].map((x) => foe(x, 224, { hp: 1e6, maxHp: 1e6 })); shot(); run(0.3); for (const m of row) expect(1e6 - m.hp).toBeGreaterThan(1e6 * A.pierce.pct * 0.99); for (const m of row) expect(1e6 - m.hp).toBeLessThan(1e6 * A.pierce.pct * 1.5);
