@@ -43,9 +43,9 @@ export function gunPick(h: Hero): SkillKey | null {
     for (const [w, at] of lobSpots(L)) { const n = ahead(h, at - L.r * 0.7, at + L.r * 0.7, L.r * L.yScale * 0.8).reduce((a, e) => a + (e.kind === 'boss' || isElite(e) ? S.grenade.bot!.crowd : 1), 0); if (n > best) { best = n; way = w; } }
     if (best >= S.grenade.bot!.crowd) { aimLob(way); return 'grenade'; }
   }
+  if (ready(h, 'spinKick') && ahead(h, -S.spinKick.bot!.reach, S.spinKick.bot!.reach, 16).length) return 'spinKick'; // at the feet first: the others reach there too
   if (ready(h, 'flamer') && ahead(h, 0, S.flamer.bot!.to, 16).length) return 'flamer';
   if (ready(h, 'bigShot') && ahead(h, 0, S.bigShot.bot!.to, 10).length) return 'bigShot';
-  if (ready(h, 'spinKick') && ahead(h, -S.spinKick.bot!.reach, S.spinKick.bot!.reach, 16).length) return 'spinKick';
   if (ready(h, 'hover') && ahead(h, S.hover.bot!.from, S.hover.bot!.to, 20).length) return 'hover';
   if (ready(h, 'fanfire') && (magNow()?.left ?? 0) >= S.fanfire.bot!.left && ahead(h, 0, S.fanfire.bot!.to, 10).length) return 'fanfire';
   return null;

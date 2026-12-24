@@ -26,6 +26,7 @@ test('d: a 炮台 waits for the hero\'s own shot; 加农炮, 火焰喷射器, �
     const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (f) => raf((t) => { const n = C.n; f(t); if (C.n > n) C.frames.push(C.n - n); });
   });
   await page.goto('./?dev&dojo'); await expect(page.locator('#dojo')).toBeVisible(); await ready(page); await page.click('#dkToggle');
+  await page.evaluate(() => { const G = window.__game; G.D.skills.turret.machine.life = 60; }); // long springs: ten are out together however slow the machine is
   await stand(page, 150); await pressSkill(page, 'turret', false); await expect.poll(() => machines(page)).toBe(1); await idle(page);
   const t0 = await clock(page); await expect.poll(() => clock(page)).toBeGreaterThan(t0 + 1.5); expect(await dmg(page, 'turret')).toBe(0); await page.screenshot({ path: `${SHOTS}/205_d_waits.png` });
   await page.keyboard.press('KeyX'); await expect.poll(() => dmg(page, 'atk1')).toBeGreaterThan(0); await expect.poll(() => dmg(page, 'turret')).toBeGreaterThan(0);
@@ -34,7 +35,7 @@ test('d: a 炮台 waits for the hero\'s own shot; 加农炮, 火焰喷射器, �
   await idle(page); expect(await dmg(page, 'bigShot')).toBeGreaterThan(0); await stand(page, 40); await pressSkill(page, 'flamer', false); await shot(page, `h.mkey === 'flamer' && h.mt > 0.6`, '205_d_flame');
   await idle(page); expect(await dmg(page, 'flamer')).toBeGreaterThan(0); await stand(page, 200); await pressSkill(page, 'windup', false); await shot(page, `E.state().machines.some((q) => q.kind === 'windup' && q.x > h.x + 105)`, '205_d_windup');
   await expect.poll(() => dmg(page, 'windup')).toBeGreaterThan(0); await idle(page);
-  await stand(page, 150); await page.evaluate(() => { const G = window.__game; G.D.skills.turret.machine.life = 60; }); // long springs: ten are out together however slow the machine is
+  await stand(page, 150);
   for (let n = await machines(page); n < 10; n = await machines(page)) { await page.evaluate((i) => { const h = window.__game.hero; h.x += i % 2 ? 22 : -18; h.y = 196 + (i * 17) % 50; }, n); await pressSkill(page, 'turret', false); await expect.poll(() => machines(page)).toBeGreaterThan(n); await idle(page); }
   await stand(page, 100); await page.keyboard.press('KeyX'); await expect.poll(() => dmg(page, 'atk1')).toBeGreaterThan(0);
   const p95 = await page.evaluate(async () => { const C = (window as E).__n; C.frames = []; await new Promise((d) => setTimeout(d, 1500)); const f = [...C.frames].sort((a: number, b: number) => a - b); return f[Math.floor(f.length * 0.95)] as number; });
