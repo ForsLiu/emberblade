@@ -15,7 +15,9 @@ export const AIL = z.enum(['slow', 'freeze', 'bind', 'bleed', 'burn', 'poison', 
 /** `critStatus` (BACKLOG 96): a hero crit with this hit puts that ailment on (轮斩's 太刀 turn; logic/saint.ts weaponCrit). */
 export const hitFields = { mult: opt, knock: opt, lift: opt, stun: opt, stop: opt, shake: opt, heavy: z.boolean().optional(), pct: num.min(0).max(1).optional(), status: AIL.optional(), critStatus: AIL.optional() };
 export const HitSpec = z.object(hitFields);
-export const MeleeHit = z.object({ t: num, box: Box, ...hitFields });
+/** `close` (散弹, BACKLOG 202): an enemy within that many px in front takes × `mult` of it, as a 重击 when `heavy`. */
+export const Close = z.object({ within: num.positive(), mult: num.positive(), heavy: z.boolean() }).strict();
+export const MeleeHit = z.object({ t: num, box: Box, close: Close.optional(), ...hitFields });
 /** `once`: each enemy is hit at most once per cast (饮血突进, BACKLOG 46). */
 export const MultiSpec = z.object({ from: num, to: num, every: num, box: Box, once: z.boolean().optional(), ...hitFields });
 /** `depth` / `top`: how far off its row and how high it reaches (default 18 and 18 above itself; 裂空波, BACKLOG 48). */
@@ -51,10 +53,22 @@ export const moveFields = {
    * `backSpeed` × `move` without turning, and walking forward stops while an enemy is within `stopNear` px in front. */
   lockFace: z.boolean().optional(), backSpeed: opt, stopNear: opt,
   multi: MultiSpec.optional(), wave: WaveSpec.optional(), slam: SlamSpec.optional(),
+  /** 枪手 (BACKLOG 202, logic/gunner.ts): the bullets it fires, each at its own `t`; `ammo`: how many each takes out of the 弹巢 (none: none). */
+  shots: z.array(WaveSpec).min(1).optional(), ammo: num.int().positive().optional(),
+  /** 跃射: from–to s the hero falls no faster than the third number (px/s). */
+  hang: z.tuple([num, num, num.min(0)]).optional(),
   /** BACKLOG 67: the whole skill runs on attack speed like the attack chain (旋刃); others only use cast speed before 出手. */
   aspd: z.boolean().optional(),
 };
 export const MoveSpec = z.object(moveFields);
+/**
+ * The 枪手's own moves (BACKLOG 202, docs/CLASS.md 弹巢): `mag` shots in the 弹巢; `moveAtk` the share of walking speed kept
+ * while shooting; an enemy inside `near` as the third press comes turns the 重弹 into the 枪托 (`butt`); `reload` walks at
+ * `walk` of walking speed. `bot`: the walking bot's distances (logic/gunBot.ts).
+ */
+export const GunMoves = z.object({ mag: z.number().int().positive(), moveAtk: prob, near: Box,
+  bot: z.object({ far: num.positive(), stand: num.positive(), boss: num.positive(), roll: prob, slide: prob, slideAt: num.positive(), row: prob, line: num.positive(), wall: num.positive(), prop: num.positive(), jump: prob }).strict(),
+  atk1: MoveSpec, atk2: MoveSpec, atk3: MoveSpec, butt: MoveSpec, dash: MoveSpec, air: MoveSpec, reload: MoveSpec.extend({ walk: prob }) }).strict();
 /** `lv`: the hero level the skill needs (BACKLOG 61, SPEC M3.5 1.). */
 /** `desc`: the one or two sentences of the skill info (BACKLOG 77, docs/STORY.md M3.5 用的文案·技能信息). */
 export const SkillSpec = z.object({ ...moveFields, type: DMG_TYPE, ways: z.array(WAY), mp: num, cd: num, lv: z.number().int().min(1), desc: z.string().min(1) });

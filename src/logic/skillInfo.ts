@@ -82,7 +82,7 @@ function partsOf(s: Spec): [keyof typeof TXT.tip.parts, number, number][] {
   };
   // a hit after a multi-hit's last cut is its 收尾 (流光连斩, BACKLOG 96)
   const late = (h: { t: number }): boolean => !!s.multi && h.t > s.multi.to;
-  for (const h of s.hits ?? []) if (!late(h)) add('hits', h.mult);
+  for (const h of s.hits ?? []) if (!late(h)) { const c = h.close; add(c ? 'bullet' : 'hits', h.mult); if (c) add('close', (h.mult ?? 1) * c.mult); } // 散弹 (BACKLOG 202): from afar, in its face
   if (s.multi) add('hits', s.multi.mult, multiHits(s.multi));
   for (const h of s.hits ?? []) if (late(h)) add('finish', h.mult);
   // 轮斩 (BACKLOG 96): one part per weapon, 双刀's cuts counted as the fight deals them
@@ -208,6 +208,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   }
   if (parts.length) push(T.note, 'dim');
   // special effects
+  const close = s.hits?.find((x) => x.close)?.close; if ((s.lunge?.[2] ?? 0) < 0) push(T.slideBack); if (close) push(fill(T.closeHeavy, { 倍数: num(close.mult) })); // 散弹
   if (s.lowHp) { push(fill(T.lowHpMax, { 倍数: num(1 + s.lowHp) })); push(fill(T.lowHpNow, { 倍数: num(low) })); }
   if (s.heal) push(fill(T.heal, { 数字: Math.round(healOf(s, h)) }));
   for (const line of ailmentLines(s, mine ? k : null)) push(line);

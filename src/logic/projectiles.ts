@@ -1,6 +1,7 @@
 // Projectiles and area attacks: sword wave, ground slam, imp bombs and 星骸魔像 rocks, 火枪劫匪 bullets, boss shock ring,
 // 大工头's rolling ore cart.
 import { mergedFrom } from './numMerge';
+import { strikable } from './props';
 import { boonDmg } from './boons';
 import { random } from './rng';
 import { G, inert, LAMP_ORANGE, ROOM } from './consts';
@@ -166,6 +167,8 @@ function waveBurst(p: WaveProj, m: Mon): void {
     if (p.merge) mergedFrom(p.merge, hit); else hit();
   }
 }
+/** One of the 枪手's bullets (logic/gunner.ts). */
+export const isBullet = (p: WaveProj): boolean => p.look === 'bullet' || p.look === 'slug';
 /** 天洞's three spots (BACKLOG 166b) in the way of the hero's wave: each once, and once it has counted on its hand it decides nothing more. True: it ends there. */
 function waveSpots(p: WaveProj): boolean {
   const on = (s: Spot): boolean => !p.hit.has(s) && Math.abs(s.x - p.x) < 14 + s.w / 2 && Math.abs(s.y - p.y) < waveDepth(p) && s.z < waveTop(p);
@@ -181,23 +184,26 @@ export function updateProjs(dt: number): void {
       p.x += p.vx * dt; if (p.k === 'wave' && p.vy) p.y += p.vy * dt;
       if (p.k === 'wave' && p.carried) carry(p, p.vx * dt);
       // the 剑圣 weapons' white-gold waves (BACKLOG 93) shed star white-gold motes, not lamp-orange embers (docs/ART.md colours)
-      if (p.k === 'wave' && random() < 0.7) { const star = p.look === 'wide' || p.look === 'needle' || p.look === 'beam' || p.look === 'line' || (!!p.burst && !p.merge); // 黄铜 5 件's white-gold waves too (playtest 132)
+      const gun = p.k === 'wave' && isBullet(p); // the 枪手's (BACKLOG 202): its tail is drawn, no motes
+      if (p.k === 'wave' && !gun && random() < 0.7) { const star = p.look === 'wide' || p.look === 'needle' || p.look === 'beam' || p.look === 'line' || (!!p.burst && !p.merge); // 黄铜 5 件's white-gold waves too (playtest 132)
         W.parts.push({ t: 'ember', x: p.x - p.face * rnd(4, 14), y: p.y, z: p.z + rnd(-8, 8), vx: -p.face * 20, vz: rnd(-10, 10), life: 0.3, max: 0.3, size: 2, col: star ? (random() < 0.5 ? STAR : '#ffe9b0') : random() < 0.5 ? '#ffb347' : '#ffe2b0' }); }
       if (p.k === 'gwave' && random() < 0.6) W.parts.push({ t: 'spark', x: p.x + rnd(-4, 4), y: p.y, z: 0, vx: 0, vz: rnd(60, 140), life: 0.25, max: 0.25, size: 2, col: '#ffb347', g: 300 });
       if (game.choice && waveSpots(p)) { p.dead = true; burst(p.x, p.y, p.z, 10, STAR, 90, 0.35, 2); }
       for (const m of W.ents) {
-        if (m.dead || p.hit.has(m)) continue;
-        if (Math.abs(m.x - p.x) < 14 + m.w / 2 && Math.abs(m.y - p.y) < waveDepth(p) && m.z < waveTop(p)) {
+        if (m.dead || p.hit.has(m) || (gun && !strikable(m))) continue;
+        const from = p.k === 'wave' ? p.from : undefined, over = from === undefined ? Math.abs(m.x - p.x) < 14 + m.w / 2 : (m.x - from) * p.face + m.w / 2 >= 0 && (m.x - p.x) * p.face < 14 + m.w / 2;
+        if (over && Math.abs(m.y - p.y) < waveDepth(p) && m.z < waveTop(p)) {
           p.hit.add(m);
           const hp0 = m.hp, hit = (): boolean => hitTarget(W.hero!, m, p.h, p.x - p.face * 40, p.src, p.cast); // the 统领's waves merge their numbers (BACKLOG 126)
           if ((p.merge ? mergedFrom(p.merge, hit) : hit()) && p.carried) p.carried.add(m);
           if (p.boon) boonDmg(p.boon, Math.max(0, hp0 - Math.max(0, m.hp))); // 剑鸣 (BACKLOG 154): counted under the 残光
           // 剑气斩 (BACKLOG 87): gone at the first enemy, breaking into a few points of light
-          if (p.h.pierce === false) { p.dead = true; burst(p.x, p.y, p.z, 10, STAR, 90, 0.35, 2); break; }
+          if (p.h.pierce === false) { p.dead = true; burst(p.x, p.y, p.z, gun ? 3 : 10, STAR, 90, gun ? 0.2 : 0.35, 2); break; }
           // 黄铜 5 件 (BACKLOG 132): it bursts around where it struck and ends there
           if (p.burst) { p.dead = true; waveBurst(p, m); break; }
         }
       }
+      if (gun) p.from = undefined;
       if (p.t >= p.life || p.x < 4 || p.x > ROOM.w - 4) p.dead = true;
     } else if (p.k === 'bomb' && p.fuse) {
       if (p.t >= p.T) { p.dead = true; explode(p); }

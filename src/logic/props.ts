@@ -68,6 +68,15 @@ export const captiveWaits = (): boolean => propsInRoom().some((e) => e.prop!.kin
 /** A grey statue still waiting to be lit (the bots knock on these after clearing a room). */
 export const greyStatues = (): Mon[] => propsInRoom().filter((e) => e.prop!.kind === 'statue' && e.state === 'idle');
 
+/** A story prop a blow does something to now (a grey statue, an open lock, the banner pole, a 残光, the chest, 奥娜): the 枪手's bullets fly past any other, and the 枪托 is not swung at one (BACKLOG 202). Anyone who is no prop: always. */
+export function strikable(e: Mon): boolean {
+  const p = e.prop; if (e.kind !== 'prop') return true;
+  if (p?.kind === 'ona') return true;
+  if (!p || e.state !== 'idle') return false;
+  if (p.kind === 'boon' || p.kind === 'chest') return true;
+  return propRules.count && (p.kind === 'statue' || p.kind === 'pole' || (p.kind === 'lock' && game.doorOpen));
+}
+
 /**
  * A hero attack (move number `cast`) touched prop `e`: a statue or lock pillar counts one hit per move and lights or
  * breaks at props.json `hits`. Returns true when the hit counted.

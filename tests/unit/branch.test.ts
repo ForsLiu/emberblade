@@ -105,7 +105,7 @@ describe('data/branches.json', () => {
   it('every skill writes `lv` (SPEC M3.6 数据改动): a level skill\'s is that level, a star core\'s no higher than its dungeon\'s entry level, a master\'s the 拜师 level', () => {
     const raw = JSON.parse(readFileSync(new URL('../../data/skills.json', import.meta.url), 'utf8')) as Record<string, Record<string, unknown>>;
     const S = (raw.skills ?? raw) as Record<string, { lv?: unknown; from: Record<string, unknown> }>, D = DEFAULT_DATA;
-    expect(Object.keys(S)).toHaveLength(26); // BACKLOG 112: 格挡; BACKLOG 113: 血星, 统领降临, 剑域
+    expect(Object.values(S).filter((s) => (s as { cls?: string }).cls !== 'gunner')).toHaveLength(26); // BACKLOG 112: 格挡; BACKLOG 113: 血星, 统领降临, 剑域
     const seen = { level: 0, core: 0, master: 0, lake: 0 };
     for (const [k, s] of Object.entries(S)) {
       expect(Number.isInteger(s.lv) && (s.lv as number) >= 1, `${k}.lv written in data/skills.json`).toBe(true);

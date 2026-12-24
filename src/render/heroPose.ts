@@ -5,6 +5,8 @@ import { wheelTurnT } from '../logic/wheel';
 import { setFxOf } from '../logic/setMoves';
 import { clamp } from '../logic/util';
 import type { Hero } from '../logic/types';
+import { isGunner } from '../logic/gunner';
+import { gunPose } from './gunner';
 
 export interface Pose { lean: number; bob: number; crouch: number; legA: number; legB: number; arm: number; rot: number; spin: boolean; speed: number; ball?: boolean;
   /** Feet off the floor (px): the near one, the far one. */ liftA?: number; liftB?: number;
@@ -59,5 +61,6 @@ export function heroPose(h: Hero): Pose {
   else if (s === 'air') { p.legA = 4; p.legB = -3; p.liftA = 3; p.liftB = 1; p.rot = -0.6 - clamp(-h.vz / 400, -0.6, 0.9); p.arm = 2.2; }
   else if (s === 'down' || s === 'dead') { p.rot = -Math.PI / 2; p.arm = 1.35; p.legA = 2; p.legB = -2; }
   else if (s === 'getup') { p.rot = -0.6; p.crouch = 3; }
+  if (isGunner()) gunPose(h, p, () => stride(p, h.anim * 10, 5, 2));
   return p;
 }

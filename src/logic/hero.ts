@@ -51,6 +51,7 @@ import { kidSees } from './shadeKid';
 import { countUse } from './shadowCopy';
 import { tombCast, tombStep, tombTick } from './runeSets';
 import { requiemTick } from './runeEpics';
+import { attackMove, buttStays, evadeLoad, gunFx, gunShots, isGunner, magEmpty, reloadStep, startReload } from './gunner';
 
 /** `follow`: a move a set added after the skill's own (BACKLOG 131): not another use of the skill. */
 export function startMove(e: Hero, d: MoveSpec | undefined, key: string, follow = false): void {
@@ -66,10 +67,12 @@ export function startMove(e: Hero, d: MoveSpec | undefined, key: string, follow 
   if (d.hop) e.vz = d.hop;
 }
 export function endMove(e: Hero): void { e.move = null; e.mkey = null; e.st = 0; if (e.z > 0) { e.state = 'jump'; e.airAtk = true; e.jvx = e.vx; e.jvy = 0; } else e.state = 'idle'; }
-function startAtk(h: Hero): void { if (h.state === 'run') { dashStarted(); startMove(h, heroMoves().dash, 'dash'); } else startMove(h, heroMoves().atk1, 'atk1'); sfx('swing'); }
+function startAtk(h: Hero): void { if (h.state === 'run') { dashStarted(); startMove(h, heroMoves().dash, 'dash'); } else startMove(h, attackMove(h, 'atk1') ?? undefined, 'atk1'); swish('swing'); }
+/** The sound of an attack setting out; the 枪手's come from the gun, as it fires or lands (logic/gunner.ts). */
+const swish = (n: 'swing' | 'heavy'): void => { if (!isGunner()) sfx(n); };
 function doJump(h: Hero): void { const H = W.D.hero; h.state = 'jump'; h.move = null; h.mkey = null; h.vz = H.jump; h.airAtk = false; h.jvx = inp.ax * (inp.run ? H.run : H.walk); h.jvy = inp.ay * H.depthWalk; recordJump(); sfx('jump'); }
 /** 后跳 and 前滚翻 (BACKLOG 75) share one cooldown, so alternating them is not endless invincibility. */
-function evade(h: Hero, k: 'back' | 'roll'): void { inp.buf = null; h.backCd = heroMoves().back.cd ?? 0; boonEvade(h); startMove(h, heroMoves()[k], k); } // 星尾 (BACKLOG 152): a star where it set off
+function evade(h: Hero, k: 'back' | 'roll'): void { inp.buf = null; h.backCd = heroMoves().back.cd ?? 0; boonEvade(h); startMove(h, heroMoves()[k], k); evadeLoad(); } // 星尾 (BACKLOG 152): a star where it set off
 /** The key pressed again: 巡夜者 5 件's stomp (BACKLOG 131) or 剑术院 5 件's cut back (BACKLOG 137), else null. */
 const again = (h: Hero, k: string): MoveSpec | null => followPress(h, k) ?? backPress(h, k);
 /** Uses skill `k` if it can be; the 影子孩子 in the room may learn it (BACKLOG 163). */
@@ -102,7 +105,7 @@ function useSkill(h: Hero, k: SkillKey): boolean {
 /** Acts on a fresh buffered press while free (idle, walking or running). */
 function heroAct(h: Hero): boolean {
   const b = inp.buf; if (!b || game.atime - inp.bufT > BUF_T) return false;
-  if (b === 'atk') { inp.buf = null; startAtk(h); return true; }
+  if (b === 'atk') { if (magEmpty()) return false; inp.buf = null; startAtk(h); return true; } // 枪手 (BACKLOG 202): once the 弹巢 is full again
   if (b === 'jump') { inp.buf = null; doJump(h); return true; }
   if (b === 'back' || b === 'roll') { if (h.backCd > 0) return false; evade(h, b); return true; }
   if (isSkillKey(b)) return trySkill(h, b);
@@ -114,13 +117,13 @@ function heroCancel(h: Hero): void {
   if (fresh && isSkillKey(b!) && b !== k && k !== 'back' && k !== 'roll') { if (trySkill(h, b as SkillKey)) return; }
   if (fresh && b === k && isSkillKey(b!)) { const f = again(h, b); if (f) { inp.buf = null; startMove(h, f, b, true); sfx('heavy'); return; } } // the next stomp (BACKLOG 131)
   if (fresh && (b === 'back' || b === 'roll') && (!['back', 'roll', 'meteor', 'spin'].includes(k!) || setFxOf(h.move)) && h.z <= 0 && h.backCd <= 0) { evade(h, b); return; }
-  if (fresh && b === 'jump' && h.z <= 0 && ['atk1', 'atk2', 'atk3', 'rise', 'arc'].includes(k!)) { inp.buf = null; doJump(h); return; }
+  if (fresh && b === 'jump' && h.z <= 0 && ['atk1', 'atk2', 'atk3', 'rise', 'arc', 'kick', 'scatter', 'reload'].includes(k!)) { inp.buf = null; doJump(h); return; }
   // 连冲 (BACKLOG 153): attack pressed again in a 冲刺斩's window, another dash
-  if (k === 'dash') { const c = chainPress(h, fresh && b === 'atk'); if (c) { inp.buf = null; startMove(h, c, 'dash', true); chainStarted(h); sfx('swing'); return; } }
+  if (k === 'dash') { const c = chainPress(h, fresh && b === 'atk'); if (c) { inp.buf = null; startMove(h, c, 'dash', true); chainStarted(h); swish('swing'); return; } }
   const want = (fresh && b === 'atk') || (!fresh && inp.held.atk);
   if (want && h.z <= 0) {
-    if (k === 'atk1') { inp.buf = null; startMove(h, heroMoves().atk2, 'atk2'); sfx('swing'); }
-    else if (k === 'atk2') { inp.buf = null; startMove(h, heroMoves().atk3, 'atk3'); sfx('heavy'); }
+    const nx = k === 'atk1' ? 'atk2' : k === 'atk2' ? 'atk3' : null, m = nx && attackMove(h, nx); // (none: the 枪手's 弹巢 is empty)
+    if (nx && m) { inp.buf = null; startMove(h, m, nx); swish(nx === 'atk2' ? 'swing' : 'heavy'); }
   }
 }
 /**
@@ -130,7 +133,7 @@ function heroCancel(h: Hero): void {
  */
 function runMove(e: Hero, dt: number): void {
   const d = e.move; if (!d) { endMove(e); return; }
-  const lu = chainStays(e.mkey) ? undefined : d.lunge, sp = heroSpeeds(e.mkey), n = Math.max(1, Math.ceil(topRate(e.mkey, d, sp) - 1e-9));
+  const lu = chainStays(e.mkey) || buttStays(e, d) ? undefined : d.lunge, sp = heroSpeeds(e.mkey), n = Math.max(1, Math.ceil(topRate(e.mkey, d, sp) - 1e-9));
   if (n === 1) {
     // the unsplit frame: exactly the prototype's order (move clock, lunge speed or friction, then physics moves the hero)
     e.mt += dt * clockRate(e.mkey, d, e.mt, sp);
@@ -157,7 +160,7 @@ function runMove(e: Hero, dt: number): void {
 /** A move that walks (旋刃, 流光连斩: data `move`, logic/wheel.ts walkVx) goes and turns the way held (unless `lockFace`); any other bleeds off its depth speed. */
 function walkIn(e: Hero, d: MoveSpec): void {
   if (d.move) { e.vx = walkVx(e, d, inp.ax); e.vy = inp.ay * d.move * 0.7; if (inp.ax && !d.lockFace) e.face = inp.ax > 0 ? 1 : -1; }
-  else if (walking(d)) { const k = walkK(heroSpeeds()) * (d as WeaponMove).walk! / W.D.hero.walk; e.vx = inp.ax * W.D.hero.walk * k; e.vy = inp.ay * W.D.hero.depthWalk * k; } // 双刀 walks as it swings, the way it faces (BACKLOG 92)
+  else if (walking(d)) { const k = walkK(heroSpeeds()) * (d as WeaponMove).walk! / W.D.hero.walk; e.vx = inp.ax * W.D.hero.walk * k; e.vy = inp.ay * W.D.hero.depthWalk * k; if (inp.ax && e.mkey === 'reload') e.face = inp.ax > 0 ? 1 : -1; } // 双刀 walks as it swings, the way it faces (BACKLOG 92)
   else e.vy *= 0.7;
 }
 /** 双刀's attack chain (data `moveAtk`) with a direction held: the hero walks instead of gliding on the lunge. */
@@ -166,8 +169,10 @@ const walking = (d: MoveSpec): boolean => !!(d as WeaponMove).walk && !!(inp.ax 
 function moveStep(e: Hero, d: MoveSpec, mdt: number): void {
   const t = e.mt;
   if (inSpan(d.inv, t)) e.inv = Math.max(e.inv, 0.03);
+  gunShots(e, d, t); reloadStep(e, d); // 枪手 (BACKLOG 202)
+  if (d.hang && t >= d.hang[0] && t <= d.hang[1]) e.vz = Math.max(e.vz, -d.hang[2]);
   wheelStep(e, t); // 轮斩 (BACKLOG 96): a turn that begins stacks 连斩心得 before its hit
-  if (d.hits) for (let i = 0; i < d.hits.length; i++) { const h = d.hits[i]; if (!e.hitDone.has(i) && t >= h.t) { e.hitDone.add(i); slashFx(e, e.mkey, h); bloodSlash(e, e.mkey, h); if (meleeHits(e, h, false) && e.mkey === 'atk3' && e === W.hero) boonHeavy(e); echoBox(e, e.mkey, h, false); } } // 追光 (BACKLOG 152): a 重劈 landing
+  if (d.hits) for (let i = 0; i < d.hits.length; i++) { const h = d.hits[i]; if (!e.hitDone.has(i) && t >= h.t) { e.hitDone.add(i); (isGunner() ? gunFx : slashFx)(e, e.mkey, h); bloodSlash(e, e.mkey, h); if (meleeHits(e, h, false) && e.mkey === 'atk3' && e === W.hero) boonHeavy(e); echoBox(e, e.mkey, h, false); } } // 追光 (BACKLOG 152): a 重劈 landing
   if (d.multi && t >= d.multi.from && t <= d.multi.to) { e.multiT -= mdt; if (e.multiT <= 0) { e.multiT = d.multi.every || 0.1; if (!d.multi.once) multiFx(e, 30 * bigOf(e)); const n0 = e.once.size; meleeHits(e, d.multi, true, d.multi.once ? e.once : undefined); healHits(e, e.mkey!, e.once.size - n0); echoBox(e, e.mkey, d.multi, true, !!d.multi.once); if (random() < 0.5) sfx('swing'); } }
   setMoveStep(e, t); runeMove(e, t); drawMove(e, t); drainMove(e, t); frenzyMove(e, t); possessMove(e, t); linkMove(e, t); knightMove(e, t); starMove(e, t); lordMove(e, t); fieldMove(e, t); // 统领降临's 全军冲锋 (BACKLOG 115); 灵阵师 (BACKLOG 47): circles, 镇魂斩; 降灵 (BACKLOG 91); 拔刀术's cut (BACKLOG 87); 鲜血链接 (BACKLOG 94)
   if (d.wave && !e.waved && t >= d.wave.t) { e.waved = true; fireWave(e, e.mkey ?? '', d.wave); const fw = fanWaves(e.mkey ?? '', d.wave); if (fw) for (const o of fw) echoWave(e, e.mkey, o.w, undefined, o); else echoWave(e, e.mkey, d.wave); } // 黄铜 5 件: his fan too (BACKLOG 132) // 剑气斩 as the weapon makes it, 光剑's 百分比掉血 (BACKLOG 93)
@@ -201,13 +206,14 @@ export function updateHero(h: Hero, dt: number): void {
       if (inp.ax) h.face = inp.ax > 0 ? 1 : -1;
       h.state = (inp.ax || inp.ay) ? (inp.run && inp.ax ? 'run' : 'walk') : 'idle';
       if (h.state === 'run' && random() < 0.15) dust(h.x - h.face * 6, h.y, 1);
-      if (!heroAct(h) && inp.held.atk && !inp.buf) startAtk(h);
+      if (heroAct(h)) break;
+      if (magEmpty()) startReload(h); else if (inp.held.atk && !inp.buf) startAtk(h);
       break;
     }
     case 'jump': {
       if (inp.ax) { h.jvx = clamp(h.jvx + inp.ax * 300 * dt, -H.run, H.run); h.face = inp.ax > 0 ? 1 : -1; }
       h.vx = h.jvx; h.vy = h.jvy * 0.8;
-      const b = inp.buf; if (b === 'atk' && !h.airAtk && game.atime - inp.bufT < BUF_T) { inp.buf = null; h.airAtk = true; startMove(h, heroMoves().air, 'air'); sfx('swing'); }
+      const b = inp.buf; if (b === 'atk' && !h.airAtk && game.atime - inp.bufT < BUF_T) { inp.buf = null; h.airAtk = true; startMove(h, heroMoves().air, 'air'); swish('swing'); }
       break;
     }
     case 'move': runMove(h, dt); break;

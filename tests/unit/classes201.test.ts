@@ -39,8 +39,9 @@ beforeEach(() => fresh());
 afterEach(() => { endDojo(); if (game.train) { game.train = null; } game.mode = 'title'; Object.assign(inp, { ax: 0, ay: 0, buf: null }); });
 
 describe('the data says whose it is', () => {
-  it('every skill but 格挡, and every weapon, is the 剑士\'s; each class that has numbers or can be picked has growth', () => {
-    expect(Object.entries(DEFAULT_DATA.skills).filter(([, s]) => s.cls !== SWORD).map(([k]) => k)).toEqual(['guard']);
+  it('every skill but 格挡 and the 枪手\'s own, and every weapon, is the 剑士\'s; each class that has numbers or can be picked has growth', () => {
+    expect(Object.entries(DEFAULT_DATA.skills).filter(([, s]) => s.cls !== SWORD).map(([k]) => k)).toEqual(['guard', 'kick', 'scatter']); // the 枪手's from BACKLOG 202 on
+    expect(DEFAULT_DATA.skills.guard.cls).toBeUndefined(); expect([DEFAULT_DATA.skills.kick.cls, DEFAULT_DATA.skills.scatter.cls]).toEqual(['gunner', 'gunner']);
     expect(WEAPONS.every((q) => q.cls === SWORD)).toBe(true); expect(E.some((q) => q.slot !== 'weapon' && q.cls)).toBe(false);
     for (const c of CLASSES) if (c.open) expect(DEFAULT_DATA.growth.cls[c.id], c.id).toBeTruthy();
     expect(CLASSES.flatMap((c) => c.branches)).toEqual([...BRANCH_IDS]);
@@ -85,17 +86,17 @@ describe('the 剑士 stays as it was', () => {
   });
 });
 
-describe('the 枪手, still empty', () => {
+describe('the 枪手, with only its two opening skills (BACKLOG 202)', () => {
   it('knows, is taught and is given nothing of the 剑士\'s; what is not made is passed over', () => {
     fresh('gunner', { lv: 50, cleared: 5, finished: true, bar: [...Array<null>(12).fill(null), 'rise', 'meteor'], fresh: ['rise'] });
-    expect(learnedSkills()).toEqual([]); expect(tidyLayout().every((k) => k === null)).toBe(true);
+    expect(learnedSkills()).toEqual(['kick', 'scatter']); expect(tidyLayout().filter(Boolean)).toEqual(['kick', 'scatter']);
     expect(save.bar.every((k) => k === null)).toBe(true); expect(save.fresh).toEqual([]);
     for (let l = 1; l <= 50; l++) expect(levelSkills(l)).toEqual([]);
     for (const [k, B] of Object.entries(W.D.bosses)) expect(coreSkill(B, save.branch), k).toBeNull();
     expect(pickCopies(W.D.bosses.shadow)).toEqual([]); save.uses = { rise: 9 }; expect(pickCopies(W.D.bosses.shadow)).toEqual([]);
     expect([myBranches(), needsTraining(), pickWaits()]).toEqual([[], false, false]);
     expect(['town.masters', 'town.pick', 'town.lv']).not.toContain(guideKey(save));
-    save.flags.awakened = true; expect(learnedSkills()).toEqual(['guard']); // everyone's
+    save.flags.awakened = true; expect(learnedSkills()).toEqual(['guard', 'kick', 'scatter']); // everyone's
     game.dungeon = 2; game.first = true; save.cleared = 3; save.finished = false; expect(resultNext()).toBe('town');
   });
   it('weapons do not drop for it yet: the grade falls, nothing throws, no 史诗 is due', () => {
@@ -110,7 +111,7 @@ describe('the 枪手, still empty', () => {
     expect(setClass('nobody')).toBe(SWORD); expect(setClass('mage')).toBe(SWORD); // no numbers yet
     expect(setClass('gunner')).toBe('gunner'); expect(save.branch).toBeNull();
     expect(heroStats().agi).toBeGreaterThanOrEqual(20 + 4 * 19); expect(classStats(20, 'gunner', null)).toEqual({ str: 52, int: 29, agi: 96, fai: 27 });
-    expect(learnedSkills()).toEqual(['guard']); expect(save.bar.filter(Boolean)).toEqual(['guard']);
+    expect(learnedSkills()).toEqual(['guard', 'kick', 'scatter']); expect(save.bar.filter(Boolean)).toEqual(['guard', 'kick', 'scatter']);
     press('atk'); run(1); expect(W.hero!.dead).toBeFalsy();
     endDojo(); expect([save.cls, save.branch]).toEqual([SWORD, 'blood']); expect(setClass('gunner')).toBe(SWORD); // only in there
   });

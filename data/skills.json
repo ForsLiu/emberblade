@@ -286,5 +286,19 @@
     "unleash": {"name": "万剑齐发", "abbr": "万剑", "dur": 1.0, "armor": [0, 1.0], "inv": null,
       "volley": {"time": 1.5, "bundle": 24}},
     "bot": {"near": 200, "crowd": 3, "swords": 30, "left": 3, "swapEvery": 1}
+  },
+  "kick": {
+    "name": "上踢", "desc": "一脚把面前的敌人踢上天。", "school": "common", "cls": "gunner", "cat": "other", "from": {"start": true}, "lv": 1, "type": "phys", "ways": ["direct"],
+    "armor": false, "inv": null,
+    "mp": 20, "cd": 3, "dur": 0.46, "cancel": 0.28,
+    "hits": [{"t": 0.1, "box": [0, 44, 17, 0, 48], "mult": 2.4, "knock": 30, "lift": 320, "stun": 0.6, "stop": 0.07, "heavy": true}],
+    "bot": {"reach": 38}
+  },
+  "scatter": {
+    "name": "散弹", "desc": "近距离轰一枪，把敌人轰退。", "school": "common", "cls": "gunner", "cat": "gun", "from": {"start": true}, "lv": 1, "type": "phys", "ways": ["direct"],
+    "armor": false, "inv": null,
+    "mp": 40, "cd": 5, "dur": 0.44, "cancel": 0.3, "lunge": [0.1, 0.2, -220],
+    "hits": [{"t": 0.1, "box": [0, 110, 26, 0, 44], "mult": 2.7, "knock": 160, "stun": 0.5, "stop": 0.08, "shake": 3, "close": {"within": 60, "mult": 1.4, "heavy": true}}],
+    "bot": {"reach": 56}
   }
 }

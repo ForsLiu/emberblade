@@ -665,10 +665,10 @@ body.touch .keys .kb{display:none}
 <div class="ov" id="ovHelp"><div class="panel" style="width:min(700px,100%)"><h2 data-t="help"></h2><div class="keys">
  <div class="kb"><h3>键盘</h3><ul>
   <li><kbd data-key="left"></kbd><kbd data-key="right"></kbd><kbd data-key="up"></kbd><kbd data-key="down"></kbd> 移动，连按两下 <kbd data-key="left"></kbd> 或 <kbd data-key="right"></kbd> 奔跑</li>
-  <li><kbd data-key="atk"></kbd> 普攻三连，按住不放会连续攻击；奔跑中按是冲刺斩</li>
-  <li><kbd data-key="jump"></kbd> 跳跃，空中再按 <kbd data-key="atk"></kbd> 是空中斩</li>
-  <li><kbd data-key="roll"></kbd> 前滚翻，向前翻滚，能滚过敌人，滚的时候无敌</li>
-  <li><kbd data-key="back"></kbd> 后跳，起跳的一瞬间无敌；前滚翻和后跳共用冷却</li>
+  <li><kbd data-key="atk"></kbd> <span data-own="0">普攻三连，按住不放会连续攻击；奔跑中按是冲刺斩</span></li>
+  <li><kbd data-key="jump"></kbd> 跳跃，<span data-own="1">空中再按 <kbd data-key="atk"></kbd> 是空中斩</span></li>
+  <li><kbd data-key="roll"></kbd> 前滚翻，<span data-own="2">向前翻滚，能滚过敌人，滚的时候无敌</span></li>
+  <li><kbd data-key="back"></kbd> 后跳，<span data-own="3">起跳的一瞬间无敌；前滚翻和后跳共用冷却</span></li>
   <li><span id="helpSlots"></span> 放技能；按 <kbd data-key="skills"></kbd> 打开技能页换位置</li>
   <li data-t="helpGuard"></li>
   <li data-t="helpAwake"></li>
@@ -687,9 +687,9 @@ body.touch .keys .kb{display:none}
   <li data-t="helpAwake"></li></ul>
   <h3 style="margin-top:12px">技巧</h3><ul>
   <li>普攻出手后可以马上接技能，取消收招硬直</li>
-  <li><span data-skill="rise"></span>把敌人挑飞后可以继续追打，越打飞得越低</li>
+  <li><span data-skill="rise" data-gunner="kick"></span>把敌人挑飞后可以继续追打，越打飞得越低</li>
   <li>炸弹落点会出现红圈；首领狂暴后的震地波可以跳过去</li>
-  <li>首领胸口的弱点发白闪烁时，用重劈、<span data-skill="rise"></span>或<span data-skill="meteor"></span>打中它就能打断</li></ul></div>
+  <li data-own="break">首领胸口的弱点发白闪烁时，用重劈、<span data-skill="rise"></span>或<span data-skill="meteor"></span>打中它就能打断</li></ul></div>
 </div><div class="row"><button class="pri" data-act="back" data-t="back"></button></div></div></div>
 <div class="ov" id="ovEdit"><div class="panel" style="width:min(760px,100%)"><h2>修改数据</h2>
  <p class="small">血量、攻击、技能伤害和冷却、怪物属性、波次、掉落率、装备和强化都在这里。时间单位是秒；box 是攻击范围：[前方近端, 前方远端, 纵深, 高度下限, 高度上限]。改完点应用，数据会保存在这个浏览器里。</p>

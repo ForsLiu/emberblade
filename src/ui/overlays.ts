@@ -27,7 +27,8 @@ import { Sfx } from '../audio';
 import { $ } from './dom';
 import { ui } from './uiState';
 import { DATA_KEY, stored, writeSettings } from './persist';
-import { renderSettings, syncSound } from './settings';
+import { renderSettings, syncKeyWords, syncSound } from './settings';
+import { fillWords } from '../logic/padKeys';
 import { dataReplaced, toggleTune } from './tune';
 import { menu, playStory, sceneAct, skipStory } from './scenes';
 import { skipShow } from '../logic/choice';
@@ -95,7 +96,17 @@ function drawLogo(): void {
 }
 /** The help page shows full skill names (the touch buttons follow the bar in ui/controls.ts updatePad). */
 export function syncSkillNames(): void {
-  document.querySelectorAll<HTMLElement>('[data-skill]').forEach((e) => { const sk = skillSpec(e.dataset.skill as SkillKey); if (sk) e.textContent = sk.name; });
+  document.querySelectorAll<HTMLElement>('[data-skill]').forEach((e) => { const sk = skillSpec((e.dataset[save.cls] ?? e.dataset.skill) as SkillKey); if (sk) e.textContent = sk.name; });
+}
+/** The help page's lines about the class's own moves (BACKLOG 202): index.html has the 剑士's, text.json `byCls` another's. */
+const helpWas = new Map<HTMLElement, string>();
+function syncHelp(): void {
+  const T = TXT.byCls[save.cls];
+  document.querySelectorAll<HTMLElement>('[data-own]').forEach((e) => {
+    if (!helpWas.has(e)) helpWas.set(e, e.innerHTML);
+    const k = e.dataset.own!; if (T) e.textContent = fillWords(k === 'break' ? T.break : T.moves[Number(k)]); else e.innerHTML = helpWas.get(e)!;
+  });
+  syncKeyWords(); syncSkillNames();
 }
 
 /** Starts a run in dungeon `dungeon` (default: the current one again); `retry` (再来, 重新开始) keeps the trip counters. */
@@ -215,7 +226,7 @@ export function act(a: string): void {
     case 'wellOut': if (game.well && game.mode === 'over') { game.mode = 'result'; showResultPanel(rating()); } break; // 百星井's fall: 皮普's lines, then 回落星镇
     case 'unsit': unsit(); break;
     case 'title': if (!askBag('title', showOv)) toTitle(); break;
-    case 'help': openSub('ovHelp'); break;
+    case 'help': syncHelp(); openSub('ovHelp'); break;
     case 'settings': openSub('ovSettings'); renderSettings(); break; // BACKLOG 174
     case 'edit': openEditor(); break;
     case 'back': showOv(ui.subReturn); break;

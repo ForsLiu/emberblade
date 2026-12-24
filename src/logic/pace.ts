@@ -14,6 +14,8 @@ import type { Box, MoveSpec, WaveSpec } from './data';
 /** The attack chain (剑圣's swords swap the data, not the key): attack speed runs the whole move. */
 const ATTACKS = new Set(['atk1', 'atk2', 'atk3', 'dash', 'air']);
 export const isAttack = (k: string | null | undefined): boolean => !!k && ATTACKS.has(k);
+/** What attack speed runs the whole of: the attack chain, and the 枪手's 装弹 between two of them (BACKLOG 202). */
+const onAspd = (k: string | null | undefined): boolean => isAttack(k) || k === 'reload';
 
 /**
  * The hero's speeds now for move `key`: gear and the 修炼场's changes (heroStats) plus 血怒 (attack and cast speed), which
@@ -46,14 +48,14 @@ export function castAt(d: Timed): number {
  * 1 + cast speed before 出手, then 1 + attack speed if it is marked `aspd`, else 1; 后跳, 前滚翻: 1.
  */
 export function clockRate(key: string | null | undefined, d: Timed, t: number, sp: Speeds): number {
-  if (isAttack(key)) return 1 + sp.aspd;
+  if (onAspd(key)) return 1 + sp.aspd;
   if (!key || !isSkillKey(key)) return 1;
   if (t < castAt(d)) return 1 + sp.cspd;
   return d.aspd ? 1 + sp.aspd : 1;
 }
 /** The fastest the clock of `key` (data `d`) gets: how many steps logic/hero.ts splits a frame into, so no moment is skipped. */
 export function topRate(key: string | null | undefined, d: Timed, sp: Speeds): number {
-  if (isAttack(key)) return 1 + sp.aspd;
+  if (onAspd(key)) return 1 + sp.aspd;
   if (!key || !isSkillKey(key)) return 1;
   return Math.max(castAt(d) > 0 ? 1 + sp.cspd : 1, d.aspd ? 1 + sp.aspd : 1);
 }
@@ -80,7 +82,7 @@ export type BigMove = MoveSpec & { big?: number; cut?: { depth: number } };
 export function bigMove<T extends BigMove>(d: T, k: number): T {
   if (k === 1) return d;
   const o: T = { ...d, big: k };
-  if (d.hits) o.hits = d.hits.map((h) => ({ ...h, box: bigBox(h.box, k) }));
+  if (d.hits) o.hits = d.hits.map((h) => ({ ...h, box: bigBox(h.box, k), ...(h.close ? { close: { ...h.close, within: h.close.within * k } } : {}) }));
   if (d.multi) o.multi = { ...d.multi, box: bigBox(d.multi.box, k) };
   if (d.slam) o.slam = { ...d.slam, range: d.slam.range * k, depth: d.slam.depth * k, ...(d.slam.wave ? { wave: { ...d.slam.wave, range: d.slam.wave.range * k } } : {}) };
   if (d.cut) o.cut = { ...d.cut, depth: d.cut.depth * k };

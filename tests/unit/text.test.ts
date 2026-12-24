@@ -56,7 +56,8 @@ describe('setting names in data/', () => {
 
   it('uses the new names from the setting', () => {
     expect(DEFAULT_DATA.hero.name).toBe('诺瓦');
-    expect(Object.values(DEFAULT_DATA.skills).map((s) => s.name)).toEqual(['挑天斩', '坠星斩', '旋刃', '弧光斩', '裂骨斩', '暴走', '饮血突进', '鲜血链接', '断头台', '冰魂阵', '降灵', '镇魂斩', '亡骑召唤', '瘟魂阵', '拔刀术', '裂空波', '流光连斩', '轮斩', '换剑', '夺血', '炎魂阵', '剑气斩', '格挡', '血星', '统领降临', '剑域']); // 换剑 (BACKLOG 92); 格挡 (BACKLOG 112); 觉醒技 (BACKLOG 113); 流光连斩, 轮斩 (BACKLOG 96)
+    expect(Object.values(DEFAULT_DATA.skills).filter((s) => s.cls === 'gunner').map((s) => s.name)).toEqual(['上踢', '散弹']); // BACKLOG 202
+    expect(Object.values(DEFAULT_DATA.skills).filter((s) => s.cls !== 'gunner').map((s) => s.name)).toEqual(['挑天斩', '坠星斩', '旋刃', '弧光斩', '裂骨斩', '暴走', '饮血突进', '鲜血链接', '断头台', '冰魂阵', '降灵', '镇魂斩', '亡骑召唤', '瘟魂阵', '拔刀术', '裂空波', '流光连斩', '轮斩', '换剑', '夺血', '炎魂阵', '剑气斩', '格挡', '血星', '统领降临', '剑域']); // 换剑 (BACKLOG 92); 格挡 (BACKLOG 112); 觉醒技 (BACKLOG 113); 流光连斩, 轮斩 (BACKLOG 96)
     expect(Object.values(DEFAULT_DATA.monsters).map((m) => m.name)).toEqual(['夜泥怪', '骷髅兵', '炸弹小鬼', '劫匪喽啰', '火枪劫匪', '灰狼', '失控发条兵', '星骸魔像', '夜蝠', '石像鬼', '晨曦卫兵', '星塔傀儡', '时之残影', '审判官', '夜魇', '晶甲虫', '墨影']); // M6: 墨影 (BACKLOG 162); M4 (BACKLOG 106, 108, 110, 118): docs/ART.md 小怪, SPEC M4 敌人总表
     expect(Object.values(DEFAULT_DATA.bosses).map((m) => m.name)).toEqual(['老霍克', '“火桶”巴克', '铁笼匠哈罗德', '大工头', '“黄铜亲王”鲍尔', '雷纳德', '赛勒斯', '维克多', '赛琳娜', '奥古斯丁', '你的影子']); // 你的影子 (BACKLOG 164), 雷纳德 (BACKLOG 107), 赛勒斯 (BACKLOG 109), 维克多 (BACKLOG 111), 赛琳娜 (BACKLOG 118), 奥古斯丁 (BACKLOG 119)
     expect(DEFAULT_DATA.equipment.slice(0, 16).map((e) => [e.name, tierName(e.tier)])).toEqual([
@@ -263,7 +264,7 @@ describe('every text.json string is written in docs/STORY.md (BACKLOG 100, SPEC 
   /** What M3.6 added or rewrote in text.json (against M3.5's): the 训练场 board, the 拜师 card, the skill bar and page, the skill and passive info. */
   const M36_KEYS = ['trainSign', 'pickPassives', 'barFull', 'barTidy', 'passive',
     ...['line', 'lineTouch', 'line2', 'bar', 'learned', 'empty', 'notOnBar', 'passives', 'flip'].map((k) => `skillsPanel.${k}`),
-    ...['head', 'headNoType', 'cats', 'fromLevel', 'parts.drain', 'parts.roar', 'parts.knight', 'parts.finish', 'parts.great', 'parts.tachi', 'parts.dual', 'parts.light',
+    ...['head', 'headNoType', 'cats.sword', 'cats.circle', 'cats.other', 'fromLevel', 'parts.drain', 'parts.roar', 'parts.knight', 'parts.finish', 'parts.great', 'parts.tachi', 'parts.dual', 'parts.light',
       'slowTick', 'slowLayer', 'freezeAt', 'breakAt', 'weaponNow', 'charge', 'ranged', 'invAfter', 'drawMore', 'drawStore', 'slashFirst', 'slashStore',
       'drainHeal', 'drainStr', 'drainBoss', 'drainWhiff', 'invGrab', 'otherBranch', 'frenzyDmg', 'frenzySpd', 'frenzyDrain', 'frenzyFloor',
       'possessTime', 'possessIce', 'possessFire', 'possessPlague', 'possessNeed', 'swapSlow', 'pct', 'pctCap', 'swapChain', 'linkShare', 'linkTime',
@@ -281,6 +282,12 @@ describe('every text.json string is written in docs/STORY.md (BACKLOG 100, SPEC 
     }
     expect(n).toBeGreaterThan(120);
     expect(missing).toEqual([]);
+  });
+
+  it('the M8 words are each written in “M8 用的文案” (placeholders aside, BACKLOG 202)', () => {
+    const from = story.indexOf('## M8 用的文案'), m8 = story.slice(from, story.indexOf('\n## ', from + 5)); expect(from).toBeGreaterThan(0);
+    const all = ['byCls', 'tip.cats.gun', 'tip.parts.bullet', 'tip.parts.close', 'tip.slideBack', 'tip.closeHeavy'].flatMap((k) => { expect(get(k), k).toBeDefined(); return pieces(get(k), k); });
+    expect(all.length).toBeGreaterThan(9); expect(all.filter(([, f]) => !m8.includes(f)).map(([p, f]) => `${p}: ${f}`)).toEqual([]);
   });
 
   it('the M5.5 words are each written in “M5.5 用的文案”, or in “百星井补的几句” of “M6 用的文案” (placeholders aside, BACKLOG 159, 161b)', () => {

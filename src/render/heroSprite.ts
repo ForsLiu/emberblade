@@ -21,6 +21,7 @@ import { epicHeld } from '../logic/sets';
 import { figure, follow } from './figure';
 import type { Pix } from './pix';
 import { heroPose, type Pose } from './heroPose';
+import { drawGun } from './gunner';
 import { EYE, farArm, head, IRON, LAMP_EDGE, LEATHER, legs, MARK, markAt, pauldron, scarfKnot, scarfTail, SCARF, skirt, SKIN, TIP, torso } from './heroBody';
 import { armRunes, ball, BLOOD, chain, cloak, DRESS, GHOST, longCoat, runeArm, sleeve, wisps, type Look } from './heroOutfit';
 
@@ -33,6 +34,7 @@ const NOTCH = 6;
 const held = (hand?: WeaponId | null): WeaponId => hand ?? (W.hero && wheelWeapon(W.hero)) ?? heroWeapon() ?? 'great';
 /** The weapon in hand along +x from the shoulder at the origin (the caller turns it): 11 to 39 px out. */
 function weapon(look: Blade, epic: string | null, swing: boolean, hand: WeaponId | null, back = false): void {
+  if (save.cls === 'gunner') { drawGun(); return; } // the body is the 剑士's until BACKLOG 206
   if (look === 'saint') { saintSword(held(hand), game.atime, epic, swing, back); return; } // whichever of the four weapons (BACKLOG 92; 轮斩 96: the turn's)
   if (epic && drawEpicBlade(epic, game.atime, swing)) return; // the worn 史诗 (BACKLOG 130)
   px(5, -1, 4, 2, LEATHER[1]); px(9, -4, 2, 8, LAMP_EDGE); px(9, -4, 1, 6, MARK);

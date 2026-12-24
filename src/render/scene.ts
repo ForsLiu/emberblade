@@ -1,4 +1,6 @@
 // Draws one frame: backdrop, shadows, depth-sorted actors / items / projectiles, particles, then the HUD on top.
+import { isBullet } from '../logic/projectiles';
+import { drawBullet } from './gunner';
 import { baseLeft, cam as camNudge } from '../logic/camera';
 import { LAMP_ORANGE, TIER_COL, VW, VH, noData } from '../logic/consts';
 import { drawWarnings } from './warnings';
@@ -106,7 +108,8 @@ function drawItem(it: Item, cam: number): void {
 }
 function drawProj(p: Proj, cam: number): void {
   const sx = Math.round(p.x - cam);
-  if (p.k === 'wave' && drawSaintWave(p, sx)) { /* 剑圣's waves (BACKLOG 48) */ }
+  if (p.k === 'wave' && isBullet(p)) drawBullet(p, sx); // the 枪手's (BACKLOG 202)
+  else if (p.k === 'wave' && drawSaintWave(p, sx)) { /* 剑圣's waves (BACKLOG 48) */ }
   else if (p.k === 'wave') {
     const b = p.big ?? 1; g.save(); g.translate(sx, Math.round(p.y)); g.scale(p.face * b, b); g.translate(0, Math.round(p.y - p.z) - Math.round(p.y)); g.lineCap = 'round'; // grows from the ground (skill range, BACKLOG 67)
     // 黄铜 5 件's three waves are white-gold (docs/ART.md 套装和史诗的特效, BACKLOG 132); the plain 弧光斩 lamp-orange

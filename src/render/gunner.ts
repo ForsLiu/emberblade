@@ -1,0 +1,66 @@
+// 枪手's looks so far (BACKLOG 202, docs/ART.md M8): the revolver in hand, how the body holds it, the bullets, the 弹巢 on the
+// HUD. The hat, the coat and the rest of the body come with BACKLOG 206; until then they are the 剑士's.
+import { game, W } from '../logic/state';
+import { magNow } from '../logic/gunner';
+import { clamp } from '../logic/util';
+import type { Hero, WaveProj } from '../logic/types';
+import type { Pose } from './heroPose';
+import { g, px } from './gfx';
+import { cx, S } from './screen';
+
+const STONE = '#8a8a9c', STONE_DK = '#565668', STONE_LT = '#b4b4c4', BRASS = '#b08d57', WOOD = '#6b4a2f', WOOD_DK = '#46301f', STAR = '#fff6d8', GOLD = '#ffd36b';
+
+/** The hero swings the 枪托: a third blow with a box and no bullet. */
+const butting = (h: Hero | null): boolean => h?.state === 'move' && h.mkey === 'atk3' && !!h.move?.hits;
+
+/** The revolver along +x from the shoulder at the origin (the caller turns it): barrel, 弹巢, grip, 11 px; turned round for the 枪托; the 弹巢 swung out while loading. */
+export function drawGun(): void {
+  const h = W.hero;
+  if (butting(h)) { // held by the barrel, the grip out in front
+    px(8, -1, 5, 2, STONE); px(13, -2, 4, 5, STONE_DK); px(13, -1, 4, 3, BRASS); px(17, -2, 3, 4, WOOD); px(19, -4, 3, 5, WOOD); px(19, 0, 3, 1, WOOD_DK); return;
+  }
+  const load = h?.state === 'move' && h.mkey === 'reload';
+  px(8, 0, 3, 3, WOOD); px(8, 3, 2, 2, WOOD_DK); px(9, -3, 1, 2, BRASS); // grip, hammer
+  px(10, -2, 5, 4, STONE_DK); px(15, -2, 7, 2, STONE); px(15, -2, 7, 1, STONE_LT); px(20, -3, 1, 1, STONE_LT); // frame, barrel, sight
+  if (load) { const s = Math.floor(game.atime * 14) % 2; px(11, 2, 4, 4, BRASS); px(12 + s, 3, 1, 1, STONE_DK); px(13 - s, 4, 1, 1, STONE_DK); }
+  else { px(11, -2, 3, 4, BRASS); px(11, -2, 3, 1, GOLD); px(12, 0, 1, 1, STONE_DK); }
+}
+
+/** The body holding a gun, over the 剑士's pose `p`; `walk` puts the legs in a walking step. */
+export function gunPose(h: Hero, p: Pose, walk: () => void): void {
+  if (h.state === 'run') p.arm = 0.6;
+  if (h.state !== 'move' || !h.move) return;
+  const k = h.mkey, t = h.mt, d = h.move;
+  /** The arm thrown up by a shot at `at` s, by `up`, down again in a tenth of a second. */
+  const kick = (at: number, up: number): number => (t >= at ? -up * clamp(1 - (t - at) / 0.12, 0, 1) : 0);
+  const still = (): void => { if (Math.abs(h.vx) + Math.abs(h.vy) > 12) walk(); else { p.legA = 4; p.legB = -4; p.liftA = 0; p.liftB = 0; } };
+  if (k === 'atk1' || k === 'atk2' || (k === 'atk3' && d.shots)) { p.crouch = 0; p.lean = 1; p.arm = kick(d.shots![0].t, k === 'atk3' ? 0.75 : 0.35); still(); }
+  else if (k === 'reload') { p.crouch = 0; p.lean = 0; p.arm = 0.35; still(); }
+  else if (k === 'dash') { const up = t >= 0.22; p.arm = up ? -0.15 + kick(d.shots![0].t, 0.35) : 0.1; p.crouch = up ? 3 : 9; p.lean = up ? 0 : -7; p.legA = up ? 5 : 13; p.legB = up ? -4 : 6; p.liftA = up ? 0 : 4; }
+  else if (k === 'air') { p.lean = -2; p.arm = 0.55 + d.hits!.reduce((a, x) => a + kick(x.t, 0.25), 0); }
+  else if (k === 'kick') {
+    const u = t < 0.06 ? t / 0.06 : t < 0.2 ? 1 : clamp(1 - (t - 0.2) / 0.16, 0, 1);
+    p.crouch = 0; p.lean = -5 * u; p.legA = 4 + 11 * u; p.liftA = 27 * u; p.legB = -3; p.arm = 1.5;
+  } else if (k === 'scatter') { p.crouch = 1; p.lean = t > 0.1 ? -3 : 1; p.arm = kick(d.hits![0].t, 0.9); p.legA = 6; p.legB = -5; }
+}
+
+/** A bullet (docs/ART.md): a short star-gold line, 6 px of faint tail; the 重弹 a size bigger. */
+export function drawBullet(p: WaveProj, sx: number): void {
+  const big = p.look === 'slug', y = Math.round(p.y - p.z), w = big ? 6 : 4, hi = big ? 3 : 2, f = p.face, a = g.globalAlpha;
+  const x = f > 0 ? sx - w : sx;
+  g.globalAlpha = a * 0.45; px(f > 0 ? x - 6 : x + w, y, 6, 1, GOLD); g.globalAlpha = a;
+  px(x, y - 1, w, hi, GOLD); px(f > 0 ? x + w - 2 : x, y - 1, 2, hi, STAR);
+}
+
+/** The 弹巢 (docs/ART.md 界面·弹巢): brass dots in a ring round (x, y), one dark for each shot gone, coming back one by one while it loads. */
+export function drawMagHud(x: number, y: number): { lit: number; n: number } | null {
+  const m = magNow(); if (!m) return null;
+  const lit = m.load === null ? m.left : Math.floor(m.load * (m.n + 0.99));
+  for (let i = 0; i < m.n; i++) {
+    const a = -Math.PI / 2 + (i / m.n) * Math.PI * 2, u = (x + Math.cos(a) * 4 - 1.5) * S, v = (y + Math.sin(a) * 4 - 1.5) * S, on = i >= m.n - lit;
+    cx.fillStyle = '#0b0d18'; cx.fillRect(u - 0.4 * S, v - 0.4 * S, 3.8 * S, 3.8 * S);
+    cx.fillStyle = on ? '#c9a24a' : '#6a5f74'; cx.fillRect(u, v, 3 * S, 3 * S);
+    if (on) { cx.fillStyle = '#f0d38a'; cx.fillRect(u, v, 1.4 * S, 1.2 * S); }
+  }
+  return { lit, n: m.n };
+}

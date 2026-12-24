@@ -18,6 +18,7 @@ import { rnd, clamp } from './util';
 import { inp, readAxes } from './input';
 import { banner, updateNums, updateParts } from './fx';
 import { makeHero, makeMon, START_X } from './combat';
+import { resetGunner } from './gunner';
 import { pickup, updateItems } from './loot';
 import { dungeon, lastRoom, markCleared, monName, roomWaves, rooms } from './rooms';
 import { firstClear } from './level';
@@ -122,7 +123,7 @@ export function settleChoice(): void { if (game.choice && W.hero && game.mode !=
  * the left edge; the first wave comes after the usual short pause.
  */
 export function enterRoom(n: number): void {
-  collectLeftovers(); kidLeft();
+  collectLeftovers(); kidLeft(); resetGunner(); // the 弹巢 is full in every new room (BACKLOG 202)
   W.ents = []; W.projs = []; W.parts = []; resetRune(); resetDropShow(); resetEpics(); resetThunderFlaw(); resetBoonFx(); resetBoonMoves(true); resetBoonBranch(true);
   game.room = clamp(Math.floor(n), 0, rooms().length - 1);
   if (game.well) game.dungeon = wellRoom().dg; // 百星井: the dungeon this room was taken from (its look, its boss)

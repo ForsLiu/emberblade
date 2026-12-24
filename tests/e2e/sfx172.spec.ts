@@ -51,7 +51,8 @@ test('every sound effect: heard at the default volumes, at most −1 dBFS at 10 
     expect(s.def.peak, s.n).toBeGreaterThan(-35); expect(s.top.peak, s.n).toBeLessThanOrEqual(-1);
     expect(s.noSfx, s.n).toBe(-Infinity); expect(s.noMaster, s.n).toBe(-Infinity); expect(s.others, s.n).toBeCloseTo(s.def.peak, 5);
   }
-  expect(r).toHaveLength(33); expect(errors).toEqual([]);
+  expect(r).toHaveLength(38); // 33, and the five of the 枪手 (BACKLOG 202)
+  expect(errors).toEqual([]);
 });
 
 for (const [tag, vp, mobile] of [['d', VIEWPORTS.desktop, false], ['p', VIEWPORTS.portrait, true]] as const) {

@@ -117,7 +117,7 @@ describe('sequence bot (BACKLOG 42)', () => {
     expect(parseStep('wait:1.5')).toBe('wait:1.5');
     for (const s of ['atk', 'dash', 'air', 'back', 'rise', 'arc']) expect(parseStep(s)).toBe(s);
     expect(parseStep('Q')).toBe('Q'); expect(parseStep('Alt')).toBe('Alt'); expect(parseStep('cleave')).toBe('cleave'); expect(() => parseStep('Z')).toThrow(); // skill ids and the 14 skill bar key names (BACKLOG 83)
-    expect(() => parseStep('kick')).toThrow();
+    expect(() => parseStep('moo')).toThrow();
     expect(parseStep('draw:0.5')).toBe('draw:0.5'); expect(() => parseStep('rise:1')).toThrow(); // only a charged skill is held (BACKLOG 87)
   });
 

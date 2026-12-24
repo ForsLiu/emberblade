@@ -51,13 +51,13 @@ export const TextSchema = z.object({
   /** Skill info (BACKLOG 77, docs/STORY.md M3.5 用的文案·技能信息): line templates with Chinese {placeholders}, the part names, the touch hint. */
   tip: z.object({
     /** The head line (docs/STORY.md M3.6 技能信息): school · category · type; a skill that hurts nobody has no type. */
-    head: s, headNoType: s, cats: z.object({ sword: s, circle: s, other: s }), common: s, phys: s, mag: s, fromStart: s, fromLevel: s, fromCore: s, fromMaster: s, fromLake: s, one: s, many: s, note: s,
+    head: s, headNoType: s, cats: z.object({ sword: s, circle: s, gun: s, other: s }), common: s, phys: s, mag: s, fromStart: s, fromLevel: s, fromCore: s, fromMaster: s, fromLake: s, one: s, many: s, note: s,
     dot: s, dots: z.object({ bleed: s, burn: s, poison: s }), mp: s, hp: s, hpFloor: s, cd: s, armor: s, armorAll: s, inv: s, invAll: s,
     parts: z.object({ hit: s, hits: s, slam: s, slamWave: s, erupt: s, detonate: s, drain: s, roar: s, knight: s, finish: s, great: s, tachi: s, dual: s, light: s,
       /** 血星 and 血星坠 (BACKLOG 114, docs/STORY.md 觉醒技) */ bloodLight: s, pull: s, blast: s, ring: s,
       /** 统领降临 and 全军冲锋 (BACKLOG 115) */ lord: s, burst: s, charge: s,
       /** 剑域 and 万剑齐发 (BACKLOG 116) */ sword: s, volley: s,
-      /** 巡夜者 5 件's rings (BACKLOG 131, docs/STORY.md M5 技能信息) */ ring1: s, ring2: s, /** 晨曦 5 件 (BACKLOG 132) */ pillar: s, /** 剑术院 5 件 (BACKLOG 137) */ back: s }),
+      /** 巡夜者 5 件's rings (BACKLOG 131, docs/STORY.md M5 技能信息) */ ring1: s, ring2: s, /** 晨曦 5 件 (BACKLOG 132) */ pillar: s, /** 剑术院 5 件 (BACKLOG 137) */ back: s, /** 散弹 (BACKLOG 202): from afar, in the enemy's face */ bullet: s, close: s }),
     lowHpMax: s, lowHpNow: s, heal: s, slowTick: s, slowLayer: s, freezeAt: s, breakAt: s, circle: s, inBuff: s, detonate: s, weaponNow: s, touch: s, aspd: s,
     /** 拔刀术 and 剑气斩 (BACKLOG 87, docs/STORY.md M3.6 技能信息): the hold, damage by charge, 无敌 after the release, their rules. */
     charge: s, ranged: s, invAfter: s, drawMore: s, drawStore: s, slashFirst: s, slashStore: s,
@@ -83,6 +83,8 @@ export const TextSchema = z.object({
     knightFocus: s, knightTime: s, poisonAfter: s, poisonVuln: s,
     /** 流光连斩 (BACKLOG 96): it walks; 轮斩: each turn a different skill, the weapon in hand kept. */
     flurryWalk: s, wheelEach: s, wheelKeep: s,
+    /** 散弹 (BACKLOG 202, docs/STORY.md 技能信息（枪手）): it slides back; × and a 重击 in the enemy's face. */
+    slideBack: s, closeHeavy: s,
     /** 格挡 (BACKLOG 112, docs/STORY.md 格挡): the 完美格挡 window, the slow-down, the share taken in front, behind, the cooldown from letting go. */
     guardPerfect: s, guardSlow: s, guardTake: s, guardBack: s, guardBreak: s, guardCd: s,
     /** 觉醒技 (BACKLOG 113, docs/STORY.md M4 觉醒技): the common lines. */
@@ -120,6 +122,11 @@ export const TextSchema = z.object({
   /** The forge's two pay buttons and the 品级不够 note (BACKLOG 71, docs/STORY.md M3.5 用的文案·强化用材料付). */
   pay: z.object({ gold: s, mat: s, low: s }),
   bag: z.object({ sort: s, filter: s, sorts: z.object({ slot: s, tier: s, lv: s }), all: s, fits: s, new: s, wear: s, lock: s, unlock: s, empty: s }),
+  /**
+   * What another class says in place of the 剑士's words (BACKLOG 202, docs/STORY.md 主线里默认主角是剑士的句子): the four
+   * fixed-key moves (普攻, 跳跃, 前滚翻, 后跳: `skillsPanel.moves` and the help page) and the help page's line on interrupting.
+   */
+  byCls: z.record(s, z.object({ moves: z.array(s).length(4), break: s })),
   /** K's skill panel (BACKLOG 82, docs/STORY.md M3.5 用的文案·面板键): title, the first line (desktop / touch), group headings, the fixed-key moves. */
   skillsPanel: z.object({ title: s, line: s, lineTouch: s, line2: s, bar: s, learned: s, empty: s, notOnBar: s, passives: s, flip: s, fixed: s, closeEquip: s, closeSkills: s, moves: z.array(z.object({ key: s, name: s, desc: s })).min(1) }),
   /**

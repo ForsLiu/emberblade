@@ -66,9 +66,9 @@ describe('data/skillbar.json', () => {
   });
 
   it('a missing, unknown or doubled skill in `order` is reported', () => {
-    const d = clone(DEFAULT_DATA); d.skillbar.order = [...d.skillbar.order.slice(1), 'kick', 'arc'];
+    const d = clone(DEFAULT_DATA); d.skillbar.order = [...d.skillbar.order.slice(1), 'moo', 'arc'];
     const s = dataIssues(d).join('\n');
-    expect(s).toContain('少了技能 "rise"'); expect(s).toContain('"kick" 不存在'); expect(s).toContain('"arc" 写了两次');
+    expect(s).toContain('少了技能 "rise"'); expect(s).toContain('"moo" 不存在'); expect(s).toContain('"arc" 写了两次');
   });
 });
 
@@ -89,10 +89,10 @@ describe('整理', () => {
     Object.assign(save, newSave(), { branch: null, cleared: 2, lv: 7, bar: ['arc', null, 'rise', ...nulls(10), 'spin'] }); delete (save as Partial<Save>).fresh; fixSave();
     expect(save.bar).toEqual(['arc', 'meteor', 'rise', 'cleave', 'iceCircle', ...nulls(8), 'spin']); expect(save.fresh).toEqual([]);
     // one with `fresh` keeps its bar as it is (a skill taken off stays off)
-    Object.assign(save, newSave(), { branch: null, cleared: 2, lv: 7, bar: ['arc', ...nulls(13)], fresh: ['cleave', 'kick', 'cleave'] }); fixSave();
+    Object.assign(save, newSave(), { branch: null, cleared: 2, lv: 7, bar: ['arc', ...nulls(13)], fresh: ['cleave', 'moo', 'cleave'] }); fixSave();
     expect(save.bar).toEqual(['arc', ...nulls(13)]); expect(save.fresh).toEqual(['cleave']);
     // junk is cleaned, a good bar kept as it is
-    Object.assign(save, { bar: ['arc', 'kick', 'arc', ...nulls(11)] }); fixSave();
+    Object.assign(save, { bar: ['arc', 'moo', 'arc', ...nulls(11)] }); fixSave();
     expect(save.bar).toEqual(['arc', null, null, ...nulls(11)]);
   });
 
