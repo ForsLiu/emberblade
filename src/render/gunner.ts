@@ -34,7 +34,7 @@ export function drawGun(h: Hero | null): void {
     g.save(); acrossGun(); px(-14, -4, 26, 8, STONE_DK); px(-14, -4, 26, 2, STONE_LT); px(-14, -2, 26, 3, STONE); px(-6, -5, 3, 10, BRASS); px(4, -5, 3, 10, BRASS); px(12, -6, 4, 12, STONE_DK); px(12, -6, 4, 2, STONE); px(15, -3, 1, 6, '#10142a'); g.restore(); return;
   }
   if (h?.state === 'guard' && lookBranch() === 'pistol') { // 双枪客: the two crossed in front
-    for (const a of [0.75, -0.75]) { g.save(); g.translate(11, 0); g.rotate(a - 0.6); g.translate(-13, 0); revolver(false); g.restore(); } return;
+    for (const a of [0.75, -0.75]) { g.save(); g.translate(11, 0); g.rotate(a); g.translate(-15, 0); revolver(false); g.restore(); } return;
   }
   if (h?.state === 'guard') { g.save(); acrossGun(); g.translate(-13, 0); revolver(false); g.restore(); return; }
   revolver(load);
@@ -142,6 +142,13 @@ export function drawBullet(p: WaveProj, sx: number): void {
     const y = Math.round(p.y - p.z), f = p.face, a = g.globalAlpha, w = Math.floor(p.t * 40) % 2;
     for (let i = 0; i < 4; i++) { g.globalAlpha = a * (0.7 - i * 0.15); px(sx - f * (9 + i * 6) - 3, y - 3 + i % 2 + w, 6, 6 - i, i < 1 ? FIRE : i < 2 ? '#c46a2a' : STONE_DK); }
     g.globalAlpha = a; px(sx - 4, y - 6, 8, 12, '#1b1b22'); px(sx - 6, y - 4, 12, 8, '#1b1b22'); px(sx - 4, y - 5, 4, 2, STONE); px(sx - 2, y - 2, 5, 5, GOLD); px(sx - 1, y - 1, 3, 3, STAR); return;
+  }
+  if (p.ammo && p.ammo !== 'fire' && p.ammo !== 'glue') { // told apart by shape too (playtest 209): 爆裂弹 a fat round ball, 穿甲弹 a long needle, 跳弹 a small disc turning
+    const c = ammoCol(p.ammo)!, f = p.face, y = Math.round(p.y - p.z), k = p.look === 'slug' ? 1 : 0, a = g.globalAlpha;
+    if (p.ammo === 'burst') { g.globalAlpha = a * 0.4; px(f > 0 ? sx - 11 : sx + 5, y - 1, 6, 2, c); g.globalAlpha = a; px(sx - 3 - k, y - 2, 6 + 2 * k, 4, c); px(sx - 2, y - 3 - k, 4, 6 + 2 * k, c); px(sx - 1, y - 1, 2, 2, STAR); }
+    else if (p.ammo === 'pierce') { g.globalAlpha = a * 0.5; px(f > 0 ? sx - 26 : sx + 12, y, 14, 1, c); g.globalAlpha = a; px(f > 0 ? sx - 12 : sx, y, 12, 1 + k, c); }
+    else { const t = Math.floor(p.t * 40) % 2; px(sx - 2 - t, y - 3 + t, 4 + 2 * t, 6 - 2 * t, c); px(sx - 1, y - 1, 2, 2, STAR); g.globalAlpha = a * 0.4; for (const d of [6, 10]) px(sx - f * d - 1, y, 2, 1, c); g.globalAlpha = a; }
+    return;
   }
   const c = ammoCol(p.ammo) ?? GOLD, big = p.look === 'slug', y = Math.round(p.y - p.z), w = big ? 6 : 4, hi = big ? 3 : 2, f = p.face, a = g.globalAlpha;
   const x = f > 0 ? sx - w : sx;

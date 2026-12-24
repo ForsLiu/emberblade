@@ -22,8 +22,8 @@ function hatBack(x: number, by: number, s: number): void {
 export function cape(x: number, by: number, sway: number, f: { back: number; up: number }): void {
   x = Math.round(x); const s = Math.max(-2, sway) * 0.8, up = Math.max(0, f.up);
   for (let i = 2; i >= 0; i--) {
-    const ex = x - 5 - i * 2.2 - s * (0.5 + i * 0.3) - f.back * (5 + i * 2) - up * 3, ey = -16 - i + by - f.back * (3 + i * 1.5) - up * (7 + i * 2);
-    limb(x - 2 - i, -28 + by, ex, ey, 4, 5, i === 1 ? CAPE : [CAPE[1], CAPE[2], CAPE[2]]);
+    const ex = x - 6 - i * 2.6 - s * (0.5 + i * 0.3) - f.back * (5 + i * 2) - up * 3, ey = -16 - i + by - f.back * (3 + i * 1.5) - up * (7 + i * 2);
+    limb(x - 2 - i, -28 + by, ex, ey, 5, 7, i === 1 ? CAPE : [CAPE[1], CAPE[2], CAPE[2]]);
   }
   hatBack(x, by - Math.round(up * 2), Math.round(f.back * 3 + s * 0.4));
 }

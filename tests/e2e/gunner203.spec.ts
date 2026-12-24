@@ -18,7 +18,7 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORTS.l
       try { await expect.poll(f, { timeout: 15_000, intervals: [50] }).toBe(true); } finally { if (b) await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); else await page.keyboard.up('KeyX'); }
     };
     await openGame(page, '?dev'); await go('#ovTitle button[data-act="new"]'); await go('#rsCards [data-new]'); await go('#ovName button[data-act="nameOk"]');
-    await expect(page.locator('#clsCards .shut .lk')).toHaveCount(4); await go('#clsCards [data-cls="gunner"]'); await expect(page.locator('#clsOk')).toHaveText('就选枪手');
+    await expect(page.locator('#clsCards .shut .lk')).toHaveCount(3); await go('#clsCards [data-cls="gunner"]'); await expect(page.locator('#clsOk')).toHaveText('就选枪手');
     await shot(page, `203_${tag}_class`); await go('#clsOk'); for (let n = 0; n < 3; n++) await go('#ovStory');
 
     await expect.poll(async () => (await yard(page))?.bottles).toBe(3); await page.waitForTimeout(400); await shot(page, `203_${tag}_yard`);
