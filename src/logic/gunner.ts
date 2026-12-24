@@ -38,7 +38,7 @@ export const magEmpty = (): boolean => !!gun() && S.left <= 0;
 /** 后跳 and 前滚翻 fill it the moment they start. */
 export function evadeLoad(): void {
   const G = gun(); if (!G || S.left >= G.mag) return;
-  S.left = G.mag; branchTally.rollLoads++; shells(); sfx('cylinder');
+  S.left = G.mag; branchTally.rollLoads++; shells(true); sfx('cylinder');
 }
 /** Empty with the hero's hands free: 装弹 starts by itself, always from its beginning. Not one of the hero's attacks: no cast, no use counted. */
 export function startReload(h: Hero): void {
@@ -106,10 +106,10 @@ function flash(e: Hero, r: number, up = 0): void {
 }
 /** A spent shell: down to the floor, a hop, and gone. */
 const SHELL = { t: 'shell', life: 0.75, max: 0.75, size: 4, col: BRASS, g: 420 } as const;
-/** Six brass shells fall out of the open 弹巢. */
-function shells(): void {
+/** Six brass shells fall out of the open 弹巢, clear of the body in front; `flung` out behind by a roll or a 后跳. */
+function shells(flung = false): void {
   const h = W.hero; if (!h) return;
-  for (let i = 0; i < W.D.moves.gunner.mag; i++) W.parts.push({ ...SHELL, face: h.face, x: h.x + h.face * 8 + rnd(-3, 3), y: h.y, z: h.z + 18, vx: -h.face * rnd(5, 45), vz: rnd(10, 70) });
+  for (let i = 0; i < W.D.moves.gunner.mag; i++) W.parts.push({ ...SHELL, face: h.face, x: h.x + h.face * (flung ? -6 : 17) + rnd(-3, 3), y: h.y, z: h.z + 18, vx: h.face * (flung ? -rnd(50, 130) : rnd(2, 40)), vz: rnd(10, 70) });
 }
 /** What a 枪手's own blow looks and sounds like as it lands its box (in place of a sword's trail, docs/ART.md 枪手的技能特效). */
 export function gunFx(e: Hero, key: string | null, h: MeleeHit): void {

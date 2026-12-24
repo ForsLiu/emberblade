@@ -54,6 +54,13 @@ describe('the 枪手 drawn (BACKLOG 206)', () => {
     expect(n(p, [M.body.SCARF[0]], (x, y) => x < 0 && y > -14 && y < -9)).toBeGreaterThan(0);
   });
 
+  it('one lantern at the belt, the coat hanging or thrown back', () => {
+    for (const [at, o] of [['idle', {}], ['walk', { state: 'walk', vx: 92, anim: 0.2 }], ['run', { state: 'run', vx: 172, anim: 0.2 }], ['fall', { state: 'jump', vz: -220 }], ['slide', own('dash', 0.12, { vx: 250 })]] as [string, Partial<Hero>][]) {
+      // its flame is the scarf's light orange, 1 px wide, low at the hip
+      const p = paint(o), cols = new Set<number>(); p.data.forEach((v, i) => { const x = i % p.w - p.ox, y = Math.floor(i / p.w) - p.oy; if (v === pixel(M.body.SCARF[0]) && x > -14 && x < 6 && y > -14 && y < 0) cols.add(x); }); expect(cols.size, at).toBe(1);
+    }
+  });
+
   it('as tall as the 剑士 but for the hat, the hat at most 8 px over that, the boots on the floor', () => {
     const p = paint(), [, y, , h] = p.box(), top = p.oy - y - 1; expect(top).toBeGreaterThan(38); expect(top).toBeLessThanOrEqual(46); expect(y + h - 1 - p.oy).toBeLessThanOrEqual(1);
   });
