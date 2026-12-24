@@ -6,7 +6,7 @@ import { dojoExport } from '../logic/dojo';
 import { isSkillKey } from '../logic/branch';
 import { moveName } from '../logic/stats';
 import { armTimer, clearDojoStats, dojoStats, TERM_KEYS, type DojoWay } from '../logic/dojoStats';
-import { $ } from './dom';
+import { $, download } from './dom';
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, ...kids: (Node | string)[]): HTMLElementTagNameMap[K] {
   const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e;
@@ -23,8 +23,7 @@ const label = (k: string): string => (k.endsWith('.unleash') || isSkillKey(k) ? 
 export function exportStats(): string {
   const json = JSON.stringify(dojoExport(), null, 2);
   navigator.clipboard?.writeText(json).catch(() => { /* no clipboard permission: the download still happens */ });
-  const a = el('a', { href: URL.createObjectURL(new Blob([json], { type: 'application/json' })), download: 'dojo-stats.json' });
-  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  download('dojo-stats.json', json);
   return json;
 }
 

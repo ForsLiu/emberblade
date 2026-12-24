@@ -3,7 +3,7 @@
 import { _electron } from '@playwright/test'; // the root's: the browser tests already bring it
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { mkdirSync, readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -87,7 +87,21 @@ await act(page, 'ovTitle', 'cont'); await on(page, 'ovTown');
 assert.deepEqual(await hero(page), was);
 done('opened again: the same character');
 
-// 5. a made-up gamepad moves the focus
+// 5. 导出存档 through the shell's own download, 导入存档 of that file: the same character once more, beside the first
+await act(page, 'ovTown', 'title'); await act(page, 'ovTitle', 'new'); await on(page, 'ovRoster');
+const file = path.join(here, 'out', 'zhuixing-save.json'); rmSync(file, { force: true });
+const saved = app.evaluate(({ session }, to) => new Promise((r) => { session.defaultSession.once('will-download', (_e, item) => { const name = item.getFilename(); item.setSavePath(to); item.once('done', (_d, state) => r(`${name} ${state}`)); }); }), file);
+await page.waitForTimeout(300); // the shell listens now
+await act(page, 'ovRoster', 'saveOut');
+assert.equal(await within(15_000, 'the file is saved', saved), 'zhuixing-save.json completed');
+await page.setInputFiles('#rsFile', file); await page.waitForFunction(() => document.getElementById('rsFull').textContent === '导入了一个角色。');
+assert.equal(await page.locator('#rsCards [data-slot]').count(), 2);
+await page.screenshot({ path: path.join(shots, 'import.png') });
+await page.click('#rsCards [data-slot="1"]'); await on(page, 'ovTown');
+assert.deepEqual(await hero(page), was);
+done('exported, imported: the same character twice');
+
+// 6. a made-up gamepad moves the focus
 await page.evaluate(() => {
   const pad = { id: 'made up', index: 0, connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })), timestamp: 0 };
   window.__pad = pad; navigator.getGamepads = () => [pad];
@@ -99,7 +113,7 @@ for (const b of [15, 13, 14, 12]) { await press(b); if ((await focus()) !== firs
 assert.ok(first && moved, 'the gamepad moves the focus');
 done('gamepad');
 
-// 6. the window's own close button, in the middle of a fight
+// 7. the window's own close button, in the middle of a fight
 await act(page, 'ovTown', 'depart'); await on(page, 'ovSelect'); await page.click('#dgList button[data-dg="0"]'); await mode(page, 'play');
 await page.mouse.click(300, 300); // the page only asks before leaving once it was touched
 gone = app.waitForEvent('close');
@@ -107,7 +121,7 @@ await app.evaluate(({ BrowserWindow }) => { setTimeout(() => BrowserWindow.getAl
 await within(15_000, 'closing in a fight', gone);
 done('closed in a fight');
 
-// 7. other addresses stay shut (last, in a window of its own: Playwright waits for ever for the refused page)
+// 8. other addresses stay shut (last, in a window of its own: Playwright waits for ever for the refused page)
 ({ app, page } = await start());
 const before = page.url();
 await page.evaluate(() => { window.open('https://example.com/'); location.href = 'https://example.com/'; });
