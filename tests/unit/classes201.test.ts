@@ -39,16 +39,16 @@ beforeEach(() => fresh());
 afterEach(() => { endDojo(); if (game.train) { game.train = null; } game.mode = 'title'; Object.assign(inp, { ax: 0, ay: 0, buf: null }); });
 
 /** The 枪手's skills so far, in data order. */
-const GUN = ['kick', 'scatter', 'grenade', 'fanfire', 'spinKick', 'hover', 'bigShot', 'windup', 'flamer', 'turret'];
+const GUN = ['kick', 'scatter', 'grenade', 'fanfire', 'spinKick', 'hover', 'bigShot', 'windup', 'flamer', 'turret'], LENT = ['vent']; // (`LENT`: a master's, BACKLOG 207)
 
 describe('the data says whose it is', () => {
   it('every skill but 格挡 and the 枪手\'s own, is the 剑士\'s, every weapon is somebody\'s; each class that has numbers or can be picked has growth', () => {
-    expect(Object.entries(DEFAULT_DATA.skills).filter(([, s]) => s.cls !== SWORD).map(([k]) => k)).toEqual(['guard', ...GUN]); // the 枪手's from BACKLOG 202 on
-    expect(DEFAULT_DATA.skills.guard.cls).toBeUndefined(); for (const k of GUN) expect(DEFAULT_DATA.skills[k].cls, k).toBe('gunner');
+    expect(Object.entries(DEFAULT_DATA.skills).filter(([, s]) => s.cls !== SWORD).map(([k]) => k)).toEqual(['guard', ...GUN, ...LENT]); // the 枪手's from BACKLOG 202 on
+    expect(DEFAULT_DATA.skills.guard.cls).toBeUndefined(); for (const k of [...GUN, ...LENT]) expect(DEFAULT_DATA.skills[k].cls, k).toBe('gunner');
     expect(WEAPONS.filter((q) => q.cls !== SWORD && q.cls !== 'gunner')).toEqual([]); expect(E.some((q) => q.slot !== 'weapon' && q.cls)).toBe(false);
     for (const c of CLASSES) if (c.open) expect(DEFAULT_DATA.growth.cls[c.id], c.id).toBeTruthy();
     expect(CLASSES.flatMap((c) => c.branches)).toEqual([...BRANCH_IDS]);
-    expect(Object.keys(DEFAULT_DATA.bosses.shadow.copyDefault!)).toEqual([...BRANCH_IDS]);
+    expect(Object.keys(DEFAULT_DATA.bosses.shadow.copyDefault!)).toEqual(CLASSES[0].branches); // the 枪手's branches: BACKLOG 225
     const G = DEFAULT_DATA.growth.cls.gunner;
     expect([G.base, G.perLv]).toEqual([{ str: 14, int: 10, agi: 20, fai: 8 }, { str: 2, int: 1, agi: 4, fai: 1 }]); // SPEC M8 数据改动
   });
@@ -97,7 +97,7 @@ describe('the 枪手, with the skills it has so far (BACKLOG 202, 204)', () => {
     for (let l = 1; l <= 50; l++) expect(levelSkills(l)).toEqual({ 3: ['bigShot'], 6: ['windup'], 9: ['spinKick'] }[l] ?? []);
     for (const [k, B] of Object.entries(W.D.bosses)) expect(coreSkill(B, save.branch), k).toBe({ hawk: 'grenade', buck: 'fanfire', harold: 'flamer', foreman: 'turret', baul: 'hover' }[k] ?? null);
     expect(pickCopies(W.D.bosses.shadow)).toEqual([]); save.uses = { rise: 9 }; expect(pickCopies(W.D.bosses.shadow)).toEqual([]);
-    expect([myBranches(), needsTraining(), pickWaits()]).toEqual([[], false, false]);
+    expect([myBranches(), needsTraining(), pickWaits()]).toEqual([['cannon'], false, false]); // BACKLOG 207: a branch, its master's 训练场 still shut
     expect(['town.masters', 'town.pick', 'town.lv']).not.toContain(guideKey(save));
     save.flags.awakened = true; expect(learnedSkills()).toEqual(['guard', ...GUN]); // everyone's
     game.dungeon = 2; game.first = true; save.cleared = 3; save.finished = false; expect(resultNext()).toBe('town');

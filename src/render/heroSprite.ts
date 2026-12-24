@@ -103,10 +103,11 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
       turn(); if (iron) cannonBall(EYE); else if (gun) gunBall(EYE); else ball(look, red > 0); return;
     }
     turn();
-    if (!as || as.scarf) scarfTail(hx - 1, hy + 9, lag.x, lag.y, t, lying);
+    if (!iron && (!as || as.scarf)) scarfTail(hx - 1, hy + 9, lag.x, lag.y, t, lying);
     if (look === 'blood') cloak(x, by, sway, t);
     if (look === 'saint') { saintCoat(x, by, sway, true); if (!lying) wornBack(Math.round(x), by, as?.hand); ponytail(hx, hy, lag.x, lag.y, t, lying); }
-    if (iron) rack(x, by, sway, h.state === 'guard' || (h.state === 'move' && h.mkey === 'bigShot')); else if (gun) gunCoat(x, by, sway, flow, true, !!p.kneel); else if (look === 'rune') longCoat(x, by, sway, true, !!p.kneel); else if (look !== 'saint') skirt(x, by, d, sway, true);
+    if (iron) { rack(x, by, sway, h.state === 'guard' || (h.state === 'move' && h.mkey === 'bigShot')); if (!as || as.scarf) scarfTail(hx - 1, hy + 9, lag.x, lag.y, t, lying); } // the scarf over the iron on the back
+    else if (gun) gunCoat(x, by, sway, flow, true, !!p.kneel); else if (look === 'rune') longCoat(x, by, sway, true, !!p.kneel); else if (look !== 'saint') skirt(x, by, d, sway, true);
     if (look === 'rune' && !p.kneel) runeArm(x, by, sway); else if (gun && p.far) reachArm(p, Math.round(x), by, d.sleeve); else farArm(p, Math.round(x), by, d);
     legs(p, by, d.legs, false); legs(p, by, d.legs, true);
     torso(x, by, d, sway, !!p.kneel, as?.scar, !gun);
@@ -121,7 +122,7 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
       pix.cloth = true; sleeve(d, look === 'blood'); pix.cloth = false; px(7, -2, 3, 4, SKIN[0]); px(7, 1, 3, 1, SKIN[1]);
       if (look === 'blood') armRunes(red || bloodFlare() ? TIP : SCARF[0]);
     });
-    if (iron) shoulderPlate(armX - 2, by); else if (gun) shoulderFlap(armX - 2, by); else if (look !== 'saint') pauldron(armX - 2, by);
+    if (iron) { shoulderPlate(armX - 2, by); scarfKnot(hx, hy, !!p.kneel); } else if (gun) shoulderFlap(armX - 2, by); else if (look !== 'saint') pauldron(armX - 2, by);
   });
 
   g.save(); turn();

@@ -60,7 +60,7 @@ export function tassets(x: number, by: number, sway: number, kneel: boolean): vo
 }
 /** The shoulder plate, a size over anyone else's: three lames, rivets. */
 export function shoulderPlate(x: number, by: number): void {
-  bitmap(x - 3, -33 + by, ['...aGGa...', '.aGGaaabb.', 'aGaaaabbbc', 'cccccccccc', 'aGaaabbbbc', 'BcccccccBc', '.aaabbbbc.', '..ccccc...'], PAL);
+  bitmap(x - 3, -31 + by, ['...aGGa...', '.aGGaaabb.', 'aGaaaabbbc', 'cccccccccc', 'aGaaabbbbc', 'BcccccccBc', '.aaabbbbc.', '..ccccc...'], PAL);
 }
 /** Up to the gun, the grip, the brow: an iron sleeve. */
 export const SLEEVE: Ramp = CANNON_DRESS.sleeve;

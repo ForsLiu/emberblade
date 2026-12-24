@@ -62,7 +62,8 @@ describe('the branches\' 修炼场 sequences (BACKLOG 98)', () => {
 
   // BACKLOG 117 (SPEC M4 17.): `seqAwake` at `seqAwakeLv`: open the 觉醒技, a round in its state, the 解放
   it('seqAwake: every step parses; this branch\'s or common skills learned by seqAwakeLv; every own skill and the 觉醒技 twice (open, 解放)', () => {
-    for (const b of BRANCH_IDS) {
+    const none = BRANCH_IDS.filter((b) => !Object.values(DEFAULT_DATA.skills).some((s) => s.school === b && s.awaken)); expect(none).toEqual(['cannon']); // the 枪手's 觉醒技: BACKLOG 217
+    for (const b of BRANCH_IDS) if (!none.includes(b)) {
       const seq = seqOf(b, true), skills = seq.map((x) => x.split(':')[0]).filter(isSkillKey);
       for (const x of seq) expect(() => parseStep(x), `${b}: ${x}`).not.toThrow();
       for (const k of skills) { expect(['common', b], `${b}: ${k}`).toContain(skillSpec(k)!.school); expect(skillSpec(k)!.lv).toBeLessThanOrEqual(DEFAULT_DATA.dojo.seqAwakeLv); }
