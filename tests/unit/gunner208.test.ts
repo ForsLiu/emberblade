@@ -80,6 +80,9 @@ describe('上发条', () => {
     evade(300, 1); expect([a.loose, b.loose, far.loose, full.loose]).toEqual([1, 1, 0, 0]); expect(full.life).toBe(LIFE); expect(runStats().branch.winds).toBe(2);
     const off = turret(330); off.y = 224 - 34; off.left = 1; evade(300, 1); expect(off.loose).toBe(0);
   });
+  it('one roll winds one once, however short its spring has got', () => {
+    const q = turret(40); Object.assign(q, { life: LIFE * 0.7 ** 9, loose: 9, left: 0.05 }); Object.assign(hero(), { x: 40, face: -1, backCd: 0 }); press('roll'); for (let i = 0; i < 20; i++) tick(STEP); expect(q.loose).toBe(10);
+  });
   it('walking, running or striking beside it does nothing', () => { const q = turret(310); q.left = 3; run(0.5); cast('kick'); expect(q.loose).toBe(0); expect(q.left).toBeLessThan(3); });
   it('works 1.5 times as fast for two seconds after', () => {
     const shots = (wound: boolean): number => { fresh(); const m = foe(420), q = turret(330); q.left = wound ? 1 : 99; if (wound) evade(300, 1); q.next = 0; m.x = 420; let n = 0, at = -1; for (let i = 0; i < 90; i++) { m.x = 420; strike(m); tick(STEP); if (q.shot && q.shot.at !== at) { n++; at = q.shot.at; } } return n; };
@@ -104,6 +107,10 @@ describe('齐射', () => {
     turret(60); turret(330); const m = foe(500), behind = foe(270); cast('rally'); expect(rallyMark()!.m).toBe(m); run(0.3); const r = runStats().moves.rally; expect(r.uses).toBe(1); expect(behind.hp).toBe(1e9);
     expect(1e9 - m.hp).toBe(r.dmg); const one = skillInfo('rally')!.parts[0]; expect([one.n, one.mult]).toEqual([R.turret.n, 0.2]); expect(r.dmg).toBe(one.dmg * R.turret.n * 2);
     expect(runStats().moves.turret?.dmg ?? 0).toBe(0); run(1); expect(1e9 - m.hp).toBe(r.dmg); // and no more by themselves
+  });
+  it('one whose wind-up can be broken is pointed at before a nearer one', () => {
+    turret(330); const near = foe(360), b = makeMon('boss', 450, 224, 'hawk'); W.ents.push(b); Object.assign(b, { inv: 0, hp: 1e9, maxHp: 1e9 }); go(b, 'idle'); b.cd = 99; cast('rally'); expect(rallyMark()!.m).toBe(near); run(1);
+    go(b, 'wind'); b.mv = Object.keys(W.D.bosses.hawk.attacks)[0]; b.brkCd = 0; save.bar[13] = 'rally'; hero().cds.rally = 0; press('rally' as 'atk'); let seen = false; for (let i = 0; i < 20; i++) { tick(STEP); seen ||= b.state === 'interrupted'; } expect(rallyMark()!.m).toBe(b); expect(seen).toBe(true);
   });
   it('the machines go for the one pointed at first, five seconds long, over the one the hero strikes', () => {
     const q = turret(330), a = foe(400), b = foe(440); q.left = 99; cast('rally'); expect(rallyMark()!.m).toBe(a); run(0.4); strike(b); run(0.2); expect(q.target).toBe(a);
@@ -148,7 +155,7 @@ describe('its words, the save, the bots', () => {
   });
   it('the bots call 齐射 with two out and somebody ahead, roll past a 炮台 in its last three seconds, walk up to one farther off', () => {
     foe(380); turret(200); hero().cds.turret = hero().cds.windup = 9; expect(gunPick(hero())).not.toBe('rally'); turret(220); hero().cds.turret = 9; expect(gunPick(hero())).toBe('rally');
-    fresh(); const q = turret(340); expect(windRoll(hero())).toBe(0); q.left = 2.5; expect(runsLow(q)).toBe(true); expect(windRoll(hero())).toBe(1); q.x = 260; expect(windRoll(hero())).toBe(-1); q.x = 410; expect(windRoll(hero())).toBe(0);
+    fresh(); const q = turret(340); expect(windRoll(hero())).toBe(0); q.left = 2.5; expect(runsLow(q)).toBe(true); expect(windRoll(hero())).toBe(1); q.life = 4; expect(windRoll(hero())).toBe(0); q.life = LIFE; q.x = 260; expect(windRoll(hero())).toBe(-1); q.x = 410; expect(windRoll(hero())).toBe(0);
     let way = 0; const m = foe(200); hero().backCd = 0; expect(gunAttack(hero(), m, (dx) => { way = dx; }, () => { way = NaN; })).toBe(true); expect(way).toBeCloseTo(110, 0);
     fresh(null); turret(340).left = 1; expect(windRoll(hero())).toBe(0);
   });

@@ -15,7 +15,7 @@ import { castable } from './possess';
 import { branchData, takesPassives } from './branch';
 import { heatNow, ventBlow, ventShare } from './heat';
 import { multiHits } from './skillInfo';
-import { machinesOut, runsLow, windable } from './machines';
+import { machinesOut, runsLow, woundTo } from './machines';
 import type { SkillKey } from './data';
 import { isElite } from './status';
 import type { Hero, Mon } from './types';
@@ -77,10 +77,10 @@ function rollLoad(h: Hero, dir: number, adx: number, act: (a: Action, dir: numbe
   act('roll', away && !wall ? -dir : dir); return true;
 }
 
-/** 上发条 (BACKLOG 208): the nearest 炮台 about to run down within branches.json `bot.wind` px that a roll would wind, as [dx, dy]; `one` 前滚翻 takes the hero past it. Null: none (and for any other branch). */
+/** 上发条 (BACKLOG 208): the nearest 炮台 about to run down within branches.json `bot.wind` px that a roll would take out of its last seconds (a spring gone too loose is let run out), as [dx, dy]; `one` 前滚翻 takes the hero past it. Null: none (and for any other branch). */
 function runDown(h: Hero): { dx: number; dy: number; one: boolean } | null {
   const C = branchData()?.core?.wind, far = branchData()?.bot?.wind; if (!C || !far || h.backCd > 0 || h.z > 0) return null;
-  const q = machinesOut().filter((m) => m.M.kind === 'turret' && runsLow(m) && windable(m) && Math.hypot(m.x - h.x, m.y - h.y) <= far).sort((a, b) => Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y))[0]; if (!q) return null;
+  const q = machinesOut().filter((m) => m.M.kind === 'turret' && runsLow(m) && woundTo(m) > W.D.moves.gunner.low && Math.hypot(m.x - h.x, m.y - h.y) <= far).sort((a, b) => Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y))[0]; if (!q) return null;
   const [a, b, v] = W.D.moves.roll.lunge!, dx = q.x - h.x, dy = q.y - h.y;
   return { dx, dy, one: Math.abs(dy) <= C.reach * 0.7 && Math.abs(dx) <= (b - a) * v + C.reach * 0.6 };
 }

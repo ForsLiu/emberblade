@@ -6,7 +6,7 @@ import { NOZZLE } from '../logic/heavy';
 import { VW } from '../logic/consts';
 import { game, W } from '../logic/state';
 import { bossOf } from '../logic/rooms';
-import { g, px } from './gfx';
+import { g, px, setTint, tintColor } from './gfx';
 import { solidity } from './summons';
 import { cx, S } from './screen';
 
@@ -45,15 +45,17 @@ function drawTurret(q: Machine): void {
   if (runsLow(q)) g.translate(0, Math.floor(q.t * 5) % 3 ? 1 : 0); // sinking on its legs and catching itself
   g.translate(back, 0); key(-10, -14, q);
   px(-6, -17, 11, 8, BRASS); px(-6, -17, 11, 2, BRASS_LT); px(-6, -10, 11, 1, BRASS_DK); px(-4, -14, 3, 3, GOLD); px(-3, -13, 1, 1, STAR); // the body and its heart
-  px(5, -BARREL - 2, 7, 5, IRON); px(5, -BARREL - 2, 7, 1, '#8a8a9c'); px(11, -BARREL - 3, 2, 7, BRASS_DK); px(12, -BARREL - 1, 1, 3, DARK); // the barrel
-  px(-2, -20, 4, 3, BRASS_DK); px(-3, -22, 6, 3, BRASS); const look = q.target ? 2 : Math.round(Math.sin(ticks(q) * 1.7) * 2); px(-1 + look, -22, 2, 2, q.target ? LAMP : STAR); // the eye
+  const tired = runsLow(q) && age > 0.2, dip = tired ? 3 : 0; // run down, the barrel hangs and the eye goes dim
+  px(5, -BARREL - 2 + (dip ? 1 : 0), 4, 5, IRON); px(8, -BARREL - 2 + dip, 4, 5, IRON); px(5, -BARREL - 2 + (dip ? 1 : 0), dip ? 4 : 7, 1, '#8a8a9c'); px(11, -BARREL - 3 + dip, 2, 7, BRASS_DK); px(12, -BARREL - 1 + dip, 1, 3, DARK); // the barrel
+  px(-2, -20, 4, 3, BRASS_DK); px(-3, -22, 6, 3, BRASS); const look = q.target ? 2 : Math.round(Math.sin(ticks(q) * 1.7) * 2); px(-1 + look, -22, 2, 2, tired ? BRASS_DK : q.target ? LAMP : STAR); // the eye
   if (age > 0.12 && age < 0.7) { const s = Math.round(age * 12); px(12, -BARREL - 4 - s, 2, 2, SMOKE); }
 }
 /** One machine; a 炮台's shot is a thin star-gold line to what it struck. */
 export function drawMachine(q: Machine, cam: number): void {
   const x = Math.round(q.x - cam); if (x < -40 || x > VW + 40) return;
-  const a = g.globalAlpha; g.globalAlpha = a * solidity(q.x, q.y, 8);
-  g.save(); g.translate(x, Math.round(q.y)); g.scale(q.face, 1); if (q.M.kind === 'windup') drawRunner(q); else drawTurret(q); g.restore();
+  const a = g.globalAlpha, h = W.hero, tint = tintColor(); g.globalAlpha = a * (h && q.y > h.y ? solidity(q.x, q.y, 8) : 1); // (only one in front of the hero could hide them)
+  if (game.atime - q.wound < 0.1) setTint('#ffe9b0'); // all of it lights up as it is wound
+  g.save(); g.translate(x, Math.round(q.y)); g.scale(q.face, 1); if (q.M.kind === 'windup') drawRunner(q); else drawTurret(q); g.restore(); setTint(tint);
   const s = q.shot; if (s && game.atime - s.at < 0.07) { g.strokeStyle = GOLD; g.lineWidth = 1; g.beginPath(); g.moveTo(x + q.face * 14, q.y - BARREL); g.lineTo(s.x - cam, s.y - s.z); g.stroke(); px(Math.round(s.x - cam) - 1, Math.round(s.y - s.z) - 1, 3, 3, STAR); }
   g.globalAlpha = a;
 }
@@ -66,6 +68,21 @@ export function drawRallyMark(cam: number): void {
   for (const [r, w, col] of [[8.5, 3, DARK], [8.5, 1.4, BRASS_LT], [5.5, 1.4, '#c9a24a'], [2.8, 1.2, BRASS_LT]] as const) { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.ellipse(x, y, r, r, 0, 0, Math.PI * 2); g.stroke(); }
   px(x - 1, y - 1, 2, 2, STAR); for (const [u, v, w, h] of [[-12, -1, 3, 1], [9, -1, 3, 1], [-1, -12, 1, 3], [-1, 9, 1, 3]]) px(x + u, y + v, w, h, '#c9a24a');
   g.globalAlpha = a;
+}
+
+/** Over everybody: a big key spinning three times round over a machine being wound, with it a small one in lamp orange, stopping and going, over one in its last seconds (only 发条师 can do anything about it). */
+export function drawMachineKeys(cam: number): void {
+  if (!legionNow()) return;
+  for (const q of machinesOut()) {
+    const x = Math.round(q.x - cam), top = Math.round(q.y) - (q.M.kind === 'turret' ? 24 : 21), age = game.atime - q.wound; if (x < -20 || x > VW + 20) continue;
+    if (age < WOUND) {
+      const w = Math.max(1, Math.round(Math.abs(Math.cos((age / WOUND) * Math.PI * 3)) * 5)), y = top - 26 - Math.round(Math.sin((age / WOUND) * Math.PI) * 3);
+      px(x - w - 1, y - 1, w * 2 + 3, 9, DARK); px(x - 1, y + 6, 4, 9, DARK); px(x - w, y, w * 2 + 1, 7, BRASS_LT); px(x - w, y, w * 2 + 1, 1, STAR); if (w > 2) { px(x - w + 1, y + 2, w - 1, 3, DARK); px(x + 1, y + 2, w - 1, 3, DARK); } px(x, y + 7, 2, 7, '#c9a24a'); px(x + 2, y + 11, 2, 2, '#c9a24a');
+    } else if (runsLow(q) && q.hop === null) {
+      const u = (q.t * 1.6) % 1, w = u < 0.25 ? 1 : 2, y = top - 11; if (u > 0.85) continue;
+      px(x - w - 1, y - 1, w * 2 + 3, 6, DARK); px(x - 1, y + 4, 3, 5, DARK); px(x - w, y, w * 2 + 1, 4, FIRE); if (w > 1) { px(x - 1, y + 1, 1, 2, DARK); px(x + 1, y + 1, 1, 2, DARK); } px(x, y + 4, 1, 4, FIRE); px(x + 1, y + 6, 1, 1, FIRE);
+    }
+  }
 }
 
 /** 7 × 7 each: a 发条兵 (its fuse, two legs), a 炮台 (its eye, its barrel, a tripod). */
@@ -81,7 +98,7 @@ export function drawMachinesHud(x: number, y: number): { n: number; shown: numbe
   const R = (a: number, b: number, c: number, d: number, col: string): void => { cx.fillStyle = col; cx.fillRect(a * S, b * S, c * S, d * S); };
   all.forEach((q, i) => {
     const u = x + i * 8.5, low = runsLow(q); R(u - 0.6, y - 0.6, 8.2, 10, '#0b0810');
-    ICON[q.M.kind].forEach((row, j) => { for (let c = 0; c < 7; c++) if (row[c] === '#') R(u + c, y + j, 1.02, 1.02, j < 2 ? '#f0d38a' : '#c9a24a'); });
+    ICON[q.M.kind].forEach((row, j) => { for (let c = 0; c < 7; c++) if (row[c] === '#') R(u + c, y + j, 1.02, 1.02, low && (q.t * 1.6) % 1 < 0.5 ? FIRE : j < 2 ? '#f0d38a' : '#c9a24a'); });
     R(u, y + 7.7, 7, 1.2, '#232a4a'); R(u, y + 7.7, 7 * Math.min(1, q.left / q.M.life), 1.2, low ? FIRE : '#c9a24a');
   });
   return { n, shown: all.length, low: all.filter(runsLow).length, end: x + all.length * 8.5 };
