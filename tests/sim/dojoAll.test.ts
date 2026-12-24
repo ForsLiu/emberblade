@@ -26,7 +26,7 @@ const tenOf = (b: BranchId): SkillKey[] => B.order.filter((k) => (S[k].school ==
 /** The other branches' basic skills (a level's or a star core's): kept in the skill page. */
 /** Learned by a level or a chapter 1 star core (the chapter 2 cores teach by branch, SPEC M4 2.). */
 const basicFrom = (k: SkillKey): boolean => { const f = S[k].from; return 'level' in f || ('core' in f && DEFAULT_DATA.dungeons.find((g) => g.boss === f.core)?.chapter === 1); };
-const othersBasic = (b: BranchId): SkillKey[] => B.order.filter((k) => S[k].school !== 'common' && S[k].school !== b && basicFrom(k));
+const othersBasic = (b: BranchId): SkillKey[] => B.order.filter((k) => S[k].cls !== 'gunner' && S[k].school !== 'common' && S[k].school !== b && basicFrom(k));
 
 function fresh(b: BranchId): void {
   endDojo();
