@@ -2,7 +2,9 @@
 // version) and when it cannot be read; a newer game's is neither read nor written; storage that refuses says so.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import fs from 'node:fs';
-import { newSave, save } from '../../src/logic/state';
+import { ch2Shown, lastCh1 } from '../../src/logic/chapter';
+import { game, newSave, save } from '../../src/logic/state';
+import { resultNext } from '../../src/logic/train';
 import { emptyRoster, roster } from '../../src/logic/roster';
 import { openRoster, SAVE_VERSION, upgrade } from '../../src/logic/saveVersion';
 import { BACKUP_KEY, BAD_KEY, loadSave, OLD_SAVE_KEY, ROSTER_KEY, storeRoster, stored, writeSaveToStorage, writeSettings } from '../../src/ui/persist';
@@ -29,7 +31,7 @@ describe('versions', () => {
     expect(upgrade({ a: 5, v: 1 }, 1, steps)).toEqual({ a: 5, b: 6, c: 3, v: 3 });
     expect(upgrade({ v: 3 }, 3, steps)).toEqual({ v: 3 });
   });
-  it('0 → 1 writes the number and nothing else; 1 → 2 the casts and the play time (time190.test.ts)', () => {
+  it('0 → 1 writes the number and nothing else; 1 → 2 the casts and the play time (time190.test.ts); 2 → 3 M1\'s ending (below)', () => {
     const r = JSON.parse(V0); expect(upgrade(r, 0)).toEqual({ ...r, v: V, slots: [{ ...r.slots[0], time: null, timeEnd: null }, ...r.slots.slice(1)] });
   });
   it('tells apart nothing, a roster, a newer one and rubbish', () => {
@@ -113,4 +115,20 @@ it('the browser is asked to keep the storage once a visit, after the first chara
 it('the words are written in “M7 用的文案”', () => {
   const M7 = fs.readFileSync('docs/STORY.md', 'utf8').split('## M7 用的文案')[1].split('\n## ')[0];
   for (const w of Object.values(TXT.saveNote)) expect(M7).toContain(w);
+});
+
+describe('version 2 → 3: M1\'s own ending is not 第一章结尾 (BACKLOG 199)', () => {
+  const FIX = (f: string): Record<string, string> => JSON.parse(fs.readFileSync(`tests/fixtures/saves/${f}.json`, 'utf8')).storage;
+  it('`finished` goes from who has not cleared chapter 1, and nothing else changes', () => {
+    const one = (o: object): unknown => (upgrade({ v: 2, slots: [{ gold: 1, ...o }, null] }, 2).slots as unknown[])[0];
+    for (const cleared of [0, 3, 4]) expect(one({ cleared, finished: true })).toEqual({ gold: 1, cleared, finished: false });
+    for (const o of [{ cleared: 5, finished: true }, { cleared: 11, finished: true, beat: true }, { cleared: 5, finished: false }, { cleared: 2 }]) expect(one(o)).toEqual({ gold: 1, ...o });
+    expect(one({ finished: true })).toEqual({ gold: 1, finished: false });
+  });
+  it.each(['M1', 'v2'])('%s: 黄铜大厅 leads to 镇门 as for anyone else, chapter 2 waits for it; its text kept', (f) => {
+    Object.assign(store, FIX(f)); loadSave(); expect(save.finished).toBe(false); expect(save.flags.invitation).toBeNull(); expect(ch2Shown()).toBe(false);
+    const lv = save.lv; game.dungeon = lastCh1(); save.cleared = 5; save.lv = 19; expect(resultNext()).toBe('gate'); save.lv = 20; expect(resultNext()).toBe('trainGate'); save.lv = lv;
+    if (f === 'v2') { writeSaveToStorage(); expect(store[BACKUP_KEY + '2']).toBe(FIX('v2')[ROSTER_KEY]); }
+  });
+  it('the saves of the milestones after it keep theirs', () => { for (const f of ['M2', 'M3', 'M3.5', 'M3.6', 'M4', 'M5', 'M5.5', 'M6', 'v1']) { store = {}; Object.assign(store, FIX(f)); loadSave(); expect(save.finished, f).toBe(true); } });
 });

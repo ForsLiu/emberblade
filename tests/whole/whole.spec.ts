@@ -46,6 +46,8 @@ async function finish(page: Page, ctx: Parameters<typeof handOf>[0], tap: boolea
   for (let i = 0; i < 14 && (await st(page)).scene === 'ovStory'; i++) { await page.waitForTimeout(450); await press(page, '#ovStory', tap); }
   await expect(page.locator('#ovResult')).toHaveClass(/show/); await expect(page.locator('#rNext')).toHaveText('继续'); await press(page, '#rNext', tap);
   await expect(page.locator('#ovCredits')).toHaveClass(/show/); await page.screenshot({ path: `${SHOTS}/${tag}_199_credits.png` });
+  await press(page, '#ovCredits', tap); await expect.poll(() => page.locator('#ovCredits .panel').evaluate((n) => new DOMMatrix(getComputedStyle(n).transform).f)).toBe(0);
+  await press(page, '#ovCredits button[data-act="title"]', tap); await expect(page.locator('#ovTitle')).toHaveClass(/show/);
 }
 /** From 落星镇 to the end of the story. */
 async function story(page: Page, ctx: Parameters<typeof handOf>[0], tap: boolean, r: { tag: string; branch: Branch; cut: boolean; end: End }): Promise<void> {
@@ -91,7 +93,8 @@ for (const r of RUNS) {
       for (let n = 0; n < 3; n++) { await expect(page.locator('#ovStory')).toHaveClass(/show/); await press(page, '#ovStory', r.tap); }
     }
     await story(page, ctx, r.tap, r);
-    const s = await save(page); expect([s.finished, s.branch, s.flags.awakened, s.well.open]).toEqual([true, r.branch, true, true]);
+    const s = await page.evaluate(() => { const o = JSON.parse(localStorage.getItem('ember-trial-roster')!); return o.slots[o.last]; }); // as it was stored
+    expect([s.finished, s.over, s.endings, s.branch, s.flags.invitation, s.flags.awakened, s.well.open]).toEqual([true, true, [r.end], r.branch, r.cut ? 'cut' : 'kept', true, true]);
     expect(errors).toEqual([]); await ctx.close();
   });
 }
