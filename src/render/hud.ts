@@ -39,6 +39,7 @@ import { hpCost, mpCost } from '../logic/blood';
 import { drawGearRow } from './gearHud';
 import { drawMagHud } from './gunner';
 import { drawHeatHud } from './heat';
+import { drawMachinesHud } from './machines';
 import { drawFace, FACE } from './faces';
 import { drawLampRow } from './tide';
 import { lampNow } from '../logic/tide';
@@ -90,6 +91,8 @@ export function drawHUD(): void {
   hudInfo.mag = drawMagHud(104, 36);
   // 重炮手 (BACKLOG 207, docs/ART.md 热量条): right of it, the buffs after it
   hudInfo.heat = drawHeatHud(113, 34); if (hudInfo.heat) { bx = Math.max(bx, 152); if (hudInfo.heat.locked) T(TXT.hudLocked, 130, 36, 4.5, '#efe6d8', 'center', 800); }
+  // 发条师 (BACKLOG 208, docs/ART.md 机械的小图标): there too, one for each machine out, past six their number
+  const mh = hudInfo.machines = drawMachinesHud(112, 29.5); if (mh) { bx = Math.max(bx, mh.end + 2); if (mh.n > mh.shown) { const t = fmt(TXT.hudCount, { count: mh.n }); T(t, mh.end + 0.5, 34, 5, '#efe6d8', 'left', 800); bx += cx.measureText(t).width / S + 1; } }
   // the 觉醒 icon leftmost, a size bigger (BACKLOG 113)
   const aw = drawAwakeHud(bx + 1, 34);
   if (aw !== null) { const txt = String(aw); bx += 1; T(txt, bx + 6, 34.5, 5, '#efe6d8', 'left', 800); bx += 11 + cx.measureText(txt).width / S + 3; }
@@ -279,6 +282,8 @@ export const hudInfo = {
   mag: null as { lit: number; n: number } | null,
   /** 重炮手's heat bar as last drawn: how full (0–1), locked; null for others (BACKLOG 207). */
   heat: null as { k: number; locked: boolean } | null,
+  /** 发条师's row of machines as last drawn: how many are out, how many it shows one by one, how many of those run low; null with none (BACKLOG 208). */
+  machines: null as { n: number; shown: number; low: number; end: number } | null,
   /** How much of the gold, weapon and room lines shows (BACKLOG 183b: 天洞's light over them). */
   rows: 1,
   /** The keyboard hint along the bottom left is up. */

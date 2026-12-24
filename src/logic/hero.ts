@@ -53,7 +53,7 @@ import { tombCast, tombStep, tombTick } from './runeSets';
 import { requiemTick } from './runeEpics';
 import { attackMove, buttStays, evadeLoad, fanMove, gunFx, gunShots, hoverStep, isGunner, magEmpty, reloadStep, startReload, waitsLoad } from './gunner';
 import { lobStep } from './grenade';
-import { machineMove, machineTick } from './machines';
+import { machineMove, machineTick, rallyMove, windNear } from './machines';
 import { flameTick } from './heavy';
 import { heatLocks, heatTick, ventMove } from './heat';
 
@@ -125,7 +125,7 @@ function heroCancel(h: Hero): void {
   if (fresh && isSkillKey(b!) && b !== k && k !== 'back' && k !== 'roll') { if (trySkill(h, b as SkillKey)) return; }
   if (fresh && b === k && isSkillKey(b!)) { const f = again(h, b); if (f) { inp.buf = null; startMove(h, f, b, true); sfx('heavy'); return; } } // the next stomp (BACKLOG 131)
   if (fresh && (b === 'back' || b === 'roll') && (!['back', 'roll', 'meteor', 'spin'].includes(k!) || setFxOf(h.move)) && h.z <= 0 && h.backCd <= 0) { evade(h, b); return; }
-  if (fresh && b === 'jump' && h.z <= 0 && ['atk1', 'atk2', 'atk3', 'rise', 'arc', 'kick', 'scatter', 'grenade', 'fanfire', 'bigShot', 'windup', 'turret', 'vent', 'reload'].includes(k!)) { inp.buf = null; doJump(h); return; }
+  if (fresh && b === 'jump' && h.z <= 0 && ['atk1', 'atk2', 'atk3', 'rise', 'arc', 'kick', 'scatter', 'grenade', 'fanfire', 'bigShot', 'windup', 'turret', 'vent', 'rally', 'reload'].includes(k!)) { inp.buf = null; doJump(h); return; }
   // 连冲 (BACKLOG 153): attack pressed again in a 冲刺斩's window, another dash
   if (k === 'dash') { const c = chainPress(h, fresh && b === 'atk'); if (c) { inp.buf = null; startMove(h, c, 'dash', true); chainStarted(h); swish('swing'); return; } }
   const want = (fresh && b === 'atk') || (!fresh && inp.held.atk);
@@ -177,7 +177,7 @@ const walking = (d: MoveSpec): boolean => !!(d as WeaponMove).walk && !!(inp.ax 
 function moveStep(e: Hero, d: MoveSpec, mdt: number): void {
   const t = e.mt;
   if (inSpan(d.inv, t)) e.inv = Math.max(e.inv, 0.03);
-  gunShots(e, d, t); reloadStep(e, d); lobStep(e, d, t); machineMove(e, d, t); ventMove(e, d, t); // 枪手 (BACKLOG 202, 204, 205, 207)
+  gunShots(e, d, t); reloadStep(e, d); lobStep(e, d, t); machineMove(e, d, t); ventMove(e, d, t); rallyMove(e, d, t); windNear(e); // 枪手 (BACKLOG 202, 204, 205, 207, 208)
   if (d.hang && t >= d.hang[0] && t <= d.hang[1]) e.vz = Math.max(e.vz, -d.hang[2]);
   wheelStep(e, t); // 轮斩 (BACKLOG 96): a turn that begins stacks 连斩心得 before its hit
   if (d.hits) for (let i = 0; i < d.hits.length; i++) { const h = d.hits[i]; if (!e.hitDone.has(i) && t >= h.t) { e.hitDone.add(i); (isGunner() ? gunFx : slashFx)(e, e.mkey, h); bloodSlash(e, e.mkey, h); if (meleeHits(e, h, false) && e.mkey === 'atk3' && e === W.hero) boonHeavy(e); echoBox(e, e.mkey, h, false); } } // 追光 (BACKLOG 152): a 重劈 landing

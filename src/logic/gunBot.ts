@@ -15,6 +15,7 @@ import { castable } from './possess';
 import { branchData, takesPassives } from './branch';
 import { heatNow, ventBlow, ventShare } from './heat';
 import { multiHits } from './skillInfo';
+import { machinesOut, runsLow, windable } from './machines';
 import type { SkillKey } from './data';
 import { isElite } from './status';
 import type { Hero, Mon } from './types';
@@ -49,6 +50,8 @@ export function gunPick(h: Hero): SkillKey | null {
   if (!cfg() || h.dead || h.z > 0) return null;
   const S = W.D.skills, L = lobOf('grenade');
   const vr = ventNow(h); if (vr !== null && ahead(h, -vr * 0.8, vr * 0.8, vr * 0.8 * S.vent.ring!.yScale).length) return 'vent';
+  // 发条师 (BACKLOG 208): with enough of them out they all go at the one ahead
+  if (ready(h, 'rally') && machinesOut().length >= (branchData()?.bot?.rally ?? Infinity) && ahead(h, 0, S.rally.bot!.to, 60).length) return 'rally';
   // the machines first: they work while the rest goes on (BACKLOG 205)
   if (ready(h, 'turret') && ahead(h, 0, S.turret.bot!.to, 60).length) return 'turret';
   if (ready(h, 'windup') && ahead(h, 0, S.windup.bot!.to, 60).length) return 'windup';
@@ -74,6 +77,16 @@ function rollLoad(h: Hero, dir: number, adx: number, act: (a: Action, dir: numbe
   act('roll', away && !wall ? -dir : dir); return true;
 }
 
+/** 上发条 (BACKLOG 208): the nearest 炮台 about to run down within branches.json `bot.wind` px that a roll would wind, as [dx, dy]; `one` 前滚翻 takes the hero past it. Null: none (and for any other branch). */
+function runDown(h: Hero): { dx: number; dy: number; one: boolean } | null {
+  const C = branchData()?.core?.wind, far = branchData()?.bot?.wind; if (!C || !far || h.backCd > 0 || h.z > 0) return null;
+  const q = machinesOut().filter((m) => m.M.kind === 'turret' && runsLow(m) && windable(m) && Math.hypot(m.x - h.x, m.y - h.y) <= far).sort((a, b) => Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y))[0]; if (!q) return null;
+  const [a, b, v] = W.D.moves.roll.lunge!, dx = q.x - h.x, dy = q.y - h.y;
+  return { dx, dy, one: Math.abs(dy) <= C.reach * 0.7 && Math.abs(dx) <= (b - a) * v + C.reach * 0.6 };
+}
+/** The way to roll now to wind one, else 0 (the fast bot, and off a boss: no walking up to it). */
+export function windRoll(h: Hero): number { const q = FREE.includes(h.state) || h.state === 'move' ? runDown(h) : null; return q?.one ? Math.sign(q.dx) || h.face : 0; }
+
 /** Fights `t`; false for any other class. */
 export function gunAttack(h: Hero, t: Mon, steer: (dx: number, dy: number, run?: boolean) => void, act: (a: Action, dir: number) => void): boolean {
   const B = cfg(); if (!B) return false;
@@ -82,6 +95,7 @@ export function gunAttack(h: Hero, t: Mon, steer: (dx: number, dy: number, run?:
     if (Math.abs(dx) > B.prop + 10 || Math.abs(dy) > B.line) steer(dx - dir * B.prop, dy); else { if (free && h.face !== dir) inp.ax = dir; inp.held.atk = true; }
     return true;
   }
+  const low = free || h.state === 'move' ? runDown(h) : null; if (low) { if (low.one) act('roll', Math.sign(low.dx) || h.face); else steer(low.dx, low.dy, true); return true; }
   if (rollLoad(h, dir, Math.abs(dx), act)) return true;
   const row = Math.abs(dy) <= B.line, stand = ventNow(h) !== null ? VENT_IN : t.kind === 'boss' ? B.boss : branchData()?.bot?.stand ?? B.stand; // 重炮手 (BACKLOG 207): from farther off, in close to let the heat out
   if (edge > B.far) {
@@ -107,6 +121,7 @@ export function gunAttack(h: Hero, t: Mon, steer: (dx: number, dy: number, run?:
 export function gunPoke(h: Hero, b: Mon, dir: number, act: (a: Action, dir: number) => void): boolean {
   const B = cfg(); if (!B) return false;
   const adx = Math.abs(b.x - h.x), edge = adx - b.w / 2;
+  const wr = windRoll(h); if (wr) { act('roll', wr); return true; }
   if (rollLoad(h, dir, adx, act)) return true;
   if (edge > B.far || edge < W.D.moves.gunner.near[1] || Math.abs(b.y - h.y) > B.line || magNow()!.left <= 0) return false;
   if (h.face !== dir) { if (FREE.includes(h.state)) act('atk', dir); return true; }

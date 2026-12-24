@@ -29,7 +29,7 @@ import { awakeNow, awakeOn } from './awake';
 /** `draw:0.5` (BACKLOG 87): a skill held to charge (拔刀术) for that many seconds before it is let go. */
 /** `swap:tachi` (BACKLOG 92): 换剑, picking that weapon on the panel. */
 /** `wind` (BACKLOG 138, `seqBreak`): wait until the nearest post is in a wind-up that can be interrupted, then go on. */
-export type SeqStep = 'atk' | 'dash' | 'air' | 'back' | 'wind' | SkillKey | `wait:${number}` | `${SkillKey}:${number}` | `${SkillKey}:${WeaponId}`;
+export type SeqStep = 'atk' | 'dash' | 'air' | 'back' | 'roll' | 'wind' | SkillKey | `wait:${number}` | `${SkillKey}:${number}` | `${SkillKey}:${WeaponId}`;
 /** `posts`: how many posts of that size side by side (default 1; `seqCrowd`, BACKLOG 138), `gap` px apart (default the row's); `hitBack`: the posts swing back (`seqBreak`: wind-ups to interrupt). */
 export interface RunOpts { seq: string[]; seconds: number; post?: DojoSize; posts?: number; gap?: number; hitBack?: boolean }
 
@@ -49,7 +49,7 @@ export function parseStep(s: string): SeqStep {
   if (c && isCharge(c[1])) return `${c[1]}:${Number(c[2])}`;
   const sw = /^([A-Za-z]+):([a-z]+)$/.exec(s);
   if (sw && skillSpec(sw[1])?.panel && (WEAPONS as readonly string[]).includes(sw[2])) return s as SeqStep;
-  if (s === 'atk' || s === 'wind' || s === 'dash' || s === 'air' || s === 'back' || isSkillKey(s) || W.D.skillbar.labels.includes(s)) return s as SeqStep;
+  if (s === 'atk' || s === 'wind' || s === 'dash' || s === 'air' || s === 'back' || s === 'roll' || isSkillKey(s) || W.D.skillbar.labels.includes(s)) return s as SeqStep;
   throw new Error('unknown sequence step: ' + s);
 }
 

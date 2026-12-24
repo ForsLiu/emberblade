@@ -1,7 +1,7 @@
 // Draws one frame: backdrop, shadows, depth-sorted actors / items / projectiles, particles, then the HUD on top.
 import { isBullet } from '../logic/projectiles';
 import { drawBullet, drawGrenade, drawGunFx } from './gunner';
-import { drawFlame, drawMachine, machineRows } from './machines';
+import { drawFlame, drawMachine, drawRallyMark, machineRows } from './machines';
 import { baseLeft, cam as camNudge } from '../logic/camera';
 import { LAMP_ORANGE, TIER_COL, VW, VH, noData } from '../logic/consts';
 import { drawWarnings } from './warnings';
@@ -235,7 +235,7 @@ export function render(): void {
   const bigs = showOn() || !hero || dbg.noHero || blinked(hero) ? [] : inFront(list, hero), last = bigs.at(-1); // the hero behind somebody big shows through (BACKLOG 185); not in an ending
   const mech = machineRows(); let mi = 0; const machines = (y: number): void => { while (mi < mech.length && mech[mi].y <= y) drawMachine(mech[mi++], cam); }; // BACKLOG 205: each in its row
   for (const o of list) { machines(o.y); if (!laid && o.y >= hand) { laid = true; drawShadowHand(cam); } if ('isItem' in o) drawItem(o, cam); else if ('isProj' in o) drawProj(o, cam); else if (!choiceHides(o) && !(dbg.noHero && o === hero)) drawEnt(o, cam); if (o === last) drawBehind(hero!, ...feet(hero!, cam), bigs); }
-  machines(Infinity); drawFlame(cam); if (!laid) drawShadowHand(cam);
+  machines(Infinity); drawFlame(cam); drawRallyMark(cam); if (!laid) drawShadowHand(cam);
   drawLampLight(cam, true);
   drawPaleRims(cam); // 慢半拍 (BACKLOG 165)
   drawLakeOrb(cam); drawAwakeLight(cam); // 镜湖 (BACKLOG 113): 奥娜's light, the awakening's column of light
