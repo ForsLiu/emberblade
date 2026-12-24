@@ -86,7 +86,7 @@ describe('damage numbers have at most 5 digits (SPEC M3.5 验收)', () => {
     const circle = Math.max(0, ...[...JSON.stringify(B.rune).matchAll(/"inBuff":\s*([\d.]+)/g)].map((m) => Number(m[1])));
     expect(circle).toBeGreaterThan(0);
     // 连斩心得 has no cap (BACKLOG 81): one stack for each skill the 剑圣 has (the four base skills and the branch's own)
-    const chain = (B.saint.core.chain as { step: number }).step * Object.values(D.skills).filter((s) => s.school === 'common' || s.school === 'saint').length;
+    const chain = (B.saint.core.chain as { step: number }).step * Object.values(D.skills).filter((s) => (s.school === 'common' || s.school === 'saint') && s.cls !== 'gunner').length;
     let worst = 0, worstBleed = 0, worstTomb = 0, offBranch = 0;
     for (const g of sets) for (const branch of ['blood', 'rune', 'saint', null] as const) {
       const off = g.some((x) => { const b = D.equipment[x.id].branch; return b && b !== branch; }); // worn on since a test-stage 转职 (hero.json `test`): counted apart, below

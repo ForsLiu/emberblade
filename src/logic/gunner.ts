@@ -1,0 +1,105 @@
+// 枪手 (BACKLOG 202, SPEC M8 3., docs/CLASS.md 弹巢): the 弹巢 and what empties and fills it, the bullets, and which move the
+// next press of 普攻 is. The state machine is logic/hero.ts, which asks here; numbers are `moves.gunner`. Any other class: nothing.
+import { W, game, save, sfx } from './state';
+import { random } from './rng';
+import { rnd } from './util';
+import { inp, BUF_T } from './input';
+import { arcFx, burst, dust } from './fx';
+import { boxHit } from './combat';
+import { heroMoves } from './heroClass';
+import { bigOf } from './pace';
+import { branchTally } from './stats';
+import type { GameData, MeleeHit, MoveSpec, WaveSpec } from './data';
+import type { WeaponMove } from './saint';
+import type { Hero } from './types';
+
+/** `left`: shots in the 弹巢; `dry`: the empty click was heard this 装弹. */
+const S = { left: 0, dry: false };
+
+/** The 枪手's moves; null for any other class. */
+const gun = (): GameData['moves']['gunner'] | null => (save.cls === 'gunner' ? W.D.moves.gunner : null);
+export const isGunner = (): boolean => !!gun();
+
+/** A new run, a new room, 一键复位: full. */
+export function resetGunner(): void { S.left = gun()?.mag ?? 0; S.dry = false; }
+/** The 弹巢 (the HUD, the bots, the tests): shots left of how many, and how far the 装弹 under way is (null: none); null for other classes. */
+export function magNow(): { left: number; n: number; load: number | null } | null {
+  const G = gun(), h = W.hero; if (!G) return null;
+  return { left: S.left, n: G.mag, load: h?.state === 'move' && h.mkey === 'reload' ? Math.min(1, h.mt / G.reload.dur) : null };
+}
+export const magEmpty = (): boolean => !!gun() && S.left <= 0;
+
+/** 后跳 and 前滚翻 fill it the moment they start. */
+export function evadeLoad(): void {
+  const G = gun(); if (!G || S.left >= G.mag) return;
+  S.left = G.mag; branchTally.rollLoads++; shells(); sfx('cylinder');
+}
+/** Empty with the hero's hands free: 装弹 starts by itself, always from its beginning. Not one of the hero's attacks: no cast, no use counted. */
+export function startReload(h: Hero): void {
+  const G = gun(); if (!G) return;
+  h.state = 'move'; h.move = { ...G.reload, walk: G.reload.walk * W.D.hero.walk } as WeaponMove; h.mkey = 'reload'; h.mt = 0; h.hitDone = new Set(); S.dry = false;
+  shells(); sfx('cylinder');
+}
+/** Each step of a 装弹: 普攻 pressed meanwhile clicks on nothing and is kept until it is over; at the end the 弹巢 is full. */
+export function reloadStep(h: Hero, d: MoveSpec): void {
+  if (h.mkey !== 'reload') return;
+  if (inp.buf === 'atk' && game.atime - inp.bufT < BUF_T) { inp.bufT = game.atime; if (!S.dry) { S.dry = true; sfx('dry'); } }
+  if (h.mt >= d.dur) { S.left = gun()?.mag ?? 0; branchTally.reloads++; sfx('cylinder'); }
+}
+
+/**
+ * The move 普攻 makes as `key`: the class's own. For the 枪手 a shot needs a bullet in the 弹巢 (null: none left), and the
+ * third is the 枪托, which needs none, with anything to strike in its face the way the hero is about to turn.
+ */
+export function attackMove(h: Hero, key: 'atk1' | 'atk2' | 'atk3'): MoveSpec | null {
+  const G = gun(); if (!G) return heroMoves()[key];
+  if (key === 'atk3') {
+    const at = { x: h.x, y: h.y, z: h.z, face: inp.ax ? (inp.ax > 0 ? 1 : -1) : h.face };
+    if (W.ents.some((m) => !m.dead && !m.remove && m.state !== 'spawn' && (m.kind !== 'prop' || m.state === 'idle') && boxHit(at, G.near, m))) { branchTally.butts++; return G.butt; }
+  }
+  return S.left > 0 ? ({ ...G[key], walk: G.moveAtk * W.D.hero.walk } as WeaponMove) : null;
+}
+
+/** The bullets of the move under way whose time has come. */
+export function gunShots(e: Hero, d: MoveSpec, t: number): void {
+  d.shots?.forEach((s, i) => {
+    const id = -1 - i; if (t < s.t || e.hitDone.has(id)) return; // (hits count up from 0)
+    e.hitDone.add(id); if (d.ammo) S.left = Math.max(0, S.left - d.ammo);
+    shoot(e, s);
+  });
+}
+/** Height of the muzzle and how far in front of the hero it is, px. */
+export const MUZZLE = { x: 20, z: 25 };
+/** One bullet: a wave as any other of the hero's (logic/projectiles.ts moves it and strikes), only its look is its own. */
+function shoot(e: Hero, s: WaveSpec): void {
+  const slug = e.mkey === 'atk3';
+  W.projs.push({ isProj: true, k: 'wave', x: e.x + e.face * 16, y: e.y, z: MUZZLE.z, vx: e.face * s.speed, face: e.face, life: s.range / s.speed, h: s, hit: new Set(), t: 0, src: e.mkey ?? 'other', cast: e.cast, big: bigOf(e), look: slug ? 'slug' : 'bullet' });
+  flash(e, slug ? 7 : 5); sfx(slug ? 'gunHeavy' : 'gun');
+}
+
+const FIRE = '#ff8a2a', GOLD = '#ffd36b', IVORY = '#efe3c8', SMOKE = '#5a5a68', BRASS = '#b08d57';
+/** The fire at the muzzle (docs/ART.md 枪口的火): `r` px, two frames, a gold point in it, a thread of smoke. */
+function flash(e: Hero, r: number): void {
+  const x = e.x + e.face * (MUZZLE.x + r / 2), z = e.z + MUZZLE.z, at = { y: e.y, vx: 0, vz: 0, life: 0.034, max: 0.034 };
+  W.parts.push({ t: 'spark', x, z, size: r, col: FIRE, ...at }, { t: 'spark', x, z, size: 2, col: GOLD, ...at });
+  W.parts.push({ t: 'smoke', x: x + e.face * 3, y: e.y, z: z + 2, vx: e.face * rnd(4, 12), vz: rnd(8, 16), life: 0.35, max: 0.35, size: 2, col: SMOKE });
+}
+/** Six brass shells fall out of the open 弹巢. */
+function shells(): void {
+  const h = W.hero; if (!h) return;
+  for (let i = 0; i < W.D.moves.gunner.mag; i++) W.parts.push({ t: 'spark', x: h.x + h.face * 8 + rnd(-3, 3), y: h.y, z: h.z + 18, vx: -h.face * rnd(5, 45), vz: rnd(10, 70), life: 0.45, max: 0.45, size: 2, col: BRASS, g: 420 });
+}
+/** What a 枪手's own blow looks and sounds like as it lands its box (in place of a sword's trail, docs/ART.md 枪手的技能特效). */
+export function gunFx(e: Hero, key: string | null, _h: MeleeHit): void {
+  const x = e.x + e.face * 6;
+  if (key === 'atk3') { arcFx(x, e.y, e.z + 24, e.face, 20, -1.4, 0.9, IVORY, 0.14, 3); burst(e.x + e.face * 30, e.y, e.z + 24, 6, IVORY, 90, 0.25, 2); sfx('butt'); }
+  else if (key === 'kick') arcFx(x, e.y, e.z + 20, e.face, 28, 1.1, -1.3, IVORY, 0.16, 3);
+  else if (key === 'dash') dust(e.x + e.face * 8, e.y, 5);
+  else if (key === 'air') { // down and ahead: three short lines in a row
+    for (let i = 0; i < 3; i++) W.parts.push({ t: 'spark', x: e.x + e.face * (18 + i * 5), y: e.y, z: e.z + 18 - i * 3, vx: e.face * 560, vz: -330, life: 0.13, max: 0.13, size: 2, col: i ? GOLD : '#fff6d8', g: 0 });
+    flash(e, 5); sfx('gun');
+  } else if (key === 'scatter') {
+    for (let i = 0; i < 9; i++) W.parts.push({ t: 'spark', x: e.x + e.face * 22, y: e.y + rnd(-4, 4), z: e.z + MUZZLE.z, vx: e.face * rnd(380, 620), vy: (i - 4) * 28, vz: (random() - 0.5) * 130, life: 0.16, max: 0.16, size: 2, col: i % 3 ? GOLD : '#fff6d8', g: 0 });
+    flash(e, 11); dust(e.x, e.y, 5); sfx('gunHeavy');
+  }
+}

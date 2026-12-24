@@ -11,7 +11,7 @@ import { inp, keys, press } from '../../src/logic/input';
 import { startDojo, tick } from '../../src/logic/flow';
 import { go, hitTarget, makeMon } from '../../src/logic/combat';
 import { fixSeed, overrideRandom } from '../../src/logic/rng';
-import { setAttrs, setHeroLv, setHeroSw } from '../../src/logic/dojo';
+import { setAttrs, setClass, setHeroLv, setHeroSw } from '../../src/logic/dojo';
 import { setBranch, skillSpec } from '../../src/logic/branch';
 import { inSpan, moveSpan, statusOf, type Status } from '../../src/logic/status';
 import { chargeNow } from '../../src/logic/draw';
@@ -63,7 +63,7 @@ function want(k: SkillKey, t: number): Status {
  * 拔刀术 tapped, so it lets go at once) and plays until `t` s into its move (or until it is over, `t` = Infinity).
  */
 function castTo(k: SkillKey, t: number, attrs: Partial<Stats>): void {
-  fresh(schoolOf(k), attrs);
+  fresh(schoolOf(k), attrs); if (skillSpec(k)!.cls === 'gunner') setClass('gunner'); // BACKLOG 202
   const h = hero();
   if (k === 'possess') { press('iceCircle'); for (let i = 0; i < 60; i++) tick(STEP); expect(h.mkey).toBeNull(); }
   if (k === 'drain' || k === 'bloodLink' || k === 'frenzy') foe(h.x + 20);
@@ -100,8 +100,8 @@ const MOVES = SKILLS.filter((k) => DEFAULT_DATA.skills[k].dur > 0);
 const WINDOWED = MOVES.filter((k) => { const w = windows(k); return !!(w.armor || w.inv); });
 
 describe('every skill writes 霸体 and 无敌 (SPEC M3.6 验收)', () => {
-  it('all 26 have `armor` and `inv`; the ones with a window are the ones looked at below', () => {
-    expect(SKILLS).toHaveLength(26); // BACKLOG 112: 格挡; BACKLOG 113: the three 觉醒技 (their 解放's windows: tests/unit/awake.test.ts)
+  it('all 26 of the 剑士\'s, and the 枪手\'s 2, have `armor` and `inv`; the ones with a window are the ones looked at below', () => {
+    expect(SKILLS.filter((k) => DEFAULT_DATA.skills[k].cls !== 'gunner')).toHaveLength(26); expect(SKILLS.filter((k) => DEFAULT_DATA.skills[k].cls === 'gunner')).toEqual(['kick', 'scatter']); // BACKLOG 202; // BACKLOG 112: 格挡; BACKLOG 113: the three 觉醒技 (their 解放's windows: tests/unit/awake.test.ts)
     for (const k of SKILLS) { const s = DEFAULT_DATA.skills[k]; expect(s.armor, k).toBeDefined(); expect(s.inv, k).toBeDefined(); }
     expect(MOVES).toEqual(SKILLS.filter((k) => k !== 'swap' && k !== 'guard')); // 格挡 is held, not a move: its window is in guard.test.ts
     // the skills with a window, each looked at inside and outside it

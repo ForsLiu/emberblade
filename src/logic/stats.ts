@@ -44,11 +44,11 @@ const tally: Tally = { lockT: 0, maxLock: 0, seed: 0, combos: { n: 0, len: 0 }, 
  */
 /** `frenzyT`, `rageDmg` (BACKLOG 90): seconds 暴走 was on; damage dealt (any way) while in either tier of 血怒. `linked` (BACKLOG 94): HP 鲜血链接 moved onto the tied enemy. `summons` (BACKLOG 95): 亡骑召唤 casts that went off. */
 /** `stored`, `draws` (BACKLOG 87): 剑气斩 pressed into 拔刀术's sheath; how many 拔刀术 were let go and their mean seconds held (any branch). */
-export interface BranchStats { rageT: number; healed: number; hpSpent: number; circles: number; detonated: number; possess: Record<CircleKind, number>; possessT: number; freezes: number; breaks: number; weapons: Record<WeaponId, number>; swaps: number; maxChain: number; stored: number; draws: { n: number; avg: number }; drains: number; frenzyT: number; rageDmg: number; linked: number; summons: number }
-const noBranch = (): BranchStats => ({ rageT: 0, healed: 0, hpSpent: 0, circles: 0, detonated: 0, possess: { ice: 0, fire: 0, plague: 0 }, possessT: 0, freezes: 0, breaks: 0, weapons: { great: 0, tachi: 0, dual: 0, light: 0 }, swaps: 0, maxChain: 0, stored: 0, draws: { n: 0, avg: 0 }, drains: 0, frenzyT: 0, rageDmg: 0, linked: 0, summons: 0 });
+export interface BranchStats { rageT: number; healed: number; hpSpent: number; circles: number; detonated: number; possess: Record<CircleKind, number>; possessT: number; freezes: number; breaks: number; weapons: Record<WeaponId, number>; swaps: number; maxChain: number; stored: number; draws: { n: number; avg: number }; drains: number; frenzyT: number; rageDmg: number; linked: number; summons: number; /** 枪手 (BACKLOG 202, logic/gunner.ts): 装弹 finished, 弹巢 filled by a 后跳 or 前滚翻, 枪托 swung. */ reloads: number; rollLoads: number; butts: number }
+const noBranch = (): BranchStats => ({ rageT: 0, healed: 0, hpSpent: 0, circles: 0, detonated: 0, possess: { ice: 0, fire: 0, plague: 0 }, possessT: 0, freezes: 0, breaks: 0, weapons: { great: 0, tachi: 0, dual: 0, light: 0 }, swaps: 0, maxChain: 0, stored: 0, draws: { n: 0, avg: 0 }, drains: 0, frenzyT: 0, rageDmg: 0, linked: 0, summons: 0, reloads: 0, rollLoads: 0, butts: 0 });
 export const branchTally: BranchStats = noBranch();
 /** Display name of move key `k` for stats().moves: a skill (a branch key: the current branch's), a move, or the key itself. */
-export const moveName = (k: string): string => (k.endsWith('.unleash') ? skillSpec(k.slice(0, -8))?.unleash?.name : isSkillKey(k) ? skillSpec(k)?.name : (heroMoves() as Record<string, { name: string } | undefined>)[k]?.name) ?? k;
+export const moveName = (k: string): string => (k.endsWith('.unleash') ? skillSpec(k.slice(0, -8))?.unleash?.name : isSkillKey(k) ? skillSpec(k)?.name : (heroMoves() as unknown as Record<string, { name: string } | undefined>)[k]?.name) ?? k;
 
 /** Clears the per-attempt counters; the trip counters too unless `keepTrip` (再来 after a fall, 重新开始). */
 export function resetStats(seed: number, keepTrip = false): void {

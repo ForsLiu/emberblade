@@ -85,7 +85,8 @@ export function renderSkillPage(): void {
   $('skLearnedT').textContent = T.learned; $('skFixedT').textContent = T.fixed;
   renderBar(); renderList();
   const fixed = $('skFixed'); fixed.textContent = '';
-  for (const m of T.moves) { const li = el('li', ''); li.append(el('kbd', fillWords(m.key)), el('b', m.name), el('span', fillWords(m.desc), 'ds')); fixed.append(li); }
+  const own = TXT.byCls[save.cls]?.moves; // another class's words for the same keys (BACKLOG 202)
+  T.moves.forEach((m, i) => { const li = el('li', ''); li.append(el('kbd', fillWords(m.key)), el('b', m.name), el('span', fillWords(own?.[i] ?? m.desc), 'ds')); fixed.append(li); });
 }
 
 /** A drag: the skill, the slot it came from (-1: the list), where the pointer went down, and whether it is picked up yet. */

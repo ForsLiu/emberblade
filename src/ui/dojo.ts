@@ -92,8 +92,8 @@ function build(): void {
     el('h4', { textContent: T.hero }),
     ...HERO_SW.map(([k, t]) => check('dk_' + k, T[t] as string, (v) => setHeroSw({ [k]: v }))),
     ...heroBlock(sync),
-    // 职业 (BACKLOG 201): the open ones, and the one in hand when `__game.cls` put on one that is not; 职业和分支 (BACKLOG 44): both go on the save copy
-    el('label', {}, T.cls, select('dkCls', CLASSES.filter((c) => canPick(c.id) || c.id === save.cls).map((c): [string, string] => [c.id, c.name]), dojoClass)),
+    // 职业 (BACKLOG 201): the open ones and any other with numbers to play by (this block shows only in the test stage); 职业和分支 (BACKLOG 44): both go on the save copy
+    el('label', {}, T.cls, select('dkCls', CLASSES.filter((c) => canPick(c.id) || W.D.growth.cls[c.id]).map((c): [string, string] => [c.id, c.name]), dojoClass)),
     el('label', {}, T.branch, select('dkBranch', [['', T.noBranch], ...myBranches().map((b): [string, string] => [b, W.D.branches[b].name])], (v) => dojoBranch((v || null) as BranchId | null))),
     el('h4', { textContent: T.gear }),
     ...SLOTS.map((slot) => el('label', {}, TXT.slots[slot], select('dkGear_' + slot, equipOpts(slot), (v) => setGear(slot, Number(v))))),

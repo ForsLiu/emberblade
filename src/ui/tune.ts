@@ -29,8 +29,8 @@ const SUBT: Record<string, string> = { multi: '多段判定', wave: '弧光 / �
 const fmtV = (v: number, st: number): string => st >= 1 ? String(Math.round(v)) : v.toFixed(st >= 0.1 ? 1 : st >= 0.01 ? 2 : 3);
 
 function moveList(): [string, MoveSpec][] {
-  const M = heroMoves();
-  return ([['atk1', M.atk1], ['atk2', M.atk2], ['atk3', M.atk3], ['dash', M.dash], ['air', M.air], ['back', M.back], ['roll', M.roll], ...Object.entries(W.D.skills).filter(([k]) => classSkill(k))] as [string, MoveSpec][]).filter((m) => m[1]);
+  const M = heroMoves() as ReturnType<typeof heroMoves> & { butt?: MoveSpec; reload?: MoveSpec }; // (the 枪手's two more, BACKLOG 202)
+  return ([['atk1', M.atk1], ['atk2', M.atk2], ['atk3', M.atk3], ['butt', M.butt], ['dash', M.dash], ['air', M.air], ['reload', M.reload], ['back', M.back], ['roll', M.roll], ...Object.entries(W.D.skills).filter(([k]) => classSkill(k))] as [string, MoveSpec][]).filter((m) => m[1]);
 }
 function tSlider(o: Dict, k: string | number, spec: Spec, ctx: string): HTMLLabelElement {
   const [label, mn, mx, st] = spec, row = document.createElement('label'), s = document.createElement('span'), inp = document.createElement('input'), out = document.createElement('output'), cur = o[k] as number;
@@ -57,7 +57,7 @@ function tRows(c: HTMLElement, o: Dict, ctx: string): void {
       if (k === 'box') v.forEach((_, i) => { if (BOXK[i]) c.append(tSlider(arr, i, BOXK[i], ctx)); });
       else if (k === 'lunge') v.forEach((_, i) => { if (LUNGEK[i]) c.append(tSlider(arr, i, LUNGEK[i], ctx)); });
       else if (k === 'inv') v.forEach((_, i) => { if (INVK[i]) c.append(tSlider(arr, i, INVK[i], ctx)); });
-      else if (k === 'hits') v.forEach((h, i) => { c.append(tSub('第 ' + (i + 1) + ' 段判定')); tRows(c, h as Dict, ctx); });
+      else if (k === 'hits' || k === 'shots') v.forEach((h, i) => { c.append(tSub('第 ' + (i + 1) + ' 段判定')); tRows(c, h as Dict, ctx); });
     }
     else if (v && typeof v === 'object' && SUBT[k]) { c.append(tSub(SUBT[k])); tRows(c, v as Dict, ctx); }
   }
