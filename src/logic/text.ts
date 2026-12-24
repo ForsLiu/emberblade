@@ -126,7 +126,7 @@ export const TextSchema = z.object({
    * What another class says in place of the 剑士's words (BACKLOG 202, docs/STORY.md 主线里默认主角是剑士的句子): the four
    * fixed-key moves (普攻, 跳跃, 前滚翻, 后跳: `skillsPanel.moves` and the help page) and the help page's line on interrupting.
    */
-  byCls: z.record(s, z.object({ moves: z.array(s).length(4), break: s })),
+  byCls: z.record(s, z.object({ moves: z.array(s).length(4), break: s, noneLine: s })),
   /** K's skill panel (BACKLOG 82, docs/STORY.md M3.5 用的文案·面板键): title, the first line (desktop / touch), group headings, the fixed-key moves. */
   skillsPanel: z.object({ title: s, line: s, lineTouch: s, line2: s, bar: s, learned: s, empty: s, notOnBar: s, passives: s, flip: s, fixed: s, closeEquip: s, closeSkills: s, moves: z.array(z.object({ key: s, name: s, desc: s })).min(1) }),
   /**

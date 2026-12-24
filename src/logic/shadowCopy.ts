@@ -8,9 +8,9 @@ import type { BossAttack, BossData, SkillKey } from './data';
 import { bentLeft, lampsLeft } from './tide';
 import type { Mon } from './types';
 
-/** The hero cast skill `k` (logic/hero.ts, logic/draw.ts). The 修炼场, the 训练场, the 镜湖 and the gate scene do not count. */
+/** The hero cast skill `k` (logic/hero.ts, logic/draw.ts). The 修炼场, the 训练场, 玛格's yard, the 镜湖 and the gate scene do not count. */
 export function countUse(k: SkillKey): void {
-  if (game.dojo || game.train || game.lake || game.gate) return;
+  if (game.dojo || game.train || game.yard || game.lake || game.gate) return;
   save.uses[k] = (save.uses[k] ?? 0) + 1;
 }
 

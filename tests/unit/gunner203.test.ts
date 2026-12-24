@@ -66,6 +66,8 @@ describe('the 31 guns', () => {
     for (let i = 0; i < 1500; i++) for (const cls of ['gunner', 'swordsman'] as const) got[cls].add(E[pickPiece(E, [5, 20], [1, 1, 1, 1, 1], r, undefined, null, { cls, up: 0.2 })].cls);
     expect([...got.gunner].sort()).toEqual(['gunner', undefined]); expect([...got.swordsman].sort()).toEqual(['swordsman', undefined]);
     for (let i = 0; i < 50; i++) expect(E[pickPiece(E, [20], [0, 0, 0, 0, 1], r, undefined, null, { cls: 'gunner', up: 0.5, top: 40 })].tier).toBe(3);
+    // 审判庭地牢 on 冒险, 王者: 高一档 would reach Lv40's 神器 and 史诗, which for now are all the 剑士's branches': the level stays
+    for (let i = 0; i < 1000; i++) { const q = E[pickPiece(E, [30, 35], [0, 0, 0, 1, 1], r, undefined, null, { cls: 'gunner', up: 1, top: 40 })]; expect(q.cls).not.toBe('swordsman'); expect(q.branch).toBeUndefined(); expect([q.lv < 40, q.tier]).toEqual([true, 3]); }
     game.dungeon = 4; game.well = null; expect(epicHere()).toBe(false); endPity(); expect(save.pity.normal).toBe(0);
     fresh('swordsman'); expect(epicHere()).toBe(true);
   });
