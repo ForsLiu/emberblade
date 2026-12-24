@@ -11,6 +11,7 @@ import { postDown } from './dojo';
 import { wakeBoss } from './seat';
 import { fixedDmg, heroPctCap, pctDmg } from './damage';
 import { tierOf } from './afflict';
+import { noteNear } from './ammo';
 import { linkShare } from './bloodLink';
 import { starStore } from './bloodStar';
 import type { Way } from './data';
@@ -23,7 +24,7 @@ const endless = (e: Mon): boolean => e.kind === 'post' && e.post?.hp === null;
 function take(e: Mon, v: number, way: Exclude<Way, 'cost'>, src: string, kind: NumKind): number {
   if (e.state === 'seated') wakeBoss(e); // like any hit, damage wakes a seated boss (BACKLOG 34)
   const got = endless(e) ? v : Math.min(v, Math.max(0, e.hp));
-  if (e.kind !== 'dummy') recordDmg(src, got, way);
+  if (e.kind !== 'dummy') { recordDmg(src, got, way); noteNear(e, got); }
   if (!endless(e) && e.kind !== 'dummy') { e.hp -= v; pauseFloor(e); }
   addNum(e, v, kind);
   return got;

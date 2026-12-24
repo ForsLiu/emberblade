@@ -39,6 +39,7 @@ import { hpCost, mpCost } from '../logic/blood';
 import { drawGearRow } from './gearHud';
 import { drawMagHud } from './gunner';
 import { drawHeatHud } from './heat';
+import { ammoName } from '../logic/ammo';
 import { drawMachinesHud } from './machines';
 import { drawFace, FACE } from './faces';
 import { drawLampRow } from './tide';
@@ -89,6 +90,8 @@ export function drawHUD(): void {
   let bx = Math.max(rings.x + (rings.more ? 14 : 0), swords.x + (swords.more ? 14 : 0)) + 6;
   // 枪手 (BACKLOG 202, docs/ART.md 弹巢): the ring of six, left of the buffs and of the gear row under them (it starts at 112)
   hudInfo.mag = drawMagHud(104, 36);
+  // 双枪客 (BACKLOG 209, docs/ART.md 手里的子弹): the kind loaded, after the two rings
+  hudInfo.ammo = ammoName(); if (hudInfo.ammo) { T(hudInfo.ammo, 126, 35.8, 5, '#efe6d8', 'left', 800); bx = Math.max(bx, 128 + cx.measureText(hudInfo.ammo).width / S); }
   // 重炮手 (BACKLOG 207, docs/ART.md 热量条): right of it, the buffs after it
   hudInfo.heat = drawHeatHud(113, 34); if (hudInfo.heat) { bx = Math.max(bx, 152); if (hudInfo.heat.locked) T(TXT.hudLocked, 130, 36, 4.5, '#efe6d8', 'center', 800); }
   // 发条师 (BACKLOG 208, docs/ART.md 机械的小图标): there too, one for each machine out, past six their number
@@ -279,7 +282,7 @@ export const toView = (b: Box): Box => ({ x: (b.x - view.left) / view.css, y: (b
 /** Last boss pointer drawn (view coordinates, dir 'l' | 'r' | 'd'), for tests; null when none. */
 export const hudInfo = {
   /** The 枪手's 弹巢 as last drawn: dots lit of how many; null for other classes (BACKLOG 202). */
-  mag: null as { lit: number; n: number } | null,
+  mag: null as { lit: number; n: number } | null, /** 双枪客's kind of bullet as last written (BACKLOG 209) */ ammo: '',
   /** 重炮手's heat bar as last drawn: how full (0–1), locked; null for others (BACKLOG 207). */
   heat: null as { k: number; locked: boolean } | null,
   /** 发条师's row of machines as last drawn: how many are out, how many it shows one by one, how many of those run low; null with none (BACKLOG 208). */

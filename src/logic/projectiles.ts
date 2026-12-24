@@ -21,6 +21,7 @@ import { updateOrb, updateRewind } from './mobs5';
 import { inkSplash, updateChain } from './mobs6';
 import { shotAt, updateGrenade } from './grenade';
 import { shellBlow } from './heavy';
+import { strikeWith, volleyOver } from './ammo';
 import { bigOf, bigWave } from './pace';
 import { isElite, statusOf } from './status';
 import type { Actor, BombProj, CartProj, Facing, Mon, RingProj, ShotProj, WaveLook, WaveProj } from './types';
@@ -197,8 +198,9 @@ export function updateProjs(dt: number): void {
         const from = p.k === 'wave' ? p.from : undefined, over = from === undefined ? Math.abs(m.x - p.x) < 14 + m.w / 2 : (m.x - from) * p.face + m.w / 2 >= 0 && (m.x - p.x) * p.face < 14 + m.w / 2;
         if (over && Math.abs(m.y - p.y) < waveDepth(p) && m.z < waveTop(p)) {
           p.hit.add(m);
-          const hp0 = m.hp, hit = (): boolean => hitTarget(W.hero!, m, p.h, p.x - p.face * 40, p.src, p.cast); // the 统领's waves merge their numbers (BACKLOG 126)
-          if ((p.merge ? mergedFrom(p.merge, hit) : hit()) && p.carried) p.carried.add(m);
+          const hp0 = m.hp, hit = (): boolean => (p.k === 'wave' && p.ammo ? strikeWith(p.ammo, m, p.hit.size > 1 ? { ...p.h, stop: 0 } : p.h /* 穿甲弹 stops the game only at the first */, p.x - p.face * 40, p.src, p.cast) : hitTarget(W.hero!, m, p.h, p.x - p.face * 40, p.src, p.cast)); // the 统领's waves merge their numbers (BACKLOG 126)
+          const got = p.merge ? mergedFrom(p.merge, hit) : hit(); if (got && p.carried) p.carried.add(m);
+          if (got && p.k === 'wave' && p.ammo) volleyOver(p.ammo, [m], p.h.mult ?? 1, p.src, p.cast); // 爆裂弹, 跳弹 (BACKLOG 209)
           if (p.boon) boonDmg(p.boon, Math.max(0, hp0 - Math.max(0, m.hp))); // 剑鸣 (BACKLOG 154): counted under the 残光
           // 剑气斩 (BACKLOG 87): gone at the first enemy, breaking into a few points of light
           if (p.h.pierce === false) { p.dead = true; burst(p.x, p.y, p.z, gun ? 3 : 10, STAR, 90, gun ? 0.2 : 0.35, 2); shellBlow(p, m); break; }

@@ -20,16 +20,15 @@ import { backPick, chargeNow, isCharge } from './draw';
 import { endsInFinish, stompPick } from './setMoves';
 import { chainWay } from './boonMoves';
 import { castable } from './possess';
-import { aimSwap } from './swap';
-import { heroWeapon } from './saint';
-import { WEAPONS, type WeaponId } from './data';
+import { aimSwap, pickNow, type PickId } from './swap';
+import { AMMO, WEAPONS } from './data';
 import { aimLob, lobOf } from './grenade';
 import { awakeNow, awakeOn } from './awake';
 
 /** `draw:0.5` (BACKLOG 87): a skill held to charge (拔刀术) for that many seconds before it is let go. */
-/** `swap:tachi` (BACKLOG 92): 换剑, picking that weapon on the panel. */
+/** `swap:tachi` (BACKLOG 92): 换剑, picking that weapon on the panel; `ammo:glue` (BACKLOG 209): 换弹, that kind. */
 /** `wind` (BACKLOG 138, `seqBreak`): wait until the nearest post is in a wind-up that can be interrupted, then go on. */
-export type SeqStep = 'atk' | 'dash' | 'air' | 'back' | 'roll' | 'wind' | SkillKey | `wait:${number}` | `${SkillKey}:${number}` | `${SkillKey}:${WeaponId}`;
+export type SeqStep = 'atk' | 'dash' | 'air' | 'back' | 'roll' | 'wind' | SkillKey | `wait:${number}` | `${SkillKey}:${number}` | `${SkillKey}:${PickId}`;
 /** `posts`: how many posts of that size side by side (default 1; `seqCrowd`, BACKLOG 138), `gap` px apart (default the row's); `hitBack`: the posts swing back (`seqBreak`: wind-ups to interrupt). */
 export interface RunOpts { seq: string[]; seconds: number; post?: DojoSize; posts?: number; gap?: number; hitBack?: boolean }
 
@@ -38,7 +37,7 @@ const FREE = ['idle', 'walk', 'run'];
 const B = () => W.D.dojo.bot;
 
 type Phase = 'ready' | 'walk' | 'dash' | 'air' | 'press' | 'wait';
-interface Runner { seq: SeqStep[]; i: number; phase: Phase; pt: number; cast: number; act: Action; dir: number; hold: number; want: WeaponId | null; gap: [number, number] | null; done?: (s: DojoStats) => void }
+interface Runner { seq: SeqStep[]; i: number; phase: Phase; pt: number; cast: number; act: Action; dir: number; hold: number; want: PickId | null; gap: [number, number] | null; done?: (s: DojoStats) => void }
 let run: Runner | null = null;
 
 /** Checks one sequence entry: a move name, a skill id of the data, a skill bar key name (BACKLOG 83: the skill in that slot when the step comes), `wait:seconds`, a charged skill held for seconds (`draw:0.5`), or 换剑 to a weapon (`swap:tachi`). */
@@ -48,7 +47,7 @@ export function parseStep(s: string): SeqStep {
   const c = /^([A-Za-z]+):(\d+(?:\.\d+)?)$/.exec(s);
   if (c && isCharge(c[1])) return `${c[1]}:${Number(c[2])}`;
   const sw = /^([A-Za-z]+):([a-z]+)$/.exec(s);
-  if (sw && skillSpec(sw[1])?.panel && (WEAPONS as readonly string[]).includes(sw[2])) return s as SeqStep;
+  if (sw && skillSpec(sw[1])?.panel && ([...WEAPONS, ...AMMO] as readonly string[]).includes(sw[2])) return s as SeqStep;
   if (s === 'atk' || s === 'wind' || s === 'dash' || s === 'air' || s === 'back' || s === 'roll' || isSkillKey(s) || W.D.skillbar.labels.includes(s)) return s as SeqStep;
   throw new Error('unknown sequence step: ' + s);
 }
@@ -97,7 +96,7 @@ export function runStep(dt: number): void {
     case 'wait': r.pt -= dt; if (r.pt <= 0) next(r); return;
     case 'press':
       // taken: a new move started (a jump for 'air' is followed up in its own phase)
-      if (h.cast !== r.cast || (r.want && heroWeapon() === r.want)) { inp.held[r.act] = false; next(r); return; } // 换剑 starts no move: done once the weapon is in hand
+      if (h.cast !== r.cast || (r.want && pickNow() === r.want)) { inp.held[r.act] = false; next(r); return; } // 换剑 starts no move: done once the weapon is in hand
       // charging (拔刀术): let go once it was held long enough; the release is the new move
       // (BACKLOG 145) it turns to the post while charging, as a player holding the arrow would: a charge begun in the cancel
       // window of a move that carried the hero past the post (血刃's 饮血突进, 灵阵师's 镇魂斩) faced away and cut the air
@@ -132,8 +131,8 @@ export function runStep(dt: number): void {
   if (!ready(h)) return;
   if (s.startsWith('wait:')) { r.phase = 'wait'; r.pt = Number(s.slice(5)); return; }
   let hold = 0; const hs = /^(.+):([\d.]+)$/.exec(s); if (hs) { s = hs[1] as SeqStep; hold = Number(hs[2]); }
-  r.want = null; const ws = /^(.+):([a-z]+)$/.exec(s); if (ws) { s = ws[1] as SeqStep; r.want = ws[2] as WeaponId; }
-  if (r.want && r.want === heroWeapon()) { next(r); return; } // already in hand
+  r.want = null; const ws = /^(.+):([a-z]+)$/.exec(s); if (ws) { s = ws[1] as SeqStep; r.want = ws[2] as PickId; }
+  if (r.want && r.want === pickNow()) { next(r); return; } // already in hand
   const slot = W.D.skillbar.labels.indexOf(s), sid = slot >= 0 ? slotSkill(slot) : s;
   if (slot >= 0 || isSkillKey(s)) {
     // a skill not learned, below its level, off the bar (BACKLOG 83), cooling down or short of MP is skipped

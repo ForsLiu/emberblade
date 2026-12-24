@@ -6,7 +6,7 @@ import { BRANCH_IDS, CircleSkill, Circles, WEAPONS } from './branchSchema';
 import { CLASSES } from './classes';
 
 /** Who a skill belongs to: everyone (通用) or one branch (SPEC M3.6 数据改动). */
-export const SCHOOLS = ['common', ...BRANCH_IDS, 'pistol'] as const; // the 枪手's basic skills come before the branches themselves (BACKLOG 204, 205; the last branch: 209)
+export const SCHOOLS = ['common', ...BRANCH_IDS] as const;
 export const CATS = ['sword', 'circle', 'gun', 'heavy', 'machine', 'other'] as const;
 /**
  * How a skill is learned: at the start, on reaching a level (BACKLOG 85), from a boss's star core (the boss id), from a
@@ -96,7 +96,7 @@ export const Skill = SkillSpec.extend({
    * 换剑 (BACKLOG 92, SPEC M3.6 9.): the four-way panel; while it is open game time runs at `slow`; it closes by itself
    * after `open` s of real time.
    */
-  panel: z.object({ slow: num.positive().max(1), open: num.positive() }).strict().optional(),
+  panel: z.object({ slow: num.positive().max(1), open: num.positive(), /** 换弹 (BACKLOG 209): the first bullet after it is × this. */ first: num.min(1).optional() }).strict().optional(),
   /**
    * 格挡 (BACKLOG 112, SPEC M4 8.): held, the hero holds the sword across. The first `perfect` s (the skill's `inv`) a hit
    * that lands is a 完美格挡: no damage, `slow.time` s of real time at `slow.scale`, the guard ends at once. After that, a

@@ -16,7 +16,9 @@ import { branchData, takesPassives } from './branch';
 import { heatNow, ventBlow, ventShare } from './heat';
 import { multiHits } from './skillInfo';
 import { machinesOut, runsLow, woundTo } from './machines';
-import type { SkillKey } from './data';
+import { heroAmmo, ammoSpec } from './ammo';
+import { aimSwap, sinceSwap } from './swap';
+import type { AmmoId, SkillKey } from './data';
 import { isElite } from './status';
 import type { Hero, Mon } from './types';
 
@@ -50,6 +52,7 @@ export function gunPick(h: Hero): SkillKey | null {
   if (!cfg() || h.dead || h.z > 0) return null;
   const S = W.D.skills, L = lobOf('grenade');
   const vr = ventNow(h); if (vr !== null && ahead(h, -vr * 0.8, vr * 0.8, vr * 0.8 * S.vent.ring!.yScale).length) return 'vent';
+  if (ammoPick(h)) return 'ammo';
   // 发条师 (BACKLOG 208): with enough of them out they all go at the one ahead
   if (ready(h, 'rally') && machinesOut().length >= (branchData()?.bot?.rally ?? Infinity) && ahead(h, 0, S.rally.bot!.to, 60).length) return 'rally';
   // the machines first: they work while the rest goes on (BACKLOG 205)
@@ -66,6 +69,22 @@ export function gunPick(h: Hero): SkillKey | null {
   if (ready(h, 'hover') && ahead(h, S.hover.bot!.from, S.hover.bot!.to, 20).length) return 'hover';
   if (ready(h, 'fanfire') && (magNow()?.left ?? 0) >= S.fanfire.bot!.left && ahead(h, 0, S.fanfire.bot!.to, 10).length) return 'fanfire';
   return null;
+}
+
+/**
+ * 双枪客 (BACKLOG 209): the kind that suits who is in front, at most every `every` s: 穿甲弹 for `crowd` in a row, 爆裂弹 for as many
+ * in a bunch, 跳弹 for some standing apart, 燃烧弹 and 穿甲弹 by turns for a boss or an elite alone. True: another than now, handed to the panel.
+ */
+function ammoPick(h: Hero): boolean {
+  const B = branchData()?.bot?.ammo, now = heroAmmo(); if (!B || !now || !ready(h, 'ammo') || sinceSwap() < B.every) return false;
+  const all = ahead(h, 0, B.far, 60), near = (a: Mon, b: Mon, d: number): boolean => a !== b && Math.hypot(a.x - b.x, a.y - b.y) <= d, C = branchData()!.core!.ammo!;
+  let to: AmmoId | null = null;
+  if (all.filter((e) => Math.abs(e.y - h.y) <= B.row).length >= B.crowd) to = 'pierce';
+  else if (all.some((e) => all.filter((o) => near(e, o, C.burst.blast.r + o.w / 2)).length >= B.crowd - 1)) to = 'burst';
+  else if (all.some((e) => all.some((o) => near(e, o, C.bounce.reach)))) to = 'bounce';
+  else if (all.length === 1 && (all[0].kind === 'boss' || all[0].kind === 'post' || isElite(all[0]))) to = now === 'fire' ? 'pierce' : 'fire';
+  if (!to || to === now || !ammoSpec(to)) return false;
+  aimSwap(to); return true;
 }
 
 /** Empty: rolls (away from something close, else on toward it), when it chose to and can. True: rolled. */

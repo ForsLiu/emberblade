@@ -22,7 +22,7 @@ import { fill, TXT } from '../logic/text';
 import { cdText } from '../logic/skillKey';
 import { hpCost, mpCost } from '../logic/blood';
 import { barName, skillSpec } from '../logic/branch';
-import { selectKey } from '../logic/swap';
+import { selectAgain, selectKey } from '../logic/swap';
 import { actOf, canon, codesOf, isKey, keyActs } from '../logic/keys';
 import { slotWord } from '../logic/padKeys';
 import { heldSlots } from '../logic/pad';
@@ -122,7 +122,7 @@ function installButtons(): void {
   for (const b of document.querySelectorAll<HTMLElement>('.b[data-a], .b[data-p]')) {
     // a skill button presses the skill it shows now (the bar decides, BACKLOG 83); the others their fixed action
     let a = b.dataset.a as Action;
-    b.addEventListener('pointerdown', (e) => { e.preventDefault(); if (game.mode !== 'play') return; if (b.dataset.p) { if (b.hidden || !b.dataset.k) return; a = b.dataset.k; } Sfx.init(); try { b.setPointerCapture(e.pointerId); } catch { /* ignore */ } inp.held[a] = true; press(a); b.classList.add('on'); });
+    b.addEventListener('pointerdown', (e) => { e.preventDefault(); if (game.mode !== 'play') return; if (b.dataset.p) { if (b.hidden || !b.dataset.k) return; a = b.dataset.k; } Sfx.init(); if (selectAgain(a)) return; try { b.setPointerCapture(e.pointerId); } catch { /* ignore */ } inp.held[a] = true; press(a); b.classList.add('on'); });
     const up = () => { inp.held[a] = false; b.classList.remove('on'); };
     b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
   }

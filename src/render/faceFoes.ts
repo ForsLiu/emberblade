@@ -112,4 +112,15 @@ function gilly(): void {
   const spin = 5; px(12 - spin, 1, spin * 2 + 1, 1, '#e0c088'); px(12, 1, 1, 2, '#7a5c34'); px(10, 3, 5, 2, '#c9a24a'); px(10, 3, 3, 1, '#e0c088'); px(14, 3, 1, 1, DARK); px(9, 5, 1, 1, '#7a5c34'); px(15, 5, 1, 1, '#7a5c34'); // the flier, its rotor going
 }
 
-export const FOE_FACES: Record<string, () => void> = { buck, baul, reynard, cyrus, victor, augustine, ulf, morgan, katherine, otto, gilly };
+/** 杰西 (BACKLOG 209): a wide hat gone pale with sand down over one eye, a week's beard, a straw in the corner of the mouth, a duster's collar. */
+function jesse(): void {
+  const H: Ramp = ['#c8a878', '#94744c', '#5e4630'], D: Ramp = ['#b49a78', '#84694c', '#523e2e'];
+  bust(D, 17); px(9, 19, 6, 4, '#7c2238'); px(9, 19, 4, 1, '#c8455a'); skull(WARM, 'long', 6);
+  for (const x of [5, 17]) px(x, 9, 2, 6, '#7a4a2a'); px(5, 9, 1, 5, '#a06a3e');
+  eyes(11, DARK, 1); px(8, 10, 4, 1, WARM[2]); px(13, 10, 4, 1, '#5a3420'); px(9, 12, 2, 1, WARM[1]); px(14, 12, 2, 1, WARM[1]); nose(12, WARM[2]);
+  bitmap(7, 14, ['b........b', 'bb.bbbb.bb', '.b......b.', '.bbb.bbbb.', '..bbbbbb..'], { b: '#8a5a40' }); px(11, 16, 4, 1, '#5e2e2a');
+  px(15, 16, 3, 1, '#d9c45c'); px(18, 15, 3, 1, '#d9c45c'); px(21, 14, 1, 1, '#f0e08a'); px(20, 13, 2, 1, '#f0e08a'); // the straw
+  bitmap(1, 1, ['......aaa..aaab.......', '.....aabbaabbbbc......', '.....abbbbbbbbbc......', '.....abbbbbbbbcc......', '.....kkkkkkkkkkk......', 'a....kkRkkkkkkkk....ab', 'aaaaabbbbbbbbbbbbbbbbb', '.cbbbbbbbbbbbbbbbbbbc.', '...cccccccccccccccc...'], { ...abc(H), k: '#3a2418', R: '#c9a24a' });
+}
+
+export const FOE_FACES: Record<string, () => void> = { buck, baul, reynard, cyrus, victor, augustine, ulf, morgan, katherine, otto, gilly, jesse };

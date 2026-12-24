@@ -1,0 +1,118 @@
+// 双枪客's 五种子弹 (BACKLOG 209, SPEC M8 8. and 三派的核心数, docs/CLASS.md 双枪客): the kind loaded, and what a bullet of it does to
+// whom it strikes. Every 枪术 that takes his passives fires it, as a flying bullet (logic/projectiles.ts) or as a blow with a
+// box (`gun`, logic/combat.ts meleeHits): both ask here, a "volley" being one bullet or one blow of the box. 换弹's panel is
+// logic/swap.ts. Numbers: data/branches.json `pistol.core`. Any other branch: none of it, ordinary bullets.
+import { game, W, sfx } from './state';
+import { fxRandom } from './rng';
+import { inert } from './consts';
+import { strikable } from './props';
+import { afflict, has, slowLayers } from './afflict';
+import { blast } from './blast';
+import { hitTarget } from './combat';
+import { bigOf } from './pace';
+import { branchData, skillSpec, takesPassives } from './branch';
+import { branchTally } from './stats';
+import { statusOf } from './status';
+import type { AmmoCore, AmmoId, HitSpec, TwinCore } from './data';
+import type { Actor, Mon } from './types';
+
+/** `now`: the kind loaded; `first`: the first bullet since 换弹 is still in; `out`: a bullet's own blow is being dealt (双枪's "near" bonus asks). */
+const S = { now: 'fire' as AmmoId, first: false, out: false };
+/** When each enemy last took a 黏胶弹's layer and a 穿甲弹's share (game time). */
+let glued = new WeakMap<Actor, number>(), pierced = new WeakMap<Actor, number>();
+
+const core = (): AmmoCore | undefined => branchData()?.core?.ammo;
+export const twinCore = (): TwinCore | undefined => branchData()?.core?.twin;
+/** Kind `id`'s data, whoever holds it. */
+export const ammoSpec = (id: AmmoId): AmmoCore[AmmoId] | undefined => W.D.branches.pistol.core?.ammo?.[id];
+/** The kind loaded; null for any other branch. */
+export const heroAmmo = (): AmmoId | null => (core() ? S.now : null);
+/** Its colour, for the fire and the flight of a bullet of kind `a`; null: a plain one's. */
+export const ammoCol = (a: AmmoId | null | undefined): string | null => (a ? ammoSpec(a)?.col ?? null : null);
+
+/** A new run, 一键复位, another branch: 燃烧弹 again. */
+export function resetAmmo(): void { Object.assign(S, { now: W.D.branches.pistol.core?.ammo?.start ?? 'fire', first: false, out: false }); glued = new WeakMap(); pierced = new WeakMap(); }
+/** Kind `id` goes in; the first bullet of it strikes harder (logic/swap.ts, the 弹巢 filled by logic/gunner.ts). */
+export function loadAmmo(id: AmmoId): void { S.now = id; S.first = true; branchTally.ammoSwaps++; }
+/** Sets the kind and nothing else (the tests, the debug interface). */
+export function setAmmo(id: AmmoId): void { S.now = id; }
+/** Each step: how long each kind was in. */
+export function ammoTick(dt: number): void { const a = heroAmmo(); if (a) branchTally.ammoT[a] += dt; }
+
+/** What move `key` fires now: the kind and the first one's factor, which is used up; null: a plain bullet. */
+export function takeRound(key: string | null | undefined): { ammo: AmmoId; k: number } | null {
+  const a = heroAmmo(); if (!a || !takesPassives(key)) return null;
+  const k = S.first ? skillSpec('ammo')?.panel?.first ?? 1 : 1; S.first = false; return { ammo: a, k };
+}
+/** A box blow `h` of move `key` that is bullets: every `gun` one but the 枪托. */
+export const isShot = (h: { gun?: true }, key: string | null | undefined): boolean => !!h.gun && key !== 'atk3';
+
+/** 双枪's "deal more" on `t`: only for a bullet, only near. */
+export function nearUp(t: Mon | null): number { const C = twinCore(); return t && S.out && C && isNear(t, C.near) ? C.up : 0; }
+const isNear = (t: Mon, px: number): boolean => { const h = W.hero; return !!h && Math.abs(t.x - h.x) - t.w / 2 <= px; };
+/** What the hero took off `t`, any way: the part from close by is counted (stats().branch.nearDmg). */
+export function noteNear(t: Actor, hp: number): void { const C = twinCore(); if (C && t.kind !== 'hero' && isNear(t as Mon, C.near)) branchTally.nearDmg += hp; }
+
+/** One bullet's blow on `t` with spec `h`, as kind `a` strikes: 燃烧弹 burns, 穿甲弹 takes its share, 黏胶弹 adds a layer. */
+export function strikeWith(a: AmmoId | null, t: Mon, h: HitSpec, srcX: number, src: string | undefined, cast: number | undefined): boolean {
+  const C = core(), hero = W.hero!; if (!a || !C) return hitTarget(hero, t, h, srcX, src, cast);
+  const pct = a === 'pierce' && game.atime - (pierced.get(t) ?? -Infinity) >= C.pierce.every - 1e-6;
+  const got = dealt(() => hitTarget(hero, t, a === 'fire' ? { ...h, status: 'burn' } : pct ? { ...h, pct: C.pierce.pct } : h, srcX, src, cast));
+  if (!got) return false;
+  if (pct) pierced.set(t, game.atime);
+  if (a === 'glue') glue(t, src ?? hero.mkey ?? 'other', C.glue);
+  return true;
+}
+function dealt(f: () => boolean): boolean { const was = S.out; S.out = true; try { return f(); } finally { S.out = was; } }
+/** One more layer of slow, `every` s apart at the soonest; the last one holds it fast and clears them. One that cannot be held (a boss, an elite in its 霸体, anyone in the air) stays slowed: its oldest layer makes room. Held, it takes no more until it is loose. */
+function glue(t: Mon, src: string, G: AmmoCore['glue']): void {
+  if (t.dead || has(t, 'bind') || game.atime - (glued.get(t) ?? -Infinity) < G.every - 1e-6) return;
+  glued.set(t, game.atime);
+  if (slowLayers(t) + 1 >= G.full) {
+    if (afflict(t, 'bind', src)) { delete t.fx!.slow; pool(t); return; }
+    t.fx!.slow!.layers!.sort((x, y) => x - y).shift();
+  }
+  afflict(t, 'slow', src);
+}
+
+/** After the volley: `struck` are the enemies it landed on. Round the nearest of them a 爆裂弹 goes off, on the others there; a 跳弹 goes on from it to one it has not struck. `mult`: the bullet's own. */
+export function volleyOver(a: AmmoId | null, struck: Mon[], mult: number, src: string, cast: number): void {
+  const C = core(), h = W.hero; if (!a || !C || !h || !struck.length) return;
+  const m = struck.reduce((p, q) => (Math.abs(q.x - h.x) < Math.abs(p.x - h.x) ? q : p));
+  if (a === 'burst') { dealt(() => blast({ x: m.x, y: m.y }, C.burst.blast, { big: bigOf(h), src, cast, skip: m, own: false })); popFx(m); }
+  if (a === 'bounce') {
+    const B = C.bounce, d = (e: Mon): number => Math.hypot(e.x - m.x, e.y - m.y);
+    const to = W.ents.filter((e) => e !== m && !struck.includes(e) && !e.dead && !e.remove && e.state !== 'spawn' && !inert(e.kind) && strikable(e) && statusOf(e) !== 'inv' && d(e) <= B.reach).sort((p, q) => d(p) - d(q))[0];
+    if (!to) return;
+    dealt(() => hitTarget(h, to, { mult: mult * B.mult, knock: B.knock, stun: B.stun, stop: 0 }, m.x, src, cast)); hopFx(m, to);
+  }
+}
+
+/** Only looks are random here. */
+const rnd = (a: number, b: number): number => a + fxRandom() * (b - a);
+const mid = (e: Mon): number => e.z + e.h * 0.55;
+/** 爆裂弹: a ball of scarf red some 30 px across, bits flying out. */
+function popFx(m: Mon): void {
+  const col = ammoSpec('burst')!.col, z = mid(m); sfx('pop');
+  W.parts.push({ t: 'ringfx', x: m.x, y: m.y, z, r: 5, vr: 80, life: 0.14, max: 0.14, col });
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; W.parts.push({ t: 'spark', x: m.x + Math.cos(a) * 5, y: m.y, z: z + Math.sin(a) * 5, vx: Math.cos(a) * 130, vz: Math.sin(a) * 130, life: 0.16, max: 0.16, size: i % 2 ? 2 : 4, col: i % 3 ? col : '#ffb347' }); }
+}
+/** 跳弹: a thin brass line from the one struck to the next, a spark at the corner. */
+function hopFx(m: Mon, to: Mon): void {
+  const col = ammoSpec('bounce')!.col, z0 = mid(m), z1 = mid(to), n = Math.max(3, Math.round(Math.hypot(to.x - m.x, to.y - m.y) / 5)); sfx('ting');
+  for (let i = 0; i <= n; i++) { const u = i / n; W.parts.push({ t: 'spark', x: m.x + (to.x - m.x) * u, y: m.y + (to.y - m.y) * u, z: z0 + (z1 - z0) * u, vx: 0, vz: 0, life: 0.07 + 0.09 * u, max: 0.16, size: i % 3 ? 1 : 2, col, g: 0 }); }
+  for (let i = 0; i < 4; i++) W.parts.push({ t: 'spark', x: m.x, y: m.y, z: z0, vx: rnd(-90, 90), vz: rnd(20, 110), life: 0.2, max: 0.2, size: 2, col: '#fff6d8', g: 300 });
+}
+/** Held fast: the glue spreads at its feet, threads pulled up from it. */
+function pool(m: Mon): void {
+  const col = ammoSpec('glue')!.col; W.parts.push({ t: 'ringfx', x: m.x, y: m.y, z: 0, r: 4, vr: 60, life: 0.3, max: 0.3, col });
+  for (let i = 0; i < 8; i++) W.parts.push({ t: 'spark', x: m.x + rnd(-m.w / 2, m.w / 2), y: m.y, z: rnd(0, 4), vx: 0, vz: rnd(30, 90), life: 0.35, max: 0.35, size: 2, col, g: 200 });
+}
+/** 换弹: the old shells drop out in their own colour, a ring of the new one closes round the guns. */
+export function swapFx(from: AmmoId): void {
+  const h = W.hero; if (!h) return; const old = ammoCol(from)!, col = ammoCol(S.now)!;
+  for (let i = 0; i < 10; i++) W.parts.push({ t: 'shell', face: h.face, x: h.x + (i % 2 ? 14 : -10) * h.face + rnd(-3, 3), y: h.y, z: h.z + 22, vx: rnd(-50, 50), vz: rnd(10, 70), life: 0.75, max: 0.75, size: 4, col: old, g: 420 });
+  W.parts.push({ t: 'ringfx', x: h.x, y: h.y, z: h.z + 22, r: 22, vr: -90, life: 0.2, max: 0.2, col });
+}
+/** The name of the kind loaded (the HUD); empty for any other branch. */
+export const ammoName = (): string => { const a = heroAmmo(); return a ? ammoSpec(a)?.name ?? '' : ''; };

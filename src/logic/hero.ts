@@ -29,7 +29,7 @@ import { skillCd } from './sets';
 import { runeMove } from './rune';
 import { walkVx } from './wheel';
 import { saintCast, saintTick, weaponMove, type WeaponMove } from './saint';
-import { closeSwap, openSwap, swapOpen } from './swap';
+import { closeSwap, openSwap, panelAgain, swapOpen } from './swap';
 import { trainCast, trialFree } from './train';
 import { heroStats } from './heroStats';
 import { inSpan } from './status';
@@ -55,6 +55,7 @@ import { attackMove, buttStays, evadeLoad, fanMove, gunFx, gunShots, hoverStep, 
 import { lobStep } from './grenade';
 import { machineMove, machineTick, rallyMove, windNear } from './machines';
 import { flameTick } from './heavy';
+import { ammoTick } from './ammo';
 import { heatLocks, heatTick, ventMove } from './heat';
 
 /** `follow`: a move a set added after the skill's own (BACKLOG 131): not another use of the skill. */
@@ -197,7 +198,7 @@ export function updateHero(h: Hero, dt: number): void {
   h.anim += dt; if (h.flash > 0) h.flash -= dt; if (h.inv > 0) h.inv -= dt; if (h.backCd > 0) h.backCd -= dt;
   const cds = h.cds as Record<string, number>, cdt = dt * cdRate(); // 碎星 (BACKLOG 153): the cooldowns run fast for a while
   for (const k in cds) if (cds[k] > 0) cds[k] = Math.max(0, cds[k] - cdt);
-  h.st += dt; bloodTick(h, dt); saintTick(h, dt); drawTick(h, dt); drainTick(h, dt); frenzyTick(h, dt); possessTick(h, dt); linkTick(dt); knightTick(h, dt); machineTick(h, dt); heatTick(h, dt); requiemTick(dt); tombTick(dt); guardTick(h);
+  h.st += dt; bloodTick(h, dt); saintTick(h, dt); drawTick(h, dt); drainTick(h, dt); frenzyTick(h, dt); possessTick(h, dt); linkTick(dt); knightTick(h, dt); machineTick(h, dt); heatTick(h, dt); ammoTick(dt); requiemTick(dt); tombTick(dt); guardTick(h);
   if (h.dead) { if (h.z <= 0) h.vx *= 0.85; h.vy = 0; return; }
   h.mp = Math.min(h.maxMp, h.mp + heroStats().mpRegen * dt);
   const H = W.D.hero;
@@ -206,7 +207,7 @@ export function updateHero(h: Hero, dt: number): void {
   // the 换剑 panel (BACKLOG 92): the hero stands; any press is dropped, pressing 换剑 again shuts it; hit or knocked down, it shuts
   if (swapOpen()) {
     if (h.state !== 'idle' && h.state !== 'walk' && h.state !== 'run') closeSwap();
-    else { h.vx = 0; h.vy = 0; h.state = 'idle'; const b = inp.buf; inp.buf = null; if (b && isSkillKey(b) && skillSpec(b)?.panel) closeSwap(); return; }
+    else { h.vx = 0; h.vy = 0; h.state = 'idle'; const b = inp.buf; inp.buf = null; if (b && isSkillKey(b) && skillSpec(b)?.panel) panelAgain(); return; }
   }
   switch (h.state) {
     case 'idle': case 'walk': case 'run': {
