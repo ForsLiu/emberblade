@@ -1,7 +1,7 @@
 // Speech bubbles over heads (BACKLOG 25, docs/ART.md 特效·对白气泡): they follow the speaker, never pause the fight or
 // lock the hero, show one at a time in order, and vanish with the speaker.
 import { game, W, save } from './state';
-import { bubbleTime, storyLine } from './story';
+import { bubbleTime, moreLines, storyLine } from './story';
 import type { Actor } from './types';
 
 /** One bubble: line `key` said by `who` (people.json) over `ent`; `t` s shown of `dur`. */
@@ -43,6 +43,9 @@ export function sayOnce(key: string, ent: Actor): boolean {
   save.flags.seen.push(key);
   return true;
 }
+
+/** After `key`, said by `boss`: the lines only this hero's class or branch hears (BACKLOG 210), each over its speaker, once. */
+export function sayMore(key: string, boss: Actor): void { for (const k of moreLines(key)) { const s = speakerOf(k, boss); if (s) sayOnce(k, s); } }
 
 /** A one-time line from someone in 落星镇 straight below (举灯的人, BACKLOG 166), at the bottom of the picture: only when nobody is speaking, never kept for later. */
 export function sayLow(key: string): void {

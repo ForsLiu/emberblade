@@ -13,6 +13,7 @@ import { drawYard } from './yard';
 import { tone, type Ramp } from './figure';
 import { view } from './screen';
 import { T } from './hud';
+import { GUN_MASTERS } from './gunMasters';
 
 const GATE: Ramp = ['#7c5c3c', '#54402c', '#33261c'], WOOD = '#6b4a2e', WOOD_L = '#8a6340', WOOD_D = '#4a321e', IRON = '#4a4a55';
 /** 乌尔夫: blood red tattoos, wolf pelt in stone-wall grey and deep indigo, wood-brown belts, red bandages. */
@@ -121,7 +122,7 @@ function katherine(x: number, y: number): void {
   px(x - 2, y - 43, 4, 3, SILVER); ell(x - 1, y - 45, 3, 3, SILVER); px(x - 2, y - 46, 2, 1, SILVER_D);
 }
 
-const MASTERS: Record<string, (x: number, y: number) => void> = { ulf, morgan, katherine };
+const MASTERS: Record<string, (x: number, y: number) => void> = { ulf, morgan, katherine, ...GUN_MASTERS };
 
 /** Draws a 训练场 master (prop kind 'master') with the foot at `sx, sy`; false for other props. */
 export function drawMaster(e: Mon, sx: number, sy: number): boolean {

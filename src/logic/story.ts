@@ -41,6 +41,8 @@ export const TrainSchema = z.object({
   cd: z.number().min(0).max(1), hp: z.number().gt(0).max(1),
   /** BACKLOG 49b: how far left of the door 再试试 and picking put the hero (px); the change of outfit (s, SPEC: 0.8). */
   back: pos, lock: z.number().positive().max(1),
+  /** BACKLOG 210: 奥托's heat, held there until the first 排热冲击 of the visit; where 吉莉's two 炮台 stand, px from her ([along, deep]). */
+  heat: pos, turrets: z.array(xy),
   /** SPEC M3.6 5.: 拜师 needs the first clear of the dungeon whose boss is `pick.after` and level `pick.lv`; the board by the door stands at x `sign`. */
   pick: z.object({ after: s, lv: z.number().int().positive() }), sign: pos,
 });
@@ -76,6 +78,10 @@ export const GunYardSchema = z.object({ start: xy, mag: xy, plank: xy, plankW: p
 export const StorySchema = z.object({
   bubble: z.object({ min: z.number().positive(), perChar: z.number().positive() }),
   lines: z.record(s, z.tuple([s, s])),
+  /** BACKLOG 210: class → a line another class hears → the one it hears in its place. */
+  byCls: z.record(s, z.record(s, s)),
+  /** Lines only one class or branch (`for`) hears, right behind one of `after`, once (docs/STORY.md 首领对枪手的专属台词). */
+  more: z.array(z.object({ after: z.array(s).min(1), for: s, lines: z.array(s).min(1) }).strict()),
   gate: GateSchema,
   train: TrainSchema,
   lake: LakeSchema,
@@ -110,6 +116,7 @@ export function storyIssues(st: unknown, pp: unknown): string[] {
   if (p.success && q.success) for (const [k, [who]] of Object.entries(q.data.lines)) if (!p.data[who]) out.push(`story.lines.${k} 的说话人 ${who} 不在 people.json 里`);
   if (p.success && q.success) for (const who of Object.keys(q.data.gate.folk)) if (!p.data[who]) out.push(`story.gate.folk.${who} 不在 people.json 里`);
   if (q.success) for (const st of q.data.guide2.steps) if (!q.data.lines[st.key]) out.push(`story.guide2 的 ${st.key} 在 lines 里没有`);
+  if (q.success) for (const k of [...Object.values(q.data.byCls).flatMap((m) => Object.entries(m).flat()), ...q.data.more.flatMap((m) => [...m.after, ...m.lines])]) if (!q.data.lines[k]) out.push(`story 的 ${k} 在 lines 里没有`);
   if (q.success) for (const k of q.data.talk.order) if (!q.data.lines[k]) out.push(`story.talk 的 ${k} 在 lines 里没有`);
   if (p.success && q.success) for (const who of [...Object.keys(q.data.guide2.away), ...q.data.guide2.steps.flatMap((st) => (st.missing ? [st.missing] : []))]) if (!p.data[who]) out.push(`story.guide2 的 ${who} 不在 people.json 里`);
   return out;
@@ -126,9 +133,12 @@ export function cleanName(raw: unknown): string {
 /** The hero's name (lines' {名字}, the recap, the HUD): the name in the save, or people.json's default (诺瓦) when empty. */
 export const heroName = (): string => cleanName(save.name) || PEOPLE.hero.name;
 
-/** Line `key` with {名字} filled in, and its speaker; null for an unknown key. */
+/** What this hero hears besides, right behind line `key` (story.json `more`): their class's or branch's; [] for none. */
+export const moreLines = (key: string): string[] => STORY.more.filter((m) => m.after.includes(key) && (m.for === save.cls || m.for === save.branch)).flatMap((m) => m.lines);
+
+/** Line `key` as this hero's class hears it (`byCls`), with {名字} filled in, and its speaker; null for an unknown key. */
 export function storyLine(key: string): { who: string; text: string } | null {
-  const l = STORY.lines[key]; if (!l) return null;
+  const l = STORY.lines[STORY.byCls[save.cls]?.[key] ?? key]; if (!l) return null;
   return { who: l[0], text: l[1].replace(/\{名字\}/g, heroName()) };
 }
 

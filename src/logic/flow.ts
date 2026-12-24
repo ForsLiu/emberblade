@@ -32,7 +32,7 @@ import { botStep } from './bot';
 import { updateProjs } from './projectiles';
 import { heroLocked, trialScale, updateAbsorb } from './absorb';
 import { trialPost } from './learn';
-import { sayOnce, speakerOf, updateBubbles } from './bubbles';
+import { sayMore, sayOnce, speakerOf, updateBubbles } from './bubbles';
 import { spawnProps } from './props';
 import { kidLeft, spawnKid } from './shadeKid';
 import { leaveTown } from './town';
@@ -99,7 +99,7 @@ function bossEnters(e: Mon): void {
   if (!en || e.shade || (W.D.bosses[e.bid].end === 'choice' ? save.over : game.dungeon < save.cleared)) return;
   // 奥古斯丁 (BACKLOG 119): by the invitation cut or kept at the gate
   const ks = typeof en === 'string' ? [en] : Array.isArray(en) ? en : en[save.flags.invitation === 'cut' ? 'cut' : 'kept'];
-  for (const k of ks) { const s = speakerOf(k, e); if (s) sayOnce(k, s); }
+  for (const k of ks) { const s = speakerOf(k, e); if (s) sayOnce(k, s); sayMore(k, e); }
 }
 /** Debug: removes the current monsters and starts wave `n` (0-based); past the last wave clears the room. */
 export function skipToWave(n: number): void {
