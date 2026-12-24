@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { collectErrors, cutInvitation, departTo, fastFights, keepInvitation, leaveTrain, newMobilePage, openGame, pickMaster, pressSkill, SHOTS, wearFromBag, tryMasters, VIEWPORTS, walkTo } from './helpers';
+import { collectErrors, cutInvitation, departTo, fastFights, keepInvitation, leaveTrain, newMobilePage, openGame, pickMaster, pressSkill, SHOTS, wearBest, wearFromBag, tryMasters, VIEWPORTS, walkTo } from './helpers';
 
 // BACKLOG 100 — the M3.6 gate (SPEC “M3.6 验收·自动”, first item): in 黄铜大厅, once 剑气斩's star core is absorbed, the
 // real key (touch button) of its slot casts it at the training post; before 拜师 all six basic skills (裂骨斩, 冰魂阵,
@@ -70,34 +70,6 @@ async function leg(page: Page, where: string, minLock = 0): Promise<Leg> {
   expect(s.maxLock, `${where}: maxLock ${s.maxLock}`).toBeLessThanOrEqual(MAX_LOCK);
   const learned = (s.learned as { k: string; room: number; result: boolean }[]).map((l) => `${l.k}@${l.result ? '结算' : l.room + 1}`);
   return { where, lit: s.lit, litWho: s.litWho, maxLock: s.maxLock, lvUps: s.lvUps ?? 0, uses, learned };
-}
-
-/**
- * In 落星镇: the real equipment panel puts on, per slot, the best piece the level allows (highest 档位, then grade, then
- * enhance level), if it beats the worn one. Returns the slots changed.
- */
-async function wearBest(page: Page, tap: boolean): Promise<string[]> {
-  const picks: [string, number][] = await page.evaluate(() => {
-    const G = window.__game, s = G.save, D = G.D, lv = G.state().lv;
-    const key = (i: number) => { const b = s.bag[i], q = D.equipment[b.id]; return q.lv * 1000 + q.tier * 100 + b.lv; };
-    const out: [string, number][] = [];
-    for (const slot of Object.keys(s.worn)) {
-      let best = s.worn[slot] as number, bk = best >= 0 ? key(best) : -1;
-      s.bag.forEach((b: { id: number }, i: number) => { const q = D.equipment[b.id]; if (q.slot === slot && q.lv <= lv && key(i) > bk) { best = i; bk = key(i); } });
-      if (best !== s.worn[slot]) out.push([slot, best]);
-    }
-    return out;
-  });
-  if (!picks.length) return [];
-  await expect(page.locator('#ovTown')).toHaveClass(/show/);
-  await (tap ? page.tap('#ovTown button[data-act="equip"]') : page.click('#ovTown button[data-act="equip"]'));
-  await expect(page.locator('#ovEquip')).toHaveClass(/show/);
-  for (const [, i] of picks) await wearFromBag(page, i, tap);
-  const worn = (await st(page)).worn;
-  for (const [slot, i] of picks) expect(worn[slot], `${slot} worn`).toBe(i);
-  await (tap ? page.tap('#ovEquip button[data-act="panelBack"]') : page.click('#ovEquip button[data-act="panelBack"]'));
-  await expect(page.locator('#ovTown')).toHaveClass(/show/);
-  return picks.map(([slot]) => slot);
 }
 
 /** A bag index that may be sold or broken: not worn, not locked, not 史诗 (none: -1). */

@@ -100,6 +100,34 @@ export async function wearFromBag(page: Page, i: number, tap: boolean): Promise<
   await expect(page.locator(`#eqBag button[data-bag="${i}"]`)).toHaveClass(/worn/);
 }
 
+/**
+ * In 落星镇: the real equipment panel puts on, per slot, the best piece the level allows (highest 档位, then grade, then
+ * enhance level), if it beats the worn one. Returns the slots changed.
+ */
+export async function wearBest(page: Page, tap: boolean): Promise<string[]> {
+  const picks: [string, number][] = await page.evaluate(() => {
+    const G = window.__game, s = G.save, D = G.D, lv = G.state().lv;
+    const key = (i: number) => { const b = s.bag[i], q = D.equipment[b.id]; return q.lv * 1000 + q.tier * 100 + b.lv; };
+    const out: [string, number][] = [];
+    for (const slot of Object.keys(s.worn)) {
+      let best = s.worn[slot] as number, bk = best >= 0 ? key(best) : -1;
+      s.bag.forEach((b: { id: number }, i: number) => { const q = D.equipment[b.id]; if (q.slot === slot && q.lv <= lv && key(i) > bk) { best = i; bk = key(i); } });
+      if (best !== s.worn[slot]) out.push([slot, best]);
+    }
+    return out;
+  });
+  if (!picks.length) return [];
+  await expect(page.locator('#ovTown')).toHaveClass(/show/);
+  await (tap ? page.tap('#ovTown button[data-act="equip"]') : page.click('#ovTown button[data-act="equip"]'));
+  await expect(page.locator('#ovEquip')).toHaveClass(/show/);
+  for (const [, i] of picks) await wearFromBag(page, i, tap);
+  const worn = await page.evaluate(() => window.__game.state().worn);
+  for (const [slot, i] of picks) expect(worn[slot], `${slot} worn`).toBe(i);
+  await (tap ? page.tap('#ovEquip button[data-act="panelBack"]') : page.click('#ovEquip button[data-act="panelBack"]'));
+  await expect(page.locator('#ovTown')).toHaveClass(/show/);
+  return picks.map(([slot]) => slot);
+}
+
 /** From 落星镇: 出发 → picks dungeon `i` → waits for the fight to start. */
 export async function departTo(page: Page, i = 0, tap = false): Promise<void> {
   await expect(page.locator('#ovTown')).toHaveClass(/show/);
