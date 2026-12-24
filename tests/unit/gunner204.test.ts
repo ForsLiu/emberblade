@@ -58,6 +58,11 @@ describe('手雷', () => {
       expect(W.projs.some((q) => q.k === 'grenade')).toBe(false);
     }
   });
+  it('down held alone, from standing, is the near throw too; the way back held first turns the hero, as anywhere', () => {
+    inp.pad = { x: 0, y: 1, run: false }; steps(6); press('grenade'); until(() => !!nade(), 1); expect(nade()!.land - h().x).toBeCloseTo(60, 0); inp.pad = null;
+    again(); inp.pad = { x: 1, y: 1, run: false }; steps(3); press('grenade'); until(() => !!nade(), 1); expect(nade()!.land - h().x).toBeGreaterThan(165); inp.pad = null;
+    again(); way(-1); steps(6); press('grenade'); until(() => !!nade(), 1); way(0); expect(nade()!.land - h().x).toBeLessThan(-165);
+  });
   /** What a post `d` px from where it goes off takes (0: nothing), `dy` off the row. */
   const blast = (d: number, dy = 0, size: 'mob' | 'boss' = 'mob'): number => { again(); post(150 + d, size, dy); const n = dealt(); toss(); until(() => !nade()); steps(2); return dealt() - n; };
   it('strikes everything within 60 px once, 0.35 of that in depth, a 重击', () => {

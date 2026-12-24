@@ -22,11 +22,11 @@ export function aimLob(way: number | null): void { aim.way = way; }
 /** The body of a grenade on the floor, for whatever may strike it: [half its width, its height]. */
 const BODY = [6, 10] as const;
 
-/** Each step of a move that throws: at `lob.t` it leaves the hand, farther with the way ahead held, nearer with the way back. */
+/** Each step of a move that throws: at `lob.t` it leaves the hand, farther with the way ahead held, nearer with down alone, or the way back (on the feet that has turned the hero already: only out of another move). */
 export function lobStep(e: Hero, d: MoveSpec, t: number): void {
   const L = d.lob; if (!L || t < L.t || e.hitDone.has(-1)) return;
   e.hitDone.add(-1);
-  const way = aim.way ?? Math.sign(inp.ax) * e.face, dist = way > 0 ? L.far : way < 0 ? L.near : L.dist; aim.way = null;
+  const way = aim.way ?? (inp.ax ? Math.sign(inp.ax) * e.face : inp.ay > 0 ? -1 : 0), dist = way > 0 ? L.far : way < 0 ? L.near : L.dist; aim.way = null;
   W.projs.push({ isProj: true, k: 'grenade', x0: e.x + e.face * 10, z0: e.z + 28, x: e.x + e.face * 10, y: e.y, z: e.z + 28, land: e.x + e.face * dist, face: e.face, t: 0, L, cast: e.cast, src: e.mkey ?? 'other', big: bigOf(e), down: false });
   sfx('swing');
 }
@@ -80,7 +80,8 @@ function blowFx(p: GrenadeProj, r: number, shot: boolean): void {
   const at = { x: p.x, y: p.y };
   if (shot) { W.parts.push({ t: 'ringfx', ...at, z: 0, r: 8, vr: r * 6, life: 0.12, max: 0.12, col: STAR }); burst(p.x, p.y, p.z + 6, 8, STAR, 150, 0.2, 2); }
   W.parts.push({ t: 'ringfx', ...at, z: 0, r: 6, vr: (r - 6) / 0.22, life: 0.22, max: 0.22, col: LAMP });
-  for (let i = 0; i < 18; i++) W.parts.push({ t: 'spark', ...at, z: 5, vx: rnd(-r * 2, r * 2), vz: rnd(50, 210), life: 0.4, max: 0.4, size: rnd(2, 4), col: i % 3 === 0 ? IRON : i % 3 === 1 ? LAMP : FIRE, g: 460 });
+  burst(p.x, p.y, p.z + 8, 14, FIRE, 120, 0.22, 5); burst(p.x, p.y, p.z + 8, 8, LAMP, 70, 0.18, 4);
+  for (let i = 0; i < 26; i++) W.parts.push({ t: 'spark', ...at, z: 5, vx: rnd(-r * 2, r * 2), vz: rnd(50, 210), life: 0.4, max: 0.4, size: rnd(2, 4), col: i % 3 === 0 ? IRON : i % 3 === 1 ? LAMP : FIRE, g: 460 });
   for (let i = 0; i < 9; i++) W.parts.push({ t: 'smoke', x: p.x + rnd(-14, 14), y: p.y, z: rnd(3, 22), vx: rnd(-24, 24), vz: rnd(12, 34), life: 0.7, max: 0.7, size: rnd(4, 8), col: SMOKE });
 }
 
