@@ -4,6 +4,7 @@
 import { W, save as liveSave, type Save } from './state';
 import { STORY } from './story';
 import { fill, TXT } from './text';
+import { isShut } from './classes';
 import type { BossData, BranchId, GameData } from './data';
 
 /** The dungeons without the ones still being built (`soon`, BACKLOG 162; always last in the list): what first clears, drops and 百星井 count with. */
@@ -25,9 +26,10 @@ export const bossCleared = (boss: string, s: Save = liveSave): boolean => {
   return i >= 0 && i < s.cleared;
 };
 
-/** What dungeon `i` still needs on top of order and level (SPEC M4 2., M6 3.): 'ch1End', 'branch', 'awakened', 'beat' or null. */
-export function unmetNeed(i: number, s: Save = liveSave): 'ch1End' | 'branch' | 'awakened' | 'beat' | null {
+/** What dungeon `i` still needs on top of order and level (SPEC M4 2., M6 3.): 'later' (chapter two and on, not made for this class yet: SPEC M8 4.), 'ch1End', 'branch', 'awakened', 'beat' or null. */
+export function unmetNeed(i: number, s: Save = liveSave): 'later' | 'ch1End' | 'branch' | 'awakened' | 'beat' | null {
   const n = W.D.dungeons[i]?.need;
+  if ((W.D.dungeons[i]?.chapter ?? 1) > 1 && isShut(s.cls, 'ch2')) return 'later';
   if (!n) return null;
   if (n.ch1End && !s.finished) return 'ch1End';
   if (n.branch && !s.branch) return 'branch';
@@ -43,6 +45,7 @@ export function unmetNeed(i: number, s: Save = liveSave): 'ch1End' | 'branch' | 
 export function lockNote(i: number, s: Save = liveSave): string {
   if (i > s.cleared) return TXT.ui.locked;
   const n = unmetNeed(i, s);
+  if (n === 'later') return TXT.classLocked;
   if (n === 'branch') return TXT.select.needBranch;
   if (n === 'awakened') return TXT.select.needAwake;
   if (n) return TXT.ui.locked;
@@ -55,13 +58,13 @@ export const clearedIn = (c: number, s: Save = liveSave): number => chapterDunge
 
 /** The 落星镇 guide after 第一章结尾 with a master picked (null before that, or once 终幕 is over: town.done). */
 export function guide2Key(s: Save): string | null {
-  if (!ch2Shown(s) || !s.branch || s.over) return null;
+  if (!ch2Shown(s) || !s.branch || s.over || isShut(s.cls, 'ch2')) return null;
   for (const st of STORY.guide2.steps) {
     if (st.after && !bossCleared(st.after, s)) continue;
     if (st.awakened && !s.flags.awakened) continue;
     if (st.missing && s.flags.rescued[st.missing]) continue;
     if (st.below !== undefined && s.lv >= st.below) continue;
-    return st.key;
+    return isShut(s.cls, 'lake') && st.key.startsWith('town.d8') ? null : st.key; // the 镜湖 is not made for this class yet (SPEC M8 4.)
   }
   return null;
 }

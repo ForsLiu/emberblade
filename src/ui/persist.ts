@@ -3,7 +3,7 @@ import { clone, dataIssues, DEFAULT_DATA, merge, type GameData } from '../logic/
 import { save, W } from '../logic/state';
 import { continueSlot, emptyRoster, filled, migrate, readRoster, roster, storeCurrent, useSlot, type Roster } from '../logic/roster';
 import { timeNow } from '../logic/playTime';
-import { openRoster, SAVE_VERSION, upgrade } from '../logic/saveVersion';
+import { keepsCopy, openRoster, SAVE_VERSION, upgrade } from '../logic/saveVersion';
 
 /** ROSTER_KEY holds every character; OLD_SAVE_KEY is the single save before BACKLOG 60 (read once to migrate, never written). */
 export const ROSTER_KEY = 'ember-trial-roster', OLD_SAVE_KEY = 'ember-trial-save', DATA_KEY = 'ember-trial-data';
@@ -23,7 +23,7 @@ export function loadStoredData(): string[] {
   return issues;
 }
 
-/** Copies of what was stored: as it was before each upgrade (`BACKUP_KEY` + the old version, the first time only), and what could not be read. */
+/** Copies of what was stored: as it was before an upgrade (none before a light one, logic/saveVersion.ts; `BACKUP_KEY` + the old version, the first time only), and what could not be read. */
 export const BACKUP_KEY = 'ember-trial-roster-v', BAD_KEY = 'ember-trial-roster-bad';
 /**
  * How the storage stands (BACKLOG 189, SPEC M7 5.). `note`: what the title says (TXT.saveNote); `shut`: nothing may be
@@ -54,7 +54,7 @@ function readStored(): Roster {
   if (r.is === 'newer') { Object.assign(stored, { note: 'newer', shut: true }); return emptyRoster(); }
   if (r.is === 'bad') return setAside(text!);
   if (r.is === 'ok') {
-    if (r.from < SAVE_VERSION) { const was = get(BACKUP_KEY + r.from); if (was === undefined || (was === null && !put(BACKUP_KEY + r.from, text!))) noCopy(); }
+    if (keepsCopy(r.from)) { const was = get(BACKUP_KEY + r.from); if (was === undefined || (was === null && !put(BACKUP_KEY + r.from, text!))) noCopy(); }
     return readRoster(upgrade(r.data, r.from));
   }
   // the single save before BACKLOG 60: its key is never written, so that is the copy

@@ -117,6 +117,12 @@
     "m3.pick.morgan": ["morgan", "阵画圆了，它们就听你的。"],
     "m3.pick.katherine": ["katherine", "四把剑，一把都别丢。"],
     "m3.reply": ["hero", "教吧。我学得快。"],
+    "gun.start": ["mag", "枪口朝外，别朝我。先打碎那三个瓶子。"],
+    "gun.dry": ["mag", "六发就空了。滚一圈，弹就装满了。"],
+    "gun.post": ["mag", "还行。贴到脸上就别开枪，拿枪托砸。"],
+    "gun.butt": ["mag", "对。它抬手的时候，就这么砸。"],
+    "gun.go": ["mag", "枪是我年轻时用的。别弄丢。"],
+    "gun.reply": ["hero", "丢不了。"],
     "m36.wait": ["katherine", "先试。打完黄铜大厅，再来拜师。"],
     "m36.ready": ["ulf", "鲍尔认输了？好。挑一个。"],
     "town.pick": ["mag", "三个外乡人还在训练场等你。该挑一个了。"],
@@ -182,6 +188,7 @@
     "exit": 940,
     "lv": 35
   },
+  "gunYard": { "start": [250, 224], "mag": [150, 214], "plank": [374, 223], "plankW": 62, "up": 24, "bottles": [358, 374, 390], "bottle": [5, 9], "post": [200, 224] },
   "guide2": {
     "steps": [
       { "key": "town.holeLv", "after": "augustine", "below": 40 },

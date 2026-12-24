@@ -14,11 +14,11 @@ let list: ErrorEntry[] = [];
 export const errorsNow = (): ErrorEntry[] => list.map((e) => ({ ...e }));
 
 function sceneNow(): string {
-  const at = (['dojo', 'train', 'gate', 'lake', 'well', 'choice'] as const).find((k) => game[k]);
+  const at = (['dojo', 'train', 'yard', 'gate', 'lake', 'well', 'choice'] as const).find((k) => game[k]);
   return [game.mode, ui.curOv, at, game.choice?.phase].filter(Boolean).join(' ');
 }
 function log(err: unknown, msg: string): void {
-  const e = err instanceof Error ? err : null, run = game.mode !== 'title' && !game.dojo && !game.train && !game.gate && !game.lake;
+  const e = err instanceof Error ? err : null, run = game.mode !== 'title' && !game.dojo && !game.train && !game.yard && !game.gate && !game.lake;
   list = addError(list, { at: new Date().toISOString(), ver: __VERSION__, scene: sceneNow(), dungeon: run && !game.well ? game.dungeon + 1 : 0, room: !run ? 0 : game.well ? game.well.d : game.room + 1, msg: e ? `${e.name}: ${e.message}` : msg, stack: e?.stack ?? '' });
   try { localStorage.setItem(ERRORS_KEY, JSON.stringify(list)); } catch { /* storage blocked or full: kept in memory */ }
 }

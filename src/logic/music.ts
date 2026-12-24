@@ -31,7 +31,7 @@ export function musicNow(D: MusicData = W.D.music): { track: TrackId | null; tie
   if (game.mode === 'over' || W.hero?.dead) return on(null, 0, D.stop);
   if (game.mode === 'result') return on(null);
   if (game.gate || game.lake) return on('ch2');
-  if (game.dojo || game.train) return on('ch1');
+  if (game.dojo || game.train || game.yard) return on('ch1');
   const w = game.well, ch = W.D.dungeons[game.dungeon].chapter, last = game.room === rooms().length - 1, b = game.boss;
   if (b && last) return b.dead ? on(null, 0, D.win) : on(b.bid === 'shadow' && !w ? 'shadow' : 'boss');
   if (w) return w.mode === 'rogue' ? on('ch1') : on('deep', D.deep.filter((d) => w.d >= d).length - 1);

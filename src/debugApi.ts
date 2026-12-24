@@ -58,6 +58,7 @@ import { heroStats, type MainStat, type Stats } from './logic/heroStats';
 import { startGame, toTitle } from './ui/overlays';
 import { sceneAct, setDiffTab, toTown } from './ui/scenes';
 import { trainInfo } from './logic/train';
+import { yardInfo } from './logic/gunYard';
 import { ui } from './ui/uiState';
 import { errorsNow } from './ui/errors';
 import { hudInfo } from './render/hud';
@@ -172,7 +173,7 @@ function state() {
     // BACKLOG 41: the 修炼场 (posts and their settings, hero switches, how often the HP ran out), null outside it
     dojo: dojoInfo(),
     // BACKLOG 49: the 训练场 (the master being tried, the branch in hand, masters and posts), null outside it
-    train: trainInfo(),
+    train: trainInfo(), yard: yardInfo(), // BACKLOG 203: 「玛格教开枪」, null outside it
     gold: save.gold, bag: save.bag.map((b) => b.id), lvs: save.bag.map((b) => b.lv), worn: { ...save.worn },
     // BACKLOG 70: materials by grade; 回购 newest first (id, enhance level, fails, lock, gold it sold for or material grade × count)
     mats: [...save.mats], buyback: save.buyback.map((b) => ({ id: b.e.id, lv: b.e.lv, fails: b.e.fails, lock: !!b.e.lock, gold: b.gold, mat: b.mat, n: b.n })),

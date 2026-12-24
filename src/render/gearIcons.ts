@@ -2,7 +2,7 @@
 // 深夜蓝, inside a 1-pixel border of the grade colour; a small 暗金 lock in the top-left corner for a locked piece.
 import { TIER_COL } from '../logic/consts';
 import type { Slot } from '../logic/data';
-import { drawTo, px } from './gfx';
+import { drawTo, ell, px } from './gfx';
 
 /** Icon canvas size: the 12×12 icon plus a 1-pixel grade border on each side. */
 export const ICON = 14;
@@ -88,8 +88,16 @@ function epicIcon(fx: string): boolean {
   px(1, 9, 2, 2, INK); px(2, 8, 1, 1, WOOD); px(1, 10, 1, 1, WOOD); px(3, 7, 1, 1, WOOD);
   return true;
 }
+/** A 枪手's weapon (docs/ART.md 装备图标·武器（枪，M8）): a revolver in side view, muzzle up right, a round 弹巢, the grip bent down left. */
+function gunIcon(): void {
+  for (let k = 0; k < 6; k++) { px(5 + k, 5 - k, 3, 3, INK); } // the barrel
+  for (let k = 0; k < 6; k++) { px(5 + k, 6 - k, 2, 1, STONE); px(5 + k, 5 - k, 1, 1, '#8a8a9a'); }
+  px(10, 0, 2, 1, '#8a8a9a');
+  ell(4.5, 6.5, 3, 3, INK); ell(4.5, 6.5, 2, 2, GOLD); px(4, 6, 1, 1, INK); // the 弹巢
+  px(0, 7, 4, 5, INK); px(1, 8, 2, 1, WOOD); px(1, 9, 2, 2, WOOD); px(5, 9, 2, 1, INK); px(6, 8, 1, 1, INK); // the grip, the trigger guard
+}
 /** Extras on a piece's icon (M5): `mark` the set's colour (a 3×3 square bottom left; `hollow` for an accessory set), `dot` the branch colour (2×2 top right), `fx` a 史诗's look. */
-export interface IconOpts { ring?: string; lock?: boolean; mark?: string; hollow?: boolean; dot?: string; fx?: string }
+export interface IconOpts { ring?: string; lock?: boolean; mark?: string; hollow?: boolean; dot?: string; fx?: string; /** a 枪手's weapon (BACKLOG 203) */ gun?: boolean }
 export function drawGearIcon(ctx: CanvasRenderingContext2D, slot: Slot, tier: number, opts: IconOpts = {}): void {
   ctx.clearRect(0, 0, ICON, ICON);
   drawTo(ctx, () => {
@@ -97,7 +105,7 @@ export function drawGearIcon(ctx: CanvasRenderingContext2D, slot: Slot, tier: nu
     px(0, 0, ICON, 1, edge); px(0, ICON - 1, ICON, 1, edge); px(0, 0, 1, ICON, edge); px(ICON - 1, 0, 1, ICON, edge);
     if (tier < 0) return;
     px(1, 1, 12, 12, '#1a1422');
-    ctx.save(); ctx.translate(1, 1); if (!(opts.fx && epicIcon(opts.fx))) ICONS[slot](GEM[opts.ring ?? ''] ?? IVORY); ctx.restore();
+    ctx.save(); ctx.translate(1, 1); if (opts.gun) gunIcon(); else if (!(opts.fx && epicIcon(opts.fx))) ICONS[slot](GEM[opts.ring ?? ''] ?? IVORY); ctx.restore();
     if (opts.lock) { px(1, 3, 4, 3, GOLD); px(1, 1, 1, 2, GOLD); px(4, 1, 1, 2, GOLD); px(2, 1, 2, 1, GOLD); px(2, 4, 2, 1, INK); }
     // 灰烬's mark gets one ivory ash pixel (ART: 石墙灰加 1 像素象牙白的灰点)
     // 防具套: a solid square; 首饰套: a hollow ring (3×3 less the middle, ART 神器)

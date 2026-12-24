@@ -10,10 +10,10 @@ import { TXT } from '../../src/logic/text';
 beforeEach(() => { W.D = clone(DEFAULT_DATA); Object.assign(save, newSave()); });
 
 describe('classes.json', () => {
-  it('is valid: five classes in the STORY order, only 剑士 open', () => {
+  it('is valid: five classes in the STORY order, only 剑士 open to everybody, the 枪手 with ?dev (BACKLOG 203)', () => {
     expect(classIssues(CLASSES)).toEqual([]);
     expect(CLASSES.map((c) => c.id)).toEqual(['swordsman', 'gunner', 'mage', 'assassin', 'knight']);
-    expect(CLASSES.filter((c) => c.open).map((c) => c.id)).toEqual(['swordsman']);
+    expect(CLASSES.map((c) => c.open)).toEqual([true, 'dev', false, false, false]);
   });
   it('names, lines and panel words are word for word from docs/STORY.md M3 用的文案·新游戏选职业', () => {
     const story = fs.readFileSync('docs/STORY.md', 'utf8');
@@ -35,6 +35,8 @@ describe('canPick', () => {
   it('only open classes can be confirmed', () => {
     expect(canPick('swordsman')).toBe(true);
     for (const id of ['gunner', 'mage', 'assassin', 'knight']) expect(canPick(id), id).toBe(false);
+    for (const id of ['swordsman', 'gunner']) expect(canPick(id, true), id).toBe(true); // ?dev
+    for (const id of ['mage', 'assassin', 'knight', 'nobody']) expect(canPick(id, true), id).toBe(false);
     expect(canPick('nobody')).toBe(false);
     expect(canPick('')).toBe(false);
   });

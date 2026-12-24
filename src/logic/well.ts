@@ -6,6 +6,7 @@
 // next floor; standing in the lamp's light `dig.lamp` seconds goes home through the result panel.
 // The run's end, its result lines, the well's 史诗保底 and the per-floor stats are logic/wellEnd.ts (BACKLOG 149).
 // 残光 (BACKLOG 152) are logic/boons.ts; 捞星's bag and 夜雾 (BACKLOG 155) logic/dig.ts; 探底's chest and start floors (156) logic/abyss.ts.
+import { isShut } from './classes';
 import { game, W, save as liveSave, type Save } from './state';
 import { wellFloor, wellPool, wellRng, wellDrops, WELL_MODES, type WellFloor, type WellMode, type WellRoom } from './wellGen';
 import { fill, TXT } from './text';
@@ -63,9 +64,9 @@ export function fixWell(s: Save = liveSave): void {
 /** The 百星井 button: once the hero has a master (拜过师). */
 export const wellShown = (s: Save = liveSave): boolean => s.branch !== null;
 /** Way `m` can be taken: 巡井 with a master (`rogue.need` branch), 捞星 and 探底 once 终幕 is over (`deep.need` open). */
-export const wellOpen = (m: WellMode, s: Save = liveSave): boolean => (m === 'rogue' ? s.branch !== null : s.well.open);
-/** The lock note on a row (docs/STORY.md: 巡井 the 拜师 one, 捞星 and 探底 冬至夜以后。); null when open. */
-export const wellLock = (m: WellMode, s: Save = liveSave): string | null => (wellOpen(m, s) ? null : m === 'rogue' ? TXT.select.needBranch : TXT.well.lockDeep);
+export const wellOpen = (m: WellMode, s: Save = liveSave): boolean => !isShut(s.cls, 'well') && (m === 'rogue' ? s.branch !== null : s.well.open);
+/** The lock note on a row (docs/STORY.md: 后续版本 for a class it is not made for yet, 巡井 the 拜师 one, 捞星 and 探底 冬至夜以后。); null when open. */
+export const wellLock = (m: WellMode, s: Save = liveSave): string | null => (wellOpen(m, s) ? null : isShut(s.cls, 'well') ? TXT.classLocked : m === 'rogue' ? TXT.select.needBranch : TXT.well.lockDeep);
 /** 老霍克's first line: the first that holds of well.best (探底 has been to floor `abyss.start`, 10), well.deep (捞星 and 探底 open), well.first. */
 export function hockKey(s: Save = liveSave): 'well.best' | 'well.deep' | 'well.first' {
   return s.well.best >= W.D.well.abyss.start ? 'well.best' : s.well.open ? 'well.deep' : 'well.first';

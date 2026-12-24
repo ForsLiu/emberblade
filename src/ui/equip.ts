@@ -45,7 +45,7 @@ export function icon(q: Equip | null, lock = false): HTMLElement {
   const box = el('span', '', 'gi'), cv = document.createElement('canvas'); cv.width = cv.height = ICON;
   // M5 (docs/ART.md 神器): the set's mark, the branch's dot, a 史诗's own look
   const st = q?.set ? W.D.sets[q.set] : undefined, mark = st?.mark, hollow = st?.kind === 'acc', dot = q?.branch ? W.D.branches[q.branch]?.col : undefined;
-  const ctx = cv.getContext('2d'); if (ctx) drawGearIcon(ctx, q?.slot ?? 'weapon', q ? q.tier : -1, { ring: q?.ring, lock, mark, hollow, dot, fx: q?.fx });
+  const ctx = cv.getContext('2d'); if (ctx) drawGearIcon(ctx, q?.slot ?? 'weapon', q ? q.tier : -1, { ring: q?.ring, lock, mark, hollow, dot, fx: q?.fx, gun: q?.cls === 'gunner' });
   box.append(cv);
   if (q) { const at = gearLv(q); box.append(el('small', String(at), at > q.lv ? 'grown' : '')); } // the level it counts as (BACKLOG 183b)
   if (lock) box.dataset.lock = '1';

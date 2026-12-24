@@ -12,11 +12,12 @@ import { clamp, fmtTime } from '../logic/util';
 import { curEquip, fixSave, weaponLv } from '../logic/gear';
 import { TIER_COL } from '../logic/consts';
 import { tierName } from '../logic/text';
-import { beforeSeat, nextWave, resetRun, settleChoice, startGate, startLake, startTrain, startWell, rating } from '../logic/flow';
+import { beforeSeat, nextWave, resetRun, settleChoice, startGate, startLake, startTrain, startWell, startYard, rating } from '../logic/flow';
 import type { WellMode } from '../logic/wellGen';
 import { wellRecap, wellResultPity } from '../logic/wellEnd';
 import { wellPityLine } from '../logic/well';
 import { endTrain, resultNext } from '../logic/train';
+import { endYard } from '../logic/gunYard';
 import { clearWorld } from '../logic/title';
 import { forgotLine } from '../logic/fall';
 import { fill, recapLines } from '../logic/recap';
@@ -65,7 +66,7 @@ function syncPauseBoons(): void {
   }
 }
 function resume(): void { if (game.mode === 'pause') { game.mode = 'play'; hideOv(); } }
-export function toTitle(): void { settleChoice(); endDojo(); endTrain(); if (foldTime()) writeSave(); game.mode = 'title'; game.backdrop = 'demo'; game.skyEnd = null; document.body.dataset.bg = 'demo'; clearWorld(); $('tMeta').textContent = fmt(TXT.titleMeta, { gold: save.gold, lv: weaponLv(), weapon: curEquip().name, best: save.best || '—' });
+export function toTitle(): void { settleChoice(); endDojo(); endTrain(); endYard(); if (foldTime()) writeSave(); game.mode = 'title'; game.backdrop = 'demo'; game.skyEnd = null; document.body.dataset.bg = 'demo'; clearWorld(); $('tMeta').textContent = fmt(TXT.titleMeta, { gold: save.gold, lv: weaponLv(), weapon: curEquip().name, best: save.best || '—' });
   const c = continueSlot() !== null; $('tCont').hidden = !c; $('tCont').classList.toggle('pri', c); $('tNew').classList.toggle('pri', !c); syncSaveNote();
   showOv('ovTitle');
 }
@@ -220,7 +221,7 @@ export function act(a: string): void {
     // 重新开始 in the 镜湖 once awake: nothing to redo there, back to 落星镇 (review 113)
     case 'quitGo': if (quitTo() === 'title') toTitle(); else sceneAct('town'); break; // 捞星's bag left in the well (BACKLOG 155)
     case 'quitStay': if (game.mode === 'pause') showOv('ovPause'); break;
-    case 'restart': if (game.well && askBag('town', showOv)) break; if (game.gate) { startGate(); hideOv(); } else if (game.train) { startTrain(game.train.then); hideOv(); } else if (game.lake) { if (lakeOpen()) { startLake(); hideOv(); } else sceneAct('town'); } else if (game.dojo) { resetDojo(); game.mode = 'play'; hideOv(); } else if (game.well) sceneAct('town'); else startGame(game.dungeon, true); break;
+    case 'restart': if (game.well && askBag('town', showOv)) break; if (game.gate) { startGate(); hideOv(); } else if (game.train) { startTrain(game.train.then); hideOv(); } else if (game.yard) { startYard(); hideOv(); } else if (game.lake) { if (lakeOpen()) { startLake(); hideOv(); } else sceneAct('town'); } else if (game.dojo) { resetDojo(); game.mode = 'play'; hideOv(); } else if (game.well) sceneAct('town'); else startGame(game.dungeon, true); break;
     case 'quitGame': window.close(); break; // the Windows build only (BACKLOG 193)
     case 'resume': resume(); break;
     case 'wellOut': if (game.well && game.mode === 'over') { game.mode = 'result'; showResultPanel(rating()); } break; // 百星井's fall: 皮普's lines, then 回落星镇

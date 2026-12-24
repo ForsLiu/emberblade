@@ -20,7 +20,8 @@ const section = (h: string): string => DOC.split('## ' + h)[1].split('\n## ')[0]
 const sub = (md: string, h: string): string => md.split('### ' + h)[1].split('\n### ')[0];
 const M2 = section('M2 用的文案') + '\n' + section('M3 用的文案') + '\n' + section('M3.6 用的文案') + '\n' + sub(section('M4 用的文案'), '落星镇指路（第二章）') + '\n' + sub(section('M4 用的文案'), 'D6 王道关「让路」') + '\n' + sub(section('M4 用的文案'), 'D7 星塔「倒转」') + '\n' + sub(section('M4 用的文案'), 'D8 审判庭地牢「刑台」') + '\n' + sub(section('M4 用的文案'), '幕间《觉醒》（镜湖）') + '\n' + sub(section('M4 用的文案'), 'D9 星阶「守阶人」') + '\n' + sub(section('M4 用的文案'), 'D10 观星台「谁来决定」') + '\n' + sub(section('M5 用的文案'), 'M4 留下的两句提示') + '\n' + sub(section('M5 用的文案'), '落星镇里会提到装备的两句') + '\n' + sub(section('M5.5 用的文案'), '百星井（落星镇）') + '\n' + sub(section('M5.5 用的文案'), '井里的 HUD 和提示')
   // M6's come in task by task: the keys recorded so far (BACKLOG 162: hole.in; 163: lake.shadow, town.shadow; 164: hole.no to hole.still; 166: lamp.*; 166b: end.*; 167: town.hole, town.holeLv; 168: master.*, talk.*)
-  + '\n' + section('M6 用的文案').split('\n').filter((l) => /^\| (hole\.(?:in|no|reply|half|still)|end\.(?:star|cut|moon)|lamp\.[a-z]+|lake\.shadow|town\.shadow|town\.hole|town\.holeLv|town\.over|master\.[a-z]+|talk\.[A-Za-z]+) \|/.test(l)).join('\n');
+  + '\n' + section('M6 用的文案').split('\n').filter((l) => /^\| (hole\.(?:in|no|reply|half|still)|end\.(?:star|cut|moon)|lamp\.[a-z]+|lake\.shadow|town\.shadow|town\.hole|town\.holeLv|town\.over|master\.[a-z]+|talk\.[A-Za-z]+) \|/.test(l)).join('\n')
+  + '\n' + sub(section('M8 用的文案'), '开场「玛格教开枪」'); // BACKLOG 203
 
 /** Keyed table rows of the M2 copy: key → [who, line]. */
 function docLines(md: string): Record<string, [string, string]> {
