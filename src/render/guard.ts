@@ -6,18 +6,19 @@ import { guardNow } from '../logic/guard';
 import { W } from '../logic/state';
 import { VH } from '../logic/consts';
 import { g, px } from './gfx';
+import { acrossGun } from './gunner';
 
 const STAR = '#fff6d8', GOLD = '#e8c872';
 /** How long a block's flare and a 完美格挡's blade flash last (game s). */
 const FLARE = 0.15;
 
-/** The sword hand (hero space, facing applied) and the blade's angle; drawn after the sword. */
-export function drawGuard(hx: number, hy: number, arm: number): void {
+/** The sword hand (hero space, facing applied) and the blade's angle; drawn after the sword. `gun`: the 枪手's, held across. */
+export function drawGuard(hx: number, hy: number, arm: number, gun = false): void {
   const G = guardNow(W.hero); if (!G.on && G.sincePerfect > FLARE) return;
   const a = g.globalAlpha, flash = G.sincePerfect <= FLARE, flare = G.sinceBlock <= FLARE;
   // the line of light along the blade (11 to 37 px out from the hand, as render/heroSprite.ts draws it)
   g.save(); g.translate(hx, hy); g.rotate(arm);
-  g.globalAlpha = a * (flash ? 1 : 0.75); px(11, -2, 26, flash ? 4 : 1, STAR);
+  g.globalAlpha = a * (flash ? 1 : 0.75); if (gun) { acrossGun(); px(-6, -2, 15, flash ? 4 : 1, STAR); } else px(11, -2, 26, flash ? 4 : 1, STAR);
   g.restore();
   if (!G.on) { g.globalAlpha = a; return; }
   // the arc in front: faint, brighter for a moment when a hit is blocked

@@ -1,6 +1,6 @@
 // Draws one frame: backdrop, shadows, depth-sorted actors / items / projectiles, particles, then the HUD on top.
 import { isBullet } from '../logic/projectiles';
-import { drawBullet, drawGrenade } from './gunner';
+import { drawBullet, drawGrenade, drawGunFx } from './gunner';
 import { drawFlame, drawMachine, machineRows } from './machines';
 import { baseLeft, cam as camNudge } from '../logic/camera';
 import { LAMP_ORANGE, TIER_COL, VW, VH, noData } from '../logic/consts';
@@ -159,6 +159,7 @@ function drawPart(p: Part, cam: number): void {
   if (p.t === 'spark') { g.fillStyle = p.col; const s = Math.max(1, Math.round(p.size * k + 0.5)); g.fillRect(Math.round(sx), Math.round(sy), s, s); }
   else if (p.t === 'ember') { g.globalAlpha = k; g.fillStyle = p.col; g.fillRect(Math.round(sx), Math.round(sy), p.size, p.size); g.globalAlpha = 1; }
   else if (p.t === 'smoke' || p.t === 'dust') { g.globalAlpha = k * 0.6; ell(sx, sy, p.size, p.size * 0.7, p.col); g.globalAlpha = 1; }
+  else if (p.t === 'muzzle' || p.t === 'shell') drawGunFx(p, sx, sy);
   else if (p.t === 'streak') drawStreak(p, cam);
   else if (p.t === 'gash') drawGash(p, cam);
   else if (p.t === 'arc') {

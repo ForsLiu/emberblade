@@ -4,7 +4,7 @@ import { W, game, save, sfx } from './state';
 import { random } from './rng';
 import { rnd } from './util';
 import { inp, BUF_T } from './input';
-import { arcFx, burst, dust } from './fx';
+import { arcFx, dust } from './fx';
 import { boxHit } from './combat';
 import { strikable } from './props';
 import { heroMoves } from './heroClass';
@@ -100,20 +100,25 @@ function shoot(e: Hero, s0: WaveSpec): void {
 const FIRE = '#ff8a2a', GOLD = '#ffd36b', IVORY = '#efe3c8', SMOKE = '#5a5a68', BRASS = '#b08d57';
 /** The fire at the muzzle (docs/ART.md 枪口的火): `r` px, two frames, a gold point in it, a thread of smoke. */
 function flash(e: Hero, r: number, up = 0): void {
-  const x = e.x + e.face * (MUZZLE.x + r / 2), z = e.z + MUZZLE.z + up, at = { y: e.y, vx: 0, vz: 0, life: 0.034, max: 0.034 };
-  W.parts.push({ t: 'spark', x, z, size: r, col: FIRE, ...at }, { t: 'spark', x, z, size: 2, col: GOLD, ...at });
+  const x = e.x + e.face * MUZZLE.x, z = e.z + MUZZLE.z + up;
+  W.parts.push({ t: 'muzzle', x, y: e.y, z, face: e.face, vx: 0, vz: 0, life: 0.034, max: 0.034, size: r, col: FIRE });
   W.parts.push({ t: 'smoke', x: x + e.face * 3, y: e.y, z: z + 2, vx: e.face * rnd(4, 12), vz: rnd(8, 16), life: 0.35, max: 0.35, size: 2, col: SMOKE });
 }
+/** A spent shell: down to the floor, a hop, and gone. */
+const SHELL = { t: 'shell', life: 0.75, max: 0.75, size: 4, col: BRASS, g: 420 } as const;
 /** Six brass shells fall out of the open 弹巢. */
 function shells(): void {
   const h = W.hero; if (!h) return;
-  for (let i = 0; i < W.D.moves.gunner.mag; i++) W.parts.push({ t: 'spark', x: h.x + h.face * 8 + rnd(-3, 3), y: h.y, z: h.z + 18, vx: -h.face * rnd(5, 45), vz: rnd(10, 70), life: 0.45, max: 0.45, size: 2, col: BRASS, g: 420 });
+  for (let i = 0; i < W.D.moves.gunner.mag; i++) W.parts.push({ ...SHELL, face: h.face, x: h.x + h.face * 8 + rnd(-3, 3), y: h.y, z: h.z + 18, vx: -h.face * rnd(5, 45), vz: rnd(10, 70) });
 }
 /** What a 枪手's own blow looks and sounds like as it lands its box (in place of a sword's trail, docs/ART.md 枪手的技能特效). */
 export function gunFx(e: Hero, key: string | null, h: MeleeHit): void {
   const x = e.x + e.face * 6;
   if (h.gun) blowAt(e, h.box); // it may set off a 手雷 (BACKLOG 204)
-  if (key === 'atk3') { arcFx(x, e.y, e.z + 24, e.face, 20, -1.4, 0.9, IVORY, 0.14, 3); burst(e.x + e.face * 30, e.y, e.z + 24, 6, IVORY, 90, 0.25, 2); sfx('butt'); }
+  if (key === 'atk3') { // driven straight out, no swing: a ring of ivory splinters off its end
+    for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2; W.parts.push({ t: 'spark', x: e.x + e.face * 32, y: e.y, z: e.z + 26, vx: Math.cos(a) * 120 + e.face * 30, vz: Math.sin(a) * 120, life: 0.2, max: 0.2, size: i % 3 ? 2 : 3, col: IVORY }); }
+    sfx('butt');
+  }
   else if (key === 'kick') arcFx(x, e.y, e.z + 20, e.face, 28, 1.1, -1.3, IVORY, 0.16, 3);
   else if (key === 'spinKick') {
     if (!h.gun) { for (const [r, col] of [[30, IVORY], [36, IVORY]] as const) W.parts.push({ t: 'ringfx', x: e.x, y: e.y, z: e.z + 16, r, vr: 24, life: 0.16, max: 0.16, col }); dust(e.x, e.y, 5); }
@@ -143,7 +148,7 @@ export function hoverStep(e: Hero, d: MoveSpec, t: number, shot: boolean): void 
   blowAt(e, d.multi.box);
   for (let i = 0; i < 3; i++) W.parts.push({ t: 'spark', x: e.x + e.face * (16 + i * 9), y: e.y + rnd(-5, 5), z: e.z + 18 - i * 7, vx: e.face * rnd(380, 520), vz: -rnd(330, 460), life: 0.16, max: 0.16, size: 3, col: i ? GOLD : '#fff6d8', g: 0 });
   flash(e, 6, -7); sfx('gun');
-  W.parts.push({ t: 'spark', x: e.x, y: e.y, z: e.z + 18, vx: -e.face * rnd(20, 60), vz: rnd(20, 70), life: 0.45, max: 0.45, size: 2, col: BRASS, g: 420 });
+  W.parts.push({ ...SHELL, face: e.face, x: e.x, y: e.y, z: e.z + 18, vx: -e.face * rnd(20, 60), vz: rnd(20, 70) });
 }
 /** How high the hover under way began. */
 const hoverFrom = { cast: -1, z: 0 };

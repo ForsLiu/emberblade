@@ -46,7 +46,7 @@ export function paintFace(id: string, look: HeroLook = 'none', red = false, data
 }
 
 /** The hero as they are now: the branch, 血刃's eyes red in 血怒. */
-const lookNow = (): HeroLook => save.branch ?? 'none';
+const lookNow = (): HeroLook => save.branch ?? (save.cls === 'gunner' ? 'gunner' : 'none');
 const redNow = (id: string): boolean => id === 'hero' && save.branch === 'blood' && game.mode !== 'title' && rageTier() > 0;
 const kept = new Map<string, HTMLCanvasElement>();
 /** `id`'s picture on a canvas of its own (24 × 24), or null when they have none. */

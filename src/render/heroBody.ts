@@ -68,7 +68,11 @@ export function torso(x: number, by: number, d: Dress, sway: number, kneel = fal
   px(x - 5, -29 + by, 9, 1, d.trim);
   const [mx, my] = markAt(kneel, x, by); if (scar) px(mx, my - 2, 1, 4, SCAR); else mark(mx, my);
   px(x - 4, -16 + by, 9, 2, LEATHER[1]); px(x - 4, -16 + by, 6, 1, LEATHER[0]); px(x + 1, -16 + by, 2, 2, LAMP_EDGE);
-  const lx = x - 2 - Math.round(sway * 0.5); // the lantern Marge gave them swings from the belt
+  lantern(x - 2, by, sway);
+}
+/** The lantern Marge gave them, swinging from the belt at `x`. */
+export function lantern(x: number, by: number, sway: number): void {
+  const lx = x - Math.round(sway * 0.5);
   px(lx, -14 + by, 1, 1, LAMP_EDGE); px(lx - 1, -13 + by, 3, 4, LAMP_EDGE); px(lx, -12 + by, 1, 2, SCARF[0]);
 }
 /** The middle of the mark on a chest at `x`; on one knee it is lower and further front, clear of the scarf and the sword arm. */

@@ -5,13 +5,15 @@ import { px } from './gfx';
 import { bitmap } from './figure';
 import { HAIR, MARK, SCARF, SKIN, TIP } from './heroBody';
 import { DRESS, GHOST, WINE } from './heroOutfit';
+import { HIDE } from './gunnerOutfit';
 import { abc, bust, INK_LINE, nose, skull } from './faceKit';
 
-export type HeroLook = 'none' | BranchId;
+/** `gunner`: the 枪手 of no branch (BACKLOG 206). */
+export type HeroLook = 'none' | 'gunner' | BranchId;
 const EYE_Y = 11;
 
 export function heroFace(look: HeroLook, red: boolean, ink = false): void {
-  bust(DRESS[look].coat);
+  bust(look === 'gunner' ? HIDE : DRESS[look].coat);
   if (look === 'blood') bitmap(1, 17, ['..aab.........ab...', '.aabbb.......abbb..', 'aabbbbb.....abbbbbb', 'abbbbb.......bbbbbb', 'bb.bb.........bb.bb', 'b...b..........b..b'], { a: '#5a6080', b: '#3c4674' });
   skull(SKIN, 'round', 6);
   bitmap(4, 1, [
@@ -36,6 +38,11 @@ export function heroFace(look: HeroLook, red: boolean, ink = false): void {
   bitmap(5, 17, ['.aaaaaabbbbc.', 'aaabbbbbbbbcc', '.bbccbbbbccc.', '...cccccc....'], abc(SCARF)); bitmap(3, 19, ['..aab', '.aabb', 'aabbc', 'abbc.'], abc(SCARF));
   // the high ponytail: tied with azure up behind the crown, falling past the shoulder, an ink line between it and the hair
   if (look === 'saint') bitmap(1, 1, ['..HHHi....', '.HHLHHAA..', 'HHLHLHAAi.', 'HLHHLDi...', 'HHLHDi....', 'HLHLDi....', 'HHLHDi....', 'HLHLi.....', 'HHLDi.....', 'HLHDi.....', 'HHLDi.....', 'HLHi......', 'HHLi......', 'HLDi......', 'HHDi......', 'HLi.......', 'HD........', 'L.........'], { H: HAIR[0], L: HAIR[1], D: HAIR[2], A: '#5a72c8', i: INK_LINE });
+  // the wide brim dipping ahead, brass goggles on the crown with a glint in each glass; the hair is out at both sides and over the brow under it
+  if (look === 'gunner') bitmap(1, 1, [
+    '.......aaaaaaa........', '......aabbbbbbbb......', '......abbbbbbbbbc.....', '......abBBBBBBBBc.....', '......iiBWgBWgBBi.....', '......iiBggBggBBi.....', '..aaaaaabBBBBBBcaaa...', 'aabbbbbbbbbbbbbbbbbbb.', '.ccbbbbbbbbbbbbbbbbbbb', '...cccccccccccccccccc.',
+  ], { a: HIDE[0], b: HIDE[1], c: HIDE[2], B: '#b08d57', g: '#8a8f9c', W: TIP, i: INK_LINE });
+  if (look === 'gunner') bitmap(17, 11, ['HHW', 'LH.', 'LHW', 'DL.', 'D..'], { W: TIP, H: HAIR[0], L: HAIR[1], D: HAIR[2] });
   if (look === 'blood') px(18, 19, 2, 1, WINE);
   if (look === 'rune') { bitmap(18, 6, ['..g..', '.gg..', '.gGg.', 'gGWGg', 'gWWWg', '.gWg.'], { g: '#7a9ce0', G: GHOST, W: '#f2f8ff' }); px(17, 11, 1, 3, GHOST); }
 }
