@@ -82,7 +82,7 @@ export type BigMove = MoveSpec & { big?: number; cut?: { depth: number } };
 export function bigMove<T extends BigMove>(d: T, k: number): T {
   if (k === 1) return d;
   const o: T = { ...d, big: k };
-  if (d.hits) o.hits = d.hits.map((h) => ({ ...h, box: bigBox(h.box, k) }));
+  if (d.hits) o.hits = d.hits.map((h) => ({ ...h, box: bigBox(h.box, k), ...(h.close ? { close: { ...h.close, within: h.close.within * k } } : {}) }));
   if (d.multi) o.multi = { ...d.multi, box: bigBox(d.multi.box, k) };
   if (d.slam) o.slam = { ...d.slam, range: d.slam.range * k, depth: d.slam.depth * k, ...(d.slam.wave ? { wave: { ...d.slam.wave, range: d.slam.wave.range * k } } : {}) };
   if (d.cut) o.cut = { ...d.cut, depth: d.cut.depth * k };

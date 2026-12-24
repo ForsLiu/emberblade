@@ -1,6 +1,7 @@
 // Projectiles and area attacks: sword wave, ground slam, imp bombs and 星骸魔像 rocks, 火枪劫匪 bullets, boss shock ring,
 // 大工头's rolling ore cart.
 import { mergedFrom } from './numMerge';
+import { strikable } from './props';
 import { boonDmg } from './boons';
 import { random } from './rng';
 import { G, inert, LAMP_ORANGE, ROOM } from './consts';
@@ -189,7 +190,7 @@ export function updateProjs(dt: number): void {
       if (p.k === 'gwave' && random() < 0.6) W.parts.push({ t: 'spark', x: p.x + rnd(-4, 4), y: p.y, z: 0, vx: 0, vz: rnd(60, 140), life: 0.25, max: 0.25, size: 2, col: '#ffb347', g: 300 });
       if (game.choice && waveSpots(p)) { p.dead = true; burst(p.x, p.y, p.z, 10, STAR, 90, 0.35, 2); }
       for (const m of W.ents) {
-        if (m.dead || p.hit.has(m)) continue;
+        if (m.dead || p.hit.has(m) || (gun && !strikable(m))) continue;
         if (Math.abs(m.x - p.x) < 14 + m.w / 2 && Math.abs(m.y - p.y) < waveDepth(p) && m.z < waveTop(p)) {
           p.hit.add(m);
           const hp0 = m.hp, hit = (): boolean => hitTarget(W.hero!, m, p.h, p.x - p.face * 40, p.src, p.cast); // the 统领's waves merge their numbers (BACKLOG 126)

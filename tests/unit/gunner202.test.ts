@@ -3,7 +3,7 @@
 // while shooting; attack speed; the 剑士 has none of it; both bots play it.
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { ROOM, STEP } from '../../src/logic/consts';
-import { clone, DEFAULT_DATA } from '../../src/logic/data';
+import { clone, DEFAULT_DATA, type PropKind } from '../../src/logic/data';
 import { game, hooks, save, newSave, W, type SfxName } from '../../src/logic/state';
 import { inp, keys, press } from '../../src/logic/input';
 import { enterRoom, resetRun, startDojo, tick } from '../../src/logic/flow';
@@ -95,6 +95,21 @@ describe('the 弹巢', () => {
     press('jump'); steps(8); press('atk'); steps(1); expect(h().mkey).toBe('air'); until(free);
     way(1, true); h().x = 60; steps(2); press('atk'); steps(1); expect(h().mkey).toBe('dash'); way(0); until(free);
     expect(left()).toBe(6); expect(heard).toContain('gun');
+  });
+});
+
+describe('a new room, and what a bullet stops at', () => {
+  it('a room entered in the middle of a 装弹: full, and the next press shoots at once', () => {
+    inp.held.atk = true; until(() => h().mkey === 'reload'); inp.held.atk = false; inp.buf = null; steps(6);
+    enterRoom(0); expect(magNow()).toEqual({ left: 6, n: 6, load: null }); press('atk'); steps(1); expect(h().mkey).toBe('atk1'); expect(runStats().branch.reloads).toBe(0);
+  });
+  it('a story prop no blow does anything to is flown past, and is no reason for the 枪托; a grey statue takes its three hits', () => {
+    const prop = (kind: PropKind, state = 'idle'): Mon => { const p = makeMon('prop', 0, h().y); p.prop = { kind, who: 'bruno', flag: '', line: '', hits: 0, casts: [], side: 1, t: 0 }; p.state = state; p.w = 16; p.h = 36; p.x = h().x + 34; W.ents.push(p); return p; };
+    for (const [kind, state] of [['seat', 'idle'], ['captive', 'idle'], ['lock', 'idle'], ['statue', 'leave']] as const) {
+      W.ents = []; resetDojo(); h().x = 200; game.doorOpen = false; const e = post(100); prop(kind, state); let hit = false;
+      inp.held.atk = true; until(() => { hit ||= e.flash > 0; return h().mkey === 'atk3'; }); inp.held.atk = false; expect(hit, kind).toBe(true); expect(h().move!.name, kind).toBe('重弹'); until(free);
+    }
+    W.ents = []; resetDojo(); h().x = 200; const s = prop('statue'); inp.held.atk = true; until(() => s.prop!.hits === 2); expect(s.state).toBe('idle'); until(() => s.state !== 'idle'); inp.held.atk = false; expect(s.prop!.hits).toBe(3);
   });
 });
 

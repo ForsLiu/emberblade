@@ -6,6 +6,7 @@ import { rnd } from './util';
 import { inp, BUF_T } from './input';
 import { arcFx, burst, dust } from './fx';
 import { boxHit } from './combat';
+import { strikable } from './props';
 import { heroMoves } from './heroClass';
 import { bigOf } from './pace';
 import { branchTally } from './stats';
@@ -21,7 +22,10 @@ const gun = (): GameData['moves']['gunner'] | null => (save.cls === 'gunner' ? W
 export const isGunner = (): boolean => !!gun();
 
 /** A new run, a new room, 一键复位: full. */
-export function resetGunner(): void { S.left = gun()?.mag ?? 0; S.dry = false; }
+export function resetGunner(): void {
+  S.left = gun()?.mag ?? 0; S.dry = false;
+  const h = W.hero; if (h?.state === 'move' && h.mkey === 'reload') Object.assign(h, { state: 'idle', st: 0, move: null, mkey: null }); // a 装弹 under way is over
+}
 /** The 弹巢 (the HUD, the bots, the tests): shots left of how many, and how far the 装弹 under way is (null: none); null for other classes. */
 export function magNow(): { left: number; n: number; load: number | null } | null {
   const G = gun(), h = W.hero; if (!G) return null;
@@ -55,7 +59,7 @@ export function attackMove(h: Hero, key: 'atk1' | 'atk2' | 'atk3'): MoveSpec | n
   const G = gun(); if (!G) return heroMoves()[key];
   if (key === 'atk3') {
     const at = { x: h.x, y: h.y, z: h.z, face: inp.ax ? (inp.ax > 0 ? 1 : -1) : h.face };
-    if (W.ents.some((m) => !m.dead && !m.remove && m.state !== 'spawn' && (m.kind !== 'prop' || m.state === 'idle') && boxHit(at, G.near, m))) { branchTally.butts++; return G.butt; }
+    if (W.ents.some((m) => !m.dead && !m.remove && m.state !== 'spawn' && strikable(m) && boxHit(at, G.near, m))) { branchTally.butts++; return G.butt; }
   }
   return S.left > 0 ? ({ ...G[key], walk: G.moveAtk * W.D.hero.walk } as WeaponMove) : null;
 }
