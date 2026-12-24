@@ -298,7 +298,37 @@
     "name": "散弹", "desc": "近距离轰一枪，把敌人轰退。", "school": "common", "cls": "gunner", "cat": "gun", "from": {"start": true}, "lv": 1, "type": "phys", "ways": ["direct"],
     "armor": false, "inv": null,
     "mp": 40, "cd": 5, "dur": 0.44, "cancel": 0.3, "lunge": [0.1, 0.2, -220],
-    "hits": [{"t": 0.1, "box": [0, 110, 26, 0, 44], "mult": 2.7, "knock": 160, "stun": 0.5, "stop": 0.08, "shake": 3, "close": {"within": 60, "mult": 1.4, "heavy": true}}],
+    "hits": [{"t": 0.1, "box": [0, 110, 26, 0, 44], "mult": 2.7, "knock": 160, "stun": 0.5, "stop": 0.08, "shake": 3, "close": {"within": 60, "mult": 1.4, "heavy": true}, "gun": true}],
     "bot": {"reach": 56}
+  },
+  "grenade": {
+    "name": "手雷", "desc": "扔出一颗会滚的手雷。", "school": "common", "cls": "gunner", "cat": "other", "from": {"core": "hawk"}, "lv": 1, "type": "phys", "ways": ["direct"],
+    "armor": false, "inv": null, "mp": 60, "cd": 9, "dur": 0.42, "cancel": 0.3,
+    "lob": {"t": 0.12, "dist": 110, "far": 170, "near": 60, "air": 0.4, "roll": 40, "rollTime": 0.5, "fuse": 1.1, "r": 60, "yScale": 0.35, "top": 60, "shot": 1.3, "mult": 3.6, "knock": 80, "lift": 240, "stun": 0.6, "stop": 0.08, "heavy": true},
+    "bot": {"near": 50, "reach": 130, "crowd": 2}
+  },
+  "fanfire": {
+    "name": "快枪", "desc": "一口气打光弹巢里的子弹。", "school": "common", "cls": "gunner", "cat": "gun", "from": {"core": "buck"}, "lv": 5, "type": "phys", "ways": ["direct"],
+    "armor": true, "inv": null, "mp": 55, "cd": 7, "dur": 0.74, "cancel": 0.52, "aspd": true, "ammo": 1,
+    "fan": {"t": 0.12, "every": 0.07, "after": 0.2, "cancel": 0.05, "shot": {"t": 0, "speed": 620, "range": 200, "depth": 12, "top": 42, "pierce": false, "mult": 1.15, "knock": 12, "stun": 0.3, "stop": 0.02}},
+    "bot": {"to": 170, "left": 4}
+  },
+  "spinKick": {
+    "name": "回旋踢射", "abbr": "踢射", "desc": "踢起周围的敌人，再朝天补三枪。", "school": "pistol", "cls": "gunner", "cat": "gun", "from": {"level": 9}, "lv": 9, "type": "phys", "ways": ["direct"],
+    "armor": false, "inv": null, "mp": 30, "cd": 5, "dur": 0.56, "cancel": 0.42,
+    "hits": [
+      {"t": 0.1, "box": [-40, 40, 18, 0, 48], "mult": 1.5, "knock": 20, "lift": 300, "stun": 0.6, "stop": 0.07, "heavy": true},
+      {"t": 0.26, "box": [0, 90, 18, 0, 90], "mult": 0.5, "knock": 25, "lift": 60, "stun": 0.3, "gun": true},
+      {"t": 0.34, "box": [0, 90, 18, 0, 90], "mult": 0.5, "knock": 25, "lift": 60, "stun": 0.3, "gun": true},
+      {"t": 0.42, "box": [0, 90, 18, 0, 90], "mult": 0.5, "knock": 25, "lift": 60, "stun": 0.3, "gun": true}
+    ],
+    "bot": {"reach": 34}
+  },
+  "hover": {
+    "name": "滞空射击", "desc": "跳到半空，朝斜下方扫射。", "school": "pistol", "cls": "gunner", "cat": "gun", "from": {"core": "baul"}, "lv": 17, "type": "phys", "ways": ["direct"],
+    "armor": false, "inv": [0.02, 0.14], "mp": 45, "cd": 8, "dur": 1.1, "cancel": 0.9, "move": 70, "lockFace": true,
+    "hover": {"z": 50, "rise": 0.16, "to": 0.95},
+    "multi": {"from": 0.18, "to": 0.95, "every": 0.098, "box": [6, 120, 22, -90, 30], "mult": 0.5, "knock": 12, "stun": 0.3, "gun": true},
+    "bot": {"from": 10, "to": 105}
   }
 }

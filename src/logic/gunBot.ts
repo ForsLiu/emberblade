@@ -9,6 +9,10 @@ import { knows } from './absorb';
 import { inBar } from './skillbar';
 import { mpCost } from './blood';
 import { magNow } from './gunner';
+import { aimLob, lobOf, lobSpots } from './grenade';
+import { inert } from './consts';
+import type { SkillKey } from './data';
+import { isElite } from './status';
 import type { Hero, Mon } from './types';
 
 const FREE = ['idle', 'walk', 'run'];
@@ -20,6 +24,27 @@ export function resetGunBot(): void { Object.assign(mem, { empty: false, roll: f
 
 const cfg = () => (save.cls === 'gunner' ? W.D.moves.gunner.bot : null);
 const ready = (h: Hero, k: string): boolean => { const s = W.D.skills[k]; return !!s && knows(k) && inBar(k) && (h.cds[k] ?? 0) <= 0 && h.mp >= mpCost(k); };
+
+/** Fighting enemies whose near edge is from `lo` to `hi` px in front, within `depth` px of the row. */
+const ahead = (h: Hero, lo: number, hi: number, depth: number): Mon[] =>
+  W.ents.filter((e) => { const d = (e.x - h.x) * h.face; return !e.dead && e.state !== 'spawn' && !inert(e.kind) && Math.abs(e.y - h.y) <= depth && d + e.w / 2 >= lo && d - e.w / 2 <= hi; });
+/**
+ * The skills with a rule of their own (BACKLOG 204), for both bots: 手雷 where it catches `crowd`, or a boss or an elite (the
+ * throw is aimed: near, plain or far); 回旋踢射 with something at the feet; 滞空射击 and 快枪 down the row, 快枪 with `left` shots or more. Null: none now.
+ */
+export function gunPick(h: Hero): SkillKey | null {
+  if (!cfg() || h.dead || h.z > 0) return null;
+  const S = W.D.skills, L = lobOf('grenade');
+  if (L && ready(h, 'grenade')) {
+    let best = 0, way = 0;
+    for (const [w, at] of lobSpots(L)) { const n = ahead(h, at - L.r * 0.7, at + L.r * 0.7, L.r * L.yScale * 0.8).reduce((a, e) => a + (e.kind === 'boss' || isElite(e) ? S.grenade.bot!.crowd : 1), 0); if (n > best) { best = n; way = w; } }
+    if (best >= S.grenade.bot!.crowd) { aimLob(way); return 'grenade'; }
+  }
+  if (ready(h, 'spinKick') && ahead(h, -S.spinKick.bot!.reach, S.spinKick.bot!.reach, 16).length) return 'spinKick';
+  if (ready(h, 'hover') && ahead(h, S.hover.bot!.from, S.hover.bot!.to, 20).length) return 'hover';
+  if (ready(h, 'fanfire') && (magNow()?.left ?? 0) >= S.fanfire.bot!.left && ahead(h, 0, S.fanfire.bot!.to, 10).length) return 'fanfire';
+  return null;
+}
 
 /** Empty: rolls (away from something close, else on toward it), when it chose to and can. True: rolled. */
 function rollLoad(h: Hero, dir: number, adx: number, act: (a: Action, dir: number) => void): boolean {
@@ -51,6 +76,7 @@ export function gunAttack(h: Hero, t: Mon, steer: (dx: number, dy: number, run?:
   if (!row) { steer(edge > stand ? dx : 0, dy); return true; }
   if (edge < W.D.skills.kick.bot!.reach && ready(h, 'kick')) { act('kick', dir); return true; }
   if (edge < W.D.skills.scatter.bot!.reach && ready(h, 'scatter')) { act('scatter', dir); return true; }
+  const k = free || h.state === 'move' ? gunPick(h) : null; if (k && h.face === dir) { act(k, k === 'grenade' ? 0 : dir); return true; }
   // walks in while it shoots; there, only turns
   if (edge > stand || h.face !== dir) inp.ax = dir;
   inp.held.atk = true;

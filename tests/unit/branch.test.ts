@@ -87,7 +87,7 @@ describe('data/branches.json', () => {
 
   it('star cores teach by skill id: 老霍克 坠星斩, 巴克 旋刃, 哈罗德 夺血, 大工头 炎魂阵, 鲍尔 剑气斩 (BACKLOG 85)', () => {
     const B = DEFAULT_DATA.bosses;
-    expect([B.hawk.skill, B.buck.skill, B.harold.skill, B.foreman.skill, B.baul.skill]).toEqual(['meteor', 'spin', 'drain', 'fireCircle', 'slash'].map((swordsman) => ({ swordsman }))); // by class (BACKLOG 201)
+    expect([B.hawk.skill, B.buck.skill, B.harold.skill, B.foreman.skill, B.baul.skill]).toEqual([{ swordsman: 'meteor', gunner: 'grenade' }, { swordsman: 'spin', gunner: 'fanfire' }, { swordsman: 'drain' }, { swordsman: 'fireCircle' }, { swordsman: 'slash', gunner: 'hover' }]); // by class (BACKLOG 201); the 枪手's 手雷, 快枪, 滞空射击 (BACKLOG 204)
     for (const [k, b] of Object.entries(B)) for (const s of typeof b.skill === 'string' ? [b.skill] : Object.values(b.skill ?? {})) expect(DEFAULT_DATA.skills[s].from, k).toEqual({ core: k });
   });
 
@@ -106,10 +106,10 @@ describe('data/branches.json', () => {
     const raw = JSON.parse(readFileSync(new URL('../../data/skills.json', import.meta.url), 'utf8')) as Record<string, Record<string, unknown>>;
     const S = (raw.skills ?? raw) as Record<string, { lv?: unknown; from: Record<string, unknown> }>, D = DEFAULT_DATA;
     expect(Object.values(S).filter((s) => (s as { cls?: string }).cls !== 'gunner')).toHaveLength(26); // BACKLOG 112: 格挡; BACKLOG 113: 血星, 统领降临, 剑域
-    const seen = { level: 0, core: 0, master: 0, lake: 0 };
+    const sword = { level: 0, core: 0, master: 0, lake: 0 }, gun = { level: 0, core: 0, master: 0, lake: 0 };
     for (const [k, s] of Object.entries(S)) {
       expect(Number.isInteger(s.lv) && (s.lv as number) >= 1, `${k}.lv written in data/skills.json`).toBe(true);
-      const lv = s.lv as number, f = s.from;
+      const lv = s.lv as number, f = s.from, seen = (s as { cls?: string }).cls === 'gunner' ? gun : sword;
       if ('level' in f) { expect(lv, k).toBe(f.level); seen.level++; }
       if ('core' in f) {
         const g = D.dungeons.find((d) => d.boss === f.core);
@@ -121,7 +121,8 @@ describe('data/branches.json', () => {
       if ('master' in f) { expect(lv, k).toBe(STORY_PICK_LV); seen.master++; }
       if ('lake' in f) { expect(lv, `${k}: 镜湖 is Lv 35 (SPEC M4 8.)`).toBe(35); seen.lake++; }
     }
-    expect(seen).toEqual({ level: 3, core: 14, master: 3, lake: 1 }); // BACKLOG 112: 格挡 from the 镜湖 // M4: the nine branch skills come from chapter 2 star cores
+    expect(gun).toEqual({ level: 1, core: 3, master: 0, lake: 0 }); // the 枪手's (BACKLOG 204)
+    expect(sword).toEqual({ level: 3, core: 14, master: 3, lake: 1 }); // BACKLOG 112: 格挡 from the 镜湖 // M4: the nine branch skills come from chapter 2 star cores
   });
 
   it('the skill keys are not fixed keys any more: each one is a slot of the bar', () => {

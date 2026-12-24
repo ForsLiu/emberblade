@@ -23,6 +23,7 @@ import { castable } from './possess';
 import { aimSwap } from './swap';
 import { heroWeapon } from './saint';
 import { WEAPONS, type WeaponId } from './data';
+import { aimLob, lobOf } from './grenade';
 import { awakeNow, awakeOn } from './awake';
 
 /** `draw:0.5` (BACKLOG 87): a skill held to charge (拔刀术) for that many seconds before it is let go. */
@@ -147,5 +148,6 @@ export function runStep(dt: number): void {
   if (s === 'dash') { if (FREE.includes(h.state)) r.phase = 'dash'; return; }
   if (s === 'air') { r.phase = 'air'; r.pt = 0; inp.ax = dir; press('jump'); return; }
   if (r.want) aimSwap(r.want);
+  if (lobOf(s)) aimLob(-1); // 手雷 (BACKLOG 204): the near throw, at a post this close
   pressNow(r, h, s as Action, s === 'back' ? 0 : dir, hold);
 }

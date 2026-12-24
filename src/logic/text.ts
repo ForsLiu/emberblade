@@ -57,7 +57,8 @@ export const TextSchema = z.object({
       /** 血星 and 血星坠 (BACKLOG 114, docs/STORY.md 觉醒技) */ bloodLight: s, pull: s, blast: s, ring: s,
       /** 统领降临 and 全军冲锋 (BACKLOG 115) */ lord: s, burst: s, charge: s,
       /** 剑域 and 万剑齐发 (BACKLOG 116) */ sword: s, volley: s,
-      /** 巡夜者 5 件's rings (BACKLOG 131, docs/STORY.md M5 技能信息) */ ring1: s, ring2: s, /** 晨曦 5 件 (BACKLOG 132) */ pillar: s, /** 剑术院 5 件 (BACKLOG 137) */ back: s, /** 散弹 (BACKLOG 202): from afar, in the enemy's face */ bullet: s, close: s }),
+      /** 巡夜者 5 件's rings (BACKLOG 131, docs/STORY.md M5 技能信息) */ ring1: s, ring2: s, /** 晨曦 5 件 (BACKLOG 132) */ pillar: s, /** 剑术院 5 件 (BACKLOG 137) */ back: s, /** 散弹 (BACKLOG 202): from afar, in the enemy's face */ bullet: s, close: s, /** 回旋踢射 (BACKLOG 204) */ kick: s }),
+    /** Schools whose branch is not in data/branches.json yet. */ schools: z.object({ pistol: s }),
     lowHpMax: s, lowHpNow: s, heal: s, slowTick: s, slowLayer: s, freezeAt: s, breakAt: s, circle: s, inBuff: s, detonate: s, weaponNow: s, touch: s, aspd: s,
     /** 拔刀术 and 剑气斩 (BACKLOG 87, docs/STORY.md M3.6 技能信息): the hold, damage by charge, 无敌 after the release, their rules. */
     charge: s, ranged: s, invAfter: s, drawMore: s, drawStore: s, slashFirst: s, slashStore: s,
@@ -84,7 +85,7 @@ export const TextSchema = z.object({
     /** 流光连斩 (BACKLOG 96): it walks; 轮斩: each turn a different skill, the weapon in hand kept. */
     flurryWalk: s, wheelEach: s, wheelKeep: s,
     /** 散弹 (BACKLOG 202, docs/STORY.md 技能信息（枪手）): it slides back; × and a 重击 in the enemy's face. */
-    slideBack: s, closeHeavy: s,
+    slideBack: s, closeHeavy: s, /** 手雷, 快枪, 滞空射击 (BACKLOG 204) */ lobFuse: s, lobShot: s, fanLeft: s, fanFull: s, hoverDrift: s, hoverAir: s,
     /** 格挡 (BACKLOG 112, docs/STORY.md 格挡): the 完美格挡 window, the slow-down, the share taken in front, behind, the cooldown from letting go. */
     guardPerfect: s, guardSlow: s, guardTake: s, guardBack: s, guardBreak: s, guardCd: s,
     /** 觉醒技 (BACKLOG 113, docs/STORY.md M4 觉醒技): the common lines. */

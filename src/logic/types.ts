@@ -1,7 +1,7 @@
 // Runtime entities. Coordinates in px: x along the room, y is depth (screen row of the feet), z is height.
 import type { KidRun } from './shadeKid';
 import type { MonKind } from './consts';
-import type { AttackData, BossAttack, Burst, DojoSize, HitSpec, MoveSpec, PropKind, SkillKey } from './data';
+import type { AttackData, BossAttack, Burst, DojoSize, HitSpec, LobSpec, MoveSpec, PropKind, SkillKey } from './data';
 import type { Lane } from './zones';
 import type { FxTable } from './afflict';
 
@@ -183,7 +183,9 @@ export interface OrbProj { isProj: true; k: 'orb'; x: number; y: number; z: numb
 export interface RewindProj { isProj: true; k: 'rewind'; x: number; y: number; face: number; lane: Lane; t: number; T: number; owner: Mon; A: AttackData; dead?: boolean }
 /** 审判官's chain (BACKLOG 110): the tip runs from `from` at `vx` along `lane` (the aim band); after a hit it drags the hero `drag` px more toward `owner`. */
 export interface ChainProj { isProj: true; k: 'chain'; x: number; from: number; y: number; z: number; vx: number; lane: Lane; owner: Mon; atk: number; lv: number; t: number; A: AttackData & { pullTo?: number }; hitHero: boolean; drag: number; dead?: boolean; /** a boss's chain (维克多, BACKLOG 111): its move, for stats().bossMoves */ tag?: string }
-export type Proj = WaveProj | BombProj | RingProj | ShotProj | CartProj | OrbProj | RewindProj | ChainProj;
+/** The hero's 手雷 (BACKLOG 204, logic/grenade.ts): thrown from (x0, z0) to `land`; `big` its range factor; `down`: it has landed. */
+export interface GrenadeProj { isProj: true; k: 'grenade'; x: number; y: number; z: number; x0: number; z0: number; land: number; face: number; t: number; L: LobSpec; cast: number; src: string; big: number; down: boolean; dead?: boolean }
+export type Proj = GrenadeProj | WaveProj | BombProj | RingProj | ShotProj | CartProj | OrbProj | RewindProj | ChainProj;
 
 export interface Item { isItem: true; k: 'gold' | 'hp' | 'mp' | 'eq'; v: number; x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; w: number; got?: boolean; batch?: number; shown?: boolean } // batch / shown: 掉落演出 (logic/dropShow.ts)
 

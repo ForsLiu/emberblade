@@ -38,7 +38,7 @@ const zeroPost = { kind: 'post', pdef: 0, mdef: 0, fx: {} } as unknown as Mon;
 const real = (mult: number, k: string): number => directDmg({ ...heroTerms(zeroPost, mult, k), crit: 1 });
 
 /** Every skill with the branch that has it (BACKLOG 83: skills by id). */
-const KEYS: [BranchId | null, SkillKey][] = Object.entries(DEFAULT_DATA.skills).map(([k, s]): [BranchId | null, SkillKey] => [s.school === 'common' ? null : s.school, k]);
+const KEYS: [BranchId | null, SkillKey][] = Object.entries(DEFAULT_DATA.skills).map(([k, s]): [BranchId | null, SkillKey] => [s.school === 'common' || s.school === 'pistol' ? null : s.school, k]);
 
 describe('skill info numbers (BACKLOG 77)', () => {
   it('every damage number is the damage function on a target with no defense, without crit', () => {
