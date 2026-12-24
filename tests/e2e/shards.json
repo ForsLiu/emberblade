@@ -103,6 +103,7 @@
   ],
   "4": [
     "icon192.spec.ts",
+    "desktop193.spec.ts",
     "saves189.spec.ts",
     "time190.spec.ts",
     "release191.spec.ts",

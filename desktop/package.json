@@ -1,0 +1,39 @@
+{
+  "name": "zhuixing",
+  "productName": "坠星",
+  "description": "坠星",
+  "author": "ForsLiu",
+  "private": true,
+  "version": "0.0.0",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "pack": "node pack.mjs",
+    "smoke": "node smoke.mjs"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "io.github.forsliu.emberblade",
+    "productName": "坠星",
+    "directories": { "output": "out" },
+    "files": ["main.js", "package.json", { "from": "../dist", "to": "dist" }],
+    "electronLanguages": ["zh-CN", "en-US"],
+    "publish": null,
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "icon": "../public/icons/icon-512.png"
+    },
+    "nsis": {
+      "artifactName": "zhuixing-setup.exe",
+      "oneClick": true,
+      "perMachine": false,
+      "shortcutName": "坠星",
+      "uninstallDisplayName": "坠星",
+      "deleteAppDataOnUninstall": false,
+      "differentialPackage": false
+    }
+  }
+}

@@ -47,6 +47,7 @@ function boot(): void {
   // ?dev: the tuning panel, the data editor and their keys, and the test stage whatever its switch says (state.ts testOn, BACKLOG 191)
   const params = new URLSearchParams(location.search);
   document.body.classList.toggle('dev', params.has('dev')); dbg.dev = params.has('dev');
+  document.body.classList.toggle('desktop', params.has('desktop')); // the Windows build's window (desktop/main.js, BACKLOG 193): 退出游戏, its own line on the title
   const storedIssues = loadStoredData();
   if (storedIssues.length) showDataError('保存在这个浏览器里的修改数据有错，已改用默认数据（在“修改数据”里点“恢复默认”可以清掉它）：', storedIssues, false);
   loadSave(); applySettings();

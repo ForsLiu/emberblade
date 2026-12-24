@@ -38,7 +38,7 @@ body.portrait #stage{top:env(safe-area-inset-top,0px)}
 #tools .off{opacity:.4}
 #tools .on{background:var(--ember);border-color:#ffb98a;color:#1c0c06}
 /* dev tools (tuning button, data editor) and the Shift+T / Shift+H / N keys only with ?dev in the URL; `test`: state.ts testOn; window.__game always works */
-body:not(.dev) #bTune,body:not(.dev) [data-act="edit"],body:not(.dev) .devOnly,body:not(.test) #tDojo,body:not(.test) [data-act="change"],body:not(.test) #dojo .tst{display:none}
+body:not(.desktop) .deskOnly,body.desktop .webOnly,body:not(.dev) #bTune,body:not(.dev) [data-act="edit"],body:not(.dev) .devOnly,body:not(.test) #tDojo,body:not(.test) [data-act="change"],body:not(.test) #dojo .tst{display:none}
 /* portrait: the system buttons fold into one 菜单 button; opened, they drop down under it */
 #tools #bMenu{display:none}
 body.portrait #tools{flex-direction:column}
@@ -579,9 +579,9 @@ body.touch .keys .kb{display:none}
 <div class="ov show" id="ovTitle"><div class="panel">
  <h1 class="logo" id="tLogo"></h1>
  <p class="sub" id="tSub"></p>
- <div class="row"><button data-act="cont" data-t="cont" id="tCont"></button><button class="pri" data-act="new" data-t="new" id="tNew"></button><button data-act="settings" data-t="settings"></button><button data-act="help" data-t="help"></button><button data-act="dojo" id="tDojo"></button><button data-act="edit">修改数据</button></div>
+ <div class="row"><button data-act="cont" data-t="cont" id="tCont"></button><button class="pri" data-act="new" data-t="new" id="tNew"></button><button data-act="settings" data-t="settings"></button><button data-act="help" data-t="help"></button><button data-act="dojo" id="tDojo"></button><button data-act="edit">修改数据</button><button class="deskOnly" data-act="quitGame" data-t="quitGame"></button></div>
  <p class="meta" id="tMeta"></p>
- <p class="note">整个游戏都在浏览器里运行，不连接任何服务器。</p>
+ <p class="note webOnly">整个游戏都在浏览器里运行，不连接任何服务器。</p><p class="note deskOnly" data-t="deskNote"></p>
  <p class="note pnote">把手机横过来，画面会更大。</p>
  <p class="meta" id="tNote" role="status" hidden></p>
 </div></div>
@@ -671,7 +671,7 @@ body.touch .keys .kb{display:none}
   <li><span id="helpSlots"></span> 放技能；按 <kbd data-key="skills"></kbd> 打开技能页换位置</li>
   <li data-t="helpGuard"></li>
   <li data-t="helpAwake"></li>
-  <li>全屏时按到 Ctrl+W 也不会关掉页面。</li>
+  <li class="webOnly">全屏时按到 Ctrl+W 也不会关掉页面。</li>
   <li><kbd data-key="gear"></kbd> 装备，<kbd data-key="skills"></kbd> 技能；在地下城里打开时游戏暂停，再按一次或按 <kbd>Esc</kbd> 关上</li>
   <li><kbd data-key="pause"></kbd> 暂停，<kbd data-key="mute"></kbd> 静音</li>
   <li class="devOnly"><kbd>Shift</kbd>+<kbd>T</kbd> 实时调参面板，<kbd>Shift</kbd>+<kbd>H</kbd> 显示判定框，<kbd>N</kbd> 冻结并逐帧前进</li>

@@ -46,6 +46,16 @@ e2e 的截图在 `test-results/shots/`。
 
 网址加 `?dev` 打开测试用的东西：随时转职，修炼场里的放怪、主角、装备和导出，标题上的“修炼场”和“修改数据”，调参面板（Shift+T）、判定框（Shift+H）、冻结逐帧（N）。不带 `?dev` 就是玩家玩的样子。
 
+## 电脑版（Windows）
+
+`desktop/` 是 Electron 壳子，套的就是网页版那份 `dist/`；它有自己的 `package.json` 和锁文件，根目录的 `npm install` 不下载 Electron。`.github/workflows/desktop.yml` 在 Windows 上打包、静默安装、真玩一间、卸载，安装包在那次运行的附件里。存档在 `%APPDATA%/坠星`，和网页版是分开的。本机（Linux）试跑：
+
+    npm run build
+    cd desktop && npm install && npx install-electron
+    LC_ALL=C.UTF-8 XDG_CONFIG_HOME=$(mktemp -d) xvfb-run -a node smoke.mjs   # 要从没有存档开始；没有 UTF-8 语言设置时中文文件夹建不出来，存不了档
+
+`desktop/main.js` 里的应用名、应用编号和页面地址（`zhuixing://game`）不能再改：存档跟着它们走。
+
 ## 代码结构
 
 - `index.html`：页面结构和样式，入口脚本 `src/main.ts`。
