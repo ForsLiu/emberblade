@@ -3,6 +3,7 @@
 import { mergedFrom } from './numMerge';
 import { strikable } from './props';
 import { boonDmg } from './boons';
+import { boonHeavy } from './boonHits';
 import { random } from './rng';
 import { G, inert, LAMP_ORANGE, ROOM } from './consts';
 import { game, W, sfx } from './state';
@@ -201,6 +202,7 @@ export function updateProjs(dt: number): void {
           const C = p.close, hs = C && Math.abs(m.x - C.at) - m.w / 2 <= C.within * (p.big ?? 1) ? { ...p.h, mult: (p.h.mult ?? 1) * C.mult, heavy: C.heavy } : p.h; // 散弹's rule in its face, for its balls too (BACKLOG 211)
           const hp0 = m.hp, hit = (): boolean => (p.k === 'wave' && p.ammo ? strikeWith(p.ammo, m, p.hit.size > 1 ? { ...hs, stop: 0 } : hs /* 穿甲弹 stops the game only at the first */, p.x - p.face * 40, p.src, p.cast) : hitTarget(W.hero!, m, hs, p.x - p.face * 40, p.src, p.cast)); // the 统领's waves merge their numbers (BACKLOG 126)
           const got = p.merge ? mergedFrom(p.merge, hit) : hit(); if (got && p.carried) p.carried.add(m);
+          if (got && gun && p.src === 'atk3') boonHeavy(W.hero!, p.cast, p.face); // 追光 on a 枪手's third (BACKLOG 212)
           if (got && p.k === 'wave' && p.ammo) volleyOver(p.ammo, [m], p.h.mult ?? 1, p.src, p.cast); // 爆裂弹, 跳弹 (BACKLOG 209)
           if (p.boon) boonDmg(p.boon, Math.max(0, hp0 - Math.max(0, m.hp))); // 剑鸣 (BACKLOG 154): counted under the 残光
           // 剑气斩 (BACKLOG 87): gone at the first enemy, breaking into a few points of light

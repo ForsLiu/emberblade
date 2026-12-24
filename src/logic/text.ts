@@ -120,7 +120,7 @@ export const TextSchema = z.object({
     grown: s, offBar: s, /** BACKLOG 183b: a level up made a worn piece count higher ({等级}: what it counts as now). */ grew: s,
     /** BACKLOG 141 (docs/STORY.md 战斗里的套装和史诗): the HUD's set and 史诗 cells, the name tag over the hero. */
     hudSet: s, hudEpic: s, tagSet: s, tagEpic: s,
-    sets: SetWords, /** BACKLOG 211: class → the 通用 sets' words when that class wears them (sets.json `byCls`) */ setsByCls: z.record(s, SetWords), epics: z.record(s, z.array(s).min(1)) }),
+    sets: SetWords, /** BACKLOG 211: class → the 通用 sets' words when that class wears them (sets.json `byCls`) */ setsByCls: z.record(s, SetWords), epics: z.record(s, z.array(s).min(1)), /** BACKLOG 212: class → its words for the 通用 史诗 */ epicsByCls: z.record(s, z.record(s, z.array(s).min(1))) }),
   mats: z.array(s).length(5), mat: s,
   /** The forge's two pay buttons and the 品级不够 note (BACKLOG 71, docs/STORY.md M3.5 用的文案·强化用材料付). */
   pay: z.object({ gold: s, mat: s, low: s }),
@@ -177,7 +177,7 @@ export const TextSchema = z.object({
     /** BACKLOG 152 (docs/STORY.md 残光): 吸了{个数}团残光。, the card's last line, the pause menu's column title, each boon's effect lines (`{秒}` and the like filled from well.json). */
     /** BACKLOG 156 (docs/STORY.md 井里的 HUD 和提示, 百星井（落星镇）): 探底's HUD 最深 {层数}, the panel's 从第 {层数} 层下 buttons, the 旧矿灯's chest line. */
     hudBest: s, start: s, chest: s,
-    boons: s, boonTake: s, boonTitle: s, boonFx: z.record(z.string(), z.array(s).min(1).max(2)),
+    boons: s, boonTake: s, boonTitle: s, boonFx: z.record(z.string(), z.array(s).min(1).max(2)), /** BACKLOG 212: class → its words where the move has another name */ boonFxByCls: z.record(z.string(), z.record(z.string(), z.array(s).min(1).max(2))),
     /**
      * BACKLOG 155 (docs/STORY.md 井里的 HUD 和提示, 结算（百星井）, 陨落和被夜雾吞没): 捞星's HUD words (161b: the 夜雾 and the bag apart), the result's two lines,
      * the 陨落 / 夜雾 panels' line and the 夜雾 one's title, the pause menu's 回落星镇 question and its two buttons.

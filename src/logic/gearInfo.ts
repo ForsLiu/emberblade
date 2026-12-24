@@ -5,7 +5,7 @@ import { W, save } from './state';
 import { fill, TXT } from './text';
 import { heroStats } from './heroStats';
 import { frenzyOf } from './frenzy';
-import { epicNow, ownPiece, setCounts, setOn, setSpec, tierOf } from './sets';
+import { epicNow, epicSpec, ownPiece, setCounts, setOn, setSpec, tierOf } from './sets';
 import { isSkillKey } from './branch';
 import { learned } from './absorb';
 import { inBar } from './skillbar';
@@ -58,11 +58,11 @@ export function epicVars(fx: string): Vars {
   }
 }
 /** 史诗 `fx`'s effect, its sentences in one line. */
-export const epicEffect = (fx: string): string => (TXT.gear.epics[fx] ?? []).map((t) => fill(t, epicVars(fx))).join('');
+export const epicEffect = (fx: string): string => (TXT.gear.epicsByCls[save.cls]?.[fx] ?? TXT.gear.epics[fx] ?? []).map((t) => fill(t, epicVars(fx))).join('');
 
 /** The skill piece `q` works through (its set's `skill`, its 史诗's `hang` or `skills`) when it is not on the bar, else null; of several (千刃, 镇魂, 不眠) one on the bar is enough; a skill not learned yet is not named: it cannot be put there (BACKLOG 169). */
 function offBar(q: Equip): SkillKey | null {
-  const ks = (q.fx ? W.D.epics[q.fx]?.hang ?? W.D.epics[q.fx]?.skills ?? [] : q.set ? [setSpec(q.set)?.skill] : []).filter((k): k is SkillKey => !!k && isSkillKey(k) && learned(k));
+  const ks = (q.fx ? epicSpec(q.fx)?.hang ?? epicSpec(q.fx)?.skills ?? [] : q.set ? [setSpec(q.set)?.skill] : []).filter((k): k is SkillKey => !!k && isSkillKey(k) && learned(k));
   return ks.length && !ks.some(inBar) ? ks[0] : null;
 }
 
@@ -104,7 +104,7 @@ export function gearSkillLines(k: string): string[] {
     if (setSpec(id)!.skill !== k) continue;
     const on = setOn(id); if (on) out.push(fill(TXT.gear.skillSet, { 套装名: s.name, 件数: on, 效果: setEffect(id, on) }));
   }
-  const fx = epicNow(), e = fx ? W.D.epics[fx] : null, wb = save.bag[save.worn.weapon];
+  const fx = epicNow(), e = fx ? epicSpec(fx) : null, wb = save.bag[save.worn.weapon];
   if (fx && e?.skills?.includes(k) && wb) out.push(fill(TXT.gear.skillEpic, { 装备名: W.D.equipment[wb.id].name, 效果: epicEffect(fx) }));
   return out;
 }

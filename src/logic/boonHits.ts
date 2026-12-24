@@ -43,11 +43,11 @@ function ringFx(x: number, y: number, r: number, w = 2): void { boonFx.rings.pus
 
 /** 星尾: a 后跳 or 前滚翻 sets off (logic/hero.ts evade): a star is left where it began. */
 export function boonEvade(h: Hero): void { if (boonOn('starTail')) boonFx.stars.push({ x: h.x, y: h.y, t: B('starTail').delay }); }
-/** 追光: a hit of a 重劈 (`atk3`, any weapon's) landed (logic/hero.ts): the first one of each cast sends a light ahead, from `from` px (behind the hero, 161b: what is right on the hero is swept too). */
-export function boonHeavy(h: Hero): void {
-  if (!boonOn('chaseLight') || boonFx.cast === h.cast) return;
-  boonFx.cast = h.cast;
-  boonFx.lights.push({ x: h.x + h.face * B('chaseLight').from, y: h.y, face: h.face, went: 0, hit: new Set() }); boonTally('chaseLight');
+/** 追光: a hit of a 重劈 (`atk3`, any weapon's) landed (logic/hero.ts): the first one of each cast sends a light ahead, from `from` px (behind the hero, 161b: what is right on the hero is swept too). `cast`, `face`: a 枪手's 重弹 lands after its move may be over and the hero turned (BACKLOG 212). */
+export function boonHeavy(h: Hero, cast = h.cast, face = h.face): void {
+  if (!boonOn('chaseLight') || boonFx.cast === cast) return;
+  boonFx.cast = cast;
+  boonFx.lights.push({ x: h.x + face * B('chaseLight').from, y: h.y, face, went: 0, hit: new Set() }); boonTally('chaseLight');
 }
 /** 迸光: the hero's own hit (not a 跟出来的 one: combat.ts) felled `m`: a ring bursts at its feet next step. */
 export function boonKill(m: Mon): void { if (boonOn('burst')) boonFx.bursts.push({ x: m.x, y: m.y }); }

@@ -1,5 +1,6 @@
 // Equipment slot icons (BACKLOG 66, docs/ART.md 装备图标和材料): one 12×12 icon per slot, drawn in code, outlined in
 // 深夜蓝, inside a 1-pixel border of the grade colour; a small 暗金 lock in the top-left corner for a locked piece.
+import { GUN_LOOK } from './epicGuns';
 import { TIER_COL } from '../logic/consts';
 import type { Slot } from '../logic/data';
 import { drawTo, px } from './gfx';
@@ -89,8 +90,8 @@ function epicIcon(fx: string): boolean {
   return true;
 }
 /** A 枪手's weapon (docs/ART.md 装备图标·武器（枪，M8）): a revolver in side view, muzzle up right, a round 弹巢, the grip bent down left. */
-function gunIcon(): void {
-  const col: Record<string, string> = { L: '#b4bac8', S: '#6a6a7a', G: GOLD, H: '#e0c070', K: INK, W: '#8a6340', D: WOOD };
+function gunIcon(fx?: string): void {
+  const col: Record<string, string> = { L: '#b4bac8', S: '#6a6a7a', G: GOLD, H: '#e0c070', K: INK, W: '#8a6340', D: WOOD, ...(fx ? GUN_LOOK[fx] : {}) }; // a 史诗 in its own colours (BACKLOG 212)
   GUN.forEach((row, y) => [...row].forEach((c, x) => { if (c !== '.') px(x, y, 1, 1, col[c]); }));
 }
 const GUN = [
@@ -116,7 +117,7 @@ export function drawGearIcon(ctx: CanvasRenderingContext2D, slot: Slot, tier: nu
     px(0, 0, ICON, 1, edge); px(0, ICON - 1, ICON, 1, edge); px(0, 0, 1, ICON, edge); px(ICON - 1, 0, 1, ICON, edge);
     if (tier < 0) return;
     px(1, 1, 12, 12, '#1a1422');
-    ctx.save(); ctx.translate(1, 1); if (opts.gun) gunIcon(); else if (!(opts.fx && epicIcon(opts.fx))) ICONS[slot](GEM[opts.ring ?? ''] ?? IVORY); ctx.restore();
+    ctx.save(); ctx.translate(1, 1); if (opts.gun) gunIcon(opts.fx); else if (!(opts.fx && epicIcon(opts.fx))) ICONS[slot](GEM[opts.ring ?? ''] ?? IVORY); ctx.restore();
     if (opts.lock) { px(1, 3, 4, 3, GOLD); px(1, 1, 1, 2, GOLD); px(4, 1, 1, 2, GOLD); px(2, 1, 2, 1, GOLD); px(2, 4, 2, 1, INK); }
     // 灰烬's mark gets one ivory ash pixel (ART: 石墙灰加 1 像素象牙白的灰点)
     // 防具套: a solid square; 首饰套: a hollow ring (3×3 less the middle, ART 神器)

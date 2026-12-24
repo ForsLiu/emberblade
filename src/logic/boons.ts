@@ -105,5 +105,5 @@ export const boonStats = (): Record<string, { n: number; dmg: number }> => Objec
 /** Boon `id`'s effect lines (docs/STORY.md 残光), their numbers from well.json: 碎星's seconds, 连珠's count, 放血's share. */
 export function boonLines(id: string): string[] {
   const b = W.D.well.boons[id] as Record<string, unknown> | undefined, n = (k: string): number => (typeof b?.[k] === 'number' ? (b[k] as number) : 0);
-  return (TXT.well.boonFx[id] ?? []).map((l) => fill(l, { 秒: n('time'), 次数: n('every'), 百分比: Math.round(n('to') * 100) }));
+  return (TXT.well.boonFxByCls[save.cls]?.[id] ?? TXT.well.boonFx[id] ?? []).map((l) => fill(l, { 秒: n('time'), 次数: n('every'), 百分比: Math.round(n('to') * 100) }));
 }

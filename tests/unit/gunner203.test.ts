@@ -27,7 +27,7 @@ import { STORY } from '../../src/logic/story';
 import { TXT } from '../../src/logic/text';
 import { BACKUP_KEY, loadSave, ROSTER_KEY, stored, writeSaveToStorage } from '../../src/ui/persist';
 
-const E = DEFAULT_DATA.equipment as Equip[], GUNS = E.filter((q) => q.cls === 'gunner'), GRADES = ['普通', '高级', '稀有'];
+const E = DEFAULT_DATA.equipment as Equip[], GUNS = E.filter((q) => q.cls === 'gunner' && q.tier < 4), GRADES = ['普通', '高级', '稀有'];
 const h = () => W.hero!, said = (): string[] => save.flags.seen.filter((k) => k.startsWith('gun.')), steps = (n: number): void => { for (let i = 0; i < n; i++) tick(STEP); };
 const until = (f: () => boolean, s = 3): void => { for (let i = 0; i < s * 60 && !f(); i++) tick(STEP); expect(f()).toBe(true); };
 const fresh = (cls = 'gunner', o: Partial<Save> = {}): void => { Object.assign(save, newSave(cls), { started: true }, o); fixSave(); };
@@ -43,7 +43,7 @@ describe('the 31 guns', () => {
   const doc = fs.readFileSync('docs/CLASS.md', 'utf8'), sec = doc.split('### 枪手的武器（M8）')[1].split('\n### ')[0];
   const rows = sec.split('\n').filter((l) => /^\| Lv\d+ \|/.test(l)).map((l) => l.split('|').slice(1, -1).map((c) => c.trim()));
   it('come after everything else, one for one with CLASS.md 枪手的武器', () => {
-    expect(E.slice(333)).toEqual(GUNS);
+    expect(E.slice(333, 364)).toEqual(GUNS); // (the 史诗, BACKLOG 212: gunner212.test)
     const want = rows.flatMap(([lv, ...names]) => names.flatMap((name, tier) => (name ? [[name, Number(lv.slice(2)), tier]] : [])));
     expect(want).toHaveLength(31); expect(GUNS.map((q) => [q.name, q.lv, q.tier])).toEqual(want);
     expect(new Set(E.map((q) => q.name)).size).toBe(E.length); expect(GUNS.every((q) => q.slot === 'weapon')).toBe(true);
@@ -56,18 +56,18 @@ describe('the 31 guns', () => {
       expect(q.affix ?? {}, q.name).toEqual(str === undefined ? rest : { ...rest, agi: str });
     }
   });
-  it('both classes have as many pieces of every level and grade to find (史诗 come with 212)', () => {
+  it('both classes have as many pieces of every level and grade to find', () => {
     const n = (cls: string, lv: number, t: number): number => E.filter((q) => q.lv === lv && q.tier === t && !q.branch && (!q.cls || q.cls === cls)).length;
-    for (const lv of new Set(E.map((q) => q.lv))) for (const t of [0, 1, 2, 3]) expect(n('gunner', lv, t), `Lv${lv} ${t}`).toBe(n('swordsman', lv, t));
+    for (const lv of new Set(E.map((q) => q.lv))) for (const t of [0, 1, 2, 3, 4]) expect(n('gunner', lv, t), `Lv${lv} ${t}`).toBe(n('swordsman', lv, t));
   });
-  it('drop for the 枪手 and never for the 剑士, whose swords never drop for the 枪手; no 史诗 there yet: one grade lower, and the run counts for no 保底', () => {
+  it('drop for the 枪手 and never for the 剑士, whose swords never drop for the 枪手; the run counts for the 保底 as anyone\'s', () => {
     const r = makeRng(5), got = { gunner: new Set<string | undefined>(), swordsman: new Set<string | undefined>() };
     for (let i = 0; i < 1500; i++) for (const cls of ['gunner', 'swordsman'] as const) got[cls].add(E[pickPiece(E, [5, 20], [1, 1, 1, 1, 1], r, undefined, null, { cls, up: 0.2 })].cls);
     expect([...got.gunner].sort()).toEqual(['gunner', undefined]); expect([...got.swordsman].sort()).toEqual(['swordsman', undefined]);
-    for (let i = 0; i < 50; i++) expect(E[pickPiece(E, [20], [0, 0, 0, 0, 1], r, undefined, null, { cls: 'gunner', up: 0.5, top: 40 })].tier).toBe(3);
-    // 审判庭地牢 on 冒险, 王者: 高一档 would reach Lv40's 神器 and 史诗, which for now are all the 剑士's branches': the level stays
-    for (let i = 0; i < 1000; i++) { const q = E[pickPiece(E, [30, 35], [0, 0, 0, 1, 1], r, undefined, null, { cls: 'gunner', up: 1, top: 40 })]; expect(q.cls).not.toBe('swordsman'); expect(q.branch).toBeUndefined(); expect([q.lv < 40, q.tier]).toEqual([true, 3]); }
-    game.dungeon = 4; game.well = null; expect(epicHere()).toBe(false); endPity(); expect(save.pity.normal).toBe(0);
+    for (let i = 0; i < 50; i++) expect(E[pickPiece(E, [20], [0, 0, 0, 0, 1], r, undefined, null, { cls: 'gunner', up: 0, top: 40 })].name).toBe('礼花');
+    // 审判庭地牢 on 冒险, 王者: 高一档 would reach Lv40's 神器 and 史诗, which for now are all the 剑士's branches' (221–223): the level stays
+    for (let i = 0; i < 1000; i++) { const q = E[pickPiece(E, [30, 35], [0, 0, 0, 1, 1], r, undefined, null, { cls: 'gunner', up: 1, top: 40 })]; expect(q.cls).not.toBe('swordsman'); expect(q.branch).toBeUndefined(); expect(q.lv).toBeLessThan(40); expect(q.tier).toBeGreaterThanOrEqual(3); }
+    game.dungeon = 4; game.well = null; expect(epicHere()).toBe(true); endPity(); expect(save.pity.normal).toBe(1);
     fresh('swordsman'); expect(epicHere()).toBe(true);
   });
 });
@@ -141,7 +141,7 @@ describe('doors not made for the 枪手 yet (SPEC M8 4.\'s table)', () => {
       fresh('swordsman', { lv, cleared: 8, finished: true, branch: 'blood' }); if (mag) save.flags.rescued.mag = true;
       expect(guideKey(save)).toMatch(/^town\.d8/); shutFor(['lake'], () => { expect(guideKey(save)).toBe('town.done'); expect([lakeShown(), lakeOpen()]).toEqual([mag, false]); });
     }
-    shutFor(['lake'], () => { save.cleared = 6; expect(guideKey(save)).toBe('town.d6'); }); expect(CLASSES[1].shut).toEqual(['well', 'ch2', 'lake']);
+    shutFor(['lake'], () => { save.cleared = 6; expect(guideKey(save)).toBe('town.d6'); }); expect(CLASSES[1].shut).toEqual(['ch2', 'lake']);
   });
   it('镇门: the letter can be shot down', () => {
     fresh('gunner', { lv: 20, cleared: 5 }); startGate(); inp.held.atk = true; Object.assign(h(), { x: 290, y: 216, face: 1 });

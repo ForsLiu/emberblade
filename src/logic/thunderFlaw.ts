@@ -3,13 +3,16 @@
 //   row, both × 技能范围) takes a bolt and wears 雷印 for `mark.time` s: the next hit of the hero's own (the attack chain or a
 //   skill; never a 跟出来的伤害) launches it (`mark.lift`), whatever its weight; a boss (or a boss-size 修炼场 post), which no
 //   hit launches, takes that hit as a 重击 instead (a 修炼场 post with 浮空倒地 off keeps its setting), so its wind-up can be interrupted. Used once, it is gone.
+//   A 枪手's 惊雷 (BACKLOG 212) is the same bolt and mark, where a 手雷 goes off (logic/grenade.ts; not 巡夜者's small ones); 冷枪 is 破绽.
 // - 破绽: the attack chain deals × `atk` (combat's one formula, logic/damage.ts heroTerms); when a wind-up is interrupted
 //   (logic/combat.ts interrupt: a boss's, an elite's armored one, a boss-size post's; by any heavy hit that may interrupt,
 //   剑域's 巨剑 swords and a 雷印 hit included; the boss's interrupt cooldown holds as ever), the one interrupted takes a
 //   `mult` hit and a ring bursts round it (`ring`: radius `r`, depth `depth`, × 技能范围) on every other enemy, knocked outward.
 // All of it is 跟出来的伤害 (logic/extraHit.ts), counted under the 史诗's name. Every number comes from data/epics.json.
 import { W, game, sfx } from './state';
-import { epicNow } from './sets';
+import { epicName, epicNow, epicSpec } from './sets';
+import { isGunner } from './gunner';
+import { statusOf } from './status';
 import { isAttack } from './pace';
 import { extraBig, extraHit } from './extraHit';
 import { gashFrom } from './numMerge';
@@ -31,12 +34,12 @@ export function resetThunderFlaw(): void { marks.clear(); bolts.length = 0; flar
 
 /** The worn 史诗's name if its effect is `fx` (the stats key), else null. */
 function worn(fx: 'thunder' | 'flaw'): string | null {
-  return epicNow() === fx ? W.D.equipment.find((q) => q.fx === fx)?.name ?? null : null;
+  return epicName(fx);
 }
 
 /** 拔刀术's charge filled (logic/draw.ts chargeStep): with 雷鸣 worn, the nearest enemy in front takes a bolt and 雷印. */
 export function thunderFull(h: Hero, k: string): void {
-  const name = worn('thunder'), T = W.D.epics.thunder as Thunder; if (!name || !(T.skills ?? []).includes(k)) return;
+  const name = worn('thunder'), T = W.D.epics.thunder as Thunder; if (!name || !epicSpec('thunder')!.skills!.includes(k)) return;
   const big = extraBig(), range = T.range * big, depth = T.depth * big;
   let best: Mon | null = null, bd = Infinity;
   for (const m of W.ents) {
@@ -44,11 +47,21 @@ export function thunderFull(h: Hero, k: string): void {
     const dx = (m.x - h.x) * h.face; if (dx < 0 || dx > range || Math.abs(m.y - h.y) > depth) continue;
     const d = Math.hypot(dx, m.y - h.y); if (d < bd) { bd = d; best = m; }
   }
-  if (!best) return;
-  bolts.push({ x: best.x, y: best.y, z: best.z, h: best.h, at: game.atime });
+  if (best) bolt({ x: best.x, y: best.y, z: best.z, h: best.h }, best, name);
+}
+/** A bolt comes down at `at` and strikes `m`, who wears 雷印 from then on. */
+function bolt(at: { x: number; y: number; z: number; h: number }, m: Mon | null, name: string): void {
+  const T = W.D.epics.thunder as Thunder; bolts.push({ ...at, at: game.atime });
   if (bolts.length > 8) bolts.shift();
   sfx('crit'); shake(3);
-  if (extraHit(best, { mult: T.mult, stun: T.stun }, h.x, name) && !best.dead) marks.set(best, game.atime + T.mark.time);
+  if (m && extraHit(m, { mult: T.mult, stun: T.stun }, W.hero!.x, name) && !m.dead) marks.set(m, game.atime + T.mark.time);
+}
+/** 惊雷 (BACKLOG 212): a 手雷 of skill `k` went off at (x, y), reaching `r` (`ry` deep): a bolt comes down there on the nearest it reached (nobody: only the bolt). */
+export function thunderBlast(k: string, x: number, y: number, r: number, ry: number): void {
+  const name = worn('thunder'); if (!name || !epicSpec('thunder')!.skills!.includes(k)) return;
+  const d = (m: Mon): number => Math.hypot(m.x - x, m.y - y);
+  const near = W.ents.filter((m) => !m.dead && !m.remove && m.kind !== 'prop' && m.state !== 'spawn' && statusOf(m) !== 'inv' && inRing(x, y, r + m.w / 2, ry, m.x, m.y)).sort((a, b) => d(a) - d(b))[0] ?? null;
+  bolt({ x, y, z: 0, h: 0 }, near, name);
 }
 
 /** Whether `m` wears 雷印 now. */
@@ -80,7 +93,7 @@ export function flawBreak(t: Mon): void {
   const F = W.D.epics.flaw as Flaw, R = F.ring, big = extraBig();
   flare = game.atime; flaws++;
   // the long thick white-gold gash across it (docs/ART.md 破绽: it stays 0.2 s), then the white-gold ring
-  W.parts.push({ t: 'gash', x: t.x, y: t.y, z: t.z + t.h * 0.55, face: h.face, life: F.gash, max: F.gash, col: STAR, wide: 3.4 });
+  W.parts.push({ t: 'gash', x: t.x, y: t.y, z: t.z + t.h * 0.55, face: h.face, life: F.gash, max: F.gash, col: STAR, wide: 3.4, ...(isGunner() ? { hole: true as const, life: F.hole, max: F.hole } : {}) });
   // two rings a few px apart from the first frame, so it reads as one thick bright ring (playtest 134: one was faint)
   for (const r0 of [24, 30]) W.parts.push({ t: 'ringfx', x: t.x, y: t.y, z: 0, r: r0, vr: (R.r * big - r0) / 0.25, life: 0.25, max: 0.25, col: STAR });
   const others = W.ents.filter((m) => m !== t && !m.dead && m.kind !== 'prop' && inRing(t.x, t.y, R.r * big, R.depth * big, m.x, m.y));

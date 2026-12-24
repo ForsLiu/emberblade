@@ -5,7 +5,7 @@
 import { W, save } from './state';
 import { SET_SLOTS, SLOTS, type Equip, type Slot } from './data';
 import { gearLv, lvFits } from './heroStats';
-import { epicNow, ownPiece } from './sets';
+import { epicNow, epicSpec, ownPiece } from './sets';
 import { isSkillKey } from './branch';
 import { learned } from './absorb';
 import { placeNew } from './skillbar';
@@ -61,6 +61,6 @@ export function botWear(): void {
  * but 血刃 and 灵阵师 know it too, docs/CLASS.md 雷鸣).
  */
 export function botBar(): void {
-  const fx = epicNow(), e = fx ? (W.D.epics[fx] as { skills?: string[] } | undefined) : undefined;
+  const fx = epicNow(), e = fx ? epicSpec(fx) : undefined;
   for (const k of e?.skills ?? []) if (isSkillKey(k) && learned(k)) placeNew(k);
 }

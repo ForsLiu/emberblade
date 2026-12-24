@@ -23,7 +23,7 @@ const ids = (f: (q: Equip) => boolean): number[] => EQ.map((q, i) => (f(q) ? i :
 const setIds = (set: string): number[] => ids((q) => q.set === set);
 const rare = (slot: Slot, lv = G.lv): number => ids((q) => q.slot === slot && q.tier === 2 && q.lv === lv)[0];
 const GEN_SETS = Object.keys(DEFAULT_DATA.sets).filter((k) => DEFAULT_DATA.sets[k].kind === 'armor' && !DEFAULT_DATA.sets[k].branch);
-const GEN_EPICS = ids((q) => q.tier === 4 && !q.branch);
+const GEN_EPICS = ids((q) => q.tier === 4 && !q.branch && q.cls === 'swordsman'); // (the 枪手's four: BACKLOG 212)
 const seqOf = (b: BranchId): string[] => (DEFAULT_DATA.dojo.seqAwake as Record<string, string>)[b].split(',').map((x) => x.trim());
 
 function bot(b: BranchId, gear: number[], all: number, lv = G.lv, on: string[] = [], seq = seqOf(b)): DojoStats {

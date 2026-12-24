@@ -8,6 +8,7 @@ import { ammoCol, heroAmmo } from '../logic/ammo';
 import type { GrenadeProj, GunFx, Hero, WaveProj } from '../logic/types';
 import type { Pose } from './heroPose';
 import { g, px } from './gfx';
+import { drawEpicGun, epicGunHeld } from './epicGuns';
 import { cx, S } from './screen';
 
 const STONE = '#8a8a9c', STONE_DK = '#565668', STONE_LT = '#b4b4c4', BRASS = '#b08d57', WOOD = '#6b4a2f', WOOD_LT = '#94693f', WOOD_DK = '#4a3020', STAR = '#fff6d8', GOLD = '#ffd36b', FIRE = '#ff8a2a';
@@ -21,6 +22,7 @@ const butting = (h: Hero | null): boolean => h?.state === 'move' && h.mkey === '
 export function drawGun(h: Hero | null): void {
   if (butting(h)) { // held by the barrel, the grip out in front
     const u = h!.mt / BUTT_TURN; if (u < 1) { g.save(); g.translate(9, 0); g.rotate(-Math.PI * u); g.translate(-9, 0); revolver(false); g.restore(); return; } // half a turn in the hand
+    if (epicGunHeld()) { g.save(); g.translate(29, 0); g.scale(-1, 1); drawEpicGun(); g.restore(); return; } // a 史诗 (BACKLOG 212): the same gun the other way round, its grip out in front
     px(6, -1, 6, 2, STONE); px(6, -1, 6, 1, STONE_LT); px(12, -3, 5, 5, STONE_DK); px(12, -2, 4, 3, BRASS); px(12, -2, 4, 1, GOLD); px(17, -4, 4, 5, WOOD_LT); px(20, -4, 4, 7, WOOD_LT); px(22, -2, 4, 8, WOOD_LT); px(22, 4, 4, 2, WOOD); px(17, 0, 3, 1, WOOD); px(25, -1, 1, 6, BRASS); return;
   }
   const k = h?.state === 'move' ? h.mkey : null, load = k === 'reload';
@@ -47,6 +49,7 @@ export function farGun(p: Pose, x: number, by: number): void {
 export const acrossGun = (): void => { g.translate(11, 0); g.rotate(-0.6); };
 /** Frame, 弹巢, barrel and grip, 14 px. */
 function revolver(load: boolean): void {
+  if (drawEpicGun()) { if (load) { const s = Math.floor(game.atime * 14) % 2; px(11, 3, 4, 3, BRASS); px(12 + s, 4, 1, 1, STONE_DK); } return; } // a 史诗 (BACKLOG 212)
   px(8, 0, 3, 3, WOOD); px(8, 3, 2, 2, WOOD_DK); px(9, -3, 1, 2, BRASS); // grip, hammer
   px(10, -2, 5, 4, STONE_DK); px(15, -2, 7, 2, STONE); px(15, -2, 7, 1, STONE_LT); px(20, -3, 1, 1, STONE_LT); // frame, barrel, sight
   if (load) { const s = Math.floor(game.atime * 14) % 2; px(11, 2, 4, 4, BRASS); px(12 + s, 3, 1, 1, STONE_DK); px(13 - s, 4, 1, 1, STONE_DK); }

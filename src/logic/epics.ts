@@ -7,12 +7,14 @@
 //   each within ±`depth` of the row; each strikes every enemy within a round of radius `r` once.
 // - 回旋: a blade goes round the hero (an ellipse of radius `r` and depth `depth`, `lap` s a lap) `laps` times; each lap it
 //   strikes each enemy it passes once. Several go round at once.
+// A 枪手's 礼花 and 流萤 (BACKLOG 212) are the same two, drawn as fireworks and as a bullet of light going round.
 // Both are 跟出来的伤害 (logic/extraHit.ts): their reach grows with 技能范围. Every number comes from data/epics.json.
 import { W, sfx } from './state';
 import { random, fxRandom } from './rng';
 import { STAR } from './draw';
 import { skillSpec } from './branch';
-import { epicNow } from './sets';
+import { epicName, epicNow } from './sets';
+import { isGunner } from './gunner';
 import { extraBig, extraHit } from './extraHit';
 import { inRing } from './setMoves';
 import type { Rain, Orbit } from './data';
@@ -40,7 +42,7 @@ export function resetEpics(): void { cur = null; ends = 0; S.length = 0; B.lengt
 /** The worn 史诗 that hangs on 收招, its data and its name (the stats key), else null. */
 function endEpic(): { fx: 'meteorRain' | 'orbit'; name: string } | null {
   const fx = epicNow(); if (fx !== 'meteorRain' && fx !== 'orbit') return null;
-  const name = W.D.equipment.find((q) => q.fx === fx)?.name; return name ? { fx, name } : null;
+  const name = epicName(fx); return name ? { fx, name } : null;
 }
 /** Whether skill `k`'s 收招 brings the worn 史诗's effect: a skill-bar skill not in its `skip`. */
 const counts = (k: string, fx: string): boolean => !!skillSpec(k) && !(W.D.epics[fx]?.skip ?? []).includes(k);
@@ -95,7 +97,7 @@ export function epicTick(dt: number): void {
     for (const s of q.swords) if (!s.done && q.age >= s.at - 1e-9) {
       s.done = true;
       if (e?.fx === 'meteorRain') { const R = W.D.epics.meteorRain as Rain; for (const m of foes()) if (inRing(s.x, s.y, q.r, q.r, m.x, m.y)) extraHit(m, { mult: R.mult, lift: R.lift, stun: R.stun }, s.x, e.name); }
-      stardust(s.x, s.y); sfx('hit');
+      if (isGunner()) sfx('pop'); else { stardust(s.x, s.y); sfx('hit'); } // 礼花 (BACKLOG 212): drawn by its age, render/epicFx.ts
     }
     if (q.swords.every((s) => s.done) && q.age >= q.swords[q.swords.length - 1].at + AFTER) S.splice(S.indexOf(q), 1);
   }
@@ -123,12 +125,12 @@ export function epicTick(dt: number): void {
 const bladeAngle = (b: Blade, O: Orbit): number => b.a0 + b.dir * ((Math.PI * 2 * b.age) / O.lap);
 
 /** What the tests, the renderer and state().epics read: the 流星雨 swords (when each lands, s since), the 回旋 blades going round. */
-export function epicsNow(): { ends: number; rain: { x: number; y: number; at: number; age: number; r: number; face: number }[]; orbit: { x: number; y: number; a: number; r: number; depth: number; age: number; lap: number; laps: number }[] } {
+export function epicsNow(): { ends: number; rain: { x: number; y: number; at: number; age: number; r: number; face: number }[]; orbit: { x: number; y: number; a: number; r: number; depth: number; age: number; lap: number; laps: number; dir: number }[] } {
   const O = W.D.epics.orbit as Orbit;
   return {
     ends,
     rain: S.flatMap((q) => q.swords.map((s) => ({ x: s.x, y: s.y, at: s.at, age: q.age, r: q.r, face: q.face }))),
-    orbit: B.map((b) => ({ x: b.x, y: b.y, a: bladeAngle(b, O), r: b.r, depth: b.depth, age: b.age, lap: O.lap, laps: O.laps })),
+    orbit: B.map((b) => ({ x: b.x, y: b.y, a: bladeAngle(b, O), r: b.r, depth: b.depth, age: b.age, lap: O.lap, laps: O.laps, dir: b.dir })),
   };
 }
 /** Whether a cast is waiting to 收招 (tests). */
