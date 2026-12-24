@@ -2,14 +2,13 @@
 // no master yet opens three wide cards (a small master portrait on the left; branch, master, one line and the skills on
 // the right; a thin edge in the branch colour) with a 拜{师父名}为师 button each, and 再试试 under them. Picking asks once
 // more (转职以后不能再换。, or in the test stage 测试阶段：随时可以在落星镇的「转职」里换。; 就这样 / 再想想); 就这样 hands over to logic/train.ts pickMaster.
-import { game, save, testOn, W } from '../logic/state';
+import { game, testOn, W } from '../logic/state';
 import { fmt, TXT } from '../logic/text';
 import type { BranchId } from '../logic/data';
 import { myBranches } from '../logic/heroClass';
 import { PEOPLE } from '../logic/story';
 import { pickBack, pickKeys, pickMaster } from '../logic/train';
 import { drawMasterCard } from '../render/train';
-import { drawClassCard, CH, CW } from '../render/classCards';
 import { $ } from './dom';
 import { passiveLine } from './passiveLine';
 import { hideOv, showOv } from './overlays';
@@ -40,18 +39,12 @@ export function branchCard(b: BranchId): HTMLElement | null {
   const B = W.D.branches[b]; if (!B) return null;
   const card = document.createElement('div'); card.className = 'pcard'; card.dataset.branch = b; card.style.borderColor = B.col;
   const cv = document.createElement('canvas'); cv.width = PW; cv.height = PH;
-  const ctx = cv.getContext('2d'); if (ctx && !drawMasterCard(ctx, B.master, PW, PH)) heroCard(ctx, b); // (the 枪手's masters are drawn with BACKLOG 210: until then what the hero turns into)
+  const ctx = cv.getContext('2d'); if (ctx) drawMasterCard(ctx, B.master, PW, PH);
   const txt = document.createElement('div'); txt.className = 'ptx';
   const nm = document.createElement('b'); nm.textContent = B.name; nm.style.color = B.col;
   const lines = [fmt(TXT.pickMaster, { name: masterName(b) }), B.line];
   txt.append(nm, ...lines.map((l) => { const s = document.createElement('span'); s.textContent = l; return s; }), learnLine(b), passiveLine(b));
   card.append(cv, txt); return card;
-}
-
-/** The hero as branch `b`, in a master's card. */
-function heroCard(ctx: CanvasRenderingContext2D, b: BranchId): void {
-  const keep = save.branch; save.branch = b; ctx.save(); ctx.translate((PW - CW) / 2, PH - CH);
-  try { drawClassCard(ctx, save.cls); } finally { save.branch = keep; ctx.restore(); }
 }
 
 /** 学会：{技能名}、{技能名}, each name its own element carrying `data-tip` so the mouse shows its info (BACKLOG 77). */

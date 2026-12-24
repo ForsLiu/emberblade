@@ -1,7 +1,8 @@
 [
   { "id": "swordsman", "name": "剑士", "line": "近战，大剑，中速。", "open": true, "branches": ["blood", "rune", "saint"], "weapon": 0,
     "masters": { "at": { "ulf": [270, 222], "morgan": [530, 222], "katherine": [790, 222] }, "keys": "m3", "wait": "m36.wait", "ready": "m36.ready" } },
-  { "id": "gunner", "name": "枪手", "line": "远程，转轮手枪，靠走位和火力压制。", "open": "dev", "branches": ["cannon", "clock", "pistol"], "weapon": 333, "shut": ["train", "well", "ch2", "lake"] },
+  { "id": "gunner", "name": "枪手", "line": "远程，转轮手枪，靠走位和火力压制。", "open": "dev", "branches": ["cannon", "clock", "pistol"], "weapon": 333,
+    "masters": { "at": { "otto": [270, 222], "gilly": [530, 222], "jesse": [790, 222] }, "keys": "m8", "wait": "m8.wait", "ready": "m8.ready" }, "shut": ["well", "ch2", "lake"] },
   { "id": "mage", "name": "魔法师", "line": "远程，法杖，靠魔力和法术组合。", "open": false, "branches": [] },
   { "id": "assassin", "name": "刺客", "line": "近战和远程都有，速度快，靠位置和技巧。", "open": false, "branches": [] },
   { "id": "knight", "name": "骑士", "line": "近战，剑或锤加盾，皮厚，攻守兼备。", "open": false, "branches": [] }

@@ -1,6 +1,7 @@
 // 对话头像 (BACKLOG 182, docs/ART.md 对话头像): whoever speaks as a 24 × 24 bust in a dark gold iron frame, painted once and
 // kept. The one way to draw one: beside a speech bubble, in the HUD's corner, 皮普的本子, the credits, the panels' titles.
 // 诺瓦 follows the branch (and 血怒's red eyes); 你的影子 is the same face in ink. 图纸 and 请帖 are a small sheet of paper.
+import { lookBranch } from '../logic/branch';
 import { game, save } from '../logic/state';
 import { DARK_GOLD } from '../logic/consts';
 import { rageTier } from '../logic/blood';
@@ -45,9 +46,9 @@ export function paintFace(id: string, look: HeroLook = 'none', red = false, data
   return p;
 }
 
-/** The hero as they are now: the branch, 血刃's eyes red in 血怒. */
-const lookNow = (): HeroLook => save.branch ?? (save.cls === 'gunner' ? 'gunner' : 'none');
-const redNow = (id: string): boolean => id === 'hero' && save.branch === 'blood' && game.mode !== 'title' && rageTier() > 0;
+/** The hero as they are now: the branch (in the 训练场 their own, not the one tried, BACKLOG 210), 血刃's eyes red in 血怒. */
+const lookNow = (): HeroLook => lookBranch() ?? (save.cls === 'gunner' ? 'gunner' : 'none');
+const redNow = (id: string): boolean => id === 'hero' && lookBranch() === 'blood' && game.mode !== 'title' && rageTier() > 0;
 const kept = new Map<string, HTMLCanvasElement>();
 /** `id`'s picture on a canvas of its own (24 × 24), or null when they have none. */
 export function faceOf(id: string): HTMLCanvasElement | null {

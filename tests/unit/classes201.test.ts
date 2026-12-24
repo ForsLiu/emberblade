@@ -97,10 +97,10 @@ describe('the 枪手, with the skills it has so far (BACKLOG 202, 204)', () => {
     for (let l = 1; l <= 50; l++) expect(levelSkills(l)).toEqual({ 3: ['bigShot'], 6: ['windup'], 9: ['spinKick'] }[l] ?? []);
     for (const [k, B] of Object.entries(W.D.bosses)) expect(coreSkill(B, save.branch), k).toBe({ hawk: 'grenade', buck: 'fanfire', harold: 'flamer', foreman: 'turret', baul: 'hover' }[k] ?? null);
     expect(pickCopies(W.D.bosses.shadow)).toEqual([]); save.uses = { rise: 9 }; expect(pickCopies(W.D.bosses.shadow)).toEqual([]);
-    expect([myBranches(), needsTraining(), pickWaits()]).toEqual([['cannon', 'clock', 'pistol'], false, false]); // BACKLOG 207–209: three branches, their masters' 训练场 still shut
-    expect(['town.masters', 'town.pick', 'town.lv']).not.toContain(guideKey(save));
+    expect([myBranches(), needsTraining(), pickWaits()]).toEqual([['cannon', 'clock', 'pistol'], true, true]); // BACKLOG 207–209: three branches; 210: their masters
+    expect(guideKey(save)).toBe('town.pick');
     save.flags.awakened = true; expect(learnedSkills()).toEqual(['guard', ...GUN]); // everyone's
-    game.dungeon = 2; game.first = true; save.cleared = 3; save.finished = false; expect(resultNext()).toBe('town');
+    game.dungeon = 2; game.first = true; save.cleared = 3; save.finished = false; expect(resultNext()).toBe('train');
   });
   it('only its own weapons drop, and no 史诗 yet: the grade falls, nothing throws, none is due', () => {
     const r = makeRng(3);

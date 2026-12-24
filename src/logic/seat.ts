@@ -6,7 +6,7 @@
 // boss (a star shade) drops in and fights like any other.
 import { bossRoom, propRoom } from './rooms';
 import { game, W, save, hooks, writeSave } from './state';
-import { say } from './bubbles';
+import { say, sayMore } from './bubbles';
 import type { Mon } from './types';
 
 /** The seat in the current room (dungeons.json props), or undefined. */
@@ -35,7 +35,7 @@ export function wakeBoss(e: Mon): void {
   for (const s of W.ents) if (s.prop?.kind === 'seat' && s.state === 'idle') s.state = 'off';
   const wake = W.D.bosses[e.bid]?.wake;
   game.talk = game.talk.filter((b) => b.ent !== e); // its offer gives way
-  if (wake) say(wake[save.flags.sat_down ? 1 : 0], e);
+  if (wake) { const k = wake[save.flags.sat_down ? 1 : 0]; say(k, e); sayMore(k, e); }
 }
 
 /** The hero sat down: `sat_down` is saved and the ending card shows; the run waits (mode 'sign') until its button is pressed. */

@@ -13,7 +13,8 @@ import { game, W, save, sfx, writeSave } from './state';
 import { coreSkill } from './chapter';
 import { clamp, rnd } from './util';
 import { burst, dissolve, dust } from './fx';
-import { say, speakerOf } from './bubbles';
+import { say, sayMore, speakerOf } from './bubbles';
+import { moreLines } from './story';
 import { recordLit } from './stats';
 import { bossOf } from './rooms';
 import { STATUE_GREY, dropPlan, spawnPerson } from './props';
@@ -71,7 +72,7 @@ function fizzle(e: Mon): void {
 /** Says lines in order, the old ones from this boss (an entrance line not yet over) giving way; each over its speaker (bubbles.speakerOf). */
 function sayAll(e: Mon, keys: string[] | undefined): void {
   game.talk = game.talk.filter((b) => b.ent !== e);
-  for (const k of keys ?? []) { const s = speakerOf(k, e); if (s) say(k, s); }
+  for (const k of keys ?? []) { const s = speakerOf(k, e); if (s) say(k, s); sayMore(k, e); }
 }
 
 /** A lit boss is still kneeling, or its lines (and the hero's reply) are still being said: the star core waits (logic/absorb.ts). */
@@ -89,7 +90,7 @@ export function afterScene(): boolean {
   if (staffScene()) return true; // 观星台 (BACKLOG 119): no door until the staff is taken and the chapter ends
   // a lit boss that teaches this hero nothing (赛琳娜, BACKLOG 118; or no skill of this class, 201): no star core holds the room, so it waits for her lines and the hero's reply
   const lit = W.ents.find((e) => e.kind === 'boss' && !e.remove && coreSkill(bossOf(e), save.branch) === null && ['kneel', 'lit', 'leave'].includes(e.end));
-  if (lit && (lit.end === 'kneel' || game.talk.some((b) => (bossOf(lit).endLines ?? []).includes(b.key)))) return true;
+  if (lit && (lit.end === 'kneel' || game.talk.some((b) => (bossOf(lit).endLines ?? []).some((k) => k === b.key || moreLines(k).includes(b.key))))) return true;
   const keys = new Set(Object.values(W.D.bosses).flatMap((B) => B.afterLines ?? []));
   if (!keys.size) return false;
   return game.talk.some((b) => keys.has(b.key))

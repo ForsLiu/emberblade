@@ -289,7 +289,7 @@ export async function leaveTrain(page: Page, shot = ''): Promise<void> {
  * 黄铜大厅's first clear (`then` 'gate', BACKLOG 89). `shot`: screenshot name prefix.
  */
 /** `beforeLeave` runs after the change of outfit, before walking out of the door (the gate starts a new run's stats, M4). */
-export async function pickMaster(page: Page, branch: 'blood' | 'rune' | 'saint', tap: boolean, shot = '', then: 'town' | 'gate' = 'town', beforeLeave?: () => Promise<void>): Promise<void> {
+export async function pickMaster(page: Page, branch: 'blood' | 'rune' | 'saint' | 'cannon' | 'clock' | 'pistol', tap: boolean, shot = '', then: 'town' | 'gate' = 'town', beforeLeave?: () => Promise<void>): Promise<void> {
   const press = (sel: string) => (tap ? page.tap(sel) : page.click(sel));
   await expect.poll(async () => !!(await trainSt(page))).toBe(true);
   await page.keyboard.down('ArrowRight');
