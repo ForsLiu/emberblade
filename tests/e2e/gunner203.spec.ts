@@ -24,7 +24,7 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORTS.l
     await expect.poll(async () => (await yard(page))?.bottles).toBe(3); await page.waitForTimeout(400); await shot(page, `203_${tag}_yard`);
     expect(await page.evaluate(() => [window.__game.stored().started, window.__game.state().bubble?.key])).toEqual([true, 'gun.start']);
     await hold(async () => (await yard(page))!.bottles < 3); await shot(page, `203_${tag}_glass`);
-    await hold(async () => (await yard(page))!.bottles === 0);
+    await hold(async () => (await yard(page))!.bottles === 0); await expect.poll(async () => !!(await yard(page))!.post).toBe(true); // it stands up a step after the last bottle, later still through a hit-stop
     const post = (await yard(page))!.post!; await walkTo(page, post.x + 28, post.y); // facing it: a press shorter than a frame does nothing
     await page.keyboard.down('ArrowLeft'); await expect.poll(() => page.evaluate(() => window.__game.hero.face), { intervals: [20] }).toBe(-1); await page.keyboard.up('ArrowLeft');
     await hold(async () => (await seen(page)).includes('gun.reply')); await shot(page, `203_${tag}_butt`);

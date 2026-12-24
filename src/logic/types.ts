@@ -192,6 +192,8 @@ export interface Item { isItem: true; k: 'gold' | 'hp' | 'mp' | 'eq'; v: number;
 interface PartBase extends Pos { life: number; max: number; col: string }
 /** `fl` the height it lands and bounces at (玛格's chain on the 刑台's deck, SPEC M5 1d); the floor otherwise. */
 export interface Mote extends PartBase { t: 'spark' | 'dust' | 'ember' | 'smoke'; vx: number; vy?: number; vz: number; size: number; g?: number; fl?: number }
+/** The 枪手's (BACKLOG 206): the fire at a muzzle, `size` px across, gone in two frames; a brass shell turning as it falls. */
+export interface GunFx extends PartBase { t: 'muzzle' | 'shell'; face: number; size: number; vx: number; vy?: number; vz: number; g?: number; fl?: number }
 export interface ArcFx extends PartBase { t: 'arc'; face: number; r: number; a0: number; a1: number; w: number }
 export interface RingFx extends PartBase { t: 'ringfx'; r: number; vr: number }
 /** A blood-red bone crack on the ground where 裂骨斩 lands (BACKLOG 46); drawn on the floor layer. */
@@ -202,7 +204,7 @@ export interface PillarFx extends PartBase { t: 'pillar'; w: number; /** height 
 /** 剑圣 (BACKLOG 48): 拔刀术's white-gold line from where the dash started (`x`) to the hero (`x1`), and the gash it leaves on an enemy. */
 export interface StreakFx extends PartBase { t: 'streak'; x1: number }
 export interface GashFx extends PartBase { t: 'gash'; face: number; /** 巨剑 a wider gash, 双刀 crossing ones (BACKLOG 93) */ wide?: number; tilt?: number }
-export type Part = Mote | ArcFx | RingFx | CrackFx | PillarFx | StreakFx | GashFx;
+export type Part = Mote | GunFx | ArcFx | RingFx | CrackFx | PillarFx | StreakFx | GashFx;
 
 /** `bleed`, `burn`, `poison`: a damage-over-time tick (BACKLOG 45), smaller and in the ailment's colour. */
 /** `lvup`: 升级 over the hero (BACKLOG 61). */

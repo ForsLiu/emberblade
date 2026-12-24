@@ -60,15 +60,19 @@ export function legs(p: Pose, by: number, c: Ramp, near: boolean): void {
   if (near) leg(1, hip, 2 + p.legA * 0.9, p.liftA ?? 0, c); else leg(-2, hip, -3 + p.legB * 0.9, p.liftB ?? 0, [c[1], c[2], c[2]]);
 }
 
-/** Chest and waist: the coat closed with three silver clasps, the mark's light through the cloth, the belt with its lantern. `x` the lean at the chest. */
-export function torso(x: number, by: number, d: Dress, sway: number, kneel = false, scar = false): void {
+/** Chest and waist: the coat closed with three silver clasps, the mark's light through the cloth, the belt with its lantern (`lamp` false: the caller hangs it, over a long coat). `x` the lean at the chest. */
+export function torso(x: number, by: number, d: Dress, sway: number, kneel = false, scar = false, lamp = true): void {
   x = Math.round(x);
   tone(x - 5, -29 + by, 10, 8, d.coat); tone(x - 4, -21 + by, 9, 6, d.coat);
   px(x + 3, -28 + by, 1, 13, d.coat[2]); for (const y of [-27, -19, -17]) px(x + 2, y + by, 2, 1, IRON[0]);
   px(x - 5, -29 + by, 9, 1, d.trim);
   const [mx, my] = markAt(kneel, x, by); if (scar) px(mx, my - 2, 1, 4, SCAR); else mark(mx, my);
   px(x - 4, -16 + by, 9, 2, LEATHER[1]); px(x - 4, -16 + by, 6, 1, LEATHER[0]); px(x + 1, -16 + by, 2, 2, LAMP_EDGE);
-  const lx = x - 2 - Math.round(sway * 0.5); // the lantern Marge gave them swings from the belt
+  if (lamp) lantern(x - 2, by, sway);
+}
+/** The lantern Marge gave them, swinging from the belt at `x`. */
+export function lantern(x: number, by: number, sway: number): void {
+  const lx = x - Math.round(sway * 0.5);
   px(lx, -14 + by, 1, 1, LAMP_EDGE); px(lx - 1, -13 + by, 3, 4, LAMP_EDGE); px(lx, -12 + by, 1, 2, SCARF[0]);
 }
 /** The middle of the mark on a chest at `x`; on one knee it is lower and further front, clear of the scarf and the sword arm. */

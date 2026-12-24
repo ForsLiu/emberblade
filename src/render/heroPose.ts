@@ -10,6 +10,7 @@ import { gunPose } from './gunner';
 
 export interface Pose { lean: number; bob: number; crouch: number; legA: number; legB: number; arm: number; rot: number; spin: boolean; speed: number; ball?: boolean;
   /** Feet off the floor (px): the near one, the far one. */ liftA?: number; liftB?: number;
+  /** The 枪手's coat thrown up this much (0 to 1); where the far hand is, from the chest (BACKLOG 206). */ flare?: number; far?: [number, number];
   /** On one knee, one hand on the floor, the scarf over the shoulder (BACKLOG 176). */ kneel?: boolean }
 /** Sword arm angle [wind-up, follow-through] per move (剑圣's 拔刀术 a level thrust through the dash, 裂空波 a high wind-up brought down as the wave goes, BACKLOG 48). */
 // 夺血 (BACKLOG 88): no swing, the sword held back while the left hand reaches out (drawn in render/blood.ts)
