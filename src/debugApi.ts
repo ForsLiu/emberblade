@@ -140,7 +140,7 @@ function state() {
     backdrop: game.backdrop, town: townInfo.cur ? JSON.parse(JSON.stringify(townInfo.cur)) as NonNullable<typeof townInfo.cur> : null,
     // BACKLOG 35: 落星镇 ambience (layers of the people lit, playing now, notes scheduled so far) and 皮普的本子
     townSound: { layers: townLayers(save.flags), playing: townSound.playing, notes: townSound.notes }, book: bookView(save), forgotLog: [...save.forgotLog],
-    audio: { music: music.track, duck: music.duck, notes: music.notes, vol: Sfx.volumes(), muted: Sfx.muted, gain: Sfx.mix?.master.gain.value ?? null, held: Sfx.held?.n ?? null, played: { ...Sfx.played } }, // BACKLOG 172: the four volumes, the long note that is on, the sounds played so far
+    audio: { music: music.track, duck: music.duck, notes: music.notes, vol: Sfx.volumes(), muted: Sfx.muted, gain: Sfx.mix?.master.gain.value ?? null, held: Sfx.held?.n ?? null, played: { ...Sfx.played }, now: Sfx.ctx?.currentTime ?? 0 }, // BACKLOG 172: the four volumes, the long note that is on, the sounds played so far, the audio clock
     // BACKLOG 36: the hero's name (the saved one, or 诺瓦)
     name: heroName(),
     input: device.last, // BACKLOG 175: what was used last ('key', 'touch', 'pad')
