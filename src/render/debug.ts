@@ -49,7 +49,7 @@ export function drawFrameData(): void {
   const hero = W.hero;
   if (!hero) return;
   const d = hero.state === 'move' ? hero.move : null;
-  if (d) game.lastMove = { name: String(d.name || hero.mkey), dur: d.dur || 0.01, cancel: d.cancel || 0, hits: (d.hits || []).map((h) => h.t).concat(d.wave ? [d.wave.t] : [], (d.shots || []).map((s) => s.t)), multi: d.multi ? [d.multi.from, d.multi.to] : null, mt: hero.mt, live: true, inv: d.inv ? [d.inv[0], d.inv[1]] : null, armor: d.armor === true ? true : Array.isArray(d.armor) ? [d.armor[0], d.armor[1]] : false };
+  if (d) game.lastMove = { name: String(d.name || hero.mkey), dur: d.dur || 0.01, cancel: Math.min(d.cancel || 0, d.dur || 0.01), hits: (d.hits || []).map((h) => h.t).concat(d.wave ? [d.wave.t] : [], (d.shots || []).map((s) => s.t)), multi: d.multi ? [d.multi.from, d.multi.to] : null, mt: hero.mt, live: true, inv: d.inv ? [d.inv[0], d.inv[1]] : null, armor: d.armor === true ? true : Array.isArray(d.armor) ? [d.armor[0], d.armor[1]] : false };
   else if (game.lastMove) game.lastMove.live = false;
   const L = game.lastMove, bx = 10, by = view.top + VH - 28, bw = 140;
   if (game.frozen) T(ui.touchMode ? '画面已冻结 · 点“下一帧”逐帧前进' : '画面已冻结 · 按 N 或点“下一帧”逐帧前进', view.w / 2, view.top + 62, 7, '#7fd7ff', 'center', 800);

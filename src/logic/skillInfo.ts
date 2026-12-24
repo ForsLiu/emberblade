@@ -17,8 +17,8 @@ import { lightMult, sipCount } from './bloodStar';
 import { moveSpan } from './status';
 import { heroSpeeds, realTime } from './pace';
 import { skillCd } from './sets';
-import { setParts } from './setMoves';
-import { pillarOf } from './setForms';
+import { finishOf, setParts } from './setMoves';
+import { ballsOf, fanOf, pillarOf } from './setForms';
 import { gearSkillLines } from './gearInfo';
 import { otherBranchSkill, schoolName, skillSpec, takesPassives } from './branch';
 import { PEOPLE } from './story';
@@ -76,7 +76,7 @@ export function multiHits(m: { from: number; to: number; every: number; once?: b
 const specOf = (k: SkillKey): Spec | undefined => (Object.hasOwn(W.D.skills, k) ? (W.D.skills[k] as unknown as Spec) : undefined);
 
 /** The damage parts of `s` as [text key, multiplier, hits], in the order the move deals them. */
-function partsOf(s: Spec): [keyof typeof TXT.tip.parts, number, number][] {
+function partsOf(s: Spec, ring = false): [keyof typeof TXT.tip.parts, number, number][] {
   const out: [keyof typeof TXT.tip.parts, number, number][] = [];
   // the same multipliers in a row count as one part with several hits
   const add = (p: keyof typeof TXT.tip.parts, mult: number | undefined, n = 1): void => {
@@ -91,7 +91,7 @@ function partsOf(s: Spec): [keyof typeof TXT.tip.parts, number, number][] {
   if (s.machine) { if (s.machine.kind === 'windup') add('selfBlow', s.machine.blast.mult); else add('turret', s.machine.mult); }
   if (s.rally) add('turret', s.rally.turret.mult, s.rally.turret.n); // 齐射 (BACKLOG 208): what one 炮台 fires
   if (s.multi) add(s.multi.gun ? 'bullet' : s.multi.status === 'burn' ? 'flame' : 'hits', s.multi.mult, multiHits(s.multi));
-  if (s.fan) { const f = fanMove(s, magSize() || W.D.moves.gunner.mag).shots!; add('bullet', f[0].mult, f.length); } // 快枪: a full 弹巢
+  if (s.fan) { const f = fanMove(s, magSize() || W.D.moves.gunner.mag, ring).shots!; add('bullet', f[0].mult, f.length); } // 快枪: a full 弹巢
   if (s.lob) add('hits', s.lob.mult);
   for (const h of s.hits ?? []) if (late(h)) add('finish', h.mult);
   // 轮斩 (BACKLOG 96): one part per weapon, 双刀's cuts counted as the fight deals them
@@ -179,7 +179,9 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   // another branch's skill for a hero who has changed class: none of their passives (SPEC M3.6 6.)
   if (otherBranchSkill(k, b)) push(T.otherBranch);
   // the parts a set adds (BACKLOG 131: 巡夜者's rings, 灰烬's 收尾), from the data the fight reads (logic/setMoves.ts)
-  const own = partsOf(s).filter(([p]) => !(mine && (p === 'hits' || p === 'hit') && pillarOf(k))); // 晨曦 5 件: the pillar takes the hit's place (BACKLOG 132)
+  // on a 枪手 (BACKLOG 211): 散弹 as 黄铜 5 件's balls, 快枪 with 灰烬 5 件's ring for its last shot
+  const bf = mine ? fanOf(k) : null, hb = s.hits?.[0], balls = bf?.speed && hb ? ballsOf(bf, hb) : null;
+  const own = (balls ? [['bullet', balls[0].mult!, balls.length], ...(balls[0].close ? [['close', balls[0].mult! * balls[0].close.mult, balls.length]] : [])] as ReturnType<typeof partsOf> : partsOf(s, mine && !!finishOf(k))).filter(([p]) => !(mine && (p === 'hits' || p === 'hit') && pillarOf(k))); // 晨曦 5 件: the pillar takes the hit's place (BACKLOG 132)
   const parts: InfoPart[] = [...own, ...(mine ? setParts(k).map(([p, m]): [keyof typeof T.parts, number, number] => [p, m, 1]) : [])].map(([p, mult, n]) => ({ part: T.parts[p], mult, n, dmg: plainDmg(mult * low, type, up) }));
   for (const p of parts) {
     const v = { 部分: p.part, 倍率: num(p.mult * 100, 1), 数字: p.dmg, 段数: p.n };

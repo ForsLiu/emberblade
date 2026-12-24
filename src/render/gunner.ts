@@ -104,16 +104,21 @@ function onePose(h: Hero, p: Pose, walk: () => void): void {
   else if (k === 'windup' || k === 'turret') { // down on one knee, it is set on the floor
     const u = clamp(t / 0.12, 0, 1) * clamp((d.dur - t) / 0.12, 0, 1); p.crouch = 8 * u; p.lean = 5 * u; p.legA = 7; p.legB = -7; p.arm = 0.2 + 0.9 * u;
   } else if (k === 'fanfire') { // braced low, the gun jumping shot after shot
-    p.crouch = 2; p.lean = 1; p.legA = 6; p.legB = -6; p.far = [10, Math.floor(t * 30) % 2 ? -31 : -27]; p.arm = (d.shots ?? []).reduce((a, s) => (t >= s.t ? kick(s.t, 0.3) : a), 0.05);
+    p.crouch = 2; p.lean = 1; p.legA = 6; p.legB = -6; p.far = [10, Math.floor(t * 30) % 2 ? -31 : -27]; p.arm = (d.shots ?? []).reduce((a, s) => (t >= s.t ? kick(s.t, 0.3) : a), 0.05); if (d.move) still(); // 灰烬 5 件 walks as it shoots (BACKLOG 211)
   } else if (k === 'spinKick') { // one leg all the way round, then leaning back and up
     if (t < 0.22) { const u = clamp((t - 0.04) / 0.14, 0, 1); p.crouch = 2; p.lean = -3; p.legA = Math.round(Math.cos(u * Math.PI * 2) * 16); p.liftA = 13; p.legB = 0; p.flare = 0.6; p.arm = 1.5; }
     else { p.crouch = 2; p.lean = -5; p.legA = 5; p.legB = -5; p.arm = d.hits!.slice(1).reduce((a, x) => a + kick(x.t, 0.25), -0.85); }
   } else if (k === 'hover') { p.lean = -4; p.flare = 1.4; p.legA = 5; p.legB = -5; p.liftA = 6; p.liftB = 3; p.arm = 0.75 - 0.25 * Math.abs(Math.sin(t * 31)); }
-  else if (k === 'scatter') { p.crouch = 1; p.lean = t > 0.1 ? -3 : 1; p.arm = kick(d.hits![0].t, 0.9); p.legA = 6; p.legB = -5; }
+  else if (k === 'scatter') { p.crouch = 1; p.lean = t > 0.1 ? -3 : 1; p.arm = kick((d.hits ?? d.shots)![0].t, 0.9); p.legA = 6; p.legB = -5; }
 }
 
 /** 手雷 (docs/ART.md): a fist of an iron shell turning as it goes, a fuse that spits; it glows in its last moments. */
 export function drawGrenade(p: GrenadeProj, sx: number): void {
+  if (p.small) { // 巡夜者 5 件's (BACKLOG 211): the size of a thumb, a tail of sparks behind
+    const y = Math.round(p.y - p.z), f = p.face, w = Math.floor(p.t * 40) % 2;
+    for (let i = 1; i < 6; i++) px(sx - f * i * 4 - 1, y - 4 - ((i + w) % 3), i < 3 ? 2 : 1, i < 3 ? 2 : 1, i % 2 ? FIRE : GOLD);
+    px(sx - 2, y - 5, 5, 5, STONE_DK); px(sx - 1, y - 5, 3, 4, w && p.t > p.L.fuse - 0.2 ? FIRE : STONE); px(sx, y - 7, 1, 2, BRASS); px(sx, y - 8 - w, 1, 1, STAR); return;
+  }
   const y = Math.round(p.y - p.z), hot = p.t > p.L.fuse - 0.3 && Math.floor(p.t * 24) % 2 === 0, turn = Math.floor((p.x - p.x0) / 7) & 3;
   px(sx - 3, y - 7, 6, 7, STONE_DK); px(sx - 4, y - 6, 8, 5, STONE_DK); px(sx - 3, y - 6, 6, 5, hot ? FIRE : STONE); px(sx - 2, y - 6, 2, 1, STONE_LT);
   px(turn & 1 ? sx - 4 : sx - 1, turn & 1 ? y - 4 : y - 7, turn & 1 ? 8 : 2, turn & 1 ? 1 : 7, STONE_DK); // the seams of the shell
@@ -142,6 +147,11 @@ export function drawBullet(p: WaveProj, sx: number): void {
     const y = Math.round(p.y - p.z), f = p.face, a = g.globalAlpha, w = Math.floor(p.t * 40) % 2;
     for (let i = 0; i < 4; i++) { g.globalAlpha = a * (0.7 - i * 0.15); px(sx - f * (9 + i * 6) - 3, y - 3 + i % 2 + w, 6, 6 - i, i < 1 ? FIRE : i < 2 ? '#c46a2a' : STONE_DK); }
     g.globalAlpha = a; px(sx - 4, y - 6, 8, 12, '#1b1b22'); px(sx - 6, y - 4, 12, 8, '#1b1b22'); px(sx - 4, y - 5, 4, 2, STONE); px(sx - 2, y - 2, 5, 5, GOLD); px(sx - 1, y - 1, 3, 3, STAR); return;
+  }
+  if (p.look === 'ball') { // 黄铜 5 件's (BACKLOG 211): a ball of brass fire, a gold heart, its tail breaking up behind; 双枪客's kind colours the tail
+    const y = Math.round(p.y - p.z), f = p.face, a = g.globalAlpha, w = Math.floor(p.t * 40) % 2, c = ammoCol(p.ammo) ?? FIRE;
+    for (let i = 0; i < 4; i++) { g.globalAlpha = a * (0.75 - i * 0.16); px(sx - f * (8 + i * 6) - 3, y - 3 + ((i + w) % 2) * 2, 6 - i, 5 - i, i % 2 ? c : BRASS); }
+    g.globalAlpha = a; px(sx - 4, y - 6, 8, 12, BRASS); px(sx - 6, y - 4, 12, 8, BRASS); px(sx - 4, y - 4, 8, 8, FIRE); px(sx - 2, y - 3, 5, 6, GOLD); px(sx - 1, y - 1, 3, 3, STAR); return;
   }
   if (p.ammo && p.ammo !== 'fire' && p.ammo !== 'glue') { // told apart by shape too (playtest 209): 爆裂弹 a fat round ball, 穿甲弹 a long needle, 跳弹 a small disc turning
     const c = ammoCol(p.ammo)!, f = p.face, y = Math.round(p.y - p.z), k = p.look === 'slug' ? 1 : 0, a = g.globalAlpha;

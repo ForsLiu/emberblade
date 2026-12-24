@@ -4,7 +4,7 @@ import { W, game, save, sfx } from './state';
 import { random } from './rng';
 import { rnd } from './util';
 import { inp, BUF_T } from './input';
-import { arcFx, dust } from './fx';
+import { arcFx, dust, shake } from './fx';
 import { boxHit } from './combat';
 import { strikable } from './props';
 import { heroMoves } from './heroClass';
@@ -16,6 +16,7 @@ import { takesPassives } from './branch';
 import { ammoCol, heroAmmo, takeRound, twinCore } from './ammo';
 import type { AmmoId, GameData, MeleeHit, MoveSpec, WaveSpec } from './data';
 import type { WeaponMove } from './saint';
+import type { BallSpec } from './setForms';
 import type { Hero } from './types';
 
 /** `left`: shots in the 弹巢; `dry`: the empty click was heard this 装弹. */
@@ -81,10 +82,12 @@ function twinShots(d: MoveSpec, key: 'atk1' | 'atk2' | 'atk3'): MoveSpec {
 /** The 枪托 stays where it is with something already within its `stopNear` px: its step in would carry the hero past it. */
 export const buttStays = (e: Hero, d: MoveSpec): boolean => e.mkey === 'atk3' && d.stopNear !== undefined && !!gun() && W.ents.some((m) => !m.dead && m.state !== 'spawn' && strikable(m) && boxHit(e, [0, d.stopNear!, d.hits![0].box[2], 0, d.hits![0].box[4]], m));
 
-/** 快枪 (BACKLOG 204) as it is cast now: one shot for each left in the 弹巢 (双枪客's lighter, twice as many). Any other skill as it is. */
-export function fanMove<T extends MoveSpec>(d: T, left = S.left): T {
+/** 快枪 (BACKLOG 204) as it is cast now: one shot for each left in the 弹巢 (双枪客's lighter, twice as many); `ring`: the last of them goes out as 灰烬 5 件's ring. Any other skill as it is. */
+export function fanMove<T extends MoveSpec>(d: T, left = S.left, ring = false): T {
   const F = d.fan; if (!F) return d;
   const shot = twinCore() ? { ...F.shot, mult: twinCore()!.fan } : F.shot, n = Math.max(1, left), at = (i: number): number => F.t + F.every * i;
+  // 灰烬 5 件 (BACKLOG 211): the last one is the ring (logic/setMoves.ts afterMove), when its turn comes; nothing cancels it before
+  if (ring) return { ...d, dur: at(n - 1), cancel: Infinity, shots: Array.from({ length: n - 1 }, (_, i) => ({ ...shot, t: at(i) })) };
   return { ...d, dur: at(n) + F.after, cancel: at(n - 1) + F.cancel, shots: Array.from({ length: n }, (_, i) => ({ ...shot, t: at(i) })) };
 }
 /** Skill `k` pressed with the 弹巢 empty while it shoots from it (快枪): like 普攻 it waits for the 装弹. */
@@ -97,17 +100,20 @@ export function gunShots(e: Hero, d: MoveSpec, t: number): void {
     e.hitDone.add(id); if (d.ammo) S.left = Math.max(0, S.left - d.ammo);
     shoot(e, s);
     if (d.fan) W.parts.push({ ...SHELL, face: e.face, x: e.x + e.face * 8, y: e.y, z: e.z + 28, vx: -e.face * rnd(60, 130), vz: rnd(40, 90) }); // flying back over the shoulder
-    if (d.fan && i === d.shots!.length - 1) { S.left = magSize(); shells(); sfx('cylinder'); } // 快枪 fills it again
+    if (d.fan && i === d.shots!.length - 1 && d.cancel < Infinity) { S.left = magSize(); shells(); sfx('cylinder'); } // 快枪 fills it again
   });
 }
+/** The ring that ends 快枪 with 灰烬 5 件 has gone out: the 弹巢 is full again, as after its last shot. */
+export function ringLoad(e: Hero): void { S.left = magSize(); shells(); flash(e, 9); sfx('gunHeavy'); sfx('cylinder'); }
 /** Height of the muzzle and how far in front of the hero it is, px. */
 export const MUZZLE = { x: 20, z: 25 };
 /** One bullet: a wave as any other of the hero's (logic/projectiles.ts moves it and strikes), only its look is its own. */
 function shoot(e: Hero, s0: WaveSpec): void {
-  const shell = !!s0.boom, slug = e.mkey === 'atk3', out = shell ? MOUTH.x - 4 : 16, R = shell ? null : takeRound(e.mkey), s1 = bigWave(s0, bigOf(e));
+  const shell = !!s0.boom, slug = e.mkey === 'atk3', ball = (s0 as BallSpec).burst ? s0 as BallSpec : null, out = shell ? MOUTH.x - 4 : 16, R = shell ? null : takeRound(e.mkey), s1 = bigWave(s0, bigOf(e));
   const s = R ? { ...s1, mult: (s1.mult ?? 1) * R.k, ...(R.ammo === 'pierce' ? { pierce: true } : {}) } : s1;
-  W.projs.push({ isProj: true, k: 'wave', x: e.x + e.face * out, y: e.y, z: shell ? MOUTH.z : MUZZLE.z, vx: e.face * s.speed, face: e.face, life: (s.range + 16 - out) / s.speed, h: s, hit: new Set(), t: 0, src: e.mkey ?? 'other', cast: e.cast, big: bigOf(e), look: shell ? 'shell' : slug ? 'slug' : 'bullet', from: e.x, ...(R ? { ammo: R.ammo } : {}) });
+  W.projs.push({ isProj: true, k: 'wave', x: e.x + e.face * out, y: e.y, z: shell ? MOUTH.z : MUZZLE.z, vx: e.face * s.speed, face: e.face, life: (s.range + 16 - out) / s.speed, h: s, hit: new Set(), t: 0, src: e.mkey ?? 'other', cast: e.cast, big: bigOf(e), ...(ball ? { vy: ball.vy, burst: ball.burst, ...(ball.close ? { close: { ...ball.close, at: e.x } } : {}), ...(ball.vy ? { extra: true as const } : {}) } : {}), look: ball ? 'ball' : shell ? 'shell' : slug ? 'slug' : 'bullet', from: e.x, ...(R ? { ammo: R.ammo } : {}) });
   if (shell) { shellOut(e); return; }
+  if (ball) { if (!ball.vy) { flash(e, 11); dust(e.x, e.y, 5); shake(3); sfx('gunHeavy'); } return; }
   flash(e, slug ? 7 : 5); sfx(slug ? 'gunHeavy' : 'gun');
 }
 

@@ -1,6 +1,6 @@
 // Equipment data (SPEC M3.5 7., 9.): the nine slots, stat keys, one piece, and how monsters drop pieces.
 import { z } from 'zod';
-import { num, prob, Box } from './schemaBase';
+import { num, prob, BlastSpec, Box } from './schemaBase';
 import { BRANCH_IDS } from './branchSchema';
 import { CLASSES } from './classes';
 
@@ -45,7 +45,9 @@ export const Finish = z.object({ pull: z.object({ range: pos, depth: pos, to: nu
   dur: pos, armor: span, inv: span, box: Box, mult: pos, knock: num, stun: num.min(0) }).refine((f) => f.pull.time < f.dur, { message: 'pull.time 要小于 dur' });
 /** 黄铜 5 件 (BACKLOG 132): `n` waves, the outer ones drifting `drift` px off the row per px flown, each × `mult`, bursting at the first enemy. */
 export const Burst = z.object({ r: pos, top: pos, mult: pos, knock: num, stun: num.min(0) });
-export const Fan = z.object({ n: z.number().int().min(1).refine((n) => n % 2 === 1, { message: 'n 要是单数（中间一道直飞）' }), drift: num.min(0), mult: pos, burst: Burst });
+export const Fan = z.object({ n: z.number().int().min(1).refine((n) => n % 2 === 1, { message: 'n 要是单数（中间一道直飞）' }), drift: num.min(0), mult: pos, burst: Burst, /** px/s of the balls 散弹 sends (BACKLOG 211) and how far off its row each strikes; a wave has its own */ speed: pos.optional(), depth: pos.optional() });
+/** 巡夜者 5 件 on a 枪手 (BACKLOG 211): where a 手雷 went off `n` small ones hop out `hop` px (`air` s), roll `roll` px in `rollTime` s (the third `row` px off the row) and go off `fuse` s after. */
+export const Bomblets = z.object({ n: z.number().int().min(1), hop: num.min(0), air: pos, roll: num.min(0), rollTime: pos, fuse: pos, row: num.min(0), ...BlastSpec.shape }).strict().refine((b) => b.air + b.rollTime <= b.fuse + 1e-9, { message: '滚完（air + rollTime）才炸（fuse）' });
 /** 晨曦 5 件 (BACKLOG 132): a pillar `at` px ahead, `w` wide and ±`depth` deep, rising over `rise` s while it pulls, then one hit. */
 export const Pillar = z.object({ at: num.min(0), w: pos, depth: pos, top: pos, rise: pos, pull: z.object({ range: pos, depth: pos, time: pos, elite: num.min(0).max(1), boss: num.min(0).max(1) }),
   mult: pos, lift: num, stun: num.min(0), heavy: z.boolean() }).refine((p) => p.pull.time <= p.rise + 1e-9, { message: 'pull.time 不超过 rise（先拽后挑）' });
@@ -79,7 +81,7 @@ const RuneBonus = { pop: z.object({ mult: pos, knock: num, lift: num.min(0), stu
 export const Back = z.object({ within: pos, dur: pos, cancel: pos, armor: span, inv: span, bot: z.object({ presses: z.number().int().min(0), at: num.min(0) }) }).refine((b) => b.cancel <= b.dur, { message: 'cancel 不超过 dur' });
 const SaintBonus = { charge: pos.optional(), store: z.number().int().min(1).optional(), back: Back.optional(), first: num.min(0).optional(), keep: pos.optional(), dual: z.object({ delay: pos, mult: pos }).optional() };
 const Bonus = z.looseObject({ ...BloodBonus, ...RuneBonus, ...SaintBonus, cd: num.min(0).optional(), waveRange: pos.optional(), box: pos.optional(), walk: pos.optional(), stomp: Stomp.optional(), finish: Finish.optional(),
-  range: pos.optional(), depth: pos.optional(), reach: pos.optional(), fan: Fan.optional(), pillar: Pillar.optional() });
+  range: pos.optional(), depth: pos.optional(), reach: pos.optional(), /** `blast`: 手雷's radius × it (BACKLOG 211) */ blast: pos.optional(), bomblets: Bomblets.optional(), fan: Fan.optional(), pillar: Pillar.optional() });
 const Bonuses = z.partialRecord(z.enum(['2', '3', '5']), Bonus);
 export const SetData = z.object({ name: z.string().min(1), kind: z.enum(['armor', 'acc']), lv: ItemLv, branch: z.enum(BRANCH_IDS).optional(), skill: z.string().min(1),
   mark: z.string().regex(/^#[0-9a-f]{6}$/i), bonus: Bonuses,
@@ -139,6 +141,7 @@ export type SetData = z.infer<typeof SetData>;
 export type Stomp = z.infer<typeof Stomp>;
 export type Finish = z.infer<typeof Finish>;
 export type Fan = z.infer<typeof Fan>;
+export type Bomblets = z.infer<typeof Bomblets>;
 export type Burst = z.infer<typeof Burst>;
 export type Pillar = z.infer<typeof Pillar>;
 export type EpicData = z.infer<typeof EpicData>;

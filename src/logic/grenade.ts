@@ -2,7 +2,7 @@
 // bombs (logic/projectiles.ts). It leaves the hand, lands, rolls on with a small bounce and goes off when its fuse is out; one
 // of the hero's bullets, the 枪托 or any other blow of the gun sets it off at once, for more. Numbers: the skill's `lob`.
 import { W, sfx } from './state';
-import { ROOM } from './consts';
+import { inert, ROOM } from './consts';
 import { clamp, rnd } from './util';
 import { burst, dust, shake } from './fx';
 import { boxHit } from './combat';
@@ -10,6 +10,7 @@ import { blast } from './blast';
 import { inp } from './input';
 import { isSkillKey } from './branch';
 import { bigOf } from './pace';
+import { bombletsOf } from './setMoves';
 import type { Box, LobSpec, MoveSpec } from './data';
 import type { GrenadeProj, Hero, WaveProj } from './types';
 
@@ -54,9 +55,20 @@ function blow(p: GrenadeProj, k: number): void {
   if (p.dead) return; p.dead = true;
   shake(4); sfx('boom'); blowFx(p, p.L.r * p.big, k > 1);
   blast(p, p.L, { k, big: p.big, src: p.src, cast: p.cast });
+  if (!p.small) scatter(p);
+}
+/** 巡夜者 5 件 (BACKLOG 211): small ones hop out where it went off, one each way, the third toward the side with more enemies, a little off the row. */
+function scatter(p: GrenadeProj): void {
+  const B = bombletsOf(p.src); if (!B) return;
+  const foes = W.ents.filter((m) => !m.dead && !m.remove && !inert(m.kind) && m.state !== 'spawn'), more = foes.filter((m) => m.x > p.x).length - foes.filter((m) => m.x < p.x).length, side = Math.sign(more) || p.face;
+  const L: LobSpec = { t: 0, dist: B.hop, far: B.hop, near: B.hop, shot: 1, ...B };
+  for (let i = 0; i < B.n; i++) {
+    const f = i < 2 ? (i ? 1 : -1) : side, y = clamp(p.y + (i < 2 ? 0 : B.row * (p.y > (ROOM.top + ROOM.bot) / 2 ? -1 : 1)), ROOM.top, ROOM.bot);
+    W.projs.push({ isProj: true, k: 'grenade', x0: p.x, z0: p.z + 4, x: p.x, y, z: p.z + 4, land: p.x + f * B.hop, face: f, t: 0, L, cast: p.cast, src: p.src, big: p.big, down: false, small: true });
+  }
 }
 
-const live = (): GrenadeProj[] => W.projs.filter((p): p is GrenadeProj => p.k === 'grenade' && !p.dead);
+const live = (): GrenadeProj[] => W.projs.filter((p): p is GrenadeProj => p.k === 'grenade' && !p.dead && !p.small);
 /** A bullet at `p` (its step done; `from`: where it set out, on its first step) meets a grenade: it goes off, for more. True: the bullet is spent. */
 export function shotAt(p: WaveProj, depth: number, top: number): boolean {
   for (const g of live()) {
