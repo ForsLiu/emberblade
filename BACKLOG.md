@@ -1183,7 +1183,7 @@
   - 这个工作流不是 `automerge` 等的任务：去掉 `[WIP]` 之前，先看它在最后一个提交上是绿的，把那次运行的链接贴进 PR。
   - 验收：SPEC 验收“电脑版”里除 Releases 以外的全部；PR 里写明新依赖的理由、安装包多大。
 
-- [ ] **194 电脑版发布到 GitHub Releases**
+- [x] **194 电脑版发布到 GitHub Releases**
   - `desktop.yml` 加发布一步（只在 master 上、试跑通过以后）：标签 `windows` 换成最新的安装包和校验值；`package.json` 的版本号是新的就另存一份 `v{版本号}`；说明用 `STORY.md`“下载页”。`pages.yml` 里单独一个任务叫起它，不等网页版部署；`deploy-pages` 失败时自动重试一次（最近 30 次失败过 3 次）。权限只给那一个任务：`pages.yml` 里叫起它的任务 `actions: write`，`desktop.yml` 里发 Releases 的任务 `contents: write`，别的任务照旧只读。README 加“电脑版”一节：下载链接、没有签名会弹什么、存档在哪、和网页版分开。
   - 合并以后才看得到结果：合并后等这一次 `desktop.yml` 跑完，下载安装包核对校验值，把结果写进 `PROGRESS.md`；不绿就马上修，这一项才算完。
   - 验收：SPEC 验收“电脑版”全部；`automerge` 一段逐字没动（PR 里贴 diff）；电脑版打包失败时网页版照常部署，反过来也一样。

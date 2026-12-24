@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.again.outputs.page_url }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -42,4 +42,20 @@ jobs:
         with:
           path: dist
       - id: deployment
+        continue-on-error: true
         uses: actions/deploy-pages@v4
+      # It fails now and then for no reason of ours, and the site stayed on the old build unnoticed: once more (BACKLOG 194)
+      - id: again
+        if: steps.deployment.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+
+  # The Windows build, on its own: neither waits for the other or fails with it. A merge made with GITHUB_TOKEN starts no
+  # push workflow, a workflow_dispatch it may start.
+  desktop:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - run: gh workflow run desktop.yml --repo "$GITHUB_REPOSITORY" --ref master
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

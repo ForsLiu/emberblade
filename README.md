@@ -48,7 +48,14 @@ e2e 的截图在 `test-results/shots/`。
 
 ## 电脑版（Windows）
 
-`desktop/` 是 Electron 壳子，套的就是网页版那份 `dist/`；它有自己的 `package.json` 和锁文件，根目录的 `npm install` 不下载 Electron。`.github/workflows/desktop.yml` 在 Windows 上打包、静默安装、真玩一间、卸载，安装包在那次运行的附件里。存档在 `%APPDATA%/坠星`，和网页版是分开的。本机（Linux）试跑：
+下载：https://github.com/ForsLiu/emberblade/releases/download/windows/zhuixing-setup.exe （永远是最新的一份；校验值和说明在 [windows 这个发布页](https://github.com/ForsLiu/emberblade/releases/tag/windows)，每个版本号另存一份 `v{版本号}`）
+
+- 双击安装，不要管理员权限。没有数字签名，Windows 可能弹“Windows 已保护你的电脑”：点“更多信息”，再点“仍要运行”。
+- 存档在 `%APPDATA%/坠星`，和网页版是分开的；卸载不会删存档。
+
+每次 PR 合并后由 `pages.yml` 叫起 `desktop.yml`，试跑通过才发布。
+
+`desktop/` 是 Electron 壳子，套的就是网页版那份 `dist/`；它有自己的 `package.json` 和锁文件，根目录的 `npm install` 不下载 Electron。`.github/workflows/desktop.yml` 在 Windows 上打包、静默安装、真玩一间、卸载，改到 `desktop/` 的 PR 也跑一遍，安装包在那次运行的附件里，不发布。本机（Linux）试跑：
 
     npm run build
     cd desktop && npm install && npx install-electron
