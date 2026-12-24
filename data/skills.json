@@ -330,5 +330,31 @@
     "hover": {"z": 50, "rise": 0.16, "to": 0.95},
     "multi": {"from": 0.18, "to": 0.95, "every": 0.098, "box": [0, 120, 22, -90, 30], "mult": 0.5, "knock": 12, "stun": 0.3, "gun": true},
     "bot": {"from": 10, "to": 105}
+  },
+  "bigShot": {
+    "name": "加农炮", "desc": "一发大炮弹，打中就炸开。", "school": "cannon", "cls": "gunner", "cat": "heavy", "from": {"level": 3}, "lv": 3, "type": "phys", "ways": ["direct"],
+    "armor": [0, 0.24], "inv": null, "mp": 35, "cd": 5, "dur": 0.62, "cancel": 0.46, "lunge": [0.22, 0.34, -150],
+    "shots": [{"t": 0.22, "speed": 420, "range": 300, "depth": 14, "top": 48, "pierce": false, "mult": 3.2, "knock": 180, "stun": 0.5, "stop": 0.08, "heavy": true,
+      "boom": {"r": 46, "yScale": 0.35, "top": 60, "mult": 1.4, "knock": 100, "stun": 0.5, "stop": 0.05}}],
+    "bot": {"to": 270}
+  },
+  "windup": {
+    "name": "发条兵", "desc": "放下一个小兵，跑向敌人自爆。", "school": "clock", "cls": "gunner", "cat": "machine", "from": {"level": 6}, "lv": 6, "type": "phys", "ways": ["direct"],
+    "armor": false, "inv": null, "mp": 30, "cd": 6, "dur": 0.4, "cancel": 0.3,
+    "machine": {"kind": "windup", "t": 0.16, "ahead": 30, "life": 8, "speed": 130, "sight": 260, "run": 160, "touch": 8,
+      "blast": {"r": 46, "yScale": 0.35, "top": 60, "mult": 2.2, "knock": 60, "lift": 160, "stun": 0.5, "stop": 0.05}},
+    "bot": {"to": 240}
+  },
+  "flamer": {
+    "name": "火焰喷射器", "abbr": "喷火", "desc": "朝前喷一段火，边喷边往前压。", "school": "cannon", "cls": "gunner", "cat": "heavy", "from": {"core": "harold"}, "lv": 9, "type": "phys", "ways": ["direct", "dot"],
+    "armor": true, "inv": null, "mp": 45, "cd": 8, "dur": 1.3, "cancel": 1.1, "move": 40, "lockFace": true, "stopNear": 10,
+    "multi": {"from": 0.16, "to": 1.12, "every": 0.115, "box": [0, 104, 20, 0, 44], "mult": 0.38, "knock": 14, "stun": 0.3, "status": "burn"},
+    "bot": {"to": 90}
+  },
+  "turret": {
+    "name": "哨戒炮台", "abbr": "炮台", "desc": "架一座小炮台，你打谁它打谁。", "school": "clock", "cls": "gunner", "cat": "machine", "from": {"core": "foreman"}, "lv": 13, "type": "phys", "ways": ["direct"],
+    "armor": false, "inv": null, "mp": 45, "cd": 10, "dur": 0.45, "cancel": 0.32,
+    "machine": {"kind": "turret", "t": 0.18, "ahead": 44, "life": 12, "every": 0.7, "range": 230, "mult": 0.32, "knock": 10, "stun": 0.2, "stop": 0},
+    "bot": {"to": 240}
   }
 }

@@ -6,8 +6,8 @@ import { BRANCH_IDS, CircleSkill, Circles, WEAPONS } from './branchSchema';
 import { CLASSES } from './classes';
 
 /** Who a skill belongs to: everyone (通用) or one branch (SPEC M3.6 数据改动). */
-export const SCHOOLS = ['common', ...BRANCH_IDS, 'pistol'] as const; // 双枪客's basic skills come before the branch itself (BACKLOG 204; the branch: 209)
-export const CATS = ['sword', 'circle', 'gun', 'other'] as const;
+export const SCHOOLS = ['common', ...BRANCH_IDS, 'cannon', 'clock', 'pistol'] as const; // the 枪手's basic skills come before the branches themselves (BACKLOG 204, 205; the branches: 207–209)
+export const CATS = ['sword', 'circle', 'gun', 'heavy', 'machine', 'other'] as const;
 /**
  * How a skill is learned: at the start, on reaching a level (BACKLOG 85), from a boss's star core (the boss id), from a
  * master (their id; the master teaches it when the branch is picked). A chapter 2 core teaches by branch (SPEC M4 2.).

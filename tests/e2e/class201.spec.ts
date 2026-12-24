@@ -16,8 +16,8 @@ test('d: 修炼场, another class: its own branches and skills only', async ({ b
   await page.screenshot({ path: `${SHOTS}/201_dojo_gunner.png` });
   await page.keyboard.press('KeyK');
   await expect(page.locator('#ovSkills')).toHaveClass(/show/);
-  expect(await page.locator('#skList [data-row]').evaluateAll((l) => l.map((e) => (e as HTMLElement).dataset.row))).toEqual(['guard', 'kick', 'scatter', 'grenade', 'fanfire', 'spinKick', 'hover']);
-  expect(await page.locator('#skList .skGroup').allTextContents()).toEqual(['通用', '双枪客']); // its basic skills come before the branch (BACKLOG 204)
+  expect(await page.locator('#skList [data-row]').evaluateAll((l) => l.map((e) => (e as HTMLElement).dataset.row))).toEqual(['guard', 'kick', 'scatter', 'grenade', 'fanfire', 'bigShot', 'flamer', 'windup', 'turret', 'spinKick', 'hover']);
+  expect(await page.locator('#skList .skGroup').allTextContents()).toEqual(['通用', '重炮手', '发条师', '双枪客']); // its basic skills come before the branches (BACKLOG 204, 205)
   await page.screenshot({ path: `${SHOTS}/201_skills_gunner.png` });
   await page.keyboard.press('KeyK');
   await page.keyboard.press('KeyX');

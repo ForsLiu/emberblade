@@ -19,7 +19,13 @@ export function drawGun(): void {
   if (butting(h)) { // held by the barrel, the grip out in front
     px(8, -1, 5, 2, STONE); px(13, -2, 4, 5, STONE_DK); px(13, -1, 4, 3, BRASS); px(17, -2, 3, 4, WOOD); px(19, -4, 3, 5, WOOD); px(19, 0, 3, 1, WOOD_DK); return;
   }
-  const load = h?.state === 'move' && h.mkey === 'reload';
+  const k = h?.state === 'move' ? h.mkey : null, load = k === 'reload';
+  if (k === 'bigShot') { // the folding cannon on the shoulder (BACKLOG 205)
+    px(-5, -8, 8, 9, WOOD); px(-5, -8, 8, 2, '#8a6440'); px(3, -9, 17, 10, STONE_DK); px(3, -9, 17, 2, STONE_LT); px(3, -7, 17, 3, STONE); px(8, -10, 3, 12, BRASS); px(20, -11, 5, 14, STONE_DK); px(20, -11, 5, 2, STONE); px(24, -8, 1, 8, '#1b1b22'); px(5, 1, 3, 5, WOOD_DK); return;
+  }
+  if (k === 'flamer') { // a brass tank under the arm, a long nozzle
+    px(-3, 0, 10, 8, BRASS); px(-3, 0, 10, 2, GOLD); px(1, 0, 2, 8, STONE_DK); px(7, 1, 11, 4, STONE_DK); px(7, 1, 11, 1, STONE_LT); px(18, 0, 4, 6, BRASS); px(21, 1, 1, 4, '#1b1b22'); px(9, 5, 2, 4, WOOD); return;
+  }
   px(8, 0, 3, 3, WOOD); px(8, 3, 2, 2, WOOD_DK); px(9, -3, 1, 2, BRASS); // grip, hammer
   px(10, -2, 5, 4, STONE_DK); px(15, -2, 7, 2, STONE); px(15, -2, 7, 1, STONE_LT); px(20, -3, 1, 1, STONE_LT); // frame, barrel, sight
   if (load) { const s = Math.floor(game.atime * 14) % 2; px(11, 2, 4, 4, BRASS); px(12 + s, 3, 1, 1, STONE_DK); px(13 - s, 4, 1, 1, STONE_DK); }
@@ -43,6 +49,11 @@ export function gunPose(h: Hero, p: Pose, walk: () => void): void {
     p.crouch = 0; p.lean = -5 * u; p.legA = 4 + 11 * u; p.liftA = 27 * u; p.legB = -3; p.arm = 1.5;
   } else if (k === 'grenade') { // wound up behind, thrown over
     const u = clamp((t - 0.06) / 0.08, 0, 1); p.crouch = u < 1 ? 1 : 0; p.lean = -3 + 7 * u; p.arm = -2.3 + 3.1 * u; p.legA = 6; p.legB = -6;
+  } else if (k === 'bigShot') { // shouldered on a wide stance, thrown back by the shot
+    const f = d.shots![0].t, u = t < f ? clamp(t / 0.12, 0, 1) : 1, b = kick(f, 1); p.crouch = 3 * u; p.lean = 2 * u + 8 * b; p.legA = 8 * u; p.legB = -8 * u; p.arm = -0.05 + 0.3 * b;
+  } else if (k === 'flamer') { p.crouch = 2; p.lean = -1; p.arm = 0.03 * Math.sin(t * 40); still(); }
+  else if (k === 'windup' || k === 'turret') { // down on one knee, it is set on the floor
+    const u = clamp(t / 0.12, 0, 1) * clamp((d.dur - t) / 0.12, 0, 1); p.crouch = 8 * u; p.lean = 5 * u; p.legA = 7; p.legB = -7; p.arm = 0.2 + 0.9 * u;
   } else if (k === 'fanfire') { // braced low, the gun jumping shot after shot
     p.crouch = 2; p.lean = 1; p.legA = 6; p.legB = -6; p.arm = (d.shots ?? []).reduce((a, s) => (t >= s.t ? kick(s.t, 0.3) : a), 0.05);
   } else if (k === 'spinKick') { // one leg all the way round, then leaning back and up
@@ -63,6 +74,11 @@ export function drawGrenade(p: GrenadeProj, sx: number): void {
 
 /** A bullet (docs/ART.md): a short star-gold line, 6 px of faint tail; the 重弹 a size bigger. */
 export function drawBullet(p: WaveProj, sx: number): void {
+  if (p.look === 'shell') { // 加农炮's (BACKLOG 205): a black iron ball with a star-gold core, fire and smoke behind
+    const y = Math.round(p.y - p.z), f = p.face, a = g.globalAlpha, w = Math.floor(p.t * 40) % 2;
+    for (let i = 0; i < 4; i++) { g.globalAlpha = a * (0.7 - i * 0.15); px(sx - f * (9 + i * 6) - 3, y - 3 + i % 2 + w, 6, 6 - i, i < 1 ? FIRE : i < 2 ? '#c46a2a' : STONE_DK); }
+    g.globalAlpha = a; px(sx - 4, y - 6, 8, 12, '#1b1b22'); px(sx - 6, y - 4, 12, 8, '#1b1b22'); px(sx - 4, y - 5, 4, 2, STONE); px(sx - 2, y - 2, 5, 5, GOLD); px(sx - 1, y - 1, 3, 3, STAR); return;
+  }
   const big = p.look === 'slug', y = Math.round(p.y - p.z), w = big ? 6 : 4, hi = big ? 3 : 2, f = p.face, a = g.globalAlpha;
   const x = f > 0 ? sx - w : sx;
   g.globalAlpha = a * 0.45; px(f > 0 ? x - 6 : x + w, y, 6, 1, GOLD); g.globalAlpha = a;

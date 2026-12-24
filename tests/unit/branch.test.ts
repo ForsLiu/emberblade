@@ -87,7 +87,7 @@ describe('data/branches.json', () => {
 
   it('star cores teach by skill id: 老霍克 坠星斩, 巴克 旋刃, 哈罗德 夺血, 大工头 炎魂阵, 鲍尔 剑气斩 (BACKLOG 85)', () => {
     const B = DEFAULT_DATA.bosses;
-    expect([B.hawk.skill, B.buck.skill, B.harold.skill, B.foreman.skill, B.baul.skill]).toEqual([{ swordsman: 'meteor', gunner: 'grenade' }, { swordsman: 'spin', gunner: 'fanfire' }, { swordsman: 'drain' }, { swordsman: 'fireCircle' }, { swordsman: 'slash', gunner: 'hover' }]); // by class (BACKLOG 201); the 枪手's 手雷, 快枪, 滞空射击 (BACKLOG 204)
+    expect([B.hawk.skill, B.buck.skill, B.harold.skill, B.foreman.skill, B.baul.skill]).toEqual([{ swordsman: 'meteor', gunner: 'grenade' }, { swordsman: 'spin', gunner: 'fanfire' }, { swordsman: 'drain', gunner: 'flamer' }, { swordsman: 'fireCircle', gunner: 'turret' }, { swordsman: 'slash', gunner: 'hover' }]); // by class (BACKLOG 201); the 枪手's 手雷, 快枪, 滞空射击 (BACKLOG 204), 火焰喷射器, 哨戒炮台 (BACKLOG 205)
     for (const [k, b] of Object.entries(B)) for (const s of typeof b.skill === 'string' ? [b.skill] : Object.values(b.skill ?? {})) expect(DEFAULT_DATA.skills[s].from, k).toEqual({ core: k });
   });
 
@@ -121,7 +121,7 @@ describe('data/branches.json', () => {
       if ('master' in f) { expect(lv, k).toBe(STORY_PICK_LV); seen.master++; }
       if ('lake' in f) { expect(lv, `${k}: 镜湖 is Lv 35 (SPEC M4 8.)`).toBe(35); seen.lake++; }
     }
-    expect(gun).toEqual({ level: 1, core: 3, master: 0, lake: 0 }); // the 枪手's (BACKLOG 204)
+    expect(gun).toEqual({ level: 3, core: 5, master: 0, lake: 0 }); // the 枪手's (BACKLOG 204, 205)
     expect(sword).toEqual({ level: 3, core: 14, master: 3, lake: 1 }); // BACKLOG 112: 格挡 from the 镜湖 // M4: the nine branch skills come from chapter 2 star cores
   });
 

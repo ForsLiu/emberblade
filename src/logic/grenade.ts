@@ -1,16 +1,14 @@
 // 手雷 (BACKLOG 204, docs/CLASS.md 枪手·通用技能, SPEC M8 枪手技能总表): the hero's own thrown thing, apart from the enemies'
 // bombs (logic/projectiles.ts). It leaves the hand, lands, rolls on with a small bounce and goes off when its fuse is out; one
 // of the hero's bullets, the 枪托 or any other blow of the gun sets it off at once, for more. Numbers: the skill's `lob`.
-import { game, W, sfx } from './state';
+import { W, sfx } from './state';
 import { ROOM } from './consts';
 import { clamp, rnd } from './util';
-import { burst, dbgPush, dust, shake } from './fx';
-import { boxHit, hitTarget } from './combat';
-import { inEllipse } from './zones';
-import { strikeSpots } from './choice';
+import { burst, dust, shake } from './fx';
+import { boxHit } from './combat';
+import { blast } from './blast';
 import { inp } from './input';
 import { isSkillKey } from './branch';
-import { statusOf } from './status';
 import { bigOf } from './pace';
 import type { Box, LobSpec, MoveSpec } from './data';
 import type { GrenadeProj, Hero, WaveProj } from './types';
@@ -54,15 +52,8 @@ export function updateGrenade(p: GrenadeProj): void {
 /** It goes off, × `k`: everything within its ellipse is struck once, thrown outward. A 重击. */
 function blow(p: GrenadeProj, k: number): void {
   if (p.dead) return; p.dead = true;
-  const L = p.L, h = W.hero; if (!h) return;
-  const r = L.r * p.big, ry = r * L.yScale, top = L.top * p.big, z = { x: p.x, y: p.y, rx: r, ry };
-  shake(4); sfx('boom'); blowFx(p, r, k > 1);
-  dbgPush(p.x - r, p.x + r, p.y, ry, 0, top, 0, 0.25);
-  const spec = { mult: (L.mult ?? 1) * k, knock: L.knock, lift: L.lift, stun: L.stun, stop: L.stop, heavy: L.heavy };
-  /** `w`: its body's width counts, as for any blow. */
-  const near = (x: number, y: number, w: number): boolean => inEllipse(z, p.x + Math.sign(x - p.x) * Math.max(0, Math.abs(x - p.x) - w / 2), y);
-  for (const m of W.ents) if (!m.dead && !m.remove && m.state !== 'spawn' && statusOf(m) !== 'inv' && m.z < top && near(m.x, m.y, m.w)) hitTarget(h, m, spec, p.x, p.src, p.cast);
-  if (game.choice) strikeSpots((s) => s.z < top && near(s.x, s.y, s.w), { heavy: L.heavy, cast: p.cast, key: p.src });
+  shake(4); sfx('boom'); blowFx(p, p.L.r * p.big, k > 1);
+  blast(p, p.L, { k, big: p.big, src: p.src, cast: p.cast });
 }
 
 const live = (): GrenadeProj[] => W.projs.filter((p): p is GrenadeProj => p.k === 'grenade' && !p.dead);

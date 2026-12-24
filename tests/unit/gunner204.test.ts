@@ -21,7 +21,7 @@ import { skillInfo } from '../../src/logic/skillInfo';
 import { barName } from '../../src/logic/branch';
 import { learned } from '../../src/logic/absorb';
 import { statusOf } from '../../src/logic/status';
-import { keepsCopy, SAVE_VERSION, upgrade } from '../../src/logic/saveVersion';
+import { keepsCopy, STEPS, upgrade } from '../../src/logic/saveVersion';
 import type { GrenadeProj, Mon } from '../../src/logic/types';
 
 const S = DEFAULT_DATA.skills, L = S.grenade.lob!, F = S.fanfire.fan!;
@@ -173,13 +173,15 @@ describe('learning them', () => {
     expect(has({ lv: 8, cleared: 0 })).toEqual([]); expect(has({ lv: 9, cleared: 0 })).toEqual(['spinKick']); expect(has({ lv: 4, cleared: 1 })).toEqual(['grenade']); expect(has({ lv: 8, cleared: 2 })).toEqual(['grenade', 'fanfire']); expect(has({ lv: 20, cleared: 5 })).toHaveLength(4);
     Object.assign(save, newSave(), { lv: 50, cleared: 5 }); expect(['grenade', 'fanfire', 'spinKick', 'hover'].filter(learned)).toEqual([]);
   });
-  const one = (s: object): Record<string, unknown> => (upgrade({ v: 4, slots: [s] }, 4).slots as Record<string, unknown>[])[0];
+  /** The steps up to version 5, BACKLOG 204's own (205's: gunner205.test.ts). */
+  const TO5 = STEPS.slice(0, 5);
+  const one = (s: object): Record<string, unknown> => (upgrade({ v: 4, slots: [s] }, 4, TO5).slots as Record<string, unknown>[])[0];
   it('补学: the 枪手 BACKLOG 203 stored finds them in the first empty slots and in `fresh`; read again, nothing more', () => {
     const r = JSON.parse((JSON.parse(fs.readFileSync('tests/fixtures/saves/v4.json', 'utf8')) as { storage: Record<string, string> }).storage['ember-trial-roster']), was = r.slots[0];
     expect([r.v, was.cls, was.cleared, was.lv]).toEqual([4, 'gunner', 2, 9]); expect(was.bar.filter(Boolean)).toEqual(['kick', 'scatter']);
-    const now = upgrade(r, 4), s = (now.slots as typeof was[])[0], NEW = ['grenade', 'fanfire', 'spinKick'];
-    expect(now.v).toBe(SAVE_VERSION); expect(s.bar.slice(0, 5)).toEqual(['kick', 'scatter', ...NEW]); expect(s.fresh).toEqual(NEW); expect({ ...s, bar: was.bar, fresh: was.fresh }).toEqual(was); expect(was.bar.filter(Boolean)).toHaveLength(2);
-    expect(upgrade(now, SAVE_VERSION)).toEqual(now); expect(keepsCopy(4, 5)).toBe(false);
+    const now = upgrade(r, 4, TO5), s = (now.slots as typeof was[])[0], NEW = ['grenade', 'fanfire', 'spinKick'];
+    expect(now.v).toBe(5); expect(s.bar.slice(0, 5)).toEqual(['kick', 'scatter', ...NEW]); expect(s.fresh).toEqual(NEW); expect({ ...s, bar: was.bar, fresh: was.fresh }).toEqual(was); expect(was.bar.filter(Boolean)).toHaveLength(2);
+    expect(upgrade(now, 5, TO5)).toEqual(now); expect(keepsCopy(4, 5)).toBe(false);
     game.dojo = null; Object.assign(save, JSON.parse(JSON.stringify(s))); fixSave(); expect(save.bar).toEqual(s.bar); expect(save.fresh).toEqual(NEW);
   });
   it('補 only what is within reach; a full bar keeps its own; the 剑士 and an empty place stay as they were', () => {

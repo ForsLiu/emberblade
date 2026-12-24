@@ -39,7 +39,7 @@ beforeEach(() => fresh());
 afterEach(() => { endDojo(); if (game.train) { game.train = null; } game.mode = 'title'; Object.assign(inp, { ax: 0, ay: 0, buf: null }); });
 
 /** The 枪手's skills so far, in data order. */
-const GUN = ['kick', 'scatter', 'grenade', 'fanfire', 'spinKick', 'hover'];
+const GUN = ['kick', 'scatter', 'grenade', 'fanfire', 'spinKick', 'hover', 'bigShot', 'windup', 'flamer', 'turret'];
 
 describe('the data says whose it is', () => {
   it('every skill but 格挡 and the 枪手\'s own, is the 剑士\'s, every weapon is somebody\'s; each class that has numbers or can be picked has growth', () => {
@@ -94,8 +94,8 @@ describe('the 枪手, with the skills it has so far (BACKLOG 202, 204)', () => {
     fresh('gunner', { lv: 50, cleared: 5, finished: true, bar: [...Array<null>(12).fill(null), 'rise', 'meteor'], fresh: ['rise'] });
     expect(learnedSkills()).toEqual(GUN); expect(tidyLayout().filter(Boolean)).toEqual(GUN);
     expect(save.bar.every((k) => k === null)).toBe(true); expect(save.fresh).toEqual([]);
-    for (let l = 1; l <= 50; l++) expect(levelSkills(l)).toEqual(l === 9 ? ['spinKick'] : []);
-    for (const [k, B] of Object.entries(W.D.bosses)) expect(coreSkill(B, save.branch), k).toBe({ hawk: 'grenade', buck: 'fanfire', baul: 'hover' }[k] ?? null);
+    for (let l = 1; l <= 50; l++) expect(levelSkills(l)).toEqual({ 3: ['bigShot'], 6: ['windup'], 9: ['spinKick'] }[l] ?? []);
+    for (const [k, B] of Object.entries(W.D.bosses)) expect(coreSkill(B, save.branch), k).toBe({ hawk: 'grenade', buck: 'fanfire', harold: 'flamer', foreman: 'turret', baul: 'hover' }[k] ?? null);
     expect(pickCopies(W.D.bosses.shadow)).toEqual([]); save.uses = { rise: 9 }; expect(pickCopies(W.D.bosses.shadow)).toEqual([]);
     expect([myBranches(), needsTraining(), pickWaits()]).toEqual([[], false, false]);
     expect(['town.masters', 'town.pick', 'town.lv']).not.toContain(guideKey(save));

@@ -3,6 +3,7 @@
 // greyed with the level and where they come from), the hero's school last with its passives; then the fixed-key moves.
 // A learned skill is dragged with the mouse, or picked up by a long touch (`skillbar.hold` seconds): into a slot, between
 // slots (they swap), or out of the slots (that slot is left empty). Names still show their info (ui/skillTip.ts).
+import { SCHOOLS } from '../logic/skillSchema';
 import type { BranchId, School, SkillKey } from '../logic/data';
 import { classSkill, myBranches } from '../logic/heroClass';
 import { game, save, W, writeSave } from '../logic/state';
@@ -41,7 +42,7 @@ function renderBar(): void {
 function schools(): School[] {
   const own = save.branch, mine: School[] = ['common', ...(own ? [own] : []), ...myBranches().filter((b) => b !== own)];
   // the basic skills of a branch not made yet (BACKLOG 204) are there too
-  return [...new Set([...mine, ...skillIds().filter((k) => classSkill(k)).map((k) => W.D.skills[k].school)])];
+  return [...new Set([...mine, ...SCHOOLS.filter((s) => skillIds().some((k) => classSkill(k) && W.D.skills[k].school === s))])];
 }
 
 /** Every skill of the hero's class by school (the default order of `skillbar.order`). */
