@@ -12,10 +12,10 @@
       { "tone": [2093, 2093, 0.5, 0.05], "wave": "sine", "at": 0.24 }
     ] },
     "swing": { "parts": [
-      { "noise": [0.13, 2400, 700, 0.22], "filter": "bandpass", "q": 1.2, "at": 0 }
+      { "noise": [0.13, 2400, 700, 0.369], "filter": "bandpass", "q": 1.2, "at": 0 }
     ] },
     "heavy": { "parts": [
-      { "noise": [0.22, 1600, 300, 0.32], "filter": "bandpass", "q": 1.2, "at": 0 }
+      { "noise": [0.22, 1600, 300, 0.506], "filter": "bandpass", "q": 1.2, "at": 0 }
     ] },
     "brk": { "parts": [
       { "noise": [0.12, 3600, 900, 0.34], "filter": "bandpass", "q": 1.2, "at": 0 },
@@ -34,10 +34,10 @@
       { "tone": [220, 90, 0.18, 0.25], "wave": "sawtooth", "at": 0 }
     ] },
     "jump": { "parts": [
-      { "tone": [300, 600, 0.1, 0.1], "wave": "triangle", "at": 0 }
+      { "tone": [300, 600, 0.1, 0.126], "wave": "triangle", "at": 0 }
     ] },
     "land": { "parts": [
-      { "noise": [0.08, 500, 120, 0.22], "filter": "lowpass", "q": 1.2, "at": 0 }
+      { "noise": [0.08, 500, 120, 0.465], "filter": "lowpass", "q": 1.2, "at": 0 }
     ] },
     "skill": { "parts": [
       { "tone": [400, 900, 0.18, 0.13], "wave": "triangle", "at": 0 },

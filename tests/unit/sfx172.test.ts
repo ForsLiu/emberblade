@@ -21,6 +21,8 @@ import type { Mon } from '../../src/logic/types';
 
 const D = DEFAULT_DATA.sfx, M = D.mix;
 
+/** Made louder on purpose since (BACKLOG 196, SPEC M7 10.): dB on top of what `before` says. */
+const LOUDER: Record<string, number> = { swing: 4.5, heavy: 4, jump: 2, land: 6.5 };
 /** What src/audio.ts played before BACKLOG 172, word for word: every call it made, in order. */
 type Call = ['noise', number, number, number, number, string, number] | ['tone', number, number, number, number, string, number];
 function before(n: string): Call[] {
@@ -54,12 +56,12 @@ function before(n: string): Call[] {
 }
 
 describe('data/sfx.json', () => {
-  it('the 21 old sounds play exactly the sweeps they played from the code', () => {
+  it('the 21 old sounds play exactly the sweeps they played from the code, four of them louder (BACKLOG 196)', () => {
     const old = SFX_NAMES.slice(0, 21); expect(old).toContain('bell');
     for (const n of old) {
       const was = before(n), now = notesOf(D, n); expect(now.length, n).toBe(was.length);
       now.forEach((p, i) => {
-        const w = was[i]; expect(p.k, n).toBe(w[0]); expect(p.v1).toBe(0.001);
+        const w = was[i], up = LOUDER[n]; if (up) { expect(20 * Math.log10(p.v0 / (w[4] as number)), n).toBeCloseTo(up, 1); w[4] = p.v0; } expect(p.k, n).toBe(w[0]); expect(p.v1).toBe(0.001);
         const got = p.k === 'tone' ? [p.f0, p.f1, p.dur, p.v0, p.wave, p.at] : [p.dur, p.f0, p.f1, p.v0, p.filter, p.q];
         w.slice(1).forEach((x, j) => (typeof x === 'number' ? expect(got[j] as number, `${n} ${i} ${j}`).toBeCloseTo(x, 9) : expect(got[j], n).toBe(x)));
         if (p.k === 'noise') expect(p.at).toBe(0);
