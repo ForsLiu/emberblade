@@ -171,7 +171,7 @@ function waveBurst(p: WaveProj, m: Mon): void {
   }
 }
 /** One of the 枪手's bullets (logic/gunner.ts). */
-export const isBullet = (p: WaveProj): boolean => p.look === 'bullet' || p.look === 'slug' || p.look === 'shell';
+export const isBullet = (p: WaveProj): boolean => p.look === 'bullet' || p.look === 'slug' || p.look === 'shell' || p.look === 'ball';
 /** 天洞's three spots (BACKLOG 166b) in the way of the hero's wave: each once, and once it has counted on its hand it decides nothing more. True: it ends there. */
 function waveSpots(p: WaveProj): boolean {
   const on = (s: Spot): boolean => !p.hit.has(s) && Math.abs(s.x - p.x) < 14 + s.w / 2 && Math.abs(s.y - p.y) < waveDepth(p) && s.z < waveTop(p);
@@ -198,7 +198,8 @@ export function updateProjs(dt: number): void {
         const from = p.k === 'wave' ? p.from : undefined, over = from === undefined ? Math.abs(m.x - p.x) < 14 + m.w / 2 : (m.x - from) * p.face + m.w / 2 >= 0 && (m.x - p.x) * p.face < 14 + m.w / 2;
         if (over && Math.abs(m.y - p.y) < waveDepth(p) && m.z < waveTop(p)) {
           p.hit.add(m);
-          const hp0 = m.hp, hit = (): boolean => (p.k === 'wave' && p.ammo ? strikeWith(p.ammo, m, p.hit.size > 1 ? { ...p.h, stop: 0 } : p.h /* 穿甲弹 stops the game only at the first */, p.x - p.face * 40, p.src, p.cast) : hitTarget(W.hero!, m, p.h, p.x - p.face * 40, p.src, p.cast)); // the 统领's waves merge their numbers (BACKLOG 126)
+          const C = p.close, hs = C && Math.abs(m.x - W.hero!.x) - m.w / 2 <= C.within * (p.big ?? 1) ? { ...p.h, mult: (p.h.mult ?? 1) * C.mult, heavy: C.heavy } : p.h; // 散弹's rule in its face, for its balls too (BACKLOG 211)
+          const hp0 = m.hp, hit = (): boolean => (p.k === 'wave' && p.ammo ? strikeWith(p.ammo, m, p.hit.size > 1 ? { ...hs, stop: 0 } : hs /* 穿甲弹 stops the game only at the first */, p.x - p.face * 40, p.src, p.cast) : hitTarget(W.hero!, m, hs, p.x - p.face * 40, p.src, p.cast)); // the 统领's waves merge their numbers (BACKLOG 126)
           const got = p.merge ? mergedFrom(p.merge, hit) : hit(); if (got && p.carried) p.carried.add(m);
           if (got && p.k === 'wave' && p.ammo) volleyOver(p.ammo, [m], p.h.mult ?? 1, p.src, p.cast); // 爆裂弹, 跳弹 (BACKLOG 209)
           if (p.boon) boonDmg(p.boon, Math.max(0, hp0 - Math.max(0, m.hp))); // 剑鸣 (BACKLOG 154): counted under the 残光

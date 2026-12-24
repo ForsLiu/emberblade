@@ -28,6 +28,8 @@ const poses = (): [string, Partial<Hero>][] => [
   ['roll', roll(0.13)], ['guard', { state: 'guard' }], ['hurt', { state: 'hurt' }], ['air', { state: 'air', vz: 50 }], ['down', { state: 'down' }], ['dead', { state: 'dead' }], ['getup', { state: 'getup' }],
   ['shot', own('atk1', 0.07)], ['slug', own('atk3', 0.13)], ['turning the gun', own('butt', 0.05)], ['butt', own('butt', 0.17)], ['reload', own('reload', 0.2)], ['slide', own('dash', 0.12, { vx: 250 })], ['jump shot', own('air', 0.1)],
   ...['kick', 'scatter', 'grenade', 'fanfire', 'spinKick', 'hover', 'bigShot', 'flamer', 'windup', 'turret'].map((k): [string, Partial<Hero>] => [k, skill(k, 0.15)]),
+  // BACKLOG 211: the moves the 通用 sets make of them have no `hits` (散弹's balls) or no `shots` (the ring after 快枪): once the picture threw
+  ['balls', skill('scatter', 0.15, { move: { ...M.st.W.D.skills.scatter, hits: undefined, shots: [{ ...M.st.W.D.moves.gunner.atk1.shots![0], t: 0.1 }] } as Hero['move'] })], ['ring', skill('fanfire', 0.15, { move: { dur: 0.3, cancel: 0.3, hits: [{ t: 0.15, box: [-40, 44, 20, 0, 48], gun: true }], setFx: { kind: 'finish' } } as unknown as Hero['move'] })],
 ];
 const n = (p: Pix, cols: readonly string[], where: (x: number, y: number) => boolean = () => true): number => { const c = cols.map(pixel); let k = 0; p.data.forEach((v, i) => { if (v && c.includes(v) && where(i % p.w - p.ox, Math.floor(i / p.w) - p.oy)) k++; }); return k; };
 

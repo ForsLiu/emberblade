@@ -6,6 +6,7 @@
 // - 晨曦 (挑天斩): 3 件 its hit reaches forward × `reach`; 5 件 it is a pillar `pillar.at` px ahead: for `pull.time` s the
 //   enemies around it are dragged to its edge (an elite part way, a boss not at all) while it rises, then it strikes once
 //   (heavy: it interrupts a wind-up by the interrupt rules; a large boss is only pushed back, logic/combat.ts).
+// On a 枪手 (BACKLOG 211) 黄铜 changes 散弹 (its reach and depth; 5 件 three balls, the same bursts) and 晨曦 上踢 (the same as 挑天斩).
 // These are the skill itself (改技能本身的): its key, 剑域's swords, 统领's 亡灵版本, 饮血, 连斩心得 as usual; 技能范围
 // grows them. Cooldowns (2 件) go through sets.ts skillCd. Every number comes from data/sets.json.
 import { inert } from './consts';
@@ -14,7 +15,7 @@ import { rangeK } from './pace';
 import { statusOf } from './status';
 import { tierOf } from './afflict';
 import { skillBonus } from './sets';
-import type { Box, Burst, Fan, MoveSpec, Pillar, WaveSpec } from './data';
+import type { Box, Burst, Fan, MeleeHit, MoveSpec, Pillar, WaveSpec } from './data';
 import type { Hero, Mon } from './types';
 
 /** Skill `k`'s 黄铜 5 件 fan while it works, else null. */
@@ -37,12 +38,23 @@ export const isPillar = (d: MoveSpec | null | undefined): boolean => !!(d as Pil
 export function formMove(key: string, d: MoveSpec): MoveSpec {
   const b = skillBonus(key), rg = b.range as number | undefined, dp = b.depth as number | undefined, rc = b.reach as number | undefined, p = b.pillar as Pillar | undefined;
   if ((rg || dp) && d.wave) d = { ...d, wave: { ...d.wave, range: d.wave.range * (rg ?? 1), depth: (d.wave.depth ?? WAVE_DEPTH) * (dp ?? 1) } };
+  // a 枪手's (BACKLOG 211): 快枪's bullets fly farther (灰烬); 散弹 reaches farther and wider (黄铜), and with the fan goes out as balls
+  if (rg && d.shots) d = { ...d, shots: d.shots.map((s) => ({ ...s, range: s.range * rg })) };
+  if ((rg || dp) && d.hits) d = { ...d, hits: d.hits.map((h) => ({ ...h, box: [h.box[0], h.box[1] * (rg ?? 1), h.box[2] * (dp ?? 1), h.box[3], h.box[4]] as Box })) };
+  const f = b.fan as Fan | undefined; if (f?.speed && d.hits?.length) d = { ...d, hits: undefined, shots: ballsOf(f, d.hits[0], dp) };
   if (rc && d.hits) d = { ...d, hits: d.hits.map((h) => ({ ...h, box: [h.box[0], h.box[1] * rc, h.box[2], h.box[3], h.box[4]] as Box })) };
   if (p && d.hits?.length) {
     const h0 = d.hits[0], k = rangeK(key), box: Box = [p.at / k - p.w / 2, p.at / k + p.w / 2, p.depth, 0, p.top];
     d = { ...d, lunge: undefined, hits: [{ t: p.rise, box, mult: p.mult, knock: h0.knock, lift: p.lift, stun: p.stun, stop: h0.stop, heavy: p.heavy }], pil: true } as PillarMove;
   }
   return d;
+}
+/** One of 散弹's balls (BACKLOG 211): a bullet that drifts `vy` px/s off the row, bursts at the first it strikes and keeps the rule of `close`. */
+export type BallSpec = WaveSpec & { vy: number; burst: Burst; close?: NonNullable<MeleeHit['close']> };
+/** 散弹's blow `h` as 黄铜 5 件 sends it: `n` balls as far and as high as it reached, each × `mult`, `depth` × `dp` off its row; the middle one first. */
+export function ballsOf(f: Fan, h: MeleeHit, dp = 1): BallSpec[] {
+  const sp = f.speed ?? 0, mid = (f.n - 1) / 2;
+  return Array.from({ length: f.n }, (_, i) => i - mid).sort((a, b) => Math.abs(a) - Math.abs(b)).map((o) => ({ t: h.t, speed: sp, range: h.box[1], depth: (f.depth ?? WAVE_DEPTH) * dp, top: h.box[4], mult: (h.mult ?? 1) * f.mult, knock: h.knock, stun: h.stun, stop: o ? 0 : h.stop, vy: o * f.drift * sp, burst: f.burst, ...(h.close ? { close: h.close } : {}) }));
 }
 /** A hero wave's depth when its data has none (logic/projectiles.ts waveDepth for a `wave`). */
 export const WAVE_DEPTH = 18;

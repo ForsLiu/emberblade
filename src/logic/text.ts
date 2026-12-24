@@ -5,6 +5,7 @@ import { SLOTS, STAT_KEYS } from './schema';
 import { FIXED_ACTS } from './keysSchema';
 
 const s = z.string();
+const SetWords = z.record(s, z.partialRecord(z.enum(['2', '3', '5']), z.array(s).min(1)));
 /** Every key is required so a typo in data/text.json is caught at startup and by `npm run check`. */
 export const TextSchema = z.object({
   pageTitle: s, title: s, subtitle: s,
@@ -58,7 +59,7 @@ export const TextSchema = z.object({
       /** 血星 and 血星坠 (BACKLOG 114, docs/STORY.md 觉醒技) */ bloodLight: s, pull: s, blast: s, ring: s,
       /** 统领降临 and 全军冲锋 (BACKLOG 115) */ lord: s, burst: s, charge: s,
       /** 剑域 and 万剑齐发 (BACKLOG 116) */ sword: s, volley: s,
-      /** 巡夜者 5 件's rings (BACKLOG 131, docs/STORY.md M5 技能信息) */ ring1: s, ring2: s, /** 晨曦 5 件 (BACKLOG 132) */ pillar: s, /** 剑术院 5 件 (BACKLOG 137) */ back: s, /** 散弹 (BACKLOG 202): from afar, in the enemy's face */ bullet: s, close: s, /** 回旋踢射 (BACKLOG 204) */ kick: s, /** BACKLOG 205 */ shell: s, flame: s, selfBlow: s, turret: s }),
+      /** 巡夜者 5 件's rings (BACKLOG 131, docs/STORY.md M5 技能信息) */ ring1: s, ring2: s, /** 晨曦 5 件 (BACKLOG 132) */ pillar: s, /** 剑术院 5 件 (BACKLOG 137) */ back: s, /** 巡夜者 5 件 on a 枪手 (BACKLOG 211) */ bomblet: s, /** 散弹 (BACKLOG 202): from afar, in the enemy's face */ bullet: s, close: s, /** 回旋踢射 (BACKLOG 204) */ kick: s, /** BACKLOG 205 */ shell: s, flame: s, selfBlow: s, turret: s }),
     /** 换弹, and the kind of bullet a 枪术 fires now (BACKLOG 209) */ ammoFull: s, ammoFirst: s, ammoNow: s, /** before the kind loaded, in 五种子弹's lines */ ammoHere: s, /** 齐射 (BACKLOG 208) */ rallyFirst: s, rallyNone: s,
     lowHpMax: s, lowHpNow: s, heal: s, slowTick: s, slowLayer: s, freezeAt: s, breakAt: s, circle: s, inBuff: s, detonate: s, weaponNow: s, touch: s, aspd: s,
     /** 拔刀术 and 剑气斩 (BACKLOG 87, docs/STORY.md M3.6 技能信息): the hold, damage by charge, 无敌 after the release, their rules. */
@@ -119,7 +120,7 @@ export const TextSchema = z.object({
     grown: s, offBar: s, /** BACKLOG 183b: a level up made a worn piece count higher ({等级}: what it counts as now). */ grew: s,
     /** BACKLOG 141 (docs/STORY.md 战斗里的套装和史诗): the HUD's set and 史诗 cells, the name tag over the hero. */
     hudSet: s, hudEpic: s, tagSet: s, tagEpic: s,
-    sets: z.record(s, z.partialRecord(z.enum(['2', '3', '5']), z.array(s).min(1))), epics: z.record(s, z.array(s).min(1)) }),
+    sets: SetWords, /** BACKLOG 211: class → the 通用 sets' words when that class wears them (sets.json `byCls`) */ setsByCls: z.record(s, SetWords), epics: z.record(s, z.array(s).min(1)) }),
   mats: z.array(s).length(5), mat: s,
   /** The forge's two pay buttons and the 品级不够 note (BACKLOG 71, docs/STORY.md M3.5 用的文案·强化用材料付). */
   pay: z.object({ gold: s, mat: s, low: s }),

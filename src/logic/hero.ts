@@ -45,7 +45,7 @@ import { castable, possessMove, possessTick } from './possess';
 import { guardBreaks, guardStep, guardTick, startGuard } from './guard';
 import { awakeOpen, awakePress } from './awake';
 import { fanWaves } from './setForms';
-import { afterMove, followPress, setFxOf, setMove, setMoveStep, slamLanded } from './setMoves';
+import { finishOf, afterMove, followPress, setFxOf, setMove, setMoveStep, slamLanded } from './setMoves';
 import { epicCast } from './epics';
 import { kidSees } from './shadeKid';
 import { countUse } from './shadowCopy';
@@ -106,7 +106,7 @@ function useSkill(h: Hero, k: SkillKey): boolean {
   h.cds[k] = skillCd(k, sk.cd); trainCast(k); // the master tried says why they came (SPEC M3.6 5.)
   // 拔刀术 (BACKLOG 87): held, it charges first; logic/draw.ts lets it go as a move
   if (isCharge(k)) { gearChargeStart(); startCharge(h, k); epicCast(k, true); saintCast(h, k); sfx('skill'); return true; }
-  startMove(h, fanMove(sk), k); saintCast(h, k); skillCast(k); sfx('skill');
+  startMove(h, fanMove(sk, undefined, !!finishOf(k)), k); saintCast(h, k); skillCast(k); sfx('skill');
   if (sk.awaken) { awakeOpen(k); starStore(paid); } // the state starts with the open move (BACKLOG 113); 血星's price goes into the star (BACKLOG 114)
   return true;
 }
