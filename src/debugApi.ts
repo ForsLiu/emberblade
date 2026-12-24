@@ -68,6 +68,7 @@ import { gearRowInfo } from './render/gearHud';
 import { heldSlots } from './logic/pad';
 import { gearHudNow, gearTags } from './logic/gearHud';
 import { res, view } from './render/screen';
+import { buf } from './render/gfx';
 import { swapCells } from './render/swapPanel';
 import { knownSkills, learnedSkills } from './logic/absorb';
 import { barNow, BAR_N, placeNew, tidyBar } from './logic/skillbar';
@@ -315,6 +316,8 @@ export function installDebugApi(win: { __game?: unknown }): void {
     res(auto?: boolean): { cap: number; auto: boolean } { if (auto !== undefined) res.auto = auto; return { cap: res.cap, auto: res.auto }; },
     /** BACKLOG 172: renders a sound or 落星镇's layers off line and measures it (src/audioMeasure.ts). */
     loud: measure,
+    /** BACKLOG 197: the picture alone as a PNG data URL, 480×270, no HUD, words or numbers over it (the store's key pictures, scripts/store/). */
+    picture: (): string => buf.toDataURL('image/png'),
     /** Fixes the seed for following runs (null: a new seed each run). Returns the current run's seed. */
     seed(n?: number | null): number { if (n !== undefined) fixSeed(n); return getSeed(); },
     /**
