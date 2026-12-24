@@ -102,7 +102,7 @@ function pullK(m: Mon, f: Finish): number { if (m.kind === 'dummy') return 0; co
 /** Per step of a set move `t` s in (logic/hero.ts moveStep): the stomp's ring, the finisher's pull; 灰烬's ash under 旋刃. */
 export function setMoveStep(h: Hero, t: number): void {
   const fx = setFxOf(h.move), k = h.mkey;
-  if (!fx) { pillarStep(h, t); if (k && finishOf(k) && (h.move?.multi || h.move?.fan)) for (let i = 0; i < 2; i++) ashDot(h.x + rnd(-12, 12), h.y + rnd(-4, 4), 0); return; }
+  if (!fx) { pillarStep(h, t); if (k && finishOf(k)) { if (h.move?.multi) for (let i = 0; i < 2; i++) ashDot(h.x + rnd(-12, 12), h.y + rnd(-4, 4), 0); else if (h.move?.fan && Math.hypot(h.vx, h.vy) > 12) ashDot(h.x - Math.sign(h.vx || h.face) * rnd(9, 16), h.y + rnd(-4, 4), 0); } return; } // 快枪's trails behind, off the feet (playtest 211)
   if (fx.kind === 'stomp') { const st = stompOf(k); if (st && !h.slammed && t >= st.at) { h.slammed = true; ring(h, st, fx.i); } return; }
   const f = finishOf(k); if (!f) return;
   const big = rangeK(k);
@@ -116,9 +116,14 @@ export function setMoveStep(h: Hero, t: number): void {
   }
   const e = Math.min(1, t / f.pull.time), ease = 1 - (1 - e) * (1 - e);
   P.pulled.forEach((p, i) => { if (p.m.dead || p.k <= 0 || P.cut) return; p.m.x = p.fx + (P.to.x - p.fx) * p.k * ease; p.m.y = p.fy + ((P.spots[i] ?? P.to.y) - p.fy) * p.k * ease; p.m.vx = 0; p.m.vy = 0; });
-  if (!P.cut && t >= f.pull.time) { P.cut = true; if (h.move?.hits?.[0].gun) ringLoad(h); else arcFx(h.x + h.face * 6, h.y, h.z + 22, h.face, (f.box[1] - f.box[0]) * 0.6 * big, -2.3, 1.3, '#efe3c8', 0.22, 7); shake(4); sfx('heavy'); }
+  if (!P.cut && t >= f.pull.time) { P.cut = true; if (h.move?.hits?.[0].gun) { ringLoad(h); ashRing(h, f.box[1] * big); } else arcFx(h.x + h.face * 6, h.y, h.z + 22, h.face, (f.box[1] - f.box[0]) * 0.6 * big, -2.3, 1.3, '#efe3c8', 0.22, 7); shake(4); sfx('heavy'); }
 }
 
+/** 快枪's last shot as the ring (BACKLOG 211): ash thrown out flat along the floor all round, as far as it strikes (behind the hero too). */
+function ashRing(h: Hero, r: number): void {
+  for (const [k, col] of [[0.35, ASH[0]], [0.2, ASH[1]], [0.05, ASH[0]]] as const) W.parts.push({ t: 'ringfx', x: h.x, y: h.y, z: 0, r: r * k, vr: (r * (1 - k)) / 0.25, life: 0.25, max: 0.25, col });
+  for (let i = 0; i < 40; i++) { const a = (i / 40) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), q = rnd(0.5, 0.75) * r; W.parts.push({ t: 'spark', x: h.x + c * q, y: h.y + s * q * 0.4, z: rnd(0, 3), vx: c * r * 1.4, vy: s * r * 0.5, vz: rnd(20, 60), life: 0.35, max: 0.35, size: i % 3 ? 3 : 2, col: ASH[i % 4 ? 0 : 1], g: 160 }); }
+}
 /** One fleck of ash (looks only); `to`: it curls in toward the hero. */
 function ashDot(x: number, y: number, z: number, to?: Hero): void {
   const vx = to ? (to.x - x) * 4 : rnd(-12, 12);

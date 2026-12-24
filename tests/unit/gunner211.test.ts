@@ -122,6 +122,8 @@ describe('黄铜: 散弹', () => {
     fresh('brass', 5); press('scatter'); for (let i = 0; i < 9; i++) tick(STEP); const b = balls(); expect(b.map((p) => Math.sign(p.vy ?? 0))).toEqual([0, -1, 1]); expect(b.every((p) => !!p.burst)).toBe(true);
     const one = (dx: number): { d: number[]; broke: boolean } => { fresh('brass', 5); const m = mon(dx, 'boss'); go(m, 'wind'); m.mv = 'thrust'; m.cd = 0; press('scatter'); let broke = false; for (let i = 0; i < 40; i++) { tick(STEP); broke ||= m.state === 'interrupted'; } return { d: dmgs(m), broke }; };
     const near = one(40), far = one(140); expect(near.broke).toBe(true); expect(far.broke).toBe(false); expect(near.d.length).toBe(6); expect(Math.max(...near.d) / Math.max(...far.d)).toBeGreaterThan(1);
+    const edge = (n: number, dx: number): boolean => { fresh('brass', n); const m = mon(dx, 'boss'); go(m, 'wind'); m.mv = 'thrust'; press('scatter'); let b1 = false; for (let i = 0; i < 40; i++) { tick(STEP); b1 ||= m.state === 'interrupted'; } return b1; }; // as far as without the set: measured where it was fired, not where the kick has slid the hero to (review 211)
+    expect([edge(0, 74), edge(3, 74), edge(5, 74), edge(0, 90), edge(5, 90)]).toEqual([true, true, true, false, false]);
     // two in a row: the middle ball stops at the first and its burst reaches the second beside it
     fresh('brass', 5); const p = mon(120), q = mon(150); cast('scatter', 0.6); expect(dmgs(p).length).toBeGreaterThanOrEqual(2); expect(dmgs(q).length).toBeGreaterThanOrEqual(1);
   });

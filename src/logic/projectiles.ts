@@ -198,7 +198,7 @@ export function updateProjs(dt: number): void {
         const from = p.k === 'wave' ? p.from : undefined, over = from === undefined ? Math.abs(m.x - p.x) < 14 + m.w / 2 : (m.x - from) * p.face + m.w / 2 >= 0 && (m.x - p.x) * p.face < 14 + m.w / 2;
         if (over && Math.abs(m.y - p.y) < waveDepth(p) && m.z < waveTop(p)) {
           p.hit.add(m);
-          const C = p.close, hs = C && Math.abs(m.x - W.hero!.x) - m.w / 2 <= C.within * (p.big ?? 1) ? { ...p.h, mult: (p.h.mult ?? 1) * C.mult, heavy: C.heavy } : p.h; // 散弹's rule in its face, for its balls too (BACKLOG 211)
+          const C = p.close, hs = C && Math.abs(m.x - C.at) - m.w / 2 <= C.within * (p.big ?? 1) ? { ...p.h, mult: (p.h.mult ?? 1) * C.mult, heavy: C.heavy } : p.h; // 散弹's rule in its face, for its balls too (BACKLOG 211)
           const hp0 = m.hp, hit = (): boolean => (p.k === 'wave' && p.ammo ? strikeWith(p.ammo, m, p.hit.size > 1 ? { ...hs, stop: 0 } : hs /* 穿甲弹 stops the game only at the first */, p.x - p.face * 40, p.src, p.cast) : hitTarget(W.hero!, m, hs, p.x - p.face * 40, p.src, p.cast)); // the 统领's waves merge their numbers (BACKLOG 126)
           const got = p.merge ? mergedFrom(p.merge, hit) : hit(); if (got && p.carried) p.carried.add(m);
           if (got && p.k === 'wave' && p.ammo) volleyOver(p.ammo, [m], p.h.mult ?? 1, p.src, p.cast); // 爆裂弹, 跳弹 (BACKLOG 209)

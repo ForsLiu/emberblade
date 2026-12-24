@@ -104,7 +104,7 @@ function onePose(h: Hero, p: Pose, walk: () => void): void {
   else if (k === 'windup' || k === 'turret') { // down on one knee, it is set on the floor
     const u = clamp(t / 0.12, 0, 1) * clamp((d.dur - t) / 0.12, 0, 1); p.crouch = 8 * u; p.lean = 5 * u; p.legA = 7; p.legB = -7; p.arm = 0.2 + 0.9 * u;
   } else if (k === 'fanfire') { // braced low, the gun jumping shot after shot
-    p.crouch = 2; p.lean = 1; p.legA = 6; p.legB = -6; p.far = [10, Math.floor(t * 30) % 2 ? -31 : -27]; p.arm = (d.shots ?? []).reduce((a, s) => (t >= s.t ? kick(s.t, 0.3) : a), 0.05);
+    p.crouch = 2; p.lean = 1; p.legA = 6; p.legB = -6; p.far = [10, Math.floor(t * 30) % 2 ? -31 : -27]; p.arm = (d.shots ?? []).reduce((a, s) => (t >= s.t ? kick(s.t, 0.3) : a), 0.05); if (d.move) still(); // 灰烬 5 件 walks as it shoots (BACKLOG 211)
   } else if (k === 'spinKick') { // one leg all the way round, then leaning back and up
     if (t < 0.22) { const u = clamp((t - 0.04) / 0.14, 0, 1); p.crouch = 2; p.lean = -3; p.legA = Math.round(Math.cos(u * Math.PI * 2) * 16); p.liftA = 13; p.legB = 0; p.flare = 0.6; p.arm = 1.5; }
     else { p.crouch = 2; p.lean = -5; p.legA = 5; p.legB = -5; p.arm = d.hits!.slice(1).reduce((a, x) => a + kick(x.t, 0.25), -0.85); }
