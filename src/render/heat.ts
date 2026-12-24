@@ -13,9 +13,10 @@ export function heatCol(k: number): string {
   k = Math.round(Math.max(0, Math.min(1, k)) * 10) / 10; const i = k < RAMP[1][0] ? 0 : 1, a = RAMP[i], b = RAMP[i + 1], u = (k - a[0]) / (b[0] - a[0]);
   return '#' + [1, 2, 3].map((j) => Math.round(a[j] + (b[j] - a[j]) * u).toString(16).padStart(2, '0')).join('');
 }
-const NEAR = 0.8;
+/** The share of the bar where it gets close (its notch, the whistle). */
+const near = (): number => { const H = branchData()?.core?.heat; return H ? H.warn / H.max : 1; };
 /** The vents in the armour now: dark when cold, black while locked. */
-export const ventCol = (): string => { const L = heatLook(); return L.locked ? '#1b1b22' : L.k <= 0 ? '#46301f' : L.k >= NEAR && Math.floor(game.atime * 8) % 2 ? '#fff6d8' : heatCol(L.k); }; // close to full they pulse starlight white
+export const ventCol = (): string => { const L = heatLook(); return L.locked ? '#1b1b22' : L.k <= 0 ? '#46301f' : L.k >= near() && Math.floor(game.atime * 8) % 2 ? '#fff6d8' : heatCol(L.k); }; // close to full they pulse starlight white
 
 /** The bar, 34 × 4 at (x, y): filling from wood brown to lamp orange, a dark gold line where it gets close; locked, stone grey going back cell by cell. */
 export function drawHeatHud(x: number, y: number): { k: number; locked: boolean } | null {
@@ -24,6 +25,6 @@ export function drawHeatHud(x: number, y: number): { k: number; locked: boolean 
   R(x - 0.7, y - 0.7, w + 1.4, 5.4, EDGE); R(x, y, w, 4, NIGHT);
   if (locked) { const cells = Math.ceil(k * 12); for (let i = 0; i < cells; i++) { R(x + (i * w) / 12, y, w / 12 - 0.5, 4, STONE_DK); R(x + (i * w) / 12, y, w / 12 - 0.5, 1.4, STONE); } }
   else for (let i = 0; i < 17 && i / 17 < k; i++) { const u = Math.min(2, (k * 17 - i) * 2); R(x + i * 2, y, u, 4, heatCol(i / 16)); cx.globalAlpha *= 0.35; R(x + i * 2, y, u, 1.2, '#fff6d8'); cx.globalAlpha /= 0.35; }
-  R(x + (w * H.warn) / n.max - 0.4, y - 0.7, 0.8, 5.4, NOTCH);
+  R(x + w * near() - 0.4, y - 0.7, 0.8, 5.4, NOTCH);
   return { k, locked };
 }
