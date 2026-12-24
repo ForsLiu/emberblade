@@ -39,7 +39,7 @@ const BR = (b: BranchId): string => DEFAULT_DATA.branches[b].name;
 const NAME: Record<WellMode, string> = { rogue: '巡井', dig: '捞星', abyss: '探底' };
 
 function fresh(json: string, b: BranchId): void {
-  W.D = clone(DEFAULT_DATA); loadSave(JSON.stringify({ ...newSave(CLS), ...JSON.parse(json) })); fixSave(); setBranch(b);
+  W.D = clone(DEFAULT_DATA); loadSave(JSON.stringify({ ...newSave(CLS), ...JSON.parse(json), cls: CLS })); fixSave(); setBranch(b);
 }
 interface FloorDrops { mode: WellMode; d: number; lv: number; tiers: string; table: string; boss: boolean; per: number[]; epics: number; mats: number; pity: number }
 

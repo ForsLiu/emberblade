@@ -17,6 +17,7 @@ import { fmt, TXT } from './text';
 import { W, save, sfx, writeSave, noWorn, type BagEntry } from './state';
 import { lvFits, syncHero } from './heroStats';
 import { ownPiece } from './sets';
+import { ofClass } from './heroClass';
 import { clamp } from './util';
 import { forgeOpen } from './props';
 import { fixShop } from './shop';
@@ -101,7 +102,7 @@ export function fixSave(): void {
     worn[k] = i >= 0 && i < bag.length && E[bag[i].id].slot === k ? i : -1;
   }
   if (worn.weapon < 0) {
-    let i = bag.findIndex((b) => E[b.id].slot === 'weapon');
+    let i = bag.findIndex((b) => E[b.id].slot === 'weapon' && ofClass(E[b.id]));
     if (i < 0) { const id = classOf(save.cls).weapon ?? E.findIndex((e) => e.slot === 'weapon'); if (id >= 0) { bag.unshift({ id, lv: 0, fails: 0, new: false, lock: false }); for (const k of SLOTS) if (worn[k] >= 0) worn[k]++; i = 0; } }
     worn.weapon = i;
   }

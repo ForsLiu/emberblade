@@ -145,6 +145,7 @@ describe('a class only the test has', () => {
     expect(heroMoves().atk1.name).toBe('弯刀'); expect(moveName('atk1')).toBe('弯刀'); expect(heroMoves().roll).toBe(W.D.moves.roll);
     startDojo('title'); press('atk'); run(0.1); expect([W.hero!.mkey, W.hero!.move?.dur]).toEqual(['atk1', 0.5]);
     endDojo(); save.bag = []; fixSave(); expect(wearing(save.bag[save.worn.weapon]).name).toBe('锈弯刀'); // a save with no weapon left
+    save.bag = [{ id: 0, lv: 0, fails: 0 }]; save.worn = { ...save.worn, weapon: -1 }; fixSave(); expect(wearing(save.bag[save.worn.weapon]).name).toBe('锈弯刀'); // nor the 剑士's sword in its place
     save.bag.push({ id: 0, lv: 0, fails: 0 }); expect(wear(save.bag.length - 1)).toBe(false); // the 剑士's sword
   });
   it('learns and lays out its own skills only, by start, level, star core, master and chapter 2 core', () => {

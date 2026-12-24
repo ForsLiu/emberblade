@@ -19,7 +19,7 @@ export const OUT_NAME: Record<Outfit, string> = { full: '满装', rare: '稀有'
 export function dress(b: BranchId, o: Outfit, from: 'ch2end' | 'ch3start' = 'ch2end'): string {
   W.D = clone(DEFAULT_DATA);
   for (const k of Object.keys(save)) delete (save as unknown as Record<string, unknown>)[k];
-  Object.assign(save, newSave(CLS), clone(FIXTURE[from]));
+  Object.assign(save, newSave(CLS), clone(FIXTURE[from]), { cls: CLS });
   fixSave(); setBranch(b);
   Object.assign(W.D.skills.guard!.bot!, DEFAULT_DATA.dojo.farm.guard); // BACKLOG 146: 格挡 like a person
   if (o === 'rare') return '同档稀有';
