@@ -12,7 +12,6 @@
     "fall.spec.ts",
     "forgeMat.spec.ts",
     "fullrun2.spec.ts",
-    "fullrun6.spec.ts",
     "gate.spec.ts",
     "gear128.spec.ts",
     "migrate.spec.ts",
@@ -92,7 +91,6 @@
     "victor.spec.ts",
     "ways.spec.ts",
     "wellLook.spec.ts",
-    "dojo.spec.ts",
     "echo165.spec.ts",
     "flow.spec.ts",
     "kid163.spec.ts",
@@ -138,7 +136,11 @@
     "story.spec.ts",
     "swapBuffer.spec.ts",
     "talk168.spec.ts",
-    "view143.spec.ts",
+    "view143.spec.ts"
+  ],
+  "5": [
+    "fullrun6.spec.ts",
+    "dojo.spec.ts",
     "ending167.spec.ts",
     "pad175.spec.ts"
   ]

@@ -1,5 +1,5 @@
 // The two words of the title as dots (BACKLOG 198, docs/ART.md 商店页的图, 标题的字): 32×32 cells a word, so that every
-// machine makes the same picture; the game itself writes its title in the system's font. Pure: tests/unit/store197 reads it.
+// machine makes the same picture; the game itself writes its title in the system's font. Pure: tests/draw/store197 reads it.
 
 /** 坠, heavy and serifed. */
 export const ZHUI = `

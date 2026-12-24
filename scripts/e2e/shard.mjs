@@ -1,4 +1,4 @@
-// `npm run e2e:shard -- 1` runs one of the four groups of e2e files in tests/e2e/shards.json (BACKLOG 161; CI runs the four
+// `npm run e2e:shard -- 1` runs one of the five groups of e2e files in tests/e2e/shards.json (BACKLOG 161; CI runs the five
 // side by side). Anything after the number goes on to Playwright (`-- 1 --list`). `npm run e2e` still runs them all.
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';

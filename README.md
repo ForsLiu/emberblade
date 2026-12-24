@@ -35,10 +35,12 @@ https://forsliu.github.io/emberblade/ （每次 PR 自动合并后由 `pages.yml
     npm run dev      # 开发服务器，浏览器打开 http://localhost:5173
     npm run build    # 打包到 dist/（相对路径，可以直接放到 GitHub Pages 子路径）
     npm run check    # 类型检查 + 单元测试（Vitest），两样同时跑，30 秒以内
+    npm run check:draw   # 画像素的单元测试（tests/draw/：人物、场景、头像、图标、商店图）；CI 每个 PR 都跑，改了 src/render/ 或素材脚本的 PR 本机也跑一遍
     npm run check:sim   # 整场打斗的模拟（tests/sim/，约半分钟）；CI 每个 PR 都跑，改了 src/logic/ 的 PR 本机也跑一遍
     node scripts/icon.mjs   # 改了图标的点阵以后，重新画出 public/icons/ 里的 PNG
     npm run e2e      # 浏览器自动测试（Playwright，会先自动打包并启动预览服务器）
-    npm run e2e:shard -- 1   # 只跑四片里的一片（分组在 tests/e2e/shards.json，新的 *.spec.ts 要加进其中一片；CI 四片并行）
+    npm run e2e:shard -- 1   # 只跑五片里的一片（分组在 tests/e2e/shards.json，新的 *.spec.ts 要加进其中一片；CI 五片并行）
+    npm run balance:same     # 剑士和 v1.0.0 比：重跑两条平衡命令，和 tests/fixtures/base-v1.0.0/ 逐行比（约 1 分半）；改了 src/logic/ 或 data/ 的 PR 跑一遍
     npm run whole    # 发布前跑：从新游戏、从 M1 旧存档各打到结局一遍（约 11 分钟；不在 e2e 和 CI 里）
 
 第一次在自己电脑上跑 e2e 前，先装浏览器：`npx playwright install chromium`。
