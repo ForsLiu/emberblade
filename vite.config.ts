@@ -12,14 +12,6 @@ export default defineConfig({
   base: './',
   // Written next to every error kept in the browser (src/ui/errors.ts)
   define: { __VERSION__: JSON.stringify(`${pkg.version}+${commit()}`) },
-  plugins: [
-    {
-      // The prototype has no icon; served over http the browser asks for /favicon.ico and logs a 404.
-      // An empty inline icon keeps the console clean without touching index.html.
-      name: 'empty-favicon',
-      transformIndexHtml: () => [{ tag: 'link', attrs: { rel: 'icon', href: 'data:,' }, injectTo: 'head' }],
-    },
-  ],
   test: {
     include: ['tests/unit/**/*.test.ts', 'tests/sim/**/*.test.ts'],
     // Threads kept from file to file (BACKLOG 187); tests/setup.ts gives each file its own copy of the game

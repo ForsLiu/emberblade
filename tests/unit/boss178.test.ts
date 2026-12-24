@@ -55,11 +55,13 @@ function reach(p: Pix, only?: readonly string[]): { ahead: number; behind: numbe
 }
 /** The ink line has no gap, the picture nothing cut off at its edges, few colours and none of a status outline or the hero's light. */
 function clean(p: Pix, at: string): void {
-  const cols = new Set(p.data), inks = [M.fig.INK_LINE, M.fig.WARM_LINE].map(pixel); cols.delete(0);
+  const cols = new Set<number>(), inks = [M.fig.INK_LINE, M.fig.WARM_LINE].map(pixel), D = p.data, W = p.w; let bare = 0, last = 0;
+  // one plain pass, no array a pixel: it took 5 s on a slow CI machine (BACKLOG 192)
+  for (let i = 0; i < D.length; i++) { const v = D[i]; if (!v) continue; if (v !== last) cols.add(last = v); if ((!D[i + 1] || !D[i - 1] || !D[i + W] || !D[i - W]) && !inks.includes(v)) bare++; }
   expect(cols.size, at).toBeGreaterThan(5); expect(cols.size, at).toBeLessThanOrEqual(24);
   for (const c of [ARMOR_RED, ARMOR_YELLOW, INV_WHITE, '#000000', '#ffd36b']) expect(cols.has(pixel(c)), `${at} ${c}`).toBe(false);
   const [x, y, w, h] = p.box(); expect(x, at).toBeGreaterThan(0); expect(y, at).toBeGreaterThan(0); expect(x + w, at).toBeLessThan(p.w); expect(y + h, at).toBeLessThan(p.h);
-  let bare = 0; p.data.forEach((v, i) => { if (v && !inks.includes(v) && [1, -1, p.w, -p.w].some((d) => !p.data[i + d])) bare++; }); expect(bare, at).toBe(0);
+  expect(bare, at).toBe(0);
 }
 
 describe("the second chapter's redrawn bosses (BACKLOG 178)", () => {
