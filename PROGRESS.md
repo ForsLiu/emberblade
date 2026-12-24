@@ -2397,7 +2397,7 @@
   - `classes.json` 的 `open` 多一种 `"dev"`；枪手的 `shut` 列着训练场、百星井、第二章、镜湖四道没做完的门，写“后续版本”，指路也绕开。做完一项拿掉一样。
   - 存档 3 → 4，只盖版本号；以后“轻的一档”登记在 `saveVersion.ts` 的 `LIGHT` 里就不另存原文。`tests/fixtures/saves/ids.json` 记每一版认得的编号，`ids203.test` 守着；夹具加一份 v1.0.0 存的 `v3.json`。
 - 怎么验证的：
-  - 新单元测试 `gunner203.test`、`ids203.test`；`check`、`check:sim`、`check:draw`；`balance:same` 四份和 v1.0.0 逐行相同；`playthrough --cls gunner`（种子 1–3）。
+  - 新单元测试 `gunner203.test`、`ids203.test`；`check`、`check:sim`、`check:draw`；`balance:same` 四份和 v1.0.0 逐行相同；`playthrough --cls gunner`（种子 1–3）打得通第一章，黄铜大厅 244 秒（门槛 230，留给 213）。
   - e2e `gunner203`：三种屏幕各一条（`?dev` 选枪手、打瓶子、枪托、进门、黑泥洼第 1 间、不带 `?dev` 再继续），电脑再一条（一枪不开直接走、暂停菜单、王道关写“后续版本”），截图看过。
 - 改了的旧测试：写死装备总数的几处（`gear128`、`well151`、`herostats`、`drops`）改成“剑士的照旧 333 件，枪另数”；`classes`、`classes201` 里“枪手不开放、没有武器”改成“`?dev` 能选、只掉自己的枪”；`saves189` 的版本号 3 改成 4，多读一份 `v3`。断言没有放宽。
 - 玩家能看到的变化：不带 `?dev` 没有。带 `?dev` 可以建枪手，从开场打到第一章结尾。
