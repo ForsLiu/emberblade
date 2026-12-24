@@ -20,10 +20,10 @@ function noise(m: Mixer, out: AudioNode, t: number, dur: number, f0: number, f1:
   s.connect(f); f.connect(g); g.connect(out); s.start(t, m.rand() * 0.5); s.stop(t + dur + 0.02);
 }
 
-/** One beat of a layer into `out` at `t`; its main sound lasts the layer's `len`. */
-export function townNote(m: Mixer, out: AudioNode, layer: number, t: number, beat: number): void {
+/** One beat of a layer into `out` at `t`, `gain` × its loudness; its main sound lasts the layer's `len`. */
+export function townNote(m: Mixer, out: AudioNode, layer: number, t: number, beat: number, gain: number): void {
   const p = W.D.town.sounds[String(layer)]; if (!p) return;
-  const v = p.vol, hz = p.notes?.length ? p.notes[beat % p.notes.length] : 0;
+  const v = p.vol * gain, hz = p.notes?.length ? p.notes[beat % p.notes.length] : 0;
   switch (p.voice) {
     // 老霍克's watch clapper: a hollow knock
     case 'block': tone(m, out, t, hz || 1100, (hz || 1100) * 0.97, p.len, v, 'sine'); noise(m, out, t, 0.03, 2600, 2000, v * 0.5, 'bandpass', 6); break;
@@ -55,7 +55,7 @@ export function townNote(m: Mixer, out: AudioNode, layer: number, t: number, bea
 const webVoice: Voice = {
   begin() { const m = Sfx.mix; if (!m) return; bus = m.ctx.createGain(); bus.connect(m.ambient); },
   end() { if (bus) { try { bus.disconnect(); } catch { /* already gone */ } bus = null; } },
-  note(layer, t, beat) { if (!bus || !Sfx.mix) return; try { townNote(Sfx.mix, bus, layer, t, beat); } catch { /* audio errors never break the game */ } },
+  note(layer, t, beat, gain) { if (!bus || !Sfx.mix) return; try { townNote(Sfx.mix, bus, layer, t, beat, gain); } catch { /* audio errors never break the game */ } },
 };
 
 export const townSound = new TownPlayer(webVoice);

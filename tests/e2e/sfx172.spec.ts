@@ -21,6 +21,22 @@ test('落星镇: each of the twelve layers −38 to −24 dBFS, all together at 
   expect(errors).toEqual([]);
 });
 
+// BACKLOG 196 (SPEC M7 验收“响度”): what plays at the same time keeps its place in the mix, at the default volumes.
+test('落星镇: the twelve layers leave its music heard; a boss: the hero is heard over its music, a hit well over a miss', async ({ page }) => {
+  const errors = collectErrors(page); await openGame(page);
+  const r = await page.evaluate(async () => {
+    const G = window.__game, loud = async (o: object): Promise<number> => (await G.loud(o)).loud, sfx = async (n: string): Promise<number> => loud({ sfx: n });
+    const [town, boss, shadow, swing, heavy, jump, land, hit] = await Promise.all([loud({ track: 'town' }), loud({ track: 'boss' }), loud({ track: 'shadow' }), sfx('swing'), sfx('heavy'), sfx('jump'), sfx('land'), sfx('hit')]);
+    return { amb: await Promise.all([1, 5, 8, 12].map((n) => loud({ layers: Array.from({ length: n }, (_, i) => i + 1) }))), town, boss, shadow, swing, heavy, jump, land, hit };
+  });
+  console.log(`[196] ${JSON.stringify(r, (_, v) => (typeof v === 'number' ? Math.round(v * 10) / 10 : v))}`);
+  for (const a of r.amb) expect(a - r.town).toBeLessThanOrEqual(3);
+  for (const k of ['swing', 'heavy', 'jump'] as const) { expect(r[k] - r.boss, k).toBeGreaterThanOrEqual(-5); expect(r[k] - r.shadow, k).toBeGreaterThanOrEqual(-5); }
+  for (const m of [r.boss, r.shadow]) expect(r.land - m).toBeGreaterThanOrEqual(-8);
+  expect(r.hit - r.swing).toBeGreaterThanOrEqual(6);
+  expect(errors).toEqual([]);
+});
+
 test('every sound effect: heard at the default volumes, at most −1 dBFS at 10 even before the limiter, silent at 0', async ({ page }) => {
   const errors = collectErrors(page); await openGame(page);
   const r = await page.evaluate(async () => {
