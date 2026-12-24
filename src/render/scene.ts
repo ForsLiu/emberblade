@@ -1,6 +1,6 @@
 // Draws one frame: backdrop, shadows, depth-sorted actors / items / projectiles, particles, then the HUD on top.
 import { isBullet } from '../logic/projectiles';
-import { drawBullet } from './gunner';
+import { drawBullet, drawGrenade } from './gunner';
 import { baseLeft, cam as camNudge } from '../logic/camera';
 import { LAMP_ORANGE, TIER_COL, VW, VH, noData } from '../logic/consts';
 import { drawWarnings } from './warnings';
@@ -111,6 +111,7 @@ function drawItem(it: Item, cam: number): void {
 function drawProj(p: Proj, cam: number): void {
   const sx = Math.round(p.x - cam);
   if (p.k === 'wave' && isBullet(p)) drawBullet(p, sx); // the 枪手's (BACKLOG 202)
+  else if (p.k === 'grenade') drawGrenade(p, sx);
   else if (p.k === 'wave' && drawSaintWave(p, sx)) { /* 剑圣's waves (BACKLOG 48) */ }
   else if (p.k === 'wave') {
     const b = p.big ?? 1; g.save(); g.translate(sx, Math.round(p.y)); g.scale(p.face * b, b); g.translate(0, Math.round(p.y - p.z) - Math.round(p.y)); g.lineCap = 'round'; // grows from the ground (skill range, BACKLOG 67)
@@ -220,7 +221,7 @@ export function render(): void {
   drawFloorFx(cam); drawMalletLeft(cam); drawEpicRings(cam); drawRipples(cam); drawHoleRipples(cam); drawRoar(cam); drawTake(cam); // 暴走's roar (BACKLOG 90), 降灵's take (BACKLOG 91)
   const all: (Actor | Item)[] = W.ents.slice(); if (hero) all.push(hero); for (const it of W.items) all.push(it);
   for (const o of all) if (!('prop' in o && o.prop && (o.state === 'kept' || o.prop.kind === 'letter' && o.z > 0 || o.prop.kind === 'staff' || o.prop.kind === 'plank' || o.prop.kind === 'bottle')) && !('bid' in o && o.bid === 'shadow') && !('kind' in o && choiceHides(o))) shadow(o, cam); // 你的影子 has none (docs/ART.md) // the 摘星杖 lies flat on the floor: no shadow (BACKLOG 119) // the letter: no shadow up on the pole, none once kept
-  for (const p of W.projs) if (p.k === 'bomb' || p.k === 'orb') shadow({ x: p.x, y: p.y, z: p.z, w: 8 }, cam); // the orb's shadow shows the row it flies along (BACKLOG 108)
+  for (const p of W.projs) if (p.k === 'bomb' || p.k === 'orb' || p.k === 'grenade') shadow({ x: p.x, y: p.y, z: p.z, w: 8 }, cam); // the orb's shadow shows the row it flies along (BACKLOG 108)
   const pale = W.ents.flatMap((e) => (e.kind === 'boss' && e.echo && !e.dead ? [e.echo.g] : [])); // 慢半拍's pale shadow (BACKLOG 165), behind the boss where they stand together
   const list: (Actor | Item | Proj)[] = (pale as (Actor | Item | Proj)[]).concat(all as (Actor | Item | Proj)[]).concat(W.projs.filter((p) => p.k !== 'ring')).sort((a, b) => a.y - b.y);
   drawRifts(cam); // 你的影子's 裂空波 (BACKLOG 183): behind everyone, the hero stays in sight

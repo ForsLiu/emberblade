@@ -47,7 +47,7 @@ afterEach(() => { fixSeed(null); });
 
 describe('老霍克: first clear lights him up', () => {
   it('a class he teaches nothing (BACKLOG 201): no star core, and the door waits until he and the hero have spoken', () => {
-    save.cls = 'gunner'; beatBoss(); expect(game.absorb).toBeNull();
+    save.cls = 'gunner'; W.D.bosses.hawk.skill = { swordsman: 'meteor' }; beatBoss(); expect(game.absorb).toBeNull();
     const said = new Set<string>(); let open = -1;
     run(14, () => { if (open >= 0) return; for (const b of game.talk.slice(0, 1)) said.add(b.key); if (game.doorOpen) open = game.talk.length; });
     expect(open).toBe(0); expect(said).toContain('d1.lit'); expect(said).toContain('d1.reply');

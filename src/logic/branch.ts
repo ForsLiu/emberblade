@@ -6,7 +6,8 @@ import { myClass } from './heroClass';
 import { resetSaint } from './saint';
 import { syncHero } from './heroStats';
 import { tidyAfterChange } from './skillbar';
-import type { BranchData, BranchId, SkillKey, SkillSpec } from './data';
+import { TXT } from './text';
+import type { BranchData, BranchId, School, SkillKey, SkillSpec } from './data';
 
 /** Every skill id (data/skills.json, BACKLOG 83), in data order. */
 export const skillIds = (): SkillKey[] => Object.keys(W.D.skills);
@@ -33,6 +34,9 @@ export const otherBranchSkill = (k: string, b: BranchId | null = save.branch): b
 
 /** The current branch's data, or null before changing class. */
 export const branchData = (): BranchData | null => (save.branch ? W.D.branches[save.branch] ?? null : null);
+
+/** What a school is called: its branch's name; 双枪客's skills are learned before that branch is made (BACKLOG 204). */
+export const schoolName = (s: School): string => (s === 'common' ? TXT.tip.common : s === 'pistol' ? TXT.tip.schools.pistol : W.D.branches[s]?.name ?? '');
 
 /** The data of skill `k`, or undefined when there is no such skill. */
 export const skillSpec = (k: SkillKey): SkillSpec | undefined => (isSkillKey(k) ? W.D.skills[k] : undefined);

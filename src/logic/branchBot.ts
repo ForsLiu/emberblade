@@ -25,6 +25,8 @@ import { fieldNow } from './swordField';
 import { boonOn } from './boons';
 import type { SkillKey, WeaponId } from './data';
 import { WEAPONS } from './data';
+import { gunPick } from './gunBot';
+import { isGunner } from './gunner';
 import type { Hero, Mon } from './types';
 
 const FREE = ['idle', 'walk', 'run', 'move'];
@@ -63,6 +65,7 @@ const bot = (k: SkillKey, f: string): number | undefined => skillSpec(k)?.bot?.[
  */
 export function branchPick(h: Hero): SkillKey | null {
   if (h.dead || !FREE.includes(h.state)) return null;
+  if (isGunner()) return gunPick(h); // 枪手 (BACKLOG 204)
   const f = h.hp / h.maxHp;
   // 裂骨斩 while HP is high (for 血刃 it pushes the hero into 血怒; in 暴走 血刃 does not look at HP), when something stands in reach
   const above = bot('cleave', 'above'), reach = bot('cleave', 'reach'), wild = save.branch === 'blood' && !!frenzyBuff();
@@ -275,7 +278,7 @@ function skillOk(h: Hero, k: string): boolean {
 /** Skills the bots may also press at random: every learned 通用 one on the bar (the branch skills go by their rules). */
 export function randomSkills(): string[] {
   const hold = !!W.hero && fieldHold(W.hero); // saving mana for 剑域: only the free ones
-  return knownSkills().filter((k) => inBar(k) && !isBranchKey(k) && !skillSpec(k)?.guard && (!hold || mpCost(k) <= 0)); // 格挡 is the walking bot's own rule (logic/guardBot.ts)
+  return knownSkills().filter((k) => inBar(k) && !isBranchKey(k) && !skillSpec(k)?.lob && !skillSpec(k)?.fan && !skillSpec(k)?.guard && (!hold || mpCost(k) <= 0)); // 格挡 is the walking bot's own rule (logic/guardBot.ts)
 }
 /**
  * 剑圣 (M4 playtest; CI of #131: a whole 星阶 without 剑域): 剑域 is learned, on the bar and off cooldown, not on, but the

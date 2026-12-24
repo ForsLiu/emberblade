@@ -19,6 +19,7 @@ import { lampMeets, ringDist } from './tide';
 import { STAR } from './draw';
 import { updateOrb, updateRewind } from './mobs5';
 import { inkSplash, updateChain } from './mobs6';
+import { shotAt, updateGrenade } from './grenade';
 import { bigOf, bigWave } from './pace';
 import { isElite, statusOf } from './status';
 import type { Actor, BombProj, CartProj, Facing, Mon, RingProj, ShotProj, WaveLook, WaveProj } from './types';
@@ -188,6 +189,7 @@ export function updateProjs(dt: number): void {
       if (p.k === 'wave' && !gun && random() < 0.7) { const star = p.look === 'wide' || p.look === 'needle' || p.look === 'beam' || p.look === 'line' || (!!p.burst && !p.merge); // 黄铜 5 件's white-gold waves too (playtest 132)
         W.parts.push({ t: 'ember', x: p.x - p.face * rnd(4, 14), y: p.y, z: p.z + rnd(-8, 8), vx: -p.face * 20, vz: rnd(-10, 10), life: 0.3, max: 0.3, size: 2, col: star ? (random() < 0.5 ? STAR : '#ffe9b0') : random() < 0.5 ? '#ffb347' : '#ffe2b0' }); }
       if (p.k === 'gwave' && random() < 0.6) W.parts.push({ t: 'spark', x: p.x + rnd(-4, 4), y: p.y, z: 0, vx: 0, vz: rnd(60, 140), life: 0.25, max: 0.25, size: 2, col: '#ffb347', g: 300 });
+      if (gun && shotAt(p, waveDepth(p), waveTop(p))) { p.dead = true; continue; } // it sets off a 手雷 (BACKLOG 204)
       if (game.choice && waveSpots(p)) { p.dead = true; burst(p.x, p.y, p.z, 10, STAR, 90, 0.35, 2); }
       for (const m of W.ents) {
         if (m.dead || p.hit.has(m) || (gun && !strikable(m))) continue;
@@ -205,7 +207,8 @@ export function updateProjs(dt: number): void {
       }
       if (gun) p.from = undefined;
       if (p.t >= p.life || p.x < 4 || p.x > ROOM.w - 4) p.dead = true;
-    } else if (p.k === 'bomb' && p.fuse) {
+    } else if (p.k === 'grenade') updateGrenade(p);
+    else if (p.k === 'bomb' && p.fuse) {
       if (p.t >= p.T) { p.dead = true; explode(p); }
     } else if (p.k === 'bomb') {
       p.x += p.vx * dt; p.y += p.vy * dt; p.vz -= G * dt; p.z += p.vz * dt;

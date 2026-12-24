@@ -17,12 +17,25 @@ export const hitFields = { mult: opt, knock: opt, lift: opt, stun: opt, stop: op
 export const HitSpec = z.object(hitFields);
 /** `close` (散弹, BACKLOG 202): an enemy within that many px in front takes × `mult` of it, as a 重击 when `heavy`. */
 export const Close = z.object({ within: num.positive(), mult: num.positive(), heavy: z.boolean() }).strict();
-export const MeleeHit = z.object({ t: num, box: Box, close: Close.optional(), ...hitFields });
+/** `gun` (BACKLOG 204): a blow of the 枪手's gun (the 枪托, 散弹, 跃射, …): it sets off a 手雷 it reaches. */
+const gun = z.literal(true).optional();
+export const MeleeHit = z.object({ t: num, box: Box, close: Close.optional(), gun, ...hitFields });
 /** `once`: each enemy is hit at most once per cast (饮血突进, BACKLOG 46). */
-export const MultiSpec = z.object({ from: num, to: num, every: num, box: Box, once: z.boolean().optional(), ...hitFields });
+export const MultiSpec = z.object({ from: num, to: num, every: num, box: Box, once: z.boolean().optional(), gun, ...hitFields });
 /** `depth` / `top`: how far off its row and how high it reaches (default 18 and 18 above itself; 裂空波, BACKLOG 48). */
 /** `pierce` false (剑气斩, BACKLOG 87): the wave is gone after the first enemy it hits. */
 export const WaveSpec = z.object({ t: num, speed: num, range: num, depth: num.positive().optional(), top: num.positive().optional(), pierce: z.boolean().optional(), ...hitFields });
+/**
+ * 手雷 (BACKLOG 204, logic/grenade.ts): thrown at `t` s, it lands `dist` px in front (`far` with the way ahead held, `near` with
+ * the way back) after `air` s, rolls `roll` px in `rollTime` s and goes off `fuse` s after it left the hand: radius `r`, its depth
+ * × `yScale`, `top` px high. Set off by a bullet: at once, × `shot`.
+ */
+export const LobSpec = z.object({ t: num, dist: num.positive(), far: num.positive(), near: num.positive(), air: num.positive(), roll: num.min(0), rollTime: num.positive(), fuse: num.positive(), r: num.positive(), yScale: num.positive(), top: num.positive(), shot: num.min(1), ...hitFields }).strict()
+  .refine((l) => l.near < l.dist && l.dist < l.far && l.air + l.rollTime <= l.fuse, '手雷要 near < dist < far，滚完（air + rollTime）才炸（fuse）');
+/** 快枪 (BACKLOG 204, logic/gunner.ts fanMove): every shot left in the 弹巢, one each `every` s from `t`; it ends `after` s past the last one's turn and can be cancelled `cancel` s after the last shot. */
+export const FanSpec = z.object({ t: num, every: num.positive(), after: num.min(0), cancel: num.min(0), shot: WaveSpec }).strict();
+/** 滞空射击 (BACKLOG 204): up to `z` px within `rise` s, held there until `to` s, then falling. A move with it can start in the air. */
+export const HoverSpec = z.object({ z: num.positive(), rise: num.positive(), to: num.positive() }).strict();
 export const SlamSpec = z.object({ mult: num, range: num, depth: num, lift: num, heavy: z.boolean().optional(),
   /** 断头台 (BACKLOG 94): only enemies from 0 to `range` px in front are struck. */
   front: z.boolean().optional(), wave: z.object({ mult: num, speed: num, range: num }).optional() });
@@ -57,6 +70,7 @@ export const moveFields = {
   shots: z.array(WaveSpec).min(1).optional(), ammo: num.int().positive().optional(),
   /** 跃射: from–to s the hero falls no faster than the third number (px/s). */
   hang: z.tuple([num, num, num.min(0)]).optional(),
+  lob: LobSpec.optional(), fan: FanSpec.optional(), hover: HoverSpec.optional(),
   /** BACKLOG 67: the whole skill runs on attack speed like the attack chain (旋刃); others only use cast speed before 出手. */
   aspd: z.boolean().optional(),
 };

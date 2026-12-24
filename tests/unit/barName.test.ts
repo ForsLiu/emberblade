@@ -16,7 +16,8 @@ describe('barName', () => {
   it('slash and bloodRush use their abbr, every other skill the first two characters', () => {
     expect(barName('slash')).toBe('气斩');
     expect(barName('bloodRush')).toBe('突进');
-    for (const k of skillIds()) if (k !== 'slash' && k !== 'bloodRush') expect(barName(k), k).toBe(String(W.D.skills[k].name).slice(0, 2));
+    expect(barName('spinKick')).toBe('踢射'); // BACKLOG 204
+    for (const k of skillIds()) if (k !== 'slash' && k !== 'spinKick' && k !== 'bloodRush') expect(barName(k), k).toBe(String(W.D.skills[k].name).slice(0, 2));
   });
   it('no short name reads “剑气” (the old name of 弧光斩)', () => {
     for (const k of skillIds()) expect(barName(k), k).not.toBe('剑气');

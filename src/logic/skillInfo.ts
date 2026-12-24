@@ -20,7 +20,7 @@ import { skillCd } from './sets';
 import { setParts } from './setMoves';
 import { pillarOf } from './setForms';
 import { gearSkillLines } from './gearInfo';
-import { otherBranchSkill, skillSpec } from './branch';
+import { otherBranchSkill, schoolName, skillSpec } from './branch';
 import { PEOPLE } from './story';
 import { trialFree } from './train';
 import { buffOf, sipHeal, whiffCd } from './drain';
@@ -82,8 +82,11 @@ function partsOf(s: Spec): [keyof typeof TXT.tip.parts, number, number][] {
   };
   // a hit after a multi-hit's last cut is its 收尾 (流光连斩, BACKLOG 96)
   const late = (h: { t: number }): boolean => !!s.multi && h.t > s.multi.to;
-  for (const h of s.hits ?? []) if (!late(h)) { const c = h.close; add(c ? 'bullet' : 'hits', h.mult); if (c) add('close', (h.mult ?? 1) * c.mult); } // 散弹 (BACKLOG 202): from afar, in its face
-  if (s.multi) add('hits', s.multi.mult, multiHits(s.multi));
+  const mixed = !!s.hits?.some((h) => h.gun) && s.hits.some((h) => !h.gun); // 回旋踢射 (BACKLOG 204): the kick, then the shots
+  for (const h of s.hits ?? []) if (!late(h)) { const c = h.close; add(c || h.gun ? 'bullet' : mixed ? 'kick' : 'hits', h.mult); if (c) add('close', (h.mult ?? 1) * c.mult); } // 散弹 (BACKLOG 202): from afar, in its face
+  if (s.multi) add(s.multi.gun ? 'bullet' : 'hits', s.multi.mult, multiHits(s.multi));
+  if (s.fan) add('bullet', s.fan.shot.mult, W.D.moves.gunner.mag); // 快枪: a full 弹巢
+  if (s.lob) add('hits', s.lob.mult);
   for (const h of s.hits ?? []) if (late(h)) add('finish', h.mult);
   // 轮斩 (BACKLOG 96): one part per weapon, 双刀's cuts counted as the fight deals them
   for (const u of s.turns ?? []) add(u.weapon, u.mult, u.t === undefined ? multiHits({ from: u.from!, to: u.to!, every: u.every! }) : 1);
@@ -162,7 +165,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   const lines: InfoLine[] = [];
   const push = (text: string | null, col?: InfoLine['col']): void => { if (text) lines.push(col ? { text, col } : { text }); };
   // school · category · type (docs/STORY.md M3.6 技能信息); a skill that hurts nobody (降灵, 换剑) has no type
-  const head = { 派别: data.school === 'common' ? T.common : W.D.branches[data.school]?.name ?? '', 类别: T.cats[data.cat], 类型: T[type] };
+  const head = { 派别: data.school === 'common' ? T.common : schoolName(data.school), 类别: T.cats[data.cat], 类型: T[type] };
   push(fill(data.type ? T.head : T.headNoType, head));
   push(fill(TXT.level.need, { 等级: s.lv }));
   push(fromLine(data));
@@ -209,6 +212,9 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   if (parts.length) push(T.note, 'dim');
   // special effects
   const close = s.hits?.find((x) => x.close)?.close; if ((s.lunge?.[2] ?? 0) < 0) push(T.slideBack); if (close) push(fill(T.closeHeavy, { 倍数: num(close.mult) })); // 散弹
+  if (s.lob) { push(fill(T.lobFuse, { 秒: num(s.lob.fuse) })); push(fill(T.lobShot, { 倍数: num(s.lob.shot) })); } // 手雷
+  if (s.fan) { push(T.fanLeft); push(T.fanFull); } // 快枪
+  if (s.hover) { push(fillWords(T.hoverDrift)); push(T.hoverAir); } // 滞空射击
   if (s.lowHp) { push(fill(T.lowHpMax, { 倍数: num(1 + s.lowHp) })); push(fill(T.lowHpNow, { 倍数: num(low) })); }
   if (s.heal) push(fill(T.heal, { 数字: Math.round(healOf(s, h)) }));
   for (const line of ailmentLines(s, mine ? k : null)) push(line);
@@ -222,7 +228,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   if (data.exec) push(fill(T.execMult, { 倍数: num(data.exec.mult) }));
   if (data.onKill) { push(fill(T.killHeal, { 数字: Math.round(killHealOf(data, h)) })); if (data.onKill.reset) push(T.killReset); }
   if (data.summon) { push(T.knightFocus); push(fill(T.knightTime, { 秒: num(data.summon.life, 1) })); } // 亡骑召唤 (BACKLOG 95)
-  if (s.move && s.multi) push(fillWords(T.flurryWalk)); // 流光连斩 (BACKLOG 96)
+  if (s.move && s.multi && !s.hover) push(fillWords(T.flurryWalk)); // 流光连斩 (BACKLOG 96)
   if (s.turns) { push(T.wheelEach); push(T.wheelKeep); } // 轮斩 (BACKLOG 96)
   if (s.aspd) push(T.aspd);
   if (ch) { push(fill(T.charge, { 秒: num(holdMax(ch)) })); push(T.drawMore); if (ch.store) push(T.drawStore); }

@@ -3,12 +3,12 @@
 import { game, W } from '../logic/state';
 import { magNow } from '../logic/gunner';
 import { clamp } from '../logic/util';
-import type { Hero, WaveProj } from '../logic/types';
+import type { GrenadeProj, Hero, WaveProj } from '../logic/types';
 import type { Pose } from './heroPose';
 import { g, px } from './gfx';
 import { cx, S } from './screen';
 
-const STONE = '#8a8a9c', STONE_DK = '#565668', STONE_LT = '#b4b4c4', BRASS = '#b08d57', WOOD = '#6b4a2f', WOOD_DK = '#46301f', STAR = '#fff6d8', GOLD = '#ffd36b';
+const STONE = '#8a8a9c', STONE_DK = '#565668', STONE_LT = '#b4b4c4', BRASS = '#b08d57', WOOD = '#6b4a2f', WOOD_DK = '#46301f', STAR = '#fff6d8', GOLD = '#ffd36b', FIRE = '#ff8a2a';
 
 /** The hero swings the 枪托: a third blow with a box and no bullet. */
 const butting = (h: Hero | null): boolean => h?.state === 'move' && h.mkey === 'atk3' && !!h.move?.hits;
@@ -41,7 +41,24 @@ export function gunPose(h: Hero, p: Pose, walk: () => void): void {
   else if (k === 'kick') {
     const u = t < 0.06 ? t / 0.06 : t < 0.2 ? 1 : clamp(1 - (t - 0.2) / 0.16, 0, 1);
     p.crouch = 0; p.lean = -5 * u; p.legA = 4 + 11 * u; p.liftA = 27 * u; p.legB = -3; p.arm = 1.5;
-  } else if (k === 'scatter') { p.crouch = 1; p.lean = t > 0.1 ? -3 : 1; p.arm = kick(d.hits![0].t, 0.9); p.legA = 6; p.legB = -5; }
+  } else if (k === 'grenade') { // wound up behind, thrown over
+    const u = clamp((t - 0.06) / 0.08, 0, 1); p.crouch = u < 1 ? 1 : 0; p.lean = -3 + 7 * u; p.arm = -2.3 + 3.1 * u; p.legA = 6; p.legB = -6;
+  } else if (k === 'fanfire') { // braced low, the gun jumping shot after shot
+    p.crouch = 2; p.lean = 1; p.legA = 6; p.legB = -6; p.arm = (d.shots ?? []).reduce((a, s) => (t >= s.t ? kick(s.t, 0.3) : a), 0.05);
+  } else if (k === 'spinKick') { // one leg all the way round, then leaning back and up
+    if (t < 0.22) { const u = clamp((t - 0.04) / 0.14, 0, 1); p.crouch = 2; p.lean = -3; p.legA = Math.round(Math.cos(u * Math.PI * 2) * 16); p.liftA = 13; p.legB = 0; p.arm = 1.5; }
+    else { p.crouch = 2; p.lean = -5; p.legA = 5; p.legB = -5; p.arm = d.hits!.slice(1).reduce((a, x) => a + kick(x.t, 0.25), -0.85); }
+  } else if (k === 'hover') { p.lean = -4; p.legA = 5; p.legB = -5; p.liftA = 6; p.liftB = 3; p.arm = 0.75 - 0.25 * Math.abs(Math.sin(t * 31)); }
+  else if (k === 'scatter') { p.crouch = 1; p.lean = t > 0.1 ? -3 : 1; p.arm = kick(d.hits![0].t, 0.9); p.legA = 6; p.legB = -5; }
+}
+
+/** 手雷 (docs/ART.md): a fist of an iron shell turning as it goes, a fuse that spits; it glows in its last moments. */
+export function drawGrenade(p: GrenadeProj, sx: number): void {
+  const y = Math.round(p.y - p.z), hot = p.t > p.L.fuse - 0.3 && Math.floor(p.t * 24) % 2 === 0, turn = Math.floor((p.x - p.x0) / 7) & 3;
+  px(sx - 3, y - 7, 6, 7, STONE_DK); px(sx - 4, y - 6, 8, 5, STONE_DK); px(sx - 3, y - 6, 6, 5, hot ? FIRE : STONE); px(sx - 2, y - 6, 2, 1, STONE_LT);
+  px(turn & 1 ? sx - 4 : sx - 1, turn & 1 ? y - 4 : y - 7, turn & 1 ? 8 : 2, turn & 1 ? 1 : 7, STONE_DK); // the seams of the shell
+  const [fx, fy] = [[1, -9], [4, -5], [-1, -9], [-5, -5]][turn]; px(sx + fx, y + fy, 2, 2, BRASS);
+  const s = Math.floor(p.t * 30) % 3; px(sx + fx + (s - 1), y + fy - 2, 2, 2, s ? GOLD : FIRE); px(sx + fx, y + fy - 3 - s, 1, 1, STAR);
 }
 
 /** A bullet (docs/ART.md): a short star-gold line, 6 px of faint tail; the 重弹 a size bigger. */

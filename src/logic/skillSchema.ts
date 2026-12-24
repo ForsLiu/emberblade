@@ -6,7 +6,7 @@ import { BRANCH_IDS, CircleSkill, Circles, WEAPONS } from './branchSchema';
 import { CLASSES } from './classes';
 
 /** Who a skill belongs to: everyone (通用) or one branch (SPEC M3.6 数据改动). */
-export const SCHOOLS = ['common', ...BRANCH_IDS] as const;
+export const SCHOOLS = ['common', ...BRANCH_IDS, 'pistol'] as const; // 双枪客's basic skills come before the branch itself (BACKLOG 204; the branch: 209)
 export const CATS = ['sword', 'circle', 'gun', 'other'] as const;
 /**
  * How a skill is learned: at the start, on reaching a level (BACKLOG 85), from a boss's star core (the boss id), from a
@@ -221,7 +221,7 @@ export function skillChecks(d: { skills: Record<string, { cls?: string; school: 
   for (const [k, sk] of Object.entries(d.skills)) if (sk.cls !== undefined) {
     const c = CLASSES.find((x) => x.id === sk.cls);
     if (!c) ctx.addIssue({ code: 'custom', path: ['skills', k, 'cls'], message: `的职业 ${JSON.stringify(sk.cls)} 不存在` });
-    else if (sk.school !== 'common' && !(c.branches as string[]).includes(sk.school)) ctx.addIssue({ code: 'custom', path: ['skills', k, 'cls'], message: `的职业 ${c.name} 没有分支 ${sk.school}` });
+    else if ((BRANCH_IDS as readonly string[]).includes(sk.school) && !(c.branches as string[]).includes(sk.school)) ctx.addIssue({ code: 'custom', path: ['skills', k, 'cls'], message: `的职业 ${c.name} 没有分支 ${sk.school}` });
   }
   // 拔刀术 (BACKLOG 87): the skill pressed into the sheath exists and flies (a wave)
   for (const [k, sk] of Object.entries(d.skills)) { const st = sk.charge?.store; if (st && !(d.skills[st] as { wave?: unknown } | undefined)?.wave) ctx.addIssue({ code: 'custom', path: ['skills', k, 'charge', 'store'], message: `的技能 ${JSON.stringify(st)} 不存在或不是一道剑光` }); }

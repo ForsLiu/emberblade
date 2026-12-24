@@ -1,0 +1,96 @@
+// 手雷 (BACKLOG 204, docs/CLASS.md 枪手·通用技能, SPEC M8 枪手技能总表): the hero's own thrown thing, apart from the enemies'
+// bombs (logic/projectiles.ts). It leaves the hand, lands, rolls on with a small bounce and goes off when its fuse is out; one
+// of the hero's bullets, the 枪托 or any other blow of the gun sets it off at once, for more. Numbers: the skill's `lob`.
+import { game, W, sfx } from './state';
+import { ROOM } from './consts';
+import { clamp, rnd } from './util';
+import { burst, dbgPush, dust, shake } from './fx';
+import { boxHit, hitTarget } from './combat';
+import { inEllipse } from './zones';
+import { strikeSpots } from './choice';
+import { inp } from './input';
+import { isSkillKey } from './branch';
+import { statusOf } from './status';
+import { bigOf } from './pace';
+import type { Box, LobSpec, MoveSpec } from './data';
+import type { GrenadeProj, Hero, WaveProj } from './types';
+
+/** Where the bots and the 修炼场 sequence want the next throw: −1 near, 0 as it is, 1 far (a player holds the way). */
+const aim: { way: number | null } = { way: null };
+export function aimLob(way: number | null): void { aim.way = way; }
+
+/** The body of a grenade on the floor, for whatever may strike it: [half its width, its height]. */
+const BODY = [6, 10] as const;
+
+/** The throw the way held asks for: 1 far, −1 near, 0 plain. A stick is never quite straight, so the way it leans most counts (review 204). */
+function held(e: Hero): number {
+  const x = Math.abs(inp.ax), y = Math.abs(inp.ay);
+  return y > x ? (inp.ay > 0 ? -1 : 0) : Math.sign(inp.ax) * e.face;
+}
+/** Each step of a move that throws: at `lob.t` it leaves the hand, farther with the way ahead held, nearer with down alone, or the way back (on the feet that has turned the hero already: only out of another move). */
+export function lobStep(e: Hero, d: MoveSpec, t: number): void {
+  const L = d.lob; if (!L || t < L.t || e.hitDone.has(-1)) return;
+  e.hitDone.add(-1);
+  const way = aim.way ?? held(e), dist = way > 0 ? L.far : way < 0 ? L.near : L.dist; aim.way = null;
+  W.projs.push({ isProj: true, k: 'grenade', x0: e.x + e.face * 10, z0: e.z + 28, x: e.x + e.face * 10, y: e.y, z: e.z + 28, land: e.x + e.face * dist, face: e.face, t: 0, L, cast: e.cast, src: e.mkey ?? 'other', big: bigOf(e), down: false });
+  sfx('swing');
+}
+
+/** Where it is `t` s after it left the hand: an arc to the floor, then the roll, slowing, with two bounces dying out. */
+function place(p: GrenadeProj): void {
+  const L = p.L, f = p.face;
+  if (p.t < L.air) { const u = p.t / L.air; p.x = p.x0 + (p.land - p.x0) * u; p.z = p.z0 * (1 - u) + 4 * 26 * u * (1 - u); }
+  else { const u = Math.min(1, (p.t - L.air) / L.rollTime); p.x = p.land + f * L.roll * (1 - (1 - u) ** 2); p.z = Math.abs(Math.sin(u * Math.PI * 2)) * 9 * (1 - u) ** 2; }
+  p.x = clamp(p.x, 12, ROOM.w - 12);
+}
+
+/** One step of a grenade (logic/projectiles.ts updateProjs, which has already added to `t`). */
+export function updateGrenade(p: GrenadeProj): void {
+  place(p);
+  if (!p.down && p.t >= p.L.air) { p.down = true; dust(p.x, p.y, 3); sfx('land'); }
+  if (p.t >= p.L.fuse) blow(p, 1);
+}
+
+/** It goes off, × `k`: everything within its ellipse is struck once, thrown outward. A 重击. */
+function blow(p: GrenadeProj, k: number): void {
+  if (p.dead) return; p.dead = true;
+  const L = p.L, h = W.hero; if (!h) return;
+  const r = L.r * p.big, ry = r * L.yScale, top = L.top * p.big, z = { x: p.x, y: p.y, rx: r, ry };
+  shake(4); sfx('boom'); blowFx(p, r, k > 1);
+  dbgPush(p.x - r, p.x + r, p.y, ry, 0, top, 0, 0.25);
+  const spec = { mult: (L.mult ?? 1) * k, knock: L.knock, lift: L.lift, stun: L.stun, stop: L.stop, heavy: L.heavy };
+  /** `w`: its body's width counts, as for any blow. */
+  const near = (x: number, y: number, w: number): boolean => inEllipse(z, p.x + Math.sign(x - p.x) * Math.max(0, Math.abs(x - p.x) - w / 2), y);
+  for (const m of W.ents) if (!m.dead && !m.remove && m.state !== 'spawn' && statusOf(m) !== 'inv' && m.z < top && near(m.x, m.y, m.w)) hitTarget(h, m, spec, p.x, p.src, p.cast);
+  if (game.choice) strikeSpots((s) => s.z < top && near(s.x, s.y, s.w), { heavy: L.heavy, cast: p.cast, key: p.src });
+}
+
+const live = (): GrenadeProj[] => W.projs.filter((p): p is GrenadeProj => p.k === 'grenade' && !p.dead);
+/** A bullet at `p` (its step done; `from`: where it set out, on its first step) meets a grenade: it goes off, for more. True: the bullet is spent. */
+export function shotAt(p: WaveProj, depth: number, top: number): boolean {
+  for (const g of live()) {
+    const d = (g.x - p.x) * p.face, back = p.from === undefined ? d > -14 - BODY[0] : (g.x - p.from) * p.face > -BODY[0];
+    if (back && d < 14 + BODY[0] && Math.abs(g.y - p.y) < depth && g.z < top) { blow(g, g.L.shot); return true; }
+  }
+  return false;
+}
+/** A blow of the gun up close (a hit marked `gun`: the 枪托, 散弹, 跃射, …) that reaches a grenade sets it off too. */
+export function blowAt(e: Hero, box: Box): void {
+  for (const g of live()) if (boxHit(e, box, { ...g, w: BODY[0] * 2, h: BODY[1], state: '', kind: 'prop' } as unknown as Parameters<typeof boxHit>[2])) blow(g, g.L.shot);
+}
+
+const STAR = '#fff6d8', FIRE = '#ff8a2a', LAMP = '#ffb347', IRON = '#565668', SMOKE = '#3b3340';
+/** docs/ART.md 手雷: fire and bits of its iron shell; set off by a bullet, a ring of star white first. */
+function blowFx(p: GrenadeProj, r: number, shot: boolean): void {
+  const at = { x: p.x, y: p.y };
+  if (shot) { W.parts.push({ t: 'ringfx', ...at, z: 0, r: 8, vr: r * 6, life: 0.12, max: 0.12, col: STAR }); burst(p.x, p.y, p.z + 6, 8, STAR, 150, 0.2, 2); }
+  W.parts.push({ t: 'ringfx', ...at, z: 0, r: 6, vr: (r - 6) / 0.22, life: 0.22, max: 0.22, col: LAMP });
+  burst(p.x, p.y, p.z + 8, 14, FIRE, 120, 0.22, 5); burst(p.x, p.y, p.z + 8, 8, LAMP, 70, 0.18, 4);
+  for (let i = 0; i < 26; i++) W.parts.push({ t: 'spark', ...at, z: 5, vx: rnd(-r * 2, r * 2), vz: rnd(50, 210), life: 0.4, max: 0.4, size: rnd(2, 4), col: i % 3 === 0 ? IRON : i % 3 === 1 ? LAMP : FIRE, g: 460 });
+  for (let i = 0; i < 9; i++) W.parts.push({ t: 'smoke', x: p.x + rnd(-14, 14), y: p.y, z: rnd(3, 22), vx: rnd(-24, 24), vz: rnd(12, 34), life: 0.7, max: 0.7, size: rnd(4, 8), col: SMOKE });
+}
+
+/** Skill `k` throws a grenade. */
+export const lobOf = (k: string): LobSpec | undefined => (isSkillKey(k) ? W.D.skills[k].lob : undefined);
+/** How far in front a throw goes off, for each way: near, plain, far. */
+export const lobSpots = (L: LobSpec): [number, number][] => [[-1, L.near + L.roll], [0, L.dist + L.roll], [1, L.far + L.roll]];

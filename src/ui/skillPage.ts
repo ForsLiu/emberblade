@@ -3,11 +3,11 @@
 // greyed with the level and where they come from), the hero's school last with its passives; then the fixed-key moves.
 // A learned skill is dragged with the mouse, or picked up by a long touch (`skillbar.hold` seconds): into a slot, between
 // slots (they swap), or out of the slots (that slot is left empty). Names still show their info (ui/skillTip.ts).
-import type { BranchId, SkillKey } from '../logic/data';
+import type { BranchId, School, SkillKey } from '../logic/data';
 import { classSkill, myBranches } from '../logic/heroClass';
 import { game, save, W, writeSave } from '../logic/state';
 import { knows, learned } from '../logic/absorb';
-import { barName, skillIds, skillSpec } from '../logic/branch';
+import { barName, schoolName, skillIds, skillSpec } from '../logic/branch';
 import { barNow, dropSkill } from '../logic/skillbar';
 import { skillLv } from '../logic/level';
 import { fromLine } from '../logic/skillInfo';
@@ -38,9 +38,10 @@ function renderBar(): void {
 }
 
 /** The schools in order: 通用, the hero's own branch, then the class's others. */
-function schools(): ('common' | BranchId)[] {
-  const own = save.branch;
-  return ['common', ...(own ? [own] : []), ...myBranches().filter((b) => b !== own)];
+function schools(): School[] {
+  const own = save.branch, mine: School[] = ['common', ...(own ? [own] : []), ...myBranches().filter((b) => b !== own)];
+  // the basic skills of a branch not made yet (BACKLOG 204) are there too
+  return [...new Set([...mine, ...skillIds().filter((k) => classSkill(k)).map((k) => W.D.skills[k].school)])];
 }
 
 /** Every skill of the hero's class by school (the default order of `skillbar.order`). */
@@ -49,7 +50,7 @@ function renderList(): void {
   for (const sc of schools()) {
     const ids = W.D.skillbar.order.filter((k) => classSkill(k) && skillSpec(k)?.school === sc);
     const extra = skillIds().filter((k) => classSkill(k) && skillSpec(k)?.school === sc && !ids.includes(k));
-    list.append(el('h4', sc === 'common' ? TXT.tip.common : W.D.branches[sc]?.name ?? '', 'skGroup'));
+    list.append(el('h4', schoolName(sc), 'skGroup'));
     const ul = el('ul', '', 'skList');
     for (const k of [...ids, ...extra]) {
       const sk = skillSpec(k); if (!sk) continue;
