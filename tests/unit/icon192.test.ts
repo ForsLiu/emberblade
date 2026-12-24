@@ -34,7 +34,7 @@ describe('the icon', () => {
   it('32 cells a side, three empty ones inside the rim; cropped to a circle, the star and the windows are whole', () => {
     expect(GRID.length).toBe(32); const mask = ICONS.find((i) => i.mask)!;
     GRID.forEach((r, y) => { expect(r.length).toBe(32); [...r].forEach((c, x) => {
-      const d = Math.min(x, y, 31 - x, 31 - y); if (d === 0) expect(c).toBe('b'); else if (d < 3) expect(c, `${x},${y}`).toBe('.');
+      const d = Math.min(x, y, 31 - x, 31 - y); if (d === 0) expect(c).toBe('b'); else if (d < 4) expect(c, `${x},${y}`).toBe('.');
       if (d === 0 || c === '.') return;
       const far = Math.hypot(Math.abs(x - 15.5) + 0.5, Math.abs(y - 15.5) + 0.5) * mask.cell / mask.size;
       expect(far, `${x},${y}`).toBeLessThanOrEqual('wg'.includes(c) ? 0.4 : 0.5); // the star inside the middle 80% every phone keeps
