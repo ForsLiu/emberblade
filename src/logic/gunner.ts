@@ -64,6 +64,9 @@ export function attackMove(h: Hero, key: 'atk1' | 'atk2' | 'atk3'): MoveSpec | n
   return S.left > 0 ? ({ ...G[key], walk: G.moveAtk * W.D.hero.walk } as WeaponMove) : null;
 }
 
+/** The 枪托 stays where it is with something already within its `stopNear` px: its step in would carry the hero past it. */
+export const buttStays = (e: Hero, d: MoveSpec): boolean => e.mkey === 'atk3' && d.stopNear !== undefined && !!gun() && W.ents.some((m) => !m.dead && m.state !== 'spawn' && strikable(m) && boxHit(e, [0, d.stopNear!, d.hits![0].box[2], 0, d.hits![0].box[4]], m));
+
 /** The bullets of the move under way whose time has come. */
 export function gunShots(e: Hero, d: MoveSpec, t: number): void {
   d.shots?.forEach((s, i) => {
@@ -77,7 +80,7 @@ export const MUZZLE = { x: 20, z: 25 };
 /** One bullet: a wave as any other of the hero's (logic/projectiles.ts moves it and strikes), only its look is its own. */
 function shoot(e: Hero, s: WaveSpec): void {
   const slug = e.mkey === 'atk3';
-  W.projs.push({ isProj: true, k: 'wave', x: e.x + e.face * 16, y: e.y, z: MUZZLE.z, vx: e.face * s.speed, face: e.face, life: s.range / s.speed, h: s, hit: new Set(), t: 0, src: e.mkey ?? 'other', cast: e.cast, big: bigOf(e), look: slug ? 'slug' : 'bullet' });
+  W.projs.push({ isProj: true, k: 'wave', x: e.x + e.face * 16, y: e.y, z: MUZZLE.z, vx: e.face * s.speed, face: e.face, life: s.range / s.speed, h: s, hit: new Set(), t: 0, src: e.mkey ?? 'other', cast: e.cast, big: bigOf(e), look: slug ? 'slug' : 'bullet', from: e.x });
   flash(e, slug ? 7 : 5); sfx(slug ? 'gunHeavy' : 'gun');
 }
 

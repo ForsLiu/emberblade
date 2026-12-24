@@ -51,7 +51,7 @@ import { kidSees } from './shadeKid';
 import { countUse } from './shadowCopy';
 import { tombCast, tombStep, tombTick } from './runeSets';
 import { requiemTick } from './runeEpics';
-import { attackMove, evadeLoad, gunFx, gunShots, isGunner, magEmpty, reloadStep, startReload } from './gunner';
+import { attackMove, buttStays, evadeLoad, gunFx, gunShots, isGunner, magEmpty, reloadStep, startReload } from './gunner';
 
 /** `follow`: a move a set added after the skill's own (BACKLOG 131): not another use of the skill. */
 export function startMove(e: Hero, d: MoveSpec | undefined, key: string, follow = false): void {
@@ -133,7 +133,7 @@ function heroCancel(h: Hero): void {
  */
 function runMove(e: Hero, dt: number): void {
   const d = e.move; if (!d) { endMove(e); return; }
-  const lu = chainStays(e.mkey) ? undefined : d.lunge, sp = heroSpeeds(e.mkey), n = Math.max(1, Math.ceil(topRate(e.mkey, d, sp) - 1e-9));
+  const lu = chainStays(e.mkey) || buttStays(e, d) ? undefined : d.lunge, sp = heroSpeeds(e.mkey), n = Math.max(1, Math.ceil(topRate(e.mkey, d, sp) - 1e-9));
   if (n === 1) {
     // the unsplit frame: exactly the prototype's order (move clock, lunge speed or friction, then physics moves the hero)
     e.mt += dt * clockRate(e.mkey, d, e.mt, sp);

@@ -191,7 +191,8 @@ export function updateProjs(dt: number): void {
       if (game.choice && waveSpots(p)) { p.dead = true; burst(p.x, p.y, p.z, 10, STAR, 90, 0.35, 2); }
       for (const m of W.ents) {
         if (m.dead || p.hit.has(m) || (gun && !strikable(m))) continue;
-        if (Math.abs(m.x - p.x) < 14 + m.w / 2 && Math.abs(m.y - p.y) < waveDepth(p) && m.z < waveTop(p)) {
+        const from = p.k === 'wave' ? p.from : undefined, over = from === undefined ? Math.abs(m.x - p.x) < 14 + m.w / 2 : (m.x - from) * p.face + m.w / 2 >= 0 && (m.x - p.x) * p.face < 14 + m.w / 2;
+        if (over && Math.abs(m.y - p.y) < waveDepth(p) && m.z < waveTop(p)) {
           p.hit.add(m);
           const hp0 = m.hp, hit = (): boolean => hitTarget(W.hero!, m, p.h, p.x - p.face * 40, p.src, p.cast); // the 统领's waves merge their numbers (BACKLOG 126)
           if ((p.merge ? mergedFrom(p.merge, hit) : hit()) && p.carried) p.carried.add(m);
@@ -202,6 +203,7 @@ export function updateProjs(dt: number): void {
           if (p.burst) { p.dead = true; waveBurst(p, m); break; }
         }
       }
+      if (gun) p.from = undefined;
       if (p.t >= p.life || p.x < 4 || p.x > ROOM.w - 4) p.dead = true;
     } else if (p.k === 'bomb' && p.fuse) {
       if (p.t >= p.T) { p.dead = true; explode(p); }

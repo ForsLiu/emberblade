@@ -148,6 +148,11 @@ describe('the bullets and the blows', () => {
     let ha = false, hb = false; press('atk'); for (let i = 0; i < 60; i++) { tick(STEP); ha ||= hp(a); hb ||= hp(b); } expect([ha, hb]).toEqual([true, false]);
     for (const [gap, hit] of [[210, true], [255, false]] as const) { resetDojo(); h().x = 200; const e = post(gap); let got = false; press('atk'); for (let i = 0; i < 50; i++) { tick(STEP); got ||= e.flash > 0; } expect(got, String(gap)).toBe(hit); }
   });
+  it('an enemy standing in the hero is hit too, its middle a little behind as well; the 枪托 does not walk past one held on', () => {
+    for (const d of [-6, 0, 3, 14]) { resetDojo(); h().x = 200; const e = post(0); e.post!.hx = e.x = 200 + d; const n = runStats().direct.hits; press('atk'); steps(1); until(free); expect(runStats().direct.hits - n, String(d)).toBe(1); }
+    resetDojo(); h().x = 200; const e = post(4), n = runStats().direct.hits, b = runStats().branch.butts; inp.held.atk = true; until(() => runStats().branch.butts === b + 4, 12); inp.held.atk = false; until(free);
+    expect(h().x).toBeLessThan(e.x); expect(runStats().direct.hits - n).toBe(12); // every shot and every 枪托 of the four rounds
+  });
   it('shooting with a way held walks at half speed, turned that way at each shot; the 枪托 lunges as it is', () => {
     way(1); press('atk'); steps(1); const x = h().x; steps(10); expect((h().x - x) / (10 * STEP)).toBeCloseTo(W.D.hero.walk * G.moveAtk, 0);
     way(-1); inp.held.atk = true; until(() => h().mkey === 'atk2'); expect(h().face).toBe(-1);

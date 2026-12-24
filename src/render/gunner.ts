@@ -59,7 +59,7 @@ export function drawMagHud(x: number, y: number): { lit: number; n: number } | n
   for (let i = 0; i < m.n; i++) {
     const a = -Math.PI / 2 + (i / m.n) * Math.PI * 2, u = (x + Math.cos(a) * 4 - 1.5) * S, v = (y + Math.sin(a) * 4 - 1.5) * S, on = i >= m.n - lit;
     cx.fillStyle = '#0b0d18'; cx.fillRect(u - 0.4 * S, v - 0.4 * S, 3.8 * S, 3.8 * S);
-    cx.fillStyle = on ? '#c9a24a' : '#3a3344'; cx.fillRect(u, v, 3 * S, 3 * S);
+    cx.fillStyle = on ? '#c9a24a' : '#6a5f74'; cx.fillRect(u, v, 3 * S, 3 * S);
     if (on) { cx.fillStyle = '#f0d38a'; cx.fillRect(u, v, 1.4 * S, 1.2 * S); }
   }
   return { lit, n: m.n };
