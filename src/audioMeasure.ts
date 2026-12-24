@@ -29,7 +29,7 @@ export async function measure(o: LoudOpts): Promise<Loud> {
   if (o.held) startHeld(m, D, o.held);
   if (T) for (const n of notesIn(T, 0, secs, o.tier ?? 9)) playMusicNote(m, m.music, n, n.t, T.vol);
   if (o.layers) {
-    const p = new TownPlayer({ begin() {}, end() {}, note(l, t, b) { if (t >= secs) return; (at[l] ??= []).push(t); if (!o.only || o.only.includes(l)) townNote(m, m.ambient, l, t, b); } });
+    const p = new TownPlayer({ begin() {}, end() {}, note(l, t, b, k) { if (t >= secs) return; (at[l] ??= []).push(t); if (!o.only || o.only.includes(l)) townNote(m, m.ambient, l, t, b, k); } });
     for (let t = 0; t < secs; t += 0.1) p.tick(t, true, o.layers);
   }
   const d = (await ctx.startRendering()).getChannelData(0), s = o.span ?? [0, secs], cut = d.subarray(Math.floor(s[0] * RATE), Math.ceil(s[1] * RATE));

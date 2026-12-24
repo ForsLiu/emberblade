@@ -11,7 +11,7 @@ import { fixSave } from '../../src/logic/gear';
 import { setFlags } from '../../src/logic/flags';
 import { PEOPLE } from '../../src/logic/story';
 import { TXT } from '../../src/logic/text';
-import { TownPlayer, townLayers, townSoundOn, type Voice } from '../../src/logic/townSound';
+import { TownPlayer, townDuck, townLayers, townSoundOn, type Voice } from '../../src/logic/townSound';
 import { bookView } from '../../src/logic/book';
 import { townView } from '../../src/logic/town';
 
@@ -21,8 +21,8 @@ const light = (ids: string[]): void => { for (const id of ids) setFlags({ rescue
 
 /** A voice that only counts what it was asked to create. */
 function fakeVoice() {
-  const v = { begins: 0, ends: 0, notes: [] as [number, number, number][] };
-  const voice: Voice = { begin: () => { v.begins++; }, end: () => { v.ends++; }, note: (l, t, b) => { v.notes.push([l, t, b]); } };
+  const v = { begins: 0, ends: 0, notes: [] as [number, number, number][], gains: new Map<number, number>() };
+  const voice: Voice = { begin: () => { v.begins++; }, end: () => { v.ends++; }, note: (l, t, b, k) => { v.notes.push([l, t, b]); v.gains.set(l, k); } };
   return { v, voice };
 }
 
@@ -107,6 +107,26 @@ describe('TownPlayer: plays only in 落星镇 and never when muted', () => {
     p.tick(0, true, [4]); const n = v.notes.length;
     p.tick(600, true, [4]);
     expect(v.notes.length - n).toBeLessThanOrEqual(W.D.town.sounds['4'].beats.length);
+  });
+});
+
+describe('the more layers, the lower each (BACKLOG 196)', () => {
+  const dB = (n: number): number => 20 * Math.log10(townDuck(n));
+  it('one layer as it is, five −3 dB, twelve −6, a straight line between and level past the last', () => {
+    expect([1, 3, 5, 8.5, 12, 20].map((n) => Math.round(dB(n) * 1000) / 1000 + 0)).toEqual([0, -1.5, -3, -4.5, -6, -6]);
+    for (let n = 1; n < 12; n++) expect(dB(n + 1), `${n + 1}`).toBeLessThan(dB(n));
+  });
+  it('the player lowers every layer by how many play, the 祷词 never; one more person lit lowers them from the next note on', () => {
+    const { v, voice } = fakeVoice(), p = new TownPlayer(voice), all = Array.from({ length: 12 }, (_, i) => i + 1);
+    let t = 0; const go = (s: number, l: number[]): void => { for (const end = t + s; t < end; t += STEP) p.tick(t, true, l); };
+    go(20, [1]); expect(v.gains.get(1)).toBe(1);
+    go(20, [1, 2, 3, 4, 5]); expect(v.gains.get(1)).toBeCloseTo(0.708, 3);
+    v.gains.clear(); go(20, all);
+    expect([...v.gains.keys()].sort((a, b) => a - b)).toEqual(all);
+    for (const [l, k] of v.gains) expect(k, `layer ${l}`).toBeCloseTo(l === 11 ? 1 : 0.501, 3);
+  });
+  it('a table that does not begin at one layer, runs backwards or gets louder is a data error', () => {
+    for (const bad of [[[2, 0]], [[1, 0], [5, -3], [4, -6]], [[1, -3], [5, 0]], [[1, 2]]] as [number, number][][]) { const d = clone(DEFAULT_DATA); d.town.duck = bad; expect(dataIssues(d).join(), JSON.stringify(bad)).toContain('town.duck'); }
   });
 });
 
