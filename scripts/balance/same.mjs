@@ -13,6 +13,7 @@ const RUNS = { playthrough: ['playthrough', '--branch', 'all', '--seeds', '1,2,3
 const play = (args) => new Promise((done) => {
   let out = '';
   const p = spawn(process.execPath, ['scripts/balance/balance.mjs', ...args], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, NO_COLOR: '1', FORCE_COLOR: undefined } });
+  p.stdout.setEncoding('utf8'); p.stderr.setEncoding('utf8');
   p.stdout.on('data', (d) => { out += d; }); p.stderr.on('data', (d) => { out += d; });
   p.on('close', () => done(out));
 });
