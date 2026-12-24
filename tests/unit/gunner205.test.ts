@@ -96,9 +96,15 @@ describe('哨戒炮台', () => {
     strike(m); expect(machinesActive()).toBe(true); secs(ACTIVE + 1); const n = hits('turret'); expect(n).toBe(Math.floor(ACTIVE / GUN.every) + 1);
     expect(machinesActive()).toBe(false); secs(2); expect(hits('turret')).toBe(n); // its own hits do not keep it going
   });
+  it('a hit that only follows the hero\'s (a set\'s, a 史诗\'s) does not start it', () => {
+    const m = post(120); cast('turret'); hitTarget(h(), m, { mult: 0.1 }, h().x, W.D.sets[Object.keys(W.D.sets)[0]].name, 9999); expect(machinesActive()).toBe(false); strike(m); expect(machinesActive()).toBe(true);
+  });
   it('strikes whom the hero is fighting; out of its reach, the nearest', () => {
     const near = post(70), far = post(200), hp = (e: Mon) => runStats().dmgDealt && e.post; cast('turret'); expect(hp(far)).toBeDefined();
     strike(far); steps(12); expect(machinesOut()[0].target).toBe(far); far.post!.hx = far.x = h().x + 700; strike(far); steps(12); expect(machinesOut()[0].target).toBe(near);
+  });
+  it('one blow on several: the nearest to the hero, whichever came into the room last', () => {
+    const near = post(50), far = post(90); expect(W.ents.indexOf(far)).toBeGreaterThan(W.ents.indexOf(near)); cast('turret'); cast('flamer'); expect(machinesOut()[0].target).toBe(near);
   });
   it('one behind it too, up in the air too; it takes no hit and stands in nobody\'s way', () => {
     const m = post(-60); cast('turret'); strike(m); steps(12); expect(machinesOut()[0].face).toBe(-1); expect(hits('turret')).toBe(1); expect(W.ents).not.toContain(machinesOut()[0]);

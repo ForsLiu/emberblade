@@ -21,7 +21,7 @@ export function drawGun(): void {
   }
   const k = h?.state === 'move' ? h.mkey : null, load = k === 'reload';
   if (k === 'bigShot') { // the folding cannon on the shoulder (BACKLOG 205)
-    px(-5, -8, 8, 9, WOOD); px(-5, -8, 8, 2, '#8a6440'); px(3, -9, 17, 10, STONE_DK); px(3, -9, 17, 2, STONE_LT); px(3, -7, 17, 3, STONE); px(8, -10, 3, 12, BRASS); px(20, -11, 5, 14, STONE_DK); px(20, -11, 5, 2, STONE); px(24, -8, 1, 8, '#1b1b22'); px(5, 1, 3, 5, WOOD_DK); return;
+    g.save(); g.translate(4, 0); px(-2, -6, 5, 7, WOOD); px(-2, -6, 5, 2, '#8a6440'); px(3, -9, 17, 10, STONE_DK); px(3, -9, 17, 2, STONE_LT); px(3, -7, 17, 3, STONE); px(8, -10, 3, 12, BRASS); px(20, -11, 5, 14, STONE_DK); px(20, -11, 5, 2, STONE); px(24, -8, 1, 8, '#1b1b22'); px(5, 1, 3, 5, WOOD_DK); g.restore(); return;
   }
   if (k === 'flamer') { // a brass tank under the arm, a long nozzle
     px(-3, 0, 10, 8, BRASS); px(-3, 0, 10, 2, GOLD); px(1, 0, 2, 8, STONE_DK); px(7, 1, 11, 4, STONE_DK); px(7, 1, 11, 1, STONE_LT); px(18, 0, 4, 6, BRASS); px(21, 1, 1, 4, '#1b1b22'); px(9, 5, 2, 4, WOOD); return;

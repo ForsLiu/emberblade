@@ -341,7 +341,7 @@
   "windup": {
     "name": "发条兵", "desc": "放下一个小兵，跑向敌人自爆。", "school": "clock", "cls": "gunner", "cat": "machine", "from": {"level": 6}, "lv": 6, "type": "phys", "ways": ["direct"],
     "armor": false, "inv": null, "mp": 30, "cd": 6, "dur": 0.4, "cancel": 0.3,
-    "machine": {"kind": "windup", "t": 0.16, "ahead": 30, "life": 8, "speed": 130, "sight": 260, "run": 160, "touch": 8,
+    "machine": {"kind": "windup", "t": 0.16, "ahead": 30, "life": 8, "speed": 130, "sight": 260, "run": 160, "touch": 8, "hop": 0.12,
       "blast": {"r": 46, "yScale": 0.35, "top": 60, "mult": 2.2, "knock": 60, "lift": 160, "stun": 0.5, "stop": 0.05}},
     "bot": {"to": 240}
   },

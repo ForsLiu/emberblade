@@ -12,7 +12,7 @@ import type { Hero, Mon, WaveProj } from './types';
 
 const FIRE = '#ff8a2a', LAMP = '#ffb347', GOLD = '#ffd36b', SMOKE = '#5a5a68';
 /** Height and distance in front of the hero of 加农炮's mouth, on the shoulder, and of 火焰喷射器's nozzle, px. */
-export const MOUTH = { x: 30, z: 30 }, NOZZLE = { x: 24, z: 21 };
+export const MOUTH = { x: 34, z: 30 }, NOZZLE = { x: 24, z: 21 };
 
 /** 加农炮 goes off: a big mouthful of fire, the dust the kick throws up behind. */
 export function shellOut(e: Hero): void {

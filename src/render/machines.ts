@@ -19,6 +19,7 @@ function key(x: number, y: number, t: number): void {
 }
 /** 发条兵, 16 px: a barrel on two short legs, rocking as it runs, a lit fuse on its head, both hands held out. */
 function drawRunner(q: Machine): void {
+  if (q.hop !== null && q.M.kind === 'windup') g.translate(0, -Math.round(Math.sin((1 - q.hop / q.M.hop) * Math.PI * 0.6) * 9)); // the hop before it goes off
   const s = Math.floor(q.t * 14) % 4, a = s === 0 ? 3 : s === 2 ? -3 : 0, up = s % 2;
   px(-3 + a, -3, 2, 3, IRON); px(1 - a, -3, 2, 3, IRON); px(-3 + a, -1, 3, 1, DARK); px(1 - a, -1, 3, 1, DARK);
   g.save(); g.rotate(a * 0.045); key(-9, -9 - up, q.t);

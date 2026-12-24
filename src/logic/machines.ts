@@ -6,11 +6,11 @@
 import { game, W, sfx } from './state';
 import { ROOM } from './consts';
 import { clamp, rnd } from './util';
-import { burst, dust, shake } from './fx';
+import { dust, shake } from './fx';
 import { hitTarget } from './combat';
 import { mergedFrom } from './numMerge';
 import { bigOf } from './pace';
-import { statusOf } from './status';
+import { isElite, statusOf } from './status';
 import { blast } from './blast';
 import type { MachineSpec, MoveSpec } from './data';
 import type { Hero, Mon } from './types';
@@ -18,7 +18,7 @@ import type { Hero, Mon } from './types';
 type Runner = Extract<MachineSpec, { kind: 'windup' }>;
 type Gun = Extract<MachineSpec, { kind: 'turret' }>;
 /** `left` of `life`: spring left, s; `loose`: how many times it was wound again; `big`: its range factor; `ran`: px a 发条兵 has run; `next`: s to a 炮台's next shot; `shot`: its last one, for the picture. */
-export interface Machine { M: MachineSpec; src: string; cast: number; x: number; y: number; face: number; left: number; life: number; loose: number; big: number; t: number; ran: number; next: number; target: Mon | null; shot: { at: number; x: number; y: number; z: number } | null }
+export interface Machine { M: MachineSpec; src: string; cast: number; x: number; y: number; face: number; left: number; life: number; loose: number; big: number; t: number; ran: number; /** a 发条兵 there: s until it has hopped and goes off */ hop: number | null; next: number; target: Mon | null; shot: { at: number; x: number; y: number; z: number } | null }
 
 const S = { all: [] as Machine[], /** the enemy the hero struck last, and when */ foe: null as Mon | null, at: -Infinity, /** a machine is striking now */ mine: false, /** the cast that set the last one down */ cast: -1 };
 /** A new run, 一键复位, another branch or class: none. */
@@ -28,8 +28,12 @@ export const machinesOut = (): readonly Machine[] => S.all;
 /** How high a 炮台's muzzle is, px. */
 export const BARREL = 15;
 
-/** Every hit of the hero's side on an enemy (logic/combat.ts): one of the hero's own is what the machines wait for. False: a machine's. */
-export function foeStruck(m: Mon): boolean { if (S.mine) return false; S.foe = m; S.at = game.atime; return true; }
+const rank = (m: Mon): number => (m.kind === 'boss' ? 0 : isElite(m) ? 1e4 : 2e4) + Math.abs(m.x - (W.hero?.x ?? 0));
+/** Every hit of the hero's side on an enemy (logic/combat.ts): one of the hero's own is what the machines wait for, not one a set or a 史诗 brings (`extra`): a machine's hit could set that off, and they would go on by themselves. False: a machine's, or not the one of this blow to follow (the HP bar stays too). */
+export function foeStruck(m: Mon, extra: boolean): boolean { if (S.mine) return false; if (extra) return true;
+  // one blow on several: the boss or the elite among them, else the nearest to the hero, is the one being fought
+  if (S.all.length && S.foe && S.at === game.atime && !S.foe.dead && rank(S.foe) <= rank(m)) return false;
+  S.foe = m; S.at = game.atime; return true; }
 /** The hero has struck an enemy within the last `active` s. */
 export const machinesActive = (): boolean => game.atime - S.at <= W.D.moves.gunner.active;
 
@@ -50,7 +54,7 @@ export function machineMove(h: Hero, d: MoveSpec, t: number): void {
   const M = d.machine; if (!M || t < M.t || S.cast === h.cast) return;
   S.cast = h.cast;
   const x = clamp(h.x + h.face * M.ahead, 20, ROOM.w - 20);
-  S.all.push({ M, src: h.mkey ?? 'other', cast: h.cast, x, y: h.y, face: h.face, left: M.life, life: M.life, loose: 0, big: bigOf(h), t: 0, ran: 0, next: 0, target: null, shot: null });
+  S.all.push({ M, src: h.mkey ?? 'other', cast: h.cast, x, y: h.y, face: h.face, left: M.life, life: M.life, loose: 0, big: bigOf(h), t: 0, ran: 0, hop: null, next: 0, target: null, shot: null });
   dust(x, h.y, 5); sfx('windkey');
 }
 
@@ -66,17 +70,18 @@ export function machineTick(h: Hero, dt: number): void {
 const drop = (q: Machine): void => { S.all = S.all.filter((o) => o !== q); };
 
 function run(q: Machine, M: Runner, dt: number): void {
+  if (q.hop !== null) { q.hop -= dt; if (q.hop <= 0) blow(q, M); return; } // docs/ART.md: up it hops, then it goes off
   if (!q.target || !foe(q.target) || !W.ents.includes(q.target)) q.target = pick(q, M.sight, true);
   const tg = q.target, step = M.speed * dt; q.ran += step;
   if (tg) {
     const dx = tg.x - q.x, dy = tg.y - q.y, d = Math.hypot(dx, dy), s = d > 0 ? Math.min(1, step / d) : 0;
     if (Math.abs(dx) > 1) q.face = Math.sign(dx);
     q.x += dx * s; q.y += dy * s;
-    if (gap(q, tg) <= M.touch && Math.abs(tg.y - q.y) <= M.touch) blow(q, M);
+    if (gap(q, tg) <= M.touch && Math.abs(tg.y - q.y) <= M.touch) q.hop = M.hop;
     return;
   }
   q.x += q.face * step;
-  if (q.ran >= M.run || q.x <= 20 || q.x >= ROOM.w - 20) { q.x = clamp(q.x, 20, ROOM.w - 20); blow(q, M); }
+  if (q.ran >= M.run || q.x <= 20 || q.x >= ROOM.w - 20) { q.x = clamp(q.x, 20, ROOM.w - 20); q.hop = M.hop; }
 }
 function blow(q: Machine, M: Runner): void {
   drop(q); shake(3); sfx('boom'); fireFx(q.x, q.y, M.blast.r * q.big);
@@ -109,10 +114,13 @@ const FIRE = '#ff8a2a', LAMP = '#ffb347', GOLD = '#ffd36b', IRON = '#565668', BR
 /** A shell or a 发条兵 going off (docs/ART.md: a ball of lamp orange, bits of iron and brass). */
 export function fireFx(x: number, y: number, r: number): void {
   const at = { x, y };
+  // the smoke first, so under the fire
+  for (let i = 0; i < 6; i++) W.parts.push({ t: 'smoke', x: x + rnd(-14, 14), y, z: rnd(18, 34), vx: rnd(-20, 20), vz: rnd(16, 34), life: 0.6, max: 0.6, size: rnd(4, 7), col: SMOKE });
   W.parts.push({ t: 'ringfx', ...at, z: 0, r: 6, vr: (r - 6) / 0.2, life: 0.2, max: 0.2, col: LAMP });
-  burst(x, y, 10, 12, FIRE, 110, 0.2, 5); burst(x, y, 10, 6, GOLD, 60, 0.16, 4);
+  // the ball of fire: solid lumps, the outer ones first, gone in a tenth of a second or two
+  for (const [n, col, size, out, life] of [[13, FIRE, 7, 0.4, 0.18], [8, FIRE, 9, 0.22, 0.18], [9, LAMP, 6, 0.24, 0.14], [5, GOLD, 5, 0.1, 0.1]] as const)
+    for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; W.parts.push({ t: 'spark', x: x + Math.cos(a) * r * out, y, z: 14 + Math.sin(a) * r * out * 0.6, vx: Math.cos(a) * 30, vz: 20, life, max: life, size, col }); }
   for (let i = 0; i < 18; i++) W.parts.push({ t: 'spark', ...at, z: 6, vx: rnd(-r * 2, r * 2), vz: rnd(40, 180), life: 0.38, max: 0.38, size: rnd(2, 4), col: [BRASS, LAMP, FIRE, IRON][i % 4], g: 460 });
-  for (let i = 0; i < 6; i++) W.parts.push({ t: 'smoke', x: x + rnd(-12, 12), y, z: rnd(3, 20), vx: rnd(-20, 20), vz: rnd(12, 30), life: 0.6, max: 0.6, size: rnd(4, 7), col: SMOKE });
 }
 /** Its spring is out: the parts clatter to the floor and are gone 0.6 s later. */
 function scrap(q: Machine): void {

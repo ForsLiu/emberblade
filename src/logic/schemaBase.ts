@@ -42,12 +42,12 @@ export const FanSpec = z.object({ t: num, every: num.positive(), after: num.min(
 export const HoverSpec = z.object({ z: num.positive(), rise: num.positive(), to: num.positive() }).strict();
 /**
  * A machine (BACKLOG 205, logic/machines.ts), set down at `t` s, `ahead` px in front; its spring runs `life` s, then it falls
- * apart. `windup` (发条兵): at `speed` px/s to an enemy within `sight` px, none: `run` px on; `touch` px off it goes off.
+ * apart. `windup` (发条兵): at `speed` px/s to an enemy within `sight` px, none: `run` px on; `touch` px off it hops for `hop` s and goes off.
  * `turret` (哨戒炮台): a shot every `every` s at an enemy within `range` px, while the hero is fighting.
  */
 const setDown = { t: num, ahead: num.min(0), life: num.positive() };
 export const MachineSpec = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('windup'), ...setDown, speed: num.positive(), sight: num.positive(), run: num.positive(), touch: num.positive(), blast: BlastSpec }).strict(),
+  z.object({ kind: z.literal('windup'), ...setDown, speed: num.positive(), sight: num.positive(), run: num.positive(), touch: num.positive(), hop: num.positive(), blast: BlastSpec }).strict(),
   z.object({ kind: z.literal('turret'), ...setDown, every: num.positive(), range: num.positive(), mult: num.positive(), knock: num.min(0), stun: num.min(0), stop: num.min(0) }).strict()]);
 export const SlamSpec = z.object({ mult: num, range: num, depth: num, lift: num, heavy: z.boolean().optional(),
   /** 断头台 (BACKLOG 94): only enemies from 0 to `range` px in front are struck. */
