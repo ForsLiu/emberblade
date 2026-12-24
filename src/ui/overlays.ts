@@ -210,6 +210,7 @@ export function act(a: string): void {
     case 'quitGo': if (quitTo() === 'title') toTitle(); else sceneAct('town'); break; // 捞星's bag left in the well (BACKLOG 155)
     case 'quitStay': if (game.mode === 'pause') showOv('ovPause'); break;
     case 'restart': if (game.well && askBag('town', showOv)) break; if (game.gate) { startGate(); hideOv(); } else if (game.train) { startTrain(game.train.then); hideOv(); } else if (game.lake) { if (lakeOpen()) { startLake(); hideOv(); } else sceneAct('town'); } else if (game.dojo) { resetDojo(); game.mode = 'play'; hideOv(); } else if (game.well) sceneAct('town'); else startGame(game.dungeon, true); break;
+    case 'quitGame': window.close(); break; // the Windows build only (BACKLOG 193)
     case 'resume': resume(); break;
     case 'wellOut': if (game.well && game.mode === 'over') { game.mode = 'result'; showResultPanel(rating()); } break; // 百星井's fall: 皮普's lines, then 回落星镇
     case 'unsit': unsit(); break;
