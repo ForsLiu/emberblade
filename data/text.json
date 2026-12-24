@@ -89,7 +89,8 @@
     "有一颗星没有摔碎，变成了一个孩子。那个孩子就是你。"
   ],
   "storyHint": "点一下继续",
-  "roster": { "title": "选择角色", "clsBranch": "{职业} · {分支}", "progress": "第{章}章 · 打通 {座}/{共} 座", "progressDone": "已通关", "chapters": ["一", "二"], "played": "上次：{时间}", "del": "删除", "empty": "新建角色", "full": "位子满了，先删一个。", "delAsk": "删除{名字}？删了就找不回来。", "delYes": "删除", "delNo": "留着" },
+  "roster": { "title": "选择角色", "clsBranch": "{职业} · {分支}", "progress": "第{章}章 · 打通 {座}/{共} 座", "progressDone": "已通关", "chapters": ["一", "二"], "played": "上次：{时间}", "del": "删除", "empty": "新建角色", "full": "位子满了，先删一个。", "delAsk": "删除{名字}？删了就找不回来。", "delYes": "删除", "delNo": "留着",
+    "out": "导出存档", "in": "导入存档", "gave": "存档导出好了，留好那个文件。", "took": "导入了{人数}个角色。", "notSave": "这不是《坠星》的存档。", "noRoom": "空位不够，先删掉一个角色。" },
   "nameTitle": "给自己起个名字",
   "nameHint": "最多六个字",
   "nameOk": "就这个名字",

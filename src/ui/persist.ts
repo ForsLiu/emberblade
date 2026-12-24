@@ -97,8 +97,8 @@ export function writeTimeAway(): void {
   put(ROSTER_KEY, JSON.stringify({ ...now.data, slots }));
 }
 let asked = false;
-/** After the first save of a visit: asks the browser not to clear this page's storage by itself. */
-function keepStorage(): void {
+/** After the first save of a visit (or an import): asks the browser not to clear this page's storage by itself. */
+export function keepStorage(): void {
   if (asked) return;
   asked = true;
   void navigator.storage?.persist?.().catch(() => { /* not allowed: nothing lost */ });

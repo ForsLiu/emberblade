@@ -8,6 +8,7 @@ import { drawClassCard, CW, CH } from '../render/classCards';
 import { $ } from './dom';
 import { ui } from './uiState';
 import { storeRoster } from './persist';
+import { carryAct, carryNote, installCarry, syncCarry } from './carry';
 
 /** What the panel does with a pick: play a character / start a new one in a slot; how to show a panel. */
 const hooks = { play: (_i: number): void => {}, create: (_i: number): void => {}, show: (_id: string): void => {} };
@@ -45,7 +46,7 @@ export function showRoster(): void {
     d.append(cv, tx, del); box.append(d);
   });
   // with no slot left, no 新建角色: an empty card never shows, and a note says to delete one first
-  $('rsFull').textContent = empty ? '' : R.full;
+  carryNote(); syncCarry();
   hooks.show('ovRoster');
 }
 
@@ -69,11 +70,11 @@ function confirmDelete(): void {
 export function rosterAct(a: string): boolean {
   if (a === 'delYes') { confirmDelete(); return true; }
   if (a === 'delNo') { asking = -1; showRoster(); return true; }
-  return false;
+  return carryAct(a);
 }
 
 export function installRoster(play: (i: number) => void, create: (i: number) => void, show: (id: string) => void): void {
-  Object.assign(hooks, { play, create, show });
+  Object.assign(hooks, { play, create, show }); installCarry(showRoster);
   $('rsCards').addEventListener('click', (e) => {
     if (ui.curOv !== 'ovRoster') return;
     const t = e.target as Element, del = t.closest<HTMLElement>('[data-del]'), nw = t.closest<HTMLElement>('[data-new]'), card = t.closest<HTMLElement>('[data-slot]');
