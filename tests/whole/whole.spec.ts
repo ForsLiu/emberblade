@@ -9,16 +9,16 @@ import { choice, handOf, type End } from '../e2e/shadowHand';
 // gate, 拜师, 镜湖 and the last blow go by the real buttons, keys and touches. What a level or a save is short of is played for,
 // as a player would: the highlighted dungeon once more.
 const END_TITLE = JSON.parse(fs.readFileSync('data/endings.json', 'utf8')) as Record<End, { title: string }>;
-const HOLE = 10, LAST = 9, LAKE_LV = 35;
+const HOLE = 10, LAST = 9, LAKE_LV = 35, HOLE_LV = JSON.parse(fs.readFileSync('data/dungeons.json', 'utf8'))[HOLE].lv as number;
 type Branch = 'blood' | 'rune' | 'saint';
 
 const st = (page: Page) => page.evaluate(() => window.__game.state());
 const save = (page: Page) => page.evaluate(() => window.__game.save);
 const on = (page: Page, id: string) => page.evaluate((k) => document.getElementById(k)!.classList.contains('show'), id);
 
-/** Lets the auto-fighter play what is on to its result (or, after 观星台, the words that follow). */
+/** Lets the auto-fighter play what is on (in 发条矿场 and 审判庭地牢 the walking one: it breaks the blows that hold people captive) to its result (or, after 观星台, the words that follow). */
 async function fight(page: Page): Promise<void> {
-  await page.evaluate(() => window.__game.auto(true, { style: window.__game.game.dungeon === 3 ? 'walk' : 'fast', story: true }));
+  await page.evaluate(() => window.__game.auto(true, { style: [3, 7].includes(window.__game.game.dungeon) ? 'walk' : 'fast', story: true }));
   await expect.poll(async () => { const s = await st(page); return s.mode === 'result' || s.scene === 'ovStory'; }, { timeout: 900_000, intervals: [500] }).toBe(true);
   await page.evaluate(() => window.__game.auto(false));
 }
@@ -51,20 +51,22 @@ async function finish(page: Page, ctx: Parameters<typeof handOf>[0], tap: boolea
 async function story(page: Page, ctx: Parameters<typeof handOf>[0], tap: boolean, r: { tag: string; branch: Branch; cut: boolean; end: End }): Promise<void> {
   const trips: string[] = [];
   for (let n = 0; n < 40; n++) {
-    await expect(page.locator('#ovTown')).toHaveClass(/show/); await wearBest(page, tap);
+    await expect(page.locator('#ovTown')).toHaveClass(/show/); fs.writeFileSync(`test-results/whole-${r.tag}.json`, await page.evaluate(() => localStorage.getItem('ember-trial-roster')!)); await wearBest(page, tap); // (the save before each trip, to go on from by hand when one fails)
     const s = await save(page), lv = (await st(page)).lv as number;
-    if (s.cleared >= HOLE && s.beat) { console.log(`${r.tag} (${r.branch}) Lv ${lv} at 天洞 after ${trips.length} trips: ${trips.join(' ')}`); await finish(page, ctx, tap, r.end, r.tag); return; }
+    if (s.cleared >= HOLE && s.beat && lv >= HOLE_LV) { console.log(`${r.tag} (${r.branch}) Lv ${lv} at 天洞 after ${trips.length} trips: ${trips.join(' ')}`); await finish(page, ctx, tap, r.end, r.tag); return; }
     if (!s.branch && s.cleared >= 5 && lv >= 20) { await press(page, '#bTrain', tap); await pickMaster(page, r.branch, tap); trips.push(`拜师@${lv}`); continue; }
-    if (s.cleared > 7 && !s.flags.awakened && lv >= LAKE_LV) {
+    if (s.flags.rescued.mag && !s.flags.awakened && lv >= LAKE_LV) {
       await press(page, '#bLake', tap); await expect.poll(() => page.evaluate(() => window.__game.state().lake?.phase ?? null)).toBe('fight');
       await lakeByHand(page, r.tag, tap, false); trips.push(`镜湖@${lv}`); continue;
     }
     // the next one if it is open, else the highlighted one again
     await press(page, '#ovTown button[data-act="depart"]', tap); await expect(page.locator('#ovSelect')).toHaveClass(/show/);
-    const next = page.locator(`#dgList button[data-dg="${Math.min(s.cleared, LAST)}"]`), open = (await next.count()) > 0 && await next.isEnabled();
-    const at = open ? Math.min(s.cleared, LAST) : Number(await page.locator('#dgList button.pri').getAttribute('data-dg'));
+    // 玛格 still on the scaffold (维克多 fell with no 处刑斩 broken): back for her first, as 皮普 says (town.d8NoMag)
+    const to = s.cleared === 8 && !s.flags.rescued.mag ? 7 : Math.min(s.cleared, LAST);
+    const next = page.locator(`#dgList button[data-dg="${to}"]`), open = (await next.count()) > 0 && await next.isEnabled();
+    const at = open ? to : Number(await page.locator('#dgList button.pri').getAttribute('data-dg'));
     await press(page, `#dgList button[data-dg="${at}"]`, tap); await expect.poll(async () => (await st(page)).mode).toBe('play');
-    trips.push(`${at + 1}@${lv}`); await fight(page); await home(page, tap, r.branch, r.cut);
+    trips.push(`${at + 1}@${lv}`); console.log(`${r.tag}: ${await page.evaluate((d) => window.__game.D.dungeons[d].name, at)} at Lv ${lv}`); await fight(page); await home(page, tap, r.branch, r.cut);
   }
   throw new Error(`no end after 40 trips: ${trips.join(' ')}`);
 }
