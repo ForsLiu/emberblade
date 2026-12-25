@@ -221,10 +221,12 @@ function padStepAside(): void {
 }
 
 /** In the 训练场 the keys turn to the page with the lent skill while a master is tried, and back when walking away (M4). */
+let flipped: number | null = null;
 function trialFlip(): void {
-  const want = trialPage();
-  if (want !== null && ui.padBack === null) { if (want !== ui.padPage) { ui.padBack = ui.padPage; ui.padPage = want; } }
-  else if (want === null && ui.padBack !== null) { ui.padPage = ui.padBack; ui.padBack = null; }
+  const want = trialPage(); if (want === flipped) return; // once as it changes: 翻页 still turns them after that (BACKLOG 227)
+  flipped = want;
+  if (want !== null) { ui.padBack ??= ui.padPage; ui.padPage = want; }
+  else if (ui.padBack !== null) { ui.padPage = ui.padBack; ui.padBack = null; }
 }
 
 /**
