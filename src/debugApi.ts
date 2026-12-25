@@ -50,7 +50,7 @@ import { linkNow } from './logic/bloodLink';
 import { drinkerNow } from './logic/drinker';
 import { machinesOut, rallyMark } from './logic/machines';
 import { heatNow, setHeat } from './logic/heat';
-import { flamesNow, loadNow } from './logic/cannonGear';
+import { flamesNow, loadNow } from './logic/cannonGear'; import { mitesNow } from './logic/clockGear';
 import { suitLook } from './logic/exosuit';
 import { arcAge, arcs } from './logic/muster';
 import { colossusNow } from './logic/colossus';
@@ -177,7 +177,7 @@ function state() {
     // BACKLOG 205: 发条师's machines, oldest first: which, where, seconds of spring left, the target's index or -1, seconds since its last shot
     heat: heatNow(), // BACKLOG 207: 重炮手's (null for others)
     cannon: { fire: flamesNow().length, load: loadNow() }, // BACKLOG 221: 焚城's floor, 闷雷's barrel
-    machines: machinesOut().map((q) => ({ kind: q.M.kind, x: Math.round(q.x), y: Math.round(q.y), left: q.left, life: q.life, loose: q.loose, target: q.target ? W.ents.indexOf(q.target) : -1, fired: q.shot ? game.atime - q.shot.at : null, off: q.off, small: !!q.small, joined: !!q.joined, arms: !!q.grab })),
+    mites: mitesNow().length, /* BACKLOG 222: 蜂后's little ones */ machines: machinesOut().map((q) => ({ kind: q.M.kind, x: Math.round(q.x), y: Math.round(q.y), left: q.left, life: q.life, target: q.target ? W.ents.indexOf(q.target) : -1, fired: q.shot ? game.atime - q.shot.at : null, off: q.off, small: !!q.small, gear: !!q.gear, walk: !!q.walk, loose: q.loose, again: q.again?.left ?? null, joined: !!q.joined, arms: !!q.grab })),
     rallyAt: ((k) => (k ? { i: W.ents.indexOf(k.m), left: k.left } : null))(rallyMark()), // BACKLOG 208: whom 齐射 points at
     circles: circles.map((c) => ({ kind: c.kind, x: Math.round(c.x), y: Math.round(c.y), life: c.life })), // BACKLOG 47: 灵阵师's circles, oldest first
     circlesBack: boonBr.back.map((p) => ({ kind: p.c.kind, left: p.left })), // 回阵 (BACKLOG 154): circles on their way back

@@ -16,6 +16,7 @@ import { inert } from './consts';
 import { castable } from './possess';
 import { branchData, takesPassives } from './branch';
 import { loadNow, shellReady } from './cannonGear';
+import { windFar } from './clockGear';
 import { heatNow, redOf, ventBlow, ventShare } from './heat';
 import { multiHits } from './skillInfo';
 import { aimHold, botHolds } from './gatling';
@@ -165,8 +166,8 @@ function rollLoad(h: Hero, dir: number, adx: number, act: (a: Action, dir: numbe
 function runDown(h: Hero): { dx: number; dy: number; one: boolean } | null {
   const C = branchData()?.core?.wind, far = branchData()?.bot?.wind; if (!C || !far || h.backCd > 0 || h.z > 0) return null;
   const q = machinesUp().filter((m) => m.M.kind === 'turret' && runsLow(m) && woundTo(m) > W.D.moves.gunner.low && Math.hypot(m.x - h.x, m.y - h.y) <= far).sort((a, b) => Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y))[0]; if (!q) return null;
-  const [a, b, v] = W.D.moves.roll.lunge!, dx = q.x - h.x, dy = q.y - h.y;
-  return { dx, dy, one: Math.abs(dy) <= C.reach * 0.7 && Math.abs(dx) <= (b - a) * v + C.reach * 0.6 };
+  const [a, b, v] = W.D.moves.roll.lunge!, dx = q.x - h.x, dy = q.y - h.y, reach = windFar(C.reach); // 钥匙串 2 件 (BACKLOG 222)
+  return { dx, dy, one: Math.abs(dy) <= reach * 0.7 && Math.abs(dx) <= (b - a) * v + reach * 0.6 };
 }
 /** The way to roll now to wind one, else 0 (the fast bot, and off a boss: no walking up to it). */
 export function windRoll(h: Hero): number { const q = FREE.includes(h.state) || h.state === 'move' ? runDown(h) : null; return q?.one ? Math.sign(q.dx) || h.face : 0; }

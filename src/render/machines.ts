@@ -4,6 +4,7 @@
 import { BARREL, legionAll, legionNow, machinesOut, rallyMark, runsLow, type Machine } from '../logic/machines';
 import { drawApart, drawBee, drawGuard, drawSeams, overheated, SIZE } from './machinesBig';
 import { flight } from './muster';
+import { legsOn, mitesNow, type Mite } from '../logic/clockGear';
 import { musterNow } from '../logic/muster';
 import { ARM_MOUTH, armsHeld, armsNow } from '../logic/exosuit';
 import { NOZZLE } from '../logic/heavy';
@@ -38,7 +39,7 @@ function drawRunner(q: Machine): void {
   g.save(); g.rotate(a * 0.045); key(-9, -9 - up, q);
   px(-4, -12 - up, 8, 9, WOOD); px(-5, -10 - up, 10, 5, WOOD); px(-4, -12 - up, 3, 9, '#8a6440'); px(-5, -11 - up, 10, 1, BRASS); px(-5, -5 - up, 10, 1, BRASS); // the barrel and its hoops
   px(0, -9 - up, 3, 3, GOLD); px(1, -8 - up, 1, 1, STAR); // its heart
-  px(5, -9 - up, 4, 2, BRASS); px(8, -10 - up, 2, 3, BRASS_LT); // hands
+  if (!q.small) { px(5, -9 - up, 4, 2, BRASS); px(8, -10 - up, 2, 3, BRASS_LT); } // hands (a little one has none: docs/ART.md)
   px(-2, -14 - up, 5, 2, BRASS_DK); px(1, -13 - up, 1, 1, STAR); // the lid, an eye under it
   px(0, -16 - up, 1, 2, WOOD_DK); const f = Math.floor(q.t * 30) % 3; px(-1 + f % 2, -18 - up, 2, 2, f ? GOLD : FIRE); px(f - 1, -19 - up, 1, 1, STAR); g.restore();
 }
@@ -46,7 +47,10 @@ function drawRunner(q: Machine): void {
 function drawTurret(q: Machine): void {
   const age = q.shot ? game.atime - q.shot.at : 9, back = age < 0.12 ? -Math.round((1 - age / 0.12) * 3) : 0, rise = Math.max(0, Math.round((1 - q.t / 0.15) * 6));
   g.translate(0, rise); // it unfolds as it is set down
-  px(-1, -9, 3, 5, BRASS_DK); px(-3, -6, 2, 3, BRASS); px(-6, -3, 3, 3, BRASS); px(3, -6, 2, 3, BRASS); px(5, -3, 3, 3, BRASS); px(0, -4, 1, 4, WOOD_DK); px(-7, -1, 3, 1, DARK); px(6, -1, 3, 1, DARK); // three legs
+  if (legsOn()) { // 钥匙串 3 件 (BACKLOG 222): three jointed legs, a knee standing out each side, stepping by turns
+    const s = q.walk ? Math.floor(q.ran / 7) % 4 : 0, a = s === 1 ? 3 : s === 3 ? -3 : 0, up = (k: number): number => (q.walk && (s + k) % 2 ? 2 : 0); if (s % 2) g.translate(0, -1);
+    px(-2, -9, 5, 3, BRASS_DK); for (const [hip, knee, foot, k] of [[-3, -8, -9 + a, 0], [2, 7, 8 - a, 1], [0, 1, 1 + a, 1]] as const) { const y = -up(k); px(Math.min(hip, knee), -8, Math.abs(knee - hip) + 2, 2, k ? BRASS : BRASS_DK); px(knee, -8, 2, 5, BRASS); px(Math.min(knee, foot), -4 + y, Math.abs(foot - knee) + 2, 2, BRASS_LT); px(foot, -3 + y, 2, 3, IRON); px(foot - 1, -1 + y, 4, 1, DARK); }
+  } else { px(-1, -9, 3, 5, BRASS_DK); px(-3, -6, 2, 3, BRASS); px(-6, -3, 3, 3, BRASS); px(3, -6, 2, 3, BRASS); px(5, -3, 3, 3, BRASS); px(0, -4, 1, 4, WOOD_DK); px(-7, -1, 3, 1, DARK); px(6, -1, 3, 1, DARK); } // three legs
   if (runsLow(q)) g.translate(0, Math.floor(q.t * 5) % 3 ? 1 : 0); // sinking on its legs and catching itself
   g.translate(back, 0); key(-10, -14, q);
   px(-6, -17, 11, 8, BRASS); px(-6, -17, 11, 2, BRASS_LT); px(-6, -10, 11, 1, BRASS_DK); px(-4, -14, 3, 3, GOLD); px(-3, -13, 1, 1, STAR); // the body and its heart
@@ -63,7 +67,9 @@ export function drawMachine(q: Machine, cam: number): void {
   const a = g.globalAlpha, h = W.hero, tint = tintColor(); g.globalAlpha = a * Math.min(h && q.y > h.y ? solidity(q.x, q.y, SIZE[q.M.kind][0] / 2) : 1, hides(q)); // (only one in front of the hero could hide them)
   const hot = q.off === null ? overheated() : 0;
   if (game.atime - q.wound < 0.1) setTint('#ffe9b0'); // all of it lights up as it is wound
-  g.save(); g.translate(x + (hot ? Math.round(Math.sin(q.t * 90) * 1.5) : 0), Math.round(q.y + fl.dy)); g.scale(q.face, 1); if (q.small) g.scale(0.56, 0.56); g.save();
+  const beat = q.again && q.again.left < 0.16 ? 1.5 : 0; // 发条心 (BACKLOG 222): a shiver runs through it before it goes once more
+  g.save(); g.translate(x + Math.round(Math.sin(q.t * 90) * (hot ? 1.5 : beat)), Math.round(q.y + fl.dy)); g.scale(q.face, 1); if (q.small) g.scale(0.56, 0.56); g.save();
+  if (q.air) { const u = 1 - q.air.left / q.air.T; g.translate(0, -8 - Math.sin(u * Math.PI) * 34); g.rotate(u * Math.PI * 2); g.translate(0, 8); } // head over heels out of the smoke
   if (q.off !== null) drawApart(q); else if (q.M.kind === 'windup') drawRunner(q); else if (q.M.kind === 'turret') drawTurret(q); else if (q.M.kind === 'bee') drawBee(q, runsLow(q)); else drawGuard(q, runsLow(q), (u, v) => key(u, v, q));
   g.restore(); if (hot) drawSeams(q, hot); g.restore(); setTint(tint);
   const s = q.shot, bee = q.M.kind === 'bee'; if (s && game.atime - s.at < 0.07) { g.strokeStyle = bee ? BRASS_LT : GOLD; g.lineWidth = 1; g.beginPath(); g.moveTo(x + q.face * (bee ? 8 : 14), q.y - (bee ? q.z - 1 : BARREL)); g.lineTo(s.x - cam, s.y - s.z); g.stroke(); px(Math.round(s.x - cam) - 1, Math.round(s.y - s.z) - 1, 3, 3, STAR); }
@@ -96,6 +102,31 @@ export function drawMachineKeys(cam: number): void {
   }
 }
 
+/** 蜂后's little ones (BACKLOG 222): smaller than a 旋翼蜂 and striped; `front`: those before the hero's row, else those behind. Going out in their last half second. */
+export function drawMites(cam: number, front: boolean): void {
+  const h = W.hero; if (!h) return; const a = g.globalAlpha;
+  for (const q of mitesNow()) if (q.y > h.y === front) mite(q, cam, a);
+  g.globalAlpha = a;
+}
+function mite(q: Mite, cam: number, a: number): void {
+  const x = Math.round(q.x - cam), y = Math.round(q.y - q.z), f = q.face, k = q.left < 0.5 && Math.floor(q.left * 16) % 2 ? 0.35 : 1, s = q.shot, age = s ? game.atime - s.at : 9; if (x < -10 || x > VW + 10) return;
+  // the blades stand clear over the body, wide and narrow by turns; the body in black and yellow stripes, a sting behind
+  const w = [6, 4, 2, 4][Math.floor(q.t * 26) % 4], L = (u: number, n: number): number => (f > 0 ? x + u : x - u - n);
+  g.globalAlpha = a * 0.85 * k; px(x - w, y - 6, w * 2, 1, STAR); g.globalAlpha = a * k; px(x, y - 5, 1, 2, IRON);
+  px(x - 5, y - 4, 10, 6, DARK); px(x - 4, y - 3, 8, 4, GOLD); px(L(-3, 1), y - 3, 1, 4, DARK); px(L(-1, 1), y - 3, 1, 4, DARK); px(L(1, 3), y - 3, 3, 3, BRASS); px(L(2, 1), y - 2, 1, 1, STAR); px(L(-7, 2), y - 1, 2, 1, STAR);
+  if (s && age < 0.06) { g.strokeStyle = GOLD; g.lineWidth = 1; g.beginPath(); g.moveTo(x + f * 3, y); g.lineTo(s.x - cam, s.y - s.z); g.stroke(); px(Math.round(s.x - cam) - 1, Math.round(s.y - s.z) - 1, 2, 2, STAR); }
+}
+
+/** 发条心 (BACKLOG 222): as a machine goes once more a little heart of gears jumps up over it, bright, and is gone. */
+const BEAT = 0.45, HEART = ['.#.#.#.', '#######', '##ooo##', '.#o*o#.', '##ooo##', '#######', '.#.#.#.'];
+export function drawBeats(cam: number): void {
+  for (const q of machinesOut()) {
+    const u = q.beat === undefined ? 1 : (game.atime - q.beat) / BEAT; if (u >= 1) continue;
+    const big = u < 0.25 ? 2 : 1, x = Math.round(q.x - cam) - (7 * big) / 2, y = Math.round(q.y - q.z) - SIZE[q.M.kind][1] - 12 - Math.round(Math.sin(Math.min(1, u * 2) * Math.PI * 0.5) * 8) - (7 * big) / 2, a = g.globalAlpha; g.globalAlpha = a * Math.min(1, (1 - u) * 3);
+    px(x - 1, y - 1, 7 * big + 2, 7 * big + 2, DARK); HEART.forEach((r, j) => { for (let i = 0; i < 7; i++) if (r[i] !== '.') px(x + i * big, y + j * big, big, big, r[i] === '#' ? BRASS_LT : r[i] === 'o' ? GOLD : STAR); }); g.globalAlpha = a;
+  }
+}
+
 /** 7 × 7 each: a 发条兵 (its fuse, two legs), a 炮台 (its eye, its barrel, a tripod), a 旋翼蜂 (its blades, its tail), a 铁卫 (long arms, the furnace). */
 const ICON: Record<Machine['M']['kind'], readonly string[]> = {
   windup: ['...#...', '..###..', '.#####.', '#######', '.#####.', '..#.#..', '.##.##.'],
@@ -107,7 +138,7 @@ const ICON: Record<Machine['M']['kind'], readonly string[]> = {
 const SHOWN = 6;
 /** 发条师's machines on the HUD (docs/ART.md 机械的小图标), the oldest first from (x, y), a line under each for its spring: brass, lamp orange as it runs low. What it drew and where it ends; null for others. */
 export function drawMachinesHud(x: number, y: number): { n: number; shown: number; low: number; end: number } | null {
-  const n = legionAll(), all = machinesOut().slice(0, SHOWN); if (!n) return null;
+  const n = legionAll(), all = machinesOut().filter((q) => !q.gear).slice(0, SHOWN); if (!n) return null;
   const R = (a: number, b: number, c: number, d: number, col: string): void => { cx.fillStyle = col; cx.fillRect(a * S, b * S, c * S, d * S); };
   all.forEach((q, i) => {
     const u = x + i * 8.5, low = runsLow(q), full = !!q.joined || !!musterNow(); /* 总动员: none runs down */ cx.globalAlpha = q.off === null ? 1 : 0.35; // in pieces (BACKLOG 215)

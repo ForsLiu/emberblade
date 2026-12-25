@@ -11,6 +11,7 @@ import { afflict, tierOf } from './afflict';
 import { blast } from './blast';
 import { firstBlow, foe, gap, machinesUp, pick, striking, type Machine } from './machines';
 import { musterNow } from './muster';
+import { volleyHit } from './clockGear';
 import type { MachineSpec } from './data';
 import type { Hero, Mon } from './types';
 
@@ -68,7 +69,7 @@ function charge(q: Machine, chest: number, h: Hero, dt: number): void {
   q.fist -= dt; if (q.fist > 1e-9) return;
   q.fist = null; q.volley = null; const at = { x: q.x + q.face * chest, y: q.y };
   shake(4); sfx('clamp'); dust(at.x, at.y, 10); W.parts.push({ t: 'ringfx', ...at, z: 0, r: 8, vr: (P.blast.r * q.big - 8) / 0.2, life: 0.2, max: 0.2, col: '#ffb347' });
-  if (striking(() => blast(at, firstBlow(V, P.blast), { big: q.big, src: 'rally', cast: V.cast, own: false }))) V.heavy = false;
+  if (striking(() => blast(at, firstBlow(V, P.blast), { big: q.big, src: 'rally', cast: V.cast, own: false, ...(V.echo ? { by: (m, s, x) => volleyHit(V, m, s, x) } : {}) }))) V.heavy = false;
 }
 
 /** A bullet or an orb went from `x0` to `x1` along row `y` (`depth` px either side of it, `r` px round, `z` up): a 铁卫 stood there, and it is gone. */

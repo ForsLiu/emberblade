@@ -24,7 +24,7 @@ export interface GearCell {
   at: number; flashAt: number;
 }
 /** A name tag over the hero (docs/STORY.md 战斗里的套装和史诗): its text, the mark or star before it, when it came. */
-export interface GearTag { text: string; mark?: string; ring?: boolean; star?: boolean; at: number }
+export interface GearTag { text: string; mark?: string; ring?: boolean; pip?: string; star?: boolean; at: number }
 
 const fx = { at: new Map<string, number>(), flashAt: new Map<string, number>(), tagAt: new Map<string, number>(), tags: [] as GearTag[] };
 /** A new run (flow.ts startRun): no cell has gone off, no tag is up. */
@@ -79,7 +79,7 @@ export function gearWentOff(name: string): void {
     fx.tags.push({ text: fill(TXT.gear.tagEpic, { 装备名: q && q.name === name ? q.name : name }), star: true, at: now });
   } else {
     const s = W.D.sets[src];
-    fx.tags.push({ text: fill(TXT.gear.tagSet, { 套装名: s.name, 件数: setOn(src) || (setCounts()[src] ?? 0) }), mark: s.mark, ...(s.kind === 'acc' ? { ring: true } : {}), at: now });
+    fx.tags.push({ text: fill(TXT.gear.tagSet, { 套装名: s.name, 件数: setOn(src) || (setCounts()[src] ?? 0) }), mark: s.mark, ...(s.kind === 'acc' ? { ring: true } : {}), ...(s.pip ? { pip: s.pip } : {}), at: now });
   }
 }
 

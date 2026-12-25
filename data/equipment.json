@@ -376,5 +376,15 @@
   {"name": "炮匠的烟斗坠", "slot": "necklace", "lv": 40, "tier": 3, "set": "gunsmith", "branch": "cannon", "affix": {"cspd": 0.01}, "desc": "奥托亲手车的，拧开能当引信用。"},
   {"name": "炮匠的引信戒", "slot": "ring", "lv": 40, "tier": 3, "set": "gunsmith", "branch": "cannon", "ring": "range", "affix": {"cspd": 0.01}, "desc": "奥托亲手车的，拧开能当引信用。"},
   {"name": "焚城", "slot": "weapon", "cls": "gunner", "lv": 40, "tier": 4, "fx": "fireTrail", "branch": "cannon", "affix": {"str": 20, "crit": 0.04}, "desc": "枪管一直是烫的，雪落上去就没了。"},
-  {"name": "闷雷", "slot": "weapon", "cls": "gunner", "lv": 40, "tier": 4, "fx": "pentThunder", "branch": "cannon", "affix": {"str": 24}, "desc": "响之前，要先憋很久。"}
+  {"name": "闷雷", "slot": "weapon", "cls": "gunner", "lv": 40, "tier": 4, "fx": "pentThunder", "branch": "cannon", "affix": {"str": 24}, "desc": "响之前，要先憋很久。"},
+  {"name": "发条工坊的围裙", "slot": "top", "lv": 40, "tier": 3, "set": "clockwork", "branch": "clock", "affix": {"agi": 14}, "desc": "兜里全是小零件，走一步响一声。"},
+  {"name": "发条工坊的工装裤", "slot": "bottom", "lv": 40, "tier": 3, "set": "clockwork", "branch": "clock", "affix": {"agi": 14}, "desc": "兜里全是小零件，走一步响一声。"},
+  {"name": "发条工坊的圆护目镜", "slot": "head", "lv": 40, "tier": 3, "set": "clockwork", "branch": "clock", "affix": {"agi": 14}, "desc": "兜里全是小零件，走一步响一声。"},
+  {"name": "发条工坊的胶底鞋", "slot": "shoes", "lv": 40, "tier": 3, "set": "clockwork", "branch": "clock", "affix": {"agi": 14}, "desc": "兜里全是小零件，走一步响一声。"},
+  {"name": "发条工坊的镊子手套", "slot": "gloves", "lv": 40, "tier": 3, "set": "clockwork", "branch": "clock", "affix": {"agi": 14}, "desc": "兜里全是小零件，走一步响一声。"},
+  {"name": "钥匙串的手链", "slot": "bracelet", "lv": 40, "tier": 3, "set": "keyring", "branch": "clock", "affix": {"agi": 10}, "desc": "拧三圈半，不多不少。吉莉的规矩。"},
+  {"name": "钥匙串的上弦坠", "slot": "necklace", "lv": 40, "tier": 3, "set": "keyring", "branch": "clock", "affix": {"agi": 10}, "desc": "拧三圈半，不多不少。吉莉的规矩。"},
+  {"name": "钥匙串的齿环戒", "slot": "ring", "lv": 40, "tier": 3, "set": "keyring", "branch": "clock", "ring": "cdr", "affix": {"agi": 10}, "desc": "拧三圈半，不多不少。吉莉的规矩。"},
+  {"name": "蜂后", "slot": "weapon", "cls": "gunner", "lv": 40, "tier": 4, "fx": "queenBee", "branch": "clock", "affix": {"agi": 20, "str": 10}, "desc": "枪柄里住着一窝，嗡嗡的。"},
+  {"name": "发条心", "slot": "weapon", "cls": "gunner", "lv": 40, "tier": 4, "fx": "clockHeart", "branch": "clock", "affix": {"agi": 24}, "desc": "掰开枪柄，里面有颗小心脏在跳。"}
 ]

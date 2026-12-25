@@ -86,11 +86,17 @@ const SaintBonus = { charge: pos.optional(), store: z.number().int().min(1).opti
  */
 const CannonBonus = { turn: z.literal(true).optional(), pace: pos.optional(), ember: z.object({ from: pos }).strict().optional(), red: z.object({ time: pos, bot: z.object({ vent: pos }).strict() }).strict().optional(),
   again: z.object({ within: pos }).strict().optional(), skip: z.object({ dist: pos, time: pos, mult: pos }).strict().optional() };
-const Bonus = z.looseObject({ ...BloodBonus, ...RuneBonus, ...SaintBonus, ...CannonBonus, cd: num.min(0).optional(), waveRange: pos.optional(), box: pos.optional(), walk: pos.optional(), stomp: Stomp.optional(), finish: Finish.optional(),
+/**
+ * 发条师's (BACKLOG 222, logic/clockGear.ts): `spring` (every machine's spring × it), `crumbs` (发条工坊 3, 5 件: where a 发条兵 went off `n` little ones land `hop` px
+ * off after `air` s, each with this blast); `windReach`, `legs` (钥匙串 2, 3 件: 上发条 from that far; a 炮台 walks after the hero, to within `near` px).
+ */
+const ClockBonus = { spring: pos.optional(), crumbs: z.object({ n: z.number().int().min(1), hop: num.min(0), air: pos, ...BlastSpec.shape }).strict().optional(),
+  windReach: pos.optional(), legs: z.object({ speed: pos, near: pos }).strict().optional() };
+const Bonus = z.looseObject({ ...BloodBonus, ...RuneBonus, ...SaintBonus, ...CannonBonus, ...ClockBonus, cd: num.min(0).optional(), waveRange: pos.optional(), box: pos.optional(), walk: pos.optional(), stomp: Stomp.optional(), finish: Finish.optional(),
   range: pos.optional(), depth: pos.optional(), reach: pos.optional(), /** `blast`: 手雷's radius × it (BACKLOG 211) */ blast: pos.optional(), bomblets: Bomblets.optional(), fan: Fan.optional(), pillar: Pillar.optional() });
 const Bonuses = z.partialRecord(z.enum(['2', '3', '5']), Bonus);
 export const SetData = z.object({ name: z.string().min(1), kind: z.enum(['armor', 'acc']), lv: ItemLv, branch: z.enum(BRANCH_IDS).optional(), skill: z.string().min(1),
-  mark: z.string().regex(/^#[0-9a-f]{6}$/i), bonus: Bonuses,
+  mark: z.string().regex(/^#[0-9a-f]{6}$/i), /** a point of this in the middle of the mark (BACKLOG 222: 发条工坊's ivory is 晨曦's too) */ pip: z.string().regex(/^#[0-9a-f]{6}$/i).optional(), bonus: Bonuses,
   /** What a 通用 set changes when another class wears it (classes.json id, BACKLOG 201); left out: `skill` and `bonus`. */
   byCls: z.record(z.string(), z.object({ skill: z.string().min(1), bonus: Bonuses }).strict()).optional() })
   .superRefine((s, ctx) => {
@@ -133,6 +139,10 @@ export const SwordCase = EpicData.extend({ on: z.literal('swap'), n: z.number().
 export const FireTrail = EpicData.extend({ skills: z.array(z.string()).min(1), from: num.min(0), to: pos, depth: pos, top: pos, life: pos, every: pos });
 /** 闷雷 (BACKLOG 221): for `hold` s after a 排热冲击 of share h, the next of `skills` × (1 + `mult` h), its blast or depth × (1 + `size` h). */
 export const PentThunder = EpicData.extend({ skills: z.array(z.string()).min(1), hold: pos, mult: pos, size: pos });
+/** 蜂后 (BACKLOG 222): each machine set down brings `n` little 旋翼蜂, on a ring of `r` px `z` up for `life` s, one shot each `every` s at most after the hero's own hits. */
+export const QueenBee = EpicData.extend({ skills: z.array(z.string()).min(1), n: z.number().int().min(1), life: pos, r: pos, z: pos, spin: num, every: pos, mult: pos, knock: num, stun: num.min(0) });
+/** 发条心 (BACKLOG 222): `after` s after 齐射 every machine in it goes once more, × `mult`. */
+export const ClockHeart = EpicData.extend({ skills: z.array(z.string()).min(1), after: pos, mult: pos });
 /** 不眠 (BACKLOG 136): knights stay (`keep`); at each 降灵 each knight's 镇魂斩 cut × `slash` and every circle blown again × `pop` (not broken). */
 export const Sleepless = EpicData.extend({ on: z.literal('possess'), keep: z.literal(true), slash: pos, pop: pos });
 /** Grade weights (普通、高级、稀有、神器、史诗), at least one above 0. */
@@ -168,6 +178,8 @@ export type Thousand = z.infer<typeof Thousand>;
 export type SwordCase = z.infer<typeof SwordCase>;
 export type FireTrail = z.infer<typeof FireTrail>;
 export type PentThunder = z.infer<typeof PentThunder>;
+export type QueenBee = z.infer<typeof QueenBee>;
+export type ClockHeart = z.infer<typeof ClockHeart>;
 export type Back = z.infer<typeof Back>;
 export type SetKind = SetData['kind'];
 

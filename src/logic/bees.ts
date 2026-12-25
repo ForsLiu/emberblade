@@ -5,6 +5,7 @@ import { game, W, sfx } from './state';
 import { hitTarget } from './combat';
 import { mergedFrom } from './numMerge';
 import { firstBlow, foe, machinesOut, pick, striking, type Machine } from './machines';
+import { volleyHit } from './clockGear';
 import type { MachineSpec } from './data';
 import type { Hero, Mon } from './types';
 
@@ -43,5 +44,5 @@ function swoop(q: Machine, h: Hero, dt: number): void {
   q.x += (tg.x - q.x) * k; q.y += (tg.y - q.y) * k; q.z += (tg.z + Math.min(tg.h * 0.6, 30) - q.z) * k;
   if (k < 1) return;
   q.dive = null; sfx('bee');
-  if (striking(() => mergedFrom('rally', () => hitTarget(h, tg, firstBlow(V, { mult: B.mult, knock: B.knock, stun: B.stun, stop: B.stop }), h.x, 'rally', V.cast)))) V.heavy = false;
+  if (volleyHit(V, tg, firstBlow(V, { mult: B.mult, knock: B.knock, stun: B.stun, stop: B.stop }), h.x)) V.heavy = false;
 }
