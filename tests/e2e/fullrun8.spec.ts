@@ -6,7 +6,7 @@ import { collectErrors, cutInvitation, departTo, fastFights, keepInvitation, lea
 // class card → the opening lines → 「玛格教开枪」 (a bottle shot, out by the door) → 黑泥洼 → 旧矿坑 → 灰烬林 → the 训练场 for
 // trying → 发条矿场 → 黄铜大厅 → 拜师 → 镇门 → 第一章结尾 → 落星镇 (王道关 says 后续版本, and stays shut) → 巡井, a 残光 taken by a
 // real shot, home by the lamp. Fights: the auto-fighter with the shipped numbers. Checked: 0 console errors, maxLock ≤ 3 s, the
-// eight lit, Lv 20–21 at 拜师, the 枪手's skills learned and used, never a line or a skill of the 剑士's.
+// eight lit, Lv 20–21 at 拜师 (a level more at most for each trip back for 芬恩 and 莉拉), the 枪手's skills learned and used, never a line or a skill of the 剑士's.
 // 230 goes on from here with chapter 2.
 type E = any;
 const st = (page: Page) => page.evaluate(() => window.__game.state());
@@ -66,7 +66,7 @@ for (const { tag, vp, tap, seed, name, letter, branch } of RUNS) {
     expect(await page.evaluate(() => { const s = window.__game.save; return JSON.stringify([s.cls, s.lv, s.exp, s.gold, s.bag.length, s.worn, s.bar]); })).toBe(kept);
     await levelFor(3); await clear(3, '发条矿场', 'walk'); await home();
     // 芬恩 and 莉拉 come out when 大工头's 冲压 is interrupted: back in, as a player would, until they have (BACKLOG 33)
-    for (let n = 0; n < 3; n++) { const r = (await st(page)).flags.rescued; if (r.finn && r.lyra) break; await clear(3, '发条矿场', 'walk'); await home(); }
+    let back = 0; for (; back < 3; back++) { const r = (await st(page)).flags.rescued; if (r.finn && r.lyra) break; await clear(3, '发条矿场', 'walk'); await home(); }
     await levelFor(4); await clear(4, '黄铜大厅'); await pic('hall');
     for (const k of EARLY) expect(uses[k] ?? 0, `${k} used before 拜师`).toBeGreaterThan(0);
     for (const who of EIGHT) expect(lit.has(who), `${who} lit`).toBe(true);
@@ -79,7 +79,7 @@ for (const { tag, vp, tap, seed, name, letter, branch } of RUNS) {
     for (const t of ['那一夜，落星镇亮起了八盏灯。', '第一章《落星边境》· 完']) { await expect(page.locator('#ovStory')).toHaveClass(/show/, { timeout: 40_000 }); await expect(page.locator('#sLine')).toHaveText(t); await go('#ovStory'); }
     await leg('镇门'); await expect(page.locator('#ovTown')).toHaveClass(/show/);
     if (!first) { await clear(4, '黄铜大厅'); await home(); lvPick = (await st(page)).lv; await go('#bTrain'); await pickMaster(page, branch, tap, `${tag}_full8`, 'town', () => leg('训练场')); }
-    expect(lvPick).toBeGreaterThanOrEqual(20); expect(lvPick).toBeLessThanOrEqual(21); await wearBest(page, tap);
+    expect(lvPick).toBeGreaterThanOrEqual(20); expect(lvPick, `after ${back} trips back to 发条矿场, each worth up to a level`).toBeLessThanOrEqual(21 + back); await wearBest(page, tap);
 
     // 王道关: 后续版本, and a click does nothing
     await expect.poll(async () => (await st(page)).town?.guide.key).toBe('town.done'); await go('#ovTown button[data-act="depart"]');
