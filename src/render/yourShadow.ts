@@ -14,6 +14,7 @@ import { ell, g, px, setShades, shadeOf, tintColor } from './gfx';
 import { copyPose, copySwing, droop, spent } from './shadowMoves';
 import { hollowNow } from './choice';
 import { ink } from './shadowInk';
+import { rifleFor } from './shadowGuns';
 import { limb } from './figure';
 
 /** The face, the smoke, the cold edge. */
@@ -149,7 +150,7 @@ export function drawYourShadow(e: Mon): void {
     const lit = own ? own !== 'dark' : breakable(e), on = own ? own !== 'dark' : lit && Math.floor(game.atime * 12) % 2 === 0, x = cx + B.weak[0] / BIG, y = -B.weak[1] / BIG + by;
     if (on) { g.globalAlpha *= 0.35; ell(x, y, own === 'flash' ? 8 : 5, own === 'flash' ? 8 : 5, LIT); g.globalAlpha /= 0.35; }
     star(x, y, 2.9, on ? LIT : own ? SMOKE : e.phase === 2 ? RED : GOLD); star(x, y, 1.9, on ? '#ffffff' : HOLLOW);
-  }, { pose: p, hand: 'great', of: e, ...(save.cls === 'gunner' ? { rifle: e.mv === 'sweep' && (s === 'wind' || s === 'act' || s === 'recover') ? -1 : 1 } : {}) });
+  }, { pose: p, hand: 'great', of: e, ...(save.cls === 'gunner' ? { rifle: s === 'wind' || s === 'act' || s === 'recover' ? rifleFor(e.mv) : 1 } : {}) });
   setShades(null);
   g.restore();
   if (!outer || (e.mv === 'wheel' && s !== 'recover')) copySwing(e); // 轮斩's four weapons are inside the status outline too; fading after the blow they are not (a see-through silhouette fills with the outline's colour)

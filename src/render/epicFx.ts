@@ -68,8 +68,8 @@ const PAPER = [['#e8551f', '#efe3c8'], ['#c9a24a', '#e8551f'], ['#efe3c8', '#c9a
 function firework(x: number, y: number, t: number, r: number, n: number): void {
   if (t < -RISE || t > BLOOM) return; const z = 22;
   if (t < 0) { const k = 1 + t / RISE; px(x - 1, y - z * k - 1, 2, 3, STAR_WG); return; }
-  const k = t / BLOOM, d = r * (1 - (1 - k) ** 3), [a, b] = PAPER[n % 3], w = k < 0.6 ? 3 : 2; g.globalAlpha = 1 - k * k;
-  for (let i = 0; i < 12; i++) { const q = (i / 12) * Math.PI * 2 + n, X = x + Math.cos(q) * d, Y = y - z + Math.sin(q) * d * 0.9 + 10 * k * k; px(X - 1, Y - 1, w, w, a); px(x + Math.cos(q) * d * 0.7, y - z + Math.sin(q) * d * 0.63 + 8 * k * k, 2, 1, i % 2 ? b : a); if (i % 2) px(x + Math.cos(q + 0.26) * d * 0.4, y - z + Math.sin(q + 0.26) * d * 0.36, 2, 2, b); }
+  const k = t / BLOOM, d = r * (1 - (1 - k) ** 3), [a, b] = PAPER[n % 3], w = k < 0.12 ? 1 : k < 0.6 ? 3 : 2; g.globalAlpha = 1 - k * k;
+  for (let i = 0; i < 12; i++) { const q = (i / 12) * Math.PI * 2 + n, X = x + Math.cos(q) * d, Y = y - z + Math.sin(q) * d * 0.9 + 10 * k * k; px(X - 2, Y - 2, w + 1, w + 1, a); px(x + Math.cos(q) * d * 0.7 - 1, y - z + Math.sin(q) * d * 0.63 + 8 * k * k - 1, 3, 2, i % 2 ? b : a); if (i % 2) px(x + Math.cos(q + 0.26) * d * 0.4, y - z + Math.sin(q + 0.26) * d * 0.36, 2, 2, b); }
   g.globalAlpha = 1;
 }
 /** 流萤 (BACKLOG 212): a bullet of light going round with a thin tail of star gold. */

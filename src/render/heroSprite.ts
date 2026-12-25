@@ -45,7 +45,7 @@ const held = (hand?: WeaponId | null): WeaponId => hand ?? (W.hero && wheelWeapo
 let rifle = 0;
 /** The weapon in hand along +x from the shoulder at the origin (the caller turns it): 11 to 39 px out. */
 function weapon(look: Blade, epic: string | null, swing: boolean, hand: WeaponId | null, h: Hero | null, back = false): void {
-  if (rifle) { inkRifle(rifle < 0); return; }
+  if (rifle) { inkRifle(rifle); return; }
   if (save.cls === 'gunner') { if (h && inSuit(h) && suitHands(h)) suitGuns(h); else drawGun(h); return; }
   if (look === 'saint') { saintSword(held(hand), game.atime, epic, swing, back); return; } // whichever of the four weapons (BACKLOG 92; 轮斩 96: the turn's)
   if (epic && drawEpicBlade(epic, game.atime, swing)) return; // the worn 史诗 (BACKLOG 130)
@@ -76,7 +76,7 @@ function oneAura(aura: CircleKind): void {
 /** How a likeness is drawn from this sprite (你的影子, BACKLOG 164; the endings' pictures): its own pose, one weapon in hand for 剑圣, no soul fires or chain. */
 export interface HeroLook {
   pose: Pose; hand: WeaponId;
-  /** 你的影子 of a 枪手 (BACKLOG 225): its long gun in hand; -1 held by the barrel. */ rifle?: 1 | -1;
+  /** 你的影子 of a 枪手 (BACKLOG 225): its long gun in hand; -1 held by the barrel; 2 to 4 the 重炮手's big ones (shadowGuns.ts inkRifle). */ rifle?: number;
   /** With the scarf after all (the hero in an ending's picture, BACKLOG 166b); 你的影子's is smoke, drawn apart. */ scarf?: true;
   /** The mark gone out: a plain scar (《斩影》). */ scar?: boolean;
   /** Whose likeness, painted once a frame for each: never the hero (`h` itself has its own picture in the frame), only one drawn many times over. */ of?: object;

@@ -6,6 +6,7 @@ import { bitmap, INK_LINE, limb, tone, type Ramp } from './figure';
 import { px } from './gfx';
 import { ventCol } from './heat';
 import { heatLook } from '../logic/heat';
+import { game } from '../logic/state';
 
 /** Stone grey and deep indigo iron, the gun's own greys (24 colours a sprite). */
 export const PLATE: [string, string, string] = ['#8a8a9c', '#565668', '#363644'];
@@ -42,16 +43,18 @@ export function heatPlate(own: boolean): void {
   for (const i of [0, 1, 2]) PLATE[i] = c[i]; LIT = c[3]; ARM[0] = LEG[0] = c[1]; LEG[1] = c[2]; Object.assign(PAL, { a: c[0], b: c[1], c: c[2], G: c[3] });
 }
 
+/** A barrel's mouth: dark; while 过热 locks them, still red hot (playtest 218). */
+export const mouthCol = (): string => { const L = PLATE[0] === COLD[0] ? heatLook() : null; return L?.locked ? (Math.floor(game.atime * 6) % 2 ? '#ff6a2a' : '#d8441c') : MOUTH; };
 /** The rack on the back with what hangs on it. `out`: the cannon is on the shoulder, only the thin barrels are left; `spun` (加特林, BACKLOG 214): the thin ones are at the hip. */
 export function rack(x: number, by: number, sway: number, out: boolean, spun = false): void {
   x = Math.round(x); const s = Math.round(Math.max(-1, Math.min(1, sway * 0.4)));
   px(x - 10, -31 + by, 2, 16, PLATE[2]); px(x - 12, -30 + by, 8, 2, PLATE[1]); px(x - 12, -18 + by, 8, 2, PLATE[1]); // the frame
   // six thin barrels in a bundle, low across the back and out behind: three rows of them, light, ink between, two brass bands, bright mouths
-  if (!spun) for (let i = 0; i < 16; i++) { const u = x - 6 - i, v = Math.round(-20 + i * 0.45) + by + (i > 9 ? s : 0); px(u, v, 1, 8, INK_LINE); for (const [k, c] of [[0, LIT], [3, PLATE[0]], [6, PLATE[0]]] as const) px(u, v + k, 1, 2, i === 6 || i === 12 ? LAMP_EDGE : c); if (i === 15) for (const k of [0, 3, 6]) px(u, v + k, 1, 2, MOUTH); }
+  if (!spun) for (let i = 0; i < 16; i++) { const u = x - 6 - i, v = Math.round(-20 + i * 0.45) + by + (i > 9 ? s : 0); px(u, v, 1, 8, INK_LINE); for (const [k, c] of [[0, LIT], [3, PLATE[0]], [6, PLATE[0]]] as const) px(u, v + k, 1, 2, i === 6 || i === 12 ? LAMP_EDGE : c); if (i > (mouthCol() === MOUTH ? 14 : 12)) for (const k of [0, 3, 6]) px(u, v + k, 1, 2, mouthCol()); }
   if (out) return;
   // the thick barrel aslant across the back, its mouth over the head
   limb(x - 7, -17 + by, x - 13, -40 + by, 6, 7, PLATE); px(x - 13, -28 + by, 7, 2, LAMP_EDGE);
-  px(x - 17, -45 + by, 8, 4, PLATE[1]); px(x - 17, -45 + by, 8, 1, LIT); px(x - 15, -45 + by, 5, 1, MOUTH);
+  px(x - 17, -45 + by, 8, 4, PLATE[1]); px(x - 17, -45 + by, 8, 1, LIT); px(x - 15, -45 + by, 5, 1, mouthCol()); if (mouthCol() !== MOUTH) px(x - 16, -44 + by, 6, 2, '#a83a1a');
 }
 /** The breastplate over the torso: ribs of iron with a vent either side of the mark, its slats as hot as the bar. */
 export function breastplate(x: number, by: number): void {
