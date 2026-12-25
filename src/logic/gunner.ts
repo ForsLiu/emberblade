@@ -19,6 +19,7 @@ import type { WeaponMove } from './saint';
 import type { BallSpec } from './setForms';
 import { danceOut, snipeOut } from './twin';
 import { shellShot } from './cannonGear';
+import { boonPair } from './boonGun';
 import { aceOut, loadAce, sixthNow, sixthOut } from './pistolGear';
 import { armStrikes, mouthAt, suitAttack, suitNow } from './exosuit';
 import type { Hero, WaveProj } from './types';
@@ -124,6 +125,7 @@ function shoot(e: Hero, s0: WaveSpec): void {
   if (s0.boom) s0 = shellShot(e, s0);
   const shell = !!s0.boom, slug = e.mkey === 'atk3', ball = (s0 as BallSpec).burst ? s0 as BallSpec : null, out = shell ? MOUTH.x - 4 : 16, R = shell ? null : takeRound(e.mkey), s1 = bigWave(s0, bigOf(e));
   const s = R ? { ...s1, mult: (s1.mult ?? 1) * R.k, ...(R.ammo.includes('pierce') ? { pierce: true } : {}) } : s1;
+  if (R) boonPair(e); // 满膛 (BACKLOG 224)
   if (R && sixthNow()) { const own = !ball && e.mkey !== 'deadeye'; sixthOut(e, own ? R.k : 1, own && !!s0.crit); if (own) return; } // 六响 (BACKLOG 223): the big one in its place; a ball or 致命一枪 goes too
   W.projs.push({ isProj: true, k: 'wave', x: e.x + e.face * out, y: e.y, z: shell ? MOUTH.z : MUZZLE.z, vx: e.face * s.speed, face: e.face, life: (s.range + 16 - out) / s.speed, h: s, hit: new Set(), t: 0, src: e.mkey ?? 'other', cast: e.cast, big: bigOf(e), ...(ball ? { vy: ball.vy, burst: ball.burst, ...(ball.close ? { close: { ...ball.close, at: e.x } } : {}), ...(ball.vy ? { extra: true as const } : {}) } : {}), look: ball ? 'ball' : shell ? 'shell' : slug ? 'slug' : 'bullet', from: e.x, ...(R ? { ammo: R.ammo } : {}) });
   if (e.mkey === 'deadeye') { snipeOut(e, W.projs[W.projs.length - 1] as WaveProj, !!s0.crit); return; } // BACKLOG 216

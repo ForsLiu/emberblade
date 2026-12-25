@@ -1,6 +1,7 @@
 import { defineConfig } from 'vitest/config';
 import { execSync } from 'node:child_process';
 import { packData } from './scripts/build/packData.mjs';
+import { mathNames } from './scripts/build/mathNames.mjs';
 import pkg from './package.json' with { type: 'json' };
 
 /** The commit being built ('dev' outside a git checkout). */
@@ -42,7 +43,7 @@ const noFormatNames = {
   name: 'no-format-names', apply: 'build' as const,
   transform(code: string, id: string): { code: string; map: null } | undefined {
     if (!/zod\/v4\/locales\/en\.js$/.test(id.split('?')[0])) return undefined;
-    return { code: code.replace(/const FormatDictionary = \{[^}]*\};/, 'const FormatDictionary = { regex: "input" };'), map: null };
+    return { code: code.replace(/const FormatDictionary = \{[^}]*\};/, 'const FormatDictionary = { regex: "input" };').replace(/^ *if \(_issue\.format === "(?:starts_with|ends_with|includes)"\)(?: \{\n[^\n]*\n *\}|\n[^\n]*)\n/gm, ''), map: null };
   },
 };
 
@@ -53,7 +54,10 @@ const noAsyncChecks = {
     const at = /zod\/v4\/(core|classic)\/(schemas|checks|parse|errors)\.js$/.exec(id.split('?')[0]); if (!at) return undefined;
     if (at[2] === 'errors') return at[1] === 'classic' ? { code: code.replace(/^    const proto = Object\.getPrototypeOf\(inst\);\n[\s\S]*?^\};\n/m, '};\n'), map: null } : undefined;
     return { code: code.replace(/\b\w+ instanceof Promise\b/g, 'false').replace(/\bdef\.coerce\b/g, 'false').replace(/\b_?ctx\??\.direction === "backward"/g, 'false').replace(/\b_?ctx\??\.direction !== "backward"/g, 'true').replace(/\b_?ctx\??\.(?:skipChecks|abortEarly)\b/g, 'false')
-      .replace(/^    [gs]et "~standard"\(\w*\) \{\n[\s\S]*?\n    \},\n/gm, '').replace(/^    parseAsync: [\s\S]*?\n    \},\n/gm, '').replace(/^    [gs]et spa\([\s\S]*?\n    \},\n/gm, '').replace(/^    toJSONSchema\(params\) \{\n[\s\S]*?\n    \},\n/gm, ''), map: null };
+      .replace(/^    [gs]et "~standard"\(\w*\) \{\n[\s\S]*?\n    \},\n/gm, '').replace(/^    parseAsync: [\s\S]*?\n    \},\n/gm, '').replace(/^    [gs]et spa\([\s\S]*?\n    \},\n/gm, '').replace(/^    toJSONSchema\(params\) \{\n[\s\S]*?\n    \},\n/gm, '')
+      // nor what no schema here asks of a number, a list of names or a tuple (BACKLOG 224)
+      .replace(/^    (?:safe|nonnegative|negative|nonpositive|step|finite|lte|gte|unwrap)\([^)]*\) \{\n        return [^\n]*;\n    \},\n/gm, '').replace(/^    (?:minValue|maxValue|isInt|format|minLength|maxLength): \(inst\) => (?:\{\n[\s\S]*?\n    \}|[^\n]*?),?\n/gm, '')
+      .replace(/^    inst\.(?:extract|exclude) = \(values, params\) => \{\n[\s\S]*?\n    \};\n/gm, ''), map: null };
   },
 };
 
@@ -66,7 +70,7 @@ const dataPacked = {
 };
 
 export default defineConfig(({ command }) => ({
-  plugins: [noJsonSchema, noStringKinds, noFormatNames, noAsyncChecks, dataPacked],
+  plugins: [noJsonSchema, noStringKinds, noFormatNames, noAsyncChecks, dataPacked, mathNames],
   // Relative asset paths so the build also works under a GitHub Pages sub-path
   base: './',
   // One script, and every browser that runs it knows `modulepreload`; the data as plain objects zips smaller (BACKLOG 220)

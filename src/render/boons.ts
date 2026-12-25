@@ -3,6 +3,7 @@
 // it flies into the hero's chest; the others sink), the card over the nearest one, the HUD's row of marks, and what the
 // first four boons draw (星尾's star and its burst, 追光's thin light, 迸光's and 重落's rings flat on the floor). The hero's
 // own light: starlight white and gold, no outline; the branch boons (154) bring their branch's colour.
+import { drawGunBoons } from './boonGun';
 import { game, W } from '../logic/state';
 import { TXT } from '../logic/text';
 import { boonLines, boonsOn, nearShard } from '../logic/boons';
@@ -22,11 +23,12 @@ import { hudInfo, R, T } from './hud';
 
 const GOLD = '#e8c872', WHITE = '#fff6d8', IVORY = '#efe6d8', INDIGO = '#1a1530', DARK_GOLD = '#b08d57';
 /** Branch boons' mark colours (docs/ART.md 残光的特效): 血刃 blood red, 灵阵师 ghost blue-white, 剑圣 starlight white. */
-const BRANCH_COL: Record<string, string> = { blood: '#c0303a', rune: '#bcd7ff', saint: WHITE };
+const BRANCH_COL: Record<string, string> = { blood: '#c0303a', rune: '#bcd7ff', saint: WHITE, cannon: '#ff8a2a', clock: '#c9a24a', pistol: '#c8455a' };
 /** Each mark's 3×3 cells (row by row, '#' lit), docs/ART.md 残光的特效. */
 const GLYPHS: Record<string, string> = {
   tail: '..#/.#./#..', arrow: '.#./..#/.#.', rays: '#.#/.#./#.#', down: '.#./###/...', shield: '###/#.#/.#.', crack: '#.#/.#./##.', chevrons: '#.#/.#./#.#',
   dots: '.../###/...', drop: '.#./###/.#.', link: '##./#.#/.##', loop: '###/#.#/##.', eye: '###/#.#/###', slashes: '..#/.#./#.#', sheath: '.#./.#./###',
+  flames: '#.#/###/.#.', dial: '###/#../#.#', cog: '.#./#.#/.#.', key: '##./##./.##', six: '#.#/#.#/#.#', backArrow: '.#./##./.#.',
 };
 /** The colour of boon `id`'s light and mark. */
 export const boonCol = (id: string): string => { const b = W.D.well.boons[id]; return (b?.branch && BRANCH_COL[b.branch]) || GOLD; };
@@ -69,6 +71,7 @@ function flat(x: number, y: number, f: number, len: number, half: number, tail: 
 }
 /** World layer, over the crowd: 星尾's stars (blinking), 追光's lights, the rings flat on the floor. */
 export function drawBoonFx(cam: number): void {
+  drawGunBoons(cam); // the 枪手's (BACKLOG 224)
   for (const s of boonFx.stars) { if (Math.floor(game.atime * 12) % 2) continue; px(s.x - cam - 1, s.y - 4, 3, 3, GOLD); px(s.x - cam, s.y - 5, 1, 5, WHITE); }
   const b = W.D.well.boons.chaseLight as unknown as { range: number };
   for (const l of boonFx.lights) {

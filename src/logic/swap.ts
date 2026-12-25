@@ -17,6 +17,7 @@ import { AMMO, WEAPONS, type AmmoId, type WeaponId } from './data';
 import { ammoSpec, heroAmmo, loadAmmo, swapFx } from './ammo';
 import { fillMag } from './gunner';
 import { wildSwap } from './pistolGear';
+import { boonLoad } from './boonGun';
 import { barNow, slotSkill } from './skillbar';
 import { actOf, isKey, keyName, mainKey, ownKeys, slotOfCode } from './keys';
 import { arrowWord, onPad, slotWord } from './padKeys';
@@ -112,7 +113,7 @@ export function pickWeapon(id: PickId): boolean {
 function pickAmmo(id: AmmoId): boolean {
   const h = W.hero, sk = skillSpec('ammo'), from = heroAmmo(); if (!P.open || !h || !sk) return false;
   shut(); if (!from || id === from) return false;
-  loadAmmo(id); fillMag(); P.at = game.atime; h.cds.ammo = skillCd('ammo', sk.cd); recordUse('ammo'); swapFx(from); sfx(NOTE[id]); sfx('cylinder'); wildSwap(h, id); // 荒野 (BACKLOG 223)
+  loadAmmo(id); fillMag(); P.at = game.atime; h.cds.ammo = skillCd('ammo', sk.cd); recordUse('ammo'); swapFx(from); sfx(NOTE[id]); sfx('cylinder'); wildSwap(h, id); boonLoad(); // 荒野 (BACKLOG 223); 满膛 (224)
   return true;
 }
 const NOTE = { fire: 'ammoFire', glue: 'ammoGlue', burst: 'ammoBurst', pierce: 'ammoPierce', bounce: 'ammoBounce' } as const;

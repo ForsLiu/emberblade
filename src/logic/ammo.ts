@@ -16,6 +16,8 @@ import { statusOf } from './status';
 import { chamberNow, chamberSwap } from './chamber';
 import { isExtra } from './sets';
 import { extraHit } from './extraHit';
+import { boonByName } from './boons';
+import { boonHit } from './boonHits';
 import { AMMO, type AmmoCore, type AmmoId, type HitSpec, type TwinCore } from './data';
 import type { Actor, Mon, WaveProj } from './types';
 
@@ -68,7 +70,7 @@ export function noteNear(t: Actor, hp: number): void { const C = twinCore(); if 
 
 /** One bullet's blow on `t` with spec `h`, as the kinds `l` strike, all of them at once (none: a plain one): 燃烧弹 burns, 穿甲弹 takes its share, 黏胶弹 adds a layer. `full`: 致命一枪 aimed full (BACKLOG 216), each a size bigger. */
 export function strikeWith(l: readonly AmmoId[], t: Mon, h: HitSpec, srcX: number, src: string | undefined, cast: number | undefined, full = false): boolean {
-  const C = core(), hero = W.hero!, fire = l.includes('fire'), hit = (s: HitSpec): boolean => (src && isExtra(src) ? extraHit(t, s, srcX, src, cast) : hitTarget(hero, t, s, srcX, src, cast)); if (!l.length || !C) return hit(h); // (跟出来的: 双枪客's own gear, BACKLOG 223)
+  const C = core(), hero = W.hero!, fire = l.includes('fire'), hit = (s: HitSpec): boolean => (src && isExtra(src) ? followHit(t, s, srcX, src, cast) : hitTarget(hero, t, s, srcX, src, cast)); if (!l.length || !C) return hit(h); // (跟出来的: 双枪客's own gear, BACKLOG 223)
   const pct = l.includes('pierce') && (full || game.atime - (pierced.get(t) ?? -Infinity) >= C.pierce.every - 1e-6);
   const got = dealt(() => hit({ ...h, ...(fire ? { status: 'burn' as const } : {}), ...(pct ? { pct: full ? C.pierce.aim.pct : C.pierce.pct } : {}) }));
   if (!got) return false;
@@ -77,6 +79,8 @@ export function strikeWith(l: readonly AmmoId[], t: Mon, h: HitSpec, srcX: numbe
   if (l.includes('glue')) (full ? glueFast : glue)(t, src ?? hero.mkey ?? 'other', C.glue);
   return true;
 }
+/** A 跟出来的 bullet's blow: a set's, a 史诗's, or a 残光's (回马枪, BACKLOG 224). */
+function followHit(t: Mon, s: HitSpec, srcX: number, src: string, cast?: number): boolean { const id = boonByName(src); return id ? boonHit(id, t, s, srcX, cast) : extraHit(t, s, srcX, src, cast); }
 function dealt(f: () => boolean): boolean { const was = S.out; S.out = true; try { return f(); } finally { S.out = was; } }
 /** One more layer of slow, `every` s apart at the soonest; the last one holds it fast and clears them. One that cannot be held (a boss, an elite in its 霸体, anyone in the air) stays slowed: its oldest layer makes room. Held, it takes no more until it is loose. */
 function glue(t: Mon, src: string, G: AmmoCore['glue']): void {

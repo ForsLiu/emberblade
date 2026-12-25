@@ -277,6 +277,7 @@ export function drawBeam(p: BeamFx, cam: number): void {
 /** A bullet (docs/ART.md): a short star-gold line, 6 px of faint tail; the 重弹 a size bigger. */
 export function drawBullet(p: WaveProj, sx: number): void {
   if (p.look === 'six') { drawSix(p, sx); return; } if (p.look === 'home') { drawHome(p, sx); return; } // 六响, 回头客 (BACKLOG 223)
+  if (p.boon) { const y = Math.round(p.y - p.z); px(p.face > 0 ? sx - 7 : sx, y, 7, 1, '#c8455a'); px(sx - 1, y, 2, 1, STAR); return; } // 满膛's small one (BACKLOG 224)
   const kind = p.ammo?.[0]; if (kind && p.ammo!.length > 1 && p.look !== 'ball') { drawTwist(p, sx, Math.round(p.y - p.z)); return; } // two kinds in one (双弹舱, BACKLOG 220)
   if (p.look === 'shell') { // 加农炮's (BACKLOG 205): a black iron ball with a star-gold core, fire and smoke behind
     const y = Math.round(p.y - p.z), f = p.face, a = g.globalAlpha, w = Math.floor(p.t * 40) % 2;

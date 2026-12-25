@@ -42,7 +42,7 @@ export function boonFits(id: string, b: string | null, has: (k: SkillKey) => boo
   return (s.branch === undefined || s.branch === b) && (s.need === undefined || has(s.need as SkillKey));
 }
 /** The boons that do something so far: BACKLOG 153 and 154 add theirs here as they land (a boon that does nothing is never offered). */
-export const BOONS_READY: readonly string[] = ['starTail', 'chaseLight', 'burst', 'heavyLand', 'riposte', 'shatter', 'dashChain', 'beads', 'bleedOut', 'bloodDebt', 'circleBack', 'circleEye', 'swordCall', 'edgeHold'];
+export const BOONS_READY: readonly string[] = ['starTail', 'chaseLight', 'burst', 'heavyLand', 'riposte', 'shatter', 'dashChain', 'beads', 'bleedOut', 'bloodDebt', 'circleBack', 'circleEye', 'swordCall', 'edgeHold', 'embers', 'backfire', 'spareParts', 'tighten', 'topUp', 'partingShot'];
 /** The boons a run could be offered now (data order): working, fitting, not taken yet. */
 export const boonPool = (taken: readonly string[], b: string | null = save.branch, has?: (k: SkillKey) => boolean): string[] =>
   Object.keys(W.D.well.boons).filter((id) => BOONS_READY.includes(id) && !taken.includes(id) && boonFits(id, b, has));
@@ -107,5 +107,5 @@ export const boonStats = (): Record<string, { n: number; dmg: number }> => Objec
 /** Boon `id`'s effect lines (docs/STORY.md 残光), their numbers from well.json: 碎星's seconds, 连珠's count, 放血's share. */
 export function boonLines(id: string): string[] {
   const b = W.D.well.boons[id] as Record<string, unknown> | undefined, n = (k: string): number => (typeof b?.[k] === 'number' ? (b[k] as number) : 0);
-  return (TXT.well.boonFxByCls[save.cls]?.[id] ?? TXT.well.boonFx[id] ?? []).map((l) => fill(l, { 秒: n('time'), 次数: n('every'), 百分比: Math.round(n('to') * 100) }));
+  return (TXT.well.boonFxByCls[save.cls]?.[id] ?? TXT.well.boonFx[id] ?? []).map((l) => fill(l, { 秒: n('time'), 次数: n('every'), 个数: n('n'), 百分比: Math.round(n('to') * 100) }));
 }

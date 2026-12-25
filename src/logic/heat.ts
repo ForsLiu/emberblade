@@ -10,6 +10,7 @@ import { bigOf } from './pace';
 import { dust, shake } from './fx';
 import { setBonus } from './sets';
 import { pressHeat } from './cannonGear';
+import { boonBackfire, boonEmbers } from './boonGun';
 import { armHeat, armStrikes, isArm, suitHop, suitNow } from './exosuit';
 import type { HeatCore, MoveSpec, RingSpec, SkillKey } from './data';
 import type { Hero } from './types';
@@ -51,7 +52,7 @@ export function heatFire(e: Hero, k: string | null, share = 1): void {
 }
 /** 过热: full, they lock. `ash`: burnt out after 烧红. */
 function lockUp(e: Hero, ash: boolean): void {
-  S.lock = S.of = lockSecs(); S.ash = ash; branchTally.overheats++; sfx('steam'); shake(2);
+  S.lock = S.of = lockSecs(); S.ash = ash; branchTally.overheats++; sfx('steam'); shake(2); boonBackfire(e); // 压膛 (BACKLOG 224)
   for (let i = 0; i < 14; i++) { const u = !!suitNow(); steam(e, u ? -e.face * rnd(14, 30) : rnd(-10, 10), rnd(14, 34) + (u ? 26 : 0), u ? -e.face * rnd(20, 70) : rnd(-50, 50), rnd(30, 80), rnd(4, 7)); } // off the frame's back, not over the hero (BACKLOG 218)
 }
 
@@ -80,7 +81,7 @@ export function ventMove(e: Hero, d: MoveSpec, t: number): void {
   S.cast = e.cast;
   const s = ventShare(R), b = ventBlow(R, s), big = bigOf(e);
   blast(e, { ...b, yScale: R.yScale, top: R.top, knock: R.knock, stun: R.stun, stop: R.stop, heavy: R.heavy }, { big, src: e.mkey ?? 'other', cast: e.cast });
-  branchTally.vents++; branchTally.ventHeat += burnHeat(); pressHeat(s); suitHop(e);
+  branchTally.vents++; branchTally.ventHeat += burnHeat(); pressHeat(s); suitHop(e); boonEmbers(e, b.r * big, b.r * big * R.yScale);
   ventFx(e, b.r * big, R.yScale, s); shake(3 + 4 * s); sfx('steam'); if (s >= 0.4) sfx('boom');
 }
 

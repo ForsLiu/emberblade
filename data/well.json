@@ -40,7 +40,10 @@
     "boons": {
       "blood": ["bleedOut", "dashChain", "burst", "bloodDebt", "beads", "riposte", "starTail", "chaseLight", "shatter", "heavyLand"],
       "rune":  ["circleEye", "circleBack", "burst", "beads", "dashChain", "riposte", "starTail", "chaseLight", "shatter", "heavyLand"],
-      "saint": ["edgeHold", "swordCall", "dashChain", "burst", "beads", "riposte", "starTail", "chaseLight", "shatter", "heavyLand"]
+      "saint": ["edgeHold", "swordCall", "dashChain", "burst", "beads", "riposte", "starTail", "chaseLight", "shatter", "heavyLand"],
+      "cannon": ["embers", "backfire", "burst", "beads", "dashChain", "riposte", "starTail", "chaseLight", "shatter", "heavyLand"],
+      "clock":  ["tighten", "spareParts", "burst", "beads", "dashChain", "riposte", "starTail", "chaseLight", "shatter", "heavyLand"],
+      "pistol": ["topUp", "partingShot", "burst", "beads", "dashChain", "riposte", "starTail", "chaseLight", "shatter", "heavyLand"]
     }
   },
   "boonDepth": 0.35,
@@ -58,6 +61,12 @@
     "circleBack": { "name": "回阵", "branch": "rune", "need": "possess", "on": "possess", "glyph": "loop", "delay": 2 },
     "circleEye":  { "name": "阵眼", "branch": "rune", "on": "circle", "glyph": "eye", "mult": 1.5, "lift": 160, "stun": 0.4 },
     "swordCall":  { "name": "剑鸣", "branch": "saint", "need": "swap", "on": "swap", "glyph": "slashes", "mult": 0.6, "gap": 1, "dual": 0.5 },
-    "edgeHold":   { "name": "蓄锋", "branch": "saint", "need": "draw", "on": "overcharge", "glyph": "sheath", "over": 1.6, "every": 0.5, "mult": 0.3, "range": 200, "speed": 600, "depth": 30, "gap": 0.08, "knock": 60, "stun": 0.3 }
+    "edgeHold":   { "name": "蓄锋", "branch": "saint", "need": "draw", "on": "overcharge", "glyph": "sheath", "over": 1.6, "every": 0.5, "mult": 0.3, "range": 200, "speed": 600, "depth": 30, "gap": 0.08, "knock": 60, "stun": 0.3 },
+    "embers":     { "name": "余温", "branch": "cannon", "need": "vent", "on": "vent", "glyph": "flames", "life": 3, "every": 0.5, "top": 14 },
+    "backfire":   { "name": "压膛", "branch": "cannon", "on": "overheat", "glyph": "dial", "r": 90, "mult": 2.5, "knock": 160, "stun": 0.4 },
+    "spareParts": { "name": "备件", "branch": "clock", "on": "scrap", "glyph": "cog", "life": 8, "near": 24, "time": 2, "hop": 0.4 },
+    "tighten":    { "name": "拧紧", "branch": "clock", "need": "rally", "on": "wind", "glyph": "key", "mult": 0.5 },
+    "topUp":      { "name": "满膛", "branch": "pistol", "need": "ammo", "on": "ammo", "glyph": "six", "every": 6, "mult": 0.4, "slant": 0.06, "speed": 620, "range": 210, "depth": 12, "top": 44, "knock": 10, "stun": 0.2 },
+    "partingShot":{ "name": "回马枪", "branch": "pistol", "on": "back", "glyph": "backArrow", "n": 3, "at": 0.08, "gap": 0.06, "mult": 0.6, "speed": 620, "range": 230, "depth": 14, "top": 60, "knock": 25, "stun": 0.28 }
   }
 }

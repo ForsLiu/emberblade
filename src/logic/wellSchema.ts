@@ -105,6 +105,13 @@ export const WellData = z.object({
     circleEye: Boon.extend({ mult: num.positive(), lift: num.min(0), stun: num.min(0) }),
     swordCall: Boon.extend({ mult: num.positive(), dual: num.positive(), gap: num.min(0) }),
     edgeHold: Boon.extend({ over: num.positive(), every: num.positive(), mult: num.positive(), range: num.positive(), speed: num.positive(), depth: num.positive(), gap: num.min(0), knock: num.min(0), stun: num.min(0) }),
+    // BACKLOG 224: the 枪手's own (logic/boonGun.ts)
+    embers: Boon.extend({ life: num.positive(), every: num.positive(), top: num.positive() }),
+    backfire: Boon.extend({ r: num.positive(), mult: num.positive(), knock: num.min(0), stun: num.min(0) }),
+    spareParts: Boon.extend({ life: num.positive(), near: num.positive(), time: num.positive(), hop: num.min(0) }),
+    tighten: Boon.extend({ mult: num.positive() }),
+    topUp: Boon.extend({ every: int.min(1), mult: num.positive(), slant: num.min(0), speed: num.positive(), range: num.positive(), depth: num.positive(), top: num.positive(), knock: num.min(0), stun: num.min(0) }),
+    partingShot: Boon.extend({ n: int.min(1), at: num.min(0), gap: num.min(0), mult: num.positive(), speed: num.positive(), range: num.positive(), depth: num.positive(), top: num.positive(), knock: num.min(0), stun: num.min(0) }),
   }).catchall(Boon),
 }).strict();
 export type WellData = z.infer<typeof WellData>;

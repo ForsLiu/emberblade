@@ -115,8 +115,8 @@ describe('the eight 通用 残光', () => {
   it('the words are STORY.md\'s where the move has another name; a 枪手 always finds three to take, none of them the 剑士\'s', () => {
     fresh(null); const doc = STORY.split('### 残光（枪手）')[1].split('\n### ')[0]; for (const id of ['chaseLight', 'heavyLand', 'riposte', 'dashChain']) for (const l of boonLines(id)) if (l !== '跳起落地时，砸出一圈冲击。') expect(doc, l).toContain(l);
     expect(boonLines('beads')).toEqual(['连击每到 30，身边炸开星光。']);
-    const has = (k: SkillKey): boolean => k !== 'guard', pool = boonPool([], 'cannon', has); expect(pool).toHaveLength(7);
-    for (let s = 1; s < 40; s++) { let got: string[] = []; for (let d = 1; d <= 4; d++) { const o = drawOffer(s, d, got, 'pistol', has); expect(o).toHaveLength(3); expect(o.some((id) => W.D.well.boons[id].branch)).toBe(false); got = [...got, o[0]]; } }
+    const has = (k: SkillKey): boolean => k !== 'guard', pool = boonPool([], 'cannon', has); expect(pool).toHaveLength(7 + 2); // (his own two, BACKLOG 224)
+    for (let s = 1; s < 40; s++) { let got: string[] = []; for (let d = 1; d <= 4; d++) { const o = drawOffer(s, d, got, 'pistol', has); expect(o).toHaveLength(3); expect(o.every((id) => [undefined, 'pistol'].includes(W.D.well.boons[id].branch))).toBe(true); got = [...got, o[0]]; } }
     fresh(null, 'swordsman'); expect(boonLines('chaseLight')).toEqual(['重劈打中时，往前飞出一道剑光。']);
   });
 });
