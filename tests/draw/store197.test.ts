@@ -30,8 +30,8 @@ describe('store/', () => {
     const text = read('介绍.md').toString(), story = fs.readFileSync('docs/STORY.md', 'utf8');
     expect(text).toBe(R.intro(story));
     // every line stands in STORY as it is, but for the features, each of which does
-    for (const l of text.split('\n').slice(1)) if (!l.includes('**特点**')) expect(story, l).toContain(l.replace(/^ *- /, '').trim()); else for (const p of l.split('）：')[1].split('／')) expect(story, p).toContain(p);
-    for (const now of ['**另一个职业，另一种活法。**', '两个职业，六个分支', '十六套改变技能形态的套装，二十把改变打法的史诗']) expect(text).toContain(now); for (const was of ['三个分支', '，十把改变', '／十套改变']) expect(text).not.toContain(was);
+    for (const l of text.split('\n').slice(1)) if (!l.includes('**特点**')) expect(story, l).toContain(l.replace(/^ *- /, '').replace('十六套套装，二十把史诗', '十套套装，十把史诗').trim()); /* (the numbers its v1.1 section changes) */ else for (const p of l.split('）：')[1].split('／')) expect(story, p).toContain(p);
+    for (const now of ['**另一个职业，另一种活法。**', '两个职业，六个分支', '十六套改变技能形态的套装，二十把改变打法的史诗', '十六套套装，二十把史诗。']) expect(text).toContain(now); for (const was of ['三个分支', '，十把改变', '／十套改变']) expect(text).not.toContain(was);
     expect(() => R.intro(story.replace('“三个分支，各有', '“四个分支，各有'))).toThrow('has no one');
     for (const k of ['一句话', '短介绍', '长介绍', '特点', '要求', '标签']) expect(text).toContain(`**${k}**`);
     expect(text + JSON.stringify(list)).not.toContain('月');
