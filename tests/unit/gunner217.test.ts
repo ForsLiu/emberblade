@@ -55,8 +55,8 @@ describe('the box', () => {
     const p = skillInfo('exosuit')!.parts[0]; expect([p.part, p.dmg]).toEqual(['落地', lost(b)]); run(0.5); expect(lost(b)).toBe(p.dmg);
     expect(awakeNow()!.time).toBe(awakeTime(X)); expect(X.awaken!.time).toBe(25); expect(hero().cds.exosuit).toBeGreaterThan(58);
   });
-  it('nothing touches him while it comes down; over, the frame and its arms are gone, pressed again in the state nothing happens yet (218)', () => {
-    tap('exosuit'); run(0.3); expect(statusOf(hero())).toBe('inv'); run(0.4); const left = awakeNow()!.left; hero().cds.exosuit = 0; press('exosuit' as 'atk'); run(0.1); expect(hero().state).toBe('idle'); expect(awakeNow()!.released).toBe(false); expect(awakeNow()!.left).toBeCloseTo(left - 0.1, 1);
+  it('nothing touches him while it comes down; over, the frame and its arms are gone; pressed again in the state it is the 解放, and the state runs on (218)', () => {
+    tap('exosuit'); run(0.3); expect(statusOf(hero())).toBe('inv'); run(0.4); const left = awakeNow()!.left; hero().cds.exosuit = 0; press('exosuit' as 'atk'); run(0.1); expect(hero().move!.name).toBe('地毯轰炸'); expect(awakeNow()!.released).toBe(true); expect(awakeNow()!.left).toBeCloseTo(left - 0.1, 1); run(2.2); expect(suitNow()).not.toBeNull();
     awakeNow()!.left = 0.3; tap('gatling'); run(0.2); expect(armsNow()).toHaveLength(1); run(0.3); expect(suitNow()).toBeNull(); expect(armsNow()).toHaveLength(0); const n = runStats().moves.gatling.uses; run(0.5); expect(hero().state).toBe('idle'); expect(runStats().moves.gatling.uses).toBe(n);
   });
   it('is 重炮手\'s alone', () => { expect(awakeKey('cannon')).toBe('exosuit'); for (const b of ['clock', 'pistol'] as const) { fresh(b); tap('exosuit'); run(0.5); expect(awakeNow()).toBeNull(); } });
@@ -79,7 +79,7 @@ describe('the arms', () => {
     const atk = runStats().moves.atk1?.uses ?? 0; press('atk'); tick(STEP); expect(hero().mkey).toBe('atk1'); expect(runStats().moves.atk1.uses).toBe(atk + 1); expect(armsNow()).toHaveLength(4);
     tap('gatling'); // pressed again while it fires: nothing more
     expect(armsNow().filter((r) => r.k === 'gatling')).toHaveLength(1);
-    run(0.35); hero().x = 320; tap('kick'); run(0.1); expect(hero().mkey).toBe('kick'); expect(armsNow().length).toBeGreaterThan(1); run(0.9);
+    run(0.35); hero().x = 320; tap('kick'); run(0.1); expect(hero().mkey).toBe('kick'); expect(armsNow().length).toBeGreaterThan(1); run(1.1);
     hero().cds.starCannon = 0; inp.held.starCannon = true; tap('starCannon'); expect(hero().state).toBe('charge'); run(0.2); setHeat(0); tap('gatling'); tap('bigShot'); run(0.1); expect(hero().state).toBe('charge'); expect(armsNow().some((r) => r.k === 'bigShot')).toBe(true); expect(armsNow().some((r) => r.k === 'gatling')).toBe(true); const p = chargeNow()!.p; run(0.1); expect(chargeNow()!.p).toBeGreaterThan(p); inp.held.starCannon = false; run(0.2); expect(hero().mkey).toBe('starCannon');
     run(2.5); expect(armsNow()).toHaveLength(0); for (const k of [...ARMS, 'atk1', 'kick', 'starCannon']) expect(runStats().moves[k].dmg, k).toBeGreaterThan(0); expect(lost(m)).toBeGreaterThan(0);
   });
@@ -113,10 +113,10 @@ describe('the arms', () => {
     const s = parts.mortar[0].dmg; expect(M.mortar.dmg % s).toBe(0); expect(M.mortar.dmg / s / 15).toBeGreaterThanOrEqual(2); expect(M.mortar.dmg / s / 15).toBeLessThanOrEqual(5);
     expect(lost(m) - start).toBe(ARMS.reduce((a, k) => a + M[k].dmg, 0)); expect(runStats().branch.overheats).toBe(0);
   });
-  it('the same blow as by his own hand: hits, damage and heat, at +50 % speeds and +50 % range too', () => {
+  it('the same blow as by his own hand: hits and damage, and `share` of the heat, at +50 % speeds and +50 % range too', () => {
     for (const at of [{}, { aspd: 0.5, cspd: 0.5, range: 0.5 }]) for (const k of ['bigShot', 'flamer', 'mortar'] as const) {
-      const play = (on: boolean): [number, number] => { fresh(); setAttrs(at); W.D.skills.flamer.move = 0.001; W.D.skills.flamer.multi!.status = undefined; if (on) suit(); const m = foe(370), n = foe(385); const d0 = lost(m) + lost(n); setHeat(0); tap(k); let top = 0; for (let i = 0; i < 150; i++) { tick(STEP); top = Math.max(top, heat()); } return [lost(m) + lost(n) - d0, Math.round(top)]; };
-      const [own, arm] = [play(false), play(true)]; expect(own[0], k).toBeGreaterThan(0); if (k !== 'flamer') expect(arm, `${k} ${JSON.stringify(at)}`).toEqual(own); else { expect(arm[1]).toBe(own[1]); expect(Math.abs(arm[0] / own[0] - 1)).toBeLessThan(0.02); }
+      const play = (on: boolean): [number, number] => { fresh(); setAttrs(at); W.D.skills.flamer.move = 0.001; W.D.skills.flamer.multi!.status = undefined; W.D.branches.cannon.core!.heat!.per = 0; if (on) suit(); const m = foe(370), n = foe(385); const d0 = lost(m) + lost(n); setHeat(0); tap(k); let top = 0; for (let i = 0; i < 150; i++) { tick(STEP); top = Math.max(top, heat()); } return [lost(m) + lost(n) - d0, on ? top / U.share : top]; };
+      const [own, arm] = [play(false), play(true)]; expect(own[0], k).toBeGreaterThan(0); expect(arm[1], k).toBeCloseTo(own[1], 5); if (k !== 'flamer') expect(arm[0], `${k} ${JSON.stringify(at)}`).toBe(own[0]); else { expect(Math.abs(arm[0] / own[0] - 1)).toBeLessThan(0.02); }
     }
   });
   it('a boss that stops to talk: what an arm fires after that counts, what it fired before does not', () => { suit(); const c = hero().cast; tap('bigShot'); const a = armsNow()[0].cast; expect(a).toBeGreaterThan(c); expect(a).toBeLessThan(c + 1); expect(newestCast(hero())).toBe(a); run(1); tap('bigShot'); expect(armsNow()[0].cast).toBeGreaterThan(a); });
@@ -127,14 +127,14 @@ describe('the arms', () => {
 });
 
 describe('the heat', () => {
-  it('the nth firing at once heats them all 1.25^(n−1) as fast', () => {
-    suit(); setHeat(0); tap('bigShot'); run(0.3); expect(heat()).toBeCloseTo(S.bigShot.heat!, 0);
-    fresh(); suit(); setHeat(0); W.D.skills.gatling.heat = 0.0001; tap('gatling'); tap('bigShot'); run(0.3); expect(heat()).toBeCloseTo(S.bigShot.heat! * 1.25, 0);
-    fresh(); suit(); setHeat(0); Object.assign(W.D.skills.gatling, { heat: 0.0001 }); Object.assign(W.D.skills.flamer, { heat: 0.0001 }); tap('gatling'); tap('flamer'); tap('bigShot'); run(0.3); expect(heat()).toBeCloseTo(S.bigShot.heat! * 1.25 ** 2, 0);
-    fresh(); suit(); setHeat(0); Object.assign(W.D.skills.gatling, { heat: 0.0001 }); Object.assign(W.D.skills.flamer, { heat: 0.0001 }); Object.assign(W.D.skills.bigShot, { heat: 0.0001 }); for (const k of ['gatling', 'flamer', 'bigShot', 'mortar']) tap(k); run(0.4); expect(heat()).toBeCloseTo(S.mortar.heat! * 1.25 ** 3, 0);
+  it('the nth firing at once heats them all 1.25^(n−1) as fast, each `share` of what it is in his own hands', () => {
+    const H = U.share; suit(); setHeat(0); tap('bigShot'); run(0.3); expect(heat()).toBeCloseTo(S.bigShot.heat! * H, 0);
+    fresh(); suit(); setHeat(0); W.D.skills.gatling.heat = 0.0001; tap('gatling'); tap('bigShot'); run(0.3); expect(heat()).toBeCloseTo(S.bigShot.heat! * H * 1.25, 0);
+    fresh(); suit(); setHeat(0); Object.assign(W.D.skills.gatling, { heat: 0.0001 }); Object.assign(W.D.skills.flamer, { heat: 0.0001 }); tap('gatling'); tap('flamer'); tap('bigShot'); run(0.3); expect(heat()).toBeCloseTo(S.bigShot.heat! * H * 1.25 ** 2, 0);
+    fresh(); suit(); setHeat(0); Object.assign(W.D.skills.gatling, { heat: 0.0001 }); Object.assign(W.D.skills.flamer, { heat: 0.0001 }); Object.assign(W.D.skills.bigShot, { heat: 0.0001 }); for (const k of ['gatling', 'flamer', 'bigShot', 'mortar']) tap(k); run(0.4); expect(heat()).toBeCloseTo(S.mortar.heat! * H * 1.25 ** 3, 0);
   });
   it('full in the middle of it: those firing go on to their end, 加特林 too, and heat no more; none can be started', () => {
-    suit(); foe(400); setHeat(0); tap('gatling'); run(0.3); setHeat(98); run(0.4); expect(heatNow()!.lock).toBeGreaterThan(0); const n = runStats().moves.gatling.dmg; run(0.5); expect(armsNow().map((r) => r.k)).toEqual(['gatling']); expect(runStats().moves.gatling.dmg).toBeGreaterThan(n); expect(heat()).toBeLessThan(80); tap('bigShot'); expect(armsNow()).toHaveLength(1);
+    suit(); foe(400); setHeat(0); tap('gatling'); run(0.3); setHeat(99.5); run(0.4); expect(heatNow()!.lock).toBeGreaterThan(0); const n = runStats().moves.gatling.dmg; run(0.5); expect(armsNow().map((r) => r.k)).toEqual(['gatling']); expect(runStats().moves.gatling.dmg).toBeGreaterThan(n); expect(heat()).toBeLessThan(80); tap('bigShot'); expect(armsNow()).toHaveLength(1);
   });
   it('full, it locks half as long, and only the arms: 普攻, 上踢 and 星光炮 go on', () => {
     suit(); expect(passiveInfo('cannon', '过热')!.lines.map((l) => l.text).join()).toContain('锁住 1.5 秒'); setHeat(90); tap('bigShot'); run(0.3); expect(heatNow()!.lock).toBeGreaterThan(1.3); expect(heatNow()!.lock).toBeLessThanOrEqual(1.5); expect(heat()).toBeLessThanOrEqual(100); expect(heat()).toBeGreaterThan(85);
@@ -161,9 +161,9 @@ describe('普攻', () => {
 });
 
 describe('its words, the save, the bots', () => {
-  it('the skill info says what is there so far', () => {
-    const t = skillInfo('exosuit')!.lines.map((l) => l.text); expect(t).toEqual(expect.arrayContaining(['重炮手 · 其他 · 物理', '来源：幕间《觉醒》', '一副重火器外骨骼从天上落下来。', '走路换成喷汽滑行，快 50%。', '四件重火器由机械臂放，能一起响。', '一起响的越多，热得越快。', '普攻换成双臂机炮，不用装弹。', '消耗魔力：100', '冷却：60 秒', '无敌：0–0.6 秒'])); expect(t.join()).toMatch(/觉醒留 [\d.]+ 秒。/); expect(t.join()).not.toContain('解放'); expect(barName('exosuit')).toBe('重装');
-    expect(skillInfo('exosuit')!.parts.map((p) => p.part)).toEqual(['落地', '机炮', '铁拳']);
+  it('the skill info says what is there', () => {
+    const t = skillInfo('exosuit')!.lines.map((l) => l.text); expect(t).toEqual(expect.arrayContaining(['重炮手 · 其他 · 物理', '来源：幕间《觉醒》', '一副重火器外骨骼从天上落下来。', '走路换成喷汽滑行，快 50%。', '四件重火器由机械臂放，能一起响。', '一起响的越多，热得越快。', '普攻换成双臂机炮，不用装弹。', '消耗魔力：100', '冷却：60 秒', '无敌：0–0.6 秒'])); expect(t.join()).toMatch(/觉醒留 [\d.]+ 秒。/); expect(t.join()).toContain('解放「地毯轰炸」'); expect(barName('exosuit')).toBe('重装');
+    expect(skillInfo('exosuit')!.parts.map((p) => p.part)).toEqual(['落地', '机炮', '铁拳', '肩炮', '轰炸', '最后一下']);
   });
   it('version 13 to 14 writes only the number', () => { const r = { v: 13, slots: [{ cls: 'gunner', lv: 38, cleared: 8, bar: [null], fresh: [] }] }; expect(upgrade(r, 13, STEPS.slice(0, 14))).toEqual({ ...r, v: 14 }); });
   it('the bots: on with a boss or a few near, then arm after arm, none twice while it fires', () => {

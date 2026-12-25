@@ -1,10 +1,10 @@
-// 天降重装 to look at (BACKLOG 217, docs/ART.md 重火器外骨骼; the rest of it is 218): the box falling out of the top of the picture and
+// 天降重装 to look at (BACKLOG 217, 218, docs/ART.md 重火器外骨骼): the box falling out of the top of the picture and
 // its boards going down on four sides; the open iron frame round 重炮手's back, its four arms with a weapon each, the two cannons in
 // front, the dial on the chest, the jets underfoot. The frame is painted inside the hero's own figure (render/heroSprite.ts), so
 // the ink line and the 霸体 and 无敌 outlines go round all of it. An arm that fires kicks back; the mouths are where
 // logic/exosuit.ts ARM_MOUTH says.
 import { game, W } from '../logic/state';
-import { ARM_MOUTH, armsNow, suitLook, suitNow } from '../logic/exosuit';
+import { ARM_MOUTH, armsHeld, armsNow, bombing, mouthOf, sinceShoulder, suitLook, suitNow } from '../logic/exosuit';
 import { heatLook } from '../logic/heat';
 import { clamp } from '../logic/util';
 import type { Hero } from '../logic/types';
@@ -22,41 +22,52 @@ export const inSuit = (h: Hero): boolean => h === W.hero && !!suitNow();
 
 /** s since an arm's weapon last went off: the kick of it. */
 function kick(k: string): number {
-  const r = armsNow().find((q) => q.k === k); if (!r) return 0;
+  const h = W.hero!, sh = k === 'bigShot' ? Math.round(6 * clamp(1 - sinceShoulder() / 0.18, 0, 1)) : 0; // the gun by the head is the one on the shoulder too (BACKLOG 218)
+  if (bombing(h)) return Math.floor(h.mt / 0.045 + [...'gbfm'].indexOf(k[0])) % 2 ? -1 : -4; // 地毯轰炸: all four out ahead, shaken
+  const r = armsNow().find((q) => q.k === k); if (!r || armsHeld(h)) return sh;
   const d = r.d, t = r.t;
-  if (d.hold) return t >= d.hold.from ? Math.floor(t * 28) % 2 : 0;
-  if (d.multi) return t >= d.multi.from && t <= d.multi.to ? Math.floor(t * 40) % 2 : 0;
-  const at = d.shots?.[0].t ?? d.barrage?.t ?? 0; return t < at ? 0 : Math.round(5 * clamp(1 - (t - at) / 0.22, 0, 1));
+  if (d.hold) return t >= d.hold.from ? (Math.floor(t * 28) % 2) * 3 : 0;
+  if (d.multi) return t >= d.multi.from && t <= d.multi.to ? 1 + Math.floor(t * 40) % 2 : 0;
+  const at = d.shots?.[0].t ?? d.barrage?.t ?? 0; return t < at ? 0 : Math.max(sh, Math.round(9 * clamp(1 - (t - at) / 0.3, 0, 1)));
 }
 /** An arm of the frame: from the hub on the back to an elbow, on to the weapon. */
 function arm(x0: number, y0: number, ex: number, ey: number, x1: number, y1: number, c: Ramp): void {
   limb(x0, y0, ex, ey, 5, 4, c); limb(ex, ey, x1, y1, 4, 4, c); px(ex - 2, ey - 2, 4, 4, LAMP_EDGE);
 }
 
-/** Behind the body: the hub and the frame on the back, the far arms: 加农炮 past the head, 火焰喷射器 low. */
-export function suitBack(x: number, by: number): void {
-  x = Math.round(x); const c = kick('bigShot'), f = kick('flamer'), [cx, cz] = ARM_MOUTH.bigShot, [fx, fz] = ARM_MOUTH.flamer;
+/** Behind the body: the open cage he stands in, the hub on his back, the far arms: 加农炮 past the head, 火焰喷射器 low. */
+export function suitBack(x: number, by: number, h: Hero): void {
+  x = Math.round(x); const c = kick('bigShot'), f = kick('flamer'), [cx, cz] = ARM_MOUTH.bigShot, [fx, fz] = ARM_MOUTH.flamer, w = bombing(h) ? 0 : 1;
+  // the cage: a hoop over the head from the back down before the brow, an iron leg either side of his, a bell of a jet under each
+  px(x - 14, -50 + by, 3, 14, PLATE[1]); px(x - 12, -52 + by, 21, 3, PLATE[1]); px(x - 12, -52 + by, 21, 1, LIT); px(x + 8, -50 + by, 2, 5, PLATE[1]); px(x - 14, -50 + by, 1, 14, LIT); px(x - 13, -51 + by, 2, 2, LAMP_EDGE); px(x + 7, -51 + by, 2, 2, LAMP_EDGE);
+  for (const u of [-13, 9]) { px(x + u, -15 + by, 3, 11, PLATE[1]); px(x + u, -15 + by, 1, 11, LIT); px(x + u - 1, -9, 5, 2, LAMP_EDGE); px(x + u - 2, -5, 7, 4, PLATE[2]); px(x + u - 2, -5, 7, 1, PLATE[0]); }
   arm(x - 9, -33 + by, x - 1, -46 + by, x + 11 - c, -cz + by, DARK);
   const u = cx - 25 - c, v = -cz - 4 + by; tone(u, v, 20, 8, PLATE); px(u, v, 20, 1, LIT); px(u + 6, v - 1, 3, 10, LAMP_EDGE); px(u + 20, v - 2, 5, 12, PLATE[1]); px(u + 20, v - 2, 5, 1, LIT); px(u + 24, v + 1, 1, 6, INK_LINE);
   arm(x - 9, -20 + by, x + 2, -9 + by, fx - 18 - f, -fz - 1, DARK);
-  const p = fx - 22 - f, q = -fz - 3; px(p, q, 9, 7, LAMP_EDGE); px(p, q, 9, 1, GOLD); px(p + 9, q + 1, 9, 4, PLATE[1]); px(p + 9, q + 1, 9, 1, LIT); px(p + 18, q, 4, 6, LAMP_EDGE); px(p + 21, q + 1, 1, 4, INK_LINE);
-  // the frame: a spine, three ribs out behind, the tank they hang on
+  // 火焰喷射器: a fat brass bottle of oil banded in iron, a thin pipe, a wide bell with the pilot light always burning in it
+  const p = fx - 24 - f, q = -fz - 3; px(p, q - 3, 11, 11, LAMP_EDGE); px(p + 1, q - 3, 9, 2, GOLD); px(p + 4, q - 3, 2, 11, PLATE[2]); px(p + 2, q - 5, 3, 2, PLATE[1]); px(p + 11, q + 2, 7, 3, PLATE[1]); px(p + 11, q + 2, 7, 1, LIT); px(p + 18, q, 2, 7, PLATE[0]); px(p + 20, q - 2, 4, 11, LAMP_EDGE); px(p + 23, q - 1, 1, 9, INK_LINE); if (w) px(p + 23, q + 2, 2, 3, Math.floor(game.atime * 12) % 2 ? LAMP : FIRE);
+  // a spine, three ribs out behind, the tank they hang on
   tone(x - 14, -40 + by, 6, 28, PLATE); px(x - 14, -40 + by, 6, 1, LIT); for (const y of [-37, -27, -17]) { px(x - 16, y + by, 10, 3, PLATE[1]); px(x - 16, y + by, 10, 1, LIT); px(x - 15, y + 1 + by, 1, 1, LAMP_EDGE); }
   for (const y of [-31, -14]) { px(x - 20, y + by, 6, 6, PLATE[2]); px(x - 21, y + 1 + by, 2, 5, INK_LINE); } // two of the four jets
 }
-/** Before the body: ribs round the chest and the hips with the mark left free, the dial, the near arm with 迫击炮 up over the back. */
-export function suitFront(x: number, by: number): void {
-  x = Math.round(x); const m = kick('mortar'), [mx, mz] = ARM_MOUTH.mortar;
-  // the mortar: short and fat, aslant up behind the shoulder
-  arm(x - 10, -36 + by, x - 19, -38 + by, mx + 1, -mz + 16 + by + m, PLATE);
-  limb(mx + 1, -mz + 17 + by + m, mx, -mz + 1 + by + m, 10, 10, PLATE); px(mx - 6, -mz + 9 + by + m, 12, 2, LAMP_EDGE); px(mx - 7, -mz + by + m, 13, 3, PLATE[1]); px(mx - 7, -mz + by + m, 13, 1, LIT); px(mx - 4, -mz + by + m, 7, 1, INK_LINE);
+/** Before the body: ribs round the chest and the hips with the mark left free, the dial, the near arm with 迫击炮 up over the back; ahead over the head in 地毯轰炸. */
+export function suitFront(x: number, by: number, h: Hero): void {
+  x = Math.round(x); const m = kick('mortar');
+  if (bombing(h)) {
+    const [mx, mz] = mouthOf('mortar'), u = mx - m, v = -mz + by; arm(x - 10, -36 + by, x - 16, -50 + by, u - 18, v + 2, PLATE);
+    tone(u - 22, v - 5, 18, 10, PLATE); px(u - 22, v - 5, 18, 1, LIT); px(u - 14, v - 5, 2, 10, LAMP_EDGE); px(u - 4, v - 6, 4, 12, PLATE[1]); px(u - 4, v - 6, 4, 1, LIT); px(u - 1, v - 4, 1, 8, INK_LINE);
+  } else {
+    // the mortar: short and fat, aslant up behind the shoulder
+    const [mx, mz] = ARM_MOUTH.mortar; arm(x - 10, -36 + by, x - 19, -38 + by, mx + 1, -mz + 16 + by + m, PLATE);
+    limb(mx + 1, -mz + 17 + by + m, mx, -mz + 1 + by + m, 10, 10, PLATE); px(mx - 6, -mz + 9 + by + m, 12, 2, LAMP_EDGE); px(mx - 7, -mz + by + m, 13, 3, PLATE[1]); px(mx - 7, -mz + by + m, 13, 1, LIT); px(mx - 4, -mz + by + m, 7, 1, INK_LINE);
+  }
   // bars round him, the dial of the heat between them, its hand going round
   px(x - 8, -31 + by, 4, 2, PLATE[0]); px(x - 8, -15 + by, 15, 2, PLATE[1]); px(x - 8, -15 + by, 15, 1, LIT); px(x + 6, -29 + by, 2, 15, PLATE[0]); px(x + 6, -29 + by, 1, 15, LIT);
   dial(x + 3, -18 + by);
 }
 /** 加特林's arm, low in front: under the hands, or it would hide the two cannons and the fist (playtest 217). */
-export function suitGatling(x: number, by: number): void {
-  x = Math.round(x); const n = kick('gatling'), [gx, gz] = ARM_MOUTH.gatling, on = armsNow().some((r) => r.k === 'gatling'), spin = on ? Math.floor(game.atime * 40) % 3 : 0;
+export function suitGatling(x: number, by: number, h: Hero): void {
+  x = Math.round(x); const n = kick('gatling'), [gx, gz] = ARM_MOUTH.gatling, on = armsNow().some((r) => r.k === 'gatling') && !armsHeld(h), spin = on ? Math.floor(game.atime * 40) % 3 : 0;
   // 加特林: six barrels in a bundle, turning as it fires
   const u = gx - 31 - n, v = -gz - 4; arm(x - 8, -24 + by, x - 1, -13 + by, u + 3, v + 3, PLATE);
   tone(u, v - 1, 10, 10, PLATE); px(u + 2, v + 8, 7, 5, LAMP_EDGE); px(u + 10, v, 19, 8, INK_LINE); for (let i = 0; i < 3; i++) px(u + 10, v + i * 3, 19, 2, [LIT, PLATE[0], PLATE[1]][(i + spin) % 3]); px(u + 14, v, 2, 8, LAMP_EDGE); px(u + 25, v, 3, 8, LAMP_EDGE); if (on) px(u + 29, v + 1, 2, 6, FIRE);
@@ -74,12 +85,13 @@ export function suitGuns(h: Hero): void {
   for (const [i, v] of [[0, -4], [1, 2]] as const) { const b = lit(i) ? 2 : 0; tone(7 - b, v, 15, 5, PLATE); px(7 - b, v, 15, 1, LIT); px(12 - b, v, 2, 5, LAMP_EDGE); px(22 - b, v - 1, 3, 7, PLATE[1]); px(24 - b, v, 1, 5, INK_LINE); }
 }
 
-/** The jets, light only, under the figure in the hero's own frame: four tongues of lamp fire blown down and back, longer the quicker he goes. */
+/** The jets, light only, under the figure in the hero's own frame: four tongues of lamp fire blown down and back, longer the quicker he goes; standing, a glow on the floor under them. */
 export function suitJets(h: Hero, x: number, by: number): void {
-  const go = Math.min(1, Math.abs(h.vx) / 200), t = game.atime, a = g.globalAlpha;
-  [[-3, 0], [3, 0], [x - 18, -25 + by], [x - 18, -8 + by]].forEach(([u, v], i) => {
-    const n = 4 + Math.round(go * 6 + Math.abs(Math.sin(t * 31 + i * 1.9)) * 2);
-    for (let j = 0; j < n; j++) { const q = j / n; g.globalAlpha = a * (1 - q * 0.7); px(u - (i < 2 ? go * j * 0.9 : go * j) - (1 - q) * 1.5, v + (i < 2 ? Math.min(j, LIFT) : j * (1 - go * 0.6)), Math.max(1, Math.round(4 * (1 - q))), 1, q < 0.25 ? GOLD : q < 0.6 ? LAMP : FIRE); }
+  const go = Math.min(1, Math.abs(h.vx) / 180), back = h.vx * h.face < 0 ? -1 : 1, t = game.atime, a = g.globalAlpha; if (armsHeld(h)) return;
+  g.globalAlpha = a * 0.3; px(x - 16, LIFT - 1, 32, 2, FIRE); g.globalAlpha = a;
+  ([[x - 11, -1], [x + 10, -1], [x - 18, -25 + by], [x - 18, -8 + by]] as const).forEach(([u, v], i) => {
+    const foot = i < 2, n = (foot ? 5 : 7) + Math.round(go * (foot ? 11 : 13) + Math.abs(Math.sin(t * 31 + i * 1.9)) * 3);
+    for (let j = 0; j < n; j++) { const q = j / n, w = Math.max(1, Math.round(6 * (1 - q))); g.globalAlpha = a * (1 - q * 0.6); px(u - (foot ? go * back * j * 1.5 : (0.4 + 0.9 * go) * j * back) - w / 2, v + (foot ? Math.min(j, LIFT) : j * (1 - go * 0.7)), w, foot && j > LIFT ? 2 : w > 3 ? 2 : 1, q < 0.22 ? '#fff6d8' : q < 0.4 ? GOLD : q < 0.7 ? LAMP : FIRE); }
   });
   g.globalAlpha = a;
 }

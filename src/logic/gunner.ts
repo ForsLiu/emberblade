@@ -18,7 +18,7 @@ import type { AmmoId, GameData, MeleeHit, MoveSpec, WaveSpec } from './data';
 import type { WeaponMove } from './saint';
 import type { BallSpec } from './setForms';
 import { danceOut, snipeOut } from './twin';
-import { mouthAt, suitAttack, suitNow } from './exosuit';
+import { armStrikes, mouthAt, suitAttack, suitNow } from './exosuit';
 import type { Hero, WaveProj } from './types';
 
 /** `left`: shots in the 弹巢; `dry`: the empty click was heard this 装弹; `two`: the last 连射 that came to its end (its cast, when). */
@@ -133,8 +133,8 @@ export const SPIN = { x: 34, z: 20 };
 /** The `n`th shot of 加特林: no bullet of the 弹巢, no kind of 双枪客's; a line of light, a steady fire at the barrels, the brass pouring out behind. */
 export function spinShot(e: Hero, s0: WaveSpec, n: number): void {
   const big = bigOf(e), s = bigWave(s0, big), at = mouthAt(SPIN), z = at.z + (n % 3) - 1;
-  W.projs.push({ isProj: true, k: 'wave', x: e.x + e.face * (SPIN.x - 8), y: e.y, z, vx: e.face * s.speed, face: e.face, life: (s.range + 24 - SPIN.x) / s.speed, h: s, hit: new Set(), t: 0, src: e.mkey ?? 'other', cast: e.cast, big, look: 'tracer', from: e.x });
-  W.parts.push({ t: 'muzzle', x: e.x + e.face * at.x, y: e.y, z: e.z + at.z, face: e.face, vx: 0, vz: 0, life: 0.075, max: 0.075, size: n % 2 ? 9 : 6, col: FIRE });
+  W.projs.push({ isProj: true, k: 'wave', x: e.x + e.face * (SPIN.x - 8), y: e.y, z, vx: e.face * s.speed, face: e.face, life: (s.range + 24 - SPIN.x) / s.speed, h: s, hit: new Set(), t: 0, src: e.mkey ?? 'other', cast: e.cast, big, look: 'tracer', from: e.x, ...(armStrikes() ? { fat: true as const } : {}) });
+  W.parts.push({ t: 'muzzle', x: e.x + e.face * at.x, y: e.y, z: e.z + at.z, face: e.face, vx: 0, vz: 0, life: 0.075, max: 0.075, size: (n % 2 ? 9 : 6) + (armStrikes() ? 5 : 0), col: FIRE });
   W.parts.push({ ...SHELL, life: 0.5, max: 0.5, face: e.face, x: e.x + e.face * (at.x - 28), y: e.y, z: e.z + at.z - 2, vx: -e.face * rnd(50, 90), vz: rnd(20, 60) });
   sfx('gatling');
 }

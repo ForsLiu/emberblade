@@ -8,7 +8,7 @@ import { branchTally } from './stats';
 import { blast } from './blast';
 import { bigOf } from './pace';
 import { dust, shake } from './fx';
-import { armHeat, armStrikes, isArm, suitNow } from './exosuit';
+import { armHeat, armStrikes, isArm, suitHop, suitNow } from './exosuit';
 import type { HeatCore, MoveSpec, RingSpec, SkillKey } from './data';
 import type { Hero } from './types';
 
@@ -41,14 +41,14 @@ export function heatFire(e: Hero, k: string | null, share = 1): void {
   S.v = Math.min(H.max, S.v + n); S.idle = 0;
   if (S.v >= H.max - 1e-9) {
     S.lock = S.of = lockSecs(); branchTally.overheats++; sfx('steam'); shake(2);
-    for (let i = 0; i < 14; i++) steam(e, rnd(-10, 10), rnd(14, 34), rnd(-50, 50), rnd(30, 80), rnd(4, 7));
+    for (let i = 0; i < 14; i++) { const u = !!suitNow(); steam(e, u ? -e.face * rnd(14, 30) : rnd(-10, 10), rnd(14, 34) + (u ? 26 : 0), u ? -e.face * rnd(20, 70) : rnd(-50, 50), rnd(30, 80), rnd(4, 7)); } // off the frame's back, not over the hero (BACKLOG 218)
   } else if (S.v >= H.warn && !S.warned) { S.warned = true; sfx('whistle'); }
 }
 
 /** Each step: locked, the heat runs down evenly to nothing; else `wait` s after the last shot it cools by itself. */
 export function heatTick(h: Hero, dt: number): void {
   const H = core(); if (!H) return;
-  if (S.lock > 0) { S.lock = Math.max(0, S.lock - dt); S.v = H.max * S.lock / S.of; if (!S.lock) S.warned = false; if (!h.dead && fxRandom() < 14 * dt) steam(h, -h.face * rnd(6, 16), rnd(22, 40), -h.face * rnd(8, 30), rnd(24, 44), rnd(3, 5)); return; }
+  if (S.lock > 0) { S.lock = Math.max(0, S.lock - dt); S.v = H.max * S.lock / S.of; if (!S.lock) S.warned = false; if (!h.dead && fxRandom() < 14 * dt) steam(h, -h.face * (rnd(6, 16) + (suitNow() ? 12 : 0)), rnd(22, 40) + (suitNow() ? 14 : 0), -h.face * rnd(8, 30), rnd(24, 44), rnd(3, 5)); return; }
   if (S.v >= H.half) branchTally.heatT += dt;
   S.idle += dt; if (S.idle > H.wait) S.v = Math.max(0, S.v - H.cool * dt);
   if (S.v < H.warn) S.warned = false;
@@ -58,7 +58,10 @@ export function heatTick(h: Hero, dt: number): void {
 /** The share of 排热冲击's full strength it would have now: the heat; locked, half the steam is gone already. */
 export const ventShare = (R: RingSpec): number => { const H = core(); return !H ? 0 : S.lock > 0 ? R.locked : S.v / H.max; };
 /** 排热冲击's blow at share `s` of its full strength (the fight, the skill info, the bots). */
-export const ventBlow = (R: RingSpec, s: number) => ({ r: R.r[0] + (R.r[1] - R.r[0]) * s, mult: R.mult[0] + (R.mult[1] - R.mult[0]) * s, lift: R.lift * s });
+export const ventBlow = (R: RingSpec, s: number) => ({ r: (R.r[0] + (R.r[1] - R.r[0]) * s) * (suitNow()?.vent ?? 1), mult: R.mult[0] + (R.mult[1] - R.mult[0]) * s, lift: R.lift * s });
+
+/** All of the heat goes at once and nothing is locked any more; how much there was (排热冲击; 地毯轰炸, BACKLOG 218). */
+export function burnHeat(): number { const v = S.v; S.v = 0; S.lock = 0; S.idle = 0; S.warned = false; return v; }
 
 /** 排热冲击: at `ring.t` everything round the hero is struck, the hotter the wider and the harder; then the heat is gone and the 重火器 are free. The blow itself still has the heat's bonus. */
 export function ventMove(e: Hero, d: MoveSpec, t: number): void {
@@ -66,8 +69,7 @@ export function ventMove(e: Hero, d: MoveSpec, t: number): void {
   S.cast = e.cast;
   const s = ventShare(R), b = ventBlow(R, s), big = bigOf(e);
   blast(e, { ...b, yScale: R.yScale, top: R.top, knock: R.knock, stun: R.stun, stop: R.stop, heavy: R.heavy }, { big, src: e.mkey ?? 'other', cast: e.cast });
-  branchTally.vents++; branchTally.ventHeat += S.v;
-  S.v = 0; S.lock = 0; S.idle = 0; S.warned = false;
+  branchTally.vents++; branchTally.ventHeat += burnHeat(); suitHop(e);
   ventFx(e, b.r * big, R.yScale, s); shake(3 + 4 * s); sfx('steam'); if (s >= 0.4) sfx('boom');
 }
 

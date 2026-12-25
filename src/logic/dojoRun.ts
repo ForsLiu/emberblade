@@ -12,6 +12,7 @@ import { isSkillKey, skillSpec } from './branch';
 import { inBar, slotSkill } from './skillbar';
 import { addPost, clearPosts, postBreakable, posts, resetDojo } from './dojo';
 import { armTimer, dojoSkip, dojoStats, timerDone, type DojoStats } from './dojoStats';
+import { newestCast } from './exosuit';
 import type { DojoSize, SkillKey } from './data';
 import type { Hero, Mon } from './types';
 import { STEP } from './consts';
@@ -82,7 +83,7 @@ const sign = (v: number): number => (v > 0 ? 1 : v < 0 ? -1 : 0);
 const fits = (r: Runner, h: Hero, p: Mon): boolean => { const d = Math.abs(p.x - h.x); return r.gap ? d >= r.gap[0] && d <= r.gap[1] : d <= B().near; };
 
 function next(r: Runner): void { r.i++; r.phase = 'ready'; r.gap = null; }
-function pressNow(r: Runner, h: Hero, a: Action, dir: number, hold = 0): void { r.act = a; r.cast = h.cast; r.pt = 0; r.phase = 'press'; r.dir = dir; r.hold = hold; inp.ax = dir; inp.held[a] = hold > 0; press(a); }
+function pressNow(r: Runner, h: Hero, a: Action, dir: number, hold = 0): void { r.act = a; r.cast = newestCast(h); r.pt = 0; r.phase = 'press'; r.dir = dir; r.hold = hold; inp.ax = dir; inp.held[a] = hold > 0; press(a); }
 
 /** One step of the bot (updateDojo calls it before the hero moves). */
 export function runStep(dt: number): void {
@@ -97,7 +98,7 @@ export function runStep(dt: number): void {
     case 'wait': r.pt -= dt; if (r.pt <= 0) next(r); return;
     case 'press':
       // taken: a new move started (a jump for 'air' is followed up in its own phase)
-      if (h.cast !== r.cast || (r.want && pickNow() === r.want)) { inp.held[r.act] = false; next(r); return; } // 换剑 starts no move: done once the weapon is in hand
+      if (newestCast(h) !== r.cast || (r.want && pickNow() === r.want)) { inp.held[r.act] = false; next(r); return; } // 换剑 starts no move: done once the weapon is in hand
       // charging (拔刀术): let go once it was held long enough; the release is the new move
       // (BACKLOG 145) it turns to the post while charging, as a player holding the arrow would: a charge begun in the cancel
       // window of a move that carried the hero past the post (血刃's 饮血突进, 灵阵师's 镇魂斩) faced away and cut the air

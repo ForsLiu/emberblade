@@ -7,7 +7,7 @@ import { clamp } from '../logic/util';
 import { ammoCol, heroAmmo } from '../logic/ammo';
 import { chargeNow } from '../logic/draw';
 import { MOUTH } from '../logic/heavy';
-import { suitNow } from '../logic/exosuit';
+import { bombing, suitNow } from '../logic/exosuit';
 import { BARREL } from '../logic/gunner';
 import { SPINS } from '../logic/twin';
 import { VW } from '../logic/consts';
@@ -143,6 +143,9 @@ function onePose(h: Hero, p: Pose, walk: () => void): void {
   else if (k === 'vent') { // hunched over it, then both arms flung out to the sides
     const f = d.ring!.t, u = t < f ? t / f : 1, b = t < f ? 0 : clamp(1 - (t - f) / (d.dur - f), 0, 1); p.crouch = t < f ? 5 * u : 3 * b; p.lean = t < f ? 5 * u : -4 * b; p.arm = t < f ? 0.9 : -0.25 * b + 1.1 * (1 - b); p.legA = 8; p.legB = -8; p.far = t < f ? [6, -20] : [-13, -27]; p.flare = b;
   }
+  else if (k === 'exosuit' && bombing(h)) { // 地毯轰炸 (BACKLOG 218): the arm flung out ahead, leaning after it, shaken by every bomb
+    const u = clamp(t / 0.12, 0, 1) * clamp((d.dur - t) / 0.15, 0, 1), j = Math.floor(t / 0.045) % 2; p.crouch = 3 * u + j * u; p.lean = 4 * u; p.arm = 0.12 - 0.14 * u; p.legA = 9 * u; p.legB = -8 * u; p.far = [13, -23]; p.flare = 0.5 * u;
+  }
   else if (k === 'exosuit') { // arms up to the sky, then down on a wide stance as it lands on him
     const on = !!suitNow(), u = clamp(t / 0.12, 0, 1), b = on ? clamp(1 - (t - 0.3) / 0.3, 0, 1) : 0; p.crouch = 6 * b; p.lean = on ? 0 : -3 * u; p.arm = on ? 0.12 : 0.9 - 2.4 * u; p.far = on ? [9, -20] : [4, -40]; p.legA = 6 + 3 * b; p.legB = -6 - 3 * b; p.flare = on ? b : 0.4 * u;
   }
@@ -204,16 +207,25 @@ export function drawGunFx(p: GunFx, x: number, y: number): void {
 
 /** 迫击炮's shell (BACKLOG 214): off out of the top of the picture, then down on its spot. */
 export function drawMortar(p: MortarProj, cam: number): void {
+  if (p.at) { // the shoulder gun's (BACKLOG 218): over in a low arc, a tail of fire behind
+    for (let i = 4; i >= 0; i--) { const u = clamp((p.t - i * 0.022) / p.T, 0, 1), x = Math.round(p.x0 + (p.x - p.x0) * u - cam), y = Math.round(p.y0 + (p.y - p.y0) * u - (p.z0 ?? 40) * (1 - u) - 14 * u - Math.sin(u * Math.PI) * 16), r = i ? 4 - (i >> 1) : 4; px(x - r, y - r, r * 2, r * 2, i > 2 ? STONE_DK : i ? FIRE : '#1b1b22'); if (!i) { px(x - 3, y - 3, 3, 2, STONE); px(x - 1, y - 1, 3, 3, GOLD); } }
+    return;
+  }
   const UP = 0.3, DOWN = 0.22, H = 250, left = p.T - p.t, shell = (x: number, y: number, tail: number): void => {
     const w = Math.floor(p.t * 40) % 2; for (let i = 1; i < 5; i++) px(x - 2 + (i + w) % 2, y + tail * i * 6 - 2, 4 - (i >> 1), 6, i < 2 ? GOLD : i < 4 ? FIRE : STONE_DK);
     px(x - 4, y - 5, 8, 10, '#1b1b22'); px(x - 3, y - 6, 6, 12, '#1b1b22'); px(x - 2, y - 4, 2, 4, STONE); px(x - 1, y - 1, 3, 3, GOLD);
   };
+  if (p.drop) { // 地毯轰炸 (BACKLOG 218): straight down out of the top of the picture; the last twice the size, starlight in it
+    if (left >= DOWN) return; const x = Math.round(p.x - cam), y = Math.round(p.y - 6 - H * (left / DOWN)); if (p.drop === 'small') { shell(x, y, -1); return; }
+    g.save(); g.translate(x, y - 6); g.scale(2, 2); shell(0, 0, -1); px(-2, -2, 4, 5, STAR); g.restore(); return;
+  }
   const u = (p.t - p.i * 0.04) / UP; if (u > 0 && u < 1) shell(Math.round(p.x0 - cam + p.face * (8 + p.i * 4) * u), Math.round(p.y0 - 30 - H * u), 1);
   if (left < DOWN) shell(Math.round(p.x - cam), Math.round(p.y - 6 - H * (left / DOWN)), -1);
 }
 /** Where it comes down, on the floor: a faint ring of lamp orange the size of its blast, a second one closing on it. The hero's own: thin, no fill, not an enemy's warning. */
 export function drawMortarSpot(p: MortarProj, cam: number): void {
-  const r = p.B.r * p.big, k = clamp((p.T - p.t) / p.T, 0, 1), a = g.globalAlpha; g.strokeStyle = '#ffb347'; g.lineWidth = 1;
+  if (p.at || (p.drop && p.T - p.t > 0.3)) return; // (of 地毯轰炸's only the next few)
+  const r = p.B.r * p.big, k = clamp((p.T - p.t) / (p.drop ? 0.3 : p.T), 0, 1), a = g.globalAlpha; g.strokeStyle = '#ffb347'; g.lineWidth = 1;
   g.globalAlpha = a * 0.4; g.beginPath(); g.ellipse(p.x - cam, p.y, r, r * p.B.yScale, 0, 0, Math.PI * 2); g.stroke();
   g.globalAlpha = a * 0.6 * (1 - k); g.beginPath(); g.ellipse(p.x - cam, p.y, r * k, r * p.B.yScale * k, 0, 0, Math.PI * 2); g.stroke(); g.globalAlpha = a;
 }
@@ -256,6 +268,7 @@ export function drawBullet(p: WaveProj, sx: number): void {
   }
   if (p.look === 'tracer') { // 加特林's (BACKLOG 214): a bundle of thin star-gold lines, never two the same height
     const f = p.face, y = Math.round(p.y - p.z), at = (d: number, w: number): number => (f > 0 ? sx - d - w : sx + d);
+    if (p.fat) { px(at(0, 14), y - 1, 14, 2, STAR); px(at(8, 12), y - 3, 12, 1, GOLD); px(at(12, 12), y + 2, 12, 1, GOLD); px(at(14, 8), y - 1, 8, 2, FIRE); return; } // off 天降重装's arm (BACKLOG 218)
     px(at(0, 9), y, 9, 1, STAR); px(at(5, 8), y - 2, 8, 1, GOLD); px(at(9, 7), y + 2, 7, 1, GOLD); return;
   }
   if (p.look === 'ball') { // 黄铜 5 件's (BACKLOG 211): a ball of brass fire, a gold heart, its tail breaking up behind; 双枪客's kind colours the tail

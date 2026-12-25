@@ -28,7 +28,7 @@ import { isElite } from './status';
 import type { Hero, Mon } from './types';
 
 const FREE = ['idle', 'walk', 'run'];
-/** How close to the enemy's edge it walks to let the heat out, px. */
+/** (In 天降重装 the heat is kept for 地毯轰炸 while that is still to come, BACKLOG 218.) How close to the enemy's edge it walks to let the heat out, px. */
 const VENT_IN = 30;
 /** Room left at a wall before it rolls the other way. */
 const EDGE = 30;
@@ -42,7 +42,7 @@ const ready = (h: Hero, k: string): boolean => { const s = W.D.skills[k]; return
 function tooHot(k: string): boolean { const n = heatNow(), s = W.D.skills[k]; return !!n && !!s.heat && takesPassives(k) && n.v + s.heat * (s.multi ? multiHits(s.multi) : isArm(k) && s.hold ? suitNow()!.hold : 1) * (isArm(k) ? armHeat(1) : 1) >= n.max; }
 /** 排热冲击 is what the heat wants now: hot enough (branches.json `bot.vent`), or locked. How far it reaches, else null. */
 function ventNow(h: Hero): number | null {
-  const n = heatNow(), R = W.D.skills.vent.ring!; if (!n || !(n.lock > 0 || n.v >= (branchData()?.bot?.vent ?? Infinity)) || !ready(h, 'vent')) return null;
+  const n = heatNow(), R = W.D.skills.vent.ring!; if (!n || (suitNow() && !awakeNow()!.released) || !(n.lock > 0 || n.v >= (branchData()?.bot?.vent ?? Infinity)) || !ready(h, 'vent')) return null;
   return ventBlow(R, ventShare(R)).r;
 }
 
@@ -56,7 +56,7 @@ const ahead = (h: Hero, lo: number, hi: number, depth: number): Mon[] =>
 export function gunPick(h: Hero): SkillKey | null {
   if (!cfg() || h.dead || h.z > 0) return null;
   const S = W.D.skills, L = lobOf('grenade');
-  if (suitPick(h)) return 'exosuit';
+  if (suitPick(h) || carpetPick(h)) return 'exosuit';
   const vr = ventNow(h); if (vr !== null && ahead(h, -vr * 0.8, vr * 0.8, vr * 0.8 * S.vent.ring!.yScale).length) return 'vent';
   if (ammoPick(h)) return 'ammo';
   // 发条师 (BACKLOG 208): with enough of them out they all go at the one ahead
@@ -87,6 +87,11 @@ function suitPick(h: Hero): boolean {
   if (awakeNow() || !ready(h, 'exosuit')) return false;
   const B = W.D.skills.exosuit.bot!, on = W.ents.filter((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind));
   return on.some((e) => e.kind === 'boss' && e.x >= game.camX && e.x <= game.camX + VW) || on.filter((e) => Math.hypot(e.x - h.x, e.y - h.y) <= B.near).length >= B.crowd;
+}
+/** 地毯轰炸 (BACKLOG 218): once it is `hot`, or locked, or under `left` s of the state are left, with somebody where the bombs come down. */
+function carpetPick(h: Hero): boolean {
+  const a = awakeNow(), n = heatNow(), s = W.D.skills.exosuit, C = s.unleash!.carpet!; if (!suitNow() || !a || a.released || !n || !inBar('exosuit')) return false;
+  return (n.v >= s.bot!.hot || n.lock > 0 || a.left < s.bot!.left) && ahead(h, 0, C.far, C.blast.r * C.blast.yScale).length > 0;
 }
 /** 超载 now: `up` machines or more are out, `near` of them have somebody within their blast. */
 function overloadPays(): boolean {

@@ -34,7 +34,7 @@ import { ammoName } from './ammo';
 import { artWeapon, chargeOf, cutOf, drawArt, slashWaves, weaponPct } from './blade';
 import { turnMarks, type Turn } from './wheel';
 import { killHealOf } from './guillotine';
-import { isArm } from './exosuit';
+import { armShare, bombsAt, isArm } from './exosuit';
 import { heatNow, heatUp, heatUpAt, ventBlow } from './heat';
 import type { BranchId, MoveSpec, SkillKey, SkillSpec } from './data';
 
@@ -54,8 +54,8 @@ type Timed = { mult?: number; t: number };
 /** Skill data as the info reads it. */
 type Spec = MoveSpec & {
   name: string; desc?: string; lv: number; mp?: number; cd?: number; hp?: number; lowHp?: number; heal?: number; from?: string;
-  unleash?: { fall?: { pull: { mult: number; time: number; every: number }; blast: { mult: number }; rings: { mult: number } }; charge?: { mult: number; rows: number[] } };
-  awaken?: { lord?: { burst: { mult: number }; riposte: { mult: number } }; suit?: { land: { blast: { mult?: number } }; guns: { mult: number }; fist: { mult: number } } };
+  unleash?: { fall?: { pull: { mult: number; time: number; every: number }; blast: { mult: number }; rings: { mult: number } }; charge?: { mult: number; rows: number[] }; carpet?: NonNullable<SkillSpec['unleash']>['carpet'] };
+  awaken?: { lord?: { burst: { mult: number }; riposte: { mult: number } }; suit?: { land: { blast: { mult?: number } }; guns: { mult: number }; fist: { mult: number }; shoulder: { blast: { mult?: number } } } };
   circle?: { t: number; erupt: Hit; status: string }; detonate?: Timed; cut?: Timed; panel?: { first?: number }; grab?: { mult: number; ticks: number[] }; pull?: { mult: number }; summon?: { mult?: number; third: { mult: number } }; turns?: Turn[]; wave?: Timed & { pierce?: boolean; n?: number };
 };
 
@@ -113,7 +113,8 @@ function partsOf(s: Spec, ring = false): [keyof typeof TXT.tip.parts, number, nu
   const fa = s.unleash?.fall; if (fa) { add('pull', fa.pull.mult, sipCount(fa)); add('blast', fa.blast.mult); add('ring', fa.rings.mult); }
   // 统领降临 (BACKLOG 115): the 魂爆, his strike back after a 完美格挡, 全军冲锋 one hit a row (the 亡灵版本 are × the skill's own: the lines say so)
   const lo = s.awaken?.lord; if (lo) { add('burst', lo.burst.mult); add('lord', lo.riposte.mult); }
-  const su = s.awaken?.suit; if (su) { add('landing', su.land.blast.mult); add('suitGun', su.guns.mult, 2); add('fist', su.fist.mult); } // 天降重装 (BACKLOG 217): the box, a press of 普攻, the third up close
+  const su = s.awaken?.suit; if (su) { add('landing', su.land.blast.mult); add('suitGun', su.guns.mult, 2); add('fist', su.fist.mult); add('shoulder', su.shoulder.blast.mult); } // 天降重装 (BACKLOG 217): the box, a press of 普攻, the third up close
+  const cp = s.unleash?.carpet; if (cp) { add('bomb', cp.blast.mult, bombsAt(cp, heatNow()?.v ?? 0) - 1); add('lastBomb', cp.last.mult); } // 地毯轰炸 (BACKLOG 218): as many as at the heat now
   const ch = s.unleash?.charge; if (ch) add('charge', ch.mult); // each row strikes once; one enemy is on one row, or two (review 115)
   // a skill with only one striking part calls it 伤害
   if (out.length === 1 && out[0][0] === 'hits') out[0][0] = 'hit';
@@ -242,7 +243,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   // 重炮手 (BACKLOG 207): only on their own 重火器
   if (s.hold) push(T.holdOn);
   if (ch?.hot) push(T.chargeHot);
-  if (data.heat && b === data.school) push(fill(s.multi ? T.heatDone : s.hold ? T.heatSec : s.barrage || ch ? T.heatEach : T.heatShot, { 数字: num(data.heat * (s.multi ? multiHits(s.multi) : 1)) }));
+  if (data.heat && b === data.school) push(fill(s.multi ? T.heatDone : s.hold ? T.heatSec : s.barrage || ch ? T.heatEach : T.heatShot, { 数字: num(data.heat * (s.multi ? multiHits(s.multi) : 1) * (mine ? armShare(k) : 1)) }));
   if (s.hold) push(T.holdStop);
   if (s.barrage) push(T.mortarNear);
   if (R) { push(T.ventHot); push(T.ventZero); push(T.ventLocked); }
@@ -310,7 +311,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   }
   // 觉醒技 (BACKLOG 113, docs/STORY.md 觉醒技): the common lines; the state's time as awake.ts opens it (信仰 lengthens it)
   if (data.awaken) push(fill(T.awakeTime, { 秒: num(mine ? awakeTime(data) : data.awaken.time, 1) }));
-  if (data.awaken && data.unleash) { // (天降重装's 解放 is BACKLOG 218)
+  if (data.awaken && data.unleash) {
     push(fill(T.awakeUnleash, { 解放名: data.unleash.name })); push(T.awakeKeep); push(T.awakeOnce);
   }
   // 血星 (BACKLOG 114, docs/STORY.md 觉醒技): its own lines, from the data the fight reads (logic/bloodStar.ts, blood.ts)
@@ -322,7 +323,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   // 统领降临 (BACKLOG 115, docs/STORY.md 觉醒技): its own lines, from the data the fight reads (logic/commander.ts)
   const lord = data.awaken?.lord;
   if (lord) { push(T.lordSafe); push(T.lordCircle); push(T.lordSword); push(T.lordRequiem); push(T.lordPossess); push(fill(T.lordKnight, { 个数: lord.knights })); push(T.lordRiposte); }
-  const suit = data.awaken?.suit; if (suit) { push(fill(T.suitMs, { 百分比: num(suit.ms * 100, 1) })); push(T.suitArms); push(T.suitHeat); push(T.suitGuns); } // 天降重装 (BACKLOG 217)
+  const suit = data.awaken?.suit; if (suit) { push(fill(T.suitMs, { 百分比: num(suit.ms * 100, 1) })); push(T.suitArms); push(T.suitHeat); push(T.suitGuns); push(T.suitShoulder); push(fill(T.suitGuard, { 个数: suit.shoulder.guard })); push(T.suitCarpet); } // 天降重装 (BACKLOG 217, 218)
   // 剑域 (BACKLOG 116, docs/STORY.md 觉醒技): its own lines, from the data the fight reads (logic/swordField.ts)
   if (fld) {
     push(T.fieldEach); push(T.fieldWeapon); push(fill(T.fieldSwap, { 个数: fld.swapVolley })); push(T.fieldVolley);

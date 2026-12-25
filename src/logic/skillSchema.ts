@@ -74,11 +74,19 @@ const Volley = z.object({ time: num.positive(), bundle: num.int().positive() }).
 /**
  * 天降重装 (BACKLOG 217, SPEC M8 13., logic/exosuit.ts): the box is down `land.t` s in and strikes all round (`land.blast`). On him: movement speed
  * +`ms`, 后跳 and 前滚翻 × `evade` as far; the 重火器 of `arms` go to its arms: cooldown × `cd`, 加特林 `hold` s a press, each one more
- * firing at once heats × `heat`, 过热 locks them for `lock` s; 普攻 is its two cannons (`guns`: a shell of `mult` from each, `gap` s apart, `range` px,
+ * firing at once heats × `heat` (each of them `share` of what it heats him in his own hands, or four together would fill it in half a second, BACKLOG 218), 过热 locks them for `lock` s; 普攻 is its two cannons (`guns`: a shell of `mult` from each, `gap` s apart, `range` px,
  * at `walk` × walking speed meanwhile; `stop`: each one's hit-stop, short, or with the arms firing too the game would stand still a third of the time), the 枪托 its `fist`.
+ * The other reactions (BACKLOG 218): 排热冲击 `vent` × as wide and up he goes (`hop` px/s); 星光炮 `beam` × as deep; any other skill of his own: `wait` s on the gun on the shoulder
+ * (`shoulder`) sends a shell at the nearest enemy within `range` px, there `fly` s later (`blast`), no heat; a 完美格挡: `guard` of them, `gap` s apart, at whoever struck.
  */
-const Suit = z.object({ land: z.object({ t: num.positive(), blast: BlastSpec }).strict(), ms: num.min(0), evade: num.min(1), arms: z.array(z.string().min(1)).min(1), cd: num.positive().max(1), hold: num.positive(), heat: num.min(1), lock: num.positive(),
+const Suit = z.object({ land: z.object({ t: num.positive(), blast: BlastSpec }).strict(), ms: num.min(0), evade: num.min(1), arms: z.array(z.string().min(1)).min(1), cd: num.positive().max(1), hold: num.positive(), heat: num.min(1), share: num.positive().max(1), lock: num.positive(),
+  vent: num.min(1), hop: num.min(0), beam: num.min(1), shoulder: z.object({ wait: num.min(0), fly: num.positive(), range: num.positive(), guard: num.int().min(0), gap: num.min(0), blast: BlastSpec }).strict(),
   guns: z.object({ mult: num.positive(), range: num.positive(), gap: num.positive(), walk: num.positive(), stop: num.min(0) }).strict(), fist: z.object({ name: z.string().min(1), mult: num.positive() }).strict() }).strict();
+/**
+ * 地毯轰炸 (BACKLOG 218, logic/exosuit.ts): the heat is burnt up at once and `base` + one for every `per` of it bombs come down on the row he stands on: the
+ * first `t` s in, one each `every` s, from `near` px in front of him out to `far` and back. Each a `blast`; the last of them `last`.
+ */
+const Carpet = z.object({ base: num.int().min(2), per: num.positive(), t: num.positive(), every: num.positive(), near: num.min(0), far: num.positive(), blast: BlastSpec, last: BlastSpec }).strict().refine((c) => c.near < c.far, '地毯轰炸要 near < far');
 export const Skill = SkillSpec.extend({
   /** Physical or magic; a skill that hurts nobody (降灵, 换剑: `ways` empty) writes none (SPEC M3.6 数据改动). */
   type: SkillSpec.shape.type.optional(),
@@ -188,7 +196,7 @@ export const Skill = SkillSpec.extend({
    */
   awaken: z.object({ time: num.positive(), star: Star.optional(), lord: Lord.optional(), field: Field.optional(), suit: Suit.optional() }).strict().optional(),
   unleash: z.object({ name: z.string().min(1), abbr: z.string().min(1).max(2), dur: num.positive(), armor: z.union([z.boolean(), z.tuple([num, num])]), inv: z.tuple([num, num]).nullable(),
-    fall: StarFall.optional(), charge: Charge.optional(), volley: Volley.optional() }).strict().optional(),
+    fall: StarFall.optional(), charge: Charge.optional(), volley: Volley.optional(), carpet: Carpet.optional() }).strict().optional(),
   /** 断头台 (BACKLOG 94): × `mult` on a target whose HP share is under `below`. */
   exec: z.object({ below: prob, mult: num.positive() }).strict().optional(),
   /** 断头台 (BACKLOG 94): felling an enemy with this skill heals `heal` of max HP and makes skill `reset`'s cooldown ready. */

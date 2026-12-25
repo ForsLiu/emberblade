@@ -59,7 +59,7 @@ export const TextSchema = z.object({
       /** 血星 and 血星坠 (BACKLOG 114, docs/STORY.md 觉醒技) */ bloodLight: s, pull: s, blast: s, ring: s,
       /** 统领降临 and 全军冲锋 (BACKLOG 115) */ lord: s, burst: s, charge: s,
       /** 剑域 and 万剑齐发 (BACKLOG 116) */ sword: s, volley: s,
-      /** 巡夜者 5 件's rings (BACKLOG 131, docs/STORY.md M5 技能信息) */ ring1: s, ring2: s, /** 晨曦 5 件 (BACKLOG 132) */ pillar: s, /** 剑术院 5 件 (BACKLOG 137) */ back: s, /** 巡夜者 5 件 on a 枪手 (BACKLOG 211) */ bomblet: s, /** 散弹 (BACKLOG 202): from afar, in the enemy's face */ bullet: s, close: s, /** 回旋踢射 (BACKLOG 204) */ kick: s, /** BACKLOG 205 */ shell: s, flame: s, selfBlow: s, turret: s, /** BACKLOG 215 */ bee: s, ironGuard: s, /** 天降重装 (BACKLOG 217) */ landing: s, suitGun: s, fist: s }),
+      /** 巡夜者 5 件's rings (BACKLOG 131, docs/STORY.md M5 技能信息) */ ring1: s, ring2: s, /** 晨曦 5 件 (BACKLOG 132) */ pillar: s, /** 剑术院 5 件 (BACKLOG 137) */ back: s, /** 巡夜者 5 件 on a 枪手 (BACKLOG 211) */ bomblet: s, /** 散弹 (BACKLOG 202): from afar, in the enemy's face */ bullet: s, close: s, /** 回旋踢射 (BACKLOG 204) */ kick: s, /** BACKLOG 205 */ shell: s, flame: s, selfBlow: s, turret: s, /** BACKLOG 215 */ bee: s, ironGuard: s, /** 天降重装 (BACKLOG 217) */ landing: s, suitGun: s, fist: s, /** and BACKLOG 218 */ shoulder: s, bomb: s, lastBomb: s }),
     /** 换弹, and the kind of bullet a 枪术 fires now (BACKLOG 209) */ ammoFull: s, ammoFirst: s, ammoNow: s, /** before the kind loaded, in 五种子弹's lines */ ammoHere: s, /** 齐射 (BACKLOG 208) */ rallyFirst: s, rallyNone: s, /** 旋翼蜂, 铁卫, 超载 (BACKLOG 215) */ beeFollow: s, guardGrab: s, guardStops: s, overloadBack: s,
     lowHpMax: s, lowHpNow: s, heal: s, slowTick: s, slowLayer: s, freezeAt: s, breakAt: s, circle: s, inBuff: s, detonate: s, weaponNow: s, touch: s, aspd: s,
     /** 拔刀术 and 剑气斩 (BACKLOG 87, docs/STORY.md M3.6 技能信息): the hold, damage by charge, 无敌 after the release, their rules. */
@@ -91,7 +91,7 @@ export const TextSchema = z.object({
     /** 格挡 (BACKLOG 112, docs/STORY.md 格挡): the 完美格挡 window, the slow-down, the share taken in front, behind, the cooldown from letting go. */
     guardPerfect: s, guardSlow: s, guardTake: s, guardBack: s, guardBreak: s, guardCd: s,
     /** 觉醒技 (BACKLOG 113, docs/STORY.md M4 觉醒技): the common lines. */
-    /** 天降重装 (BACKLOG 217, docs/STORY.md M8 觉醒技) */ suitMs: s, suitArms: s, suitHeat: s, suitGuns: s,
+    /** 天降重装 (BACKLOG 217, docs/STORY.md M8 觉醒技) */ suitMs: s, suitArms: s, suitHeat: s, suitGuns: s, /** and BACKLOG 218 */ suitShoulder: s, suitGuard: s, suitCarpet: s,
     awakeTime: s, awakeUnleash: s, awakeKeep: s, awakeOnce: s, unleashArmor: s,
   }),
   /** 被动的信息 (BACKLOG 89, docs/STORY.md M3.6 被动的信息): the second line, the last line, each passive's lines by its name ({百分比}, {秒}, {数字}, {个数}, {层数} filled in order). */
