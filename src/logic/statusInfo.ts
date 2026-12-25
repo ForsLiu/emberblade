@@ -52,7 +52,7 @@ const cellOf = (kind: GearCell['kind']): GearCell | undefined => gearCells().fin
 const setTold = (kind: 'armor' | 'acc') => (): StatusInfo | null => {
   const c = cellOf(kind), T = TXT.status.set; if (!c) return null;
   const rows = c.tiers.map((t): InfoLine => ({ text: fill(TXT.gear.setRow, { 件数: t, 效果: setEffect(c.id, t) }), ...(c.lit.includes(t) ? {} : { col: 'dim' as const }) }));
-  return { name: c.name, lines: [{ text: fill(T.now, { 件数: c.n, 总件数: c.total }) }, ...(c.dim ? [{ text: T.dim }] : []), ...rows] };
+  return { name: c.name, lines: [{ text: c.dim ? T.dim : fill(T.now, { 件数: c.n, 总件数: c.total }) }, ...rows] };
 };
 
 /** What each status says now; null while it is not on. */

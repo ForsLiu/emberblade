@@ -123,6 +123,8 @@ describe('the numbers are the fight\'s', () => {
   it('sets, 史诗: the effects of the equipment info, those not working dimmed', () => {
     ON.armor(); const c = gearCells().find((q) => q.kind === 'armor')!, s = statusInfo({ id: 'armor' })!; expect(c.n).toBe(3);
     for (const n of [2, 3, 5]) { const l = s.lines.find((q) => q.text.includes(setEffect('nightwatch', n)))!; expect(l.col, String(n)).toBe(n <= 3 ? undefined : 'dim'); }
+    expect(s.lines[0].text).toBe('生效 3 件，一共 5 件。');
+    ON.acc(); setBranch('blood'); const off = statusInfo({ id: 'acc' })!; expect(off.lines[0].text).toContain('没有生效'); expect(off.lines.slice(1).every((l) => l.col === 'dim')).toBe(true); // another branch's: no count of 0 for what is worn
     ON.epic(); expect(text('epic')).toContain(epicEffect('swordCase'));
   });
   it('the weapon in hand and the bullets loaded say what 换剑 and 换弹 say; 碎星 its seconds', () => {

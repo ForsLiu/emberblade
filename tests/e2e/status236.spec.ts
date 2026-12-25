@@ -15,7 +15,10 @@ async function dojo(page: Page, cls: string, branch: string): Promise<void> {
 const wear = (page: Page, sets: string[], fx: string): Promise<void> => page.evaluate(([l, e]) => {
   const G = window.__game, S = G.save; (G.D.equipment as { set?: string; fx?: string; slot: string }[]).forEach((q, id) => { if ((q.set && l.includes(q.set)) || q.fx === e) { S.bag.push({ id, lv: 0, fails: 0, new: false, lock: false }); S.worn[q.slot] = S.bag.length - 1; } });
 }, [sets, fx] as const);
-const cast = async (page: Page, k: string): Promise<void> => { await expect.poll(() => page.evaluate(() => window.__game.hero.state)).toBe('idle'); await pressSkill(page, k, false); await expect.poll(() => page.evaluate(() => window.__game.hero.state)).toBe('idle'); };
+const cast = async (page: Page, k: string): Promise<void> => {
+  await page.waitForFunction((q) => { const h = window.__game.hero; return h.state === 'idle' && !((h.cds[q] ?? 0) > 0); }, k); const n = await page.evaluate(() => window.__game.hero.cast);
+  await pressSkill(page, k, false); await page.waitForFunction((c) => { const h = window.__game.hero; return h.cast > c && h.state === 'idle'; }, n); // it did start, then ended
+};
 /** The mouse over the middle of mark `id`: its box, at the top right. */
 async function over(page: Page, id: string, words: string[], shot?: string): Promise<void> {
   const m = (await marks(page)).find((s) => s.id === id)!; expect(m, id).toBeTruthy();
