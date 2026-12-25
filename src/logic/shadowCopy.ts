@@ -30,9 +30,9 @@ function later(a: string, b: string): number {
 export function pickCopies(B: BossData): string[] {
   const C = B.copies, D = B.copyDefault; if (!C || !D) return [];
   const all = Object.keys(C).filter((k) => classSkill(k) && (save.uses[k] ?? 0) > 0).sort((a, b) => save.uses[b] - save.uses[a] || later(a, b)), used = all.slice(0, 3);
-  // the least used that is not the branch's own makes room for the next of its own
+  // the least used that is not the branch's own makes room for the next of its own (none left that was used: the branch's own by `copyDefault`)
   const own = (k: string): boolean => skillSpec(k)?.school === save.branch, want = B.copyOwn?.[save.cls] ?? 0;
-  for (const k of all.slice(3).filter(own)) { const at = used.lastIndexOf(used.filter((u) => !own(u)).at(-1) ?? ''); if (used.filter(own).length < want && at >= 0) { used.splice(at, 1); used.push(k); } }
+  for (const k of [...all.slice(3), ...((want && save.branch && D[save.branch]) || [])].filter((q) => own(q) && !used.includes(q))) { const at = used.lastIndexOf(used.filter((u) => !own(u)).at(-1) ?? ''); if (used.length > 2 && used.filter(own).length < want && at >= 0) { used.splice(at, 1); used.push(k); } }
   const br = save.branch ?? myBranches()[0]; // no master yet: the class's first branch's
   for (const k of (br && D[br]) || []) if (used.length < 3 && !used.includes(k)) used.push(k);
   return used;

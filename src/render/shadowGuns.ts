@@ -4,7 +4,7 @@
 import type { BossAttack } from '../logic/data';
 import { ROOM } from '../logic/consts';
 import { moveOf } from '../logic/shadowCopy';
-import { game } from '../logic/state';
+import { game, W } from '../logic/state';
 import type { CartProj, Mon, OrbProj } from '../logic/types';
 import { clamp } from '../logic/util';
 import { ell, g, px, setShades, shadesNow, tinted } from './gfx';
@@ -75,18 +75,30 @@ export function gunLine(b: Mon, cam: number): void {
 
 /** Seconds until each circle of `b` goes off; Infinity for the pale shadow still waiting its beat. */
 const left = (b: Mon, A: BossAttack, at: number): number => (b.state === 'act' ? at - b.st : b.ghost ? Infinity : (b.phase === 2 ? A.rageWind ?? A.wind : A.wind) - b.st + at);
-/** On its circles before they go off (shadowInk.ts drawInkBursts): shells coming down, 炮台 set up, machines wound tight, 滞空射击's shots. */
+/** On its circles before they go off (shadowInk.ts drawInkBursts): shells coming down, 炮台 set up, machines wound tight. */
 export function gunFalls(b: Mon, cam: number): void {
-  if (!['grenade', 'mortar', 'turret', 'overload', 'hover'].includes(b.mv)) return;
+  if (!['grenade', 'mortar', 'turret', 'overload'].includes(b.mv)) return;
   const A = moveOf(b, b.mv)!;
   for (const m of b.mk) if (!m.done) {
     const s = left(b, A, m.at), x = m.x - cam, d = Math.sign(m.x - b.x) || b.face;
     if (b.mv === 'turret') turret(x, m.y, b.face, s);
     else if (b.mv === 'overload') cog(x, m.y - 16, 13 + (s < 0.35 ? Math.sin(s * 60) * 2 : 0), game.atime * (s < 0.35 ? 14 : 3));
-    else if (b.mv === 'hover') { if (s < 0.24) for (let i = 0; i < 3; i++) { const v = clamp(1 - s / 0.24 - i * 0.12, 0, 1), sx = b.x - cam, sy = b.y - b.z - 30; if (v > 0) bullet(sx + (x - sx) * v, sy + (m.y - sy) * v, (x - sx) * 0.08, (m.y - sy) * 0.08); } }
     else if (s < 0.5) { const big = b.mv === 'mortar', y = m.y - s * (big ? 460 : 300), X = big ? x : x - d * s * 170; if (big) shell(X, y); else { ell(X, y - 7, 8, 8, CYAN); ell(X, y - 7, 6.5, 6.5, INK); px(X - 1, y - 18, 2, 5, SMOKE); px(X - 1, y - 20, 2, 2, CYAN_L); } }
   }
 }
+/** 滞空射击's shots (scene.ts), over everyone: three down to each circle in the last half second before it goes off, fire at the muzzle as each leaves. */
+export function gunHover(cam: number): void {
+  for (const e of W.ents) if (e.copies && !e.dead) for (const b of e.echo?.on ? [e, e.echo.g] : [e]) {
+    if (b.mv !== 'hover' || b.state !== 'act') continue; const A = moveOf(b, 'hover')!;
+    for (const m of b.mk) if (!m.done) for (let i = 0; i < 3; i++) {
+      const v = (0.5 - left(b, A, m.at) - i * 0.13) / 0.24; if (v <= 0 || v >= 1) continue;
+      const x0 = b.x - cam + b.face * 44, y0 = b.y - b.z - 34, x1 = m.x - cam + (i - 1) * 14, dx = x1 - x0, dy = m.y - y0, n = 16 / (Math.hypot(dx, dy) || 1);
+      if (v < 0.3) star(x0, y0, 13); bullet(x0 + dx * v, y0 + dy * v, dx * n, dy * n);
+    }
+  }
+}
+/** Ink fire at a muzzle. */
+function star(x: number, y: number, r: number): void { inked(() => { for (let i = 0; i < 8; i++) { const q = i % 2 ? r * 0.35 : r, a = i * Math.PI / 4; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } }); }
 /** A mortar shell, nose down, its fins up. */
 function shell(x: number, y: number): void { inked(() => { g.moveTo(x, y); g.quadraticCurveTo(x + 9, y - 10, x + 6, y - 24); g.lineTo(x + 9, y - 32); g.lineTo(x - 9, y - 32); g.lineTo(x - 6, y - 24); g.quadraticCurveTo(x - 9, y - 10, x, y); }); px(x - 5, y - 20, 10, 2, SMOKE); }
 /** A gun on three legs, 26 tall; it shakes just before it bursts. */

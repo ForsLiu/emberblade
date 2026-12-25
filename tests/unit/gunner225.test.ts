@@ -35,11 +35,11 @@ describe('你的影子 of a 枪手', () => {
     }
     who('gunner', null); expect(pickCopies(S)).toEqual(want.cannon);
   });
-  it('at least two of them are the branch\'s own once two of its own were used, the least used common ones giving way; the 剑士\'s are the plain top three', () => {
+  it('at least two of them are the branch\'s own, the least used common ones giving way; the 剑士\'s are the plain top three', () => {
     const top = (cls: 'gunner' | 'swordsman', b: BranchId, uses: Record<string, number>): string[] => { who(cls, b, { uses }); return pickCopies(S); };
     expect(top('gunner', 'pistol', { kick: 90, scatter: 80, fanfire: 70, hover: 20, deadeye: 10, gunDance: 30 })).toEqual(['kick', 'gunDance', 'hover']);
     expect(top('gunner', 'clock', { kick: 90, windup: 80, scatter: 70, turret: 5 })).toEqual(['kick', 'windup', 'turret']); expect(top('gunner', 'cannon', { bigShot: 9, flamer: 8, kick: 7, vent: 6 })).toEqual(['bigShot', 'flamer', 'kick']);
-    expect(top('gunner', 'cannon', { kick: 90, scatter: 80, fanfire: 70, vent: 1 })).toEqual(['kick', 'scatter', 'vent']); expect(top('swordsman', 'saint', { rise: 90, arc: 80, spin: 70, draw: 60, slash: 50 })).toEqual(['rise', 'arc', 'spin']);
+    expect(top('gunner', 'cannon', { kick: 90, scatter: 80, fanfire: 70, vent: 1 })).toEqual(['kick', 'vent', 'bigShot']); expect(top('gunner', 'cannon', { kick: 3 })).toEqual(['kick', 'bigShot', 'flamer']); expect(top('swordsman', 'saint', { rise: 90, arc: 80, spin: 70, draw: 60, slash: 50 })).toEqual(['rise', 'arc', 'spin']);
   });
   it('the six branches and the two classes with no master go into its room and fight it a while: nothing thrown', () => {
     for (const [cls, b] of [...SWORD.map((x) => ['swordsman', x] as const), ...GUN.map((x) => ['gunner', x] as const), ['swordsman', null] as const, ['gunner', null] as const]) {
