@@ -53,7 +53,7 @@ export const HoverSpec = z.object({ z: num.positive(), rise: num.positive(), to:
  * apart. `windup` (发条兵): at `speed` px/s to an enemy within `sight` px, none: `run` px on; `touch` px off it hops for `hop` s and goes off.
  * `turret` (哨戒炮台): a shot every `every` s at an enemy within `range` px, while the hero is fighting.
  * `bee` (旋翼蜂, BACKLOG 215, logic/bees.ts): `n` of them, each a machine, round the hero at `r` px, `z` px up, `spin` rad/s; a shot at whomever the hero's own hits strike, `every` s apart at most.
- * `guard` (铁卫, BACKLOG 215, logic/ironGuard.ts): walks `ahead` px in front at `speed`; its body, `half` px either side and `deep` px off its row, stops bullets and orbs. As the hero
+ * `guard` (铁卫, BACKLOG 215, logic/ironGuard.ts): walks `ahead` px in front, `back` px behind the hero's row, at `speed`; its body, `half` px either side and `deep` px off its row, stops bullets and orbs. As the hero
  * attacks, `every` s apart at most, its arms close after `wind` s on those within `reach` px in front, `grab.deep` px off the row: struck, dragged up to `pull` px (an elite × `elite`, a boss not) in `time` s, bound for `bind` s.
  */
 const setDown = { t: num, ahead: num.min(0), life: num.positive() };
@@ -61,7 +61,7 @@ export const MachineSpec = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('windup'), ...setDown, speed: num.positive(), sight: num.positive(), run: num.positive(), touch: num.positive(), hop: num.positive(), blast: BlastSpec }).strict(),
   z.object({ kind: z.literal('turret'), ...setDown, every: num.positive(), range: num.positive(), mult: num.positive(), knock: num.min(0), stun: num.min(0), stop: num.min(0) }).strict(),
   z.object({ kind: z.literal('bee'), ...setDown, n: num.int().positive(), r: num.positive(), z: num.positive(), spin: num.positive(), every: num.positive(), mult: num.positive(), knock: num.min(0), stun: num.min(0), stop: num.min(0) }).strict(),
-  z.object({ kind: z.literal('guard'), ...setDown, speed: num.positive(), half: num.positive(), deep: num.positive(),
+  z.object({ kind: z.literal('guard'), ...setDown, speed: num.positive(), half: num.positive(), deep: num.positive(), back: num.min(0),
     grab: z.object({ every: num.positive(), wind: num.positive(), reach: num.positive(), deep: num.positive(), pull: num.positive(), elite: prob, time: num.positive(), bind: num.positive(), hit: z.object(hitFields).strict() }).strict() }).strict()]);
 /** 超载 (BACKLOG 215, logic/overload.ts): at `t` s every machine goes off where it is; all but the 发条兵 are whole again `back` s later, their springs as they were. */
 export const OverloadSpec = z.object({ t: num.positive(), back: num.positive(), blast: BlastSpec }).strict();

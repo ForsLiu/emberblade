@@ -402,7 +402,7 @@
   "ironGuard": {
     "name": "铁卫", "desc": "一个大块头走在你前面。", "school": "clock", "cls": "gunner", "cat": "machine", "from": {"core": "cyrus"}, "lv": 25, "type": "phys", "ways": ["direct"],
     "armor": true, "inv": null, "mp": 60, "cd": 18, "dur": 0.6, "cancel": 0.5,
-    "machine": {"kind": "guard", "t": 0.24, "ahead": 46, "life": 15, "speed": 200, "half": 12, "deep": 10,
+    "machine": {"kind": "guard", "t": 0.24, "ahead": 46, "life": 15, "speed": 200, "half": 12, "deep": 12, "back": 7,
       "grab": {"every": 2, "wind": 0.12, "reach": 110, "deep": 30, "pull": 50, "elite": 0.5, "time": 0.14, "bind": 0.8, "hit": {"mult": 2.6, "knock": 1, "stun": 0.4, "stop": 0.03}}},
     "bot": {"to": 200}
   },

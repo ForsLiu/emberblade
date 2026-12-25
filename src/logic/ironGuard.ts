@@ -34,9 +34,9 @@ export function guardStep(q: Machine, M: Iron, h: Hero, dt: number, real: number
   if (q.next <= 1e-9 && attacks(h, q)) {
     q.face = h.face; if (inArms(q, G).length) { q.next = G.every; q.grab = { t: 0, got: null }; return; }
   }
-  // in front of the hero, whichever way they turn
-  const x = clamp(h.x + h.face * M.ahead, 20, ROOM.w - 20), d = Math.hypot(x - q.x, h.y - q.y);
-  if (d > THERE) { const s = Math.min(1, (M.speed * dt) / d); if (Math.abs(x - q.x) > THERE) q.face = Math.sign(x - q.x); q.x += (x - q.x) * s; q.y += (h.y - q.y) * s; q.ran += Math.min(d, M.speed * dt); } else q.face = h.face;
+  // in front of the hero, whichever way they turn, `back` px behind their row: a 炮台 there and whoever they fight are drawn over it
+  const x = clamp(h.x + h.face * M.ahead, 20, ROOM.w - 20), y = clamp(h.y - M.back, ROOM.top, ROOM.bot), d = Math.hypot(x - q.x, y - q.y);
+  if (d > THERE) { const s = Math.min(1, (M.speed * dt) / d); if (Math.abs(x - q.x) > THERE) q.face = Math.sign(x - q.x); q.x += (x - q.x) * s; q.y += (y - q.y) * s; q.ran += Math.min(d, M.speed * dt); } else q.face = h.face;
 }
 /** The arms close: after `wind` s those in them are struck and bound, then dragged in over `time` s. */
 function hold(q: Machine, G: Iron['grab'], h: Hero, dt: number): void {
