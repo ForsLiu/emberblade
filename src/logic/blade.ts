@@ -15,7 +15,7 @@ import type { Burst, SkillSpec, WaveSpec, WeaponSpec } from './data';
 import type { Facing, WaveLook } from './types';
 
 type Charge = NonNullable<SkillSpec['charge']>;
-type Cut = NonNullable<SkillSpec['release']>['cut'];
+type Cut = NonNullable<NonNullable<SkillSpec['release']>['cut']>;
 export type DrawArt = NonNullable<WeaponSpec['draw']>;
 export type SlashArt = NonNullable<WeaponSpec['slash']>;
 /** The beam 光剑's 拔刀术 shoots instead of dashing: how far (by the charge), how fast, how deep, how hard. */
@@ -43,7 +43,7 @@ export function chargeOf(k: string): Charge | undefined {
   const C0 = skillSpec(k)?.charge, q = skillBonus(k).charge, a = drawArt(k);
   const C = C0 && typeof q === 'number' ? { ...C0, full: C0.full * q } : C0; if (!C || !a) return C;
   const d = a.dist ?? 1;
-  return { ...C, full: C.full * (a.charge ?? 1), dist: [C.dist[0] * d, C.dist[1] * d] };
+  return { ...C, full: C.full * (a.charge ?? 1), dist: [C.dist![0] * d, C.dist![1] * d] };
 }
 /** Linear from a to b by the charge `f` (0–1). */
 export const lerp = (a: readonly [number, number], f: number): number => a[0] + (a[1] - a[0]) * f;

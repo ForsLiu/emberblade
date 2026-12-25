@@ -10,7 +10,7 @@ import { strikable } from './props';
 import { heroMoves } from './heroClass';
 import { bigOf, bigWave } from './pace';
 import { aimLob, blowAt } from './grenade';
-import { MOUTH, shellOut } from './heavy';
+import { MOUTH, shellOut, starOut } from './heavy';
 import { branchTally } from './stats';
 import { takesPassives } from './branch';
 import { ammoCol, heroAmmo, takeRound, twinCore } from './ammo';
@@ -123,6 +123,17 @@ function shoot(e: Hero, s0: WaveSpec): void {
   flash(e, slug ? 7 : 5); sfx(slug ? 'gunHeavy' : 'gun');
 }
 
+/** 加特林's muzzle (BACKLOG 214), held at the hip. */
+export const SPIN = { x: 34, z: 20 };
+/** The `n`th shot of 加特林: no bullet of the 弹巢, no kind of 双枪客's; a line of light, a steady fire at the barrels, the brass pouring out behind. */
+export function spinShot(e: Hero, s0: WaveSpec, n: number): void {
+  const big = bigOf(e), s = bigWave(s0, big), z = SPIN.z + (n % 3) - 1;
+  W.projs.push({ isProj: true, k: 'wave', x: e.x + e.face * (SPIN.x - 8), y: e.y, z, vx: e.face * s.speed, face: e.face, life: (s.range + 24 - SPIN.x) / s.speed, h: s, hit: new Set(), t: 0, src: e.mkey ?? 'other', cast: e.cast, big, look: 'tracer', from: e.x });
+  W.parts.push({ t: 'muzzle', x: e.x + e.face * SPIN.x, y: e.y, z: e.z + SPIN.z, face: e.face, vx: 0, vz: 0, life: 0.075, max: 0.075, size: n % 2 ? 9 : 6, col: FIRE });
+  W.parts.push({ ...SHELL, life: 0.5, max: 0.5, face: e.face, x: e.x + e.face * 6, y: e.y, z: e.z + 18, vx: -e.face * rnd(50, 90), vz: rnd(20, 60) });
+  sfx('gatling');
+}
+
 const FIRE = '#ff8a2a', GOLD = '#ffd36b', IVORY = '#efe3c8', SMOKE = '#5a5a68', BRASS = '#b08d57';
 /** The end of the barrel as the hero is drawn (render/gunner.ts gunPose), px in front and up: a level shot, 跃射, 回旋踢射's upward shots, 滞空射击. */
 export const BARREL = { level: [24, 26], air: [20, 14], up: [14, 40], hover: [18, 14] } as const;
@@ -157,6 +168,7 @@ export function gunFx(e: Hero, key: string | null, h: MeleeHit): void {
       flash(e, 5, BARREL.up); sfx('gun');
     }
   }
+  else if (key === 'starCannon') starOut(e, h);
   else if (key === 'dash') dust(e.x + e.face * 8, e.y, 5);
   else if (key === 'air') { // down and ahead: three short lines in a row
     for (let i = 0; i < 3; i++) W.parts.push({ t: 'spark', x: e.x + e.face * (18 + i * 5), y: e.y, z: e.z + 18 - i * 3, vx: e.face * 560, vz: -330, life: 0.13, max: 0.13, size: 2, col: i ? tint() ?? GOLD : '#fff6d8', g: 0 });

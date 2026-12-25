@@ -123,7 +123,7 @@ function installButtons(): void {
   for (const b of document.querySelectorAll<HTMLElement>('.b[data-a], .b[data-p]')) {
     // a skill button presses the skill it shows now (the bar decides, BACKLOG 83); the others their fixed action
     let a = b.dataset.a as Action;
-    b.addEventListener('pointerdown', (e) => { e.preventDefault(); if (game.mode !== 'play') return; if (b.dataset.p) { if (b.hidden || !b.dataset.k) return; a = b.dataset.k; } Sfx.init(); if (selectAgain(a)) return; try { b.setPointerCapture(e.pointerId); } catch { /* ignore */ } inp.held[a] = true; press(a); b.classList.add('on'); });
+    b.addEventListener('pointerdown', (e) => { e.preventDefault(); if (game.mode !== 'play') return; if (b.dataset.p) { if (b.hidden || !b.dataset.k) return; if (a !== b.dataset.k) inp.held[a] = false; /* turned over with a finger still on it: the skill held there is let go (BACKLOG 214) */ a = b.dataset.k; } Sfx.init(); if (selectAgain(a)) return; try { b.setPointerCapture(e.pointerId); } catch { /* ignore */ } inp.held[a] = true; press(a); b.classList.add('on'); });
     const up = () => { inp.held[a] = false; b.classList.remove('on'); };
     b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
   }

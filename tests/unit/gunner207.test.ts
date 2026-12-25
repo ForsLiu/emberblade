@@ -113,7 +113,7 @@ describe('its words, the save, the bots', () => {
   });
   it('the bots let it out hot or locked with somebody near, and never fire the shot that would lock it', () => {
     foe(330); setHeat(90); expect(gunPick(hero())).toBe('vent'); setHeat(50); expect(gunPick(hero())).not.toBe('vent');
-    setHeat(65); hero().cds.vent = 9; for (const k of ['windup', 'turret', 'grenade', 'spinKick', 'flamer', 'hover', 'fanfire', 'kick', 'scatter']) hero().cds[k] = 9;
+    setHeat(65); hero().cds.vent = 9; for (const k of ['windup', 'turret', 'grenade', 'spinKick', 'flamer', 'hover', 'fanfire', 'kick', 'scatter', 'gatling', 'mortar', 'starCannon']) hero().cds[k] = 9;
     expect(gunPick(hero())).toBeNull(); setHeat(60); expect(gunPick(hero())).toBe('bigShot'); hero().cds.vent = 0;
     W.ents.length = 0; foe(520); setHeat(90); expect(gunPick(hero())).not.toBe('vent'); expect(game.dojo).toBeTruthy();
   });

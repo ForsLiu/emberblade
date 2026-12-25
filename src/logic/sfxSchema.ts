@@ -18,7 +18,9 @@ export const SFX_NAMES = ['lvup', 'swing', 'heavy', 'brk', 'hit', 'crit', 'hurt'
   // BACKLOG 208: 齐射's whistle, a machine wound up
   'rally', 'ratchet',
   // BACKLOG 209: 换弹, a note for each kind of bullet; a 跳弹 off somebody, a 爆裂弹 going off
-  'ammoFire', 'ammoGlue', 'ammoBurst', 'ammoPierce', 'ammoBounce', 'ting', 'pop'] as const;
+  'ammoFire', 'ammoGlue', 'ammoBurst', 'ammoPierce', 'ammoBounce', 'ting', 'pop',
+  // BACKLOG 214: 加特林 going on and on, 星光炮's light
+  'gatling', 'starBeam'] as const;
 /** Sounds that go on until they are stopped: 三处亮起来. */
 export const HELD_NAMES = ['lit'] as const;
 

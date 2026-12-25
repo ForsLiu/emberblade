@@ -89,6 +89,8 @@ function partsOf(s: Spec, ring = false): [keyof typeof TXT.tip.parts, number, nu
   for (const h of s.hits ?? []) if (!late(h)) { const c = h.close; add(c || h.gun ? 'bullet' : mixed ? 'kick' : 'hits', h.mult); if (c) add('close', (h.mult ?? 1) * c.mult); } // 散弹 (BACKLOG 202): from afar, in its face
   if (!s.fan) for (const q of s.shots ?? []) { add(q.boom ? 'shell' : 'bullet', q.mult); add('blast', q.boom?.mult); } // 加农炮 (BACKLOG 205)
   if (s.machine) { if (s.machine.kind === 'windup') add('selfBlow', s.machine.blast.mult); else add('turret', s.machine.mult); }
+  if (s.hold) add('bullet', s.hold.shot.mult); // 加特林: each shot (BACKLOG 214)
+  if (s.barrage) add('shell', s.barrage.mult, s.barrage.at.length);
   if (s.rally) add('turret', s.rally.turret.mult, s.rally.turret.n); // 齐射 (BACKLOG 208): what one 炮台 fires
   if (s.multi) add(s.multi.gun ? 'bullet' : s.multi.status === 'burn' ? 'flame' : 'hits', s.multi.mult, multiHits(s.multi));
   if (s.fan) { const f = fanMove(s, magSize() || W.D.moves.gunner.mag, ring).shots!; add('bullet', f[0].mult, f.length); } // 快枪: a full 弹巢
@@ -175,7 +177,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   push(fill(data.type ? T.head : T.headNoType, head));
   push(fill(TXT.level.need, { 等级: s.lv }));
   push(fromLine(data));
-  push(s.desc ?? null, 'say');
+  push(s.desc ? fill(s.desc, { 个数: s.barrage?.at.length ?? 0 }) : null, 'say');
   // another branch's skill for a hero who has changed class: none of their passives (SPEC M3.6 6.)
   if (otherBranchSkill(k, b)) push(T.otherBranch);
   // the parts a set adds (BACKLOG 131: 巡夜者's rings, 灰烬's 收尾), from the data the fight reads (logic/setMoves.ts)
@@ -190,10 +192,13 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   // 拔刀术 (BACKLOG 87): the cut's damage from no charge to full, from the same data the release reads (logic/draw.ts)
   // with the weapon in hand (BACKLOG 93): 太刀's quicker charge, 巨剑's harder cut, 双刀's cuts (each one's share), as logic/draw.ts releases it
   const ch = mine ? chargeOf(k) : data.charge, rel = data.release;
-  if (ch && rel) {
+  if (ch && rel?.beam) { // 星光炮 (BACKLOG 214)
+    const dm = ch.mult.map((m) => plainDmg(m * low, type, up)); parts.push({ part: T.parts.pillar, mult: ch.mult[0], n: 1, dmg: dm[0] }, { part: T.parts.pillar, mult: ch.mult[1], n: 1, dmg: dm[1] });
+    push(fill(T.ranged, { 部分: T.parts.pillar, 倍率: ch.mult.map((m) => num(m * 100, 1)), 数字: dm }));
+  } else if (ch && rel) {
     // 千刃 (BACKLOG 137): 光剑's beam goes out as `split`, each × `mult` (saintGear.thousandSplit, as fireWave sends it)
     const th = mine && drawArt(k)?.beam ? thousandOf(k) : null;
-    const cm = ch.mult.map((m) => (mine ? cutOf(k, rel.cut, m) : { mult: m, n: 1 })).map((c) => (th ? { ...c, mult: c.mult * th.mult, n: th.split } : c)), [lo, hi] = cm.map((c) => plainDmg(c.mult * low, type, up));
+    const cm = ch.mult.map((m) => (mine ? cutOf(k, rel.cut!, m) : { mult: m, n: 1 })).map((c) => (th ? { ...c, mult: c.mult * th.mult, n: th.split } : c)), [lo, hi] = cm.map((c) => plainDmg(c.mult * low, type, up));
     parts.push({ part: T.parts.hit, mult: cm[0].mult, n: cm[0].n, dmg: lo });
     push(fill(T.ranged, { 部分: T.parts.hit, 倍率: cm.map((c) => num(c.mult * 100, 1)), 数字: [lo, hi] }));
     // 剑术院 5 件 (BACKLOG 137): the cut back, at the same charge (logic/draw.ts backPress repeats the release's cut)
@@ -228,7 +233,11 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   // special effects
   const close = s.hits?.find((x) => x.close)?.close; if (s.shots?.some((x) => x.boom)) push(T.shellPush); else if ((s.lunge?.[2] ?? 0) < 0) push(T.slideBack); if (close) push(fill(T.closeHeavy, { 倍数: num(close.mult) })); // 散弹
   // 重炮手 (BACKLOG 207): only on their own 重火器
-  if (data.heat && b === data.school) push(fill(s.multi ? T.heatDone : T.heatShot, { 数字: num(data.heat * (s.multi ? multiHits(s.multi) : 1)) }));
+  if (s.hold) push(T.holdOn);
+  if (ch?.hot) push(T.chargeHot);
+  if (data.heat && b === data.school) push(fill(s.multi ? T.heatDone : s.hold ? T.heatSec : s.barrage || ch ? T.heatEach : T.heatShot, { 数字: num(data.heat * (s.multi ? multiHits(s.multi) : 1)) }));
+  if (s.hold) push(T.holdStop);
+  if (s.barrage) push(T.mortarNear);
   if (R) { push(T.ventHot); push(T.ventZero); push(T.ventLocked); }
   if (s.lob) { push(T.lobWay); push(fill(T.lobFuse, { 秒: num(s.lob.fuse) })); push(fill(T.lobShot, { 倍数: num(s.lob.shot) })); } // 手雷
   if (s.machine?.kind === 'windup') push(T.windupRun); // 发条兵
@@ -252,7 +261,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   if (s.move && s.multi && !s.hover && s.multi.status !== 'burn') push(fillWords(T.flurryWalk)); // 流光连斩 (BACKLOG 96)
   if (s.turns) { push(T.wheelEach); push(T.wheelKeep); } // 轮斩 (BACKLOG 96)
   if (s.aspd) push(T.aspd);
-  if (ch) { push(fill(T.charge, { 秒: num(holdMax(ch)) })); push(T.drawMore); if (ch.store) push(T.drawStore); }
+  if (ch && rel?.beam) push(fill(T.chargeFire, { 秒: num(holdMax(ch)) })); else if (ch) { push(fill(T.charge, { 秒: num(holdMax(ch)) })); push(T.drawMore); if (ch.store) push(T.drawStore); }
   if (s.wave?.pierce === false) push(T.slashFirst);
   if (Object.values(W.D.skills).some((o) => o.charge?.store === k)) push(T.slashStore);
   // 兵器精通 (BACKLOG 93): 剑圣's own 拔刀术 and 剑气斩 go by the weapon in hand; 光剑 gives every 剑光 百分比掉血
@@ -316,7 +325,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   // trying a master's skill in the 训练场 is free with a shorter cooldown (logic/hero.ts trySkill reads the same two functions)
   // 血星 (BACKLOG 114): in its state a mana cost shows as HP (blood.ts mpCost, hpCost: what trySkill pays)
   const free = mine && trialFree(k), mp = free ? 0 : mine ? mpCost(k) : s.mp ?? 0, hp = free ? 0 : mine ? hpCost(h, k) : hpCostOf(s, h);
-  if (mp) push(fill(T.mp, { 数字: mp }), 'mp');
+  if (mp) push(fill(s.hold ? T.holdMp : T.mp, { 数字: mp }), 'mp');
   if (hp) { push(fill(T.hp, { 百分比: num((mine ? hpShare(k) : s.hp ?? 0) * 100, 1), 数字: hp }), 'hp'); push(T.hpFloor, 'dim'); }
   // the cooldown cut and the speeds (BACKLOG 67): the same functions as logic/hero.ts, for the hero's own branch
   const cd = mine ? skillCd(k, s.cd ?? 0) : s.cd ?? 0, sp = heroSpeeds(k);

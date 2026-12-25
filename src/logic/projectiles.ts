@@ -22,6 +22,7 @@ import { updateOrb, updateRewind } from './mobs5';
 import { inkSplash, updateChain } from './mobs6';
 import { shotAt, updateGrenade } from './grenade';
 import { shellBlow } from './heavy';
+import { updateMortar } from './barrage';
 import { strikeWith, volleyOver } from './ammo';
 import { bigOf, bigWave } from './pace';
 import { isElite, statusOf } from './status';
@@ -172,7 +173,7 @@ function waveBurst(p: WaveProj, m: Mon): void {
   }
 }
 /** One of the 枪手's bullets (logic/gunner.ts). */
-export const isBullet = (p: WaveProj): boolean => p.look === 'bullet' || p.look === 'slug' || p.look === 'shell' || p.look === 'ball';
+export const isBullet = (p: WaveProj): boolean => p.look === 'bullet' || p.look === 'slug' || p.look === 'shell' || p.look === 'ball' || p.look === 'tracer';
 /** Whom a bullet meets first (BACKLOG 213): the nearest to where it set out, of two at the same distance the one nearer its row. */
 function nearFirst(p: WaveProj): Mon[] {
   const o = p.from ?? p.x, d = (m: Mon): number => Math.max(0, (m.x - o) * p.face - m.w / 2);
@@ -219,6 +220,7 @@ export function updateProjs(dt: number): void {
       if (gun) p.from = undefined;
       if (p.t >= p.life || p.x < 4 || p.x > ROOM.w - 4) { if (gun && !p.dead) shellBlow(p); p.dead = true; }
     } else if (p.k === 'grenade') updateGrenade(p);
+    else if (p.k === 'mortar') updateMortar(p);
     else if (p.k === 'bomb' && p.fuse) {
       if (p.t >= p.T) { p.dead = true; explode(p); }
     } else if (p.k === 'bomb') {

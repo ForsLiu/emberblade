@@ -1,7 +1,7 @@
 // Shape of the game data (data/*.json and the in-game editor), as zod schemas, plus Chinese error messages.
 import { z } from 'zod';
 import { MON_KINDS } from './consts';
-import { num, opt, prob, Box, HitSpec, BlastSpec, LobSpec, MachineSpec, RallySpec, RingSpec, MeleeHit, WaveSpec, SlamSpec, MoveSpec, GunMoves, WAYS } from './schemaBase';
+import { num, opt, prob, Box, HitSpec, BarrageSpec, BlastSpec, LobSpec, MachineSpec, RallySpec, RingSpec, MeleeHit, WaveSpec, SlamSpec, MoveSpec, GunMoves, WAYS } from './schemaBase';
 import { SLOTS, STAT_KEYS, ItemLv, Equip, EquipDrop, SetData, EpicData, Rain, Orbit, Thunder, Flaw, Drinker, Wolf, Requiem, Sleepless, Thousand, SwordCase, gearChecks } from './gearSchema';
 import { BRANCH_IDS, WEAPONS, AMMO, Branch, HeatCore, AmmoCore, TwinCore, Weapon } from './branchSchema';
 import { Skill, SkillBar, Circles, SCHOOLS, skillChecks } from './skillSchema';
@@ -318,7 +318,7 @@ export type WaveSpec = z.infer<typeof WaveSpec>;
 export type SlamSpec = z.infer<typeof SlamSpec>;
 export type LobSpec = z.infer<typeof LobSpec>;
 export type BlastSpec = z.infer<typeof BlastSpec>;
-export type RallySpec = z.infer<typeof RallySpec>; export type RingSpec = z.infer<typeof RingSpec>;
+export type RallySpec = z.infer<typeof RallySpec>; export type BarrageSpec = z.infer<typeof BarrageSpec>; export type RingSpec = z.infer<typeof RingSpec>;
 export type HeatCore = z.infer<typeof HeatCore>;
 export type MachineSpec = z.infer<typeof MachineSpec>;
 export type MoveSpec = z.infer<typeof MoveSpec>;

@@ -175,6 +175,16 @@
       { "noise": [0.2, 520, 900, 0.36], "filter": "bandpass", "q": 0.7, "at": 0 },
       { "noise": [0.16, 1900, 1200, 0.05], "filter": "bandpass", "q": 1, "at": 0.02 }
     ] },
+    "gatling": { "gap": 0.07, "parts": [
+      { "noise": [0.05, 2600, 800, 0.27], "filter": "bandpass", "q": 1, "at": 0 },
+      { "tone": [118, 112, 0.1, 0.13], "wave": "sawtooth", "at": 0 }
+    ] },
+    "starBeam": { "parts": [
+      { "noise": [0.5, 900, 90, 0.5], "filter": "lowpass", "q": 0.8, "at": 0 },
+      { "tone": [90, 34, 0.4, 0.3], "wave": "triangle", "at": 0 },
+      { "tone": [1960, 1480, 0.45, 0.05], "wave": "sine", "at": 0.02 },
+      { "tone": [2940, 2220, 0.35, 0.03], "wave": "sine", "at": 0.05 }
+    ] },
     "windkey": { "parts": [
       { "noise": [0.03, 3000, 2200, 0.3], "filter": "bandpass", "q": 5, "at": 0 },
       { "noise": [0.03, 3300, 2400, 0.3], "filter": "bandpass", "q": 5, "at": 0.07 },

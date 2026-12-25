@@ -1,6 +1,6 @@
 // Draws one frame: backdrop, shadows, depth-sorted actors / items / projectiles, particles, then the HUD on top.
 import { isBullet } from '../logic/projectiles';
-import { drawBullet, drawGrenade, drawGunFx } from './gunner';
+import { drawBeam, drawBullet, drawGrenade, drawGunFx, drawMortar, drawMortarSpot } from './gunner';
 import { drawFlame, drawMachine, drawMachineKeys, drawRallyMark, machineRows } from './machines';
 import { baseLeft, cam as camNudge } from '../logic/camera';
 import { LAMP_ORANGE, TIER_COL, VW, VH, noData } from '../logic/consts';
@@ -113,6 +113,7 @@ function drawProj(p: Proj, cam: number): void {
   const sx = Math.round(p.x - cam);
   if (p.k === 'wave' && isBullet(p)) drawBullet(p, sx); // the 枪手's (BACKLOG 202)
   else if (p.k === 'grenade') drawGrenade(p, sx);
+  else if (p.k === 'mortar') drawMortar(p, cam);
   else if (p.k === 'wave' && drawSaintWave(p, sx)) { /* 剑圣's waves (BACKLOG 48) */ }
   else if (p.k === 'wave') {
     const b = p.big ?? 1; g.save(); g.translate(sx, Math.round(p.y)); g.scale(p.face * b, b); g.translate(0, Math.round(p.y - p.z) - Math.round(p.y)); g.lineCap = 'round'; // grows from the ground (skill range, BACKLOG 67)
@@ -152,6 +153,7 @@ function drawFloorFx(cam: number): void {
   drawSetFloor(cam); // 晨曦 5 件's closing ring, 黄铜 5 件's bursts (BACKLOG 132)
   drawEpicFloor(cam); // 流星雨's ground flashes (BACKLOG 133)
   drawDrinkerRing(cam); // 饮血者's ring of blood (BACKLOG 135)
+  for (const p of W.projs) if (p.k === 'mortar') drawMortarSpot(p, cam);
   for (const p of W.parts) if (p.t === 'ringfx') { g.globalAlpha = clamp(p.life / p.max, 0, 1); g.strokeStyle = p.col; g.lineWidth = 2; g.beginPath(); g.ellipse(p.x - cam, p.y, p.r, p.r * 0.32, 0, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1; }
 }
 function drawPart(p: Part, cam: number): void {
@@ -161,6 +163,7 @@ function drawPart(p: Part, cam: number): void {
   else if (p.t === 'smoke' || p.t === 'dust') { g.globalAlpha = k * 0.6; ell(sx, sy, p.size, p.size * 0.7, p.col); g.globalAlpha = 1; }
   else if (p.t === 'muzzle' || p.t === 'shell') drawGunFx(p, sx, sy);
   else if (p.t === 'streak') drawStreak(p, cam);
+  else if (p.t === 'beam') drawBeam(p, cam);
   else if (p.t === 'gash') drawGash(p, cam);
   else if (p.t === 'arc') {
     g.save(); g.translate(Math.round(sx), Math.round(sy)); g.scale(p.face, 1); const r = p.r * (1 + (1 - k) * 0.15), ccw = p.a1 < p.a0; g.lineCap = 'round';

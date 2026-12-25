@@ -15,6 +15,8 @@ import { castable } from './possess';
 import { branchData, takesPassives } from './branch';
 import { heatNow, ventBlow, ventShare } from './heat';
 import { multiHits } from './skillInfo';
+import { aimHold, botHolds } from './gatling';
+import { aimCharge } from './draw';
 import { machinesOut, runsLow, woundTo } from './machines';
 import { heroAmmo, ammoSpec } from './ammo';
 import { aimSwap, sinceSwap } from './swap';
@@ -64,11 +66,21 @@ export function gunPick(h: Hero): SkillKey | null {
     for (const [w, at] of lobSpots(L)) { const n = ahead(h, at - L.r * 0.7, at + L.r * 0.7, L.r * L.yScale * 0.8).reduce((a, e) => a + (e.kind === 'boss' || isElite(e) ? S.grenade.bot!.crowd : 1), 0); if (n > best) { best = n; way = w; } }
     if (best >= S.grenade.bot!.crowd) { aimLob(way); return 'grenade'; }
   }
+  const hv = heavyPick(h); if (hv) return hv;
   if (ready(h, 'spinKick') && ahead(h, -S.spinKick.bot!.reach, S.spinKick.bot!.reach, 16).length) return 'spinKick'; // at the feet first: the others reach there too
   if (ready(h, 'flamer') && ahead(h, 0, S.flamer.bot!.to, 16).length) return 'flamer';
   if (ready(h, 'bigShot') && ahead(h, 0, S.bigShot.bot!.to, 10).length) return 'bigShot';
   if (ready(h, 'hover') && ahead(h, S.hover.bot!.from, S.hover.bot!.to, 20).length) return 'hover';
   if (ready(h, 'fanfire') && (magNow()?.left ?? 0) >= S.fanfire.bot!.left && ahead(h, 0, S.fanfire.bot!.to, 10).length) return 'fanfire';
+  return null;
+}
+
+/** 重炮手's three of chapter two (BACKLOG 214): 星光炮 charged full down the row once it is hot enough to fill fast; 迫击炮 on `crowd` some way off, a boss or an elite; 加特林 down the row for as long as the heat leaves room. */
+function heavyPick(h: Hero): SkillKey | null {
+  const S = W.D.skills, n = heatNow(), v = n?.v ?? 0, big = (e: Mon): number => (e.kind === 'boss' || e.kind === 'post' || isElite(e) ? S.mortar.bot!.crowd : 1), M = S.mortar.barrage!, G = S.gatling;
+  if (ready(h, 'starCannon') && v >= S.starCannon.bot!.hot && ahead(h, 0, S.starCannon.bot!.to, 12).length) { aimCharge(1); return 'starCannon'; }
+  if (ready(h, 'mortar') && ahead(h, 0, M.far, Infinity).reduce((a, e) => a + big(e), 0) >= S.mortar.bot!.crowd) return 'mortar';
+  if (ready(h, 'gatling') && ahead(h, 0, G.bot!.to, 12).length) { const secs = Math.min(G.bot!.secs, n ? (n.max - 1 - v) / G.heat! : Infinity); if (secs >= G.dur * 2) { aimHold(secs); return 'gatling'; } }
   return null;
 }
 
@@ -116,6 +128,7 @@ export function gunAttack(h: Hero, t: Mon, steer: (dx: number, dy: number, run?:
     if (Math.abs(dx) > B.prop + 10 || Math.abs(dy) > B.line) steer(dx - dir * B.prop, dy); else { if (free && h.face !== dir) inp.ax = dir; inp.held.atk = true; }
     return true;
   }
+  if (botHolds(h)) { if (dir === h.face) { if (edge > (branchData()?.bot?.stand ?? B.stand)) inp.ax = dir; if (Math.abs(dy) > 3) inp.ay = Math.sign(dy); } return true; } // 加特林 under way (BACKLOG 214)
   const low = free || h.state === 'move' ? runDown(h) : null; if (low) { if (low.one) act('roll', Math.sign(low.dx) || h.face); else steer(low.dx, low.dy, true); return true; }
   if (rollLoad(h, dir, Math.abs(dx), act)) return true;
   // 装弹 with something small close by: off it meanwhile, facing it again once loaded (BACKLOG 213)
@@ -152,6 +165,7 @@ export function gunLure(b: Mon): number | null {
 /** Off a boss that is not open: in its row and in reach it shoots from where it stands. True: it did (and stands or walks no farther). */
 export function gunPoke(h: Hero, b: Mon, dir: number, act: (a: Action, dir: number) => void): boolean {
   const B = cfg(); if (!B || gunLure(b) !== null) return false;
+  if (botHolds(h)) return true;
   const adx = Math.abs(b.x - h.x), edge = adx - b.w / 2;
   const wr = windRoll(h); if (wr) { act('roll', wr); return true; }
   if (rollLoad(h, dir, adx, act)) return true;

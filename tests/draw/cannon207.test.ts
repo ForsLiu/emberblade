@@ -22,7 +22,7 @@ const skill = (k: string, mt: number): Partial<Hero> => ({ state: 'move', mkey: 
 const poses = (): [string, Partial<Hero>][] => [
   ['idle', {}], ['walk', { state: 'walk', vx: 92, anim: 0.2 }], ['run', { state: 'run', vx: 172, anim: 0.2 }], ['run left', { state: 'run', vx: -172, face: -1, anim: 0.2 }], ['jump', { state: 'jump', vz: 200 }], ['fall', { state: 'jump', vz: -220 }],
   ['roll', { state: 'move', mkey: 'roll', mt: 0.13, vx: 200, move: { dur: 0.4 } as Hero['move'] }], ['guard', { state: 'guard' }], ['hurt', { state: 'hurt' }], ['down', { state: 'down' }], ['dead', { state: 'dead' }], ['getup', { state: 'getup' }],
-  ...['kick', 'scatter', 'grenade', 'fanfire', 'spinKick', 'hover', 'bigShot', 'flamer', 'windup', 'turret', 'vent'].flatMap((k): [string, Partial<Hero>][] => [[k, skill(k, 0.1)], [`${k} later`, skill(k, 0.2)]]),
+  ...['kick', 'scatter', 'grenade', 'fanfire', 'spinKick', 'hover', 'bigShot', 'flamer', 'windup', 'turret', 'vent', 'gatling', 'mortar', 'starCannon'].flatMap((k): [string, Partial<Hero>][] => [[k, skill(k, 0.1)], [`${k} later`, skill(k, 0.2)]]), ['mortar fired', skill('mortar', 0.35)], ['星光炮 charging', { state: 'charge', st: 0.5 }],
 ];
 const n = (p: Pix, cols: readonly string[], where: (x: number, y: number) => boolean = () => true): number => { const c = cols.map(pixel); let k = 0; p.data.forEach((v, i) => { if (v && c.includes(v) && where(i % p.w - p.ox, Math.floor(i / p.w) - p.oy)) k++; }); return k; };
 const GREY = ['#8a8a9c', '#565668', '#363644', '#b4b4c4'];
@@ -39,7 +39,8 @@ describe('重炮手 drawn (BACKLOG 207)', () => {
   it('standing: a barrel over the head behind it, thin ones below, iron wide at the shoulder; no brown coat; the barrel comes off the back to fire and to guard, and sticks out of the ball', () => {
     const over = (p: Pix): number => n(p, GREY, (x, y) => x < -8 && y < -39), p = paint(); expect(over(p)).toBeGreaterThan(10);
     expect(n(p, GREY, (x, y) => x < -9 && y > -26 && y < -8)).toBeGreaterThan(20); expect(n(p, GREY, (_x, y) => y > -32 && y < -20)).toBeGreaterThan(60);
-    expect(over(paint(skill('bigShot', 0.2)))).toBe(0); expect(over(paint({ state: 'guard' }))).toBe(0);
+    expect(over(paint(skill('bigShot', 0.2)))).toBe(0); expect(over(paint({ state: 'guard' }))).toBe(0); expect(over(paint({ state: 'charge', st: 0.5 }))).toBe(0);
+    const thin = (p: Pix): number => n(p, GREY, (x, y) => x < -14 && y > -24 && y < -6); expect(thin(paint())).toBeGreaterThan(15); expect(thin(paint(skill('gatling', 0.3)))).toBeLessThan(thin(paint()) / 2); // the six thin ones are 加特林 (BACKLOG 214)
     expect(n(paint({ state: 'move', mkey: 'roll', mt: 0, vx: 200, move: { dur: 0.4 } as Hero['move'] }), GREY, (x) => x < -12)).toBeGreaterThan(20);
   });
   it('the vents take the bar\'s colour: dark cold, orange hot, black while locked', () => {

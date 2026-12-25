@@ -5,7 +5,11 @@ import { lookBranch } from '../logic/branch';
 import { magNow } from '../logic/gunner';
 import { clamp } from '../logic/util';
 import { ammoCol, heroAmmo } from '../logic/ammo';
-import type { GrenadeProj, GunFx, Hero, WaveProj } from '../logic/types';
+import { chargeNow } from '../logic/draw';
+import { MOUTH } from '../logic/heavy';
+import { VW } from '../logic/consts';
+import { footRing } from './draw';
+import type { BeamFx, GrenadeProj, GunFx, Hero, MortarProj, WaveProj } from '../logic/types';
 import type { Pose } from './heroPose';
 import { g, px } from './gfx';
 import { drawEpicGun, epicGunHeld } from './epicGuns';
@@ -32,6 +36,9 @@ export function drawGun(h: Hero | null): void {
   if (k === 'flamer') { // a brass tank under the arm, a long nozzle
     px(-3, 0, 10, 8, BRASS); px(-3, 0, 10, 2, GOLD); px(1, 0, 2, 8, STONE_DK); px(7, 1, 11, 4, STONE_DK); px(7, 1, 11, 1, STONE_LT); px(18, 0, 4, 6, BRASS); px(21, 1, 1, 4, '#10142a'); px(9, 5, 2, 4, WOOD); return;
   }
+  if (k === 'gatling') { gatling(h!); return; }
+  if (k === 'mortar') { mortarTube(h!); return; }
+  if (k === 'starCannon' || h?.state === 'charge') { starGun(); return; }
   if (h?.state === 'guard' && lookBranch() === 'cannon') { // 重炮手: the cannon's barrel itself across the front
     g.save(); acrossGun(); px(-14, -4, 26, 8, STONE_DK); px(-14, -4, 26, 2, STONE_LT); px(-14, -2, 26, 3, STONE); px(-6, -5, 3, 10, BRASS); px(4, -5, 3, 10, BRASS); px(12, -6, 4, 12, STONE_DK); px(12, -6, 4, 2, STONE); px(15, -3, 1, 6, '#10142a'); g.restore(); return;
   }
@@ -40,6 +47,23 @@ export function drawGun(h: Hero | null): void {
   }
   if (h?.state === 'guard') { g.save(); acrossGun(); g.translate(-13, 0); revolver(false); g.restore(); return; }
   revolver(load);
+}
+/** 加特林 (BACKLOG 214): six barrels in a bundle at the hip, turning (which three are in the light goes round), a brass drum under it. */
+function gatling(h: Hero): void {
+  const n = Math.floor(h.mt * 40) % 3, live = h.mt >= (h.move?.hold?.from ?? 0);
+  px(0, 0, 8, 9, STONE_DK); px(0, 0, 8, 2, STONE); px(1, 8, 8, 7, BRASS); px(1, 8, 8, 1, GOLD); px(3, 10, 1, 4, WOOD_DK); px(6, 10, 1, 4, WOOD_DK); px(-3, 2, 3, 4, WOOD);
+  px(8, 0, 19, 9, '#10142a'); for (let i = 0; i < 3; i++) px(8, 1 + i * 3, 19, 2, (i + n) % 3 === 0 ? STONE_LT : (i + n) % 3 === 1 ? STONE : STONE_DK);
+  px(12, 0, 2, 9, BRASS); px(23, 0, 3, 9, BRASS); if (live) for (let i = 0; i < 3; i++) px(26, 1 + i * 3, 2, 2, (i + n) % 3 ? FIRE : GOLD); // the mouths glow
+}
+/** 迫击炮: a short fat tube stood on the floor in front, aslant to the sky, on two legs; it jumps as it fires. */
+function mortarTube(h: Hero): void {
+  const f = h.move?.barrage?.t ?? 0, dn = h.mt > f && h.mt < f + 0.1 ? 3 : 0;
+  g.save(); g.translate(18, 22 + dn); g.rotate(-1.2); px(-4, -6, 24, 11, '#10142a'); px(-3, -5, 22, 9, STONE_DK); px(-3, -5, 22, 2, STONE_LT); px(-3, -3, 22, 3, STONE); px(3, -6, 3, 11, BRASS); px(16, -7, 5, 13, STONE_DK); px(16, -7, 5, 2, STONE); px(20, -4, 1, 8, '#10142a'); g.restore();
+  px(12, 22, 15, 3, STONE_DK); px(12, 22, 15, 1, BRASS); px(25, 13, 2, 10, STONE_DK);
+}
+/** 星光炮: the thick barrel on the shoulder drawn out to its full length, a star-gold line down it. */
+function starGun(): void {
+  g.save(); g.translate(2, 0); px(-4, -6, 7, 7, WOOD); px(-4, -6, 7, 2, BRASS); px(3, -9, 21, 11, STONE_DK); px(3, -9, 21, 2, STONE_LT); px(3, -7, 21, 3, STONE); px(4, -3, 19, 1, GOLD); px(8, -10, 3, 13, BRASS); px(16, -10, 3, 13, BRASS); px(24, -11, 6, 15, STONE_DK); px(24, -11, 6, 2, STONE); px(29, -8, 1, 9, STAR); px(5, 2, 3, 5, WOOD_DK); g.restore();
 }
 /** 双枪客's other revolver, in the far hand (`p.far`); not while that hand is at something else. */
 export function farGun(p: Pose, x: number, by: number): void {
@@ -65,7 +89,7 @@ function duoPose(h: Hero, p: Pose): void {
   if (h.state === 'guard') { p.noGun = true; return; }
   if (['down', 'dead', 'getup', 'air', 'hurt'].includes(h.state) || p.ball || p.kneel) return;
   if (h.state === 'idle') { p.crouch += 1; p.legA = 5; p.legB = -5; p.far = [11, -18]; p.farTurn = 0.35; return; }
-  if (k && ['grenade', 'kick', 'reload', 'windup', 'turret', 'bigShot', 'flamer'].includes(k)) { p.noGun = true; return; }
+  if (k && ['grenade', 'kick', 'reload', 'windup', 'turret', 'bigShot', 'flamer', 'gatling', 'mortar', 'starCannon'].includes(k)) { p.noGun = true; return; }
   if (k && (k === 'atk1' || k === 'atk2' || (k === 'atk3' && s))) {
     const at = s![1]?.t ?? 0, b = t >= at + 0.034 ? clamp(1 - (t - at - 0.034) / 0.12, 0, 1) : 0; p.far = [14 - Math.round(3 * b), -25 - Math.round(3 * b)]; p.farTurn = -0.4 * b; return;
   }
@@ -78,6 +102,7 @@ function duoPose(h: Hero, p: Pose): void {
 function onePose(h: Hero, p: Pose, walk: () => void): void {
   if (h.state === 'run') p.arm = 0.6;
   if (h.state === 'guard') { p.arm = -0.1; p.far = [9, -21]; }
+  if (h.state === 'charge') { const c = Math.sin(h.st * 50) * 0.012; p.crouch = 4; p.lean = 2; p.arm = -0.03 + c; p.far = [14, -23]; p.legA = 9; p.legB = -9; return; } // 星光炮 (BACKLOG 214): braced on a wide stance, trembling
   if (h.state !== 'move' || !h.move) return;
   const k = h.mkey, t = h.mt, d = h.move;
   /** The arm thrown up by a shot at `at` s, by `up`, down again in a tenth of a second: level while its two frames of fire are there. */
@@ -98,6 +123,13 @@ function onePose(h: Hero, p: Pose, walk: () => void): void {
   } else if (k === 'bigShot') { // shouldered on a wide stance, thrown back by the shot
     const f = d.shots![0].t, u = t < f ? clamp(t / 0.12, 0, 1) : 1, b = kick(f, 1); p.crouch = 3 * u; p.lean = 2 * u + 8 * b; p.legA = 8 * u; p.legB = -8 * u; p.arm = -0.05 + 0.3 * b; p.far = [14, -23]; p.flare = b * 0.5;
   } else if (k === 'flamer') { p.crouch = 2; p.lean = -1; p.far = [11, -20]; p.arm = 0.03 * Math.sin(t * 40); still(); }
+  else if (k === 'gatling') { // at the hip, leaning into it, step by step
+    const on = t >= (d.hold?.from ?? 0), j = on ? Math.floor(t * 28) % 2 : 0; p.crouch = 3; p.lean = 4 - j; p.arm = 0.12 + 0.03 * j; p.far = [13, -17]; still(); if (Math.abs(h.vx) + Math.abs(h.vy) <= 12) { p.legA = 8; p.legB = -7; }
+  } else if (k === 'mortar') { // down over the tube, a hand to the ear as it goes
+    const f = d.barrage?.t ?? 0, u = clamp(t / 0.16, 0, 1) * clamp((d.dur - t) / 0.14, 0, 1); p.crouch = 7 * u; p.lean = (t < f ? 5 : -2) * u; p.arm = 0.15; p.legA = 7; p.legB = -8; if (t >= f) p.far = [4, -31];
+  } else if (k === 'starCannon') { // thrown back by it
+    const b = clamp(1 - (t - 0.06) / 0.4, 0, 1) * (t >= 0.06 ? 1 : 0); p.crouch = 4; p.lean = 2 - 8 * b; p.arm = -0.03 - 0.12 * b; p.legA = 9; p.legB = -9; p.far = [14, -23]; p.flare = b;
+  }
   else if (k === 'vent') { // hunched over it, then both arms flung out to the sides
     const f = d.ring!.t, u = t < f ? t / f : 1, b = t < f ? 0 : clamp(1 - (t - f) / (d.dur - f), 0, 1); p.crouch = t < f ? 5 * u : 3 * b; p.lean = t < f ? 5 * u : -4 * b; p.arm = t < f ? 0.9 : -0.25 * b + 1.1 * (1 - b); p.legA = 8; p.legB = -8; p.far = t < f ? [6, -20] : [-13, -27]; p.flare = b;
   }
@@ -144,12 +176,49 @@ export function drawGunFx(p: GunFx, x: number, y: number): void {
   else { px(x - 2, y - 2, 5, 3, WOOD_DK); px(x - 2, y - 2, 4, 2, p.col); px(x - 2, y - 2, 4, 1, GOLD); }
 }
 
+/** 迫击炮's shell (BACKLOG 214): off out of the top of the picture, then down on its spot. */
+export function drawMortar(p: MortarProj, cam: number): void {
+  const UP = 0.3, DOWN = 0.22, H = 250, left = p.T - p.t, shell = (x: number, y: number, tail: number): void => {
+    const w = Math.floor(p.t * 40) % 2; for (let i = 1; i < 5; i++) px(x - 2 + (i + w) % 2, y + tail * i * 6 - 2, 4 - (i >> 1), 6, i < 2 ? GOLD : i < 4 ? FIRE : STONE_DK);
+    px(x - 4, y - 5, 8, 10, '#1b1b22'); px(x - 3, y - 6, 6, 12, '#1b1b22'); px(x - 2, y - 4, 2, 4, STONE); px(x - 1, y - 1, 3, 3, GOLD);
+  };
+  const u = (p.t - p.i * 0.04) / UP; if (u > 0 && u < 1) shell(Math.round(p.x0 - cam + p.face * (8 + p.i * 4) * u), Math.round(p.y0 - 30 - H * u), 1);
+  if (left < DOWN) shell(Math.round(p.x - cam), Math.round(p.y - 6 - H * (left / DOWN)), -1);
+}
+/** Where it comes down, on the floor: a faint ring of lamp orange the size of its blast, a second one closing on it. The hero's own: thin, no fill, not an enemy's warning. */
+export function drawMortarSpot(p: MortarProj, cam: number): void {
+  const r = p.B.r * p.big, k = clamp((p.T - p.t) / p.T, 0, 1), a = g.globalAlpha; g.strokeStyle = '#ffb347'; g.lineWidth = 1;
+  g.globalAlpha = a * 0.4; g.beginPath(); g.ellipse(p.x - cam, p.y, r, r * p.B.yScale, 0, 0, Math.PI * 2); g.stroke();
+  g.globalAlpha = a * 0.6 * (1 - k); g.beginPath(); g.ellipse(p.x - cam, p.y, r * k, r * p.B.yScale * k, 0, 0, Math.PI * 2); g.stroke(); g.globalAlpha = a;
+}
+/** 星光炮 charging, in the hero's own space: a ball of star gold growing at the mouth, motes drawn into it, the ring at the feet closing as 拔刀术's does. */
+export function drawStarCharge(by: number): void {
+  const c = chargeNow(); if (!c) return;
+  const x = MOUTH.x, y = -MOUTH.z + by, r = c.flash ? 11 : 2 + Math.round(c.p * 6), a = g.globalAlpha, op = g.globalCompositeOperation;
+  for (let i = 0; i < 6; i++) { const u = 1 - ((game.atime * 1.8 + i / 6) % 1), q = i * 2.4 + 1; g.globalAlpha = a * (1 - u) * 0.9; px(x + Math.cos(q) * u * 24, y + Math.sin(q) * u * 18, 2, 2, i % 2 ? GOLD : STAR); }
+  /** A round ball, row by row. */
+  const ball = (q: number, col: string): void => { for (let v = -q; v < q; v++) { const w = Math.round(Math.sqrt(q * q - (v + 0.5) ** 2)); if (w) px(x - w, y + v, w * 2, 1, col); } };
+  g.globalCompositeOperation = 'lighter'; g.globalAlpha = a * (0.12 + 0.12 * c.p); ball(r + 4, GOLD); ball(r + 1, GOLD); g.globalCompositeOperation = op;
+  g.globalAlpha = a; ball(Math.max(2, Math.round(r * 0.7)), GOLD); ball(Math.max(1, Math.round(r * 0.4)), STAR);
+  footRing(c.p, c.flash, a); g.globalAlpha = a;
+}
+/** 星光炮's light: across the picture, widest at once, thinning out; a strip of it along the floor as deep as it strikes. */
+export function drawBeam(p: BeamFx, cam: number): void {
+  const k = clamp(p.life / p.max, 0, 1), x = Math.round(p.x - cam), y = Math.round(p.y - p.z), a = g.globalAlpha, to = p.face > 0 ? VW : 0, x0 = Math.min(x, to), w = Math.abs(to - x); if (p.face > 0 ? x >= VW : x <= 0) return;
+  const band = (h: number, col: string, q: number): void => { h = Math.max(1, Math.round(h * Math.min(1, k * 1.6))); g.globalAlpha = a * q * Math.min(1, k * 2); px(x0, y - (h >> 1), w, h, col); };
+  g.globalAlpha = a * 0.3 * k; px(x0, Math.round(p.y - p.w / 4), w, Math.round(p.w / 2), GOLD);
+  band(p.h + 8, GOLD, 0.25); band(p.h, GOLD, 0.6); band(p.h * 0.66, p.col, 0.95); band(p.h * 0.28, '#ffffff', 1); g.globalAlpha = a;
+}
 /** A bullet (docs/ART.md): a short star-gold line, 6 px of faint tail; the 重弹 a size bigger. */
 export function drawBullet(p: WaveProj, sx: number): void {
   if (p.look === 'shell') { // 加农炮's (BACKLOG 205): a black iron ball with a star-gold core, fire and smoke behind
     const y = Math.round(p.y - p.z), f = p.face, a = g.globalAlpha, w = Math.floor(p.t * 40) % 2;
     for (let i = 0; i < 4; i++) { g.globalAlpha = a * (0.7 - i * 0.15); px(sx - f * (9 + i * 6) - 3, y - 3 + i % 2 + w, 6, 6 - i, i < 1 ? FIRE : i < 2 ? '#c46a2a' : STONE_DK); }
     g.globalAlpha = a; px(sx - 4, y - 6, 8, 12, '#1b1b22'); px(sx - 6, y - 4, 12, 8, '#1b1b22'); px(sx - 4, y - 5, 4, 2, STONE); px(sx - 2, y - 2, 5, 5, GOLD); px(sx - 1, y - 1, 3, 3, STAR); return;
+  }
+  if (p.look === 'tracer') { // 加特林's (BACKLOG 214): a bundle of thin star-gold lines, never two the same height
+    const f = p.face, y = Math.round(p.y - p.z), at = (d: number, w: number): number => (f > 0 ? sx - d - w : sx + d);
+    px(at(0, 9), y, 9, 1, STAR); px(at(5, 8), y - 2, 8, 1, GOLD); px(at(9, 7), y + 2, 7, 1, GOLD); return;
   }
   if (p.look === 'ball') { // 黄铜 5 件's (BACKLOG 211): a ball of brass fire, a gold heart, its tail breaking up behind; 双枪客's kind colours the tail
     const y = Math.round(p.y - p.z), f = p.face, a = g.globalAlpha, w = Math.floor(p.t * 40) % 2, c = ammoCol(p.ammo) ?? FIRE;

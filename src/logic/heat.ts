@@ -25,14 +25,16 @@ export function heatNow(): { v: number; max: number; lock: number } | null { con
 export const heatUpAt = (v: number): number => (core()?.per ?? 0) * v;
 /** 过热's "deal more" now: none while locked. */
 export const heatUp = (): number => (S.lock > 0 ? 0 : heatUpAt(S.v));
+/** How full it is, 0 to 1: 星光炮 charges that much faster (BACKLOG 214); 0 for any other branch, or locked. */
+export const heatShare = (): number => { const H = core(); return H && !(S.lock > 0) ? S.v / H.max : 0; };
 /** Skill `k` is a 重火器 locked by 过热: a press does nothing. */
 export const heatLocks = (k: SkillKey): boolean => S.lock > 0 && !!core() && skillSpec(k)?.cat === 'heavy' && takesPassives(k);
 /** Sets the heat (the tests, the debug interface). */
 export function setHeat(v: number): void { const H = core(); if (H) { S.v = Math.max(0, Math.min(H.max, v)); S.idle = 0; S.lock = 0; S.warned = S.v >= H.warn; } }
 
-/** 重火器 `k` fires once (a shell, a lick of fire): hotter by its `heat`; full, it locks. One already going while it locks goes on to its end, without heating. */
-export function heatFire(e: Hero, k: string | null): void {
-  const H = core(), n = k ? skillSpec(k)?.heat : undefined; if (!H || !n || S.lock > 0 || !takesPassives(k)) return;
+/** 重火器 `k` fires once (a shell, a lick of fire): hotter by its `heat`; full, it locks. One already going while it locks goes on to its end, without heating. `share`: of its `heat` (加特林's is a second's, BACKLOG 214). */
+export function heatFire(e: Hero, k: string | null, share = 1): void {
+  const H = core(), n = k ? (skillSpec(k)?.heat ?? 0) * share : 0; if (!H || !n || S.lock > 0 || !takesPassives(k)) return;
   S.v = Math.min(H.max, S.v + n); S.idle = 0;
   if (S.v >= H.max - 1e-9) {
     S.lock = H.lock; branchTally.overheats++; sfx('steam'); shake(2);
