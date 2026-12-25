@@ -17,7 +17,7 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLEl
   const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e;
 }
 /** A number box; `on` gets its value (NaN when blank) after a change, then `after` brings the panel in line. */
-function num(id: string, on: (v: number) => void, after: () => void, step = '1'): HTMLInputElement {
+function numBox(id: string, on: (v: number) => void, after: () => void, step = '1'): HTMLInputElement {
   const box = el('input', { type: 'number', id, step });
   box.addEventListener('change', () => { on(box.value.trim() === '' ? NaN : Number(box.value)); box.blur(); after(); });
   return box;
@@ -26,14 +26,14 @@ function num(id: string, on: (v: number) => void, after: () => void, step = '1')
 /** The block's elements (the panel puts them under 主角); `after` is the panel's sync. */
 export function heroBlock(after: () => void): HTMLElement[] {
   const T = TXT.dojo, N = TXT.statNames;
-  const lv = num('dkHeroLv', (v) => setHeroLv(v), after); lv.min = '1'; lv.max = String(maxLv());
+  const lv = numBox('dkHeroLv', (v) => setHeroLv(v), after); lv.min = '1'; lv.max = String(maxLv());
   return [
     el('label', {}, T.heroLv, lv),
     el('h4', { textContent: T.attrs }),
     el('div', { className: 'dsub', textContent: T.setTo }),
-    ...MAIN_STATS.map((k) => el('label', {}, N[k], num('dkSet_' + k, (v) => setMain({ [k]: Number.isFinite(v) ? v : null }), after))),
+    ...MAIN_STATS.map((k) => el('label', {}, N[k], numBox('dkSet_' + k, (v) => setMain({ [k]: Number.isFinite(v) ? v : null }), after))),
     el('div', { className: 'dsub', textContent: T.addTo }),
-    ...ADD_KEYS.map((k) => el('label', {}, N[k], num('dkAdd_' + k, (v) => setAttrs({ [k]: Number.isFinite(v) ? (PCT.has(k) ? v / 100 : v) : 0 }), after, PCT.has(k) ? '5' : '10'), PCT.has(k) ? '%' : '')),
+    ...ADD_KEYS.map((k) => el('label', {}, N[k], numBox('dkAdd_' + k, (v) => setAttrs({ [k]: Number.isFinite(v) ? (PCT.has(k) ? v / 100 : v) : 0 }), after, PCT.has(k) ? '5' : '10'), PCT.has(k) ? '%' : '')),
     el('div', { className: 'dr' }, el('button', { id: 'dkClearAttrs', className: 'sm', textContent: T.clearAttrs, onclick: () => { clearAttrs(); after(); } })),
     // 残光 (BACKLOG 152, SPEC M5.5 6.): any of them ticked on for the 修炼场's fights
     el('h4', { textContent: T.boons }),

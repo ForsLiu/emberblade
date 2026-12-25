@@ -20,7 +20,7 @@ import { howMany, musterLands, musterNow } from './muster';
 import { branchData, skillSpec } from './branch';
 import { branchTally } from './stats';
 import { extraHit } from './extraHit';
-import { clockGearKey, crumbBig, farWound, hatch, heartDue, heartNext, mitesFollow, miteTick, resetClockGear, spill, springK, stroll, volleyHit, windFar, type Crumbs } from './clockGear';
+import { clockGearKey, crumbBig, farWound, hatch, heartDue, heartNext, mitesFollow, mitesNow, miteTick, resetClockGear, spill, springK, stroll, volleyHit, windFar, type Crumbs } from './clockGear';
 import type { BlastSpec, HitSpec, MachineSpec, MoveSpec, RallySpec } from './data';
 import type { Hero, Mon } from './types';
 
@@ -55,7 +55,7 @@ const rank = (m: Mon): number => (m.kind === 'boss' ? 0 : isElite(m) ? 1e4 : 2e4
 /** Every hit of the hero's side on an enemy (logic/combat.ts): one of the hero's own is what the machines wait for, not one a set or a 史诗 brings (`extra`): a machine's hit could set that off, and they would go on by themselves. False: a machine's, or not the one of this blow to follow (the HP bar stays too). */
 export function foeStruck(m: Mon, extra: boolean): boolean { if (S.mine) return false; if (extra) return true;
   // one blow on several: the boss or the elite among them, else the nearest to the hero, is the one being fought
-  if (S.all.length && S.foe && S.at === game.atime && !S.foe.dead && rank(S.foe) <= rank(m)) return false;
+  if ((S.all.length || mitesNow().length) && S.foe && S.at === game.atime && !S.foe.dead && rank(S.foe) <= rank(m)) return false;
   S.foe = m; S.hit = m; S.at = game.atime; return true; }
 /** The hero has struck an enemy within the last `active` s. */
 export const machinesActive = (): boolean => game.atime - S.at <= W.D.moves.gunner.active;

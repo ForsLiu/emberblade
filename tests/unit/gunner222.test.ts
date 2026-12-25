@@ -135,6 +135,10 @@ describe('蜂后', () => {
     fresh({}, '蜂后'); press('muster'); steps(1); press('grenade'); steps(0.5); expect(machinesOut().some((q) => q.small)).toBe(true); expect(mitesNow()).toHaveLength(0);
     fresh({}, '蜂后'); const m = foe(90); press('windup'); steps(2); expect(dmg('windup')).toBeGreaterThan(0); expect(dmg('蜂后')).toBe(0); expect(lost(m)).toBe(dmg('windup'));
   });
+  it('no machine left, only the little ones: of several struck at once they too go for the boss, whoever was struck last', () => {
+    fresh({}, '蜂后'); cast('turret'); const b = makeMon('boss', h().x + 60, h().y, 'foreman'); Object.assign(b, { hp: 1e9, maxHp: 1e9, cd: 1e9 }); W.ents.push(b); go(b, 'idle'); b.cd = 1e9; const m = foe(60); of('turret')[0].left = STEP; tick(STEP); expect(machinesOut()).toHaveLength(0); expect(mitesNow()).toHaveLength(2);
+    press('scatter'); const shots = new Set<number>(); steps(0.25, () => { for (const q of mitesNow()) if (q.shot) shots.add(q.shot.x); }); expect(lost(m)).toBeGreaterThan(0); expect(lost(b)).toBeGreaterThan(0); expect(gear('蜂后')).toBeGreaterThan(0); for (const q of mitesNow()) if (q.shot) expect(Math.abs(q.shot.x - (b.x - (q.face * b.w) / 4))).toBeLessThan(6);
+  });
   it('they come along into the next room; the gun put away, they are gone', () => { fresh({}, '蜂后'); cast('turret'); game.dojo = null; enterRoom(0); expect(mitesNow()).toHaveLength(2); for (const q of mitesNow()) expect(Math.abs(q.x - h().x)).toBeLessThan(40); save.worn.weapon = 0; steps(0.1); expect(mitesNow()).toHaveLength(0); });
 });
 
