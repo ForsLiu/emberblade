@@ -3,6 +3,8 @@
 // 发条师 (BACKLOG 208): 上发条, a loosened spring, its last seconds, 齐射's target over a head, the little row on the HUD. 火焰喷射器's tongue of fire is here too: over the crowd.
 import { BARREL, legionAll, legionNow, machinesOut, rallyMark, runsLow, type Machine } from '../logic/machines';
 import { drawApart, drawBee, drawGuard, drawSeams, overheated, SIZE } from './machinesBig';
+import { flight } from './muster';
+import { musterNow } from '../logic/muster';
 import { ARM_MOUTH, armsHeld, armsNow } from '../logic/exosuit';
 import { NOZZLE } from '../logic/heavy';
 import { VW } from '../logic/consts';
@@ -57,11 +59,11 @@ function drawTurret(q: Machine): void {
 const hides = (q: Machine): number => (q.M.kind === 'guard' && W.ents.some((m) => (m.kind === 'boss' || (m.kind === 'post' && m.post?.size !== 'mob') || isElite(m)) && !m.dead && m.y < q.y && Math.abs(m.x - q.x) < m.w / 2 + SIZE.guard[0] / 2 + 12) ? FAINT : 1);
 /** One machine; a 炮台's shot is a thin star-gold line to what it struck. */
 export function drawMachine(q: Machine, cam: number): void {
-  const x = Math.round(q.x - cam); if (x < -40 || x > VW + 40) return;
+  const fl = flight(q); if (!fl) return; const x = Math.round(q.x + fl.dx - cam); if (x < -40 || x > VW + 40) return; // part of 总装巨像, on its way there or home (BACKLOG 219)
   const a = g.globalAlpha, h = W.hero, tint = tintColor(); g.globalAlpha = a * Math.min(h && q.y > h.y ? solidity(q.x, q.y, SIZE[q.M.kind][0] / 2) : 1, hides(q)); // (only one in front of the hero could hide them)
   const hot = q.off === null ? overheated() : 0;
   if (game.atime - q.wound < 0.1) setTint('#ffe9b0'); // all of it lights up as it is wound
-  g.save(); g.translate(x + (hot ? Math.round(Math.sin(q.t * 90) * 1.5) : 0), Math.round(q.y)); g.scale(q.face, 1); g.save();
+  g.save(); g.translate(x + (hot ? Math.round(Math.sin(q.t * 90) * 1.5) : 0), Math.round(q.y + fl.dy)); g.scale(q.face, 1); if (q.small) g.scale(0.56, 0.56); g.save();
   if (q.off !== null) drawApart(q); else if (q.M.kind === 'windup') drawRunner(q); else if (q.M.kind === 'turret') drawTurret(q); else if (q.M.kind === 'bee') drawBee(q, runsLow(q)); else drawGuard(q, runsLow(q), (u, v) => key(u, v, q));
   g.restore(); if (hot) drawSeams(q, hot); g.restore(); setTint(tint);
   const s = q.shot, bee = q.M.kind === 'bee'; if (s && game.atime - s.at < 0.07) { g.strokeStyle = bee ? BRASS_LT : GOLD; g.lineWidth = 1; g.beginPath(); g.moveTo(x + q.face * (bee ? 8 : 14), q.y - (bee ? q.z - 1 : BARREL)); g.lineTo(s.x - cam, s.y - s.z); g.stroke(); px(Math.round(s.x - cam) - 1, Math.round(s.y - s.z) - 1, 3, 3, STAR); }
@@ -82,7 +84,7 @@ export function drawRallyMark(cam: number): void {
 export function drawMachineKeys(cam: number): void {
   if (!legionNow()) return;
   for (const q of machinesOut()) {
-    if (q.off !== null) continue;
+    if (q.off !== null || q.joined || q.small) continue;
     const x = Math.round(q.x - cam), top = Math.round(q.y) - (SIZE[q.M.kind][1] + (q.M.kind === 'windup' ? 5 : 2) + Math.round(q.z)), age = game.atime - q.wound; if (x < -20 || x > VW + 20) continue;
     if (age < WOUND) {
       const w = Math.max(1, Math.round(Math.abs(Math.cos((age / WOUND) * Math.PI * 3)) * 5)), y = top - 26 - Math.round(Math.sin((age / WOUND) * Math.PI) * 3);
@@ -108,10 +110,10 @@ export function drawMachinesHud(x: number, y: number): { n: number; shown: numbe
   const n = legionAll(), all = machinesOut().slice(0, SHOWN); if (!n) return null;
   const R = (a: number, b: number, c: number, d: number, col: string): void => { cx.fillStyle = col; cx.fillRect(a * S, b * S, c * S, d * S); };
   all.forEach((q, i) => {
-    const u = x + i * 8.5, low = runsLow(q); cx.globalAlpha = q.off === null ? 1 : 0.35; // in pieces (BACKLOG 215)
+    const u = x + i * 8.5, low = runsLow(q), full = !!q.joined || !!musterNow(); /* 总动员: none runs down */ cx.globalAlpha = q.off === null ? 1 : 0.35; // in pieces (BACKLOG 215)
     R(u - 0.6, y - 0.6, 8.2, 10, '#0b0810');
     ICON[q.M.kind].forEach((row, j) => { for (let c = 0; c < 7; c++) if (row[c] === '#') R(u + c, y + j, 1.02, 1.02, low && (q.t * 1.6) % 1 < 0.5 ? FIRE : j < 2 ? '#f0d38a' : '#c9a24a'); });
-    R(u, y + 7.7, 7, 1.2, '#232a4a'); R(u, y + 7.7, 7 * Math.min(1, q.left / q.M.life), 1.2, low ? FIRE : '#c9a24a'); cx.globalAlpha = 1;
+    R(u, y + 7.7, 7, 1.2, '#232a4a'); R(u, y + 7.7, full ? 7 : 7 * Math.min(1, q.left / q.M.life), 1.2, low ? FIRE : full ? GOLD : '#c9a24a'); cx.globalAlpha = 1;
   });
   return { n, shown: all.length, low: all.filter((q) => q.off === null && runsLow(q)).length, end: x + all.length * 8.5 };
 }

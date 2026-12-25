@@ -35,6 +35,8 @@ import { unleashRow } from './awake';
 import { lordRiposte } from './commander';
 import { fieldGuard, fieldHit } from './swordField';
 import { suitGuard } from './exosuit';
+import { musterGuard } from './muster';
+import { punchBy } from './colossus';
 import { crackCrystal } from './beetle';
 import { pickCopies } from './shadowCopy';
 import { bentLeft, lampOnBreak, newTide } from './tide';
@@ -101,7 +103,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   // 格挡 (BACKLOG 112): an enemy's hit reaching the hero in the 完美格挡 window misses, and that is the 完美格挡
   // 血星 (BACKLOG 114): a share of the hit it stopped (the formula's number) goes into the star
   // 统领降临 (BACKLOG 115): he strikes back at the one that struck
-  if (status === 'inv') { if (!fromHero && t === hero && guardPerfect(hero)) { starGuard(directDmg(monTerms(a, h.mult || 1, hero)), a); lordRiposte(a); fieldGuard(a); suitGuard(a); } return false; }
+  if (status === 'inv') { if (!fromHero && t === hero && guardPerfect(hero)) { starGuard(directDmg(monTerms(a, h.mult || 1, hero)), a); lordRiposte(a); fieldGuard(a); suitGuard(a); musterGuard(a); } return false; }
   const key = src ?? hero?.mkey ?? 'other';
   // 跟出来的伤害 (BACKLOG 128): a set's or 史诗's hit takes the formula but brings none of the reactions below
   const extra = fromHero && isExtra(key);
@@ -151,7 +153,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   if (t.kind === 'boss') {
     const M = bossOf(t);
     if (t.state === 'seated') wakeBoss(t); // striking a seated boss starts the fight (BACKLOG 34)
-    if (fromHero && !machineAlone(key)) struckWhilePausing(t, cast ?? hero?.cast ?? 0); // 雷纳德's hand (BACKLOG 107): remembered
+    if (fromHero && !machineAlone(key)) struckWhilePausing(t, punchBy() ?? cast ?? hero?.cast ?? 0); // 雷纳德's hand (BACKLOG 107): remembered
     t.kb = dir * (h.heavy ? M.pushHeavy : M.push);
     if (h.heavy && !extra && breakable(t)) interrupt(t);
     else if (status !== 'armor' && ['idle', 'walk', 'recover'].includes(t.state)) { go(t, 'flinch'); t.vx = dir * 20; t.cd = Math.max(t.cd, M.flinchCd ?? 0.5); } // 赛琳娜 (BACKLOG 118): `flinchCd` 0, a flinch does not hold her next move back

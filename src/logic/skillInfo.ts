@@ -35,6 +35,8 @@ import { artWeapon, chargeOf, cutOf, drawArt, slashWaves, weaponPct } from './bl
 import { turnMarks, type Turn } from './wheel';
 import { killHealOf } from './guillotine';
 import { armShare, bombsAt, isArm } from './exosuit';
+import { colossusNow, punchMult } from './colossus';
+import { machinesOut } from './machines';
 import { heatNow, heatUp, heatUpAt, ventBlow } from './heat';
 import type { BranchId, MoveSpec, SkillKey, SkillSpec } from './data';
 
@@ -54,8 +56,8 @@ type Timed = { mult?: number; t: number };
 /** Skill data as the info reads it. */
 type Spec = MoveSpec & {
   name: string; desc?: string; lv: number; mp?: number; cd?: number; hp?: number; lowHp?: number; heal?: number; from?: string;
-  unleash?: { fall?: { pull: { mult: number; time: number; every: number }; blast: { mult: number }; rings: { mult: number } }; charge?: { mult: number; rows: number[] }; carpet?: NonNullable<SkillSpec['unleash']>['carpet'] };
-  awaken?: { lord?: { burst: { mult: number }; riposte: { mult: number } }; suit?: { land: { blast: { mult?: number } }; guns: { mult: number }; fist: { mult: number }; shoulder: { blast: { mult?: number } } } };
+  unleash?: { fall?: { pull: { mult: number; time: number; every: number }; blast: { mult: number }; rings: { mult: number } }; charge?: { mult: number; rows: number[] }; carpet?: NonNullable<SkillSpec['unleash']>['carpet']; colossus?: NonNullable<SkillSpec['unleash']>['colossus'] };
+  awaken?: { lord?: { burst: { mult: number }; riposte: { mult: number } }; suit?: { land: { blast: { mult?: number } }; guns: { mult: number }; fist: { mult: number }; shoulder: { blast: { mult?: number } } }; muster?: { small: { mult?: number }; arc: { hit: Hit }; land: { mult?: number } } };
   circle?: { t: number; erupt: Hit; status: string }; detonate?: Timed; cut?: Timed; panel?: { first?: number }; grab?: { mult: number; ticks: number[] }; pull?: { mult: number }; summon?: { mult?: number; third: { mult: number } }; turns?: Turn[]; wave?: Timed & { pierce?: boolean; n?: number };
 };
 
@@ -115,6 +117,8 @@ function partsOf(s: Spec, ring = false): [keyof typeof TXT.tip.parts, number, nu
   const lo = s.awaken?.lord; if (lo) { add('burst', lo.burst.mult); add('lord', lo.riposte.mult); }
   const su = s.awaken?.suit; if (su) { add('landing', su.land.blast.mult); add('suitGun', su.guns.mult, 2); add('fist', su.fist.mult); add('shoulder', su.shoulder.blast.mult); } // 天降重装 (BACKLOG 217): the box, a press of 普攻, the third up close
   const cp = s.unleash?.carpet; if (cp) { add('bomb', cp.blast.mult, bombsAt(cp, heatNow()?.v ?? 0) - 1); add('lastBomb', cp.last.mult); } // 地毯轰炸 (BACKLOG 218): as many as at the heat now
+  const mu = s.awaken?.muster; if (mu) { add('small', mu.small.mult); add('arc', mu.arc.hit.mult); add('landing', mu.land.mult); } // 总动员 (BACKLOG 219)
+  const co = s.unleash?.colossus; if (co) add('colossus', punchMult(co, colossusNow()?.n ?? machinesOut().filter((q) => q.M.kind !== 'windup').length)); // 总装巨像: of as many as are out now
   const ch = s.unleash?.charge; if (ch) add('charge', ch.mult); // each row strikes once; one enemy is on one row, or two (review 115)
   // a skill with only one striking part calls it 伤害
   if (out.length === 1 && out[0][0] === 'hits') out[0][0] = 'hit';
@@ -324,6 +328,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   const lord = data.awaken?.lord;
   if (lord) { push(T.lordSafe); push(T.lordCircle); push(T.lordSword); push(T.lordRequiem); push(T.lordPossess); push(fill(T.lordKnight, { 个数: lord.knights })); push(T.lordRiposte); }
   const suit = data.awaken?.suit; if (suit) { push(fill(T.suitMs, { 百分比: num(suit.ms * 100, 1) })); push(T.suitArms); push(T.suitHeat); push(T.suitGuns); push(T.suitShoulder); push(fill(T.suitGuard, { 个数: suit.shoulder.guard })); push(T.suitCarpet); } // 天降重装 (BACKLOG 217, 218)
+  if (data.awaken?.muster) for (const l of [T.musterSpring, T.musterArc, T.musterLit, T.musterSmall, T.musterGuard, T.musterColossus]) push(l); // 总动员 (BACKLOG 219)
   // 剑域 (BACKLOG 116, docs/STORY.md 觉醒技): its own lines, from the data the fight reads (logic/swordField.ts)
   if (fld) {
     push(T.fieldEach); push(T.fieldWeapon); push(fill(T.fieldSwap, { 个数: fld.swapVolley })); push(T.fieldVolley);

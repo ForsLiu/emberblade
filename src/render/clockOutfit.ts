@@ -27,11 +27,15 @@ export function packKey(x: number, y: number, t: number): void {
 /** One little brass head over the edge of the pack: a dome, one bright eye. */
 function peek(x: number, y: number, look: number): void { px(x + 1, y, 3, 1, MARK); px(x, y + 1, 5, 4, LAMP_EDGE); px(x + 4, y + 1, 1, 4, LEATHER[0]); px(x + 1 + look, y + 2, 2, 2, INK_LINE); px(x + 1 + look, y + 2, 1, 1, TIP); }
 /** The pack on the back, full to bursting, with its key and whoever is looking out. */
-export function pack(x: number, by: number, sway: number, t: number): void {
+/** `open` (总动员, BACKLOG 219): the lid thrown back, twice as many heads jostling out of it. */
+export function pack(x: number, by: number, sway: number, t: number, open = false): void {
   x = Math.round(x); const s = Math.round(Math.max(-1, Math.min(1, sway * 0.4)));
   packKey(x - 14, -22 + by + s, t);
   const up = (k: number): number => (Math.sin(t * 1.7 + k * 2.1) > 0.3 ? 1 : 0), look = Math.sin(t * 0.9) > 0 ? 1 : 0;
-  peek(x - 14, -36 + by - up(0) + s, look); peek(x - 9, -37 + by - up(1), 1 - look);
+  if (open) {
+    const hop = (k: number): number => Math.round(Math.abs(Math.sin(t * 9 + k * 1.9)) * 4); limb(x - 15, -32 + by + s, x - 22, -41 + by + s, 4, 3, CANVAS); // the lid
+    peek(x - 16, -39 + by - hop(0) + s, look); peek(x - 8, -40 + by - hop(1), 1 - look); peek(x - 12, -36 + by - hop(2), look);
+  } else { peek(x - 14, -36 + by - up(0) + s, look); peek(x - 9, -37 + by - up(1), 1 - look); }
   bitmap(x - 15, -32 + by + s, ['.CCCCCCCCDD.', 'CCDDDDDDDDDE', 'aabbbbbbbbbc', 'aabbbbbbbbbc', 'abbBBbbbbbcc', 'abbBBbbbbbcc', 'aabbbbbbbbbc', 'abbbbbbbbbbc', 'abDDDDDDbbcc', 'abDEEEEDbbcc', 'abDEEEEDbbcc', 'abDDDDDDbbcc', 'abbbbbbbbbcc', '.abbbbbbbcc.', '..ccccccccc.'], PAL);
 }
 /** The apron over the shirt: a bib with its strap, a row of three pockets with tools in them; below the belt it hangs to the knee. */

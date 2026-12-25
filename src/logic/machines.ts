@@ -4,7 +4,7 @@
 // `moves.gunner.active` s of the hero's own last hit, at the enemy the hero is fighting, else at the nearest it reaches; the
 // 发条兵 is sent by the press itself. No actors: they take no hits, block nobody and have no outline. What they strike is the
 // skill's (damage module, stats). Numbers: data/skills.json `machine`. 亡灵骑士's table (knight.ts) is its own. 旋翼蜂 (logic/bees.ts), 铁卫
-// (logic/ironGuard.ts) and 超载 (logic/overload.ts) of BACKLOG 215 are in the same table.
+// (logic/ironGuard.ts) and 超载 (logic/overload.ts) of BACKLOG 215 are in the same table; 总动员 and 总装巨像 (BACKLOG 219): logic/muster.ts, colossus.ts.
 import { game, W, sfx } from './state';
 import { ROOM } from './consts';
 import { clamp, rnd } from './util';
@@ -16,6 +16,7 @@ import { isElite, statusOf } from './status';
 import { blast } from './blast';
 import { beeStep, dive } from './bees';
 import { guardStep } from './ironGuard';
+import { howMany, musterLands, musterNow } from './muster';
 import { branchData, skillSpec } from './branch';
 import { branchTally } from './stats';
 import type { BlastSpec, HitSpec, MachineSpec, MoveSpec, RallySpec } from './data';
@@ -26,23 +27,23 @@ type Gun = Extract<MachineSpec, { kind: 'turret' }>;
 /** One 齐射: whose blows these are, and whether its first (a 重击) is still to come. */
 export interface Volley { R: RallySpec; cast: number; heavy: boolean }
 /** `left` of `life`: spring left, s; `loose`: how many times it was wound again; `big`: its range factor; `ran`: px a 发条兵 has run; `next`: s to a 炮台's next shot; `shot`: its last one, for the picture. */
-export interface Machine { M: MachineSpec; src: string; cast: number; x: number; y: number; face: number; left: number; life: number; loose: number; big: number; t: number; ran: number; /** a 发条兵 there: s until it has hopped and goes off */ hop: number | null; next: number; target: Mon | null; /** 吉莉's in the 训练场 (BACKLOG 210): its spring does not run down, and winding it never loosens it */ stay?: true; /** wound: game time, the evade that did it, s it still works faster */ wound: number; by: number; quick: number; /** the 齐射 it is in: a 炮台's shots left and s to the next */ volley: Volley | null; burst: { left: number; next: number } | null; /** px up (a 旋翼蜂) */ z: number; /** which of those set down with it */ i: number; /** 超载 blew it apart: s until it is whole again */ off: number | null; /** a 旋翼蜂 on its way down on somebody in 齐射: s since it set off */ dive: number | null; /** a 铁卫's arms closing: s into it, whom it has caught and how far each has to come (px); its fists: s until they come down */ grab: { t: number; got: { m: Mon; dx: number; dy: number }[] | null } | null; fist: number | null; /** when it last stopped a bullet */ rang: number; shot: { at: number; x: number; y: number; z: number } | null }
+export interface Machine { M: MachineSpec; src: string; cast: number; x: number; y: number; face: number; left: number; life: number; loose: number; big: number; t: number; ran: number; /** a 发条兵 there: s until it has hopped and goes off */ hop: number | null; next: number; target: Mon | null; /** 吉莉's in the 训练场 (BACKLOG 210): its spring does not run down, and winding it never loosens it */ stay?: true; /** wound: game time, the evade that did it, s it still works faster */ wound: number; by: number; quick: number; /** the 齐射 it is in: a 炮台's shots left and s to the next */ volley: Volley | null; burst: { left: number; next: number } | null; /** px up (a 旋翼蜂) */ z: number; /** which of those set down with it */ i: number; /** 超载 blew it apart: s until it is whole again */ off: number | null; /** one of 总动员's little 发条兵 */ small?: true; /** it is in 总装巨像 now */ joined?: true; /** on its way into 总装巨像, or home from it: since when, from or to where (looks only) */ way?: { at: number; x: number; y: number }; /** a 旋翼蜂 on its way down on somebody in 齐射: s since it set off */ dive: number | null; /** a 铁卫's arms closing: s into it, whom it has caught and how far each has to come (px); its fists: s until they come down */ grab: { t: number; got: { m: Mon; dx: number; dy: number }[] | null } | null; fist: number | null; /** when it last stopped a bullet */ rang: number; shot: { at: number; x: number; y: number; z: number } | null }
 
 const S = { all: [] as Machine[], /** 齐射's target, until when */ mark: null as { m: Mon; until: number } | null, /** the 齐射 already called */ rally: -1, /** the enemy the hero struck last, and when */ foe: null as Mon | null, at: -Infinity, /** the hero's own hit the 旋翼蜂 have yet to follow */ hit: null as Mon | null, /** a machine is striking now */ mine: false, /** the cast that set the last one down */ cast: -1 };
 /** A new run, 一键复位, another branch or class: none. */
 export function resetMachines(): void { Object.assign(S, { all: [], mark: null, rally: -1, foe: null, at: -Infinity, hit: null, mine: false, cast: -1 }); }
 /** Every machine out, oldest first (the picture, state(), the tests). */
 export const machinesOut = (): readonly Machine[] => S.all;
-/** Those that are whole: one 超载 blew apart does nothing and counts for nothing until it is back. */
-export const machinesUp = (): Machine[] => S.all.filter((q) => q.off === null);
+/** Those that are whole and on their own: one 超载 blew apart does nothing and counts for nothing until it is back; one in 总装巨像 counts, but does nothing of its own. */
+export const machinesUp = (): Machine[] => S.all.filter((q) => q.off === null && !q.joined);
 /** 发条军团: how many are out (none but 发条师's count), and "deal more" of skill `key`: only what machines strike with takes it. */
-export const legionNow = (): number => (branchData()?.core?.legion === undefined ? 0 : machinesUp().length);
+export const legionNow = (): number => (branchData()?.core?.legion === undefined ? 0 : S.all.filter((q) => q.off === null).length);
 /** With those 超载 blew apart (the HUD). */
 export const legionAll = (): number => (branchData()?.core?.legion === undefined ? 0 : S.all.length);
-export const byMachine = (key: string | null | undefined): boolean => { const s = key ? skillSpec(key) : undefined; return !!s && (s.cat === 'machine' || !!s.rally); };
+export const byMachine = (key: string | null | undefined): boolean => { const s = key ? skillSpec(key) : undefined; return !!s && (s.cat === 'machine' || !!s.rally || !!s.awaken?.muster); };
 export const legionUp = (key: string | null | undefined): number => { const n = legionNow(); return n && byMachine(key) ? n * branchData()!.core!.legion! : 0; };
-/** Its spring is nearly out: it shows (the picture, the HUD), and the bots go and wind it. */
-export const runsLow = (q: Machine): boolean => q.left <= W.D.moves.gunner.low;
+/** Its spring is nearly out: it shows (the picture, the HUD), and the bots go and wind it. Not while none runs down (总动员, 总装巨像). */
+export const runsLow = (q: Machine): boolean => q.left <= W.D.moves.gunner.low && !q.joined && !musterNow();
 /** The enemy 齐射 points at (the picture over its head), and for how long yet. */
 export const rallyMark = (): { m: Mon; left: number } | null => { const k = S.mark; return k && k.until > game.atime && !k.m.dead && W.ents.includes(k.m) ? { m: k.m, left: k.until - game.atime } : null; };
 /** How high a 炮台's muzzle is, px. */
@@ -66,7 +67,7 @@ export function pick(q: Machine, reach: number, ahead = false): Mon | null {
   if (S.foe && machinesActive() && W.ents.includes(S.foe) && ok(S.foe)) return S.foe;
   return nearest(q, reach, ahead);
 }
-function nearest(q: { x: number; y: number; face: number }, reach: number, ahead: boolean, only: (m: Mon) => boolean = () => true): Mon | null {
+export function nearest(q: { x: number; y: number; face: number }, reach: number, ahead: boolean, only: (m: Mon) => boolean = () => true): Mon | null {
   return W.ents.filter((m) => foe(m) && only(m) && gap(q, m) <= reach && (!ahead || (m.x - q.x) * q.face + m.w / 2 >= 0)).sort((a, b) => Math.hypot(a.x - q.x, a.y - q.y) - Math.hypot(b.x - q.x, b.y - q.y))[0] ?? null;
 }
 /** The blow being dealt with skill `key` is a machine's going about its own work: no order of the hero's to strike (齐射, 超载, a 发条兵 sent out) and not the hero's hand. A boss that has stopped to talk does not take it as an answer (BACKLOG 216). */
@@ -78,12 +79,25 @@ export function striking<T>(f: () => T): T { S.mine = true; try { return f(); } 
 export function machineMove(h: Hero, d: MoveSpec, t: number): void {
   const M = d.machine; if (!M || t < M.t || S.cast === h.cast) return;
   S.cast = h.cast;
-  for (let i = 0; i < (M.kind === 'bee' ? M.n : 1); i++) setDown(h, M, h.mkey ?? 'other', clamp(h.x + h.face * M.ahead, 20, ROOM.w - 20), h.y, undefined, i); sfx('windkey');
+  for (let i = 0, n = howMany(M); i < n; i++) musterLands(setDown(h, M, h.mkey ?? 'other', clamp(h.x + h.face * M.ahead, 20, ROOM.w - 20), M.kind === 'windup' && n > 1 ? clamp(h.y + (i - (n - 1) / 2) * (musterNow()?.row ?? 0), ROOM.top, ROOM.bot) : h.y, undefined, i)); sfx('windkey');
 }
-function setDown(h: Hero, M: MachineSpec, src: string, x: number, y: number, stay?: true, i = 0): void {
-  S.all.push({ M, src, cast: h.cast, x, y, face: stay ? 1 : h.face, ...(stay ? { stay } : {}), left: M.life, life: M.life, loose: 0, big: bigOf(h), t: 0, ran: 0, hop: null, next: 0, target: null, wound: -Infinity, by: -1, quick: 0, volley: null, burst: null, z: M.kind === 'bee' ? 12 : 0, i, off: null, dive: null, grab: null, fist: null, rang: -Infinity, shot: null });
-  dust(x, y, 5);
+function setDown(h: Hero, M: MachineSpec, src: string, x: number, y: number, stay?: true, i = 0): Machine {
+  const q: Machine = { M, src, cast: h.cast, x, y, face: stay ? 1 : h.face, ...(stay ? { stay } : {}), left: M.life, life: M.life, loose: 0, big: bigOf(h), t: 0, ran: 0, hop: null, next: 0, target: null, wound: -Infinity, by: -1, quick: 0, volley: null, burst: null, z: M.kind === 'bee' ? 12 : 0, i, off: null, dive: null, grab: null, fist: null, rang: -Infinity, shot: null };
+  S.all.push(q); dust(x, y, 5); return q;
 }
+/** 总动员 (BACKLOG 219): a little 发条兵 out of the pack; it runs and goes up as the big one does, with a blow of its own (`B`), counted as `src`'s. */
+export function sendSmall(h: Hero, B: BlastSpec, src: string): void {
+  const M = skillSpec('windup')?.machine; if (M?.kind !== 'windup') return;
+  setDown(h, { ...M, blast: B }, src, clamp(h.x - h.face * 4, 20, ROOM.w - 20), clamp(h.y + 2, ROOM.top, ROOM.bot)).small = true;
+}
+/** 总装巨像 (BACKLOG 219): every machine out but the 发条兵 goes into it, in pieces or not. How many. */
+export function machinesJoin(): number {
+  const l = S.all.filter((q) => q.M.kind !== 'windup'); for (const q of l) Object.assign(q, IDLE, { joined: true, off: null, way: { at: game.atime, x: q.x, y: q.y } }); return l.length;
+}
+/** It comes apart at `c`: each where it was, its spring full. */
+export function machinesPart(c: { x: number; y: number }): void { for (const q of S.all) if (q.joined) { q.joined = undefined; q.left = q.life; q.way = { at: game.atime, x: c.x, y: c.y }; sfx('windkey'); } }
+/** At nothing. */
+const IDLE = { target: null, volley: null, burst: null, dive: null, grab: null, fist: null, shot: null };
 /** 吉莉's 哨戒炮台 (BACKLOG 210): one stands at each of `at` while the hero tries her, facing the post. */
 export function standTurrets(h: Hero, at: [number, number][]): void {
   const M = skillSpec('turret')?.machine; if (M) for (const [x, y] of at) setDown(h, M, 'turret', x, y, true);
@@ -91,11 +105,11 @@ export function standTurrets(h: Hero, at: [number, number][]): void {
 
 /** Each step (game time): springs run down, a 发条兵 runs, a 炮台 turns and fires. One whose spring is out falls apart. */
 export function machineTick(h: Hero, dt: number): void {
-  if (branchData()?.core?.legion !== undefined && !h.dead) { const b = branchTally, t = b.machineT + dt; b.machines = (b.machines * b.machineT + machinesUp().length * dt) / t; b.machineT = t; }
+  if (branchData()?.core?.legion !== undefined && !h.dead) { const b = branchTally, t = b.machineT + dt; b.machines = (b.machines * b.machineT + legionNow() * dt) / t; b.machineT = t; }
   const hit = S.hit; S.hit = null; if (!S.all.length) return;
   for (const q of [...S.all]) {
-    q.t += dt; if (q.off !== null) { q.off -= dt; if (q.off <= 0) { q.off = null; sfx('windkey'); } continue; } // 超载: its spring rests with it
-    if (!q.stay) q.left -= dt;
+    q.t += dt; if (q.joined) continue; if (q.off !== null) { q.off -= dt; if (q.off <= 0) { q.off = null; sfx('windkey'); } continue; } // 超载: its spring rests with it
+    if (!q.stay && !musterNow()) q.left -= dt;
     if (q.left <= 0) { drop(q); scrap(q); continue; }
     const fast = q.quick > 0 ? branchData()?.core?.wind?.rate ?? 1 : 1; q.quick = Math.max(0, q.quick - dt);
     if (q.M.kind === 'windup') run(q, q.M, dt * fast, dt); else if (q.M.kind === 'turret') guard(q, q.M, h, dt * fast, dt); else if (q.M.kind === 'bee') beeStep(q, q.M, h, hit, dt * fast, dt); else guardStep(q, q.M, h, dt * fast, dt);
@@ -105,7 +119,7 @@ export function machineTick(h: Hero, dt: number): void {
 /** 上发条: each step of a 后跳 or 前滚翻 every machine it passes close by is wound full again, its spring a little looser each time. One still fuller than that is left alone: rolling past never costs it anything. */
 export function windNear(h: Hero): void {
   const C = h.mkey === 'back' || h.mkey === 'roll' ? branchData()?.core?.wind : undefined; if (!C) return;
-  for (const q of S.all) if (q.hop === null && q.off === null && q.by !== h.cast && (q.M.kind === 'bee' /* always about the hero */ || Math.hypot(q.x - h.x, q.y - h.y) <= C.reach) && windable(q)) {
+  for (const q of S.all) if (q.hop === null && q.off === null && !q.joined && q.by !== h.cast && (q.M.kind === 'bee' /* always about the hero */ || Math.hypot(q.x - h.x, q.y - h.y) <= C.reach) && windable(q)) {
     if (!q.stay) { q.life *= C.loose; q.left = q.life; q.loose++; } q.quick = C.time; q.wound = game.atime; q.by = h.cast; branchTally.winds++; sfx('ratchet');
     for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; W.parts.push({ t: 'spark', x: q.x - q.face * 7 + Math.cos(a) * 3, y: q.y + 0.5, z: (q.z || 13) + Math.sin(a) * 3, vx: Math.cos(a) * 80, vz: 110 + Math.sin(a) * 60, life: 0.45, max: 0.45, size: i % 3 ? 3 : 4, col: i % 2 ? '#e0c088' : BRASS, g: 240 }); }
   }
@@ -118,10 +132,24 @@ export const windable = (q: Machine): boolean => !!q.stay || woundTo(q) > q.left
 export function rallyMove(h: Hero, d: MoveSpec, t: number): void {
   const R = d.rally; if (!R || t < R.t || S.rally === h.cast) return;
   S.rally = h.cast; branchTally.rallies++; sfx('rally');
-  const m = nearest(h, R.sight * bigOf(h), true, breakable) ?? nearest(h, R.sight * bigOf(h), true); if (!m) return;
-  S.mark = { m, until: game.atime + R.mark };
-  const V: Volley = { R, cast: h.cast, heavy: true };
-  for (const q of machinesUp()) { q.volley = V; q.target = m; if (q.M.kind === 'turret') q.burst = { left: R.turret.n, next: 0 }; else if (q.M.kind === 'bee') dive(q); else if (q.M.kind === 'guard') { q.grab = null; q.fist = null; } }
+  const see = R.sight * bigOf(h); if (musterNow()) { eachItsOwn(h, R, see); return; }
+  const m = nearest(h, see, true, breakable) ?? nearest(h, see, true); if (!m) return;
+  S.mark = { m, until: game.atime + R.mark }; volleyAt(h, m);
+}
+/** Every machine goes for `m` at once: 齐射's, or 总动员's answer to a 完美格挡 (BACKLOG 219). */
+export function volleyAt(h: Hero, m: Mon): void {
+  const R = skillSpec('rally')?.rally; if (!R) return; const V: Volley = { R, cast: h.cast, heavy: true }; for (const q of machinesUp()) order(q, m, V);
+}
+function order(q: Machine, m: Mon, V: Volley): void {
+  q.volley = V; q.target = m; if (q.M.kind === 'turret') q.burst = { left: V.R.turret.n, next: 0 }; else if (q.M.kind === 'bee') dive(q); else if (q.M.kind === 'guard') { q.grab = null; q.fist = null; }
+}
+/** 齐射 in 总动员 (BACKLOG 219): each at whoever is nearest to it, all round (one whose wind-up can be broken before any other, as ever); every enemy gone for is a 齐射 of its own, the first blow it takes a 重击. */
+function eachItsOwn(h: Hero, R: RallySpec, see: number): void {
+  S.mark = null; const by = new Map<Mon, Volley>();
+  for (const q of machinesUp()) {
+    const m = nearest(q, see, false, breakable) ?? nearest(q, see, false); if (!m) continue;
+    const V = by.get(m) ?? { R, cast: h.cast, heavy: true }; by.set(m, V); order(q, m, V);
+  }
 }
 /** Blow `h` of a machine in 齐射 `V`: the first of them all is the 重击. */
 export const firstBlow = <T extends HitSpec>(V: Volley | null, h: T): T => (V?.heavy ? { ...h, ...V.R.first, heavy: true } : h);
@@ -180,7 +208,7 @@ function shoot(q: Machine, tg: Mon, h: Hero, { mult, knock, stun, stop }: Pick<G
 export function machinesFollow(h: Hero): void {
   const F = W.D.moves.gunner.follow; S.foe = null; S.hit = null; S.at = -Infinity; S.mark = null;
   S.all = S.all.filter((q) => q.M.kind !== 'windup');
-  S.all.forEach((q, i) => Object.assign(q, { x: clamp(h.x + h.face * (F.ahead + i * F.gap), 20, ROOM.w - 20), y: clamp(h.y + (i % 2 ? F.row : -F.row), ROOM.top, ROOM.bot), face: h.face, target: null, volley: null, burst: null, dive: null, grab: null, fist: null, shot: null }));
+  S.all.forEach((q, i) => Object.assign(q, { x: clamp(h.x + h.face * (F.ahead + i * F.gap), 20, ROOM.w - 20), y: clamp(h.y + (i % 2 ? F.row : -F.row), ROOM.top, ROOM.bot), face: h.face, way: undefined, ...IDLE }));
 }
 
 const FIRE = '#ff8a2a', LAMP = '#ffb347', GOLD = '#ffd36b', IRON = '#565668', BRASS = '#b08d57', SMOKE = '#5a5a68';

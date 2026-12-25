@@ -26,6 +26,7 @@ import { bandolier, coatFlow, farHand, gunBall, gunCoat, GUN_DRESS, gunHead, rea
 import { breastplate, CANNON_DRESS, cannonBall, cannonHead, rack, shoulderPlate, tassets } from './cannonOutfit';
 import { apron, clockBall, clockHead, CLOCK_DRESS, pack } from './clockOutfit';
 import { inSuit, LIFT, suitBack, suitFront, suitGatling, suitGuns, suitJets } from './exosuit';
+import { musterNow } from '../logic/muster';
 import { beltRounds, cape, capeFront, pistolBall, PISTOL_DRESS, spurs } from './pistolOutfit';
 import { EYE, farArm, head, IRON, LAMP_EDGE, lantern, LEATHER, legs, mark, MARK, markAt, pauldron, scarfKnot, scarfTail, SCARF, skirt, SKIN, TIP, torso } from './heroBody';
 import { armRunes, ball, BLOOD, chain, cloak, DRESS, GHOST, longCoat, runeArm, sleeve, wisps, type Look } from './heroOutfit';
@@ -115,7 +116,7 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
     if (look === 'saint') { saintCoat(x, by, sway, true); if (!lying) wornBack(Math.round(x), by, as?.hand); ponytail(hx, hy, lag.x, lag.y, t, lying); }
     if (suited) { suitBack(x, by, h); scarfTail(hx - 1, hy + 9, lag.x, lag.y, t, lying); }
     else if (iron) { rack(x, by, sway, h.state === 'guard' || h.state === 'charge' || (h.state === 'move' && (h.mkey === 'bigShot' || h.mkey === 'starCannon')), h.state === 'move' && h.mkey === 'gatling'); if (!as || as.scarf) scarfTail(hx - 1, hy + 9, lag.x, lag.y, t, lying); } // the scarf over the iron on the back
-    else if (kit) { pack(x, by, sway, t); if (!as || as.scarf) scarfTail(hx - 1, hy + 9, lag.x, lag.y, t, lying); }
+    else if (kit) { pack(x, by, sway, t, hero && !as && !!musterNow()); if (!as || as.scarf) scarfTail(hx - 1, hy + 9, lag.x, lag.y, t, lying); }
     else if (duo) { if (!as || as.scarf) scarfTail(hx - 1, hy + 9, lag.x, lag.y, t, lying); cape(x, by, sway, flow); } // the short cape over the long scarf, or it is hardly seen
     else if (gun) gunCoat(x, by, sway, flow, true, !!p.kneel); else if (look === 'rune') longCoat(x, by, sway, true, !!p.kneel); else if (look !== 'saint') skirt(x, by, d, sway, true);
     if (look === 'rune' && !p.kneel) runeArm(x, by, sway); else if (gun && p.far) { reachArm(p, Math.round(x), by, d.sleeve); if (duo) farGun(p, Math.round(x), by); } else farArm(p, Math.round(x), by, d);

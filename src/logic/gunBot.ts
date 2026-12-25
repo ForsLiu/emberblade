@@ -19,7 +19,7 @@ import { heatNow, ventBlow, ventShare } from './heat';
 import { multiHits } from './skillInfo';
 import { aimHold, botHolds } from './gatling';
 import { aimCharge } from './draw';
-import { machinesUp, runsLow, woundTo } from './machines';
+import { machinesOut, machinesUp, runsLow, woundTo } from './machines';
 import { heroAmmo, ammoSpec } from './ammo';
 import { aimSwap, sinceSwap } from './swap';
 import { captiveWaits } from './props';
@@ -56,7 +56,8 @@ const ahead = (h: Hero, lo: number, hi: number, depth: number): Mon[] =>
 export function gunPick(h: Hero): SkillKey | null {
   if (!cfg() || h.dead || h.z > 0) return null;
   const S = W.D.skills, L = lobOf('grenade');
-  if (suitPick(h) || carpetPick(h)) return 'exosuit';
+  if (openPick(h, 'exosuit') || carpetPick(h)) return 'exosuit';
+  if (openPick(h, 'muster') || colossusPick(h)) return 'muster';
   const vr = ventNow(h); if (vr !== null && ahead(h, -vr * 0.8, vr * 0.8, vr * 0.8 * S.vent.ring!.yScale).length) return 'vent';
   if (ammoPick(h)) return 'ammo';
   // 发条师 (BACKLOG 208): with enough of them out they all go at the one ahead
@@ -82,16 +83,21 @@ export function gunPick(h: Hero): SkillKey | null {
   return null;
 }
 
-/** 天降重装 (BACKLOG 217): with a boss on screen or `crowd` within `near` px, as the other 觉醒技. */
-function suitPick(h: Hero): boolean {
-  if (awakeNow() || !ready(h, 'exosuit')) return false;
-  const B = W.D.skills.exosuit.bot!, on = W.ents.filter((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind));
+/** 天降重装 (BACKLOG 217), 总动员 (BACKLOG 219): with a boss on screen or `crowd` within `near` px, as the other 觉醒技. */
+function openPick(h: Hero, k: SkillKey): boolean {
+  if (awakeNow() || !ready(h, k)) return false;
+  const B = W.D.skills[k].bot!, on = W.ents.filter((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind));
   return on.some((e) => e.kind === 'boss' && e.x >= game.camX && e.x <= game.camX + VW) || on.filter((e) => Math.hypot(e.x - h.x, e.y - h.y) <= B.near).length >= B.crowd;
 }
 /** 地毯轰炸 (BACKLOG 218): once it is `hot`, or locked, or under `left` s of the state are left, with somebody where the bombs come down. */
 function carpetPick(h: Hero): boolean {
   const a = awakeNow(), n = heatNow(), s = W.D.skills.exosuit, C = s.unleash!.carpet!; if (!suitNow() || !a || a.released || !n || !inBar('exosuit')) return false;
   return (n.v >= s.bot!.hot || n.lock > 0 || a.left < s.bot!.left) && ahead(h, 0, C.far, C.blast.r * C.blast.yScale).length > 0;
+}
+/** 总装巨像 (BACKLOG 219): once `up` machines are out to go into it, or under `left` s of the state are left, with somebody its fist reaches. */
+function colossusPick(h: Hero): boolean {
+  const a = awakeNow(), s = W.D.skills.muster, C = s.unleash!.colossus!; if (a?.key !== 'muster' || a.released || !inBar('muster')) return false;
+  return (machinesOut().filter((q) => q.M.kind !== 'windup').length >= s.bot!.up || a.left < s.bot!.left) && ahead(h, 0, C.reach, C.depth).length > 0;
 }
 /** 超载 now: `up` machines or more are out, `near` of them have somebody within their blast. */
 function overloadPays(): boolean {

@@ -209,6 +209,21 @@
       { "tone": [310, 180, 0.22, 0.12], "wave": "square", "at": 0.02 },
       { "noise": [0.12, 2800, 1500, 0.18], "filter": "bandpass", "q": 5, "at": 0.1 }
     ] },
+    "muster": { "parts": [
+      { "noise": [0.18, 1800, 600, 0.3], "filter": "bandpass", "q": 1.5, "at": 0 },
+      { "tone": [520, 1040, 0.16, 0.08], "wave": "square", "at": 0.04 },
+      { "tone": [780, 1560, 0.16, 0.08], "wave": "square", "at": 0.13 },
+      { "noise": [0.3, 3200, 2000, 0.22], "filter": "bandpass", "q": 5, "at": 0.12 }
+    ] },
+    "arc": { "gap": 0.08, "parts": [
+      { "noise": [0.09, 5200, 2600, 0.22], "filter": "bandpass", "q": 6, "at": 0 },
+      { "tone": [1900, 700, 0.07, 0.05], "wave": "sawtooth", "at": 0 }
+    ] },
+    "fist": { "gap": 0.1, "parts": [
+      { "noise": [0.35, 900, 60, 0.5], "filter": "lowpass", "q": 0.8, "at": 0 },
+      { "tone": [96, 34, 0.32, 0.34], "wave": "sine", "at": 0 },
+      { "tone": [440, 250, 0.16, 0.08], "wave": "square", "at": 0.01 }
+    ] },
     "windkey": { "parts": [
       { "noise": [0.03, 3000, 2200, 0.3], "filter": "bandpass", "q": 5, "at": 0 },
       { "noise": [0.03, 3300, 2400, 0.3], "filter": "bandpass", "q": 5, "at": 0.07 },

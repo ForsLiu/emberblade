@@ -21,8 +21,17 @@ const noJsonSchema = {
   },
 };
 
+/** The same for z.string()'s own kinds (email, jwt, ip addresses, dates…; BACKLOG 219): each method names its class, so all of them stayed in. The game's strings are plain; without the methods their classes go too (so z.string().email() and the like type-check, but are not there in the built game: do not use them). */
+const noStringKinds = {
+  name: 'no-string-kinds', apply: 'build' as const,
+  transform(code: string, id: string): { code: string; map: null } | undefined {
+    if (!/zod\/v4\/classic\/schemas\.js$/.test(id.split('?')[0])) return undefined;
+    return { code: code.replace(/^    \w+\(params\) \{\n        return this\.check\((?:core\._\w+\(Zod\w+, params\)|iso\.\w+\(params\))\);\n    \},\n/gm, ''), map: null };
+  },
+};
+
 export default defineConfig({
-  plugins: [noJsonSchema],
+  plugins: [noJsonSchema, noStringKinds],
   // Relative asset paths so the build also works under a GitHub Pages sub-path
   base: './',
   // Written next to every error kept in the browser (src/ui/errors.ts)

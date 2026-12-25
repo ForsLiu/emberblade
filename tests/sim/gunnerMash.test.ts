@@ -1,4 +1,4 @@
-// A minute of everything at once, by the 枪手's machines (BACKLOG 215) and in 天降重装 (BACKLOG 217): nothing breaks. Whole fights, so here and not
+// A minute of everything at once, by the 枪手's machines (BACKLOG 215), in 天降重装 (BACKLOG 217) and in 总动员 (BACKLOG 219): nothing breaks. Whole fights, so here and not
 // in tests/unit (moved in BACKLOG 218: `npm run check` has 30 seconds).
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { STEP } from '../../src/logic/consts';
@@ -14,6 +14,7 @@ import { heatNow } from '../../src/logic/heat';
 import { armsNow, suitNow } from '../../src/logic/exosuit';
 import { awakeStats } from '../../src/logic/awake';
 import { machinesOut } from '../../src/logic/machines';
+import { colossusNow } from '../../src/logic/colossus';
 import { runStats } from '../../src/logic/stats';
 import type { Mon } from '../../src/logic/types';
 
@@ -48,5 +49,16 @@ describe('天降重装', () => {
     let q = 7; const r = (): number => (q = (q * 16807) % 2147483647) / 2147483647; suit(); for (const x of [340, 420, 250]) foe(x); const ks = [...ARMS, 'kick', 'scatter', 'grenade', 'fanfire', 'vent', 'starCannon', 'atk', 'jump', 'back', 'roll', 'exosuit'];
     for (let i = 0; i < 3600; i++) { if (r() < 0.2) { const k = ks[Math.floor(r() * ks.length)]; if (k in hero().cds) hero().cds[k] = 0; press(k as 'atk'); } if (r() < 0.05) walk([-1, 0, 1][Math.floor(r() * 3)], r() < 0.5); if (r() < 0.01) blow(); hero().hp = hero().maxHp; hero().mp = 1e5; tick(STEP); expect(Number.isFinite(hero().x + hero().mt + heat())).toBe(true); expect(armsNow().length).toBeLessThanOrEqual(4); }
     expect(awakeStats().opens).toBeGreaterThan(1);
+  });
+});
+describe('总动员', () => {
+  beforeEach(() => fresh('clock', 40));
+  it('a minute of anything at all in it breaks nothing; no machine is left behind in the colossus', () => {
+    let q = 11, built = 0; const r = (): number => (q = (q * 16807) % 2147483647) / 2147483647; for (const x of [340, 420, 250]) foe(x); const ks = ['bees', 'ironGuard', 'turret', 'windup', 'rally', 'overload', 'kick', 'scatter', 'grenade', 'fanfire', 'atk', 'atk', 'jump', 'back', 'roll', 'muster', 'muster'];
+    for (let i = 0; i < 3600; i++) {
+      if (r() < 0.2) { const k = ks[Math.floor(r() * ks.length)]; if (k in hero().cds) hero().cds[k] = 0; press(k as 'atk'); } if (r() < 0.05) walk([-1, 0, 1][Math.floor(r() * 3)], r() < 0.5); if (r() < 0.01) blow(); hero().hp = hero().maxHp; hero().mp = 1e5; tick(STEP);
+      if (colossusNow()) built++; else expect(machinesOut().some((m) => m.joined)).toBe(false); for (const m of machinesOut()) expect(Number.isFinite(m.x + m.y + m.z + m.left)).toBe(true); expect(Number.isFinite(hero().x + hero().mt)).toBe(true);
+    }
+    expect(awakeStats().opens).toBeGreaterThan(1); expect(built).toBeGreaterThan(300); expect(dmg('muster')).toBeGreaterThan(0);
   });
 });
