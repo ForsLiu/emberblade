@@ -90,7 +90,11 @@ export const pointKey = (code: string): boolean => point(weaponAt(code), code) |
 /** The same for a gamepad's stick or cross. */
 export const pointDir = (d: Dir): boolean => point(pickCells().find((c) => c.dir === d)?.id ?? null, 'pad') || selectDir(d);
 /** The mouse moved over cell `id`, or off them all (null). */
-export function pointMouse(id: PickId | null): void { if (id) point(id, 'mouse'); else unpoint('mouse'); }
+export function pointMouse(id: PickId | null): void {
+  if (id) { point(id, 'mouse'); return; }
+  if (P.point?.by === 'mouse') P.left = skillSpec(panelSkill())?.panel?.open ?? 0; // on to the next cell: the time to pick starts again
+  unpoint('mouse');
+}
 /** What `by` pointed at is let go of: picked, if it is what is pointed at still. */
 export function letGo(by: string): void { if (P.open && P.point?.by === by) pickWeapon(P.point.id); }
 /** `by` (anyone, if left out) points no more; nothing is picked. */

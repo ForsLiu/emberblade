@@ -41,6 +41,6 @@ export function updateSwapPad(): void {
   for (const b of pad.querySelectorAll<HTMLElement>('[data-w]')) b.hidden = !cells.some((c) => c.id === b.dataset.w);
   for (const c of cells) {
     const b = pad.querySelector<HTMLElement>(`[data-w="${c.id}"]`), p = at[c.dir]; if (!b || !p) continue; b.setAttribute('aria-label', c.name);
-    b.style.left = p[0] + 'px'; b.style.top = p[1] + 'px'; b.style.width = b.style.height = (c.dir === 'mid' ? x1 - x0 : side) + 'px';
+    b.style.left = p[0] + 'px'; b.style.top = p[1] + 'px'; b.style.width = (c.dir === 'mid' ? x1 - x0 : side) + 'px'; b.style.height = (c.dir === 'mid' ? y1 - y0 : side) + 'px'; // each side rounds on its own
   }
 }

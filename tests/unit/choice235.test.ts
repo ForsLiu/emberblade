@@ -100,6 +100,7 @@ describe('where it shows', () => {
     swapReal(30); expect(swapOpen()).toBe(true); pointKey('KeyD'); letGo('KeyA'); expect([pointed(), swapOpen()]).toEqual(['light', true]); letGo('KeyD'); expect([pickNow(), swapOpen(), pointed()]).toEqual(['light', false, null]);
     open('swap'); swapReal(30); expect(swapOpen()).toBe(false); open('swap'); pointKey('KeyW'); unpoint(); letGo('KeyW'); expect(pickNow()).toBe('light'); swapReal(30); expect(swapOpen()).toBe(false); // the window lost the keys
     open('swap'); pointMouse('dual'); swapReal(30); expect([pointed(), swapOpen()]).toEqual(['dual', true]); pointMouse(null); expect(pointed()).toBeNull(); pickWeapon('dual'); expect(pickNow()).toBe('dual');
+    open('swap'); swapReal(1); pointMouse('tachi'); pointMouse(null); swapReal(0.5); expect(swapOpen(), 'between two cells').toBe(true); pointMouse('light'); pointMouse(null); swapReal(1.3); expect(swapOpen()).toBe(false);
     open('swap'); pointDir('up'); expect(pointed()).toBe('great'); letGo('pad'); expect(pickNow()).toBe('great'); expect(pointKey('KeyA')).toBe(false); // shut: an ordinary key
   });
   it('难度 says what it changes, by the data', () => {
@@ -108,7 +109,7 @@ describe('where it shows', () => {
   });
   it('every 残光 is written in full; its shares are the data\'s', () => {
     for (const cls of ['swordsman', 'gunner']) { save.cls = cls; for (const id of Object.keys(W.D.well.boons)) for (const l of boonLines(id)) expect(l, id).not.toMatch(/[{}]|NaN|undefined|\D0%/); }
-    save.cls = 'swordsman'; expect(boonLines('starTail')).toEqual(['后跳、翻滚时，原地留一颗星屑。', '0.5 秒后炸开，伤害 160%。']); expect(boonLines('edgeHold')[1]).toBe('每多按 0.5 秒，多带一道剑光，30% 的伤害。'); expect(boonLines('bleedOut')[1]).toBe('每压掉 1% 生命，这次暴走伤害 +0.5%。');
+    save.cls = 'swordsman'; expect(boonLines('swordCall')[0]).toBe('换剑时，射出新兵器的剑气斩，伤害是平时的 60%，双刀 50%。'); expect(boonLines('starTail')).toEqual(['后跳、翻滚时，原地留一颗星屑。', '0.5 秒后炸开，伤害 160%。']); expect(boonLines('edgeHold')[1]).toBe('每多按 0.5 秒，多带一道剑光，30% 的伤害。'); expect(boonLines('bleedOut')[1]).toBe('每压掉 1% 生命，这次暴走伤害 +0.5%。');
   });
   it('the forge says what one more level gives: what it is after it', () => {
     game.dojo && endDojo(); const [was, up] = forgeGain(); expect(was).toBe(Math.round(heroStats().patk)); expect(up).toBeGreaterThan(was); save.bag[save.worn.weapon].lv++; expect(Math.round(heroStats().patk)).toBe(up);
