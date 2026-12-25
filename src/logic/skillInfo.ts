@@ -34,6 +34,7 @@ import { ammoName } from './ammo';
 import { artWeapon, chargeOf, cutOf, drawArt, slashWaves, weaponPct } from './blade';
 import { turnMarks, type Turn } from './wheel';
 import { killHealOf } from './guillotine';
+import { isArm } from './exosuit';
 import { heatNow, heatUp, heatUpAt, ventBlow } from './heat';
 import type { BranchId, MoveSpec, SkillKey, SkillSpec } from './data';
 
@@ -54,7 +55,7 @@ type Timed = { mult?: number; t: number };
 type Spec = MoveSpec & {
   name: string; desc?: string; lv: number; mp?: number; cd?: number; hp?: number; lowHp?: number; heal?: number; from?: string;
   unleash?: { fall?: { pull: { mult: number; time: number; every: number }; blast: { mult: number }; rings: { mult: number } }; charge?: { mult: number; rows: number[] } };
-  awaken?: { lord?: { burst: { mult: number }; riposte: { mult: number } } };
+  awaken?: { lord?: { burst: { mult: number }; riposte: { mult: number } }; suit?: { land: { blast: { mult?: number } }; guns: { mult: number }; fist: { mult: number } } };
   circle?: { t: number; erupt: Hit; status: string }; detonate?: Timed; cut?: Timed; panel?: { first?: number }; grab?: { mult: number; ticks: number[] }; pull?: { mult: number }; summon?: { mult?: number; third: { mult: number } }; turns?: Turn[]; wave?: Timed & { pierce?: boolean; n?: number };
 };
 
@@ -112,6 +113,7 @@ function partsOf(s: Spec, ring = false): [keyof typeof TXT.tip.parts, number, nu
   const fa = s.unleash?.fall; if (fa) { add('pull', fa.pull.mult, sipCount(fa)); add('blast', fa.blast.mult); add('ring', fa.rings.mult); }
   // 统领降临 (BACKLOG 115): the 魂爆, his strike back after a 完美格挡, 全军冲锋 one hit a row (the 亡灵版本 are × the skill's own: the lines say so)
   const lo = s.awaken?.lord; if (lo) { add('burst', lo.burst.mult); add('lord', lo.riposte.mult); }
+  const su = s.awaken?.suit; if (su) { add('landing', su.land.blast.mult); add('suitGun', su.guns.mult, 2); add('fist', su.fist.mult); } // 天降重装 (BACKLOG 217): the box, a press of 普攻, the third up close
   const ch = s.unleash?.charge; if (ch) add('charge', ch.mult); // each row strikes once; one enemy is on one row, or two (review 115)
   // a skill with only one striking part calls it 伤害
   if (out.length === 1 && out[0][0] === 'hits') out[0][0] = 'hit';
@@ -307,8 +309,8 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
     push(T.possessNeed);
   }
   // 觉醒技 (BACKLOG 113, docs/STORY.md 觉醒技): the common lines; the state's time as awake.ts opens it (信仰 lengthens it)
-  if (data.awaken && data.unleash) {
-    push(fill(T.awakeTime, { 秒: num(mine ? awakeTime(data) : data.awaken.time, 1) }));
+  if (data.awaken) push(fill(T.awakeTime, { 秒: num(mine ? awakeTime(data) : data.awaken.time, 1) }));
+  if (data.awaken && data.unleash) { // (天降重装's 解放 is BACKLOG 218)
     push(fill(T.awakeUnleash, { 解放名: data.unleash.name })); push(T.awakeKeep); push(T.awakeOnce);
   }
   // 血星 (BACKLOG 114, docs/STORY.md 觉醒技): its own lines, from the data the fight reads (logic/bloodStar.ts, blood.ts)
@@ -320,6 +322,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   // 统领降临 (BACKLOG 115, docs/STORY.md 觉醒技): its own lines, from the data the fight reads (logic/commander.ts)
   const lord = data.awaken?.lord;
   if (lord) { push(T.lordSafe); push(T.lordCircle); push(T.lordSword); push(T.lordRequiem); push(T.lordPossess); push(fill(T.lordKnight, { 个数: lord.knights })); push(T.lordRiposte); }
+  const suit = data.awaken?.suit; if (suit) { push(fill(T.suitMs, { 百分比: num(suit.ms * 100, 1) })); push(T.suitArms); push(T.suitHeat); push(T.suitGuns); } // 天降重装 (BACKLOG 217)
   // 剑域 (BACKLOG 116, docs/STORY.md 觉醒技): its own lines, from the data the fight reads (logic/swordField.ts)
   if (fld) {
     push(T.fieldEach); push(T.fieldWeapon); push(fill(T.fieldSwap, { 个数: fld.swapVolley })); push(T.fieldVolley);
@@ -349,7 +352,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
     const w = moveSpan(a, dur), m = { ...s, cut: rel?.cut } as Spec; return w && mine ? [realTime(k, m, w[0], sp), realTime(k, m, w[1], sp)] : w;
   };
   // 格挡 (BACKLOG 112): its 完美格挡 window is plain seconds from the press, at any speed (status.guardInv reads the same `inv`)
-  const gd = data.guard, armor = rel ? relSpan(rel.armor) : spanNow(s.armor), inv = rel ? relSpan(rel.inv) : g ? spanNow(g.inv) : gd ? moveSpan(s.inv, dur) : spanNow(s.inv);
+  const gd = data.guard, byArm = mine && isArm(k), armor = byArm ? null : rel ? relSpan(rel.armor) : spanNow(s.armor), /* 天降重装's arm fires it, the hero is not in the move: no 霸体 (BACKLOG 217) */ inv = rel ? relSpan(rel.inv) : g ? spanNow(g.inv) : gd ? moveSpan(s.inv, dur) : spanNow(s.inv);
   if (gd && inv) {
     push(fill(T.guardPerfect, { 秒: num(inv[1] - inv[0], 1) })); push(T.guardSlow);
     push(fill(T.guardTake, { 百分比: num(gd.take * 100, 1) })); push(T.guardBack); if (gd.breakBy.length) push(T.guardBreak); push(fill(T.guardCd, { 秒: num(cd, 1) }));

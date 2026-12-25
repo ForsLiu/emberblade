@@ -7,7 +7,22 @@ function commit(): string {
   try { return execSync('git rev-parse --short=7 HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); } catch { return 'dev'; }
 }
 
+/**
+ * zod can write a schema out as JSON Schema. The game never does, but every schema carries the methods, so none of it is shaken
+ * out: some 5 KB zipped of the page's 480 (BACKLOG 217). In the build these two files keep their exports and lose what is in them.
+ */
+const noJsonSchema = {
+  name: 'no-json-schema', apply: 'build' as const,
+  transform(code: string, id: string): { code: string; map: null } | undefined {
+    if (!/zod\/v4\/core\/(json-schema-processors|to-json-schema)\.js$/.test(id.split('?')[0])) return undefined;
+    const names = [...code.matchAll(/^export (?:const|function) (\w+)/gm)].map((m) => m[1]);
+    const as = [...code.matchAll(/^export \{ (\w+) as (\w+) \};/gm)].map((m) => m[0]);
+    return { code: [...names.map((n) => `export const ${n} = () => undefined;`), ...as].join('\n'), map: null };
+  },
+};
+
 export default defineConfig({
+  plugins: [noJsonSchema],
   // Relative asset paths so the build also works under a GitHub Pages sub-path
   base: './',
   // Written next to every error kept in the browser (src/ui/errors.ts)

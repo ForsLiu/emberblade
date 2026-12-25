@@ -1,7 +1,7 @@
 // Skills by id (data/skills.json, SPEC M3.6 1., BACKLOG 83), the 14-slot skill bar (data/skillbar.json) and the circle
 // shape (data/circles.json) as zod schemas; logic/schema.ts puts them into the game data.
 import { z } from 'zod';
-import { num, prob, hitFields, Box, MeleeHit, SkillSpec, WaveSpec } from './schemaBase';
+import { num, prob, hitFields, BlastSpec, Box, MeleeHit, SkillSpec, WaveSpec } from './schemaBase';
 import { BRANCH_IDS, CircleSkill, Circles, WEAPONS } from './branchSchema';
 import { CLASSES } from './classes';
 
@@ -71,6 +71,14 @@ const Field = z.object({ delay: num.min(0), ring: num.int().positive(), hit: z.o
   swapVolley: num.int().min(0), guardVolley: num.int().min(0), swapGap: num.min(0) }).strict();
 /** 万剑齐发 (BACKLOG 116): as many swords as the state sent (`store`) over `time` s; more than `bundle` in one frame go as bundles. */
 const Volley = z.object({ time: num.positive(), bundle: num.int().positive() }).strict();
+/**
+ * 天降重装 (BACKLOG 217, SPEC M8 13., logic/exosuit.ts): the box is down `land.t` s in and strikes all round (`land.blast`). On him: movement speed
+ * +`ms`, 后跳 and 前滚翻 × `evade` as far; the 重火器 of `arms` go to its arms: cooldown × `cd`, 加特林 `hold` s a press, each one more
+ * firing at once heats × `heat`, 过热 locks them for `lock` s; 普攻 is its two cannons (`guns`: a shell of `mult` from each, `gap` s apart, `range` px,
+ * at `walk` × walking speed meanwhile; `stop`: each one's hit-stop, short, or with the arms firing too the game would stand still a third of the time), the 枪托 its `fist`.
+ */
+const Suit = z.object({ land: z.object({ t: num.positive(), blast: BlastSpec }).strict(), ms: num.min(0), evade: num.min(1), arms: z.array(z.string().min(1)).min(1), cd: num.positive().max(1), hold: num.positive(), heat: num.min(1), lock: num.positive(),
+  guns: z.object({ mult: num.positive(), range: num.positive(), gap: num.positive(), walk: num.positive(), stop: num.min(0) }).strict(), fist: z.object({ name: z.string().min(1), mult: num.positive() }).strict() }).strict();
 export const Skill = SkillSpec.extend({
   /** Physical or magic; a skill that hurts nobody (降灵, 换剑: `ways` empty) writes none (SPEC M3.6 数据改动). */
   type: SkillSpec.shape.type.optional(),
@@ -178,7 +186,7 @@ export const Skill = SkillSpec.extend({
    * `armor`, `inv`; `abbr` is what the bar cell writes meanwhile). The key is `unleash`, not SPEC's `release`: 拔刀术's
    * `release` (BACKLOG 87) has that name already (DECISIONS 2026-12-15).
    */
-  awaken: z.object({ time: num.positive(), star: Star.optional(), lord: Lord.optional(), field: Field.optional() }).strict().optional(),
+  awaken: z.object({ time: num.positive(), star: Star.optional(), lord: Lord.optional(), field: Field.optional(), suit: Suit.optional() }).strict().optional(),
   unleash: z.object({ name: z.string().min(1), abbr: z.string().min(1).max(2), dur: num.positive(), armor: z.union([z.boolean(), z.tuple([num, num])]), inv: z.tuple([num, num]).nullable(),
     fall: StarFall.optional(), charge: Charge.optional(), volley: Volley.optional() }).strict().optional(),
   /** 断头台 (BACKLOG 94): × `mult` on a target whose HP share is under `below`. */
@@ -229,6 +237,8 @@ export function skillChecks(d: { skills: Record<string, { cls?: string; school: 
   for (const [k, sk] of Object.entries(d.skills)) { const st = sk.charge?.store; if (st && !(d.skills[st] as { wave?: unknown } | undefined)?.wave) ctx.addIssue({ code: 'custom', path: ['skills', k, 'charge', 'store'], message: `的技能 ${JSON.stringify(st)} 不存在或不是一道剑光` }); }
   // 断头台 (BACKLOG 94): the skill a kill makes ready exists
   for (const [k, sk] of Object.entries(d.skills)) { const r = sk.onKill?.reset; if (r && !Object.hasOwn(d.skills, r)) ctx.addIssue({ code: 'custom', path: ['skills', k, 'onKill', 'reset'], message: `的技能 ${JSON.stringify(r)} 不存在` }); }
+  // 天降重装 (BACKLOG 217): its arms fire 重火器 there are
+  for (const [k, sk] of Object.entries(d.skills)) for (const a of (sk as { awaken?: { suit?: { arms: string[] } } }).awaken?.suit?.arms ?? []) if ((d.skills[a] as { cat?: string } | undefined)?.cat !== 'heavy') ctx.addIssue({ code: 'custom', path: ['skills', k, 'awaken', 'suit', 'arms'], message: `的技能 ${JSON.stringify(a)} 不是重火器` });
   const o = d.skillbar.order;
   o.forEach((id, i) => {
     if (!Object.hasOwn(d.skills, id)) ctx.addIssue({ code: 'custom', path: ['skillbar', 'order', i], message: `里的技能 ${JSON.stringify(id)} 不存在` });

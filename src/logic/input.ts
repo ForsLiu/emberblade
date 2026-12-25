@@ -1,5 +1,6 @@
 // Input state. The browser layer (ui/controls.ts) fills it from keyboard, joystick and touch buttons.
 import { game } from './state';
+import { armPress } from './exosuit';
 import { codesOf, type KeyAct } from './keys';
 import type { SkillKey } from './data';
 
@@ -17,7 +18,8 @@ export const tap = { last: { dir: 0, t: 0 }, runDir: 0 };
 /** Seconds of game time a buffered press stays fresh (logic/hero.ts, and 换剑's kept pick in logic/swap.ts, BACKLOG 101). */
 export const BUF_T = 0.3;
 
-export function press(a: Action): void { inp.buf = a; inp.bufT = game.atime; }
+/** One press is kept at a time; 天降重装's arms keep their own (BACKLOG 217), so several can be called in one frame or in a hit-stop and none takes the place of the hero's own next move. */
+export function press(a: Action): void { if (armPress(a)) return; inp.buf = a; inp.bufT = game.atime; }
 
 /** A left / right key went down at `now` ms; a second tap within 280 ms starts running that way. */
 export function arrowDown(d: number, now: number): void {

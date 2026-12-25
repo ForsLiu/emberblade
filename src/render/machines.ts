@@ -3,6 +3,7 @@
 // 发条师 (BACKLOG 208): 上发条, a loosened spring, its last seconds, 齐射's target over a head, the little row on the HUD. 火焰喷射器's tongue of fire is here too: over the crowd.
 import { BARREL, legionAll, legionNow, machinesOut, rallyMark, runsLow, type Machine } from '../logic/machines';
 import { drawApart, drawBee, drawGuard, drawSeams, overheated, SIZE } from './machinesBig';
+import { ARM_MOUTH, armsNow } from '../logic/exosuit';
 import { NOZZLE } from '../logic/heavy';
 import { VW } from '../logic/consts';
 import { game, W } from '../logic/state';
@@ -119,9 +120,10 @@ export function drawMachinesHud(x: number, y: number): { n: number; shown: numbe
 const weakAt = (cam: number, y: number): number[] => W.ents.filter((e) => e.kind === 'boss' && !e.dead && Math.abs(e.y - y) < 60).flatMap((e) => { const w = bossOf(e).weak; return w[1] < 50 ? [e.x + e.face * w[0] - cam] : []; });
 /** 火焰喷射器's tongue (docs/ART.md): from the nozzle as far as it burns, lamp orange to wood brown in three layers, smoke along its edge. */
 export function drawFlame(cam: number): void {
-  const h = W.hero, d = h?.state === 'move' && h.move?.multi?.status === 'burn' ? h.move.multi : null; if (!h || !d || h.mt < d.from - 0.06) return;
-  const grow = Math.min(1, (h.mt - d.from + 0.06) / 0.12), dying = h.mt > d.to ? 1 - (h.mt - d.to) / 0.1 : 1; if (dying <= 0) return;
-  const far = (d.box[1] - NOZZLE.x) * grow, x0 = Math.round(h.x - cam) + h.face * NOZZLE.x, y0 = Math.round(h.y - h.z) - NOZZLE.z, a = g.globalAlpha, t = game.atime, step = 5, spots = weakAt(cam, h.y), n = Math.ceil(far / step), from = dying < 1 ? Math.floor((1 - dying) * n) : 0;
+  const h = W.hero, q = armsNow().find((r) => r.d.multi?.status === 'burn'), own = h?.state === 'move' && h.move?.multi?.status === 'burn', d = q ? q.d.multi : own ? h.move!.multi : null; if (!h || !d) return; // an arm's of 天降重装 (BACKLOG 217), or his own
+  const mt = q ? q.t : h.mt, at = q ? { x: ARM_MOUTH.flamer[0], z: ARM_MOUTH.flamer[1] } : NOZZLE; if (mt < d.from - 0.06) return;
+  const grow = Math.min(1, (mt - d.from + 0.06) / 0.12), dying = mt > d.to ? 1 - (mt - d.to) / 0.1 : 1; if (dying <= 0) return;
+  const far = (d.box[1] - at.x) * grow, x0 = Math.round(h.x - cam) + h.face * at.x, y0 = Math.round(h.y - h.z) - at.z, a = g.globalAlpha, t = game.atime, step = 5, spots = weakAt(cam, h.y), n = Math.ceil(far / step), from = dying < 1 ? Math.floor((1 - dying) * n) : 0;
   for (const [col, len, k, al] of [['#8a4a24', 1, 1, 0.55], [FIRE, 0.92, 0.72, 0.85], [LAMP, 0.72, 0.42, 0.95], [STAR, 0.36, 0.2, 1]] as const) {
     g.globalAlpha = a * al;
     for (let i = from; i < n * len; i++) {

@@ -9,6 +9,7 @@ import { rageSpd } from './blood';
 import { frenzySpd } from './frenzy';
 import { possessAspd } from './possess';
 import { firstSpd } from './saintGear';
+import { suitMs } from './exosuit';
 import type { Box, MoveSpec, WaveSpec } from './data';
 
 /** The attack chain (剑圣's swords swap the data, not the key): attack speed runs the whole move. */
@@ -26,7 +27,7 @@ export function heroSpeeds(key?: string | null): Speeds {
   const s = heroStats(), r = takesPassives(key) ? rageSpd() : 0, f = frenzySpd(); // 暴走 (BACKLOG 90): a buff, every move takes it
   // 降灵's 炎 (BACKLOG 91): attack speed, a buff too; 白冠 2 件 (BACKLOG 137): the next move after 换剑, both speeds
   const q = firstSpd();
-  return { aspd: Math.max(0, s.aspd + r + f.aspd + possessAspd() + q), cspd: Math.max(0, s.cspd + r + f.cspd + q), ms: Math.max(0, s.ms + f.ms) };
+  return { aspd: Math.max(0, s.aspd + r + f.aspd + possessAspd() + q), cspd: Math.max(0, s.cspd + r + f.cspd + q), ms: Math.max(0, s.ms + f.ms + suitMs()) };
 }
 
 /** A move as the clock reads it: maybe a branch skill's circle, cut, detonation or a sword's waves. */

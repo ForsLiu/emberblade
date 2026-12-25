@@ -1,5 +1,5 @@
 // Branches (BACKLOG 44, SPEC M3 3.): which branch the save holds, and skills by id (BACKLOG 83).
-import { awakeOn } from './awake';
+import { awakeOn, endAwake } from './awake';
 import { game, W, save } from './state';
 import { classOf } from './classes';
 import { myClass } from './heroClass';
@@ -57,6 +57,7 @@ export function branchName(): string {
 
 /** Sets the branch (debug, the 修炼场 panel, 转职); the hero's branch cooldowns start over and the skill bar is tidied (SPEC M3.6 1.). */
 export function setBranch(b: BranchId | null): void {
+  if (b !== save.branch) endAwake(); // another branch's state would stay on (review 217)
   save.branch = b; resetSaint(); syncHero(); // 剑圣 (BACKLOG 48): 巨剑 in hand, no stacks; stats follow the branch (BACKLOG 63)
   const h = W.hero; if (h) for (const k of skillIds()) if (isBranchKey(k)) h.cds[k] = 0;
   if (game.learned && isBranchKey(game.learned)) game.learned = null;

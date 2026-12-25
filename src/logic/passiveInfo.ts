@@ -3,7 +3,7 @@
 // every number comes from the branch's `core` in data/branches.json, the same numbers the fight reads.
 import { W } from './state';
 import { fill, TXT } from './text';
-import { heatNow, heatUp } from './heat';
+import { heatNow, heatUp, lockSecs } from './heat';
 import { legionNow } from './machines';
 import { ammoSpec, heroAmmo } from './ammo';
 import type { BranchData, BranchId } from './data';
@@ -29,7 +29,7 @@ function numbers(B: BranchData, name: string): { 百分比: string[]; 秒: strin
   // 连斩心得: per stack, how long each stays, how long without a skill clears them
   if (C.chain && name === B.passives[B.passives.length - 1]) { out.百分比.push(pct(C.chain.step)); out.秒.push(num(C.chain.life), num(C.chain.gap)); }
   // 过热 (BACKLOG 207): the heat now and what it gives (another branch, before 拜师: none yet), how long it locks
-  if (C.heat && name === B.passives[0]) { out.数字.push(num(heatNow()?.v ?? 0, 0)); out.百分比.push(pct(heatUp())); out.秒.push(num(C.heat.lock)); }
+  if (C.heat && name === B.passives[0]) { out.数字.push(num(heatNow()?.v ?? 0, 0)); out.百分比.push(pct(heatUp())); out.秒.push(num(lockSecs() || C.heat.lock)); }
   // 发条军团 (BACKLOG 208): a machine's share, how many are out and what that gives them; 上发条: how long it works faster
   if (C.legion !== undefined && name === B.passives[0]) { const n = legionNow(); out.百分比.push(pct(C.legion), pct(C.legion * n)); out.个数.push(String(n)); }
   // 双枪, 五种子弹 (BACKLOG 209)

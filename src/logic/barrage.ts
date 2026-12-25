@@ -8,6 +8,7 @@ import { burst, dust, shake } from './fx';
 import { blast } from './blast';
 import { bigOf } from './pace';
 import { heatFire } from './heat';
+import { mouthAt } from './exosuit';
 import { fireFx } from './machines';
 import type { BarrageSpec, MoveSpec } from './data';
 import type { Hero, Mon, MortarProj } from './types';
@@ -25,11 +26,11 @@ export function barrageMove(e: Hero, d: MoveSpec, t: number): void {
   const B = d.barrage; if (!B || t < B.t || e.hitDone.has(-1)) return;
   e.hitDone.add(-1);
   const to = mortarAim(e, B), cx = to ? to.x : e.x + e.face * B.plain, cy = to ? to.y : e.y, big = bigOf(e);
-  B.at.forEach((dx, i) => W.projs.push({ isProj: true, k: 'mortar', x: clamp(cx + e.face * dx, 12, ROOM.w - 12), y: clamp(cy, ROOM.top, ROOM.bot), x0: e.x + e.face * TUBE.x, y0: e.y, face: e.face, i, t: 0, T: B.land - B.t + i * B.every, B, cast: e.cast, src: e.mkey ?? 'other', big }));
-  const x = e.x + e.face * TUBE.x;
-  W.parts.push({ t: 'muzzle', x, y: e.y, z: e.z + TUBE.z, face: e.face, vx: 0, vz: 0, life: 0.05, max: 0.05, size: 12, col: '#ff8a2a' });
-  for (let i = 0; i < 6; i++) W.parts.push({ t: 'smoke', x: x + rnd(-4, 4), y: e.y, z: e.z + TUBE.z + rnd(0, 6), vx: rnd(-12, 12), vz: rnd(16, 46), life: 0.5, max: 0.5, size: rnd(3, 6), col: '#5a5a68' });
-  burst(x, e.y, e.z + TUBE.z, 8, '#ffb347', 120, 0.18, 2); dust(x, e.y, 8); shake(4); sfx('cannon'); heatFire(e, e.mkey);
+  B.at.forEach((dx, i) => W.projs.push({ isProj: true, k: 'mortar', x: clamp(cx + e.face * dx, 12, ROOM.w - 12), y: clamp(cy, ROOM.top, ROOM.bot), x0: e.x + e.face * mouthAt(TUBE).x, y0: e.y, face: e.face, i, t: 0, T: B.land - B.t + i * B.every, B, cast: e.cast, src: e.mkey ?? 'other', big }));
+  const at = mouthAt(TUBE), x = e.x + e.face * at.x;
+  W.parts.push({ t: 'muzzle', x, y: e.y, z: e.z + at.z, face: e.face, vx: 0, vz: 0, life: 0.05, max: 0.05, size: 12, col: '#ff8a2a' });
+  for (let i = 0; i < 6; i++) W.parts.push({ t: 'smoke', x: x + rnd(-4, 4), y: e.y, z: e.z + at.z + rnd(0, 6), vx: rnd(-12, 12), vz: rnd(16, 46), life: 0.5, max: 0.5, size: rnd(3, 6), col: '#5a5a68' });
+  burst(x, e.y, e.z + at.z, 8, '#ffb347', 120, 0.18, 2); dust(x, e.y, 8); shake(4); sfx('cannon'); heatFire(e, e.mkey);
 }
 /** One step of a shell (logic/projectiles.ts updateProjs, which has already added to `t`): down, it goes off. */
 export function updateMortar(p: MortarProj): void {
