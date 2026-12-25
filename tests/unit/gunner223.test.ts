@@ -3,7 +3,7 @@
 // each gun does its own, one piece fewer does not; nothing sets itself off again; their words, their numbers.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import fs from 'node:fs';
-import { STEP } from '../../src/logic/consts';
+import { ROOM, STEP } from '../../src/logic/consts';
 import { AMMO, clone, DEFAULT_DATA, type AmmoId, type BranchId, type ComeBack, type Equip, type SixShot } from '../../src/logic/data';
 import { game, hooks, newSave, save, W } from '../../src/logic/state';
 import { startDojo, tick } from '../../src/logic/flow';
@@ -86,7 +86,7 @@ describe('荒野', () => {
     fresh({ frontier: 1 }); swapTo('glue'); expect(h().cds.ammo).toBeGreaterThan(0.5); expect(gear('荒野')).toBe(0);
   });
   it('3 件: a 换弹 fires one bullet of the new kind at the nearest, whichever side, × 2.0, counted as 荒野; with 2 pieces none, with nobody about none', () => {
-    fresh({ frontier: 3 }); const near = foe(-120, 14), far = foe(200); swapTo('pierce'); W.D.branches.pistol.core!.ammo!.pierce.aim.pct = 0; expect(h().face).toBe(-1); steps(0.6); expect(lost(near)).toBeGreaterThan(0); expect(lost(far)).toBe(0);
+    fresh({ frontier: 3 }); const near = foe(-120, 14), far = foe(200); swapTo('pierce'); W.D.branches.pistol.core!.ammo!.pierce.aim.pct = 0; expect(h().face).toBe(1); steps(0.6); expect(lost(near)).toBeGreaterThan(0); expect(lost(far)).toBe(0);
     expect(gear('荒野')).toBe(1); expect(dmg('荒野')).toBe(lost(near)); expect(isExtra('荒野')).toBe(true); expect(runStats().moves['荒野'].uses).toBe(0); expect(magNow()!.left).toBe(12);
     fresh({ frontier: 2 }); const m = foe(100); swapTo('pierce'); steps(0.6); expect(lost(m)).toBe(0);
     fresh({ frontier: 3 }); swapTo('pierce'); steps(0.2); expect(W.projs).toHaveLength(0); foe(V.reach + 60); swapTo('glue'); expect(W.projs).toHaveLength(0); foe(100); swapTo('burst'); expect(W.projs).toHaveLength(1); // one that found nobody is not spent
@@ -169,6 +169,17 @@ describe('回头客', () => {
   it('致命一枪 comes back too, and what it fells on the way back does not bring 赌徒\'s', () => {
     fresh({ gambler: 3 }, '回头客', 'burst'); foe(200); snipe(FULL); steps(0.5); expect(gear('回头客')).toBe(1); expect(dmg('回头客')).toBeGreaterThan(dmg('deadeye') / 8);
     fresh({ gambler: 3 }, '回头客', 'burst'); const t = foe(200); inp.held.deadeye = true; if (!save.bar.includes('deadeye')) save.bar[13] = 'deadeye'; press('deadeye'); steps(FULL); inp.held.deadeye = false; for (let i = 0; i < 60 && !flying('home').length; i++) tick(STEP); expect(flying('home')).toHaveLength(1); t.hp = 5; steps(0.6); expect(t.dead).toBe(true); expect(h().cds.deadeye).toBeGreaterThan(5); expect(gear('赌徒（3 件）')).toBe(0);
+  });
+  it('from the very edge of the room too', () => { for (let i = 0; i < 12; i++) { fresh({}, '回头客'); h().x = ROOM.w - 90 - i; press('atk'); const got = new Set<object>(); steps(0.8, () => flying('home').forEach((p) => got.add(p))); expect(got.size, `${i}`).toBe(2); } });
+  it('fired before a boss stopped to talk, back after it: no answer; nor is 荒野\'s', () => {
+    /** 雷纳德 with his hand out (outside the 修炼场), `first` done before he stopped, `then` after his `grace`: did he take it as an answer? */
+    const talk = (gun: string | null, sets: Record<string, number>, first: () => void, then: () => void): boolean => {
+      fresh(sets, gun, 'pierce'); const at = W.D.dungeons.findIndex((d) => d.boss === 'reynard'); game.dojo = null; Object.assign(save, { cleared: at }); game.dungeon = at; W.D.skills.ammo.from = { start: true }; W.D.skills.ammo.lv = 1; if (!save.bar.includes('ammo')) save.bar[12] = 'ammo';
+      const b = makeMon('boss', h().x + 120, h().y, 'reynard'); W.ents = [b]; go(b, 'idle'); Object.assign(b, { inv: 0, cd: 99, hp: b.maxHp * 0.4 }); game.boss = b; steps(0.1); expect(b.state).toBe('pause'); first(); b.pc = h().cast; steps(0.55); b.struck = false; const hp = b.hp; then(); expect(b.hp).toBeLessThan(hp); expect(b.state).toBe('pause'); return !!b.struck;
+    };
+    const late = (): void => { h().cast++; W.projs.push({ isProj: true, k: 'wave', x: h().x + 200, y: h().y, z: 25, vx: 620, face: 1, life: 0, h: { mult: 0.01, depth: 12, top: 42 }, hit: new Set(), t: 0, src: 'atk1', cast: h().cast - 1, look: 'bullet', ammo: ['pierce'] }); steps(0.6); };
+    expect(talk('回头客', {}, () => {}, late)).toBe(false); expect(talk(null, { frontier: 3 }, () => {}, () => { h().cast++; swapTo('glue'); steps(0.4); })).toBe(false);
+    expect(talk(null, {}, () => {}, () => { press('atk'); steps(0.4); })).toBe(true); // his own hand's is
   });
   it('the gun put away, or the hero down, they are gone', () => { fresh({}, '回头客'); press('atk'); for (let i = 0; i < 60 && !flying('home').length; i++) tick(STEP); expect(flying('home').length).toBeGreaterThan(0); save.worn.weapon = 0; steps(0.1); expect(flying('home')).toHaveLength(0); });
 });

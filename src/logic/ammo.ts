@@ -68,7 +68,7 @@ export function noteNear(t: Actor, hp: number): void { const C = twinCore(); if 
 
 /** One bullet's blow on `t` with spec `h`, as the kinds `l` strike, all of them at once (none: a plain one): 燃烧弹 burns, 穿甲弹 takes its share, 黏胶弹 adds a layer. `full`: 致命一枪 aimed full (BACKLOG 216), each a size bigger. */
 export function strikeWith(l: readonly AmmoId[], t: Mon, h: HitSpec, srcX: number, src: string | undefined, cast: number | undefined, full = false): boolean {
-  const C = core(), hero = W.hero!, fire = l.includes('fire'), hit = (s: HitSpec): boolean => (src && isExtra(src) ? extraHit(t, s, srcX, src) : hitTarget(hero, t, s, srcX, src, cast)); if (!l.length || !C) return hit(h); // (跟出来的: 双枪客's own gear, BACKLOG 223)
+  const C = core(), hero = W.hero!, fire = l.includes('fire'), hit = (s: HitSpec): boolean => (src && isExtra(src) ? extraHit(t, s, srcX, src, cast) : hitTarget(hero, t, s, srcX, src, cast)); if (!l.length || !C) return hit(h); // (跟出来的: 双枪客's own gear, BACKLOG 223)
   const pct = l.includes('pierce') && (full || game.atime - (pierced.get(t) ?? -Infinity) >= C.pierce.every - 1e-6);
   const got = dealt(() => hit({ ...h, ...(fire ? { status: 'burn' as const } : {}), ...(pct ? { pct: full ? C.pierce.aim.pct : C.pierce.pct } : {}) }));
   if (!got) return false;

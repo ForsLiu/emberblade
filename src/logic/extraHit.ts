@@ -15,11 +15,11 @@ import type { Mon } from './types';
 export const extraBig = (): number => 1 + Math.max(0, heroStats().range);
 /**
  * One extra hit of set or 史诗 `name` on `t`, knocked away from `srcX`: the hero's hit with `h` under that name (no hit-stop
- * unless `h` asks). True if it landed.
+ * unless `h` asks). True if it landed. `cast`: the move it came from, when that is not the one under way (a bullet's, BACKLOG 223).
  */
-export function extraHit(t: Mon, h: HitSpec, srcX: number, name: string): boolean {
+export function extraHit(t: Mon, h: HitSpec, srcX: number, name: string, cast?: number): boolean {
   const hero = W.hero; if (!hero || hero.dead || t.dead) return false;
-  const hp0 = t.hp, ok = mergedFrom(name, () => hitTarget(hero, t, { stop: 0, ...h }, srcX, name));
+  const hp0 = t.hp, ok = mergedFrom(name, () => hitTarget(hero, t, { stop: 0, ...h }, srcX, name, cast));
   if (ok) recordGear(name, Math.max(0, hp0 - Math.max(0, t.hp)));
   return ok;
 }

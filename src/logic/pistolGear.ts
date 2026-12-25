@@ -9,7 +9,8 @@
 // 荒野's bullet, the sixth and the one coming back are 跟出来的伤害 of one kind of bullet, counted under the set's or the gun's name (logic/ammo.ts
 // strikeWith); what they do sets off none of this again. Numbers: data/sets.json, data/epics.json.
 import { game, W, sfx } from './state';
-import { VW } from './consts';
+import { ROOM, VW } from './consts';
+import { clamp } from './util';
 import { dust, shake } from './fx';
 import { epicName, setBonus } from './sets';
 import { recordSetFx } from './stats';
@@ -54,13 +55,12 @@ function wildShot(h: Hero, id: AmmoId): void {
   const V = wild().volley; if (!V || game.atime - S.at < V.every - 1e-9) return;
   const far = (m: Mon): number => Math.hypot(m.x - h.x, m.y - h.y), m = W.ents.filter((e) => foe(e) && far(e) - e.w / 2 <= V.reach * extraBig()).sort((a, b) => far(a) - far(b))[0]; if (!m) return;
   S.at = game.atime; const d = far(m), ux = d > 1 ? (m.x - h.x) / d : h.face, uy = d > 1 ? (m.y - h.y) / d : 0, face = ux < 0 ? -1 : 1, col = ammoCol(id)!;
-  if (h.state !== 'move') h.face = face;
-  fire(h, { t: 0, speed: V.speed, range: V.reach * extraBig() + 20, depth: V.depth, top: V.top, mult: V.mult, knock: V.knock, stun: V.stun, stop: 0, pierce: id === 'pierce' }, W.D.sets.frontier.name, 'snipe', id, ux, uy).full = true;
+  Object.assign(fire(h, { t: 0, speed: V.speed, range: V.reach * extraBig() + 20, depth: V.depth, top: V.top, mult: V.mult, knock: V.knock, stun: V.stun, stop: 0, pierce: id === 'pierce' }, W.D.sets.frontier.name, 'snipe', id, ux, uy), { full: true, cast: -1 }); // (putting a kind in is not striking: a boss that stops to talk does not mind)
   W.parts.push({ t: 'muzzle', x: h.x + face * BARREL.level[0], y: h.y, z: h.z + BARREL.level[1], face, vx: 0, vz: 0, life: 0.08, max: 0.08, size: 13, col }); sfx('gunHeavy');
 }
 /** A bullet of kind `id` off along (`ux`, `uy`), counted as `name`'s. */
 function fire(h: Hero, s: WaveSpec, name: string, look: 'snipe' | 'six', id: AmmoId, ux: number, uy = 0): WaveProj {
-  const p: WaveProj = { isProj: true, k: 'wave', x: h.x + ux * 14, y: h.y, z: h.z + MUZZLE.z, vx: ux * s.speed, vy: uy * s.speed, face: ux < 0 ? -1 : 1, life: s.range / s.speed, h: s, hit: new Set(), t: 0, src: name, cast: h.cast, big: extraBig(), look, from: h.x, extra: true, ammo: [id] };
+  const p: WaveProj = { isProj: true, k: 'wave', x: h.x + ux * 14, y: h.y, z: (look === 'six' ? Math.min(h.z, 12) : h.z) + MUZZLE.z /* off 滞空射击 too the big one goes at those on the floor */, vx: ux * s.speed, vy: uy * s.speed, face: ux < 0 ? -1 : 1, life: s.range / s.speed, h: s, hit: new Set(), t: 0, src: name, cast: h.cast, big: extraBig(), look, from: h.x, extra: true, ammo: [id] };
   W.projs.push(p); return p;
 }
 
@@ -92,7 +92,7 @@ export function sixthOut(h: Hero, k = 1, crit = false): void {
 /** Bullet `p` has come to its end, in `on` or in the air (logic/projectiles.ts): with 回头客 it turns there, and whoever it stopped in takes it first. */
 export function turnHome(p: WaveProj, on?: Mon): void {
   const C = home(); if (!C || p.extra || p.back || !p.ammo || (p.look !== 'bullet' && p.look !== 'slug' && p.look !== 'snipe')) return;
-  W.projs.push({ isProj: true, k: 'wave', x: on ? on.x : p.x, y: p.y, z: p.z, vx: 0, vy: 0, face: -p.face, life: C.life, h: { mult: (p.h.mult ?? 1) * C.mult, knock: C.knock, stun: C.stun, stop: 0, depth: p.h.depth, top: p.h.top, pierce: true }, hit: new Set(), t: 0, src: epicName('comeBack')!, cast: p.cast, big: p.big, look: 'home', extra: true, ammo: p.ammo.slice(0, 1).filter((a) => a !== 'burst' && a !== 'bounce') });
+  W.projs.push({ isProj: true, k: 'wave', x: clamp(on ? on.x : p.x, 4, ROOM.w - 4), y: p.y, z: p.z, vx: 0, vy: 0, face: -p.face, life: C.life, h: { mult: (p.h.mult ?? 1) * C.mult, knock: C.knock, stun: C.stun, stop: 0, depth: p.h.depth, top: p.h.top, pierce: true }, hit: new Set(), t: 0, src: epicName('comeBack')!, cast: p.cast, big: p.big, look: 'home', extra: true, ammo: p.ammo.slice(0, 1).filter((a) => a !== 'burst' && a !== 'bounce') });
 }
 /** One step of a bullet on its way back, before it flies: it turns on the spot, then makes for his hand wherever he is by now. False: it strikes nobody this step. */
 export function homeStep(p: WaveProj): boolean {

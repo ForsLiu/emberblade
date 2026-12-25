@@ -52,7 +52,7 @@ const noAsyncChecks = {
   transform(code: string, id: string): { code: string; map: null } | undefined {
     const at = /zod\/v4\/(core|classic)\/(schemas|checks|parse|errors)\.js$/.exec(id.split('?')[0]); if (!at) return undefined;
     if (at[2] === 'errors') return at[1] === 'classic' ? { code: code.replace(/^    const proto = Object\.getPrototypeOf\(inst\);\n[\s\S]*?^\};\n/m, '};\n'), map: null } : undefined;
-    return { code: code.replace(/\b\w+ instanceof Promise\b/g, 'false').replace(/\bdef\.coerce\b/g, 'false').replace(/ctx\??\.direction === "backward"/g, 'false').replace(/ctx\??\.direction !== "backward"/g, 'true').replace(/ctx\??\.(?:skipChecks|abortEarly)\b/g, 'false')
+    return { code: code.replace(/\b\w+ instanceof Promise\b/g, 'false').replace(/\bdef\.coerce\b/g, 'false').replace(/\b_?ctx\??\.direction === "backward"/g, 'false').replace(/\b_?ctx\??\.direction !== "backward"/g, 'true').replace(/\b_?ctx\??\.(?:skipChecks|abortEarly)\b/g, 'false')
       .replace(/^    [gs]et "~standard"\(\w*\) \{\n[\s\S]*?\n    \},\n/gm, '').replace(/^    parseAsync: [\s\S]*?\n    \},\n/gm, '').replace(/^    [gs]et spa\([\s\S]*?\n    \},\n/gm, '').replace(/^    toJSONSchema\(params\) \{\n[\s\S]*?\n    \},\n/gm, ''), map: null };
   },
 };
