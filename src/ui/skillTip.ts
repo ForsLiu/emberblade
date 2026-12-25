@@ -1,13 +1,14 @@
 // Skill info (BACKLOG 77, docs/CLASS.md 技能栏): one DOM box that shows logic/skillInfo.ts for a skill. Desktop: while the
 // mouse is over a skill key on the skill bar, the skill card after a star core, a skill name on the 拜师 panel or a skill
 // row of the 修炼场 table (any element with `data-tip="K"` or `data-tip="K@branch"`); it goes when the mouse leaves.
-// The fight does not pause. Touch: only while paused, a long press on a skill key; in K's skill panel, on a skill name (BACKLOG 82). The box sits at a fixed place
+// Over a status on the HUD (BACKLOG 236): what it is, logic/statusInfo.ts. The fight does not pause. Touch: only while paused, a long press on a skill key; in K's skill panel, on a skill name (BACKLOG 82). The box sits at a fixed place
 // (BACKLOG 80, ui/tipPlace.ts): top right of the view in the fight, beside the panel, top centre on touch.
 import type { BranchId, SkillKey } from '../logic/data';
 import { isBranchId, isSkillKey } from '../logic/branch';
 import { skillInfo, type SkillInfo } from '../logic/skillInfo';
 import { passiveInfo } from '../logic/passiveInfo';
 import { panelInfo } from '../logic/optionInfo';
+import { statusInfo, type StatusRef } from '../logic/statusInfo';
 import { pickNow, pointed, swapOpen, type PickId } from '../logic/swap';
 import { game, W } from '../logic/state';
 import { hudInfo } from '../render/hud';
@@ -22,14 +23,15 @@ import { ui } from './uiState';
 
 /** `r`: the panel the skill name is on (`panel`); unused for the others. `pas`: a branch's passive instead of a skill (BACKLOG 89). */
 /** `opt`: an option of the open 换剑 or 换弹 panel (BACKLOG 235). */
-type Target = { k: SkillKey; opt?: PickId; b?: BranchId | null; pas?: { b: BranchId; name: string }; r: Box; at: 'fight' | 'panel' | 'touch'; /** the skill's own box on a phone's skill page */ item?: Box };
+/** `st`: a status on the HUD instead of a skill (BACKLOG 236). */
+type Target = { k?: SkillKey; st?: StatusRef; opt?: PickId; b?: BranchId | null; pas?: { b: BranchId; name: string }; r: Box; at: 'fight' | 'panel' | 'touch'; /** the skill's own box on a phone's skill page */ item?: Box };
 
 /** Where the mouse was last seen (CSS px); `on` false once it left the page. */
 const mouse = { x: 0, y: 0, on: false };
 /** The touch long press: its timer and the key it is on. */
 let hold: { timer: number; k: SkillKey } | null = null;
 /** What the box shows now (for tests too): the skill, its branch and the text it was built from. */
-export const tipInfo = { opt: null as PickId | null, k: null as SkillKey | null, b: null as BranchId | null, pas: null as string | null, sig: '', box: null as Box | null };
+export const tipInfo = { st: null as StatusRef | null, opt: null as PickId | null, k: null as SkillKey | null, b: null as BranchId | null, pas: null as string | null, sig: '', box: null as Box | null };
 /** How long a touch has to stay on a skill key while paused (ms). */
 const HOLD_MS = 450;
 
@@ -61,6 +63,7 @@ function targetAt(x: number, y: number): Target | null {
   if (!el) return null;
   if (el === cv && !ui.curOv) {
     for (const [k, r] of Object.entries(hudInfo.keyRects)) if (isSkillKey(k) && inBox(r, x, y)) return { k, r, at: 'fight' };
+    const st = [...hudInfo.states].reverse().find((s) => inBox(s, x, y)); if (st) return { st: { id: st.id, who: st.who }, r: st, at: 'fight' };
     const c = cardInfo.rect;
     if (c && cardInfo.keys.length && inBox(c, x, y)) { const i = Math.min(cardInfo.keys.length - 1, Math.floor((x - c.x) / c.w * cardInfo.keys.length)); return { k: cardInfo.keys[i], r: c, at: 'fight' }; }
     return null;
@@ -96,8 +99,8 @@ function render(info: Pick<SkillInfo, 'name' | 'lines' | 'blocks'>): string {
 /** Shows the info of target `t` (rebuilt only when its text changed), or hides the box for null. */
 function show(t: Target | null): void {
   const el = tipEl();
-  if (!t) { if (!el.hidden) el.hidden = true; tipInfo.k = null; tipInfo.opt = null; tipInfo.b = null; tipInfo.pas = null; tipInfo.sig = ''; tipInfo.box = null; return; }
-  const info = t.opt ? panelInfo(t.opt) : t.pas ? passiveInfo(t.pas.b, t.pas.name) : skillInfo(t.k, t.b === undefined ? undefined : t.b);
+  if (!t) { if (!el.hidden) el.hidden = true; tipInfo.k = null; tipInfo.st = null; tipInfo.opt = null; tipInfo.b = null; tipInfo.pas = null; tipInfo.sig = ''; tipInfo.box = null; return; }
+  const info = t.st ? statusInfo(t.st) : t.opt ? panelInfo(t.opt) : t.pas ? passiveInfo(t.pas.b, t.pas.name) : t.k ? skillInfo(t.k, t.b === undefined ? undefined : t.b) : null;
   if (!info) { show(null); return; }
   const html = render(info);
   const n = (info as Pick<SkillInfo, 'blocks'>).blocks?.length ?? 0; el.classList.toggle('wide', n > 0); el.classList.toggle('three', n > 4);
@@ -105,16 +108,16 @@ function show(t: Target | null): void {
   el.hidden = false;
   const r = el.getBoundingClientRect(), b = place(t, r.width, r.height);
   el.style.left = Math.round(b.x) + 'px'; el.style.top = Math.round(b.y) + 'px';
-  tipInfo.k = t.k; tipInfo.opt = t.opt ?? null; tipInfo.b = t.pas?.b ?? t.b ?? null; tipInfo.pas = t.pas?.name ?? null; tipInfo.box = b;
+  tipInfo.k = t.k ?? null; tipInfo.st = t.st ?? null; tipInfo.opt = t.opt ?? null; tipInfo.b = t.pas?.b ?? t.b ?? null; tipInfo.pas = t.pas?.name ?? null; tipInfo.box = b;
 }
 
 /** Each frame: follows the mouse (keys move and numbers change while it rests); a touch tip stays until the game resumes. */
 export function updateSkillTip(): void {
-  if (carrying) { if (tipInfo.k) show(null); return; } // a skill being dragged in the skill page (BACKLOG 84)
+  if (carrying) { if (tipInfo.sig) show(null); return; } // a skill being dragged in the skill page (BACKLOG 84)
   const o = optionTarget(); if (o) { show(o); return; }
   if (onPad() && !hold) { show(padHold() ? null : tipOf(focused())); return; } // the skill under the gamepad's frame (BACKLOG 175)
-  if (hold || (ui.touchMode && tipInfo.k)) { if (!touchTips()) { cancelHold(); show(null); } return; }
-  if (ui.touchMode || !mouse.on) { if (tipInfo.k) show(null); return; }
+  if (hold || (ui.touchMode && tipInfo.sig)) { if (!touchTips()) { cancelHold(); show(null); } return; }
+  if (ui.touchMode || !mouse.on) { if (tipInfo.sig) show(null); return; }
   show(targetAt(mouse.x, mouse.y));
 }
 
@@ -126,7 +129,7 @@ function cancelHold(): void { if (hold) { clearTimeout(hold.timer); hold = null;
 /** Touch while paused: a long press on a skill key shows its info; any other touch hides it. */
 function onPointerDown(e: PointerEvent): void {
   if (e.pointerType === 'mouse') return;
-  cancelHold(); if (tipInfo.k) show(null);
+  cancelHold(); if (tipInfo.sig) show(null);
   if (!touchTips()) return;
   const t = e.target as Element | null;
   if (ui.curOv === 'ovSkills') { // K's skill panel: a long press on a skill name, the box at the touch place (top centre)

@@ -77,6 +77,8 @@ export const skipMult = (k: string): number => (setOf(k).skip?.mult ?? 0) * (ski
 export function pressHeat(h: number): void { const P = pent(); if (P && h > 0 && !(S.loadT > 0 && S.load > h)) Object.assign(S, { load: h, loadT: P.hold }); }
 /** How much of its time is left, 1 to 0 (the HUD). */
 export const loadLeft = (): number => (loadNow() ? S.loadT / pent()!.hold : 0);
+/** The same in seconds (its info, BACKLOG 236). */
+export const loadSecs = (): number => (loadNow() ? S.loadT : 0);
 /** How much is pressed in now, 0 to 1 (the gun's dial, the bots). */
 export const loadNow = (): number => (S.loadT > 0 && pent() ? S.load : 0);
 function fireLoad(): { mult: number; size: number } | null {

@@ -49,20 +49,23 @@ export function resetTomb(): void { Object.assign(T, { n: 0, use: null, due: [],
 
 /** 剑冢 3 件: `n` circles were taken; true when the set takes them as stacks (and 降灵 then gives no buff). */
 export function tombStack(n: number): boolean {
-  const b = setBonus(TOMB); if (!b.noBuff) return false;
-  T.n = Math.min(typeof b.max === 'number' ? b.max : Infinity, T.n + n); return true; // at most `max` (damage stays 5 digits, PILLARS)
+  if (!setBonus(TOMB).noBuff) return false;
+  T.n = Math.min(tombMax() || Infinity, T.n + n); return true; // at most `max` (damage stays 5 digits, PILLARS)
 }
 /** 剑冢 3 件 is on: 降灵 gives no buff (its take is drawn ghost blue, not in the circles' colours). */
 export const tombOn = (): boolean => !!setBonus(TOMB).noBuff;
 /** Stacks waiting for the next sword skill (the HUD's "×N", the sword's soul-fire rings, state()). */
 export const tombStacks = (): number => (setBonus(TOMB).noBuff ? T.n : 0);
+/** The most that wait at once (0: no such number). */
+export const tombMax = (): number => { const n = setBonus(TOMB).max; return typeof n === 'number' ? n : 0; };
+/** What each of them adds to the next sword skill. */
+export const tombNext = (): number => { const n = setBonus(TOMB).next; return typeof n === 'number' ? n : 0; };
 /** A sword skill (docs/CLASS.md 技能分两类: a skill whose `cat` is `sword`; the attack chain is not a skill). */
 const swordSkill = (k: string | null | undefined): boolean => !!k && isSkillKey(k) && skillSpec(k)?.cat === 'sword';
 /** The hero started skill `k` as cast `cast` (hero.startMove): a sword skill takes every stack. */
 export function tombCast(k: string, cast: number): void {
-  const b = setBonus(TOMB), next = typeof b.next === 'number' ? b.next : 0;
-  if (!b.noBuff || !T.n || !swordSkill(k)) return;
-  T.use = { key: k, cast, mult: 1 + next * T.n }; T.n = 0; recordSetFx(TOMB, 3);
+  if (!setBonus(TOMB).noBuff || !T.n || !swordSkill(k)) return;
+  T.use = { key: k, cast, mult: 1 + tombNext() * T.n }; T.n = 0; recordSetFx(TOMB, 3);
   const h = W.hero; if (!h) return;
   // the soul fire flies off along the cut (docs/ART.md 剑冢 3 件; playtest 136: a long ghost-blue streak, not just sparks)
   burst(h.x + h.face * 20, h.y, 22, 16, GHOST_COL, 160, 0.4, 2);

@@ -38,7 +38,7 @@ import { drawRequiem, drawTombSlashes } from './runeGear';
 import { drawGash, drawSaintWave, drawStreak } from './saint';
 import { DRAW_MON } from './monsterSprites';
 import { drawEliteShield, drawRock } from './clockGolem';
-import { drawBanner, drawBossArrow, drawHUD, drawNums } from './hud';
+import { drawBanner, drawBossArrow, drawHUD, drawNums, hudInfo } from './hud';
 import { drawSwapDim, drawSwapPanel } from './swapPanel';
 import { drawDebug, drawFrameData } from './debug';
 import { drawOutline } from './outline';
@@ -290,7 +290,7 @@ export function render(): void {
   if (top > 0) { cx.fillStyle = '#0b0810'; cx.fillRect(0, 0, cv.width, top); }
   cx.drawImage(buf, view.x0, 0, view.w, VH, 0, top, cv.width, cv.height - top);
   drawSwapDim(); // 换剑 (BACKLOG 92): time is slow while its panel is open
-  if (showOn()) { if (!showPicture()) drawBubble(cam); return; } // an ending: only the picture and the hero's line
+  if (showOn()) { hudInfo.states = []; hudInfo.keyRects = {}; if (!showPicture()) drawBubble(cam); return; } // an ending: only the picture and the hero's line
   drawHUD();
   drawBoonCard(cam); drawWellLines(cam); // 残光's card (BACKLOG 152) first: the 井口's line keeps off it (161b)
   if (game.showBoxes) drawFrameData();
