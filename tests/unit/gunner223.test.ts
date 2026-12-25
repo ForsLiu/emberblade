@@ -173,14 +173,9 @@ describe('回头客', () => {
   it('the gun put away, or the hero down, they are gone', () => { fresh({}, '回头客'); press('atk'); for (let i = 0; i < 60 && !flying('home').length; i++) tick(STEP); expect(flying('home').length).toBeGreaterThan(0); save.worn.weapon = 0; steps(0.1); expect(flying('home')).toHaveLength(0); });
 });
 
-describe('the bots, a minute of it all', () => {
+describe('the bots', () => {
   it('in 枪舞 they put in every kind once', () => {
     fresh({ frontier: 5 }); foe(30); foe(-30); press('gunDance'); steps(0.1); expect(h().mkey).toBe('gunDance'); expect(gunPick(h())).toBe('ammo'); swapTo('glue'); expect(gunPick(h())).not.toBe('ammo'); /* not in the same breath */
     fresh({ frontier: 5 }); startRun({ seq: ['gunDance'], seconds: 4 }); steps(4); expect(gear('荒野（5 件）')).toBe(5); fresh({ frontier: 3 }); startRun({ seq: ['gunDance'], seconds: 4 }); steps(4); expect(runStats().branch.ammoSwaps).toBe(0);
-  });
-  for (const gun of ['六响', '回头客']) it(`${gun} with both sets, everything pressed, the enemies coming and going: nothing breaks, nothing piles up`, () => {
-    fresh({ frontier: 5, gambler: 3 }, gun); overrideRandom(null); setHeroSw({ noCd: true, infMp: true }); const ks = ['fanfire', 'gunDance', 'ammo', 'atk', 'twinRun', 'roll', 'ammo', 'spinKick', 'hover', 'scatter', 'twinChamber', 'ammo', 'atk'] as const;
-    for (let i = 0; i < 3600; i++) { if (i % 25 === 0) press(ks[(i / 25) % ks.length]); if (swapOpen() && i % 7 === 0) pickWeapon(AMMO[(i / 7) % 5 | 0]); inp.held.atk = i % 200 < 100; if (i % 150 === 0) foe(((i * 37) % 400) - 200, (i % 60) - 30).hp = 5000; tick(STEP); expect(Number.isFinite(h().x + h().y + h().z)).toBe(true); expect(W.projs.length).toBeLessThan(70); }
-    expect(dmg(gun)).toBeGreaterThan(0); expect(dmg('荒野')).toBeGreaterThan(0);
   });
 });

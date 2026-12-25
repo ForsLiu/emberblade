@@ -45,7 +45,7 @@ export function aimedFull(cast: number): void { S.full = cast; }
 export function encore(m: Mon, key: string, cast: number | undefined): void {
   const h = W.hero; if (key !== 'deadeye' || cast !== S.full || !h || h.dead || !luck().encore) return;
   h.cds.deadeye = 0; recordSetFx('gambler', 3); sfx('ting');
-  W.parts.push({ t: 'chip', x: m.x, y: m.y + 1, z: m.z + m.h + 12, face: h.face, size: 6, vx: 0, vz: 190, g: 420, life: 1, max: 1, col: '#c8455a' });
+  W.parts.push({ t: 'chip', x: m.x + h.face * 22, y: m.y + 1, z: m.z + m.h + 6, face: h.face, size: 6, vx: h.face * 45, vz: 190, g: 420, life: 1, max: 1, col: '#c8455a' });
 }
 
 /** 换弹 put `id` in (logic/swap.ts). */
