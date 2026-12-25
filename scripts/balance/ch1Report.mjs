@@ -25,9 +25,10 @@ function oldChecks(bad, name, runs) {
   const inside = (what, x, lo, hi) => { if (!(x >= lo && x <= hi)) bad.push(`${name} ${what} ${f(x, 2)}，要 ${lo}–${hi}`); };
   for (const r of runs) {
     if (r.rows.length < 5 || r.rows.some((x) => !x.ok)) { bad.push(`${name} 种子 ${r.seed} 没打通`); continue; }
-    inside(`种子 ${r.seed} 打完黄铜大厅的等级`, r.rows[4].lv, 20, 21); inside(`种子 ${r.seed} 拜师的等级`, r.pickLv, 20, 21);
+    inside(`种子 ${r.seed} 打完黄铜大厅的等级`, r.rows[4].lv, 20, 21 + r.rows[4].falls); inside(`种子 ${r.seed} 拜师的等级`, r.pickLv, 20, 21 + r.rows[4].falls); // each fall in it plays rooms again: more EXP (BACKLOG 232)
     inside(`种子 ${r.seed} 一座最多重打几次`, Math.max(...r.rows.map((x) => x.lvReplays)), 0, 1);
   }
+  inside('打完黄铜大厅的平均等级', mean(runs.map((r) => r.rows[4]?.lv ?? NaN)), 20, 20.8);
   inside('因等级重打平均', mean(runs.map((r) => sum(r.rows.map((x) => x.lvReplays)))), 0, 2);
   for (let d = 0; d < 5; d++) inside(`${DG[d].name} 单次通关(秒)`, mean(runs.map((r) => r.rows[d]?.clearTime ?? NaN)), 0, 230);
   const fall = (d) => mean(runs.map((r) => r.rows[d]?.falls ?? NaN)); inside('黄铜大厅陨落', fall(4), fall(0), 1);

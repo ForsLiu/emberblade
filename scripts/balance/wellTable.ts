@@ -77,6 +77,7 @@ export function rogueChecks(cells: WellCell[]): string[] {
     inside(bad, `${BR(b)} 巡井陨落率`, o.filter((x) => x.end === 'fall').length / o.length, 0, 0.5); // a fall ends the run: at most one each
   }
   for (const [id, B] of Object.entries(DEFAULT_DATA.well.boons)) {
+    if (B.branch && !cells.some((c) => c.branch === B.branch)) continue; // another class's (BACKLOG 224's six for the 枪手)
     if (!all.some((x) => x.offered.some((ids) => ids.includes(id)))) bad.push(`${B.name}：一次也没抽到`);
     if (all.some((x) => x.boons.includes(id)) && !all.some((x) => (x.tally[id]?.n ?? 0) > 0 || (x.tally[id]?.dmg ?? 0) > 0)) bad.push(`${B.name}：吸过，从没触发`);
   }

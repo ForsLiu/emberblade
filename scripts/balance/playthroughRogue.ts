@@ -6,7 +6,7 @@
 import { DEFAULT_DATA, type BranchId } from '../../src/logic/data';
 import { lakeData } from '../../src/logic/lake';
 import { FLOOR_MIN } from './wellTable';
-import { CH2, LAKE_AFTER, LAKE_MIN, TOWN_MIN, type Playthrough, type Row } from './playthrough';
+import { CH2, fellOut, LAKE_AFTER, LAKE_MIN, TOWN_MIN, type Playthrough, type Row } from './playthrough';
 
 const mean = (xs: number[]): number => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : NaN);
 const range = (xs: number[]): string => { const f = xs.filter(Number.isFinite); return f.length ? `${mean(f).toFixed(2)}（${Math.min(...f).toFixed(2)}–${Math.max(...f).toFixed(2)}）` : '—'; };
@@ -48,16 +48,18 @@ export function rogueTable(rs: { branch: BranchId; runs: Playthrough[] }[], seed
  * done at Lv39–41 (every seed), the chapter 45–100 min, a 巡井's EXP 0.8–1.3 × the replay it stands for (averages). What fails, one line each.
  */
 export function rogueRouteChecks(rs: { branch: BranchId; runs: Playthrough[] }[], seeds: number[]): string[] {
-  const bad: string[] = [], floors = DEFAULT_DATA.well.rogue.floors;
+  let all3 = 0; const bad: string[] = [], floors = DEFAULT_DATA.well.rogue.floors;
   for (const { branch, runs } of rs) {
     const B = DEFAULT_DATA.branches[branch].name, need: number[][] = runs.map((p) => [...p.rows2.map((r) => r.lvReplays), p.lakeGrind.length].filter((n) => n > 0));
     runs.forEach((p, i) => {
+      if (fellOut(p.rows2)) return; // counted below (BACKLOG 232)
       const tag = `${B} 种子 ${seeds[i]}`, end = p.rows2.find((r) => r.d === LAST2 && r.ok)?.lv ?? NaN;
       if (Math.max(0, ...need[i]) > 2) bad.push(`${tag}：同一座前跑了 ${Math.max(...need[i])} 趟巡井`);
       for (const c of p.cmp) { const want = c.goal < 0 ? lakeData().lv : DEFAULT_DATA.dungeons[c.goal].lv; if (c.well.floor === floors && !c.well.falls && c.well.lv < want) bad.push(`${tag}：巡完一趟还不够 Lv${want}（${c.well.lv.toFixed(2)}）`); }
       if (!(p.lakeLv >= lakeData().lv)) bad.push(`${tag}：觉醒时 ${p.lakeLv}`);
       if (!(end >= 39 && end <= 41)) bad.push(`${tag}：打完观星台 ${end}`);
     });
+    const lost = runs.filter((p) => fellOut(p.rows2)).length; all3 += lost; if (lost > Math.floor(seeds.length / 20)) bad.push(`${B}：${lost} 个种子倒满 8 次没打通第二章`);
     // per dungeon that needed one at all
     const each = mean(need.flat()), all = mean(runs.map((p) => p.cmp.length)), est = mean(runs.map(rogueEstimate)), ratio = mean(runs.flatMap((p) => p.cmp.map((c) => c.well.exp / Math.max(1, c.replay.exp))));
     console.log(`${B}：要跑的那几座平均 ${each.toFixed(2)} 趟`);
@@ -66,5 +68,6 @@ export function rogueRouteChecks(rs: { branch: BranchId; runs: Playthrough[] }[]
     if (!(est >= 45 && est <= 100)) bad.push(`${B}：估算第二章 ${est.toFixed(1)} 分钟，要 45–100`);
     if (!(ratio >= 0.8 && ratio <= 1.3)) bad.push(`${B}：巡井经验 ÷ 同时重打 ${ratio.toFixed(2)}，要 0.8–1.3`);
   }
+  if (all3 > 2) bad.push(`三派合计 ${all3} 个种子没打通第二章，最多 2 个`);
   return bad;
 }
