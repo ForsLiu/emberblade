@@ -60,6 +60,7 @@ import { heatFire, heatLocks, heatTick, ventMove } from './heat';
 import { goesOn, holdStep } from './gatling';
 import { barrageMove } from './barrage';
 import { shellAgain } from './cannonGear';
+import { danceSwaps } from './pistolGear';
 import { overloadMove } from './overload';
 import { bothWays, twinTick } from './twin';
 import { armBusy, armFire, armPresses, isArm, suitEvade, suitMove, suitNow, suitReact, suitTick } from './exosuit';
@@ -109,7 +110,7 @@ function useSkill(h: Hero, k: SkillKey): boolean {
   const paid = free ? 0 : payHp(h, k); if (!free) h.mp -= mp;
   countUse(k); // 你的影子 takes the ones used most (BACKLOG 165)
   // 换剑 (BACKLOG 92): the panel opens; the cooldown starts only when a weapon is picked (logic/swap.ts)
-  if (sk.panel) { if (h.state === 'move') endMove(h); h.state = 'idle'; openSwap(h); trainCast(k); skillCast(k); return true; }
+  if (sk.panel) { if (!danceSwaps(h)) { if (h.state === 'move') endMove(h); h.state = 'idle'; } /* 荒野 5 件: he dances on (BACKLOG 223) */ openSwap(h); trainCast(k); skillCast(k); return true; }
   // 格挡 (BACKLOG 112): held on the ground; the cooldown starts when it is let go (logic/guard.ts)
   if (sk.guard) { if (h.z > 0) return false; if (h.state === 'move') endMove(h); startGuard(h); trainCast(k); skillCast(k); return true; }
   h.cds[k] = skillCd(k, sk.cd); trainCast(k); // the master tried says why they came (SPEC M3.6 5.)
@@ -216,7 +217,10 @@ export function updateHero(h: Hero, dt: number): void {
   // the star core is flying in (BACKLOG 24): no input; a jump still comes down
   if (heroLocked()) { h.vx = 0; h.vy = 0; h.jvx = 0; h.jvy = 0; if (h.state !== 'jump' && h.state !== 'air') h.state = 'idle'; return; }
   // the 换剑 panel (BACKLOG 92): the hero stands; any press is dropped, pressing 换剑 again shuts it; hit or knocked down, it shuts
-  if (swapOpen()) {
+  if (danceSwaps(h)) { // 荒野 5 件 (BACKLOG 223): 换弹 in the middle of 枪舞, which goes on under the panel
+    const b = inp.buf, on = swapOpen(); if (on) inp.buf = null; if (b && isSkillKey(b) && skillSpec(b)?.panel && game.atime - inp.bufT < BUF_T) { if (on) panelAgain(); else trySkill(h, b); }
+  } else if (swapOpen()) {
+    if (h.state === 'move' && h.mkey === 'gunDance' && h.mt >= h.move!.cancel) endMove(h); // the 枪舞 it was opened in has thrown them off: he stands and picks
     if (h.state !== 'idle' && h.state !== 'walk' && h.state !== 'run') closeSwap();
     else { h.vx = 0; h.vy = 0; h.state = 'idle'; const b = inp.buf; inp.buf = null; if (b && isSkillKey(b) && skillSpec(b)?.panel) panelAgain(); return; }
   }

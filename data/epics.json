@@ -12,5 +12,7 @@
   "fireTrail":    { "skills": ["flamer"], "from": 8, "to": 104, "depth": 12, "top": 12, "life": 4, "every": 0.5 },
   "pentThunder":  { "skills": ["bigShot", "starCannon"], "hold": 5, "mult": 0.8, "size": 0.5 },
   "queenBee":     { "skills": ["windup", "turret", "bees", "ironGuard"], "n": 2, "life": 8, "r": 24, "z": 24, "spin": -4, "every": 0.3, "mult": 0.06, "knock": 4, "stun": 0.1 },
-  "clockHeart":   { "skills": ["rally"], "after": 0.4, "mult": 0.6 }
+  "clockHeart":   { "skills": ["rally"], "after": 0.4, "mult": 0.6 },
+  "sixShot":      { "n": 6, "mult": 1.6, "speed": 760, "depth": 18, "top": 50, "knock": 60, "stun": 0.35 },
+  "comeBack":     { "mult": 0.5, "turn": 0.1, "speed": 520, "knock": 10, "stun": 0.2, "life": 1.6 }
 }

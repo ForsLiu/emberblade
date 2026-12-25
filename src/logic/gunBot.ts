@@ -17,6 +17,7 @@ import { castable } from './possess';
 import { branchData, takesPassives } from './branch';
 import { loadNow, shellReady } from './cannonGear';
 import { windFar } from './clockGear';
+import { dancePick } from './pistolGear';
 import { heatNow, redOf, ventBlow, ventShare } from './heat';
 import { multiHits } from './skillInfo';
 import { aimHold, botHolds } from './gatling';
@@ -139,6 +140,7 @@ function twinPick(h: Hero): SkillKey | null {
  * in a bunch, 跳弹 for some standing apart, 燃烧弹 and 穿甲弹 by turns for a boss or an elite alone; 黏胶弹 when hurt. True: another than now, handed to the panel.
  */
 function ammoPick(h: Hero): boolean {
+  const on = dancePick(h); if (on) { aimSwap(on); return true; } // 荒野 5 件 (BACKLOG 223): on and on he turns
   const B = branchData()?.bot?.ammo, now = heroAmmo(); if (!B || !now || !ready(h, 'ammo') || sinceSwap() < B.every) return false;
   const all = ahead(h, 0, B.far, 60), near = (a: Mon, b: Mon, d: number): boolean => a !== b && Math.hypot(a.x - b.x, a.y - b.y) <= d, C = branchData()!.core!.ammo!;
   let to: AmmoId | null = null;

@@ -386,5 +386,15 @@
   {"name": "钥匙串的上弦坠", "slot": "necklace", "lv": 40, "tier": 3, "set": "keyring", "branch": "clock", "affix": {"agi": 10}, "desc": "拧三圈半，不多不少。吉莉的规矩。"},
   {"name": "钥匙串的齿环戒", "slot": "ring", "lv": 40, "tier": 3, "set": "keyring", "branch": "clock", "ring": "cdr", "affix": {"agi": 10}, "desc": "拧三圈半，不多不少。吉莉的规矩。"},
   {"name": "蜂后", "slot": "weapon", "cls": "gunner", "lv": 40, "tier": 4, "fx": "queenBee", "branch": "clock", "affix": {"agi": 20, "str": 10}, "desc": "枪柄里住着一窝，嗡嗡的。"},
-  {"name": "发条心", "slot": "weapon", "cls": "gunner", "lv": 40, "tier": 4, "fx": "clockHeart", "branch": "clock", "affix": {"agi": 24}, "desc": "掰开枪柄，里面有颗小心脏在跳。"}
+  {"name": "发条心", "slot": "weapon", "cls": "gunner", "lv": 40, "tier": 4, "fx": "clockHeart", "branch": "clock", "affix": {"agi": 24}, "desc": "掰开枪柄，里面有颗小心脏在跳。"},
+  {"name": "荒野的短披风", "slot": "top", "lv": 40, "tier": 3, "set": "frontier", "branch": "pistol", "affix": {"agi": 14}, "desc": "风沙里穿旧的，兜里还有半包干草。"},
+  {"name": "荒野的皮裤", "slot": "bottom", "lv": 40, "tier": 3, "set": "frontier", "branch": "pistol", "affix": {"agi": 14}, "desc": "风沙里穿旧的，兜里还有半包干草。"},
+  {"name": "荒野的宽檐帽", "slot": "head", "lv": 40, "tier": 3, "set": "frontier", "branch": "pistol", "affix": {"agi": 14}, "desc": "风沙里穿旧的，兜里还有半包干草。"},
+  {"name": "荒野的马刺靴", "slot": "shoes", "lv": 40, "tier": 3, "set": "frontier", "branch": "pistol", "affix": {"agi": 14}, "desc": "风沙里穿旧的，兜里还有半包干草。"},
+  {"name": "荒野的露指手套", "slot": "gloves", "lv": 40, "tier": 3, "set": "frontier", "branch": "pistol", "affix": {"agi": 14}, "desc": "风沙里穿旧的，兜里还有半包干草。"},
+  {"name": "赌徒的骨牌手链", "slot": "bracelet", "lv": 40, "tier": 3, "set": "gambler", "branch": "pistol", "affix": {"crit": 0.01}, "desc": "杰西赢来的。输家没敢要回去。"},
+  {"name": "赌徒的筹码坠", "slot": "necklace", "lv": 40, "tier": 3, "set": "gambler", "branch": "pistol", "affix": {"crit": 0.01}, "desc": "杰西赢来的。输家没敢要回去。"},
+  {"name": "赌徒的金戒", "slot": "ring", "lv": 40, "tier": 3, "set": "gambler", "branch": "pistol", "ring": "dotUp", "affix": {"crit": 0.01}, "desc": "杰西赢来的。输家没敢要回去。"},
+  {"name": "六响", "slot": "weapon", "cls": "gunner", "lv": 40, "tier": 4, "fx": "sixShot", "branch": "pistol", "affix": {"agi": 20, "crit": 0.04}, "desc": "第六声，隔着一条街都听得见。"},
+  {"name": "回头客", "slot": "weapon", "cls": "gunner", "lv": 40, "tier": 4, "fx": "comeBack", "branch": "pistol", "affix": {"agi": 16, "aspd": 0.05}, "desc": "打出去的子弹，都记得回来的路。"}
 ]

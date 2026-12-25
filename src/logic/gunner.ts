@@ -19,6 +19,7 @@ import type { WeaponMove } from './saint';
 import type { BallSpec } from './setForms';
 import { danceOut, snipeOut } from './twin';
 import { shellShot } from './cannonGear';
+import { aceOut, loadAce, sixthNow, sixthOut } from './pistolGear';
 import { armStrikes, mouthAt, suitAttack, suitNow } from './exosuit';
 import type { Hero, WaveProj } from './types';
 
@@ -31,11 +32,11 @@ export const isGunner = (): boolean => !!gun();
 /** Shots a full 弹巢 holds; 双枪客's two hold twelve (BACKLOG 209). */
 export const magSize = (): number => { const G = gun(); return G ? twinCore()?.mag ?? G.mag : 0; };
 /** 换弹 (BACKLOG 209): full at once, no shell of it drawn here. */
-export function fillMag(): void { S.left = magSize(); }
+export function fillMag(): void { S.left = magSize(); loadAce(); }
 
 /** A new run, a new room, 一键复位: full. */
 export function resetGunner(): void {
-  S.left = magSize(); S.dry = false; S.two.cast = -1; hoverFrom.cast = -1; aimLob(null);
+  fillMag(); S.dry = false; S.two.cast = -1; hoverFrom.cast = -1; aimLob(null);
   const h = W.hero; if (h?.state === 'move' && h.mkey === 'reload') Object.assign(h, { state: 'idle', st: 0, move: null, mkey: null }); // a 装弹 under way is over
 }
 /** The 弹巢 (the HUD, the bots, the tests): shots left of how many, and how far the 装弹 under way is (null: none); null for other classes. */
@@ -49,7 +50,7 @@ export const magEmpty = (): boolean => !!gun() && S.left <= 0 && !suitNow();
 /** 后跳 and 前滚翻 fill it the moment they start. */
 export function evadeLoad(): void {
   const G = gun(); if (!G || S.left >= magSize()) return;
-  S.left = magSize(); branchTally.rollLoads++; shells(true); sfx('cylinder');
+  fillMag(); branchTally.rollLoads++; shells(true); sfx('cylinder');
 }
 /** Empty with the hero's hands free: 装弹 starts by itself, always from its beginning. Not one of the hero's attacks: no cast, no use counted. */
 export function startReload(h: Hero): void {
@@ -61,7 +62,7 @@ export function startReload(h: Hero): void {
 export function reloadStep(h: Hero, d: MoveSpec): void {
   if (h.mkey !== 'reload') return;
   if (inp.buf && (inp.buf === 'atk' || waitsLoad(W.D.skills[inp.buf])) && game.atime - inp.bufT < BUF_T) { inp.bufT = game.atime; if (!S.dry) { S.dry = true; sfx('dry'); } }
-  if (h.mt >= d.dur) { S.left = magSize(); branchTally.reloads++; sfx('cylinder'); }
+  if (h.mt >= d.dur) { fillMag(); branchTally.reloads++; sfx('cylinder'); }
 }
 
 /**
@@ -109,13 +110,13 @@ export function gunShots(e: Hero, d: MoveSpec, t: number): void {
   d.shots?.forEach((s, i) => {
     const id = -1 - i; if (t < s.t || e.hitDone.has(id)) return; // (hits count up from 0)
     e.hitDone.add(id); if (d.ammo) S.left = Math.max(0, S.left - d.ammo);
-    shoot(e, s);
+    shoot(e, d.ammo && aceOut() ? { ...s, crit: true } : s); // 赌徒 2 件 (BACKLOG 223)
     if (d.fan) W.parts.push({ ...SHELL, face: e.face, x: e.x + e.face * 8, y: e.y, z: e.z + 28, vx: -e.face * rnd(60, 130), vz: rnd(40, 90) }); // flying back over the shoulder
-    if (d.fan && i === d.shots!.length - 1 && d.cancel < Infinity) { S.left = magSize(); shells(); sfx('cylinder'); } // 快枪 fills it again
+    if (d.fan && i === d.shots!.length - 1 && d.cancel < Infinity) { fillMag(); shells(); sfx('cylinder'); } // 快枪 fills it again
   });
 }
 /** The ring that ends 快枪 with 灰烬 5 件 has gone out: the 弹巢 is full again, as after its last shot. */
-export function ringLoad(e: Hero): void { S.left = magSize(); shells(); flash(e, 9); sfx('gunHeavy'); sfx('cylinder'); }
+export function ringLoad(e: Hero): void { fillMag(); shells(); flash(e, 9); sfx('gunHeavy'); sfx('cylinder'); }
 /** Height of the muzzle and how far in front of the hero it is, px. */
 export const MUZZLE = { x: 20, z: 25 };
 /** One bullet: a wave as any other of the hero's (logic/projectiles.ts moves it and strikes), only its look is its own. */
@@ -123,6 +124,7 @@ function shoot(e: Hero, s0: WaveSpec): void {
   if (s0.boom) s0 = shellShot(e, s0);
   const shell = !!s0.boom, slug = e.mkey === 'atk3', ball = (s0 as BallSpec).burst ? s0 as BallSpec : null, out = shell ? MOUTH.x - 4 : 16, R = shell ? null : takeRound(e.mkey), s1 = bigWave(s0, bigOf(e));
   const s = R ? { ...s1, mult: (s1.mult ?? 1) * R.k, ...(R.ammo.includes('pierce') ? { pierce: true } : {}) } : s1;
+  if (R && sixthNow()) { const own = !ball && e.mkey !== 'deadeye'; sixthOut(e, own ? R.k : 1, own && !!s0.crit); if (own) return; } // 六响 (BACKLOG 223): the big one in its place; a ball or 致命一枪 goes too
   W.projs.push({ isProj: true, k: 'wave', x: e.x + e.face * out, y: e.y, z: shell ? MOUTH.z : MUZZLE.z, vx: e.face * s.speed, face: e.face, life: (s.range + 16 - out) / s.speed, h: s, hit: new Set(), t: 0, src: e.mkey ?? 'other', cast: e.cast, big: bigOf(e), ...(ball ? { vy: ball.vy, burst: ball.burst, ...(ball.close ? { close: { ...ball.close, at: e.x } } : {}), ...(ball.vy ? { extra: true as const } : {}) } : {}), look: ball ? 'ball' : shell ? 'shell' : slug ? 'slug' : 'bullet', from: e.x, ...(R ? { ammo: R.ammo } : {}) });
   if (e.mkey === 'deadeye') { snipeOut(e, W.projs[W.projs.length - 1] as WaveProj, !!s0.crit); return; } // BACKLOG 216
   if (shell) { shellOut(e); return; }

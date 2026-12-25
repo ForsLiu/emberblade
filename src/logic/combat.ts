@@ -48,6 +48,7 @@ import { wellBossNow, wellMob } from './well';
 import { boonBreak, boonCombo } from './boonMoves';
 import { strikeSpots } from './choice';
 import { strikable } from './props';
+import { encore, sixthNow, sixthOut } from './pistolGear';
 import { isShot, noteNear, strikeWith, takeRound, volleyOver } from './ammo';
 import { setFxOf } from './setMoves';
 import { foeStruck, machineAlone } from './machines';
@@ -144,7 +145,7 @@ export function hitTarget(a: Attacker, t: Actor | null | undefined, h: HitSpec, 
   if (a === hero && !extra && t.kind !== 'hero') gearHit(hero, t as Mon, h, srcX, key, cast ?? hero.cast); // 白冠 3 件's 双刀, 剑匣 (BACKLOG 137)
   if (post) { t.hp = t.maxHp; return true; }
   if (fromHero && !extra && t.kind !== 'hero') possessMp(key); // 降灵's 瘟: MP back on every sword hit, the killing one too (BACKLOG 91)
-  if (t.hp <= 0) { t.hp = 0; if (fromHero && !extra && t.kind !== 'hero') { killBonus(key); boonKill(t as Mon); } if (t.kind === 'post') postDown(t, dir); else kill(t, dir); return true; } // 迸光 (BACKLOG 152): not after a 跟出来的 hit (no chain)
+  if (t.hp <= 0) { t.hp = 0; if (fromHero && !extra && t.kind !== 'hero') { killBonus(key); encore(t as Mon, key, cast); boonKill(t as Mon); } if (t.kind === 'post') postDown(t, dir); else kill(t, dir); return true; } // 迸光 (BACKLOG 152): not after a 跟出来的 hit (no chain)
   if (block) { guardHit(hero!, h, dir); return true; } // no launch, no knockdown: guard stun and a short slide back
   if (fromHero && h.heavy && t.kind === 'beetle') crackCrystal(t as Mon); // 晶甲虫 (BACKLOG 118): the first heavy hit breaks its crystal
   if (fromHero && h.status && t.kind !== 'hero') afflict(t as Mon, h.status, key); // 裂骨斩's bleed (BACKLOG 86)
@@ -216,7 +217,7 @@ export function meleeHits(e: Actor, h: MeleeSpec, multi: boolean, once?: Set<Act
   if (e === hero) strikeSpots((s) => boxHit(e, h.box, s), { heavy: h.heavy, cast: hero.cast, key: hero.mkey ?? undefined, own: !setFxOf(hero.move) }); // not 灰烬 5 件's finisher; 天洞's last blow (BACKLOG 166b)
   const R = e === hero && isShot(h, hero.mkey) ? takeRound(hero.mkey) : null, struck: Mon[] = []; // 双枪客's bullets (BACKLOG 209)
   if (e.team === 0) { const hh = multi ? Object.assign({}, h, { stop: 0.025 }) : h; for (const m of W.ents) { if (!m.dead && !once?.has(m) && boxHit(e, h.box, m) && (R ? strikeWith(R.ammo, m, R.k === 1 ? inFace(e, hh, m) : timesK(inFace(e, hh, m), R.k), e.x, undefined, undefined) : hitTarget(e, m, inFace(e, hh, m), e.x))) { any = true; once?.add(m); if (R && strikable(m)) struck.push(m); } }
-    if (R) volleyOver(R.ammo, struck, (h.mult ?? 1) * R.k, hero!.mkey ?? 'other', hero!.cast); }
+    if (R) { volleyOver(R.ammo, struck, (h.mult ?? 1) * R.k, hero!.mkey ?? 'other', hero!.cast); if (sixthNow()) sixthOut(hero!); } }
   else if (hero && !hero.dead && boxHit(e, h.box, hero)) any = hitTarget(e, hero, h, e.x);
   return any;
 }

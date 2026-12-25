@@ -92,7 +92,13 @@ const CannonBonus = { turn: z.literal(true).optional(), pace: pos.optional(), em
  */
 const ClockBonus = { spring: pos.optional(), crumbs: z.object({ n: z.number().int().min(1), hop: num.min(0), air: pos, ...BlastSpec.shape }).strict().optional(),
   windReach: pos.optional(), legs: z.object({ speed: pos, near: pos }).strict().optional() };
-const Bonus = z.looseObject({ ...BloodBonus, ...RuneBonus, ...SaintBonus, ...CannonBonus, ...ClockBonus, cd: num.min(0).optional(), waveRange: pos.optional(), box: pos.optional(), walk: pos.optional(), stomp: Stomp.optional(), finish: Finish.optional(),
+/**
+ * 双枪客's (BACKLOG 223, logic/pistolGear.ts): `volley` (荒野 3 件: at a 换弹 a bullet of the new kind at the nearest within `reach` px, one each `every` s at most),
+ * `spin` (5 件: 换弹 in the middle of 枪舞, each kind `more` s longer; the bots `bot.gap` s apart); `ace`, `encore` (赌徒 2, 3 件: the first shot out of a full 弹巢 a crit; 致命一枪 aimed full that fells is ready again).
+ */
+const PistolBonus = { volley: z.object({ every: pos, reach: pos, mult: pos, speed: pos, depth: pos, top: pos, knock: num, stun: num.min(0) }).strict().optional(),
+  spin: z.object({ more: pos, bot: z.object({ gap: pos }).strict() }).strict().optional(), ace: z.literal(true).optional(), encore: z.literal(true).optional() };
+const Bonus = z.looseObject({ ...BloodBonus, ...RuneBonus, ...SaintBonus, ...CannonBonus, ...ClockBonus, ...PistolBonus, cd: num.min(0).optional(), waveRange: pos.optional(), box: pos.optional(), walk: pos.optional(), stomp: Stomp.optional(), finish: Finish.optional(),
   range: pos.optional(), depth: pos.optional(), reach: pos.optional(), /** `blast`: 手雷's radius × it (BACKLOG 211) */ blast: pos.optional(), bomblets: Bomblets.optional(), fan: Fan.optional(), pillar: Pillar.optional() });
 const Bonuses = z.partialRecord(z.enum(['2', '3', '5']), Bonus);
 export const SetData = z.object({ name: z.string().min(1), kind: z.enum(['armor', 'acc']), lv: ItemLv, branch: z.enum(BRANCH_IDS).optional(), skill: z.string().min(1),
@@ -143,6 +149,10 @@ export const PentThunder = EpicData.extend({ skills: z.array(z.string()).min(1),
 export const QueenBee = EpicData.extend({ skills: z.array(z.string()).min(1), n: z.number().int().min(1), life: pos, r: pos, z: pos, spin: num, every: pos, mult: pos, knock: num, stun: num.min(0) });
 /** 发条心 (BACKLOG 222): `after` s after 齐射 every machine in it goes once more, × `mult`. */
 export const ClockHeart = EpicData.extend({ skills: z.array(z.string()).min(1), after: pos, mult: pos });
+/** 六响 (BACKLOG 223): each `n`th bullet of the hero's own is a big one, × `mult`, through everybody and out of the picture. */
+export const SixShot = EpicData.extend({ n: z.number().int().min(2), mult: pos, speed: pos, depth: pos, top: pos, knock: num, stun: num.min(0) });
+/** 回头客 (BACKLOG 223): a bullet that flew turns (`turn` s) where it ended and flies back to the hero, × `mult`; gone after `life` s at the latest. */
+export const ComeBack = EpicData.extend({ mult: pos, turn: pos, speed: pos, knock: num, stun: num.min(0), life: pos });
 /** 不眠 (BACKLOG 136): knights stay (`keep`); at each 降灵 each knight's 镇魂斩 cut × `slash` and every circle blown again × `pop` (not broken). */
 export const Sleepless = EpicData.extend({ on: z.literal('possess'), keep: z.literal(true), slash: pos, pop: pos });
 /** Grade weights (普通、高级、稀有、神器、史诗), at least one above 0. */
@@ -180,6 +190,8 @@ export type FireTrail = z.infer<typeof FireTrail>;
 export type PentThunder = z.infer<typeof PentThunder>;
 export type QueenBee = z.infer<typeof QueenBee>;
 export type ClockHeart = z.infer<typeof ClockHeart>;
+export type SixShot = z.infer<typeof SixShot>;
+export type ComeBack = z.infer<typeof ComeBack>;
 export type Back = z.infer<typeof Back>;
 export type SetKind = SetData['kind'];
 

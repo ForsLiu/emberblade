@@ -8,6 +8,8 @@ import { meleeHits } from './combat';
 import { bigOf } from './pace';
 import { blowAt } from './grenade';
 import { flash, SHELL, tint } from './gunner';
+import { ammoCol } from './ammo';
+import { aimedFull } from './pistolGear';
 import type { Box, MeleeHit, MoveSpec } from './data';
 import type { Actor, Hero, WaveProj } from './types';
 
@@ -53,11 +55,11 @@ export function danceOut(e: Hero, h: MeleeHit): void {
 const LOW = 17;
 /** 致命一枪 (BACKLOG 216) leaves the gun as bullet `p`; `full`: aimed full. */
 export function snipeOut(e: Hero, p: WaveProj, full: boolean): void {
-  p.look = 'snipe'; p.z = LOW; if (full) p.full = true;
+  p.look = 'snipe'; p.z = LOW; if (full) { p.full = true; aimedFull(e.cast); }
   flash(e, full ? 13 : 9, [24, LOW]); dust(e.x - e.face * 8, e.y, full ? 8 : 4); shake(full ? 5 : 3); sfx('snipe');
 }
 /** Its thin straight line, left behind it a step at a time. */
 export function snipeTrail(p: WaveProj, dx: number): void {
-  const life = p.full ? 0.26 : 0.16, col = tint() ?? STAR, y = p.y;
+  const life = p.full ? 0.26 : 0.16, col = (p.extra ? ammoCol(p.ammo?.[0]) : tint()) ?? STAR, y = p.y;
   W.parts.push({ t: 'streak', x: p.x - dx - p.face, y, z: p.z, x1: p.x, life, max: life, col, halo: col }); if (p.full) W.parts.push({ t: 'streak', x: p.x - dx - p.face, y, z: p.z + 1, x1: p.x, life: life * 0.6, max: life * 0.6, col: STAR });
 }

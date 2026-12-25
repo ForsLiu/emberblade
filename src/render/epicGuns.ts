@@ -4,6 +4,7 @@ import { W, game, save } from '../logic/state';
 import { epicHeld } from '../logic/sets';
 import { loadNow } from '../logic/cannonGear';
 import { heartAge, mitesNow } from '../logic/clockGear';
+import { sixthIn } from '../logic/pistolGear';
 import { thunderFlawNow } from '../logic/thunderFlaw';
 import { g, px } from './gfx';
 
@@ -61,6 +62,17 @@ const LOOKS: Record<string, (t: number) => void> = {
     px(8 - beat, 2 - beat, 3 + beat * 2, 3 + beat * 2, lit ? STAR : STAR_G); px(9, 3, 1, 1, lit ? EMBER : STAR); const k = Math.floor(t * 5) % 2; px(k ? 9 : 7, k ? 1 : 2, 1, 1, STAR_G); px(k ? 9 : 11, k ? 5 : 4, 1, 1, STAR_G);
     px(3, 5, 2, 1, HONEY); px(2, 4 - (k ? 1 : 0), 1, k ? 5 : 3, HONEY); if (lit) { g.globalAlpha *= 0.35; px(2, -4, 15, 15, STAR_G); g.globalAlpha = 1; }
   },
+  // 六响 (BACKLOG 223): six barrels in a bundle, the sixth longer and star gold; six slots of different lengths cut in the drum. The gold one shines as its turn comes
+  sixShot: (t) => {
+    const k = sixthIn(), hot = k === 1; px(8, 0, 3, 5, WOOD); px(8, 4, 3, 1, WOOD_DK); px(10, -5, 5, 9, STONE_DK); px(10, -5, 5, 1, STONE_LT); for (let i = 0; i < 6; i++) px(11, -4 + i + (i > 2 ? 1 : 0), 1 + (i % 3), 1, i < 6 - k ? STAR_G : INK);
+    for (const [y, c] of [[-5, STONE], [-3, STONE_LT], [1, STONE], [3, STONE_DK]] as const) { px(15, y, 9, 2, c); px(23, y, 1, 1, INK); } px(15, -4, 1, 8, STONE_DK); px(19, -5, 1, 9, STONE_DK);
+    px(15, -1, 14, 2, GOLD); px(15, -1, 14, 1, STAR_G); px(28, -2, 1, 4, hot && Math.floor(t * 14) % 2 ? STAR : STAR_G); if (hot) px(20 + Math.floor((t * 30) % 8), -1, 2, 1, STAR);
+  },
+  // 回头客: polished wood, bands of dark gold, the barrel hooked round at its end so that the mouth looks back
+  comeBack: (t) => {
+    px(8, 0, 3, 5, WOOD_DK); px(7, 4, 3, 2, WOOD); px(10, -3, 5, 5, WOOD); px(11, -2, 3, 3, GOLD_DK); px(12, -1, 1, 1, HONEY); px(15, -2, 9, 3, WOOD); px(15, -2, 9, 1, '#a8764a'); for (const x of [16, 21]) px(x, -3, 1, 5, GOLD);
+    px(24, -4, 3, 4, WOOD); px(26, -7, 2, 5, WOOD); px(26, -7, 1, 4, '#a8764a'); px(22, -8, 5, 2, WOOD); px(22, -8, 5, 1, '#a8764a'); px(21, -9, 1, 4, GOLD); px(20, -8, 1, 2, INK); if (Math.floor(t * 1.5) % 4 === 0) px(17 + Math.floor((t * 9) % 6), -2, 1, 1, STAR);
+  },
 };
 const worn = (): ((t: number) => void) | undefined => { const b = save.bag[save.worn.weapon]; return b && W.D.equipment[b.id]?.cls === 'gunner' ? LOOKS[epicHeld() ?? ''] : undefined; };
 export const epicGunHeld = (): boolean => !!worn();
@@ -74,5 +86,6 @@ export const GUN_LOOK: Record<string, { S: string; L: string; G: string; H: stri
   meteorRain: { S: RED, L: IVORY, G: GOLD, H: RED, W: WOOD, D: GOLD }, thunder: { S: STONE_DK, L: IVORY, G: STONE, H: STAR, W: WOOD, D: WOOD_DK },
   orbit: { S: IVORY_DK, L: '#ffffff', G: STAR_G, H: STAR, W: IVORY, D: IVORY_DK },
   queenBee: { S: GOLD_DK, L: HONEY, G: GOLD, H: HONEY, W: WOOD, D: GOLD }, clockHeart: { S: GOLD_DK, L: HONEY, G: STAR_G, H: STAR, W: GOLD_DK, D: STAR_G },
+  sixShot: { S: STONE, L: STAR_G, G: STONE_DK, H: STAR, W: WOOD, D: WOOD_DK }, comeBack: { S: WOOD, L: '#a8764a', G: GOLD, H: HONEY, W: WOOD_DK, D: GOLD },
   fireTrail: { S: STONE_DK, L: EMBER, G: STONE, H: EMBER_LT, W: CHAR, D: CHAR_LT }, pentThunder: { S: IRON, L: IRON_LT, G: GOLD, H: IRON_LT, W: WOOD, D: WOOD_DK }, flaw: { S: NIGHT, L: DULL, G: '#2a3050', H: DULL, W: WINE, D: CLOTH },
 };

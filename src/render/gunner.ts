@@ -3,6 +3,8 @@
 import { game } from '../logic/state';
 import { lookBranch } from '../logic/branch';
 import { magNow } from '../logic/gunner';
+import { aceIn } from '../logic/pistolGear';
+import { drawHome, drawSix } from './pistolGear';
 import { clamp } from '../logic/util';
 import { ammoCol, kindsNow } from '../logic/ammo';
 import { rainNow } from '../logic/chamber';
@@ -274,6 +276,7 @@ export function drawBeam(p: BeamFx, cam: number): void {
 }
 /** A bullet (docs/ART.md): a short star-gold line, 6 px of faint tail; the 重弹 a size bigger. */
 export function drawBullet(p: WaveProj, sx: number): void {
+  if (p.look === 'six') { drawSix(p, sx); return; } if (p.look === 'home') { drawHome(p, sx); return; } // 六响, 回头客 (BACKLOG 223)
   const kind = p.ammo?.[0]; if (kind && p.ammo!.length > 1 && p.look !== 'ball') { drawTwist(p, sx, Math.round(p.y - p.z)); return; } // two kinds in one (双弹舱, BACKLOG 220)
   if (p.look === 'shell') { // 加农炮's (BACKLOG 205): a black iron ball with a star-gold core, fire and smoke behind
     const y = Math.round(p.y - p.z), f = p.face, a = g.globalAlpha, w = Math.floor(p.t * 40) % 2;
@@ -308,15 +311,17 @@ export function drawBullet(p: WaveProj, sx: number): void {
 }
 
 /** The 弹巢 (docs/ART.md 界面·弹巢): brass dots in a ring round (x, y), one dark for each shot gone, coming back one by one while it loads. 双枪客's two (BACKLOG 209): side by side, in the colour of the kind loaded, in 双弹舱 one of each (BACKLOG 220). */
-export function drawMagHud(x: number, y: number): { lit: number; n: number } | null {
+export function drawMagHud(x: number, y: number): { lit: number; n: number; ace: boolean } | null {
   const m = magNow(); if (!m) return null;
   const lit = m.load === null ? m.left : Math.floor(m.load * (m.n + 0.99));
+  const ace = aceIn() && m.load === null; // 赌徒 2 件 (BACKLOG 223): the first of them star gold, a glint going round it
   const cols = kindsNow().map((a) => ammoCol(a)!), rings = cols.length ? 2 : 1, per = m.n / rings;
   for (let i = 0; i < m.n; i++) {
     const a = -Math.PI / 2 + (Math.floor(i / rings) / per) * Math.PI * 2, u = (x + (i % rings) * 13 + Math.cos(a) * 4 - 1.5) * S, v = (y + Math.sin(a) * 4 - 1.5) * S, on = i >= m.n - lit;
     cx.fillStyle = '#0b0d18'; cx.fillRect(u - 0.4 * S, v - 0.4 * S, 3.8 * S, 3.8 * S);
     const col = cols[i % rings] ?? cols[0]; cx.fillStyle = on ? col ?? '#c9a24a' : '#6a5f74'; cx.fillRect(u, v, 3 * S, 3 * S);
+    if (ace && i === m.n - lit) { const t = 0.5 + 0.5 * Math.sin(game.atime * 9); cx.fillStyle = '#ffd36b'; cx.fillRect(u - 0.8 * S, v - 0.8 * S, 4.6 * S, 4.6 * S); cx.fillStyle = '#fff6d8'; cx.fillRect(u + (0.9 - t * 0.6) * S, v + (0.9 - t * 0.6) * S, (1.2 + t * 1.2) * S, (1.2 + t * 1.2) * S); continue; }
     if (on) { cx.fillStyle = col ? '#fff6d8' : '#f0d38a'; cx.fillRect(u, v, 1.4 * S, 1.2 * S); }
   }
-  return { lit, n: m.n };
+  return { lit, n: m.n, ace };
 }

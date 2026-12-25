@@ -16,6 +16,7 @@ import { boonSwordCall } from './boonBranch';
 import { AMMO, WEAPONS, type AmmoId, type WeaponId } from './data';
 import { ammoSpec, heroAmmo, loadAmmo, swapFx } from './ammo';
 import { fillMag } from './gunner';
+import { wildSwap } from './pistolGear';
 import { barNow, slotSkill } from './skillbar';
 import { actOf, isKey, keyName, mainKey, ownKeys, slotOfCode } from './keys';
 import { arrowWord, onPad, slotWord } from './padKeys';
@@ -93,7 +94,7 @@ function select(id: PickId | null): boolean {
 /** 换剑 was cast (logic/hero.ts, already off cooldown): the panel opens; a weapon the bot asked for is picked at once. */
 export function openSwap(h: Hero): void {
   const sp = skillSpec(panelSkill())?.panel; if (!sp || !pickNow()) return;
-  P.open = true; P.left = sp.open; h.vx = 0; h.vy = 0; sfx('skill');
+  P.open = true; P.left = sp.open; if (h.state !== 'move') { h.vx = 0; h.vy = 0; } sfx('skill');
   const want = P.want ?? P.queued; P.want = null; P.queued = null; if (want) pickWeapon(want);
 }
 /** Weapon (or kind of bullet) `id` picked on the open panel: it goes in hand (true), or the panel just shuts (same one, or not open). */
@@ -111,7 +112,7 @@ export function pickWeapon(id: PickId): boolean {
 function pickAmmo(id: AmmoId): boolean {
   const h = W.hero, sk = skillSpec('ammo'), from = heroAmmo(); if (!P.open || !h || !sk) return false;
   shut(); if (!from || id === from) return false;
-  loadAmmo(id); fillMag(); P.at = game.atime; h.cds.ammo = skillCd('ammo', sk.cd); recordUse('ammo'); swapFx(from); sfx(NOTE[id]); sfx('cylinder');
+  loadAmmo(id); fillMag(); P.at = game.atime; h.cds.ammo = skillCd('ammo', sk.cd); recordUse('ammo'); swapFx(from); sfx(NOTE[id]); sfx('cylinder'); wildSwap(h, id); // 荒野 (BACKLOG 223)
   return true;
 }
 const NOTE = { fire: 'ammoFire', glue: 'ammoGlue', burst: 'ammoBurst', pierce: 'ammoPierce', bounce: 'ammoBounce' } as const;
