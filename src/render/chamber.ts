@@ -30,7 +30,7 @@ export function drawGlue(cam: number): void {
 }
 
 /** How many threads of it are in the air at once, how long each is, px, and how long it falls, s. */
-const DROPS = 64, LONG = 17, FALL = 0.2;
+const DROPS = 108, LONG = 17, FALL = 0.2;
 /** Out of the guns over his head, fanning out over all the floor: each drop its own place, over and over; one stroke a colour. */
 export function drawRain(cam: number): void {
   const q = rainNow(), h = W.hero; if (!q || !h) return; const t = h.mt, from = q.R.from, a = g.globalAlpha; if (t < from || t > q.end + FALL) return;
