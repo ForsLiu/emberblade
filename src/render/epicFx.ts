@@ -38,7 +38,10 @@ function flames(cam: number): void {
   for (const f of flamesNow()) {
     const x = Math.round(f.x - cam), y = Math.round(f.y); if (x < -8 || x > VW + 8) continue;
     const k = clamp((f.left / L) * 1.25, 0.15, 1); g.globalAlpha = 0.5 * k; px(x - 6, y - 1, 12, 3, '#6b2a14'); g.globalAlpha = 1;
-    for (let i = 0; i < 3; i++) { const q = (t + i * 5 + f.x * 7) % 4, h = Math.max(1, Math.round((5 + (q > 2 ? 1 : q)) * k)); px(x - 6 + i * 4, y - h, 3, h, '#ff8a2a'); if (h > 2) px(x - 5 + i * 4, y - (h >> 1), 1, h >> 1, '#ffc858'); }
+    for (let i = 0; i < 3; i++) { // each a low foot and a thin tip that leans now one way, now the other
+      const q = (t * (i + 1) + f.x * 5 + i * 7) % 5, h = Math.max(1, Math.round((2 + q * 1.3) * k)), u = x - 6 + i * 4; px(u, y - Math.min(2, h), 4, Math.min(2, h), '#e0661e');
+      if (h > 2) { px(u + 1, y - h + 1, 2, h - 2, '#ff8a2a'); px(u + 1 + (q & 1), y - h - 1, 1, 2, '#ff8a2a'); px(u + 1, y - 2, 2, 2, '#ffc858'); }
+    }
   }
 }
 /** A thin sword pointing along (dx, dy) with its tip at (x, y): blade, a small guard, the grip; `tail` its streak behind. */

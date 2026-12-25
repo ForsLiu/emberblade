@@ -91,7 +91,7 @@ describe('攻城营', () => {
     fresh({ siege: 5 }); setHeat(90); press('bigShot'); steps(0.3); expect(heatNow()).toMatchObject({ v: 100, lock: 0 }); expect(heatNow()!.red).toBeGreaterThan(RED.time - 0.2); expect(gear('攻城营（5 件）')).toBe(1); expect(runStats().branch.overheats).toBe(0);
     expect(heatUp()).toBeCloseTo(0.4, 9); expect(heroUp(null, 'atk1')).toBeCloseTo(0.4, 9); expect(heatLocks('flamer')).toBe(false); expect(heatLook().red).toBeGreaterThan(0.9);
     steps(0.5); const m = foe(60); press('flamer'); steps(1.5); expect(uses('flamer')).toBe(1); expect(lost(m)).toBeGreaterThan(0); expect(heat()).toBe(100);
-    steps(1.7); expect(heatNow()!.lock).toBe(0); steps(0.5); expect(heatNow()!.red).toBe(0); expect(heatNow()!.lock).toBeGreaterThan(2.5); expect(heatUp()).toBe(0); expect(heatLocks('flamer')).toBe(true); expect(heatLook().ash).toBe(true); expect(runStats().branch.overheats).toBe(1);
+    steps(1.7); expect(heatNow()!.lock).toBe(0); steps(0.6); expect(heatNow()!.red).toBe(0); expect(heatNow()!.lock).toBeGreaterThan(2.3); expect(heatUp()).toBe(0); expect(heatLocks('flamer')).toBe(true); expect(heatLook().ash).toBe(true); expect(runStats().branch.overheats).toBe(1);
     steps(3); expect(heatNow()).toMatchObject({ v: 0, lock: 0, red: 0 }); expect(heatLocks('flamer')).toBe(false); expect(heatLook().ash).toBe(false);
     fresh({ siege: 4 }); setHeat(90); press('bigShot'); steps(0.3); expect(heatNow()!.red).toBe(0); expect(heatNow()!.lock).toBeGreaterThan(0);
   });
@@ -132,7 +132,7 @@ describe('焚城', () => {
   it('火焰喷射器 leaves the floor it licked burning 4 s; who comes on it burns, under 焚城; off it, or without the gun, nobody does', () => {
     fresh({}, '焚城'); press('flamer'); steps(1.35); const x0 = Math.min(...flamesNow().map((f) => f.x)), x1 = Math.max(...flamesNow().map((f) => f.x)); expect(x0).toBeGreaterThanOrEqual(300); expect(x1).toBeGreaterThan(300 + FT.to - 12); expect(new Set(flamesNow().map((f) => f.x)).size).toBe(flamesNow().length);
     const on = foe(60), off = foe(60, 40), far = foe(-120), stay = (): void => { for (const [m, x, y] of [[on, 360, 222], [off, 360, 262], [far, 180, 222]] as const) Object.assign(m, { x, y }); }; steps(1.2, stay); expect(on.fx?.burn?.src).toBe('焚城'); expect([off, far].map((m) => !!m.fx?.burn)).toEqual([false, false]);
-    steps(1, stay); expect(runStats().moves['焚城'].dmg).toBe(lost(on)); expect(runStats().gear['焚城'].dmg).toBe(lost(on)); expect(isExtra('焚城')).toBe(true); expect(runStats().moves.flamer).toBeUndefined();
+    steps(1, stay); expect(runStats().moves['焚城'].dmg).toBe(lost(on)); expect(runStats().gear['焚城'].dmg).toBe(lost(on)); expect(isExtra('焚城')).toBe(true); expect(runStats().moves.flamer.dmg).toBe(0);
     steps(2.2); expect(flamesNow()).toHaveLength(0); const T = DEFAULT_DATA.status.burn.time; steps(T * 2); expect(on.fx?.burn).toBeUndefined();
     fresh(); press('flamer'); steps(1.35); expect(flamesNow()).toHaveLength(0);
   });

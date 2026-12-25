@@ -94,7 +94,7 @@ export function drawHUD(): void {
   // 双枪客 (BACKLOG 209, docs/ART.md 手里的子弹): the kind loaded, after the two rings
   hudInfo.ammo = ammoName(); if (hudInfo.ammo) { T(hudInfo.ammo, 126, 35.8, 5, '#efe6d8', 'left', 800); bx = Math.max(bx, 128 + cx.measureText(hudInfo.ammo).width / S); }
   // 重炮手 (BACKLOG 207, docs/ART.md 热量条): right of it, the buffs after it
-  hudInfo.heat = drawHeatHud(113, 34); if (hudInfo.heat) { bx = Math.max(bx, 152); if (hudInfo.heat.locked || hudInfo.heat.red) T(hudInfo.heat.red ? TXT.hudRed : TXT.hudLocked, 130, 36, 4.5, hudInfo.heat.red ? '#2a1008' : '#efe6d8', 'center', 800); }
+  hudInfo.heat = drawHeatHud(113, 34); if (hudInfo.heat) { bx = Math.max(bx, 152); if (hudInfo.heat.locked || hudInfo.heat.red) T(hudInfo.heat.red ? TXT.hudRed : TXT.hudLocked, 130, 36, 4.5, hudInfo.heat.red ? '#fffbe8' : '#efe6d8', 'center', 800); }
   // 发条师 (BACKLOG 208, docs/ART.md 机械的小图标): there too, one for each machine out, past six their number
   const mh = hudInfo.machines = drawMachinesHud(112, 29.5); if (mh) { bx = Math.max(bx, mh.end + 2); if (mh.n > mh.shown) { const t = fmt(TXT.hudCount, { count: mh.n }); T(t, mh.end + 0.5, 34, 5, '#efe6d8', 'left', 800); bx += cx.measureText(t).width / S + 1; } }
   // the 觉醒 icon leftmost, a size bigger (BACKLOG 113)
