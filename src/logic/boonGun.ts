@@ -73,7 +73,7 @@ export function boonGunTick(dt: number): void {
   if (boonGn.cogs.length) {
     const b = B('spareParts');
     for (const c of boonGn.cogs) {
-      c.t += dt; if (c.t < b.hop) { c.x += c.dir * 40 * dt; continue; }
+      c.t += dt; if (c.t < b.hop) { c.x += c.dir * b.out * dt; continue; }
       if (!h || h.dead || h.z > b.near || Math.hypot(c.x - h.x, c.y - h.y) > b.near) continue;
       c.t = Infinity; boonTally('spareParts'); sfx('ratchet'); burst(h.x, h.y, h.z + 22, 8, '#c9a24a', 80, 0.35, 2);
       for (const k in h.cds) if (skillSpec(k)?.cat === 'machine') h.cds[k] = Math.max(0, h.cds[k] - b.time);
