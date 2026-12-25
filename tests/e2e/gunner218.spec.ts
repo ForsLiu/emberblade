@@ -31,7 +31,7 @@ for (const [tag, vp, tap] of [['d', VIEWPORTS.desktop, false], ['l', VIEWPORTS.l
   for (const k of ARMS) { await page.evaluate(() => { window.__game.heat(0); }); await pressSkill(page, k, tap); }
   if (!tap) await shot(page, `E.state().suit.arms.length >= 3 && E.state().suit.arms.some((a) => a.k === 'bigShot' && a.t > 0.24)`, '218_d_four');
   await page.evaluate(() => { window.__game.heat(95); }); const left = await page.evaluate(() => (window.__game.state() as E).awake.left as number); await pressSkill(page, 'exosuit', tap);
-  await shot(page, `h.move?.name === '地毯轰炸' && E.projs.filter((p) => p.drop).length < 14`, `218_${tag}_bombs`); expect(await page.evaluate(() => (window.__game.state() as E).awake.released)).toBe(true);
+  await shot(page, `h.move?.name === '地毯轰炸' && E.projs.some((p) => p.drop) && E.projs.filter((p) => p.drop).length < 12`, `218_${tag}_bombs`); expect(await page.evaluate(() => (window.__game.state() as E).awake.released)).toBe(true);
   await shot(page, `E.projs.some((p) => p.drop === 'big' && p.T - p.t < 0.1)`, `218_${tag}_last`); await shot(page, `!E.projs.some((p) => p.drop)`, `218_${tag}_end`);
   await idle(page); const st = await page.evaluate(() => window.__game.state() as E); expect(st.suit).not.toBeNull(); expect(st.awake.left).toBeLessThan(left); expect(st.awake.left).toBeGreaterThan(5);
   const p95 = await page.evaluate(() => { const f = [...(window as E).__n.frames].sort((a: number, b: number) => a - b); return f[Math.floor(f.length * 0.95)] as number; }); console.log(`[218] ${tag}: ${p95} canvas calls`); expect(p95).toBeLessThanOrEqual(1500);
