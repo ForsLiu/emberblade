@@ -49,7 +49,7 @@ test('d: the pillar of a 史诗 rises as the white flash dies away', async ({ br
 for (const tag of ['d', 'l']) test(`${tag}: a 重炮手's locked keys are grey`, async ({ browser }) => {
   const { page, tap, done } = await open(browser, tag, { ...GUNNER, branch: 'cannon' });
   await page.evaluate(() => { const G = window.__game; G.goto('play', 0); G.game.god = true; }); await expect.poll(async () => (await st(page)).mode).toBe('play'); await page.waitForTimeout(700);
-  if (tap) { await page.evaluate(() => { const G = window.__game; G.hero.mp = G.hero.maxMp; }); await expect(page.locator('#btns .b.stall')).toHaveCount(0); }
+  if (tap) { await page.evaluate(() => { const G = window.__game; G.hero.mp = G.hero.maxMp; }); await expect(page.locator('#btns .b.idle')).toHaveCount(0); }
   await page.evaluate(() => { const G = window.__game; G.D.branches.cannon.core.heat.lock = 60; G.heat(99); }); await pressSkill(page, 'bigShot', tap); await expect.poll(async () => (await st(page)).heat.lock).toBeGreaterThan(0); await page.waitForTimeout(1200);
-  if (tap) await expect.poll(() => page.locator('#btns .b.stall').count()).toBeGreaterThan(0); await page.screenshot({ path: `${SHOTS}/227_${tag}_locked.png` }); await done();
+  if (tap) await expect.poll(() => page.locator('#btns .b.idle').count()).toBeGreaterThan(0); await page.screenshot({ path: `${SHOTS}/227_${tag}_locked.png` }); await done();
 });

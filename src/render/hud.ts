@@ -22,8 +22,9 @@ import { yieldAlpha } from '../logic/dropShow';
 import { heroLv, maxLv, need, skillLv } from '../logic/level';
 import { heroName } from '../logic/story';
 import { barName, branchName, skillSpec } from '../logic/branch';
+import { cutFlash } from '../logic/boonGun';
 import { drawCircleHud, drawPossessHud } from './rune';
-import { castable, stalled } from '../logic/possess';
+import { castable } from '../logic/possess';
 import { drawChainHud } from './saint';
 import { heroWeapon, weaponSpec } from '../logic/saint';
 import { drawBuffHud, drawFrenzyHud } from './blood';
@@ -185,22 +186,23 @@ function skillCell(hero: Hero, i: number, k: SkillKey | null, x: number, y: numb
   // 觉醒技 in its state (BACKLOG 113): the branch colour for the frame; until released the press is the 解放 (no cost, no
   // cooldown: playtest 113), so none is shown; dimmed once released
   const aw = awakeCell(k), unl = !!aw && !aw.dim;
-  const mp = mpCost(k), low = !lvPass(k), lack = !unl && (low || hero.mp < mp || !castable(k)), ag = againShare(k), cd = aw || ag ? 0 : hero.cds[k] || 0; // 血星 (BACKLOG 114): paid in HP in its state
+  const mp = mpCost(k), low = !lvPass(k), idle = save.cls === 'gunner' && !unl && !low && hero.mp >= mp && !castable(k), /* MP enough, nothing to use it on now (齐射 with no machine out, BACKLOG 227): greyed, not red; the 剑士's as they were */ lack = !unl && (low || hero.mp < mp || !castable(k)), ag = againShare(k), cd = aw || ag ? 0 : hero.cds[k] || 0; // 血星 (BACKLOG 114): paid in HP in its state
   hudInfo.keyRects[k] = { x: view.left + x * view.css, y: view.topPx + y * view.css, w: w * view.css, h: CELL * view.css }; // the skill info's hover (BACKLOG 77)
   const kept = keptForLoad(k); // 快枪 waiting for the 装弹 (BACKLOG 213)
-  frame(x, y, w, aw ? aw.col : lit || kept || ag ? IVORY : low ? '#3a3344' : stalled(k) ? '#565668' : lack ? '#7a3030' : boonMv.shatter > 0 ? '#e8c872' : '#8a7444', lit || kept || ag > 0); if (ag) R(x + 1, y + CELL - 2, (w - 2) * ag, 1.2, STAR_GOLD); /* 炮匠's second shell (BACKLOG 221): how long yet */ // 碎星 (BACKLOG 153): the frames light starlight gold for its seconds
+  frame(x, y, w, aw ? aw.col : lit || kept || ag ? IVORY : low ? '#3a3344' : idle ? '#4a4a5a' : lack ? '#7a3030' : boonMv.shatter > 0 ? '#e8c872' : '#8a7444', lit || kept || ag > 0); if (ag) R(x + 1, y + CELL - 2, (w - 2) * ag, 1.2, STAR_GOLD); /* 炮匠's second shell (BACKLOG 221): how long yet */ // 碎星 (BACKLOG 153): the frames light starlight gold for its seconds
   T(label, x + 1.5, y + 3.5, Math.min(3.8, 3.8 * (w - 3) / textWidth(label, 3.8, 900)), lit ? IVORY : low ? '#8f8296' : '#ffb347', 'left', 900);
   T(barName(k), x + w / 2, y + 10, 5.5, lack ? '#8f8296' : '#efe6d8', 'center', 800);
   if (low) { T(fill(TXT.level.lv, { 等级: skillLv(k) }), x + w - 1.5, y + 17, 3.8, '#8f8296', 'right', 800); hudInfo.lvKeys.push(k); return; }
   // the cost bottom left: MP in blue; a skill paid in HP shows the HP it takes in red instead of MP 0, both when it takes both (BACKLOG 76)
   const hp = aw ? 0 : hpCost(hero, k), mpT = aw || ag ? '' : mp || !hp ? String(mp) : '', hpT = hp ? String(hp) : '';
-  if (mpT) T(mpT, x + 1.5, y + 17, 3.8, lack && hero.mp < mp ? '#ff7a7a' : stalled(k) ? '#8a8a9c' : lack ? '#ff7a7a' : '#8ab4ff', 'left', 800);
+  if (mpT) T(mpT, x + 1.5, y + 17, 3.8, idle ? '#6a7490' : lack ? '#ff7a7a' : '#8ab4ff', 'left', 800);
   if (hpT) T(hpT, mpT ? x + 1.5 + mpT.length * 2.4 + 1.5 : x + 1.5, y + 17, 3.8, HP_RED, 'left', 800);
   const cdT = aw ? aw.left : cdText(cd); hudInfo.keys[k] = { mp: mpT, hp: hpT, hpCol: hpT ? HP_RED : '', cd: cdT };
   // the cooldown: a night-blue cover from the top, the seconds small in the bottom-right corner, clear of the name (Q62)
   if (cd > 0) { const fr = clamp(cd / cdOf(sk.cd), 0, 1); R(x, y, w, CELL * fr, 'rgba(20,30,70,.62)'); drawShatterCell(x, y, w, CELL * fr); T(cdT, x + w - 1.5, y + 17, 4.5, '#ffffff', 'right', 900); }
   else if (aw) T(cdT, x + w - 1.5, y + 17, 4.5, '#ffffff', 'right', 900); // in its state: the seconds left, no cover (BACKLOG 113)
   if (aw?.dim) R(x, y, w, CELL, 'rgba(8,6,16,.55)');
+  const cut = cutFlash(k); if (cut) { cx.globalAlpha *= cut; R(x, y, w, CELL, 'rgba(232,164,104,.55)'); frame(x, y, w, '#fff6d8', true); cx.globalAlpha = lit || !heldSlots.now ? 1 : 0.5; } // 备件 (BACKLOG 227)
 }
 /** The group of slots held on the gamepad (docs/ART.md 按住 RB、RT、LB、LT). */
 const IVORY = '#efe6d8', LIT_BG = '#2b3258';

@@ -24,31 +24,32 @@ import { hudInfo, R, T } from './hud';
 const GOLD = '#e8c872', WHITE = '#fff6d8', IVORY = '#efe6d8', INDIGO = '#1a1530', DARK_GOLD = '#b08d57';
 /** Branch boons' mark colours (docs/ART.md 残光的特效): 血刃 blood red, 灵阵师 ghost blue-white, 剑圣 starlight white. */
 const BRANCH_COL: Record<string, string> = { blood: '#c0303a', rune: '#bcd7ff', saint: WHITE, cannon: '#ff8a2a', clock: '#b06e30', pistol: '#c8455a' };
-/** Each mark's 3×3 cells (row by row, '#' lit), docs/ART.md 残光的特效. */
+/** Each mark's 3×3 cells (row by row, '#' lit), docs/ART.md 残光的特效; the 枪手's 5×5 in the same room, too fine for three (BACKLOG 227). */
 const GLYPHS: Record<string, string> = {
   tail: '..#/.#./#..', arrow: '.#./..#/.#.', rays: '#.#/.#./#.#', down: '.#./###/...', shield: '###/#.#/.#.', crack: '#.#/.#./##.', chevrons: '#.#/.#./#.#',
   dots: '.../###/...', drop: '.#./###/.#.', link: '##./#.#/.##', loop: '###/#.#/##.', eye: '###/#.#/###', slashes: '..#/.#./#.#', sheath: '.#./.#./###',
-  flames: '#.#/###/.#.', dial: '###/#../#.#', cog: '.#./#.#/.#.', key: '##./##./.##', six: '.##/#.#/##.', backArrow: '.#./##./.#.',
+  flames: '..#../.##../.###./##.##/.###.', dial: '.###./##..#/#.#.#/#..##/.###.', cog: '#.#.#/.###./##.##/.###./#.#.#', key: '##.##/#####/..#../..##./..#..', six: '..#../#...#/...../#...#/..#..', backArrow: '.#./##./.#.',
 };
 /** The colour of boon `id`'s light and mark. */
 export const boonCol = (id: string): string => { const b = W.D.well.boons[id]; return (b?.branch && BRANCH_COL[b.branch]) || GOLD; };
 
+const cells = (id: string): string[] => (GLYPHS[W.D.well.boons[id]?.glyph ?? ''] ?? '###/###/###').split('/');
 /** Boon `id`'s 3×3 mark with cells of `c` px from (x, y) top-left, on the world buffer. */
 function glyphWorld(id: string, x: number, y: number, c: number, col: string): void {
-  const rows = (GLYPHS[W.D.well.boons[id]?.glyph ?? ''] ?? '###/###/###').split('/');
-  rows.forEach((r, j) => { for (let i = 0; i < 3; i++) if (r[i] === '#') px(x + i * c, y + j * c, c, c, col); });
+  const rows = cells(id), n = rows.length; if (n > 3) c = 1;
+  rows.forEach((r, j) => { for (let i = 0; i < n; i++) if (r[i] === '#') px(x + i * c, y + j * c, c, c, col); });
 }
 /** Boon `id`'s mark on its own small canvas (the pause menu's column): 7×7, a dark square with the 3×3 mark. */
 export function boonMark(id: string): HTMLCanvasElement {
   const c = document.createElement('canvas'); c.width = 7; c.height = 7; const k = c.getContext('2d')!;
   k.fillStyle = '#0b0810'; k.fillRect(0, 0, 7, 7); k.fillStyle = boonCol(id);
-  (GLYPHS[W.D.well.boons[id]?.glyph ?? ''] ?? '###/###/###').split('/').forEach((r, j) => { for (let i = 0; i < 3; i++) if (r[i] === '#') k.fillRect(1 + i * 2, 1 + j * 2, 2, 2); });
+  const rows = cells(id), n = rows.length, u = n > 3 ? 1 : 2; rows.forEach((r, j) => { for (let i = 0; i < n; i++) if (r[i] === '#') k.fillRect(1 + i * u, 1 + j * u, u, u); });
   return c;
 }
 /** The same mark on the screen layer (HUD units). */
 function glyphHud(id: string, x: number, y: number, c: number, col: string): void {
-  const rows = (GLYPHS[W.D.well.boons[id]?.glyph ?? ''] ?? '###/###/###').split('/');
-  rows.forEach((r, j) => { for (let i = 0; i < 3; i++) if (r[i] === '#') R(x + i * c, y + j * c, c, c, col); });
+  const rows = cells(id), n = rows.length; c *= 3 / n;
+  rows.forEach((r, j) => { for (let i = 0; i < n; i++) if (r[i] === '#') R(x + i * c, y + j * c, c, c, col); });
 }
 
 /** A shard (a 'boon' prop) at screen (sx, sy) on the floor: the shard floats `e.z` up, its mark inside, a trail below. */

@@ -24,8 +24,8 @@ export function packKey(x: number, y: number, t: number): void {
   px(x - 3, y - 1, 4, 2, LAMP_EDGE); px(x - 6, y - h, 3, h * 2, LAMP_EDGE); px(x - 6, y - h, 1, h * 2, MARK);
   if (h > 2) { px(x - 5, y - h + 1, 1, h - 2, INK_LINE); px(x - 5, y + 1, 1, h - 2, INK_LINE); }
 }
-/** One little brass head over the edge of the pack: a dome, one bright eye. */
-function peek(x: number, y: number, look: number): void { px(x + 1, y, 3, 1, MARK); px(x, y + 1, 5, 4, LAMP_EDGE); px(x + 4, y + 1, 1, 4, LEATHER[0]); px(x + 1 + look, y + 2, 2, 2, INK_LINE); px(x + 1 + look, y + 2, 1, 1, TIP); }
+/** One little brass head over the edge of the pack: a dome with a knob on it and one bright slit for its eyes (a round eye read as a second pair of goggles, BACKLOG 227). */
+function peek(x: number, y: number, look: number): void { px(x + 1, y, 3, 1, MARK); px(x, y + 1, 5, 4, LAMP_EDGE); px(x + 4, y + 1, 1, 4, LEATHER[0]); px(x + 2, y - 1, 1, 1, LAMP_EDGE); px(x + look, y + 2, 4, 1, MARK); px(x, y + 3, 5, 1, LEATHER[1]); }
 /** The pack on the back, full to bursting, with its key and whoever is looking out. */
 /** `open` (总动员, BACKLOG 219): the lid thrown back, twice as many heads jostling out of it. */
 export function pack(x: number, by: number, sway: number, t: number, open = false): void {

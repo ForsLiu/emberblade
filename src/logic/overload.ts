@@ -18,7 +18,7 @@ export function overloadMove(h: Hero, d: MoveSpec, t: number): void {
   h.hitDone.add(-1); const all = machinesUp(); if (!all.length) return;
   shake(6); sfx('boom');
   for (const q of all) { // (none is taken off before the last has struck: they all count among the 发条军团)
-    fireFx(q.x, q.y, O.blast.r * q.big);
+    fireFx(q.x, q.y, O.blast.r * q.big, 0.6);
     for (let i = 0; i < 6; i++) W.parts.push({ t: 'spark', x: q.x, y: q.y, z: q.z + rnd(4, 20), vx: rnd(-70, 70), vz: rnd(60, 170), life: 0.6, max: 0.6, size: rnd(2, 4), col: i % 2 ? BRASS : IRON, g: 420 });
     striking(() => blast(q, O.blast, { big: q.big, src: h.mkey ?? 'overload', cast: h.cast, own: false }));
   }
