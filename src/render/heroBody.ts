@@ -60,13 +60,13 @@ export function legs(p: Pose, by: number, c: Ramp, near: boolean): void {
   if (near) leg(1, hip, 2 + p.legA * 0.9, p.liftA ?? 0, c); else leg(-2, hip, -3 + p.legB * 0.9, p.liftB ?? 0, [c[1], c[2], c[2]]);
 }
 
-/** Chest and waist: the coat closed with three silver clasps, the mark's light through the cloth, the belt with its lantern (`lamp` false: the caller hangs it, over a long coat). `x` the lean at the chest. */
-export function torso(x: number, by: number, d: Dress, sway: number, kneel = false, scar = false, lamp = true): void {
-  x = Math.round(x);
+/** `turn`: the front of the coat and the mark moved this far as the shoulders turn (BACKLOG 238). Chest and waist: the coat closed with three silver clasps, the mark's light through the cloth, the belt with its lantern (`lamp` false: the caller hangs it, over a long coat). `x` the lean at the chest. */
+export function torso(x: number, by: number, d: Dress, sway: number, kneel = false, scar = false, lamp = true, turn = 0): void {
+  x = Math.round(x); const f = Math.round(turn);
   tone(x - 5, -29 + by, 10, 8, d.coat); tone(x - 4, -21 + by, 9, 6, d.coat);
-  px(x + 3, -28 + by, 1, 13, d.coat[2]); for (const y of [-27, -19, -17]) px(x + 2, y + by, 2, 1, IRON[0]);
+  px(x + 3 + f, -28 + by, 1, 13, d.coat[2]); for (const y of [-27, -19, -17]) px(x + 2 + f, y + by, 2, 1, IRON[0]);
   px(x - 5, -29 + by, 9, 1, d.trim);
-  const [mx, my] = markAt(kneel, x, by); if (scar) px(mx, my - 2, 1, 4, SCAR); else mark(mx, my);
+  const [mx, my] = markAt(kneel, x + f, by); if (scar) px(mx, my - 2, 1, 4, SCAR); else mark(mx, my);
   px(x - 4, -16 + by, 9, 2, LEATHER[1]); px(x - 4, -16 + by, 6, 1, LEATHER[0]); px(x + 1, -16 + by, 2, 2, LAMP_EDGE);
   if (lamp) lantern(x - 2, by, sway);
 }
@@ -103,16 +103,16 @@ export function farArm(p: Pose, x: number, by: number, d: Dress): void {
 export const LAID = -1.45;
 /**
  * The scarf: a knot round the neck and one long tail (and a short one) streaming from it. (`vx`, `vz`): the speed the cloth
- * feels, late (figure.ts follow); standing still it hangs down the back and stirs.
+ * feels, late (figure.ts follow); `over`: blown forward past the shoulder (a 后跳); standing still it hangs down the back and stirs.
  */
-export function scarfTail(x: number, y: number, vx: number, vz: number, t: number, lying = false): void {
-  const pull = Math.min(1, Math.abs(vx) / 170), up = Math.max(-0.9, Math.min(1.2, -vz / 260));
+export function scarfTail(x: number, y: number, vx: number, vz: number, t: number, lying = false, over = false): void {
+  const dir = over ? -1 : 1, pull = Math.min(1, Math.abs(vx) / 170), up = Math.max(-0.9, Math.min(1.2, -vz / 260));
   for (const [n, len, off, wide] of [[1, 6, 2, 2], [0, 12, 0, 3]] as const) {
     let sx = x, sy = y + off;
     for (let i = 0; i < len; i++) {
       // from hanging (steep) to streaming (level), a wave running down it
       const k = i / len, a = lying ? LAID + Math.sin(i * 0.9 + n) * 0.25 : 0.95 * (1 - pull) - up * 0.8 + Math.sin(t * (4 + pull * 7) - i * 0.75 + n) * (0.22 + 0.25 * k) - (1 - pull) * k * 0.45, step = 1.55 + pull * 0.55;
-      const nx = sx - Math.cos(a) * step, ny = sy + Math.sin(a) * step, w = i >= len - 2 ? wide - 1 : wide;
+      const nx = sx - Math.cos(a) * step * dir, ny = sy + Math.sin(a) * step, w = i >= len - 2 ? wide - 1 : wide;
       const steep = Math.abs(Math.sin(a)) > 0.75;
       for (let s = 0; s < 2; s++) { const qx = sx + (nx - sx) * s / 2, qy = sy + (ny - sy) * s / 2; if (steep) { px(qx, qy, 1, 1, SCARF[0]); px(qx + 1, qy, w - 1, 1, n ? SCARF[2] : SCARF[1]); } else { px(qx, qy, 2, 1, SCARF[0]); px(qx, qy + 1, 2, w - 1, n ? SCARF[2] : SCARF[1]); if (w > 2 && i % 3 !== 1) px(qx, qy + w - 1, 2, 1, SCARF[2]); } }
       sx = nx; sy = ny;

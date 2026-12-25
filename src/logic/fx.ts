@@ -1,9 +1,8 @@
 // Feel and feedback: hit-stop, shake, banners, floating numbers, particles, hitbox recording.
-import { keptWeapon } from './saintGear';
 import { game, W, dbg } from './state';
 import { clamp, rnd, irnd } from './util';
 import { noData, type MobKind, type MonKind } from './consts';
-import type { Box, Flaw, MeleeHit } from './data';
+import type { Box, Flaw } from './data';
 import type { Facing, Mon, NumKind, Pos } from './types';
 import { gashNow, mergeInto, merges, mergeSrc } from './numMerge';
 
@@ -47,27 +46,6 @@ export function dust(x: number, y: number, n: number): void {
 }
 export function arcFx(x: number, y: number, z: number, face: number, r: number, a0: number, a1: number, col: string, life?: number, w?: number): void {
   W.parts.push({ t: 'arc', x, y, z, face, r, a0, a1, col, life: life || 0.16, max: life || 0.16, w: w || 4 });
-}
-/** Sword trail angles [from, to] per move. */
-const ARC: Record<string, [number, number]> = { atk1: [-1.5, 0.9], atk2: [1.2, -1.0], atk3: [-2.1, 1.3], dash: [-0.3, 0.3], air: [-0.7, 1.7], A: [1.5, -1.8] };
-export function slashFx(e: Facing, k: string | null, h: MeleeHit | undefined): void {
-  const a = ARC[k as string]; if (!a || !h || !h.box) return;
-  const r = Math.max(18, (h.box[1] - h.box[0]) * 0.6);
-  arcFx(e.x + e.face * 6, e.y, e.z + 22, e.face, r, a[0], a[1], (k === 'atk3' || k === 'rise') ? '#ffcf8a' : '#dff0ff', k === 'atk3' ? 0.2 : 0.15, k === 'atk3' ? 5 : 4);
-  if (e === W.hero) keptShadow(e, r, a);
-}
-/** The faint ivory of the shadow a weapon put away leaves on the slashes (白冠 3 件, docs/ART.md: looks only). */
-const SHADE = '#9c927e';
-/**
- * 白冠 3 件 (BACKLOG 137, docs/ART.md 套装和史诗的特效): while the weapon put away keeps its mark, each slash of the hero
- * carries its shadow beside the one in hand: 巨剑's wide arc, 太刀's thin line, 双刀's crossing pair, 光剑's light blade.
- */
-function keptShadow(e: Facing, r: number, a: [number, number]): void {
-  const w = keptWeapon(), x = e.x + e.face * 6, z = e.z + 22; if (!w) return;
-  if (w === 'great') arcFx(x, e.y, z, e.face, r * 1.3, a[0] - 0.2, a[1] + 0.2, SHADE, 0.22, 8);
-  else if (w === 'tachi') arcFx(x, e.y, z + 2, e.face, r * 1.15, a[0], a[1], SHADE, 0.2, 1);
-  else if (w === 'dual') { arcFx(x, e.y, z, e.face, r * 0.9, a[1], a[0], SHADE, 0.18, 2); arcFx(x, e.y, z, e.face, r * 0.8, a[0] * 0.6, a[1] * 0.6, SHADE, 0.18, 2); }
-  else arcFx(x, e.y, z, e.face, r * 1.1, a[0], a[1], '#e8dcb8', 0.2, 2);
 }
 export function dissolve(e: Mon): void {
   const n = e.kind === 'boss' ? 40 : 14;

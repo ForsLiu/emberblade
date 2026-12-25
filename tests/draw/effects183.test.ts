@@ -138,11 +138,11 @@ describe('in the hero\'s hand', () => {
   });
 
   it('血刃\'s 前滚翻 has a corner of the cloak standing well off the ball', () => {
-    const wide = (branch: 'blood' | null): number => {
+    const wide = (branch: 'blood' | null): number => Math.max(...[0.08, 0.12, 0.16, 0.2, 0.24].map((mt) => { // the ball's turn has its own clock since BACKLOG 238: the widest of the whole turn
       st.save.branch = branch; st.game.atime = 1; gfx.frame.n++;
-      const h = { kind: 'hero', state: 'move', mkey: 'roll', mt: 0.2, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, face: 1, anim: 0, st: 0, move: { dur: 0.4 }, inv: 0, hp: 100, maxHp: 100 } as unknown as Hero;
+      const h = { kind: 'hero', state: 'move', mkey: 'roll', mt, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, face: 1, anim: 0, st: 0, move: { dur: 0.4 }, inv: 0, hp: 100, maxHp: 100 } as unknown as Hero;
       hs.drawHero(h, 0, 0); const p = fig.pictureOf(h)!; let hi = 0; p.data.forEach((v, i) => { if (v) hi = Math.max(hi, (i % p.w) - p.ox); }); return hi;
-    };
+    }));
     expect(wide('blood')).toBeGreaterThan(wide(null) + 7); st.save.branch = null;
   });
 });

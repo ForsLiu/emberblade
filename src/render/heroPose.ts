@@ -8,12 +8,16 @@ import type { Hero } from '../logic/types';
 import { isGunner } from '../logic/gunner';
 import { gunPose } from './gunner';
 import { inSuit } from './exosuit';
+import type { Key, Reach } from './swordCards';
+import { keepOld, swordPose } from './swordPose';
 
 export interface Pose { lean: number; bob: number; crouch: number; legA: number; legB: number; arm: number; rot: number; spin: boolean; speed: number; ball?: boolean;
   /** Feet off the floor (px): the near one, the far one. */ liftA?: number; liftB?: number;
   /** The 枪手's coat thrown up this much (0 to 1); where the far hand is, from the chest (BACKLOG 206). */ flare?: number; far?: [number, number]; /** 双枪客 (BACKLOG 209): the gun in that hand turned this much; the hand is at something else, no gun in it. */ farTurn?: number; noGun?: boolean;
   /** 双枪客 (BACKLOG 216): the far gun points behind; turned to face the other way for this frame (枪舞). */ farBack?: boolean; flip?: boolean;
-  /** On one knee, one hand on the floor, the scarf over the shoulder (BACKLOG 176). */ kneel?: boolean }
+  /** On one knee, one hand on the floor, the scarf over the shoulder (BACKLOG 176). */ kneel?: boolean;
+  /** The 剑士's 动作卡 (BACKLOG 238, swordPose.ts): the key pose now and the swing's reach; nothing stops the point (`off` the floor); shoulders and hips turned, -1 to 1. */ cut?: Key; reach?: Reach; off?: boolean; twist?: number;
+  /** The swing's rush of air on the cloth (px/s); the scarf blown forward over the shoulder; bounced this far off the floor; the sword let go, 0 to 1 fallen. */ whip?: number; over?: boolean; hop?: number; drop?: number }
 /** Sword arm angle [wind-up, follow-through] per move (剑圣's 拔刀术 a level thrust through the dash, 裂空波 a high wind-up brought down as the wave goes, BACKLOG 48). */
 // 夺血 (BACKLOG 88): no swing, the sword held back while the left hand reaches out (drawn in render/blood.ts)
 const SW: Record<string, [number, number]> = { frenzy: [0.6, 0.6], bloodLink: [0.6, 0.6], guillotine: [-2.4, 1.4], drain: [1.3, 1.3], cleave: [-2.6, 1.3], iceCircle: [-2.6, 1.3], bloodRush: [0.2, 0.2], requiem: [0.2, 0.2], draw: [0.05, 0.05], rift: [-2.5, 1.0], wheel: [-2.4, 1.3], atk1: [-1.7, 0.9], atk2: [1.3, -1.1], atk3: [-2.3, 1.3], dash: [0.05, 0.05], air: [-0.8, 1.9], rise: [1.6, -1.95], arc: [1.1, -0.7], meteor: [-2.4, 1.4], back: [1.3, 1.3], spin: [0, 0] };
@@ -69,6 +73,7 @@ export function heroPose(h: Hero): Pose {
   if ((s === 'idle' || s === 'walk' || s === 'run') && inSuit(h)) { // 天降重装 (BACKLOG 217): no steps, he glides, leaning into it, the feet hanging behind
     glide(h, p); p.bob = Math.sin(t * 5) > 0 ? -1 : 0; p.arm = 0.12;
   }
-  if (isGunner()) gunPose(h, p, () => { if (inSuit(h)) glide(h, p); else stride(p, h.anim * 10, 5, 2); });
+  if (!isGunner()) { if (!swordPose(h, p)) keepOld(h, p); return p; } // BACKLOG 238: above is what the 枪手 shares, and the moves with no card yet (239, 240)
+  gunPose(h, p, () => { if (inSuit(h)) glide(h, p); else stride(p, h.anim * 10, 5, 2); });
   return p;
 }

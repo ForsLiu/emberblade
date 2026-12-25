@@ -34,6 +34,7 @@ import { armRunes, ball, BLOOD, chain, cloak, DRESS, GHOST, longCoat, runeArm, s
 
 /** 天降重装 (BACKLOG 217): its cannons are in his hands but where he uses something of his own (a skill's, the 格挡). */
 const suitHands = (h: Hero): boolean => h.state !== 'charge' && h.state !== 'guard' && (h.state !== 'move' || !h.mkey || h.mkey.startsWith('atk') || h.mkey === 'exosuit' || h.mkey === 'dash' || h.mkey === 'air');
+import { emptyArm, emptyHand, heldAt, inHand, swordArm, swordLen } from './swordArm';
 export { kneelPose, type Pose } from './heroPose';
 
 type Blade = 'jagged' | 'rune' | 'saint' | null;
@@ -90,26 +91,30 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
   const blade: Blade = save.branch === 'blood' ? 'jagged' : save.branch === 'rune' ? 'rune' : save.branch === 'saint' ? 'saint' : null;
   const red = Math.max(save.branch === 'blood' ? rageTier(h) : 0, hero && frenzyBuff() ? 1 : 0); // 暴走 (BACKLOG 90): red the whole time, like 血怒's first tier
   const auras = hero ? possessBuffs().map((b) => b.kind) : [], epic = hero ? epicHeld() : null, swing = h.state === 'move';
-  const d = iron ? CANNON_DRESS : kit ? CLOCK_DRESS : duo ? PISTOL_DRESS : gun ? GUN_DRESS : DRESS[look ?? 'none'], x = L * 0.5, hx = Math.round(-3 + L), hy = -37 + by, armX = Math.round(2 + L * 0.6), armY = -26 + by;
+  const d = iron ? CANNON_DRESS : kit ? CLOCK_DRESS : duo ? PISTOL_DRESS : gun ? GUN_DRESS : DRESS[look ?? 'none'], x = L * 0.5, hx = Math.round(-3 + L), hy = -37 + by, tw = p.twist ?? 0, armX = Math.round(2 + L * 0.6 + tw * 3), armY = -26 + by;
+  const cut = heldAt(p, swordLen(blade === 'saint' ? held(as?.hand) : null)), lit = red || bloodFlare() ? TIP : SCARF[0]; // the sword on its 动作卡 (BACKLOG 238), or null: only the arm turned
   if (iron) heatPlate(hero && !as);
-  const lag = follow(as ? as.of ?? as : h, as ? p.speed * 60 : h.vx * h.face, as ? 0 : h.vz), breeze = Math.sin(t * 2.2) * 0.8, sway = Math.max(-3, Math.min(6, lag.x / 34)) + breeze;
+  const pull = follow(as ? as.of ?? as : h, as ? p.speed * 60 : h.vx * h.face, as ? 0 : h.vz), lag = p.whip ? { x: Math.abs(pull.x) + p.whip, y: pull.y } : pull, breeze = Math.sin(t * 2.2) * 0.8, sway = Math.max(-3, Math.min(6, lag.x / 34)) + breeze;
   const flow = coatFlow(lag.x, lag.y, p);
   /** Into the sprite's own frame: facing, and the turn of a roll or a fall. */
   const turn = (): void => {
     g.scale(p.flip ? -h.face : h.face, 1);
     if (p.ball) { g.translate(0, -11); g.rotate(p.rot); } else if (p.rot) { g.translate(0, -6); g.rotate(p.rot); g.translate(0, 6); }
   };
-  const arm = (a: number, f: () => void): void => { g.save(); g.translate(armX, armY); g.rotate(a); f(); g.restore(); };
+  const arm = (a: number, f: () => void): void => { if (cut) { inHand(cut, f); return; } g.save(); g.translate(armX, armY); g.rotate(a); f(); g.restore(); };
   const lying = !as && (h.state === 'down' || h.state === 'dead');
   const own = as ? as.of ?? as : h; // whose picture this is
   const sw = p.spin ? t * 22 : p.arm; // the sword arm's angle
   const suited = !as && iron && inSuit(h), up = suited && !lying && !p.ball ? Math.max(0, LIFT - h.z) : 0; // 天降重装 (BACKLOG 217): off the floor on its jets
 
-  g.save(); g.translate(sx, sy - up);
+  g.save(); g.translate(sx, sy - up - (p.hop ?? 0));
   g.save(); turn();
   if (suited && !bare && !p.ball && !lying) suitJets(h, x, by);
   if (look === 'rune' && !as && !bare && !p.ball) wisps(t, by, true);
   if (p.spin && !bare && !(as && tinted())) { const a = g.globalAlpha; g.globalAlpha = a * 0.35; for (const back of [0.9, 0.45]) arm(sw - back, () => { weapon(blade, epic, swing, null, h); if (blade === 'saint' && held() === 'light') lightBlade(t, epic); }); g.globalAlpha = a; }
+  const glow = (): void => { if (blade === 'saint' && held(as?.hand) === 'light') arm(sw, () => lightBlade(t, epic)); if (!bare) arm(sw, () => { for (const k of auras) oneAura(k); if (hero) tombWrap(); }); }; // 守墓人 5 件 (BACKLOG 136): several at once; 剑冢 3 件: its soul-fire rings
+  const free = (p.drop ?? 0) > 0; // fallen for good, the sword lies by the hand
+  if (cut?.behind && !p.ball) glow();
   g.restore();
 
   figure(own, (pix: Pix) => {
@@ -117,8 +122,11 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
       g.save(); g.scale(h.face, 1); if (!as || as.scarf) scarfTail(-5, -15, Math.max(lag.x, 90), 0, t); g.restore();
       turn(); if (iron) cannonBall(EYE); else if (kit) clockBall(EYE); else if (duo) pistolBall(EYE); else if (gun) gunBall(EYE); else ball(look, red > 0); return;
     }
+    if (free) { const q = p.drop!; g.save(); g.scale(h.face, 1); g.translate(-26, -8 + 9 * q * q); g.rotate(0.5 * q * (1 - q)); weapon(blade, epic, false, null, h); g.restore(); }
     turn();
-    if (!iron && !kit && !duo && (!as || as.scarf)) scarfTail(hx - 1, hy + 9, lag.x, lag.y, t, lying);
+    const inTheHand = (): void => weapon(blade, epic, swing, as?.hand ?? null, as ? null : h, !p.spin && Math.cos(sw) < -0.5);
+    if (cut?.behind && !free) { pix.cloth = false; inHand(cut, inTheHand); pix.cloth = true; } // swung into the picture: behind it all
+    if (!iron && !kit && !duo && (!as || as.scarf)) scarfTail(hx - 1, hy + 9, lag.x, lag.y, t, lying, p.over);
     if (look === 'blood') cloak(x, by, sway, t);
     if (look === 'saint') { saintCoat(x, by, sway, true); if (!lying) wornBack(Math.round(x), by, as?.hand); ponytail(hx, hy, lag.x, lag.y, t, lying); }
     if (suited) { suitBack(x, by, h); scarfTail(hx - 1, hy + 9, lag.x, lag.y, t, lying); }
@@ -126,9 +134,10 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
     else if (kit) { pack(x, by, sway, t, hero && !as && !!musterNow()); if (!as || as.scarf) scarfTail(hx - 1, hy + 9, lag.x, lag.y, t, lying); }
     else if (duo) { if (!as || as.scarf) scarfTail(hx - 1, hy + 9, lag.x, lag.y, t, lying); cape(x, by, sway, flow); } // the short cape over the long scarf, or it is hardly seen
     else if (gun) gunCoat(x, by, sway, flow, true, !!p.kneel); else if (look === 'rune') longCoat(x, by, sway, true, !!p.kneel); else if (look !== 'saint') skirt(x, by, d, sway, true);
-    if (look === 'rune' && !p.kneel) runeArm(x, by, sway); else if (gun && p.far) { reachArm(p, Math.round(x), by, d.sleeve); if (duoHands()) farGun(p, Math.round(x), by); } else farArm(p, Math.round(x), by, d);
+    if (cut) emptyArm(p, Math.round(x), by, d, cut, look === 'rune', look === 'blood' ? lit : null);
+    else if (look === 'rune' && !p.kneel) runeArm(x, by, sway); else if (gun && p.far) { reachArm(p, Math.round(x), by, d.sleeve); if (duoHands()) farGun(p, Math.round(x), by); } else farArm(p, Math.round(x), by, d);
     legs(p, by, d.legs, false); legs(p, by, d.legs, true); if (duo) spurs(p);
-    torso(x, by, d, sway, !!p.kneel, as?.scar, !gun);
+    torso(x, by, d, sway, !!p.kneel, as?.scar, !gun, tw * 2);
     if (iron) { breastplate(x, by); const [mx, my] = markAt(!!p.kneel, x, by); if (!as?.scar) mark(mx, my); tassets(x, by, sway, !!p.kneel); lantern(Math.round(x) - 5, by, sway); if ((p.liftA ?? 0) > 8) legs(p, by, d.legs, true); }
     else if (kit) { apron(x, by, sway, !!p.kneel); const [mx, my] = markAt(!!p.kneel, x, by); if (!as?.scar) mark(mx, my); lantern(Math.round(x) - 6, by, sway); if ((p.liftA ?? 0) > 8) legs(p, by, d.legs, true); }
     else if (duo) { capeFront(x, by); const [mx, my] = markAt(!!p.kneel, x, by); if (!as?.scar) mark(mx, my); lantern(Math.round(x) - 6, by, sway); if ((p.liftA ?? 0) > 8) legs(p, by, d.legs, true); }
@@ -138,32 +147,32 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
     if (iron) cannonHead(hx, hy, EYE); else if (kit) clockHead(hx, hy, EYE); else if (duo) head(hx, hy, EYE); else if (gun) gunHead(hx, hy, EYE); else head(hx, hy, red ? BLOOD : EYE);
     scarfKnot(hx, hy, !!p.kneel); if (gun && p.far && p.far[1] < -30) farHand(p, Math.round(x), by); // up at the hat
     if (suited) suitGatling(x, by, h);
-    arm(sw, () => {
-      weapon(blade, epic, swing, as?.hand ?? null, as ? null : h, !p.spin && Math.cos(sw) < -0.5);
+    if (cut) { if (!cut.behind && !free) inHand(cut, inTheHand); pix.cloth = true; swordArm(cut, armX, armY, d, look === 'blood' ? lit : null, (on) => { pix.cloth = on; }); pix.cloth = false; }
+    else arm(sw, () => {
+      inTheHand();
       pix.cloth = true; sleeve(d, look === 'blood'); pix.cloth = false; px(7, -2, 3, 4, SKIN[0]); px(7, 1, 3, 1, SKIN[1]);
-      if (look === 'blood') armRunes(red || bloodFlare() ? TIP : SCARF[0]);
+      if (look === 'blood') armRunes(lit);
     });
     if (iron) { shoulderPlate(armX - 2, by); scarfKnot(hx, hy, !!p.kneel); if (suited) suitFront(x, by, h); } else if (gun && !duo) shoulderFlap(armX - 2, by); else if (!duo && look !== 'saint') pauldron(armX - 2, by);
   });
 
   g.save(); turn();
-  if (bare) { if (!p.ball && blade === 'saint' && held(as?.hand) === 'light') arm(sw, () => lightBlade(t, epic)); g.restore(); g.restore(); return; } // 光剑's blade is all light
+  if (bare) { if (!p.ball && !cut?.behind && !free) glow(); g.restore(); g.restore(); return; } // 光剑's blade is all light
   if (!p.ball) {
     const a = g.globalAlpha;
     // the mark's light through the cloth: none on a silhouette or on the shadow
-    if (look !== 'saint' && !as?.scar && !tinted() && !shadesNow()) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = a * (0.1 + 0.05 * Math.sin(t * 3)); const [mx, my] = markAt(!!p.kneel, x, by); px(mx - 3, my - 3, 7, 7, MARK); px(mx - 2, my - 4, 5, 9, MARK); g.globalCompositeOperation = 'source-over'; g.globalAlpha = a; }
+    if (look !== 'saint' && !as?.scar && !tinted() && !shadesNow()) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = a * (0.1 + 0.05 * Math.sin(t * 3)); const [mx, my] = markAt(!!p.kneel, x + tw * 2, by); px(mx - 3, my - 3, 7, 7, MARK); px(mx - 2, my - 4, 5, 9, MARK); g.globalCompositeOperation = 'source-over'; g.globalAlpha = a; }
     // 血怒: the eyes glow blood red (docs/ART.md), brighter in the deeper tier
     if (red) { g.globalAlpha = a * (red > 1 ? 0.6 : 0.35); px(hx + 3, hy + 3, 1, 2, BLOOD); px(hx + 5, hy + 3, 1, 2, BLOOD); px(hx + 6, hy + 3, 1, 2, BLOOD); g.globalAlpha = a; }
-    if (auras.includes('ice')) { g.globalAlpha = a * 0.6; px(2 + L * 0.6, -27 + by, 5, 8, '#dfeaff'); g.globalAlpha = a; } // 降灵 (BACKLOG 91): 冰 frosts the sword arm over
-    if (look === 'rune' && !as && !p.kneel) chain(x, by, sway, t);
+    if (auras.includes('ice')) { g.globalAlpha = a * 0.6; px(cut ? cut.hand[0] - 3 : 2 + L * 0.6, cut ? cut.hand[1] - 3 : -27 + by, 5, cut ? 6 : 8, '#dfeaff'); g.globalAlpha = a; } // 降灵 (BACKLOG 91): 冰 frosts the sword arm over
+    if (look === 'rune' && !as && !p.kneel) { if (cut) { const [ux, uy] = emptyHand(p, Math.round(x), by, cut); chain(ux + 10 + sway * 0.4, uy + 16, sway, t); } else chain(x, by, sway, t); }
     if (duo && !p.kneel) beltRounds(x, by);
     if (look === 'saint') sheathLight(Math.round(x), by);
-    if (blade === 'saint' && held(as?.hand) === 'light') arm(sw, () => lightBlade(t, epic));
-    arm(sw, () => { for (const k of auras) oneAura(k); if (hero) tombWrap(); }); // 守墓人 5 件 (BACKLOG 136): several at once; 剑冢 3 件: its soul-fire rings
+    if (!cut?.behind && !free) glow();
     if (look === 'rune' && !as) wisps(t, by, false);
   }
   if (h.state === 'charge') { if (duo) drawAim(by); else if (gun) drawStarCharge(by); else drawCharge(L, by); }
-  if (hero && !as) drawGuard(armX, armY, p.arm, gun); // 格挡 (BACKLOG 112)
+  if (hero && !as && !cut) drawGuard(armX, armY, p.arm, gun); // 格挡 (BACKLOG 112)
   if (p.ball) over?.(0, -8, -3, 0); else over?.(hx, hy, x, -24 + by);
   g.restore();
   if (look === 'rune' && !as && p.ball) { g.save(); g.scale(h.face, 1); g.translate(0, 9); wisps(t, 0, false); g.restore(); } // rolling, the soul fires keep up with the ball
