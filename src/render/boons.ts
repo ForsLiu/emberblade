@@ -19,7 +19,7 @@ import { g, px, setTint } from './gfx';
 import { star4 } from './choice';
 import { drawHero } from './heroSprite';
 import { cx, S, view } from './screen';
-import { hudInfo, R, T } from './hud';
+import { hudInfo, R, T, mark } from './hud';
 
 const GOLD = '#e8c872', WHITE = '#fff6d8', IVORY = '#efe6d8', INDIGO = '#1a1530', DARK_GOLD = '#b08d57';
 /** Branch boons' mark colours (docs/ART.md 残光的特效): 血刃 blood red, 灵阵师 ghost blue-white, 剑圣 starlight white. */
@@ -121,7 +121,7 @@ export function drawBoonRow(x: number, y: number): void {
   let at = x, row = y;
   for (const id of on) {
     if (at + 9 > view.w - 4) { at = 112; row += 10; }
-    R(at - 0.5, row + 1.5, 8, 8, 'rgba(11,8,16,.62)'); glyphHud(id, at + 0.5, row + 2.5, 2, boonCol(id)); at += 10;
+    R(at - 0.5, row + 1.5, 8, 8, 'rgba(11,8,16,.62)'); glyphHud(id, at + 0.5, row + 2.5, 2, boonCol(id)); mark('boon', at - 1, row + 1, 10, 9, id); at += 10;
   }
 }
 

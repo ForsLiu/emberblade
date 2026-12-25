@@ -21,14 +21,15 @@ import type { Hero, Num } from '../logic/types';
 import { yieldAlpha } from '../logic/dropShow';
 import { heroLv, maxLv, need, skillLv } from '../logic/level';
 import { heroName } from '../logic/story';
-import { barName, branchName, skillSpec } from '../logic/branch';
+import { barName, branchData, branchName, skillSpec } from '../logic/branch';
 import { cutFlash } from '../logic/boonGun';
 import { drawCircleHud, drawPossessHud } from './rune';
 import { castable } from '../logic/possess';
 import { drawChainHud } from './saint';
-import { heroWeapon, weaponSpec } from '../logic/saint';
+import { chainStacks, heroWeapon, weaponSpec } from '../logic/saint';
 import { drawBuffHud, drawFrenzyHud } from './blood';
 import { frenzyStacks } from '../logic/frenzy';
+import { circles } from '../logic/rune';
 import { possessBuffs } from '../logic/possess';
 import { drawTombHud } from './runeGear';
 import { awakeCell, drawAwakeHud } from './awake';
@@ -37,7 +38,8 @@ import { cdText } from '../logic/skillKey';
 import { choiceRects } from '../logic/padFade';
 import { bannerMid, bossWords, comboBox, gearRowX, msgBox, msgMid, underLight, underWords, NUM_R, NUM_Y, WORD_R, WORD_SIZE, WORD_Y, type Box } from '../logic/hudDodge';
 import { hpCost, mpCost } from '../logic/blood';
-import { drawGearRow } from './gearHud';
+import { drawGearRow, gearRowInfo } from './gearHud';
+import type { StatusId, StatusRef } from '../logic/statusInfo';
 import { drawMagHud } from './gunner';
 import { keptForLoad } from '../logic/gunner';
 import { againShare } from '../logic/cannonGear';
@@ -61,12 +63,16 @@ export function T(txt: string, x: number, y: number, size: number, col: string, 
 export function textWidth(txt: string, size: number, weight = 700): number { cx.font = weight + ' ' + Math.max(9, Math.round(size * S)) + 'px ' + FONT; return cx.measureText(txt).width / S; }
 /** Filled rectangle at logical coordinates. */
 export function R(x: number, y: number, w: number, h: number, c: string): void { cx.fillStyle = c; cx.fillRect(x * S, y * S, w * S, h * S); }
+/** Status `id` is drawn in this box (logical px): the mouse over it shows what it is (BACKLOG 236, logic/statusInfo.ts). */
+export function mark(id: StatusId, x: number, y: number, w: number, h: number, who?: string): void {
+  hudInfo.states.push({ id, ...(who ? { who } : {}), x: view.left + x * view.css, y: view.topPx + y * view.css, w: w * view.css, h: h * view.css });
+}
 function bar(x: number, y: number, w: number, h: number, k: number, c1: string, c2: string): void { R(x - 1, y - 1, w + 2, h + 2, '#0b0810'); R(x, y, w, h, '#2a2133'); const kk = clamp(k, 0, 1); R(x, y, w * kk, h, c1); R(x, y, w * kk, Math.max(1, h * 0.4), c2); }
 
 /** The line under the weapon's name: the floor, the room and the clock, the difficulty. */
 const roomLine = (): string => (game.well ? wellHud(game.well) + ' ' : '') + fmt(TXT.hudRoom, { room: game.room + 1, rooms: rooms().length, time: fmtTime(game.stats.t) }) + (diffLabel() ? fill(TXT.hudDiff, { 难度: diffLabel() }) : '');
 export function drawHUD(): void {
-  const hero = W.hero, D = W.D;
+  const hero = W.hero, D = W.D; hudInfo.states = [];
   if (!hero) return;
   drawFace(cx, 'hero', 4 * S, 4 * S, FACE * S); // 对话头像 (BACKLOG 182)
   const nm = heroName(); T(nm, 30, 9, 6.5, '#efe6d8', 'left', 800);
@@ -76,43 +82,46 @@ export function drawHUD(): void {
   bar(30, 14, 112, 6, hero.hp / hero.maxHp, '#d83a3a', '#ff8a7a'); T(Math.ceil(hero.hp) + ' / ' + hero.maxHp, 145, 17, 5, '#ffd6d0', 'left', 700);
   bar(30, 22, 112, 3, hero.mp / hero.maxMp, '#3a6ad8', '#9cc2ff'); T(Math.floor(hero.mp) + ' / ' + hero.maxMp, 145, 23.5, 5, '#cfe0ff', 'left', 700);
   expBar(30, 26.5, 112);
+  if (branchData()?.core?.rage) mark('rage', 29, 13, 160, 8); // 血怒 goes by this bar: 血刃 has no mark of its own (docs/ART.md 分支的 HUD)
   hudInfo.bars = { x: view.left + 29 * view.css, y: view.topPx + 13 * view.css, w: 160 * view.css, h: 17 * view.css };
   // 灵阵师: one ring per circle on the ground (BACKLOG 47), ×N after six of them (BACKLOG 81)
   const rings = drawCircleHud(114, 33); if (rings.more) T(fmt(TXT.hudCount, { count: rings.more }), rings.x, 35, 5, '#bcd7ff', 'left', 800);
+  if (circles.length && save.branch === 'rune') mark('circles', 110, 29.5, rings.x - 110 + (rings.more ? 12 : 3), 8);
   // 剑圣: one sword per 连斩心得 stack (BACKLOG 48), ×N after six of them (BACKLOG 81)
   const swords = drawChainHud(112, 35.5); if (swords.more) T(fmt(TXT.hudCount, { count: swords.more }), swords.x, 35.5, 5, '#fff6d8', 'left', 800);
+  if (chainStacks()) mark('chain', 110, 30, swords.x - 110 + (swords.more ? 12 : 1), 9);
   // the weapon in hand, left of the swords (BACKLOG 92); 白冠 3 件 (BACKLOG 137, docs/ART.md): the one put away after it, a size smaller, fading
   const wp = heroWeapon(), kp = keptNow();
   if (wp) {
     let wx = 109;
     if (kp) { const kn = weaponSpec(kp.w)?.name ?? ''; cx.globalAlpha = clamp(kp.left / 1, 0.35, 1) * 0.8; T(kn, wx, 35.8, 4, '#cbbfd6', 'right', 700); cx.globalAlpha = 1; wx -= cx.measureText(kn).width / S + 2; }
-    T(weaponSpec(wp)?.name ?? '', wx, 35.5, 5, '#fff6d8', 'right', 800);
+    T(weaponSpec(wp)?.name ?? '', wx, 35.5, 5, '#fff6d8', 'right', 800); const wl = wx - cx.measureText(weaponSpec(wp)?.name ?? '').width / S - 1; mark('weapon', wl, 30, 109.5 - wl, 9);
   }
   // the hero's buffs (BACKLOG 88, docs/ART.md 主角身上的增益): right of the rings and swords
   // 暴走 first (BACKLOG 90), then 夺血's strength, then 降灵 (BACKLOG 91); each icon with its whole seconds after it
   let bx = Math.max(rings.x + (rings.more ? 14 : 0), swords.x + (swords.more ? 14 : 0)) + 6;
   // 枪手 (BACKLOG 202, docs/ART.md 弹巢): the ring of six, left of the buffs and of the gear row under them (it starts at 112)
-  hudInfo.mag = drawMagHud(104, 36);
+  hudInfo.mag = drawMagHud(104, 36); if (hudInfo.mag) mark('mag', 98, 30, hudInfo.mag.n > 6 ? 25 : 12, 12);
   // 双枪客 (BACKLOG 209, docs/ART.md 手里的子弹): the kind loaded, after the two rings
-  hudInfo.ammo = ammoName(); if (hudInfo.ammo) { T(hudInfo.ammo, 126, 35.8, 5, '#efe6d8', 'left', 800); bx = Math.max(bx, 128 + cx.measureText(hudInfo.ammo).width / S); }
+  hudInfo.ammo = ammoName(); if (hudInfo.ammo) { T(hudInfo.ammo, 126, 35.8, 5, '#efe6d8', 'left', 800); const w = cx.measureText(hudInfo.ammo).width / S; bx = Math.max(bx, 128 + w); mark('ammo', 125, 30, w + 2, 9); }
   // 重炮手 (BACKLOG 207, docs/ART.md 热量条): right of it, the buffs after it
-  hudInfo.heat = drawHeatHud(113, 34); if (hudInfo.heat) { bx = Math.max(bx, 152); if (hudInfo.heat.locked || hudInfo.heat.red) T(hudInfo.heat.red ? TXT.hudRed : TXT.hudLocked, 130, 36, 4.5, hudInfo.heat.red ? '#fffbe8' : '#efe6d8', 'center', 800); }
+  hudInfo.heat = drawHeatHud(113, 34); if (hudInfo.heat) { mark('heat', 112, 30, 36, 9); bx = Math.max(bx, 152); if (hudInfo.heat.locked || hudInfo.heat.red) T(hudInfo.heat.red ? TXT.hudRed : TXT.hudLocked, 130, 36, 4.5, hudInfo.heat.red ? '#fffbe8' : '#efe6d8', 'center', 800); }
   // 发条师 (BACKLOG 208, docs/ART.md 机械的小图标): there too, one for each machine out, past six their number
-  const mh = hudInfo.machines = drawMachinesHud(112, 29.5); if (mh) { bx = Math.max(bx, mh.end + 2); if (mh.n > mh.shown) { const t = fmt(TXT.hudCount, { count: mh.n }); T(t, mh.end + 0.5, 34, 5, '#efe6d8', 'left', 800); bx += cx.measureText(t).width / S + 1; } }
+  const mh = hudInfo.machines = drawMachinesHud(112, 29.5); if (mh) { bx = Math.max(bx, mh.end + 2); let end = mh.end; if (mh.n > mh.shown) { const t = fmt(TXT.hudCount, { count: mh.n }); T(t, mh.end + 0.5, 34, 5, '#efe6d8', 'left', 800); bx += cx.measureText(t).width / S + 1; end = bx - 1; } mark('machines', 111, 29, end - 111, 10); }
   // the 觉醒 icon leftmost, a size bigger (BACKLOG 113)
   if (mh || hudInfo.ammo.includes('+')) bx += 5; const aw = drawAwakeHud(bx + 1, 34); // (clear of the machines' row and its count, BACKLOG 219; of the two names, BACKLOG 220)
-  if (aw !== null) { const txt = String(aw); bx += 1; T(txt, bx + 6, 34.5, 5, '#efe6d8', 'left', 800); bx += 11 + cx.measureText(txt).width / S + 3; }
+  if (aw !== null) { const txt = String(aw); bx += 1; T(txt, bx + 6, 34.5, 5, '#efe6d8', 'left', 800); const w = 11 + cx.measureText(txt).width / S; mark('awake', bx - 5, 29, w, 10); bx += w + 3; }
   // 守墓人 5 件 (BACKLOG 136): one 降灵 icon a kind on
-  const icons: ((x: number, y: number) => number | null)[] = [drawFrenzyHud, drawBuffHud, ...possessBuffs().map((b) => (x: number, y: number) => drawPossessHud(x, y, b))];
-  for (const icon of icons) {
-    const bs = icon(bx, 34); if (bs === null) continue;
+  const icons: [StatusId, (x: number, y: number) => number | null][] = [['frenzy', drawFrenzyHud], ['drain', drawBuffHud], ...possessBuffs().map((b): [StatusId, (x: number, y: number) => number | null] => [b.kind, (x, y) => drawPossessHud(x, y, b)])];
+  for (const [id, icon] of icons) {
+    const bs = icon(bx, 34), x0 = bx - 4.5; if (bs === null) continue;
     // 血誓部 3 件 (BACKLOG 135, docs/ART.md): 暴走's layers in small blood-red "×N" right of the maw, the seconds after it
     const n = icon === drawFrenzyHud ? frenzyStacks() : 0;
     if (n > 1) { const lt = fmt(TXT.hudCount, { count: n }); T(lt, bx + 5, 34.5, 4.5, '#e04a52', 'left', 800); bx += cx.measureText(lt).width / S + 1; }
-    const txt = String(bs); T(txt, bx + 5, 34.5, 5, '#efe6d8', 'left', 800); bx += 9 + cx.measureText(txt).width / S + 3;
+    const txt = String(bs); T(txt, bx + 5, 34.5, 5, '#efe6d8', 'left', 800); bx += 9 + cx.measureText(txt).width / S + 3; mark(id, x0, 29.5, bx - 2 - x0, 9);
   }
   // 剑冢 3 件 (BACKLOG 136, docs/ART.md): a soul flame with its stacks in small ghost-blue "×N" (no seconds: they wait for a sword skill)
-  const tn = drawTombHud(bx, 34); if (tn !== null) T(fmt(TXT.hudCount, { count: tn }), bx + 5, 34.5, 5, '#bcd7ff', 'left', 800);
+  const tn = drawTombHud(bx, 34); if (tn !== null) { const t = fmt(TXT.hudCount, { count: tn }); T(t, bx + 5, 34.5, 5, '#bcd7ff', 'left', 800); mark('tomb', bx - 4.5, 29.5, 10.5 + cx.measureText(t).width / S, 9); }
   const eq = curEquip();
   // 天洞's light coming down on these rows: they step back (BACKLOG 183b); a portrait view has them on the strip over the picture
   const off = game.camX + view.x0, beam = view.top ? null : choiceRects()[0], roomT = roomLine(), named = '+' + weaponLv() + ' ' + eq.name;
@@ -124,7 +133,7 @@ export function drawHUD(): void {
   if (!game.gate && !game.dojo && !game.train && !game.yard && !game.lake) { T(roomT, 7, 50, 5, '#cbbfd6', 'left', 700); rn = cx.measureText(roomT).width / S; hudInfo.roomLine = { x: view.left + 7 * view.css, y: view.topPx + 47 * view.css, w: rn * view.css, h: 6 * view.css }; } // and of the room line under it (BACKLOG 160)
   cx.globalAlpha = 1;
   const row = (hudInfo.mag?.n ?? 0) > 6 ? 41 : 39; // clear of 双枪客's second 弹巢 (BACKLOG 224)
-  drawBoonRow(drawGearRow(gearRowX(wn, rn), row) + 2, row - 1); // 残光's marks right of it (BACKLOG 152)
+  drawBoonRow(drawGearRow(gearRowX(wn, rn), row) + 2, row - 1); for (const c of gearRowInfo.cells) hudInfo.states.push({ id: W.D.sets[c.id]?.kind ?? 'epic', x: c.x, y: c.y, w: c.w, h: c.h }); // 残光's marks right of it (BACKLOG 152)
   hudInfo.wellLine = game.well ? drawWellLine(7, 58) : []; // 捞星: 夜雾 {秒} and the bag (BACKLOG 155); 探底: 最深 {层数} (156)
   let f = game.boss && !game.boss.remove ? game.boss : game.focus; if (f && (f.remove || f.end === 'lit' || f.end === 'leave' || f.end === 'choice')) f = null; // (你的影子 kneeling: nothing left to count, BACKLOG 166b)
   hudInfo.bossBar = null;
@@ -297,6 +306,8 @@ export const hudInfo = {
   rows: 1,
   /** The keyboard hint along the bottom left is up. */
   hint: false,
+  /** BACKLOG 236: each status of the hero's as last drawn, its box in CSS px (the info shows while the mouse is over one). */
+  states: [] as (StatusRef & Box)[],
   bossArrow: null as { x: number; y: number; dir: 'l' | 'r' | 'd' } | null,
   /** Where the pickup lines end, CSS px; null with none up (BACKLOG 166b). */
   msgLow: null as number | null,

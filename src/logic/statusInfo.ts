@@ -1,0 +1,124 @@
+// What a status on the HUD is (BACKLOG 236, docs/STORY.md 状态的提示): the info box while the mouse is over the hero's heat, swords,
+// 弹巢, machines, buffs, sets, 史诗, 残光… Its number now, what it does, how it comes and goes. Every number comes from the
+// functions the fight reads. `TELL` has one entry per StatusId, so a new status without one does not compile; render/hud.ts marks where
+// each is drawn, ui/skillTip.ts shows the box. Pure (no DOM).
+import { save, W } from './state';
+import { fill, TXT } from './text';
+import { skillSpec, branchData } from './branch';
+import { awakeNow } from './awake';
+import { awakenLines } from './awakeInfo';
+import { rageSpd, rageTier, rageUp } from './blood';
+import { circles, runeUp } from './rune';
+import { chainStacks, heroWeapon, weaponSpec } from './saint';
+import { keptNow } from './saintGear';
+import { optionInfo } from './optionInfo';
+import { magNow } from './gunner';
+import { ammoName, kindsNow } from './ammo';
+import { aceIn } from './pistolGear';
+import { heatNow, heatUp, lockSecs } from './heat';
+import { loadSecs } from './cannonGear';
+import { legionAll, legionNow, machinesUp, runsLow } from './machines';
+import { musterNow } from './muster';
+import { frenzyBuff } from './frenzy';
+import { drainBuff } from './drain';
+import { possessAll, tombMax, tombNext, tombStacks } from './runeSets';
+import { possessBuffs, type PossessBuff } from './possess';
+import { gearCells, type GearCell } from './gearHud';
+import { epicEffect, setEffect } from './gearInfo';
+import { boonLines, boonsOn } from './boons';
+import { boonMv } from './boonMoves';
+import type { CircleKind } from './rune';
+import type { InfoLine } from './skillInfo';
+
+/** Every status the HUD shows on the hero. `boon`: one per 残光 (`who` its id). */
+export const STATUS_IDS = ['rage', 'circles', 'chain', 'weapon', 'mag', 'ammo', 'heat', 'machines', 'awake', 'frenzy', 'drain', 'ice', 'fire', 'plague', 'tomb', 'armor', 'acc', 'epic', 'boon'] as const;
+export type StatusId = (typeof STATUS_IDS)[number];
+/** One status on the HUD. */
+export interface StatusRef { id: StatusId; who?: string }
+export interface StatusInfo { name: string; lines: InfoLine[]; blocks?: InfoLine[][] }
+
+/** Up to `d` decimals, no trailing zeros; a share as a percentage; seconds left as the HUD counts them (whole, rounded up). */
+const num = (v: number, d = 1): string => String(Number(v.toFixed(d)));
+const pct = (v: number): string => num(v * 100);
+const left = (v: number): number => Math.ceil(v);
+/** The lines of a status: what it is now, then how it comes and goes in small print. */
+const said = (name: string, now: (string | null)[], how: string[] = []): StatusInfo => ({ name, lines: [...now.filter((t): t is string => !!t).map((text) => ({ text })), ...how.map((text) => ({ text, col: 'dim' as const }))] });
+
+const possessed = (kind: CircleKind) => (): StatusInfo | null => {
+  const b: (PossessBuff & { left: number }) | undefined = possessBuffs().find((q) => q.kind === kind), T = TXT.status.possess; if (!b) return null;
+  return said(T.name[kind], T[kind].map((l) => fill(l, { 秒: left(b.left), 百分比: pct(kind === 'ice' ? b.taken : b.aspd), 数字: num(b.mp) })), [T.how, possessAll() ? T.all : T.one]);
+};
+const cellOf = (kind: GearCell['kind']): GearCell | undefined => gearCells().find((c) => c.kind === kind);
+const setTold = (kind: 'armor' | 'acc') => (): StatusInfo | null => {
+  const c = cellOf(kind), T = TXT.status.set; if (!c) return null;
+  const rows = c.tiers.map((t): InfoLine => ({ text: fill(TXT.gear.setRow, { 件数: t, 效果: setEffect(c.id, t) }), ...(c.lit.includes(t) ? {} : { col: 'dim' as const }) }));
+  return { name: c.name, lines: [{ text: fill(T.now, { 件数: c.n, 总件数: c.total }) }, ...(c.dim ? [{ text: T.dim }] : []), ...rows] };
+};
+
+/** What each status says now; null while it is not on. */
+const TELL: Record<StatusId, (who?: string) => StatusInfo | null> = {
+  rage: () => {
+    const R = branchData()?.core?.rage, T = TXT.status.rage; if (!R) return null;
+    return said(T.name, [rageTier() ? fill(T.now, { 百分比: [pct(rageUp()), pct(rageSpd())] }) : T.off, ...R.map((r) => fill(T.tier, { 百分比: [pct(r.below), pct(r.dmg - 1), pct(r.spd)] }))], T.how);
+  },
+  circles: () => {
+    const T = TXT.status.circles, up = branchData()?.core?.inBuff; if (up === undefined || !circles.length) return null;
+    return said(T.name, [fill(T.now, { 个数: circles.length, 秒: left(Math.min(...circles.map((c) => c.life))) }), fill(runeUp() ? T.in : T.out, { 百分比: pct(up) })], T.how);
+  },
+  chain: () => {
+    const T = TXT.status.chain, C = branchData()?.core?.chain, n = chainStacks(); if (!C || !n) return null;
+    return said(T.name, [fill(T.now, { 层数: n, 百分比: pct(C.step * n) }), ...T.each.map((l) => fill(l, { 百分比: pct(C.step) }))], [fill(T.life, { 秒: num(C.life) }), fill(T.gap, { 秒: num(C.gap) })]);
+  },
+  weapon: () => {
+    const w = heroWeapon(), k = keptNow(); if (!w) return null;
+    const o = optionInfo(w); return { name: o.name, lines: [{ text: o.short, col: 'say' }, ...o.lines, ...(k ? [{ text: fill(TXT.status.kept, { 兵器名: weaponSpec(k.w)?.name ?? '', 秒: left(k.left) }) }] : []), { text: TXT.tip.note, col: 'dim' }] };
+  },
+  mag: () => {
+    const m = magNow(), T = TXT.status.mag; if (!m) return null;
+    return said(T.name, [m.load === null ? fill(T.now, { 剩余: m.left, 总数: m.n }) : T.load, aceIn() && m.load === null ? T.ace : null], T.how);
+  },
+  ammo: () => {
+    const l = kindsNow().map((a) => optionInfo(a)); if (!l.length) return null;
+    const note: InfoLine = { text: TXT.tip.note, col: 'dim' }; if (l.length < 2) return { name: l[0].name, lines: [{ text: l[0].short, col: 'say' }, ...l[0].lines, note] };
+    return { name: ammoName(), lines: [note], blocks: l.map((o) => [{ text: fill(TXT.pick.head, { 名字: o.name, 特色: o.short }), col: 'head' as const }, ...o.lines]) };
+  },
+  heat: () => {
+    const h = heatNow(), C = branchData()?.core?.heat, T = TXT.status.heat, load = loadSecs(); if (!h || !C) return null;
+    const now = h.lock > 0 ? T.lock.map((l) => fill(l, { 秒: left(h.lock) })) : [fill(T.now, { 数字: [num(h.v, 0), h.max], 百分比: pct(heatUp()) }), ...(h.red > 0 ? T.red.map((l) => fill(l, { 秒: left(h.red) })) : [])];
+    return said(T.name, [...now, ...(load ? T.load.map((l) => fill(l, { 秒: left(load) })) : [])], [fill(T.hot, { 秒: num(lockSecs()) }), fill(T.cool, { 秒: num(C.wait) }), T.vent]);
+  },
+  machines: () => {
+    const n = legionNow(), C = branchData()?.core, T = TXT.status.machines; if (!legionAll() || C?.legion === undefined) return null;
+    const low = machinesUp().filter((q) => !q.gear && runsLow(q)).length;
+    return said(T.name, [fill(T.now, { 个数: n, 百分比: pct(C.legion * n) }), low ? fill(T.low, { 个数: low }) : null, musterNow() ? T.still : null], T.how.map((l) => fill(l, { 百分比: pct(C.legion!) })));
+  },
+  awake: () => {
+    const a = awakeNow(), s = a && skillSpec(a.key), T = TXT.status.awake; if (!a || !s) return null;
+    return said(s.name, [fill(T.now, { 秒: left(a.left) }), a.released ? T.done : fill(T.ready, { 解放名: s.unleash?.name ?? '' }), ...awakenLines(s)]);
+  },
+  frenzy: () => {
+    const f = frenzyBuff(), T = TXT.status.frenzy; if (!f) return null;
+    return said(T.name, [fill(T.now, { 秒: left(f.left), 百分比: pct(f.dmg) }), fill(T.spd, { 百分比: pct(f.aspd) }), f.n > 1 ? fill(T.stack, { 层数: f.n }) : null, fill(T.bad, { 百分比: [pct(f.drain / f.tick), pct(f.def)] })], T.how);
+  },
+  drain: () => {
+    const b = drainBuff(), T = TXT.status.drain; return b && said(T.name, [fill(T.now, { 秒: left(b.left), 百分比: pct(b.str) })], T.how);
+  },
+  ice: possessed('ice'), fire: possessed('fire'), plague: possessed('plague'),
+  tomb: () => {
+    const n = tombStacks(), T = TXT.status.tomb; return n ? said(T.name, [fill(T.now, { 层数: n, 百分比: pct(tombNext() * n) })], [...T.how, ...(tombMax() ? [fill(T.max, { 层数: tombMax() })] : [])]) : null;
+  },
+  armor: setTold('armor'), acc: setTold('acc'),
+  epic: () => {
+    const c = cellOf('epic'), b = save.bag[save.worn.weapon], fx = b && W.D.equipment[b.id]?.fx; if (!c || !fx) return null;
+    return { name: c.name, lines: [...(c.dim ? [{ text: TXT.status.set.dim }] : []), { text: epicEffect(fx), ...(c.dim ? { col: 'dim' as const } : {}) }] };
+  },
+  boon: (who) => {
+    const s = who && boonsOn().includes(who) ? W.D.well.boons[who] : undefined, T = TXT.status.boon; if (!s) return null;
+    return said(s.name, [...boonLines(who!), who === 'shatter' && boonMv.shatter > 0 ? fill(T.shatter, { 秒: left(boonMv.shatter) }) : null], [T.how]);
+  },
+};
+
+/** The info of status `s` now, or null while it is not on (or its number has just run out). */
+export const statusInfo = (s: StatusRef): StatusInfo | null => (W.hero ? TELL[s.id](s.who) : null);
+/** Every status on now: the HUD must draw and mark each (tests). */
+export const statusesOn = (): StatusRef[] => STATUS_IDS.flatMap((id): StatusRef[] => (id === 'boon' ? boonsOn().map((who) => ({ id, who })) : [{ id }])).filter((s) => statusInfo(s));

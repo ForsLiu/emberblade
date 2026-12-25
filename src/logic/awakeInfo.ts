@@ -1,0 +1,36 @@
+// What each 觉醒技 does while its state is on (docs/STORY.md 觉醒技): its own lines, from the data the fight reads. The skill info
+// (logic/skillInfo.ts) and the 觉醒 icon's info on the HUD (logic/statusInfo.ts, BACKLOG 236) show the same.
+import { fill, TXT } from './text';
+import { crownFast } from './saintGear';
+import type { SkillSpec } from './data';
+
+/** Up to `d` decimals, no trailing zeros. */
+const num = (v: number, d = 2): string => String(Number(v.toFixed(d)));
+
+/** The lines of 觉醒技 `data` ([] for any other skill); `mine`: with what the hero wears. */
+export function awakenLines(data: SkillSpec, mine = true): string[] {
+  const T = TXT.tip, out: string[] = [], push = (l: string): void => { out.push(l); }, fld = data.awaken?.field;
+  // 血星 (BACKLOG 114, docs/STORY.md 觉醒技): its own lines, from the data the fight reads (logic/bloodStar.ts, blood.ts)
+  const st = data.awaken?.star, fall = data.unleash?.fall;
+  if (st && fall) {
+    push(T.starHp); push(fill(T.starRate, { 数字: num(0.01 / st.mpToHp, 1) })); push(T.starLight); push(T.starMore);
+    push(fill(T.starLeech, { 倍数: num(st.leechMul), 百分比: num(st.linkShare * 100, 1) })); if (st.noLeech.length) push(T.starNoLeech); if (st.guardShare) push(T.starGuard); push(fill(T.starRing, { 百分比: num(fall.rings.share * 100, 1) }));
+  }
+  // 统领降临 (BACKLOG 115, docs/STORY.md 觉醒技): its own lines, from the data the fight reads (logic/commander.ts)
+  const lord = data.awaken?.lord;
+  if (lord) { push(T.lordSafe); push(T.lordCircle); push(T.lordSword); push(T.lordRequiem); push(T.lordPossess); push(fill(T.lordKnight, { 个数: lord.knights })); push(T.lordRiposte); }
+  const suit = data.awaken?.suit; if (suit) { push(fill(T.suitMs, { 百分比: num(suit.ms * 100, 1) })); push(T.suitArms); push(T.suitHeat); push(T.suitGuns); push(T.suitShoulder); push(fill(T.suitGuard, { 个数: suit.shoulder.guard })); push(T.suitCarpet); } // 天降重装 (BACKLOG 217, 218)
+  if (data.awaken?.muster) for (const l of [T.musterSpring, T.musterArc, T.musterLit, T.musterSmall, T.musterGuard, T.musterColossus]) push(l); // 总动员 (BACKLOG 219)
+  const db = data.awaken?.chamber; if (db) { for (const l of [T.chamberTwo, T.chamberGlue, T.chamberQuick, T.chamberRing]) push(l); push(fill(T.chamberGuard, { 个数: db.guard })); push(T.chamberRain); } // 双弹舱 (BACKLOG 220)
+  // 剑域 (BACKLOG 116, docs/STORY.md 觉醒技): its own lines, from the data the fight reads (logic/swordField.ts)
+  if (fld) {
+    push(T.fieldEach); push(T.fieldWeapon); push(fill(T.fieldSwap, { 个数: fld.swapVolley })); push(T.fieldVolley);
+    // BACKLOG 126 (docs/STORY.md M5 技能信息·觉醒技补的几行): the 完美格挡 volley and what each weapon's swords carry
+    push(fill(T.fieldGuard, { 个数: fld.guardVolley }));
+    const sw = fld.swords; if (sw.great.heavy) push(T.fieldGreat); if (sw.tachi.critStatus) push(T.fieldTachi);
+    if (sw.light.pct) push(fill(T.fieldLight, { 百分比: num(sw.light.pct * 100, 1) }));
+    // 白冠 2 件 (BACKLOG 137, docs/STORY.md M5 技能信息): 换剑 has no cooldown, its swords come at most every `swapGap` s
+    if (mine && crownFast() && fld.swapGap) push(fill(T.fieldSwapGap, { 秒: num(fld.swapGap, 1) }));
+  }
+  return out;
+}

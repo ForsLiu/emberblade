@@ -100,6 +100,22 @@ export const TextSchema = z.object({
     /** 天降重装 (BACKLOG 217, docs/STORY.md M8 觉醒技) */ suitMs: s, suitArms: s, suitHeat: s, suitGuns: s, /** and BACKLOG 218 */ suitShoulder: s, suitGuard: s, suitCarpet: s, /** 总动员 (BACKLOG 219) */ musterSpring: s, musterArc: s, musterLit: s, musterSmall: s, musterGuard: s, musterColossus: s, /** 双弹舱 (BACKLOG 220) */ chamberTwo: s, chamberGlue: s, chamberQuick: s, chamberRing: s, chamberGuard: s, chamberRain: s,
     awakeTime: s, awakeUnleash: s, awakeKeep: s, awakeOnce: s, unleashArmor: s,
   }),
+  /** 状态的提示 (BACKLOG 236, docs/STORY.md): each status on the HUD, what it is now, how it comes and goes (logic/statusInfo.ts). */
+  status: z.object({
+    rage: z.object({ name: s, now: s, off: s, tier: s, how: z.array(s).min(1) }),
+    circles: z.object({ name: s, now: s, in: s, out: s, how: z.array(s).min(1) }),
+    chain: z.object({ name: s, now: s, each: z.array(s).min(1), life: s, gap: s }),
+    kept: s,
+    mag: z.object({ name: s, now: s, load: s, ace: s, how: z.array(s).min(1) }),
+    heat: z.object({ name: s, now: s, lock: z.array(s).min(1), red: z.array(s).min(1), hot: s, cool: s, vent: s, load: z.array(s).min(1) }),
+    machines: z.object({ name: s, now: s, low: s, still: s, how: z.array(s).min(1) }),
+    awake: z.object({ now: s, ready: s, done: s }),
+    frenzy: z.object({ name: s, now: s, spd: s, stack: s, bad: s, how: z.array(s).min(1) }),
+    drain: z.object({ name: s, now: s, how: z.array(s).min(1) }),
+    possess: z.object({ name: z.object({ ice: s, fire: s, plague: s }), ice: z.array(s).min(1), fire: z.array(s).min(1), plague: z.array(s).min(1), how: s, one: s, all: s }),
+    tomb: z.object({ name: s, now: s, max: s, how: z.array(s).min(1) }),
+    set: z.object({ now: s, dim: s }),
+    boon: z.object({ how: s, shatter: s }) }),
   /** 被动的信息 (BACKLOG 89, docs/STORY.md M3.6 被动的信息): the second line, the last line, each passive's lines by its name ({百分比}, {秒}, {数字}, {个数}, {层数} filled in order). */
   passive: z.object({ head: s, other: s, lines: z.record(s, z.array(s).min(1)) }),
   roster: z.object({ title: s, clsBranch: s, progress: s, progressDone: s, chapters: z.array(s).min(1), played: s, del: s, empty: s, full: s, delAsk: s, delYes: s, delNo: s, /** 导出、导入存档 (BACKLOG 195) */ out: s, in: s, gave: s, took: s, notSave: s, noRoom: s }),
