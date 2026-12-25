@@ -50,11 +50,12 @@ function timeline(d: MoveSpec, mkey: string, b: string | null): Line {
   const box = hits[hits.length - 1]?.box, r = box ? { front: box[1], depth: box[2] } : FLAT;
   return { keys, strokes, r, cancel: Math.max(d.cancel, keys[keys.length - 1].t), dur: d.dur, air: !!c.air };
 }
+/** Kept by what it was made of: the tuning panel changes a move's times and box in place. */
 const lines = new WeakMap<MoveSpec, { id: string; line: Line }>();
 /** The hero's move on its card, or null: no move, or one whose card is not done. 灰烬 5 件's finisher and the like have keys of their own. */
 export function lineOf(h: Hero): Line | null {
   const d = h.move, k = h.mkey; if (h.state !== 'move' || !d || !k || !CARDS[k]) return null;
-  const id = `${k} ${save.branch}`, had = lines.get(d); if (had?.id === id) return had.line;
+  const id = `${k} ${save.branch} ${d.cancel} ${d.dur} ${d.hits?.map((q) => `${q.t} ${q.box}`)}`, had = lines.get(d); if (had?.id === id) return had.line;
   const line = timeline(d, k, save.branch); lines.set(d, { id, line }); return line;
 }
 
@@ -79,7 +80,7 @@ export function keyAt(L: Line, t: number, from: Key | null): Key {
 }
 
 /** What was drawn last: the way into the next state starts from it. Only read when the state changes, so a frame drawn twice is the same twice. */
-interface Mem { id: string; state: string; at: number; st: number; seen: number; from: Key | null; last: Key; was: string; lastR: Reach }
+interface Mem { id: string; state: string; at: number; st: number; seen: number; from: Key | null; last: Key; was: string }
 const mems = new WeakMap<Hero, Mem>();
 /** Not drawn for this long (s), the hero starts afresh. */
 const GAP = 0.3, BLEND = 0.08;
@@ -87,7 +88,7 @@ const CLOCKED = new Set(['hurt', 'air', 'down', 'getup', 'dead']);
 function enter(h: Hero): Mem {
   const t = game.atime, m = mems.get(h), air = h.state === 'jump' && h.airAtk ? '*' : '', id = h.state === 'move' ? `${h.mkey} ${h.cast}` : h.state + air;
   if (m && m.id === id && t >= m.seen && t - m.seen < GAP && !(CLOCKED.has(h.state) && h.st < m.st)) { m.st = h.st; m.seen = t; return m; }
-  const live = m && t >= m.seen && t - m.seen < GAP, n: Mem = { id, state: h.state, at: t, st: h.st, seen: t, from: live ? m.last : null, was: live ? (m.state === 'move' ? m.id.split(' ')[0] : m.state) : '', last: breath(), lastR: FLAT };
+  const live = m && t >= m.seen && t - m.seen < GAP, n: Mem = { id, state: h.state, at: t, st: h.st, seen: t, from: live ? m.last : null, was: live ? (m.state === 'move' ? m.id.split(' ')[0] : m.state) : '', last: breath() };
   mems.set(h, n); return n;
 }
 /** What heroPose.ts posed the old way, remembered as a key pose. */
@@ -125,7 +126,7 @@ function still(h: Hero, m: Mem, p: Pose): Key {
 /** Fills `p` for the 剑士; false: a move without a card yet, the caller poses it the old way. */
 export function swordPose(h: Hero, p: Pose): boolean {
   const L = lineOf(h); if (h.state === 'charge' || h.state === 'guard' || (h.state === 'move' && !L)) return false;
-  const m = enter(h), k = L ? keyAt(L, h.mt, m.from) : still(h, m, p), r = L?.r ?? FLAT; m.last = k; m.lastR = r;
+  const m = enter(h), k = L ? keyAt(L, h.mt, m.from) : still(h, m, p), r = L?.r ?? FLAT; m.last = k; if (h.state === 'idle') p.bob = 0; // the breath is in the card
   const ball = L && h.mkey === 'roll' && h.mt >= BALL[0] && h.mt <= BALL[1], [ax, ay] = aim(k, r);
   Object.assign(p, { lean: k.lean, crouch: k.crouch, legA: k.legA, legB: k.legB, liftA: k.liftA, liftB: k.liftB, arm: Math.atan2(ay, ax), rot: ball ? (h.mt - BALL[0]) / (BALL[1] - BALL[0]) * Math.PI * 2 : k.rot, twist: k.twist, far: k.far, cut: k, reach: r, off: h.z > 0 || Math.abs(k.rot) > 0.05 });
   if (ball) p.ball = true; else delete p.ball;

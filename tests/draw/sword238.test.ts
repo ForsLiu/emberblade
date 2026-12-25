@@ -106,6 +106,23 @@ describe('the 剑士 on his 动作卡 (BACKLOG 238)', () => {
     for (const b of [null, 'blood', 'rune'] as const) for (const k of ['atk1', 'atk2', 'atk3', 'dash']) { M.st.save.branch = b; const h = doing(k, 0); for (let t = 0; t < spec(k).dur; t += STEP) { h.mt = t; M.st.game.atime += STEP; const p = M.hp.heroPose(h), { tip } = M.C.swordAt(p.cut!, p.reach!, 30, p.bob, p.off); expect(tip[1], `${b} ${k} ${t}`).toBeLessThanOrEqual(M.C.FRONT); if (p.cut!.k === 1) expect(tip[1], `${b} ${k} ${t}`).toBeLessThanOrEqual(0.01); } }
   });
 
+  it('breathes as the card says: up, then one lower for three, the second and the fourth frame alike', () => {
+    const at = [0, 1, 2, 3].map((i) => { M.st.game.atime = (i + 0.5) * Math.PI / 6 + Math.PI * 2 / 3; const p = M.hp.heroPose(hero()); return [p.bob + p.crouch, p.arm]; }); expect(at.map((q) => q[0])).toEqual([0, 1, 1, 1]); expect(at[1]).toEqual(at[3]);
+  });
+
+  it("a 完美格挡's star-white flash runs along the blade, standing or already striking back", async () => {
+    const { guardPerfect } = await import('../../src/logic/guard'), h = hero({ state: 'guard', st: 0.05, cds: {} as Hero['cds'] }); M.st.W.hero = h; expect(guardPerfect(h)).toBe(true);
+    for (const over of [{ state: 'idle' as const }, { state: 'move' as const, mkey: 'atk1', move: spec('atk1'), mt: 0.03 }]) {
+      Object.assign(h, over); let n = 0; const c = new Proxy({}, { get: (_t, k) => (k === 'fillRect' ? (x: number, y: number, w: number, q: number) => { if (x === 11 && y === -2 && w === 26 && q === 4) n++; } : k === 'globalAlpha' ? 1 : () => ({ addColorStop() {} })), set: () => true });
+      M.gfx.frame.n++; M.gfx.drawTo(c as CanvasRenderingContext2D, () => M.hs.drawHero(h, 0, 0)); expect(n, over.state).toBe(1);
+    }
+    M.st.W.hero = null;
+  });
+
+  it('a move whose times are tuned in place takes its card along', () => {
+    const d = spec('atk1'), h = doing('atk1', 0); M.P.lineOf(h); d.hits![0].t = 0.12; expect(M.P.lineOf(h)!.keys[1].t).toBe(0.12);
+  });
+
   it('lets go of the sword only for good', () => {
     const G = M.st.game, h = hero({ state: 'down', st: 0.05 }); expect(M.hp.heroPose(h).drop).toBeUndefined(); expect(M.hp.heroPose(h).hop).toBe(3);
     Object.assign(h, { state: 'dead', st: 0 }); M.hp.heroPose(h); for (let i = 0; i < 20; i++) { G.atime += STEP; h.st += STEP; M.hp.heroPose(h); } expect(M.hp.heroPose(h).drop).toBe(1);
