@@ -17,6 +17,7 @@ import { lightMult, sipCount } from './bloodStar';
 import { moveSpan } from './status';
 import { heroSpeeds, realTime } from './pace';
 import { skillCd } from './sets';
+import { optionBlocks } from './optionInfo';
 import { finishOf, setParts } from './setMoves';
 import { ballsOf, fanOf, pillarOf } from './setForms';
 import { gearSkillLines } from './gearInfo';
@@ -43,13 +44,15 @@ import { springK } from './clockGear';
 import { heatNow, heatUp, heatUpAt, ventBlow } from './heat';
 import type { BranchId, MoveSpec, SkillKey, SkillSpec } from './data';
 
-/** One line of the box: `col` 'mp' (blue), 'hp' (red), 'dim' (small print), 'say' (the description). */
-export interface InfoLine { text: string; col?: 'mp' | 'hp' | 'dim' | 'say' }
+/** One line of the box: `col` 'mp' (blue), 'hp' (red), 'dim' (small print), 'say' (the description), 'head' (an option's name, BACKLOG 235). */
+export interface InfoLine { text: string; col?: 'mp' | 'hp' | 'dim' | 'say' | 'head' }
 /** One damage part: its name, multiplier, hits and the number per hit. */
 export interface InfoPart { part: string; mult: number; n: number; dmg: number }
 export interface SkillInfo {
   name: string;
   lines: InfoLine[];
+  /** 换剑's and 换弹's options, a block each, side by side under the lines (BACKLOG 235, logic/optionInfo.ts). */
+  blocks?: InfoLine[][];
   /** The numbers behind the lines (tests). */
   parts: InfoPart[]; mp: number; hp: number; cd: number; armor: [number, number] | null; inv: [number, number] | null;
 }
@@ -375,5 +378,6 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   if (data.unleash?.armor) push(T.unleashArmor);
   if (g) push(T.invGrab); // 夺血: invincible from the catch to the throw (only when something is caught)
   else push(spanLine(rel ? rel.inv : s.inv, inv, rel ? T.invAfter : T.inv, T.invAll));
-  return { name: s.name, lines, parts, mp, hp, cd, armor, inv };
+  const blocks = s.panel ? optionBlocks(k, mine) : [];
+  return { name: s.name, lines, ...(blocks.length ? { blocks } : {}), parts, mp, hp, cd, armor, inv };
 }

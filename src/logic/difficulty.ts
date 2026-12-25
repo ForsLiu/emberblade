@@ -4,7 +4,7 @@
 // tabs and lock notes; the save's `diff`. Pure apart from the save and the run it reads.
 import { W, game, save as liveSave, type Save } from './state';
 import { DIFF_IDS, type DiffId, type DiffSpec } from './data';
-import { TXT } from './text';
+import { fill, TXT } from './text';
 import { unlocked } from './rooms';
 import { lockNote, readyDungeons } from './chapter';
 
@@ -43,6 +43,19 @@ export function diffLock(i: number, d: DiffId, s: Save = liveSave): string | nul
  */
 export function dungeonNote(i: number, d: DiffId, s: Save = liveSave): string | null {
   return diffLock(i, d, s) ?? (unlocked(i) ? null : lockNote(i, s));
+}
+
+/**
+ * What difficulty `d` changes, for the line under the tabs (BACKLOG 235, docs/STORY.md 难度（选地下城）): the monsters, their
+ * pace, gold and gear, what a boss drops. A part that changes nothing is left out; 普通 says so.
+ */
+export function diffEffect(d: DiffId): string[] {
+  const s = diffSpec(d), T = TXT.select.diffFx, r = (v: number): number => Math.round(v * 1000) / 10, out: string[] = [];
+  if (s.lv || s.hp !== 1 || s.atk !== 1) out.push(fill(T.foe, { 等级: s.lv, 倍数: [s.hp, s.atk] }));
+  if (s.cd !== 1) out.push(fill(T.fast, { 百分比: r(1 - s.cd) }));
+  if (s.gold !== 1 || s.tierUp) out.push(fill(T.gold, { 倍数: s.gold, 百分比: r(s.tierUp) }));
+  if (!out.length) out.push(T.same);
+  return [...out, fill(T.drop, { 件数: W.D.drops.equip[d].boss.count ?? 0, 次数: s.pity ?? 0 })];
 }
 
 /** The tab row is shown once the first dungeon has been first-cleared (docs/ART.md 界面·难度). */

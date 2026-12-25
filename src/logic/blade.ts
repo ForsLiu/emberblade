@@ -11,7 +11,7 @@ import { spawnWaveP } from './projectiles';
 import { fanWaves } from './setForms';
 import { skillBonus } from './sets';
 import { thousandSplit, keptWeapon } from './saintGear';
-import type { Burst, SkillSpec, WaveSpec, WeaponSpec } from './data';
+import type { Burst, SkillSpec, WaveSpec, WeaponId, WeaponSpec } from './data';
 import type { Facing, WaveLook } from './types';
 
 type Charge = NonNullable<SkillSpec['charge']>;
@@ -21,15 +21,16 @@ export type SlashArt = NonNullable<WeaponSpec['slash']>;
 /** The beam 光剑's 拔刀术 shoots instead of dashing: how far (by the charge), how fast, how deep, how hard. */
 export interface Beam { range: number; speed: number; depth: number; mult: number }
 
-/** The weapon in hand's entry `art` for skill `k` (the weapon data keys them by skill id): 剑圣's own skills only. */
-function artOf<A extends 'draw' | 'slash'>(k: string, art: A): WeaponSpec[A] | undefined {
+/** The weapon in hand's entry `art` for skill `k` (the weapon data keys them by skill id): 剑圣's own skills only. `id` (here and below): with that weapon instead, whoever asks (the info of a choice, BACKLOG 235). */
+function artOf<A extends 'draw' | 'slash'>(k: string, art: A, id?: WeaponId): WeaponSpec[A] | undefined {
+  if (id) return k === art ? weaponSpec(id)?.[art] : undefined;
   const w = heroWeapon(); if (!w || k !== art || !takesPassives(k)) return undefined;
   return weaponSpec(w)?.[art];
 }
 /** How the weapon in hand changes 拔刀术 `k` (undefined: the basic look). */
-export const drawArt = (k: string): DrawArt | undefined => artOf(k, 'draw');
+export const drawArt = (k: string, id?: WeaponId): DrawArt | undefined => artOf(k, 'draw', id);
 /** How the weapon in hand changes 剑气斩 `k` (undefined: the basic look). */
-export const slashArt = (k: string): SlashArt | undefined => artOf(k, 'slash');
+export const slashArt = (k: string, id?: WeaponId): SlashArt | undefined => artOf(k, 'slash', id);
 /** The name of the weapon that changes skill `k` now (the info's "按手里的{兵器名}算。"), or null. */
 export function artWeapon(k: string): string | null {
   const w = heroWeapon(); return w && (drawArt(k) || slashArt(k)) ? weaponSpec(w)?.name ?? null : null;
@@ -39,8 +40,8 @@ export function artWeapon(k: string): string | null {
  * Skill `k`'s charge with the weapon in hand: 太刀 fills it in `charge` × the time and dashes `dist` × as far; 剑术院 2 件
  * (BACKLOG 137) fills it in its `charge` × the time on top.
  */
-export function chargeOf(k: string): Charge | undefined {
-  const C0 = skillSpec(k)?.charge, q = skillBonus(k).charge, a = drawArt(k);
+export function chargeOf(k: string, id?: WeaponId): Charge | undefined {
+  const C0 = skillSpec(k)?.charge, q = skillBonus(k).charge, a = drawArt(k, id);
   const C = C0 && typeof q === 'number' ? { ...C0, full: C0.full * q } : C0; if (!C || !a) return C;
   const d = a.dist ?? 1;
   return { ...C, full: C.full * (a.charge ?? 1), dist: [C.dist![0] * d, C.dist![1] * d] };
@@ -50,8 +51,8 @@ export const lerp = (a: readonly [number, number], f: number): number => a[0] + 
 
 /** The released cut at multiplier `mult` with the weapon in hand: 巨剑 deeper, harder and heavy; 双刀 `n` cuts `every` s apart, each a share. */
 export type ArtCut = Cut & { mult: number; n: number; every: number; heavy?: boolean };
-export function cutOf(k: string, cut: Cut, mult: number): ArtCut {
-  const a = drawArt(k), base = { ...cut, mult, n: 1, every: 0 };
+export function cutOf(k: string, cut: Cut, mult: number, id?: WeaponId): ArtCut {
+  const a = drawArt(k, id), base = { ...cut, mult, n: 1, every: 0 };
   if (!a) return base;
   return { ...base, depth: cut.depth * (a.depth ?? 1), mult: mult * (a.mult ?? 1) * (a.each ?? 1), n: a.cuts ?? 1, every: a.every ?? 0, ...(a.heavy ? { heavy: true } : {}) };
 }
@@ -74,8 +75,8 @@ export interface WaveOut { w: WaveSpec; look?: WaveLook; dy?: number; vy?: numbe
  * The waves 剑气斩 `k` sends with the weapon in hand (the basic one when none changes it); 黄铜 5 件's fan for 弧光斩; 千刃
  * (BACKLOG 137) splits a single wave in three (not a fan, not 双刀's crossing two: one move splits once).
  */
-export function slashWaves(k: string, w0: WaveSpec, fired = false, bare = false): WaveOut[] {
-  const a = slashArt(k), split = <O extends WaveOut>(o: O[]): O[] => (bare ? o : thousandSplit(k, o, fired)); // `bare` (剑鸣, BACKLOG 154): the weapon's own, no fan or split
+export function slashWaves(k: string, w0: WaveSpec, fired = false, bare = false, id?: WeaponId): WaveOut[] {
+  const a = slashArt(k, id), split = <O extends WaveOut>(o: O[]): O[] => (bare ? o : thousandSplit(k, o, fired)); // `bare` (剑鸣, BACKLOG 154): the weapon's own, no fan or split
   if (!a) return (bare ? null : fanWaves(k, w0)) ?? split([{ w: w0 }]);
   const w: WaveSpec = { ...w0, mult: a.mult, speed: a.speed ?? w0.speed, range: a.edge ? ROOM.w : a.range ?? w0.range, depth: a.depth ?? w0.depth, top: a.top ?? w0.top,
     pierce: a.pierce ?? w0.pierce, ...(a.heavy ? { heavy: true } : {}) };

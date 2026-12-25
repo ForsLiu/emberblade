@@ -22,7 +22,7 @@ export const TextSchema = z.object({
   resultTime: s, resultCombo: s, resultComboValue: s, resultHurt: s, resultGold: s, resultLoot: s, resultLootNone: s, lootItem: s,
   /** 陨落 panel: heading, the forgotten-thing line, and the small things it picks from (docs/STORY.md 陨落时忘掉的小事). */
   fallTitle: s, fallForgot: s, forgotten: z.array(s).min(1),
-  forgeMax: s, forgeNext: s, forgeOk: s, forgeFail: s, forgeFails: s,
+  forgeMax: s, forgeNext: s, /** what a success gives, and that a failure takes nothing (BACKLOG 235) */ forgeGain: s, forgeSafe: s, forgeOk: s, forgeFail: s, forgeFails: s,
   /** Next to the greyed 强化 button until 布鲁诺 is lit (docs/STORY.md 界面（M2 新增）). */
   forgeClosed: s,
   bagGet: s,
@@ -34,6 +34,11 @@ export const TextSchema = z.object({
   bannerLake: s, awakeTitle: s,
   /** 拜师 panel, its confirm, and the note on 发条矿场 before picking (docs/STORY.md M3 用的文案·拜师面板, 落星镇指路). */
   pickTitle: s, pickMaster: s, pickLearn: s, pickPassives: s,
+  /** What each choice does (BACKLOG 235, docs/STORY.md 选项的效果): under a branch's passives, with its number; the small line over the cards. */
+  pickFx: z.record(s, s), pickHover: s,
+  /** 换剑's and 换弹's options (logic/optionInfo.ts): the few words in the panel, the info box's lines, what gear, 残光 and the 觉醒 add to one. */
+  pick: z.object({ short: z.record(s, s), inHand: s, loaded: s, head: s, hold: s, atk: s, draw: s, drawCuts: s, drawBeams: s, slash: s, slashMany: s, fx: z.record(s, z.array(s).min(1)), aim: z.record(s, s),
+    gear: z.object({ crownFast: s, crownKeep: s, crownKept: z.record(s, s), swordCase: s, swordCall: s, field: s, wild: s, wildFull: z.record(s, s), ace: s, topUp: s, home: z.record(s, s), chamber: s, chamberFire: s, chamberBack: s, chamberHops: s, chamberBurst: s, chamberBounce: s }) }),
   /** The board by the 训练场 door while 拜师 cannot happen yet (docs/STORY.md M3.6 转职「三位师父」). */
   trainSign: s, pickBtn: s, pickBack: s, pickConfirm: s, pickYes: s, pickNo: s,
   /** The 拜师 confirm in the test stage, and 落星镇's 转职 panel (BACKLOG 79, docs/STORY.md M3.5 用的文案·转职界面). */
@@ -101,10 +106,10 @@ export const TextSchema = z.object({
   /** Naming panel after 新游戏 (docs/STORY.md M2 用的文案·新游戏起名): title, the small print under the box, the button. */
   nameTitle: s, nameHint: s, nameOk: s,
   /** Class panel after naming (docs/STORY.md M3 用的文案·新游戏选职业): title, what a closed card says, the button ({职业}). */
-  classTitle: s, classLocked: s, classOk: s,
+  classTitle: s, /** its first skills, its branches (BACKLOG 235) */ classStart: s, classMasters: s, classLocked: s, classOk: s,
   townName: s, selectTitle: s,
   /** SPEC M4 2. (docs/STORY.md 选地下城（第二章）): the group headings, chapter 1 first; the notes on 王道关 and 星阶. */
-  select: z.object({ groups: z.array(s).min(2), needBranch: s, needPrev: s, needMag: s, needLakeLv: s, needAwake: s, diff: s, needDiff: z.object({ adventure: s, king: s }), pity: s, pityNext: s }),
+  select: z.object({ groups: z.array(s).min(2), needBranch: s, needPrev: s, needMag: s, needLakeLv: s, needAwake: s, diff: s, needDiff: z.object({ adventure: s, king: s }), /** the picked 难度's effect (BACKLOG 235) */ diffFx: z.object({ same: s, foe: s, fast: s, gold: s, drop: s }), pity: s, pityNext: s }),
   /** 皮普的本子 (docs/STORY.md M2 用的文案·界面): title, first line, the two column headings, what an empty column says. */
   bookTitle: s, bookLine: s, bookLit: s, bookForgot: s, bookEmpty: s, /** BACKLOG 167: the endings seen, one not seen yet, the 影子碎片 once 终幕 is over. */ bookEnds: s, bookNoEnd: s, bookShards: s,
   /** 装备 and 强化 panels in 落星镇 (BACKLOG 09). */

@@ -6,6 +6,9 @@ import { fill, TXT } from './text';
 import { heatNow, heatUp, lockSecs } from './heat';
 import { legionNow } from './machines';
 import { ammoSpec, heroAmmo } from './ammo';
+import { heroStats } from './heroStats';
+import { faithPower, faithTime } from './damage';
+import { chainOf } from './optionInfo';
 import type { BranchData, BranchId } from './data';
 import type { InfoLine } from './skillInfo';
 
@@ -26,6 +29,12 @@ function numbers(B: BranchData, name: string): { 百分比: string[]; 秒: strin
   if (C.leech !== undefined && name === B.passives[1]) out.百分比.push(pct(C.leech), pct(C.leechCap ?? 1));
   // 法阵: standing in a circle
   if (C.inBuff !== undefined && name === B.passives[0]) out.百分比.push(pct(C.inBuff));
+  // 兵器精通 (BACKLOG 235): 巨剑's harder chain, 太刀's quick charge and its bleed, 双刀's cuts a round, 光剑's share
+  const fai = heroStats().fai, S = W.D.status, w = C.weapons;
+  if (w && name === B.passives[0]) {
+    out.百分比.push(pct((w.great.atk?.mult ?? 1) - 1), pct(w.light.pct ?? 0)); out.个数.push(String(chainOf('dual').n));
+    out.秒.push(num(W.D.skills.draw.charge!.full * (w.tachi.draw?.charge ?? 1), 2), num(faithTime(S.bleed.time, fai)));
+  }
   // 连斩心得: per stack, how long each stays, how long without a skill clears them
   if (C.chain && name === B.passives[B.passives.length - 1]) { out.百分比.push(pct(C.chain.step)); out.秒.push(num(C.chain.life), num(C.chain.gap)); }
   // 过热 (BACKLOG 207): the heat now and what it gives (another branch, before 拜师: none yet), how long it locks
@@ -34,7 +43,7 @@ function numbers(B: BranchData, name: string): { 百分比: string[]; 秒: strin
   if (C.legion !== undefined && name === B.passives[0]) { const n = legionNow(); out.百分比.push(pct(C.legion), pct(C.legion * n)); out.个数.push(String(n)); }
   // 双枪, 五种子弹 (BACKLOG 209)
   if (C.twin && name === B.passives[0]) { out.个数.push(String(C.twin.mag)); out.百分比.push(pct(C.twin.up)); }
-  if (C.ammo && name === B.passives[1]) { out.层数.push(String(C.ammo.glue.full)); out.百分比.push(pct(C.ammo.pierce.pct)); }
+  if (C.ammo && name === B.passives[1]) { out.层数.push(String(C.ammo.glue.full)); out.百分比.push(...[S.burn.mult, S.slow.amt * faithPower(fai), C.ammo.burst.blast.mult ?? 1, C.ammo.pierce.pct, C.ammo.bounce.mult].map(pct)); out.秒.push(num(faithTime(S.burn.time, fai)), num(S.burn.tick), num(faithTime(S.bind.time, fai))); }
   if (C.wind && name === B.passives[1]) out.秒.push(num(C.wind.time));
   return out;
 }

@@ -1,7 +1,7 @@
 // 落星镇 panels (BACKLOG 09): 装备 (ui/equip.ts) and 强化 (the worn weapon); 皮普的本子 (BACKLOG 35); 蒂莉的糖摊 and 分解 (ui/shop.ts, BACKLOG 70); 公会仓库 (ui/stash.ts, BACKLOG 226).
 import { save } from '../logic/state';
 import { fill, fmt, TXT } from '../logic/text';
-import { curEquip, forgeInfo, forgeOnce, matWorthOf, matDefault, matEnough, matMin, weaponLv } from '../logic/gear';
+import { curEquip, forgeGain, forgeInfo, forgeOnce, matWorthOf, matDefault, matEnough, matMin, weaponLv } from '../logic/gear';
 import { bookTime } from '../logic/playTime';
 import { bookView, bookWho } from '../logic/book';
 import { epicWorn } from '../logic/sets';
@@ -32,6 +32,9 @@ function renderForge(m?: string): void {
   // M5 (docs/STORY.md 落星镇里会提到装备的两句): 布鲁诺 on a 史诗 in the forge
   const ep = epicWorn() ? storyLine('forge.epic')?.text ?? '' : ''; $('fLine').textContent = ep; $('fLine').hidden = !ep;
   $('fInfo').textContent = f.max ? fmt(TXT.forgeMax, { lv, weapon: eq.name }) : fmt(TXT.forgeNext, { lv, weapon: eq.name, next: lv + 1, rate: Math.round((f.rate ?? 0) * 100), fails: !f.max && f.fails > 0 ? fmt(TXT.forgeFails, { n: f.fails }) : '', cost: f.cost ?? 0, gold: save.gold });
+  // what one more level gives, and that a failure takes nothing while it can fail (BACKLOG 235)
+  const g = f.max ? null : forgeGain(); $('fGain').hidden = !g;
+  if (g) $('fGain').textContent = fill(TXT.forgeGain, { 旧: g[0], 新: g[1] }) + (!f.max && f.rate < 1 ? TXT.forgeSafe : '');
   // at the top there is nothing to pay: the pay row goes, the M2 line stays
   $('fPay').hidden = !!f.max; $('fMats').hidden = !!f.max; matRow($('fMats'));
   const gold = $<HTMLButtonElement>('bForge'), mat = $<HTMLButtonElement>('bForgeMat');

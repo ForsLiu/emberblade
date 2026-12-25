@@ -80,7 +80,7 @@ export const wellPityLeft = (s: Save = liveSave): number => Math.max(0, W.D.well
 export const wellPityLine = (s: Save = liveSave): string => { const n = wellPityLeft(s); return n ? fill(TXT.select.pity, { 次数: n }) : TXT.select.pityNext; };
 /** The rows of the panel, in order. */
 export const wellRows = (s: Save = liveSave): { mode: WellMode; name: string; sub: string; lock: string | null }[] =>
-  WELL_MODES.map((m) => ({ mode: m, name: TXT.well.modes[m], sub: TXT.well.subs[m], lock: wellLock(m, s) }));
+  WELL_MODES.map((m) => ({ mode: m, name: TXT.well.modes[m], sub: fill(TXT.well.subs[m], { 层数: W.D.well.abyss.chest.every }), lock: wellLock(m, s) }));
 
 // ---- a run ----
 

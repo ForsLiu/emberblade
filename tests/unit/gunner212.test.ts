@@ -14,6 +14,7 @@ import { endDojo, setClass, setHeroLv, setHeroSw } from '../../src/logic/dojo';
 import { setBranch } from '../../src/logic/branch';
 import { boonFx } from '../../src/logic/boonHits';
 import { boonMv } from '../../src/logic/boonMoves';
+import { TXT } from '../../src/logic/text';
 import { boonLines, boonPool, boons, drawOffer } from '../../src/logic/boons';
 import { epicsNow } from '../../src/logic/epics';
 import { thunderFlawNow } from '../../src/logic/thunderFlaw';
@@ -113,11 +114,11 @@ describe('the eight 通用 残光', () => {
     fresh(null); boons.dojo = ['chaseLight']; mon(150); inp.held.atk = true; const faces: number[] = []; steps(1.2, () => { if (h().mkey === 'atk3' && h().mt > 0.13) { inp.held.atk = false; h().face = -1; } faces.push(...boonFx.lights.map((l) => l.face)); }); expect(h().face).toBe(-1); expect([...new Set(faces)]).toEqual([1]); // turned round since: still the way the shot went
   });
   it('the words are STORY.md\'s where the move has another name; a 枪手 always finds three to take, none of them the 剑士\'s', () => {
-    fresh(null); const doc = STORY.split('### 残光（枪手）')[1].split('\n### ')[0]; for (const id of ['chaseLight', 'heavyLand', 'riposte', 'dashChain']) for (const l of boonLines(id)) if (l !== '跳起落地时，砸出一圈冲击。') expect(doc, l).toContain(l);
-    expect(boonLines('beads')).toEqual(['连击每到 30，身边炸开星光。']);
+    fresh(null); const doc = STORY.split('### 残光（枪手）')[1].split('\n### ')[0]; for (const id of ['chaseLight', 'heavyLand', 'riposte', 'dashChain']) { const words = TXT.well.boonFxByCls.gunner[id]; expect(doc, id).toContain(words.join(' / ')); const said = boonLines(id); expect(said, id).toHaveLength(words.length); for (const l of said) expect(l).not.toMatch(/[{}]|\b0%/); }
+    expect(boonLines('beads')).toEqual(['连击每到 30，身边炸开星光，伤害 250%。']);
     const has = (k: SkillKey): boolean => k !== 'guard', pool = boonPool([], 'cannon', has); expect(pool).toHaveLength(7 + 2); // (his own two, BACKLOG 224)
     for (let s = 1; s < 40; s++) { let got: string[] = []; for (let d = 1; d <= 4; d++) { const o = drawOffer(s, d, got, 'pistol', has); expect(o).toHaveLength(3); expect(o.every((id) => [undefined, 'pistol'].includes(W.D.well.boons[id].branch))).toBe(true); got = [...got, o[0]]; } }
-    fresh(null, 'swordsman'); expect(boonLines('chaseLight')).toEqual(['重劈打中时，往前飞出一道剑光。']);
+    fresh(null, 'swordsman'); expect(boonLines('chaseLight')).toEqual(['重劈打中时，往前飞出一道剑光，伤害 120%。']);
   });
 });
 

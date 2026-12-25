@@ -35,7 +35,7 @@ function noneCard(): HTMLElement {
 export function showChange(): void {
   if (!testOn()) return;
   const C = TXT.change;
-  $('chTitle').textContent = C.title; $('chLine').textContent = C.line;
+  $('chTitle').textContent = C.title; $('chLine').textContent = C.line; $('chHover').textContent = TXT.pickHover;
   const box = $('chCards'); box.textContent = '';
   box.append(noneCard());
   for (const b of myBranches()) {

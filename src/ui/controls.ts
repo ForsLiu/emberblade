@@ -25,7 +25,7 @@ import { cdText } from '../logic/skillKey';
 import { hpCost, mpCost } from '../logic/blood';
 import { barName, skillSpec } from '../logic/branch';
 import { cutFlash } from '../logic/boonGun';
-import { selectAgain, selectKey } from '../logic/swap';
+import { letGo, pointKey, selectAgain, unpoint } from '../logic/swap';
 import { actOf, canon, codesOf, isKey, keyActs } from '../logic/keys';
 import { slotWord } from '../logic/padKeys';
 import { heldSlots } from '../logic/pad';
@@ -66,8 +66,8 @@ function onKeyDown(e: KeyboardEvent): void {
   if (dbg.dev && c === 'KeyN' && !does && game.mode === 'play') { stepFrame(); return; }
   if (!e.repeat && menuKey(c)) { e.preventDefault(); return; }
   if (e.repeat) return;
-  // the 换剑 panel (BACKLOG 92): while it is open, or 换剑 waits in the input buffer (BACKLOG 101), W A S D and the arrow keys only pick a weapon
-  if (game.mode === 'play' && selectKey(c)) return;
+  // the 换剑 panel (BACKLOG 92): while it is open, or 换剑 waits in the input buffer (BACKLOG 101), W A S D and the arrow keys only point at a weapon; let go, it is picked (BACKLOG 235)
+  if (game.mode === 'play' && pointKey(c)) return;
   keys[c] = true;
   if (does === 'left' || does === 'right') arrowDown(does === 'left' ? -1 : 1, performance.now());
   const a = keyAction(c); if (a && game.mode === 'play') { inp.held[a] = true; press(a); }
@@ -78,7 +78,7 @@ export function pauseOrBack(): void {
 }
 function onKeyUp(e: KeyboardEvent): void {
   guardMods(e);
-  const c = canon(e.code); keys[c] = false; const a = keyAction(c); if (a) inp.held[a] = false;
+  const c = canon(e.code); if (game.mode === 'play') letGo(c); else unpoint(c); keys[c] = false; const a = keyAction(c); if (a) inp.held[a] = false;
   if ((isKey(c, 'left') && tap.runDir < 0) || (isKey(c, 'right') && tap.runDir > 0)) tap.runDir = 0;
 }
 
@@ -142,7 +142,7 @@ export function installControls(): void {
   document.addEventListener('click', clickSound, true);
   addEventListener('keydown', onKeyDown);
   addEventListener('keyup', onKeyUp);
-  addEventListener('blur', releaseAll);
+  addEventListener('blur', () => { unpoint(); releaseAll(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden && game.mode === 'play') togglePause(); if (document.hidden) Sfx.hold(null); Sfx.hide(document.hidden); }); // (no frame is drawn while hidden to stop a held note; the next one starts it again)
   addEventListener('resize', resize);
   document.addEventListener('fullscreenchange', onFullscreen);

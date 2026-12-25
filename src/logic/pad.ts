@@ -4,7 +4,7 @@
 import { game, W } from './state';
 import { arrowDown, inp, press, tap, type Action } from './input';
 import { slotSkill } from './skillbar';
-import { selectAgain, selectDir, type Dir } from './swap';
+import { letGo, pointDir, selectAgain, unpoint, type Dir } from './swap';
 import { CROSS } from './padSchema';
 
 /** One reading: the left stick and which buttons are down. */
@@ -44,8 +44,8 @@ export function padFight(was: PadNow, now: PadNow, play: boolean, ms: number): v
   for (const [s, b] of [[-1, CROSS.left], [1, CROSS.right]]) if (was.down[b] && !now.down[b] && tap.runDir === s) tap.runDir = 0; // let go of, whatever is up
   const d = dirOf(now); if (!d) spent = false;
   heldSlots.now = play ? groupOf(now)?.slots ?? null : null;
-  if (!play) { inp.pad = null; return; }
-  if (d && d !== dirOf(was) && selectDir(d)) spent = true;
+  if (!play) { inp.pad = null; unpoint('pad'); return; }
+  if (!d) letGo('pad'); else if (d !== dirOf(was) && pointDir(d)) spent = true; // back in the middle: what it pointed at is picked (BACKLOG 235)
   for (const b of pressed(was, now)) {
     if (!W.D.pad.faces.includes(b)) continue;
     const a = faceAction(now, b); if (a && !selectAgain(a)) { as.set(b, a); inp.held[a] = true; press(a); }

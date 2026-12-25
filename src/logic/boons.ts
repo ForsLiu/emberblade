@@ -104,8 +104,16 @@ export const boonsNow = (): string[] => [...boonsOn()];
 /** `stats().well.boons`: per boon taken (or ticked), times it went off and damage. */
 export const boonStats = (): Record<string, { n: number; dmg: number }> => Object.fromEntries(boonsOn().map((id) => [id, { ...(boons.tally[id] ?? { n: 0, dmg: 0 }) }]));
 
-/** Boon `id`'s effect lines (docs/STORY.md 残光), their numbers from well.json: 碎星's seconds, 连珠's count, 放血's share. */
+/** Which number of boon `id` (well.json `boons`) each placeholder of its words is (BACKLOG 235); 倍率 and 百分比 are shares, written × 100. */
+const BOON_VARS: Record<string, Record<string, string>> = {
+  starTail: { 秒: 'delay', 倍率: 'mult' }, chaseLight: { 倍率: 'mult' }, burst: { 倍率: 'mult' }, heavyLand: { 倍率: 'mult', 倍数: 'air' }, riposte: { 倍率: 'mult' }, shatter: { 秒: 'time', 倍数: 'rate' },
+  dashChain: { 次数: 'times', 百分比: 'mult' }, beads: { 次数: 'every', 倍率: 'mult' }, bleedOut: { 百分比: 'to', 增伤: 'per' }, bloodDebt: { 百分比: 'mul' }, circleBack: { 秒: 'delay' }, circleEye: { 倍率: 'mult' },
+  swordCall: { 百分比: 'mult', 秒: 'gap' }, edgeHold: { 秒: 'over', 间隔: 'every', 百分比: 'mult' }, embers: { 秒: 'life', 倍率: 'burn' }, backfire: { 倍率: 'mult' }, spareParts: { 留: 'life', 秒: 'time' },
+  tighten: { 百分比: 'mult' }, topUp: { 次数: 'every', 倍率: 'mult' }, partingShot: { 个数: 'n', 倍率: 'mult' },
+};
+/** Boon `id`'s effect lines (docs/STORY.md 残光), their numbers from well.json (余温 burns as any fire: status.json). */
 export function boonLines(id: string): string[] {
-  const b = W.D.well.boons[id] as Record<string, unknown> | undefined, n = (k: string): number => (typeof b?.[k] === 'number' ? (b[k] as number) : 0);
-  return (TXT.well.boonFxByCls[save.cls]?.[id] ?? TXT.well.boonFx[id] ?? []).map((l) => fill(l, { 秒: n('time'), 次数: n('every'), 个数: n('n'), 百分比: Math.round(n('to') * 100) }));
+  const b = { ...W.D.well.boons[id], burn: W.D.status.burn.mult } as Record<string, unknown>;
+  const vars = Object.fromEntries(Object.entries(BOON_VARS[id] ?? {}).map(([p, k]) => { const v = typeof b[k] === 'number' ? (b[k] as number) : 0; return [p, p === '倍率' || p === '百分比' ? Math.round(v * 1000) / 10 : v]; }));
+  return (TXT.well.boonFxByCls[save.cls]?.[id] ?? TXT.well.boonFx[id] ?? []).map((l) => fill(l, vars));
 }

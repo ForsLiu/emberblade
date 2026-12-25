@@ -8,7 +8,7 @@ import { dirOf, faceAction, nav, navRest, navStep, padFight, REST, touched, type
 import { device, fillWords, padSlot, slotSaid, slotWord } from '../../src/logic/padKeys';
 import { nextBox } from '../../src/logic/padNav';
 import { emptyBar, keyLabel } from '../../src/logic/skillbar';
-import { closeSwap, openSwap, pickKey, swapOpen } from '../../src/logic/swap';
+import { closeSwap, openSwap, pointed, pickKey, swapOpen } from '../../src/logic/swap';
 import { heroWeapon, weaponSpec } from '../../src/logic/saint';
 import { startGate } from '../../src/logic/flow';
 import { TXT } from '../../src/logic/text';
@@ -58,13 +58,13 @@ describe('fight', () => {
     frame(at([RIGHT])); frame(REST); frame(at([RIGHT])); expect(inp.run).toBe(true);
     frame(at([RIGHT]), false); frame(REST, false); for (let i = 0; i < 60; i++) frame(REST); frame(at([RIGHT])); expect([inp.ax, inp.run]).toEqual([1, false]);
   });
-  it('the 换剑 panel: a direction newly pushed picks, and does not walk the hero until let go', () => {
+  it('the 换剑 panel: a direction newly pushed points, back in the middle picks (BACKLOG 235), and does not walk the hero until let go', () => {
     save.branch = 'saint'; startGate(); const h = W.hero!; game.mode = 'play'; device.last = 'pad';
     const dir = (id: string) => weaponSpec(id as 'great')!;
     const other = (['great', 'tachi', 'dual', 'light'] as const).find((w) => w !== heroWeapon() && ['left', 'right'].includes(dir(w).dir))!, s = dir(other).dir === 'left' ? -1 : 1;
     frame(at([], -s, 0)); openSwap(h); expect(swapOpen()).toBe(true); frame(at([], -s, 0)); expect(swapOpen()).toBe(true); // held since before it opened
-    frame(at([], s, 0)); expect([swapOpen(), heroWeapon(), inp.ax]).toEqual([false, other, 0]); frame(at([], s, 0)); expect(inp.ax).toBe(0);
-    frame(REST); frame(at([], s, 0)); expect(inp.ax).toBe(s);
+    const was = heroWeapon(); frame(at([], s, 0)); expect([swapOpen(), pointed(), heroWeapon(), inp.ax]).toEqual([true, other, was, 0]); frame(at([], s, 0)); expect(inp.ax).toBe(0);
+    frame(REST); expect([swapOpen(), heroWeapon()]).toEqual([false, other]); frame(at([], s, 0)); expect(inp.ax).toBe(s);
     expect((['great', 'tachi', 'dual', 'light'] as const).map(pickKey).sort()).toEqual(['←', '↑', '→', '↓'].sort());
   });
 });

@@ -7,6 +7,8 @@ import type { BranchId, SkillKey } from '../logic/data';
 import { isBranchId, isSkillKey } from '../logic/branch';
 import { skillInfo, type SkillInfo } from '../logic/skillInfo';
 import { passiveInfo } from '../logic/passiveInfo';
+import { panelInfo } from '../logic/optionInfo';
+import { pickNow, pointed, swapOpen, type PickId } from '../logic/swap';
 import { game, W } from '../logic/state';
 import { hudInfo } from '../render/hud';
 import { cardInfo } from '../render/absorb';
@@ -19,14 +21,15 @@ import { padHold } from './skillPage';
 import { ui } from './uiState';
 
 /** `r`: the panel the skill name is on (`panel`); unused for the others. `pas`: a branch's passive instead of a skill (BACKLOG 89). */
-type Target = { k: SkillKey; b?: BranchId | null; pas?: { b: BranchId; name: string }; r: Box; at: 'fight' | 'panel' | 'touch'; /** the skill's own box on a phone's skill page */ item?: Box };
+/** `opt`: an option of the open 换剑 or 换弹 panel (BACKLOG 235). */
+type Target = { k: SkillKey; opt?: PickId; b?: BranchId | null; pas?: { b: BranchId; name: string }; r: Box; at: 'fight' | 'panel' | 'touch'; /** the skill's own box on a phone's skill page */ item?: Box };
 
 /** Where the mouse was last seen (CSS px); `on` false once it left the page. */
 const mouse = { x: 0, y: 0, on: false };
 /** The touch long press: its timer and the key it is on. */
 let hold: { timer: number; k: SkillKey } | null = null;
 /** What the box shows now (for tests too): the skill, its branch and the text it was built from. */
-export const tipInfo = { k: null as SkillKey | null, b: null as BranchId | null, pas: null as string | null, sig: '', box: null as Box | null };
+export const tipInfo = { opt: null as PickId | null, k: null as SkillKey | null, b: null as BranchId | null, pas: null as string | null, sig: '', box: null as Box | null };
 /** How long a touch has to stay on a skill key while paused (ms). */
 const HOLD_MS = 450;
 
@@ -45,8 +48,15 @@ function parse(v: string | undefined): { k: SkillKey; b?: BranchId | null; pas?:
 }
 const inBox = (r: Box, x: number, y: number): boolean => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
 
+/** The 换剑 or 换弹 panel is open: the cell pointed at, else what is in hand; where a skill of the bar would show. */
+function optionTarget(): Target | null {
+  const opt = !ui.touchMode && game.mode === 'play' && swapOpen() ? pointed() ?? pickNow() : null;
+  return opt ? { k: opt in W.D.branches.saint.core!.weapons! ? 'swap' : 'ammo', opt, r: viewBox(), at: 'fight' } : null;
+}
+
 /** The skill under (x, y): a key of the desktop skill bar, the skill card (split evenly by its skills), or a `data-tip` element. */
 function targetAt(x: number, y: number): Target | null {
+  const o = optionTarget(); if (o) return o;
   const el = document.elementFromPoint(x, y);
   if (!el) return null;
   if (el === cv && !ui.curOv) {
@@ -77,28 +87,31 @@ function place(t: Target, w: number, h: number): Box {
   return tipPlace({ kind: t.at, view: viewBox() }, w, h, win);
 }
 
-function render(info: Pick<SkillInfo, 'name' | 'lines'>): string {
+function render(info: Pick<SkillInfo, 'name' | 'lines' | 'blocks'>): string {
   const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
-  return '<b>' + esc(info.name) + '</b>' + info.lines.map((l) => '<p' + (l.col ? ' class="' + l.col + '"' : '') + '>' + esc(l.text) + '</p>').join('');
+  const ps = (ls: SkillInfo['lines']): string => ls.map((l) => '<p' + (l.col ? ' class="' + l.col + '"' : '') + '>' + esc(l.text) + '</p>').join('');
+  return '<b>' + esc(info.name) + '</b>' + ps(info.lines) + (info.blocks ? '<div class="opts">' + info.blocks.map((b) => '<div>' + ps(b) + '</div>').join('') + '</div>' : '');
 }
 
 /** Shows the info of target `t` (rebuilt only when its text changed), or hides the box for null. */
 function show(t: Target | null): void {
   const el = tipEl();
-  if (!t) { if (!el.hidden) el.hidden = true; tipInfo.k = null; tipInfo.b = null; tipInfo.pas = null; tipInfo.sig = ''; tipInfo.box = null; return; }
-  const info = t.pas ? passiveInfo(t.pas.b, t.pas.name) : skillInfo(t.k, t.b === undefined ? undefined : t.b);
+  if (!t) { if (!el.hidden) el.hidden = true; tipInfo.k = null; tipInfo.opt = null; tipInfo.b = null; tipInfo.pas = null; tipInfo.sig = ''; tipInfo.box = null; return; }
+  const info = t.opt ? panelInfo(t.opt) : t.pas ? passiveInfo(t.pas.b, t.pas.name) : skillInfo(t.k, t.b === undefined ? undefined : t.b);
   if (!info) { show(null); return; }
   const html = render(info);
+  el.classList.toggle('wide', 'blocks' in info && !!info.blocks);
   if (html !== tipInfo.sig) { el.innerHTML = html; tipInfo.sig = html; }
   el.hidden = false;
   const r = el.getBoundingClientRect(), b = place(t, r.width, r.height);
   el.style.left = Math.round(b.x) + 'px'; el.style.top = Math.round(b.y) + 'px';
-  tipInfo.k = t.k; tipInfo.b = t.pas?.b ?? t.b ?? null; tipInfo.pas = t.pas?.name ?? null; tipInfo.box = b;
+  tipInfo.k = t.k; tipInfo.opt = t.opt ?? null; tipInfo.b = t.pas?.b ?? t.b ?? null; tipInfo.pas = t.pas?.name ?? null; tipInfo.box = b;
 }
 
 /** Each frame: follows the mouse (keys move and numbers change while it rests); a touch tip stays until the game resumes. */
 export function updateSkillTip(): void {
   if (carrying) { if (tipInfo.k) show(null); return; } // a skill being dragged in the skill page (BACKLOG 84)
+  const o = optionTarget(); if (o) { show(o); return; }
   if (onPad() && !hold) { show(padHold() ? null : tipOf(focused())); return; } // the skill under the gamepad's frame (BACKLOG 175)
   if (hold || (ui.touchMode && tipInfo.k)) { if (!touchTips()) { cancelHold(); show(null); } return; }
   if (ui.touchMode || !mouse.on) { if (tipInfo.k) show(null); return; }

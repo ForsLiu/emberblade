@@ -1,7 +1,7 @@
 // The 换剑 panel's tap and click targets (BACKLOG 92, docs/ART.md 换剑面板: 手机直接点格子): see-through buttons laid
 // over the cells render/swapPanel.ts draws, shown only while the panel is open. Keys W A S D and the arrows are ui/controls.ts.
 import { game } from '../logic/state';
-import { pickWeapon, swapOpen, type PickId } from '../logic/swap';
+import { pickWeapon, pointMouse, swapOpen, type PickId } from '../logic/swap';
 import { swapCells } from '../render/swapPanel';
 import { view } from '../render/screen';
 import { Sfx } from '../audio';
@@ -11,6 +11,9 @@ import { $ } from './dom';
 export function installSwapPad(): void {
   for (const b of $('swapPad').querySelectorAll<HTMLElement>('[data-w]')) {
     b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (game.mode !== 'play') return; Sfx.init(); pickWeapon(b.dataset.w as PickId); });
+    // the mouse over a cell points at it (BACKLOG 235); one that lay there as the panel opened does not until it moves
+    b.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && (e.movementX || e.movementY)) pointMouse(b.dataset.w as PickId); });
+    b.addEventListener('pointerleave', () => pointMouse(null));
   }
 }
 

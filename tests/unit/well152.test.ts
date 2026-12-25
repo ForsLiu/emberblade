@@ -75,8 +75,8 @@ describe('drawing the three (SPEC M5.5 6.)', () => {
   });
   it('every boon’s card lines come from the text with its numbers', () => {
     for (const id of ALL) expect(boonLines(id).length).toBeGreaterThan(0);
-    expect(boonLines('shatter')[0]).toBe('打断以后 4 秒，技能冷却快一倍。');
-    expect(boonLines('beads')[0]).toBe('连击每到 30，身边炸开星光。');
+    expect(boonLines('shatter')[0]).toBe('打断以后 4 秒，冷却按 2 倍的速度转。');
+    expect(boonLines('beads')[0]).toBe('连击每到 30，身边炸开星光，伤害 250%。');
     expect(boonLines('bleedOut')[0]).toBe('开暴走时，生命压到 30%。');
     for (const id of ALL) expect(isExtra((WB[id] as { name: string }).name), id).toBe(true); // 跟出来的伤害
   });

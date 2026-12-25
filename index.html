@@ -230,9 +230,11 @@ body.portrait.dojoOpen #pad{display:none}
 #dgList button[data-lock]::after,#bLake[data-lock]::after{content:" · " attr(data-lock);font-size:.8em}
 #dgDiff{display:flex;align-items:center;justify-content:center;gap:6px;margin:2px 0 0;font-size:13px;color:#b08d57}
 #dgTabs{display:flex;gap:6px}
+#dgFx{margin:6px 0 0;font-size:13px;line-height:1.5;color:#cbbfd6}#dgFx span{white-space:nowrap}body.touch :is(#pkHover,#chHover){display:none}#fGain{margin:2px 0 0}
 #dgPity,#rPity{margin:2px 0 0;font:12px system-ui,sans-serif;color:rgba(239,230,216,.78)}
 #dgTabs button{min-height:30px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:#261d31;cursor:pointer;font-size:14px;color:rgba(239,230,216,.62)}
 #dgTabs button.on{color:#ffd36b;border-color:#b08d57;box-shadow:inset 0 -2px 0 #b08d57}
+@media (min-height:461px) and (max-height:800px){#ovSelect #dgList{gap:7px 10px;margin-top:6px}#ovSelect #dgList button{min-height:40px;padding-top:4px;padding-bottom:4px}#ovSelect #dgList .dgGroup{margin-top:2px}} /* 十二座 and what the 难度 does, all on a 720 px screen (BACKLOG 235) */
 #dgList .dgGroup{flex-basis:100%;margin:6px 0 -4px;color:#b08d57;font-size:14px;letter-spacing:1px}
 @media (max-height:460px){body:not(.portrait) #ovSelect{align-items:flex-start;padding-top:max(56px,env(safe-area-inset-top))}body:not(.portrait) #ovSelect .panel{padding:8px 14px}body:not(.portrait) #ovSelect h2{font-size:20px;margin-bottom:0}body:not(.portrait) #ovSelect .row{gap:6px 8px;margin-top:6px}body:not(.portrait) #dgList .dgGroup{margin:0 0 -2px;font-size:12px}}
 #ovTitle{align-items:flex-start;background:linear-gradient(rgba(9,6,13,.88),rgba(9,6,13,.5) 46%,rgba(9,6,13,0) 64%)}
@@ -609,7 +611,7 @@ body.touch .keys .kb{display:none}body.touch .keys .tips{margin-top:12px}
 <div class="ov" id="ovClass"><div class="panel" style="text-align:center"><h2 id="clsTitle"></h2><div id="clsCards"></div><div class="row"><button class="pri" id="clsOk" data-act="classOk"></button></div></div></div>
 <div class="ov" id="ovRoster"><div class="panel" style="text-align:center"><h2 id="rsTitle"></h2><div id="rsCards"></div><p class="small" id="rsFull"></p><div class="row"><button data-act="title" data-t="back"></button><button class="io" id="rsOut" data-act="saveOut"></button><button class="io" id="rsIn" data-act="saveIn"></button></div><input type="file" id="rsFile" accept=".json,application/json" hidden></div></div>
 <div class="ov" id="ovConfirm"><div class="panel" style="text-align:center"><p id="cfText"></p><div class="row"><button id="cfYes" data-act="delYes"></button><button class="pri" id="cfNo" data-act="delNo"></button></div></div></div>
-<div class="ov" id="ovSelect"><div class="panel" style="text-align:center"><h2 id="selTitle"></h2><div id="dgDiff" hidden><span id="dgDiffT"></span><span id="dgTabs"></span></div><div id="dgPity" hidden></div><div class="row" id="dgList"></div><div class="row"><button data-act="town" data-t="back"></button></div></div></div>
+<div class="ov" id="ovSelect"><div class="panel" style="text-align:center"><h2 id="selTitle"></h2><div id="dgDiff" hidden><span id="dgDiffT"></span><span id="dgTabs"></span></div><div id="dgFx" hidden></div><div id="dgPity" hidden></div><div class="row" id="dgList"></div><div class="row"><button data-act="town" data-t="back"></button></div></div></div>
 <div class="ov" id="ovCredits" data-act="creditsFast"><div class="panel credits" style="text-align:center"><h2 id="crTitle"></h2><div id="crList"></div><h3 id="crLampsT" hidden></h3><div id="crNames"></div><p id="crLast"></p><div class="row"><button class="pri" data-act="title" data-t="title"></button></div></div></div>
 <div class="ov" id="ovEquip"><div class="panel">
  <h2 id="eqTitle"></h2>
@@ -629,7 +631,7 @@ body.touch .keys .kb{display:none}body.touch .keys .tips{margin-top:12px}
 <div class="ov" id="ovForge"><div class="panel trade">
  <div class="tHead"><canvas id="fPic" class="who"></canvas><h2 id="fTitle"></h2></div>
  <div class="tabs" role="tablist"><button id="fTabForge" role="tab"></button><button id="fTabSmash" role="tab"></button></div>
- <div class="forge" id="fForgePane"><p class="say" id="fLine" hidden></p><p id="fInfo"></p><div class="mats" id="fMats"></div><div class="row" id="fPay" style="justify-content:flex-start;margin-top:10px"><button id="bForge" data-act="forge"></button><span class="pay"><button id="bForgeMat" data-act="forgeMat"></button><button id="bMatNext" class="arrow" data-act="matNext"></button></span></div><p class="small" id="fMatNote"></p><p id="fMsg" role="status"></p></div>
+ <div class="forge" id="fForgePane"><p class="say" id="fLine" hidden></p><p id="fInfo"></p><p class="small" id="fGain"></p><div class="mats" id="fMats"></div><div class="row" id="fPay" style="justify-content:flex-start;margin-top:10px"><button id="bForge" data-act="forge"></button><span class="pay"><button id="bForgeMat" data-act="forgeMat"></button><button id="bMatNext" class="arrow" data-act="matNext"></button></span></div><p class="small" id="fMatNote"></p><p id="fMsg" role="status"></p></div>
  <div class="tPane" id="fSmashPane" hidden><p class="say" id="smLine"></p><div class="mats" id="smMats"></div><div class="bagTools" id="smTools"></div><ul class="bag" id="smList"></ul>
   <div class="ask" id="smAsk" hidden><p id="smAskT"></p><div class="row"><button id="smYes"></button><button class="pri" id="smNo"></button></div></div>
   <div class="row" id="smAllRow"><button id="smAll"></button></div><p class="small" id="smNoEpic"></p></div>
@@ -676,8 +678,8 @@ body.touch .keys .kb{display:none}body.touch .keys .tips{margin-top:12px}
  <p class="small" id="rSign" style="text-align:right;margin:8px 0 0"></p>
  <div class="row"><button class="pri" id="rNext" data-act="town"></button></div>
 </div></div>
-<div class="ov" id="ovPick"><div class="panel" style="text-align:center"><h2 id="pkTitle"></h2><div id="pkCards"></div><div class="row"><button id="pkBack" data-act="pickBack"></button></div></div></div>
-<div class="ov" id="ovChange"><div class="panel" style="text-align:center"><h2 id="chTitle"></h2><p class="small" id="chLine"></p><div id="chCards" class="pcards"></div><div class="row"><button data-act="town" data-t="back"></button></div></div></div>
+<div class="ov" id="ovPick"><div class="panel" style="text-align:center"><h2 id="pkTitle"></h2><p class="small" id="pkHover"></p><div id="pkCards"></div><div class="row"><button id="pkBack" data-act="pickBack"></button></div></div></div>
+<div class="ov" id="ovChange"><div class="panel" style="text-align:center"><h2 id="chTitle"></h2><p class="small" id="chLine"></p><p class="small" id="chHover"></p><div id="chCards" class="pcards"></div><div class="row"><button data-act="town" data-t="back"></button></div></div></div>
 <div class="ov" id="ovPickOk"><div class="panel" style="text-align:center"><p id="pkText"></p><div class="row"><button class="pri" id="pkYes" data-act="pickYes"></button><button id="pkNo" data-act="pickNo"></button></div></div></div>
 <div class="ov" id="ovSign"><div class="panel" style="text-align:center"><h2 id="sgTitle"></h2><p id="sgText"></p><div class="row"><button class="pri" id="sgBack" data-act="unsit"></button></div></div></div>
 <div class="ov" id="ovOver"><div class="panel" style="text-align:center"><h2 id="oTitle" class="big"></h2><p id="oForgot"></p><p id="oBag" hidden></p><div class="row"><button class="pri" data-act="again" data-t="again"></button><button data-act="town" data-t="town"></button></div></div></div>
@@ -735,6 +737,9 @@ body.touch .keys .kb{display:none}body.touch .keys .tips{margin-top:12px}
 #skillTip b{display:block;font-size:15px;margin-bottom:2px}
 #skillTip p{margin:0}
 #skillTip .dim{color:#a99bb6;font-size:12px}
+#skillTip.wide{max-width:min(560px,calc(100vw - 12px))}
+#skillTip .opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px;margin-top:8px;padding-top:6px;border-top:1px solid rgba(176,141,87,.4);font-size:12px;line-height:1.35}
+#skillTip .head{color:#ffd9a0;font-size:13px;font-weight:700}
 #skillTip .mp{color:#8ab4ff}
 #skillTip .hp{color:#ff5a5a}
 #skillTip .say{color:#cbbfd6;margin-top:3px}
