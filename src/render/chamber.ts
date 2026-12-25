@@ -34,7 +34,7 @@ const DROPS = 108, LONG = 17, FALL = 0.2;
 /** Out of the guns over his head, fanning out over all the floor: each drop its own place, over and over; one stroke a colour. */
 export function drawRain(cam: number): void {
   const q = rainNow(), h = W.hero; if (!q || !h) return; const t = h.mt, from = q.R.from, a = g.globalAlpha; if (t < from || t > q.end + FALL) return;
-  const x0 = h.x - cam, y0 = h.y - h.z + 4; g.lineWidth = 2;
+  const x0 = h.x - cam, y0 = h.y - (t > q.end ? q.R.z : h.z) + 4; /* the last of it falls from where he was */ g.lineWidth = 2;
   for (const [c, col] of [ammoCol(q.l[0])!, ammoCol(q.l[1] ?? q.l[0])!, STAR].entries()) {
     g.beginPath(); g.strokeStyle = col; g.globalAlpha = a * (c === 2 ? 0.9 : 0.8);
     for (let i = c; i < DROPS; i += 3) {
@@ -45,5 +45,5 @@ export function drawRain(cam: number): void {
     }
     g.stroke();
   }
-  g.globalAlpha = a; const f = Math.floor(t * 30) % 2; for (const d of [-9, 9]) { px(x0 + d - 4 - f, y0 - 2, 9 + f * 2, 4, ammoCol(q.l[d > 0 ? 0 : 1] ?? q.l[0])!); px(x0 + d - 2, y0 - 4 - f, 5, 9 + f * 2, '#ffd36b'); px(x0 + d - 1, y0 - 1, 3, 3, STAR); } // the fire at either gun
+  g.globalAlpha = a; if (t > q.end) return; const f = Math.floor(t * 30) % 2; for (const d of [-9, 9]) { px(x0 + d - 4 - f, y0 - 2, 9 + f * 2, 4, ammoCol(q.l[d > 0 ? 0 : 1] ?? q.l[0])!); px(x0 + d - 2, y0 - 4 - f, 5, 9 + f * 2, '#ffd36b'); px(x0 + d - 1, y0 - 1, 3, 3, STAR); } // the fire at either gun
 }
