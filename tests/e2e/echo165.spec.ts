@@ -20,7 +20,7 @@ const SKILLS = {
   clock: ['windup', 'turret', 'overload', 'grenade', 'fanfire'],
   pistol: ['spinKick', 'hover', 'gunDance', 'twinRun', 'deadeye'],
 } as const;
-const FIGHT = { blood: ['meteor', 'arc', 'guillotine'], rune: ['iceCircle', 'requiem', 'deathKnight'], saint: ['flurry', 'wheel', 'cleave'], cannon: ['bigShot', 'mortar', 'gatling'], clock: ['windup', 'turret', 'overload'], pistol: ['gunDance', 'hover', 'deadeye'] } as const;
+const FIGHT = { blood: ['meteor', 'arc', 'guillotine'], rune: ['iceCircle', 'requiem', 'deathKnight'], saint: ['flurry', 'wheel', 'cleave'], /* (not 加农炮: the bot steps out of its row, so it seldom starts) */ cannon: ['mortar', 'starCannon', 'flamer'], clock: ['windup', 'turret', 'overload'], pistol: ['gunDance', 'hover', 'deadeye'] } as const;
 
 /** Into 天洞's boss room by the real buttons, the save having cast `uses` (one of version 2: from an older one the other branches' casts are dropped, BACKLOG 190); the shadow down and its lines over. */
 async function enter(page: Page, branch: string, uses: Record<string, number>): Promise<void> {
