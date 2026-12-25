@@ -1,10 +1,12 @@
 // How the walking bot plays the 枪手 (BACKLOG 202; logic/walkBot.ts asks): shots from where they reach, walking in between
 // them; the 枪托 on a boss that is open; 上踢 and 散弹 up close; a roll to fill the empty 弹巢, now and then a 滑铲.
 // Any other class: every function here says no, and draws no random number. Distances: `moves.gunner.bot`.
-import { W, save } from './state';
+import { game, W, save } from './state';
 import { inp, press, type Action } from './input';
 import { random } from './rng';
-import { ROOM } from './consts';
+import { ROOM, VW } from './consts';
+import { awakeNow } from './awake';
+import { armBusy, armHeat, isArm, suitNow } from './exosuit';
 import { knows } from './absorb';
 import { inBar } from './skillbar';
 import { mpCost } from './blood';
@@ -35,9 +37,9 @@ const mem = { empty: false, roll: false, far: false, slide: false };
 export function resetGunBot(): void { Object.assign(mem, { empty: false, roll: false, far: false, slide: false }); }
 
 const cfg = () => (save.cls === 'gunner' ? W.D.moves.gunner.bot : null);
-const ready = (h: Hero, k: string): boolean => { const s = W.D.skills[k]; return !!s && knows(k) && inBar(k) && (h.cds[k] ?? 0) <= 0 && h.mp >= mpCost(k) && castable(k) && !tooHot(k); };
+const ready = (h: Hero, k: string): boolean => { const s = W.D.skills[k]; return !!s && knows(k) && inBar(k) && (h.cds[k] ?? 0) <= 0 && !armBusy(k) && h.mp >= mpCost(k) && castable(k) && !tooHot(k); };
 /** 重炮手 (BACKLOG 207): firing 重火器 `k` now would fill the heat and lock them all: they let it out or let it cool first. */
-function tooHot(k: string): boolean { const n = heatNow(), s = W.D.skills[k]; return !!n && !!s.heat && takesPassives(k) && n.v + s.heat * (s.multi ? multiHits(s.multi) : 1) >= n.max; }
+function tooHot(k: string): boolean { const n = heatNow(), s = W.D.skills[k]; return !!n && !!s.heat && takesPassives(k) && n.v + s.heat * (s.multi ? multiHits(s.multi) : isArm(k) && s.hold ? suitNow()!.hold : 1) * (isArm(k) ? armHeat(1) : 1) >= n.max; }
 /** 排热冲击 is what the heat wants now: hot enough (branches.json `bot.vent`), or locked. How far it reaches, else null. */
 function ventNow(h: Hero): number | null {
   const n = heatNow(), R = W.D.skills.vent.ring!; if (!n || !(n.lock > 0 || n.v >= (branchData()?.bot?.vent ?? Infinity)) || !ready(h, 'vent')) return null;
@@ -54,6 +56,7 @@ const ahead = (h: Hero, lo: number, hi: number, depth: number): Mon[] =>
 export function gunPick(h: Hero): SkillKey | null {
   if (!cfg() || h.dead || h.z > 0) return null;
   const S = W.D.skills, L = lobOf('grenade');
+  if (suitPick(h)) return 'exosuit';
   const vr = ventNow(h); if (vr !== null && ahead(h, -vr * 0.8, vr * 0.8, vr * 0.8 * S.vent.ring!.yScale).length) return 'vent';
   if (ammoPick(h)) return 'ammo';
   // 发条师 (BACKLOG 208): with enough of them out they all go at the one ahead
@@ -79,6 +82,12 @@ export function gunPick(h: Hero): SkillKey | null {
   return null;
 }
 
+/** 天降重装 (BACKLOG 217): with a boss on screen or `crowd` within `near` px, as the other 觉醒技. */
+function suitPick(h: Hero): boolean {
+  if (awakeNow() || !ready(h, 'exosuit')) return false;
+  const B = W.D.skills.exosuit.bot!, on = W.ents.filter((e) => !e.dead && e.state !== 'spawn' && !inert(e.kind));
+  return on.some((e) => e.kind === 'boss' && e.x >= game.camX && e.x <= game.camX + VW) || on.filter((e) => Math.hypot(e.x - h.x, e.y - h.y) <= B.near).length >= B.crowd;
+}
 /** 超载 now: `up` machines or more are out, `near` of them have somebody within their blast. */
 function overloadPays(): boolean {
   const k = W.D.skills.overload, L = k.overload!.blast, up = machinesUp(); if (up.length < k.bot!.up) return false;
@@ -89,7 +98,7 @@ function heavyPick(h: Hero): SkillKey | null {
   const S = W.D.skills, n = heatNow(), v = n?.v ?? 0, big = (e: Mon): number => (e.kind === 'boss' || e.kind === 'post' || isElite(e) ? S.mortar.bot!.crowd : 1), M = S.mortar.barrage!, G = S.gatling;
   if (ready(h, 'starCannon') && v >= S.starCannon.bot!.hot && ahead(h, 0, S.starCannon.bot!.to, 12).length) { aimCharge(1); return 'starCannon'; }
   if (ready(h, 'mortar') && ahead(h, 0, M.far, Infinity).reduce((a, e) => a + big(e), 0) >= S.mortar.bot!.crowd) return 'mortar';
-  if (ready(h, 'gatling') && ahead(h, 0, G.bot!.to, 12).length) { const secs = Math.min(G.bot!.secs, n ? (n.max - 1 - v) / G.heat! : Infinity); if (secs >= G.dur * 2) { aimHold(secs); return 'gatling'; } }
+  if (ready(h, 'gatling') && ahead(h, 0, G.bot!.to, 12).length) { if (isArm('gatling')) return 'gatling'; /* its arm knows how long */ const secs = Math.min(G.bot!.secs, n ? (n.max - 1 - v) / G.heat! : Infinity); if (secs >= G.dur * 2) { aimHold(secs); return 'gatling'; } }
   return null;
 }
 

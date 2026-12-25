@@ -8,11 +8,12 @@ import { branchTally } from './stats';
 import { blast } from './blast';
 import { bigOf } from './pace';
 import { dust, shake } from './fx';
+import { armHeat, armStrikes, isArm, suitNow } from './exosuit';
 import type { HeatCore, MoveSpec, RingSpec, SkillKey } from './data';
 import type { Hero } from './types';
 
-/** `v`: the heat; `idle`: s since a 重火器 last fired; `lock`: s left locked (the heat runs down with it); `cast`: the 排热冲击 already let out; `warn`: the whistle has gone. */
-const S = { v: 0, idle: 0, lock: 0, cast: -1, warned: false };
+/** `v`: the heat; `idle`: s since a 重火器 last fired; `lock`: s left locked of `of` (the heat runs down with it); `cast`: the 排热冲击 already let out; `warn`: the whistle has gone. */
+const S = { v: 0, idle: 0, lock: 0, of: 1, cast: -1, warned: false };
 /** A new run, 一键复位, another branch: cold. */
 export function resetHeat(): void { Object.assign(S, { v: 0, idle: 0, lock: 0, cast: -1, warned: false }); }
 
@@ -27,17 +28,19 @@ export const heatUpAt = (v: number): number => (core()?.per ?? 0) * v;
 export const heatUp = (): number => (S.lock > 0 ? 0 : heatUpAt(S.v));
 /** How full it is, 0 to 1: 星光炮 charges that much faster (BACKLOG 214); 0 for any other branch, or locked. */
 export const heatShare = (): number => { const H = core(); return H && !(S.lock > 0) ? S.v / H.max : 0; };
-/** Skill `k` is a 重火器 locked by 过热: a press does nothing. */
-export const heatLocks = (k: SkillKey): boolean => S.lock > 0 && !!core() && skillSpec(k)?.cat === 'heavy' && takesPassives(k);
+/** How long 过热 locks them now: less in 天降重装 (BACKLOG 217). */
+export const lockSecs = (): number => suitNow()?.lock ?? core()?.lock ?? 0;
+/** Skill `k` is a 重火器 locked by 过热: a press does nothing. In 天降重装 only its arms lock (one firing already goes on to its end, 加特林 too), what the hero does with his own hands goes on. */
+export const heatLocks = (k: SkillKey): boolean => S.lock > 0 && !!core() && (suitNow() ? isArm(k) && !armStrikes() : skillSpec(k)?.cat === 'heavy' && takesPassives(k));
 /** Sets the heat (the tests, the debug interface). */
 export function setHeat(v: number): void { const H = core(); if (H) { S.v = Math.max(0, Math.min(H.max, v)); S.idle = 0; S.lock = 0; S.warned = S.v >= H.warn; } }
 
 /** 重火器 `k` fires once (a shell, a lick of fire): hotter by its `heat`; full, it locks. One already going while it locks goes on to its end, without heating. `share`: of its `heat` (加特林's is a second's, BACKLOG 214). */
 export function heatFire(e: Hero, k: string | null, share = 1): void {
-  const H = core(), n = k ? (skillSpec(k)?.heat ?? 0) * share : 0; if (!H || !n || S.lock > 0 || !takesPassives(k)) return;
+  const H = core(), n = k ? (skillSpec(k)?.heat ?? 0) * share * armHeat() : 0; if (!H || !n || S.lock > 0 || !takesPassives(k)) return;
   S.v = Math.min(H.max, S.v + n); S.idle = 0;
   if (S.v >= H.max - 1e-9) {
-    S.lock = H.lock; branchTally.overheats++; sfx('steam'); shake(2);
+    S.lock = S.of = lockSecs(); branchTally.overheats++; sfx('steam'); shake(2);
     for (let i = 0; i < 14; i++) steam(e, rnd(-10, 10), rnd(14, 34), rnd(-50, 50), rnd(30, 80), rnd(4, 7));
   } else if (S.v >= H.warn && !S.warned) { S.warned = true; sfx('whistle'); }
 }
@@ -45,7 +48,7 @@ export function heatFire(e: Hero, k: string | null, share = 1): void {
 /** Each step: locked, the heat runs down evenly to nothing; else `wait` s after the last shot it cools by itself. */
 export function heatTick(h: Hero, dt: number): void {
   const H = core(); if (!H) return;
-  if (S.lock > 0) { S.lock = Math.max(0, S.lock - dt); S.v = H.max * S.lock / H.lock; if (!S.lock) S.warned = false; if (!h.dead && fxRandom() < 14 * dt) steam(h, -h.face * rnd(6, 16), rnd(22, 40), -h.face * rnd(8, 30), rnd(24, 44), rnd(3, 5)); return; }
+  if (S.lock > 0) { S.lock = Math.max(0, S.lock - dt); S.v = H.max * S.lock / S.of; if (!S.lock) S.warned = false; if (!h.dead && fxRandom() < 14 * dt) steam(h, -h.face * rnd(6, 16), rnd(22, 40), -h.face * rnd(8, 30), rnd(24, 44), rnd(3, 5)); return; }
   if (S.v >= H.half) branchTally.heatT += dt;
   S.idle += dt; if (S.idle > H.wait) S.v = Math.max(0, S.v - H.cool * dt);
   if (S.v < H.warn) S.warned = false;

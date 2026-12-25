@@ -7,6 +7,7 @@ import { clamp } from '../logic/util';
 import type { Hero } from '../logic/types';
 import { isGunner } from '../logic/gunner';
 import { gunPose } from './gunner';
+import { inSuit } from './exosuit';
 
 export interface Pose { lean: number; bob: number; crouch: number; legA: number; legB: number; arm: number; rot: number; spin: boolean; speed: number; ball?: boolean;
   /** Feet off the floor (px): the near one, the far one. */ liftA?: number; liftB?: number;
@@ -26,6 +27,8 @@ function stride(p: Pose, c: number, reach: number, lift: number): void {
   const a = (Math.floor(c / (Math.PI * 2) * STEPS) + 0.5) / STEPS * Math.PI * 2;
   p.legA = Math.sin(a) * reach; p.legB = -p.legA; p.liftA = Math.max(0, Math.cos(a)) * lift; p.liftB = Math.max(0, -Math.cos(a)) * lift; p.bob = Math.abs(Math.sin(a)) < 0.6 ? -1 : 0;
 }
+/** On 天降重装's jets (BACKLOG 217). */
+function glide(h: Hero, p: Pose): void { const go = Math.min(1, Math.abs(h.vx) / 160); p.lean = 1 + 3 * go; p.legA = 3 - 5 * go; p.legB = -3 - 5 * go; p.liftA = 2 * go; p.liftB = 4 * go; }
 /** On one knee; `up` 0 to 1 rises out of it. */
 export function kneelPose(up = 0): Pose {
   const d = 1 - up;
@@ -63,6 +66,9 @@ export function heroPose(h: Hero): Pose {
   else if (s === 'air') { p.legA = 4; p.legB = -3; p.liftA = 3; p.liftB = 1; p.rot = -0.6 - clamp(-h.vz / 400, -0.6, 0.9); p.arm = 2.2; }
   else if (s === 'down' || s === 'dead') { p.rot = -Math.PI / 2; p.arm = 1.35; p.legA = 2; p.legB = -2; }
   else if (s === 'getup') { p.rot = -0.6; p.crouch = 3; }
-  if (isGunner()) gunPose(h, p, () => stride(p, h.anim * 10, 5, 2));
+  if ((s === 'idle' || s === 'walk' || s === 'run') && inSuit(h)) { // 天降重装 (BACKLOG 217): no steps, he glides, leaning into it, the feet hanging behind
+    glide(h, p); p.bob = Math.sin(t * 5) > 0 ? -1 : 0; p.arm = 0.12;
+  }
+  if (isGunner()) gunPose(h, p, () => { if (inSuit(h)) glide(h, p); else stride(p, h.anim * 10, 5, 2); });
   return p;
 }

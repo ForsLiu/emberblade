@@ -18,6 +18,7 @@ import type { AmmoId, GameData, MeleeHit, MoveSpec, WaveSpec } from './data';
 import type { WeaponMove } from './saint';
 import type { BallSpec } from './setForms';
 import { danceOut, snipeOut } from './twin';
+import { mouthAt, suitAttack, suitNow } from './exosuit';
 import type { Hero, WaveProj } from './types';
 
 /** `left`: shots in the 弹巢; `dry`: the empty click was heard this 装弹; `two`: the last 连射 that came to its end (its cast, when). */
@@ -41,7 +42,8 @@ export function magNow(): { left: number; n: number; load: number | null } | nul
   const G = gun(), h = W.hero; if (!G) return null;
   return { left: S.left, n: magSize(), load: h?.state === 'move' && h.mkey === 'reload' ? Math.min(1, h.mt / G.reload.dur) : null };
 }
-export const magEmpty = (): boolean => !!gun() && S.left <= 0;
+/** In 天降重装 (BACKLOG 217) its cannons need none of it. */
+export const magEmpty = (): boolean => !!gun() && S.left <= 0 && !suitNow();
 
 /** 后跳 and 前滚翻 fill it the moment they start. */
 export function evadeLoad(): void {
@@ -69,8 +71,9 @@ export function attackMove(h: Hero, key: 'atk1' | 'atk2' | 'atk3'): MoveSpec | n
   const G = gun(); if (!G) return heroMoves()[key];
   if (key === 'atk3') {
     const at = { x: h.x, y: h.y, z: h.z, face: inp.ax ? (inp.ax > 0 ? 1 : -1) : h.face };
-    if (W.ents.some((m) => !m.dead && !m.remove && m.state !== 'spawn' && strikable(m) && boxHit(at, G.near, m))) { branchTally.butts++; return G.butt; }
+    if (W.ents.some((m) => !m.dead && !m.remove && m.state !== 'spawn' && strikable(m) && boxHit(at, G.near, m))) { branchTally.butts++; return suitAttack(G.butt, G); }
   }
+  if (suitNow()) return suitAttack(G[key], G);
   return S.left > 0 ? ({ ...twinShots(G[key], key), walk: (twinCore()?.moveAtk ?? G.moveAtk) * W.D.hero.walk } as WeaponMove) : null;
 }
 
@@ -129,10 +132,10 @@ function shoot(e: Hero, s0: WaveSpec): void {
 export const SPIN = { x: 34, z: 20 };
 /** The `n`th shot of 加特林: no bullet of the 弹巢, no kind of 双枪客's; a line of light, a steady fire at the barrels, the brass pouring out behind. */
 export function spinShot(e: Hero, s0: WaveSpec, n: number): void {
-  const big = bigOf(e), s = bigWave(s0, big), z = SPIN.z + (n % 3) - 1;
+  const big = bigOf(e), s = bigWave(s0, big), at = mouthAt(SPIN), z = at.z + (n % 3) - 1;
   W.projs.push({ isProj: true, k: 'wave', x: e.x + e.face * (SPIN.x - 8), y: e.y, z, vx: e.face * s.speed, face: e.face, life: (s.range + 24 - SPIN.x) / s.speed, h: s, hit: new Set(), t: 0, src: e.mkey ?? 'other', cast: e.cast, big, look: 'tracer', from: e.x });
-  W.parts.push({ t: 'muzzle', x: e.x + e.face * SPIN.x, y: e.y, z: e.z + SPIN.z, face: e.face, vx: 0, vz: 0, life: 0.075, max: 0.075, size: n % 2 ? 9 : 6, col: FIRE });
-  W.parts.push({ ...SHELL, life: 0.5, max: 0.5, face: e.face, x: e.x + e.face * 6, y: e.y, z: e.z + 18, vx: -e.face * rnd(50, 90), vz: rnd(20, 60) });
+  W.parts.push({ t: 'muzzle', x: e.x + e.face * at.x, y: e.y, z: e.z + at.z, face: e.face, vx: 0, vz: 0, life: 0.075, max: 0.075, size: n % 2 ? 9 : 6, col: FIRE });
+  W.parts.push({ ...SHELL, life: 0.5, max: 0.5, face: e.face, x: e.x + e.face * (at.x - 28), y: e.y, z: e.z + at.z - 2, vx: -e.face * rnd(50, 90), vz: rnd(20, 60) });
   sfx('gatling');
 }
 

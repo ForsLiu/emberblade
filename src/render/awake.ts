@@ -1,6 +1,6 @@
 // 觉醒 on the HUD (BACKLOG 113, docs/ART.md 主角身上的增益, 技能栏): the leftmost icon of the hero's buff row, a size
 // bigger (9×9), with the whole seconds left after it — 血星 a small blood-red star, 统领降临 a ghost blue-white helmet with
-// a plume, 剑域 a ring of small white-gold swords; while the 解放 is still to come, dots of the branch colour blink round
+// a plume, 剑域 a ring of small white-gold swords, 天降重装 an iron frame with four arms; while the 解放 is still to come, dots of the branch colour blink round
 // it. The skill bar cell of the 觉醒技 takes the branch colour for its frame in the state and dims once released.
 import { game, W } from '../logic/state';
 import { awakeNow } from '../logic/awake';
@@ -28,6 +28,10 @@ export function drawAwakeHud(x0: number, y0: number): number | null {
     cx.lineTo(x - 1.2 * u, y + 1.6 * u); cx.lineTo(x - 1.2 * u, y + 3.8 * u); cx.lineTo(x - 3.6 * u, y + 3.8 * u); cx.closePath(); cx.fill(); cx.stroke();
     cx.fillStyle = INK; cx.fillRect(x - 2.6 * u, y + 0.2 * u, 5.2 * u, 0.9 * u);
     cx.fillStyle = col; cx.beginPath(); cx.moveTo(x - 0.6 * u, y - 3 * u); cx.quadraticCurveTo(x + 2 * u, y - 5.5 * u, x + 4.4 * u, y - 4 * u); cx.lineTo(x + 0.6 * u, y - 2.8 * u); cx.fill();
+  } else if (school === 'cannon') {
+    // the frame (BACKLOG 217): a chest of iron, two arms up and two down, a barrel at the end of each
+    for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) { cx.beginPath(); cx.moveTo(x + sx * 1.4 * u, y + sy * u); cx.lineTo(x + sx * 4.2 * u, y + sy * 3.4 * u); cx.strokeStyle = INK; cx.lineWidth = 2.6 * u; cx.stroke(); cx.strokeStyle = col; cx.lineWidth = 1.4 * u; cx.stroke(); }
+    cx.fillStyle = INK; cx.fillRect(x - 2.6 * u, y - 3 * u, 5.2 * u, 6 * u); cx.fillStyle = col; cx.fillRect(x - 1.9 * u, y - 2.3 * u, 3.8 * u, 4.6 * u); cx.fillStyle = INK; cx.fillRect(x - 0.6 * u, y - 0.6 * u, 1.2 * u, 1.2 * u);
   } else {
     // eight small swords pointing out round a ring
     for (let i = 0; i < 8; i++) {

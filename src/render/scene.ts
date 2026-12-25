@@ -61,6 +61,7 @@ import { drawAwakeLight, drawAwakeTitle, drawLakeBG, drawLakeOrb, drawRipples } 
 import { drawAwakeFlash, drawBloodStar } from './bloodStar';
 import { drawCommander } from './commander';
 import { drawSwordField } from './swordField';
+import { drawSuitBox } from './exosuit';
 import { drawSaintGear } from './saintGear';
 import { drawAsh, drawStomps } from './setTrails';
 import { copyTrail, drawInkThrown, inkThrown } from './shadowMoves';
@@ -246,6 +247,7 @@ export function render(): void {
   drawDrain(cam); // 夺血 (BACKLOG 88): the blood-red hand, the threads, the arm's glow
   drawLink(cam); // 鲜血链接 (BACKLOG 94): the blood line, its motes, the snap
   drawBloodStar(cam); // 血星 (BACKLOG 114): the star, 血光, 血星坠
+  drawSuitBox(cam); // 天降重装's box (BACKLOG 217)
   drawSwordField(cam); // 剑域 (BACKLOG 116): the ring, flying swords, 万剑齐发
   drawSaintGear(cam); // 剑术院 5 件's afterimage (BACKLOG 137)
   drawSetForms(cam); // 晨曦 5 件's pillar, 黄铜 5 件's cog shards (BACKLOG 132)

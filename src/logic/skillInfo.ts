@@ -54,7 +54,7 @@ type Timed = { mult?: number; t: number };
 type Spec = MoveSpec & {
   name: string; desc?: string; lv: number; mp?: number; cd?: number; hp?: number; lowHp?: number; heal?: number; from?: string;
   unleash?: { fall?: { pull: { mult: number; time: number; every: number }; blast: { mult: number }; rings: { mult: number } }; charge?: { mult: number; rows: number[] } };
-  awaken?: { lord?: { burst: { mult: number }; riposte: { mult: number } } };
+  awaken?: { lord?: { burst: { mult: number }; riposte: { mult: number } }; suit?: { land: { blast: { mult?: number } }; guns: { mult: number }; fist: { mult: number } } };
   circle?: { t: number; erupt: Hit; status: string }; detonate?: Timed; cut?: Timed; panel?: { first?: number }; grab?: { mult: number; ticks: number[] }; pull?: { mult: number }; summon?: { mult?: number; third: { mult: number } }; turns?: Turn[]; wave?: Timed & { pierce?: boolean; n?: number };
 };
 
@@ -112,6 +112,7 @@ function partsOf(s: Spec, ring = false): [keyof typeof TXT.tip.parts, number, nu
   const fa = s.unleash?.fall; if (fa) { add('pull', fa.pull.mult, sipCount(fa)); add('blast', fa.blast.mult); add('ring', fa.rings.mult); }
   // 统领降临 (BACKLOG 115): the 魂爆, his strike back after a 完美格挡, 全军冲锋 one hit a row (the 亡灵版本 are × the skill's own: the lines say so)
   const lo = s.awaken?.lord; if (lo) { add('burst', lo.burst.mult); add('lord', lo.riposte.mult); }
+  const su = s.awaken?.suit; if (su) { add('landing', su.land.blast.mult); add('suitGun', su.guns.mult, 2); add('fist', su.fist.mult); } // 天降重装 (BACKLOG 217): the box, a press of 普攻, the third up close
   const ch = s.unleash?.charge; if (ch) add('charge', ch.mult); // each row strikes once; one enemy is on one row, or two (review 115)
   // a skill with only one striking part calls it 伤害
   if (out.length === 1 && out[0][0] === 'hits') out[0][0] = 'hit';
@@ -307,8 +308,8 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
     push(T.possessNeed);
   }
   // 觉醒技 (BACKLOG 113, docs/STORY.md 觉醒技): the common lines; the state's time as awake.ts opens it (信仰 lengthens it)
-  if (data.awaken && data.unleash) {
-    push(fill(T.awakeTime, { 秒: num(mine ? awakeTime(data) : data.awaken.time, 1) }));
+  if (data.awaken) push(fill(T.awakeTime, { 秒: num(mine ? awakeTime(data) : data.awaken.time, 1) }));
+  if (data.awaken && data.unleash) { // (天降重装's 解放 is BACKLOG 218)
     push(fill(T.awakeUnleash, { 解放名: data.unleash.name })); push(T.awakeKeep); push(T.awakeOnce);
   }
   // 血星 (BACKLOG 114, docs/STORY.md 觉醒技): its own lines, from the data the fight reads (logic/bloodStar.ts, blood.ts)
@@ -320,6 +321,7 @@ export function skillInfo(k: SkillKey, b: BranchId | null = save.branch): SkillI
   // 统领降临 (BACKLOG 115, docs/STORY.md 觉醒技): its own lines, from the data the fight reads (logic/commander.ts)
   const lord = data.awaken?.lord;
   if (lord) { push(T.lordSafe); push(T.lordCircle); push(T.lordSword); push(T.lordRequiem); push(T.lordPossess); push(fill(T.lordKnight, { 个数: lord.knights })); push(T.lordRiposte); }
+  const suit = data.awaken?.suit; if (suit) { push(fill(T.suitMs, { 百分比: num(suit.ms * 100, 1) })); push(T.suitArms); push(T.suitHeat); push(T.suitGuns); } // 天降重装 (BACKLOG 217)
   // 剑域 (BACKLOG 116, docs/STORY.md 觉醒技): its own lines, from the data the fight reads (logic/swordField.ts)
   if (fld) {
     push(T.fieldEach); push(T.fieldWeapon); push(fill(T.fieldSwap, { 个数: fld.swapVolley })); push(T.fieldVolley);

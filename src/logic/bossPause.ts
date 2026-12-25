@@ -10,6 +10,7 @@ import { ROOM } from './consts';
 import { game, W, save, writeSave } from './state';
 import { say } from './bubbles';
 import { bossOf } from './rooms';
+import { newestCast } from './exosuit';
 import type { BossData } from './data';
 import type { Mon } from './types';
 
@@ -49,7 +50,7 @@ export function pauseStep(e: Mon): boolean {
     return true;
   }
   if (!pauseDue(e) || !['idle', 'walk', 'recover', 'flinch', 'interrupted'].includes(e.state)) return false;
-  e.state = 'pause'; e.st = 0; e.vx = 0; e.vy = 0; e.mv = ''; e.struck = false; e.pz = true; e.pc = W.hero?.cast ?? 0;
+  e.state = 'pause'; e.st = 0; e.vx = 0; e.vy = 0; e.mv = ''; e.struck = false; e.pz = true; e.pc = W.hero ? newestCast(W.hero) : 0;
   // a count starts over with the first pause of a fight (a first clear tried again after a fall counts afresh, review 119)
   if (p.count && (e.pn ?? 0) === 0) save.flags[p.count] = 0;
   say(p.line, e);

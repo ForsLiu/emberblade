@@ -57,6 +57,8 @@ export function epicCast(k: string, charge = false): void {
   cur = skillSpec(k) ? { k, charge } : null;
 }
 
+/** A cast of skill `k` that was no move of the hero's own is over (天降重装's arms, BACKLOG 217): it 收招s like any other, the hero's own goes on. */
+export function epicDone(k: string): void { const own = cur; end(k); cur = own; }
 /** Skill `k`'s cast ended: the worn 史诗 answers. */
 function end(k: string): void {
   cur = null;

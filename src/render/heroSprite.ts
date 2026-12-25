@@ -25,10 +25,13 @@ import { drawGun, drawAim, drawStarCharge, farGun } from './gunner';
 import { bandolier, coatFlow, farHand, gunBall, gunCoat, GUN_DRESS, gunHead, reachArm, shoulderFlap } from './gunnerOutfit';
 import { breastplate, CANNON_DRESS, cannonBall, cannonHead, rack, shoulderPlate, tassets } from './cannonOutfit';
 import { apron, clockBall, clockHead, CLOCK_DRESS, pack } from './clockOutfit';
+import { inSuit, LIFT, suitBack, suitFront, suitGuns, suitJets } from './exosuit';
 import { beltRounds, cape, capeFront, pistolBall, PISTOL_DRESS, spurs } from './pistolOutfit';
 import { EYE, farArm, head, IRON, LAMP_EDGE, lantern, LEATHER, legs, mark, MARK, markAt, pauldron, scarfKnot, scarfTail, SCARF, skirt, SKIN, TIP, torso } from './heroBody';
 import { armRunes, ball, BLOOD, chain, cloak, DRESS, GHOST, longCoat, runeArm, sleeve, wisps, type Look } from './heroOutfit';
 
+/** 天降重装 (BACKLOG 217): its cannons are in his hands but where he uses something of his own (a skill's, the 格挡). */
+const suitHands = (h: Hero): boolean => h.state !== 'charge' && h.state !== 'guard' && (h.state !== 'move' || !h.mkey || h.mkey.startsWith('atk') || h.mkey === 'exosuit' || h.mkey === 'dash' || h.mkey === 'air');
 export { kneelPose, type Pose } from './heroPose';
 
 type Blade = 'jagged' | 'rune' | 'saint' | null;
@@ -38,7 +41,7 @@ const NOTCH = 6;
 const held = (hand?: WeaponId | null): WeaponId => hand ?? (W.hero && wheelWeapon(W.hero)) ?? heroWeapon() ?? 'great';
 /** The weapon in hand along +x from the shoulder at the origin (the caller turns it): 11 to 39 px out. */
 function weapon(look: Blade, epic: string | null, swing: boolean, hand: WeaponId | null, h: Hero | null, back = false): void {
-  if (save.cls === 'gunner') { drawGun(h); return; }
+  if (save.cls === 'gunner') { if (h && inSuit(h) && suitHands(h)) suitGuns(h); else drawGun(h); return; }
   if (look === 'saint') { saintSword(held(hand), game.atime, epic, swing, back); return; } // whichever of the four weapons (BACKLOG 92; 轮斩 96: the turn's)
   if (epic && drawEpicBlade(epic, game.atime, swing)) return; // the worn 史诗 (BACKLOG 130)
   px(5, -1, 4, 2, LEATHER[1]); px(9, -4, 2, 8, LAMP_EDGE); px(9, -4, 1, 6, MARK);
@@ -92,9 +95,11 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
   const lying = !as && (h.state === 'down' || h.state === 'dead');
   const own = as ? as.of ?? as : h; // whose picture this is
   const sw = p.spin ? t * 22 : p.arm; // the sword arm's angle
+  const suited = !as && iron && inSuit(h), up = suited && !lying && !p.ball && h.z <= 0 ? LIFT : 0; // 天降重装 (BACKLOG 217): off the floor on its jets
 
-  g.save(); g.translate(sx, sy);
+  g.save(); g.translate(sx, sy - up);
   g.save(); turn();
+  if (suited && !bare && !p.ball && !lying) suitJets(h, x, by);
   if (look === 'rune' && !as && !bare && !p.ball) wisps(t, by, true);
   if (p.spin && !bare) { const a = g.globalAlpha; g.globalAlpha = a * 0.35; for (const back of [0.9, 0.45]) arm(sw - back, () => { weapon(blade, epic, swing, null, h); if (blade === 'saint' && held() === 'light') lightBlade(t, epic); }); g.globalAlpha = a; }
   g.restore();
@@ -108,7 +113,8 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
     if (!iron && !kit && !duo && (!as || as.scarf)) scarfTail(hx - 1, hy + 9, lag.x, lag.y, t, lying);
     if (look === 'blood') cloak(x, by, sway, t);
     if (look === 'saint') { saintCoat(x, by, sway, true); if (!lying) wornBack(Math.round(x), by, as?.hand); ponytail(hx, hy, lag.x, lag.y, t, lying); }
-    if (iron) { rack(x, by, sway, h.state === 'guard' || h.state === 'charge' || (h.state === 'move' && (h.mkey === 'bigShot' || h.mkey === 'starCannon')), h.state === 'move' && h.mkey === 'gatling'); if (!as || as.scarf) scarfTail(hx - 1, hy + 9, lag.x, lag.y, t, lying); } // the scarf over the iron on the back
+    if (suited) { suitBack(x, by); scarfTail(hx - 1, hy + 9, lag.x, lag.y, t, lying); }
+    else if (iron) { rack(x, by, sway, h.state === 'guard' || h.state === 'charge' || (h.state === 'move' && (h.mkey === 'bigShot' || h.mkey === 'starCannon')), h.state === 'move' && h.mkey === 'gatling'); if (!as || as.scarf) scarfTail(hx - 1, hy + 9, lag.x, lag.y, t, lying); } // the scarf over the iron on the back
     else if (kit) { pack(x, by, sway, t); if (!as || as.scarf) scarfTail(hx - 1, hy + 9, lag.x, lag.y, t, lying); }
     else if (duo) { if (!as || as.scarf) scarfTail(hx - 1, hy + 9, lag.x, lag.y, t, lying); cape(x, by, sway, flow); } // the short cape over the long scarf, or it is hardly seen
     else if (gun) gunCoat(x, by, sway, flow, true, !!p.kneel); else if (look === 'rune') longCoat(x, by, sway, true, !!p.kneel); else if (look !== 'saint') skirt(x, by, d, sway, true);
@@ -128,7 +134,7 @@ export function drawHero(h: Hero, sx: number, sy: number, over?: (hx: number, hy
       pix.cloth = true; sleeve(d, look === 'blood'); pix.cloth = false; px(7, -2, 3, 4, SKIN[0]); px(7, 1, 3, 1, SKIN[1]);
       if (look === 'blood') armRunes(red || bloodFlare() ? TIP : SCARF[0]);
     });
-    if (iron) { shoulderPlate(armX - 2, by); scarfKnot(hx, hy, !!p.kneel); } else if (gun && !duo) shoulderFlap(armX - 2, by); else if (!duo && look !== 'saint') pauldron(armX - 2, by);
+    if (iron) { shoulderPlate(armX - 2, by); scarfKnot(hx, hy, !!p.kneel); if (suited) suitFront(x, by); } else if (gun && !duo) shoulderFlap(armX - 2, by); else if (!duo && look !== 'saint') pauldron(armX - 2, by);
   });
 
   g.save(); turn();

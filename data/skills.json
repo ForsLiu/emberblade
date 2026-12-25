@@ -431,5 +431,14 @@
     "charge": {"full": 1, "over": 0.6, "mult": [4.5, 10]},
     "release": {"armor": false, "inv": null, "shot": {"t": 0.04, "speed": 1400, "range": 560, "depth": 12, "top": 44, "pierce": false, "knock": 120, "stun": 0.6, "stop": 0.14, "shake": 4, "heavy": true}},
     "bot": {"to": 300, "crowd": 2, "clear": 44}
+  },
+  "exosuit": {
+    "name": "天降重装", "abbr": "重装", "desc": "一副重火器外骨骼从天上落下来。", "school": "cannon", "cls": "gunner", "cat": "other", "from": {"awaken": true}, "lv": 35, "type": "phys", "ways": ["direct"],
+    "armor": false, "inv": [0, 0.6], "mp": 100, "cd": 60, "dur": 0.64, "cancel": 0.5,
+    "awaken": {"time": 25, "suit": {
+      "land": {"t": 0.3, "blast": {"r": 110, "yScale": 0.35, "top": 60, "mult": 3, "knock": 160, "lift": 220, "stun": 0.6, "stop": 0.1}},
+      "ms": 0.5, "evade": 1.4, "arms": ["bigShot", "flamer", "gatling", "mortar"], "cd": 0.6, "hold": 2.5, "heat": 1.25, "lock": 1.5,
+      "guns": {"mult": 0.8, "range": 260, "gap": 0.05, "walk": 1}, "fist": {"name": "铁拳", "mult": 2.4}}},
+    "bot": {"near": 200, "crowd": 3}
   }
 }

@@ -4,6 +4,6 @@
   "rows": [[6, 7, 8, 9, 10, 11, 13], [0, 1, 2, 3, 4, 5, 12]],
   "pages": [[0, 1, 2, 3, 4, 5, 12], [6, 7, 8, 9, 10, 11, 13]],
   "pagesBy": { "gunner": [[0, 1, 2, 3, 4, 5, 6], [7, 8, 9, 10, 11, 12, 13]] },
-  "order": ["rise", "meteor", "spin", "arc", "guard", "cleave", "drain", "iceCircle", "fireCircle", "draw", "slash", "frenzy", "bloodRush", "bloodLink", "guillotine", "bloodStar", "possess", "requiem", "deathKnight", "plagueCircle", "commander", "swap", "rift", "flurry", "wheel", "swordField", "kick", "scatter", "grenade", "fanfire", "spinKick", "hover", "bigShot", "windup", "flamer", "turret", "vent", "rally", "ammo", "gatling", "mortar", "starCannon", "bees", "ironGuard", "overload", "gunDance", "twinRun", "deadeye"],
+  "order": ["rise", "meteor", "spin", "arc", "guard", "cleave", "drain", "iceCircle", "fireCircle", "draw", "slash", "frenzy", "bloodRush", "bloodLink", "guillotine", "bloodStar", "possess", "requiem", "deathKnight", "plagueCircle", "commander", "swap", "rift", "flurry", "wheel", "swordField", "kick", "scatter", "grenade", "fanfire", "spinKick", "hover", "bigShot", "windup", "flamer", "turret", "vent", "rally", "ammo", "gatling", "mortar", "starCannon", "bees", "ironGuard", "overload", "gunDance", "twinRun", "deadeye", "exosuit"],
   "hold": 0.4
 }

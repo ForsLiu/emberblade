@@ -7,6 +7,7 @@ import { clamp } from '../logic/util';
 import { ammoCol, heroAmmo } from '../logic/ammo';
 import { chargeNow } from '../logic/draw';
 import { MOUTH } from '../logic/heavy';
+import { suitNow } from '../logic/exosuit';
 import { BARREL } from '../logic/gunner';
 import { SPINS } from '../logic/twin';
 import { VW } from '../logic/consts';
@@ -108,7 +109,7 @@ function duoPose(h: Hero, p: Pose): void {
 /** 致命一枪: down low on a long stance, both hands to the gun, the eye along the barrel. */
 function aimPose(p: Pose, sway: number): void { p.crouch = 8; p.lean = 3; p.arm = -0.02 + sway; p.far = [15, -24]; p.legA = 11; p.legB = -10; }
 function onePose(h: Hero, p: Pose, walk: () => void): void {
-  if (h.state === 'run') p.arm = 0.6;
+  if (h.state === 'run' && !suitNow()) p.arm = 0.6;
   if (h.state === 'guard') { p.arm = -0.1; p.far = [9, -21]; }
   if (h.state === 'charge' && aiming() === 'deadeye') { const c = chargeNow()!, b = c.full ? 0 : Math.sin(h.st * 9) * 0.02 * (1 - c.p); aimPose(p, b); return; } // 致命一枪 (BACKLOG 216): the gun settles as it is aimed
   if (h.state === 'charge') { const c = Math.sin(h.st * 50) * 0.012; p.crouch = 4; p.lean = 2; p.arm = -0.03 + c; p.far = [14, -23]; p.legA = 9; p.legB = -9; return; } // 星光炮 (BACKLOG 214): braced on a wide stance, trembling
@@ -141,6 +142,9 @@ function onePose(h: Hero, p: Pose, walk: () => void): void {
   }
   else if (k === 'vent') { // hunched over it, then both arms flung out to the sides
     const f = d.ring!.t, u = t < f ? t / f : 1, b = t < f ? 0 : clamp(1 - (t - f) / (d.dur - f), 0, 1); p.crouch = t < f ? 5 * u : 3 * b; p.lean = t < f ? 5 * u : -4 * b; p.arm = t < f ? 0.9 : -0.25 * b + 1.1 * (1 - b); p.legA = 8; p.legB = -8; p.far = t < f ? [6, -20] : [-13, -27]; p.flare = b;
+  }
+  else if (k === 'exosuit') { // arms up to the sky, then down on a wide stance as it lands on him
+    const on = !!suitNow(), u = clamp(t / 0.12, 0, 1), b = on ? clamp(1 - (t - 0.3) / 0.3, 0, 1) : 0; p.crouch = 6 * b; p.lean = on ? 0 : -3 * u; p.arm = on ? 0.12 : 0.9 - 2.4 * u; p.far = on ? [9, -20] : [4, -40]; p.legA = 6 + 3 * b; p.legB = -6 - 3 * b; p.flare = on ? b : 0.4 * u;
   }
   else if (k === 'rally') { // the gun hand pointing straight ahead, two fingers at the lips
     const u = clamp(t / 0.08, 0, 1) * clamp((d.dur - t) / 0.1, 0, 1); p.crouch = 0; p.lean = 3 * u; p.arm = -0.12 + 0.5 * (1 - u); p.legA = 7 * u; p.legB = -5 * u; if (u > 0.4) p.far = [9, -31]; p.flare = 0.3 * u;

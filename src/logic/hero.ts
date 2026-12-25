@@ -61,6 +61,7 @@ import { goesOn, holdStep } from './gatling';
 import { barrageMove } from './barrage';
 import { overloadMove } from './overload';
 import { bothWays, twinTick } from './twin';
+import { armBusy, armFire, armPresses, isArm, suitEvade, suitNow, suitTick } from './exosuit';
 
 /** `follow`: a move a set added after the skill's own (BACKLOG 131): not another use of the skill. */
 export function startMove(e: Hero, d: MoveSpec | undefined, key: string, follow = false): void {
@@ -76,12 +77,12 @@ export function startMove(e: Hero, d: MoveSpec | undefined, key: string, follow 
   if (d.hop) e.vz = d.hop;
 }
 export function endMove(e: Hero): void { if (e === W.hero) twoShot(e); e.move = null; e.mkey = null; e.st = 0; if (e.z > 0) { e.state = 'jump'; e.airAtk = true; e.jvx = e.vx; e.jvy = 0; } else e.state = 'idle'; }
-function startAtk(h: Hero): void { if (h.state === 'run') { dashStarted(); startMove(h, heroMoves().dash, 'dash'); } else { const m = thirdKept(h) ? attackMove(h, 'atk3') : null; if (m) startMove(h, m, 'atk3'); else startMove(h, attackMove(h, 'atk1') ?? undefined, 'atk1'); } swish('swing'); }
+function startAtk(h: Hero): void { if (h.state === 'run' && !suitNow()) { /* 天降重装's cannons fire on the run (BACKLOG 217) */ dashStarted(); startMove(h, heroMoves().dash, 'dash'); } else { const m = thirdKept(h) ? attackMove(h, 'atk3') : null; if (m) startMove(h, m, 'atk3'); else startMove(h, attackMove(h, 'atk1') ?? undefined, 'atk1'); } swish('swing'); }
 /** The sound of an attack setting out; the 枪手's come from the gun, as it fires or lands (logic/gunner.ts). */
 const swish = (n: 'swing' | 'heavy'): void => { if (!isGunner()) sfx(n); };
 function doJump(h: Hero): void { const H = W.D.hero; h.state = 'jump'; h.move = null; h.mkey = null; h.vz = H.jump; h.airAtk = false; h.jvx = inp.ax * (inp.run ? H.run : H.walk); h.jvy = inp.ay * H.depthWalk; recordJump(); sfx('jump'); }
 /** 后跳 and 前滚翻 (BACKLOG 75) share one cooldown, so alternating them is not endless invincibility. */
-function evade(h: Hero, k: 'back' | 'roll'): void { inp.buf = null; h.backCd = heroMoves().back.cd ?? 0; boonEvade(h); startMove(h, heroMoves()[k], k); evadeLoad(); } // 星尾 (BACKLOG 152): a star where it set off
+function evade(h: Hero, k: 'back' | 'roll'): void { inp.buf = null; h.backCd = heroMoves().back.cd ?? 0; boonEvade(h); startMove(h, suitEvade(heroMoves()[k]), k); evadeLoad(); } // 星尾 (BACKLOG 152): a star where it set off
 /** The key pressed again: 巡夜者 5 件's stomp (BACKLOG 131) or 剑术院 5 件's cut back (BACKLOG 137), else null. */
 const again = (h: Hero, k: string): MoveSpec | null => followPress(h, k) ?? backPress(h, k);
 /** Uses skill `k` if it can be; the 影子孩子 in the room may learn it (BACKLOG 163). */
@@ -90,14 +91,14 @@ function useSkill(h: Hero, k: SkillKey): boolean {
   // 快枪 with nothing in the 弹巢 (BACKLOG 204): the press is kept until it is loaded, as 普攻's is
   if (waitsLoad(skillSpec(k)) && knows(k) && inBar(k) && (h.cds[k] ?? 0) <= 0 && h.mp >= mpCost(k)) return false;
   // a skill not learned yet, or not on the skill bar (BACKLOG 83), does nothing at all (no 冷却中 note either)
-  const sk = skillSpec(k); inp.buf = null; if (!sk || !knows(k) || !inBar(k)) return false;
+  const sk = skillSpec(k); if (inp.buf === k || !isArm(k)) inp.buf = null; /* an arm's press leaves his own waiting */ if (!sk || !knows(k) || !inBar(k)) return false;
   if (heatLocks(k)) { sfx('dry'); return false; } // 过热 (BACKLOG 207): the 重火器 are locked, a click on nothing
   if (!castable(k)) return false; // 降灵 with no circle on the ground (BACKLOG 91): nothing at all, no MP, no cooldown
   // 巡夜者 5 件 (BACKLOG 131): pressed again after the landing, a stomp: no mana, the cooldown stays the first one's
   const f = again(h, k); if (f) { startMove(h, f, k, true); sfx('heavy'); return true; }
   // 觉醒技 (BACKLOG 113): in its state the press is the 解放, once, whatever the cooldown; after that nothing at all
   const un = awakePress(k, (m) => { startMove(h, m, k); sfx('skill'); }); if (un !== null) return un;
-  if ((h.cds[k] ?? 0) > 0) { note(TXT.noteCooldown); return false; }
+  if ((h.cds[k] ?? 0) > 0 || armBusy(k)) { note(TXT.noteCooldown); return false; }
   const free = trialFree(k); // 训练场 (BACKLOG 49): trying a master's skill costs no MP and no HP, the cooldown is cut
   // 血星 (BACKLOG 114): in its state a mana cost is paid in HP (blood.ts mpCost, hpCost)
   const mp = mpCost(k); if (!free && h.mp < mp) { note(TXT.noteNoMp); return false; }
@@ -108,6 +109,7 @@ function useSkill(h: Hero, k: SkillKey): boolean {
   // 格挡 (BACKLOG 112): held on the ground; the cooldown starts when it is let go (logic/guard.ts)
   if (sk.guard) { if (h.z > 0) return false; if (h.state === 'move') endMove(h); startGuard(h); trainCast(k); skillCast(k); return true; }
   h.cds[k] = skillCd(k, sk.cd); trainCast(k); // the master tried says why they came (SPEC M3.6 5.)
+  if (armFire(h, k)) { skillCast(k); sfx('skill'); return true; } // 天降重装 (BACKLOG 217): one of its arms does it, the hero's own hands stay free
   // 拔刀术 (BACKLOG 87): held, it charges first; logic/draw.ts lets it go as a move
   if (isCharge(k)) { gearChargeStart(); startCharge(h, k); epicCast(k, true); saintCast(h, k); sfx('skill'); return true; }
   startMove(h, fanMove(sk, undefined, !!finishOf(k)), k); saintCast(h, k); skillCast(k); sfx('skill');
@@ -203,7 +205,7 @@ export function updateHero(h: Hero, dt: number): void {
   h.anim += dt; if (h.flash > 0) h.flash -= dt; if (h.inv > 0) h.inv -= dt; if (h.backCd > 0) h.backCd -= dt;
   const cds = h.cds as Record<string, number>, cdt = dt * cdRate(); // 碎星 (BACKLOG 153): the cooldowns run fast for a while
   for (const k in cds) if (cds[k] > 0) cds[k] = Math.max(0, cds[k] - cdt);
-  h.st += dt; bloodTick(h, dt); saintTick(h, dt); drawTick(h, dt); drainTick(h, dt); frenzyTick(h, dt); possessTick(h, dt); linkTick(dt); knightTick(h, dt); machineTick(h, dt); heatTick(h, dt); ammoTick(dt); trackStill(h, dt); requiemTick(dt); tombTick(dt); guardTick(h);
+  h.st += dt; bloodTick(h, dt); saintTick(h, dt); drawTick(h, dt); drainTick(h, dt); frenzyTick(h, dt); possessTick(h, dt); linkTick(dt); knightTick(h, dt); machineTick(h, dt); heatTick(h, dt); suitTick(h, dt); ammoTick(dt); trackStill(h, dt); requiemTick(dt); tombTick(dt); guardTick(h);
   if (h.dead) { if (h.z <= 0) h.vx *= 0.85; h.vy = 0; return; }
   h.mp = Math.min(h.maxMp, h.mp + heroStats().mpRegen * dt);
   const H = W.D.hero;
@@ -214,6 +216,7 @@ export function updateHero(h: Hero, dt: number): void {
     if (h.state !== 'idle' && h.state !== 'walk' && h.state !== 'run') closeSwap();
     else { h.vx = 0; h.vy = 0; h.state = 'idle'; const b = inp.buf; inp.buf = null; if (b && isSkillKey(b) && skillSpec(b)?.panel) panelAgain(); return; }
   }
+  for (const k of armPresses(h)) trySkill(h, k); // 天降重装's arms, whatever the hero is at (BACKLOG 217)
   switch (h.state) {
     case 'idle': case 'walk': case 'run': {
       const k = walkK(heroSpeeds()), sp = (inp.run ? H.run : H.walk) * k;

@@ -50,6 +50,7 @@ import { linkNow } from './logic/bloodLink';
 import { drinkerNow } from './logic/drinker';
 import { machinesOut, rallyMark } from './logic/machines';
 import { heatNow, setHeat } from './logic/heat';
+import { suitLook } from './logic/exosuit';
 import { knightsAll } from './logic/knight';
 import { possessBuff, possessBuffs } from './logic/possess';
 import { tombStacks } from './logic/runeSets';
@@ -158,7 +159,7 @@ function state() {
     /** 格挡 (BACKLOG 112): guarding, in the 完美格挡 window, guard stun and slow-down left, seconds since the last 完美格挡 and block. */
     guard: guardNow(W.hero),
     /** 觉醒 (BACKLOG 113, SPEC M4 10.): `{ id, left, released, store }` while the state is on, else null; the 镜湖 in progress. */
-    awake: awakeInfo(), lake: lakeInfo(), shade: kidInfo(), // BACKLOG 163: the 影子孩子 in the room
+    awake: awakeInfo(), suit: suitLook() /* 天降重装 (BACKLOG 217) */, lake: lakeInfo(), shade: kidInfo(), // BACKLOG 163: the 影子孩子 in the room
     choice: choiceInfo(), endings: [...save.endings], over: save.over, shards: save.flags.shards.length, // BACKLOG 166b: 天洞's three spots; the endings seen
     shadow: shadowInfo(), lampName: lampInfo.name, keyHint: hudInfo.hint, // BACKLOG 166: "{人名}的灯" at the foot of the picture; BACKLOG 165: 你的影子's three copied skills and its 慢半拍 (null when it is not here)
     // BACKLOG 88: buffs on the hero and their seconds left (夺血's strength: `drainStr`), null when off
