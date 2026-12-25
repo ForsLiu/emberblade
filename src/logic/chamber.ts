@@ -12,13 +12,13 @@ import { fxRandom } from './rng';
 import { dust, shake } from './fx';
 import { mergedFrom } from './numMerge';
 import { blast } from './blast';
-import { delFx, has } from './afflict';
+import { has } from './afflict';
 import { awakeNow, recordReact, type Awake } from './awake';
 import { skillSpec, takesPassives } from './branch';
 import { bigWave, rangeK } from './pace';
 import { foe } from './machines';
 import { strikeSpots } from './choice';
-import { ammoCol, kindsNow, strikeWith, stuck, volleyOver } from './ammo';
+import { ammoCol, kindsNow, strikeWith, stuck, unglue, volleyOver } from './ammo';
 import { flash, MUZZLE, SHELL } from './gunner';
 import type { AmmoId, MoveSpec, SkillKey, SkillSpec } from './data';
 import type { Attacker, Hero, Mon } from './types';
@@ -83,7 +83,7 @@ export function chamberTick(h: Hero, dt: number): void {
     const d = far(m) || 1; bullet(h, d > 1 ? (m.x - h.x) / d : h.face, (m.y - h.y) / d, C, E.mult, E.range * 1.1, q.cast);
     flash({ ...h, face: m.x < h.x ? -1 : 1 }, 5); sfx('gun');
   }
-  for (const m of W.ents) if (!m.dead && stuck(m) && has(m, 'burn') && !S.bubbles.some((b) => b.m === m)) { delFx(m, 'slow'); delFx(m, 'bind'); S.bubbles.push({ m, x: m.x, y: m.y, left: C.glue.fuse }); }
+  for (const m of W.ents) if (!m.dead && stuck(m) && has(m, 'burn') && !S.bubbles.some((b) => b.m === m)) { unglue(m); S.bubbles.push({ m, x: m.x, y: m.y, left: C.glue.fuse }); }
   burnOn(dt);
 }
 /** The glue on fire: up it swells, off it goes where its enemy is by then. */
@@ -94,8 +94,8 @@ function burnOn(dt: number): void {
   for (const b of due) { popFx(b, C.glue.blast.r * big); mergedFrom('glue', () => blast(b, C.glue.blast, { big, src: k, cast: -1, own: false })); }
 }
 
-/** How many rounds 弹雨 comes to with `kinds` of them used. */
-export const rainRounds = (R: Rain, kinds = Math.max(S.used.size, kindsNow().length)): number => R.rounds + R.per * kinds;
+/** How many rounds 弹雨 comes to with `kinds` of them used (out of the state: the two it opens with). */
+export const rainRounds = (R: Rain, kinds = chamberNow() ? Math.max(S.used.size, 2) : 2): number => R.rounds + R.per * kinds;
 /** The 解放's move `m` as it is pressed now (logic/hero.ts): as long as its rounds take. Any other 觉醒技's: as it is. */
 export function rainMove(k: SkillKey, m: MoveSpec): MoveSpec {
   const R = skillSpec(k)?.unleash?.rain; if (!R) return m;

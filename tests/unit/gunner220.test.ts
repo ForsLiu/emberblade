@@ -13,7 +13,7 @@ import { inp, press } from '../../src/logic/input';
 import { setBranch } from '../../src/logic/branch';
 import { afflict, has, slowLayers } from '../../src/logic/afflict';
 import { statusOf } from '../../src/logic/status';
-import { ammoName, kindsNow, loadAmmo, setAmmo } from '../../src/logic/ammo';
+import { ammoName, kindsNow, loadAmmo, setAmmo, strikeWith, stuck } from '../../src/logic/ammo';
 import { closeSwap, pickWeapon, swapOpen } from '../../src/logic/swap';
 import { bubblesNow, chamberNow, kindsUsed, rainNow, rainRounds } from '../../src/logic/chamber';
 import { awakeNow, awakeStats } from '../../src/logic/awake';
@@ -97,6 +97,11 @@ describe('the glue on fire', () => {
       expect(bubblesNow()).toHaveLength(0); const one = part('炸开').dmg; expect(Math.abs(lost(m) - one)).toBeLessThanOrEqual(3); expect(Math.abs(lost(by) - one)).toBeLessThanOrEqual(3); expect(lost(out)).toBe(0); expect(dmg('twinChamber') - d0).toBeGreaterThan(0); run(1); expect(Math.abs(lost(m) - one)).toBeLessThanOrEqual(3);
     }
   });
+  it('slowed to the top in the air, then down again: it has to be held before it goes off, like any other; a boss needs all its layers anew each time', () => {
+    const m = foe(400, 224, { z: 20, state: 'air' }), hit = (): void => { strikeWith(['glue'], m, { mult: 0.01, stop: 0 }, 300, 'atk1', 0); run(0.22); }; for (let i = 0; i < 6; i++) { m.z = 20; m.vz = 0; m.state = 'air'; hit(); } m.z = 20; m.state = 'air'; expect(stuck(m)).toBe(true); Object.assign(m, { z: 0, vz: 0, state: 'idle', fx: {} });
+    for (let i = 0; i < 4; i++) hit(); expect(slowLayers(m)).toBe(4); expect(stuck(m)).toBe(false); hit(); expect(has(m, 'bind')).toBe(true); expect(stuck(m)).toBe(true);
+    const b = boss(400), n = (): number => { let k = 0; while (!stuck(b) && k < 20) { strikeWith(['glue'], b, { mult: 0.01, stop: 0 }, 300, 'atk1', 0); k++; run(0.22); } return k; }; expect(n()).toBe(A.glue.full); light(b); run(0.4); expect(slowLayers(b)).toBe(0); delete b.fx!.burn; expect(n()).toBe(A.glue.full);
+  });
   it('no chain: one beside it that is only held, or only burning, does not go off; each that is both goes off by itself', () => {
     const m = foe(500), h = foe(530), b = foe(470); stick(m); light(m); stick(h); light(b); tick(STEP); expect(bubblesNow().map((q) => q.m)).toEqual([m]); run(0.4); expect(bubblesNow()).toHaveLength(0); expect(has(h, 'burn')).toBe(false); expect(slowLayers(b)).toBe(0);
   });
@@ -162,5 +167,6 @@ describe('the bots, the words', () => {
     chamber(); for (const k in W.D.skills) hero().cds[k] = k === 'ammo' ? 0 : 99; for (let i = 0; i < 3; i++) { const n = kindsUsed().size; run(4); W.ents.forEach((m, j) => { m.x = 400 + j * 20; m.y = 224; }); free(); expect(gunPick(hero())).toBe('ammo'); press('ammo' as 'atk'); update(STEP); /* as within a step: the bot asks and presses, the hero acts */ expect(swapOpen()).toBe(false); run(0.05); expect(kindsUsed().size, String(i)).toBe(n + 1); awakeNow()!.left = 20; } expect(gunPick(hero())).toBe('twinChamber');
     fresh(); chamber(); for (const k in W.D.skills) hero().cds[k] = 99; foe(400); expect(gunPick(hero())).toBeNull(); awakeNow()!.left = 3; expect(gunPick(hero())).toBe('twinChamber');
   });
+  it('the skill page counts 弹雨 as it would come: out of the state the two kinds it opens with, whatever the last one used', () => { expect(part('弹雨').n).toBe(18); chamber(); for (const k of ['burst', 'pierce', 'bounce'] as const) { swap(k); run(0.05); } expect(part('弹雨').n).toBe(27); awakeNow()!.left = 0.01; run(0.1); expect(part('弹雨').n).toBe(18); });
   it('the skill page: the state\'s lines, the 解放, its parts', () => { const t = skillInfo('twinChamber')!.lines.map((l) => l.text); for (const s of ['手里的和上一种，两种效果一起带。', '黏住的敌人又在灼烧，胶会炸开。', '换弹后的第一个枪术，冷却减半。', '后跳、翻滚时，朝四周打一圈。', '完美格挡时，回敬 2 发。', '弹雨：用过几种子弹，多下几轮。', '觉醒里再按一次：解放「弹雨」。']) expect(t).toContain(s); chamber(); expect(skillInfo('scatter')!.lines.map((l) => l.text)).toContain('现在装的是燃烧弹+黏胶弹。'); });
 });

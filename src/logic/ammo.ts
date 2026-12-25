@@ -6,7 +6,7 @@ import { game, W, sfx } from './state';
 import { fxRandom } from './rng';
 import { inert } from './consts';
 import { strikable } from './props';
-import { afflict, has, hotBurn, slowLayers } from './afflict';
+import { afflict, delFx, has, hotBurn, slowLayers, tierOf } from './afflict';
 import { blast } from './blast';
 import { hitTarget } from './combat';
 import { bigOf } from './pace';
@@ -95,7 +95,11 @@ function glueFast(t: Mon, src: string, G: AmmoCore['glue']): void {
   while (slowLayers(t) + 1 < G.full && afflict(t, 'slow', src)) { /* a layer more */ } topped.add(t);
 }
 /** The glue has all of `t` it can have: held fast, or slowed as far as it goes. */
-export const stuck = (t: Mon): boolean => has(t, 'bind') || (topped.has(t) && slowLayers(t) + 1 >= (core()?.glue.full ?? Infinity));
+export const stuck = (t: Mon): boolean => has(t, 'bind') || (topped.has(t) && noHold(t) && slowLayers(t) + 1 >= (core()?.glue.full ?? Infinity));
+/** It cannot be held fast as it is now (logic/afflict.ts): a boss, one in the air, an elite in its 霸体. One that came down since is glued as any other. */
+const noHold = (t: Mon): boolean => tierOf(t) === 'boss' || t.z > 0 || t.state === 'air' || (tierOf(t) === 'elite' && statusOf(t) === 'armor');
+/** All the glue off `t`: burnt up (logic/chamber.ts). */
+export function unglue(t: Mon): void { delFx(t, 'slow'); delFx(t, 'bind'); topped.delete(t); }
 
 /** After the volley: `struck` are the enemies it landed on. Round the nearest of them a 爆裂弹 goes off, on the others there; a 跳弹 goes on from it to one it has not struck. `mult`: the bullet's own; `full`: 致命一枪 aimed full, a wide blast, a 跳弹 on from one to the next, a sure crit each. Of two kinds (双弹舱, BACKLOG 220), whomever the one brings in takes the other too: a ring all on fire, a blast at every hop. */
 export function volleyOver(l: readonly AmmoId[], struck: Mon[], mult: number, src: string, cast: number, full = false): void {
