@@ -142,7 +142,7 @@ for (const [tag, vp, mobile, branch] of [['d', VIEWPORTS.desktop, false, 'saint'
       const G = window.__game, w = window as unknown as { __slowWalk: number; __slowFree: number }, x0 = G.hero.x as number; G.auto(false); w.__slowWalk = 0; w.__slowFree = 0;
       const look = () => {
         const s = G.state(), on = s.slowmo.left > 0 && !G.game.frozen;
-        if (on && ['idle', 'walk', 'run'].includes(G.hero.state) && G.hero.z <= 0 && !G.game.absorb?.on) w.__slowFree++; // frames the hero stood free to walk (a move, guard or the star core's absorb it was in when the 史诗 landed has to end first)
+        if (on && !(G.game.freeze > 0) && ['idle', 'walk', 'run'].includes(G.hero.state) && G.hero.z <= 0 && !G.game.absorb?.on) w.__slowFree++; // frames the hero stood free to walk (a move, guard or the star core's absorb it was in when the 史诗 landed has to end first; in a hit-stop, the boss's last blow's, nobody moves: CI, BACKLOG 235)
         if (on && Math.abs(G.hero.x - x0) > 1) w.__slowWalk = Math.abs(G.hero.x - x0);
         if (s.slowmo.left > 0 || G.game.frozen) requestAnimationFrame(look);
       };
