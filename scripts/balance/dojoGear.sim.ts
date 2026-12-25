@@ -107,7 +107,7 @@ it.skipIf(!withSeq('seqCrowd').length)('装备的平衡: each 5 件 set on seqCr
   }
 });
 
-it.skipIf(!withSeq('seqAwake').length)('装备的平衡: each branch in its own two sets and one of its own 史诗 on seqAwake, the highest ≤ 1.25 × the lowest', () => {
+it.skipIf(!withSeq('seqAwake').some((b) => EQ.some((q) => q.tier === 4 && q.branch === b)))('装备的平衡: each branch in its own two sets and one of its own 史诗 on seqAwake, the highest ≤ 1.25 × the lowest', () => {
   console.log(`\n修炼场·三派专属（seqAwake，首领体型木桩，防具套 5 件 + 首饰套 3 件 + 一把专属史诗，Lv${G.lv}）`);
   console.log('| 分支 | 套装 | 史诗 | 每秒伤害 |\n|---|---|---|---|');
   const rows: { b: BranchId; name: string; dps: number }[] = [];

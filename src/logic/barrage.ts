@@ -32,9 +32,15 @@ export function barrageMove(e: Hero, d: MoveSpec, t: number): void {
   for (let i = 0; i < 6; i++) W.parts.push({ t: 'smoke', x: x + rnd(-4, 4), y: e.y, z: e.z + at.z + rnd(0, 6), vx: rnd(-12, 12), vz: rnd(16, 46), life: 0.5, max: 0.5, size: rnd(3, 6), col: '#5a5a68' });
   burst(x, e.y, e.z + at.z, 8, '#ffb347', 120, 0.18, 2); dust(x, e.y, 8); shake(4); sfx('cannon'); heatFire(e, e.mkey);
 }
+/** The last bomb of 地毯轰炸: starlight in the middle of the fire, a second ring after the first. */
+function bigFx(x: number, y: number, r: number): void {
+  burst(x, y, 16, 16, '#fff6d8', 190, 0.32, 3); dust(x, y, 10);
+  W.parts.push({ t: 'ringfx', x, y, z: 0, r: r * 0.3, vr: (r * 0.7) / 0.3, life: 0.3, max: 0.3, col: '#fff6d8' });
+}
 /** One step of a shell (logic/projectiles.ts updateProjs, which has already added to `t`): down, it goes off. */
 export function updateMortar(p: MortarProj): void {
+  const m = p.at; if (m && !m.dead && !m.remove) { p.x = m.x; p.y = m.y; } // the shoulder gun's (BACKLOG 218) goes after its target
   if (p.t < p.T || p.dead) return; p.dead = true;
-  shake(3); sfx('boom'); fireFx(p.x, p.y, p.B.r * p.big);
-  blast(p, p.B, { big: p.big, src: p.src, cast: p.cast });
+  shake(p.drop === 'big' ? 9 : m ? 2 : 3); sfx('boom'); fireFx(p.x, p.y, p.B.r * p.big); if (p.drop === 'big') bigFx(p.x, p.y, p.B.r * p.big);
+  blast(p, p.B, { big: p.big, src: p.src, cast: p.cast, ...(m ? { on: m, from: p.x0, knock: p.B.knock } : {}) });
 }

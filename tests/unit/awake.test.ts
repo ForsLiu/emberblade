@@ -68,8 +68,8 @@ describe('觉醒技 data (BACKLOG 113)', () => {
     // the skill bar's order: each after its branch's last skill (SPEC M4 数据改动)
     const o = DEFAULT_DATA.skillbar.order;
     expect(o.indexOf('bloodStar')).toBe(o.indexOf('guillotine') + 1); expect(o.indexOf('commander')).toBe(o.indexOf('plagueCircle') + 1); expect(o.indexOf('swordField')).toBe(o.indexOf('wheel') + 1);
-    // every skill with `awaken` has `unleash` and the other way round (天降重装's 解放 comes with BACKLOG 218)
-    for (const [k, s] of Object.entries(S)) if (k !== 'exosuit') expect(!!s.awaken, k).toBe(!!s.unleash);
+    // every skill with `awaken` has `unleash` and the other way round
+    for (const [k, s] of Object.entries(S)) expect(!!s.awaken, k).toBe(!!s.unleash);
   });
 });
 

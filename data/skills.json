@@ -437,8 +437,14 @@
     "armor": false, "inv": [0, 0.6], "mp": 100, "cd": 60, "dur": 0.64, "cancel": 0.5,
     "awaken": {"time": 25, "suit": {
       "land": {"t": 0.3, "blast": {"r": 110, "yScale": 0.35, "top": 60, "mult": 3, "knock": 160, "lift": 220, "stun": 0.6, "stop": 0.1}},
-      "ms": 0.5, "evade": 1.4, "arms": ["bigShot", "flamer", "gatling", "mortar"], "cd": 0.6, "hold": 2.5, "heat": 1.25, "lock": 1.5,
+      "ms": 0.5, "evade": 1.4, "arms": ["bigShot", "flamer", "gatling", "mortar"], "cd": 0.6, "hold": 2.5, "heat": 1.25, "share": 0.4, "lock": 1.5,
+      "vent": 1.4, "hop": 130, "beam": 1.6,
+      "shoulder": {"wait": 0.1, "fly": 0.24, "range": 320, "guard": 2, "gap": 0.12, "blast": {"r": 40, "yScale": 0.5, "top": 90, "mult": 1.4, "knock": 60, "stun": 0.4, "stop": 0.02}},
       "guns": {"mult": 0.8, "range": 260, "gap": 0.05, "walk": 1, "stop": 0.01}, "fist": {"name": "铁拳", "mult": 2.4}}},
-    "bot": {"near": 200, "crowd": 3}
+    "unleash": {"name": "地毯轰炸", "abbr": "轰炸", "dur": 1.8, "armor": [0, 1.8], "inv": null, "carpet": {
+      "base": 10, "per": 10, "t": 0.3, "every": 0.09, "near": 40, "far": 360,
+      "blast": {"r": 60, "yScale": 0.5, "top": 70, "mult": 2.5, "knock": 40, "stun": 0.4, "stop": 0.015},
+      "last": {"r": 92, "yScale": 0.5, "top": 90, "mult": 4, "knock": 120, "lift": 260, "stun": 0.6, "stop": 0.08}}},
+    "bot": {"near": 200, "crowd": 3, "hot": 70, "left": 3}
   }
 }
